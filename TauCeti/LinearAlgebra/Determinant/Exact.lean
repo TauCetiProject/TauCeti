@@ -84,6 +84,8 @@ that enlarging the stabilization changes the identification of determinant lines
   evaluating the isomorphism on them.
 * `TauCeti.detLineFourTermEquiv_ιMulti_tmul_of_finrank_eq_zero`: when all four terms are zero, it
   matches the empty exterior products tensored with their normalized functionals.
+* `TauCeti.detLineFourTermEquiv_of_eq_zero`: when the middle map vanishes, it is induced by the
+  isomorphisms `A ≃ B` and `C ≃ D`.
 * `TauCeti.detLineFourTermEquiv_congr`: it is natural for isomorphisms of four-term exact
   sequences.
 * `TauCeti.detLineShortExactCancelEquiv`: the isomorphism `det V ⊗ (det V')^* ≃ det U ⊗ (det U')^*`
@@ -351,7 +353,7 @@ theorem detLineFourTermEquiv_ιMulti_tmul_of_finrank_eq_zero (hA : finrank K A =
     Nat.eq_zero_of_le_zero ((Submodule.finrank_le _).trans hC.le)
   rw [detLineFourTermEquiv_tmul_eq_smul_tmul hf hfg hgh hh u 0 0
       (γ := exteriorPower.ιMulti K _ 0) ?_ ?_ _ (detLineEquivOfFinrankEqZero_ιMulti hD _),
-    LinearEquiv.coe_coe, detLineEquivOfFinrankEqZero_ιMulti, one_smul]
+    LinearEquiv.coe_toLinearMap, detLineEquivOfFinrankEqZero_ιMulti, one_smul]
   · rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_of_eq_zero hB,
       ExteriorAlgebra.ιMulti_of_eq_zero (by rw [hA, hg])]
   · rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_of_eq_zero hC,
@@ -383,6 +385,70 @@ theorem eq_smul_of_tmul_eq_tmul {L N P : Type*} [AddCommGroup L] [Module K L] [A
     rw [← hM, ← map_smul, smul_tmul', ← hyy]
   rw [LinearMap.smul_apply, ← smul_tmul', map_smul, map_smul, h₀, smul_comm]
 
+/-- Two linear maps out of the tensor product `L₁ ⊗ L₂` of two lines agree once they agree on one
+pure tensor `y₁ ⊗ y₂` of nonzero vectors. -/
+theorem eq_of_tmul_eq_tmul {L₁ L₂ P : Type*} [AddCommGroup L₁] [Module K L₁] [AddCommGroup L₂]
+    [Module K L₂] [AddCommMonoid P] [Module K P] (h₁ : finrank K L₁ = 1) (h₂ : finrank K L₂ = 1)
+    {M M₀ : L₁ ⊗[K] L₂ →ₗ[K] P} {y₁ : L₁} {y₂ : L₂} (hy₁ : y₁ ≠ 0) (hy₂ : y₂ ≠ 0)
+    (hM : M (y₁ ⊗ₜ y₂) = M₀ (y₁ ⊗ₜ y₂)) : M = M₀ := by
+  refine TensorProduct.ext' fun x₁ x₂ ↦ ?_
+  obtain ⟨s, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ hy₁).1 h₁ x₁
+  obtain ⟨t, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ hy₂).1 h₂ x₂
+  rw [← smul_tmul', tmul_smul, map_smul, map_smul, map_smul, map_smul, hM]
+
+/-- **The four-term isomorphism of a sequence with zero middle map.** If `g = 0` in the exact
+sequence `0 → A → B → C → D → 0`, then `f : A → B` and `h : C → D` are isomorphisms, and
+`TauCeti.detLineFourTermEquiv` is the isomorphism `det B ⊗ (det C)^* ≃ det A ⊗ (det D)^*` they
+induce: `β ⊗ φ ↦ f⁻¹ β ⊗ (φ ∘ h⁻¹)`. -/
+theorem detLineFourTermEquiv_of_eq_zero (hg : g = 0) (t : detLine K B ⊗[K] Dual K (detLine K C)) :
+    detLineFourTermEquiv hf hfg hgh hh t =
+      TensorProduct.congr (LinearEquiv.ofBijective f
+          ⟨hf, (LinearMap.surjective_iff_eq_zero_of_exact hfg).2 hg⟩).symm.detLineCongr
+        (LinearEquiv.ofBijective h ⟨(LinearMap.injective_iff_eq_zero_of_exact hgh).2 hg,
+          hh⟩).detLineCongr.symm.dualMap t := by
+  have : FiniteDimensional K D := Module.Finite.of_surjective h hh
+  set eA := LinearEquiv.ofBijective f ⟨hf, (LinearMap.surjective_iff_eq_zero_of_exact hfg).2 hg⟩
+  set eD := LinearEquiv.ofBijective h ⟨(LinearMap.injective_iff_eq_zero_of_exact hgh).2 hg, hh⟩
+  obtain ⟨v, z, β, γ, ξ, hβ, hγ, hξ, hspan⟩ := exists_spanning_ιMulti_append hf hfg hgh hh
+  -- The range of `g` is zero, so `v` is empty: `β` and `γ` are the exterior products of `f`
+  -- applied to the basis of `A` and of `z`.
+  have hr : finrank K (LinearMap.range g) = 0 := by simp [hg]
+  have hβ' : (β : ExteriorAlgebra K B) = ExteriorAlgebra.ιMulti K _ (eA ∘ Module.finBasis K A) := by
+    rw [hβ, ← ExteriorAlgebra.ιMulti_mul_ιMulti, ExteriorAlgebra.ιMulti_of_eq_zero hr v, mul_one]
+    exact congrArg (ExteriorAlgebra.ιMulti K _)
+      (funext fun _ ↦ (LinearEquiv.ofBijective_apply f _).symm)
+  have hγ' : (γ : ExteriorAlgebra K C) = ExteriorAlgebra.ιMulti K _ (eD.symm ∘ h ∘ z) := by
+    rw [hγ, ← ExteriorAlgebra.ιMulti_mul_ιMulti, ExteriorAlgebra.ιMulti_of_eq_zero hr, one_mul]
+    congr 1
+    funext i
+    exact (eD.symm_apply_apply (z i)).symm
+  have hA : eA.symm.detLineCongr β = exteriorPower.ιMulti K _ (Module.finBasis K A) :=
+    Subtype.ext (by
+      rw [LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ hβ', exteriorPower.ιMulti_apply_coe]
+      congr 1
+      funext i
+      exact eA.symm_apply_apply _)
+  -- The transported functional and `φ γ • ξ` agree at the nonzero exterior product of `h ∘ z`.
+  have hω : exteriorPower.ιMulti K _ (h ∘ z) ≠ 0 := by
+    rintro h₀
+    simp [h₀] at hξ
+  have hD (φ : Dual K (detLine K C)) : eD.detLineCongr.symm.dualMap φ = φ γ • ξ := by
+    refine LinearMap.ext fun y ↦ ?_
+    obtain ⟨a, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' _ hω).1 (finrank_detLine K D) y
+    have hγ'' : eD.detLineCongr.symm (exteriorPower.ιMulti K _ (h ∘ z)) = γ :=
+      Subtype.ext (by
+        rw [LinearEquiv.detLineCongr_symm, LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _
+          (exteriorPower.ιMulti_apply_coe K _ (h ∘ z)), hγ'])
+    simp only [map_smul, LinearEquiv.dualMap_apply, hγ'', LinearMap.smul_apply, hξ, smul_eq_mul,
+      mul_one]
+  induction t using TensorProduct.inductionOn with
+  | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul x φ =>
+    obtain ⟨r, rfl⟩ := hspan x
+    rw [← TensorProduct.smul_tmul', map_smul, map_smul,
+      detLineFourTermEquiv_tmul_eq_smul_tmul hf hfg hgh hh _ v z hβ hγ φ hξ,
+      TensorProduct.congr_tmul, hA, hD, TensorProduct.tmul_smul]
+
 section Naturality
 
 /-! ### Naturality under isomorphisms of exact sequences -/
@@ -407,7 +473,7 @@ private theorem coe_detLineCongr_eq_ιMulti_append (e : B ≃ₗ[K] B') {x : det
   rw [LinearEquiv.coe_detLineCongr, hx, ← ExteriorAlgebra.ιMulti_mul_ιMulti,
     ← ExteriorAlgebra.ιMulti_mul_ιMulti, map_mul, ExteriorAlgebra.map_apply_ιMulti,
     ExteriorAlgebra.map_apply_ιMulti, ← Function.comp_assoc, ExteriorAlgebra.ιMulti_comp_cast,
-    ← Function.comp_assoc, ExteriorAlgebra.ιMulti_comp_cast, LinearEquiv.coe_coe]
+    ← Function.comp_assoc, ExteriorAlgebra.ιMulti_comp_cast, LinearEquiv.coe_toLinearMap]
 
 include hf hfg hgh hh hf' hfg' hgh' hh' in
 /-- **Naturality of the four-term isomorphism.** An isomorphism of four-term exact sequences,
@@ -446,7 +512,7 @@ theorem detLineFourTermEquiv_congr (hfA : f' ∘ₗ eA.toLinearMap = eB.toLinear
   have hξ' : (ξ ∘ₗ eD.detLineCongr.symm.toLinearMap) (exteriorPower.ιMulti K _ (h' ∘ z')) = 1 := by
     have : h' ∘ z' = eD ∘ (h ∘ z) ∘ Fin.cast eD.finrank_eq.symm := by
       simp only [z', ← Function.comp_assoc, hhz]
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, this, ← LinearEquiv.detLineCongr_ιMulti,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this, ← LinearEquiv.detLineCongr_ιMulti,
       LinearEquiv.symm_apply_apply, hξ]
   -- Both sides are linear in `t`, and `det B` is spanned by `β`.
   induction t using TensorProduct.inductionOn with
@@ -546,7 +612,8 @@ private theorem detLineFourTermEquiv_detLineShortExactCancelEquiv_ιMulti
   rw [detLineShortExactCancelEquiv_tmul, detLineFourTermEquiv_tmul hf hfg hgh hh u v z hβ hγ,
     map_smul, map_smul, hA]
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, TensorProduct.mk_apply,
-    LinearEquiv.coe_coe, map_smul, smul_smul, smul_eq_mul, ← mul_assoc, ← mul_pow, neg_mul_neg,
+    LinearEquiv.coe_toLinearMap, map_smul, smul_smul, smul_eq_mul, ← mul_assoc, ← mul_pow,
+        neg_mul_neg,
     mul_one, one_pow, one_mul, LinearMap.coe_comp, Function.comp_assoc]
 
 include hf hfg hgh hh hf' hfg' hgh' hh' hj hjπ hπg hι hιπ hπ in

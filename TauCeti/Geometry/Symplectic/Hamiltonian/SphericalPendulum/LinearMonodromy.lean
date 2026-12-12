@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.Fibration
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.Monodromy
+import Mathlib.LinearAlgebra.Matrix.Dual
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -126,18 +127,13 @@ theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_iff_mem_periodLattice
   set h := isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU
   have hκ : ContMDiff 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) ∞ (Subtype.val : U → Fin 2 → ℝ) :=
     contMDiff_subtypeVal
-  -- The covector `α` is the differential of `c ↦ v ⬝ᵥ c`, the composite of the linear map
-  -- `φ = v ⬝ᵥ ·` with the inclusion of `U`.
+  -- The covector `α` is the differential of `c ↦ v ⬝ᵥ c`, the composite of `α` with the
+  -- inclusion of `U`.
   have hdα : mvfderiv 𝓘(ℝ, Fin 2 → ℝ) (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ))
       ⟨sphericalPendulumEnergyMomentumVec y, y.property⟩ = α := by
-    let φ : (Fin 2 → ℝ) →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (dotProductEquiv ℝ (Fin 2) v)
-    have hφ : (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = φ ∘ Subtype.val :=
-      funext fun c ↦ by simp [φ, dotProductEquiv]
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    rw [hφ, Manifold.mvfderiv_comp_subtype_val]
-    refine ((mvfderiv_eq_fderiv_apply (𝕜 := ℝ) φ _ w).trans ?_).trans (hα w).symm
-    rw [φ.fderiv]
-    simp [φ, dotProductEquiv]
+    rw [show (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = α ∘ Subtype.val from
+      funext fun c ↦ (hα c).symm]
+    exact α.mvfderiv_comp_subtype_val _
   -- The stabilizers for the restriction of `![H, J]` to the states over `U` are those of `![H, J]`.
   refine Iff.trans ?_ (h.mem_periodLattice_iff_mem_hamiltonianFlowStabilizer _ _ hκ ⟨y, rfl⟩ v
     hdα).symm

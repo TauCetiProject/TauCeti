@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
 public import TauCeti.Analysis.Fourier.Torus.Multiplier
 public import TauCeti.Analysis.Fourier.Torus.SchwartzMultiplier
-import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
+import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Normed.Module.Ball
 
@@ -73,9 +74,16 @@ probability measures on the circle factors.
   `∑ⱼ Δⱼ f = f`.
 * `TauCeti.UnitAddTorus.mFourierCoeff_sum_littlewoodPaleyBlock_range_eq_zero`: the low-pass
   partial sums are trigonometric polynomials.
-* `TauCeti.UnitAddTorus.exists_littlewoodPaleyBlock_comp_eq_zero`: almost orthogonality.
+* `TauCeti.UnitAddTorus.littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero`:
+  blocks whose pieces have disjoint supports compose to zero, so
+  `TauCeti.UnitAddTorus.exists_littlewoodPaleyBlock_comp_eq_zero`: almost orthogonality, and
+  `TauCeti.UnitAddTorus.littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_le_two_mul`:
+  with width two between the blocks of `φ` and `φ'` when `φ.rOut ≤ 2 φ'.rIn`;
+  `littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le`: the
+  single-family form `Δⱼ Δₖ = 0` for `|j - k| ≥ 2` when `φ.rOut ≤ 2 φ.rIn`.
 * `TauCeti.UnitAddTorus.sum_littlewoodPaleyBlock_littlewoodPaleyBlock`: the blocks of nearby index
-  reproduce `Δⱼ`.
+  reproduce `Δⱼ`; when `φ.rOut ≤ 2 φ.rIn` the three blocks `Δ_{j-1}, Δⱼ, Δ_{j+1}` suffice, by
+  `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul`.
 * `TauCeti.UnitAddTorus.hasSum_norm_sq_littlewoodPaleyBlock`,
   `TauCeti.UnitAddTorus.summable_tsum_inhomogeneousLittlewoodPaley_sq_mul_norm_sq_mFourierCoeff`,
   `TauCeti.UnitAddTorus.exists_tsum_norm_sq_littlewoodPaleyBlock_le` and
@@ -256,20 +264,49 @@ theorem tendsto_sum_littlewoodPaleyBlock (f : L²(UnitAddTorus d)) :
 
 /-! ### Almost orthogonality -/
 
+/-- **Disjoint pieces give orthogonal blocks.** If the piece `ψⱼ` of `φ` and the piece `ψ'ₖ` of
+`φ'` have disjoint supports, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`, where `Δⱼ` are the blocks of `φ` and
+`Δ'ₖ` those of `φ'`. -/
+theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+    (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) {j k : ℕ}
+    (h : ∀ ξ, φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0) :
+    littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ' k = 0 ∧
+      littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 := by
+  have hsym : littlewoodPaleySymbol φ j * littlewoodPaleySymbol φ' k = 0 := by
+    ext n
+    simp [← Complex.ofReal_mul, h]
+  simp only [littlewoodPaleyBlock_eq_fourierMultiplier, ← ContinuousLinearMap.mul_def, ← map_mul,
+    hsym, mul_comm (littlewoodPaleySymbol φ' k), map_zero, and_self]
+
 /-- **Almost orthogonality.** For two bump functions `φ` and `φ'` there is `L` with
 `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0` whenever `j + L ≤ k`, where `Δⱼ` are the blocks of `φ` and `Δ'ₖ` those of
 `φ'`. For `φ' = φ` this is the almost orthogonality of a single family of blocks. -/
 theorem exists_littlewoodPaleyBlock_comp_eq_zero (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) :
     ∃ L : ℕ, ∀ j k : ℕ, j + L ≤ k →
       littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ' k = 0 ∧
-        littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 := by
-  obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ'
-  refine ⟨L, fun j k hjk ↦ ?_⟩
-  have h : littlewoodPaleySymbol φ j * littlewoodPaleySymbol φ' k = 0 := by
-    ext n
-    simp [← Complex.ofReal_mul, hL j k hjk]
-  simp only [littlewoodPaleyBlock_eq_fourierMultiplier, ← ContinuousLinearMap.mul_def, ← map_mul,
-    h, mul_comm (littlewoodPaleySymbol φ' k), map_zero, and_self]
+        littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 :=
+  let ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ'
+  ⟨L, fun j k hjk ↦
+    littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ' (hL j k hjk)⟩
+
+/-- **Almost orthogonality with width two.** If `φ.rOut ≤ 2 φ'.rIn`, then `Δⱼ Δ'ₖ = Δ'ₖ Δⱼ = 0`
+whenever `j + 2 ≤ k`, where `Δⱼ` are the blocks of `φ` and `Δ'ₖ` those of `φ'`. -/
+theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_le_two_mul
+    (φ' : ContDiffBump (0 : EuclideanSpace ℝ d)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ}
+    (hjk : j + 2 ≤ k) :
+    littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ' k = 0 ∧
+      littlewoodPaleyBlock φ' k ∘L littlewoodPaleyBlock φ j = 0 :=
+  littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ'
+    (φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_le_two_mul φ' h hjk)
+
+/-- **Almost orthogonality of a single family of blocks with width two.** If `φ.rOut ≤ 2 φ.rIn`, as
+for a bump function equal to `1` on the ball of radius `1` and supported in the ball of radius `2`,
+then `Δⱼ Δₖ = 0` whenever `|j - k| ≥ 2`. -/
+theorem littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_add_two_le_or_add_two_le
+    (hφ : φ.rOut ≤ 2 * φ.rIn) {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) :
+    littlewoodPaleyBlock φ j ∘L littlewoodPaleyBlock φ k = 0 :=
+  (littlewoodPaleyBlock_comp_littlewoodPaleyBlock_eq_zero_of_mul_eq_zero φ φ
+    (φ.inhomogeneousLittlewoodPaley_mul_eq_zero_of_add_two_le_or_add_two_le hφ hjk)).1
 
 /-- **The blocks of nearby index reproduce `Δⱼ`.** If `ψⱼ ψₖ = 0` whenever `j + L ≤ k`, then
 `∑_{k ∈ [j + 1 - L, j + L)} Δₖ Δⱼ f = Δⱼ f`. -/

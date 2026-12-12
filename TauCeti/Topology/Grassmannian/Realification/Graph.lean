@@ -9,7 +9,7 @@ public import TauCeti.Topology.Grassmannian.Graph
 public import TauCeti.Topology.Grassmannian.Realification.Basic
 public import TauCeti.Topology.Grassmannian.Map
 import TauCeti.LinearAlgebra.LinearMap.RestrictScalars
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Coordinate graph charts under Grassmannian realification
@@ -45,7 +45,7 @@ Its block for an entry with real part `a` and imaginary part `b` is `[[a, b], [-
   apply LinearMap.map_prodMap_graph (complexPiEquivRealPi r).surjective
   apply LinearMap.ext
   intro z
-  simpa [Matrix.toLin'_apply, -Matrix.toLin'_submatrix] using
+  simpa [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_transpose] using
     complexPiEquivRealPi_mulVec A.transpose z
 
 end finiteGrassmannian

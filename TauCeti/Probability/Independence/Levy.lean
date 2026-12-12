@@ -17,8 +17,8 @@ strictly exceeding a threshold is at most twice the same strict tail of the full
 The observations need only be almost everywhere measurable.
 
 The partial-sum bound uses `TauCeti.ncard_exists_lt_norm_sum_Iic_le`. The increment bound uses
-`TauCeti.natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm`, which specializes the sub-sum
-reflection bound to one summand. Sign averaging transfers both counting bounds to the joint law.
+`TauCeti.ncard_exists_lt_norm_smul_le`, derived by reflecting a single summand.
+Sign averaging transfers both counting bounds to the joint law.
 
 See Ledoux and Talagrand, *Probability in Banach Spaces*, Proposition 2.3.
 -/
@@ -61,12 +61,7 @@ theorem measureReal_exists_lt_norm_le_two_mul_measureReal_lt_norm_sum
     apply MeasurableSet.iUnion
     exact fun i ↦ measurableSet_lt measurable_const (by fun_prop)
   · exact measurableSet_lt measurable_const (by fun_prop)
-  · intro x
-    classical
-    by_cases h : ∃ i, t < ‖x i‖
-    · simpa [norm_units_zsmul, h] using
-        TauCeti.natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm x t h
-    · simp [norm_units_zsmul, h]
+  · exact fun x ↦ TauCeti.ncard_exists_lt_norm_smul_le x t
 
 /-- The probability that some partial-sum norm or some increment norm strictly exceeds `t`
 is at most twice the probability that the full-sum norm strictly exceeds `t`. -/

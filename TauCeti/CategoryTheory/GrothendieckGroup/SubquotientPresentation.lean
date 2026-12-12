@@ -1,0 +1,45 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
+public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
+
+/-!
+# Classes of subquotients in abelian `K₀`
+
+The class in `TauCeti.AbelianK0 C` of an object presented as a subquotient `Z / B` of an object
+`A` is the difference of the classes of `Z` and `B`. In particular, for subobjects `K ≤ X` of `A`,
+the class of the quotient `X / K` is `[X] - [K]`.
+
+## Main results
+
+* `TauCeti.AbelianK0.of_eq_sub_of_subquotientPresentation`: `[Y] = [Z] - [B]` for a subquotient
+  presentation of `Y` by subobjects `B ≤ Z`.
+* `TauCeti.AbelianK0.of_cokernel_ofLE`: `[X / K] = [X] - [K]` for subobjects `K ≤ X`.
+-/
+
+public section
+
+open CategoryTheory Limits
+
+universe w v u
+
+namespace TauCeti.AbelianK0
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C] {A : C}
+
+/-- The class of an object presented as a subquotient `Z / B` is `[Z] - [B]`. -/
+theorem of_eq_sub_of_subquotientPresentation {Y : C} (P : SubquotientPresentation A Y) :
+    (of Y : AbelianK0 C) = of (P.Z : C) - of (P.B : C) := by
+  rw [← of_congr P.iso, of_eq_add_of_cokernel (Subobject.ofLE P.B P.Z P.le), add_sub_cancel_left]
+
+/-- The class of the quotient `X / K` of subobjects `K ≤ X` is `[X] - [K]`. -/
+theorem of_cokernel_ofLE {K X : Subobject A} (h : K ≤ X) :
+    (of (cokernel (Subobject.ofLE K X h)) : AbelianK0 C) = of (X : C) - of (K : C) :=
+  of_eq_sub_of_subquotientPresentation (SubquotientPresentation.quotient K X h)
+
+end TauCeti.AbelianK0

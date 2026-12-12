@@ -201,7 +201,7 @@ lemma orbitQuotientEquivBase_conj (hreg : IsRegular p) (h : E ≃ₜ F)
     (hpq : ∀ e, q (h e) = p e) (x : MulAction.orbitRel.Quotient (deck p) E) :
     (hreg.conj h hpq).orbitQuotientEquivBase
       (orbitQuotientEquiv h hpq x) = hreg.orbitQuotientEquivBase x := by
-  induction x using Quotient.inductionOn' with
+  induction x using Quotient.inductionOn with
   | h e =>
       rw [orbitQuotientEquiv_mk, orbitQuotientEquivBase_mk, orbitQuotientEquivBase_mk]
       exact hpq e

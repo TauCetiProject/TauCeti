@@ -128,7 +128,7 @@ private theorem exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_max
   let X' := killHomotopyGroups 2 (TopCat.of X) x
   let incl := killHomotopyGroupsIncl 2 (TopCat.of X) x
   let eX : X' ≃ₜ ULift.{v} X' := Homeomorph.ulift.symm
-  let ι : C(X, ULift.{v} X') := (eX : C(X', ULift.{v} X')).comp incl.hom
+  let ι : C(X, ULift.{v} X') := eX.toContinuousMap.comp incl.hom
   have hZ : IsAspherical (ULift.{v} X') (ι x) :=
     (eX.isWeakHomotopyEquivalence.isAspherical_iff (incl x)).1
       (isEilenbergMacLaneSpaceOne_killHomotopyGroups (TopCat.of X) x).isAspherical
@@ -137,7 +137,8 @@ private theorem exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_max
     (killHomotopyGroupsFundamentalGroupMulEquiv 2 (TopCat.of X) x one_lt_two).trans
       (homeomorphMulEquiv eX (incl x))
   have hιπ (a : FundamentalGroup X x) : ιπ a = mapOfEq ι (rfl : ι x = ι x) a := by
-    rw [MulEquiv.trans_apply, killHomotopyGroupsFundamentalGroupMulEquiv_apply,
+    dsimp only [ιπ]
+    erw [MulEquiv.trans_apply, killHomotopyGroupsFundamentalGroupMulEquiv_apply,
       homeomorphMulEquiv_apply]
     exact mapOfEq_mapOfEq_eq_mapOfEq rfl rfl rfl rfl a
   -- The cellular classifying space `C` of a presentation of `π₁(X, x)`, in the universe `max u v`.
@@ -172,13 +173,12 @@ theorem exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_of_subsinglet
       ∀ a, fundamentalGroupMulEquivOfPath γ (map f x a) = φ a := by
   -- Replace `X` by a homotopy equivalent CW complex `D`, which is Hausdorff.
   obtain ⟨Z, _, _, D, _, ⟨e⟩⟩ := (inferInstance : CWType X).exists_homotopyEquiv
-  have he := e.isWeakHomotopyEquivalence
-  have : PathConnectedSpace D := he.pathConnectedSpace_iff.1 inferInstance
+  have : PathConnectedSpace D := e.pathConnectedSpace
   let eπ : FundamentalGroup X x ≃* FundamentalGroup D (e.toFun x) :=
     MulEquiv.ofBijective (map e.toFun x) (e.fundamentalGroup_map_bijective x)
   -- Replace `Y` by `ULift Y`, in the universe `max u v`.
   let eY : Y ≃ₜ ULift.{u} Y := Homeomorph.ulift.symm
-  let down : C(ULift.{u} Y, Y) := eY.symm
+  let down : C(ULift.{u} Y, Y) := eY.symm.toContinuousMap
   obtain ⟨f, γ, hγ⟩ := exists_continuousMap_fundamentalGroupMulEquivOfPath_map_eq_max
     (fun k hk ↦ (HomotopyGroup.homeomorphEquiv eY y).subsingleton_congr.1 (hY k hk)) (e.toFun x)
     ((homeomorphMulEquiv eY y).toMonoidHom.comp (φ.comp eπ.symm.toMonoidHom))
@@ -228,7 +228,7 @@ theorem exists_mapOfEq_of_cwType
     (φ : FundamentalGroup X x →* FundamentalGroup Y y) :
     ∃ (f : C(X, Y)) (hf : f x = y), mapOfEq f hf = φ := by
   obtain ⟨Z, _, _, D, _, ⟨e⟩⟩ := (inferInstance : CWType X).exists_homotopyEquiv
-  have : PathConnectedSpace D := e.isWeakHomotopyEquivalence.pathConnectedSpace_iff.1 inferInstance
+  have : PathConnectedSpace D := e.pathConnectedSpace
   let eπ : FundamentalGroup X x ≃* FundamentalGroup D (e.toFun x) :=
     MulEquiv.ofBijective (mapOfEq e.toFun rfl)
       (e.isWeakHomotopyEquivalence.mapOfEq_bijective rfl)

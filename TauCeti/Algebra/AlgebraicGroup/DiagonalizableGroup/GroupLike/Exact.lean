@@ -87,9 +87,11 @@ theorem isShortExact_iff_mapGroupLike_of_linearIndependent
       (GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop R Q hQl hQ)
       (GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop R G hGl hG)
       (GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop R N hNl hN) ?_ ?_).symm
-    · simpa only [GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop_toBialgHom,
+    · simpa only [BialgEquiv.toBialgHom_eq_ofClass,
+        GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop_toBialgHom,
         _root_.CommHopfAlgCat.hom_ofHom] using hnat p
-    · simpa only [GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop_toBialgHom,
+    · simpa only [BialgEquiv.toBialgHom_eq_ofClass,
+        GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop_toBialgHom,
         _root_.CommHopfAlgCat.hom_ofHom] using hnat i
 
 /-- Over a domain, let `p : Q ⟶ G` and `i : G ⟶ N` be morphisms of torsion-free commutative

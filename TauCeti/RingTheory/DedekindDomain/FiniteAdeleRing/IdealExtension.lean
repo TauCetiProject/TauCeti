@@ -39,7 +39,7 @@ theorem adicOrd_unitsMap_finiteAdeleExtension (x : (FiniteAdeleRing R K)ˣ)
     (w : HeightOneSpectrum B) :
     adicOrd (Units.map (finiteAdeleExtension R K B L :
       FiniteAdeleRing R K →* FiniteAdeleRing B L) x) w =
-      (((w.under R).asIdeal.ramificationIdx' w.asIdeal : ℕ) : ℤ) * adicOrd x (w.under R) := by
+      ((w.asIdeal.ramificationIdx R : ℕ) : ℤ) * adicOrd x (w.under R) := by
   simp only [adicOrd_def, Units.coe_map, MonoidHom.coe_ofClass,
     finiteAdeleExtension_apply, HeightOneSpectrum.valued_adicCompletionExtension,
     WithZero.log_pow]

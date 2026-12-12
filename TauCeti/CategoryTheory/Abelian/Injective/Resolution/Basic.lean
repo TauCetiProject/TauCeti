@@ -30,6 +30,9 @@ two such lifts agreeing on `Z` are homotopic
 The constructions follow Mathlib's `CategoryTheory.InjectiveResolution.desc` and
 `CategoryTheory.InjectiveResolution.descHomotopy`, whose source is required to be an injective
 resolution.
+If `L` preserves homology, a morphism `L Z ⟶ Y` therefore lifts to a morphism from `L` applied to
+an injective resolution of `Z` to an injective resolution of `Y`
+(`CategoryTheory.InjectiveResolution.exists_desc_mapHomologicalComplex`).
 
 The augmentation of an injective resolution `I` of `Z` is also available as
 `CategoryTheory.InjectiveResolution.ι₀ I : Z ⟶ I⁰`, whose source is `Z` itself rather than the
@@ -360,10 +363,10 @@ complexes from any resolution `ι : Z[0] ⟶ K` of `Z` to an injective resolutio
 injective. -/
 def descOfQuasiIso : K ⟶ I.cocomplex :=
   mkHom _ _ (descOfQuasiIsoFZero f I ι) (descOfQuasiIsoFOne f I ι)
-    (d_descOfQuasiIsoFOne f I ι).symm fun n ⟨_, g', w⟩ ↦
+    (d_descOfQuasiIsoFOne f I ι) fun n ⟨_, g', w⟩ ↦
       ⟨(exact_succ_of_quasiIsoAt ι n).descToInjective (g' ≫ I.cocomplex.d (n + 1) (n + 2))
-          (by simp [← reassoc_of% w]),
-        ((exact_succ_of_quasiIsoAt ι n).comp_descToInjective _ _).symm⟩
+          (by simp [reassoc_of% w]),
+        (exact_succ_of_quasiIsoAt ι n).comp_descToInjective _ _⟩
 
 /-- The lift `descOfQuasiIso f I ι` is compatible with `f` and the two resolutions. -/
 @[reassoc (attr := simp)]
@@ -374,6 +377,30 @@ lemma ι_comp_descOfQuasiIso : ι ≫ descOfQuasiIso f I ι = (single₀ C).map 
   · exact (isZero_single_obj_X _ _ _ _ (by simp)).eq_of_src _ _
 
 end Desc
+
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [Abelian D] (L : D ⥤ C) [L.Additive]
+  [L.PreservesHomology]
+
+/-- **Lifting along a functor.** If `L` preserves homology, a morphism `φ : L Z ⟶ Y` lifts to a
+morphism of complexes from `L` applied to an injective resolution `R` of `Z` to an injective
+resolution `I` of `Y`, compatible with `φ` and the two augmentations. It is
+`CategoryTheory.InjectiveResolution.descOfQuasiIso` applied to the resolution `L R` of `L Z`. -/
+lemma exists_desc_mapHomologicalComplex {Z : D} {Y : C} (φ : L.obj Z ⟶ Y)
+    (R : InjectiveResolution Z) (I : InjectiveResolution Y) :
+    ∃ ψ : (L.mapHomologicalComplex _).obj R.cocomplex ⟶ I.cocomplex,
+      L.map (R.ι.f 0) ≫ ψ.f 0 = φ ≫ I.ι.f 0 := by
+  let ι' : (single₀ C).obj (L.obj Z) ⟶ (L.mapHomologicalComplex _).obj R.cocomplex :=
+    (HomologicalComplex.singleMapHomologicalComplex L _ 0).inv.app Z ≫
+      (L.mapHomologicalComplex _).map R.ι
+  have : QuasiIso ((L.mapHomologicalComplex (ComplexShape.up ℕ)).map R.ι) :=
+    HomologicalComplex.quasiIso_map_of_preservesHomology _ _
+  have : QuasiIso ι' := by dsimp only [ι']; infer_instance
+  refine ⟨descOfQuasiIso φ I ι', ?_⟩
+  simpa [ι'] using congrArg (fun f ↦ f.f 0) (ι_comp_descOfQuasiIso φ I ι')
+
+end Map
 
 section Homotopy
 

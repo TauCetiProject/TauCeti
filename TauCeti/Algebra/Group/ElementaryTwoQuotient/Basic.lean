@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.FreeModule.ModN
 public import TauCeti.Algebra.Group.PowMonoidHom
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.FreeModule.ModN
 
 /-!
 # The maximal elementary-2 quotient `G / G²` of a commutative group
@@ -50,7 +51,8 @@ names around it. The cardinality identity is still expressed through the squarin
   universal property for maps out of `G/G²`, inherited from `ModN.liftEquiv`, with
   `TauCeti.elementaryTwoQuotientLinearLiftEquiv_symm_mk` as its computation rule.
 * `TauCeti.elementaryTwoQuotientMap` and `TauCeti.elementaryTwoQuotientCongr`: transport along
-  homomorphisms and equivalences of commutative groups.
+  homomorphisms and equivalences of commutative groups, the case `n = 2` of `ModN.map` and
+  `ModN.congr`.
 * `TauCeti.elementaryTwoQuotientMap_apply_eq_self_of_isSquare_div`,
   `TauCeti.elementaryTwoQuotientMap_apply_eq_self_of_apply_eq_inv`, and
   `TauCeti.elementaryTwoQuotientCongr_apply_eq_self_of_apply_eq_inv`: inversion acts trivially on
@@ -77,6 +79,10 @@ names around it. The cardinality identity is still expressed through the squarin
   `TauCeti.two_pow_twoRank_dvd_card`: the quotient cardinality and its rank form divide `|G|`.
 * `TauCeti.twoRank_eq_of_mulEquiv` and `TauCeti.twoRank_le_twoRank_of_surjective`: the 2-rank is
   invariant under isomorphisms and monotonic under surjections.
+* `MonoidHom.ker_elementaryTwoQuotientMap_eq_range_elementaryTwoQuotientMap`: elementary-2
+  quotients preserve exactness at `G` of `F → G → H → 1`.
+* `MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap`: a surjection drops the 2-rank by
+  the dimension of the kernel of the induced map on elementary-2 quotients.
 * `MonoidHom.twoRank_le_twoRank_add_of_card_ker_le_two_pow`: a surjection with a kernel of order at
   most `2 ^ n` drops the 2-rank by at most `n`, via
   `MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker`.
@@ -212,31 +218,13 @@ variable {H : Type*} [CommGroup H]
 quotients. -/
 noncomputable def elementaryTwoQuotientMap (f : G →* H) :
     ElementaryTwoQuotient G →ₗ[ZMod 2] ElementaryTwoQuotient H :=
-  (TauCeti.elementaryTwoQuotientLinearLiftEquiv (G := G) (H := ElementaryTwoQuotient H)).symm
-    ⟨{ toFun := fun g => elementaryTwoQuotientMk (f (Additive.toMul g))
-       map_zero' := by
-        -- The source is written additively as `Additive G`; expose its multiplicative zero.
-        change elementaryTwoQuotientMk (f 1) = 0
-        simp
-       map_add' := by
-        intro g h
-        -- The source addition is multiplication in `G`, so the quotient map is additive.
-        change elementaryTwoQuotientMk (f (Additive.toMul (g + h))) =
-          elementaryTwoQuotientMk (f (Additive.toMul g)) +
-            elementaryTwoQuotientMk (f (Additive.toMul h))
-        simp },
-      fun g => by
-        -- `G/G²` is killed by `2` because the square of any representative maps to zero.
-        change 2 • elementaryTwoQuotientMk (f (Additive.toMul g)) = 0
-        rw [← elementaryTwoQuotientMk_pow]
-        exact (elementaryTwoQuotientMk_eq_zero_iff _).2
-          ⟨f (Additive.toMul g), by rw [pow_two]⟩⟩
+  ModN.map (MonoidHom.toAdditive f) 2
 
 /-- The induced map on `G/G²` sends the class of `g` to the class of `f g`. -/
 @[simp] theorem elementaryTwoQuotientMap_mk (f : G →* H) (g : G) :
     elementaryTwoQuotientMap f (elementaryTwoQuotientMk g) =
       elementaryTwoQuotientMk (f g) := by
-  rfl
+  simp [elementaryTwoQuotientMap, elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd]
 
 /-- A surjective homomorphism of commutative groups induces a surjective map on their maximal
 elementary-2 quotients. -/
@@ -286,46 +274,43 @@ variable {K : Type*} [CommGroup K]
 /-- A multiplicative equivalence of commutative groups induces a `ZMod 2`-linear equivalence of
 their maximal elementary-2 quotients. -/
 noncomputable def elementaryTwoQuotientCongr (e : G ≃* H) :
-    ElementaryTwoQuotient G ≃ₗ[ZMod 2] ElementaryTwoQuotient H where
-  toLinearMap := elementaryTwoQuotientMap e.toMonoidHom
-  invFun := elementaryTwoQuotientMap e.symm.toMonoidHom
-  left_inv x := by
-    obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
-    simp
-  right_inv x := by
-    obtain ⟨h, rfl⟩ := elementaryTwoQuotientMk_surjective (G := H) x
-    simp
+    ElementaryTwoQuotient G ≃ₗ[ZMod 2] ElementaryTwoQuotient H :=
+  ModN.congr (MulEquiv.toAdditive e) 2
 
 /-- The induced equivalence on `G/G²` sends the class of `g` to the class of `e g`. -/
 @[simp] theorem elementaryTwoQuotientCongr_mk (e : G ≃* H) (g : G) :
     elementaryTwoQuotientCongr e (elementaryTwoQuotientMk g) = elementaryTwoQuotientMk (e g) := by
-  exact elementaryTwoQuotientMap_mk e.toMonoidHom g
+  simp [elementaryTwoQuotientCongr, elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd]
 
 /-- The inverse induced equivalence on `G/G²` sends the class of `h` to the class of `e.symm h`. -/
 @[simp] theorem elementaryTwoQuotientCongr_symm_mk (e : G ≃* H) (h : H) :
     (elementaryTwoQuotientCongr e).symm (elementaryTwoQuotientMk h) =
       elementaryTwoQuotientMk (e.symm h) := by
-  exact elementaryTwoQuotientMap_mk e.symm.toMonoidHom h
+  simp [elementaryTwoQuotientCongr, elementaryTwoQuotientMk, elementaryTwoQuotientMkAdd]
 
 /-- The identity equivalence induces the identity equivalence on the elementary-2 quotient. -/
 @[simp] theorem elementaryTwoQuotientCongr_refl_apply (x : ElementaryTwoQuotient G) :
-    elementaryTwoQuotientCongr (MulEquiv.refl G) x = x :=
-  elementaryTwoQuotientMap_id_apply x
+    elementaryTwoQuotientCongr (MulEquiv.refl G) x = x := by
+  obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
+  simp
 
 /-- Induced equivalences on elementary-2 quotients compose functorially. -/
 @[simp] theorem elementaryTwoQuotientCongr_trans_apply (e : G ≃* H) (e' : H ≃* K)
     (x : ElementaryTwoQuotient G) :
     elementaryTwoQuotientCongr (e.trans e') x =
-      elementaryTwoQuotientCongr e' (elementaryTwoQuotientCongr e x) :=
-  elementaryTwoQuotientMap_comp_apply e.toMonoidHom e'.toMonoidHom x
+      elementaryTwoQuotientCongr e' (elementaryTwoQuotientCongr e x) := by
+  obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
+  simp
 
 /-- A multiplicative automorphism that acts pointwise by inversion induces the identity on the
 maximal elementary-2 quotient. In genus theory this applies to the action of quadratic
 conjugation on `Cl(K)/Cl(K)²`. -/
 theorem elementaryTwoQuotientCongr_apply_eq_self_of_apply_eq_inv (e : G ≃* G)
     (he : ∀ g, e g = g⁻¹) (x : ElementaryTwoQuotient G) :
-    elementaryTwoQuotientCongr e x = x :=
-  elementaryTwoQuotientMap_apply_eq_self_of_apply_eq_inv e.toMonoidHom he x
+    elementaryTwoQuotientCongr e x = x := by
+  obtain ⟨g, rfl⟩ := elementaryTwoQuotientMk_surjective (G := G) x
+  rw [elementaryTwoQuotientCongr_mk, ← MulEquiv.coe_toMonoidHom, ← elementaryTwoQuotientMap_mk]
+  exact elementaryTwoQuotientMap_apply_eq_self_of_apply_eq_inv e.toMonoidHom he _
 
 variable (G)
 
@@ -543,6 +528,23 @@ theorem _root_.MonoidHom.exists_mem_ker_elementaryTwoQuotientMk_eq (f : G →* H
   · rw [MonoidHom.mem_ker, map_mul, map_inv, map_mul, hh, mul_inv_cancel]
   · rw [elementaryTwoQuotientMk_mul, elementaryTwoQuotientMk_inv, hy, neg_zero, add_zero]
 
+/-- **Elementary-2 quotients preserve exactness in the middle.** If `f : G →* H` is surjective and
+the range of `g : F →* G` is the kernel of `f`, then the kernel of `G / G² → H / H²` is the image
+of `F / F² → G / G²`: a class dying in `H / H²` has a representative in `ker f`
+(`MonoidHom.exists_mem_ker_elementaryTwoQuotientMk_eq`), hence in the range of `g`. -/
+theorem _root_.MonoidHom.ker_elementaryTwoQuotientMap_eq_range_elementaryTwoQuotientMap
+    {F : Type*} [CommGroup F] (f : G →* H) (hf : Function.Surjective f) (g : F →* G)
+    (hgf : g.range = f.ker) :
+    LinearMap.ker (elementaryTwoQuotientMap f) = LinearMap.range (elementaryTwoQuotientMap g) := by
+  refine le_antisymm (fun x hx ↦ ?_) ?_
+  · obtain ⟨y, hy, rfl⟩ := f.exists_mem_ker_elementaryTwoQuotientMk_eq hf (LinearMap.mem_ker.mp hx)
+    obtain ⟨z, rfl⟩ := MonoidHom.mem_range.mp (hgf.ge hy)
+    exact ⟨elementaryTwoQuotientMk z, elementaryTwoQuotientMap_mk g z⟩
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨z, rfl⟩ := elementaryTwoQuotientMk_surjective x
+    rw [LinearMap.mem_ker, elementaryTwoQuotientMap_mk, elementaryTwoQuotientMap_mk,
+      MonoidHom.mem_ker.mp (hgf.le (MonoidHom.mem_range.mpr ⟨z, rfl⟩)), elementaryTwoQuotientMk_one]
+
 /-- **The defect of the induced map is bounded by the kernel.** For a surjective `f : G →* H` the
 kernel of `G / G² → H / H²` is the image of `ker f`, so it has at most `|ker f|` elements. -/
 theorem _root_.MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker (f : G →* H)
@@ -559,7 +561,7 @@ theorem _root_.MonoidHom.card_ker_elementaryTwoQuotientMap_le_card_ker (f : G �
 /-- **The 2-rank drops by the dimension of the kernel.** For a surjective `f : G →* H` with
 `G / G²` finite-dimensional over `ZMod 2`, the 2-rank of `H` plus the dimension of the kernel of
 the induced map `G / G² → H / H²` is the 2-rank of `G`. -/
-private theorem _root_.MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap
+theorem _root_.MonoidHom.twoRank_add_finrank_ker_elementaryTwoQuotientMap
     [Module.Finite (ZMod 2) (ElementaryTwoQuotient G)] (f : G →* H) (hf : Function.Surjective f) :
     twoRank H + Module.finrank (ZMod 2) (LinearMap.ker (elementaryTwoQuotientMap f)) =
       twoRank G := by

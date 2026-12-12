@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -63,18 +64,7 @@ theorem inv_log_re (z : ℂ) :
 
 /-- `|Re (1 / log z)| ≤ 1 / |log ‖z‖|`: the reciprocal of the logarithm is small near `0`. -/
 theorem abs_inv_log_re_le (z : ℂ) : |(log z)⁻¹.re| ≤ |Real.log ‖z‖|⁻¹ := by
-  rw [inv_log_re]
-  rcases eq_or_ne (Real.log ‖z‖) 0 with h | h
-  · simp [h]
-  have hL : 0 < Real.log ‖z‖ ^ 2 := by positivity
-  calc |Real.log ‖z‖ / (Real.log ‖z‖ ^ 2 + arg z ^ 2)|
-      = |Real.log ‖z‖| / (Real.log ‖z‖ ^ 2 + arg z ^ 2) := by
-        rw [abs_div, abs_of_pos (add_pos_of_pos_of_nonneg hL (sq_nonneg _))]
-    _ ≤ |Real.log ‖z‖| / Real.log ‖z‖ ^ 2 :=
-        div_le_div_of_nonneg_left (abs_nonneg _) hL (le_add_of_nonneg_right (sq_nonneg _))
-    _ = |Real.log ‖z‖|⁻¹ := by
-        rw [← sq_abs]
-        field_simp
+  simpa only [log_re] using abs_inv_re_le (log z)
 
 /-- **`Re (1 / log z)` is negative on the punctured unit disc.** -/
 theorem inv_log_re_neg {z : ℂ} (hz : z ≠ 0) (hz1 : ‖z‖ < 1) : (log z)⁻¹.re < 0 := by

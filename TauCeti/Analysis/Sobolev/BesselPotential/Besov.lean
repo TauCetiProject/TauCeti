@@ -9,6 +9,7 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 
@@ -70,6 +71,7 @@ estimates, paraproducts) specialize to `H^s`.
   continuous linear map, with blocks computed by `TauCeti.BesovSpace.block_toBesovSpaceCLM`.
 * `TemperedDistribution.memBesov_two_two_iff_memSobolev`: `u ∈ B^s_{2,2}` if and only if
   `u ∈ H^{s,2}`.
+* `MeasureTheory.Lp.memBesov_zero_two_two`: the inclusion `L² ⊆ B^0_{2,2}`, the case `s = 0`.
 * `TauCeti.BesovSpace.besselPotentialSpaceEquiv`: the identity on tempered distributions as an
   isomorphism of normed spaces `B^s_{2,2} ≃L[ℂ] H^{s,2}`.
 * `TauCeti.BesovSpace.exists_besselPotential_toDistr_eq_and_norm_le` and
@@ -408,6 +410,12 @@ theorem memBesov_two_two_iff_memSobolev {u : 𝓢'(E, H)} :
     obtain ⟨f, hf, hfw⟩ := hC u w hw
     exact memBesov_iff.2 ⟨f, hf, memℓp_two_iff_summable_sq.2
       (summable_of_sum_le (fun j ↦ by positivity) hfw)⟩
+
+/-- **Inclusion of `L²` in `B^0_{2,2}`.** Every `f ∈ L²` lies in `B^0_{2,2}`, since
+`L² = H^{0,2} = B^0_{2,2}`. -/
+theorem _root_.MeasureTheory.Lp.memBesov_zero_two_two (f : Lp H 2 (volume : Measure E))
+    (φ : ContDiffBump (0 : E)) : (f : 𝓢'(E, H)).MemBesov φ 0 2 2 :=
+  (memBesov_two_two_iff_memSobolev φ).2 (memSobolev_zero_iff.2 ⟨f, rfl⟩)
 
 end TemperedDistribution
 

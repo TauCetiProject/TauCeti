@@ -19,7 +19,7 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
@@ -232,6 +232,17 @@ theorem HasWeakLineDerivOn.norm_sq_of_gelfandDual {H : Type*} [NormedAddCommGrou
   simpa using HasWeakLineDerivOn.bilin_self (B := ι.gelfandDual.comp ι)
     ι.flip_gelfandDual_comp h hu hu'
 
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] [CompleteSpace V] in
+/-- A weak derivative of the image of `f` in `V*` under `ι.gelfandDual` is one of its image under
+`(ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual`. This is the form in which the case `V₀ = V`
+of the statements with derivatives tested on a subspace `V₀ → V` takes its hypothesis. -/
+theorem HasWeakLineDerivOn.gelfandDual_comp_id {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] {ι : V →L[ℝ] H} {f : E → H} {u' : E → StrongDual ℝ V}
+    (h : HasWeakLineDerivOn μ Ω (fun x ↦ ι.gelfandDual (f x)) u' v) :
+    HasWeakLineDerivOn μ Ω
+      (fun x ↦ (ι.comp (ContinuousLinearMap.id ℝ V)).gelfandDual (f x)) u' v := by
+  simpa only [ContinuousLinearMap.comp_id] using h
+
 /-- The factor `1 / √(1 + ‖q‖²)` makes the product of an integrable `z` and an arbitrary measurable
 `q` integrable, since `‖q‖ ≤ √(1 + ‖q‖²)`. This is the integrability of the weak derivative in
 `TauCeti.HasWeakLineDerivOn.sqrt_one_add_norm_sq_of_gelfandDual_add`. -/
@@ -331,12 +342,10 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_convolution {H : Type*}
   have hconv : (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ]
       fun y ↦ D y + ι.gelfandDual (G y)) x =
       (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] D) x +
-        ι.gelfandDual ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] G) x) := by
-    rw [← ι.gelfandDual.convolution_lsmul_comp_comm
-      (hρ.convolutionExists_left _ ρ.continuous_normed hG x)]
-    exact (hρ.convolutionExists_left _ ρ.continuous_normed hD x).distrib_add
-      (hρ.convolutionExists_left _ ρ.continuous_normed
-        (fun y ↦ ι.gelfandDual.integrableAtFilter_comp (hG y)) x)
+        ι.gelfandDual ((ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] G) x) :=
+    ι.gelfandDual.convolution_lsmul_add_comp_comm
+      (hρ.convolutionExists_left _ ρ.continuous_normed hD x)
+      (hρ.convolutionExists_left _ ρ.continuous_normed hG x)
   have h := hasLineDerivAt_bilin_self_convolution (B := ι.gelfandDual.comp ι)
     ι.flip_gelfandDual_comp hind hU ρ.contDiff_normed ρ.hasCompactSupport_normed (hsupp x hx)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.gelfandDual_apply,

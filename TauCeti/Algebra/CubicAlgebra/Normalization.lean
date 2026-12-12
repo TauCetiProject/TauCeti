@@ -113,7 +113,7 @@ theorem cubicForm_c : c.cubicForm.c = 2 * c.repr (c 1 * c 2) 1 - c.repr (c 2 * c
 end CubicForm
 
 /-- In a basis with `c 0 = 1`, every element is `x₀ + x₁ c 1 + x₂ c 2` in its coordinates. -/
-private theorem algebraMap_repr_add_smul_add_smul {R A : Type*} [CommSemiring R] [Semiring A]
+theorem algebraMap_repr_add_smul_add_smul {R A : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] (c : Basis (Fin 3) R A) (hc₀ : c 0 = 1) (x : A) :
     algebraMap R A (c.repr x 0) + c.repr x 1 • c 1 + c.repr x 2 • c 2 = x := by
   conv_rhs => rw [← c.sum_repr x]
@@ -188,7 +188,7 @@ noncomputable def cubicAlgEquiv : c.cubicForm.CubicAlgebra ≃ₐ[R] A :=
         (c.apply_two_mul_apply_two_cubicForm hc₀ hc)).toLinearMap =
         ((basis c.cubicForm).equiv c (Equiv.refl _)).toLinearMap :=
       (basis c.cubicForm).ext fun i ↦ by
-        rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
+        rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
         fin_cases i <;> simp [hc₀]
     rw [← AlgHom.coe_toLinearMap, h]
     exact LinearEquiv.bijective _

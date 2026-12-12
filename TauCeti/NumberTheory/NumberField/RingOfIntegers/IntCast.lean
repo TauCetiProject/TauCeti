@@ -20,9 +20,9 @@ as in `ℤ` or `ℕ`. In particular `𝓞 K / n 𝓞 K` has characteristic `n`.
 * `NumberField.RingOfIntegers.natCast_dvd_natCast`,
   `NumberField.RingOfIntegers.span_natCast_eq_span_natCast`: `(m : 𝓞 K) ∣ n ↔ m ∣ n` and
   `Ideal.span {(m : 𝓞 K)} = Ideal.span {(n : 𝓞 K)} ↔ m = n` for `m n : ℕ`.
-* `NumberField.RingOfIntegers.isUnit_intCast`, `NumberField.RingOfIntegers.isUnit_natCast`,
-  `NumberField.RingOfIntegers.isUnit_natCast_iff`: `IsUnit (m : 𝓞 K) ↔ IsUnit m` for `m : ℤ` or
-  `m : ℕ` (and `↔ m = 1` for `m : ℕ`).
+* `NumberField.RingOfIntegers.isUnit_intCast`, `NumberField.RingOfIntegers.isUnit_natCast`:
+  `IsUnit (m : 𝓞 K) ↔ IsUnit m` for `m : ℤ` or `m : ℕ`. Mathlib's `isUnit_natCast_iff_eq_one`
+  gives `IsUnit (m : 𝓞 K) ↔ m = 1` for `m : ℕ`.
 * `NumberField.RingOfIntegers.isCoprime_intCast`, `NumberField.RingOfIntegers.isCoprime_natCast`:
   coprimality between integers or natural numbers is the same in `𝓞 K` as in `ℤ` or `ℕ`.
 * `NumberField.RingOfIntegers.charP_quotient_span_natCast`: `𝓞 K / n 𝓞 K` has characteristic `n`.
@@ -67,11 +67,6 @@ theorem isUnit_intCast {m : ℤ} : IsUnit (m : 𝓞 K) ↔ IsUnit m := by
 @[norm_cast]
 theorem isUnit_natCast {n : ℕ} : IsUnit (n : 𝓞 K) ↔ IsUnit n := by
   rw [← Int.cast_natCast, isUnit_intCast, Int.ofNat_isUnit]
-
-/-- A natural number is a unit in `𝓞 K` if and only if it is `1`. -/
-@[simp]
-theorem isUnit_natCast_iff {n : ℕ} : IsUnit (n : 𝓞 K) ↔ n = 1 :=
-  isUnit_natCast.trans Nat.isUnit_iff
 
 /-- Coprimality between rational integers is the same in `𝓞 K` as in `ℤ`. -/
 @[simp, norm_cast]

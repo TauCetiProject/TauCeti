@@ -104,10 +104,10 @@ exhibits that factor as a splitting. -/
 theorem IsTowerSplitting.of_tensorProductAlgEquiv (e : E ⊗[K] M ≃ₐ[M] L)
     (he : (e.toAlgHom.restrictScalars K).comp includeLeft = E.val) :
     E.IsTowerSplitting M := by
-  have he_range : (e.toAlgHom.restrictScalars K).range = ⊤ := by
+  have he_range : (e.toAlgHom.restrictScalars K : E ⊗[K] M →ₐ[K] L).range = ⊤ := by
     apply (AlgHom.range_eq_top _).mpr
     simpa only [Function.Surjective, AlgHom.restrictScalars_apply,
-      AlgEquiv.toAlgHom_apply] using e.surjective
+      AlgEquiv.toAlgHom_apply] using EquivLike.surjective e
   have hmul : e.toAlgHom.restrictScalars K = productMap E.val M.val := by
     apply Algebra.TensorProduct.ext
     · rw [productMap_left]
@@ -116,7 +116,9 @@ theorem IsTowerSplitting.of_tensorProductAlgEquiv (e : E ⊗[K] M ≃ₐ[M] L)
       intro y
       simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
         AlgEquiv.toAlgHom_apply, includeRight_apply, productMap_right_apply, coe_val]
-      simpa only [right_algebraMap_apply, IntermediateField.algebraMap_apply] using e.commutes y
+      simpa only [right_algebraMap_apply, IntermediateField.algebraMap_apply,
+        AlgEquiv.toAlgHom_apply] using
+        (e.toAlgHom : E ⊗[K] M →ₐ[M] L).commutes y
   refine ⟨.of_isField (e.toMulEquiv.isField (Field.toIsField L)), ?_⟩
   have hrange : E.toSubalgebra ⊔ M.toSubalgebra = ⊤ := by
     simpa only [hmul, productMap_range, E.range_val, M.range_val] using he_range

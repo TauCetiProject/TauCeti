@@ -14,13 +14,19 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 The even glued basis fixes the definite coordinates and rescales the two halves of
 the string by star-dual units. The resulting change of basis preserves the graded
 Gram matrix, which has no middle entry and is unimodular for every value of `N`.
+By `commute_fromBlocks_evenGluedBasis` it commutes with the extension of any matrix on the
+definite block by the identity on the string, so such extensions keep their form in the glued
+basis.
 
 The construction follows `New.gradedLatticeBasis` and
 `New.Seesaw.gram_gradedLatticeBasis_eq_gluedGram` in
 `grh/src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of
 grh-lean (<https://github.com/lsernau/grh-lean>, revision `72fead1`, Apache 2.0,
 copyright 2026 Anthropic, PBC). It uses the diagonal basis change
-`TauCeti.diagGL` and the reversal pairing of `TauCeti.gradedGram`.
+`TauCeti.diagGL` and the reversal pairing of `TauCeti.gradedGram`. The commutation with
+extensions is the even case of `New.Grading.inclXFin_mem_stdLevel` in
+`grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of the same revision, as adapted in
+TauCetiProject/TauCeti#48928 by sqrt-of-2.
 -/
 
 public section
@@ -51,6 +57,16 @@ def evenGluedBasis [Semiring R] [StarMul R] [Fintype X] (r : ℕ) (u : unitary R
   rcases i with x | i
   · rfl
   · by_cases hi : (i : ℕ) < r <;> simp [hi]
+
+/-- Extending a matrix on the definite block by the identity on the string commutes with the
+even glued basis, which is the identity on the definite block and diagonal on the string. -/
+theorem commute_fromBlocks_evenGluedBasis [Semiring R] [StarMul R] [Fintype X]
+    (r : ℕ) (u : unitary R) (a : Rˣ) (H : Matrix X X R) :
+    Commute (fromBlocks H 0 0 (1 : Matrix (Fin (2 * r)) (Fin (2 * r)) R))
+      (evenGluedBasis r u a).val := by
+  rw [Commute, SemiconjBy, evenGluedBasis_val]
+  ext (i | i) (j | j) <;> simp [Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.one_apply]
+  by_cases h : i = j <;> simp [h]
 
 /-- The even glued basis has the original graded Gram matrix. The scalars on paired
 string coordinates cancel after taking the star in the first coordinate. -/

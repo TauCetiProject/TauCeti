@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
 import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
 import TauCeti.Analysis.Sobolev.Wkp.Classical
@@ -597,10 +598,10 @@ private theorem exists_norm_le_norm_add_norm_of_forall_exists_value_eq
   have : CompleteSpace S := hS.completeSpace_coe
   -- Regularity factors the value map of the restriction through `W^{k+2,2}(V)`.
   let f : S →L[ℝ] Lp ℝ 2 (mu.restrict V) :=
-    W1p.valueL.comp ((W1p.restrictL hVW).comp ((ContinuousLinearMap.fst ℝ _ _).comp S.subtypeL))
+    W1p.value.comp ((W1p.restrictL hVW).comp ((ContinuousLinearMap.fst ℝ _ _).comp S.subtypeL))
   have hf (p : S) : f p = W1p.value (W1p.restrictL hVW (p : W1p mu W 2 × Wkp mu W 2 k).1) := by
     simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
-      Submodule.subtypeL_apply, W1p.valueL_apply]
+      Submodule.subtypeL_apply]
   have hrange : LinearMap.range (f : S →ₗ[ℝ] Lp ℝ 2 (mu.restrict V)) ≤
       LinearMap.range (Wkp.valueL (mu := mu) (Omega := V) (p := 2) (k + 2) :
         Wkp mu V 2 (k + 2) →ₗ[ℝ] Lp ℝ 2 (mu.restrict V)) := by

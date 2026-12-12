@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Algebra.Star.Prod
 public import Mathlib.Algebra.Star.Unitary
+import TauCeti.Algebra.Ring.Idempotent.Basic
 
 /-!
 # Unitary elements
@@ -18,9 +19,11 @@ unitary exactly when its adjoint is its inverse, and that in a group with an inv
 element times the inverse of its adjoint is unitary, which turns a homomorphism each of whose
 values commutes with the adjoint of every value into a homomorphism to the unitary subgroup. A
 star-preserving multiplicative map that sends `1` to `1`, such as a unit-preserving non-unital
-`⋆`-homomorphism, maps unitaries to unitaries, and the ring inverse of a unitary element is its
-adjoint. Finally, the unitary elements of a subgroup of the units are identified with the unitary
-elements whose unit lies in that subgroup.
+`⋆`-homomorphism, maps unitaries to unitaries, the ring inverse of a unitary element is its
+adjoint, and a self-adjoint unitary squares to one. For a star projection `p` and a unitary scalar
+`c`, the element `c • p + (1 - p)`, which acts as `c` on the range of `p` and as the identity on
+that of `1 - p`, is unitary. Finally, the unitary elements of a subgroup of the units are
+identified with the unitary elements whose unit lies in that subgroup.
 
 For a subgroup `H` of the units `Mˣ` of a star monoid `M`, the unitary part `H.unitaryPart` is the
 subgroup of `unitary M` consisting of the unitary elements whose unit lies in `H`. For a subgroup
@@ -40,12 +43,16 @@ an involutive automorphism of `H` whose fixed points are the unitary elements of
 * `Unitary.map_mem_of_map_one`: a star-preserving multiplicative map with `f 1 = 1` maps
   unitaries to unitaries.
 * `Unitary.ringInverse_coe`: the ring inverse of a unitary element is its adjoint.
+* `Unitary.coe_mul_self_of_isSelfAdjoint`: a self-adjoint unitary squares to one.
+* `Commute.star_left_of_mem_unitary`: if a unitary element commutes with `b`, so does its adjoint.
 * `Unitary.mul_star_inv_mem`: in a group with an involution, `x * (star x)⁻¹` is unitary for a
   normal element `x`.
 * `MonoidHom.mulStarInv`: the homomorphism `a ↦ φ a * (star (φ a))⁻¹` into the unitary subgroup,
   for a homomorphism `φ` each of whose values commutes with the adjoint of every value.
 * `Units.mem_unitary_iff_star_eq_inv`: a unit `u` is unitary if and only if `star u = u⁻¹`
   in `R`.
+* `IsStarProjection.smul_add_one_sub_mem_unitary`: `c • p + (1 - p)` is unitary for a star
+  projection `p` and a unitary scalar `c`.
 * `TauCeti.starInv`: the involutive automorphism `g ↦ (star g)⁻¹` of a star group, whose fixed
   points are the unitary subgroup (`TauCeti.mem_unitarySubgroup_iff_starInv_eq`).
 * `Subgroup.unitaryInfEquiv`: the unitary elements of a subgroup `H` of `Mˣ` are the unitary
@@ -101,6 +108,18 @@ theorem map_mem_of_map_one {R S F : Type*} [Monoid R] [StarMul R] [Monoid S] [St
 theorem ringInverse_coe {R : Type*} [MonoidWithZero R] [StarMul R] (u : unitary R) :
     Ring.inverse (u : R) = star (u : R) :=
   Ring.inverse_unit (Unitary.toUnits u)
+
+/-- A self-adjoint unitary squares to one. -/
+theorem coe_mul_self_of_isSelfAdjoint {R : Type*} [Monoid R] [StarMul R] (u : unitary R)
+    (hu : IsSelfAdjoint (u : R)) : (u : R) * u = 1 := by
+  simpa [hu.star_eq] using Unitary.star_mul_self_of_mem u.property
+
+/-- If a unitary element `u` commutes with `b`, then `star u` also commutes with `b`. -/
+theorem _root_.Commute.star_left_of_mem_unitary {R : Type*} [Monoid R] [StarMul R] {u b : R}
+    (hu : u ∈ unitary R) (h : Commute u b) : Commute (star u) b := by
+  calc star u * b = star u * (b * (u * star u)) := by rw [Unitary.mul_star_self_of_mem hu, mul_one]
+    _ = star u * ((u * b) * star u) := by rw [← mul_assoc b, ← h.eq]
+    _ = b * star u := by rw [← mul_assoc, ← mul_assoc, Unitary.star_mul_self_of_mem hu, one_mul]
 
 /-- In a group with an involution, a **normal element times the inverse of its adjoint is
 unitary**: `x * (star x)⁻¹ ∈ unitary G` when `x` commutes with `star x`. -/
@@ -160,6 +179,19 @@ theorem star_sub_inv_of_mem_unitary {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
   rw [star_sub, mem_unitary_iff_star_eq_inv.1 h, star_inv_eq_of_mem_unitary h]
 
 end Units
+
+/-- **The unitary `c • p + (1 - p)`.** For a star projection `p` and a unitary scalar `c`, the
+element acting as `c` on the range of `p` and as the identity on the range of `1 - p` is
+unitary. -/
+theorem IsStarProjection.smul_add_one_sub_mem_unitary {𝕜 R : Type*} [CommSemiring 𝕜] [StarRing 𝕜]
+    [Ring R] [StarRing R] [Algebra 𝕜 R] [StarModule 𝕜 R] {p : R} (hp : IsStarProjection p)
+    {c : 𝕜} (hc : c ∈ unitary 𝕜) : c • p + (1 - p) ∈ unitary R := by
+  have hs : star (c • p + (1 - p)) = star c • p + (1 - p) := by
+    rw [star_add, star_smul, star_sub, star_one, hp.isSelfAdjoint.star_eq]
+  have hpp := IsIdempotentElem.smul_add_one_sub_mul_smul_add_one_sub hp.isIdempotentElem (S := 𝕜)
+  rw [Unitary.mem_iff, hs, hpp, hpp, Unitary.star_mul_self_of_mem hc,
+    Unitary.mul_star_self_of_mem hc, one_smul, add_sub_cancel]
+  exact ⟨rfl, rfl⟩
 
 namespace TauCeti
 

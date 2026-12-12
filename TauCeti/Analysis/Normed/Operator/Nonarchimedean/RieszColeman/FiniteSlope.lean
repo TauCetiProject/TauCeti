@@ -48,7 +48,9 @@ its cofactor in `H_u`, and the Riesz–Coleman summand `ker g*(u)` has dimension
 and `S` the Fredholm series of the complementary block. If every slope of `Q` is at most `h` and
 `S` has no slopes at most `h`, then `Q = Q_(≤h)` and `S = S_(>h)`. If moreover `u` is invertible
 on `F`, then `F = M_(≤h)`; when `N` is also `u`-stable, the finite-slope projector is the
-projection onto `F` along `N`. Invertibility cannot be dropped: a summand on which `u` is
+projection onto `F` along `N`. More generally, for a `u`-stable splitting with `u` invertible on
+`F`, the Riesz–Coleman projector for `Q` is the projection onto `F` along `N` as soon as `Q` is
+coprime to `S`, whatever the slopes. Invertibility cannot be dropped: a summand on which `u` is
 nilpotent does not change the Fredholm series.
 
 ## Main results
@@ -69,8 +71,14 @@ nilpotent does not change the Fredholm series.
   finite summand supplies the slope factorisation `H_u = Q_(≤h) * S_(>h)`.
 * `ContinuousLinearMap.IsPrCompact.range_eq_range_of_split`: an invariant finite summand on which
   `u` is invertible, with slopes at most `h` while the complement has none, is `M_(≤h)`.
+* `ContinuousLinearMap.IsPrCompact.range_eq_range_of_split_of_isCoprime`: an invariant finite
+  summand on which `u` is invertible, whose factor is coprime to the complementary Fredholm series,
+  is the range of the Riesz–Coleman projector for that factor.
 * `ContinuousLinearMap.IsPrCompact.eq_comp_of_split`: for a `u`-stable splitting, the finite-slope
   projector is the projection onto that summand along its complement.
+* `ContinuousLinearMap.IsPrCompact.eq_comp_of_split_of_isCoprime`: for a `u`-stable splitting whose
+  finite factor is coprime to the complementary Fredholm series, the Riesz–Coleman projector for
+  that factor is the projection onto the summand along its complement.
 
 ## References
 
@@ -264,6 +272,49 @@ private theorem IsPrCompact.eq_of_split (hu : u.IsPrCompact) (hF : TauCeti.HasPr
     (hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv h)
     (Real.rpow_pos_of_pos (zero_lt_one.trans hb) h)
 
+omit hb hv in
+/-- **An invertible invariant summand coprime to its complement.** Let `u` be `(Pr)`-compact, upper
+triangular for a bounded splitting `i r + j s = id` through a finite-dimensional `F` and a
+complement `N`, with `u` invertible on `F`. If `Q = det (1 - T (r u i))` is coprime among entire
+series to the complementary Fredholm series `det (1 - T (s u j))`, then the range of a
+Riesz–Coleman projection of `u` for `Q` is the image of `F`. -/
+theorem IsPrCompact.range_eq_range_of_split_of_isCoprime (hu : u.IsPrCompact)
+    (hF : TauCeti.HasPr K F) (hN : TauCeti.HasPr K N)
+    (i : F →L[K] M) (r : M →L[K] F) (j : N →L[K] M) (s : M →L[K] N)
+    (hsplit : i.comp r + j.comp s = .id K M) (htri : s.comp (u.comp i) = 0)
+    (hunit : IsUnit (r.comp (u.comp i) : F →ₗ[K] F))
+    (hcop : IsCoprime
+      (IsEntire.polynomialHom (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev)
+      ⟨(s.comp (u.comp j)).charPowerSeries,
+        IsEntire.mem_subring.mpr ((hu.comp_clm j hN).clm_comp s hN).isEntire_charPowerSeries⟩)
+    {E : M →L[K] M}
+    (hE : IsRieszColemanProjection u (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev E) :
+    E.range = i.range := by
+  set Q := (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev
+  have hQS : u.charPowerSeries = (Q : K⟦X⟧) * (s.comp (u.comp j)).charPowerSeries :=
+    TauCeti.charPowerSeries_eq_projectiveCharpolyRev_mul_of_split hu hF hN i r j s hsplit htri
+  have hdeg := LinearMap.natDegree_projectiveCharpolyRev_eq_finrank_of_isUnit hunit
+  have hQ0 : Q ≠ 0 := LinearMap.projectiveCharpolyRev_ne_zero _
+  -- `i` intertwines `r u i` with `u`, and Cayley–Hamilton kills `Q*(r u i)`, so the image of `F`
+  -- lies in `range E = ker Q*(u)`; the two have the same dimension `deg Q`.
+  have hsemi := semiconj_of_split i r j s hsplit htri
+  have hCH : Polynomial.aeval (r.comp (u.comp i)) Q.reverse = 0 := by
+    refine ContinuousLinearMap.coe_injective ?_
+    rw [toLinearMap_aeval, toLinearMap_zero]
+    exact LinearMap.aeval_reverse_projectiveCharpolyRev_eq_zero_of_rankAtStalk_le fun _ ↦ by
+      rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id, hdeg]
+  have hle : i.range ≤ E.range := by
+    rintro _ ⟨x, rfl⟩
+    rw [hE.toIsSpectralProjection.range_eq_ker_spectral, LinearMap.mem_ker, coe_coe,
+      ← hsemi.aeval _ x, hCH, zero_apply, map_zero]
+  have hinj : Function.Injective i := fun x y hxy ↦
+    ((Module.End.isUnit_iff _).mp hunit).injective (by simp [hxy])
+  have : FiniteDimensional K E.range :=
+    hE.finite_range_of_isPrCompact (leadingCoeff_ne_zero.mpr hQ0).isUnit hu
+  refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
+  rw [LinearMap.finrank_range_of_inj hinj, hE.finrank_range_of_isPrCompact hu
+    ((hu.comp_clm j hN).clm_comp s hN).isEntire_charPowerSeries hQS hcop, hdeg]
+
 /-- **An invertible slope-separated invariant summand is the finite-slope part.** Let `u` be
 `(Pr)`-compact, upper triangular for a bounded splitting `i r + j s = id` through a
 finite-dimensional `F` and a complement `N`. Suppose that `u` is invertible on `F`, that every
@@ -286,26 +337,51 @@ theorem IsPrCompact.range_eq_range_of_split (hu : u.IsPrCompact) (hF : TauCeti.H
   have hc : 0 < b ^ h := Real.rpow_pos_of_pos (zero_lt_one.trans hb) h
   have hdist := hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv h
   obtain ⟨rfl, rfl⟩ := hu.eq_of_split v hb hv hF hN i r j s hsplit htri hQ hS hQS
-  have hdeg := LinearMap.natDegree_projectiveCharpolyRev_eq_finrank_of_isUnit hunit
-  -- `i` intertwines `r u i` with `u`, and Cayley–Hamilton kills `Q*(r u i)`.
-  have hsemi := semiconj_of_split i r j s hsplit htri
-  have hCH : Polynomial.aeval (r.comp (u.comp i))
-      (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev.reverse = 0 := by
-    refine ContinuousLinearMap.coe_injective ?_
-    rw [toLinearMap_aeval, toLinearMap_zero]
-    exact LinearMap.aeval_reverse_projectiveCharpolyRev_eq_zero_of_rankAtStalk_le fun _ ↦ by
-      rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id, hdeg]
-  have hle : i.range ≤ E.range := by
-    rintro _ ⟨x, rfl⟩
-    rw [hE.toIsSpectralProjection.range_eq_ker_spectral, LinearMap.mem_ker, coe_coe,
-      ← hsemi.aeval _ x, hCH, zero_apply, map_zero]
-  have hinj : Function.Injective i := fun x y hxy ↦
-    ((Module.End.isUnit_iff _).mp hunit).injective (by simp [hxy])
-  have : FiniteDimensional K E.range :=
-    hE.finite_range_of_isPrCompact hQS.isUnit_leadingCoeff hu
-  refine (Submodule.eq_of_le_of_finrank_eq hle ?_).symm
-  rw [LinearMap.finrank_range_of_inj hinj, hE.finrank_range_of_isPrCompact hu
-    hQS.isEntire hQS.eq_mul (hQS.isCoprime hdist hc), hdeg]
+  exact hu.range_eq_range_of_split_of_isCoprime hF hN i r j s hsplit htri hunit
+    (hQS.isCoprime hdist hc) hE
+
+omit hb hv in
+/-- **The Riesz–Coleman projector of a coprime invariant splitting.** Let `u` be `(Pr)`-compact and
+block diagonal for a bounded splitting `i r + j s = id` through a finite-dimensional `F` and a
+complement `N`, with `u` invertible on `F`. If `Q = det (1 - T (r u i))` is coprime among entire
+series to the complementary Fredholm series `det (1 - T (s u j))`, then the Riesz–Coleman
+projection of `u` for `Q` is the projection `i r` onto `F` along `N`. -/
+theorem IsPrCompact.eq_comp_of_split_of_isCoprime [ContinuousConstSMul K N] (hu : u.IsPrCompact)
+    (hF : TauCeti.HasPr K F) (hN : TauCeti.HasPr K N)
+    (i : F →L[K] M) (r : M →L[K] F) (j : N →L[K] M) (s : M →L[K] N)
+    (hsplit : i.comp r + j.comp s = .id K M) (htri : s.comp (u.comp i) = 0)
+    (hrj : r.comp (u.comp j) = 0) (hunit : IsUnit (r.comp (u.comp i) : F →ₗ[K] F))
+    (hcop : IsCoprime
+      (IsEntire.polynomialHom (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev)
+      ⟨(s.comp (u.comp j)).charPowerSeries,
+        IsEntire.mem_subring.mpr ((hu.comp_clm j hN).clm_comp s hN).isEntire_charPowerSeries⟩)
+    {E : M →L[K] M}
+    (hE : IsRieszColemanProjection u (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev E) :
+    E = i.comp r := by
+  set Q := (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev
+  have hlc : IsUnit Q.leadingCoeff :=
+    (leadingCoeff_ne_zero.mpr (LinearMap.projectiveCharpolyRev_ne_zero _)).isUnit
+  have hrange := hu.range_eq_range_of_split_of_isCoprime hF hN i r j s hsplit htri hunit hcop hE
+  -- `E` fixes the image of `F`.
+  have hEi (x : F) : E (i x) = i x := by
+    obtain ⟨y, hy⟩ : i x ∈ E.range := hrange ▸ LinearMap.mem_range_self _ x
+    rw [← hy]
+    simpa only [mul_apply_eq_comp, coe_coe] using
+      congr($(hE.toIsSpectralProjection.isIdempotentElem.eq) y)
+  -- `E` kills the image of `N`: there `j` intertwines `s u j` with `u`, and `Q*(s u j)` is
+  -- invertible because `Q` is coprime to `det (1 - T (s u j))`.
+  have hEj (y : N) : E (j y) = 0 := by
+    have hsemi := semiconj_of_split j s i r ((add_comm _ _).trans hsplit) hrj
+    obtain ⟨w, hw⟩ := ((((hu.comp_clm j hN).clm_comp s hN).isUnit_aeval_reverse_iff
+      hlc).mpr hcop).exists_right_inv
+    have hy : j y ∈ LinearMap.ker (E : M →ₗ[K] M) := by
+      rw [← hE.toIsSpectralProjection.range_spectral_eq_ker]
+      have hjw := hsemi.aeval Q.reverse (w y)
+      simp only [coe_coe] at hjw
+      exact ⟨j (w y), by rw [coe_coe, ← hjw, ← mul_apply_eq_comp, hw, one_apply_eq_self]⟩
+    simpa only [LinearMap.mem_ker, coe_coe] using hy
+  ext x
+  simpa [hEi, hEj] using (congr(E $(congr($hsplit x)))).symm
 
 /-- **The finite-slope projector of a slope-separated invariant splitting.** Let `u` be
 `(Pr)`-compact and block diagonal for a bounded splitting `i r + j s = id` through a
@@ -326,30 +402,11 @@ theorem IsPrCompact.eq_comp_of_split [ContinuousConstSMul K N] (hu : u.IsPrCompa
       (∑ᶠ σ ∈ Set.Iic h, u.charPowerSeries.newtonSlopeMultiplicity v σ) u.charPowerSeries Q S)
     (hE : IsRieszColemanProjection u Q E) :
     E = i.comp r := by
-  have hrange := hu.range_eq_range_of_split v hb hv hF hN i r j s hsplit htri hunit hQ hS hQS hE
   have hc : 0 < b ^ h := Real.rpow_pos_of_pos (zero_lt_one.trans hb) h
   have hdist := hu.isMulDistinguished_finsum_newtonSlopeMultiplicity v hb hv h
-  obtain ⟨-, rfl⟩ := hu.eq_of_split v hb hv hF hN i r j s hsplit htri hQ hS hQS
-  -- `E` fixes the image of `F`.
-  have hEi (x : F) : E (i x) = i x := by
-    obtain ⟨y, hy⟩ : i x ∈ E.range := hrange ▸ LinearMap.mem_range_self _ x
-    rw [← hy]
-    simpa only [mul_apply_eq_comp, coe_coe] using
-      congr($(hE.toIsSpectralProjection.isIdempotentElem.eq) y)
-  -- `E` kills the image of `N`: there `j` intertwines `s u j` with `u`, and `Q*(s u j)` is
-  -- invertible because `Q` is coprime to `det (1 - T (s u j))`.
-  have hEj (y : N) : E (j y) = 0 := by
-    have hsemi := semiconj_of_split j s i r ((add_comm _ _).trans hsplit) hrj
-    obtain ⟨w, hw⟩ := ((((hu.comp_clm j hN).clm_comp s hN).isUnit_aeval_reverse_iff
-      hQS.isUnit_leadingCoeff).mpr (hQS.isCoprime hdist hc)).exists_right_inv
-    have hy : j y ∈ LinearMap.ker (E : M →ₗ[K] M) := by
-      rw [← hE.toIsSpectralProjection.range_spectral_eq_ker]
-      have hjw := hsemi.aeval Q.reverse (w y)
-      simp only [coe_coe] at hjw
-      exact ⟨j (w y), by rw [coe_coe, ← hjw, ← mul_apply_eq_comp, hw, one_apply_eq_self]⟩
-    simpa only [LinearMap.mem_ker, coe_coe] using hy
-  ext x
-  simpa [hEi, hEj] using (congr(E $(congr($hsplit x)))).symm
+  obtain ⟨rfl, rfl⟩ := hu.eq_of_split v hb hv hF hN i r j s hsplit htri hQ hS hQS
+  exact hu.eq_comp_of_split_of_isCoprime hF hN i r j s hsplit htri hrj hunit
+    (hQS.isCoprime hdist hc) hE
 
 end Summand
 

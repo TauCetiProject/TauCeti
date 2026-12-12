@@ -534,7 +534,7 @@ private lemma column_pivot_of_unit_off_diagonal {m : ℕ}
   · exact fun i hi ↦ hσ₂_i0 i hi
 
 private lemma to_block_form {m : ℕ} (τ : SpecialLinearGroup (Fin (m + 1)) ℤ)
-    (i₀ : Fin (m + 1)) (hi₀ : τ.val i₀ 0 ≠ 0) (h_others : ∀ k, k ≠ i₀ → τ.val k 0 = 0)
+    (i₀ : Fin (m + 1)) (h_others : ∀ k, k ≠ i₀ → τ.val k 0 = 0)
     (h_unit : τ.val i₀ 0 = 1 ∨ τ.val i₀ 0 = -1) :
     ∃ T_left T_right : List (TransvectionStruct (Fin (m + 1)) ℤ),
       ((T_left.map TransvectionStruct.toSpecialLinearGroup).prod * τ *
@@ -579,7 +579,7 @@ private lemma exists_list_transvec_prod_fin (m : ℕ) (σ : SpecialLinearGroup (
     obtain ⟨i₀, hi₀⟩ := col0_ne_zero τ
     have h_others := nzCount_le_one_unique_nonzero τ i₀ hi₀ h_nz
     have h_unit := sole_nonzero_col0_is_unit τ i₀ h_others
-    obtain ⟨T_left, T_right, h00, h0j, hhi0⟩ := to_block_form τ i₀ hi₀ h_others h_unit
+    obtain ⟨T_left, T_right, h00, h0j, hhi0⟩ := to_block_form τ i₀ h_others h_unit
     obtain ⟨T_B, hT_B_eq⟩ := ih (extractBlock _ h00 h0j hhi0)
     obtain ⟨T_block, hT_block_eq⟩ := block_form_transvec_lift _ h00 h0j hhi0 T_B hT_B_eq
     refine ⟨(T_col.map TransvectionStruct.inv).reverse ++

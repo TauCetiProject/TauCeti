@@ -155,6 +155,17 @@ theorem natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm [NormedSpace ℝ 
   obtain ⟨i, hi⟩ := h
   simpa [hi, norm_units_zsmul] using ncard_lt_norm_sum_finset_le x {i} t
 
+/-- The number of sign choices for which some increment exceeds the threshold is at most
+twice the number for which the full signed sum exceeds it. -/
+theorem ncard_exists_lt_norm_smul_le [NormedSpace ℝ E] (x : ι → E) (t : ℝ) :
+    {ε : ι → ℤˣ | ∃ i, t < ‖ε i • x i‖}.ncard ≤
+      2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
+  classical
+  by_cases h : ∃ i, t < ‖x i‖
+  · simpa [norm_units_zsmul, h] using
+      natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm x t h
+  · simp [norm_units_zsmul, h]
+
 end Reflection
 
 section Fin

@@ -21,21 +21,20 @@ import TauCeti.Topology.VectorBundle.Trivialization
 Let `M` be a manifold modelled on `E` and `V → M` a fibre bundle with model fibre `F`. A
 `TauCeti.FiniteBundleAtlas E M F V` is a finite cover of `M` by open sets `dom i`, each with compact
 closure inside the source of the preferred manifold chart and the base set of the preferred bundle
-trivialization at a point `center i`. Every compact Hausdorff manifold modelled on a locally
-compact space has one (`TauCeti.FiniteBundleAtlas.nonempty`), even one whose chart domains have
+trivialization at a point `center i`. Every compact Hausdorff manifold has one
+(`TauCeti.FiniteBundleAtlas.nonempty`), even one whose chart domains have
 closures inside any prescribed open neighbourhoods of their centres
 (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset`), or, for a model space in which closed
 balls are compact, one whose chart images are open balls
 (`TauCeti.FiniteBundleAtlas.exists_image_eq_ball`), and the chart domains of a finite bundle
-atlas of a Hausdorff manifold, or of any subfamily of charts still covering it, have a shrinking
+atlas of a Hausdorff manifold, or of any family of its charts still covering it, have a shrinking
 (`TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`). Such atlases are the finite chart
 data from which function spaces of sections, such as Sobolev spaces, are built chartwise.
 
 The same chart domains serve as a finite bundle atlas of any other fibre bundle `V'` over `M` as
 soon as their closures also lie in the base sets of the preferred trivializations of `V'`
 (`TauCeti.FiniteBundleAtlas.ofBaseSet`); such joint atlases exist on every compact Hausdorff
-manifold modelled on a locally compact space
-(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
+manifold (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
 
 In chart `i` a section `s` is read as the `F`-valued function `A.coord i s` on the open set
 `A.image i = chart i '' dom i` of the model space. On the overlap `A.overlap i i'` of two charts,
@@ -76,7 +75,7 @@ closed upper half-plane are read in `ℂ` in
   to given neighbourhoods, and of joint atlases.
 * `TauCeti.FiniteBundleAtlas.compactSpace`: a manifold with a finite bundle atlas is compact.
 * `TauCeti.FiniteBundleAtlas.exists_isOpen_closure_subset_dom`: the chart domains of a finite
-  bundle atlas of a Hausdorff manifold, or of any subfamily of charts still covering it, have a
+  bundle atlas of a Hausdorff manifold, or of any family of its charts still covering it, have a
   shrinking.
 * `TauCeti.FiniteBundleAtlas.eq_of_forall_eqOn_coord`: a section is determined by its chart
   expressions on the chart images.
@@ -162,13 +161,12 @@ theorem exists_dom_eq [CompactSpace M] (D : M → Set M) (hD : ∀ x, IsOpen (D 
   obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht (mem_univ x))
   exact mem_iUnion.2 ⟨t.equivFin ⟨y, hy⟩, by simpa [c] using hxy⟩
 
-/-- **Atlases subordinate to given neighbourhoods.** On a compact Hausdorff manifold modelled on a
-locally compact space, for every family of open neighbourhoods `U x ∋ x` there is a finite bundle
-atlas whose chart domains have closures inside the neighbourhood of their centre. -/
-theorem exists_closure_dom_subset [LocallyCompactSpace E] [CompactSpace M] [T2Space M]
+/-- **Atlases subordinate to given neighbourhoods.** On a compact Hausdorff manifold, for every
+family of open neighbourhoods `U x ∋ x` there is a finite bundle atlas whose chart domains have
+closures inside the neighbourhood of their centre. -/
+theorem exists_closure_dom_subset [CompactSpace M] [T2Space M]
     (U : M → Set M) (hU : ∀ x, IsOpen (U x)) (hxU : ∀ x, x ∈ U x) :
     ∃ A : FiniteBundleAtlas E M F V, ∀ i, closure (A.dom i) ⊆ U (A.center i) := by
-  have := ChartedSpace.locallyCompactSpace E M
   let W : M → Set M := fun x ↦ U x ∩ ((chartAt E x).source ∩ (trivializationAt F V x).baseSet)
   have hW (x : M) : IsOpen (W x) :=
     (hU x).inter ((chartAt E x).open_source.inter (trivializationAt F V x).open_baseSet)
@@ -184,18 +182,18 @@ theorem exists_closure_dom_subset [LocallyCompactSpace E] [CompactSpace M] [T2Sp
     fun x ↦ (hcl x).trans (inter_subset_right.trans inter_subset_right)
   exact ⟨A, fun i ↦ by rw [hA i]; exact (hcl _).trans inter_subset_left⟩
 
-/-- A compact Hausdorff manifold modelled on a locally compact space has a finite bundle atlas. -/
-theorem nonempty [LocallyCompactSpace E] [CompactSpace M] [T2Space M] :
+/-- A compact Hausdorff manifold has a finite bundle atlas. -/
+theorem nonempty [CompactSpace M] [T2Space M] :
     Nonempty (FiniteBundleAtlas E M F V) :=
   (exists_closure_dom_subset (fun _ ↦ univ) (fun _ ↦ isOpen_univ) fun _ ↦ mem_univ _).elim
     fun A _ ↦ ⟨A⟩
 
 variable (F' V') in
-/-- **Joint atlases.** A compact Hausdorff manifold modelled on a locally compact space has a
+/-- **Joint atlases.** A compact Hausdorff manifold has a
 finite bundle atlas of `V` whose chart domains have closures inside the base sets of the preferred
 trivializations of a second fibre bundle `V'`, so that the same charts form an atlas of `V'`
 (`TauCeti.FiniteBundleAtlas.ofBaseSet`). -/
-theorem exists_closure_dom_subset_baseSet [LocallyCompactSpace E] [CompactSpace M] [T2Space M] :
+theorem exists_closure_dom_subset_baseSet [CompactSpace M] [T2Space M] :
     ∃ A : FiniteBundleAtlas E M F V,
       ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet :=
   exists_closure_dom_subset _ (fun x ↦ (trivializationAt F' V' x).open_baseSet)
@@ -213,16 +211,25 @@ theorem compactSpace : CompactSpace M := by
   exact isCompact_iUnion fun i ↦ A.isCompact_closure_dom i
 
 /-- The chart domains of a finite bundle atlas of a Hausdorff manifold have a shrinking: for any
-finite family `σ` of charts whose domains cover `M`, open sets `D l` with
+family `σ` of charts whose domains cover `M`, open sets `D l` with
 `closure (D l) ⊆ A.dom (σ l)` still covering `M`. -/
-theorem exists_isOpen_closure_subset_dom [T2Space M] {ι : Type*} [Finite ι] (σ : ι → Fin A.n)
+theorem exists_isOpen_closure_subset_dom [T2Space M] {ι : Type*} (σ : ι → Fin A.n)
     (hσ : ⋃ l, A.dom (σ l) = univ) :
     ∃ D : ι → Set M, (∀ l, IsOpen (D l)) ∧ (∀ l, closure (D l) ⊆ A.dom (σ l)) ∧
       ∀ x, ∃ l, x ∈ D l := by
   have := A.compactSpace
+  -- Shrink the finitely many chart domains in the range of `σ`.
   obtain ⟨D, hcov, hDo, hD⟩ := exists_subset_iUnion_closure_subset isClosed_univ
-    (fun l ↦ A.isOpen_dom (σ l)) (fun _ _ ↦ toFinite _) (hσ ▸ subset_rfl)
-  exact ⟨D, hDo, hD, fun x ↦ mem_iUnion.1 (hcov (mem_univ x))⟩
+    (fun i : Set.range σ ↦ A.isOpen_dom i) (fun _ _ ↦ toFinite _)
+    (fun x _ ↦ by
+      obtain ⟨l, hl⟩ := mem_iUnion.1 (hσ ▸ mem_univ x)
+      exact mem_iUnion.2 ⟨⟨σ l, l, rfl⟩, hl⟩)
+  refine ⟨fun l ↦ D (Set.rangeFactorization σ l), fun l ↦ hDo _,
+    fun l ↦ by simpa only [Set.subtypeVal_rangeFactorization] using hD (Set.rangeFactorization σ l),
+    fun x ↦ ?_⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov (mem_univ x))
+  obtain ⟨l, rfl⟩ := Set.rangeFactorization_surjective i
+  exact ⟨l, hi⟩
 
 /-- The manifold chart of the `i`th bundle chart. -/
 abbrev chart (i : Fin A.n) : OpenPartialHomeomorph M E :=
@@ -588,15 +595,14 @@ theorem image_le_image_enlarge (j : Fin A.n) : A.image j ≤ (A.enlarge U hU hAU
 
 end Enlarge
 
-/-- **Larger chart domains.** On a Hausdorff base modelled on a locally compact space there are
+/-- **Larger chart domains.** On a Hausdorff base there are
 open sets `U j` containing the closures of the chart domains of `A`, with compact closure inside
 the source of the chart and the base set of the bundle chart. -/
-theorem exists_open_between_closure_dom_and_isCompact_closure [LocallyCompactSpace E]
-    [T2Space M] :
+theorem exists_open_between_closure_dom_and_isCompact_closure [T2Space M] :
     ∃ U : Fin A.n → Set M, (∀ j, IsOpen (U j)) ∧ (∀ j, closure (A.dom j) ⊆ U j) ∧
       (∀ j, IsCompact (closure (U j))) ∧
         ∀ j, closure (U j) ⊆ (A.chart j).source ∩ (A.triv j).baseSet := by
-  have := ChartedSpace.locallyCompactSpace E M
+  have := A.compactSpace
   choose U hU hAU hUs hUc using fun j ↦ exists_open_between_and_isCompact_closure
     (A.isCompact_closure_dom j) ((A.chart j).open_source.inter (A.triv j).open_baseSet)
     (subset_inter (A.closure_dom_subset_source j) (A.closure_dom_subset_baseSet j))

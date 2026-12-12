@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.Chebotarev.PrimesCongruent
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
 import TauCeti.NumberTheory.NumberField.ResidueDegree
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Strongly generic primes of residue degree one
@@ -133,10 +134,8 @@ theorem IsStronglyGenericPrime.infinite_setOf_isStronglyGenericPrime_degree_one
   obtain ⟨⟨P, hP, hPv⟩⟩ : Nonempty (v.asIdeal.primesOver (𝓞 N)) := inferInstance
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt F P (ne_bot_of_liesOver_of_ne_bot v.ne_bot P)
   have hgen := (isStronglyGenericPrime_iff.mp hv).2 (P.under (𝓞 L)) _ hσ.restrictNormal
-  have hfinite : {w : HeightOneSpectrum (𝓞 F) | (ℓ : 𝓞 F) ∈ w.asIdeal}.Finite := by
-    refine (Ideal.finite_factors (I := span {(ℓ : 𝓞 F)}) ?_).subset ?_
-    · simpa only [ne_eq, Ideal.zero_eq_bot, span_singleton_eq_bot, Nat.cast_eq_zero] using hk
-    · exact fun w hw ↦ Ideal.dvd_span_singleton.mpr hw
+  have hfinite : {w : HeightOneSpectrum (𝓞 F) | (ℓ : 𝓞 F) ∈ w.asIdeal}.Finite :=
+    TauCeti.finite_setOf_mem_asIdeal (Nat.cast_ne_zero.2 hk)
   refine ((Chebotarev.infinite_frobeniusPrimeSet_inter_setOf_inertiaDeg_eq_one F N
     (ConjClasses.mk σ)).sdiff hfinite).mono ?_
   rintro w ⟨⟨hw, hdeg⟩, hℓw⟩

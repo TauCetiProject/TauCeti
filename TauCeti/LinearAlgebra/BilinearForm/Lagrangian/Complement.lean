@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 public import TauCeti.LinearAlgebra.BilinearForm.QuotientDual
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
 # Lagrangian complements
@@ -67,7 +67,7 @@ def lagrangianCorrection : V →ₗ[K] L :=
 theorem apply_lagrangianCorrection (v w : V) :
     B (B.lagrangianCorrection hnd hL hc v) w = -(⅟(2 : K)) * B v w := by
   let := B.isPerfPair_domRestrict₁₂_of_isCompl_orthogonal hnd (hL.symm ▸ hc)
-  rw [lagrangianCorrection, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [lagrangianCorrection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← domRestrict₁₂_apply B L V, apply_symm_toPerfPair_self]
   simp [restrict_apply]
 

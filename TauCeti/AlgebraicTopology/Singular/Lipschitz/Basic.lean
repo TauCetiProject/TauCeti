@@ -280,6 +280,29 @@ theorem lipschitzPointChain_def (y : Y) :
     lipschitzPointChain y = (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
       (R := ModuleCat.of ℤ (ULift.{u} ℤ)) (lipschitzPointSimplex y) (ULift.up 1) := (rfl)
 
+/-- The faces of a Lipschitz simplex are the faces of its underlying singular simplex. -/
+theorem lipschitzSingularSubcomplex_δ_val {n : ℕ} (i : Fin (n + 2))
+    (σ : LipschitzSingularSimplex Y (n + 1)) :
+    ((lipschitzSingularSubcomplex Y).toSSet.δ i σ).val = (toSSet.obj (of Y)).δ i σ.val := (rfl)
+
+/-- The boundary of a Lipschitz one-simplex `σ` with coefficient `a` is
+`a ⟨σ(e₁)⟩ - a ⟨σ(e₀)⟩`, written with the two faces of `σ`. -/
+theorem lipschitzSingularChainComplex_d_ιChainComplex_one (σ : LipschitzSingularSimplex Y 1)
+    (a : ℤ) :
+    (lipschitzSingularChainComplex Y).d 1 0 ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
+      (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) =
+      (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
+          ((lipschitzSingularSubcomplex Y).toSSet.δ 0 σ) (ULift.up a) -
+        (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
+          ((lipschitzSingularSubcomplex Y).toSSet.δ 1 σ) (ULift.up a) := by
+  let L := (lipschitzSingularSubcomplex Y).toSSet
+  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
+  have hd : L.ιChainComplex σ ≫ (L.chainComplex R).d 1 0 =
+      L.ιChainComplex (L.δ 0 σ) - L.ιChainComplex (L.δ 1 σ) := by
+    rw [SSet.ιChainComplex_d, Fin.sum_univ_two]
+    simp [sub_eq_add_neg]
+  exact congrArg (fun k ↦ (ModuleCat.Hom.hom k) (ULift.up a)) hd
+
 /-- Total coefficient of a Lipschitz zero-chain. -/
 def lipschitzZeroChainAugmentation : (lipschitzSingularChainComplex Y).X 0 →ₗ[ℤ] ℤ :=
   (Finsupp.lsum ℤ (fun _ ↦ LinearMap.id)).comp lipschitzSingularChainCoefficients.toLinearMap
@@ -288,14 +311,14 @@ def lipschitzZeroChainAugmentation : (lipschitzSingularChainComplex Y).X 0 →�
 @[simp] theorem lipschitzZeroChainAugmentation_ι (σ : LipschitzSingularSimplex Y 0) (a : ℤ) :
     lipschitzZeroChainAugmentation ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
       (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) = a := by
-  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     lipschitzSingularChainCoefficients_ι, Finsupp.lsum_single, LinearMap.id_apply]
 
 /-- The augmentation is the sum of the coefficients of the chain. -/
 theorem lipschitzZeroChainAugmentation_apply (c : (lipschitzSingularChainComplex Y).X 0) :
     lipschitzZeroChainAugmentation c =
       (lipschitzSingularChainCoefficients c).sum (fun _ a ↦ a) := by
-  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [lipschitzZeroChainAugmentation, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Finsupp.lsum_apply]
   rfl
 

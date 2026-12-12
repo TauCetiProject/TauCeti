@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Mixed.RightLeft.Basic
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Terminal.Sum
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The mixed partners of terminal self-pairs

@@ -1,0 +1,390 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Bicategory.Span.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+
+/-!
+# Framed span morphisms and pullback characterizations
+
+This file develops framed morphisms between spans over arbitrary tight frames in a category `C`
+with respect to leg morphism properties `Wₗ` and `Wᵣ`, building on Mathlib's
+`CategoryTheory.Span` and `CategoryTheory.Span.SpanBicat` (Robin Carlier,
+`Mathlib.CategoryTheory.Bicategory.Span.Basic`). It provides the framed cell calculus needed for
+the pseudo double category of spans: isomorphism criteria for span morphisms, pullback
+characterization of `SpanBicat.compLiftApex`, vertical and horizontal composition of framed span
+morphisms, interchange, all-cell coherence naturality, and leg-postcomposition extensions.
+
+## Main declarations
+
+* `CategoryTheory.Span.isIso_iff_isIso_hom`: a morphism of spans is an isomorphism iff its
+  underlying morphism of apexes is an isomorphism.
+* `CategoryTheory.Span.SpanBicat.isIso_compLiftApex_iff_isPullback`: `compLiftApex` is an
+  isomorphism iff the lifted cone is a pullback square.
+* `CategoryTheory.Span.FramedHom`: a framed morphism `S₁ ⟶ S₂` over tight arrows `(f, g)`.
+* `CategoryTheory.Span.FramedHom.vcomp`, `CategoryTheory.Span.FramedHom.hcomp`,
+  `CategoryTheory.Span.FramedHom.interchange`: vertical and horizontal composition of framed span
+  morphisms and the interchange law.
+* `CategoryTheory.Span.postcomp`, `CategoryTheory.Span.FramedHom.postcompCell`,
+  `CategoryTheory.Span.FramedHom.postcompEquiv`: extension of a span by postcomposing its legs
+  and its opcartesian universal property.
+
+## References
+
+* M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of
+  Categories 20 (2008), no. 18, 650–738, [arXiv:0706.1286v2](https://arxiv.org/abs/0706.1286v2),
+  Examples 2.4, 4.15, 5.6(ii), 6.4, 6.20 (Example 2.3 in the published version).
+-/
+
+public section
+
+namespace CategoryTheory.Span
+
+open Limits
+
+variable {C : Type*} [Category* C] {Wₗ Wᵣ : MorphismProperty C}
+
+section IsIso
+
+/-- A morphism of spans whose underlying morphism of apexes is an isomorphism is an isomorphism
+of spans. -/
+lemma isIso_of_isIso_hom {a b : C} {S₁ S₂ : Span Wₗ Wᵣ a b} (φ : S₁ ⟶ S₂) [IsIso φ.hom] :
+    IsIso φ :=
+  (Span.mkIso (asIso φ.hom) φ.hom_l φ.hom_r).isIso_hom
+
+/-- A morphism of spans is an isomorphism iff its underlying morphism of apexes is an
+isomorphism. -/
+lemma isIso_iff_isIso_hom {a b : C} {S₁ S₂ : Span Wₗ Wᵣ a b} (φ : S₁ ⟶ S₂) :
+    IsIso φ ↔ IsIso φ.hom :=
+  ⟨fun _ ↦ ⟨⟨(inv φ).hom, by simp [← comp_hom], by simp [← comp_hom]⟩⟩,
+    fun _ ↦ isIso_of_isIso_hom φ⟩
+
+end IsIso
+
+namespace SpanBicat
+
+variable [Wₗ.ContainsIdentities] [Wᵣ.ContainsIdentities] [Wₗ.HasPullbacksAgainst Wᵣ]
+  [Wₗ.IsStableUnderBaseChangeAgainst Wᵣ] [Wᵣ.IsStableUnderBaseChangeAgainst Wₗ]
+  [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition]
+
+/-- The defining square of a composite span in `SpanBicat` is a pullback square. -/
+lemma isPullback_compPullbackCone {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z) :
+    IsPullback (πₗ S₁ S₂) (πᵣ S₁ S₂) S₁.r S₂.l :=
+  IsPullback.of_isLimit (isLimitCompPullbackCone S₁ S₂)
+
+/-- A lift `compLiftApex fₗ fᵣ hₘ` into the apex of a composite span is an isomorphism iff the
+square `(fₗ, fᵣ, S₁.r, S₂.l)` is a pullback. -/
+lemma isIso_compLiftApex_iff_isPullback {X Y Z : SpanBicat C Wₗ Wᵣ} {S₁ : X ⟶ Y} {S₂ : Y ⟶ Z}
+    {c : C} (fₗ : c ⟶ S₁.apex) (fᵣ : c ⟶ S₂.apex) (hₘ : fₗ ≫ S₁.r = fᵣ ≫ S₂.l) :
+    IsIso (compLiftApex fₗ fᵣ hₘ) ↔ IsPullback fₗ fᵣ S₁.r S₂.l := by
+  have hlift : compLiftApex fₗ fᵣ hₘ =
+      (isLimitCompPullbackCone S₁ S₂).lift (PullbackCone.mk fₗ fᵣ hₘ) := by
+    apply comp_hom_ext_apex
+    · rw [compLiftApex_πₗ fₗ fᵣ hₘ, ← compPullbackCone_fst]
+      exact ((isLimitCompPullbackCone S₁ S₂).fac (PullbackCone.mk fₗ fᵣ hₘ) .left).symm
+    · rw [compLiftApex_πᵣ fₗ fᵣ hₘ, ← compPullbackCone_snd]
+      exact ((isLimitCompPullbackCone S₁ S₂).fac (PullbackCone.mk fₗ fᵣ hₘ) .right).symm
+  rw [hlift, ← (isLimitCompPullbackCone S₁ S₂).nonempty_isLimit_iff_isIso_lift]
+  exact ⟨fun ⟨h⟩ ↦ IsPullback.of_isLimit h, fun h ↦ ⟨h.isLimit⟩⟩
+
+end SpanBicat
+
+/-- A framed span morphism from `S₁` to `S₂` with tight frames `f : a ⟶ c` and `g : b ⟶ d`:
+a morphism of apexes making both leg squares commute. -/
+structure FramedHom {a b c d : C} (S₁ : Span Wₗ Wᵣ a b) (S₂ : Span Wₗ Wᵣ c d)
+    (f : a ⟶ c) (g : b ⟶ d) where
+  /-- The morphism between apexes. -/
+  hom : S₁.apex ⟶ S₂.apex
+  /-- Compatibility with the left legs and left frame. -/
+  hom_l : hom ≫ S₂.l = S₁.l ≫ f := by cat_disch
+  /-- Compatibility with the right legs and right frame. -/
+  hom_r : hom ≫ S₂.r = S₁.r ≫ g := by cat_disch
+
+namespace FramedHom
+
+attribute [reassoc (attr := simp)] hom_l hom_r
+attribute [grind =] hom_l hom_r
+
+/-- Two framed span morphisms with the same boundary are equal iff their apex morphisms agree. -/
+@[ext, grind ext]
+lemma ext {a b c d : C} {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d} {f : a ⟶ c} {g : b ⟶ d}
+    {α β : FramedHom S₁ S₂ f g} (h : α.hom = β.hom) : α = β := by
+  cases α
+  cases β
+  grind
+
+/-- Transport a framed morphism along equalities of its two frames. -/
+@[expose, simps]
+def congr {a b c d : C} {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d}
+    {f f' : a ⟶ c} {g g' : b ⟶ d} (α : FramedHom S₁ S₂ f g)
+    (hf : f = f') (hg : g = g') : FramedHom S₁ S₂ f' g' where
+  hom := α.hom
+  hom_l := by rw [α.hom_l, hf]
+  hom_r := by rw [α.hom_r, hg]
+
+/-- Globular framed span morphisms (`f = 𝟙 a`, `g = 𝟙 b`) are equivalent to span morphisms
+`S₁ ⟶ S₂`. -/
+@[expose, simps]
+def globularEquiv {a b : C} (S₁ S₂ : Span Wₗ Wᵣ a b) :
+    FramedHom S₁ S₂ (𝟙 a) (𝟙 b) ≃ (S₁ ⟶ S₂) where
+  toFun α := ⟨α.hom, by simp, by simp⟩
+  invFun φ := ⟨φ.hom, by simp, by simp⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The tight identity framed span morphism on a span `S`. -/
+@[expose, simps]
+def id {a b : C} (S : Span Wₗ Wᵣ a b) : FramedHom S S (𝟙 a) (𝟙 b) where
+  hom := 𝟙 S.apex
+
+/-- Tight composition of framed span morphisms with supplied composite frames. -/
+@[expose, simps]
+def vcomp {a b c d e e' : C} {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d}
+    {S₃ : Span Wₗ Wᵣ e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
+    {f'' : a ⟶ e} {g'' : b ⟶ e'}
+    (α : FramedHom S₁ S₂ f g) (β : FramedHom S₂ S₃ f' g')
+    (hf : f ≫ f' = f'' := by cat_disch) (hg : g ≫ g' = g'' := by cat_disch) :
+    FramedHom S₁ S₃ f'' g'' where
+  hom := α.hom ≫ β.hom
+  hom_l := by rw [Category.assoc, β.hom_l, α.hom_l_assoc, hf]
+  hom_r := by rw [Category.assoc, β.hom_r, α.hom_r_assoc, hg]
+
+@[simp]
+lemma id_vcomp {a b c d : C} {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : FramedHom S₁ S₂ f g) :
+    vcomp (id S₁) α (Category.id_comp f) (Category.id_comp g) = α := by
+  ext; simp
+
+@[simp]
+lemma vcomp_id {a b c d : C} {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : FramedHom S₁ S₂ f g) :
+    vcomp α (id S₂) (Category.comp_id f) (Category.comp_id g) = α := by
+  ext; simp
+
+lemma vcomp_assoc {a₀ b₀ a₁ b₁ a₂ b₂ a₃ b₃ : C}
+    {S₀ : Span Wₗ Wᵣ a₀ b₀} {S₁ : Span Wₗ Wᵣ a₁ b₁} {S₂ : Span Wₗ Wᵣ a₂ b₂}
+    {S₃ : Span Wₗ Wᵣ a₃ b₃}
+    {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {f₂ : a₁ ⟶ a₂} {g₂ : b₁ ⟶ b₂} {f₃ : a₂ ⟶ a₃} {g₃ : b₂ ⟶ b₃}
+    {f₁₂ : a₀ ⟶ a₂} {g₁₂ : b₀ ⟶ b₂} {f₂₃ : a₁ ⟶ a₃} {g₂₃ : b₁ ⟶ b₃}
+    {f₁₂₃ : a₀ ⟶ a₃} {g₁₂₃ : b₀ ⟶ b₃}
+    (α : FramedHom S₀ S₁ f₁ g₁) (β : FramedHom S₁ S₂ f₂ g₂) (γ : FramedHom S₂ S₃ f₃ g₃)
+    (hf₁₂ : f₁ ≫ f₂ = f₁₂) (hg₁₂ : g₁ ≫ g₂ = g₁₂) (hf₂₃ : f₂ ≫ f₃ = f₂₃) (hg₂₃ : g₂ ≫ g₃ = g₂₃)
+    (hf : f₁₂ ≫ f₃ = f₁₂₃) (hg : g₁₂ ≫ g₃ = g₁₂₃) (hf' : f₁ ≫ f₂₃ = f₁₂₃) (hg' : g₁ ≫ g₂₃ = g₁₂₃) :
+    vcomp (vcomp α β hf₁₂ hg₁₂) γ hf hg = vcomp α (vcomp β γ hf₂₃ hg₂₃) hf' hg' := by
+  ext; simp
+
+@[simp]
+lemma globularEquiv_id {a b : C} (S : Span Wₗ Wᵣ a b) :
+    globularEquiv S S (id S) = 𝟙 S :=
+  (rfl)
+
+@[simp]
+lemma globularEquiv_vcomp {a b : C} {S₁ S₂ S₃ : Span Wₗ Wᵣ a b}
+    (α : FramedHom S₁ S₂ (𝟙 a) (𝟙 b)) (β : FramedHom S₂ S₃ (𝟙 a) (𝟙 b)) :
+    globularEquiv S₁ S₃ (vcomp α β (Category.id_comp _) (Category.id_comp _)) =
+      globularEquiv S₁ S₂ α ≫ globularEquiv S₂ S₃ β :=
+  (rfl)
+
+section UnitCell
+
+variable [Wₗ.ContainsIdentities] [Wᵣ.ContainsIdentities]
+
+/-- The unit framed span morphism `Span.id a ⟶ Span.id c` associated to a tight arrow `f`. -/
+@[expose, simps]
+def unitCell {a c : C} (f : a ⟶ c) :
+    FramedHom (Span.id (Wₗ := Wₗ) (Wᵣ := Wᵣ) a) (Span.id (Wₗ := Wₗ) (Wᵣ := Wᵣ) c) f f where
+  hom := f
+
+@[simp]
+lemma unitCell_id (a : C) :
+    unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) (𝟙 a) = id (Span.id a) :=
+  (rfl)
+
+lemma unitCell_comp {a b c : C} (f : a ⟶ b) (g : b ⟶ c) (fg : a ⟶ c) (h : f ≫ g = fg) :
+    vcomp (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) f) (unitCell g) h h = unitCell fg := by
+  ext; simpa using h
+
+end UnitCell
+
+section HComp
+
+variable [Wₗ.ContainsIdentities] [Wᵣ.ContainsIdentities] [Wₗ.HasPullbacksAgainst Wᵣ]
+  [Wₗ.IsStableUnderBaseChangeAgainst Wᵣ] [Wᵣ.IsStableUnderBaseChangeAgainst Wₗ]
+  [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition]
+
+/-- Horizontal composite of framed cells sharing a middle frame `g`, with outer frames
+`(f, h)` and top and bottom spans given by composition in `SpanBicat`. -/
+noncomputable def hcomp {a b c a' b' c' : C}
+    {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ b c} {T₁ : Span Wₗ Wᵣ a' b'} {T₂ : Span Wₗ Wᵣ b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : FramedHom S₁ T₁ f g) (β : FramedHom S₂ T₂ g h) :
+    FramedHom (S₁ ≫ S₂ : (⟨a⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c⟩)
+      (T₁ ≫ T₂ : (⟨a'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c'⟩) f h where
+  hom := SpanBicat.compLiftApex (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) (S₁ := T₁) (S₂ := T₂)
+    (SpanBicat.πₗ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ α.hom)
+    (SpanBicat.πᵣ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ β.hom)
+    (by
+      rw [Category.assoc, α.hom_r, Category.assoc, β.hom_l]
+      exact SpanBicat.comp_comm_assoc (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ g)
+  hom_l := by simp
+  hom_r := by simp
+
+@[reassoc (attr := simp), grind =]
+lemma hcomp_hom_πₗ {a b c a' b' c' : C}
+    {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ b c} {T₁ : Span Wₗ Wᵣ a' b'} {T₂ : Span Wₗ Wᵣ b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : FramedHom S₁ T₁ f g) (β : FramedHom S₂ T₂ g h) :
+    (hcomp α β).hom ≫ SpanBicat.πₗ (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) T₁ T₂ =
+      SpanBicat.πₗ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ α.hom :=
+  SpanBicat.compLiftApex_πₗ _ _ _
+
+@[reassoc (attr := simp), grind =]
+lemma hcomp_hom_πᵣ {a b c a' b' c' : C}
+    {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ b c} {T₁ : Span Wₗ Wᵣ a' b'} {T₂ : Span Wₗ Wᵣ b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : FramedHom S₁ T₁ f g) (β : FramedHom S₂ T₂ g h) :
+    (hcomp α β).hom ≫ SpanBicat.πᵣ (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) T₁ T₂ =
+      SpanBicat.πᵣ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ β.hom :=
+  SpanBicat.compLiftApex_πᵣ _ _ _
+
+@[simp]
+lemma id_hcomp_id {a b c : C} (S₁ : Span Wₗ Wᵣ a b) (S₂ : Span Wₗ Wᵣ b c) :
+    hcomp (id S₁) (id S₂) = id (S₁ ≫ S₂ : (⟨a⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c⟩) := by
+  apply FramedHom.ext
+  apply SpanBicat.comp_hom_ext_apex (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) <;> simp
+
+open CategoryTheory.Bicategory in
+/-- The globular comparison preserves horizontal composition as bicategorical whiskering. -/
+@[simp]
+lemma globularEquiv_hcomp {X Y Z : SpanBicat C Wₗ Wᵣ}
+    {S₁ T₁ : X ⟶ Y} {S₂ T₂ : Y ⟶ Z}
+    (α : FramedHom S₁ T₁ (𝟙 X.of) (𝟙 Y.of))
+    (β : FramedHom S₂ T₂ (𝟙 Y.of) (𝟙 Z.of)) :
+    globularEquiv _ _ (hcomp α β) =
+      (globularEquiv S₁ T₁ α ▷ S₂) ≫ (T₁ ◁ globularEquiv S₂ T₂ β) := by
+  apply SpanBicat.hom₂_ext
+  apply SpanBicat.comp_hom_ext_apex <;> simp
+
+/-- Interchange law for tight and horizontal composition of framed span morphisms. -/
+lemma interchange {a b c a' b' c' a'' b'' c'' : C}
+    {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ b c}
+    {T₁ : Span Wₗ Wᵣ a' b'} {T₂ : Span Wₗ Wᵣ b' c'}
+    {U₁ : Span Wₗ Wᵣ a'' b''} {U₂ : Span Wₗ Wᵣ b'' c''}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    {f' : a' ⟶ a''} {g' : b' ⟶ b''} {h' : c' ⟶ c''}
+    {f'' : a ⟶ a''} {g'' : b ⟶ b''} {h'' : c ⟶ c''}
+    (α : FramedHom S₁ T₁ f g) (α' : FramedHom T₁ U₁ f' g')
+    (β : FramedHom S₂ T₂ g h) (β' : FramedHom T₂ U₂ g' h')
+    (hf : f ≫ f' = f'') (hg : g ≫ g' = g'') (hh : h ≫ h' = h'') :
+    hcomp (vcomp α α' hf hg) (vcomp β β' hg hh) = vcomp (hcomp α β) (hcomp α' β') hf hh := by
+  apply FramedHom.ext
+  apply SpanBicat.comp_hom_ext_apex (X := ⟨a''⟩) (Y := ⟨b''⟩) (Z := ⟨c''⟩) <;> simp
+
+open CategoryTheory.Bicategory
+
+/-- Naturality of the left unitor of `SpanBicat` against an arbitrary framed span morphism. -/
+lemma leftUnitor_naturality {a b c d : C}
+    {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d} {f : a ⟶ c} {g : b ⟶ d}
+    (α : FramedHom S₁ S₂ f g) :
+    vcomp (hcomp (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) f) α)
+        ((FramedHom.globularEquiv _ _).symm
+          (@Bicategory.leftUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨c⟩ ⟨d⟩ S₂).hom)
+        (Category.comp_id f) (Category.comp_id g) =
+      vcomp
+        ((FramedHom.globularEquiv _ _).symm
+          (@Bicategory.leftUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ S₁).hom)
+        α (Category.id_comp f) (Category.id_comp g) := by
+  apply FramedHom.ext
+  simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.leftUnitor_hom_hom]
+  exact hcomp_hom_πᵣ (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) f) α
+
+/-- Naturality of the right unitor of `SpanBicat` against an arbitrary framed span morphism. -/
+lemma rightUnitor_naturality {a b c d : C}
+    {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ c d} {f : a ⟶ c} {g : b ⟶ d}
+    (α : FramedHom S₁ S₂ f g) :
+    vcomp (hcomp α (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) g))
+        ((FramedHom.globularEquiv _ _).symm
+          (@Bicategory.rightUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨c⟩ ⟨d⟩ S₂).hom)
+        (Category.comp_id f) (Category.comp_id g) =
+      vcomp
+        ((FramedHom.globularEquiv _ _).symm
+          (@Bicategory.rightUnitor (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ S₁).hom)
+        α (Category.id_comp f) (Category.id_comp g) := by
+  apply FramedHom.ext
+  simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, SpanBicat.rightUnitor_hom_hom]
+  exact hcomp_hom_πₗ α (unitCell (Wₗ := Wₗ) (Wᵣ := Wᵣ) g)
+
+/-- Naturality of the associator of `SpanBicat` against arbitrary framed span morphisms. -/
+lemma associator_naturality {a b c d a' b' c' d' : C}
+    {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ b c} {S₃ : Span Wₗ Wᵣ c d}
+    {T₁ : Span Wₗ Wᵣ a' b'} {T₂ : Span Wₗ Wᵣ b' c'} {T₃ : Span Wₗ Wᵣ c' d'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : d ⟶ d'}
+    (α : FramedHom S₁ T₁ f g) (β : FramedHom S₂ T₂ g h) (γ : FramedHom S₃ T₃ h k) :
+    vcomp (hcomp (hcomp α β) γ)
+        ((FramedHom.globularEquiv _ _).symm
+          (@Bicategory.associator (SpanBicat C Wₗ Wᵣ) _ ⟨a'⟩ ⟨b'⟩ ⟨c'⟩ ⟨d'⟩ T₁ T₂ T₃).hom)
+        (Category.comp_id f) (Category.comp_id k) =
+      vcomp
+        ((FramedHom.globularEquiv _ _).symm
+          (@Bicategory.associator (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ S₁ S₂ S₃).hom)
+        (hcomp α (hcomp β γ)) (Category.id_comp f) (Category.id_comp k) := by
+  apply FramedHom.ext
+  -- Explicit endpoints align hcomp's reconstructed wrappers with the bicategory projections.
+  apply SpanBicat.comp_hom_ext_apex (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨d'⟩)
+    (S₁ := T₁) (S₂ := (T₂ : (⟨b'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c'⟩) ≫ T₃)
+  · simp
+  · apply SpanBicat.comp_hom_ext_apex (X := ⟨b'⟩) (Y := ⟨c'⟩) (Z := ⟨d'⟩)
+      (S₁ := T₂) (S₂ := T₃) <;> simp
+
+end HComp
+
+end FramedHom
+
+section Postcomp
+
+variable [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition]
+
+/-- Extend a span `S : a ← s → b` along `(f : a ⟶ c, g : b ⟶ d)` by postcomposing its legs. -/
+@[expose, implicit_reducible, simps]
+def postcomp {a b c d : C} (S : Span Wₗ Wᵣ a b) (f : a ⟶ c) (g : b ⟶ d)
+    (hf : Wₗ f := by trivial) (hg : Wᵣ g := by trivial) : Span Wₗ Wᵣ c d where
+  apex := S.apex
+  l := S.l ≫ f
+  r := S.r ≫ g
+  wl := Wₗ.comp_mem _ _ S.wl hf
+  wr := Wᵣ.comp_mem _ _ S.wr hg
+
+namespace FramedHom
+
+/-- The canonical framed span morphism from `S` to `S.postcomp f g`. -/
+@[expose, simps]
+def postcompCell {a b c d : C} (S : Span Wₗ Wᵣ a b) (f : a ⟶ c) (g : b ⟶ d)
+    (hf : Wₗ f := by trivial) (hg : Wᵣ g := by trivial) :
+    FramedHom S (S.postcomp f g hf hg) f g where
+  hom := 𝟙 S.apex
+
+/-- The opcartesian factorization property of `postcompCell`: framed morphisms out of
+`S.postcomp f g` correspond bijectively to framed morphisms out of `S` over the composite
+frames. -/
+@[expose, simps!]
+def postcompEquiv {a b c d c' d' : C} (S : Span Wₗ Wᵣ a b) (T : Span Wₗ Wᵣ c' d')
+    {f : a ⟶ c} {g : b ⟶ d} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (hf : Wₗ f) (hg : Wᵣ g) (hf' : f ≫ h = f') (hg' : g ≫ k = g') :
+    FramedHom (S.postcomp f g hf hg) T h k ≃ FramedHom S T f' g' where
+  toFun φ := (postcompCell S f g hf hg).vcomp φ hf' hg'
+  invFun ψ :=
+    { hom := ψ.hom
+      hom_l := by dsimp [postcomp]; rw [ψ.hom_l, ← hf', Category.assoc]
+      hom_r := by dsimp [postcomp]; rw [ψ.hom_r, ← hg', Category.assoc] }
+  left_inv φ := by ext; simp
+  right_inv ψ := by ext; simp
+
+end FramedHom
+
+end Postcomp
+
+end CategoryTheory.Span

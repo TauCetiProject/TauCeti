@@ -93,6 +93,19 @@ theorem twoBodyMap_of_not_hasCollisionBy {ε s : ℝ} {a u : E} (h : ¬ HasColli
     twoBodyMap ε s a u = (a + s • u, u) := by
   simp [twoBodyMap, h]
 
+/-- A pair with `0 ≤ ⟪a, u⟫` is not approaching, so the two-body map is free transport. -/
+theorem twoBodyMap_of_inner_nonneg {ε s : ℝ} {a u : E} (h : 0 ≤ inner ℝ a u) :
+    twoBodyMap ε s a u = (a + s • u, u) :=
+  twoBodyMap_of_not_hasCollisionBy fun hc ↦ hc.1.not_ge h
+
+/-- For a collision radius `0 ≤ ε` and an initial displacement with `ε ≤ ‖a‖`, the two-body map
+at a negative time `s < 0` is free transport: the smaller root `collisionTime ε a u` is
+nonnegative there. -/
+theorem twoBodyMap_of_neg {ε s : ℝ} {a u : E} (hε : 0 ≤ ε) (hs : s < 0) (ha : ε ≤ ‖a‖) :
+    twoBodyMap ε s a u = (a + s • u, u) :=
+  twoBodyMap_of_not_hasCollisionBy fun hc ↦
+    (hc.2.2.trans_lt hs).not_ge (collisionTime_nonneg hε ha hc.1.le)
+
 /-- The two-body map preserves the relative speed. -/
 @[simp]
 theorem norm_twoBodyMap_snd (ε s : ℝ) (a u : E) : ‖(twoBodyMap ε s a u).2‖ = ‖u‖ := by

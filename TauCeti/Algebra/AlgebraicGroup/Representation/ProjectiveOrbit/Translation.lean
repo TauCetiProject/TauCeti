@@ -37,7 +37,7 @@ additionally require compatibility with scalar extension.
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §§7.c–7.f.
-* Formal precursors: `HopfAlgebra.leftTranslationAlgEquiv`, `HopfAlgebra.rightTranslationAlgEquiv`,
+* Formal precursors: `HopfAlgebra.leftTranslationAlgEquiv`, `HopfAlgebra.rightTranslationAlgAut`,
   the scalar-extended evaluation pairing, `Proj.symmetricAlgebraMapIso`, and
   `Proj.symmetricAlgebraMulAction`.
 -/
@@ -93,35 +93,25 @@ theorem leftTranslationAlgEquiv_comp_orbitCoordinates
 /-- Right translation of a matrix coefficient acts on its vector by the base-point
 representation. -/
 @[simp]
-theorem rightTranslationAlgEquiv_matrixCoefficient (g : WithConv (H →ₐ[R] R))
-    (φ : Module.Dual R M) (m : M) :
-    HopfAlgebra.rightTranslationAlgEquiv g (matrixCoefficient (C := H) φ m) =
-      matrixCoefficient (C := H) φ (basePointsRepresentation M g m) := by
-  let c := AlgHom.mapValue (H := H) (Algebra.ofId R H) g
-  have h := LinearMap.congr_fun (endOfPoint_convMul M (toConv (AlgHom.id R H)) c)
-    ((1 : H) ⊗ₜ[R] m)
-  rw [← HopfAlgebra.toConv_rightTranslationAlgEquiv g, LinearMap.comp_apply,
-    endOfPoint_mapValue_algebraOfId_tmul] at h
-  have heval := congrArg (fun z ↦ TauCeti.Module.Dual.baseChangeEvaluation
-    (R := R) (M := M) (A := H) ((1 : H) ⊗ₜ[R] φ) z) h
-  simpa only [ofConv_toConv, baseChangeEvaluation_endOfPoint_tmul, one_mul,
-    AlgHom.id_apply, AlgEquiv.coe_toAlgHom] using heval
-
-/-- Right translation as an algebra endomorphism acts on a matrix coefficient through the
-base-point representation on the vector. -/
-@[simp]
 theorem rightTranslationAlgHom_matrixCoefficient (g : WithConv (H →ₐ[R] R))
     (φ : Module.Dual R M) (m : M) :
     HopfAlgebra.rightTranslationAlgHom g (matrixCoefficient (C := H) φ m) =
       matrixCoefficient (C := H) φ (basePointsRepresentation M g m) := by
-  rw [← HopfAlgebra.rightTranslationAlgEquiv_toAlgHom, AlgEquiv.toAlgHom_apply,
-    rightTranslationAlgEquiv_matrixCoefficient]
+  let c := AlgHom.mapValue (H := H) (Algebra.ofId R H) g
+  have h := LinearMap.congr_fun (endOfPoint_convMul M (toConv (AlgHom.id R H)) c)
+    ((1 : H) ⊗ₜ[R] m)
+  rw [← HopfAlgebra.toConv_rightTranslationAlgHom g, LinearMap.comp_apply,
+    endOfPoint_mapValue_algebraOfId_tmul] at h
+  have heval := congrArg (fun z ↦ TauCeti.Module.Dual.baseChangeEvaluation
+    (R := R) (M := M) (A := H) ((1 : H) ⊗ₜ[R] φ) z) h
+  simpa only [ofConv_toConv, baseChangeEvaluation_endOfPoint_tmul, one_mul,
+    AlgHom.id_apply] using heval
 
 /-- Right translation of the homogeneous orbit coordinates of `m` produces the homogeneous orbit
 coordinates of `g • m`. -/
-theorem rightTranslationAlgEquiv_comp_orbitCoordinates
+theorem rightTranslationAlgHom_comp_orbitCoordinates
     (g : WithConv (H →ₐ[R] R)) (m : M) :
-    (HopfAlgebra.rightTranslationAlgEquiv g).toAlgHom.comp (orbitCoordinates (H := H) m) =
+    (HopfAlgebra.rightTranslationAlgHom g).comp (orbitCoordinates (H := H) m) =
       orbitCoordinates (H := H) (basePointsRepresentation M g m) := by
   ext φ
   simp
@@ -329,14 +319,14 @@ projective orbit morphism by its image under the base-point representation. -/
 theorem projectiveOrbitMap_rightTranslation (g : WithConv (H →ₐ[R] R))
     (m : M) (hm : Module.IsUnimodular R m) :
     Spec.map (CommRingCat.ofHom
-        (HopfAlgebra.rightTranslationAlgEquiv g).toAlgHom.toRingHom) ≫
+        (HopfAlgebra.rightTranslationAlgAut g).toAlgHom.toRingHom) ≫
         projectiveOrbitMap (H := H) m hm =
       projectiveOrbitMap (H := H) (basePointsRepresentation M g m)
         ((isUnimodular_basePointsRepresentation_iff g m).mpr hm) := by
-  rw [specMap_comp_projectiveOrbitMap (HopfAlgebra.rightTranslationAlgEquiv g).toAlgHom m hm,
+  rw [specMap_comp_projectiveOrbitMap (HopfAlgebra.rightTranslationAlgAut g).toAlgHom m hm,
     projectiveOrbitMap_def]
   congr 1
-  rw [rightTranslationAlgEquiv_comp_orbitCoordinates]
+  rw [HopfAlgebra.rightTranslationAlgAut_toAlgHom, rightTranslationAlgHom_comp_orbitCoordinates]
 
 /-- Right translation on the prime spectrum evaluates the projective orbit map of `m` as that of
 `g • m`, including at nonclosed points. -/
@@ -344,7 +334,7 @@ theorem projectiveOrbitMap_rightTranslation_apply
     (g : WithConv (H →ₐ[R] R)) (m : M) (hm : Module.IsUnimodular R m)
     (x : PrimeSpectrum H) :
     projectiveOrbitMap (H := H) m hm
-        (PrimeSpectrum.comap (HopfAlgebra.rightTranslationAlgEquiv g).toRingEquiv x) =
+        (PrimeSpectrum.comap (HopfAlgebra.rightTranslationAlgAut g).toRingEquiv x) =
       projectiveOrbitMap (H := H) (basePointsRepresentation M g m)
         ((isUnimodular_basePointsRepresentation_iff g m).mpr hm) x :=
   congrArg (fun f : Spec (.of H) ⟶ _ ↦ f x)
@@ -358,7 +348,7 @@ theorem range_projectiveOrbitMap_basePointsRepresentation
     Set.range (projectiveOrbitMap (H := H) (basePointsRepresentation M g m)
         ((isUnimodular_basePointsRepresentation_iff g m).mpr hm)) =
       Set.range (projectiveOrbitMap (H := H) m hm) := by
-  rw [← range_projectiveOrbitMap_comp_comap (HopfAlgebra.rightTranslationAlgEquiv g) m hm]
+  rw [← range_projectiveOrbitMap_comp_comap (HopfAlgebra.rightTranslationAlgAut g) m hm]
   exact congrArg Set.range
     (funext fun x ↦ (projectiveOrbitMap_rightTranslation_apply g m hm x).symm)
 

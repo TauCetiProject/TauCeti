@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Smoothness of the complemented-kernel implicit function theorem
@@ -57,6 +59,8 @@ and `h` is as smooth as `f` and `g`.
   invertible partial derivative has an implicit function which is `C^n` on one open neighbourhood.
 * `ContDiffOn.exists_isOpen_contDiffOn_implicitParameter`: the case of a scalar unknown, solving
   `ℓ (H (λ, u)) = 0` for `λ` when `ℓ` is one on the derivative of `H` in the `λ` direction.
+* `ContDiffAt.exists_contDiffAt_zero_continuation`: a zero of `f (p₀, ·)` with invertible
+  derivative continues to a family of zeros of `f (p, ·)`, `C^n` at `p₀` and locally unique.
 * `HasStrictFDerivAt.implicitToOpenPartialHomeomorphOfComplemented_symm_self`: the inverse
   homeomorphism sends `(f a, 0)` back to the base point `a`.
 * `HasStrictFDerivAt.contDiffAt_implicitToOpenPartialHomeomorphOfComplemented`: the
@@ -69,6 +73,9 @@ and `h` is as smooth as `f` and `g`.
 * `ContinuousLinearMap.implicitCoordEquiv`: the derivative `x ↦ (f' x, P x)` of the coordinate
   map, as a continuous linear equivalence; its inverse is the inclusion on `{0} × ker f'`
   (`ContinuousLinearMap.implicitCoordEquiv_symm_apply_zero_mk`).
+* `ContinuousLinearMap.exists_isInvertible_prod_ker_of_surjective`: over `ℝ` or `ℂ`, for an onto
+  operator `f` with finite-dimensional kernel there is a continuous linear map `q` to its kernel
+  making the pair `(f, q)` invertible.
 * `ContinuousLinearMap.linearCoord`: for a surjective linear map `A` between finite-dimensional
   real spaces, the coordinates `x ↦ (A x, P x)` with `P` a projection onto `ker A`
   (`ContinuousLinearMap.linearCoord_apply_fst`, `ContinuousLinearMap.linearCoord_coe`),
@@ -97,6 +104,9 @@ and `h` is as smooth as `f` and `g`.
 * `ContDiffOn.exists_straightening_of_surjective_fderiv`: in finite dimensions, a `C¹` map with
   surjective derivative at `x₀` is `Dθ(x₀) ∘ Ψ` for a `C¹` map `Ψ` whose derivative is invertible
   near `x₀`.
+* `ContDiffOn.exists_openPartialHomeomorph_apply_eq_of_linearIndependent`: in finite dimensions,
+  a `C^m` map to `ℝ^S`, `m ≥ 1`, whose derivative components are linearly independent has its
+  components among the coordinates of a `C^m` chart with values in `ℝⁿ`.
 -/
 
 public section
@@ -233,6 +243,32 @@ theorem exists_isOpen_contDiffOn_implicitParameter {E C : Type*} [NormedAddCommG
 
 end ContDiffOn
 
+namespace ContDiffAt
+
+variable {𝕜 E₁ E₂ F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [CompleteSpace E₁]
+  [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **Following a zero through a `C^n` family.** Let `f : E₁ × E₂ → F` be `C^n`, `n ≠ 0`, at
+`(p₀, u₀)`, where `f (p₀, ·)` vanishes at `u₀` with invertible derivative `A`. Mathlib's implicit
+function theorem gives zeros `x p` of `f (p, ·)` for `p` near `p₀`, with `x p₀ = u₀` and `x` of
+class `C^n` at `p₀`; near `(p₀, u₀)` these are the only zeros of `f`. -/
+theorem exists_contDiffAt_zero_continuation {f : E₁ × E₂ → F} {p₀ : E₁} {u₀ : E₂} {n : ℕ∞ω}
+    {A : E₂ →L[𝕜] F} (hf : ContDiffAt 𝕜 n f (p₀, u₀)) (hn : n ≠ 0) (hf₀ : f (p₀, u₀) = 0)
+    (hA : HasFDerivAt (fun u ↦ f (p₀, u)) A u₀) (hAinv : A.IsInvertible) :
+    ∃ x : E₁ → E₂, x p₀ = u₀ ∧ ContDiffAt 𝕜 n x p₀ ∧ (∀ᶠ p in 𝓝 p₀, f (p, x p) = 0) ∧
+      ∀ᶠ q in 𝓝 (p₀, u₀), f q = 0 → q.2 = x q.1 := by
+  have hinr : fderiv 𝕜 f (p₀, u₀) ∘L .inr 𝕜 E₁ E₂ = A :=
+    (((hf.differentiableAt hn).hasFDerivAt).comp u₀ (hasFDerivAt_prodMk_right p₀ u₀)).unique hA
+  have hinv : (fderiv 𝕜 f (p₀, u₀) ∘L .inr 𝕜 E₁ E₂).IsInvertible := hinr ▸ hAinv
+  exact ⟨_, hf.implicitFunction_apply_self hn hinv, hf.contDiffAt_implicitFunction hn hinv,
+    (hf.eventually_apply_implicitFunction hn hinv).mono fun p hp ↦ hp.trans hf₀,
+    (hf.eventually_apply_eq_iff_implicitFunction hn hinv).mono fun q hq h ↦
+      (hq.1 (h.trans hf₀.symm)).symm⟩
+
+end ContDiffAt
+
 namespace ContinuousLinearMap
 
 variable {K E F : Type*} [NontriviallyNormedField K]
@@ -271,6 +307,16 @@ theorem implicitCoordEquiv_symm_apply_zero_mk (f' : E →L[K] F) (hf' : f'.range
     (f'.implicitCoordEquiv hf' hker).symm (0, k) = k := by
   rw [ContinuousLinearEquiv.symm_apply_eq, implicitCoordEquiv_apply, Classical.choose_spec hker k,
     ← ContinuousLinearMap.coe_coe, LinearMap.mem_ker.1 k.property]
+
+variable [IsRCLikeNormedField K] in
+/-- **Kernel coordinates of a surjection.** For an onto operator `f` between Banach spaces over
+`ℝ` or `ℂ` whose kernel is finite-dimensional, there is a continuous linear map `q : E → ker f`
+such that the pair `(f, q)` is invertible (for example, the projection given by a closed
+complement of the kernel). -/
+theorem exists_isInvertible_prod_ker_of_surjective {f : E →L[K] F} [FiniteDimensional K f.ker]
+    (hf : Function.Surjective f) : ∃ q : E →L[K] f.ker, (f.prod q).IsInvertible :=
+  have hK := Submodule.ClosedComplemented.of_finiteDimensional f.ker
+  ⟨_, f.implicitCoordEquiv (LinearMap.range_eq_top.2 hf) hK, coe_implicitCoordEquiv _ _ hK⟩
 
 /-- A surjective map `f' : E → F` with complemented kernel, together with an identification `φ`
 of its kernel with a model space `G`, gives a linear homeomorphism `G × F ≃ E` whose inverse has
@@ -826,6 +872,58 @@ theorem exists_straightening_of_surjective_fderiv {s : Set E} {θ : E → E'}
     ContinuousLinearMap.comp_zero, add_zero]
   rw [ContinuousLinearMap.det, ContinuousLinearMap.coe_id, LinearMap.det_id]
   exact one_ne_zero
+
+end ContDiffOn
+
+namespace ContDiffOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {S : Type*} [Fintype S] {n : ℕ} {m : ℕ∞ω}
+
+/-- **Normal form of transverse constraints.** Let `F : E → ℝ^S` be `C^m`, `m ≥ 1`, on an open set
+`s` containing `a`, with derivative at `a` given by linearly independent forms `D i`. Then near `a`
+there are coordinates `Θ'` with values in `ℝⁿ`, `n = dim E`, that are `C^m` with `C^m` inverse, in
+which the components of `F` are coordinates: `Θ' v (σ i)` is `F v i` for an injective `σ`. The
+other coordinates of `a` take prescribed values `b j`. -/
+theorem exists_openPartialHomeomorph_apply_eq_of_linearIndependent {F : E → S → ℝ} {s : Set E}
+    (hF : ContDiffOn ℝ m F s) (hs : IsOpen s) {a : E} (ha : a ∈ s) (hm : 1 ≤ m)
+    {D : S → E →L[ℝ] ℝ} (hD : HasFDerivAt F (ContinuousLinearMap.pi D) a)
+    (hli : LinearIndependent ℝ fun i ↦ (D i : Module.Dual ℝ E)) (hn : Module.finrank ℝ E = n)
+    (b : Fin n → ℝ) :
+    ∃ Θ' : OpenPartialHomeomorph E (EuclideanSpace ℝ (Fin n)), a ∈ Θ'.source ∧
+      ContDiffOn ℝ m Θ' Θ'.source ∧ ContDiffOn ℝ m Θ'.symm Θ'.target ∧
+      ∃ σ : S → Fin n, Function.Injective σ ∧ (∀ v ∈ Θ'.source, ∀ i, Θ' v (σ i) = F v i) ∧
+        ∀ j, j ∉ range σ → Θ' a j = b j := by
+  classical
+  obtain ⟨σ, A, hσ, hA⟩ := hli.exists_linearEquiv_pi_apply_eq hn
+  -- The derivative of `F` is surjective, since the `D i` are linearly independent.
+  have hsurj : (fderiv ℝ F a).range = ⊤ := by
+    rw [hD.fderiv, LinearMap.range_eq_top]
+    intro y
+    obtain ⟨v, hv⟩ := hli.pi_surjective y
+    exact ⟨v, by simpa only [← ContinuousLinearMap.coe_pi, ContinuousLinearMap.coe_coe] using hv⟩
+  obtain ⟨Θ, haΘ, -, hΘ, hΘsymm, hFΘ⟩ := hF.exists_openPartialHomeomorph_eqOn_fderiv_comp hs ha
+    hm hsurj ((fderiv ℝ F a).ker_closedComplemented_of_finiteDimensional_range)
+  -- Translate the coordinates outside the image of `σ` so that they are `b` at `a`.
+  let c : Fin n → ℝ := fun j ↦ if j ∈ range σ then 0 else b j - A (Θ a) j
+  let Ψ : E ≃ₜ EuclideanSpace ℝ (Fin n) :=
+    (A.toContinuousLinearEquiv.toHomeomorph.trans (Homeomorph.addRight c)).trans
+      (EuclideanSpace.equiv (Fin n) ℝ).symm.toHomeomorph
+  have hΨ (v : E) (j : Fin n) : Ψ v j = A v j + c j := by simp [Ψ]
+  have hΨc : ContDiff ℝ m Ψ :=
+    (EuclideanSpace.equiv (Fin n) ℝ).symm.contDiff.comp
+      (A.toContinuousLinearEquiv.contDiff.add contDiff_const)
+  have hΨsymm : ContDiff ℝ m Ψ.symm :=
+    A.toContinuousLinearEquiv.symm.contDiff.comp
+      (((EuclideanSpace.equiv (Fin n) ℝ).contDiff).sub contDiff_const)
+  refine ⟨Θ.trans Ψ.toOpenPartialHomeomorph, by simpa using haΘ,
+    by simpa using hΨc.comp_contDiffOn hΘ, ?_, σ, hσ, fun v hv i ↦ ?_, fun j hj ↦ ?_⟩
+  · have h := hΘsymm.comp (s := Ψ.symm ⁻¹' Θ.target) hΨsymm.contDiffOn fun _ hv ↦ hv
+    simpa [OpenPartialHomeomorph.trans_target] using h
+  · have hvΘ : v ∈ Θ.source := by simpa using hv
+    simp [hΨ, c, hA, hFΘ hvΘ, hD.fderiv]
+  · have hcj : c j = b j - A (Θ a) j := ite_eq_right_of_eq_false _ _ (eq_false hj)
+    simp [hΨ, hcj]
 
 end ContDiffOn
 

@@ -137,8 +137,7 @@ theorem restrict_restrict_eq_markedPlace_iff [Algebra.IsIntegral F F']
       algebraMap (RatFunc k') F' RatFunc.X) (Q' : Place k' F') (i : Fin 3) :
     (Q'.restrict k F).restrict k (RatFunc k) = markedPlace k i ↔
       Q'.restrict k' (RatFunc k') = markedPlace k' i :=
-  restrict_eq_markedPlace_iff_of_integers_comap_eq hX
-    (by ext f; exact (mem_integers_restrict_iff k F Q' f).symm) i
+  restrict_eq_markedPlace_iff_of_integers_comap_eq hX (integers_comap_restrict k F Q') i
 
 /-- **Integral base change matches the marked places**: when `F' / F` is integral and `t` acts on
 `F'` as it does on `F`, a place `Q'` of `F'` lies over one of the marked places `t = 0`, `t = 1`,
@@ -148,8 +147,7 @@ theorem restrict_restrict_mem_zeroOneInfty_iff [Algebra.IsIntegral F F']
       algebraMap (RatFunc k') F' RatFunc.X) (Q' : Place k' F') :
     (Q'.restrict k F).restrict k (RatFunc k) ∈ zeroOneInfty k ↔
       Q'.restrict k' (RatFunc k') ∈ zeroOneInfty k' :=
-  restrict_mem_zeroOneInfty_iff_of_integers_comap_eq hX
-    (by ext f; exact (mem_integers_restrict_iff k F Q' f).symm)
+  restrict_mem_zeroOneInfty_iff_of_integers_comap_eq hX (integers_comap_restrict k F Q')
 
 end Place
 

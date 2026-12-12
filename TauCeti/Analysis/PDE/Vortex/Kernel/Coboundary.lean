@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Cohomology
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
 import TauCeti.Analysis.Sobolev.BesselPotential.Basic
 
 /-!

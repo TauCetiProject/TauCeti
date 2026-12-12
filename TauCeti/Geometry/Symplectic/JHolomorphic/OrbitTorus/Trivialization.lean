@@ -14,6 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.Complex.Isometry
 import TauCeti.Geometry.Symplectic.Complex.Line
@@ -241,15 +242,6 @@ theorem comp_dysonSeriesLeft_frameConnection [CompleteSpace W] (hΦd : Different
   have hconst := is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
     fun s => (hd s).deriv
   simpa [Ψ, one_def] using hconst t 0
-
-/-- Differentiating a seam identity `P Φ(t + d) = G(t)` gives `P Φ'(t + d) = G'(t)`. -/
-private theorem comp_deriv_add_eq {P : V →L[ℝ] V} {d : ℝ} {G : ℝ → W →L[ℝ] V} {G' : W →L[ℝ] V}
-    (hΦd : DifferentiableAt ℝ Φ (t + d)) (hG : HasDerivAt G G' t)
-    (hseam : ∀ t, P ∘L Φ (t + d) = G t) : P ∘L deriv Φ (t + d) = G' := by
-  have h : HasDerivAt (fun s => P ∘L Φ (s + d)) (P ∘L deriv Φ (t + d)) t := by
-    simpa using (hasDerivAt_const t P).clm_comp (hΦd.hasDerivAt.comp_add_const t d)
-  rw [funext hseam] at h
-  exact h.unique hG
 
 /-- **Periodicity of the connection.** If the frame is compatible with the seam,
 `P Φ(t + d) = Φ(t)`, then its connection is `d`-periodic. -/

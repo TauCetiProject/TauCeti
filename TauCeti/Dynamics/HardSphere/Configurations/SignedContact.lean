@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import TauCeti.Dynamics.HardSphere.Configurations.ContactNormal
-public import TauCeti.Dynamics.HardSphere.Configurations.Contacts
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Basic
+public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Normal
 public import TauCeti.Dynamics.HardSphere.Configurations.CollisionNull
 
 /-!
@@ -45,6 +45,11 @@ theorem normalVelocity_swap (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (F
   rw [normalVelocity, contactNormal_swap, ← neg_sub (Z i).2 (Z j).2, inner_neg_left,
     inner_neg_right, neg_neg, normalVelocity]
 
+/-- Negating every velocity negates the normal relative velocity. -/
+theorem normalVelocity_neg_snd (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
+    normalVelocity d ε (fun k ↦ ((Z k).1, -(Z k).2)) i j = -normalVelocity d ε Z i j := by
+  rw [normalVelocity_def, normalVelocity_def, neg_sub_neg, ← neg_sub, inner_neg_left]
+
 /-- Phase points with only the prescribed contact and with normal relative velocity of the
 prescribed strict sign. Use `sign = 1` for separating contact and `sign = -1` for approaching. -/
 def signedContact (d : ℕ) [FlatPositionSpace d X] (ε sign : ℝ) (i j : Fin N) :
@@ -58,6 +63,17 @@ def signedContact (d : ℕ) [FlatPositionSpace d X] (ε sign : ℝ) (i j : Fin N
       Z ∈ hardCoreSet ε N ∧ contactPairs ε Z = {s(i, j)} ∧
         0 < sign * normalVelocity d ε Z i j :=
   Iff.rfl
+
+/-- A phase point with the positions of a point of `∂^s(i, j)` lies in `∂^{s'}(i, j)` once its
+normal relative velocity has the sign `s'`. -/
+theorem mem_signedContact_of_fst_eq {ε sign sign' : ℝ} {i j : Fin N}
+    {Z Z' : Fin N → X × EuclideanSpace ℝ (Fin d)} (h : ∀ k, (Z k).1 = (Z' k).1)
+    (hZ : Z ∈ signedContact (X := X) d ε sign i j) (hv : 0 < sign' * normalVelocity d ε Z' i j) :
+    Z' ∈ signedContact (X := X) d ε sign' i j := by
+  obtain ⟨hcore, hpairs, -⟩ := mem_signedContact_iff.1 hZ
+  refine mem_signedContact_iff.2 ⟨?_, ?_, hv⟩
+  · simpa [mem_hardCoreSet_iff, h] using hcore
+  · rw [← contactPairs_congr h, hpairs]
 
 /-- The sign and the piece are independent of how the unordered pair is presented. -/
 theorem signedContact_swap (ε sign : ℝ) (i j : Fin N) :

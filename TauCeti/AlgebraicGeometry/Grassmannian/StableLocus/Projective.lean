@@ -39,13 +39,6 @@ namespace Module.Grassmannian
 
 variable {R : Type u} [CommRing R] {M : Type u} [AddCommGroup M] [Module R M]
 
-/-- The stable locus in the quotient Grassmannian is projective over the coefficient ring
-when its Plücker coordinate module is finite. Finiteness of the ambient module suffices. -/
-instance isProjectiveOver_schemeStableLocus (r : ℕ) (t : Module.End R M)
-    [Module.Finite R (⋀[R]^r M)] :
-    (schemeStableLocus r t).subscheme.IsProjectiveOver R :=
-  Scheme.IsProjectiveOver.of_isClosedImmersion R (schemeStableLocus r t).subschemeι
-
 /-- A finite scheme coproduct of stable Grassmannians is projective over `Spec R`, for any
 finite family of quotient ranks with finite Plücker coordinate modules. Its structure map
 is induced by the native structure maps. Repeated ranks retain separate summands. -/

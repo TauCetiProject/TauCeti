@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 public import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -31,6 +32,10 @@ equivariance near `1`), extension of scalars preserves Hodge–Tate weight space
 * `PadicComplex.hodgeTateJump_baseChange` and `PadicComplex.hasHodgeTateJumps_baseChange`: under
   the hypotheses of `hodgeTateMaps.baseChangeEquiv`, `hodgeTateJump` is preserved and, for a given
   multiset `J`, `HasHodgeTateJumps j ρ' γ' J ↔ HasHodgeTateJumps j ρ γ J`.
+* `PadicComplex.hodgeTateJump_baseChange_of_isAlgebraic` and
+  `PadicComplex.hasHodgeTateJumps_baseChange_of_isAlgebraic`: for an algebraic `ℚ_p`-algebra `R'`
+  (such as `PadicAlgCl p`) and `γ' : R' →ₐ[ℚ_p] ℂ_p`, the fixed-scalar hypothesis is discharged
+  automatically via `PadicComplex.eventually_comap_smul_algHom_apply`.
 
 ## References
 
@@ -165,5 +170,38 @@ theorem hasHodgeTateJumps_baseChange [RingHomCompTriple (algebraMap R R') γ' γ
   simp only [hasHodgeTateJumps_iff, hodgeTateJump_baseChange _ h hbc hγ' hh]
 
 end BaseChange
+
+section AlgebraicBaseChange
+
+variable {p : ℕ} [Fact p.Prime] {Γ R R' T T' : Type*} [Monoid Γ]
+  [CommSemiring R] [CommRing R'] [Algebra R R']
+  [Algebra ℚ_[p] R'] [Algebra.IsAlgebraic ℚ_[p] R']
+  [AddCommMonoid T] [Module R T]
+  [AddCommMonoid T'] [Module R T'] [Module R' T'] [IsScalarTower R R' T']
+  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
+  {ρ : Representation R Γ T} {ρ' : Representation R' Γ T'} {γ : R →+* ℂ_[p]}
+
+/-- Extension of scalars to an algebraic `ℚ_p`-algebra `R'` (such as `PadicAlgCl p`) preserves
+Hodge–Tate jumps at every `γ' : R' →ₐ[ℚ_p] ℂ_p`, with no extra fixed-scalar hypothesis on `γ'`. -/
+theorem hodgeTateJump_baseChange_of_isAlgebraic (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
+    [RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p]) γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) :
+    hodgeTateJump j ρ' (γ' : R' →+* ℂ_[p]) u = hodgeTateJump j ρ γ u :=
+  hodgeTateJump_baseChange (γ' := (γ' : R' →+* ℂ_[p])) u h hbc
+    (eventually_comap_smul_algHom_apply j γ') hh
+
+/-- Extension of scalars to an algebraic `ℚ_p`-algebra `R'` (such as `PadicAlgCl p`) preserves
+`HasHodgeTateJumps` at every `γ' : R' →ₐ[ℚ_p] ℂ_p`, with no extra fixed-scalar hypothesis on
+`γ'`. -/
+theorem hasHodgeTateJumps_baseChange_of_isAlgebraic (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
+    [RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p]) γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) (J : Multiset ℤ) :
+    HasHodgeTateJumps j ρ' (γ' : R' →+* ℂ_[p]) J ↔ HasHodgeTateJumps j ρ γ J :=
+  hasHodgeTateJumps_baseChange (γ' := (γ' : R' →+* ℂ_[p])) h hbc
+    (eventually_comap_smul_algHom_apply j γ') hh J
+
+end AlgebraicBaseChange
 
 end PadicComplex

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Meromorphic.Divisor
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Entire
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Taylor
-import TauCeti.Analysis.Calculus.IteratedDeriv.ReciprocalPower
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Reciprocal
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.Taylor.LogDeriv
 import TauCeti.Analysis.Meromorphic.Divisor
@@ -63,7 +63,12 @@ theorem negLogDerivTaylorCoeff_eq_pole_sub_iteratedDeriv_logDeriv_entireLFunctio
   rw [iteratedDeriv_sub hp.contDiffAt hlog.contDiffAt] at h
   simp only [negLogDerivTaylorCoeff_def, h, mul_sub, sub_div]
   congr 1
-  exact TauCeti.neg_one_pow_mul_iteratedDeriv_const_div_sub_div_factorial k δ z 1
+  -- The two signs `(-1)^k` and the factorials `k!` cancel.
+  have hcancel : (-1 : ℂ) ^ k * (-1) ^ k * (k.factorial / k.factorial) = 1 := by
+    rw [← mul_pow, div_self (Nat.cast_ne_zero.mpr k.factorial_ne_zero)]
+    norm_num
+  rw [TauCeti.iteratedDeriv_const_div_sub]
+  linear_combination (δ / (z - 1) ^ (k + 1)) * hcancel
 
 open Classical in
 /-- The Taylor expansion at any centre on a fixed line `Re z = σ > 1`, with a

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Five.SquareClass
 public import TauCeti.NumberTheory.LocalField.WorkedExamples.DyadicSqrt.Five.StiefelWhitney
+import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.QuadraticForm.StiefelWhitney.Evens.Kummer.Value
 import TauCeti.FieldTheory.QuadraticForm.StiefelWhitney.Transfer
 import TauCeti.NumberTheory.LocalField.MultiplicativeGroup
@@ -50,9 +51,6 @@ namespace TauCeti.DyadicSqrtFive
 
 open _root_.QuadraticMap _root_.ValuativeRel
 
-private theorem zmod_two_cases (z : ZMod 2) : z = 0 ∨ z = 1 := by
-  decide +revert
-
 private def signIndex (c : Fin 3 → ZMod 2) : Fin 2 :=
   ⟨(c 0).val, ZMod.val_lt _⟩
 
@@ -62,8 +60,9 @@ private def coefficientIndex (c : Fin 3 → ZMod 2) : Fin 4 :=
 private theorem coe_rep (c : Fin 3 → ZMod 2) :
     (unitSquareClassRep c : DyadicSqrtFive) = (-1) ^ (signIndex c).val *
       ![1, 2 + sqrtFive, 3 + 2 * sqrtFive, 16 + 7 * sqrtFive] (coefficientIndex c) := by
-  rcases zmod_two_cases (c 0) with h0 | h0 <;> rcases zmod_two_cases (c 1) with h1 | h1 <;>
-    rcases zmod_two_cases (c 2) with h2 | h2 <;>
+  rcases ZMod.eq_zero_or_eq_one (c 0) with h0 | h0 <;>
+    rcases ZMod.eq_zero_or_eq_one (c 1) with h1 | h1 <;>
+    rcases ZMod.eq_zero_or_eq_one (c 2) with h2 | h2 <;>
     simp [unitSquareClassRep_def, Fin.prod_univ_three, signIndex, coefficientIndex,
       h0, h1, h2, ZMod.val_one] <;> ring_nf <;> simp [sqrtFive_sq] <;> ring
 
@@ -91,7 +90,8 @@ private theorem cup_two_neg_five_mul {N : ℚ_[2]ˣ} {c₁ c₂ : ZMod 2}
     cup_kummerClass_eq_zero_of_add_eq_one (by norm_num)
   rw [neg_eq_neg_one_mul, kummerClass_mul, kummerClass_mul, hN,
     kummerCup_squareClass_squareClass]
-  rcases zmod_two_cases c₁ with h1 | h1 <;> rcases zmod_two_cases c₂ with h2 | h2 <;>
+  rcases ZMod.eq_zero_or_eq_one c₁ with h1 | h1 <;>
+    rcases ZMod.eq_zero_or_eq_one c₂ with h2 | h2 <;>
     simp [h1, h2, h2m1, cup_kummerClass_two_five_eq_neg_one_neg_one_padicTwo, add_smul]
 
 private theorem representative_values
@@ -113,8 +113,9 @@ private theorem representative_values
   have h2 := sw2Class_traceTransfer_table (signIndex c) (coefficientIndex c) _ (coe_rep c) hQ
   have he := galoisEvens_kummerClass_table σ (signIndex c) (coefficientIndex c) _ (coe_rep c)
   have htwo : (1 + 1 : ZMod 2) = 0 := by decide
-  rcases zmod_two_cases (c 0) with h0c | h0c <;> rcases zmod_two_cases (c 1) with h1c | h1c <;>
-    rcases zmod_two_cases (c 2) with h2c | h2c <;>
+  rcases ZMod.eq_zero_or_eq_one (c 0) with h0c | h0c <;>
+    rcases ZMod.eq_zero_or_eq_one (c 1) with h1c | h1c <;>
+    rcases ZMod.eq_zero_or_eq_one (c 2) with h2c | h2c <;>
     simpa [signIndex, coefficientIndex, h0c, h1c, h2c, ZMod.val_one, htwo] using
       And.intro hc (And.intro h1 (And.intro h2 he))
 

@@ -27,6 +27,8 @@ since units lift modulo the radical (`TauCeti.Ring.isLocalHom_mk_jacobson`).
 * `IsIdempotentElem.isLocalRing_corner_of_isLocalRing_end` and
   `IsIdempotentElem.isLocalRing_end_of_isLocalRing_corner`: the corner `eAe` is local exactly when
   the endomorphism ring of `Ae` is.
+* `IsIdempotentElem.isLocalRing_corner_pi_single`: an idempotent of a factor with local corner
+  gives, extended by zero, an idempotent of the product with local corner.
 * `TauCeti.IsPrimitiveIdempotent.isLocalRing_corner`: a primitive idempotent of an Artinian ring
   has a local corner.
 * `IsIdempotentElem.isLocalRing_corner_of_isPrimitiveIdempotent_mk`: an idempotent that is
@@ -63,6 +65,37 @@ theorem isLocalRing_end_of_isLocalRing_corner (he : IsIdempotentElem e) [IsLocal
     IsLocalRing (Module.End A (Ideal.span {e} : Ideal A)) :=
   have := he.endSpanSingletonRingEquiv.symm.isLocalRing
   (RingEquiv.opOp (Module.End A (Ideal.span {e} : Ideal A))).symm.isLocalRing
+
+/-- **A local corner of a factor is a local corner of the product**: if `x` is an idempotent of
+the factor `L i` with local corner `x (L i) x`, then the idempotent `Pi.single i x` of the product
+`∀ j, L j` has a local corner too, isomorphic to that of `x`. -/
+theorem isLocalRing_corner_pi_single {ι : Type*} [DecidableEq ι] {L : ι → Type*}
+    [∀ i, Ring (L i)] {i : ι} {x : L i} (hx : IsIdempotentElem x)
+    (hs : IsIdempotentElem (Pi.single i x : ∀ j, L j)) [IsLocalRing hx.Corner] :
+    IsLocalRing hs.Corner := by
+  -- The corner of `x` is nontrivial, so `x ≠ 0` and the corner of `Pi.single i x` is nontrivial.
+  have hx0 : x ≠ 0 := fun h ↦ one_ne_zero (α := hx.Corner) (Subtype.ext h)
+  have := Corner.nontrivial hs (Pi.single_eq_zero_iff.not.mpr hx0)
+  -- Extending by zero maps the corner of `x` onto the corner of `Pi.single i x`.
+  let φ : hx.Corner →+* hs.Corner :=
+    { toFun c := ⟨Pi.single i c.val, (Subsemigroup.mem_corner_iff hs).2
+        ⟨by rw [← Pi.single_mul, hx.mul_corner_val], by rw [← Pi.single_mul, hx.corner_val_mul]⟩⟩
+      map_one' := Subtype.ext (by simp)
+      map_mul' a b := Subtype.ext (Pi.single_mul i a.val b.val)
+      map_zero' := Subtype.ext (by simp)
+      map_add' a b := Subtype.ext (Pi.single_add i a.val b.val) }
+  have hφ (c : hx.Corner) : (φ c).val = Pi.single i c.val := (rfl)
+  refine IsLocalRing.of_surjective' φ fun y ↦ ?_
+  have hy (j : ι) : Pi.single i x j * y.val j = y.val j := congrFun (hs.mul_corner_val y) j
+  have hy' : y.val i * x = y.val i := by simpa using congrFun (hs.corner_val_mul y) i
+  refine ⟨⟨y.val i, (Subsemigroup.mem_corner_iff hx).2 ⟨by simpa using hy i, hy'⟩⟩,
+    Subtype.ext (funext fun j ↦ ?_)⟩
+  refine (congrFun (hφ _) j).trans ?_
+  -- Away from `i`, the components of `y` vanish.
+  by_cases hj : j = i
+  · subst hj
+    rw [Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne hj, ← hy j, Pi.single_eq_of_ne hj, zero_mul]
 
 end IsIdempotentElem
 

@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Compactness.MeanValue
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 public import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
+import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Floer solutions in a manifold converge off finitely many bubbling points
@@ -117,17 +117,8 @@ The energy of the limit is accounted for at the bubbling points, as for a symple
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Limit` and for solutions in a single symplectic chart
 in `TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold`.
 
-* **The energy densities converge** (`tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo`).
-  Where maps into `K` converge through `e`, and in `C¹` in every chart at a point of `K`, their
-  Floer energy densities converge locally uniformly. In the chart at `α` the energy density of `w`
-  at `z` is `ω` read in the chart on the coordinates of `∂ₛw - X_{K_s}` and `∂ₜw - X_{K_t}`
-  (`TauCeti.SmoothTwoForm.floerEnergyDensity_eq_inChartAt_sub`), a continuous function of
-  `(z, χ (w z), d (χ ∘ w) z)` for `χ = extChartAt I α`, and the coordinate expressions converge
-  in `C¹` near each point (`IsCompact.exists_closedBall_tendstoUniformlyOn_extChartAt_comp`).
-  The same holds for data `K_p` depending on a parameter `pₙ → p₀`: the energy densities of the
-  `uₙ` for `K_{pₙ}` converge to that of `v` for `K_{p₀}`
-  (`tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric`), since the energy density
-  is also a continuous function of the parameter.
+* **The energy densities converge** by the chartwise convergence theorem in
+  `TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity`.
 * **Energy accounting** (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_of_mapsTo`).
   Along a further subsequence every bubbling point `z` carries a mass `m z ≥ δ`: for small
@@ -1116,149 +1107,6 @@ theorem
     (fun n ↦ (huK (φ n)).mono_left sdiff_subset) (fun n z hz ↦ hfl (φ n) z hz.1) hbd hv hvK
     hconv hpt
   exact ⟨φ, hφ, Z, hZΩ, hcard, hconc, hbd, v, hvC1, hvK, hconv, hpt, hdconv, hvfl⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- **The energy density is a continuous function of the parameter and the jet in a chart.** Let
-`K_{s,p}` and `K_{t,p}` be perturbations depending on a parameter `p`, whose Hamiltonian vector
-fields read in the chart at `α` are continuous on `W × (extChartAt I α).target`. There is a function
-`G`, continuous at every `((p, z), y, L)` at which `W × (extChartAt I α).target` is a neighbourhood
-of `((p, z), y)`, such that the Floer energy density for `K_p` of every map `w` differentiable at
-`z`, with `w z` in the chart source, is `G ((p, z), χ (w z), d (χ ∘ w) z)` for
-`χ = extChartAt I α`. -/
-private theorem exists_forall_continuousAt_and_floerEnergyDensity_eq {P : Type*}
-    [TopologicalSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))} {α : M}
-    (hXs : ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
-      (W ×ˢ (extChartAt I α).target))
-    (hXt : ContinuousOn (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
-      (W ×ˢ (extChartAt I α).target)) :
-    ∃ G : (P × (ℝ × ℝ)) × E × (ℝ × ℝ →L[ℝ] E) → ℝ,
-      (∀ q, W ×ˢ (extChartAt I α).target ∈ 𝓝 (q.1, q.2.1) → ContinuousAt G q) ∧
-      ∀ ⦃p : P⦄ ⦃w : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I w z →
-        w z ∈ (extChartAt I α).source → ω.floerEnergyDensity (Ks p) (Kt p) w z =
-          G ((p, z), extChartAt I α (w z), fderiv ℝ (extChartAt I α ∘ w) z) := by
-  set Xs := ω.hamiltonianVectorFieldInChartAt α (uncurry Ks)
-  set Xt := ω.hamiltonianVectorFieldInChartAt α (uncurry Kt)
-  refine ⟨fun q ↦ ContinuousAlternatingMap.flatL ℝ E ℝ
-      (RoughForm.inChartAt (ω : RoughForm I M ℝ 2) α q.2.1)
-      (q.2.2 stdComplexLineReal - Xs (q.1, q.2.1)) (q.2.2 stdComplexLineImag - Xt (q.1, q.2.1)),
-    fun q hqn ↦ ?_, fun p w z hw hwz ↦ ?_⟩
-  · have hq : Continuous fun q : (P × (ℝ × ℝ)) × E × (ℝ × ℝ →L[ℝ] E) ↦ (q.1, q.2.1) :=
-      continuous_fst.prodMk continuous_snd.fst
-    -- The two perturbed derivatives in the chart are continuous at `q`.
-    have hX {X : (P × (ℝ × ℝ)) × E → E} (hX : ContinuousOn X (W ×ˢ (extChartAt I α).target))
-        (v : ℝ × ℝ) :
-        ContinuousAt (fun q : (P × (ℝ × ℝ)) × E × (ℝ × ℝ →L[ℝ] E) ↦ q.2.2 v - X (q.1, q.2.1))
-          q :=
-      (continuous_snd.snd.clm_apply continuous_const).continuousAt.sub
-        (ContinuousAt.comp (g := X)
-          (f := fun q : (P × (ℝ × ℝ)) × E × (ℝ × ℝ →L[ℝ] E) ↦ (q.1, q.2.1))
-          (hX.continuousAt hqn) hq.continuousAt)
-    have hω : ContinuousAt (fun q : (P × (ℝ × ℝ)) × E × (ℝ × ℝ →L[ℝ] E) ↦
-        ContinuousAlternatingMap.flatL ℝ E ℝ
-          (RoughForm.inChartAt (ω : RoughForm I M ℝ 2) α q.2.1)) q :=
-      (ContinuousAlternatingMap.flatL ℝ E ℝ).continuous.continuousAt.comp
-        (ContinuousAt.comp (f := fun q : (P × (ℝ × ℝ)) × E × (ℝ × ℝ →L[ℝ] E) ↦ q.2.1)
-          ((ω.isSmoothForm.continuousOn_inChartAt α).continuousAt
-            ((isOpen_extChartAt_target α).mem_nhds (mem_of_mem_nhds hqn).2))
-          continuous_snd.fst.continuousAt)
-    exact (hω.clm_apply (hX hXs _)).clm_apply (hX hXt _)
-  · rw [ω.floerEnergyDensity_eq_inChartAt_sub hw hwz]
-    simp only [Xs, Xt, ω.hamiltonianVectorFieldInChartAt_uncurry]
-    exact (ContinuousAlternatingMap.flatL_apply_apply _ _ _).symm
-
-omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
-/-- **The energy densities converge where maps converge in `C¹`, over converging parameters.** Let
-`K_{s,p}` and `K_{t,p}` be perturbations depending on a parameter `p` in a uniform space, whose
-Hamiltonian vector fields read in the chart at every point of a compact set `K ⊆ M` are continuous
-on `W × (extChartAt I x).target`, and let `e : M → F` be continuous and injective on `K`. Let
-`pₙ → p₀`, with `W` a neighbourhood of `(p₀, z)` for every `z` in an open set `S`. Let `uₙ` be
-differentiable and `v` be `C¹` on `S`, with values in `K`, such that `uₙ → v` on `S` locally
-uniformly through `e`, and such that for every `α ∈ K` the derivatives of the coordinate
-expressions `extChartAt I α ∘ uₙ` converge to that of `extChartAt I α ∘ v` locally uniformly where
-`v` lies in the chart source. Then the Floer energy densities of the `uₙ` for `K_{pₙ}` converge to
-that of `v` for `K_{p₀}` locally uniformly on `S`. No Floer equation is assumed. -/
-theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric {P : Type*}
-    [UniformSpace P] {Ks Kt : P → ℝ × ℝ → M → ℝ} {W : Set (P × (ℝ × ℝ))} (hK : IsCompact K)
-    (hXs : ∀ x ∈ K, ContinuousOn (ω.hamiltonianVectorFieldInChartAt x (uncurry Ks))
-      (W ×ˢ (extChartAt I x).target))
-    (hXt : ∀ x ∈ K, ContinuousOn (ω.hamiltonianVectorFieldInChartAt x (uncurry Kt))
-      (W ×ˢ (extChartAt I x).target))
-    (he : ContinuousOn e K) (he_inj : InjOn e K) {S : Set (ℝ × ℝ)} (hS : IsOpen S)
-    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) (hSW : ∀ z ∈ S, W ∈ 𝓝 (p₀, z))
-    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (huK : ∀ n, MapsTo (u n) S K)
-    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S) (hvK : MapsTo v S K)
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
-    (hdconv : ∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn (fun n ↦ ω.floerEnergyDensity (Ks (p n)) (Kt (p n)) (u n))
-      (ω.floerEnergyDensity (Ks p₀) (Kt p₀) v) atTop S := by
-  refine tendstoLocallyUniformlyOn_of_forall_exists_nhds fun y hy ↦ ?_
-  set χ := extChartAt I (v y)
-  obtain ⟨r, hr, N, hBS, hsrc, hjet, hc, hd⟩ :=
-    hK.exists_closedBall_tendstoUniformlyOn_extChartAt_comp he he_inj hS hu huK hv hvK hconv hy
-      (hdconv (v y) (hvK hy))
-  -- In the chart at `v y` the energy density is a continuous function `G` of the parameter and
-  -- the jet.
-  obtain ⟨G, hGc, hG⟩ := exists_forall_continuousAt_and_floerEnergyDensity_eq (ω := ω)
-    (hXs (v y) (hvK hy)) (hXt (v y) (hvK hy))
-  -- The parameters of the tail, constant on the disc, converge uniformly to `p₀`.
-  have hpz : TendstoUniformlyOn (fun n (z : ℝ × ℝ) ↦ (p (n + N), z)) (fun z ↦ (p₀, z)) atTop
-      (closedBall y r) :=
-    ((hp.comp (tendsto_add_atTop_nat N)).tendstoUniformlyOn_const _).prodMk_same
-      (TauCeti.tendstoUniformlyOn_const (fun z ↦ z) _ _)
-  have hjet' : ContinuousOn (fun z ↦ ((p₀, z), (χ ∘ v) z, fderiv ℝ (χ ∘ v) z))
-      (closedBall y r) :=
-    ((continuous_const.prodMk continuous_fst).prodMk continuous_snd).comp_continuousOn hjet
-  have hGu := ((isCompact_closedBall y r).image_of_continuousOn hjet').comp_tendstoUniformlyOn
-    (g := G) (by
-      rintro _ ⟨z, hz, rfl⟩
-      exact hGc _ (prod_mem_nhds (hSW z (hBS hz))
-        ((isOpen_extChartAt_target (v y)).mem_nhds (χ.map_source (hsrc z hz).1))))
-    (hpz.prodMk_same (hc.prodMk_same hd))
-  refine ⟨closedBall y r, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds y hr), ?_⟩
-  rw [← map_add_atTop_eq_nat N, TauCeti.tendstoUniformlyOn_map_iff]
-  refine (hGu.congr (.of_forall fun n z hz ↦ ?_)).congr_right fun z hz ↦ ?_
-  · exact (hG ((hu (n + N)).mdifferentiableAt (hS.mem_nhds (hBS hz))) ((hsrc z hz).2 n)).symm
-  · exact (hG ((hv.mdifferentiableOn (by norm_num)).mdifferentiableAt (hS.mem_nhds (hBS hz)))
-      (hsrc z hz).1).symm
-
-omit [FiniteDimensional ℝ E] [NormedSpace ℝ F] in
-/-- **The energy densities converge where maps converge in `C¹`.** Let the Hamiltonian vector
-fields of `K_s` and `K_t`, read in the chart at every point of a compact set `K ⊆ M`, be continuous
-on `U × (extChartAt I x).target`, and let `e : M → F` be continuous and injective on `K`. Let `uₙ`
-be differentiable and `v` be `C¹` on an open set `S ⊆ U`, with values in `K`, such that `uₙ → v` on
-`S` locally uniformly through `e`, and such that for every `α ∈ K` the derivatives of the
-coordinate expressions `extChartAt I α ∘ uₙ` converge to that of `extChartAt I α ∘ v` locally
-uniformly where `v` lies in the chart source. Then the Floer energy densities `ρ(uₙ)` converge to
-`ρ(v)` locally uniformly on `S`. No Floer equation is assumed. This is the case of a one-point
-parameter space of `tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric`. -/
-theorem tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo (hK : IsCompact K)
-    (hXs : ∀ x ∈ K,
-      ContinuousOn (ω.hamiltonianVectorFieldInChartAt x Ks) (U ×ˢ (extChartAt I x).target))
-    (hXt : ∀ x ∈ K,
-      ContinuousOn (ω.hamiltonianVectorFieldInChartAt x Kt) (U ×ˢ (extChartAt I x).target))
-    (he : ContinuousOn e K) (he_inj : InjOn e K) {S : Set (ℝ × ℝ)} (hS : IsOpen S) (hSU : S ⊆ U)
-    {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    (hu : ∀ n, MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (u n) S) (huK : ∀ n, MapsTo (u n) S K)
-    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v S) (hvK : MapsTo v S K)
-    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop S)
-    (hdconv : ∀ α ∈ K, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) atTop (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn (fun n ↦ ω.floerEnergyDensity Ks Kt (u n))
-      (ω.floerEnergyDensity Ks Kt v) atTop S := by
-  -- The constant family over the one-point space, with the vector fields read through the
-  -- projection `((p, z), y) ↦ (z, y)`.
-  have hT (x : M) : MapsTo (fun q : (Unit × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
-      ((univ ×ˢ U) ×ˢ (extChartAt I x).target) (U ×ˢ (extChartAt I x).target) :=
-    fun q hq ↦ ⟨hq.1.2, hq.2⟩
-  exact tendstoLocallyUniformlyOn_floerEnergyDensity_of_mapsTo_parametric
-    (Ks := fun _ ↦ Ks) (Kt := fun _ ↦ Kt) hK
-    (fun x hx ↦ continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXs x hx) (hT x))
-    (fun x hx ↦ continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (hXt x hx) (hT x))
-    he he_inj hS (p := fun _ ↦ ())
-    tendsto_const_nhds (fun z hz ↦ prod_mem_nhds univ_mem (mem_of_superset (hS.mem_nhds hz) hSU))
-    hu huK hv hvK hconv hdconv
 
 namespace IsNondegenerate
 

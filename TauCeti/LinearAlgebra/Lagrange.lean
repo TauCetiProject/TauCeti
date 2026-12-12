@@ -20,8 +20,8 @@ Mathlib's `Lagrange.coeff_eq_sum` is the residue-sum identity for `F / p` with `
 This file records the shifted identity over a field for `F / ((X - C c) * p)`, its
 partial-fraction form for a further nodal polynomial `q` with nodes disjoint from those of `p`, and
 the coefficient identity with the residues of `q F / (p q)`.
-Over a domain `p'` does not vanish at a node distinct from the others, and over any commutative
-ring `p(c) = (c - x i) p_i(c)` for `p_i = nodal (s.erase i) x`. Over any commutative ring it
+Over a domain `p'` and `p_i = nodal (s.erase i) x` do not vanish at a node `x i` distinct from the
+others, and over any commutative ring `p(c) = (c - x i) p_i(c)`. Over any commutative ring it
 writes `(-1) ^ #s p(c)` and the signed values `±p'(x i)` at nodes `x : Fin M → K` as products of
 differences whose factors are nonnegative for ordered nodes. In a strictly ordered
 commutative ring it records the signs of `p` above and below all the nodes and the alternating
@@ -31,6 +31,12 @@ nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds 
 the distances to the nodes.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
+For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
+parity of the number `n + 1` of nodes.
+Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
+polynomials, so interpolation at real nodes can be computed over `ℂ`. Over a field the
+interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
+`(X - z) q = 1 - p / p(z)`, which gives its interpolation error exactly.
 
 ## Main results
 
@@ -46,6 +52,10 @@ values that give the order of `GL_n` over a field with `Q` elements.
   nodes and `deg F < #s`, `∑ i ∈ s, q(x i) F(x i) / (p'(x i) q(x i)) = F.coeff (#s - 1)`.
 * `Lagrange.eval_derivative_nodal_ne_zero` and `Lagrange.eval_nodal_eq_mul_eval_nodal_erase`:
   `p'(x i) ≠ 0` when `x i` differs from the other nodes, and `p(c) = (c - x i) p_i(c)`.
+* `Lagrange.natDegree_nodal_erase` and `Lagrange.eval_nodal_erase_ne_zero`: `p_i` has degree
+  `#s - 1`, and `p_i(x i) ≠ 0` when `x i` differs from the other nodes.
+* `Lagrange.eval_derivative_derivative_nodal`: at a node distinct from the others,
+  `p''(x i) = 2 p'(x i) ∑ j ∈ s.erase i, (x i - x j)⁻¹`.
 * `Lagrange.neg_one_pow_card_mul_eval_nodal_eq_prod`,
   `Lagrange.neg_one_pow_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio` and
   `Lagrange.neg_one_pow_sub_mul_eval_derivative_nodal_eq_prod_Ioi_mul_prod_Iio`: the sign
@@ -68,12 +78,36 @@ values that give the order of `GL_n` over a field with `Q` elements.
   `Lagrange.abs_eval_derivative_nodal_mul_eval_nodal_of_antitone` combines the first with the
   sign of a second nodal polynomial `q` whose nodes lie at or above `x i`, as a formula for
   `|p'(x i) q(x i)|`.
+* `Lagrange.map_nodal` and `Lagrange.map_basis`: mapping coefficients along a ring homomorphism
+  maps the nodes.
+* `Lagrange.eval_map_nodal` and `Lagrange.eval_map_basis`: with the nodes mapped, the value at
+  the image of a point is the image of the value.
+* `Lagrange.X_sub_C_mul_interpolate_inv_sub`: for `v` injective on `s` and `z` not a node,
+  `(X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) = 1 - C (p(z))⁻¹ * p`.
+* `Lagrange.interpolate_pow_card`: for `v` injective on `s`,
+  `interpolate s v (fun i ↦ v i ^ #s) = X ^ #s - p`, so interpolating `x ↦ x ^ #s` at the nodes
+  errs by exactly the nodal polynomial.
+* `Lagrange.modByMonic_nodal_eq_interpolate`: for `v` injective on `s`, the remainder
+  `f %ₘ nodal s v` is the interpolant of `f` at the nodes.
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
+* `Lagrange.eval_nodal_range_at_neg_of_symm`: for nodes `v 0, …, v n` symmetric about `0`
+  (`v (n - j) = -v j`), `p(-c) = (-1) ^ (n + 1) p(c)`.
+* `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
+  evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
+  monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
+  for `j < #s`.
+* `Lagrange.coeff_basis_card_sub_one` and `Lagrange.coeff_interpolate_card_sub_one`: the
+  coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight, and that of
+  the interpolant is `∑ i ∈ s, r i * nodalWeight s v i`; no injectivity of the nodes is needed.
+* `Lagrange.nodalWeight_univ_succ` and `Lagrange.nodalWeight_univ_castSucc`: the nodal weights of
+  nodes `x : Fin (n + 2) → F` in terms of those of `Fin.tail x` and of `Fin.init x`.
 
 ## References
 
+* S. Bossoney and M. Troyanov, *A direct approach to Hermite interpolation*, arXiv:2607.17998,
+  eqs. (4.3)–(4.4): the interpolation error of a Cauchy kernel.
 * J.-L. Lagrange, *Leçons élémentaires sur les mathématiques* (1795), Lecture V (Lagrange
   interpolation and residue identities).
 * L. Alpöge, `New.DiscreteSeries.sum_eval_div_sub_mul_eval_derivative_nodal` in
@@ -87,6 +121,10 @@ values that give the order of `GL_n` over a field with `Q` elements.
   and `New.DiscreteSeries.one_le_abs_derivative_nodal`, the factorisation
   `New.DiscreteSeries.eval_nodal_eq_mul_erase`, and the residue sum with a second family of nodes
   the computation of `New.DiscreteSeries.AreOppositeNodes.alternatingSignForm_polyVec_nodal_erase`.
+* The same repository (`commit 72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  `src/Lib/General/Combinatorics.lean`: `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and
+  `Lagrange.sum_aeval_basis_mul_algebraMap_pow` are adapted from
+  `New.Variety.sum_aeval_lagrange_basis_mul_C_pow`.
 -/
 
 public section
@@ -107,19 +145,51 @@ theorem eval_nodal_eq_mul_eval_nodal_erase [DecidableEq ι] {i : ι} (hi : i ∈
     (nodal s v).eval c = (c - v i) * (nodal (s.erase i) v).eval c := by
   rw [nodal_eq_mul_nodal_erase hi, eval_mul, eval_sub, eval_X, eval_C]
 
+/-- The nodal polynomial of the other nodes does not vanish at a node `v i` that differs from the
+other nodes. -/
+theorem eval_nodal_erase_ne_zero [Nontrivial R] [NoZeroDivisors R] [DecidableEq ι] {i : ι}
+    (hv : ∀ j ∈ s, j ≠ i → v i ≠ v j) : (nodal (s.erase i) v).eval (v i) ≠ 0 :=
+  eval_nodal_not_at_node fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
+
 /-- The derivative of the nodal polynomial does not vanish at a node `v i` that differs from the
 other nodes. -/
 theorem eval_derivative_nodal_ne_zero [Nontrivial R] [NoZeroDivisors R] {i : ι} (hi : i ∈ s)
     (hv : ∀ j ∈ s, j ≠ i → v i ≠ v j) : (derivative (nodal s v)).eval (v i) ≠ 0 := by
   classical
   rw [eval_nodal_derivative_eval_node_eq hi]
-  exact eval_nodal_not_at_node fun j hj ↦ hv j (mem_of_mem_erase hj) (ne_of_mem_erase hj)
+  exact eval_nodal_erase_ne_zero hv
+
+/-- Removing one node lowers the degree of the nodal polynomial by one. -/
+theorem natDegree_nodal_erase [Nontrivial R] [DecidableEq ι] {i : ι} (hi : i ∈ s) :
+    (nodal (s.erase i) v).natDegree = #s - 1 := by
+  rw [natDegree_nodal, card_erase_of_mem hi]
 
 end Ring
 
 section Residues
 
 variable {ι K : Type*} [Field K] {s : Finset ι} {x : ι → K} {F : K[X]}
+
+/-- At a node distinct from the others, the second derivative of the nodal polynomial is
+twice its first derivative times the sum of the reciprocal differences from that node.
+This is the identity used in Stieltjes' electrostatic argument (Szegő,
+*Orthogonal Polynomials*, §6.7). -/
+theorem eval_derivative_derivative_nodal [DecidableEq ι] {i : ι} (hi : i ∈ s)
+    (hx : ∀ j ∈ s, j ≠ i → x i ≠ x j) :
+    (derivative (derivative (nodal s x))).eval (x i) =
+      2 * (derivative (nodal s x)).eval (x i) * ∑ j ∈ s.erase i, (x i - x j)⁻¹ := by
+  calc
+    _ = 2 * (derivative (nodal (s.erase i) x)).eval (x i) := by
+      rw [nodal_eq_mul_nodal_erase hi]
+      simp only [derivative_mul, map_add, map_sub, derivative_X, derivative_C, sub_zero, one_mul,
+        eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero, two_mul]
+    _ = _ := by
+      rw [eval_nodal_derivative_eval_node_eq hi, mul_assoc]
+      congr 1
+      rw [derivative_nodal, eval_finsetSum, mul_sum]
+      refine sum_congr rfl fun j hj ↦ ?_
+      have hne := sub_ne_zero.mpr (hx j (mem_of_mem_erase hj) (ne_of_mem_erase hj))
+      rw [eval_nodal_eq_mul_eval_nodal_erase hj, mul_right_comm, mul_inv_cancel₀ hne, one_mul]
 
 /-- For nodes `x : ι → K` injective on `s : Finset ι`, `F` with `F.degree < #s`, and `c` not a
 node in `s`, the sum of residues `F(x i) / ((x i - c) * p'(x i))` over `i ∈ s` equals
@@ -343,5 +413,167 @@ theorem eval_derivative_nodal_range_pow_at_one (Q : R) (n : ℕ) :
     _ = _ := by rw [prod_mul_distrib, prod_const, card_range]
 
 end PowNodes
+
+section Symmetric
+
+variable {R : Type*} [CommRing R]
+
+/-- For nodes `v 0, …, v n` symmetric about `0`, that is `v (n - j) = -v j`, the nodal polynomial
+`p = ∏_{0 ≤ j ≤ n} (X - v j)` satisfies `p(-c) = (-1) ^ (n + 1) p(c)`: it is even when the number
+`n + 1` of nodes is even and odd when it is odd. -/
+theorem eval_nodal_range_at_neg_of_symm {n : ℕ} {v : ℕ → R} (hv : ∀ j ≤ n, v (n - j) = -v j)
+    (c : R) :
+    (nodal (range (n + 1)) v).eval (-c) = (-1) ^ (n + 1) * (nodal (range (n + 1)) v).eval c := by
+  have hreflect : ∏ j ∈ range (n + 1), (c - v (n - j)) = ∏ j ∈ range (n + 1), (c - v j) := by
+    simpa using prod_range_reflect (fun j ↦ c - v j) (n + 1)
+  have hneg := prod_neg (s := range (n + 1)) fun j ↦ c - v (n - j)
+  rw [card_range] at hneg
+  rw [eval_nodal, eval_nodal, ← hreflect, ← hneg]
+  exact prod_congr rfl fun j hj ↦ by rw [hv j (Nat.lt_succ_iff.mp (mem_range.mp hj))]; ring
+
+end Symmetric
+
+section Map
+
+/-- Mapping a nodal polynomial along a ring homomorphism maps its nodes. -/
+@[simp]
+theorem map_nodal {ι R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (s : Finset ι)
+    (v : ι → R) : (nodal s v).map f = nodal s fun i ↦ f (v i) := by
+  simp [nodal_eq, Polynomial.map_prod]
+
+/-- Evaluating a nodal polynomial with nodes mapped along a ring homomorphism at the image of a
+point gives the image of its value there. -/
+theorem eval_map_nodal {ι R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (s : Finset ι)
+    (v : ι → R) (x : R) : (nodal s fun i ↦ f (v i)).eval (f x) = f ((nodal s v).eval x) := by
+  rw [← map_nodal, eval_map_apply]
+
+variable {F K : Type*} [Field F] [Field K] (f : F →+* K)
+
+/-- Mapping a Lagrange basis divisor along a ring homomorphism of fields maps its two points. -/
+@[simp]
+theorem map_basisDivisor (x y : F) : (basisDivisor x y).map f = basisDivisor (f x) (f y) := by
+  simp [basisDivisor]
+
+/-- Mapping a Lagrange basis polynomial along a ring homomorphism of fields maps its nodes. -/
+@[simp]
+theorem map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι → F) (i : ι) :
+    (Lagrange.basis s v i).map f = Lagrange.basis s (fun i ↦ f (v i)) i := by
+  simp [Lagrange.basis, Polynomial.map_prod, map_basisDivisor]
+
+/-- Evaluating a Lagrange basis polynomial with nodes mapped along a ring homomorphism of fields at
+the image of a point gives the image of its value there. -/
+theorem eval_map_basis {ι : Type*} [DecidableEq ι] (s : Finset ι) (v : ι → F) (i : ι) (x : F) :
+    (Lagrange.basis s (fun i ↦ f (v i)) i).eval (f x) = f ((Lagrange.basis s v i).eval x) := by
+  rw [← map_basis, eval_map_apply]
+
+end Map
+
+section Interpolate
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
+
+/-- Interpolation of the Cauchy kernel: for nodes `v i` distinct on `s` and a point `z` that is not
+a node, the interpolant `p` of `x ↦ (x - z)⁻¹` satisfies `(X - z) p = 1 - ω / ω(z)`, where
+`ω = nodal s v` is the node polynomial. Evaluated at `x ≠ z`, this is the exact interpolation error
+`(x - z)⁻¹ - p(x) = ω(x) / (ω(z) (x - z))`. -/
+theorem X_sub_C_mul_interpolate_inv_sub (hv : Set.InjOn v s) {z : F} (hz : ∀ i ∈ s, v i ≠ z) :
+    (X - C z) * interpolate s v (fun i ↦ (v i - z)⁻¹) =
+      1 - C ((nodal s v).eval z)⁻¹ * nodal s v := by
+  set R := 1 - C ((nodal s v).eval z)⁻¹ * nodal s v
+  have hω : (nodal s v).eval z ≠ 0 := eval_nodal_not_at_node fun i hi ↦ (hz i hi).symm
+  have hR : R.IsRoot z := by simp [R, hω]
+  rw [← mul_divByMonic_eq_iff_isRoot.mpr hR]
+  congr 1
+  refine (eq_interpolate_of_eval_eq _ hv ?_ fun i hi ↦ ?_).symm
+  · rcases eq_or_ne R 0 with hR0 | hR0
+    · simp [hR0]
+    refine (degree_divByMonic_lt _ _ hR0 (by simp)).trans_le ?_
+    refine (degree_sub_le _ _).trans (max_le (degree_one_le.trans (by simp)) ?_)
+    rw [degree_C_mul (inv_ne_zero hω), degree_nodal]
+  · have h := congrArg (eval (v i)) (mul_divByMonic_eq_iff_isRoot.mpr hR)
+    simp only [eval_mul, eval_sub, eval_X, eval_C, R, eval_one, eval_nodal_at_node hi, mul_zero,
+      sub_zero] at h
+    exact eq_inv_of_mul_eq_one_right h
+
+/-- The interpolant of `x ↦ x ^ #s` at `#s` distinct nodes is `X ^ #s - nodal s v`: interpolating
+the monomial of degree `#s` errs by exactly the node polynomial. -/
+theorem interpolate_pow_card (hv : Set.InjOn v s) :
+    interpolate s v (fun i ↦ v i ^ #s) = X ^ #s - nodal s v := by
+  refine (eq_interpolate_of_eval_eq _ hv ?_ fun i hi ↦ ?_).symm
+  · refine (degree_sub_lt_left (by simp) (pow_ne_zero _ X_ne_zero) ?_).trans_eq (degree_X_pow _)
+    rw [leadingCoeff_X_pow, nodal_monic.leadingCoeff]
+  · simp [eval_nodal_at_node hi]
+
+/-- The remainder of `f` modulo the node polynomial is the interpolant of `f` at the nodes. -/
+theorem modByMonic_nodal_eq_interpolate (hv : Set.InjOn v s) (f : F[X]) :
+    f %ₘ nodal s v = interpolate s v fun i ↦ f.eval (v i) := by
+  refine eq_interpolate_of_eval_eq _ hv ((degree_modByMonic_lt _ nodal_monic).trans_eq
+    degree_nodal) fun i hi ↦ ?_
+  conv_rhs => rw [← modByMonic_add_div f (nodal s v)]
+  rw [eval_add, eval_mul, eval_nodal_at_node hi, zero_mul, add_zero]
+
+end Interpolate
+
+section Aeval
+
+/-- Evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`:
+for `x : ι → K` injective on `s` and `f : K[X]` of degree `< #s`,
+`∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (f.eval (x i)) = aeval t f`. -/
+theorem sum_aeval_basis_mul_algebraMap_eval {ι K A : Type*} [DecidableEq ι] [Field K]
+    [CommSemiring A] [Algebra K A] {s : Finset ι} {x : ι → K} (hx : Set.InjOn x s) {f : K[X]}
+    (hf : f.degree < #s) (t : A) :
+    ∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (f.eval (x i)) = aeval t f := by
+  have h := congrArg (aeval t) (eq_interpolate hx hf).symm
+  simpa [Lagrange.interpolate_apply, mul_comm] using h
+
+/-- Specializing `Lagrange.sum_aeval_basis_mul_algebraMap_eval` to `f = X ^ j` (`j < #s`):
+`∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j`. -/
+theorem sum_aeval_basis_mul_algebraMap_pow {ι K A : Type*} [DecidableEq ι] [Field K]
+    [CommSemiring A] [Algebra K A] {s : Finset ι} {x : ι → K} (hx : Set.InjOn x s) (t : A)
+    {j : ℕ} (hj : j < #s) :
+    ∑ i ∈ s, aeval t (Lagrange.basis s x i) * algebraMap K A (x i) ^ j = t ^ j := by
+  have h := sum_aeval_basis_mul_algebraMap_eval (A := A) (f := (X : K[X]) ^ j)
+    hx (by simpa [degree_X_pow] using hj) t
+  simpa [map_pow] using h
+
+end Aeval
+
+section NodalWeight
+
+variable {ι F : Type*} [Field F] [DecidableEq ι] {s : Finset ι} {v : ι → F}
+
+/-- The coefficient of `X ^ (#s - 1)` of a Lagrange basis polynomial is its nodal weight. For
+nodes that are not distinct both sides can vanish, and no injectivity is assumed. -/
+theorem coeff_basis_card_sub_one {i : ι} (hi : i ∈ s) :
+    (Lagrange.basis s v i).coeff (#s - 1) = nodalWeight s v i := by
+  rw [basis_eq_prod_sub_inv_mul_nodal_div hi, ← nodal_erase_eq_nodal_div hi, coeff_C_mul,
+    ← card_erase_of_mem hi, ← natDegree_nodal (s := s.erase i) (v := v),
+    nodal_monic.coeff_natDegree, mul_one]
+
+/-- The coefficient of `X ^ (#s - 1)` of the Lagrange interpolant is the sum of the values
+multiplied by the nodal weights. -/
+theorem coeff_interpolate_card_sub_one (r : ι → F) :
+    (interpolate s v r).coeff (#s - 1) = ∑ i ∈ s, r i * nodalWeight s v i := by
+  rw [interpolate_apply, finsetSum_coeff]
+  exact sum_congr rfl fun i hi ↦ by rw [coeff_C_mul, coeff_basis_card_sub_one hi]
+
+/-- The nodal weight of a node other than the first, in terms of the nodal weights of the nodes
+without the first. -/
+theorem nodalWeight_univ_succ {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n + 1)) :
+    nodalWeight univ x i.succ = (x i.succ - x 0)⁻¹ * nodalWeight univ (Fin.tail x) i := by
+  simp only [nodalWeight, ← filter_ne' univ, prod_filter]
+  rw [Fin.prod_univ_succ]
+  simp [Fin.tail, (Fin.succ_ne_zero i).symm]
+
+/-- The nodal weight of a node other than the last, in terms of the nodal weights of the nodes
+without the last. -/
+theorem nodalWeight_univ_castSucc {n : ℕ} (x : Fin (n + 2) → F) (i : Fin (n + 1)) :
+    nodalWeight univ x i.castSucc =
+      (x i.castSucc - x (Fin.last (n + 1)))⁻¹ * nodalWeight univ (Fin.init x) i := by
+  simp only [nodalWeight, ← filter_ne' univ, prod_filter]
+  rw [Fin.prod_univ_castSucc, mul_comm]
+  simp [Fin.init, (Fin.castSucc_lt_last i).ne']
+
+end NodalWeight
 
 end Lagrange

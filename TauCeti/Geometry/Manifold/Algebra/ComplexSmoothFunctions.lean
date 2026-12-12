@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Topology.Algebra.Support.Complex
 
 /-!
 # Complex-valued smooth functions on real manifolds
@@ -192,6 +193,33 @@ theorem support_ofReal (f : C^n⟮I, M; ℝ⟯) : Function.support (ofReal f) = 
 theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsupport f := by
   rw [tsupport, support_ofReal, tsupport]
 
+/-- The inclusion of real functions into complex ones preserves and reflects compact support. -/
+@[simp]
+theorem hasCompactSupport_ofReal {f : C^n⟮I, M; ℝ⟯} :
+    HasCompactSupport (ofReal f) ↔ HasCompactSupport f := by
+  rw [HasCompactSupport, tsupport_ofReal, HasCompactSupport]
+
+/-- The real part of a compactly supported complex-valued function has compact support: the form of
+`HasCompactSupport.re` for `ContMDiffMap.re`. -/
+theorem hasCompactSupport_re {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.re :=
+  hf.re
+
+/-- The imaginary part of a compactly supported complex-valued function has compact support: the
+form of `HasCompactSupport.im` for `ContMDiffMap.im`. -/
+theorem hasCompactSupport_im {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.im :=
+  hf.im
+
+/-- Multiplying a complex-valued function `g` by a real function equal to `1` on the support of `g`
+does not change `g`. -/
+theorem ofReal_mul_eq_self_of_eqOn_one {χ : C^n⟮I, M; ℝ⟯} {g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hχ : Set.EqOn χ 1 (Function.support g)) : ofReal χ * g = g := by
+  ext x
+  by_cases hx : x ∈ Function.support g
+  · simp [hχ hx]
+  · simp [Function.notMem_support.1 hx]
+
 @[simp]
 theorem ofReal_re (f : C^n⟮I, M; ℝ⟯) : (ofReal f).re = f := by
   ext x
@@ -298,12 +326,11 @@ def conj : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℝ] C^n⟮I, M; 𝓘(ℝ, 
           fun x ↦ (Complex.conjCLE_apply (f x)).symm⟩
       left_inv f := by ext x; exact star_star (f x)
       right_inv f := by ext x; exact star_star (f x) }
-  commutes' r := by
+  map_smul' r f := by
     ext x
-    -- Mathlib has no application lemmas for compLeftRingHom or the real algebra map.
-    -- Expose their pointwise definitions before simplifying conjugation of a real constant.
-    dsimp [compLeftRingHom, algebraMap, C]
-    exact Complex.conj_ofReal r
+    -- Mathlib has no application lemma for compLeftRingHom; state the pointwise goal directly.
+    change (starRingEnd ℂ) ((r • f) x) = (r : ℂ) * (starRingEnd ℂ) (f x)
+    simp [Complex.real_smul]
 
 @[simp]
 theorem conj_apply (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : conj f x = star (f x) := by
@@ -449,6 +476,13 @@ theorem complexifyLinearMap_apply (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N
     (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
     complexifyLinearMap D f = ofReal (D f.re) + Complex.I • ofReal (D f.im) :=
   (rfl)
+
+/-- The complexification of the identity is the identity. -/
+@[simp]
+theorem complexifyLinearMap_id :
+    complexifyLinearMap (LinearMap.id : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯) = LinearMap.id := by
+  ext1 f
+  exact ofReal_re_add_I_smul_im f
 
 /-- The complexification of `D` extends `D` from real to complex functions. -/
 theorem complexifyLinearMap_ofReal (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯) (u : C^n⟮I, M; ℝ⟯) :

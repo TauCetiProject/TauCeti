@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Exponential convergence at a nondegenerate end in a symplectic chart of a manifold
@@ -91,36 +90,6 @@ section NormedSpace
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω₀ : SymplecticForm V} {H' : ℝ → V → ℝ} {x : ℝ → V}
 
-/-- On the half-cylinder `s > a`, where `u` takes values in `B ⊆ φ.source`, the coordinate map
-`φ ∘ u` has the energy density of `u` for the cylindrical perturbation, and solves the coordinate
-Floer equation for the structure `J'` read in the chart wherever `u` solves the Floer equation for
-`J`. -/
-private theorem floerEnergyDensity_comp_and_isComplexLinearMap (hω : ω.IsNondegenerate)
-    (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞)) {n : WithTop ℕ∞} (hn : n ≠ 0)
-    (hφ : ∀ y ∈ B, ∀ v w : TangentSpace I y,
-      ω.eval₂ y v w = ω₀ (mvfderiv I φ y v) (mvfderiv I φ y w))
-    (hHH' : ∀ t, ∀ y ∈ B, H t =ᶠ[𝓝 y] H' t ∘ φ) (hH' : ContDiff ℝ 1 (uncurry H'))
-    (hBφ : B ⊆ φ.source) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u (Ioi a ×ˢ univ))
-    (huB : ∀ s, a < s → ∀ t, u (s, t) ∈ B) {z : ℝ × ℝ} (hz : a < z.1) :
-    ω₀.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H' w.2) (φ ∘ u) z =
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ∧
-      ∀ {J : AlmostComplexStructure (TangentSpace I (u z))} {J' : AlmostComplexStructure V},
-        IsComplexLinearMap J J' (mvfderiv I φ (u z)).toLinearMap →
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap →
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) J'
-          (ω₀.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H' w.2) (φ ∘ u) z).toLinearMap := by
-  have huz : u z ∈ B := huB z.1 hz z.2
-  have hum := (hu.contMDiffAt
-    ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)).mdifferentiableAt hn
-  have hφx := φ.mdifferentiableAt (by simp) (hBφ huz)
-  have hsurj := (φ.bijective_mvfderiv (by simp) (hBφ huz)).surjective
-  have hH'z := (hH'.comp (contDiff_prodMk_right z.2)).differentiable one_ne_zero (φ (u z))
-  exact ⟨hω.floerEnergyDensity_comp hum hφx hsurj (hφ _ huz) EventuallyEq.rfl (hHH' z.2 _ huz)
-      (differentiableAt_const _) hH'z,
-    fun hJJ' hfl ↦ (hω.isComplexLinearMap_perturbedFDeriv_comp_iff hum hφx hsurj (hφ _ huz)
-      EventuallyEq.rfl (hHH' z.2 _ huz) (differentiableAt_const _) hH'z hJJ').2 hfl⟩
-
 omit [FiniteDimensional ℝ E] in
 /-- The energy of `u` over a measurable subset of the half-cylinder `s > a` is the energy of its
 coordinate map. -/
@@ -150,7 +119,8 @@ private theorem setLIntegral_floerEnergyDensity_comp_ne_top (hω : ω.IsNondegen
       ENNReal.ofReal (ω₀.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H' w.2) (φ ∘ u) z) ≠ ⊤ := by
   rwa [setLIntegral_floerEnergyDensity_comp (measurableSet_Ioi.prod measurableSet_Icc)
     (fun z hz ↦ hz.1) fun z hz ↦
-      (floerEnergyDensity_comp_and_isComplexLinearMap hω φ hn hφ hHH' hH' hBφ hu huB hz).1]
+      (hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn φ hn hφ hHH' hH' hBφ
+        (isOpen_Ioi.prod isOpen_univ) hu ⟨hz, mem_univ _⟩ (huB z.1 hz z.2)).1]
 
 /-- **Exponential decay of the energy at a nondegenerate end in a symplectic chart.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V`, pulling the symplectic form `ω₀`
@@ -191,8 +161,8 @@ theorem exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp (hω : 
         ENNReal.ofReal (C * Real.exp (-(κ * s))) := by
   have hH'1 : ContDiff ℝ 1 (uncurry H') := hH'.of_le (by norm_num)
   have hchart (z : ℝ × ℝ) (hz : a < z.1) :=
-    floerEnergyDensity_comp_and_isComplexLinearMap (n := 2) hω φ (by simp) hφ hHH' hH'1 hBφ hu
-      huB hz
+    hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 2) φ (by simp) hφ hHH'
+      hH'1 hBφ (isOpen_Ioi.prod isOpen_univ) hu ⟨hz, mem_univ _⟩ (huB z.1 hz z.2)
   obtain ⟨κ, hκ, C, hdecay⟩ :=
     TauCeti.SymplecticForm.exists_pos_eventually_setLIntegral_floerEnergyDensity_Ici_le_exp
       (ω := ω₀) (u := φ ∘ u) (J := J') hH' hH'per
@@ -243,8 +213,9 @@ theorem exists_pos_eventually_norm_sub_le_exp (hω : ω.IsNondegenerate)
     (φ.contDiffOn_comp_of_contMDiffOn (WithTop.coe_le_coe.2 le_top) hu fun z hz ↦
       hBφ (huB z.1 hz.1 z.2))
     (fun s hs t ↦ congrArg φ (hper s hs t)) hc hJc hJM
-    (fun z hz ↦ (floerEnergyDensity_comp_and_isComplexLinearMap (n := 2) hω φ (by simp) hφ hHH'
-      hH'1 hBφ hu huB hz.1).2 (hJJ' z hz) (hfloer z hz))
+    (fun z hz ↦ (hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 2) φ
+      (by simp) hφ hHH' hH'1 hBφ (isOpen_Ioi.prod isOpen_univ) hu ⟨hz.1, mem_univ _⟩
+      (huB z.1 hz.1 z.2)).2 (hJJ' z hz) (hfloer z hz))
     (setLIntegral_floerEnergyDensity_comp_ne_top hω φ (by simp) hφ hHH' hH'1 hBφ hu huB hE)
     hL hxper hx hnd hux
 
@@ -310,8 +281,9 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp
       hBφ (huB z.1 hz.1 z.2))
     (fun s hs t ↦ congrArg φ (hper s hs t))
     (fun s hs t ↦ ⟨u (s, t), huB s hs t, rfl⟩)
-    (fun z hz ↦ (floerEnergyDensity_comp_and_isComplexLinearMap (n := 3) hω φ (by simp) hφ hHH'
-      hH'1 hBφ hu huB hz.1).2 (hJJ' z.2 _ (huB z.1 hz.1 z.2)) (hfloer z hz))
+    (fun z hz ↦ (hω.floerEnergyDensity_comp_and_isComplexLinearMap_of_contMDiffOn (n := 3) φ
+      (by simp) hφ hHH' hH'1 hBφ (isOpen_Ioi.prod isOpen_univ) hu ⟨hz.1, mem_univ _⟩
+      (huB z.1 hz.1 z.2)).2 (hJJ' z.2 _ (huB z.1 hz.1 z.2)) (hfloer z hz))
     (setLIntegral_floerEnergyDensity_comp_ne_top hω φ (by simp) hφ hHH' hH'1 hBφ hu huB hE)
     hiso hnd
 

@@ -114,25 +114,6 @@ open scoped ComplexConjugate NNReal Topology ContDiff
 
 namespace TauCeti.Beltrami
 
-/-- **The normalized coefficient is Hölder.** If `μ` is `α`-Hölder on `ball c ρ` and bounded
-there by `R < 1`, and `x ↦ c + L x` maps `ball 0 ρ'` into `ball c ρ`, then for `‖a‖ ≤ 1` the
-coefficient `x ↦ (μ(c + L x) - a) / (1 - conj a μ(c + L x))` is `α`-Hölder on `ball 0 ρ'`. -/
-private theorem exists_holderOnWith_moebius_comp {μ : ℂ → ℂ} {C α : ℝ≥0} {c a : ℂ}
-    {L : ℂ →L[ℝ] ℂ} {ρ ρ' R : ℝ} (hμ : HolderOnWith C α μ (ball c ρ)) (hR : R < 1)
-    (ha : ‖a‖ ≤ 1) (hμR : ∀ z ∈ ball c ρ, ‖μ z‖ ≤ R)
-    (hmaps : MapsTo (fun x ↦ c + L x) (ball (0 : ℂ) ρ') (ball c ρ)) :
-    ∃ K : ℝ≥0, HolderOnWith K α
-      (fun x ↦ (μ (c + L x) - a) / (1 - conj a * μ (c + L x))) (ball 0 ρ') := by
-  -- Compose `μ` with the affine map and the Möbius map, Lipschitz on `closedBall 0 R`.
-  have hpre : HolderOnWith ‖L‖₊ 1 (fun x ↦ c + L x) (ball (0 : ℂ) ρ') :=
-    holderOnWith_one.mpr (LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ by
-      rw [dist_add_left, dist_eq_norm, dist_eq_norm, ← map_sub]
-      exact L.le_opNorm _)
-  have h := (holderOnWith_one.mpr (lipschitzOnWith_unitDiscMoebiusFormula_of_norm_le_one ha
-    hR)).comp (hμ.comp hpre hmaps) fun x hx ↦ mem_closedBall_zero_iff.mpr (hμR _ (hmaps hx))
-  rw [mul_one, one_mul] at h
-  exact ⟨_, h⟩
-
 /-- **Normalized and rescaled coefficient.** Let `μ` be `α`-Hölder on `ball c ρ` with
 `‖μ c‖ < 1`, write `a = μ c`, and let `M` be a real-linear map. For every `δ > 0` there are
 `ε > 0` and an `α`-Hölder function `f` vanishing off `closedBall 0 2`, of norm less than `δ`, that
@@ -147,31 +128,21 @@ private theorem exists_rescaled_coefficient {α C : ℝ≥0} (hα0 : 0 < α) (h�
   set a := μ c
   set R := (1 + ‖a‖) / 2
   have hR : R < 1 := by simp only [R]; linarith
-  -- Near `c` the coefficient stays in the closed disc of radius `R < 1`.
-  obtain ⟨ρ₁, hρ₁, hρ₁μ⟩ := Metric.continuousAt_iff.mp
-    ((hμ.continuousOn hα0).continuousAt (isOpen_ball.mem_nhds (mem_ball_self hρ)))
-    ((1 - ‖a‖) / 2) (by linarith)
-  set ρ₂ := min ρ₁ ρ
-  have hρ₂ : 0 < ρ₂ := lt_min hρ₁ hρ
-  have hμR : ∀ z ∈ ball c ρ₂, ‖μ z‖ ≤ R := by
-    intro z hz
-    have := hρ₁μ (lt_of_lt_of_le hz (min_le_left _ _))
-    rw [dist_eq_norm] at this
-    have := norm_le_norm_add_norm_sub' (μ z) a
-    simp only [R]
-    linarith
-  set ρ₃ := ρ₂ / (‖M‖ + 1)
-  have hρ₃ : 0 < ρ₃ := div_pos hρ₂ (by positivity)
-  have hM : ‖M‖ * ρ₃ < ρ₂ := by
-    rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-    nlinarith [norm_nonneg M]
-  have hmaps : MapsTo (fun x ↦ c + M x) (ball (0 : ℂ) ρ₃) (ball c ρ₂) := by
-    intro x hx
-    rw [mem_ball, dist_eq_norm, add_sub_cancel_left]
-    exact (M.le_opNorm x).trans_lt
-      ((mul_le_mul_of_nonneg_left (mem_ball_zero_iff.mp hx).le (norm_nonneg M)).trans_lt hM)
-  obtain ⟨K, hK⟩ := exists_holderOnWith_moebius_comp
-    (hμ.mono (ball_subset_ball (min_le_right _ _))) hR hμc.le hμR hmaps
+  -- By continuity of `μ` at `c`, near `c` the coefficient stays in the disc of radius `R < 1`.
+  obtain ⟨ρ₂, hρ₂, hρ₂ρ⟩ := Metric.mem_nhds_iff.mp (inter_mem (ball_mem_nhds c hρ)
+    (((hμ.continuousOn hα0).continuousAt (ball_mem_nhds c hρ)).norm.eventually
+      (gt_mem_nhds (show ‖a‖ < R by simp only [R]; linarith))))
+  have hμR (z : ℂ) (hz : z ∈ ball c ρ₂) : ‖μ z‖ ≤ R := (hρ₂ρ hz).2.le
+  -- By continuity of `x ↦ c + M x` at `0`, it maps a small ball around `0` into `ball c ρ₂`.
+  obtain ⟨ρ₃, hρ₃, hρ₃ρ₂⟩ := Metric.mem_nhds_iff.mp
+    ((continuous_const.add M.continuous).continuousAt.preimage_mem_nhds (x := (0 : ℂ))
+      (by simpa using ball_mem_nhds c hρ₂))
+  have hmaps : MapsTo (fun x ↦ c + M x) (ball (0 : ℂ) ρ₃) (ball c ρ₂) := fun x hx ↦ hρ₃ρ₂ hx
+  have hK : HolderOnWith _ α (fun x ↦ (μ (c + M x) - a) / (1 - conj a * μ (c + M x)))
+      (ball 0 ρ₃) :=
+    holderOnWith_unitDiscMoebiusFormula_comp ((hμ.mono fun z hz ↦ (hρ₂ρ hz).1).comp_lipschitzOnWith
+      ((isometry_add_left c).lipschitzWith.comp M.lipschitzWith).lipschitzOnWith hmaps) hR hμc.le
+      fun x hx ↦ hμR _ (hmaps hx)
   -- Rescale with a bump equal to `1` on the unit disc and supported in the disc of radius `2`.
   let χ : ContDiffBump (0 : ℂ) := ⟨1, 2, one_pos, one_lt_two⟩
   have hsmall := eventually_exists_holderSpace_cutoff_rescale hα0 hα1.le hρ₃ hK (by simp [a])
@@ -185,7 +156,7 @@ private theorem exists_rescaled_coefficient {α C : ℝ≥0} (hα0 : 0 < α) (h�
     calc ε * ‖w‖ ≤ ε * 1 := by gcongr; exacts [hε.1.le, (mem_ball_zero_iff.mp hw).le]
       _ < ρ₃ := by rw [mul_one]; exact hε.2
   have hz := hmaps hεw
-  refine ⟨ball_subset_ball (min_le_right _ _) hz, ?_⟩
+  refine ⟨(hρ₂ρ hz).1, ?_⟩
   have hden : 1 - conj a * μ (c + M (ε • w)) ≠ 0 :=
     one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one ((hμR _ hz).trans hR.le) hμc
   rw [hfχ, χ.one_of_mem_closedBall (ball_subset_closedBall hw), one_smul,
@@ -245,40 +216,54 @@ private theorem exists_chart_comp_affine {α K : ℝ≥0} {φ : ℂ → ℂ} {e 
       (∀ z ∈ E.source, (fderiv ℝ E z).IsInvertible) ∧
       ∀ z ∈ E.source, fderiv ℝ E z =
         (fderiv ℝ φ (ε⁻¹ • L (z - c))).comp (ε⁻¹ • (L : ℂ →L[ℝ] ℂ)) := by
+  obtain ⟨E, -, hEs, hEC1, hEinv, hdE⟩ := exists_openPartialHomeomorph_comp_affine he isOpen_ball
+    (hφ.mono (ball_subset_ball one_le_two)) one_ne_zero (fun w hw ↦
+      (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 (hinj w hw)) L hε c
+  refine ⟨E, hEs, hEC1, ?_, hEinv, hdE⟩
+  -- Precompose `fderiv ℝ φ` with the affine map and postcompose with `D ↦ D ∘ T`.
   set T : ℂ →L[ℝ] ℂ := ε⁻¹ • (L : ℂ →L[ℝ] ℂ)
-  have hT (z : ℂ) : T z = ε⁻¹ • L z := by simp [T]
-  let R : ℂ ≃ₜ ℂ := (Homeomorph.subRight c).trans
-    (L.toHomeomorph.trans (Homeomorph.smulOfNeZero ε⁻¹ (inv_ne_zero hε)))
-  set E := R.toOpenPartialHomeomorph.trans (e.restrOpen (ball 0 1) isOpen_ball)
-  have hE : ⇑E = fun z ↦ φ (T (z - c)) := by
-    ext z
-    simp [E, R, he, hT]
-  have hEs (z : ℂ) : z ∈ E.source ↔ T (z - c) ∈ e.source ∧ T (z - c) ∈ ball (0 : ℂ) 1 := by
-    simp [E, R, hT]
-  have hball (z : ℂ) (hz : z ∈ E.source) : T (z - c) ∈ ball (0 : ℂ) 2 :=
-    ball_subset_ball one_le_two ((hEs z).mp hz).2
-  have hdE (z : ℂ) (hz : z ∈ E.source) : fderiv ℝ E z = (fderiv ℝ φ (T (z - c))).comp T := by
-    have hφd : DifferentiableAt ℝ φ (T (z - c)) :=
-      (hφ.differentiableOn one_ne_zero _ (hball z hz)).differentiableAt
-        (isOpen_ball.mem_nhds (hball z hz))
-    rw [hE]
-    exact (hφd.hasFDerivAt.comp z (T.hasFDerivAt.comp z ((hasFDerivAt_id z).sub_const c))).fderiv
-  refine ⟨E, hEs, ?_, ?_, fun z hz ↦ ?_, hdE⟩
-  · rw [hE]
-    exact hφ.comp (T.contDiff.comp (contDiff_id.sub contDiff_const)).contDiffOn hball
-  · -- Precompose `fderiv ℝ φ` with the affine map and postcompose with `D ↦ D ∘ T`.
-    have hpre : HolderOnWith ‖T‖₊ 1 (fun z ↦ T (z - c)) E.source :=
-      holderOnWith_one.mpr (LipschitzOnWith.of_dist_le_mul fun z _ z' _ ↦ by
-        rw [dist_eq_norm, dist_eq_norm, ← map_sub, sub_sub_sub_cancel_right]
-        exact T.le_opNorm _)
-    have h := (holderWith_one.mpr ((ContinuousLinearMap.compL ℝ ℂ ℂ ℂ).flip T).lipschitzWith
-      ).comp_holderOnWith (hK.comp hpre fun z hz ↦ ((hEs z).mp hz).2)
-    rw [mul_one, one_mul] at h
-    exact ⟨_, fun z hz z' hz' ↦ by rw [hdE z hz, hdE z' hz']; exact h z hz z' hz'⟩
-  · rw [hdE z hz]
-    refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 ?_
-    exact (hinj _ ((hEs z).mp hz).2).comp
-      ((smul_right_injective ℂ (inv_ne_zero hε)).comp L.injective)
+  have hpre : HolderOnWith ‖T‖₊ 1 (fun z ↦ T (z - c)) E.source :=
+    holderOnWith_one.mpr (LipschitzOnWith.of_dist_le_mul fun z _ z' _ ↦ by
+      rw [dist_eq_norm, dist_eq_norm, ← map_sub, sub_sub_sub_cancel_right]
+      exact T.le_opNorm _)
+  have h := (holderWith_one.mpr ((ContinuousLinearMap.compL ℝ ℂ ℂ ℂ).flip T).lipschitzWith
+    ).comp_holderOnWith (hK.comp hpre fun z hz ↦ ((hEs z).mp hz).2)
+  rw [mul_one, one_mul] at h
+  exact ⟨_, fun z hz z' hz' ↦ by rw [hdE z hz, hdE z' hz']; exact h z hz z' hz'⟩
+
+/-- **The normalized Beltrami equation gives an isothermal derivative.** Let `J` be tame with
+Beltrami coefficient `μ_J`, and let `‖a‖ < 1`. If the real-linear map `D` intertwines with `i`
+every tame structure whose coefficient is the normalized coefficient
+`(μ_J - a) / (1 - conj a μ_J)`, then for every real `r`, `D ∘ (z ↦ r (z + a conj z))` carries `J`
+to multiplication by `i`. -/
+private theorem apply_smul_linearMap_eq_I_mul {J : AlmostComplexStructure ℂ}
+    (hJ : stdComplexSymplecticForm.Tames J) {a : ℂ} (ha : ‖a‖ < 1) {D : ℂ →L[ℝ] ℂ}
+    (hD : ∀ (J' : AlmostComplexStructure ℂ) (hJ' : stdComplexSymplecticForm.Tames J'),
+      (coefficientEquiv ⟨J', hJ'⟩).val = ((coefficientEquiv ⟨J, hJ⟩).val - a) /
+        (1 - conj a * (coefficientEquiv ⟨J, hJ⟩).val) →
+      IsComplexLinear J'.toLinearMap (AlmostComplexStructure.ofComplexModule ℂ).toLinearMap
+        D.toLinearMap)
+    (r : ℝ) (v : ℂ) : D (r • linearMap a (J v)) = I * D (r • linearMap a v) := by
+  have hq := mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one ha
+    (mem_ball_zero_iff.mpr (coefficientEquiv ⟨J, hJ⟩).property)
+  rw [mem_ball_zero_iff] at hq
+  set J' := coefficientEquiv.symm ⟨_, hq⟩
+  have hJ' : (coefficientEquiv ⟨J'.val, J'.property⟩).val =
+      ((coefficientEquiv ⟨J, hJ⟩).val - a) / (1 - conj a * (coefficientEquiv ⟨J, hJ⟩).val) := by
+    simp [J']
+  have hden : 1 - conj a * (coefficientEquiv ⟨J, hJ⟩).val ≠ 0 :=
+    one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
+      (coefficientEquiv ⟨J, hJ⟩).property.le ha
+  have hcoef : (coefficientEquiv ⟨J'.val, J'.property⟩).val *
+      (1 - conj a * (coefficientEquiv ⟨J, hJ⟩).val) = (coefficientEquiv ⟨J, hJ⟩).val - a := by
+    rw [hJ', div_mul_cancel₀ _ hden]
+  have hkey := ((isComplexLinear_comp_linearMap_iff J J'.val hJ J'.property hcoef D).mpr
+    (hD _ _ hJ')).apply v
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul] at hkey
+  rw [ContinuousLinearMap.map_smul_of_tower, ContinuousLinearMap.map_smul_of_tower, hkey,
+    Complex.real_smul, Complex.real_smul]
+  ring
 
 /-- **Isothermal coordinates for a Hölder structure.** Let `0 < α < 1` and let `J` be a field of
 almost complex structures on the plane, tame on `ball c ρ`, whose scalar Beltrami coefficient `μ`
@@ -324,26 +309,19 @@ theorem exists_isothermal_chart {α C : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
   set w := ε⁻¹ • L (z - c)
   have hw := ((hEs z).mp hzE).2
   have hzρ := hsrc hzE
-  -- At `w`, the chart intertwines with `i` the structure `J'` of coefficient `f w`, which is the
+  -- At `w`, the chart intertwines with `i` every structure of coefficient `f w`, which is the
   -- normalized coefficient of `J z`.
-  set J' := coefficientEquiv.symm ⟨f w, (f.norm_apply_le w).trans_lt
-    (hfδ.trans_le (min_le_right _ _))⟩
-  have hJ' : (coefficientEquiv ⟨J'.val, J'.property⟩).val = f w := by simp [J']
-  have hcoef : (coefficientEquiv ⟨J'.val, J'.property⟩).val *
-      (1 - conj a * (coefficientEquiv ⟨J z, hJ z hzρ⟩).val) =
-        (coefficientEquiv ⟨J z, hJ z hzρ⟩).val - a := by
-    rw [hJ', ← hμJ z hzρ]
+  have hfz : f w = ((coefficientEquiv ⟨J z, hJ z hzρ⟩).val - a) /
+      (1 - conj a * (coefficientEquiv ⟨J z, hJ z hzρ⟩).val) := by
+    rw [← hμJ z hzρ]
     have := (hfw w hw).2
-    rwa [show c + (L.symm : ℂ →L[ℝ] ℂ) (ε • w) = z from hz z] at this
-  have hkey := ((isComplexLinear_comp_linearMap_iff (J z) J'.val (hJ z hzρ) J'.property hcoef
-    (fderiv ℝ φ w)).mpr (hlin w (h1 hw) J'.val J'.property hJ')).apply v
-  have hkey' : fderiv ℝ φ w (linearMap a (J z v)) = I * fderiv ℝ φ w (linearMap a v) := by
-    simpa only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp, Function.comp_apply,
-      LinearMap.coe_comp, AlmostComplexStructure.ofComplexModule_apply, smul_eq_mul] using hkey
+    rw [show c + (L.symm : ℂ →L[ℝ] ℂ) (ε • w) = z from hz z] at this
+    exact eq_div_of_mul_eq (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
+      (by simpa [hμJ z hzρ] using (coefficientEquiv ⟨J z, hJ z hzρ⟩).property.le) ha) this
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.map_smul_of_tower, L, linearEquiv_toContinuousLinearMap]
-  rw [hkey', Complex.real_smul, Complex.real_smul]
-  ring
+    L, linearEquiv_toContinuousLinearMap]
+  exact apply_smul_linearMap_eq_I_mul (hJ z hzρ) ha
+    (fun J' hJ' hJ'w ↦ hlin w (h1 hw) J' hJ' (hJ'w.trans hfz.symm)) ε⁻¹ v
 
 /-- **Isothermal coordinates for a `C¹` structure, tame case.** The conclusion of
 `exists_isothermal_chart_of_contDiffAt` for a field of structures that is tame at `c`. -/

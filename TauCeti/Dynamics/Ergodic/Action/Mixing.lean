@@ -24,7 +24,9 @@ it is mixing along `cofinite`. The definition accepts any filter: along `⊥` it
 (`TauCeti.mixingAlong_bot`), so the theorems deducing ergodicity assume `l.NeBot`.
 
 The action is *weakly mixing* (`TauCeti.WeakMixingSMul M X μ`) if the diagonal action on
-`(X × X, μ × μ)` is ergodic.
+`(X × X, μ × μ)` is ergodic. A measurable map `T` is weakly mixing, in the sense that the action of
+its iterates is, exactly when `Prod.map T T` is ergodic for `μ × μ`
+(`TauCeti.weakMixingSMul_iterateMulAct_iff`).
 
 Measure preservation is not part of the definition of mixing; the theorems that need it carry
 `SMulInvariantMeasure M X μ` as a separate hypothesis.
@@ -48,8 +50,11 @@ Measure preservation is not part of the definition of mixing; the theorems that 
   along every finer filter, and mixing along the image of a filter under a reparameterization of
   the action is mixing of the reparameterized action.
 
-Every definition and theorem except `TauCeti.mixingAlong_iterateMulAct_iff` has an additive
-version (`TauCeti.AddMixingAlong`, `TauCeti.WeakMixingVAdd`), for instance for flows.
+Every definition and theorem except those about the iterates of a single map
+(`TauCeti.mixingAlong_iterateMulAct_iff`, `TauCeti.iterateMulAct_mk_smul_prod`,
+`TauCeti.ergodicSMul_of_iterateMulAct_smul_eq`, `TauCeti.ergodicSMul_iterateMulAct_prod_iff` and
+`TauCeti.weakMixingSMul_iterateMulAct_iff`) has
+an additive version (`TauCeti.AddMixingAlong`, `TauCeti.WeakMixingVAdd`), for instance for flows.
 
 ## References
 
@@ -319,6 +324,42 @@ theorem mixingAlong_iterateMulAct_iff {T : X → X} :
       ∀ ⦃A B : Set X⦄, MeasurableSet A → MeasurableSet B →
         Tendsto (fun n : ℕ ↦ μ.real (A ∩ T^[n] ⁻¹' B)) atTop (𝓝 (μ.real A * μ.real B)) := by
   simp only [mixingAlong_iff, tendsto_map'_iff, Function.comp_def, IterateMulAct.mk_smul]
+
+omit [MeasurableSpace X] in
+/-- The iterates of `T` act on `X × X` coordinatewise, by the maps `Prod.map T^[n] T^[n]`. -/
+@[simp]
+theorem iterateMulAct_mk_smul_prod {T : X → X} (n : ℕ) (p : X × X) :
+    (IterateMulAct.mk n : IterateMulAct T) • p = Prod.map T^[n] T^[n] p :=
+  rfl
+
+/-- Ergodicity of an action of the iterates of `f` transfers to an action of the iterates of `g`
+on the same space whose `n`-th iterate acts by the same map. -/
+theorem ergodicSMul_of_iterateMulAct_smul_eq {α β Z : Type*} [MeasurableSpace Z]
+    {ρ : Measure Z} {f : α → α} {g : β → β} [SMul (IterateMulAct f) Z] [SMul (IterateMulAct g) Z]
+    (h : ∀ (n : ℕ) (z : Z), (IterateMulAct.mk n : IterateMulAct f) • z =
+      (IterateMulAct.mk n : IterateMulAct g) • z)
+    (hE : ErgodicSMul (IterateMulAct f) Z ρ) : ErgodicSMul (IterateMulAct g) Z ρ :=
+  have h' (n : ℕ) : ((IterateMulAct.mk n : IterateMulAct f) • · : Z → Z) =
+      ((IterateMulAct.mk n : IterateMulAct g) • ·) := funext (h n)
+  have : SMulInvariantMeasure (IterateMulAct g) Z ρ :=
+    ⟨fun c s hs ↦ by cases c with | mk n => rw [← h' n]; exact hE.measure_preimage_smul _ hs⟩
+  ⟨fun {s} hs hinv ↦ hE.aeconst_of_forall_preimage_smul_ae_eq hs fun c ↦ by
+    cases c with | mk n => rw [h' n]; exact hinv _⟩
+
+/-- The diagonal action of the iterates of `T` on `X × X` is ergodic exactly when the action of
+the iterates of `Prod.map T T` is: both act by the maps `Prod.map T^[n] T^[n]`. -/
+theorem ergodicSMul_iterateMulAct_prod_iff {T : X → X} {ρ : Measure (X × X)} :
+    ErgodicSMul (IterateMulAct T) (X × X) ρ ↔
+      ErgodicSMul (IterateMulAct (Prod.map T T)) (X × X) ρ :=
+  ⟨ergodicSMul_of_iterateMulAct_smul_eq fun _ _ ↦ by simp,
+    ergodicSMul_of_iterateMulAct_smul_eq fun _ _ ↦ by simp⟩
+
+/-- **Weak mixing of a map.** A measurable map is weakly mixing, in the sense that the action of
+its iterates is weakly mixing, exactly when `Prod.map T T` is ergodic for `μ × μ`. -/
+theorem weakMixingSMul_iterateMulAct_iff {T : X → X} (hT : Measurable T) :
+    WeakMixingSMul (IterateMulAct T) X μ ↔ Ergodic (Prod.map T T) (μ.prod μ) := by
+  rw [weakMixingSMul_iff, ergodicSMul_iterateMulAct_prod_iff,
+    ergodicSMul_iterateMulAct (hT.prodMap hT)]
 
 end TauCeti
 

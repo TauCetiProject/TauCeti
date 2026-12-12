@@ -70,7 +70,7 @@ theorem mem_range_weightTorusPoints_iff_isDiag {A : Type v} [CommRing A] (g : po
     have htmem : diagGL t ∈ points A := ht ▸ g.property
     -- The torus parameter is read off at the four indices whose weights are `ϖ₁`, `ϖ₂ - ϖ₁`,
     -- `ϖ₃` and `ϖ₄`.
-    let s : Fin 4 → Aˣ := ![t 0, t 0 * t 1, t 8, t 16]
+    let s : Fin 4 → Aˣ := ![t 16, t 8, t 0 * t 1, t 0]
     -- The carrier point `diagGL t` and the torus point at `s` both preserve the triality
     -- product, whose nonzero structure constants are `±1`, so their diagonal entries are
     -- multiplicative along it.

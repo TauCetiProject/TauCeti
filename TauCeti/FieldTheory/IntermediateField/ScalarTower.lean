@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.FieldTheory.Tower
 
 /-!
 # Scalar-change equivalences for intermediate fields
@@ -64,6 +66,8 @@ and field-range transport for intermediate fields and their algebra equivalences
   `L` lies in the bottom intermediate field of `L / F` if and only if it lies in `F`.
 * `IntermediateField.finrank_restrictScalars_eq`: restricting the scalars of an intermediate
   field `E` of `L / L'` to `K` does not change the degree of `L` over it.
+* `IntermediateField.finiteDimensional_extendScalars`: an intermediate field `L` of `Ω / K` that
+  is finite-dimensional over `K` is finite-dimensional over each intermediate field `U ≤ L`.
 * `IntermediateField.nonempty_extendScalars_algEquiv_iff`: `extendScalars h₁` and
   `extendScalars h₂` are `U`-isomorphic precisely when some `L₁ ≃ₐ[K] L₂` fixes `U` pointwise.
 * `IntermediateField.extendScalarsAlgEquivHom_injective` and
@@ -150,7 +154,7 @@ def restrictScalarsAlgEquiv (E : IntermediateField L' L) : E.restrictScalars K �
   right_inv _ := rfl
   map_mul' _ _ := rfl
   map_add' _ _ := rfl
-  commutes' _ := rfl
+  map_smul' _ _ := rfl
 
 @[simp]
 theorem coe_restrictScalarsAlgEquiv_apply (E : IntermediateField L' L) (x : E.restrictScalars K) :
@@ -212,8 +216,8 @@ def restrictScalarsAlgEquivEquiv (E₁ E₂ : IntermediateField L' L) :
     ⟨(restrictScalarsAlgEquiv K E₁).trans
         ((f.restrictScalars K).trans (restrictScalarsAlgEquiv K E₂).symm),
      fun x ↦ congrArg Subtype.val (f.commutes x)⟩
-  invFun e := AlgEquiv.ofRingEquiv
-    (f := ((restrictScalarsAlgEquiv K E₁).symm.trans
+  invFun e := AlgEquiv.ofCommutes
+    (e := ((restrictScalarsAlgEquiv K E₁).symm.trans
       (e.val.trans (restrictScalarsAlgEquiv K E₂))).toRingEquiv)
     fun x ↦ Subtype.ext (e.property x)
   left_inv f := AlgEquiv.ext fun z ↦ Subtype.ext (by simp)
@@ -234,7 +238,7 @@ theorem coe_restrictScalarsAlgEquivEquiv_symm_apply (E₁ E₂ : IntermediateFie
       ∀ x : L', (e ⟨algebraMap L' L x, E₁.algebraMap_mem x⟩ : L) = algebraMap L' L x})
     (x : E₁) :
     ((restrictScalarsAlgEquivEquiv K E₁ E₂).symm e x : L) = e.val ⟨x.val, x.property⟩ := by
-  simp only [restrictScalarsAlgEquivEquiv, Equiv.coe_fn_symm_mk, AlgEquiv.ofRingEquiv_apply,
+  simp only [restrictScalarsAlgEquivEquiv, Equiv.coe_fn_symm_mk, AlgEquiv.ofCommutes_apply,
     AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply, coe_restrictScalarsAlgEquiv_apply]
   exact congrArg (fun z : E₁.restrictScalars K ↦ (e.val z : L))
     (Subtype.ext (coe_restrictScalarsAlgEquiv_symm_apply K E₁ x))
@@ -244,6 +248,15 @@ end RestrictScalars
 section ExtendScalars
 
 variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] {U L L₁ L₂ : IntermediateField K Ω}
+
+/-- An intermediate field `L` of `Ω / K` that is finite-dimensional over `K` is finite-dimensional
+over each intermediate field `U ≤ L`. -/
+instance finiteDimensional_extendScalars (h : U ≤ L) [FiniteDimensional K ↥L] :
+    FiniteDimensional U (extendScalars h) := by
+  have : FiniteDimensional K ((extendScalars h).restrictScalars K) := by
+    rwa [extendScalars_restrictScalars]
+  have := (restrictScalarsAlgEquiv K (extendScalars h)).toLinearEquiv.finiteDimensional
+  exact FiniteDimensional.right K U _
 
 /-- An algebra equivalence `extendScalars h₁ ≃ₐ[U] extendScalars h₂` over an intermediate field
 `U` is the same data as a `K`-algebra equivalence `L₁ ≃ₐ[K] L₂` fixing `U` pointwise. -/

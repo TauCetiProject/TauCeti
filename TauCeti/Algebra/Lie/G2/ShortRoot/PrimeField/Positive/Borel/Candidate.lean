@@ -60,8 +60,6 @@ universe v
 
 noncomputable section
 
-local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
-
 /-- A positive numbered simple-root point of the carrier is an upper-triangular matrix. -/
 theorem isUpperTriangular_rootSubgroupPoints_inl (i : Fin 2) (A : Type v) [CommRing A]
     [Algebra (ZMod 3) A] (u : Multiplicative A) :
@@ -162,7 +160,8 @@ theorem positiveDefiningIdeal_le_splitMaximalTorus_definingIdeal :
   rw [splitMaximalTorus_definingIdeal]
   intro x hx
   rw [mem_positiveDefiningIdeal] at hx
-  rw [← HopfIdeal.mem_toIdeal, weightTorusDefiningIdeal_toIdeal, RingHom.mem_ker]
+  rw [← HopfIdeal.mem_toIdeal, weightTorusDefiningIdeal_toIdeal, RingHom.mem_ker,
+    RingHom.coe_coe]
   have hcomp : positiveRestriction ≫
       CommHopfAlgCat.commonKernelLift Positive.generator (.inr ()) = weightTorusCoordinateMap := by
     apply (cancel_epi (CommHopfAlgCat.mkQuotient _ _)).1

@@ -59,7 +59,7 @@ open MeasureTheory TauCeti TauCeti.BundleTest
 open scoped ContDiff Manifold
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M]
   {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -99,14 +99,14 @@ private def pairing (A : BundleTest J ℝ (Bundle.Trivial N ℝ) →L[ℝ] C(M, 
       simp only [BundleTest.smul_apply, smul_eq_mul, mul_smul]
       exact integral_smul c _)
     (fun φ ψ ψ' ↦ by
-      simp only [map_add, ContinuousMap.add_apply, smul_add]
+      simp only [map_add, _root_.add_apply, smul_add]
       exact integral_add (integrable_smul μ φ (A ψ)) (integrable_smul μ φ (A ψ')))
     (fun c φ ψ ↦ by
-      simp only [map_smul, ContinuousMap.smul_apply, smul_comm (φ _ : ℝ) c]
+      simp only [map_smul, _root_.smul_apply, smul_comm (φ _ : ℝ) c]
       exact integral_smul c _)
 
-variable [T2Space M] [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N]
-  [CompleteSpace G]
+variable [I.Boundaryless] [T2Space M] [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space N]
+  [SigmaCompactSpace N] [CompleteSpace G]
 
 /-- **The Schwartz kernel of an operator into continuous functions.** A continuous linear map `A`
 from the scalar tests on `N` to the continuous maps `C(M, G)` on a compact manifold `M` has a
@@ -153,7 +153,7 @@ theorem eq_schwartzKernelWith_iff {A : BundleTest J ℝ (Bundle.Trivial N ℝ) �
 theorem schwartzKernelWith_add (A B : BundleTest J ℝ (Bundle.Trivial N ℝ) →L[ℝ] C(M, G)) :
     (A + B).schwartzKernelWith I μ = A.schwartzKernelWith I μ + B.schwartzKernelWith I μ :=
   (eq_schwartzKernelWith_iff.2 fun φ ψ ↦ by
-    simp only [_root_.add_apply, ContinuousMap.add_apply, smul_add,
+    simp only [_root_.add_apply, smul_add,
       schwartzKernelWith_tensor]
     exact (integral_add (integrable_smul μ φ (A ψ)) (integrable_smul μ φ (B ψ))).symm).symm
 
@@ -167,7 +167,7 @@ theorem schwartzKernelWith_zero :
 theorem schwartzKernelWith_smul (c : ℝ) (A : BundleTest J ℝ (Bundle.Trivial N ℝ) →L[ℝ] C(M, G)) :
     (c • A).schwartzKernelWith I μ = c • A.schwartzKernelWith I μ :=
   (eq_schwartzKernelWith_iff.2 fun φ ψ ↦ by
-    simp only [_root_.smul_apply, ContinuousMap.smul_apply, schwartzKernelWith_tensor,
+    simp only [_root_.smul_apply, schwartzKernelWith_tensor,
       smul_comm (φ _ : ℝ) c]
     exact (integral_smul c _).symm).symm
 

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Ring.Star
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
@@ -45,7 +47,17 @@ functional restricting to atomic traces on the finite stages). For the
 geometric models on `r + 1` positive letters with weights proportional to `1, Q, …, Q ^ r`,
 `Q = q ^ 2`, this shows that the Ocneanu trace with projection parameter `a_(r + 1)(Q)`
 (`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_geometric`) is positive
-(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric`).
+(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric`), and the models on
+`r + 1` negative letters show the same for `a_(-(r + 1))(Q)`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_negGeometric`).
+
+Over a star-ordered field, with the Markov parameters of the geometric models from
+`TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Geometric`, the Ocneanu trace with projection
+parameter `a_d(Q)` is therefore positive for every integer `d ≠ 0`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_wenzlParam`). These are
+the discrete positive Markov traces of Wenzl's classification at real parameters; the cases
+`d = 1` and `d = -1` are the index and sign characters, and the junk value `a_0(Q) = 0` is the
+sign character again.
 
 ## Main results
 
@@ -62,8 +74,11 @@ geometric models on `r + 1` positive letters with weights proportional to `1, Q,
   positive.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_atomic`: an Ocneanu
   trace realized by an atomic model with nonnegative weights is positive.
-* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric`: the Ocneanu
-  traces of the geometric atomic models are positive.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_geometric` and
+  `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_negGeometric`: the Ocneanu
+  traces of the geometric atomic models on positive and on negative letters are positive.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_wenzlParam`: **the
+  Ocneanu trace with projection parameter `a_d(Q)` is positive.**
 
 ## References
 
@@ -195,17 +210,74 @@ is positive for the real-parameter involution. -/
 theorem ocneanuTrace_star_mul_self_nonneg_geometric {r : ℕ} {c : R}
     (hc : c * ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a = 1)
     (x : InfiniteTypeAHeckeAlgebra R q) :
-    0 ≤ ocneanuTrace R q (c * (q : R) ^ (2 * r + 1)) (star x * x) := by
-  have hQ : 0 ≤ (q : R) ^ 2 := hq.out.sq_nonneg
-  set S := ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a
-  have hS : 0 ≤ S := Finset.sum_nonneg fun a _ ↦ pow_nonneg hQ a
-  -- `star c * S * c = star c * (c * S) = star c` is nonnegative since `S` is.
-  have hc₀ : 0 ≤ c := by
-    have := star_left_conjugate_nonneg hS c
-    rwa [mul_assoc, mul_comm S c, hc, mul_one, star_nonneg_iff] at this
-  exact map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ True)
-    (fun a ↦ mul_nonneg hc₀ (pow_nonneg hQ _))
+    0 ≤ ocneanuTrace R q (c * (q : R) ^ (2 * r + 1)) (star x * x) :=
+  map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ True)
+    (fun _ ↦ mul_nonneg
+      (StarOrderedRing.nonneg_of_mul_eq_one
+        (Finset.sum_nonneg fun a _ ↦ pow_nonneg hq.out.sq_nonneg a) hc)
+      (pow_nonneg hq.out.sq_nonneg _))
     (fun _ ↦ TypeAHeckeAlgebra.atomicTrace_geometric_eq q hc) x
+
+/-- **Positivity of the negative geometric Ocneanu traces.** Let `Q = q ^ 2` and
+`c * [r + 1]_Q = 1`. The Ocneanu trace with parameter `z = -(c * q⁻¹)`, whose projection parameter
+is `a_(-(r + 1))(Q)`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_negGeometric`), is positive
+for the real-parameter involution. -/
+theorem ocneanuTrace_star_mul_self_nonneg_negGeometric {r : ℕ} {c : R}
+    (hc : c * ∑ a ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ a = 1)
+    (x : InfiniteTypeAHeckeAlgebra R q) :
+    0 ≤ ocneanuTrace R q (-(c * ↑q⁻¹)) (star x * x) :=
+  map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ False)
+    (fun _ ↦ mul_nonneg
+      (StarOrderedRing.nonneg_of_mul_eq_one
+        (Finset.sum_nonneg fun a _ ↦ pow_nonneg hq.out.sq_nonneg a) hc)
+      (pow_nonneg hq.out.sq_nonneg _))
+    (fun _ ↦ TypeAHeckeAlgebra.atomicTrace_negGeometric_eq q hc) x
+
+/-! ### Positivity at the discrete parameters -/
+
+section Positive
+
+variable {K : Type*} [Field K] [StarRing K] [PartialOrder K] [StarOrderedRing K] {q : Kˣ}
+  [hq : Fact (IsSelfAdjoint (q : K))]
+
+/-- **Positivity at the discrete Wenzl parameters.** Let `q` be self-adjoint in a star-ordered
+field, for instance real in `ℝ`, or in `ℂ` with `ComplexOrder`, and let `Q = q ^ 2`. For every
+integer `d`, the Ocneanu trace whose projection parameter `η = (z + q⁻¹) / (q + q⁻¹)` is `a_d(Q)`,
+that is with `z = q * a_d(Q) - q⁻¹ * (1 - a_d(Q))`, is positive for the real-parameter involution.
+For `d > 0` it is realized by the geometric atomic model on `d` positive letters, and for `d < 0`
+by the one on `-d` negative letters. The junk value `a_0(Q) = 0 = a_(-1)(Q)` gives the sign
+character. -/
+theorem ocneanuTrace_star_mul_self_nonneg_of_wenzlParam (d : ℤ) {z : K}
+    (hz : z = q * wenzlParam d ((q : K) ^ 2) - ↑q⁻¹ * (1 - wenzlParam d ((q : K) ^ 2)))
+    (x : InfiniteTypeAHeckeAlgebra K q) :
+    0 ≤ ocneanuTrace K q z (star x * x) := by
+  have hQ : 0 ≤ (q : K) ^ 2 := hq.out.sq_nonneg
+  -- Both `1 + Q` and `[r + 1]_Q = 1 + Q * [r]_Q` are at least `1`, so they are nonzero.
+  have hQ₁ : 1 + (q : K) ^ 2 ≠ 0 := (add_pos_of_pos_of_nonneg zero_lt_one hQ).ne'
+  obtain ⟨r, hd | hd⟩ : ∃ r : ℕ, wenzlParam d ((q : K) ^ 2) =
+      wenzlParam ((r + 1 : ℕ) : ℤ) ((q : K) ^ 2) ∨
+      wenzlParam d ((q : K) ^ 2) = wenzlParam (-((r + 1 : ℕ) : ℤ)) ((q : K) ^ 2) := by
+    obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg d
+    · rcases m with _ | m
+      · exact ⟨0, Or.inr (by simp [wenzlParam_neg_one])⟩
+      · exact ⟨m, Or.inl rfl⟩
+    · rcases m with _ | m
+      · exact ⟨0, Or.inr (by simp [wenzlParam_neg_one])⟩
+      · exact ⟨m, Or.inr rfl⟩
+  all_goals
+    rw [hd] at hz
+    have hS : ∑ a ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ a ≠ 0 := by
+      rw [geom_sum_succ, add_comm]
+      exact (add_pos_of_pos_of_nonneg zero_lt_one
+        (mul_nonneg hQ (Finset.sum_nonneg fun a _ ↦ pow_nonneg hQ a))).ne'
+    have hc := inv_mul_cancel₀ hS
+  · rw [hz, ← ocneanuTrace_param_geometric hQ₁ hc]
+    exact ocneanuTrace_star_mul_self_nonneg_geometric hc x
+  · rw [hz, ← ocneanuTrace_param_negGeometric hQ₁ hc]
+    exact ocneanuTrace_star_mul_self_nonneg_negGeometric hc x
+
+end Positive
 
 end InfiniteTypeAHeckeAlgebra
 

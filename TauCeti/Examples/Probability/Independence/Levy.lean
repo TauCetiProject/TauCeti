@@ -56,18 +56,16 @@ theorem levy_halfPeriod_counterexample :
       P.real {ω | ∃ i, 1 / 4 < ‖X i ω‖} = 1 ∧
       P.real {ω | 1 / 4 < ‖X 0 ω + X 1 ω‖} = 0 := by
   intro P X
-  let c : AddCircle (1 : ℝ) := ((1 / 2 : ℝ) : AddCircle (1 : ℝ))
-  have hsum : c + c = 0 := by
-    dsimp only [c]
+  have hsum : ((1 / 2 : ℝ) : AddCircle (1 : ℝ)) + ((1 / 2 : ℝ) : AddCircle (1 : ℝ)) = 0 := by
     rw [← AddCircle.coe_add, show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num, AddCircle.coe_period]
-  have hneg : -c = c := neg_eq_iff_add_eq_zero.mpr hsum
-  have hn : (1 / 4 : ℝ) < ‖c‖ := by
-    dsimp only [c]
+  have hneg : -((1 / 2 : ℝ) : AddCircle (1 : ℝ)) = ((1 / 2 : ℝ) : AddCircle (1 : ℝ)) :=
+    neg_eq_iff_add_eq_zero.mpr hsum
+  have hn : (1 / 4 : ℝ) < ‖((1 / 2 : ℝ) : AddCircle (1 : ℝ))‖ := by
     rw [AddCircle.norm_half_period_eq]
     norm_num
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · exact TauCeti.Probability.iIndepFun_of_ae_eq_const_outside_subsingleton
-      (s := ∅) Set.subsingleton_empty fun _ _ ↦ ⟨c, Filter.EventuallyEq.rfl⟩
+      (s := ∅) Set.subsingleton_empty fun _ _ ↦ ⟨X 0 (), Filter.EventuallyEq.rfl⟩
   · intro i
     have h : -X i = X i := funext fun _ ↦ hneg
     rw [h]
@@ -79,8 +77,7 @@ theorem levy_halfPeriod_counterexample :
     rw [h, probReal_univ]
   · have h : {ω | 1 / 4 < ‖X 0 ω + X 1 ω‖} = ∅ := by
       ext u
-      simp only [X, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      norm_num [← show c = ((1 / 2 : ℝ) : AddCircle (1 : ℝ)) from rfl, hsum]
+      norm_num [X, hsum]
     rw [h, measureReal_empty]
 
 end TauCeti.Examples

@@ -1,0 +1,544 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Data.Fintype.Card
+public import Mathlib.Data.Finset.Lattice.Fold
+public import Mathlib.Order.Fin.Basic
+public import Mathlib.Order.UpperLower.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Powerset
+import Mathlib.Data.Fintype.Fin
+import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.Data.Set.Finite.Lemmas
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+
+/-!
+# List schedules and Graham's bound
+
+Jobs `j` with processing times `p j` are assigned to finitely many identical machines by a map
+`σ` from jobs to machines. The load of a machine is the total processing time of the jobs on it,
+and the makespan of `σ` is the largest load. The jobs are listed in a linear order, and `σ` is a
+list schedule when every job is placed on a machine that is least loaded by the earlier jobs.
+Every way of breaking ties is a list schedule, so a statement about all list schedules covers
+every run of Graham's list scheduling method.
+
+The main result is Graham's bound: for nonnegative processing times on `m` machines, every list
+schedule has makespan at most `2 - 1 / m` times the makespan of every assignment. The bound is
+attained: for `m * (m - 1)` jobs of processing time `1` followed by one job of processing time
+`m`, every list schedule has makespan `2 * m - 1` and some assignment has makespan `m`.
+
+## Main definitions
+
+* `TauCeti.load p σ i`: the sum of `p j` over the jobs `j` with `σ j = i`.
+* `TauCeti.makespan p σ`: the largest load of a machine.
+* `TauCeti.IsListSchedule p σ`: each job `j` lies on a machine whose load from the jobs before
+  `j` is least.
+* `TauCeti.grahamTightTimes m`: `m * (m - 1)` jobs of processing time `1` followed by one job of
+  processing time `m`.
+
+## Main statements
+
+* `TauCeti.sum_div_card_le_makespan`, `TauCeti.le_makespan`: the makespan of every assignment
+  is at least the average load and, for nonnegative processing times, at least every
+  processing time.
+* `TauCeti.exists_isListSchedule`: list schedules exist.
+* `TauCeti.IsListSchedule.comp`, `TauCeti.IsListSchedule.comp_castLE`: an initial segment of a
+  list schedule is a list schedule of the initial segment of the jobs.
+* `TauCeti.IsListSchedule.exists_makespan_le`: the makespan of a list schedule is at most the
+  average load plus `1 - 1 / m` times the processing time of some job.
+* `TauCeti.IsListSchedule.makespan_le`: Graham's bound `2 - 1 / m`.
+* `TauCeti.IsListSchedule.makespan_grahamTightTimes`,
+  `TauCeti.exists_makespan_grahamTightTimes_eq`: the bound is attained.
+
+## References
+
+* R. L. Graham, *Bounds for certain multiprocessing anomalies*, Bell System Tech. J. 45 (1966),
+  1563-1581.
+* D. P. Williamson and D. B. Shmoys, *The Design of Approximation Algorithms*, Cambridge
+  University Press, 2011, Section 2.3.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti
+
+variable {ι ι' κ R : Type*}
+
+section Load
+
+variable [Fintype ι] [DecidableEq κ] [AddCommMonoid R]
+
+/-- The load of machine `i` under the assignment `σ` of jobs with processing times `p`: the sum
+of `p j` over the jobs `j` that `σ` places on `i`. -/
+def load (p : ι → R) (σ : ι → κ) (i : κ) : R :=
+  ∑ j with σ j = i, p j
+
+theorem load_def (p : ι → R) (σ : ι → κ) (i : κ) : load p σ i = ∑ j with σ j = i, p j :=
+  (rfl)
+
+/-- The loads of the machines add up to the total processing time. -/
+@[simp]
+theorem sum_load [Fintype κ] (p : ι → R) (σ : ι → κ) : ∑ i, load p σ i = ∑ j, p j :=
+  sum_fiberwise univ σ p
+
+/-- Without jobs every machine has load `0`. -/
+@[simp]
+theorem load_of_isEmpty [IsEmpty ι] (p : ι → R) (σ : ι → κ) (i : κ) : load p σ i = 0 := by
+  simp [load_def]
+
+variable [PartialOrder R] [IsOrderedAddMonoid R] {p : ι → R}
+
+theorem load_nonneg (hp : ∀ j, 0 ≤ p j) (σ : ι → κ) (i : κ) : 0 ≤ load p σ i :=
+  sum_nonneg fun j _ ↦ hp j
+
+/-- For nonnegative processing times, the machine of a job has load at least the processing
+time of that job. -/
+theorem le_load (hp : ∀ j, 0 ≤ p j) (σ : ι → κ) (j : ι) : p j ≤ load p σ (σ j) :=
+  single_le_sum (fun k _ ↦ hp k) (by simp)
+
+end Load
+
+section Makespan
+
+variable [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ] [AddCommMonoid R] [LinearOrder R]
+
+/-- The makespan of the assignment `σ`: the largest load of a machine. -/
+def makespan (p : ι → R) (σ : ι → κ) : R :=
+  univ.sup' univ_nonempty (load p σ)
+
+theorem makespan_def (p : ι → R) (σ : ι → κ) :
+    makespan p σ = univ.sup' univ_nonempty (load p σ) :=
+  (rfl)
+
+theorem load_le_makespan (p : ι → R) (σ : ι → κ) (i : κ) : load p σ i ≤ makespan p σ :=
+  le_sup' (load p σ) (mem_univ i)
+
+theorem makespan_le_iff {p : ι → R} {σ : ι → κ} {a : R} :
+    makespan p σ ≤ a ↔ ∀ i, load p σ i ≤ a := by
+  simp [makespan_def]
+
+/-- Some machine has load equal to the makespan. -/
+theorem exists_load_eq_makespan (p : ι → R) (σ : ι → κ) : ∃ i, load p σ i = makespan p σ :=
+  let ⟨i, _, h⟩ := exists_mem_eq_sup' univ_nonempty (load p σ)
+  ⟨i, h.symm⟩
+
+/-- Without jobs the makespan is `0`. -/
+@[simp]
+theorem makespan_of_isEmpty [IsEmpty ι] (p : ι → R) (σ : ι → κ) : makespan p σ = 0 := by
+  obtain ⟨i, hi⟩ := exists_load_eq_makespan p σ
+  rw [← hi, load_of_isEmpty]
+
+variable [IsOrderedAddMonoid R] {p : ι → R}
+
+/-- The total processing time is at most the number of machines times the makespan. -/
+theorem sum_le_card_nsmul_makespan (p : ι → R) (σ : ι → κ) :
+    ∑ j, p j ≤ Fintype.card κ • makespan p σ := by
+  rw [← sum_load p σ]
+  exact sum_le_card_nsmul _ _ _ fun i _ ↦ load_le_makespan p σ i
+
+theorem makespan_nonneg (hp : ∀ j, 0 ≤ p j) (σ : ι → κ) : 0 ≤ makespan p σ :=
+  (load_nonneg hp σ (Classical.arbitrary κ)).trans (load_le_makespan p σ _)
+
+/-- For nonnegative processing times, the makespan of every assignment is at least every
+processing time. -/
+theorem le_makespan (hp : ∀ j, 0 ≤ p j) (σ : ι → κ) (j : ι) : p j ≤ makespan p σ :=
+  (le_load hp σ j).trans (load_le_makespan p σ _)
+
+end Makespan
+
+/-- The makespan of every assignment is at least the total processing time divided by the
+number of machines. -/
+theorem sum_div_card_le_makespan [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ]
+    [Semifield R] [LinearOrder R] [IsStrictOrderedRing R] (p : ι → R) (σ : ι → κ) :
+    (∑ j, p j) / Fintype.card κ ≤ makespan p σ := by
+  rw [div_le_iff₀' (by exact_mod_cast Fintype.card_pos), ← nsmul_eq_mul]
+  exact sum_le_card_nsmul_makespan p σ
+
+section ListSchedule
+
+variable [LinearOrder ι] [Fintype ι] [DecidableEq κ] [AddCommMonoid R]
+
+/-- The assignment `σ` of the jobs, listed in the order of `ι`, is a list schedule for the
+processing times `p` when each job `j` is placed on a machine that is least loaded by the jobs
+before `j`: for every machine `i`, the jobs before `j` on the machine `σ j` take at most as long
+as the jobs before `j` on `i`. -/
+def IsListSchedule [LE R] (p : ι → R) (σ : ι → κ) : Prop :=
+  ∀ j i, ∑ k with k < j ∧ σ k = σ j, p k ≤ ∑ k with k < j ∧ σ k = i, p k
+
+theorem isListSchedule_iff [LE R] {p : ι → R} {σ : ι → κ} :
+    IsListSchedule p σ ↔
+      ∀ j i, ∑ k with k < j ∧ σ k = σ j, p k ≤ ∑ k with k < j ∧ σ k = i, p k :=
+  Iff.rfl
+
+/-- The load of a machine from the jobs before `j` depends only on where the jobs before `j`
+are placed. -/
+private theorem sum_lt_congr {p : ι → R} {σ σ' : ι → κ} {j : ι} (h : ∀ k < j, σ k = σ' k)
+    (i : κ) : ∑ k with k < j ∧ σ k = i, p k = ∑ k with k < j ∧ σ' k = i, p k :=
+  sum_congr (filter_congr fun k _ ↦ and_congr_right fun hk ↦ by rw [h k hk]) fun _ _ ↦ rfl
+
+/-- Every list of jobs has a list schedule on a nonempty set of machines: place each job in
+turn on a machine that is least loaded by the earlier jobs. -/
+theorem exists_isListSchedule [Nonempty κ] [LinearOrder R] (p : ι → R) :
+    ∃ σ : ι → κ, IsListSchedule p σ := by
+  suffices h : ∀ s : Finset ι, ∃ σ : ι → κ, ∀ j ∈ s, ∀ i,
+      ∑ k with k < j ∧ σ k = σ j, p k ≤ ∑ k with k < j ∧ σ k = i, p k by
+    obtain ⟨σ, hσ⟩ := h univ
+    exact ⟨σ, fun j ↦ hσ j (mem_univ j)⟩
+  intro s
+  induction s using Finset.induction_on_max with
+  | empty => exact ⟨fun _ ↦ Classical.arbitrary κ, by simp⟩
+  | insert a s ha ih =>
+    obtain ⟨σ, hσ⟩ := ih
+    -- the loads before `a` take finitely many values, so some machine is least loaded
+    set f : κ → R := fun i ↦ ∑ k with k < a ∧ σ k = i, p k
+    have hfin : (Set.range f).Finite :=
+      ((univ : Finset ι).powerset.image fun t ↦ ∑ k ∈ t, p k).finite_toSet.subset <| by
+        rintro _ ⟨i, rfl⟩
+        simp [f]
+    obtain ⟨_, ⟨i₀, rfl⟩, hi₀⟩ := Set.exists_min_image _ id hfin (Set.range_nonempty f)
+    have key : ∀ j ≤ a, ∀ i, ∑ k with k < j ∧ Function.update σ a i₀ k = i, p k =
+        ∑ k with k < j ∧ σ k = i, p k := fun j hj ↦
+      sum_lt_congr fun k hk ↦ Function.update_of_ne (hk.trans_le hj).ne _ _
+    refine ⟨Function.update σ a i₀, fun j hj i ↦ ?_⟩
+    rcases mem_insert.1 hj with rfl | hj
+    · rw [key j le_rfl, key j le_rfl, Function.update_self]
+      exact hi₀ _ ⟨i, rfl⟩
+    · have hja := ha j hj
+      rw [key j hja.le, key j hja.le, Function.update_of_ne hja.ne]
+      exact hσ j hj i
+
+/-- Restricting a list schedule along an order embedding onto a lower set of the jobs gives a
+list schedule of the restricted processing times: an initial segment of a list schedule is a
+list schedule. -/
+theorem IsListSchedule.comp [LE R] [LinearOrder ι'] [Fintype ι'] {p : ι → R} {σ : ι → κ}
+    (hσ : IsListSchedule p σ) (e : ι' ↪o ι) (he : IsLowerSet (Set.range e)) :
+    IsListSchedule (p ∘ e) (σ ∘ e) := by
+  have key : ∀ j' i, ∑ k' with k' < j' ∧ (σ ∘ e) k' = i, (p ∘ e) k' =
+      ∑ k with k < e j' ∧ σ k = i, p k := by
+    intro j' i
+    refine sum_nbij e (fun k' hk' ↦ ?_) e.injective.injOn (fun k hk ↦ ?_) fun _ _ ↦ rfl
+    · simp only [Function.comp_apply, mem_filter, mem_univ, true_and] at hk' ⊢
+      exact ⟨e.lt_iff_lt.2 hk'.1, hk'.2⟩
+    · simp only [mem_coe, mem_filter, mem_univ, true_and] at hk
+      obtain ⟨k', rfl⟩ := he hk.1.le ⟨j', rfl⟩
+      exact ⟨k', by simpa using hk, rfl⟩
+  intro j' i
+  rw [key, key]
+  exact hσ (e j') i
+
+/-- The first `n'` jobs of a list schedule of `n` jobs form a list schedule. -/
+theorem IsListSchedule.comp_castLE [LE R] {n n' : ℕ} {p : Fin n → R} {σ : Fin n → κ}
+    (hσ : IsListSchedule p σ) (h : n' ≤ n) :
+    IsListSchedule (p ∘ Fin.castLE h) (σ ∘ Fin.castLE h) := by
+  refine hσ.comp (Fin.castLEOrderEmb h) fun a b hba ha ↦ ?_
+  obtain ⟨a', rfl⟩ := ha
+  exact ⟨⟨b, (Fin.le_iff_val_le_val.1 hba).trans_lt a'.isLt⟩, Fin.ext (by simp)⟩
+
+/-- If `j` is the last job on its machine, the load of that machine is the load from the jobs
+before `j` plus the processing time of `j`. -/
+theorem load_eq_sum_add {p : ι → R} {σ : ι → κ} {j : ι}
+    (hj : ∀ k, σ k = σ j → k ≤ j) :
+    load p σ (σ j) = ∑ k with k < j ∧ σ k = σ j, p k + p j := by
+  have : univ.filter (fun k ↦ σ k = σ j) = insert j (univ.filter fun k ↦ k < j ∧ σ k = σ j) := by
+    ext k
+    simp only [mem_filter, mem_univ, true_and, mem_insert]
+    refine ⟨fun hk ↦ (hj k hk).lt_or_eq.elim (fun h ↦ Or.inr ⟨h, hk⟩) Or.inl, ?_⟩
+    rintro (rfl | ⟨-, hk⟩) <;> trivial
+  rw [load_def, this, sum_insert (by simp), add_comm]
+
+variable [PartialOrder R] [IsOrderedAddMonoid R] {p : ι → R} {σ : ι → κ}
+
+/-- In a list schedule on `m` machines, `m` times the load of the machine of `j` from the jobs
+before `j` is at most the total processing time of the jobs before `j`. -/
+theorem IsListSchedule.card_nsmul_sum_le [Fintype κ] (hσ : IsListSchedule p σ) (j : ι) :
+    Fintype.card κ • ∑ k with k < j ∧ σ k = σ j, p k ≤ ∑ k with k < j, p k := by
+  calc Fintype.card κ • ∑ k with k < j ∧ σ k = σ j, p k
+      = ∑ _i : κ, ∑ k with k < j ∧ σ k = σ j, p k := by simp
+    _ ≤ ∑ i : κ, ∑ k with k < j ∧ σ k = i, p k := sum_le_sum fun i _ ↦ hσ j i
+    _ = ∑ k with k < j, p k := by
+      simpa only [filter_filter] using sum_fiberwise (univ.filter (· < j)) σ p
+
+end ListSchedule
+
+section Graham
+
+variable [LinearOrder ι] [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ] [Field R]
+  [LinearOrder R] [IsStrictOrderedRing R] {p : ι → R} {σ : ι → κ}
+
+/-- For nonnegative processing times, the makespan of a list schedule on `m` machines is at
+most the total processing time divided by `m` plus `1 - 1 / m` times the processing time of
+some job `j₀`. -/
+theorem IsListSchedule.exists_makespan_le [Nonempty ι] (hσ : IsListSchedule p σ)
+    (hp : ∀ j, 0 ≤ p j) :
+    ∃ j₀, makespan p σ ≤
+      (∑ j, p j) / Fintype.card κ + (1 - 1 / Fintype.card κ) * p j₀ := by
+  have hm : (0 : R) < Fintype.card κ := by exact_mod_cast Fintype.card_pos
+  have hcoef := Nat.one_sub_one_div_cast_nonneg (α := R) (Fintype.card κ)
+  obtain ⟨i, hi⟩ := exists_load_eq_makespan p σ
+  rcases (univ.filter fun k ↦ σ k = i).eq_empty_or_nonempty with h | h
+  · -- the machine of largest load is idle, so the makespan is `0`
+    obtain ⟨j₀⟩ := ‹Nonempty ι›
+    refine ⟨j₀, ?_⟩
+    rw [← hi, load_def, h, sum_empty]
+    exact add_nonneg (div_nonneg (sum_nonneg fun j _ ↦ hp j) hm.le) (mul_nonneg hcoef (hp j₀))
+  · -- take `j₀` the last job on the machine of largest load
+    set j₀ := (univ.filter fun k ↦ σ k = i).max' h
+    have hj₀ : σ j₀ = i := (mem_filter.1 (max'_mem _ h)).2
+    refine ⟨j₀, ?_⟩
+    rw [← hi, ← hj₀, load_eq_sum_add fun k hk ↦ le_max' _ k (by simp [hk, hj₀])]
+    have h1 := hσ.card_nsmul_sum_le j₀
+    rw [nsmul_eq_mul] at h1
+    have h2 : ∑ k with k < j₀, p k + p j₀ ≤ ∑ j, p j := by
+      rw [← sum_filter_add_sum_filter_not univ (· < j₀)]
+      exact add_le_add_right (single_le_sum (fun k _ ↦ hp k) (by simp)) _
+    have h3 : ∑ k with k < j₀ ∧ σ k = σ j₀, p k ≤ (∑ j, p j - p j₀) / Fintype.card κ := by
+      rw [le_div_iff₀' hm]
+      linarith
+    calc ∑ k with k < j₀ ∧ σ k = σ j₀, p k + p j₀
+        ≤ (∑ j, p j - p j₀) / Fintype.card κ + p j₀ := by linarith
+      _ = (∑ j, p j) / Fintype.card κ + (1 - 1 / Fintype.card κ) * p j₀ := by
+        field_simp
+        ring
+
+/-- *Graham's bound*: for nonnegative processing times on `m` machines, every list schedule has
+makespan at most `2 - 1 / m` times the makespan of every assignment `τ`. -/
+theorem IsListSchedule.makespan_le (hσ : IsListSchedule p σ) (hp : ∀ j, 0 ≤ p j)
+    (τ : ι → κ) : makespan p σ ≤ (2 - 1 / Fintype.card κ) * makespan p τ := by
+  have hcoef := Nat.one_sub_one_div_cast_nonneg (α := R) (Fintype.card κ)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [makespan_of_isEmpty]
+    exact mul_nonneg (by linarith) (makespan_nonneg hp τ)
+  obtain ⟨j₀, hj₀⟩ := hσ.exists_makespan_le hp
+  calc makespan p σ ≤ (∑ j, p j) / Fintype.card κ + (1 - 1 / Fintype.card κ) * p j₀ := hj₀
+    _ ≤ makespan p τ + (1 - 1 / Fintype.card κ) * makespan p τ :=
+      add_le_add (sum_div_card_le_makespan p τ)
+        (mul_le_mul_of_nonneg_left (le_makespan hp τ j₀) hcoef)
+    _ = (2 - 1 / Fintype.card κ) * makespan p τ := by ring
+
+end Graham
+
+section Tightness
+
+/-- Graham's tightness family on `m` machines: `m * (m - 1)` jobs of processing time `1`,
+followed by one job of processing time `m`. -/
+def grahamTightTimes [AddMonoidWithOne R] (m : ℕ) (j : Fin (m * (m - 1) + 1)) : R :=
+  if (j : ℕ) < m * (m - 1) then 1 else m
+
+theorem grahamTightTimes_of_lt [AddMonoidWithOne R] {m : ℕ} {j : Fin (m * (m - 1) + 1)}
+    (hj : (j : ℕ) < m * (m - 1)) : grahamTightTimes (R := R) m j = 1 := by
+  simp [grahamTightTimes, hj]
+
+@[simp]
+theorem grahamTightTimes_last [AddMonoidWithOne R] (m : ℕ) :
+    grahamTightTimes (R := R) m (Fin.last _) = m := by
+  simp [grahamTightTimes]
+
+theorem grahamTightTimes_nonneg [Semiring R] [PartialOrder R] [IsOrderedRing R] (m : ℕ)
+    (j : Fin (m * (m - 1) + 1)) : 0 ≤ grahamTightTimes (R := R) m j := by
+  rw [grahamTightTimes]
+  split_ifs
+  exacts [zero_le_one, Nat.cast_nonneg m]
+
+/-- Before the last job of Graham's tightness family, the load of a machine from the earlier
+jobs is the number of earlier jobs on it. -/
+private theorem sum_grahamTightTimes [DecidableEq κ] [AddCommMonoidWithOne R] {m : ℕ}
+    {σ : Fin (m * (m - 1) + 1) → κ} (j : Fin (m * (m - 1) + 1)) (i : κ) :
+    ∑ k with k < j ∧ σ k = i, grahamTightTimes (R := R) m k =
+      #{k : Fin (m * (m - 1) + 1) | (k : ℕ) < j ∧ σ k = i} := by
+  rw [sum_congr rfl fun k hk ↦ grahamTightTimes_of_lt
+    ((Fin.lt_def.1 (mem_filter.1 hk).2.1).trans_le (Nat.lt_succ_iff.1 j.isLt)), sum_const,
+    nsmul_one]
+  simp only [Fin.lt_def]
+
+/-- The number of jobs before position `t + 1` on a machine `i` is the number before position
+`t`, plus one if job `t` lies on `i`. -/
+private theorem card_filter_lt_succ [DecidableEq κ] {N : ℕ} (σ : Fin (N + 1) → κ) {t : ℕ}
+    (ht : t < N + 1) (i : κ) :
+    #{k : Fin (N + 1) | (k : ℕ) < t + 1 ∧ σ k = i} =
+      #{k : Fin (N + 1) | (k : ℕ) < t ∧ σ k = i} + if σ ⟨t, ht⟩ = i then 1 else 0 := by
+  split_ifs with h
+  · rw [← card_insert_of_notMem (a := ⟨t, ht⟩) (by simp)]
+    congr 1
+    ext k
+    simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]
+    grind
+  · rw [add_zero]
+    congr 1
+    ext k
+    simp only [mem_filter, mem_univ, true_and]
+    grind
+
+private theorem sub_one_le_of_mul_sub_one_le {m a : ℕ}
+    (h : m * (m - 1) ≤ a + (m - 1) * (a + 1)) : m - 1 ≤ a := by
+  rcases m with _ | m
+  · simp
+  · simp only [Nat.add_sub_cancel] at h ⊢
+    by_contra! ha
+    nlinarith
+
+private theorem div_lt_of_lt_mul_sub_one_add_one {m j : ℕ} (hm : 0 < m)
+    (hj : j < m * (m - 1) + 1) : j / m < m := by
+  refine (Nat.div_lt_iff_lt_mul hm).2 (hj.trans_le ?_)
+  rcases m with _ | m
+  · omega
+  · simp only [Nat.add_sub_cancel]
+    nlinarith
+
+/-- The jobs `j` of Graham's tightness family with `j / m = r` take at most `m` in total: for
+`r < m - 1` they are at most `m` jobs of processing time `1`, and for `r = m - 1` the last job is
+the only one. -/
+private theorem sum_grahamTightTimes_div_eq_le [AddCommMonoidWithOne R] [PartialOrder R]
+    [AddLeftMono R] [ZeroLEOneClass R] {m r : ℕ} (hm : 0 < m) (hr : r < m) :
+    ∑ j ∈ univ.filter fun j : Fin (m * (m - 1) + 1) ↦ (j : ℕ) / m = r,
+      grahamTightTimes (R := R) m j ≤ m := by
+  by_cases hr' : r = m - 1
+  · -- only the last job has `j / m = m - 1`
+    have : ({j | (j : ℕ) / m = r} : Finset (Fin (m * (m - 1) + 1))) = {Fin.last _} := by
+      ext j
+      simp only [mem_filter, mem_univ, true_and, mem_singleton, Fin.ext_iff, Fin.val_last, hr']
+      refine ⟨fun h ↦ le_antisymm (Nat.lt_succ_iff.1 j.isLt) ?_, fun h ↦ ?_⟩
+      · have := Nat.div_mul_le_self (j : ℕ) m
+        rw [h] at this
+        linarith [Nat.mul_comm m (m - 1)]
+      · rw [h, Nat.mul_div_cancel_left _ hm]
+    rw [this, sum_singleton, grahamTightTimes_last]
+  · -- the jobs with `j / m = r < m - 1` have processing time `1`, and there are at most `m`
+    have hlt : ∀ j : Fin (m * (m - 1) + 1), (j : ℕ) / m = r → (j : ℕ) < m * (m - 1) := by
+      intro j hj
+      have h1 := Nat.lt_div_mul_add (a := (j : ℕ)) hm
+      have h2 : ((j : ℕ) / m + 1) * m ≤ (m - 1) * m := Nat.mul_le_mul_right m (by omega)
+      rw [add_mul, one_mul] at h2
+      linarith [Nat.mul_comm m (m - 1)]
+    rw [sum_congr rfl fun j hj ↦ grahamTightTimes_of_lt (hlt j (mem_filter.1 hj).2), sum_const,
+      nsmul_one]
+    refine Nat.mono_cast ?_
+    calc #{j : Fin (m * (m - 1) + 1) | (j : ℕ) / m = r} ≤ #(range m) := by
+          refine card_le_card_of_injOn (fun j ↦ (j : ℕ) % m)
+            (fun j _ ↦ mem_coe.2 (mem_range.2 (Nat.mod_lt _ hm))) fun j hj j' hj' h ↦ ?_
+          simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hj hj'
+          rw [Fin.ext_iff, ← Nat.div_add_mod (j : ℕ) m, ← Nat.div_add_mod (j' : ℕ) m, hj, hj']
+          exact congrArg _ h
+      _ = m := card_range m
+
+/-- The jobs before the last one, `N` in number, are spread over the machines. -/
+private theorem sum_card_filter_val_lt_last [Fintype κ] [DecidableEq κ] {N : ℕ}
+    (σ : Fin (N + 1) → κ) : ∑ i, #{k : Fin (N + 1) | (k : ℕ) < N ∧ σ k = i} = N := by
+  have := card_eq_sum_card_fiberwise (f := σ)
+    (s := ({k | (k : ℕ) < N} : Finset (Fin (N + 1)))) (t := univ) fun _ _ ↦ mem_coe.2 (mem_univ _)
+  rw [Fin.card_filter_val_lt, min_eq_right (Nat.le_succ _)] at this
+  simpa only [filter_filter] using this.symm
+
+/-- A list schedule of Graham's tightness family places each job on a machine that carries the
+fewest earlier jobs. -/
+private theorem IsListSchedule.card_filter_le_grahamTightTimes [DecidableEq κ]
+    [AddCommMonoidWithOne R] [PartialOrder R] [AddLeftMono R] [ZeroLEOneClass R] [CharZero R]
+    {m : ℕ} {σ : Fin (m * (m - 1) + 1) → κ}
+    (hσ : IsListSchedule (grahamTightTimes (R := R) m) σ) (j : Fin (m * (m - 1) + 1)) (i : κ) :
+    #{k : Fin (m * (m - 1) + 1) | (k : ℕ) < j ∧ σ k = σ j} ≤
+      #{k : Fin (m * (m - 1) + 1) | (k : ℕ) < j ∧ σ k = i} := by
+  have := hσ j i
+  rwa [sum_grahamTightTimes, sum_grahamTightTimes, Nat.cast_le] at this
+
+/-- While a list schedule of Graham's tightness family places the unit jobs, the numbers of jobs
+on two machines differ by at most one. -/
+private theorem IsListSchedule.card_filter_le_add_one_grahamTightTimes [DecidableEq κ]
+    [AddCommMonoidWithOne R] [PartialOrder R] [AddLeftMono R] [ZeroLEOneClass R] [CharZero R]
+    {m : ℕ} {σ : Fin (m * (m - 1) + 1) → κ}
+    (hσ : IsListSchedule (grahamTightTimes (R := R) m) σ) {t : ℕ} (ht : t ≤ m * (m - 1))
+    (i i' : κ) :
+    #{k : Fin (m * (m - 1) + 1) | (k : ℕ) < t ∧ σ k = i} ≤
+      #{k : Fin (m * (m - 1) + 1) | (k : ℕ) < t ∧ σ k = i'} + 1 := by
+  induction t generalizing i i' with
+  | zero => simp
+  | succ t ih =>
+    have ht' : t < m * (m - 1) + 1 := by omega
+    rw [card_filter_lt_succ σ ht', card_filter_lt_succ σ ht']
+    have h1 := ih (by omega) i i'
+    have h2 := hσ.card_filter_le_grahamTightTimes ⟨t, ht'⟩ i'
+    simp only at h2
+    split_ifs with hi hi'
+    · omega
+    · subst hi
+      omega
+    · omega
+    · omega
+
+variable [Fintype κ] [Nonempty κ] [DecidableEq κ] [Field R] [LinearOrder R]
+  [IsStrictOrderedRing R]
+
+/-- Graham's tightness family has an assignment of makespan `m` on `m` machines. -/
+theorem exists_makespan_grahamTightTimes_eq :
+    ∃ τ : Fin (Fintype.card κ * (Fintype.card κ - 1) + 1) → κ,
+      makespan (grahamTightTimes (R := R) (Fintype.card κ)) τ = Fintype.card κ := by
+  set m := Fintype.card κ
+  have hm : 0 < m := Fintype.card_pos
+  let e := Fintype.equivFin κ
+  -- the jobs `r * m, …, r * m + m - 1` go to the `r`-th machine for `r < m - 1`, and the last
+  -- job goes to the remaining machine
+  refine ⟨fun j ↦ e.symm ⟨(j : ℕ) / m, div_lt_of_lt_mul_sub_one_add_one hm j.isLt⟩,
+    le_antisymm (makespan_le_iff.2 fun i ↦ ?_) ?_⟩
+  · rw [load_def]
+    simp_rw [Equiv.symm_apply_eq, Fin.ext_iff]
+    exact sum_grahamTightTimes_div_eq_le hm (e i).isLt
+  · simpa using le_makespan (grahamTightTimes_nonneg (R := R) m) _ (Fin.last _)
+
+/-- The lower bound of `IsListSchedule.makespan_grahamTightTimes`, for `m` the number of
+machines. -/
+private theorem IsListSchedule.two_mul_sub_one_le_makespan_grahamTightTimes {m : ℕ}
+    (hm : Fintype.card κ = m) {σ : Fin (m * (m - 1) + 1) → κ}
+    (hσ : IsListSchedule (grahamTightTimes (R := R) m) σ) :
+    (2 * m - 1 : R) ≤ makespan (grahamTightTimes (R := R) m) σ := by
+  have hm0 : 0 < m := hm ▸ Fintype.card_pos
+  -- the last job goes on a machine `i₀` that carries the fewest unit jobs, `a` of them
+  set i₀ := σ (Fin.last _)
+  set a := #{k : Fin (m * (m - 1) + 1) | (k : ℕ) < m * (m - 1) ∧ σ k = i₀}
+  -- every other machine carries at most `a + 1` of the `m * (m - 1)` unit jobs, so `m - 1 ≤ a`
+  have hupper : m * (m - 1) ≤ a + (m - 1) * (a + 1) := by
+    conv_lhs => rw [← sum_card_filter_val_lt_last σ, ← add_sum_erase univ _ (mem_univ i₀)]
+    refine Nat.add_le_add_left ((sum_le_card_nsmul _ _ (a + 1) fun i _ ↦
+      hσ.card_filter_le_add_one_grahamTightTimes (R := R) le_rfl i i₀).trans ?_) a
+    simp [hm]
+  have ha : m - 1 ≤ a := sub_one_le_of_mul_sub_one_le hupper
+  have hload : load (grahamTightTimes (R := R) m) σ i₀ = a + m := by
+    rw [load_eq_sum_add fun k _ ↦ Fin.le_last k, sum_grahamTightTimes, grahamTightTimes_last,
+      Fin.val_last]
+  calc (2 * m - 1 : R) = ((m - 1 : ℕ) : R) + m := by
+        rw [Nat.cast_sub hm0]
+        ring
+    _ ≤ a + m := by gcongr
+    _ = load (grahamTightTimes (R := R) m) σ i₀ := hload.symm
+    _ ≤ makespan (grahamTightTimes (R := R) m) σ := load_le_makespan _ _ _
+
+/-- *Graham's bound is attained*: on `m` machines, every list schedule of Graham's tightness
+family has makespan `2 * m - 1`, which is `2 - 1 / m` times the makespan `m` of the assignment
+of `exists_makespan_grahamTightTimes_eq`. -/
+theorem IsListSchedule.makespan_grahamTightTimes
+    {σ : Fin (Fintype.card κ * (Fintype.card κ - 1) + 1) → κ}
+    (hσ : IsListSchedule (grahamTightTimes (R := R) (Fintype.card κ)) σ) :
+    makespan (grahamTightTimes (R := R) (Fintype.card κ)) σ = 2 * Fintype.card κ - 1 := by
+  refine le_antisymm ?_ (hσ.two_mul_sub_one_le_makespan_grahamTightTimes rfl)
+  obtain ⟨τ, hτ⟩ := exists_makespan_grahamTightTimes_eq (R := R) (κ := κ)
+  calc makespan (grahamTightTimes (R := R) (Fintype.card κ)) σ
+      ≤ (2 - 1 / Fintype.card κ) * makespan (grahamTightTimes (R := R) (Fintype.card κ)) τ :=
+        hσ.makespan_le (grahamTightTimes_nonneg _) τ
+    _ = 2 * (Fintype.card κ : R) - 1 := by
+      rw [hτ]
+      field_simp
+
+end Tightness
+
+end TauCeti

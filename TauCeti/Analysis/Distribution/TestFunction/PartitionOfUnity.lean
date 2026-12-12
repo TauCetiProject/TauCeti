@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Finite localization of test functions
@@ -64,7 +65,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Multiplication `φ ↦ χ φ` by a `C^n` function `χ` whose topological support meets `Ω` only
 inside `U`, as a continuous linear map from tests on `Ω` to tests on `U`. When `U = Ω` this is
-`TestFunction.smulLeftCLM`. -/
+`TestFunction.smulLeftCLM'`. -/
 noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) :
     𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(U, F) :=
   TestFunction.limitCLM ℝ
@@ -189,7 +190,7 @@ theorem exists_complex_cutoff_tsupport_subset {K W : Set E} (hK : IsCompact K) (
     ∃ χ : 𝓓^{n}(Ω, ℂ), (∀ᶠ x in 𝓝ˢ K, χ x = 1) ∧ tsupport χ ⊆ W := by
   obtain ⟨χ, -, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (n := n) hK hW hKW hWΩ
   refine ⟨postcompCLM (𝕜 := ℝ) Complex.ofRealCLM χ, hχ1.mono fun x hx ↦ by simp [hx], ?_⟩
-  exact (tsupport_comp_subset (g := Complex.ofRealCLM) (by simp) χ).trans hχW
+  exact (tsupport_postcompCLM_subset _ χ).trans hχW
 
 /-- Every compact subset of the domain has a test function with values in `[0, 1]` that is equal
 to one on a neighbourhood of it. -/

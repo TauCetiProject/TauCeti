@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.LinearAlgebra.LinearMap.Coprod
 import TauCeti.Topology.Algebra.ProperAction.TransverseSlice
 
@@ -83,6 +84,13 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K}
   {S : Type*} [TopologicalSpace S] [ChartedSpace K S]
   {σ : S → M} {s₀ : S}
+
+/-- A slice `σ` is `C^n` when its slice map `(g, s) ↦ g • σ s` is, being its restriction to
+`{1} × S`. -/
+theorem contMDiff_of_contMDiff_smul_slice {n : ℕ∞ω}
+    (hΦ : ContMDiff (I.prod J) I' n fun p : G × S ↦ p.1 • σ p.2) : ContMDiff J I' n σ := by
+  simpa only [Function.comp_def, id, one_smul] using
+    hΦ.comp ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id)
 
 /-- **Slice maps are differentiable.** If `σ` is differentiable at `s₀`, then the slice map
 `(h, s) ↦ h • σ s` is differentiable at `(g, s₀)` for every `g`. -/
@@ -247,39 +255,20 @@ theorem isLocalDiffeomorphAt_smul_extChartAt_symm [FiniteDimensional ℝ E'] [I'
     (hW : IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) W) :
     IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, W)) I' ∞
       (fun p : G × W ↦ p.1 • (extChartAt I' x).symm (extChartAt I' x x + p.2)) (1, 0) := by
-  set φ := extChartAt I' x with hφ
-  -- The slice is the preimage under `φ` of the affine subspace `φ x + W`.
-  set τ : W → E' := fun w ↦ φ x + w with hτ
-  have hτd : HasFDerivAt τ W.subtypeL 0 := W.subtypeL.hasFDerivAt.const_add (φ x)
-  have hτsmooth : ContMDiff 𝓘(ℝ, W) 𝓘(ℝ, E') ∞ τ :=
-    (contDiff_const.add W.subtypeL.contDiff).contMDiff
-  have hτ0 : τ 0 = φ x := by simp [hτ]
-  have ht : IsOpen (τ ⁻¹' φ.target) :=
-    (isOpen_extChartAt_target x).preimage hτsmooth.continuous
-  have h0t : (0 : W) ∈ τ ⁻¹' φ.target := by
-    rw [mem_preimage, hτ0]
-    exact mem_extChartAt_target x
-  have hσ : ContMDiffOn 𝓘(ℝ, W) I' ∞ (φ.symm ∘ τ) (τ ⁻¹' φ.target) :=
-    (contMDiffOn_extChartAt_symm x).comp hτsmooth.contMDiffOn fun _ hw ↦ hw
-  have hx0 : (φ.symm ∘ τ) 0 = x := by rw [comp_apply, hτ0, hφ, extChartAt_to_inv]
+  -- The slice is the preimage under the chart `φ` of the affine subspace `φ x + W`, parametrised
+  -- by the inclusion of `W`.
+  set σ : W → M := fun w ↦ (extChartAt I' x).symm (extChartAt I' x x + W.subtypeL w) with hσ
+  have hx0 : σ 0 = x := by simp [hσ]
   -- The differential of the slice at `0` is the inclusion of `W`.
-  have hd : ⇑(mfderiv 𝓘(ℝ, W) I' (φ.symm ∘ τ) 0) = W.subtype := by
-    have hsymm : mfderiv 𝓘(ℝ, E') I' φ.symm (φ x) = ContinuousLinearMap.id ℝ E' := by
-      rw [← mfderivWithin_univ, ← I'.range_eq_univ, hφ]
-      exact mfderivWithin_range_extChartAt_symm
-    have hsymmd : MDifferentiableAt 𝓘(ℝ, E') I' φ.symm (τ 0) :=
-      ((contMDiffOn_extChartAt_symm (n := ∞) x).contMDiffAt
-        ((isOpen_extChartAt_target x).mem_nhds h0t)).mdifferentiableAt (by simp)
-    rw [mfderiv_comp (0 : W) hsymmd hτd.hasMFDerivAt.mdifferentiableAt, hτd.hasMFDerivAt.mfderiv,
-      hτ0, hsymm]
-    -- `id ∘ W.subtypeL` is `W.subtype`; `simp` cannot see this through the identification of
-    -- `TangentSpace 𝓘(ℝ, E') (φ x)` with `E'`, but the two maps agree by definition.
-    rfl
-  refine (isLocalDiffeomorphAt_smul_slice_iff (G := G) hσ ht h0t).2 ⟨?_, ?_, ?_⟩
+  have hd : ⇑(mfderiv 𝓘(ℝ, W) I' σ 0) = W.subtype :=
+    congrArg DFunLike.coe (hasMFDerivAt_extChartAt_symm_add x W.subtypeL).mfderiv
+  refine (isLocalDiffeomorphAt_smul_slice_iff (G := G) (σ := σ)
+    (contMDiffOn_extChartAt_symm_add x W.subtypeL) (isOpen_setOf_extChartAt_add_mem_target x _)
+    (zero_mem_setOf_extChartAt_add_mem_target x _)).2 ⟨?_, ?_, ?_⟩
   · rwa [hx0]
   · rw [hd]
     exact W.injective_subtype
-  · have hrange : LinearMap.range (mfderiv 𝓘(ℝ, W) I' (φ.symm ∘ τ) 0).toLinearMap = W := by
+  · have hrange : LinearMap.range (mfderiv 𝓘(ℝ, W) I' σ 0).toLinearMap = W := by
       rw [LinearMap.ext (congrFun hd)]
       exact W.range_subtype
     rw [hrange, hx0]

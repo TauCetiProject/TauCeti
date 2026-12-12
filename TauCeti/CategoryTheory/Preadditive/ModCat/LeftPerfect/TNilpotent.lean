@@ -10,6 +10,8 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.TNilpotent.Basic
 public import TauCeti.Order.Superfluous
 
+import TauCeti.CategoryTheory.Limits.Shapes.Products
+
 /-!
 # T-nilpotence, Bass modules and Nakayama's lemma for all modules
 
@@ -146,17 +148,14 @@ theorem IsTNilpotent.isSuperfluous_smul (hI : I.IsTNilpotent) (M : ModCat.{w} C)
   have hQ : IsZero (cokernel N.ι) := hI.isZero_of_smul_eq_top <|
     (I.range_smul_ι_comp_eq_of_epi _).symm.trans
       (Submodule.range_ι_comp_eq_top_of_sup_eq_top hN _ (cokernel.condition N.ι))
-  have : Epi N.ι := Preadditive.epi_of_isZero_cokernel N.ι hQ
-  rw [← N.range_ι]
-  exact (Submodule.range_eq_top_iff N.ι).2 this
+  exact Submodule.isZero_cokernel_ι_iff.1 hQ
 
 /-- The Bass module `B` of a sequence of arrows in a left ideal `I` satisfies `I · B = B`. -/
 theorem smul_bassModule_eq_top (c : ℕ → C) (f : ∀ i, c i ⟶ c (i + 1))
     (hf : ∀ i, f i ∈ I.hom (c i) (c (i + 1))) : I.smul (bassModule c f) = ⊤ := by
   -- Each stage `Hom(-, cᵢ)` of the colimit maps into `I · Hom(-, cᵢ₊₁)` along `fᵢ`.
   let F := bassDiagram c f
-  have : Epi (Sigma.desc (colimit.ι F)) := by
-    simpa only [bassTelescope_g] using (shortExact_bassTelescope c f).epi_g
+  have : Epi (Sigma.desc (colimit.ι F)) := (colimit.isColimit F).epi_sigmaDesc
   rw [eq_top_iff, ← (Submodule.range_eq_top_iff _).2 this, Submodule.range_sigma]
   refine iSup_le fun i ↦ ?_
   rw [Sigma.ι_comp_desc, ← colimit.w F (homOfLE (Nat.le_succ i))]
@@ -164,8 +163,7 @@ theorem smul_bassModule_eq_top (c : ℕ → C) (f : ∀ i, c i ⟶ c (i + 1))
   have hS : Submodule.range (F.map (homOfLE (Nat.le_succ i))) ≤ S := by
     rw [bassDiagram_map_homOfLE_succ]
     exact I.range_yoneda_map_le_smul (hf i)
-  rw [← S.lift_ι _ hS, Category.assoc]
-  exact (Submodule.range_comp_le _ _).trans (I.range_smul_ι_comp_le _)
+  exact I.range_comp_le_smul hS _
 
 /-- **Nakayama's lemma for all modules and T-nilpotence.** For a left ideal `I` of a preadditive
 category `C`, the following are equivalent:

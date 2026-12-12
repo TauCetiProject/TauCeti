@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.Sobolev.Dilation
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -33,6 +34,13 @@ so no constant works for all real Schwartz functions
 estimate holds with `C = 1`, since there `D²u` and `Δu = u''` have the same pointwise norm. The
 failure matches the endpoint behaviour of Calderón–Zygmund operators, which are not bounded on
 `L¹`: on Schwartz functions `∂ᵢ∂ⱼ = -Rᵢ Rⱼ Δ` with the Riesz transforms `Rᵢ`.
+
+Adding `‖u‖_{L¹}` to the right side does not help: no constant gives
+`‖D²u‖_{L¹} ≤ C (‖u‖_{L¹} + ‖Δu‖_{L¹})` for all smooth compactly supported `u`
+(`TauCeti.not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one`), since the
+dilates `u (t⁻¹ • ·)` make `‖u‖_{L¹}` negligible against the other two norms as `t → 0`. This is the
+graph-norm estimate on the domain of the Laplacian in `L¹`, so that domain is not contained in
+`W^{2,1}`.
 
 ## The construction
 
@@ -66,6 +74,8 @@ that is
   for every `C` a smooth compactly supported real function with `C ‖Δu‖₁ < ‖D²u‖₁`.
 * `TauCeti.not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_laplacian_one`: no constant gives
   `‖D²u‖₁ ≤ C ‖Δu‖₁` for all real Schwartz functions.
+* `TauCeti.not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one`: no
+  constant gives `‖D²u‖₁ ≤ C (‖u‖₁ + ‖Δu‖₁)` for all smooth compactly supported real functions.
 
 ## References
 
@@ -504,5 +514,69 @@ theorem not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_laplacian_one
   have := hC ψ
   rw [hψ, hΔ] at this
   exact (not_le.2 hlt) this
+
+/-- The estimate `‖D²v‖₁ ≤ C (‖v‖₁ + ‖Δv‖₁)` for the dilate `v = u (t⁻¹ • ·)`, `t ≠ 0`, reads
+`‖D²u‖₁ ≤ C (t² ‖u‖₁ + ‖Δu‖₁)` after division by the common factor `|t| ^ (n - 2)`. -/
+private theorem eLpNorm_iteratedFDeriv_two_le_of_comp_inv_smul {C : ℝ≥0} {u : V → ℝ}
+    (hu : ContDiff ℝ 2 u) {t : ℝ} (ht : t ≠ 0)
+    (h : eLpNorm (iteratedFDeriv ℝ 2 fun x ↦ u (t⁻¹ • x)) 1 volume ≤
+      C * (eLpNorm (fun x ↦ u (t⁻¹ • x)) 1 volume + eLpNorm (Δ fun x ↦ u (t⁻¹ • x)) 1 volume)) :
+    eLpNorm (iteratedFDeriv ℝ 2 u) 1 volume ≤
+      C * (ENNReal.ofReal (t ^ 2) * eLpNorm u 1 volume + eLpNorm (Δ u) 1 volume) := by
+  have hL : Δ (fun x ↦ u (t⁻¹ • x)) = (t⁻¹ ^ 2) • fun x ↦ Δ u (t⁻¹ • x) :=
+    laplacian_comp_smul_right t⁻¹ u
+  rw [Measure.eLpNorm_iteratedFDeriv_comp_inv_smul volume hu ht, hL, eLpNorm_const_smul,
+    Measure.eLpNorm_comp_inv_smul volume _ ht, Measure.eLpNorm_comp_inv_smul volume _ ht] at h
+  simp only [ENNReal.toReal_one, div_one, Nat.cast_ofNat] at h
+  -- Both `‖D²v‖₁` and `‖Δv‖₁` carry the factor `t⁻² |t|ⁿ`, and `‖v‖₁` the factor `|t|ⁿ`.
+  set n : ℝ := (finrank ℝ V : ℝ)
+  set X := ENNReal.ofReal (|t| ^ n)
+  set a := ENNReal.ofReal (t⁻¹ ^ 2)
+  have ha' : ‖t⁻¹ ^ 2‖ₑ = a := Real.eNorm_eq_ofReal (by positivity)
+  have ha : a * ENNReal.ofReal (t ^ 2) = 1 := by
+    rw [← ENNReal.ofReal_mul (by positivity), inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 ht),
+      ENNReal.ofReal_one]
+  have hX : ENNReal.ofReal (|t| ^ (n - 2)) = a * X := by
+    rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_sub (abs_pos.2 ht), Real.rpow_two, sq_abs,
+      div_eq_inv_mul, inv_pow]
+  rw [hX, ha'] at h
+  have h0 : a * X ≠ 0 := mul_ne_zero (ENNReal.ofReal_pos.2 (by positivity)).ne'
+    (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have htop : a * X ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+  refine (ENNReal.mul_le_mul_iff_right h0 htop).1 ?_
+  calc a * X * eLpNorm (iteratedFDeriv ℝ 2 u) 1 volume
+      ≤ C * (X * eLpNorm u 1 volume + a * (X * eLpNorm (Δ u) 1 volume)) := h
+    _ = a * X * (C * (ENNReal.ofReal (t ^ 2) * eLpNorm u 1 volume +
+          eLpNorm (Δ u) 1 volume)) := by
+      rw [show X * eLpNorm u 1 volume = (a * ENNReal.ofReal (t ^ 2)) * X * eLpNorm u 1 volume by
+        rw [ha, one_mul]]
+      ring
+
+/-- **The graph-norm estimate `‖D²u‖₁ ≤ C (‖u‖₁ + ‖Δu‖₁)` fails.** Let `V` be a real inner product
+space of finite dimension at least two, with its volume measure. No constant `C` gives
+`‖D²u‖_{L¹} ≤ C (‖u‖_{L¹} + ‖Δu‖_{L¹})` for every smooth compactly supported real function `u` on
+`V`. -/
+theorem not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one
+    (hV : 2 ≤ finrank ℝ V) :
+    ¬ ∃ C : ℝ≥0, ∀ u : V → ℝ, ContDiff ℝ ∞ u → HasCompactSupport u →
+      eLpNorm (iteratedFDeriv ℝ 2 u) 1 volume ≤
+        C * (eLpNorm u 1 volume + eLpNorm (Δ u) 1 volume) := by
+  rintro ⟨C, hC⟩
+  obtain ⟨u, hu, hc, hlt⟩ :=
+    exists_contDiff_hasCompactSupport_mul_eLpNorm_laplacian_lt_eLpNorm_iteratedFDeriv_two hV C
+  -- As `t → 0` the bound `C (t² ‖u‖₁ + ‖Δu‖₁)` from the dilates tends to `C ‖Δu‖₁ < ‖D²u‖₁`.
+  have hlim : Tendsto (fun t : ℝ ↦ (C : ℝ≥0∞) *
+      (ENNReal.ofReal (t ^ 2) * eLpNorm u 1 volume + eLpNorm (Δ u) 1 volume))
+      (𝓝[>] 0) (𝓝 (C * eLpNorm (Δ u) 1 volume)) := by
+    have h0 : Tendsto (fun t : ℝ ↦ ENNReal.ofReal (t ^ 2)) (𝓝[>] 0) (𝓝 0) := by
+      have := ((ENNReal.continuous_ofReal.comp (continuous_pow 2)).tendsto (0 : ℝ))
+      simpa [Function.comp_def] using this.mono_left nhdsWithin_le_nhds
+    have hfin : eLpNorm u 1 volume ≠ ⊤ :=
+      (hu.continuous.memLp_of_hasCompactSupport hc).eLpNorm_ne_top
+    have h1 := (ENNReal.Tendsto.mul_const h0 (Or.inr hfin)).add_const (eLpNorm (Δ u) 1 volume)
+    simpa using ENNReal.Tendsto.const_mul h1 (Or.inr ENNReal.coe_ne_top)
+  obtain ⟨t, hlt', ht⟩ := ((hlim.eventually (gt_mem_nhds hlt)).and self_mem_nhdsWithin).exists
+  exact (not_le.2 hlt') (eLpNorm_iteratedFDeriv_two_le_of_comp_inv_smul (hu.of_le (by simp))
+    ht.ne' (hC _ (hu.comp (contDiff_const_smul _)) (hc.comp_smul (inv_ne_zero ht.ne'))))
 
 end TauCeti

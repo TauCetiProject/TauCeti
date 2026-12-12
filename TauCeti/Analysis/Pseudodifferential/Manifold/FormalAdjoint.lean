@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
-public import TauCeti.Analysis.Pseudodifferential.Adjoint.Classical
+public import TauCeti.Analysis.Pseudodifferential.Adjoint.Weighted
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.Geometry.Manifold.Measure.Chart
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 
 /-!
 # Formal adjoints of chart quantizations
@@ -33,6 +33,12 @@ of `Op_e(a) u` with `v` against `μ` is the pairing of `Op(c) (ψ · (u ∘ e⁻
 so the Euclidean adjoint symbol `c*` (`TauCeti.ClassicalSymbol.adjoint`) gives `b = (ψ / ρ) c*`.
 Its principal symbol is `φ ψ σ(a)†`.
 
+When the density extends to a smooth weight `g` on all of `ℝⁿ` with invertible values, the
+formal adjoint is explicit: for a symbol `a` with compact spatial support, the chart quantization
+of the weighted adjoint symbol `a^♯ = g⁻¹ (g† a)*` (`TauCeti.ClassicalSymbol.weightedAdjoint`),
+localized by `ψ` and `φ`, is a formal adjoint of `Op_e(a)` localized by `φ` and `ψ`
+(`OpenPartialHomeomorph.integral_inner_chartQuantization_weightedAdjoint`).
+
 So the formal adjoint of a chart quantization is a classical pseudodifferential operator of
 order `m` whose principal symbol is the complex conjugate of that of `Op_e(a)`
 (`exists_mem_classicalPseudodifferentialOperators_integral_inner_chartQuantization_eq`, in the
@@ -45,6 +51,8 @@ namespace `TauCeti`).
 
 * `OpenPartialHomeomorph.exists_integral_inner_chartQuantization_eq`: the formal adjoint of a chart
   quantization is a chart quantization, with principal symbol `φ ψ σ(a)†`.
+* `OpenPartialHomeomorph.integral_inner_chartQuantization_weightedAdjoint`: for a density extending
+  to a smooth weight on `ℝⁿ`, it is the chart quantization of the weighted adjoint symbol.
 * `OpenPartialHomeomorph.integrable_inner_chartQuantization_apply`,
   `OpenPartialHomeomorph.integrable_inner_apply_chartQuantization`: the pairings of a chart
   quantization with smooth functions are integrable.
@@ -68,6 +76,18 @@ noncomputable section
 
 open MeasureTheory Set Filter TauCeti
 open scoped ContDiff Manifold Distributions SchwartzMap Topology ENNReal
+
+namespace TauCeti
+
+/-- A real function `ρ` which agrees on `s` with a continuous family `g` of complex scalar
+multiplications, `g y = ρ y • id`, is continuous on `s`: a density read off a continuous weight. -/
+theorem continuousOn_of_eq_smul_id {X : Type*} [TopologicalSpace X] {g : X → ℂ →L[ℂ] ℂ}
+    (hg : Continuous g) {ρ : X → ℝ} {s : Set X}
+    (hgρ : ∀ y ∈ s, g y = (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ) : ContinuousOn ρ s :=
+  (Complex.continuous_re.comp (hg.clm_apply (continuous_const (y := (1 : ℂ))))).continuousOn.congr
+    fun y hy ↦ by simp [hgρ y hy]
+
+end TauCeti
 
 namespace OpenPartialHomeomorph
 
@@ -235,6 +255,67 @@ theorem integrable_inner_apply_chartQuantization (hρ : ContinuousOn ρ e.target
     φ.hasCompactSupport.isCompact φ.tsupport_subset
     fun p hp ↦ tsupport_chartQuantization_subset he φ ψ a v
       (subset_tsupport _ fun h ↦ hp (by simp [h]))
+
+/-- **The formal adjoint of a chart quantization is the chart quantization of the weighted adjoint
+symbol.** Let `μ` read in the chart `e` as `ρ(y) dy`, with `ρ` positive on the chart target, and let
+`g` be a smooth weight on `ℝⁿ` with invertible values which is multiplication by `ρ` on the chart
+target. For a classical symbol `a` with compact spatial support, let
+`a^♯ = g⁻¹ (g† a)*` be its weighted adjoint symbol (`TauCeti.ClassicalSymbol.weightedAdjoint`).
+Then the chart quantization of `a^♯`, localized by the cutoffs `ψ` and `φ`, is the formal adjoint of
+the chart quantization of `a` localized by `φ` and `ψ`:
+
+`∫ ⟪Op_e(a) u, v⟫ dμ = ∫ ⟪u, Op_e(a^♯) v⟫ dμ`
+
+for all smooth `u` and `v`. -/
+theorem integral_inner_chartQuantization_weightedAdjoint (hρ0 : ∀ y ∈ e.target, 0 < ρ y)
+    (hμ : (μ.restrict e.source).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
+    {g : CoordinateSpace n → ℂ →L[ℂ] ℂ} (hg : ContDiff ℝ ∞ g) (hgi : ∀ y, (g y).IsInvertible)
+    (hgρ : ∀ y ∈ e.target, g y = (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {a : ClassicalSymbol n ℂ ℂ m}
+    (ha : a.toSymbol.HasCompactSpatialSupport)
+    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∫ p, inner ℂ (e.chartQuantization he φ ψ a u p) (v p) ∂μ =
+      ∫ p, inner ℂ (u p) (e.chartQuantization he ψ φ (a.weightedAdjoint ha hg hgi hg) v p) ∂μ := by
+  have hρ : ContinuousOn ρ e.target := continuousOn_of_eq_smul_id hg.continuous hgρ
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    φ.hasCompactSupport.isCompact φ.tsupport_subset
+  have hχ1 : EqOn χ 1 (tsupport φ) := fun y hy ↦ hχ.self_of_nhdsSet y hy
+  -- The readings `w₁ = ψ · (u ∘ e⁻¹)` and `w₂ = φ · (v ∘ e⁻¹)` of `u` and `v` in the chart.
+  set w₁ := e.cutoffPushforwardSchwartz he ψ u
+  set w₂ := e.cutoffPushforwardSchwartz he φ v
+  have hw₁ : ∀ y, w₁ y = ψ y • u (e.symm y) := e.cutoffPushforwardSchwartz_apply he ψ u
+  have hw₂ : ∀ y, w₂ y = φ y • v (e.symm y) := e.cutoffPushforwardSchwartz_apply he φ v
+  rw [integral_inner_chartQuantization_apply_eq he hρ hρ0 hμ hχ1 a hw₁
+      (e.cutoffPushforwardSchwartz_apply he χ v),
+    integral_inner_apply_chartQuantization_eq he hρ hρ0 hμ ψ _ u hw₂]
+  -- On `ℝⁿ`, `∫ ⟪Op(a) w₁, φ ρ (χ v)⟫ = ∫ ⟪Op(a) w₁, g w₂⟫ = ∫ ⟪w₁, g Op(a^♯) w₂⟫`.
+  calc _ = ∫ y, inner ℂ (quantizeSchwartzValue a.toSymbol.coefficient w₁ y) (g y (w₂ y)) := by
+        refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+        by_cases hφy : φ y = 0
+        · simp [hw₂, hφy]
+        dsimp only
+        rw [hgρ y (φ.tsupport_subset (subset_tsupport _ hφy)), hw₂,
+          e.cutoffPushforwardSchwartz_apply, hχ1 (subset_tsupport _ hφy)]
+        simp only [Complex.real_smul, RCLike.inner_apply, smul_apply,
+          ContinuousLinearMap.id_apply, smul_eq_mul, Complex.ofReal_mul, Pi.one_apply,
+          Complex.ofReal_one]
+        ring
+    _ = ∫ y, inner ℂ (w₁ y)
+          (g y (quantizeSchwartzValue (a.weightedAdjoint ha hg hgi hg).toSymbol.coefficient
+            w₂ y)) := by
+        rw [ClassicalSymbol.toSymbol_weightedAdjoint]
+        exact Symbol.integral_inner_quantizeSchwartzValue_weightedAdjoint a.toSymbol ha hg hgi hg
+          w₁ w₂
+    _ = _ := by
+        -- `w₁` vanishes off the chart target, and there `⟪ψ u, ρ z⟫ = ⟪u, ρ ψ z⟫`.
+        rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := e.target) fun y hy ↦ by
+          simp [hw₁, image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h)]]
+        refine setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ ?_
+        simp only [hw₁, hgρ y hy, Complex.real_smul, RCLike.inner_apply, smul_apply,
+          ContinuousLinearMap.id_apply, smul_eq_mul, map_mul, Complex.conj_ofReal,
+          Complex.ofReal_mul]
+        ring
 
 /-- The formal adjoint of `Op_e(a)` given by `exists_integral_inner_chartQuantization_eq`, with
 cutoffs equal to `1` on the supports of `ψ` and `φ`, has the conjugate principal symbol. -/

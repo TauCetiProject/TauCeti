@@ -26,13 +26,11 @@ equivalences:
 * `ZeroAtInftyContinuousMap.instContinuousConstSMul`: a distributive scalar action on an
   additive uniform group `β` where each fixed scalar acts continuously induces continuous
   fixed-scalar multiplication on `C₀(α, β)`;
-* `ZeroAtInftyContinuousMap.coe_coe_apply`: coercing an element of any
-  `ZeroAtInftyContinuousMapClass`, such as a compactly supported function, into `C₀(α, β)` keeps
-  its values;
 * `ZeroAtInftyContinuousMap.smulConst`: the function `x ↦ f x • b` vanishing at infinity, for a
   scalar function `f : C₀(α, 𝕜)` and a fixed vector `b`;
 * `ZeroAtInftyContinuousMap.norm_le` and `ZeroAtInftyContinuousMap.norm_eq_iSup_norm`: the norm
-  on `C₀(α, β)` is the supremum of the pointwise norms;
+  on `C₀(α, β)` is the supremum of the pointwise norms, so a uniformly `r`-close function stays
+  pointwise `r`-close (`ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply`);
 * `ZeroAtInftyContinuousMap.evalCLM`: evaluation at a point as a continuous linear map over an
   arbitrary semiring of scalars;
 * `ZeroAtInftyContinuousMap.toBCFₗᵢ`: the inclusion into bounded continuous functions as a linear
@@ -100,13 +98,6 @@ theorem _root_.IsSMulRegular.zeroAtInftyContinuousMap [TopologicalSpace β] [Zer
     IsSMulRegular C₀(α, β) r :=
   fun _ _ h ↦ ext fun x ↦ hr (congrArg (· x) h)
 
-/-- Coercing an element of a `ZeroAtInftyContinuousMapClass`, such as a compactly supported
-function, into `C₀(α, β)` keeps its values. -/
-@[simp]
-theorem coe_coe_apply [TopologicalSpace β] [Zero β] {F : Type*} [FunLike F α β]
-    [ZeroAtInftyContinuousMapClass F α β] (f : F) (x : α) : (f : C₀(α, β)) x = f x :=
-  (rfl)
-
 section SMulConst
 
 variable [TopologicalSpace β] [Zero β] {𝕜 : Type*} [TopologicalSpace 𝕜] [Zero 𝕜]
@@ -142,6 +133,13 @@ theorem norm_le {f : C₀(α, β)} {C : ℝ} (hC : 0 ≤ C) : ‖f‖ ≤ C ↔ 
 /-- The norm of a function vanishing at infinity is the supremum of the norms of its values. -/
 theorem norm_eq_iSup_norm (f : C₀(α, β)) : ‖f‖ = ⨆ x, ‖f x‖ :=
   f.toBCF.norm_eq_iSup_norm
+
+/-- If `a` is uniformly `r`-close to `a₀`, then, for any function `γ`, `γ x + a x` is `r`-close to
+`γ x + a₀ x`. -/
+theorem add_apply_mem_ball_add_apply {γ : α → β} {a a₀ : C₀(α, β)} {r : ℝ} (h : ‖a - a₀‖ < r)
+    (x : α) : γ x + a x ∈ Metric.ball (γ x + a₀ x) r := by
+  rw [Metric.mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← _root_.sub_apply]
+  exact ((a - a₀).norm_coe_le_norm x).trans_lt h
 
 end Normed
 

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
 public import TauCeti.NumberTheory.LSeries.GaussianTheta.Basic
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Theta
 import TauCeti.NumberTheory.LSeries.HurwitzZeta.Basic
 
@@ -131,10 +132,7 @@ theorem hasMellin_gaussianThetaSeries_completedLFunction {N : ℕ} [NeZero N]
   have hN : N ≠ 1 := by
     rintro rfl
     exact hχ χ.level_one
-  have hj : (j.val = 0 ∧ χ.Even) ∨ (j.val = 1 ∧ χ.Odd) := by
-    fin_cases j
-    · exact Or.inl ⟨rfl, by simpa [Even] using hpar⟩
-    · exact Or.inr ⟨rfl, by simpa [Odd] using hpar⟩
+  have hj := val_eq_zero_and_even_or_val_eq_one_and_odd hpar
   have hθ := (TauCeti.hasMellin_congr
     (χ.eqOn_gaussianDirichletTheta_hurwitz_sum hN (Nat.le_of_lt_succ j.isLt) hpar)).mpr
     (χ.hasMellin_gaussianTheta_residue_sum hχ hj s)

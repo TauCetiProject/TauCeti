@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Lie.Semisimple.Defs
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.RingTheory.Finiteness.Bilinear
 
+import Mathlib.RingTheory.Noetherian.Basic
+
 /-!
 # Locally nilpotent and locally finite vectors of a Lie module
 
@@ -174,6 +176,31 @@ theorem locallyFiniteSubmodule_span [Module.Finite R L] (S : Set L) :
     | zero => simp
     | add a c _ _ ha hc => exact fun u hu => by rw [add_lie]; exact add_mem (ha u hu) (hc u hu)
     | smul c a _ ha => exact fun u hu => by rw [smul_lie]; exact N.smul_mem c (ha u hu)
+
+section Map
+
+variable {N : Type*} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
+
+/-- A morphism of Lie modules carries locally finite vectors to locally finite vectors. -/
+theorem map_locallyFiniteSubmodule_le [Module.Finite R L] (f : M →ₗ⁅R,L⁆ N) (S : Set L) :
+    (locallyFiniteSubmodule R M S).map f ≤ locallyFiniteSubmodule R N S := by
+  rintro _ ⟨m, ⟨W, hfg, hst, hm⟩, rfl⟩
+  refine ⟨W.map (f : M →ₗ[R] N), hfg.map _, ?_, Submodule.mem_map_of_mem hm⟩
+  rintro x hx _ ⟨u, hu, rfl⟩
+  exact ⟨⁅x, u⁆, hst x hx u hu, f.map_lie x u⟩
+
+/-- Over a Noetherian ring, a vector is locally finite as soon as its image under an injective
+morphism of Lie modules is. -/
+theorem comap_locallyFiniteSubmodule_le [Module.Finite R L] [IsNoetherianRing R]
+    {f : M →ₗ⁅R,L⁆ N} (hf : Function.Injective f) (S : Set L) :
+    (locallyFiniteSubmodule R N S).comap f ≤ locallyFiniteSubmodule R M S := by
+  rintro m ⟨W, hfg, hst, hm⟩
+  refine ⟨W.comap (f : M →ₗ[R] N), ?_, fun x hx u hu ↦ ?_, hm⟩
+  · exact Submodule.fg_of_fg_map_injective (f : M →ₗ[R] N) hf
+      (hfg.of_le (Submodule.map_comap_le _ _))
+  · simpa [Submodule.mem_comap, f.map_lie] using hst x hx _ hu
+
+end Map
 
 /-- **Local finiteness spreads over an irreducible module.** If some nonzero vector of an
 irreducible module lies in a finitely generated `S`-stable subspace, then every vector does. -/

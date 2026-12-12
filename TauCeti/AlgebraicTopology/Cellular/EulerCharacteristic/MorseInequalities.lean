@@ -13,19 +13,20 @@ public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 /-!
 # The Morse inequalities for CW complexes
 
-Let `(C, D)` be a relative CW complex with `cᵢ` relative `i`-cells, and let `bᵢ` be the dimension
-of the relative singular homology `Hᵢ(C, D; M)` with coefficients in a finite-dimensional module
-`M` over a division ring `k`.  Applying the Morse inequalities for chain complexes to the cellular
-chain complex, and the cellular--singular comparison, gives:
+Let `(C, D)` be a relative CW complex with `cᵢ` relative `i`-cells, and let `bᵢ` be the rank of
+the relative singular homology `Hᵢ(C, D; M)` with coefficients in a finitely generated module `M`
+over a ring `k` with rank--nullity and the strong rank condition, such as a division ring or
+`ℤ`.  Applying the Morse inequalities for chain complexes to the cellular chain complex, and the
+cellular--singular comparison, gives:
 
-* **weak inequalities** `bᵢ ≤ cᵢ · dim M`
+* **weak inequalities** `bᵢ ≤ cᵢ · rank M`
   (`TauCeti.finrank_singularHomology_complexBasePair_le`);
 * **strong inequalities**
-  `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · dim M`, which need only finitely many cells
+  `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · rank M`, which need only finitely many cells
   through degree `n`
   (`TauCeti.sum_range_neg_one_pow_mul_finrank_singularHomology_complexBasePair_le`);
 * **the Morse polynomial identity**
-  `∑ᵢ₌₀ⁿ cᵢ dim M · tⁱ = ∑ᵢ₌₀ⁿ bᵢ tⁱ + (1 + t) Q(t)` in `ℕ[t]` when there are no
+  `∑ᵢ₌₀ⁿ cᵢ rank M · tⁱ = ∑ᵢ₌₀ⁿ bᵢ tⁱ + (1 + t) Q(t)` in `ℕ[t]` when there are no
   `(n + 1)`-cells, where the coefficient of `tⁱ` in `Q` is the rank of the cellular differential
   in degree `i + 1` for `i < n`, and zero otherwise
   (`TauCeti.sum_range_monomial_natCard_cell_mul_finrank_eq`).
@@ -53,25 +54,26 @@ universe w
 
 namespace TauCeti
 
-variable {X : Type w} [TopologicalSpace X] [T2Space X] {k : Type w} [DivisionRing k]
+variable {X : Type w} [TopologicalSpace X] [T2Space X] {k : Type w} [Ring k] [StrongRankCondition k]
+  [HasRankNullity.{w} k]
 
 section Relative
 
 variable {D : Set X} (C : Set X) [RelCWComplex C D] (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **The weak Morse inequality for a CW pair.**  In a degree with finitely many relative cells,
-the relative singular homology has dimension at most the number of cells times `dim M`. -/
+the relative singular homology has rank at most the number of cells times `rank M`. -/
 theorem finrank_singularHomology_complexBasePair_le (n : ℕ) [Finite (cell C n)] :
     finrank k ((complexBasePair C).singularHomology M n : ModuleCat k) ≤
       Nat.card (cell C n) * finrank k M := by
   have := finite_cellularChainComplex_X C M n
   rw [← (cellularSingularHomologyIso C M n).toLinearEquiv.finrank_eq,
-    ← finrank_cellularChainComplex_X]
+    ← finrank_cellularChainComplex_X_of_hasRankNullity]
   exact (cellularChainComplex C M).finrank_homology_le_finrank_X n
 
 /-- **The strong Morse inequalities for a CW pair.**  If there are finitely many relative cells
-through degree `n`, then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · dim M`, where `bᵢ` is the
-dimension of the relative singular homology and `cᵢ` the number of relative `i`-cells. -/
+through degree `n`, then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · rank M`, where `bᵢ` is the
+rank of the relative singular homology and `cᵢ` the number of relative `i`-cells. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_complexBasePair_le {n : ℕ}
     (hfinite : ∀ i ≤ n, Finite (cell C i)) :
     ∑ i ∈ Finset.range (n + 1),
@@ -82,15 +84,16 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_complexBasePair_le {n
     have := hfinite i hi
     finite_cellularChainComplex_X C M i).trans_eq ?_
   rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [finrank_cellularChainComplex_X]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have := hfinite i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
+  rw [finrank_cellularChainComplex_X_of_hasRankNullity]
   push_cast
   ring
 
 /-- **The Morse polynomial identity for a CW pair.**  If there are finitely many relative cells
 through degree `n` and none in degree `n + 1`, then in `ℕ[X]`
-`∑ᵢ₌₀ⁿ cᵢ dim M · Xⁱ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) Q`, where `cᵢ` is the number of relative `i`-cells,
-`bᵢ` the dimension of the relative singular homology, and the coefficient of `Xⁱ` in `Q` is the
+`∑ᵢ₌₀ⁿ cᵢ rank M · Xⁱ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) Q`, where `cᵢ` is the number of relative `i`-cells,
+`bᵢ` the rank of the relative singular homology, and the coefficient of `Xⁱ` in `Q` is the
 rank of the cellular differential in degree `i + 1` for `i < n`, and zero otherwise. -/
 theorem sum_range_monomial_natCard_cell_mul_finrank_eq {n : ℕ}
     (hfinite : ∀ i ≤ n, Finite (cell C i)) (hn : IsEmpty (cell C (n + 1))) :
@@ -109,8 +112,9 @@ theorem sum_range_monomial_natCard_cell_mul_finrank_eq {n : ℕ}
       have := hfinite i hi
       finite_cellularChainComplex_X C M i)
     (hX.eq_of_src _ 0)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [finrank_cellularChainComplex_X]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have := hfinite i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))
+  rw [finrank_cellularChainComplex_X_of_hasRankNullity]
 
 end Relative
 
@@ -119,7 +123,7 @@ section Absolute
 variable (C : Set X) [CWComplex C] (M : ModuleCat.{w} k) [Module.Finite k M]
 
 /-- **The weak Morse inequality for a CW complex.**  In a degree with finitely many cells, the
-singular homology has dimension at most the number of cells times `dim M`. -/
+singular homology has rank at most the number of cells times `rank M`. -/
 theorem finrank_singularHomology_le_of_cwComplex (n : ℕ) [Finite (cell C n)] :
     finrank k (((AlgebraicTopology.singularHomologyFunctor.{w} (ModuleCat.{w} k) n).obj M).obj
         (TopCat.of C)) ≤
@@ -128,7 +132,7 @@ theorem finrank_singularHomology_le_of_cwComplex (n : ℕ) [Finite (cell C n)] :
   exact finrank_singularHomology_complexBasePair_le C M n
 
 /-- **The strong Morse inequalities for a CW complex.**  If there are finitely many cells through
-degree `n`, then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · dim M`, where `bᵢ` is the dimension
+degree `n`, then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · rank M`, where `bᵢ` is the rank
 of the singular homology and `cᵢ` the number of `i`-cells. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_le_of_cwComplex {n : ℕ}
     (hfinite : ∀ i ≤ n, Finite (cell C i)) :
@@ -141,8 +145,8 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_le_of_cwComplex {n : 
 
 /-- **The Morse polynomial identity for a CW complex.**  If there are finitely many cells through
 degree `n` and none in degree `n + 1`, then in `ℕ[X]`
-`∑ᵢ₌₀ⁿ cᵢ dim M · Xⁱ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) Q`, where `cᵢ` is the number of `i`-cells, `bᵢ` the
-dimension of the singular homology, and the coefficient of `Xⁱ` in `Q` is the rank of the cellular
+`∑ᵢ₌₀ⁿ cᵢ rank M · Xⁱ = ∑ᵢ₌₀ⁿ bᵢ Xⁱ + (1 + X) Q`, where `cᵢ` is the number of `i`-cells, `bᵢ` the
+rank of the singular homology, and the coefficient of `Xⁱ` in `Q` is the rank of the cellular
 differential in degree `i + 1` for `i < n`, and zero otherwise. -/
 theorem sum_range_monomial_natCard_cell_mul_finrank_eq_of_cwComplex {n : ℕ}
     (hfinite : ∀ i ≤ n, Finite (cell C i)) (hn : IsEmpty (cell C (n + 1))) :

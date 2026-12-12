@@ -105,10 +105,6 @@ private noncomputable def characterTotal : (trivialF2 U.toSubgroup).gradedResolu
   DirectSum.lof ℤ ℕ (fun n ↦ (TopRep.resolutionX (trivialF2 U.toSubgroup) (n + 1)).V)
     1 (characterCochain U α hα).val
 
-private theorem characterTotal_mem :
-    characterTotal U α hα ∈ (trivialF2 U.toSubgroup).gradedResolutionPiece 1 :=
-  (trivialF2 U.toSubgroup).lof_mem_gradedResolutionPiece 1 _
-
 private theorem characterTotal_invariant (x : U.toSubgroup) :
     (trivialF2 U.toSubgroup).gradedResolutionTopRep.ρ x (characterTotal U α hα) =
       characterTotal U α hα := by
@@ -117,19 +113,6 @@ private theorem characterTotal_invariant (x : U.toSubgroup) :
       (congrArg (DirectSum.lof ℤ ℕ
         (fun n ↦ (TopRep.resolutionX (trivialF2 U.toSubgroup) (n + 1)).V) 1)
           ((characterCochain U α hα).property x))
-
-private theorem characterTotal_differential :
-    (trivialF2 U.toSubgroup).gradedResolutionDifferential (characterTotal U α hα) = 0 := by
-  have hc := inhomogeneousCochain1_d_eq_zero
-    (fun x ↦ Multiplicative.toAdd (α x)) (continuous_toAdd.comp hα)
-    (fun g h ↦ by simp [map_mul, toAdd_mul])
-  have hd := congrArg Subtype.val hc
-  rw [TopRep.homogeneousCochains.d_apply] at hd
-  exact ((trivialF2 U.toSubgroup).gradedResolutionDifferential_lof
-    1 (characterCochain U α hα).val).trans
-      ((congrArg (DirectSum.lof ℤ ℕ
-        (fun n ↦ (TopRep.resolutionX (trivialF2 U.toSubgroup) (n + 1)).V) 2) hd).trans
-          (map_zero _))
 
 private noncomputable abbrev characterPrimitive :
     (trivialF2 U.toSubgroup).gradedResolutionModule :=
@@ -141,11 +124,6 @@ private theorem characterPrimitive_eq :
         0 ((characterCochain U α hα).val 1) := by
   exact (trivialF2 U.toSubgroup).gradedResolutionHomotopy_lof_succ
     0 (characterCochain U α hα).val
-
-private theorem characterPrimitive_homotopy :
-    (trivialF2 U.toSubgroup).gradedResolutionHomotopy (characterPrimitive U α hα) = 0 := by
-  rw [characterPrimitive_eq]
-  exact (trivialF2 U.toSubgroup).gradedResolutionHomotopy_lof_zero _
 
 private theorem characterTotal_projection :
     (trivialF2 U.toSubgroup).gradedResolutionProjection (characterTotal U α hα) = 0 := by
@@ -209,12 +187,6 @@ private theorem twoTensor_zero_left
     (y : (trivialF2 U.toSubgroup).gradedResolutionModule) : twoTensor U 0 y = 0 := by
   classical
   exact (PiTensorProduct.tprod ℤ).map_coord_zero (QuotientGroup.mk 1) (by simp)
-
-private theorem twoTensor_zero_right (s : G) (hs : s ∉ U)
-    (x : (trivialF2 U.toSubgroup).gradedResolutionModule) : twoTensor U x 0 = 0 := by
-  classical
-  exact (PiTensorProduct.tprod ℤ).map_coord_zero (QuotientGroup.mk s)
-    (by simp [mk_ne_mk_one_of_notMem hs])
 
 private theorem twoTensor_self
     (x : (trivialF2 U.toSubgroup).gradedResolutionModule) :
@@ -485,7 +457,6 @@ private theorem tensorContraction_class_graph [LocallyCompactSpace G]
     (DiscreteRep.tensorInduced U.toSubgroup U.isOpen' (twoTransversal U hU s hs)
       ((ofSmoothDiscrete ℤ U.toSubgroup).obj (characterCoeff U)))
   let : ContinuousSMul G B.obj.V := B.property.continuousSMul
-  let : ContinuousSMul G (trivialF2 G).V := (isSmoothDiscrete_trivialF2 G).continuousSMul
   let F : B.obj ⟶ trivialF2 G :=
     (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen'
       (twoTransversal U hU s hs)).hom.hom

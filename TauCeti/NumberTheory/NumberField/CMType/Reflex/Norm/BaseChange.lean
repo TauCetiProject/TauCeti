@@ -30,6 +30,8 @@ morphism of tori `Res_{k/ℚ} 𝔾_m → Res_{E/ℚ} 𝔾_m` (Milne, *Complex Mu
   `TauCeti.smulDetBaseChange` on the representation with the type trace chosen by
   `TauCeti.CMType.exists_trace_eq_typeTrace`.
 * `TauCeti.CMType.reflexNormUnits Φ hk R`: its restriction `(k ⊗_ℚ R)ˣ →* (E ⊗_ℚ R)ˣ`.
+* `TauCeti.CMType.reflexNormUnitsCongr Φ hk eK eE`: the restriction to units transported along
+  identifications `eK : k ⊗_ℚ R ≃ S` and `eE : E ⊗_ℚ R ≃ T`, such as the base changes of adeles.
 
 ## Main results
 
@@ -41,6 +43,9 @@ morphism of tori `Res_{k/ℚ} 𝔾_m → Res_{E/ℚ} 𝔾_m` (Milne, *Complex Mu
   `TauCeti.CMType.reflexNorm`.
 * `TauCeti.CMType.reflexNormBaseChange_map`, `TauCeti.CMType.reflexNormUnits_map`: for a number
   field `E` and `k` of finite degree, `N_{k,Φ}` is natural in `R`.
+* `TauCeti.CMType.reflexNormUnitsCongr_algebraMap`: on the image of `a ∈ kˣ` the transported
+  reflex norm is the image of `N_{k,Φ}(a)`.
+* `TauCeti.CMType.reflexNormUnitsCongr_map`: the transported reflex norm is natural in `R`.
 
 ## References
 
@@ -121,6 +126,24 @@ theorem coe_reflexNormUnits_apply (Φ : CMType E) (hk : Φ.reflexField ≤ k) (R
     (Φ.reflexNormUnits hk R a : E ⊗[ℚ] R) = Φ.reflexNormBaseChange hk R a :=
   (rfl)
 
+/-- **The reflex norm on `R`-points, transported along identifications** `k ⊗_ℚ R ≃ S` and
+`E ⊗_ℚ R ≃ T`: the map `Sˣ →* Tˣ` conjugate to `TauCeti.CMType.reflexNormUnits Φ hk R`. With
+`R` the adeles, infinite adeles or finite adeles of `ℚ` and `S`, `T` those of `k` and `E`, it is
+the reflex norm on ideles, infinite ideles or finite ideles. -/
+noncomputable def reflexNormUnitsCongr (Φ : CMType E) (hk : Φ.reflexField ≤ k) {R S T : Type*}
+    [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra k S] [CommRing T] [Algebra E T]
+    (eK : k ⊗[ℚ] R ≃ₐ[k] S) (eE : E ⊗[ℚ] R ≃ₐ[E] T) : Sˣ →* Tˣ :=
+  (Units.mapEquiv eE.toMulEquiv).toMonoidHom.comp
+    ((Φ.reflexNormUnits hk R).comp (Units.mapEquiv eK.symm.toMulEquiv).toMonoidHom)
+
+/-- The transported reflex norm is the reflex norm on `R`-points, conjugated by the
+identifications. -/
+theorem coe_reflexNormUnitsCongr_apply (Φ : CMType E) (hk : Φ.reflexField ≤ k)
+    {R S T : Type*} [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra k S] [CommRing T]
+    [Algebra E T] (eK : k ⊗[ℚ] R ≃ₐ[k] S) (eE : E ⊗[ℚ] R ≃ₐ[E] T) (a : Sˣ) :
+    (Φ.reflexNormUnitsCongr hk eK eE a : T) = eE (Φ.reflexNormBaseChange hk R (eK.symm a)) := by
+  simp [reflexNormUnitsCongr]
+
 end FormallyUnramified
 
 section Field
@@ -163,6 +186,42 @@ theorem reflexNormUnits_map [FiniteDimensional ℚ k] (Φ : CMType E) (hk : Φ.r
         (Units.map (Algebra.TensorProduct.map (AlgHom.id ℚ k) φ).toMonoidHom) := by
   ext a
   simpa using reflexNormBaseChange_map Φ hk φ a
+
+/-- **The transported reflex norm on rational points.** For `a ∈ kˣ`, the transported reflex
+norm of the image of `a` in `S` is the image of `N_{k,Φ}(a)` in `T`. -/
+@[simp]
+theorem reflexNormUnitsCongr_algebraMap [FiniteDimensional ℚ k] (Φ : CMType E)
+    (hk : Φ.reflexField ≤ k) {R S T : Type*} [CommRing R] [Algebra ℚ R] [CommRing S]
+    [Algebra k S] [CommRing T] [Algebra E T] (eK : k ⊗[ℚ] R ≃ₐ[k] S) (eE : E ⊗[ℚ] R ≃ₐ[E] T)
+    (a : kˣ) :
+    (Φ.reflexNormUnitsCongr hk eK eE (Units.map (algebraMap k S : k →* S) a) : T) =
+      algebraMap E T (Φ.reflexNorm hk a) := by
+  have h := eE.commutes (Φ.reflexNorm hk a)
+  rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] at h
+  have hK : eK.symm (algebraMap k S a) = (a : k) ⊗ₜ[ℚ] (1 : R) := by
+    rw [Algebra.algebraMap_eq_smul_one, map_smul, map_one, Algebra.TensorProduct.one_def,
+      TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [coe_reflexNormUnitsCongr_apply, Units.coe_map, MonoidHom.coe_ofClass, hK,
+    reflexNormBaseChange_tmul_one, h]
+
+/-- **Naturality of the transported reflex norm.** Let `φ : R → R'` be a `ℚ`-algebra
+homomorphism and `fK : S → S'`, `fE : T → T'` monoid homomorphisms that the identifications
+`k ⊗_ℚ R ≃ S`, `k ⊗_ℚ R' ≃ S'` and `E ⊗_ℚ R ≃ T`, `E ⊗_ℚ R' ≃ T'` carry to `id ⊗ φ`. Then the
+transported reflex norms on `Sˣ` and `S'ˣ` are intertwined by `fK` and `fE`. -/
+theorem reflexNormUnitsCongr_map [FiniteDimensional ℚ k] (Φ : CMType E) (hk : Φ.reflexField ≤ k)
+    {R S T R' S' T' : Type*} [CommRing R] [Algebra ℚ R] [CommRing S] [Algebra k S] [CommRing T]
+    [Algebra E T] [CommRing R'] [Algebra ℚ R'] [CommRing S'] [Algebra k S'] [CommRing T']
+    [Algebra E T'] {eK : k ⊗[ℚ] R ≃ₐ[k] S} {eE : E ⊗[ℚ] R ≃ₐ[E] T}
+    {eK' : k ⊗[ℚ] R' ≃ₐ[k] S'} {eE' : E ⊗[ℚ] R' ≃ₐ[E] T'} (φ : R →ₐ[ℚ] R') {fK : S →* S'}
+    {fE : T →* T'}
+    (hK : ∀ y, fK (eK y) = eK' (Algebra.TensorProduct.map (AlgHom.id ℚ k) φ y))
+    (hE : ∀ y, fE (eE y) = eE' (Algebra.TensorProduct.map (AlgHom.id ℚ E) φ y)) (a : Sˣ) :
+    fE (Φ.reflexNormUnitsCongr hk eK eE a) =
+      (Φ.reflexNormUnitsCongr hk eK' eE' (Units.map fK a) : T') := by
+  have ha : Algebra.TensorProduct.map (AlgHom.id ℚ k) φ (eK.symm a) = eK'.symm (fK a) := by
+    rw [eK'.eq_symm_apply, ← hK, AlgEquiv.apply_symm_apply]
+  rw [coe_reflexNormUnitsCongr_apply, coe_reflexNormUnitsCongr_apply, hE,
+    reflexNormBaseChange_map, ha, Units.coe_map]
 
 end Field
 

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Algebra.Group.Equiv.Opposite
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Inverse transpose on the general linear group
@@ -31,12 +33,23 @@ part of the pinned type-`A` graph automorphism.
   `Matrix.GeneralLinearGroup.inverseTranspose_symm`: inverse transpose is involutive.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv`: transpose is
   inverse transpose of the inverse.
+* `Matrix.GeneralLinearGroup.coe_inv_inverseTranspose`: the inverse of `(g⁻¹)ᵀ` is `gᵀ`.
+* `Matrix.GeneralLinearGroup.inverseTranspose_inv_eq_iff_isSymm`: an invertible matrix is
+  symmetric exactly when it equals the inverse transpose of its inverse.
 * `Matrix.GeneralLinearGroup.map_inverseTranspose`: naturality under ring homomorphisms.
+* `Matrix.GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff`: inverse transpose
+  preserves the invertible matrices that come from a subring.
+* `Matrix.GeneralLinearGroup.bijective_coe_inv_of_isSymm`: the inverses of symmetric
+  representatives of the left cosets of `GLₙ(s)` again visit each left coset exactly once.
+* `Subgroup.map_inverseTranspose_eq_self`: a subgroup stable under inverse transpose is its own
+  image.
 * `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
+* `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
+  `B K = 1` and `D D′ = 1`, then `y = (x⁻¹)ᵀ` satisfies `y* Kᵀ y = D′ᵀ`.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
   `inverseTranspose g ∈ unitaryGroupOf Kᵀ`.
 
@@ -45,6 +58,13 @@ part of the pinned type-`A` graph automorphism.
 The transpose-and-units composition is Mathlib's
 `Matrix.GeneralLinearGroup.transposeMulEquiv`. Here it is composed with inversion and generalized
 from Mathlib's commutative-ring coefficients to commutative semirings.
+
+`bijective_coe_inv_of_isSymm` is adapted from TauCetiProject/TauCeti#50470 by sqrt-of-2. Its
+argument, that inverse transpose permutes the left cosets and inverts symmetric representatives,
+follows `New.exists_isCommonCosetRep` in
+[grh-lean, `New/Determinant/Exchange/MatchingPartners.lean`][grh-source].
+
+[grh-source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/MatchingPartners.lean
 -/
 
 public section
@@ -69,6 +89,19 @@ theorem coe_inverseTranspose (g : GL n A) :
   simp [inverseTranspose, MulEquiv.inv', Units.mapEquiv, Units.opEquiv,
     Matrix.transposeRingEquiv]
 
+/-- **Frame equations under inverse transpose.** If `x* B x = D` with `B K = 1` and `D D′ = 1`,
+then the inverse transpose `y = (x⁻¹)ᵀ` of `x` satisfies `y* Kᵀ y = D′ᵀ`. -/
+theorem star_inverseTranspose_mul_transpose_mul_eq [StarRing A] (x : GL n A)
+    {B K D D' : Matrix n n A} (hBK : B * K = 1) (hDD' : D * D' = 1)
+    (h : star (x : Matrix n n A) * B * x = D) :
+    star (inverseTranspose x : Matrix n n A) * Kᵀ * (inverseTranspose x : Matrix n n A) = D'ᵀ := by
+  have hX : D * ((x⁻¹ : GL n A) * K * star ((x⁻¹ : GL n A) : Matrix n n A)) = 1 := by
+    simp only [← h, Matrix.mul_assoc, Units.mul_inv_cancel_left, ← Matrix.mul_assoc B K, hBK,
+      Matrix.one_mul, ← star_mul, Units.inv_mul, star_one]
+  rw [← (left_inv_eq_right_inv (mul_eq_one_comm.mp hDD') hX).symm]
+  simp [Matrix.transpose_mul, Matrix.mul_assoc, star_eq_conjTranspose,
+    conjTranspose_transpose_eq_transpose_conjTranspose]
+
 /-- Inverse transpose is an involution. -/
 @[simp]
 theorem inverseTranspose_inverseTranspose (g : GL n A) :
@@ -88,6 +121,19 @@ theorem unop_transposeMulEquiv_eq_inverseTranspose_inv {R : Type*} [CommRing R] 
     (transposeMulEquiv n g).unop = inverseTranspose g⁻¹ :=
   Units.ext <| by rw [coe_unop_transposeMulEquiv, coe_inverseTranspose, inv_inv]
 
+/-- The inverse of the inverse transpose of `g` is the transpose of `g`. -/
+theorem coe_inv_inverseTranspose (g : GL n A) :
+    (((inverseTranspose g)⁻¹ : GL n A) : Matrix n n A) = (g : Matrix n n A)ᵀ := by
+  rw [← map_inv, coe_inverseTranspose, inv_inv]
+
+/-- An invertible matrix is symmetric exactly when the inverse transpose of its inverse, which is
+its transpose, is the matrix itself. -/
+theorem inverseTranspose_inv_eq_iff_isSymm {g : GL n A} :
+    inverseTranspose g⁻¹ = g ↔ (g : Matrix n n A).IsSymm := by
+  rw [Units.ext_iff, coe_inverseTranspose, inv_inv]
+  -- `Matrix.IsSymm g` is by definition `gᵀ = g`
+  rfl
+
 variable {B : Type*} [CommSemiring B]
 
 /-- Inverse transpose commutes with entrywise application of a semiring homomorphism. -/
@@ -98,7 +144,50 @@ theorem map_inverseTranspose (f : A →+* B) (g : GL n A) :
   apply Units.ext
   simp [coe_inverseTranspose, ← map_inv, Matrix.transpose_map]
 
+/-- An invertible matrix over a commutative ring `S` comes from a subring `s` exactly when its
+inverse transpose does: both conditions ask that the entries of `g` and of `g⁻¹` lie in `s`. -/
+theorem inverseTranspose_mem_range_map_subtype_iff {S : Type*} [CommRing S] (s : Subring S)
+    {g : GL n S} :
+    inverseTranspose g ∈ (map (n := n) s.subtype).range ↔ g ∈ (map (n := n) s.subtype).range := by
+  simp only [mem_range_map_subtype_iff, ← map_inv, coe_inverseTranspose, inv_inv,
+    transpose_apply]
+  exact ⟨fun h ↦ ⟨fun i j ↦ h.2 j i, fun i j ↦ h.1 j i⟩,
+    fun h ↦ ⟨fun i j ↦ h.2 j i, fun i j ↦ h.1 j i⟩⟩
+
+/-- If every chosen representative of a left coset of `GLₙ(s)` in `GLₙ(S)` is symmetric, then the
+inverses of the representatives visit each left coset exactly once. -/
+theorem bijective_coe_inv_of_isSymm {S : Type*} [CommRing S] {s : Subring S}
+    {r : GL n S ⧸ (map (n := n) s.subtype).range → GL n S} (hr : ∀ q, (r q : _ ⧸ _) = q)
+    (hs : ∀ q, (r q : Matrix n n S).IsSymm) :
+    Function.Bijective fun q ↦ (((r q)⁻¹ : GL n S) : GL n S ⧸ (map (n := n) s.subtype).range) := by
+  -- inverse transpose permutes the left cosets of `GLₙ(s)`
+  have heq (g h : GL n S) : (inverseTranspose g : GL n S ⧸ (map (n := n) s.subtype).range) =
+      inverseTranspose h ↔ (g : GL n S ⧸ (map (n := n) s.subtype).range) = h := by
+    simp only [QuotientGroup.eq, ← map_inv, ← map_mul, inverseTranspose_mem_range_map_subtype_iff]
+  have hinv (q) : inverseTranspose (r q) = (r q)⁻¹ :=
+    inv_eq_iff_eq_inv.mp (by rw [← map_inv, inverseTranspose_inv_eq_iff_isSymm.mpr (hs q)])
+  refine ⟨fun p q hpq ↦ ?_, fun q ↦ ⟨inverseTranspose q.out, ?_⟩⟩
+  · rw [← hr p, ← hr q, ← heq, hinv, hinv]
+    exact hpq
+  · have h := (heq (r _) (inverseTranspose q.out)).mpr (hr _)
+    rwa [inverseTranspose_inverseTranspose, QuotientGroup.out_eq', hinv] at h
+
 end Matrix.GeneralLinearGroup
+
+namespace Subgroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*} [CommSemiring A]
+
+open Matrix.GeneralLinearGroup in
+/-- A subgroup of `GL n A` stable under inverse transpose is its own image under it, since inverse
+transpose is an involution. -/
+theorem map_inverseTranspose_eq_self {G : Subgroup (GL n A)}
+    (hG : ∀ g ∈ G, inverseTranspose g ∈ G) : G.map inverseTranspose.toMonoidHom = G := by
+  ext g
+  rw [mem_map_equiv, inverseTranspose_symm]
+  exact ⟨fun h ↦ inverseTranspose_inverseTranspose g ▸ hG _ h, hG g⟩
+
+end Subgroup
 
 namespace TauCeti
 
@@ -155,11 +244,9 @@ variable {R n : Type*} [CommSemiring R] [StarRing R] [Fintype n] [DecidableEq n]
 `unitaryGroupOf S` into `unitaryGroupOf Kᵀ`. -/
 theorem inverseTranspose_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
     {g : GL n R} (hg : g ∈ unitaryGroupOf S) :
-    GeneralLinearGroup.inverseTranspose g ∈ unitaryGroupOf Kᵀ := by
-  have h := mem_unitaryGroupOf_iff.mp (star_inv_mem_unitaryGroupOf hSK hg)
-  rw [mem_unitaryGroupOf_iff]
-  simpa [GeneralLinearGroup.coe_inverseTranspose, Matrix.transpose_mul, Matrix.mul_assoc,
-    star_eq_conjTranspose, conjTranspose_transpose_eq_transpose_conjTranspose] using
-    congrArg Matrix.transpose h
+    GeneralLinearGroup.inverseTranspose g ∈ unitaryGroupOf Kᵀ :=
+  mem_unitaryGroupOf_iff.mpr
+    (GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq g hSK hSK
+      (mem_unitaryGroupOf_iff.mp hg))
 
 end Matrix

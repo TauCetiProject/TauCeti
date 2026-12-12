@@ -52,6 +52,8 @@ singular cohomology. Only a charted space is required for the definitions.
   exactly when it is smooth in a larger open subset.
 * `TauCeti.range_smoothSingularSubcomplexMap_inclusion_ι`: the smooth simplices of an open subset
   are the smooth simplices of a larger open subset lying in it.
+* `TauCeti.smoothSingularSubcomplex_hom_ext`: maps into the smooth singular subcomplex agree when
+  they give the same smooth simplices on `Δⁿ`.
 * `TauCeti.smoothSingularSubcomplexMap`: the induced map of smooth singular subcomplexes.
 * `TauCeti.coe_smoothSingularSubcomplexMap_app`: it acts on underlying singular simplices as the
   map of singular simplicial sets.
@@ -203,7 +205,8 @@ theorem ext {σ τ : SmoothSimplex I M p} (h : ∀ x, σ.toContinuousMap x = τ.
 /-- The smooth singular simplex given by a continuous map on `Δᵖ` that is smooth in the sense of
 maps on arbitrary subsets. -/
 def mk (f : C(fullSimplex p, M)) (hf : ContMDiffOnSubset I ∞ f) : SmoothSimplex I M p :=
-  ⟨((TopCat.of M).toSSetObjEquiv _).symm (f.comp (fullSimplexEquivStdSimplex p).symm),
+  ⟨((TopCat.of M).toSSetObjEquiv _).symm
+      (f.comp (fullSimplexEquivStdSimplex p).symm.toContinuousMap),
     by simpa [mem_smoothSingularSubcomplex_iff, Function.comp_def] using hf⟩
 
 /-- The smooth simplex given by a map on `Δᵖ` induces that map. -/
@@ -398,6 +401,17 @@ theorem δ_one_ofCurve {γ : ℝ → M} (hγ : ContMDiff 𝓘(ℝ, ℝ) I ∞ γ
   Subtype.ext (TauCeti.TopCat.δ_one_simplex₁ _)
 
 end SmoothSimplex
+
+/-- Two maps of simplicial sets into a smooth singular subcomplex are equal if they send every
+`n`-simplex to smooth simplices agreeing on `Δⁿ`. -/
+theorem smoothSingularSubcomplex_hom_ext {X : SSet.{u}}
+    {a b : X ⟶ (smoothSingularSubcomplex I M : SSet.{u})}
+    (h : ∀ (n : ℕ) (x : X _⦋n⦌) (y : fullSimplex n),
+      SmoothSimplex.toContinuousMap (a.app _ x) y = SmoothSimplex.toContinuousMap (b.app _ x) y) :
+    a = b := by
+  ext ⟨k⟩ x
+  induction k using SimplexCategory.rec with | _ n => ?_
+  exact congrArg Subtype.val (SmoothSimplex.ext (h n x))
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} {N : Type u} [TopologicalSpace N] [ChartedSpace H' N]

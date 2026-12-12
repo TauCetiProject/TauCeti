@@ -634,6 +634,13 @@ theorem map_formalW : formalW (W.map φ) = PowerSeries.map φ (formalW W) := by
   · conv_lhs => rw [formalW_wEquation W]
     rw [← map_wEquationRHS W φ, PowerSeries.map_X]
 
+/-- **The series `u(z) = w(z) / z³` commutes with base change.** -/
+@[simp]
+theorem map_formalU : formalU (W.map φ) = PowerSeries.map φ (formalU W) := by
+  have h := map_formalW W φ
+  rw [formalW_eq_X_pow_mul_formalU, formalW_eq_X_pow_mul_formalU] at h
+  exact PowerSeries.X_pow_mul_cancel (k := 3) (by simpa using h)
+
 end BaseChange
 
 end CommRing

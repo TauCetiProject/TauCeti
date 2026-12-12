@@ -235,16 +235,16 @@ a three-dimensional real normed space, with frontier `S`, the kernel of the map
 `TauCeti.SolidTorus.frontierHomeomorph` of `S`. -/
 theorem ker_singularHomologyMap_inclusion_frontier :
     LinearMap.ker (singularHomologyMap ℤ 1 (ContinuousMap.inclusion hSA)) =
-      ℤ ∙ singularHomologyMap ℤ 1 (frontierHomeomorph hE φ hSA hS : C(Circle × Circle, S))
+      ℤ ∙ singularHomologyMap ℤ 1 (frontierHomeomorph hE φ hSA hS).toContinuousMap
         (torusClass 1 0) := by
   set e := frontierHomeomorph hE φ hSA hS
   -- On the boundary torus, the inclusion of `S` into `A` is `φ⁻¹` restricted to `∂D² × S¹`.
-  have hcomp : (ContinuousMap.inclusion hSA).comp (e : C(Circle × Circle, S)) =
-      (φ.symm : C(SolidTorus, A)).comp boundaryInclusionContinuousMap :=
+  have hcomp : (ContinuousMap.inclusion hSA).comp e.toContinuousMap =
+      φ.symm.toContinuousMap.comp boundaryInclusionContinuousMap :=
     ContinuousMap.ext fun q ↦ Subtype.ext (coe_frontierHomeomorph_apply hE φ hSA hS q)
   have hmap (y) : singularHomologyMap ℤ 1 (ContinuousMap.inclusion hSA)
-      (singularHomologyMap ℤ 1 (e : C(Circle × Circle, S)) y) =
-        singularHomologyMap ℤ 1 (φ.symm : C(SolidTorus, A))
+      (singularHomologyMap ℤ 1 e.toContinuousMap y) =
+        singularHomologyMap ℤ 1 φ.symm.toContinuousMap
           (singularHomologyMap ℤ 1 boundaryInclusionContinuousMap y) := by
     rw [← ContinuousMap.singularHomologyMap_comp, hcomp, ContinuousMap.singularHomologyMap_comp]
   ext x
@@ -252,7 +252,7 @@ theorem ker_singularHomologyMap_inclusion_frontier :
   constructor
   · intro hx
     rw [← e.singularHomologyMap_apply_symm_apply x, hmap] at hx
-    have hy : singularHomologyMap ℤ 1 (e.symm : C(S, Circle × Circle)) x ∈
+    have hy : singularHomologyMap ℤ 1 e.symm.toContinuousMap x ∈
         LinearMap.ker (singularHomologyMap ℤ 1 boundaryInclusionContinuousMap) := by
       rw [LinearMap.mem_ker, ← φ.symm.singularHomologyMap_symm_apply_apply
         (singularHomologyMap ℤ 1 boundaryInclusionContinuousMap _), hx, map_zero]

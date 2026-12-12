@@ -42,6 +42,8 @@ alone, and the inverses then converge in `C^n`
 * `TauCeti.tendsto_symm_of_approximatesLinearOn`: partial homeomorphisms approximating one linear
   equivalence with one constant have continuously converging inverses when they converge
   continuously.
+* `Continuous.symm_of_forall_approximatesLinearOn`: a jointly continuous family of homeomorphisms
+  approximating one linear equivalence with one constant has jointly continuous inverses.
 * `TauCeti.exists_openPartialHomeomorph_tendstoContDiffAt_symm`: the inverse function theorem
   with a common domain and `C^n` convergence of the local inverses.
 * `TauCeti.TendstoContDiffAt.symm_of_approximatesLinearOn`: `C^n` convergence (for `n : ℕ∞`) of
@@ -172,6 +174,28 @@ theorem tendsto_symm_of_approximatesLinearOn {e : ι → OpenPartialHomeomorph E
         dist_triangle _ _ _
     _ ≤ _ := by gcongr
 
+/-- **Inverses of a family of maps approximating one linear equivalence.** If the maps `g p` of a
+family of homeomorphisms, jointly continuous in the point and the parameter, all approximate the
+linear equivalence `A` on the whole space with a constant `c < ‖A⁻¹‖₊⁻¹`, then their inverses are
+jointly continuous too. Indeed the `g p` are uniformly antilipschitz, so their inverses converge
+continuously (`TauCeti.tendsto_symm_of_approximatesLinearOn`). -/
+theorem _root_.Continuous.symm_of_forall_approximatesLinearOn {P : Type*} [TopologicalSpace P]
+    {g : P → E ≃ₜ F} (hg : Continuous fun q : E × P ↦ g q.2 q.1) {A : E ≃L[𝕜] F} {c : ℝ≥0}
+    (hgA : ∀ p, ApproximatesLinearOn (g p) (A : E →L[𝕜] F) univ c)
+    (hc : c < ‖(A.symm : F →L[𝕜] E)‖₊⁻¹) :
+    Continuous fun q : F × P ↦ (g q.2).symm q.1 := by
+  refine continuous_iff_continuousAt.2 fun ⟨z₀, p₁⟩ ↦ ?_
+  have hconv : Tendsto (fun q : P × E ↦ g q.1 q.2) (𝓝 p₁ ×ˢ 𝓝 ((g p₁).symm z₀)) (𝓝 z₀) := by
+    simpa only [nhds_prod_eq, Homeomorph.apply_symm_apply] using
+      (show Continuous fun q : P × E ↦ g q.1 q.2 from hg.comp continuous_swap).tendsto
+        (p₁, (g p₁).symm z₀)
+  have h := TauCeti.tendsto_symm_of_approximatesLinearOn (l := 𝓝 p₁)
+    (e := fun p ↦ (g p).toOpenPartialHomeomorph) (e₀ := (g p₁).toOpenPartialHomeomorph)
+    (s := univ) (.inr hc) (.of_forall fun p ↦ ⟨hgA p, subset_univ _⟩) (subset_univ _)
+    (mem_univ _) (.of_forall fun _ ↦ mem_univ _) hconv
+  rw [← nhds_prod_eq] at h
+  exact h.comp (continuous_swap.tendsto (z₀, p₁))
+
 section Existence
 
 variable {𝕜 : Type*} [RCLike 𝕜]
@@ -293,8 +317,8 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm {Φ : ι → E → F
   obtain ⟨ρ, hρ, hρT⟩ := exists_ball_subset_toOpenPartialHomeomorph_target hr hc (Φ₀ x₀)
   have hgood : ∀ᶠ i in l, ContDiffOn 𝕜 n (Φ i) s ∧
       ApproximatesLinearOn (Φ i) (L : E →L[𝕜] F) (ball x₀ r) c ∧ dist (Φ i x₀) (Φ₀ x₀) < ρ := by
-    filter_upwards [hΦ, hΦa, ((hconv x₀ hx₀).tendsto.comp
-      (tendsto_id.prodMk tendsto_const_nhds)).eventually (ball_mem_nhds _ hρ)] with i h1 h2 h3
+    filter_upwards [hΦ, hΦa, (hconv x₀ hx₀).tendsto_apply.eventually (ball_mem_nhds _ hρ)]
+      with i h1 h2 h3
     exact ⟨h1, h2, h3⟩
   -- The good members of the family restrict to the wanted partial homeomorphisms.
   have hgood' : ∀ᶠ i in l, ContDiffOn 𝕜 n (Φ i) s ∧

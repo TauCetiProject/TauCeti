@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Field.Periodic
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Instances.AddCircle.Real
-import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Algebra.Order.Archimedean.Basic
+public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Topology.Instances.AddCircle.Lift
 
 /-!
@@ -34,7 +35,11 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 
 * `TauCeti.apply_add_int_mul_of_apply_add`: a map commuting with the deck translation commutes
   with all of its integer powers; `TauCeti.apply_add_int_mul_of_apply_add_on_line` is the version
-  along a single horizontal line.
+  along a single horizontal line, and `TauCeti.apply_add_intCast_of_apply_add_on_band` and
+  `TauCeti.symm_apply_add_intCast_of_apply_add_on_band` the versions on a band `ℝ × J` of the
+  plane, for a map and for the inverse of a homeomorphism.
+* `TauCeti.exists_fst_mem_Ico_apply_eq_self_of_apply_add_on_band`: a fixed point of such a map on
+  a band translates by an integer into `[0, 1) × J`, keeping its image in the annulus.
 * `TauCeti.trans_apply_add_of_apply_add`, `Homeomorph.annulusHomeomorphOfLift_trans`,
   `Homeomorph.annulusHomeomorphOfLift_symm`, `Homeomorph.annulusHomeomorphOfLift_refl`: the
   induced homeomorphism respects composition, inverses and the identity.
@@ -43,6 +48,11 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 * `TauCeti.trans_stripDeck_apply_add_of_apply_add`,
   `Homeomorph.annulusHomeomorphOfLift_trans_stripDeck`: composing with a deck translation preserves
   commuting with the deck translation and does not change the induced homeomorphism.
+* `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for `ℓ > 0` and a continuous such map,
+  a tube lemma uniform in `x`.
+* `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
+  deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
+  itself.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
@@ -77,6 +87,32 @@ theorem apply_add_int_mul_of_apply_add {F : ℝ × Y → ℝ × Y}
     F (x + n * ℓ, y) = ((F (x, y)).1 + n * ℓ, (F (x, y)).2) :=
   apply_add_int_mul_of_apply_add_on_line (fun x ↦ hF (x, y)) n x
 
+/-- A map of the plane commuting with the deck translation `(x, y) ↦ (x + 1, y)` on a band `ℝ × J`
+commutes with every integer translation `(x, y) ↦ (x + k, y)` there. -/
+theorem apply_add_intCast_of_apply_add_on_band {J : Set ℝ} {f : ℝ × ℝ → ℝ × ℝ}
+    (hf : ∀ q ∈ Prod.snd ⁻¹' J, f (q + (1, 0)) = f q + (1, 0)) (k : ℤ) {q : ℝ × ℝ}
+    (hq : q ∈ Prod.snd ⁻¹' J) : f (q + ((k : ℝ), 0)) = f q + ((k : ℝ), 0) := by
+  have h := apply_add_int_mul_of_apply_add_on_line (ℓ := 1) (y := q.2)
+    (fun x ↦ by simpa [Prod.ext_iff] using hf (x, q.2) hq) k q.1
+  rw [mul_one] at h
+  rw [show q + ((k : ℝ), 0) = (q.1 + k, q.2) by ext <;> simp, h]
+  ext <;> simp
+
+/-- A fixed point `p` in a band `ℝ × J` of a map of the plane commuting with the deck translation
+`(x, y) ↦ (x + 1, y)` there translates by an integer to a fixed point `p'` with `p'.1 ∈ [0, 1)` and
+the same second coordinate, which has the same image as `p` in the annulus `(ℝ / ℤ) × ℝ`. -/
+theorem exists_fst_mem_Ico_apply_eq_self_of_apply_add_on_band {J : Set ℝ} {f : ℝ × ℝ → ℝ × ℝ}
+    (hf : ∀ q ∈ Prod.snd ⁻¹' J, f (q + (1, 0)) = f q + (1, 0)) {p : ℝ × ℝ}
+    (hp : p ∈ Prod.snd ⁻¹' J) (hfix : f p = p) :
+    ∃ p' : ℝ × ℝ, p'.1 ∈ Ico (0 : ℝ) 1 ∧ p'.2 = p.2 ∧ f p' = p' ∧
+      Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) id p' = Prod.map (↑) id p := by
+  refine ⟨p + (((-⌊p.1⌋ : ℤ) : ℝ), 0), ?_, by simp, ?_, ?_⟩
+  · simp only [Prod.fst_add, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor]
+    exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
+  · rw [apply_add_intCast_of_apply_add_on_band hf _ hp, hfix]
+  · refine Prod.ext ?_ (by simp)
+    exact QuotientAddGroup.mk_add_of_mem _ (AddSubgroup.mem_zmultiples_iff.2 ⟨-⌊p.1⌋, by simp⟩)
+
 /-- For a nonzero period, the first coordinate of a map of the strip commuting with the deck
 translation and continuous along a horizontal line takes every real value along that line. -/
 theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
@@ -98,6 +134,19 @@ theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : �
       constructor <;> linarith [neg_abs_le (z - (F (0, y)).1), le_abs_self (z - (F (0, y)).1)])
   exact ⟨x, hx⟩
 
+/-- For a nonzero period, a map of the strip commuting with the deck translation, continuous along
+the horizontal line at height `y` and mapping that line into itself, maps it onto itself. -/
+theorem image_setOf_snd_eq_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {y : Y}
+    (hc : Continuous fun x : ℝ => (F (x, y)).1) (hy : ∀ x : ℝ, (F (x, y)).2 = y) :
+    F '' {p | p.2 = y} = {p | p.2 = y} := by
+  refine Subset.antisymm (image_subset_iff.2 fun p hp ↦ ?_) fun q hq ↦ ?_
+  · obtain ⟨x, y'⟩ := p
+    simp only [mem_ofPred_eq, mem_preimage] at hp ⊢
+    exact hp ▸ hy x
+  · obtain ⟨x, hx⟩ := surjective_fst_apply_of_apply_add hℓ hF hc q.1
+    exact ⟨(x, y), rfl, Prod.ext hx ((hy x).trans hq.symm)⟩
+
 /-- For a map `F` of the strip commuting with the deck translation and a fixed height `y`, the
 function of `x : ℝ` sending `x` to `F (x, y)` with its first coordinate reduced modulo `ℓ` is
 `ℓ`-periodic. -/
@@ -116,6 +165,14 @@ theorem symm_apply_add_of_apply_add {F : ℝ × Y ≃ₜ ℝ × Y}
     F.symm (p.1 + ℓ, p.2) = ((F.symm p).1 + ℓ, (F.symm p).2) := by
   apply F.injective
   rw [F.apply_symm_apply, hF, F.apply_symm_apply]
+
+/-- The inverse of a homeomorphism of the plane commuting with the deck translation on a band
+`ℝ × J` commutes with every integer translation at the points it sends into `ℝ × J`. -/
+theorem symm_apply_add_intCast_of_apply_add_on_band {J : Set ℝ} {e : ℝ × ℝ ≃ₜ ℝ × ℝ}
+    (he : ∀ q ∈ Prod.snd ⁻¹' J, e (q + (1, 0)) = e q + (1, 0)) (k : ℤ) {q : ℝ × ℝ}
+    (hq : e.symm q ∈ Prod.snd ⁻¹' J) : e.symm (q + ((k : ℝ), 0)) = e.symm q + ((k : ℝ), 0) := by
+  rw [Homeomorph.symm_apply_eq, apply_add_intCast_of_apply_add_on_band he k hq,
+    Homeomorph.apply_symm_apply]
 
 variable (ℓ) in
 /-- The deck translation `(x, y) ↦ (x + m ℓ, y)` of the strip `ℝ × Y`. -/
@@ -195,17 +252,24 @@ theorem snd_symm_apply_of_mapsTo_line {F : ℝ × Y ≃ₜ ℝ × Y} (hℓ : ℓ
   obtain ⟨x', hx'⟩ := surjective_fst_apply_of_apply_add hℓ hF (y := y) (by fun_prop) x
   rw [show (x, y) = F (x', y) from Prod.ext hx'.symm (hy x').symm, F.symm_apply_apply]
 
-/-- A continuous map of the strip commuting with the deck translation induces a continuous map
-of the strip quotient. -/
-private theorem continuous_lift_periodic_coe_apply {G : ℝ × Y → ℝ × Y}
-    (hG : ∀ p : ℝ × Y, G (p.1 + ℓ, p.2) = ((G p).1 + ℓ, (G p).2)) (hc : Continuous G) :
-    Continuous fun z : AddCircle ℓ × Y => (periodic_coe_apply_of_apply_add hG z.2).lift z.1 := by
-  rw [← (QuotientAddGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
-  have : (fun z : AddCircle ℓ × Y => (periodic_coe_apply_of_apply_add hG z.2).lift z.1) ∘
-      Prod.map QuotientAddGroup.mk id = Prod.map ((↑) : ℝ → AddCircle ℓ) id ∘ G := by
-    ext p <;> simp
-  rw [this]
-  exact (continuous_quotient_mk'.prodMap continuous_id).comp hc
+open Filter Topology in
+/-- **Tube lemma for maps commuting with the deck translation.** For a positive period and a
+continuous map `F` of the strip commuting with the deck translation, if the image of the horizontal
+line at height `y₀` has all its heights in an open set `U`, then so does the image of every
+horizontal line at a height close enough to `y₀`, uniformly in `x`. By periodicity
+(`Function.Periodic.exists_mem_Ico₀`) it suffices to treat `x` in the compact period `[0, ℓ]`. -/
+theorem eventually_forall_snd_apply_mem_of_apply_add {F : ℝ × Y → ℝ × Y} (hFc : Continuous F)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (hℓ : 0 < ℓ) {y₀ : Y}
+    {U : Set Y} (hU : IsOpen U) (h : ∀ x, (F (x, y₀)).2 ∈ U) :
+    ∀ᶠ y in 𝓝 y₀, ∀ x, (F (x, y)).2 ∈ U := by
+  have hgc : Continuous fun z : Y × ℝ => (F (z.2, z.1)).2 := by fun_prop
+  have hev : ∀ᶠ y in 𝓝 y₀, ∀ x ∈ Icc 0 ℓ, (F (x, y)).2 ∈ U :=
+    isCompact_Icc.eventually_forall_of_forall_eventually fun x _ =>
+      (hgc.tendsto (y₀, x)).eventually_mem (hU.mem_nhds (h x))
+  filter_upwards [hev] with y hy x
+  have hp : Function.Periodic (fun x => (F (x, y)).2) ℓ := fun x => by simp [hF (x, y)]
+  obtain ⟨x', hx', hx⟩ := hp.exists_mem_Ico₀ hℓ x
+  exact hx ▸ hy x' (Ico_subset_Icc_self hx')
 
 end TauCeti
 
@@ -221,19 +285,21 @@ of `(x, y)` to the class of `F (x, y)` (`Homeomorph.annulusHomeomorphOfLift_coe`
 def annulusHomeomorphOfLift (F : ℝ × Y ≃ₜ ℝ × Y)
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) :
     AddCircle ℓ × Y ≃ₜ AddCircle ℓ × Y where
-  toFun z := (periodic_coe_apply_of_apply_add hF z.2).lift z.1
-  invFun z := (periodic_coe_apply_of_apply_add (symm_apply_add_of_apply_add hF) z.2).lift z.1
+  toFun := AddCircle.liftProd (fun x y ↦ Prod.map ((↑) : ℝ → AddCircle ℓ) id (F (x, y)))
+    (by have := F.continuous; fun_prop) (periodic_coe_apply_of_apply_add hF)
+  invFun := AddCircle.liftProd (fun x y ↦ Prod.map ((↑) : ℝ → AddCircle ℓ) id (F.symm (x, y)))
+    (by have := F.symm.continuous; fun_prop)
+    (periodic_coe_apply_of_apply_add (symm_apply_add_of_apply_add hF))
   left_inv := by
     rintro ⟨θ, y⟩
     induction θ using QuotientAddGroup.induction_on with | H x => ?_
-    simp
+    simp [Prod.map]
   right_inv := by
     rintro ⟨θ, y⟩
     induction θ using QuotientAddGroup.induction_on with | H x => ?_
-    simp
-  continuous_toFun := continuous_lift_periodic_coe_apply hF F.continuous
-  continuous_invFun :=
-    continuous_lift_periodic_coe_apply (symm_apply_add_of_apply_add hF) F.symm.continuous
+    simp [Prod.map]
+  continuous_toFun := ContinuousMap.continuous _
+  continuous_invFun := ContinuousMap.continuous _
 
 variable {F : ℝ × Y ≃ₜ ℝ × Y}
 
@@ -244,7 +310,7 @@ theorem annulusHomeomorphOfLift_coe
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (x : ℝ) (y : Y) :
     F.annulusHomeomorphOfLift hF ((x : AddCircle ℓ), y) =
       (((F (x, y)).1 : AddCircle ℓ), (F (x, y)).2) :=
-  (rfl)
+  AddCircle.liftProd_coe _ _ _ x y
 
 /-- The inverse of the induced homeomorphism of the strip quotient is induced by the inverse of
 `F`. Simp normalizes the inverse with `Homeomorph.annulusHomeomorphOfLift_symm` instead. -/
@@ -252,7 +318,7 @@ theorem annulusHomeomorphOfLift_symm_coe
     (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) (x : ℝ) (y : Y) :
     (F.annulusHomeomorphOfLift hF).symm ((x : AddCircle ℓ), y) =
       (((F.symm (x, y)).1 : AddCircle ℓ), (F.symm (x, y)).2) :=
-  (rfl)
+  AddCircle.liftProd_coe _ _ _ x y
 
 /-- The induced homeomorphism of the strip quotient is the only homeomorphism `H` of the strip
 quotient sending the class of `(x, y)` to the class of `F (x, y)`. -/

@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Blowup
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.Model.Sections
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
-import TauCeti.AlgebraicGeometry.Blowup.Separation
+import TauCeti.AlgebraicGeometry.Blowup.Separation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
@@ -157,17 +158,13 @@ theorem range_extendSection_blowup (M : Model R K C toK) [M.IsProper]
   refine closure_minimal ?_ ((M.blowup I hC).extendSection r hr).isClosedEmbedding.isClosed_range
   rintro z ⟨⟨y, hy⟩, hz⟩
   -- The blowup morphism is injective over the complement of the centre.
-  have hinj : Set.InjOn I.blowupToBase (I.blowupToBase ⁻¹ᵁ I.support.compl) := by
-    intro a ha b hb hab
-    let a' : (I.blowupToBase ⁻¹ᵁ I.support.compl).toScheme := ⟨a, ha⟩
-    let b' : (I.blowupToBase ⁻¹ᵁ I.support.compl).toScheme := ⟨b, hb⟩
-    exact congrArg Subtype.val ((I.blowupToBase ∣_ I.support.compl).isOpenEmbedding.injective
-      (a₁ := a') (a₂ := b') (Subtype.ext ((morphismRestrict_base_coe _ _ a').trans
-        (hab.trans (morphismRestrict_base_coe _ _ b').symm))))
-  rw [Scheme.Hom.coe_preimage, TopologicalSpace.Closeds.coe_compl] at hinj
-  refine ⟨y, hinj ?_ hz (by rw [extendSection_blowupToBase_apply, hy])⟩
+  have hle : I.support.compl ≤ I.blowupToBase.isoLocus :=
+    I.blowupToBase.le_isoLocus_iff.mpr inferInstance
+  have hz' : I.blowupToBase z ∈ (I.blowupToBase.isoLocus : Set M.total) := hle hz
+  refine ⟨y, I.blowupToBase.injOn_preimage_isoLocus ?_ hz'
+    (by rw [extendSection_blowupToBase_apply, hy])⟩
   rw [Set.mem_preimage, extendSection_blowupToBase_apply, hy]
-  exact hz
+  exact hz'
 
 /-- **Blowing up the intersection separates the extensions of two distinct rational points.** On
 the blowup of a proper model along `ker σ_p ⊔ ker σ_q`, the extensions of the distinct rational

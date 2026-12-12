@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 import Mathlib.Probability.Kernel.Composition.Lemmas
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # Operations on the base of a composition-product
@@ -31,6 +32,8 @@ kernel masses of the vertical sections.
   given `f` under `μ`, then forgetting `g` in `μ ⊗ₘ η.comap (f, g)` averages `η` over `κ`.
 * `ProbabilityTheory.Kernel.comap_compProd` — pulling back the input of `κ ⊗ₖ η` pulls back the
   input of both factors.
+* `ProbabilityTheory.Kernel.comap_compProd_comap_snd` — when `η` reads only the output of `κ`,
+  pulling back the input of `κ ⊗ₖ η.comap Prod.snd` pulls back the input of `κ` alone.
 * `MeasureTheory.Measure.compProd_comap_map` — pushing a kernel forward along `g` before pulling
   its input back along `f` pushes the composition-product forward along `Prod.map id g`.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
@@ -39,6 +42,13 @@ kernel masses of the vertical sections.
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
+  as soon as `κ s` has mass one for `μ`-almost every `s`.
+* `MeasureTheory.Measure.measureReal_compProd_singleton` and
+  `MeasureTheory.Measure.measureReal_compProd_prod` — on finite spaces, `μ ⊗ₘ κ` gives the pair
+  `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
+* `MeasureTheory.Measure.ae_compProd_measure_singleton_ne_zero` — on a countable space with
+  measurable singletons, `μ ⊗ₘ κ`-almost every `(x, z)` has `κ x {z} ≠ 0`.
 * `ProbabilityTheory.Kernel.fst_const` — the first marginal of a constant kernel is the constant
   kernel of the first marginal.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
@@ -64,6 +74,17 @@ theorem comap_compProd (κ : Kernel α β) [IsSFiniteKernel κ] (η : Kernel (α
   ext x s hs
   rw [comap_apply, compProd_apply hs, compProd_apply hs]
   simp [comap_apply]
+
+/-- Pulling back the input of `κ ⊗ₖ η.comap Prod.snd`, whose second factor reads only the output of
+`κ`, pulls back the input of `κ` alone. -/
+theorem comap_compProd_comap_snd (κ : Kernel α β) [IsSFiniteKernel κ] (η : Kernel β γ)
+    [IsSFiniteKernel η] {f : δ → α} (hf : Measurable f) :
+    (κ ⊗ₖ η.comap Prod.snd measurable_snd).comap f hf =
+      κ.comap f hf ⊗ₖ η.comap Prod.snd measurable_snd := by
+  rw [comap_compProd]
+  -- `(η.comap Prod.snd).comap (Prod.map f id)` reads the second component, so it is
+  -- definitionally `η.comap Prod.snd`.
+  rfl
 
 /-- Pulling back the input of a kernel commutes with forgetting the first output coordinate. -/
 @[simp]
@@ -174,6 +195,42 @@ theorem map_fst_restrict_compProd_eq_withDensity (μ : Measure W) [SFinite μ]
     withDensity_apply _ hs, ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage_preimage, hx]
+
+/-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
+theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
+    [IsSFiniteKernel κ] (hκ : ∀ᵐ s ∂μ, κ s Set.univ = 1) :
+    (μ ⊗ₘ κ).fst = μ := by
+  have h := map_fst_restrict_compProd_eq_withDensity μ κ MeasurableSet.univ
+  rw [restrict_univ] at h
+  simp_rw [Set.preimage_univ] at h
+  rw [fst, h]
+  exact (withDensity_congr_ae hκ).trans withDensity_one
+
+/-- The composition-product `μ ⊗ₘ κ` gives the pair `(x, y)` the mass `μ {x} κ x {y}`. -/
+theorem measureReal_compProd_singleton [MeasurableSingletonClass W] [MeasurableSingletonClass Z]
+    {μ : Measure W} [SFinite μ] {κ : Kernel W Z} [IsSFiniteKernel κ] (x : W) (y : Z) :
+    (μ ⊗ₘ κ).real {(x, y)} = μ.real {x} * (κ x).real {y} := by
+  rw [← Set.singleton_prod_singleton, measureReal_def,
+    compProd_apply_prod (measurableSet_singleton x) (measurableSet_singleton y),
+    lintegral_singleton, ENNReal.toReal_mul, mul_comm, measureReal_def, measureReal_def]
+
+/-- On finite spaces, the mass of a rectangle `A ×ˢ B` under `μ ⊗ₘ κ` is the sum of the masses
+`μ {x} κ x {y}` over the pairs with `x ∈ A` and `y ∈ B`. -/
+theorem measureReal_compProd_prod [Fintype W] [Fintype Z] [MeasurableSingletonClass W]
+    [MeasurableSingletonClass Z] {μ : Measure W} [IsFiniteMeasure μ] {κ : Kernel W Z}
+    [IsFiniteKernel κ] (A : Set W) (B : Set Z) :
+    (μ ⊗ₘ κ).real (A ×ˢ B) =
+      ∑ x, ∑ y, A.indicator 1 x * B.indicator 1 y * (μ.real {x} * (κ x).real {y}) := by
+  rw [measureReal_eq_sum_indicator_one_mul, Fintype.sum_prod_type]
+  simp only [Set.indicator_prod_one, measureReal_compProd_singleton]
+
+/-- On a countable space with measurable singletons, almost every point `(x, z)` of a
+composition-product `μ ⊗ₘ κ` is an atom of the kernel row `κ x`: `κ x {z} ≠ 0`. -/
+theorem ae_compProd_measure_singleton_ne_zero [Countable Z] [MeasurableSingletonClass Z]
+    (μ : Measure W) (κ : Kernel W Z) : ∀ᵐ p ∂(μ ⊗ₘ κ), κ p.1 {p.2} ≠ 0 := by
+  refine ae_compProd_of_ae_ae ?_ (ae_of_all _ fun _ ↦ ae_iff_of_countable.2 fun _ ↦ id)
+  exact (measurableSet_eq_fun (measurable_from_prod_countable_left fun z ↦
+    κ.measurable_coe (measurableSet_singleton z)) measurable_const).compl
 
 end MeasureTheory.Measure
 

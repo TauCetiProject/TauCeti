@@ -475,11 +475,11 @@ theorem mpullback_mul_circleAngularForm_apply {f g : M → Circle} {x : M}
   have huf : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ (f y : ℂ)) x := (hcoe (f x)).comp x hf
   have hug : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun y ↦ (g y : ℂ)) x := (hcoe (g x)).comp x hg
   ext v
-  rw [mpullback_circleAngularForm_apply_eq_im_mlogDeriv hfg, ContinuousAlternatingMap.add_apply,
+  rw [mpullback_circleAngularForm_apply_eq_im_mlogDeriv hfg, _root_.add_apply,
     mpullback_circleAngularForm_apply_eq_im_mlogDeriv hf,
     mpullback_circleAngularForm_apply_eq_im_mlogDeriv hg]
   have hmul := mlogDeriv_mul huf hug (Circle.coe_ne_zero (f x)) (Circle.coe_ne_zero (g x))
-  simpa only [Pi.mul_def, Circle.coe_mul, ContinuousAlternatingMap.add_apply,
+  simpa only [Pi.mul_def, Circle.coe_mul, _root_.add_apply,
     Complex.add_im] using congrArg (fun η ↦ (η v).im) hmul
 
 /-- For differentiable maps `f, g : M → Circle`, `(f * g)^* dθ = f^* dθ + g^* dθ`. -/
@@ -714,7 +714,7 @@ theorem mpullback_toCircle_circleAngularForm :
   funext t
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   rw [mpullback_apply, ((hasFDerivAt_id t).const_mul c).hasMFDerivAt.mfderiv, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, mextDeriv_ofFunction_id_apply,
+    _root_.smul_apply, mextDeriv_ofFunction_id_apply,
     mextDeriv_ofFunction_id_apply]
   -- Tangent vectors of `ℝ` are real numbers, on which `c • id` acts by multiplication by `c`.
   rfl
@@ -740,7 +740,7 @@ theorem isOrientationPreservingAt_toCircle (x : AddCircle p) :
   rw [orientation_eq_orientationAt_circleOrientation_iff, ← funext hb, ← mpullback_apply,
     coe_diffeomorphCircle, mpullback_toCircle_circleAngularForm]
   -- The time form takes the value `1` on the basis vector `1`.
-  simp only [Pi.smul_apply, ContinuousAlternatingMap.smul_apply, timeForm_apply]
+  simp only [Pi.smul_apply, _root_.smul_apply, timeForm_apply]
   exact mul_pos (div_pos Real.two_pi_pos (Fact.out : 0 < p))
     (one_pos.trans_eq (Module.Basis.singleton_apply (Fin 1) ℝ 0).symm)
 

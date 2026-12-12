@@ -8,13 +8,14 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.SiegelParabolic
 -- `PadicInt.toZModPow` occurs in the statements of the `p`-adic specialization.
 public import Mathlib.NumberTheory.Padics.RingHoms
--- `QuotientGroup.quotientKerEquivOfSurjective` gives the quotient `Γ₀ / Γ₁ ≃* GL`.
+-- `QuotientGroup.quotientKerEquivOfSurjective` gives the quotients `Γ₀ / Γ₁` and `Γ₀ / Γ`.
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 -- Non-public, used only in the proofs: blocks of the identity and of entrywise images, the Levi
 -- embedding used to lift the upper-left block, lifting invertible matrices along a local ring
--- hom, and the locality of truncation modulo `p ^ m`.
+-- hom, the kernel of entrywise reduction, and the locality of truncation modulo `p ^ m`.
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -48,10 +49,22 @@ Hence `Γ₁(f)` is normal in `Γ₀(f)`; when `f` is surjective and reflects un
 Γ₀(f) / Γ₁(f) ≃* GL l S        (TauCeti.GSp.Gamma0.quotientGamma1EquivGL).
 ```
 
-The kernel `Γ(f)` is normal in `GSp(l ⊕ l, R)`. The multiplier carries each of the three groups
-onto the kernel of `Rˣ → Sˣ` (`TauCeti.GSp.map_multiplier_Gamma0` and its companions), which for
-`ℤ_p` and `m ≥ 1` is `U_m = 1 + pᵐ ℤ_p`; the Siegel cocharacter `diag(1, u)` of a unit
-`u ≡ 1` already lies in `Γ(f)`. A factorization `f' = g ∘ f` gives inclusions of level groups,
+The kernel `Γ(f)` is normal in `GSp(l ⊕ l, R)`. Reduction along `f` carries `Γ₀(f)` into the
+block upper-triangular similitudes over `S` with multiplier `1`, and `Γ₀(f)` is the full preimage
+of that group (`TauCeti.GSp.Gamma0_eq_comap`); the kernel of this reduction is `Γ(f)`. Such a
+similitude has the form `(A AT; 0 (A⁻¹)ᵀ)` with `T` symmetric, so when `f` is surjective and
+reflects units it lifts to the symplectic matrix `(Ã ÃT'; 0 (Ã⁻¹)ᵀ)`, for a lift `Ã` of `A` and a
+symmetric lift `T'` of `T`. Hence
+
+```text
+Γ₀(f) / Γ(f) ≃* {γ ∈ GSp(l ⊕ l, S) : γ = (∗ ∗; 0 ∗), c(γ) = 1}
+    (TauCeti.GSp.Gamma0.quotientGammaEquiv).
+```
+
+The multiplier carries each of the three groups onto the kernel of `Rˣ → Sˣ`
+(`TauCeti.GSp.map_multiplier_Gamma0` and its companions), which for `ℤ_p` and `m ≥ 1` is
+`U_m = 1 + pᵐ ℤ_p`; the Siegel cocharacter `diag(1, u)` of a unit `u ≡ 1` already lies in
+`Γ(f)`. A factorization `f' = g ∘ f` gives inclusions of level groups,
 which for `ℤ_p` is monotonicity in the depth `m`; at depth `m = 0` all three groups are the
 whole group.
 
@@ -60,16 +73,25 @@ whole group.
 * `TauCeti.GSp.Gamma`, `TauCeti.GSp.Gamma1`, `TauCeti.GSp.Gamma0`: the level subgroups.
 * `TauCeti.GSp.Gamma0.upperLeftHom`: the upper-left block of the reduction, on `Γ₀(f)`.
 * `TauCeti.GSp.Gamma0.quotientGamma1EquivGL`: the isomorphism `Γ₀(f) / Γ₁(f) ≃* GL l S`.
+* `TauCeti.GSp.Gamma0.reduction`: the reduction of `Γ₀(f)` to the similitude-one Siegel parabolic
+  over `S`.
+* `TauCeti.GSp.Gamma0.quotientGammaEquiv`: the isomorphism of `Γ₀(f) / Γ(f)` with the
+  similitude-one Siegel parabolic over `S`; `TauCeti.GSp.Gamma0.quotientGammaEquivZModPow` is its
+  specialization to reduction modulo `pᵐ`.
 
 ## Main results
 
 * `TauCeti.GSp.mem_Gamma_iff`, `TauCeti.GSp.mem_Gamma1_iff`, `TauCeti.GSp.mem_Gamma0_iff`: the
-  congruence conditions.
+  congruence conditions; `TauCeti.GSp.mem_Gamma_iff_forall_sub_one_mem_ker` restates the first
+  through the kernel of `f`.
 * `TauCeti.GSp.Gamma_le_Gamma1`, `TauCeti.GSp.Gamma1_le_Gamma0`: `Γ(f) ⊆ Γ₁(f) ⊆ Γ₀(f)`.
 * `TauCeti.GSp.Gamma.normal`, `TauCeti.GSp.Gamma0.normal_Gamma1`: the two normalities.
 * `TauCeti.GSp.Gamma0.mem_ker_upperLeftHom_iff`: the kernel of the upper-left block on `Γ₀(f)`
   consists of the elements whose reduction has upper-left block `1`.
 * `TauCeti.GSp.Gamma0.ker_upperLeftHom`: the kernel of the upper-left block on `Γ₀(f)` is `Γ₁(f)`.
+* `TauCeti.GSp.Gamma0_eq_comap`: `Γ₀(f)` is the preimage of the similitude-one Siegel parabolic.
+* `TauCeti.GSp.Gamma0.ker_reduction`, `TauCeti.GSp.Gamma0.reduction_surjective`: the reduction of
+  `Γ₀(f)` has kernel `Γ(f)`, and is surjective when `f` is surjective and reflects units.
 * `TauCeti.GSp.map_multiplier_Gamma`, `TauCeti.GSp.map_multiplier_Gamma1`,
   `TauCeti.GSp.map_multiplier_Gamma0`: the multiplier images.
 * `TauCeti.GSp.Gamma_toZModPow_le`, `TauCeti.GSp.Gamma1_toZModPow_le`,
@@ -109,6 +131,14 @@ variable {l}
 theorem mem_Gamma_iff {f : R →+* S} {M : GSp l R} :
     M ∈ Gamma l f ↔ ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).map f = 1 := by
   simp [Gamma, ← Subtype.coe_inj, Units.ext_iff]
+
+/-- Membership in `Γ(f)` depends only on the kernel of `f`: every entry of `γ - 1` lies in it. -/
+theorem mem_Gamma_iff_forall_sub_one_mem_ker {f : R →+* S} {M : GSp l R} :
+    M ∈ Gamma l f ↔
+      ∀ i j, (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) - 1) i j ∈ RingHom.ker f := by
+  rw [mem_Gamma_iff, ← Matrix.GeneralLinearGroup.mem_ker_map_iff, MonoidHom.mem_ker,
+    Units.ext_iff]
+  simp
 
 /-- `Γ(f)` is normal, as a kernel. -/
 instance Gamma.normal (f : R →+* S) : (Gamma l f).Normal :=
@@ -309,6 +339,98 @@ theorem Gamma1_le_of_comp {T : Type*} [CommRing T] {f : R →+* S} {f' : R →+*
   subst h
   simp [← Matrix.map_map, h₁₁, h₂₁, h₂₂]
 
+/-! ### The quotient `Γ₀(f) / Γ(f)` -/
+
+/-- **`Γ₀(f)` is the preimage of the similitude-one Siegel parabolic**: `γ ∈ Γ₀(f)` exactly when
+its reduction along `f` is block upper-triangular with multiplier `1`. -/
+theorem Gamma0_eq_comap (f : R →+* S) :
+    Gamma0 l f = (siegelParabolic l S ⊓ (multiplier l S).ker).comap (map l f) := by
+  ext M
+  simp [Units.ext_iff, ← toBlocks₂₁_map]
+
+namespace Gamma0
+
+variable (l) in
+/-- The **reduction of `Γ₀(f)`** along `f`, as a group morphism to the block upper-triangular
+similitudes over `S` with multiplier `1`. Its kernel is `Γ(f)`
+(`TauCeti.GSp.Gamma0.ker_reduction`), and it is surjective when `f` is surjective and reflects
+units (`TauCeti.GSp.Gamma0.reduction_surjective`). -/
+noncomputable def reduction (f : R →+* S) :
+    Gamma0 l f →* ↥(siegelParabolic l S ⊓ (multiplier l S).ker) :=
+  ((map l f).domRestrict (Gamma0 l f)).codRestrict _ fun M ↦ (Gamma0_eq_comap f).le M.property
+
+/-- The reduction of `γ ∈ Γ₀(f)` is the image of `γ` along `f`. -/
+@[simp]
+theorem coe_reduction (f : R →+* S) (M : Gamma0 l f) :
+    (reduction l f M : GSp l S) = map l f M :=
+  (rfl)
+
+/-- **The kernel of the reduction of `Γ₀(f)` is `Γ(f)`.** -/
+theorem ker_reduction (f : R →+* S) :
+    (reduction l f).ker = (Gamma l f).subgroupOf (Gamma0 l f) :=
+  (MonoidHom.ker_codRestrict _ _ _).trans (MonoidHom.ker_domRestrict _ _)
+
+/-- **Block upper-triangular similitudes with multiplier `1` lift to `Γ₀(f)`**: when `f` is
+surjective and reflects units, the reduction of `Γ₀(f)` along `f` is surjective. -/
+theorem reduction_surjective {f : R →+* S} [IsLocalHom f] (hf : Function.Surjective f) :
+    Function.Surjective (reduction l f) := by
+  rintro ⟨N, hN⟩
+  obtain ⟨hP, hc⟩ := Subgroup.mem_inf.1 hN
+  -- `N = (A B; 0 D)` is symplectic, so `T = A⁻¹ B` is symmetric and `D = (A⁻¹)ᵀ`.
+  set A := GSp.upperLeftHom l S ⟨N, hP⟩
+  set T := ((A⁻¹ : GL l S) : Matrix l l S) * (N : GL (l ⊕ l) S).val.toBlocks₁₂
+  have hA : (N : GL (l ⊕ l) S).val.toBlocks₁₁ * ((A⁻¹ : GL l S) : Matrix l l S) = 1 := by
+    have h := congrArg Units.val (mul_inv_cancel A)
+    rwa [Units.val_mul, GSp.coe_upperLeftHom, Units.val_one] at h
+  obtain ⟨-, hT, hD⟩ := SymplecticGroup.symm_and_toBlocks₂₂_of_mem_symplecticGroup
+    (GLSymplectic.mem_iff_mem_symplecticGroup.1 ((mem_GLSymplectic_iff N).2 hc)) hA
+  simp only [mem_siegelParabolic_iff.1 hP, Matrix.zero_mul, zero_add] at hD
+  -- Lift `A` to `A'` and `T` entrywise to `T'`, symmetric as `T` is. The lift of `N` is the Levi
+  -- element `diag(A', (A'⁻¹)ᵀ)` times the upper unipotent `(1 T'; 0 1)`.
+  obtain ⟨A', hA'⟩ := Matrix.GeneralLinearGroup.map_surjective _ hf A
+  set T' := T.map (Function.surjInv hf)
+  have hT'f : T'.map f = T := by
+    ext i j
+    simp [T', Function.surjInv_eq hf]
+  set L : GSp l R :=
+    ⟨GLSymplectic.leviHom A', GLSymplectic_le_GSp l R (GLSymplectic.leviHom A').property⟩ *
+      ofSymplecticGroup l R
+        ⟨fromBlocks 1 T' 0 1, SymplecticGroup.fromBlocks_upper_mem (hT.map _).eq⟩
+  have hlevi : Matrix.GeneralLinearGroup.map f (GLSymplectic.leviHom A' : GL (l ⊕ l) R) =
+      GLSymplectic.leviHom A := by
+    rw [← GLSymplectic.coe_map, GLSymplectic.map_leviHom, hA']
+  have hL : map l f L = N := by
+    refine Subtype.ext (Units.ext ?_)
+    have hA₁₁ : (N : GL (l ⊕ l) S).val.toBlocks₁₁ = A := (GSp.coe_upperLeftHom ⟨N, hP⟩).symm
+    have hAT : (A : Matrix l l S) * T = (N : GL (l ⊕ l) S).val.toBlocks₁₂ := by
+      simp [T, ← Matrix.mul_assoc]
+    rw [← fromBlocks_toBlocks (N : GL (l ⊕ l) S).val, hA₁₁, ← hAT, hD,
+      mem_siegelParabolic_iff.1 hP]
+    simp [L, hlevi, fromBlocks_multiply, fromBlocks_map, hT'f]
+  exact ⟨⟨L, (Gamma0_eq_comap f).ge (by rw [Subgroup.mem_comap, hL]; exact hN)⟩, Subtype.ext hL⟩
+
+variable (l) in
+/-- **`Γ₀(f) / Γ(f)` is the similitude-one Siegel parabolic over `S`**: when `f` is surjective and
+reflects units, reduction along `f` identifies `Γ₀(f) / Γ(f)` with the group of block
+upper-triangular similitudes over `S` with multiplier `1`. -/
+noncomputable def quotientGammaEquiv {f : R →+* S} [IsLocalHom f] (hf : Function.Surjective f) :
+    Gamma0 l f ⧸ (Gamma l f).subgroupOf (Gamma0 l f) ≃*
+      ↥(siegelParabolic l S ⊓ (multiplier l S).ker) :=
+  (QuotientGroup.quotientMulEquivOfEq (ker_reduction f).symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _ (reduction_surjective hf))
+
+/-- The isomorphism `Γ₀(f) / Γ(f) ≃*` (similitude-one Siegel parabolic over `S`) sends the class
+of `γ` to its reduction. -/
+@[simp]
+theorem quotientGammaEquiv_mk {f : R →+* S} [IsLocalHom f] (hf : Function.Surjective f)
+    (M : Gamma0 l f) :
+    quotientGammaEquiv l hf (QuotientGroup.mk M) = reduction l f M := by
+  rw [quotientGammaEquiv, MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    QuotientGroup.quotientKerEquivOfSurjective,
+    QuotientGroup.quotientKerEquivOfRightInverse_apply, QuotientGroup.kerLift_mk]
+
+end Gamma0
+
 /-! ### Multiplier images -/
 
 omit [Nonempty l] in
@@ -406,6 +528,26 @@ theorem Gamma0.quotientGamma1EquivGLZModPow_mk (m : ℕ) [NeZero m]
     Gamma0.quotientGamma1EquivGLZModPow l p m (QuotientGroup.mk M) =
       Gamma0.upperLeftHom l (PadicInt.toZModPow m) M :=
   Gamma0.quotientGamma1EquivGL_mk _ M
+
+variable (l p) in
+/-- **`Γ₀(pᵐ) / Γ(pᵐ)` is the similitude-one Siegel parabolic of `GSp_2g(ℤ/pᵐ)`** for `m ≥ 1`:
+reduction modulo `pᵐ` identifies it with the group of block upper-triangular similitudes over
+`ℤ/pᵐ` with multiplier `1`. -/
+noncomputable def Gamma0.quotientGammaEquivZModPow (m : ℕ) [NeZero m] :
+    Gamma0 l (PadicInt.toZModPow (p := p) m) ⧸
+        (Gamma l (PadicInt.toZModPow (p := p) m)).subgroupOf
+          (Gamma0 l (PadicInt.toZModPow (p := p) m)) ≃*
+      ↥(siegelParabolic l (ZMod (p ^ m)) ⊓ (multiplier l (ZMod (p ^ m))).ker) :=
+  Gamma0.quotientGammaEquiv l (ZMod.ringHom_surjective _)
+
+/-- The isomorphism `Γ₀(pᵐ) / Γ(pᵐ) ≃*` (similitude-one Siegel parabolic over `ℤ/pᵐ`) sends the
+class of `γ` to `γ` modulo `pᵐ`. -/
+@[simp]
+theorem Gamma0.quotientGammaEquivZModPow_mk (m : ℕ) [NeZero m]
+    (M : Gamma0 l (PadicInt.toZModPow (p := p) m)) :
+    Gamma0.quotientGammaEquivZModPow l p m (QuotientGroup.mk M) =
+      Gamma0.reduction l (PadicInt.toZModPow m) M :=
+  Gamma0.quotientGammaEquiv_mk _ M
 
 end Padic
 
