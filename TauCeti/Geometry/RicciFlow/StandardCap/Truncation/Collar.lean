@@ -116,10 +116,11 @@ private theorem truncationMetric_inner_of_comp_eq
   have hpoint : truncationMap R (G p) = parametrization ((↑) : sphere (0 : V) 1 → V) (P p) :=
     congrFun hcomp p
   -- The vector-valued derivative lets the composite equality rewrite without tangent casts.
-  rw [hf.truncationMetric_inner, hf.metric_inner, ← mvfderiv_apply_eq_mfderiv_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply, hd u, hd v, hpoint]
-  rw [hf.metric_inner, ← mvfderiv_apply_eq_mfderiv_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply] at hmetric
+  rw [hf.truncationMetric_inner, hf.metric_inner,
+    ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hd u, hd v, hpoint]
+  rw [hf.metric_inner, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hmetric
   exact hmetric
 
 /-- The truncated cap collar metric agrees with the warped polar metric in physical coordinates. -/

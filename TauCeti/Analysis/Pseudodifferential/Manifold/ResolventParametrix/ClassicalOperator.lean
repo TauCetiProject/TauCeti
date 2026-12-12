@@ -210,7 +210,7 @@ private theorem apply_eq_neg_smoothPrincipalSymbol {e : OpenPartialHomeomorph M 
   have hmv : (innerSL ℝ η).comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) e x) =
       (innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) := by
     ext v
-    exact congrArg (innerSL ℝ η) (mvfderiv_apply_eq_mfderiv_apply _ x v).symm
+    exact congrArg (innerSL ℝ η) (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ x v).symm
   rw [e.left_inv hx, hmv, hηξ, hθψ _ hψx] at h
   have h1 := congrArg (fun L : ℂ →L[ℂ] ℂ ↦ L 1) h
   simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one,

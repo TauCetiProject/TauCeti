@@ -327,9 +327,7 @@ theorem exists_eventuallyEq_comp (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F 
     ∃ ψ : (ι → ℝ) → ℝ, ContDiffAt ℝ n ψ (F x) ∧ f =ᶠ[𝓝 x] ψ ∘ F := by
   refine hx.exists_eventuallyEq_comp_of_ker_mfderiv_le ((h.contMDiff x).of_le hn') hf hn ?_
   filter_upwards [h.isOpen_setOf_isRegularPoint.mem_nhds hx, hfF] with y hy hyf
-  intro v hv
-  exact (mvfderiv_apply_eq_mfderiv_apply f y v).symm.trans
-    (LinearMap.mem_ker.1 ((h.ker_mfderiv_le_ker_iff hσ hy f).2 hyf hv))
+  simpa only [TauCeti.ker_mvfderiv] using (h.ker_mfderiv_le_ker_iff hσ hy f).2 hyf
 
 /-- **Functions in involution with an integrable system are functions of its integrals on sets
 with connected fibres.** On a boundaryless manifold, let `U` be an open set of regular points of
@@ -343,8 +341,9 @@ theorem exists_eqOn_comp {U : Set M} (hU : IsOpen U)
     (hconn : ∀ c, IsPreconnected (U ∩ F ⁻¹' {c})) :
     ∃ ψ : (ι → ℝ) → ℝ, Set.EqOn f (ψ ∘ F) U ∧ ∀ y ∈ U, ContDiffAt ℝ n ψ (F y) :=
   exists_eqOn_comp_of_ker_mfderiv_le hU hreg ((h.contMDiff.of_le hn').contMDiffOn) hf hn
-    (fun y hy v hv ↦ (mvfderiv_apply_eq_mfderiv_apply f y v).symm.trans
-      (LinearMap.mem_ker.1 ((h.ker_mfderiv_le_ker_iff hσ (hreg y hy) f).2 (hfF y hy) hv))) hconn
+    (fun y hy ↦ by
+      simpa only [TauCeti.ker_mvfderiv] using
+        (h.ker_mfderiv_le_ker_iff hσ (hreg y hy) f).2 (hfF y hy)) hconn
 
 end Boundaryless
 
@@ -420,7 +419,7 @@ theorem comp_left (h : σ.IsIntegrableSystem F) (hσ : σ.IsNondegenerate) (hU :
       rw [LinearMap.mem_ker] at hv ⊢
       rw [ContinuousLinearMap.coe_coe] at hv ⊢
       refine (mvfderiv_comp_apply_of_differentiableAt hψc hF v).trans ?_
-      rw [mvfderiv_apply_eq_mfderiv_apply, hv]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hv, map_zero]
       exact (fderiv ℝ (fun z ↦ ψ z c) (F x)).map_zero
     exact hσ.poissonBracket_eq_zero_of_ker_le (h.poissonBracket_eq_zero · · x) (hker a)
       (hker b)
