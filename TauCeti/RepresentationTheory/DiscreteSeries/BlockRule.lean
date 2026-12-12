@@ -26,6 +26,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 * `TauCeti.DiscreteSeries.doubledBlock`, `TauCeti.DiscreteSeries.centeredBlock`,
   `TauCeti.DiscreteSeries.shiftedEntry`: doubled symmetric/centered blocks and shifted parameter
   entries.
+* `TauCeti.DiscreteSeries.mem_centeredBlock_iff_exists_lt`: the entries of `centeredBlock e d`
+  are `2 e + d - 1 - 2 b` for the positions `b < d`.
 * `TauCeti.DiscreteSeries.right_matched_or_central_and_left_matched_of_image_eq_union` and
   `TauCeti.DiscreteSeries.image_eq_union_and_signs_of_right_matched_or_central`: finite-set
   criteria relating block insertion and signed matching with central entries.
@@ -112,6 +114,14 @@ theorem shiftedEntry_def {ι : Type*} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i :
   simp only [centeredBlock_def, Finset.mem_image]
   exact ⟨fun ⟨y, hy, hxy⟩ ↦ by rwa [← hxy, add_sub_cancel_left],
     fun hx ↦ ⟨x - 2 * e, hx, add_sub_cancel _ _⟩⟩
+
+/-- The entries of a centred block, indexed by its positions: `y` lies in `centeredBlock e d`
+exactly when `y = 2 e + d - 1 - 2 b` for a position `b < d`. -/
+theorem mem_centeredBlock_iff_exists_lt {e : ℤ} {d : ℕ} {y : ℤ} :
+    y ∈ centeredBlock e d ↔ ∃ b < d, y = 2 * e + d - 1 - 2 * (b : ℤ) := by
+  simp only [centeredBlock_def, doubledBlock_def, Finset.image_image, Finset.mem_image,
+    Finset.mem_range, Function.comp_apply]
+  exact ⟨fun ⟨b, hb, h⟩ ↦ ⟨b, hb, by omega⟩, fun ⟨b, hb, h⟩ ↦ ⟨b, hb, by omega⟩⟩
 
 /-- `centeredBlock e d` has cardinality `d`. -/
 @[simp] theorem card_centeredBlock (e : ℤ) (d : ℕ) : (centeredBlock e d).card = d := by

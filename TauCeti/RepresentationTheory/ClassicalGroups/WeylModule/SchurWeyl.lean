@@ -214,8 +214,9 @@ dimension of the Specht module `S^μ`. -/
 theorem sum_finrank_spechtModule_mul_finrank_weylModuleOfShape (n d : ℕ) :
     ∑ μ : d.Partition, finrank ℚ (spechtModule (R := ℚ) μ) *
         finrank k (weylModuleOfShape k n (ofPartition μ)).toSubmodule = n ^ d := by
-  have h := sum_finrank_spechtModule_mul_char_weylRepOfShape_ofPartition (k := k) (n := n) d 1
-  simp only [Representation.char_one, finrank_tensorPower] at h
-  exact_mod_cast h
+  have h := sum_finrank_spechtModule_mul_char_weylFDRepOfShape_ofPartition (k := k) (n := n) d 1
+  simp only [FDRep.char_one] at h
+  rw [← finrank_tensorPower (R := k)]
+  exact Nat.cast_injective (R := k) (by push_cast; exact h)
 
 end TauCeti

@@ -278,14 +278,11 @@ private theorem gamma_mul_rpow_mul_inv_rpow_neg_one {q : ℝ} (hq : 1 < q) :
     Real.Gamma (1 + 1) * Real.Gamma (q - 1) / Real.Gamma q * (1 / (1 - q⁻¹)) ^ (q - 1) *
       q⁻¹ ^ (-1 : ℝ) = (q / (q - 1)) ^ q := by
   have hq1 : q - 1 ≠ 0 := sub_ne_zero.2 hq.ne'
-  have hΓ : Real.Gamma q = (q - 1) * Real.Gamma (q - 1) := by
-    simpa only [sub_add_cancel] using Real.Gamma_add_one hq1
-  have hΓpos : 0 < Real.Gamma (q - 1) := Real.Gamma_pos_of_pos (sub_pos.2 hq)
   have hr : 1 / (1 - q⁻¹) = q / (q - 1) := by
     field_simp
-  rw [one_add_one_eq_two, Real.Gamma_two, hΓ, hr, Real.rpow_neg_one, inv_inv,
+  rw [gamma_one_add_one_mul_gamma_sub_one_div_gamma hq, hr, Real.rpow_neg_one, inv_inv,
     Real.rpow_sub_one (div_pos (by linarith) (sub_pos.2 hq)).ne']
-  field_simp [hΓpos.ne']
+  field_simp
 
 /-- The weighted strong-type bound for `q`-th powers,
 `∫⁻ (M_u f) ^ q d(μ.withDensity w) ≤ 3 ^ n (q / (q - 1)) ^ q ∫⁻ ‖f‖ₑ ^ q d(μ.withDensity (M_u w))`,
@@ -362,7 +359,7 @@ theorem eLpNorm_uncenteredMaximalFunction_withDensity_le (f : E → F) (w : E �
     exact le_top
   have hf : MemLp f (ENNReal.ofReal p.toReal) μ' := by
     rw [ENNReal.ofReal_toReal hp_top]
-    exact lt_top_iff_ne_top.2 hfin
+    exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 (lt_top_iff_ne_top.2 hfin)
   have hc : (3 ^ ((finrank ℝ E : ℝ) / p.toReal) * (p.toReal / (p.toReal - 1))) ^ p.toReal =
       3 ^ finrank ℝ E * (p.toReal / (p.toReal - 1)) ^ p.toReal := by
     rw [Real.mul_rpow (by positivity) hr.le, ← Real.rpow_mul zero_le_three,

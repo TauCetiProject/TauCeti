@@ -60,7 +60,20 @@ The laws of the two factors combine:
   (`TauCeti.HomologicalOrientation.viterboTwist_eq_torusSign`), so it is trivial exactly when `c`
   vanishes on the torus classes or `2 = 0`
   (`TauCeti.HomologicalOrientation.viterboTwist_eq_one_iff`); for `c = 0`, the case of an
-  orientable spin manifold, it is trivial.
+  orientable spin manifold, it is trivial;
+* it is natural under free loop maps: along the free loop map of `f : P → M` it pulls back to the
+  torus sign of `c ∘ f_*` times the twist of the orientation characters of `M` pulled back along
+  `f` (`TauCeti.RankOneLocalSystem.pullback_map_viterboTwist`).
+
+The Viterbo isomorphism with DG coefficients pairs a DG local system `𝓕` on `𝓛M` with the local
+system `(𝓛π)^*(𝓕 ⊗ η₀)` on the free loops of the cotangent bundle, pulled back along the free loop
+map of the projection `π` (Corollary 4.17 of Barraud–Damian–Humilière–Oancea). Along the constant
+loops of the total space, and for any map `f : P → M` in place of `π`, this transfer is
+`f^*(i_M^* 𝓕 ⊗ o_M)`, naturally in `𝓕`
+(`TauCeti.RankOneLocalSystem.viterboTwistTensorPullbackMapConstMapIso`), since `i_P^* (𝓛f)^* η₀`
+is `f^* o_M` (`TauCeti.RankOneLocalSystem.pullback_constMap_pullback_map_viterboTwist`). This is
+the twisted local system `i_M^* 𝓕 ⊗ o_M` of the zero-energy part of the Viterbo isomorphism, read
+on the cotangent bundle.
 
 The torus sign, and so the twist, is defined for manifolds `M` in the lowest universe.
 
@@ -85,13 +98,18 @@ The torus sign, and so the twist, is defined for manifolds `M` in the lowest uni
 * `TauCeti.RankOneLocalSystem.mapRingHom_viterboTwist`: the twist is compatible with extension of
   coefficients.
 * `TauCeti.RankOneLocalSystem.viterboTwist_add`: `η₀(c + c') = η₀(c) ⊗ σ_{c'}`.
+* `TauCeti.RankOneLocalSystem.pullback_map_viterboTwist`: the twist is natural under free loop
+  maps.
+* `TauCeti.RankOneLocalSystem.pullback_constMap_pullback_map_viterboTwist`,
+  `TauCeti.RankOneLocalSystem.viterboTwistTensorPullbackMapConstMapIso`: along the constant loops,
+  `i_P^* (𝓛f)^* η₀ = f^* o_M` and `i_P^* (𝓛f)^*(𝓕 ⊗ η₀) ≅ f^*(i_M^* 𝓕 ⊗ o_M)`.
 * `TauCeti.HomologicalOrientation.viterboTwist_eq_one_iff`: on an orientable manifold the twist is
   trivial exactly when `c` vanishes on the torus classes or `2 = 0`.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §§1.5 and 4.1.
+  Applications to cotangent bundles*, arXiv:2404.07953, §§1.5 and 4.1, and Corollary 4.17.
 * M. Abouzaid, *Symplectic cohomology and Viterbo's theorem*, in *Free loop spaces in geometry and
   topology*, IRMA Lect. Math. Theor. Phys. 24, EMS (2015), §§5–6.
 -/
@@ -230,6 +248,70 @@ theorem pullback_constMap_viterboTwist (x : M) :
       orientation R hd x := by
   rw [viterboTwist_def, map_mul, pullback_constMap_torusSign,
     pullback_constMap_viterboOrientationTwist, one_mul]
+
+/-! ### Free loop maps and the transfer of local systems -/
+
+/-- **The Viterbo twist is natural under free loop maps**: its pullback along the free loop map of
+`f : P → M` is the torus sign of `c ∘ f_*`, where `f_*` is the push-forward on `H₂(-; ℤ)`, times
+the twist of the orientation characters of `M` pulled back along `f`. -/
+theorem pullback_map_viterboTwist {P : Type} [TopologicalSpace P] (f : C(P, M))
+    {γ : MooreFreeLoopSpace P} {δ : MooreFreeLoopSpace M} (hf : map f γ = δ) :
+    pullback (map f) hf (viterboTwist R hd c δ) =
+      torusSign R (c.comp (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj
+          (ModuleCat.of ℤ ℤ)).map (TopCat.ofHom f)).hom.toAddMonoidHom) γ *
+        freeLoopTwist R (fun p ↦ (orientationCharacter hd (f p)).comp (FundamentalGroup.map f p))
+          γ := by
+  rw [viterboTwist_def, map_mul, pullback_map_torusSign, pullback_map_viterboOrientationTwist]
+
+/-- **Along the constant loops, the Viterbo twist pulled back along a free loop map is the
+pulled-back orientation local system**: `i_P^* (𝓛f)^* η₀ = f^* o_M` for `f : P → M`, where
+`i_P : P → 𝓛P` is the inclusion of the constant loops. For the projection of the cotangent bundle
+of `M`, this is the twist that the transferred local systems carry on the constant loops. -/
+theorem pullback_constMap_pullback_map_viterboTwist {P : Type*} [TopologicalSpace P]
+    (f : C(P, M)) (x : P) :
+    pullback (constMap P) (constMap_apply x)
+        (pullback (map f) (map_const f x) (viterboTwist R hd c (const (f x)))) =
+      pullback f rfl (orientation R hd (f x)) := by
+  rw [pullback_constMap_pullback_map, pullback_constMap_viterboTwist]
+
+open CategoryTheory
+
+universe uM
+
+/-- **The transfer `(𝓛f)^*(𝓕 ⊗ η₀)` along the constant loops**: for a map `f : P → M` and a DG
+local system `𝓕` on `𝓛M`, the DG local system `𝓕 ⊗ η₀` pulled back along the free loop map of `f`
+and then along the constant loops of `P` is `i_M^* 𝓕 ⊗ o_M` pulled back along `f`, naturally in
+`𝓕`. For the projection `π` of the cotangent bundle of `M`, `(𝓛π)^*(𝓕 ⊗ η₀)` is the local system
+on the free loops of the cotangent bundle that the Viterbo isomorphism with DG coefficients pairs
+with `𝓕`, and `i_M^* 𝓕 ⊗ o_M` is the twisted local system of its zero-energy part. -/
+def viterboTwistTensorPullbackMapConstMapIso {P : Type*} [TopologicalSpace P] (f : C(P, M))
+    (x : P) :
+    (viterboTwist R hd c (const (f x))).tensor.{uM} ⋙
+        DGLocalSystem.pullback R (map f) (map_const f x) ⋙
+          DGLocalSystem.pullback R (constMap P) (constMap_apply x) ≅
+      DGLocalSystem.pullback R (constMap M) (constMap_apply (f x)) ⋙
+        (orientation R hd (f x)).tensor ⋙ DGLocalSystem.pullback R f rfl :=
+  tensorPullbackMapConstMapIso f x _ ≪≫ eqToIso (by rw [pullback_constMap_viterboTwist])
+
+/-- The component of `viterboTwistTensorPullbackMapConstMapIso` at `𝓕`. -/
+@[simp]
+theorem viterboTwistTensorPullbackMapConstMapIso_hom_app {P : Type*} [TopologicalSpace P]
+    (f : C(P, M)) (x : P) (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) (const (f x)) R) :
+    (viterboTwistTensorPullbackMapConstMapIso hd c f x).hom.app 𝓕 =
+      (tensorPullbackMapConstMapIso f x _).hom.app 𝓕 ≫
+        eqToHom (by rw [pullback_constMap_viterboTwist]) := by
+  rw [viterboTwistTensorPullbackMapConstMapIso, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom,
+    eqToHom_app]
+
+/-- The component of the inverse of `viterboTwistTensorPullbackMapConstMapIso` at `𝓕`. -/
+@[simp]
+theorem viterboTwistTensorPullbackMapConstMapIso_inv_app {P : Type*} [TopologicalSpace P]
+    (f : C(P, M)) (x : P) (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) (const (f x)) R) :
+    (viterboTwistTensorPullbackMapConstMapIso hd c f x).inv.app 𝓕 =
+      eqToHom (by rw [pullback_constMap_viterboTwist]) ≫
+        (tensorPullbackMapConstMapIso f x _).inv.app 𝓕 := by
+  rw [viterboTwistTensorPullbackMapConstMapIso, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv,
+    eqToHom_app]
 
 end RankOneLocalSystem
 

@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Kernel
 
 /-!
@@ -45,6 +44,9 @@ eigenvalue of `𝓛` exactly in that case.
   without loops, `2` is an eigenvalue of `𝓛` exactly when some connected component of the graph
   of positive weights is bipartite.
 * `TauCeti.WeightedGraph.spectrum_normalizedLaplacian`: both statements together.
+* `TauCeti.WeightedGraph.card_div_le_iSup_eigenvalues_normalizedLaplacian`: for a symmetric
+  matrix without loops and with positive degrees, the largest eigenvalue is at least
+  `n / (n - 1)`.
 
 The proofs are adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean`
 (`spectrum_normalizedLaplacian` and its helpers `dotProduct_mulVec_degree_add`,
@@ -54,7 +56,7 @@ project `lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
 ## References
 
 * F. R. K. Chung, *Spectral Graph Theory*, CBMS Regional Conference Series in Mathematics 92,
-  American Mathematical Society, 1997, Lemma 1.7(v), pp. 6–7.
+  American Mathematical Society, 1997, Lemma 1.7(ii), (v), pp. 6–7.
 * A. Grigor'yan, *Introduction to Analysis on Graphs*, University Lecture Series 71, American
   Mathematical Society, 2018, Theorem 2.7, p. 32.
 -/
@@ -211,5 +213,44 @@ theorem spectrum_normalizedLaplacian (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 <
           ((positiveGraph W).induce c.supp).IsBipartite)) :=
   ⟨fun _ hμ ↦ mem_Icc_of_hasEigenvalue_normalizedLaplacian hW hμ,
     hasEigenvalue_two_normalizedLaplacian_iff hW hdeg⟩
+
+/-- **The largest eigenvalue of the normalized Laplacian.** For a symmetric real matrix `W`
+without loops and with positive degrees on `n` vertices, the largest eigenvalue of `𝓛` is at
+least `n / (n - 1)` (Chung, Lemma 1.7(ii)); the weights need not be nonnegative. The hypotheses
+exclude `n = 1`, and for `n = 0` both sides are `0`. -/
+theorem card_div_le_iSup_eigenvalues_normalizedLaplacian {W : Matrix V V ℝ}
+    (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i) (hloop : ∀ i, W i i = 0) :
+    (Fintype.card V : ℝ) / (Fintype.card V - 1) ≤
+      ⨆ i, (isHermitian_normalizedLaplacian hW).eigenvalues i := by
+  rcases isEmpty_or_nonempty V with hE | ⟨⟨v⟩⟩
+  · simp
+  have hV : 2 ≤ Fintype.card V := by
+    by_contra hlt
+    have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
+    have hv := hdeg v
+    rw [degree_def, Fintype.sum_subsingleton _ v, hloop] at hv
+    exact lt_irrefl _ hv
+  set hA := isHermitian_normalizedLaplacian hW
+  set c := ⨆ i, hA.eigenvalues i
+  -- `𝓛` kills the vector `(√dᵢ)ᵢ`, so `0` is an eigenvalue.
+  obtain ⟨j, hj⟩ : ∃ j, hA.eigenvalues j = 0 := by
+    have hdet := exists_mulVec_eq_zero_iff.1
+      ⟨_, fun h0 ↦ (Real.sqrt_pos.2 (hdeg v)).ne' (congrFun h0 v),
+        normalizedLaplacian_mulVec_sqrt_degree hdeg⟩
+    rw [hA.det_eq_prod_eigenvalues] at hdet
+    simpa [prod_eq_zero_iff] using hdet
+  have hn : (0 : ℝ) < Fintype.card V - 1 := by
+    have : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast hV
+    linarith
+  have hsum : ∑ i, hA.eigenvalues i = Fintype.card V := by
+    simpa [trace_normalizedLaplacian_eq_card hdeg hloop] using hA.trace_eq_sum_eigenvalues.symm
+  rw [div_le_iff₀ hn]
+  calc (Fintype.card V : ℝ) = ∑ i, hA.eigenvalues i := hsum.symm
+    _ ≤ ∑ i, (c - if i = j then c else 0) := sum_le_sum fun i _ ↦ by
+      by_cases hi : i = j
+      · simp [hi, hj]
+      · simpa [hi] using le_ciSup (Set.finite_range hA.eigenvalues).bddAbove i
+    _ = c * (Fintype.card V - 1) := by
+      simp [sum_sub_distrib, sub_mul, mul_comm]
 
 end TauCeti.WeightedGraph

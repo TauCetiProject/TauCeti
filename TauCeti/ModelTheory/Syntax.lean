@@ -17,7 +17,8 @@ language map commutes with relabelling the variables of a term, and a language m
 injective on function symbols acts injectively on terms. Constructor equations for
 `BoundedFormula.constantsVarsEquiv` describe abstraction of constants in finitary formulas, and
 defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
-`BoundedFormula.toFormula` commutes with negation and existential quantification.
+`BoundedFormula.toFormula` commutes with negation and existential quantification, and the
+reindexing of bound variables by `BoundedFormula.liftAt` commutes with adding a bound variable.
 
 ## Main results
 
@@ -61,6 +62,9 @@ defining equations unfold Mathlib's `⊤`, `⊓` and `⊔` on finitary formulas.
 * `FirstOrder.Language.BoundedFormula.toFormula_not`,
   `FirstOrder.Language.BoundedFormula.toFormula_ex`: turning bound positions into free variables
   commutes with negation and existential quantification.
+* `FirstOrder.Language.BoundedFormula.snoc_comp_liftAt_index`: the reindexing of bound variables
+  by `BoundedFormula.liftAt` commutes with appending a new last bound variable, the step used
+  under a quantifier when evaluating a lifted formula.
 -/
 
 public section
@@ -430,6 +434,27 @@ theorem toFormula_ex (φ : L.BoundedFormula α (n + 1)) :
         φ.toFormula).ex := by
   rw [BoundedFormula.ex, toFormula_not, toFormula, toFormula_not, relabel_not]
   rfl
+
+/-- The reindexing of bound variables done by `BoundedFormula.liftAt n' m` under a quantifier:
+when `m ≤ k`, extending an assignment of the `k + n'` lifted bound variables by a value `x` for
+the new last variable and then reading it through the reindexing of `k + 1` variables agrees
+with reading it through the reindexing of `k` variables and then appending `x`. -/
+theorem snoc_comp_liftAt_index {X : Type*} {k n' m : ℕ} (hmk : m ≤ k) (xs : Fin (k + n') → X)
+    (x : X) :
+    (Fin.snoc (α := fun _ ↦ X) xs x ∘ Fin.cast (Nat.add_right_comm k 1 n')) ∘
+        (fun i : Fin (k + 1) ↦ if ↑i < m then Fin.castAdd n' i else Fin.addNat i n') =
+      Fin.snoc (α := fun _ ↦ X)
+        (xs ∘ fun i : Fin k ↦ if ↑i < m then Fin.castAdd n' i else Fin.addNat i n') x := by
+  refine funext (Fin.lastCases ?_ fun i ↦ ?_)
+  · simp only [Function.comp_apply, Fin.val_last, Fin.snoc_last]
+    refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_last _ _)
+    split_ifs with hk
+    · omega
+    · simp
+  · simp only [Function.comp_apply, Fin.snoc_castSucc]
+    refine (congrArg _ (Fin.ext ?_)).trans (Fin.snoc_castSucc _ _ _)
+    simp only [Fin.val_castSucc, Fin.val_cast]
+    split_ifs <;> simp
 
 end BoundedFormula
 

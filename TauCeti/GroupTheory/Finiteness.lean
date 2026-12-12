@@ -366,7 +366,7 @@ theorem AddCommGroup.fg_iff_exists_fin_zmultiplesPiHom_surjective {A : Type*} [A
 homomorphism from `Fin n → ℤ` for some `n : ℕ`. -/
 theorem AddCommGroup.fg_iff_exists_fin_addMonoidHom_surjective {A : Type*} [AddCommGroup A] :
     AddGroup.FG A ↔ ∃ (n : ℕ) (f : (Fin n → ℤ) →+ A), Function.Surjective f := by
-  rw [AddGroup.fg_def, AddSubgroup.fg_iff_exists_fin_addMonoidHom]
+  rw [AddGroup.FG, ← AddSubgroup.isAddFG_top_iff, AddSubgroup.fg_iff_exists_fin_addMonoidHom]
   exact exists_congr fun _ => exists_congr fun _ => AddMonoidHom.range_eq_top
 
 /-- A commutative group is finitely generated if and only if it admits a surjective homomorphism

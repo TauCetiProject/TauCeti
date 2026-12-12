@@ -30,6 +30,12 @@ The constant is sharp. On the region `x 0 < 0 < x 0 + x 1` the gap is `-(x 0 + x
 gradient `(-1, -1)` has length `√2`; so the gap is `K`-Lipschitz only for `√2 ≤ K`, and by
 LipSDP soundness no `ρ < 2` is feasible for any weights.
 
+The second logit of `f` vanishes identically, and `W₂ᵀ W₂` equals the Gram matrix of the row
+`(1, -1)`. So the LipSDP matrix of the full output matrix `W₂` is the per-pair one, the same point
+`ρ = 2`, `t = (2, 1)` is feasible for it, and the whole logit map `f` is `√2`-Lipschitz between
+Euclidean planes. Since the gap is the first logit, which is a `1`-Lipschitz function of the
+logits, `√2` is also the least Lipschitz constant of `f`.
+
 ## Main declarations
 
 * `TauCeti.Examples.LipSDP.schur_eq_diagonal`: the Schur matrix at `ρ = 2`, `t = (2, 1)` is
@@ -40,6 +46,11 @@ LipSDP soundness no `ρ < 2` is feasible for any weights.
 * `TauCeti.Examples.LipSDP.isLeast_setOf_posSemidef_lipSDPMatrix`: `2` is the least feasible
   `ρ`.
 * `TauCeti.Examples.LipSDP.certifiedOn_ball`: the certificate on the ball of radius `1 / √2`.
+* `TauCeti.Examples.LipSDP.posSemidef_lipSDPMatrix_logits`: the point `ρ = 2`, `t = (2, 1)` is
+  feasible for the full output matrix `W₂`.
+* `TauCeti.Examples.LipSDP.lipschitzWith_logits`: the logit map is `√2`-Lipschitz.
+* `TauCeti.Examples.LipSDP.isLeast_setOf_lipschitzWith_logits`: `√2` is its least Lipschitz
+  constant.
 
 ## References
 
@@ -150,5 +161,50 @@ theorem certifiedOn_ball :
   · exact lipschitzWith_gap
   · norm_num [mulVec, dotProduct, Fin.sum_univ_two]
   · norm_num [mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- **A LipSDP certificate for the logits.** For the network with `W₁ = [[1, 0], [1, 1]]` and
+the full output matrix `W₂ = [[1, -1], [0, 0]]`, the point `ρ = 2`, `t = (2, 1)` of the LipSDP
+matrix with the ReLU parameters `α = 0`, `β = 1` is feasible. -/
+theorem posSemidef_lipSDPMatrix_logits :
+    (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] !![(1 : ℝ), -1; 0, 0] 0 1 2 ![2, 1]).PosSemidef := by
+  -- `W₂ᵀ W₂` is the Gram matrix of the row `(1, -1)`, so the LipSDP matrix is the per-pair one.
+  rw [lipSDPMatrix_eq_of_transpose_mul_self_eq (W₂' := replicateRow Unit ![(1 : ℝ), -1])]
+  · exact posSemidef_lipSDPMatrix
+  · rw [eta_fin_two !![(1 : ℝ), -1; 0, 0]ᵀ, mul_fin_two, transpose_replicateRow,
+      ← vecMulVec_eq Unit, eta_fin_two (vecMulVec _ _)]
+    simp [vecMulVec_apply]
+
+/-- **The logits are `√2`-Lipschitz.** The network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
+`W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is `√2`-Lipschitz between Euclidean planes,
+by the LipSDP certificate at `ρ = 2`. -/
+theorem lipschitzWith_logits :
+    LipschitzWith (NNReal.sqrt 2) fun x : EuclideanSpace ℝ (Fin 2) ↦
+      toLp 2 (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q)) := by
+  have h := lipschitzWith_of_posSemidef_lipSDPMatrix slopeRestricted_relu
+    posSemidef_lipSDPMatrix_logits 0 0
+  simpa only [Real.toNNReal_ofNat, add_zero] using h
+
+/-- **No smaller constant for the logits.** If the network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
+`W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is `K`-Lipschitz between Euclidean planes,
+then `√2 ≤ K`. -/
+theorem sqrt_two_le_of_lipschitzWith_logits {K : ℝ≥0}
+    (hK : LipschitzWith K fun x : EuclideanSpace ℝ (Fin 2) ↦
+      toLp 2 (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q))) :
+    NNReal.sqrt 2 ≤ K := by
+  -- The second logit vanishes, so the gap is the first logit, a `1`-Lipschitz function of `f x`.
+  have h := ((LipschitzWith.eval 0).comp (PiLp.lipschitzWith_ofLp 2 _)).comp hK
+  simp only [one_mul] at h
+  refine sqrt_two_le_of_lipschitzWith_gap ?_
+  convert h using 2 with x
+  simp
+
+/-- **The least Lipschitz constant of the logits.** The least `K` for which the network
+`f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is
+`K`-Lipschitz between Euclidean planes is `√2`. -/
+theorem isLeast_setOf_lipschitzWith_logits :
+    IsLeast {K : ℝ≥0 | LipschitzWith K fun x : EuclideanSpace ℝ (Fin 2) ↦
+      toLp 2 (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q))}
+      (NNReal.sqrt 2) :=
+  ⟨lipschitzWith_logits, fun _ ↦ sqrt_two_le_of_lipschitzWith_logits⟩
 
 end TauCeti.Examples.LipSDP

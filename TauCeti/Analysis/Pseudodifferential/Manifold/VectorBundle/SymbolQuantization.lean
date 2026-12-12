@@ -109,6 +109,8 @@ Neumann series.
 * `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt`: a homogeneous family of
   linear maps vanishing at the zero covector is a smooth homogeneous symbol once its cut-off chart
   readings are smooth over the support of the cutoff.
+* `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix`: the same once, near
+  every point, its matrix in the preferred trivializations there is smooth.
 * `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
   `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
   in a chart and trivializations are linear in the symbol.
@@ -574,6 +576,77 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [FiniteDimensional ℂ W] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+
+omit [VectorBundle ℂ V E] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+/-- **Smooth homogeneous symbols from smooth frame matrices.** A family `s` of linear maps
+`s(x, ξ) : E_x → F_x` that vanishes at the zero covector and satisfies `s(x, c ξ) = c ^ m s(x, ξ)`
+for `c > 0` is a smooth positively homogeneous `Hom(E, F)`-valued symbol of degree `m` once, near
+every point `x₀` and in every chart `e` of the maximal atlas, its matrix in the preferred
+trivializations of `E` and `F` at `x₀` is smooth: there is a smooth family `C(y, η) : V → W` over
+the points of `e.target × {η ≠ 0}` lying over a neighbourhood `U` of `x₀` with
+`C(y, η) v = t'ₓ (s(x, ξ) (tₓ⁻¹ v))`, where `x = e⁻¹ y` and `ξ = ⟪η, ·⟫ ∘ de_x`. The readings of
+`s` in any other trivializations differ from this matrix by the smooth transition maps. -/
+theorem mem_sectionHomogeneousCotangentSymbols_of_contDiffOn_frameMatrix
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (h0 : ∀ x, s x 0 = 0)
+    (hhom : ∀ x ξ (c : ℝ), 0 < c → s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ)
+    (hframe : ∀ (x₀ : M) {e : OpenPartialHomeomorph M (CoordinateSpace n)},
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+      ∃ U ∈ 𝓝 x₀, ∃ C : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
+        ContDiffOn ℝ ∞ C ((e.target ∩ e.symm ⁻¹' U) ×ˢ {η | η ≠ 0}) ∧
+        ∀ q ∈ (e.target ∩ e.symm ⁻¹' U) ×ˢ {η | η ≠ 0}, ∀ v,
+          C q v = (trivializationAt W F x₀).continuousLinearMapAt ℂ (e.symm q.1)
+            (s (e.symm q.1) ((innerSL ℝ q.2).comp
+              (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))
+              ((trivializationAt V E x₀).symm (e.symm q.1) v))) :
+    s ∈ sectionHomogeneousCotangentSymbols n V E W F m := by
+  refine mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt h0 hhom
+    fun t _ t' _ g hg hgt v ℓ e he p hp hpg ↦ ?_
+  obtain ⟨U, hU, C, hC, hCs⟩ := hframe (e.symm p.1) he
+  set x₀ := e.symm p.1
+  set t₀ := trivializationAt V E x₀
+  set t₀' := trivializationAt W F x₀
+  -- An open neighbourhood `O'` of `x₀` inside `U` and the base sets of the four trivializations.
+  obtain ⟨O', hO'U, hO'o, hx₀O'⟩ := mem_nhds_iff.1 (Filter.inter_mem hU
+    (((t'.open_baseSet.inter t.open_baseSet).inter
+      (t₀.open_baseSet.inter t₀'.open_baseSet)).mem_nhds
+      ⟨hgt hpg, FiberBundle.mem_baseSet_trivializationAt' _,
+        FiberBundle.mem_baseSet_trivializationAt' _⟩))
+  set O := (e.target ∩ e.symm ⁻¹' O') ×ˢ {η : CoordinateSpace n | η ≠ 0}
+  have hOU : O ⊆ (e.target ∩ e.symm ⁻¹' U) ×ˢ {η | η ≠ 0} :=
+    prod_mono (inter_subset_inter_right _ (preimage_mono fun x hx ↦ (hO'U hx).1)) subset_rfl
+  refine (ContDiffOn.contDiffAt ?_ (((e.isOpen_inter_preimage_symm hO'o).prod isOpen_ne).mem_nhds
+    ⟨⟨hp.1, hx₀O'⟩, hp.2⟩)).contDiffWithinAt
+  -- The transition maps between trivializations are smooth over `O'`.
+  have hsymm := (contMDiffOn_symm_of_mem_maximalAtlas he).mono
+    (inter_subset_left : e.target ∩ e.symm ⁻¹' O' ⊆ e.target)
+  have hccE : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+      (t.coordChangeL ℝ t₀ (e.symm q.1) : V →L[ℝ] V)) O :=
+    (contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_coordChangeL t t₀).comp hsymm
+      fun y hy ↦ ⟨(hO'U hy.2).2.1.2, (hO'U hy.2).2.2.1⟩)).comp contDiffOn_fst fun q hq ↦ hq.1
+  have hccF : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+      (t₀'.coordChangeL ℝ t' (e.symm q.1) : W →L[ℝ] W)) O :=
+    (contMDiffOn_iff_contDiffOn.1 ((contMDiffOn_coordChangeL t₀' t').comp hsymm
+      fun y hy ↦ ⟨(hO'U hy.2).2.2.2, (hO'U hy.2).2.1.1⟩)).comp contDiffOn_fst fun q hq ↦ hq.1
+  have hge : ContDiffOn ℝ ∞ (g ∘ e.symm) e.target :=
+    contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn (contMDiffOn_symm_of_mem_maximalAtlas he))
+  have hin := hccE.clm_apply (contDiffOn_const (c := v))
+  have hmid := ((ContinuousLinearMap.restrictScalarsL ℂ V W ℝ ℝ).contDiff.comp_contDiffOn
+    (hC.mono hOU)).clm_apply hin
+  have hout := hccF.clm_apply hmid
+  refine ((Complex.ofRealCLM.contDiff.comp_contDiffOn
+    (hge.comp contDiffOn_fst fun q (hq : q ∈ O) ↦ hq.1.1)).mul
+    ((ℓ.restrictScalars ℝ).contDiff.comp_contDiffOn hout)).congr fun q hq ↦ ?_
+  -- On `O`, the reading is the matrix `C` between transition maps.
+  obtain ⟨⟨hxt', hxt⟩, hxt₀, hxt₀'⟩ := (hO'U hq.1.2).2
+  simp only [Function.comp_apply, Complex.ofRealCLM_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.coe_restrict_scalarsL',
+    ContinuousLinearEquiv.coe_coe, hCs q (hOU hq)]
+  rw [t.coordChangeL_apply t₀ ⟨hxt, hxt₀⟩, t₀'.coordChangeL_apply t' ⟨hxt₀', hxt'⟩,
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) t₀' hxt₀',
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := ℂ) t' hxt']
+  simp only [t₀.symm_apply_apply_mk hxt₀, t₀'.symm_apply_apply_mk hxt₀']
 
 /-- **Principal symbols are smooth homogeneous symbols.** The principal symbol of order `m` of an
 operator `P : Γ(E) → Γ(F)` is a smooth positively homogeneous `Hom(E, F)`-valued symbol of degree

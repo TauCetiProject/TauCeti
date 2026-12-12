@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.CompactOperator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Smoothing
+import TauCeti.Analysis.Normed.Group.ScaleBootstrap
 
 /-!
 # Recognising classical operators from remainders gaining Sobolev orders
@@ -42,7 +43,8 @@ operators as pseudodifferential.
   The classical operator `E Q G - Q` of order `m` is `R - E R G`, which maps `H^{s₀}(M)` into
   every `H^s(M)`, so it has order `-∞` by the first item. Since `G` gains `d` orders and `E`
   loses them, if `R` maps `H^{s₀ - k d}(M)` into every `H^s(M)`, then so does `E R G` from
-  `H^{s₀ - (k + 1) d}(M)`, and hence so does `R`. By induction `R` gains every order.
+  `H^{s₀ - (k + 1) d}(M)`, and hence so does `R`. By induction `R` gains every order
+  (`TauCeti.forall_exists_norm_le_of_eq_comp_comp_add`).
 
 The second item applies to the spectral powers `A^σ` of an operator `P` of Laplace type, with
 `E = P` and `G` its inverse: they commute with `P`, and Seeley's construction describes them as
@@ -110,88 +112,6 @@ theorem mem_smoothingPseudodifferentialOperators_of_mem_of_forall_norm_chartRead
   obtain ⟨k, hk⟩ := exists_nat_ge (m + 2 * s)
   exact exists_norm_chartReading_apply_le (key k) hψ (by linarith)
 
-section Commute
-
-variable (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-  {R E G : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {d s₀ : ℝ}
-  (hE : E ∈ classicalPseudodifferentialOperators d)
-  (hG : G ∈ classicalPseudodifferentialOperators (-d))
-include hψ hE hG
-
-omit [CompactSpace M] in
-/-- If `R` gains every order from `H^{s₀}(M)`, so does `R - E R G`, for `E` and `G` of orders `d`
-and `-d`, `d ≥ 0`. -/
-private theorem exists_norm_chartReading_sub_comp_comp_le (hd : 0 ≤ d)
-    (h : ∀ s : ℝ, ∃ C, ∀ u, ‖chartReading he ψ s (R u)‖ ≤ C * ‖chartReading he ψ s₀ u‖)
-    (s : ℝ) :
-    ∃ C, ∀ u, ‖chartReading he ψ s (R u - E (R (G u)))‖ ≤ C * ‖chartReading he ψ s₀ u‖ := by
-  obtain ⟨C₁, hC₁⟩ := h s
-  obtain ⟨C₂, hC₂⟩ := exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hE hψ
-    (s := s + d) (t := s) (by linarith)
-  obtain ⟨C₃, hC₃⟩ := h (s + d)
-  obtain ⟨C₄, hC₄⟩ := exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hG hψ
-    (s := s₀) (t := s₀) (by linarith)
-  refine ⟨|C₁| + |C₂| * (|C₃| * |C₄|), fun u ↦ ?_⟩
-  calc ‖chartReading he ψ s (R u - E (R (G u)))‖
-      ≤ ‖chartReading he ψ s (R u)‖ + ‖chartReading he ψ s (E (R (G u)))‖ := by
-        rw [map_sub]
-        exact norm_sub_le _ _
-    _ ≤ |C₁| * ‖chartReading he ψ s₀ u‖ +
-        |C₂| * (|C₃| * (|C₄| * ‖chartReading he ψ s₀ u‖)) := by
-        gcongr
-        · exact le_mul_of_le_mul_of_nonneg_right (hC₁ u) (le_abs_self _) (norm_nonneg _)
-        · refine (le_mul_of_le_mul_of_nonneg_right (hC₂ _) (le_abs_self _) (norm_nonneg _)).trans ?_
-          gcongr
-          refine (le_mul_of_le_mul_of_nonneg_right (hC₃ _) (le_abs_self _) (norm_nonneg _)).trans ?_
-          gcongr
-          exact le_mul_of_le_mul_of_nonneg_right (hC₄ u) (le_abs_self _) (norm_nonneg _)
-    _ = (|C₁| + |C₂| * (|C₃| * |C₄|)) * ‖chartReading he ψ s₀ u‖ := by ring
-
-omit [CompactSpace M] in
-/-- If `R = E R G + R'` with `R'` of order `-∞` and `R` gains every order from `H^{s₀}(M)`, then
-`R` gains every order from `H^{s₀ - k d}(M)` for every `k`. -/
-private theorem exists_norm_chartReading_le_sub_mul
-    {R' : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hR' : R' ∈ smoothingPseudodifferentialOperators)
-    (hsplit : ∀ u, R u = E (R (G u)) + R' u)
-    (h : ∀ s : ℝ, ∃ C, ∀ u, ‖chartReading he ψ s (R u)‖ ≤ C * ‖chartReading he ψ s₀ u‖)
-    (k : ℕ) (s : ℝ) :
-    ∃ C, ∀ u, ‖chartReading he ψ s (R u)‖ ≤ C * ‖chartReading he ψ (s₀ - k * d) u‖ := by
-  induction k generalizing s with
-  | zero =>
-    rw [Nat.cast_zero, zero_mul, sub_zero]
-    exact h s
-  | succ k ih =>
-    obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hE hψ
-      (s := s + d) (t := s) (by linarith)
-    obtain ⟨C₂, hC₂⟩ := ih (s + d)
-    obtain ⟨C₃, hC₃⟩ := exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hG hψ
-      (s := s₀ - (k + 1 : ℕ) * d) (t := s₀ - k * d) (by push_cast; linarith)
-    obtain ⟨C₄, hC₄⟩ := exists_norm_chartReading_apply_le (hc' := he) (φ := ψ)
-      (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators
-        (s₀ - (k + 1 : ℕ) * d - s) hR') hψ (s := s₀ - (k + 1 : ℕ) * d) (t := s) (by linarith)
-    refine ⟨|C₁| * (|C₂| * |C₃|) + |C₄|, fun u ↦ ?_⟩
-    calc ‖chartReading he ψ s (R u)‖
-        ≤ ‖chartReading he ψ s (E (R (G u)))‖ + ‖chartReading he ψ s (R' u)‖ := by
-          rw [hsplit u, map_add]
-          exact norm_add_le _ _
-      _ ≤ |C₁| * (|C₂| * (|C₃| * ‖chartReading he ψ (s₀ - (k + 1 : ℕ) * d) u‖)) +
-          |C₄| * ‖chartReading he ψ (s₀ - (k + 1 : ℕ) * d) u‖ := by
-          gcongr
-          · refine (le_mul_of_le_mul_of_nonneg_right (hC₁ _) (le_abs_self _)
-                (norm_nonneg _)).trans ?_
-            gcongr
-            refine (le_mul_of_le_mul_of_nonneg_right (hC₂ _) (le_abs_self _)
-                (norm_nonneg _)).trans ?_
-            gcongr
-            exact le_mul_of_le_mul_of_nonneg_right (hC₃ u) (le_abs_self _) (norm_nonneg _)
-          · exact le_mul_of_le_mul_of_nonneg_right (hC₄ u) (le_abs_self _) (norm_nonneg _)
-      _ = (|C₁| * (|C₂| * |C₃|) + |C₄|) * ‖chartReading he ψ (s₀ - (k + 1 : ℕ) * d) u‖ := by
-          ring
-
-end Commute
-
 /-- **Operators commuting with an elliptic operator.** On a compact manifold, with the Sobolev
 spaces of a chart partition `ψᵢ`, let `T` be an operator on the smooth functions and `Q` a
 classical pseudodifferential operator of order `m`, such that `T - Q` maps `H^{s₀}(M)` into every
@@ -225,20 +145,24 @@ theorem sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq
       ring
     refine mem_smoothingPseudodifferentialOperators_of_mem_of_forall_norm_chartReading_le hψ hmem
       (s₀ := s₀) fun s ↦ ?_
-    obtain ⟨C, hC⟩ := exists_norm_chartReading_sub_comp_comp_le hψ hE hG hd.le h s
+    obtain ⟨C, hC⟩ := exists_norm_sub_comp_comp_le (chartReading he ψ) (chartReading he ψ)
+      (fun s ↦ exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hE hψ (by linarith))
+      (exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hG hψ (s := s₀) (t := s₀)
+        (by linarith)) h s
     refine ⟨C, fun u ↦ ?_⟩
     convert hC u using 3
     rw [hsplit_apply u]
     abel
   -- `R` gains every order from `H^{s₀ - k d}` for every `k`, hence from every `H^{-s}`.
-  refine mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le hψ fun s ↦ ?_
-  obtain ⟨k, hk⟩ := exists_nat_ge ((s₀ + s) / d)
-  rw [div_le_iff₀ hd] at hk
-  obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_le_sub_mul hψ hE hG hR' hsplit_apply h k s
-  refine ⟨|C₁|, fun u ↦
-    (le_mul_of_le_mul_of_nonneg_right (hC₁ u) (le_abs_self _) (norm_nonneg _)).trans ?_⟩
-  gcongr
-  exact norm_chartReading_le_of_le he ψ (by linarith) u
+  refine mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le hψ fun s ↦
+    forall_exists_norm_le_of_eq_comp_comp_add (chartReading he ψ) (chartReading he ψ)
+      (fun u _ _ hrs ↦ norm_chartReading_le_of_le he ψ hrs u)
+      (fun s ↦ exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hE hψ (by linarith))
+      (fun r ↦ exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) hG hψ (by linarith))
+      (fun r s ↦ exists_norm_chartReading_apply_le (hc' := he) (φ := ψ)
+        (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators (r - s) hR')
+        hψ (by linarith))
+      hd hsplit_apply h (-s) s
 
 /-- **Operators commuting with an elliptic operator are classical.** On a compact manifold, with
 the Sobolev spaces of a chart partition `ψᵢ`, let `T` be an operator on the smooth functions and

@@ -82,7 +82,7 @@ example :
       ((integrable_indicator_iff hE).mpr (integrableOn_const hfin))
     simp only [ℱ, Filtration.const_apply, hsame]
     exact Filter.Eventually.of_forall fun ω => by
-      simp [X, κ, Kernel.id_apply, Measure.dirac_real_apply, Set.indicator]
+      simp [X, κ, Kernel.id_apply, Set.indicator]
   · have := h.isFiniteMeasure
     exact (measure_ne_top μ univ) (Measure.count_apply_infinite infinite_univ)
 

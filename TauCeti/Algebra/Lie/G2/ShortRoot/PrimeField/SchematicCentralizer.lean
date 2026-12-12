@@ -46,7 +46,7 @@ private theorem isDiag_of_centralizerHopfIdeal_le_ker
     {A : Type*} [CommRing A] [Algebra (ZMod 3) A]
     (g : HopfAlgebra.points (R := ZMod 3) (H := carrierAlgebra) (CommAlgCat.of (ZMod 3) A))
     (hg : (BialgHom.centralizerHopfIdeal weightTorusCoordinateMap.hom).toIdeal ≤
-      RingHom.ker g.ofConv) :
+      RingHom.ker (g.ofConv : _ →+* A)) :
     ((pointsMulEquiv (CommAlgCat.of (ZMod 3) A) g : Matrix.GeneralLinearGroup (Fin 7) A) :
       Matrix (Fin 7) (Fin 7) A).IsDiag := by
   -- Base extension to the torus coordinate algebra supplies its universal point.
@@ -108,7 +108,7 @@ theorem centralizerHopfIdeal_weightTorusCoordinateMap :
   let C := CommAlgCat.of (ZMod 3) A
   intro g hg
   have hker : (BialgHom.centralizerHopfIdeal weightTorusCoordinateMap.hom).toIdeal ≤
-      RingHom.ker g.ofConv := by
+      RingHom.ker (g.ofConv : _ →+* A) := by
     intro x hx
     exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ C g).mp hg x hx
   have hdiag := isDiag_of_centralizerHopfIdeal_le_ker g hker

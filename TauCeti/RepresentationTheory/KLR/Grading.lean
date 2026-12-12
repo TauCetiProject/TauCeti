@@ -42,6 +42,7 @@ public section
 
 noncomputable section
 
+open MvPolynomial
 open scoped DirectSum
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
@@ -170,6 +171,69 @@ theorem y_pow_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) (m : ℕ) :
   | succ m =>
     simpa only [(commute_y_e r i).mul_pow, (isIdempotentElem_e P n i).pow_succ_eq]
       using SetLike.pow_mem_graded (m + 1) (y_mul_e_mem_gradedPiece P r i)
+
+/-! ### Degrees of the straightening elements -/
+
+/-- A crossing word followed by `e(i)` has the degree computed by
+`SymmetrizableDatum.wordDegree` on the source colours `i`. -/
+theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    (ω.map psi).prod * e (P := P) i ∈ gradedPiece P n (A.wordDegree ω i) := by
+  induction ω with
+  | nil => simpa using e_mem_gradedPiece P i
+  | cons r ω ih =>
+    set w := (permCoxeterSystem n).wordProd ω
+    -- The colours entering the leftmost crossing are those of `i` permuted by the suffix.
+    have hswap : (ω.map fun r : Fin (n - 1) =>
+        Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod = w := by
+      simp only [w, permCoxeterSystem_wordProd, BraidGroup.mk_eq_strand,
+        BraidGroup.mk_eq_strandSucc]
+      exact congrArg List.prod
+        (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
+    have he : (ω.map psi).prod * e (P := P) i =
+        e (i ∘ ⇑w⁻¹) * ((ω.map psi).prod * e (P := P) i) := by
+      rw [← mul_assoc, e_mul_psi_prod, hswap,
+        show (i ∘ ⇑w⁻¹) ∘ ⇑w = i from funext fun t => by simp, mul_assoc,
+        (isIdempotentElem_e P n i).eq]
+    have hψ := psi_mul_e_mem_gradedPiece P r (i ∘ ⇑w⁻¹)
+    simp only [Function.comp_apply, BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] at hψ
+    rw [List.map_cons, List.prod_cons, mul_assoc, he, ← mul_assoc, A.wordDegree_cons]
+    exact SetLike.mul_mem_graded hψ ih
+
+/-- A weighted homogeneous dot polynomial followed by `e(i)` has its weighted degree. -/
+theorem orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous
+    (i : Fin n → I) {p : MvPolynomial (Fin n) k} {D : ℤ}
+    (hp : p.IsWeightedHomogeneous (fun r => 2 * (A.symmetrizer (i r) : ℤ)) D) :
+    orderedProdEval y p * e (P := P) i ∈ gradedPiece P n D := by
+  rw [orderedProdEval_mul_eq_of_mul_eq (x' := fun r => y r * e (P := P) i)
+    (fun r => by rw [mul_assoc, (isIdempotentElem_e P n i).eq])
+    (fun r => (commute_y_e r i).mul_left (Commute.refl _))]
+  have hy := orderedProdEval_mem_of_isWeightedHomogeneous (𝒜 := gradedPiece P n)
+    (AddMonoidHom.id ℤ) (x := fun r => y r * e (P := P) i)
+    (fun r => by simpa using y_mul_e_mem_gradedPiece P r i) hp
+  simpa using SetLike.mul_mem_graded hy (e_mem_gradedPiece P i)
+
+/-- A dot monomial `y^a` followed by `e(i)` has degree `∑ᵣ 2 aᵣ d_(iᵣ)`. -/
+theorem orderedProdEval_monomial_mul_e_mem_gradedPiece (a : Fin n →₀ ℕ) (i : Fin n → I) :
+    orderedProdEval y (monomial a (1 : k)) * e (P := P) i ∈
+      gradedPiece P n (Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a) := by
+  simpa [Finsupp.weight_apply] using
+    orderedProdEval_mul_e_mem_gradedPiece_of_isWeightedHomogeneous P i
+      (isWeightedHomogeneous_monomial (fun r => 2 * (A.symmetrizer (i r) : ℤ)) a (1 : k) rfl)
+
+/-- The straightening element `ψ_ω y^a e(i)` is homogeneous of the crossing degree of `ω` on `i`
+plus the degree of the dot monomial. -/
+theorem psi_prod_mul_monomial_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (a : Fin n →₀ ℕ)
+    (i : Fin n → I) :
+    (ω.map psi).prod * orderedProdEval y (monomial a (1 : k)) * e (P := P) i ∈
+      gradedPiece P n (A.wordDegree ω i + Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a) := by
+  have hc : Commute (e (P := P) i) (orderedProdEval y (monomial a (1 : k))) :=
+    commute_orderedProdEval (fun r => (commute_y_e r i).symm) _
+  have hy : orderedProdEval y (monomial a (1 : k)) * e (P := P) i =
+      e i * (orderedProdEval y (monomial a (1 : k)) * e (P := P) i) := by
+    rw [← mul_assoc, hc.eq, mul_assoc, (isIdempotentElem_e P n i).eq]
+  rw [mul_assoc, hy, ← mul_assoc]
+  exact SetLike.mul_mem_graded (psi_prod_mul_e_mem_gradedPiece P ω i)
+    (orderedProdEval_monomial_mul_e_mem_gradedPiece P a i)
 
 /-! ### The decomposition into homogeneous pieces -/
 
@@ -451,9 +515,8 @@ private theorem orderedProdEval_Q_mul_mem (hP : P.IsHomogeneous) (x : Fin 2 → 
     funext t
     fin_cases t <;> rfl
   refine mem_summand_of_eq (orderedProdEval_liftGen_dot_mul_mem x i (hw ▸ hP.Q _ _)) ?_
-  rw [SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  rw [crossingDegree_eq_symmetrizer_mul_edgeDegree A hab]
   push_cast
-  rw [natCast_edgeDegree A hab]
   ring
 
 /-- For homogeneous parameters, the braid polynomial at three lifted dots, the outer two of the
@@ -467,18 +530,16 @@ private theorem orderedProdEval_braidPolynomial_mul_mem (hP : P.IsHomogeneous)
   · rw [hbp, map_zero, zero_mul]
     exact zero_mem _
   have hab : i (x 0) ≠ i (x 2) := fun h => hbp (by rw [h, Parameters.braidPolynomial_self])
-  have hle : 1 ≤ edgeDegree A (i (x 0)) (i (x 2)) := Nat.one_le_iff_ne_zero.mpr
-    ((edgeDegree_eq_zero_iff A hab).not.mpr fun hz =>
-      hbp (P.braidPolynomial_of_cartan_eq_zero hab hz))
+  have hle : 1 ≤ edgeDegree A (i (x 0)) (i (x 2)) :=
+    edgeDegree_pos A hab fun hz => hbp (P.braidPolynomial_of_cartan_eq_zero hab hz)
   have hw : (![2 * A.symmetrizer (i (x 0)), 2 * A.symmetrizer (i (x 0)),
       2 * A.symmetrizer (i (x 2))] : Fin 3 → ℕ) = fun t => 2 * A.symmetrizer (i (x t)) := by
     funext t
     fin_cases t <;> simp [hx]
   refine mem_summand_of_eq
     (orderedProdEval_liftGen_dot_mul_mem x i (hw ▸ hP.braidPolynomial _ _)) ?_
-  rw [SymmetrizableDatum.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+  rw [crossingDegree_eq_symmetrizer_mul_edgeDegree A hab]
   push_cast [hle]
-  rw [natCast_edgeDegree A hab]
   ring
 
 private theorem liftGen_crossing_mul_crossing_mul (hP : P.IsHomogeneous) (r : Fin (n - 1))

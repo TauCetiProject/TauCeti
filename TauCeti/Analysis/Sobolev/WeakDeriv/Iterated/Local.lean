@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Basic
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Topology.Sets.Opens
 
 /-!
 # Locality of iterated weak derivatives
@@ -21,7 +23,10 @@ members of an open cover are weak derivatives on its union
 (`TauCeti.hasWeakIteratedLineDerivOn_iSup_iff`). On a finite-dimensional domain the local
 derivatives need not be given by one candidate in advance: by uniqueness they agree almost
 everywhere on overlaps and glue to a weak derivative on the union
-(`TauCeti.exists_hasWeakIteratedLineDerivOn_iSup`).
+(`TauCeti.exists_hasWeakIteratedLineDerivOn_iSup`). Consequently a single ambient-space
+representative that is a weak derivative on `Ω` and is locally `Lᵖ` on `Ω` exists exactly when an
+`Lᵖ` derivative exists on each relatively compact open subdomain
+(`TauCeti.exists_memLpLoc_hasWeakIteratedLineDerivOn_iff`).
 
 These are the iterated counterparts of the first-order results of
 `TauCeti.Analysis.Sobolev.WeakDeriv.Local`, which are derived from them at order one, and they make
@@ -33,18 +38,25 @@ membership in the Sobolev classes `TauCeti.MemWkp` local.
 * `TauCeti.hasWeakIteratedLineDerivOn_iSup_iff`: open-cover locality.
 * `TauCeti.exists_hasWeakIteratedLineDerivOn_iSup`: gluing local iterated weak derivatives up to
   almost-everywhere equality.
+* `TauCeti.exists_memLpLoc_hasWeakIteratedLineDerivOn_iff`: a locally `Lᵖ` iterated weak
+  derivative exists exactly when `Lᵖ` derivatives exist on relatively compact subdomains.
 
 ## Attribution
 
 As for first-order weak derivatives, open-cover locality uses the partition-of-unity localization
 `AddMonoidHom.eq_zero_of_locally_vanishing` for test functions, and the gluing of derivative fields
 uses `TauCeti.exists_ae_eq_restrict_iSup_of_local`.
+
+## References
+
+* L. C. Evans, *Partial Differential Equations*, §5.2.1 (weak derivatives).
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, §2.5.
 -/
 
 public section
 
 open MeasureTheory TopologicalSpace LineDeriv
-open scoped Distributions
+open scoped Distributions ENNReal
 
 namespace TauCeti
 
@@ -128,5 +140,32 @@ theorem exists_hasWeakIteratedLineDerivOn_iSup {ι : Type*} (V : ι → Opens E)
     (fun V _ h ↦ (hasWeakIteratedLineDerivOn_iSup_iff V).2 h) V w h
 
 end Gluing
+
+/-- One ambient-space representative that is an iterated weak derivative on `Ω` and is locally
+`Lᵖ` on `Ω` exists exactly when an `Lᵖ` derivative exists on every relatively compact open
+subdomain. No intermediate derivatives are required, and the local candidates need not be
+specified compatibly. -/
+theorem exists_memLpLoc_hasWeakIteratedLineDerivOn_iff [FiniteDimensional ℝ E] [BorelSpace E]
+    {p : ℝ≥0∞} (v : Fin n → E) :
+    (∃ g : E → F, MemLpLoc p Ω g μ ∧ HasWeakIteratedLineDerivOn μ Ω u g v) ↔
+      ∀ V : Opens E, IsCompact (closure (V : Set E)) → closure (V : Set E) ⊆ Ω →
+        ∃ g : E → F, MemLp g p (μ.restrict V) ∧ HasWeakIteratedLineDerivOn μ V u g v := by
+  constructor
+  · rintro ⟨g, hg, hD⟩ V hVc hVΩ
+    exact ⟨g, hg.memLp_restrict_of_isCompact_closure hVc hVΩ,
+      hD.mono (subset_closure.trans hVΩ)⟩
+  · intro h
+    have := (h ⊥ (by simp) (by simp)).choose_spec.2.completeSpace
+    -- Choose a relatively compact neighborhood of each point, then glue their derivatives.
+    choose V hxV hVΩ hVc using fun x : Ω ↦ Opens.exists_mem_and_isCompact_closure x.property
+    choose g hg hD using fun x ↦ h (V x) (hVc x) (hVΩ x)
+    have hcover : (⨆ x, V x) = Ω := by
+      apply le_antisymm
+      · exact iSup_le fun x ↦ subset_closure.trans (hVΩ x)
+      · exact fun x hx ↦ Opens.mem_iSup.2 ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩
+    obtain ⟨G, hG, hGg⟩ := exists_hasWeakIteratedLineDerivOn_iSup V g hD
+    have hLp : MemLpLoc p (⨆ x, V x : Opens E) G μ := (memLpLoc_iSup_iff V).2 fun x ↦
+      (hg x).memLpLoc.congr_ae (hGg x).symm
+    exact ⟨G, hcover ▸ hLp, hcover ▸ hG⟩
 
 end TauCeti
