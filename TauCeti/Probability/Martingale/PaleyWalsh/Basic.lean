@@ -438,6 +438,15 @@ theorem paleyWalshIncrement_apply {E : Type*} [Neg E] (r : ℕ → Ω → Bool)
     paleyWalshIncrement r v k ω =
       if r k ω then v k (bitPrefix r k ω) else -v k (bitPrefix r k ω) := (rfl)
 
+/-- Scaling each amplitude scales the corresponding Paley–Walsh increment. -/
+theorem paleyWalshIncrement_smul {𝕜 F : Type*} [AddGroup F] [DistribSMul 𝕜 F]
+    (r : ℕ → Ω → Bool) (v : (n : ℕ) → (Fin n → Bool) → F)
+    (c : ℕ → 𝕜) (k : ℕ) (ω : Ω) :
+    paleyWalshIncrement r (fun n e ↦ c n • v n e) k ω =
+      c k • paleyWalshIncrement r v k ω := by
+  simp only [paleyWalshIncrement_apply]
+  split <;> simp [smul_neg]
+
 /-- At time `j` the Paley–Walsh process is its initial value plus the sum of its increments
 before `j.toNat`. -/
 theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
@@ -445,6 +454,33 @@ theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
     (j : ℤ) (ω : Ω) :
     paleyWalshProcess r x v j ω =
       x + ∑ k ∈ Finset.range j.toNat, paleyWalshIncrement r v k ω := (rfl)
+
+/-- The zero-start path with scalar-multiplied amplitudes is the sum of its original
+increments with those scalar coefficients. -/
+theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
+    [DistribSMul 𝕂 F] (r : ℕ → Ω → Bool) (v : (k : ℕ) → (Fin k → Bool) → F)
+    (c : ℕ → 𝕂) (n : ℕ) :
+    paleyWalshProcess r 0 (fun k e ↦ c k • v k e) n =
+      ∑ i : Fin n, c i • paleyWalshIncrement r v i := by
+  ext ω
+  simp only [paleyWalshProcess_apply, zero_add, Int.toNat_natCast, Finset.sum_apply,
+    Pi.smul_apply, paleyWalshIncrement_apply]
+  rw [← Fin.sum_univ_eq_sum_range]
+  apply Finset.sum_congr rfl
+  intro i _
+  split <;> simp
+
+/-- Linear maps commute with a Paley–Walsh process, acting on its initial value and
+amplitudes. -/
+@[simp]
+theorem _root_.LinearMap.map_paleyWalshProcess {𝕜 A B : Type*} [Semiring 𝕜]
+    [AddCommGroup A] [AddCommGroup B] [Module 𝕜 A] [Module 𝕜 B]
+    (T : A →ₗ[𝕜] B) (r : ℕ → Ω → Bool) (x : A)
+    (v : (n : ℕ) → (Fin n → Bool) → A) (j : ℤ) (ω : Ω) :
+    T (paleyWalshProcess r x v j ω) =
+      paleyWalshProcess r (T x) (fun k e ↦ T (v k e)) j ω := by
+  simp only [paleyWalshProcess_apply, paleyWalshIncrement_apply,
+    map_add, map_sum, apply_ite, map_neg]
 
 /-- At nonpositive times the Paley–Walsh process is its initial value. -/
 @[simp]
