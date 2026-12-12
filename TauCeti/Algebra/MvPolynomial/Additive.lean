@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.Algebra.MvPolynomial.Eval
 public import TauCeti.Algebra.Polynomial.AdditivePolynomial
 
 /-!
@@ -29,8 +30,9 @@ Each restriction is an additive polynomial in one variable
 (`MvPolynomial.IsAdditive.aeval_C_X_add_Y_aeval_piSingle`), so the classification of the additive
 polynomials in one variable (`Polynomial.aeval_C_X_add_Y_eq_iff_mem_span`) gives the
 classification in any number of variables. Conversely `(x_i + y_i) ^ p ^ e = x_i ^ p ^ e +
-y_i ^ p ^ e` when `p = 0`. The same reduction shows that over a `ℚ`-algebra the additive
-polynomials are the linear forms `Σ cᵢ xᵢ`, that is, the polynomials homogeneous of degree `1`
+y_i ^ p ^ e` when `p = 0`. The same reduction shows that over a cancellative semiring without
+additive torsion, such as `ℤ` or a `ℚ`-algebra, the additive polynomials are the linear forms
+`Σ cᵢ xᵢ`, that is, the polynomials homogeneous of degree `1`
 (`MvPolynomial.isAdditive_iff_isHomogeneous_one`, from
 `Polynomial.aeval_C_X_add_Y_eq_iff_eq_C_mul_X`).
 
@@ -47,8 +49,8 @@ polynomials are the linear forms `Σ cᵢ xᵢ`, that is, the polynomials homoge
   restrictions to the coordinate axes.
 * `MvPolynomial.isAdditive_iff_isPPolynomial`: if `p = 0` in `R`, a polynomial is additive exactly
   when it is a p-polynomial.
-* `MvPolynomial.isAdditive_iff_isHomogeneous_one`: over a `ℚ`-algebra, a polynomial is additive
-  exactly when it is a linear form.
+* `MvPolynomial.isAdditive_iff_isHomogeneous_one`: over a cancellative semiring without additive
+  torsion, a polynomial is additive exactly when it is a linear form.
 
 ## References
 
@@ -85,6 +87,10 @@ def IsPPolynomial (p : ℕ) (f : MvPolynomial σ R) : Prop :=
 theorem isAdditive_def {f : MvPolynomial σ R} :
     f.IsAdditive ↔ aeval (fun i ↦ (X (Sum.inl i) + X (Sum.inr i) : MvPolynomial (σ ⊕ σ) R)) f =
       rename Sum.inl f + rename Sum.inr f :=
+  .rfl
+
+theorem isPPolynomial_iff {p : ℕ} {f : MvPolynomial σ R} :
+    f.IsPPolynomial p ↔ ∀ m ∈ f.support, ∃ (i : σ) (e : ℕ), m = Finsupp.single i (p ^ e) :=
   .rfl
 
 /-- An additive polynomial satisfies `f(u + v) = f(u) + f(v)` for all points `u`, `v` with values
@@ -138,9 +144,14 @@ theorem isPPolynomial_iff_mem_span {p : ℕ} {f : MvPolynomial σ R} :
 theorem isPPolynomial_zero (p : ℕ) : (0 : MvPolynomial σ R).IsPPolynomial p := by
   simp [IsPPolynomial]
 
+@[simp]
 theorem isPPolynomial_X_pow (p : ℕ) (i : σ) (e : ℕ) :
     (X i ^ p ^ e : MvPolynomial σ R).IsPPolynomial p :=
   isPPolynomial_iff_mem_span.2 (Submodule.subset_span ⟨(i, e), rfl⟩)
+
+@[simp]
+theorem isPPolynomial_X (p : ℕ) (i : σ) : (X i : MvPolynomial σ R).IsPPolynomial p := by
+  simpa using isPPolynomial_X_pow (R := R) p i 0
 
 theorem IsPPolynomial.add {p : ℕ} {f g : MvPolynomial σ R} (hf : f.IsPPolynomial p)
     (hg : g.IsPPolynomial p) : (f + g).IsPPolynomial p :=
@@ -181,14 +192,6 @@ section Restriction
 
 variable [DecidableEq σ]
 
-/-- An algebra map commutes with evaluation at a point supported on one coordinate. -/
-theorem comp_aeval_piSingle_apply {A B : Type*} [CommSemiring A] [Algebra R A] [CommSemiring B]
-    [Algebra R B] (φ : A →ₐ[R] B) (f : MvPolynomial σ R) (i : σ) (a : A) :
-    φ (aeval (Pi.single i a) f) = aeval (Pi.single i (φ a)) f := by
-  rw [comp_aeval_apply]
-  congr 2 with j
-  exact Pi.apply_single (fun _ ↦ φ) (fun _ ↦ map_zero φ) i a j
-
 /-- The restriction `g(t) = f(0, …, 0, t, 0, …, 0)` of an additive polynomial `f` to the `i`-th
 coordinate axis is an additive polynomial in one variable: `g(X + Y) = g(X) + g(Y)`. -/
 theorem IsAdditive.aeval_C_X_add_Y_aeval_piSingle {f : MvPolynomial σ R} (hf : f.IsAdditive)
@@ -217,6 +220,27 @@ theorem IsAdditive.sum_aeval_piSingle_X [IsLeftCancelAdd R] {f : MvPolynomial σ
 
 end Restriction
 
+/-- Over a cancellative semiring without additive torsion, such as `ℤ` or a `ℚ`-algebra, a
+polynomial is additive exactly when it is a linear form `Σ cᵢ xᵢ`, that is, homogeneous of
+degree `1`. -/
+theorem isAdditive_iff_isHomogeneous_one [IsCancelAdd R] [HasUniqueDiv R]
+    (f : MvPolynomial σ R) : f.IsAdditive ↔ f.IsHomogeneous 1 := by
+  classical
+  rw [← mem_homogeneousSubmodule, homogeneousSubmodule_one_eq_span_X]
+  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
+  · -- Each restriction to a coordinate axis is a multiple `c • x_i` of the variable.
+    rw [← hf.sum_aeval_piSingle_X]
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    have hi := Polynomial.aeval_C_X_add_Y_eq_iff_eq_C_mul_X.1
+      (hf.aeval_C_X_add_Y_aeval_piSingle i)
+    have hX := congrArg (Polynomial.aeval (R := R) (X i : MvPolynomial σ R)) hi
+    rw [Polynomial.aeval_aeval_piSingle_X] at hX
+    simp only [map_mul, Polynomial.aeval_C, Polynomial.aeval_X, algebraMap_eq,
+      ← smul_eq_C_mul] at hX
+    rw [hX]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  · exact isAdditive_of_mem_span (by rintro _ ⟨i, rfl⟩; exact isAdditive_X i) hf
+
 end CommSemiring
 
 section CommRing
@@ -238,7 +262,7 @@ theorem isAdditive_iff_isPPolynomial {p : ℕ} [Fact p.Prime] (hp : (p : R) = 0)
     have hmap := Submodule.mem_map_of_mem (f := (Polynomial.aeval (R := R) (X i :
       MvPolynomial σ R)).toLinearMap) hi
     rw [Submodule.map_span, ← Set.range_comp] at hmap
-    rw [AlgHom.toLinearMap_apply, comp_aeval_piSingle_apply, Polynomial.aeval_X] at hmap
+    rw [AlgHom.toLinearMap_apply, Polynomial.aeval_aeval_piSingle_X] at hmap
     refine Submodule.span_mono ?_ hmap
     rintro _ ⟨e, rfl⟩
     exact ⟨(i, e), by simp⟩
@@ -248,25 +272,6 @@ theorem isAdditive_iff_isPPolynomial {p : ℕ} [Fact p.Prime] (hp : (p : R) = 0)
     have hpX : (p : MvPolynomial (σ ⊕ σ) R) = 0 := by
       rw [← map_natCast (C : R →+* MvPolynomial (σ ⊕ σ) R), hp, map_zero]
     simp [IsAdditive, add_pow_prime_pow_eq (Fact.out : p.Prime) (X (Sum.inl i)), hpX]
-
-/-- Over a `ℚ`-algebra, a polynomial is additive exactly when it is a linear form `Σ cᵢ xᵢ`, that
-is, homogeneous of degree `1`. -/
-theorem isAdditive_iff_isHomogeneous_one [Algebra ℚ R] (f : MvPolynomial σ R) :
-    f.IsAdditive ↔ f.IsHomogeneous 1 := by
-  classical
-  rw [← mem_homogeneousSubmodule, homogeneousSubmodule_one_eq_span_X]
-  refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
-  · -- Each restriction to a coordinate axis is a multiple `c • x_i` of the variable.
-    rw [← hf.sum_aeval_piSingle_X]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    have hi := Polynomial.aeval_C_X_add_Y_eq_iff_eq_C_mul_X.1
-      (hf.aeval_C_X_add_Y_aeval_piSingle i)
-    have hX := congrArg (Polynomial.aeval (R := R) (X i : MvPolynomial σ R)) hi
-    rw [comp_aeval_piSingle_apply, Polynomial.aeval_X, map_mul, Polynomial.aeval_C,
-      Polynomial.aeval_X, algebraMap_eq, ← smul_eq_C_mul] at hX
-    rw [hX]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  · exact isAdditive_of_mem_span (by rintro _ ⟨i, rfl⟩; exact isAdditive_X i) hf
 
 end CommRing
 

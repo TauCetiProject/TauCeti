@@ -24,8 +24,9 @@ as a power series. In prime characteristic `p` every middle binomial coefficient
 exactly when `n` is a power of `p` (Lucas, via `PowerSeries.subst_add_eq_iff_coeff_eq_zero`), so
 the additive polynomials are the *`p`-polynomials*, the `R`-linear combinations of the `X ^ p ^ i`
 (Goss, Chapter 1). These are the endomorphisms of the additive group in characteristic
-`p`. Over a `ℚ`-algebra the coefficient `(n + 1).choose 1 = n + 1` is a unit, so the additive
-polynomials are the multiples `c X`. Over any nonzero ring, if `X ^ n` is additive with `n ≥ 2`,
+`p`. Over a cancellative semiring without additive torsion, such as `ℤ` or a `ℚ`-algebra, the
+coefficient `(n + 1).choose 1 = n + 1` can be cancelled, so the additive polynomials are the
+multiples `c X`. Over any nonzero ring, if `X ^ n` is additive with `n ≥ 2`,
 the binomial coefficients `n.choose a`, `0 < a < n`, vanish in the ring; their greatest common
 divisor is a prime `ℓ` when `n` is a power of `ℓ` and `1` otherwise (Lucas), so `n` is a power of
 a prime `ℓ` with `ℓ = 0` in the ring (Conrad, Exercise U.2).
@@ -70,8 +71,8 @@ characteristic `p`, `a_V = X ^ p - X`.
   commutative algebra.
 * `Polynomial.aeval_C_X_add_Y_eq_iff_mem_span`: in prime characteristic `p`, the additive
   polynomials are the `R`-linear combinations of the `X ^ p ^ i`.
-* `Polynomial.aeval_C_X_add_Y_eq_iff_eq_C_mul_X`: over a `ℚ`-algebra, the additive polynomials
-  are the multiples `c X`.
+* `Polynomial.aeval_C_X_add_Y_eq_iff_eq_C_mul_X`: over a cancellative semiring without additive
+  torsion, the additive polynomials are the multiples `c X`.
 * `Polynomial.isPrimePow_and_natCast_minFac_eq_zero_of_aeval_C_X_add_Y_X_pow`: if `X ^ n` is
   additive over a nonzero ring and `n ≥ 2`, then `n` is a power of a prime vanishing in the ring.
 * `AddSubgroup.aeval_additivePolynomial_add_algebraMap`: `a_V (x + c) = a_V x` for `c ∈ V`.
@@ -139,9 +140,7 @@ theorem aeval_C_X_add_Y_eq_iff [IsCancelAdd R] {f : R[X]} :
       simpa [ha, hb] using h a b ha hb
 
 /-- If `(X + Y) ^ n = X ^ n + Y ^ n` over a nonzero ring and `n ≥ 2`, then `n` is a power of a
-prime `ℓ = n.minFac` and `ℓ = 0` in the ring. The binomial coefficients `n.choose a`,
-`0 < a < n`, vanish in the ring, and their greatest common divisor is `ℓ` when `n` is a power of
-`ℓ` and `1` otherwise. -/
+prime `ℓ = n.minFac` and `ℓ = 0` in the ring. -/
 theorem isPrimePow_and_natCast_minFac_eq_zero_of_aeval_C_X_add_Y_X_pow [IsCancelAdd R]
     [Nontrivial R] {n : ℕ} (hn : 2 ≤ n)
     (h : aeval (C X + Y : R[X][Y]) (X ^ n : R[X]) = C (X ^ n) + (X ^ n : R[X]).map C) :
@@ -161,6 +160,27 @@ theorem isPrimePow_and_natCast_minFac_eq_zero_of_aeval_C_X_add_Y_X_pow [IsCancel
     · rw [← h1, ringChar.Nat.cast_ringChar]
   · rw [Choose.gcd_choose_eq_one_of_not_isPrimePow (by omega) hpn, Nat.dvd_one] at hdvd
     exact absurd hdvd CharP.ringChar_ne_one
+
+/-- Over a cancellative semiring without additive torsion, such as `ℤ` or a `ℚ`-algebra, a
+polynomial satisfies `f(X + Y) = f(X) + f(Y)` exactly when it is a multiple `c * X` of the
+variable. -/
+theorem aeval_C_X_add_Y_eq_iff_eq_C_mul_X [IsCancelAdd R] [HasUniqueDiv R] {f : R[X]} :
+    aeval (C X + Y : R[X][Y]) f = C f + f.map C ↔ f = C (f.coeff 1) * X := by
+  rw [aeval_C_X_add_Y_eq_iff]
+  refine ⟨fun ⟨h0, h⟩ ↦ ?_, fun h ↦ ⟨?_, fun a b ha hb ↦ ?_⟩⟩
+  · ext n
+    rcases n with _ | _ | n
+    · simp [h0]
+    · simp
+    · -- `(n + 2).choose 1 = n + 2` is cancellable since `R` has no additive torsion.
+      have := h 1 (n + 1) one_ne_zero n.succ_ne_zero
+      rw [show 1 + (n + 1) = n + 2 by omega, Nat.choose_one_right, ← nsmul_eq_mul,
+        ← smul_zero (n + 2)] at this
+      simpa [coeff_X] using nsmul_right_injective (n + 1).succ_ne_zero this
+  · rw [h]
+    simp
+  · rw [h, coeff_C_mul_X]
+    simp [show a + b ≠ 1 by omega]
 
 end CommSemiring
 
@@ -185,28 +205,6 @@ theorem aeval_C_X_add_Y_eq_iff_mem_span (p : ℕ) [Fact p.Prime] (hR : (p : R) =
   simp only [coeff_coe, constantCoeff_coe, Nat.pos_iff_ne_zero] at hseries
   rw [aeval_C_X_add_Y_eq_iff, hseries, hspan, AddMonoidAlgebra.mem_supported']
   simp [eq_comm]
-
-/-- Over a `ℚ`-algebra, a polynomial satisfies `f(X + Y) = f(X) + f(Y)` exactly when it is a
-multiple `c * X` of the variable. -/
-theorem aeval_C_X_add_Y_eq_iff_eq_C_mul_X [Algebra ℚ R] {f : R[X]} :
-    aeval (C X + Y : R[X][Y]) f = C f + f.map C ↔ f = C (f.coeff 1) * X := by
-  rw [aeval_C_X_add_Y_eq_iff]
-  refine ⟨fun ⟨h0, h⟩ ↦ ?_, fun h ↦ ⟨?_, fun a b ha hb ↦ ?_⟩⟩
-  · ext n
-    rcases n with _ | _ | n
-    · simp [h0]
-    · simp
-    · -- `(n + 2).choose 1 = n + 2` is invertible in a `ℚ`-algebra.
-      have hu : IsUnit ((n + 2 : ℕ) : R) := by
-        rw [← map_natCast (algebraMap ℚ R)]
-        exact (IsUnit.mk0 _ (by positivity)).map _
-      have := h 1 (n + 1) one_ne_zero n.succ_ne_zero
-      rw [show 1 + (n + 1) = n + 2 by omega, Nat.choose_one_right] at this
-      simpa [coeff_X] using hu.mul_right_eq_zero.1 this
-  · rw [h]
-    simp
-  · rw [h, coeff_C_mul_X]
-    simp [show a + b ≠ 1 by omega]
 
 end CommRing
 
