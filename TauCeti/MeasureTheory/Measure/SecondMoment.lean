@@ -29,7 +29,7 @@ open scoped ENNReal
 namespace MeasureTheory.Measure
 
 /-- Chung–Erdős finite-union estimate, in multiplied form for arbitrary measures. -/
-theorem sum_measure_sq_le_measure_biUnion_mul {X ι : Type*} [MeasurableSpace X]
+theorem sq_sum_measure_le_measure_biUnion_mul {X ι : Type*} [MeasurableSpace X]
     (μ : Measure X) (s : Finset ι) (A : ι → Set X) (hA : ∀ i ∈ s, MeasurableSet (A i)) :
     (∑ i ∈ s, μ (A i)) ^ 2 ≤ μ (⋃ i ∈ s, A i) * ∑ i ∈ s, ∑ j ∈ s, μ (A i ∩ A j) := by
   classical
@@ -65,8 +65,9 @@ theorem sum_measure_sq_le_measure_biUnion_mul {X ι : Type*} [MeasurableSpace X]
     (Filter.Eventually.of_forall fun x ↦ by simp only [Pi.mul_apply, mul_pow, le_refl])
   rwa [hfirst, hsecond, hsquare] at hc
 
-/-- Uniform second-moment control on some finite subfamily of each tail
-gives a quantitative lower bound for infinitely many occurrences. -/
+/-- If some tail union has finite measure and every tail contains a finite family with
+nonzero marginal sum whose pairwise-overlap sum is at most `C` times the squared marginal sum,
+then `C⁻¹ ≤ μ (limsup A atTop)`. -/
 theorem inv_le_measure_limsup_of_tail_second_moment {X : Type*} [MeasurableSpace X]
     (μ : Measure X) (A : ℕ → Set X) (hA : ∀ i, MeasurableSet (A i))
     (hfin : ∃ m : ℕ, μ (⋃ i ≥ m, A i) ≠ ∞) {C : ℝ≥0∞}
@@ -79,8 +80,8 @@ theorem inv_le_measure_limsup_of_tail_second_moment {X : Type*} [MeasurableSpace
     exact iUnion₂_subset fun i hi ↦ subset_iUnion₂_of_subset i (h.trans hi) Subset.rfl
   by_cases hC' : C = ∞
   · simp [hC']
-  rw [show Filter.limsup A Filter.atTop = ⋂ m, U m from
-    Filter.limsup_eq_iInf_iSup_of_nat]
+  rw [Filter.limsup_eq_iInf_iSup_of_nat]
+  simp only [Set.iInf_eq_iInter, Set.iSup_eq_iUnion]
   obtain ⟨m₀, h₀⟩ := hfin
   rw [hm.measure_iInter (fun m ↦ (MeasurableSet.iUnion fun i ↦
     MeasurableSet.iUnion fun _ ↦ hA i).nullMeasurableSet) ⟨m₀, h₀⟩]
@@ -96,19 +97,27 @@ theorem inv_le_measure_limsup_of_tail_second_moment {X : Type*} [MeasurableSpace
   have haf : a ≠ ∞ := by dsimp [a]; finiteness
   have H : a ≤ μ (U m) * C * a := by
     rw [mul_assoc]
-    refine (sum_measure_sq_le_measure_biUnion_mul μ s A (fun i _ ↦ hA i)).trans
+    refine (sq_sum_measure_le_measure_biUnion_mul μ s A (fun i _ ↦ hA i)).trans
       (mul_le_mul' (measure_mono ?_) hpair)
     exact iUnion₂_subset fun i hi ↦
       subset_iUnion₂_of_subset i ((le_max_left m m₀).trans (hs i hi)) Subset.rfl
-  have hh := (ENNReal.div_le_iff ha haf).mpr H
-  rw [ENNReal.div_self ha haf] at hh
-  have hC : C ≠ 0 := by
-    rintro rfl
-    simp at hh
-  simpa only [one_div] using (ENNReal.div_le_iff hC hC').mpr hh
+  have hh : 1 ≤ μ (U m) * C := by
+    rw [← ENNReal.mul_le_mul_iff_left ha haf, one_mul]
+    exact H
+  have hc : C ≠ 0 := right_ne_zero_of_mul (zero_lt_one.trans_le hh).ne'
+  exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ hc) (fun h ↦ (hC' h).elim)).mpr
+    (by rwa [mul_comm])
 
-/-- For a divergent sum of marginal probabilities, arbitrarily late block endpoints
-with a bounded second moment suffice for the quantitative Borel–Cantelli bound. -/
+private theorem exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞) (hf : ∀ i, f i ≠ ∞)
+    (hs : ∑' i, f i = ∞) (m : ℕ) : ∃ i ≥ m, f i ≠ 0 := by
+  by_contra! hzero
+  have h : (∑' i, f i) = ∑ i ∈ Finset.range m, f i :=
+    tsum_eq_sum (fun i hi ↦ hzero i (by simpa using hi))
+  exact (ENNReal.sum_ne_top.mpr (fun i _ ↦ hf i)) (h.symm.trans hs)
+
+/-- On a finite measure space, if `∑' i, μ (A i) = ∞` and for every `m` the overlap sum over
+`Icc m n` is at most `C` times the squared marginal sum for arbitrarily large `n`, then
+`C⁻¹ ≤ μ (limsup A atTop)`. -/
 theorem inv_le_measure_limsup_of_frequently_overlap_le {X : Type*} [MeasurableSpace X]
     (μ : Measure X) [IsFiniteMeasure μ] (A : ℕ → Set X) (hA : ∀ i, MeasurableSet (A i))
     (hdiv : ∑' i, μ (A i) = ∞) {C : ℝ≥0∞}
@@ -118,14 +127,8 @@ theorem inv_le_measure_limsup_of_frequently_overlap_le {X : Type*} [MeasurableSp
     C⁻¹ ≤ μ (Filter.limsup A Filter.atTop) := by
   apply inv_le_measure_limsup_of_tail_second_moment μ A hA ⟨0, measure_ne_top _ _⟩
   intro m
-  have hex : ∃ i ≥ m, μ (A i) ≠ 0 := by
-    by_contra! hzero
-    have H : (∑' i, μ (A i)) = ∑ i ∈ Finset.range m, μ (A i) :=
-      tsum_eq_sum (s := Finset.range m) (f := fun i ↦ μ (A i))
-      (fun i hi ↦ hzero i (by simpa using hi))
-    rw [hdiv] at H
-    exact (ENNReal.sum_ne_top.mpr (fun i _ ↦ measure_ne_top μ (A i))) H.symm
-  obtain ⟨i, hi, hpos⟩ := hex
+  obtain ⟨i, hi, hpos⟩ :=
+    exists_ge_ne_zero_of_tsum_eq_top (fun i ↦ μ (A i)) (fun _ ↦ measure_ne_top _ _) hdiv m
   obtain ⟨n, hn, hpair⟩ := (Filter.frequently_atTop.mp (h m)) i
   refine ⟨Finset.Icc m n, fun j hj ↦ (Finset.mem_Icc.mp hj).1, ?_, hpair⟩
   exact ne_of_gt ((pos_iff_ne_zero.mpr hpos).trans_le
