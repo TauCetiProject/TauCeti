@@ -37,18 +37,13 @@ theorem zero_ne_one' (m : ℕ) : (0 : ZMod (m + 2)) ≠ 1 := by
 representative is larger. -/
 theorem val_sub_eq_ite {n : ℕ} [NeZero n] (a b : ZMod n) :
     (a - b).val = if b.val ≤ a.val then a.val - b.val else n + a.val - b.val := by
-  split_ifs with h
-  · exact val_sub h
-  · have := val_lt a
-    have := val_lt b
-    have hv : n + a.val - b.val < n := by omega
-    have he : n + a.val - b.val + b.val = n + a.val := by omega
-    have hc : ((n + a.val - b.val : ℕ) : ZMod n) = a - b := by
-      apply eq_sub_of_add_eq
-      calc
-        _ = ((n + a.val - b.val + b.val : ℕ) : ZMod n) := by simp
-        _ = a := by rw [he, Nat.cast_add, natCast_self, zero_add, natCast_zmod_val]
-    rw [← hc, val_natCast_of_lt hv]
+  cases n with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ n =>
+    -- At a successor modulus, `ZMod` uses `Fin` subtraction and `val` is `Fin.val`.
+    split_ifs with h
+    · exact Fin.coe_sub_iff_le.mpr h
+    · exact Fin.coe_sub_iff_lt.mpr (not_le.mp h)
 
 /-- The shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its sign is `(-1) ^ (n - 1)`. -/
 theorem sign_addRight_one (n : ℕ) [NeZero n] :

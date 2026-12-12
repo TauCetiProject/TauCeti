@@ -55,16 +55,6 @@ theorem copyEntryWeight_of_ne (ρ : ι → ℝ) {i j : ZMod N} (hji : j ≠ i) (
       ((T.P : ℝ) ^ (j - i).val / T.q * (ρ a - ρ b)) / (T.P : ℝ) ^ ℓ := by
   simp [copyEntryWeight, hji]
 
-private theorem val_sub_natCast_of_lt {x : ZMod N} {d : ℕ} (hd : d < N) :
-    (x - (d : ZMod N)).val = if d ≤ x.val then x.val - d else N + x.val - d := by
-  have : NeZero N := ⟨(Nat.zero_lt_of_lt hd).ne'⟩
-  rw [ZMod.val_sub_eq_ite, ZMod.val_natCast_of_lt hd]
-
-private theorem sub_natCast_eq_zero_iff {x : ZMod N} {d : ℕ} (hd : d < N) :
-    x - (d : ZMod N) = 0 ↔ x.val = d := by
-  have : NeZero N := ⟨(Nat.zero_lt_of_lt hd).ne'⟩
-  rw [sub_eq_zero, ← (ZMod.val_injective N).eq_iff, ZMod.val_natCast_of_lt hd]
-
 /-- One step contributes the change of a potential, with one correction when it is at the
 reference copy. A Frobenius power of order `d` multiplies the weight by `P ^ d`. -/
 private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ)
@@ -76,12 +66,14 @@ private theorem copyEntryWeight_step (ρ : ι → ℝ) (i s : ZMod N) (ℓ : ℕ
       (if t < d + 1 then H else L) * ρ a - (if t < d then H else L) * ρ b +
         if d = t then L * ρ b else 0 := by
   dsimp only
+  have := T.neZero
   set t := (s - i).val
   have hP : (T.P : ℝ) ≠ 0 := (T.cast_P_pos (S := ℝ)).ne'
   have hv : (s - (d : ZMod N) - i).val = if d ≤ t then t - d else N + t - d := by
-    rw [sub_right_comm, val_sub_natCast_of_lt hd]
+    rw [sub_right_comm, ZMod.val_sub_eq_ite, ZMod.val_natCast_of_lt hd]
   have heq : s - (d : ZMod N) = i ↔ d = t := by
-    rw [← sub_eq_zero, sub_right_comm, sub_natCast_eq_zero_iff hd, eq_comm]
+    rw [← sub_eq_zero, sub_right_comm, sub_eq_zero, eq_comm]
+    rw [← (ZMod.val_injective N).eq_iff, ZMod.val_natCast_of_lt hd]
   rcases lt_trichotomy d t with h | h | h
   · have hstep : ¬ t < d + 1 := Nat.not_lt.mpr h
     simp only [T.copyEntryWeight_of_ne ρ (mt heq.mp h.ne), hv, h.le, hstep, h.not_gt, h.ne,
@@ -205,10 +197,11 @@ private theorem copyRowPotential_eq (i s : ZMod N) {ℓ : ℕ} (hℓ : ℓ < N) 
   set z := s - (i + (ℓ : ZMod N))
   have hv : z.val = if ℓ ≤ t then t - ℓ else N + t - ℓ := by
     dsimp only [z]
-    rw [sub_add_eq_sub_sub, val_sub_natCast_of_lt hℓ]
+    rw [sub_add_eq_sub_sub, ZMod.val_sub_eq_ite, ZMod.val_natCast_of_lt hℓ]
   have hz : z = 0 ↔ t = ℓ := by
     dsimp only [z]
-    rw [sub_add_eq_sub_sub, sub_natCast_eq_zero_iff hℓ]
+    rw [sub_add_eq_sub_sub, sub_eq_zero, ← (ZMod.val_injective N).eq_iff,
+      ZMod.val_natCast_of_lt hℓ]
   have hP : (T.P : ℝ) ≠ 0 := (T.cast_P_pos (S := ℝ)).ne'
   have hshift : s - 1 - (i + (ℓ : ZMod N)) = z - 1 := sub_right_comm ..
   rw [hshift, ZMod.one_add_val_sub_one]
