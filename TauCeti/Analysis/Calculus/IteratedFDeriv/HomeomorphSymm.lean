@@ -19,7 +19,8 @@ invertible with `‖(L x)⁻¹‖ ≤ b`, and whose derivatives of orders `1` to
 Then the derivatives of `e⁻¹` of orders `1` to `n` are bounded by a constant depending only on
 `n`, `b` and `M` (`TauCeti.exists_norm_iteratedFDeriv_homeomorph_symm_le`).
 
-The differential of `e⁻¹` is `Ring.inverse ∘ De ∘ e⁻¹`. The derivatives of `Ring.inverse` at a unit
+The differential of `e⁻¹` is `Ring.inverse ∘ De ∘ e⁻¹`
+(`TauCeti.fderiv_homeomorph_symm_eq_ringInverse`). The derivatives of `Ring.inverse` at a unit
 are controlled by the norm of its inverse (`TauCeti.norm_iteratedFDeriv_ringInverse_le`) and
 those of `De` by those of `e`, so the chain-rule bounds for composites
 (`TauCeti.norm_iteratedFDeriv_comp_le_factorial_mul_pow`,
@@ -28,6 +29,8 @@ those of `De` by those of `e`, so the chain-rule bounds for composites
 
 ## Main results
 
+* `TauCeti.fderiv_homeomorph_symm_eq_ringInverse`: the differential of `e⁻¹` is
+  `Ring.inverse ∘ De ∘ e⁻¹` when the differential of `e` is invertible everywhere.
 * `TauCeti.exists_norm_iteratedFDeriv_homeomorph_symm_le`: uniform bounds on the derivatives of
   the inverse of a homeomorphism with uniformly invertible differential and bounded derivatives.
 -/
@@ -45,7 +48,7 @@ omit [CompleteSpace E] in
 /-- **The differential of an inverse as a ring inverse**: if `e` has the invertible differential
 `L x` at every `x`, the differential of `e⁻¹` at `y` is the ring inverse of that of `e` at
 `e⁻¹ y`. -/
-private theorem fderiv_homeomorph_symm {e : E ≃ₜ E} {L : E → E ≃L[𝕜] E}
+theorem fderiv_homeomorph_symm_eq_ringInverse {e : E ≃ₜ E} {L : E → E ≃L[𝕜] E}
     (hL : ∀ x, HasFDerivAt e (L x : E →L[𝕜] E) x) :
     fderiv 𝕜 e.symm = Ring.inverse ∘ fderiv 𝕜 e ∘ e.symm := by
   funext y
@@ -81,7 +84,7 @@ private theorem exists_norm_iteratedFDeriv_homeomorph_symm_le_aux (n : ℕ) (b M
       fun i hi hij ↦ (hK e L hL hb he hM (by omega) i hi hij y).trans (le_max_right _ _)
   -- The point `De (e⁻¹ y)` is the unit `L (e⁻¹ y)`, whose inverse has norm at most `b`.
   have hv : (fderiv 𝕜 e ∘ e.symm) y = ((L (e.symm y)).toUnit : E →L[𝕜] E) := (hL _).fderiv
-  rw [← norm_iteratedFDeriv_fderiv, fderiv_homeomorph_symm hL]
+  rw [← norm_iteratedFDeriv_fderiv, fderiv_homeomorph_symm_eq_ringInverse hL]
   refine norm_iteratedFDeriv_comp_le_of_contDiffAt
     (by rw [hv]; exact contDiffAt_ringInverse 𝕜 _) (hA.comp hgj).contDiffAt (fun l hl ↦ ?_)
     fun k hk hkj ↦ (hAgB k hkj).trans

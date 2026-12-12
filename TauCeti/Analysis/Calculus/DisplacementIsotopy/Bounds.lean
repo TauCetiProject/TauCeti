@@ -69,27 +69,6 @@ private theorem fderiv_displacementIsotopy (hh : Differentiable ℝ h) (τ : ℝ
   rw [(hasFDerivAt_displacementIsotopy (hh z).hasFDerivAt).fderiv, Pi.add_apply, Pi.smul_apply,
     fderiv_fun_sub (hh z) differentiableAt_fun_id, fderiv_fun_id, ContinuousLinearMap.one_def]
 
-/-- A slice has the differential `displacementIsotopyFDerivEquiv` at every point. -/
-private theorem hasFDerivAt_displacementIsotopyHomeomorph
-    (hu : LipschitzWith c fun z ↦ h z - z) (hc : c < 1) (τ : ℝ) (hτ : |ρ τ| ≤ 1)
-    (hh : Differentiable ℝ h) (z : E) :
-    HasFDerivAt (displacementIsotopyHomeomorph hu hc τ hτ)
-      (displacementIsotopyFDerivEquiv hu hc τ hτ z : E →L[ℝ] E) z := by
-  rw [coe_displacementIsotopyHomeomorph, coe_displacementIsotopyFDerivEquiv hu hc τ hτ (hh z)]
-  exact hasFDerivAt_displacementIsotopy (hh z).hasFDerivAt
-
-/-- The inverse of the differential of a slice, the differential of `h_τ⁻¹` at `h_τ z`, has norm
-at most `(1 - c)⁻¹`. -/
-private theorem norm_displacementIsotopyFDerivEquiv_symm_le
-    (hu : LipschitzWith c fun z ↦ h z - z) (hc : c < 1) (τ : ℝ) (hτ : |ρ τ| ≤ 1)
-    (hh : Differentiable ℝ h) (z : E) :
-    ‖((displacementIsotopyFDerivEquiv hu hc τ hτ z).symm : E →L[ℝ] E)‖ ≤ ((1 - c)⁻¹ : ℝ≥0) := by
-  have h1 := norm_fderiv_le_of_lipschitz ℝ
-    (lipschitzWith_displacementIsotopyHomeomorph_symm hu hc τ hτ)
-    (x₀ := displacementIsotopyHomeomorph hu hc τ hτ z)
-  rwa [(hasFDerivAt_displacementIsotopyHomeomorph_symm hu hc τ hτ (hh _)).fderiv,
-    Homeomorph.symm_apply_apply] at h1
-
 omit [CompleteSpace E] in
 /-- The derivatives of a slice `h_τ` of orders `1` to `n` are bounded by `max 2 M` when those of
 `h - id` of orders `2` to `n` are bounded by `M`. -/
@@ -146,9 +125,9 @@ theorem exists_norm_iteratedFDeriv_displacementIsotopyHomeomorph_symm_le (n : �
   refine ⟨K, ?_⟩
   intro h hu ρ τ hτ hh hM i hi hin y
   have hhd : Differentiable ℝ h := hh.differentiable (by exact_mod_cast (by omega : n ≠ 0))
-  refine hK _ _ (hasFDerivAt_displacementIsotopyHomeomorph hu hc τ hτ hhd)
-    (norm_displacementIsotopyFDerivEquiv_symm_le hu hc τ hτ hhd) ?_ (fun k hk hkn z ↦ ?_) i hi
-    hin y
+  refine hK _ _ (fun z ↦ hasFDerivAt_displacementIsotopyHomeomorph hu hc τ hτ (hhd z))
+    (fun z ↦ norm_displacementIsotopyFDerivEquiv_symm_le hu hc τ hτ (hhd z)) ?_
+    (fun k hk hkn z ↦ ?_) i hi hin y
   · rw [coe_displacementIsotopyHomeomorph]
     exact contDiff_displacementIsotopy_slice hh τ
   · obtain ⟨l, rfl⟩ : ∃ l, k = l + 1 := ⟨k - 1, by omega⟩
