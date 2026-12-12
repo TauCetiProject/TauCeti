@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Interval
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.SlidingWindow
 
 /-!
 # Gallagher's short-sum mean-square inequality
@@ -64,13 +66,8 @@ theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_filter_sq {
     simpa only [f, heq, smul_eq_mul, Real.inner_apply, mul_comm (𝓕 g t)] using
       s.fourier_sum_smul_comp_sub_const a freq hg t
   have hshort (x : ℝ) : f x = ∑ j ∈ s with freq j ∈ Set.Ico (x - r) (x + r), a j := by
-    dsimp only [f]
-    rw [Finset.sum_apply x s F, sum_filter]
-    refine sum_congr rfl fun j _ ↦ ?_
-    have hm : x ∈ Set.Ioc (freq j - r) (freq j + r) ↔ freq j ∈ Set.Ico (x - r) (x + r) := by
-      simp only [Set.mem_Ioc, Set.mem_Ico]
-      constructor <;> intro h <;> exact ⟨by linarith [h.2], by linarith [h.1]⟩
-    simp [F, hm, indicator_apply]
+    simpa only [f, F, Finset.sum_apply] using
+      (s.sum_filter_mem_Ico_eq_sum_indicator a freq r x).symm
   have hfourier₂ := hi.memLp_fourier_two h₂
   have hint := hfourier₂.integrable_norm_pow two_ne_zero
   simp_rw [← hshort]
@@ -106,15 +103,12 @@ theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_filter_sq
     calc
       _ = ∑ n ∈ s.erase 0, a n * (n : ℂ) ^ (-(t : ℂ) * Complex.I) := by
         refine sum_congr rfl fun n hn ↦ ?_
-        rw [Real.fourierChar_apply,
-          Complex.cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr (ne_of_mem_erase hn)),
-          ← Complex.natCast_log]
-        have hpi : 2 * Real.pi ≠ 0 := by positivity
-        have hscale : 2 * Real.pi * -(Real.log n / (2 * Real.pi) * t) = -(Real.log n * t) := by
-          field_simp [hpi]
-        rw [hscale]
-        push_cast
-        ring_nf
+        have hn₀ : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (ne_of_mem_erase hn))
+        have harg : -(Real.log n / (2 * Real.pi) * t) = (-t) * Real.log n / (2 * Real.pi) := by
+          ring
+        rw [harg]
+        simpa only [Complex.ofReal_natCast, Complex.ofReal_neg] using
+          congrArg (a n * ·) (Real.fourierChar_mul_log_div_two_pi hn₀ (-t))
       _ = _ := sum_erase s (by simp [ht])
   have hwindow (x : ℝ) :
       (∑ n ∈ s.erase 0 with Real.log ((n : ℕ) : ℝ) / (2 * Real.pi) ∈ Set.Ico (x - r) (x + r),
