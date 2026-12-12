@@ -29,6 +29,11 @@ consequences: `M_α` is quasisymmetric, and setting the last of `d + 1` variable
 `M_α` in `d + 1` variables into `M_α` in `d` variables, so that the `M_α` in the alphabets `Fin d`
 form compatible families, the monomial quasisymmetric functions.
 
+Repeating the letter `φ k` along the block `k` of `α` turns the strictly increasing maps `φ` into
+the weakly increasing words `f : Fin n → σ` whose maximal constant runs are the blocks of `α`, so
+`M_α` is also the sum of the monomials `x_(f 0) ⋯ x_(f (n-1))` of these words
+(`TauCeti.monomialQuasisymmetric_eq_sum_prod_X`).
+
 In the lexicographic sum `σ ⊕ₗ τ` of two alphabets every letter of `σ` precedes every letter of
 `τ`, so a strictly increasing choice of `k` letters of `σ ⊕ₗ τ` is a strictly increasing choice of
 some number `i ≤ k` of letters of `σ` followed by one of `k - i` letters of `τ`. Accordingly,
@@ -70,6 +75,9 @@ multiplicities come from.
 * `TauCeti.aeval_snoc_zero_monomialQuasisymmetric`: setting the last variable to zero
   preserves `M_α`.
 * `TauCeti.isHomogeneous_monomialQuasisymmetric`: `M_α` is homogeneous of degree `n`.
+* `TauCeti.monomialQuasisymmetric_eq_sum_prod_X`: `M_β` is the sum of the monomials
+  `x_(f 0) ⋯ x_(f (n-1))` of the weakly increasing words `f` whose maximal constant runs are the
+  blocks of `β`.
 * `TauCeti.monomialQuasisymmetric_sumLex`: the splitting of `M_α` over an ordered union of two
   alphabets.
 * `TauCeti.monomialQuasisymmetric_mul`: the product rule `M_α M_β = ∑_γ c_(αβ)^γ M_γ`, with
@@ -101,6 +109,15 @@ noncomputable def monomialQuasisymmetric (α : Composition n) : MvPolynomial σ 
   open Classical in
   ∑ φ ∈ (Finset.univ : Finset (Fin α.length → σ)).filter StrictMono,
     monomial (∑ i, single (φ i) (α.blocksFun i)) 1
+
+open Classical in
+/-- `M_α` is the sum of the monomials `x_(φ 0)^(a_0) ⋯ x_(φ (k-1))^(a_(k-1))` over the strictly
+increasing maps `φ : Fin k → σ`. -/
+theorem monomialQuasisymmetric_def (α : Composition n) :
+    monomialQuasisymmetric σ R α =
+      ∑ φ ∈ (Finset.univ : Finset (Fin α.length → σ)).filter StrictMono,
+        monomial (∑ i, single (φ i) (α.blocksFun i)) 1 :=
+  (rfl)
 
 variable {σ R}
 
@@ -233,6 +250,44 @@ theorem map_monomialQuasisymmetric {S : Type*} [CommSemiring S] (f : R →+* S)
     (α : Composition n) :
     map f (monomialQuasisymmetric σ R α) = monomialQuasisymmetric σ S α := by
   simp only [monomialQuasisymmetric, map_sum, map_monomial, map_one]
+
+/-! ### `M_β` as a sum over words -/
+
+omit [Fintype σ] [LinearOrder σ] in
+/-- The monomial of the word `φ ∘ β.index`, which repeats the letter `φ k` along the block `k` of
+`β`, is `∏ₖ x_(φ k)^(β_k)`. -/
+theorem prod_X_comp_index (β : Composition n) (φ : Fin β.length → σ) :
+    ∏ i, (X (φ (β.index i)) : MvPolynomial σ R) =
+      monomial (∑ k, single (φ k) (β.blocksFun k)) 1 := by
+  rw [← β.prod_prod_apply_embedding, monomial_sum_one]
+  simp only [Composition.index_embedding, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
+    X_pow_eq_monomial]
+
+open Classical Finset in
+/-- **The word description of `M_β`**: `M_β` is the sum of the monomials `x_(f 0) ⋯ x_(f (n-1))`
+over the weakly increasing words `f` whose maximal constant runs are the blocks of `β`. -/
+theorem monomialQuasisymmetric_eq_sum_prod_X (β : Composition n) :
+    monomialQuasisymmetric σ R β =
+      ∑ f with Monotone f ∧ ascentComposition f = β, ∏ i, X (f i) := by
+  -- A strictly increasing `φ` gives the word `φ ∘ β.index`, which is read back at block starts.
+  rw [monomialQuasisymmetric_def]
+  refine sum_nbij' (fun φ => φ ∘ β.index) (fun f k => f (β.blockStart k)) ?_ ?_ ?_ ?_ ?_
+  · intro φ hφ
+    have hφ : StrictMono φ := (mem_filter.mp hφ).2
+    exact mem_filter.mpr ⟨mem_univ _, hφ.monotone.comp β.index_mono,
+      ascentComposition_comp_index β hφ⟩
+  · intro f hf
+    obtain ⟨-, hf, hβ⟩ := mem_filter.mp hf
+    exact mem_filter.mpr ⟨mem_univ _, strictMono_apply_blockStart hf hβ⟩
+  · intro φ _
+    funext k
+    simp only [Function.comp_apply, Composition.index_blockStart]
+  · intro f hf
+    obtain ⟨-, hf, hβ⟩ := mem_filter.mp hf
+    funext i
+    exact apply_blockStart_index hf hβ i
+  · intro φ _
+    exact (prod_X_comp_index β φ).symm
 
 section SumLex
 
