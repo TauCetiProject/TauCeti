@@ -46,11 +46,11 @@ occurs (`TauCeti.EisensteinSeries.hasSum_weightedG2_of_sum_eq_zero`).
 
 As in weight `k ≥ 3`, slashing by `γ ∈ SL(2, ℤ)` replaces the weight by `a ↦ W (a γ⁻¹)`
 (`TauCeti.EisensteinSeries.weightedG2_slash_apply`): the lattice of `γ z` is `(c z + d)⁻¹` times
-that of `z`, and `℘` is periodic, so it only sees the division point modulo the lattice. Hence
-`G₂^W` is a modular form of weight two and level `Γ(N)`
-(`TauCeti.EisensteinSeries.weightedG2MF`). Holomorphy follows from the absolute convergence of the
-lattice sum, locally uniformly in `z`. Boundedness at `i∞` sums the lattice series along its rows,
-each of which decays like `e^(-2π |Im|)`.
+that of `z`, and `℘` is periodic, so it only sees the division point modulo the lattice
+(`UpperHalfPlane.weierstrassP_periodPair_div_eq_val`). Hence `G₂^W` is a modular form of weight
+two and level `Γ(N)` (`TauCeti.EisensteinSeries.weightedG2MF`). Holomorphy follows from the
+absolute convergence of the lattice sum, locally uniformly in `z`. Boundedness at `i∞` sums the
+lattice series along its rows, each of which decays like `e^(-2π |Im|)`.
 
 By dominated convergence along the same rows, `G₂^W` tends at `i∞` to
 `∑_{n ∈ ℤ} W(0, n) n⁻² - N⁻² (∑_a W(a)) · 2 ζ(2)`: the sum of the row `x₀ = 0` of the formal series,
@@ -196,33 +196,6 @@ private lemma divisionPoint_lift (a : Fin 2 → ZMod N) (z : ℍ) :
     divisionPoint N (lift a) z = ((a 0).val * (z : ℂ) + (a 1).val) / N := by
   simp [divisionPoint, lift]
 
-/-- `℘` only sees the division point modulo the lattice: the value at the division point of `b`
-depends only on `b` modulo `N`. -/
-private lemma weierstrassP_divisionPoint_eq (b : Fin 2 → ℤ) (z : ℍ) :
-    ℘[z.periodPair] (divisionPoint N b z) =
-      ℘[z.periodPair] (divisionPoint N (lift (((↑) : ℤ → ZMod N) ∘ b)) z) := by
-  have hdvd (i : Fin 2) : (N : ℤ) ∣ b i - lift (((↑) : ℤ → ZMod N) ∘ b) i := by
-    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    simp [lift]
-  obtain ⟨m, hm⟩ := hdvd 0
-  obtain ⟨n, hn⟩ := hdvd 1
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have h : divisionPoint N b z =
-      divisionPoint N (lift (((↑) : ℤ → ZMod N) ∘ b)) z + ((m : ℂ) * z + n) := by
-    have hm' : (b 0 : ℂ) = lift (((↑) : ℤ → ZMod N) ∘ b) 0 + N * m := by
-      rw [← sub_eq_iff_eq_add']
-      exact_mod_cast hm
-    have hn' : (b 1 : ℂ) = lift (((↑) : ℤ → ZMod N) ∘ b) 1 + N * n := by
-      rw [← sub_eq_iff_eq_add']
-      exact_mod_cast hn
-    simp only [divisionPoint]
-    rw [hm', hn']
-    field_simp
-    ring
-  rw [h]
-  exact z.periodPair.weierstrassP_add_coe _
-    ⟨_, intCast_mul_add_intCast_mem_lattice_periodPair z m n⟩
-
 /-- The summands of the lattice series at a division point, as Eisenstein summands. -/
 private lemma one_div_divisionPoint_sub_sq (b y : Fin 2 → ℤ) (z : ℍ) :
     1 / (divisionPoint N b z - (y 0 * z + y 1)) ^ 2 =
@@ -284,8 +257,12 @@ private lemma weierstrassP_divisionPoint_smul (γ : SL(2, ℤ)) (a : Fin 2 → Z
     ℘[(γ • z).periodPair] (divisionPoint N (lift a) (γ • z)) = denom γ z ^ 2 *
       ℘[z.periodPair] (divisionPoint N
         (lift (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) z) := by
-  rw [divisionPoint_smul, weierstrassP_periodPair_smul, weierstrassP_divisionPoint_eq,
-    intCast_comp_vecMul, intCast_comp_lift]
+  have h : a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)) =
+      ((↑) : ℤ → ZMod N) ∘ (lift a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) := by
+    rw [intCast_comp_vecMul, intCast_comp_lift]
+  rw [divisionPoint_smul, weierstrassP_periodPair_smul, h, divisionPoint_lift, divisionPoint,
+    weierstrassP_periodPair_div_eq_val]
+  rfl
 
 /-- **The slash action on a weighted weight-two series.** Slashing by `γ ∈ SL(2, ℤ)` replaces the
 weight `W` by `a ↦ W (a γ⁻¹)`. -/
