@@ -42,10 +42,10 @@ in a given finite set.
 
 ## Main results
 
-* `MulChar.card_filter_pow_eq_eval_map_eq_add_sum`: for `d ∣ q - 1`, the number of points of
-  `y ^ d = f(x)` over a finite extension `E` is `#E` plus the lifted sums of the nontrivial
-  characters `ψ` with `ψ ^ d = 1`, with values in a separably closed field of characteristic
-  zero.
+* `TauCeti.card_filter_pow_eq_eval_map_eq_add_sum_mulChar`: for `d ∣ q - 1`, the number of
+  points of `y ^ d = f(x)` over a finite extension `E` is `#E` plus the lifted sums of the
+  nontrivial characters `ψ` with `ψ ^ d = 1`, with values in a separably closed field of
+  characteristic zero.
 * `MulChar.exists_lSeries_normWeight_eq_prod_norm_le`: the `L`-series of the resultant character
   is `∏_{i < k} (1 - ω_i T)` with `k < deg(rad f)` and `‖ω_i‖ ≤ √q`.
 * `MulChar.norm_sum_apply_norm_aeval_le`: the lifted sum over a finite extension `E` is at most
@@ -58,7 +58,7 @@ The proof is the elementary one, through Stepanov's method. Suppose first that `
 constant times an `e`-th power for any `e > 1` dividing an exponent `d ∣ q - 1`. Over the
 extension `E` of degree `n` the point count of `y ^ d = f(x)` is `q ^ n` minus the `n`-th power
 sum of the reciprocal roots of the `L`-polynomials of all nontrivial `ψ` with `ψ ^ d = 1`
-(`MulChar.card_filter_pow_eq_eval_map_eq_add_sum` and the root-power identity
+(`TauCeti.card_filter_pow_eq_eval_map_eq_add_sum_mulChar` and the root-power identity
 `TauCeti.Polynomial.extensionSum_eq_neg_sum_pow`). Stepanov's bound
 `Polynomial.abs_card_filter_pow_eq_eval_map_sub_le` makes these power sums `O(√q ^ n)`, and the
 power-sum lemma `TauCeti.norm_le_of_norm_sum_pow_le` bounds every reciprocal root by `√q`. A
@@ -82,6 +82,27 @@ open scoped Polynomial
 namespace MulChar
 
 variable {F : Type*} [Field F] [Finite F]
+
+/-- If every `ω_i` has norm at most `B`, the `n`-th power sum of the `k` numbers `ω_i` has norm
+at most `k B ^ n`. -/
+private theorem norm_sum_pow_le {k n : ℕ} {ω : Fin k → ℂ} {B : ℝ} (hω : ∀ i, ‖ω i‖ ≤ B) :
+    ‖∑ i, ω i ^ n‖ ≤ k * B ^ n :=
+  (norm_sum_le_of_le univ (n := fun _ ↦ B ^ n) fun i _ ↦ by
+    rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hω i) n).trans_eq (by simp)
+
+/-- If the `[E : F]`-th power sum of the `ω_i` is at most `C √q ^ [E : F]` in norm for every
+finite extension `E : Type` of `F`, then every `ω_i` has norm at most `√q`. The extensions of degree
+`n ≥ 1` supply the power sums required by `TauCeti.norm_le_of_norm_sum_pow_le`. -/
+private theorem norm_le_sqrt_of_forall_extension {ι : Type*} [Fintype ι] {ω : ι → ℂ} {C : ℝ}
+    (h : ∀ (E : Type) [Field E] [Fintype E] [Algebra F E],
+      ‖∑ i, ω i ^ Module.finrank F E‖ ≤ C * √(Nat.card F) ^ Module.finrank F E) (i : ι) :
+    ‖ω i‖ ≤ √(Nat.card F) := by
+  refine TauCeti.norm_le_of_norm_sum_pow_le (C := C) (Real.sqrt_nonneg _) (n₀ := 1)
+    (fun n hn ↦ ?_) i
+  have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F _⟩
+  have : NeZero n := ⟨by omega⟩
+  let _ : Fintype (FiniteField.Extension F (ringChar F) n) := Fintype.ofFinite _
+  simpa only [FiniteField.finrank_extension] using h (FiniteField.Extension F (ringChar F) n)
 
 open Classical in
 /-- If `f` is not a constant times an `orderOf χ`-th power, the `L`-series of the resultant
@@ -114,9 +135,10 @@ let `K` be a separably closed field of characteristic zero, such as `ℂ`. Over 
 extension `E` of `F`, the number of points of `y ^ d = f(x)` in `E²` is `#E` plus the sum, over
 the nontrivial characters `ψ : MulChar F K` with `ψ ^ d = 1`, of the lifted sums
 `∑_{x ∈ E} ψ(N_{E/F}(f(x)))`. -/
-theorem card_filter_pow_eq_eval_map_eq_add_sum {K : Type*} [Field K] [IsSepClosed K]
-    [CharZero K] [Fintype (MulChar F K)] {d : ℕ} (hd : d ≠ 0) (hdq : d ∣ Nat.card F - 1)
-    (f : F[X]) (E : Type*) [Field E] [Fintype E] [DecidableEq E] [Algebra F E] :
+theorem _root_.TauCeti.card_filter_pow_eq_eval_map_eq_add_sum_mulChar {K : Type*} [Field K]
+    [IsSepClosed K] [CharZero K] [Fintype (MulChar F K)] {d : ℕ} (hd : d ≠ 0)
+    (hdq : d ∣ Nat.card F - 1) (f : F[X]) (E : Type*) [Field E] [Fintype E] [DecidableEq E]
+    [Algebra F E] :
     (#{z : E × E | z.2 ^ d = (f.map (algebraMap F E)).eval z.1} : K) =
       Nat.card E + ∑ ψ : MulChar F K with ψ ^ d = 1 ∧ ψ ≠ 1,
         ∑ x : E, ψ (Algebra.norm F (aeval x f)) := by
@@ -165,33 +187,32 @@ private theorem exists_lSeries_normWeight_eq_prod_norm_le_of_forall_dvd {d : ℕ
     exact hf _ (orderOf_dvd_of_pow_eq_one hψd)
       (lt_of_le_of_ne (orderOf_pos _) (Ne.symm (mt orderOf_eq_one_iff.1 hψ)))
   choose k ω hk hL using fun ψ : S ↦ exists_lSeries_normWeight_eq_prod (ψ : MulChar F ℂ) (hS ψ)
-  have hω (j : Σ ψ : S, Fin (k ψ)) : ‖ω j.1 j.2‖ ≤ √(Nat.card F) := by
-    refine TauCeti.norm_le_of_norm_sum_pow_le (ω := fun j : (Σ ψ : S, Fin (k ψ)) ↦ ω j.1 j.2)
-      (C := (5 * f.natDegree + 6) * d ^ 2) (Real.sqrt_nonneg _) (n₀ := 1) (fun n hn ↦ ?_) j
-    -- Compare the point count over the degree-`n` extension with Stepanov's bound.
-    have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F _⟩
-    have : NeZero n := ⟨by omega⟩
-    let E := FiniteField.Extension F (ringChar F) n
-    let _ : Fintype E := Fintype.ofFinite E
-    have hcount := card_filter_pow_eq_eval_map_eq_add_sum (K := ℂ) hd hdq f E
+  -- Compare the point count over each finite extension `E` with Stepanov's bound.
+  have hbound (E : Type) [Field E] [Fintype E] [Algebra F E] :
+      ‖∑ j : (Σ ψ : S, Fin (k ψ)), ω j.1 j.2 ^ Module.finrank F E‖ ≤
+        (5 * f.natDegree + 6) * d ^ 2 * √(Nat.card F) ^ Module.finrank F E := by
+    classical
+    have : Module.Finite F E := .of_finite
+    have hcount := TauCeti.card_filter_pow_eq_eval_map_eq_add_sum_mulChar (K := ℂ) hd hdq f E
     have hstep := Polynomial.abs_card_filter_pow_eq_eval_map_sub_le hd E
       fun b h ℓ hℓ hℓd hfb ↦ hf ℓ (hℓd.trans (Nat.gcd_dvd_right _ _)) hℓ ⟨b, h, hfb⟩
     have hroots : ∑ ψ ∈ S, ∑ x : E, ψ (Algebra.norm F (aeval x f)) =
-        -∑ j : (Σ ψ : S, Fin (k ψ)), ω j.1 j.2 ^ n := by
+        -∑ j : (Σ ψ : S, Fin (k ψ)), ω j.1 j.2 ^ Module.finrank F E := by
       rw [Fintype.sum_sigma, ← sum_neg_distrib, ← sum_coe_sort S]
       refine sum_congr rfl fun ψ _ ↦ ?_
-      rw [← extensionSum_normWeight, extensionSum_eq_neg_sum_pow E
-        (isMonicMultiplicative_normWeight _ f) (ω ψ) (hL ψ), FiniteField.finrank_extension]
-    have hE : Nat.card E = Nat.card F ^ n := FiniteField.natCard_extension F (ringChar F) n
-    have key : ∑ j : (Σ ψ : S, Fin (k ψ)), ω j.1 j.2 ^ n =
+      rw [← extensionSum_normWeight,
+        extensionSum_eq_neg_sum_pow E (isMonicMultiplicative_normWeight _ f) (ω ψ) (hL ψ)]
+    have key : ∑ j : (Σ ψ : S, Fin (k ψ)), ω j.1 j.2 ^ Module.finrank F E =
         (((Nat.card E : ℝ) - #{z : E × E | z.2 ^ d = (f.map (algebraMap F E)).eval z.1} : ℝ) :
           ℂ) := by
       push_cast
       rw [hcount]
       linear_combination hroots
-    rw [key, Complex.norm_real, Real.norm_eq_abs, abs_sub_comm,
-      ← Real.sqrt_pow (Nat.cast_nonneg _), ← Nat.cast_pow (Nat.card F) n, ← hE]
+    have hE : √(Nat.card E : ℝ) = √(Nat.card F) ^ Module.finrank F E := by
+      rw [Module.natCard_eq_pow_finrank (K := F), Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg _)]
+    rw [key, Complex.norm_real, Real.norm_eq_abs, abs_sub_comm, ← hE]
     exact hstep
+  have hω := norm_le_sqrt_of_forall_extension hbound
   have hχS : χ ∈ S := mem_filter.2 ⟨mem_univ _, hχd, hχ⟩
   exact ⟨k ⟨χ, hχS⟩, ω ⟨χ, hχS⟩, hk _, hL ⟨χ, hχS⟩, fun i ↦ hω ⟨⟨χ, hχS⟩, i⟩⟩
 
@@ -216,29 +237,24 @@ theorem exists_lSeries_normWeight_eq_prod_norm_le (χ : MulChar F ℂ) {f : F[X]
   obtain ⟨k', ω', -, hL', hω'⟩ := exists_lSeries_normWeight_eq_prod_norm_le_of_forall_dvd
     (by omega) hdq hprim (pow_orderOf_eq_one _) fun h ↦ by simp [h] at hord
   obtain ⟨k, ω, hk, hL⟩ := exists_lSeries_normWeight_eq_prod χ hn
-  refine ⟨k, ω, hk, hL, TauCeti.norm_le_of_norm_sum_pow_le (C := k') (Real.sqrt_nonneg _)
-    (n₀ := 1) fun n hn ↦ ?_⟩
-  -- Over the degree-`n` extension the lifted sums of `f` and `g` differ by `χ(a) ^ n`.
-  have : Fact (ringChar F).Prime := ⟨CharP.char_is_prime F _⟩
-  have : NeZero n := ⟨by omega⟩
-  let E := FiniteField.Extension F (ringChar F) n
-  let _ : Fintype E := Fintype.ofFinite E
-  have hfin := FiniteField.finrank_extension F (ringChar F) n
+  refine ⟨k, ω, hk, hL, norm_le_sqrt_of_forall_extension (C := k') fun E ↦ ?_⟩
+  intro _ _ _
+  -- Over `E` the lifted sums of `f` and `g` differ by the factor `χ(a) ^ [E : F]`.
   have hsum : ∑ x : E, χ (Algebra.norm F (aeval x f)) =
-      χ a ^ n * ∑ x : E, (χ ^ r) (Algebra.norm F (aeval x g)) := by
+      χ a ^ Module.finrank F E * ∑ x : E, (χ ^ r) (Algebra.norm F (aeval x g)) := by
     rw [mul_sum]
     refine sum_congr rfl fun x _ ↦ ?_
-    rw [hfg, map_mul, aeval_C, map_pow, map_mul, Algebra.norm_algebraMap, hfin, map_pow, map_mul,
-      map_pow, map_pow, pow_apply' _ hr.ne']
+    rw [hfg, pow_apply' _ hr.ne']
+    simp [Algebra.norm_algebraMap]
   have h := extensionSum_eq_neg_sum_pow E (isMonicMultiplicative_normWeight χ f) ω hL
   have h' := extensionSum_eq_neg_sum_pow E (isMonicMultiplicative_normWeight (χ ^ r) g) ω' hL'
-  rw [extensionSum_normWeight, hfin, hsum] at h
-  rw [extensionSum_normWeight, hfin] at h'
+  rw [extensionSum_normWeight, hsum] at h
+  rw [extensionSum_normWeight] at h'
+  have heq : ∑ i, ω i ^ Module.finrank F E =
+      χ a ^ Module.finrank F E * ∑ i, ω' i ^ Module.finrank F E := by
+    linear_combination h - χ a ^ Module.finrank F E * h'
   have hχa : ‖χ a‖ = 1 := norm_apply_unit χ (Units.mk0 a ha)
-  rw [← neg_neg (∑ i, ω i ^ n), ← h, h', norm_neg, norm_mul, norm_neg, norm_pow, hχa, one_pow,
-    one_mul]
-  exact (norm_sum_le_of_le univ (n := fun _ ↦ √(Nat.card F : ℝ) ^ n) fun i _ ↦ by
-    rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hω' i) n).trans_eq (by simp)
+  simpa [heq, hχa] using norm_sum_pow_le (n := Module.finrank F E) hω'
 
 open Classical in
 /-- **Weil's bound over finite extensions.** If `f` is not a constant times an `orderOf χ`-th
@@ -254,10 +270,7 @@ theorem norm_sum_apply_norm_aeval_le (χ : MulChar F ℂ) {f : F[X]}
   rw [← extensionSum_normWeight, extensionSum_eq_neg_sum_pow E
     (isMonicMultiplicative_normWeight χ f) ω hL, norm_neg, Module.natCard_eq_pow_finrank (K := F),
     Nat.cast_pow, Real.sqrt_pow (Nat.cast_nonneg _)]
-  refine (norm_sum_le_of_le univ (n := fun _ ↦ √(Nat.card F : ℝ) ^ Module.finrank F E)
-    fun i _ ↦ by rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (hω i) _).trans ?_
-  rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-  refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+  refine (norm_sum_pow_le hω).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
   rw [le_sub_iff_add_le]
   exact_mod_cast hk
 
@@ -275,7 +288,7 @@ theorem norm_sum_apply_eval_le [Fintype F] (χ : MulChar F ℂ) {f : F[X]}
         √(Nat.card F) := by
   classical
   have h := norm_sum_apply_norm_aeval_le χ hn F
-  rw [card_roots_toFinset_map_eq_natDegree_radical (IsAlgClosed.splits _)]
+  rw [card_roots_toFinset_map_eq_natDegree_radical f F (AlgebraicClosure F) (IsAlgClosed.splits _)]
   simpa [Algebra.norm_self] using h
 
 end MulChar

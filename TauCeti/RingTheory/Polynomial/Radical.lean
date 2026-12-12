@@ -30,10 +30,10 @@ occurring once; for `f = 0`, `radical 0 = 1`.
   `radical f` is squarefree in `R[X]`; squarefreeness passes to `K[X]` by
   `Squarefree.map_localization_map`, becomes separability over `K` by
   `PerfectField.separable_iff_squarefree`, and then maps along `K → L`.
-* `Polynomial.card_roots_toFinset_map_eq_natDegree_radical`: over a perfect field `K`, if `f`
-  splits in a field `L`, then `f` has exactly `deg(radical f)` distinct roots in `L`. The image of
-  `radical f` is separable and splits, so its roots are distinct and number its degree, and they
-  are the distinct roots of `f`.
+* `Polynomial.card_roots_toFinset_map_eq_natDegree_radical`: over such a ring `R` with perfect
+  fraction field `K`, if `f` splits in a field extension `L` of `K`, then `f` has exactly
+  `deg(radical f)` distinct roots in `L`. The image of `radical f` is separable and splits, so its
+  roots are distinct and number its degree, and they are the distinct roots of `f`.
 -/
 
 public section
@@ -80,19 +80,23 @@ theorem separable_map_radical {R : Type*} [CommRing R] [NormalizationMonoid R]
   have h := hK.map (f := algebraMap K L)
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
 
-/-- Over a perfect field `K`, if `f` splits in a field `L`, the number of distinct roots of `f` in
-`L` is the degree of the radical of `f`. -/
-theorem card_roots_toFinset_map_eq_natDegree_radical {K L : Type*} [Field K] [DecidableEq K]
-    [PerfectField K] [Field L] [Algebra K L] [DecidableEq L] {f : K[X]}
-    (hf : (f.map (algebraMap K L)).Splits) :
-    (f.map (algebraMap K L)).roots.toFinset.card = (radical f).natDegree := by
+/-- Let `R` be a commutative ring equipped with normalization and unique factorization whose
+fraction field `K` is perfect. If `f : R[X]` splits in a field extension `L` of `K`, the number of
+distinct roots of `f` in `L` is the degree of the radical of `f`. -/
+theorem card_roots_toFinset_map_eq_natDegree_radical {R : Type*} [CommRing R]
+    [NormalizationMonoid R] [UniqueFactorizationMonoid R] (f : R[X]) (K L : Type*) [Field K]
+    [Algebra R K] [IsFractionRing R K] [PerfectField K] [Field L] [Algebra R L] [Algebra K L]
+    [IsScalarTower R K L] [DecidableEq L] (hf : (f.map (algebraMap R L)).Splits) :
+    (f.map (algebraMap R L)).roots.toFinset.card = (radical f).natDegree := by
+  have hinj : Function.Injective (algebraMap R L) := by
+    rw [IsScalarTower.algebraMap_eq R K L]
+    exact (algebraMap K L).injective.comp (IsFractionRing.injective R K)
   rcases eq_or_ne f 0 with rfl | hf0
   · simp
-  have hsplit : ((radical f).map (algebraMap K L)).Splits :=
-    hf.of_dvd ((Polynomial.map_ne_zero_iff (algebraMap K L).injective).2 hf0)
-      (Polynomial.map_dvd _ radical_dvd_self)
-  rw [← roots_toFinset_map_radical f (algebraMap K L),
+  have hsplit : ((radical f).map (algebraMap R L)).Splits :=
+    hf.of_dvd ((Polynomial.map_ne_zero_iff hinj).2 hf0) (Polynomial.map_dvd _ radical_dvd_self)
+  rw [← roots_toFinset_map_radical f (algebraMap R L),
     Multiset.toFinset_card_of_nodup (nodup_roots (separable_map_radical f K L)),
-    ← hsplit.natDegree_eq_card_roots, natDegree_map]
+    ← hsplit.natDegree_eq_card_roots, natDegree_map_eq_of_injective hinj]
 
 end Polynomial
