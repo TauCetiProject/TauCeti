@@ -142,16 +142,24 @@ theorem rebracketVerticalIso_comp {c : FreeBicategory (Adj B)}
     whiskerLeftIso (FreeBicategory.liftHom (Prefunctor.id (Adj B)) f')
       (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) hg)).inv = _
   simp only [Iso.trans_inv, whiskerLeftIso_inv, whiskerRightIso_inv]
+  -- The functor maps paths wrapped as vertical globular objects. Plain rw/simp
+  -- cannot match map_comp through these endpoints; erw reduces the wrappers so
+  -- the two binary representation maps evaluate to identity conjugate pairs.
   erw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Functor.map_comp, Functor.map_comp,
     verticalRepresentation_mulIso_inv, verticalRepresentation_mulIso_hom,
     Category.id_comp, Category.comp_id]
-  -- The transposed globular wrappers reduce to the composition bifunctor.
+  -- hCompIso_hom exposes the transpose's composition bifunctor. Its endpoints
+  -- still contain FreeBicategory objects; erw identifies their underlying Adj B
+  -- objects so verticalEvaluation_vComp matches where plain rw cannot.
   erw [hCompIso_hom, hCompHom_def, verticalEvaluation_vComp]
   have he := congrArg Iso.hom (verticalEvaluation_rebracketVerticalIso hf)
   have he' := congrArg Iso.hom (verticalEvaluation_rebracketVerticalIso hg)
   simp only [Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom] at he he'
   rw [he, he']
-  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath]
+  -- These paths are singleton boundaries inside VerticalGlobular.edge. Plain rw
+  -- cannot match the path comparisons through the evaluated object wrappers;
+  -- erw exposes the singleton endpoints before using their named comparison law.
+  erw [Path.evalAdjunctionComp_toPath_toPath, Path.evalAdjunctionComp_toPath_toPath]
   simp only [Iso.refl_hom, Iso.refl_inv]
   -- Reduce singleton evaluation and the opposite hom-category endpoints together.
   change _ = 𝟙 _ ≫ (Prefunctor.rebracketIso (Prefunctor.id (Adj B)) hf).inv ▷
