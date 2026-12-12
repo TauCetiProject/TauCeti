@@ -172,7 +172,8 @@ theorem norm_riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matr
       (fun i ↦ (n i : ℝ) + a i) ⬝ᵥ fun i ↦ (z i).im := by
     simp [dotProduct, Complex.im_sum]
   rw [riemannThetaCharTerm_def, Complex.norm_exp, hx, ← hq, ← hd]
-  simp [mul_re, mul_im]
+  congr 1
+  simp only [add_re, mul_re, mul_im, ofReal_re, ofReal_im, I_re, I_im, re_ofNat, im_ofNat]
   ring
 
 /-! ### Convergence -/
@@ -206,11 +207,15 @@ private theorem norm_riemannThetaCharTerm_le_majorant {a b : ι → ℝ} {z : ι
   nlinarith [mul_le_mul_of_nonneg_left h1 Real.pi_pos.le,
     mul_le_mul_of_nonneg_left h2 Real.pi_pos.le]
 
-private theorem summable_majorant {c S : ℝ} (hc : 0 < c) (hS : 0 ≤ S) (a : ι → ℝ) :
+private theorem summable_majorant {c : ℝ} (hc : 0 < c) (S : ℝ) (a : ι → ℝ) :
     Summable (majorant c S a) :=
   (summable_norm_prod_of_summable_norm (R := ℝ) (β := ℤ) (f := fun i k ↦
     Real.exp (-π * (c * ((k : ℝ) + a i) ^ 2 - 2 * S * |(k : ℝ) + a i|)))
-    fun i ↦ (summable_exp_neg_mul_sq_sub_mul_abs hc hS (a i)).abs).of_norm
+    fun i ↦ (summable_exp_neg_mul_sq_sub_mul_abs hc S (a i)).abs).of_norm
+
+/-- Every coordinate of `z` satisfies `|Im zᵢ| ≤ ∑ⱼ |Im zⱼ|`. -/
+private theorem abs_im_le_sum (z : ι → ℂ) (i : ι) : |(z i).im| ≤ ∑ j, |(z j).im| :=
+  Finset.single_le_sum (f := fun j ↦ |(z j).im|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
 
 /-- **Absolute convergence** of the theta series with characteristic for `Im Ω` positive
 definite, in particular on the Siegel upper half space (Mumford, Ch. II, Prop. 1.1). -/
@@ -218,11 +223,8 @@ theorem summable_norm_riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) {
     (hΩ : (Ω.map Complex.im).PosDef) :
     Summable (fun n ↦ ‖riemannThetaCharTerm a b z Ω n‖) := by
   obtain ⟨c, hc, hY⟩ := PosDef.exists_pos_mul_sum_sq_le hΩ
-  refine (summable_majorant hc
-    (Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ abs_nonneg (z i).im) a).of_nonneg_of_le
-    (fun _ ↦ norm_nonneg _) (norm_riemannThetaCharTerm_le_majorant hY (fun i ↦ ?_))
-  exact Finset.single_le_sum (f := fun i ↦ |(z i).im|) (fun i _ ↦ abs_nonneg _)
-    (Finset.mem_univ i)
+  refine (summable_majorant hc _ a).of_nonneg_of_le
+    (fun _ ↦ norm_nonneg _) (norm_riemannThetaCharTerm_le_majorant hY (abs_im_le_sum z))
 
 /-- The theta series sums to `θ[a, b](z|Ω)` for `Im Ω` positive definite. -/
 theorem hasSum_riemannThetaChar (a b : ι → ℝ) (z : ι → ℂ) {Ω : Matrix ι ι ℂ}
@@ -240,13 +242,7 @@ private theorem differentiable_riemannThetaCharTerm (a b : ι → ℝ) (Ω : Mat
 /-- Every coordinate of `z` lies in the slab `|Im w| < 1 + ∑ᵢ |Im zᵢ|`. -/
 private theorem abs_im_lt_one_add_sum (z : ι → ℂ) (i : ι) :
     |(z i).im| < 1 + ∑ j, |(z j).im| := by
-  have := Finset.single_le_sum (f := fun j ↦ |(z j).im|) (fun j _ ↦ abs_nonneg _)
-    (Finset.mem_univ i)
-  linarith
-
-private theorem one_add_sum_nonneg (z : ι → ℂ) : 0 ≤ 1 + ∑ j, |(z j).im| := by
-  have := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ) ↦ abs_nonneg (z j).im
-  linarith
+  linarith [abs_im_le_sum z i]
 
 /-- The theta function with characteristic is continuous in `z` for `Im Ω` positive definite. -/
 theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
@@ -259,7 +255,7 @@ theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
     rw [show {z : ι → ℂ | ∀ i, |(z i).im| < S} = ⋂ i, {z | |(z i).im| < S} by ext; simp]
     exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
   exact (continuousOn_tsum (fun n ↦ (differentiable_riemannThetaCharTerm a b Ω n).continuous
-    |>.continuousOn) (summable_majorant hc (one_add_sum_nonneg z₀) a) (fun n z hz ↦
+    |>.continuousOn) (summable_majorant hc S a) (fun n z hz ↦
       norm_riemannThetaCharTerm_le_majorant hY (fun i ↦ (hz i).le) n)).continuousAt
     (hU.mem_nhds (abs_im_lt_one_add_sum z₀))
 
@@ -277,7 +273,7 @@ theorem differentiable_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι �
   have hU : IsOpen {w : ℂ | |w.im| < S} := isOpen_lt (by fun_prop) continuous_const
   have hD : DifferentiableOn ℂ (fun w ↦ riemannThetaChar a b (Function.update y i w) Ω)
       {w : ℂ | |w.im| < S} := by
-    refine differentiableOn_tsum_of_summable_norm (summable_majorant hc (one_add_sum_nonneg y) a)
+    refine differentiableOn_tsum_of_summable_norm (summable_majorant hc S a)
       (fun n ↦ ((differentiable_riemannThetaCharTerm a b Ω n).comp
         fun w ↦ (hasFDerivAt_update y w).differentiableAt).differentiableOn) hU
       (fun n w hw ↦ norm_riemannThetaCharTerm_le_majorant hY (fun j ↦ ?_) n)
@@ -312,8 +308,8 @@ theorem riemannThetaChar_add_lattice (a b : ι → ℝ) (z : ι → ℂ) {Ω : M
     simp [B]
   -- `Matrix.IsSymm Ω` is by definition `Ωᵀ = Ω`
   have hS : Ω.IsSymm := hΩ
-  rw [Equiv.coe_addRight, riemannThetaCharTerm_def, riemannThetaCharTerm_def, hX, hX, hZ, hZ,
-    intVec_add, ← exp_add, exp_eq_exp_iff_exists_int]
+  simp only [Equiv.coe_addRight, riemannThetaCharTerm_def, hX, hZ, intVec_add, ← exp_add]
+  rw [exp_eq_exp_iff_exists_int]
   refine ⟨n ⬝ᵥ m, ?_⟩
   simp only [dotProduct_add, add_dotProduct, mulVec_add, intVec_dotProduct_intVec]
   rw [hS.dotProduct_mulVec_comm (x := intVec m') (y := intVec n),
@@ -336,6 +332,10 @@ theorem riemannTheta_add_lattice (z : ι → ℂ) {Ω : Matrix ι ι ℂ} (hΩ :
 
 /-! ### Genus one -/
 
+/-- Cancellation of the factor `π` in the arguments `π z / π` of the genus-one identities. -/
+private theorem ofReal_pi_mul_div_ofReal_pi (z : ℂ) : (π : ℂ) * z / π = z :=
+  mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)
+
 /-- In genus one, `θ[a, b](z|τ) = e^{πiτa² + 2πia(z + b)} ϑ(z + b + aτ|τ)` with Mathlib's
 `ϑ = jacobiTheta₂`. -/
 theorem riemannThetaChar_unique_eq (a b : ℝ) (z τ : ℂ) :
@@ -355,7 +355,7 @@ theorem riemannTheta_unique_eq (z τ : ℂ) :
     riemannTheta (ι := Unit) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) = jacobiThetaThree (π * z) τ := by
   have h := riemannThetaChar_unique_eq 0 0 z τ
   rw [riemannTheta_def, Pi.zero_def, h, jacobiThetaThree_def,
-    mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
+    ofReal_pi_mul_div_ofReal_pi]
   simp
 
 /-- In genus one, `θ[0, ½](z|τ) = θ₄(πz|τ)`. -/
@@ -363,7 +363,7 @@ theorem riemannThetaChar_unique_zero_half_eq (z τ : ℂ) :
     riemannThetaChar (ι := Unit) 0 (fun _ ↦ 1 / 2) (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaFour (π * z) τ := by
   rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaFour_def,
-    mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
+    ofReal_pi_mul_div_ofReal_pi]
   simp
 
 /-- In genus one, `θ[½, 0](z|τ) = θ₂(πz|τ)`. -/
@@ -371,21 +371,15 @@ theorem riemannThetaChar_unique_half_zero_eq (z τ : ℂ) :
     riemannThetaChar (ι := Unit) (fun _ ↦ 1 / 2) 0 (fun _ ↦ z) (Matrix.of fun _ _ ↦ τ) =
       jacobiThetaTwo (π * z) τ := by
   rw [Pi.zero_def, riemannThetaChar_unique_eq, jacobiThetaTwo_def,
-    thetaMultiplier_def, mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
-  congr 1
-  · congr 1
-    push_cast
-    ring
-  · congr 1
-    push_cast
-    ring
+    thetaMultiplier_def, ofReal_pi_mul_div_ofReal_pi]
+  congr 1 <;> (congr 1; push_cast; ring)
 
 /-- In genus one, `θ[½, ½](z|τ) = −θ₁(πz|τ)`. -/
 theorem riemannThetaChar_unique_half_half_eq (z τ : ℂ) :
     riemannThetaChar (ι := Unit) (fun _ ↦ 1 / 2) (fun _ ↦ 1 / 2) (fun _ ↦ z)
       (Matrix.of fun _ _ ↦ τ) = -jacobiThetaOne (π * z) τ := by
   rw [riemannThetaChar_unique_eq, jacobiThetaOne_def, thetaMultiplier_def,
-    mul_div_cancel_left₀ _ (ofReal_ne_zero.2 Real.pi_ne_zero)]
+    ofReal_pi_mul_div_ofReal_pi]
   have he : cexp (π * I * τ * ((1 / 2 : ℝ) : ℂ) ^ 2 + 2 * π * I * ((1 / 2 : ℝ) : ℂ) *
       (z + ((1 / 2 : ℝ) : ℂ))) = I * cexp (I * (π * z) + π * I * τ / 4) := by
     calc _ = cexp (π / 2 * I + (I * (π * z) + π * I * τ / 4)) := by
