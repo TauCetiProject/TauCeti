@@ -23,6 +23,9 @@ At a least collision in a nonsingular closed tangent ball, the two initial vecto
 same positive length and the terminal radial velocities are opposite. The inverse branches
 come from the inverse function theorem, and the native Gauss lemma computes their radius
 derivatives. This is the local Klingenberg argument; no completeness assumption is required.
+Restarting the first radial geodesic in the direction of the reversed second geodesic produces
+a nonconstant geodesic segment returning to the base point. Its length is at most twice the
+radius of the collision ball.
 
 ## References
 
@@ -231,5 +234,23 @@ theorem exists_norm_eq_and_mfderiv_eq_neg_of_not_injOn_riemannianExp
   refine ⟨v, hv, w, hw, heq, hne, ?_, hnorm, hreturn, ?_⟩
   · simpa only [hnorm, max_self] using hpos
   · simpa only [hnorm, max_self] using hmin
+
+/-- If the exponential is nonsingular on a closed tangent ball of radius `r` but fails to be
+injective there, there is a nonzero radial return of length at most `2 * r`. -/
+theorem exists_riemannianExp_eq_base_of_not_injOn
+    {r : ℝ} (hreg : ∀ z ∈ closedBall (0 : TangentSpace I p) r,
+      Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) z))
+    (hnot : ¬ InjOn (riemannianExp I M p) (closedBall 0 r)) :
+    ∃ z ∈ expDomain I M p, z ≠ 0 ∧ ‖z‖ ≤ 2 * r ∧ riemannianExp I M p z = p := by
+  obtain ⟨v, hv, w, hw, heq, -, hpos, -, hvel, -⟩ :=
+    exists_norm_eq_and_mfderiv_eq_neg_of_not_injOn_riemannianExp hreg hnot
+  obtain ⟨hdom, hreturn⟩ :=
+    two_smul_mem_expDomain_and_riemannianExp_eq_of_opposite_radial_velocities
+      (mem_expDomain_of_injective_mfderiv_riemannianExp (hreg v hv))
+      (mem_expDomain_of_injective_mfderiv_riemannianExp (hreg w hw)) heq hvel
+  have hnorm : ‖v‖ ≤ r := by simpa only [mem_closedBall, dist_zero_right] using hv
+  refine ⟨(2 : ℝ) • v, hdom, smul_ne_zero (by norm_num) (norm_pos_iff.mp hpos), ?_, hreturn⟩
+  simpa only [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] using
+    mul_le_mul_of_nonneg_left hnorm (by norm_num : (0 : ℝ) ≤ 2)
 
 end TauCeti.Manifold
