@@ -235,6 +235,49 @@ theorem nonvanishingLocus_smul {U : X.Opens} (r : Γ(X, U)) (s : Γ(M, U)) :
 theorem nonvanishingLocus_zero (U : X.Opens) : M.nonvanishingLocus (0 : Γ(M, U)) = ⊥ := by
   rw [← zero_smul Γ(X, U) (0 : Γ(M, U)), nonvanishingLocus_smul, X.basicOpen_zero, bot_inf_eq]
 
+/-- A sum of sections can generate a rank-one stalk only where one summand generates it. -/
+theorem nonvanishingLocus_add_le {U : X.Opens} (s t : Γ(M, U)) :
+    M.nonvanishingLocus (s + t) ≤ M.nonvanishingLocus s ⊔ M.nonvanishingLocus t := by
+  intro x hx
+  obtain ⟨V, e, hxV⟩ := exists_mem_trivialization M x
+  let i : U ⊓ V ⟶ V := homOfLE inf_le_right
+  let j : U ⊓ V ⟶ U := homOfLE inf_le_left
+  have hxsum : x ∈ M.nonvanishingLocus (M.presheaf.map j.op (s + t)) := by
+    rw [nonvanishingLocus_map]
+    exact ⟨⟨nonvanishingLocus_le _ hx, hxV⟩, hx⟩
+  rw [nonvanishingLocus_eq_basicOpen e i, map_add, map_add] at hxsum
+  have hle := X.basicOpen_add_le (trivializationCoordinate M e i (M.presheaf.map j.op s))
+    (trivializationCoordinate M e i (M.presheaf.map j.op t))
+  have hxs := hle hxsum
+  rw [← nonvanishingLocus_eq_basicOpen e i, ← nonvanishingLocus_eq_basicOpen e i,
+    nonvanishingLocus_map, nonvanishingLocus_map] at hxs
+  rcases hxs with hs | ht
+  · exact Or.inl hs.2
+  · exact Or.inr ht.2
+
+/-- A section in the span of a family generates only on their combined nonvanishing locus. -/
+theorem nonvanishingLocus_le_iSup_of_mem_span {U : X.Opens} {ι : Type*}
+    (s : ι → Γ(M, U)) (t : Γ(M, U)) (ht : t ∈ Submodule.span Γ(X, U) (Set.range s)) :
+    M.nonvanishingLocus t ≤ ⨆ i, M.nonvanishingLocus (s i) := by
+  induction ht using Submodule.span_induction with
+  | mem t ht =>
+    obtain ⟨i, rfl⟩ := ht
+    exact le_iSup (fun i ↦ M.nonvanishingLocus (s i)) i
+  | zero =>
+    rw [nonvanishingLocus_zero]
+    exact bot_le
+  | add a b _ _ ha hb => exact (nonvanishingLocus_add_le a b).trans (sup_le ha hb)
+  | smul r a _ ha =>
+    rw [nonvanishingLocus_smul]
+    exact inf_le_right.trans ha
+
+/-- A spanning family and all sections have the same union of nonvanishing loci. -/
+theorem iSup_nonvanishingLocus_eq_of_span_eq_top {U : X.Opens} {ι : Type*}
+    (s : ι → Γ(M, U)) (hspan : Submodule.span Γ(X, U) (Set.range s) = ⊤) :
+    (⨆ i, M.nonvanishingLocus (s i)) = ⨆ t : Γ(M, U), M.nonvanishingLocus t := by
+  exact le_antisymm (iSup_le fun i ↦ le_iSup (fun t ↦ M.nonvanishingLocus t) (s i))
+    (iSup_le fun t ↦ nonvanishingLocus_le_iSup_of_mem_span s t (hspan.symm ▸ Submodule.mem_top))
+
 /-- **A section vanishing everywhere is zero on a reduced scheme.** The nonvanishing locus of a
 section `s` of an invertible sheaf over `U` is empty exactly when `s = 0`. -/
 @[simp]
@@ -621,6 +664,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE
       V ⊓ g ⁻¹ᵁ M.nonvanishingLocus s := by
   rw [Scheme.Hom.pullbackSectionsLE_apply, nonvanishingLocus_map,
     Scheme.Hom.nonvanishingLocus_pullbackSections]
+
+/-- The nonvanishing locus of the global pullback is the preimage of the original locus. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.nonvanishingLocus_pullbackSectionsLE_top
+    {Y : Scheme.{u}} (g : Y ⟶ X) (s : Γ(M, ⊤)) :
+    ((pullback g).obj M).nonvanishingLocus (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s) =
+      g ⁻¹ᵁ M.nonvanishingLocus s :=
+  (g.nonvanishingLocus_pullbackSectionsLE (M := M) g.preimage_top.ge s).trans (top_inf_eq _)
 
 /-- **Pullback of sections along a dominant morphism is injective** on a reduced scheme: a
 nonzero section `s` of an invertible sheaf has a nonempty nonvanishing locus, which meets the dense
