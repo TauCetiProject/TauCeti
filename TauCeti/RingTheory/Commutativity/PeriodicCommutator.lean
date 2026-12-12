@@ -354,13 +354,12 @@ theorem mul_comm_of_commutator_powSucc_eq_self {R : Type*} [NonUnitalRing R]
     · simp only [sub_eq_add_neg, Unitization.snd_add, Unitization.snd_neg, Unitization.snd_mul,
         Unitization.snd_inr]
       abel
-  -- The inclusion `R → Unitization ℤ R` preserves positive powers.
-  have hpow : ∀ (c : R) (n : ℕ),
-      ((powSucc c n : R) : Unitization ℤ R) = powSucc (c : Unitization ℤ R) n := by
-    intro c n
-    induction n with
-    | zero => rw [powSucc_zero, powSucc_zero]
-    | succ n ih => rw [powSucc_succ, Unitization.inr_mul, ih, powSucc_succ]
+  -- The inclusion `R → Unitization ℤ R` preserves positive powers: this is `map_powSucc` for
+  -- Mathlib's bundled inclusion `Unitization.inrNonUnitalAlgHom`, whose coercion to a function
+  -- unfolds to the coercion `R → Unitization ℤ R`.
+  have hpow (c : R) (n : ℕ) :
+      ((powSucc c n : R) : Unitization ℤ R) = powSucc (c : Unitization ℤ R) n :=
+    map_powSucc (Unitization.inrNonUnitalAlgHom ℤ R) c n
   intro x y
   refine Unitization.inr_injective (R := ℤ) ?_
   rw [Unitization.inr_mul, Unitization.inr_mul]
