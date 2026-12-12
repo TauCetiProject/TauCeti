@@ -38,8 +38,8 @@ has order `4157776806543360000 / 98280 = 42305421312000`.
 * `TauCeti.Sporadic.Co1.ncard_orbit_leechFrameClass` and
   `TauCeti.Sporadic.Co0.index_monomialSubgroup`: the orbit of the frame class has `8292375`
   elements, so the monomial subgroup has index `8292375` in `Co₀`.
-* `TauCeti.Sporadic.Co0.natCard`: `Co₀` has `8315553613086720000` elements.
-* `TauCeti.Sporadic.Co1.natCard`: `Co₁` has `4157776806543360000` elements.
+* `TauCeti.Sporadic.card_Co0`: `Co₀` has `8315553613086720000` elements.
+* `TauCeti.Sporadic.card_Co1`: `Co₁` has `4157776806543360000` elements.
 * `TauCeti.Sporadic.Co1.natCard_stabilizer_antipodalPairs` and
   `TauCeti.Sporadic.Co1.natCard_stabilizer_of_mem_normClassesModTwo_four`: the stabilizer in `Co₁`
   of an antipodal pair of minimal vectors, or of a class of type 2 of `Λ / 2Λ`, has
@@ -71,25 +71,25 @@ namespace Co0
 theorem index_monomialSubgroup : monomialSubgroup.index = 8292375 :=
   index_monomialSubgroup_eq_ncard_orbit_leechFrameClass.trans Co1.ncard_orbit_leechFrameClass
 
+end Co0
+
 /-- **The order of `Co₀`.** The isometry group of the Leech lattice has
 `8315553613086720000 = 2²² · 3⁹ · 5⁴ · 7² · 11 · 13 · 23` elements: the monomial subgroup
 `2¹² : M₂₄`, of order `1002795171840`, is the stabilizer of the frame class of `Λ / 2Λ`, whose
 orbit has `8292375` elements. -/
-theorem natCard : Nat.card Co0 = 8315553613086720000 := by
-  rw [natCard_eq_mul_ncard_orbit_leechFrameClass, Co1.ncard_orbit_leechFrameClass]
-
-end Co0
-
-namespace Co1
+theorem card_Co0 : Nat.card Co0 = 8315553613086720000 := by
+  rw [Co0.natCard_eq_mul_ncard_orbit_leechFrameClass, Co1.ncard_orbit_leechFrameClass]
 
 /-- **The order of `Co₁`.** The quotient of the isometry group of the Leech lattice by negation
 has `4157776806543360000 = 2²¹ · 3⁹ · 5⁴ · 7² · 11 · 13 · 23` elements, half as many as that
 group. -/
-theorem natCard : Nat.card Co1 = 4157776806543360000 := by
+theorem card_Co1 : Nat.card Co1 = 4157776806543360000 := by
   have h : 2 * Nat.card Co1 = Nat.card Co0 :=
     Isometry.two_mul_natCard_quotient_zpowers_neg leechLattice
-  have h' := Co0.natCard
+  have h' := card_Co0
   omega
+
+namespace Co1
 
 /-- **The stabilizer of a minimal pair in `Co₁` has order `42305421312000`**, which is
 `2¹⁸ · 3⁶ · 5³ · 7 · 11 · 23`, the order of the second Conway group `Co₂`: the group `Co₁` is
@@ -97,7 +97,7 @@ transitive on the `98280` antipodal pairs of minimal vectors of the Leech lattic
 theorem natCard_stabilizer_antipodalPairs (p : leechLattice.antipodalPairs 4) :
     Nat.card (stabilizer Co1 p) = 42305421312000 := by
   have h := natCard_eq_mul_natCard_stabilizer_antipodalPairs p
-  rw [natCard] at h
+  rw [card_Co1] at h
   omega
 
 /-- **The stabilizer of a class of type 2 of `Λ / 2Λ` in `Co₁` has order `42305421312000`**, the
@@ -107,7 +107,7 @@ theorem natCard_stabilizer_of_mem_normClassesModTwo_four
     {c : QuotSMulTop (2 : ℤ) leechLattice} (hc : c ∈ leechLattice.normClassesModTwo 4) :
     Nat.card (stabilizer Co1 c) = 42305421312000 := by
   have h := (stabilizer Co1 c).index_mul_card
-  rw [index_stabilizer_of_mem_normClassesModTwo_four hc, natCard] at h
+  rw [index_stabilizer_of_mem_normClassesModTwo_four hc, card_Co1] at h
   omega
 
 end Co1
