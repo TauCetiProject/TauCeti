@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
@@ -60,9 +59,10 @@ in the Newton step.
 Transversality and local surjectivity hold more generally for Floer data `(J, K_s^R, K_t^R)` whose
 Hamiltonians depend on the gluing parameter `R`, given the pre-gluing error as a hypothesis, as
 for the Newton step in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing`
-(the theorems with the suffix `_of_error`). The statements above are the case of data independent
-of `R`; the pair of pants with a continuation cylinder glued into an end, whose continuation neck
-moves with `R`, is another
+(the theorems with the suffix `_of_error`). These are the family statements of
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Newton.Family` for the pre-glued maps
+`w_R`. The statements above are the case of data independent of `R`; the pair of pants with a
+continuation cylinder glued into an end, whose continuation neck moves with `R`, is another
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Pregluing.GluedSolution`).
 
 ## Main results
@@ -203,12 +203,11 @@ theorem exists_eventually_exists_contDiffOn_floerOperator_eq_zero_preglueEnd
         (C' * exp (-(κ * R))) := by gcongr
     _ = _ := by ring
 
-/-- The uniform setup of the Newton step around the pre-glued pairs of pants
-`w_R = preglueEnd q x u v R`. There are a bound `B'` and a radius `r > 0`, independent of `R`, such
-that `2 c Λ r ≤ 1` for every `c ≤ C₁`, where `Λ = ‖e‖ (2 K + M max(B', 0) + N)` with `e` the
-Sobolev embedding, and such that for every large `R` the map `w_R` is measurable for the area
-measure and `ρ^(-1/2) ∂t w_R` is bounded by `B'` on `S`. -/
-private theorem exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_le
+omit [FiniteDimensional ℝ V] in
+/-- The uniform inputs of the Newton iteration along the pre-glued pairs of pants
+`w_R = preglueEnd q x u v R`: for every large `R` the map `w_R` is continuous on `S`, and its
+`t`-derivative in the cylindrical metric is bounded on `S` by a constant `B'` independent of `R`. -/
+private theorem eventually_continuousOn_and_exists_eventually_norm_le_preglueEnd
     {x X : ℝ → V} (hx : ∀ t, HasDerivAt x (X t) t) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {B C κ : ℝ} (hκ : 0 < κ)
@@ -219,32 +218,17 @@ private theorem exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_l
     (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (snd ℝ ℝ ℝ).smulRight (X t)‖ ≤
         C * exp (-(κ * s)))
-    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s))
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] (K M N : ℝ≥0) (C₁ : ℝ) :
-    ∃ B' r : ℝ, 0 < r ∧
-      (∀ c ≤ C₁, 2 * c * (‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-        (2 * K + M * max B' 0 + N)) * r ≤ 1) ∧
-      ∀ᶠ R in atTop,
-        AEStronglyMeasurable (preglueEnd q x u v R)
-            (areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
-          ∀ z ∈ thricePuncturedSphereReal,
-            ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1)‖ ≤ B' := by
-  obtain ⟨B', hB'⟩ := Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le
-    hx hxp (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux
-    hdux hvx
-  set Λ := ‖continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight‖ *
-    (2 * K + M * max B' 0 + N)
+    (hvx : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * exp (κ * s)) :
+    (∀ᶠ R in atTop, ContinuousOn (preglueEnd q x u v R) thricePuncturedSphereReal) ∧
+      ∃ B', ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
+        ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd q x u v R) z (0, 1)‖ ≤ B' := by
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  refine ⟨B', 1 / (2 * max C₁ 0 * Λ + 1), by positivity, fun c hc ↦ ?_, ?_⟩
-  · calc 2 * c * Λ * (1 / (2 * max C₁ 0 * Λ + 1))
-        ≤ 2 * max C₁ 0 * Λ * (1 / (2 * max C₁ 0 * Λ + 1)) := by
-          gcongr
-          exact hc.trans (le_max_left _ _)
-      _ ≤ 1 := by
-          rw [mul_one_div]
-          exact div_le_one_of_le₀ (by linarith) (by positivity)
-  · filter_upwards [hB', eventually_ge_atTop 1] with R hBR hR1
-    exact ⟨aestronglyMeasurable_preglueEnd hxc hxp hu.continuousOn hv.continuous hvp hR1, hBR⟩
+  refine ⟨?_, Floer.exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le hx hxp
+    (hu.differentiableOn one_ne_zero) (hv.differentiable one_ne_zero) hvp hκ.le huB hvB hux hdux
+    hvx⟩
+  filter_upwards [eventually_ge_atTop 1] with R hR1
+  exact (contDiffOn_preglueEnd (n := 0) (contDiff_zero.2 hxc) hxp (hu.of_le (by norm_num))
+    (hv.of_le (by norm_num)) hvp hR1).continuousOn
 
 /-- **The glued pairs of pants are transversal, from the pre-gluing error.** Let
 `(J, K_s^R, K_t^R)` be Floer data on `S` whose Hamiltonians may depend on the gluing parameter `R`,
@@ -338,26 +322,12 @@ theorem exists_eventually_forall_norm_le_exists_rightInverse_fderiv_preglueEnd_o
               (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R) z
               (preglueEnd q x u v R z +
                 continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0 := by
-  -- Uniformly in `R`: the glued solutions of norm `O(e^{-κ R})`, and a bound `B'` on the
-  -- `t`-derivative of `w_R` in the cylindrical metric on `S`.
-  obtain ⟨C', hC'⟩ := ω.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add_of_error
-    hx hxp hu hv hvp hκ hux hdux hvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L
-    hKs hKt hF hQ
-  obtain ⟨B', r, hr0, hrΛ, hR⟩ := exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_le
-    hx hxp hu hv hvp hκ huB hvB hux hdux hvx p K M N C₁
-  have hexp := tendsto_const_mul_exp_neg_mul_atTop C' hκ
-  refine ⟨C', r, hr0, ?_⟩
-  filter_upwards [hC', hQ, hR, hexp.eventually (gt_mem_nhds hr0)]
-    with R ⟨ξ, hξn, hξ⟩ ⟨Q, hQR, hQn⟩ ⟨hw, hBR⟩ hRr
-  refine ⟨fun y hy ↦ ?_, ξ, hξn, hξn.trans hRr.le, hξ⟩
-  -- `‖y‖ ≤ r` is small against `‖Q‖ ≤ C₁` and the coefficient bounds.
-  have hsmall := (mul_le_mul_of_nonneg_left hy (by positivity)).trans (hrΛ ‖Q‖ hQn)
-  -- The right inverse `Q` of `D_{w_R}` gives one of the derivative of the section at `y`.
-  obtain ⟨Q', hQ', hQ'n⟩ :=
-    exists_rightInverse_fderiv_floerConformalSection_of_thricePuncturedSphereReal hp hpt hJc
-      (hGc R) hJ'c (hG'c R) hw hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R) (hKt R) hQR
-      hsmall
-  exact ⟨Q', hQ', hQ'n.trans (by gcongr)⟩
+  -- The family statement, with the uniform inputs along `w_R`.
+  obtain ⟨hw, B', hwB⟩ := eventually_continuousOn_and_exists_eventually_norm_le_preglueEnd hx hxp hu
+    hv hvp hκ huB hvB hux hdux hvx
+  obtain ⟨CF, hCF⟩ := hF
+  exact ω.exists_eventually_forall_norm_le_exists_rightInverse_fderiv_floerConformalSection hκ hw
+    hwB hp hpt hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 /-- **Near the pre-glued pair of pants, the solutions form a graph over the kernel, from the
 pre-gluing error.** Let `(J, K_s^R, K_t^R)` be Floer data on `S` whose Hamiltonians may depend on
@@ -486,41 +456,12 @@ exists_pos_eventually_exists_rightInverse_ae_floerConformal_preglueEnd_add_sub_a
             ξ - Q (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
                 (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
                 (preglueEnd q x u v R) ξ) = k := by
-  -- Uniformly in `R`: a defect `O(e^{-κ R})` in `Lᵖ`, and a bound `B'` on the `t`-derivative of
-  -- `w_R` in the cylindrical metric on `S`.
+  -- The family statement, with the uniform inputs along `w_R`.
+  obtain ⟨hw, B', hwB⟩ := eventually_continuousOn_and_exists_eventually_norm_le_preglueEnd hx hxp hu
+    hv hvp hκ huB hvB hux hdux hvx
   obtain ⟨CF, hCF⟩ := hF
-  -- The radius `r` makes the contraction constant `‖Q‖ Λ r` at most `1 / 2`.
-  obtain ⟨B', r, hr0, hrΛ, hR⟩ := exists_pos_eventually_aestronglyMeasurable_preglueEnd_and_norm_le
-    hx hxp hu hv hvp hκ huB hvB hux hdux hvx p K M N C₁
-  have hexp := tendsto_const_mul_exp_neg_mul_atTop (8 * max C₁ 0 * CF) hκ
-  refine ⟨r, hr0, ?_⟩
-  filter_upwards [hCF, hQ, hR, hexp.eventually (gt_mem_nhds hr0)]
-    with R ⟨hFm, hFn⟩ ⟨Q, hQR, hQn⟩ ⟨hw, hBR⟩ hRr
-  have hQ₁ : ‖Q‖ ≤ max C₁ 0 := hQn.trans (le_max_left _ _)
-  have hQΛ := hrΛ ‖Q‖ hQn
-  refine ⟨Q, hQR, hQn, fun ξ η hξ hη hξF hηF ↦ ?_, fun k hk hkr ↦ ?_⟩
-  · -- Two solutions in the ball of radius `r` are compared through their kernel components.
-    have h :=
-      one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_thricePuncturedSphereReal hp
-        hpt hJc (hGc R) hJ'c (hG'c R) hw hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R)
-        (hKt R) Q hξ hη hξF hηF
-    nlinarith [norm_nonneg (ξ - η)]
-  · -- The defect is small against `r`, so the kernel element `k` is attained.
-    have hc : 8 * ‖Q‖ * (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ •
-        ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks R) (Kt R)
-          (preglueEnd q x u v R) z) p
-        (areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤ r :=
-      calc _ ≤ 8 * max C₁ 0 * (CF * exp (-(κ * R))) := by gcongr
-        _ = 8 * max C₁ 0 * CF * exp (-(κ * R)) := by ring
-        _ ≤ r := hRr.le
-    obtain ⟨ξ, hξk, hξF, hξ⟩ :=
-      exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_thricePuncturedSphereReal
-        hp hpt hJc (hGc R) hJ'c (hG'c R) hw hBR hJC hJ hJ'K hJ'L (hG R) (hG'K R) (hG'L R) (hKs R)
-        (hKt R) hQR hFm hk hkr (r := r / 2) (by linarith) (by nlinarith [norm_nonneg Q])
-    refine ⟨ξ, ?_, hξF, hξ⟩
-    calc ‖ξ‖ = ‖(ξ - k) + k‖ := by rw [sub_add_cancel]
-      _ ≤ ‖ξ - k‖ + ‖k‖ := norm_add_le _ _
-      _ ≤ r := by linarith
+  exact ω.exists_pos_eventually_exists_rightInverse_ae_floerConformal_add_sub_apply_eq hκ hw hwB hp
+    hpt hCF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
 /-- **The glued pairs of pants are transversal.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, there
