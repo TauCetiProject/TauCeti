@@ -11,13 +11,15 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
 /-!
 # Linearity of rigid dual functors
 
-The instance `TauCeti.instLinearDoubleRightDualFunctor` makes the double right dual functor linear
-over the ground semiring of a linear monoidal category. Rescaling a double-dual structure map
+The instance `TauCeti.instAdditiveDoubleRightDualFunctor` makes the double right dual functor
+additive in a monoidal preadditive category, and `TauCeti.instLinearDoubleRightDualFunctor` makes it
+linear over the ground semiring of a linear monoidal category. Rescaling a double-dual structure map
 by `r` therefore rescales its composite with its double dual by `r ^ 2`. This turns normalization
 into a square-root problem and allows the two signed lifts to be classified for objects with scalar
 endomorphisms over an algebraically closed field of characteristic different from two.
-The instance uses
-`TauCeti.doubleRightDualFunctor_map` and `TauCeti.rightAdjointMate_smul`.
+The instances use
+`TauCeti.doubleRightDualFunctor_map`, `TauCeti.rightAdjointMate_add` and
+`TauCeti.rightAdjointMate_smul`.
 -/
 
 public section
@@ -27,6 +29,15 @@ open CategoryTheory MonoidalCategory
 namespace TauCeti
 
 variable {C : Type*} [Category* C] [MonoidalCategory C] [RightRigidCategory C]
+
+/-- The double right dual functor is additive in a monoidal preadditive category. -/
+instance instAdditiveDoubleRightDualFunctor [Preadditive C] [MonoidalPreadditive C] :
+    (doubleRightDualFunctor C).Additive where
+  map_add {_ _} f g := by
+    -- The two sums are formed in the hom groups of `Xᘁᘁ` and of `(doubleRightDualFunctor C).obj X`,
+    -- which agree only up to unfolding.
+    simp only [doubleRightDualFunctor_map, rightAdjointMate_add]
+    rfl
 
 /-- The double right dual functor is linear in a linear monoidal category. -/
 instance instLinearDoubleRightDualFunctor {R : Type*} [Semiring R] [Preadditive C]
