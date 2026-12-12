@@ -20,6 +20,7 @@ average of its absolute value by `1` exactly when `k = 0`.
 ## Main statements
 
 * `Int.abs_add_one_add_abs_sub_one`: `|k + 1| + |k - 1| = 2|k| + 2[k = 0]`.
+* `Int.mul_abs_le_abs_add_mul_two`: if `|k| ≤ N`, then `N |l| ≤ |k + l (2N)|`.
 -/
 
 public section
@@ -36,5 +37,19 @@ theorem abs_add_one_add_abs_sub_one (k : ℤ) :
       ring
     · rw [abs_of_pos (by omega), abs_of_nonneg (by omega), abs_of_pos h]
       ring
+
+/-- If `|k| ≤ N`, the distance from zero of the residue-class element `k + l * (2N)`
+is at least `N * |l|`. -/
+theorem mul_abs_le_abs_add_mul_two {N k : ℤ} (hk : |k| ≤ N) (l : ℤ) :
+    N * |l| ≤ |k + l * (2 * N)| := by
+  have hN := (abs_nonneg k).trans hk
+  by_cases hl : l = 0
+  · simp [hl, abs_nonneg]
+  have h := abs_sub_abs_le_abs_sub (l * (2 * N)) (-k)
+  rw [sub_neg_eq_add, add_comm _ k, abs_neg, abs_mul, abs_of_nonneg (by omega : 0 ≤ 2 * N)] at h
+  have hle : |k| ≤ N * |l| :=
+    hk.trans (le_mul_of_one_le_right hN (Int.one_le_abs hl))
+  have hmul : |l| * (2 * N) = 2 * (N * |l|) := by ring
+  omega
 
 end Int

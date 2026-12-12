@@ -479,6 +479,18 @@ theorem _root_.MeasureTheory.MemLp.eLpNorm_fourierCoeff_two_eq {f : AddCircle T 
     funext (AddCircle.fourierBasis_repr _)
   rw [← hrepr, lp.eLpNorm_count, LinearIsometryEquiv.eNorm_map, Lp.eNorm_def]
 
+/-- Parseval's identity for a square-integrable complex function on the circle, expressed as
+the integral of the squared norm against normalized Haar measure. -/
+theorem _root_.MeasureTheory.MemLp.lintegral_eNorm_sq_eq_tsum_fourierCoeff {f : AddCircle T → ℂ}
+    (hf : MemLp f 2 haarAddCircle) :
+    ∫⁻ x, ‖f x‖ₑ ^ 2 ∂haarAddCircle = ∑' k : ℤ, ‖AddCircle.fourierCoeff f k‖ₑ ^ 2 := by
+  have hcircle := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (by norm_num) hf.aestronglyMeasurable
+  have hcount := eLpNorm_nnreal_pow_eq_lintegral (p := 2) (μ := Measure.count)
+    (f := AddCircle.fourierCoeff f) (by norm_num) (.of_discrete)
+  simp only [ENNReal.coe_ofNat, NNReal.coe_ofNat, ENNReal.rpow_two, lintegral_count]
+    at hcircle hcount
+  rw [← hcircle, ← hcount, hf.eLpNorm_fourierCoeff_two_eq]
+
 /-- The zero-frequency Fourier coefficient is the integral against normalized Haar measure. -/
 theorem fourierCoeff_zero_eq_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (f : AddCircle T → E) :

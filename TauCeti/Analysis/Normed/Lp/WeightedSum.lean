@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.MeanInequalities
 public import Mathlib.Analysis.Normed.Group.Int
+import TauCeti.Algebra.Order.Ring.Int.Basic
 import TauCeti.Analysis.MeanInequalities
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.PSeries.Tail
 
 /-!
@@ -30,6 +32,8 @@ and the corresponding tail bound on `ℤ` for the weights `|k| ^ (2 m)`.
   `N ≥ 1`, the square of the sum of an `ℝ≥0∞`-valued family over the integers outside `[-N, N]`
   is at most `2 / (2 m - 1) * N ^ (1 - 2 m)` times its weighted sum of squares over the
   same omitted frequencies.
+* `TauCeti.exists_sq_tsum_ite_abs_ge_add_mul_le`: over one residue class modulo `2N`, the
+  corresponding bound for terms with absolute index at least `N` has rate `N ^ (-2 m)`.
 -/
 
 public section
@@ -105,5 +109,69 @@ theorem sq_tsum_compl_Icc_le (a : ℤ → ℝ≥0∞) {m : ℝ} (hm : 1 / 2 < m)
       refine ENNReal.ofReal_le_ofReal
         ((tsum_compl_Icc_abs_int_rpow_neg_le (by linarith) hN).trans_eq ?_)
       ring
+
+/-- An integer-indexed family in a seminormed additive commutative group is absolutely summable
+if its sum of squares weighted by `|k| ^ (2 m)` is finite for `m > 1 / 2`. -/
+theorem summable_norm_of_tsum_abs_int_rpow_mul_eNorm_sq_ne_top
+    {E : Type*} [SeminormedAddCommGroup E] (a : ℤ → E) {m : ℝ} (hm : 1 / 2 < m)
+    (ha : (∑' k : ℤ, ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖a k‖ₑ ^ 2) ≠ ∞) :
+    Summable fun k ↦ ‖a k‖ := by
+  let s := Finset.Icc (-1 : ℤ) 1
+  apply (Finset.summable_compl_iff (f := fun k : ℤ ↦ ‖a k‖) s).1
+  apply tsum_eNorm_ne_top_iff_summable_norm.1
+  refine (ENNReal.pow_ne_top_iff.1 ?_).resolve_right (by decide : (2 : ℕ) ≠ 0)
+  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_)
+    (sq_tsum_compl_Icc_le (fun k ↦ ‖a k‖ₑ) hm (N := 1) le_rfl)
+  exact ne_top_of_le_ne_top ha (tsum_comp_le_tsum_of_injective Subtype.val_injective
+    (fun k : ℤ ↦ ENNReal.ofReal (|(k : ℝ)| ^ (2 * m)) * ‖a k‖ₑ ^ 2))
+
+/-- For `m > 1 / 2`, the square of the sum of a nonnegative family over the indices
+`k + l * (2N)` of absolute value at least `N` is bounded by its weighted sum of squares
+over that residue class times `C N ^ (-2 m)`. The weights are `|j| ^ (2 m)`, the grid
+parameter `N` is positive, and the representative satisfies `|k| ≤ N`. -/
+theorem exists_sq_tsum_ite_abs_ge_add_mul_le {m : ℝ} (hm : 1 / 2 < m) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (a : ℤ → ℝ≥0∞) {N : ℕ}, 0 < N → ∀ {k : ℤ}, |k| ≤ N →
+      (∑' l : ℤ, if (N : ℤ) ≤ |k + l * (2 * N)| then a (k + l * (2 * N)) else 0) ^ 2 ≤
+        ENNReal.ofReal (C * (N : ℝ) ^ (-(2 * m))) *
+          ∑' l : ℤ, ENNReal.ofReal (|((k + l * (2 * N) : ℤ) : ℝ)| ^ (2 * m)) *
+            a (k + l * (2 * N)) ^ 2 := by
+  let B := ∑' l : ℤ, (1 + |(l : ℝ)|) ^ (-2 * m)
+  have hB : 0 ≤ B := tsum_nonneg fun _ ↦ by positivity
+  refine ⟨B * (2 : ℝ) ^ (2 * m), by positivity, fun a N hN k hk ↦ ?_⟩
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  let f (l : ℤ) := k + l * (2 * N)
+  let b (l : ℤ) := if (N : ℤ) ≤ |f l| then a (f l) else 0
+  let D := ENNReal.ofReal ((2 / (N : ℝ)) ^ (2 * m))
+  have hw (l : ℤ) : (ENNReal.ofReal ((1 + ‖l‖) ^ m) * b l) ^ 2 ≤
+      D * (ENNReal.ofReal (|(f l : ℝ)| ^ (2 * m)) * a (f l) ^ 2) := by
+    by_cases hl : (N : ℤ) ≤ |f l|
+    · have h : (N : ℤ) * (1 + |l|) ≤ 2 * |f l| := by
+        have hf : (N : ℤ) * |l| ≤ |f l| := Int.mul_abs_le_abs_add_mul_two hk l
+        simpa only [mul_add, mul_one, two_mul] using add_le_add hl hf
+      have hle : 1 + |(l : ℝ)| ≤ 2 / (N : ℝ) * |(f l : ℝ)| := by
+        have hr : (N : ℝ) * (1 + |(l : ℝ)|) ≤ 2 * |(f l : ℝ)| := by exact_mod_cast h
+        rw [div_mul_eq_mul_div, le_div_iff₀ hN', mul_comm (1 + |(l : ℝ)|)]
+        exact hr
+      simp only [b, ite_eq_left hl, Int.norm_eq_abs, D, mul_pow]
+      rw [← ENNReal.ofReal_pow (by positivity), ← Real.rpow_mul_natCast (by positivity),
+        ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
+      rw [← Real.mul_rpow (by positivity) (abs_nonneg _)]
+      push_cast
+      rw [mul_comm m]
+      exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow (by positivity) hle
+        (by linarith))) _
+    · simp [b, hl]
+  have hsB := summable_one_add_abs_int_rpow (r := -2 * m) (by linarith)
+  have hscale : ENNReal.ofReal B * D =
+      ENNReal.ofReal (B * 2 ^ (2 * m) * (N : ℝ) ^ (-(2 * m))) := by
+    simp only [D]
+    rw [← ENNReal.ofReal_mul hB, Real.div_rpow (by positivity) hN'.le, Real.rpow_neg hN'.le]
+    simp only [div_eq_mul_inv, mul_assoc]
+  refine (sq_tsum_le_tsum_one_add_norm_rpow_mul m b).trans ?_
+  simp only [Int.norm_eq_abs, ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsB]
+  calc
+    _ ≤ ENNReal.ofReal B * ∑' l, D * (ENNReal.ofReal (|(f l : ℝ)| ^ (2 * m)) * a (f l) ^ 2) :=
+      mul_le_mul_right (tsum_le_tsum hw) _
+    _ = _ := by rw [ENNReal.tsum_mul_left, ← mul_assoc, hscale]
 
 end TauCeti
