@@ -53,9 +53,10 @@ has `D ≡ 1 (mod 8)`, it gives the thirteen discriminants `f² D` of such order
 public section
 
 open NumberField Module
-open TauCeti.Multiquadratic (fundamentalDiscriminantChar isFundamentalDiscr_discr
+open TauCeti.Multiquadratic (fundamentalDiscriminantChar
   fundamentalDiscriminantChar_le_one fundamentalDiscriminantChar_two_eq_one_iff
   fundamentalDiscriminantChar_neg_four fundamentalDiscriminantChar_neg_three)
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 
@@ -214,7 +215,7 @@ theorem card_pic_intAddMulOrder_eq_one_iff [IsTotallyComplex K] (hK : finrank �
     Nat.card (Pic (intAddMulOrder K f)) = 1 ↔ Nat.card (ClassGroup (𝓞 K)) = 1 ∧
       (f = 1 ∨ (f = 2 ∧ NumberField.discr K % 8 = 1) ∨
         (NumberField.discr K = -3 ∧ (f = 2 ∨ f = 3)) ∨ (NumberField.discr K = -4 ∧ f = 2)) := by
-  have hD := isFundamentalDiscr_discr hK
+  have hD := @isFundamentalDiscr_discr K _ _ ⟨hK⟩
   set c : ℕ → ℤ := fun p ↦ fundamentalDiscriminantChar (NumberField.discr K) hD p
   have hc : ∀ p, c p ≤ 1 := fun p ↦ fundamentalDiscriminantChar_le_one hD p
   have key : (Nat.card (Pic (intAddMulOrder K f)) : ℤ) *
