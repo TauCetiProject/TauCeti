@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Tower
-import TauCeti.RingTheory.DividedPowerAlgebra.BaseChange
 import TauCeti.RingTheory.DividedPowerAlgebra.Exp
 import TauCeti.RingTheory.PowerSeries.DividedPowerSequence
 
@@ -331,20 +330,6 @@ private theorem map_coproduct_exp (x : S ⊗[R] M) :
     simp only [exp_add, map_mul, hx, hy]
     exact @mul_mul_mul_comm (S ⊗[R] (Γ ⊗[R] Γ))⟦X⟧ _ _ _ _ _
 
-private theorem coeff_exp_eq_subtype_baseChange_gamma (n : ℕ) (x : S ⊗[R] M) :
-    coeff n (exp x) = (Γₙ n).subtype.baseChange S ((gamma R M n).toFun S x) := by
-  let e := baseChangeHomogeneousEquiv R M S n
-  let y : homogeneousSubmodule (R := S) (M := S ⊗[R] M) n :=
-    ⟨dp S n x, dp_mem_homogeneousSubmodule n x⟩
-  have hy : coeff n (exp x) = (Γₙ n).subtype.baseChange S (e.symm y) := by
-    apply (baseChangeEquiv R M S).injective
-    rw [← baseChangeEquiv_symm_dp, AlgEquiv.apply_symm_apply,
-      ← coe_baseChangeHomogeneousEquiv_apply, LinearEquiv.apply_symm_apply]
-  rw [gamma_toFun_eq_lTensor_coeff_exp, hy, ← LinearMap.baseChange_eq_lTensor]
-  rw [← LinearMap.comp_apply ((homogeneousProj Γₙ n).baseChange S) ((Γₙ n).subtype.baseChange S),
-    ← LinearMap.baseChange_comp, homogeneousProj_comp_subtype, LinearMap.baseChange_id,
-    LinearMap.id_apply]
-
 /-- On the universal divided-power law over any scalar extension, the homogeneous coproduct
 is the tensor of the two laws of the indicated degrees. -/
 theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
@@ -354,7 +339,7 @@ theorem homogeneousCoproduct_baseChange_gamma (a b : ℕ) (x : S ⊗[R] M) :
   have h := congrArg (coeff (a + b)) (map_coproduct_exp R M x)
   simp only [coeff_mul, coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     Algebra.TensorProduct.map_includeLeft_mul_map_includeRight,
-    coeff_exp_eq_subtype_baseChange_gamma] at h
+    coeff_exp_eq_baseChange_subtype_gamma] at h
   rw [AlgHom.coe_tensorProduct_map_id] at h
   simp only [homogeneousCoproduct, LinearMap.baseChange_comp, LinearMap.comp_apply]
   rw [h, map_sum]

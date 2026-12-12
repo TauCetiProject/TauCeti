@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.RingTheory.PolynomialLaw.Homogeneous
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.RingTheory.DividedPowerAlgebra.BaseChange
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -112,6 +113,26 @@ theorem gamma_toFun_eq_lTensor_coeff_exp (d : ℕ) (S : Type*) [CommSemiring S] 
   obtain ⟨n, ψ, p, rfl⟩ := PolynomialLaw.exists_lift x
   rw [← PolynomialLaw.isCompat_apply, ← PolynomialLaw.toFun'_eq_toFun]
   exact gammaFun_rTensor d ψ p
+
+/-- After scalar extension, including the degree-`d` value of the universal law into the
+divided-power algebra gives the `X ^ d` coefficient of the divided-power exponential. -/
+theorem coeff_exp_eq_baseChange_subtype_gamma (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S]
+    (x : S ⊗[R] M) :
+    coeff d (exp x) =
+      (homogeneousSubmodule (R := R) (M := M) d).subtype.baseChange S
+        ((gamma R M d).toFun S x) := by
+  let G := homogeneousSubmodule (R := R) (M := M)
+  let y : homogeneousSubmodule (R := S) (M := S ⊗[R] M) d :=
+    ⟨dp S d x, dp_mem_homogeneousSubmodule d x⟩
+  have hy : coeff d (exp x) = (G d).subtype.baseChange S
+      ((baseChangeHomogeneousEquiv R M S d).symm y) := by
+    apply (baseChangeEquiv R M S).injective
+    rw [← baseChangeEquiv_symm_dp, AlgEquiv.apply_symm_apply,
+      ← coe_baseChangeHomogeneousEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [gamma_toFun_eq_lTensor_coeff_exp, hy, ← LinearMap.baseChange_eq_lTensor]
+  rw [← LinearMap.comp_apply ((TauCeti.homogeneousProj G d).baseChange S)
+      ((G d).subtype.baseChange S), ← LinearMap.baseChange_comp,
+    TauCeti.homogeneousProj_comp_subtype, LinearMap.baseChange_id, LinearMap.id_apply]
 
 /-- The universal law `γ_d` is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree_gamma (d : ℕ) : (gamma R M d).IsHomogeneousOfDegree d :=
