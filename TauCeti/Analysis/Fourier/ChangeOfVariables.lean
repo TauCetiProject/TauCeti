@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 
@@ -44,6 +45,8 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
 
 * `ContinuousLinearEquiv.fourier_comp`: change of variables for the Fourier transform.
 * `ContinuousLinearEquiv.fourierInv_comp`: the corresponding inverse-transform formula.
+* `ContinuousLinearEquiv.eLpNorm_fourierInv_comp`: composing frequency data with `A`
+  multiplies the inverse Fourier `Lᵖ` seminorm by `|det A| ^ (1 / p - 1)`.
 * `TauCeti.fourier_comp_smul`, `TauCeti.fourierInv_comp_smul`: the dilation formulas.
 * `TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul`,
   `TauCeti.fourierInv_inv_pow_finrank_smul_comp_inv_smul`: for `c > 0`, the `L¹`-normalized
@@ -117,6 +120,33 @@ theorem _root_.ContinuousLinearEquiv.fourierInv_comp (A : E ≃L[ℝ] E) (f : E 
     𝓕⁻ (f ∘ A) y = |A.toLinearEquiv.toLinearMap.det|⁻¹ •
       𝓕⁻ f (ContinuousLinearMap.adjoint (A.symm : E →L[ℝ] E) y) := by
   simp only [Real.fourierInv_eq_fourier_neg, A.fourier_comp, map_neg]
+
+/-- Composing frequency data with a real linear automorphism multiplies the inverse Fourier
+`Lᵖ` seminorm by `|det A| ^ (1 / p - 1)`. This holds for arbitrary complex normed fibres and
+both extended endpoints, using `(1 / p).toReal = 0` at `p = 0` and `p = ∞`. -/
+theorem _root_.ContinuousLinearEquiv.eLpNorm_fourierInv_comp (A : E ≃L[ℝ] E)
+    (f : E → F) (p : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ (f ∘ A)) p volume =
+      ENNReal.ofReal (|LinearMap.det (A : E →ₗ[ℝ] E)| ^ ((1 / p).toReal - 1)) *
+        eLpNorm (𝓕⁻ f) p volume := by
+  have hdet : LinearMap.det (A : E →ₗ[ℝ] E) ≠ 0 :=
+    (LinearEquiv.isUnit_det' A.toLinearEquiv).ne_zero
+  have hsym : LinearMap.det (A.symm : E →ₗ[ℝ] E) =
+      (LinearMap.det (A : E →ₗ[ℝ] E))⁻¹ := LinearEquiv.det_coe_symm A.toLinearEquiv
+  have hfun : 𝓕⁻ (f ∘ A) = |LinearMap.det (A : E →ₗ[ℝ] E)|⁻¹ •
+      (𝓕⁻ f ∘ A.symm.adjointEquiv) := by
+    ext x
+    simp only [A.fourierInv_comp, Pi.smul_apply, Function.comp_apply,
+      ContinuousLinearEquiv.adjointEquiv_apply]
+  rw [hfun, eLpNorm_const_smul, Measure.eLpNorm_comp_continuousLinearEquiv, ← mul_assoc]
+  congr 1
+  simp only [ContinuousLinearEquiv.det_adjointEquiv, star_trivial, hsym, inv_inv]
+  rw [← ofReal_norm, norm_inv, Real.norm_eq_abs, abs_abs,
+    ENNReal.ofReal_rpow_of_pos (abs_pos.2 hdet),
+    ← ENNReal.ofReal_mul (inv_nonneg.2 (abs_nonneg _))]
+  congr 1
+  simp only [Real.rpow_sub_one (abs_ne_zero.2 hdet), div_eq_mul_inv]
+  ring
 
 /-- **Fourier transform of a dilation**: `𝓕 (f (c • ·)) y = |c ^ n|⁻¹ • 𝓕 f (c⁻¹ • y)`, where
 `n` is the dimension. For `c = 0` both sides vanish, or agree trivially in dimension zero. -/
