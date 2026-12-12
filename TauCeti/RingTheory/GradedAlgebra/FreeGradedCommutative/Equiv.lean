@@ -61,28 +61,35 @@ variable [GradedAlgebra ℬ]
 
 /-- The presentation comparison as a graded algebra map. -/
 noncomputable def algEquivGradedAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) : 𝒜 →ₐᵍ[K] ℬ where
-  toAlgHom := (hx.algEquiv hy h₂).toAlgHom
-  map_mem := hx.algEquiv_map_mem hy h₂
+    (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) : 𝒜 →ₐᵍ[K] ℬ :=
+  GradedAlgHom.ofAdjoinRangeEqTop (hx.algEquiv hy h₂).toAlgHom
+    hx.adjoin_range_eq_top hx.mem (fun i ↦ (hx.algEquiv_x hy h₂ i).symm ▸ hy.mem i)
 
 /-- The graded comparison evaluates as the canonical algebra equivalence. -/
 @[simp]
 theorem coe_algEquivGradedAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
-    ⇑(hx.algEquivGradedAlgHom hy h₂) = hx.algEquiv hy h₂ := (rfl)
+    ⇑(hx.algEquivGradedAlgHom hy h₂) = hx.algEquiv hy h₂ :=
+  GradedAlgHom.coe_ofAdjoinRangeEqTop _ _ _ _
 
 /-- The graded comparison has the canonical comparison as its underlying algebra map. -/
 @[simp]
 theorem algEquivGradedAlgHom_toAlgHom (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) :
-    (hx.algEquivGradedAlgHom hy h₂).toAlgHom = (hx.algEquiv hy h₂).toAlgHom := (rfl)
+    (hx.algEquivGradedAlgHom hy h₂).toAlgHom = (hx.algEquiv hy h₂).toAlgHom := by
+  ext a
+  exact congrFun (hx.coe_algEquivGradedAlgHom hy h₂) a
 
 /-- Homogeneous membership under the comparison simplifies to membership in the source. -/
 @[simp]
 theorem algEquiv_mem_iff (hx : IsFreeGradedCommutative 𝒜 x deg)
     (hy : IsFreeGradedCommutative ℬ y deg) (h₂ : IsSMulRegular K (2 : K)) {p : ℤ} {a : A} :
-    hx.algEquiv hy h₂ a ∈ ℬ p ↔ a ∈ 𝒜 p :=
-  Graded.map_mem_iff_of_injective (hx.algEquivGradedAlgHom hy h₂)
-    (hx.algEquiv hy h₂).injective
+    hx.algEquiv hy h₂ a ∈ ℬ p ↔ a ∈ 𝒜 p := by
+  have hinj : Function.Injective (hx.algEquivGradedAlgHom hy h₂) := by
+    intro b c hbc
+    apply (hx.algEquiv hy h₂).injective
+    simpa only [coe_algEquivGradedAlgHom] using hbc
+  rw [← congrFun (hx.coe_algEquivGradedAlgHom hy h₂) a]
+  exact Graded.map_mem_iff_of_injective (hx.algEquivGradedAlgHom hy h₂) hinj
 
 end TauCeti.IsFreeGradedCommutative
