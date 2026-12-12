@@ -80,7 +80,7 @@ theorem scalarTransformLpCLM_zero_coefficients (F : Filtration ℕ m) (n : ℕ) 
 /-- With every coefficient equal to one, the transform is the terminal conditional
 expectation. -/
 @[simp]
-theorem scalarTransformLpCLM_one (F : Filtration ℕ m) (n : ℕ) :
+theorem scalarTransformLpCLM_one_coefficients (F : Filtration ℕ m) (n : ℕ) :
     (F.scalarTransformLpCLM μ p (1 : ℕ → 𝕜) n : Lp X p μ →L[𝕜] Lp X p μ) =
       condExpLpCLM 𝕜 p (F n) μ := by
   induction n with
