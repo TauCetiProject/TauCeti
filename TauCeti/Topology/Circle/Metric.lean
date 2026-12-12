@@ -65,9 +65,10 @@ circle.
   angles inside a period centred at `arg (c - ζ)` as soon as it holds at both ends.
 * `TauCeti.lipschitzWith_one_circleExp` and `TauCeti.diam_circleExp_image_Icc_le` — the chord is at
   most the arc, so an arc of angles of length `b - a` has image of diameter at most `b - a`, and
-  the phase `t ↦ exp (i c t)` is `|c|`-Lipschitz (`TauCeti.lipschitzWith_exp_ofReal_mul_mul_I`), and
   `TauCeti.diam_range_circlePath_le` — the same bound for Mathlib's arc `Circle.path x y`, whose
   angle is `Circle.angleDiff x y`.
+* `TauCeti.lipschitzWith_exp_ofReal_mul_mul_I` — the phase `t ↦ exp (i c t)` is `|c|`-Lipschitz,
+  being `Circle.exp` composed with scaling by `c`.
 * `TauCeti.min_angleDiff_le_pi_div_two_mul_dist` — the shorter of the two arcs joining two points of
   the circle has length at most `π / 2` times their distance.
 
