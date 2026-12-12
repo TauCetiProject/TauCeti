@@ -48,6 +48,8 @@ so `f + g` corresponds to the product of the underlying morphisms (`CommGrp.add_
 * `CategoryTheory.CommGrp.intCast_hom_hom_hom`: the integer `n` in the endomorphism ring of a
   commutative group object `A` is the `n`-th power of the identity of `A.X` for the group law on
   points, that is, multiplication by `n`.
+* `CategoryTheory.GrpObj.isMonHom_id_zpow`: multiplication by an integer on a commutative group
+  object is a monoid homomorphism.
 * `CategoryTheory.Functor.mapCommGrp_map_intCast` and
   `CategoryTheory.Functor.mapCommGrp_map_natCast`: a braided functor takes multiplication by `n` to
   multiplication by `n`. For group schemes, this is the compatibility of multiplication by `n` with
@@ -176,6 +178,20 @@ theorem natCast_hom_hom_hom (A : CommGrp C) (n : ℕ) :
   rw [← Int.cast_natCast, intCast_hom_hom_hom, zpow_natCast]
 
 end CategoryTheory.CommGrp
+
+namespace CategoryTheory.GrpObj
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] [BraidedCategory C]
+
+/-- Multiplication by an integer `n` on a commutative group object, the `n`-th power of the
+identity for the group law on points, is a monoid homomorphism. -/
+instance isMonHom_id_zpow (X : C) [GrpObj X] [IsCommMonObj X] (n : ℤ) : IsMonHom (𝟙 X ^ n) := by
+  rw [← CommGrp.intCast_hom_hom_hom (CommGrp.mk X)]
+  infer_instance
+
+end CategoryTheory.GrpObj
 
 namespace CategoryTheory.Functor
 

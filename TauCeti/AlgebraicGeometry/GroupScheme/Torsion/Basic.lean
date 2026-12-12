@@ -185,12 +185,6 @@ instance isMonHom_torsionLift {Z : Over S} [MonObj Z] (x : Z ⟶ G.X) [IsMonHom 
   one_hom := torsion_hom_ext G (by simp)
   mul_hom := torsion_hom_ext G (by simp [IsMonHom.mul_hom])
 
-/-- Multiplication by an integer on a commutative group object of `Over S` is a homomorphism. -/
-instance isMonHom_id_zpow (X : Over S) [GrpObj X] [IsCommMonObj X] (n : ℤ) :
-    IsMonHom (𝟙 X ^ n) := by
-  rw [← CommGrp.intCast_hom_hom_hom (CommGrp.mk X)]
-  infer_instance
-
 /-! ### Transitions between torsion levels -/
 
 section Transitions
