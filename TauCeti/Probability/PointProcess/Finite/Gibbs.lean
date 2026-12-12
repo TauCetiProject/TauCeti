@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
+import TauCeti.Probability.PointProcess.Finite.Normalisability
 
 /-!
 # Energies and the partition function of a finite Gibbs point process
@@ -273,15 +274,25 @@ theorem partitionFunction_pos_lt_top [MeasurableEq S] (μ : Measure S) {Λ : Set
   exact ⟨hlo, hup, lt_of_lt_of_le (ENNReal.ofReal_pos.2 (Real.exp_pos _)) hlo,
     lt_of_le_of_lt hup ENNReal.ofReal_lt_top⟩
 
-/-- A non-degenerate stable energy has a positive, finite partition function on an atomless
-window of finite mass at nonnegative inverse temperature. -/
-theorem IsStableEnergy.partitionFunction_pos_lt_top [MeasurableEq S]
+/-- A non-degenerate stable energy has a positive, finite partition function on any window of
+finite mass at nonnegative inverse temperature. -/
+theorem IsStableEnergy.partitionFunction_pos_lt_top
     {H : Finset S → WithTop ℝ} (hst : IsStableEnergy H) (μ : Measure S) {Λ : Set S}
-    [NullSingletonClass (μ.restrict Λ)] (hΛ : μ Λ ≠ ∞) (hnd : IsNonDegenerate H)
+    (hΛ : μ Λ ≠ ∞) (hnd : IsNonDegenerate H)
     (z : ℝ≥0) {β : ℝ} (hβ : 0 ≤ β) :
     0 < partitionFunction μ Λ z β H ∧ partitionFunction μ Λ z β H < ∞ := by
   obtain ⟨A, hA⟩ := isStableEnergy_iff.mp hst
-  exact (TauCeti.Probability.partitionFunction_pos_lt_top μ hΛ hnd hA z hβ).2.2
+  refine ⟨lt_of_lt_of_le (ENNReal.ofReal_pos.2 (Real.exp_pos _))
+    (ofReal_exp_le_partitionFunction μ hΛ hnd z β), ?_⟩
+  rw [partitionFunction_def, ← poissonConfigLaw_toMeasurable μ Λ]
+  refine lintegral_poissonConfigLaw_lt_top_of_isRuelleStable
+    (φ := fun _ ↦ z * Real.toNNReal (Real.exp (-β * A)))
+    (measurableSet_toMeasurable μ Λ).nullMeasurableSet ?_ ?_
+  · rw [setLIntegral_const, measure_toMeasurable]
+    exact ENNReal.mul_lt_top ENNReal.coe_lt_top hΛ.lt_top
+  · refine isRuelleStable_def.mpr ⟨1, fun x _ ↦ ?_⟩
+    simp only [one_mul, Finset.prod_const, mul_pow]
+    exact mul_le_mul_right (gibbsWeight_le_pow hβ (hA x)) _
 
 /-- At `β = 0` the partition function is `e^{(z - 1) μ(Λ)}`, for every energy, on a window of
 finite mass on which `μ` has no atoms. -/
