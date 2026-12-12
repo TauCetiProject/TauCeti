@@ -18,10 +18,10 @@ where `K = κ² C + G` is built from the mass matrix `C` and the stiffness matri
 white noise as an isonormal process `W` on a real inner product space `H`, the right-hand side
 `(W ψᵢ)ᵢ` is centred Gaussian with the Gram matrix of the `ψᵢ` as covariance, so the weights are
 Gaussian with an explicit precision. Iterating the equation with the mass matrix multiplies the
-precision on both sides by `K C⁻¹`, which is the recursion defining
-`TauCeti.femPrecision K C α`. This identifies `femPrecision K C α` as the precision of the
-weights of the order-`α` approximation, the Gaussian Markov random field that replaces the
-Matérn field.
+precision on the left by `K C⁻¹` and on the right by `C⁻¹ K`, `Q_{α+2} = K C⁻¹ Q_α C⁻¹ K`,
+which is the recursion defining `TauCeti.femPrecision K C α`. This identifies
+`femPrecision K C α` as the precision of the weights of the order-`α` approximation, the
+Gaussian Markov random field that replaces the Matérn field.
 
 ## Main results
 
@@ -29,8 +29,8 @@ Matérn field.
   `K⁻¹ (W ψᵢ)ᵢ` have law `N(0, K⁻¹ M K⁻¹)`, where `M` is the Gram matrix of `ψ`.
 * `TauCeti.IsIsonormal.hasLaw_galerkinWeights_gram`: when the system matrix is the Gram matrix
   `M` of the test vectors themselves, the weights have law `N(0, M⁻¹)`, that is `N(0, Q₁⁻¹)`
-  for `Q₁ = K = M`. This is the least-squares approximation, whose test functions
-  `(κ² - Δ)^{1/2} ψᵢ` have Gram matrix `K`.
+  for `Q₁ = K = M`. This is the least-squares approximation: take `ψᵢ = (κ² - Δ)^{1/2} φᵢ` for
+  basis functions `φᵢ`, so that `gram ℝ ψ = K`.
 * `TauCeti.IsIsonormal.hasLaw_galerkinWeights_femPrecision_two`: for linearly independent `ψ`,
   so that the mass matrix `C = M` is invertible (the Galerkin approximation), the weights have
   law `N(0, Q₂⁻¹)` with `Q₂ = K C⁻¹ K`.
@@ -67,7 +67,7 @@ theorem hasLaw_galerkinWeights (hW : IsIsonormal W P) (ψ : ι → H) {K : Matri
     HasLaw (fun ω ↦ K⁻¹ *ᵥ fun i ↦ W (ψ i) ω)
       (Probability.gaussianLaw 0 (K⁻¹ * gram ℝ ψ * K⁻¹)) P := by
   simpa [transpose_nonsing_inv, hK.eq] using
-    (hW.hasLaw_gaussianLaw_gram ψ).affine_gaussianLaw (posSemidef_gram ℝ ψ) K⁻¹ 0
+    (hW.hasLaw_gaussianLaw_gram ψ).mulVec_gaussianLaw (posSemidef_gram ℝ ψ) K⁻¹
 
 /-- **The least-squares weights.** When the system matrix is the Gram matrix `M` of `ψ` itself,
 the weights `M⁻¹ (W (ψ i))ᵢ` have law `N(0, M⁻¹)`: their precision is `Q₁ = K = M`. No linear
@@ -112,7 +112,7 @@ theorem hasLaw_femPrecision_add_two {Ω : Type*} [MeasurableSpace Ω] {P : Measu
       transpose_mul, transpose_nonsing_inv, hK.eq, hC.eq, Matrix.mul_assoc, S]
   rw [← hcov]
   by_cases hS : S.PosSemidef
-  · simpa using hw.affine_gaussianLaw hS (K⁻¹ * C) 0
+  · simpa using hw.mulVec_gaussianLaw hS (K⁻¹ * C)
   -- Otherwise `w` is the point mass at `0`, and so is the claimed law.
   rw [gaussianLaw_of_not_posSemidef _ hS] at hw
   have h0 : gaussianLaw 0 (K⁻¹ * C * S * (K⁻¹ * C)ᵀ) = Measure.dirac 0 := by

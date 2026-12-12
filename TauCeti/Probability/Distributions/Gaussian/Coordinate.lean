@@ -37,7 +37,9 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
   positive definite `S`;
 * `TauCeti.Probability.map_affine_gaussianLaw` and `ProbabilityTheory.HasLaw.affine_gaussianLaw` —
-  the image of `N(μ, S)` under `x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`.
+  the image of `N(μ, S)` under `x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`;
+* `TauCeti.Probability.map_mulVec_gaussianLaw` and `ProbabilityTheory.HasLaw.mulVec_gaussianLaw` —
+  the linear case `c = 0`.
 -/
 
 public section
@@ -167,6 +169,14 @@ theorem map_affine_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : 
     Measure.map_map (by fun_prop) (by fun_prop)]
   exact congrArg (Measure.map · _) (funext fun x ↦ by simp)
 
+/-- **Linear images of a Gaussian law on coordinate space.** The image of `N(μ, S)` under
+`x ↦ A x` is `N(A μ, A S Aᵀ)`. -/
+@[simp]
+theorem map_mulVec_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : ι → ℝ)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
+    (gaussianLaw μ S).map (A *ᵥ ·) = gaussianLaw (A *ᵥ μ) (A * S * Aᵀ) := by
+  simpa using map_affine_gaussianLaw μ hS A 0
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory
@@ -183,5 +193,14 @@ theorem HasLaw.affine_gaussianLaw {κ Ω : Type*} [Fintype κ] [DecidableEq κ]
     HasLaw (fun ω ↦ A *ᵥ X ω + c) (gaussianLaw (A *ᵥ μ + c) (A * S * Aᵀ)) P :=
   (HasLaw.mk ((continuous_const.matrix_mulVec continuous_id).add continuous_const).aemeasurable
     (map_affine_gaussianLaw μ hS A c)).comp hX
+
+/-- A random vector of law `N(μ, S)` on `ι → ℝ`, sent through `x ↦ A x`, has law
+`N(A μ, A S Aᵀ)`. -/
+theorem HasLaw.mulVec_gaussianLaw {κ Ω : Type*} [Fintype κ] [DecidableEq κ]
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ι → ℝ} {μ : ι → ℝ} {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (gaussianLaw μ S) P) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) :
+    HasLaw (fun ω ↦ A *ᵥ X ω) (gaussianLaw (A *ᵥ μ) (A * S * Aᵀ)) P :=
+  (HasLaw.mk (continuous_const.matrix_mulVec continuous_id).aemeasurable
+    (map_mulVec_gaussianLaw μ hS A)).comp hX
 
 end ProbabilityTheory
