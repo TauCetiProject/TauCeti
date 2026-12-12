@@ -39,8 +39,8 @@ variable {Ω α E 𝕜 : Type*} [MeasurableSpace α] {ν : Measure α}
   [NormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 omit [Fact (1 ≤ p)] in
-/-- Evaluation of an Lᵖ-valued Paley–Walsh path agrees a.e. with the path of evaluated
-amplitudes. The exceptional set is allowed to depend on the terminal bit word. -/
+/-- For each time `j` and sample point `ω`, evaluation of an Lᵖ-valued Paley–Walsh path
+agrees a.e. with the path of evaluated amplitudes. The null set may depend on `j` and `ω`. -/
 theorem coeFn_paleyWalshProcess (r : ℕ → Ω → Bool) (x : Lp E p ν)
     (v : (n : ℕ) → (Fin n → Bool) → Lp E p ν) (j : ℤ) (ω : Ω) :
     ⇑(paleyWalshProcess r x v j ω) =ᵐ[ν]
@@ -64,7 +64,7 @@ variable [NormedField 𝕜] [NormedSpace 𝕜 E]
 /-- A fixed finite Paley–Walsh scalar transform bound lifts to the Bochner space at the
 matching finite exponent, retaining exactly the same constant. This includes a separately
 transformed initial value and requires no σ-finiteness of the inner measure. -/
-theorem paleyWalshProcess_transform_bound_lp [Finite Ω] [MeasurableSpace Ω]
+theorem paleyWalshProcess_transform_bound_Lp [Finite Ω] [MeasurableSpace Ω]
     [MeasurableSingletonClass Ω] (μ : Measure Ω) (r : ℕ → Ω → Bool)
     (hp : p ≠ ∞) (j : ℤ) (a : 𝕜) (c : ℕ → 𝕜) {C : ℝ≥0∞}
     (h : ∀ (x : E) (v : (n : ℕ) → (Fin n → Bool) → E),
@@ -73,7 +73,7 @@ theorem paleyWalshProcess_transform_bound_lp [Finite Ω] [MeasurableSpace Ω]
     (x : Lp E p ν) (v : (n : ℕ) → (Fin n → Bool) → Lp E p ν) :
     eLpNorm (paleyWalshProcess r (a • x) (fun n e ↦ c n • v n e) j) p μ ≤
       C * eLpNorm (paleyWalshProcess r x v j) p μ := by
-  apply Lp.eLpNorm_le_mul_of_ae_section_le _ _ hp
+  apply eLpNorm_le_mul_of_ae_section_le _ _ hp
   have hcoe := ae_all_iff.2 fun ω ↦ coeFn_paleyWalshProcess r x v j ω
   have hcoe' := ae_all_iff.2 fun ω ↦ coeFn_paleyWalshProcess r (a • x)
     (fun n e ↦ c n • v n e) j ω
@@ -84,7 +84,7 @@ theorem paleyWalshProcess_transform_bound_lp [Finite Ω] [MeasurableSpace Ω]
 
 /-- When the inner measure has a measurable set of positive finite mass, the admissible
 constants for a finite Paley–Walsh transform are exactly those for its fibre. -/
-theorem paleyWalshProcess_transform_bound_lp_iff [Finite Ω] [MeasurableSpace Ω]
+theorem paleyWalshProcess_transform_bound_Lp_iff [Finite Ω] [MeasurableSpace Ω]
     [MeasurableSingletonClass Ω] (μ : Measure Ω) (r : ℕ → Ω → Bool)
     (hp : p ≠ ∞) {s : Set α} (hs : MeasurableSet s) (hs0 : ν s ≠ 0) (hs_top : ν s ≠ ∞)
     (j : ℤ) (a : 𝕜) (c : ℕ → 𝕜) (C : ℝ≥0∞) :
@@ -94,7 +94,7 @@ theorem paleyWalshProcess_transform_bound_lp_iff [Finite Ω] [MeasurableSpace Ω
     (∀ (x : E) (v : (n : ℕ) → (Fin n → Bool) → E),
       eLpNorm (paleyWalshProcess r (a • x) (fun n e ↦ c n • v n e) j) p μ ≤
         C * eLpNorm (paleyWalshProcess r x v j) p μ) := by
-  refine ⟨?_, fun h ↦ paleyWalshProcess_transform_bound_lp μ r hp j a c h⟩
+  refine ⟨?_, fun h ↦ paleyWalshProcess_transform_bound_Lp μ r hp j a c h⟩
   intro h x v
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   let J : E →ₗ[𝕜] Lp E p ν := indicatorConstLpₗ 𝕜 p hs hs_top

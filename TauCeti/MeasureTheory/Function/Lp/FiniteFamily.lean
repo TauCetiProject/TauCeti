@@ -26,7 +26,7 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-namespace MeasureTheory.Lp
+namespace TauCeti
 
 variable {α ι κ E F : Type*} [MeasurableSpace α] {μ : Measure α}
   [Finite ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {ρ : Measure ι}
@@ -78,4 +78,4 @@ theorem eLpNorm_le_mul_of_ae_section_le (f : ι → Lp E p μ) (g : κ → Lp F 
     simpa only [ENNReal.mul_rpow_of_nonneg _ _ ENNReal.toReal_nonneg] using
       ENNReal.rpow_le_rpow ht ENNReal.toReal_nonneg)
 
-end MeasureTheory.Lp
+end TauCeti
