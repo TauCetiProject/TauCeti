@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite.Basic
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Opposite
-import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
 # Square pasting under loose duality
@@ -46,29 +46,25 @@ theorem unlop_leftAdjointSquare_hcomp {a b c d e f : LooseBicat (LooseOp D)}
         (a := ⟨d.obj.unlop⟩) (b := ⟨e.obj.unlop⟩) (c := ⟨f.obj.unlop⟩)
         (d := ⟨a.obj.unlop⟩) (e := ⟨b.obj.unlop⟩) (f := ⟨c.obj.unlop⟩)
         α.unlop β.unlop := by
+  let α' : looseBicatToOp.map g ≫ looseBicatToOp.map l₂ ⟶
+      looseBicatToOp.map l₁ ≫ looseBicatToOp.map h :=
+    _root_.Bicategory.Opposite.op2 (a := (⟨e.obj.unlop⟩ : LooseBicat D)) (b := ⟨a.obj.unlop⟩)
+      (f := l₂.unlop ⊙ g.unlop) (g := h.unlop ⊙ l₁.unlop) α.unlop
+  let β' : looseBicatToOp.map h ≫ looseBicatToOp.map l₄ ⟶
+      looseBicatToOp.map l₃ ≫ looseBicatToOp.map k :=
+    _root_.Bicategory.Opposite.op2 (a := (⟨f.obj.unlop⟩ : LooseBicat D)) (b := ⟨b.obj.unlop⟩)
+      (f := l₄.unlop ⊙ h.unlop) (g := k.unlop ⊙ l₃.unlop) β.unlop
   have hmap :
-      looseBicatToOp.toPseudofunctor.map₂ (Bicategory.leftAdjointSquare.hcomp α β) =
-        Bicategory.leftAdjointSquare.hcomp (B := (LooseBicat D)ᵒᵖ)
-          (g := looseBicatToOp.map g) (h := looseBicatToOp.map h) (k := looseBicatToOp.map k)
-          (l₁ := looseBicatToOp.map l₁) (l₂ := looseBicatToOp.map l₂)
-          (l₃ := looseBicatToOp.map l₃) (l₄ := looseBicatToOp.map l₄)
-          (looseBicatToOp.map₂ α) (looseBicatToOp.map₂ β) := by
-    simp only [Bicategory.leftAdjointSquare.hcomp, PrelaxFunctor.map₂_comp,
-      Pseudofunctor.map₂_whisker_left, Pseudofunctor.map₂_whisker_right,
-      Pseudofunctor.map₂_associator, Pseudofunctor.map₂_associator_inv,
-      StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
-    -- `looseBicatToOp.map` preserves composition definitionally; `erw` cancels the strict
-    -- `eqToHom` transports and resulting identity terms.
-    repeat erw [eqToHom_refl]
-    repeat erw [Bicategory.whiskerLeft_id]
-    repeat erw [Bicategory.id_whiskerRight]
-    repeat erw [Category.id_comp]
-    repeat erw [Category.comp_id]
-    rfl
+      looseBicatToOp.map₂ (Bicategory.leftAdjointSquare.hcomp α β) =
+        Bicategory.leftAdjointSquare.hcomp α' β' :=
+    eq_of_heq (looseBicatToOp.map₂_leftAdjointSquare_hcomp_heq α β
+      (heq_of_eq (looseBicatToOp_map₂ α)) (heq_of_eq (looseBicatToOp_map₂ β)))
   have hunop := congrArg _root_.Bicategory.Opposite.Hom2.unop2 hmap
-  -- `looseBicatToOp.map` preserves composition definitionally and `(looseBicatToOp.map₂ _).unop2`
-  -- is `Cell.unlop` definitionally, so `unop2_leftAdjointSquare_hcomp` applies after reduction.
-  erw [Bicategory.unop2_leftAdjointSquare_hcomp] at hunop
+  rw [looseBicatToOp_map₂, _root_.Bicategory.Opposite.unop2_op2,
+    Bicategory.unop2_leftAdjointSquare_hcomp] at hunop
+  have hα' : α'.unop2 = α.unlop := _root_.Bicategory.Opposite.unop2_op2 _
+  have hβ' : β'.unop2 = β.unlop := _root_.Bicategory.Opposite.unop2_op2 _
+  rw [hα', hβ'] at hunop
   exact hunop
 
 /-- Loose duality reverses vertical pasting of left-adjoint squares into vertical pasting of
@@ -84,30 +80,25 @@ theorem unlop_leftAdjointSquare_vcomp {a b c d e f : LooseBicat (LooseOp D)}
         (a := ⟨e.obj.unlop⟩) (b := ⟨f.obj.unlop⟩) (c := ⟨c.obj.unlop⟩)
         (d := ⟨d.obj.unlop⟩) (e := ⟨a.obj.unlop⟩) (f := ⟨b.obj.unlop⟩)
         β.unlop α.unlop := by
+  let α' : looseBicatToOp.map g₁ ≫ looseBicatToOp.map l₂ ⟶
+      looseBicatToOp.map l₁ ≫ looseBicatToOp.map h₁ :=
+    _root_.Bicategory.Opposite.op2 (a := (⟨d.obj.unlop⟩ : LooseBicat D)) (b := ⟨a.obj.unlop⟩)
+      (f := l₂.unlop ⊙ g₁.unlop) (g := h₁.unlop ⊙ l₁.unlop) α.unlop
+  let β' : looseBicatToOp.map g₂ ≫ looseBicatToOp.map l₃ ⟶
+      looseBicatToOp.map l₂ ≫ looseBicatToOp.map h₂ :=
+    _root_.Bicategory.Opposite.op2 (a := (⟨f.obj.unlop⟩ : LooseBicat D)) (b := ⟨c.obj.unlop⟩)
+      (f := l₃.unlop ⊙ g₂.unlop) (g := h₂.unlop ⊙ l₂.unlop) β.unlop
   have hmap :
-      looseBicatToOp.toPseudofunctor.map₂ (Bicategory.leftAdjointSquare.vcomp α β) =
-        Bicategory.leftAdjointSquare.vcomp (B := (LooseBicat D)ᵒᵖ)
-          (g₁ := looseBicatToOp.map g₁) (g₂ := looseBicatToOp.map g₂)
-          (h₁ := looseBicatToOp.map h₁) (h₂ := looseBicatToOp.map h₂)
-          (l₁ := looseBicatToOp.map l₁) (l₂ := looseBicatToOp.map l₂)
-          (l₃ := looseBicatToOp.map l₃)
-          (looseBicatToOp.map₂ α) (looseBicatToOp.map₂ β) := by
-    simp only [Bicategory.leftAdjointSquare.vcomp, PrelaxFunctor.map₂_comp,
-      Pseudofunctor.map₂_whisker_left, Pseudofunctor.map₂_whisker_right,
-      Pseudofunctor.map₂_associator, Pseudofunctor.map₂_associator_inv,
-      StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv]
-    -- `looseBicatToOp.map` preserves composition definitionally; `erw` cancels the strict
-    -- `eqToHom` transports and resulting identity terms.
-    repeat erw [eqToHom_refl]
-    repeat erw [Bicategory.whiskerLeft_id]
-    repeat erw [Bicategory.id_whiskerRight]
-    repeat erw [Category.id_comp]
-    repeat erw [Category.comp_id]
-    rfl
+      looseBicatToOp.map₂ (Bicategory.leftAdjointSquare.vcomp α β) =
+        Bicategory.leftAdjointSquare.vcomp α' β' :=
+    eq_of_heq (looseBicatToOp.map₂_leftAdjointSquare_vcomp_heq α β
+      (heq_of_eq (looseBicatToOp_map₂ α)) (heq_of_eq (looseBicatToOp_map₂ β)))
   have hunop := congrArg _root_.Bicategory.Opposite.Hom2.unop2 hmap
-  -- `looseBicatToOp.map` preserves composition definitionally and `(looseBicatToOp.map₂ _).unop2`
-  -- is `Cell.unlop` definitionally, so `unop2_leftAdjointSquare_vcomp` applies after reduction.
-  erw [Bicategory.unop2_leftAdjointSquare_vcomp] at hunop
+  rw [looseBicatToOp_map₂, _root_.Bicategory.Opposite.unop2_op2,
+    Bicategory.unop2_leftAdjointSquare_vcomp] at hunop
+  have hα' : α'.unop2 = α.unlop := _root_.Bicategory.Opposite.unop2_op2 _
+  have hβ' : β'.unop2 = β.unlop := _root_.Bicategory.Opposite.unop2_op2 _
+  rw [hα', hβ'] at hunop
   exact hunop
 
 end TauCeti.LooseOp
