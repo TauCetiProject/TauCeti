@@ -35,7 +35,9 @@ This file treats the case where `G` has a compact simply connected covering grou
   (`TauCeti.UniversalCover.subsingleton_centerFactor_of_isCoveringMap`), and `K ≃ₜ* S` over `G`
   (`TauCeti.UniversalCover.derivedFactorContinuousMulEquivOfIsCoveringMap`). The finite cover
   `T × K → G` is `p` itself, read through `T × K ≃ₜ* S`
-  (`TauCeti.UniversalCover.torusProdDerivedCoverContinuousMulEquivOfIsCoveringMap`).
+  (`TauCeti.UniversalCover.torusProdDerivedCoverContinuousMulEquivOfIsCoveringMap`), so its kernel
+  has the cardinality of the kernel of `p`
+  (`TauCeti.UniversalCover.natCard_ker_torusProdDerivedCover_of_isCoveringMap`).
 
 ## Main definitions
 
@@ -50,6 +52,8 @@ This file treats the case where `G` has a compact simply connected covering grou
 * `TauCeti.UniversalCover.subsingleton_centerFactor`: `𝔷 = 0` when `U` is compact.
 * `TauCeti.UniversalCover.subsingleton_centerFactor_of_isCoveringMap`: `𝔷 = 0` when `G` has a
   compact simply connected covering group.
+* `TauCeti.UniversalCover.natCard_ker_torusProdDerivedCover_of_isCoveringMap`: `T × K → G` has as
+  many sheets as a compact simply connected covering group `S → G`.
 
 ## References
 
@@ -194,5 +198,16 @@ theorem apply_torusProdDerivedCoverContinuousMulEquivOfIsCoveringMap (hp : IsCov
   rw [torusProdDerivedCover_apply_of_subsingleton,
     torusProdDerivedCoverContinuousMulEquivOfIsCoveringMap_apply,
     apply_derivedFactorContinuousMulEquivOfIsCoveringMap]
+
+/-- **The finite cover `T × K → G` has as many sheets as `p : S → G`**: its kernel has the
+cardinality of the kernel of the compact simply connected covering group `p`, which it is carried
+to by `T × K ≃ₜ* S`. -/
+theorem natCard_ker_torusProdDerivedCover_of_isCoveringMap (hp : IsCoveringMap p) :
+    Nat.card (torusProdDerivedCover I G).ker = Nat.card (p : S →* G).ker := by
+  let e := (torusProdDerivedCoverContinuousMulEquivOfIsCoveringMap I G hp).toMulEquiv
+  have h : torusProdDerivedCover I G = (p : S →* G).comp e :=
+    MonoidHom.ext fun x ↦
+      (apply_torusProdDerivedCoverContinuousMulEquivOfIsCoveringMap I G hp x).symm
+  rw [h, MonoidHom.ker_comp_mulEquiv, Subgroup.card_map_of_injective e.symm.injective]
 
 end TauCeti.UniversalCover

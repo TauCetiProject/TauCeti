@@ -150,11 +150,8 @@ elements, as the kernel `{±1}` of the double cover `SU(2) → SO(3)` does. -/
 theorem natCard_ker_torusProdDerivedCover_specialOrthogonalGroup :
     Nat.card (UniversalCover.torusProdDerivedCover I₃ (specialOrthogonalGroup (Fin 3) ℝ)).ker =
       2 := by
-  let e := torusProdDerivedCoverContinuousMulEquiv.toMulEquiv
-  have h : UniversalCover.torusProdDerivedCover I₃ (specialOrthogonalGroup (Fin 3) ℝ) =
-      toSO3.comp e.toMonoidHom :=
-    MonoidHom.ext fun x ↦ (toSO3_torusProdDerivedCoverContinuousMulEquiv x).symm
-  rw [h, ← MonoidHom.comap_ker, Subgroup.comap_equiv_eq_map_symm',
-    Subgroup.card_map_of_injective e.symm.injective, ker_toSO3, natCard_center]
+  rw [UniversalCover.natCard_ker_torusProdDerivedCover_of_isCoveringMap I₃ _
+    (p := ⟨toSO3, continuous_toSO3⟩) isCoveringMap_toSO3]
+  exact (congrArg (fun H : Subgroup SU2 ↦ Nat.card H) ker_toSO3).trans natCard_center
 
 end TauCeti.SU2
