@@ -112,6 +112,14 @@ theorem l1Norm_map (p : MvPolynomial σ R) {S : Type*} [SeminormedCommRing S] (f
   rw [l1Norm_eq_sum_of_support_subset _ (support_map_subset f p), l1Norm_def]
   simp only [coeff_map, hf]
 
+/-- An injective renaming of the variables preserves the coefficient length. -/
+theorem l1Norm_rename_of_injective (p : MvPolynomial σ R) {f : σ → τ}
+    (hf : Function.Injective f) : (rename f p).l1Norm = p.l1Norm := by
+  classical
+  rw [l1Norm_def, l1Norm_def, support_rename_of_injective hf,
+    sum_image (Finsupp.mapDomain_injective hf).injOn]
+  simp only [coeff_rename_mapDomain _ hf]
+
 /-- The monomial `c X^m` has length `‖c‖`. -/
 @[simp]
 theorem l1Norm_monomial (m : σ →₀ ℕ) (c : R) : (monomial m c).l1Norm = ‖c‖ := by
