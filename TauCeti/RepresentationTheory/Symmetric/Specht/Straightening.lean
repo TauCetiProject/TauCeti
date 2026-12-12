@@ -19,12 +19,13 @@ any commutative ring the signed sum
 `∑_{σ} sgn(σ) e_{σt} = 0`
 
 over the permutations `σ` supported in a set `X` whose labels cannot be spread over the rows
-available to them vanishes.  As it stands the relation does not rewrite `e_t`: the permutations
+available to them vanishes. As it stands this full sum does not rewrite `e_t`: the permutations
 that lie in the column group of `t` contribute further copies of `e_t` rather than of anything
-else, so isolating the identity term rewrites `e_t` in terms of itself.  This file performs the
-repackaging that Garnir's file leaves open -- **`e_t` is a rational combination of the polytabloids
-`e_{σt}` of those `σ` that do not preserve the columns of `t`** -- and runs the resulting
-straightening step to exhaustion: **every polytabloid is a rational combination of the
+else, so isolating the identity term rewrites `e_t` in terms of itself. The unscaled integral
+relation in `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm` resolves this by
+summing over cosets. This file instead repackages the full sum over `ℚ`: **`e_t` is a rational
+combination of the polytabloids `e_{σt}` of those `σ` that do not preserve the columns of `t`**.
+Iterating this step shows that **every polytabloid is a rational combination of the
 polytabloids of the standard tableaux of the same shape**, which is what makes the standard
 polytabloids span the Specht module.
 
@@ -131,9 +132,8 @@ theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero
     Finset.filter_filter, Finset.filter_filter]
   congr 1
   rw [← Finset.sum_const]
-  refine Finset.sum_congr rfl fun σ hσ => ?_
-  rw [polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2, smul_smul,
-    ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_smul]
+  exact Finset.sum_congr rfl fun _ hσ =>
+    (sign_smul_polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2).symm
 
 /-- **The straightening step, in the abstract.**  Under the hypotheses of the Garnir relation, the
 polytabloid of `t` lies in the rational span of the polytabloids of the relabelings `σt` for the

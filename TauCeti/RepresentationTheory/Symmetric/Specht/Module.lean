@@ -238,6 +238,14 @@ theorem polytabloid_relabel_of_mem_colSubgroup {t : YoungTableau μ}
   rw [polytabloid_relabel, polytabloid_def, ← Representation.asAlgebraHom_single_one,
     ← mul_apply_eq_comp, ← map_mul, hmul, map_smul, LinearMap.smul_apply]
 
+/-- The signed term of a column permutation is the original polytabloid: the permutation's
+sign cancels its action on `e_t`. -/
+theorem sign_smul_polytabloid_relabel_of_mem_colSubgroup {t : YoungTableau μ}
+    {q : Equiv.Perm (Fin μ.card)} (hq : q ∈ colSubgroup t) :
+    ((Equiv.Perm.sign q : ℤ) : R) • polytabloid (R := R) (relabel q t) = polytabloid t := by
+  rw [polytabloid_relabel_of_mem_colSubgroup hq, smul_smul, ← Int.cast_mul,
+    Int.units_coe_mul_self, Int.cast_one, one_smul]
+
 /-- The coefficient, in the polytabloid `e_t`, of the tabloid obtained from `{t}` by a column
 permutation `q` of `t` is the sign of `q`. -/
 @[simp]
