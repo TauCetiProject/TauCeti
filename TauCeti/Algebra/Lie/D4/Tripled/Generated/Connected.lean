@@ -118,7 +118,8 @@ theorem generatedCoordinateMap_surjective :
 /-- The coordinate quotient has kernel the generated subgroup's defining ideal. -/
 @[simp]
 theorem generatedCoordinateMap_ker :
-    RingHom.ker (generatedCoordinateMap k).hom = (generatedDefiningIdeal k).toIdeal :=
+    RingHom.ker (RingHomClass.toRingHom (generatedCoordinateMap k).hom) =
+      (generatedDefiningIdeal k).toIdeal :=
   CommHopfAlgCat.mkQuotient_ker _ _
 
 /-- The `j`th generator coordinate morphism factored through the generated subgroup. -/
