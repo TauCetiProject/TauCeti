@@ -32,6 +32,10 @@ free group for some `n ≠ 0`, then so does `g`.
 * `FreeGroup.lift_apply_eq_prod_zpow`: a homomorphism from `F_ι` to a commutative group sends `w`
   to the product of the images of the generators raised to their exponent sums in `w`.
 * `FreeGroup.ker_expSum`: the kernel of `expSum` is the commutator subgroup.
+* `FreeGroup.isAbelianization_expSum`: for finite `ι`, `expSum` exhibits `ℤ^ι` as the
+  abelianization of `F_ι`.
+* `FreeGroup.expSum_eq_toFinsupp`: exponent sums are the coefficients of the image of a word in
+  Mathlib's free abelian group `FreeAddCommGroup ι`.
 * `TauCeti.instModuleFreeAbelianization`: the abelianization of a free group is a free
   `ℤ`-module.
 * `IsFreeGroup.instHasUniqueRootsAbelianization`: the abelianization of a free group has unique
@@ -154,5 +158,26 @@ theorem ker_expSum : (expSum (ι := ι)).ker = commutator (FreeGroup ι) := by
   ext w
   rw [MonoidHom.mem_ker, ← Group.Abelianization.ker_of, MonoidHom.mem_ker, ← toAdd_eq_zero,
     expSum_eq_repr, Finsupp.coe_eq_zero, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
+
+/-- **Exponent sums are the abelianization of a free group of finite rank.** The exponent-sum
+homomorphism is surjective onto `ℤ^ι` with kernel the commutator subgroup, so
+`isAbelianization_expSum.mulEquiv : Abelianization (FreeGroup ι) ≃* Multiplicative (ι → ℤ)`
+identifies the abelianization with `ℤ^ι`, sending the class of `w` to `expSum w`. -/
+theorem isAbelianization_expSum [Finite ι] : Group.IsAbelianization (expSum (ι := ι)) :=
+  ⟨expSum_surjective, ker_expSum⟩
+
+/-- Exponent sums are the coefficients in Mathlib's free abelian group: the exponent sum of `g_i`
+in `w` is the coefficient of `i` in the image of `w` in `FreeAddCommGroup ι`. The map
+`FreeGroup ι →* Multiplicative (FreeAddCommGroup ι)` used here, `g_i ↦ FreeAddCommGroup.of i`, is
+by definition the quotient map to `FreeCommGroup ι = Abelianization (FreeGroup ι)` followed by
+`FreeCommGroup.freeCommGroupEquivMultiplicative`. -/
+theorem expSum_eq_toFinsupp (w : FreeGroup ι) :
+    (expSum w).toAdd = ⇑(FreeAddCommGroup.toFinsupp
+      (lift (fun i => Multiplicative.ofAdd (FreeAddCommGroup.of i)) w).toAdd) := by
+  induction w using FreeGroup.induction_on with
+  | one => simp
+  | of j => simp [Finsupp.coe_single]
+  | inv_of j => simp [Finsupp.coe_single]
+  | mul x y hx hy => simp [hx, hy]
 
 end FreeGroup
