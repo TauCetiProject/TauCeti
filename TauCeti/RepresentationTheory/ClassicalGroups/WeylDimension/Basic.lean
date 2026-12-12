@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Data.Nat.Factorial.SuperFactorial
 public import TauCeti.RepresentationTheory.ClassicalGroups.DominantWeight
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # The Weyl dimension formula for `GL n`
@@ -80,19 +81,6 @@ private theorem prod_Ioi_rev {M : Type*} [CommMonoid M] (f : Fin n → Fin n →
   refine Finset.prod_nbij' (fun x => ⟨x.2.rev, x.1.rev⟩) (fun x => ⟨x.2.rev, x.1.rev⟩)
     ?_ ?_ ?_ ?_ ?_ <;>
     simp +contextual [Finset.mem_sigma, mem_Ioi, Fin.rev_lt_rev, Fin.rev_rev]
-
-/-- The denominator of the Weyl dimension formula, `∏_{i < j} (j - i)`, is the superfactorial
-`sf (n - 1) = 0! · 1! ⋯ (n-1)!`: it is the Vandermonde determinant of the nodes
-`0, 1, …, n - 1`.  Stated over an arbitrary commutative ring, since the formula is used both over
-`ℤ`, where the quotient is taken, and over `ℚ`, where it is displayed. -/
-theorem prod_Ioi_sub_eq_superFactorial (R : Type*) [CommRing R] (n : ℕ) :
-    (∏ i : Fin n, ∏ j ∈ Ioi i, ((j : R) - i)) = ((n - 1).superFactorial : R) := by
-  cases n with
-  | zero => simp
-  | succ m =>
-    have h := Matrix.det_vandermonde_id_eq_superFactorial (R := R) m
-    rw [Matrix.det_vandermonde] at h
-    simpa using h
 
 /-- The **numerator of the Weyl dimension formula**: the product `∏_{i < j} (λᵢ - λⱼ + j - i)` of
 the differences of `TauCeti.DominantWeight.rhoShift`. -/

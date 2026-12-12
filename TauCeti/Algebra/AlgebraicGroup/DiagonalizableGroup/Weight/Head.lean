@@ -40,7 +40,8 @@ By `TauCeti.Subcomodule.ker_eq_of_isGreatest` and
 `TauCeti.Subcomodule.exists_bijective_comp_eq_of_isGreatest`, the head is the only simple quotient
 of `V`. The classical proof that a simple representation is determined by its highest weight
 applies this to the subcomodule of a direct sum `L ⊕ L'` of two simple representations generated
-by a pair of highest weight vectors, with its two projections; that application is not made here.
+by a pair of highest weight vectors, with its two projections; that argument is carried out in
+`TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Simple`.
 
 ## Main definitions
 

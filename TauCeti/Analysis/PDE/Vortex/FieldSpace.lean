@@ -188,10 +188,6 @@ theorem hasCompactSupport_referenceField_zero_sub_vacuumField (f : ContDiffBump 
 
 /-! ### The reference field off a disc -/
 
-private theorem rOut_lt_norm_sq_of_sqrt_lt (f : ContDiffBump (0 : ℝ)) {z : ℂ}
-    (hz : √f.rOut < ‖z‖) : f.rOut < ‖z‖ ^ 2 :=
-  (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hz)).1 hz
-
 private theorem norm_pos_of_rOut_lt (f : ContDiffBump (0 : ℝ)) {z : ℂ}
     (hz : f.rOut < ‖z‖ ^ 2) : 0 < ‖z‖ := by
   nlinarith [f.rOut_pos, norm_nonneg z]
@@ -255,7 +251,7 @@ compactly supported field. -/
 theorem hasCompactSupport_equation_referenceField (f : ContDiffBump (0 : ℝ)) (m : ℕ) :
     HasCompactSupport (equation (referenceField f m)) := by
   refine HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) (√f.rOut)) fun z hz ↦ ?_
-  exact equation_referenceField_eq_zero f m (rOut_lt_norm_sq_of_sqrt_lt f (by simpa using hz))
+  exact equation_referenceField_eq_zero f m (Real.lt_sq_of_sqrt_lt (by simpa using hz))
 
 /-- Each coordinate of the vortex defect of the reference field, viewed as a complex function, is
 compactly supported (`hasCompactSupport_equation_referenceField`). -/
@@ -732,7 +728,7 @@ theorem mem_framedFieldSpace_of_isBigO_iteratedFDeriv_sub_referenceField
     (by norm_num) (by norm_num) (hyi.of_le (by exact_mod_cast le_top)) fun n _ ↦ ?_
   exact (hyi.continuous_iteratedFDeriv (by exact_mod_cast le_top)).memLp_of_isBigO_exp_neg_mul_norm
     hc ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).isBigO_iteratedFDeriv_comp_left
-      hy (by exact_mod_cast le_top) (hdec n)) 2
+      hy (by exact_mod_cast le_top) (hdec n)) 2 two_ne_zero
 
 /-- **Classical fields of `A_m^k`.** If `x` lies in `A_m^k` and `w - x` is of class `Cᵏ` with
 square-integrable derivatives through order `k`, then `w` lies in `A_m^k`. -/

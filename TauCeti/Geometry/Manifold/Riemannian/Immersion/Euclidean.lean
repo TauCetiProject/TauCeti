@@ -83,7 +83,7 @@ public section
 noncomputable section
 
 open Bundle Manifold Module Metric
-open scoped InnerProductSpace Manifold ContDiff
+open scoped InnerProductSpace Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -126,7 +126,8 @@ ambient derivative of `df W` minus its tangential part:
 Levi-Civita connection of `M`. -/
 theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
-    (hg : ∀ y (v w : TangentSpace I y), ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
+      ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ)
     {V W : Π y : M, TangentSpace I y} (hV : MDiffAt (T% V) x) (hW : MDiffAt (T% W) x) :
     immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f x (V x) (W x) =
       mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x) -
@@ -155,7 +156,7 @@ theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M
     have hG := (isLeviCivitaConnection_leviCivitaConnection I).inner_apply_eq_inner_mvfderiv
       hf hg hV hW u
     have h : ⟪mvfderiv I f x u, D - T⟫_ℝ = 0 := by
-      rw [inner_sub_right, real_inner_comm, ← hG, ← hg, real_inner_comm, sub_self]
+      rw [inner_sub_right, real_inner_comm, ← hG, ← hg.self_of_nhds, real_inner_comm, sub_self]
     rwa [mvfderiv_apply_eq_mfderiv_apply] at h
   · -- `df (∇_v W)` is tangent, so orthogonal to the normal space.
     have h := mem_orthogonalNormalSpace_iff.1 hz (leviCivitaConnection I M W x (V x))

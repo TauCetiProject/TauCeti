@@ -34,7 +34,7 @@ theorem parts_partition_finRotate {n : ℕ} (hn : n ≠ 0) : (finRotate n).parti
   · exact absurd rfl hn
   -- For `n = 1` the rotation is the identity of `Fin 1`, whose only part is its one fixed point.
   · simp [finRotate_one, ← Equiv.Perm.one_def]
-  · rw [parts_partition_of_isCycle isCycle_finRotate, support_finRotate]
+  · rw [parts_partition_of_isCycle isCycle_finRotate, supportFinset_finRotate]
     simp
 
 /-- Cyclic rotation of a nonempty finite ordinal of length `n` has order `n`. -/
@@ -51,8 +51,8 @@ theorem parts_partition_finRotate_pow {n k : ℕ} (hn : n ≠ 0) (hk : k.Coprime
   · rw [Subsingleton.elim (finRotate 1 ^ k) (finRotate 1)]
     exact parts_partition_finRotate one_ne_zero
   · have hk' : k.Coprime (orderOf (finRotate (n + 2))) := by rwa [orderOf_finRotate hn]
-    rw [parts_partition_of_isCycle (isCycle_finRotate.pow_iff.mpr hk'), support_pow_coprime hk',
-      support_finRotate]
+    rw [parts_partition_of_isCycle (isCycle_finRotate.pow_iff.mpr hk'),
+      supportFinset_pow_coprime hk', supportFinset_finRotate]
     simp
 
 /-- A power of cyclic rotation of a nonempty finite ordinal of length `n` is a single cycle

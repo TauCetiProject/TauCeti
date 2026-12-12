@@ -76,8 +76,8 @@ theorem isRegular_of_ringKrullDim_quotient_add_length_le
     (hdim : ringKrullDim (_root_.SymmetricAlgebra K V ⧸ Ideal.ofList rs) + rs.length ≤
       Module.finrank K V) :
     IsRegular (_root_.SymmetricAlgebra K V) rs := by
-  set m := RingHom.ker
-    (_root_.SymmetricAlgebra.algebraMapInv : _root_.SymmetricAlgebra K V →ₐ[K] K)
+  set m := RingHom.ker ((_root_.SymmetricAlgebra.algebraMapInv :
+    _root_.SymmetricAlgebra K V →ₐ[K] K) : _root_.SymmetricAlgebra K V →+* K)
   have hm : ∀ r ∈ rs, r ∈ m := fun r hr ↦ by
     obtain ⟨d, hd, hrd⟩ := hrs r hr
     exact RingHom.mem_ker.2 (mem_irrelevant_iff_algebraMapInv_eq_zero.1

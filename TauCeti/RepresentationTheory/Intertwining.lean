@@ -75,6 +75,8 @@ taking invariants under it.
 * `Representation.IntertwiningMap.apply_asAlgebraHom`, `Representation.Equiv.apply_asAlgebraHom`:
   an intertwining map or equivalence commutes with the action of the monoid algebra, not only
   with that of the group elements.
+* `Representation.IntertwiningMap.comp_centralAlgebraMul`: an intertwining map commutes with the
+  action of a central monoid-algebra element, as intertwining maps.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
@@ -230,6 +232,12 @@ the group elements. -/
 theorem apply_asAlgebraHom (f : IntertwiningMap ρ σ) (r : MonoidAlgebra A G) (v : V) :
     f (ρ.asAlgebraHom r v) = σ.asAlgebraHom r (f v) :=
   (equivLinearMapAsModule ρ σ f).map_smul r (ρ.asModuleEquiv.symm v)
+
+/-- An intertwining map commutes with the action of a central monoid-algebra element. -/
+theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A G}
+    (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) :
+    f.comp (centralAlgebraMul ρ hz) = (centralAlgebraMul σ hz).comp f :=
+  DFunLike.ext _ _ fun v ↦ f.apply_asAlgebraHom z v
 
 section lcomp
 

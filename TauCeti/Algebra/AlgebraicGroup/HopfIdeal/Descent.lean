@@ -86,7 +86,7 @@ theorem baseChangeHopfIdeal_surjective (h : Function.Surjective (algebraMap k K)
       Ideal.map_le_iff_le_comap, Module.Basis.coefficientHopfIdeal_toIdeal_le_iff]
     intro z hz j
     obtain ⟨x, rfl⟩ := Algebra.TensorProduct.includeRight_surjective (T := H) h z
-    simpa only [Ideal.mem_comap, Algebra.TensorProduct.includeRight_apply,
+    simpa only [Ideal.mem_comap, RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply,
       coefficient_one_tmul, HopfIdeal.mem_toIdeal] using hz
   · exact (b.coefficientHopfIdeal_le_iff_le_baseChangeHopfIdeal I _).mp le_rfl
 
