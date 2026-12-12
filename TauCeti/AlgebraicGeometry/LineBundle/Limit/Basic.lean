@@ -651,6 +651,44 @@ theorem exists_lineBundleClass_pullback_eq_pullback (hc : IsLimit c) {i : I}
     rw [LineBundleClass.pullback_div, hab, div_self']
   exact ⟨j, f, div_eq_one.mp ((LineBundleClass.pullback_div _ _ _).symm.trans hf)⟩
 
+/-- On a cofiltered limit with affine transitions and a quasi-compact quasi-separated stage,
+every line-bundle class is pulled back from a stage. -/
+theorem exists_lineBundleClass_pullback_eq (hc : IsLimit c) (i₀ : I)
+    [CompactSpace (F.obj i₀)] [QuasiSeparatedSpace (F.obj i₀)] (a : LineBundleClass c.pt) :
+    ∃ (i : I) (b : LineBundleClass (F.obj i)), LineBundleClass.pullback (c.π.app i) b = a := by
+  have {j k : Over i₀} (f : j ⟶ k) : IsAffineHom ((Over.forget i₀ ⋙ F).map f) :=
+    inferInstanceAs (IsAffineHom (F.map f.left))
+  have (j : Over i₀) : CompactSpace ((Over.forget i₀ ⋙ F).obj j) :=
+    QuasiCompact.compactSpace_of_compactSpace (F.map j.hom)
+  have (j : Over i₀) : QuasiSeparatedSpace ((Over.forget i₀ ⋙ F).obj j) :=
+    quasiSeparatedSpace_of_quasiSeparated (F.map j.hom)
+  have hc' : IsLimit (c.whisker (Over.forget i₀)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i₀) c).symm hc
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  obtain ⟨i, M, ⟨e⟩⟩ := hc'.exists_pullback_obj_iso_of_invertibleSheaf L
+  refine ⟨i.left, LineBundleClass.mk M, ?_⟩
+  rw [LineBundleClass.pullback_mk]
+  exact LineBundleClass.mk_eq_mk_iff.mpr ⟨(SheafOfModules.isInvertible c.pt).ι.mapIso e⟩
+
+/-- Two classes with the same pullback to a cofiltered limit with affine transitions and a
+quasi-compact quasi-separated stage agree at a common refinement. -/
+theorem exists_lineBundleClass_pullback_eq_pullback_of_limit_eq (hc : IsLimit c) (i₀ : I)
+    [CompactSpace (F.obj i₀)] [QuasiSeparatedSpace (F.obj i₀)]
+    {i j : I} {a : LineBundleClass (F.obj i)} {b : LineBundleClass (F.obj j)}
+    (hab : LineBundleClass.pullback (c.π.app i) a = LineBundleClass.pullback (c.π.app j) b) :
+    ∃ (k : I) (f : k ⟶ i) (g : k ⟶ j),
+      LineBundleClass.pullback (F.map f) a = LineBundleClass.pullback (F.map g) b := by
+  obtain ⟨l, fi, fj, _⟩ := IsCofilteredOrEmpty.cone_objs i j
+  obtain ⟨m, gl, g₀, _⟩ := IsCofilteredOrEmpty.cone_objs l i₀
+  have : CompactSpace (F.obj m) := QuasiCompact.compactSpace_of_compactSpace (F.map g₀)
+  have : QuasiSeparatedSpace (F.obj m) := quasiSeparatedSpace_of_quasiSeparated (F.map g₀)
+  have he : LineBundleClass.pullback (c.π.app m) (LineBundleClass.pullback (F.map (gl ≫ fi)) a) =
+      LineBundleClass.pullback (c.π.app m) (LineBundleClass.pullback (F.map (gl ≫ fj)) b) := by
+    simpa only [LineBundleClass.pullback_comp, c.w] using hab
+  obtain ⟨k, t, ht⟩ := hc.exists_lineBundleClass_pullback_eq_pullback he
+  exact ⟨k, t ≫ gl ≫ fi, t ≫ gl ≫ fj,
+    by simpa only [LineBundleClass.pullback_comp, F.map_comp] using ht⟩
+
 end CategoryTheory.Limits.IsLimit
 
 namespace AlgebraicGeometry.Scheme.Hom

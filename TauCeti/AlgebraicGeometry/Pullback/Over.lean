@@ -184,6 +184,14 @@ instance compactSpace_over_pullback_obj_left {S S' : Scheme.{u}} (f : S' ⟶ S) 
   dsimp only [Over.pullback, Over.mk_left]
   exact QuasiCompact.compactSpace_of_compactSpace (pullback.fst Y.hom f)
 
+/-- Base change along a quasi-separated morphism preserves quasi-separatedness of the
+underlying scheme of an object of the slice. -/
+instance quasiSeparatedSpace_over_pullback_obj_left {S S' : Scheme.{u}}
+    (f : S' ⟶ S) [QuasiSeparated f] (Y : Over S) [QuasiSeparatedSpace Y.left] :
+    QuasiSeparatedSpace ((Over.pullback f).obj Y).left := by
+  dsimp only [Over.pullback, Over.mk_left]
+  exact quasiSeparatedSpace_of_quasiSeparated (pullback.fst Y.hom f)
+
 end AlgebraicGeometry
 
 end TauCeti

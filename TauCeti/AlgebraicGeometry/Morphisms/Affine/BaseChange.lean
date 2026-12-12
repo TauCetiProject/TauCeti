@@ -95,6 +95,12 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace AlgebraicGeometry
 
+/-- Pulling back a map of test schemes over a common base preserves affineness. -/
+instance isAffineHom_over_pullback_map_left {S S' : Scheme.{u}} (f : S' ⟶ S)
+    {X Y : Over S} (g : X ⟶ Y) [IsAffineHom g.left] :
+    IsAffineHom ((Over.pullback f).map g).left :=
+  MorphismProperty.overPullbackMap (P := @IsAffineHom) f g inferInstance
+
 /-- The base change of a scheme affine over `S` along `p : S' ⟶ S` is affine over `S'`. -/
 instance isAffineHom_pullback_obj_hom {S S' : Scheme.{u}} (p : S' ⟶ S) (X : Over S)
     [IsAffineHom X.hom] : IsAffineHom ((Over.pullback p).obj X).hom :=
