@@ -50,6 +50,10 @@ theorem rotation_add (α γ : ℝ) : rotation (α + γ) = rotation α * rotation
   ext <;> simp only [entryA_rotation, entryB_rotation, entryA_mul, entryB_mul,
     mul_zero, zero_mul, add_zero, add_div, Circle.exp_add, Circle.coe_mul]
 
+/-- The inverse of a rotation is the rotation by the opposite angle. -/
+theorem rotation_inv (α : ℝ) : (rotation α)⁻¹ = rotation (-α) :=
+  inv_eq_of_mul_eq_one_right (by rw [← rotation_add, add_neg_cancel, rotation_zero])
+
 /-- Rotation depends continuously on its angle. -/
 @[fun_prop]
 theorem continuous_rotation : Continuous rotation := by
