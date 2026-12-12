@@ -167,19 +167,15 @@ noncomputable def dualTensorNatIsoInternalHom (D : FiniteIsocrystal.{u} σ) :
   NatIso.ofComponents (dualTensorIsoInternalHom D) (by
     intro D₁ D₂ f
     apply hom_ext
-    simp only [hom_comp, dualTensorIsoInternalHom, isoMk_hom_hom,
-      toLinearMap_dualTensorHomEquiv, internalHomFunctor, MonoidalCategory.tensorLeft,
-      internalHomMap]
-    -- Normalize the bundled tensor and Hom carriers before using the linear-algebra identity.
-    change (dualTensorHom L D D₂).comp (f.hom.lTensor _) =
-      ((f.hom.compRight L).comp ((LinearMap.id : D →ₗ[L] D).lcomp L D₁)).comp
-        (dualTensorHom L D D₁)
-    apply LinearMap.ext
-    intro t
+    apply TensorProduct.ext' (M := Module.Dual L D)
+    intro ℓ y
     apply LinearMap.ext
     intro x
-    exact DFunLike.congr_fun (DFunLike.congr_fun
-      (dualTensorHom_comp_lTensor (M := D) f.hom) t) x)
+    simp only [MonoidalCategory.tensorLeft, MonoidalCategory.curriedTensor_obj_map, hom_comp,
+      LinearMap.comp_apply, hom_whiskerLeft, internalHomFunctor]
+    rw [LinearMap.lTensor_tmul _ _ ℓ y, internalHomMap_apply (𝟙 D) f, hom_id,
+      LinearMap.id_apply, dualTensorIsoInternalHom_hom_tmul, dualTensorIsoInternalHom_hom_tmul,
+      map_smul])
 
 @[simp]
 theorem dualTensorNatIsoInternalHom_hom_app (D D' : FiniteIsocrystal.{u} σ) :
@@ -224,18 +220,13 @@ theorem ihom_adjunction_homEquiv_symm_apply (f : D₂ ⟶ internalHom D₁ D₃)
 @[simp]
 theorem uncurry_hom_tmul (f : D₂ ⟶ internalHom D₁ D₃) (x : D₁) (y : D₂) :
     (MonoidalClosed.uncurry f).hom (x ⊗ₜ[L] y) = f.hom y x := by
-  -- Uncurrying uses the chosen closed structure, whose right adjoint has the concrete Hom carrier.
-  change (((ihom.adjunction D₁).homEquiv D₂ D₃).symm f).hom (x ⊗ₜ[L] y) = _
+  unfold MonoidalClosed.uncurry
   rw [ihom_adjunction_homEquiv_symm_apply]
   simp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk, hom_comp, LinearMap.comp_apply,
     hom_whiskerLeft, hom_whiskerRight, hom_inv_associator, hom_hom_leftUnitor,
-    hom_exactPairing_leftDual_evaluation]
-  -- The structural maps have bundled carriers; normalize them to the concrete tensor spaces.
-  change (TensorProduct.lid L D₃)
-    ((contractRight L D₁).rTensor D₃
-      ((TensorProduct.assoc L D₁ D₁.dual D₃).symm
-        (x ⊗ₜ[L] (dualTensorIsoInternalHom D₁ D₃).inv.hom (f.hom y)))) = f.hom y x
-  rw [TensorProduct.lid_contractRight_rTensor_assoc_symm]
+    hom_exactPairing_leftDual_evaluation, LinearEquiv.coe_toLinearMap]
+  rw [LinearMap.lTensor_tmul _ _ x y, LinearMap.comp_apply]
+  refine (TensorProduct.lid_contractRight_rTensor_assoc_symm _ x).trans ?_
   simp only [dualTensorIsoInternalHom, isoMk_inv_hom, LinearEquiv.coe_toLinearMap]
   exact congrArg (fun h : D₁ →ₗ[L] D₃ => h x)
     (dualTensorHom_dualTensorHomEquiv_symm (f.hom y))
