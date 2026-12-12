@@ -99,6 +99,7 @@ theorem leadingBlock_self (A : Matrix (Fin n) (Fin n) α) : A.leadingBlock n le_
 
 /-- A leading principal block of a leading principal block is the corresponding leading principal
 block of the original matrix. -/
+@[simp]
 theorem leadingBlock_leadingBlock (A : Matrix (Fin n) (Fin n) α) {k m : ℕ}
     (hk : k ≤ n) (hm : m ≤ k) :
     (A.leadingBlock k hk).leadingBlock m hm = A.leadingBlock m (hm.trans hk) := by

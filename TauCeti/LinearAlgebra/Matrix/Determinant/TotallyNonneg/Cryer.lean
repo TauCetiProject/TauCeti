@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.LU
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 
 /-!
 # Cryer's leading-minor lemma for totally nonnegative matrices
@@ -21,8 +22,6 @@ matrices (Cryer 1973, 1976).
 
 ## Main results
 
-* `Matrix.IsTotallyNonneg.det_nonneg`: the determinant of a finite square totally nonnegative
-  matrix is nonnegative.
 * `Matrix.leadingMinor_pos_of_isTotallyNonneg`: every leading principal minor of a totally
   nonnegative matrix with nonzero determinant over a strictly ordered commutative ring is strictly
   positive.
@@ -40,15 +39,6 @@ matrices (Cryer 1973, 1976).
 public section
 
 namespace Matrix
-
-/-- The determinant of a finite square totally nonnegative matrix is nonnegative. -/
-protected lemma IsTotallyNonneg.det_nonneg {ι R : Type*} [Fintype ι] [DecidableEq ι]
-    [LinearOrder ι] [CommRing R] [PartialOrder R] {M : Matrix ι ι R}
-    (hM : M.IsTotallyNonneg) : 0 ≤ M.det := by
-  let e := Fintype.orderIsoFinOfCardEq ι rfl
-  have h := hM e.strictMono e.strictMono
-  rw [← det_submatrix_equiv_self e.toEquiv M]
-  simpa using h
 
 /-- For an `(n + 2) × (n + 2)` totally nonnegative matrix with nonzero determinant over a strictly
 ordered commutative ring, the leading `(n + 1) × (n + 1)` principal minor is strictly positive. -/
