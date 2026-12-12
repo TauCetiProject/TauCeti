@@ -137,7 +137,9 @@ theorem IsThetaTorus.thetaProduct_mem_thetaSpace (hx : x.IsThetaTorus) {ϑ : V �
   have hχ : ∑ k, π * x.form.riemannForm (β (x.scalarAction (algebraMap (𝓞 E) E (a k)) l))
       (x.scalarAction (algebraMap (𝓞 E) E (a k)) l) =
         D.paddedNorm * (π * x.form.riemannForm (β l) l) := by
-    simp only [← hβ, ← Finset.mul_sum, sum_riemannForm_scalarAction ha, mul_left_comm]
+    simp only [← hβ, ← Finset.mul_sum, mul_left_comm, sum_riemannForm_scalarAction
+      (a := fun k ↦ algebraMap (𝓞 E) E (a k))
+      (by simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha)]
   simp only [AppellHumbertData.semichar_add, Pi.mul_apply, semichar_paddedAppellHumbertData_apply,
     AppellHumbertData.semichar_ofAddChar, AppellHumbertData.riemannChar_apply, D₀,
     semichar_appellHumbertData_apply, riemannForm_appellHumbertData, Finset.prod_mul_distrib,
@@ -178,8 +180,10 @@ theorem prod_twistedTranslate_thetaCoord {ϑ : V → ℂ}
   have h₁ : ∏ k, Circle.exp (π * x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E (a k)) u)
       (x.scalarAction (algebraMap (𝓞 E) E (a k)) (β u))) =
         Circle.exp (π * x.form.riemannForm u (β u)) ^ m := by
-    rw [← Circle.exp_sum, ← Finset.mul_sum, sum_riemannForm_scalarAction ha, mul_left_comm,
-      Circle.exp_natCast_mul]
+    rw [← Circle.exp_sum, ← Finset.mul_sum, sum_riemannForm_scalarAction
+      (a := fun k ↦ algebraMap (𝓞 E) E (a k))
+      (by simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha),
+      mul_left_comm, Circle.exp_natCast_mul]
   have hu : β u ∈ x.form.riemannForm.dualSubmodule x.periodLattice := by
     rw [x.dualSubmodule_periodLattice]
     exact x.scalarAction_rescaledBeta_mem_latticeOver le_rfl (by simp [u, hy])

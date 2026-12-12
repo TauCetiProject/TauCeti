@@ -529,15 +529,13 @@ theorem riemannForm_scalarAction_left (c : E) (u w : V) :
   simpa using LinearMap.congr_fun₂ h u w
 
 /-- If `Σ_k conj (a_k) a_k = m`, then `Σ_k E_B (a_k u, a_k v) = m E_B (u, v)`. -/
-theorem sum_riemannForm_scalarAction {K : Type*} [Fintype K] {a : K → 𝓞 E} {m : ℕ}
-    (ha : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) * a k = m) (u v : V) :
-    ∑ k, x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E (a k)) u)
-      (x.scalarAction (algebraMap (𝓞 E) E (a k)) v) = m * x.form.riemannForm u v := by
-  have hm : ∑ k, star (algebraMap (𝓞 E) E (a k)) * algebraMap (𝓞 E) E (a k) = m := by
-    simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha
+theorem sum_riemannForm_scalarAction {K : Type*} [Fintype K] {a : K → E} {m : ℕ}
+    (ha : ∑ k, star (a k) * a k = m) (u v : V) :
+    ∑ k, x.form.riemannForm (x.scalarAction (a k) u) (x.scalarAction (a k) v) =
+      m * x.form.riemannForm u v := by
   simp only [riemannForm_scalarAction_left,
     ← mul_apply_eq_comp (x.scalarAction _) (x.scalarAction _), ← map_mul]
-  rw [← map_sum (x.form.riemannForm u), ← sum_apply, ← map_sum x.scalarAction, hm, map_natCast,
+  rw [← map_sum (x.form.riemannForm u), ← sum_apply, ← map_sum x.scalarAction, ha, map_natCast,
     ContinuousLinearMap.natCast_apply, map_nsmul, nsmul_eq_mul]
 
 variable (x) in
