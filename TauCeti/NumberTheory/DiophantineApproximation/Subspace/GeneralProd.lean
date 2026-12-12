@@ -202,6 +202,36 @@ theorem generalProd_univ_eq_approxProd [Fintype ι] (Sinf : Finset (InfinitePlac
     generalProd Sinf Sfin w (fun _ ↦ univ) L x = approxProd Sinf Sfin w L x := by
   rw [generalProd_def, approxProd_def]
 
+/-- Multiplying the general approximation product with all `card κ` forms at each place by the
+`card κ`-th power of the weighted product of the local sup norms recovers the product of the
+absolute values of the forms, with the same place multiplicities. This holds also at `x = 0`. -/
+theorem _root_.TauCeti.NumberField.generalProd_univ_mul_prod_iSup_pow [Finite ι] [Fintype κ]
+    (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
+    (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → κ → Dual F (ι → F))
+    (x : ι → K) :
+    generalProd Sinf Sfin w (fun _ ↦ univ) L x *
+      ((∏ v ∈ Sinf, (⨆ j, v (x j)) ^ v.mult) * ∏ v ∈ Sfin, ⨆ j, v (x j)) ^ Fintype.card κ =
+    (∏ v ∈ Sinf, (∏ k, w v.val (L v.val k fun j ↦ algebraMap K F (x j))) ^ v.mult) *
+      ∏ v ∈ Sfin, ∏ k, w v.val (L v.val k fun j ↦ algebraMap K F (x j)) := by
+  have hlocal (v : AbsoluteValue K ℝ) :
+      (∏ k, w v (L v k fun j ↦ algebraMap K F (x j)) / ⨆ j, v (x j)) *
+        (⨆ j, v (x j)) ^ Fintype.card κ = ∏ k, w v (L v k fun j ↦ algebraMap K F (x j)) := by
+    rw [prod_div_distrib, prod_const, card_univ]
+    refine div_mul_cancel_of_imp fun h ↦ ?_
+    obtain ⟨hs, hn⟩ := pow_eq_zero_iff'.mp h
+    obtain ⟨k⟩ := Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hn)
+    have hx : x = 0 := funext fun j ↦ (map_eq_zero v).mp <|
+      le_antisymm (hs ▸ le_ciSup (Finite.bddAbove_range fun j ↦ v (x j)) j) (apply_nonneg v _)
+    have h0 : (fun j ↦ algebraMap K F (x j)) = 0 := funext fun j ↦ by simp [hx]
+    exact prod_eq_zero (mem_univ k) (by simp [h0])
+  simp only [generalProd_def, InfinitePlace.coe_apply, FinitePlace.coe_apply]
+  simp only [mul_pow, ← prod_pow,
+    fun v : InfinitePlace K ↦ pow_right_comm (⨆ j, v.val (x j)) v.mult (Fintype.card κ)]
+  rw [mul_mul_mul_comm, ← prod_mul_distrib, ← prod_mul_distrib]
+  simp only [hlocal]
+  congr 1
+  exact prod_congr rfl fun v _ ↦ by rw [prod_pow, prod_pow, ← mul_pow, hlocal]
+
 variable {Sinf : Finset (InfinitePlace K)} {Sfin : Finset (FinitePlace K)}
   {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ} {B : AbsoluteValue K ℝ → Finset κ}
   {L : AbsoluteValue K ℝ → κ → Dual F (ι → F)}

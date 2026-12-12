@@ -131,3 +131,31 @@ theorem isGeneralPosition_iff_inGeneralPosition [DecidableEq ι] [Fintype κ] {n
     exact ((key σ hσ).mp ((hcoef σ).mp (hl σ hσ))).mono (hrange ▸ coe_subset.mpr hst)
 
 end Module.Dual
+
+namespace TauCeti.Module.Dual
+
+open _root_.Module.Dual
+
+variable {F ι : Type*} [Field F] [Fintype ι]
+
+/-- The coordinate forms and their sum are in general position. The sum is indexed by
+`none` and the coordinate forms by `some i`. The coefficient-vector criterion transports
+`TauCeti.inGeneralPosition_coords_add_sum` to this family of forms. -/
+@[simp] theorem isGeneralPosition_option_elim_sum_proj :
+    IsGeneralPosition (fun o : Option ι ↦
+      o.elim (∑ i : ι, LinearMap.proj i) (LinearMap.proj (R := F))) := by
+  classical
+  let e := Fintype.equivFin ι
+  have hcoeff :
+      (fun (o : Option ι) j ↦ (o.elim (∑ i : ι, LinearMap.proj i) (LinearMap.proj (R := F)))
+        (Pi.single (e.symm j) (1 : F))) =
+      (fun o : Option (Fin (Fintype.card ι)) ↦ o.casesOn' 1 (fun i ↦ Pi.single i 1)) ∘
+        Equiv.optionCongr e := by
+    funext o j
+    cases o with
+    | none => simp [LinearMap.sum_apply, Pi.single_apply]
+    | some i => simp [Pi.single_apply, Equiv.eq_symm_apply, eq_comm]
+  rw [isGeneralPosition_iff_inGeneralPosition e (by simp), hcoeff]
+  exact TauCeti.inGeneralPosition_coords_add_sum.comp_injective _ (Equiv.optionCongr e).injective
+
+end TauCeti.Module.Dual
