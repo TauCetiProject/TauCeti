@@ -44,6 +44,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
   `TauCeti.SymmetricFunction.eval₂_esymmAlgEquiv_symm`: substituting the elementary symmetric
   functions of `d` values into the polynomial representing a symmetric function `x` evaluates the
   specialization of `x` to `d` variables.
+* `TauCeti.SymmetricFunction.eq_of_forall_aeval_esymm`: a polynomial is determined by its values
+  at the elementary symmetric polynomials in every finite number of variables.
 * `TauCeti.SymmetricFunction.algHom_ext`: algebra homomorphisms out of `Λ_R` are determined by
   their values on the elementary symmetric functions.
 
@@ -134,6 +136,10 @@ theorem coe_stableSymmetricProj_stablePsum {n : ℕ} (hn : n ≠ 0) (d : ℕ) :
     (stableSymmetricProj R n d (stablePsum R hn) : MvPolynomial (Fin d) R) = psum (Fin d) R n := by
   rw [stablePsum, stableSymmetricProj_mk]
 
+/-- **`p_1 = h_1`**: both are the sum of the variables. -/
+theorem stablePsum_one : stablePsum R one_ne_zero = stableHsymm R 1 :=
+  stableSymmetricSubmodule_ext fun _ => Subtype.ext <| by simp [psum_one, hsymm_one]
+
 /-- **The power-sum product symmetric function** `p_μ = p_(μ₁) p_(μ₂) ⋯` of a partition `μ` of
 `n`: the compatible family of the power-sum products `MvPolynomial.psumPart`. Unlike the zeroth
 power sum it is stable for every partition, since the parts of a partition are positive. -/
@@ -175,6 +181,14 @@ theorem of_stablePsumPart {n : ℕ} (μ : n.Partition) :
   rw [specialization_of, coe_stableSymmetricProj_stablePsumPart, map_multiset_prod,
     Multiset.map_pmap]
   simp only [specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.pmap_eq_map, psumPart]
+
+/-- `e_0` is the unit of the ring of symmetric functions. -/
+theorem of_stableEsymm_zero : DirectSum.of _ 0 (stableEsymm R 0) = (1 : SymmetricFunction R) := by
+  rw [stableEsymm_zero, of_stableSymmetricOne]
+
+/-- `h_0` is the unit of the ring of symmetric functions. -/
+theorem of_stableHsymm_zero : DirectSum.of _ 0 (stableHsymm R 0) = (1 : SymmetricFunction R) := by
+  rw [stableHsymm_zero, of_stableSymmetricOne]
 
 /-- The algebra homomorphism from polynomials in countably many variables to the symmetric functions
 sending the variable `X r` to the elementary symmetric function `e_(r + 1)`. -/
@@ -259,6 +273,16 @@ theorem esymmAlgHom_injective : Function.Injective (esymmAlgHom R) := by
   have : q = 0 := MvPolynomial.esymmAlgHom_injective R (σ := Fin N) (by simp)
     (Subtype.ext <| (esymmAlgHom_apply _).trans <| hq.trans <| by simp)
   rw [this, map_zero]
+
+variable {R} in
+/-- **A polynomial in the elementary symmetric functions is determined by its values at the
+elementary symmetric polynomials**: two polynomials that agree after substituting `e₁, e₂, …` in
+`d` variables for `X 0, X 1, …`, for every `d`, are equal. -/
+theorem eq_of_forall_aeval_esymm {p q : MvPolynomial ℕ R}
+    (h : ∀ d, aeval (fun r => esymm (Fin d) R (r + 1)) p =
+      aeval (fun r => esymm (Fin d) R (r + 1)) q) : p = q :=
+  esymmAlgHom_injective R <| ext_specialization fun d => by
+    rw [specialization_esymmAlgHom, specialization_esymmAlgHom, h]
 
 /-- A symmetric function of degree `n` is a polynomial in the elementary symmetric functions. -/
 private theorem of_mem_range_esymmAlgHom {n : ℕ} (f : stableSymmetricSubmodule R n) :

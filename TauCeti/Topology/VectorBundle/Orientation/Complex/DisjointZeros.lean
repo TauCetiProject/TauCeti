@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Orientation.DisjointZeros
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Additivity of the first Chern class from sections with disjoint zero sets
@@ -34,11 +35,18 @@ complex lines with model fibres in any universe (`TauCeti.firstChernClass_eq_add
 identifications `det L ≃ L` (`TauCeti.DetBundle.lineEquiv`) carry the sections and isomorphisms
 to the determinant lines, whose model fibre is `ℂ`.
 
+The isomorphisms are usually maps `L₁ b → L₃ b` that are nonzero off a closed set, such as
+evaluation at a section or multiplication by one. A continuous family of nonzero maps between
+lines extends, off that set, to a family of isomorphisms continuous there
+(`TauCeti.exists_continuousLinearEquiv_eq_of_ne_zero`).
+
 ## Main results
 
 * `TauCeti.complexEulerClass_eq_add_of_disjoint`: `e(E₃) = e(E₁) + e(E₂)`.
 * `TauCeti.lineFirstChernClass_eq_add_of_disjoint`: `c₁(L₃) = c₁(L₁) + c₁(L₂)`.
 * `TauCeti.firstChernClass_eq_add_of_disjoint`: the same for `TauCeti.firstChernClass`.
+* `TauCeti.exists_continuousLinearEquiv_eq_of_ne_zero`: nonzero maps between lines as the
+  isomorphisms these results take.
 
 ## References
 
@@ -55,6 +63,53 @@ open Bundle Module Set
 universe w
 
 namespace TauCeti
+
+section LineEquiv
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {B : Type*}
+  [TopologicalSpace B] {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  {E₁ : B → Type*} [TopologicalSpace (TotalSpace F₁ E₁)] [∀ b, AddCommGroup (E₁ b)]
+  [∀ b, Module 𝕜 (E₁ b)] [∀ b, TopologicalSpace (E₁ b)] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+  {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  {E₂ : B → Type*} [TopologicalSpace (TotalSpace F₂ E₂)] [∀ b, AddCommGroup (E₂ b)]
+  [∀ b, Module 𝕜 (E₂ b)] [∀ b, TopologicalSpace (E₂ b)] [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
+
+/-- **Isomorphisms of line bundles from nonzero maps.** Let `f b : E₁ b → E₂ b` be continuous
+linear maps between the fibres of two line bundles, nonzero off a set `Z` and continuous on the
+total space over the complement of `Z`. Then there are continuous linear equivalences
+`φ b : E₁ b ≃ E₂ b`, continuous on the total space over the complement of `Z`, that agree with `f`
+off `Z`. On `Z` they are read through the preferred trivializations. These are the isomorphisms
+taken by `TauCeti.complexEulerClass_eq_add_of_disjoint`. -/
+theorem exists_continuousLinearEquiv_eq_of_ne_zero (hn₁ : finrank 𝕜 F₁ = 1)
+    (hn₂ : finrank 𝕜 F₂ = 1) {f : ∀ b, E₁ b →L[𝕜] E₂ b} {Z : Set B}
+    (hf : ContinuousOn (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ p.proj (f p.proj p.snd))
+      (π F₁ E₁ ⁻¹' Zᶜ)) (hf₀ : ∀ b ∉ Z, f b ≠ 0) :
+    ∃ φ : ∀ b, E₁ b ≃L[𝕜] E₂ b,
+      ContinuousOn (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ p.proj (φ p.proj p.snd))
+        (π F₁ E₁ ⁻¹' Zᶜ) ∧ ∀ b ∉ Z, ∀ v, φ b v = f b v := by
+  classical
+  let := VectorBundle.isTopologicalAddGroup 𝕜 F₁ E₁
+  let := VectorBundle.continuousSMul 𝕜 F₁ E₁
+  let := VectorBundle.isTopologicalAddGroup 𝕜 F₂ E₂
+  let := VectorBundle.continuousSMul 𝕜 F₂ E₂
+  let (b : B) : T2Space (E₁ b) :=
+    (VectorBundle.continuousLinearEquivAt 𝕜 F₁ E₁ b).symm.toHomeomorph.t2Space
+  let (b : B) : T2Space (E₂ b) :=
+    (VectorBundle.continuousLinearEquivAt 𝕜 F₂ E₂ b).symm.toHomeomorph.t2Space
+  have := Module.finite_of_finrank_eq_succ hn₁
+  have := Module.finite_of_finrank_eq_succ hn₂
+  have h₁ (b : B) : finrank 𝕜 (E₁ b) = 1 := (VectorBundle.finrank_eq 𝕜 F₁ E₁ b).trans hn₁
+  have h₂ (b : B) : finrank 𝕜 (E₂ b) = 1 := (VectorBundle.finrank_eq 𝕜 F₂ E₂ b).trans hn₂
+  -- On `Z`, any isomorphism will do.
+  let e : F₁ ≃L[𝕜] F₂ := ContinuousLinearEquiv.ofFinrankEq (hn₁.trans hn₂.symm)
+  let φ (b : B) : E₁ b ≃L[𝕜] E₂ b :=
+    if h : b ∉ Z then (f b).continuousLinearEquivOfRankOne (h₁ b) (h₂ b) (hf₀ b h)
+    else ((VectorBundle.continuousLinearEquivAt 𝕜 F₁ E₁ b).trans e).trans
+      (VectorBundle.continuousLinearEquivAt 𝕜 F₂ E₂ b).symm
+  have hφ (b : B) (hb : b ∉ Z) (v : E₁ b) : φ b v = f b v := by simp [φ, hb]
+  exact ⟨φ, hf.congr fun p hp ↦ congrArg (TotalSpace.mk' F₂ p.proj) (hφ p.proj hp p.snd), hφ⟩
+
+end LineEquiv
 
 section EulerClass
 

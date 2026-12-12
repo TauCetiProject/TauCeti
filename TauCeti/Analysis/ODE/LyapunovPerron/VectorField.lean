@@ -113,11 +113,12 @@ private theorem exists_pos_two_mul_mul_lt (hα : 0 < α) :
   rw [div_mul_eq_mul_div, ← mul_div_assoc, div_lt_iff₀ (by positivity)]
   nlinarith [mul_nonneg α.coe_nonneg K.coe_nonneg]
 
-/-- Local regularity makes the nonlinear remainder small on a ball and uniformly smooth
-there; the smaller graph-parameter ball stays strictly inside that ball. -/
+/-- Local regularity makes the nonlinear remainder small on a ball, of radius at most a given
+`R > 0`, and uniformly smooth there; the smaller graph-parameter ball stays strictly inside that
+ball. -/
 private theorem exists_vectorField_remainder_data (hn : 1 ≤ n) (hV : ContDiffAt ℝ n V x)
-    (hA : HasFDerivAt V A x) (hα : 0 < α) :
-    ∃ ε : ℝ≥0, ∃ r > 0, ∃ ρ > 0,
+    (hA : HasFDerivAt V A x) (hα : 0 < α) {R : ℝ} (hR : 0 < R) :
+    ∃ ε : ℝ≥0, ∃ r > 0, r ≤ R ∧ ∃ ρ > 0,
       LipschitzOnWith ε (fun z ↦ V (x + z) - A z) (closedBall 0 r) ∧
       HasFDerivAt (fun z ↦ V (x + z) - A z) (0 : E →L[ℝ] E) 0 ∧
       2 * K * (ε * 2) < α ∧
@@ -136,12 +137,14 @@ private theorem exists_vectorField_remainder_data (hn : 1 ≤ n) (hV : ContDiffA
     ε (by simpa using hε)
   obtain ⟨r₁, hr₁, hr₁s⟩ := Metric.mem_nhds_iff.1 hs
   obtain ⟨r₂, hr₂, hNn⟩ := hN.exists_uniformContDiffOn_closedBall
-  let r := min (r₁ / 2) r₂
-  have hr : 0 < r := lt_min (by positivity) hr₂
+  let r := min (min (r₁ / 2) r₂) R
+  have hr : 0 < r := lt_min (lt_min (by positivity) hr₂) hR
   obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
-  refine ⟨ε, r, hr, ρ, hρ, hNs.mono ?_, hN', hsmall, hNn.mono ?_, hρr, hball⟩
-  · exact (closedBall_subset_ball (lt_of_le_of_lt (min_le_left _ _) (by linarith))).trans hr₁s
-  · exact ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))
+  refine ⟨ε, r, hr, min_le_right _ _, ρ, hρ, hNs.mono ?_, hN', hsmall, hNn.mono ?_, hρr, hball⟩
+  · exact (closedBall_subset_ball (((min_le_left _ _).trans (min_le_left _ _)).trans_lt
+      (by linarith))).trans hr₁s
+  · exact ball_subset_closedBall.trans (closedBall_subset_closedBall
+      ((min_le_left _ _).trans (min_le_right _ _)))
 
 /-- The remainder `z ↦ w (c + z) - A z` of a `C¹` field `w` at a base point `c` is `ε`-Lipschitz on
 the closed ball of radius `r` when `‖Dw - A‖ ≤ ε` on the closed ball of radius `r` around `c`; its
@@ -338,9 +341,10 @@ include hs hu hα hP hAP hn hV hx hA
 /-- **Local stable graph for a `C^n` vector field.** At an equilibrium whose derivative has
 an exponential dichotomy, all forward solutions confined to a sufficiently small ball,
 truncated in the stable coordinate, form a Lipschitz `C^n` graph tangent to `range P`.
-Every forward solution confined to that ball tends to the equilibrium. -/
-theorem exists_localStableGraph_of_contDiffAt :
-    ∃ r > 0, ∃ ρ > 0, ∃ g : E → E, ∃ C : ℝ≥0,
+Every forward solution confined to that ball tends to the equilibrium. The radius of the ball
+can be taken below any given `R > 0`, for instance to keep the ball inside a chart. -/
+theorem exists_localStableGraph_of_contDiffAt {R : ℝ} (hR : 0 < R) :
+    ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ g : E → E, ∃ C : ℝ≥0,
       LipschitzWith C g ∧ g 0 = 0 ∧ HasFDerivAt g (0 : E →L[ℝ] E) 0 ∧
       (∀ z ∈ closedBall (0 : E) ρ, ContDiffAt ℝ n g z) ∧
       (∀ z, P (g z) = 0) ∧ (∀ z, g (P z) = g z) ∧
@@ -349,15 +353,15 @@ theorem exists_localStableGraph_of_contDiffAt :
         (fun z ↦ z + g z) '' (Set.range P ∩ closedBall 0 ρ) ∧
       (∀ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V (x + w)) (Ici 0) →
         MapsTo y (Ici 0) (closedBall 0 r) → Tendsto y atTop (𝓝 0)) := by
-  obtain ⟨ε, r, hr, ρ, hρ, hN, hN', hsmall, hNn, hρbound, hball⟩ :=
-    TauCeti.exists_vectorField_remainder_data (K := K) hn hV hA hα
+  obtain ⟨ε, r, hr, hrR, ρ, hρ, hN, hN', hsmall, hNn, hρbound, hball⟩ :=
+    TauCeti.exists_vectorField_remainder_data (K := K) hn hV hA hα hR
   let N : E → E := fun z ↦ V (x + z) - A z
   have hN0 : N 0 = 0 := by simp [N, hx]
   have hfield : (fun (_ : ℝ) z ↦ A z + N z) = fun (_ : ℝ) z ↦ V (x + z) := by
     funext _ z
     simp [N]
   let g := localStableGraphMap A P N r hs hu hr.le hN hsmall
-  refine ⟨r, hr, ρ, hρ, g, _, lipschitzWith_localStableGraphMap hs hu hr.le hN hsmall,
+  refine ⟨r, hr, hrR, ρ, hρ, g, _, lipschitzWith_localStableGraphMap hs hu hr.le hN hsmall,
     localStableGraphMap_zero hs hu hr.le hN hsmall hN0,
     hasFDerivAt_localStableGraphMap_zero hs hu hr.le hN hsmall hN0 hN',
     fun z hz ↦ contDiffAt_localStableGraphMap_of_uniformContDiffOn hs hu hr.le hN hsmall
@@ -375,9 +379,9 @@ theorem exists_localStableGraph_of_contDiffAt :
 stable graph theorem, backward solutions confined to a sufficiently small ball, truncated
 in the unstable coordinate, form a Lipschitz `C^n` graph tangent to `range (1 - P)`.
 Every backward solution confined to that ball tends to the equilibrium as time tends to
-negative infinity. -/
-theorem exists_localUnstableGraph_of_contDiffAt :
-    ∃ r > 0, ∃ ρ > 0, ∃ g : E → E, ∃ C : ℝ≥0,
+negative infinity. The radius of the ball can be taken below any given `R > 0`. -/
+theorem exists_localUnstableGraph_of_contDiffAt {R : ℝ} (hR : 0 < R) :
+    ∃ r > 0, r ≤ R ∧ ∃ ρ > 0, ∃ g : E → E, ∃ C : ℝ≥0,
       LipschitzWith C g ∧ g 0 = 0 ∧ HasFDerivAt g (0 : E →L[ℝ] E) 0 ∧
       (∀ z ∈ closedBall (0 : E) ρ, ContDiffAt ℝ n g z) ∧
       (∀ z, (ContinuousLinearMap.id ℝ E - P) (g z) = 0) ∧
@@ -387,15 +391,15 @@ theorem exists_localUnstableGraph_of_contDiffAt :
         (fun z ↦ z + g z) '' (Set.range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ) ∧
       (∀ y : ℝ → E, IsIntegralCurveOn y (fun _ w ↦ V (x + w)) (Iic 0) →
         MapsTo y (Iic 0) (closedBall 0 r) → Tendsto y atBot (𝓝 0)) := by
-  obtain ⟨ε, r, hr, ρ, hρ, hN, hN', hsmall, hNn, hρbound, hball⟩ :=
-    TauCeti.exists_vectorField_remainder_data (K := K) hn hV hA hα
+  obtain ⟨ε, r, hr, hrR, ρ, hρ, hN, hN', hsmall, hNn, hρbound, hball⟩ :=
+    TauCeti.exists_vectorField_remainder_data (K := K) hn hV hA hα hR
   let N : E → E := fun z ↦ V (x + z) - A z
   have hN0 : N 0 = 0 := by simp [N, hx]
   have hfield : (fun (_ : ℝ) z ↦ A z + N z) = fun (_ : ℝ) z ↦ V (x + z) := by
     funext _ z
     simp [N]
   let g := localUnstableGraphMap A P N r hs hu hr.le hN hsmall
-  refine ⟨r, hr, ρ, hρ, g, _, lipschitzWith_localUnstableGraphMap hs hu hr.le hN hsmall,
+  refine ⟨r, hr, hrR, ρ, hρ, g, _, lipschitzWith_localUnstableGraphMap hs hu hr.le hN hsmall,
     localUnstableGraphMap_zero hs hu hr.le hN hsmall hN0,
     hasFDerivAt_localUnstableGraphMap_zero hs hu hr.le hN hsmall hN0 hN',
     fun z hz ↦ contDiffAt_localUnstableGraphMap_of_uniformContDiffOn hs hu hr.le hN hsmall

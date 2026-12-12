@@ -32,6 +32,11 @@ open TauCeti
 
 universe u
 
+/-- A dart and its reversal lie over the same edge of the multigraph realization. -/
+theorem SimpleGraph.Dart.ofSimpleGraph_edge_symm {V : Type u} {H : SimpleGraph V} (d : H.Dart) :
+    (⟨d.symm.edge, d.symm.edge_mem⟩ : (Graph.ofSimpleGraph H).edgeSet) = ⟨d.edge, d.edge_mem⟩ :=
+  Subtype.ext d.edge_symm
+
 namespace Graph.Orientation
 
 variable {V : Type u} {H : SimpleGraph V}
@@ -77,9 +82,7 @@ def toDartOrientation (o : (Graph.ofSimpleGraph H).Orientation) :
     -- Reduce membership in the carrier being defined; its membership lemma is not available yet.
     change (o.tail ⟨d.symm.edge, d.symm.edge_mem⟩).val = d.symm.fst ↔
       ¬ (o.tail ⟨d.edge, d.edge_mem⟩).val = d.fst
-    have hedge : (⟨d.symm.edge, d.symm.edge_mem⟩ : (Graph.ofSimpleGraph H).edgeSet) =
-        ⟨d.edge, d.edge_mem⟩ := Subtype.ext (SimpleGraph.Dart.edge_symm d)
-    rw [hedge]
+    rw [d.ofSimpleGraph_edge_symm]
     simp only [SimpleGraph.Dart.symm, Prod.fst_swap]
     grind [d.fst_ne_snd]
 

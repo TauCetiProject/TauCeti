@@ -37,7 +37,7 @@ def cupTrivialInt (N : Rep ℤ H) {q : ℤ} (u : tateCohomology N q) :
     map_add' := by intro x y; simp }
 
 -- Keep this as a named rewrite: making it a simp lemma would make
--- `cupTrivialInt_trivialTateHZeroOne` fail `simpNF`.
+-- `cupTrivialInt_trivialOne` fail `simpNF`.
 /-- The trivial-integral cup map evaluates by cup product followed by the left unitor. -/
 theorem cupTrivialInt_apply (N : Rep ℤ H) {q : ℤ} (u : tateCohomology N q)
     (x : tateCohomology (Rep.trivial ℤ H ℤ) 0) :
@@ -47,9 +47,9 @@ theorem cupTrivialInt_apply (N : Rep ℤ H) {q : ℤ} (u : tateCohomology N q)
 
 /-- The canonical degree-zero class of `1` acts as the identity under cup product. -/
 @[simp]
-theorem cupTrivialInt_trivialTateHZeroOne (N : Rep ℤ H) {q : ℤ}
+theorem cupTrivialInt_trivialOne (N : Rep ℤ H) {q : ℤ}
     (u : tateCohomology N q) :
-    cupTrivialInt N u (trivialTateHZeroOne H) = u := by
+    cupTrivialInt N u (trivialOne ℤ) = u := by
   let one : (Rep.trivial ℤ H ℤ).ρ.invariants := ⟨1, by simp [Representation.invariants]⟩
   have hunit :
       Rep.tensorInvariant N one ≫ (β_ N (Rep.trivial ℤ H ℤ)).hom ≫
@@ -58,7 +58,7 @@ theorem cupTrivialInt_trivialTateHZeroOne (N : Rep ℤ H) {q : ℤ}
   have hcup : cup (Rep.trivial ℤ H ℤ) N 0 q q (by omega) =
       cup0H (Rep.trivial ℤ H ℤ) N q := by
     convert cup_zero_left (Rep.trivial ℤ H ℤ) N q (by omega) using 1
-  have hone : trivialTateHZeroOne H = H0π (Rep.trivial ℤ H ℤ) one := trivialTateHZeroOne_def H
+  have hone : trivialOne (k := ℤ) (G := H) ℤ = H0π (Rep.trivial ℤ H ℤ) one := trivialOne_def ℤ
   rw [hone, cupTrivialInt_apply, hcup, cup0H_H0π]
   rw [← ModuleCat.comp_apply, ← Functor.map_comp, Category.assoc, hunit]
   simp
@@ -72,8 +72,8 @@ theorem cupTrivialInt_bijective (N : Rep ℤ H) {q : ℤ} (u : tateCohomology N 
   have hsurj : Function.Surjective (cupTrivialInt N u) := by
     intro y
     obtain ⟨m, hm⟩ := hgen y
-    refine ⟨m • trivialTateHZeroOne H, ?_⟩
-    rw [map_zsmul, cupTrivialInt_trivialTateHZeroOne]
+    refine ⟨m • trivialOne ℤ, ?_⟩
+    rw [map_zsmul, cupTrivialInt_trivialOne]
     exact hm
   have hsource : Nat.card (tateCohomology (Rep.trivial ℤ H ℤ) 0) = Fintype.card H := by
     rw [natCard_tateCohomology_zero_trivial_int_eq_card]

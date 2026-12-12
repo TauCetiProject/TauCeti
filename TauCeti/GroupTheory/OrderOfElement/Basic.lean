@@ -74,11 +74,9 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   image of `g` in a quotient `G ⧸ K` divides `n` exactly when `g ^ n ∈ K`.
 * `Subgroup.mem_of_pow_mem_of_coprime_index`, and its additive counterpart: a normal subgroup
   contains `g` as soon as it contains a power of `g` with exponent coprime to its index.
+* `TauCeti.finite_of_powers_eq_top`: a group generated as a monoid by one element is finite.
 * `TauCeti.bijective_pow_of_prime_natCard`: in a group of prime order `p`, the powers
   `j ↦ g ^ j.val` (`j : Fin p`) of any non-identity element `g` enumerate the group.
-* `TauCeti.mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd`: for a prime `p` whose square does not
-  divide the order of the group, a normal subgroup of order divisible by `p` contains every
-  element whose `p`-th power is `1`.
 * `Subgroup.eq_top_of_natCard_dvd_lcm_orderOf`, `AddSubgroup.eq_top_of_natCard_dvd_lcm_addOrderOf`:
   in a finite group, a subgroup is the whole group when the `lcm` of the orders of some of its
   elements is divisible by the order of the group.
@@ -102,6 +100,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `TauCeti.zpow_injOn_Ico_orderOf`, and its additive counterpart: integer exponents in
   `[0, orderOf x)` give distinct powers of `x`, the integer-exponent form of Mathlib's
   `pow_injOn_Iio_orderOf`.
+* `TauCeti.zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf`, and its additive counterpart: integer
+  powers whose exponents differ by less than `orderOf x` agree only when the exponents do.
 * `TauCeti.mul_pow_eq_of_sq_eq_one`: in a commutative monoid, exponents of elements squaring to
   `1` only matter modulo `2`.
 * `TauCeti.coprime_orderOf_of_mul_mul_inv_eq_pow`,
@@ -317,6 +317,12 @@ end Subgroup
 
 namespace TauCeti
 
+/-- The inverse of a power with exponent at most the order of the element is the power with
+the complementary exponent. -/
+theorem inv_pow_eq_pow_orderOf_sub {G : Type*} [Group G] (g : G) {m : ℕ} (hm : m ≤ orderOf g) :
+    (g ^ m)⁻¹ = g ^ (orderOf g - m) := by
+  rw [pow_sub g hm, pow_orderOf_eq_one, one_mul]
+
 /-- In a finite additive group with one of cardinality `q`, the cast of `q - 1` is `-1`. -/
 theorem natCast_natCard_sub_one_eq_neg_one (R : Type*) [AddGroupWithOne R] [Finite R] :
     ((Nat.card R - 1 : ℕ) : R) = -1 := by
@@ -426,6 +432,17 @@ theorem exists_forall_pow_ne_of_not_isOfFinOrder {G : Type*} [LeftCancelMonoid G
     (injective_pow_iff_not_isOfFinOrder.2 hH).tendsto_cofinite.eventually
       (Filter.eventually_cofinite_ne a))
 
+/-- Two integer powers of `x` whose exponents differ by less than `orderOf x` agree exactly when
+the exponents agree. -/
+@[to_additive /-- Two integer multiples of `x` whose coefficients differ by less than
+`addOrderOf x` agree exactly when the coefficients agree. -/]
+theorem zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf {G : Type*} [Group G] {x : G} {i j : ℤ}
+    (h : (j - i).natAbs < orderOf x) : x ^ i = x ^ j ↔ i = j := by
+  refine ⟨fun heq ↦ ?_, congrArg _⟩
+  -- `orderOf x` divides `j - i`, which is shorter than `orderOf x`
+  exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
+    (by rw [Int.abs_eq_natAbs]; omega))).symm
+
 /-- Integer exponents in `[0, orderOf x)` give distinct powers of `x`. This is Mathlib's
 `pow_injOn_Iio_orderOf` for integer exponents. -/
 @[to_additive /-- Integer coefficients in `[0, addOrderOf x)` give distinct multiples of `x`.
@@ -434,18 +451,7 @@ theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
     (Set.Ico 0 (orderOf x : ℤ)).InjOn (x ^ ·) := by
   intro s hs t ht heq
   rw [Set.mem_Ico] at hs ht
-  exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
-    (by rw [abs_lt]; omega))).symm
-
-/-- For a prime `p`, if `p ^ 2` does not divide the order of a group, then a normal subgroup
-whose order is divisible by `p` contains every element whose `p`-th power is `1`. -/
-theorem mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd {G : Type*} [Group G] {p : ℕ}
-    (hp : p.Prime) {N : Subgroup G} [N.Normal] {a : G} (ha : a ^ p = 1) (hN : p ∣ Nat.card N)
-    (hsq : ¬ p ^ 2 ∣ Nat.card G) : a ∈ N := by
-  refine Subgroup.mem_of_pow_mem_of_coprime_index
-    (Nat.Coprime.symm (hp.coprime_iff_not_dvd.mpr fun hi ↦ hsq ?_)) (ha ▸ N.one_mem)
-  rw [← N.card_mul_index, pow_two]
-  exact Nat.mul_dvd_mul hN hi
+  exact (zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf (by omega)).mp heq
 
 section Conj
 
@@ -481,6 +487,14 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
     rw [hx', ← conj_zpow, inv_inv, hinv, zpow_mul, zpow_natCast]
 
 end Conj
+
+/-- A group generated as a monoid by one element `σ` is finite: `σ⁻¹` is a power of `σ`. -/
+theorem finite_of_powers_eq_top {G : Type*} [Group G] {σ : G} (hσ : Submonoid.powers σ = ⊤) :
+    Finite G := by
+  obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff σ⁻¹ σ).mp (hσ ▸ Submonoid.mem_top _)
+  have : Finite (Submonoid.powers σ) := (isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨n + 1, n.succ_pos, by rw [pow_succ, hn, inv_mul_cancel]⟩).finite_powers
+  exact .of_surjective Subtype.val fun g ↦ ⟨⟨g, hσ ▸ Submonoid.mem_top g⟩, rfl⟩
 
 /-- In a group of prime order `p`, the powers `g ^ j` for `j : Fin p` of any non-identity element
 `g` enumerate the group. -/

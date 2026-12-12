@@ -86,6 +86,24 @@ theorem pathWeight_snoc (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) 
   simp only [pathWeight_def, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_castSucc,
     Fin.succ_last, Fin.snoc_last]
 
+/-- If every transition `i → j` of a word satisfies `M i j * x j = x i`, then the path weight of
+the word times the value of `x` at its last letter is the value of `x` at its first letter. -/
+@[to_additive walkWeight_add_eq_of_forall_add_eq
+/-- If every arc `i → j` of a walk satisfies `M i j + x j = x i`, then the weight of the walk is
+the change of `x` between its ends: `M.walkWeight w + x (w (Fin.last n)) = x (w 0)`. -/]
+theorem pathWeight_mul_eq_of_forall_mul_eq (M : Matrix α α R) (x : α → R) {n : ℕ}
+    (w : Fin (n + 1) → α)
+    (h : ∀ k : Fin n, M (w k.castSucc) (w k.succ) * x (w k.succ) = x (w k.castSucc)) :
+    M.pathWeight w * x (w (Fin.last n)) = x (w 0) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    cases w using Fin.snocCases with
+    | snoc w j =>
+      have hj : M (w (Fin.last n)) j * x j = x (w (Fin.last n)) := by simpa using h (Fin.last n)
+      rw [pathWeight_snoc, Fin.snoc_last, Fin.snoc_apply_zero, mul_assoc, hj,
+        ih w fun k ↦ by simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using h k.castSucc]
+
 end CommMonoid
 
 section CycleWeight
@@ -120,6 +138,12 @@ theorem cycleWeight_init (A : Matrix α α R) {k : ℕ} (w : Fin (k + 2) → α)
   have hzero : Fin.init w 0 = w (Fin.last (k + 1)) := by
     simpa only [Fin.init_def, Fin.castSucc_zero] using h.symm
   rw [hzero, Fin.snoc_init_self]
+
+/-- Rotating a closed walk, so that it starts at its vertex `s`, keeps its weight. -/
+theorem cycleWeight_comp_add_right (A : Matrix α α R) {k : ℕ} (c : Fin (k + 1) → α)
+    (s : Fin (k + 1)) : A.cycleWeight (fun t ↦ c (t + s)) = A.cycleWeight c := by
+  simp only [cycleWeight_def, add_right_comm _ (1 : Fin (k + 1)) s]
+  exact Equiv.sum_comp (Equiv.addRight s) fun t ↦ A (c t) (c (t + 1))
 
 /-- Adding a constant to every arc adds the length times that constant to a closed-walk weight. -/
 theorem cycleWeight_map_add (A : Matrix α α R) (a : R) {k : ℕ} (c : Fin (k + 1) → α) :

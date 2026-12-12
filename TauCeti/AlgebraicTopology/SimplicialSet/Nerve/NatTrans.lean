@@ -20,8 +20,10 @@ preserves products, its nerve is a simplicial homotopy `N C ⊗ Δ[1] ⟶ N D` f
 `nerveMap G` (`CategoryTheory.NatTrans.nerveHomotopy`): an `n`-simplex `(x, s)` of the cylinder,
 a string `x` of `n` composable arrows of `C` together with a monotone map `s : [n] ⟶ [1]`, goes to
 the string of `D` obtained by applying `F` at the positions where `s` is `0` and `G` where it is
-`1`, joined by a component of `η`. Over a vertex `c` of `N C`, the homotopy moves along the edge
-`η.app c` (`CategoryTheory.NatTrans.nerveHomotopy_h_app_verticalEdge`).
+`1`, joined by a component of `η`; its `k`-th vertex is `F.obj (x.obj k)` or `G.obj (x.obj k)`
+according to `s k` (`CategoryTheory.NatTrans.nerveHomotopy_h_app_obj`). Over a vertex `c` of
+`N C`, the homotopy moves along the edge `η.app c`
+(`CategoryTheory.NatTrans.nerveHomotopy_h_app_verticalEdge`).
 
 Realized, this is the homotopy of classifying spaces induced by a natural transformation.
 
@@ -77,6 +79,20 @@ lemma nerveHomotopy_h_app (η : F ⟶ G) {m : SimplexCategoryᵒᵖ}
     η.nerveHomotopy.h.app m x = (stdSimplex.asOrderHom x.2).monotone.functor.prod' x.1 ⋙
       Functor.uncurry.obj (ComposableArrows.mk₁ η) :=
   (rfl)
+
+/-- The `k`-th vertex of the image of an `n`-simplex `(x, s)` of `N C ⊗ Δ[1]` under the homotopy
+induced by `η` is `F.obj (x.obj k)` when `s k = 0` and `G.obj (x.obj k)` otherwise. -/
+@[simp]
+lemma nerveHomotopy_h_app_obj (η : F ⟶ G) {n : ℕ}
+    (x : (nerve C ⊗ Δ[1] : SSet.{max u v}) _⦋n⦌) (k : Fin (n + 1)) :
+    dsimp% (η.nerveHomotopy.h.app _ x).obj k =
+      if x.2 k = 0 then F.obj (x.1.obj k) else G.obj (x.1.obj k) := by
+  rw [nerveHomotopy_h_app]
+  -- `x.1` is typed as a simplex of the nerve, not as a functor, so `Functor.prod'_obj` does not
+  -- rewrite at implicit transparency; evaluate the uncurried functor on objects directly.
+  change ((ComposableArrows.mk₁ η).obj (x.2 k)).obj (x.1.obj k) = _
+  generalize x.2 k = a
+  fin_cases a <;> rfl
 
 /-- Over the vertex of an object `c`, the homotopy induced by `η` moves along the edge `η.app c`:
 it sends the vertical edge `{c} × Δ[1]` of the cylinder to the `1`-simplex `η.app c` of `N D`. -/

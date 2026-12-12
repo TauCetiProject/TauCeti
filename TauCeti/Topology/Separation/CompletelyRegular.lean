@@ -7,9 +7,17 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Separation.CompletelyRegular
+import Mathlib.Topology.UrysohnsLemma
 
 /-!
-# Finite subsets of completely regular spaces
+# Completely regular spaces
+
+A weakly locally compact `R₁` space, in particular a locally compact Hausdorff space, is
+completely regular (`TauCeti.completelyRegularSpace_of_locallyCompact`): Urysohn's lemma separates
+the compact closure of a point from a closed set not containing the point. Mathlib registers the
+corresponding instance of `RegularSpace`. So every Hausdorff space locally homeomorphic to a
+finite-dimensional real normed space, such as a surface, is completely regular, and continuous real
+functions separate its points.
 
 A finite subset `s` of a completely regular `T₁` space is mapped injectively into a finite power of
 `ℝ` by a continuous map sending a chosen point to `0` (`Set.Finite.exists_continuousMap_injOn`):
@@ -21,6 +29,24 @@ public section
 open Set
 
 universe u
+
+namespace TauCeti
+
+/-- A weakly locally compact `R₁` space, in particular a locally compact Hausdorff space, is
+completely regular: Urysohn's lemma separates the compact closure of a point from every closed set
+not containing it. -/
+-- see Note [lower instance priority]
+instance (priority := 100) completelyRegularSpace_of_locallyCompact {X : Type*}
+    [TopologicalSpace X] [WeaklyLocallyCompactSpace X] [R1Space X] : CompletelyRegularSpace X where
+  completely_regular x K hK hx := by
+    have hd : Disjoint (closure {x}) K := disjoint_left.2 fun y hy hyK ↦
+      hx ((specializes_iff_mem_closure.2 hy).symm.mem_closed hK hyK)
+    obtain ⟨f, hf₀, hf₁, hf⟩ := exists_continuous_zero_one_of_isCompact isCompact_closure_singleton
+      hK hd
+    exact ⟨fun y ↦ ⟨f y, hf y⟩, by fun_prop, Subtype.ext (hf₀ (subset_closure rfl)),
+      fun y hy ↦ Subtype.ext (hf₁ hy)⟩
+
+end TauCeti
 
 /-- A finite subset `s` of a completely regular `T₁` space is mapped injectively into a finite
 power of `ℝ` by a continuous map sending a chosen point `x₀` to `0`: a coordinate for each ordered

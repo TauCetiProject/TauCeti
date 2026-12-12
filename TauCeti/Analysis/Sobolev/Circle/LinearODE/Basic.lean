@@ -466,6 +466,29 @@ theorem exists_forall_norm_I_smul_loopOperator_sub_apply_le {S : ℝ → C(AddCi
   gcongr
   exact (norm_sub_le (S s) S').trans (by linarith [hM s])
 
+/-- For two loops `S₁` and `S₂`, the operators `i L_{S₁}` and `i L_{S₂}` differ by an operator
+bounded through the inclusion `H¹ → H⁰`, read as a real-linear map. -/
+theorem exists_norm_I_smul_loopOperator_sub_apply_le (S₁ S₂ : C(AddCircle T, F →L[ℝ] F)) :
+    ∃ c, ∀ a, ‖(I • loopOperator T S₁ - I • loopOperator T S₂) a‖ ≤
+      c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
+  (exists_forall_norm_I_smul_loopOperator_sub_apply_le T (S := fun _ : ℝ ↦ S₁) continuous_const
+    tendsto_const_nhds tendsto_const_nhds S₂).imp fun _ hc a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc 0 a
+
+/-- The bound of `exists_forall_norm_I_smul_loopOperator_sub_apply_le` for almost every `s` in
+each bounded interval, through the inclusion `H¹ → H⁰` read as a real-linear map: the form taken
+by the index theorems for trajectory operators. -/
+theorem forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le
+    {S : ℝ → C(AddCircle T, F →L[ℝ] F)} (hS : Continuous S) {Sm Sp : C(AddCircle T, F →L[ℝ] F)}
+    (hbot : Tendsto S atBot (𝓝 Sm)) (htop : Tendsto S atTop (𝓝 Sp))
+    (S' : C(AddCircle T, F →L[ℝ] F)) (r : ℝ) :
+    ∃ c, ∀ᵐ s ∂MeasureTheory.volume, s ∈ Set.Ioo (-r) r → ∀ a,
+      ‖(I • loopOperator T (S s) - I • loopOperator T S') a‖ ≤
+        c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
+  (exists_forall_norm_I_smul_loopOperator_sub_apply_le T hS hbot htop S').imp fun _ hc ↦
+    MeasureTheory.ae_of_all _ fun s _ a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc s a
+
 /-- **The `H¹` estimate for `ζ ↦ ζ' - S ζ`.** If `‖S t‖ ≤ M` for every `t`, the `H¹` norm of `a`
 is controlled by the `H⁰` norms of `a` and of `L_S a = a' - S a`:
 `‖a‖² ≤ 2 ‖a‖²_{H⁰} + 2 (T / 2π)² (‖L_S a‖ + M ‖a‖_{H⁰})²`. -/

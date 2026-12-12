@@ -22,11 +22,13 @@ the normalized time `t / p` of a circle of period `p`, or a cutoff divided by an
 as in microlocal elliptic regularity.
 
 In one variable, the `k`-th derivative of `x ↦ c / x` is `(-1)^k k! c / x^(k+1)`
-(`TauCeti.iteratedDeriv_const_div`), so the norm of the `k`-th iterated derivative of `x ↦ x⁻¹`
-is `k! / ‖x‖^(k+1)` (`TauCeti.norm_iteratedFDeriv_inv`); on `𝕜 = ℝ` or `ℂ`, so is that of its
-real iterated derivative (`TauCeti.norm_iteratedFDeriv_real_inv`). Consequently, for `|c| ≤ R` and
-`ε ≤ |x|`, the `k`-th derivative of `x ↦ c / x` is at most `k! R / ε^(k+1)`, and its derivative
-in `c` is at most `k! / ε^(k+1)` (`TauCeti.norm_iteratedDeriv_const_div_le`,
+(`TauCeti.iteratedDeriv_const_div`), and that of `x ↦ c / (x - a)` is
+`(-1)^k k! c / (x - a)^(k+1)` (`TauCeti.iteratedDeriv_const_div_sub`). So the norm of the `k`-th
+iterated derivative of `x ↦ x⁻¹` is `k! / ‖x‖^(k+1)` (`TauCeti.norm_iteratedFDeriv_inv`); on
+`𝕜 = ℝ` or `ℂ`, so is that of its real iterated derivative
+(`TauCeti.norm_iteratedFDeriv_real_inv`). Consequently, for `|c| ≤ R` and `ε ≤ |x|`, the `k`-th
+derivative of `x ↦ c / x` is at most `k! R / ε^(k+1)`, and its derivative in `c` is at most
+`k! / ε^(k+1)` (`TauCeti.norm_iteratedDeriv_const_div_le`,
 `TauCeti.norm_deriv_iteratedDeriv_const_div_le`). The `k`-th derivative is linear in `c`, so all
 of its derivatives of order at least two in `c` vanish
 (`TauCeti.iteratedDeriv_add_two_iteratedDeriv_const_div`).
@@ -75,6 +77,14 @@ theorem iteratedDeriv_const_div (k : ℕ) (c x : 𝕜) :
     iter_deriv_inv]
   rw [show (-1 - k : ℤ) = -((k + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast]
   ring
+
+/-- The `k`-th derivative of `x ↦ c / (x - a)` is `(-1)^k k! c / (x - a)^(k+1)`. At `x = a` both
+sides vanish, with the conventions `0⁻¹ = 0` and `c / 0 = 0`. -/
+@[simp]
+theorem iteratedDeriv_const_div_sub (k : ℕ) (c a x : 𝕜) :
+    iteratedDeriv k (fun y ↦ c / (y - a)) x = (-1) ^ k * k ! * c / (x - a) ^ (k + 1) := by
+  rw [congrFun (iteratedDeriv_comp_sub_const (n := k) (f := fun y ↦ c / y) (s := a)) x,
+    iteratedDeriv_const_div]
 
 /-- The `k`-th derivative of `x ↦ c / x ^ m` is
 `(-1)^k (m.ascFactorial k) c / x ^ (m + k)`. At `x = 0` with `m + k > 0` both sides

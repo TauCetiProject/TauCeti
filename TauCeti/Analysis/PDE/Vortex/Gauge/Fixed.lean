@@ -271,6 +271,15 @@ theorem gaugeFixedAdjoint_zero (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
   funext z
   simpa using gaugeFixedAdjoint_smul x 0 0 z
 
+/-- `L_x* η` at a point depends only on the germ of `η` there. -/
+theorem gaugeFixedAdjoint_congr_nhds (x : ℂ → EuclideanSpace ℝ (Fin 4))
+    {η ν : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ} (h : η =ᶠ[nhds z] ν) :
+    gaugeFixedAdjoint x η z = gaugeFixedAdjoint x ν z := by
+  have hi (i : Fin 4) : (fun w ↦ η w i) =ᶠ[nhds z] fun w ↦ ν w i :=
+    h.mono fun w hw ↦ by simp only [hw]
+  ext i
+  fin_cases i <;> simp [h.eq_of_nhds, (hi _).fderiv_eq]
+
 /-- The coefficient matrix of the zeroth-order part of the gauge-fixed operator at a field with
 value `w`. It is linear in `w`, and `L_x - L₀` is multiplication by the matrix at
 `x z - vacuumField z` (`gaugeFixedOperator_eq_add_gaugeFixedZerothOrder`). -/

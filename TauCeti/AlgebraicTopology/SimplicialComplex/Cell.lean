@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Set.Card
+public import Mathlib.Data.Fintype.Powerset
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
 import Mathlib.Data.Fintype.Powerset
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import TauCeti.Data.Fin.Tuple.Sort
 
 /-!
@@ -23,7 +26,8 @@ the semisimplicial face identity.  The codimension-one cells are classified by t
 from the original face.  Finally, a cell whose vertices all precede a vertex `v`, and to which `v`
 can be adjoined, has a cone with `v` as its last vertex; its faces are the original cell and the
 cones on the faces of the original cell. Conversely, every cell of positive dimension is the cone
-on the face opposite its last vertex.
+on the face opposite its last vertex. A sum over the subsets of a finite vertex type of a
+function vanishing off the faces is a sum over the cells, graded by dimension.
 
 ## Main definitions
 
@@ -331,5 +335,30 @@ theorem vertexEmbedding_last_mem_face_castSucc (c : RealizationCell K (n + 1)) (
 end Cone
 
 end RealizationCell
+
+/-- A sum over the subsets of a finite vertex type of a function vanishing off the faces of `K` is
+the sum, over the dimensions `n` below the number of vertices, of its values on the `n`-cells. -/
+theorem sum_finset_eq_sum_range_sum_realizationCell [Fintype ι]
+    {K : AbstractSimplicialComplex ι} [∀ n, Fintype (RealizationCell K n)]
+    {M : Type*} [AddCommMonoid M] (F : Finset ι → M) (hF : ∀ σ, σ ∉ K → F σ = 0) :
+    ∑ σ, F σ = ∑ n ∈ Finset.range (Fintype.card ι), ∑ c : RealizationCell K n, F c.val.val := by
+  classical
+  rw [← Finset.sum_filter_of_ne (p := (· ∈ K)) fun σ _ h ↦ by_contra fun hσ ↦ h (hF σ hσ),
+    ← Finset.sum_fiberwise_of_maps_to (g := fun σ ↦ σ.card - 1) (t := Finset.range _)
+      fun σ hσ ↦ ?_]
+  · refine Finset.sum_congr rfl fun n _ ↦ ?_
+    refine (Finset.sum_bij (fun (c : RealizationCell K n) _ ↦ c.val.val) (fun c _ ↦ ?_)
+      (fun c _ d _ h ↦ RealizationCell.ext h) (fun σ hσ ↦ ?_) fun _ _ ↦ rfl).symm
+    · simp [c.val.property, c.property]
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
+      have hne := (K.isRelLowerSet_faces hσ.1).1
+      have hcard : σ.card = n + 1 := by have := hne.card_pos; omega
+      exact ⟨⟨⟨σ, hσ.1⟩, hcard⟩, Finset.mem_univ _, rfl⟩
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
+    have hne := (K.isRelLowerSet_faces hσ).1
+    have := Finset.card_le_univ σ
+    simp only [Finset.mem_range]
+    have := hne.card_pos
+    omega
 
 end AbstractSimplicialComplex

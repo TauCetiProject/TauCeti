@@ -71,6 +71,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.comp_val_app_apply
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((f ≫ g).val.app (.op U) m = g.val.app (.op U) (f.val.app (.op U) m)) := rfl
 
+/-- The identity morphism of scheme modules fixes every local section. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.id_val_app_apply
+    {X : Scheme.{u}} {M : X.Modules} (U : X.Opens) (m : M.val.obj (.op U)) :
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
+    ((𝟙 M : Scheme.Modules.Hom M M).val.app (.op U) m = m) := by
+  -- The value-map evaluation is the scheme-module map on the underlying open.
+  change Scheme.Modules.Hom.app (𝟙 M) U m = m
+  rw [Scheme.Modules.Hom.id_app]
+  rfl
+
 namespace Scheme.Modules
 
 variable (X : Scheme.{u})

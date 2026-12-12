@@ -52,6 +52,8 @@ determinant of an `A`-valued matrix coordinatewise.
 
 * `LinearMap.apply_sum_smul_mem_map_algebraMap_iff`: `φ (∑ j, x j • v j) ∈ J A` exactly when every
   row of the coefficient matrix applied to `x` lies in `J`.
+* `Module.Basis.notMem_span_algebraMap_of_repr_eq_one`: an element with a coordinate equal to `1`
+  is not a multiple of the image of a nonunit scalar.
 * `Module.Basis.quotient_repr_mk`: the coordinates of a class are the classes of the coordinates.
 * `Module.Basis.quotientEquiv_symm_single_mk`: a single residue coordinate represents a scalar
   multiple of a basis vector, including in noncommutative algebras.
@@ -151,6 +153,21 @@ theorem quotientEquiv_factor (b : Basis ι R A) {J K : Ideal R} (h : J ≤ K)
   simp only [Ideal.Quotient.factor_mk, quotientEquiv_mk]
 
 end QuotientEquiv
+
+section SpanSingleton
+
+variable [CommRing R] [Ring A] [Algebra R A]
+
+/-- A multiple of the image of a nonunit `r : R` has no coordinate equal to `1`: an element of `A`
+with a coordinate equal to `1` in an `R`-basis does not lie in the ideal `A r`. -/
+theorem notMem_span_algebraMap_of_repr_eq_one (b : Basis ι R A) {r : R} (hr : ¬IsUnit r) {x : A}
+    {i : ι} (hx : b.repr x i = 1) : x ∉ Ideal.span {algebraMap R A r} := by
+  intro hmem
+  obtain ⟨z, rfl⟩ := Ideal.mem_span_singleton'.1 hmem
+  rw [← Algebra.commutes, repr_smul'] at hx
+  exact hr (.of_mul_eq_one _ hx)
+
+end SpanSingleton
 
 section Quotient
 

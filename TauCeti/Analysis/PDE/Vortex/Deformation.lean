@@ -33,7 +33,8 @@ Where `∂bar_a α = 0`, the covariant derivative is complex linear,
 `d_a α (v) = v · d_a α (1)` (`covariantDerivative_eq_mul_of_equation_eq_zero`), so
 `|d_a α (v)| = |v| |d_a α (1)|` (`norm_covariantDerivative_eq_mul_of_equation_eq_zero`), and it
 controls the gradient of `|α|²` through `(∂_s |α|²)² + (∂_t |α|²)² = 4 |α|² |d_a α (1)|²`
-(`fderiv_normSq_apply_one_sq_add_apply_I_sq`), so `|d_a α (1)| ≤ |∇ |α|²|` where `|α|² ≥ 1 / 2`
+(`fderiv_normSq_apply_one_sq_add_apply_I_sq`), so `4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`
+(`mul_sq_norm_covariantDerivative_one_le`) and `|d_a α (1)| ≤ |∇ |α|²|` where `|α|² ≥ 1 / 2`
 (`norm_covariantDerivative_one_le_norm_fderiv_normSq`).
 With the curvature equation, this linearity gives the energy density of a solution as
 `(65 / 64) (1 - |α|²)² + 2 |d_a α (1)|²` (`energyDensity_eq_of_equation_eq_zero`), so bounds on
@@ -838,15 +839,15 @@ theorem fderiv_normSq_apply_one_sq_add_apply_I_sq {x : ℂ → EuclideanSpace �
       x z 2 * (fderiv ℝ (fun w ↦ x w 3) z 1 + x z 0 * x z 2))) *
     (x z 2 * h₂ - x z 3 * h₁)
 
-/-- Where the holomorphicity rows `∂bar_a α = 0` hold and `|α|² ≥ 1 / 2`, the covariant derivative
-is bounded by the gradient of `|α|²`: `|d_a α (1)| ≤ |∇ |α|²|`. -/
-theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
-    {z : ℂ} (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z)
-    (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z) (h₁ : equation x z 1 = 0)
-    (h₂ : equation x z 2 = 0) (hhalf : 1 / 2 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
-    ‖covariantDerivative x z 1‖ ≤ ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ := by
+/-- Where the holomorphicity rows `∂bar_a α = 0` hold, the covariant derivative is controlled by
+the gradient of `|α|²`: `4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`. -/
+theorem mul_sq_norm_covariantDerivative_one_le {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
+    (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
+    (h₁ : equation x z 1 = 0) (h₂ : equation x z 2 = 0) :
+    4 * (4 * (x z 2 ^ 2 + x z 3 ^ 2)) * ‖covariantDerivative x z 1‖ ^ 2 ≤
+      2 * ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ ^ 2 := by
   set f := fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z
-  have hid := fderiv_normSq_apply_one_sq_add_apply_I_sq hp hq h₁ h₂
+  rw [← fderiv_normSq_apply_one_sq_add_apply_I_sq hp hq h₁ h₂]
   -- Both coordinate derivatives are bounded by the operator norm.
   have hf₁ : f 1 ^ 2 ≤ ‖f‖ ^ 2 := by
     have h := f.le_opNorm 1
@@ -856,8 +857,19 @@ theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → Euclidea
     have h := f.le_opNorm I
     rw [norm_I, mul_one, Real.norm_eq_abs] at h
     exact sq_le_sq' (neg_le_of_abs_le h) (le_of_abs_le h)
+  linarith
+
+/-- Where the holomorphicity rows `∂bar_a α = 0` hold and `|α|² ≥ 1 / 2`, the covariant derivative
+is bounded by the gradient of `|α|²`: `|d_a α (1)| ≤ |∇ |α|²|`. -/
+theorem norm_covariantDerivative_one_le_norm_fderiv_normSq {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {z : ℂ} (hp : DifferentiableAt ℝ (fun w ↦ x w 2) z)
+    (hq : DifferentiableAt ℝ (fun w ↦ x w 3) z) (h₁ : equation x z 1 = 0)
+    (h₂ : equation x z 2 = 0) (hhalf : 1 / 2 ≤ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) :
+    ‖covariantDerivative x z 1‖ ≤ ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ := by
+  have h := mul_sq_norm_covariantDerivative_one_le hp hq h₁ h₂
   -- So `2 |d_a α (1)|² ≤ 4 |α|² |d_a α (1)|² ≤ 2 |∇ |α|²|²`.
-  have hsq : ‖covariantDerivative x z 1‖ ^ 2 ≤ ‖f‖ ^ 2 := by
+  have hsq : ‖covariantDerivative x z 1‖ ^ 2 ≤
+      ‖fderiv ℝ (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) z‖ ^ 2 := by
     nlinarith [sq_nonneg ‖covariantDerivative x z 1‖]
   exact (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp hsq
 

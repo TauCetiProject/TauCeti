@@ -296,11 +296,10 @@ restriction to `s`. -/
 theorem extendByZeroRestrict_LpToLpRestrictCLM_eq_self [Fact (1 ≤ p)] (hp : p ≠ ∞)
     (hs : NullMeasurableSet s μ) (h : ∀ t ⊆ sᶜ, MeasurableSet t → μ t = 0 ∨ μ t = ∞)
     (f : Lp F p μ) : extendByZeroRestrict 𝕜 μ hs (LpToLpRestrictCLM α F 𝕜 μ p s f) = f := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   rw [extendByZeroRestrict_apply]
   refine castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM_of_ae_compl_eq_zero 𝕜 hs ?_
   exact ((ae_restrict_iff'₀ hs.compl).1
-    ((Lp.memLp f).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp0 hp hs.compl h)).mono
+    ((Lp.memLp f).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hp hs.compl h)).mono
     fun _ hx hxs ↦ hx hxs
 
 /-- For `p < ∞`, extension by zero `Lᵖ(μ.restrict s) → Lᵖ(μ)` is onto when every measurable
@@ -356,7 +355,7 @@ theorem coeFn_extendByZeroRestrictEquiv_symm [Fact (1 ≤ p)] (hp : p ≠ ∞)
 order, that covers a locally compact space, the part `f - 1_{U k} f` of `f ∈ Lᵖ(μ)` outside `U k`
 tends to `0` for `p < ∞`: a compactly supported approximation of `f` lies in some `U k`. -/
 theorem tendsto_sub_castLpₗᵢ_extendByZeroLpₗᵢ_LpToLpRestrictCLM [TopologicalSpace α]
-    [NormalSpace α] [R1Space α] [WeaklyLocallyCompactSpace α] [BorelSpace α] [μ.Regular]
+    [R1Space α] [WeaklyLocallyCompactSpace α] [BorelSpace α] [μ.Regular]
     [NormedSpace ℝ F] [Fact (1 ≤ p)] (hp : p ≠ ∞) {κ : Type*} [Preorder κ] [IsDirectedOrder κ]
     [Nonempty κ] {U : κ → Set α} (hU : ∀ k, IsOpen (U k)) (hmono : Monotone U)
     (hcover : ⋃ k, U k = univ) (f : Lp F p μ) :

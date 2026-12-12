@@ -27,6 +27,8 @@ These are the analytic inputs Dixon's proof of the homology Cauchy theorem needs
 * `TauCeti.continuousOn_dslope_prod` — joint continuity of `(c, w) ↦ dslope f c w` on `U ×ˢ U`.
 * `TauCeti.continuousOn_dslope_first_arg` — continuity of `c ↦ dslope f c w₀` on a set `U`, for
   `f` continuous on `U` and differentiable at `w₀` (over any nontrivially normed field).
+* `TauCeti.continuous_dslope_dslope` — continuity of the double divided difference
+  `dslope (dslope f a) b` for `f` continuous and differentiable at the distinct points `a`, `b`.
 * `TauCeti.dslope_dslope_dslope_zero_apply` — closed form of the third divided difference at `0`
   in terms of the limit of the second one, with no continuity hypothesis.
 * `TauCeti.deriv_dslope_bounded_on_compact` — for holomorphic `f`, a uniform bound on
@@ -58,6 +60,19 @@ theorem continuousOn_dslope_first_arg {U : Set 𝕜} {w₀ : 𝕜}
   rcases eq_or_ne c w₀ with rfl | hne
   · exact (continuousAt_dslope_same.2 hd).continuousWithinAt
   · exact (continuousWithinAt_dslope_of_ne hne).2 (hf c hc)
+
+/-- **Continuity of the double divided difference.** For `f` continuous and differentiable at the
+two distinct points `a` and `b`, the divided difference `dslope (dslope f a) b` is continuous. -/
+theorem continuous_dslope_dslope {a b : 𝕜} (hf : Continuous f) (ha : DifferentiableAt 𝕜 f a)
+    (hb : DifferentiableAt 𝕜 f b) (hab : a ≠ b) : Continuous (dslope (dslope f a) b) := by
+  have h₁ : Continuous (dslope f a) := continuous_iff_continuousAt.2 fun z ↦ by
+    rcases eq_or_ne z a with rfl | hz
+    · exact continuousAt_dslope_same.2 ha
+    · exact (continuousAt_dslope_of_ne hz).2 hf.continuousAt
+  refine continuous_iff_continuousAt.2 fun z ↦ ?_
+  rcases eq_or_ne z b with rfl | hz
+  · exact continuousAt_dslope_same.2 ((differentiableAt_dslope_of_ne hab.symm).2 hb)
+  · exact (continuousAt_dslope_of_ne hz).2 h₁.continuousAt
 
 /-- Closed form of the third divided difference at `0`: if
 `(q w - q 0 - M * w) / w ^ 2` tends to `C` as `w` tends to `0`, then the third divided difference of

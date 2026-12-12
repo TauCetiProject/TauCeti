@@ -16,9 +16,9 @@ import TauCeti.LinearAlgebra.Lagrange
 
 Runge's function is `f(x) = 1 / (1 + 25 x²)` (`TauCeti.rungeFunction`); the usual form
 `1 / (1 + x²)` on `[-5, 5]` is the same function after the substitution `x ↦ 5 x`. In Runge's
-example its interpolants at equally spaced points of `[-1, 1]` diverge near `±1`, while those at
-the Chebyshev points converge to it geometrically
-(`TauCeti.abs_rungeFunction_sub_interpolate_chebyshevRoot_le`).
+example its interpolants at equally spaced points of `[-1, 1]` diverge near `±1`
+(`TauCeti.pow_div_le_abs_rungeFunction_sub_interpolate_equispaced`), while those at the Chebyshev
+points converge to it geometrically (`TauCeti.abs_rungeFunction_sub_interpolate_chebyshevRoot_le`).
 
 Both behaviours are read off an exact formula for the interpolation error. For real `t`,
 `f(t) = Im((t - i / 5)⁻¹) / 5`, so the real interpolant of `f` at real nodes is `1 / 5` times the

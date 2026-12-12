@@ -174,22 +174,24 @@ variable [Semiring k] [Monoid G] [Monoid H] [Monoid K]
 along their composite.  The two functors are in fact equal (`MonoidHom.resFunctor_comp`), so this is
 that equality read as an isomorphism. -/
 def Rep.resFunctorCompIso (φ : G →* H) (ψ : H →* K) :
-    Rep.resFunctor.{max u v w x} (k := k) ψ ⋙
-      Rep.resFunctor.{max u v w x} (k := k) φ ≅
-        Rep.resFunctor.{max u v w x} (k := k) (ψ.comp φ) :=
+    Rep.resFunctor.{max u v w x z} (k := k) ψ ⋙
+      Rep.resFunctor.{max u v w x z} (k := k) φ ≅
+        Rep.resFunctor.{max u v w x z} (k := k) (ψ.comp φ) :=
   eqToIso (MonoidHom.resFunctor_comp ψ φ).symm
 
 /-- The forward component of `resFunctorCompIso` acts as the identity on vectors. -/
 @[simp↓]
-lemma Rep.resFunctorCompIso_hom_app_apply (φ : G →* H) (ψ : H →* K) (A : Rep k K) (x : A.V) :
-    ((Rep.resFunctorCompIso φ ψ).hom.app A) x = x := by
+lemma Rep.resFunctorCompIso_hom_app_apply (φ : G →* H) (ψ : H →* K)
+    (A : Rep.{max u v w x z} k K) (x : A.V) :
+    ((Rep.resFunctorCompIso.{u, v, w, x, z} φ ψ).hom.app A) x = x := by
   unfold Rep.resFunctorCompIso
   rfl
 
 /-- The inverse component of `resFunctorCompIso` acts as the identity on vectors. -/
 @[simp↓]
-lemma Rep.resFunctorCompIso_inv_app_apply (φ : G →* H) (ψ : H →* K) (A : Rep k K) (x : A.V) :
-    ((Rep.resFunctorCompIso φ ψ).inv.app A) x = x := by
+lemma Rep.resFunctorCompIso_inv_app_apply (φ : G →* H) (ψ : H →* K)
+    (A : Rep.{max u v w x z} k K) (x : A.V) :
+    ((Rep.resFunctorCompIso.{u, v, w, x, z} φ ψ).inv.app A) x = x := by
   unfold Rep.resFunctorCompIso
   rfl
 
@@ -202,24 +204,24 @@ variable [CommRing k] [Group G] [Group H] [Group K]
 /-- Induction in stages: induction along a composite is naturally isomorphic to successive
 inductions along the two group homomorphisms. -/
 noncomputable def Rep.indFunctorCompIso (φ : G →* H) (ψ : H →* K) :
-    Rep.indFunctor.{max u v w x} k φ ⋙
-      Rep.indFunctor.{max u v w x} k ψ ≅
-        Rep.indFunctor.{max u v w x} k (ψ.comp φ) :=
-  Adjunction.leftAdjointCompIso (Rep.indResAdjunction.{max u v w x} k φ)
-    (Rep.indResAdjunction.{max u v w x} k ψ)
-    (Rep.indResAdjunction.{max u v w x} k (ψ.comp φ))
-    (Rep.resFunctorCompIso φ ψ)
+    Rep.indFunctor.{max u v w x z} k φ ⋙
+      Rep.indFunctor.{max u v w x z} k ψ ≅
+        Rep.indFunctor.{max u v w x z} k (ψ.comp φ) :=
+  Adjunction.leftAdjointCompIso (Rep.indResAdjunction.{max u v w x z} k φ)
+    (Rep.indResAdjunction.{max u v w x z} k ψ)
+    (Rep.indResAdjunction.{max u v w x z} k (ψ.comp φ))
+    (Rep.resFunctorCompIso.{u, v, w, x, z} φ ψ)
 
 /-- The induction-in-stages isomorphism is characterized by the restriction-composition
 isomorphism under the adjunction equivalence. -/
 @[simp]
 lemma Rep.conjugateEquiv_indFunctorCompIso_inv (φ : G →* H) (ψ : H →* K) :
     conjugateEquiv
-      ((Rep.indResAdjunction.{max u v w x} k φ).comp
-        (Rep.indResAdjunction.{max u v w x} k ψ))
-      (Rep.indResAdjunction.{max u v w x} k (ψ.comp φ))
-      (Rep.indFunctorCompIso φ ψ).inv =
-        (Rep.resFunctorCompIso φ ψ).hom :=
+      ((Rep.indResAdjunction.{max u v w x z} k φ).comp
+        (Rep.indResAdjunction.{max u v w x z} k ψ))
+      (Rep.indResAdjunction.{max u v w x z} k (ψ.comp φ))
+      (Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).inv =
+        (Rep.resFunctorCompIso.{u, v, w, x, z} φ ψ).hom :=
   Adjunction.conjugateEquiv_leftAdjointCompIso_inv _ _ _ _
 
 /-- The induction-in-stages isomorphism, backwards, on the generator `⟦1 ⊗ₜ a⟧`. This is the
@@ -227,15 +229,16 @@ adjunction identity `unit_conjugateEquiv` read on elements: both units are gener
 `resFunctorCompIso` is the identity on vectors, so the abstract characterisation
 `conjugateEquiv_indFunctorCompIso_inv` becomes this single value. -/
 private lemma Rep.indFunctorCompIso_inv_app_hom_apply_mk_one (φ : G →* H) (ψ : H →* K)
-    (A : Rep.{max u v w x} k G) (a : A) :
-    ((Rep.indFunctorCompIso φ ψ).inv.app A).hom (Representation.IndV.mk (ψ.comp φ) A.ρ 1 a) =
+    (A : Rep.{max u v w x z} k G) (a : A) :
+    ((Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).inv.app A).hom
+        (Representation.IndV.mk (ψ.comp φ) A.ρ 1 a) =
       Representation.IndV.mk ψ (Rep.ind φ A).ρ 1
         (Representation.IndV.mk φ A.ρ 1 a) := by
   have key := unit_conjugateEquiv
-    ((Rep.indResAdjunction.{max u v w x} k φ).comp
-      (Rep.indResAdjunction.{max u v w x} k ψ))
-    (Rep.indResAdjunction.{max u v w x} k (ψ.comp φ))
-    (Rep.indFunctorCompIso φ ψ).inv A
+    ((Rep.indResAdjunction.{max u v w x z} k φ).comp
+      (Rep.indResAdjunction.{max u v w x z} k ψ))
+    (Rep.indResAdjunction.{max u v w x z} k (ψ.comp φ))
+    (Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).inv A
   rw [Rep.conjugateEquiv_indFunctorCompIso_inv] at key
   -- Read the resulting identity of morphisms on `a`, then rewrite the composite unit into the two
   -- generator maps and delete the restriction functors, which act as the identity on vectors.
@@ -264,10 +267,10 @@ lemma Rep.ind_hom_apply_mk {J : Type y} [Group J] (σ : J →* K) {B : Rep.{z} k
 they agree on the elements `⟦1 ⊗ₜ ⟦1 ⊗ₜ a⟧⟧`. This is the `Rep`-morphism companion of
 `TauCeti.indV_ind_hom_ext`: equivariance removes the outer group coordinate from its
 hypothesis. -/
-lemma Rep.ind_ind_hom_ext (φ : G →* H) (ψ : H →* K) (A : Rep.{max u v w x} k G)
-    {B : Rep.{max u v w x} k K}
-    {f g : (Rep.indFunctor.{max u v w x} k φ ⋙
-      Rep.indFunctor.{max u v w x} k ψ).obj A ⟶ B}
+lemma Rep.ind_ind_hom_ext (φ : G →* H) (ψ : H →* K) (A : Rep.{max u v w x z} k G)
+    {B : Rep.{max u v w x z} k K}
+    {f g : (Rep.indFunctor.{max u v w x z} k φ ⋙
+      Rep.indFunctor.{max u v w x z} k ψ).obj A ⟶ B}
     (hfg : ∀ a : A,
       f.hom (Representation.IndV.mk ψ (Rep.ind φ A).ρ 1
           (Representation.IndV.mk φ A.ρ 1 a)) =
@@ -286,10 +289,12 @@ isomorphism sends `⟦κ ⊗ₜ a⟧` to `⟦κ ⊗ₜ ⟦1 ⊗ₜ a⟧⟧`. Tag
 `simp` unfolds the reducible `Representation.IndV.mk` in the left-hand side. -/
 @[simp↓]
 lemma Rep.indFunctorCompIso_inv_app_hom_apply_mk (φ : G →* H) (ψ : H →* K)
-    (A : Rep.{max u v w x} k G) (κ : K) (a : A) :
-    ((Rep.indFunctorCompIso φ ψ).inv.app A).hom (Representation.IndV.mk (ψ.comp φ) A.ρ κ a) =
+    (A : Rep.{max u v w x z} k G) (κ : K) (a : A) :
+    ((Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).inv.app A).hom
+        (Representation.IndV.mk (ψ.comp φ) A.ρ κ a) =
       Representation.IndV.mk ψ (Rep.ind φ A).ρ κ (Representation.IndV.mk φ A.ρ 1 a) := by
-  rw [Rep.ind_hom_apply_mk (ψ.comp φ) (B := A) ((Rep.indFunctorCompIso φ ψ).inv.app A) κ a,
+  rw [Rep.ind_hom_apply_mk (ψ.comp φ) (B := A)
+    ((Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).inv.app A) κ a,
     Rep.indFunctorCompIso_inv_app_hom_apply_mk_one]
   simp
 
@@ -299,26 +304,26 @@ computations consume, in place of the abstract adjoint comparison. Tagged `@[sim
 reason as `TauCeti.Rep.indFunctorCompIso_inv_app_hom_apply_mk`. -/
 @[simp↓]
 lemma Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk (φ : G →* H) (ψ : H →* K)
-    (A : Rep.{max u v w x} k G) (h : H) (κ : K) (a : A) :
-    ((Rep.indFunctorCompIso φ ψ).hom.app A).hom
+    (A : Rep.{max u v w x z} k G) (h : H) (κ : K) (a : A) :
+    ((Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).hom.app A).hom
         (Representation.IndV.mk ψ (Rep.ind φ A).ρ κ (Representation.IndV.mk φ A.ρ h a)) =
       Representation.IndV.mk (ψ.comp φ) A.ρ (ψ h * κ) a := by
   have hinv := Rep.indFunctorCompIso_inv_app_hom_apply_mk φ ψ A (ψ h * κ) a
   rw [← indV_mk_ind_mk φ ψ A.ρ h κ a] at hinv
-  rw [← hinv, ← Rep.comp_apply, (Rep.indFunctorCompIso φ ψ).inv_hom_id_app,
+  rw [← hinv, ← Rep.comp_apply, (Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).inv_hom_id_app,
     Rep.id_apply]
 
 /-- **The induction-in-stages isomorphism is determined by its values on the generators.** A
 morphism of `K`-representations `Ind_ψ (Ind_φ A) ⟶ Ind_{ψφ} A` sending `⟦1 ⊗ₜ ⟦1 ⊗ₜ a⟧⟧` to
 `⟦1 ⊗ₜ a⟧` for every `a : A` is the induction-in-stages isomorphism. This is how a comparison map
 built by hand is identified with the adjoint one produced by `TauCeti.Rep.indFunctorCompIso`. -/
-lemma Rep.eq_indFunctorCompIso_hom_app (φ : G →* H) (ψ : H →* K) (A : Rep.{max u v w x} k G)
-    {f : (Rep.indFunctor.{max u v w x} k φ ⋙
-        Rep.indFunctor.{max u v w x} k ψ).obj A ⟶
-      (Rep.indFunctor.{max u v w x} k (ψ.comp φ)).obj A}
+lemma Rep.eq_indFunctorCompIso_hom_app (φ : G →* H) (ψ : H →* K) (A : Rep.{max u v w x z} k G)
+    {f : (Rep.indFunctor.{max u v w x z} k φ ⋙
+        Rep.indFunctor.{max u v w x z} k ψ).obj A ⟶
+      (Rep.indFunctor.{max u v w x z} k (ψ.comp φ)).obj A}
     (hf : ∀ a : A, f.hom (Representation.IndV.mk ψ (Rep.ind φ A).ρ 1
         (Representation.IndV.mk φ A.ρ 1 a)) = Representation.IndV.mk (ψ.comp φ) A.ρ 1 a) :
-    f = (Rep.indFunctorCompIso φ ψ).hom.app A := by
+    f = (Rep.indFunctorCompIso.{u, v, w, x, z} φ ψ).hom.app A := by
   refine Rep.ind_ind_hom_ext φ ψ A fun a => ?_
   rw [hf, Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk φ ψ A 1 1 a, map_one, one_mul]
 
@@ -326,9 +331,9 @@ lemma Rep.eq_indFunctorCompIso_hom_app (φ : G →* H) (ψ : H →* K) (A : Rep.
 `Ind_e ≅ Res_{e⁻¹}` as functors `Rep k G ⥤ Rep k H`: both are left adjoint to `Res_e`, which is an
 equivalence (`MulEquiv.resFunctorEquiv`). -/
 noncomputable def Rep.indFunctorMulEquivIso (e : G ≃* H) :
-    Rep.indFunctor.{max u v w} k e.toMonoidHom ≅
-      Rep.resFunctor.{max u v w} e.symm.toMonoidHom :=
-  (Rep.indResAdjunction.{max u v w} k e.toMonoidHom).leftAdjointUniq
+    Rep.indFunctor.{max u v w z} k e.toMonoidHom ≅
+      Rep.resFunctor.{max u v w z} e.symm.toMonoidHom :=
+  (Rep.indResAdjunction.{max u v w z} k e.toMonoidHom).leftAdjointUniq
       ((MulEquiv.resFunctorEquiv e).symm.toAdjunction.ofNatIsoRight
         (eqToIso (MulEquiv.resFunctorEquiv_functor e))) ≪≫
     eqToIso (MulEquiv.resFunctorEquiv_inverse e)
@@ -339,15 +344,15 @@ noncomputable def Rep.indFunctorMulEquivIso (e : G ≃* H) :
 adjunction is the generator map `a ↦ ⟦1 ⊗ₜ a⟧`, and the unit of the adjunction coming from the
 restriction equivalence is the identity (`MulEquiv.resFunctorEquiv_counitIso`). -/
 lemma Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one (e : G ≃* H)
-    (A : Rep.{max u v w} k G) (a : A) :
-    ((Rep.indFunctorMulEquivIso e).hom.app A).hom
+    (A : Rep.{max u v w z} k G) (a : A) :
+    ((Rep.indFunctorMulEquivIso.{u, v, w, z} e).hom.app A).hom
         (Representation.IndV.mk e.toMonoidHom A.ρ 1 a) = a := by
   have hid : e.symm.toMonoidHom.comp e.toMonoidHom = MonoidHom.id G :=
     MulEquiv.toMonoidHom_symm_comp_toMonoidHom e
   -- The unit of induction followed by `indFunctorMulEquivIso` is the `eqToHom` of the equality
   -- `A = Res_e (Res_{e⁻¹} A)` coming from `hid`.
-  have key : (Rep.indResAdjunction.{max u v w} k e.toMonoidHom).unit.app A ≫
-      (Rep.resFunctor e.toMonoidHom).map ((Rep.indFunctorMulEquivIso e).hom.app A) =
+  have key : (Rep.indResAdjunction.{max u v w z} k e.toMonoidHom).unit.app A ≫
+      (Rep.resFunctor e.toMonoidHom).map ((Rep.indFunctorMulEquivIso.{u, v, w, z} e).hom.app A) =
         eqToHom (congrArg (Rep.res · A) hid).symm := by
     -- Split off the trailing `eqToIso` and evaluate the uniqueness isomorphism of left adjoints
     -- against the units with `Adjunction.unit_leftAdjointUniq_hom_app`.
@@ -371,21 +376,94 @@ lemma Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one (e : G ≃* H)
     rfl
   exact transport _ hid
 
+-- The subgroup inclusions agree pointwise, but their composite homomorphisms are semireducible.
+-- Keep the categorical transport explicit and give its action on a generator its own equation.
+private noncomputable def Rep.indFunctorSubgroupOfCompEqIso {S T : Subgroup G} (h : S ≤ T) :
+    Rep.indFunctor.{max u v z} k (T.subtype.comp (S.subgroupOf T).subtype) ≅
+      Rep.indFunctor.{max u v z} k
+        (S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom) :=
+  eqToIso (congrArg (Rep.indFunctor.{max u v z} k)
+    (show T.subtype.comp (S.subgroupOf T).subtype =
+      S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom from rfl))
+
+private lemma Rep.indFunctorSubgroupOfCompEqIso_hom_app_hom_apply_mk {S T : Subgroup G}
+    (h : S ≤ T) (A : Rep.{max u v z} k (S.subgroupOf T)) (g : G) (a : A) :
+    ((Rep.indFunctorSubgroupOfCompEqIso.{u, v, z} h).hom.app A).hom
+        (Representation.IndV.mk (T.subtype.comp (S.subgroupOf T).subtype) A.ρ g a) =
+      Representation.IndV.mk
+        (S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom) A.ρ g a := by
+  rfl
+
 /-- **Induction in stages through an intermediate subgroup.** For subgroups `S ≤ T` of `G`,
 inducing a representation of `S`, viewed as the subgroup `S.subgroupOf T` of `T`, first to `T`
 and then to `G` is inducing it from `S` to `G` directly. The identification of `S.subgroupOf T`
 with `S` is `Subgroup.subgroupOfEquivOfLe`. -/
 noncomputable def Rep.indFunctorSubgroupOfIso {S T : Subgroup G} (h : S ≤ T) :
-    Rep.indFunctor.{max u v} k (S.subgroupOf T).subtype ⋙
-        Rep.indFunctor.{max u v} k T.subtype ≅
-      Rep.resFunctor.{max u v} (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom ⋙
-        Rep.indFunctor.{max u v} k S.subtype :=
-  have hφ : T.subtype.comp (S.subgroupOf T).subtype =
-      S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom := by
-    ext
-    rfl
-  Rep.indFunctorCompIso _ _ ≪≫ eqToIso (by rw [hφ]) ≪≫ (Rep.indFunctorCompIso _ _).symm ≪≫
-    Functor.isoWhiskerRight (Rep.indFunctorMulEquivIso _) _
+    Rep.indFunctor.{max u v z} k (S.subgroupOf T).subtype ⋙
+        Rep.indFunctor.{max u v z} k T.subtype ≅
+      Rep.resFunctor.{max u v z} (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom ⋙
+        Rep.indFunctor.{max u v z} k S.subtype :=
+  Rep.indFunctorCompIso.{u, v, v, v, z} (S.subgroupOf T).subtype T.subtype ≪≫
+    Rep.indFunctorSubgroupOfCompEqIso.{u, v, z} h ≪≫
+    (Rep.indFunctorCompIso.{u, v, v, v, z}
+      (Subgroup.subgroupOfEquivOfLe h).toMonoidHom S.subtype).symm ≪≫
+    Functor.isoWhiskerRight
+      (Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h))
+      (Rep.indFunctor.{max u v z} k S.subtype)
+
+-- Specialize the native induced-map rule to the last subgroup transport component.
+-- Its source is an `indFunctor.obj`; the consumer uses the underlying `Representation.ind`.
+@[simp↓]
+private lemma Rep.indMap_subgroupOfEquivOfLe_hom_apply_mk_one {S T : Subgroup G}
+    (h : S ≤ T) (A : Rep.{max u v z} k (S.subgroupOf T)) (g : G) (a : A) :
+    (Rep.indMap S.subtype
+        ((Rep.indFunctorMulEquivIso.{u, v, v, z}
+          (Subgroup.subgroupOfEquivOfLe h)).hom.app A)).hom
+        (Representation.IndV.mk S.subtype
+          (Representation.ind (Subgroup.subgroupOfEquivOfLe h).toMonoidHom A.ρ) g
+          (Representation.IndV.mk (Subgroup.subgroupOfEquivOfLe h).toMonoidHom A.ρ 1 a)) =
+      Representation.IndV.mk S.subtype
+        (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ g a := by
+  have generator := Rep.indMap_hom_mk S.subtype
+    ((Rep.indFunctorMulEquivIso.{u, v, v, z} (Subgroup.subgroupOfEquivOfLe h)).hom.app A)
+  simp only [Rep.indFunctor_obj] at generator
+  -- `Rep.res` is composition of actions, and the inverse subgroup identifications
+  -- cancel; both coefficient maps therefore act as the identity on `a`.
+  rw [generator, Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
+
+/-- Induction in stages through `S ≤ T ≤ G` sends the nested generator with group coordinates
+`g` and `t` to the generator with coordinate `t * g`. -/
+@[simp↓]
+lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h : S ≤ T)
+    (A : Rep.{max u v z} k (S.subgroupOf T)) (t : T) (g : G) (a : A) :
+    ((Rep.indFunctorSubgroupOfIso.{u, v, z} h).hom.app A).hom
+        (Representation.IndV.mk T.subtype (Rep.ind (S.subgroupOf T).subtype A).ρ g
+          (Representation.IndV.mk (S.subgroupOf T).subtype A.ρ t a)) =
+      Representation.IndV.mk S.subtype
+        (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ ((t : G) * g) a := by
+  simp only [Rep.indFunctorSubgroupOfIso, Iso.trans_hom, NatTrans.comp_app,
+    Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Iso.symm_hom,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Rep.indFunctor_map]
+  rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
+  rw [Rep.indFunctorSubgroupOfCompEqIso_hom_app_hom_apply_mk]
+  rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
+  simp only [Rep.indFunctor_obj]
+  exact Rep.indMap_subgroupOfEquivOfLe_hom_apply_mk_one.{u, v, z} h A ((t : G) * g) a
+
+/-- The inverse of induction in stages through `S ≤ T ≤ G` inserts the identity as the inner
+group coordinate. -/
+@[simp↓]
+lemma Rep.indFunctorSubgroupOfIso_inv_app_hom_apply_mk {S T : Subgroup G} (h : S ≤ T)
+    (A : Rep.{max u v z} k (S.subgroupOf T)) (g : G) (a : A) :
+    ((Rep.indFunctorSubgroupOfIso.{u, v, z} h).inv.app A).hom
+        (Representation.IndV.mk S.subtype
+          (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ g a) =
+      Representation.IndV.mk T.subtype (Rep.ind (S.subgroupOf T).subtype A).ρ g
+        (Representation.IndV.mk (S.subgroupOf T).subtype A.ρ 1 a) := by
+  have heq := Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk h A 1 g a
+  simp only [Subgroup.coe_one, one_mul] at heq
+  rw [← heq, ← Rep.comp_apply,
+    (Rep.indFunctorSubgroupOfIso.{u, v, z} h).hom_inv_id_app, Rep.id_apply]
 
 end Induction
 
@@ -403,7 +481,7 @@ noncomputable def Rep.coindFunctorCompIso (φ : G →* H) (ψ : H →* K) :
   let adjψ := Rep.resCoindAdjunction.{max u v w x} k ψ
   let adjφψ := adjψ.comp adjφ
   let adjψφ := Rep.resCoindAdjunction.{max u v w x} k (ψ.comp φ)
-  exact conjugateIsoEquiv adjφψ adjψφ (Rep.resFunctorCompIso φ ψ).symm
+  exact conjugateIsoEquiv adjφψ adjψφ (Rep.resFunctorCompIso.{u, v, w, x, 0} φ ψ).symm
 
 /-- The coinduction-in-stages isomorphism is characterized by the inverse
 restriction-composition isomorphism under the inverse adjunction equivalence. -/
@@ -412,7 +490,7 @@ lemma Rep.conjugateEquiv_symm_coindFunctorCompIso_hom (φ : G →* H) (ψ : H �
       ((Rep.resCoindAdjunction.{max u v w x} k ψ).comp
         (Rep.resCoindAdjunction.{max u v w x} k φ))
       (Rep.resCoindAdjunction.{max u v w x} k (ψ.comp φ))).symm
-      (Rep.coindFunctorCompIso φ ψ).hom) = (Rep.resFunctorCompIso φ ψ).inv := by
+      (Rep.coindFunctorCompIso φ ψ).hom) = (Rep.resFunctorCompIso.{u, v, w, x, 0} φ ψ).inv := by
   unfold Rep.coindFunctorCompIso
   exact Equiv.symm_apply_apply _ _
 
@@ -455,7 +533,7 @@ lemma Rep.coindFunctorCompIso_hom_app_hom_apply_coe_apply (φ : G →* H) (ψ : 
       Rep.coindFunctor.{max u v w x} k ψ).obj A).ρ κ F)
   rw [hcomm] at h1
   simp only [Functor.comp_obj, Rep.coindFunctor_obj, Rep.of_ρ] at h1
-  rw [Representation.coind_apply_coe_apply, Representation.coind_apply_coe_apply] at h1
+  rw [Representation.coe_coind_apply, Representation.coe_coind_apply] at h1
   simpa using h1
 
 /-- **Coinduction in stages on functions, backwards**: the inverse of the coinduction-in-stages
@@ -477,7 +555,7 @@ lemma Rep.coindFunctorCompIso_inv_app_hom_apply_coe_apply_coe_apply (φ : G →*
   simp only [Rep.coindFunctor_obj, Rep.of_ρ] at hmem
   have hx : f.val (ψ h * κ) = ((((Rep.coindFunctorCompIso φ ψ).inv.app A).hom f).val κ).val (1 * h)
       := by
-    rw [← hhom (ψ h * κ), hmem, Representation.coind_apply_coe_apply]
+    rw [← hhom (ψ h * κ), hmem, Representation.coe_coind_apply]
   rw [hx, one_mul]
 
 end Coinduction
@@ -504,7 +582,8 @@ noncomputable def indTopEquiv (ρ : Representation k G V) :
   -- (`TauCeti.Rep.indFunctorMulEquivIso`). The stated target `ρ` is the restriction of
   -- `ρ.comp (⊤ : Subgroup G).subtype` along `Subgroup.topEquiv.symm` by definition: the composite
   -- `g ↦ ρ ((Subgroup.topEquiv.symm g : ⊤) : G)` unfolds to `g ↦ ρ g`.
-  equivOfIso ((TauCeti.Rep.indFunctorMulEquivIso (k := k) (Subgroup.topEquiv (G := G))).app
+  equivOfIso ((TauCeti.Rep.indFunctorMulEquivIso.{u, v, v, 0} (k := k)
+    (Subgroup.topEquiv (G := G))).app
     (Rep.of (ρ.comp (⊤ : Subgroup G).subtype)))
 
 /-- `Representation.indTopEquiv` sends the generator `⟦1 ⊗ₜ v⟧` to `v`: the case

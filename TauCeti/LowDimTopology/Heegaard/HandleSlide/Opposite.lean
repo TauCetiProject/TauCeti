@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.FingerMove.Left
-public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Domain
-public import TauCeti.LowDimTopology.Heegaard.Reverse.Alpha
+public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Summand
+public import TauCeti.LowDimTopology.Heegaard.Reverse.Summand
 
 /-!
 # Handle slides over a curve oriented oppositely along the region of the slide
@@ -68,6 +68,18 @@ the old region to the *left* of that arc
   opposite-orientation case of Ozsváth–Stipsicz–Szabó, Theorem 3.8, the same-orientation case
   being `TauCeti.HeegaardRegionSystem.IsNice.handleSlide`.
 
+**`ε`-classes.** Reversing an `α`-curve identifies the groups in which the classes `ε(x, y)` live
+and carries `ε(x, y)` to `ε(x, y)` (`TauCeti.HeegaardRegionSystem.reverseAlphaCurveHomologyEquiv`).
+Composing these identifications with the transport along the handle slide of the reversed diagram
+(`TauCeti.HeegaardRegionSystem.handleSlideCurveHomology`) gives an injective homomorphism of curve
+homology groups (`TauCeti.HeegaardRegionSystem.oppositeHandleSlideCurveHomology`) carrying
+`ε(x, y)` to the class of the same old generators in the new diagram
+(`TauCeti.HeegaardRegionSystem.epsilon_oppositeHandleSlideGenerator`). So the slide preserves and
+reflects lying in the same `ε`-class
+(`TauCeti.HeegaardRegionSystem.epsilonClass_oppositeHandleSlideGenerator_eq_iff`), and embeds the
+`ε`-classes of the old diagram into those of the new one, compatibly with their differences
+(`TauCeti.HeegaardRegionSystem.oppositeHandleSlideEpsilonClassEmbedding`).
+
 ## Main definitions
 
 * `TauCeti.HeegaardRegionSystem.oppositeHandleSlide`: the handle slide over a curve oriented
@@ -76,6 +88,10 @@ the old region to the *left* of that arc
   diagram.
 * `TauCeti.HeegaardRegionSystem.oppositeHandleSlidePeriodicDomainsEquiv`: the periodic domains of
   the two diagrams are identified by transport.
+* `TauCeti.HeegaardRegionSystem.oppositeHandleSlideCurveHomology`: the homomorphism of curve
+  homology groups.
+* `TauCeti.HeegaardRegionSystem.oppositeHandleSlideEpsilonClassEmbedding`: the embedding of
+  `ε`-classes.
 
 ## Main results
 
@@ -99,13 +115,16 @@ the old region to the *left* of that arc
   generators is unchanged.
 * `TauCeti.HeegaardRegionSystem.IsNice.oppositeHandleSlide`: nice handle slides preserve
   niceness.
+* `TauCeti.HeegaardRegionSystem.epsilon_oppositeHandleSlideGenerator` and
+  `TauCeti.HeegaardRegionSystem.epsilonClass_oppositeHandleSlideGenerator_eq_iff`: the slide
+  transports the classes `ε(x, y)`, and preserves and reflects lying in the same `ε`-class.
 
 ## References
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.4 (domains and periodic domains),
-  §4.2 (admissibility) and §7.3 (handle slide invariance).
+  §2.4 (the classes `ε(x, y)`), §4.2 (admissibility) and §7.3 (handle slide invariance).
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830),
   Definition 3.4 (nice handle slides) and Theorem 3.8 (nice moves preserve niceness).
@@ -556,6 +575,98 @@ theorem WeaklyAdmissible.oppositeHandleSlide (hH : H.WeaklyAdmissible) :
     (H.oppositeHandleSlide h).WeaklyAdmissible :=
   (weaklyAdmissible_reverseAlpha _ _).2 <|
     WeaklyAdmissible.handleSlide h ((weaklyAdmissible_reverseAlpha H _).2 hH)
+
+/-! ### The classes `ε(x, y)` -/
+
+variable (h) in
+/-- **Curve homology under the slide.** The new diagram is the handle slide of the diagram with
+`α₂` reversed, with `α₂` reversed back, so the groups in which the classes `ε` live are related by
+reversing `α₂` (`TauCeti.HeegaardRegionSystem.reverseAlphaCurveHomologyEquiv`), the transport
+along the handle slide (`TauCeti.HeegaardRegionSystem.handleSlideCurveHomology`), and reversing
+`α₂` back. -/
+noncomputable def oppositeHandleSlideCurveHomology :
+    H.CurveHomology →+ (H.oppositeHandleSlide h).CurveHomology :=
+  ((((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaCurveHomologyEquiv
+      {H.alpha c}).toAddMonoidHom.comp (handleSlideCurveHomology h)).comp
+    (H.reverseAlphaCurveHomologyEquiv {H.alpha c}).toAddMonoidHom
+
+variable (h) in
+/-- The homomorphism sends the class of a cycle to the class of its reading in the new diagram:
+reversed along `α₂`, transported along the slide, and reversed back. -/
+@[simp]
+theorem oppositeHandleSlideCurveHomology_mk (e : H.arcCycles) :
+    H.oppositeHandleSlideCurveHomology h (CurveHomology.mk H e) =
+      CurveHomology.mk (H.oppositeHandleSlide h)
+        ⟨((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaChain {H.alpha c}
+            ((H.reverseAlpha {H.alpha c}).handleSlideChain a c
+              (H.reverseAlphaChain {H.alpha c} e)),
+          by
+            rw [oppositeHandleSlide_def, reverseAlphaChain_mem_arcCycles_reverseAlpha_iff,
+              handleSlideChain_mem_arcCycles_handleSlide_iff h,
+              reverseAlphaChain_mem_arcCycles_reverseAlpha_iff]
+            exact e.property⟩ :=
+  -- By definition, the new diagram is the slide of the reversed diagram with `α₂` reversed back.
+  (congrArg
+      (((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaCurveHomologyEquiv {H.alpha c})
+      ((congrArg (handleSlideCurveHomology h) (H.reverseAlphaCurveHomologyEquiv_mk _ e)).trans
+        (handleSlideCurveHomology_mk h _))).trans
+    (((H.reverseAlpha {H.alpha c}).handleSlide h).reverseAlphaCurveHomologyEquiv_mk _ _)
+
+variable (h) in
+/-- **The homomorphism of curve homology groups is injective**, as a composite of two
+identifications and the injective transport along the handle slide of the reversed diagram. -/
+theorem oppositeHandleSlideCurveHomology_injective :
+    Function.Injective (H.oppositeHandleSlideCurveHomology h) :=
+  (AddEquiv.injective _).comp ((handleSlideCurveHomology_injective h).comp (AddEquiv.injective _))
+
+variable (h) in
+/-- **The slide transports the classes `ε`**: the class `ε(x, y)` of two old generators in the new
+diagram is the image of their class in the old diagram. -/
+@[simp]
+theorem epsilon_oppositeHandleSlideGenerator (x y : H.Generator) :
+    (H.oppositeHandleSlide h).epsilon (H.oppositeHandleSlideGenerator h x)
+        (H.oppositeHandleSlideGenerator h y) =
+      H.oppositeHandleSlideCurveHomology h (H.epsilon x y) :=
+  -- The new diagram and its old generators are, by definition, those of the slide of the reversed
+  -- diagram, read with `α₂` reversed back.
+  (((H.reverseAlpha {H.alpha c}).handleSlide h).epsilon_reverseAlphaGeneratorEquiv _ _ _).trans <|
+    by rw [epsilon_handleSlideGenerator, epsilon_reverseAlphaGeneratorEquiv]; rfl
+
+/-- The slide does not change the `ε`-classes of the old generators: two of them lie in the same
+class of the new diagram exactly when they lie in the same class of the old one. -/
+@[simp]
+theorem epsilonClass_oppositeHandleSlideGenerator_eq_iff :
+    (H.oppositeHandleSlide h).epsilonClass (H.oppositeHandleSlideGenerator h x) =
+        (H.oppositeHandleSlide h).epsilonClass (H.oppositeHandleSlideGenerator h y) ↔
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (H.oppositeHandleSlideCurveHomology_injective h)
+    (H.epsilon_oppositeHandleSlideGenerator h)
+
+variable (h) in
+/-- The embedding of the `ε`-classes of a diagram into those of the diagram after the slide,
+sending the class of `x` to the class of `x` in the new diagram. -/
+noncomputable def oppositeHandleSlideEpsilonClassEmbedding :
+    H.EpsilonClass ↪ (H.oppositeHandleSlide h).EpsilonClass :=
+  EpsilonClass.embedding (H.oppositeHandleSlideGenerator h) fun _ _ =>
+    H.epsilonClass_oppositeHandleSlideGenerator_eq_iff
+
+variable (h) in
+/-- The embedding sends the class of `x` to the class of `x` in the new diagram. -/
+@[simp]
+theorem oppositeHandleSlideEpsilonClassEmbedding_epsilonClass (x : H.Generator) :
+    H.oppositeHandleSlideEpsilonClassEmbedding h (H.epsilonClass x) =
+      (H.oppositeHandleSlide h).epsilonClass (H.oppositeHandleSlideGenerator h x) :=
+  EpsilonClass.embedding_epsilonClass _ _ x
+
+variable (h) in
+/-- **The slide transports the differences of `ε`-classes**: the difference of the images of two
+`ε`-classes is the image of their difference in curve homology. -/
+@[simp]
+theorem EpsilonClass.epsilon_oppositeHandleSlideEpsilonClassEmbedding (d e : H.EpsilonClass) :
+    EpsilonClass.epsilon (H.oppositeHandleSlide h) (H.oppositeHandleSlideEpsilonClassEmbedding h d)
+        (H.oppositeHandleSlideEpsilonClassEmbedding h e) =
+      H.oppositeHandleSlideCurveHomology h (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (H.epsilon_oppositeHandleSlideGenerator h) d e
 
 /-! ### Maslov indices, admissibility at a generator and niceness -/
 

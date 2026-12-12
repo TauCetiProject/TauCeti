@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
-public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.Algebra.GroupWithZero.Action.Prod
 import Mathlib.CategoryTheory.Adjunction.FullyFaithful

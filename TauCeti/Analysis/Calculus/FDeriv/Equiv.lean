@@ -18,6 +18,7 @@ public import Mathlib.Topology.Sets.Opens
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Abs
@@ -89,6 +90,8 @@ open set `U` and mapping it into an open set `V`, with an inverse `Ψ` different
 * `HasFDerivWithinAt.isInvertible_of_invOn`, `HasFDerivWithinAt.eq_inverse_of_invOn`: maps between
   sets with unique derivatives, inverse to each other and differentiable within those sets, have
   invertible derivatives, and the derivative of the inverse is the inverse of the derivative.
+* `HasFDerivWithinAt.isInvertible_of_eqOn_comp`: if `f ∘ g = h` on a set with unique derivatives
+  and `h` has invertible derivative, then so does `g`, between spaces of equal finite dimension.
 * `TauCeti.differentiableAt_of_det_fderiv_ne_zero`: in finite dimension, a map of a space to itself
   is differentiable wherever its totalized derivative has nonzero determinant.
 * `TauCeti.exists_openPartialHomeomorph_comp_affine`: an open partial homeomorphism that is `C^n`
@@ -459,6 +462,24 @@ theorem _root_.HasFDerivWithinAt.eq_inverse_of_invOn {f : E → F} {g : F → E}
     (ht : UniqueDiffWithinAt 𝕜 t (f y)) (hy : y ∈ s) : B = A.inverse :=
   (hA.isInvertible_of_invOn hB hfs hgt hinv hs ht hy).eq_inverse_of_comp_eq_id_left
     (hA.comp_eq_id_of_leftInvOn hB hfs hinv.1 hs hy)
+
+/-- **Right factors of invertible derivatives.** Let `g` map `s` into `t`, and let `f ∘ g` agree
+with `h` on `s`. If `g` has derivative `A` within `s` at `y ∈ s`, `f` has derivative `B` within `t`
+at `g y`, `h` has invertible derivative `C` within `s` at `y`, and derivatives within `s` at `y` are
+unique, then `B ∘ A = C`, so `A` is injective. Hence `A` is invertible when its codomain is
+finite-dimensional of the same `finrank` as its domain. -/
+theorem _root_.HasFDerivWithinAt.isInvertible_of_eqOn_comp [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 F] {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {f : F → G} {g : E → F} {h : E → G} {A : E →L[𝕜] F} {B : F →L[𝕜] G} {C : E →L[𝕜] G}
+    {s : Set E} {t : Set F} {y : E} (hA : HasFDerivWithinAt g A s y)
+    (hB : HasFDerivWithinAt f B t (g y)) (hC : HasFDerivWithinAt h C s y) (hgs : MapsTo g s t)
+    (heq : EqOn (f ∘ g) h s) (hs : UniqueDiffWithinAt 𝕜 s y) (hy : y ∈ s)
+    (hCinv : C.IsInvertible) (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 F) :
+    A.IsInvertible := by
+  have hcomp : B ∘L A = C := hs.eq (hB.comp y hA hgs) (hC.congr (fun _ hz ↦ heq hz) (heq hy))
+  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 fun v w hvw ↦ ?_
+  apply hCinv.injective
+  rw [← hcomp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hvw]
 
 /-- A map of a finite-dimensional space to itself is differentiable wherever the determinant of
 its totalized derivative does not vanish: where the map is not differentiable its derivative is

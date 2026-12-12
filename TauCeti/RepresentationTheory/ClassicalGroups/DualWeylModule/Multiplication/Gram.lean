@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
 import Mathlib.Analysis.Complex.Basic
 import TauCeti.Data.Matrix.DotProduct
@@ -27,6 +27,9 @@ bideterminant combination with coefficients `G_κ *ᵥ w`, and
   `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_le_mul_of_sum_bideterminant_eq`:
   over `ℂ`, if vectors `ξ, η, ζ` satisfy `(G_μ *ᵥ ξ ⊗ G_{μ'} *ᵥ η) ᵥ* C = G_ν *ᵥ ζ`
   (equivalently `P_ν(ζ) = P_μ(ξ) * P_{μ'}(η)`), then `‖ζ‖²_G ≤ ‖ξ‖²_G * ‖η‖²_G`.
+* `TauCeti.DualWeylModule.gramPoly_eq_mul_of_mulMatrix_mulVec_eq`: over every commutative ring, if
+  `C *ᵥ ζ` is the pure tensor of `ξ` and `η`, then the Gram polynomial of `ζ` is the product of
+  those of `ξ` and `η`.
 
 ## Provenance
 
@@ -34,6 +37,10 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyri
 PBC), file `src/Lib/GLn/SchurModule/GramMatrix.lean` (`New.GL.comulMatrix_isometry` and
 `New.weylNormSq_le_mul_of_toPoly_eq`), formulated in the single-group semistandard-tableau model
 `TauCeti.DualWeylModule` and extended to arbitrary commutative rings for the Gram isometry.
+`TauCeti.DualWeylModule.gramPoly_eq_mul_of_mulMatrix_mulVec_eq` is ported from
+`New.GL.toPoly_eq_mul_of_comulMatrix_mulVec_eq` in `src/Lib/GLn/Branching/NormBound.lean` of
+leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis,
+Apache 2.0) at commit `bc0e48a9c6`, here without the hypothesis that the ring is an infinite domain.
 -/
 
 public section
@@ -134,5 +141,19 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_sum_bideterminant_eq
   have hsum := (sum_vecMul_mulMatrix_smul_bideterminant h hν
     (gramMatrix ℂ N μ *ᵥ ξ) (gramMatrix ℂ N μ' *ᵥ η)).trans hpoly.symm
   exact funext fun U ↦ (linearIndependent_bideterminant_ssytFilling ℂ N ν hν).eq_coords_of_eq hsum U
+
+/-- If the multiplication matrix sends `ζ` to the pure tensor of `ξ` and `η`, the Gram polynomial
+of `ζ` is the product of those of `ξ` and `η`. -/
+theorem gramPoly_eq_mul_of_mulMatrix_mulVec_eq (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
+    (hν : ν.colLen 0 ≤ n) {ζ : BoundedSSYT N ν → R} {ξ : BoundedSSYT N μ → R}
+    {η : BoundedSSYT N μ' → R} (hζ : mulMatrix R N h *ᵥ ζ = fun p ↦ ξ p.1 * η p.2) :
+    gramPoly R N ν hν ζ =
+      gramPoly R N μ ((YoungDiagram.colLen_le_of_rowLen_eq_add_left h 0).trans hν) ξ *
+        gramPoly R N μ' ((YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0).trans hν) η := by
+  have hG : gramMatrix R N ν *ᵥ ζ =
+      (fun p ↦ (gramMatrix R N μ *ᵥ ξ) p.1 * (gramMatrix R N μ' *ᵥ η) p.2) ᵥ* mulMatrix R N h := by
+    rw [← transpose_mulMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mulMatrix h,
+      ← mulVec_mulVec, ← mulVec_mulVec, hζ, kronecker_mulVec_mul, mulVec_transpose]
+  rw [gramPoly_apply, gramPoly_apply, gramPoly_apply, hG, sum_vecMul_mulMatrix_smul_bideterminant]
 
 end TauCeti.DualWeylModule

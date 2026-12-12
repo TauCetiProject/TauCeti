@@ -146,6 +146,18 @@ theorem linearHomotopy_of_eq_one {β : ℝ → ℝ} {z : ℝ × ℝ} (h : β z.1
     linearHomotopy β H₀ H₁ z x = H₁ z.2 x := by
   simp [linearHomotopy_def, h]
 
+/-- At a parameter `s` where the profile vanishes, the linear homotopy is the Hamiltonian `H₀`
+at every time `t`. -/
+theorem linearHomotopy_eq_left_of_eq_zero {β : ℝ → ℝ} {s : ℝ} (h : β s = 0) (t : ℝ) :
+    linearHomotopy β H₀ H₁ (s, t) = H₀ t :=
+  funext (linearHomotopy_of_eq_zero (z := (s, t)) h)
+
+/-- At a parameter `s` where the profile equals `1`, the linear homotopy is the Hamiltonian `H₁`
+at every time `t`. -/
+theorem linearHomotopy_eq_right_of_eq_one {β : ℝ → ℝ} {s : ℝ} (h : β s = 1) (t : ℝ) :
+    linearHomotopy β H₀ H₁ (s, t) = H₁ t :=
+  funext (linearHomotopy_of_eq_one (z := (s, t)) h)
+
 /-- The linear homotopy of two time-dependent Hamiltonians which are `Cⁿ` at `(t, x)`, with a
 profile which is `Cⁿ` at `s`, is `Cⁿ` at `((s, t), x)`. -/
 theorem contDiffAt_uncurry_linearHomotopy [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞}
@@ -222,6 +234,15 @@ theorem continuationHomotopy_self (H : ℝ → V → ℝ) :
     continuationHomotopy H H = fun z ↦ H z.2 := by
   ext z x
   simp [continuationHomotopy_def]
+
+/-- The continuation homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²` is the quadratic Hamiltonian
+of the coefficient `a + β(s) (b - a)`. -/
+theorem continuationHomotopy_div_two_mul_norm_sq [Norm V] (a b : ℝ) :
+    continuationHomotopy (fun (_ : ℝ) (y : V) ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2) =
+      fun z y ↦ (a + smoothTransition z.1 * (b - a)) / 2 * ‖y‖ ^ 2 := by
+  funext z y
+  rw [continuationHomotopy_def]
+  ring
 
 /-- The continuation homotopy is `H₀` for `s ≤ 0`. -/
 @[simp]

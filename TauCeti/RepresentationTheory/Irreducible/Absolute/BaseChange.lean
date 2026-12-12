@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
+import TauCeti.LinearAlgebra.Matrix.Spanning
 
 /-!
 # Absolute irreducibility under extension of scalars
@@ -45,18 +46,12 @@ private theorem span_range_baseChange_eq_top_iff {ι : Type*} [Fintype ι] [Deci
     Submodule.span L (Set.range (baseChange L ρ)) = ⊤ ↔
       Submodule.span L (Set.range fun g ↦ algebraMap A L ∘ fun ij : ι × ι ↦
         LinearMap.toMatrix b b (ρ g) ij.1 ij.2) = ⊤ := by
-  -- Coordinates on `End_L(L ⊗ V)` in the basis extended from `b`.
-  let Ψ : Module.End L (L ⊗[A] V) ≃ₗ[L] (ι × ι → L) :=
-    (LinearMap.toMatrix (Algebra.TensorProduct.basis L b) (Algebra.TensorProduct.basis L b)).trans
-      ((Matrix.ofLinearEquiv L).symm.trans (LinearEquiv.curry L L ι ι).symm)
-  have hΨ : (Set.range fun g ↦ algebraMap A L ∘ fun ij : ι × ι ↦
-      LinearMap.toMatrix b b (ρ g) ij.1 ij.2) = Ψ.toLinearMap '' Set.range (baseChange L ρ) := by
-    rw [← Set.range_comp]
-    congr 1
-    funext g
-    ext ⟨i, j⟩
-    simp [Ψ, LinearMap.toMatrix_baseChange]
-  rw [hΨ, Submodule.span_image, Submodule.map_eq_top_iff]
+  -- Matrices on `End_L(L ⊗ V)` in the basis extended from `b`.
+  let M := LinearMap.toMatrix (Algebra.TensorProduct.basis L b) (Algebra.TensorProduct.basis L b)
+  rw [← Submodule.map_eq_top_iff (e := M), ← Submodule.span_image, ← Set.range_comp,
+    Matrix.span_range_eq_top_iff_span_range_uncurry]
+  refine Eq.congr_left (congrArg _ (congrArg Set.range (funext fun g ↦ funext fun ij ↦ ?_)))
+  simp [M, LinearMap.toMatrix_baseChange]
 
 /-- **Absolute irreducibility spreads from one fibre to the generic fibre.** For a representation
 of a monoid on a finite free module over a commutative ring `A`, if the fibre over some field `k`

@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Determinant.Basic
+import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
@@ -74,6 +76,10 @@ sign appears: that is the dual Pieri rule.
   `TauCeti.sum_sign_smul_prod_X_pow_card_lt_eq_prod`: the signed sum over the permutations
   preserving the fibers of a map `f` is the product of the alternants of the fibers, and so, for
   the exponents `#{b | f b = f a ∧ l b < l a}`, the Vandermonde product within the fibers.
+* `TauCeti.aeval_pow_alternant`: at the geometric progression `1, q, …, q ^ (n - 1)` the
+  alternant `a_α` is the Vandermonde product `∏_{i < j < n} (q ^ α_j - q ^ α_i)`.
+* `TauCeti.sum_sign_smul_prod_pow_eq_prod_det` and `TauCeti.sum_sign_smul_prod_pow_card_lt_eq_prod`:
+  the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -368,6 +374,29 @@ theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   simp only [← h_map, Finset.prod_map, Function.Embedding.coe_subtype]
 
+/-- **The fiber factorization at a point.** For any `x : σ → R`, the signed sum over the
+permutations preserving the fibers of `f` of `∏ a, x (w a) ^ e a` is the product over the fibers
+of `f` of the determinants `det (x i ^ e j)` of the fibers. -/
+theorem sum_sign_smul_prod_pow_eq_prod_det {ι : Type*} [DecidableEq ι] (f : σ → ι) (e : σ → ℕ)
+    (x : σ → R) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)), Perm.sign w • ∏ a, x (w a) ^ e a =
+      ∏ k ∈ univ.image f, (Matrix.of fun i j : {a // f a = k} ↦ x i ^ e j).det := by
+  simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, eval_X, eval_rename,
+    eval_alternant, Function.comp_apply] using
+    congrArg (eval x) (sum_sign_smul_prod_X_pow_eq_prod_rename_alternant (R := R) f e)
+
+/-- **The denominator formula within the fibers at a point.** For `l` injective on each fiber of
+`f` and `x : σ → R`, the signed sum over the permutations preserving the fibers of
+`∏ a, x (w a) ^ #{b | f b = f a ∧ l b < l a}` is `∏ (x a - x b)` over the pairs in a common fiber
+with `l b < l a`. -/
+theorem sum_sign_smul_prod_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] [LinearOrder β]
+    (f : σ → ι) {l : σ → β} (hl : ∀ a b, f a = f b → l a = l b → a = b) (x : σ → R) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+        Perm.sign w • ∏ a, x (w a) ^ #{b | f b = f a ∧ l b < l a} =
+      ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (x a - x b) := by
+  simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, map_sub, eval_X] using
+    congrArg (eval x) (sum_sign_smul_prod_X_pow_card_lt_eq_prod (R := R) f hl)
+
 /-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
 theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
     alternant (Fin n) R (fun i => (Fin.rev i).val) =
@@ -398,6 +427,22 @@ theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
     exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
   · intro x _
     rfl
+
+/-- **An alternant at a geometric progression.** Evaluating `a_α` at `1, q, …, q ^ (n - 1)`, in any
+`R`-algebra, gives the determinant `det ((q ^ α_j) ^ i)`, the transposed Vandermonde determinant of
+the powers `q ^ α_j`: `a_α(1, q, …, q ^ (n - 1)) = ∏_{i < j < n} (q ^ α_j - q ^ α_i)`. -/
+theorem aeval_pow_alternant {n : ℕ} {A : Type*} [CommRing A] [Algebra R A] (q : A)
+    (α : ℕ → ℕ) :
+    aeval (fun i : Fin n => q ^ (i : ℕ)) (alternant (Fin n) R fun j => α j) =
+      ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, (q ^ α j - q ^ α i) := by
+  rw [← aeval_map_algebraMap A, map_alternant, aeval_eq_eval, eval_alternant,
+    ← Matrix.det_transpose]
+  have hmat : Matrix.transpose (Matrix.of fun i j : Fin n => (q ^ (i : ℕ)) ^ α j) =
+      Matrix.vandermonde fun j : Fin n => q ^ α j := by
+    ext i j
+    simp [Matrix.vandermonde_apply, ← pow_mul, mul_comm]
+  rw [hmat, Matrix.det_vandermonde,
+    Fin.prod_prod_Ioi_eq_prod_range_prod_Ico n fun i j => q ^ α j - q ^ α i]
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

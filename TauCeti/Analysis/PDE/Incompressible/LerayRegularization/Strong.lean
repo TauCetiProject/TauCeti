@@ -145,7 +145,7 @@ theorem two_mul_abs_inner_lerayConvection_le_of_finrank_eq_two (hE : finrank ℝ
     (eLpNorm_lerayVelocityL_apply_le ρ _ (by norm_num)).trans
       (mul_le_of_le_one_left (by positivity) hρ)
   have hbm : MemLp (lerayVelocityL ρ (toLpL E 2 volume w : Lp E 2 (volume : Measure E))) 4
-      volume := hb4.trans_lt hu4.lt_top
+      volume := (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).2 (hb4.trans_lt hu4.lt_top)
   have key := two_mul_abs_integral_inner_apply_le_of_finrank_eq_two hE hν hu hUV (Lp.memLp _) hV2
     hbm (stdOrthonormalBasis ℝ E)
   rw [eLpNorm_congr_ae (htr _), ← Lp.norm_def, ← Lp.norm_def (weakFDerivL E 2 volume w)] at key
@@ -388,14 +388,15 @@ private theorem energy_le (hE : finrank ℝ E = 2) (hν : 0 < ν) (hρ : eLpNorm
   have hβy := ((((integrableOn_Icc_iff_integrableOn_Ioo).2
     ((integrable_gradientForm_comp h).const_mul (256 / ν ^ 3 * (‖w a‖ + ∫ s in a..b, ‖f s‖) ^ 2))
     ).mul_continuousOn hy isCompact_Icc).mono_set Ioo_subset_Icc_self)
+  have ha : a ∈ Icc a b := left_mem_Icc.2 (ht.1.trans ht.2)
   have h1 : IntervalIntegrable (fun r ↦ ⟪solenoidalProjection volume
       (f r - lerayConvection ρ (u r)) - d r, d r⟫_ℝ) volume a t :=
-    intervalIntegrable_of_integrable_restrict_Ioo ((hP.sub hd).integrable_inner hd) ht
+    intervalIntegrable_of_integrable_restrict_Ioo ((hP.sub hd).integrable_inner hd) ha ht
   have h2 : IntervalIntegrable (fun r ↦ ‖ν⁻¹ • ((d r : Lp E 2 (volume : Measure E)) -
       lerayProjection volume (f r - lerayConvection ρ (u r)))‖ ^ 2) volume a t :=
-    intervalIntegrable_of_integrable_restrict_Ioo hL.norm.integrable_sq ht
-  have h3 := intervalIntegrable_of_integrable_restrict_Ioo hf.norm.integrable_sq ht
-  have h4 := intervalIntegrable_of_integrable_restrict_Ioo hβy ht
+    intervalIntegrable_of_integrable_restrict_Ioo hL.norm.integrable_sq ha ht
+  have h3 := intervalIntegrable_of_integrable_restrict_Ioo hf.norm.integrable_sq ha ht
+  have h4 := intervalIntegrable_of_integrable_restrict_Ioo hβy ha ht
   have hint := intervalIntegral.integral_mono_ae_restrict ht.1
     ((h1.const_mul 2).add (h2.const_mul (ν ^ 2))) ((h3.const_mul 2).add h4)
     (ae_restrict_of_ae_restrict_of_subset (Icc_subset_Icc_right ht.2)

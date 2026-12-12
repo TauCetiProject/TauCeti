@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
 public import TauCeti.AlgebraicGeometry.PicardFunctor.DegreeComponent
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.GrpObj
 
 /-!
@@ -53,6 +54,8 @@ For a smooth proper geometrically connected family of curves `f`:
   `TauCeti.AlgebraicGeometry.exists_comp_picardComponentι_eq_iff`: a point of the Picard scheme
   factors through `picardComponentι f d` exactly when its class has degree `d`;
 * the instance `CommGrpObj (picardComponent f 0)`: the group law of `Pic⁰_{X/S}`;
+* `TauCeti.AlgebraicGeometry.picardComponentZeroHomMulEquiv`: the sections of `Pic⁰_{X/S}` over
+  `T` form the group of sections over `T` of the degree-zero Picard sheaf;
 * the instance `ModObj (picardComponent f 0) (picardComponent f d)`: the action on `Picᵈ_{X/S}`;
 * `TauCeti.AlgebraicGeometry.isTorsor_picardComponent`: `Picᵈ_{X/S}` is a `Pic⁰_{X/S}`-torsor;
 * the instance `TauCeti.AlgebraicGeometry.isIso_leftSMul_picardComponent`: the action is simply
@@ -241,6 +244,24 @@ lemma picardComponentZeroMulRepresentableBy_homEquiv' {T : Over S}
         ((picardComponentRepresentableBy f 0).homEquiv φ)) :=
   (rfl)
 
+/-- The representing bijection of `picardComponentZeroMulRepresentableBy f` as an isomorphism of
+groups: sections of `Pic⁰_{X/S}` multiply as the sections of the degree-zero Picard sheaf that
+they represent. -/
+def picardComponentZeroHomMulEquiv (T : Over S) :
+    (T ⟶ picardComponent f 0) ≃*
+      AddCommGrpCat.toCommGrp.obj ((relativePicardDegreeZeroFppfSheaf f).obj.obj (op T)) :=
+  Functor.RepresentableBy.homMulEquiv
+    (F := ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ AddCommGrpCat.toCommGrp) ⋙
+      forget₂ CommGrpCat GrpCat) (picardComponentZeroMulRepresentableBy f) T
+
+/-- `picardComponentZeroHomMulEquiv` is the representing bijection of
+`picardComponentZeroMulRepresentableBy f`. -/
+@[simp]
+lemma picardComponentZeroHomMulEquiv_apply {T : Over S} (φ : T ⟶ picardComponent f 0) :
+    picardComponentZeroHomMulEquiv f T φ =
+      (picardComponentZeroMulRepresentableBy f).homEquiv' φ :=
+  Functor.RepresentableBy.homMulEquiv_apply _ φ
+
 -- The lemmas below about `(picardComponentRepresentableBy f d).homEquiv` are not `@[simp]`: `simp`
 -- rewrites the type of the sections of `Picᵈ_{X/S}` by `Subfunctor.toFunctor_obj` and
 -- `Functor.comp_obj`, after which their left-hand sides no longer match.
@@ -258,13 +279,7 @@ theorem picardComponentRepresentableBy_homEquiv_val {T : Over S}
 /-- The unit section of `Pic⁰_{X/S}` represents the trivial class. -/
 theorem picardComponentRepresentableBy_homEquiv_one_val (T : Over S) :
     ((picardComponentRepresentableBy f 0).homEquiv (1 : T ⟶ picardComponent f 0)).val = 0 := by
-  have h : (picardComponentZeroMulRepresentableBy f).homEquiv' (1 : T ⟶ picardComponent f 0) =
-      1 := by
-    -- `MonObj.ofRepresentableBy_one` states the unit through the representation of the sheaf
-    -- composed with `forget₂`, so `Equiv.apply_symm_apply` only applies up to defeq.
-    rw [Hom.one_def, MonObj.ofRepresentableBy_one, Functor.RepresentableBy.homEquiv'_comp]
-    exact (congrArg _ (Equiv.apply_symm_apply _ _)).trans (map_one _)
-  rw [picardComponentRepresentableBy_homEquiv_val, h]
+  rw [picardComponentRepresentableBy_homEquiv_val, ← picardComponentZeroHomMulEquiv_apply, map_one]
   exact map_zero _
 
 /-- The product of two sections of `Pic⁰_{X/S}` represents the sum of their classes, that is, the
@@ -274,17 +289,8 @@ theorem picardComponentRepresentableBy_homEquiv_mul_val {T : Over S}
     ((picardComponentRepresentableBy f 0).homEquiv (φ * ψ)).val =
       ((picardComponentRepresentableBy f 0).homEquiv φ).val +
         ((picardComponentRepresentableBy f 0).homEquiv ψ).val := by
-  let e := picardComponentZeroMulRepresentableBy f
-  have h : e.homEquiv' (φ * ψ) = e.homEquiv' φ * e.homEquiv' ψ := by
-    -- As for the unit, `MonObj.ofRepresentableBy_mul` states the product through the
-    -- representation composed with `forget₂`, so the rewrites only apply up to defeq.
-    rw [Hom.mul_def, MonObj.ofRepresentableBy_mul, Functor.RepresentableBy.homEquiv'_comp]
-    refine (congrArg _ (Equiv.apply_symm_apply _ _)).trans ?_
-    rw [map_mul]
-    exact congrArg₂ (· * ·) ((e.homEquiv'_comp _ _).symm.trans (congrArg _ (lift_fst φ ψ)))
-      ((e.homEquiv'_comp _ _).symm.trans (congrArg _ (lift_snd φ ψ)))
-  rw [picardComponentRepresentableBy_homEquiv_val, picardComponentRepresentableBy_homEquiv_val,
-    picardComponentRepresentableBy_homEquiv_val, h]
+  simp only [picardComponentRepresentableBy_homEquiv_val, ← picardComponentZeroHomMulEquiv_apply,
+    map_mul]
   exact map_add _ _ _
 
 /-- The inverse of a section of `Pic⁰_{X/S}` represents the negative of its class. -/

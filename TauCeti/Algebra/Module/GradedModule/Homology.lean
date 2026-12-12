@@ -39,6 +39,14 @@ its shift by `-s` (`TauCeti.InternalGrading.isHomogeneous_quotientHomologyProdEq
 degree-`p` piece of the larger quotient is the product of the degree-`p` and degree-`(p - s)`
 pieces of the smaller one (`TauCeti.InternalGrading.quotientHomologyProdPieceEquiv`).
 
+The grading of homology is compatible with the operations on graded complexes: a homogeneous chain
+isomorphism induces a homogeneous isomorphism on homology
+(`TauCeti.InternalGrading.isHomogeneous_homologyEquiv`), the homology of a product `d × e` is
+graded componentwise (`TauCeti.InternalGrading.isHomogeneous_homologyProdEquiv`), so that its
+degree-`p` piece is the product of the degree-`p` pieces of the homologies of `d` and `e`
+(`TauCeti.InternalGrading.homologyProdPieceEquiv`), and shifting the grading of a complex shifts
+that of its homology (`TauCeti.InternalGrading.homology_shift`).
+
 ## Main definitions
 
 * `TauCeti.InternalGrading.homology`: the grading of the homology of a homogeneous endomorphism.
@@ -46,6 +54,8 @@ pieces of the smaller one (`TauCeti.InternalGrading.quotientHomologyProdPieceEqu
   induced on a quotient by a homogeneous stable submodule.
 * `TauCeti.InternalGrading.quotientHomologyProdPieceEquiv`: the splitting along a homogeneous
   homotopy of degree `s`, restricted to the pieces `H_p × H_(p - s) ≃ H'_p`.
+* `TauCeti.InternalGrading.homologyProdPieceEquiv`: the degree-`p` piece of the homology of a
+  product as the product of the degree-`p` pieces.
 
 ## Main results
 
@@ -66,6 +76,12 @@ pieces of the smaller one (`TauCeti.InternalGrading.quotientHomologyProdPieceEqu
 * `TauCeti.InternalGrading.isHomogeneous_quotientHomologyProdEquiv`: the splitting along a
   homogeneous homotopy of degree `s` has degree zero from the product of the grading with its
   shift by `-s`.
+* `TauCeti.InternalGrading.isHomogeneous_homologyEquiv`: a homogeneous chain isomorphism induces a
+  homogeneous isomorphism on homology, of the same degree.
+* `TauCeti.InternalGrading.isHomogeneous_homologyProdEquiv`: the homology of a product is graded
+  componentwise.
+* `TauCeti.InternalGrading.homology_shift`: the homology of a shifted grading is the shifted
+  homology.
 -/
 
 public section
@@ -198,6 +214,107 @@ theorem isHomogeneous_homologyMap [Module S N] [IsScalarTower R S N] {e : N →�
     GM.homologyMap_mem_homology_piece GN hdG heG hd he hf (fun _ _ hx => hfG.map_mem hx) hy
 
 end HomologyMap
+
+section HomologyEquiv
+
+variable {N : Type*} [Ring R] [Ring S] [SMul R S]
+  [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+  (GM : InternalGrading R M ι) (GN : InternalGrading R N ι) {r r' : ι}
+  {d : M →ₗ[S] M} {e : N →ₗ[S] N} (hdG : LinearMap.IsHomogeneous d GM.piece GM.piece r)
+  (heG : LinearMap.IsHomogeneous e GN.piece GN.piece r') (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+
+/-- **A homogeneous chain isomorphism induces a homogeneous isomorphism on homology**, of the same
+degree. -/
+theorem isHomogeneous_homologyEquiv {f : M ≃ₗ[S] N}
+    (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearMap) {a : ι}
+    (hfG : LinearMap.IsHomogeneous f.toLinearMap GM.piece GN.piece a) :
+    LinearMap.IsHomogeneous (f.homologyEquiv hd he hf).toLinearMap (GM.homology hdG hd).piece
+      (GN.homology heG he).piece a :=
+  LinearMap.isHomogeneous_def.2 fun _ _ hy => by
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_homologyEquiv]
+    exact (GM.isHomogeneous_homologyMap GN hdG hd heG he hf hfG).map_mem hy
+
+end HomologyEquiv
+
+section Product
+
+variable {N : Type*} [Ring R] [Ring S] [SMul R S]
+  [AddCommGroup M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+  (GM : InternalGrading R M ι) (GN : InternalGrading R N ι) {r : ι}
+  {d : M →ₗ[S] M} {e : N →ₗ[S] N} (hdG : LinearMap.IsHomogeneous d GM.piece GM.piece r)
+  (heG : LinearMap.IsHomogeneous e GN.piece GN.piece r) (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
+
+/-- **The homology of a product is graded componentwise.** The identification
+`LinearMap.homologyProdEquiv` of the homology of `d × e` with the product of the homologies of `d`
+and `e` has degree zero, for the product gradings. -/
+theorem isHomogeneous_homologyProdEquiv :
+    LinearMap.IsHomogeneous ((d.homologyProdEquiv e hd he).restrictScalars R).toLinearMap
+      ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
+        (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece
+      ((GM.homology hdG hd).prod (GN.homology heG he)).piece 0 :=
+  LinearMap.isHomogeneous_def.2 fun p y hy => by
+    obtain ⟨z, hzp, rfl⟩ := ((GM.prod GN).mem_homology_piece_iff _ _).1 hy
+    rw [prod_piece, Submodule.mem_prod] at hzp
+    rw [add_zero, prod_piece, Submodule.mem_prod, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.restrictScalars_apply, LinearMap.homologyπ_apply,
+      LinearMap.homologyProdEquiv_mk]
+    refine ⟨?_, ?_⟩
+    · simpa only [LinearMap.homologyπ_apply] using GM.homologyπ_mem_homology_piece hdG hd
+        (z := ⟨(z : M × N).1, congrArg Prod.fst (LinearMap.mem_ker.mp z.property)⟩) hzp.1
+    · simpa only [LinearMap.homologyπ_apply] using GN.homologyπ_mem_homology_piece heG he
+        (z := ⟨(z : M × N).2, congrArg Prod.snd (LinearMap.mem_ker.mp z.property)⟩) hzp.2
+
+/-- **The pieces of the homology of a product.** The degree-`p` piece of the homology of `d × e`
+is the product of the degree-`p` pieces of the homologies of `d` and `e`, by
+`LinearMap.homologyProdEquiv`. -/
+noncomputable def homologyProdPieceEquiv (p : ι) :
+    ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
+        (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p ≃ₗ[R]
+      (GM.homology hdG hd).piece p × (GN.homology heG he).piece p :=
+  (GM.isHomogeneous_homologyProdEquiv GN hdG heG hd he).pieceEquiv p ≪≫ₗ
+    LinearEquiv.ofEq _ _ (prod_piece _ _ p) ≪≫ₗ Submodule.prodEquiv _ _
+
+/-- The first component of `TauCeti.InternalGrading.homologyProdPieceEquiv` is that of
+`LinearMap.homologyProdEquiv`. -/
+@[simp]
+theorem coe_homologyProdPieceEquiv_apply_fst (p : ι)
+    (y : ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
+      (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p) :
+    ((GM.homologyProdPieceEquiv GN hdG heG hd he p y).1 : d.homology hd) =
+      (d.homologyProdEquiv e hd he y).1 := by
+  simp [homologyProdPieceEquiv]
+
+/-- The second component of `TauCeti.InternalGrading.homologyProdPieceEquiv` is that of
+`LinearMap.homologyProdEquiv`. -/
+@[simp]
+theorem coe_homologyProdPieceEquiv_apply_snd (p : ι)
+    (y : ((GM.prod GN).homology (prod_piece_eq GM GN ▸ hdG.prodMap heG)
+      (LinearMap.prodMap_comp_prodMap_eq_zero hd he)).piece p) :
+    ((GM.homologyProdPieceEquiv GN hdG heG hd he p y).2 : e.homology he) =
+      (d.homologyProdEquiv e hd he y).2 := by
+  simp [homologyProdPieceEquiv]
+
+end Product
+
+section Shift
+
+variable {ι : Type*} [DecidableEq ι] [AddCommGroup ι] [Ring R] [Ring S]
+  [AddCommGroup M] [Module R M] [Module S M]
+  {G : InternalGrading R M ι} {r : ι} {d : M →ₗ[S] M}
+
+variable [SMul R S] [IsScalarTower R S M] in
+/-- **Homology commutes with shifts**: the homology of `d` for the grading shifted by `c` is the
+shift by `c` of its homology for the original grading. -/
+theorem homology_shift (hdG : LinearMap.IsHomogeneous d G.piece G.piece r) (hd : d ∘ₗ d = 0)
+    (c : ι) :
+    (G.shift c).homology (LinearMap.isHomogeneous_shift_piece_iff.2 hdG) hd =
+      (G.homology hdG hd).shift c :=
+  InternalGrading.ext fun p => SetLike.ext fun y => by
+    rw [shift_piece, mem_homology_piece_iff, mem_homology_piece_iff, shift_piece]
+
+end Shift
 
 section QuotientHomology
 

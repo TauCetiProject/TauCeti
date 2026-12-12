@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
 /-!
 # Specific limits for real sequences
@@ -14,12 +15,19 @@ import Mathlib.Algebra.Order.Floor.Semifield
 This module extends `Mathlib.Analysis.SpecificLimits.Basic` with asymptotic divergence for real
 sequences under eventual multiplicative step growth, with the comparison of two geometric
 sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
-below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞`
-of a power series whose coefficients are nonnegative from some index `m` onward and whose
-coefficient at `m` is positive, and with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along
-Euclidean division `n / m`.
+below, with the summability of `ρ^(n²) / (1 - ρ)^n` for `0 ≤ ρ < 1`, with the eventual bound
+`θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞` of a power series whose
+coefficients are nonnegative from some index `m` onward and whose coefficient at `m` is
+positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Euclidean division
+`n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
+`aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
+large `i`, with series dominated by a geometric sequence `b / x ^ e`, and with the stability of a
+limit under the correction `d / (n + 1)`.
 
 ## Main results
+
+* `TauCeti.eventually_natCast_lt_two_mul`: a natural sequence asymptotic to its index is
+  eventually less than twice the index.
 
 * `TauCeti.tendsto_atTop_of_eventually_geom_le`: if `1 < c`, `c * v m ≤ v (m + 1)` eventually,
   and `0 < v m` frequently, then `v n → +∞`.
@@ -29,6 +37,7 @@ Euclidean division `n / m`.
   `y ^ n ≤ x ^ n + z ^ n`.
 * `TauCeti.summable_ite_le_zpow`: for `0 < ρ < 1`, `n ↦ ρ ^ n` on `n ≥ N` (and `0` below) is
   summable over `ℤ`.
+* `TauCeti.summable_pow_sq_div_one_sub_pow`: for `0 ≤ ρ < 1`, `ρ^(n²) / (1 - ρ)^n` is summable.
 * `TauCeti.eventually_mul_inv_pow_le_inv_add_one_pow`: for `θ < 1` and every `m`,
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
 * `TauCeti.eventually_pos_of_hasSum_mul_pow`: a real power series whose coefficients are
@@ -37,6 +46,17 @@ Euclidean division `n / m`.
   `MulActionWithZero ℝ M` action (given `[Zero M]`, `[MulActionWithZero ℝ M]`,
   `[TopologicalSpace M]`, and `[ContinuousSMul ℝ M]`), if `(n : ℝ)⁻¹ • u n → c`, then
   `(n : ℝ)⁻¹ • u (n / m) → (m : ℝ)⁻¹ • c` for every `m : ℕ`.
+* `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
+  and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
+  arbitrarily large `i`.
+* `TauCeti.summable_of_le_div_pow`: a nonnegative series with terms at most `b / x ^ e`, where
+  `1 < x`, is summable.
+* `TauCeti.tsum_nat_add_le_of_le_div_pow`: its tail from `n` is at most
+  `(1 - x⁻¹)⁻¹ b / x ^ n`.
+* `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+
+The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
+<https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
 -/
 
 public section
@@ -44,6 +64,13 @@ public section
 open Filter
 
 namespace TauCeti
+
+/-- A sequence of natural numbers asymptotic to `l` is eventually less than `2 l`. -/
+theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
+    (hk : Tendsto (fun l ↦ (k l : ℝ) / l) atTop (nhds 1)) :
+    ∀ᶠ l : ℕ in atTop, (k l : ℝ) < 2 * l := by
+  filter_upwards [(tendsto_order.1 hk).2 2 one_lt_two, eventually_gt_atTop 0] with l h hl
+  exact (div_lt_iff₀ (Nat.cast_pos.2 hl)).1 h
 
 /-- If `1 < c`, `c * v m ≤ v (m + 1)` eventually, and `0 < v m` frequently, then `v n → +∞` as
 `n → ∞`. -/
@@ -98,6 +125,20 @@ theorem summable_ite_le_zpow (N : ℤ) {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ : ρ < 
   · refine summable_of_ne_finset_zero (s := Finset.range (-N).toNat) fun k hk ↦ ?_
     rw [Finset.mem_range, not_lt] at hk
     exact ite_eq_right_iff.2 fun h ↦ absurd h (by omega)
+
+/-- The sequence `ρ^(n²) / (1 - ρ)^n` is summable for `0 ≤ ρ < 1`: its `n`-th term is
+`(ρ^n / (1 - ρ))^n`, eventually at most `2⁻ⁿ`. -/
+theorem summable_pow_sq_div_one_sub_pow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ : ρ < 1) :
+    Summable fun n : ℕ ↦ ρ ^ (n ^ 2) / (1 - ρ) ^ n := by
+  have h₁ : 0 < 1 - ρ := by linarith
+  have hlim : Tendsto (fun n : ℕ ↦ ρ ^ n / (1 - ρ)) atTop (nhds 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hρ₀ hρ).div_const (1 - ρ)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 ((tendsto_order.1 hlim).2 (1 / 2) (by norm_num))
+  refine (summable_nat_add_iff N).mp <| ((summable_nat_add_iff N).mpr
+    (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num))).of_nonneg_of_le
+    (fun n ↦ div_nonneg (pow_nonneg hρ₀ _) (pow_nonneg h₁.le _)) fun n ↦ ?_
+  rw [sq, pow_mul, ← div_pow]
+  exact pow_le_pow_left₀ (div_nonneg (pow_nonneg hρ₀ _) h₁.le) (hN _ (Nat.le_add_left N n)).le _
 
 /-- For `θ < 1` and every exponent `m`, `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`, since
 `(k / (k + 1))ᵐ → 1`. -/
@@ -176,5 +217,55 @@ theorem tendsto_inv_smul_natDiv {M : Type*} [Zero M] [MulActionWithZero ℝ M]
   rw [smul_smul]
   congr 1
   field_simp
+
+/-- A real sequence eventually satisfying `a (i + 1) ≤ q a i + c` with `0 ≤ q < 1` has
+`limsup a ≤ c / (1 - q)` if some real `L` satisfies `L ≤ a i` for arbitrarily large `i`. -/
+theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
+    (ha : atTop.IsCoboundedUnder (· ≤ ·) a) {q c : ℝ} (hq : 0 ≤ q) (hq' : q < 1)
+    (h : ∀ᶠ i in atTop, a (i + 1) ≤ q * a i + c) :
+    limsup a atTop ≤ c / (1 - q) := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 h
+  have hbound (i : ℕ) : a (N + i) ≤ arithGeom q c (a N) i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      calc a (N + (i + 1)) ≤ q * a (N + i) + c := by
+            simpa only [Nat.add_assoc] using hN (N + i) (Nat.le_add_right _ _)
+        _ ≤ q * arithGeom q c (a N) i + c := by gcongr
+        _ = arithGeom q c (a N) (i + 1) := (arithGeom_succ i).symm
+  have hlim := (tendsto_arithGeom_nhds_of_lt_one (b := c) (u₀ := a N) hq hq').comp
+    (tendsto_sub_atTop_nat N)
+  have hcmp : ∀ᶠ i in atTop, a i ≤ arithGeom q c (a N) (i - N) := by
+    filter_upwards [eventually_ge_atTop N] with i hNi
+    simpa only [Nat.add_sub_of_le hNi] using hbound (i - N)
+  exact (limsup_le_limsup hcmp ha hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
+
+/-- A nonnegative series whose terms are at most `b / x ^ e`, where `x > 1`, is summable. -/
+theorem summable_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ} (ht : ∀ e, 0 ≤ t e)
+    (htb : ∀ e, t e ≤ b / x ^ e) : Summable t :=
+  ((summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hx)).mul_left
+    b).of_nonneg_of_le ht fun e ↦ by simpa [div_eq_mul_inv] using htb e
+
+/-- If the terms of a nonnegative series are at most `b / x ^ e`, where `x > 1`, then its tail
+from `n` adds up to at most `(1 - x⁻¹)⁻¹ b / x ^ n`. -/
+theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ}
+    (ht : ∀ e, 0 ≤ t e) (htb : ∀ e, t e ≤ b / x ^ e) (n : ℕ) :
+    ∑' e, t (e + n) ≤ (1 - x⁻¹)⁻¹ * b / x ^ n := by
+  have hx' : x⁻¹ < 1 := inv_lt_one_of_one_lt₀ hx
+  have h_geom (e : ℕ) : t (e + n) ≤ b / x ^ n * x⁻¹ ^ e :=
+    (htb _).trans_eq <| by rw [pow_add, inv_pow, mul_comm, ← div_div, div_eq_mul_inv _ (x ^ e)]
+  calc ∑' e, t (e + n) ≤ ∑' e, b / x ^ n * x⁻¹ ^ e :=
+        ((summable_nat_add_iff n).2 (summable_of_le_div_pow hx ht htb)).tsum_le_tsum
+          h_geom ((summable_geometric_of_lt_one (by positivity) hx').mul_left _)
+    _ = (1 - x⁻¹)⁻¹ * b / x ^ n := by
+        rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx']; ring
+
+/-- A sequence keeps its limit after the correction `d / (n + 1)` is added. -/
+theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSemiring 𝕜]
+    [CharZero 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜] [ContinuousMul 𝕜] [ContinuousAdd 𝕜]
+    {r : ℕ → 𝕜} {t : 𝕜} (hr : Tendsto r atTop (nhds t)) (d : 𝕜) :
+    Tendsto (fun n : ℕ ↦ r n + d / ((n + 1 : ℕ) : 𝕜)) atTop (nhds t) := by
+  simpa only [add_zero, Function.comp_def] using
+    hr.add ((tendsto_const_div_atTop_nhds_zero_nat d).comp (tendsto_add_atTop_nat 1))
 
 end TauCeti

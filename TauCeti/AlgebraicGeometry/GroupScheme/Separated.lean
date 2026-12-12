@@ -5,55 +5,87 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Separated group schemes
 
-A group scheme is separated whenever its identity section is a closed immersion.
+The identity section of a group scheme is always an immersion, and the group scheme is separated
+whenever it is a closed immersion.
 Translation by the tautological point carries the base change of the identity section to the
-relative diagonal. Over a base with at most one point, every section is closed, so every
-group scheme is separated. This includes spectra of fields and Artinian local rings.
-Neither finite type nor commutativity is needed.
+relative diagonal. The resulting pullback square identifies the diagonal with the inverse image
+of the identity section under `(x, y) ↦ y⁻¹x`. Over a base with at most one point, every section
+is closed, so every group scheme is separated. This includes spectra of fields and Artinian local
+rings. Neither finite type nor commutativity is needed.
 
 ## References
 
-* The Stacks Project, Tag 047J.
+* The Stacks Project, Tags 047J and 04R9.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj
+
+open scoped CategoryTheory.MonObj
+
+universe u
+
+namespace TauCeti.GroupScheme
+
+open _root_.AlgebraicGeometry
+
+/-- The diagonal of a group scheme is the pullback of the identity section along the morphism
+`(x, y) ↦ y⁻¹x`. -/
+theorem isPullback_diagonal_one {S : Scheme.{u}} (G : Over S) [GrpObj G] :
+    IsPullback (pullback.diagonal G.hom) G.hom
+      ((leftTranslationProd (𝟙 G)).inv ≫ fst G G).left η[G].left := by
+  let e : SplitEpi G.hom := ⟨η[G].left, Over.w η[G]⟩
+  let t := leftTranslationProd (𝟙 G)
+  have hsection : (lift (1 : G ⟶ G) (𝟙 G)).left = (e.pullback G.hom).section_ := by
+    apply e.eq_pullback_section
+    · simp [e, Hom.one_def]
+    · simp
+  have htranslate : lift (1 : G ⟶ G) (𝟙 G) ≫ t.hom = lift (𝟙 G) (𝟙 G) := by
+    simp [t, lift_comp_leftTranslationProd_hom]
+  have hdiag : (lift (𝟙 G) (𝟙 G)).left = pullback.diagonal G.hom := by
+    ext <;> simp
+  refine (e.isPullback_pullback_section G.hom).of_iso (Iso.refl _)
+    ((Over.forget S).mapIso t) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
+  · simp only [Functor.mapIso_hom, Over.forget_map, Iso.refl_hom, Category.id_comp]
+    rw [← hsection, ← Over.comp_left, htranslate, hdiag]
+  · simp
+  · simpa only [Functor.mapIso_hom, Over.forget_map, Iso.refl_hom, Category.comp_id,
+      ← Over.fst_left, ← Over.comp_left] using
+      congrArg Over.Hom.left (t.hom_inv_id_assoc (fst G G)).symm
+  · simp [e]
+
+end TauCeti.GroupScheme
 
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 
-universe u
+/-- The identity section of a group scheme is an immersion. -/
+instance isImmersion_one {S : Scheme.{u}} (G : Over S) [GrpObj G] : IsImmersion η[G].left :=
+  η[G].left.isImmersion_of_comp_eq_id (Over.w η[G])
+
+/-- The identity section of a separated group scheme is a closed immersion. -/
+instance isClosedImmersion_one_of_isSeparated {S : Scheme.{u}} (G : Over S) [GrpObj G]
+    [IsSeparated G.hom] : IsClosedImmersion η[G].left :=
+  η[G].left.isClosedImmersion_of_comp_eq_id (Over.w η[G])
 
 /-- A group scheme with closed identity section is separated over its base. -/
 theorem isSeparated_of_isClosedImmersion_one {S : Scheme.{u}} (G : Over S) [GrpObj G]
-    [IsClosedImmersion η[G].left] : IsSeparated G.hom := by
-  have hdiag : lift (𝟙 G) (𝟙 G) =
-      ((λ_ G).inv ≫ η[G] ▷ G) ≫ (leftTranslationProd (𝟙 G)).hom := by
-    ext <;> simp [leftTranslationProd_hom, MonObj.comp_mul, ← Hom.one_def]
-  have : IsClosedImmersion (η[G] ▷ G).left := by
-    have hP : MorphismProperty.IsMultiplicative
-        (@IsClosedImmersion : MorphismProperty Scheme.{u}) := inferInstance
-    have := hP.toContainsIdentities
-    have := hP.toIsStableUnderComposition
-    rw [Over.whiskerRight_left]
-    exact MorphismProperty.pullbackMap (P := (@IsClosedImmersion : MorphismProperty Scheme.{u}))
-      (inferInstanceAs (IsClosedImmersion η[G].left))
-      (MorphismProperty.id_mem _ _) (by simp) (by simp)
-  refine ⟨?_⟩
-  have hd : Limits.pullback.diagonal G.hom = (lift (𝟙 G) (𝟙 G)).left := by
-    ext <;> simp
-  rw [hd, hdiag, Over.comp_left, Over.comp_left]
-  infer_instance
+    [IsClosedImmersion η[G].left] : IsSeparated G.hom :=
+  ⟨MorphismProperty.of_isPullback (GroupScheme.isPullback_diagonal_one G).flip
+    (inferInstanceAs (IsClosedImmersion η[G].left))⟩
 
 /-- Every group scheme over a base with at most one point is separated,
 without finiteness assumptions. -/

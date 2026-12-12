@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.ParametricFDeriv
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
-public import Mathlib.Analysis.Normed.Operator.NormedSpace
+public import TauCeti.Analysis.Normed.Operator.NormedSpace
 public import TauCeti.Analysis.ODE.Gronwall.TwoSided
 
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -36,16 +36,7 @@ public noncomputable section
 open Set Filter ContinuousLinearMap
 open scoped Topology ContDiff
 
--- Cache canonical operator structures privately across the augmented-system induction.
-/-- The canonical normed group on an operator space. -/
-private local instance operatorGroup {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] :
-    NormedAddCommGroup (E →L[𝕜] F) := ContinuousLinearMap.toNormedAddCommGroup
-
-/-- The canonical scalar action on an operator space. -/
-private local instance operatorSpace {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] :
-    NormedSpace 𝕜 (E →L[𝕜] F) := ContinuousLinearMap.toNormedSpace
+attribute [local instance] TauCeti.OperatorNorm.operatorGroup TauCeti.OperatorNorm.operatorSpace
 
 namespace ContinuousLinearMap
 

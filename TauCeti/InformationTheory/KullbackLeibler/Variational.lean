@@ -37,6 +37,9 @@ both the coupling and the reference measure move.
 * `TauCeti.ofReal_integral_sub_integral_exp_sub_one_le_klDiv` and
   `TauCeti.ofReal_integral_sub_log_integral_exp_le_klDiv`: the variational lower bounds, for
   every integrable `f` with integrable `exp ∘ f`.
+* `TauCeti.integrable_of_integrable_exp_of_klDiv_ne_top`: a nonnegative function with an
+  exponential moment under `μ` is integrable under every probability measure of finite relative
+  entropy with respect to `μ`.
 * `TauCeti.integral_sub_integral_indicator_exp_sub_one_eq` and
   `TauCeti.ae_mul_sub_indicator_exp_sub_one_le_klFun`: for `μ ≪ ν`, the truncated objective as a
   single `ν`-integral against the density, and the pointwise Fenchel–Young bound on its integrand.
@@ -213,6 +216,49 @@ theorem ofReal_integral_sub_log_integral_exp_le_klDiv [IsProbabilityMeasure μ]
   rw [integral_sub hf (integrable_const _), integral_sub hef' (integrable_const _), hexp,
     integral_div, div_self hZ.ne']
   simp
+
+/-- **Finite relative entropy preserves integrability under an exponential moment.** If
+`exp f` is integrable with respect to a probability measure `μ`, then a function `f` that is
+almost everywhere nonnegative for a probability measure `ν` of finite relative entropy with
+respect to `μ` is `ν`-integrable. -/
+theorem integrable_of_integrable_exp_of_klDiv_ne_top [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {f : α → ℝ} (hf : 0 ≤ᵐ[ν] f)
+    (hef : Integrable (fun x ↦ exp (f x)) μ) (hν : klDiv ν μ ≠ ∞) : Integrable f ν := by
+  have hac : ν ≪ μ := (klDiv_ne_top_iff.1 hν).1
+  have hfμ : AEMeasurable f μ := by
+    simpa only [log_exp] using hef.aemeasurable.log
+  have hfν : AEMeasurable f ν := hfμ.mono_ac hac
+  -- By the Donsker–Varadhan inequality the truncations `min f n` have `ν`-integral at most
+  -- `B = D(ν ‖ μ) + log ∫ exp f ∂μ`; monotone convergence then bounds `∫⁻ f ∂ν`.
+  set B := (klDiv ν μ).toReal + log (∫ x, exp (f x) ∂μ)
+  have hin (n : ℕ) : Integrable (fun x ↦ min (f x) n) ν :=
+    .of_mem_Icc 0 n (hfν.min aemeasurable_const) <| by
+      filter_upwards [hf] with x hx using ⟨le_min hx n.cast_nonneg, min_le_right _ _⟩
+  have hbound (n : ℕ) : ∫ x, min (f x) n ∂ν ≤ B := by
+    have hen : Integrable (fun x ↦ exp (min (f x) n)) μ :=
+      hef.mono' (hfμ.min aemeasurable_const).exp.aestronglyMeasurable <| ae_of_all _ fun x ↦ by
+        rw [norm_of_nonneg (exp_nonneg _)]
+        exact exp_le_exp.2 (min_le_left _ _)
+    have h := (ENNReal.ofReal_le_iff_le_toReal hν).1
+      (ofReal_integral_sub_log_integral_exp_le_klDiv (hin n) hen)
+    have := log_le_log (integral_exp_pos hen)
+      (integral_mono hen hef fun x ↦ exp_le_exp.2 (min_le_left _ _))
+    linarith
+  have hconv := lintegral_tendsto_of_tendsto_of_monotone
+    (fun n ↦ (hin n).aemeasurable.ennreal_ofReal)
+    (ae_of_all _ fun x n m hnm ↦ ENNReal.ofReal_le_ofReal
+      (min_le_min_left _ (Nat.cast_le.2 hnm)))
+    (ae_of_all _ fun x ↦ ENNReal.continuous_ofReal.continuousAt.tendsto.comp <|
+      tendsto_const_nhds.congr' <| by
+        filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually
+          (eventually_ge_atTop (f x))] with n hn using (min_eq_left hn).symm)
+  have hb : ∫⁻ x, ENNReal.ofReal (f x) ∂ν ≤ ENNReal.ofReal B :=
+    le_of_tendsto hconv (Eventually.of_forall fun n ↦ by
+      rw [← ofReal_integral_eq_lintegral_ofReal (hin n) (by
+        filter_upwards [hf] with x hx using le_min hx n.cast_nonneg)]
+      exact ENNReal.ofReal_le_ofReal (hbound n))
+  exact ⟨hfν.aestronglyMeasurable,
+    (hasFiniteIntegral_iff_ofReal hf).2 (hb.trans_lt ENNReal.ofReal_lt_top)⟩
 
 /-- The **entropy inequality** for a set `s`: for finite measures and every real `t`,
 `t μ(s) - (exp t - 1) ν(s) ≤ klDiv μ ν`. A set of small `ν`-measure therefore has small

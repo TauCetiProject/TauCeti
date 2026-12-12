@@ -185,6 +185,30 @@ theorem nahmClearedMatrix_eq_smul {A : Matrix ι ι S} (hM : M.map (Int.cast) = 
       (d : S) • (diagonal (fun i ↦ 1 - y i ^ d) * A + diagonal fun i ↦ y i ^ d) := by
   rw [nahmClearedMatrix_eq, hM, Matrix.mul_smul, smul_add]
 
+omit [Fintype ι] in
+/-- The cleared matrix commutes with ring homomorphisms. -/
+@[simp]
+theorem map_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T] [RingHomClass F S T]
+    (f : F) (y : ι → S) :
+    (nahmClearedMatrix M d y).map f = nahmClearedMatrix M d (f ∘ y) := by
+  ext i j
+  simp [apply_ite f]
+
+/-- The determinant of the cleared matrix commutes with ring homomorphisms. -/
+theorem map_det_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T]
+    [RingHomClass F S T] (f : F) (y : ι → S) :
+    f (nahmClearedMatrix M d y).det = (nahmClearedMatrix M d (f ∘ y)).det := by
+  rw [← map_nahmClearedMatrix, ← RingHom.coe_coe f, RingHom.map_det, RingHom.mapMatrix_apply]
+
+/-- Evaluating the determinant of the cleared matrix of the variables at `y` gives the determinant
+of the cleared matrix of `y`. -/
+@[simp]
+theorem aeval_det_nahmClearedMatrix_X (y : ι → S) :
+    aeval y (nahmClearedMatrix M d (X : ι → MvPolynomial ι R)).det =
+      (nahmClearedMatrix M d y).det := by
+  rw [map_det_nahmClearedMatrix, Function.comp_def]
+  simp
+
 /-- `Xⱼ ∂Pᵢ/∂Xⱼ` as a polynomial identity: the Euler operator applied to the clearing polynomial
 `Pᵢ`. -/
 private theorem X_mul_pderiv_nahmClearingPolynomial (i j : ι) :

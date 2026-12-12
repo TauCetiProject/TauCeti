@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Commute.Defs
+public import Mathlib.Data.Set.Function
 
 /-!
 # Basic identities in groups
@@ -35,6 +36,8 @@ public import Mathlib.Algebra.Group.Commute.Defs
 * `Commute.apply_right_of_conj`: if `g` commutes with `h` and a map `T` takes `g * h * g⁻¹` to
   `g * T h * g⁻¹`, then `g` commutes with `T h`. So a map that commutes with conjugation maps
   every centralizer to itself.
+* `Set.MapsTo.mul_pow` and `Set.MapsTo.add_nsmul`: a set stable under right multiplication by `g`
+  (under adding `g`) is stable under right multiplication by `g ^ n` (under adding `n • g`).
 -/
 
 public section
@@ -156,3 +159,14 @@ theorem apply_right_of_conj {T : G → G} (hc : Commute g h)
   exact (commute_iff_eq _ _).2 hT.symm
 
 end Commute
+
+namespace Set
+
+/-- A set stable under right multiplication by `g` is stable under right multiplication by every
+power `g ^ n`. -/
+@[to_additive /-- A set stable under adding `g` is stable under adding every multiple `n • g`. -/]
+theorem MapsTo.mul_pow {M : Type*} [Monoid M] {s : Set M} {g : M} (hs : MapsTo (· * g) s s)
+    (n : ℕ) : MapsTo (· * g ^ n) s s := by
+  simpa only [mul_right_iterate] using hs.iterate n
+
+end Set

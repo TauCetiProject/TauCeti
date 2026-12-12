@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Uniform
+import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The levels of a breaking sequence of Floer cylinders in a closed manifold
@@ -53,6 +56,10 @@ many bubbling points.
   which is close to `x₀` because `u_k` converges to `x₀`. Likewise at the positive end
   (`tendstoUniformlyOn_atTop_of_floer_of_forall_tendstoUniformlyOn_atTop`).
 
+For a `C³` Hamiltonian whose one-periodic orbits are nondegenerate and structures `J_t` of period
+one, tamed by `ω` and `C²` in the charts of `M`, the remaining hypotheses on the data hold
+(`contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt`).
+
 Only the part of the domain between the levels matters: in the neck statements the `u_k` need
 only solve the Floer equation on `(σ_k, σ'_k) × ℝ`, and in the end statements on the half-cylinder
 beyond `σ_k`, so the statements apply as well to the ends of punctured domains read in their end
@@ -81,6 +88,44 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
+
+/-! ### The data of nondegenerate Floer cylinders -/
+
+omit [FiniteDimensional ℝ F] in
+/-- **The data of a nondegenerate Floer cylinder.** For a `C³` Hamiltonian `H` whose one-periodic
+orbits are all nondegenerate, and structures `J_t` of period one in `t`, tamed by `ω` and `C²` in
+the charts of `M`, the data `J_t` and `H_t dt` read on the cylinder are `C²` in the charts of `M`,
+the structures are uniformly tame through a `C¹` injection `e`, and the one-periodic orbits of `H`
+are isolated at `t = 0`. These are the hypotheses on the data of the matching conditions below. -/
+theorem contDiffOn_and_exists_pos_and_eventually_eq_of_isNondegenerateFixedPt
+    (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry H))
+    (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) (hJper : Periodic J 1)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (H t)) 0 1) (x 0)) :
+    (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ J z.2)
+      (univ ×ˢ (extChartAt I α).target)) ∧
+    (∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
+      (univ ×ˢ (extChartAt I α).target)) ∧
+    (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J t x v)) ∧
+    ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+      ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1,
+        x' 0 = y → x' = x := by
+  have hcyl (α : M) :=
+    hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
+      hH hJ α
+  -- The structures `J_t` are uniformly tame, by periodicity in `t`.
+  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos hJper
+    isCompact_univ (fun α _ ↦ (hJ α).continuousOn.mono fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    (fun t _ x _ ↦ hJt t x) he
+  -- Nondegenerate orbits are isolated.
+  have : T2Space M := .of_injective_continuous he_inj he.continuous
+  exact ⟨fun α ↦ (hcyl α).1, fun α ↦ (hcyl α).2, ⟨c, hc, fun t x v ↦ hJc t x (mem_univ x) v⟩,
+    fun x hx ↦ hω.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
+      (hH.of_le (by norm_num)) hx (hnd x hx)⟩
 
 /-! ### Two levels across a neck -/
 

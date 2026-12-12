@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.ChainComplex
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
 import TauCeti.Algebra.Category.ModuleCat.Basic
+import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Chain maps induced by simplicial maps
@@ -196,6 +197,20 @@ theorem val_eq_image_of_mem_support_tupleChain {g : Fin (n + 1) → ι} {c : Rea
     (hc : c ∈ (tupleChain R g).support) : c.val.val = Finset.univ.image g := by
   rw [Finsupp.mem_support_iff, tupleChain_apply] at hc
   exact (image_eq_of_det_incidence_ne_zero fun h ↦ hc (by rw [h, Int.cast_zero])).symm
+
+/-- If a vertex map `g` does not permute the vertices of a cell `c`, the chain of the image
+`[g v₀, ..., g vₙ]` of its increasing enumeration has no component along `c`. -/
+theorem tupleChain_comp_vertexEmbedding_apply_self_eq_zero (g : ι → ι) (c : RealizationCell K n)
+    (hg : ¬∃ π : Equiv.Perm (Fin (n + 1)), ∀ j, g (c.vertexEmbedding j) = c.vertexEmbedding (π j)) :
+    tupleChain R (g ∘ c.vertexEmbedding) c = 0 := by
+  by_contra h
+  have himage := val_eq_image_of_mem_support_tupleChain (Finsupp.mem_support_iff.2 h)
+  refine hg (c.vertexEmbedding.exists_perm_of_range_subset_image g ?_)
+  rintro _ ⟨j, rfl⟩
+  have hj := c.vertexEmbedding_mem j
+  rw [himage] at hj
+  obtain ⟨k, -, hk⟩ := Finset.mem_image.1 hj
+  exact ⟨_, ⟨k, rfl⟩, hk⟩
 
 /-- The integer matrix obtained by adjoining a column of ones to the incidence matrix of a
 tuple of `n + 2` vertices against an `n`-cell. Its Laplace expansion along the column of ones

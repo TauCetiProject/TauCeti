@@ -20,7 +20,10 @@ the fibre product over the base field, equipped with the componentwise group law
 and pairing operation exhibit this construction as the categorical binary product in
 `AbelianVariety K`. The dimension of a product is the sum of the dimensions of its factors
 (`TauCeti.AlgebraicGeometry.AbelianVariety.dim_prod`), since a product of smooth schemes of
-relative dimensions `m` and `n` is smooth of relative dimension `m + n`.
+relative dimensions `m` and `n` is smooth of relative dimension `m + n`. Accordingly the tangent
+space of a product at the identity has the sum of the dimensions of the tangent spaces of the
+factors (`TauCeti.AlgebraicGeometry.AbelianVariety.finrank_tangentSpace_prod`), and the trivial
+abelian variety has zero tangent space.
 
 The automorphism `prod.shearMulRight` of the self-product sends `(x, y)` to `(x, x + y)`,
 with inverse `(x, z) ↦ (x, z - x)`. It uses `prod.lift` and the pointwise group law on
@@ -31,6 +34,20 @@ computes the dimension of the categorical product as the sum of the dimensions o
 It uses `CategoryTheory.CartesianMonoidalCategory.piFinSuccIso` and the terminality of the trivial
 abelian variety. The power formula `TauCeti.AlgebraicGeometry.AbelianVariety.dim_piObj_const`
 specializes the sum to a constant family.
+
+For a finite family `f` of abelian varieties, the inclusion
+`TauCeti.AlgebraicGeometry.AbelianVariety.piι f j` of the `j`-th factor into `∏ᶜ f` is the
+identity on that factor and zero on the others. The composites of the projections with the
+inclusions multiply to the identity of the product
+(`TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp_piι`), for the pointwise group law,
+so a homomorphism out of the product is determined by its restrictions to the factors
+(`TauCeti.AlgebraicGeometry.AbelianVariety.piι_hom_ext`). Consequently a homomorphism
+`∏ᶜ f ⟶ ∏ᶜ g` between finite products is the same as its matrix of components `f j ⟶ g i`
+(`TauCeti.AlgebraicGeometry.AbelianVariety.piHomMulEquiv`), multiplicatively for the pointwise
+group laws. This is the multiplicative analogue of Mathlib's biproduct API for preadditive
+categories (`CategoryTheory.Limits.biproduct.ι`, `CategoryTheory.Limits.biproduct.total`,
+`CategoryTheory.Limits.biproduct.hom_ext'` and `CategoryTheory.Limits.biproduct.matrixEquiv`),
+with sums replaced by products for the pointwise group law.
 
 Powers of an abelian variety appear, for example, in the theorem of the cube and in the theory of
 duality and polarizations, none of which is formalized here. No external formalization is
@@ -113,6 +130,21 @@ lemma dim_prod (A B : AbelianVariety K) : (prod A B).dim = A.dim + B.dim := by
     (pullback.snd A.toOver.hom B.toOver.hom ≫ B.toOver.hom)
     (n := Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace)]
   norm_cast
+
+/-- The tangent space of a product has the sum of the dimensions of the factors. -/
+@[simp]
+lemma finrank_tangentSpace_prod (A B : AbelianVariety K) :
+    Module.finrank K (prod A B).TangentSpace =
+      Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace := by
+  have h := finrank_tangentSpace_eq_dim (prod A B)
+  rw [dim_prod, ← finrank_tangentSpace_eq_dim A, ← finrank_tangentSpace_eq_dim B] at h
+  exact_mod_cast h
+
+/-- The trivial abelian variety has zero tangent space, since it has dimension `0`. -/
+instance subsingleton_tangentSpace_trivial : Subsingleton (trivial K).TangentSpace := by
+  have h := finrank_tangentSpace_eq_dim (trivial K)
+  rw [dim_trivial] at h
+  exact Module.finrank_zero_iff.mp (by exact_mod_cast h)
 
 /-- The unit section of a product is the componentwise unit section. -/
 @[simp]
@@ -391,6 +423,127 @@ lemma dim_piObj_const (A : AbelianVariety K) (J : Type v) [Finite J] :
     (∏ᶜ fun _ : J ↦ A).dim = Nat.card J * A.dim := by
   let := Fintype.ofFinite J
   rw [dim_piObj, Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card, nsmul_eq_mul]
+
+/-! ### Inclusions of the factors of a finite product -/
+
+section Inclusion
+
+open scoped Hom
+
+variable {J : Type v} [Finite J] [DecidableEq J] (f : J → AbelianVariety K)
+
+/-- The inclusion of the `j`-th factor into the product `∏ᶜ f`: the identity on the `j`-th factor
+and zero on the others. -/
+def piι (j : J) : f j ⟶ ∏ᶜ f :=
+  Pi.lift (Pi.mulSingle (M := fun k ↦ f j ⟶ f k) j (𝟙 (f j)))
+
+/-- The component of the inclusion of the `j`-th factor at the `k`-th factor. -/
+@[reassoc (attr := simp)]
+lemma piι_π (j k : J) :
+    piι f j ≫ Pi.π f k = Pi.mulSingle (M := fun k ↦ f j ⟶ f k) j (𝟙 (f j)) k :=
+  Pi.lift_comp_π _ _
+
+/-- The inclusion of a factor followed by the projection to the same factor is the identity. -/
+@[reassoc]
+lemma piι_π_self (j : J) : piι f j ≫ Pi.π f j = 𝟙 (f j) := by
+  simp
+
+/-- The inclusion of a factor followed by the projection to another factor is zero. -/
+@[reassoc]
+lemma piι_π_of_ne {j k : J} (h : j ≠ k) : piι f j ≫ Pi.π f k = 1 := by
+  simp [Pi.mulSingle_eq_of_ne' h]
+
+end Inclusion
+
+section Total
+
+open scoped Hom
+
+variable {J : Type v} [Fintype J] [DecidableEq J] (f : J → AbelianVariety K)
+
+/-- The composites of the projections with the inclusions of the factors multiply to the
+identity of a finite product. -/
+theorem finset_prod_π_comp_piι : ∏ j, Pi.π f j ≫ piι f j = 𝟙 (∏ᶜ f) := by
+  refine Pi.hom_ext _ _ fun k ↦ ?_
+  rw [finset_prod_comp, Finset.prod_eq_single k (fun j _ hjk ↦ ?_) (by simp)]
+  · simp
+  · simp [piι_π_of_ne f hjk]
+
+/-- A homomorphism into a finite product is the product of its components followed by the
+inclusions of the factors. -/
+lemma finset_prod_comp_π_comp_piι {X : AbelianVariety K} (g : X ⟶ ∏ᶜ f) :
+    ∏ j, g ≫ Pi.π f j ≫ piι f j = g := by
+  rw [← comp_finset_prod, finset_prod_π_comp_piι, Category.comp_id]
+
+/-- A homomorphism out of a finite product is the product of its restrictions to the factors,
+precomposed with the projections. -/
+lemma finset_prod_π_comp_piι_comp {Y : AbelianVariety K} (g : ∏ᶜ f ⟶ Y) :
+    ∏ j, Pi.π f j ≫ piι f j ≫ g = g := by
+  simp_rw [← Category.assoc]
+  rw [← finset_prod_comp, finset_prod_π_comp_piι, Category.id_comp]
+
+end Total
+
+section Ext
+
+variable {J : Type v} [Finite J] [DecidableEq J] (f : J → AbelianVariety K)
+
+/-- A homomorphism out of a finite product of abelian varieties is determined by its
+restrictions to the factors. -/
+lemma piι_hom_ext {Y : AbelianVariety K} {g h : ∏ᶜ f ⟶ Y}
+    (H : ∀ j, piι f j ≫ g = piι f j ≫ h) : g = h := by
+  have := Fintype.ofFinite J
+  rw [← finset_prod_π_comp_piι_comp f g, ← finset_prod_π_comp_piι_comp f h]
+  simp_rw [H]
+
+end Ext
+
+/-! ### Homomorphisms between finite products as matrices of components -/
+
+section Components
+
+open scoped Hom
+
+variable {I J : Type*} [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
+  (f : J → AbelianVariety K) (g : I → AbelianVariety K)
+
+/-- A homomorphism between finite products of abelian varieties is the same as its matrix of
+components: the `(i, j)` component is the homomorphism from the `j`-th factor of the source to
+the `i`-th factor of the target. This is multiplicative for the pointwise group laws. -/
+def piHomMulEquiv : (∏ᶜ f ⟶ ∏ᶜ g) ≃* (∀ i j, f j ⟶ g i) where
+  toFun α i j := piι f j ≫ α ≫ Pi.π g i
+  invFun m := ∏ i, ∏ j, Pi.π f j ≫ m i j ≫ piι g i
+  left_inv α := by
+    simp only [Category.assoc]
+    simp_rw [finset_prod_π_comp_piι_comp f, finset_prod_comp_π_comp_piι]
+  right_inv m := by
+    ext i j : 2
+    simp only [finset_prod_comp, comp_finset_prod, Category.assoc]
+    rw [Finset.prod_eq_single i (fun i' _ hi ↦ Finset.prod_eq_one fun j' _ ↦ ?_) (by simp),
+      Finset.prod_eq_single j (fun j' _ hj ↦ ?_) (by simp)]
+    · simp
+    · simp [piι_π_of_ne_assoc _ hj.symm]
+    · simp [piι_π_of_ne _ hi]
+  map_mul' α β := by
+    ext i j : 2
+    simp only [Pi.mul_apply, Hom.comp_mul, Hom.mul_comp]
+
+/-- The `(i, j)` component of a homomorphism between finite products is its restriction to the
+`j`-th factor followed by the projection to the `i`-th factor. -/
+@[simp]
+lemma piHomMulEquiv_apply (α : ∏ᶜ f ⟶ ∏ᶜ g) (i : I) (j : J) :
+    piHomMulEquiv f g α i j = piι f j ≫ α ≫ Pi.π g i :=
+  (rfl)
+
+/-- The homomorphism between finite products with a given matrix of components: the product over
+all `(i, j)` of the projection to the `j`-th factor, the component, and the inclusion of the
+`i`-th factor. -/
+@[simp]
+lemma piHomMulEquiv_symm_apply (m : ∀ i j, f j ⟶ g i) :
+    (piHomMulEquiv f g).symm m = ∏ i, ∏ j, Pi.π f j ≫ m i j ≫ piι g i :=
+  (rfl)
+
+end Components
 
 end
 

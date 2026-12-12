@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Set.PowersetCard
@@ -22,6 +22,8 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
 ## Main definitions
 
 * `TauCeti.johnsonGraph α k`: the Johnson graph of the `k`-element subsets of `α`.
+* `Equiv.johnsonGraphIso`: a bijection `e : α ≃ β` induces an isomorphism of `J(|α|, k)` with
+  `J(|β|, k)`.
 
 ## Main results
 
@@ -31,9 +33,19 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
 * `TauCeti.johnsonGraph_isRegularOfDegree`: for finite `α`, `J(|α|, k)` is regular of degree
   `k(|α| - k)`.
 * `TauCeti.johnsonGraph_dist`: the distance of two `k`-subsets `s`, `t` is `k - |s ∩ t|`.
+* `TauCeti.johnsonGraph_dist_insert_erase`: the distance change under an exchange is the
+  indicator of the removed element belonging to `s` minus that of the inserted element.
+* `TauCeti.card_johnsonGraph_adj_dist_eq_add_one`, `TauCeti.card_johnsonGraph_adj_dist_add_one_eq`:
+  the numbers of neighbours of `t` one step farther from `s` and one step closer to `s`.
+* `TauCeti.johnsonGraph_preconnected`, `TauCeti.johnsonGraph_connected`: `J(|α|, k)` is
+  preconnected, and connected for finite `α` with `k ≤ |α|`.
+* `TauCeti.exists_johnsonGraph_dist_eq`, `TauCeti.johnsonGraph_diam`: every distance `i ≤ k` with
+  `i + k ≤ |α|` occurs, and the diameter is `min k (|α| - k)`.
 * `TauCeti.johnsonGraph_one_eq_kneserGraph`, `TauCeti.nonempty_iso_johnsonGraph_one`: `J(|α|, 1)`
   is `KG(α, 1)`, isomorphic to the complete graph on `α`.
 * `TauCeti.kneserGraph_two_eq_compl`: `KG(α, 2)` is the complement of `J(|α|, 2)`.
+* `TauCeti.isVertexTransitive_johnsonGraph`: `J(|α|, k)` is vertex-transitive, already under the
+  automorphisms `Equiv.johnsonGraphIso` induced by the permutations of `α`.
 
 ## References
 
@@ -165,6 +177,25 @@ theorem johnsonGraph_dist (s t : {s : Finset α | s.card = k}) :
   have := le_card_inter_add_length q
   omega
 
+/-- Exchanging `a ∈ t` for `b ∉ t` increases the distance from `s` by the indicator of
+`a ∈ s` and decreases it by the indicator of `b ∈ s`. -/
+theorem johnsonGraph_dist_insert_erase (s t u : {s : Finset α | s.card = k}) {a b : α}
+    (ha : a ∈ (t : Finset α)) (hb : b ∉ (t : Finset α))
+    (h : (u : Finset α) = insert b ((t : Finset α).erase a)) :
+    (johnsonGraph α k).dist s u + (if b ∈ (s : Finset α) then 1 else 0) =
+      (johnsonGraph α k).dist s t + if a ∈ (s : Finset α) then 1 else 0 := by
+  have hs : #(s : Finset α) = k := s.property
+  have hst : #((s : Finset α) ∩ t) ≤ k := (card_le_card inter_subset_left).trans_eq hs
+  have hsu : #((s : Finset α) ∩ u) ≤ k := (card_le_card inter_subset_left).trans_eq hs
+  have hinter := card_inter_insert_erase (s : Finset α) ha hb
+  rw [← h] at hinter
+  rw [johnsonGraph_dist, johnsonGraph_dist]
+  omega
+
+/-- `J(|α|, k)` is preconnected: any two `k`-subsets are joined by a walk. -/
+theorem johnsonGraph_preconnected : (johnsonGraph α k).Preconnected := fun s t ↦
+  (exists_walk_length_eq t _ s rfl).elim fun p _ ↦ p.reachable
+
 variable (α k) in
 /-- **Degree in the Johnson graph.** `J(n, k)` is regular of degree `k(n - k)`: a neighbour of
 `s` is chosen by the element of `s` to drop and the element of its complement to add. -/
@@ -172,31 +203,114 @@ theorem johnsonGraph_isRegularOfDegree [Fintype α] :
     (johnsonGraph α k).IsRegularOfDegree (k * (Fintype.card α - k)) := by
   intro s
   have hs : #(s : Finset α) = k := s.property
-  have hcard : #((s : Finset α) ×ˢ (s : Finset α)ᶜ) = k * (Fintype.card α - k) := by
-    rw [card_product, card_compl, hs]
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, ← hcard]
-  symm
-  refine card_bij (fun p hp ↦ ⟨insert p.2 ((s : Finset α).erase p.1),
-      (card_insert_erase (mem_product.1 hp).1 (mem_compl.1 (mem_product.1 hp).2)).trans hs⟩)
-    (fun p hp ↦ ?_) (fun p hp q hq h ↦ ?_) (fun t ht ↦ ?_)
-  · rw [mem_product, mem_compl] at hp
-    exact (SimpleGraph.mem_neighborFinset _ _ _).2
-      (johnsonGraph_adj_iff_exists.2 ⟨_, hp.1, _, hp.2, rfl⟩)
-  · rw [mem_product, mem_compl] at hp hq
-    have h' : insert p.2 ((s : Finset α).erase p.1) = insert q.2 ((s : Finset α).erase q.1) :=
-      congrArg Subtype.val h
-    have hb : p.2 = q.2 := by
-      have := h' ▸ mem_insert_self p.2 _
-      grind
-    have ha : p.1 = q.1 := by
-      by_contra hne
-      have := h' ▸ (mem_insert_of_mem (mem_erase.2 ⟨fun h ↦ hne h.symm, hq.1⟩) :
-        q.1 ∈ insert p.2 ((s : Finset α).erase p.1))
-      grind
-    exact Prod.ext ha hb
-  · obtain ⟨a, ha, b, hb, h⟩ :=
-      johnsonGraph_adj_iff_exists.1 ((SimpleGraph.mem_neighborFinset _ _ _).1 ht)
-    exact ⟨(a, b), mem_product.2 ⟨ha, mem_compl.2 hb⟩, Subtype.ext h.symm⟩
+  have h := Set.powersetCard.card_filter_exists_eq_insert_erase s (subset_refl _)
+    (B := (s : Finset α)ᶜ) disjoint_compl_left
+  rw [card_compl, hs] at h
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, ← h]
+  refine congrArg card (Finset.ext fun t ↦ ?_)
+  simp only [SimpleGraph.mem_neighborFinset, johnsonGraph_adj_iff_exists, mem_filter, mem_univ,
+    true_and, mem_compl]
+
+section Fintype
+
+variable [Fintype α]
+
+/-- In `J(|α|, k)` the neighbours of `t` one step farther from `s` than `t` arise from `t` by
+exchanging an element of `s ∩ t` for an element outside `s ∪ t`; there are
+`(k - i)(|α| - k - i)` of them, where `i` is the distance of `s` and `t`. -/
+theorem card_johnsonGraph_adj_dist_eq_add_one (s t : {s : Finset α | s.card = k}) :
+    #{u | (johnsonGraph α k).Adj t u ∧
+        (johnsonGraph α k).dist s u = (johnsonGraph α k).dist s t + 1} =
+      (k - (johnsonGraph α k).dist s t) *
+        (Fintype.card α - k - (johnsonGraph α k).dist s t) := by
+  have hs : #(s : Finset α) = k := s.property
+  have ht : #(t : Finset α) = k := t.property
+  have hst : #((s : Finset α) ∩ t) ≤ k := (card_le_card inter_subset_left).trans_eq hs
+  have hun := card_union_add_card_inter (s : Finset α) t
+  have hcard := Set.powersetCard.card_filter_exists_eq_insert_erase t
+    (inter_subset_right (s₁ := (s : Finset α))) (B := ((s : Finset α) ∪ t)ᶜ)
+    (disjoint_left.2 fun x hx hxt ↦ mem_compl.1 hx (mem_union_right _ hxt))
+  rw [card_compl] at hcard
+  have h₁ : k - (k - #((s : Finset α) ∩ t)) = #((s : Finset α) ∩ t) := by omega
+  have h₂ : Fintype.card α - k - (k - #((s : Finset α) ∩ t)) =
+      Fintype.card α - #((s : Finset α) ∪ t) := by omega
+  rw [johnsonGraph_dist, h₁, h₂, ← hcard]
+  refine congrArg card (filter_congr fun u _ ↦ ?_)
+  rw [← johnsonGraph_dist s t]
+  simp only [johnsonGraph_adj_iff_exists, mem_inter, mem_compl, mem_union, not_or]
+  grind only [johnsonGraph_dist_insert_erase]
+
+/-- In `J(|α|, k)` the neighbours of `t` one step closer to `s` than `t` arise from `t` by
+exchanging an element of `t \ s` for an element of `s \ t`; there are `i ^ 2` of them, where `i`
+is the distance of `s` and `t`. -/
+theorem card_johnsonGraph_adj_dist_add_one_eq (s t : {s : Finset α | s.card = k}) :
+    #{u | (johnsonGraph α k).Adj t u ∧
+        (johnsonGraph α k).dist s u + 1 = (johnsonGraph α k).dist s t} =
+      (johnsonGraph α k).dist s t ^ 2 := by
+  have hs : #(s : Finset α) = k := s.property
+  have ht : #(t : Finset α) = k := t.property
+  have hcard := Set.powersetCard.card_filter_exists_eq_insert_erase t
+    (sdiff_subset (s := (t : Finset α)) (t := s)) (B := (s : Finset α) \ t) disjoint_sdiff_self_left
+  rw [card_sdiff, card_sdiff, hs, ht, inter_comm (t : Finset α)] at hcard
+  rw [johnsonGraph_dist, sq, ← hcard]
+  refine congrArg card (filter_congr fun u _ ↦ ?_)
+  rw [← johnsonGraph_dist s t]
+  simp only [johnsonGraph_adj_iff_exists, mem_sdiff]
+  grind only [johnsonGraph_dist_insert_erase]
+
+/-- For `k ≤ |α|`, `J(|α|, k)` is connected. -/
+theorem johnsonGraph_connected (hk : k ≤ Fintype.card α) : (johnsonGraph α k).Connected := by
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset α))
+    (by rw [card_univ]; exact hk : k ≤ #(univ : Finset α))
+  have : Nonempty {s : Finset α | s.card = k} := ⟨⟨s, hs⟩⟩
+  exact ⟨johnsonGraph_preconnected⟩
+
+/-- Two `k`-subsets at distance `i` exist in `J(|α|, k)` whenever `i ≤ k` and `i + k ≤ |α|`. -/
+theorem exists_johnsonGraph_dist_eq {i : ℕ} (hi : i ≤ k) (hik : i + k ≤ Fintype.card α) :
+    ∃ s t : {s : Finset α | s.card = k}, (johnsonGraph α k).dist s t = i := by
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset α))
+    (by rw [card_univ]; omega : k ≤ #(univ : Finset α))
+  obtain ⟨A, hA, hAc⟩ := exists_subset_card_eq (s := s) (hs ▸ hi)
+  obtain ⟨B, hB, hBc⟩ := exists_subset_card_eq (s := sᶜ) (by rw [card_compl, hs]; omega : i ≤ #sᶜ)
+  have hBs : Disjoint B s := disjoint_left.2 fun x hx ↦ mem_compl.1 (hB hx)
+  have hd : Disjoint (s \ A) B := (disjoint_of_subset_left sdiff_subset hBs.symm)
+  have hinter : s ∩ (s \ A ∪ B) = s \ A := by
+    rw [inter_union_distrib_left, inter_eq_right.2 sdiff_subset, (disjoint_iff_inter_eq_empty.1
+      hBs.symm), union_empty]
+  have hcard : #(s \ A) = k - i := by rw [card_sdiff_of_subset hA, hs, hAc]
+  have ht : #(s \ A ∪ B) = k := by
+    rw [card_union_of_disjoint hd, hcard, hBc]
+    omega
+  refine ⟨⟨s, hs⟩, ⟨s \ A ∪ B, ht⟩, ?_⟩
+  rw [johnsonGraph_dist]
+  simp only [hinter, hcard]
+  omega
+
+variable (α k) in
+/-- The diameter of `J(|α|, k)` is `min k (|α| - k)`. For `k > |α|` there are no `k`-subsets, and
+both sides are `0`. -/
+theorem johnsonGraph_diam : (johnsonGraph α k).diam = min k (Fintype.card α - k) := by
+  obtain hk | hk := le_or_gt k (Fintype.card α)
+  swap
+  · have : IsEmpty {s : Finset α | s.card = k} :=
+      ⟨fun s ↦ absurd (card_le_univ (s : Finset α)) (by rw [s.property]; omega)⟩
+    rw [SimpleGraph.diam_eq_zero.2 (Or.inr inferInstance)]
+    omega
+  have hconn := johnsonGraph_connected hk
+  have := hconn.nonempty
+  refine le_antisymm ?_ ?_
+  · obtain ⟨s, t, hst⟩ := (johnsonGraph α k).exists_dist_eq_diam
+    have hs : #(s : Finset α) = k := s.property
+    have ht : #(t : Finset α) = k := t.property
+    have hun := card_union_add_card_inter (s : Finset α) t
+    have hle := card_le_univ ((s : Finset α) ∪ t)
+    rw [← hst, johnsonGraph_dist]
+    omega
+  · obtain ⟨s, t, hst⟩ := exists_johnsonGraph_dist_eq (α := α) (k := k)
+      (min_le_left k (Fintype.card α - k)) (by omega)
+    exact hst ▸ SimpleGraph.dist_le_diam (SimpleGraph.connected_iff_ediam_ne_top.1 hconn)
+
+end Fintype
 
 variable (α) in
 /-- `J(|α|, 1)` is the Kneser graph `KG(α, 1)`: two distinct singletons are disjoint. -/
@@ -221,5 +335,62 @@ theorem kneserGraph_two_eq_compl : kneserGraph α 2 = (johnsonGraph α 2)ᶜ := 
   rw [kneserGraph_adj, SimpleGraph.compl_adj, johnsonGraph_adj, disjoint_iff_inter_eq_empty,
     ← card_eq_zero]
   grind
+
+end TauCeti
+
+namespace Equiv
+
+open TauCeti
+
+variable {α β γ : Type*} [DecidableEq α] [DecidableEq β] [DecidableEq γ]
+
+/-- A bijection `e : α ≃ β` induces an isomorphism of `J(|α|, k)` with `J(|β|, k)`, given by
+`s ↦ s.map e`. -/
+def johnsonGraphIso (e : α ≃ β) (k : ℕ) : johnsonGraph α k ≃g johnsonGraph β k where
+  toEquiv := e.finsetCardCongr k
+  map_rel_iff' {s t} := by simp [Subtype.ext_iff, ← map_inter]
+
+/-- On vertices, `e.johnsonGraphIso k` is the bijection `e.finsetCardCongr k`, sending `s` to
+`s.map e`. -/
+@[simp]
+theorem johnsonGraphIso_apply (e : α ≃ β) (k : ℕ) (s : {s : Finset α | s.card = k}) :
+    e.johnsonGraphIso k s = e.finsetCardCongr k s :=
+  (rfl)
+
+/-- The identity of `α` induces the identity of `J(|α|, k)`. -/
+@[simp]
+theorem johnsonGraphIso_refl (k : ℕ) : (Equiv.refl α).johnsonGraphIso k = SimpleGraph.Iso.refl := by
+  ext s : 1
+  simp
+
+/-- The isomorphism induced by a composite of bijections is the composite of the induced
+isomorphisms. -/
+@[simp]
+theorem johnsonGraphIso_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
+    (e.trans f).johnsonGraphIso k = (e.johnsonGraphIso k).trans (f.johnsonGraphIso k) := by
+  ext s : 1
+  simp
+
+/-- The inverse of the isomorphism induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem johnsonGraphIso_symm (e : α ≃ β) (k : ℕ) :
+    (e.johnsonGraphIso k).symm = e.symm.johnsonGraphIso k := by
+  ext s : 1
+  simp [RelIso.symm_apply_eq, Subtype.ext_iff, Finset.map_map]
+
+end Equiv
+
+namespace TauCeti
+
+variable {α : Type*} [DecidableEq α] {k : ℕ}
+
+variable (α k) in
+/-- **Johnson graphs are vertex-transitive.** For every ground type `α` and every `k`, the
+automorphisms of `J(|α|, k)` induced by the permutations of `α` act transitively on its
+vertices. -/
+theorem isVertexTransitive_johnsonGraph : (johnsonGraph α k).IsVertexTransitive :=
+  SimpleGraph.isVertexTransitive_iff.2 fun s t =>
+    let ⟨σ, hσ⟩ := Equiv.Perm.exists_finsetCardCongr_apply_eq s t
+    ⟨σ.johnsonGraphIso k, hσ⟩
 
 end TauCeti

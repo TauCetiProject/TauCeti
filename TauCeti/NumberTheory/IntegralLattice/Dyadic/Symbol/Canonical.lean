@@ -409,7 +409,7 @@ constituents of rank one. -/
 theorem IsJordanSplitting.isRankOneCompatible_twoAdicSymbol (h : B.IsJordanSplitting 2 N)
     (hB : B.IsSymm) : (h.twoAdicSymbol hB).IsRankOneCompatible := by
   intro i hi
-  rw [twoAdicSymbol_toDyadicJordanProfile, dyadicJordanProfile_ranks_apply] at hi
+  rw [twoAdicSymbol_toDyadicJordanProfile, dyadicJordanProfile_ranks, ranks_apply] at hi
   rw [twoAdicSymbol_oddity, twoAdicSymbol_sign, ← h.constituentSign_eq_χ₈_constituentOddity hB hi]
   rcases h.constituentSign_eq_one_or_neg_one i with h1 | h1 <;> simp [h1]
 

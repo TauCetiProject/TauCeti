@@ -404,10 +404,9 @@ theorem sameBetaComponent_addBasepoint_inl_iff {r r' : Region} :
       · fin_cases k <;> simp
   · simpa using (H.addBasepoint r₀).sameBetaComponent_alphaLeft_alphaRight (Sum.inl p)
 
-open scoped Classical in
 /-- After adding a basepoint, the domain of the component of `Σ - α` of the lens is the sum of the
 lens and the `α`-crescent. -/
-private theorem alphaComponentDomain_addBasepoint_lens (r : Region ⊕ Fin 3) :
+theorem alphaComponentDomain_addBasepoint_lens [DecidableEq Region] (r : Region ⊕ Fin 3) :
     (H.addBasepoint r₀).alphaComponentDomain (Sum.inr 2) r =
       if r = Sum.inr 0 ∨ r = Sum.inr 2 then 1 else 0 := by
   split_ifs with h
@@ -435,6 +434,7 @@ generator of its `ℤ` factor. -/
 theorem pointStabilizationDomain_addBasepoint_inr :
     (H.addBasepoint r₀).pointStabilizationDomain (Sum.inr ()) =
       H.addBasepointPeriodicDomainsEquiv r₀ (0, 1) := by
+  classical
   ext (r | k)
   · simp [pointStabilizationDomain_def, alphaComponentDomain_addBasepoint_lens,
       betaComponentDomain_addBasepoint_lens]

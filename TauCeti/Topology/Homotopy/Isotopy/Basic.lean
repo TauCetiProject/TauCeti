@@ -68,6 +68,7 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
 * `TauCeti.AmbientIsotopy.final_trans` / `TauCeti.AmbientIsotopy.symm_final_final` /
   `TauCeti.AmbientIsotopy.final_symm_final`: the final maps of the composite and inverse ambient
   isotopies, and that the inverse final map undoes the original on both sides.
+* `TauCeti.AmbientIsotopy.symm_final_of_final`: if `Φ_1 ∘ φ = ψ`, then `Φ⁻¹_1 ∘ ψ = φ`.
 * `TauCeti.AmbientIsotopy.symm_apply_apply_slice` /
   `TauCeti.AmbientIsotopy.apply_symm_apply_slice`: at every time `t`, the slices of an ambient
   isotopy and of its inverse undo each other on both sides.
@@ -419,6 +420,12 @@ the inverse final map. -/
 @[simp↓ 1100]
 theorem final_symm_final (y : Y) : Φ.final (Φ.symm.final y) = y := by
   simp only [final_apply, apply_symm_apply_slice]
+
+/-- If the final map of `Φ` carries `φ` to `ψ`, `Φ_1 ∘ φ = ψ`, then the final map of the inverse
+ambient isotopy carries `ψ` back to `φ`. -/
+theorem symm_final_of_final {φ ψ : Y → Y} (h : ∀ x, Φ.final (φ x) = ψ x) (y : Y) :
+    Φ.symm.final (ψ y) = φ y := by
+  rw [← h, symm_final_final]
 
 /-- An ambient isotopy fixing every point outside `K ⊆ W` at all times maps `W` into itself at
 the final time. -/

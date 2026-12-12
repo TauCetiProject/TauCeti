@@ -42,7 +42,8 @@ from which a parametrix of an elliptic operator is assembled chart by chart.
 
 The complexification of a real differential operator of order at most `m` is elliptic exactly
 where its geometric principal symbol has no nonzero zero covectors
-(`TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`). For example the complexification of an
+(`TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`,
+`TauCeti.isClassicalElliptic_complexifyLinearMap_iff`). For example the complexification of an
 operator of Laplace type with constant `c`, such as `-Δ`, has principal symbol `c ‖ξ‖²` and is
 elliptic of order `2` (`TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLinearMap`), and so is
 the complexification of `1 - Δ`
