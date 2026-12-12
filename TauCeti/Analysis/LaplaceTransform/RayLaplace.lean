@@ -13,6 +13,7 @@ import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Ray
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
@@ -495,7 +496,7 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
   refine ((hW.comp_tendsto htend).smul_scale (ψ := fun s ζ => cexp (-(α s * ζ)))
     (κ := fun s => cexp (-(α s * (θ * I)))) fun s => ?_).congr_coeff (fun s => ?_) |>.congr' ?_
   · filter_upwards [hL] with ζ hζ
-    rw [cpow_def_of_ne_zero (exp_ne_zero _), log_exp hζ.1 hζ.2, ← exp_add]
+    rw [TauCeti.exp_cpow hζ.1 hζ.2, ← exp_add]
     ring_nf
   · have he : cexp (-(α s * (θ * I))) * cexp (θ * I * α s) = 1 := by
       rw [← exp_add, show -(α s * (θ * I)) + θ * I * α s = 0 by ring, exp_zero]
@@ -517,9 +518,9 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
   have hw : 0 < (cexp (ζ + θ * I)).re := by
     rw [re_exp_add_mul_I]
     exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.mp hζ))
-  have hlog : log (cexp (ζ + θ * I)) = ζ + θ * I := by
-    apply log_exp <;> simp only [add_im, ofReal_im, mul_im, ofReal_re, I_re, I_im, mul_zero,
-      mul_one] <;> linarith [(abs_lt.mp hζ).1, (abs_lt.mp hζ).2, Real.pi_pos]
+  have him : -π < (ζ + θ * I).im ∧ (ζ + θ * I).im ≤ π := by
+    simp only [add_im, ofReal_im, mul_im, ofReal_re, I_re, I_im, mul_zero, mul_one]
+    constructor <;> linarith [(abs_lt.mp hζ).1, (abs_lt.mp hζ).2, Real.pi_pos]
   have hi : ∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + θ * I) * r)) *
       ((r : ℂ) * cexp (θ * I)) ^ (α - 1) =
         Gamma α * cexp (ζ + θ * I) ^ (-α) * cexp (θ * I * (α - 1)) := by
@@ -527,11 +528,11 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
     refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
     rw [ofReal_mul_exp_cpow hr.le hθ]
     ring
-  have he : cexp (θ * I) * (cexp ((ζ + θ * I) * -α) * cexp (θ * I * (α - 1))) =
+  have he : cexp (θ * I) * (cexp (-α * (ζ + θ * I)) * cexp (θ * I * (α - 1))) =
       cexp (-(α * ζ)) := by
     rw [← exp_add, ← exp_add]
     ring_nf
-  rw [rayLaplace_def, hi, cpow_def_of_ne_zero (exp_ne_zero _), hlog]
+  rw [rayLaplace_def, hi, TauCeti.exp_cpow him.1 him.2]
   linear_combination Gamma α * he
 
 end Asymptotics

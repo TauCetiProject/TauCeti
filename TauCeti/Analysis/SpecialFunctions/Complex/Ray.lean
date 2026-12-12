@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Complex rays and exponential images of strips
@@ -52,8 +53,7 @@ theorem continuousOn_ray_of_differentiableAt {E : Type*} [NormedAddCommGroup E]
 angular factors. -/
 theorem ofReal_mul_exp_cpow {r θ : ℝ} (hr : 0 ≤ r) (hθ : θ ∈ Ioc (-π) π) (β : ℂ) :
     ((r : ℂ) * exp (θ * I)) ^ β = (r : ℂ) ^ β * exp (θ * I * β) := by
-  rw [ofReal_mul_cpow hr, cpow_def_of_ne_zero (exp_ne_zero _),
-    log_exp (by simpa using hθ.1) (by simpa using hθ.2)]
+  rw [ofReal_mul_cpow hr, TauCeti.exp_cpow (by simpa using hθ.1) (by simpa using hθ.2), mul_comm β]
 
 /-- A point `r e^{iy}` with `r > 0` and `y ∈ (α₁, α₂)` lies in the sector `α₁ < arg t < α₂`, which
 is a neighbourhood of it when `-π ≤ α₁` and `α₂ ≤ π`. -/
