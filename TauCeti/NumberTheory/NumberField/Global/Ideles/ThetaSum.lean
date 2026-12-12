@@ -48,8 +48,8 @@ same size, so `Λ` has a fundamental domain of radius `h = O(|b| ^ (1/n))`, what
 (`ZLattice.abs_tsum_sub_integral_div_covolume_le`) for the integral of the tent divided by the
 covolume of `Λ`, which depends only on `|b|`; the absolute error is at most `h` times the number
 of points of the lattice coset within `h` of the ball of radius `r/3`. Once `h ≤ r/3` these points
-lie in the ball of radius `2r/3`, where the tent of radius `r` is at least `r/3`
-(`ZLattice.mul_ncard_cthickening_ball_le_tsum`), so the error is at most `3h/r · Θ_r(b)`; the
+lie in the closed ball of radius `2r/3`, where the tent of radius `r` is at least `r/3`
+(`AddSubgroup.mul_ncard_cthickening_ball_le_tsum`), so the error is at most `3h/r · Θ_r(b)`; the
 point `γ = 0` plays no role since the tent vanishes at `0` for `r ≤ 1`. For larger `h` the bound
 holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
 
@@ -69,6 +69,9 @@ holds with `i = 0`, as `Θ_{r/3} ≤ Θ_r`.
 * `TauCeti.GlobalNumberFields.exists_abs_sub_thetaSum_le_mul_rpow`: idelic theta sums are Riemann
   sums; the theta sum of radius `r/3` depends only on the module, up to `C · |b| ^ δ` times the
   theta sum of radius `r`.
+* `TauCeti.GlobalNumberFields.exists_abs_thetaSum_sub_thetaSum_le_mul_rpow`: so the theta sums of
+  radius `r/3` of two ideles of the same module `l` differ by at most `C · l ^ δ` times the sum of
+  their theta sums of radius `r`.
 
 ## References
 
@@ -242,6 +245,10 @@ private instance (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : DiscreteTopology (thetaLattice 
   infer_instance
 
 open scoped Classical in
+private instance (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : DiscreteTopology (thetaLattice d b).toAddSubgroup :=
+  inferInstanceAs (DiscreteTopology (thetaLattice d b))
+
+open scoped Classical in
 private instance (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) : IsZLattice ℝ (thetaLattice d b) := by
   unfold thetaLattice
   infer_instance
@@ -342,8 +349,6 @@ theorem hasFiniteSupport_adelicTent_unitEmbedding_mul (d : 𝔸ᶠ[K]ˣ) (r : �
   have hφ : Injective fun γ : Kˣ ↦ u * mixedEmbedding K γ - t := fun γ γ' h ↦ Units.ext <|
     mixedEmbedding_injective K
       ((IdeleGroup.toMixedUnits (𝓞 K) K b).isUnit.mul_right_injective (sub_left_injective h))
-  have : DiscreteTopology (thetaLattice d b).toAddSubgroup :=
-    inferInstanceAs (DiscreteTopology (thetaLattice d b))
   -- The points `b_∞ σ(γ) - t` of the support lie in `Λ`, with `t + (b_∞ σ(γ) - t)` in the ball.
   refine ((((thetaLattice d b).toAddSubgroup.finite_setOf_add_mem
     (isBounded_ball (x := 1) (r := r)) t).image Subtype.val).preimage hφ.injOn).subset
@@ -418,15 +423,14 @@ private theorem adelicTent_unitEmbedding_mul (d : 𝔸ᶠ[K]ˣ) (r : ℝ) (γ : 
     Set.indicator_apply]
   simp [mem_thetaCoset]
 
-/-- The bijection `α ↦ b_∞ σ(α)` from `𝔞` onto `Λ = b_∞ 𝔞`. -/
-private theorem bijective_mul_mixedEmbedding (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) :
-    Bijective fun α : (thetaIdeal d b : FractionalIdeal (𝓞 K)⁰ K) ↦ (⟨_,
-      mem_thetaLattice.2 ⟨α, α.property, rfl⟩⟩ : thetaLattice d b) :=
-  ⟨fun _ _ h ↦ Subtype.ext <| mixedEmbedding_injective K <|
-    (IdeleGroup.toMixedUnits (𝓞 K) K b).isUnit.mul_right_injective (congrArg Subtype.val h),
-    fun ⟨_, hy⟩ ↦
-      let ⟨α, hα, hαy⟩ := mem_thetaLattice.1 hy
-      ⟨⟨α, hα⟩, Subtype.ext hαy⟩⟩
+/-- The bijection `α ↦ b_∞ σ(α)` from `𝔞` onto its range `Λ = b_∞ 𝔞`. -/
+private def thetaIdealEquivLattice (d : 𝔸ᶠ[K]ˣ) (b : 𝕀) :
+    (thetaIdeal d b : FractionalIdeal (𝓞 K)⁰ K) ≃ thetaLattice d b :=
+  (Equiv.ofInjective _ (((IdeleGroup.toMixedUnits (𝓞 K) K b).isUnit.mul_right_injective.comp
+    (mixedEmbedding_injective K)).comp Subtype.val_injective)).trans <|
+    Equiv.subtypeEquivRight fun _ ↦ by
+      simp only [mem_range, Subtype.exists, exists_prop, comp_apply, mem_thetaLattice]
+      exact Iff.rfl
 
 open scoped Classical in
 /-- **The theta sum as a lattice sum.** For `r ≤ 1` and `γ₀` in the coset, `Θ_r(b)` is the sum of
@@ -442,12 +446,11 @@ private theorem thetaSum_eq_tsum_tent (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r ≤ 1
   -- Pass from `Kˣ` to `K`, where the term at `γ = 0` vanishes since `0` lies at distance `1`
   -- from `1` and `r ≤ 1`.
   have h₁ : thetaSum d r b = ∑' γ : K, G γ := by
-    rw [thetaSum_def, ← Units.val_injective.tsum_eq (f := G)]
-    · exact tsum_congr fun γ ↦ adelicTent_unitEmbedding_mul d r γ b
-    · intro γ hγ
-      rcases eq_or_ne γ 0 with rfl | h0
-      · exact absurd hγ (by simp [G, hr])
-      · exact ⟨Units.mk0 γ h0, rfl⟩
+    rw [thetaSum_def, tsum_congr fun γ ↦ adelicTent_unitEmbedding_mul d r γ b]
+    refine (unitsEquivNeZero.tsum_eq fun γ : {γ : K // γ ≠ 0} ↦ G γ).trans
+      (tsum_subtype_eq_of_support_subset (s := {γ : K | γ ≠ 0}) fun γ hγ h0 ↦ hγ ?_)
+    rw [h0]
+    simp [G, hr]
   -- Then to the coset `γ₀ + 𝔞`, which contains the support of `G`.
   have h₂ : ∑' γ : K, G γ = ∑' α : (thetaIdeal d b : FractionalIdeal (𝓞 K)⁰ K),
       max (r - dist (u * mixedEmbedding K γ₀ + u * mixedEmbedding K α) 1) 0 := by
@@ -459,9 +462,9 @@ private theorem thetaSum_eq_tsum_tent (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r ≤ 1
       exact ⟨⟨γ - γ₀, sub_mem_thetaIdeal (Set.mem_of_indicator_ne_zero hγ) hγ₀⟩,
         add_sub_cancel _ _⟩
   -- Finally to the lattice `Λ`, through the bijection `𝔞 → Λ`.
-  rw [h₁, h₂, ← (bijective_mul_mixedEmbedding d b).injective.tsum_eq]
-  rw [(bijective_mul_mixedEmbedding d b).surjective.range_eq]
-  exact subset_univ _
+  rw [h₁, h₂]
+  exact (thetaIdealEquivLattice d b).tsum_eq fun ℓ : thetaLattice d b ↦
+    max (r - dist (u * mixedEmbedding K γ₀ + (ℓ : mixedSpace K)) 1) 0
 
 open scoped Classical in
 /-- **A fundamental domain of `Λ = b_∞ 𝔞` of radius `O(|b| ^ (1/n))`**, `n = [K : ℚ]`. By
@@ -543,7 +546,10 @@ theorem exists_abs_sub_thetaSum_le_mul_rpow (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r
     refine (ZLattice.abs_tsum_sub_integral_div_covolume_le volume (thetaLattice d b) hFd hFs
       (lipschitzWith_max_sub_dist 1 (r / 3)) (hasCompactSupport_max_sub_dist 1 (r / 3)) t).trans ?_
     -- The boundary points number at most `3/r · Θ_r(b)`, as `r - (h + r/3) ≥ r/3`.
-    have hcount := ZLattice.mul_ncard_cthickening_ball_le_tsum (thetaLattice d b) 1 hh0 (r / 3) r t
+    have hcount : (r - (h + r / 3)) *
+        {ℓ : thetaLattice d b | t + (ℓ : mixedSpace K) ∈ cthickening h (ball 1 (r / 3))}.ncard ≤
+          ∑' ℓ : thetaLattice d b, max (r - dist (t + ℓ) 1) 0 :=
+      (thetaLattice d b).toAddSubgroup.mul_ncard_cthickening_ball_le_tsum 1 hh0 (r / 3) r t
     rw [support_max_sub_dist, NNReal.coe_one, one_mul]
     calc h * _ ≤ h * (3 / r * ∑' ℓ : thetaLattice d b, max (r - dist (t + ℓ) 1) 0) := by
           refine mul_le_mul_of_nonneg_left ?_ hh0
@@ -559,5 +565,25 @@ theorem exists_abs_sub_thetaSum_le_mul_rpow (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r
     calc thetaSum d (r / 3) b ≤ thetaSum d r b := thetaSum_mono d (by linarith) b
       _ ≤ 3 * c₀ / r * (l : ℝ) ^ (n : ℝ)⁻¹ * thetaSum d r b :=
           le_mul_of_one_le_left (thetaSum_nonneg d r b) h₁
+
+/-- **Theta sums of ideles of the same module are close.** Let `d` be a finite idele and `r ≤ 1`.
+There are `δ > 0` and `C > 0` such that any two ideles `b`, `b'` of the same module `|b| = |b'|`
+satisfy `|Θ_{r/3}(b) - Θ_{r/3}(b')| ≤ C · |b| ^ δ · (Θ_r(b) + Θ_r(b'))`: both theta sums of radius
+`r/3` are close to the same main term of
+`TauCeti.GlobalNumberFields.exists_abs_sub_thetaSum_le_mul_rpow`. -/
+theorem exists_abs_thetaSum_sub_thetaSum_le_mul_rpow (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r ≤ 1) :
+    ∃ δ > (0 : ℝ), ∃ C > (0 : ℝ), ∀ b b' : 𝕀, ideleNorm b = ideleNorm b' →
+      |thetaSum d (r / 3) b - thetaSum d (r / 3) b'| ≤
+        C * ((ideleNorm b : ℝ≥0) : ℝ) ^ δ * (thetaSum d r b + thetaSum d r b') := by
+  obtain ⟨δ, hδ, C, hC, H⟩ := exists_abs_sub_thetaSum_le_mul_rpow d hr
+  refine ⟨δ, hδ, C, hC, fun b b' hb ↦ ?_⟩
+  obtain ⟨i, hi⟩ := H (ideleNorm b)
+  calc |thetaSum d (r / 3) b - thetaSum d (r / 3) b'|
+      ≤ |i - thetaSum d (r / 3) b| + |i - thetaSum d (r / 3) b'| := by
+        rw [abs_sub_comm i]
+        exact abs_sub_le _ i _
+    _ ≤ _ := by
+        rw [mul_add]
+        exact add_le_add (hi b rfl) (hi b' (by rw [hb]))
 
 end TauCeti.GlobalNumberFields

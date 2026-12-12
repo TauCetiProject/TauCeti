@@ -96,7 +96,7 @@ theorem mul_measureReal_closedBall_le_integral_max_sub_dist (y : X) (t : ℝ) :
     t / 2 * μ.real (closedBall y (t / 2)) ≤ ∫ x, max (t - dist x y) 0 ∂μ :=
   (setIntegral_ge_of_const_le_real measurableSet_closedBall
     (isCompact_closedBall _ _).measure_lt_top.ne
-    (fun x hx ↦ le_max_of_le_left (by linarith [mem_closedBall.1 hx]))
+    (fun _ hx ↦ by simpa only [sub_half] using sub_le_max_sub_dist (mem_closedBall.1 hx) t)
     (integrable_max_sub_dist y t).integrableOn).trans
     (setIntegral_le_integral (integrable_max_sub_dist y t) (ae_of_all _ fun _ ↦ le_max_right _ _))
 
