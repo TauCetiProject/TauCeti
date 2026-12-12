@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.
 public import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import Mathlib.Analysis.Normed.Ring.Lemmas
 import TauCeti.Analysis.Polynomial.Monic.Ultrametric
+import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.RepresentationTheory.Character.Charpoly
 
 /-!
@@ -109,24 +110,12 @@ theorem finrank_eq_add_card_of_mostFrobenii_approx {F K M ι : Type*}
   obtain ⟨y, ⟨hmon, hdeg⟩, hy⟩ := (hP_monic.and (hρ (1 / 2) (by norm_num))).exists
   have hR : (∏ l : ι, (X - C (ψ l y.frob : K))).Monic :=
     Polynomial.monic_prod_X_sub_C _ _
-  set Q := P y * ∏ l : ι, (X - C (ψ l y.frob : K))
-  have hQmon : Q.Monic := hmon.mul hR
-  have hQdeg : Q.natDegree = n + Fintype.card ι := by
-    rw [hmon.natDegree_mul hR, hdeg, Polynomial.natDegree_finsetProd_X_sub_C_eq_card]
-    simp
-  by_contra hne; rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hlead : ((ρ y.frob).charpoly - Q).coeff Q.natDegree = -1 := by
-      simp [coeff_eq_zero_of_natDegree_lt ((ρ y.frob).charpoly_natDegree.trans_lt (hQdeg ▸ hlt)),
-        hQmon.coeff_natDegree]
-    have h := hy Q.natDegree
-    rw [hlead, norm_neg, norm_one] at h
-    linarith
-  · have hlead : ((ρ y.frob).charpoly - Q).coeff (ρ y.frob).charpoly.natDegree = 1 := by
-      simp [coeff_eq_zero_of_natDegree_lt (hQdeg.trans_lt ((ρ y.frob).charpoly_natDegree ▸ hgt)),
-        (ρ y.frob).charpoly_monic.coeff_natDegree]
-    have h := hy (ρ y.frob).charpoly.natDegree
-    rw [hlead, norm_one] at h
-    linarith
+  have hsup : ((ρ y.frob).charpoly - P y * ∏ l : ι, (X - C (ψ l y.frob : K))).supNorm < 1 :=
+    (Polynomial.supNorm_le_iff.mpr hy).trans_lt (by norm_num)
+  have hdeg_eq := (ρ y.frob).charpoly_monic.natDegree_eq_of_supNorm_sub_lt_one (hmon.mul hR) hsup
+  rw [LinearMap.charpoly_natDegree, hmon.natDegree_mul hR, hdeg,
+    Polynomial.natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ] at hdeg_eq
+  exact hdeg_eq
 
 /-- If a finite-dimensional continuous representation `ρ` of `Gal(F^alg/F)` over a normed field `K`
 has Frobenius characteristic polynomials approximated along `mostFrobenii F` by
