@@ -27,8 +27,6 @@ indices that occur are finite.
   If moreover `[G : N]` is invertible in `k`, the relative Maschke theorem gives the converse, so
   the restriction to `N` detects semisimplicity
   (`Representation.isSemisimpleRepresentation_comp_subtype_iff`).
-  Along a subgroup inclusion `N ≤ H` with `N.subgroupOf H` normal in `H`, restriction also
-  preserves semisimplicity (`Representation.isSemisimpleRepresentation_comp_inclusion`).
 * **Restriction to a subgroup containing a normal one.** If `N ≤ H` with `N` normal in `G` of
   `[H : N]` invertible in `k` (so finite), the restriction of `ρ` to `H` is semisimple
   (`Representation.isSemisimpleRepresentation_comp_subtype_of_normal_le`): restrict to `N`, then
@@ -76,22 +74,6 @@ theorem isSemisimpleRepresentation_comp_subtype_iff (ρ : Representation k G V) 
     IsSemisimpleRepresentation (ρ.comp N.subtype) ↔ IsSemisimpleRepresentation ρ :=
   ⟨fun _ ↦ isSemisimpleRepresentation_of_comp_subtype ρ N,
     fun _ ↦ isSemisimpleRepresentation_comp_subtype ρ N⟩
-
-/-- **Restriction along a subgroup inclusion preserves semisimplicity.** If `N ≤ H` with
-`N.subgroupOf H` normal in `H`, the restriction of a finite-dimensional semisimple representation
-of `H` along `Subgroup.inclusion hNH : N →* H` is semisimple, in any characteristic. -/
-theorem isSemisimpleRepresentation_comp_inclusion {N H : Subgroup G}
-    (ρ : Representation k H V) (hNH : N ≤ H) [(N.subgroupOf H).Normal]
-    [FiniteDimensional k V] [ρ.IsSemisimpleRepresentation] :
-    IsSemisimpleRepresentation (ρ.comp (Subgroup.inclusion hNH)) := by
-  have := isSemisimpleRepresentation_comp_subtype ρ (N.subgroupOf H)
-  have e : ρ.comp (Subgroup.inclusion hNH) =
-      (ρ.comp (N.subgroupOf H).subtype).comp
-        (Subgroup.subgroupOfEquivOfLe hNH).symm.toMonoidHom :=
-    MonoidHom.ext fun _ ↦ rfl
-  rw [e, MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
-    (Subgroup.subgroupOfEquivOfLe hNH).symm.surjective]
-  infer_instance
 
 /-- **Restriction to a subgroup containing a normal one.** Let `N ≤ H ≤ G` with `N` normal in `G`
 and `[H : N]` invertible in `k` (so finite). Then the restriction of a finite-dimensional
