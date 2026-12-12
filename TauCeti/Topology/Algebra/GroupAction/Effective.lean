@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -15,8 +17,11 @@ import TauCeti.Topology.Algebra.ConstMulAction
 
 Dividing by the kernel of a permutation action preserves the actual orbit quotient with its
 quotient topology. This needs no continuity assumption: the two orbit relations coincide.
-If the original group acts by continuous maps, so does the quotient group. If every orbit map
-`g ↦ g • x` is continuous and points are closed, the kernel of the action is a closed subgroup
+If the original group acts by continuous maps, so does the quotient group; for a topological
+group acting continuously, or properly, the quotient group acts continuously, or properly, too
+(`TauCeti.instContinuousSMulQuotientKerToPermHom`, `TauCeti.instProperSMulQuotientKerToPermHom`).
+If every orbit map `g ↦ g • x` is continuous and points are closed, the kernel of the action is a
+closed subgroup
 (`TauCeti.isClosed_ker_toPermHom`), so that for a topological group the faithful quotient is the
 quotient by a closed normal subgroup.
 
@@ -45,6 +50,32 @@ theorem isClosed_ker_toPermHom [TopologicalSpace G] [T1Space X]
     (h : ∀ x : X, Continuous fun g : G ↦ g • x) : IsClosed ((toPermHom G X).ker : Set G) := by
   rw [ker_toPermHom_eq_iInf_stabilizer, Subgroup.coe_iInf]
   exact isClosed_iInter fun x ↦ isClosed_stabilizer (h x)
+
+section TopologicalGroup
+
+variable [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- **A faithful quotient of a continuous action is a continuous action.** The action of `G ⧸ K`,
+for the kernel `K`, read through the open quotient map `G × X → (G ⧸ K) × X`, is the action of
+`G`. -/
+instance instContinuousSMulQuotientKerToPermHom [ContinuousSMul G X] :
+    ContinuousSMul (G ⧸ (toPermHom G X).ker) X where
+  continuous_smul := by
+    rw [← (QuotientGroup.isOpenQuotientMap_mk.prodMap IsOpenQuotientMap.id).continuous_comp_iff]
+    exact continuous_smul (M := G)
+
+/-- **A faithful quotient of a proper action is proper.** The map `(q, x) ↦ (q • x, x)` on
+`(G ⧸ K) × X` composed with the surjection `G × X → (G ⧸ K) × X` is the proper map
+`(g, x) ↦ (g • x, x)` of the action of `G`. -/
+instance instProperSMulQuotientKerToPermHom [ProperSMul G X] :
+    ProperSMul (G ⧸ (toPermHom G X).ker) X where
+  isProperMap_smul_pair :=
+    isProperMap_of_comp_of_surj (f := Prod.map QuotientGroup.mk id)
+      (continuous_quot_mk.prodMap continuous_id) (by fun_prop)
+      (ProperSMul.isProperMap_smul_pair (G := G))
+      (QuotientGroup.mk_surjective.prodMap Function.surjective_id)
+
+end TopologicalGroup
 
 /-- Effective reduction of a connected finite smooth action chart preserves its coarse topology.
 More generally, every action has the same orbit topology as its faithful quotient. -/
