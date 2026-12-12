@@ -127,6 +127,9 @@ def leadingIndex (i j : I) (h : i ≠ j) : LeadingIndex D :=
 /-- The lower-coefficient index attached to an oriented exponent position. -/
 def lowerIndex (a : LowerSlot D) : LowerIndex D := Quotient.mk _ a
 
+/-- The lower-coefficient index of an oriented position is its quotient class. -/
+theorem lowerIndex_def (a : LowerSlot D) : lowerIndex D a = Quotient.mk _ a := (rfl)
+
 /-- Every leading index is represented by an ordered pair of distinct colours. -/
 theorem leadingIndex_surjective :
     Function.Surjective (fun ij : {ij : I × I // ij.1 ≠ ij.2} ↦
