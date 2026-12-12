@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.DualTensorTower
+public import TauCeti.Algebra.Lie.Dual.TensorTower
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.CompactBlock
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Detection
 
