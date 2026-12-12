@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
+public import TauCeti.LinearAlgebra.End.GroupInverse
 public import TauCeti.LinearAlgebra.LinearMap.GreenOperator
 
 /-!
@@ -32,10 +33,22 @@ and `d*dGφ = (φ - H φ) - dd*Gφ` is closed and coexact, hence zero. This line
 primitives is what Moser's argument uses to turn a path of cohomologous closed forms into a
 time-dependent vector field.
 
+**On sections.** Read on the smooth sections of the form bundles `Λʲ T*M`, as the Hodge Laplacian
+`TauCeti.hodgeLaplacianSection` and the codifferential `TauCeti.codifferentialSection` are, the
+Green operator and the primitive selector are `TauCeti.greenOperatorSection` and
+`TauCeti.primitiveSelectorSection`. There `G` commutes with `Δ`, and `Δ G Δ = Δ` and `G Δ G = G`,
+so `G` is the group inverse `Δ^#` of `Δ` (`TauCeti.groupInverse_hodgeLaplacianSection`). In this
+form the complexification `S_ℂ` of `S` is a classical pseudodifferential operator of order `-1`
+(`complexifyLinearMap_primitiveSelectorSection_mem_sectionClassicalPseudodifferentialOperators`
+in the namespace `TauCeti`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Hodge`).
+
 ## Main definitions
 
 * `TauCeti.greenOperator`: the Green operator of the Hodge Laplacian on smooth forms.
 * `TauCeti.primitiveSelector`: the primitive selector `S = d* ∘ G`.
+* `TauCeti.greenOperatorSection`, `TauCeti.primitiveSelectorSection`: the same operators on the
+  smooth sections of the form bundles.
 
 ## Main results
 
@@ -55,6 +68,7 @@ time-dependent vector field.
   and `d (S η) = η` for exact `η`.
 * `TauCeti.primitiveSelector_eq_of_mem_coexactForms`: `S η` is the unique coexact primitive of an
   exact form `η`.
+* `TauCeti.groupInverse_hodgeLaplacianSection`: on sections, `G` is the group inverse of `Δ`.
 
 ## References
 
@@ -323,5 +337,97 @@ theorem mextDerivₗ_primitiveSelector_eq_self_iff
   refine ⟨fun h ↦ ?_, mextDerivₗ_primitiveSelector_of_mem_exactForms o hkl hkl'⟩
   rw [exactForms_succ]
   exact ⟨_, h⟩
+
+/-! ### The Green operator and the primitive selector on sections -/
+
+section Section
+
+/-- **The Green operator on sections**: the Green operator `TauCeti.greenOperator` of smooth
+`(k + 1)`-forms, read on the smooth sections of the bundle `Λᵏ⁺¹ T*M`, as the Hodge Laplacian
+`TauCeti.hodgeLaplacianSection` is. -/
+def greenOperatorSection :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ :=
+  (SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial M ℝ) (k + 1)).conj
+    (greenOperator o hkl hkl')
+
+/-- The section `G s` is the Green operator of the smooth form `s`. -/
+@[simp]
+theorem ofContMDiffSection_greenOperatorSection
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (greenOperatorSection o hkl hkl' s) =
+      greenOperator o hkl hkl' (SmoothBundleForm.ofContMDiffSection s) := by
+  simp [greenOperatorSection, LinearEquiv.conj_apply]
+
+/-- **The primitive selector on sections** `S = d* ∘ G`: the primitive selector
+`TauCeti.primitiveSelector` of smooth `(k + 1)`-forms, read on the smooth sections of the form
+bundles. -/
+def primitiveSelectorSection :
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯ →ₗ[ℝ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin k]→L[ℝ] ℝ,
+        fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯ :=
+  codifferentialSection o hkl' ∘ₗ greenOperatorSection o hkl hkl'
+
+/-- The primitive selector on sections is `S = d* ∘ G`. -/
+theorem primitiveSelectorSection_def :
+    primitiveSelectorSection o hkl hkl' =
+      codifferentialSection o hkl' ∘ₗ greenOperatorSection o hkl hkl' :=
+  (rfl)
+
+/-- The section `S s` is the primitive selector of the smooth form `s`. -/
+@[simp]
+theorem ofContMDiffSection_primitiveSelectorSection
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection (primitiveSelectorSection o hkl hkl' s) =
+      primitiveSelector o hkl hkl' (SmoothBundleForm.ofContMDiffSection s) := by
+  simp [primitiveSelectorSection, primitiveSelector_apply]
+
+/-- **The Green operator commutes with the Hodge Laplacian** on sections. -/
+theorem commute_hodgeLaplacianSection_greenOperatorSection :
+    Commute (hodgeLaplacianSection o hkl') (greenOperatorSection o hkl hkl') :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, greenOperator_hodgeLaplacian]
+
+/-- **`Δ G Δ = Δ`** on sections. -/
+theorem hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection :
+    hodgeLaplacianSection o hkl' ∘ₗ greenOperatorSection o hkl hkl' ∘ₗ
+      hodgeLaplacianSection o hkl' = hodgeLaplacianSection o hkl' :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection, hodgeLaplacian_harmonicProjection]
+
+/-- **`G Δ G = G`** on sections. -/
+theorem greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection :
+    greenOperatorSection o hkl hkl' ∘ₗ hodgeLaplacianSection o hkl' ∘ₗ
+      greenOperatorSection o hkl hkl' = greenOperatorSection o hkl hkl' :=
+  LinearMap.ext fun s ↦ SmoothBundleForm.ofContMDiffSection_injective <| by
+    simp [ofContMDiffSection_hodgeLaplacianSection]
+
+/-- The range and the kernel of the Hodge Laplacian on the smooth sections of `Λᵏ⁺¹ T*M` are
+complementary. -/
+theorem isCompl_range_ker_hodgeLaplacianSection :
+    IsCompl (LinearMap.range (hodgeLaplacianSection o hkl'))
+      (LinearMap.ker (hodgeLaplacianSection o hkl')) := by
+  have hkl : k + 1 + 1 + l = m := by omega
+  exact LinearMap.isCompl_range_ker_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection o hkl hkl')
+
+/-- **The Green operator is the group inverse of the Hodge Laplacian** on the smooth sections of
+`Λᵏ⁺¹ T*M`: it vanishes on the harmonic sections and inverts `Δ` on its range. -/
+theorem groupInverse_hodgeLaplacianSection
+    (h : IsCompl (LinearMap.range (hodgeLaplacianSection o hkl'))
+      (LinearMap.ker (hodgeLaplacianSection o hkl'))) :
+    (hodgeLaplacianSection o hkl').groupInverse h = greenOperatorSection o hkl hkl' :=
+  LinearMap.groupInverse_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection o hkl hkl')
+    (greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection o hkl hkl')
+
+end Section
 
 end TauCeti
