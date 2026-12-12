@@ -140,16 +140,15 @@ noncomputable def factorialDigitEquiv (N : ℕ) :
 /-- The digit equivalence sends the class of `g` to the first `N` factorial digits of `g`. -/
 @[simp]
 theorem factorialDigitEquiv_mk (N : ℕ) (g : R[X]) :
-    factorialDigitEquiv R N (AdjoinRoot.mk _ g) = factorialDigitVector R N g := by
-  -- Unfold `factorialDigitEquiv`. `AdjoinRoot.mk` is by definition the quotient map
-  -- `Submodule.Quotient.mk` of `(P_N)`, which each of the three equivalences carries along.
-  change ((Submodule.Quotient.restrictScalarsEquiv R (Ideal.span {factorialPoly R N})).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (ker_factorialDigitVector (R := R) N).symm ≪≫ₗ
-    (factorialDigitVector R N).quotKerEquivOfSurjective (factorialDigitVector_surjective N))
-      (Submodule.Quotient.mk g) = _
-  rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
+    factorialDigitEquiv R N (AdjoinRoot.mk _ g) = factorialDigitVector R N g :=
+  -- This holds by definition. `AdjoinRoot.mk` is the quotient map `Submodule.Quotient.mk` of
+  -- `(P_N)`, and each of the three equivalences sends a class to the class of its image:
+  -- `Submodule.Quotient.restrictScalarsEquiv_symm_mk`, `Submodule.quotEquivOfEq_mk` and
+  -- `LinearMap.quotKerEquivOfSurjective_apply_mk`, all proved by `rfl`. They cannot be rewritten
+  -- with here: the composite is typed at `AdjoinRoot (P_N)` and its first step at `R[X] ⧸ (P_N)`,
+  -- which agree only after unfolding `AdjoinRoot`. Mathlib proves `AdjoinRoot.modByMonicHom_mk` by
+  -- `rfl` for the same reason.
+  (rfl)
 
 /-- The inverse of the digit equivalence sends `(a_n)_{n < N}` to the class of
 `∑_{n < N} a_n P_n`. -/
@@ -203,11 +202,9 @@ theorem finrank_adjoinRoot_factorialPoly [Nontrivial R] (N : ℕ) :
     Module.finrank R (AdjoinRoot (factorialPoly R N)) = N * (N + 1) / 2 := by
   -- Twice `1 + 2 + ⋯ + N` is `N (N + 1)`.
   have h : N * (N + 1) = (∑ n ∈ range N, (n + 1)) * 2 := by
-    induction N with
-    | zero => simp
-    | succ N ih =>
-      rw [sum_range_succ, add_mul (∑ n ∈ range N, (n + 1)), ← ih]
-      ring
+    have := sum_range_id_mul_two (N + 1)
+    rw [sum_range_succ', add_zero, Nat.add_sub_cancel] at this
+    rw [this, mul_comm]
   rw [Module.finrank_eq_card_basis (factorialDigitBasis R N), Fintype.card_sigma,
     Nat.div_eq_of_eq_mul_left two_pos h]
   simp [Fin.sum_univ_eq_sum_range (fun n ↦ n + 1) N]
