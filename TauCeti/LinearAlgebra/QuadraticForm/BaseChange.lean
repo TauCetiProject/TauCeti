@@ -424,7 +424,8 @@ theorem _root_.QuadraticMap.IsTotallyIsotropic.baseChange {Q : QuadraticForm R M
   have h := (QuadraticMap.Isometry.baseChange f A).isTotallyIsotropic_map_iff (T := ⊤) |>.mpr
     (by simp [QuadraticMap.isTotallyIsotropic_iff_restrict_eq_zero.mp hW,
       QuadraticMap.isTotallyIsotropic_iff])
-  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap] at h
+  rw [← LinearMap.range_eq_map, QuadraticMap.Isometry.baseChange_toLinearMap,
+    QuadraticMap.subtypeIsometry_toLinearMap] at h
   rwa [Submodule.baseChange]
 
 /-- A quadratic form taking a unit value still takes a unit value after base change. -/

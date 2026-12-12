@@ -145,7 +145,7 @@ theorem exists_equivalent_zero_prod_pi_binaryQuadraticForm_zero_prod [FiniteDime
       Q.radical_lift_radical, Submodule.map_bot]
   obtain ⟨m, W, hW, hdec⟩ :=
     exists_equivalent_pi_binaryQuadraticForm_zero_prod (Q.restrict C) hreg
-  have hmap := (Q.subtypeIsometry C).equivalent_restrict_map C.injective_subtype W
+  have hmap := Q.equivalent_restrict_restrict C W
   refine ⟨m, W.map C.subtype, hmap.anisotropic_iff.mp hW, ?_⟩
   exact Equivalent.trans ⟨(IsometryEquiv.restrictProdRadicalOfIsCompl Q C hC).symm⟩
     (Equivalent.trans ⟨IsometryEquiv.prodComm _ _⟩
@@ -169,11 +169,11 @@ theorem equivalent_zero_prod_pi_binaryQuadraticForm_zero_prod_iff
       ((0 : QuadraticForm K U).prod
         ((QuadraticMap.pi fun _ : Fin n ↦ binaryQuadraticForm K 0 0).prod B)) ↔
       Nonempty (T ≃ₗ[K] U) ∧ m = n ∧ A.Equivalent B := by
-  rw [equivalent_zero_prod_iff
-    (by simp [radical_prod_of_nondegenerate_polarBilin _
-      nondegenerate_polarBilin_pi_binaryQuadraticForm_zero, hA.radical_eq_bot])
-    (by simp [radical_prod_of_nondegenerate_polarBilin _
-      nondegenerate_polarBilin_pi_binaryQuadraticForm_zero, hB.radical_eq_bot])]
+  rw [equivalent_zero_prod_iff]
+  case hQ | hS =>
+    rw [radical_prod_eq_bot_iff_of_nondegenerate_polarBilin
+      nondegenerate_polarBilin_pi_binaryQuadraticForm_zero]
+    exact Anisotropic.radical_eq_bot (by assumption)
   apply and_congr_right'
   refine ⟨eq_and_equivalent_of_equivalent_pi_binaryQuadraticForm_zero_prod hA hB, ?_⟩
   rintro ⟨rfl, h⟩

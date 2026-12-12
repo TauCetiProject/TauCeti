@@ -554,7 +554,8 @@ private theorem nonempty_of_le : ∀ (ℓ : ℕ) {V : Type v} [AddCommGroup V] [
       rw [map_smul, smul_eq_mul, two_mul, ← two_nsmul, ← polar_eq_two_nsmul_associated, hxy]
     refine ⟨cons (D.map (Q.subtypeIsometry U)) (y := (2 : K) • y) hx
       (by rw [QuadraticMap.map_smul, hy, smul_zero]) hxy' ?_⟩
-    rintro _ ((⟨i, rfl⟩ | ⟨i, rfl⟩) | rfl) <;> exact hUxy _
+    rintro _ ((⟨i, rfl⟩ | ⟨i, rfl⟩) | rfl) <;>
+      simp only [map_e, map_f, map_w, subtypeIsometry_apply] <;> exact hUxy _
 
 /-- **Existence of Bessel data.** Over a field in which `2` is invertible, a regular quadratic
 space of dimension `d` and Witt index `r` carries an orthogonal Bessel datum of index `ℓ` exactly
@@ -620,9 +621,8 @@ theorem formClass_restrict_middleSpace :
   congr 1
   rw [formClass_eq_iff]
   -- The orthogonal complement of `w` inside `V_ℓ`, viewed in `V`, is the Bessel space.
-  let ι := Q.subtypeIsometry D.middleSpace
   -- As above, `LinearEquiv.ofEq` is the identity on underlying vectors.
-  refine (ι.equivalent_restrict_map Subtype.val_injective _).trans
+  refine (Q.equivalent_restrict_restrict D.middleSpace _).trans
     ⟨{ toLinearEquiv := LinearEquiv.ofEq _ _ ?_, map_app' := fun _ ↦ rfl }⟩
   have key (y : D.middleSpace) : y ∈ LinearMap.BilinForm.orthogonal
       (Q.restrict D.middleSpace).polarBilin (K ∙ w') ↔ associated Q D.w y = 0 := by

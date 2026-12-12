@@ -197,9 +197,9 @@ theorem exists_equivalent_binaryQuadraticForm_zero_prod (Q : QuadraticForm K V)
   obtain ⟨σ⟩ := equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal he hf hef
   refine ⟨_, ?_, ⟨σ⟩⟩
   have hrad := σ.map_radical
-  rw [hQ, Submodule.map_bot, radical_prod_of_nondegenerate_polarBilin _
-    TauCeti.nondegenerate_polarBilin_binaryQuadraticForm_zero] at hrad
-  simpa [Submodule.prod_eq_bot_iff] using hrad.symm
+  rw [hQ, Submodule.map_bot] at hrad
+  exact (radical_prod_eq_bot_iff_of_nondegenerate_polarBilin
+    TauCeti.nondegenerate_polarBilin_binaryQuadraticForm_zero).mp hrad.symm
 
 end QuadraticForm
 
@@ -333,8 +333,7 @@ theorem exists_equivalent_pi_binaryQuadraticForm_zero_prod [FiniteDimensional K 
     rw [finrank_prod, finrank_fin_fun] at this
     omega
   obtain ⟨m, W', hW', hQW'⟩ := ih _ hlt (Q.restrict W) hW rfl
-  have hmap : ((Q.restrict W).restrict W').Equivalent (Q.restrict (W'.map W.subtype)) :=
-    (Q.subtypeIsometry W).equivalent_restrict_map W.injective_subtype W'
+  have hmap := Q.equivalent_restrict_restrict W W'
   exact ⟨m + 1, W'.map W.subtype, hmap.anisotropic_iff.mp hW', hQW.trans
     (((QuadraticMap.Equivalent.refl _).prod
       (hQW'.trans ((QuadraticMap.Equivalent.refl _).prod hmap))).trans

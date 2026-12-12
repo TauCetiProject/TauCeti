@@ -248,6 +248,13 @@ theorem radical_prod_of_nondegenerate_polarBilin {Q : QuadraticMap R M P}
   rw [radical_prod_of_ker_polarBilin_le_radical Q S (hker.le.trans bot_le),
     eq_bot_iff.mpr (Q.radical_le_ker_polarBilin.trans hker.le)]
 
+/-- Adding a summand with nondegenerate polar form preserves and reflects triviality
+of the quadratic radical. -/
+theorem radical_prod_eq_bot_iff_of_nondegenerate_polarBilin {Q : QuadraticMap R M P}
+    {S : QuadraticMap R M' P} (hQ : Q.polarBilin.Nondegenerate) :
+    (Q.prod S).radical = ⊥ ↔ S.radical = ⊥ := by
+  simp [radical_prod_of_nondegenerate_polarBilin S hQ, Submodule.prod_eq_bot_iff]
+
 /-- The radical of an orthogonal product is the product of the two radicals when two is
 invertible. -/
 @[simp]
