@@ -241,13 +241,9 @@ place: every residue class is the class of an integer, which conjugation fixes. 
 theorem sub_ringOfIntegersComplexConj_mem_of_prime_absNorm (w : HeightOneSpectrum (𝓞 E))
     (hprime : (Ideal.absNorm w.asIdeal).Prime) (hw : w.conjPlace = w) (y : 𝓞 E) :
     y - ringOfIntegersComplexConj E y ∈ w.asIdeal := by
-  have : Fact (Ideal.absNorm w.asIdeal).Prime := ⟨hprime⟩
-  have hcard : Nat.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
-    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
-    mem_zmultiples_of_prime_card hcard one_ne_zero
-  have hmem : y - (n : 𝓞 E) ∈ w.asIdeal :=
-    Ideal.Quotient.eq.mp (by simpa [zsmul_eq_mul] using hn.symm)
+  obtain ⟨n, hn⟩ :=
+    Ideal.exists_sub_intCast_mul_mem_of_prime_absNorm hprime w.isPrime.one_notMem y
+  have hmem : y - (n : 𝓞 E) ∈ w.asIdeal := by simpa using hn
   have hconj_mem : ringOfIntegersComplexConj E (y - (n : 𝓞 E)) ∈ w.asIdeal :=
     (w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw _).mpr hmem
   have hdiff : y - ringOfIntegersComplexConj E y =
