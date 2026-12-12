@@ -6,18 +6,16 @@ Authors: OpenAI Codex
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
-import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Unrestricted rational approximation on the unit interval
 
-Removing the open gaps between consecutive rational centers gives the exact
-volume for each denominator, including radii for which adjacent intervals touch.
-The first Borel–Cantelli lemma gives the convergence part of Khinchin's theorem.
+At each positive denominator `q`, the unrestricted approximation set in the unit interval
+has Lebesgue measure `ENNReal.ofReal (min 1 (2 * ψ q))`. The zero-denominator
+level is the singleton at zero. If the positive parts of the signed radii have finite sum,
+the level measures are summable and the limsup has measure zero.
 
 ## References
 
@@ -25,139 +23,155 @@ The first Borel–Cantelli lemma gives the convergence part of Khinchin's theore
   Annals of Mathematics **192** (2020), §1, equation (1.2).
 -/
 
-@[expose] public section
+public section
 
-open MeasureTheory Finset Set Filter
+open MeasureTheory Set Filter Metric
 open scoped ENNReal
 
-namespace DuffinSchaeffer
+namespace TauCeti.DuffinSchaeffer
 
 /-- Points of `[0, 1]` within `ψ n / n` of some `a / n` with `0 ≤ a ≤ n`.
 The numerator need not be coprime to the denominator. -/
 def khinchinSet (ψ : ℕ → ℝ) (n : ℕ) : Set ℝ :=
-  Set.Icc 0 1 ∩ {x | ∃ a : ℕ, a ≤ n ∧ |x - (a : ℝ) / n| ≤ ψ n / n}
+  Icc 0 1 ∩ {x | ∃ a : ℕ, a ≤ n ∧ |x - (a : ℝ) / n| ≤ ψ n / n}
 
 /-- Points in infinitely many of the unrestricted approximation sets. -/
 def khinchinLimsup (ψ : ℕ → ℝ) : Set ℝ := limsup (khinchinSet ψ) atTop
 
+theorem khinchinSet_def (ψ : ℕ → ℝ) (n : ℕ) :
+    khinchinSet ψ n = Icc 0 1 ∩ {x | ∃ a : ℕ, a ≤ n ∧ |x - (a : ℝ) / n| ≤ ψ n / n} := (rfl)
+
+theorem khinchinLimsup_def (ψ : ℕ → ℝ) :
+    khinchinLimsup ψ = limsup (khinchinSet ψ) atTop := (rfl)
+
+@[simp] theorem mem_khinchinSet {ψ : ℕ → ℝ} {n : ℕ} {x : ℝ} :
+    x ∈ khinchinSet ψ n ↔ x ∈ Icc 0 1 ∧ ∃ a : ℕ, a ≤ n ∧ |x - (a : ℝ) / n| ≤ ψ n / n :=
+  Iff.rfl
+
+theorem mem_khinchinLimsup {ψ : ℕ → ℝ} {x : ℝ} :
+    x ∈ khinchinLimsup ψ ↔ ∃ᶠ n in atTop, x ∈ khinchinSet ψ n := by
+  rw [khinchinLimsup_def, mem_limsup_iff_frequently_mem]
+
 /-- At denominator zero, real division by zero leaves only the point zero. -/
 @[simp] theorem khinchinSet_zero (ψ : ℕ → ℝ) : khinchinSet ψ 0 = {0} := by
   ext x
-  simp [khinchinSet]
+  simp only [mem_khinchinSet, mem_Icc, nonpos_iff_eq_zero, CharP.cast_eq_zero, div_zero,
+    sub_zero, abs_nonpos_iff, exists_eq_left, mem_singleton_iff, and_iff_right_iff_imp]
+  rintro rfl
+  norm_num
 
-private noncomputable def gap (q : ℕ) (s : ℝ) (i : ℕ) : Set ℝ :=
-  Set.Ioo (((i : ℝ) + s) / q) (((i : ℝ) + 1 - s) / q)
+/-- Each level is a finite union of closed balls clipped to the unit interval. -/
+@[measurability] theorem measurableSet_khinchinSet (ψ : ℕ → ℝ) (q : ℕ) :
+    MeasurableSet (khinchinSet ψ q) := by
+  have he : khinchinSet ψ q = Icc 0 1 ∩
+      ⋃ a ∈ Finset.Iic q, closedBall ((a : ℝ) / q) (ψ q / q) := by
+    ext x
+    simp only [mem_khinchinSet, mem_inter_iff, mem_iUnion, Finset.mem_Iic,
+      mem_closedBall, Real.dist_eq, exists_prop]
+  rw [he]
+  exact measurableSet_Icc.inter ((Finset.Iic q).measurableSet_biUnion fun _ _ ↦
+    isClosed_closedBall.measurableSet)
 
-private theorem mem_scaled {ψ : ℕ → ℝ} {q : ℕ} (hq : 0 < q) (x : ℝ) :
-    x ∈ khinchinSet ψ q ↔ x ∈ Set.Icc 0 1 ∧
+@[measurability] theorem measurableSet_khinchinLimsup (ψ : ℕ → ℝ) :
+    MeasurableSet (khinchinLimsup ψ) := by
+  rw [khinchinLimsup_def]
+  exact MeasurableSet.measurableSet_limsup (measurableSet_khinchinSet ψ)
+
+private theorem mem_khinchinSet_iff_mul_bounds {ψ : ℕ → ℝ} {q : ℕ} (hq : 0 < q) (x : ℝ) :
+    x ∈ khinchinSet ψ q ↔ x ∈ Icc 0 1 ∧
       ∃ a : ℕ, a ≤ q ∧ (a : ℝ) - ψ q ≤ x * q ∧ x * q ≤ a + ψ q := by
   have h : (0 : ℝ) < q := by exact_mod_cast hq
   have he (a : ℕ) : |x - (a : ℝ) / q| ≤ ψ q / q ↔
       (a : ℝ) - ψ q ≤ x * q ∧ x * q ≤ a + ψ q := by
-    rw [abs_le]
-    constructor <;> rintro ⟨hl, hu⟩ <;> constructor <;> field_simp [h.ne'] at * <;> linarith
-  simp only [khinchinSet, Set.mem_inter_iff, Set.mem_ofPred_eq, he]
+    rw [sub_div' h.ne', abs_div, abs_of_pos h, div_le_div_iff_of_pos_right h, abs_le]
+    constructor <;> rintro ⟨hl, hu⟩ <;> constructor <;> linarith
+  simp only [mem_khinchinSet, he]
 
-private theorem mem_gap {q i : ℕ} (hq : 0 < q) (s x : ℝ) :
-    x ∈ gap q s i ↔ (i : ℝ) + s < x * q ∧ x * q < i + 1 - s := by
-  have h : (0 : ℝ) < q := by exact_mod_cast hq
-  exact and_congr (div_lt_iff₀ h) (lt_div_iff₀ h)
+/-- Negative radii give empty positive-denominator levels. -/
+@[simp] theorem khinchinSet_eq_empty_of_neg {ψ : ℕ → ℝ} {q : ℕ} (hq : 0 < q)
+    (hψ : ψ q < 0) : khinchinSet ψ q = ∅ := by
+  apply eq_empty_iff_forall_notMem.mpr
+  intro x hx
+  obtain ⟨_, a, _, hl, hu⟩ := (mem_khinchinSet_iff_mul_bounds hq x).mp hx
+  linarith
 
-private theorem set_eq_remove_gaps {ψ : ℕ → ℝ} {q : ℕ} (hq : 0 < q) (hs : 0 ≤ ψ q) :
-    khinchinSet ψ q = Set.Icc 0 1 \ (⋃ i ∈ range q, gap q (ψ q) i) := by
+/-- Periodization on the circle allows all integer centers. When `0 ≤ qx ≤ q`,
+a center outside `[0,q]` can be replaced by its nearer endpoint. -/
+private theorem khinchinSet_eq_preimage {ψ : ℕ → ℝ} {q : ℕ} (hq : 0 < q) :
+    khinchinSet ψ q = Icc 0 1 ∩
+      (fun x : ℝ ↦ (q : ℤ) • (x : UnitAddCircle)) ⁻¹' closedBall 0 (ψ q) := by
   ext x
-  rw [mem_scaled hq, Set.mem_sdiff]
-  simp only [Set.mem_iUnion, Finset.mem_range, mem_gap hq]
+  rw [mem_khinchinSet_iff_mul_bounds hq, mem_inter_iff, and_congr_right_iff]
+  intro hx
+  have hcoe : (q : ℤ) • (x : UnitAddCircle) = ((x * q : ℝ) : UnitAddCircle) := by
+    rw [← AddCircle.coe_zsmul]
+    simp [zsmul_eq_mul, mul_comm]
+  have hc : ((x * q : ℝ) : UnitAddCircle) ∈ closedBall 0 (ψ q) ↔
+      ∃ z : ℤ, |x * q - (z : ℝ)| ≤ ψ q := by
+    have he := AddCircle.coe_real_preimage_closedBall_eq_iUnion 1 0 (ψ q)
+    have hh := Set.ext_iff.mp he (x * q)
+    simpa only [mem_preimage, AddCircle.coe_zero, mem_iUnion, mem_closedBall, zsmul_eq_mul,
+      mul_one, zero_add, Real.dist_eq] using hh
+  rw [mem_preimage, hcoe, hc]
   constructor
-  · rintro ⟨hx, a, _, hl, hu⟩
-    refine ⟨hx, ?_⟩
-    rintro ⟨i, _, h₁, h₂⟩
-    by_cases h : a ≤ i
-    · have h' : (a : ℝ) ≤ i := by exact_mod_cast h
-      linarith
-    have h' : (i : ℝ) + 1 ≤ a := by exact_mod_cast (show i + 1 ≤ a by omega)
-    linarith
-  · rintro ⟨hx, hout⟩
-    refine ⟨hx, ?_⟩
-    have h : (0 : ℝ) < q := by exact_mod_cast hq
-    have hx₀ : 0 ≤ x * q := mul_nonneg hx.1 h.le
-    have hxq : x * q ≤ q := by simpa using mul_le_mul_of_nonneg_right hx.2 h.le
-    let i := ⌊x * q⌋₊
-    have hi : (i : ℝ) ≤ x * q := Nat.floor_le hx₀
-    have hj : x * q < (i : ℝ) + 1 := Nat.lt_floor_add_one _
-    have hiq : i ≤ q := by exact_mod_cast hi.trans hxq
-    by_cases hb : x * q ≤ i + ψ q
-    · exact ⟨i, hiq, by linarith, hb⟩
-    have hiq' : i < q := by
-      by_contra! hh
-      have he : i = q := by omega
-      rw [he] at hb
-      linarith
-    have h₂ : (i : ℝ) + 1 - ψ q ≤ x * q := by
-      by_contra! hh
-      exact hout ⟨i, hiq', lt_of_not_ge hb, hh⟩
-    exact ⟨i + 1, by omega, by push_cast; linarith, by push_cast; linarith⟩
+  · rintro ⟨a, _, hl, hu⟩
+    refine ⟨a, abs_le.mpr ⟨?_, ?_⟩⟩ <;> push_cast <;> linarith
+  · rintro ⟨z, hz⟩
+    obtain ⟨hl, hu⟩ := abs_le.mp hz
+    have hrad := (abs_nonneg _).trans hz
+    have h0 := mul_nonneg hx.1 (Nat.cast_nonneg q : 0 ≤ (q : ℝ))
+    have h1 : x * q ≤ (q : ℝ) := by
+      simpa using mul_le_mul_of_nonneg_right hx.2 (Nat.cast_nonneg q : 0 ≤ (q : ℝ))
+    by_cases hneg : z < 0
+    · have hzr : (z : ℝ) ≤ 0 := by exact_mod_cast hneg.le
+      exact ⟨0, Nat.zero_le _, by push_cast; linarith, by push_cast; linarith⟩
+    by_cases hbig : (q : ℤ) < z
+    · have hzr : (q : ℝ) ≤ z := by exact_mod_cast hbig.le
+      exact ⟨q, le_rfl, by linarith, by linarith⟩
+    have he : ((z.toNat : ℕ) : ℝ) = (z : ℝ) := by
+      exact_mod_cast Int.toNat_of_nonneg (le_of_not_gt hneg)
+    exact ⟨z.toNat, by omega, by rw [he]; linarith, by rw [he]; linarith⟩
 
-/-- For `q > 0` the unrestricted approximation set has length `min 1 (2 * ψ q)` if `0 ≤ ψ q`
-and length zero otherwise. -/
+/-- Once the radius reaches half the grid spacing, the closed intervals cover the unit interval. -/
+theorem khinchinSet_eq_Icc_of_one_half_le {ψ : ℕ → ℝ} {q : ℕ} (hq : 0 < q)
+    (hψ : 1 / 2 ≤ ψ q) : khinchinSet ψ q = Icc 0 1 := by
+  rw [khinchinSet_eq_preimage hq, AddCircle.closedBall_eq_univ_of_half_period_le 1
+    one_ne_zero 0 (by simpa using hψ), preimage_univ, inter_univ]
+
+/-- Exact Lebesgue measure of a positive-denominator level, including signed radii. -/
 theorem volume_khinchinSet (ψ : ℕ → ℝ) {q : ℕ} (hq : 0 < q) :
     volume (khinchinSet ψ q) = ENNReal.ofReal (min 1 (2 * ψ q)) := by
-  have h : (0 : ℝ) < q := by exact_mod_cast hq
-  by_cases hs : 0 ≤ ψ q
-  · let U := ⋃ i ∈ range q, gap q (ψ q) i
-    have hsub : U ⊆ Set.Icc 0 1 := by
-      intro x hx
-      obtain ⟨i, hi, hl, hu⟩ := (show ∃ i < q, (i : ℝ) + ψ q < x*q ∧ x*q < i+1-ψ q by
-        simpa only [U, Set.mem_iUnion, Finset.mem_range, mem_gap hq, exists_prop] using hx)
-      have hi' : (i : ℝ) + 1 ≤ q := by exact_mod_cast hi
-      constructor
-      · nlinarith [Nat.cast_nonneg (α := ℝ) i]
-      · by_contra! hh
-        nlinarith [mul_lt_mul_of_pos_right hh h]
-    have hdis : (↑(range q) : Set ℕ).PairwiseDisjoint (gap q (ψ q)) := by
-      intro i _ j _ hij
-      apply Set.disjoint_left.mpr
-      intro x hxi hxj
-      obtain ⟨hil, hiu⟩ := (mem_gap hq _ _).mp hxi
-      obtain ⟨hjl, hju⟩ := (mem_gap hq _ _).mp hxj
-      rcases lt_or_gt_of_ne hij with hh | hh
-      · have : (i : ℝ) + 1 ≤ j := by exact_mod_cast hh
-        linarith
-      · have : (j : ℝ) + 1 ≤ i := by exact_mod_cast hh
-        linarith
-    have hvol : volume U = ENNReal.ofReal (1 - 2 * ψ q) := by
-      rw [show volume U = ∑ i ∈ range q, volume (gap q (ψ q) i) from
-        measure_biUnion_finset hdis (fun _ _ ↦ measurableSet_Ioo)]
-      simp only [gap, Real.volume_Ioo, ← sub_div]
-      simp only [show ∀ i : ℕ, (i : ℝ) + 1 - ψ q - (i + ψ q) = 1 - 2 * ψ q by
-        intro i; ring, sum_const, card_range, nsmul_eq_mul]
-      rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul h.le]
-      congr 1
-      field_simp
-    have hm : MeasurableSet U := (range q).measurableSet_biUnion fun _ _ ↦ measurableSet_Ioo
-    rw [set_eq_remove_gaps hq hs, measure_sdiff hsub hm.nullMeasurableSet
-      (by rw [hvol]; exact ENNReal.ofReal_ne_top), hvol, Real.volume_Icc]
-    by_cases hu : 2 * ψ q ≤ 1
-    · rw [min_eq_right hu, ← ENNReal.ofReal_sub _ (by linarith)]
-      congr 1
-      ring
-    · simp [min_eq_left (le_of_not_ge hu), ENNReal.ofReal_of_nonpos (by linarith : 1 - 2 * ψ q ≤ 0)]
-  · have he : khinchinSet ψ q = ∅ := by
-      apply Set.eq_empty_iff_forall_notMem.mpr
-      rintro x ⟨_, a, _, hh⟩
-      exact (not_le_of_gt (div_neg_of_neg_of_pos (lt_of_not_ge hs) h)) ((abs_nonneg _).trans hh)
-    rw [he, measure_empty, ENNReal.ofReal_of_nonpos ((min_le_right _ _).trans (by linarith))]
+  let F (x : ℝ) := (q : ℤ) • (x : UnitAddCircle)
+  let B := closedBall (0 : UnitAddCircle) (ψ q)
+  have hq' : (q : ℤ) ≠ 0 := by exact_mod_cast hq.ne'
+  have hF : MeasurePreserving F (volume.restrict (Ioc 0 1)) volume := by
+    simpa only [zero_add, F, Function.comp_def] using
+      (Measure.measurePreserving_zsmul (volume : Measure UnitAddCircle) hq').comp
+        (UnitAddCircle.measurePreserving_mk 0)
+  have hinterval : Ioc (0 : ℝ) 1 =ᵐ[volume] Icc 0 1 := Ioc_ae_eq_Icc
+  calc
+    volume (khinchinSet ψ q) = volume.restrict (Icc 0 1) (F ⁻¹' B) := by
+      rw [khinchinSet_eq_preimage hq, Measure.restrict_apply' measurableSet_Icc, inter_comm]
+    _ = volume.restrict (Ioc 0 1) (F ⁻¹' B) := by rw [Measure.restrict_congr_set hinterval]
+    _ = volume B := hF.measure_preimage isClosed_closedBall.measurableSet.nullMeasurableSet
+    _ = _ := AddCircle.volume_closedBall 1 (ψ q)
 
-/-- A summable approximation function gives a null unrestricted limsup set. -/
-theorem khinchin_convergence {ψ : ℕ → ℝ} (hs : Summable ψ) :
+/-- An upper bound valid at every denominator, including zero. -/
+theorem volume_khinchinSet_le (ψ : ℕ → ℝ) (q : ℕ) :
+    volume (khinchinSet ψ q) ≤ ENNReal.ofReal (2 * ψ q) := by
+  obtain rfl | hq := Nat.eq_zero_or_pos q
+  · simp
+  rw [volume_khinchinSet _ hq]
+  exact ENNReal.ofReal_le_ofReal (min_le_right _ _)
+
+/-- Finite sum of the positive parts of the approximation parameters gives a null limsup. -/
+theorem volume_khinchinLimsup_eq_zero {ψ : ℕ → ℝ} (hs : (∑' q, ENNReal.ofReal (ψ q)) ≠ ∞) :
     volume (khinchinLimsup ψ) = 0 := by
-  have he (n : ℕ) : volume (khinchinSet ψ n) ≤ ENNReal.ofReal (2 * ψ n) := by
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp
-    rw [volume_khinchinSet _ hn]
-    exact ENNReal.ofReal_le_ofReal (min_le_right _ _)
+  rw [khinchinLimsup_def]
   apply measure_limsup_atTop_eq_zero
-  exact ne_top_of_le_ne_top (hs.mul_left (2 : ℝ)).tsum_ofReal_ne_top
-    (tsum_le_tsum (f := fun n ↦ volume (khinchinSet ψ n)) he)
+  have h : (∑' q, ENNReal.ofReal (2 * ψ q)) ≠ ∞ := by
+    simp only [ENNReal.ofReal_mul (zero_le_two : (0 : ℝ) ≤ 2), ENNReal.tsum_mul_left]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top hs
+  exact ne_top_of_le_ne_top h (tsum_le_tsum (volume_khinchinSet_le ψ))
 
-end DuffinSchaeffer
+end TauCeti.DuffinSchaeffer

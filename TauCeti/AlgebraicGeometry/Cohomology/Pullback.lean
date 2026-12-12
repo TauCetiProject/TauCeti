@@ -259,6 +259,19 @@ lemma cohomologyOnTopIso_hom_cohomologyOnPullback (M : X.Modules) (n : ℕ)
     (CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback (Opens.map g.base)
       isTerminalTop isTerminalTop F n x))
 
+/-- A class of the whole scheme has zero pullback if and only if its pullback over the top open
+vanishes, under the terminal-open comparison. -/
+lemma cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff (M : X.Modules) (n : ℕ)
+    (x : Cohomology M n) :
+    g.cohomologyOnPullback M n ⊤ ((cohomologyOnTopIso M n).inv x) = 0 ↔
+      g.cohomologyPullback M n x = 0 := by
+  have h := g.cohomologyOnTopIso_hom_cohomologyOnPullback M n ((cohomologyOnTopIso M n).inv x)
+  rw [Iso.inv_hom_id_apply] at h
+  rw [← h]
+  -- The class lives over `g ⁻¹ᵁ ⊤`, which is `⊤` by definition.
+  exact (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+    (cohomologyOnTopIso ((Scheme.Modules.pullback g).obj M) n).hom).1).symm
+
 /-- Pullback on the cohomology of opens is natural in the coefficient module. -/
 @[reassoc]
 lemma cohomologyOnMap_comp_cohomologyOnPullback {M N : X.Modules} (α : M ⟶ N)
