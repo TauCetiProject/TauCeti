@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
 import TauCeti.Analysis.Polynomial.PairedInterpolation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.NormalForm
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.TranslateCongruence
 
 /-!
 # Integral coefficients of theta functions with integral torsion values
@@ -65,19 +66,10 @@ namespace PeriodPair.IsNormalizedPointed
 variable {L : PeriodPair} {t a₁ : ℂ} {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 omit [IsUltrametricDist K] in
-/-- Where the theta torsion value at `u` is a unit, `θ u ≠ 0`, so `u + t ∉ Λ`. -/
-private theorem add_notMem_lattice_of_norm_twistedTranslate_eq_one (ι : ℂ →+* K) {u : ℂ}
-    (hθu : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u
-      (L.translatedTheta t) 0)‖ = 1) : u + t ∉ L.lattice := fun hu ↦ by
-  have hθ0 : L.translatedTheta t u = 0 := by
-    by_cases ht : t ∈ L.lattice
-    exacts [L.translatedTheta_eq_zero_of_mem ht u, (L.translatedTheta_eq_zero_iff ht).mpr hu]
-  simp [hθ0] at hθu
-
-omit [IsUltrametricDist K] in
 /-- Where the theta torsion value at `u` is a unit, the factor `P₀(x) + y P₁(x)` of
 `f = θ ^ m (P₀(x) + y P₁(x))` has an integral value at `u`. -/
-private theorem norm_eval_add_mul_eval_le_one (ι : ℂ →+* K) {f : ℂ → ℂ} {m : ℕ} {P₀ P₁ : ℂ[X]}
+private theorem norm_eval_add_mul_eval_le_one (ht : t ∉ L.lattice) (ι : ℂ →+* K) {f : ℂ → ℂ}
+    {m : ℕ} {P₀ P₁ : ℂ[X]}
     (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
       (P₀.eval (L.translatedX t z) + L.translatedY t a₁ z * P₁.eval (L.translatedX t z)))
     (h_int : ∀ u : ℂ, ∀ n : ℕ, n ≠ 0 → (n : ℂ) * u ∈ L.lattice →
@@ -90,8 +82,9 @@ private theorem norm_eval_add_mul_eval_le_one (ι : ℂ →+* K) {f : ℂ → �
       ‖ι (L.translatedTheta t u)‖ = 1 := by
     simpa [AppellHumbertData.torsionValue_eq] using hθu
   have hval := h_int u k hk hku
-  rw [AppellHumbertData.torsionValue_nsmul,
-    h_eq u (add_notMem_lattice_of_norm_twistedTranslate_eq_one ι hθu)] at hval
+  have hut : u + t ∉ L.lattice := fun hu ↦ by
+    simp [(L.twistedTranslate_translatedTheta_apply_eq_zero_iff ht 0).2 (by simpa using hu)] at hθu
+  rw [AppellHumbertData.torsionValue_nsmul, h_eq u hut] at hval
   simpa [← mul_assoc, ← mul_pow, hθu'] using hval
 
 /-- **Integral coefficients.** If `‖ι a₁ ^ 4 - 64‖ = 1`, `f = θ ^ m (P₀(x) + y P₁(x))` off
@@ -120,7 +113,10 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
     rw [h2, hθ]
   have htor (i : Fin N) := L.two_pow_succ_mul_div_two_pow_mem h.two_mul_mem ((i : ℕ) + 1)
   have hpos : ∀ i : Fin N, 2 ^ ((i : ℕ) + 1 + 1) ≠ 0 := fun _ ↦ by positivity
-  have hvt (i : Fin N) := add_notMem_lattice_of_norm_twistedTranslate_eq_one ι (hθ i)
+  have hvt (i : Fin N) : v i + t ∉ L.lattice := fun hu ↦ by
+    have h0 : D.twistedTranslate (v i) θ 0 = 0 :=
+      (L.twistedTranslate_translatedTheta_apply_eq_zero_iff h.notMem 0).2 (by simpa using hu)
+    simpa [h0] using hθ i
   have hdeg (P : ℂ[X]) (hP : P.natDegree < N) : (P.map ι).degree < Fintype.card (Fin N) := by
     rw [Fintype.card_fin]
     exact (Polynomial.degree_map_le).trans_lt
@@ -137,8 +133,8 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
       exact h.norm_deriv_translatedX_div_two_pow_succ ι hdisc i) 1).mpr (fun i ↦ ?_) n
   · simpa only [Polynomial.coeff_map, NNReal.coe_one] using key
   simp only [Polynomial.eval_map, Polynomial.eval₂_hom, ← map_mul, ← map_add, NNReal.coe_one]
-  refine ⟨norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i) (htor i) (hθ i), ?_⟩
-  have h2 := norm_eval_add_mul_eval_le_one ι h_eq h_int (hpos i)
+  refine ⟨norm_eval_add_mul_eval_le_one h.notMem ι h_eq h_int (hpos i) (htor i) (hθ i), ?_⟩
+  have h2 := norm_eval_add_mul_eval_le_one h.notMem ι h_eq h_int (hpos i)
     (by simpa using neg_mem (htor i)) (hθneg i)
   -- `x` is even, so the sample at `-vᵢ` uses the same node `x(vᵢ)`.
   rwa [L.translatedX_neg h.two_mul_mem (v i)] at h2
