@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Analysis.MeanInequalities
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Analysis.Inequalities.Hardy.WeightedSeries
 import TauCeti.Analysis.MeanInequalities.Young
-import TauCeti.Analysis.SpecialFunctions.Pow.Absorb
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -73,16 +71,6 @@ theorem sum_range_hardy_rpow_le_mul_sum {p : ℝ} (hp : 0 ≤ p) {a : ℕ → �
   simpa only [one_mul, sum_const, card_range, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one]
     using sum_range_hardy_weighted_rpow_le_mul_sum hp (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) ha
 
-/-- **Hardy's inequality for finite sections.** For `p > 1`, real numbers `aₙ ≥ 0` and every `N`,
-`∑_{n < N} ((a₀ + ⋯ + aₙ) / (n + 1)) ^ p ≤ (p / (p - 1)) ^ p ∑_{n < N} aₙ ^ p`. -/
-theorem sum_range_hardy_le {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n) (N : ℕ) :
-    ∑ n ∈ range N, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p ≤
-      (p / (p - 1)) ^ p * ∑ n ∈ range N, a n ^ p := by
-  -- The weighted inequality with all weights `1`.
-  simpa only [one_mul, sum_const, card_range, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one]
-    using sum_range_hardy_weighted_le hp (w := fun _ ↦ 1) (N := N) (fun _ _ ↦ zero_le_one)
-      fun n _ ↦ ha n
-
 /-- **Hardy's inequality for finite sections, local form.** For `p > 1`, every `N` and real
 numbers `aₙ` with `aₙ ≥ 0` for `n < N`,
 `∑_{n < N} ((a₀ + ⋯ + aₙ) / (n + 1)) ^ p ≤ (p / (p - 1)) ^ p ∑_{n < N} aₙ ^ p`. -/
@@ -90,14 +78,16 @@ theorem sum_range_hardy_le_of_forall_mem_range {p : ℝ} (hp : 1 < p) {a : ℕ �
     (ha : ∀ n ∈ range N, 0 ≤ a n) :
     ∑ n ∈ range N, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p ≤
       (p / (p - 1)) ^ p * ∑ n ∈ range N, a n ^ p := by
-  -- Apply the global form to `max aₙ 0`, which agrees with `a` below `N`.
-  have h := sum_range_hardy_le hp (a := fun k ↦ max (a k) 0) (fun n ↦ le_max_right _ _) N
-  have hk : ∀ k < N, max (a k) 0 = a k := fun k hk ↦ max_eq_left (ha k (mem_range.2 hk))
-  have hl : ∀ n ∈ range N, ∑ k ∈ range (n + 1), max (a k) 0 = ∑ k ∈ range (n + 1), a k :=
-    fun n hn ↦ sum_congr rfl fun k hk' ↦ hk k (by simp only [mem_range] at hn hk'; omega)
-  have hr : ∑ n ∈ range N, max (a n) 0 ^ p = ∑ n ∈ range N, a n ^ p :=
-    sum_congr rfl fun n hn ↦ by rw [hk n (mem_range.1 hn)]
-  rwa [sum_congr rfl fun n hn ↦ by rw [hl n hn], hr] at h
+  -- The weighted inequality with all weights `1`.
+  simpa only [one_mul, sum_const, card_range, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one]
+    using sum_range_hardy_weighted_le hp (w := fun _ ↦ 1) (fun _ _ ↦ zero_le_one) ha
+
+/-- **Hardy's inequality for finite sections.** For `p > 1`, real numbers `aₙ ≥ 0` and every `N`,
+`∑_{n < N} ((a₀ + ⋯ + aₙ) / (n + 1)) ^ p ≤ (p / (p - 1)) ^ p ∑_{n < N} aₙ ^ p`. -/
+theorem sum_range_hardy_le {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n) (N : ℕ) :
+    ∑ n ∈ range N, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ) + 1)) ^ p ≤
+      (p / (p - 1)) ^ p * ∑ n ∈ range N, a n ^ p :=
+  sum_range_hardy_le_of_forall_mem_range hp fun n _ ↦ ha n
 
 /-- For `p > 1`, the Hardy averages of a nonzero nonnegative real sequence with summable
 `p`-th powers also have summable `p`-th powers and satisfy the strict Hardy bound. -/

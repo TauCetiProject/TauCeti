@@ -102,7 +102,7 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
   up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
 * `ENNReal.sum_range_add_one_le_tsum_subtype_int_le`: the terms of `x : ℤ → ℝ≥0∞` at the times
   `1, …, n` sum to at most its sum over all integers up to `n`.
-* `ENNReal.tsum_mul_tsum_add`: summation by parts for tails,
+* `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
 
 ## Provenance
@@ -559,7 +559,7 @@ theorem ENNReal.sum_range_add_one_le_tsum_subtype_int_le (x : ℤ → ℝ≥0∞
 
 /-- Summation by parts for tails in `ℝ≥0∞`: pairing `u` with the tails of `a` is pairing `a` with
 the partial sums of `u`. -/
-theorem ENNReal.tsum_mul_tsum_add (u a : ℕ → ℝ≥0∞) :
+theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0∞) :
     ∑' n, u n * ∑' k, a (n + k) = ∑' m, (∑ n ∈ Finset.range (m + 1), u n) * a m := by
   have htail : ∀ n, ∑' k, a (n + k) = ∑' m, if n ≤ m then a m else 0 := fun n ↦ by
     refine Eq.trans ?_ ((add_right_injective n).tsum_eq
