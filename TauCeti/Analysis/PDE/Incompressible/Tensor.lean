@@ -57,4 +57,10 @@ theorem norm_tensorLpL_le (u v : Lp E r (volume : Measure E)) :
   ContinuousLinearMap.norm_holder_le (𝕜 := ℝ) (E := E) (F := E) (G := E →L[ℝ] E) p
     (rankOne ℝ) (fun x y ↦ (norm_rankOne x y).le) u v
 
+/-- Hölder's inequality for `-(u ⊗ v)`, the form of the nonlinearity in the abstract equation. -/
+theorem norm_neg_tensorLpL_le (u v : Lp E r (volume : Measure E)) :
+    ‖(-tensorLpL p) u v‖ ≤ 1 * ‖u‖ * ‖v‖ := by
+  rw [neg_apply, neg_apply, norm_neg, one_mul]
+  exact norm_tensorLpL_le u v
+
 end TauCeti
