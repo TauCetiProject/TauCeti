@@ -88,6 +88,27 @@ theorem add_ne_zero {n m : N} (hn : n ∈ d.monoid) (hm : m ∈ d.monoid) (hn0 :
   simp only [map_add, map_zero] at this
   omega
 
+/-- The degree of the `j`-th multiple of a nonzero allowed degree is at least `j`. -/
+theorem le_degree_nsmul {n : N} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) (j : ℕ) :
+    (j : ℤ) ≤ d.degree (j • n) := by
+  rw [map_nsmul, nsmul_eq_mul]
+  have := d.degree_pos hn hn0
+  exact le_mul_of_one_le_right (Int.natCast_nonneg j) (by omega)
+
+/-- Positive multiples of a nonzero allowed degree are nonzero. -/
+theorem nsmul_ne_zero {n : N} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) {j : ℕ} (hj : 0 < j) :
+    j • n ≠ 0 := fun h ↦ by
+  have := d.le_degree_nsmul hn hn0 j
+  rw [h, map_zero] at this
+  omega
+
+/-- Natural multiples of a nonzero allowed degree are pairwise distinct. -/
+theorem nsmul_injective {n : N} (hn : n ∈ d.monoid) (hn0 : n ≠ 0) :
+    Function.Injective fun j : ℕ ↦ j • n := fun a b hab ↦ by
+  have hd := congrArg d.degree hab
+  simp only [map_nsmul, nsmul_eq_mul] at hd
+  exact_mod_cast mul_right_cancel₀ (d.degree_pos hn hn0).ne' hd
+
 /-- The degree cutoff, retaining zero and all allowed degrees of order at most `k`. -/
 def cutoff (k : ℕ) : Set N := {n | n ∈ d.monoid ∧ d.degree n ≤ k}
 

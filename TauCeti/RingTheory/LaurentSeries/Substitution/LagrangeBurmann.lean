@@ -23,6 +23,9 @@ characteristic of `K` is needed.
 
 ## Main results
 
+* `PowerSeries.substAlgHom_substAlgHom_substInvOfIsUnit`: substituting `ψ` and then `g` into `H`
+  gives back `H`.
+* `PowerSeries.coeff_substAlgHom_substInvOfIsUnit`: `[Xⁿ] H(ψ) = [X⁻¹] g⁻ⁿ⁻¹ g′ H`.
 * `PowerSeries.zsmul_coeff_substAlgHom_substInvOfIsUnit`: the Lagrange–Bürmann formula above.
 
 The proof writes `n [Xⁿ] F` as the residue of `X⁻ⁿ F′` for `F = H(ψ)` and substitutes `g`:
@@ -49,6 +52,37 @@ namespace PowerSeries
 
 variable {K : Type*} [Field K]
 
+/-- Substituting the compositional inverse `ψ` of `g` and then `g` into a Laurent series `H` gives
+back `H`, since `ψ(g) = X`. -/
+theorem substAlgHom_substAlgHom_substInvOfIsUnit {g : K⟦X⟧} (hg : constantCoeff g = 0)
+    (hg₁ : coeff 1 g ≠ 0) (hg₀ : g ≠ 0) (H : K⸨X⸩) :
+    TauCeti.LaurentSeries.substAlgHom hg hg₀
+        (TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
+          (substInvOfIsUnit_ne_zero g hg₁.isUnit) H) = H := by
+  rw [TauCeti.LaurentSeries.substAlgHom_comp_substAlgHom_apply]
+  simp only [subst_substInvOfIsUnit_left g hg hg₁.isUnit, TauCeti.LaurentSeries.substAlgHom_X,
+    AlgHom.id_apply]
+
+/-- The coefficient of `Xⁿ` in the Laurent substitution `H(ψ)` of the compositional inverse `ψ` of
+`g` is the residue of `g⁻ⁿ⁻¹ g′ H`, for every Laurent series `H` and every integer `n`
+(Gessel, the residue proof on pp. 238–239). -/
+theorem coeff_substAlgHom_substInvOfIsUnit {g : K⟦X⟧} (hg : constantCoeff g = 0)
+    (hg₁ : coeff 1 g ≠ 0) (H : K⸨X⸩) (n : ℤ) :
+    (TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
+        (substInvOfIsUnit_ne_zero g hg₁.isUnit) H).coeff n =
+      ((g : K⸨X⸩) ^ (-n - 1) * _root_.LaurentSeries.derivative K (g : K⸨X⸩) * H).coeff (-1) := by
+  have hg₀ : g ≠ 0 := fun h => hg₁ (by rw [h, map_zero])
+  set F := TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
+    (substInvOfIsUnit_ne_zero g hg₁.isUnit) H
+  -- `[Xⁿ] F` is the residue of `X⁻ⁿ⁻¹ F`, which the substitution `X ↦ g` preserves
+  have hres : F.coeff n = (single (-n - 1) 1 * F).coeff (-1) := by
+    rw [coeff_single_mul, one_mul]
+    congr 1
+    ring
+  rw [hres, ← TauCeti.LaurentSeries.coeff_neg_one_substAlgHom_mul_derivative hg hg₀
+    (order_eq_one_iff.2 ⟨hg₁, hg⟩), map_mul, substAlgHom_substAlgHom_substInvOfIsUnit hg hg₁ hg₀,
+    TauCeti.LaurentSeries.substAlgHom_single, HahnSeries.C_one, one_mul, mul_right_comm]
+
 /-- **The Lagrange–Bürmann formula over a field** (Stanley, EC2, Theorem 5.4.2 and
 Corollary 5.4.3; Gessel, (2.1.7) and (2.1.9)): if `g(0) = 0` and `[X¹] g ≠ 0`, with
 compositional inverse `ψ`, then for every Laurent series `H` and every integer `n`,
@@ -61,12 +95,7 @@ theorem zsmul_coeff_substAlgHom_substInvOfIsUnit {g : K⟦X⟧} (hg : constantCo
   have hg₀ : g ≠ 0 := fun h => hg₁ (by rw [h, map_zero])
   have hord : g.order = 1 := order_eq_one_iff.2 ⟨hg₁, hg⟩
   -- substituting `g` into `H(ψ)` gives back `H`, since `ψ(g) = X`
-  have hgF : TauCeti.LaurentSeries.substAlgHom hg hg₀
-      (TauCeti.LaurentSeries.substAlgHom (constantCoeff_substInvOfIsUnit g hg₁.isUnit)
-        (substInvOfIsUnit_ne_zero g hg₁.isUnit) H) = H := by
-    rw [TauCeti.LaurentSeries.substAlgHom_comp_substAlgHom_apply]
-    simp only [subst_substInvOfIsUnit_left g hg hg₁.isUnit, TauCeti.LaurentSeries.substAlgHom_X,
-      AlgHom.id_apply]
+  have hgF := substAlgHom_substAlgHom_substInvOfIsUnit hg hg₁ hg₀ H
   -- `n [Xⁿ] F` is the residue `[X⁻¹] X⁻ⁿ F′`
   rw [← LaurentSeries.coeff_neg_one_single_neg_mul_derivative,
     ← TauCeti.LaurentSeries.coeff_neg_one_substAlgHom_mul_derivative hg hg₀ hord,

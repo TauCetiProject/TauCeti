@@ -18,6 +18,9 @@ nonvanishing of the principal subresultant coefficient at the degree of the gcd.
 
 Two polynomials over a field that are not coprime have a monic irreducible common factor
 (`Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`).
+
+The file also records the degree of a Euclidean quotient: `natDegree (p / q) = deg p - deg q` for
+`q ≠ 0` (`Polynomial.natDegree_div`).
 -/
 
 public section
@@ -61,5 +64,14 @@ theorem eq_zero_of_mul_add_mul_eq_zero_of_degree_lt {p q A B : K[X]}
       linear_combination EuclideanDomain.gcdB p q * hAB⟩
   have := (natDegree_le_of_dvd hdvd (mul_ne_zero hA0 hg)).trans natDegree_mul_le
   omega
+
+omit [DecidableEq K] in
+/-- For `q ≠ 0`, the Euclidean quotient `p / q` has degree `deg p - deg q` (truncated
+subtraction; both sides are `0` when `deg p < deg q`). -/
+theorem natDegree_div (p : K[X]) {q : K[X]} (hq : q ≠ 0) :
+    (p / q).natDegree = p.natDegree - q.natDegree := by
+  rw [div_def, natDegree_C_mul (inv_ne_zero (leadingCoeff_ne_zero.mpr hq)),
+    natDegree_divByMonic _ (monic_mul_leadingCoeff_inv hq),
+    natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hq))]
 
 end Polynomial

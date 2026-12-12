@@ -108,3 +108,15 @@ theorem TauCeti.convex_setOf_isStrictlyPositive : Convex ℝ {p : A | IsStrictly
   exact (hp.smul hu).add_nonneg_of_cfc (smul_nonneg hv.le hq.nonneg)
 
 end StrictPositivity
+
+/-- A nonnegative scalar in a complex C⋆-algebra is the image of its norm. -/
+theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {x : A} (hx : 0 ≤ x) (h : x ∈ Set.range (algebraMap ℂ A)) :
+    x = algebraMap ℂ A (‖x‖ : ℂ) := by
+  rcases subsingleton_or_nontrivial A with hA | hA
+  · exact Subsingleton.elim _ _
+  obtain ⟨z, rfl⟩ := h
+  have hz : (‖algebraMap ℂ A z‖ : ℂ) = z := by
+    simpa [spectrum.scalar_eq] using
+      spectrum.algebraMap_mem ℂ (CStarAlgebra.norm_mem_spectrum_of_nonneg _ hx)
+  exact congrArg (algebraMap ℂ A) hz.symm

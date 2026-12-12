@@ -340,6 +340,14 @@ theorem mem_vertexSet_of_reachable_deleteVerts {α : Type u} {β : Type v} {G : 
     {S : Set α} {x y : α} (h : (G.deleteVerts S).Reachable x y) : x ∈ V(G) ∧ y ∈ V(G) :=
   ⟨(h.mono deleteVerts_le).left_mem, (h.mono deleteVerts_le).right_mem⟩
 
+/-- Points reachable after deleting some vertices are not among the deleted vertices. -/
+theorem notMem_of_reachable_deleteVerts {α : Type u} {β : Type v} {G : Graph α β}
+    {S : Set α} {x y : α} (h : (G.deleteVerts S).Reachable x y) : x ∉ S ∧ y ∉ S := by
+  have hx := h.left_mem
+  have hy := h.right_mem
+  rw [vertexSet_deleteVerts] at hx hy
+  exact ⟨hx.2, hy.2⟩
+
 section DeleteOneEdge
 
 variable {α : Type u} {β : Type v} {G : Graph α β} {e : β} {x y u v : α}
