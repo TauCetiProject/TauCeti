@@ -11,9 +11,10 @@ public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 /-!
 # Degree and monicity of R-polynomials
 
-Any family satisfying the R-polynomial descent recursion is monic of degree
-`ℓ(v) - ℓ(u)` on a comparable pair `u ≤ v`. In particular its support is exactly
-Bruhat order. The argument uses the lifting property: in an ascent step the
+Any family satisfying `TauCeti.RConditions` (Bruhat support, diagonal one, and the
+right-descent recursion) is monic of degree `ℓ(v) - ℓ(u)` on a comparable pair
+`u ≤ v`. Together with the support condition, this shows that its nonvanishing
+locus is exactly Bruhat order. The argument uses the lifting property: in an ascent step the
 `(q - 1) R(u, vs)` summand has the required leading term, while
 `q R(us, vs)` has smaller degree or vanishes.
 
