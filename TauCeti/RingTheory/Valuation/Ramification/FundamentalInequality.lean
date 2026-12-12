@@ -41,6 +41,8 @@ over `K`, so there are at most `[L : K]` of them, which gives the bound.
   cosets of `Γ_K` with such units are valuation independent over `K`, and
   `Valuation.HasExtension.linearIndependent_mul_of_quotient_valueGroup` the resulting linear
   independence.
+* `Valuation.HasExtension.rank_residueField_le_rank`: the rank of `κ_L` over `κ_K` is at most
+  the rank of `L` over `K`, for any extension.
 * `Valuation.HasExtension.finrank_residueField_le_finrank` and the instance
   `Valuation.HasExtension.finiteDimensional_residueField`: `[κ_L : κ_K] ≤ [L : K]`.
 * `Valuation.HasExtension.ramificationIdx_mul_finrank_residueField_le_finrank`: the fundamental
@@ -176,9 +178,7 @@ theorem map_sum_smul_eq_sup_of_linearIndependent_residue {ι : Type*} {y : ι �
       algebraMap K L (c k) * algebraMap L₀ L (∑ i : s, algebraMap K₀ L₀ (d i) * y i) := by
     rw [map_sum, Finset.mul_sum, ← Finset.sum_coe_sort s]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Algebra.smul_def, ValuationSubring.algebraMap_apply, MulMemClass.coe_mul,
-      coe_algebraMap_valuationSubring_eq, ← mul_assoc, ← map_mul]
-    exact congrArg (algebraMap K L · * _) (mul_div_cancel₀ _ hck).symm
+    simp [Algebra.smul_def, d, ← mul_assoc, mul_div_cancel₀, hck]
   rw [hsum, map_mul, hval, mul_one, hsup]
 
 /-- **Units with independent residues are linearly independent.** If the residues of `y i ∈ 𝒪_L`
@@ -262,31 +262,32 @@ theorem linearIndependent_mul_of_quotient_valueGroup {ι κ : Type*} {x : ι →
   have h := map_sum_smul_mul_eq_sup vK vL hg hinj hy t c
   rw [hc, map_zero] at h
   have := Finset.le_sup (f := fun p ↦ vL (c p • x p.1)) hp
-  rwa [← h, nonpos_iff_eq_zero, Algebra.smul_def, map_mul, hg, mul_eq_zero,
-    or_iff_left (Units.ne_zero _), Valuation.zero_iff, map_eq_zero] at this
+  rw [← h, nonpos_iff_eq_zero] at this
+  simpa [Algebra.smul_def, hg] using this
+
+/-- The residue extension has rank at most the rank of the extension of valued fields. -/
+theorem rank_residueField_le_rank :
+    Module.rank (ResidueField K₀) (ResidueField L₀) ≤ Module.rank K L := by
+  rw [Module.rank_def]
+  refine ciSup_le' fun ⟨s, hs⟩ ↦ ?_
+  choose y hy using fun a : s ↦ residue_surjective (a : ResidueField L₀)
+  exact (linearIndependent_of_linearIndependent_residue vK vL
+    (y := y) (by simp only [hy]; exact hs)).cardinal_le_rank
 
 section Finite
 
 variable [FiniteDimensional K L]
 
-/-- The residue extension of a finite extension has rank at most the degree. -/
-theorem rank_residueField_le_finrank :
-    Module.rank (ResidueField K₀) (ResidueField L₀) ≤ finrank K L := by
-  refine rank_le fun s hs ↦ ?_
-  choose y hy using fun a : s ↦ residue_surjective (a : ResidueField L₀)
-  have hli : LinearIndependent K fun a : s ↦ (y a : L) :=
-    linearIndependent_of_linearIndependent_residue vK vL (by simpa [hy] using hs)
-  simpa using hli.fintype_card_le_finrank
-
 /-- The residue extension of a finite extension of valued fields is finite. -/
 instance finiteDimensional_residueField :
     FiniteDimensional (ResidueField K₀) (ResidueField L₀) :=
-  Module.finite_of_rank_le_nat (rank_residueField_le_finrank vK vL)
+  Module.finite_of_rank_le_nat
+    ((rank_residueField_le_rank vK vL).trans_eq (finrank_eq_rank K L).symm)
 
 /-- **The residue degree is at most the degree**: `[κ_L : κ_K] ≤ [L : K]`. -/
 theorem finrank_residueField_le_finrank :
     finrank (ResidueField K₀) (ResidueField L₀) ≤ finrank K L :=
-  finrank_le_of_rank_le (rank_residueField_le_finrank vK vL)
+  finrank_le_of_rank_le ((rank_residueField_le_rank vK vL).trans_eq (finrank_eq_rank K L).symm)
 
 /-- **The fundamental inequality** for one extension of a valuation: the ramification index
 `e = [Γ_L : Γ_K]` and the residue degree `f = [κ_L : κ_K]` satisfy `e · f ≤ [L : K]`. -/
