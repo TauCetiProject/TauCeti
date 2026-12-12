@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.Module.Torsion.Localization
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Subrepresentation
-import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Nakayama
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -24,7 +23,7 @@ torsion-free `O`-module `W` embeds in its generic fibre `K ⊗_O W` under
 `TauCeti.Algebra.Module.Torsion.Localization`), and every vector of the
 generic fibre has a nonzero multiple in the image of `W`, so a subspace of
 `K ⊗_O W` is determined by the lattice it cuts out in `W`
-(`Module.IsTorsionFree.eq_bot_of_comap_tensorProductMk_eq_bot`, in the same
+(`TauCeti.eq_bot_of_comap_tensorProductMk_eq_bot`, in the same
 file).
 
 These two facts give a criterion for irreducibility after base change: if `ρ`
@@ -100,7 +99,7 @@ theorem _root_.Representation.isIrreducible_baseChange_of_isFractionRing [Module
         obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp (hle hx)
         exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self ϖ) (hsat y hx)) hJ
     exact Or.inl (Subrepresentation.toSubmodule_injective
-      (Module.IsTorsionFree.eq_bot_of_comap_tensorProductMk_eq_bot K hL0))
+      (eq_bot_of_comap_tensorProductMk_eq_bot K hL0))
   · -- `L + ϖ W = W`, so `L = W` by Nakayama, and `1 ⊗ W` spans the generic fibre.
     have hWL : (⊤ : Submodule O W) ≤ L :=
       Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top hJ htop.ge

@@ -370,7 +370,16 @@ theorem _root_.LinearMap.map_smul_of_mapRingHom (r : R) (x : X) :
   rw [← algebraMap_smul R[G] r x, f.map_smulₛₗ]
   simpa using algebraMap_smul S[G] (φ r) (f x)
 
-omit [Module R X] [IsScalarTower R R[G] X] [Module S Y] [IsScalarTower S S[G] Y] in
+end Semilinear
+
+section SemilinearSingle
+
+open _root_.MonoidAlgebra
+
+variable {R S : Type*} [Semiring R] [Semiring S] {G : Type*} [Monoid G]
+  {X Y : Type*} [AddCommMonoid X] [Module R[G] X] [AddCommMonoid Y] [Module S[G] Y]
+  {φ : R →+* S} (f : X →ₛₗ[MonoidAlgebra.mapRingHom G φ] Y)
+
 /-- A map between modules over monoid algebras that is semilinear along the coefficientwise
 map `MonoidAlgebra.mapRingHom G φ` commutes with the action of a single group element with
 coefficient `1`, since `φ` sends `1` to `1`. -/
@@ -378,7 +387,7 @@ theorem _root_.LinearMap.map_single_one_smul (g : G) (x : X) :
     f (MonoidAlgebra.single g (1 : R) • x) = MonoidAlgebra.single g (1 : S) • f x := by
   rw [f.map_smulₛₗ, MonoidAlgebra.mapRingHom_single, map_one]
 
-end Semilinear
+end SemilinearSingle
 
 end MonoidAlgebra
 

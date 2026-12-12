@@ -71,9 +71,9 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
     {p : ℕ} [CharP (IsLocalRing.ResidueField O) p]
-    (K : Type u) [Field K] [Algebra O K] [IsFractionRing O K]
+    (K : Type*) [Field K] [Algebra O K] [IsFractionRing O K]
     {H : Type u} [Group H] (hpH : ¬ p ∣ Nat.card H)
-    (T : Type u) [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
+    (T : Type*) [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
     [Module (IsLocalRing.ResidueField O)[H] T]
     [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
     [IsSimpleModule (IsLocalRing.ResidueField O)[H] T] :

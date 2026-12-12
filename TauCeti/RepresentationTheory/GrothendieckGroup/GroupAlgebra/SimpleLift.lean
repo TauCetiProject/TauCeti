@@ -57,7 +57,7 @@ theorem IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
     {p : ℕ} [Fact p.Prime] [CharP (IsLocalRing.ResidueField O) p]
-    (K : Type u) [Field K] [Algebra O K] [IsFractionRing O K]
+    (K : Type*) [Field K] [Algebra O K] [IsFractionRing O K]
     {E : Type u} [Group E] {Q : Subgroup E}
     (hQ : IsPGroup p Q) [Q.Normal] [Finite Q]
     (hquot : ¬ p ∣ Nat.card (E ⧸ Q))
