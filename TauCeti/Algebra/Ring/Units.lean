@@ -34,6 +34,7 @@ If the commutator of `p` with a unit `u` is `u`, then that of `p` with `u⁻¹` 
 * `Units.val_sub_val_inv_ne_zero`: in a ring without zero divisors, a unit `u ≠ ±1` satisfies
   `u - u⁻¹ ≠ 0`.
 * `Units.val_mul_val_add_val_inv`: for any unit `q` in a ring, `q * (q + q⁻¹) = 1 + q ^ 2`.
+* `Units.val_mul_val_sub_val_inv`: for any unit `q` in a ring, `q * (q - q⁻¹) = q ^ 2 - 1`.
 * `Units.val_inv_mul_eq_val_add_val_inv`: if `u = 1 + q ^ 2`, then `q⁻¹ * u = q + q⁻¹`.
 * `Units.val_inv_add_val_neg_mul_inv_eq_one`: if `r + s = 1` for units, then
   `r⁻¹ + (-(s r⁻¹)) = 1`.
@@ -72,6 +73,11 @@ variable {R : Type*} [Ring R]
 theorem val_mul_val_add_val_inv (q : Rˣ) :
     (q : R) * ((q : R) + ↑q⁻¹) = 1 + (q : R) ^ 2 := by
   rw [mul_add, q.mul_inv, sq, add_comm]
+
+/-- For any unit `q` in a ring, `q * (q - q⁻¹) = q ^ 2 - 1`. -/
+theorem val_mul_val_sub_val_inv (q : Rˣ) :
+    (q : R) * ((q : R) - ↑q⁻¹) = (q : R) ^ 2 - 1 := by
+  rw [mul_sub, q.mul_inv, sq]
 
 /-- If `u = 1 + q ^ 2` for units `q` and `u`, then `q⁻¹ * u = q + q⁻¹`. -/
 theorem val_inv_mul_eq_val_add_val_inv {q u : Rˣ} (hu : (u : R) = 1 + (q : R) ^ 2) :
