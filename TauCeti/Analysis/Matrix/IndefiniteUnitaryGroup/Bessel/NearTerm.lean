@@ -37,13 +37,6 @@ namespace Matrix
 
 variable {𝕜 X : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X] {r : ℕ}
 
-/-- The normalized split form is a Hermitian involution, so its columns are orthonormal. -/
-private theorem conjTranspose_splitGram_middleGram_one_mul_self {R : Type*} [Ring R] [StarRing R] :
-    (splitGram r (middleGram (κ := X) (1 : R)))ᴴ *
-      splitGram r (middleGram (κ := X) (1 : R)) = 1 := by
-  rw [(isHermitian_splitGram (isHermitian_middleGram (star_one R))).eq]
-  exact splitGram_middleGram_one_mul_self
-
 /-- The negative member of a normalized Bessel frame has Euclidean norm at least one because
 its self-pairing for the split form is `−1`. -/
 theorem one_le_norm_col_besselFrame_last
@@ -62,8 +55,10 @@ theorem one_le_norm_col_besselFrame_last
     rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm,
       ← conjTranspose_mul_mul_apply Y J Y, hy, hzz]
   have h := norm_inner_le_norm (𝕜 := 𝕜) (toLp 2 v) (toLp 2 (J *ᵥ v))
-  rw [hv, norm_neg, norm_one,
-    norm_toLp_mulVec_of_conjTranspose_mul_self conjTranspose_splitGram_middleGram_one_mul_self] at h
+  have hJJ : Jᴴ * J = 1 := by
+    rw [(isHermitian_splitGram (isHermitian_middleGram (star_one 𝕜))).eq]
+    exact splitGram_middleGram_one_mul_self
+  rw [hv, norm_neg, norm_one, norm_toLp_mulVec_of_conjTranspose_mul_self hJJ] at h
   nlinarith [norm_nonneg (toLp 2 v), sq_nonneg (‖toLp 2 v‖ - 1)]
 
 /-- The Euclidean norm of a frame column scales by the norm of its dilation factor. -/
@@ -135,8 +130,10 @@ private theorem exists_frameGram_eq_conjTranspose_mul
       rw [he]
       exact (norm_col_mul_besselFrameDilation _ d i).trans_le
         (mul_le_mul_of_nonneg_left (hM i) (norm_nonneg _))
-    rw [col_submatrix_eq_comp, Function.comp_id,
-      norm_toLp_col_mul_of_conjTranspose_mul_self conjTranspose_splitGram_middleGram_one_mul_self]
+    have hJJ : Jᴴ * J = 1 := by
+      rw [(isHermitian_splitGram (isHermitian_middleGram (star_one 𝕜))).eq]
+      exact splitGram_middleGram_one_mul_self
+    rw [col_submatrix_eq_comp, Function.comp_id, norm_toLp_col_mul_of_conjTranspose_mul_self hJJ]
     exact hV
 
 /-- If the normalized columns of `y` and `y * D * g * D⁻¹` have Euclidean norm at most `L`,
