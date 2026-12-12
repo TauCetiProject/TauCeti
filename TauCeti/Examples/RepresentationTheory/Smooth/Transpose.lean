@@ -30,12 +30,12 @@ variable {A : Type} [Semiring A] {R : Type} [CommRing R] [TopologicalSpace R]
 
 /-- A diagonal matrix acts on the right as it acts on the left. -/
 example {ι : Type} [Fintype ι] [DecidableEq ι] (V : SmoothRep.{0} A (GL ι R)) (t : ι → Rˣ) :
-    ((SmoothRep.transposeEquiv A ι R).functor.obj V).obj.ρ (op (diagGL t)) =
-      V.obj.ρ (diagGL t) := by
+    ((SmoothRep.transposeEquiv A ι R).functor.obj V).obj.ρ (op (GeneralLinearGroup.diagonal t)) =
+      V.obj.ρ (GeneralLinearGroup.diagonal t) := by
   rw [SmoothRep.transposeEquiv_functor_obj_ρ_op]
   congr 1
   ext : 1
-  simp [diagGL_coe]
+  simp [GeneralLinearGroup.coe_diagonal_apply]
 
 /-- The upper unipotent matrix `[[1, b], [0, 1]]` acts on the right as the lower unipotent matrix
 `[[1, 0], [b, 1]]` acts on the left. -/

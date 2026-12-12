@@ -251,15 +251,15 @@ variable {Omega : Type*} [MeasurableSpace Omega] {P : Measure Omega} {X : Omega 
 /-- A random variable with a beta-prime law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_betaPrimeMeasure (hX : HasLaw X (betaPrimeMeasure a b) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_betaPrimePDF a b).aemeasurable
-    (by rwa [betaPrimeMeasure_eq_withDensity a b] at hX)
+  HasLaw.hasPDF (by rwa [betaPrimeMeasure_eq_withDensity a b] at hX)
+    (measurable_betaPrimePDF a b).aemeasurable
 
 /-- The density of a random variable with a beta-prime law is `betaPrimePDF`. -/
 theorem pdf_eq_betaPrimePDF_of_hasLaw_betaPrimeMeasure
     (hX : HasLaw X (betaPrimeMeasure a b) P) :
     pdf X P volume =ᵐ[volume] betaPrimePDF a b :=
-  pdf_eq_of_hasLaw_withDensity (measurable_betaPrimePDF a b).aemeasurable
-    (by rwa [betaPrimeMeasure_eq_withDensity a b] at hX)
+  HasLaw.pdf_eq (by rwa [betaPrimeMeasure_eq_withDensity a b] at hX)
+    (measurable_betaPrimePDF a b).aemeasurable
 
 end DensityCorollaries
 

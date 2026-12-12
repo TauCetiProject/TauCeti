@@ -67,12 +67,13 @@ variable {k : Type*} [CommRing k] {n : ℕ} [NeZero n]
 `i ↦ i + 1` of indices. It is written with the inverse shift `i ↦ i - 1`, so that conjugating by
 its permutation matrix moves the indices of a transvection to `(i + 1, j + 1)`. -/
 noncomputable def cycleGL (t : ZMod n → kˣ) : GL (ZMod n) k :=
-  diagGL t * (permutationGL (k := k) (Equiv.addRight (1 : ZMod n)).symm)⁻¹
+  GeneralLinearGroup.diagonal t * (permutationGL (k := k) (Equiv.addRight (1 : ZMod n)).symm)⁻¹
 
 /-- The twisted cyclic matrix is the diagonal matrix of `t` times the inverse of the permutation
 matrix of the inverse shift `i ↦ i - 1`. -/
 theorem cycleGL_def (t : ZMod n → kˣ) :
-    cycleGL t = diagGL t * (permutationGL (k := k) (Equiv.addRight (1 : ZMod n)).symm)⁻¹ :=
+    cycleGL t = GeneralLinearGroup.diagonal t * (permutationGL (k := k) (Equiv.addRight (1 :
+        ZMod n)).symm)⁻¹ :=
   (rfl)
 
 /-- The entries of the twisted cyclic matrix: the `(i, j)` entry is `t i` when `i = j + 1` and `0`

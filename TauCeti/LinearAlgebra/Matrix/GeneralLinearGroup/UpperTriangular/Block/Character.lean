@@ -35,7 +35,8 @@ vector transforming by `detProdChar b χ` is fixed by the unipotent part, transf
   `∏ i, χ (b i) (UpperTriangularGroup.diag ⟨g, hg⟩ i)`.
 * `TauCeti.BlockTriangularGroup.detProdChar_eq_one_of_mem_upperUnitriangularGroup`: for monotone
   `b`, `detProdChar b χ` is trivial on `upperUnitriangularGroup m R`.
-* `TauCeti.BlockTriangularGroup.detProdChar_diagGL`: on `diagGL t`, `detProdChar b χ` evaluates to
+* `TauCeti.BlockTriangularGroup.detProdChar_diagGL`: on `GeneralLinearGroup.diagonal t`,
+  `detProdChar b χ` evaluates to
   `∏ i, χ (b i) (t i)`.
 * `TauCeti.BlockTriangularGroup.detProdChar_permutationGL`: on a block-preserving permutation
   matrix `permutationGL σ`, `detProdChar b χ` evaluates to the product of `χ a` at the signs of
@@ -135,17 +136,18 @@ theorem detProdChar_eq_one_of_mem_upperUnitriangularGroup [LinearOrder m] {b : m
     UpperTriangularGroup.diag_eq_one_iff.mpr hg
   simp [hdiag]
 
-/-- On `diagGL t`, `detProdChar b χ` evaluates to `∏ i, χ (b i) (t i)`. -/
+/-- On `GeneralLinearGroup.diagonal t`, `detProdChar b χ` evaluates to `∏ i, χ (b i) (t i)`. -/
 @[simp]
 theorem detProdChar_diagGL [DecidableEq m] (b : m → α) (χ : α → Rˣ →* A) (t : m → Rˣ) :
-    detProdChar b χ ⟨diagGL t, leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t)⟩ =
+    detProdChar b χ ⟨GeneralLinearGroup.diagonal t, leviSubgroup_le_blockTriangularGroup
+        (diagGL_mem_leviSubgroup b t)⟩ =
       ∏ i : m, χ (b i) (t i) := by
   rw [detProdChar_apply, ← Fintype.prod_fiberwise b]
   refine Finset.prod_congr rfl fun a _ ↦ ?_
-  have hblock : ((diagGL t : GL m R) : Matrix m m R).toSquareBlock b a =
+  have hblock : ((GeneralLinearGroup.diagonal t : GL m R) : Matrix m m R).toSquareBlock b a =
       Matrix.diagonal fun i : {i // b i = a} ↦ (t i.val : R) := by
     ext i j; simp [Matrix.diagonal_apply, Subtype.ext_iff]
-  have hdet : (diagBlock b a ⟨diagGL t,
+  have hdet : (diagBlock b a ⟨GeneralLinearGroup.diagonal t,
       leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t)⟩).det =
       ∏ i : {i // b i = a}, t i.val := by
     ext

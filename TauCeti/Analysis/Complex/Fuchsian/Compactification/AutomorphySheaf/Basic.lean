@@ -227,6 +227,26 @@ theorem const_smul (hF : IsAutomorphySection Γ' k U F) (c : ℂ) :
     rw [ModularForm.smul_slash]
     exact Filter.BoundedAtFilter.smul _ (hF.isBoundedAt D hD g hg)
 
+/-- **Products of local sections.** The product of a local section of weight `k` over `U` and a
+local section of weight `l` over `V ⊆ U` is a local section of weight `k + l` over `V`. -/
+theorem mul {l : ℤ} (hF : IsAutomorphySection Γ' k U F) (hG : IsAutomorphySection Γ' l V G)
+    (hVU : V ⊆ U) : IsAutomorphySection Γ' (k + l) V (F * G) where
+  eq_zero_of_notMem τ hτ := by rw [Pi.mul_apply, hG.eq_zero_of_notMem τ hτ, mul_zero]
+  apply_smul g hg τ := by
+    rw [Pi.mul_apply, Pi.mul_apply, hF.apply_smul g hg τ, hG.apply_smul g hg τ,
+      zpow_add₀ (denom_ne_zero _ _)]
+    ring
+  mdifferentiableAt τ hτ := (hF.mdifferentiableAt τ (hVU hτ)).mul (hG.mdifferentiableAt τ hτ)
+  isBoundedAt D hD g hg := by
+    rw [ModularForm.mul_slash]
+    exact ((hF.isBoundedAt D (hVU hD) g hg).mul (hG.isBoundedAt D hD g hg)).smul _
+
+/-- The square of a local section of weight `k` is a local section of weight `2 k`. -/
+theorem mul_self (hF : IsAutomorphySection Γ' k U F) :
+    IsAutomorphySection Γ' (2 * k) U (F * F) := by
+  rw [two_mul]
+  exact hF.mul hF le_rfl
+
 /-- **Odd weight with `-1 ∈ Γ'` has no sections.** If `-1 ∈ Γ'` and `k` is odd, the transformation
 law for `-1`, which fixes every point of `ℍ` with automorphy factor `-1`, forces every local
 section to vanish. -/
