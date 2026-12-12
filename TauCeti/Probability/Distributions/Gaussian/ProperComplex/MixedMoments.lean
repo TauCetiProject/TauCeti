@@ -23,8 +23,9 @@ when the two degrees agree; moments of unequal holomorphic and antiholomorphic d
 Coordinates may repeat, and the covariance may be singular. The noncentered formula sums over
 partial matchings, multiplying by the means at unpaired positions. `HasLaw` versions apply the
 formulas directly to random vectors on an arbitrary measurable sample space. Read through the
-density `π⁻¹ e^{-|z|²}` of the standard scalar law, the scalar mixed moments are the planar
-Gaussian integrals `∫ e^{-|z|²} z ^ j conj z ^ k dz = π k! δⱼₖ` for Lebesgue measure on `ℂ`.
+density `π⁻¹ e^{-|z|²}` of the standard scalar law, the integrability of the scalar mixed moments
+shows that the Gaussian-weighted monomials `e^{-|z|²} z ^ j conj z ^ k` are integrable for
+Lebesgue measure on `ℂ`.
 
 ## References
 
@@ -371,23 +372,6 @@ theorem integrable_exp_neg_norm_sq_mul_pow_mul_conj_pow (j k : ℕ) :
   simp_rw [toReal_ofReal_exp_neg_norm_sq_div_pi] at h
   simp_rw [exp_neg_norm_sq_mul_pow_mul_conj_pow]
   exact h.const_mul _
-
-/-- **Planar Gaussian mixed moments**: for Lebesgue measure on `ℂ`,
-`∫ e^{-|z|²} z ^ j conj z ^ k dz` is `π k!` if `j = k` and `0` otherwise. Up to the factor `π`,
-these are the mixed moments
-`TauCeti.Probability.integral_pow_mul_conj_pow_properComplexGaussianScalar` of the standard proper
-complex Gaussian, whose density is `π⁻¹ e^{-|z|²}`. -/
-theorem integral_exp_neg_norm_sq_mul_pow_mul_conj_pow (j k : ℕ) :
-    ∫ z : ℂ, (Real.exp (-‖z‖ ^ 2) : ℂ) * (z ^ j * conj z ^ k) =
-      if j = k then (Real.pi : ℂ) * k.factorial else 0 := by
-  have h := integral_pow_mul_conj_pow_properComplexGaussianScalar j k
-  rw [properComplexGaussianScalar_eq_withDensity, integral_withDensity_eq_integral_toReal_smul
-    (by fun_prop) (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
-  simp_rw [toReal_ofReal_exp_neg_norm_sq_div_pi] at h
-  simp_rw [exp_neg_norm_sq_mul_pow_mul_conj_pow, integral_const_mul, h]
-  split_ifs with hjk
-  · rw [hjk]
-  · rw [mul_zero]
 
 end TauCeti.Probability
 

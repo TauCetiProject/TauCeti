@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Probability.Distributions.Gamma.Cdf
 import Mathlib.Analysis.Complex.Isometry
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.MixedMoments
@@ -91,9 +92,10 @@ The kernel is the finite-rank kernel `finiteRankKernel` of the Ginibre functions
 reproducing identities and the determinantal formulas specialize the general finite determinantal
 ensemble API. The construction, the reproducing identities and the Vandermonde determinant proofs
 follow the CUE kernel module `TauCeti.Probability.RandomMatrices.CircularUnitary.Kernel`.
-Orthonormality is the planar Gaussian moment formula
-`TauCeti.Probability.integral_exp_neg_norm_sq_mul_pow_mul_conj_pow`, and the disc masses integrate
-in polar coordinates through `TauCeti.setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow`.
+Orthonormality and the disc masses integrate in polar coordinates, through
+`TauCeti.integral_fun_sq_norm_mul_pow_mul_conj_pow` with the Euler integral
+`TauCeti.integral_pow_mul_exp_neg_mul_Ioi`, and through
+`TauCeti.setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow`.
 
 ## References
 
@@ -166,10 +168,21 @@ Gaussian-weighted monomial `e^{-|z|²} z ^ j conj z ^ k`. -/
 private theorem ginibreFunction_mul_conj_self (j k : ℕ) (z : ℂ) :
     ginibreFunction j z * conj (ginibreFunction k z) =
       (((√(Real.pi * j !))⁻¹ * (√(Real.pi * k !))⁻¹ : ℝ) : ℂ) *
-        ((Real.exp (-‖z‖ ^ 2) : ℂ) * (z ^ j * conj z ^ k)) := by
+        ((Real.exp (-‖z‖ ^ 2) : ℂ) * z ^ j * conj z ^ k) := by
   rw [ginibreFunction_mul_conj, neg_add, add_self_div_two]
   push_cast
   ring
+
+/-- The squared normalization of the Ginibre function `φₖ` is `(π k!)⁻¹`. -/
+private theorem inv_sqrt_pi_mul_factorial_mul_self (k : ℕ) :
+    (√(Real.pi * k !))⁻¹ * (√(Real.pi * k !))⁻¹ = (Real.pi * k !)⁻¹ := by
+  rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
+
+/-- The complex form `∫_s e^{-t} t ^ k dt` of a real Euler integral. -/
+private theorem integral_ofReal_exp_neg_mul_pow (s : Set ℝ) (k : ℕ) :
+    ∫ t in s, (Real.exp (-t) : ℂ) * (t : ℂ) ^ k = ((∫ t in s, t ^ k * Real.exp (-t) : ℝ) : ℂ) := by
+  rw [← integral_complex_ofReal]
+  exact integral_congr_ae (.of_forall fun t ↦ by push_cast; ring)
 
 /-- Each Ginibre function is square integrable on `ℂ`. -/
 theorem memLp_two_ginibreFunction (k : ℕ) : MemLp (ginibreFunction k) 2 := by
@@ -186,14 +199,14 @@ theorem memLp_two_ginibreFunction (k : ℕ) : MemLp (ginibreFunction k) 2 := by
 `∫ φⱼ(z) conj (φₖ(z)) dz = δⱼₖ`. -/
 theorem integral_ginibreFunction_mul_conj (j k : ℕ) :
     ∫ z, ginibreFunction j z * conj (ginibreFunction k z) = if j = k then 1 else 0 := by
-  simp_rw [ginibreFunction_mul_conj_self, integral_const_mul,
-    integral_exp_neg_norm_sq_mul_pow_mul_conj_pow]
+  simp_rw [ginibreFunction_mul_conj_self, integral_const_mul]
+  rw [integral_fun_sq_norm_mul_pow_mul_conj_pow (fun t ↦ (Real.exp (-t) : ℂ)) j k]
   split_ifs with hjk
   · subst hjk
-    have hp : 0 < Real.pi * j ! := by positivity
-    have h : (√(Real.pi * j !))⁻¹ * (√(Real.pi * j !))⁻¹ * (Real.pi * j !) = 1 := by
-      rw [← mul_inv, Real.mul_self_sqrt hp.le, inv_mul_cancel₀ hp.ne']
-    exact_mod_cast h
+    have h := integral_pow_mul_exp_neg_mul_Ioi j one_pos
+    simp only [one_mul, one_pow, div_one] at h
+    rw [integral_ofReal_exp_neg_mul_pow, h, inv_sqrt_pi_mul_factorial_mul_self]
+    exact_mod_cast inv_mul_cancel₀ (by positivity : Real.pi * j ! ≠ 0)
   · rw [mul_zero]
 
 private theorem integral_ginibreFunction_mul_star (i j : Fin n) :
@@ -227,11 +240,7 @@ theorem ginibreKernel_eq_sum (n : ℕ) (z w : ℂ) :
     (fun k ↦ ((Real.pi⁻¹ * Real.exp (-(‖z‖ ^ 2 + ‖w‖ ^ 2) / 2) : ℝ) : ℂ) *
       ((z * conj w) ^ k / k !)) n]
   refine sum_congr rfl fun k _ ↦ ?_
-  have hp : 0 < Real.pi * (k : ℕ) ! := by positivity
-  have hs : (√(Real.pi * (k : ℕ) !))⁻¹ * (√(Real.pi * (k : ℕ) !))⁻¹ =
-      Real.pi⁻¹ * ((k : ℕ) ! : ℝ)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt hp.le, mul_inv]
-  rw [RCLike.star_def, ginibreFunction_mul_conj, hs, mul_pow]
+  rw [RCLike.star_def, ginibreFunction_mul_conj, inv_sqrt_pi_mul_factorial_mul_self, mul_pow]
   push_cast
   ring
 
@@ -276,6 +285,10 @@ theorem ginibreKernel_mul_left {u : ℂ} (hu : ‖u‖ = 1) (n : ℕ) (z w : ℂ
     simp
   linear_combination (ginibreFunction k z * star (ginibreFunction k w)) * h
 
+/-- The cancellation `c e^{-a} e^a = c`. -/
+private theorem mul_exp_neg_mul_exp (c a : ℝ) : c * Real.exp (-a) * Real.exp a = c := by
+  rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+
 /-- The one-point density of the complex Ginibre kernel is at most `π⁻¹`, the density of the
 infinite Ginibre process: `K(z, z) ≤ π⁻¹`, since a truncated exponential series of a nonnegative
 number is at most its exponential. -/
@@ -285,7 +298,7 @@ theorem re_ginibreKernel_self_le (n : ℕ) (z : ℂ) : (ginibreKernel n z z).re 
       ≤ Real.pi⁻¹ * Real.exp (-‖z‖ ^ 2) * Real.exp (‖z‖ ^ 2) := by
         gcongr
         exact Real.sum_le_exp_of_nonneg (sq_nonneg _) n
-    _ = Real.pi⁻¹ := by rw [mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+    _ = Real.pi⁻¹ := mul_exp_neg_mul_exp _ _
 
 /-! ### The infinite Ginibre kernel -/
 
@@ -304,10 +317,11 @@ theorem tendsto_ginibreKernel (z w : ℂ) :
 `π⁻¹` of the infinite Ginibre process. -/
 theorem tendsto_re_ginibreKernel_self (z : ℂ) :
     Tendsto (fun n ↦ (ginibreKernel n z z).re) atTop (𝓝 Real.pi⁻¹) := by
-  have h := (Complex.continuous_re.tendsto _).comp (tendsto_ginibreKernel z z)
-  rw [mul_conj', neg_add, add_self_div_two, ← ofReal_pow, ← ofReal_exp, ← ofReal_mul, ofReal_re,
-    mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one] at h
-  exact h
+  -- The diagonal is `π⁻¹ e^{-|z|²}` times the partial sums of the exponential series of `|z|²`.
+  have h := (NormedSpace.expSeries_div_hasSum_exp (‖z‖ ^ 2)).tendsto_sum_nat.const_mul
+    (Real.pi⁻¹ * Real.exp (-‖z‖ ^ 2))
+  rw [← Real.exp_eq_exp_ℝ, mul_exp_neg_mul_exp] at h
+  simpa only [ginibreKernel_self, ofReal_re] using h
 
 /-- The squared modulus of the infinite Ginibre kernel is `π⁻² e^{-|z - w|²}`. -/
 private theorem norm_sq_infiniteGinibreKernel (z w : ℂ) :
@@ -315,11 +329,9 @@ private theorem norm_sq_infiniteGinibreKernel (z w : ℂ) :
       Real.pi⁻¹ * Real.pi⁻¹ * Real.exp (-‖z - w‖ ^ 2) := by
   have hzw : ‖z - w‖ ^ 2 = ‖z‖ ^ 2 + ‖w‖ ^ 2 - 2 * (z * conj w).re := by
     rw [← normSq_eq_norm_sq, ← normSq_eq_norm_sq, ← normSq_eq_norm_sq, normSq_sub]
-  rw [norm_mul, norm_real, Real.norm_of_nonneg (by positivity), norm_exp, mul_pow, mul_pow,
-    ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add, hzw, sq Real.pi⁻¹]
-  congr 2
-  push_cast
-  ring
+  rw [hzw, norm_mul, norm_exp, norm_real, Real.norm_of_nonneg (by positivity)]
+  simp only [mul_pow, ← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
+  ring_nf
 
 /-- **The pair correlation function of the infinite Ginibre process**: as `n → ∞`, the pair
 correlation function `1 - |K(z, w)|² / (K(z, z) K(w, w))` of the complex Ginibre kernel converges
@@ -388,7 +400,7 @@ private theorem norm_det_ginibreFunction_sq (z : Fin n → ℂ) :
     rw [← prod_pow, ← Fin.prod_univ_eq_prod_range (fun k ↦ (k ! : ℝ)) n, ← Fin.prod_const n Real.pi,
       ← prod_mul_distrib, ← prod_inv_distrib]
     refine prod_congr rfl fun k _ ↦ ?_
-    rw [inv_pow, Real.sq_sqrt (by positivity)]
+    rw [sq, inv_sqrt_pi_mul_factorial_mul_self]
   have he : (∏ j, Real.exp (-‖z j‖ ^ 2 / 2)) ^ 2 = Real.exp (-∑ j, ‖z j‖ ^ 2) := by
     rw [← prod_pow, ← sum_neg_distrib, Real.exp_sum]
     refine prod_congr rfl fun j _ ↦ ?_
@@ -544,20 +556,17 @@ private theorem setIntegral_closedBall_norm_ginibreFunction_sq_eq_integral (k : 
     (hr : 0 ≤ r) :
     ∫ z in Metric.closedBall (0 : ℂ) r, ‖ginibreFunction k z‖ ^ 2 =
       (k ! : ℝ)⁻¹ * ∫ t in (0)..r ^ 2, t ^ k * Real.exp (-t) := by
-  have hp : 0 < Real.pi * k ! := by positivity
   have hc : (√(Real.pi * k !))⁻¹ * (√(Real.pi * k !))⁻¹ * Real.pi = (k ! : ℝ)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt hp.le]
+    rw [inv_sqrt_pi_mul_factorial_mul_self]
     field_simp
   have hφ (z : ℂ) : ((‖ginibreFunction k z‖ ^ 2 : ℝ) : ℂ) =
       (((√(Real.pi * k !))⁻¹ * (√(Real.pi * k !))⁻¹ : ℝ) : ℂ) *
         ((Real.exp (-‖z‖ ^ 2) : ℂ) * z ^ k * conj z ^ k) := by
     rw [ofReal_pow, ← mul_conj', ginibreFunction_mul_conj_self]
-    ring
   have hI : ∫ t in Set.Ioo (0 : ℝ) (r ^ 2), (Real.exp (-t) : ℂ) * (t : ℂ) ^ k =
       ((∫ t in (0)..r ^ 2, t ^ k * Real.exp (-t) : ℝ) : ℂ) := by
-    rw [intervalIntegral.integral_of_le (sq_nonneg r), ← integral_Ioc_eq_integral_Ioo,
-      ← integral_complex_ofReal]
-    exact integral_congr_ae (.of_forall fun t ↦ by push_cast; ring)
+    rw [integral_ofReal_exp_neg_mul_pow, intervalIntegral.integral_of_le (sq_nonneg r),
+      integral_Ioc_eq_integral_Ioo]
   apply ofReal_injective
   rw [← integral_complex_ofReal, setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball 0 r)]
   simp_rw [hφ]
