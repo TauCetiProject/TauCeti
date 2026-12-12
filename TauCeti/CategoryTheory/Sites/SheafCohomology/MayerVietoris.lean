@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 import Mathlib.Algebra.Category.Grp.Zero
 
 /-!
@@ -43,9 +44,28 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasWeakSheafify J (Type v)] [HasSheafify J AddCommGrpCat.{v}]
-  [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
 
-variable (S : J.MayerVietorisSquare) (F : Sheaf J AddCommGrpCat.{v})
+variable (S : J.MayerVietorisSquare)
+
+/-- The first differential is the pair of free-Yoneda maps with the second sign reversed. -/
+lemma shortComplex_f_eq :
+    S.shortComplex.f = biprod.lift ((TauCeti.CategoryTheory.freeYonedaSheafFunctor J).map S.f₁₂)
+      (-(TauCeti.CategoryTheory.freeYonedaSheafFunctor J).map S.f₁₃) :=
+  S.shortComplex_f
+
+/-- The second differential is the sum of the two free-Yoneda maps to the covered object. -/
+lemma shortComplex_g_eq :
+    S.shortComplex.g = biprod.desc ((TauCeti.CategoryTheory.freeYonedaSheafFunctor J).map S.f₂₄)
+      ((TauCeti.CategoryTheory.freeYonedaSheafFunctor J).map S.f₃₄) :=
+  S.shortComplex_g
+
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] (F : Sheaf J AddCommGrpCat.{v})
+
+/-- The Mayer–Vietoris connecting map precomposes with the extension class of the cover. -/
+lemma δ_apply (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (x : F.H' n₀ S.X₁) :
+    S.δ F n₀ n₁ h x = S.shortComplex_shortExact.extClass.comp x
+      ((Nat.add_comm 1 n₀).trans h) :=
+  (rfl)
 
 /-- If the degree `n₁` cohomology of `F` vanishes on `S.X₂` and on `S.X₃`, then the connecting map
 `Hⁿ⁰(S.X₁) ⟶ Hⁿ¹(S.X₄)` is an epimorphism. -/

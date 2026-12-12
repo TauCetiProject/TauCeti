@@ -95,14 +95,8 @@ lemma mayerVietorisSectionClass_naturality
   simp only [AddEquiv.apply_symm_apply] at hzero
   rw [mayerVietorisSectionClass_apply, mayerVietorisSectionClass_apply,
     ← hzero, AddEquiv.symm_apply_apply]
-  -- The coefficient maps of `H'` are Ext postcomposition; the connecting map is
-  -- precomposition by the extension class of the Mayer–Vietoris square.
-  change (S.shortComplex_shortExact.extClass.comp
-    ((cohomologyZeroSectionsEquiv F S.X₁).symm s) rfl).comp
-      (Abelian.Ext.mk₀ f) rfl =
-    S.shortComplex_shortExact.extClass.comp
-      (((cohomologyZeroSectionsEquiv F S.X₁).symm s).comp (Abelian.Ext.mk₀ f) rfl) rfl
-  exact Abelian.Ext.comp_assoc _ _ _ rfl rfl rfl
+  exact ConcreteCategory.congr_hom (S.δ_naturality_right F f 0 1 rfl)
+    ((cohomologyZeroSectionsEquiv F S.X₁).symm s)
 
 private lemma difference_eq_fromBiprod
     (x₂ : F.H' 0 S.X₂) (x₃ : F.H' 0 S.X₃) :

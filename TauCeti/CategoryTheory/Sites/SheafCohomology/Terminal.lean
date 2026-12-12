@@ -185,6 +185,16 @@ lemma H.equiv₀_cohomologyPresheafObjIsoH_hom_apply (F : Sheaf J AddCommGrpCat.
     ((constantSheafAdj J AddCommGrpCat.{v} hT).homEquiv _ _ a))
     (TauCeti.ext_addEquiv₀_mk₀_comp _ _)
 
+/-- The global degree-zero class of a section over a terminal object is its
+sectionwise degree-zero class transported by the terminal comparison. -/
+lemma H.equiv₀_symm_eq_cohomologyPresheafObjIsoH_hom (F : Sheaf J AddCommGrpCat.{v})
+    {T : C} (hT : IsTerminal T) (p : F.obj.obj (op T)) :
+    (H.equiv₀ F hT).symm p = (F.cohomologyPresheafObjIsoH 0 hT).hom
+      ((TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv F T).symm p) := by
+  apply (H.equiv₀ F hT).injective
+  rw [AddEquiv.apply_symm_apply, H.equiv₀_cohomologyPresheafObjIsoH_hom_apply,
+    AddEquiv.apply_symm_apply]
+
 end CategoryTheory.Sheaf
 
 /-! ### Terminal comparison and its actual global-sections component -/
@@ -218,7 +228,7 @@ end CategoryTheory.Limits.IsTerminal
 namespace CategoryTheory.Sheaf
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   [HasSheafify J AddCommGrpCat.{v}]
-variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
 variable {J} in
 /-- Changing the terminal object transports cohomology by the actual restriction map. -/
 lemma cohomologyPresheafObjIsoH_terminal_change (F : Sheaf J AddCommGrpCat.{v})
@@ -236,4 +246,25 @@ lemma cohomologyPresheafObjIsoH_terminal_change (F : Sheaf J AddCommGrpCat.{v})
   congr 1
   rw [← hS.freeYonedaSheafIsoConstant_naturality (J := J) hT i, Category.assoc,
     Iso.hom_inv_id, Category.comp_id]
+
+variable {J} in
+/-- Restricting a section between terminal objects preserves its global degree-zero class. -/
+lemma H.equiv₀_symm_map_terminal_change [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+    (F : Sheaf J AddCommGrpCat.{v}) {U V : C}
+    (hU : IsTerminal U) (hV : IsTerminal V) (i : U ⟶ V) (p : F.obj.obj (op V)) :
+    (H.equiv₀ F hU).symm (F.obj.map i.op p) = (H.equiv₀ F hV).symm p := by
+  let a := (cohomologyZeroSectionsEquiv F V).symm p
+  rw [H.equiv₀_symm_eq_cohomologyPresheafObjIsoH_hom F hV p]
+  apply (H.equiv₀ F hU).injective
+  have hb := cohomologyPresheafObjIsoH_terminal_change F hU hV i 0 a
+  let b := (F.cohomologyPresheaf 0).map i.op a
+  let e := F.cohomologyPresheafObjIsoH 0 hU
+  have hb' : e.hom b = (F.cohomologyPresheafObjIsoH 0 hV).hom a :=
+    (congrArg e.hom hb.symm).trans (e.inv_hom_id_apply _)
+  have hc : (H.equiv₀ F hU) (e.hom b) = F.obj.map i.op p :=
+    (H.equiv₀_cohomologyPresheafObjIsoH_hom_apply F hU b).trans
+      ((cohomologyZeroSectionsEquiv_naturality_left F i a).trans
+        (congrArg (F.obj.map i.op) (AddEquiv.apply_symm_apply _ _)))
+  exact (AddEquiv.apply_symm_apply _ _).trans (hc.symm.trans
+    (congrArg (H.equiv₀ F hU) hb'))
 end CategoryTheory.Sheaf
