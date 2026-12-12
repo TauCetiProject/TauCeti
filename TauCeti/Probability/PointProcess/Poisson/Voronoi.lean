@@ -8,12 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Geometry.Euclidean.Voronoi.Flower
-public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
-public import TauCeti.Probability.PointProcess.Poisson.Basic
-
-import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
-import TauCeti.Probability.PointProcess.Poisson.IntegerValued
-import TauCeti.Probability.PointProcess.Poisson.Laplace
+public import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
 # Containment probabilities of the Poisson–Voronoi tessellation
@@ -34,9 +29,6 @@ finite-dimensional real inner product space with Lebesgue measure, the flower of
 
 ## Main results
 
-* `TauCeti.Probability.IsPoissonRandomMeasure.measure_setOf_disjoint_positiveSingletons`: on a
-  standard Borel space, a Poisson random measure with σ-finite intensity `Λ` has no atom in a
-  measurable set `A` with probability `exp(-Λ(A))`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_setOf_subset_voronoiCellSet`: `K` lies in
   the Voronoi cell of the origin with probability `exp(-Λ(D(K)))`.
 * `TauCeti.poissonVoronoi_containment`: for the intensity `γ μ`, a set `K` with `μ(D(K)) < ∞`
@@ -64,20 +56,6 @@ namespace TauCeti
 variable {Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 namespace Probability
-
-/-- **Void probability through atoms.** On a standard Borel space, a Poisson random measure with
-σ-finite intensity `Λ` has no atom in a measurable set `A` with probability `exp(-Λ(A))`; this is
-`0` when `Λ(A) = ∞`. -/
-theorem IsPoissonRandomMeasure.measure_setOf_disjoint_positiveSingletons {X : Type*}
-    [MeasurableSpace X] [StandardBorelSpace X] {N : Ω → Measure X} {Λ : Measure X}
-    [SigmaFinite Λ] (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
-    P {ω | Disjoint A (N ω).positiveSingletons} = ENNReal.expNeg (Λ A) := by
-  rw [← h.measure_apply_eq_zero_eq_expNeg hA]
-  -- Almost surely `N ω` is σ-finite and integer-valued, so it vanishes on `A` exactly when `A`
-  -- contains none of its atoms.
-  refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_)
-  filter_upwards [h.ae_isIntegerValued, h.ae_sigmaFinite] with ω hint _
-  exact hint.measure_eq_zero_iff_disjoint_positiveSingletons.symm
 
 /-- **Containment in the cell of the origin.** On a standard Borel normed group, for a Poisson
 random measure `N` with σ-finite intensity `Λ` and any set `K`, the probability that `K` lies in
@@ -108,9 +86,8 @@ theorem poissonVoronoi_containment [SeminormedAddCommGroup E] [MeasurableSpace E
   have : SigmaFinite (ENNReal.ofReal γ • μ) := SMul.sigmaFinite γ.toNNReal
   lift μ (voronoiFlower K) to ℝ≥0 using hK with m hm
   rw [hN.measure_setOf_subset_voronoiCellSet, smul_apply, ← hm, smul_eq_mul,
-    ENNReal.ofReal, ← ENNReal.coe_mul, ENNReal.expNeg_coe, measureReal_def, ← hm,
-    ENNReal.coe_toReal, NNReal.coe_mul, Real.coe_toNNReal _ hγ]
-  rfl
+    ENNReal.ofReal_eq_coe_nnreal hγ, ← ENNReal.coe_mul, ENNReal.expNeg_coe, measureReal_def,
+    ← hm, ENNReal.coe_toReal, NNReal.coe_mul, NNReal.coe_mk, ENNReal.ofNNReal_toNNReal]
 
 /-- **Poisson–Voronoi inball.** In a nontrivial finite-dimensional real inner product space `E`
 of dimension `d` with Lebesgue measure, let `N` be a Poisson random measure with intensity

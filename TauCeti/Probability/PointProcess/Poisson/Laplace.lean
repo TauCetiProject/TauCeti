@@ -5,8 +5,12 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.LaplaceFunctional
+import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
+import TauCeti.Probability.PointProcess.Poisson.IntegerValued
 import TauCeti.Probability.Distributions.Poisson.Laplace
 import TauCeti.Data.ENNReal.Inv
 import Mathlib.Probability.Independence.Integration
@@ -18,7 +22,9 @@ The independent-count definition implies the exponential Laplace formula for eve
 extended nonnegative test. Infinite test integrals and atoms of the intensity are allowed.
 The formula identifies the functionals used to assemble Poisson laws from independent pieces.
 At the infinite indicator test of a measurable set `A` it gives the void probability
-`P {N A = 0} = exp (-Λ A)`, which vanishes when `Λ A = ∞`.
+`P {N A = 0} = exp (-Λ A)`, which vanishes when `Λ A = ∞`. On a standard Borel space with
+σ-finite intensity, this is also the probability that `A` contains no atom of `N`
+(`IsPoissonRandomMeasure.measure_setOf_disjoint_positiveSingletons`).
 
 The argument follows G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge
 University Press, 2018, Theorem 3.9: first use disjoint level sets, then monotone approximation
@@ -186,5 +192,18 @@ theorem IsPoissonRandomMeasure.measureReal_apply_eq_zero_eq_exp
   lift Λ A to ℝ≥0 using hfin with a ha
   rw [measureReal_def, h.measure_apply_eq_zero_eq_expNeg hA, ← ha, ENNReal.expNeg_coe]
   simp [Real.exp_nonneg]
+
+/-- **Void probability through atoms.** On a standard Borel space, a Poisson random measure with
+σ-finite intensity `Λ` has no atom in a measurable set `A` with probability `exp(-Λ(A))`; this is
+`0` when `Λ(A) = ∞`. -/
+theorem IsPoissonRandomMeasure.measure_setOf_disjoint_positiveSingletons [StandardBorelSpace X]
+    [SigmaFinite Λ] (h : IsPoissonRandomMeasure P N Λ) {A : Set X} (hA : MeasurableSet A) :
+    P {ω | Disjoint A (N ω).positiveSingletons} = ENNReal.expNeg (Λ A) := by
+  rw [← h.measure_apply_eq_zero_eq_expNeg hA]
+  -- Almost surely `N ω` is σ-finite and integer-valued, so it vanishes on `A` exactly when `A`
+  -- contains none of its atoms.
+  refine measure_congr (Filter.eventuallyEqSet_iff.2 ?_)
+  filter_upwards [h.ae_isIntegerValued, h.ae_sigmaFinite] with ω hint _
+  exact hint.measure_eq_zero_iff_disjoint_positiveSingletons.symm
 
 end TauCeti.Probability
