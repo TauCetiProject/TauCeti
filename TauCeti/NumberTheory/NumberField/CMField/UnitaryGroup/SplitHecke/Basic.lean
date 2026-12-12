@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.B
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -70,8 +69,6 @@ which a subgroup integral at `w` and `conj w` acts through a character.
   vectors.
 * `HeckeRing.GLn.natCard_quotient_conjAct_minusculeDiag`: for `j ≤ n` that sum has `[n, j]_q`
   terms.
-* `IsDedekindDomain.HeightOneSpectrum.finite_support_indicator_doubleCoset_integralGL`: a double
-  coset of `GL_n(𝒪_w)` is a finite union of cosets.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
   `Representation.splitHeckeOperator_apply_comm`: intertwiners and commutation.
 * `Representation.splitHeckeOperator_apply_comm_of_proj_mem`,
@@ -201,27 +198,6 @@ theorem natCard_quotient_conjAct_minusculeDiag {n : ℕ} {ϖ : w.adicCompletionI
   exact (Subgroup.index_eq_card _).symm.trans hdeg
 
 end HeckeRing.GLn
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {E : Type*} [Field E] [NumberField E]
-
-/-- **Double cosets of `GL_n(𝒪_v)` are finite unions of cosets**: for `g ∈ GL_n(E_v)`, the
-indicator of `GL_n(𝒪_v) g GL_n(𝒪_v)` has finite support on `GL_n(E_v) ⧸ GL_n(𝒪_v)`. -/
-theorem finite_support_indicator_doubleCoset_integralGL
-    {A : Type*} [Zero A] [One A] (v : HeightOneSpectrum (𝓞 E)) {n : ℕ}
-    (g : GL (Fin n) (v.adicCompletion E)) :
-    (Function.support fun q : GL (Fin n) (v.adicCompletion E) ⧸
-        integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) ↦
-      (DoubleCoset.doubleCoset g
-        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n) : Set _)
-        (integralGL (v.adicCompletionIntegers E) (v.adicCompletion E) (Fin n))).indicator
-          (1 : GL (Fin n) (v.adicCompletion E) → A) q.out).Finite :=
-  QuotientGroup.finite_support_indicator_doubleCoset
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
-
-end IsDedekindDomain.HeightOneSpectrum
 
 /-! ### Spherical vectors and Hecke operators -/
 
