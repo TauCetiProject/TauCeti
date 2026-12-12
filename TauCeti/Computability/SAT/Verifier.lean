@@ -28,15 +28,16 @@ namespace TauCeti.Propositional.CNFCertificateVerifier
 open Std.Sat Function Turing.TM2
 open TauCeti.Computability (Program)
 
-private inductive Position
-  | clause
-  | literal
-  | sign
-  | numeral (positive canonical : Bool)
-  | digit (positive : Bool)
-  | done
-  | invalid
-  deriving DecidableEq, Fintype
+/-- The payload stores the sign while reading a literal's numeral. -/
+private abbrev Position := CNFParseState × Bool
+
+private def nextPosition : Position → Bool → Position :=
+  CNFParseState.withPayload fun phase positive b =>
+    match phase with
+    | .sign => b
+    | .numeral _ => b && positive
+    | .digit => positive
+    | _ => false
 
 private structure Control where
   pos : Position
@@ -48,32 +49,25 @@ private structure Scan where
   ctrl : Control
   digits : List Bool
 
-private def start : Scan := ⟨⟨.clause, false, true⟩, []⟩
+private def start : Scan := ⟨⟨(.clause, false), false, true⟩, []⟩
 
 private def closesLiteral (p : Position) (b : Bool) : Bool :=
-  match p with
-  | .numeral _ canonical => !b && canonical
+  match p.1 with
+  | .numeral canonical => !b && canonical
   | _ => false
 
 private theorem closesLiteral_true (p : Position) : closesLiteral p true = false := by
+  rcases p with ⟨p, _⟩
   cases p <;> rfl
 
-private def readingDigit : Position → Bool
-  | .digit _ => true
-  | _ => false
+private def readingDigit (p : Position) : Bool := p.1 == .digit
 
 private def nextControl (s : Control) (b value : Bool) : Control :=
-  match s.pos with
-  | .clause => { s with pos := if b then .literal else .done }
-  | .literal =>
-    if b then { s with pos := .sign } else ⟨.clause, false, s.prefixSat && s.clauseSat⟩
-  | .sign => { s with pos := .numeral b true }
-  | .numeral positive canonical =>
-    if b then { s with pos := .digit positive }
-    else if canonical then ⟨.literal, s.clauseSat || (value == positive), s.prefixSat⟩
-    else { s with pos := .invalid }
-  | .digit positive => { s with pos := .numeral positive b }
-  | .done | .invalid => { s with pos := .invalid }
+  let closeClause := s.pos.1 == .literal && !b
+  { pos := nextPosition s.pos b
+    clauseSat := if closeClause then false else
+      s.clauseSat || (closesLiteral s.pos b && (value == s.pos.2))
+    prefixSat := if closeClause then s.prefixSat && s.clauseSat else s.prefixSat }
 
 private def advance (w : List Bool) (s : Scan) (b : Bool) : Scan :=
   if closesLiteral s.ctrl.pos b then
@@ -85,48 +79,44 @@ section
 
 variable {w ds : List Bool} {sat all positive canonical b : Bool}
 
-attribute [local simp] advance closesLiteral readingDigit nextControl
+attribute [local simp] advance closesLiteral readingDigit nextControl nextPosition
 
 private theorem advance_clause_true :
-    advance w ⟨⟨.clause, sat, all⟩, ds⟩ true = ⟨⟨.literal, sat, all⟩, ds⟩ := by simp
+    advance w ⟨⟨(.clause, false), sat, all⟩, ds⟩ true =
+      ⟨⟨(.literal, false), sat, all⟩, ds⟩ := by simp
 
 private theorem advance_clause_false :
-    advance w ⟨⟨.clause, sat, all⟩, ds⟩ false = ⟨⟨.done, sat, all⟩, ds⟩ := by simp
+    advance w ⟨⟨(.clause, false), sat, all⟩, ds⟩ false =
+      ⟨⟨(.done, false), sat, all⟩, ds⟩ := by simp
 
 private theorem advance_literal_true :
-    advance w ⟨⟨.literal, sat, all⟩, ds⟩ true = ⟨⟨.sign, sat, all⟩, ds⟩ := by simp
+    advance w ⟨⟨(.literal, false), sat, all⟩, ds⟩ true =
+      ⟨⟨(.sign, false), sat, all⟩, ds⟩ := by simp
 
 private theorem advance_literal_false :
-    advance w ⟨⟨.literal, sat, all⟩, ds⟩ false = ⟨⟨.clause, false, all && sat⟩, ds⟩ := by simp
+    advance w ⟨⟨(.literal, false), sat, all⟩, ds⟩ false =
+      ⟨⟨(.clause, false), false, all && sat⟩, ds⟩ := by simp
 
 private theorem advance_sign :
-    advance w ⟨⟨.sign, sat, all⟩, ds⟩ b = ⟨⟨.numeral b true, sat, all⟩, ds⟩ := by simp
+    advance w ⟨⟨(.sign, false), sat, all⟩, ds⟩ b = ⟨⟨(.numeral true, b), sat, all⟩, ds⟩ := by simp
 
 private theorem advance_numeral_true :
-    advance w ⟨⟨.numeral positive canonical, sat, all⟩, ds⟩ true =
-      ⟨⟨.digit positive, sat, all⟩, ds⟩ := by simp
+    advance w ⟨⟨(.numeral canonical, positive), sat, all⟩, ds⟩ true =
+      ⟨⟨(.digit, positive), sat, all⟩, ds⟩ := by simp
 
 private theorem advance_numeral_close :
-    advance w ⟨⟨.numeral positive true, sat, all⟩, ds⟩ false =
-      ⟨⟨.literal, sat || (CertificateSearch.search ds.reverse w == positive), all⟩, []⟩ := by simp
-
-private theorem advance_numeral_invalid :
-    advance w ⟨⟨.numeral positive false, sat, all⟩, ds⟩ false =
-      ⟨⟨.invalid, sat, all⟩, ds⟩ := by simp
+    advance w ⟨⟨(.numeral true, positive), sat, all⟩, ds⟩ false =
+      ⟨⟨(.literal, false), sat || (CertificateSearch.search ds.reverse w == positive),
+        all⟩, []⟩ := by simp
 
 private theorem advance_digit :
-    advance w ⟨⟨.digit positive, sat, all⟩, ds⟩ b = ⟨⟨.numeral positive b, sat, all⟩, b :: ds⟩ := by
+    advance w ⟨⟨(.digit, positive), sat, all⟩, ds⟩ b =
+      ⟨⟨(.numeral b, positive), sat, all⟩, b :: ds⟩ := by
   simp
-
-private theorem advance_done :
-    advance w ⟨⟨.done, sat, all⟩, ds⟩ b = ⟨⟨.invalid, sat, all⟩, ds⟩ := by simp
-
-private theorem advance_invalid :
-    advance w ⟨⟨.invalid, sat, all⟩, ds⟩ b = ⟨⟨.invalid, sat, all⟩, ds⟩ := by simp
 
 end
 
-private def accepted (s : Control) : Bool := decide (s.pos = .done) && s.prefixSat
+private def accepted (s : Control) : Bool := decide (s.pos.1 = .done) && s.prefixSat
 
 /-- Check a formula field under the assignment obtained by searching an arbitrary witness. -/
 def check (bits w : List Bool) : Bool := accepted (bits.foldl (advance w) start).ctrl
@@ -141,8 +131,9 @@ private theorem advance_length_le (w : List Bool) (s : Scan) (b : Bool) :
 private abbrev taggedDigits (digits : List Bool) := digits.flatMap fun b => [true, b]
 
 private theorem foldl_num (w digits pending : List Bool) (positive canonical sat all : Bool) :
-    ((taggedDigits digits).foldl (advance w) ⟨⟨.numeral positive canonical, sat, all⟩, pending⟩) =
-      ⟨⟨.numeral positive (digits.getLast?.getD canonical), sat, all⟩,
+    ((taggedDigits digits).foldl (advance w)
+      ⟨⟨(.numeral canonical, positive), sat, all⟩, pending⟩) =
+      ⟨⟨(.numeral (digits.getLast?.getD canonical), positive), sat, all⟩,
         digits.reverse ++ pending⟩ := by
   induction digits generalizing canonical pending with
   | nil => rfl
@@ -153,21 +144,20 @@ private theorem foldl_num (w digits pending : List Bool) (positive canonical sat
     cases digits <;> simp [List.reverse_cons, List.append_assoc, List.getLast?_cons]
 
 private theorem foldl_lit (w : List Bool) (v : ℕ) (b sat all : Bool) :
-    ((true :: encodeLit (v, b)).foldl (advance w) ⟨⟨.literal, sat, all⟩, []⟩) =
-      ⟨⟨.literal, sat || (CertificateSearch.search (Computability.encodeNat v) w == b),
+    ((true :: encodeLit (v, b)).foldl (advance w) ⟨⟨(.literal, false), sat, all⟩, []⟩) =
+      ⟨⟨(.literal, false), sat || (CertificateSearch.search (Computability.encodeNat v) w == b),
         all⟩, []⟩ := by
-  have hcanon : (Computability.encodeNat v).getLast?.getD true = true := by
-    obtain h | h := Computability.mem_range_encodeNat_iff.mp ⟨v, rfl⟩ <;> simp [h]
   simp only [encodeLit_def, BitString.delim_eq_flatMap, List.foldl_cons, advance_literal_true,
-    advance_sign, List.foldl_append, foldl_num, hcanon, List.append_nil,
-    List.foldl_nil, advance_numeral_close, List.reverse_reverse]
+    advance_sign, List.foldl_append, foldl_num, Computability.getD_getLast?_encodeNat,
+    List.append_nil, List.foldl_nil, advance_numeral_close, List.reverse_reverse]
 
 private def assignment (w : List Bool) (v : ℕ) : Bool :=
   CertificateSearch.search (Computability.encodeNat v) w
 
 private theorem foldl_clause (w : List Bool) (C : List (Literal ℕ)) (sat all : Bool) :
-    (encodeClause C).foldl (advance w) ⟨⟨.literal, sat, all⟩, []⟩ =
-      ⟨⟨.clause, false, all && (sat || (C.any fun l => assignment w l.1 == l.2))⟩, []⟩ := by
+    (encodeClause C).foldl (advance w) ⟨⟨(.literal, false), sat, all⟩, []⟩ =
+      ⟨⟨(.clause, false), false,
+        all && (sat || (C.any fun l => assignment w l.1 == l.2))⟩, []⟩ := by
   induction C generalizing sat with
   | nil => simp [advance_literal_false]
   | cons l C ih =>
@@ -176,8 +166,9 @@ private theorem foldl_clause (w : List Bool) (C : List (Literal ℕ)) (sat all :
     simp [assignment, Bool.or_assoc]
 
 private theorem foldl_cnf (w : List Bool) (F : List (List (Literal ℕ))) (all : Bool) :
-    (encodeCNF F).foldl (advance w) ⟨⟨.clause, false, all⟩, []⟩ =
-      ⟨⟨.done, false, all && (F.all fun C => C.any fun l => assignment w l.1 == l.2)⟩, []⟩ := by
+    (encodeCNF F).foldl (advance w) ⟨⟨(.clause, false), false, all⟩, []⟩ =
+      ⟨⟨(.done, false), false,
+        all && (F.all fun C => C.any fun l => assignment w l.1 == l.2)⟩, []⟩ := by
   induction F generalizing all with
   | nil => simp [advance_clause_false]
   | cons C F ih =>
@@ -193,84 +184,14 @@ theorem check_encodeCNF_eq_true_iff (F : List (List (Literal ℕ))) (w : List Bo
   simp only [check, start, foldl_cnf, accepted, decide_true, Bool.true_and, List.all_eq_true,
     List.any_eq_true, beq_iff_eq, models_cnfOfLists_iff, assignment]
 
-private def clausesCode (F : List (List (Literal ℕ))) :=
-  F.flatMap fun C => true :: encodeClause C
-
-private def literalsCode (F : List (List (Literal ℕ))) (C : List (Literal ℕ)) :=
-  clausesCode F ++ true :: (C.flatMap fun l => true :: encodeLit l)
-
-private inductive Prefix : Position → List Bool → List Bool → Prop
-  | clause (F) : Prefix .clause [] (clausesCode F)
-  | literal (F C) : Prefix .literal [] (literalsCode F C)
-  | sign (F C) : Prefix .sign [] (literalsCode F C ++ [true])
-  | numeral (F C positive ds) :
-    Prefix (.numeral positive (ds.head?.getD true)) ds
-      (literalsCode F C ++ [true, positive] ++ taggedDigits ds.reverse)
-  | digit (F C positive ds) :
-    Prefix (.digit positive) ds
-      (literalsCode F C ++ [true, positive] ++ taggedDigits ds.reverse ++ [true])
-  | done (F) : Prefix .done [] (encodeCNF F)
-  | invalid (ds xs) : Prefix .invalid ds xs
-
-private theorem prefix_advance (w : List Bool) (s : Scan) (xs : List Bool)
-    (h : Prefix s.ctrl.pos s.digits xs) (b : Bool) :
-    Prefix (advance w s b).ctrl.pos (advance w s b).digits (xs ++ [b]) := by
-  rcases s with ⟨⟨pos, sat, all⟩, ds⟩
-  replace h : Prefix pos ds xs := h
-  cases h with
-  | clause F =>
-    cases b
-    · simpa [advance_clause_false, encodeCNF_eq_flatMap, clausesCode] using Prefix.done F
-    · simpa [advance_clause_true, literalsCode] using Prefix.literal F []
-  | literal F C =>
-    cases b
-    · simpa [advance_literal_false, literalsCode, clausesCode, encodeClause_eq_flatMap,
-        List.flatMap_append, List.append_assoc] using Prefix.clause (F ++ [C])
-    · simpa only [advance_literal_true] using Prefix.sign F C
-  | sign F C =>
-    simpa [advance_sign, List.append_assoc] using Prefix.numeral F C b []
-  | numeral F C positive ds =>
-    cases b
-    · cases hc : ds.head?.getD true with
-      | false =>
-        simpa only [hc, advance_numeral_invalid] using
-          Prefix.invalid ds (literalsCode F C ++ [true, positive] ++ taggedDigits ds.reverse ++
-            [false])
-      | true =>
-        obtain ⟨v, hv⟩ := Computability.exists_encodeNat_eq_reverse ds hc
-        simpa [hc, advance_numeral_close, literalsCode, List.flatMap_append, encodeLit_def, hv,
-          BitString.delim_eq_flatMap, List.append_assoc] using
-          Prefix.literal F (C ++ [(v, positive)])
-    · simpa only [advance_numeral_true] using Prefix.digit F C positive ds
-  | digit F C positive ds =>
-    simpa [advance_digit, List.reverse_cons, List.flatMap_append, List.append_assoc] using
-      Prefix.numeral F C positive (b :: ds)
-  | done F =>
-    simpa only [advance_done] using Prefix.invalid [] (encodeCNF F ++ [b])
-  | invalid ds xs =>
-    simpa only [advance_invalid] using Prefix.invalid ds (xs ++ [b])
-
-private theorem prefix_foldl (w bits xs : List Bool) (s : Scan)
-    (h : Prefix s.ctrl.pos s.digits xs) :
-    Prefix (bits.foldl (advance w) s).ctrl.pos (bits.foldl (advance w) s).digits
-      (xs ++ bits) := by
-  induction bits generalizing xs s with
-  | nil => simpa using h
-  | cons b bits ih =>
-    simpa only [List.foldl_cons, List.append_assoc, List.singleton_append] using
-      ih (xs ++ [b]) (advance w s b) (prefix_advance w s xs h b)
-
 /-- Acceptance requires a complete, canonical formula code. -/
 private theorem exists_encodeCNF_of_check {bits w : List Bool} (h : check bits w = true) :
     ∃ F, encodeCNF F = bits := by
-  have hp := prefix_foldl w bits [] start (Prefix.clause [])
-  have hs : (List.foldl (advance w) start bits).ctrl.pos = .done ∧
-      (List.foldl (advance w) start bits).ctrl.prefixSat = true := by
-    simpa only [check, accepted, Bool.and_eq_true, decide_eq_true_eq] using h
-  rw [hs.1, List.nil_append] at hp
-  generalize (List.foldl (advance w) start bits).digits = ds at hp
-  cases hp with
-  | done F => exact ⟨F, rfl⟩
+  refine (CNFParseState.phase_foldl_eq_done_iff (fun s : Scan => s.ctrl.pos.1)
+    (advance w) ?_ start rfl bits).mp (of_decide_eq_true (Bool.and_eq_true_iff.mp h).1)
+  intro s b
+  unfold advance
+  split_ifs <;> simp only [nextControl, nextPosition, CNFParseState.withPayload_apply]
 
 /-- The formula field is accepted exactly when it is canonical and satisfied by the assignment
 obtained from the completed positive entries of the witness field. -/
