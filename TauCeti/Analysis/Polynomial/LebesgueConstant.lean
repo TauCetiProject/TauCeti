@@ -39,6 +39,9 @@ interpolation is within the factor `1 + Λ` of best approximation.
 * `TauCeti.norm_interpolate_toContinuousMapOn_le`: `‖I g‖ ≤ Λ ‖g‖` for interpolation `I` at nodes
   of `[a, b]`.
 * `TauCeti.norm_sub_interpolate_le`: Lebesgue's inequality `‖f - p‖ ≤ (1 + Λ) Eₙ(f)`.
+* `TauCeti.abs_eval_le_lebesgueConstant_mul_sum_abs_eval`: a polynomial of degree less than the
+  number of nodes is bounded on `[a, b]` by `Λ ∑ᵢ |q(a + vᵢ (b - a))|`, with `Λ` the Lebesgue
+  constant of the nodes on `[0, 1]`.
 
 ## References
 
@@ -157,6 +160,36 @@ theorem one_le_lebesgueConstant (hv : InjOn v s) (hs : s.Nonempty) (hab : a ≤ 
 theorem lebesgueConstant_singleton (i : ι) (v : ι → ℝ) (hab : a ≤ b) :
     lebesgueConstant a b {i} v = 1 := by
   simp [lebesgueConstant_def, (nonempty_Icc.mpr hab).image_const]
+
+/-- **Bound by the values at affinely mapped nodes.** For distinct nodes `v i`, `i ∈ s`, every
+real polynomial `q` of degree less than `#s` satisfies `|q(x)| ≤ Λ ∑ᵢ |q(a + vᵢ (b - a))|` for
+`x ∈ [a, b]`, on every interval with `a < b`, where `Λ` is the Lebesgue constant of the nodes on
+`[0, 1]`. -/
+theorem abs_eval_le_lebesgueConstant_mul_sum_abs_eval (hv : InjOn v s) (hab : a < b) {q : ℝ[X]}
+    (hq : q.degree < s.card) {x : ℝ} (hx : x ∈ Icc a b) :
+    |q.eval x| ≤ lebesgueConstant 0 1 s v * ∑ i ∈ s, |q.eval (a + v i * (b - a))| := by
+  have hba : 0 < b - a := sub_pos.2 hab
+  -- `r(y) = q(a + y (b - a))`, the polynomial `q` in the coordinate of `[0, 1]`
+  set r := q.comp (C (b - a) * X + C a)
+  have hr (y : ℝ) : r.eval y = q.eval (a + y * (b - a)) := by
+    simp only [r, eval_comp, eval_add, eval_mul, eval_C, eval_X]
+    congr 1
+    ring
+  have hdeg : r.degree < s.card := by
+    rw [degree_comp (by rw [degree_linear hba.ne']; exact one_pos), degree_linear hba.ne', mul_one]
+    exact hq
+  set y := (x - a) / (b - a)
+  have hy : y ∈ Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg (sub_nonneg.2 hx.1) hba.le, (div_le_one hba).2 (by linarith [hx.2])⟩
+  have hxy : q.eval x = r.eval y := by
+    rw [hr, div_mul_cancel₀ _ hba.ne', add_sub_cancel]
+  rw [hxy, Lagrange.eq_interpolate hv hdeg]
+  refine (abs_eval_interpolate_le (fun i hi ↦ ?_) y).trans <|
+    mul_le_mul_of_nonneg_right (lebesgueFunction_le_lebesgueConstant hy)
+      (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
+  rw [hr]
+  exact Finset.single_le_sum (f := fun i ↦ |q.eval (a + v i * (b - a))|)
+    (fun _ _ ↦ abs_nonneg _) hi
 
 /-! ### Lebesgue's inequality -/
 

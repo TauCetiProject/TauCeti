@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.MeasureTheory.Integral.Kernel.Volterra
-import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.Polynomial.LebesgueConstant
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -24,8 +24,9 @@ For the weakly singular kernel `W(t, s) = (t - s)^(-α) K(t, s)` with `α < 1` a
 the triangle `0 ≤ s ≤ t ≤ T`, the collocation equations have exactly one solution, for every `g`,
 on every mesh fine enough. On each cell the equations are an `m × m` linear system
 `I − h^(1 − α) Bᵢ`, with `Bᵢ` bounded uniformly in the mesh: in the Lagrange coordinates of the
-cell, a polynomial of degree less than `m` is bounded on the cell by a constant multiple, depending
-on `c` only, of the sum of its values at the collocation points. So the homogeneous equations have
+cell, a polynomial of degree less than `m` is bounded on the cell by the Lebesgue constant of `c`
+on `[0, 1]` times the sum of its values at the collocation points
+(`TauCeti.abs_eval_le_lebesgueConstant_mul_sum_abs_eval`). So the homogeneous equations have
 only the trivial solution, cell by cell, and the whole square linear system is invertible.
 
 ## Main definitions
@@ -35,9 +36,9 @@ only the trivial solution, cell by cell, and the whole square linear system is i
 
 ## Main results
 
-* `TauCeti.exists_abs_eval_le_mul_sum_abs_eval`: for distinct nodes `c`, a polynomial of degree
-  less than `m` is bounded on every interval `[a, b]` by `Λ ∑ⱼ |q(a + c_j (b - a))|`, with `Λ`
-  depending on `c` only.
+* `TauCeti.IsVolterraMesh.nonneg`, `TauCeti.IsVolterraMesh.le`, `TauCeti.IsVolterraMesh.sub_pos`,
+  `TauCeti.IsVolterraMesh.mono`: the nodes lie in `[0, T]`, the cells have positive width, and
+  the width bound can be enlarged.
 * `TauCeti.existsUnique_volterraCollocation`: unique solvability of the collocation equations on
   fine meshes.
 
@@ -70,6 +71,37 @@ theorem isVolterraMesh_iff {T h : ℝ} {N : ℕ} {t : Fin (N + 1) → ℝ} :
       StrictMono t ∧ t 0 = 0 ∧ t (Fin.last N) = T ∧ ∀ i : Fin N, t i.succ - t i.castSucc ≤ h :=
   Iff.rfl
 
+namespace IsVolterraMesh
+
+variable {T h : ℝ} {N : ℕ} {t : Fin (N + 1) → ℝ}
+
+/-- The nodes of a mesh are strictly increasing. -/
+theorem strictMono (ht : IsVolterraMesh T h t) : StrictMono t :=
+  (isVolterraMesh_iff.1 ht).1
+
+/-- The cells of a mesh have widths at most `h`. -/
+theorem sub_le (ht : IsVolterraMesh T h t) (i : Fin N) : t i.succ - t i.castSucc ≤ h :=
+  (isVolterraMesh_iff.1 ht).2.2.2 i
+
+/-- The nodes of a mesh of `[0, T]` are nonnegative. -/
+theorem nonneg (ht : IsVolterraMesh T h t) (k : Fin (N + 1)) : 0 ≤ t k :=
+  (isVolterraMesh_iff.1 ht).2.1 ▸ ht.strictMono.monotone (Fin.zero_le k)
+
+/-- The nodes of a mesh of `[0, T]` are at most `T`. -/
+theorem le (ht : IsVolterraMesh T h t) (k : Fin (N + 1)) : t k ≤ T :=
+  (isVolterraMesh_iff.1 ht).2.2.1 ▸ ht.strictMono.monotone (Fin.le_last k)
+
+/-- The cells of a mesh have positive widths. -/
+theorem sub_pos (ht : IsVolterraMesh T h t) (i : Fin N) : 0 < t i.succ - t i.castSucc :=
+  _root_.sub_pos.2 (ht.strictMono (Fin.castSucc_lt_succ (i := i)))
+
+/-- A mesh with widths at most `h` has widths at most every `h' ≥ h`. -/
+theorem mono {h' : ℝ} (ht : IsVolterraMesh T h t) (hh : h ≤ h') : IsVolterraMesh T h' t :=
+  have h₀ := isVolterraMesh_iff.1 ht
+  isVolterraMesh_iff.2 ⟨h₀.1, h₀.2.1, h₀.2.2.1, fun i ↦ (h₀.2.2.2 i).trans hh⟩
+
+end IsVolterraMesh
+
 /-- **The collocation equations** for `y = g + ∫₀ᵗ W(t, s) y(s) ds`: on each cell
 `(tᵢ, tᵢ₊₁]` the solution is the polynomial `p i` of degree less than `m`, and the equation holds
 at the points `tᵢ + c_j (tᵢ₊₁ - tᵢ)`; earlier cells enter by their full integrals and the current
@@ -96,56 +128,24 @@ theorem isVolterraCollocation_iff {N m : ℕ} {t : Fin (N + 1) → ℝ} {c : Fin
           W (t i.castSucc + c j * (t i.succ - t i.castSucc)) s * (p i).eval s :=
   Iff.rfl
 
-/-- **Lebesgue-constant bound under affine maps**: for distinct nodes `c₁, …, cₘ` there is
-`Λ ≥ 0` such that every real polynomial `q` of degree less than `m` satisfies
-`|q(s)| ≤ Λ ∑ⱼ |q(a + c_j (b - a))|` for `s ∈ [a, b]`, on every interval `[a, b]`. -/
-theorem exists_abs_eval_le_mul_sum_abs_eval {m : ℕ} {c : Fin m → ℝ} (hc : Function.Injective c) :
-    ∃ Λ ≥ 0, ∀ a b : ℝ, a < b → ∀ q : ℝ[X], q.degree < m → ∀ s ∈ Icc a b,
-      |q.eval s| ≤ Λ * ∑ j, |q.eval (a + c j * (b - a))| := by
-  obtain ⟨Λ, hΛ⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    (f := fun x ↦ ∑ j, |(Lagrange.basis univ c j).eval x|)
-    (continuous_finsetSum _ fun j _ ↦ (Polynomial.continuous _).abs).continuousOn
-  refine ⟨max Λ 0, le_max_right _ _, fun a b hab q hq s hs ↦ ?_⟩
-  have hba : 0 < b - a := sub_pos.2 hab
-  -- `r(x) = q(a + x (b - a))`, the polynomial `q` in the coordinate of `[0, 1]`
-  set r := q.comp (C (b - a) * X + C a)
-  have hr (x : ℝ) : r.eval x = q.eval (a + x * (b - a)) := by
-    simp only [r, eval_comp, eval_add, eval_mul, eval_C, eval_X]
-    ring_nf
-  have hdeg : r.degree < #(univ : Finset (Fin m)) := by
-    rw [card_univ, Fintype.card_fin, degree_comp (by rw [degree_linear hba.ne']; exact one_pos),
-      degree_linear hba.ne', mul_one]
-    exact hq
-  set x := (s - a) / (b - a)
-  have hx : x ∈ Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (sub_nonneg.2 hs.1) hba.le, (div_le_one hba).2 (by linarith [hs.2])⟩
-  have hs' : q.eval s = r.eval x := by
-    rw [hr, div_mul_cancel₀ _ hba.ne', add_sub_cancel]
-  rw [hs', Lagrange.eq_interpolate hc.injOn hdeg, Lagrange.interpolate_apply, eval_finsetSum]
-  refine (abs_sum_le_sum_abs _ _).trans ?_
-  rw [mul_sum]
-  refine sum_le_sum fun j _ ↦ ?_
-  rw [eval_mul, eval_C, abs_mul, hr, mul_comm]
-  gcongr
-  calc _ ≤ ∑ k, |(Lagrange.basis univ c k).eval x| :=
-        single_le_sum (f := fun k ↦ |(Lagrange.basis univ c k).eval x|)
-          (fun _ _ ↦ abs_nonneg _) (mem_univ j)
-    _ ≤ ‖∑ k, |(Lagrange.basis univ c k).eval x|‖ := le_abs_self _
-    _ ≤ max Λ 0 := (hΛ _ hx).trans (le_max_left _ _)
-
 /-- **One cell**: if `q` of degree less than `m` solves the homogeneous collocation equations of
 the kernel `(τ - s)^(-α) K(τ, s)` on the cell `[a, b]`, with `|K| ≤ C` there and
-`m C Λ (b - a)^(1 - α) / (1 - α) < 1`, then `q = 0`. -/
+`m C Λ (b - a)^(1 - α) / (1 - α) < 1` with `Λ` the Lebesgue constant of `c` on `[0, 1]`, then
+`q = 0`. -/
 private theorem eq_zero_of_eval_eq_integral {m : ℕ} {c : Fin m → ℝ}
-    (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1) {Λ : ℝ} (hΛ0 : 0 ≤ Λ)
-    (hΛ : ∀ a b : ℝ, a < b → ∀ q : ℝ[X], q.degree < m → ∀ s ∈ Icc a b,
-      |q.eval s| ≤ Λ * ∑ j, |q.eval (a + c j * (b - a))|)
+    (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     {α C a b : ℝ} (hα1 : α < 1) (hC0 : 0 ≤ C) {K : ℝ → ℝ → ℝ} (hab : a < b)
     (hK : ∀ τ ∈ Icc a b, ∀ s ∈ Icc a τ, |K τ s| ≤ C)
-    (hsmall : m * C * Λ / (1 - α) * (b - a) ^ (1 - α) < 1) {q : ℝ[X]} (hq : q.degree < m)
+    (hsmall : m * C * lebesgueConstant 0 1 univ c / (1 - α) * (b - a) ^ (1 - α) < 1) {q : ℝ[X]}
+    (hq : q.degree < m)
     (heq : ∀ j, q.eval (a + c j * (b - a)) = ∫ s in a..(a + c j * (b - a)),
       (a + c j * (b - a) - s) ^ (-α) * K (a + c j * (b - a)) s * q.eval s) :
     q = 0 := by
+  set Λ := lebesgueConstant 0 1 univ c
+  have hΛ0 : 0 ≤ Λ := lebesgueConstant_nonneg
+  have hΛ (s : ℝ) (hs : s ∈ Icc a b) : |q.eval s| ≤ Λ * ∑ j, |q.eval (a + c j * (b - a))| :=
+    abs_eval_le_lebesgueConstant_mul_sum_abs_eval hc.injOn hab
+      (by rwa [card_univ, Fintype.card_fin]) hs
   set M := ∑ j, |q.eval (a + c j * (b - a))|
   have hM0 : 0 ≤ M := sum_nonneg fun _ _ ↦ abs_nonneg _
   have : 0 < 1 - α := sub_pos.2 hα1
@@ -161,7 +161,7 @@ private theorem eq_zero_of_eval_eq_integral {m : ℕ} {c : Fin m → ℝ}
           rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg h0, mul_comm (C * _), mul_assoc]
           gcongr
           · exact hK τ hτ s ⟨hs.1.le, hs.2⟩
-          · exact hΛ a b hab q hq s ⟨hs.1.le, hs.2.trans hτ.2⟩
+          · exact hΛ s ⟨hs.1.le, hs.2.trans hτ.2⟩
       _ = C * (Λ * M) * ((τ - a) ^ (1 - α) / (1 - α)) := by
           rw [intervalIntegral.integral_const_mul, integral_sub_rpow (by linarith), neg_add_eq_sub]
       _ ≤ _ := by
@@ -176,7 +176,7 @@ private theorem eq_zero_of_eval_eq_integral {m : ℕ} {c : Fin m → ℝ}
           ring
   have hM : M = 0 := le_antisymm (by nlinarith) hM0
   refine eq_zero_of_infinite_isRoot q ((Icc_infinite hab).mono fun s hs ↦ ?_)
-  have : |q.eval s| ≤ Λ * M := hΛ a b hab q hq s hs
+  have : |q.eval s| ≤ Λ * M := hΛ s hs
   rw [hM, mul_zero] at this
   exact abs_nonpos_iff.1 this
 
@@ -253,20 +253,19 @@ private theorem intervalIntegrable_rpow_mul_mul_eval {T α : ℝ} (hα1 : α < 1
 `eq_zero_of_eval_eq_integral`, the homogeneous collocation equations have only the trivial
 solution. -/
 private theorem eq_zero_of_collocationResidual_eq_zero {N m : ℕ} {t : Fin (N + 1) → ℝ}
-    (ht : StrictMono t) {c : Fin m → ℝ} (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1) {Λ : ℝ}
-    (hΛ0 : 0 ≤ Λ)
-    (hΛ : ∀ a b : ℝ, a < b → ∀ q : ℝ[X], q.degree < m → ∀ s ∈ Icc a b,
-      |q.eval s| ≤ Λ * ∑ j, |q.eval (a + c j * (b - a))|)
+    (ht : StrictMono t) {c : Fin m → ℝ} (hc : Function.Injective c)
+    (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
     {T α C : ℝ} (hα1 : α < 1) (hC0 : 0 ≤ C) {K : ℝ → ℝ → ℝ}
     (hK : ∀ x ∈ volterraTriangle T, |K x.1 x.2| ≤ C) (h0 : ∀ k, 0 ≤ t k) (hT : ∀ k, t k ≤ T)
-    (hsmall : ∀ i : Fin N, m * C * Λ / (1 - α) * (t i.succ - t i.castSucc) ^ (1 - α) < 1)
+    (hsmall : ∀ i : Fin N,
+      m * C * lebesgueConstant 0 1 univ c / (1 - α) * (t i.succ - t i.castSucc) ^ (1 - α) < 1)
     {p : Fin N → ℝ[X]} (hp : ∀ i, (p i).degree < m)
     (h : collocationResidual t c (fun t s ↦ (t - s) ^ (-α) * K t s) p = 0) : p = 0 := by
   suffices ∀ i, p i = 0 from funext this
   intro i
   induction i using WellFoundedLT.induction with
   | ind i ih =>
-    refine eq_zero_of_eval_eq_integral hc01 hΛ0 hΛ hα1 hC0 (ht (Fin.castSucc_lt_succ (i := i)))
+    refine eq_zero_of_eval_eq_integral hc hc01 hα1 hC0 (ht (Fin.castSucc_lt_succ (i := i)))
       (fun τ hτ s hs ↦
         hK (τ, s) (mem_volterraTriangle.2 ⟨(h0 _).trans hs.1, hs.2, hτ.2.trans (hT _)⟩))
       (hsmall i) (hp i) fun j ↦ ?_
@@ -284,19 +283,18 @@ theorem existsUnique_volterraCollocation {m : ℕ} (hm : 0 < m) {T α : ℝ} (h�
     ∃ hbar > 0, ∀ (g : ℝ → ℝ) (N : ℕ) (t : Fin (N + 1) → ℝ) (h : ℝ), IsVolterraMesh T h t →
       h < hbar →
       ∃! p : Fin N → ℝ[X], IsVolterraCollocation t c (fun t s ↦ (t - s) ^ (-α) * K t s) g p := by
-  obtain ⟨Λ, hΛ0, hΛ⟩ := exists_abs_eval_le_mul_sum_abs_eval hc
   obtain ⟨C, hC⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn hK
-  set A := m * max C 0 * Λ / (1 - α)
+  set A := m * max C 0 * lebesgueConstant 0 1 univ c / (1 - α)
   have hα : 0 < 1 - α := sub_pos.2 hα1
-  have hA : 0 ≤ A := div_nonneg (by positivity) hα.le
-  refine ⟨(A + 1)⁻¹ ^ (1 - α)⁻¹, by positivity, fun g N t h ⟨ht, ht0, htT, hth⟩ hh ↦ ?_⟩
-  have h0 (k : Fin (N + 1)) : 0 ≤ t k := ht0 ▸ ht.monotone (Fin.zero_le k)
-  have hT (k : Fin (N + 1)) : t k ≤ T := htT ▸ ht.monotone (Fin.le_last k)
+  have hA : 0 ≤ A := div_nonneg (mul_nonneg (by positivity) lebesgueConstant_nonneg) hα.le
+  refine ⟨(A + 1)⁻¹ ^ (1 - α)⁻¹, by positivity, fun g N t h hmesh hh ↦ ?_⟩
+  have ht := hmesh.strictMono
+  have h0 := hmesh.nonneg
+  have hT := hmesh.le
   have hsmall (i : Fin N) : A * (t i.succ - t i.castSucc) ^ (1 - α) < 1 := by
-    have hw := sub_pos.2 (ht (Fin.castSucc_lt_succ (i := i)))
     have h1 : (t i.succ - t i.castSucc) ^ (1 - α) < (A + 1)⁻¹ := by
       calc _ < ((A + 1)⁻¹ ^ (1 - α)⁻¹) ^ (1 - α) :=
-            Real.rpow_lt_rpow hw.le ((hth i).trans_lt hh) hα
+            Real.rpow_lt_rpow (hmesh.sub_pos i).le ((hmesh.sub_le i).trans_lt hh) hα
         _ = (A + 1)⁻¹ := Real.rpow_inv_rpow (by positivity) hα.ne'
     calc A * _ ≤ A * (A + 1)⁻¹ := mul_le_mul_of_nonneg_left h1.le hA
       _ < 1 := by rw [mul_inv_lt_iff₀ (by positivity)]; linarith
@@ -312,14 +310,18 @@ theorem existsUnique_volterraCollocation {m : ℕ} (hm : 0 < m) {T α : ℝ} (h�
             (collocationPoint_mem ht hc01 i j).1))
         (fun i j ↦ hint i j (h0 _) (collocationPoint_mem ht hc01 i j).1 le_rfl) _ _
       map_smul' := fun a p ↦ collocationResidual_smul a _ }
+  have hΦ (p : Fin N → degreeLT ℝ m) :
+      Φ p = collocationResidual t c (fun t s ↦ (t - s) ^ (-α) * K t s) fun i ↦ p i :=
+    by simp only [Φ, LinearMap.coe_mk, AddHom.coe_mk]
   have hinj : Function.Injective Φ := by
     refine (injective_iff_map_eq_zero Φ).2 fun p hp ↦ funext fun i ↦ Subtype.ext ?_
-    exact congrFun (eq_zero_of_collocationResidual_eq_zero ht hc01 hΛ0 hΛ hα1 (le_max_right C 0)
+    exact congrFun (eq_zero_of_collocationResidual_eq_zero ht hc hc01 hα1 (le_max_right C 0)
       (fun x hx ↦ (hC x hx).trans (le_max_left C 0)) h0 hT hsmall
       (fun i ↦ mem_degreeLT.1 (p i).property) hp) i
   set e := LinearEquiv.piCongrRight fun _ : Fin N ↦ (degreeLTEquiv ℝ m).symm
   obtain ⟨v, hv⟩ := (LinearMap.injective_iff_surjective (f := Φ ∘ₗ e.toLinearMap)).1
     (hinj.comp e.injective) fun i j ↦ g (collocationPoint t c i j)
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hΦ] at hv
   have hnd (q : ℝ[X]) : q.natDegree < m ↔ q.degree < m := by
     rcases eq_or_ne q 0 with rfl | hq
     · simp [hm]
@@ -328,7 +330,7 @@ theorem existsUnique_volterraCollocation {m : ℕ} (hm : 0 < m) {T α : ℝ} (h�
     ⟨fun i ↦ (hnd _).2 (mem_degreeLT.1 (e v i).property), hv⟩, fun q hq ↦ ?_⟩
   obtain ⟨hqd, hqr⟩ := isVolterraCollocation_iff_collocationResidual.1 hq
   have := hinj (a₁ := fun i ↦ ⟨q i, mem_degreeLT.2 ((hnd _).1 (hqd i))⟩) (a₂ := e v)
-    (hqr.trans hv.symm)
+    (by rw [hΦ, hΦ]; exact hqr.trans hv.symm)
   exact funext fun i ↦ congrArg Subtype.val (congrFun this i)
 
 end TauCeti
