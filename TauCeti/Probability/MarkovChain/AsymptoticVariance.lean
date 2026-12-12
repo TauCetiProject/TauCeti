@@ -67,6 +67,8 @@ probability `π` such that `1 - P + Π` is invertible, as is the case for every 
 * `ProbabilityTheory.Kernel.asymptoticVariance_eq_zero_iff_of_isUnit`: the same criterion for a
   Markov kernel with stationary probability `π`, with the invertibility of `1 - P + Π` in place
   of irreducibility and with the condition only at the states `x` that `π` charges.
+* `ProbabilityTheory.Kernel.variance_eq_transitionMatrix_mulVec_sub_sq`: the variance of `g`
+  under the row `κ x` is `P (g ^ 2) x - (P g x) ^ 2`.
 * `ProbabilityTheory.Kernel.Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq`: for a
   stationary `π`, the `π`-mean of the row variances `Var[g; κ x]` is
   `Σ_x π {x} (g x ^ 2 - (P g x) ^ 2)`.
@@ -522,22 +524,26 @@ section RowVariance
 variable {κ : Kernel S S} [IsMarkovKernel κ]
 
 omit [DecidableEq S] in
+/-- The variance of `g` under the row `κ x` of a Markov kernel on a finite state space with
+transition matrix `P` is `P (g ^ 2) x - (P g x) ^ 2`. -/
+theorem variance_eq_transitionMatrix_mulVec_sub_sq (g : S → ℝ) (x : S) :
+    Var[g; κ x] = (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 := by
+  simp only [variance_eq_sub (MemLp.of_discrete (μ := κ x) (f := g)), transitionMatrix_mulVec,
+    Pi.pow_apply]
+
+omit [DecidableEq S] in
 /-- For a stationary finite measure `π` of a Markov kernel on a finite state space with transition
 matrix `P`, the `π`-mean of the variances of `g` under the rows of the kernel is
 `∑_x π {x} (g x ^ 2 - (P g x) ^ 2)`. -/
 theorem Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq {π : Measure S}
     [IsFiniteMeasure π] (hπ : κ.Invariant π) (g : S → ℝ) :
     ∫ x, Var[g; κ x] ∂π = ∑ x, π.real {x} * (g x ^ 2 - (κ.transitionMatrix *ᵥ g) x ^ 2) := by
-  have hvar (x : S) : Var[g; κ x] =
-      (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x - (κ.transitionMatrix *ᵥ g) x ^ 2 := by
-    simp only [variance_eq_sub (MemLp.of_discrete (μ := κ x) (f := g)), transitionMatrix_mulVec,
-      Pi.pow_apply]
   have hsum : ∑ x, π.real {x} * (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x =
       ∑ x, π.real {x} * g x ^ 2 := by
     simpa only [integral_fintype Integrable.of_finite, smul_eq_mul] using
       hπ.integral_transitionMatrix_mulVec fun y => g y ^ 2
-  simp only [integral_fintype Integrable.of_finite, smul_eq_mul, hvar, mul_sub,
-    Finset.sum_sub_distrib, hsum]
+  simp only [integral_fintype Integrable.of_finite, smul_eq_mul,
+    variance_eq_transitionMatrix_mulVec_sub_sq, mul_sub, Finset.sum_sub_distrib, hsum]
 
 end RowVariance
 

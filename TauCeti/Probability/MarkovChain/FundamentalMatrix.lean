@@ -56,7 +56,7 @@ transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
 * `ProbabilityTheory.Kernel.sub_transitionMatrix_mulVec_eq_iff`: the solutions of the Poisson
   equation `g - P g = f - E_π f` are the functions `Z f + c`. Its solvability criterion,
   `ProbabilityTheory.Kernel.exists_sub_transitionMatrix_mulVec_eq_iff`, is in
-  `TauCeti.Probability.MarkovChain.PoissonEquation`.
+  `TauCeti.Probability.MarkovChain.PoissonEquation.Basic`.
 * `ProbabilityTheory.Kernel.fundamentalMatrix_lazyKernel`: the lazy chain has fundamental
   matrix `2 Z`.
 
