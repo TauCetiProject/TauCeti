@@ -30,15 +30,15 @@ variable {S Y : Type*} [MeasurableSpace S] [Countable S] [DiscreteMeasurableSpac
 /-- On one full-measure set of observation records, every finite hidden record has conditional
 probability equal to the derivative of its observed subprobability measure. -/
 theorem condDistrib_hiddenRecord_apply_singleton_ae_eq_rnDeriv [Nonempty S] (n : ℕ) :
-    let O := fun (p : ℕ → S × Y) (i : Fin (n + 1)) ↦ (p i.val).2
-    let H := fun (p : ℕ → S × Y) (i : Fin (n + 1)) ↦ (p i.val).1
-    ∀ᵐ w ∂(M.jointLaw.map O), ∀ x : Fin (n + 1) → S,
-      condDistrib H O M.jointLaw w {x} =
-        ((M.jointLaw.restrict (H ⁻¹' {x})).map O).rnDeriv
-          (M.jointLaw.map O) w := by
+    ∀ᵐ w ∂(M.jointLaw.map fun ω (i : Fin (n + 1)) ↦ (ω i).2), ∀ x : Fin (n + 1) → S,
+      condDistrib (fun ω (i : Fin (n + 1)) ↦ (ω i).1)
+        (fun ω (i : Fin (n + 1)) ↦ (ω i).2) M.jointLaw w {x} =
+        ((M.jointLaw.restrict ((fun ω (i : Fin (n + 1)) ↦ (ω i).1) ⁻¹' {x})).map
+          (fun ω (i : Fin (n + 1)) ↦ (ω i).2)).rnDeriv
+            (M.jointLaw.map fun ω (i : Fin (n + 1)) ↦ (ω i).2) w := by
   rw [ae_all_iff]
   intro x
-  exact condDistrib_apply_ae_eq_rnDeriv _ (by fun_prop)
+  exact condDistrib_apply_ae_eq_rnDeriv _ (Measurable.aemeasurable (by fun_prop))
     (Measurable.aemeasurable (by fun_prop)) (measurableSet_singleton x)
 
 end TauCeti.HMM

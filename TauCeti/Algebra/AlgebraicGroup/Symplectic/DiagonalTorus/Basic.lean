@@ -310,7 +310,8 @@ theorem coordinateMap_comp_diagonalTorusCoordinateMap_X_addNat (i : Fin m) :
       MonoidAlgebra.single
         (Multiplicative.ofAdd (Finsupp.single (ULift.up i) (-1))) 1 := by
   rw [diagonalTorusCoordinateMap_ambient_X_eq_entry]
-  rw [diagonalTorusGenericMatrix, GLSymplecticFin.coe_diagonal, diagGL_apply]
+  rw [diagonalTorusGenericMatrix, GLSymplecticFin.coe_diagonal,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply]
   simp only [↓reduceIte]
   rw [GLSymplecticFin.diagonalCoordinates_addNat,
     GeneralLinear.diagonalTorusCoordinates_apply]
@@ -328,7 +329,8 @@ theorem coordinateMap_comp_diagonalTorusCoordinateMap_X_of_ne
           (GeneralLinear.coordinateHopfAlgebraAlgEquiv R (m + m)
             (GeneralLinear.coordinateRingMap R (m + m) (MvPolynomial.X (i, j))))) = 0 := by
   rw [diagonalTorusCoordinateMap_ambient_X_eq_entry]
-  simp [diagonalTorusGenericMatrix, GLSymplecticFin.coe_diagonal, diagGL_apply, hij]
+  simp [diagonalTorusGenericMatrix, GLSymplecticFin.coe_diagonal,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, hij]
 
 /-- The standard weights of the paired diagonal torus: `εᵢ` in the first block and
 `-εᵢ` in the second block. These are integral characters, irrespective of the base ring. -/
