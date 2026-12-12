@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.IdentDistrib.Conditional
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 
 /-!
 # Conditional laws and conditional probabilities
@@ -46,26 +46,21 @@ theorem condIdentDistrib_iff_condExp_indicator (hm : m ≤ mΩ)
       (fun _ _ _ ↦ integrable_condExp.integrableOn) _
       stronglyMeasurable_condExp.aestronglyMeasurable
     intro s hs _
-    rw [setIntegral_condExp hm
-      ((integrable_const (1 : ℝ)).indicator₀ (hf.nullMeasurableSet_preimage ht)) hs,
-      integral_indicator₀ (hf.restrict.nullMeasurableSet_preimage ht),
-      integral_indicator₀ (hg.restrict.nullMeasurableSet_preimage ht),
-      setIntegral_const, setIntegral_const]
-    congr 1
-    exact congrArg ENNReal.toReal ((condIdentDistrib_iff.1 h s hs).measure_mem_eq ht)
+    rw [← setIntegral_condExp hm
+      ((integrable_const (1 : ℝ)).indicator₀ (hg.nullMeasurableSet_preimage ht)) hs,
+      setIntegral_condExp_indicator_one hm (hf.nullMeasurableSet_preimage ht) hs,
+      setIntegral_condExp_indicator_one hm (hg.nullMeasurableSet_preimage ht) hs]
+    simpa only [measureReal_def,
+      Measure.restrict_apply₀ (hf.restrict.nullMeasurableSet_preimage ht),
+      Measure.restrict_apply₀ (hg.restrict.nullMeasurableSet_preimage ht)] using
+      congrArg ENNReal.toReal ((condIdentDistrib_iff.1 h s hs).measure_mem_eq ht)
   · refine ⟨hf.restrict, hg.restrict, ?_⟩
     ext t ht
-    apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
-    have heq := integral_congr_ae (ae_restrict_of_ae (h t ht) (s := s))
-    rw [setIntegral_condExp hm
-      ((integrable_const (1 : ℝ)).indicator₀ (hf.nullMeasurableSet_preimage ht)) hs,
-      setIntegral_condExp hm
-        ((integrable_const (1 : ℝ)).indicator₀ (hg.nullMeasurableSet_preimage ht)) hs,
-      integral_indicator₀ (hf.restrict.nullMeasurableSet_preimage ht),
-      integral_indicator₀ (hg.restrict.nullMeasurableSet_preimage ht),
-      setIntegral_const, setIntegral_const] at heq
-    simpa only [Measure.map_apply_of_aemeasurable hf.restrict ht,
+    rw [Measure.map_apply_of_aemeasurable hf.restrict ht,
       Measure.map_apply_of_aemeasurable hg.restrict ht,
-      smul_eq_mul, mul_one, measureReal_def] using heq
+      Measure.restrict_apply₀ (hf.restrict.nullMeasurableSet_preimage ht),
+      Measure.restrict_apply₀ (hg.restrict.nullMeasurableSet_preimage ht)]
+    exact measure_inter_eq_of_condExp_indicator_ae_eq hm
+      (hf.nullMeasurableSet_preimage ht) (hg.nullMeasurableSet_preimage ht) (h t ht) hs
 
 end TauCeti

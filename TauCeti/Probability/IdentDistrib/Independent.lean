@@ -53,21 +53,15 @@ private theorem condIdentDistrib_prodMk_of_measurable (hfg : CondIndepFun m hm f
   intro a b ha hb
   rw [Measure.map_apply (hf.prodMk hg) (ha.prod hb),
     Measure.map_apply (hf'.prodMk hg') (ha.prod hb), mk_preimage_prod, mk_preimage_prod]
-  apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
   have heq : μ[(f ⁻¹' a ∩ g ⁻¹' b).indicator (fun _ ↦ (1 : ℝ)) | m] =ᵐ[μ]
       μ[(f' ⁻¹' a ∩ g' ⁻¹' b).indicator (fun _ ↦ (1 : ℝ)) | m] := by
     filter_upwards [hprod a b ha hb, hprod' a b ha hb, hleft a ha, hright b hb]
       with ω h₁ h₂ h₃ h₄
     exact h₁.trans ((congrArg₂ (· * ·) h₃ h₄).trans h₂.symm)
-  have hint := integral_congr_ae (ae_restrict_of_ae heq (s := s))
-  rw [setIntegral_condExp hm ((integrable_const (1 : ℝ)).indicator
-      ((hf ha).inter (hg hb))) hs,
-    setIntegral_condExp hm ((integrable_const (1 : ℝ)).indicator
-      ((hf' ha).inter (hg' hb))) hs,
-    integral_indicator_const (1 : ℝ) ((hf ha).inter (hg hb)),
-    integral_indicator_const (1 : ℝ) ((hf' ha).inter (hg' hb))] at hint
-  simpa only [Measure.restrict_apply' (hm s hs), smul_eq_mul, mul_one,
-    measureReal_def] using hint
+  simpa only [Measure.restrict_apply' (hm s hs)] using
+    measure_inter_eq_of_condExp_indicator_ae_eq hm
+      ((hf ha).inter (hg hb)).nullMeasurableSet
+      ((hf' ha).inter (hg' hb)).nullMeasurableSet heq hs
 
 /-- The joint conditional law of a conditionally independent pair is determined by its
 marginal conditional laws. The pairs need not be independent of each other. Measurability
