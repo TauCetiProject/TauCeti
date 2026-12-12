@@ -19,8 +19,13 @@ semidefinite.
 
 ## Where the shape comes from
 
-GraphSpectra §1.1 (edge decompositions and incidence) gives the edge decomposition of the
-Laplacian. On `main`, `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix` writes `L = ∑_e L_e`, where
+The Gram origin is QuantumFoundations §4.2 (variance and uncertainty relations): the Gram
+determinant and the Cauchy–Schwarz saturation of `main` (#54096), with the commutator form of
+uncertainty (#54659). GraphSpectra §1.5 (the variational formula for algebraic connectivity)
+is the spectral side: the Laplacian of the graph is a sum of edge terms, and by Fiedler's
+variational formula its quadratic form is controlled by these rank-one terms. On `main`,
+`SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix` writes the Laplacian as a sum of edge
+terms. On `main`, `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix` writes `L = ∑_e L_e`, where
 each edge term `L_e` is the rank-one Gram matrix `(e_i - e_j)(e_i - e_j)ᵀ` of an edge `e = {i, j}`.
 A scaled rank-one Gram matrix with a nonnegative scalar has this same shape with a general vector
 `v` in place of `e_i - e_j`. This file proves the scalar bounds and positive semidefiniteness for
