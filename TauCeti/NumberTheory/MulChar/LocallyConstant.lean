@@ -39,7 +39,8 @@ theorem isLocallyConstant_of_comp_eq_inv {R S F C : Type*} [CommMonoid R] [Topol
     by_cases hx : IsUnit x
     · rw [hχ x hx, inv_apply_eq_inv', inv_inv]
     · rw [χ.map_nonunit hx, η.map_nonunit (mt (isUnit_of_map_unit π x) hx), inv_zero]
-  rw [show ⇑χ = fun x ↦ (η (π x))⁻¹ from funext h]
+  have hfun : ⇑χ = fun x ↦ (η (π x))⁻¹ := funext h
+  rw [hfun]
   exact (hπ.comp η).comp (·⁻¹)
 
 end MulChar
