@@ -28,6 +28,12 @@ equipartite graph `K_{m × a}`, `SimpleGraph.completeEquipartiteGraph m a`, is t
 * `TauCeti.degree_compl_comap_top`: the degree of `v` in the complement is the size of the part
   of `v` minus one.
 * `TauCeti.degree_compl_completeEquipartiteGraph`: every vertex of `m K_a` has degree `a - 1`.
+* `SimpleGraph.degree_completeMultipartiteGraph`: in Mathlib's `completeMultipartiteGraph P`, a
+  vertex of part `i` has degree `n - |Pᵢ|`, with `n` the number of vertices.
+
+The degree formula for `completeMultipartiteGraph` is adapted from
+`ASGT/GraphSpectra/Families.lean` (`degree_completeMultipartiteGraph`) of B. Braams, `lean-ASGT`
+(<https://github.com/bjbraams/lean-ASGT>).
 -/
 
 public section
@@ -68,3 +74,27 @@ theorem degree_compl_completeEquipartiteGraph {m a : ℕ} (v : Fin m × Fin a) :
   simp
 
 end TauCeti
+
+namespace SimpleGraph
+
+/-- In the complete multipartite graph with parts `P i`, a vertex `x` of part `x.1` is adjacent
+exactly to the vertices outside its own part, so its degree is `n - |P x.1|`, with `n` the
+number of vertices. -/
+theorem degree_completeMultipartiteGraph {ι : Type*} [Fintype ι] (P : ι → Type*)
+    [∀ i, Fintype (P i)] [DecidableRel (completeMultipartiteGraph P).Adj] (x : Σ i, P i) :
+    (completeMultipartiteGraph P).degree x =
+      Fintype.card (Σ i, P i) - Fintype.card (P x.1) := by
+  classical
+  have h : (completeMultipartiteGraph P).neighborFinset x =
+      (Finset.univ.map (Function.Embedding.sigmaMk x.1))ᶜ := by
+    ext ⟨i, a⟩
+    simp only [mem_neighborFinset, comap_adj, top_adj, Finset.mem_compl,
+      Finset.mem_map, Finset.mem_univ, Function.Embedding.sigmaMk_apply, true_and]
+    constructor
+    · rintro hne ⟨b, hb⟩
+      exact hne (congrArg Sigma.fst hb)
+    · rintro hne rfl
+      exact hne ⟨a, rfl⟩
+  rw [← card_neighborFinset_eq_degree, h, Finset.card_compl, Finset.card_map, Finset.card_univ]
+
+end SimpleGraph
