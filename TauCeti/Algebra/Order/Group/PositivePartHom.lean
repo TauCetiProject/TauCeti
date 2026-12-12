@@ -27,7 +27,7 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
 /-- `sup {φ y : 0 ≤ y ≤ x, y ∈ I}`. -/
 def posPartSupOn (φ : E →+ ℝ) (I : AddSubmonoid E) (x : E) : ℝ :=
-  sSup ((fun y => φ y) '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I})
+  sSup (φ '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I})
 
 section Supremum
 
@@ -90,6 +90,7 @@ theorem posPartSupOn_add {x z : E} (hx : 0 ≤ x) (hz : 0 ≤ z) (hI : TauCeti.I
         v, ⟨hv.1, hv.2, hI.mem_of_le hv.1 (le_add_of_nonneg_left hu.1) hyI⟩, rfl⟩
   have hn {w : E} (hw : 0 ≤ w) : (φ '' A w).Nonempty :=
     ⟨φ 0, 0, ⟨le_rfl, hw, I.zero_mem⟩, rfl⟩
+  -- The set A collects the admissible vectors in each defining supremum.
   change sSup (φ '' A (x + z)) = sSup (φ '' A x) + sSup (φ '' A z)
   rw [← hA, Set.image_add]
   exact csSup_add (hn hx) (bddAbove_posPartSupOn hφ x) (hn hz) (bddAbove_posPartSupOn hφ z)

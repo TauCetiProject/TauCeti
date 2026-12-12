@@ -69,12 +69,6 @@ theorem le_posPartSupOn {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) (hyI : y ∈ I)
     φ y ≤ posPartSupOn φ I x :=
   AddMonoidHom.le_posPartSupOn bddAbove_apply_Icc hy hyx hyI
 
-omit [IsOrderedAddMonoid E] [HasSolidNorm E] in
-/-- A uniform upper bound for admissible evaluations bounds the defining supremum. -/
-theorem posPartSupOn_le {x : E} (hx : 0 ≤ x) {B : ℝ}
-    (h : ∀ y, 0 ≤ y → y ≤ x → y ∈ I → φ y ≤ B) : posPartSupOn φ I x ≤ B :=
-  AddMonoidHom.posPartSupOn_le hx h
-
 /-- The supremum is nonnegative because zero is admissible. -/
 theorem posPartSupOn_nonneg {x : E} (hx : 0 ≤ x) :
     0 ≤ posPartSupOn φ I x :=
@@ -83,29 +77,16 @@ theorem posPartSupOn_nonneg {x : E} (hx : 0 ≤ x) :
 /-- The defining supremum is bounded by the operator norm times the norm of the endpoint. -/
 theorem posPartSupOn_le_opNorm_mul_norm {x : E} (hx : 0 ≤ x) :
     posPartSupOn φ I x ≤ ‖φ‖ * ‖x‖ :=
-  posPartSupOn_le hx fun _ hy hyx _ => apply_le_opNorm_mul_norm_of_nonneg_of_le hy hyx
+  AddMonoidHom.posPartSupOn_le (φ := φ.toAddMonoidHom) hx fun _ hy hyx _ =>
+    apply_le_opNorm_mul_norm_of_nonneg_of_le hy hyx
 
 end Supremum
-
-private def posPartAddOn (φ : StrongDual ℝ E) {I : AddSubmonoid E}
-    (hI : TauCeti.IsHereditary I) : E →+ ℝ :=
-  φ.toAddMonoidHom.posPartAddOn bddAbove_apply_Icc hI
-
-private theorem posPartAddOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
-    (hI : TauCeti.IsHereditary I) (x : E) :
-    posPartAddOn φ hI x = posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ :=
-  AddMonoidHom.posPartAddOn_apply _ _ _ _
-
-private theorem posPartAddOn_apply_of_nonneg (φ : StrongDual ℝ E) {I : AddSubmonoid E}
-    (hI : TauCeti.IsHereditary I) {x : E} (hx : 0 ≤ x) :
-    posPartAddOn φ hI x = posPartSupOn φ I x :=
-  AddMonoidHom.posPartAddOn_apply_of_nonneg _ _ _ hx
 
 private theorem norm_posPartAddOn_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I)
     (x : E) :
-    ‖posPartAddOn φ hI x‖ ≤ ‖φ‖ * ‖x‖ := by
-  rw [posPartAddOn_apply, Real.norm_eq_abs]
+    ‖φ.toAddMonoidHom.posPartAddOn bddAbove_apply_Icc hI x‖ ≤ ‖φ‖ * ‖x‖ := by
+  rw [AddMonoidHom.posPartAddOn_apply, Real.norm_eq_abs]
   have h₁ := posPartSupOn_nonneg (φ := φ) (I := I) (posPart_nonneg x)
   have h₂ := posPartSupOn_nonneg (φ := φ) (I := I) (negPart_nonneg x)
   have h₃ := (posPartSupOn_le_opNorm_mul_norm (φ := φ) (I := I) (posPart_nonneg x)).trans
@@ -115,37 +96,29 @@ private theorem norm_posPartAddOn_le (φ : StrongDual ℝ E) {I : AddSubmonoid E
   rw [abs_le]
   constructor <;> linarith
 
-private def posPartContinuousOn (φ : StrongDual ℝ E) {I : AddSubmonoid E}
-    (hI : TauCeti.IsHereditary I) :
-    StrongDual ℝ E :=
-  (posPartAddOn φ hI).toRealLinearMap
-    (AddMonoidHomClass.continuous_of_bound _ _ (norm_posPartAddOn_le φ hI))
-
-private theorem posPartContinuousOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
-    (hI : TauCeti.IsHereditary I)
-    (x : E) : posPartContinuousOn φ hI x = posPartAddOn φ hI x := rfl
-
 /-- The Riesz–Kantorovich positive part of `φ` relative to `I`. For `I = univ`
 this is the positive part of `φ`. -/
 def posPartOn (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) : E →P[ℝ] ℝ :=
-  PositiveContinuousLinearMap.mk₀ (posPartContinuousOn φ hI) fun x hx ↦ by
-    rw [posPartContinuousOn_apply, posPartAddOn_apply_of_nonneg φ hI hx]
+  PositiveContinuousLinearMap.mk₀
+    ((φ.toAddMonoidHom.posPartAddOn bddAbove_apply_Icc hI).toRealLinearMap
+      (AddMonoidHomClass.continuous_of_bound _ _ (norm_posPartAddOn_le φ hI))) fun x hx ↦ by
+    rw [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.posPartAddOn_apply_of_nonneg _ _ _ hx]
     exact posPartSupOn_nonneg hx
 
 /-- Evaluate the positive part on an arbitrary vector using its positive and negative parts. -/
 theorem posPartOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) (x : E) :
     φ.posPartOn hI x = posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ := by
-  rw [posPartOn, PositiveContinuousLinearMap.mk₀_apply, posPartContinuousOn_apply,
-    posPartAddOn_apply]
+  rw [posPartOn, PositiveContinuousLinearMap.mk₀_apply, AddMonoidHom.coe_toRealLinearMap,
+    AddMonoidHom.posPartAddOn_apply]
 
 /-- On the positive cone, the positive part is the supremum in the defining formula. -/
 theorem posPartOn_apply_of_nonneg (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) {x : E}
     (hx : 0 ≤ x) : φ.posPartOn hI x = posPartSupOn φ I x := by
-  rw [posPartOn, PositiveContinuousLinearMap.mk₀_apply, posPartContinuousOn_apply]
-  exact posPartAddOn_apply_of_nonneg φ hI hx
+  rw [posPartOn, PositiveContinuousLinearMap.mk₀_apply, AddMonoidHom.coe_toRealLinearMap,
+    AddMonoidHom.posPartAddOn_apply_of_nonneg _ _ _ hx]
 
 /-- The positive part dominates `φ` on nonnegative elements of the hereditary submonoid. -/
 theorem le_posPartOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
@@ -161,14 +134,15 @@ theorem posPartOn_apply_le_of_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hg : ∀ x, 0 ≤ x → x ∈ I → φ x ≤ g x) {x : E} (hx : 0 ≤ x) :
     φ.posPartOn hI x ≤ g x := by
   rw [posPartOn_apply_of_nonneg φ hI hx]
-  exact posPartSupOn_le hx fun y hy hyx hyI => (hg y hy hyI).trans (g.monotone hyx)
+  exact AddMonoidHom.posPartSupOn_le (φ := φ.toAddMonoidHom) hx fun y hy hyx hyI =>
+    (hg y hy hyI).trans (g.monotone hyx)
 
 /-- Taking a positive part relative to a hereditary submonoid is norm contractive. -/
 theorem norm_posPartOn_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) : ‖(φ.posPartOn hI).toContinuousLinearMap‖ ≤ ‖φ‖ := by
   rw [posPartOn, PositiveContinuousLinearMap.toContinuousLinearMap_mk₀]
   exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg φ) fun x => by
-    rw [posPartContinuousOn_apply]
+    rw [AddMonoidHom.coe_toRealLinearMap]
     exact norm_posPartAddOn_le φ hI x
 
 /-- The positive part given by the Riesz–Kantorovich formula on the whole space. -/
@@ -207,15 +181,19 @@ private theorem posPart_sub_negPart_apply_of_nonneg (φ : StrongDual ℝ E) (x :
   rw [negPart, posPart_apply_of_nonneg φ hx, posPart_apply_of_nonneg (-φ) hx]
   apply le_antisymm
   · rw [sub_le_iff_le_add, add_comm]
-    refine posPartSupOn_le hx fun y hy hyx _ => ?_
+    refine AddMonoidHom.posPartSupOn_le (φ := φ.toAddMonoidHom) hx fun y hy hyx _ => ?_
     have h := le_posPartSupOn (φ := -φ) (sub_nonneg.2 hyx) (sub_le_self _ hy)
       (AddSubmonoid.mem_top (x - y))
     rw [neg_apply, map_sub] at h
+    -- Evaluate the underlying additive map as the continuous linear map.
+    change φ y ≤ _
     linarith
   · rw [le_sub_iff_add_le, add_comm, ← le_sub_iff_add_le]
-    refine posPartSupOn_le hx fun y hy hyx _ => ?_
+    refine AddMonoidHom.posPartSupOn_le (φ := (-φ).toAddMonoidHom) hx fun y hy hyx _ => ?_
     have h := le_posPartSupOn (φ := φ) (sub_nonneg.2 hyx) (sub_le_self _ hy)
       (AddSubmonoid.mem_top (x - y))
+    -- Evaluate the underlying additive map as the negated continuous linear map.
+    change (-φ) y ≤ _
     rw [neg_apply]
     rw [map_sub] at h
     linarith
