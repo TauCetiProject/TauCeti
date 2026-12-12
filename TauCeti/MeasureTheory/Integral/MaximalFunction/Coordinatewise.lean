@@ -229,7 +229,8 @@ theorem exists_memLp_lp_uncenteredMaximalFunction {p : ℝ≥0∞} (hp : 1 < p) 
       (p.toReal / (p.toReal - 1))) * eLpNorm f p μ :=
     (eLpNorm_mono_eNorm_ae hgm (hg.mono fun x hx ↦ hx.1.trans_eq (eNorm_eq_self _).symm)).trans
       (eLpNorm_uncenteredMaximalFunction_le μ f hp hp_top)
-  exact ⟨g, hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top), hle,
+  exact ⟨g, (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans hp)).2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)), hle,
     hg.mono fun _ hx ↦ hx.2⟩
 
 end Haar

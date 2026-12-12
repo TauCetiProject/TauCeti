@@ -179,9 +179,9 @@ theorem jointLaw_map_records_eq_compProd (n : ℕ) :
     M.jointLaw.map (records n) =
       M.jointLaw.map (Prod.fst ∘ records n) ⊗ₘ M.recordEmissionKernel n := by
   apply Measure.ext_prod_pi
-  intro A hA B hB
+  intro A _ B hB
   exact Measure.prod_apply_eq_of_singleton_prod_eq
-    (fun x ↦ (mapped_box M n x B hB).trans (compProd_box M n x B hB).symm) hA
+    (fun x ↦ (mapped_box M n x B hB).trans (compProd_box M n x B hB).symm)
 
 /-- The regular conditional distribution of the observation record given the hidden record
 equals the product emission kernel almost everywhere under the hidden-prefix law. -/

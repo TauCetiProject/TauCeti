@@ -74,6 +74,8 @@ Hecke eigenforms on unitary groups are read at split places.
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_dualOfSplitPlace`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_dualOfSplitPlace_of_ne`: `j_w(hᵀ) = ι_w(h⁻¹)`, `j_w` is
   injective, and the components of `j_w(h)`.
+* `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_dualOfSplitPlace`: `κ ↦ (κ_wᵀ)⁻¹`
+  retracts `j_w`.
 
 ## References
 
@@ -97,9 +99,12 @@ from `New.isLocalRetraction_ofSplitPlace` in
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 The dual embedding `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace` is adapted from
-`New.Variety.conjAtSplit` in `src/Lib/Shimura/HeckeTower/HeckeData.lean` of the Riemann Hypothesis
-project of the Lean community (https://github.com/leanprover-community/riemann-hypothesis,
-Apache 2.0, at commit `bc0e48a9c6`), which descends from grh-lean.
+`New.Variety.conjAtSplit` in `src/Lib/Shimura/HeckeTower/HeckeData.lean`, and its retraction
+identity `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_dualOfSplitPlace` from
+`New.Variety.dualComponent_conjAtSplit` in `src/Lib/Shimura/HeckeTower/Model.lean`, of the
+Riemann Hypothesis project of the Lean community
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit `bc0e48a9c6`),
+which descends from grh-lean.
 -/
 
 public section
@@ -252,6 +257,16 @@ theorem ofSplitPlace_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)} (hw : w.co
   obtain ⟨huw, huwc⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
   exact proj_ofSplitPlace_of_ne hw huw huwc g
 
+/-- The conjugate-place embedding recovers `ι_w(g)` from its component at `conj w`. -/
+theorem ofSplitPlace_proj_conjPlace_ofSplitPlace (g : GL ι (w.adicCompletion E)) :
+    ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)
+      (proj E ι w.conjPlace (ofSplitPlace E ι w hw g)) = ofSplitPlace E ι w hw g := by
+  obtain ⟨k, hk⟩ : ofSplitPlace E ι w hw g ∈
+      (ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)).range := by
+    rw [range_ofSplitPlace_eq_supportedOn, conjPlace_conjPlace, Set.pair_comm w.conjPlace w]
+    exact ofSplitPlace_mem_supportedOn hw g
+  rw [← hk, proj_ofSplitPlace_self]
+
 /-- **`ι_w(g)` is trivial at `{u, u.conjPlace}` whenever `u ∉ {w, w.conjPlace}`.** -/
 theorem ofSplitPlace_mem_supportedOn_compl_pair {w u : HeightOneSpectrum (𝓞 E)}
     (hw : w.conjPlace ≠ w) (huw : u ≠ w) (huwc : u ≠ w.conjPlace)
@@ -331,6 +346,16 @@ theorem dualOfSplitPlace_injective : Function.Injective (dualOfSplitPlace E ι w
 theorem proj_dualOfSplitPlace_self (h : GL ι (w.adicCompletion E)) :
     proj E ι w (dualOfSplitPlace E ι w hw h) = GeneralLinearGroup.inverseTranspose h :=
   proj_ofSplitPlace_self hw _
+
+/-- **`h ↦ j_w(h)` is retracted by `κ ↦ (κ_wᵀ)⁻¹`**: the inverse transpose of the component of
+`j_w(h)` at `w` is `h`. -/
+@[simp]
+theorem inverseTranspose_map_proj_dualOfSplitPlace (h : GL ι (w.adicCompletion E)) :
+    GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
+      (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) (dualOfSplitPlace E ι w hw h)) =
+      h := by
+  rw [← proj_eq_map, proj_dualOfSplitPlace_self,
+    GeneralLinearGroup.inverseTranspose_inverseTranspose]
 
 /-- The component of `j_w(h)` at `conj w` is `σ(h)`, for the isomorphism `σ : E_w ≃ E_{conj w}`
 extending the conjugation of `E`. -/
