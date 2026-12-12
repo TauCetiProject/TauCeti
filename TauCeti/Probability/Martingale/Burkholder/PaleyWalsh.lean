@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Convex.Zigzag
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Majorant
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -183,37 +183,11 @@ theorem eLpNorm_paleyWalshProcess_le (hU : ZigzagConcave 𝕂 U) {n : ℕ}
   have := hind.isProbabilityMeasure
   have hpref : AEMeasurable (bitPrefix r (n : ℤ).toNat) μ := by
     simpa only [Int.toNat_natCast] using (measurable_bitPrefix hr).aemeasurable
-  by_cases hp₀ : p = 0
-  · subst p
-    rw [eLpNorm_exponent_zero
-      (memLp_paleyWalshProcess 0 (fun k e ↦ c k e • v k e) n 0 hpref).aestronglyMeasurable]
-    exact zero_le
-  let f := paleyWalshProcess r 0 v n
-  let g := paleyWalshProcess r 0 (fun k e ↦ c k e • v k e) n
-  have hf : MemLp f p μ := memLp_paleyWalshProcess 0 v n p hpref
-  have hg : MemLp g p μ := memLp_paleyWalshProcess 0 _ n p hpref
-  have hfi := hf.integrable_norm_rpow hp₀ hptop
-  have hgi := hg.integrable_norm_rpow hp₀ hptop
-  have hUi : Integrable (fun ω ↦ U (f ω) (g ω)) μ :=
-    integrable_comp_paleyWalshProcess U 0 0 v (fun k e ↦ c k e • v k e) n
-      hpref
-  have hmoment : (∫ ω, ‖g ω‖ ^ p.toReal ∂μ) ≤
-      (C : ℝ) ^ p.toReal * ∫ ω, ‖f ω‖ ^ p.toReal ∂μ := by
-    have hle := integral_mono (hgi.sub (hfi.const_mul _)) hUi
-      (fun ω ↦ hmajorant (f ω) (g ω))
-    simp only [Pi.sub_apply] at hle
-    rw [integral_sub hgi (hfi.const_mul _), integral_const_mul] at hle
-    have hterminal := hU.integral_paleyWalshProcess_le hr hind hfair 0 0 v c hc
-    exact sub_nonpos.mp (hle.trans (hterminal.trans hzero))
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp₀ hptop
-  apply (ENNReal.rpow_le_rpow_iff hq).mp
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hq.le,
-    hg.eLpNorm_rpow_toReal_eq_enorm_integral (𝕜 := ℝ) hp₀ hptop,
-    hf.eLpNorm_rpow_toReal_eq_enorm_integral (𝕜 := ℝ) hp₀ hptop]
-  simpa [Real.eNorm_eq_ofReal (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _),
-    ENNReal.ofReal_mul (Real.rpow_nonneg C.coe_nonneg _),
-    ← ENNReal.ofReal_rpow_of_nonneg C.coe_nonneg hq.le] using
-    ENNReal.ofReal_le_ofReal hmoment
+  exact (memLp_paleyWalshProcess 0 v n p hpref).eLpNorm_le_mul_of_integral_majorant
+    (memLp_paleyWalshProcess 0 (fun k e ↦ c k e • v k e) n p hpref) hptop
+    (integrable_comp_paleyWalshProcess U 0 0 v (fun k e ↦ c k e • v k e) n hpref)
+    (.of_forall fun ω ↦ hmajorant _ _)
+    ((hU.integral_paleyWalshProcess_le hr hind hfair 0 0 v c hc).trans hzero)
 
 end ZigzagConcave
 
