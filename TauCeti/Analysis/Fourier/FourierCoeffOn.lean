@@ -34,7 +34,8 @@ is recovered by continuity. In particular, a complex function is a circle `c + w
 on `[a, b]` exactly when its coefficients vanish outside the frequencies `0` and `s`
 (`TauCeti.exists_eqOn_const_add_mul_fourier_iff`). If the coefficients are absolutely summable,
 such a function is the sum of its Fourier series at every point of `[a, b]`
-(`TauCeti.hasSum_fourier_smul_fourierCoeffOn`).
+(`TauCeti.hasSum_fourier_smul_fourierCoeffOn`), and a `(b - a)`-periodic one at every real point
+(`Function.Periodic.hasSum_fourier_smul_fourierCoeffOn`).
 
 For a function on `AddCircle T`, the Fourier coefficients are those of its lift on any period
 interval (`TauCeti.fourierCoeff_eq_fourierCoeffOn`). On such an interval, each derivative of a
@@ -209,6 +210,24 @@ theorem hasSum_fourier_smul_fourierCoeffOn [CompleteSpace E] (hab : a < b) {f : 
       (hGc.comp (AddCircle.continuous_mk' _)).continuousOn fun n ↦ (hcoeff n).symm
   rw [heq hx]
   exact (hs.of_norm_bounded (hbound · _)).hasSum
+
+/-- **Fourier series of a periodic function.** A `(b - a)`-periodic function, continuous on
+`[a, b]`, with values in a complete normed complex space and with absolutely summable Fourier
+coefficients on `[a, b]`, is the sum of its Fourier series at every real point. -/
+theorem _root_.Function.Periodic.hasSum_fourier_smul_fourierCoeffOn [CompleteSpace E]
+    {f : ℝ → E} (hper : Function.Periodic f (b - a)) (hab : a < b)
+    (hf : ContinuousOn f (Icc a b))
+    (hs : Summable fun n ↦ ‖AddCircle.fourierCoeffOn hab f n‖) (x : ℝ) :
+    HasSum (fun n ↦ AddCircle.fourier n (x : AddCircle (b - a)) •
+      AddCircle.fourierCoeffOn hab f n) (f x) := by
+  have hp : 0 < b - a := sub_pos.2 hab
+  have hmem := toIcoMod_mem_Ico hp a x
+  rw [add_sub_cancel] at hmem
+  have hx := toIcoMod_add_toIcoDiv_zsmul hp a x
+  have h := TauCeti.hasSum_fourier_smul_fourierCoeffOn hab hf hs (Ico_subset_Icc_self hmem)
+  rw [← hx, hper.zsmul]
+  convert h using 4
+  rw [AddCircle.coe_add, AddCircle.coe_zsmul, AddCircle.coe_period, smul_zero, add_zero]
 
 section Circle
 
