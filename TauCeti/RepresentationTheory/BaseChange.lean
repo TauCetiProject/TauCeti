@@ -1074,7 +1074,7 @@ rings, it sends a representation `V` of `G` over `k` to `k' ⊗[k] V` with `g` a
 `1 ⊗ V.ρ g`, and an
 equivariant map to its base change. -/
 @[expose]
-noncomputable def baseChangeFDRep : FDRep k G ⥤ FDRep k' G where
+noncomputable abbrev baseChangeFDRep : FDRep k G ⥤ FDRep k' G where
   obj V := FDRep.of (Representation.baseChange k' V.ρ)
   map φ := baseChangeFDRepHom k' φ
   map_id V := Action.hom_ext _ _ <| FGModuleCat.hom_ext <| by simp [LinearMap.baseChange_id]
