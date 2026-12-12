@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Exactness
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Restricting an ideal module to a closed subscheme
@@ -42,34 +41,19 @@ private lemma pullbackSections_sheaf_eq_zero_iff_of_isAffineOpen (U : X.affineOp
     (s : Γ(J.sheaf, U.val)) :
     I.subschemeι.pullbackSections J.sheaf U.val s = 0 ↔
       J.sheafι.app U.val s ∈ (I * J).sections U.val := by
-  let i := I.subschemeι
   let R := Γ(X, U.val)
-  let S := Γ(I.subscheme, i ⁻¹ᵁ U.val)
-  let : Algebra R S := (i.app U.val).hom.toAlgebra
-  have hsurj : Function.Surjective (algebraMap R S) := i.app_surjective U.val U.property
-  let e := i.pullbackSectionsEquiv J.sheaf U.property (U.property.preimage i)
   let f : Γ(J.sheaf, U.val) →ₗ[R] R :=
     (J.sections U.val).subtype ∘ₗ (J.sheafSectionsEquiv U.val).toLinearMap
   have hf : Function.Injective f :=
     Subtype.val_injective.comp (J.sheafSectionsEquiv U.val).injective
-  have hker : RingHom.ker (algebraMap R S) = I.ideal U := by
-    rw [RingHom.algebraMap_toAlgebra, ← i.ker_apply U, I.ker_subschemeι]
   have hrange : LinearMap.range f = J.ideal U := by
     rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_top, Submodule.range_subtype,
       J.sections_eq_ideal U]
-  let q := TensorProduct.mk R S Γ(J.sheaf, U.val) 1
-  have hp : e (q s) = i.pullbackSections J.sheaf U.val s :=
-    i.pullbackSectionsEquiv_one_tmul J.sheaf U.property (U.property.preimage i) s
-  have hq : q s = 0 ↔ s ∈ LinearMap.ker q := LinearMap.mem_ker.symm
-  rw [← hp]
-  -- `e` is typed on the `ModuleCat.extendScalars` presentation of the tensor product, while `q`
-  -- lands in `TensorProduct`, so `rw` cannot match the next two steps; they are chained instead.
-  refine (map_eq_zero_iff e e.injective).trans (hq.trans ?_)
-  -- Transport the affine tensor-product kernel through the inclusion into the ring of functions.
   have hf_app : f s = J.sheafι.app U.val s := J.coe_sheafSectionsEquiv_apply U.val s
-  have hqker : LinearMap.ker q = I.ideal U • ⊤ :=
-    (TensorProduct.ker_mk_one_of_surjective hsurj).trans (congrArg (· • ⊤) hker)
-  rw [← hf_app, hqker]
+  -- The kernel of pulling back sections is `I(U) · Γ(J, U)`; transport it through the inclusion
+  -- into the ring of functions.
+  rw [← LinearMap.mem_ker, I.subschemeι.ker_pullbackSections_of_isClosedImmersion J.sheaf U,
+    I.ker_subschemeι, ← hf_app]
   calc
     _ ↔ f s ∈ (I.ideal U • (⊤ : Submodule R Γ(J.sheaf, U.val))).map f := by
       rw [← Submodule.mem_comap, Submodule.comap_map_eq_of_injective hf]
@@ -130,16 +114,9 @@ theorem shortExact_restrictionSequence : (I.restrictionSequence J).ShortExact :=
       (Mono ((I * J).sheafHomOfLE (J := J) (mul_le_of_le_one_left bot_le le_top)))
   · rw [restrictionSequence_g]
     apply Scheme.Modules.Hom.epi_of_surjective_on_affineOpens
-    intro U hU
-    let i := I.subschemeι
-    let : Algebra Γ(X, U) Γ(I.subscheme, i ⁻¹ᵁ U) := (i.app U).hom.toAlgebra
-    have hs : Function.Surjective (algebraMap Γ(X, U) Γ(I.subscheme, i ⁻¹ᵁ U)) :=
-      i.app_surjective U hU
-    intro y
-    obtain ⟨s, hs⟩ := (i.pullbackSectionsEquiv J.sheaf hU (hU.preimage i)).surjective.comp
-      (TensorProduct.mk_surjective Γ(X, U) Γ(J.sheaf, U) Γ(I.subscheme, i ⁻¹ᵁ U) hs) y
-    exact ⟨s, (i.pullbackSections_apply J.sheaf U s).symm.trans
-      ((i.pullbackSectionsEquiv_one_tmul J.sheaf hU (hU.preimage i) s).symm.trans hs)⟩
+    intro U hU y
+    obtain ⟨s, rfl⟩ := I.subschemeι.pullbackSections_surjective_of_isClosedImmersion J.sheaf hU y
+    exact ⟨s, (I.subschemeι.pullbackSections_apply J.sheaf U s).symm⟩
 
 /-- A section of `J` over `U` restricts to zero on the part of `V(I)` over `U` exactly when
 its underlying function is a section of the product ideal sheaf `IJ` over `U`. -/
