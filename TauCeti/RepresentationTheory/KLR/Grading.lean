@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.CrossingDegree
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.GradedAlgebra.Generators
+public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 
 import TauCeti.Algebra.DirectSum.Supported
 
@@ -26,7 +27,9 @@ genuine grading: every defining relation, multiplied on the right by a sequence 
 homogeneous, so the presentation supplies an inverse to the map summing the pieces. This holds
 over every commutative coefficient ring and for every number of strands. The grading is
 available as an instance under `Fact P.IsHomogeneous`, and `liftGraded` constructs graded
-representations from generators whose coloured products are homogeneous.
+representations from generators whose coloured products are homogeneous. The left ideal
+`Rₙ e(i)` of a sequence idempotent, with the inherited grading, is the graded projective
+`TauCeti.KLR.QuiverHeckeAlgebra.sequenceIdealModule`.
 
 ## References
 
@@ -737,5 +740,31 @@ theorem liftGraded_toAlgHom : (liftGraded P h hE hY hΨ).toAlgHom = lift E Y Ψ 
   simp only [GradedAlgHom.coe_toAlgHom, coe_liftGraded]
 
 end Lift
+
+/-! ### Sequence projectives -/
+
+section SequenceIdeal
+
+open CategoryTheory
+
+variable (n) in
+/-- The left ideal `Rₙ e(𝐢)` of a colour sequence `𝐢`, with the inherited grading: the graded
+projective module `P(𝐢)`. -/
+abbrev sequenceIdealModule (i : Fin n → I) : GradedModuleCat (gradedPiece P n) :=
+  GradedModuleCat.ofIdeal (gradedPiece P n) (Ideal.span {e i})
+    (Ideal.isHomogeneous_span_singleton _ ⟨0, e_mem_gradedPiece P i⟩)
+
+/-- Degree in the sequence ideal is degree in the quiver Hecke algebra. -/
+theorem mem_sequenceIdealModule_piece_iff {i : Fin n → I}
+    {z : sequenceIdealModule P n i} {p : ℤ} :
+    z ∈ (sequenceIdealModule P n i).grading.piece p ↔
+      (z : QuiverHeckeAlgebra P n) ∈ gradedPiece P n p :=
+  GradedModuleCat.mem_ofIdeal_piece_iff _
+
+/-- The sequence ideal `Rₙ e(𝐢)` is a projective object in the graded module category. -/
+instance (i : Fin n → I) : Projective (sequenceIdealModule P n i) :=
+  GradedModuleCat.projective_ofIdeal_span_singleton (isIdempotentElem_e P n i) _
+
+end SequenceIdeal
 
 end TauCeti.KLR.QuiverHeckeAlgebra

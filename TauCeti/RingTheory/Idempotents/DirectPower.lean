@@ -95,34 +95,56 @@ theorem coe_piSpanSingletonLinearEquiv_symm_apply (h : ι → (Ideal.span {f} : 
 
 end OfElements
 
-/-- **Every isomorphism `Ae ≃ (Af)^ι` comes from elements.** For idempotents `e` and `f`, an
-isomorphism of left modules `Ae ≃ (Af)^ι` yields `gₐ ∈ Af` and `tₐ ∈ Ae` with
-`tₐ g_b = δ_(ab) f` and `∑ₐ gₐ tₐ = e`: the `gₐ` are the components of the image of `e`, and
-`tₐ` is the preimage of `f` in position `a`. -/
-theorem exists_mul_eq_ite_and_sum_mul_eq_of_linearEquiv (he : IsIdempotentElem e)
-    (hf : IsIdempotentElem f)
-    (φ : (Ideal.span {e} : Ideal A) ≃ₗ[A] (ι → (Ideal.span {f} : Ideal A))) :
-    ∃ g t : ι → A, (∀ a, g a * f = g a) ∧ (∀ a, t a * e = t a) ∧
-      (∀ a b, t a * g b = if a = b then f else 0) ∧ ∑ a, g a * t a = e := by
-  set u : ι → (Ideal.span {e} : Ideal A) := fun a => φ.symm (Pi.single a (spanSingletonGenerator f))
-  -- `t a • e = t a` as elements of `Ae`, so `φ (t a • e) = Pi.single a f`.
-  have hφt (a : ι) : φ ((u a : A) • spanSingletonGenerator e) =
-      Pi.single a (spanSingletonGenerator f) := by
-    rw [smul_spanSingletonGenerator he, LinearEquiv.apply_symm_apply]
+section OfLinearEquiv
+
+variable (φ : (Ideal.span {e} : Ideal A) ≃ₗ[A] (ι → (Ideal.span {f} : Ideal A)))
+
+omit [Fintype ι] in
+/-- For an isomorphism `φ : Ae ≃ (Af)^ι`, the preimage `tₐ` of `f` in position `a` and the
+components `g_b` of `φ e` satisfy `tₐ g_b = δ_(ab) f`. -/
+theorem coe_symm_single_mul_coe_apply_eq_ite (he : IsIdempotentElem e) (a b : ι) :
+    (φ.symm (Pi.single a (spanSingletonGenerator f)) : A) * (φ (spanSingletonGenerator e) b : A) =
+      if a = b then f else 0 := by
+  -- `tₐ • e = tₐ` as elements of `Ae`, so `φ (tₐ • e) = Pi.single a f`.
+  have h := congrArg (fun z => (z b : A))
+    (show φ ((φ.symm (Pi.single a (spanSingletonGenerator f)) : A) • spanSingletonGenerator e) =
+        Pi.single a (spanSingletonGenerator f) by
+      rw [smul_spanSingletonGenerator he, LinearEquiv.apply_symm_apply])
+  simpa [Pi.single_apply, eq_comm, apply_ite Subtype.val] using h
+
+/-- For an isomorphism `φ : Ae ≃ (Af)^ι`, the components `gₐ` of `φ e` and the preimages `tₐ`
+of `f` in position `a` satisfy `∑ₐ gₐ tₐ = e`. -/
+theorem sum_coe_apply_mul_coe_symm_single_eq (hf : IsIdempotentElem f) :
+    ∑ a, (φ (spanSingletonGenerator e) a : A) *
+      (φ.symm (Pi.single a (spanSingletonGenerator f)) : A) = e := by
   -- `φ e = ∑ₐ gₐ • Pi.single a f`.
   have hφe : φ (spanSingletonGenerator e) =
       ∑ a, (φ (spanSingletonGenerator e) a : A) • Pi.single a (spanSingletonGenerator f) := by
     conv_lhs => rw [← Finset.univ_sum_single (φ (spanSingletonGenerator e))]
     refine Finset.sum_congr rfl fun a _ => ?_
     rw [← Pi.single_smul, smul_spanSingletonGenerator hf]
-  refine ⟨fun a => φ (spanSingletonGenerator e) a, fun a => u a,
+  have h := congrArg (Subtype.val : _ → A) (φ.symm_apply_apply (spanSingletonGenerator e))
+  rw [hφe, map_sum] at h
+  simpa only [map_smul, Submodule.coe_sum, Submodule.coe_smul, smul_eq_mul,
+    coe_spanSingletonGenerator] using h
+
+end OfLinearEquiv
+
+/-- **Every isomorphism `Ae ≃ (Af)^ι` comes from elements.** For idempotents `e` and `f`, an
+isomorphism of left modules `Ae ≃ (Af)^ι` yields `gₐ ∈ Af` and `tₐ ∈ Ae` with
+`tₐ g_b = δ_(ab) f` and `∑ₐ gₐ tₐ = e`: the `gₐ` are the components of the image of `e`, and
+`tₐ` is the preimage of `f` in position `a`
+(`TauCeti.coe_symm_single_mul_coe_apply_eq_ite`, `TauCeti.sum_coe_apply_mul_coe_symm_single_eq`).
+-/
+theorem exists_mul_eq_ite_and_sum_mul_eq_of_linearEquiv (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f)
+    (φ : (Ideal.span {e} : Ideal A) ≃ₗ[A] (ι → (Ideal.span {f} : Ideal A))) :
+    ∃ g t : ι → A, (∀ a, g a * f = g a) ∧ (∀ a, t a * e = t a) ∧
+      (∀ a b, t a * g b = if a = b then f else 0) ∧ ∑ a, g a * t a = e :=
+  ⟨fun a => φ (spanSingletonGenerator e) a,
+    fun a => φ.symm (Pi.single a (spanSingletonGenerator f)),
     fun a => (mem_span_singleton_iff_mul_eq_self hf).1 (φ _ a).property,
-    fun a => (mem_span_singleton_iff_mul_eq_self he).1 (u a).property, fun a b => ?_, ?_⟩
-  · have h := congrArg (fun z => (z b : A)) (hφt a)
-    simpa [Pi.single_apply, eq_comm, apply_ite Subtype.val] using h
-  · have h := congrArg (Subtype.val : _ → A) (φ.symm_apply_apply (spanSingletonGenerator e))
-    rw [hφe, map_sum] at h
-    simpa only [map_smul, Submodule.coe_sum, Submodule.coe_smul, smul_eq_mul,
-      coe_spanSingletonGenerator] using h
+    fun _ => (mem_span_singleton_iff_mul_eq_self he).1 (φ.symm _).property,
+    coe_symm_single_mul_coe_apply_eq_ite φ he, sum_coe_apply_mul_coe_symm_single_eq φ hf⟩
 
 end TauCeti

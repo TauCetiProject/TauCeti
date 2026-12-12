@@ -141,23 +141,6 @@ theorem mem_dividedPowerModule_piece_iff {z : dividedPowerModule P n c} {p : ℤ
 instance : Projective (dividedPowerModule P n c) :=
   GradedModuleCat.projective_shiftObj (dividedPowerIdealModule P n c) _
 
-/-- The left ideal `Rₙ e(𝐢)` of a colour sequence `𝐢`, with the inherited grading: the graded
-projective module `P(𝐢)`. -/
-abbrev sequenceIdealModule (i : Fin n → I) : GradedModuleCat (gradedPiece P n) :=
-  GradedModuleCat.ofIdeal (gradedPiece P n) (Ideal.span {e i})
-    (Ideal.isHomogeneous_span_singleton _ ⟨0, e_mem_gradedPiece P i⟩)
-
-/-- Degree in the sequence ideal is degree in the quiver Hecke algebra. -/
-theorem mem_sequenceIdealModule_piece_iff {i : Fin n → I}
-    {z : sequenceIdealModule P n i} {p : ℤ} :
-    z ∈ (sequenceIdealModule P n i).grading.piece p ↔
-      (z : QuiverHeckeAlgebra P n) ∈ gradedPiece P n p :=
-  GradedModuleCat.mem_ofIdeal_piece_iff _
-
-/-- The sequence ideal `Rₙ e(𝐢)` is a projective object in the graded module category. -/
-instance (i : Fin n → I) : Projective (sequenceIdealModule P n i) :=
-  GradedModuleCat.projective_ofIdeal_span_singleton (isIdempotentElem_e P n i) _
-
 /-- **`P(cⁿ) ≅ ⊕ₐ P(c^(n))⟨d_c (n(n-1)/2 - 2|a|)⟩`.** As graded left `Rₙ`-modules, the
 projective `Rₙ e(cⁿ)` is the direct sum, over the Artin exponents `a`, of the normalized
 divided-power projective `P(c^(n))` shifted by `d_c (choose n 2 - 2|a|)`. These shifts are the
@@ -189,9 +172,8 @@ theorem nonempty_iso_directSumObj_dividedPowerModule :
     -- which block `DirectSum.linearEquivFunOnFintype_symm_coe` as a rewrite.
     exact congrArg Subtype.val (congrFun ((DirectSum.linearEquivFunOnFintype
       (QuiverHeckeAlgebra P n) (ArtinExponent n) _).apply_symm_apply _) a)
-  rw [GradedModuleCat.mem_shiftObj_piece_iff, mem_dividedPowerModule_piece_iff, hΨ,
-    show p - (A.symmetrizer c : ℤ) * ((n.choose 2 : ℤ) - 2 * ∑ r : Fin n, (a r : ℤ)) -
-        (A.symmetrizer c : ℤ) * n.choose 2 =
-      p + (A.symmetrizer c : ℤ) * (2 * ∑ r : Fin n, (a r : ℤ) - 2 * n.choose 2) by ring]
+  rw [GradedModuleCat.mem_shiftObj_piece_iff, mem_dividedPowerModule_piece_iff, hΨ]
+  congr! 2
+  ring
 
 end TauCeti.KLR.QuiverHeckeAlgebra
