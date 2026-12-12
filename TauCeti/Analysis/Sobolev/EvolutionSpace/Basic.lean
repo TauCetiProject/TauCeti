@@ -298,7 +298,7 @@ private def representativeₗ (hab : a < b) : EvolutionSpace ι a b →ₗ[ℝ] 
     calc
       ι (value (u + v) t) = ι (value u t) + ι (value v t) := by
         rw [value_add, hadd, Pi.add_apply, map_add]
-      _ = _ := by rw [ContinuousMap.add_apply]; exact congrArg₂ (· + ·) hu hv
+      _ = _ := by rw [add_apply]; exact congrArg₂ (· + ·) hu hv
   map_smul' c u := by
     apply eq_of_value_ae_eq hab (exists_continuousMap hab (c • u)).choose_spec
     filter_upwards [(exists_continuousMap hab u).choose_spec,
@@ -306,7 +306,7 @@ private def representativeₗ (hab : a < b) : EvolutionSpace ι a b →ₗ[ℝ] 
     simp only [RingHom.id_apply]
     calc
       ι (value (c • u) t) = c • ι (value u t) := by rw [value_smul, hsmul, Pi.smul_apply, map_smul]
-      _ = _ := by rw [ContinuousMap.smul_apply]; exact congrArg (c • ·) hu
+      _ = _ := by rw [smul_apply]; exact congrArg (c • ·) hu
 
 private theorem representativeₗ_ae (hab : a < b) (u : EvolutionSpace ι a b) :
     (fun t ↦ ι (value u t)) =ᵐ[volume.restrict (Ioo a b)]
