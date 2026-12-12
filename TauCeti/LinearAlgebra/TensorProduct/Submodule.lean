@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Scalar extension of images, products and powers of submodules
@@ -39,6 +40,9 @@ The product of tensor products of submodules is the tensor product of their prod
 `f : A →ₐ[R] B` the `B`-span of the image of `span A s` under `f ⊗ id` equals the `B`-span of the
 image of `s` (`Submodule.span_rTensor_image_span`). In particular, if a family `X` spans `M` over
 `R`, then the tensors `1 ⊗ X i` span `A ⊗[R] M` over `A` (`TauCeti.span_one_tmul_eq_top`).
+
+Tensor injectivity of a submodule descends along a surjection under a kernel condition.
+Tensor-kernel elements of an ideal inclusion already occur over finitely generated subideals.
 -/
 
 public section
@@ -46,6 +50,47 @@ public section
 open scoped TensorProduct Pointwise
 
 namespace Submodule
+
+/-- A surjective linear map descends tensor injectivity of a submodule inclusion
+when the restricted map kills the tensor kernel of its inverse image. -/
+theorem lTensor_subtype_injective_of_surjective
+    {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {F N : Type*} [AddCommGroup F] [Module R F] [AddCommGroup N] [Module R N]
+    (φ : F →ₗ[R] N) (hφ : Function.Surjective φ) (L : Submodule R N)
+    (hmap : ∀ z : M ⊗[R] L.comap φ, (L.comap φ).subtype.lTensor M z = 0 →
+      (φ.submoduleComap L).lTensor M z = 0) :
+    Function.Injective (L.subtype.lTensor M) := by
+  let LF : Submodule R F := L.comap φ
+  let φL := φ.submoduleComap L
+  have hφL : Function.Surjective φL := φ.submoduleComap_surjective_of_surjective L hφ
+  rw [injective_iff_map_eq_zero]
+  intro x hx
+  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective M hφL x
+  have hsq : L.subtype ∘ₗ φL = φ ∘ₗ LF.subtype :=
+    LinearMap.subtype_comp_restrict (fun _ hx ↦ hx)
+  have hz : φ.lTensor M (LF.subtype.lTensor M y) = 0 := by
+    rw [← LinearMap.comp_apply (φ.lTensor M), ← LinearMap.lTensor_comp, ← hsq,
+      LinearMap.lTensor_comp, LinearMap.comp_apply, hx]
+  -- Exactness lifts the image of y into the tensor with the kernel of the surjection.
+  obtain ⟨witness, hw⟩ := ((_root_.lTensor_exact (R := R)
+    (M := ↥(LinearMap.ker φ)) (N := F) (P := N)
+    (f := (LinearMap.ker φ).subtype) (g := φ) M
+    (LinearMap.exact_subtype_ker_map φ) hφ) _).1 hz
+  have hle : LinearMap.ker φ ≤ LF := fun x hx ↦ by
+    rw [Submodule.mem_comap, LinearMap.mem_ker.mp hx]
+    exact zero_mem _
+  have hzero : φL ∘ₗ Submodule.inclusion hle = 0 := by
+    ext x; exact congr(($(LinearMap.mem_ker.mp x.property) : N))
+  have hw' : φL.lTensor M ((Submodule.inclusion hle).lTensor M witness) = 0 := by
+    rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hzero]
+    simp
+  -- Subtract the kernel lift before descending to the original element.
+  have hdiff : LF.subtype.lTensor M (y - (Submodule.inclusion hle).lTensor M witness) = 0 := by
+    rw [map_sub, sub_eq_zero, ← hw, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+      Submodule.subtype_comp_inclusion]
+  have := hmap _ hdiff
+  rwa [map_sub, hw', sub_zero] at this
+
 
 section TensorProductMap
 
@@ -240,6 +285,30 @@ theorem baseChange_pow (p : Submodule R B) (n : ℕ) :
     (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) (p : Set B) n)
 
 end Submodule
+
+namespace Ideal
+
+/-- Every tensor-kernel element comes from a finitely generated subideal. -/
+theorem exists_fg_ideal_tensor_kernel {R₀ S₀ : Type*} [CommRing R₀]
+    [AddCommGroup S₀] [Module R₀ S₀] (I : Ideal R₀) (ξ : S₀ ⊗[R₀] I)
+    (hξ : TensorProduct.rid R₀ S₀ (I.subtype.lTensor S₀ ξ) = 0) :
+    ∃ (J : Ideal R₀) (_ : J.FG) (hJI : J ≤ I) (ξJ : S₀ ⊗[R₀] J),
+      (Submodule.inclusion hJI).lTensor S₀ ξJ = ξ ∧
+        TensorProduct.rid R₀ S₀ (J.subtype.lTensor S₀ ξJ) = 0 := by
+  obtain ⟨J, hJ, hJI, ξ', hξ'⟩ :=
+    Submodule.exists_fg_le_eq_rTensor_inclusion (TensorProduct.comm R₀ S₀ I ξ)
+  let ξJ := TensorProduct.comm R₀ J S₀ ξ'
+  have hinc : (Submodule.inclusion hJI).lTensor S₀ ξJ = ξ := by
+    apply (TensorProduct.comm R₀ S₀ I).injective
+    rw [LinearMap.lTensor_comm]
+    simpa only [TensorProduct.comm_comm] using hξ'.symm
+  refine ⟨J, hJ, hJI, ξJ, hinc, ?_⟩
+  have hs : I.subtype ∘ₗ Submodule.inclusion hJI = J.subtype :=
+    Submodule.subtype_comp_inclusion _ _ _
+  rw [← hs, LinearMap.lTensor_comp, LinearMap.comp_apply, hinc]
+  exact hξ
+
+end Ideal
 
 namespace TauCeti
 

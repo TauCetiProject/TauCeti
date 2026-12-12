@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Fiber
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Pullback
+public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+public import TauCeti.AlgebraicGeometry.LineBundle.Image
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
+import TauCeti.AlgebraicGeometry.Modules.Sections
+
+/-!
+# Relative zero divisors of line-bundle functionals
+
+A functional on an invertible sheaf on a flat family locally of finite presentation defines a
+relative effective Cartier divisor when its pullback to each residue-field fibre is injective.
+It suffices that every nonempty fibre is integral and that the functional is nonzero there.
+The ideal is the image of the functional.
+The flatness of the zero subscheme over the base follows from the fibrewise regular equations.
+
+## Main results
+
+* `InvertibleSheaf.isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_mono`: the image ideal
+  of a fibrewise injective line-bundle functional gives a relative effective Cartier divisor.
+
+## References
+
+* The Stacks Project, *Divisors*, Sections 31.14 and 31.18.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace MonoidalCategory
+open Scheme.IdealSheafData
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+noncomputable section
+
+variable {S X : Scheme.{u}} (L : InvertibleSheaf X) (f : X ⟶ S)
+  [Flat f] [LocallyOfFinitePresentation f] (φ : L.obj ⟶ 𝟙_ X.Modules)
+
+/-- A functional on a line bundle on a flat family locally of finite presentation defines a
+relative effective Cartier divisor if its pullback to each residue-field fibre is injective. -/
+theorem isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_mono
+    (hφ : ∀ s : S, Mono ((Scheme.Modules.pullback (f.fiberι s)).map φ ≫
+      (Scheme.Modules.pullbackObjUnitIso (f.fiberι s)).hom)) :
+    φ.imageIdealSheaf.IsRelativeEffectiveCartier f := by
+  apply isRelativeEffectiveCartier_of_locallyPrincipal_of_forall_isEffectiveCartier_comap_fiberι
+      φ.exists_imageIdealSheaf_ideal_eq_span
+  intro s
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback]
+  exact @isEffectiveCartier_imageIdealSheaf _ ((pullback (f.fiberι s)).obj L) _ (hφ s)
+
+/-- A functional on a line bundle on a flat family locally of finite presentation defines a
+relative effective Cartier divisor when every nonempty residue-field fibre is integral and
+the pulled-back functional on it is nonzero. -/
+theorem isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_ne_zero
+    (hφ : ∀ s : S, Nonempty (f.fiber s) → IsIntegral (f.fiber s) ∧
+      (Scheme.Modules.pullback (f.fiberι s)).map φ ≫
+        (Scheme.Modules.pullbackObjUnitIso (f.fiberι s)).hom ≠ 0) :
+    φ.imageIdealSheaf.IsRelativeEffectiveCartier f := by
+  apply L.isRelativeEffectiveCartier_imageIdealSheaf_of_fiber_mono f φ
+  intro s
+  by_cases hs : Nonempty (f.fiber s)
+  · obtain ⟨hintegral, hne⟩ := hφ s hs
+    let Ls : InvertibleSheaf (f.fiber s) :=
+      ⟨(Scheme.Modules.pullback (f.fiberι s)).obj L.obj, inferInstance⟩
+    let ψ : Ls.obj ⟶ 𝟙_ (f.fiber s).Modules :=
+      (Scheme.Modules.pullback (f.fiberι s)).map φ ≫
+        (Scheme.Modules.pullbackObjUnitIso (f.fiberι s)).hom
+    exact Ls.mono_of_ne_zero_to_unit ψ hne
+  · constructor
+    intro Z g h _
+    apply Scheme.Modules.hom_ext
+    intro U
+    let : IsEmpty U := ⟨fun x ↦ hs ⟨x.val⟩⟩
+    ext x
+    exact Scheme.Modules.section_ext_of_isEmpty _ _
+
+end
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

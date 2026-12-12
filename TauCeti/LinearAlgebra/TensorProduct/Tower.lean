@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import Mathlib.RingTheory.Ideal.Defs
 
 /-!
 # Scalar extension along algebra maps
@@ -337,6 +338,19 @@ theorem LinearMap.baseChange_leftInverse {R A M N : Type*} [CommSemiring R] [Sem
     LinearMap.id_apply]
 
 namespace TensorProduct.AlgebraTensorModule
+
+/-- The multiplication map from a tensored ideal restricts to the base-linear tensor map. -/
+theorem restrictScalars_rid_lTensor_subtype (R A M : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    (I : Ideal R) :
+    ((AlgebraTensorModule.rid R A M).toLinearMap ∘ₗ
+      AlgebraTensorModule.lTensor A M I.subtype).restrictScalars R =
+      (TensorProduct.rid R M).toLinearMap ∘ₗ I.subtype.lTensor M := by
+  apply TensorProduct.ext'
+  intro m a
+  rw [LinearMap.restrictScalars_comp, AlgebraTensorModule.restrictScalars_lTensor]
+  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.restrictScalars_apply,
+    LinearEquiv.coe_toLinearMap, AlgebraTensorModule.rid_tmul, TensorProduct.rid_tmul]
 
 section ScalarIsogeny
 

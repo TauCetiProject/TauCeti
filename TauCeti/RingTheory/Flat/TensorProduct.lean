@@ -16,8 +16,10 @@ import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Flat.FractionRing
 
 /-!
 # Flatness and tensor products
@@ -53,14 +55,23 @@ for flatness before the Artin–Rees lemma. For any ideal `P` in place of `Iⁿ`
 holds without the `Tor₁` hypothesis when `M ⧸ P M` is flat over `R ⧸ P`, since `J ⧸ (J ⊓ P)` and
 `R ⧸ P` are both killed by `P`.
 
-If `M` is flat at every prime outside the zero locus of a scalar `a`, powers of `a` kill
-each tensor kernel induced by an injective map. The quotient-ring variant applies to maps
-between modules annihilated by the quotient ideal, as in generic-freeness arguments.
+Let `S` be an `R`-algebra and `M` an `S`-module. If the localization of `M` at every
+prime of `S` away from `a : S` is flat over `R`, then powers of `a` kill the tensor
+kernel induced by an injective `R`-linear map. The quotient-ring variant applies to maps
+between modules annihilated by the quotient ideal.
+
+The ideal-injectivity criteria use the multiplication kernel and the action of a scalar.
+For flat base change they give injectivity for the tensor of the extended ideal inclusion.
 
 ## Main results
 
 * `Module.pow_smul_eq_zero_of_flat_localizedModule`: local flatness away from `a` makes tensor
   kernels `a`-power torsion. The quotient variant applies to annihilated modules.
+* `Ideal.lTensor_subtype_injective_of_forall_ker` and
+  `Ideal.lTensor_subtype_injective_of_bijective_smul`: ideal injectivity from kernel control.
+* `Ideal.rTensor_ideal_subtype_injective_of_flat_baseChange`: ideal injectivity for flat
+  base change.
+* `Ideal.map_subtype_lTensor_injective`: injectivity of the extended ideal inclusion.
 
 * `Algebra.TensorProduct.map_injective_of_flat_flat`: the tensor product of two injective algebra
   homomorphisms is injective under the flatness hypotheses of
@@ -210,6 +221,7 @@ theorem Flat.quotient_map_algebraMap {R B : Type*} [CommSemiring R] [CommRing B]
 
 end Module
 
+
 namespace Module
 
 open TensorProduct LinearMap
@@ -280,78 +292,170 @@ theorem rTensor_injective_of_isTorsionBySet (I : Ideal R)
   rw [key, key, eL.injective.eq_iff] at hxy
   rw [Module.Flat.rTensor_preserves_injective_linearMap g hf hxy]
 
+end Ideal
+
+open TensorProduct LinearMap
+
+namespace Module.Flat
+
+universe u v
+variable {R : Type u} {M : Type*} [CommRing R]
+  [AddCommGroup M] [Module R M] (I : Ideal R)
+
+private lemma exists_lTensor_smul_top_preimage
+    (hQ : ∀ (N : Type v) [AddCommGroup N] [Module R N],
+      (∀ a ∈ I, ∀ n : N, a • n = 0) →
+      ∀ N' : Submodule R N, Function.Injective (N'.subtype.lTensor M))
+    {F : Type v} [AddCommGroup F] [Module R F]
+    (K : Submodule R F)
+    (hK : I • (⊤ : Submodule R F) ≤ K)
+    (z : M ⊗[R] K)
+    (hz : K.subtype.lTensor M z = 0) :
+    ∃ w : M ⊗[R] ↥(I • (⊤ : Submodule R F)),
+      (Submodule.inclusion hK).lTensor M w = z ∧
+        (I • (⊤ : Submodule R F)).subtype.lTensor M w = 0 := by
+  set IF := I • (⊤ : Submodule R F)
+  let K' : Submodule R (F ⧸ IF) := K.map IF.mkQ
+  obtain ⟨q, hq, hex, hcomm⟩ := K.exists_exact_codRestrict_mkQ IF
+    (f := Submodule.inclusion hK) fun x ↦ by
+      rw [Submodule.range_inclusion]
+      -- The inclusion takes values in the copy of `IF` inside `K`.
+      rfl
+  have htorsion : Module.IsTorsionBySet R (F ⧸ IF) I :=
+    Module.isTorsionBySet_quotient_ideal_smul F I
+  have hkill : ∀ r ∈ I, ∀ x : F ⧸ IF, r • x = 0 := fun r hr x ↦
+    @htorsion x ⟨r, hr⟩
+  have hQ' := hQ _ hkill K'
+  have h1 : q.lTensor M z = 0 := by
+    apply hQ'
+    rw [map_zero, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hcomm,
+      LinearMap.lTensor_comp, LinearMap.comp_apply, hz, map_zero]
+  obtain ⟨w, rfl⟩ := ((_root_.lTensor_exact M hex hq) z).1 h1
+  refine ⟨w, rfl, ?_⟩
+  rw [← hz, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+    Submodule.subtype_comp_inclusion]
+
+private lemma map_eq_zero_of_lTensor_subtype_eq_zero_of_flat
+    (hQ : ∀ (N : Type v) [AddCommGroup N] [Module R N],
+      (∀ r ∈ I, ∀ x : N, r • x = 0) →
+      ∀ N' : Submodule R N, Function.Injective (N'.subtype.lTensor M))
+    {F : Type v} [AddCommGroup F] [Module R F] [Flat R
+      F] (K : Submodule R F)
+    (hK : I • (⊤ : Submodule R F) ≤ K) {P : Type*}
+      [AddCommGroup P] [Module R P]
+    (ψ : M ⊗[R] K →ₗ[R] P)
+    (hψ : ∀ ξ : M ⊗[R] I, TensorProduct.rid R M
+      (I.subtype.lTensor M ξ) = 0 → ∀ x : F,
+      ψ ((((toSpanSingleton R F x) ∘ₗ I.subtype).codRestrict K
+        fun r ↦ hK (Submodule.smul_mem_smul r.property trivial)).lTensor
+          M ξ) = 0)
+    (z : M ⊗[R] K) (hz : K.subtype.lTensor M z = 0) : ψ z = 0 := by
+  -- Injectivity modulo the ideal lifts the kernel element to the tensor with the ideal multiple.
+  set IF := I • (⊤ : Submodule R F)
+  obtain ⟨w, rfl, h2⟩ :=
+    exists_lTensor_smul_top_preimage I hQ K hK z hz
+  let mulToAmbient : I ⊗[R] F →ₗ[R] F :=
+    (TensorProduct.lid R F).toLinearMap ∘ₗ I.subtype.rTensor F
+  have hm : LinearMap.range mulToAmbient = IF := I.subtype_rTensor_range F
+  let ν : I ⊗[R] F →ₗ[R] IF :=
+    mulToAmbient.codRestrict IF fun x ↦ hm ▸ mem_range_self mulToAmbient x
+  have hν : Function.Surjective ν := fun ⟨y, hy⟩ ↦
+    let ⟨x, hx⟩ := mem_range.mp (hm.symm ▸ hy)
+    ⟨x, Subtype.ext hx⟩
+  obtain ⟨v, rfl⟩ := LinearMap.lTensor_surjective M hν w
+  -- Associativity identifies the lifted map with the ideal multiplication map tensored by F.
+  set μ : M ⊗[R] I →ₗ[R] M := (TensorProduct.rid R M).toLinearMap ∘ₗ I.subtype.lTensor M
+  have hΦ :
+      (IF.subtype ∘ₗ ν).lTensor M ∘ₗ (TensorProduct.assoc R M I F).toLinearMap = μ.rTensor F := by
+    ext m r x
+    simp [ν, mulToAmbient, μ, smul_tmul]
+  have hΨ : μ.rTensor F ((TensorProduct.assoc R M I F).symm v) = 0 := by
+    rw [← hΦ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      LinearMap.lTensor_comp, LinearMap.comp_apply, h2]
+  have hexμ : Function.Exact (LinearMap.ker μ).subtype μ := LinearMap.exact_subtype_ker_map μ
+  -- Flatness of F lifts this element to the tensor with the multiplication kernel.
+  obtain ⟨witness, hw⟩ := ((rTensor_exact F hexμ) _).1 hΨ
+  rw [← LinearEquiv.apply_symm_apply (TensorProduct.assoc R M I F) v, ← hw]
+  have key (parameter : M ⊗[R] I) (x : F) :
+      (Submodule.inclusion hK).lTensor M
+          (ν.lTensor M (TensorProduct.assoc R M I F (parameter ⊗ₜ x))) =
+        (((toSpanSingleton R F x) ∘ₗ I.subtype).codRestrict K
+          fun r ↦ hK (Submodule.smul_mem_smul r.property trivial)).lTensor M parameter := by
+    induction parameter with
+    | add x y hx hy => rw [add_tmul, map_add, map_add, map_add, hx, hy, map_add]
+    | tmul m r =>
+      -- The two composites apply the tensor associator and ideal inclusion on pure tensors.
+      rfl
+  clear hw
+  induction witness with
+  | add x y hx hy => simp only [map_add, hx, hy, add_zero]
+  | tmul ξ x =>
+    rw [LinearMap.rTensor_tmul, Submodule.subtype_apply, key]
+    exact hψ ξ ξ.property x
+
+/-- A tensor criterion for injectivity of a submodule inclusion containing the ideal multiple of
+the ambient module: injectivity modulo the ideal and vanishing on its tensor kernel suffice. -/
+theorem _root_.Ideal.lTensor_subtype_injective_of_forall_ker
+    (hQ : ∀ (N : Type (max u v)) [AddCommGroup N] [Module R N],
+      (∀ r ∈ I, ∀ x : N, r • x = 0) →
+      ∀ N' : Submodule R N, Function.Injective (N'.subtype.lTensor M))
+    {N : Type v} [AddCommGroup N] [Module R N] (L : Submodule R N)
+    (hL : I • (⊤ : Submodule R N) ≤ L)
+    (hK : ∀ ξ : M ⊗[R] I, TensorProduct.rid R M
+      (I.subtype.lTensor M ξ) = 0 → ∀ x : N,
+      (((toSpanSingleton R N x) ∘ₗ I.subtype).codRestrict L
+        fun r ↦ hL (Submodule.smul_mem_smul r.property trivial)).lTensor M ξ = 0) :
+    Function.Injective (L.subtype.lTensor M) := by
+  let F := N →₀ R
+  let φ : F →ₗ[R] N := Finsupp.linearCombination R _root_.id
+  have hφ : Function.Surjective φ := Finsupp.linearCombination_id_surjective R N
+  apply Submodule.lTensor_subtype_injective_of_surjective φ hφ L
+  intro z hz
+  let LF := L.comap φ
+  let φL := φ.submoduleComap L
+  have hLF : I • (⊤ : Submodule R F) ≤ LF := by
+    rw [Submodule.smul_le]
+    intro r hi x _
+    rw [Submodule.mem_comap, map_smul]
+    exact hL (Submodule.smul_mem_smul hi trivial)
+  refine map_eq_zero_of_lTensor_subtype_eq_zero_of_flat I hQ LF hLF (φL.lTensor M)
+    (fun ξ hk x ↦ ?_) z hz
+  have hcomp :
+      φL ∘ₗ (((toSpanSingleton R F x) ∘ₗ I.subtype).codRestrict LF
+        fun r ↦ hLF (Submodule.smul_mem_smul r.property trivial)) =
+      (((toSpanSingleton R N (φ x)) ∘ₗ I.subtype).codRestrict L
+        fun r ↦ hL (Submodule.smul_mem_smul r.property trivial)) := by
+    ext r
+    simp [φL, φ]
+  rw [← LinearMap.comp_apply, ← LinearMap.lTensor_comp, hcomp]
+  exact hK ξ hk (φ x)
+
+end Module.Flat
+
+namespace Ideal
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
 section
 
 variable (I : Ideal R) [Module.Flat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M))]
-
-/-- For a flat module `F`, a submodule `G ⊇ I F` has `G ⊗[R] M → F ⊗[R] M` injective. -/
-private theorem subtype_rTensor_injective_of_flat
-    (hI : Function.Injective (I.subtype.rTensor M))
-    {F : Type*} [AddCommGroup F] [Module R F] [Module.Flat R F] {G : Submodule R F}
-    (hIG : I • ⊤ ≤ G) : Function.Injective (G.subtype.rTensor M) := by
-  -- The image of `I ⊗ F` in `F` is `I F ⊆ G`, and `G ⧸ I F` is a submodule of `F ⧸ I F`, a module
-  -- killed by `I`.
-  let φ : I ⊗[R] F →ₗ[R] F := (TensorProduct.lid R F).toLinearMap ∘ₗ I.subtype.rTensor F
-  have hφ : range φ = I • ⊤ := I.subtype_rTensor_range F
-  let μ : I ⊗[R] F →ₗ[R] G := φ.codRestrict G fun x ↦ hIG (hφ ▸ mem_range_self φ x)
-  let K : Submodule R (F ⧸ (I • ⊤ : Submodule R F)) := G.map (I • ⊤ : Submodule R F).mkQ
-  obtain ⟨q, hq, hμq, hqK⟩ := G.exists_exact_codRestrict_mkQ (I • ⊤) (f := μ) fun g ↦ by
-    rw [← hφ]
-    exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, congr_arg Subtype.val hu⟩, fun ⟨u, hu⟩ ↦ ⟨u, Subtype.ext hu⟩⟩
-  have hKinj := I.rTensor_injective_of_isTorsionBySet (M := M)
-    (Module.isTorsionBySet_quotient_ideal_smul F I) K.injective_subtype
-  refine (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_
-  have hqt : q.rTensor M t = 0 := hKinj <| by
-    rw [← rTensor_comp_apply, map_zero, hqK, rTensor_comp_apply, ht, map_zero]
-  obtain ⟨u, rfl⟩ := (rTensor_exact M hμq hq t).mp hqt
-  have hu : φ.rTensor M u = 0 := by
-    rw [← ht, ← rTensor_comp_apply, subtype_comp_codRestrict]
-  have hφinj : Function.Injective (φ.rTensor M) := by
-    rw [rTensor_comp, coe_comp]
-    exact (LinearEquiv.rTensor M (TensorProduct.lid R F)).injective.comp
-      (Module.Flat.rTensor_rTensor_injective F hI)
-  rw [hφinj (hu.trans (map_zero _).symm), map_zero]
-
-/-- If `L ⧸ N` is killed by `I`, then `N ⊗[R] M → L ⊗[R] M` is injective; the proof chases along
-a flat module `F` mapping onto `L`. -/
-private theorem subtype_rTensor_injective_of_surjective
-    (hI : Function.Injective (I.subtype.rTensor M))
-    {F L : Type*} [AddCommGroup F] [Module R F] [Module.Flat R F] [AddCommGroup L] [Module R L]
-    {π : F →ₗ[R] L} (hπ : Function.Surjective π) {N : Submodule R L} (hN : I • ⊤ ≤ N) :
-    Function.Injective (N.subtype.rTensor M) := by
-  have hIG : I • ⊤ ≤ N.comap π := Submodule.map_le_iff_le_comap.mp <| by
-    rw [Submodule.map_smul'']
-    exact (Submodule.smul_mono le_rfl le_top).trans hN
-  have hG := subtype_rTensor_injective_of_flat I hI hIG
-  -- A diagram chase along `π`.
-  let π' : N.comap π →ₗ[R] N := π.restrict fun _ hx ↦ hx
-  have hπ' : Function.Surjective π' := fun n ↦
-    let ⟨x, hx⟩ := hπ n
-    ⟨⟨x, Submodule.mem_comap.mpr (hx ▸ n.property)⟩, Subtype.ext hx⟩
-  have hsq : π ∘ₗ (N.comap π).subtype = N.subtype ∘ₗ π' := (subtype_comp_restrict _).symm
-  refine (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_
-  obtain ⟨s, rfl⟩ := rTensor_surjective M hπ' t
-  have hs : π.rTensor M ((N.comap π).subtype.rTensor M s) = 0 := by
-    rw [← rTensor_comp_apply, hsq, rTensor_comp_apply, ht]
-  obtain ⟨u, hu⟩ := (rTensor_exact M (exact_subtype_ker_map π) hπ _).mp hs
-  have hker : ker π ≤ N.comap π := fun x hx ↦
-    Submodule.mem_comap.mpr (mem_ker.mp hx ▸ N.zero_mem)
-  have hsu : s = (Submodule.inclusion hker).rTensor M u := hG <| by
-    rw [← hu, ← rTensor_comp_apply, Submodule.subtype_comp_inclusion]
-  rw [hsu, ← rTensor_comp_apply]
-  have : π' ∘ₗ Submodule.inclusion hker = 0 := by
-    ext x
-    exact mem_ker.mp x.property
-  rw [this, rTensor_zero, LinearMap.zero_apply]
 
 /-- Let `M ⧸ I M` be flat over `R ⧸ I` and `I ⊗[R] M → M` injective. If `L ⧸ N` is killed by `I`,
 then `N ⊗[R] M → L ⊗[R] M` is injective. -/
 theorem subtype_rTensor_injective_of_smul_top_le
     (hI : Function.Injective (I.subtype.rTensor M))
     {L : Type*} [AddCommGroup L] [Module R L] {N : Submodule R L} (hN : I • ⊤ ≤ N) :
-    Function.Injective (N.subtype.rTensor M) :=
-  subtype_rTensor_injective_of_surjective I hI (π := Finsupp.linearCombination R id)
-    (fun l ↦ ⟨Finsupp.single l 1, by simp⟩) hN
+    Function.Injective (N.subtype.rTensor M) := by
+  apply (N.subtype.lTensor_inj_iff_rTensor_inj M).mp
+  refine I.lTensor_subtype_injective_of_forall_ker
+    (fun P _ _ hP P' ↦ (P'.subtype.lTensor_inj_iff_rTensor_inj M).mpr
+      (I.rTensor_injective_of_isTorsionBySet (fun x r ↦ hP r r.property x)
+        P'.injective_subtype)) N hN ?_
+  have hI' := (I.subtype.lTensor_inj_iff_rTensor_inj M).mpr hI
+  intro ξ hξ x
+  have hx : I.subtype.lTensor M ξ = 0 := (TensorProduct.rid R M).injective <| by
+    simpa only [map_zero] using hξ
+  rw [hI' (hx.trans (map_zero _).symm), map_zero]
 
 /-- Let `M ⧸ I M` be flat over `R ⧸ I` and `I ⊗[R] M → M` injective. If `L ⧸ N` is killed by
 `I ^ n`, then `N ⊗[R] M → L ⊗[R] M` is injective. -/
@@ -455,32 +559,32 @@ open TensorProduct
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- If `M` is flat at every prime not containing `a`, powers of `a` kill every element of a
-tensor kernel induced by an injective linear map. No finiteness hypothesis is needed. -/
-theorem pow_smul_eq_zero_of_flat_localizedModule {a : R}
-    (ha : ∀ p : PrimeSpectrum R, a ∉ p.asIdeal →
-      Module.Flat (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl M))
+/-- If a module over an algebra is flat over the base at every prime not containing `a`,
+powers of `a` kill every element of a tensor kernel induced by an injective base-linear map.
+No finiteness hypothesis is needed. -/
+theorem pow_smul_eq_zero_of_flat_localizedModule {S : Type*} [CommRing S] [Algebra R S]
+    [Module S M] [IsScalarTower R S M] {a : S}
+    (ha : ∀ p : PrimeSpectrum S, a ∉ p.asIdeal →
+      Module.Flat R (LocalizedModule p.asIdeal.primeCompl M))
     {N N' : Type*} [AddCommGroup N] [Module R N] [AddCommGroup N'] [Module R N']
     (f : N →ₗ[R] N') (hf : Function.Injective f) (t : M ⊗[R] N)
     (ht : f.lTensor M t = 0) : ∃ n : ℕ, a ^ n • t = 0 := by
-  let I : Ideal R := LinearMap.ker (LinearMap.toSpanSingleton R _ t)
+  let I : Ideal S := LinearMap.ker (LinearMap.toSpanSingleton S _ t)
   have haI : a ∈ I.radical := by
     rw [Ideal.radical_eq_sInf, Submodule.mem_sInf]
-    rintro (p : Ideal R) ⟨hIp, hp⟩
+    rintro (p : Ideal S) ⟨hIp, hp⟩
     by_contra hap
     let _ := hp
-    have : Module.Flat (Localization.AtPrime p) (LocalizedModule p.primeCompl M) :=
-      ha ⟨p, hp⟩ hap
-    have : Module.Flat R (Localization.AtPrime p) := IsLocalization.flat _ p.primeCompl
-    have : Module.Flat R (LocalizedModule p.primeCompl M) :=
-      Module.Flat.trans R (Localization.AtPrime p) _
+    have : Module.Flat R (LocalizedModule p.primeCompl M) := ha ⟨p, hp⟩ hap
     let l := LocalizedModule.mkLinearMap p.primeCompl M
-    have hg : l.rTensor N t = 0 := by
-      apply Module.Flat.lTensor_preserves_injective_linearMap f hf
-      rw [map_zero, LinearMap.lTensor_rTensor_comm, ht, map_zero]
-    obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff p.primeCompl
+    have hg : AlgebraTensorModule.rTensor R N l t = 0 := by
+      have heq := LinearMap.congr_fun
+        (AlgebraTensorModule.restrictScalars_rTensor (R := R) (N := N) l) t
+      exact heq.trans
+        (Module.Flat.rTensor_apply_eq_zero_of_lTensor_apply_eq_zero (l.restrictScalars R) hf ht)
+    obtain ⟨scalar, hs⟩ := (IsLocalizedModule.eq_zero_iff p.primeCompl
       (f := AlgebraTensorModule.rTensor R N l)).mp hg
-    exact s.property (hIp hs)
+    exact scalar.property (hIp hs)
   exact haI
 
 /-- If `M` is flat over `R ⧸ p` away from `a`, powers of `a` kill tensor kernels of injective
@@ -510,8 +614,12 @@ theorem pow_smul_eq_zero_of_flat_localizedModule_quotient (p : Ideal R) [Module 
   have hf' : f'.restrictScalars R = f := rfl
   let e := quotientScalarEquiv p M N
   let e' := quotientScalarEquiv p M N'
+  have hflat' (q : PrimeSpectrum (R ⧸ p)) (haq : Ideal.Quotient.mk p a ∉ q.asIdeal) :
+      Module.Flat (R ⧸ p) (LocalizedModule q.asIdeal.primeCompl M) := by
+    have := hflat q haq
+    exact Module.Flat.trans (R ⧸ p) (Localization.AtPrime q.asIdeal) _
   obtain ⟨n, hn⟩ := pow_smul_eq_zero_of_flat_localizedModule
-    (a := Ideal.Quotient.mk p a) hflat f' hf (e.symm t) (by
+    (a := Ideal.Quotient.mk p a) hflat' f' hf (e.symm t) (by
       apply e'.injective
       rw [quotientScalarEquiv_lTensor, LinearEquiv.apply_symm_apply, hf', ht, map_zero])
   refine ⟨n, ?_⟩
@@ -521,5 +629,138 @@ theorem pow_smul_eq_zero_of_flat_localizedModule_quotient (p : Ideal R) [Module 
   exact hn'
 
 end TensorKernel
+
+end Module
+
+/-! ### Tensor kernels for finite-model approximation -/
+
+open TensorProduct LinearMap
+open scoped Pointwise
+
+namespace Module.Flat
+
+variable {R : Type*} {M : Type*} [CommRing R] [AddCommGroup M]
+  [Module R M]
+
+/-- If scalars outside an ideal act bijectively on a module, tensoring by that module preserves
+inclusions between modules annihilated by the ideal. -/
+theorem _root_.Ideal.lTensor_subtype_injective_of_bijective_smul
+    (I : Ideal R)
+    (hM : ∀ coefficient ∉ I, Function.Bijective (fun m : M ↦ coefficient • m))
+    {N : Type*} [AddCommGroup N] [Module R N] (hN : ∀ r ∈ I, ∀ x : N, r • x = 0)
+    (N' : Submodule R N) :
+    Function.Injective (N'.subtype.lTensor M) := by
+  have : Flat (R ⧸ I) (M ⧸ I • (⊤ : Submodule R M)) := by
+    refine of_bijective_smul fun coefficient hr ↦ ?_
+    obtain ⟨coefficient, rfl⟩ := Ideal.Quotient.mk_surjective coefficient
+    have hrp : coefficient ∉ I := fun h ↦ hr (Ideal.Quotient.eq_zero_iff_mem.mpr h)
+    let e := LinearEquiv.ofBijective (DistribSMul.toLinearMap R M coefficient) (hM coefficient hrp)
+    set P : Submodule R M := I • ⊤ with hP
+    have he : P.map e.toLinearMap = P := by
+      rw [hP, Submodule.map_smul'', Submodule.map_top,
+        LinearMap.range_eq_top.mpr e.surjective]
+    have hsmul : (Submodule.Quotient.equiv P P e he : M ⧸ P → M ⧸ P) =
+        fun x ↦ (Ideal.Quotient.mk I coefficient) • x := by
+      funext x
+      induction x using Submodule.Quotient.induction_on with
+      | H x =>
+        calc
+          _ = (Submodule.Quotient.mk (e x) : M ⧸ P) := by
+            rw [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+              LinearEquiv.coe_toLinearMap]
+          _ = Submodule.Quotient.mk ((DistribSMul.toLinearMap R M coefficient) x) :=
+            congrArg Submodule.Quotient.mk (LinearEquiv.ofBijective_apply _ x)
+          _ = Submodule.Quotient.mk (coefficient • x) :=
+            congrArg Submodule.Quotient.mk (DistribSMul.toLinearMap_apply R M coefficient x)
+          _ = _ := (Module.Quotient.mk_smul_mk M I coefficient x).symm
+    rw [← hsmul]
+    exact (Submodule.Quotient.equiv P P e he).bijective
+  exact (N'.subtype.lTensor_inj_iff_rTensor_inj M).mpr
+    (I.rTensor_injective_of_isTorsionBySet
+      (fun x r ↦ hN r r.property x) N'.injective_subtype)
+
+end Module.Flat
+
+namespace Ideal
+
+variable {R₀ A S₀ : Type*} [CommRing R₀] [CommRing A] [Algebra R₀ A]
+  [CommRing S₀] [Algebra R₀ S₀]
+
+/-- Flatness after base change preserves tensor inclusions of ideals over the larger base. -/
+theorem rTensor_ideal_subtype_injective_of_flat_baseChange
+    [Module.Flat A (A ⊗[R₀] S₀)] (I : Ideal A) :
+    Function.Injective (AlgebraTensorModule.rTensor R₀ S₀ I.subtype) := by
+  have hflat := Module.Flat.rTensor_preserves_injective_linearMap
+    (M := A ⊗[R₀] S₀) I.subtype Subtype.val_injective
+  have hcomm : ∀ x, AlgebraTensorModule.rTensor R₀ S₀ I.subtype
+      (AlgebraTensorModule.cancelBaseChange R₀ A A I S₀ x) =
+        AlgebraTensorModule.cancelBaseChange R₀ A A A S₀
+          (I.subtype.rTensor _ x) := by
+    intro x
+    induction x with
+    | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+    | tmul otherIndex y =>
+      induction y with
+      | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+      | tmul factor scalar => simp
+  intro x y hxy
+  obtain ⟨x, rfl⟩ :=
+    (AlgebraTensorModule.cancelBaseChange R₀ A A I S₀).surjective x
+  obtain ⟨y, rfl⟩ :=
+    (AlgebraTensorModule.cancelBaseChange R₀ A A I S₀).surjective y
+  rw [hcomm, hcomm] at hxy
+  rw [hflat ((AlgebraTensorModule.cancelBaseChange R₀ A A A
+    S₀).injective hxy)]
+
+end Ideal
+
+open TensorProduct LinearMap
+open scoped Pointwise
+
+namespace Module
+
+universe u
+
+variable {R₀ R₁ S₀ : Type u} [CommRing R₀] [CommRing R₁] [CommRing S₀] [Algebra R₀ R₁]
+  [Algebra R₀ S₀]
+
+/-- Injectivity of the extended ideal inclusion after tensoring follows from the kernel
+condition for the original ideal when scalars outside that ideal act invertibly. -/
+theorem _root_.Ideal.map_subtype_lTensor_injective (p : Ideal R₀)
+    {M : Type*} [AddCommGroup M] [Module R₀ M]
+    (hbij : ∀ r ∉ p, Function.Bijective (fun m : M ↦ r • m))
+    (hker : ∀ ξ : M ⊗[R₀] p,
+      TensorProduct.rid R₀ M (p.subtype.lTensor M ξ) = 0 →
+        (Algebra.idealMap R₁ p).lTensor M ξ = 0) :
+    Function.Injective (((p.map (algebraMap R₀ R₁)).restrictScalars R₀).subtype.lTensor M) := by
+  let J := (p.map (algebraMap R₀ R₁)).restrictScalars R₀
+  let σ : p →ₗ[R₀] J := Algebra.idealMap R₁ p
+  have hL : p • (⊤ : Submodule R₀ R₁) ≤ J := (Ideal.smul_top_eq_map p).le
+  refine Ideal.lTensor_subtype_injective_of_forall_ker p
+    (fun N _ _ hN N' ↦ Ideal.lTensor_subtype_injective_of_bijective_smul p hbij hN N')
+    J hL fun ξ hξ r ↦ ?_
+  let μr : J →ₗ[R₀] J := (DistribSMul.toLinearMap R₁ (p.map (algebraMap R₀ R₁))
+    r).restrictScalars R₀
+  have : ((LinearMap.toSpanSingleton R₀ R₁ r) ∘ₗ p.subtype).codRestrict J
+      (fun a ↦ hL (Submodule.smul_mem_smul a.property trivial)) =
+        μr ∘ₗ σ := by
+    apply LinearMap.ext
+    intro a
+    apply Subtype.ext
+    have hσa : (σ a : R₁) = algebraMap R₀ R₁ a :=
+      Algebra.idealMap_apply_coe R₁ p a
+    have hμa : (μr (σ a) : R₁) = r • (σ a : R₁) := calc
+      _ = (DistribSMul.toLinearMap R₁ (p.map (algebraMap R₀ R₁)) r (σ a) : R₁) :=
+        congrArg ((↑) : p.map (algebraMap R₀ R₁) → R₁)
+          (LinearMap.restrictScalars_apply R₀ _ _)
+      _ = ((r • (σ a : p.map (algebraMap R₀ R₁))) : R₁) :=
+        congrArg ((↑) : p.map (algebraMap R₀ R₁) → R₁)
+          (DistribSMul.toLinearMap_apply R₁ _ r _)
+      _ = r • (σ a : R₁) := SetLike.val_smul (p.map (algebraMap R₀ R₁)) r (σ a)
+    rw [LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+      LinearMap.toSpanSingleton_apply, LinearMap.comp_apply, hμa, hσa,
+      Algebra.smul_def, smul_eq_mul, mul_comm]
+  have hσ : σ.lTensor M ξ = 0 := hker ξ hξ
+  rw [this, LinearMap.lTensor_comp, LinearMap.comp_apply, hσ, map_zero]
 
 end Module
