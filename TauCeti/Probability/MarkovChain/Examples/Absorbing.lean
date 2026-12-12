@@ -9,7 +9,6 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Kernel.PMF
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import TauCeti.Probability.MarkovChain.TransientLaw
@@ -69,7 +68,7 @@ instance (p : unitInterval) : IsMarkovKernel (absorbingChain p) :=
   induction n with
   | zero => rw [pow_zero, Kernel.one_def, Kernel.id_apply]; simp
   | succ n ih =>
-    rw [Kernel.pow_add_apply_singleton _ n 1]
+    rw [Kernel.pow_add_apply_eq_tsum _ n 1]
     simp [ih, pow_succ]
 
 /-- The full law started at `false`, including time zero and both endpoints of `p`. -/

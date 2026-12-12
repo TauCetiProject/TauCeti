@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Hypoexponential.Support
 public import TauCeti.Probability.Distributions.Hypoexponential.PartialFractions
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 import TauCeti.Probability.Distributions.Hypoexponential.Transforms
 import TauCeti.Probability.Distributions.Gamma.CharFun
 import TauCeti.Probability.Distributions.Gamma.PDF
@@ -392,8 +392,8 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A variable with a nonempty hypoexponential law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_hypoexponentialMeasure [Nonempty ι]
     (hX : HasLaw X (hypoexponentialMeasure r) P) : HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_hypoexponentialPDF r).aemeasurable
-    (by rwa [hypoexponentialMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [hypoexponentialMeasure_eq_withDensity] at hX)
+    (measurable_hypoexponentialPDF r).aemeasurable
 
 /-- The Radon--Nikodym derivative of a hypoexponential law is `hypoexponentialPDF r`. For the empty
 family the law is a point mass, singular to Lebesgue measure, and the density vanishes. For

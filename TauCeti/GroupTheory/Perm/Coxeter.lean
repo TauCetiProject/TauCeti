@@ -493,6 +493,11 @@ theorem permCoxeterSystem_wordProd_finRange :
   simp only [Fin.ext_iff, Fin.val_last]
   split_ifs <;> omega
 
+/-- Reversing the natural word of adjacent transpositions gives the inverse cyclic rotation. -/
+theorem permCoxeterSystem_wordProd_reverse_finRange :
+    (permCoxeterSystem n).wordProd (List.finRange (n - 1)).reverse = (finRotate n)⁻¹ := by
+  rw [CoxeterSystem.wordProd_reverse, permCoxeterSystem_wordProd_finRange]
+
 end TauCeti
 
 namespace Equiv.Perm
