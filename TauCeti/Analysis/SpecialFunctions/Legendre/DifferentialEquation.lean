@@ -9,14 +9,16 @@ public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
 -- Reuse the private Heine base and square-root estimates from SecondKind.
 import all TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 
 /-!
-# Legendre's equation for the function of the second kind
+# Argument derivative and boundary flux of the Legendre function of the second kind
 
 For complex degree `ν` with `-1 < re ν`, Heine's integral defines `Q_ν(t)` on the real
 interval `1 < t`. Its argument derivative is expressed in terms of `Q_ν` and `Q_{ν+1}`.
-We also give the divergence form of Legendre's differential equation, as needed for radial
-Green functions on the hyperbolic plane.
+We use this formula to prove that `(1 - t²) Q_ν'(t) → 1` as `t → 1⁺`. For the radial Green
+function `g_s(r) = -2 Q_{s-1}(cosh r)`, this gives the limiting outward flux
+`2π sinh(r) g_s'(r) → 4π` around the pole.
 
 ## References
 
@@ -117,19 +119,34 @@ theorem hasDerivAt_legendreQ_right {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht :
   simpa only [hQ, D, integral_const_mul, integral_sub (hInt hν' ht) ((hInt hν ht).const_mul _)]
     using h.2
 
-/-- **Legendre's differential equation** for the function of the second kind in divergence
-form. The derivative is taken in the real argument, for every complex degree in the
-half-plane of convergence of Heine's integral. -/
-theorem hasDerivAt_one_sub_sq_mul_deriv_legendreQ {ν : ℂ} (hν : -1 < ν.re) {t : ℝ} (ht : 1 < t) :
-    HasDerivAt (fun x : ℝ ↦ (1 - (x : ℂ) ^ 2) * deriv (legendreQ ν) x)
-      (-(ν * (ν + 1) * legendreQ ν t)) t := by
-  have hQ' := ((contDiffAt_legendreQ 2 hν ht).derivWithin (m := 1) (by norm_num)
-    ).differentiableAt_one.hasDerivAt
-  have hid : HasDerivAt (fun x : ℝ ↦ (x : ℂ)) 1 t := by
-    simpa using (hasDerivAt_id' t).ofReal_comp
-  refine (((hid.fun_pow 2).const_sub 1).mul hQ').congr_deriv ?_
-  have h := legendreQ_ode hν ht
-  simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq] at h
-  linear_combination h
+/-- The weighted argument derivative of `Q_ν` tends to one at its logarithmic singularity. -/
+theorem tendsto_one_sub_sq_mul_deriv_legendreQ_nhdsGT_one {ν : ℂ} (hν : -1 < ν.re) :
+    Tendsto (fun t : ℝ ↦ (1 - (t : ℂ) ^ 2) * deriv (legendreQ ν) t) (𝓝[>] 1) (𝓝 1) := by
+  have hs : 0 < (ν + 1).re := by rw [add_re, one_re]; linarith
+  have ht : Tendsto (fun t : ℝ ↦ (t : ℂ)) (𝓝[>] 1) (𝓝 1) := by
+    simpa using (continuous_ofReal.tendsto 1).mono_left nhdsWithin_le_nhds
+  -- Subtract Q₀ at both degrees and use Q₁ = t Q₀ - 1 to cancel the logarithms.
+  have hν₀ := tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one hν
+  have hs₀ := tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one (neg_one_lt_zero.trans hs)
+  have h₁ := tendsto_legendreQ_sub_legendreQ_zero_nhdsGT_one (ν := 1) (by norm_num)
+  have h : Tendsto (fun t : ℝ ↦ t * legendreQ ν t - legendreQ (ν + 1) t)
+      (𝓝[>] 1) (𝓝 (ν + 1)⁻¹) := by
+    have hlim := (((ht.mul hν₀).sub hs₀).add h₁).add_const 1
+    rw [digamma_apply_add_one _ (ne_neg_natCast_of_re_pos hs),
+      digamma_apply_add_one 1 (ne_neg_natCast_of_re_pos (by norm_num)), inv_one] at hlim
+    convert hlim.congr' ?_ using 2
+    · ring
+    · filter_upwards [self_mem_nhdsWithin] with t ht'
+      rw [legendreQ_one ht']
+      ring
+  have hlim := h.const_mul (ν + 1)
+  rw [mul_inv_cancel₀ (ne_zero_of_re_pos hs)] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht'
+  rw [mem_Ioi] at ht'
+  have ht0 : (t : ℂ) ^ 2 - 1 ≠ 0 := by exact_mod_cast (by nlinarith : t ^ 2 - 1 ≠ 0)
+  rw [(hasDerivAt_legendreQ_right hν ht').deriv]
+  field_simp
+  ring
 
 end Complex
