@@ -100,7 +100,7 @@ theorem _root_.RingEquiv.isCohenMacaulay {S : Type v} [CommRing S]
     (e : R ≃+* S) [IsCohenMacaulay R] : IsCohenMacaulay S := by
   have := isNoetherianRing_of_ringEquiv R e
   refine isCohenMacaulay_iff_forall_localization.mpr fun p _ ↦ ?_
-  let e' : Localization.AtPrime (p.comap e) ≃+* Localization.AtPrime p :=
+  let e' : Localization.AtPrime (p.comap (e : R →+* S)) ≃+* Localization.AtPrime p :=
     IsLocalization.ringEquivOfRingEquiv _ _ e (e.map_primeCompl_comap_eq p)
   exact e'.isCohenMacaulay_self_iff.mp (IsCohenMacaulay.isCohenMacaulay_localization _)
 

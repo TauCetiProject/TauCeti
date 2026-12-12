@@ -41,6 +41,8 @@ the root-system case is irreducibility, which Mathlib packages as
   `TauCeti.DynkinType.diagramGraph_cartanMatrix_of_not_isSimplyLaced`: the type `Aₙ` diagram and
   the unweighted diagram of every multiply-laced `DynkinType` (`Bₙ`, `Cₙ`, `F₄`, `G₂`) equal the
   path graph of their rank.
+* `TauCeti.DynkinType.exists_isSimplyLaced_diagramGraph_iso`: every standard Dynkin diagram is
+  isomorphic as a simple graph to the diagram of a simply-laced type, preserving validity.
 * `TauCeti.IsFiniteType.isAcyclic_diagramGraph`: **the diagram of a finite-type matrix is a
   forest**. The affine diagrams `Ãₙ` for `n ≥ 2`, the ones whose diagrams are cycles, are excluded
   here in one theorem.
@@ -100,7 +102,7 @@ variable {I : Type*} (A : SymmetrizableDatum I) {α : Type*}
 theorem cartan_apply_eq_zero_of_color_eq {i j : I} (hij : i ≠ j) (hc : c i = c j) :
     A.cartan i j = 0 := by
   by_contra h
-  have hji : A.cartan j i ≠ 0 := fun hji ↦ h ((A.zero_comm i j).mpr hji)
+  have hji : A.cartan j i ≠ 0 := fun hji ↦ h ((A.isGeneralizedCartan.zero_comm i j).mpr hji)
   exact c.valid (diagramGraph_adj.mpr ⟨hij, h, hji⟩) hc
 
 end SymmetrizableDatum
@@ -179,6 +181,20 @@ theorem diagramGraph_cartanMatrix_of_not_isSimplyLaced {t : DynkinType} (ht : ¬
   | F4 => rw [cartanMatrix_F4]; exact diagramGraph_cartanMatrix_F4
   | G2 => rw [cartanMatrix_G2]; exact diagramGraph_cartanMatrix_G2
 
+/-- Every standard Dynkin diagram is isomorphic to the diagram of a simply-laced Dynkin type of the
+same rank (preserving validity), since the underlying simple graphs of `Bₙ`, `Cₙ`, `F₄`, and `G₂`
+are path graphs. -/
+theorem exists_isSimplyLaced_diagramGraph_iso (t : DynkinType) :
+    ∃ s : DynkinType, s.IsSimplyLaced ∧ (t.Valid → s.Valid) ∧
+      Nonempty (diagramGraph t.cartanMatrix ≃g diagramGraph s.cartanMatrix) := by
+  by_cases ht : t.IsSimplyLaced
+  · exact ⟨t, ht, id, ⟨SimpleGraph.Iso.refl⟩⟩
+  · refine ⟨.A t.rank, by simp, fun hv => ?_, ⟨?_⟩⟩
+    · cases t <;> simp_all <;> omega
+    · simp only [t.diagramGraph_cartanMatrix_of_not_isSimplyLaced ht,
+        DynkinType.rank_A, DynkinType.cartanMatrix_A, DynkinType.diagramGraph_cartanMatrix_A]
+      exact SimpleGraph.Iso.refl
+
 end DynkinType
 
 /-- Two nodes of the `Aₙ` diagram are joined exactly when they are consecutive. -/
@@ -218,7 +234,7 @@ theorem diagramGraph_adj_iff (h : IsFiniteType A) {i j : B} :
     (diagramGraph A).Adj i j ↔ i ≠ j ∧ A i j ≠ 0 := by
   rw [diagramGraph_adj]
   exact ⟨fun hadj ↦ ⟨hadj.1, hadj.2.1⟩,
-    fun hadj ↦ ⟨hadj.1, hadj.2, fun hc ↦ hadj.2 (h.apply_eq_zero_symm hc)⟩⟩
+    fun hadj ↦ ⟨hadj.1, hadj.2, fun hc ↦ hadj.2 ((h.isGeneralizedCartan.zero_comm _ _).mp hc)⟩⟩
 
 /-- **The diagram of a finite-type matrix is a forest.** No walk of the diagram that returns to its
 start is a cycle.
@@ -287,8 +303,8 @@ theorem apply_mul_apply_eq_one_iff_of_symmetrizer (h : IsFiniteType A) {d : B �
     (hadj : (diagramGraph A).Adj i j) : A i j * A j i = 1 ↔ d i = d j := by
   obtain ⟨hij, hi, hj⟩ := diagramGraph_adj.mp hadj
   have hmem := h.apply_mul_apply_mem_of_ne hij
-  have hi' : A i j ≤ -1 := by have := h.apply_le_zero_of_ne hij; omega
-  have hj' : A j i ≤ -1 := by have := h.apply_le_zero_of_ne hij.symm; omega
+  have hi' : A i j ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij; omega
+  have hj' : A j i ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij.symm; omega
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
   have hs := hsym i j
   constructor

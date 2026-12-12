@@ -361,10 +361,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation
   rw [← himage] at hE hA
   have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
     fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
-    fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
-      ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc hu hw)
+  have hAv := (ω.integrableOn_area_image_exchangeMap_iff hc hu hs subset_rfl).1 hA
   -- The end loops of `u ∘ Φ_c` are eventually those of `u` on the recentred ends.
   have hxv (q : Puncture) (t : ℝ) : Tendsto (fun R : ℝ ↦ (u ∘ exchangeMap c)
       (Complex.equivRealProdCLM (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))
@@ -656,13 +653,10 @@ theorem sum_mul_integral_le_setIntegral_hamiltonianCurvature_exchangePerturbatio
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
         z (u z) := by
   -- The curvature along `u` is the curvature of the pair-of-pants datum along `u ∘ Φ_c`.
-  have hv : ContinuousOn (u ∘ exchangeMap c) thricePuncturedSphereReal :=
-    hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
-      fun w hw ↦
-        (exchangeMap_mem_thricePuncturedSphereReal_iff (abs_le.2 ⟨by linarith, hc₁⟩) w).2 hw
   have hS : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1} = thricePuncturedSphereReal :=
     Set.ext fun _ ↦ mem_thricePuncturedSphereReal_iff.symm
+  have hv := continuousOn_comp_exchangeMap (c := c) (abs_le.2 ⟨by linarith, hc₁⟩) (hS ▸ hu)
   have hcurv := sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation
     ω hH hHs hh hhH (u := u ∘ exchangeMap c) (by rwa [hS])
   rwa [hS, ← integral_hamiltonianCurvature_exchangePerturbation_eq ω hH hHs hc₀ hc₁] at hcurv

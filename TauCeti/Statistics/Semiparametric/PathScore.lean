@@ -133,7 +133,7 @@ theorem memLp_mul_sqrt [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore ν Q g) 
   obtain ⟨t, ht, ht0⟩ := ((h.tendsto.eventually (gt_mem_nhds zero_lt_one)).and
     self_mem_nhdsWithin).exists
   have hR : MemLp (pathRemainder ν Q g t) 2 ν := by
-    refine lt_top_iff_ne_top.mpr fun htop ↦ ?_
+    refine (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.mpr fun htop ↦ ?_)
     rw [htop, ENNReal.mul_top (by simpa using ht0)] at ht
     exact absurd ht (by simp)
   have := (((memLp_two_sqrt_toReal_rnDeriv (Q t) ν).sub
@@ -179,7 +179,9 @@ theorem memLp [SigmaFinite ν] [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore 
     MemLp g 2 (Q 0) := by
   have hG : MemLp (fun x ↦ √((Q 0).rnDeriv ν x).toReal * g x) 2 ν :=
     h.memLp_mul_sqrt.ae_eq (ae_of_all _ fun _ ↦ mul_comm _ _)
-  exact (eLpNorm_sqrt_toReal_rnDeriv_mul (h.absolutelyContinuous 0) g).symm.trans_lt hG
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((eLpNorm_sqrt_toReal_rnDeriv_mul (h.absolutelyContinuous 0) g).symm.trans_lt
+      ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).1 hG))
 
 /-- **Path scores have mean zero** (van der Vaart, Lemma 25.14, first assertion): along a path of
 probability measures, `∫ g dQ 0 = 0`. -/

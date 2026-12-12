@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 import TauCeti.NumberTheory.ModularForms.Cusps.LevelRaise
@@ -24,9 +25,8 @@ scaling `f ↦ f (d ·)` of functions.
 The main result bounds the level of `Γ_A`: if every `SL(2, ℤ)`-conjugate of `T ^ N` lies in `Γ`,
 then every conjugate of `T ^ (d N)` lies in `Γ_A`, so the strict level of `Γ_A` divides `d` times
 that of `Γ` (`Subgroup.strictLevel_conjGL_scaleGL_dvd`), and the same holds for the signed
-(geometric) level, the strict level of `Γ·{±I}`
-(`Subgroup.strictLevel_withCenter_conjGL_scaleGL_dvd`). Neither `d` prime nor `Γ` of finite index
-is needed.
+(geometric) level (`Subgroup.geometricLevel_conjGL_scaleGL_dvd`). Neither `d` prime nor `Γ` of
+finite index is needed.
 
 ## Main results
 
@@ -36,9 +36,8 @@ is needed.
   finite index when `Γ` does; in particular `Γ_A` has finite index.
 * `CongruenceSubgroup.mem_conjGL_scaleGL_iff`, `CongruenceSubgroup.conjGL_scaleGL_le_Gamma0`:
   the elements of `Γ_A` are the `(a, b; d c, e)` with `(a, d b; c, e) ∈ Γ`; hence `Γ_A ≤ Γ₀(d)`.
-* `Subgroup.strictLevel_conjGL_scaleGL_dvd`,
-  `Subgroup.strictLevel_withCenter_conjGL_scaleGL_dvd`: the strict and signed levels of `Γ_A`
-  divide `d` times those of `Γ`.
+* `Subgroup.strictLevel_conjGL_scaleGL_dvd`, `Subgroup.geometricLevel_conjGL_scaleGL_dvd`: the
+  strict and geometric levels of `Γ_A` divide `d` times those of `Γ`.
 
 ## Implementation notes
 
@@ -164,11 +163,12 @@ theorem strictLevel_conjGL_scaleGL_dvd (Γ : Subgroup SL(2, ℤ)) (d : ℕ) [NeZ
 
 /-- **The signed level after scaling** (Calegari–Dimitrov–Tang, Lemma 4.1.7). If every
 `SL(2, ℤ)`-conjugate of `T ^ N` lies in `±Γ`, then every conjugate of `T ^ (d N)` lies in `±Γ_A`
-for the scaling `Γ_A = diag(d, 1)⁻¹ Γ diag(d, 1) ∩ SL(2, ℤ)`: the strict level of `Γ_A·{±I}`
-divides `d` times that of `Γ·{±I}`. -/
-theorem strictLevel_withCenter_conjGL_scaleGL_dvd (Γ : Subgroup SL(2, ℤ)) (d : ℕ) [NeZero d] :
-    (conjGL Γ (scaleGL d)).withCenter.strictLevel ∣ d * Γ.withCenter.strictLevel := by
-  rw [← conjGL_withCenter]
+for the scaling `Γ_A = diag(d, 1)⁻¹ Γ diag(d, 1) ∩ SL(2, ℤ)`: the geometric level of `Γ_A`
+divides `d` times that of `Γ`. -/
+theorem geometricLevel_conjGL_scaleGL_dvd (Γ : Subgroup SL(2, ℤ)) (d : ℕ) [NeZero d] :
+    (conjGL Γ (scaleGL d)).geometricLevel ∣ d * Γ.geometricLevel := by
+  rw [geometricLevel_eq_strictLevel_withCenter, geometricLevel_eq_strictLevel_withCenter,
+    ← conjGL_withCenter]
   exact strictLevel_conjGL_scaleGL_dvd _ d
 
 end Subgroup

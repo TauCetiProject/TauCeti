@@ -190,6 +190,11 @@ theorem valuation_algebraMap_eq_one_iff (h : A.IsCenteredAt P) (b : B) :
   rw [← h.valuation_algebraMap_lt_one_iff, not_lt, le_antisymm_iff,
     and_iff_right (h.valuation_algebraMap_le_one b)]
 
+/-- The image of a natural number has valuation `1` exactly when it is outside the centre. -/
+theorem valuation_natCast_eq_one_iff (h : A.IsCenteredAt P) (n : ℕ) :
+    A.valuation (n : L) = 1 ↔ (n : B) ∉ P := by
+  rw [← map_natCast (algebraMap B L) n, h.valuation_algebraMap_eq_one_iff]
+
 /-- The centre is Tau Ceti's `Valuation.centerIdeal` of the valuation of `A`. -/
 theorem eq_centerIdeal (h : A.IsCenteredAt P) :
     P = A.valuation.centerIdeal B h.valuation_algebraMap_le_one := by
@@ -220,7 +225,7 @@ automorphism `c` of `L` restricts on `B` to a ring automorphism `τ`, then the t
 centred at the image `τ(P)`. Here `c` need not fix `B`. -/
 theorem ringEquiv_smul (h : A.IsCenteredAt P) {c : L ≃+* L} {τ : B ≃+* B}
     (hc : ∀ b, c (algebraMap B L b) = algebraMap B L (τ b)) :
-    (c • A).IsCenteredAt (P.map τ) where
+    (c • A).IsCenteredAt (P.map (τ : B →+* B)) where
   algebraMap_mem b := by
     rw [← τ.apply_symm_apply b, ← hc, ← RingAut.smul_def, smul_mem_pointwise_smul_iff]
     exact h.algebraMap_mem _

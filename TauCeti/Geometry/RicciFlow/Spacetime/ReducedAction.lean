@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.RicciFlow.Spacetime.Product
+public import TauCeti.Geometry.RicciFlow.Spacetime.Product.Basic
 public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 
 /-!

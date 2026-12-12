@@ -156,6 +156,12 @@ attribute [local instance] distribMulAction
 lemma smulCommClass (X : TopRep R G) : SMulCommClass G R X.V :=
   ⟨fun g r x ↦ map_smul (X.ρ g) r x⟩
 
+/-- Each operator of an object of `TopRep R G` is continuous, so the derived action
+`TopRep.distribMulAction` has continuous scalars. Like that action it is not a global instance;
+files that use it declare it a `local instance`. -/
+lemma continuousConstSMul (X : TopRep R G) : ContinuousConstSMul G X.V :=
+  ⟨fun g ↦ (X.ρ g).continuous⟩
+
 open CategoryTheory in
 /-- The action that Mathlib's `Action.IsContinuous` reads on `TopRep.toActionTopModFunc.obj X` is
 the derived action `TopRep.distribMulAction` on `X.V`. Both the underlying space and the action

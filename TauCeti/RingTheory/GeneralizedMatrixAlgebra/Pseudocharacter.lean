@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Unique
 public import TauCeti.RingTheory.GeneralizedMatrixAlgebra.Reducibility
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 public import TauCeti.RingTheory.Pseudocharacter.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # The generalized matrix algebra of a rank-two pseudocharacter with an odd involution
@@ -264,9 +265,8 @@ private theorem apply_halfOneAdd_eq : ρ (halfOneAdd A c) = !![1, 0; 0, 0] := by
 /-- **Pan's trace coordinate in a matrix realization.** If `c` acts as `diag(1, -1)`, the trace
 coordinate `τ(e x)` of `e = (1 + c) / 2`, for the trace `τ = tr ∘ ρ`, is the upper-left entry of
 `ρ(x)`. -/
-theorem trace_apply_halfOneAdd_mul (x : S) : (ρ (halfOneAdd A c * x)).trace = ρ x 0 0 := by
-  rw [map_mul, apply_halfOneAdd_eq ρ hρc, Matrix.eta_fin_two (ρ x)]
-  simp [Matrix.trace_fin_two]
+theorem trace_apply_halfOneAdd_mul (x : S) : (ρ (halfOneAdd A c * x)).trace = ρ x 0 0 :=
+  Matrix.trace_apply_mul_of_apply_eq ρ (apply_halfOneAdd_eq ρ hρc) x
 
 /-- **Pan's generators in a matrix realization.** If `c` acts as `diag(1, -1)`, Pan's element
 `a(xy) - a(x) a(y)` for the trace coordinate `a(x) = τ((1 + c) x / 2)` of `τ = tr ∘ ρ` is the

@@ -64,6 +64,8 @@ class group.
   `|N_{K ⊗ ℝ/ℝ}(z_∞)| · ∏ᶠ v, ‖z_v‖`, where the infinite part `z_∞` is read in the mixed space.
 * `TauCeti.GlobalNumberFields.mixedEmbedding_norm_eq_ideleNorm`: for an idele whose finite part is
   an everywhere-integral unit, its idele norm equals the mixed norm of its infinite part.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_twoInf`: `|2_∞|_𝔸 = 2 ^ [K : ℚ]`, and its integral
+  powers `coe_ideleNorm_twoInf_zpow`: `|2_∞ ^ k|_𝔸 = (2 ^ [K : ℚ]) ^ k`.
 
 ## References
 
@@ -401,6 +403,22 @@ theorem mixedEmbedding_norm_eq_ideleNorm {z : IdeleGroup (𝓞 K) K}
     rw [IdeleGroup.coe_toFiniteIdele] at hv
     rw [HeightOneSpectrum.coe_ideleFiniteCoord, FinitePlace.norm_def, hv, map_one, NNReal.coe_one]
   rw [coe_ideleNorm_eq_mixedEmbedding_norm_mul, finprod_congr hfin, finprod_one, mul_one]
+
+/-- The idele `2_∞` has idele norm `|2_∞|_𝔸 = 2 ^ [K : ℚ]`. -/
+theorem coe_ideleNorm_twoInf :
+    ((ideleNorm (twoInf K) : ℝ≥0) : ℝ) = (2 : ℝ) ^ Module.finrank ℚ K := by
+  have h2 : Algebra.norm ℚ (2 : K) = 2 ^ Module.finrank ℚ K := by
+    simpa using Algebra.norm_natCast (S := K) ℚ 2
+  -- the finite part of `2_∞` is `1`, so its idele norm is the mixed norm of `2 : K`,
+  -- which is `|N_{K/ℚ}(2)|`
+  rw [← mixedEmbedding_norm_eq_ideleNorm (by rw [toFiniteIdele_twoInf]; exact one_mem _),
+    ← zpow_one (twoInf K), coe_twoInf_zpow, ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]
+  simp [mixedEmbedding.norm_eq_norm, h2]
+
+/-- The integral powers of `2_∞` have idele norm `|2_∞ ^ k|_𝔸 = (2 ^ [K : ℚ]) ^ k`. -/
+theorem coe_ideleNorm_twoInf_zpow (k : ℤ) :
+    ((ideleNorm (twoInf K ^ k) : ℝ≥0) : ℝ) = ((2 : ℝ) ^ Module.finrank ℚ K) ^ k := by
+  simp only [map_zpow, Units.val_zpow_eq_zpow_val, NNReal.coe_zpow, coe_ideleNorm_twoInf]
 
 /-- **The product formula on ideles**: the idele norm of a principal idele is `1`. -/
 @[simp]

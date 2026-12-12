@@ -229,8 +229,8 @@ theorem toPseudofunctor_toLax (F : PseudoDoubleFunctor D E) :
   __ := F.toPrelaxDoubleFunctor
   mapUnit a := (F.mapUnit a).inv
   mapComp m n := (F.mapComp m n).inv
-  mapUnit_naturality f := CellIso.inv_naturality (F.mapUnit _) (F.mapUnit _) _ _ (by simp)
-  mapComp_naturality α β := CellIso.inv_naturality (F.mapComp _ _) (F.mapComp _ _) _ _ (by simp)
+  mapUnit_naturality f := GlobularIso.inv_naturality (F.mapUnit _) (F.mapUnit _) _ _ (by simp)
+  mapComp_naturality α β := GlobularIso.inv_naturality (F.mapComp _ _) (F.mapComp _ _) _ _ (by simp)
   mapComp_assoc {a b c d} m n p := by
     have h := F.toPseudofunctor.toOplax.map₂_associator
       (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) (d := ⟨d⟩) m n p
@@ -411,10 +411,10 @@ pseudo double functor. -/
   mapUnit a := (F.mapUnitIso a).symm
   mapComp m n := (IsIsoCell.toGlobularIso (F.mapComp m n)).symm
   mapUnit_naturality f := by
-    simpa using CellIso.inv_naturality (F.mapUnitIso _) (F.mapUnitIso _)
+    simpa using GlobularIso.inv_naturality (F.mapUnitIso _) (F.mapUnitIso _)
       (F.mapCell (unitCell f)) (unitCell (F.map f)) (by simp)
   mapComp_naturality α β := by
-    simpa using CellIso.inv_naturality
+    simpa using GlobularIso.inv_naturality
       (IsIsoCell.toGlobularIso (F.mapComp _ _)) (IsIsoCell.toGlobularIso (F.mapComp _ _))
       (F.mapCell (hcomp α β)) (hcomp (F.mapCell α) (F.mapCell β)) (by simp)
   mapComp_assoc {a b c d} m n p := by
@@ -739,6 +739,17 @@ theorem comp_toPrelaxDoubleFunctor (F : StrictPseudoDoubleFunctor D E)
     (G : StrictPseudoDoubleFunctor E K) :
     (F.comp G).toPrelaxDoubleFunctor = F.toPrelaxDoubleFunctor.comp G.toPrelaxDoubleFunctor :=
   (rfl)
+
+/-- A composite strict double functor is the identity if its tight functor and its actions
+on loose arrows and cells are those of the identity. -/
+theorem comp_eq_id {F : StrictPseudoDoubleFunctor D E} {G : StrictPseudoDoubleFunctor E D}
+    (hF : F.toFunctor ⋙ G.toFunctor = 𝟭 D)
+    (hloose : ∀ {a b : D} (m : Loose a b), HEq (G.mapLoose (F.mapLoose m)) m)
+    (hcell : ∀ {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+      (α : Cell m n f g), HEq (G.mapCell (F.mapCell α)) α) : F.comp G = id D := by
+  apply ext_toPrelax
+  rw [comp_toPrelaxDoubleFunctor, id_toPrelaxDoubleFunctor]
+  exact PrelaxDoubleFunctor.hext hF hloose hcell
 
 @[simp]
 theorem id_comp (F : StrictPseudoDoubleFunctor D E) : (id D).comp F = F :=

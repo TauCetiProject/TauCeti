@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.Solvable
 public import Mathlib.Order.SupClosed
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 import Mathlib.Data.SetLike.Fintype
 import Mathlib.GroupTheory.QuotientGroup.Simple
 import Mathlib.GroupTheory.SpecificGroups.Cyclic

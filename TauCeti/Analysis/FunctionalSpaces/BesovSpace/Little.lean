@@ -860,9 +860,10 @@ theorem MemLittleBesov.conjPostcompCLM {u : 𝓢'(E, F)} (hu : u.MemLittleBesov 
   -- `L` is real-linear, so it maps the Schwartz functions to Schwartz functions.
   let Lℝ : F →L[ℝ] G := (L : F →+ G).toRealLinearMap L.continuous
   have hS (g : 𝓢(E, F)) : L.compLp (g.toLp p) = (SchwartzMap.postcompCLM Lℝ g).toLp p := by
+    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
     refine Lp.ext ?_
-    filter_upwards [L.coeFn_compLp (g.toLp p), g.coeFn_toLp p,
-      (SchwartzMap.postcompCLM Lℝ g).coeFn_toLp p] with x h₁ h₂ h₃
+    filter_upwards [L.coeFn_compLp (g.toLp p), g.coeFn_toLp hp0,
+      (SchwartzMap.postcompCLM Lℝ g).coeFn_toLp hp0] with x h₁ h₂ h₃
     simp [h₁, h₂, h₃, Lℝ]
   -- `L.compLpL` is `L.compLp`, bundled as a continuous map on `Lᵖ`.
   refine memLittleBesov_iff.2 ⟨fun j ↦ L.compLp (f j), fun j ↦ ?_,

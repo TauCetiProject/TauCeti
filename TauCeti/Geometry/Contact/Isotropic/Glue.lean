@@ -27,13 +27,15 @@ neighbourhood germs of `i(Q)`
 are admissible first-order data `A q : T_{i q} M → T_{g q} N`, smooth in tangent coordinates, which
 agree with `B q` on the Levi orthogonal `L_q` of the tangent image `d i_q (T_q Q)`
 (`TauCeti.leviOrthogonal`), then `g` extends to one partial diffeomorphism `φ` from a
-neighbourhood of all of `i(Q)` whose differential carries `ξ` onto `ξ'`. The data are
+neighbourhood of all of `i(Q)` whose differential carries `ξ` onto `ξ'` and which induces `c q`
+on contact lines at each point `i q`. The data are
 *admissible* when `A q ∘ d i_q = d g_q`, `A q` induces `c q` on contact lines, and `A q` carries
 the Levi form of `ξ` to that of `ξ'` through `c q`. Such data force `i` to be isotropic, since
 `A q` carries `d i_q (T_q Q)` onto `d g_q (T_q Q) ⊆ ξ' (g q)` and `c q` is injective. Neither `Q`
-nor the neighbourhoods need be compact. The intended source of such data is local contact forms
-over open sets where the contact lines are trivial; constructing them there, compatibly with a
-common `B`, is not done here.
+nor the neighbourhoods need be compact. Such data come from local contact forms over open sets
+where the contact lines are trivial; they are built there, compatibly with a common `B`, in
+`TauCeti.Geometry.Contact.Isotropic.Distribution`, which proves the isotropic neighbourhood theorem
+(`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`).
 
 **Admissible data agreeing on the Levi orthogonal form a convex set.** By the neighbourhood
 theorem with prescribed first-order data
@@ -55,16 +57,16 @@ a smooth partition of unity on `Q`
 `i` the Levi orthogonal is the tangent image itself, on which all admissible data equal `d g_q`;
 this is the gluing of `TauCeti.Geometry.Contact.Legendrian.Glue`.
 
-The resulting `φ` is not claimed to induce `c` on contact lines along `i(Q)`, since the
-neighbourhood theorem with prescribed first-order data does not control the differential of `φ`
-along `i(Q)`. This file does not build the local data from local contact forms.
+The neighbourhood theorem with prescribed first-order data makes the differential of `φ` at each
+point `i q` agree with the glued data modulo `ξ'`, so `φ` induces `c` on contact lines along
+`i(Q)`. It is not claimed to induce any prescribed map of conformal symplectic normal spaces.
 
 ## Main results
 
 * `exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal`, in the namespace
   `TauCeti.SmoothEmbedding`: first-order data along an isotropic embedding which induce the same
   map of contact lines and agree on the Levi orthogonal of the tangent image glue to a global
-  contact neighbourhood germ.
+  contact neighbourhood germ inducing that map of contact lines.
 
 ## References
 
@@ -284,7 +286,8 @@ that for `q ∈ U`: `A q ∘ d i_q = d g_q`, `A q` induces `c q` on contact line
 Levi form of `ξ` to that of `ξ'` through `c q`, and `A q` equals `B q` on the Levi orthogonal of
 the tangent image of `i`. Then there is a partial diffeomorphism `φ` from `M` to `N` whose source
 contains `i(Q)`, with `φ ∘ i = g`, whose differential carries `ξ` onto `ξ'` at every point of its
-source. No contact form, coorientation or compactness is needed. The local data force `i` to be
+source, and which induces `c` on contact lines along `i(Q)`: `dφ_(i q) v = c q [v]` modulo
+`ξ' (g q)`. No contact form, coorientation or compactness is needed. The local data force `i` to be
 isotropic for `ξ`, as `c q` is injective. -/
 theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
     [FiniteDimensional ℝ E'] [I.Boundaryless] [T2Space M] [SecondCountableTopology M]
@@ -304,7 +307,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
               c q (distributionLeviForm ξ (i q) u v)) ∧
           ∀ v ∈ leviOrthogonal J ξ i q, A q v = B q v) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = g ∧
-      ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x) := by
+      (∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) ∧
+      ∀ q v, (ξ' (g q)).mkQ (mfderiv I K φ (i q) v) = c q ((ξ (i q)).mkQ v) := by
   have : T2Space Q := i.isEmbedding.t2Space
   have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
   have : LocallyCompactSpace Q := Manifold.locallyCompact_of_finiteDimensional J
@@ -323,7 +327,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
     (fun q ↦ isInvertible_of_mem_isotropicDataSet hξ hdim (hc q) (hAm q))
     (fun q ↦ comp_mfderiv_of_mem_isotropicDataSet (hAm q)) hAξ
     fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v).imp
-    fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1⟩
+    fun _ h ↦ ⟨h.1, h.2.1, h.2.2.1, fun q v ↦
+      (h.2.2.2 q v).trans (mkQ_apply_of_mem_isotropicDataSet (hAm q) v)⟩
 
 end SmoothEmbedding
 

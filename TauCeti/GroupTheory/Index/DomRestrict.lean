@@ -22,7 +22,10 @@ element `g` of `G` has its power `g ^ [G : H]` in `H`. When raising to the power
 bijection of `A`, a homomorphism `G →* A` is therefore determined by its restriction to `H`, and
 every homomorphism `H →* A` extends: restriction `(G →* A) → (H →* A)` is a bijection
 (`MonoidHom.domRestrictHom_bijective_of_bijective_pow`). For `A = ℤ/n` this applies as soon as
-`[G : H]` is prime to `n` (`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`).
+`[G : H]` is prime to `n` (`AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`), and
+relative to a subgroup `K ≥ H`, every homomorphism `H →+ ℤ/n` is the composite with the inclusion
+of exactly one homomorphism `K →+ ℤ/n` when `[K : H]` is prime to `n`
+(`AddMonoidHom.comp_inclusion_zmod_bijective_of_coprime`).
 
 For a prime `p`, a nonzero homomorphism `χ : G → ℤ/p` from any group `G` has kernel of index `p`,
 so for `H` of index `p` it vanishes on `H` exactly when its kernel is `H`
@@ -69,6 +72,8 @@ an image `H = N.map L.subtype` exactly when it vanishes on `N`
   when raising to the power `[G : H]` is bijective on the target.
 * `AddMonoidHom.domRestrictHom_zmod_bijective_of_coprime`: restriction of homomorphisms to `ℤ/n`
   is bijective when `[G : H]` is prime to `n`.
+* `AddMonoidHom.comp_inclusion_zmod_bijective_of_coprime`: the same for composition with the
+  inclusion `H → K`, when `[K : H]` is prime to `n`.
 * `AddMonoidHom.finite_setOf_comp_eq`: finitely many homomorphisms to a finite group have a given
   pullback along a homomorphism with image of finite index.
 * `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
@@ -157,6 +162,21 @@ theorem domRestrictHom_zmod_bijective_of_coprime {n : ℕ} (H : AddSubgroup G)
     simp [nsmul_eq_mul]
   rw [this]
   exact (Units.mulLeft _).bijective
+
+/-- If `H ≤ K` and the relative index `[K : H]` is prime to `n`, every homomorphism `H →+ ℤ/n` is
+the composite with the inclusion `H → K` of exactly one homomorphism `K →+ ℤ/n`. -/
+theorem comp_inclusion_zmod_bijective_of_coprime {n : ℕ} {H K : AddSubgroup G} (h : H ≤ K)
+    (hc : (H.relIndex K).Coprime n) :
+    Function.Bijective fun ψ : K →+ ZMod n ↦ ψ.comp (AddSubgroup.inclusion h) := by
+  set e := AddSubgroup.addSubgroupOfEquivOfLe h
+  have hcomp : (fun ψ : K →+ ZMod n ↦ ψ.comp (AddSubgroup.inclusion h)) =
+      (fun φ ↦ φ.comp e.symm.toAddMonoidHom) ∘ domRestrictHom (H.addSubgroupOf K) (ZMod n) := by
+    ext ψ x
+    exact congrArg ψ (Subtype.ext (by simp [e]))
+  rw [hcomp]
+  exact (Function.bijective_iff_has_inverse.2 ⟨fun φ ↦ φ.comp e.toAddMonoidHom,
+    fun φ ↦ by ext; simp, fun φ ↦ by ext; simp⟩).comp
+    (domRestrictHom_zmod_bijective_of_coprime _ hc)
 
 /-- **Homomorphisms on a double cover pulled back from the base.** Let `ι : G →+ ℤ/2` and
 `g₀ : G` with `ι g₀ = 1`, so that `ker ι` has index two and `g₀ + g₀ ∈ ker ι`. A homomorphism

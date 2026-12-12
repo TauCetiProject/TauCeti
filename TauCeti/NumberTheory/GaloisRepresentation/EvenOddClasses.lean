@@ -213,7 +213,7 @@ private theorem mapsTo_algAutCongr (S : Set (HeightOneSpectrum (𝓞 E))) :
   rintro g (hg | hg)
   · refine Or.inl (mem_inertiaAbove_of_semiconj (τ := (complexConj E).toRingEquiv) hc
       (fun v hv ↦ ?_) ((complexConj E).toRingEquiv.semiconj_algAutCongr c hc g) hg)
-    rw [← HeightOneSpectrum.conjPlace_def]
+    rw [HeightOneSpectrum.coe_equivOfRingEquiv_complexConj]
     exact mapsTo_conjPlace_compl S hv
   · exact Or.inr (algAutCongr_mem_cyclotomicKerAbove (τ := (complexConj E).toRingEquiv) hc hg)
 

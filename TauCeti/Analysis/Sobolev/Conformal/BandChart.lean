@@ -50,7 +50,9 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   This coefficient is `β(φ)` times the one for the cutoff `1`, plus a term that only reads the
   value of a jet and involves the derivative of `β`
   (`TauCeti.ConformalBandChart.transferCoeff_apply_eq_smul_add`), so where `β` is `1` to first
-  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`).
+  order it is the one for the cutoff `1` (`TauCeti.ConformalBandChart.transferCoeff_eq_of_eq_one`),
+  and where `β` vanishes to first order it vanishes
+  (`TauCeti.ConformalBandChart.transferCoeff_eq_zero_of_eq_zero`).
   The weight enters it only through the factor `r √ρ` in front of the value of a jet, and the
   coefficient field of a first-order operator on the conformal jets of `ρ` only through the factor
   `ρ^(-1/2)` in front of its zeroth-order part, so their composite does not depend on the weight
@@ -464,15 +466,16 @@ theorem eLpNorm_inv_smul_comp_bandCoord {h : ℝ × ℝ → W}
 `Lᵖ` function on the strip. -/
 theorem memLp_smul_comp_chart {g : ℝ × ℝ → W} (hg : MemLp g p μ) :
     MemLp (fun ζ ↦ a ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure := by
-  rw [memLp_iff, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
-  exact hg
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
+  exact hg.eLpNorm_lt_top
 
 /-- Reading an `Lᵖ` function on the strip in the band coordinates and dividing by an `Lᵖ` scale
 gives an `Lᵖ(μ)` function on `U`. -/
 theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h p StripSobolev.stripMeasure) :
     MemLp (fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p μ := by
-  rw [memLp_iff, ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
-  exact hh
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero,
+    ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
+  exact hh.eLpNorm_lt_top
 
 variable [Fact (1 ≤ p)]
 
@@ -765,6 +768,15 @@ theorem transferCoeff_eq_of_eq_one {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ
   rw [transferCoeff_apply_eq_smul_add, h1, h0]
   simp
 
+/-- Where a cutoff `β` vanishes to first order, at `φ(ζ)`, the jet coefficient of the transfer with
+`β` at `ζ` vanishes. -/
+theorem transferCoeff_eq_zero_of_eq_zero {ρ β : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (h0 : β (Φ.chart ζ) = 0)
+    (h0' : fderiv ℝ β (Φ.chart ζ) = 0) :
+    Φ.transferCoeff (V := V) ρ β ζ = 0 := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [transferCoeff_apply_eq_smul_add, h0, h0']
+  simp
+
 /-- **Changing the weight does not change an operator read along the chart.** Let `w = φ(ζ)`. The
 coefficient field `∂s + A ∂t + k L` of a first-order operator on conformal jets, composed with the
 jet coefficient of the transfer for the weight `ρ`, only sees the weight through the product
@@ -949,6 +961,22 @@ theorem continuous_transferCoeff {ρ β : ℝ × ℝ → ℝ} (hβ : ContDiff �
   unfold transferCoeff
   simp only [hκeq]
   fun_prop (disch := first | exact hr0 | exact hr0 _)
+
+/-- For an open set `S` of the plane, a weight `ρ` continuous on `S` and a continuous cutoff `β`
+supported in `S` away from the center of the chart, `√ρ β` read in the chart is continuous. This is
+the continuity hypothesis of `continuous_transferCoeff`. -/
+theorem continuous_sqrt_chart_mul {S : Set (ℝ × ℝ)} {ρ β : ℝ × ℝ → ℝ} (hS : IsOpen S)
+    (hρ : ContinuousOn ρ S) (hβ : Continuous β) (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ S) :
+    Continuous fun ζ ↦ √(ρ (Φ.chart ζ)) * β (Φ.chart ζ) := by
+  refine continuous_iff_continuousAt.2 fun ζ ↦
+    ContinuousAt.comp (g := fun w ↦ √(ρ w) * β w) ?_ Φ.continuous_chart.continuousAt
+  by_cases hw : Φ.chart ζ ∈ S
+  · exact (Real.continuous_sqrt.continuousAt.comp
+      (hρ.continuousAt (hS.mem_nhds hw))).mul hβ.continuousAt
+  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
+    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
+    simp [hy]
 
 end Jet
 
