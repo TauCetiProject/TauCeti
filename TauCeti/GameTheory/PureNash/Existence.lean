@@ -26,10 +26,11 @@ The strategy sets are not assumed convex: a set carrying a quasiconcave function
 (`QuasiconcaveOn.convex`). Neither are they assumed finite-dimensional, since Kakutani's
 fixed-point theorem `TauCeti.kakutani_fixedPoint` holds in every real normed space.
 
-Each hypothesis is needed. In matching pennies with strategy sets `{0, 1}` there is no pure
-equilibrium, and quasiconcavity fails since `{0, 1}` is not convex. One player with
-`S = [0, 1)` and payoff `s ↦ s` has no best reply, so compactness is needed; one player with
-`S = [0, 1]` and payoff `s ↦ s` for `s < 1` and `1 ↦ 0` has none either, so continuity is needed.
+Quasiconcavity, compactness and continuity cannot be dropped. In matching pennies with strategy
+sets `{0, 1}` there is no pure equilibrium, and quasiconcavity fails since `{0, 1}` is not convex.
+One player with `S = [0, 1)` and payoff `s ↦ s` has no best reply, so compactness is needed; one
+player with `S = [0, 1]` and payoff `s ↦ s` for `s < 1` and `1 ↦ 0` has none either, so
+continuity is needed.
 
 ## Main results
 
