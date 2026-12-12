@@ -84,7 +84,7 @@ theorem exists_norm_toBesselPotentialSpaceCLM_fourierAtomMulSchwartzMap_le (s : 
         C * (1 + ‖η‖ ^ 2) ^ (-s / 2) := by
   set h : E → ℂ := fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (|s| / 2) : ℝ) : ℂ) • 𝓕 (toSchwartzMapCLM ℂ φ) ξ
   have hh : MemLp h 2 volume :=
-    SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier |s| (toSchwartzMapCLM ℂ φ) 2
+    SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier |s| (toSchwartzMapCLM ℂ φ) 2 two_ne_zero
   refine ⟨2 ^ (|s| / 2) * (eLpNorm h 2 volume).toReal, by positivity, fun η ↦ ?_⟩
   rw [SchwartzMap.norm_toBesselPotentialSpaceCLM]
   set c : ℝ := 2 ^ (|s| / 2) * (1 + ‖η‖ ^ 2) ^ (-s / 2)
@@ -115,7 +115,7 @@ theorem exists_norm_toBesselPotentialSpaceCLM_fourierAtomMulSchwartzMap_le (s : 
       ≤ (eLpNorm (fun ξ ↦ c • h (ξ + η)) 2 volume).toReal := by
         refine ENNReal.toReal_mono ?_ (eLpNorm_mono
           (SchwartzMap.memLp_one_add_norm_sq_rpow_smul_fourier (-s) (φ.fourierAtomMulSchwartzMap η)
-            2).aestronglyMeasurable hpt)
+            2 two_ne_zero).aestronglyMeasurable hpt)
         rw [hcs]
         exact ENNReal.mul_ne_top ENNReal.coe_ne_top hh.eLpNorm_lt_top.ne
     _ = 2 ^ (|s| / 2) * (eLpNorm h 2 volume).toReal * (1 + ‖η‖ ^ 2) ^ (-s / 2) := by
