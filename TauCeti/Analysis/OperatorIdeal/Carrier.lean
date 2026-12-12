@@ -329,7 +329,7 @@ theorem inclusion_injective : Function.Injective (inclusion hle) := by
   simpa only [toContinuousLinearMap_inclusion] using congrArg toContinuousLinearMap hAB
 
 @[simp]
-theorem inclusion_refl (g : OperatorGauge 𝕜 E F) :
+theorem inclusion_self (g : OperatorGauge 𝕜 E F) :
     inclusion (fun A ↦ le_refl (g A)) = ContinuousLinearMap.id 𝕜 g.Carrier := by
   apply ContinuousLinearMap.ext fun A ↦ Carrier.ext ?_
   simp

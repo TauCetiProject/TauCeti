@@ -367,9 +367,9 @@ theorem SchattenClass.inclusion_injective (hpq : p ≤ q) :
   OperatorGauge.Carrier.inclusion_injective _
 
 @[simp]
-theorem SchattenClass.inclusion_refl :
+theorem SchattenClass.inclusion_self :
     inclusion (𝕜 := 𝕜) (E := E) (F := F) (le_refl p) = ContinuousLinearMap.id 𝕜 _ :=
-  OperatorGauge.Carrier.inclusion_refl _
+  OperatorGauge.Carrier.inclusion_self _
 
 @[simp]
 theorem SchattenClass.inclusion_comp_inclusion {r : ℝ≥0∞} [Fact (1 ≤ r)]

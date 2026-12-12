@@ -97,19 +97,6 @@ theorem schattenExtensionOfDenseRange_unique (R : X →L[𝕜] SchattenClass �
     schattenExtensionOfDenseRange p i hi T C hT = R :=
   (denseExtensionWithSpec p i T C hi hT).property.2.2 R hR
 
-include hi hT in
-/-- There is a unique continuous Schatten-valued map agreeing with `T` along `i`, and its
-operator norm is at most `C`. -/
-theorem exists_schattenExtension_of_denseRange :
-    ∃ S : X →L[𝕜] SchattenClass 𝕜 p E' F',
-      ‖S‖ ≤ C ∧ (∀ A, (S (i A)).toContinuousLinearMap = T A) ∧
-      ∀ R : X →L[𝕜] SchattenClass 𝕜 p E' F',
-        (∀ A, (R (i A)).toContinuousLinearMap = T A) → S = R :=
-  ⟨schattenExtensionOfDenseRange p i hi T C hT,
-    opNorm_schattenExtensionOfDenseRange_le p i hi T C hT,
-    schattenExtensionOfDenseRange_apply p i hi T C hT,
-    schattenExtensionOfDenseRange_unique p i hi T C hT⟩
-
 end DenseRange
 
 section FiniteRank
@@ -143,17 +130,6 @@ theorem schattenExtension_unique (R : SchattenClass 𝕜 p E F →L[𝕜] Schatt
     (hR : ∀ A, (R (finiteRankToSchatten p A)).toContinuousLinearMap = T A) :
     schattenExtension p T C hT = R :=
   schattenExtensionOfDenseRange_unique p _ _ T C _ R hR
-
-include hT in
-/-- A linear map on finite-rank operators bounded in the extended Schatten gauge has a unique
-continuous extension to `S_p` with the same bound. -/
-theorem exists_schattenExtension :
-    ∃ S : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F',
-      ‖S‖ ≤ C ∧ (∀ A, (S (finiteRankToSchatten p A)).toContinuousLinearMap = T A) ∧
-      ∀ R : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F',
-        (∀ A, (R (finiteRankToSchatten p A)).toContinuousLinearMap = T A) → S = R :=
-  ⟨schattenExtension p T C hT, opNorm_schattenExtension_le p T C hT,
-    schattenExtension_apply p T C hT, schattenExtension_unique p T C hT⟩
 
 end FiniteRank
 
