@@ -63,7 +63,7 @@ private theorem powerResidueSymbolIdeal_natCast_four_of_mod_four_ne_three {n : �
     rw [← hqβ, ← Int.cast_natCast]
     exact h.map (Int.castRingHom (𝓞 K))
   have hmapβ : (span {β}).map τ = span {τ β} := by
-    rw [map_span, Set.image_singleton]
+    rw [map_span, Set.image_singleton, RingHom.coe_coe]
   rw [hqβ, ← span_singleton_mul_span_singleton,
     powerResidueSymbolIdeal_mul_right_intCast (by simpa using hβ) (by simpa using hβ), ← hmapβ]
   refine powerResidueSymbolIdeal_map_intCast_mul_eq_one hσ _ ?_

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Principal
 public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
@@ -31,8 +32,9 @@ this file applies it to the binary and principal seeds. For a geometric binary s
 the polynomial fraction field (`Seed.classicalBinary`), the reachable mutable coordinates agree with
 the subtraction-free geometric coordinates of `YSeed.subtractionFreeCoordinate`. Specializing to
 the principal extension gives `Seed.classicalPrincipal` and the unique integral Laurent
-representatives `ExchangeMatrix.principalLaurent`, which are polynomial in the principal
-coefficient variables and regroup cleanly over `ℤ[u_i]`.
+representatives `ExchangeMatrix.principalLaurent`, which are nonzero, satisfy the integral
+exchange recurrence (`ExchangeMatrix.principalLaurent_append_singleton_mul`), are polynomial in
+the principal coefficient variables, and regroup cleanly over `ℤ[u_i]`.
 
 ## References
 
@@ -691,6 +693,72 @@ theorem principalLaurent_append_singleton_of_ne
   symm
   apply B.principalLaurent_unique (w ++ [k]) j
   rw [principalPoint_append_singleton_of_ne B w h, B.toPolynomialFractionRing_principalLaurent]
+
+/-- Every integral principal Laurent coordinate is nonzero. -/
+theorem principalLaurent_ne_zero (B : ExchangeMatrix (Function.Embedding.refl K))
+    (w : List K) (j : K) : B.principalLaurent w j ≠ 0 := by
+  intro h0
+  have h := B.toPolynomialFractionRing_principalLaurent w j
+  rw [h0, map_zero] at h
+  exact ((B.principalPoint w j).isUnit.map (QsfZero.toFractionRing (K ⊕ K))).ne_zero h.symm
+
+private theorem toPolynomialFractionRing_prod_principal_pow
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (w : List K) (k : K) (ε : ℤ) :
+    LaurentRing.toPolynomialFractionRing
+        ((∏ j : K, LaurentRing.X (Sum.inr j) ^ (ε * B.cMatrix w j k)⁺.toNat) *
+          ∏ i : K, B.principalLaurent w i ^ (ε * (B.mutationWord w).matrix i k)⁺.toNat) =
+      QsfZero.toFractionRing (K ⊕ K)
+        ((∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (fun j ↦ Qsf.X (Sum.inr j)) i ^
+          (ε * (B.principalExtension.mutationWord w).matrix i k)⁺ : Qsf (K ⊕ K)) :
+          QsfZero (K ⊕ K)) := by
+  have hrw (u : Qsf (K ⊕ K)) (m : ℤ) :
+      QsfZero.toFractionRing (K ⊕ K) ((u ^ m⁺ : Qsf (K ⊕ K)) : QsfZero (K ⊕ K)) =
+        (QsfZero.toFractionRing (K ⊕ K) (u : QsfZero (K ⊕ K))) ^ m⁺.toNat := by
+    rw [Units.val_zpow_eq_pow_toNat u (posPart_nonneg m), map_pow]
+  rw [map_mul, map_prod, map_prod, Units.coe_prod, map_prod, Fintype.prod_sum_type, mul_comm]
+  congr 1
+  · refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [map_pow, B.toPolynomialFractionRing_principalLaurent, hrw,
+      B.principalExtension_mutationWord_matrix_eq_fromRows]
+    simp
+  · refine Finset.prod_congr rfl fun j _ ↦ ?_
+    rw [map_pow, LaurentRing.toPolynomialFractionRing_X, hrw]
+    simp [cMatrix_apply]
+
+/-- The integral exchange recurrence satisfied by `principalLaurent`. -/
+theorem principalLaurent_append_singleton_mul (B : ExchangeMatrix (Function.Embedding.refl K))
+    (w : List K) (k : K) :
+    B.principalLaurent (w ++ [k]) k * B.principalLaurent w k =
+      (∏ j : K, LaurentRing.X (Sum.inr j) ^ (B.cMatrix w j k)⁺.toNat) *
+          (∏ i : K, B.principalLaurent w i ^ ((B.mutationWord w).matrix i k)⁺.toNat) +
+        (∏ j : K, LaurentRing.X (Sum.inr j) ^ (B.cMatrix w j k)⁻.toNat) *
+          (∏ i : K, B.principalLaurent w i ^ ((B.mutationWord w).matrix i k)⁻.toNat) := by
+  apply LaurentRing.toPolynomialFractionRing_injective
+  have hpos := toPolynomialFractionRing_prod_principal_pow B w k 1
+  have hneg := toPolynomialFractionRing_prod_principal_pow B w k (-1)
+  simp only [one_mul, neg_one_mul] at hpos hneg
+  simp_rw [← posPart_neg]
+  rw [map_mul, map_add, hpos, hneg]
+  have hsub : B.principalPoint (w ++ [k]) k =
+      ((B.principalYSeed.mutationWord w).pointMutation (Trop.eval (Qsf.X ∘ Sum.inr)) k
+        (B.principalPoint w)) k := by
+    have h1 := congrFun (B.principalYSeed.subtractionFreeCoordinate_append_singleton w k) k
+    have h2 : B.principalYSeed.subtractionFreeCoordinate w = B.principalPoint w :=
+      funext (B.principalYSeed_subtractionFreeCoordinate w)
+    rw [B.principalYSeed_subtractionFreeCoordinate (w ++ [k]) k, h2] at h1
+    exact h1
+  have hex := (B.principalYSeed.mutationWord w).pointMutation_self_geometric
+    (Qsf.X ∘ Sum.inr) (B.principalPoint w) k
+  rw [← hsub, YSeed.toExtendedMatrix_mutationWord, B.toExtendedMatrix_principalYSeed] at hex
+  have hmul : B.principalPoint (w ++ [k]) k * B.principalPoint w k =
+      (∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (Qsf.X ∘ Sum.inr) i ^
+          ((B.principalExtension.mutationWord w).matrix i k)⁺) +
+        ∏ i : K ⊕ K, Sum.elim (B.principalPoint w) (Qsf.X ∘ Sum.inr) i ^
+          (-((B.principalExtension.mutationWord w).matrix i k))⁺ := by
+    rw [hex, div_mul_cancel]
+  have hval := congrArg (fun u : Qsf (K ⊕ K) ↦ QsfZero.toFractionRing (K ⊕ K) (u : QsfZero _)) hmul
+  simp only [Units.val_mul, Units.val_add_of_subsingleton_addUnits, map_mul, map_add] at hval
+  simpa only [toPolynomialFractionRing_principalLaurent, Function.comp_def] using hval
 
 /-- After regrouping the principal coefficient variables into the base ring, every coefficient
 of `principalLaurent` is an ordinary polynomial in `ℤ[u_i]`. -/
