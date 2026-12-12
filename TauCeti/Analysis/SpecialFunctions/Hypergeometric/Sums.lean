@@ -130,9 +130,8 @@ private theorem hasSum_eulerKernel_inv (a : ℂ) {z z₀ : ℂ} (hz₀ : z₀ �
     TauCeti.one_sub_div_mul_one_sub_mul_inv_one_sub_div hz_ne hz₀ hzz₀ (t : ℂ)
   rw [← hprod, TauCeti.mul_cpow_of_re_pos hw₁_re hw₂_re (-a), cpow_neg w₁ a,
     ← mul_assoc, mul_inv_cancel₀ hw₁a_ne, one_mul]
-  have hbin := TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a) hvt_lt
-  rw [one_div, ← cpow_neg] at hbin
-  refine hbin.congr_fun fun s => ?_
+  refine (TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one (r := a) hvt_lt).congr_fun
+    fun s => ?_
   rw [TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
   dsimp only [vt]
   ring
