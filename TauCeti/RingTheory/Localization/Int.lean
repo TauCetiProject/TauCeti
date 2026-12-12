@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.RingTheory.Ideal.Prime
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.Data.Int.Cast.Lemmas
+import Mathlib.Data.Nat.Prime.Int
+import TauCeti.RingTheory.Localization.Away.Units
 
 /-!
 # Integer and natural-number units in localizations at submonoids of `ℤ`
@@ -21,6 +25,9 @@ in `A`, and therefore casts to a unit in `S`. Specializing `M` to the complement
 `(p)` of `ℤ` shows that every natural number `n` not divisible by `p` (in particular every prime
 `q ≠ p`) casts to a unit in `S`.
 
+For a natural number `Δ`, the localization away from `Δ` is `ℤ[1/Δ]`, in which `Δ` is a unit. For
+`Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`.
+
 ## Main results
 
 * `TauCeti.IsLocalization.isUnit_intCast_of_mem`: if `S` is a localization of `A` at
@@ -30,6 +37,9 @@ in `A`, and therefore casts to a unit in `S`. Specializing `M` to the complement
   ideal `(p)` of `ℤ`, then `(n : S)` is a unit whenever `¬ p ∣ n`.
 * `TauCeti.IsLocalization.isUnit_natCast_of_prime_ne`: in such a localization, `(q : S)` is a unit
   for every prime `q ≠ p`.
+* `TauCeti.isUnit_natCast_localizationAway_self`: `Δ` is a unit of `ℤ[1/Δ]`.
+* `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
+  the prime factors of `Δ`.
 -/
 
 public section
@@ -67,3 +77,22 @@ theorem isUnit_natCast_of_prime_ne (A : Type*) [CommRing A] {S : Type*} [CommRin
   · exact hqp rfl
 
 end TauCeti.IsLocalization
+
+namespace TauCeti
+
+/-- A natural number `Δ` is a unit of `ℤ[1/Δ]`. -/
+theorem isUnit_natCast_localizationAway_self (Δ : ℕ) :
+    IsUnit (Δ : Localization.Away (Δ : ℤ)) := by
+  rw [← map_natCast (algebraMap ℤ (Localization.Away (Δ : ℤ)))]
+  exact IsLocalization.Away.algebraMap_isUnit _
+
+/-- For `Δ ≠ 0`, a prime `p` is a unit of `ℤ[1/Δ]` exactly when it is a prime factor of `Δ`: the
+prime factors of `Δ` are the primes inverted in `ℤ[1/Δ]`. -/
+theorem isUnit_natCast_localizationAway_iff {Δ p : ℕ} (hΔ : Δ ≠ 0) (hp : p.Prime) :
+    IsUnit (p : Localization.Away (Δ : ℤ)) ↔ p ∈ Δ.primeFactors := by
+  rw [← map_natCast (algebraMap ℤ (Localization.Away (Δ : ℤ))),
+    IsLocalization.Away.algebraMap_isUnit_iff_dvd_of_prime (Δ : ℤ) (Nat.prime_iff_prime_int.1 hp),
+    Int.natCast_dvd_natCast, Nat.mem_primeFactors_of_ne_zero hΔ]
+  exact (and_iff_right hp).symm
+
+end TauCeti

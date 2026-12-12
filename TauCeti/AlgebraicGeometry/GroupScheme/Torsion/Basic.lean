@@ -121,8 +121,6 @@ instance mono_torsionι (n : ℤ) : Mono (torsionι G n) :=
 
 /-- **The `n`-torsion is commutative.** Its group law is the restriction of that of `G`. -/
 instance isCommMonObj_torsion (n : ℤ) : IsCommMonObj (torsion G n).X :=
-  -- the group object underlying `G` in `Grp (Over S)` has the same carrier `G.X`
-  have : IsCommMonObj ((CommGrp.forget₂Grp (Over S)).obj G).X := inferInstanceAs (IsCommMonObj G.X)
   isCommMonObj_kernel _
 
 /-- The inclusion of the `n`-torsion, followed by multiplication by `n`, is the unit point. -/

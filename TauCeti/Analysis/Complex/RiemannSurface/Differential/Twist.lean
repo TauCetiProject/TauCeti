@@ -179,12 +179,6 @@ private theorem isDifferentialSectionAt_extendSectionByZero
   filter_upwards [e] with y hy
   rw [extendSectionByZero_apply_coe, hy]
 
-omit [IsManifold 𝓘(ℂ) 1 X] in
-private theorem divisorSections_ext_nhdsNE {f g : divisorSections E U}
-    (h : ∀ x : U, ∀ᶠ y in 𝓝[≠] x, f.val y = g.val y) : f = g :=
-  Subtype.ext (eq_of_eventuallyEq_codiscrete f.property g.property
-    (eventually_codiscrete_iff_forall_eventually_nhdsNE.2 h))
-
 variable (hω : ∀ x, ω.MeromorphicAt x)
   (ho : ∀ x, ω.order x = ((E x - D x : ℤ) : WithTop ℤ))
 include hω ho

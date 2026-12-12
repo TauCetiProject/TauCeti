@@ -175,12 +175,8 @@ theorem exists_subset_lift_mk_le_forall_le_memVal {ι : Type w} (τ : ι → BNa
     ∃ y : PSet.{w}, y ⊆ x ∧ lift.{v} #y.Type ≤ lift.{v} #ι * μ ∧
       ∀ i, b ≤ memVal (τ i) y.toBName := by
   choose y hyx hy hby using fun i ↦ exists_subset_lift_mk_le_le_memVal (τ i) hμ (hb i)
-  refine ⟨⋃₀ PSet.mk ι y, PSet.sUnion_subset hyx, ?_,
+  exact ⟨⋃₀ PSet.mk ι y, PSet.sUnion_subset hyx, PSet.lift_mk_sUnion_mk_le hy,
     fun i ↦ (hby i).trans (memVal_toBName_mono _ (PSet.func_subset_sUnion (PSet.mk ι y) i))⟩
-  calc lift.{v} #(⋃₀ PSet.mk ι y).Type = sum fun i ↦ lift.{v} #(y i).Type := by
-        rw [PSet.sUnion_type, mk_sigma, lift_sum]
-    _ ≤ sum fun _ : ι ↦ μ := sum_le_sum _ _ hy
-    _ = lift.{v} #ι * μ := by rw [sum_const, lift_id'.{w, v}, lift_umax.{w, v}]
 
 /-- If `κ` is regular and every antichain of nonzero elements of `B` has cardinality less than
 `κ`, a family `τ` of fewer than `κ` names has fewer than `κ` possible values below `b` in a pre-set
@@ -192,8 +188,7 @@ theorem exists_subset_lift_mk_lt_forall_le_memVal {ι : Type w} (τ : ι → BNa
     (hb : ∀ i, b ≤ memVal (τ i) x.toBName) :
     ∃ y : PSet.{w}, y ⊆ x ∧ lift.{v} #y.Type < κ ∧ ∀ i, b ≤ memVal (τ i) y.toBName := by
   choose y hyx hy hby using fun i ↦ exists_subset_lift_mk_lt_le_memVal (τ i) hB (hb i)
-  exact ⟨⋃₀ PSet.mk ι y, PSet.sUnion_subset hyx,
-    by rw [PSet.sUnion_type, mk_sigma, lift_sum]; exact sum_lt_lift_of_isRegular hκ hι hy,
+  exact ⟨⋃₀ PSet.mk ι y, PSet.sUnion_subset hyx, PSet.lift_mk_sUnion_mk_lt hκ hι hy,
     fun i ↦ (hby i).trans (memVal_toBName_mono _ (PSet.func_subset_sUnion (PSet.mk ι y) i))⟩
 
 /-- If every antichain of nonzero elements of `B` is countable, a family `τ` of names indexed by
