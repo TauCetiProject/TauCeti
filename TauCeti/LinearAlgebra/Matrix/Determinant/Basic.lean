@@ -56,6 +56,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `v` is `u₀ v₁ - u₁ v₀`.
 * `Matrix.mulVec_area_fin_two`: a `2 × 2` matrix scales the area form `x₀ y₁ - x₁ y₀` by its
   determinant.
+* `Matrix.detRowAlternating_fin_two`: the determinant of two rows `a, b` of length two, as an
+  alternating map of the rows, is `a 0 * b 1 - a 1 * b 0`.
 * `Matrix.det_eq_det_of_col_zero_eq_one`: a square matrix whose first column is constant `1` has
   the determinant of its consecutive row differences on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
@@ -150,6 +152,13 @@ theorem mulVec_area_fin_two (g : Matrix (Fin 2) (Fin 2) R) (x y : Fin 2 → R) :
     (g *ᵥ x) 0 * (g *ᵥ y) 1 - (g *ᵥ x) 1 * (g *ᵥ y) 0 = g.det * (x 0 * y 1 - x 1 * y 0) := by
   simp only [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two]
   ring
+
+/-- The determinant of two rows of length two, as an alternating map of the rows:
+`detRowAlternating ![a, b] = a 0 * b 1 - a 1 * b 0`. This is `Matrix.det_fin_two` read through
+`Matrix.detRowAlternating`, whose value on a matrix is its determinant by definition. -/
+theorem detRowAlternating_fin_two (a b : Fin 2 → R) :
+    detRowAlternating ![a, b] = a 0 * b 1 - a 1 * b 0 :=
+  det_fin_two (of ![a, b])
 
 /-- **Expanding along a constant column `1`.** If the first column of a square matrix `N` is
 constant equal to `1`, then `det N` is the determinant of the matrix of consecutive row

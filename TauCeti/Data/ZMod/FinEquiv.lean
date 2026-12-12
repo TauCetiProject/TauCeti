@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.Torsor.Defs
 public import Mathlib.Data.ZMod.Basic
 
 /-!
@@ -26,6 +27,9 @@ function of the least nonnegative representative is a sum or product over `range
   of the representatives over `range n`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
   representatives of a shift `x - c`.
+* `ZMod.prod_eq_prod_range_vadd`, `ZMod.sum_eq_sum_range_vadd`: a product or sum over a torsor
+  `ι` under `ZMod n`, such as `ZMod n` itself, read along `i ↦ i +ᵥ i₀` from a base point `i₀`
+  as a product or sum over `range n`.
 * `TauCeti.mulModEquiv`: multiplication by `d` modulo `p` as a permutation of `Fin p`, for `d`
   coprime to `p`, with its evaluation rule `TauCeti.mulModEquiv_apply_val`. These take a modulus
   rather than a `ZMod` value, so they are not dot notation on `ZMod` and live in `TauCeti`.
@@ -79,6 +83,18 @@ theorem prod_val_sub_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] [NeZero 
     (c : ZMod n) : ∏ x : ZMod n, f (x - c).val = ∏ i ∈ Finset.range n, f i := by
   simpa only [Equiv.subRight_apply] using
     ((Equiv.subRight c).prod_comp fun x ↦ f x.val).trans (prod_val_eq_prod_range f)
+
+/-- **Multiplying around a cycle from a base point.** For `n > 0`, the product of `f` over a
+torsor `ι` under `ZMod n` is its product along `i ↦ i +ᵥ i₀` over `range n`, for any base point
+`i₀`. For `ι = ZMod n` this reads `∏ j, f j = ∏ i ∈ range n, f (i + i₀)`. -/
+@[to_additive /-- **Summing around a cycle from a base point.** For `n > 0`, the sum of `f` over
+a torsor `ι` under `ZMod n` is its sum along `i ↦ i +ᵥ i₀` over `range n`, for any base point
+`i₀`. For `ι = ZMod n` this reads `∑ j, f j = ∑ i ∈ range n, f (i + i₀)`. -/]
+theorem prod_eq_prod_range_vadd {n : ℕ} {ι M : Type*} [CommMonoid M] [NeZero n]
+    [AddTorsor (ZMod n) ι] [Fintype ι] (f : ι → M) (i₀ : ι) :
+    ∏ j : ι, f j = ∏ i ∈ Finset.range n, f ((i : ZMod n) +ᵥ i₀) := by
+  rw [← (Equiv.vaddConst i₀).prod_comp, ← prod_val_eq_prod_range]
+  simp only [Equiv.coe_vaddConst, natCast_zmod_val]
 
 end ZMod
 

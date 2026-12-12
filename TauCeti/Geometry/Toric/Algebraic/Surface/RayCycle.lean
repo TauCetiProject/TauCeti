@@ -16,8 +16,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.LinearAlgebra.Alternating.FinTwo
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # Ray cycles and divisor intersection theory on smooth complete toric surfaces
@@ -493,15 +493,6 @@ def raySum (u : RayCycle ω n ι) [Fintype ι] : (ι → ℤ) →ₗ[ℤ] N wher
 theorem raySum_apply (u : RayCycle ω n ι) [Fintype ι] (s : ι → ℤ) :
     u.raySum s = ∑ j : ι, s j • u j := (rfl)
 
-/-- The sum `∑_j s_j u_j` computed along the linear order `p ↦ p +ᵥ i₀` obtained by cutting the
-cycle at `i₀`. -/
-theorem raySum_eq_sum_fin (u : RayCycle ω n ι) [Fintype ι] (i₀ : ι) (s : ι → ℤ) :
-    u.raySum s = ∑ p : Fin n,
-      s (((p : ℕ) : ZMod n) +ᵥ i₀) • u (((p : ℕ) : ZMod n) +ᵥ i₀) := by
-  rw [raySum_apply, ← ((ZMod.finEquiv n).toEquiv.trans (Equiv.vaddConst i₀)).sum_comp]
-  simp only [Equiv.trans_apply, Equiv.coe_vaddConst, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe,
-    ZMod.finEquiv_apply]
-
 /-- The divisor `s` concentrated on one ray `u_j` with coefficient `c` has `raySum` equal to
 `c u_j`. -/
 @[simp]
@@ -571,9 +562,7 @@ theorem raySum_classDegree (u : RayCycle ω n ι) [Fintype ι] [Module.Free ℤ 
     u.raySum (u.classDegree hN H) = 0 := by
   obtain ⟨a, rfl⟩ := u.divisorClass_surjective H
   obtain ⟨i₀⟩ := (inferInstance : Nonempty ι)
-  rw [classDegree_divisorClass, u.raySum_eq_sum_fin i₀,
-    Fin.sum_univ_eq_sum_range (fun p : ℕ ↦
-      u.divisorDegree a ((p : ZMod n) +ᵥ i₀) • u ((p : ZMod n) +ᵥ i₀)),
+  rw [classDegree_divisorClass, raySum_apply, ZMod.sum_eq_sum_range_vadd _ i₀,
     sum_range_divisorDegree_smul u hN a i₀ n, ZMod.natCast_self, zero_vadd, sub_self]
 
 /-- The composite `ClassGroup → ℤ^ι → N` of the degree sequence is zero. -/
@@ -617,8 +606,7 @@ private theorem exists_cycleStep_of_raySum_eq_zero (u : RayCycle ω n ι) [Finty
     have hzsum (m : ℕ) :
         z m = ∑ k ∈ Finset.range m, s ((k : ZMod n) +ᵥ i₀) • u ((k : ZMod n) +ᵥ i₀) := by
       induction m with | zero => rfl | succ m ih => rw [Finset.sum_range_succ, ← ih]
-    rw [hzsum n, ← Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ s ((k : ZMod n) +ᵥ i₀) •
-      u ((k : ZMod n) +ᵥ i₀)), ← u.raySum_eq_sum_fin i₀, hs]
+    rw [hzsum n, ← ZMod.sum_eq_sum_range_vadd (fun j ↦ s j • u j) i₀, ← raySum_apply, hs]
   refine ⟨fun j ↦ z (j -ᵥ i₀).val, fun j ↦ ?_⟩
   obtain ⟨x, rfl⟩ : ∃ x : ZMod n, x +ᵥ i₀ = j := ⟨j -ᵥ i₀, vsub_vadd j i₀⟩
   have : Fact (1 < n) := ⟨by have := u.three_le; omega⟩
@@ -862,7 +850,8 @@ theorem cutAreaSum_shift (u : RayCycle ω n ι) [Fintype ι] (i₀ : ι) (s : ι
     u.cutAreaSum ((1 : ZMod n) +ᵥ i₀) s - u.cutAreaSum i₀ s =
       -2 * s i₀ * ω ![u i₀, u.raySum s] := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  rw [u.cutAreaSum_shift_succ i₀ s, u.raySum_eq_sum_fin i₀, ω.map_vecCons_sum_right]
+  rw [u.cutAreaSum_shift_succ i₀ s, raySum_apply, ZMod.sum_eq_sum_range_vadd _ i₀,
+    Finset.sum_range, ω.map_vecCons_sum_right]
   simp only [ω.map_vecCons_smul_right, smul_eq_mul]
 
 /-- When `∑ s_j u_j = 0`, `cutAreaSum` does not depend on the cut. -/
@@ -965,7 +954,8 @@ theorem cutAreaSum_classDegree (u : RayCycle ω n ι) [Fintype ι] [Module.Free 
       ω ![cyclePotential u a ((-1 : ZMod n) +ᵥ i₀), u (((q : ℕ) : ZMod n) +ᵥ i₀)]) = 0 := by
     have h0 : ω ![cyclePotential u a ((-1 : ZMod n) +ᵥ i₀), u.raySum (u.divisorDegree a)] = 0 := by
       rw [← classDegree_divisorClass u hN, raySum_classDegree, ω.map_coord_zero (1 : Fin 2) rfl]
-    rw [u.raySum_eq_sum_fin i₀, ω.map_vecCons_sum_right] at h0
+    rw [raySum_apply, ZMod.sum_eq_sum_range_vadd _ i₀, Finset.sum_range,
+      ω.map_vecCons_sum_right] at h0
     simpa only [ω.map_vecCons_smul_right, smul_eq_mul] using h0
   calc
     u.cutAreaSum i₀ (u.classDegree hN (u.divisorClass a)) =
@@ -983,9 +973,7 @@ theorem cutAreaSum_classDegree (u : RayCycle ω n ι) [Fintype ι] [Module.Free 
         mul_comm (u.divisorDegree a _)]
     _ = u.classPairing hN (u.divisorClass a) (u.divisorClass a) := by
       rw [hray, sub_zero, classPairing_divisorClass, divisorPairing_apply,
-        ← ((ZMod.finEquiv n).toEquiv.trans (Equiv.vaddConst i₀)).sum_comp]
-      simp only [Equiv.trans_apply, Equiv.coe_vaddConst, RingEquiv.toEquiv_eq_coe,
-        EquivLike.coe_coe, ZMod.finEquiv_apply]
+        ZMod.sum_eq_sum_range_vadd _ i₀, Finset.sum_range]
 
 /-- **Area identity** (clockwise order): listing the boundary components in clockwise order
 reverses the sign of the area sum to `-H · H`. -/
