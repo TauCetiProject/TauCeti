@@ -15,6 +15,11 @@ import TauCeti.Analysis.Normed.Operator.LinearPMap.Graph.Core
 For a closed densely defined operator between complex Hilbert spaces, the positive
 square root of its adjoint product has the same domain and output norms as the operator.
 The domain of the adjoint product is a graph core for both operators.
+
+## References
+
+* Konrad Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, GTM 265 (2012),
+  §7.1, Lemma 7.1, pp. 137–138. The proof compares the graph norms on the common core.
 -/
 
 public section
@@ -68,16 +73,16 @@ private theorem norm_eq_modulus_on_core (x : T.adjointComp.domain) :
 @[simp] theorem modulus_domain : (T.modulus hc hd).domain = T.domain := by
   have hT := hc.hasCore_adjointComp_domain
   have hC := modulus_hasCore_adjointComp_domain hc hd
-  exact le_antisymm (hC.domain_le_of_norm_eq hc hT.le_domain
-    fun x ↦ (norm_eq_modulus_on_core hc hd x).symm)
-    (hT.domain_le_of_norm_eq (isSelfAdjoint_modulus hc hd).isClosed hC.le_domain
-      (norm_eq_modulus_on_core hc hd))
+  exact le_antisymm (hC.domain_le_of_norm_le hc hT.le_domain
+    fun x ↦ (norm_eq_modulus_on_core hc hd x).le)
+    (hT.domain_le_of_norm_le (isSelfAdjoint_modulus hc hd).isClosed hC.le_domain
+      fun x ↦ (norm_eq_modulus_on_core hc hd x).ge)
 
 /-- On the full domain of the original operator, its modulus preserves its output norm. -/
 @[simp] theorem norm_modulus_apply (x : (T.modulus hc hd).domain) :
     ‖T.modulus hc hd x‖ = ‖T ⟨x, modulus_domain hc hd ▸ x.property⟩‖ :=
   (hc.hasCore_adjointComp_domain.norm_apply_eq_of_norm_eq (isSelfAdjoint_modulus hc hd).isClosed
     (modulus_hasCore_adjointComp_domain hc hd).le_domain (norm_eq_modulus_on_core hc hd)
-    ⟨x, modulus_domain hc hd ▸ x.property⟩ x.property).symm
+    ⟨x, modulus_domain hc hd ▸ x.property⟩).symm
 
 end LinearPMap

@@ -11,7 +11,7 @@ import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
-# Uniform convergence, uniform Cauchy and separation criteria from distance bounds
+# Convergence, Cauchy and separation criteria from distance bounds
 
 A family of functions into a pseudometric space whose distance to a limit function on `s` is
 eventually bounded by a quantity tending to `0` converges uniformly on `s`
@@ -20,6 +20,9 @@ pairwise distances `dist (F p.1 x) (F p.2 x)` along `l ×ˢ l` implies `UniformC
 (`TauCeti.uniformCauchySeqOn_of_dist_le`), and uniform convergence transfers between two families
 whose uniform distance on `s` is eventually bounded by a quantity tending to `0`
 (`TendstoUniformlyOn.congr_dist_le`).
+
+A family whose pairwise distances are bounded by those of a Cauchy family along the same filter
+is Cauchy (`Cauchy.map_of_dist_le`).
 
 For families with varying index types, multiplication by a convergent factor preserves uniform
 convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
