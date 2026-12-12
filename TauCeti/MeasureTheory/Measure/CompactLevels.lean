@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.Data.ENNReal.Weights
 
 /-!
 # Extending masses on nested compact levels
@@ -24,7 +25,6 @@ Finite additivity and normalization force equality.
 
 * V. Beresnevich and S. Velani, *A Mass Transference Principle and the Duffin–Schaeffer
   conjecture for Hausdorff measures*, §5, construction of the measure on the Cantor set.
-* Tau Ceti roadmap, *Probabilistic and Metric Number Theory*, §3.9.
 -/
 
 public section
@@ -32,12 +32,12 @@ public section
 open Set Filter MeasureTheory
 open scoped ENNReal NNReal Topology
 
-namespace MassTransference
+namespace MeasureTheory
 
 /-- An atomic probability measure on terminal representatives realizes all cylinder
 lower bounds through any prescribed finite level. -/
-private theorem exists_atomic_realization {E : Type*} [MetricSpace E] [MeasurableSpace E]
-    [BorelSpace E]
+private theorem exists_atomic_realization {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
+    [OpensMeasurableSpace E]
     (K : Set E) (I : ℕ → Finset ℕ) (A : ℕ → ℕ → Set E) (w : ℕ → ℕ → ℝ≥0∞)
     (p : ℕ → ℕ → ℕ) (hclosed : ∀ n, ∀ i ∈ I n, IsClosed (A n i))
     (hne : ∀ n, ∀ i ∈ I n, w n i ≠ 0 → (A n i).Nonempty) (hK : ∀ n, ∀ i ∈ I n, A n i ⊆ K)
@@ -55,18 +55,17 @@ private theorem exists_atomic_realization {E : Type*} [MetricSpace E] [Measurabl
     else (hne N i₀ hi₀ hpos).choose
   have hx (i) (hi : i ∈ I N) (hn : w N i ≠ 0) : x i ∈ A N i := by
     simpa [x, hi, hn] using (hne N i hi hn).choose_spec
-  let μ : Measure E := ∑ i ∈ I N, w N i • Measure.dirac (x i)
-  have he (S : Set E) : μ S = ∑ i ∈ I N, if x i ∈ S then w N i else 0 := by
-    rw [show μ = ∑ i ∈ I N, w N i • Measure.dirac (x i) from rfl, sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    by_cases h : x i ∈ S <;> simp [Measure.dirac_apply, h]
+  set μ : Measure E := ∑ i ∈ I N, w N i • Measure.dirac (x i) with hμ
+  have he (S : Set E) : μ S = ∑ i ∈ I N, w N i * Measure.dirac (x i) S := by
+    rw [hμ, sum_apply]
+    simp only [smul_apply, smul_eq_mul]
   have hprob : IsProbabilityMeasure μ := ⟨by simpa [he] using hsum N⟩
   refine ⟨μ, hprob, ?_, ?_⟩
   · rw [he, ← hsum N]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     by_cases hz : w N i = 0
     · simp [hz]
-    · exact ite_eq_left (hK N i hi (hx i hi hz))
+    · rw [Measure.dirac_apply_of_mem (hK N i hi (hx i hi hz)), mul_one]
   · intro n hn
     induction hn using Nat.decreasingInduction with
     | self =>
@@ -74,8 +73,8 @@ private theorem exists_atomic_realization {E : Type*} [MetricSpace E] [Measurabl
       by_cases hz : w N i = 0
       · simp [hz]
       rw [he]
-      simpa only [ite_eq_left (hx i hi hz)] using
-        (Finset.single_le_sum (f := fun j ↦ if x j ∈ A N i then w N j else 0)
+      simpa only [Measure.dirac_apply_of_mem (hx i hi hz), mul_one] using
+        (Finset.single_le_sum (f := fun j ↦ w N j * Measure.dirac (x j) (A N i))
           (fun _ _ ↦ zero_le) hi)
     | of_succ n _ ih =>
       intro i hi
@@ -96,7 +95,7 @@ private theorem exists_atomic_realization {E : Type*} [MetricSpace E] [Measurabl
 
 /-- In a finite disjoint level whose prescribed masses sum to one, lower bounds on all cells
 are necessarily equalities for a probability measure. -/
-private theorem level_exact {E : Type*} [MeasurableSpace E] (μ : Measure E)
+theorem measure_eq_of_le_of_sum_eq_one {E : Type*} [MeasurableSpace E] (μ : Measure E)
     [IsProbabilityMeasure μ] {I : Finset ℕ} {A : ℕ → Set E} {w : ℕ → ℝ≥0∞}
     (hm : ∀ i ∈ I, MeasurableSet (A i)) (hd : (I : Set ℕ).PairwiseDisjoint A)
     (hw : ∑ i ∈ I, w i = 1) (hl : ∀ i ∈ I, w i ≤ μ (A i)) :
@@ -105,19 +104,13 @@ private theorem level_exact {E : Type*} [MeasurableSpace E] (μ : Measure E)
   have hub : ∑ i ∈ I, μ (A i) ≤ 1 := he ▸ prob_le_one
   have hs : ∑ i ∈ I, μ (A i) = 1 := le_antisymm hub (hw ▸ Finset.sum_le_sum hl)
   refine ⟨he.trans hs, fun i hi ↦ le_antisymm ?_ (hl i hi)⟩
-  by_contra! h
-  have hrest := Finset.sum_le_sum (s := I.erase i) fun j hj ↦ hl j (Finset.mem_of_mem_erase hj)
-  have hfin : ∑ j ∈ I.erase i, w j ≠ ∞ := by
-    apply ne_top_of_le_ne_top ENNReal.one_ne_top
-    rw [← hw]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _) (by simp)
-  have hh := (ENNReal.add_lt_add_left hfin h).trans_le (add_le_add_left hrest (μ (A i)))
-  rw [Finset.sum_erase_add _ _ hi, Finset.sum_erase_add _ _ hi, hw, hs] at hh
-  exact hh.false
+  exact TauCeti.le_of_sum_eq_of_forall_ne_le hi (hs.trans hw.symm)
+    (fun _ _ _ ↦ measure_ne_top μ _) (fun j hj _ ↦ hl j hj)
 
 /-- A compactly supported probability distribution realizing every prescribed finite prefix
 of closed disjoint levels extends to all levels. The intersection of the level unions is full. -/
-private theorem exists_probability_of_finite_levels {E : Type*} [MetricSpace E]
+theorem exists_isProbabilityMeasure_of_finite_levels {E : Type*} [TopologicalSpace E]
+    [T2Space E] [HasOuterApproxClosed E]
     [MeasurableSpace E] [BorelSpace E] {K : Set E} (hK : IsCompact K)
     (I : ℕ → Finset ℕ) (A : ℕ → ℕ → Set E) (w : ℕ → ℕ → ℝ≥0∞)
     (hc : ∀ n i, i ∈ I n → IsClosed (A n i))
@@ -133,11 +126,9 @@ private theorem exists_probability_of_finite_levels {E : Type*} [MetricSpace E]
   have hcomp := isCompact_setOfPred_probabilityMeasure_mass_eq_compl_isCompact_le
     (u := fun _ ↦ 0) (K := fun _ ↦ K) tendsto_const_nhds (fun _ ↦ hK) (Or.inr monotone_const)
   have hmem n : P n ∈ {p : ProbabilityMeasure E | ∀ _ : ℕ, p Kᶜ ≤ 0} := by
-    intro _
-    have := hp n
-    have hz := (prob_compl_eq_zero_iff hK.isClosed.measurableSet).mpr (hk n)
-    change ((ν n) Kᶜ).toNNReal ≤ 0
-    simp [hz]
+    have hz : (P n : Measure E) Kᶜ = 0 :=
+      (prob_compl_eq_zero_iff hK.isClosed.measurableSet).mpr (hk n)
+    exact fun _ ↦ ((ProbabilityMeasure.null_iff_toMeasure_null _ _).mpr hz).le
   obtain ⟨p, -, hcluster⟩ := hcomp.exists_mapClusterPt (u := P) (f := atTop)
     (le_principal_iff.mpr (show ∀ᶠ n in atTop, _ from Eventually.of_forall hmem))
   obtain ⟨U, hU, ht⟩ := mapClusterPt_iff_ultrafilter.mp hcluster
@@ -146,7 +137,8 @@ private theorem exists_probability_of_finite_levels {E : Type*} [MetricSpace E]
     have he : (fun _ : ℕ ↦ w n i) ≤ᶠ[U] (fun j ↦ (P j : Measure E) (A n i)) :=
       (eventually_ge_atTop n).filter_mono hU |>.mono fun j hj ↦ hν j n hj i hi
     exact (show w n i ≤ _ by simpa only [limsup_const] using limsup_le_limsup he).trans hb
-  have hlevel n := level_exact (p : Measure E) (fun i hi ↦ (hc n i hi).measurableSet)
+  have hlevel n := measure_eq_of_le_of_sum_eq_one (p : Measure E)
+    (fun i hi ↦ (hc n i hi).measurableSet)
     (hd n) (hw n) (hl n)
   refine ⟨p, inferInstance, ?_, fun n ↦ (hlevel n).2⟩
   have hm n : MeasurableSet (⋃ i ∈ I n, A n i) :=
@@ -157,7 +149,8 @@ private theorem exists_probability_of_finite_levels {E : Type*} [MetricSpace E]
 /-- Consistent nonnegative masses on closed, disjoint levels extend to a Borel probability
 on their limit set. Only the initial level needs a normalization and a common compact container,
 and only positive-weight cells must be nonempty. -/
-theorem exists_probability_of_compact_levels {E : Type*} [MetricSpace E] [MeasurableSpace E]
+theorem exists_isProbabilityMeasure_of_compact_levels {E : Type*} [TopologicalSpace E]
+    [T2Space E] [HasOuterApproxClosed E] [MeasurableSpace E]
     [BorelSpace E] {K : Set E} (hK : IsCompact K) (I : ℕ → Finset ℕ)
     (A : ℕ → ℕ → Set E) (w : ℕ → ℕ → ℝ≥0∞) (p : ℕ → ℕ → ℕ)
     (hc : ∀ n, ∀ i ∈ I n, IsClosed (A n i))
@@ -179,7 +172,7 @@ theorem exists_probability_of_compact_levels {E : Type*} [MetricSpace E] [Measur
     | succ n ih =>
       rw [← ih, ← Finset.sum_fiberwise_of_maps_to (fun j hj ↦ (hp n j hj).1) (w (n + 1))]
       exact Finset.sum_congr rfl (hchild n)
-  exact exists_probability_of_finite_levels hK I A w hc hd htotal
+  exact exists_isProbabilityMeasure_of_finite_levels hK I A w hc hd htotal
     (exists_atomic_realization K I A w p hc hne hcontain hd htotal hp hchild)
 
-end MassTransference
+end MeasureTheory
