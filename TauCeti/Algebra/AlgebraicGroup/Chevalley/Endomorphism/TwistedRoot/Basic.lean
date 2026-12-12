@@ -32,8 +32,8 @@ which add up to a root
 (`TauCeti.DynkinType.ChevalleyDatum.pairwise_commute_rootSubgroupPoints_of_degree_pos`). The
 classes of
 type `A₁`, `A₁ × A₁` and `A₁ × A₁ × A₁` of a twisted group, which are `ρ`-orbits of roots, are
-of this kind; the classes of type `A₂` in type `²A_{2n}` are not commutative and are not treated
-here.
+of this kind; the classes of type `A₂` in type `²A_{2n}` are not commutative and are treated in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Heisenberg`.
 
 ## Main results
 
