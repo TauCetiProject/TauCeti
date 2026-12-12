@@ -139,6 +139,15 @@ theorem convolution_convIndicator_convIndicator (a : R[G])
     rw [hsingle, map_smul, LinearMap.smul_apply, convolution_compactlySupportedRep_left,
       hunit, convIndicator_single_mul, map_smul, smul_comm c]
 
+/-- At level volume one, convolution of the test functions of `a` and `b` is the test function
+of `a * b` when `b` belongs to the universal level algebra. -/
+theorem convolution_convIndicator_convIndicator_of_volume_one
+    (hμ : μ (U.toCompactOpens hU) = 1) (a : R[G])
+    {b : R[G]} (hb : b ∈ U.toSubgroup.toSubmonoid.universalLevelAlgebra R) :
+    μ.convolution (convIndicator R U hU a) (convIndicator R U hU b) =
+      convIndicator R U hU (a * b) := by
+  rw [μ.convolution_convIndicator_convIndicator a hb, hμ, one_smul]
+
 end Convolution
 
 /-- The integrated action of `a ⋆ 1_U` on a `U`-fixed vector is the group-algebra action of `a`
@@ -151,6 +160,14 @@ theorem integratedAction_convIndicator {V : Type*} [AddCommMonoid V] [Module R V
   rw [μ.integratedAction_eq_smul_heckeOp U hU ρ _
     (fun u hu y ↦ convIndicator_apply_mul_of_mem a y hu) (fun _ hu ↦ mem_stabilizer.1 (hv hu)),
     ← ρ.asAlgebraHom_apply_eq_heckeOp_convIndicator (hU := hU) a hv]
+
+/-- At level volume one, the integrated action of `a ⋆ 1_U` on a `U`-fixed vector equals the
+group-algebra action of `a`. -/
+theorem integratedAction_convIndicator_of_volume_one (hμ : μ (U.toCompactOpens hU) = 1)
+    {V : Type*} [AddCommMonoid V] [Module R V] (ρ : Representation R G V) [ρ.IsSmooth]
+    (a : R[G]) {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) :
+    μ.integratedAction ρ (convIndicator R U hU a) v = ρ.asAlgebraHom a v := by
+  rw [μ.integratedAction_convIndicator ρ a hv, hμ, one_smul]
 
 end HaarMeasureWithValues
 
