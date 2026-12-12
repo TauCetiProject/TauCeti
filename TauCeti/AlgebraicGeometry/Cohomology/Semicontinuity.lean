@@ -36,7 +36,7 @@ Let `X` be a scheme over a commutative ring `R`, covered by affine opens `U` and
 intersection, and let `M` be a quasicoherent sheaf on `X`. For a prime `p` of `R`, write
 `X_p = X ×_R κ(p)` for the fibre and `M_p` for the pullback of `M` to it. Here `H¹` is the top
 cohomology, and it commutes with every base change of `R`
-(`TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_one_pullback`), so
+(`TauCeti.AlgebraicGeometry.cohomologyBaseChangeOneLinearEquiv`), so
 `H¹(X_p, M_p) ≅ κ(p) ⊗_R H¹(X, M)`. When `H¹(X, M)` is a finite `R`-module this file deduces:
 
 * `dim_{κ(p)} H¹(X_p, M_p)` is an upper semicontinuous function of `p ∈ Spec R`;
@@ -105,7 +105,7 @@ sheaf on the fibre `Y = X ×_R κ(p)` is the dimension of the fibre `κ(p) ⊗_R
 theorem finrank_cohomology_one_pullback_eq_finrank_fiber :
     finrank p.asIdeal.ResidueField (Cohomology ((Scheme.Modules.pullback g).obj M) 1) =
       finrank p.asIdeal.ResidueField (p.asIdeal.Fiber (Cohomology M 1)) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_one_pullback H M hU hV hInter hUV
+  let e := cohomologyBaseChangeOneLinearEquiv H M hU hV hInter hUV
   exact e.finrank_eq.symm
 
 include hU hV hInter hUV H in
@@ -116,7 +116,7 @@ theorem subsingleton_cohomology_one_pullback_iff_notMem_support
     [Module.Finite R (Cohomology M 1)] :
     Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) 1) ↔
       p ∉ Module.support R (Cohomology M 1) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_one_pullback H M hU hV hInter hUV
+  let e := cohomologyBaseChangeOneLinearEquiv H M hU hV hInter hUV
   rw [Module.mem_support_iff_nontrivial_residueField_tensorProduct,
     not_nontrivial_iff_subsingleton]
   exact e.toEquiv.subsingleton_congr.symm
@@ -135,7 +135,7 @@ theorem exists_notMem_subsingleton_cohomology_one_away [Module.Finite R (Cohomol
     ((subsingleton_cohomology_one_pullback_iff_notMem_support M hU hV hInter hUV p H).mp h)
   obtain ⟨f, hf, hsub⟩ := LocalizedModule.exists_subsingleton_away (M := Cohomology M 1) p.asIdeal
   refine ⟨f, hf, ?_⟩
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_one_pullback
+  let e := cohomologyBaseChangeOneLinearEquiv
     (Y := pullback (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))))
     (IsPullback.of_hasPullback _ _) M hU hV hInter hUV

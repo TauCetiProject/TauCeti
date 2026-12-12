@@ -8,6 +8,7 @@ module
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 
+public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Comparison
 public import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Linear
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
@@ -23,13 +24,10 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
 Let `X` be a scheme over a commutative ring `R`, let `R → R'` be a flat ring map, and let
 `Y = X ×_R R'` be the base change, given as a pullback square `H` over `Spec R' ⟶ Spec R`. This
 file proves base change in degree zero for quasicoherent sheaves on a quasi-compact
-quasi-separated scheme, and in degree one on a two-affine cover, and records the structure-sheaf
-consequences:
+quasi-separated scheme and records the structure-sheaf consequences:
 
 * `H⁰(Y, g^* M) ≅ R' ⊗_R H⁰(X, M)` for flat `R → R'`, when `X` is quasi-compact and
   quasi-separated, using the canonical pullback of global sections;
-* `H¹(Y, g^* M) ≅ R' ⊗_R H¹(X, M)` for a quasicoherent `M` and an arbitrary base-ring
-  map, when `X` has a two-affine cover with affine intersection;
 * `H⁰(Y, 𝒪_Y) ≅ R' ⊗_R H⁰(X, 𝒪_X)` when `X` is quasi-compact and quasi-separated;
 * `H¹(Y, 𝒪_Y) ≅ R' ⊗_R H¹(X, 𝒪_X)` for flat `R → R'`, when `X` is quasi-separated and covered by
   two affine opens.
@@ -41,8 +39,10 @@ change, and the genus does not change either. Smooth proper curves are covered b
 opens, so this applies to them (`TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange`).
 
 The structure sheaf is written as the trivial line bundle `(InvertibleSheaf.trivial X).obj`, as for
-the genus `Scheme.genus`. The degree-one isomorphisms are stated as `Nonempty` linear
-equivalences: their construction depends on the chosen cover, and no naturality is claimed.
+the genus `Scheme.genus`. The structure-sheaf degree-one result is stated as a `Nonempty` linear
+equivalence. The degree-one coefficient equivalence uses the canonical comparison
+`TauCeti.AlgebraicGeometry.cohomologyBaseChangeOneLinearEquiv` from
+`TauCeti.AlgebraicGeometry.Cohomology.BaseChange.Comparison`.
 The degree-zero coefficient equivalence is canonical and has the expected section equation on
 `1 ⊗ x`. Coefficient comparisons use the canonical pullback `(Scheme.Modules.pullback g).obj M`.
 
@@ -64,8 +64,8 @@ Serre's vanishing theorem, before and after base change.
 * `TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_zero_trivial`,
   `TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_one_trivial`: flat base
   change for `H⁰` and `H¹` of the structure sheaf.
-* `TauCeti.AlgebraicGeometry.nonempty_linearEquiv_tensor_cohomology_one_pullback`: base change
-  for `H¹` of a quasicoherent sheaf on a two-affine cover, along any base-ring map.
+* `TauCeti.AlgebraicGeometry.cohomologyBaseChangeOneLinearEquiv` in
+  `Cohomology.BaseChange.Comparison`: canonical base change for `H¹` on a two-affine cover.
 * `TauCeti.AlgebraicGeometry.subsingleton_cohomology_one_pullback`: on such a cover, vanishing
   of `H¹` of a quasicoherent sheaf persists after any base change.
 * `TauCeti.AlgebraicGeometry.finrank_cohomology_zero_pullback_eq_of_isPullback`,
@@ -282,74 +282,9 @@ private lemma nonempty_linearEquiv_tensor_cohomology_one_structureModule [Module
     (isBaseChange_sectionsBaseChange H hUVc (.of_quasiSeparatedSpace _)
       (Scheme.Hom.preimage_inf g).symm)
 
-/-- The core coefficient comparison: base change preserves first cohomology for a quasicoherent
-sheaf on a two-affine cover with affine intersection. -/
-private lemma nonempty_linearEquiv_tensor_cohomology_one_pullback_aux
-    (M : X.Modules) [M.IsQuasicoherent]
-    (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-    (hInter : IsAffineOpen (U ⊓ V))
-    (hU' : Subsingleton (cohomologyOn ((Scheme.Modules.pullback g).obj M) 1 (g ⁻¹ᵁ U)))
-    (hV' : Subsingleton (cohomologyOn ((Scheme.Modules.pullback g).obj M) 1 (g ⁻¹ᵁ V))) :
-  Nonempty (R' ⊗[R] Cohomology M 1 ≃ₗ[R']
-      Cohomology ((Scheme.Modules.pullback g).obj M) 1) := by
-  let N := (Scheme.Modules.pullback g).obj M
-  let : ∀ W : X.Opens, Module R Γ(M, W) := fun W ↦
-    Module.compHom _ ((X.baseRingToStructurePresheaf R).app (op W)).hom
-  have : ∀ W : X.Opens, IsScalarTower R Γ(X, W) Γ(M, W) :=
-    fun _ ↦ IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  let : ∀ W' : Y.Opens, Module R' Γ(N, W') := fun W' ↦
-    Module.compHom _ ((Y.baseRingToStructurePresheaf R').app (op W')).hom
-  have : ∀ W' : Y.Opens, IsScalarTower R' Γ(Y, W') Γ(N, W') :=
-    fun _ ↦ IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  let : ∀ W' : Y.Opens, Module R Γ(N, W') := fun _ ↦ Module.compHom _ (algebraMap R R')
-  have : ∀ W' : Y.Opens, IsScalarTower R R' Γ(N, W') :=
-    fun _ ↦ IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
-  have hUV' : g ⁻¹ᵁ U ⊔ g ⁻¹ᵁ V = ⊤ := by
-    rw [← Scheme.Hom.preimage_sup, hUV, Scheme.Hom.preimage_top]
-  have hU₁ : Subsingleton (cohomologyOn M 1 U) :=
-    Scheme.Modules.subsingleton_cohomologyOn_succ_of_isAffineOpen M hU 0
-  have hV₁ : Subsingleton (cohomologyOn M 1 V) :=
-    Scheme.Modules.subsingleton_cohomologyOn_succ_of_isAffineOpen M hV 0
-  -- Over the intersection, `g ⁻¹ᵁ (U ⊓ V)` is definitionally `g ⁻¹ᵁ U ⊓ g ⁻¹ᵁ V`
-  -- (`Scheme.Hom.preimage_inf` is `rfl`), so the pullback of sections needs no transport.
-  exact nonempty_linearEquiv_tensor_cohomology_one_of_isBaseChange U V hUV M N hUV'
-    hU₁ hV₁ hU' hV' (g.pullbackSectionsBaseLinear M U H.toCommSq)
-    (g.pullbackSectionsBaseLinear M V H.toCommSq)
-    (g.pullbackSectionsBaseLinear M (U ⊓ V) H.toCommSq)
-    (fun s t ↦ (g.pullbackSectionsBaseLinear_apply M (U ⊓ V) H.toCommSq _).trans <|
-      (g.pullbackSections_mayerVietorisSectionsDifference M U V s t).trans <| congrArg _ <|
-        Prod.ext (g.pullbackSectionsBaseLinear_apply M U H.toCommSq s).symm
-          (g.pullbackSectionsBaseLinear_apply M V H.toCommSq t).symm)
-    (g.isBaseChange_pullbackSections M U H hU) (g.isBaseChange_pullbackSections M V H hV)
-    (g.isBaseChange_pullbackSections M (U ⊓ V) H hInter)
-
 end CohomologyOne
 
 include H
-
-/-- **Base change for `H¹` of a quasicoherent sheaf on a two-affine cover.** Let `X` be a
-scheme over `R`, covered by affine opens `U` and `V` whose intersection is affine. Let
-`Y = X ×_R R'` be its base change along any ring map. Then the
-first cohomology of the pullback of a quasicoherent sheaf `M` is the scalar extension of
-`H¹(X, M)` from `R` to `R'`.
-
-No flatness hypothesis is imposed on `R → R'`, and no finiteness or flatness hypothesis is
-imposed on `M`. -/
-theorem nonempty_linearEquiv_tensor_cohomology_one_pullback (M : X.Modules) [M.IsQuasicoherent]
-    {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-    (hInter : IsAffineOpen (U ⊓ V)) (hUV : U ⊔ V = ⊤) :
-    Nonempty (R' ⊗[R] Cohomology M 1 ≃ₗ[R']
-      Cohomology ((Scheme.Modules.pullback g).obj M) 1) := by
-  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
-  have hU' := hU.preimage g
-  have hV' := hV.preimage g
-  have hU₁ : Subsingleton
-      (cohomologyOn ((Scheme.Modules.pullback g).obj M) 1 (g ⁻¹ᵁ U)) :=
-    Scheme.Modules.subsingleton_cohomologyOn_succ_of_isAffineOpen _ hU' 0
-  have hV₁ : Subsingleton
-      (cohomologyOn ((Scheme.Modules.pullback g).obj M) 1 (g ⁻¹ᵁ V)) :=
-    Scheme.Modules.subsingleton_cohomologyOn_succ_of_isAffineOpen _ hV' 0
-  exact nonempty_linearEquiv_tensor_cohomology_one_pullback_aux H U V hUV M hU hV hInter hU₁ hV₁
 
 /-- **Vanishing of `H¹` persists under base change.** Let `X` be a scheme over `R` covered by
 affine opens `U` and `V` with affine intersection, and let `Y = X ×_R R'` be its base change along
@@ -359,7 +294,7 @@ theorem subsingleton_cohomology_one_pullback (M : X.Modules) [M.IsQuasicoherent]
     (hU : IsAffineOpen U) (hV : IsAffineOpen V) (hInter : IsAffineOpen (U ⊓ V))
     (hUV : U ⊔ V = ⊤) [Subsingleton (Cohomology M 1)] :
     Subsingleton (Cohomology ((Scheme.Modules.pullback g).obj M) 1) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_one_pullback H M hU hV hInter hUV
+  let e := cohomologyBaseChangeOneLinearEquiv H M hU hV hInter hUV
   exact e.symm.toEquiv.subsingleton
 
 /-- **Flat base change for `H¹(X, 𝒪_X)` on a two-affine cover.** Let `X` be a quasi-separated
@@ -499,7 +434,7 @@ theorem finrank_cohomology_one_pullback_eq_of_isPullback (M : X.Modules) [M.IsQu
     (hInter : IsAffineOpen (U ⊓ V)) (hUV : U ⊔ V = ⊤) :
     finrank K (Cohomology ((Scheme.Modules.pullback g).obj M) 1) =
       finrank k (Cohomology M 1) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_one_pullback H M hU hV hInter hUV
+  let e := cohomologyBaseChangeOneLinearEquiv H M hU hV hInter hUV
   rw [← e.finrank_eq, Module.finrank_baseChange]
 
 /-- First cohomology of a quasicoherent sheaf stays finite-dimensional under extension of the
@@ -509,7 +444,7 @@ theorem finiteDimensional_cohomology_one_pullback_of_isPullback (M : X.Modules)
     (hInter : IsAffineOpen (U ⊓ V)) (hUV : U ⊔ V = ⊤)
     [FiniteDimensional k (Cohomology M 1)] :
     FiniteDimensional K (Cohomology ((Scheme.Modules.pullback g).obj M) 1) := by
-  obtain ⟨e⟩ := nonempty_linearEquiv_tensor_cohomology_one_pullback H M hU hV hInter hUV
+  let e := cohomologyBaseChangeOneLinearEquiv H M hU hV hInter hUV
   exact Module.Finite.equiv e
 
 /-- The dimension of `H¹(X, 𝒪_X)` does not change under extension of the base field, for a

@@ -272,6 +272,35 @@ lemma cohomologyOnPullback_cohomologyOnTopIso_inv_eq_zero_iff (M : X.Modules) (n
   exact (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
     (cohomologyOnTopIso ((Scheme.Modules.pullback g).obj M) n).hom).1).symm
 
+/-- The base-linear top-open comparison carries pullback on opens to whole-scheme pullback. -/
+lemma cohomologyOnTopBaseLinearEquiv_cohomologyOnPullback
+    (M : X.Modules) (R S : Type u) [CommRing R] [CommRing S]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] (n : ℕ)
+    (x : cohomologyOn M n ⊤) :
+    cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) S n
+        (g.cohomologyOnPullback M n ⊤ x) =
+      g.cohomologyPullback M n (cohomologyOnTopBaseLinearEquiv M R n x) := by
+  exact (cohomologyOnTopBaseLinearEquiv_apply _ S n _).trans
+    ((g.cohomologyOnTopIso_hom_cohomologyOnPullback M n x).trans
+      (congrArg (g.cohomologyPullback M n)
+        (cohomologyOnTopBaseLinearEquiv_apply M R n x).symm))
+
+/-- The inverse base-linear top-open comparison sends whole-scheme pullback to
+pullback on the top open. -/
+lemma cohomologyOnPullback_cohomologyOnTopBaseLinearEquiv_symm
+    (M : X.Modules) (R S : Type u) [CommRing R] [CommRing S]
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] (n : ℕ)
+    (x : Cohomology M n) :
+    g.cohomologyOnPullback M n ⊤ ((cohomologyOnTopBaseLinearEquiv M R n).symm x) =
+      (cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) S n).symm
+        (g.cohomologyPullback M n x) := by
+  let e := cohomologyOnTopBaseLinearEquiv M R n
+  let e' := cohomologyOnTopBaseLinearEquiv ((Scheme.Modules.pullback g).obj M) S n
+  apply e'.injective
+  exact (g.cohomologyOnTopBaseLinearEquiv_cohomologyOnPullback M R S n (e.symm x)).trans
+    ((congrArg (g.cohomologyPullback M n) (e.apply_symm_apply x)).trans
+      (e'.apply_symm_apply _).symm)
+
 /-- Pullback on the cohomology of opens is natural in the coefficient module. -/
 @[reassoc]
 lemma cohomologyOnMap_comp_cohomologyOnPullback {M N : X.Modules} (α : M ⟶ N)

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -44,6 +45,8 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
 * `TensorProduct.unitTmulEquiv`: a flat module is equivalent to its unit-tensor image
   under a faithful scalar extension.
 * `TensorProduct.free_range_mk_one`: the unit-tensor image of a free module is free.
+* `TensorProduct.bijective_of_tensor_comparison`: bijectivity of a scalar-extension comparison
+  follows from agreement on unit tensors after identifying its source.
 * `TensorProduct.cancelBaseChangeRight` and `TensorProduct.cancelBaseChangeLeft`: cancelling
   a scalar-extended algebra identifies two iterated scalar extensions.
 * `LinearMap.baseChange_ker_subtype_injective_of_surjective_of_flat`: scalar extension to
@@ -70,6 +73,25 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
 public section
 
 open scoped TensorProduct
+
+/-- A linear map from a scalar extension is bijective if it agrees on unit tensors
+with a bijective map under a linear identification of its source. -/
+theorem TensorProduct.bijective_of_tensor_comparison
+    {A B E F G : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+    [AddCommMonoid E] [Module A E] [AddCommMonoid F] [Module B F]
+    [AddCommMonoid G] [Module B G]
+    (e : B ⊗[A] E ≃ₗ[B] F) (φ : F →ₗ[B] G) (ψ : B ⊗[A] E →ₗ[B] G)
+    (hψ : Function.Bijective ψ) (h : ∀ x, φ (e (1 ⊗ₜ x)) = ψ (1 ⊗ₜ x)) :
+    Function.Bijective φ := by
+  have hcomp : φ.comp e.toLinearMap = ψ := by
+    let : Module A G := Module.compHom _ (algebraMap A B)
+    have : IsScalarTower A B G := IsScalarTower.of_compHom A B G
+    apply (LinearMap.liftBaseChangeEquiv B).symm.injective
+    exact LinearMap.ext fun x ↦ by
+      simpa only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap] using h x
+  have hb : Function.Bijective (φ.comp e.toLinearMap) := hcomp.symm ▸ hψ
+  exact (Function.Bijective.of_comp_iff φ e.bijective).mp hb
 
 namespace TauCeti
 
