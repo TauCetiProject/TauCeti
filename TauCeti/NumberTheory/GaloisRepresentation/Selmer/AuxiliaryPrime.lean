@@ -88,17 +88,20 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- **Auxiliary sets.** A finite set `I` of finite places of `E` is *auxiliary* for `S` if every
 `v ∈ I` has prime norm, `v ∉ S`, `conj v ∉ S` and `conj v ∉ I`. -/
-def IsAuxiliarySet (S I : Finset (HeightOneSpectrum (𝓞 E))) : Prop :=
+def IsAuxiliarySet (S : Set (HeightOneSpectrum (𝓞 E))) (I : Finset (HeightOneSpectrum (𝓞 E))) :
+    Prop :=
   ∀ v ∈ I, v ∉ S ∧ (Nat.card (𝓞 E ⧸ v.asIdeal)).Prime ∧ v.conjPlace ∉ I ∧ v.conjPlace ∉ S
 
 /-- The defining property of an auxiliary set, as a rewrite rule. -/
-theorem isAuxiliarySet_iff {S I : Finset (HeightOneSpectrum (𝓞 E))} : IsAuxiliarySet S I ↔
+theorem isAuxiliarySet_iff {S : Set (HeightOneSpectrum (𝓞 E))}
+    {I : Finset (HeightOneSpectrum (𝓞 E))} : IsAuxiliarySet S I ↔
     ∀ v ∈ I, v ∉ S ∧ (Nat.card (𝓞 E ⧸ v.asIdeal)).Prime ∧ v.conjPlace ∉ I ∧ v.conjPlace ∉ S :=
   Iff.rfl
 
 namespace IsAuxiliarySet
 
-variable {S S' I I' : Finset (HeightOneSpectrum (𝓞 E))} {v : HeightOneSpectrum (𝓞 E)}
+variable {S S' : Set (HeightOneSpectrum (𝓞 E))} {I I' : Finset (HeightOneSpectrum (𝓞 E))}
+  {v : HeightOneSpectrum (𝓞 E)}
 
 /-- A subset of an auxiliary set is auxiliary. -/
 theorem subset (h : IsAuxiliarySet S I) (hI : I' ⊆ I) : IsAuxiliarySet S I' := fun v hv ↦
@@ -154,7 +157,7 @@ theorem insert [DecidableEq (HeightOneSpectrum (𝓞 E))] (h : IsAuxiliarySet S 
 
 /-- The empty set is auxiliary for every `S`. -/
 @[simp]
-theorem empty (S : Finset (HeightOneSpectrum (𝓞 E))) : IsAuxiliarySet S ∅ := by
+theorem empty (S : Set (HeightOneSpectrum (𝓞 E))) : IsAuxiliarySet S ∅ := by
   simp [IsAuxiliarySet]
 
 end IsAuxiliarySet
