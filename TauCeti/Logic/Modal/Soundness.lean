@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Logic.Modal.Derivability
 public import TauCeti.Logic.Modal.Semantics
+public import TauCeti.Logic.Modal.System
 
 /-!
 # Strong soundness for normal modal logic
@@ -16,9 +17,14 @@ uses the induction hypothesis at all successors, which is legitimate for
 theorems. The finite list of local premises in a derivation is then discharged
 at the original world, so the premises need only be true there.
 
+For the six classical systems, reflexivity, transitivity, symmetry and
+the Euclidean property give validity of T, 4, B and 5 respectively.
+`ModalSystem.entails_of_derives` specializes soundness to each frame class.
+
 ## References
 
-* Richard Zach, *Boxes and Diamonds*, Fall 2025, Proposition 1.16 and Theorem 3.31.
+* Richard Zach, *Boxes and Diamonds*, Fall 2025, Proposition 1.16, Corollary 2.8
+  and Theorem 3.31.
 -/
 
 public section
@@ -71,5 +77,66 @@ theorem entails_of_derives {C : (X : Type u) → (X → X → Prop) → Prop}
   intro X R hC V w hΓ
   have hs := (frameValid_iff R).mp (hp.frameValid (hAx X R hC)) V w
   exact (sat_foldr_imp R V w l φ).mp hs fun ψ hψ => hΓ ψ (hl ψ hψ)
+
+variable {R : W → W → Prop}
+
+/-- Reflexivity validates every instance of T, `□φ → φ`. -/
+theorem frameValid_of_mem_axT (hR : ∀ x, R x x) (hφ : φ ∈ axT) : FrameValid R φ := by
+  obtain ⟨ψ, rfl⟩ := mem_axT.mp hφ
+  simp only [frameValid_iff, sat_imp, sat_box]
+  exact fun _ x h => h x (hR x)
+
+/-- Transitivity validates every instance of 4, `□φ → □□φ`. -/
+theorem frameValid_of_mem_ax4 (hR : ∀ x y z, R x y → R y z → R x z)
+    (hφ : φ ∈ ax4) : FrameValid R φ := by
+  obtain ⟨ψ, rfl⟩ := mem_ax4.mp hφ
+  simp only [frameValid_iff, sat_imp, sat_box]
+  exact fun _ x h y hxy z hyz => h z (hR x y z hxy hyz)
+
+/-- Symmetry validates every instance of B, `φ → □◇φ`. -/
+theorem frameValid_of_mem_axB (hR : ∀ x y, R x y → R y x) (hφ : φ ∈ axB) :
+    FrameValid R φ := by
+  obtain ⟨ψ, rfl⟩ := mem_axB.mp hφ
+  simp only [frameValid_iff, sat_imp, sat_box, sat_dia]
+  exact fun _ x h y hxy => ⟨x, hR x y hxy, h⟩
+
+/-- The Euclidean property validates every instance of 5, `◇φ → □◇φ`. -/
+theorem frameValid_of_mem_ax5 (hR : ∀ x y z, R x y → R x z → R y z)
+    (hφ : φ ∈ ax5) : FrameValid R φ := by
+  obtain ⟨ψ, rfl⟩ := mem_ax5.mp hφ
+  simp only [frameValid_iff, sat_imp, sat_box, sat_dia]
+  rintro V x ⟨z, hxz, hz⟩ y hxy
+  exact ⟨z, hR x y z hxy hxz, hz⟩
+
+namespace ModalSystem
+
+/-- All extra axioms of a classical system are valid on each frame in its class.
+The variable type and world type may both be empty. -/
+theorem frameValid_of_mem_axioms (L : ModalSystem) (hR : L.frameClass W R)
+    (hφ : φ ∈ L.axioms) : FrameValid R φ := by
+  cases L with
+  | K => simp at hφ
+  | T => exact frameValid_of_mem_axT ((frameClass_T W R).mp hR) (by simpa using hφ)
+  | K4 => exact frameValid_of_mem_ax4 ((frameClass_K4 W R).mp hR) (by simpa using hφ)
+  | S4 =>
+    obtain ⟨hr, ht⟩ := (frameClass_S4 W R).mp hR
+    rw [axioms_S4, Set.mem_union] at hφ
+    exact hφ.elim (frameValid_of_mem_axT hr) (frameValid_of_mem_ax4 ht)
+  | KTB =>
+    obtain ⟨hr, hs⟩ := (frameClass_KTB W R).mp hR
+    rw [axioms_KTB, Set.mem_union] at hφ
+    exact hφ.elim (frameValid_of_mem_axT hr) (frameValid_of_mem_axB hs)
+  | S5 =>
+    have he := (frameClass_S5 W R).mp hR
+    rw [axioms_S5, Set.mem_union] at hφ
+    exact hφ.elim (frameValid_of_mem_axT he.refl)
+      (frameValid_of_mem_ax5 fun _ _ _ hxy hxz => he.trans (he.symm hxy) hxz)
+
+/-- Strong soundness of K, T, K4, S4, KTB and S5 for local consequence. -/
+theorem entails_of_derives (L : ModalSystem) (h : Derives L.axioms Γ φ) :
+    Entails L.frameClass Γ φ :=
+  Modal.entails_of_derives (fun _ _ hR _ => L.frameValid_of_mem_axioms hR) h
+
+end ModalSystem
 
 end TauCeti.Modal
