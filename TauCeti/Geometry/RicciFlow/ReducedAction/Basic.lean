@@ -133,7 +133,7 @@ variable (I g) in
 with scalar potential weighted by twice square time. -/
 theorem regularizedReducedAction_eq_movingMetricAction (T : ℝ) (α : ℝ → M) (a b : ℝ) :
     regularizedReducedAction I g T α a b =
-      movingMetricAction I (fun s ↦ (g (T - s ^ 2)).ofLE (by norm_num))
+      movingMetricAction I (fun s ↦ (g (T - s ^ 2)).ofLE (m := 1) (by norm_num))
         (fun s x ↦ 2 * s ^ 2 * (g (T - s ^ 2)).scalarCurvature x) α a b := by
   simp only [regularizedReducedAction_def, movingMetricAction_def,
     ContMDiffRiemannianMetric.ofLE_inner]
@@ -163,25 +163,42 @@ theorem regularizedReducedEulerCovector_apply {T : ℝ} {γ : ℝ → M} (s : �
   rfl
 
 /-- Square-time pullback preserves the metric and scalar-potential regularity along the path. -/
-private theorem regularized_family_regularity {s T : ℝ}
+private theorem regularized_family_regularity {u s T : ℝ}
     (hg : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        p.2 ((g p.1).inner p.2)) (T - s ^ 2, F 0 s))
+        p.2 ((g p.1).inner p.2)) (T - s ^ 2, F u s))
     (hR : ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
-      (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F 0 s)) :
+      (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F u s)) :
     ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        p.2 ((g (T - p.1 ^ 2)).inner p.2)) (s, F 0 s) ∧
+        p.2 ((g (T - p.1 ^ 2)).inner p.2)) (s, F u s) ∧
     ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
-      (fun p : ℝ × M ↦ 2 * p.1 ^ 2 * (g (T - p.1 ^ 2)).scalarCurvature p.2) (s, F 0 s) := by
+      (fun p : ℝ × M ↦ 2 * p.1 ^ 2 * (g (T - p.1 ^ 2)).scalarCurvature p.2) (s, F u s) := by
   have htime : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) 1
       (fun p : ℝ × M ↦ (T - p.1 ^ 2, p.2)) :=
     (contMDiff_const.sub (contMDiff_fst.pow 2)).prodMk contMDiff_snd
-  exact ⟨hg.comp (s, F 0 s) (htime (s, F 0 s)),
+  exact ⟨hg.comp (s, F u s) (htime (s, F u s)),
     (contMDiffAt_const.mul (contMDiffAt_fst.pow 2)).mul
-      (hR.comp (s, F 0 s) (htime (s, F 0 s)))⟩
+      (hR.comp (s, F u s) (htime (s, F u s)))⟩
+
+/-- The square-time action density is jointly `C¹` at a variation point. -/
+theorem contDiffAt_regularizedReducedAction_density {u s T : ℝ}
+    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (u, s))
+    (hg : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        p.2 ((g p.1).inner p.2)) (T - s ^ 2, F u s))
+    (hR : ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
+      (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F u s)) :
+    ContDiffAt ℝ 1 (fun z : ℝ × ℝ ↦ (g (T - z.2 ^ 2)).inner (F z.1 z.2)
+      (curveVelocity I (F z.1) z.2) (curveVelocity I (F z.1) z.2) / 2 +
+      2 * z.2 ^ 2 * (g (T - z.2 ^ 2)).scalarCurvature (F z.1 z.2)) (u, s) := by
+  obtain ⟨hG, hU⟩ := regularized_family_regularity hg hR
+  exact contDiffAt_movingMetricAction_density
+    (g := fun t ↦ g (T - t ^ 2))
+    (U := fun t x ↦ 2 * t ^ 2 * (g (T - t ^ 2)).scalarCurvature x) hF hG hU
 
 /-- Lowering the metric's regularity preserves its acceleration pairing; the square-time
 potential differential has its expected scalar factor. -/
@@ -408,7 +425,7 @@ theorem hasDerivAt_regularizedReducedAction {a b T : ℝ}
     (hR : ∀ s ∈ uIcc a b,
       ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
         (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F 0 s))
-    (hflow : ∀ s ∈ uIcc a b,
+    (hflow : ∀ s ∈ uIoo a b,
       HasDerivAt (fun r ↦ (g r).inner (F 0 s) (variationField I F s)
         (curveVelocity I (F 0) s))
         (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
@@ -422,8 +439,41 @@ theorem hasDerivAt_regularizedReducedAction {a b T : ℝ}
           regularizedReducedEulerCovector I g T (F 0) s (variationField I F s)) 0 := by
   refine (hasDerivAt_regularizedReducedAction_metricPairing hF hg hR).congr_deriv ?_
   congr 1
-  exact intervalIntegral.integral_congr fun s hs ↦
+  exact intervalIntegral.integral_congr_uIoo fun s hs ↦
     regularizedReducedMetricEulerPairing_eq_regularizedReducedEulerCovector _ (hflow s hs)
+
+/-- Under the contracted forward Ricci equation and vanishing Euler covector on the interior,
+the fixed-interval variation is the terminal momentum pairing minus the initial one.
+Each pairs the central curve's momentum with the variation field at that endpoint. -/
+theorem hasDerivAt_regularizedReducedAction_of_eulerCovector_eq_zero {a b T : ℝ}
+    (hF : ∀ s ∈ uIcc a b,
+      ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, s))
+    (hg : ∀ s ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
+        (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+          p.2 ((g p.1).inner p.2)) (T - s ^ 2, F 0 s))
+    (hR : ∀ s ∈ uIcc a b,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
+        (fun p : ℝ × M ↦ (g p.1).scalarCurvature p.2) (T - s ^ 2, F 0 s))
+    (hflow : ∀ s ∈ uIoo a b,
+      HasDerivAt (fun r ↦ (g r).inner (F 0 s) (variationField I F s)
+        (curveVelocity I (F 0) s))
+        (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
+          ⟨(g (T - s ^ 2)).toRiemannianMetric⟩;
+          (leviCivitaConnection I M).ricciTensor (F 0 s) (variationField I F s)
+            (curveVelocity I (F 0) s))) (T - s ^ 2))
+    (hEuler : ∀ s ∈ uIoo a b, regularizedReducedEulerCovector I g T (F 0) s = 0) :
+    HasDerivAt (fun u ↦ regularizedReducedAction I g T (F u) a b)
+      ((g (T - b ^ 2)).inner (F 0 b) (variationField I F b) (curveVelocity I (F 0) b) -
+        (g (T - a ^ 2)).inner (F 0 a) (variationField I F a) (curveVelocity I (F 0) a)) 0 := by
+  have h := hasDerivAt_regularizedReducedAction hF hg hR hflow
+  have hzero : (∫ s in a..b, regularizedReducedEulerCovector I g T (F 0) s
+      (variationField I F s)) = 0 := by
+    refine (intervalIntegral.integral_congr_uIoo (g := fun _ ↦ (0 : ℝ)) fun s hs ↦ ?_).trans
+      intervalIntegral.integral_zero
+    rw [hEuler s hs, LinearMap.zero_apply]
+  simpa only [hzero, sub_zero] using h
 
 /-- The intrinsic reduced Euler pairing with a variation field is continuous along the
 central slice under the contracted Ricci identity. -/
@@ -548,7 +598,7 @@ theorem IsFixedEndpointVariation.hasDerivAt_regularizedReducedAction {a b T : �
       (-∫ s in a..b,
           regularizedReducedEulerCovector I g T (F 0) s (variationField I F s)) 0 := by
   refine (TauCeti.Manifold.hasDerivAt_regularizedReducedAction
-    hF.contMDiffAt hg hR hflow).congr_deriv ?_
+    hF.contMDiffAt hg hR (fun s hs ↦ hflow s (uIoo_subset_uIcc_self hs))).congr_deriv ?_
   rw [hF.variationField_left_eq_zero, hF.variationField_right_eq_zero]
   simp only [map_zero, zero_apply, sub_self, zero_sub]
 
@@ -603,7 +653,8 @@ theorem hasDerivAt_backwardReducedAction_comp_sqrt {a b T : ℝ}
         (g (T - a ^ 2)).inner (F 0 a) (variationField I F a) (curveVelocity I (F 0) a) -
         ∫ s in a..b,
           regularizedReducedEulerCovector I g T (F 0) s (variationField I F s)) 0 := by
-  apply (hasDerivAt_regularizedReducedAction hF hg hR hflow).congr_of_eventuallyEq
+  apply (hasDerivAt_regularizedReducedAction hF hg hR
+    (fun s hs ↦ hflow s (uIoo_subset_uIcc_self hs))).congr_of_eventuallyEq
   exact eventuallyEq_backwardReducedAction_comp_sqrt ha hab
     (fun s hs ↦ (hF s hs).of_le (by norm_num))
 

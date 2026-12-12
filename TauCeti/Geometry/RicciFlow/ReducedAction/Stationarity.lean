@@ -228,7 +228,7 @@ include hg hR in
 action. This implication permits manifolds with boundary. -/
 theorem isRegularizedReducedActionStationary_of_regularizedReducedEulerCovector_eq_zero
     (hflowV : ∀ {F : ℝ → ℝ → M}, F 0 = γ → IsFixedEndpointVariation I n F a b →
-      ∀ s ∈ uIcc a b,
+      ∀ s ∈ uIoo a b,
         HasDerivAt (fun r ↦ (g r).inner (F 0 s) (variationField I F s)
           (curveVelocity I (F 0) s))
           (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
@@ -241,14 +241,10 @@ theorem isRegularizedReducedActionStationary_of_regularizedReducedEulerCovector_
   refine ⟨hγ, fun {F} hF0 hF ↦ ?_⟩
   subst hF0
   have hpair := hflowV rfl hF
-  refine ((hF.of_le (WithTop.coe_le_coe.mpr hn)).hasDerivAt_regularizedReducedAction
-    hg hR hpair).congr_deriv ?_
-  have hz : (∫ s in a..b, regularizedReducedEulerCovector I g T (F 0) s
-      (variationField I F s)) = 0 := by
-    refine (intervalIntegral.integral_congr_uIoo (g := fun _ ↦ (0 : ℝ)) fun s hs ↦ ?_).trans
-      intervalIntegral.integral_zero
-    rw [hEL s hs, LinearMap.zero_apply]
-  simpa only [neg_eq_zero] using hz
+  have h := hasDerivAt_regularizedReducedAction_of_eulerCovector_eq_zero
+    (hF.of_le (WithTop.coe_le_coe.mpr hn)).contMDiffAt hg hR hpair hEL
+  simpa only [hF.variationField_left_eq_zero, hF.variationField_right_eq_zero,
+    map_zero, zero_apply, sub_self] using h
 
 include hg hR hflow in
 /-- Under joint `C¹` regularity and the all-direction contracted Ricci identity on a boundaryless
@@ -263,7 +259,7 @@ theorem isRegularizedReducedActionStationary_iff_regularizedReducedEulerCovector
     isRegularizedReducedActionStationary_of_regularizedReducedEulerCovector_eq_zero hg hR
       (fun {F} hF0 _ s hs ↦ by
         subst γ
-        exact hflow s hs (variationField I F s)) hn hγ⟩
+        exact hflow s (uIoo_subset_uIcc_self hs) (variationField I F s)) hn hγ⟩
 
 /-- For nonnegative ordered square times, stationarity of the regularized action is equivalent
 to stationarity of the actual backward action along the square-root-reparametrized variations.

@@ -350,4 +350,13 @@ theorem intervalIntegral_eq_integral_unitInterval {G : Type*} [NormedAddCommGrou
   rw [intervalIntegral.integral_of_le zero_le_one, ← integral_Icc_eq_integral_Ioc,
     ← integral_subtype measurableSet_Icc]
 
+/-- Signed affine substitution from the unit interval, including reversed and equal limits. -/
+theorem intervalIntegral_eq_smul_integral_unitInterval {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (f : ℝ → G) (a b : ℝ) :
+    (∫ t in a..b, f t) = (b - a) • ∫ t : I, f (a + (t : ℝ) • (b - a)) := by
+  have h := intervalIntegral.smul_integral_comp_add_mul f (a := 0) (b := 1) (b - a) a
+  rw [mul_zero, add_zero, mul_one, add_sub_cancel] at h
+  rw [← h, intervalIntegral_eq_integral_unitInterval]
+  simp only [smul_eq_mul, mul_comm]
+
 end TauCeti

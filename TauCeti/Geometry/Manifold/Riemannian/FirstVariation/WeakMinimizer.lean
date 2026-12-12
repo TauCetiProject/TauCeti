@@ -66,8 +66,8 @@ theorem isQuadraticActionMinimizerOn_chartMetric
       MapsTo v (Icc a b) (extChartAt I x₀).target →
       v a = extChartAt I x₀ (γ a) → v b = extChartAt I x₀ (γ b) →
       (∀ s ∈ Icc a b, v s = v a + ∫ r in a..s, z r) →
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b ≤
-        movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U
+      movingMetricAction I (fun t ↦ (g t).ofLE (m := 1) (by norm_num)) U γ a b ≤
+        movingMetricAction I (fun t ↦ (g t).ofLE (m := 1) (by norm_num)) U
           ((extChartAt I x₀).symm ∘ v) a b) :
     IsQuadraticActionMinimizerOn
       (fun z : ℝ × E ↦ (g z.1).toNondegenerateMetric.chartMetric x₀ z.2)
@@ -128,8 +128,8 @@ theorem contMDiffOn_of_minimizing_movingMetricAction_in_chart
       MapsTo v (Icc a b) (extChartAt I x₀).target →
       v a = extChartAt I x₀ (γ a) → v b = extChartAt I x₀ (γ b) →
       (∀ s ∈ Icc a b, v s = v a + ∫ r in a..s, z r) →
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b ≤
-        movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U
+      movingMetricAction I (fun t ↦ (g t).ofLE (m := 1) (by norm_num)) U γ a b ≤
+        movingMetricAction I (fun t ↦ (g t).ofLE (m := 1) (by norm_num)) U
           ((extChartAt I x₀).symm ∘ v) a b) :
     ContMDiffOn 𝓘(ℝ) I ∞ γ (Icc a b) := by
   by_cases hab : a < b
