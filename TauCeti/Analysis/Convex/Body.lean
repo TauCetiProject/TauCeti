@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Body
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
@@ -17,6 +18,7 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Constructions on convex bodies
@@ -37,7 +39,8 @@ The closed unit ball `ConvexBody.closedUnitBall E` has dilates given by closed b
 closed unit ball with lengths of lattice vectors.
 
 For the Hausdorff metric on convex bodies, the Minkowski sum with a fixed body is `1`-Lipschitz
-(`ConvexBody.lipschitzWith_add_right`, `ConvexBody.lipschitzWith_add_left`). In a real normed
+(`ConvexBody.lipschitzWith_add_right`, `ConvexBody.lipschitzWith_add_left`), and the image under
+a continuous linear map `f` is `‖f‖₊`-Lipschitz (`ConvexBody.lipschitzWith_map`). In a real normed
 space, a point outside a convex body `K` lies outside every body close to `K`
 (`ConvexBody.eventually_notMem_of_notMem`), and an interior point of `K` lies in every body close
 to `K` (`ConvexBody.eventually_mem_of_mem_interior`, by separating the point from a body that
@@ -200,6 +203,15 @@ Hausdorff metric. -/
 theorem lipschitzWith_add_left [SeminormedAddCommGroup V] [NormedSpace ℝ V] (B : ConvexBody V) :
     LipschitzWith 1 fun K : ConvexBody V ↦ B + K := by
   simpa only [add_comm B] using lipschitzWith_add_right B
+
+/-- The image under a continuous linear map `f` is `‖f‖₊`-Lipschitz for the Hausdorff metric:
+`edist (K.map f) (L.map f) ≤ ‖f‖₊ * edist K L`. -/
+theorem lipschitzWith_map {W : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    [SeminormedAddCommGroup W] [NormedSpace ℝ W] (f : V →L[ℝ] W) :
+    LipschitzWith ‖f‖₊ (map f) := by
+  intro K L
+  rw [← hausdorffEDist_coe, ← hausdorffEDist_coe, coe_map, coe_map]
+  exact f.lipschitzWith.hausdorffEDist_image_le_of_nonempty K.nonempty L.nonempty
 
 variable [NormedAddCommGroup V] [NormedSpace ℝ V]
 
