@@ -186,7 +186,7 @@ private theorem volume_zero_of_nonneg {k : ℕ} {ψ : ℕ → ℝ} (hψ : ∀ q,
     apply ne_top_of_le_ne_top H (tsum_le_tsum fun q ↦ ?_)
     rw [MeasureTheory.volume_pi_pi]
     simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    apply (pow_le_pow_left' (volume_intervals_le ψ q) k).trans_eq
+    apply (pow_le_pow_left (volume_intervals_le ψ q) k).trans_eq
     rw [← ENNReal.ofReal_pow (by positivity [hψ q]), ← mul_pow]
     congr 2
     ring
