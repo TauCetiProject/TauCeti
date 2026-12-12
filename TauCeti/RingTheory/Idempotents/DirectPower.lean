@@ -73,7 +73,7 @@ theorem mul_eq_self_of_mul_eq_ite (a : ι) : f * t a = t a := by
 
 include hg htg hgt in
 /-- Each `gₐ` lies in `eA`. -/
-theorem mul_eq_self_of_eq_sum_mul (a : ι) : e * g a = g a := by
+theorem mul_eq_self_of_sum_mul_eq (a : ι) : e * g a = g a := by
   rw [← hgt, Finset.sum_mul]
   simp only [mul_assoc, htg, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hg]
 
@@ -129,7 +129,7 @@ def smulTopPiLinearEquiv :
   map_add' x x' := funext fun a => Subtype.ext (smul_add _ _ _)
   map_smul' c x := funext fun a => Subtype.ext (smul_comm _ _ _)
   invFun y := ⟨∑ a, g a • (y a : M), Submodule.sum_mem _ fun a _ =>
-    smul_mem_smul_top_of_mul_eq_self (mul_eq_self_of_eq_sum_mul hg htg hgt a) _⟩
+    smul_mem_smul_top_of_mul_eq_self (mul_eq_self_of_sum_mul_eq hg htg hgt a) _⟩
   left_inv x := by
     ext
     simp only [smul_smul, ← Finset.sum_smul, hgt,
