@@ -215,7 +215,9 @@ theorem isLeast_add_and_isGreatest_add_support_mul
       have hsum : a.toAdd + b.toAdd = l₁ + l₂ := by
         simpa [toAdd_mul] using congrArg toAdd hab
       have ha' : a.toAdd = l₁ := hle _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hsum
-      exact ⟨toAdd.injective (by simpa using ha'), toAdd.injective (by simp; omega)⟩
+      have hb' : b.toAdd = l₂ := by omega
+      exact ⟨toAdd.injective (ha'.trans (toAdd_ofAdd l₁).symm),
+        toAdd.injective (hb'.trans (toAdd_ofAdd l₂).symm)⟩
     rw [mem_toAdd_image_support_iff, ofAdd_add, coeff_mul_mul_of_uniqueMul huniq]
     exact mul_ne_zero (mem_toAdd_image_support_iff.mp h₁)
       ((smul_ne_zero_iff_ne _).mpr (mem_toAdd_image_support_iff.mp h₂))

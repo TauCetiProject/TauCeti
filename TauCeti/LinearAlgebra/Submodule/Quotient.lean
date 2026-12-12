@@ -68,10 +68,9 @@ For cyclic left modules `R ⧸ R p` of a noncommutative ring, a linear map out o
 determined by the image of the class of `1` (`Submodule.map_mk_eq_mk_mul`). An isomorphism
 `R ⧸ R p ≃ R ⧸ R q` sending the class of `1` to the class of `a`, together with a relation
 `p * a = b * q` for a right regular `q`, induces `R ⧸ R b ≃ R ⧸ R a` by right multiplication by
-`q` (`Submodule.quotientSpanEquivOfMulEq`). In a Dedekind-finite ring, `R ⧸ R r` is trivial
-exactly when `r` is a unit (`Submodule.subsingleton_quotient_span_singleton_iff`). Over a
-nontrivial ring without zero divisors, the free cyclic module `R ⧸ R 0` is isomorphic to
-`R ⧸ R q` only for `q = 0` (`Submodule.eq_zero_of_quotient_span_zero_equiv`).
+`q` (`Submodule.quotientSpanEquivOfMulEq`). Over a nontrivial ring without zero divisors, the free
+cyclic module `R ⧸ R 0` is isomorphic to `R ⧸ R q` only for `q = 0`
+(`Submodule.eq_zero_of_quotient_span_zero_equiv`).
 -/
 
 public section
@@ -263,7 +262,9 @@ private theorem ker_mkQ_comp_mulRight {p q a b : R} (hq : IsRightRegular q)
   have hy_mem : y ∈ Ideal.span {p} := by
     simpa [Quotient.mk_eq_zero] using hy0
   obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy_mem
-  exact ⟨c, hq (show c * b * q = x * q by rw [mul_assoc, ← hpq, ← mul_assoc]; exact hy)⟩
+  have hcbq : c * b * q = x * q := by rw [mul_assoc, ← hpq, ← mul_assoc, hy]
+  -- `IsRightRegular q` unfolds to `Function.Injective (· * q)`.
+  exact ⟨c, hq hcbq⟩
 
 /-- Let `e : R ⧸ R p ≃ R ⧸ R q` send the class of `1` to the class of `a`, and let
 `p * a = b * q` with `q` right regular. Right multiplication by `q` induces an isomorphism
@@ -282,17 +283,7 @@ theorem quotientSpanEquivOfMulEq_mk {p q a b : R} (hq : IsRightRegular q)
     (hpq : p * a = b * q) (e : (R ⧸ Ideal.span {p}) ≃ₗ[R] (R ⧸ Ideal.span {q}))
     (he : e (Quotient.mk 1) = Quotient.mk a) (x : R) :
     quotientSpanEquivOfMulEq hq hpq e he (Quotient.mk x) = Quotient.mk (x * q) := by
-  rw [quotientSpanEquivOfMulEq, LinearEquiv.trans_apply, quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, mkQ_apply,
-    LinearMap.mulRight_apply]
-
-/-- In a Dedekind-finite ring, the cyclic module `R ⧸ R r` is trivial exactly when `r` is a
-unit. -/
-theorem subsingleton_quotient_span_singleton_iff [IsDedekindFiniteMonoid R] {r : R} :
-    Subsingleton (R ⧸ Ideal.span {r}) ↔ IsUnit r := by
-  rw [Quotient.subsingleton_iff, Ideal.eq_top_iff_one, Ideal.mem_span_singleton']
-  exact ⟨fun ⟨q, hq⟩ ↦ IsUnit.of_mul_eq_one_right q hq,
-    fun ⟨u, hu⟩ ↦ ⟨↑u⁻¹, by rw [← hu, Units.inv_mul]⟩⟩
+  simp [quotientSpanEquivOfMulEq]
 
 /-- Over a nontrivial ring without zero divisors, the free cyclic module `R ⧸ R 0` is
 isomorphic to the cyclic module `R ⧸ R q` only when `q = 0`. -/

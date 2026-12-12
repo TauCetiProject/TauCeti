@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Convex.Sequence.Rationality
+import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
 /-!
 # Newton faces of skew Laurent operators
@@ -562,14 +563,15 @@ theorem sum_newtonSlopes {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P 
     (P.newtonSlopes v).sum =
       (v (P.coeff (ofAdd (sSup (toAdd '' (P.support : Set (Multiplicative ℤ))))))).untop₀ -
         (v (P.coeff (ofAdd (sInf (toAdd '' (P.support : Set (Multiplicative ℤ))))))).untop₀ := by
-  rw [newtonSlopes, Polynomial.sum_newtonSlopes _ v (fun _ hx ↦ v.top_iff.mp hx),
-    Polynomial.leadingCoeff, Polynomial.trailingCoeff, natDegree_shiftToPolynomial hP,
-    natTrailingDegree_shiftToPolynomial hP, coeff_shiftToPolynomial,
-    coeff_shiftToPolynomial, Nat.cast_zero, add_zero]
   obtain ⟨hl, hu⟩ := isLeast_csInf_and_isGreatest_csSup_support hP
-  have hle := hl.2 hu.1
-  rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu,
-    Int.toNat_of_nonneg (sub_nonneg.mpr hle), add_sub_cancel]
+  have hadd : sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) + P.supportWidth =
+      sSup (toAdd '' (P.support : Set (Multiplicative ℤ))) := by
+    have := hl.2 hu.1
+    rw [supportWidth_eq_of_isLeast_of_isGreatest hl hu]
+    omega
+  rw [newtonSlopes, Polynomial.sum_newtonSlopes _ v (fun _ hx ↦ v.top_iff.mp hx)]
+  simp [Polynomial.leadingCoeff, Polynomial.trailingCoeff, natDegree_shiftToPolynomial hP,
+    natTrailingDegree_shiftToPolynomial hP, coeff_shiftToPolynomial, hadd]
 
 /-- If every nonzero coefficient of a skew Laurent operator has integer valuation, every Newton
 slope is rational with denominator dividing its multiplicity. -/
@@ -728,16 +730,16 @@ private theorem newtonSlopes_eq_of_quotient_equiv_aux :
     intro P Q hP hQ hQn e
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · have hQu := isUnit_iff_ne_zero_and_supportWidth_eq_zero.mpr ⟨hQ, hQn⟩
-      have := Submodule.subsingleton_quotient_span_singleton_iff.mpr hQu
-      rw [newtonSlopes_eq_zero_of_isUnit hQu, newtonSlopes_eq_zero_of_isUnit
-        (Submodule.subsingleton_quotient_span_singleton_iff.mp e.toEquiv.subsingleton)]
+      have := Submodule.subsingleton_quotient_span_singleton_of_isUnit hQu
+      have hPu := Submodule.subsingleton_quotient_span_singleton_iff.mp e.toEquiv.subsingleton
+      simp [hQu, hPu]
     · obtain ⟨u, A, B, hA0, hB0, hAn, hPQ, ⟨heBA⟩⟩ :=
         exists_mul_eq_and_supportWidth_lt hn hP hQ hQn e
-      have hmul := congrArg (·.newtonSlopes v) hPQ
-      rw [newtonSlopes_mul hv hP hA0, newtonSlopes_mul hv hB0 (mul_ne_zero u.ne_zero hQ),
-        ih A.supportWidth hAn hB0 hA0 rfl heBA, add_comm (A.newtonSlopes v),
-        newtonSlopes_mul_left_of_isUnit hv u.isUnit] at hmul
-      exact add_right_cancel hmul
+      have hBA := ih A.supportWidth hAn hB0 hA0 rfl heBA
+      have hmul : P.newtonSlopes v + A.newtonSlopes v = A.newtonSlopes v + Q.newtonSlopes v := by
+        simpa [newtonSlopes_mul hv hP hA0, newtonSlopes_mul hv hB0 (mul_ne_zero u.ne_zero hQ),
+          hBA, newtonSlopes_mul_left_of_isUnit hv u.isUnit] using congrArg (·.newtonSlopes v) hPQ
+      exact add_right_cancel (hmul.trans (add_comm _ _))
 
 include hv in
 /-- Isomorphic cyclic skew Laurent modules `D ⧸ D P` and `D ⧸ D Q` have the same Newton slopes

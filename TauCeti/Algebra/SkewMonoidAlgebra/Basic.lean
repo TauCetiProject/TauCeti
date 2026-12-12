@@ -54,7 +54,7 @@ theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G
   obtain ⟨a, rfl⟩ := ha
   obtain ⟨c, rfl⟩ := hc
   refine ⟨⟨single a.val c.val, single a⁻¹.val (a⁻¹.val • c⁻¹.val), ?_, ?_⟩, rfl⟩
-  · rw [single_mul_single, smul_smul, Units.mul_inv, one_smul, Units.mul_inv, one_def]
-  · rw [single_mul_single, ← smul_mul', Units.inv_mul, Units.inv_mul, smul_one, one_def]
+  · simp [single_mul_single, smul_smul]
+  · simp [single_mul_single, ← smul_mul']
 
 end SkewMonoidAlgebra
