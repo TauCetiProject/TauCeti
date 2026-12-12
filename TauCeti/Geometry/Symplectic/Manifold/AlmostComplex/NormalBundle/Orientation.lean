@@ -35,6 +35,11 @@ particular the orthogonal splitting of a Riemannian metric
 (`TauCeti.SmoothEmbedding.tangentProdNormalEquiv`) has this property for every metric, without
 asking `J` to be orthogonal
 (`TauCeti.SmoothEmbedding.map_tangentProdNormalEquiv_prod_orientation_of_isPseudoholomorphicAt`).
+When the tangent spaces of `f` are `J`-invariant, the normal bundle is a complex vector bundle
+(`TauCeti.SmoothEmbedding.normalComplexStructure`), and the same splitting carries the complex
+orientation of `T_x M` followed by the complex orientation of this bundle, the orientation that
+the Euler class of a complex bundle uses, to the complex orientation of `T_{f x} N`
+(`TauCeti.SmoothEmbedding.map_prod_normalComplexStructure_orientation_of_isPseudoholomorphicAt`).
 
 For an embedded pseudoholomorphic curve in an almost complex four-manifold, the derivative along
 the zero section of a tube around the curve, whose fibre derivative lifts the normal projection, is
@@ -55,6 +60,10 @@ The linear algebra is `TauCeti.AlmostComplexStructure.map_prod_orientation_of_ke
   target.
 * `TauCeti.SmoothEmbedding.map_tangentProdNormalEquiv_prod_orientation_of_isPseudoholomorphicAt`:
   the same for the orthogonal splitting of any Riemannian metric.
+* `TauCeti.SmoothEmbedding.map_prod_normalComplexStructure_orientation_of_isPseudoholomorphicAt`:
+  when the tangent spaces of `f` are `J`-invariant, the same splitting carries the product of the
+  complex orientation of the curve and the complex orientation of the normal bundle
+  `TauCeti.SmoothEmbedding.normalComplexStructure` to the complex orientation of the target.
 
 ## References
 
