@@ -83,8 +83,11 @@ private theorem HasWeakFDerivOn.exists_contDiffOn_one_ae_eq_ball
     have := mem_ball.1 hy
     linarith [hsmall n]
   have hsub : closedBall x (r / 2) ⊆ ball x r := closedBall_subset_ball (half_lt_self hr)
-  have hunif : TendstoUniformlyOn f' ((ball x r).indicator U) atTop (ball x (r / 2)) :=
-    ContDiffBump.tendstoUniformlyOn_convolution_indicator_ball hr hUc hphi
+  have hunif : TendstoUniformlyOn f' ((ball x r).indicator U) atTop (ball x (r / 2)) := by
+    simp only [f', convolution_flip]
+    exact (ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn hphi isOpen_ball
+      (isCompact_closedBall x (r / 2)) hsub
+      (hUc.congr fun z hz => indicator_of_mem hz U)).mono ball_subset_closedBall
   -- Almost everywhere convergence of the values supplies a single anchor point.
   have hae : ∀ᵐ y ∂mu, Tendsto (fun n => f n y) atTop (𝓝 ((ball x r).indicator u y)) := by
     simp only [f, convolution_flip]

@@ -234,14 +234,16 @@ private theorem hasWeakLineDerivOn_norm_posPartAbove_sq_of_isCompact_closure (hk
     (memLp_one_iff_integrable.1 ((ContinuousLinearMap.id ℝ (StrongDual ℝ V₀)).memLp_of_bilin 1
       hU' (π.comp_memLp' hPU))).const_mul 2
   have hWμ : μ (W : Set E) < ⊤ := (measure_mono subset_closure).trans_lt hWc.measure_lt_top
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc Ω.isOpen hWΩ
   set g : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U
   set g' : ℕ → E → StrongDual ℝ V₀ := fun n ↦
     (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U'
   -- Each mollified family satisfies the chain rule classically on `W`.
   have hweak (n : ℕ) : HasWeakLineDerivOn μ W (fun y ↦ ‖Lp.posPartAbove hk (ι (g n y))‖ ^ 2)
       (fun y ↦ 2 * g' n y (π (P (g n y)))) v :=
-    hasWeakLineDerivOn_norm_posPartAbove_sq_convolution hk hP hιP hind hUloc hU'loc (hsupp n)
+    hasWeakLineDerivOn_norm_posPartAbove_sq_convolution hk hP hιP hind hUloc hU'loc
+      (fun x hx ↦ hsupp n x (subset_closure hx))
       fun x _ ↦ retraction_posPartAbove_convolution_eq hk hP hPb hιP hPj hUloc hUj (φ n) x
   -- The mollifications converge in `L²`, and by Vitali so do their truncations.
   have hgLp (n : ℕ) : normedBumpLp ENNReal.ofNat_ne_top (φ n) μ (hU.toLp U) =ᵐ[μ] g n :=

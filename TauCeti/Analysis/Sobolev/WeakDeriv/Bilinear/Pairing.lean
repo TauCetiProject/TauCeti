@@ -340,7 +340,8 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   intro O hOc hOΩ
   have hOΩ' : (O : Set ℝ) ⊆ Ω := subset_closure.trans hOΩ
   have hOfin : volume (O : Set ℝ) < ∞ := (measure_mono subset_closure).trans_lt hOc.measure_lt_top
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc hOΩ
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc Ω.isOpen hOΩ
   have hval : Tendsto (fun n ↦ ∫⁻ t in O, ‖⟪ι (u t), ι (((φ n).normed volume ⋆[lsmul ℝ ℝ, volume]
       (Ω : Set ℝ).indicator w) t)⟫_ℝ - ⟪ι (u t), ι (w t)⟫_ℝ‖ₑ) atTop (𝓝 0) := by
     simpa only [comp_apply, gelfandDual_apply] using
@@ -349,7 +350,7 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub
     (hlim.mono_set hOΩ').locallyIntegrableOn (hlim'.mono_set hOΩ').locallyIntegrableOn
     (fun n ↦ hasWeakLineDerivOn_inner_convolution (hu.mono hOΩ') hind hWl hD'l
-      (hGm.locallyIntegrable le_rfl) (φ n) (hsupp n)) hval
+      (hGm.locallyIntegrable le_rfl) (φ n) (fun x hx ↦ hsupp n x (subset_closure hx))) hval
     (tendsto_setLIntegral_enorm_deriv_sub hq hOfin hOΩ' hφ huL hιu hwL hd hd' hg hx hκ hwx hk)
 
 end TauCeti

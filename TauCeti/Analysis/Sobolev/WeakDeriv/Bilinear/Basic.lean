@@ -164,14 +164,16 @@ theorem HasWeakLineDerivOn.bilin_self {B : V →L[ℝ] V →L[ℝ] ℝ} (hB : B.
   have hWΩ' : (W : Set E) ⊆ Ω := subset_closure.trans hWΩ
   have hWμ : μ (W : Set E) < ⊤ := lt_of_le_of_lt (measure_mono subset_closure)
     hWc.measure_lt_top
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc Ω.isOpen hWΩ
   -- Each mollified quadratic form has its classical derivative as weak derivative on `W`.
   set g : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U
   set k : ℕ → E → StrongDual ℝ V := fun n ↦
     (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] U'
   have hweak (n : ℕ) : HasWeakLineDerivOn μ W (fun y ↦ B (g n y) (g n y))
       (fun y ↦ 2 * k n y (g n y)) v :=
-    hasWeakLineDerivOn_bilin_self_convolution hB hind hUloc hU'loc (hsupp n)
+    hasWeakLineDerivOn_bilin_self_convolution hB hind hUloc hU'loc
+      (fun x hx ↦ hsupp n x (subset_closure hx))
   -- The mollifications converge in `L²`, so the forms and their derivatives converge in `L¹(W)`.
   have hgLp (n : ℕ) : normedBumpLp ENNReal.ofNat_ne_top (φ n) μ (hU.toLp U) =ᵐ[μ] g n :=
     normedBumpLp_ae_eq_convolution ENNReal.ofNat_ne_top (φ n) hU
@@ -371,7 +373,8 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_of_isCompact_closure {H 
   have huloc := hu.locallyIntegrable one_le_two
   have hdloc := hd.locallyIntegrable one_le_two
   have hιu : MemLp (fun x ↦ ι (u x)) 2 (μ.restrict W) := ι.comp_memLp' (hu.restrict W)
-  obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc hWΩ
+  obtain ⟨φ, hφ, hsupp⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := μ) hWc Ω.isOpen hWΩ
   set x : ℕ → E → V := fun n ↦ (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] u
   set y : ℕ → E → StrongDual ℝ V := fun n ↦
     (φ n).normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] d
@@ -402,7 +405,7 @@ private theorem hasWeakLineDerivOn_sqrt_one_add_norm_sq_of_isCompact_closure {H 
     (IntegrableOn.locallyIntegrableOn (integrable_inv_sqrt_one_add_norm_sq_mul_add_inner
       ((hd.restrict W).integrable_apply (hu.restrict W)) hg.integrableOn hιu.aestronglyMeasurable))
     (fun n ↦ hasWeakLineDerivOn_sqrt_one_add_norm_sq_convolution h huloc hdloc
-      hg.locallyIntegrable (hsupp (ns n)))
+      hg.locallyIntegrable (fun x hx ↦ hsupp (ns n) x (subset_closure hx)))
     (hN.tendsto_lintegral_enorm_comp_sub (hxL.comp hns.tendsto_atTop))
     (tendsto_lintegral_enorm_inv_sqrt_mul_add_sub (fun n ↦ hιx (ns n)) hae
       (fun n ↦ ((hyc (ns n)).clm_apply (hxc (ns n))).aestronglyMeasurable)
