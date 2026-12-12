@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.Finite.EulerCriterion
+import TauCeti.NumberTheory.MulChar.Basic
 import TauCeti.RingTheory.Norm.Units
 
 /-!
@@ -47,6 +48,9 @@ characteristic.
 * `MulChar.liftNorm_apply_algEquiv`: the norm lift of any multiplicative character is invariant
   under every `F`-algebra automorphism of `E`.
 * `MulChar.liftNorm_injective`: over finite fields, lifting is injective.
+* `MulChar.sum_apply_norm_pow_eq_zero`: if `χ ^ m ≠ 1`, the sum of `χ (Algebra.norm F x) ^ m`
+  over a finite field `E` extending `F` vanishes when the target commutative semiring admits
+  right cancellation by nonzero factors.
 * `MulChar.orderOf_liftNorm`: over finite fields, lifting preserves the order of a character.
 * `MulChar.exists_liftNorm_eq_iff_forall_norm_eq_one` and `MulChar.exists_liftNorm_eq_iff`: a
   character of `E` is a lift exactly when it is trivial on the units of norm one, equivalently when
@@ -307,5 +311,16 @@ theorem liftNorm_quadraticChar : (quadraticChar F).liftNorm E = quadraticChar E 
       (Nat.odd_iff.2 (by simpa using FiniteField.odd_card_of_char_ne_two hF))]
 
 end Quadratic
+
+/-- If `χ ^ m` is nontrivial, its values on the norms of all elements of a finite field `E`
+extending `F` sum to zero, provided the target commutative semiring admits right cancellation
+by nonzero factors. -/
+theorem sum_apply_norm_pow_eq_zero {F E T : Type*} [Field F] [Field E] [Fintype E] [Algebra F E]
+    [CommSemiring T] [IsRightCancelMulZero T] {χ : MulChar F T} {m : ℕ} (hm : χ ^ m ≠ 1) :
+    ∑ x : E, χ (Algebra.norm F x) ^ m = 0 := by
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  have hχ : (χ ^ m).liftNorm E ≠ 1 := fun h ↦ hm (MulChar.liftNorm_eq_one_iff.mp h)
+  simpa only [MulChar.liftNorm_apply, χ.pow_apply' hm0] using
+    sum_eq_zero_of_ne_one_of_isRightCancelMulZero hχ
 
 end MulChar

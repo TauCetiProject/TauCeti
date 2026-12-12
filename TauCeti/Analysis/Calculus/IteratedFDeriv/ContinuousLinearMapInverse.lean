@@ -52,9 +52,9 @@ theorem exists_norm_iteratedFDeriv_clm_inverse_le {E V W : Type*} [NormedAddComm
   | succ k ih =>
     obtain ⟨c, hc⟩ := ih
     obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_iteratedFDeriv_bilinear_le E
-      ((ContinuousLinearMap.compL ℂ W V W).bilinearRestrictScalars ℝ) k
+      ((ContinuousLinearMap.compL ℂ W V W).bilinearRestrictScalars ℝ ℝ) k
     obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_iteratedFDeriv_bilinear_le E
-      ((ContinuousLinearMap.compL ℂ W W V).bilinearRestrictScalars ℝ) k
+      ((ContinuousLinearMap.compL ℂ W W V).bilinearRestrictScalars ℝ ℝ) k
     refine ⟨max c (C₂ * (c * (C₁ * (A * c)))), ?_⟩
     intro H U x s hs hU hx hH hinv hA hB j hj
     have hc' := hc H U x s hs hU hx hH hinv (fun j hj => hA j (hj.trans k.le_succ)) hB
@@ -100,7 +100,7 @@ theorem exists_norm_iteratedFDeriv_clm_inverse_le {E V W : Type*} [NormedAddComm
         hF'k
       have hG' := h₂ F' (fun y => (fderiv ℝ H' y u).comp (F' y)) univ x isOpen_univ
         (mem_univ x) (hF'.of_le hk).contDiffOn
-        (((((ContinuousLinearMap.compL ℂ W V W).bilinearRestrictScalars ℝ).isBoundedBilinearMap
+        (((((ContinuousLinearMap.compL ℂ W V W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
           |>.contDiff (n := ∞)).comp ((hDH'.clm_apply contDiff_const).prodMk hF')).of_le
             hk).contDiffOn _ _ hF'k hG k le_rfl
       have hneg : iteratedFDeriv ℝ k (fun y => -(F' y).comp ((fderiv ℝ H' y u).comp (F' y))) x =

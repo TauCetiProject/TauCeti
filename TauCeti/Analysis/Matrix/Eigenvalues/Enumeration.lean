@@ -23,6 +23,8 @@ See L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Lecture 
 
 * `Matrix.IsEigenvalueEnumeration.spectralRadius_eq_iSup`: the spectral radius is the largest
   modulus of the values of an enumeration, and is zero for a matrix with no rows.
+* `Matrix.eNorm_det_le_spectralRadius_pow`: if the characteristic polynomial of an `n × n` matrix
+  splits, the norm of its determinant is at most the `n`-th power of its spectral radius.
 * `Matrix.IsHermitian.isEigenvalueEnumeration_eigenvalues`,
   `Matrix.IsHermitian.isEigenvalueEnumeration_eigenvalues₀`: the eigenvalues of a Hermitian
   matrix enumerate its spectrum.
@@ -40,6 +42,17 @@ theorem IsEigenvalueEnumeration.spectralRadius_eq_iSup [NormedField K] {A : Matr
     {α : n → K} (h : A.IsEigenvalueEnumeration α) :
     spectralRadius K A = ⨆ i, ‖α i‖ₑ := by
   rw [spectralRadius_eq_of_unital, ← h.range_eq_spectrum, iSup_range]
+
+/-- Over a normed field, if the characteristic polynomial of `A` splits, then the norm of the
+determinant of `A` is at most the `n`-th power of the spectral radius of `A`, where `n` is the
+number of rows. -/
+theorem eNorm_det_le_spectralRadius_pow [NormedField K] {A : Matrix n n K}
+    (hA : A.charpoly.Splits) : ‖A.det‖ₑ ≤ spectralRadius K A ^ Fintype.card n := by
+  obtain ⟨α, hα⟩ := (exists_isEigenvalueEnumeration_iff_splits A).2 hA
+  rw [← hα.prod_eq_det, eNorm_eq_nnNorm, nnNorm_prod]
+  push_cast
+  rw [hα.spectralRadius_eq_iSup, ← Finset.card_univ]
+  exact Finset.prod_le_pow_card _ _ _ fun i _ ↦ le_iSup (fun j ↦ ‖α j‖ₑ) i
 
 section RCLike
 

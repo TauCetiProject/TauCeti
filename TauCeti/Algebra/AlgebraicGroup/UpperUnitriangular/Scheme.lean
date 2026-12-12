@@ -179,6 +179,22 @@ theorem coordinateMap_genericMatrix_apply (i j : Fin n) :
     _ = coordinateHopfAlgebraAlgEquiv R (Fin n) (genericMatrix R (Fin n) i j) := by
       exact pointsMulEquiv_id_apply R n i j
 
+/-- Precomposition by `coordinateMap` sends the point of an upper-unitriangular matrix to the
+general-linear point of the same matrix. Unlike `mapPointsFunctor_coordinateMap_app`, this holds
+for value algebras in every universe. -/
+theorem upperUnitriangularToPoint_comp_coordinateMap {A : Type w} [CommRing A] [Algebra R A]
+    (g : upperUnitriangularGroup (Fin n) A) :
+    (upperUnitriangularToPoint R (Fin n) g).ofConv.comp
+        ((coordinateMap R n).hom :
+          GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] coordinateHopfAlgebra R (Fin n)) =
+      (GeneralLinear.generalLinearToPoint (R := R) n
+        (g : Matrix.GeneralLinearGroup (Fin n) A)).ofConv := by
+  apply GeneralLinear.coordinateHopfAlgebra_algHom_ext
+  intro i j
+  rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, coordinateMap_genericMatrix_apply,
+    GeneralLinear.generalLinearToPoint_apply, ← pointToUpperUnitriangular_apply,
+    pointToUpperUnitriangular_upperUnitriangularToPoint]
+
 private theorem coordinateMap_toAlgHom_surjective :
     Function.Surjective (coordinateMap R n).hom.toAlgHom := by
   intro x

@@ -54,8 +54,7 @@ theorem eq_one_or_eq_neg_one_of_zhatUnitsMap_eq_algebraMap {ε : (integralAdeles
   -- `Tr t ∈ ℤ` exactly when `ψ_f` is trivial on the diagonal image of `t`
   have hchar (t : K) : T t ∈ Set.range ((↑) : ℤ → ℚ) ↔
       finiteAdeleAddChar K (algebraMap K (FiniteAdeleRing (𝓞 K) K) t) = 1 := by
-    simp [finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply_eq_one_iff, T,
-      RingHom.mem_range]
+    simp [finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply_eq_one_iff, T]
   have hb (t : K) : T (b * t) ∈ Set.range ((↑) : ℤ → ℚ) ↔ T t ∈ Set.range ((↑) : ℤ → ℚ) := by
     rw [hchar, hchar, map_mul, ← h, finiteAdeleAddChar_zhatUnitsMap_mul_eq_one_iff]
   have hT (r : ℚ) (t : K) : T (algebraMap ℚ K r * t) = r * T t := by
