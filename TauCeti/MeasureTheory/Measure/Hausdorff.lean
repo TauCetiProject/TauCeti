@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Topology.MetricSpace.Antilipschitz
 
 /-!
@@ -71,7 +72,7 @@ diameter at most `2 r`.
   the push-forward of `μH[d]` on `s`, with factor `K ^ d` for a `K`-Lipschitz map and `L ^ d` in
   the other direction for an `L`-inverse-Lipschitz one.
 * `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
-  `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`: the resulting two-sided
+  `AntilipschitzWith.eLpNorm_comp_restrict_smul_hausdorffMeasure_le`: the resulting two-sided
   comparison of `Lᵖ(μH[d])` norms of `g` on `f '' s` and of `g ∘ f` on `s`.
 * `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
   `μH[d]` by `K ^ d` for `d ≥ 0`.
@@ -137,18 +138,21 @@ theorem map_restrict_hausdorffMeasure_le (hi : AntilipschitzWith L (s.domRestric
     Measure.restrict_apply ht, ← Set.image_preimage_inter]
   exact (hi.domRestrict_mono Set.inter_subset_right).le_hausdorffMeasure_image_of_domRestrict hd
 
-/-- **`Lᵖ` norms on the source of an inverse-Lipschitz map.** If `f` is `L`-inverse-Lipschitz on
-`s` and `d ≥ 0`, then for every `p` the `Lᵖ(μH[d])` norm of `g ∘ f` on `s` is at most
-`(L ^ d) ^ (1 / p)` times the `Lᵖ(μH[d])` norm of `g` on `f '' s`. -/
-theorem eLpNorm_comp_restrict_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
-    [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ}
+/-- For a finite nonnegative multiple of Hausdorff measure of dimension `d ≥ 0`,
+the `Lᵖ` seminorm of a pullback along an `L`-inverse-Lipschitz map is at most
+`(L ^ d) ^ (1 / p).toReal` times the seminorm on the image. The exponent is zero for
+`p = 0` and `p = ∞`. The map must be a.e. measurable
+for the raw Hausdorff measure restricted to its source set. -/
+theorem eLpNorm_comp_restrict_smul_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ} {c : ℝ≥0}
     (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) {g : Y → ε}
-    (hg : AEStronglyMeasurable g ((μH[d].restrict s).map f)) (p : ℝ≥0∞) :
-    eLpNorm (g ∘ f) p (μH[d].restrict s) ≤
-      ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p (μH[d].restrict (f '' s)) := by
-  rw [← eLpNorm_map_measure hg hfm]
-  exact (eLpNorm_mono_measure g (hi.map_restrict_hausdorffMeasure_le hfm hd)).trans
-    (eLpNorm_smul_measure_le _ _ _ _)
+    (p : ℝ≥0∞) :
+    eLpNorm (g ∘ f) p ((c • μH[d]).restrict s) ≤
+      ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p ((c • μH[d]).restrict (f '' s)) := by
+  refine eLpNorm_comp_le_of_map_le_smul
+    (Measure.restrict_smul c _ _ ▸ hfm.smul_measure c) ?_ p
+  simpa only [Measure.restrict_smul, Measure.map_smul _ hfm, smul_comm c] using
+    smul_le_smul_left c (hi.map_restrict_hausdorffMeasure_le hfm hd)
 
 end AntilipschitzWith
 

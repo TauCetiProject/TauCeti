@@ -37,6 +37,14 @@ namespace Affine.Simplex
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   {n : ℕ}
 
+/-- The normalized measure used by the facet trace has index `n` on each closed facet
+of a full-dimensional simplex of dimension `n + 1`. -/
+theorem facetTrace_measure_eq [MeasurableSpace F] [BorelSpace F] (K : Simplex ℝ F (n + 1))
+    (hF : finrank ℝ F = n + 1) (i : Fin (n + 2)) :
+    (μHE[finrank ℝ F - 1] : Measure F).restrict (K.faceOpposite i).closedInterior =
+      μHE[n].restrict (K.faceOpposite i).closedInterior := by
+  simp only [hF, Nat.add_sub_cancel]
+
 variable [MeasurableSpace F] [BorelSpace F]
   {μ : Measure F} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
