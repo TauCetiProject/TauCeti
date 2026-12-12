@@ -643,7 +643,7 @@ defects `1 - v⋆v` and `1 - vv⋆` are the images of projections `f` and `f'` o
 of `u` is `[f] - [f']`, that is `[1 - v⋆v] - [1 - vv⋆]`. Such a `v` is a partial isometry, and for a
 partial isometry lift the defects vanish modulo `J`, so that `f` and `f'` exist
 (`TauCeti.UnitizationKOne.exists_isStarProjection_map_eq_of_map_eq_zero`). The unitary dilation
-`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of `v` (`TauCeti.IsPartialIsometry.fromBlocks_mem_unitary`) lifts
+`[[v, 1 - vv⋆], [1 - v⋆v, v⋆]]` of `v` (`IsStarPartialIsometry.fromBlocks_mem_unitary`) lifts
 `diag(u, u⋆)` and conjugates `diag(1, 0)` to `diag(vv⋆, 1 - v⋆v)`. -/
 theorem coe_unitaryIndex_eq_of_map_eq_one_sub (hι : Function.Injective ι)
     (hπ : Function.Surjective π) (h : Function.Exact ι π) {u : Matrix n n (Unitization ℂ Q)}
@@ -656,7 +656,7 @@ theorem coe_unitaryIndex_eq_of_map_eq_one_sub (hι : Function.Injective ι)
       GrothendieckAddGroup.of (ProjectionMonoid.mk f hf) -
         GrothendieckAddGroup.of (ProjectionMonoid.mk f' hf') := by
   -- `v⋆v = 1 - ι⁺(f)` is a projection, so `v` is a partial isometry.
-  have hv : IsPartialIsometry v := by
+  have hv : IsStarPartialIsometry v := by
     -- Mathlib's proof that the star of `Mₙ(A⁺)` is proper needs a star order on `A⁺`: we use the
     -- spectral order of the C⋆-algebra `A⁺`.
     let _ := CStarAlgebra.spectralOrder (Unitization ℂ A)
