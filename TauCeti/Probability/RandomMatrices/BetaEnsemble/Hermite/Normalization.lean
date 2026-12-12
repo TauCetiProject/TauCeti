@@ -104,25 +104,26 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
   have hratio :
       Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
         2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
-    simpa only [add_comm] using
-      Real.Gamma_add_one_div_Gamma_half_add_one (q := β)
-        (by simpa only [add_comm] using hGamma.ne')
+    rw [add_comm 1 β, add_comm 1 (β / 2)]
+    exact Real.Gamma_add_one_div_Gamma_half_add_one
+      (by rw [add_comm]; exact hGamma.ne')
   have hselberg :
       hermiteBetaSelbergConst β (β * 2 / 2) 2 =
         β ^ (-(1 + β / 2)) * (2 * Real.pi) *
           (Real.Gamma (1 + β) / Real.Gamma (1 + β / 2)) := by
     simp only [hermiteBetaSelbergConst, show Finset.Icc 1 (2 : ℕ) = {1, 2} by decide,
       Finset.prod_pair (by decide : (1 : ℕ) ≠ 2), Nat.cast_one, Nat.cast_ofNat]
-    rw [show β * 2 / 2 = β by ring,
-      show -((2 : ℝ) / 2 + β * 2 * (2 - 1) / 4) = -(1 + β / 2) by ring,
-      show (2 : ℝ) / 2 = 1 by norm_num, Real.rpow_one,
-      show 1 + 1 * β / 2 = 1 + β / 2 by ring,
-      show 1 + 2 * β / 2 = 1 + β by ring, div_self hGamma.ne', one_mul]
+    have hexp : -((2 : ℝ) / 2 + β * 2 * (2 - 1) / 4) = -(1 + β / 2) := by ring
+    have harg₁ : 1 + 1 * β / 2 = 1 + β / 2 := by ring
+    have harg₂ : 1 + 2 * β / 2 = 1 + β := by ring
+    rw [show β * 2 / 2 = β by ring, hexp]
+    norm_num only [one_mul, mul_div_cancel_left₀, Real.rpow_one, harg₁, harg₂,
+      div_self hGamma.ne']
   rw [hselberg, hratio]
+  rw [show -(β + 2) / 2 = -(1 + β / 2) by ring]
   rw [Real.rpow_add (by norm_num : (0 : ℝ) < 2) β 1, Real.rpow_one]
   field_simp [hpi.ne']
-  simp only [Real.sq_sqrt Real.pi_pos.le, add_comm β 2]
-  ring
+  simp only [Real.sq_sqrt Real.pi_pos.le]
 
 /-- At `β = 2`, the Mehta–Selberg constant with `c = β * n / 2` is the existing Hermite beta
 partition function. -/
