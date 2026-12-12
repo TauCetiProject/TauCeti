@@ -32,7 +32,8 @@ vector (`TauCeti.arborescenceSum_vecMul_of_sum_eq_zero`). Uniqueness is the Perr
 theorem applied to the transpose of the uniformized matrix `1 + r⁻¹ • Q`, for a rate `r > 0`
 at least every total jump rate: that matrix is irreducible
 (`Matrix.IsQMatrix.isIrreducible_one_add_inv_smul_iff`), and `π ᵥ* Q = 0` says exactly that `π`
-is fixed by it. All statements hold over any linearly ordered field.
+is fixed by it (`Matrix.vecMul_uniformized_eq_self_iff`). All statements hold over any linearly
+ordered field.
 
 ## Main results
 
@@ -80,9 +81,11 @@ private theorem IsQMatrix.exists_isIrreducible_transpose (hQ : Q.IsQMatrix)
   have hr : 0 < r := add_pos_of_pos_of_nonneg one_pos (sum_nonneg fun i _ ↦ hneg i)
   have hdiag (i : n) : -Q i i ≤ r :=
     (single_le_sum (fun j _ ↦ hneg j) (mem_univ i)).trans (le_add_of_nonneg_left zero_le_one)
-  refine ⟨1 + r⁻¹ • Q, ((hQ.isIrreducible_one_add_inv_smul_iff hr hdiag).mpr hirr).transpose,
-    fun v hv ↦ ?_⟩
-  rw [mulVec_transpose, vecMul_add, vecMul_one, vecMul_smul, hv, smul_zero, add_zero, one_smul]
+  refine ⟨Q.uniformized r, ?_, fun v hv ↦ ?_⟩
+  · rw [uniformized_def]
+    exact ((hQ.isIrreducible_one_add_inv_smul_iff hr hdiag).mpr hirr).transpose
+  · rw [mulVec_transpose, one_smul]
+    exact (vecMul_uniformized_eq_self_iff hr.ne').mpr hv
 
 /-- **Existence of a stationary law.** An irreducible Q-matrix on a nonempty set of states has a
 stationary vector `π`, `π ᵥ* Q = 0`, whose entries are strictly positive and sum to one. -/
