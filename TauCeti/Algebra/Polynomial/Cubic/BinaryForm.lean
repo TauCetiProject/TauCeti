@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.CubicDiscriminant
 public import Mathlib.Algebra.Polynomial.Homogenize
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
@@ -239,19 +238,17 @@ theorem smul_d : (g • P).d = ↑(GeneralLinearGroup.det g)⁻¹ *
     (P.a * g 1 0 ^ 3 + P.b * g 1 0 ^ 2 * g 1 1 + P.c * g 1 0 * g 1 1 ^ 2 + P.d * g 1 1 ^ 3) :=
   rfl
 
-open TauCeti in
-/-- Scaling the second row by a unit scales the leading coefficient by its inverse. -/
-theorem diagGL_one_left_smul_a (u : Rˣ) :
-    (diagGL ![1, u] • P).a = ↑u⁻¹ * P.a := by
-  rw [smul_a, det_diagGL_one_left]
-  simp [diagGL_apply]
-
-open TauCeti in
-/-- Scaling the second row by a unit preserves the second coefficient under the twist. -/
-theorem diagGL_one_left_smul_b (u : Rˣ) :
-    (diagGL ![1, u] • P).b = P.b := by
-  rw [smul_b, det_diagGL_one_left]
-  simp [diagGL_apply, mul_comm P.b, ← mul_assoc]
+/-- Under the twisted action, scaling the second row by a unit scales the leading
+coefficient by its inverse and preserves the second coefficient. -/
+theorem smul_a_b_of_coe_eq_diagonal {u : Rˣ}
+    (hg : (g : Matrix (Fin 2) (Fin 2) R) = diagonal ![1, (u : R)]) :
+    (g • P).a = ↑u⁻¹ * P.a ∧ (g • P).b = P.b := by
+  have hdet : GeneralLinearGroup.det g = u := by
+    apply Units.ext
+    rw [GeneralLinearGroup.val_det_apply, hg, det_diagonal]
+    simp [Fin.prod_univ_two]
+  rw [smul_a, smul_b, hdet, hg]
+  simp [mul_comm P.b, ← mul_assoc]
 
 /-- Every acting matrix fixes the zero binary cubic. -/
 @[simp] protected theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by

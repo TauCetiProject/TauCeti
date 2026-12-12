@@ -119,7 +119,9 @@ private theorem exists_bad_int_translate {P : Cubic (ZMod (p ^ 2))}
   refine ⟨s, ?_⟩
   simp only [SpecialLinearGroup.mapGL, MonoidHom.comp_apply, algebraMap_int_eq, hs, map_inv,
     GeneralLinearGroup.toGL_slFactor, _root_.mul_inv_rev, inv_inv, mul_smul]
-  rw [Cubic.diagGL_one_left_smul_a, Cubic.diagGL_one_left_smul_b, ha, mul_zero]
+  obtain ⟨h₁, h₂⟩ := Cubic.smul_a_b_of_coe_eq_diagonal _ (g • P)
+    (diagGL_coe_fin_two 1 (GeneralLinearGroup.det g)⁻¹)
+  rw [h₁, h₂, ha, mul_zero]
   exact ⟨rfl, hb⟩
 
 /-- For any reduction to `ℤ/p²ℤ`, the translate test can be performed before reduction. -/
