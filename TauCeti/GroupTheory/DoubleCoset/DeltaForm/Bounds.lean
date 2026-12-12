@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.GroupTheory.DoubleCoset.DeltaForm
-import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.Pi
 
 /-!
 # Pointwise conditions and spanning by delta forms
@@ -19,6 +19,8 @@ the seminorm bounds of `DeltaForm/Norm.lean`): it must contain zero
 and be preserved by transport on the double coset. At a finite free level, spanning by admissible
 coefficients at each representative then gives spanning by forms satisfying the pointwise
 conditions everywhere (`TauCeti.mem_span_setOf_forall_apply_mem_of_forall_mem_span`).
+The delta forms lift the one-coordinate families in
+`LinearMap.mem_span_of_forall_apply_mem_span`.
 
 This is the delta-form step of `New.isShort_deltaForm` and `New.span_isShort_eq_top` in
 `New/UpperBound/Size/ShortColumns.lean` of
@@ -74,37 +76,48 @@ theorem mem_span_setOf_forall_apply_mem_of_forall_mem_span {R : Type*} [Semiring
     f ∈ Submodule.span R {u : G → W | (∀ g (γ : Γ) (k : K),
       u ((γ : G) * g * k) = χ k • γ • u g) ∧ ∀ g, u g ∈ S g} := by
   classical
-  let := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) K)
-  -- Transport from the representatives puts `0` in every `S g`.
-  have hzero' (g : G) : 0 ∈ S g := by
-    obtain ⟨γ, hγ, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ K g))
-    rw [hg]
-    simpa only [smul_zero] using htransport _ ⟨γ, hγ⟩ ⟨k, hk⟩ (hzero _)
-  let D (q : DoubleCoset.Quotient (Γ : Set G) K) : W →ₗ[R] (G → W) :=
-    { toFun := deltaForm Γ χ (c q)
-      map_add' := deltaForm_add χ _
-      map_smul' := deltaForm_smul χ _ }
-  -- At each point only the chosen representative of its class contributes.
-  have hf_sum : (∑ q, D q (f (c q))) = f := by
+  let U : Submodule R (G → W) :=
+    { carrier := {u | ∀ g (γ : Γ) (k : K), u ((γ : G) * g * k) = χ k • γ • u g}
+      zero_mem' := fun g γ k ↦ by simp
+      add_mem' := fun {u w} hu hw g γ k ↦ by
+        simp only [Pi.add_apply, hu g γ k, hw g γ k, smul_add]
+      smul_mem' := fun r {u} hu g γ k ↦ by
+        simp only [Pi.smul_apply, hu g γ k, smul_comm r (χ k), smul_comm r γ] }
+  let E : U →ₗ[R] (DoubleCoset.Quotient (Γ : Set G) K → W) :=
+    LinearMap.pi fun q ↦ (LinearMap.proj (c q)).comp U.subtype
+  have hE : Function.Injective E := by
+    intro u w he
+    apply Subtype.ext
     funext g
-    rw [Finset.sum_apply, Finset.sum_eq_single (DoubleCoset.mk Γ K g)]
-    · exact (deltaForm_eq_natCard_smul_of_mk_eq χ hf (hc _)).trans (by
-        simp [hfree])
-    · intro q _ hq
-      exact deltaForm_eq_zero_of_mk_ne χ _ (by simpa only [hc] using hq.symm)
-    · simp
-  rw [← hf_sum]
-  apply Submodule.sum_mem
-  intro q _
-  have himage : D q (f (c q)) ∈ (Submodule.span R (S (c q))).map (D q) :=
-    Submodule.mem_map_of_mem (hspan q)
+    obtain ⟨⟨γ, k⟩, hg⟩ := Γ.exists_eq_mul_doubleCosetRep_mul hc g
+    rw [hg, u.property _ γ k, w.property _ γ k]
+    exact congrArg (fun z ↦ χ k • γ • z) (congrFun he _)
+  have hzero' (g : G) : 0 ∈ S g := by
+    obtain ⟨⟨γ, k⟩, hg⟩ := Γ.exists_eq_mul_doubleCosetRep_mul hc g
+    rw [hg]
+    simpa only [smul_zero] using htransport _ γ k (hzero _)
+  -- Each admissible delta form lifts a family supported on its own class.
+  let T : Set U := {u | ∀ g, u.val g ∈ S g}
+  have hmem : (⟨f, hf⟩ : U) ∈ Submodule.span R T := by
+    refine E.mem_span_of_forall_apply_mem_span hE (S := fun q ↦ S (c q)) ?_ hspan
+    intro q v hv
+    let d : U := ⟨deltaForm Γ χ (c q) v, fun g γ k ↦ by
+      rw [deltaForm_mul_right χ _ _ _ k (hχ k), deltaForm_mul_left]⟩
+    refine ⟨d, (forall_deltaForm_mem_iff χ (hfree q) (fun g _ ↦ hzero' g)
+      (fun γ k ↦ htransport q γ k)).2 hv, ?_⟩
+    funext q'
+    have heval : E d q' = deltaForm Γ χ (c q) v (c q') := by
+      simp only [E, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+        Submodule.subtype_apply, d]
+    rw [heval]
+    by_cases he : q' = q
+    · subst q'
+      rw [Pi.single_eq_same, deltaForm_self_of_eq_bot χ v (hfree q)]
+    · rw [Pi.single_eq_of_ne he, deltaForm_eq_zero_of_mk_ne χ v (by simpa only [hc] using he)]
+  have himage := Submodule.mem_map_of_mem (f := U.subtype) hmem
   rw [Submodule.map_span] at himage
-  refine (Submodule.span_mono ?_) himage
-  rintro _ ⟨v, hv, rfl⟩
-  exact ⟨fun g γ k ↦ by
-    simp only [D, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [deltaForm_mul_right χ _ _ _ k (hχ k), deltaForm_mul_left],
-    (forall_deltaForm_mem_iff χ (hfree q) (fun g _ ↦ hzero' g)
-      (fun γ k ↦ htransport q γ k)).2 hv⟩
+  refine Submodule.span_mono ?_ himage
+  rintro _ ⟨u, hu, rfl⟩
+  exact ⟨u.property, hu⟩
 
 end TauCeti
