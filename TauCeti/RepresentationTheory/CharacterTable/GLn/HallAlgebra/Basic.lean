@@ -943,6 +943,12 @@ with multiplicity. -/
 noncomputable def eigenvalueSum (η : K → ℂ) : HallAlgebra k :=
   fun c ↦ ((c.charpoly.aroots K).map η).sum
 
+/-- The eigenvalue sum at a class is the sum of `η` over the roots in `K` of its characteristic
+polynomial. -/
+theorem eigenvalueSum_apply (η : K → ℂ) (c : SimilarityClass k) :
+    eigenvalueSum K η c = ((c.charpoly.aroots K).map η).sum :=
+  (rfl)
+
 /-- The eigenvalue sum at the class of `g` is the sum of `η` over the roots of the
 characteristic polynomial of `g`. -/
 @[simp]

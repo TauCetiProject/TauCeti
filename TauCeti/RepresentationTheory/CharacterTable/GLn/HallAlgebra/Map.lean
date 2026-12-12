@@ -26,6 +26,9 @@ and induces a `ℂ`-algebra isomorphism
 * `TauCeti.HallAlgebra.toClassFunction_map`, `TauCeti.HallAlgebra.map_constOne`,
   `TauCeti.HallAlgebra.map_rankPart`, `TauCeti.HallAlgebra.map_moebius`: compatibility of
   `HallAlgebra.map` with restriction to `GL_n`, `constOne`, `rankPart`, and `moebius`.
+* `TauCeti.HallAlgebra.map_eigenvalueSum`, `TauCeti.HallAlgebra.map_greenCuspidal`: for a field
+  isomorphism `φ : K₁ ≃+* K₂` extending `σ`, `HallAlgebra.map σ` sends the eigenvalue sum `β_η`
+  and Green's cuspidal function `C_η` to `β_{η ∘ φ⁻¹}` and `C_{η ∘ φ⁻¹}`.
 
 ## Provenance
 
@@ -140,6 +143,46 @@ theorem map_moebius [Finite k₁] [Finite k₂] (σ : k₁ ≃+* k₂) :
   calc map σ (moebius : HallAlgebra k₁)
       = moebius * (constOne * map σ moebius) := by rw [← mul_assoc, moebius_mul_constOne, one_mul]
     _ = moebius := by rw [h, mul_one]
+
+section Green
+
+variable {K₁ K₂ : Type*} [Field K₁] [Field K₂] [Algebra k₁ K₁] [Algebra k₂ K₂] (σ : k₁ ≃+* k₂)
+  {φ : K₁ ≃+* K₂} (hφ : ∀ a, φ (algebraMap k₁ K₁ a) = algebraMap k₂ K₂ (σ a))
+
+include hφ
+
+/-- Transport of an eigenvalue sum: if `φ : K₁ ≃+* K₂` extends `σ : k₁ ≃+* k₂`, then
+`HallAlgebra.map σ` sends `β_η` to `β_{η ∘ φ⁻¹}`, since `σ⁻¹` moves the eigenvalues in `K₂` of a
+class over `k₂` by `φ⁻¹`. -/
+theorem map_eigenvalueSum (η : K₁ → ℂ) :
+    map σ (eigenvalueSum K₁ η) = eigenvalueSum K₂ (η ∘ φ.symm) := by
+  classical
+  ext c
+  have h_comp : (algebraMap k₁ K₁).comp (σ.symm : k₂ →+* k₁) =
+      (φ.symm : K₂ →+* K₁).comp (algebraMap k₂ K₂) :=
+    RingHom.ext fun b ↦ φ.injective (by simp [hφ])
+  -- Every root in `K₁` of the image of the characteristic polynomial lies in the range of `φ⁻¹`.
+  have h_roots : (c.charpoly.map (σ.symm : k₂ →+* k₁)).aroots K₁ =
+      (c.charpoly.aroots K₂).map φ.symm := by
+    have h := Polynomial.filter_roots_map_range_eq_map_roots (f := (φ.symm : K₂ →+* K₁))
+      φ.symm.injective (c.charpoly.map (algebraMap k₂ K₂))
+    rw [Multiset.filter_eq_self.mpr fun x _ ↦ ⟨φ x, by simp⟩] at h
+    rw [Polynomial.aroots_def, Polynomial.map_map, h_comp, ← Polynomial.map_map, h,
+      Polynomial.aroots_def]
+    rfl
+  simp [eigenvalueSum_apply, h_roots, Multiset.map_map]
+
+/-- Transport of Green's cuspidal function: if `φ : K₁ ≃+* K₂` extends `σ : k₁ ≃+* k₂`, then
+`HallAlgebra.map σ` sends `C_η` to `C_{η ∘ φ⁻¹}`. -/
+theorem map_greenCuspidal [Finite k₁] [Finite k₂] (η : K₁ → ℂ) :
+    map σ (greenCuspidal K₁ η) = greenCuspidal K₂ (η ∘ φ.symm) := by
+  let F : HallAlgebra k₁ := fun c ↦ eigenvalueSum K₁ η c * moebius c
+  rw [greenCuspidal_eq_mul_constOne K₁ η (F := F) fun _ ↦ rfl,
+    greenCuspidal_eq_mul_constOne K₂ (η ∘ φ.symm) (F := map σ F) fun c ↦ ?_, map_mul,
+    map_constOne]
+  rw [← map_eigenvalueSum σ hφ, ← map_moebius σ, map_apply, map_apply, map_apply]
+
+end Green
 
 end HallAlgebra
 
