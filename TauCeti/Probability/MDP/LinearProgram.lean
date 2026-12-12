@@ -38,6 +38,8 @@ objective is at most `∑ s, μ s * V⋆ s`.
 * `MDP.isMinOn_sum_mul_optimalValue`, `MDP.isMinOn_sum_mul_iff_eq_optimalValue`: for `γ < 1`,
   the optimal value minimizes the primal objective for nonnegative weights, and for positive
   weights it is the only primal feasible minimizer.
+* `MDP.IsFeasibleOccupancy.sum_mul_eq_sum_mul_sub`: integrating a function against the flow
+  equations.
 * `MDP.IsFeasibleOccupancy.one_sub_mul_sum`: the total mass of a feasible occupancy.
 * `MDP.IsFeasibleOccupancy.sum_reward_mul_le`,
   `MDP.IsFeasibleOccupancy.sum_reward_mul_le_optimalValue`: weak duality between the two programs.
@@ -157,31 +159,36 @@ variable {M} {μ : S → ℝ} {x : S × A → ℝ}
 
 /-- Integrating a function `v` against the flow equations: the weighted sum of `μ` is the
 `x`-weighted sum of `v s - γ * ∑ s', M.trans s a s' * v s'`. -/
-private theorem IsFeasibleOccupancy.sum_mul_eq (hx : M.IsFeasibleOccupancy γ μ x) (v : S → ℝ) :
+theorem IsFeasibleOccupancy.sum_mul_eq_sum_mul_sub (hx : M.IsFeasibleOccupancy γ μ x)
+    (v : S → ℝ) :
     ∑ s, μ s * v s =
       ∑ p : S × A, x p * (v p.1 - γ * ∑ s', (M.trans p.1 p.2 s').toReal * v s') := by
   simp only [← hx.flow, sub_mul, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, Finset.sum_mul,
     Fintype.sum_prod_type]
   congr 1
+  -- On the left, exchange the sum over the target state `s'` with the sum over the source state.
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun _ _ ↦ ?_
+  -- On the left, exchange the sum over `s'` with the sum over the action.
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
 /-- The total mass of a feasible occupancy: `(1 - γ) * ∑ p, x p = ∑ s, μ s`. -/
 theorem IsFeasibleOccupancy.one_sub_mul_sum (hx : M.IsFeasibleOccupancy γ μ x) :
     (1 - γ) * ∑ p, x p = ∑ s, μ s := by
-  simpa [PMF.sum_toReal_eq_one, ← Finset.sum_mul, ← mul_sub, mul_comm] using
-    (hx.sum_mul_eq fun _ ↦ 1).symm
+  have h := hx.sum_mul_eq_sum_mul_sub fun _ ↦ 1
+  simp only [mul_one, PMF.sum_toReal_eq_one] at h
+  rw [h, ← Finset.sum_mul]
+  exact mul_comm _ _
 
 /-- **Weak duality.** For a feasible occupancy `x` and a primal feasible `v`, the dual objective
 `∑ (s, a), M.reward s a * x (s, a)` is at most the primal objective `∑ s, μ s * v s`. -/
 theorem IsFeasibleOccupancy.sum_reward_mul_le [MeasurableSpace S] [MeasurableSingletonClass S]
     (hx : M.IsFeasibleOccupancy γ μ x) {v : S → ℝ} (hv : M.IsPrimalFeasible γ v) :
     ∑ p : S × A, M.reward p.1 p.2 * x p ≤ ∑ s, μ s * v s := by
-  rw [hx.sum_mul_eq v]
+  rw [hx.sum_mul_eq_sum_mul_sub v]
   refine Finset.sum_le_sum fun p _ ↦ ?_
-  rw [mul_comm, ← expect_eq_sum]
+  rw [mul_comm (M.reward _ _), ← expect_eq_sum]
   exact mul_le_mul_of_nonneg_left (le_sub_iff_add_le.2 (hv p.1 p.2)) (hx.nonneg p)
 
 /-- **Weak duality against the optimal value.** For `γ < 1` and a feasible occupancy `x`, the
