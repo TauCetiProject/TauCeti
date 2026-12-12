@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.IntegralGeometry.Motion
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # The invariant measure on affine flats
@@ -79,6 +80,7 @@ theorem standardFlat_def (k : ℕ) (y : {i : Fin d // k ≤ i.val} → ℝ) :
 
 /-- A point lies on the coordinate flat `L_k + y` if and only if its coordinates `i ≥ k` are
 those of `y`. -/
+@[simp]
 theorem mem_standardFlat {y : {i : Fin d // k ≤ i.val} → ℝ} {x : EuclideanSpace ℝ (Fin d)} :
     x ∈ standardFlat k y ↔ ∀ i, x.ofLp i.val = y i := by
   rw [standardFlat_def, mem_ofPred_eq]
@@ -103,6 +105,15 @@ theorem affineFlat_def (k : ℕ) (g : Matrix.orthogonalGroup (Fin d) ℝ)
     (y : {i : Fin d // k ≤ i.val} → ℝ) :
     affineFlat k g y = toLinearIsometryEquiv g '' standardFlat k y :=
   (rfl)
+
+/-- A point lies on the affine flat `ϑ (L_k + y)` if and only if its inverse rotation has
+coordinates `y` for `i ≥ k`. -/
+@[simp]
+theorem mem_affineFlat {g : Matrix.orthogonalGroup (Fin d) ℝ}
+    {y : {i : Fin d // k ≤ i.val} → ℝ} {x : EuclideanSpace ℝ (Fin d)} :
+    x ∈ affineFlat k g y ↔ ∀ i, ((toLinearIsometryEquiv g).symm x).ofLp i.val = y i := by
+  rw [affineFlat_def, LinearIsometryEquiv.image_eq_preimage_symm,
+    mem_preimage, mem_standardFlat]
 
 /-- The affine flat with rotation `1` is the coordinate flat. -/
 @[simp]
@@ -232,10 +243,7 @@ theorem flatMeasure_setOf_affineFlat_inter_closedBall_nonempty (d k : ℕ) :
     rw [mem_ofPred_eq, affineFlat_inter_closedBall_nonempty_iff, mem_prod,
       and_iff_right (mem_univ _), mem_preimage, mem_closedBall_zero_iff]
   have hcard : Fintype.card {i : Fin d // k ≤ i.val} = d - k := by
-    have h := Finset.card_filter_add_card_filter_not (s := Finset.univ) fun i : Fin d ↦ i.val < k
-    simp only [not_lt, Finset.card_univ, Fintype.card_fin, Fin.card_filter_val_lt] at h
-    rw [Fintype.card_subtype]
-    omega
+    rw [Fintype.card_subtype, Fin.card_filter_le_val]
   rw [hset, flatMeasure_prod, measure_univ, one_mul,
     (PiLp.volume_preserving_toLp _).measure_preimage measurableSet_closedBall.nullMeasurableSet,
     volume_closedBall_eq_unitBallVolume_mul _ zero_le_one, ENNReal.ofReal_one, one_pow, mul_one,
