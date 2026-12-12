@@ -134,7 +134,7 @@ instance : SMul ℤ (HilbertDirectSum A E) :=
 instance instSMulCoeff : SMul A (HilbertDirectSum A E) :=
   ⟨fun a x ↦ ⟨a • ⇑x, ((x.summable_inner_self.mul_right (star a)).mul_left a).congr
     fun i ↦ by
-      simp only [Pi.smul_apply, CStarModule.inner_op_smul_right, CStarModule.inner_op_smul_left]⟩⟩
+      simp only [Pi.smul_apply, CStarModule.inner_smul_right, CStarModule.inner_smul_left]⟩⟩
 
 @[simp, norm_cast] theorem coe_zero : ⇑(0 : HilbertDirectSum A E) = 0 := (rfl)
 
@@ -231,8 +231,8 @@ noncomputable instance instCStarModule : CStarModule A (HilbertDirectSum A E) wh
       CStarModule.inner_self_nonneg (A := A) (x := x i)).mp (h ▸ (x.summable_inner x).hasSum)
     ext i
     exact CStarModule.inner_self.mp (congrFun h0 i)
-  inner_op_smul_right {a x y} := (x.summable_inner (a • y)).hasSum.unique <| by
-    simpa only [smul_coeff_apply, CStarModule.inner_op_smul_right] using
+  inner_smul_right {a x y} := (x.summable_inner (a • y)).hasSum.unique <| by
+    simpa only [smul_coeff_apply, CStarModule.inner_smul_right] using
       (x.summable_inner y).hasSum.mul_left a
   inner_smul_right_complex {c x y} := (x.summable_inner (c • y)).hasSum.unique <| by
     simpa only [smul_apply, CStarModule.inner_smul_right_complex] using

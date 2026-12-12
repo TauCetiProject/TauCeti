@@ -220,7 +220,7 @@ namespace ContinuousCohomology
 open TauCeti.ContCohomology
 
 -- `v ↦ g⁻¹ v g` is `ContinuousAut.conjNormal g⁻¹`, read as a continuous endomorphism of `V`
--- by `ContinuousMonoidHom.toContinuousMonoidHom`, as for `ContinuousAut.conj` above.
+-- by `ContinuousMonoidHom.ofClass`, as for `ContinuousAut.conj` above.
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (V : Subgroup G) [V.Normal]
