@@ -7,14 +7,14 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteExistence
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
-import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.GroupTheory.Divisible.Extension
 
 /-!
 # Characters of exponent `p` prescribed on an open subgroup of the finite ideles
 
-Let `K` be a number field, `A` a divisible abelian group (such as `ℚ/ℤ`) and `ψ` a homomorphism
-from the finite ideles `𝔸_{K,f}^×` to `A` with open kernel and `pψ = 0`. The existence theorem
+Let `K` be a number field, `C` a divisible commutative group (such as `Multiplicative (ℚ ⧸ ℤ)`)
+and `ψ` a homomorphism from the finite ideles `𝔸_{K,f}^×` to `C` with open kernel and
+`ψ ^ p = 1`. The existence theorem
 (`TauCeti.ClassFieldTheory.exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker`) needs `ψ` to be
 trivial on `K^×`. Here `ψ` is only assumed trivial on the principal ideles inside an open subgroup
 `U`, and the conclusion is a Galois character that agrees with `ψ` on `U`, still killed by `p`.
@@ -25,14 +25,14 @@ outside a set `T` of places with `K^× · U^T = 𝔸_{K,f}^×`. Such `T` exist b
 ## Main results
 
 * `TauCeti.ClassFieldTheory.exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one`: under these
-  hypotheses there is a homomorphism `μ : G_K^ab → A` with open kernel, killed by `p`, with
+  hypotheses there is a homomorphism `μ : G_K^ab → C` with open kernel, killed by `p`, with
   `μ (Art_K a) = ψ a` for every `a ∈ U`.
 
 The proof extends `ψ|_U` to a homomorphism `θ` on `𝔸_{K,f}^×` trivial on `K^×`, by injectivity
 of divisible groups (`MonoidHom.exists_le_ker_and_eqOn_of_inf_le_ker`). Its kernel contains
-`ker ψ ∩ U`, so it is open, and `pθ` vanishes on `K^×` and on `U^T`, hence everywhere.
-The existence theorem is applied to `θ` with values in the `p`-torsion of `A`, which gives
-`pμ = 0` without surjectivity of `Art_K`.
+`ker ψ ∩ U`, so it is open, and `θ ^ p` is trivial on `K^×` and on `U^T`, hence everywhere.
+The existence theorem is applied to `θ` with values in the `p`-torsion of `C`, which gives
+`μ ^ p = 1` without surjectivity of `Art_K`.
 
 ## Provenance
 
@@ -40,7 +40,7 @@ The statement follows the private lemma
 `exists_nsmul_eq_zero_abelianLift_artinMap_eq_of_apply_principalIdele_eq_one` in
 `src/Lib/ClassField/Grunwald.lean` of [lsernau/grh-lean][grh] at `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC), for an arbitrary divisible target instead of `ℚ/ℤ`
-and without its hypothesis that `K` is totally complex. The step through the `p`-torsion of `A`
+and without its hypothesis that `K` is totally complex. The step through the `p`-torsion of `C`
 replaces grh's use of the surjectivity of the Artin map.
 
 [grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/Grunwald.lean
@@ -52,16 +52,16 @@ open IsDedekindDomain NumberField
 
 namespace TauCeti.ClassFieldTheory
 
-variable {K : Type} [Field K] [NumberField K] {A : Type*} [AddCommGroup A] [DivisibleBy A ℤ]
+variable {K : Type} [Field K] [NumberField K] {C : Type*} [CommGroup C] [RootableBy C ℕ]
 
 /-- **Existence relative to an open subgroup.** Let `ψ` be a homomorphism from the finite ideles
-of a number field `K` to a divisible abelian group `A`, with open kernel and killed by `p`. Let
+of a number field `K` to a divisible commutative group `C`, with open kernel and killed by `p`. Let
 `T` be a set of places such that `K^×` and the ideles that are units outside `T` generate the
 finite ideles, and let `U` be an open subgroup containing the `p`-th powers of those units. If
-`ψ` is trivial on the principal ideles in `U`, then some homomorphism `μ : G_K^ab → A` with open
+`ψ` is trivial on the principal ideles in `U`, then some homomorphism `μ : G_K^ab → C` with open
 kernel and killed by `p` satisfies `μ ∘ Art_K = ψ` on `U`. -/
 theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
-    (ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* Multiplicative A)
+    (ψ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
     (hψ_open : IsOpen (ψ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) (hψ_pow : ∀ a, ψ a ^ p = 1)
     {T : Set (HeightOneSpectrum (𝓞 K))}
     (hT : FiniteAdeleRing.sIntegralUnits (𝓞 K) K T ⊔
@@ -71,10 +71,9 @@ theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
     (hU_pow : ∀ b ∈ FiniteAdeleRing.sIntegralUnits (𝓞 K) K T, b ^ p ∈ U)
     (hψU : ∀ x : Kˣ, FiniteAdeleRing.unitEmbedding (𝓞 K) K x ∈ U →
       ψ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) :
-    ∃ μ : Field.absoluteGaloisGroupAbelianization K →* Multiplicative A,
+    ∃ μ : Field.absoluteGaloisGroupAbelianization K →* C,
       IsOpen (μ.ker : Set (Field.absoluteGaloisGroupAbelianization K)) ∧
         (∀ g, μ g ^ p = 1) ∧ Set.EqOn (μ ∘ finiteIdeleArtinMap K) ψ U := by
-  let : DivisibleBy A ℕ := AddGroup.divisibleByNatOfDivisibleByInt A
   -- Extend `ψ|_U` to a homomorphism `θ` trivial on `K^×`.
   obtain ⟨θ, hθR, hθU⟩ := ψ.exists_le_ker_and_eqOn_of_inf_le_ker
     (R := (FiniteAdeleRing.unitEmbedding (𝓞 K) K).range) (U := U) fun a ha ↦ by
@@ -86,8 +85,8 @@ theorem exists_eqOn_comp_finiteIdeleArtinMap_of_pow_eq_one {p : ℕ}
   have hθ_open : IsOpen (θ.ker : Set (FiniteAdeleRing (𝓞 K) K)ˣ) :=
     Subgroup.isOpen_mono (H₁ := ψ.ker ⊓ U) (fun a ha ↦ (hθU ha.2).trans ha.1)
       (hψ_open.inter hU_open)
-  -- `pθ` vanishes on `U^T` and on `K^×`, which generate the finite ideles.
-  let H := (powMonoidHom p : Multiplicative A →* Multiplicative A).ker
+  -- `θ ^ p` is trivial on `U^T` and on `K^×`, which generate the finite ideles.
+  let H := (powMonoidHom p : C →* C).ker
   have hθ_pow (a : (FiniteAdeleRing (𝓞 K) K)ˣ) : θ a ∈ H := by
     refine (sup_le (c := ((powMonoidHom p).comp θ).ker) (fun b hb ↦ ?_) (fun b hb ↦ ?_))
       (hT.ge (Subgroup.mem_top a))
