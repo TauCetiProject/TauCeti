@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.HolomorphicAtCusp
+public import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 
 /-!
@@ -14,7 +15,8 @@ public import TauCeti.RingTheory.LaurentSeries.Substitution.Lattice
 For a weakly holomorphic modular form of the Weierstrass coordinate-change action, one may test
 holomorphy on the Tate curve after extending coefficients from `ℤ` to any characteristic-zero
 ring and replacing `q` by `φ(t)^d`, where `φ` is a formal coordinate and `d` is positive.
-Rescaling by a unit is the case `φ(t) = a t`.
+Over a characteristic-zero field, one may replace `q` by any nonzero power series with
+vanishing constant coefficient.
 -/
 
 public section
@@ -23,6 +25,17 @@ open TauCeti TauCeti.LaurentSeries
 open scoped PowerSeries LaurentSeries
 
 namespace WeierstrassCurve.IsWeaklyHolomorphicModularForm
+
+private theorem zero_le_order_specializeElliptic_tateCurve_iff
+    {k : ℤ} {f : Universal.EllipticRing} (hf : IsWeaklyHolomorphicModularForm k f)
+    (R : Type*) [CommRing R] [CharZero R] :
+    0 ≤ (((tateCurve.baseChange ℤ⸨X⸩).map
+      (HahnSeries.mapRingHom (Int.castRingHom R))).specializeElliptic f).order ↔
+        ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
+  rw [specializeElliptic_map, RingHom.comp_apply,
+    HahnSeries.order_mapRingHom_of_injective _ (Int.cast_injective (α := R))]
+  simpa only [LaurentSeries.coe_algebraMap, mem_range_ofPowerSeries_iff_zero_le_order] using
+    hf.specializeElliptic_tateCurve_mem_range_iff
 
 /-- After the ramified change `q = φ(t)^d`, the Tate expansion over `R` has no pole exactly
 when the weakly holomorphic modular form comes from an integral modular form. -/
@@ -34,30 +47,29 @@ theorem substAlgEquiv_expand_specializeElliptic_tateCurve_mem_range_iff
         (HahnSeries.mapRingHom (Int.castRingHom R))).specializeElliptic f)) ∈
       Set.range (algebraMap R⟦X⟧ R⸨X⸩) ↔
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
-  have hcast : ∀ z, Int.castRingHom R z = 0 → z = 0 := by simp
+  have hlattice (g : R⸨X⸩) :
+      g ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ g ∈ lattice R R 0 :=
+    mem_range_ofPowerSeries_iff.trans mem_lattice_iff.symm
   have hd : 0 < (d : ℤ) := by exact_mod_cast d.pos
-  have hφ (g : R⸨X⸩) : substAlgEquiv φ g ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔
-      g ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) := by
-    simpa only [Set.mem_range, ← mem_lattice_zero_iff] using
-      (substAlgEquiv_mem_lattice_iff φ (f := g) (a := 0))
-  rw [LaurentSeries.coe_algebraMap, hφ]
-  simpa only [LaurentSeries.coe_algebraMap, mem_range_ofPowerSeries_iff_zero_le_order,
-    specializeElliptic_map, RingHom.comp_apply, HahnSeries.mapRingHom_apply,
-    LaurentSeries.order_expand, mul_nonneg_iff_of_pos_left hd, HahnSeries.order_map_eq _ hcast]
-    using hf.specializeElliptic_tateCurve_mem_range_iff
+  rw [LaurentSeries.coe_algebraMap, hlattice, substAlgEquiv_mem_lattice_iff, ← hlattice,
+    mem_range_ofPowerSeries_iff_zero_le_order, LaurentSeries.order_expand,
+    mul_nonneg_iff_of_pos_left hd]
+  exact hf.zero_le_order_specializeElliptic_tateCurve_iff R
 
-/-- The Tate expansion over `R` in the parameter `q = (a t)^d` has no negative powers exactly
-when the weakly holomorphic modular form comes from an integral modular form. -/
-theorem rescale_expand_specializeElliptic_tateCurve_mem_range_iff
+/-- Over a characteristic-zero field, replacing the Tate parameter by any nonzero power series
+of positive order detects whether a weakly holomorphic form comes from an integral form. -/
+theorem substAlgHom_specializeElliptic_tateCurve_mem_range_iff
     {k : ℤ} {f : Universal.EllipticRing} (hf : IsWeaklyHolomorphicModularForm k f)
-    {R : Type*} [CommRing R] [CharZero R] (a : Rˣ) (d : ℕ+) :
-    rescale a (LaurentSeries.expand R d
-      (((tateCurve.baseChange ℤ⸨X⸩).map
-        (HahnSeries.mapRingHom (Int.castRingHom R))).specializeElliptic f)) ∈
-      Set.range (algebraMap R⟦X⟧ R⸨X⸩) ↔
+    {K : Type*} [Field K] [CharZero K] {ψ : K⟦X⟧} (hψ : PowerSeries.constantCoeff ψ = 0)
+    (hψ₀ : ψ ≠ 0) :
+    substAlgHom hψ hψ₀ (((tateCurve.baseChange ℤ⸨X⸩).map
+      (HahnSeries.mapRingHom (Int.castRingHom K))).specializeElliptic f) ∈
+      Set.range (algebraMap K⟦X⟧ K⸨X⸩) ↔
         ∃ p, IsIntegralModularForm k.toNat p ∧ f = algebraMap _ _ p := by
-  simpa only [substAlgEquiv_homothety] using
-    hf.substAlgEquiv_expand_specializeElliptic_tateCurve_mem_range_iff
-      (FormalCoordinate.homothety a) d
+  have hord : 0 < (ψ.order.toNat : ℤ) := by
+    exact_mod_cast Nat.pos_of_ne_zero (PowerSeries.toNat_order_ne_zero hψ hψ₀)
+  rw [LaurentSeries.coe_algebraMap, mem_range_ofPowerSeries_iff_zero_le_order,
+    order_substAlgHom, mul_nonneg_iff_of_pos_left hord]
+  exact hf.zero_le_order_specializeElliptic_tateCurve_iff K
 
 end WeierstrassCurve.IsWeaklyHolomorphicModularForm

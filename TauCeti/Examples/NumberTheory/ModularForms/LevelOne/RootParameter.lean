@@ -25,15 +25,18 @@ example :
       F.coeff 3 = 0 ∧ F.coeff 4 = -24 ∧ F.coeff 5 = 0 ∧
       TauCeti.LaurentSeries.rescale (-1) F = F := by
   dsimp only
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simpa using (LaurentSeries.expand_coe (2 : ℕ+) (qExpansion 1 discriminant)).trans
+  have hF : LaurentSeries.expand ℂ 2 (qExpansion 1 discriminant : ℂ⸨X⸩) =
+      (qExpansion 2 discriminant : ℂ⸨X⸩) := by
+    simpa using (LaurentSeries.expand_coe (2 : ℕ+) (qExpansion 1 discriminant)).trans
       (congrArg (fun f : PowerSeries ℂ ↦ (f : ℂ⸨X⸩))
         (qExpansion_natCast_discriminant (N := 2)).symm)
-  · simpa [PowerSeries.coeff_coe, discriminant_qExpansion_coeff_zero] using
-      LaurentSeries.coeff_expand_mul 2 (qExpansion 1 discriminant : ℂ⸨X⸩) 0
-  · exact LaurentSeries.coeff_expand_of_not_dvd _ _ (by norm_num)
-  · simpa [PowerSeries.coeff_coe, discriminant_qExpansion_coeff_one] using
-      LaurentSeries.coeff_expand_mul 2 (qExpansion 1 discriminant : ℂ⸨X⸩) 1
+  refine ⟨hF, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hF, PowerSeries.coeff_coe]
+    simpa using qExpansion_natCast_discriminant_coeff_of_lt (N := 2) (i := 0) (by decide)
+  · rw [hF, PowerSeries.coeff_coe]
+    simpa using qExpansion_natCast_discriminant_coeff_of_lt (N := 2) (i := 1) (by decide)
+  · rw [hF, PowerSeries.coeff_coe]
+    simpa using qExpansion_natCast_discriminant_coeff_self (N := 2)
   · exact LaurentSeries.coeff_expand_of_not_dvd _ _ (by norm_num)
   · simpa [PowerSeries.coeff_coe, discriminant_qExpansion_coeff_two] using
       LaurentSeries.coeff_expand_mul 2 (qExpansion 1 discriminant : ℂ⸨X⸩) 2
