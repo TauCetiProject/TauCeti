@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.MeasureTheory.Measure.Restrict
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
@@ -58,6 +59,9 @@ differentiable at that point: its values on a basis are such derivatives in a pa
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
   of a family of functions on a finite-dimensional space, measurable in the parameter, is
   measurable in the parameter when almost every member is differentiable at that point.
+* `LipschitzOnWith.ae_norm_fderiv_le` and `LipschitzOnWith.ae_norm_fderiv_apply_le`: a Lipschitz
+  constant bounds the derivative and its evaluation in a fixed direction almost everywhere
+  on an open set.
 -/
 
 public section
@@ -186,3 +190,28 @@ theorem measurableSet_preimage_inter_setOf_fderiv_ne_zero {f : E → F} {I : Set
   rw [Set.piecewise_eq_of_mem _ _ _ hx]
 
 end TauCeti
+
+namespace LipschitzOnWith
+
+open scoped NNReal
+
+variable (𝕜 : Type*) [NontriviallyNormedField 𝕜]
+  {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace E] [OpensMeasurableSpace E]
+  {μ : Measure E} {s : Set E} {u : E → F} {L : ℝ≥0}
+
+/-- The Fréchet derivative on an open set is almost everywhere bounded by the Lipschitz
+constant. -/
+theorem ae_norm_fderiv_le (hu : LipschitzOnWith L u s) (hs : IsOpen s) :
+    ∀ᵐ x ∂μ.restrict s, ‖fderiv 𝕜 u x‖ ≤ L := by
+  filter_upwards [ae_restrict_mem hs.measurableSet] with x hx
+  exact norm_fderiv_le_of_lipschitzOn 𝕜 (hs.mem_nhds hx) hu
+
+/-- The derivative in a given direction on an open set is almost everywhere bounded by the
+Lipschitz constant times the norm of that direction. -/
+theorem ae_norm_fderiv_apply_le (hu : LipschitzOnWith L u s) (hs : IsOpen s) (w : E) :
+    ∀ᵐ x ∂μ.restrict s, ‖fderiv 𝕜 u x w‖ ≤ (L : ℝ) * ‖w‖ :=
+  (hu.ae_norm_fderiv_le 𝕜 (μ := μ) hs).mono fun x hx ↦
+    ((fderiv 𝕜 u x).le_opNorm w).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg w))
+
+end LipschitzOnWith
