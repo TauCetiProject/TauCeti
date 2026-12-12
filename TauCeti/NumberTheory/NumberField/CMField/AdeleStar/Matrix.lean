@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
 
 /-!
 # Matrices over the adeles of a CM field
@@ -27,6 +28,13 @@ The property is stable under products (`TauCeti.IsOrthoIntegral.mul`), block sum
 columns (`TauCeti.IsOrthoIntegral.submatrix`), and holds for the identity
 (`TauCeti.IsOrthoIntegral.one`).
 
+A left invertible frame over `E_∞` is made orthonormal by a change of basis that is block upper
+triangular for any ranking of its columns by a preorder
+(`TauCeti.exists_blockTriangular_infiniteAdeleRing_conjTranspose_mul_self_eq_one`): this is
+block triangular Gram–Schmidt
+(`Matrix.exists_blockTriangular_conjTranspose_mul_self_eq_one_of_injective`) at each infinite
+place, glued through `TauCeti.infiniteAdeleHomeomorphPi`.
+
 ## Main results
 
 * `Matrix.conjTranspose_eq_transpose_map_finiteAdeleConj`: `Mᴴ = (M.map (finiteAdeleConj E))ᵀ`
@@ -38,6 +46,8 @@ columns (`TauCeti.IsOrthoIntegral.submatrix`), and holds for the identity
 * `TauCeti.IsOrthoIntegral`: adelic matrices orthonormal at the infinite places and integral at the
   finite places, with `TauCeti.isOrthoIntegral_iff_forall_infinitePlace` and closure lemmas
   `one`, `mul`, `fromBlocks`, `submatrix`.
+* `TauCeti.exists_blockTriangular_infiniteAdeleRing_conjTranspose_mul_self_eq_one`: block
+  triangular orthonormalization of a left invertible frame over `E_∞`.
 
 ## Attribution
 
@@ -109,6 +119,45 @@ theorem conjTranspose_mul_self_eq_one_iff_forall_infinitePlace
 end Matrix
 
 namespace TauCeti
+
+section Orthonormalization
+
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+  {ι p α : Type*} [Fintype ι] [Fintype p] [DecidableEq p] [Preorder α]
+
+/-- **Block triangular orthonormalization over `E_∞`.** A left invertible frame
+`X : Matrix ι p E_∞` becomes orthonormal, `(X b)ᴴ (X b) = 1`, after right multiplication by some
+`b ∈ GL_p(E_∞)` block upper triangular for a ranking `wt` of its columns by a preorder. -/
+theorem exists_blockTriangular_infiniteAdeleRing_conjTranspose_mul_self_eq_one
+    (wt : p → α) {X : Matrix ι p (InfiniteAdeleRing E)} {L : Matrix p ι (InfiniteAdeleRing E)}
+    (hL : L * X = (1 : Matrix p p (InfiniteAdeleRing E))) :
+    ∃ b : GL p (InfiniteAdeleRing E), (b : Matrix p p (InfiniteAdeleRing E)).BlockTriangular wt ∧
+      (X * (b : Matrix p p (InfiniteAdeleRing E)))ᴴ * (X * (b : Matrix p p _)) =
+        (1 : Matrix p p (InfiniteAdeleRing E)) := by
+  -- At each infinite place the frame is left invertible, so Gram–Schmidt applies there.
+  have hinj (w : InfinitePlace E) :
+      Function.Injective (X.map (infiniteAdeleToComplex E w)).mulVec := by
+    refine Function.LeftInverse.injective
+      (g := (L.map (infiniteAdeleToComplex E w)).mulVec) fun v ↦ ?_
+    rw [mulVec_mulVec, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _),
+      one_mulVec]
+  choose b hb hbX using fun w ↦
+    exists_blockTriangular_conjTranspose_mul_self_eq_one_of_injective wt (hinj w)
+  -- Glue the changes of basis over the infinite places.
+  let B : Matrix p p (InfiniteAdeleRing E) :=
+    of fun i j ↦ (infiniteAdeleHomeomorphPi E).symm fun w ↦ (b w : Matrix p p ℂ) i j
+  have hB (w : InfinitePlace E) : B.map (infiniteAdeleToComplex E w) = b w :=
+    map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm _ w
+  have horth : (X * B)ᴴ * (X * B) = 1 := ext_map_infiniteAdeleToComplex fun w ↦ by
+    rw [Matrix.map_mul, conjTranspose_map _ (infiniteAdeleToComplex_star w), Matrix.map_mul, hB,
+      hbX w, Matrix.map_one _ (map_zero _) (map_one _)]
+  have htri : B.BlockTriangular wt := fun i j hij ↦
+    (infiniteAdeleHomeomorphPi E).symm_apply_eq.mpr <| funext fun w ↦ by simp [hb w hij]
+  have hinv : B * ((X * B)ᴴ * X) = 1 :=
+    mul_eq_one_comm.mp (by rw [Matrix.mul_assoc, horth])
+  exact ⟨Units.mkOfMulEqOne B _ hinv, htri, horth⟩
+
+end Orthonormalization
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {l m n o : Type*} [Fintype m] [DecidableEq n] [DecidableEq o]
