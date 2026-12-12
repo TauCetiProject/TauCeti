@@ -35,13 +35,16 @@ projections exist.
 
 * `LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range`: `b` is a least-squares solution if
   and only if the residual `y - X b` is orthogonal to the range of `X`.
+* `LinearMap.apply_eq_zero_of_apply_mem_orthogonal_range`: a value of `X` orthogonal to the range
+  of `X` is zero.
 * `LinearMap.IsLeastSquares.apply_eq`: all least-squares solutions have the same fitted value.
 * `LinearMap.isLeastSquares_iff_apply_eq_starProjection`: when `range X` has an orthogonal
   projection, `b` is a least-squares solution if and only if `X b` is the orthogonal projection
   of `y` onto the range of `X`.
 * `LinearMap.isLeastSquares_iff_adjoint_apply`: when `E` and `F` are finite-dimensional inner
   product spaces, `b` is a least-squares solution if and only if it solves the normal equations
-  `X† (X b) = X† y`.
+  `X† (X b) = X† y`; `ContinuousLinearMap.isLeastSquares_iff_adjoint_apply` is the same statement
+  for a bounded operator between Hilbert spaces.
 * `LinearMap.exists_isLeastSquares`: a least-squares solution exists when `range X` has an
   orthogonal projection.
 * `LinearMap.IsLeastSquares.isLeastSquares_iff_sub_mem_ker`: the least-squares solutions form
@@ -115,6 +118,10 @@ theorem isLeastSquares_iff_sub_mem_orthogonal_range :
   rw [mem_orthogonal', ← (range X).norm_eq_iInf_iff_inner_eq_zero (mem_range_self X b),
     le_antisymm_iff, and_iff_left (ciInf_le hb ⟨X b, b, rfl⟩), le_ciInf_iff hb]
   simp [isLeastSquares_def]
+
+/-- A value of `X` that is orthogonal to the range of `X` is zero. -/
+theorem apply_eq_zero_of_apply_mem_orthogonal_range (h : X b ∈ (range X)ᗮ) : X b = 0 :=
+  disjoint_def.mp (range X).orthogonal_disjoint _ (mem_range_self X b) h
 
 /-- All least-squares solutions have the same fitted value. -/
 theorem IsLeastSquares.apply_eq (hb : X.IsLeastSquares y b) (hb' : X.IsLeastSquares y b') :
@@ -257,3 +264,21 @@ theorem isLeastSquares_iff_adjoint_apply :
 end FiniteDimensional
 
 end LinearMap
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+  {X : E →L[𝕜] F} {y : F} {b : E}
+
+/-- **Normal equations for a bounded operator.** For a bounded linear map `X` of any rank between
+Hilbert spaces, `b` is a least-squares solution if and only if `X† (X b) = X† y`. -/
+theorem isLeastSquares_iff_adjoint_apply :
+    (X : E →ₗ[𝕜] F).IsLeastSquares y b ↔ adjoint X (X b) = adjoint X y := by
+  have h : (LinearMap.range (X : E →ₗ[𝕜] F))ᗮ = LinearMap.ker (adjoint X : F →ₗ[𝕜] E) :=
+    X.orthogonal_range
+  rw [LinearMap.isLeastSquares_iff_sub_mem_orthogonal_range, h, LinearMap.mem_ker]
+  simp only [ContinuousLinearMap.coe_coe, map_sub, sub_eq_zero]
+  exact eq_comm
+
+end ContinuousLinearMap
