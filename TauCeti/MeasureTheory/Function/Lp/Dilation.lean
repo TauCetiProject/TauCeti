@@ -545,6 +545,34 @@ theorem coeFn_parabolicDilation (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
     ⇑(parabolicDilation E p F hl f) =ᵐ[volume] fun x ↦ l • f (l • x) :=
   coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (f : E → F))
 
+/-- Unit parabolic dilation fixes every field. -/
+@[simp] theorem parabolicDilation_one (f : Lp F p (volume : Measure E)) :
+    parabolicDilation E p F one_pos f = f := by
+  apply Lp.ext
+  simpa only [one_smul] using coeFn_parabolicDilation one_pos f
+
+/-- Dilating successively by two positive factors dilates by their product. -/
+theorem parabolicDilation_mul {k : ℝ} (hl : 0 < l) (hk : 0 < k)
+    (f : Lp F p (volume : Measure E)) :
+    parabolicDilation E p F (mul_pos hl hk) f =
+      parabolicDilation E p F hl (parabolicDilation E p F hk f) := by
+  apply Lp.ext
+  refine (coeFn_parabolicDilation (mul_pos hl hk) f).trans ?_
+  simpa only [smul_smul, mul_comm k l] using
+    (coeFn_parabolicDilation_of_ae_eq hl (coeFn_parabolicDilation hk f)).symm
+
+/-- A reciprocal dilation undoes a positive dilation. -/
+@[simp] theorem parabolicDilation_inv_apply (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
+    parabolicDilation E p F (inv_pos.mpr hl) (parabolicDilation E p F hl f) = f := by
+  simpa only [inv_mul_cancel₀ hl.ne', parabolicDilation_one] using
+    (parabolicDilation_mul (inv_pos.mpr hl) hl f).symm
+
+/-- Dilating after the reciprocal dilation also recovers the original field. -/
+@[simp] theorem parabolicDilation_apply_inv (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
+    parabolicDilation E p F hl (parabolicDilation E p F (inv_pos.mpr hl) f) = f := by
+  simpa only [mul_inv_cancel₀ hl.ne', parabolicDilation_one] using
+    (parabolicDilation_mul hl (inv_pos.mpr hl) f).symm
+
 /-- The norm scales by the amplitude factor of parabolic dilation. -/
 @[simp] theorem norm_parabolicDilation (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
     ‖parabolicDilation E p F hl f‖ = l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) * ‖f‖ := by

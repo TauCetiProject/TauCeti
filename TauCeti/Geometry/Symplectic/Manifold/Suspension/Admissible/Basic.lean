@@ -162,6 +162,8 @@ topology
 * `TauCeti.SmoothMappingTorus.eq_blockSection_iff`,
   `TauCeti.SmoothMappingTorus.blockSection_comp_self`: the characterization of the block section,
   and `S_X² = -1` when `S² = -1`.
+* `TauCeti.SmoothMappingTorus.blockSection_apply_inj`: two block sections agree at a point exactly
+  when their vertical parts do.
 * `TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`: for every `n ≤ ∞`,
   `S ↦ S_X` is a closed embedding for the compact derivative topologies of `C^n` sections.
 * `TauCeti.SmoothMappingTorus.continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff`:
