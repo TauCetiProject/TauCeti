@@ -18,8 +18,10 @@ For a number field `K`, `absoluteGlobalArtinMap` maps the idele class group `C_K
 topological abelianization of the absolute Galois group. It specializes
 `ClassFormation.absoluteArtinMap` to the global class formation. Its finite restrictions
 recover `globalArtinMap` and, for abelian extensions, `ideleClassArtinMap`.
-The finite restriction equation `decompositionRestrict_comp_absoluteGlobalArtinMap`
-characterizes the map by `eq_absoluteGlobalArtinMap_of_forall_decompositionRestrict`.
+The finite abelian layers separate the points of `G_K^ab`
+(`eq_of_forall_decompositionRestrict_eq`), so the finite restriction equation
+`decompositionRestrict_comp_absoluteGlobalArtinMap` characterizes the map by
+`eq_absoluteGlobalArtinMap_of_forall_decompositionRestrict`.
 `OpenSubgroup.exists_absoluteGlobalArtinMap_mem_iff` identifies open subgroup preimages with
 global norm subgroups using `ClassFormation.exists_absoluteArtinMap_mem_iff`. Its kernel corollary
 `OpenNormalSubgroup.exists_ker_mk'_comp_absoluteGlobalArtinMap_eq` and
@@ -237,18 +239,9 @@ theorem eq_absoluteGlobalArtinMap_of_forall_decompositionRestrict
       (MonoidHom.toAdditive (decompositionRestrict K K L)).comp (MonoidHom.toAdditive φ) =
         globalArtinMap K L ι) :
     φ = absoluteGlobalArtinMap K := by
-  refine MonoidHom.ext fun c ↦ ?_
-  apply (absoluteGaloisGroupRestrictEquiv K).topologicalAbelianizationCongr.injective
-  refine Additive.ofMul.injective
-    (NormalLayer.eq_of_forall_isAbelianClassFieldLayer_abelianizationRestrict_eq fun V hV ↦ ?_)
-  let ι := (classField K V).val
-  let _ : IsAbelianGalois K (classField K V) := isAbelianGalois_classField_iff.mpr hV
-  have h := DFunLike.congr_fun ((hφ (classField K V) ι).trans
-    (decompositionRestrict_comp_absoluteGlobalArtinMap K (classField K V) ι).symm)
-    (Additive.ofMul c)
-  simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul] at h
-  rw [← fixingOpenNormalSubgroup_classField V]
-  apply (MulEquiv.toAdditive (layerGalEquiv ι).abelianizationCongr).injective
-  rw [← decompositionRestrict_ofMul ι, ← decompositionRestrict_ofMul ι]
-  simpa only [MonoidHom.toAdditive_apply_apply, toMul_ofMul] using h
+  refine MonoidHom.ext fun c ↦ eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
+  have := NumberField.of_module_finite K L
+  simpa using congrArg Additive.toMul (DFunLike.congr_fun ((hφ L IsSepClosed.lift).trans
+    (decompositionRestrict_comp_absoluteGlobalArtinMap K L IsSepClosed.lift).symm) (.ofMul c))
+
 end TauCeti.ClassFieldTheory
