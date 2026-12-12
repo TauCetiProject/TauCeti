@@ -68,7 +68,7 @@ are small integrates every continuous weight `g` to nearly `∑_{w ∈ R_z} g(w)
 moment lemma (`TauCeti.exists_forall_norm_sliceMoment_sub_sum_roots_le`, from
 `TauCeti.exists_forall_norm_integral_sub_sum_roots_le`). Since a continuous function of the roots
 converges with their elementary symmetric functions
-(`TauCeti.tendstoLocallyUniformlyOn_comp_of_esymm`), along the subsequence the slices converge to
+(`Sym.tendstoLocallyUniformlyOn_comp_of_esymm`), along the subsequence the slices converge to
 the counting measures of the `R₀(z)`: `∫ g dμ_z → ∑_{w ∈ R₀(z)} g(w)` locally uniformly on `U`
 (`TauCeti.tendstoLocallyUniformlyOn_sliceMoment_sum_map`). When `ν₀` and `μ₀` are Hölder of
 exponent `(1 - 2 / p) / m` on compact sets, as smooth forms are, the limits `c_j` are moreover `C¹`
@@ -181,30 +181,17 @@ theorem exists_forall_norm_sliceMoment_sub_sum_roots_le (m : ℕ) (R : ℝ) {g :
   refine ⟨δ, hδ, fun {T z} hTc hT hm hneg hvar ↦ ?_⟩
   have hK := isCompact_closedBall (0 : ℂ) R
   -- The slice is the difference of the measures with densities its positive and negative parts.
-  set σ : Measure ℂ := volume.withDensity fun w ↦ ENNReal.ofReal (T (z, w) ![(0, 1), (0, I)])
-  set τ : Measure ℂ := volume.withDensity fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)])
-  have : IsFiniteMeasure σ := isFiniteMeasure_withDensity_ofReal
-    (integrable_comp_slice hK hTc hT z continuous_id' rfl).hasFiniteIntegral
-  have : IsFiniteMeasure τ := isFiniteMeasure_withDensity_ofReal
-    (integrable_comp_slice hK hTc hT z continuous_neg neg_zero).hasFiniteIntegral
-  have hM : (fun k ↦ ∫ w, w ^ k ∂σ - ∫ w, w ^ k ∂τ) = fun k ↦ sliceMoment T (· ^ k) z :=
-    funext fun k ↦ integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z
-      (continuous_pow k)
-  have hreal (ρ : Measure ℂ) [IsFiniteMeasure ρ] : ρ.real Set.univ = ∫ _, (1 : ℝ) ∂ρ := by simp
-  have hc := continuous_apply_prodMk_right hTc z ![(0, 1), (0, I)]
-  have key := H σ τ
+  have := isFiniteMeasure_withDensity_slice hK hTc hT z continuous_id' rfl
+  have := isFiniteMeasure_withDensity_slice hK hTc hT z continuous_neg neg_zero
+  have hM := funext fun k ↦ integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z
+    (continuous_pow k)
+  have key := H _ _
     (withDensity_slice_compl_closedBall_eq_zero (f := fun r ↦ r) subset_rfl hT z rfl)
     (withDensity_slice_compl_closedBall_eq_zero (f := Neg.neg) subset_rfl hT z neg_zero)
+    ((measureReal_withDensity_sub_measureReal_withDensity_eq_integral hK hTc hT z).trans hm)
+    ((measureReal_withDensity_slice hTc z continuous_neg).trans_le hneg)
     (by
-      rw [hreal, hreal, integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z
-        continuous_const, sliceMoment_def, ← hm]
-      simp)
-    (by
-      rw [hreal, MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
-        (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)]) hc.neg.aemeasurable]
-      simpa using hneg)
-    (by
-      rw [hM, MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hc.aemeasurable]
+      rw [hM, integral_withDensity_slice (f := fun r ↦ r) hTc z continuous_id']
       simpa [smul_eq_mul] using hvar)
   rwa [hM, integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z hg] at key
 
@@ -258,7 +245,7 @@ theorem tendstoLocallyUniformlyOn_sliceMoment_sum_map [LocallyCompactSpace V] {�
     TendstoLocallyUniformlyOn (fun n z ↦ sliceMoment (T n) g z) (fun z ↦ ((R₀ z).map g).sum) l
       U := by
   -- The sums of `g` over the roots of the Newton polynomials converge with their coefficients.
-  have hroots := tendstoLocallyUniformlyOn_comp_of_esymm (Φ := fun s ↦ (s.map g).sum)
+  have hroots := Sym.tendstoLocallyUniformlyOn_comp_of_esymm (Φ := fun s ↦ (s.map g).sum)
     (Sym.continuous_sum_map hg) hU
     (R := fun n z ↦ (newtonPolynomial (fun k ↦ sliceMoment (T n) (· ^ k) z) m).roots)
     (fun n z _ ↦ card_roots_newtonPolynomial _ m) hcard₀

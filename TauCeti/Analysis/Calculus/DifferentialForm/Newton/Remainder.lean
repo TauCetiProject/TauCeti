@@ -383,37 +383,26 @@ theorem exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le 
   set τ : V → Measure ℂ := fun z ↦
     volume.withDensity (fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)]))
   have hc := hTc.continuous
-  have hσf (z : V) : IsFiniteMeasure (σ z) := isFiniteMeasure_withDensity_ofReal
-    (integrable_comp_slice hK hc hT z continuous_id' rfl).hasFiniteIntegral
-  have hτf (z : V) : IsFiniteMeasure (τ z) := isFiniteMeasure_withDensity_ofReal
-    (integrable_comp_slice hK hc hT z continuous_neg neg_zero).hasFiniteIntegral
-  have hreal (ν' : Measure ℂ) [IsFiniteMeasure ν'] : ν'.real Set.univ = ∫ _, (1 : ℝ) ∂ν' := by
-    simp
   -- The slices have total variation at most `m + 2`.
   have htv : ∀ z ∈ S, ∫ w, |T (z, w) ![(0, 1), (0, I)]| ≤ m + 2 := fun z hz ↦
     (integral_abs_slice_le hK hc hT z (hm z hz) (hneg z hz)).trans
       (by linarith [min_le_right δ₀ 1])
   have key := H (M := fun k ↦ sliceMoment T (· ^ k))
     (Q := fun ℓ ↦ sliceMoment T (fun w ↦ w ^ ℓ * conj w)) (ν := ν) (μ := μ) σ τ hS
-    (fun z _ ↦ hσf z) (fun z _ ↦ hτf z)
+    (fun z _ ↦ isFiniteMeasure_withDensity_slice hK hc hT z continuous_id' rfl)
+    (fun z _ ↦ isFiniteMeasure_withDensity_slice hK hc hT z continuous_neg neg_zero)
     (fun z _ ↦ withDensity_slice_compl_closedBall_eq_zero (f := fun r ↦ r) hKR hT z rfl)
     (fun z _ ↦ withDensity_slice_compl_closedBall_eq_zero (f := Neg.neg) hKR hT z neg_zero)
-    (fun z hz ↦ by
-      rw [hreal, hreal, integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hc hT z
-        continuous_const, sliceMoment_def, ← hm z hz]
-      simp)
-    (fun z hz ↦ by
-      rw [hreal, MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
-        (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)])
-        (continuous_apply_prodMk_right hc z _).neg.aemeasurable]
-      simpa using (hneg z hz).trans (min_le_left δ₀ 1))
+    (fun z hz ↦ (measureReal_withDensity_sub_measureReal_withDensity_eq_integral hK hc hT z).trans
+      (hm z hz))
+    (fun z hz ↦ (measureReal_withDensity_slice hc z continuous_neg).trans_le
+      ((hneg z hz).trans (min_le_left δ₀ 1)))
     (fun z _ k ↦ (integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hc hT z
       (continuous_pow k)).symm)
     (fun z _ ℓ ↦ (integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hc hT z
       ((continuous_pow ℓ).mul continuous_conj)).symm)
     (fun z hz ↦ by
-      rw [MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
-        (continuous_apply_prodMk_right hc z _).aemeasurable]
+      rw [integral_withDensity_slice (f := fun r ↦ r) hc z continuous_id']
       simpa [smul_eq_mul] using (hvar z hz).trans (min_le_left δ₀ 1))
     (fun z _ k _ ↦ ((contDiff_sliceMoment hK hTc (contDiff_id.pow k) hT).differentiable
       one_ne_zero) z)
