@@ -26,6 +26,8 @@ function of the least nonnegative representative is a sum or product over `range
   of the representatives over `range n`.
 * `ZMod.prod_val_sub_eq_prod_range`, `ZMod.sum_val_sub_eq_sum_range`: the same for the
   representatives of a shift `x - c`.
+* `ZMod.prod_eq_mul_last`, `ZMod.sum_eq_add_last`: splitting off the last term `n - 1` of a
+  product or sum over `ZMod n`.
 * `TauCeti.mulModEquiv`: multiplication by `d` modulo `p` as a permutation of `Fin p`, for `d`
   coprime to `p`, with its evaluation rule `TauCeti.mulModEquiv_apply_val`. These take a modulus
   rather than a `ZMod` value, so they are not dot notation on `ZMod` and live in `TauCeti`.
@@ -79,6 +81,21 @@ theorem prod_val_sub_eq_prod_range {n : ℕ} {M : Type*} [CommMonoid M] [NeZero 
     (c : ZMod n) : ∏ x : ZMod n, f (x - c).val = ∏ i ∈ Finset.range n, f i := by
   simpa only [Equiv.subRight_apply] using
     ((Equiv.subRight c).prod_comp fun x ↦ f x.val).trans (prod_val_eq_prod_range f)
+
+/-- **Splitting off the last term of a `ZMod n` product.** For `n > 0`, a product over `ZMod n`
+splits as the product over the first `n - 1` residues `0, …, n - 2` times the last residue
+`n - 1`. -/
+@[to_additive /-- **Splitting off the last term of a `ZMod n` sum.** For `n > 0`, a sum over
+`ZMod n` splits as the sum over the first `n - 1` residues `0, …, n - 2` plus the last residue
+`n - 1`. -/]
+theorem prod_eq_mul_last {n : ℕ} {M : Type*} [CommMonoid M] [NeZero n] (f : ZMod n → M) :
+    ∏ i : ZMod n, f i =
+      (∏ k : Fin (n - 1), f (k.val : ZMod n)) * f ((n - 1 : ℕ) : ZMod n) := by
+  cases n with
+  | zero => exact (NeZero.ne 0 rfl).elim
+  | succ m =>
+    rw [← Equiv.prod_comp (ZMod.finEquiv (m + 1)).toEquiv f, Fin.prod_univ_castSucc]
+    simp [finEquiv_apply]
 
 end ZMod
 

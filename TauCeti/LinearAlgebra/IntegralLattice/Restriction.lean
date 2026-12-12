@@ -38,8 +38,8 @@ The rationalization uses `IntegralLattice.ofIntegralForm` and Mathlib's
 * `TauCeti.IntegralLattice.restrictCarrierEquiv`: the canonical integral carrier equivalence.
 * `TauCeti.IntegralLattice.isEven_restrict_iff`: evenness characterized on the chosen submodule.
 * `TauCeti.IntegralLattice.restrictMap`: the rational extension of the inclusion, characterized by
-  `restrictMap_injective`, `range_restrictMap`, `form_restrictMap`, and
-  `map_restrictMap_restrict_carrier`.
+  `restrictMap_injective`, `range_restrictMap`, `exists_ne_zero_smul_restrictMap_eq`,
+  `form_restrictMap`, and `map_restrictMap_restrict_carrier`.
 * `TauCeti.IntegralLattice.restrictIsometry`: `restrictMap` as an isometric embedding of rational
   forms; `anisotropic_restrict` passes anisotropy of the rational norm form to restrictions.
 * `TauCeti.IntegralLattice.restrictFull`: restriction to a full ambient submodule contained in the
@@ -167,6 +167,17 @@ theorem range_restrictMap (L : IntegralLattice V) (S : Submodule ℤ L) :
     LinearMap.range (L.restrictMap S) = Submodule.span ℚ (S.map L.carrier.subtype : Set V) := by
   rw [restrictMap, LinearMap.range_liftBaseChange, LinearMap.range_comp,
     Submodule.range_subtype]
+
+/-- Clearing denominators in a restricted lattice: every vector in `ℚ ⊗[ℤ] S` has a nonzero
+integer multiple whose image under `restrictMap` comes from `S`. -/
+theorem exists_ne_zero_smul_restrictMap_eq (L : IntegralLattice V) (S : Submodule ℤ L)
+    (a : ℚ ⊗[ℤ] S) :
+    ∃ k : ℤ, k ≠ 0 ∧ ∃ s : S, (k : ℚ) • L.restrictMap S a = ((s : L) : V) := by
+  obtain ⟨k, hk, hka⟩ := Submodule.IsLattice.exists_ne_zero_smul_mem ℚ
+    (L.restrict S).carrier Submodule.IsFullLattice.span_eq_top a
+  obtain ⟨s, hs⟩ := (mem_restrict_carrier_iff L S _).mp hka
+  exact ⟨k, hk, s, by
+    rw [← LinearMap.map_smul, Int.cast_smul_eq_zsmul, ← hs, restrictMap_tmul, one_smul]⟩
 
 /-- The rational inclusion preserves the forms, even if the restricted form is degenerate. -/
 @[simp]
