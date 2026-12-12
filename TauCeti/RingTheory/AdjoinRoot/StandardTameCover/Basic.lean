@@ -772,16 +772,15 @@ theorem standardTameCover_isLocalRing (hf : f ∈ IsLocalRing.maximalIdeal A) (h
     rwa [AdjoinRoot.root_X_pow_sub_C_pow, ← AdjoinRoot.algebraMap_eq, ← Ideal.mem_comap,
       ← Ideal.under_def, hcomap]
   intro x hx
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (φ x)
+  obtain ⟨a, hxa⟩ := standardTameCover_exists_sub_algebraMap_mem_span_root he x
+  have hφ : φ x = Ideal.Quotient.mk _ a := by
+    rw [← Ideal.Quotient.algebraMap_eq, ← AlgHom.commutes φ, ← sub_eq_zero, ← map_sub]
+    -- `φ` is the quotient map by the root followed by an isomorphism.
+    change standardTameCoverQuotientSpanRootAlgEquiv f he (Ideal.Quotient.mk _ _) = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hxa, map_zero]
   have haM : algebraMap A _ a ∈ M := by
     rw [← Ideal.mem_comap, ← Ideal.under_def, hcomap, ← IsLocalRing.residue_eq_zero_iff]
-    simpa [χ, ← ha] using hx
-  have hxa : x - algebraMap A _ a ∈ Ideal.span {AdjoinRoot.root (X ^ e - C f)} := by
-    have : φ (x - algebraMap A _ a) = 0 := by
-      rw [map_sub, AlgHom.commutes, ← ha, Ideal.Quotient.algebraMap_eq, sub_self]
-    rw [← Ideal.Quotient.eq_zero_iff_mem,
-      ← (standardTameCoverQuotientSpanRootAlgEquiv f he).map_eq_zero_iff]
-    simpa [φ] using this
+    simpa [χ, hφ] using hx
   simpa using M.add_mem ((Ideal.span_singleton_le_iff_mem M).mpr hroot hxa) haM
 
 section ResidueField
