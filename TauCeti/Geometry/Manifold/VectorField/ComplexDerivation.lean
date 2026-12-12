@@ -349,8 +349,7 @@ theorem complexify_vectorFieldDerivation_apply_apply
     Derivation.complexify (vectorFieldDerivation X) f x = mvfderiv I f x (X x) := by
   -- Keep `mvfderiv` folded so that `mvfderiv_re` and `mvfderiv_im` can fire.
   apply Complex.ext <;>
-    simp [ContMDiffMap.mvfderiv_re f (by simp) x, ContMDiffMap.mvfderiv_im f (by simp) x,
-      -mvfderiv_apply_eq_mfderiv_apply]
+    simp [ContMDiffMap.mvfderiv_re f (by simp) x, ContMDiffMap.mvfderiv_im f (by simp) x]
 
 end ContMDiffSection
 

@@ -222,10 +222,9 @@ theorem _root_.ContinuousLinearMap.mgradient_ne_zero {F : Type*} [NormedAddCommG
   rw [zero_apply] at he
   have hval : mvfderiv 𝓘(ℝ, F) L x
       ((NormedSpace.fromTangentSpace x).symm v) = L v := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_eq_fderiv, L.hasFDerivAt.fderiv]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_eq_fderiv, L.hasFDerivAt.fderiv]
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       ContinuousLinearEquiv.apply_symm_apply]
-    exact NormedSpace.fromTangentSpace_symm_apply (L x) (L v)
   exact hval.symm.trans he
 
 /-- The actual normal-coordinate differential has nonzero native gradient in every

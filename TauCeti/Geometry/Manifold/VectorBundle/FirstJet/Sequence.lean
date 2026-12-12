@@ -119,12 +119,13 @@ theorem mfderiv_totalSpace_value_apply (j : TotalSpace (F × (E →L[𝕜] F)) (
       (fun p ↦ (e p).2) j :=
     (Bundle.TotalSpace.contMDiffAt_trivializationAt_snd (n := 1) j).mdifferentiableAt one_ne_zero
   have h₂ : mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F))) (fun p ↦ (e p).2.1) j ζ = ζ.2.1 := by
-    rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_mfderiv_apply,
-      Bundle.TotalSpace.mfderiv_trivializationAt_snd]
+    rw [he.mvfderiv_fst_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply, Bundle.TotalSpace.mfderiv_trivializationAt_snd]
     exact congrArg Prod.fst
       (congrFun (ContinuousLinearMap.coe_snd' (R := 𝕜) (M₁ := E) (M₂ := F × (E →L[𝕜] F))) ζ)
   have h₂' := congrArg (fun T ↦ T ζ) h.2.mfderiv
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hev.mvfderiv_eq, h₂] at h₂'
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, hev.mvfderiv_eq, h₂,
+    NormedSpace.fromTangentSpace_symm_apply] at h₂'
   exact Prod.ext h₁.symm h₂'.symm
 
 /-- **The inclusion `Hom(TM, V) → J¹V` is smooth**: the first jets `ofDeriv L` of homomorphisms
