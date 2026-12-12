@@ -103,6 +103,25 @@ theorem ord_adicOfIrreducible_algebraMap_irreducible {q p : k[X]} (hq : Irreduci
   · rw [Nat.cast_eq_zero, multiplicity_eq_zero (.of_not_isUnit hq.not_isUnit hp.ne_zero)]
     exact fun hdiv ↦ h (hq.associated_of_dvd hp hdiv)
 
+/-- A polynomial fraction with a power of `q` as denominator is integral at
+every finite place distinct from the place of `q`. -/
+theorem algebraMap_div_pow_mem_integers_of_ne
+    {q : k[X]} (hq : Irreducible q) (r : k[X]) (n : ℕ)
+    (P : Place k (RatFunc k)) (hP : P ≠ adicOfIrreducible hq) (hinf : P ≠ infty k) :
+    algebraMap k[X] (RatFunc k) r / (algebraMap k[X] (RatFunc k) q) ^ n ∈
+      P.integers := by
+  obtain ⟨p, hp, rfl⟩ := (eq_infty_or_exists_eq_adicOfIrreducible P).resolve_left hinf
+  have hassoc : ¬Associated p q := fun h ↦
+    hP ((adicOfIrreducible_eq_adicOfIrreducible_iff hp hq).mpr h)
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  rw [mem_integers_iff_ord_nonneg, div_eq_mul_inv,
+    (adicOfIrreducible hp).ord_mul (RatFunc.algebraMap_ne_zero hr)
+      (inv_ne_zero (pow_ne_zero _ (RatFunc.algebraMap_ne_zero hq.ne_zero))),
+    ord_inv, ord_pow, ord_adicOfIrreducible_algebraMap_irreducible hp hq,
+    ite_eq_right hassoc, mul_zero, neg_zero, add_zero]
+  exact (mem_integers_iff_ord_nonneg _).mp (algebraMap_mem_integers_adicOfIrreducible hp r)
+
 open scoped Classical in
 /-- A squarefree polynomial has order one at the finite place of each of its irreducible factors,
 and order zero at every other finite place. -/
