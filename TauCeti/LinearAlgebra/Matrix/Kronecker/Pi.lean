@@ -156,11 +156,11 @@ theorem trace_kroneckerPi {R : Type*} [CommSemiring R] [DecidableEq S] [∀ s : 
 
 /-- Scalar multiples pull out of `kroneckerPi` as the product of the scalars. -/
 @[simp]
-theorem kroneckerPi_smul {R : Type*} [CommMonoid R] (c : S → R)
-    (A : ∀ s : S, Matrix (a s) (b s) R) :
+theorem kroneckerPi_smul {M R : Type*} [CommMonoid M] [CommMonoid R] [MulAction M R]
+    [IsScalarTower M R R] (c : S → M) (A : ∀ s : S, Matrix (a s) (b s) R) :
     kroneckerPi (fun s : S ↦ c s • A s) = (∏ s : S, c s) • kroneckerPi A := by
   ext β α
-  simp only [kroneckerPi_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
+  simp only [kroneckerPi_apply, Matrix.smul_apply, Finset.prod_smul]
 
 /-- Entrywise monoid homomorphisms push inside `kroneckerPi`. -/
 @[simp]

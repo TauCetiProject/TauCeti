@@ -46,7 +46,8 @@ theorem hasFiniteMoment_comp_iff_memLp [IsFiniteMeasure μ] [IsFiniteKernel κ] 
       MemLp (fun x ↦ eLpNorm (fun z ↦ edist y z) p (κ x)) p μ := by
   rw [hasFiniteMoment_iff_memLp_edist (x := y)
     measurable_edist_right.aestronglyMeasurable]
-  simp only [MemLp, eLpNorm_eLpNorm_kernel κ μ measurable_edist_right.aestronglyMeasurable]
+  rw [memLp_iff_eLpNorm_of_isFiniteMeasure, memLp_iff_eLpNorm_of_isFiniteMeasure,
+    eLpNorm_eLpNorm_kernel κ μ measurable_edist_right.aestronglyMeasurable]
 
 variable [PseudoMetricSpace X] [OpensMeasurableSpace X] [StandardBorelSpace Y]
   [TopologicalSpace.SeparableSpace Y] [IsMarkovKernel κ]

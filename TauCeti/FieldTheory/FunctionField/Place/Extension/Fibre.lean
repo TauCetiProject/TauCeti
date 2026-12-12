@@ -156,7 +156,7 @@ private theorem valuation_sum_mul_le_exp_neg_ramificationIdx {a c : ℕ} {Q₀ :
     exact WithZero.exp_le_exp.2 (neg_le_neg (hw q.1))
   have hτval : Q₀.valuation (τ ^ (q.2 : ℕ)) ≤ 1 := by
     rw [map_pow]
-    exact pow_le_one' (Q₀.mem_integers_iff.mp (Q₀.mem_integers_iff_ord_nonneg.mpr hτ)) _
+    exact pow_le_one (Q₀.mem_integers_iff.mp (Q₀.mem_integers_iff_ord_nonneg.mpr hτ)) _
   rw [map_mul, map_mul]
   exact (mul_le_of_le_one_left' hb1).trans ((mul_le_of_le_one_right' hτval).trans hwval)
 

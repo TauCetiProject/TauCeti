@@ -153,4 +153,54 @@ theorem ofShrinkProdIso_inr_inv_apply (v : ofShrink ρ) :
       ← comp_hom_hom_hom_apply, Iso.inv_hom_id_assoc, biprod.inr_snd]
     simp
 
+/-- The representation carried by a biproduct in `FDRep` is the product of the
+representations carried by the factors. The biproduct hypotheses are explicit: at this
+generality (`R` a commutative ring, `G` a monoid) `HasBinaryBiproduct` for `FDRep` objects
+and for their shrinkings is not found by typeclass synthesis. -/
+noncomputable def biprodEquivProd (X Y : FDRep R G) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] :
+    Representation.Equiv (X ⊞ Y).ρ (Representation.prod X.ρ Y.ρ) :=
+  (FDRep.isoToEquiv
+    (biprod.mapIso
+      (((FDRep.ofShrinkEquiv X.ρ).symm.toLinearEquiv.toFDRepIso
+        fun g x ↦ LinearMap.congr_fun ((FDRep.ofShrinkEquiv X.ρ).symm.isIntertwining' g) x))
+      (((FDRep.ofShrinkEquiv Y.ρ).symm.toLinearEquiv.toFDRepIso
+        fun g x ↦ LinearMap.congr_fun ((FDRep.ofShrinkEquiv Y.ρ).symm.isIntertwining' g) x)) ≪≫
+      (FDRep.ofShrinkProdIso X.ρ Y.ρ).symm)).trans
+    (FDRep.ofShrinkEquiv (Representation.prod X.ρ Y.ρ))
+
+/-- The first component of the identification of a biproduct with the product of the
+factors is the first biproduct projection. -/
+@[simp]
+theorem biprodEquivProd_fst_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] (v : ↥(X ⊞ Y)) :
+    (biprodEquivProd X Y v).1 = (biprod.fst : (X ⊞ Y : FDRep R G) ⟶ X).hom v := by
+  simp only [biprodEquivProd, Representation.Equiv.trans_apply, isoToEquiv_apply,
+    isoToLinearEquiv_trans, LinearEquiv.trans_apply, isoToLinearEquiv_apply,
+    concreteCategory_hom_hom_apply]
+  rw [← ofShrinkProdIso_hom_fst_apply]
+  simp only [← comp_hom_hom_hom_apply]
+  simp only [Category.assoc, biprod.mapIso_hom]
+  simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
+  simp only [biprod.map_fst]
+  rw [comp_hom_hom_hom_apply, LinearEquiv.toFDRepIso_hom_hom_hom]
+  exact (ofShrinkEquiv X.ρ).toLinearEquiv.apply_symm_apply _
+
+/-- The second component of the identification of a biproduct with the product of the
+factors is the second biproduct projection. -/
+@[simp]
+theorem biprodEquivProd_snd_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] (v : ↥(X ⊞ Y)) :
+    (biprodEquivProd X Y v).2 = (biprod.snd : (X ⊞ Y : FDRep R G) ⟶ Y).hom v := by
+  simp only [biprodEquivProd, Representation.Equiv.trans_apply, isoToEquiv_apply,
+    isoToLinearEquiv_trans, LinearEquiv.trans_apply, isoToLinearEquiv_apply,
+    concreteCategory_hom_hom_apply]
+  rw [← ofShrinkProdIso_hom_snd_apply]
+  simp only [← comp_hom_hom_hom_apply]
+  simp only [Category.assoc, biprod.mapIso_hom]
+  simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
+  simp only [biprod.map_snd]
+  rw [comp_hom_hom_hom_apply, LinearEquiv.toFDRepIso_hom_hom_hom]
+  exact (ofShrinkEquiv Y.ρ).toLinearEquiv.apply_symm_apply _
+
 end FDRep

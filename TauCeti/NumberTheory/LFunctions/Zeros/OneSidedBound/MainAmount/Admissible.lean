@@ -53,17 +53,15 @@ theorem directionAmount_def :
         P.primeSum D (D.cutoffWeight τ) τ) :=
   OneSidedBound.directionAmount_def _ _ _ _
 
-/-- The sparse places alone give the lower bound; every place is charged at most
-`25b log b` in the upper bound. -/
+/-- The direction amount lies between `b * towerDeg (22 * e)` and `25 * f * b * log b`,
+where `f` is the number of cyclotomic place labels. -/
 theorem directionAmount_mem_Icc : D.directionAmount ∈
     Set.Icc ((D.b : ℝ) * towerDeg (22 * D.e))
       (25 * (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * D.b * log D.b) := by
   have hc := D.log_auxiliaryLevel_div_jetScale_mem_Icc
   have hcap (τ σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-      (D.cutoffWeight τ : ℝ) ≤ D.x₁ * D.cutoffWeight σ := by
-    rw [mul_comm (D.x₁ : ℝ)]
-    exact (D.cast_cutoffWeight_mem_Icc τ).2.trans
-      ((div_le_iff₀ (Nat.cast_pos.mpr D.x₁_pos)).mp (D.cast_cutoffWeight_mem_Icc σ).1)
+      (D.cutoffWeight τ : ℝ) ≤ D.x₁ * D.cutoffWeight σ :=
+    (D.cast_cutoffWeight_mem_Icc τ).2.trans (D.cast_mul_b_le_x₁_mul_cutoffWeight σ)
   unfold directionAmount
   simp only [Parameters.primeSum_def, Parameters.placePrimeSum_eq_sum_Ioc]
   simpa only [card_univ] using directionAmount_mem_Icc_of_primeWeight P.d
@@ -107,7 +105,7 @@ theorem le_mainAmount :
   have hk := exp_neg_two_mul_le_sourceRank D.rank_mem.1
     ((Nat.mul_le_mul_left 2 D.chainLength_le_cutoff).trans (hr.trans (Nat.le_add_right _ _)))
   have hF := (P.totient_le_constantBound vacuumBound).trans
-    (P.constantBound_le_log vacuumBound D.constant_le)
+    D.constantBound_le_log_b
   have hc : 2 * log (D.b : ℝ) ≤ log ((D.p₀ : ℝ) * D.p₁ /
       P.jetScale (P.hostField (22 * D.e))) := by
     linarith only [D.log_auxiliaryLevel_div_jetScale_mem_Icc.1, log_natCast_nonneg D.b]

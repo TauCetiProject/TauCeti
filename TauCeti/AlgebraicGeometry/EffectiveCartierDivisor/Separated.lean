@@ -79,10 +79,9 @@ theorem relative_isClosedImmersion_diag_relativeEffectiveCartierDegreeSubfunctor
       (MorphismProperty.inverseImage (@IsClosedImmersion : MorphismProperty Scheme.{u})
         (Over.forget S)) (diag (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor) := by
   exact relative_isClosedImmersion_diag_of_mono_baseChangeIdealSheafFunctor f _
-    ((relativeEffectiveCartierDegreeSubfunctor f d).ι ≫
-      (relativeEffectiveCartierSubfunctor f).ι)
+    (relativeEffectiveCartierDegreeIdealInclusion f d)
     (fun T D ↦ by
-      rw [NatTrans.comp_app, Subfunctor.ι_app]
+      rw [relativeEffectiveCartierDegreeIdealInclusion_app]
       exact IsFiniteLocallyFreeFamily.of_mem_relativeEffectiveCartierSubfunctor f D.val.property)
 
 /-- A supplied scheme representing degree-`d` relative effective Cartier divisors on a proper

@@ -231,6 +231,14 @@ theorem eq_of_forall_mul_e_eq {a b : QuiverHeckeAlgebra P n} (h : ∀ i, a * e i
   rw [← mul_one a, ← mul_one b, ← sum_e, Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => h i
 
+/-- Sequence projections determine a polynomial over the quiver Hecke algebra. -/
+theorem eq_of_forall_mul_C_e_eq {p q : Polynomial (QuiverHeckeAlgebra P n)}
+    (h : ∀ i, p * Polynomial.C (e i) = q * Polynomial.C (e i)) : p = q := by
+  ext m
+  apply eq_of_forall_mul_e_eq
+  intro i
+  simpa only [Polynomial.coeff_mul_C] using congrArg (fun p => p.coeff m) (h i)
+
 /-- Dots commute with sequence idempotents. -/
 theorem commute_y_e (r : Fin n) (i : Fin n → I) :
     Commute (y (P := P) r) (e i) := by
@@ -271,11 +279,44 @@ theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
       e (P := P) (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi (P := P) r := by
   simpa using mkAlgHom_rel (Rel.crossing_idempotent (P := P) r i)
 
+/-- Multiplication by a dot preserves the left support of an element fixed by a sequence
+idempotent. -/
+theorem e_mul_y_mul_of_e_mul_eq {j : Fin n → I} {b : QuiverHeckeAlgebra P n} (hb : e j * b = b)
+    (r : Fin n) : e j * (y r * b) = y r * b := by
+  rw [← mul_assoc, ← (commute_y_e r j).eq, mul_assoc, hb]
+
+/-- Multiplication by a crossing swaps the left support of an element fixed by a sequence
+idempotent. -/
+theorem e_mul_psi_mul_of_e_mul_eq {j : Fin n → I} {b : QuiverHeckeAlgebra P n} (hb : e j * b = b)
+    (r : Fin (n - 1)) :
+    e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * (psi r * b) = psi r * b := by
+  have h₂ : psi r * b = e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi r * b := by
+    conv_lhs => rw [← hb]
+    rw [← mul_assoc, psi_mul_e]
+  rw [h₂, ← mul_assoc, ← mul_assoc, (isIdempotentElem_e P n _).eq]
+
+/-- A coloured dot has left support equal to its sequence idempotent. -/
+theorem e_mul_y_mul_e (r : Fin n) (j : Fin n → I) :
+    e (P := P) j * (y r * e j) = y r * e j :=
+  e_mul_y_mul_of_e_mul_eq (isIdempotentElem_e P n j).eq r
+
+/-- A coloured crossing has left support given by the swapped sequence idempotent. -/
+theorem e_mul_psi_mul_e (r : Fin (n - 1)) (j : Fin n → I) :
+    e (P := P) (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * (psi r * e j) =
+      psi r * e j :=
+  e_mul_psi_mul_of_e_mul_eq (isIdempotentElem_e P n j).eq r
+
 /-- Dot generators commute. -/
 theorem commute_y (r s : Fin n) :
     Commute (y (P := P) r) (y s) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dots (P := P) r s)
+
+/-- Evaluation at the commuting dots has the ordered dot evaluation as its normal form. -/
+@[simp]
+theorem aevalOfCommute_y (p : MvPolynomial (Fin n) k) :
+    aevalOfCommute (y (P := P)) commute_y p = orderedProdEval y p :=
+  (orderedProdEval_eq_aevalOfCommute y commute_y p).symm
 
 /-- Evaluation of polynomials at the dots is multiplicative, since the dots commute. -/
 theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
@@ -428,6 +469,34 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
         else 0 := by
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
+
+/-- At three dots, the braid polynomial is the exact quotient of the difference of the two
+evaluations of `Q`: this is the numerator of the braid defect in `psi_braid`. -/
+theorem sub_mul_orderedProdEval_braidPolynomial (t t' u : Fin n) (a b : I) :
+    (y (P := P) t' - y t) * orderedProdEval ![y (P := P) t, y t', y u] (P.braidPolynomial a b) =
+      orderedProdEval ![y (P := P) t', y u] (P.Q a b) -
+        orderedProdEval ![y (P := P) t, y u] (P.Q a b) := by
+  have hx : ![y (P := P) t, y t', y u] = y ∘ ![t, t', u] := FinVec.map_eq y ![t, t', u]
+  have hc : Pairwise fun r s : Fin 3 =>
+      Commute ((y (P := P) ∘ ![t, t', u]) r) ((y ∘ ![t, t', u]) s) :=
+    fun _ _ _ => commute_y _ _
+  have h := congrArg (orderedProdEval (R := k) (y (P := P) ∘ ![t, t', u]))
+    (P.sub_mul_braidPolynomial a b)
+  rw [orderedProdEval_mul_of_pairwise_commute hc, map_sub, map_sub, orderedProdEval_X,
+    orderedProdEval_X, orderedProdEval_rename_of_pairwise_commute hc,
+    orderedProdEval_rename_of_pairwise_commute hc] at h
+  have h₁ : (y (P := P) ∘ ![t, t', u]) ∘ ![1, 2] = ![y t', y u] := by
+    ext r; fin_cases r <;> simp
+  have h₀ : (y (P := P) ∘ ![t, t', u]) ∘ ![0, 2] = ![y t, y u] := by
+    ext r; fin_cases r <;> simp
+  rwa [hx, ← h₁, ← h₀]
+
+/-- An element of the quiver Hecke algebra is determined by its products with all sequence
+idempotents on the left. -/
+theorem eq_of_forall_e_mul_eq {z w : QuiverHeckeAlgebra P n} (h : ∀ l, e l * z = e l * w) :
+    z = w := by
+  rw [← one_mul z, ← one_mul w, ← sum_e (P := P), Finset.sum_mul, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun l _ ↦ h l
 
 /-- A sequence idempotent moves to the right of a crossing with its adjacent colours
 exchanged. -/
@@ -773,6 +842,36 @@ theorem adjoin_range_e_union_range_y_union_range_psi :
   rw [← hgen, Set.range_comp,
     Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
   exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
+
+/-- A representation commutes with an element as soon as its values on the generators do. -/
+theorem commute_map_of_commute {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) {c : B} (he : ∀ i, Commute (f (e i)) c)
+    (hy : ∀ r, Commute (f (y r)) c) (hpsi : ∀ r, Commute (f (psi r)) c)
+    (z : QuiverHeckeAlgebra P n) : Commute (f z) c := by
+  have hz : f z ∈ Algebra.adjoin k (f '' (Set.range e ∪ Set.range y ∪ Set.range psi)) := by
+    rw [Algebra.adjoin_image, adjoin_range_e_union_range_y_union_range_psi]
+    exact ⟨z, trivial, rfl⟩
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_).symm
+  rintro _ ⟨_, (⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩, rfl⟩
+  exacts [(he i).symm, (hy r).symm, (hpsi r).symm]
+
+/-- A diagonal element whose weights are invariant under permuting the colour sequence is
+central, since it commutes with every sequence idempotent, dot and crossing. -/
+theorem isMulCentral_diagonal (g : (Fin n → I) → k)
+    (hg : ∀ (i : Fin n → I) (σ : Equiv.Perm (Fin n)), g (i ∘ σ) = g i) :
+    IsMulCentral (diagonal (P := P) g) := by
+  rw [← Set.mem_center_iff, Semigroup.mem_center_iff]
+  intro a
+  have ha : a ∈ Algebra.adjoin k (Set.range (e (P := P) (n := n)) ∪ Set.range y ∪
+      Set.range psi) := by
+    rw [adjoin_range_e_union_range_y_union_range_psi]
+    exact Algebra.mem_top
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_).symm.eq
+  rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
+  · exact commute_diagonal_e g i
+  · exact commute_diagonal_y g r
+  · rw [commute_iff_eq, diagonal_mul_psi]
+    simp only [hg]
 
 end QuiverHeckeAlgebra
 
