@@ -27,8 +27,12 @@ measurable space. It is characterized by its values: a bounded operator `T` with
 (`ContinuousLinearMap.pointwiseIntegral_eq_of_apply_eq`), and as soon as such a `T` exists,
 `pointwiseIntegral μ F x = ∫ F y x dμ(y)`
 (`ContinuousLinearMap.pointwiseIntegral_apply_of_exists`). Such a `T` exists when `X` is complete
-and all the integrands are integrable (`ContinuousLinearMap.pointwiseIntegral_apply`). A bounded
-operator commutes with the pointwise integral (`ContinuousLinearMap.map_pointwiseIntegral`).
+and all the integrands are integrable (`ContinuousLinearMap.pointwiseIntegral_apply`). When
+instead `μ` is finite and the orbits are bounded by `C ‖x‖` almost everywhere, such a `T` exists
+without completeness of the domain `X`, since no closed graph theorem is needed
+(`ContinuousLinearMap.pointwiseIntegral_apply_of_bound`), and then the pointwise integral has
+norm at most `C μ(univ)` (`ContinuousLinearMap.norm_pointwiseIntegral_le`). A bounded operator
+commutes with the pointwise integral (`ContinuousLinearMap.map_pointwiseIntegral`).
 
 ## Provenance
 
@@ -47,6 +51,7 @@ integral `∫ f(g) π(g) dg` of a representation against the Haar measure.
 public section
 
 open MeasureTheory Filter Topology
+open scoped NNReal
 
 namespace ContinuousLinearMap
 
@@ -95,7 +100,8 @@ variable (μ : Measure Y) (F : Y → X →L[𝕜] Z) in
 /-- The **pointwise (strong) integral** `∫ F y dμ(y)` of a family of bounded operators: when some
 bounded operator sends each `x` to `∫ F y x dμ(y)`, this is that operator
 (`pointwiseIntegral_eq_of_apply_eq`). Such an operator exists when `X` is complete and all the
-integrands are integrable (`pointwiseIntegral_apply`), or when `Z` is not complete
+integrands are integrable (`pointwiseIntegral_apply`), when `μ` is finite and the integrands are
+uniformly bounded (`pointwiseIntegral_apply_of_bound`), or when `Z` is not complete
 (`pointwiseIntegral_apply_of_not_completeSpace`). Otherwise the value is unspecified. -/
 noncomputable def pointwiseIntegral : X →L[𝕜] Z :=
   Function.invFun (fun T : X →L[𝕜] Z ↦ (T : X → Z)) fun x ↦ ∫ y, F y x ∂μ
@@ -129,6 +135,33 @@ theorem pointwiseIntegral_apply [CompleteSpace X] [SMulCommClass ℝ 𝕜 Z]
   by_cases hZ : CompleteSpace Z
   · exact pointwiseIntegral_apply_of_exists (exists_apply_eq_integral h_int) x
   · exact pointwiseIntegral_apply_of_not_completeSpace hZ x
+
+/-- `(∫ F y dμ(y)) x = ∫ F y x dμ(y)` for a finite measure `μ` when every integrand `y ↦ F y x` is
+integrable and almost everywhere bounded by `C ‖x‖`, with an exceptional set that may depend on
+`x`. The domain `X` need not be complete: the uniform bound replaces the closed graph theorem. -/
+theorem pointwiseIntegral_apply_of_bound [SMulCommClass ℝ 𝕜 Z] [IsFiniteMeasure μ]
+    (h_int : ∀ x, Integrable (fun y ↦ F y x) μ) {C : ℝ≥0}
+    (hC : ∀ x, ∀ᵐ y ∂μ, ‖F y x‖ ≤ C * ‖x‖) (x : X) :
+    pointwiseIntegral μ F x = ∫ y, F y x ∂μ := by
+  let L : X →ₗ[𝕜] Z :=
+    { toFun x := ∫ y, F y x ∂μ
+      map_add' x x' := by simp only [map_add, integral_add (h_int x) (h_int x')]
+      map_smul' c x := by simp only [map_smul, integral_smul, RingHom.id_apply] }
+  refine pointwiseIntegral_apply_of_exists
+    ⟨L.mkContinuous (C * μ.real Set.univ) fun x ↦ ?_, fun x ↦ rfl⟩ x
+  rw [LinearMap.coe_mk, AddHom.coe_mk, mul_right_comm]
+  exact norm_integral_le_of_norm_le_const (hC x)
+
+/-- For a finite measure `μ`, if every integrand `y ↦ F y x` is integrable and almost everywhere
+bounded by `C ‖x‖`, with an exceptional set that may depend on `x`, then the pointwise integral
+has norm at most `C μ(univ)`. The domain `X` need not be complete. -/
+theorem norm_pointwiseIntegral_le [SMulCommClass ℝ 𝕜 Z] [IsFiniteMeasure μ]
+    (h_int : ∀ x, Integrable (fun y ↦ F y x) μ) {C : ℝ≥0}
+    (hC : ∀ x, ∀ᵐ y ∂μ, ‖F y x‖ ≤ C * ‖x‖) :
+    ‖pointwiseIntegral μ F‖ ≤ C * μ.real Set.univ :=
+  opNorm_le_bound _ (by positivity) fun x ↦ by
+    rw [pointwiseIntegral_apply_of_bound h_int hC, mul_right_comm]
+    exact norm_integral_le_of_norm_le_const (hC x)
 
 end Def
 
