@@ -151,8 +151,11 @@ theorem half_algHom_ext_generators {A : Type*} [Semiring A] [Algebra R A]
 
 /-- Constant term descends to the half algebra. -/
 def halfAugmentation : Half χ hχ →ₐ[R] R :=
-  halfLift χ hχ algebraMapInv fun x hx => by
-    simpa using (mem_halfRadical.mp hx) 1
+  halfLift χ hχ algebraMapInv fun _ hx => algebraMapInv_eq_zero_of_mem_halfRadical hx
+
+/-- Over a nontrivial base ring, the augmentation shows that the half algebra is nontrivial. -/
+instance [Nontrivial R] : Nontrivial (Half χ hχ) :=
+  (halfAugmentation χ hχ).toRingHom.domain_nontrivial
 
 /-- The augmentation of a representative is its constant term. -/
 @[simp]
@@ -237,19 +240,19 @@ theorem half_algebraMap_injective : Function.Injective (algebraMap R (Half χ h�
 
 /-- Every diagonal scaling of the generators descends to an algebra endomorphism. -/
 def halfScale (c : I → R) : Half χ hχ →ₐ[R] Half χ hχ :=
-  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => freeHalfScale_mem_halfRadical c hx) c
+  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfRadical c hx) c
 
 /-- Diagonal scaling on a free representative. -/
 @[simp]
 theorem halfScale_halfMk (c : I → R) (x : FreeAlgebra R I) :
-    halfScale χ hχ c (halfMk χ hχ x) = halfMk χ hχ (freeHalfScale c x) :=
+    halfScale χ hχ c (halfMk χ hχ x) = halfMk χ hχ (diagScale c x) :=
   HalfQuotient.scale_mk _ _ c x
 
 /-- Diagonal scaling multiplies each generator by its chosen coefficient. -/
 @[simp]
 theorem halfScale_generator (c : I → R) (i : I) :
     halfScale χ hχ c (halfGenerator χ hχ i) = c i • halfGenerator χ hχ i := by
-  simp only [halfGenerator, halfScale_halfMk, freeHalfScale_ι, map_smul]
+  simp only [halfGenerator, halfScale_halfMk, diagScale_ι, map_smul]
 
 /-- Scaling by one is the identity algebra endomorphism. -/
 @[simp]
