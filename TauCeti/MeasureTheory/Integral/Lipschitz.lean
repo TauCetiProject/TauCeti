@@ -54,7 +54,7 @@ theorem lintegral_eNorm_sub_sq_le (hφ : LipschitzWith K φ) (X Y : Ω → E) :
   rw [← lintegral_const_mul' _ _ (by simp)]
   refine lintegral_mono fun ω ↦ ?_
   rw [← mul_pow, ← eDist_eq_eNorm_sub, ← eDist_eq_eNorm_sub]
-  exact pow_le_pow_left' (hφ (X ω) (Y ω)) 2
+  exact pow_le_pow_left (hφ (X ω) (Y ω)) 2
 
 /-- A `K`-Lipschitz map sends a mean square distance bound `∫⁻ ‖X - Y‖ₑ² ≤ r²` to
 `∫⁻ ‖φ X - φ Y‖ₑ² ≤ (K r)²`, for arbitrary functions `X` and `Y`. -/
@@ -73,7 +73,7 @@ theorem lintegral_eNorm_sub_sq_le_of_le (hφ : LipschitzWith K φ) {S X Y : Ω �
     (hr : ∫⁻ ω, ‖S ω - X ω‖ₑ ^ 2 ∂μ ≤ r ^ 2) (hs : ∫⁻ ω, ‖S ω - Y ω‖ₑ ^ 2 ∂μ ≤ s ^ 2) :
     ∫⁻ ω, ‖φ (X ω) - φ (Y ω)‖ₑ ^ 2 ∂μ ≤ ((K : ℝ≥0∞) * (r + s)) ^ 2 := by
   rw [mul_add]
-  refine (lintegral_mono fun ω ↦ pow_le_pow_left' ?_ 2).trans
+  refine (lintegral_mono fun ω ↦ pow_le_pow_left ?_ 2).trans
     (TauCeti.lintegral_add_sq_le_of_le hY (hφ.lintegral_eNorm_sub_sq_le_mul_sq hr)
       (hφ.lintegral_eNorm_sub_sq_le_mul_sq hs))
   rw [← sub_sub_sub_cancel_left (φ (Y ω)) (φ (X ω)) (φ (S ω))]
