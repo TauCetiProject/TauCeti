@@ -170,6 +170,77 @@ theorem laurent_ringHom_ext {f g : SkewMonoidAlgebra R (Multiplicative ℤ) →+
     exact hh
   exact ringHom_ext_of hC (fun n ↦ by simpa only [ofAdd_toAdd] using hn n.toAdd)
 
+/-- If `f` vanishes outside `[a₁, b₁]` and `g` vanishes outside `[a₂, b₂]`, then `f * g`
+vanishes outside `[a₁ + a₂, b₁ + b₂]`. -/
+theorem coeff_mul_eq_zero_outside
+    {f g : SkewMonoidAlgebra R (Multiplicative ℤ)} {a₁ b₁ a₂ b₂ : ℤ}
+    (hf : ∀ i : ℤ, i < a₁ ∨ b₁ < i → f.coeff (ofAdd i) = 0)
+    (hg : ∀ i : ℤ, i < a₂ ∨ b₂ < i → g.coeff (ofAdd i) = 0)
+    {i : ℤ} (hi : i < a₁ + a₂ ∨ b₁ + b₂ < i) : (f * g).coeff (ofAdd i) = 0 := by
+  classical
+  rw [coeff_mul_left, Finsupp.sum]
+  refine Finset.sum_eq_zero fun x hx ↦ ?_
+  have hx' : a₁ ≤ x.toAdd ∧ x.toAdd ≤ b₁ := by_contra fun h ↦
+    (mem_support_iff.mp hx) (hf x.toAdd (by omega))
+  rw [show x⁻¹ * ofAdd i = ofAdd (i - x.toAdd) by
+    rw [ofAdd_sub, ofAdd_toAdd, div_eq_mul_inv, mul_comm], hg _ (by omega), smul_zero, mul_zero]
+
+private theorem coeff_mul_extreme
+    {Q R' : SkewMonoidAlgebra R (Multiplicative ℤ)} {a d : ℤ}
+    (hQ : ∀ x ∈ Q.coeff.support, x ≠ ofAdd a → R'.coeff (x⁻¹ * ofAdd (a + d)) = 0) :
+    (Q * R').coeff (ofAdd (a + d)) = Q.coeff (ofAdd a) * (ofAdd a • R'.coeff (ofAdd d)) := by
+  classical
+  rw [coeff_mul_left, Finsupp.sum]
+  have hz : ∀ x ∈ Q.coeff.support, x ≠ ofAdd a →
+      Q.coeff x * x • R'.coeff (x⁻¹ * ofAdd (a + d)) = 0 := fun x hx hxa ↦ by
+    rw [hQ x hx hxa, smul_zero, mul_zero]
+  by_cases ha : ofAdd a ∈ Q.coeff.support
+  · rw [Finset.sum_eq_single (ofAdd a) hz (absurd ha ·), ← ofAdd_neg, ← ofAdd_add,
+      neg_add_cancel_left]
+  · rw [Finsupp.notMem_support_iff.mp ha, zero_mul]
+    exact Finset.sum_eq_zero fun x hx ↦ hz x hx (fun h ↦ ha (h ▸ hx))
+
+/-- Support bounds for a threshold factorization `P = Q * R'`. -/
+theorem coeff_eq_zero_of_mul_eq [NoZeroDivisors R]
+    {P Q R' : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b d : ℤ} (hPR : Q * R' = P)
+    (hPs : ∀ i : ℤ, i < a ∨ b < i → P.coeff (ofAdd i) = 0)
+    (hQs : ∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0) (hQ0 : Q.coeff 1 ≠ 0)
+    (hRs : ∀ i : ℤ, d < i → R'.coeff (ofAdd i) = 0) (hRd : R'.coeff (ofAdd d) ≠ 0) :
+    (∀ i : ℤ, i < 0 ∨ b - d < i → Q.coeff (ofAdd i) = 0) ∧
+      (∀ i : ℤ, i < a ∨ d < i → R'.coeff (ofAdd i) = 0) := by
+  classical
+  refine ⟨fun i hi ↦ hi.elim (hQs i) fun hgt ↦ by_contra fun hQne ↦ ?_,
+    fun i hi ↦ hi.elim (fun hlt ↦ by_contra fun hRne ↦ ?_) (hRs i)⟩
+  · have hiS : i ∈ Q.support.image toAdd :=
+      Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr hQne, rfl⟩
+    let u := (Q.support.image toAdd).max' ⟨i, hiS⟩
+    have hbu := lt_of_lt_of_le hgt (Finset.le_max' _ i hiS)
+    obtain ⟨x, hx, hxu⟩ := Finset.mem_image.mp (Finset.max'_mem _ ⟨i, hiS⟩)
+    have hext := coeff_mul_extreme (Q := Q) (R' := R') (a := u) (d := d) fun y hy hyu ↦ by
+      have hlt : y.toAdd < u := lt_of_le_of_ne
+        (Finset.le_max' _ y.toAdd (Finset.mem_image.mpr ⟨y, hy, rfl⟩))
+        fun h ↦ hyu (toAdd.injective (by simpa [u] using h))
+      rw [← ofAdd_toAdd y, ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub, hRs _ (by omega)]
+    rw [hPR, hPs (u + d) (Or.inr (by omega))] at hext
+    exact absurd hext.symm (mul_ne_zero
+      (mem_support_iff.mp (by rwa [← ofAdd_toAdd x, hxu] at hx)) fun h ↦ hRd (by
+        have := congrArg ((ofAdd u)⁻¹ • ·) h; rwa [inv_smul_smul, smul_zero] at this))
+  · have hiS : i ∈ R'.support.image toAdd :=
+      Finset.mem_image.mpr ⟨ofAdd i, mem_support_iff.mpr hRne, rfl⟩
+    let l := (R'.support.image toAdd).min' ⟨i, hiS⟩
+    have hla := lt_of_le_of_lt (Finset.min'_le _ i hiS) hlt
+    obtain ⟨x, hx, hxl⟩ := Finset.mem_image.mp (Finset.min'_mem _ ⟨i, hiS⟩)
+    have hext := coeff_mul_extreme (Q := Q) (R' := R') (a := 0) (d := l) fun y hy hy0 ↦ by
+      have hgt : 0 < y.toAdd := lt_of_le_of_ne
+        (not_lt.mp fun h ↦ (mem_support_iff.mp hy) (hQs y.toAdd h))
+        fun h ↦ hy0 (toAdd.injective (by simpa using h)).symm
+      rw [← ofAdd_toAdd y, ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub, zero_add]
+      exact by_contra fun h0 ↦ (show l - y.toAdd < l by omega).not_ge
+        (Finset.min'_le _ _ (Finset.mem_image.mpr ⟨_, mem_support_iff.mpr h0, rfl⟩))
+    rw [zero_add, hPR, hPs l (Or.inl hla)] at hext
+    exact absurd hext.symm (mul_ne_zero hQ0
+      (by simpa using mem_support_iff.mp (by rwa [← ofAdd_toAdd x, hxl] at hx)))
+
 end SkewMonoidAlgebra
 
 namespace RingHom
