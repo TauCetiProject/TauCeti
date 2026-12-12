@@ -37,12 +37,15 @@ hypotheses on `α` it uses. At order `1/2` it is the Hellinger affinity
 
 * `TauCeti.hellingerIntegral_eq_lintegral`: for σ-finite `P` and `Q`, the Hellinger integral may
   be computed from the densities with respect to any σ-finite measure dominating both.
+* `TauCeti.hellingerIntegral_eq_lintegral_of_eq_withDensity`: for densities `f`, `g` relative to
+  a σ-finite measure `μ`, it is `∫⁻ f^α g^(1-α) dμ`.
 * `TauCeti.hellingerIntegral_eq_lintegral_rnDeriv_rpow`: if `α < 1` or `P ≪ Q`, it is
   `∫⁻ (dP/dQ)^α dQ`.
 * `TauCeti.hellingerIntegral_eq_top_of_not_absolutelyContinuous`: if `α > 1` and `P` is not
   absolutely continuous with respect to `Q`, it is `∞`.
 * `TauCeti.hellingerIntegral_le_one`, `TauCeti.one_le_hellingerIntegral`: for probability
-  measures it lies in `[0, 1]` when `0 ≤ α ≤ 1` and in `[1, ∞]` when `α ≥ 1`.
+  measures it lies in `[0, 1]` when `0 ≤ α ≤ 1` and in `[1, ∞]` when `α ≥ 1`;
+  `TauCeti.one_le_hellingerIntegral_of_nonpos` gives `[1, ∞]` when `α ≤ 0`.
 * `TauCeti.hellingerIntegral_eq_zero_iff`: for `0 < α < 1` it vanishes exactly for mutually
   singular measures.
 * `TauCeti.hellingerIntegral_eq_one_iff`: for probability measures and `0 < α`, `α ≠ 1`, it is
@@ -114,6 +117,20 @@ theorem hellingerIntegral_eq_lintegral {P Q μ : Measure X} [SigmaFinite P] [Sig
   rw [ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne,
     ENNReal.mul_rpow_of_ne_zero_of_ne_top _ hr0 hr.ne, mul_mul_mul_comm,
     ← ENNReal.rpow_add _ _ hr0 hr.ne, add_sub_cancel, ENNReal.rpow_one, mul_comm]
+
+/-- The Hellinger integral of σ-finite measures with densities `f` and `g` relative to a
+σ-finite measure `μ` is `∫⁻ f^α g^(1-α) dμ`. -/
+theorem hellingerIntegral_eq_lintegral_of_eq_withDensity {P Q μ : Measure X} [SigmaFinite P]
+    [SigmaFinite Q] [SigmaFinite μ] {f g : X → ℝ≥0∞} (hP : P = μ.withDensity f)
+    (hQ : Q = μ.withDensity g) (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (α : ℝ) :
+    hellingerIntegral α P Q = ∫⁻ x, f x ^ α * g x ^ (1 - α) ∂μ := by
+  subst P Q
+  rw [hellingerIntegral_eq_lintegral (withDensity_absolutelyContinuous μ f)
+    (withDensity_absolutelyContinuous μ g)]
+  refine lintegral_congr_ae ?_
+  filter_upwards [Measure.rnDeriv_withDensity₀ μ hf, Measure.rnDeriv_withDensity₀ μ hg]
+    with x hfx hgx
+  rw [hfx, hgx]
 
 /-- The Hellinger integral of a σ-finite measure with itself is its total mass, for every
 order. -/
@@ -288,6 +305,14 @@ theorem one_le_hellingerIntegral {P Q : Measure X} [IsProbabilityMeasure P]
   rw [← one_add_ofReal_mul_measure_univ P Q hα] at h
   exact (ENNReal.add_le_add_iff_right
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top Q univ))).mp h
+
+/-- For `α ≤ 0`, the Hellinger integral of probability measures is at least `1`: by
+`hellingerIntegral_one_sub` it is the Hellinger integral of order `1 - α ≥ 1` of the exchanged
+measures. -/
+theorem one_le_hellingerIntegral_of_nonpos {P Q : Measure X} [IsProbabilityMeasure P]
+    [IsProbabilityMeasure Q] {α : ℝ} (hα : α ≤ 0) : 1 ≤ hellingerIntegral α P Q := by
+  rw [← hellingerIntegral_one_sub α Q P]
+  exact one_le_hellingerIntegral (by linarith)
 
 /-- For `0 < α < 1`, the Hellinger integral of σ-finite measures vanishes exactly when they are
 mutually singular. -/
