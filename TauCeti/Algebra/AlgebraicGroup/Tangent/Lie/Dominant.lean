@@ -67,7 +67,7 @@ private theorem reflect_sq_from_finite_domain [Algebra.FiniteType k H]
   have hb' : b = g.hom a := hi (hb.trans (hcomp a).symm)
   rw [← pow_two, hb'] at hbmem
   have haug : (AugmentationIdeal k K).comap i.hom.toAlgHom.toRingHom = AugmentationIdeal k L :=
-    (Ideal.comap_coe i.hom _).trans i.hom.comap_augmentationIdeal
+    i.hom.comap_augmentationIdeal
   rw [haug] at hbmem
   have hd := derivationComp_surjective_of_formallySmooth (B := k) g.hom
     (g.smooth_of_injective_of_charZero hg).formallySmooth

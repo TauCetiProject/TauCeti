@@ -114,13 +114,14 @@ namespace SymmetricAlgebra
 divisors, the kernel of `SymmetricAlgebra.lift f` is a prime ideal. -/
 instance isPrime_ker_lift {R A M : Type*} [CommSemiring R] [CommSemiring A] [Nontrivial A]
     [NoZeroDivisors A] [Algebra R A] [AddCommMonoid M] [Module R M] (f : M →ₗ[R] A) :
-    (RingHom.ker (SymmetricAlgebra.lift f)).IsPrime :=
+    (RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra R M →+* A)).IsPrime :=
   RingHom.ker_isPrime _
 
 /-- Over a field, the kernel of the evaluation `SymmetricAlgebra.lift f` at a linear form
 `f : M →ₗ[K] K` is a maximal ideal: the evaluation is surjective onto `K`. -/
 instance isMaximal_ker_lift {K M : Type*} [Field K] [AddCommMonoid M] [Module K M]
-    (f : M →ₗ[K] K) : (RingHom.ker (SymmetricAlgebra.lift f)).IsMaximal :=
+    (f : M →ₗ[K] K) :
+    (RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra K M →+* K)).IsMaximal :=
   RingHom.ker_isMaximal_of_surjective _ fun c ↦ ⟨algebraMap K _ c, by simp⟩
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
@@ -230,14 +231,15 @@ theorem isPrime_iInf_ker_lift [Infinite R] {Z : Set (M →ₗ[R] R)} (hZ : Z.Non
     (h : ∀ f ∈ Z, ∀ g ∈ Z, ∃ γ : PolynomialModule R (M →ₗ[R] R),
       PolynomialModule.eval 0 γ = f ∧ PolynomialModule.eval 1 γ = g ∧
         ∀ t, PolynomialModule.eval t γ ∈ Z) :
-    (⨅ f ∈ Z, RingHom.ker (SymmetricAlgebra.lift f)).IsPrime := by
+    (⨅ f ∈ Z, RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra R M →+* R)).IsPrime := by
   refine ⟨fun htop ↦ ?_, fun {p q} hpq ↦ ?_⟩
   · obtain ⟨f, hf⟩ := hZ
-    have h1 : (1 : SymmetricAlgebra R M) ∈ ⨅ f ∈ Z, RingHom.ker (SymmetricAlgebra.lift f) :=
+    have h1 : (1 : SymmetricAlgebra R M) ∈
+        ⨅ f ∈ Z, RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra R M →+* R) :=
       htop ▸ Submodule.mem_top
     simp only [Ideal.mem_iInf, RingHom.mem_ker, map_one] at h1
     exact one_ne_zero (h1 f hf)
-  simp only [Ideal.mem_iInf, RingHom.mem_ker, map_mul] at hpq ⊢
+  simp only [Ideal.mem_iInf, RingHom.mem_ker, RingHom.coe_coe, map_mul] at hpq ⊢
   by_contra! hne
   obtain ⟨⟨f, hf, hfp⟩, g, hg, hgq⟩ := hne
   obtain ⟨γ, hγ0, hγ1, hγ⟩ := h f hf g hg
