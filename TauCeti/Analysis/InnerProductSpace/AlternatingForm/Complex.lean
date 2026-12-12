@@ -57,7 +57,9 @@ component of the formal adjoint of `d` of the right type.
 * `TauCeti.complexAlternatingFormInner_eq`: the Hermitian Gram product through real and imaginary
   parts.
 * `TauCeti.complexAlternatingFormInner_conj`, `TauCeti.complexAlternatingFormInner_self`,
-  `TauCeti.complexAlternatingFormInner_self_eq_zero`: it is Hermitian and positive definite.
+  `TauCeti.complexAlternatingFormInner_self_pos`,
+  `TauCeti.complexAlternatingFormInner_self_eq_zero`: it is Hermitian and positive definite,
+  transported from the sesquilinear complexification.
 * `TauCeti.isOfType_complexAlternatingFormEquiv_iff`,
   `TauCeti.isOfType_iff_complexAlternatingFormEquiv_symm_mem_typeSubmodule`: for skew-adjoint `J`,
   the identification sends the complexified `k`-vectors of type `(q,p)` to the forms of type
@@ -105,16 +107,6 @@ theorem imCLM_compContinuousAlternatingMap_ofRealCLM (c : M [⋀^ι]→L[ℝ] �
     imCLM.compContinuousAlternatingMap (ofRealCLM.compContinuousAlternatingMap c) = 0 := by
   ext v
   simp
-
-/-- A complex-valued alternating map is zero exactly when its real and imaginary parts are. -/
-theorem reCLM_imCLM_compContinuousAlternatingMap_eq_zero_iff {α : M [⋀^ι]→L[ℝ] ℂ} :
-    reCLM.compContinuousAlternatingMap α = 0 ∧ imCLM.compContinuousAlternatingMap α = 0 ↔
-      α = 0 := by
-  refine ⟨fun ⟨hre, him⟩ ↦ ?_, fun h ↦ ⟨by ext; simp [h], by ext; simp [h]⟩⟩
-  ext v
-  apply Complex.ext
-  · simpa using congrArg (fun a : M [⋀^ι]→L[ℝ] ℝ ↦ a v) hre
-  · simpa using congrArg (fun a : M [⋀^ι]→L[ℝ] ℝ ↦ a v) him
 
 end ReIm
 
@@ -294,11 +286,8 @@ theorem complexAlternatingFormInner_ofRealCLM (a b : V [⋀^Fin k]→L[ℝ] ℝ)
 
 /-- **The Hermitian Gram product is Hermitian**: `conj h(α, β) = h(β, α)`. -/
 theorem complexAlternatingFormInner_conj (α β : V [⋀^Fin k]→L[ℝ] ℂ) :
-    conj (complexAlternatingFormInner V k α β) = complexAlternatingFormInner V k β α := by
-  apply Complex.ext <;>
-    simp [complexAlternatingFormInner_eq,
-      alternatingFormInner_comm (imCLM.compContinuousAlternatingMap α),
-      alternatingFormInner_comm (reCLM.compContinuousAlternatingMap α)]
+    conj (complexAlternatingFormInner V k α β) = complexAlternatingFormInner V k β α :=
+  isSymm_innerₗ.sesqComplexification.eq _ _
 
 /-- The Hermitian Gram square of a form is the real number `⟨Re α, Re α⟩ + ⟨Im α, Im α⟩`. -/
 theorem complexAlternatingFormInner_self (α : V [⋀^Fin k]→L[ℝ] ℂ) :
@@ -307,26 +296,29 @@ theorem complexAlternatingFormInner_self (α : V [⋀^Fin k]→L[ℝ] ℂ) :
           (reCLM.compContinuousAlternatingMap α) +
         alternatingFormInner V k (imCLM.compContinuousAlternatingMap α)
           (imCLM.compContinuousAlternatingMap α) : ℝ) : ℂ) := by
-  rw [complexAlternatingFormInner_eq,
-    alternatingFormInner_comm (imCLM.compContinuousAlternatingMap α)
-      (reCLM.compContinuousAlternatingMap α), sub_self, ofReal_zero,
-    zero_mul, add_zero]
+  rw [complexAlternatingFormInner_apply, complexAlternatingFormEquiv_symm_apply,
+    LinearMap.BilinForm.sesqComplexification_one_tmul_add_I_tmul_self isSymm_innerₗ]
+  simp only [innerₗ_apply_apply, alternatingFormInner_apply]
+
+/-- The Hermitian Gram square of a nonzero form is positive. -/
+theorem complexAlternatingFormInner_self_pos {α : V [⋀^Fin k]→L[ℝ] ℂ} (hα : α ≠ 0) :
+    0 < complexAlternatingFormInner V k α α :=
+  LinearMap.BilinForm.sesqComplexification_self_pos isSymm_innerₗ posDef_toQuadraticMap_innerₗ
+    ((complexAlternatingFormEquiv V k).symm.map_ne_zero_iff.2 hα)
 
 /-- The Hermitian Gram product is positive semidefinite. -/
 theorem complexAlternatingFormInner_self_nonneg (α : V [⋀^Fin k]→L[ℝ] ℂ) :
     0 ≤ complexAlternatingFormInner V k α α := by
-  rw [complexAlternatingFormInner_self, zero_le_real]
-  exact add_nonneg (alternatingFormInner_self_nonneg _) (alternatingFormInner_self_nonneg _)
+  rcases eq_or_ne α 0 with rfl | hα
+  · simp
+  · exact (complexAlternatingFormInner_self_pos hα).le
 
 /-- **The Hermitian Gram product is positive definite.** -/
 @[simp]
 theorem complexAlternatingFormInner_self_eq_zero {α : V [⋀^Fin k]→L[ℝ] ℂ} :
-    complexAlternatingFormInner V k α α = 0 ↔ α = 0 := by
-  rw [complexAlternatingFormInner_self, ofReal_eq_zero,
-    add_eq_zero_iff_of_nonneg (alternatingFormInner_self_nonneg _)
-      (alternatingFormInner_self_nonneg _),
-    alternatingFormInner_self_eq_zero, alternatingFormInner_self_eq_zero,
-    reCLM_imCLM_compContinuousAlternatingMap_eq_zero_iff]
+    complexAlternatingFormInner V k α α = 0 ↔ α = 0 :=
+  ⟨fun h ↦ by_contra fun hα ↦ (complexAlternatingFormInner_self_pos hα).ne' h,
+    by rintro rfl; simp⟩
 
 end TauCeti
 
