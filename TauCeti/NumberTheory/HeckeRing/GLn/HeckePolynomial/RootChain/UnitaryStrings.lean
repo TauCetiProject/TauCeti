@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.Polynomial.BigOperators
 
 /-!
 # Root strings from Tadić's classification of the unramified unitary dual
@@ -47,6 +48,8 @@ This file proves the two root-chain consequences of such a string decomposition:
 * `TauCeti.HasTadicStringDecomposition` and `TauCeti.hasTadicStringDecomposition_iff`: the
   predicate that every root of a complex polynomial lies in a unitary or complementary-series
   string of roots of that polynomial, and its characterization.
+* `TauCeti.hasTadicStringDecomposition_prod_X_sub_C`: a product of the linear factors of
+  unitary and complementary strings has a Tadić string decomposition.
 * `TauCeti.zpow_lt_norm_sq_of_isRoot_of_not_isRoot_mul`: polynomial version of the strict top-root
   lower bound.
 * `TauCeti.isRoot_mul_pow_of_norm_sq_mul_pow_eq`: polynomial version of the upward root chain.
@@ -222,6 +225,26 @@ theorem hasTadicStringDecomposition_iff {q : ℝ} {N : ℤ} {P : Polynomial ℂ}
         (∀ w ∈ rootString q c₀ m, P.IsRoot w) ∧
         (IsUnitaryRootString q N c₀ m ∨ IsComplementaryRootString q N c₀ m) :=
   Iff.rfl
+
+/-- The product of the linear factors of a family of strings has a Tadić string decomposition
+if each nonempty string is unitary or complementary. Only the set of positions needs to be
+finite, so the family can contain arbitrarily many empty strings. -/
+theorem hasTadicStringDecomposition_prod_X_sub_C {ι : Type*} {q : ℝ} {N : ℤ} {lengths : ι → ℕ}
+    [Fintype (Σ a, Fin (lengths a))] (c : ι → ℂ)
+    (hc : ∀ a, 0 < lengths a →
+      IsUnitaryRootString q N (c a) (lengths a) ∨ IsComplementaryRootString q N (c a) (lengths a)) :
+    HasTadicStringDecomposition q N (∏ x : Σ a, Fin (lengths a),
+      (X - C (c x.1 * (q : ℂ) ^ (-((x.2 : ℕ) : ℤ))))) := by
+  let r (x : Σ a, Fin (lengths a)) := c x.1 * (q : ℂ) ^ (-((x.2 : ℕ) : ℤ))
+  have hroot (z : ℂ) := isRoot_C_mul_prod_X_sub_C_iff one_ne_zero Finset.univ r z
+  simp only [map_one, one_mul, Finset.mem_univ, true_and] at hroot
+  rw [hasTadicStringDecomposition_iff]
+  intro z hz
+  obtain ⟨⟨a, j⟩, hj⟩ := (hroot z).mp hz
+  refine ⟨c a, lengths a, mem_rootString_iff.mpr ⟨j, j.isLt, hj⟩, ?_, hc a (Fin.pos j)⟩
+  intro w hw
+  obtain ⟨k, hk, hkw⟩ := mem_rootString_iff.mp hw
+  exact (hroot w).mpr ⟨⟨a, ⟨k, hk⟩⟩, hkw⟩
 
 /-- **Strict top-root lower bound for a polynomial whose roots decompose into unitary and
 complementary-series strings.** If `q > 1`, `P(c) = 0`, and `P(q * c) ≠ 0`, then
