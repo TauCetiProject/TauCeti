@@ -57,8 +57,7 @@ theorem isLevyProcessInLaw (h : IsFilteredPoissonProcess ℱ α N P) : IsLevyPro
   identDistrib_eval_add_sub s t := by
     have h₁ := h.hasLaw_sub (le_self_add : s ≤ s + t)
     rw [add_tsub_cancel_left] at h₁
-    exact ⟨h₁.aemeasurable, (h.measurable t).aemeasurable,
-      h₁.map_eq.trans (h.hasLaw_eval t).map_eq.symm⟩
+    exact h₁.identDistrib (h.hasLaw_eval t)
   tendstoInMeasure t := by
     refine (tendstoInMeasure_const (N t)).congr_of_tendsto_measure_ne ?_
     -- The event `N s ≠ N t` has probability at most `α ((t - s) + (s - t))`, which tends to `0`.

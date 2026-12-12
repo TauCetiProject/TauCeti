@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import TauCeti.Probability.LevyProcesses.Basic
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # A Lévy process in law need not be càdlàg
@@ -27,8 +28,6 @@ right-continuous at `U`.
 
 * `TauCeti.IsLevyProcessInLaw.update`: changing a Lévy process in law at an atomless random time
   gives a Lévy process in law.
-* `TauCeti.not_isRightContinuous_update`: changing a path at a single time where it is
-  right-continuous destroys right-continuity there.
 * `TauCeti.ae_not_isRightContinuous_update`: if almost every path of `X` is right-continuous, as
   for a Lévy process, and `V ≠ X U` almost surely, then almost no path of the changed process is
   right-continuous.
@@ -50,16 +49,6 @@ namespace TauCeti
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {U : Ω → ℝ≥0}
   {V : Ω → ℝ}
-
-/-- **Changing a path at one time.** If `f` is right-continuous at `u` and `c ≠ f u`, then the
-path that agrees with `f` except at `u`, where it is `c`, is not right-continuous at `u`. -/
-theorem not_isRightContinuous_update {E : Type*} [TopologicalSpace E] [T2Space E]
-    {f : ℝ≥0 → E} {u : ℝ≥0} {c : E} (hf : ContinuousWithinAt f (Ioi u) u) (hc : c ≠ f u) :
-    ¬ IsRightContinuous (update f u c) := fun hg ↦ by
-  -- To the right of `u` the changed path is `f`, so it tends to both `c` and `f u`.
-  have h := continuousWithinAt_update_same.1 (hg u)
-  rw [sdiff_singleton_eq_self (lt_irrefl u)] at h
-  exact hc (tendsto_nhds_unique h hf.tendsto)
 
 /-- **Changing a Lévy process in law at a random time.** If `U` is a random time whose law has no
 atoms and `V` is a random variable, then the process equal to `X` except at the time `U`, where it
@@ -91,7 +80,7 @@ theorem exists_isLevyProcessInLaw_forall_not_isRightContinuous :
     ∃ (Ω : Type) (_ : MeasurableSpace Ω) (P : Measure Ω) (Y : ℝ≥0 → Ω → ℝ),
       IsLevyProcessInLaw Y P ∧ ∀ ω, ¬ IsRightContinuous fun t ↦ Y t ω := by
   have hinj : Injective unitInterval.toNNReal := fun a b h ↦
-    Subtype.ext (congrArg NNReal.toReal h)
+    Subtype.ext (by simpa using congrArg NNReal.toReal h)
   have hY := (IsLevyProcess.zero (P := (volume : Measure unitInterval))).toIsLevyProcessInLaw
     |>.update unitInterval.toNNReal_continuous.measurable
       (fun t ↦ ((subsingleton_singleton (a := t)).preimage hinj).measure_zero _)
