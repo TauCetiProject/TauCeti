@@ -43,8 +43,9 @@ the automorphisms of the line bundle.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ι_map_comp_eq_comp_ι_map`: a morphism of `∫ᶜ F`
   intertwines two fibre morphisms when its fibre component does.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.autMk`: the automorphism of `(S, x)` given by an
-  automorphism `g` of `S` and an isomorphism `x ≅ g^* x`; by `exists_eq_autMk` every automorphism
-  of `(S, x)` has this form.
+  automorphism `g` of `S` and an isomorphism `x ≅ g^* x`; by `exists_eq_autMk` and `eq_autMk`
+  every automorphism of `(S, x)` has this form, `autMk_inj` says it determines the isomorphism,
+  `autMk_mul` computes products and `mapAut_ι_eq_autMk` describes the automorphisms of `x`.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.ker_mapAut_forget`: the kernel of
   `Aut (S, x) → Aut S` is the image of `Aut x`, and `mapAut_ι_injective` says `Aut x` embeds.
 * `CategoryTheory.Pseudofunctor.CoGrothendieck.mem_range_mapAut_forget_iff`: the image of
@@ -147,6 +148,46 @@ lemma exists_eq_autMk (e : Aut (⟨S, x⟩ : ∫ᶜ F)) {g : Aut S} (hg : (forge
   exact ⟨ψ, (Aut.ext (Iso.ext (autMk_asIso_hom ((forget F).mapAut _ e) ψ).symm)).trans
     (congrArg (autMk _) (by rw [eqToIso_refl]; exact (Iso.trans_refl ψ).symm))⟩
 
+/-- An automorphism `e` of `(S, x)` is `autMk g ψ` for any automorphism `g` of `S` with the same
+underlying morphism as the base of `e`, where `ψ` is the fibre component of `e`. -/
+lemma eq_autMk (e : Aut (⟨S, x⟩ : ∫ᶜ F)) {g : Aut S} (hg : g.asIso.hom = e.asIso.hom.base) :
+    e = autMk g (@asIso _ _ _ _ e.asIso.hom.fiber (isIso_fiber _) ≪≫ eqToIso (by rw [hg])) := by
+  refine Aut.ext (Iso.ext ?_)
+  rw [autMk_asIso_hom]
+  exact Hom.ext _ _ hg.symm (by simp only [Iso.trans_hom, asIso_hom, eqToIso.hom, Category.assoc,
+    eqToHom_trans, eqToHom_refl, Category.comp_id])
+
+/-- `autMk g ψ` determines `ψ`. -/
+@[simp]
+lemma autMk_inj {g : Aut S} {ψ ψ' : x ≅ (F.map g.asIso.hom.op.toLoc).toFunctor.obj x} :
+    autMk g ψ = autMk g ψ' ↔ ψ = ψ' := by
+  refine ⟨fun h ↦ Iso.ext ?_, fun h ↦ h ▸ rfl⟩
+  have h' := congrArg (fun e ↦ e.asIso.hom) h
+  simp only [autMk_asIso_hom] at h'
+  exact eq_of_heq (Hom.mk.inj h').2
+
+/-- Transport of `autMk g ψ` along an equality `g = g'`. -/
+lemma autMk_congr {g g' : Aut S} (h : g = g')
+    (ψ : x ≅ (F.map g.asIso.hom.op.toLoc).toFunctor.obj x) :
+    autMk g ψ = autMk g' (ψ ≪≫ eqToIso (by rw [h])) := by
+  subst h
+  rw [eqToIso_refl, Iso.trans_refl]
+
+/-- **The group law.** The product of `(g, ψ)` and `(h, ψ')` is `(gh, (h^* ψ) ∘ ψ')`, followed by
+the composition isomorphism `h^* g^* ≅ (gh)^*` of `F`. -/
+lemma autMk_mul (g h : Aut S) (ψ : x ≅ (F.map g.asIso.hom.op.toLoc).toFunctor.obj x)
+    (ψ' : x ≅ (F.map h.asIso.hom.op.toLoc).toFunctor.obj x) :
+    autMk g ψ * autMk h ψ' = autMk (g * h) (ψ' ≪≫
+      (F.map h.asIso.hom.op.toLoc).toFunctor.mapIso ψ ≪≫
+      (Cat.Hom.toNatIso (F.mapComp g.asIso.hom.op.toLoc h.asIso.hom.op.toLoc)).symm.app x) := by
+  refine Aut.ext (Iso.ext ?_)
+  rw [Aut.mul_asIso, Iso.trans_hom, autMk_asIso_hom, autMk_asIso_hom, autMk_asIso_hom]
+  ext
+  · simp only [categoryStruct_comp_base, Aut.mul_asIso, Iso.trans_hom]
+  · simp only [categoryStruct_comp_base, op_comp, Quiver.Hom.comp_toLoc, categoryStruct_comp_fiber,
+      Aut.mul_asIso, Iso.trans_hom, Cat.Hom.comp_toFunctor, mapIso_hom, Iso.app_hom, Iso.symm_hom,
+      Cat.Hom.toNatIso_inv, eqToHom_naturality, eqToHom_refl, Category.id_comp]
+
 /-- The fibre inclusion `Aut x → Aut (S, x)` is injective. -/
 lemma mapAut_ι_injective (x : F.obj ⟨op S⟩) : Function.Injective ((ι F S).mapAut x) :=
   fun _ _ h ↦ Aut.ext (Iso.ext ((ι F S).map_injective congr(($h).asIso.hom)))
@@ -156,6 +197,19 @@ lemma mapAut_ι_injective (x : F.obj ⟨op S⟩) : Function.Injective ((ι F S).
 lemma mapAut_forget_mapAut_ι (φ : Aut x) :
     (forget F).mapAut (⟨S, x⟩ : ∫ᶜ F) ((ι F S).mapAut x φ) = 1 :=
   Aut.ext (Iso.ext (ι_map_base F S φ.asIso.hom))
+
+/-- The automorphism of `(S, x)` given by an automorphism `φ` of `x` is `(1, φ)`, followed by the
+unit isomorphism `x ≅ 1^* x` of `F`. -/
+lemma mapAut_ι_eq_autMk (φ : Aut x) :
+    (ι F S).mapAut x φ = autMk 1 (φ.asIso ≪≫ (Cat.Hom.toNatIso (F.mapId ⟨op S⟩)).symm.app x) := by
+  refine Aut.ext (Iso.ext ?_)
+  rw [autMk_asIso_hom]
+  ext
+  · exact ι_map_base F S φ.asIso.hom
+  · simp only [mapAut_apply_asIso, mapIso_hom, ι_map_fiber]
+    -- The transport is along `(F.map (𝟙 S).op.toLoc).obj x = (F.map (𝟙 ⟨op S⟩)).obj x`, whose
+    -- sides agree only up to unfolding; `simp` cannot rewrite the ill-typed target here.
+    exact (Category.comp_id _).symm.trans (congrArg (_ ≫ ·) (eqToHom_refl _ rfl).symm)
 
 /-- **The kernel of the projection.** An automorphism of `(S, x)` lies over the identity of `S`
 exactly when it comes from an automorphism of `x`. -/
