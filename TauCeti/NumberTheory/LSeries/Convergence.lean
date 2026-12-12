@@ -193,17 +193,6 @@ at `s + t`. -/
   · simp
   · simp [LSeries.term_of_ne_zero hn, Complex.cpow_add _ _ (Nat.cast_ne_zero.mpr hn), div_div]
 
-/-- Twisting the coefficients by the terms at `s` translates the argument by `s`. -/
-theorem LSeries.LSeries_term (f : ℕ → ℂ) (s z : ℂ) :
-    LSeries (LSeries.term f s) z = LSeries f (s + z) := by
-  simp only [LSeries, funext (LSeries.term_term f s z)]
-
-/-- Absolute convergence for the translated coefficients is absolute convergence at the
-translated argument. -/
-theorem LSeries.LSeriesSummable_term_iff (f : ℕ → ℂ) (s z : ℂ) :
-    LSeriesSummable (LSeries.term f s) z ↔ LSeriesSummable f (s + z) := by
-  simp only [LSeriesSummable, funext (LSeries.term_term f s z)]
-
 /-- **A Dirichlet series converges on a half-plane.**  Ordinary convergence at `s` forces ordinary
 convergence at every point strictly to the right of `s`: the partial sums of the terms at `s` are
 bounded, which is `TauCeti.LSeriesConverges_of_sum_isBigO` with exponent `0`. -/

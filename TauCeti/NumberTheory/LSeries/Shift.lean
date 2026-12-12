@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.LSeries.Convergence
 import Mathlib.NumberTheory.LSeries.Injectivity
 import Mathlib.NumberTheory.LSeries.Linearity
-import TauCeti.NumberTheory.LSeries.Convergence
+import TauCeti.NumberTheory.LSeries.Twist
 
 /-!
 # The difference of two translates of a Dirichlet series
@@ -31,9 +31,14 @@ theorem tendsto_two_cpow_mul_sub {f : ℕ → ℂ} (hf : LSeries.abscissaOfAbsCo
     Tendsto (fun x : ℝ ↦ (2 : ℂ) ^ (x : ℂ) * (LSeries f (s + x) - LSeries f (t + x)))
       atTop (𝓝 (f 2 / (2 : ℂ) ^ s - f 2 / (2 : ℂ) ^ t)) := by
   obtain ⟨r, hr, -⟩ := EReal.exists_between_coe_real hf
+  have hterm (z : ℂ) : ∀ {n}, n ≠ 0 →
+      LSeries.term f z n = (fun m : ℕ ↦ f m * (m : ℂ) ^ (-z)) n := by
+    intro n hn
+    simp only [LSeries.term_of_ne_zero hn, Complex.cpow_neg, div_eq_mul_inv]
   have h (z : ℂ) : ∀ᶠ x : ℝ in atTop, LSeriesSummable (LSeries.term f z) x := by
     filter_upwards [eventually_ge_atTop (r - z.re)] with x hx
-    rw [LSeriesSummable_term_iff]
+    rw [LSeriesSummable_congr _ (hterm z), LSeriesSummable_mul_natCast_cpow_neg_iff,
+      add_comm (x : ℂ)]
     exact LSeriesSummable_of_abscissaOfAbsConv_lt_re (hr.trans_le (by
       rw [EReal.coe_le_coe_iff, Complex.add_re, Complex.ofReal_re]
       exact sub_le_iff_le_add'.mp hx))
@@ -45,6 +50,8 @@ theorem tendsto_two_cpow_mul_sub {f : ℕ → ℂ} (hf : LSeries.abscissaOfAbsCo
   norm_num [LSeries.term_def] at hlim
   refine hlim.congr' ?_
   filter_upwards [h s, h t] with y hy hy'
-  rw [LSeries_sub hy hy', LSeries_term, LSeries_term]
+  rw [LSeries_sub hy hy', LSeries_congr (hterm s), LSeries_congr (hterm t),
+    LSeries_mul_natCast_cpow_neg, LSeries_mul_natCast_cpow_neg, add_comm (y : ℂ) s,
+    add_comm (y : ℂ) t]
 
 end TauCeti.LSeries
