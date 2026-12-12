@@ -87,7 +87,7 @@ private def intervalRepresentativeₗ (hab : a < b) :
       (((intervalRepresentative hab u).continuous.comp continuous_projIcc).add
         ((intervalRepresentative hab v).continuous.comp continuous_projIcc)).continuousOn
     ext t
-    simpa only [Pi.add_apply, projIcc_of_mem hab.le t.property, ContinuousMap.add_apply] using
+    simpa only [Pi.add_apply, projIcc_of_mem hab.le t.property, add_apply] using
       heq t.property
   map_smul' c u := by
     have hae := (intervalRepresentative_ae hab (c • u)).symm.trans
@@ -98,7 +98,7 @@ private def intervalRepresentativeₗ (hab : a < b) :
       (continuous_const.smul ((intervalRepresentative hab u).continuous.comp
         continuous_projIcc)).continuousOn
     ext t
-    simpa only [Pi.smul_apply, projIcc_of_mem hab.le t.property, ContinuousMap.smul_apply,
+    simpa only [Pi.smul_apply, projIcc_of_mem hab.le t.property, smul_apply,
       RingHom.id_apply] using heq t.property
 
 private theorem norm_intervalRepresentativeₗ_le (hab : a < b)
