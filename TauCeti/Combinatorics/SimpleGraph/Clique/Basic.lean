@@ -30,6 +30,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 * `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
   avoidance of `r`.
+* `SimpleGraph.exists_isNIndepSet_induce_iff` relates independent sets of a given size in
+  an induced graph to those contained in its vertex set.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -84,6 +86,21 @@ theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
     exact h hx hy hne ⟨hne, Or.inl hxy⟩
   · intro h x hx y hy hne hadj
     exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
+
+/-- The graph induced on `u` has an independent set of size `n` exactly when the original
+graph has an independent set of size `n` contained in `u`. -/
+theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) :
+    (∃ s : Finset u, (G.induce u).IsNIndepSet n s) ↔
+      ∃ s : Finset V, (s : Set V) ⊆ u ∧ G.IsNIndepSet n s := by
+  classical
+  rw [induce_eq_coe_induce_top]
+  constructor
+  · rintro ⟨s, hs⟩
+    exact ⟨s.map (.subtype _), s.map_subtype_subset, (isNIndepSet_induce G).mp hs⟩
+  · rintro ⟨s, hsu, hs⟩
+    refine ⟨s.subtype (· ∈ u), (isNIndepSet_induce G).mpr ?_⟩
+    have hmap := Finset.subtype_map_of_mem (s := s) (p := (· ∈ u)) (fun _ hx ↦ hsu hx)
+    exact hmap.symm ▸ hs
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :

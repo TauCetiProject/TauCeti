@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Data.Finset.Sups
 public import Mathlib.Data.Finset.Union
 public import Std.Sat.CNF.Literal
@@ -31,6 +32,7 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
 
 * `TauCeti.Propositional.Clause V`, `TauCeti.Propositional.CNF V`: clauses and formulas in
   conjunctive normal form.
+* `TauCeti.Propositional.CNF.occurrences F` records each literal together with its clause in `F`.
 * `TauCeti.Propositional.Satisfies τ C`: some literal of `C` is true under `τ`.
 * `TauCeti.Propositional.Models τ S`: `τ` satisfies every clause of the clause set `S`.
 * `TauCeti.Propositional.Satisfiable S`: `S` has a model.
@@ -101,6 +103,22 @@ abbrev CNF (V : Type*) : Type _ := Finset (Clause V)
 
 variable {V W : Type*}
 
+/-- The pairs of a clause of `F` and a literal belonging to that clause. -/
+def CNF.occurrences (F : CNF V) : Finset (Clause V × Literal V) :=
+  (F.sigma fun C ↦ C).map (Equiv.sigmaEquivProd _ _).toEmbedding
+
+/-- An occurrence records a clause in the formula and a literal in that clause. -/
+@[simp, grind =]
+theorem CNF.mem_occurrences {F : CNF V} {p : Clause V × Literal V} :
+    p ∈ F.occurrences ↔ p.1 ∈ F ∧ p.2 ∈ p.1 := by
+  simp only [occurrences, Finset.mem_map_equiv, Equiv.sigmaEquivProd_symm_apply, Finset.mem_sigma]
+
+/-- The number of literal occurrences is the sum of the clause sizes. -/
+@[simp]
+theorem CNF.card_occurrences (F : CNF V) :
+    F.occurrences.card = ∑ C ∈ F, C.card := by
+  simp [occurrences]
+
 /-- The finite-set formula given by a list of lists of literals. -/
 def cnfOfLists [DecidableEq V] (F : List (List (Literal V))) : CNF V :=
   (F.map List.toFinset).toFinset
@@ -170,6 +188,17 @@ theorem satisfies_of_mem (hl : l ∈ C) (h : τ l.1 = l.2) : Satisfies τ C := �
 /-- An assignment makes the negation of `l` true exactly when it makes `l` false. -/
 theorem apply_negate_fst_eq_negate_snd_iff : τ l.negate.1 = l.negate.2 ↔ τ l.1 ≠ l.2 := by
   rw [Literal.negate_fst, Literal.negate_snd, Bool.eq_not_iff]
+
+/-- If a set of literals contains no complementary pair, there is an assignment that
+makes every literal in the set true. -/
+theorem exists_assignment_of_negate_notMem {L : Set (Literal V)}
+    (hL : ∀ l ∈ L, l.negate ∉ L) :
+    ∃ τ : V → Bool, ∀ l ∈ L, τ l.1 = l.2 := by
+  classical
+  refine ⟨fun v ↦ decide ((v, true) ∈ L), ?_⟩
+  rintro ⟨v, _ | _⟩ hl
+  · simpa using hL _ hl
+  · simpa using hl
 
 /-- The empty clause is satisfied by no assignment. -/
 @[simp]
