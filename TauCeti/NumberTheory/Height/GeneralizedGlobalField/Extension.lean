@@ -27,8 +27,9 @@ degree `[L_w : K_v]`:
   (`AbsoluteValue.apply_eq_infinitePlace_rpow`). Above it, `L` gets the absolute values
   `w ^ t` for the infinite places `w ∣ v₀` (`AbsoluteValue.archExtension`), which restrict to `v`
   itself. The local degree `[L_w : K_v] = m_w / m_{v₀}` is instead recorded as a multiplicity
-  (`Height.GeneralizedGlobalField.extendArch`), as for the archimedean places of a number field: a
-  complex place `w` above a real `v₀` is counted twice.
+  (`Height.GeneralizedGlobalField.extendArch`, `Height.GeneralizedGlobalField.count_extendArch`),
+  as for the archimedean places of a number field: a complex place `w` above a real `v₀` is
+  counted twice.
 * A nonarchimedean member `v` of `nonarchAbsVal` has one place of `L` above it for each maximal
   ideal `P` of `K_v ⊗[K] L`, normalized as the absolute value of the local norm,
   `|y|_w = |N_{L_P / K_v} y|_v` (`AbsoluteValue.normalizedExtension`,
@@ -133,6 +134,16 @@ theorem liesOver_of_mem_extendArch {v : AbsoluteValue K ℝ} {u : AbsoluteValue 
   obtain ⟨w, hw, rfl⟩ := (mem_extendArch_iff L hv).mp hu
   infer_instance
 
+open Classical in
+/-- For an infinite place `w` of `L` above the infinite place `v₀` of an archimedean `v`, the
+absolute value `AbsoluteValue.archExtension hv w` occurs in `extendArch L v` with multiplicity the
+local degree `m_w / m_{v₀}`. -/
+theorem count_extendArch {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v) (w : InfinitePlace L)
+    [w.LiesOver (v.infinitePlace hv)] :
+    (extendArch L v).count (archExtension hv w) = w.mult / (v.infinitePlace hv).mult := by
+  rw [extendArch_of_not_isNonarchimedean L hv, Multiset.count_bind, ← Finset.sum_eq_multiset_sum]
+  simp [Multiset.count_replicate, Finset.sum_ite_eq', ‹w.LiesOver (v.infinitePlace hv)›]
+
 /-- The local degrees `m_w / m_{v₀}` of the infinite places `w` above the infinite place `v₀` of an
 archimedean `v` add up to `[L : K]`. -/
 theorem card_extendArch {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v) :
@@ -179,11 +190,22 @@ def extendNonarch [AdmissibleAbsValues K]
     AbsoluteValue L ℝ :=
   normalizedExtension (isNonarchimedean _ i.fst.property) i.snd
 
-variable [GeneralizedGlobalField K]
+section AdmissibleAbsValues
+
+variable [AdmissibleAbsValues K]
+
+/-- `Height.GeneralizedGlobalField.extendNonarch L ⟨v, P⟩` is the normalized extension of `v`
+attached to `P`. -/
+@[simp]
+theorem extendNonarch_apply
+    (i : Σ v : ↥(nonarchAbsVal : Set (AbsoluteValue K ℝ)),
+      MaximalSpectrum (v.val.Completion ⊗[K] L))
+    (y : L) :
+    extendNonarch i y = normalizedExtension (isNonarchimedean _ i.fst.property) i.snd y :=
+  (rfl)
 
 /-- `Height.GeneralizedGlobalField.extendNonarch L ⟨v, P⟩` restricts on `K` to `v` raised to the
 local degree `[L_P : K_v]`. -/
-@[simp]
 theorem extendNonarch_algebraMap
     (i : Σ v : ↥(nonarchAbsVal : Set (AbsoluteValue K ℝ)),
       MaximalSpectrum (v.val.Completion ⊗[K] L))
@@ -191,21 +213,6 @@ theorem extendNonarch_algebraMap
     extendNonarch i (algebraMap K L a) =
       i.fst.val a ^ finrank i.fst.val.Completion (i.fst.val.Completion ⊗[K] L ⧸ i.snd.asIdeal) :=
   normalizedExtension_algebraMap _ _ a
-
-/-- Different pairs `(v, P)` give different nonarchimedean absolute values of `L`. -/
-theorem extendNonarch_injective : Injective (extendNonarch (K := K) (L := L)) := by
-  rintro ⟨v, P⟩ ⟨v', P'⟩ h
-  -- On `K` the two absolute values are powers of `v` and of `v'`, so `v` and `v'` are equivalent,
-  -- hence equal.
-  have hvv : v = v' := by
-    refine Subtype.ext (eq_of_mem_nonarchAbsVal_of_isEquiv v.property v'.property fun a b ↦ ?_)
-    have hK (c : K) := congrArg (· (algebraMap K L c)) h
-    simp only [extendNonarch_algebraMap] at hK
-    rw [← pow_le_pow_iff_left₀ (v.val.nonneg a) (v.val.nonneg b) (finrank_quotient_pos P).ne', hK a,
-      hK b, pow_le_pow_iff_left₀ (v'.val.nonneg a) (v'.val.nonneg b) (finrank_quotient_pos P').ne']
-  subst hvv
-  obtain rfl := normalizedExtension_injective (isNonarchimedean _ v.property) h
-  rfl
 
 /-- At a nonzero `y ∈ L`, only finitely many of the absolute values
 `Height.GeneralizedGlobalField.extendNonarch L i` differ from `1`. -/
@@ -237,7 +244,29 @@ theorem finite_mulSupport_extendNonarch {y : L} (hy : y ≠ 0) :
   have h2 := extension_apply_le_one_of_coeff_minpoly hv P y⁻¹ hgood.right
   rw [map_inv₀, inv_le_one₀ ((extension hv P).pos hy)] at h2
   refine hne ?_
-  simp only [extendNonarch, normalizedExtension_apply, le_antisymm h1 h2, one_pow]
+  simp only [extendNonarch_apply, normalizedExtension_apply, le_antisymm h1 h2, one_pow]
+
+end AdmissibleAbsValues
+
+variable [GeneralizedGlobalField K]
+
+/-- Different pairs `(v, P)` give different nonarchimedean absolute values of `L`. -/
+theorem extendNonarch_injective : Injective (extendNonarch (K := K) (L := L)) := by
+  rintro ⟨v, P⟩ ⟨v', P'⟩ h
+  -- On `K` the two absolute values are powers of `v` and of `v'`, so `v` and `v'` are equivalent,
+  -- hence equal.
+  have hvv : v = v' := by
+    refine Subtype.ext (eq_of_mem_nonarchAbsVal_of_isEquiv v.property v'.property fun a b ↦ ?_)
+    have hK (c : K) := congrArg (· (algebraMap K L c)) h
+    simp only [extendNonarch_algebraMap] at hK
+    have hP := Module.finrank_pos (R := v.val.Completion) (M := v.val.Completion ⊗[K] L ⧸ P.asIdeal)
+    have hP' :=
+      Module.finrank_pos (R := v'.val.Completion) (M := v'.val.Completion ⊗[K] L ⧸ P'.asIdeal)
+    rw [← pow_le_pow_iff_left₀ (v.val.nonneg a) (v.val.nonneg b) hP.ne', hK a, hK b,
+      pow_le_pow_iff_left₀ (v'.val.nonneg a) (v'.val.nonneg b) hP'.ne']
+  subst hvv
+  obtain rfl := normalizedExtension_injective (isNonarchimedean _ v.property) h
+  rfl
 
 /-- **The norm formula at the nonarchimedean places.** At a nonzero `y ∈ L`, the product of the
 nonarchimedean absolute values `Height.GeneralizedGlobalField.extendNonarch L i` is the product of
@@ -303,9 +332,9 @@ archimedean places of `L` above each archimedean member of `K` have local degree
 `[L : K]`. -/
 theorem totalWeight_extendAbsValues :
     @totalWeight L _ (extendAbsValues K L) = finrank K L * totalWeight K := by
-  rw [totalWeight, archAbsVal_extendAbsValues, Multiset.card_bind, Function.comp_def,
-    Multiset.map_congr rfl fun v hv ↦ card_extendArch L
-      (not_isNonarchimedean_of_mem_archAbsVal hv), Multiset.map_const', Multiset.sum_replicate,
-    smul_eq_mul, mul_comm, totalWeight]
+  have h : ∀ v ∈ (archAbsVal : Multiset (AbsoluteValue K ℝ)),
+      Multiset.card (extendArch L v) = finrank K L := fun v hv ↦
+    card_extendArch L (not_isNonarchimedean_of_mem_archAbsVal hv)
+  simp [totalWeight, Multiset.card_bind, Multiset.map_congr rfl h, mul_comm]
 
 end Height.GeneralizedGlobalField

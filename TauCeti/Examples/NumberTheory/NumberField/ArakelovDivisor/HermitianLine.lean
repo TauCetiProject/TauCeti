@@ -94,7 +94,7 @@ theorem card_infinitePlace : Fintype.card (InfinitePlace K) = 1 := by
 /-- **Forgetting the multiplicity breaks the degree**: the divisor `D` has degree
 `log 4 - log 2 = log 2`. -/
 theorem degree_D : degree K D = Real.log 4 - Real.log 2 := by
-  have hv (v : InfinitePlace K) : v (2 : K) = 2 := by simpa using v.map_natCast 2
+  have hv (v : InfinitePlace K) : v (2 : K) = 2 := v.map_ofNat 2
   have hnorm : Algebra.norm ℚ (2 : K) = 4 := by
     rw [← map_ofNat (algebraMap ℚ K) 2, Algebra.norm_algebraMap, QuadraticAlgebra.finrank_eq_two]
     norm_num

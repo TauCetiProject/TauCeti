@@ -317,18 +317,14 @@ theorem extension_apply_le_one_of_coeff_minpoly (y : L)
 
 /-! ### Normalized extensions -/
 
-/-- The local degree `[L_P : K_v]` of `L_P = (v.Completion ⊗[K] L) ⧸ P` is positive. -/
-theorem finrank_quotient_pos :
-    0 < finrank v.Completion (v.Completion ⊗[K] L ⧸ P.asIdeal) :=
-  Module.finrank_pos
-
 /-- The *normalized* absolute value on `L` above `v` attached to the maximal ideal `P` of
 `v.Completion ⊗[K] L`: `AbsoluteValue.extension hv P` raised to the local degree `[L_P : K_v]`,
 which is the absolute value of the local norm `N_{L_P/K_v}` (`normalizedExtension_apply_eq_norm`).
 On `K` it is `v ^ [L_P : K_v]` (`normalizedExtension_algebraMap`). -/
 noncomputable def normalizedExtension : AbsoluteValue L ℝ :=
   (extension hv P).nonarchRpow (isNonarchimedean_extension hv P)
-    (Nat.cast_pos.mpr (finrank_quotient_pos P))
+    (Nat.cast_pos.mpr
+      (Module.finrank_pos (R := v.Completion) (M := v.Completion ⊗[K] L ⧸ P.asIdeal)))
 
 theorem normalizedExtension_apply (y : L) :
     normalizedExtension hv P y =

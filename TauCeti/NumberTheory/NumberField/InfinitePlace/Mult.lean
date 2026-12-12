@@ -39,6 +39,7 @@ The same grouping applies to the complex embeddings of a single number field: an
 
 ## Main results
 
+* `NumberField.InfinitePlace.map_ofNat`: an infinite place takes the value `n` at the numeral `n`.
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
 * `NumberField.InfinitePlace.mult_dvd_mult_of_liesOver`: `m_v ∣ m_w` for `w ∣ v`.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
@@ -66,6 +67,12 @@ namespace NumberField.InfinitePlace
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
+/-- Every infinite place takes the value `n` at the numeral `n`. -/
+@[simp]
+protected theorem map_ofNat (w : InfinitePlace K) (n : ℕ) [n.AtLeastTwo] :
+    w ofNat(n) = ofNat(n) := by
+  simpa using w.map_natCast ofNat(n)
+
 /-- An infinite place of `L` belongs to `v.placesOver L` exactly when it lies over `v`. -/
 @[simp]
 theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
@@ -76,10 +83,15 @@ theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
 it: a complex place has only complex places above it. -/
 theorem mult_dvd_mult_of_liesOver (w : InfinitePlace L) (v : InfinitePlace K) [w.LiesOver v] :
     v.mult ∣ w.mult := by
-  have h := mult_comap_le (algebraMap K L) w
-  rw [LiesOver.comap_eq w v] at h
-  unfold mult at h ⊢
-  split_ifs at h ⊢ <;> simp_all
+  rcases v.isReal_or_isComplex with hv | hv
+  · rw [hv.mult_eq_one]
+    exact one_dvd _
+  · -- `w` is complex, since a real place restricts to a real place.
+    have hw : w.IsComplex := not_isReal_iff_isComplex.mp fun hw ↦ by
+      have := hw.comap (algebraMap K L)
+      rw [LiesOver.comap_eq w v] at this
+      exact not_isReal_iff_isComplex.mpr hv this
+    rw [hv.mult_eq_two, hw.mult_eq_two]
 
 /-! ### Infinite places above a place of an arbitrary field -/
 

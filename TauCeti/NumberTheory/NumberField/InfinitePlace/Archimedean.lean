@@ -88,10 +88,6 @@ theorem exists_infinitePlace_rpow_eq (hv : ¬ IsNonarchimedean v) :
   exact ⟨Place.infinitePlaceEquiv K ⟨_, hp⟩, t, ht, fun x ↦ by
     rw [← congrFun h x, Place.infinitePlaceEquiv_apply, Place.coe_apply]⟩
 
-/-- Every infinite place takes the value `2` at `2`. -/
-theorem _root_.NumberField.InfinitePlace.apply_two (w : InfinitePlace K) : w 2 = 2 := by
-  simpa using w.map_natCast 2
-
 /-- The infinite place of which an archimedean absolute value `v` is a positive real power. -/
 noncomputable def infinitePlace (hv : ¬ IsNonarchimedean v) : InfinitePlace K :=
   (exists_infinitePlace_rpow_eq hv).choose
@@ -100,23 +96,13 @@ noncomputable def infinitePlace (hv : ¬ IsNonarchimedean v) : InfinitePlace K :
 theorem apply_eq_infinitePlace_rpow (hv : ¬ IsNonarchimedean v) (x : K) :
     v x = v.infinitePlace hv x ^ Real.logb 2 (v 2) := by
   obtain ⟨t, -, ht⟩ := (exists_infinitePlace_rpow_eq hv).choose_spec
-  rw [ht 2, InfinitePlace.apply_two, Real.logb_rpow two_pos (by norm_num)]
+  rw [ht 2, InfinitePlace.map_ofNat, Real.logb_rpow two_pos (by norm_num)]
   exact ht x
 
 /-- The exponent `log₂ (v 2)` of an archimedean absolute value `v` is positive. -/
 theorem logb_two_apply_two_pos (hv : ¬ IsNonarchimedean v) : 0 < Real.logb 2 (v 2) := by
   obtain ⟨t, ht, h⟩ := (exists_infinitePlace_rpow_eq hv).choose_spec
-  rwa [h 2, InfinitePlace.apply_two, Real.logb_rpow two_pos (by norm_num)]
-
-/-- The exponent `log₂ (v 2)` of an absolute value `v` is at most `1`, by the triangle inequality
-at `1 + 1`. -/
-theorem logb_two_apply_two_le_one : Real.logb 2 (v 2) ≤ 1 := by
-  rcases eq_or_ne (v 2) 0 with h | h
-  · simp [h]
-  have h2 : v 2 ≤ 2 := by simpa [one_add_one_eq_two] using v.add_le 1 1
-  calc Real.logb 2 (v 2) ≤ Real.logb 2 2 :=
-        Real.logb_le_logb_of_le one_lt_two ((v.nonneg 2).lt_of_ne' h) h2
-    _ = 1 := Real.logb_self_eq_one one_lt_two
+  rwa [h 2, InfinitePlace.map_ofNat, Real.logb_rpow two_pos (by norm_num)]
 
 /-- An archimedean absolute value is equivalent to its infinite place. -/
 theorem isEquiv_infinitePlace (hv : ¬ IsNonarchimedean v) : v.IsEquiv (v.infinitePlace hv).val :=
