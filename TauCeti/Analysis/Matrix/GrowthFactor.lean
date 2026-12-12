@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.GaussianElimination
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -25,8 +26,9 @@ which elimination without pivoting keeps it small.
   most `2`. No nonsingularity is needed: a zero pivot of a dominant trailing part comes with a
   zero row or column, and the stage then changes nothing. If `A` is moreover nonsingular, its
   proper leading principal minors are nonzero.
-* For a positive definite matrix of order `n ≥ 1` over `ℝ` or `ℂ`, every trailing block of every
-  reduced matrix is positive definite, being a Schur complement, and the growth factor is `1`.
+* For a positive definite matrix of order `n ≥ 1` over `ℝ` or `ℂ`, the trailing block of order
+  `n - k` of the matrix reduced by `k` stages is positive definite, being a Schur complement, and
+  the growth factor is `1`.
 
 Diagonal dominance by rows means `∑_{j ≠ i} ‖a_ij‖ ≤ ‖a_ii‖` for every `i`, and by columns the
 same for the transpose; equality is allowed. The statements spell these conditions out as sums
@@ -40,7 +42,6 @@ over `Finset.univ.erase i`, and their trailing versions after `k` stages as sums
   (`Matrix.entryMax_eq_nnNorm`).
 * `Matrix.growthFactor A B`: the largest `entryMax (B k)` over the stages `k ≤ n`, divided by
   `entryMax A`; the junk value `0` for `A = 0`.
-* `Matrix.trailingBlock A k`: the trailing principal block of order `n - k`.
 
 ## Main results
 
@@ -51,8 +52,9 @@ over `Finset.univ.erase i`, and their trailing versions after `k` stages as sums
   for a dominant matrix the growth factor is at most `2`.
 * `Matrix.det_leadingBlock_ne_zero_of_diagDominant`: a nonsingular matrix diagonally dominant by
   rows or by columns has nonzero proper leading principal minors.
-* `Matrix.growthFactor_eq_one_of_posDef`: for a positive definite matrix of order `n ≥ 1` every
-  trailing block of every reduced matrix is positive definite, and the growth factor is `1`.
+* `Matrix.growthFactor_eq_one_of_posDef`: for a positive definite matrix of order `n ≥ 1` the
+  trailing block `trailingBlock (gaussReduced A k) k` of order `n - k` is positive definite for
+  every `k ≤ n`, and the growth factor is `1`.
 
 ## References
 
@@ -90,18 +92,18 @@ theorem entryMax_le_iff {A : Matrix m n α} {c : ℝ≥0} : entryMax A ≤ c ↔
   simp [entryMax_def, Finset.sup_le_iff, Prod.forall]
 
 /-- Every entry has norm at most `entryMax A`. -/
-theorem nnnorm_le_entryMax (A : Matrix m n α) (i : m) (j : n) : ‖A i j‖₊ ≤ entryMax A :=
+theorem nnNorm_le_entryMax (A : Matrix m n α) (i : m) (j : n) : ‖A i j‖₊ ≤ entryMax A :=
   entryMax_le_iff.1 le_rfl i j
 
 /-- Every entry has norm at most `entryMax A`. -/
 theorem norm_le_entryMax (A : Matrix m n α) (i : m) (j : n) : ‖A i j‖ ≤ entryMax A :=
-  NNReal.coe_le_coe.2 (nnnorm_le_entryMax A i j)
+  NNReal.coe_le_coe.2 (nnNorm_le_entryMax A i j)
 
 attribute [local instance] Matrix.seminormedAddCommGroup in
 /-- `entryMax A` is the elementwise supremum norm of `A`. -/
 theorem entryMax_eq_nnNorm (A : Matrix m n α) : entryMax A = ‖A‖₊ :=
   le_antisymm (entryMax_le_iff.2 fun _ _ ↦ nnNorm_apply_le_nnNorm A)
-    (nnNorm_le_iff.2 (nnnorm_le_entryMax A))
+    (nnNorm_le_iff.2 (nnNorm_le_entryMax A))
 
 /-- The zero matrix has largest entry `0`. -/
 @[simp]
@@ -114,7 +116,7 @@ theorem entryMax_eq_zero_iff {β : Type*} [NormedAddCommGroup β] {A : Matrix m 
     entryMax A = 0 ↔ A = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ entryMax_zero⟩
   ext i j
-  simpa [h] using nnnorm_le_entryMax A i j
+  simpa [h] using nnNorm_le_entryMax A i j
 
 end EntryMax
 
@@ -161,34 +163,11 @@ theorem growthFactor_eq_one {A : Matrix (Fin n) (Fin n) α}
 
 end GrowthFactor
 
-/-- The trailing principal block of order `n - k` of a square matrix of order `n`. -/
-def trailingBlock {R : Type*} {n : ℕ} (A : Matrix (Fin n) (Fin n) R) (k : ℕ) :
-    Matrix (Fin (n - k)) (Fin (n - k)) R :=
-  A.submatrix (fun i ↦ ⟨k + i, by omega⟩) (fun i ↦ ⟨k + i, by omega⟩)
-
-/-- The defining formula of `trailingBlock`. -/
-theorem trailingBlock_def {R : Type*} {n : ℕ} (A : Matrix (Fin n) (Fin n) R) (k : ℕ) :
-    trailingBlock A k = A.submatrix (fun i : Fin (n - k) ↦ ⟨k + i, by omega⟩)
-      (fun i : Fin (n - k) ↦ ⟨k + i, by omega⟩) :=
-  (rfl)
-
-/-- The entries of the trailing block. -/
-@[simp]
-theorem trailingBlock_apply {R : Type*} {n : ℕ} (A : Matrix (Fin n) (Fin n) R) (k : ℕ)
-    (i j : Fin (n - k)) : trailingBlock A k i j = A ⟨k + i, by omega⟩ ⟨k + j, by omega⟩ :=
-  (rfl)
-
 /-! ### Entries of the reduced matrices -/
 
 section Reduced
 
 variable {K : Type*} [NormedDivisionRing K] {n : ℕ}
-
-/-- Clearing an entry with its own pivot does not enlarge it: `‖x - x / p * p‖ ≤ ‖x‖`. -/
-private theorem norm_sub_div_mul_self_le (x p : K) : ‖x - x / p * p‖ ≤ ‖x‖ := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · simp [div_mul_cancel₀ _ hp]
 
 /-- An entry of a reduced matrix is bounded by the same entry at the stage `min m (min i j)`: the
 rows above the current stage and the columns to its left are final, except that a stage clears
@@ -205,7 +184,7 @@ theorem norm_gaussReduced_apply_le (A : Matrix (Fin n) (Fin n) K) (m : ℕ) (i j
     rw [min_eq_right (by omega : min (i : ℕ) j ≤ m), min_eq_right hij.le,
       gaussReduced_apply_of_lt A hj, gaussReduced_succ A j.isLt, Fin.eta,
       gaussStep_apply_of_lt_of_le _ (Fin.lt_def.2 hij) le_rfl]
-    exact norm_sub_div_mul_self_le _ _
+    exact TauCeti.norm_sub_div_mul_self_le _ _
 
 end Reduced
 
@@ -242,12 +221,6 @@ private theorem norm_gaussStep_apply_le (B : Matrix (Fin n) (Fin n) K) (k i j : 
   · exact norm_sub_le _ _
   · exact le_add_of_nonneg_right (norm_nonneg _)
 
-/-- A multiplier times its pivot is at most the entry it divides: `‖x / p‖ * ‖p‖ ≤ ‖x‖`. -/
-private theorem norm_div_mul_norm_le (x p : K) : ‖x / p‖ * ‖p‖ ≤ ‖x‖ := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp
-  · rw [← norm_mul, div_mul_cancel₀ _ hp]
-
 /-- One stage of elimination on a trailing part dominant by rows: the next trailing part is
 dominant by rows, and no trailing row sum increases. -/
 private theorem rows_step (B : Matrix (Fin n) (Fin n) K) (k : Fin n)
@@ -275,7 +248,7 @@ private theorem rows_step (B : Matrix (Fin n) (Fin n) K) (k : Fin n)
     rw [Finset.erase_right_comm, ← hT] at h3
     have h4 := norm_sub_norm_le (B i i) (B i k / B k k * B k i)
     rw [norm_mul] at h4
-    have h5 := norm_div_mul_norm_le (B i k) (B k k)
+    have h5 := TauCeti.norm_div_mul_norm_le (B i k) (B k k)
     have h6 := mul_le_mul_of_nonneg_left (show ∑ j ∈ (trail n (k + 1)).erase i, ‖B k j‖ ≤
       ‖B k k‖ - ‖B k i‖ by linarith) (norm_nonneg (B i k / B k k))
     have h7 := hdom i hik.le
@@ -284,7 +257,7 @@ private theorem rows_step (B : Matrix (Fin n) (Fin n) K) (k : Fin n)
   · have h2 : ‖B i k‖ + ∑ j ∈ (trail n k).erase k, ‖B i j‖ = ∑ j ∈ trail n k, ‖B i j‖ :=
       Finset.add_sum_erase _ (fun j ↦ ‖B i j‖) hkk
     rw [← hT] at h2
-    have h5 := norm_div_mul_norm_le (B i k) (B k k)
+    have h5 := TauCeti.norm_div_mul_norm_le (B i k) (B k k)
     have h6 := mul_le_mul_of_nonneg_left hrow (norm_nonneg (B i k / B k k))
     linarith [h1 i (trail n (k + 1))]
 
@@ -370,7 +343,7 @@ private theorem cols_dominant (A : Matrix (Fin n) (Fin n) K)
         · rw [gaussReduced_succ_apply_of_lt A hjk]
         · rw [gaussReduced_succ A hk, show j = ⟨k, hk⟩ from Fin.ext hjk, gaussStep_apply]
           split_ifs
-          · exact norm_sub_div_mul_self_le _ _
+          · exact TauCeti.norm_sub_div_mul_self_le _ _
           · exact le_rfl
       · rw [gaussReduced_succ_of_le A hk]
     calc ∑ i ∈ (trail n (k + 1)).erase j, ‖gaussReduced A (k + 1) i j‖
@@ -577,9 +550,9 @@ private theorem norm_gaussReduced_le_of_posDef {A : Matrix (Fin n) (Fin n) 𝕜}
     rw [trailingBlock_apply A] at hle
     exact hle.trans (norm_le_entryMax A _ _)
 
-/-- **Positive definite matrices.** For a positive definite matrix of order `n ≥ 1`, elimination
-without pivoting keeps every trailing block of every reduced matrix positive definite, and the
-growth factor is `1`. -/
+/-- **Positive definite matrices.** For a positive definite matrix of order `n ≥ 1`, after `k ≤ n`
+stages of elimination without pivoting the trailing block of order `n - k`,
+`trailingBlock (gaussReduced A k) k`, is positive definite, and the growth factor is `1`. -/
 theorem growthFactor_eq_one_of_posDef {A : Matrix (Fin n) (Fin n) 𝕜} (hA : A.PosDef)
     (hn : 0 < n) :
     (∀ k ≤ n, (trailingBlock (gaussReduced A k) k).PosDef) ∧
