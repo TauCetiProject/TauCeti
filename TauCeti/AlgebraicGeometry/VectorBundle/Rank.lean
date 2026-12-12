@@ -317,6 +317,17 @@ theorem InvertibleSheaf.rank_toFiniteLocallyFree_apply (L : InvertibleSheaf X) (
     (hq.isLocallyFreeData.isIso i), Nat.card_eq_one_iff_unique]
   exact ⟨inferInstance, hq.basisNonempty i⟩
 
+/-- An invertible sheaf on a nonempty scheme has rank one at a point and is therefore nonzero. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.not_isZero_of_isInvertible
+    (M : X.Modules) [SheafOfModules.isInvertible X M] [Nonempty X] : ¬ IsZero M := by
+  intro h
+  obtain ⟨x⟩ := ‹Nonempty X›
+  let L : InvertibleSheaf X := ⟨M, inferInstance⟩
+  have hrank := (FiniteLocallyFreeSheaf.isZero_obj_iff_forall_rank_eq_zero
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L)).mp h x
+  rw [InvertibleSheaf.rank_toFiniteLocallyFree_apply] at hrank
+  exact Nat.one_ne_zero hrank
+
 /-- A finite locally free sheaf is invertible if and only if it has rank one at every point. -/
 theorem FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one
     (E : FiniteLocallyFreeSheaf X) :

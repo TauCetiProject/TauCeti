@@ -15,7 +15,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Epimorphism
+import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
 
 /-!
 # Effective Cartier divisors from nonzero sections
@@ -205,5 +207,38 @@ theorem exists_ne_zero_zeroIdealSheaf_eq_iff (I : X.IdealSheafData) :
   exact hI.stalkIdeal_ne_bot x (Scheme.IdealSheafData.stalkIdeal_bot x)
 
 end
+
+/-- The image ideal of a line-bundle functional pulls back to an effective Cartier divisor
+if the pulled-back functional is monic. -/
+theorem isEffectiveCartier_comap_imageIdealSheaf {X Y : Scheme.{u}}
+    (L : InvertibleSheaf Y) (j : X ⟶ Y) (φ : L.obj ⟶ 𝟙_ Y.Modules)
+    [Mono ((Scheme.Modules.pullback j).map φ)] :
+    (φ.imageIdealSheaf.comap j).IsEffectiveCartier := by
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback φ j]
+  let L' := (pullback j).obj L
+  let e : L'.obj ≅ (Scheme.Modules.pullback j).obj L.obj := eqToIso (pullback_obj_obj j L)
+  let a := (Scheme.Modules.pullback j).map φ ≫ (Scheme.Modules.pullbackObjUnitIso j).hom
+  have : Mono (e.hom ≫ a) := inferInstance
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_comp_iso a e]
+  exact L'.isEffectiveCartier_imageIdealSheaf _
+
+/-- Pulling back the image ideal of the twist gives the image ideal of the pulled-back map. -/
+@[simp]
+theorem comap_imageIdealSheaf_twistedToUnit {X Y : Scheme.{u}} (A : InvertibleSheaf Y)
+    (j : X ⟶ Y) (B : InvertibleSheaf Y) (a : A.obj ⟶ B.obj) :
+    (twistedToUnit A B a).imageIdealSheaf.comap j =
+      (twistedToUnit ((pullback j).obj A) ((pullback j).obj B)
+        (((pullback j).map (ObjectProperty.homMk a : A ⟶ B)).hom)).imageIdealSheaf := by
+  rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback, ← pullback_map_twistedToUnit_eq]
+  exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ (pullbackTwistedToUnitSourceIso A j B)
+
+/-- The zero ideal of a line-bundle morphism pulls back to an effective Cartier divisor
+when the pulled-back morphism is monic. -/
+theorem isEffectiveCartier_comap_imageIdealSheaf_twistedToUnit {X Y : Scheme.{u}}
+    (A : InvertibleSheaf Y) (j : X ⟶ Y) (B : InvertibleSheaf Y)
+    (a : A.obj ⟶ B.obj) [ha : Mono ((Scheme.Modules.pullback j).map a)] :
+    ((twistedToUnit A B a).imageIdealSheaf.comap j).IsEffectiveCartier := by
+  have := A.mono_pullback_map_twistedToUnit j B a
+  exact (tensorProduct A B.dual).isEffectiveCartier_comap_imageIdealSheaf j _
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

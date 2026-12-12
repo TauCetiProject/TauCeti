@@ -177,6 +177,23 @@ lemma pullback_map_unit_comp_pushforwardBaseChange_app (w : CommSq g' f' f g) (N
   refine (congrArg _ h₁).trans ((ConcreteCategory.comp_apply _ _ _).trans ?_)
   exact (congrArg _ h₂).trans h₃
 
+/-- The adjunct of the pullback of a morphism `f^* N ⟶ M` is the pullback of its
+adjunct followed by the base change morphism for `M`. -/
+@[simp↓]
+lemma _root_.CategoryTheory.CommSq.homEquiv_pullbackCompIsoOfCommSq_hom_app_comp_pullback_map
+    (w : CommSq f' g' g f)
+    {N : S.Modules} {M : X.Modules} (a : (pullback f).obj N ⟶ M) :
+    (pullbackPushforwardAdjunction f').homEquiv _ _
+        ((pullbackCompIsoOfCommSq w).hom.app N ≫ (pullback g').map a) =
+      (pullback g).map ((pullbackPushforwardAdjunction f).homEquiv _ _ a) ≫
+        (pushforwardBaseChange w.flip).app M := by
+  have ha := (pushforwardBaseChange w.flip).naturality a
+  simp only [Functor.comp_map] at ha
+  simp only [Adjunction.homEquiv_unit, Functor.map_comp, Category.assoc]
+  rw [ha, ← Category.assoc ((pullback g).map ((pullbackPushforwardAdjunction f).unit.app N)),
+    pullback_map_unit_comp_pushforwardBaseChange_app]
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc]
+
 /-- On a commutative square `p₁ ≫ f = p₂ ≫ f` with a common section `s` of `p₁` and `p₂` (such as
 the diagonal of `X ×_S X`), the base change morphism `f^* f_* M ⟶ p₂_* p₁^* M` followed by
 `pushforwardToPullback : p₂_* p₁^* M ⟶ s^* p₁^* M` is the counit `f^* f_* M ⟶ M` followed by the
@@ -276,6 +293,16 @@ lemma pushforwardBaseChange_horiz_comp (w₁ : CommSq g' f' f g) (w₂ : CommSq 
     pushforward_obj_presheaf_map]
   rw [← Functor.map_comp_assoc]
   exact (this _).symm
+
+/-- The two base-change maps compose to the base change of the pasted square after
+identifying the iterated pullbacks. -/
+lemma pullback_map_pushforwardBaseChange_app_comp (w₁ : CommSq g' f' f g)
+    (w₂ : CommSq g'' f'' f' k) (M : X.Modules) :
+    (pullback k).map ((pushforwardBaseChange w₁).app M) ≫
+        (pushforwardBaseChange w₂).app ((pullback g').obj M) ≫
+        (pushforward f'').map ((pullbackComp g'' g').hom.app M) =
+      (pullbackComp k g).hom.app _ ≫ (pushforwardBaseChange (w₂.horiz_comp w₁)).app M := by
+  rw [pushforwardBaseChange_horiz_comp, Iso.hom_inv_id_app_assoc]
 
 end Paste
 
