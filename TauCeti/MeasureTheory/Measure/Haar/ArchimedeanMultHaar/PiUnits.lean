@@ -66,7 +66,10 @@ theorem measurePreserving_piUnits :
   have h := (MeasurableEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm.measurePreserving_symm
     (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)
   rw [MeasurableEquiv.symm_symm, MeasurableEquiv.coe_piUnits_symm] at h
-  rw [unitsPiMultHaar_def]
+  have e : ⇑(ContinuousMulEquiv.piUnits (M := fun _ : Φ ↦ ℂ)).symm = MulEquiv.piUnits.symm :=
+    funext fun y ↦ Units.ext <| funext fun i ↦ by
+      rw [ContinuousMulEquiv.val_piUnits_symm_apply, MulEquiv.val_piUnits_symm_apply]
+  rw [unitsPiMultHaar_def, e]
   exact h
 
 end TauCeti

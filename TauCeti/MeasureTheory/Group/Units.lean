@@ -140,21 +140,15 @@ namespace MeasurableEquiv
 
 variable {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] [∀ i, MeasurableSpace (M i)]
 
-/-- A map into the units is measurable when its values are, the units carrying the σ-algebra
-pulled back along `Units.val`. -/
-private theorem measurable_of_measurable_val {α N : Type*} [MeasurableSpace α] [Monoid N]
-    [MeasurableSpace N] {g : α → Nˣ} (h : Measurable fun a ↦ (g a : N)) : Measurable g :=
-  measurable_iff_comap_le.2 <| MeasurableSpace.comap_comp.trans_le (measurable_iff_comap_le.1 h)
-
 /-- For any family of monoids with measurable spaces, `MulEquiv.piUnits` as a measurable
 equivalence `(Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ`. Both directions are measurable because the units carry
 the σ-algebra pulled back along `Units.val`, and the values of either side are coordinates of the
 values of the other. -/
 def piUnits : (Π i, M i)ˣ ≃ᵐ Π i, (M i)ˣ where
   toEquiv := MulEquiv.piUnits.toEquiv
-  measurable_toFun := Measurable.of_eval fun i ↦ measurable_of_measurable_val <|
+  measurable_toFun := Measurable.of_eval fun i ↦ measurable_comap_iff.2 <|
     (measurable_pi_apply i).comp (comap_measurable Units.val)
-  measurable_invFun := measurable_of_measurable_val <|
+  measurable_invFun := measurable_comap_iff.2 <|
     Measurable.of_eval fun i ↦ (comap_measurable Units.val).comp (measurable_pi_apply i)
 
 @[simp]
