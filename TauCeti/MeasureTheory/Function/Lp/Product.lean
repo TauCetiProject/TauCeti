@@ -115,13 +115,43 @@ theorem MemLp.op_fst_snd {op : E → F → G} (hop : Continuous op.uncurry)
     (hf : MemLp f p μ) (hg : MemLp g p ν) :
     MemLp (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν) := by
   obtain ⟨C, hC⟩ := hop_norm
-  rw [memLp_iff]
-  refine (eLpNorm_op_fst_snd_le hop C.toNNReal (fun a b => (hC a b).trans ?_)
-    hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
-      hg.eLpNorm_lt_top)
-  gcongr
-  exact C.le_coe_toNNReal
+  have hlt : eLpNorm (fun z : α × β => op (f z.1) (g z.2)) p (μ.prod ν) < ∞ := by
+    refine (eLpNorm_op_fst_snd_le hop C.toNNReal (fun a b => (hC a b).trans ?_)
+      hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)
+        hg.eLpNorm_lt_top)
+    gcongr
+    exact C.le_coe_toNNReal
+  rcases eq_or_ne p 0 with rfl | hp0
+  swap
+  · exact (memLp_iff_eLpNorm_of_ne_zero hp0).2 hlt
+  -- For `p = 0`, the support lies in the product of the supports of `f` and `g`.
+  by_cases hν : SFinite ν
+  swap
+  · have h0 : μ.prod ν = 0 := Measure.prod_eq_zero_of_not_sfinite hν
+    rw [h0]
+    exact memLp_measure_zero
+  have key : ∀ a b, ‖op a b‖ₑ ≠ 0 → ‖a‖ₑ ≠ 0 ∧ ‖b‖ₑ ≠ 0 := by
+    intro a b h
+    simp only [← ofReal_norm, ne_eq, ENNReal.ofReal_eq_zero, not_le] at h ⊢
+    have hab := hC a b
+    constructor
+    · by_contra h1
+      rw [le_antisymm (not_lt.1 h1) (norm_nonneg a), mul_zero, zero_mul] at hab
+      linarith
+    · by_contra h1
+      rw [le_antisymm (not_lt.1 h1) (norm_nonneg b), mul_zero] at hab
+      linarith
+  refine memLp_zero_iff.2 ⟨aestronglyMeasurable_of_eLpNorm_lt_top hlt, ?_⟩
+  calc (μ.prod ν) (Function.support fun z : α × β => ‖op (f z.1) (g z.2)‖ₑ)
+      ≤ (μ.prod ν) (toMeasurable μ (Function.support fun x => ‖f x‖ₑ) ×ˢ
+          toMeasurable ν (Function.support fun y => ‖g y‖ₑ)) := by
+        refine measure_mono fun z hz => ?_
+        obtain ⟨h1, h2⟩ := key _ _ hz
+        exact ⟨subset_toMeasurable _ _ h1, subset_toMeasurable _ _ h2⟩
+    _ = μ (Function.support fun x => ‖f x‖ₑ) * ν (Function.support fun y => ‖g y‖ₑ) := by
+        rw [Measure.prod_prod, measure_toMeasurable, measure_toMeasurable]
+    _ < ∞ := ENNReal.mul_lt_top hf.measure_support_lt_top hg.measure_support_lt_top
 
 end Op
 

@@ -454,7 +454,8 @@ theorem mapPeriodPDEnvelope_symm (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ 
 
 /-- The equivalence of envelopes identifies the principal divided power ideals. -/
 theorem map_mapPeriodPDEnvelope_xiIdeal (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
-    (periodPDEnvelope.xiIdeal p A ξ).map (e.mapPeriodPDEnvelope h h') =
+    (periodPDEnvelope.xiIdeal p A ξ).map (e.mapPeriodPDEnvelope (p := p) h h' :
+        periodPDEnvelope p A ξ →+* periodPDEnvelope p B η) =
       periodPDEnvelope.xiIdeal p B η := by
   refine le_antisymm ((e : A →+* B).map_mapPeriodPDEnvelope_xiIdeal_le h) fun y hy ↦ ?_
   apply (Ideal.mem_map_of_equiv (e.mapPeriodPDEnvelope h h') y).mpr
@@ -464,7 +465,8 @@ theorem map_mapPeriodPDEnvelope_xiIdeal (e : A ≃+* B) (h : η ∣ e ξ) (h' : 
 
 /-- The equivalence of envelopes identifies the base-compatible divided power ideals. -/
 theorem map_mapPeriodPDEnvelope_pdIdeal (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η) :
-    (periodPDEnvelope.pdIdeal p A ξ).map (e.mapPeriodPDEnvelope h h') =
+    (periodPDEnvelope.pdIdeal p A ξ).map (e.mapPeriodPDEnvelope (p := p) h h' :
+        periodPDEnvelope p A ξ →+* periodPDEnvelope p B η) =
       periodPDEnvelope.pdIdeal p B η := by
   rw [periodPDEnvelope.pdIdeal_eq_sup, periodPDEnvelope.pdIdeal_eq_sup,
     Ideal.map_sup, Ideal.map_span, Set.image_singleton, map_natCast,
