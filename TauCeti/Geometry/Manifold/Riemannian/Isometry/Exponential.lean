@@ -284,7 +284,8 @@ theorem isNormalDomain_mfderiv_image [I.Boundaryless] [J.Boundaryless] [T2Space 
   let L : TangentSpace I p ≃L[ℝ] TangentSpace J (Φ p) :=
     (Φ.mfderivToLinearIsometryEquiv p).toContinuousLinearEquiv
   have hL : ⇑L = mfderiv I J Φ p := funext (Φ.mfderivToLinearIsometryEquiv_apply p)
-  simpa only [hL, coe_toDiffeomorph] using h.image_of_diffeomorph Φ.toDiffeomorph L
+  simpa only [hL, coe_toDiffeomorph] using h.image_of_isLocalDiffeomorph Φ.toDiffeomorph
+    Φ.toDiffeomorph.isLocalDiffeomorph L
     (fun v hv ↦ by
       simp only [coe_toDiffeomorph]
       rw [hL]
@@ -292,6 +293,7 @@ theorem isNormalDomain_mfderiv_image [I.Boundaryless] [J.Boundaryless] [T2Space 
     (fun v _ ↦ by
       simp only [coe_toDiffeomorph]
       rw [hL, Φ.riemannianExp_mfderiv p v])
+    Φ.toDiffeomorph.injective.injOn
 
 /-- A smooth Riemannian isometry preserves whether an open tangent ball of radius `r` is a normal
 domain. -/
