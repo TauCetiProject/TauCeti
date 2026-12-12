@@ -74,6 +74,11 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
 * `TauCeti.mul_standardMonomial`: a generator times a standard monomial is the Koszul sign times a
   standard monomial; `TauCeti.mul_standardMonomial_eq_zero`: it is zero when the generator
   squares to zero and already occurs.
+* `TauCeti.standardMonomial_mul_standardMonomial`: the full Koszul product formula;
+  `TauCeti.standardMonomial_mul_standardMonomial_eq_zero`: common square-zero generators
+  force the product to vanish.
+* `TauCeti.IsFreeGradedCommutative.standardMonomial_mul_standardMonomial_eq_zero`: when `2` is
+  invertible, a shared odd generator makes the product vanish.
 * `TauCeti.standardMonomial_mem`: standard monomials in homogeneous elements are homogeneous.
 * `TauCeti.IsFreeGradedCommutative.span_standardMonomial_eq`: `Aᵖ` is spanned by the standard
   monomials of degree `p`; hence `Aᵖ = 0` for `p < 0`
@@ -182,6 +187,42 @@ theorem standardMonomial_mem {x : ι → R} {M σ : Type*} [AddCommMonoid M] [Se
 
 end Monoid
 
+/-- The product of a sorted list vanishes when an entry whose square is zero occurs twice. -/
+private theorem list_prod_map_eq_zero_of_two_le_count [MonoidWithZero R] (x : ι → R)
+    {i : ι} {l : List ι} (hl : l.Pairwise (· ≤ ·)) (hi : x i * x i = 0)
+    (hf : 2 ≤ l.count i) : (l.map x).prod = 0 := by
+  induction l with
+  | nil => simp at hf
+  | cons a l ih =>
+    rw [List.pairwise_cons] at hl
+    by_cases hai : a = i
+    · subst a
+      have hil : i ∈ l := List.count_pos_iff.1 (by
+        have : 2 ≤ l.count i + 1 := by simpa using hf
+        omega)
+      obtain ⟨b, l, rfl⟩ := l.exists_cons_of_ne_nil (List.ne_nil_of_mem hil)
+      have hib : i ≤ b := hl.1 b (by simp)
+      have hbi : b ≤ i := by
+        rcases List.mem_cons.1 hil with rfl | hil
+        · exact le_rfl
+        · exact (List.pairwise_cons.1 hl.2).1 i hil
+      have hb : b = i := le_antisymm hbi hib
+      subst b
+      simp only [List.map_cons, List.prod_cons]
+      rw [← mul_assoc, hi, zero_mul]
+    · have hf' : 2 ≤ l.count i := by
+        simpa [List.count_cons, hai] using hf
+      simp only [List.map_cons, List.prod_cons, ih hl.2 hf', mul_zero]
+
+/-- A standard monomial vanishes if a generator with square zero occurs at least twice.
+This only uses the adjacent repeated factors in the sorted monomial; no commutation relation is
+needed. -/
+theorem standardMonomial_eq_zero_of_two_le [MonoidWithZero R] (x : ι → R) {i : ι}
+    (hi : x i * x i = 0) {f : ι →₀ ℕ} (hf : 2 ≤ f i) : standardMonomial x f = 0 := by
+  rw [standardMonomial_def]
+  apply list_prod_map_eq_zero_of_two_le_count x (Multiset.pairwise_sort _ _) hi
+  simpa only [← Multiset.coe_count, Multiset.sort_eq, Finsupp.count_toMultiset] using hf
+
 /-- In a commutative monoid a standard monomial is the product of the powers `x i ^ f i`. -/
 theorem standardMonomial_eq_prod [CommMonoid R] (x : ι → R) (f : ι →₀ ℕ) :
     standardMonomial x f = f.prod fun i n => x i ^ n := by
@@ -224,6 +265,46 @@ theorem mul_standardMonomial
   rw [standardMonomial, mul_list_prod_map hy i (Multiset.pairwise_sort _ _), standardMonomial,
     toMultiset_add_single_one, Multiset.sort_cons_eq_orderedInsert, Multiset.sum_map_filter_sort]
 
+/-- The product of two standard monomials is the standard monomial of the sum of their
+exponents, with the Koszul sign from moving each left factor past the smaller right factors.
+The identity only needs the signed commutation relations on the generators. -/
+theorem standardMonomial_mul_standardMonomial
+    (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i))
+    (f g : ι →₀ ℕ) :
+    standardMonomial y f * standardMonomial y g =
+      ((f.toMultiset.map fun i ↦
+        ((g.toMultiset.filter (· < i)).map fun j ↦ (deg j : ℤ)).sum * deg i).sum).negOnePow •
+        standardMonomial y (f + g) := by
+  classical
+  let W (h : ι →₀ ℕ) (i : ι) : ℤ :=
+    ((h.toMultiset.filter (· < i)).map fun j ↦ (deg j : ℤ)).sum * deg i
+  have hW (a b : ι →₀ ℕ) (i : ι) : W (a + b) i = W a i + W b i := by
+    simp only [W, toMultiset_add, Multiset.filter_add, Multiset.map_add,
+      Multiset.sum_add, add_mul]
+  have hu (a b c : ℤˣ) : a⁻¹ * b * (a * c) = c * b := by
+    rw [mul_assoc, mul_left_comm b a c, inv_mul_cancel_left, mul_comm]
+  have h (s : Multiset ι) :
+      standardMonomial y s.toFinsupp * standardMonomial y g =
+        ((s.map (W g)).sum).negOnePow • standardMonomial y (s.toFinsupp + g) := by
+    induction s using Multiset.induction_on with
+    | empty => simp [Multiset.toFinsupp_zero]
+    | @cons i s ih =>
+      have hs : (i ::ₘ s).toFinsupp = s.toFinsupp + single i 1 := by
+        rw [← Multiset.singleton_add, Multiset.toFinsupp_add,
+          Multiset.toFinsupp_singleton, add_comm]
+      rw [hs, Multiset.map_cons, Multiset.sum_cons]
+      rw [(smul_eq_iff_eq_inv_smul _).1 (mul_standardMonomial hy i s.toFinsupp).symm,
+        smul_mul_assoc, mul_assoc, ih, mul_smul_comm, mul_standardMonomial hy]
+      -- Re-fold the local abbreviation W after the generator-product rewrites.
+      change (W s.toFinsupp i).negOnePow⁻¹ •
+        (((s.map (W g)).sum).negOnePow •
+          ((W (s.toFinsupp + g) i).negOnePow •
+            standardMonomial y (s.toFinsupp + g + single i 1))) = _
+      rw [hW, Int.negOnePow_add, Int.negOnePow_add, smul_smul, smul_smul]
+      rw [hu, add_right_comm]
+  simpa only [Finsupp.toMultiset_toFinsupp, W] using h f.toMultiset
+
+
 /-- A generator whose square vanishes annihilates every standard monomial in which it occurs. -/
 theorem mul_standardMonomial_eq_zero
     (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i)) {i : ι}
@@ -232,6 +313,15 @@ theorem mul_standardMonomial_eq_zero
     ⟨f - single i 1, (tsub_add_cancel_of_le (single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hf))).symm⟩
   rw [(smul_eq_iff_eq_inv_smul _).1 (mul_standardMonomial hy i g).symm, mul_smul_comm,
     ← mul_assoc, hi, zero_mul, smul_zero]
+
+/-- Two standard monomials have zero product if they share a generator with square zero. -/
+theorem standardMonomial_mul_standardMonomial_eq_zero
+    (hy : ∀ i j, y i * y j = ((deg i : ℤ) * deg j).negOnePow • (y j * y i))
+    {i : ι} (hi : y i * y i = 0) {f g : ι →₀ ℕ} (hf : f i ≠ 0) (hg : g i ≠ 0) :
+    standardMonomial y f * standardMonomial y g = 0 := by
+  rw [standardMonomial_mul_standardMonomial hy,
+    standardMonomial_eq_zero_of_two_le y hi (by simp only [Finsupp.add_apply]; omega), smul_zero]
+
 
 end Ring
 
@@ -394,6 +484,14 @@ private theorem add_single_mem_exponentVector (f : ExponentVector deg) {i : ι}
   rcases eq_or_ne j i with rfl | hji
   · simpa using not_and_not_right.1 h hj
   · simpa [single_apply, hji.symm] using f.property j hj
+
+/-- When `2` is invertible in `K`, two standard monomials sharing an odd-degree generator
+have zero product. -/
+theorem standardMonomial_mul_standardMonomial_eq_zero
+    (hx : IsFreeGradedCommutative 𝒜 x deg) {i : ι} (hi : Odd (deg i))
+    {f g : ι →₀ ℕ} (hf : f i ≠ 0) (hg : g i ≠ 0) :
+    standardMonomial x f * standardMonomial x g = 0 :=
+  TauCeti.standardMonomial_mul_standardMonomial_eq_zero hx.mul_comm (hx.mul_self_eq_zero hi) hf hg
 
 variable {B : Type*} [Ring B] [Algebra K B] {b : ι → B}
 
