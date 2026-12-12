@@ -30,7 +30,9 @@ express the order of `H¹(G_K, M)` through invariants:
 #H¹(G_K, M) = #H⁰(G_K, M) · #H⁰(G_K, M') · p ^ ([K : ℚ_p] · v_p(#M)).
 ```
 
-For `M = L/ℓ^m L` with `L` free of rank `d` over `ℤ_ℓ`, the last factor is `ℓ^{m d [K : ℚ_ℓ]}`.
+For `M = L/ℓ^m L` with `L` free of rank `d` over `ℤ_ℓ` and `ℓ = p` the residue characteristic
+of `K` (the module `V̄` of roadmap §5.2, where `K` is finite over `ℚ_ℓ`), the last factor is
+`p^{m d [K : ℚ_p]}`. For a prime `ℓ ≠ p`, `#M` is prime to `p` and the last factor is `1`.
 
 The two statements that do not mention the Euler characteristic,
 `natCard_ker_compl₂_dualityMap1_mul_natCard` and `eq_ker_compl₂_dualityMap1_iff`, hold over every
