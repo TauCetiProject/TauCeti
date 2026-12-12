@@ -168,6 +168,23 @@ theorem map_homogSubst {S : Type*} [CommSemiring S] (φ : R →+* S)
   simp only [homogSubst, ← MvPolynomial.aeval_X_one_map, MvPolynomial.map_linearSubst,
     homogenize_map]
 
+/-- The anti-diagonal matrix acts on polynomials of degree at most the formal degree `n` as
+reflection at `n`: it exchanges the two homogeneous variables. -/
+theorem homogSubst_eq_reflect {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n) :
+    p.homogSubst n !![0, 1; 1, 0] = p.reflect n := by
+  conv_rhs => rw [← homogSubst_one _ (natDegree_reflect_le.trans (max_le le_rfl hp))]
+  rw [homogSubst_eq_aeval, homogSubst_eq_aeval, aeval_homogenize_reflect]
+  simp
+
+/-- Exchanging the columns of the matrix reflects the output at the formal degree:
+`∑ pₖ (b X + a)ᵏ (d X + c)ⁿ⁻ᵏ` is `Xⁿ` times `∑ pₖ (a X + b)ᵏ (c X + d)ⁿ⁻ᵏ` at `1 / X`. -/
+theorem reflect_homogSubst (p : R[X]) (n : ℕ) (a b c d : R) :
+    (p.homogSubst n !![a, b; c, d]).reflect n = p.homogSubst n !![b, a; d, c] := by
+  rw [← homogSubst_eq_reflect (natDegree_homogSubst_le p n _), ← homogSubst_mul_matrix]
+  congr 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
 section CommRing
 
 variable {R : Type*} [CommRing R]

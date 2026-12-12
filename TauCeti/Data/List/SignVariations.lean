@@ -160,6 +160,15 @@ theorem signVariations_append_cons_of_ne_zero (l₁ l₂ : List R) {a : R} (ha :
   rw [signVariations_append, signVariations_append, firstSign_cons_of_ne_zero _ ha,
     firstSign_singleton, signVariations_singleton, add_zero]
 
+/-- A run of zero entries at the end of a list does not change its sign variations. -/
+@[simp]
+theorem signVariations_append_replicate_zero (l : List R) (n : ℕ) :
+    signVariations (l ++ replicate n 0) = signVariations l := by
+  have h : ∀ x ∈ replicate n (0 : R), x = 0 := fun _ hx ↦ eq_of_mem_replicate hx
+  rw [signVariations_append, signVariations_eq_zero_of_forall_eq_zero h,
+    firstSign_eq_zero_iff.mpr h]
+  simp
+
 end List
 
 namespace List
