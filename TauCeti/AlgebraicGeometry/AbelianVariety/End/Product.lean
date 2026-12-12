@@ -22,7 +22,7 @@ the rational endomorphism algebras `End0`.
 
 This applies to simple abelian varieties of the same dimension with no isogeny between them,
 since a homomorphism between them that is not an isogeny is zero
-(`AbelianVariety.IsSimple.eq_one_of_not_isIsogeny`): for instance, the rational endomorphism
+(`AbelianVariety.IsSimple.isIsogeny_iff_ne_one`): for instance, the rational endomorphism
 algebra of the product of two elliptic curves with no isogeny between them is the product of
 their rational endomorphism algebras. The analogous description for powers of a single abelian
 variety, by matrices, is in `TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix`.

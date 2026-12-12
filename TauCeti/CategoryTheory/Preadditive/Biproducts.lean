@@ -7,8 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
-public import Mathlib.CategoryTheory.Linear.Basic
-public import Mathlib.Algebra.Algebra.Pi
 
 /-!
 # Endomorphisms of a biproduct of mutually orthogonal summands
