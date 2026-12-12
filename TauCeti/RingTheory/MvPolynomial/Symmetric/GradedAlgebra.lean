@@ -28,7 +28,7 @@ variable {σ R M : Type*} [CommSemiring R] [AddCommMonoid M] [DecidableEq M]
 
 /-- Symmetric polynomials are closed under homogeneous projection when the variables
 have a common weight. -/
-theorem symmetricSubalgebra_isHomogeneous (c : M) :
+theorem isHomogeneous_symmetricSubalgebra (c : M) :
     let := weightedGradedAlgebra R (fun _ : σ => c)
     DirectSum.SetLike.IsHomogeneous (weightedHomogeneousSubmodule R (fun _ : σ => c))
       (symmetricSubalgebra σ R) := by
@@ -44,6 +44,6 @@ noncomputable instance symmetricSubalgebraGradedAlgebra (c : M) :
     GradedAlgebra ((symmetricSubalgebra σ R).grading
       (weightedHomogeneousSubmodule R (fun _ : σ => c))) := by
   letI := weightedGradedAlgebra R (fun _ : σ => c)
-  exact Subalgebra.gradedAlgebra (symmetricSubalgebra_isHomogeneous c)
+  exact Subalgebra.gradedAlgebra (isHomogeneous_symmetricSubalgebra c)
 
 end TauCeti

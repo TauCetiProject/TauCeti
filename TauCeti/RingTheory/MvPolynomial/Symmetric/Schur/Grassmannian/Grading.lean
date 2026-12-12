@@ -44,7 +44,7 @@ variable {M : Type*} [AddCommMonoid M] [DecidableEq M] (c : M)
 
 /-- The complete-symmetric-function relations defining the Grassmannian quotient
 are homogeneous for any common variable weight. -/
-theorem grassmannianIdeal_isHomogeneous :
+theorem isHomogeneous_grassmannianIdeal :
     (grassmannianIdeal n m R).IsHomogeneous
       ((symmetricSubalgebra (Fin n) R).grading
         (weightedHomogeneousSubmodule R (fun _ : Fin n => c))) := by
@@ -53,9 +53,7 @@ theorem grassmannianIdeal_isHomogeneous :
   rintro _ ⟨j, rfl⟩
   refine ⟨(m + j + 1) • c, ?_⟩
   rw [Subalgebra.mem_grading_iff, mem_weightedHomogeneousSubmodule, coe_symmetricHsymm]
-  simpa only [Function.comp_def, Pi.one_apply, multiplesHom_apply, one_nsmul] using
-    (isHomogeneous_hsymm (σ := Fin n) (R := R) (m + j + 1)).comp_weight
-      (multiplesHom M c)
+  exact (isHomogeneous_hsymm (m + j + 1)).isWeightedHomogeneous_const c
 
 /-- The grading of the Grassmannian quotient with common variable weight `c`, obtained
 by taking the images of the homogeneous symmetric polynomials. -/
@@ -87,7 +85,7 @@ theorem mem_grassmannianGrading_iff (d : M)
 /-- The Grassmannian quotient is a graded algebra, including over the zero ring. -/
 instance : GradedAlgebra (grassmannianGrading n m R c) := by
   rw [grassmannianGrading_def]
-  exact GradedAlgebra.gradedAlgebraQuotientPiece _ _ (grassmannianIdeal_isHomogeneous n m R c)
+  exact GradedAlgebra.gradedAlgebraQuotientPiece _ _ (isHomogeneous_grassmannianIdeal n m R c)
 
 omit [DecidableEq M] in
 /-- A rectangular Schur class has degree the number of cells times the variable weight. -/
@@ -96,22 +94,7 @@ theorem grassmannianSchurBasis_mem (μ : Set.Iic (YoungDiagram.rect n m)) :
   rw [grassmannianSchurBasis_apply, mem_grassmannianGrading_iff]
   refine ⟨symmetricDiagramSchurPoly n R μ, ?_, rfl⟩
   rw [coe_symmetricDiagramSchurPoly]
-  simpa only [Function.comp_def, Pi.one_apply, multiplesHom_apply, one_nsmul] using
-    (isHomogeneous_diagramSchurPoly (N := n) (R := R) (μ := μ)).comp_weight
-      (multiplesHom M c)
-
-/-- Projecting a Schur class keeps it precisely in its assigned degree. -/
-theorem decompose_grassmannianSchurBasis (d : M) (μ : Set.Iic (YoungDiagram.rect n m)) :
-    (DirectSum.decompose (grassmannianGrading n m R c) (grassmannianSchurBasis n m R μ) d :
-      symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R) =
-        if μ.val.card • c = d then grassmannianSchurBasis n m R μ else 0 := by
-  by_cases h : μ.val.card • c = d
-  · simpa only [h, ↓reduceIte] using
-      DirectSum.decompose_of_mem_same (grassmannianGrading n m R c)
-        (h ▸ grassmannianSchurBasis_mem n m R c μ)
-  · simpa only [h, ↓reduceIte] using
-      DirectSum.decompose_of_mem_ne (grassmannianGrading n m R c)
-        (grassmannianSchurBasis_mem n m R c μ) h
+  exact isHomogeneous_diagramSchurPoly.isWeightedHomogeneous_const c
 
 omit [DecidableEq M]
 
@@ -120,28 +103,16 @@ theorem grassmannianGrading_eq_span (d : M) :
     grassmannianGrading n m R c d = Submodule.span R
       (grassmannianSchurBasis n m R '' {μ | μ.val.card • c = d}) := by
   classical
-  let : Fintype {μ : YoungDiagram // μ ≤ YoungDiagram.rect n m} :=
-    inferInstanceAs (Fintype (Set.Iic (YoungDiagram.rect n m)))
-  apply le_antisymm
-  · intro x hx
-    have hproj : _root_.GradedAlgebra.proj (grassmannianGrading n m R c) d x ∈
-        Submodule.span R (grassmannianSchurBasis n m R '' {μ | μ.val.card • c = d}) := by
-      rw [← (grassmannianSchurBasis n m R).sum_repr x]
-      rw [map_sum]
-      refine Submodule.sum_mem _ fun μ _ => ?_
-      rw [map_smul, _root_.GradedAlgebra.proj_apply, decompose_grassmannianSchurBasis]
-      split_ifs with h
-      · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨μ, h, rfl⟩)
-      · simp
-    simpa only [_root_.GradedAlgebra.proj_apply,
-      DirectSum.decompose_of_mem_same _ hx] using hproj
-  · refine Submodule.span_le.mpr ?_
-    rintro _ ⟨μ, hμ, rfl⟩
-    exact hμ ▸ grassmannianSchurBasis_mem n m R c μ
+  let := ((grassmannianSchurBasis n m R).isInternal_span_image_fiber
+    fun μ => μ.val.card • c).chooseDecomposition
+  refine (congrFun (DirectSum.Decomposition.eq_of_subset
+    (fun d => Submodule.span R (grassmannianSchurBasis n m R '' {μ | μ.val.card • c = d}))
+    (grassmannianGrading n m R c) fun d => Submodule.span_le.2 ?_) d).symm
+  rintro _ ⟨μ, rfl, rfl⟩
+  exact grassmannianSchurBasis_mem n m R c μ
 
 /-- A homogeneous class has no Schur coordinates in other degrees, and this condition
 also suffices for homogeneity. -/
-@[simp]
 theorem mem_grassmannianGrading_iff_repr (d : M)
     (x : symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R) :
     x ∈ grassmannianGrading n m R c d ↔

@@ -23,7 +23,7 @@ a rectangular Schur basis over every commutative ring.
 The presentation follows H. Wu, *Equivariant colored sl(N)-homology for links*,
 arXiv:1002.2662v2, §2.3. The Schur basis uses the algebraic Grassmannian presentation
 of W. Fulton, *Young Tableaux*, §9.4, as formalized in
-`TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian`.
+`TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Grassmannian.Basic`.
 -/
 
 public section
