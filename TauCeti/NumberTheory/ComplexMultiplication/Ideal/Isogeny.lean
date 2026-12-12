@@ -25,7 +25,7 @@ The kernel on complex Weierstrass points is canonically parametrized by `J / �
 When `J` is invertible, reduction of an invertible module over the finite ring `O / 𝔫`
 identifies the kernel noncanonically with `O / 𝔫`. Thus the level condition tests the
 additive structure of the residue ring, even at nonsquarefree levels.
-`isAddCyclic_ker_idealIsogeny_and_card_iff` gives the criterion in both directions and
+`isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff` gives the criterion in both directions and
 `exists_idealIsogeny_ker_eq_zmultiples` realizes the pair for every invertible source ideal.
 The annihilator of the subgroup recovers the level ideal, which distinguishes the two
 orientations at a split prime.
@@ -153,14 +153,17 @@ private theorem level_ne_bot : 𝔫 ≠ ⊥ := by
   rw [SetLike.mem_coe, hIJ, h, coeIdeal_bot, zero_mul, mem_zero_iff] at hy
   exact L.ω₁_ne_zero (by rw [← he, hy, map_zero])
 
+include hL hIJ in
+private theorem finite_quotient_level : Finite (O.toSubalgebra ⧸ 𝔫) :=
+  Ideal.finiteQuotientOfFreeOfNeBot _ (level_ne_bot hL hIJ)
+
 /-- For an invertible target ideal, the kernel is a free rank-one module over the residue
 ring. The choice of generator is not canonical. -/
-theorem exists_idealIsogenyKerEquiv_quotient (hJ : IsUnit J) :
+theorem exists_quotient_addEquiv_ker_idealIsogeny (hJ : IsUnit J) :
     ∃ e : (O.toSubalgebra ⧸ 𝔫) ≃+ (idealIsogeny hL hM hIJ).ker,
       ∀ (a : O.toSubalgebra) (x : O.toSubalgebra ⧸ 𝔫),
         (e (a • x) : L.weierstrassCurve.toAffine.Point) = orderEndRingHom hL a (e x) := by
-  have : Finite (O.toSubalgebra ⧸ 𝔫) :=
-    Ideal.finiteQuotientOfFreeOfNeBot _ (level_ne_bot hL hIJ)
+  have := finite_quotient_level hL hIJ
   obtain ⟨J, rfl⟩ := hJ
   obtain ⟨e⟩ := Module.Invertible.nonempty_quotientEquiv J.val 𝔫
   refine ⟨e.symm.toAddEquiv.trans (idealIsogenyKerEquiv hL hM hIJ), fun a x ↦ ?_⟩
@@ -170,20 +173,19 @@ theorem exists_idealIsogenyKerEquiv_quotient (hJ : IsUnit J) :
 /-- The analytic degree of the ideal isogeny is the index of the level ideal. -/
 theorem natCard_ker_idealIsogeny (hJ : IsUnit J) :
     Nat.card (idealIsogeny hL hM hIJ).ker = Nat.card (O.toSubalgebra ⧸ 𝔫) := by
-  obtain ⟨e, -⟩ := exists_idealIsogenyKerEquiv_quotient hL hM hIJ hJ
+  obtain ⟨e, -⟩ := exists_quotient_addEquiv_ker_idealIsogeny hL hM hIJ hJ
   exact Nat.card_congr e.symm.toEquiv
 
 /-- **Cyclic level criterion.** The isogeny has cyclic kernel of order `N` exactly when the
 residue ring of the level ideal is isomorphic to `ℤ/N`. -/
-theorem isAddCyclic_ker_idealIsogeny_and_card_iff (hJ : IsUnit J) (N : ℕ) :
+theorem isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff (hJ : IsUnit J) (N : ℕ) :
     IsAddCyclic (idealIsogeny hL hM hIJ).ker ∧ Nat.card (idealIsogeny hL hM hIJ).ker = N ↔
       Nonempty (O.toSubalgebra ⧸ 𝔫 ≃+* ZMod N) := by
-  obtain ⟨e, -⟩ := exists_idealIsogenyKerEquiv_quotient hL hM hIJ hJ
+  obtain ⟨e, -⟩ := exists_quotient_addEquiv_ker_idealIsogeny hL hM hIJ hJ
   rw [← e.isAddCyclic, natCard_ker_idealIsogeny hL hM hIJ hJ]
   constructor
   · rintro ⟨hc, hN⟩
-    have : Finite (O.toSubalgebra ⧸ 𝔫) :=
-      Ideal.finiteQuotientOfFreeOfNeBot _ (level_ne_bot hL hIJ)
+    have := finite_quotient_level hL hIJ
     let := Fintype.ofFinite (O.toSubalgebra ⧸ 𝔫)
     have hchar : ringChar (O.toSubalgebra ⧸ 𝔫) = N := by
       rw [ringChar_eq_addMonoidExponent, IsAddCyclic.exponent_eq_card, hN]
@@ -197,9 +199,10 @@ theorem isAddCyclic_ker_idealIsogeny_and_card_iff (hJ : IsUnit J) (N : ℕ) :
 
 /-- The order elements annihilating the kernel recover the level ideal, so distinct oriented
 level ideals with invertible targets give distinct subgroups on the same source. -/
-theorem forall_orderEndRingHom_eq_zero_iff_mem (hJ : IsUnit J) (a : O.toSubalgebra) :
+theorem forall_mem_ker_idealIsogeny_orderEndRingHom_eq_zero_iff
+    (hJ : IsUnit J) (a : O.toSubalgebra) :
     (∀ P ∈ (idealIsogeny hL hM hIJ).ker, orderEndRingHom hL a P = 0) ↔ a ∈ 𝔫 := by
-  obtain ⟨e, he⟩ := exists_idealIsogenyKerEquiv_quotient hL hM hIJ hJ
+  obtain ⟨e, he⟩ := exists_quotient_addEquiv_ker_idealIsogeny hL hM hIJ hJ
   have ha : a ∈ 𝔫 ↔ ∀ x : O.toSubalgebra ⧸ 𝔫, a • x = 0 := by
     rw [← Module.mem_annihilator, Ideal.annihilator_quotient]
   rw [ha]
@@ -211,6 +214,22 @@ theorem forall_orderEndRingHom_eq_zero_iff_mem (hJ : IsUnit J) (a : O.toSubalgeb
     obtain ⟨x, hx⟩ := e.surjective ⟨P, hP⟩
     simpa only [hx, h x, e.map_zero, ZeroMemClass.coe_zero] using (he a x).symm
 
+include hL hIJ in
+/-- Cancel the invertible level ideal to test membership in the target ideal using the
+source lattice. -/
+private theorem mem_iff_forall_mul_mem_lattice
+    (hn : IsUnit (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K)) (x : K) :
+    x ∈ J ↔ ∀ a ∈ 𝔫, σ a * σ x ∈ L.lattice := by
+  calc
+    x ∈ J ↔ spanSingleton _ x * ↑𝔫 ≤ I := by
+      rw [hIJ, mul_comm _ J, hn.mul_le_mul_right, spanSingleton_le_iff_mem]
+    _ ↔ ∀ t ∈ (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K), x * t ∈ I :=
+      spanSingleton_mul_le_iff
+    _ ↔ ∀ a ∈ 𝔫, σ a * σ x ∈ L.lattice := by
+      have hmem (y : K) : σ y ∈ L.lattice ↔ y ∈ I := by
+        rw [← SetLike.mem_coe, hL, σ.injective.mem_set_image, SetLike.mem_coe]
+      simp [mem_coeIdeal, ← map_mul, hmem, mul_comm x]
+
 /-- For invertible `𝔫`, the kernel is exactly the full `𝔫`-torsion of the source curve. -/
 theorem mem_ker_idealIsogeny_iff
     (hn : IsUnit (𝔫 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K))
@@ -218,28 +237,19 @@ theorem mem_ker_idealIsogeny_iff
     P ∈ (idealIsogeny hL hM hIJ).ker ↔ ∀ a ∈ 𝔫, orderEndRingHom hL a P = 0 := by
   obtain ⟨z, rfl⟩ := L.weierstrassPoint_surjective P
   rw [weierstrassPoint_mem_ker_idealIsogeny_iff]
-  have hmem (a : O.toSubalgebra) :
-      orderEndRingHom hL a (L.weierstrassPoint z) = 0 ↔ σ a * z ∈ σ '' I := by
-    rw [orderEndRingHom_weierstrassPoint, PeriodPair.weierstrassPoint_eq_zero_iff,
-      ← SetLike.mem_coe, hL]
-  simp only [hmem]
+  simp only [orderEndRingHom_weierstrassPoint, PeriodPair.weierstrassPoint_eq_zero_iff]
   constructor
-  · rintro ⟨x, hx, rfl⟩ a ha
-    rw [← map_mul, σ.injective.mem_set_image, SetLike.mem_coe, hIJ]
-    exact FractionalIdeal.mul_mem_mul (mem_coeIdeal_of_mem _ ha) hx
+  · rintro ⟨x, hx, rfl⟩
+    exact (mem_iff_forall_mul_mem_lattice hL hIJ hn x).mp hx
   · intro h
     -- A nonzero element of the level ideal brings the parameter into the embedded field.
     obtain ⟨a, ha, ha0⟩ := 𝔫.ne_bot_iff.mp (level_ne_bot hL hIJ)
-    obtain ⟨y, -, hy⟩ := h a ha
+    have hay : σ a * z ∈ σ '' I := hL ▸ h a ha
+    obtain ⟨y, -, hy⟩ := hay
     have ha' : σ a ≠ 0 := (map_ne_zero_iff σ σ.injective).mpr (by simpa using ha0)
     have hz : σ (y / a) = z := by rw [map_div₀, hy, mul_div_cancel_left₀ _ ha']
-    rw [← hz, σ.injective.mem_set_image, SetLike.mem_coe, ← spanSingleton_le_iff_mem,
-      ← hn.mul_le_mul_right, mul_comm J, ← hIJ, spanSingleton_mul_le_iff]
-    intro t ht
-    obtain ⟨b, hb, rfl⟩ := (mem_coeIdeal _).mp ht
-    apply σ.injective.mem_set_image.mp
-    rw [Subalgebra.algebraMap_apply, map_mul, hz, mul_comm]
-    exact h b hb
+    refine ⟨y / a, (mem_iff_forall_mul_mem_lattice hL hIJ hn _).mpr ?_, hz⟩
+    rwa [hz]
 
 /-- **The analytic Heegner pair.** For any invertible source `I` and invertible level ideal
 `𝔫` with residue ring `ℤ/N`, realize the two lattices of `I → 𝔫⁻¹ I` and a generator of
@@ -258,7 +268,7 @@ theorem exists_idealIsogeny_ker_eq_zmultiples (hK : Module.finrank ℚ K = 2)
   obtain ⟨M, hM⟩ := exists_periodPair_lattice_eq hK hσ hJ.ne_zero
   have hIJ : I = ↑𝔫 * (↑hn.unit⁻¹ * I) := (hn.unit.mul_inv_cancel_left I).symm
   obtain ⟨hc, hcard⟩ :=
-    (isAddCyclic_ker_idealIsogeny_and_card_iff hL hM hIJ hJ N).mpr ⟨e⟩
+    (isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff hL hM hIJ hJ N).mpr ⟨e⟩
   obtain ⟨P, hP⟩ := AddSubgroup.isAddCyclic_iff_exists_zmultiples_eq _ |>.mp hc
   rw [← hP, Nat.card_zmultiples] at hcard
   exact ⟨_, L, M, hL, hM, hIJ, P, hcard, hP.symm⟩
