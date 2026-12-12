@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Resolvent.Identity
 public import Mathlib.Analysis.Normed.Lp.lpHolder
 import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -208,6 +209,24 @@ theorem ContractionSemigroup.ofLpMultiplication_mem_domain_iff (hp : p ≠ ∞)
       field_simp [hne]
     rw [← heq]
     exact S.resolvent_mem_domain 1 zero_lt_one (x + z)
+
+/-- At positive time, exponential damping sends every ℓᵖ vector into the generator domain,
+even when the multiplier is unbounded. -/
+theorem ContractionSemigroup.ofLpMultiplication_apply_mem_domain (hp : p ≠ ∞)
+    (m : ι → ℝ≥0) {t : ℝ≥0} (ht : 0 < t) (x : lp (fun _ : ι ↦ ℝ) p) :
+    ofLpMultiplication hp m t x ∈
+      (ofLpMultiplication hp m).toStronglyContinuousSemigroup.domain := by
+  rw [ofLpMultiplication_mem_domain_iff]
+  apply ((lp.memℓp x).const_smul ((t : ℝ)⁻¹)).mono'
+  intro i
+  have hbound : (m i : ℝ) * Real.exp (-(t * m i)) ≤ (t : ℝ)⁻¹ := by
+    simpa only [pow_one, Nat.factorial_one, Nat.cast_one, one_div, neg_mul] using
+      TauCeti.pow_mul_exp_neg_mul_le (show 0 < (t : ℝ) from ht) (m i).coe_nonneg 1
+  rw [ofLpMultiplication_apply_apply_apply, ← mul_assoc]
+  simp only [norm_mul, Pi.smul_apply, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (m i).coe_nonneg, abs_of_nonneg (Real.exp_nonneg _),
+    abs_of_nonneg (inv_nonneg.mpr t.coe_nonneg)]
+  exact mul_le_mul_of_nonneg_right hbound (abs_nonneg _)
 
 /-- An unbounded nonnegative multiplier gives a semigroup that is not continuous in operator
 norm at zero, although it is strongly continuous. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 public import TauCeti.Analysis.Semigroups.Generation.LumerPhillips
-import TauCeti.Analysis.Semigroups.CauchyProblem.Uniqueness
+import TauCeti.Analysis.Semigroups.CauchyProblem.Eigenbasis
 import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Inverse
@@ -291,19 +291,27 @@ theorem formSemigroup_generator_apply [CompleteSpace H] (hJ : DenseRange J)
       hB.formGenerator J ⟨x, hx⟩ :=
   LinearPMap.congr_fun (hB.formSemigroup_generator hJ) x.property hx
 
-/-- **The semigroup on an eigenvector.** If `B u v = κ ⟪J u, J v⟫` for every `v`, then the
-semigroup multiplies `J u` by `exp (-κ t)`. -/
-theorem formSemigroup_apply_of_forall_apply_eq_smul_inner [CompleteSpace H] (hJ : DenseRange J)
-    {u : V} {κ : ℝ} (hu : ∀ v, B u v = κ * ⟪J u, J v⟫_ℝ) (t : ℝ≥0) :
-    hB.formSemigroup hJ t (J u) = Real.exp (-(κ * t)) • J u := by
+private theorem formSemigroup_generator_eq_smul_of_forall_apply_eq_smul_inner [CompleteSpace H]
+    (hJ : DenseRange J) {u : V} {κ : ℝ} (hu : ∀ v, B u v = κ * ⟪J u, J v⟫_ℝ) :
+    ∃ hdom : J u ∈ (hB.formSemigroup hJ).toStronglyContinuousSemigroup.generator.domain,
+      (hB.formSemigroup hJ).toStronglyContinuousSemigroup.generator ⟨J u, hdom⟩ =
+        (-κ) • J u := by
   have hu' : ∀ v, B u v = ⟪κ • J u, J v⟫_ℝ := fun v => by rw [hu, real_inner_smul_left]
   set S := (hB.formSemigroup hJ).toStronglyContinuousSemigroup
   have hdom : J u ∈ S.generator.domain := by
     rw [hB.formSemigroup_generator hJ]
     exact hB.apply_mem_formGenerator_domain hu'
-  have hgen : S.generator ⟨J u, hdom⟩ = (-κ) • J u := by
-    rw [hB.formSemigroup_generator_apply hJ _ (hB.apply_mem_formGenerator_domain hu'),
-      hB.formGenerator_apply_eq_neg hJ hu', neg_smul]
+  refine ⟨hdom, ?_⟩
+  rw [hB.formSemigroup_generator_apply hJ _ (hB.apply_mem_formGenerator_domain hu'),
+    hB.formGenerator_apply_eq_neg hJ hu', neg_smul]
+
+/-- **The semigroup on an eigenvector.** If `B u v = κ ⟪J u, J v⟫` for every `v`, then the
+semigroup multiplies `J u` by `exp (-κ t)`. -/
+theorem formSemigroup_apply_of_forall_apply_eq_smul_inner [CompleteSpace H] (hJ : DenseRange J)
+    {u : V} {κ : ℝ} (hu : ∀ v, B u v = κ * ⟪J u, J v⟫_ℝ) (t : ℝ≥0) :
+    hB.formSemigroup hJ t (J u) = Real.exp (-(κ * t)) • J u := by
+  let S := (hB.formSemigroup hJ).toStronglyContinuousSemigroup
+  obtain ⟨hdom, hgen⟩ := hB.formSemigroup_generator_eq_smul_of_forall_apply_eq_smul_inner hJ hu
   have h := S.apply_eq_exp_smul_of_generator_eq_smul ⟨J u, hdom⟩ hgen t
   rw [neg_mul] at h
   exact h
@@ -314,8 +322,13 @@ theorem formSemigroup_apply_of_forall_apply_eq_smul_inner [CompleteSpace H] (hJ 
 theorem hasSum_formSemigroup_apply [CompleteSpace H] (hJ : DenseRange J) {ι : Type*}
     (e : HilbertBasis ι ℝ H) {κ : ι → ℝ} {u : ι → V} (hue : ∀ i, J (u i) = e i)
     (hu : ∀ i v, B (u i) v = κ i * ⟪J (u i), J v⟫_ℝ) (t : ℝ≥0) (f : H) :
-    HasSum (fun i => Real.exp (-(κ i * t)) • e.repr f i • e i) (hB.formSemigroup hJ t f) :=
-  (hB.formSemigroup hJ t).hasSum_smul_repr_of_apply_eq_smul e _ (fun i => by
-    rw [← hue i, hB.formSemigroup_apply_of_forall_apply_eq_smul_inner hJ (hu i) t]) f
+    HasSum (fun i => Real.exp (-(κ i * t)) • e.repr f i • e i) (hB.formSemigroup hJ t f) := by
+  let S := (hB.formSemigroup hJ).toStronglyContinuousSemigroup
+  have he : ∀ i, ∃ hi : e i ∈ S.generator.domain, S.generator ⟨e i, hi⟩ = (-κ i) • e i := by
+    intro i
+    simp only [← hue i]
+    exact hB.formSemigroup_generator_eq_smul_of_forall_apply_eq_smul_inner hJ (hu i)
+  simpa only [S, ContractionSemigroup.toStronglyContinuousSemigroup_apply, neg_mul, smul_smul]
+    using S.hasSum_apply_of_generator_eq_smul he t f
 
 end IsCoercive
