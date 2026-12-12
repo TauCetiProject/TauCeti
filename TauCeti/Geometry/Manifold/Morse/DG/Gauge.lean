@@ -26,11 +26,11 @@ Morse complexes in index differences at most three
 (`IsAdaptedPseudoGradient.IsMorseSmale.nonempty_dgMorseComplex_iso_of_isRepresenting_gauge`).
 The intended application is the independence of the DG Morse complex from the orientations of the
 unstable manifolds. With integral coefficients, reversing the orientations of the unstable
-manifolds of some critical points is expected to multiply the relative fundamental class of the
-space of trajectories from `x` to `y` by `ε x * ε y`, for signs `ε`. That relation between the
-fundamental classes is not formalized here; given it, chain systems representing the fundamental
-classes for the two choices give isomorphic DG Morse complexes, in index differences at most
-three.
+manifolds of some critical points multiplies the sign of a rigid trajectory from `x` to `y` by
+`ε x * ε y`, for signs `ε`, so the gauge transformation by `ε` turns an integral representing chain
+system for one choice of orientations into one for the other, with an isomorphic DG Morse complex
+(`IsMorseSmale.exists_isRepresenting_and_nonempty_dgMorseComplex_iso_of_chart_eq`,
+in `TauCeti.Geometry.Manifold.Morse.DG.Orientation`).
 
 ## Main definitions
 

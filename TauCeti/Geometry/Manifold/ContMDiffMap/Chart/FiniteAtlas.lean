@@ -123,7 +123,7 @@ theorem tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm {k : ℕ} {hk
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun b ↦ ?_) h
   have hb := (finiteAtlasSeminorm_le_iff c K k hk (u b - g) (apply_nonneg _ _)).mp le_rfl i m hm
     z hz
-  rwa [chartIteratedFDeriv_sub, ContinuousMap.sub_apply] at hb
+  rwa [chartIteratedFDeriv_sub, sub_apply] at hb
 
 /-- **Coordinate derivatives are locally bounded by a compact chart seminorm.** On a
 boundaryless manifold modelled on a locally compact space, each point of a chart target has a
