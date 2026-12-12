@@ -124,7 +124,7 @@ theorem ker_aeval_eq_span (hc : ∀ i, m.Monic (c i)) {u v : J → ι →₀ ℕ
     (hQc : ∀ j, aeval c (Q j) = aeval c (monomial (u j) (1 : R) - monomial (v j) 1))
     (hQ : ∀ j, ∀ w ∈ (Q j).support, Finsupp.linearCombination ℕ (fun i ↦ m.degree (c i)) w ≺[m]
       Finsupp.linearCombination ℕ (fun i ↦ m.degree (c i)) (u j)) :
-    RingHom.ker (aeval c) =
+    RingHom.ker (aeval (R := R) c : MvPolynomial ι R →+* MvPolynomial σ R) =
       Ideal.span (Set.range fun j ↦ monomial (u j) (1 : R) - monomial (v j) 1 - Q j) := by
   refine le_antisymm (fun P hP ↦ ?_) (Ideal.span_le.2 ?_)
   · -- Bound the values of `A` on the exponents of `P` by their maximum.
@@ -135,7 +135,7 @@ theorem ker_aeval_eq_span (hc : ∀ i, m.Monic (c i)) {u v : J → ι →₀ ℕ
         exact Finset.le_sup (f := f) hw
     exact Finsupp.mem_ideal_span_range_iff_exists_finsupp.2 ⟨g, hg⟩
   · rintro _ ⟨j, rfl⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, hQc, sub_self]
+    rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, map_sub, hQc, sub_self]
 
 /-- **The presentation of a SAGBI family.** Over a field, let `c` be a monic family which is a SAGBI
 basis of the subalgebra it generates, write `A w = ∑ i, w i • m.degree (c i)`, and let binomials
@@ -152,7 +152,7 @@ theorem IsSAGBIBasis.exists_ker_aeval_eq_span {k : Type*} [Field k] {c : ι → 
       (∀ j, aeval c (Q j) = aeval c (monomial (u j) (1 : k) - monomial (v j) 1)) ∧
       (∀ j, ∀ w ∈ (Q j).support, Finsupp.linearCombination ℕ (fun i ↦ m.degree (c i)) w ≺[m]
         Finsupp.linearCombination ℕ (fun i ↦ m.degree (c i)) (u j)) ∧
-      RingHom.ker (aeval c) =
+      RingHom.ker (aeval (R := k) c : MvPolynomial ι k →+* MvPolynomial σ k) =
         Ideal.span (Set.range fun j ↦ monomial (u j) (1 : k) - monomial (v j) 1 - Q j) := by
   choose Q hQc hQ using (isSAGBIBasis_range_iff_forall_exists_aeval_eq hc hJ).1 h
   exact ⟨Q, hQc, hQ, ker_aeval_eq_span hc hJ hQc hQ⟩

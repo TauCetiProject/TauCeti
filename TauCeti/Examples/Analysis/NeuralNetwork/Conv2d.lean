@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.NeuralNetwork.Conv2d.Basic
+public import TauCeti.Analysis.NeuralNetwork.Conv2d.SamePadding
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Worked examples: convolution layers and transposed convolutions
 
-Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d` and
-`TauCeti.conv2d_adjoint`.
+Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
+`TauCeti.conv2d_adjoint` and `TauCeti.conv2d_same_adjoint_iff_odd`.
 
 * A `2 × 1` kernel with stride `2` and no padding on a `3 × 1` image with one output entry: the
   layer is `x ↦ W₀ x₀ + W₁ x₁`, and its transposed convolution sends `y` to `(W₀ y, W₁ y, 0)`.
@@ -24,6 +24,10 @@ Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d` and
 * The adjoint is not the convolution with the unflipped kernel: for a `2 × 1` kernel with stride
   `1` and no padding on a `2 × 1` image, the transposed convolution sends `y` to
   `(W₀ y₀, W₁ y₀ + W₀ y₁)` while `conv2d 1 0 W` sends it to `(W₀ y₀ + W₁ y₁, W₀ y₁)`.
+* Same padding needs an odd kernel (`TauCeti.conv2d_same_adjoint_iff_odd`): the `2 × 2` kernel with
+  the single entry `W 0 0 0 0 = 1` and padding `0` gives the identity layer on `2 × 2` images, while
+  the convolution with its flipped kernel reads `y` at `(u + 1, v + 1)`. For the empty kernel
+  (`k = 0`) both pairings vanish, so the positivity of `k` is needed.
 -/
 
 public section
@@ -99,5 +103,46 @@ example : ∃ (W : Fin 1 → Fin 1 → Fin 2 → Fin 1 → ℝ) (y : Fin 1 → F
   norm_num at h₁
 
 end Unflipped
+
+/-! ### Same padding with an even kernel -/
+
+section EvenKernel
+
+/-- The `2 × 2` kernel with the single entry `W 0 0 0 0 = 1`. -/
+noncomputable def unitKernel : Fin 1 → Fin 1 → Fin 2 → Fin 2 → ℝ :=
+  fun _ _ a b => if a = 0 ∧ b = 0 then 1 else 0
+
+/-- With stride one and no padding, the kernel `unitKernel` gives the identity layer on `2 × 2`
+images, which is its own adjoint. -/
+theorem conv2d_unitKernel (x : Fin 1 → Fin 2 → Fin 2 → ℝ) :
+    (conv2d 1 0 unitKernel x : Fin 1 → Fin 2 → Fin 2 → ℝ) = x := by
+  ext c u v
+  simp [conv2d_apply, unitKernel, Fin.sum_univ_two, Fin.fin_one_eq_zero c]
+
+/-- The same-padded convolution with the flipped kernel instead reads `y` at `(u + 1, v + 1)`. -/
+theorem conv2d_flipTranspose_unitKernel (y : Fin 1 → Fin 2 → Fin 2 → ℝ) (c : Fin 1)
+    (u v : Fin 2) :
+    (conv2d 1 0 (flipTranspose unitKernel) y : Fin 1 → Fin 2 → Fin 2 → ℝ) c u v =
+      padRead y 0 (u + 1) (v + 1) := by
+  simp [conv2d_apply, unitKernel, Fin.sum_univ_two, Fin.fin_one_eq_zero c]
+
+/-- The two differ at the array `y` with the single entry `y 0 1 1 = 1`. -/
+example : ∃ y : Fin 1 → Fin 2 → Fin 2 → ℝ,
+    (conv2d 1 0 (flipTranspose unitKernel) y : Fin 1 → Fin 2 → Fin 2 → ℝ) ≠ y := by
+  refine ⟨fun _ u v => if u = 1 ∧ v = 1 then 1 else 0, fun h => ?_⟩
+  have h₀ := congrFun (congrFun (congrFun h 0) 0) 0
+  rw [conv2d_flipTranspose_unitKernel, show ((0 : Fin 2) : ℤ) + 1 = ((1 : Fin 2) : ℤ) by simp,
+    padRead_coe] at h₀
+  simp at h₀
+
+/-- Without a positive kernel size the identity of `conv2d_same_adjoint_iff_odd` holds although
+`0` is even: both pairings vanish. -/
+example {O C h w : ℕ} (W : Fin O → Fin C → Fin 0 → Fin 0 → ℝ) (x : Fin C → Fin h → Fin w → ℝ)
+    (y : Fin O → Fin h → Fin w → ℝ) :
+    ∑ o, ∑ i, ∑ j, conv2d 1 ((0 - 1) / 2) W x o i j * y o i j =
+      ∑ c, ∑ u, ∑ v, x c u v * conv2d 1 ((0 - 1) / 2) (flipTranspose W) y c u v := by
+  simp [conv2d_apply]
+
+end EvenKernel
 
 end TauCeti.Conv2dExamples

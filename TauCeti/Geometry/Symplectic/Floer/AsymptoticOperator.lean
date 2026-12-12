@@ -1137,7 +1137,7 @@ theorem eventually_isInvertible_loopOperator_sub_smul (ω : SymplecticForm E) {H
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) -
           δ • LinearMap.toContinuousLinearMap (J t).toLinearMap) (fun y ↦ ζ y) t = 0 :=
       (Floer.asymptoticOperator_eq_zero_iff (hdiff t)).2 (by
-        simpa only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, hS, hJ] using hζ t)
+        simpa only [sub_apply, smul_apply, hS, hJ] using hζ t)
     rw [Floer.asymptoticOperator_sub_smul, sub_eq_zero] at hz
     exact hz
   ext θ
@@ -1181,7 +1181,7 @@ theorem isInvertible_loopOperator_iff_isNondegenerateFixedPt_of_trivializedCoeff
       simpa only [hfun, ζ₀, (hΦ t).self_apply_inverse] using
         (Floer.asymptoticOperator_eq_zero_iff (hξd t)).1 (hA t)
     funext t
-    rw [Pi.zero_apply, ← (hΦ t).self_apply_inverse (ξ t), ← hζeq t, h0, ContinuousMap.zero_apply,
+    rw [Pi.zero_apply, ← (hΦ t).self_apply_inverse (ξ t), ← hζeq t, h0, zero_apply,
       map_zero]
   · have hζd : Differentiable ℝ fun y : ℝ ↦ ζ y := fun y ↦ (hζ y).differentiableAt
     have hξd : Differentiable ℝ fun t ↦ Φ t (ζ t) := hΦd.clm_apply hζd

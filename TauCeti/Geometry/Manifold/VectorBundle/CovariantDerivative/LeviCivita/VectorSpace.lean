@@ -326,7 +326,7 @@ theorem alongCurve_leviCivitaConnection_model_space (γ V : ℝ → F) (t : ℝ)
   exact (alongCurveWithin_univ _ γ
     (fun r ↦ (V r : TangentSpace 𝓘(ℝ, F) (γ r))) t).symm.trans
       ((alongCurveWithin_leviCivitaConnection_model_space γ V univ t).trans
-        (congrFun derivWithin_univ t))
+        (congrFun (derivWithin_univ (f := V)) t))
 
 /-- The covariant derivative of the affine field `t ↦ u + t • w` along any curve is `w`
 within a parameter set with a unique derivative. -/
@@ -362,7 +362,7 @@ theorem alongMap_leviCivitaConnection_model_space {f : M → F}
       mfderiv I 𝓘(ℝ, F) (fun y ↦ (V y : F)) x v := by
   have hT : MDifferentiableAt I 𝓘(ℝ, F).tangent
       (fun y ↦ TotalSpace.mk' F (E := TangentSpace 𝓘(ℝ, F)) (f y) (V y)) x := by
-    rw [mdifferentiableAt_totalSpace]
+    rw [mdifferentiableAt_totalSpace_iff]
     exact ⟨hf, by simpa [trivializationAt_model_space_apply] using hV⟩
   rw [alongMap_apply_of_mem_baseSet _ hT (FiberBundle.mem_baseSet_trivializationAt' (f x))]
   simp only [christoffelMap_leviCivita_model_space, TangentBundle.symmL_model_space,

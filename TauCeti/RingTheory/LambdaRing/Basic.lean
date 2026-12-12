@@ -549,13 +549,13 @@ variable {Λ} in
 theorem IsLambdaIdeal.comap {J : Ideal S} (hJ : Λ'.IsLambdaIdeal J) (f : PreLambdaHom Λ Λ') :
     Λ.IsLambdaIdeal (J.comap f) := by
   intro n hn x hx
-  rw [Ideal.mem_comap, PreLambdaHom.map_lambda]
+  rw [Ideal.mem_comap, RingHom.coe_coe, PreLambdaHom.map_lambda]
   exact hJ hn _ hx
 
 variable {Λ} in
 /-- The kernel of a morphism is a λ-ideal. -/
 theorem _root_.TauCeti.PreLambdaHom.isLambdaIdeal_ker (f : PreLambdaHom Λ Λ') :
-    Λ.IsLambdaIdeal (RingHom.ker f) := by
+    Λ.IsLambdaIdeal (RingHom.ker (f : R →+* S)) := by
   rw [RingHom.ker_eq_comap_bot]
   exact Λ'.isLambdaIdeal_bot.comap f
 

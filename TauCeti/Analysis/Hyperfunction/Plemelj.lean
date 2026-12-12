@@ -104,9 +104,9 @@ and scale `γ`, the Poisson kernel of the upper half-plane at the point `x + iγ
 theorem cauchyTransform_add_mul_I_sub_cauchyTransform_sub_mul_I (u : 𝓓'(Ω, ℂ)) (χ : 𝓓(Ω, ℝ))
     (x : ℝ) (γ : ℝ≥0) :
     cauchyTransform u χ (x + (γ : ℝ) * I) - cauchyTransform u χ (x - (γ : ℝ) * I) =
-      u (TestFunction.smulLeftCLM (TauCeti.Probability.contDiff_cauchyPDFReal x γ) χ) := by
+      u (TestFunction.smulLeftCLM' (TauCeti.Probability.contDiff_cauchyPDFReal x γ) χ) := by
   rcases eq_or_ne γ 0 with rfl | hγ
-  · have h0 : TestFunction.smulLeftCLM (TauCeti.Probability.contDiff_cauchyPDFReal x 0) χ = 0 := by
+  · have h0 : TestFunction.smulLeftCLM' (TauCeti.Probability.contDiff_cauchyPDFReal x 0) χ = 0 := by
       ext t
       simp
     rw [h0, map_zero]
@@ -117,7 +117,7 @@ theorem cauchyTransform_add_mul_I_sub_cauchyTransform_sub_mul_I (u : 𝓓'(Ω, �
   have hk : cauchyKernel χ 1 (notMem_image_ofReal_of_im_ne_zero hp) -
       cauchyKernel χ 1 (notMem_image_ofReal_of_im_ne_zero hm) = (2 * π * I) •
       postcompCLM ofRealCLM
-        (TestFunction.smulLeftCLM (TauCeti.Probability.contDiff_cauchyPDFReal x γ) χ) := by
+        (TestFunction.smulLeftCLM' (TauCeti.Probability.contDiff_cauchyPDFReal x γ) χ) := by
     ext t
     have h1 := ofReal_sub_ne_zero_of_im_ne_zero hp t
     have h2 := ofReal_sub_ne_zero_of_im_ne_zero hm t
@@ -125,7 +125,7 @@ theorem cauchyTransform_add_mul_I_sub_cauchyTransform_sub_mul_I (u : 𝓓'(Ω, �
       exact_mod_cast (by positivity : ((t - x) ^ 2 + (γ : ℝ) ^ 2 : ℝ) ≠ 0)
     simp only [FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply, Pi.smul_apply, cauchyKernel_apply,
       pow_one, postcompCLM_apply, Function.comp_apply, ofRealCLM_apply,
-      TestFunction.smulLeftCLM_apply, cauchyPDFReal_def, smul_eq_mul, ofReal_mul, ofReal_inv,
+      TestFunction.smulLeftCLM'_apply, cauchyPDFReal_def, smul_eq_mul, ofReal_mul, ofReal_inv,
       ofReal_add, ofReal_pow, ofReal_sub]
     field_simp
     linear_combination (2 * (χ t : ℂ) * ((γ : ℝ) : ℂ) ^ 3 * I) * I_sq
@@ -251,7 +251,7 @@ private theorem integral_smul_cauchyTransform_sub_eq (u : 𝓓'((⊤ : Opens ℝ
   -- Near the support of `u`, `χ` times the Poisson kernel at `x ∈ tsupport φ` is the translate of
   -- the truncated kernel by `x`.
   have htrans (x : ℝ) (hx : x ∈ tsupport φ) :
-      u (TestFunction.smulLeftCLM (TauCeti.Probability.contDiff_cauchyPDFReal x γ) χ) =
+      u (TestFunction.smulLeftCLM' (TauCeti.Probability.contDiff_cauchyPDFReal x γ) χ) =
         translatePairing u (truncatedPoissonKernel b γ) x := by
     have hmaps : MapsTo (· + x) ((⊤ : Opens ℝ) : Set ℝ) ((⊤ : Opens ℝ) : Set ℝ) := by simp
     rw [translatePairing_eq u
@@ -264,7 +264,7 @@ private theorem integral_smul_cauchyTransform_sub_eq (u : 𝓓'((⊤ : Opens ℝ
     have hb1 : b (t - x) = 1 := b.one_of_mem_closedBall (mem_closedBall_zero_iff.2
       ((norm_sub_le t x).trans (by linarith)))
     rw [TauCeti.translateTestFunction_apply, truncatedPoissonKernel_apply, hb1,
-      TestFunction.smulLeftCLM_apply, ht1]
+      TestFunction.smulLeftCLM'_apply, ht1]
     simp [cauchyPDFReal_def]
   rw [apply_eq_integral_smul_translatePairing u (truncatedPoissonKernel b γ)
     (φ.continuous.integrable_of_hasCompactSupport φ.hasCompactSupport) φ.hasCompactSupport

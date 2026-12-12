@@ -128,7 +128,8 @@ private theorem sq_integral_abs_gridExponential_sub_le_of_bound :
       MemLp (fun ω ↦ √(gridExponential τ a W n ω)) 2 P := by
     simpa only [Real.sqrt_eq_rpow, norm_eq_abs, abs_of_pos (gridExponential_pos τ a W n _),
       ENNReal.toReal_inv, ENNReal.toReal_ofNat, div_eq_mul_inv, inv_inv, one_mul] using
-      (memLp_one_iff_integrable.mpr hi).norm_rpow_div (2 : ℝ≥0∞)⁻¹
+      (memLp_one_iff_integrable.mpr hi).norm_rpow_div (q := (2 : ℝ≥0∞)⁻¹)
+        (Or.inl one_ne_zero) (by simp)
   have hsA := hs θ hiA
   have hsB := hs η hiB
   have hCS := TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq

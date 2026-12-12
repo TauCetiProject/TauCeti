@@ -153,7 +153,8 @@ private theorem exists_monic_forall_aeval_eq_zero {p : k[X]} (hp : p.Monic) :
   rw [← aeval_def] at hqw
   refine ⟨q, hq, fun {D} _ _ x w hpx hpw => ?_⟩
   -- The relations defining the universal algebra hold at `(x, w)`.
-  have hJ : J ≤ RingHom.ker (MvPolynomial.aeval (R := k) ![x, w]) := by
+  have hJ : J ≤
+      RingHom.ker (MvPolynomial.aeval (R := k) ![x, w] : MvPolynomial (Fin 2) k →+* D) := by
     rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
     exact ⟨by simpa [RingHom.mem_ker, ← aeval_algHom_apply] using hpx,
       by simpa [F, RingHom.mem_ker, ← aeval_algHom_apply, map_prod] using hpw⟩

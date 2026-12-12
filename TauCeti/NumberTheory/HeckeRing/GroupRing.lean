@@ -484,7 +484,9 @@ variable (Δ K A) in
 equivalence between the quotient of `𝔄(Δ, K)` by the kernel of `Submonoid.cosetFunctionHom`, the
 elements of coset function `0` (`Submonoid.cosetFunctionHom_eq_zero_iff`), and `𝕋 Δ K A`. -/
 def quotientKerCosetFunctionHomEquiv :
-    (Δ.heckeRepresentatives K A ⧸ RingHom.ker (cosetFunctionHom Δ K A)) ≃ₐ[A] 𝕋 Δ K A :=
+    (Δ.heckeRepresentatives K A ⧸
+      RingHom.ker (cosetFunctionHom Δ K A : Δ.heckeRepresentatives K A →+* 𝕋 Δ K A)) ≃ₐ[A]
+        𝕋 Δ K A :=
   Ideal.quotientKerAlgEquivOfSurjective (cosetFunctionHom_surjective Δ K A)
 
 /-- `Submonoid.quotientKerCosetFunctionHomEquiv` sends the class of `a` to the image of `a`. -/

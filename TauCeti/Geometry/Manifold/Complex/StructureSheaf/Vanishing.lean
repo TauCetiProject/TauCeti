@@ -181,7 +181,7 @@ private theorem vanishingPresheaf_isSheaf (D : X →₀ ℕ) :
     intro x
     obtain ⟨i, hi⟩ := (Opens.mem_iSup.mp x.property)
     have hg := (mem_vanishingIdeal I X D (U i) (f i).val).mp (f i).property ⟨x, hi⟩
-    have hsi : (holomorphicStructureSheaf I X).obj.map (Opens.leSupr U i).op s = (f i).val := hs i
+    have hsi : (holomorphicStructureSheaf I X).obj.map (Opens.leISup U i).op s = (f i).val := hs i
     rw [← hsi] at hg
     rw [TopCat.Presheaf.germ_res_apply] at hg
     exact hg

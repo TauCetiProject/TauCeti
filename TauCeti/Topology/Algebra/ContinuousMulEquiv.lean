@@ -52,6 +52,8 @@ isomorphism, since its inverse is automatically continuous.
 * `ContinuousAddEquiv.toMultiplicative`: a topological isomorphism `M ≃ₜ+ N` of additive groups
   as a topological isomorphism `Multiplicative M ≃ₜ* Multiplicative N`, with its evaluation
   lemmas `toMultiplicative_apply` and `toMultiplicative_symm_apply`.
+* `ContinuousMulEquiv.toAdditive`: a topological multiplicative isomorphism as a topological
+  additive isomorphism between the additive type tags.
 * `TauCeti.ContinuousMulEquiv.multiplicativeAdditive`: the round-trip topological isomorphism
   `Multiplicative (Additive M) ≃ₜ* M`, with its evaluation lemmas `multiplicativeAdditive_apply`
   and `multiplicativeAdditive_symm_apply`.
@@ -207,6 +209,32 @@ theorem _root_.ContinuousAddEquiv.toMultiplicative_symm_apply (e : M ≃ₜ+ N)
   (rfl)
 
 end ToMultiplicative
+
+section ToAdditive
+
+variable {M N : Type*} [Mul M] [Mul N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- A topological multiplicative isomorphism as a topological additive isomorphism between
+the additive type tags. -/
+def _root_.ContinuousMulEquiv.toAdditive (e : M ≃ₜ* N) : Additive M ≃ₜ+ Additive N where
+  toAddEquiv := MulEquiv.toAdditive e.toMulEquiv
+  continuous_toFun := continuous_ofMul.comp (e.continuous.comp continuous_toMul)
+  continuous_invFun := continuous_ofMul.comp (e.symm.continuous.comp continuous_toMul)
+
+/-- Applying the additive isomorphism applies the original isomorphism to the untagged value. -/
+@[simp]
+theorem _root_.ContinuousMulEquiv.toAdditive_apply (e : M ≃ₜ* N) (x : Additive M) :
+    e.toAdditive x = ofMul (e x.toMul) :=
+  (rfl)
+
+/-- Applying the inverse additive isomorphism applies the original inverse to the untagged
+value. -/
+@[simp]
+theorem _root_.ContinuousMulEquiv.toAdditive_symm_apply (e : M ≃ₜ* N) (y : Additive N) :
+    e.toAdditive.symm y = ofMul (e.symm y.toMul) :=
+  (rfl)
+
+end ToAdditive
 
 section RoundTrip
 

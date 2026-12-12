@@ -22,7 +22,9 @@ matrix. Positive entries also chain: if `(A ^ a) i j` and `(A ^ b) j k` are posi
 `(A ^ (a + b)) i k`, which is how closed walks are concatenated in the period of an index.
 
 If a product of matrices is nonzero, then the inner index type is nonempty and neither factor is
-zero. A submatrix of a product can be computed through part of the inner index, provided the
+zero. Two nonzero matrices `A` and `B` have a common vector `u` with `A *ᵥ u ≠ 0` and
+`u ᵥ* B ≠ 0`: if `u₁` and `u₂` each work for one matrix only, then `u₁ + u₂` works for both.
+A submatrix of a product can be computed through part of the inner index, provided the
 relevant rows of the left factor, or the relevant columns of the right factor, vanish off that
 part. Products of matrices respect gradings of their indices: the identity matrix and a product of
 degree-preserving matrices are degree-preserving, and a product of matrices intertwining square
@@ -68,6 +70,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 * `Matrix.nonempty_of_mul_ne_zero`, `Matrix.left_ne_zero_of_mul_ne_zero`,
   `Matrix.right_ne_zero_of_mul_ne_zero`: if a matrix product is nonzero, then the inner index type
   is nonempty and neither factor is zero.
+* `Matrix.exists_mulVec_ne_zero_and_vecMul_ne_zero`: for nonzero `A` and `B` some `u` has
+  `A *ᵥ u ≠ 0` and `u ᵥ* B ≠ 0`; `Matrix.exists_dotProduct_mulVec_mul_vecMul_ne_zero`: without
+  zero divisors, some `u`, `v`, `c` then give `(v ⬝ᵥ A *ᵥ u) * (u ᵥ* B) c ≠ 0`.
 * `Matrix.submatrix_mul_of_injective`: a submatrix of a product is the product of submatrices
   through an injective inner reindexing whose range carries the relevant rows of the left factor.
 * `Matrix.submatrix_mul_of_injective_right`: the same when the range carries the relevant columns
@@ -248,6 +253,39 @@ theorem eq_of_mul_apply_ne_zero {G : Type*} {g₁ : m → G} {g₂ : n → G} {g
   rw [hB j k (right_ne_zero_of_mul hj), hA i j (left_ne_zero_of_mul hj)]
 
 end NonUnitalNonAssocSemiring
+
+section NonAssocSemiring
+
+variable {R l m o : Type*} [NonAssocSemiring R] [Fintype m]
+
+/-- For nonzero matrices `A` and `B`, some vector `u` lies outside both the kernel of `A *ᵥ ·`
+and that of `· ᵥ* B`. -/
+theorem exists_mulVec_ne_zero_and_vecMul_ne_zero {A : Matrix l m R} {B : Matrix m o R}
+    (hA : A ≠ 0) (hB : B ≠ 0) : ∃ u : m → R, A *ᵥ u ≠ 0 ∧ u ᵥ* B ≠ 0 := by
+  obtain ⟨u₁, h₁⟩ : ∃ u, A *ᵥ u ≠ 0 := by
+    by_contra! h
+    exact hA (ext_iff_mulVec.2 fun u ↦ by rw [h, zero_mulVec])
+  obtain ⟨u₂, h₂⟩ : ∃ u, u ᵥ* B ≠ 0 := by
+    by_contra! h
+    exact hB (ext_iff_vecMul.2 fun u ↦ by rw [h, vecMul_zero])
+  by_cases h₁B : u₁ ᵥ* B = 0
+  · by_cases h₂A : A *ᵥ u₂ = 0
+    · exact ⟨u₁ + u₂, by rwa [mulVec_add, h₂A, add_zero], by rwa [add_vecMul, h₁B, zero_add]⟩
+    · exact ⟨u₂, h₂A, h₂⟩
+  · exact ⟨u₁, h₁, h₁B⟩
+
+/-- Over a semiring without zero divisors, for nonzero matrices `A` and `B` there are vectors `u`,
+`v` and a column `c` with `(v ⬝ᵥ A *ᵥ u) * (u ᵥ* B) c ≠ 0`. -/
+theorem exists_dotProduct_mulVec_mul_vecMul_ne_zero [NoZeroDivisors R] [Fintype l]
+    {A : Matrix l m R} {B : Matrix m o R} (hA : A ≠ 0) (hB : B ≠ 0) :
+    ∃ (u : m → R) (v : l → R) (c : o), v ⬝ᵥ (A *ᵥ u) * (u ᵥ* B) c ≠ 0 := by
+  classical
+  obtain ⟨u, hu, huB⟩ := exists_mulVec_ne_zero_and_vecMul_ne_zero hA hB
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hu
+  obtain ⟨c, hc⟩ := Function.ne_iff.1 huB
+  exact ⟨u, Pi.single i 1, c, mul_ne_zero (by rwa [single_one_dotProduct]) hc⟩
+
+end NonAssocSemiring
 
 section ZeroOne
 

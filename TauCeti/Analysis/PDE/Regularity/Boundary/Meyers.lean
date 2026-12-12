@@ -854,9 +854,10 @@ theorem exists_eLpNorm_gradient_conjExponent_le_divergence [Nonempty ι] :
       (mu.restrict Omega) ≤ D ^ (2 + ε)⁻¹ / ENNReal.ofReal lam *
         eLpNorm g (ENNReal.ofReal (2 + ε)) (mu.restrict Omega) :=
     (hC h.transpose hK hha hg2 hv hdens hr₀).trans_eq (by simp only [D, div_eq_mul_inv]; ring)
-  exact ⟨hvq.trans_lt (ENNReal.mul_lt_top (ENNReal.div_lt_top
-    (ENNReal.rpow_ne_top_of_nonneg (by positivity) hD) (ENNReal.ofReal_pos.2 h.pos).ne')
-    hgq.eLpNorm_lt_top), hvq⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 (by linarith)).ne').2 <|
+    hvq.trans_lt (ENNReal.mul_lt_top (ENNReal.div_lt_top
+      (ENNReal.rpow_ne_top_of_nonneg (by positivity) hD) (ENNReal.ofReal_pos.2 h.pos).ne')
+      hgq.eLpNorm_lt_top), hvq⟩
 
 /-- **Existence, and uniqueness in a solution class, for the Dirichlet problem in `W^{1,p}_0`
 below the exponent `2`.** Let `K` bound

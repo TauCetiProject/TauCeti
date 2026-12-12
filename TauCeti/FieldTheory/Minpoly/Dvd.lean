@@ -20,6 +20,8 @@ an irreducible factor `P` of its minimal polynomial, this says that `P(g)` has a
 
 * `minpoly.not_isUnit_aeval_of_dvd`: a factor `P` of positive degree of the minimal polynomial of
   `x` is not invertible at `x`.
+* `minpoly.aeval_ne_zero_of_minpoly_eq_mul`: if `minpoly A x = q * h` with `q` monic and not a
+  unit, then `h(x) ≠ 0`.
 -/
 
 public section
@@ -45,5 +47,13 @@ theorem not_isUnit_aeval_of_dvd {k A : Type*} [Field k] [Ring A] [Algebra k A] {
   have h_deg := natDegree_le_of_dvd (minpoly.dvd k x hQ_zero) hQ_ne
   rw [hQ, natDegree_mul (ne_zero_of_natDegree_gt hP) hQ_ne] at h_deg
   omega
+
+/-- If the minimal polynomial of `x` factors as `q * h` with `q` monic and not a unit, then the
+cofactor `h` does not vanish at `x`. -/
+theorem aeval_ne_zero_of_minpoly_eq_mul {A B : Type*} [CommRing A] [Nontrivial A] [Ring B]
+    [Algebra A B] {x : B} (hx : IsIntegral A x) {q h : A[X]} (hq : q.Monic) (hqu : ¬IsUnit q)
+    (hh : minpoly A x = q * h) : Polynomial.aeval x h ≠ 0 := by
+  have hm := hq.of_mul_monic_left (hh ▸ minpoly.monic hx)
+  exact aeval_ne_zero_of_dvdNotUnit_minpoly hx hm ⟨hm.ne_zero, q, hqu, hh.trans (mul_comm _ _)⟩
 
 end minpoly

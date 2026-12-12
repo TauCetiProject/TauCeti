@@ -38,7 +38,7 @@ frame vectors, as for a fibre metric or a fibrewise symplectic form.
 
 Finally, in a bundle with model fibre `𝕜`, over the base set of a trivialization any two vectors
 `v ≠ 0` and `w` of a fibre satisfy `w = c • v` for the ratio `c` of their coordinates in the
-trivialization.
+trivialization. So this ratio does not depend on the trivialization.
 
 ## Main results
 
@@ -77,6 +77,8 @@ trivialization.
   read in the trivialization.
   `Bundle.Trivialization.coordRatio_self` and `Bundle.Trivialization.coordRatio_smul_right` are
   its simp normal forms.
+* `Bundle.Trivialization.coordRatio_eq_coordRatio`: over the base sets of two trivializations,
+  the ratio of two vectors is the same in both.
 -/
 
 public section
@@ -432,6 +434,15 @@ theorem eq_coordRatio_smul (hx : x ∈ e.baseSet) {v : L x} (hv : v ≠ 0) (w : 
 theorem coordRatio_eq_of_eq_smul (hx : x ∈ e.baseSet) {v : L x} (hv : v ≠ 0) {w : L x} {c : 𝕜}
     (hw : w = c • v) : e.coordRatio v w = c := by
   rw [hw, coordRatio_smul_right, coordRatio_self e hx hv, mul_one]
+
+/-- Over the base sets of two trivializations of a bundle with model fibre `𝕜`, the ratio of two
+vectors does not depend on the trivialization it is read in. -/
+theorem coordRatio_eq_coordRatio (e' : Trivialization 𝕜 (π 𝕜 L)) [e'.IsLinear 𝕜]
+    (hx : x ∈ e.baseSet) (hx' : x ∈ e'.baseSet) (v w : L x) :
+    e.coordRatio v w = e'.coordRatio v w := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [coordRatio_zero_left, coordRatio_zero_left]
+  · exact coordRatio_eq_of_eq_smul e hx hv (eq_coordRatio_smul e' hx' hv w)
 
 end LineBundle
 

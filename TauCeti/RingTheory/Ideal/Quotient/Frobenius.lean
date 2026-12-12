@@ -219,7 +219,7 @@ theorem frobeniusModPow_comp_quotientMap {B : Type*} [CommRing B] (f : A →+* B
       (quotientMap (span {f ϖ ^ p}) f
         (map_pow f ϖ p ▸ span_singleton_le_comap_span_singleton f (ϖ ^ p))).comp
         (frobeniusModPow p h) :=
-  Quotient.ringHom_ext <| RingHom.ext fun x ↦ by simp
+  Quotient.ringHom_ext <| RingHom.ext fun x ↦ by simp [quotientMap]
 
 /-- Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` is surjective exactly when every element is a `p`-th power
 modulo `ϖ ^ p`. -/

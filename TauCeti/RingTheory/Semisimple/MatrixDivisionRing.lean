@@ -329,7 +329,7 @@ private noncomputable def conjAlgEquivOfAlgEquiv
     simp only [LinearEquiv.conjRingEquiv_apply_apply, Module.algebraMap_end_apply]
     rw [← IsScalarTower.algebraMap_smul R k (e.symm x),
       ← IsScalarTower.algebraMap_smul S k x]
-    simp only [e.map_smulₛₗ, e.apply_symm_apply, RingEquiv.coe_toRingHom,
+    simp only [e.map_smulₛₗ, e.apply_symm_apply, RingHom.coe_coe,
       AlgEquiv.coe_toRingEquiv, f.commutes]
 
 /-- **The endomorphism algebra of a simple left ideal determines the division algebra in an

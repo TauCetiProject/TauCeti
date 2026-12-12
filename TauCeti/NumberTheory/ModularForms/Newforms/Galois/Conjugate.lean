@@ -199,7 +199,7 @@ theorem qExpansion_coeff_primitiveTwist_ringHomComp {M : ℕ} [NeZero M] {R : �
   -- the nebentypus of `g` is that of `F = f^σ`, namely `σ ∘ χ_f`
   have hgF : g.χ.comp (ZMod.unitsMap hRL) = F.χ.comp (ZMod.unitsMap hNL) :=
     χ_comp_unitsMap_eq_of_forall_notMem_qExpansion_coeff_eq g F hRL hNL (S := ∅) fun n _ _ ↦ by
-      rw [hg n, hF, PowerSeries.coeff_map, RingEquiv.coe_toRingHom]
+      rw [hg n, hF, PowerSeries.coeff_map, RingHom.coe_coe]
   have hχ : G.χ.comp (ZMod.unitsMap hPL) = g.χ.comp (ZMod.unitsMap hRL) *
       ((ψ.ringHomComp σ).toUnitHom.comp (ZMod.unitsMap hML)) ^ 2 := by
     rw [hGχ, MonoidHom.comp_assoc, primitiveTwist_χ_comp_unitsMap f ψ hPL hNL hML, hgF, hFχ]
@@ -215,6 +215,6 @@ theorem qExpansion_coeff_primitiveTwist_ringHomComp {M : ℕ} [NeZero M] {R : �
     simp [this]
   obtain ⟨-, hcoe⟩ := g.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist
     (ψ.ringHomComp σ) G hPL hRL hML hχ (S := ∅) fun p hp hpL _ ↦ hprime p hp hpL
-  rw [← hcoe, hG, PowerSeries.coeff_map, RingEquiv.coe_toRingHom]
+  rw [← hcoe, hG, PowerSeries.coeff_map, RingHom.coe_coe]
 
 end HeckeRing.GL2.Newform

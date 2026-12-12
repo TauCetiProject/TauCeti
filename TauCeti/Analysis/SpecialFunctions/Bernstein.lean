@@ -81,7 +81,7 @@ theorem norm_bernsteinApproximation_sub_le (f : C(I, ℝ)) {n : ℕ} (hn : n ≠
       ∑ k : Fin (n + 1), bernstein n k x * (f (bernstein.z k) - f x) := by
     simp only [bernsteinApproximation.apply, smul_eq_mul, mul_sub,
       Finset.sum_sub_distrib, ← Finset.sum_mul, bernstein.probability, one_mul]
-  rw [ContinuousMap.sub_apply, Real.norm_eq_abs, hsum]
+  rw [sub_apply, Real.norm_eq_abs, hsum]
   calc |∑ k : Fin (n + 1), bernstein n k x * (f (bernstein.z k) - f x)|
       ≤ ∑ k : Fin (n + 1), bernstein n k x * dist (f (bernstein.z k)) (f x) := by
         refine (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦ ?_)

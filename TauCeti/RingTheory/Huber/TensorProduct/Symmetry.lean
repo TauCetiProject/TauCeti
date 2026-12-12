@@ -174,7 +174,7 @@ theorem commHom_comp_commHom :
   apply Hom.ext
   ext x
   simp only [Hom.toRingHom_comp, toRingHom_commHom, RingHom.comp_apply, Hom.toRingHom_id,
-    RingHom.id_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+    RingHom.id_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
   rw [← CompletedTensor.comm_symm]
   exact (CompletedTensor.comm A B C).symm_apply_apply x
 

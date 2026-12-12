@@ -190,7 +190,7 @@ theorem exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropa
     rw [SchwartzMap.toLp_fourier_eq, FourierTransform.fourier_fourierInv_eq]
   have hu : ⇑(𝓕 u : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume] fun ξ ↦ m ξ * φ ξ := by
     rw [Lp.fourier_fourierMultiplierCLM, hf]
-    filter_upwards [Lp.coeFn_lpSMul (r := 2) m (φ.toLp 2), φ.coeFn_toLp 2] with ξ h₁ h₂
+    filter_upwards [Lp.coeFn_lpSMul (r := 2) m (φ.toLp 2), φ.coeFn_toLp two_ne_zero] with ξ h₁ h₂
     rw [h₁, Pi.smul_apply', h₂, smul_eq_mul]
   -- `T f ≠ 0`, since its Fourier transform `m φ` is nonzero on a set of positive measure.
   have hu0 : u ≠ 0 := by
@@ -199,7 +199,7 @@ theorem exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropa
       hu.symm.trans (Lp.eq_zero_iff_fourier_ae_eq_zero.1 h)
     refine hpos.ne' (measure_mono_null (fun ξ hξ ↦ ?_) (ae_iff.1 h0))
     exact mul_ne_zero hξ.1 ((hφ ξ).2 hξ.2)
-  refine ⟨f, ((𝓕⁻ φ).integrable).congr ((𝓕⁻ φ).coeFn_toLp 2).symm, hu0, ?_⟩
+  refine ⟨f, ((𝓕⁻ φ).integrable).congr ((𝓕⁻ φ).coeFn_toLp two_ne_zero).symm, hu0, ?_⟩
   -- `T f` has frequencies on one side of the origin only: `𝓕 (T f) = m φ` vanishes off `(a, b)`.
   have hvan : ∀ᵐ ξ ∂volume, ξ ∉ Ioo a b → (𝓕 u : Lp ℂ 2 (volume : Measure ℝ)) ξ = 0 := by
     filter_upwards [hu] with ξ h hξ

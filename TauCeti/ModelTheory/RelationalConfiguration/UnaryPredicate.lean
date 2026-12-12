@@ -410,7 +410,7 @@ theorem isoSetoid_unaryPredicateLanguage_iff_of_finite
   rw [isoSetoid_unaryPredicateLanguage_iff]
   constructor
   · rintro ⟨h₁, -⟩
-    have hd := lt_aleph0_iff_set_finite.1 (h₁ ▸ lt_aleph0_iff_set_finite.2 hc)
+    have hd := mk_set_lt_aleph0_iff.1 (h₁ ▸ mk_set_lt_aleph0_iff.2 hc)
     refine ⟨hd, Nat.cast_injective (R := Cardinal) ?_⟩
     rw [cast_ncard hd, cast_ncard hc, h₁]
   · rintro ⟨hd, hn⟩
@@ -421,8 +421,8 @@ theorem isoSetoid_unaryPredicateLanguage_iff_of_finite
     rcases finite_or_infinite V with _ | _
     · exact mk_compl_eq_mk_compl_finite_same h₁
     · exact mk_compl_eq_mk_compl_infinite
-        ((lt_aleph0_iff_set_finite.2 hc).trans_le (aleph0_le_mk V))
-        ((lt_aleph0_iff_set_finite.2 hd).trans_le (aleph0_le_mk V))
+        ((mk_set_lt_aleph0_iff.2 hc).trans_le (aleph0_le_mk V))
+        ((mk_set_lt_aleph0_iff.2 hd).trans_le (aleph0_le_mk V))
 
 /-- **Bounded Scott height.** Every configuration of one unary predicate has Scott height at most
 `ω`. -/

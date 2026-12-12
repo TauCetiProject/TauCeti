@@ -252,7 +252,7 @@ private lemma valuation_lhs_le {x y : F} {C : Γ₀} (hxC : v x ≤ C) (hyC : v 
     v (y ^ 2 + (W.a₁ * x * y + W.a₃ * y)) ≤ C ^ 2 := by
   refine v.map_add_le ?_ (v.map_add_le ?_ ?_)
   · rw [map_pow]
-    exact pow_le_pow_left' hyC 2
+    exact pow_le_pow_left hyC 2
   · rw [map_mul, map_mul]
     calc v W.a₁ * v x * v y ≤ 1 * C * C :=
         mul_le_mul' (mul_le_mul' (valuation_a₁_le_one v) hxC) hyC

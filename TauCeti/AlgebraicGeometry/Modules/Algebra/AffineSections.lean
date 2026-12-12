@@ -39,7 +39,6 @@ variable {X : Scheme.{u}}
 
 /-- Restricting the algebra's structure map to affine opens gives the natural transformation
 used to glue its relative spectrum when the algebra is quasi-coherent. -/
-@[simp]
 lemma _root_.CategoryTheory.CommMon.affineAlgebraSheafEquiv_functor_obj_hom_hom
     (A : CommMon X.Modules) :
     (X.affineAlgebraSheafEquiv.functor.obj ((sectionsSheafFunctor X).obj A)).hom.hom ≫

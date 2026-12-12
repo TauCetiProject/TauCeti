@@ -45,6 +45,9 @@ positively oriented orthonormal frame. The vorticity equation then becomes the s
 
 * `TauCeti.vorticity`: the vorticity tensor `∇u − (∇u)†`.
 * `Orientation.scalarVorticity`: the scalar vorticity `ω` of a planar velocity field.
+* `Orientation.weakScalarVorticity`: the scalar vorticity `−trace (J U)` of a planar velocity
+  field with weak derivative `U`, which is `∂₁u₂ − ∂₂u₁` in every positively oriented orthonormal
+  frame (`Orientation.weakScalarVorticity_eq_inner_sub_inner`).
 
 ## Main results
 
@@ -297,6 +300,51 @@ theorem scalarVorticity_def (u : E → E) (x : E) :
     o.scalarVorticity u x = -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L fderiv ℝ u x : E →L[ℝ] E) :=
   (rfl)
 
+/-- The **weak scalar vorticity** `ω = −trace (J U)` of a planar velocity field with weak
+derivative `U`: the scalar vorticity with the classical derivative replaced by `U`
+(`Orientation.scalarVorticity_eq_weakScalarVorticity`). It is `∂₁u₂ − ∂₂u₁` in every positively
+oriented orthonormal frame (`Orientation.weakScalarVorticity_eq_inner_sub_inner`). -/
+noncomputable def weakScalarVorticity (U : E → E →L[ℝ] E) (x : E) : ℝ :=
+  -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L U x : E →L[ℝ] E)
+
+theorem weakScalarVorticity_def (U : E → E →L[ℝ] E) (x : E) :
+    o.weakScalarVorticity U x = -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L U x : E →L[ℝ] E) :=
+  (rfl)
+
+/-- The scalar vorticity of a field is the weak scalar vorticity of its derivative. -/
+theorem scalarVorticity_eq_weakScalarVorticity (u : E → E) :
+    o.scalarVorticity u = o.weakScalarVorticity (fderiv ℝ u) :=
+  (rfl)
+
+/-- The weak scalar vorticity in the positively oriented orthonormal frame `(e, J e)`:
+`ω = ⟪J e, U e⟫ − ⟪e, U (J e)⟫`, that is, `∂₁u₂ − ∂₂u₁` for the weak derivative `U` of `u`. -/
+theorem weakScalarVorticity_eq_inner_sub_inner (U : E → E →L[ℝ] E) (x : E) {e : E}
+    (he : ‖e‖ = 1) : o.weakScalarVorticity U x = ⟪J e, U x e⟫_ℝ - ⟪e, U x (J e)⟫_ℝ := by
+  rw [weakScalarVorticity_def, o.trace_eq_inner_add_inner he]
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, o.inner_rightAngleRotation_swap,
+    o.rightAngleRotation_rightAngleRotation, inner_neg_left]
+  ring
+
+/-- The weak scalar vorticity is additive in the derivative field. -/
+@[simp]
+theorem weakScalarVorticity_add (U V : E → E →L[ℝ] E) (x : E) :
+    o.weakScalarVorticity (U + V) x = o.weakScalarVorticity U x + o.weakScalarVorticity V x := by
+  simp only [weakScalarVorticity_def, Pi.add_apply, comp_add, toLinearMap_add, map_add, neg_add]
+
+/-- The weak scalar vorticity commutes with negation of the derivative field. -/
+@[simp]
+theorem weakScalarVorticity_neg (U : E → E →L[ℝ] E) (x : E) :
+    o.weakScalarVorticity (-U) x = -o.weakScalarVorticity U x := by
+  simp [weakScalarVorticity_def]
+
+/-- The weak scalar vorticity commutes with real scalar multiplication of the derivative field. -/
+@[simp]
+theorem weakScalarVorticity_const_smul (c : ℝ) (U : E → E →L[ℝ] E) (x : E) :
+    o.weakScalarVorticity (c • U) x = c * o.weakScalarVorticity U x := by
+  simp [weakScalarVorticity_def]
+
 /-- A constant planar velocity field has scalar vorticity zero. -/
 @[simp]
 theorem scalarVorticity_const (c : E) (x : E) : o.scalarVorticity (fun _ : E ↦ c) x = 0 := by
@@ -334,12 +382,7 @@ theorem continuous_scalarVorticity {u : E → E} (hu : Continuous (fderiv ℝ u)
 `ω = ⟪J e, ∇u e⟫ − ⟪e, ∇u (J e)⟫`, that is, `∂₁u₂ − ∂₂u₁`. -/
 theorem scalarVorticity_eq_inner_sub_inner (u : E → E) (x : E) {e : E} (he : ‖e‖ = 1) :
     o.scalarVorticity u x = ⟪J e, fderiv ℝ u x e⟫_ℝ - ⟪e, fderiv ℝ u x (J e)⟫_ℝ := by
-  rw [scalarVorticity_def, o.trace_eq_inner_add_inner he]
-  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, o.inner_rightAngleRotation_swap,
-    o.rightAngleRotation_rightAngleRotation, inner_neg_left]
-  ring
+  rw [scalarVorticity_eq_weakScalarVorticity, o.weakScalarVorticity_eq_inner_sub_inner _ x he]
 
 /-- **The planar vorticity is a multiple of the rotation.** In an oriented plane, the vorticity
 tensor is `Ω = ω J`, with `ω` the scalar vorticity. -/

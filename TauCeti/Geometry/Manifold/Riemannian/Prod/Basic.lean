@@ -41,6 +41,10 @@ respectively continuous, when the metrics of both factors are. Products such as 
   have that factor's inner product.
 * `TauCeti.Manifold.tangentSpaceProdLinearIsometryEquiv`: in the product metric, the tangent space
   of `M × N` is isometric to the `L²` product of the tangent spaces of the factors.
+* `TauCeti.Manifold.tangentSpaceProdInl`, `TauCeti.Manifold.tangentSpaceProdInr`: the factor
+  inclusions `v ↦ (v, 0)` and `w ↦ (0, w)` are linear isometries with orthogonal ranges
+  (`TauCeti.Manifold.inner_tangentSpaceProdInl_tangentSpaceProdInr`); they are continuous on total
+  spaces by `TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Inclusion`.
 
 ## References
 
@@ -273,5 +277,33 @@ theorem norm_tangentSpaceProdEquiv_symm_zero_mk (p : M × N) (v : TangentSpace J
     WithLp.norm_toLp_snd] using
     (tangentSpaceProdLinearIsometryEquiv (I := I) (J := J) p).symm.norm_map
       (WithLp.toLp 2 (0, v))
+
+/-- The inclusion `v ↦ (v, 0)` of the tangent space of the first factor into the tangent space of
+the product, a linear isometry for the product metric. -/
+def tangentSpaceProdInl (p : M × N) : TangentSpace I p.1 →ₗᵢ[ℝ] TangentSpace (I.prod J) p where
+  toLinearMap := (tangentSpaceProdEquiv p).symm.toLinearMap ∘ₗ LinearMap.inl ℝ _ _
+  norm_map' := norm_tangentSpaceProdEquiv_symm_mk_zero p
+
+/-- The inclusion `w ↦ (0, w)` of the tangent space of the second factor into the tangent space of
+the product, a linear isometry for the product metric. -/
+def tangentSpaceProdInr (p : M × N) : TangentSpace J p.2 →ₗᵢ[ℝ] TangentSpace (I.prod J) p where
+  toLinearMap := (tangentSpaceProdEquiv p).symm.toLinearMap ∘ₗ LinearMap.inr ℝ _ _
+  norm_map' := norm_tangentSpaceProdEquiv_symm_zero_mk p
+
+@[simp]
+theorem tangentSpaceProdInl_apply (p : M × N) (v : TangentSpace I p.1) :
+    tangentSpaceProdInl (J := J) p v = (tangentSpaceProdEquiv p).symm (v, 0) :=
+  (rfl)
+
+@[simp]
+theorem tangentSpaceProdInr_apply (p : M × N) (w : TangentSpace J p.2) :
+    tangentSpaceProdInr (I := I) p w = (tangentSpaceProdEquiv p).symm (0, w) :=
+  (rfl)
+
+/-- The two factors are orthogonal in the product metric. -/
+theorem inner_tangentSpaceProdInl_tangentSpaceProdInr (p : M × N) (v : TangentSpace I p.1)
+    (w : TangentSpace J p.2) :
+    inner ℝ (tangentSpaceProdInl p v) (tangentSpaceProdInr p w) = 0 := by
+  simp [inner_tangentSpace_prod, -tangentSpaceProdEquiv_symm_apply]
 
 end TauCeti.Manifold

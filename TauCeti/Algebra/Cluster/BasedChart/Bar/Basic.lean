@@ -159,7 +159,7 @@ theorem barRingEquiv_apply (M : BasedChart u Λ B) (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u Λ)
     (x : M.eval.range) :
     M.barRingEquiv σ hσu x = MulOpposite.op (M.bar σ.toRingHom hσu x) := by
-  rw [← RingEquiv.coe_toRingHom, toRingHom_barRingEquiv]
+  rw [← RingEquiv.coe_toRingHom, RingEquiv.toRingHom_eq_coe, toRingHom_barRingEquiv]
   exact (op_bar (σ := σ.toRingHom) hσu M x).symm
 
 /-- The inverse Laurent-range bar uses the inverse scalar automorphism. -/
@@ -321,7 +321,7 @@ theorem subalgebraBarRingEquiv_apply (M : BasedChart u Λ B) (N : S) (σ : R ≃
     (x : M.subalgebra N) :
     M.subalgebraBarRingEquiv N σ hσu x =
       MulOpposite.op (M.subalgebraBar N σ.toRingHom hσu x) := by
-  rw [← RingEquiv.coe_toRingHom, toRingHom_subalgebraBarRingEquiv]
+  rw [← RingEquiv.coe_toRingHom, RingEquiv.toRingHom_eq_coe, toRingHom_subalgebraBarRingEquiv]
   exact (MulOpposite.op_unop _).symm
 
 /-- The inverse subalgebra bar uses the inverse scalar automorphism. -/

@@ -832,9 +832,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     hM hN hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
     (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ by
-        rw [endRotation_def, endRotation_def]
-        exact (Je _ _).rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _))
+      (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _)
       (by rwa [floerSobolevOperator_def] at hQv)) B
   refine ⟨Cg, ?_⟩
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR

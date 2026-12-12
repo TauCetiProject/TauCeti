@@ -335,7 +335,7 @@ theorem waveSolution_ae_eq_waveCosPropagator_add_waveSinPropagator (f g : 𝓢(E
   have hfourier (u : 𝓢(E, F)) :
       ⇑(𝓕 (u.toLp 2) : Lp F 2 (volume : Measure E)) =ᵐ[volume] ⇑(𝓕 u : 𝓢(E, F)) := by
     rw [SchwartzMap.toLp_fourier_eq]
-    exact (𝓕 u).coeFn_toLp 2 volume
+    exact (𝓕 u).coeFn_toLp two_ne_zero volume
   -- The distributional Fourier transform of the `L²` solution is the integrable symbol.
   have hF : 𝓕 ((waveCosPropagator F t (f.toLp 2) + waveSinPropagator F t (g.toLp 2) :
       Lp F 2 (volume : Measure E)) : 𝓢'(E, F)) =
