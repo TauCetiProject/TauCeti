@@ -32,6 +32,8 @@ the root-system case is irreducibility, which Mathlib packages as
 
 * `TauCeti.diagramGraph`: the diagram of an integer matrix, a `SimpleGraph` on its index type,
   joining two distinct indices when the entries of the transposed pair are both nonzero.
+* `TauCeti.diagramGraphIsoOfEqSubmatrix`: the isomorphism of diagrams induced by a simultaneous
+  relabelling along an equivalence.
 
 ## Main results
 
@@ -93,6 +95,14 @@ theorem diagramGraph_adj {i j : B} :
   rw [diagramGraph, SimpleGraph.fromRel_adj]
   tauto
 
+/-- Transposing a matrix does not change its diagram. -/
+@[simp]
+theorem diagramGraph_transpose (A : Matrix B B ℤ) :
+    diagramGraph A.transpose = diagramGraph A := by
+  ext i j
+  simp only [diagramGraph_adj, Matrix.transpose_apply]
+  exact and_congr Iff.rfl and_comm
+
 namespace SymmetrizableDatum
 
 variable {I : Type*} (A : SymmetrizableDatum I) {α : Type*}
@@ -118,6 +128,20 @@ theorem diagramGraph_submatrix {C : Type*} {f : C → B} (hf : Function.Injectiv
   ext i j
   rw [diagramGraph_adj, SimpleGraph.comap_adj, diagramGraph_adj, Matrix.submatrix_apply,
     Matrix.submatrix_apply, hf.ne_iff]
+
+/-- A simultaneous relabelling `A' = A.submatrix e e` along an equivalence `e` induces an
+isomorphism of diagrams, acting on vertices by `e`. -/
+def diagramGraphIsoOfEqSubmatrix {C : Type*} (e : C ≃ B) {A : Matrix B B ℤ} {A' : Matrix C C ℤ}
+    (h : A' = A.submatrix e e) : diagramGraph A' ≃g diagramGraph A where
+  toEquiv := e
+  map_rel_iff' {a b} := by
+    rw [h, diagramGraph_submatrix e.injective, SimpleGraph.comap_adj]
+
+@[simp]
+theorem diagramGraphIsoOfEqSubmatrix_apply {C : Type*} (e : C ≃ B) {A : Matrix B B ℤ}
+    {A' : Matrix C C ℤ} (h : A' = A.submatrix e e) (x : C) :
+    diagramGraphIsoOfEqSubmatrix e h x = e x :=
+  (rfl)
 
 namespace DynkinType
 
@@ -162,10 +186,10 @@ theorem diagramGraph_cartanMatrix_F4 :
   ext i j
   fin_cases i <;> fin_cases j <;> decide
 
-/-- **The diagram of `G₂ᵀ` (the standard `G₂` Cartan matrix) is the path graph on `2` nodes.** -/
+/-- **The diagram of `G₂` is the path graph on `2` nodes.** -/
 @[simp]
 theorem diagramGraph_cartanMatrix_G2 :
-    (diagramGraph CartanMatrix.G₂.transpose : _root_.SimpleGraph (Fin 2)) =
+    (diagramGraph CartanMatrix.G₂ : _root_.SimpleGraph (Fin 2)) =
       _root_.SimpleGraph.pathGraph 2 := by
   ext i j
   fin_cases i <;> fin_cases j <;> decide
@@ -179,7 +203,7 @@ theorem diagramGraph_cartanMatrix_of_not_isSimplyLaced {t : DynkinType} (ht : ¬
   | B n => rw [cartanMatrix_B]; exact diagramGraph_cartanMatrix_B n
   | C n => rw [cartanMatrix_C]; exact diagramGraph_cartanMatrix_C n
   | F4 => rw [cartanMatrix_F4]; exact diagramGraph_cartanMatrix_F4
-  | G2 => rw [cartanMatrix_G2]; exact diagramGraph_cartanMatrix_G2
+  | G2 => rw [cartanMatrix_G2]; exact (diagramGraph_transpose _).trans diagramGraph_cartanMatrix_G2
 
 /-- Every standard Dynkin diagram is isomorphic to the diagram of a simply-laced Dynkin type of the
 same rank (preserving validity), since the underlying simple graphs of `Bₙ`, `Cₙ`, `F₄`, and `G₂`

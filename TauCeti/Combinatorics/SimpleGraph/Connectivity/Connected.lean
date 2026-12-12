@@ -32,6 +32,10 @@ components.
   reachability.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
+* `SimpleGraph.ConnectedComponent.coe_isoEquivSupp_apply`: `isoEquivSupp` acts on vertices by the
+  graph isomorphism.
+* `SimpleGraph.verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply`: the vertex
+  equivalence assembled from equivalences of the components and of their supports.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
@@ -187,6 +191,37 @@ theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V
   rw [reachable_iff_reflTransGen] at huv ⊢
   exact Relation.ReflTransGen.lift' id
     (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
+
+/-- `SimpleGraph.ConnectedComponent.isoEquivSupp` acts on vertices by the graph isomorphism. -/
+@[simp]
+theorem ConnectedComponent.coe_isoEquivSupp_apply {V W : Type*} {G : SimpleGraph V}
+    {G' : SimpleGraph W} (φ : G ≃g G') (C : G.ConnectedComponent) (v : C.supp) :
+    (ConnectedComponent.isoEquivSupp φ C v : W) = φ v :=
+  (rfl)
+
+/-- The vertex equivalence assembled from an equivalence `eC` of connected components and
+equivalences `eBlk` of their supports sends `x` to its image under the support equivalence of the
+component of `x`. -/
+theorem verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply {V W : Type*}
+    {G : SimpleGraph V} {G' : SimpleGraph W} (eC : G.ConnectedComponent ≃ G'.ConnectedComponent)
+    (eBlk : ∀ C : G.ConnectedComponent, C.supp ≃ (eC C).supp) (x : V) :
+    G.verticesEquivSigmaConnectedComponent.trans
+        ((Equiv.sigmaCongr eC eBlk).trans G'.verticesEquivSigmaConnectedComponent.symm) x =
+      (eBlk (G.connectedComponentMk x) ⟨x, ConnectedComponent.connectedComponentMk_mem⟩).val :=
+  (rfl)
+
+/-- The vertex equivalence assembled from an equivalence `eC` of connected components and
+equivalences of their supports sends the component of `x` to `eC` of the component of `x`. -/
+theorem connectedComponentMk_verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply
+    {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+    (eC : G.ConnectedComponent ≃ G'.ConnectedComponent)
+    (eBlk : ∀ C : G.ConnectedComponent, C.supp ≃ (eC C).supp) (x : V) :
+    G'.connectedComponentMk (G.verticesEquivSigmaConnectedComponent.trans
+        ((Equiv.sigmaCongr eC eBlk).trans G'.verticesEquivSigmaConnectedComponent.symm) x) =
+      eC (G.connectedComponentMk x) := by
+  rw [verticesEquivSigmaConnectedComponent_trans_sigmaCongr_apply,
+    ← ConnectedComponent.mem_supp_iff]
+  exact (eBlk _ _).property
 
 /-- The functions on the connected components of a graph are the functions on its vertices that
 are constant along its edges. -/

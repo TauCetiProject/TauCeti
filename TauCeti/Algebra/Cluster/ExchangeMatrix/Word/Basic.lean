@@ -102,6 +102,29 @@ protected theorem _root_.Matrix.IsSkewSymmetrizer.matrixMutationWord {B : Matrix
   | nil => exact h
   | cons k _w ih => exact ih (h.matrixMutation k)
 
+section ClassEquiv
+
+variable {K₁ K₂ : Type*} [DecidableEq K₁] [DecidableEq K₂]
+
+/-- Simultaneous relabelling of a square integer matrix along an equivalence commutes with the raw
+word action, the word being relabelled along the same equivalence. -/
+theorem matrixMutationWord_refl_submatrix_equiv (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ)
+    (w : List K₁) :
+    matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) w =
+      (matrixMutationWord (Function.Embedding.refl K₂) B (w.map e)).submatrix e e :=
+  matrixMutationWord_submatrix e.injective (fun _ ↦ rfl) B w
+
+/-- Mutating the relabelled matrix `B.submatrix e e` along the relabelled word `w.map e.symm` is
+relabelling the mutation of `B` along `w`. -/
+theorem matrixMutationWord_refl_submatrix_equiv_map_symm (e : K₁ ≃ K₂) (B : Matrix K₂ K₂ ℤ)
+    (w : List K₂) :
+    matrixMutationWord (Function.Embedding.refl K₁) (B.submatrix e e) (w.map e.symm) =
+      (matrixMutationWord (Function.Embedding.refl K₂) B w).submatrix e e := by
+  rw [matrixMutationWord_refl_submatrix_equiv e B (w.map e.symm)]
+  simp [List.map_map, Function.comp_def]
+
+end ClassEquiv
+
 section fromBlocks
 
 variable {I₁ I₂ K₁ K₂ : Type*} [DecidableEq I₁] [DecidableEq I₂]

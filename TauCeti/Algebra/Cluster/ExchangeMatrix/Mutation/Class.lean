@@ -28,6 +28,10 @@ mutation classes,
 not finiteness of the set of cluster variables. They allow empty and infinite index types
 and do not require skew-symmetrizability.
 
+Two square integer matrices have the same mutation class up to simultaneous relabelling exactly
+when the first is a simultaneous relabelling of some mutation of the second
+(`TauCeti.exists_equiv_range_matrixMutationWord_eq_iff`).
+
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*,
@@ -120,5 +124,38 @@ theorem forall_abs_matrixMutationWord_mul_le_fromBlocks_iff (bound : ℤ) (hboun
   simp_rw [Function.Embedding.coe_sumMap,
     forall_abs_mul_le_fromBlocks_zero₁₂_zero₂₁_iff _ _ row₁ row₂ bound hbound]
   simp only [Set.forall_mem_range, forall_and, forall_const]
+
+section RelabelledClass
+
+/-- Two square integer matrix mutation classes agree up to simultaneous relabelling iff `B₁` equals
+a simultaneous relabelling of some mutation of `B₂`. -/
+theorem exists_equiv_range_matrixMutationWord_eq_iff (B₁ : Matrix K₁ K₁ ℤ) (B₂ : Matrix K₂ K₂ ℤ) :
+    (∃ e : K₁ ≃ K₂, Set.range (matrixMutationWord (Function.Embedding.refl K₁) B₁) =
+        (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
+          Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂)) ↔
+      ∃ (e : K₁ ≃ K₂) (w : List K₂),
+        B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
+  constructor
+  · rintro ⟨e, he⟩
+    have hmem : B₁ ∈ (fun M : Matrix K₂ K₂ ℤ ↦ M.submatrix e e) ''
+        Set.range (matrixMutationWord (Function.Embedding.refl K₂) B₂) := by
+      rw [← he]
+      exact ⟨[], matrixMutationWord_nil _ _⟩
+    obtain ⟨_, ⟨w, rfl⟩, hB₁⟩ := hmem
+    exact ⟨e, w, hB₁.symm⟩
+  · rintro ⟨e, w, rfl⟩
+    refine ⟨e, ?_⟩
+    ext M
+    constructor
+    · rintro ⟨u, rfl⟩
+      refine ⟨matrixMutationWord (Function.Embedding.refl K₂) B₂ (w ++ u.map e), ⟨_, rfl⟩, ?_⟩
+      dsimp only
+      rw [matrixMutationWord_append, ← matrixMutationWord_refl_submatrix_equiv e]
+    · rintro ⟨_, ⟨v, rfl⟩, rfl⟩
+      refine ⟨(w.reverse ++ v).map e.symm, ?_⟩
+      rw [matrixMutationWord_refl_submatrix_equiv e]
+      simp [List.map_map, Function.comp_def]
+
+end RelabelledClass
 
 end TauCeti
