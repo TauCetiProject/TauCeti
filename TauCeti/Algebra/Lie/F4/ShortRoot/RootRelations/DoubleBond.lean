@@ -255,12 +255,14 @@ private theorem doubleBond_short_coefficients :
       highestRootMatrix, sumRootDividedSquare, Matrix.of_apply] <;>
     decide +kernel
 
--- The columns and entries that read the four parameters off a product of root elements.
+-- The vanishing columns and the entries that read the four parameters off a product of root
+-- elements.
 private theorem doubleBond_columns :
-    (∀ k, raisingMatrix 2 k 11 = 0 ∧ raisingDividedSquareMatrix 2 k 11 = 0 ∧
-      sumRootMatrix k 11 = 0 ∧ sumRootDividedSquare k 11 = 0 ∧ highestRootMatrix k 11 = 0) ∧
-    (∀ k, sumRootMatrix k 2 = 0 ∧ sumRootDividedSquare k 2 = 0 ∧ highestRootMatrix k 2 = 0) ∧
-    (∀ k, highestRootMatrix k 13 = 0) ∧
+    (∀ k, raisingMatrix 2 k 11 = 0) ∧ (∀ k, raisingDividedSquareMatrix 2 k 11 = 0) ∧
+    (∀ k, sumRootMatrix k 11 = 0) ∧ (∀ k, sumRootDividedSquare k 11 = 0) ∧
+    (∀ k, highestRootMatrix k 11 = 0) ∧
+    (∀ k, sumRootMatrix k 2 = 0) ∧ (∀ k, sumRootDividedSquare k 2 = 0) ∧
+    (∀ k, highestRootMatrix k 2 = 0) ∧ (∀ k, highestRootMatrix k 13 = 0) ∧
     raisingMatrix 1 9 11 = 1 ∧ raisingMatrix 2 1 2 = 1 ∧
     raisingDividedSquareMatrix 2 1 2 = 0 ∧ sumRootMatrix 9 13 = 1 ∧
     sumRootDividedSquare 9 13 = 0 ∧ highestRootMatrix 9 14 = 1 := by
@@ -427,20 +429,19 @@ private theorem doubleBond_entries (A : Type v) [CommRing A] (a b c e : A) :
       Matrix.GeneralLinearGroup (Fin 26) A).val 9 13 = c ∧
     ((weylRootSubgroupPoints [2] 1 A (Multiplicative.ofAdd e) : points A) :
       Matrix.GeneralLinearGroup (Fin 26) A).val 9 14 = e := by
-  obtain ⟨h11, h2, h13, hE1, hE2, hD2, hC, hS, hL⟩ := doubleBond_columns
+  obtain ⟨hE11, hD11, hC11, hS11, hL11, hC2, hS2, hL2, hL13, hE1, hE2, hD2, hC, hS, hL⟩ :=
+    doubleBond_columns
+  have h0 (s : Fin 26) : ∀ k, (0 : Matrix (Fin 26) (Fin 26) ℤ) k s = 0 := fun k ↦
+    Matrix.zero_apply k s
   simp only [Subgroup.coe_mul, Units.val_mul, coe_rootSubgroupPoints_one,
     coe_rootSubgroupPoints_two, coe_weylRootSubgroupPoints_one_two,
     coe_weylRootSubgroupPoints_two_one, ← mul_assoc]
-  refine ⟨?_, ?_, ?_, rootElementMatrix_apply A (by decide) hL rfl e⟩
-  · rw [mul_rootElementMatrix_apply A (fun k ↦ (h11 k).2.2.2.2) (fun _ ↦ rfl),
-      mul_rootElementMatrix_apply A (fun k ↦ (h11 k).2.2.1) (fun k ↦ (h11 k).2.2.2.1),
-      mul_rootElementMatrix_apply A (fun k ↦ (h11 k).1) (fun k ↦ (h11 k).2.1),
-      rootElementMatrix_apply A (by decide) hE1 rfl]
-  · rw [mul_rootElementMatrix_apply A (fun k ↦ (h2 k).2.2) (fun _ ↦ rfl),
-      mul_rootElementMatrix_apply A (fun k ↦ (h2 k).1) (fun k ↦ (h2 k).2.1),
+  refine ⟨?_, ?_, ?_, rootElementMatrix_apply A (by decide) hL (h0 14 9) e⟩
+  · rw [mul_rootElementMatrix_apply A hL11 (h0 11), mul_rootElementMatrix_apply A hC11 hS11,
+      mul_rootElementMatrix_apply A hE11 hD11, rootElementMatrix_apply A (by decide) hE1 (h0 11 9)]
+  · rw [mul_rootElementMatrix_apply A hL2 (h0 2), mul_rootElementMatrix_apply A hC2 hS2,
       rootElementMatrix_apply A (by decide) hE2 hD2]
-  · rw [mul_rootElementMatrix_apply A h13 (fun _ ↦ rfl),
-      rootElementMatrix_apply A (by decide) hC hS]
+  · rw [mul_rootElementMatrix_apply A hL13 (h0 13), rootElementMatrix_apply A (by decide) hC hS]
 
 /-- **A product of root elements at the four positive roots of the double bond determines its
 parameters.** The roots are taken in the order `α₁`, `α₂`, `α₁ + α₂`, `α₁ + 2α₂`; the parameters

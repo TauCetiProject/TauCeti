@@ -102,12 +102,12 @@ theorem steinberg_doubleBondUnipotentPoints (a b c e : d.val.Closure) :
         (c ^ 2 ^ (d.toSuzukiReeIndex.halfExponent + 1) +
           a ^ 2 ^ (d.toSuzukiReeIndex.halfExponent + 1) *
             b ^ 2 ^ (d.toSuzukiReeIndex.halfExponent + 1)) := by
-  have h1 : F4ShortRoot.isogenyReverse (.inl 1) = .inl 2 := rfl
-  have h2 : F4ShortRoot.isogenyReverse (.inl 2) = .inl 1 := rfl
-  have e1 : F4ShortRoot.isogenyExponent (.inl 1) = 1 := rfl
-  have e2 : F4ShortRoot.isogenyExponent (.inl 2) = 2 := rfl
-  have p1 : lengthPermF4 1 = 2 := lengthPermF4_apply 1
-  have p2 : lengthPermF4 2 = 1 := lengthPermF4_apply 2
+  have h1 : F4ShortRoot.isogenyReverse (.inl 1) = .inl 2 := by decide
+  have h2 : F4ShortRoot.isogenyReverse (.inl 2) = .inl 1 := by decide
+  have e1 : F4ShortRoot.isogenyExponent (.inl 1) = 1 := by decide
+  have e2 : F4ShortRoot.isogenyExponent (.inl 2) = 2 := by decide
+  have p1 : lengthPermF4 1 = 2 := (lengthPermF4_apply 1).trans (by decide)
+  have p2 : lengthPermF4 2 = 1 := (lengthPermF4_apply 2).trans (by decide)
   -- The image is `x₂(a^θ) x₁(b^(2θ)) x₁₂₂(c^(2θ)) x₁₂(e^θ)` with `θ = 2^m`.
   rw [doubleBondUnipotentPoints_def]
   simp only [map_mul, steinberg_rootSubgroupPoints, steinberg_weylRootSubgroupPoints, h1, h2, e1,
