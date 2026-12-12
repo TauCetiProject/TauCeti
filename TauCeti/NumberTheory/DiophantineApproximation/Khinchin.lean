@@ -69,9 +69,9 @@ private theorem set_eq_remove_gaps {ψ : ℕ → ℝ} {q : ℕ} (hq : 0 < q) (hs
   rw [mem_scaled hq, Set.mem_sdiff]
   simp only [Set.mem_iUnion, Finset.mem_range, mem_gap hq]
   constructor
-  · rintro ⟨hx, a, ha, hl, hu⟩
+  · rintro ⟨hx, a, _, hl, hu⟩
     refine ⟨hx, ?_⟩
-    rintro ⟨i, hi, h₁, h₂⟩
+    rintro ⟨i, _, h₁, h₂⟩
     by_cases h : a ≤ i
     · have h' : (a : ℝ) ≤ i := by exact_mod_cast h
       linarith
@@ -115,7 +115,7 @@ theorem volume_khinchinSet (ψ : ℕ → ℝ) {q : ℕ} (hq : 0 < q) :
       · by_contra! hh
         nlinarith [mul_lt_mul_of_pos_right hh h]
     have hdis : (↑(range q) : Set ℕ).PairwiseDisjoint (gap q (ψ q)) := by
-      intro i hi j hj hij
+      intro i _ j _ hij
       apply Set.disjoint_left.mpr
       intro x hxi hxj
       obtain ⟨hil, hiu⟩ := (mem_gap hq _ _).mp hxi

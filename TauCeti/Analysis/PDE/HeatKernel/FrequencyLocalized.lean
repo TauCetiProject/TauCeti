@@ -360,10 +360,12 @@ private theorem heatSemigroup_toLp_eq_convolutionLp {χ : E → ℝ} (hχ : Cont
     funext y
     rw [fourierInv_cutoffHeatSymbol_eq_re hχ hχc hχe hν t y, Complex.coe_smul,
       Complex.ofReal_re]
-  have h₁ := heatSemigroup_ae_eq_convolution hp ht (f.memLp p)
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have h₁ := heatSemigroup_ae_eq_convolution hp ht (f.memLp p hp0)
   rw [hconv] at h₁
+  rw [f.toLp_of_ne_zero hp0]
   exact Lp.ext (h₁.trans (convolutionLp_ae_eq_convolution hp
-    (𝓕⁻ (cutoffHeatSymbol hχ hχc hν t)).integrable.re (f.memLp p)).symm)
+    (𝓕⁻ (cutoffHeatSymbol hχ hχc hν t)).integrable.re (f.memLp p hp0)).symm)
 
 /-- **The heat flow of a function with frequencies in an annulus.** Let `0 < r` and `R` be real.
 There is a constant `C`, depending only on `r`, `R` and `E`, such that for every `1 ≤ p < ∞`,
