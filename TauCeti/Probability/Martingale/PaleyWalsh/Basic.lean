@@ -399,6 +399,18 @@ theorem paleyWalshProcess_apply {E : Type*} [AddCommMonoid E] [Neg E]
     paleyWalshProcess r x v j ω =
       x + ∑ k ∈ Finset.range j.toNat, paleyWalshIncrement r v k ω := (rfl)
 
+/-- Linear maps commute with a Paley–Walsh process, acting on its initial value and
+amplitudes. -/
+@[simp]
+theorem _root_.LinearMap.map_paleyWalshProcess {𝕜 A B : Type*} [Semiring 𝕜]
+    [AddCommGroup A] [AddCommGroup B] [Module 𝕜 A] [Module 𝕜 B]
+    (T : A →ₗ[𝕜] B) (r : ℕ → Ω → Bool) (x : A)
+    (v : (n : ℕ) → (Fin n → Bool) → A) (j : ℤ) (ω : Ω) :
+    T (paleyWalshProcess r x v j ω) =
+      paleyWalshProcess r (T x) (fun k e ↦ T (v k e)) j ω := by
+  simp only [paleyWalshProcess_apply, paleyWalshIncrement_apply,
+    map_add, map_sum, apply_ite, map_neg]
+
 /-- At nonpositive times the Paley–Walsh process is its initial value. -/
 @[simp]
 theorem paleyWalshProcess_of_nonpos {E : Type*} [AddCommMonoid E] [Neg E]
