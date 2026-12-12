@@ -35,7 +35,10 @@ representatives, uniformly for all `k, l : ℕ` (including `k = 0` and `l = 0`):
   `d` is strictly increasing on the first `k` letters and strictly increasing on the last `l`
   letters;
 * `TauCeti.eq_of_isMinimalCosetRep_blockParabolicSet`: a minimal coset representative is uniquely
-  determined by the `k`-element image of the first block.
+  determined by the `k`-element image of the first block;
+* `TauCeti.eq_finRotate_or_apply_zero_of_isMinimalCosetRep_blockParabolicSet`: an
+  `(n, 1)`-shuffle either moves the last letter to the front, as `finRotate (n + 1)` does, or fixes
+  the first letter.
 
 More generally, the level sets of a monotone function `f : Fin n → α` are consecutive blocks of
 arbitrary sizes, and the simple reflections `s i` with `f i = f (i + 1)` form the index set
@@ -526,5 +529,45 @@ theorem isMinimalCosetRep_blockParabolicSet_iff {d : Equiv.Perm (Fin (k + l))} :
   · omega
   · omega
   · exact h₂ ((Fin.strictMono_natAdd k).lt_iff_lt.mp hab)
+
+/-- **The `(n, 1)`-shuffles.** A minimal coset representative of `S_n × S_1` in `S_(n+1)` either is
+the rotation `finRotate (n + 1)`, which moves the last letter to the front, or fixes the first
+letter. -/
+theorem eq_finRotate_or_apply_zero_of_isMinimalCosetRep_blockParabolicSet {n : ℕ}
+    {u : Equiv.Perm (Fin (n + 1))}
+    (hu : (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) u) :
+    u = finRotate (n + 1) ∨ u 0 = 0 := by
+  refine or_iff_not_imp_right.mpr fun h0 ↦ ?_
+  have hmono := (isMinimalCosetRep_blockParabolicSet_iff.mp hu).1
+  have hrot : (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1)
+      (finRotate (n + 1)) := by
+    refine isMinimalCosetRep_blockParabolicSet_iff.mpr ⟨fun a b hab ↦ ?_, fun a b hab ↦ ?_⟩
+    · simp only [Fin.castAdd, Fin.castLE, finRotate_of_lt a.isLt, finRotate_of_lt b.isLt]
+      exact Fin.lt_def.mpr (by simpa using hab)
+    · exact absurd hab (by simp [Subsingleton.elim a b])
+  -- The letter sent to the front is the last one: a letter of the first block before it would
+  -- be sent below the front.
+  have hlast : u (Fin.last n) = 0 := by
+    by_contra hl
+    set p := u.symm 0
+    have hp : (p : ℕ) < n := by
+      refine lt_of_le_of_ne (Nat.le_of_lt_succ p.isLt) fun hp ↦ hl ?_
+      rw [show Fin.last n = p from Fin.ext hp.symm, Equiv.apply_symm_apply]
+    have hp0 : 0 < (p : ℕ) := by
+      refine Nat.pos_of_ne_zero fun hp0 ↦ h0 ?_
+      have hp' : p = 0 := Fin.ext hp0
+      calc u 0 = u p := by rw [hp']
+        _ = 0 := u.apply_symm_apply 0
+    have := hmono (show (⟨0, by omega⟩ : Fin n) < ⟨p, hp⟩ from Fin.lt_def.mpr hp0)
+    simp only [Fin.castAdd, Fin.castLE, show (⟨(p : ℕ), _⟩ : Fin (n + 1)) = p from rfl] at this
+    rw [show u p = 0 from u.apply_symm_apply 0] at this
+    exact Fin.not_lt_zero _ this
+  refine eq_of_isMinimalCosetRep_blockParabolicSet hu hrot fun x ↦ ?_
+  have key : ∀ σ : Equiv.Perm (Fin (n + 1)), σ (Fin.last n) = 0 →
+      ((σ.symm x : ℕ) < n ↔ x ≠ 0) := fun σ hσ ↦ by
+    rw [← hσ, Ne, ← σ.symm_apply_eq.not, Fin.ext_iff, Fin.val_last]
+    have := (σ.symm x).isLt
+    omega
+  rw [key u hlast, key _ finRotate_last]
 
 end TauCeti
