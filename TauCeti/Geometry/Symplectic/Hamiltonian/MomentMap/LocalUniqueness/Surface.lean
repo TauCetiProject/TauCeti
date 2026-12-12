@@ -23,24 +23,23 @@ when `G` is one-dimensional, a circle, so that `M₁` and `M₂` are surfaces
 **Local isomorphisms over full preimages.** On a symplectic toric manifold a `G`-invariant open set
 contains the full preimage of a neighbourhood of the moment image of each of its points
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_isOpen_preimage_subset_of_smul_mem`), so the
-local models at a vertex and over the interior of the polytope are defined over full preimages of
-open sets of `𝔤*`
+local models at the points of the polytope are defined over full preimages of open sets of `𝔤*`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_partialDiffeomorph_preimage_subset`). This
 step does not depend on the dimension.
 
-**Gluing along the segment.** For a circle, `𝔤*` is a line, read through the coordinate
-`c ↦ c ξ₀` for a nonzero `ξ₀ ∈ 𝔤`, and the common image of `μ₁` and `μ₂` is a segment `[α, β]`
-whose endpoints are the images of fixed points. Let `T` be the supremum of the `t` for which there
-is a local isomorphism `Θ : M₁ → M₂` over the half-line `{c < t}`: a map which near every point
-over it is smooth, symplectic, equivariant and intertwines the moment maps. If `T ≤ β`, the local
-model at a point over `T` is defined over an interval `(T - r, T + r)`. If `T - r < α`, it is
-already a local isomorphism over `{c < T + r / 2}`. Otherwise the overlap of a half-line
-`{c < t}` with `t > T - r` and this interval, cut down to stay above `T - r`, is an interval in the
-interior `(α, β)` of the segment. There the gluing theorem
+**Gluing along the segment.** For a circle, `𝔤*` is a line, read through the coordinate `c ↦ c ξ₀`
+for a nonzero `ξ₀ ∈ 𝔤`, and the common image of `μ₁` and `μ₂` is a segment `[α, β]` whose open
+interior lies in the interior of the moment polytope. Let `T` be the supremum of the `t` for which
+there is a local isomorphism `Θ : M₁ → M₂` over the half-line `{c < t}`: a map which near every
+point over it is smooth, symplectic, equivariant and intertwines the moment maps. If `T ≤ β`, the
+local model at a point over `T` is defined over an interval `(T - r, T + r)`. If `T - r < α`, it is
+already a local isomorphism over `{c < T + r / 2}`. Otherwise the overlap of a half-line `{c < t}`
+with `t > T - r` and this interval, cut down to stay above `T - r`, is an interval in the interior
+`(α, β)` of the segment. There the gluing theorem
 (`exists_gluing_of_inter_subset_interior_convexHull_range`) joins the two maps into a local
 isomorphism over `{c < T + r / 2}`. Either way `T` is not the supremum, so there is a local
-isomorphism over a half-line containing the whole segment, that is a
-smooth symplectic equivariant map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. Such a map is a diffeomorphism
+isomorphism over a half-line containing the whole segment, that is a smooth symplectic equivariant
+map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. Such a map is a diffeomorphism
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_diffeomorph_coe_eq_of_isSymplecticMap`).
 
 For a torus of higher dimension the boundary of the polytope is connected and the overlaps of the
@@ -160,81 +159,51 @@ private theorem exists_glue_lt (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁
 
 /-! ### Toric surfaces -/
 
-omit [I.Boundaryless] [FaithfulSMul G M₁] [PreconnectedSpace M₂] [FaithfulSMul G M₂] in
+omit [I.Boundaryless] [FaithfulSMul G M₁] in
 /-- **The moment image of a toric surface is a segment.** Read the line `𝔤*` through the injective
 coordinate `f c = c ξ₀`. The coordinates of the moment images of `M₁` fill a segment `[α, β]`,
-whose open interior consists of interior points of the moment polytope, and whose endpoints are the
-images of fixed points of both `M₁` and `M₂`, when the moment maps have the same image. -/
+whose open interior consists of interior points of the moment polytope. -/
 private theorem exists_segment (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁ : σ₁.IsSymplectic)
-    (h₂ : σ₂.HamiltonianTorusData μ₂) (hσ₂ : σ₂.IsSymplectic) (hμ : range μ₁ = range μ₂)
-    [Nonempty M₁] [Nonempty M₂] {ξ₀ : E} {f : StrongDual ℝ E →L[ℝ] ℝ} (hf : ∀ c, f c = c ξ₀)
-    (hfinj : Injective f)
-    (hdual : ∀ ν ν' : Module.Dual ℝ (GroupLieAlgebra I G), ν ξ₀ = ν' ξ₀ → ν = ν') :
+    [Nonempty M₁] {ξ₀ : E} {f : StrongDual ℝ E →L[ℝ] ℝ} (hf : ∀ c, f c = c ξ₀)
+    (hfinj : Injective f) :
     ∃ α β : ℝ, (∀ x, α ≤ f (LinearMap.toContinuousLinearMap (μ₁ x)) ∧
         f (LinearMap.toContinuousLinearMap (μ₁ x)) ≤ β) ∧
       Icc α β ⊆ (range fun x ↦ f (LinearMap.toContinuousLinearMap (μ₁ x))) ∧
-      (∀ c, α < f c → f c < β → c ∈ interior (convexHull ℝ
-        (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)))) ∧
-      ∀ x₁, f (LinearMap.toContinuousLinearMap (μ₁ x₁)) = α ∨
-          f (LinearMap.toContinuousLinearMap (μ₁ x₁)) = β →
-        ∃ y₁ ∈ MulAction.fixedPoints G M₁, ∃ y₂ ∈ MulAction.fixedPoints G M₂,
-          μ₁ y₁ = μ₁ x₁ ∧ μ₂ y₂ = μ₁ x₁ := by
+      ∀ c, α < f c → f c < β → c ∈ interior (convexHull ℝ
+        (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E))) := by
   have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
-  -- The fixed points `y₁, y₂` minimize and `z₁, z₂` maximize the coordinate.
-  obtain ⟨y₁, hy₁, hy₁le⟩ :=
+  -- The fixed points `y₁` minimize and `z₁` maximize the coordinate.
+  obtain ⟨y₁, -, hy₁le⟩ :=
     h₁.toIsMomentMap.exists_mem_fixedPoints_forall_le hσ₁.isNondegenerate ξ₀
-  obtain ⟨z₁, hz₁, hz₁ge⟩ :=
+  obtain ⟨z₁, -, hz₁ge⟩ :=
     h₁.toIsMomentMap.exists_mem_fixedPoints_forall_ge hσ₁.isNondegenerate ξ₀
-  obtain ⟨y₂, hy₂, hy₂le⟩ :=
-    h₂.toIsMomentMap.exists_mem_fixedPoints_forall_le hσ₂.isNondegenerate ξ₀
-  obtain ⟨z₂, hz₂, hz₂ge⟩ :=
-    h₂.toIsMomentMap.exists_mem_fixedPoints_forall_ge hσ₂.isNondegenerate ξ₀
-  -- Points of `M₁` and `M₂` extremal for the same order on the coordinate have the same image.
-  have hext (r : ℝ → ℝ → Prop) (hr : ∀ a b, r a b → r b a → a = b) (w₁ : M₁) (w₂ : M₂)
-      (hw₁ : ∀ x, r (μ₁ w₁ ξ₀) (μ₁ x ξ₀)) (hw₂ : ∀ x, r (μ₂ w₂ ξ₀) (μ₂ x ξ₀)) :
-      μ₂ w₂ = μ₁ w₁ := by
-    obtain ⟨x₂, hx₂⟩ : μ₁ w₁ ∈ range μ₂ := hμ ▸ mem_range_self w₁
-    obtain ⟨x₁, hx₁⟩ : μ₂ w₂ ∈ range μ₁ := hμ.symm ▸ mem_range_self w₂
-    exact hdual _ _ (hr _ _ (hx₂ ▸ hw₂ x₂) (hx₁ ▸ hw₁ x₁))
-  have hmin : μ₂ y₂ = μ₁ y₁ := hext (· ≤ ·) (fun _ _ ↦ le_antisymm) y₁ y₂ hy₁le hy₂le
-  have hmax : μ₂ z₂ = μ₁ z₁ :=
-    hext (fun a b ↦ b ≤ a) (fun _ _ h h' ↦ le_antisymm h' h) z₁ z₂ hz₁ge hz₂ge
   set p₁ : M₁ → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ₁ x)
   -- `f (p₁ x)` is `μ₁ x ξ₀`, the coordinate the fixed points are extremal for.
   refine ⟨f (p₁ y₁), f (p₁ z₁),
     fun x ↦ ⟨by rw [hf, hf]; exact hy₁le x, by rw [hf, hf]; exact hz₁ge x⟩,
     (isPreconnected_range (f.continuous.comp
       h₁.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous)).Icc_subset ⟨y₁, rfl⟩
-      ⟨z₁, rfl⟩, fun c hαc hcβ ↦ ?_, fun x₁ hx₁ ↦ ?_⟩
-  · -- The open coordinate interval lies in the segment from `μ₁(y₁)` to `μ₁(z₁)`, so in the
-    -- polytope, and it is open.
-    refine interior_maximal (t := f ⁻¹' Ioo (f (p₁ y₁)) (f (p₁ z₁))) (fun c hc ↦ ?_)
-      (isOpen_Ioo.preimage f.continuous) ⟨hαc, hcβ⟩
-    rw [mem_preimage, mem_Ioo] at hc
-    have hαβ : 0 < f (p₁ z₁) - f (p₁ y₁) := sub_pos.2 (hc.1.trans hc.2)
-    refine segment_subset_convexHull (mem_range_self y₁) (mem_range_self z₁)
-      ⟨1 - (f c - f (p₁ y₁)) / (f (p₁ z₁) - f (p₁ y₁)), (f c - f (p₁ y₁)) / (f (p₁ z₁) - f (p₁ y₁)),
-        ?_, div_nonneg (sub_nonneg.2 hc.1.le) hαβ.le, by ring, hfinj ?_⟩
-    · rw [sub_nonneg, div_le_one hαβ]
-      linarith [hc.2]
-    · simp only [map_add, map_smul, smul_eq_mul]
-      field_simp
-      ring
-  · -- An endpoint is the coordinate of `y₁` or of `z₁`, matched by `y₂` or `z₂` in `M₂`.
-    obtain ⟨w₁, hw₁, w₂, hw₂, hw, h⟩ : ∃ w₁ ∈ MulAction.fixedPoints G M₁,
-        ∃ w₂ ∈ MulAction.fixedPoints G M₂, μ₂ w₂ = μ₁ w₁ ∧ f (p₁ x₁) = f (p₁ w₁) := by
-      rcases hx₁ with h | h
-      exacts [⟨y₁, hy₁, y₂, hy₂, hmin, h⟩, ⟨z₁, hz₁, z₂, hz₂, hmax, h⟩]
-    rw [hf, hf] at h
-    have h' : μ₁ w₁ = μ₁ x₁ := hdual _ _ h.symm
-    exact ⟨w₁, hw₁, w₂, hw₂, h', hw.trans h'⟩
+      ⟨z₁, rfl⟩, fun c hαc hcβ ↦ ?_⟩
+  -- The open coordinate interval lies in the segment from `μ₁(y₁)` to `μ₁(z₁)`, so in the
+  -- polytope, and it is open.
+  refine interior_maximal (t := f ⁻¹' Ioo (f (p₁ y₁)) (f (p₁ z₁))) (fun c hc ↦ ?_)
+    (isOpen_Ioo.preimage f.continuous) ⟨hαc, hcβ⟩
+  rw [mem_preimage, mem_Ioo] at hc
+  have hαβ : 0 < f (p₁ z₁) - f (p₁ y₁) := sub_pos.2 (hc.1.trans hc.2)
+  refine segment_subset_convexHull (mem_range_self y₁) (mem_range_self z₁)
+    ⟨1 - (f c - f (p₁ y₁)) / (f (p₁ z₁) - f (p₁ y₁)), (f c - f (p₁ y₁)) / (f (p₁ z₁) - f (p₁ y₁)),
+      ?_, div_nonneg (sub_nonneg.2 hc.1.le) hαβ.le, by ring, hfinj ?_⟩
+  · rw [sub_nonneg, div_le_one hαβ]
+    linarith [hc.2]
+  · simp only [map_add, map_smul, smul_eq_mul]
+    field_simp
+    ring
 
 /-- **Continuity induction along the segment.** Read the line `𝔤*` through a surjective
 coordinate `f` such that every open set contains the covectors with coordinate near that of each
 of its points. Suppose the coordinates of the moment images of `M₁` fill a segment `[α, β]` whose
-open interior lies over the interior of the moment polytope and whose endpoints are images of fixed
-points of both manifolds, and that the moment maps have the same image. Then there is a smooth
-equivariant symplectic map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. -/
+open interior lies over the interior of the moment polytope, and that the moment maps have the same
+image. Then there is a smooth equivariant symplectic map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. -/
 private theorem exists_isSymplecticMap_of_segment (h₁ : σ₁.HamiltonianTorusData μ₁)
     (hσ₁ : σ₁.IsSymplectic) (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E)
     (h₂ : σ₂.HamiltonianTorusData μ₂) (hσ₂ : σ₂.IsSymplectic)
@@ -246,11 +215,7 @@ private theorem exists_isSymplecticMap_of_segment (h₁ : σ₁.HamiltonianTorus
       f (LinearMap.toContinuousLinearMap (μ₁ x)) ≤ β)
     (hIcc : Icc α β ⊆ range fun x ↦ f (LinearMap.toContinuousLinearMap (μ₁ x)))
     (hint : ∀ c, α < f c → f c < β → c ∈ interior (convexHull ℝ
-      (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E))))
-    (hvert : ∀ x₁, f (LinearMap.toContinuousLinearMap (μ₁ x₁)) = α ∨
-        f (LinearMap.toContinuousLinearMap (μ₁ x₁)) = β →
-      ∃ y₁ ∈ MulAction.fixedPoints G M₁, ∃ y₂ ∈ MulAction.fixedPoints G M₂,
-        μ₁ y₁ = μ₁ x₁ ∧ μ₂ y₂ = μ₁ x₁) :
+      (range fun x ↦ (LinearMap.toContinuousLinearMap (μ₁ x) : StrongDual ℝ E)))) :
     ∃ Θ : M₁ → M₂, ContMDiff 𝓘(ℝ, E₁) 𝓘(ℝ, E₂) ∞ Θ ∧ σ₁.IsSymplecticMap σ₂ Θ ∧
       (∀ (g : G) (x : M₁), Θ (g • x) = g • Θ x) ∧ ∀ x, μ₂ (Θ x) = μ₁ x := by
   set p₁ : M₁ → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ₁ x)
@@ -275,12 +240,7 @@ private theorem exists_isSymplecticMap_of_segment (h₁ : σ₁.HamiltonianTorus
     have hTβ : T ≤ β := csSup_le ⟨α, hαS⟩ hSβ
     obtain ⟨x₁, hx₁ : f (p₁ x₁) = T⟩ := hIcc (show T ∈ Icc α β from ⟨hαT, hTβ⟩)
     obtain ⟨Ψ, hg, hσ, hμΨ, W, hW, hxW, hs, ht⟩ := exists_partialDiffeomorph_preimage_subset h₁ hσ₁
-      hdim₁ h₂ hσ₂ hdim₂ hμ (by
-        rcases (hαβ x₁).1.eq_or_lt with h | h
-        · exact .inr (hvert x₁ (.inl h.symm))
-        rcases (hαβ x₁).2.eq_or_lt with h' | h'
-        · exact .inr (hvert x₁ (.inr h'))
-        exact .inl (hint _ h h'))
+      hdim₁ h₂ hσ₂ hdim₂ hμ x₁
     obtain ⟨r, hr, hrW⟩ := hball _ W hW hxW
     rw [hx₁] at hrW
     obtain ⟨t, ⟨Φ, hΦ, hΦσ⟩, hTt⟩ := exists_lt_of_lt_csSup ⟨α, hαS⟩ (sub_lt_self T hr)
@@ -322,13 +282,6 @@ theorem exists_diffeomorph_of_range_eq_of_finrank_eq_one [Nonempty M₁]
   have hfinj : Injective f := fun c c' hcc' ↦ ContinuousLinearMap.ext fun ξ ↦ by
     obtain ⟨a, rfl⟩ := hspan ξ
     rw [map_smul, map_smul, ← hf, ← hf, hcc']
-  have hdual (ν ν' : Module.Dual ℝ (GroupLieAlgebra I G)) (h : ν ξ₀ = ν' ξ₀) : ν = ν' :=
-    LinearMap.ext fun ξ ↦ by
-      obtain ⟨a, rfl⟩ : ∃ a : ℝ, a • (ξ₀ : GroupLieAlgebra I G) = ξ := hspan ξ
-      have h₁ := ν.map_smul a ξ₀
-      have h₂ := ν'.map_smul a ξ₀
-      rw [h] at h₁
-      exact h₁.trans h₂.symm
   obtain ⟨c₁', -, hc₁'⟩ := exists_dual_vector ℝ ξ₀ (norm_ne_zero_iff.2 hξ₀)
   set c₁ : StrongDual ℝ E := ‖ξ₀‖⁻¹ • c₁'
   have hfc₁ : f c₁ = 1 := by
@@ -346,9 +299,9 @@ theorem exists_diffeomorph_of_range_eq_of_finrank_eq_one [Nonempty M₁]
       rw [Metric.mem_ball, Real.dist_eq, abs_sub_lt_iff]
       constructor <;> linarith [hc'.1, hc'.2])
   -- The image is a segment, along which the local models glue to a map, a diffeomorphism.
-  obtain ⟨α, β, hαβ, hIcc, hint, hvert⟩ := exists_segment h₁ hσ₁ h₂ hσ₂ hμ hf hfinj hdual
+  obtain ⟨α, β, hαβ, hIcc, hint⟩ := exists_segment h₁ hσ₁ hf hfinj
   obtain ⟨Θ, hΘ, hΘσ, hΘg, hμΘ⟩ := exists_isSymplecticMap_of_segment h₁ hσ₁ hdim₁ h₂ hσ₂ hdim₂ hμ
-    (fun s ↦ ⟨s • c₁, by simp [hfc₁]⟩) hball hαβ hIcc hint hvert
+    (fun s ↦ ⟨s • c₁, by simp [hfc₁]⟩) hball hαβ hIcc hint
   obtain ⟨Φ, hΦ, hΦσ, -, -⟩ :=
     h₁.exists_diffeomorph_coe_eq_of_isSymplecticMap hσ₁ hdim₁ h₂ hσ₂ hdim₂.le hΘ hΘσ hΘg hμΘ
   exact ⟨Φ, hΦσ, fun g x ↦ by rw [hΦ, hΘg], fun x ↦ by rw [hΦ, hμΘ]⟩
