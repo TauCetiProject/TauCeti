@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -49,7 +50,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 * `TauCeti.Fock.blockDiagonalSubalgebra`: the algebra of block diagonal matrices for the
   sign blocks of
   `ε`, the centralizer of `signMatrix ε`.
-* `TauCeti.Fock.diagTorus`: the diagonal torus of `U(ε)`, `diag t` for `t : ι → Circle`.
+* `TauCeti.Fock.diagTorus`: the diagonal torus of `U(ε)`, `diag t` for `t : ι → Circle`, with
+  continuity `TauCeti.Fock.continuous_diagTorus`.
 * `TauCeti.Fock.heisenbergDatum`, `TauCeti.Fock.gaussian`, `TauCeti.Fock.measure`: `β_ε`, `e` and
   `π^{-|ι|} dx`.
 * `TauCeti.Fock.holomorphicCoord`: the holomorphic coordinates `ζ`.
@@ -186,6 +188,14 @@ theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : M
   · intro h i j hcast
     exact h i j (fun heq ↦ hcast (by rw [heq]))
 
+/-- Every diagonal matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε`. -/
+@[simp]
+theorem diagonal_mem_blockDiagonalSubalgebra (ε : ι → ℤˣ) (d : ι → ℂ) :
+    Matrix.diagonal d ∈ blockDiagonalSubalgebra ε := by
+  rw [mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
+  intro i j hij
+  exact Matrix.diagonal_apply_ne d fun h ↦ hij (congrArg ε h)
+
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/
 @[simp]
@@ -229,6 +239,16 @@ def diagTorus (ε : ι → ℤˣ) : (ι → Circle) →* unitaryGroup ε where
 theorem val_diagTorus (ε : ι → ℤˣ) (t : ι → Circle) :
     ((diagTorus ε t : GL ι ℂ) : Matrix ι ι ℂ) = Matrix.diagonal fun i ↦ (t i : ℂ) :=
   Matrix.unitaryGroupOf.val_ofMatrix _ _ _
+
+/-- The diagonal torus map `TauCeti.Fock.diagTorus ε : (ι → Circle) →* U(ε)` is continuous. -/
+@[fun_prop]
+theorem continuous_diagTorus (ε : ι → ℤˣ) : Continuous (diagTorus ε) := by
+  refine Continuous.subtype_mk ?_ _
+  rw [(IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix ι ι ℂ)).isEmbedding.continuous_iff]
+  have hdiag : Continuous fun t : ι → Circle ↦ Matrix.diagonal fun i ↦ (t i : ℂ) :=
+    Continuous.matrix_diagonal
+      (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i))
+  exact hdiag.congr fun t ↦ (val_diagTorus ε t).symm
 
 omit [DecidableEq ι] in
 theorem star_dotProduct_signMatrix_mulVec [DecidableEq ι] (x y : ι → ℂ) :
