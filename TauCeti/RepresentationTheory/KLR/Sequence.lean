@@ -83,7 +83,7 @@ theorem card_filter_apply_eq [DecidableEq I] (i : Seq ν) (c : I) :
 
 /-- A product of functions of strand colours depends only on the content. -/
 @[to_additive /-- A sum of functions of strand colours depends only on the content. -/]
-theorem prod_apply {M : Type*} [CommMonoid M]
+theorem prod_comp {M : Type*} [CommMonoid M]
     (i : Seq ν) (f : I → M) :
     ∏ r, f (i r) = ν.prod (fun c m => f c ^ m) := by
   classical

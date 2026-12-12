@@ -20,7 +20,8 @@ These statements hold after any specialization to a commutative coefficient ring
 With a monic cyclotomic prefix, the same content-dependent unit normalizes the product to a
 monic polynomial. In particular the scalar is regular. This is the fixed-content monicity
 input for the composite of the presenting maps in the cyclotomic induction resolution.
-The degree formula requires a nontrivial target ring; monicity and regularity do not.
+The degree formula for the parameter product alone requires a nontrivial target ring;
+monicity and regularity do not.
 
 ## References
 
@@ -72,21 +73,25 @@ theorem parameterProductUnit_add (μ ν : I →₀ ℕ) (c : I) :
   classical
   exact Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)
 
+/-- The leading unit on the content of a single colour. -/
+@[simp]
+theorem parameterProductUnit_single (j : I) (m : ℕ) (c : I) :
+    P.parameterProductUnit (Finsupp.single j m) c = (if h : c = j then 1 else P.t c j h) ^ m := by
+  rw [parameterProductUnit_def, Finsupp.prod_single_index (by simp)]
+
 /-- Computing the leading unit as a product over the strands of any sequence of that content. -/
 theorem parameterProductUnit_eq_prod (i : Seq ν) (c : I) :
     P.parameterProductUnit ν c = ∏ r, (if h : c = i r then 1 else P.t c (i r) h) := by
   classical
   rw [parameterProductUnit_def]
-  exact (i.prod_apply fun j => if h : c = j then 1 else P.t c j h).symm
+  exact (i.prod_comp fun j => if h : c = j then 1 else P.t c j h).symm
 
 variable (i : Seq ν) (c : I) (f : k →+* S) (v : Fin ν.degree → S)
 
-private theorem isUnit_leadingCoeff_parameterFactor (j : I) (w : S) :
-    IsUnit (if j = c then (1 : S[X]) else
-      MvPolynomial.eval₂ (C.comp f) ![X, C w] (P.Q c j)).leadingCoeff := by
-  split_ifs with h
-  · simp
-  · exact P.isUnit_leadingCoeff_eval₂_Q (Ne.symm h) f w
+private theorem prod_ite_eq_prod_filter {M : Type*} [CommMonoid M] (g : Fin ν.degree → M) :
+    (∏ r, if i r = c then 1 else g r) = ∏ r ∈ Finset.univ.filter (fun r => c ≠ i r), g r := by
+  rw [Finset.prod_filter]
+  exact Finset.prod_congr rfl fun r _ => by by_cases h : c = i r <;> simp [h, eq_comm]
 
 /-- The leading coefficient of the resolution's parameter product depends only on content,
 even after arbitrary specialization of the dots and coefficients. -/
@@ -95,16 +100,10 @@ theorem leadingCoeff_prod_eval₂_Q_seq :
     (∏ r, if i r = c then 1 else
       MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))).leadingCoeff =
         f (P.parameterProductUnit ν c) := by
-  classical
-  nontriviality S
-  rw [leadingCoeff_prod' _ _ (IsUnit.ne_zero (IsUnit.prod_iff.mpr fun r _ =>
-      P.isUnit_leadingCoeff_parameterFactor c f (i r) (v r))),
-    P.parameterProductUnit_eq_prod i c, Units.coe_prod, map_prod]
-  apply Finset.prod_congr rfl
-  intro r _
-  by_cases h : c = i r
-  · simp [h]
-  · simp [Ne.symm h, h, P.leadingCoeff_eval₂_Q h]
+  rw [prod_ite_eq_prod_filter, P.leadingCoeff_prod_eval₂_Q _ (fun _ => c) i
+      (fun r hr => (Finset.mem_filter.1 hr).2),
+    P.parameterProductUnit_eq_prod i c, Finset.prod_dite]
+  simp only [Finset.prod_const_one, one_mul, Units.coe_prod, map_prod, Finset.univ_eq_attach]
 
 /-- Over a nontrivial ring, the degree of the parameter product is the content-weighted sum
 of the first-variable degrees. -/
@@ -113,21 +112,11 @@ theorem natDegree_prod_eval₂_Q_seq [Nontrivial S] :
     (∏ r, if i r = c then 1 else
       MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))).natDegree =
         ν.sum (fun j m => m * edgeDegree A c j) := by
-  classical
-  have hunit : (∏ r, (if i r = c then (1 : S[X]) else
-      MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))).leadingCoeff) ≠ 0 := by
-    apply IsUnit.ne_zero
-    apply IsUnit.prod_iff.mpr
-    intro r _
-    exact P.isUnit_leadingCoeff_parameterFactor c f (i r) (v r)
-  have hs : ∑ r, edgeDegree A c (i r) = ν.sum (fun j m => m * edgeDegree A c j) := by
-    simpa using i.sum_apply (fun j => edgeDegree A c j)
-  rw [natDegree_prod' _ _ hunit, ← hs]
-  apply Finset.sum_congr rfl
-  intro r _
-  by_cases h : i r = c
-  · simp [h, edgeDegree_def]
-  · simp [h]
+  rw [prod_ite_eq_prod_filter, P.natDegree_prod_eval₂_Q _ (fun _ => c) i
+      (fun r hr => (Finset.mem_filter.1 hr).2), Finset.sum_filter_of_ne fun r _ h => ?_]
+  · simpa using i.sum_comp (fun j => edgeDegree A c j)
+  · rintro rfl
+    simp [edgeDegree_def] at h
 
 /-- The inverse of the content-dependent leading unit makes the resolution scalar monic,
 for any monic cyclotomic prefix. -/
@@ -139,24 +128,32 @@ theorem monic_normalized_mul_prod_eval₂_Q_seq {p : S[X]} (hp : p.Monic) :
   rw [leadingCoeff_monic_mul hp, P.leadingCoeff_prod_eval₂_Q_seq, ← map_mul]
   simp
 
+/-- The parameter product is a nonzerodivisor after every specialization of the dots and
+coefficients. -/
+theorem isRegular_prod_eval₂_Q_seq :
+    IsRegular (∏ r, if i r = c then 1 else
+      MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))) := by
+  simpa using (P.monic_normalized_mul_prod_eval₂_Q_seq i c f v monic_one).isRegular.of_mul_right
+
 /-- The resolution scalar is a nonzerodivisor after every specialization of the dots and
-coefficients, for any monic prefix. -/
-theorem isRegular_mul_prod_eval₂_Q_seq {p : S[X]} (hp : p.Monic) :
+coefficients, for any regular (for instance monic) prefix. -/
+theorem isRegular_mul_prod_eval₂_Q_seq {p : S[X]} (hp : IsRegular p) :
     IsRegular (p * ∏ r, if i r = c then 1 else
       MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))) :=
-  (P.monic_normalized_mul_prod_eval₂_Q_seq i c f v hp).isRegular.of_mul_right
+  hp.mul (P.isRegular_prod_eval₂_Q_seq i c f v)
 
-/-- The degree of the resolution scalar is the degree of its prefix plus the fixed-content
-parameter degree. In particular a cyclotomic power prefix contributes its highest weight. -/
+/-- The degree of the resolution scalar is the degree of its nonzero prefix plus the
+fixed-content parameter degree. In particular a cyclotomic power prefix contributes its
+highest weight. -/
 @[simp]
-theorem natDegree_mul_prod_eval₂_Q_seq [Nontrivial S] {p : S[X]} (hp : p.Monic) :
+theorem natDegree_mul_prod_eval₂_Q_seq {p : S[X]} (hp : p ≠ 0) :
     (p * ∏ r, if i r = c then 1 else
       MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))).natDegree =
         p.natDegree + ν.sum (fun j m => m * edgeDegree A c j) := by
-  rw [hp.natDegree_mul' ?_, P.natDegree_prod_eval₂_Q_seq]
-  intro h
-  have hcoeff := P.leadingCoeff_prod_eval₂_Q_seq i c f v
-  rw [h, leadingCoeff_zero] at hcoeff
-  exact ((P.parameterProductUnit ν c).isUnit.map f).ne_zero hcoeff.symm
+  have : Nontrivial S := nontrivial_iff.mp (nontrivial_of_ne p 0 hp)
+  rw [natDegree_mul' ?_, P.natDegree_prod_eval₂_Q_seq]
+  rw [P.leadingCoeff_prod_eval₂_Q_seq]
+  exact ((P.parameterProductUnit ν c).isUnit.map f).mul_left_eq_zero.not.mpr
+    (leadingCoeff_ne_zero.mpr hp)
 
 end TauCeti.KLR.Parameters
