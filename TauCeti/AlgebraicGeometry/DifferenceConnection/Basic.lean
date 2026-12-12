@@ -472,8 +472,9 @@ theorem ofFrobeniusModuleCounitIso_hom_hom_hom_f
     (ofFrobeniusModuleCounitIso σ M).hom.hom.hom.f =
       (genericFiberFreeIsoOfBasis
         ((Module.finBasis X.functionField M.obj.carrier).reindex Equiv.ulift.symm)).hom := by
-  dsimp only [ofFrobeniusModuleCounitIso]
-  change (toFrobeniusModuleOfBasisIso _ _ _).hom.hom.f = _
+  dsimp only [ofFrobeniusModuleCounitIso, genericFiberFunctor, ofFrobeniusModule,
+    inducedFunctor_obj]
+  rw [ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
   exact toFrobeniusModuleOfBasisIso_hom_hom_f _ _
 
 /-- The inverse `k(X)`-linear map of `ofFrobeniusModuleCounitIso` is the chosen-basis
@@ -486,8 +487,9 @@ theorem ofFrobeniusModuleCounitIso_inv_hom_hom_f
     (ofFrobeniusModuleCounitIso σ M).inv.hom.hom.f =
       (genericFiberFreeIsoOfBasis
         ((Module.finBasis X.functionField M.obj.carrier).reindex Equiv.ulift.symm)).inv := by
-  dsimp only [ofFrobeniusModuleCounitIso]
-  change (toFrobeniusModuleOfBasisIso _ _ _).inv.hom.f = _
+  dsimp only [ofFrobeniusModuleCounitIso, genericFiberFunctor, ofFrobeniusModule,
+    inducedFunctor_obj]
+  rw [ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom]
   exact toFrobeniusModuleOfBasisIso_inv_hom_f _ _
 
 variable (σ) in

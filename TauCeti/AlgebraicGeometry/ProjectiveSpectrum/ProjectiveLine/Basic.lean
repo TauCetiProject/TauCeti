@@ -733,10 +733,9 @@ theorem SpecMap_chartSectionsEquiv_fromSpec :
         (Scheme.ΓSpecIso _).hom ≫
         CommRingCat.ofHom (awayEquivPolynomial R 0).toRingHom :=
     CommRingCat.hom_ext <| RingHom.ext fun a ↦ by
-      change chartSectionsEquiv R 0 a =
-        (awayEquivPolynomial R 0) ((Scheme.ΓSpecIso _).hom
-          ((awayι R 0).appLE _ ⊤ (Scheme.Hom.preimage_image_eq _ _).ge a))
-      rw [chartSectionsEquiv_apply, Scheme.Hom.appIso_hom']
+      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply,
+        RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, chartSectionsEquiv_apply,
+        Scheme.Hom.appIso_hom']
   rw [he, Spec.map_comp_assoc, Spec.map_comp_assoc, ← Scheme.isoSpec_Spec_hom,
     Scheme.isoSpec_hom, Scheme.Hom.toSpecΓ_SpecMap_appLE_fromSpec]
   exact (polynomialChartι_def R 0).symm

@@ -119,7 +119,11 @@ theorem genericFiberFreeIso_hom (I : Type u) [Finite I] :
           (free_obj (Spec (X.presheaf.stalk (genericPoint X))) I)) ≫
         (moduleSpecΓFunctorFreeIso (R := X.functionField) I).hom := by
   unfold genericFiberFreeIso
-  simp [eqToHom_map]
+  simp only [ObjectProperty.ι_obj, Functor.map_comp, eqToHom_map, Category.assoc,
+    eqToHom_trans_assoc]
+  -- Both sides are the same composite up to unfolding `genericFiber` and `finiteProjectiveEquiv`
+  -- on the domain of `Iso.hom`, `Iso.trans`/`mapIso`/`eqToIso` wrappers, and the
+  -- (proof-irrelevant) equality proofs inside the `eqToHom` factors.
   rfl
 
 /-- A basis `b` of a `k(X)`-module `M` indexed by a finite type `I` identifies the generic fiber of

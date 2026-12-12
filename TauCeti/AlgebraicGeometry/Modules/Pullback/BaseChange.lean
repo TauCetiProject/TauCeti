@@ -925,10 +925,8 @@ theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
     { toFun := g.pullbackSectionsLE M U V hVU
       map_add' := map_add _
       map_smul' r s := by
-        change g.pullbackSectionsLE M U V hVU (r • s) =
-          algebraMap Γ(X, U) Γ(Y, V) r • g.pullbackSectionsLE M U V hVU s
-        rw [hA r]
-        exact (g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s }
+        rw [RingHom.id_apply, (g.pullbackSectionsLE M U V hVU).map_smulₛₗ, ← hA r,
+          algebraMap_smul] }
   exact (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ (fun _ ↦ rfl))
     |>.injective_of_tensorProduct_mk_injective hinj
 
