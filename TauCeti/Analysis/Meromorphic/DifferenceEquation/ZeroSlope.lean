@@ -11,10 +11,10 @@ public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Basic
 public import TauCeti.Analysis.Normed.Ring.Finite
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Matrix.MaxAbsRowSum
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Slope zero for analytic difference equations
@@ -302,11 +302,8 @@ theorem finrank_ker_eq_finrank_quotient_range_rescaleSubMonomial_zero (q : 𝕜�
   rw [finrank_ker_rescaleSubMonomial_zero q
       (Units.not_isOfFinOrder_of_norm_ne_one hq.ne) C.val,
     finrank_quotient_range_rescaleSubMonomial_zero q hq C]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  set f := ((q : 𝕜) ^ m • (1 : Matrix ι ι 𝕜) - C.val).mulVecLin
-  have h1 := (LinearMap.range f).finrank_quotient_add_finrank
-  have h2 := LinearMap.finrank_range_add_finrank_ker f
-  omega
+  exact Finset.sum_congr rfl fun m _ ↦
+    (LinearMap.finrank_quotient_range_eq_finrank_ker _).symm
 
 /-- Over a complete field with `‖q‖ < 1`, a nonresonant slope-zero difference operator is
 bijective. -/

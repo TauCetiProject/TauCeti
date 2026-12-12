@@ -129,7 +129,8 @@ private theorem exists_weighted_bound_forwardRecurrence (q : 𝕜ˣ) (hq : ‖(q
     · let k : ℕ := n - d
       have hcn : c n = (q : 𝕜) ^ (k : ℤ) • (D *ᵥ c k) - y n := by
         have heq := forwardRecurrence_eq q d hd D N hy₀ (n : ℤ)
-        rw [show (n : ℤ) - d = (k : ℤ) by omega] at heq
+        have hshift : (n : ℤ) - d = (k : ℤ) := by omega
+        rw [hshift] at heq
         linear_combination (norm := abel) -heq
       have hscaled : r ^ n • c n =
           (r ^ d * (q : 𝕜) ^ k) • (D *ᵥ (r ^ k • c k)) - r ^ n • y n := by
