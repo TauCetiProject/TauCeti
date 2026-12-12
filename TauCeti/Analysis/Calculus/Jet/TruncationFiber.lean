@@ -227,22 +227,36 @@ theorem mapAffine_apply_val (p : TruncationFiber j₀) :
 @[simp]
 theorem mapAffine_linear : (mapAffine h g j₀ hh hg).linear = mapLinear h g j₀ := (rfl)
 
-/-- The identity change fixes the underlying jet of every lift. -/
-theorem mapAffine_id (p : TruncationFiber j) :
-    (mapAffine id Prod.snd j contDiffAt_id contDiffAt_snd p).val = p.val := by
+private theorem cast_affineMap_eq {a b : JetAt 𝕜 G r y} (e : a = b)
+    {f : TruncationFiber j →ᵃ[𝕜] TruncationFiber a}
+    {g : TruncationFiber j →ᵃ[𝕜] TruncationFiber b}
+    (h : ∀ p, (f p).val = (g p).val) :
+    cast (congrArg (fun t ↦ TruncationFiber j →ᵃ[𝕜] TruncationFiber t) e) f = g := by
+  subst b
+  exact AffineMap.ext fun p ↦ Subtype.ext (h p)
+
+/-- After identifying the target fiber via `map_id`, the identity change induces the
+identity affine map on lifts. -/
+@[simp]
+theorem mapAffine_id (j : JetAt 𝕜 F r x) :
+    cast (congrArg (fun t ↦ TruncationFiber j →ᵃ[𝕜] TruncationFiber t) (map_id j))
+      (mapAffine id Prod.snd j contDiffAt_id contDiffAt_snd) =
+        AffineMap.id 𝕜 (TruncationFiber j) := by
+  refine cast_affineMap_eq (map_id j) fun p ↦ ?_
   simp
 
-/-- Successive changes agree with the composite on underlying jets, avoiding transport
-between fibers indexed by propositionally equal lower jets. -/
+/-- The affine maps of successive changes compose after identifying their target fibers
+via the composition law on lower jets. -/
 theorem mapAffine_comp {z : E''} (h : E' → E) (k : E'' → E') (g : E' × F → G) (l : E'' × G → H)
     (j : JetAt 𝕜 F r (h (k z))) (hh : ContDiffAt 𝕜 ∞ h (k z)) (hk : ContDiffAt 𝕜 ∞ k z)
-    (hg : ContDiffAt 𝕜 ∞ g (k z, value j)) (hl : ContDiffAt 𝕜 ∞ l (z, g (k z, value j)))
-    (p : TruncationFiber j) :
-    (mapAffine k l (map h g j) hk (by rw [value_map]; exact hl) (mapAffine h g j hh hg p)).val =
-      (mapAffine (h ∘ k) (fun q : E'' × F ↦ l (q.1, g (k q.1, q.2))) j (hh.comp z hk)
-        (hl.comp (z, value j) (contDiffAt_fst.prodMk
-          (hg.comp (z, value j) ((hk.comp _ contDiffAt_fst).prodMk contDiffAt_snd)))) p).val := by
-  simp only [mapAffine_apply_val]
+    (hg : ContDiffAt 𝕜 ∞ g (k z, value j)) (hl : ContDiffAt 𝕜 ∞ l (z, g (k z, value j))) :
+    cast (congrArg (fun t ↦ TruncationFiber j →ᵃ[𝕜] TruncationFiber t)
+      (map_comp h k g l j hh hk hg hl))
+      ((mapAffine k l (map h g j) hk (by rw [value_map]; exact hl)).comp (mapAffine h g j hh hg)) =
+        mapAffine (h ∘ k) (fun q : E'' × F ↦ l (q.1, g (k q.1, q.2))) j (hh.comp z hk)
+          (hk.fiberComp hg hl) := by
+  refine cast_affineMap_eq (map_comp h k g l j hh hk hg hl) fun p ↦ ?_
+  simp only [AffineMap.comp_apply, mapAffine_apply_val]
   exact map_comp h k g l p.val hh hk (by rw [value_val]; exact hg) (by rw [value_val]; exact hl)
 
 /-- A coordinate change with invertible base and vertical derivatives maps lifts bijectively. -/

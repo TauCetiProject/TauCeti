@@ -383,11 +383,11 @@ theorem map_id {x : E} (j : JetAt 𝕜 F r x) : map id Prod.snd j = j := by
   induction j using ind with | h s hs =>
   exact map_mk id Prod.snd s hs contDiffAt_id contDiffAt_snd
 
-/-- The composite of two changes of bundle coordinates is smooth. -/
-private theorem contDiffAt_fibreComp {y : E''} {v : F} {k : E'' → E'} {g : E' × F → G}
-    {l : E'' × G → H} (hk : ContDiffAt 𝕜 ∞ k y) (hg : ContDiffAt 𝕜 ∞ g (k y, v))
-    (hl : ContDiffAt 𝕜 ∞ l (y, g (k y, v))) :
-    ContDiffAt 𝕜 ∞ (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) (y, v) :=
+/-- Composing two changes of bundle coordinates preserves their differentiability order. -/
+theorem _root_.ContDiffAt.fiberComp {n : ℕ∞ω} {y : E''} {v : F} {k : E'' → E'} {g : E' × F → G}
+    {l : E'' × G → H} (hk : ContDiffAt 𝕜 n k y) (hg : ContDiffAt 𝕜 n g (k y, v))
+    (hl : ContDiffAt 𝕜 n l (y, g (k y, v))) :
+    ContDiffAt 𝕜 n (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) (y, v) :=
   hl.comp (y, v) (contDiffAt_fst.prodMk
     (hg.comp (y, v) ((hk.comp _ contDiffAt_fst).prodMk contDiffAt_snd)))
 
@@ -399,7 +399,7 @@ theorem map_comp {y : E''} (h : E' → E) (k : E'' → E') (g : E' × F → G) (
   induction j using ind with | h s hs =>
   simp only [value_mk] at hg hl
   rw [map_mk h g s hs hh hg, map_mk k l _ _ hk hl,
-    map_mk (h ∘ k) _ s hs (hh.comp y hk) (contDiffAt_fibreComp hk hg hl)]
+    map_mk (h ∘ k) _ s hs (hh.comp y hk) (hk.fiberComp hg hl)]
   rfl
 
 /-- Changes of bundle coordinates which are inverse as germs restore the jet coordinates. The
@@ -415,7 +415,7 @@ theorem coordinates_map_inverse {x : E} (h : E' → E) (k : E → E') (g : E' ×
   induction j using ind with | h s hs =>
   simp only [value_mk] at hg hl hfibre
   have hx : h (k x) = x := hbase.eq_of_nhds
-  rw [map_mk (h ∘ k) _ s hs (hh.comp x hk) (contDiffAt_fibreComp hk hg hl)]
+  rw [map_mk (h ∘ k) _ s hs (hh.comp x hk) (hk.fiberComp hg hl)]
   -- Near `x` the transformed section is `s` itself.
   have heq : (fun y ↦ l (y, g (k y, s (h (k y))))) =ᶠ[𝓝 x] s :=
     eventuallyEq_of_inverse_germ hbase (by simpa only [hx] using hs.continuousAt)
