@@ -20,6 +20,8 @@ Minimizing sequences for functions bounded below on a nonempty set are provided 
 `TauCeti.Topology.Order.IsLUB` (`TauCeti.exists_seq_forall_mem_and_tendsto_sInf` for antitone
 minimizing sequences in a first-countable conditionally complete linear order, and
 `TauCeti.exists_seq_forall_mem_and_lt_sInf_add_one_div` for real-valued quantitative bounds).
+For a real energy bounded below by a positive multiple of the squared norm minus a constant,
+`TauCeti.exists_bounded_minimizing_sequence_of_mul_norm_sq_sub_le` gives a norm-bounded sequence.
 
 In a reflexive real or complex normed space (where `NormedSpace.inclusionInDoubleDual 𝕜 V` is
 surjective, without assuming completeness), every norm-bounded minimizing sequence in a subset `T`
@@ -57,6 +59,28 @@ public section
 open Bornology Filter NormedSpace Set Topology
 
 namespace TauCeti
+
+/-- A quadratic lower bound gives a norm-bounded minimizing sequence on a nonempty set. -/
+theorem exists_bounded_minimizing_sequence_of_mul_norm_sq_sub_le {V : Type*}
+    [SeminormedAddCommGroup V] {S : Set V} {A : V → ℝ} {c B : ℝ}
+    (hS : S.Nonempty) (hc : 0 < c) (hcoer : ∀ w ∈ S, c * ‖w‖ ^ 2 - B ≤ A w) :
+    BddBelow (A '' S) ∧
+      ∃ (w : ℕ → V) (C : ℝ), (∀ n, w n ∈ S) ∧ (∀ n, ‖w n‖ ≤ C) ∧
+        Tendsto (fun n ↦ A (w n)) atTop (𝓝 (sInf (A '' S))) := by
+  have hBelow : BddBelow (A '' S) := by
+    refine ⟨-B, ?_⟩
+    rintro _ ⟨w, hw, rfl⟩
+    have hnonneg : 0 ≤ c * ‖w‖ ^ 2 := by positivity
+    linarith [hcoer w hw]
+  obtain ⟨s, -, hlim, hs⟩ := exists_seq_tendsto_sInf (hS.image A) hBelow
+  choose w hw hAw using hs
+  have hlim' : Tendsto (fun n ↦ A (w n)) atTop (𝓝 (sInf (A '' S))) := by
+    simpa only [hAw] using hlim
+  obtain ⟨D, hD⟩ := hlim'.bddAbove_range
+  refine ⟨hBelow, w, Real.sqrt ((D + B) / c), hw, fun n ↦ ?_, hlim'⟩
+  apply Real.le_sqrt_of_sq_le
+  apply (le_div_iff₀ hc).2
+  linarith [(hcoer (w n) (hw n)).trans (hD (mem_range_self n))]
 
 section MinimizingSequenceConvergence
 
