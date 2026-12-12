@@ -72,8 +72,7 @@ private theorem denseRange_absoluteGlobalArtinMap : DenseRange (absoluteGlobalAr
   convert h using 1
   exact funext (absoluteGlobalArtinMap_apply K)
 
-/-- **The absolute global Artin map is surjective.** It factors through the compact quotient of
-`C_K` by its identity component, so its image is closed, and it is dense. -/
+/-- **The absolute global Artin map is surjective.** -/
 theorem surjective_absoluteGlobalArtinMap : Function.Surjective (absoluteGlobalArtinMap K) := by
   let D := Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K)
   let f := QuotientGroup.lift D (absoluteGlobalArtinMap K) fun _ hc ↦
