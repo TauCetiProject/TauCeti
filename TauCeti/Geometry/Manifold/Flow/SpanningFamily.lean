@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Submersion
 public import TauCeti.Geometry.Manifold.Flow.Ordered
-public import TauCeti.Geometry.Manifold.VectorField.Chart.Basic
-import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.VectorField.Chart.Spanning
 import TauCeti.Geometry.Manifold.Submersion.Split
 
 /-!
@@ -19,14 +18,13 @@ finitely many compactly supported vector fields `V 0, …, V (k - 1)` whose valu
 space at every point of `K`, and flow along all of them: the family of maps
 `(t, y) ↦ orderedFlowOf V t (f y)`, `t ∈ ℝᵏ`, where
 `TauCeti.orderedFlowOf V t = φ^(V 0)_(t 0) ∘ ⋯ ∘ φ^(V (k-1))_(t (k-1))` composes their flows. This
-file constructs such fields and shows that the family is a submersion near the times zero.
+file shows that the family is a submersion near the times zero.
 
 * **Spanning fields.** On a finite-dimensional Hausdorff boundaryless smooth manifold, for a
   compact set `K` inside an open set `U`, there are finitely many smooth vector fields vanishing
   outside one compact subset of `U` whose values at each point of `K` span its tangent space
-  (`TauCeti.exists_span_range_eq_top_of_isCompact`). Near a point `x`, the coordinate frame of the
-  chart at `x` cut off by a bump function (`TauCeti.bumpChartField`) spans, and finitely many such
-  charts cover `K`. The fields are complete
+  (`TauCeti.exists_span_range_eq_top_of_isCompact`, in
+  `TauCeti.Geometry.Manifold.VectorField.Chart.Spanning`). The fields are complete
   (`TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`), and their ordered flows are the
   identity outside the compact set (`TauCeti.orderedFlowOf_eq_self_of_forall_eq_zero`).
 * **The family of a map.** At `(0, z)` the derivative of the family in the times is
@@ -39,16 +37,17 @@ file constructs such fields and shows that the family is a submersion near the t
   submersion near the times zero over all of `f⁻¹(K)`
   (`TauCeti.exists_forall_eventually_isSubmersionAt_orderedFlowOf_comp`).
 
-For a disc `σ`, the family of discs `orderedFlowOf V t ∘ σ`, `t` near `0`, is a submersive family:
-averaging the pairings of a closed two-form with these discs against a density in `t` gives, by
-fibre integration, the pairing of the form with one fixed test form. This is how the integer
+For an open disc `σ` (a source with a boundaryless model), the family of discs
+`orderedFlowOf V t ∘ σ`, `t` near `0`, is therefore a submersive family. For a closed disc only
+the onto-derivative result `TauCeti.surjective_mfderiv_orderedFlowOf_comp` applies, since the
+submersion results need a boundaryless source. The intended downstream use, not proved here, is
+fibre integration: averaging the pairings of a closed two-form with these discs against a
+density in `t` gives the pairing of the form with one fixed test form. This is how the integer
 charges of discs stabilize along weakly converging sequences of curvature forms in Taubes's
 reconstruction of pseudoholomorphic curves from Seiberg–Witten solutions.
 
 ## Main results
 
-* `TauCeti.exists_span_range_eq_top_of_isCompact`: compactly supported smooth vector fields
-  spanning the tangent spaces along a compact set.
 * `TauCeti.surjective_mfderiv_orderedFlowOf_comp`: the flow family of a map has an onto derivative
   at the times zero over the points where the fields span.
 * `TauCeti.eventually_isSubmersionAt_orderedFlowOf_comp`: the flow family of a smooth map is a
@@ -76,72 +75,6 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-/-! ### Spanning vector fields -/
-
-section Spanning
-
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsManifold I ∞ M]
-
-/-- Near a point `x` of a neighbourhood `U`, the coordinate frame of the chart at `x`, cut off by
-a bump function, consists of smooth vector fields vanishing outside a compact subset of `U` whose
-values span the tangent space at every point near `x`. -/
-private theorem exists_span_range_eq_top_of_mem_nhds {U : Set M} {x : M} (hU : U ∈ 𝓝 x) :
-    ∃ (V : Fin (Module.finrank ℝ E) → (p : M) → TangentSpace I p) (C : Set M),
-      IsCompact C ∧ C ⊆ U ∧
-      (∀ i, ContMDiff I I.tangent ∞ fun p ↦ (⟨p, V i p⟩ : TangentBundle I M)) ∧
-      (∀ i, ∀ p ∉ C, V i p = 0) ∧
-      ∀ᶠ y in 𝓝 x, Submodule.span ℝ (range fun i ↦ V i y) = ⊤ := by
-  let e := extChartAt I x
-  obtain ⟨ρ, hρ, hCU⟩ :=
-    exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint hU
-  let b := Module.finBasis ℝ E
-  refine ⟨fun i ↦ bumpChartField x ρ (b i), e.symm '' Metric.closedBall (e x) ρ.rOut,
-    isCompact_extChartAt_symm_image_closedBall hρ, hCU,
-    fun i ↦ contMDiff_bumpChartField (b i) (n := ∞) (by simp) hρ,
-    fun i _ hp ↦ bumpChartField_eq_zero (b i) hp, ?_⟩
-  filter_upwards [extChartAt_source_mem_nhds (I := I) x,
-    (continuousAt_extChartAt x).preimage_mem_nhds (Metric.ball_mem_nhds (e x) ρ.rIn_pos)]
-    with y hys hyr
-  -- Write `y` as the image of its chart coordinate `p`, where the fields are the chart frame.
-  obtain ⟨p, hp, hpt, rfl⟩ : ∃ p ∈ Metric.ball (e x) ρ.rIn, p ∈ e.target ∧ y = e.symm p :=
-    ⟨e y, hyr, e.map_source hys, (e.left_inv hys).symm⟩
-  -- The derivative of the inverse chart is invertible and carries the basis `b` to the fields.
-  obtain ⟨L, hL⟩ := isInvertible_mfderivWithin_extChartAt_symm (I := I) hpt
-  refine Eq.trans ?_ (b.map (L.toLinearEquiv : E ≃ₗ[ℝ] TangentSpace I (e.symm p))).span_eq
-  congr 2
-  funext i
-  rw [bumpChartField_extChartAt_symm_of_mem_ball (b i) hρ hp, ← hL]
-  -- `Module.Basis.map_apply` does not rewrite here: the basis lives in `E`, the equivalence
-  -- starts from the tangent space `TangentSpace 𝓘(ℝ, E) p`, which is `E` only by definition.
-  exact (Module.Basis.map_apply b _ i).symm
-
-/-- **Spanning vector fields along a compact set.** On a finite-dimensional Hausdorff boundaryless
-smooth manifold, for a compact set `K` inside an open set `U`, there are finitely many smooth vector
-fields, all vanishing outside one compact subset of `U`, whose values span the tangent space at
-every point of `K`. -/
-theorem exists_span_range_eq_top_of_isCompact {K U : Set M} (hK : IsCompact K) (hU : IsOpen U)
-    (hKU : K ⊆ U) :
-    ∃ (k : ℕ) (V : Fin k → (p : M) → TangentSpace I p) (C : Set M),
-      IsCompact C ∧ C ⊆ U ∧
-      (∀ i, ContMDiff I I.tangent ∞ fun p ↦ (⟨p, V i p⟩ : TangentBundle I M)) ∧
-      (∀ i, ∀ p ∉ C, V i p = 0) ∧
-      ∀ x ∈ K, Submodule.span ℝ (range fun i ↦ V i x) = ⊤ := by
-  choose V C hC hCU hV hVC hspan using fun x (hx : x ∈ K) ↦
-    exists_span_range_eq_top_of_mem_nhds (I := I) (hU.mem_nhds (hKU hx))
-  obtain ⟨t, ht⟩ := hK.elim_nhds_subcover' _ hspan
-  -- Collect the chart frames of the finitely many points of `t`, indexed by `Fin k`.
-  let σ := (Fintype.equivFin (t × Fin (Module.finrank ℝ E))).symm
-  refine ⟨_, fun i ↦ V _ (σ i).1.val.property (σ i).2, ⋃ j ∈ t, C _ j.property,
-    t.isCompact_biUnion fun j _ ↦ hC _ j.property, iUnion₂_subset fun j _ ↦ hCU _ j.property,
-    fun i ↦ hV _ _ _, fun i p hp ↦ hVC _ _ _ p fun h ↦
-      hp (mem_iUnion₂.2 ⟨(σ i).1.val, (σ i).1.property, h⟩), fun x hx ↦ ?_⟩
-  obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (ht hx)
-  refine eq_top_mono (Submodule.span_mono ?_) hxj
-  rintro _ ⟨m, rfl⟩
-  exact ⟨σ.symm ⟨⟨j, hj⟩, m⟩, by simp only [Equiv.apply_symm_apply]⟩
-
-end Spanning
 
 /-! ### Flow families of maps -/
 
