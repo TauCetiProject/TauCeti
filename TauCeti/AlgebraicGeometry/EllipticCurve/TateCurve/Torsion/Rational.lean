@@ -42,6 +42,8 @@ theorem exists_isPrimitiveRoot_periodQuotientConstants_three (q : (CyclotomicFie
     (hq : (q : (CyclotomicField 3 ℚ)⸨X⸩).order ≠ 0) :
     ∃ ζ : (CyclotomicField 3 ℚ)ˣ, (ζ : CyclotomicField 3 ℚ) ^ 2 + ζ + 1 = 0 ∧
       IsPrimitiveRoot (periodQuotientConstants q ζ) 3 := by
+  -- The cyclotomic extension instance uses the splitting-field algebra on ℚ, while
+  -- typeclass search can select the rational scalar structure DivisionRing.toRatAlgebra.
   let := CyclotomicField.algebra 3 ℚ
   have hζ := IsCyclotomicExtension.zeta_spec 3 ℚ (CyclotomicField 3 ℚ)
   refine ⟨(hζ.isUnit (by decide)).unit, ?_,

@@ -23,7 +23,7 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsIntegrallyClos
 
 /-- If `R` is integrally closed in `S`, quotienting `Sˣ` by powers of `q` preserves distinct
 base-ring units exactly when `q` is trivial or does not come from a unit of `R`. -/
-theorem injective_mk_comp_units_map_iff (q : Sˣ) :
+theorem mk_comp_map_injective_iff (q : Sˣ) :
     Function.Injective ((QuotientGroup.mk' (Subgroup.zpowers q)).comp
       (Units.map (algebraMap R S : R →* S))) ↔
       q = 1 ∨ q ∉ (Units.map (algebraMap R S : R →* S)).range := by

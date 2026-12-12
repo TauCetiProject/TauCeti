@@ -47,7 +47,7 @@ exactly when the period is trivial or nonconstant. -/
 theorem periodQuotientConstants_injective_iff (q : R⸨X⸩ˣ) :
     Function.Injective q.periodQuotientConstants ↔
       q = 1 ∨ q ∉ (Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩)).range :=
-  q.injective_mk_comp_units_map_iff
+  q.mk_comp_map_injective_iff
 
 /-- A period of nonzero order preserves all constant units in the quotient. -/
 theorem periodQuotientConstants_injective (q : R⸨X⸩ˣ) (hq : (q : R⸨X⸩).order ≠ 0) :
@@ -56,7 +56,8 @@ theorem periodQuotientConstants_injective (q : R⸨X⸩ˣ) (hq : (q : R⸨X⸩).
   rintro ⟨c, rfl⟩
   apply hq
   simp only [Units.coe_map, MonoidHom.coe_ofClass]
-  rw [TauCeti.LaurentSeries.algebraMap_apply_eq_C, HahnSeries.order_C]
+  simp only [TauCeti.LaurentSeries.algebraMap_eq_C_comp, RingHom.comp_apply,
+    Algebra.algebraMap_self_apply, HahnSeries.order_C]
 
 end Injectivity
 
@@ -76,14 +77,11 @@ private theorem exists_const_mul_zpow_of_mk_pow_eq_one (q u : R⸨X⸩ˣ) (n : �
   simp only [TauCeti.LaurentSeries.unitOrderHom_apply, toAdd_ofAdd] at ho
   obtain ⟨b, rfl⟩ := hq.dvd_of_dvd_mul_right ⟨_, ho⟩
   have hb : (q ^ b) ^ n = u ^ n := by simpa only [zpow_mul', zpow_natCast] using ha
-  let η : rootsOfUnity n R⸨X⸩ :=
-    ⟨u / q ^ b, (mem_rootsOfUnity _ _).mpr (by rw [div_pow, hb, div_self'])⟩
-  let ζ := (TauCeti.rootsOfUnityMulEquiv R R⸨X⸩ n).symm η
-  have hζ : Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) (ζ : Rˣ) = u / q ^ b := by
-    apply Units.ext
-    have he := TauCeti.algebraMap_rootsOfUnityMulEquiv_symm_apply R R⸨X⸩ n η
-    simpa only [Units.coe_map, MonoidHom.coe_ofClass, ζ, η] using he
-  exact ⟨ζ, b, hζ ▸ div_mul_cancel u (q ^ b)⟩
+  have hroot : (u / q ^ b) ^ n = 1 := by rw [div_pow, hb, div_self']
+  obtain ⟨ζ, hζ⟩ := TauCeti.exists_rootsOfUnity_algebraMap_eq (R := R)
+    (w := ((u / q ^ b : R⸨X⸩ˣ) : R⸨X⸩)) (by simpa using congrArg Units.val hroot)
+  have hu : Units.map (algebraMap R R⸨X⸩ : R →* R⸨X⸩) (ζ : Rˣ) = u / q ^ b := Units.ext hζ
+  exact ⟨ζ, b, hu ▸ div_mul_cancel u (q ^ b)⟩
 
 /-- If the order of the period is coprime to `n`, a quotient class is killed by `n` exactly when
 it has a unique representative among the constant `n`-th roots of unity. -/

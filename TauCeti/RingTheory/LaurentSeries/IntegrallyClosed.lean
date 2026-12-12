@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 /-!
 # Constants are integrally closed in Laurent series
@@ -49,27 +47,21 @@ instance isIntegrallyClosedIn (R : Type*) [CommRing R] [IsDomain R] :
   have hφ : (algebraMap K K⸨X⸩).comp ι = φ.comp (algebraMap R R⸨X⸩) := by
     apply RingHom.ext
     intro r
-    simp only [RingHom.comp_apply, algebraMap_apply_eq_C, φ, mapRingHom_apply, map_C]
+    simp only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
+      φ, mapRingHom_apply, map_C]
   refine isIntegrallyClosedIn_iff.mpr ⟨?_, fun {f} hf ↦ ?_⟩
   · intro a b h
-    exact C_injective (Γ := ℤ) (by simpa only [algebraMap_apply_eq_C] using h)
+    apply C_injective (Γ := ℤ)
+    simpa only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply] using h
   obtain ⟨a, ha⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp (hf.map_of_comp_eq ι φ hφ)
   have ha₀ : a = ι (f.coeff 0) := by
-    simpa only [algebraMap_apply_eq_C, C_apply, coeff_single_same, φ, coeff_mapRingHom] using
+    simpa only [algebraMap_eq_C_comp, RingHom.comp_apply, Algebra.algebraMap_self_apply,
+      C_apply, coeff_single_same, φ, coeff_mapRingHom] using
       congrArg (fun s : K⸨X⸩ ↦ s.coeff 0) ha
   refine ⟨f.coeff 0, mapRingHom_injective (IsFractionRing.injective R K) ?_⟩
   calc
     φ (algebraMap R R⸨X⸩ (f.coeff 0)) = algebraMap K K⸨X⸩ (ι (f.coeff 0)) :=
       DFunLike.congr_fun hφ.symm _
     _ = φ f := ha₀ ▸ ha
-
-/-- If `R` is integrally closed in `R⸨X⸩`, each `d`-th root of unity in `R⸨X⸩` is the image
-of a `d`-th root of unity in `R`. In particular this applies to every integral domain. -/
-theorem exists_rootsOfUnity_algebraMap_eq {R : Type*} [CommRing R]
-    [IsIntegrallyClosedIn R R⸨X⸩] {d : ℕ} [NeZero d] {w : R⸨X⸩} (hw : w ^ d = 1) :
-    ∃ η : rootsOfUnity d R, algebraMap R R⸨X⸩ ((η : Rˣ) : R) = w := by
-  let x := rootsOfUnity.mkOfPowEq w hw
-  refine ⟨(TauCeti.rootsOfUnityMulEquiv R R⸨X⸩ d).symm x, ?_⟩
-  rw [TauCeti.algebraMap_rootsOfUnityMulEquiv_symm_apply, rootsOfUnity.coe_mkOfPowEq]
 
 end TauCeti.LaurentSeries
