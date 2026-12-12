@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -41,6 +42,11 @@ by
 Since `v` oscillates by at most `∫ s in (a, b), ‖u' s‖` on `[a, b]`, Hölder's inequality gives the
 Poincaré–Wirtinger inequality `‖u - ⨍ s in (a, b), u s‖_{Lᵖ(a, b)} ≤ (b - a) ‖u'‖_{Lᵖ(a, b)}`
 for `1 ≤ p ≤ ∞` and complete `F`.
+
+The squared-norm identity is an inner-product-space analogue of the scalar identity
+`integral_mul_eq_half_sq_sub` in PDEAtlas (https://github.com/lean-dojo/PDEAtlas), commit
+`69b65dd`, `PDE/Spaces/Sobolev/Calculus/Slicing/WeakQuadraticFTC.lean` (Apache-2.0).
+Here it follows from the chain rule on the interval; no global weak derivative is assumed.
 
 This is the theory of the vector-valued Sobolev space `W^{1,1}(a, b; F)`. It is the analytic
 input for evolution equations, whose solutions are functions of time `t ∈ (0, T)` with values in a
@@ -457,6 +463,19 @@ private theorem HasWeakLineDerivOn.ae_hasDerivAt_of_integrableOn
   filter_upwards [Ioo_mem_nhds htI.1 htI.2] with s hs
   rw [h.integral_eq_sub hu' hv hae (left_mem_Icc.2 hab) (Ioo_subset_Icc_self hs)]
   exact (add_sub_cancel _ _).symm
+
+open scoped InnerProductSpace in
+/-- The energy identity on an interval: the increment of the squared norm of a continuous
+representative is the integral of twice its inner product with its weak derivative. -/
+theorem HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_integral {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] {u u' v : ℝ → G}
+    (h : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ u u' 1)
+    (hu' : IntegrableOn u' (Ioo a b)) (hv : ContinuousOn v (Icc a b))
+    (hae : u =ᵐ[volume.restrict (Ioo a b)] v) (hab : a ≤ b) :
+    ‖v b‖ ^ 2 - ‖v a‖ ^ 2 = ∫ t in a..b, 2 * ⟪v t, u' t⟫_ℝ := by
+  have hac := h.absolutelyContinuousOnInterval hu' hv hae hab
+  simpa [fderiv_norm_sq_apply] using (hac.integral_fderiv_apply_eq_sub
+    (h.ae_hasDerivAt_of_integrableOn hu' hv hae hab) (contDiff_norm_sq ℝ)).symm
 
 /-- The classical derivative of a Sobolev representative continuous on the open interval agrees
 almost everywhere in the interval with its weak derivative. -/
