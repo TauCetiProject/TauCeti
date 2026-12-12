@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Holder.FaaDiBruno
-import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp
+import TauCeti.Geometry.Manifold.ContMDiff.Holder.Comp.Basic
 
 /-!
 # Composition of `C^{k,α}` maps between manifolds
