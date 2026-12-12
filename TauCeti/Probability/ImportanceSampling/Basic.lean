@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Decomposition.SingularPart
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
@@ -147,12 +147,26 @@ theorem integral_withDensity_rnDeriv_eq_integral_mul_isWeight [SigmaFinite p] :
     (Measure.rnDeriv_lt_top p q)]
   simp_rw [smul_eq_mul, isWeight_def, mul_comm (f _)]
 
+open MeasureTheory.Measure in
+open scoped ENNReal in
+/-- An integrable target observable gives an integrable weighted proposal observable. -/
+theorem integrable_isWeight_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : α → E} (hf : Integrable f p) : Integrable (fun x ↦ isWeight p q x • f x) q := by
+  have hm := (Measure.measurable_rnDeriv p q).ennreal_toNNReal
+  have hle : (fun x ↦ ((p.rnDeriv q x).toNNReal : ℝ≥0∞)) ≤ᵐ[q] p.rnDeriv q := by
+    filter_upwards with x
+    by_cases h : p.rnDeriv q x = ⊤
+    · simp [h]
+    · exact (ENNReal.coe_toNNReal h).le
+  simpa only [isWeight_def, ENNReal.coe_toNNReal_eq_toReal] using
+    (integrable_withDensity_iff_integrable_coe_smul hm).mp
+      (hf.mono_measure ((withDensity_mono hle).trans (Measure.withDensity_rnDeriv_le p q)))
+
 /-- If `f` is integrable for the target `p`, the weighted integrand `f w` is integrable for the
 proposal `q`. No support condition is needed. -/
-theorem integrable_mul_isWeight [SigmaFinite p] (hf : Integrable f p) :
-    Integrable (fun x ↦ f x * isWeight p q x) q :=
-  integrable_withDensity_rnDeriv_iff_integrable_mul_isWeight.1
-    (hf.mono_measure (Measure.withDensity_rnDeriv_le p q))
+theorem integrable_mul_isWeight (hf : Integrable f p) :
+    Integrable (fun x ↦ f x * isWeight p q x) q := by
+  simpa only [smul_eq_mul, mul_comm (f _)] using integrable_isWeight_smul (q := q) hf
 
 /-- For a finite target `p`, the importance weight is integrable for the proposal `q`. -/
 @[fun_prop]
@@ -168,7 +182,7 @@ theorem setIntegral_isWeight_le [SigmaFinite p] {s : Set α} (hs : p s ≠ ⊤) 
 
 /-- If `f` is integrable for the target `p`, the importance sampling estimate from samples of law
 `q` is integrable. -/
-theorem integrable_isEstimator [SigmaFinite p] {P : Measure Ω} {X : ℕ → Ω → α}
+theorem integrable_isEstimator {P : Measure Ω} {X : ℕ → Ω → α}
     (hX : ∀ i, HasLaw (X i) q P) (hf : Integrable f p) (n : ℕ) :
     Integrable (isEstimator p q f X n) P := by
   have hfw := integrable_mul_isWeight (q := q) hf
@@ -205,16 +219,8 @@ misses exactly the part of `p` that `q` cannot see. Only a Lebesgue decompositio
 of `f` for `p` are needed; the density need not be finite almost everywhere. -/
 theorem integral_mul_isWeight [p.HaveLebesgueDecomposition q] (hf : Integrable f p) :
     ∫ x, f x * isWeight p q x ∂q = ∫ x, f x ∂p - ∫ x, f x ∂p.singularPart q := by
-  have hd : Integrable f (q.withDensity (p.rnDeriv q)) :=
-    hf.mono_measure (Measure.withDensity_rnDeriv_le p q)
-  have hw : (∫ x, f x ∂q.withDensity (p.rnDeriv q)) = ∫ x, f x * isWeight p q x ∂q := by
-    rw [hd.integral_withDensity_eq_integral_toReal_smul (p.measurable_rnDeriv q).aemeasurable]
-    simp only [smul_eq_mul, isWeight_def, mul_comm (f _)]
-  have hs : (∫ x, f x ∂p) =
-      (∫ x, f x ∂q.withDensity (p.rnDeriv q)) + ∫ x, f x ∂p.singularPart q := by
-    have h := integral_add_measure hd (hf.mono_measure (Measure.singularPart_le p q))
-    rwa [p.rnDeriv_add_singularPart q] at h
-  rw [hs, hw, add_sub_cancel_right]
+  simpa only [smul_eq_mul, isWeight_def, mul_comm (f _)] using
+    Measure.integral_rnDeriv_smul_eq_sub_integral_singularPart (q := q) hf
 
 /-- Under the support condition `p.withDensity (‖f ·‖ₑ) ≪ q`, the weighted integrand `f w` is
 integrable for the proposal `q` exactly when `f` is integrable for the target `p`. -/
@@ -239,7 +245,7 @@ theorem integral_mul_isWeight_of_withDensity_absolutelyContinuous
 /-- **Unbiasedness of importance sampling.** Under the support condition, the importance sampling
 estimate from `n ≥ 1` samples of law `q` has mean `∫ f dp`. The samples need not be
 independent. -/
-theorem integral_isEstimator [SigmaFinite p] [p.HaveLebesgueDecomposition q] {P : Measure Ω}
+theorem integral_isEstimator [p.HaveLebesgueDecomposition q] {P : Measure Ω}
     {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P) (hf : Integrable f p)
     (hfq : p.withDensity (‖f ·‖ₑ) ≪ q) {n : ℕ} (hn : n ≠ 0) :
     ∫ ω, isEstimator p q f X n ω ∂P = ∫ x, f x ∂p := by

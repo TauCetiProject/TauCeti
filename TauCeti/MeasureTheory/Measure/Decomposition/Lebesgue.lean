@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.EReal.Operations
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
-# The Radon–Nikodym derivative on null sets and at atoms
+# Radon–Nikodym derivatives, atoms, and Bochner integrals
 
 On a `μ`-null set `s`, the Radon–Nikodym derivative `μ.rnDeriv ν` vanishes `ν`-almost everywhere
 (`MeasureTheory.Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero`): its integral over `s` is
@@ -24,6 +25,9 @@ exactly when one of `dμ/dξ` and `dν/dξ` vanishes `ξ`-almost everywhere
 measurable set `Z` and reals `ε`, `L`, it follows that `(ε * L)⁺ * μ Z` is the integral over `Z` of
 the positive part of `ε * L * μ.rnDeriv ν`
 (`MeasureTheory.Measure.toENNReal_mul_measure_eq_setLIntegral_ofReal_mul_rnDeriv`).
+
+For an integrable vector-valued observable, weighting by the real derivative recovers the
+target integral minus its singular contribution.
 
 For a vector field `η` of norm one `μ`-almost everywhere and σ-finite `μ`, the first fact gives
 `‖(dμ/dν).toReal • η‖ₑ = dμ/dν` `ν`-almost everywhere
@@ -220,3 +224,19 @@ theorem rnDeriv_eq_measure_singleton_div [μ.HaveLebesgueDecomposition ν] (hx :
 end Measure
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The expected weighted observable misses precisely the integral over the singular part. -/
+theorem integral_rnDeriv_smul_eq_sub_integral_singularPart {p q : Measure α}
+    [p.HaveLebesgueDecomposition q] {f : α → E} (hf : Integrable f p) :
+    ∫ x, (p.rnDeriv q x).toReal • f x ∂q = (∫ x, f x ∂p) - ∫ x, f x ∂p.singularPart q := by
+  have hd := hf.mono_measure (withDensity_rnDeriv_le p q)
+  rw [← hd.integral_withDensity_eq_integral_toReal_smul (measurable_rnDeriv p q).aemeasurable]
+  apply eq_sub_of_add_eq
+  rw [← integral_add_measure hd
+    (hf.mono_measure (singularPart_le p q)), rnDeriv_add_singularPart]
+
+end MeasureTheory.Measure
