@@ -24,6 +24,8 @@ augmentations of integer-graded algebras and the grading of coefficients in degr
 * `TauCeti.instGradedAlgebraTrivialGrading`: the trivial grading of an algebra is a graded algebra.
 * `TauCeti.isHomogeneous_algebraLinearMap`: `Algebra.linearMap R A` is homogeneous of degree `0`
   from `trivialGrading R R` to `𝒜` whenever `[SetLike.GradedOne 𝒜]`.
+* `TauCeti.algebraMap_mem_of_mem_trivialGrading`: `algebraMap R A` sends each piece of
+  `trivialGrading R R` into the piece of `𝒜` of the same degree.
 -/
 
 public section
@@ -57,5 +59,14 @@ theorem isHomogeneous_algebraLinearMap {R A σ : Type*} [CommSemiring R] [Semiri
     · rw [add_zero, Algebra.linearMap_apply, Algebra.algebraMap_eq_smul_one]
       exact SMulMemClass.smul_mem r (SetLike.one_mem_graded 𝒜)
     · simp
+
+/-- The algebra map sends the degree-`i` piece of the trivially graded base ring
+`trivialGrading R R` into `𝒜 i`. This is the compatibility hypothesis for extending scalars
+from `trivialGrading R R` to `𝒜`. -/
+theorem algebraMap_mem_of_mem_trivialGrading {R A σ : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [SetLike σ A] [ZeroMemClass σ A] [SMulMemClass σ R A] (𝒜 : ℤ → σ)
+    [SetLike.GradedOne 𝒜] ⦃i : ℤ⦄ ⦃r : R⦄ (hr : r ∈ trivialGrading R R i) :
+    algebraMap R A r ∈ 𝒜 i := by
+  simpa using (isHomogeneous_algebraLinearMap 𝒜).map_mem hr
 
 end TauCeti

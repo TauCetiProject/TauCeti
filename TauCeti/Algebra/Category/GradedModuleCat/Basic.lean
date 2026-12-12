@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Module.GradedModule.Shift
+public import TauCeti.RingTheory.GradedAlgebra.Trivial
 
 /-!
 # The category of graded modules
@@ -31,6 +32,8 @@ graded algebras are formed in this category with this shift.
 ## Main definitions
 
 * `TauCeti.GradedModuleCat 𝒜`: the category of graded `𝒜`-modules.
+* `TauCeti.GradedModuleCat.ofInternalGrading`: an internally graded module over the trivially
+  graded coefficient ring.
 * `TauCeti.GradedModuleCat.ofHom`: the morphism given by an `A`-linear map of degree zero.
 * `TauCeti.GradedModuleCat.isoMk`: the isomorphism given by an `A`-linear equivalence which
   preserves and reflects degrees.
@@ -80,6 +83,12 @@ variable {𝒜}
 
 instance : CoeSort (GradedModuleCat.{v} 𝒜) (Type v) :=
   ⟨GradedModuleCat.carrier⟩
+
+/-- A module with an integer grading, as a graded module over the trivially graded
+coefficient ring. -/
+abbrev ofInternalGrading {Q : Type v} [AddCommGroup Q] [Module k Q]
+    (H : InternalGrading k Q ℤ) : GradedModuleCat.{v} (trivialGrading k k) :=
+  { carrier := Q, grading := H }
 
 /-- When the coefficient algebra is the base ring itself, its action on a graded
 module agrees with the carried base-ring action. -/
