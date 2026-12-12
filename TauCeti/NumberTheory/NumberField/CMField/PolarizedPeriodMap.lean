@@ -96,6 +96,7 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `#T · Λ_T ⊆ Λ_0`.
 * `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff`: for `m ≠ 0`, `u` lies
   over the `m`-torsion iff `m u ∈ Λ_0`; e.g. `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.scalarAction_mem_latticeOver_rTorsion`: `c Λ_{T[r]} ⊆ Λ_{T[r]}`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_left`: `E_B (c u, w) = E_B (u, conj c w)`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_rescaledBeta_add_eq_self`:
   `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`.
@@ -547,6 +548,13 @@ variable (x) in
 theorem scalarAction_mem_periodLattice (c : 𝓞 E) {u : V} (hu : u ∈ x.periodLattice) :
     x.scalarAction (algebraMap (𝓞 E) E c) u ∈ x.periodLattice :=
   x.scalarAction_mem_latticeOver c (fun s hs ↦ by simp [AddSubgroup.mem_bot.mp hs]) hu
+
+/-- Multiplication by `c ∈ 𝓞_E` maps `Λ_{T[r]}` into itself, as `T[r]` is an `𝓞_E`-submodule. -/
+theorem scalarAction_mem_latticeOver_rTorsion (c : 𝓞 E) {u : V}
+    (hu : u ∈ x.latticeOver D.rTorsion) :
+    x.scalarAction (algebraMap (𝓞 E) E c) u ∈ x.latticeOver D.rTorsion := by
+  rw [mem_latticeOver_rTorsion_iff, ← map_nsmul]
+  exact x.scalarAction_mem_periodLattice c (mem_latticeOver_rTorsion_iff.mp hu)
 
 variable (x) in
 /-- Multiplication by `β₁ = #T β - ⌊#T / 2⌋` is `u ↦ β (#T u) - ⌊#T / 2⌋ u`. -/

@@ -205,6 +205,13 @@ theorem mem_coarsenGrading_iff {x : M} {k : κ} :
     · rw [hx i hi]
       exact zero_mem _
 
+/-- An element lies in the piece `ℳ i` exactly when its homogeneous components of every other
+degree vanish. -/
+theorem mem_iff_forall_ne_decompose_eq_zero {x : M} {i : ι} :
+    x ∈ ℳ i ↔ ∀ j, j ≠ i → (decompose ℳ x j : M) = 0 := by
+  conv_lhs => rw [← coarsenGrading_id ℳ]
+  exact mem_coarsenGrading_iff ℳ id
+
 omit [DecidableEq ι] [Decomposition ℳ] in
 private def coarsenGradingToSubmodule (k : κ) :
     (⨁ i : {i : ι // f i = k}, ℳ i.val) →ₗ[R] coarsenGrading ℳ f k :=
