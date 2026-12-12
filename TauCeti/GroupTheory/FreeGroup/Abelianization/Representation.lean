@@ -171,7 +171,7 @@ theorem lift_comp_mulAut {R : Type*} [Ring R] (v : ι → R) (γ : MulAut (_root
 elsewhere. -/
 @[simp]
 theorem autToGL_invertAut (i : ι) :
-    autToGL (invertAut i) = diagGL (Function.update 1 i (-1)) := by
+    autToGL (invertAut i) = GeneralLinearGroup.diagonal (Function.update 1 i (-1)) := by
   ext a b
   by_cases hb : b = i
   · subst hb
