@@ -34,9 +34,9 @@ This file proves the basic properties of the kernel that this use relies on.
   of Lebesgue measure to `(-π, π]`, divided by `2π`. Hence every finite matrix `[K(xᵢ, xⱼ)]` is
   positive semidefinite.
 * Its quadratic form is that of the Fourier projection onto the band `|ξ| ≤ 1/2`: for integrable
-  `f`, `∫∫ conj (f x) K(x, y) f y dy dx = ∫_{-1/2}^{1/2} |𝓕 f ξ|² dξ`. With Plancherel's theorem
-  this lies between `0` and `∫ |f|²` when `f` is also square integrable, so the integral operator
-  of `K` is a positive contraction on `L¹ ∩ L²`.
+  `f`, `∫∫ conj (f x) K(x, y) f y dy dx = ∫_{-1/2}^{1/2} |𝓕 f ξ|² dξ`. So this quadratic form
+  is real and nonnegative, and with Plancherel's theorem it is at most `∫ |f|²` when `f` is also
+  square integrable.
 * Its pair correlation function is `1 - K(x, y)²`, which tends to `0` as `y → x`: the points of
   the sine process repel each other.
 
@@ -272,8 +272,8 @@ theorem integral_conj_mul_integral_sineKernel_mul_nonneg {f : ℝ → ℂ} (hf :
   rw [integral_conj_mul_integral_sineKernel_mul hf, integral_complex_ofReal, zero_le_real]
   exact setIntegral_nonneg measurableSet_Ioc fun ξ _ ↦ by positivity
 
-/-- **The sine kernel is a contraction**: for `f` integrable and square integrable,
-`∫∫ conj (f x) K(x, y) f y dy dx ≤ ∫ |f|²`. By
+/-- **The sine kernel's quadratic form is bounded by the `L²` norm**: for `f` integrable and
+square integrable, `∫∫ conj (f x) K(x, y) f y dy dx ≤ ∫ |f|²`. By
 `TauCeti.integral_conj_mul_integral_sineKernel_mul` the left side is the part of `∫ |𝓕 f|²` on the
 band `|ξ| ≤ 1/2`, and the bound is Plancherel's theorem. -/
 theorem integral_conj_mul_integral_sineKernel_mul_le {f : ℝ → ℂ} (hf : Integrable f)

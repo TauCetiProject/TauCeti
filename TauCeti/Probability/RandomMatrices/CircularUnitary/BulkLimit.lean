@@ -168,9 +168,6 @@ theorem tendsto_pairCorrelation_cueKernel (x y : ℝ) :
     Tendsto (fun n : ℕ ↦
         pairCorrelation (cueKernel n) (2 * Real.pi * x / n) (2 * Real.pi * y / n))
       atTop (𝓝 (pairCorrelation sineKernel x y)) := by
-  have hre (n : ℕ) (ξ : ℝ) : RCLike.re (cueKernel n ξ ξ) = n / (2 * Real.pi) := by
-    have hcast : (n : ℂ) / (2 * Real.pi) = ((n / (2 * Real.pi) : ℝ) : ℂ) := by push_cast; ring
-    rw [cueKernel_self, hcast, RCLike.re_to_complex, ofReal_re]
   have heq : (fun n : ℕ ↦ 1 - ‖(2 * Real.pi / n : ℂ) *
       cueKernel n (2 * Real.pi * x / n) (2 * Real.pi * y / n)‖ ^ 2) =ᶠ[atTop]
       fun n : ℕ ↦ pairCorrelation (cueKernel n) (2 * Real.pi * x / n) (2 * Real.pi * y / n) := by
@@ -179,7 +176,7 @@ theorem tendsto_pairCorrelation_cueKernel (x y : ℝ) :
     have hcast : (2 * Real.pi / n : ℂ) = ((2 * Real.pi / n : ℝ) : ℂ) := by push_cast; ring
     have hscale : ‖(2 * Real.pi / n : ℂ)‖ = 2 * Real.pi / n := by
       rw [hcast, norm_real, Real.norm_of_nonneg (by positivity)]
-    rw [pairCorrelation_def, hre, hre, norm_mul, mul_pow, hscale]
+    rw [pairCorrelation_def, re_cueKernel_self, re_cueKernel_self, norm_mul, mul_pow, hscale]
     field_simp
   have hlim : ‖exp ((Real.pi * (x - y) : ℝ) * I) * (sineKernel x y : ℂ)‖ ^ 2 =
       sineKernel x y ^ 2 := by

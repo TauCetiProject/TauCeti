@@ -41,8 +41,8 @@ Weyl's integration formula, which is cited from Anderson–Guionnet–Zeitouni a
 
 * `TauCeti.Probability.integral_cueFunction_mul_conj`: the functions `φₖ` are orthonormal
   for Lebesgue measure on `[0, 2π)`.
-* `TauCeti.Probability.cueKernel_eq_sum`, `TauCeti.Probability.cueKernel_self`: the explicit
-  kernel and its diagonal value `n / (2π)`.
+* `TauCeti.Probability.cueKernel_eq_sum`, `TauCeti.Probability.cueKernel_self`,
+  `TauCeti.Probability.re_cueKernel_self`: the explicit kernel and its diagonal value `n / (2π)`.
 * `TauCeti.Probability.cueKernel_mul_exp_sub_one` and `TauCeti.Probability.norm_cueKernel`: the
   Dirichlet closed form.
 * `TauCeti.Probability.pairCorrelation_cueKernel`: the pair correlation function.
@@ -227,6 +227,12 @@ theorem conj_cueKernel (n : ℕ) (θ ψ : ℝ) : conj (cueKernel n θ ψ) = cueK
 theorem cueKernel_self (n : ℕ) (θ : ℝ) : cueKernel n θ θ = n / (2 * Real.pi) := by
   simp [cueKernel_eq_sum, div_eq_inv_mul]
 
+/-- The real part of the CUE kernel's diagonal is the density `n / (2π)`, the form in which the
+diagonal enters `TauCeti.Probability.pairCorrelation`. -/
+theorem re_cueKernel_self (n : ℕ) (θ : ℝ) : RCLike.re (cueKernel n θ θ) = n / (2 * Real.pi) := by
+  have hcast : (n : ℂ) / (2 * Real.pi) = ((n / (2 * Real.pi) : ℝ) : ℂ) := by push_cast; ring
+  rw [cueKernel_self, hcast, RCLike.re_to_complex, ofReal_re]
+
 /-- Every finite evaluation matrix of the CUE kernel is positive semidefinite. -/
 theorem posSemidef_cueKernel {ι : Type*} (n : ℕ) (θ : ι → ℝ) :
     (Matrix.of fun i j ↦ cueKernel n (θ i) (θ j)).PosSemidef := by
@@ -266,12 +272,9 @@ definition of `TauCeti.Probability.pairCorrelation` and on the right-hand side).
 theorem pairCorrelation_cueKernel {θ ψ : ℝ} (h : Real.sin ((θ - ψ) / 2) ≠ 0) :
     pairCorrelation (cueKernel n) θ ψ =
       1 - (Real.sin (n * (θ - ψ) / 2) / (n * Real.sin ((θ - ψ) / 2))) ^ 2 := by
-  have hre (ξ : ℝ) : RCLike.re (cueKernel n ξ ξ) = n / (2 * Real.pi) := by
-    rw [cueKernel_self, show (n : ℂ) / (2 * Real.pi) = ((n / (2 * Real.pi) : ℝ) : ℂ) by
-      push_cast; ring, RCLike.re_to_complex, ofReal_re]
   rcases eq_or_ne n 0 with rfl | hn
   · simp [pairCorrelation_def]
-  rw [pairCorrelation_def, norm_cueKernel n h, hre, hre]
+  rw [pairCorrelation_def, norm_cueKernel n h, re_cueKernel_self, re_cueKernel_self]
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
   have hπ : Real.pi ≠ 0 := Real.pi_ne_zero
   rw [div_pow, mul_pow, sq_abs, sq_abs, div_pow, mul_pow]
