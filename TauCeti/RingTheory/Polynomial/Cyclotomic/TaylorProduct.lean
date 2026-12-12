@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IsAdjoinRoot
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.LinearAlgebra.Submodule.CompleteFiltration
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -39,9 +40,11 @@ the reduced coordinates of weight less than `N`; it is surjective, and its kerne
 The product is the inverse limit of its finite Taylor quotients `TaylorProduct R ⧸ P_{R,N}`: two
 collections have the same class modulo `P_{R,N}` exactly when their coefficients of weight less
 than `N` agree, so the coefficient of weight `m (k + 1)` is retained from precision
-`m (k + 1) + 1` on. A family of classes, compatible under the reductions, therefore comes from a
-unique collection, `TauCeti.TaylorProduct.ofCompatible`, whose coefficient of weight `m (k + 1)`
-is read off at that first precision.
+`m (k + 1) + 1` on. The filtration is therefore complete and separated: in a sequence whose
+consecutive terms agree modulo deeper and deeper `P_{R,N}`, each coefficient is eventually
+constant, and these eventual coefficients form the limit. By
+`TauCeti.IsCompleteFiltration.toLimQuotients_bijective`, a family of classes compatible under the
+reductions comes from a unique collection.
 
 ## Main definitions
 
@@ -51,8 +54,6 @@ is read off at that first precision.
 * `TauCeti.TaylorProduct.weightIdeal R N`: the weighted Taylor filtration `P_{R,N}`.
 * `TauCeti.TaylorProduct.jetIndex N`, `TauCeti.TaylorProduct.jet N`: the index set and the vector
   of jet coordinates at precision `N`.
-* `TauCeti.TaylorProduct.ofCompatible y`: the collection reconstructed from a family of classes
-  `y N` modulo `P_{R,N}`.
 
 ## Main results
 
@@ -82,10 +83,8 @@ is read off at that first precision.
   finitely many, also as a type, cut out exactly `P_{R,N}`, and take every value.
 * `TauCeti.TaylorProduct.mk_eq_mk_iff_coeff_eq`: the class modulo `P_{R,N}` records exactly the
   coefficients of weight less than `N`.
-* `TauCeti.TaylorProduct.existsUnique_mk_eq_of_compatible`: compatible classes modulo the
-  `P_{R,N}` come from a unique collection; `TauCeti.TaylorProduct.coeff_ofCompatible`,
-  `TauCeti.TaylorProduct.mk_ofCompatible`, `TauCeti.TaylorProduct.eq_ofCompatible` and
-  `TauCeti.TaylorProduct.ofCompatible_mk` describe it.
+* `TauCeti.TaylorProduct.isCompleteFiltration_weightIdeal`: the weighted Taylor filtration is
+  complete and separated, so the product is the limit of its finite Taylor quotients.
 
 ## References
 
@@ -387,56 +386,29 @@ theorem mk_eq_mk_iff_coeff_eq {N : ℕ} {x x' : TaylorProduct R} :
   simp only [Ideal.Quotient.eq, mem_weightIdeal_iff_coeff_eq_zero, Pi.sub_apply, map_sub,
     sub_eq_zero]
 
-/-- The collection reconstructed from a family of classes `y N` modulo `P_{R,N}`: its coefficient
-of weight `m (k + 1)` is that of a representative of `y (m (k + 1) + 1)`, the first quotient that
-retains it. For a compatible family it is the unique collection whose class modulo every
-`P_{R,N}` is `y N` (`existsUnique_mk_eq_of_compatible`). -/
-noncomputable def ofCompatible (y : ∀ N, TaylorProduct R ⧸ weightIdeal R N) : TaylorProduct R :=
-  fun m ↦ PowerSeries.mk fun k ↦ PowerSeries.coeff k ((y ((m : ℕ) * (k + 1) + 1)).out m)
-
-variable {y : ∀ N, TaylorProduct R ⧸ weightIdeal R N}
-
-/-- For a compatible family, the coefficient of weight `m (k + 1) < N` of the reconstructed
-collection is that of any representative of `y N`. -/
-theorem coeff_ofCompatible
-    (hy : ∀ {N N'} (h : N ≤ N'), Ideal.Quotient.factor (weightIdeal_antitone h) (y N') = y N)
-    {N : ℕ} {x : TaylorProduct R} (hx : Ideal.Quotient.mk (weightIdeal R N) x = y N) {m : ℕ+}
-    {k : ℕ} (hk : (m : ℕ) * (k + 1) < N) :
-    PowerSeries.coeff k (ofCompatible y m) = PowerSeries.coeff k (x m) := by
-  rw [ofCompatible, PowerSeries.coeff_mk]
-  refine mk_eq_mk_iff_coeff_eq.1 ?_ m k (Nat.lt_succ_self _)
-  rw [Ideal.Quotient.mk_out, ← hy hk, ← hx, Ideal.Quotient.factor_mk]
-
-/-- For a compatible family, the class of the reconstructed collection modulo every `P_{R,N}` is
-`y N`. -/
-theorem mk_ofCompatible
-    (hy : ∀ {N N'} (h : N ≤ N'), Ideal.Quotient.factor (weightIdeal_antitone h) (y N') = y N)
-    (N : ℕ) : Ideal.Quotient.mk (weightIdeal R N) (ofCompatible y) = y N := by
-  rw [← Ideal.Quotient.mk_out (y N), mk_eq_mk_iff_coeff_eq]
-  exact fun _ _ ↦ coeff_ofCompatible hy (Ideal.Quotient.mk_out (y N))
-
-/-- A collection whose class modulo every `P_{R,N}` is `y N` is the reconstructed collection. -/
-theorem eq_ofCompatible {x : TaylorProduct R}
-    (hx : ∀ N, Ideal.Quotient.mk (weightIdeal R N) x = y N) : x = ofCompatible y := by
-  funext m
-  ext k
-  rw [ofCompatible, PowerSeries.coeff_mk]
-  exact mk_eq_mk_iff_coeff_eq.1 ((hx _).trans (Ideal.Quotient.mk_out _).symm) m k
-    (Nat.lt_succ_self _)
-
-/-- The classes of a collection reconstruct it. -/
-@[simp]
-theorem ofCompatible_mk (x : TaylorProduct R) :
-    ofCompatible (fun N ↦ Ideal.Quotient.mk (weightIdeal R N) x) = x :=
-  (eq_ofCompatible fun _ ↦ rfl).symm
-
-/-- **Reconstruction from compatible finite quotients.** A family of classes `y N` modulo
-`P_{R,N}`, compatible under the reductions, comes from a unique collection: the product is the
-inverse limit `P_R = lim_N P_R^N` of its finite Taylor quotients. -/
-theorem existsUnique_mk_eq_of_compatible
-    (hy : ∀ {N N'} (h : N ≤ N'), Ideal.Quotient.factor (weightIdeal_antitone h) (y N') = y N) :
-    ∃! x : TaylorProduct R, ∀ N, Ideal.Quotient.mk (weightIdeal R N) x = y N :=
-  ⟨ofCompatible y, mk_ofCompatible hy, fun _ ↦ eq_ofCompatible⟩
+/-- **Reconstruction from the finite Taylor quotients.** The weighted Taylor filtration is complete
+and separated. In a sequence whose consecutive terms agree modulo deeper and deeper `P_{R,N}`, the
+coefficient of weight `m (k + 1)` is constant from precision `m (k + 1) + 1` on, and these
+coefficients form the limit. Hence, by `IsCompleteFiltration.toLimQuotients_bijective`, the
+product is the inverse limit `P_R = lim_N P_R^N` of its finite Taylor quotients. -/
+theorem isCompleteFiltration_weightIdeal : IsCompleteFiltration (weightIdeal R) where
+  antitone := weightIdeal_antitone
+  eq_zero_of_forall_mem x hx := by
+    rw [← Submodule.mem_bot (TaylorProduct R), ← iInf_weightIdeal]
+    exact Submodule.mem_iInf _ |>.2 hx
+  exists_limit x hx := by
+    refine ⟨fun m ↦ PowerSeries.mk fun k ↦ PowerSeries.coeff k (x ((m : ℕ) * (k + 1) + 1) m),
+      fun n ↦ mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ ?_⟩
+    rw [Pi.sub_apply, map_sub, PowerSeries.coeff_mk, sub_eq_zero]
+    -- The coefficient is constant along the sequence from precision `m (k + 1) + 1` on.
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hk
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [ih (by omega)]
+      refine (sub_eq_zero.1 ?_).symm
+      rw [← map_sub, ← Pi.sub_apply]
+      exact mem_weightIdeal_iff_coeff_eq_zero.1 (hx _) m k (by omega)
 
 end Reconstruction
 
