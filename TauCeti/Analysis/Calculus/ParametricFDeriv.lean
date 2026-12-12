@@ -72,8 +72,8 @@ over a general nontrivially normed field, it is analyticity.
   derivative of the parameter-velocity field.
 * `deriv_deriv_comm`: for a map of two scalar variables, the two iterated partial derivatives
   agree.
-* `TauCeti.contDiffAt_deriv_slice_left`: the partial derivative in the first variable of a
-  `C^(n+1)` map is `C^n`.
+* `TauCeti.contDiffAt_deriv_slice_left`, `TauCeti.contDiff_deriv_slice_left`: the partial
+  derivative in the first variable of a `C^(n+1)` map is `C^n`.
 * `TauCeti.contDiffWithinAt_deriv_slice_left`: the same within a set.
 * `TauCeti.deriv_deriv_slice_left`: **symmetry of the mixed partial derivatives**, the derivative
   in the second variable of the partial derivative in the first variable is the mixed second
@@ -640,6 +640,12 @@ theorem contDiffAt_deriv_slice_left {n : ℕ∞ω} {u : 𝕜 × E → F'} {a : �
   rw [timeFDeriv_eq]
   exact ((hu.fderiv_right le_rfl).comp b (contDiff_prodMk_right a).contDiffAt).clm_apply
     contDiffAt_const
+
+/-- If `u` is `C^(n+1)`, then its partial derivative in the first variable along every vertical
+line is `C^n`. -/
+theorem contDiff_deriv_slice_left {n : ℕ∞ω} {u : 𝕜 × E → F'} (hu : ContDiff 𝕜 (n + 1) u)
+    (a : 𝕜) : ContDiff 𝕜 n (fun y ↦ _root_.deriv (fun s ↦ u (s, y)) a) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_deriv_slice_left hu.contDiffAt
 
 /-- **The parameter derivative loses one derivative, within a set.** If `G` is `C^n` on `ℝ × s` at
 `(t, u₀)`, then the parameter derivative `u ↦ ∂ᵣ G (r, u)` at `r = t` is `C^m` within `s` at `u₀`,
