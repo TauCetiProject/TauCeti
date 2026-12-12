@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Complements on ideals of a Dedekind domain
@@ -36,6 +37,9 @@ The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents prime 
 ideals over any integral domain, with injectivity in the exponent over a Dedekind domain.
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
+An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime (point of
+`HeightOneSpectrum`) containing `I` (`Ideal.Quotient.isUnit_mk_iff_forall_notMem`, in any
+commutative ring); this is the nonzero-ideal case of `Ideal.Quotient.isUnit_mk_iff_forall_isPrime`.
 A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
 and so does a nonzero element (`TauCeti.finite_setOf_mem_asIdeal`);
 their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
@@ -280,6 +284,24 @@ theorem ne_bot_of_comap_ne_bot {R S F : Type*} [Semiring R] [Semiring S] [FunLik
   fun h0 ↦ h (h0 ▸ comap_bot_of_injective (f : R →+* S) hf)
 
 end Injective
+
+section Units
+
+open _root_.IsDedekindDomain
+
+/-- An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime
+containing `I`. For `I = (2)` in a Dedekind domain, the units modulo `2` are the elements outside
+every dyadic prime. The hypothesis `I ≠ ⊥` is needed: in a field the zero ideal lies in no nonzero
+prime, but `0` is not a unit. -/
+theorem Quotient.isUnit_mk_iff_forall_notMem {R : Type*} [CommRing R] {I : Ideal R} (hI : I ≠ ⊥)
+    {x : R} :
+    IsUnit (Quotient.mk I x) ↔ ∀ v : HeightOneSpectrum R, I ≤ v.asIdeal → x ∉ v.asIdeal := by
+  -- every prime containing the nonzero ideal `I` is nonzero
+  rw [Quotient.isUnit_mk_iff_forall_isPrime]
+  exact ⟨fun h v ↦ h v.asIdeal v.isPrime, fun h p hp hIp ↦
+    h ⟨p, hp, fun h0 ↦ hI (le_bot_iff.1 (h0 ▸ hIp))⟩ hIp⟩
+
+end Units
 
 end Ideal
 
