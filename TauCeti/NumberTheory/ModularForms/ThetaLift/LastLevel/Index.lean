@@ -74,52 +74,47 @@ theorem relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor {E A B N T : T
   let gT (b : B) : ℚ := Nat.card (GL T (k (.inr b)))
   let e := r * m * t + m.choose 2 * t ^ 2
   let flagOrder (b : B) := g₀ (.inr b) * gT b ^ m * q (.inr b) ^ e
-  have hIndexRatio : I / (∏ i, g m i) = 1 / ∏ b, flagOrder b := by
-    apply (div_eq_div_iff (Finset.prod_ne_zero_iff.mpr fun _ _ ↦
-      Nat.cast_ne_zero.mpr Nat.card_pos.ne') (Finset.prod_ne_zero_iff.mpr fun b _ ↦
-        mul_ne_zero (mul_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-          (pow_ne_zero _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')))
-          (pow_ne_zero _ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')))).mpr
+  have hAdelic : I * (∏ b, flagOrder b) = ∏ i, g m i := by
     simpa only [Nat.cast_mul, Nat.cast_prod, Nat.cast_pow, Nat.card_eq_fintype_card (α := N),
-      Nat.card_eq_fintype_card (α := T), one_mul] using congrArg (Nat.cast : ℕ → ℚ)
+      Nat.card_eq_fintype_card (α := T)] using congrArg (Nat.cast : ℕ → ℚ)
         (relIndex_residueLevel_principal_flag_mul_prod_natCard (N := N) (U := T) hw hc m)
-  have hB (b : B) : g₀ (.inr b) * (g 1 (.inr b) / D (.inr b)) ^ m / flagOrder b =
+  have hIndexRatio : I / (∏ i, g m i) = ∏ b : B, ((H (.inr b)).index : ℚ) / g m (.inr b) := by
+    have hI : I ≠ 0 := by
+      apply left_ne_zero_of_mul (b := ∏ b, flagOrder b)
+      rw [hAdelic]
+      exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    rw [← hAdelic, div_mul_cancel_left₀ hI, ← Finset.prod_inv_distrib]
+    refine Finset.prod_congr rfl fun b _ ↦ ?_
+    have hFlag : ((H (.inr b)).index : ℚ) * flagOrder b = g m (.inr b) := by
+      simpa only [Nat.cast_mul, Nat.cast_pow, Nat.card_eq_fintype_card (α := N),
+        Nat.card_eq_fintype_card (α := T)] using congrArg (Nat.cast : ℕ → ℚ)
+          (blockTriangularGroup_index_mul_natCard_GL N T m (k (.inr b)))
+    rw [← hFlag, div_mul_cancel_left₀ (Nat.cast_ne_zero.mpr Subgroup.index_ne_zero_of_finite)]
+  have hB (b : B) : ((H (.inr b)).index : ℚ) * g₀ (.inr b) * g 1 (.inr b) ^ m /
+      g m (.inr b) / D (.inr b) ^ m =
       (rallisResidueFactor r t (q (.inr b))) ^ m / q (.inr b) ^ e := by
     have hD : D (.inr b) = q (.inr b) ^ (r * (r + t)) := by
       simp only [D, Matrix.card_matrix, Nat.cast_pow, q, Nat.card_eq_fintype_card,
         Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, one_mul, r, t]
-    let firstIndex := ((blockTriangularGroup (k (.inr b))
-      (Sum.elim (fun _ ↦ 0) (·.1.succ) : N ⊕ Fin 1 × T → Fin 2)).index : ℚ)
-    have hGL : firstIndex * (g₀ (.inr b) * gT b * q (.inr b) ^ (r * t)) = g 1 (.inr b) := by
-      simpa only [Nat.cast_mul, Nat.cast_pow, Nat.card_eq_fintype_card (α := N),
-        Nat.card_eq_fintype_card (α := T), pow_one, Nat.choose_eq_zero_of_lt (by decide : 1 < 2),
-        mul_one, zero_mul, add_zero] using congrArg (Nat.cast : ℕ → ℚ)
-          (blockTriangularGroup_index_mul_natCard_GL N T 1 (k (.inr b)))
-    have hP : firstIndex * g₀ (.inr b) / D (.inr b) =
-        qPochhammer ((q (.inr b))⁻¹ ^ (t + 1)) (q (.inr b))⁻¹ r := by
-      rw [hD]
-      exact blockTriangularGroup_index_mul_natCard_GL_div_eq_qPochhammer N T (k (.inr b))
-    have hfirst : g 1 (.inr b) / D (.inr b) = rallisResidueFactor r t (q (.inr b)) * gT b := by
-      rw [← hGL, rallisResidueFactor, ← hP]
-      ring
-    simp only [hfirst, mul_pow, flagOrder]
-    have hg₀ : g₀ (.inr b) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    have hgT : gT b ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    rw [hD]
+    refine (blockTriangularGroup_index_ratio_eq_qPochhammer N T (k (.inr b)) m).trans ?_
     have hq : q (.inr b) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    field_simp [hg₀, hgT, hq]
+    simp only [rallisResidueFactor, mul_pow, ← pow_mul, Nat.mul_right_comm r t m, e, pow_add]
+    exact (mul_div_mul_left _ _ (pow_ne_zero _ hq)).symm
   calc
     _ = I / (∏ i, g m i) * ((∏ i, g₀ i) * (∏ i, g 1 i / D i) ^ m) := by
       rw [Finset.prod_div_distrib, div_pow]
       simp only [div_eq_mul_inv]
       ac_rfl
     _ = ((∏ a : A, g₀ (.inl a)) * (∏ a : A, g 1 (.inl a) / D (.inl a)) ^ m) *
-        ∏ b : B, g₀ (.inr b) * (g 1 (.inr b) / D (.inr b)) ^ m / flagOrder b := by
-      rw [hIndexRatio, one_div, Fintype.prod_sum_type (f := g₀),
+        ∏ b : B, ((H (.inr b)).index : ℚ) * g₀ (.inr b) * g 1 (.inr b) ^ m /
+          g m (.inr b) / D (.inr b) ^ m := by
+      rw [hIndexRatio, Fintype.prod_sum_type (f := g₀),
         Fintype.prod_sum_type (f := fun i ↦ g 1 i / D i), mul_pow]
-      simp only [Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow]
-      simp only [div_eq_mul_inv]
-      ac_rfl
+      simp only [div_pow, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow]
+      ring
     _ = _ := by
-      simp only [hB, Finset.prod_div_distrib, Finset.prod_pow, mul_div_assoc, e, Nat.mul_comm r m]
+      simp_rw [hB]
+      simp only [Finset.prod_div_distrib, Finset.prod_pow, mul_div_assoc, e, Nat.mul_comm r m]
 
 end TauCeti.ThetaLift
