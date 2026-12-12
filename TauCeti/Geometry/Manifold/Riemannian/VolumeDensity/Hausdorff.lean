@@ -101,12 +101,10 @@ private theorem injective_fderiv_comp_of_inner_mfderiv {F : Type*} [NormedAddCom
     Function.Injective (fderiv ℝ (Φ ∘ f) x) := by
   have hΦ : MDifferentiableAt I 𝓘(ℝ, V) Φ (f x) :=
     mdifferentiableAt_of_inner_mfderiv fun v ↦ hinner v v
-  refine (injective_iff_map_eq_zero _).2 fun a ha ↦ hfD ?_
-  have h0 := hinner (mfderiv 𝓘(ℝ, F) I f x a) (mfderiv 𝓘(ℝ, F) I f x a)
-  rw [← fderiv_comp_apply_eq_mfderiv hΦ hf, ha] at h0
-  have hw : mfderiv 𝓘(ℝ, F) I f x a = 0 :=
-    inner_self_eq_zero.1 (h0.symm.trans (inner_zero_left _))
-  exact hw.trans (map_zero _).symm
+  intro a b hab
+  refine ((injective_mfderiv_of_inner_mfderiv fun v ↦ hinner v v).comp hfD) ?_
+  rw [fderiv_comp_apply_eq_mfderiv hΦ hf, fderiv_comp_apply_eq_mfderiv hΦ hf] at hab
+  exact hab
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I 1 M]
 

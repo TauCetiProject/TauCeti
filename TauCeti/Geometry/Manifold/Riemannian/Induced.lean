@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Immersion
+public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Riemannian metrics induced by immersions into inner product spaces
@@ -29,6 +30,8 @@ the classical model spaces such as the round sphere receive their metrics.
 
 * `TauCeti.inducedRiemannianMetric_inner`: the induced inner product of two tangent vectors is the
   inner product of their images under the differential.
+* `TauCeti.immersionMetric_eq_inducedRiemannianMetric`: the metric `TauCeti.immersionMetric`
+  induced from the flat metric of `F` is `TauCeti.inducedRiemannianMetric`.
 
 ## References
 
@@ -93,5 +96,20 @@ theorem inducedRiemannianMetric_inner (f : M → F) (hf : ContMDiff I 𝓘(ℝ, 
     (inducedRiemannianMetric f hf hinj).inner x v w =
       inner ℝ (mvfderiv I f x v) (mvfderiv I f x w) :=
   (rfl)
+
+/-- For a `C^(n+1)` map into a real inner product space with injective differential, the metric
+`TauCeti.immersionMetric` induced from the flat metric of the target is
+`TauCeti.inducedRiemannianMetric`. -/
+theorem immersionMetric_eq_inducedRiemannianMetric {f : M → F}
+    (hf : ContMDiff I 𝓘(ℝ, F) (n + 1) f) (hinj : ∀ x, Function.Injective (mvfderiv I f x)) :
+    immersionMetric f (fun x ↦ injective_mvfderiv_iff.1 (hinj x)) =
+      ⟨(inducedRiemannianMetric f hf hinj).toRiemannianMetric⟩ :=
+  RiemannianBundle.ext fun x v w ↦ by
+    rw [immersionMetric_g, RiemannianMetric.pullback_inner, ← mvfderiv_apply_eq_mfderiv_apply,
+      ← mvfderiv_apply_eq_mfderiv_apply]
+    -- On both sides the inner product of `F` is applied to `mvfderiv I f x v` and
+    -- `mvfderiv I f x w`: on the left through the flat metric of `F`, whose fibres are `F`, and on
+    -- the right through `toRiemannianMetric`, which keeps the inner products of the `C^n` metric.
+    exact (inducedRiemannianMetric_inner f hf hinj x v w).symm
 
 end TauCeti
