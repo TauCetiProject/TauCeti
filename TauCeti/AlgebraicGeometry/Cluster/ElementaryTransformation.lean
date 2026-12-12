@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Toric.Algebraic.BaseChange.Fan
 public import TauCeti.Geometry.Toric.Algebraic.BaseChange.RayIdeal
 public import TauCeti.Geometry.Toric.Algebraic.Fan.OppositeRays
 
+import TauCeti.Algebra.Group.UniqueProds.Submonoid
+import TauCeti.Algebra.Group.UniqueProds.TorsionFree
+import TauCeti.Algebra.Module.Torsion.Hom
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 
 /-!
@@ -18,12 +21,22 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 
 Let `v` be a primitive vector in an integral lattice `i : N →+ V`, let `m : N →+ ℤ` satisfy
 `m v = 0`, and let `c : Rˣ` be a unit of a commutative ring `R`. Let `P = X_{Φ,R}` be the toric
-variety of the fan `Φ = {0, ℝ≥0 v, ℝ≥0 (-v)}` over `R`, with boundary divisors `D_v`
+scheme of the fan `Φ = {0, ℝ≥0 v, ℝ≥0 (-v)}` over `R`, with boundary divisor ideal sheaves `D_v`
 (`TauCeti.ElementaryTransformation.boundaryIdealPos`) and `D_{-v}`
-(`TauCeti.ElementaryTransformation.boundaryIdealNeg`), hypersurface `H = V(1 + c z^m)`
-(`TauCeti.ElementaryTransformation.hypersurfaceIdeal`), and opposite blowup centers
+(`TauCeti.ElementaryTransformation.boundaryIdealNeg`), the binomial zero subscheme
+`H = V(1 + c z^m)` (`TauCeti.ElementaryTransformation.binomialIdeal`), and opposite blowup centers
 `Z = D_v ∩ H` (`TauCeti.ElementaryTransformation.centerIdealPos`) and `Z' = D_{-v} ∩ H`
 (`TauCeti.ElementaryTransformation.centerIdealNeg`).
+
+Under these general hypotheses, `m = 0` is permitted: when `m = 0` and `c = -1` (for example over
+`ℚ`), `1 + c z^m = 0`, so `H = P`, both centers degenerate to the codimension-one boundary divisors
+`D_v` and `D_{-v}`, and `chartH` is empty; when `m = 0` and `1 + c` is a unit, `H` is empty. When
+`m ≠ 0`, `1 + c z^m` is a nonzerodivisor on every affine chart
+(`TauCeti.ElementaryTransformation.isSMulRegular_binomialEq`) and `binomialIdeal` cuts out an
+effective Cartier divisor (`TauCeti.ElementaryTransformation.isEffectiveCartier_binomialIdeal`). In
+the roadmap §4.5 setting where `R` is a field and `m ∈ v^⊥` is primitive (hence `m ≠ 0`), `P` is a
+toric `ℙ¹`-bundle over `(N / ℤv) ⊗ 𝔾_m`, `H` is the hypersurface (the closure of `{1 + c z^m = 0}`
+in the dense torus), and `Z = D_v ∩ H` and `Z' = D_{-v} ∩ H` have codimension two in `P`.
 
 This file sets up the blowup `X = Bl_Z P`: its canonical affine open cover
 `TauCeti.ElementaryTransformation.elemTransCover` by the two positive-ray blowup charts
@@ -130,8 +143,8 @@ private theorem comap_specIdeal_face {τ σ : (oppositeRays hi hv).cones} (h : �
         ((oppositeRays hi hv).isFaceOf_of_le σ.property τ.property h)).toRingHom) := by
   rw [faceAffineChartMap_def, comap_specIdeal]
 
-/-- The defining equation `1 + c z^m` of `H` on a cone `σ` of `oppositeRays hi hv`. -/
-noncomputable def hypersurfaceEq (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
+/-- The binomial equation `1 + c z^m` on a cone `σ` of `oppositeRays hi hv`. -/
+noncomputable def binomialEq (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     (σ : (oppositeRays hi hv).cones) : affineChartRing R hi σ.val :=
   1 + single ⟨m, by
     rcases (mem_oppositeRays_cones_iff hi hv σ.val).mp σ.property with h | h | h <;> rw [h]
@@ -139,19 +152,19 @@ noncomputable def hypersurfaceEq (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     · exact (mem_dualSemigroup_posRayCone_iff hi v m).mpr (by omega)
     · exact (mem_dualSemigroup_negRayCone_iff hi v m).mpr (by omega)⟩ (c : R)
 
-private theorem faceAffineChartRingMap_hypersurfaceEq (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
+private theorem faceAffineChartRingMap_binomialEq (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     {τ σ : (oppositeRays hi hv).cones} (h : τ ≤ σ) :
     faceAffineChartRingMap R hi ((oppositeRays hi hv).isFaceOf_of_le σ.property τ.property h)
-      (hypersurfaceEq R hi hv m hmv c σ) = hypersurfaceEq R hi hv m hmv c τ := by
-  simp [hypersurfaceEq]
+      (binomialEq R hi hv m hmv c σ) = binomialEq R hi hv m hmv c τ := by
+  simp [binomialEq]
   rfl
 
-private theorem hypersurfaceIdeal_trans (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
+private theorem binomialIdeal_trans (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     {τ σ : ((oppositeRays hi hv).affineChartOpenCover R).I₀} (f : τ ⟶ σ) :
     (specIdeal (affineChartRing R hi σ.val)
-        (Ideal.span {hypersurfaceEq R hi hv m hmv c σ})).comap
+        (Ideal.span {binomialEq R hi hv m hmv c σ})).comap
         (((oppositeRays hi hv).affineChartOpenCover R).trans f) =
-      specIdeal (affineChartRing R hi τ.val) (Ideal.span {hypersurfaceEq R hi hv m hmv c τ}) := by
+      specIdeal (affineChartRing R hi τ.val) (Ideal.span {binomialEq R hi hv m hmv c τ}) := by
   have htr : ((oppositeRays hi hv).affineChartOpenCover R).trans f =
       faceAffineChartMap R hi
         ((oppositeRays hi hv).isFaceOf_of_le σ.property τ.property (leOfHom f)) := rfl
@@ -159,28 +172,89 @@ private theorem hypersurfaceIdeal_trans (m : N →+ ℤ) (hmv : m v = 0) (c : R�
   refine (comap_specIdeal_face R hi hv (leOfHom f) _).trans ?_
   rw [Ideal.map_span, Set.image_singleton]
   exact congrArg (specIdeal _) (congrArg (fun a ↦ Ideal.span {a})
-    (faceAffineChartRingMap_hypersurfaceEq R hi hv m hmv c (leOfHom f)))
+    (faceAffineChartRingMap_binomialEq R hi hv m hmv c (leOfHom f)))
 
-/-- The ideal sheaf of the closure `H` of `{1 + c z^m = 0}` on `X_{Φ,R}`. -/
-noncomputable def hypersurfaceIdeal (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
+/-- The ideal sheaf of the binomial zero subscheme `H = V(1 + c z^m)` on `X_{Φ,R}`. When `R` is a
+field and `m` is primitive in `v^⊥`, this cuts out the hypersurface of roadmap §4.5 (the closure
+of `{1 + c z^m = 0}` in the dense torus). -/
+noncomputable def binomialIdeal (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
     ((oppositeRays hi hv).finiteFanScheme R).IdealSheafData :=
   Scheme.IdealSheafData.glueOfLocallyDirected ((oppositeRays hi hv).affineChartOpenCover R)
     (fun σ ↦ specIdeal (affineChartRing R hi σ.val)
-      (Ideal.span {hypersurfaceEq R hi hv m hmv c σ}))
-    (hypersurfaceIdeal_trans R hi hv m hmv c)
+      (Ideal.span {binomialEq R hi hv m hmv c σ}))
+    (binomialIdeal_trans R hi hv m hmv c)
 
-/-- Restriction of `hypersurfaceIdeal` to any affine chart `U_σ`. -/
+/-- Restriction of `binomialIdeal` to any affine chart `U_σ`. -/
 @[simp]
-theorem comap_hypersurfaceIdeal (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
+theorem comap_binomialIdeal (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     (σ : (oppositeRays hi hv).cones) :
-    (hypersurfaceIdeal R hi hv m hmv c).comap ((oppositeRays hi hv).affineChartι R σ) =
+    (binomialIdeal R hi hv m hmv c).comap ((oppositeRays hi hv).affineChartι R σ) =
       specIdeal (affineChartRing R hi σ.val)
-        (Ideal.span {hypersurfaceEq R hi hv m hmv c σ}) :=
+        (Ideal.span {binomialEq R hi hv m hmv c σ}) :=
   Scheme.IdealSheafData.comap_glueOfLocallyDirected
     ((oppositeRays hi hv).affineChartOpenCover R)
     (fun σ ↦ specIdeal (affineChartRing R hi σ.val)
-      (Ideal.span {hypersurfaceEq R hi hv m hmv c σ}))
-    (hypersurfaceIdeal_trans R hi hv m hmv c) σ
+      (Ideal.span {binomialEq R hi hv m hmv c σ}))
+    (binomialIdeal_trans R hi hv m hmv c) σ
+
+/-- For `m ≠ 0`, the binomial `1 + c z^m` is a nonzerodivisor on every affine chart of
+`oppositeRays hi hv`. -/
+theorem isSMulRegular_binomialEq (m : N →+ ℤ) (hmv : m v = 0) (hm : m ≠ 0) (c : Rˣ)
+    (σ : (oppositeRays hi hv).cones) :
+    IsSMulRegular (affineChartRing R hi σ.val) (binomialEq R hi hv m hmv c σ) := by
+  have hmem : m ∈ dualSemigroup hi σ.val := by
+    rcases (mem_oppositeRays_cones_iff hi hv σ.val).mp σ.property with h | h | h <;> rw [h]
+    · simp
+    · exact (mem_dualSemigroup_posRayCone_iff hi v m).mpr (by omega)
+    · exact (mem_dualSemigroup_negRayCone_iff hi v m).mpr (by omega)
+  let m' : dualSemigroup hi σ.val := ⟨m, hmem⟩
+  have hm' : m' ≠ 0 := fun h ↦ hm (congrArg Subtype.val h)
+  change IsSMulRegular (affineChartRing R hi σ.val) (1 + single m' (c : R))
+  intro f g hfg
+  rw [← sub_eq_zero]
+  set d : affineChartRing R hi σ.val := f - g
+  have hd0 : (1 + single m' (c : R)) * d = 0 := by
+    simpa [d, mul_sub, sub_eq_zero] using hfg
+  by_contra hd
+  classical
+  let A : Finset (dualSemigroup hi σ.val) := {0, m'}
+  obtain ⟨a, haA, b, hb, hu⟩ := UniqueSums.uniqueAdd_of_nonempty
+    (A := A) (B := d.coeff.support) ⟨0, by simp [A]⟩
+    (Finsupp.support_nonempty_iff.mpr (mt coeff_eq_zero.mp hd))
+  have hcoeff : ((1 + single m' (c : R)) * d).coeff (a + b) = 0 := by rw [hd0]; rfl
+  rw [add_mul, one_mul, coeff_add, Finsupp.coe_add, Pi.add_apply] at hcoeff
+  rcases Finset.mem_insert.mp haA with rfl | ha_mem
+  · rw [zero_add] at hcoeff
+    have hmul : (single m' (c : R) * d).coeff b = 0 := by
+      rw [coeff_mul, coeff_single, Finsupp.sum_single_index (by simp),
+        Finsupp.sum, Finset.sum_eq_zero]
+      intro b' hb'
+      have hne : m' + b' ≠ b := fun h ↦
+        hm' (hu (by simp [A]) hb' (h.trans (zero_add b).symm)).1
+      simp [hne]
+    rw [hmul, add_zero] at hcoeff
+    exact Finsupp.mem_support_iff.mp hb hcoeff
+  · rw [Finset.mem_singleton] at ha_mem
+    subst ha_mem
+    have hd0' : d.coeff (m' + b) = 0 := by
+      by_contra hc
+      exact hm' (hu (by simp [A]) (Finsupp.mem_support_iff.mpr hc) (zero_add _)).1.symm
+    have hmul : (single m' (c : R) * d).coeff (m' + b) = (c : R) * d.coeff b :=
+      coeff_single_mul_eq_mul_coeff b fun _ _ ↦ add_right_inj m'
+    rw [hd0', zero_add, hmul] at hcoeff
+    exact Finsupp.mem_support_iff.mp hb (c.isUnit.mul_right_eq_zero.mp hcoeff)
+
+/-- For `m ≠ 0`, `binomialIdeal` cuts out an effective Cartier divisor on `X_{Φ,R}`. In
+particular, in the roadmap §4.5 setting (`R` a field and `m` primitive in `v^⊥`, so `m ≠ 0`),
+`H = V(1 + c z^m)` is a hypersurface. -/
+theorem isEffectiveCartier_binomialIdeal (m : N →+ ℤ) (hmv : m v = 0) (hm : m ≠ 0) (c : Rˣ) :
+    (binomialIdeal R hi hv m hmv c).IsEffectiveCartier := by
+  refine Scheme.IdealSheafData.isEffectiveCartier_of_forall_exists_isOpenImmersion _ fun x ↦ ?_
+  obtain ⟨σ, y, hy⟩ := (oppositeRays hi hv).exists_affineChartι_apply_eq R x
+  refine ⟨_, (oppositeRays hi hv).affineChartι R σ, inferInstance, ⟨y, hy⟩, ?_⟩
+  rw [comap_binomialIdeal, specIdeal, Ideal.map_span, Set.image_singleton]
+  exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
+    (isSMulRegular_binomialEq R hi hv m hmv hm c σ)
 
 private noncomputable def boundaryIdealPosPiece
     (σ : (oppositeRays hi hv).cones) : (affineChart R hi σ.val).IdealSheafData := by
@@ -254,8 +328,8 @@ private theorem boundaryIdealPos_trans {τ σ : ((oppositeRays hi hv).affineChar
         rw [← posRayCone_inf_neg hi hv.ne_zero]; exact le_inf le_rfl (hτ ▸ h ▸ hle)) bot_le)
   · simp only [hσ, ↓reduceDIte, hτ]; exact Scheme.IdealSheafData.comap_top _
 
-/-- The boundary divisor `D_v` on `X_{Φ,R}`: the ray ideal on `posRayCone i v`, and `⊤` elsewhere.
--/
+/-- The ideal sheaf of the boundary divisor `D_v` on `X_{Φ,R}`: the ray ideal on `posRayCone i v`,
+and `⊤` elsewhere. -/
 noncomputable def boundaryIdealPos :
     ((oppositeRays hi hv).finiteFanScheme R).IdealSheafData :=
   Scheme.IdealSheafData.glueOfLocallyDirected ((oppositeRays hi hv).affineChartOpenCover R)
@@ -303,20 +377,22 @@ theorem comap_boundaryIdealPos_neg :
   simp [boundaryIdealPosPiece, posRayCone_neg_ne_pos hi hv]
   rfl
 
-/-- The boundary divisor `D_{-v}` on `X_{Φ,R}`. -/
+/-- The ideal sheaf of the boundary divisor `D_{-v}` on `X_{Φ,R}`. -/
 noncomputable def boundaryIdealNeg :
     ((oppositeRays hi hv).finiteFanScheme R).IdealSheafData :=
   (boundaryIdealPos R hi hv.neg).comap (oppIso R hi hv).inv
 
-/-- The blowup center `Z = D_v ∩ H` on `X_{Φ,R}`. -/
+/-- The ideal sheaf of the blowup center `Z = D_v ∩ H` on `X_{Φ,R}` (of codimension two when `R`
+is a field and `m` is primitive in `v^⊥`). -/
 noncomputable def centerIdealPos (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
     ((oppositeRays hi hv).finiteFanScheme R).IdealSheafData :=
-  boundaryIdealPos R hi hv ⊔ hypersurfaceIdeal R hi hv m hmv c
+  boundaryIdealPos R hi hv ⊔ binomialIdeal R hi hv m hmv c
 
-/-- The opposite blowup center `Z' = D_{-v} ∩ H` on `X_{Φ,R}`. -/
+/-- The ideal sheaf of the opposite blowup center `Z' = D_{-v} ∩ H` on `X_{Φ,R}` (of codimension
+two when `R` is a field and `m` is primitive in `v^⊥`). -/
 noncomputable def centerIdealNeg (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
     ((oppositeRays hi hv).finiteFanScheme R).IdealSheafData :=
-  boundaryIdealNeg R hi hv ⊔ hypersurfaceIdeal R hi hv m hmv c
+  boundaryIdealNeg R hi hv ⊔ binomialIdeal R hi hv m hmv c
 
 /-- Pullback of `centerIdealPos` for `-v` along `oppIso.inv` is `centerIdealNeg`. -/
 theorem comap_centerIdealPos_oppIso_inv (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
@@ -336,10 +412,10 @@ theorem comap_centerIdealPos_oppIso_inv (m : N →+ ℤ) (hmv : m v = 0) (c : R�
   refine (Scheme.IdealSheafData.comap_comp _ _ _).symm.trans ?_
   refine (congrArg (Scheme.IdealSheafData.comap _) hcomp).trans ?_
   refine Eq.trans ?_ (congrArg (Scheme.IdealSheafData.comap _) hf.symm)
-  change (hypersurfaceIdeal R hi hv.neg m (by simp [hmv]) c).comap
+  change (binomialIdeal R hi hv.neg m (by simp [hmv]) c).comap
       ((oppositeRays hi hv.neg).affineChartι R σNeg) =
-    (hypersurfaceIdeal R hi hv m hmv c).comap ((oppositeRays hi hv).affineChartι R σ')
-  simp only [comap_hypersurfaceIdeal]
+    (binomialIdeal R hi hv m hmv c).comap ((oppositeRays hi hv).affineChartι R σ')
+  simp only [comap_binomialIdeal]
   rfl
 
 /-- The canonical isomorphism `Bl_{Z'} P ≅ Bl_{Z(-v)} P(-v)` induced by `oppIso`. -/
@@ -369,7 +445,7 @@ noncomputable abbrev centerChartIdeal (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     (e : N →+ ℤ) (he : e v = 1) :
     Ideal (affineChartRing R hi (posRayCone i v)) :=
   Ideal.span {xMon R hi e he,
-    hypersurfaceEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩}
+    binomialEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩}
 
 /-- Restriction of `centerIdealPos` to the positive ray chart `U_+`. -/
 theorem comap_centerIdealPos_pos (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
@@ -381,7 +457,7 @@ theorem comap_centerIdealPos_pos (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
   have hray := rayChartIdeal_posRayCone_eq_span R hi hv
     (hiv := fun h ↦ hv.ne_zero (hi.injective (h.trans (map_zero i).symm))) e he
   rw [centerIdealPos, Scheme.IdealSheafData.comap_sup, comap_boundaryIdealPos_pos,
-    comap_hypersurfaceIdeal, hray, ← specIdeal_sup, centerChartIdeal,
+    comap_binomialIdeal, hray, ← specIdeal_sup, centerChartIdeal,
     Ideal.span_insert, sup_comm]
 
 /-- Restriction of `centerIdealPos` to the negative ray chart `U_-` is trivial (`⊤`). -/
@@ -492,12 +568,12 @@ theorem isLocalization_away_xMon (e : N →+ ℤ) (he : e v = 1) :
 /-- The `h`-chart of `X = (centerIdealPos ...).blowup`. -/
 noncomputable def chartH (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1) :
     Spec (.of ((centerChartIdeal R hi hv m hmv c e he).affineBlowup
-      (hypersurfaceEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩)
-      (Localization.Away (hypersurfaceEq R hi hv m hmv c
+      (binomialEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩)
+      (Localization.Away (binomialEq R hi hv m hmv c
         ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩)))) ⟶
       (centerIdealPos R hi hv m hmv c).blowup :=
   affineBlowupι (I := centerChartIdeal R hi hv m hmv c e he)
-    (Localization.Away (hypersurfaceEq R hi hv m hmv c
+    (Localization.Away (binomialEq R hi hv m hmv c
       ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩))
     (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) ≫
     posChartProjToBlowup R hi hv m hmv c e he
@@ -513,8 +589,8 @@ theorem chartH_blowupToBase (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N �
     chartH R hi hv m hmv c e he ≫ (centerIdealPos R hi hv m hmv c).blowupToBase =
       Spec.map (CommRingCat.ofHom (algebraMap (affineChartRing R hi (posRayCone i v))
         ((centerChartIdeal R hi hv m hmv c e he).affineBlowup
-          (hypersurfaceEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩)
-          (Localization.Away (hypersurfaceEq R hi hv m hmv c
+          (binomialEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩)
+          (Localization.Away (binomialEq R hi hv m hmv c
             ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩))))) ≫
         (oppositeRays hi hv).affineChartι R
           ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩ := by
@@ -613,7 +689,7 @@ private theorem exists_chartH_or_chartX_of_blowupToBase_pos (m : N →+ ℤ) (hm
     rw [opensRange_posChartProjToBlowup]; exact ⟨z, hz.symm⟩
   obtain ⟨w, rfl⟩ := hp
   have hcov : (affineBlowupι (I := centerChartIdeal R hi hv m hmv c e he)
-        (Localization.Away (hypersurfaceEq R hi hv m hmv c
+        (Localization.Away (binomialEq R hi hv m hmv c
           ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩))
         (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))).opensRange ⊔
       (affineBlowupι (I := centerChartIdeal R hi hv m hmv c e he)
@@ -634,8 +710,8 @@ noncomputable def elemTransCover (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     ((centerIdealPos R hi hv m hmv c).blowup).OpenCover :=
   let X : Fin 3 → Scheme.{u}
     | 0 => Spec (.of ((centerChartIdeal R hi hv m hmv c e he).affineBlowup
-        (hypersurfaceEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩)
-        (Localization.Away (hypersurfaceEq R hi hv m hmv c
+        (binomialEq R hi hv m hmv c ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩)
+        (Localization.Away (binomialEq R hi hv m hmv c
           ⟨posRayCone i v, posRayCone_mem_oppositeRays hi hv⟩))))
     | 1 => Spec (.of (chartXRing R hi hv m hmv c e he))
     | 2 => affineChart R hi (posRayCone i (-v))
