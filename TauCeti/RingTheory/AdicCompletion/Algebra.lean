@@ -114,8 +114,8 @@ theorem quotientMapPowAlgEquiv_mk (fg : I.FG) (n : ℕ) (x : AdicCompletion I R)
 
 /-- For an `R`-algebra `S` and a finitely generated ideal `I` of `R`, the completion `Ŝ` of `S` for
 the extended ideal `I S` agrees with `S` modulo `I ^ n`: `Ŝ ⧸ I ^ n Ŝ ≃ S ⧸ I ^ n S` as
-`R`-modules. This is `AdicCompletion.quotientMapPowAlgEquiv` for `S` and `I S`, with the quotients written as
-quotients of `R`-modules. -/
+`R`-modules. This is `AdicCompletion.quotientMapPowAlgEquiv` for `S` and `I S`, with the
+quotients written as quotients of `R`-modules. -/
 noncomputable def quotientPowSMulTopEquiv {S : Type*} [CommRing S] [Algebra R S] (fg : I.FG)
     (n : ℕ) :
     (AdicCompletion (I.map (algebraMap R S)) S ⧸
