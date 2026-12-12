@@ -217,7 +217,8 @@ theorem mfderiv_orderedFlowOf_zero_apply
         (fun q : ℝ × (Fin k → ℝ) ↦ flowOf (v 0) q.1 (G q.2)) (0, 0) :=
       (contMDiffAt_flowOf_comp le_rfl (hv 0) contMDiffAt_fst (hG.comp (0, 0) contMDiffAt_snd)
         ((hc 0).mem_flowDomain _ _)).mdifferentiableAt one_ne_zero
-    rw [← show (p₀ 0, p₁ 0) = ((0 : ℝ), (0 : Fin k → ℝ)) by simp] at hF
+    have hq : (p₀ 0, p₁ 0) = ((0 : ℝ), (0 : Fin k → ℝ)) := by simp
+    rw [← hq] at hF
     have key :=
       (hF.hasMFDerivAt.comp 0 (p₀.hasMFDerivAt.prodMk p₁.hasMFDerivAt)).congr_of_eventuallyEq_abuse
         (f₁ := fun t ↦ orderedFlowOf v t x)
@@ -225,7 +226,6 @@ theorem mfderiv_orderedFlowOf_zero_apply
     rw [key.mfderiv]
     -- Move the base point `(p₀ 0, p₁ 0)` of the derivative to `(0, 0)`; the tangent spaces at both
     -- are `ℝ × (Fin k → ℝ)`, so the point is generalized rather than rewritten.
-    have hq : (p₀ 0, p₁ 0) = ((0 : ℝ), (0 : Fin k → ℝ)) := by simp
     generalize (p₀ 0, p₁ 0) = q at hq ⊢
     subst hq
     refine (mfderiv_flowOf_comp_apply (hv 0) (hG.mdifferentiableAt one_ne_zero)
