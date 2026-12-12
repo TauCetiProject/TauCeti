@@ -22,9 +22,10 @@ which may be nonreduced, and `N` need not be invertible on it.
 
 A point of exact order `N` is killed by `N`, so the exact-order scheme lies in the `N`-torsion
 `E[N]` (`EllipticCurveGeom.exactOrderSchemeι_comp_mulBy`). As a closed subscheme of `E[N]`, it is
-finite over `S` for `N ≠ 0` (`EllipticCurveGeom.isFinite_exactOrderScheme_hom`). This is the form
-in which points of exact order `N` relatively represent the moduli problem `[Γ₁(N)]` of Katz and
-Mazur, by a scheme finite over the base.
+finite over `S` for `N ≠ 0`, and it is empty for `N = 0`, so it is finite over `S` for every `N`
+(`EllipticCurveGeom.isFinite_exactOrderScheme_hom`). This is the form in which points of exact
+order `N` relatively represent the moduli problem `[Γ₁(N)]` of Katz and Mazur, by a scheme finite
+over the base.
 
 ## Main definitions
 
@@ -39,8 +40,8 @@ Mazur, by a scheme finite over the base.
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exactOrderSchemeι_comp_mulBy`: multiplication by
   `N` kills the exact-order scheme.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isFinite_exactOrderScheme_hom`: for `N ≠ 0`, the
-  exact-order scheme is finite over `S`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isFinite_exactOrderScheme_hom`: the exact-order
+  scheme is finite over `S`.
 
 ## References
 
@@ -169,15 +170,26 @@ theorem exactOrderSchemeι_comp_mulBy : E.exactOrderSchemeι N ≫ E.mulBy N = 1
     congrArg (·.left ≫ (E.baseChangeIso (E.exactOrderScheme N).hom).hom ≫ pullback.fst _ _) hP
 
 variable (E N) in
-/-- **The exact-order scheme is finite** over `S` for `N ≠ 0`: it is a closed subscheme of the
-`N`-torsion `E[N]`, which is finite over `S`. -/
-instance isFinite_exactOrderScheme_hom [NeZero N] : IsFinite (E.exactOrderScheme N).hom := by
+/-- **The exact-order scheme is finite** over `S`. For `N ≠ 0` it is a closed subscheme of the
+`N`-torsion `E[N]`, which is finite over `S`. For `N = 0` it is empty, since no point has exact
+order zero over a nonempty base (`EllipticCurveGeom.isEmpty_of_isOfExactOrder_zero`). -/
+instance isFinite_exactOrderScheme_hom : IsFinite (E.exactOrderScheme N).hom := by
+  obtain rfl | hN := eq_or_ne N 0
+  · -- the universal point over the exact-order scheme has exact order zero
+    have hg := E.isPullback_baseChange (E.exactOrderScheme 0).hom
+    have h0 : (E.baseChange (E.exactOrderScheme 0).hom).zero ≫
+        (E.baseChangeIso (E.exactOrderScheme 0).hom).hom ≫ pullback.fst _ _ =
+          (E.exactOrderScheme 0).hom ≫ E.zero := by
+      simp
+    have : IsEmpty (E.exactOrderScheme 0).left := isEmpty_of_isOfExactOrder_zero
+      ((exactOrderPointsEquivOfIsPullback 0 hg h0).symm (𝟙 _)).property
+    infer_instance
   let j := E.torsionLift (E.exactOrderSchemeι N) (E.exactOrderSchemeι_comp_mulBy N)
   have hj : j.left ≫ (E.torsionι N).left = (E.exactOrderSchemeι N).left := by
     rw [← Over.comp_left, torsionLift_torsionι]
   have : IsClosedImmersion (j.left ≫ (E.torsionι N).left) := hj ▸ inferInstance
   have : IsClosedImmersion j.left := .of_comp_isClosedImmersion j.left (E.torsionι N).left
-  have := E.isFinite_torsion_hom (n := N) (by exact_mod_cast NeZero.ne N)
+  have := E.isFinite_torsion_hom (n := N) (by exact_mod_cast hN)
   rw [← Over.w j]
   infer_instance
 
