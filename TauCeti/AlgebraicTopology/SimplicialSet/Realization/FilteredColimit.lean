@@ -68,17 +68,6 @@ universe u
 
 namespace SSet
 
-/-- A continuous map into `|X|` whose range lies in the range of the realization of a
-monomorphism `i : Y ⟶ X` factors through `|Y|`. -/
-theorem exists_toTop_map_comp_eq_of_range_subset {X Y : SSet.{u}} (i : Y ⟶ X) [Mono i]
-    {T : Type*} [TopologicalSpace T] (g : C(T, |X|)) (hg : Set.range g ⊆ Set.range (toTop.map i)) :
-    ∃ g' : C(T, |Y|), (toTop.map i).hom.comp g' = g := by
-  choose g' hg' using fun t ↦ hg ⟨t, rfl⟩
-  -- `|i|` is an embedding, so `g'` is continuous because `|i| ∘ g' = g` is.
-  have hcont : Continuous g' := (isClosedEmbedding_toTop_map i).isEmbedding.continuous_iff.2
-    ((funext hg' : toTop.map i ∘ g' = g) ▸ g.continuous)
-  exact ⟨⟨g', hcont⟩, ContinuousMap.ext hg'⟩
-
 variable {J : Type u} [SmallCategory J] {X : J ⥤ SSet.{u}} {c : Cocone X}
 
 /-- **Maps from compact spaces into the realization of a filtered colimit come from the

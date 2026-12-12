@@ -19,7 +19,7 @@ coefficients in a module `M` over a ring `A` whose universe is unrelated to that
 categories, the case of a fixed left module over any unital ring:
 
 * the comparison map is an isomorphism;
-* `C ↦ Hₙ(BC; M)` preserves all small filtered colimits;
+* `𝒞 ↦ Hₙ(B𝒞; M)` preserves all small filtered colimits;
 * for any colimit cocone `c` over `D`, every class of `Hₙ(B c.pt; M)` comes from some
   `Hₙ(B (D j); M)`, and a class of `Hₙ(B (D j); M)` that vanishes in `Hₙ(B c.pt; M)` already
   vanishes in some later `Hₙ(B (D k); M)`.
@@ -48,7 +48,7 @@ example (D : J ⥤ Cat.{u, u}) :
       (classifyingSpaceFunctor ⋙ (singularHomologyFunctor (ModuleCat.{u} A) n).obj M)) :=
   classifyingSpace_filteredColimit_homology M n D
 
-/-- `C ↦ Hₙ(BC; M)` preserves all small filtered colimits of small categories. -/
+/-- `𝒞 ↦ Hₙ(B𝒞; M)` preserves all small filtered colimits of small categories. -/
 example : PreservesFilteredColimits
     (classifyingSpaceFunctor.{u, u} ⋙ (singularHomologyFunctor (ModuleCat.{u} A) n).obj M) :=
   ⟨fun _ _ _ ↦ inferInstance⟩

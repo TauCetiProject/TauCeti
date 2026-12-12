@@ -21,7 +21,7 @@ classifying space of its colimit is the colimit of the singular homology of the 
 of shape `J` are exact, such as a module over a ring, the comparison map
 `colim_j Hₙ(B (D j); R) ⟶ Hₙ(B (colim D); R)` is an isomorphism
 (`TauCeti.CategoryTheory.classifyingSpace_filteredColimit_homology`). Equivalently, the functor
-`C ↦ Hₙ(BC; R)` preserves colimits of shape `J`
+`𝒞 ↦ Hₙ(B𝒞; R)` preserves colimits of shape `J`
 (`TauCeti.CategoryTheory.preservesColimitsOfShape_classifyingSpaceFunctor_comp_singularHomology`),
 so the classifying spaces of any colimit cocone over `D`, not only the chosen colimit, induce a
 colimit cocone in homology.
@@ -42,7 +42,7 @@ need, and the diagram is indexed by a category that is small in `Type u`. For mo
 ## Main results
 
 * `TauCeti.CategoryTheory.preservesColimitsOfShape_classifyingSpaceFunctor_comp_singularHomology`:
-  `C ↦ Hₙ(BC; R)` preserves filtered colimits of shape `J` when they are exact in the
+  `𝒞 ↦ Hₙ(B𝒞; R)` preserves filtered colimits of shape `J` when they are exact in the
   coefficients.
 * `TauCeti.CategoryTheory.classifyingSpace_filteredColimit_homology`: the comparison map from
   `colim_j Hₙ(B (D j); R)` to `Hₙ(B (colim D); R)` is an isomorphism.
@@ -68,8 +68,8 @@ variable {C : Type*} [Category C] [HasCoproducts.{u} C] [Abelian C] (R : C) (n :
 
 /-- **Homology of classifying spaces preserves filtered colimits.** For a small filtered category
 `J` whose colimits are exact in an abelian category `C`, the `n`-th singular homology
-`Hₙ(BC; R)` of the classifying space of a small category, with coefficients in `R : C`, preserves
-colimits of shape `J`. -/
+`Hₙ(B𝒞; R)` of the classifying space of a small category `𝒞`, with coefficients in `R : C`,
+preserves colimits of shape `J`. -/
 instance preservesColimitsOfShape_classifyingSpaceFunctor_comp_singularHomology :
     PreservesColimitsOfShape J
       (classifyingSpaceFunctor.{u, u} ⋙ (singularHomologyFunctor C n).obj R) :=
