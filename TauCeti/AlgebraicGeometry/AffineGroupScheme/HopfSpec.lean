@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.RingTheory.Flat.Projective
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.CategoryTheory.Monoidal.Grp.Basic
 
 /-!
 # Infrastructure for Hopf spectra
@@ -42,6 +43,9 @@ same-universe restriction is inherited from Mathlib's current `hopfSpec` constru
 * `TauCeti.hopfSpec_map_hom_hom_left`: the underlying spectrum map of a Hopf-algebra morphism.
 * `CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff`: schematic dominance
   of this map corresponds to injectivity of the Hopf-algebra morphism.
+* `TauCeti.isIso_lift_hopfSpec_map`: if Hopf-algebra morphisms `A ⟶ C` and `B ⟶ C` induce a
+  bijection `A ⊗[R] B → C`, then `Spec C` is the product of `Spec A` and `Spec B` as group
+  schemes over `Spec R`.
 * `TauCeti.hopfSpec_obj_one_left`, `TauCeti.hopfSpec_obj_mul_left`, and
   `TauCeti.hopfSpec_obj_inv_left`: its three group operations.
 * `CommHopfAlgCat.preimage_unop_comp_eq_of_hopfSpec_map_comp_eq` and
@@ -208,6 +212,57 @@ theorem _root_.CommHopfAlgCat.isSchemeTheoreticallyDominant_hopfSpec_map_iff {S 
   rw [hopfSpec_map_hom_hom_left]
   exact (isSchemeTheoreticallyDominant_SpecMap_iff
     (CommRingCat.ofHom f.hom.toAlgHom.toRingHom)).trans (by simp)
+
+variable {R} in
+/-- **Products of Hopf spectra.** Let `a : A ⟶ C` and `b : B ⟶ C` be morphisms of commutative
+Hopf algebras over `R` such that the induced algebra map `A ⊗[R] B → C` is bijective. Then
+`Spec C`, with the two homomorphisms induced by `a` and `b`, is the product of `Spec A` and
+`Spec B` in group schemes over `Spec R`: the morphism `Spec C ⟶ Spec A ×_{Spec R} Spec B` is an
+isomorphism. -/
+theorem isIso_lift_hopfSpec_map {A B C : _root_.CommHopfAlgCat.{u} R} (a : A ⟶ C) (b : B ⟶ C)
+    (h : Function.Bijective
+      (Algebra.TensorProduct.lift a.hom.toAlgHom b.hom.toAlgHom fun _ _ ↦ .all _ _)) :
+    IsIso (CartesianMonoidalCategory.lift ((hopfSpec (CommRingCat.of R)).map a.op)
+      ((hopfSpec (CommRingCat.of R)).map b.op)) := by
+  set φ := Algebra.TensorProduct.lift a.hom.toAlgHom b.hom.toAlgHom fun _ _ ↦ .all _ _
+  have hφ : IsIso (CommRingCat.ofHom φ.toRingHom) :=
+    (RingEquiv.ofBijective φ h).toCommRingCatIso.isIso_hom
+  suffices h' : IsIso (CartesianMonoidalCategory.lift ((hopfSpec (CommRingCat.of R)).map a.op)
+      ((hopfSpec (CommRingCat.of R)).map b.op)).hom.hom.left by
+    have : IsIso ((Over.forget _).map ((Grp.forget _).map (CartesianMonoidalCategory.lift
+      ((hopfSpec (CommRingCat.of R)).map a.op) ((hopfSpec (CommRingCat.of R)).map b.op)))) := h'
+    have := isIso_of_reflects_iso ((Grp.forget _).map (CartesianMonoidalCategory.lift
+      ((hopfSpec (CommRingCat.of R)).map a.op) ((hopfSpec (CommRingCat.of R)).map b.op)))
+      (Over.forget _)
+    exact isIso_of_reflects_iso _ (Grp.forget _)
+  have hw : Spec.map (CommRingCat.ofHom a.hom.toAlgHom.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R A)) =
+      Spec.map (CommRingCat.ofHom b.hom.toAlgHom.toRingHom) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap R B)) := by
+    rw [← Spec.map_comp, ← Spec.map_comp]
+    congr 1
+    ext x
+    simp
+  -- The underlying scheme map of the lift is the lift of the two spectrum maps into the affine
+  -- fibre product; the two agree by definition, but `rw` cannot see through `hopfSpec`.
+  change IsIso (Limits.pullback.lift (Spec.map (CommRingCat.ofHom a.hom.toAlgHom.toRingHom))
+    (Spec.map (CommRingCat.ofHom b.hom.toAlgHom.toRingHom)) hw :
+      Spec (.of C) ⟶ Limits.pullback (Spec.map (CommRingCat.ofHom (algebraMap R A)))
+        (Spec.map (CommRingCat.ofHom (algebraMap R B))))
+  have key : Limits.pullback.lift (Spec.map (CommRingCat.ofHom a.hom.toAlgHom.toRingHom))
+      (Spec.map (CommRingCat.ofHom b.hom.toAlgHom.toRingHom)) hw =
+      Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ (pullbackSpecIso R A B).inv := by
+    apply Limits.pullback.hom_ext
+    · rw [Limits.pullback.lift_fst, Category.assoc, pullbackSpecIso_inv_fst, ← Spec.map_comp]
+      congr 1
+      ext x
+      simp [φ]
+    · rw [Limits.pullback.lift_snd, Category.assoc, pullbackSpecIso_inv_snd, ← Spec.map_comp]
+      congr 1
+      ext x
+      simp [φ]
+  rw [key]
+  infer_instance
 
 /-- Mathlib's `hopfSpec` object is the group object on the ordinary spectrum.
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Product
 public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Descent.Fppf
@@ -26,12 +27,17 @@ base, the only ones considered here, both definitions agree, since such groups a
 diagonalizable étale-locally (SGA 3, Exp. X, 4.5).
 
 The four predicates are invariant under isomorphism and stable under base change; for `D_S(M)`
-this is `TauCeti.GroupScheme.diagonalizableBaseChangeIso`. Being of multiplicative type and being
-a torus are moreover fppf-local on the base: they hold for `G` exactly when they hold for its
-base changes to the members of one fppf cover, since an fppf cover of each member of an fppf
-cover gives an fppf cover of `S`. Being diagonalizable is not fppf-local: over `S = Spec (k × k)`,
-the group which is `𝔾_m` over one point and `μ₂` over the other is diagonalizable over each point
-but not over `S`.
+this is `TauCeti.GroupScheme.diagonalizableBaseChangeIso`. They are also stable under products
+`G ×_S H`, the product `G ⊗ H` in group schemes over `S`: for diagonalizable groups this is
+`D_S(M) ×_S D_S(N) ≅ D_S(M × N)` (`TauCeti.GroupScheme.diagonalizableProdIso`), and fppf covers
+splitting `G` and `H` have a common fppf refinement, over which base change carries `G ⊗ H` to the
+product of the base changes. For instance `𝔾_m ×_S μ_n` is of multiplicative type.
+
+Being of multiplicative type and being a torus are moreover fppf-local on the base: they hold
+for `G` exactly when they hold for its base changes to the members of one fppf cover, since an
+fppf cover of each member of an fppf cover gives an fppf cover of `S`. Being diagonalizable is
+not fppf-local: over `S = Spec (k × k)`, the group which is `𝔾_m` over one point and `μ₂` over
+the other is diagonalizable over each point but not over `S`.
 
 The structure morphism of a group of multiplicative type is affine, flat and locally of finite
 presentation, and that of a torus is smooth. Each property holds for `D_T(M)` over every base `T`,
@@ -53,6 +59,8 @@ smoothness criterion `TauCeti.GroupScheme.smooth_diagonalizable_iff` for `D_{U�
   `isSplitTorus_iff`, `isMultiplicativeType_iff` and `isTorus_iff`.
 * `TauCeti.GroupScheme.IsMultiplicativeType.baseChange` and
   `TauCeti.GroupScheme.IsTorus.baseChange`: stability under base change.
+* `TauCeti.GroupScheme.IsDiagonalizable.tensorObj`, `IsSplitTorus.tensorObj`,
+  `IsMultiplicativeType.tensorObj` and `IsTorus.tensorObj`: stability under products over `S`.
 * `TauCeti.GroupScheme.isMultiplicativeType_iff_of_cover` and
   `TauCeti.GroupScheme.isTorus_iff_of_cover`: both predicates are fppf-local on the base.
 * `TauCeti.GroupScheme.IsMultiplicativeType.isAffineHom`, `IsMultiplicativeType.flat` and
@@ -73,7 +81,7 @@ smoothness criterion `TauCeti.GroupScheme.smooth_diagonalizable_iff` for `D_{U�
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry MonoidalCategory
 
 namespace TauCeti.GroupScheme
 
@@ -189,6 +197,29 @@ private theorem exists_cover_of_cover {G : Grp (Over S)}
   exact ⟨Precoverage.ZeroHypercover.bind (J := Scheme.fppfPrecoverage) 𝒰 𝒱, fun ⟨i, j⟩ ↦
     hiso ((Over.mapGrpPullbackComp ((𝒱 i).f j) (𝒰.f i)).app G).symm (h𝒱 i j)⟩
 
+include hiso hbc in
+/-- A predicate stable under products, holding for `G` and for `H` after base change to the members
+of fppf covers, holds for `G ⊗ H` after base change to the members of a common refinement. -/
+private theorem exists_cover_tensorObj
+    (hprod : ∀ {T : Scheme.{u}} {G H : Grp (Over T)}, P G → P H → P (G ⊗ H))
+    {G H : Grp (Over S)}
+    (hG : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
+      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj G))
+    (hH : ∃ 𝒰 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
+      ∀ i, P ((Over.pullback (𝒰.f i)).mapGrp.obj H)) :
+    ∃ 𝒲 : Scheme.Cover.{u} Scheme.fppfPrecoverage S,
+      ∀ k, P ((Over.pullback (𝒲.f k)).mapGrp.obj (G ⊗ H)) := by
+  obtain ⟨𝒰, hG⟩ := hG
+  -- Over each member `Uᵢ` of a cover splitting `G`, pull back a cover splitting `H`; `G` stays
+  -- split over its members, and base change carries `G ⊗ H` to the product of base changes.
+  refine exists_cover_of_cover P hiso 𝒰 fun i ↦ ?_
+  obtain ⟨𝒱, h𝒱⟩ := exists_cover_baseChange P hiso hbc (𝒰.f i) hH
+  exact ⟨𝒱, fun j ↦ hiso
+    (Functor.Monoidal.μIso (Over.pullback (𝒱.f j)).mapGrp _ _ ≪≫
+      (Over.pullback (𝒱.f j)).mapGrp.mapIso
+        (Functor.Monoidal.μIso (Over.pullback (𝒰.f i)).mapGrp G H))
+    (hprod (hbc _ (hG i)) (h𝒱 j))⟩
+
 end FppfLocal
 
 /-! ### Diagonalizable groups and split tori -/
@@ -232,6 +263,20 @@ theorem IsSplitTorus.baseChange (hG : IsSplitTorus G) {S' : Scheme.{u}} (f : S' 
     IsSplitTorus ((Over.pullback f).mapGrp.obj G) :=
   let ⟨M, _, _, hM, ⟨e⟩⟩ := hG
   ⟨M, _, _, hM, ⟨(Over.pullback f).mapGrp.mapIso e ≪≫ diagonalizableBaseChangeIso M f⟩⟩
+
+/-- **Diagonalizable groups are stable under products**: `D_S(M) ×_S D_S(N) ≅ D_S(M × N)`. -/
+theorem IsDiagonalizable.tensorObj (hG : IsDiagonalizable G) (hH : IsDiagonalizable H) :
+    IsDiagonalizable (G ⊗ H) :=
+  let ⟨M, _, _, ⟨eG⟩⟩ := hG
+  let ⟨N, _, _, ⟨eH⟩⟩ := hH
+  ⟨M × N, _, _, ⟨(eG ⊗ᵢ eH) ≪≫ (diagonalizableProdIso S M N).symm⟩⟩
+
+/-- **Split tori are stable under products**: `𝔾_m^r ×_S 𝔾_m^s ≅ 𝔾_m^{r + s}`. -/
+theorem IsSplitTorus.tensorObj (hG : IsSplitTorus G) (hH : IsSplitTorus H) :
+    IsSplitTorus (G ⊗ H) :=
+  let ⟨M, _, _, _, ⟨eG⟩⟩ := hG
+  let ⟨N, _, _, _, ⟨eH⟩⟩ := hH
+  ⟨M × N, _, _, inferInstance, ⟨(eG ⊗ᵢ eH) ≪≫ (diagonalizableProdIso S M N).symm⟩⟩
 
 /-- A diagonalizable group is commutative. -/
 theorem IsDiagonalizable.isCommMonObj (hG : IsDiagonalizable G) : IsCommMonObj G.X :=
@@ -317,6 +362,17 @@ theorem IsTorus.baseChange (hG : IsTorus G) {S' : Scheme.{u}} (f : S' ⟶ S) :
     IsTorus ((Over.pullback f).mapGrp.obj G) :=
   exists_cover_baseChange (P := IsSplitTorus) (fun e hG ↦ hG.of_iso e)
     (fun f _ hG ↦ hG.baseChange f) f hG
+
+/-- **Groups of multiplicative type are stable under products** over the base. -/
+theorem IsMultiplicativeType.tensorObj (hG : IsMultiplicativeType G)
+    (hH : IsMultiplicativeType H) : IsMultiplicativeType (G ⊗ H) :=
+  exists_cover_tensorObj (P := IsDiagonalizable) (fun e hG ↦ hG.of_iso e)
+    (fun f _ hG ↦ hG.baseChange f) (fun hG hH ↦ hG.tensorObj hH) hG hH
+
+/-- **Tori are stable under products** over the base. -/
+theorem IsTorus.tensorObj (hG : IsTorus G) (hH : IsTorus H) : IsTorus (G ⊗ H) :=
+  exists_cover_tensorObj (P := IsSplitTorus) (fun e hG ↦ hG.of_iso e)
+    (fun f _ hG ↦ hG.baseChange f) (fun hG hH ↦ hG.tensorObj hH) hG hH
 
 /-- **Being of multiplicative type is fppf-local on the base** (SGA 3, Exp. IX, 1.5 b)): for an
 fppf cover `{Uᵢ ⟶ S}`, `G` is of multiplicative type exactly when every base change `G_{Uᵢ}`
