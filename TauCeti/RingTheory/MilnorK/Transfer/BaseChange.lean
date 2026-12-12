@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Ideal.Span.Comap
 public import TauCeti.RingTheory.MilnorK.Transfer
 public import TauCeti.RingTheory.Polynomial.Factors
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Base change of the simple transfer
@@ -90,40 +90,39 @@ theorem degreeMap_algebraMap_ratFuncPlaceTransfer {n : ℕ}
   let _ := Fintype.ofFinite ((π : F[X]).map (algebraMap F F')).Factors
   -- A class `y` with residue `x` at `π` and zero at the other finite places.
   obtain ⟨y, hπ, hp⟩ := exists_ratFuncResidue_eq_and_eq_zero π x
+  -- Weil's formula over `F'` for the image `y'` of `y`.
+  apply Subtype.ext
+  rw [coe_degreeMap, coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue hπ hp, map_neg,
+    ← ratFuncInftyResidue_map_ratFuncMapRingHom, ← coe_degreeMap, neg_ratFuncInftyResidue_eq_finsum]
+  set y' := degreeMap (ratFuncMapRingHom F F') (n + 1) y
   -- The factors `q` of `π` over `F'`, as places of `F'(t)`.
   let ι (q : ((π : F[X]).map (algebraMap F F')).Factors) :
       {π : F'[X] // π.Monic ∧ Irreducible π} := ⟨q, q.monic, q.irreducible⟩
   have hι : Function.Injective ι := fun a b h ↦ Subtype.ext (congrArg Subtype.val h :)
-  -- Weil's formula over `F'` for the image of `y`, whose residues vanish away from the `ι q`.
-  apply Subtype.ext
-  rw [finsum_eq_sum_of_fintype, Submodule.coe_sum, coe_degreeMap,
-    coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue hπ hp, map_neg,
-    ← ratFuncInftyResidue_map_ratFuncMapRingHom, ← coe_degreeMap,
-    neg_ratFuncInftyResidue_eq_finsum, finsum_eq_sum_of_support_subset _ (s := Finset.univ.image ι),
-    Finset.sum_image hι.injOn]
-  · -- At `ι q` the residue is `e_q res_q(x)`.
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    have hres : ratFuncTotalResidue F' n (degreeMap (ratFuncMapRingHom F F') (n + 1) y) (ι q) =
-        multiplicity (q : F'[X]) ((π : F[X]).map (algebraMap F F')) •
-          degreeMap (Ideal.quotientMap (Ideal.span {(q : F'[X])}) (mapRingHom (algebraMap F F'))
-            (Ideal.span_singleton_le_comap_span_singleton_iff.2 q.dvd)) n x :=
-      Subtype.ext (by
-        rw [coe_ratFuncTotalResidue_apply, coe_degreeMap, ratFuncResidue_map_ratFuncMapRingHom
-          π.property.2 q.irreducible, hπ, Submodule.coe_smul_of_tower, coe_degreeMap])
-    rw [hres, map_nsmul, Submodule.coe_smul_of_tower]
-  · -- Away from the `ι q` the residue vanishes: such a place divides the image of no monic
-    -- irreducible polynomial over `F` at which `y` has nonzero residue.
-    intro q' hq'
-    rw [Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range]
-    by_contra hne
+  -- Away from the `ι q` the residue of `y'` vanishes: such a place divides the image of no monic
+  -- irreducible polynomial over `F` at which `y` has nonzero residue.
+  have hzero (q' : {π : F'[X] // π.Monic ∧ Irreducible π}) (hq' : q' ∉ Set.range ι) :
+      (ratFuncPlaceTransfer F' n q' (ratFuncTotalResidue F' n y' q') : MilnorK F') = 0 := by
     have hdvd : ¬(q' : F'[X]) ∣ (π : F[X]).map (algebraMap F F') :=
-      fun h ↦ hne ⟨⟨q', q'.property.2, q'.property.1, h⟩, rfl⟩
-    have h0 : ratFuncTotalResidue F' n (degreeMap (ratFuncMapRingHom F F') (n + 1) y) q' = 0 :=
+      fun h ↦ hq' ⟨⟨q', q'.property.2, q'.property.1, h⟩, rfl⟩
+    have h0 : ratFuncTotalResidue F' n y' q' = 0 :=
       Subtype.ext (by
         rw [coe_ratFuncTotalResidue_apply, coe_degreeMap, ZeroMemClass.coe_zero]
         exact ratFuncResidue_map_ratFuncMapRingHom_eq_zero q'.property.2 fun p hqp ↦
           hp p (by rintro rfl; exact hdvd hqp))
-    exact hq' (by simp only [h0, map_zero, ZeroMemClass.coe_zero])
+    rw [h0, map_zero, ZeroMemClass.coe_zero]
+  -- So Weil's sum runs over the `ι q`, where the residue of `y'` is `e_q res_q(x)`.
+  rw [← finsum_comp_eq_of_injective hι _ hzero, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype,
+    Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  have hres : ratFuncTotalResidue F' n y' (ι q) =
+      multiplicity (q : F'[X]) ((π : F[X]).map (algebraMap F F')) •
+        degreeMap (Ideal.quotientMap (Ideal.span {(q : F'[X])}) (mapRingHom (algebraMap F F'))
+          (Ideal.span_singleton_le_comap_span_singleton_iff.2 q.dvd)) n x :=
+    Subtype.ext (by
+      rw [coe_ratFuncTotalResidue_apply, coe_degreeMap, ratFuncResidue_map_ratFuncMapRingHom
+        π.property.2 q.irreducible q.dvd, hπ, Submodule.coe_smul_of_tower, coe_degreeMap])
+  rw [hres, map_nsmul, Submodule.coe_smul_of_tower]
 
 /-- **Base change of the transfer at a place that stays irreducible.** If the monic irreducible
 polynomial `π` over `F` stays irreducible over `F'`, then `res_{F'/F} ∘ N_π = N_π ∘ res`, where

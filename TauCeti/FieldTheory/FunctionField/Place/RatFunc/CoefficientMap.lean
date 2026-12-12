@@ -101,8 +101,8 @@ theorem ord_adicOfIrreducible_mapRingHom_of_dvd_map (f : K →+* L)
       multiplicity q (p.map f) * (adicOfIrreducible hp).ord x := by
   -- Both orders are differences of multiplicities in the normalized numerator and denominator,
   -- which the coefficient map carries to the normalized numerator and denominator of the image.
-  rw [ord_adicOfIrreducible hq, ord_adicOfIrreducible hp, RatFunc.num_mapRingHom,
-    RatFunc.denom_mapRingHom, multiplicity_map_of_dvd_map f hp hq.prime hqp x.num,
+  simp only [ord_adicOfIrreducible, RatFunc.num_mapRingHom, RatFunc.denom_mapRingHom,
+    multiplicity_map_of_dvd_map f hp hq.prime hqp x.num,
     multiplicity_map_of_dvd_map f hp hq.prime hqp x.denom]
   push_cast
   ring
@@ -122,7 +122,6 @@ theorem ord_adicOfIrreducible_mapRingHom_eq_zero (f : K →+* L)
     refine multiplicity_eq_zero_of_not_dvd fun hdvd ↦ ?_
     obtain ⟨p, hp⟩ := Factors.exists_dvd_map f hg hq.prime hdvd
     exact h p p.irreducible hp
-  rw [ord_adicOfIrreducible hq, RatFunc.num_mapRingHom, RatFunc.denom_mapRingHom, hg, hg,
-    Nat.cast_zero, sub_zero]
+  simp [ord_adicOfIrreducible hq, RatFunc.num_mapRingHom, RatFunc.denom_mapRingHom, hg]
 
 end TauCeti.Place

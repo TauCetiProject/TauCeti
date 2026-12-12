@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.RingTheory.MilnorK.Transfer.BaseChange
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.CoefficientMap
+import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 
 /-!
 # Checks for the base change of the simple transfer
@@ -74,14 +75,11 @@ example {F F' E : Type*} [Field F] [Field F'] [Field E] [Algebra F F'] [Algebra 
 
 /-! ### A transcendental extension -/
 
-/-- `2` is not the square of a rational number. -/
-theorem sq_ne_two (b : ℚ) : b ^ 2 ≠ 2 := fun hb ↦
-  Rat.isSquare_ofNat_iff.not.2 Nat.prime_two.not_isSquare ⟨b, by rw [← hb, sq]⟩
-
 /-- The polynomial `t² − 2` is monic and irreducible over `ℚ`. -/
 theorem monic_irreducible_X_sq_sub_two :
     (X ^ 2 - C 2 : ℚ[X]).Monic ∧ Irreducible (X ^ 2 - C 2 : ℚ[X]) :=
-  ⟨monic_X_pow_sub_C _ two_ne_zero, irreducible_X_pow_sub_C_of_prime Nat.prime_two sq_ne_two⟩
+  ⟨monic_X_pow_sub_C _ two_ne_zero,
+    by simpa using Multiquadratic.irreducible_X_sq_sub_C_natCast_of_prime Nat.prime_two⟩
 
 /-- The polynomial `t² − 2` stays irreducible over `ℚ(u)`: the leading coefficient of a square root
 of `2` in `ℚ(u)` would be a square root of `2` in `ℚ`. -/
@@ -89,7 +87,8 @@ theorem irreducible_X_sq_sub_two_map_ratFunc :
     Irreducible ((X ^ 2 - C 2 : ℚ[X]).map (algebraMap ℚ (RatFunc ℚ))) := by
   rw [Polynomial.map_sub, Polynomial.map_pow, map_X, map_C, map_ofNat]
   refine irreducible_X_pow_sub_C_of_prime Nat.prime_two fun b hb ↦
-    sq_ne_two (RatFunc.leadingCoeffHom b) ?_
+    (irreducible_X_pow_sub_C_iff_of_prime Nat.prime_two).mp monic_irreducible_X_sq_sub_two.2
+      (RatFunc.leadingCoeffHom b) ?_
   rw [← map_pow, hb, ← map_ofNat RatFunc.C 2, RatFunc.leadingCoeffHom_C]
 
 /-- **A transcendental extension.** Over `ℚ(u)` the polynomial `t² − 2` stays irreducible, and
@@ -107,18 +106,16 @@ example {n : ℕ} (x : degree (ℚ[X] ⧸ Ideal.span {X ^ 2 - C 2}) n) :
   degreeMap_algebraMap_ratFuncPlaceTransfer_of_irreducible
     ⟨X ^ 2 - C 2, monic_irreducible_X_sq_sub_two⟩ irreducible_X_sq_sub_two_map_ratFunc x
 
-/-- The variable `u` of `ℚ(u)` is transcendental over `ℚ`, for the `ℚ`-algebra structure of a field
-of characteristic zero. -/
-theorem transcendental_ratFunc_X : Transcendental ℚ (RatFunc.X : RatFunc ℚ) := by
-  -- The `ℚ`-algebra structures on `ℚ(u)` agree.
-  convert RatFunc.transcendental_X (K := ℚ)
-  exact Subsingleton.elim _ _
-
 /-- The place `t − u` of `ℚ(u)(t)` lies over no finite place of `ℚ(t)`: `t − u` divides the image of
 no nonzero polynomial over `ℚ`, since `u` is transcendental over `ℚ`. -/
 theorem not_X_sub_C_X_dvd_map (p : ℚ[X]) (hp : p ≠ 0) :
-    ¬(X - C (RatFunc.X : RatFunc ℚ)) ∣ p.map (algebraMap ℚ (RatFunc ℚ)) := fun h ↦
-  hp (transcendental_iff.1 transcendental_ratFunc_X p
+    ¬(X - C (RatFunc.X : RatFunc ℚ)) ∣ p.map (algebraMap ℚ (RatFunc ℚ)) := fun h ↦ by
+  -- `u` is transcendental for the `ℚ`-algebra structure of a field of characteristic zero, which
+  -- agrees with that of `RatFunc.transcendental_X`.
+  have hu : Transcendental ℚ (RatFunc.X : RatFunc ℚ) := by
+    convert RatFunc.transcendental_X (K := ℚ)
+    exact Subsingleton.elim _ _
+  exact hp (transcendental_iff.1 hu p
     (by rwa [dvd_iff_isRoot, IsRoot.def, eval_map_algebraMap] at h))
 
 /-- **The place `t − u` is trivial on `ℚ(t)`**: its order vanishes on the image of `ℚ(t)`. -/

@@ -8,11 +8,11 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.FieldTheory.RatFunc.Map
+public import TauCeti.RingTheory.Ideal.Span.Comap
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.CoefficientMap
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Support
-import TauCeti.RingTheory.Ideal.Span.Comap
 import TauCeti.RingTheory.MilnorK.Ramification
 import TauCeti.RingTheory.MilnorK.TotalResidue
 import TauCeti.RingTheory.Polynomial.Factors
@@ -466,6 +466,13 @@ section ConstantExtension
 
 variable {F' : Type*} [Field F'] [Algebra F F']
 
+/-- A polynomial is regular at the place of an irreducible polynomial: the place is `ofPrime` of
+`(π)`, at which the elements of `F[X]` are integers. -/
+private theorem algebraMap_mem_valuationSubring_adicOfIrreducible (hi : Irreducible π) (g : F[X]) :
+    algebraMap F[X] (RatFunc F) g ∈ (adicOfIrreducible hi).valuation.valuationSubring := by
+  rw [← integers_def, adicOfIrreducible_def]
+  exact algebraMap_mem_integers_ofPrime F (RatFunc F) _ g
+
 /-- Read through `F[t]/(p)` and `F'[t]/(q)`, the residue-field embedding at a place `q` of `F'(t)`
 over the place `p` of `F(t)` is the map induced by `F → F'`: both send the residue of a polynomial
 `g` to the class of `g` in `F'[t]/(q)`. -/
@@ -473,22 +480,17 @@ private theorem residueFieldToQuotient_comp_algebraMap [Algebra (RatFunc F) (Rat
     (hψ : algebraMap (RatFunc F) (RatFunc F') = ratFuncMapRingHom F F') {p : F[X]} {q : F'[X]}
     (hp : Irreducible p) (hq : Irreducible q)
     [(adicOfIrreducible hp).valuation.HasExtension (adicOfIrreducible hq).valuation]
-    (hle : Ideal.span {p} ≤ (Ideal.span {q}).comap (mapRingHom (algebraMap F F'))) :
+    (hqp : q ∣ p.map (algebraMap F F')) :
     (residueFieldToQuotient hq).toRingHom.comp
         (algebraMap (IsLocalRing.ResidueField (adicOfIrreducible hp).valuation.valuationSubring)
           (IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring)) =
-      (Ideal.quotientMap _ _ hle).comp (residueFieldToQuotient hp).toRingHom := by
+      (Ideal.quotientMap _ (mapRingHom (algebraMap F F'))
+        (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp)).comp
+          (residueFieldToQuotient hp).toRingHom := by
   refine RingHom.ext fun z ↦ ?_
   obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (residueFieldToQuotient hp z)
-  have hgp : algebraMap F[X] (RatFunc F) g ∈ (adicOfIrreducible hp).valuation.valuationSubring :=
-    (Valuation.mem_valuationSubring_iff_ord_nonneg _).2 (by
-      rw [Place.ord_valuation, ord_adicOfIrreducible_algebraMap]
-      exact Nat.cast_nonneg _)
-  have hgq : algebraMap F'[X] (RatFunc F') (g.map (algebraMap F F')) ∈
-      (adicOfIrreducible hq).valuation.valuationSubring :=
-    (Valuation.mem_valuationSubring_iff_ord_nonneg _).2 (by
-      rw [Place.ord_valuation, ord_adicOfIrreducible_algebraMap]
-      exact Nat.cast_nonneg _)
+  have hgp := algebraMap_mem_valuationSubring_adicOfIrreducible hp g
+  have hgq := algebraMap_mem_valuationSubring_adicOfIrreducible hq (g.map (algebraMap F F'))
   -- `z` is the residue of the polynomial `g`, whose image in `F'(t)` is `g` read over `F'`.
   obtain rfl : z = IsLocalRing.residue _ ⟨_, hgp⟩ := (residueFieldToQuotient hp).injective
     (hg.symm.trans (residueFieldToQuotient_residue hp g hgp).symm)
@@ -502,19 +504,17 @@ private theorem residueFieldToQuotient_comp_algebraMap [Algebra (RatFunc F) (Rat
 
 /-- **Residues at a place over a finite place.** Let `F' / F` be a field extension, `p` an
 irreducible polynomial over `F` and `q` an irreducible polynomial over `F'` dividing `p` in `F'[t]`
-with multiplicity `e`, so that `(p)` lies in the preimage of `(q)` (the hypothesis `hle`; see
-`Ideal.span_singleton_le_comap_span_singleton_iff`). Then the residue at `q` of the image in
-`K_*ᴹ(F'(t))` of a class `y` of `K_*ᴹ(F(t))` is `e` times the image of `∂_p y` under the map
-`F[t]/(p) → F'[t]/(q)` induced by `F → F'`. -/
+with multiplicity `e`. Then the residue at `q` of the image in `K_*ᴹ(F'(t))` of a class `y` of
+`K_*ᴹ(F(t))` is `e` times the image of `∂_p y` under the map `F[t]/(p) → F'[t]/(q)` induced by
+`F → F'`. This map is `Ideal.quotientMap`, for the inclusion `(p) ≤ (q) ∩ F[t]` given by
+`Ideal.span_singleton_le_comap_span_singleton_iff`. -/
 theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irreducible p)
-    (hq : Irreducible q)
-    (hle : Ideal.span {p} ≤ (Ideal.span {q}).comap (mapRingHom (algebraMap F F')))
-    (y : MilnorK (RatFunc F)) :
+    (hq : Irreducible q) (hqp : q ∣ p.map (algebraMap F F')) (y : MilnorK (RatFunc F)) :
     ratFuncResidue F' hq (map (ratFuncMapRingHom F F') y) =
       multiplicity q (p.map (algebraMap F F')) •
-        map (Ideal.quotientMap _ _ hle) (ratFuncResidue F hp y) := by
+        map (Ideal.quotientMap _ (mapRingHom (algebraMap F F'))
+          (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp)) (ratFuncResidue F hp y) := by
   let _ : Algebra (RatFunc F) (RatFunc F') := (ratFuncMapRingHom F F').toAlgebra
-  have hqp : q ∣ p.map (algebraMap F F') := Ideal.span_singleton_le_comap_span_singleton_iff.1 hle
   -- The place of `q` lies over the place of `p`, with ramification index `e`.
   have hord (r : RatFunc F) :
       (adicOfIrreducible hq).valuation.ord (algebraMap (RatFunc F) (RatFunc F') r) =
@@ -531,7 +531,7 @@ theorem ratFuncResidue_map_ratFuncMapRingHom {p : F[X]} {q : F'[X]} (hp : Irredu
     (adicOfIrreducible hq).valuation _ (ord_polyUnit_self hp) _ (ord_polyUnit_self hq) hord y
   rw [RingHom.algebraMap_toAlgebra] at key
   have hmap := RingHom.congr_fun (congrArg map (residueFieldToQuotient_comp_algebraMap
-    (RingHom.algebraMap_toAlgebra (ratFuncMapRingHom F F')) hp hq hle))
+    (RingHom.algebraMap_toAlgebra (ratFuncMapRingHom F F')) hp hq hqp))
     ((adicOfIrreducible hp).valuation.milnorResidue _ (ord_polyUnit_self hp) y)
   simp only [map_comp, RingHom.comp_apply] at hmap
   simp only [ratFuncResidue, AddMonoidHom.coe_comp, Function.comp_apply,
@@ -551,8 +551,7 @@ theorem ratFuncResidue_map_ratFuncMapRingHom_eq_zero {q : F'[X]} (hq : Irreducib
   · -- The place of `q` lies over the place of a monic irreducible factor `p₀` of `p`.
     obtain ⟨p, hp, hqp⟩ := h
     obtain ⟨p₀, hp₀⟩ := Factors.exists_dvd_map (algebraMap F F') hp.ne_zero hq.prime hqp
-    rw [ratFuncResidue_map_ratFuncMapRingHom p₀.irreducible hq
-      (Ideal.span_singleton_le_comap_span_singleton_iff.2 hp₀),
+    rw [ratFuncResidue_map_ratFuncMapRingHom p₀.irreducible hq hp₀,
       hy ⟨p₀, p₀.monic, p₀.irreducible⟩ hp₀, map_zero, smul_zero]
   · -- The place of `q` is trivial on `F(t)`.
     have h0 := Valuation.milnorResidue_map_of_forall_ord_eq_zero (ratFuncMapRingHom F F')
@@ -587,10 +586,10 @@ private theorem inftyResidueFieldToConst_comp_algebraMap [Algebra (RatFunc F) (R
   refine RingHom.ext fun z ↦ ?_
   obtain ⟨c, hcz⟩ : ∃ c, inftyResidueFieldToConst F z = c := ⟨_, rfl⟩
   have hc : algebraMap F (RatFunc F) c ∈ (infty F).valuation.valuationSubring :=
-    (Valuation.mem_valuationSubring_iff_ord_nonneg _).2 (by simp [Place.ord_valuation])
+    integers_def (infty F) ▸ (infty F).algebraMap_mem_integers c
   have hc' : algebraMap F' (RatFunc F') (algebraMap F F' c) ∈
       (infty F').valuation.valuationSubring :=
-    (Valuation.mem_valuationSubring_iff_ord_nonneg _).2 (by simp [Place.ord_valuation])
+    integers_def (infty F') ▸ (infty F').algebraMap_mem_integers _
   -- `z` is the residue of the constant `c`, whose image in `F'(t)` is the constant `c` of `F'`.
   obtain rfl : z = IsLocalRing.residue _ ⟨_, hc⟩ := (inftyResidueFieldToConst F).injective
     (hcz.trans (inftyResidueFieldToConst_residue_algebraMap c hc).symm)
