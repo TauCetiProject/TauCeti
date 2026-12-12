@@ -275,10 +275,11 @@ theorem not_isPrincipalContinuation_regularizedHGFun_singleton_one_zero :
 
 /-! ### The domain of the principal branch -/
 
-/-- The domain of holomorphy of `𝐅(𝐚; 𝐛; ·)` when `a.card ≤ b.card + 1`: the cut plane
-`{z | 1 - z ∈ slitPlane}` when there is exactly one more upper than lower parameter, and the whole
-plane when there are at most as many upper as lower parameters. When `a.card ≥ b.card + 2` the
-series generally diverges off `0`, and the set is the whole plane by convention. -/
+/-- The standard domain of the principal branch `𝐅(𝐚; 𝐛; ·)` when `a.card ≤ b.card + 1`. It is
+the cut plane `{z | 1 - z ∈ slitPlane}` when there is exactly one more upper than lower parameter,
+and the whole plane when there are at most as many upper as lower parameters. When
+`a.card ≥ b.card + 2` the series generally diverges off `0`, and the set is the whole plane by
+convention. -/
 def hgDomain (a b : Multiset ℂ) : Set ℂ :=
   {z | a.card = b.card + 1 → 1 - z ∈ slitPlane}
 
