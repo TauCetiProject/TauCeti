@@ -37,10 +37,13 @@ so the nonnegative variable `n - N(S)` has mean `0` and vanishes almost surely.
 
 ## Main results
 
-* `TauCeti.det_submatrix_projectionKernel_eq_zero`: kernel determinants of order larger than `J`
-  vanish.
+* `TauCeti.projectionKernel_eq_finiteRankKernel`: `projectionKernel φ J` is the finite-rank kernel
+  `TauCeti.finiteRankKernel` of the family `φ k`, `k ∈ J`.
+* `TauCeti.IsOrthonormalOn.mono`: orthonormality passes to smaller index sets.
 * `TauCeti.lintegral_ofReal_re_projectionKernel_self`: `∫ K(x, x) dμ = card J`.
-* `TauCeti.IsDeterminantal.ae_count_le_card_projectionKernel`: `N(B) ≤ card J` a.s.
+* `TauCeti.IsDeterminantal.ae_count_le_card_finiteRankKernel`: for the finite-rank kernel of `n`
+  functions, `N(B) ≤ n` a.s.; `TauCeti.IsDeterminantal.ae_count_le_card_projectionKernel`:
+  `N(B) ≤ card J` a.s.
 * `TauCeti.IsDeterminantal.count_univ_projectionKernel`: `N(S) = card J` a.s.
 -/
 
@@ -55,34 +58,26 @@ namespace TauCeti
 
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜]
 
-/-- The projection kernel `∑_{k ∈ J} φₖ(x) conj φₖ(y)` onto the span of `φₖ`, `k ∈ J`: the
-finite-rank kernel of the family `φ k`, `k ∈ J`. -/
+/-- The finite-rank kernel `∑_{k ∈ J} φₖ(x) conj φₖ(y)` of the family `φ k`, `k ∈ J`. When the
+`φ k`, `k ∈ J`, are orthonormal it is the kernel of the orthogonal projection onto their span. -/
 def projectionKernel (φ : ℕ → S → 𝕜) (J : Finset ℕ) : S → S → 𝕜 :=
   finiteRankKernel fun k : J ↦ φ k
+
+/-- The projection kernel is the finite-rank kernel of the family `φ k`, `k ∈ J`. -/
+theorem projectionKernel_eq_finiteRankKernel (φ : ℕ → S → 𝕜) (J : Finset ℕ) :
+    projectionKernel φ J = finiteRankKernel fun k : J ↦ φ k := (rfl)
 
 /-- The projection kernel is `∑_{k ∈ J} φₖ(x) conj φₖ(y)`. -/
 theorem projectionKernel_apply (φ : ℕ → S → 𝕜) (J : Finset ℕ) (x y : S) :
     projectionKernel φ J x y = ∑ k ∈ J, φ k x * conj (φ k y) := by
-  rw [projectionKernel, finiteRankKernel_def]
+  rw [projectionKernel_eq_finiteRankKernel, finiteRankKernel_def]
   exact J.sum_coe_sort fun k ↦ φ k x * conj (φ k y)
 
 /-- The real diagonal of the projection kernel is `∑_{k ∈ J} ‖φₖ(x)‖²`. -/
 theorem re_projectionKernel_self (φ : ℕ → S → 𝕜) (J : Finset ℕ) (x : S) :
     RCLike.re (projectionKernel φ J x x) = ∑ k ∈ J, ‖φ k x‖ ^ 2 := by
-  rw [projectionKernel, re_finiteRankKernel_self]
+  rw [projectionKernel_eq_finiteRankKernel, re_finiteRankKernel_self]
   exact J.sum_coe_sort fun k ↦ ‖φ k x‖ ^ 2
-
-/-- The kernel determinants of a projection kernel of rank `card J` at more than `card J` points
-vanish: the kernel matrix factors through the `card J` functions. -/
-theorem det_submatrix_projectionKernel_eq_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (φ : ℕ → S → 𝕜) {J : Finset ℕ} (hJ : J.card < Fintype.card ι) (x : ι → S) :
-    ((of (projectionKernel φ J)).submatrix x x).det = 0 := by
-  have hM : (of (projectionKernel φ J)).submatrix x x =
-      of fun i j ↦ finiteRankKernel (fun k : J ↦ φ k) (x i) (x j) := by
-    ext i j
-    simp [projectionKernel]
-  rw [hM, matrix_finiteRankKernel_eq_mul_conjTranspose]
-  exact det_mul_eq_zero_of_card_lt _ _ (by rwa [Fintype.card_coe])
 
 variable [MeasurableSpace Ω] [MeasurableSpace S]
 
@@ -98,58 +93,54 @@ theorem isOrthonormalOn_iff {φ : ℕ → S → 𝕜} {I : Set ℕ} {μ : Measur
       ∀ i ∈ I, ∀ j ∈ I, ∫ x, conj (φ i x) * φ j x ∂μ = if i = j then 1 else 0 :=
   Iff.rfl
 
-/-- Each function of an orthonormal family has `∫ ‖φ k‖² dμ = 1`. -/
-theorem IsOrthonormalOn.lintegral_enorm_sq {φ : ℕ → S → 𝕜} {I : Set ℕ} {μ : Measure S}
-    (hφ : IsOrthonormalOn φ I μ) {k : ℕ} (hk : k ∈ I) :
-    ∫⁻ x, ‖φ k x‖ₑ ^ 2 ∂μ = 1 := by
-  have h1 : ∫ x, ‖φ k x‖ ^ 2 ∂μ = 1 := by
-    have := hφ.2.2 k hk k hk
-    simp only [RCLike.conj_mul, ↓reduceIte, ← RCLike.ofReal_pow, integral_ofReal] at this
-    exact_mod_cast this
-  have hint : Integrable (fun x ↦ ‖φ k x‖ ^ 2) μ := (hφ.2.1 k hk).integrable_norm_pow two_ne_zero
-  rw [← ENNReal.ofReal_one, ← h1, ofReal_integral_eq_lintegral_ofReal hint
-    (ae_of_all _ fun _ ↦ by positivity)]
-  refine lintegral_congr fun x ↦ ?_
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+/-- An orthonormal family stays orthonormal on a smaller index set. -/
+theorem IsOrthonormalOn.mono {φ : ℕ → S → 𝕜} {I J : Set ℕ} {μ : Measure S}
+    (h : IsOrthonormalOn φ I μ) (hJI : J ⊆ I) : IsOrthonormalOn φ J μ :=
+  ⟨fun k hk ↦ h.1 k (hJI hk), fun k hk ↦ h.2.1 k (hJI hk),
+    fun i hi j hj ↦ h.2.2 i (hJI hi) j (hJI hj)⟩
 
 /-- For an orthonormal family, `∫ K(x, x) dμ = card J`. -/
 theorem lintegral_ofReal_re_projectionKernel_self {φ : ℕ → S → 𝕜} {J : Finset ℕ}
     {μ : Measure S} (hφ : IsOrthonormalOn φ J μ) :
     ∫⁻ x, ENNReal.ofReal (RCLike.re (projectionKernel φ J x x)) ∂μ = J.card := by
-  have hx (x : S) : ENNReal.ofReal (RCLike.re (projectionKernel φ J x x)) =
-      ∑ k ∈ J, ‖φ k x‖ₑ ^ 2 := by
-    rw [re_projectionKernel_self, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  simp_rw [hx]
-  rw [lintegral_finsetSum' _ fun k hk ↦ ((hφ.1 k hk).eNorm.pow_const 2).aemeasurable]
-  rw [Finset.sum_congr rfl fun k hk ↦ hφ.lintegral_enorm_sq (Finset.mem_coe.2 hk)]
-  simp
+  rw [projectionKernel_eq_finiteRankKernel, lintegral_ofReal_re_finiteRankKernel_self
+      fun k : J ↦ by simpa [mul_comm] using hφ.2.2 k k.property k k.property,
+    Fintype.card_coe]
 
 namespace IsDeterminantal
 
 variable [TopologicalSpace S] {P : Measure Ω} {N : Ω → PointMeasure S} {φ : ℕ → S → 𝕜}
   {J : Finset ℕ} {μ : Measure S}
 
-/-- A determinantal point process with a projection kernel of rank `card J` has at most `card J`
-points in each bounded window: its factorial moment of order `card J + 1` vanishes. -/
-theorem ae_count_le_card_projectionKernel
-    (h : IsDeterminantal P N (projectionKernel φ J) μ) {B : Set S} (hB : MeasurableSet B)
+/-- A determinantal point process whose kernel is the finite-rank kernel of `n` functions has at
+most `n` points in each bounded window: its factorial moment of order `n + 1` vanishes. No
+orthonormality is needed. -/
+theorem ae_count_le_card_finiteRankKernel {ι : Type*} [Fintype ι] {ψ : ι → S → 𝕜}
+    (h : IsDeterminantal P N (finiteRankKernel ψ) μ) {B : Set S} (hB : MeasurableSet B)
     (hBc : IsCompact (closure B)) :
-    ∀ᵐ ω ∂P, (N ω).count B ≤ J.card := by
-  have h0 := h.lintegral_factorialCountMoment (fun _ : Fin 1 ↦ B) (fun _ : Fin (J.card + 1) ↦ 0)
+    ∀ᵐ ω ∂P, (N ω).count B ≤ Fintype.card ι := by
+  set n := Fintype.card ι
+  have h0 := h.lintegral_factorialCountMoment (fun _ : Fin 1 ↦ B) (fun _ : Fin (n + 1) ↦ 0)
     (fun _ ↦ hB) (fun _ ↦ hBc) Subsingleton.pairwise
   simp only [PointMeasure.factorialCountMoment_const, Fintype.card_fin,
-    det_submatrix_projectionKernel_eq_zero φ
-      (by simp : J.card < Fintype.card (Fin (J.card + 1))),
+    det_finiteRankKernel_eq_zero_of_card_lt ψ (by simp : n < Fintype.card (Fin (n + 1))),
     map_zero, ENNReal.ofReal_zero, lintegral_zero] at h0
-  have hmeas : Measurable fun ω ↦ (((N ω).count B).toNat.descFactorial (J.card + 1) : ℝ≥0∞) :=
-    (measurable_of_countable fun e : ℕ∞ ↦ (e.toNat.descFactorial (J.card + 1) : ℝ≥0∞)).comp
+  have hmeas : Measurable fun ω ↦ (((N ω).count B).toNat.descFactorial (n + 1) : ℝ≥0∞) :=
+    (measurable_of_countable fun e : ℕ∞ ↦ (e.toNat.descFactorial (n + 1) : ℝ≥0∞)).comp
       ((PointMeasure.measurable_count hB).comp h.measurable)
   filter_upwards [(lintegral_eq_zero_iff hmeas).1 h0] with ω hω
   rw [Pi.zero_apply, Nat.cast_eq_zero, Nat.descFactorial_eq_zero_iff_lt] at hω
   rw [← ENat.natCast_toNat ((N ω).count_lt_top hBc).ne]
   exact_mod_cast Nat.lt_succ_iff.1 hω
+
+/-- A determinantal point process with kernel `projectionKernel φ J` (of rank at most `card J`,
+for any `φ`) has at most `card J` points in each bounded window. -/
+theorem ae_count_le_card_projectionKernel
+    (h : IsDeterminantal P N (projectionKernel φ J) μ) {B : Set S} (hB : MeasurableSet B)
+    (hBc : IsCompact (closure B)) :
+    ∀ᵐ ω ∂P, (N ω).count B ≤ J.card := by
+  rw [projectionKernel_eq_finiteRankKernel] at h
+  simpa only [Fintype.card_coe] using h.ae_count_le_card_finiteRankKernel hB hBc
 
 /-- **A rank-`n` projection process has exactly `n` points** (Hough–Krishnapur–Peres–Virág,
 Lemma 4.4.1): for `φ k`, `k ∈ J`, orthonormal, a determinantal point process with kernel
