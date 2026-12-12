@@ -75,6 +75,11 @@ are compatible with composition of points and with lifts of morphisms.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp_isSectionLift`: for a lift `Φ` of
   `f : X' ⟶ X`, the homogeneous coordinates of a point `x'` of `X'` for the sections `Φ (s i)` are
   the homogeneous coordinates of the point `x' ≫ f` of `X` for the sections `s i`.
+* `AlgebraicGeometry.Scheme.Hom.isHomogeneousCoordinates_iso_hom_app_iff`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_units_sumElim`: homogeneous
+  coordinates do not change under an isomorphism of the sheaf, and vectors of homogeneous
+  coordinates for two families of sections of one sheaf become, after one of them is multiplied
+  by a unit function, homogeneous coordinates for the two families together.
 
 ## References
 
@@ -208,6 +213,16 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.IsSectionLift.isHomogeneousCoordinat
     x'.IsHomogeneousCoordinates M' (Φ ∘ s) v ↔ (x' ≫ f).IsHomogeneousCoordinates M s v :=
   ⟨of_isSectionLift hΦ, comp_isSectionLift hΦ⟩
 
+/-- **Homogeneous coordinates and isomorphisms of sheaves.** For an isomorphism `e : M ≅ N` of
+sheaves of modules on `X`, a vector is a vector of homogeneous coordinates of a point for the
+images under `e` of the sections `s i` of `M` exactly when it is one for the sections `s i`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isHomogeneousCoordinates_iso_hom_app_iff
+    {N : X.Modules} (e : M ≅ N) :
+    x.IsHomogeneousCoordinates N (fun i ↦ e.hom.app ⊤ (s i)) v ↔
+      x.IsHomogeneousCoordinates M s v :=
+  (((isSectionLift_id M).comp_iso e).isHomogeneousCoordinates_comp_iff (s := s) (x' := x)).trans
+    (by rw [Category.comp_id])
+
 /-- Homogeneous coordinates of a point for a family of sections restrict to homogeneous
 coordinates for each of its subfamilies, and more generally for each reindexing of the family. -/
 theorem comp_sections {ι' : Type*} (h : x.IsHomogeneousCoordinates M s v) (e : ι' → ι) :
@@ -225,6 +240,18 @@ theorem apply_eq_appLE_mul (h : x.IsHomogeneousCoordinates M s v) {U : X.Opens}
     v j = x.appLE U ⊤ hU r * v i := by
   obtain ⟨Φ, hΦ, hv⟩ := h
   rw [← hv, ← hv, hΦ.apply_eq_appLE_smul hU hr, Scheme.Modules.unit_smul_eq_mul]
+
+/-- **Homogeneous coordinates of two families of sections.** If `v` and `w` are vectors of
+homogeneous coordinates of a point for two families of sections `s i` and `t j` of the same sheaf,
+then for some unit function `u` the vectors `v` and `u * w` together are homogeneous coordinates
+of the point for the two families together. -/
+theorem exists_units_sumElim {κ : Type*} {t : κ → Γ(M, ⊤)} {w : κ → Γ(T, ⊤)}
+    (h : x.IsHomogeneousCoordinates M s v) (h' : x.IsHomogeneousCoordinates M t w) :
+    ∃ u : Γ(T, ⊤)ˣ,
+      x.IsHomogeneousCoordinates M (Sum.elim s t) (Sum.elim v fun j ↦ u * w j) := by
+  obtain ⟨Φ, hΦ, hv⟩ := h
+  obtain ⟨u, hu⟩ := h'.exists_units_eq_mul (hΦ.isHomogeneousCoordinates t)
+  exact ⟨u, Φ, hΦ, by rintro (i | j); exacts [hv i, hu j]⟩
 
 /-- **Homogeneous coordinates of products of sections.** If `v` and `w` are vectors of homogeneous
 coordinates of a point `x` for sections `s i` of `M` and `t j` of `N`, then the products
