@@ -30,9 +30,10 @@ this shows that the indeterminacy locus of a rational map from a locally Noether
 integral scheme into an arbitrary affine scheme has pure codimension one: a point outside the
 domain of definition is a specialization of a codimension-one point outside it
 (`AlgebraicGeometry.Scheme.RationalMap.exists_codimensionOnePoint_specializes_notMem_domain`).
-Near a point, only finitely many codimension-one points lie outside the domain of definition, so
-removing the closures of those not specializing to the point leaves a neighbourhood on which the
-homomorphism takes values in the sections. In particular such a rational map which is defined at
+Near a point, only finitely many codimension-one points lie outside the domain of definition. If
+the map is defined at every codimension-one generization of the point, none of these specializes
+to it, so removing their closures leaves a neighbourhood on which the homomorphism takes values in
+the sections. In particular such a rational map which is defined at
 every codimension-one point is defined everywhere
 (`AlgebraicGeometry.Scheme.RationalMap.domain_eq_top_of_forall_codimensionOnePoint`).
 
