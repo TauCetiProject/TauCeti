@@ -106,7 +106,9 @@ theorem mem_span_setOf_forall_apply_mem_of_forall_mem_span {R : Type*} [Semiring
     refine ⟨d, (forall_deltaForm_mem_iff χ (hfree q) (fun g _ ↦ hzero' g)
       (fun γ k ↦ htransport q γ k)).2 hv, ?_⟩
     funext q'
-    have heval : E d q' = deltaForm Γ χ (c q) v (c q') := rfl
+    have heval : E d q' = deltaForm Γ χ (c q) v (c q') := by
+      simp only [E, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
+        Submodule.subtype_apply, d]
     rw [heval]
     by_cases he : q' = q
     · subst q'

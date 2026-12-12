@@ -17,6 +17,14 @@ span if the allowed vectors there span the coefficient space. The constraint can
 integrality in the lattice of the representative and archimedean bounds
 simultaneously. The resulting forms obey the constraint on the entire finite adelic group, not
 just at the representatives.
+
+## References
+
+* B. H. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), §§4–6, for the double-coset
+  model.
+* `New.isShort_deltaForm` and `New.span_isShort_eq_top` in
+  [grh-lean, `New/UpperBound/Size/ShortColumns.lean` at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Size/ShortColumns.lean),
+  for the passage from short vectors to spanning short forms.
 -/
 
 public section
