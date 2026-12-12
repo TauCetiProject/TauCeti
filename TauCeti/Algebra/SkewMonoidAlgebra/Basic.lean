@@ -14,12 +14,16 @@ This file records `SkewMonoidAlgebra.liftNCRingHom_single`, the value of the rin
 `SkewMonoidAlgebra.liftNCRingHom f g h : SkewMonoidAlgebra k G →+* R` on `single a b`. It is the
 skew counterpart of Mathlib's `MonoidAlgebra.liftNCRingHom_single`.
 
-It also provides ring-homomorphism extensionality with an arbitrary target semiring.
+It also provides ring-homomorphism extensionality with an arbitrary target semiring and shows
+that monomials with unit exponent and unit coefficient are units
+(`SkewMonoidAlgebra.isUnit_single`).
 -/
 
 public section
 
 namespace SkewMonoidAlgebra
+
+section
 
 variable {k G R : Type*} [Semiring k] [Monoid G] [MulSemiringAction G k] [Semiring R]
 
@@ -41,5 +45,13 @@ theorem liftNCRingHom_single (f : k →+* R) (g : G →* R)
     (h_comm : ∀ {x y}, f (y • x) * g y = g y * f x) (a : G) (b : k) :
     liftNCRingHom f g h_comm (single a b) = f b * g a :=
   liftNC_single _ _ _ _
+
+end
+
+/-- A monomial whose exponent and coefficient are units is a unit. -/
+theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G R] {a : G}
+    {c : R} (ha : IsUnit a) (hc : IsUnit c) : IsUnit (single a c) := by
+  have h := (hc.map (singleOneRingHom (k := R) (G := G))).mul (ha.map (of R G))
+  simpa [singleOneRingHom, of, single_mul_single] using h
 
 end SkewMonoidAlgebra
