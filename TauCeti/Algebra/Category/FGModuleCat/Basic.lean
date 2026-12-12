@@ -203,7 +203,6 @@ private theorem isFG_preimage_unique {R : Type u} [Ring R] {J : Type w} [Categor
     simp
   exact sub_eq_zero.mp hd0
 
-set_option linter.style.haveILetI false in
 /-- The inclusion of the finitely generated `R`-modules into all `R`-modules preserves
 finite limits, over any ring: it is definitionally the forgetful functor
 `forget₂ (FGModuleCat R) (ModuleCat R)` — both are the inclusion of the full subcategory
