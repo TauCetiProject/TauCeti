@@ -754,18 +754,9 @@ private theorem continuous_jacobiSpectralWeight_num (k : Fin (n + 1)) :
   have hlam : ∀ j, Continuous fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>
       jacobiEigenvalues p.1 p.2 j := fun j =>
     (continuous_apply j).comp continuous_jacobiEigenvalues
-  have hlist : ∀ L : List (Fin (n + 1)),
-      Continuous fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>
-        (L.map fun j => symmJacobi p.1 p.2 -
-          jacobiEigenvalues p.1 p.2 j •
-            (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod := by
-    intro L
-    induction L with
-    | nil => simpa using continuous_const
-    | cons j tl ih =>
-        simp only [List.map_cons, List.prod_cons]
-        exact (continuous_symmJacobi.sub ((hlam j).smul continuous_const)).mul ih
-  exact ((continuous_apply 0).comp ((continuous_apply 0).comp (hlist _)))
+  exact ((continuous_apply 0).comp ((continuous_apply 0).comp
+    (continuous_list_prod _ fun j _ =>
+      continuous_symmJacobi.sub ((hlam j).smul continuous_const))))
 
 private theorem continuous_jacobiSpectralWeight_den (k : Fin (n + 1)) :
     Continuous fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>
