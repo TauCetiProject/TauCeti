@@ -107,14 +107,14 @@ theorem isArithFrobAt_algAutCongr (eK : K ≃+* K') (eL : L ≃+* L')
     (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) {Q : Ideal (𝓞 L)}
     {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     IsArithFrobAt (𝓞 K') (algAutCongr eK eL he σ)
-      (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm) := by
+      (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)) := by
   have hcard : Nat.card (𝓞 K' ⧸
-      (Q.comap (NumberField.RingOfIntegers.mapRingEquiv eL).symm).under (𝓞 K')) =
+      (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)).under (𝓞 K')) =
         Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) := by
     rw [under_comap_mapRingEquiv_symm eK eL he]
     exact Nat.card_congr (Ideal.quotientEquiv _ _ _ rfl).toEquiv.symm
   intro x
-  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, map_sub, map_pow,
+  rw [MulSemiringAction.toAlgHom_apply, hcard, Ideal.mem_comap, RingHom.coe_coe, map_sub, map_pow,
     mapRingEquiv_symm_algAutCongr_smul, ← MulSemiringAction.toAlgHom_apply (𝓞 K)]
   exact hσ _
 
@@ -130,12 +130,12 @@ at `Q`, then `AlgEquiv.autCongr e σ` is one at the prime of `𝓞 L'` matching 
 theorem isArithFrobAt_autCongr (e : L ≃ₐ[K] L') {Q : Ideal (𝓞 L)} {σ : L ≃ₐ[K] L}
     (hσ : IsArithFrobAt (𝓞 K) σ Q) :
     IsArithFrobAt (𝓞 K) (autCongr e σ)
-      (Q.comap (NumberField.RingOfIntegers.mapAlgEquiv e).symm) := by
+      (Q.comap ((NumberField.RingOfIntegers.mapAlgEquiv e).symm : 𝓞 L' →+* 𝓞 L)) := by
   have h := RingEquiv.isArithFrobAt_algAutCongr (RingEquiv.refl K) (e : L ≃+* L')
     (fun c ↦ by rw [RingEquiv.refl_apply]; exact e.commutes c) hσ
   rw [RingEquiv.algAutCongr_refl_toRingEquiv,
     ← NumberField.RingOfIntegers.toRingEquiv_mapAlgEquiv, AlgEquiv.toRingEquiv_symm,
-    ← Ideal.comap_coe, AlgEquiv.toRingEquiv_toRingHom, Ideal.comap_coe] at h
+    AlgEquiv.toRingEquiv_toRingHom] at h
   exact h
 
 end AlgEquiv
@@ -162,7 +162,7 @@ theorem isArithFrobAt_eq_of_isUnramifiedAt {K L : Type*} [Field K] [Field L]
   apply IsFractionRing.ringHom_ext (A := 𝓞 L)
   intro x
   simpa only [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] using
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] using
     congrArg (algebraMap (𝓞 L) L) (DFunLike.congr_fun h x)
 
 /-- The Frobenius elements at an unramified prime form a subsingleton. -/
