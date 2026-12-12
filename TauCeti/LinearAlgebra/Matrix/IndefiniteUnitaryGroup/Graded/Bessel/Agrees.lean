@@ -15,18 +15,11 @@ to the graded space `X' ⊕ Fin s`. A matrix `w` of the same shape **agrees with
 (`TauCeti.AgreesWithStringMap`) if `w k l = T k l` whenever the grade of `l` is positive and the
 grade of `k` is less than that of `l`.
 
-For `γ` in the Bessel group of the source, for the constant `N` of `T`, and `δ` an isometry of
-the graded Gram matrix of the target, for any constant, this file shows that if `w` agrees with
-`T`, then `δ w γ` agrees with `T` exactly when `δ` lies in the Bessel group of the target,
-provided `c` is a unit when `s` is odd.
-
-One direction follows from `TauCeti.mul_stringMap_mul_sub_stringMap_apply_eq_zero`: elements of
-the Bessel groups raise the grade by at least `0`, so `δ w γ` agrees with `δ T γ`, and `δ T γ - T`
-has degree at least `0`. For the converse, the entry `(i, e_b)` of `δ - 1`, with `e_b` of grade
-`≥ 0` and `grade i ≤ grade e_b`, is shown to vanish by induction on `b`, that is downwards on the
-grade of `e_b`: the entry `(i, e_b)` of `(δ - 1) (w γ)` at the column `e_b` of the source, one
-grade above, vanishes, and by induction it is the entry `(i, e_b)` of `δ - 1` times the entry of
-`T` at `(e_b, e_b)`, which is `1` or `c`.
+Twisting by the Bessel groups of the source and the target preserves agreement with `T`. The
+main result characterizes the twists of the target that do: for `w` agreeing with `T` and `γ` in
+the Bessel group of the source, for the constant `N` of `T`, the isometries `δ` of the graded Gram
+matrix of the target, for any constant, such that `δ w γ` still agrees with `T` are exactly the
+elements of the Bessel group of the target, provided `c` is a unit when `s` is odd.
 
 ## Main definitions
 
@@ -125,6 +118,8 @@ theorem AgreesWithStringMap.mul_mul {w : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1
       (((δ : GL (X' ⊕ Fin s) R) : Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R) * w *
         ((γ : GL (X ⊕ Fin (s + 1)) R) : Matrix (X ⊕ Fin (s + 1)) (X ⊕ Fin (s + 1)) R)) :=
   fun k l hl hkl ↦ by
+    -- Elements of the Bessel groups raise the grade by at least `0`, so `δ w γ` agrees with
+    -- `δ T γ`, and `δ T γ - T` has degree at least `0`.
     rw [hw.mul_mul_apply (raisesDegree_of_mem_gradedBesselGroup hδ)
       (raisesDegree_of_mem_gradedBesselGroup hγ) hl hkl, ← sub_eq_zero, ← Matrix.sub_apply]
     exact mul_stringMap_mul_sub_stringMap_apply_eq_zero c hγ hδ hkl
@@ -147,7 +142,9 @@ theorem agreesWithStringMap_mul_mul_iff (hc : Odd s → IsUnit c)
     simpa using hw.mul_mul hγ (one_mem (gradedBesselGroup X' s N'))
   rw [mem_gradedBesselGroup_iff]
   intro i b
-  -- Downward induction on the grade of `e_b`, that is upward induction on `b`.
+  -- The entry `(i, e_b)` of `δ - 1` vanishes, by downward induction on the grade of `e_b`: the
+  -- entry `(i, e_b)` of `(δ - 1) (w γ)` at the source column `e_b`, one grade above, is `0`, and by
+  -- induction it is the entry `(i, e_b)` of `δ - 1` times `T (e_b, e_b)`, which is `1` or `c`.
   induction b using WellFoundedLT.induction generalizing i with
   | _ b ih =>
   intro hb hib
