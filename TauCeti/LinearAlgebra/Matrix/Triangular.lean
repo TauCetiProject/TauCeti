@@ -20,6 +20,7 @@ import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
 
@@ -151,6 +152,30 @@ Lie-algebra theory.
 public section
 
 namespace Matrix
+
+/-- In a finite triangular system, right-regular diagonal entries force every coefficient
+of a vanishing row combination to be zero. The ranking need not be injective: entries
+between distinct indices of equal rank must also vanish. -/
+theorem forall_eq_zero_of_sum_mul_eq_zero {R ι α : Type*}
+    [NonUnitalNonAssocSemiring R] [Fintype ι] [LinearOrder α]
+    (a : Matrix ι ι R) (rank : ι → α) (ha : ∀ w, IsRightRegular (a w w))
+    (hs : ∀ w v, rank w ≤ rank v → v ≠ w → a w v = 0)
+    (g : ι → R) (hc : ∀ v, ∑ w, g w * a w v = 0) : ∀ w, g w = 0 := by
+  classical
+  intro w
+  by_contra hw
+  obtain ⟨v, hv, hmax⟩ := (Finset.univ.filter (fun v => g v ≠ 0)).exists_max_image
+    rank ⟨w, by simp [hw]⟩
+  have hv' : g v ≠ 0 := (Finset.mem_filter.mp hv).2
+  have hz : ∑ w, g w * a w v = g v * a v v := by
+    apply Finset.sum_eq_single v
+    · intro w _ hwv
+      by_cases hgw : g w = 0
+      · simp [hgw]
+      · rw [hs w v (hmax w (by simp [hgw])) (Ne.symm hwv), mul_zero]
+    · simp
+  have hzero : g v * a v v = 0 := hz.symm.trans (hc v)
+  exact hv' ((ha v).mul_right_eq_zero_iff.mp hzero)
 
 variable {R : Type*} {m : Type*}
 
@@ -418,25 +443,12 @@ theorem pow_apply_eq_zero_of_isUpperTriangular_of_diag_eq_zero
     {M : Matrix (Fin n) (Fin n) S} (htri : M.IsUpperTriangular)
     (hdiag : ∀ i, M i i = 0) (k : ℕ) (i j : Fin n)
     (hji : j.val < i.val + k) : (M ^ k) i j = 0 := by
-  have hstrict : ∀ a b : Fin n, b ≤ a → M a b = 0 := by
-    intro a b hba
-    obtain hba | rfl := hba.lt_or_eq
-    · exact htri hba
-    · exact hdiag b
-  induction k generalizing i j with
-  | zero =>
-      simp only [pow_zero]
-      rw [one_apply_ne]
-      intro hij
-      subst j
-      omega
-  | succ k ih =>
-      rw [pow_succ, Matrix.mul_apply]
-      apply Finset.sum_eq_zero
-      intro l _
-      by_cases hil : i.val + k ≤ l.val
-      · rw [hstrict l j (by omega), mul_zero]
-      · rw [ih (i := i) (j := l) (by omega), zero_mul]
+  have hM : VanishesBelow 1 M := vanishesBelow_iff.2 fun a b hba ↦ by
+    obtain hba | hba := Nat.lt_succ_iff_lt_or_eq.1 hba
+    · exact htri (Fin.lt_def.2 hba)
+    · rw [Fin.ext hba]
+      exact hdiag a
+  exact (hM.pow k).apply_eq_zero (by omega)
 
 /-- Let `M` be strictly block triangular for a ranking `b` of its indices: `M i j = 0` unless
 `b i < b j`. An entry `(M ^ k) i j` is a sum over chains `i = z₀, …, z_k = j` with strictly
@@ -945,7 +957,7 @@ theorem exists_sum_mul_eq_of_isUpperUnitriangular {ι T : Type*} [LinearOrder ι
       ∀ i ∈ S, ∑ l ∈ S, J i l * y l = u i := by
   -- On `S` the vector `y` solves a unitriangular system, a principal submatrix of `J`.
   let M : Matrix S S T := J.submatrix (↑) (↑)
-  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.strictMono_coe _)
+  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.val_strictMono _)
   -- The two `DecidableEq` instances on `S`, from `ι` and from the order of `S`, agree.
   have hN : IsNilpotent (M - 1) := by convert hM.isNilpotent_sub_one
   have hunit : IsUnit M := by simpa using hN.isUnit_one_add

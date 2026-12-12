@@ -21,6 +21,8 @@ This file collects basic lemmas for `Seminorm` complementing Mathlib:
 * `Seminorm.mul_norm_add_le_smul_add_apply`: how two weighted bounds `w ‖g‖ ≤ K p₁ u` and
   `w ‖c‖ ≤ p₂ u` combine into a bound of `w ‖g + c‖` by the single seminorm `K • p₁ + p₂`,
   the step that turns estimates of the parts of a sum into a continuous seminorm.
+* `Seminorm.apply_sum_sum_le`: a seminorm of a double sum over a finite type `ι` whose terms are
+  at most `B` is at most `(card ι)² B`.
 -/
 
 public section
@@ -54,5 +56,17 @@ theorem mul_norm_add_le_smul_add_apply {G : Type*} [SeminormedAddCommGroup G]
   calc w * ‖g + c‖ ≤ w * ‖g‖ + w * ‖c‖ := by rw [← mul_add]; gcongr; exact norm_add_le _ _
     _ ≤ K * p₁ u + p₂ u := add_le_add hg hc
     _ = (K.toNNReal • p₁ + p₂) u := by simp [NNReal.smul_def, Real.coe_toNNReal _ hK]
+
+/-- A seminorm of a double sum over a finite type `ι` whose terms are at most `B` is at most
+`(card ι)² B`. -/
+theorem apply_sum_sum_le {ι : Type*} [Fintype ι] (p : Seminorm 𝕜 E) (f : ι → ι → E) {B : ℝ}
+    (h : ∀ i j, p (f i j) ≤ B) :
+    p (∑ i, ∑ j, f i j) ≤ (Fintype.card ι : ℝ) ^ 2 * B :=
+  calc p (∑ i, ∑ j, f i j) ≤ ∑ i, ∑ j, p (f i j) :=
+        (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
+          (Finset.sum_le_sum fun i _ =>
+            Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _)
+    _ ≤ ∑ _i : ι, ∑ _j : ι, B := Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h i j
+    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
 
 end Seminorm

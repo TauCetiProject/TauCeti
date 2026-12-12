@@ -64,8 +64,8 @@ representation of `G₂` by corestriction. A point `g` of `G₂` stabilizes `W` 
 theorem stabilizerHopfIdeal_corestrict_le_ker_iff (W : Submodule k M) (φ : H₁ →ₐc[k] H₂)
     {A : Type*} [CommRing A] [Algebra k A] (g : H₂ →ₐ[k] A) :
     (letI : Comodule k H₂ M := Comodule.Corestrict φ.toCoalgHom;
-      (W.stabilizerHopfIdeal H₂).toIdeal ≤ RingHom.ker g) ↔
-      (W.stabilizerHopfIdeal H₁).toIdeal ≤ RingHom.ker (g.comp (φ : H₁ →ₐ[k] H₂)) := by
+      (W.stabilizerHopfIdeal H₂).toIdeal ≤ RingHom.ker (g : H₂ →+* A)) ↔
+      (W.stabilizerHopfIdeal H₁).toIdeal ≤ RingHom.ker (g.comp (φ : H₁ →ₐ[k] H₂) : H₁ →+* A) := by
   let _ : Comodule k H₂ M := Comodule.Corestrict φ.toCoalgHom
   have h₂ := W.stabilizerHopfIdeal_le_ker_iff (H := H₂) (WithConv.toConv g)
   have h₁ := W.stabilizerHopfIdeal_le_ker_iff (H := H₁) (WithConv.toConv (g.comp φ))
@@ -78,7 +78,7 @@ representation of `G₂` through `φ` exactly when the image of `G₂` stabilize
 theorem stabilizerHopfIdeal_corestrict_eq_bot_iff (W : Submodule k M) (φ : H₁ →ₐc[k] H₂) :
     (letI : Comodule k H₂ M := Comodule.Corestrict φ.toCoalgHom;
       W.stabilizerHopfIdeal H₂ = ⊥) ↔
-      (W.stabilizerHopfIdeal H₁).toIdeal ≤ RingHom.ker (φ : H₁ →ₐ[k] H₂) := by
+      (W.stabilizerHopfIdeal H₁).toIdeal ≤ RingHom.ker ((φ : H₁ →ₐ[k] H₂) : H₁ →+* H₂) := by
   let _ : Comodule k H₂ M := Comodule.Corestrict φ.toCoalgHom
   have h := stabilizerHopfIdeal_corestrict_le_ker_iff W φ (AlgHom.id k H₂)
   rw [AlgHom.id_comp] at h
@@ -98,9 +98,10 @@ variable {k K H M : Type*} [Field k] [Field K] [Algebra k K] [CommRing H] [HopfA
 theorem stabilizerHopfIdeal_baseChange_le_ker_iff (W : Submodule k M) {A : Type*} [CommRing A]
     [Algebra k A] [Algebra K A] [IsScalarTower k K A] (f : K ⊗[k] H →ₐ[K] A) :
     (letI := Comodule.baseChange (R := k) (H := H) (M := M) K;
-      ((W.baseChange K).stabilizerHopfIdeal (K ⊗[k] H)).toIdeal ≤ RingHom.ker f) ↔
+      ((W.baseChange K).stabilizerHopfIdeal (K ⊗[k] H)).toIdeal ≤
+        RingHom.ker (f : K ⊗[k] H →+* A)) ↔
       (W.stabilizerHopfIdeal H).toIdeal ≤
-        RingHom.ker ((f.restrictScalars k).comp Algebra.TensorProduct.includeRight) := by
+        RingHom.ker ((f.restrictScalars k).comp Algebra.TensorProduct.includeRight : H →+* A) := by
   let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
   set f' : H →ₐ[k] A := (f.restrictScalars k).comp Algebra.TensorProduct.includeRight
   have hf : AlgHom.liftEquiv k K H A f' = f := (AlgHom.liftEquiv k K H A).apply_symm_apply f

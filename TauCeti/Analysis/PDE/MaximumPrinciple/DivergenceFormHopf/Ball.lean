@@ -48,6 +48,14 @@ in normal form there (`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf`
 the blow-up the drift and the mass become small in `L^q` and `L^{q/2}` because `q > n + 1`, and
 the Morrey norm of the mass is multiplied by a positive power of `ε`.
 
+The first-order term inside the divergence is treated in
+`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Flux`: for supersolutions of
+`-∂ᵢ(aⁱʲ ∂ⱼu + eⁱ u) + βⁱ ∂ᵢu + c u ≥ 0` with a Hölder flux coefficient `e`, under the sign
+condition `-∂ᵢeⁱ + c ≥ 0` and `g x₀ ≤ 0`, the same conclusion holds
+(`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg`). That
+proof reduces to the results here by the change of unknown `v = e^H (u - g x₀)`, which removes
+the flux term. Together they cover the class of Rosales's Theorem 4.1 on a ball, again with `q > 2`.
+
 ## References
 
 * L. Rosales, *Generalizing Hopf's boundary point lemma*, Canad. Math. Bull. **62** (2019),

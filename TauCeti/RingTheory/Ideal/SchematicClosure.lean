@@ -109,7 +109,7 @@ theorem map_le_iff_le_closureIdeal {I : Ideal (K ⊗[O] A)} {J : Ideal A} :
 variable (K) in
 /-- Every ideal `J` of `A` lies in the closure of the ideal it generates in the generic fibre. -/
 theorem le_closureIdeal_map (J : Ideal A) :
-    J ≤ closureIdeal K (J.map (includeRight : A →ₐ[O] K ⊗[O] A)) :=
+    J ≤ closureIdeal K (J.map (includeRight (R := O) (A := K) (B := A) : A →+* K ⊗[O] A)) :=
   Ideal.le_comap_map
 
 end Defs
@@ -147,6 +147,7 @@ variable (K) in
 theorem closureGenericFiber_tmul (I : Ideal (K ⊗[O] A)) (k : K) (a : A) :
     closureGenericFiber K M I (k ⊗ₜ Ideal.Quotient.mk _ a) = Ideal.Quotient.mk I (k ⊗ₜ a) := by
   simp [closureGenericFiber]
+  rfl
 
 include M in
 /-- The generic fibre of the closure `A ⧸ I^♮` is `(K ⊗[O] A) ⧸ I`, by an isomorphism sending
@@ -216,8 +217,9 @@ theorem closure_unique {I : Ideal (K ⊗[O] A)} {J : Ideal A}
 that is torsion-free over `O` kills `I^♮` iff its base change `K ⊗ f` kills `I`. -/
 theorem closureIdeal_le_ker_iff {O' : Type x} [CommRing O'] [Algebra O O']
     [Module.IsTorsionFree O O'] (I : Ideal (K ⊗[O] A)) (f : A →ₐ[O] O') :
-    closureIdeal K I ≤ RingHom.ker f ↔
-      I ≤ RingHom.ker (Algebra.TensorProduct.map (AlgHom.id K K) f) := by
+    closureIdeal K I ≤ RingHom.ker (f : A →+* O') ↔
+      I ≤ RingHom.ker
+        (Algebra.TensorProduct.map (AlgHom.id K K) f : K ⊗[O] A →+* K ⊗[O] O') := by
   constructor
   · intro h
     rw [← map_closureIdeal O⁰ I]

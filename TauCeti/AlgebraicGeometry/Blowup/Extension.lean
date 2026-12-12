@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import Mathlib.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
 /-!
 # Extending blowups from open subschemes
@@ -29,7 +30,7 @@ and glue partial compactifications.
 * The Stacks Project, Section 31.33, *Blowing up* (tag 01OF).
 
 The construction uses schematic closure of the centre, as formalized by
-`Scheme.IdealSheafData.comap_map_of_isOpenImmersion`, and the flat base-change property
+`Scheme.IdealSheafData.comap_map_of_flat_of_mono`, and the flat base-change property
 `Scheme.IdealSheafData.isPullback_blowupMap_of_flat`.
 -/
 
@@ -56,7 +57,7 @@ theorem exists_blowup_extension [IsLocallyNoetherian Y] (U : Y.Opens)
       J.comap j = I ∧ Disjoint (U : Set Y) (J.support : Set Y) ∧ IsProper J.blowupToBase ∧
         IsPullback I.blowupToBase b j J.blowupToBase ∧ IsIso (J.blowupToBase ∣_ U) := by
   let J := I.map j
-  have hJI : J.comap j = I := I.comap_map_of_isOpenImmersion j
+  have hJI : J.comap j = I := I.comap_map_of_flat_of_mono j
   have hJ := (I.disjoint_support_map_iff j U).mpr hU
   obtain ⟨b, hb⟩ : ∃ b : I.blowup ⟶ J.blowup,
       IsPullback I.blowupToBase b j J.blowupToBase := by

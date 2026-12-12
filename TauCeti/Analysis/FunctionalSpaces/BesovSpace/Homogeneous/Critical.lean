@@ -78,7 +78,7 @@ theorem exists_eLpNorm_top_le_tsum_fourierMultiplierCLM_littlewoodPaley [Nontriv
   obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := F)
   set B := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + (∞ : ℝ≥0∞)⁻¹ - 2⁻¹)⁻¹ volume
   have hB : ((B.toNNReal : ℝ≥0) : ℝ≥0∞) = B :=
-    ENNReal.coe_toNNReal (φ.memLp_fourierInv_dyadicDilate σ 0 _).eLpNorm_ne_top
+    ENNReal.coe_toNNReal (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 _)
   refine ⟨B.toNNReal, fun m hm f ↦ ?_⟩
   set P : ℤ → Lp F 2 (volume : Measure V) := fun j ↦ Lp.fourierMultiplierCLM F (m j) f
   -- Bernstein's inequality for each block: `‖Pⱼ f‖_∞ ≤ B 2^{jn/2} ‖Pⱼ f‖₂`.
@@ -123,9 +123,9 @@ theorem MemHomogeneousBesov.memLp_top [Nontrivial V]
     MemLp f ∞ volume := by
   obtain ⟨C, hC⟩ := φ.exists_eLpNorm_top_le_tsum_fourierMultiplierCLM_littlewoodPaley (F := F)
   set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦
-    (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   -- The homogeneous blocks of `f` are the `L²` blocks `Pⱼ f`, and their weighted norms are
   -- summable.
   have hsum := (memHomogeneousBesov_iff_memℓp (f := fun j ↦ Lp.fourierMultiplierCLM F (m j) f)
@@ -133,7 +133,8 @@ theorem MemHomogeneousBesov.memLp_top [Nontrivial V]
   replace hsum : Summable fun j : ℤ ↦
       (2 : ℝ) ^ ((Module.finrank ℝ V : ℝ) / 2 * j) * ‖Lp.fourierMultiplierCLM F (m j) f‖ := by
     simpa using hsum.summable_of_one
-  refine (hC m hm f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
+  refine (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 <|
+    (hC m hm f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
   have hfin := ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity) hsum
   refine (le_of_eq ?_).trans_lt (hfin ▸ ENNReal.ofReal_lt_top)
   refine tsum_congr fun j ↦ ?_

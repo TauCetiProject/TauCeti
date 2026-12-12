@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.FinFour.Cube
-public import TauCeti.RepresentationTheory.CharacterTable.Determined
 public import TauCeti.RepresentationTheory.Symmetric.Four.Basic
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Character
@@ -35,9 +34,10 @@ table of `S₄` this gives, over every field,
 where `V₄` is the standard representation on the sum-zero vectors of `k[Fin 4]` and `E` is the
 two-dimensional representation pulled back from the standard representation of `S₃`
 (`TauCeti.symmetricGroupFourTwoDimensionalRepresentation`). These constituents are irreducible in
-characteristic zero, though not in every characteristic. Since a representation in characteristic
-zero is determined by its character, `k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄)` as representations
-there.
+characteristic zero, though not in every characteristic. The explicit decomposition
+`k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄)`, over any commutative ring in which `2` and `3` are units, is
+`TauCeti.cubeEdgeRepresentationEquiv` in
+`TauCeti.RepresentationTheory.Symmetric.Four.Cube.EdgeIsotypic`.
 
 The vertex representation decomposes explicitly, over any commutative ring in which `2` is a unit.
 Each vertex lies on exactly one body diagonal, and the product of its coordinates is `1` on one of
@@ -73,8 +73,6 @@ algebraically closed field such a basis splits it as `V₄ ⊕ V₄` through
 * `TauCeti.char_cubeVertexRepresentation`, `TauCeti.char_cubeEdgeRepresentation`: the two
   characters as sums of the characters of the trivial, sign, two-dimensional, standard and
   sign-twisted standard representations, over every field.
-* `TauCeti.nonempty_equiv_cubeEdgeRepresentation`: the decomposition of `k[Y]` into these
-  representations, irreducible in characteristic zero.
 * `TauCeti.cubeVertexRepresentationEquiv_single_fst` and its three companions: the four
   components of a vertex under `TauCeti.cubeVertexRepresentationEquiv`, and
   `TauCeti.cubeVertexRepresentationEquiv_symm_apply`: its inverse.
@@ -222,19 +220,6 @@ theorem char_cubeEdgeRepresentation :
     char_cubeEdgeRepresentation_symmetricGroupFourClassData_rep, Module.finrank_self]
   generalize j.cast numClasses_symmetricGroupFourClassData = j
   fin_cases j <;> norm_num
-
-/-- **`k[Y] ≃ 1 ⊕ E ⊕ V₄ ⊕ V₄ ⊕ (sgn ⊗ V₄)`** in characteristic zero: the edge representation
-contains the standard representation twice and each of the trivial, two-dimensional and
-sign-twisted standard representations once. -/
-theorem nonempty_equiv_cubeEdgeRepresentation [CharZero k] :
-    Nonempty ((cubeEdgeRepresentation k).Equiv
-      ((Representation.trivial k (Perm (Fin 4)) k).prod
-        ((symmetricGroupFourTwoDimensionalRepresentation k).prod
-          ((standardRepresentation k (Fin 4)).prod
-            ((standardRepresentation k (Fin 4)).prod
-              (Representation.charTwist (signLinearCharacter k (Fin 4))
-                (standardRepresentation k (Fin 4)))))))) :=
-  Representation.nonempty_equiv_of_character_eq _ _ (char_cubeEdgeRepresentation k)
 
 end Field
 

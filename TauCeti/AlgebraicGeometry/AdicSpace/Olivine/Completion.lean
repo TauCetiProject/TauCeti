@@ -110,7 +110,6 @@ private theorem generization_valuation_sum_lt {ι : Type*} (x : OlivineSpectrum 
     x.generization.valuation (∑ i ∈ G, t i * c i) < x.generization.valuation s := by
   have hs' : x.generization.valuation s ≠ 0 := by
     rwa [Ne, valuation_eq_zero_iff_of_supp_eq x.supp_generization]
-  have hcont := (isContinuous_def _).mp ((mem_spa_iff Bplus _).mp x.generization_mem_spa).1
   refine Valuation.map_sum_lt _ hs' fun i hi ↦ ?_
   rw [map_mul]
   calc x.generization.valuation (t i) * x.generization.valuation (c i)
@@ -119,7 +118,8 @@ private theorem generization_valuation_sum_lt {ι : Type*} (x : OlivineSpectrum 
           x.generization_specializes x.supp_generization
           (mem_classicalLocalization_iff.mp (hc i hi)).1) zero_le
     _ < 1 * x.generization.valuation s := mul_lt_mul_of_pos_right
-        (hcont.lt_one_of_isTopologicallyNilpotent (ht i hi)) (pos_iff_ne_zero.mpr hs')
+        (x.generization_valuation_lt_one_of_isTopologicallyNilpotent (ht i hi))
+        (pos_iff_ne_zero.mpr hs')
     _ = x.generization.valuation s := one_mul _
 
 omit [IsTopologicalRing B] [IsHuberRing B] in

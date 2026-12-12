@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Projective.Separator
 
 /-!
-# Bifunctors preserving monomorphisms in one variable
+# Functors and monomorphisms, epimorphisms, and strong epimorphisms
 
 Let `T : A ⥤ D ⥤ E` be a bifunctor. The objects `M` of `A` for which `T.obj M` preserves
 monomorphisms are closed under coproducts preserved by `T`, provided coproducts of monomorphisms
@@ -20,8 +20,14 @@ of the coproduct of copies of a separator `G` indexed by `G ⟶ P`, when this co
 if `T` preserves this coproduct and coproducts of monomorphisms of this shape are monomorphisms in
 `E`, it suffices to check the separator.
 
+Faithful functors reflect rigidity of endomorphisms, and equivalences transfer
+the `StrongEpiCategory` property.
+
 ## Main results
 
+* `CategoryTheory.Functor.eq_id_of_isIso`, `CategoryTheory.Functor.eq_id_of_mono`, and
+  `CategoryTheory.Functor.eq_id_of_epi`: reflection of endomorphism rigidity.
+* `CategoryTheory.Functor.strongEpiCategory_imp_of_isEquivalence`: transfer of `StrongEpiCategory`.
 * `CategoryTheory.Functor.preservesMonomorphisms_obj_sigma`: closure under coproducts.
 * `CategoryTheory.Functor.preservesMonomorphisms_obj_of_projective`: if `T.obj G` preserves
   monomorphisms for a separator `G`, then so does `T.obj P` for a projective `P`, provided the
@@ -73,5 +79,35 @@ theorem preservesMonomorphisms_obj_of_projective (T : A ⥤ D ⥤ E) {G : A} (hG
     (T.obj P).PreservesMonomorphisms :=
   have := preservesMonomorphisms_obj_sigma T fun _ : G ⟶ P ↦ G
   .ofRetract ((hG.retractSigma P).map T)
+
+/-- A faithful functor reflects the property that every endomorphism isomorphism is the identity. -/
+theorem eq_id_of_isIso {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.Faithful] (hD : ∀ {Y : D} (g : Y ⟶ Y) [IsIso g], g = 𝟙 Y)
+    {X : C} (f : X ⟶ X) [IsIso f] : f = 𝟙 X :=
+  F.map_injective ((hD (F.map f)).trans (F.map_id X).symm)
+
+/-- A faithful functor preserving monomorphisms reflects the property that every
+endomorphism monomorphism is the identity. -/
+theorem eq_id_of_mono {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.Faithful] [F.PreservesMonomorphisms]
+    (hD : ∀ {Y : D} (g : Y ⟶ Y) [Mono g], g = 𝟙 Y)
+    {X : C} (f : X ⟶ X) [Mono f] : f = 𝟙 X :=
+  F.map_injective ((hD (F.map f)).trans (F.map_id X).symm)
+
+/-- A faithful functor preserving epimorphisms reflects the property that every
+endomorphism epimorphism is the identity. -/
+theorem eq_id_of_epi {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.Faithful] [F.PreservesEpimorphisms]
+    (hD : ∀ {Y : D} (g : Y ⟶ Y) [Epi g], g = 𝟙 Y)
+    {X : C} (f : X ⟶ X) [Epi f] : f = 𝟙 X :=
+  F.map_injective ((hD (F.map f)).trans (F.map_id X).symm)
+
+/-- An equivalence of categories transfers `StrongEpiCategory`. -/
+theorem strongEpiCategory_imp_of_isEquivalence {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) [F.IsEquivalence] [StrongEpiCategory C] : StrongEpiCategory D where
+  strongEpi_of_epi {X Y} f _ := by
+    have : Epi (F.inv.map f) := F.inv.map_epi f
+    have : StrongEpi (F.inv.map f) := strongEpi_of_epi _
+    exact (F.inv.strongEpi_map_iff_strongEpi_of_isEquivalence f).mp inferInstance
 
 end CategoryTheory.Functor

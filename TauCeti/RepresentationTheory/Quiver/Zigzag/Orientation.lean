@@ -224,6 +224,10 @@ noncomputable def edgeEquiv : o.carrier ≃ G.edgeSet :=
 theorem coe_edgeEquiv_apply (d : o.carrier) : (o.edgeEquiv d : Sym2 V) = d.val.edge :=
   (rfl)
 
+/-- Distinct chosen darts lie over distinct edges. -/
+theorem edge_injective : Function.Injective fun d : o.carrier => d.val.edge := fun _ _ h =>
+  o.edgeEquiv.injective (Subtype.ext (by rwa [coe_edgeEquiv_apply, coe_edgeEquiv_apply]))
+
 /-- The chosen dart over an edge lies over that edge. -/
 @[simp]
 theorem edge_edgeEquiv_symm_apply (e : G.edgeSet) : (o.edgeEquiv.symm e).val.edge = e := by

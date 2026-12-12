@@ -29,9 +29,15 @@ about these partial sums.
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
+* `TauCeti.Probability.partialSum_reflect`: a partial sum of the reversed sequence is an increment
+  between two partial sums.
+* `TauCeti.Probability.forall_partialSum_pos_of_forall_ne_zero`: integer partial sums with steps
+  at least `-1` and a positive first step that avoid `0` stay positive.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
+* `TauCeti.Probability.ae_forall_le_partialSum_eq`: sequences that agree almost everywhere at
+  each index `i < n` have partial sums that agree almost everywhere at every time `k ≤ n`.
 -/
 
 public section
@@ -93,11 +99,56 @@ theorem partialSum_sub_partialSum (X : ℕ → Ω → β) {k n : ℕ} (hkn : k �
     partialSum X n ω - partialSum X k ω = ∑ i ∈ Ico k n, X i ω :=
   (sum_Ico_eq_sub (X · ω) hkn).symm
 
+/-- For `s ≤ n`, the partial sum of the first `s` terms of the reversed sequence
+`X (n - 1), X (n - 2), ...` is the increment `partialSum X n ω - partialSum X (n - s) ω`. -/
+theorem partialSum_reflect (X : ℕ → Ω → β) {n s : ℕ} (hs : s ≤ n) (ω : Ω) :
+    partialSum (fun i ↦ X (n - 1 - i)) s ω = partialSum X n ω - partialSum X (n - s) ω := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    -- The new term `X (n - 1 - s)` is the last term of `partialSum X (n - s)`.
+    rw [partialSum_succ, ih (by omega)]
+    simp only [show n - 1 - s = n - (s + 1) by omega]
+    rw [show n - s = n - (s + 1) + 1 by omega, partialSum_succ]
+    abel
+
 end AddCommGroup
+
+section Int
+
+/-- A sequence of integers whose first term is positive and whose terms are at least `-1`, and
+whose partial sums at times `1, ..., m` are nonzero, has positive partial sums at these times:
+the partial sums cannot jump over `0`. -/
+theorem forall_partialSum_pos_of_forall_ne_zero {ξ : ℕ → Ω → ℤ} {ω : Ω} {m : ℕ}
+    (hξ : ∀ i < m, -1 ≤ ξ i ω) (h0 : 0 < ξ 0 ω) (h : ∀ j ∈ Icc 1 m, partialSum ξ j ω ≠ 0) :
+    ∀ j ∈ Icc 1 m, 0 < partialSum ξ j ω := by
+  intro j hj
+  obtain ⟨hj1, hjm⟩ := mem_Icc.1 hj
+  clear hj
+  induction j with
+  | zero => omega
+  | succ j ih =>
+    have hne := h (j + 1) (mem_Icc.2 ⟨hj1, hjm⟩)
+    rw [partialSum_succ] at hne ⊢
+    rcases Nat.eq_zero_or_pos j with rfl | hj0
+    · simpa using h0
+    · have hprev := ih (by omega) (by omega)
+      have hstep := hξ j (by omega)
+      omega
+
+end Int
 
 section Measurability
 
 variable {mΩ : MeasurableSpace Ω} {X : ℕ → Ω → β} {n : ℕ}
+
+/-- If two sequences of random variables agree almost everywhere at each index `i < n`, then
+almost everywhere their partial sums agree at every time `k ≤ n`. -/
+theorem ae_forall_le_partialSum_eq [AddCommMonoid β] {μ : Measure Ω} {Y : ℕ → Ω → β}
+    (h : ∀ i < n, X i =ᵐ[μ] Y i) : ∀ᵐ ω ∂μ, ∀ k ≤ n, partialSum X k ω = partialSum Y k ω := by
+  filter_upwards [(ae_ball_iff (Set.to_countable {i | i < n})).2 h] with ω hω k hk
+  simp only [partialSum_apply]
+  exact sum_congr rfl fun i hi ↦ hω i ((mem_range.1 hi).trans_le hk)
 
 /-- A partial sum of measurable random variables is measurable. -/
 theorem measurable_partialSum [AddCommMonoid β] [MeasurableSpace β] [MeasurableAdd₂ β]

@@ -37,9 +37,11 @@ The composition law is natural: for isomorphisms of the three spaces commuting w
 intertwines the transports of determinant lines along the commuting squares
 (`LinearMap.detLineCompEquiv_detLineCongr`). So the identification of `det (g ∘ f)` with
 `det f ⊗ det g` does not depend on the trivializations in which `f` and `g` are written. This
-follows from the naturality of the six-term isomorphism (`TauCeti.detLineSixTermEquiv_congr`),
-since the isomorphisms induced on kernels and cokernels commute with the maps of the
-kernel–cokernel sequences.
+is a case of naturality along any isomorphisms of the kernels and cokernels commuting with the
+maps of the kernel–cokernel sequences (`LinearMap.detLineCompEquiv_detLineCongrKerCoker`), which
+follows from the naturality of the six-term isomorphism (`TauCeti.detLineSixTermEquiv_congr`).
+Those isomorphisms need not come from the ambient spaces, as for the transpose of a Fredholm
+operator and its algebraic dual map.
 
 The composition law is unital: when one factor is bijective, its determinant line is trivialized
 (`LinearMap.detLineEquivOfBijective`), and against this trivialization the composition law is the
@@ -54,6 +56,8 @@ ker f` and `coker f ≃ coker (g ∘ f)`), and no sign appears.
 * `LinearMap.detLineCompEquiv`: the isomorphism `det (g ∘ f) ≃ det f ⊗ det g`.
 * `LinearMap.detLineCompEquiv_def`: it is the six-term isomorphism of that sequence.
 * `LinearMap.detLineCompEquiv_tmul`: its value on exterior products.
+* `LinearMap.detLineCompEquiv_detLineCongrKerCoker`: its naturality for isomorphisms of the
+  kernel–cokernel sequences.
 * `LinearMap.detLineCompEquiv_detLineCongr`: its naturality for isomorphisms of the three spaces.
 * `LinearMap.detLineCompEquiv_apply_of_bijective_left`,
   `LinearMap.detLineCompEquiv_apply_of_bijective_right`: the unit laws, for a bijective first or
@@ -139,6 +143,45 @@ variable {M' N' P' : Type*} [AddCommGroup M'] [Module K M'] [AddCommGroup N'] [M
   [FiniteDimensional K (N' ⧸ range f')] [FiniteDimensional K (P' ⧸ range g')]
   (eM : M ≃ₗ[K] M') (eN : N ≃ₗ[K] N') (eP : P ≃ₗ[K] P')
 
+/-- **Naturality of the composition law along the kernel–cokernel sequences.** Let `e₁`, …, `e₆`
+be linear isomorphisms between the kernels and cokernels of `f`, `g ∘ f`, `g` and of `f'`,
+`g' ∘ f'`, `g'`, commuting with the maps of the two exact sequences
+`0 → ker f → ker (g ∘ f) → ker g → coker f → coker (g ∘ f) → coker g → 0`. Then the isomorphisms
+`det (g ∘ f) ≃ det f ⊗ det g` and `det (g' ∘ f') ≃ det f' ⊗ det g'`
+(`LinearMap.detLineCompEquiv`) are intertwined by the induced isomorphisms of determinant lines
+(`LinearMap.detLineCongrKerCoker`). The isomorphisms need not come from isomorphisms of the
+ambient spaces: for instance, the transpose of a Fredholm operator and its algebraic dual map
+have the same kernel and cokernel, but act on different spaces. -/
+theorem detLineCompEquiv_detLineCongrKerCoker (e₁ : ker f ≃ₗ[K] ker f')
+    (e₂ : ker (g ∘ₗ f) ≃ₗ[K] ker (g' ∘ₗ f')) (e₃ : ker g ≃ₗ[K] ker g')
+    (e₄ : (N ⧸ range f) ≃ₗ[K] (N' ⧸ range f'))
+    (e₅ : (P ⧸ range (g ∘ₗ f)) ≃ₗ[K] (P' ⧸ range (g' ∘ₗ f')))
+    (e₆ : (P ⧸ range g) ≃ₗ[K] (P' ⧸ range g'))
+    (h₁ : Submodule.inclusion (ker_le_ker_comp f' g') ∘ₗ e₁.toLinearMap =
+      e₂.toLinearMap ∘ₗ Submodule.inclusion (ker_le_ker_comp f g))
+    (h₂ : f'.kerCompToKer g' ∘ₗ e₂.toLinearMap = e₃.toLinearMap ∘ₗ f.kerCompToKer g)
+    (h₃ : f'.kerToCoker g' ∘ₗ e₃.toLinearMap = e₄.toLinearMap ∘ₗ f.kerToCoker g)
+    (h₄ : f'.cokerToCokerComp g' ∘ₗ e₄.toLinearMap = e₅.toLinearMap ∘ₗ f.cokerToCokerComp g)
+    (h₅ : Submodule.factor (range_comp_le_range f' g') ∘ₗ e₅.toLinearMap =
+      e₆.toLinearMap ∘ₗ Submodule.factor (range_comp_le_range f g))
+    (x : (g ∘ₗ f).detLine) :
+    f'.detLineCompEquiv g' (detLineCongrKerCoker e₂ e₅ x) =
+      TensorProduct.congr (detLineCongrKerCoker e₁ e₄) (detLineCongrKerCoker e₃ e₆)
+        (f.detLineCompEquiv g x) := by
+  have : FiniteDimensional K (P ⧸ range (g ∘ₗ f)) := Module.Finite.quotient_range_comp f g
+  have : FiniteDimensional K (P' ⧸ range (g' ∘ₗ f')) := Module.Finite.quotient_range_comp f' g'
+  -- `LinearMap.detLineCompEquiv` is by definition the six-term isomorphism of the
+  -- kernel–cokernel sequence, so this is `TauCeti.detLineSixTermEquiv_congr`.
+  rw [detLineCompEquiv_def f g, detLineCompEquiv_def f' g']
+  simp only [detLineCongrKerCoker_def]
+  exact TauCeti.detLineSixTermEquiv_congr (Submodule.inclusion_injective (ker_le_ker_comp f g))
+    (f.exact_inclusion_kerCompToKer g) (f.exact_kerCompToKer_kerToCoker g)
+    (f.exact_kerToCoker_cokerToCokerComp g) (f.exact_cokerToCokerComp_factor g)
+    (Submodule.factor_surjective _) (Submodule.inclusion_injective (ker_le_ker_comp f' g'))
+    (f'.exact_inclusion_kerCompToKer g') (f'.exact_kerCompToKer_kerToCoker g')
+    (f'.exact_kerToCoker_cokerToCokerComp g') (f'.exact_cokerToCokerComp_factor g')
+    (Submodule.factor_surjective _) e₁ e₂ e₃ e₄ e₅ e₆ h₁ h₂ h₃ h₄ h₅ x
+
 /-- **Naturality of the composition law of determinant lines.** Let `f' ∘ eM = eN ∘ f` and
 `g' ∘ eN = eP ∘ g` be commuting squares with `eM`, `eN` and `eP` linear isomorphisms. Then the
 isomorphisms `det (g ∘ f) ≃ det f ⊗ det g` and `det (g' ∘ f') ≃ det f' ⊗ det g'`
@@ -153,8 +196,6 @@ theorem detLineCompEquiv_detLineCongr (hf : f' ∘ₗ eM.toLinearMap = eN.toLine
         (by rw [comp_assoc, hf, ← comp_assoc, hg, comp_assoc]) x) =
       TensorProduct.congr (f.detLineCongr eM eN hf) (g.detLineCongr eN eP hg)
         (f.detLineCompEquiv g x) := by
-  have : FiniteDimensional K (P ⧸ range (g ∘ₗ f)) := Module.Finite.quotient_range_comp f g
-  have : FiniteDimensional K (P' ⧸ range (g' ∘ₗ f')) := Module.Finite.quotient_range_comp f' g'
   have hgf : (g' ∘ₗ f') ∘ₗ eM.toLinearMap = eP.toLinearMap ∘ₗ (g ∘ₗ f) := by
     rw [comp_assoc, hf, ← comp_assoc, hg, comp_assoc]
   -- The six isomorphisms of the kernel–cokernel sequences, as in `LinearMap.detLineCongr`.
@@ -190,17 +231,10 @@ theorem detLineCompEquiv_detLineCongr (hf : f' ∘ₗ eM.toLinearMap = eN.toLine
     refine Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ ?_)
     simp [e₅, e₆]
   -- Written through these isomorphisms, the three transports are those of
-  -- `TauCeti.detLineSixTermEquiv_congr`, and `LinearMap.detLineCompEquiv` is by definition the
-  -- six-term isomorphism (`LinearMap.detLineCompEquiv_def`).
-  rw [detLineCompEquiv_def f g, detLineCompEquiv_def f' g']
-  simp only [detLineCongr_eq_congr]
-  exact TauCeti.detLineSixTermEquiv_congr (Submodule.inclusion_injective (ker_le_ker_comp f g))
-    (f.exact_inclusion_kerCompToKer g) (f.exact_kerCompToKer_kerToCoker g)
-    (f.exact_kerToCoker_cokerToCokerComp g) (f.exact_cokerToCokerComp_factor g)
-    (Submodule.factor_surjective _) (Submodule.inclusion_injective (ker_le_ker_comp f' g'))
-    (f'.exact_inclusion_kerCompToKer g') (f'.exact_kerCompToKer_kerToCoker g')
-    (f'.exact_kerToCoker_cokerToCokerComp g') (f'.exact_cokerToCokerComp_factor g')
-    (Submodule.factor_surjective _) e₁ e₂ e₃ e₄ e₅ e₆ h₁ h₂ h₃ h₄ h₅ x
+  -- `LinearMap.detLineCompEquiv_detLineCongrKerCoker`.
+  simp only [detLineCongr_eq_detLineCongrKerCoker]
+  exact detLineCompEquiv_detLineCongrKerCoker f g (f' := f') (g' := g') e₁ e₂ e₃ e₄ e₅ e₆
+    h₁ h₂ h₃ h₄ h₅ x
 
 end Naturality
 

@@ -438,7 +438,7 @@ private theorem mem_ramificationGroup_succ_of_smul_sub_mem {π : S}
   intro x
   obtain ⟨g, hval, hder⟩ := exists_aeval_mem_maximalIdeal_isUnit_aeval_derivative (R := R) x
   -- Taylor expansion of `g` at `x` in the direction `d = σ x - x`.
-  obtain ⟨c, hc⟩ := binomExpansion (g.map (algebraMap R S)) x (σ • x - x)
+  obtain ⟨c, hc⟩ := Polynomial.binom_expansion (g.map (algebraMap R S)) x (σ • x - x)
   rw [add_sub_cancel, derivative_map] at hc
   simp only [eval_map, ← aeval_def, aeval_smul] at hc
   -- The left side `σ (g x) - g x` lies in `𝔪 ^ (n + 2)`, since `g x` is a multiple of `π`.

@@ -344,4 +344,9 @@ theorem finrank_compactlySupportedDeRhamCohomology_prod_real [T1Space N] [Nonemp
       (compactlySupportedDeRhamCohomology.bijective_map_fst (I := I) (N := N))).finrank_eq]
   exact finrank_compactlySupportedDeRhamCohomology_normedSpace (E := ℝ) (finrank_self ℝ)
 
+/-- For a compact connected nonempty manifold `N`, `H¹_c(ℝ × N)` is finite-dimensional. -/
+instance finiteDimensional_compactlySupportedDeRhamCohomology_prod_real [T1Space N] [Nonempty N] :
+    FiniteDimensional ℝ (compactlySupportedDeRhamCohomology (𝓘(ℝ).prod I) (ℝ × N) 1) :=
+  Module.finite_of_finrank_eq_succ finrank_compactlySupportedDeRhamCohomology_prod_real
+
 end TauCeti

@@ -183,11 +183,7 @@ private theorem IsSectionClassicalElliptic.hodge_of_isFormalAdjoint
   have : ContMDiffVectorBundle ∞ (Complexification F₁) (fun x ↦ ℂ ⊗[ℝ] V₁ x) I₀ := hS₁
   have : ContMDiffVectorBundle ∞ (Complexification F₂) (fun x ↦ ℂ ⊗[ℝ] V₂ x) I₀ := hS₂
   -- The real part of the Hermitian metric of `ℂ ⊗ V₁` is its smooth complexified metric.
-  have hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V₁ x)
-      IsContMDiffRiemannianBundle I₀ ∞ (Complexification F₁) (fun x ↦ ℂ ⊗[ℝ] V₁ x) :=
-    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V₁ x)
-    ⟨⟨g₁.complexification.inner, g₁.complexification.contMDiff, fun x v w ↦
-      (real_inner_eq_re_inner ℂ v w).trans (g₁.re_inner_complexificationInnerProductSpace x v w)⟩⟩
+  have hF := g₁.isContMDiffRiemannianBundle_rclikeToReal_complexification
   -- Formal adjunction of the real operators is the Hermitian adjoint identity.
   have hPP'ℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP'
   have hQQ'ℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hQQ'

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Logic.Equiv.Basic
+public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Data.Fintype.BigOperators
 
 /-!
@@ -23,12 +24,17 @@ Both kinds are indexed by the finite sets `S` of the other elements `{b // b ≠
 * `Finset.subtypeNeSumEquiv a`: the equivalence `Finset {b // b ≠ a} ⊕ Finset {b // b ≠ a} ≃
   Finset α` sending `S` on the left to `S.map (Function.Embedding.subtype _)` and `S` on the right
   to `insert a (S.map (Function.Embedding.subtype _))`.
+* `Finset.insertMapSubtypeNeOrderEmbedding a`: the order embedding
+  `S ↦ insert a (S.map (Function.Embedding.subtype _))` of `Finset {b // b ≠ a}` into `Finset α`.
 
 ## Main results
 
 * `Finset.insert_map_subtype_subset_insert_map_subtype_iff`,
   `Finset.map_subtype_subset_insert_map_subtype_iff`,
   `Finset.not_insert_map_subtype_subset_map_subtype`: inclusions between the two kinds of sets.
+* `Finset.ordConnected_range_mapEmbedding_subtype_ne`,
+  `Finset.ordConnected_range_insertMapSubtypeNeOrderEmbedding`: every finite set between two sets
+  of the same kind is of that kind.
 * `Fintype.prod_finset_eq_prod_map_subtype_mul_prod_insert`: a product over all finite sets of `α`
   is the product over the sets avoiding `a` times the product over the sets containing `a`.
 -/
@@ -62,6 +68,42 @@ theorem not_insert_map_subtype_subset_map_subtype {S T : Finset {b // b ≠ a}} 
   fun h ↦ T.notMem_map_subtype_of_not_property (not_not_intro rfl) (h (mem_insert_self a _))
 
 variable (a)
+
+/-- The finite sets `S` of the other elements with `a` inserted, as an order embedding into the
+finite sets of `α`. -/
+-- The body is exposed so that a family of types indexed by `Finset α`, evaluated at
+-- `insertMapSubtypeNeOrderEmbedding a S`, unfolds to the family at the set itself.
+@[expose]
+def insertMapSubtypeNeOrderEmbedding : Finset {b // b ≠ a} ↪o Finset α :=
+  OrderEmbedding.ofMapLEIff (fun S ↦ insert a (S.map (Embedding.subtype _)))
+    fun _ _ ↦ insert_map_subtype_subset_insert_map_subtype_iff
+
+@[simp]
+theorem insertMapSubtypeNeOrderEmbedding_apply (S : Finset {b // b ≠ a}) :
+    insertMapSubtypeNeOrderEmbedding a S = insert a (S.map (Embedding.subtype _)) :=
+  (rfl)
+
+omit [DecidableEq α] in
+/-- Every finite set between two finite sets avoiding `a` avoids `a`, so it is a finite set of the
+other elements. -/
+theorem ordConnected_range_mapEmbedding_subtype_ne :
+    (Set.range (mapEmbedding (Embedding.subtype (· ≠ a)))).OrdConnected := by
+  classical
+  refine ⟨?_⟩
+  rintro _ - _ ⟨T, rfl⟩ U ⟨-, hU⟩
+  refine ⟨U.subtype (· ≠ a), ?_⟩
+  have ha : a ∉ U := fun ha ↦ (mem_map.1 (hU ha)).elim fun b hb ↦ b.property hb.2
+  rw [mapEmbedding_apply, subtype_map, filter_ne', erase_eq_of_notMem ha]
+
+/-- Every finite set between two finite sets containing `a` contains `a`, so it is a finite set of
+the other elements with `a` inserted. -/
+theorem ordConnected_range_insertMapSubtypeNeOrderEmbedding :
+    (Set.range (insertMapSubtypeNeOrderEmbedding a)).OrdConnected := by
+  refine ⟨?_⟩
+  rintro _ ⟨S, rfl⟩ _ - U ⟨hU, -⟩
+  refine ⟨U.subtype (· ≠ a), ?_⟩
+  have ha : a ∈ U := hU (mem_insert_self _ _)
+  rw [insertMapSubtypeNeOrderEmbedding_apply, subtype_map, filter_ne', insert_erase ha]
 
 /-- **Finite sets with and without `a`.** The finite sets of `α` are the finite sets `S` of the
 other elements, read in `α`, together with these sets with `a` inserted. -/

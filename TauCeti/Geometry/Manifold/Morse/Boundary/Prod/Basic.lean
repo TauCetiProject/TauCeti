@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Basic
-public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
+public import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
 public import TauCeti.LinearAlgebra.DirectSum.Finsupp
 
 /-!

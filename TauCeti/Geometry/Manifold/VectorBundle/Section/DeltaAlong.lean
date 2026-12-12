@@ -482,11 +482,11 @@ private theorem exists_restrictCLM_chartComponent_deltaAlong_eq
     rw [integral_map L.continuous.aemeasurable (Continuous.aestronglyMeasurable ?_),
       ← integral_complex_ofReal]
     · refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
-      simp only [TestFunction.smulLeftCLM_apply, comp_apply]
+      simp only [TestFunction.smulLeftCLM'_apply, comp_apply]
       rw [hPL]
       simp only [smul_eq_mul, Complex.real_smul, mul_one]
     · have := TestFunction.continuous
-        (TestFunction.smulLeftCLM (hH.comp hPc) (TestFunction.monoCLM ℝ ψ :
+        (TestFunction.smulLeftCLM' (hH.comp hPc) (TestFunction.monoCLM ℝ ψ :
           𝓓(⟨c.target, c.open_target⟩, ℝ)))
       fun_prop
 

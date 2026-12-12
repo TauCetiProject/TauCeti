@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 
@@ -47,9 +48,22 @@ vector bundle `V` with a connection `∇`: if `B` is differentiable as a section
   `ContMDiffAt.metricTrace` record that this metric trace is differentiable, respectively `C^n`.
 * `CovariantDerivative.IsMetricCompatible.mvfderiv_metricTrace_apply_eq_sum`: the same identity
   along a tangent vector, in an orthonormal basis.
+* `CovariantDerivative.IsMetricCompatible.covariantDerivative_metricTrace_of_apply` and
+  `TauCeti.mdifferentiableAt_metricTrace_of_apply`: the same statements for a field of
+  bundle-valued bilinear maps known only through its values on vector fields, with the Leibniz rule
+  `∇_v (b(σ, τ)) = D(σ, τ) + b(∇_v σ, τ) + b(σ, ∇_v τ)` in place of differentiability of `b` as a
+  section.
 * `CovariantDerivative.IsMetricCompatible.sum_apply_chartDualFrame_cancel`: for a metric
   connection, the derivatives of the chart-local frame and of its metric-dual frame cancel in a
   trace `∑ᵢ b(Fᵢ, Dᵢ)` of a vector-valued bilinear map `b`.
+* `MDifferentiableAt.metricTrace_compl₂` and `MDifferentiableAt.metricTrace_compl₂_flip`: for a
+  field `A` of `End V`-valued one-forms, the differentiability of the traces `∑ᵢ A(eᵢ)(S eᵢ)` and
+  `∑ᵢ A(eᵢ)(A(eᵢ) s)`.
+* In the namespace `CovariantDerivative`,
+  `IsMetricCompatible.norm_covariantDerivative_metricTrace_compl₂_le` and
+  `IsMetricCompatible.norm_covariantDerivative_metricTrace_compl₂_flip_le`: bounds on the
+  covariant derivatives of these traces, obtained by differentiating the bilinear maps
+  `(u, w) ↦ A(u)(S w)` and `(u, w) ↦ A(u)(A(w) s)` by the Leibniz rule.
 
 ## References
 
@@ -115,19 +129,16 @@ theorem IsMetricCompatible.sum_apply_chartDualFrame_cancel {W : Type*} [AddCommG
   simp only [← hFdef, ← hDdef, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply]
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
-/-- Near `x`, the metric trace of a field of continuous bilinear maps equals the finite sum of
-sections obtained by pairing it with the chart-local frame and its metric-dual frame. -/
-private theorem eventually_metricTrace_toLinearMap₁₂_eq_sum_chartDualFrame
+/-- Near `x`, the metric trace of a field `b` of `N`-valued bilinear maps on the tangent spaces is
+the sum `∑ᵢ b(Fᵢ, Dᵢ)` over the chart frame at `x` and its metric-dual frame. -/
+private theorem metricTrace_eventuallyEq_sum_chartDualFrame
     {N : M → Type*} [∀ y, AddCommGroup (N y)] [∀ y, Module ℝ (N y)]
-    [∀ y, TopologicalSpace (N y)] [∀ y, IsTopologicalAddGroup (N y)]
-    [∀ y, ContinuousSMul ℝ (N y)]
-    (B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] N y) (x : M) :
-    ∀ᶠ y in 𝓝 x,
-      LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (B y)) =
-        (∑ i, fun y ↦ B y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y)) y :=
-  (eventually_metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x)
-    (fun y ↦ ContinuousLinearMap.toLinearMap₁₂ (B y))).mono fun y hy ↦ by
-      simp only [hy, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, Finset.sum_apply]
+    (b : Π y : M, LinearMap.BilinMap ℝ (TangentSpace I y) (N y)) (x : M) :
+    ∀ᶠ y in 𝓝 x, LinearMap.BilinMap.metricTrace (b y) =
+      (∑ i, fun y ↦ b y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y) :
+        Π y : M, N y) y :=
+  (eventually_metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x) b).mono
+    fun y hy ↦ by simp only [hy, Finset.sum_apply]
 
 /-- **Covariant differentiation commutes with the metric trace.** For a connection compatible
 with the metric and a field of bilinear forms `b` pairing sections differentiable at `x` to
@@ -158,8 +169,9 @@ theorem IsMetricCompatible.mvfderiv_metricTrace
   -- At `x`, the metric trace of `∇b` is `∑ᵢ (∇b)(Fᵢ, Dᵢ)`.
   have htr : (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (b y)))
       =ᶠ[𝓝 x] fun y ↦ ∑ i, b y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y) :=
-    (eventually_metricTrace_toLinearMap₁₂_eq_sum_chartDualFrame b x).mono fun y hy ↦ by
-      simpa only [Finset.sum_apply] using hy
+    (metricTrace_eventuallyEq_sum_chartDualFrame
+      (fun y ↦ ContinuousLinearMap.toLinearMap₁₂ (b y)) x).mono fun y hy ↦ by
+        simpa only [Finset.sum_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using hy
   rw [htr.mvfderiv_eq,
     TauCeti.mvfderiv_fun_sum fun i _ ↦ hb (hF i) (hD i), sum_apply,
     metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x), sum_apply]
@@ -194,27 +206,69 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   {B : Π y : M, TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] V y} {x : M}
 
-/-- Pairing a differentiable field `B` of `V`-valued bilinear maps with the chart-local frame and
-its metric-dual frame gives a differentiable section of `V`. -/
-private theorem mdifferentiableAt_apply_chartDualFrame
-    (hB : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] F)
-      (E := fun z ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] V z) y (B y)) x)
-    (i : Fin (Module.finrank ℝ E)) :
-    MDiffAt (T% fun y ↦ B y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y)) x :=
-  (hB.clm_bundle_apply
-    (mdifferentiableAt_chartLocalFrame x (mem_baseSet_trivializationAt E _ x) i)).clm_bundle_apply
-    (mdifferentiableAt_chartDualFrame x (mem_baseSet_trivializationAt E _ x) i)
-
-/-- The finite sum `∑ᵢ B(Fᵢ, Dᵢ)` of a differentiable field `B` paired with the chart frame and
-its metric-dual frame is a differentiable section of `V`. -/
-private theorem mdifferentiableAt_sum_apply_chartDualFrame
-    (hB : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] F)
-      (E := fun z ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] V z) y (B y)) x) :
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- If a field `b` of `V`-valued bilinear maps on the tangent spaces pairs vector fields
+differentiable at `x` to sections differentiable at `x`, then the sum `∑ᵢ b(Fᵢ, Dᵢ)` over the
+chart frame at `x` and its metric-dual frame is differentiable at `x`. -/
+private theorem mdifferentiableAt_sum_chartDualFrame
+    {b : Π y : M, LinearMap.BilinMap ℝ (TangentSpace I y) (V y)} {x : M}
+    (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (T% fun y ↦ b y (σ y) (τ y)) x) :
     MDiffAt (T% (∑ i, fun y ↦
-      B y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y))) x := by
+      b y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y))) x := by
+  have hxb : x ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
+    mem_baseSet_trivializationAt E _ x
   simpa [Finset.sum_apply] using MDifferentiableAt.sum_section (s := Finset.univ)
-    (t := fun i (y : M) ↦ B y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y))
-    fun i _ ↦ mdifferentiableAt_apply_chartDualFrame hB i
+    (t := fun i (y : M) ↦ b y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y))
+    fun i _ ↦ hb (mdifferentiableAt_chartLocalFrame x hxb i)
+      (mdifferentiableAt_chartDualFrame x hxb i)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- The metric trace of a field `b` of `V`-valued bilinear maps on the tangent spaces is a section
+of `V` differentiable at `x` as soon as `b` pairs vector fields differentiable at `x` to sections
+differentiable at `x`. No differentiability of `b` itself, as a section of a bundle of bilinear
+maps, is needed. -/
+theorem _root_.TauCeti.mdifferentiableAt_metricTrace_of_apply
+    {b : Π y : M, LinearMap.BilinMap ℝ (TangentSpace I y) (V y)} {x : M}
+    (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (T% fun y ↦ b y (σ y) (τ y)) x) :
+    MDiffAt (T% fun y ↦ LinearMap.BilinMap.metricTrace (b y)) x :=
+  (mdifferentiableAt_sum_chartDualFrame hb).congr_of_eventuallyEq
+    ((metricTrace_eventuallyEq_sum_chartDualFrame b x).mono fun y hy ↦ by simp only [hy])
+
+/-- **Covariant differentiation commutes with the metric trace**, for a field `b` of `V`-valued
+bilinear maps on the tangent spaces known through its values on vector fields. Suppose that `b`
+pairs vector fields `σ`, `τ` differentiable at `x` to sections differentiable at `x`, and that
+`D` is a bilinear map on the tangent space at `x` with the Leibniz rule
+`∇_v (b(σ, τ)) = D(σ x, τ x) + b(∇ᵀ_v σ, τ x) + b(σ x, ∇ᵀ_v τ)`. If `∇ᵀ` is compatible with the
+metric, then `∇_v (tr_g b) = tr_g D`. When `b` is differentiable as a section of
+`Hom(TM, Hom(TM, V))`, `D` is its covariant derivative `∇_v b`
+(`CovariantDerivative.IsMetricCompatible.covariantDerivative_metricTrace`). -/
+theorem IsMetricCompatible.covariantDerivative_metricTrace_of_apply
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    (covV : CovariantDerivative I F V)
+    {b : Π y : M, LinearMap.BilinMap ℝ (TangentSpace I y) (V y)} {x : M}
+    (hb : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      MDiffAt (T% fun y ↦ b y (σ y) (τ y)) x)
+    (v : TangentSpace I x) (D : LinearMap.BilinMap ℝ (TangentSpace I x) (V x))
+    (hD : ∀ ⦃σ τ : Π y : M, TangentSpace I y⦄, MDiffAt (T% σ) x → MDiffAt (T% τ) x →
+      covV (fun y ↦ b y (σ y) (τ y)) x v =
+        D (σ x) (τ x) + b x (cov σ x v) (τ x) + b x (σ x) (cov τ x v)) :
+    covV (fun y ↦ LinearMap.BilinMap.metricTrace (b y)) x v =
+      LinearMap.BilinMap.metricTrace D := by
+  have hxb : x ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
+    mem_baseSet_trivializationAt E _ x
+  have hF := mdifferentiableAt_chartLocalFrame (I := I) x hxb
+  have hDf := mdifferentiableAt_chartDualFrame (I := I) x hxb
+  -- Near `x`, `tr_g b = ∑ᵢ b(Fᵢ, Dᵢ)`; differentiate it term by term.
+  rw [covV.isCovariantDerivativeOnUniv.congr_of_eventuallyEq
+      (TauCeti.mdifferentiableAt_metricTrace_of_apply hb) (mdifferentiableAt_sum_chartDualFrame hb)
+      Filter.univ_mem (metricTrace_eventuallyEq_sum_chartDualFrame b x),
+    covV.isCovariantDerivativeOnUniv.sum fun i _ ↦ hb (hF i) (hDf i), sum_apply,
+    metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x)]
+  -- The terms with `∇Fᵢ` and `∇Dᵢ` cancel.
+  have hcancel := hcov.sum_apply_chartDualFrame_cancel x (b x) v
+  simp only [fun i ↦ hD (hF i) (hDf i), Finset.sum_add_distrib, hcancel, add_neg_cancel_right]
 
 /-- The metric trace of a field `B` of `V`-valued bilinear maps on the tangent spaces is a section
 of `V` which is differentiable wherever `B` is differentiable as a section of the bundle
@@ -224,9 +278,9 @@ theorem _root_.MDifferentiableAt.metricTrace
       (E := fun z ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] V z) y (B y)) x) :
     MDiffAt (T% fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (B y)))
       x :=
-  (mdifferentiableAt_sum_apply_chartDualFrame hB).congr_of_eventuallyEq
-    ((eventually_metricTrace_toLinearMap₁₂_eq_sum_chartDualFrame B x).mono
-      fun y hy ↦ congrArg (TotalSpace.mk' F y) hy)
+  TauCeti.mdifferentiableAt_metricTrace_of_apply fun _ _ hσ hτ ↦ by
+    simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
+      (hB.clm_bundle_apply hσ).clm_bundle_apply hτ
 
 omit [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 /-- The metric trace of a field `B` of `V`-valued bilinear maps on the tangent spaces, for a `C^n`
@@ -262,31 +316,180 @@ theorem IsMetricCompatible.covariantDerivative_metricTrace
     covV (fun y ↦ LinearMap.BilinMap.metricTrace (ContinuousLinearMap.toLinearMap₁₂ (B y))) x v =
       LinearMap.BilinMap.metricTrace
         (ContinuousLinearMap.toLinearMap₁₂ (cov.hom (cov.hom covV) B x v)) := by
-  have hxb : x ∈ (trivializationAt E (TangentSpace I) x).baseSet :=
-    mem_baseSet_trivializationAt E _ x
-  have hF := mdifferentiableAt_chartLocalFrame (I := I) x hxb
-  have hD := mdifferentiableAt_chartDualFrame (I := I) x hxb
-  -- Near `x`, `tr_g B` is `∑ᵢ B(Fᵢ, Dᵢ)` in the chart frame `Fᵢ` and its metric-dual frame `Dᵢ`.
-  rw [covV.isCovariantDerivativeOnUniv.congr_of_eventuallyEq hB.metricTrace
-      (mdifferentiableAt_sum_apply_chartDualFrame hB) Filter.univ_mem
-      (eventually_metricTrace_toLinearMap₁₂_eq_sum_chartDualFrame B x),
-    covV.isCovariantDerivativeOnUniv.sum fun i _ ↦ mdifferentiableAt_apply_chartDualFrame hB i,
-    sum_apply, metricTrace_eq_sum_chartDualFrame x (mem_chart_source H x)]
-  -- Differentiate each term by the Leibniz rule; the terms with `∇Fᵢ` and `∇Dᵢ` cancel.
-  have hexp (i : Fin (Module.finrank ℝ E)) :
-      covV (fun y ↦ B y (chartLocalFrame (I := I) x i y) (chartDualFrame (I := I) x i y)) x v =
-        cov.hom (cov.hom covV) B x v (chartLocalFrame (I := I) x i x)
-            (chartDualFrame (I := I) x i x) +
-          B x (cov (chartLocalFrame (I := I) x i) x v) (chartDualFrame (I := I) x i x) +
-          B x (chartLocalFrame (I := I) x i x) (cov (chartDualFrame (I := I) x i) x v) := by
-    rw [hom_hom_apply cov cov covV hB (hF i) (hD i)]
+  refine hcov.covariantDerivative_metricTrace_of_apply covV (fun _ _ hσ hτ ↦ ?_) v _
+    fun _ _ hσ hτ ↦ ?_
+  · simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] using
+      (hB.clm_bundle_apply hσ).clm_bundle_apply hτ
+  · simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+      hom_hom_apply cov cov covV hB hσ hτ]
     abel
-  have hcancel :=
-    hcov.sum_apply_chartDualFrame_cancel x (ContinuousLinearMap.toLinearMap₁₂ (B x)) v
-  simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply] at hcancel
-  simp only [hexp, Finset.sum_add_distrib, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
-  rw [hcancel, add_neg_cancel_right]
 
 end BundleValued
+
+section Norm
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, NormedSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 1 F V I]
+  {covV : CovariantDerivative I F V} {A : Π y : M, TangentSpace I y →L[ℝ] V y →L[ℝ] V y} {x : M}
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle 1 F V I] in
+/-- The pairing `(σ, τ) ↦ A(σ)(S τ)` of a field `A` of `End V`-valued one-forms and a field `S`
+of `V`-valued one-forms, both differentiable at `x`, sends vector fields differentiable at `x` to
+sections of `V` differentiable at `x`. -/
+private theorem mdifferentiableAt_compl₂_apply {S : Π y : M, TangentSpace I y →L[ℝ] V y}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z →L[ℝ] V z) y (A y)) x)
+    (hS : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y (S y)) x)
+    ⦃σ τ : Π y : M, TangentSpace I y⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
+    MDiffAt (T% fun y ↦ (ContinuousLinearMap.toLinearMap₁₂ (A y)).compl₂
+      (S y : TangentSpace I y →ₗ[ℝ] V y) (σ y) (τ y)) x := by
+  simpa only [LinearMap.compl₂_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    ContinuousLinearMap.coe_coe] using
+    (hA.clm_bundle_apply hσ).clm_bundle_apply (hS.clm_bundle_apply hτ)
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I] in
+/-- The trace `∑ᵢ A(eᵢ)(S eᵢ)` of a field `A` of `End V`-valued one-forms against a field `S` of
+`V`-valued one-forms, both differentiable at `x`, is a section of `V` differentiable at `x`. -/
+theorem _root_.MDifferentiableAt.metricTrace_compl₂ {S : Π y : M, TangentSpace I y →L[ℝ] V y}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z →L[ℝ] V z) y (A y)) x)
+    (hS : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y (S y)) x) :
+    MDiffAt (T% fun y ↦ LinearMap.BilinMap.metricTrace
+        ((ContinuousLinearMap.toLinearMap₁₂ (A y)).compl₂ (S y : TangentSpace I y →ₗ[ℝ] V y))) x :=
+  TauCeti.mdifferentiableAt_metricTrace_of_apply (mdifferentiableAt_compl₂_apply hA hS)
+
+/-- **The derivative of the trace `∑ᵢ A(eᵢ)(S eᵢ)`.** Let `A` be a field of `End V`-valued
+one-forms and `S` a field of `V`-valued one-forms, both differentiable at `x`, and let `∇ᵀ` be a
+metric connection on the tangent bundle. If `‖(∇_u A)(w)‖ ≤ c ‖u‖ ‖w‖`, and `‖S eᵢ‖ ≤ a` and
+`‖(∇_v S) eᵢ‖ ≤ b` on an orthonormal basis `eᵢ`, then the covariant derivative of
+`tr_g (A ∘ S)` along `v` is at most `n (c ‖v‖ a + ‖A‖ b)`, with `n` the dimension of the
+manifold. -/
+theorem IsMetricCompatible.norm_covariantDerivative_metricTrace_compl₂_le
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    {S : Π y : M, TangentSpace I y →L[ℝ] V y}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z →L[ℝ] V z) y (A y)) x)
+    (hS : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y (S y)) x)
+    {c : ℝ} (hdA : ∀ u w, ‖cov.hom (covV.hom covV) A x u w‖ ≤ c * ‖u‖ * ‖w‖)
+    (v : TangentSpace I x) {ι : Type*} [Fintype ι] (e : OrthonormalBasis ι ℝ (TangentSpace I x))
+    {a b : ℝ} (ha : ∀ i, ‖S x (e i)‖ ≤ a) (hb : ∀ i, ‖cov.hom covV S x v (e i)‖ ≤ b) :
+    ‖covV (fun y ↦ LinearMap.BilinMap.metricTrace
+        ((ContinuousLinearMap.toLinearMap₁₂ (A y)).compl₂
+          (S y : TangentSpace I y →ₗ[ℝ] V y))) x v‖ ≤
+      Module.finrank ℝ E * (c * ‖v‖ * a + ‖A x‖ * b) := by
+  set dA := cov.hom (covV.hom covV) A x
+  -- The Leibniz rule on vector fields gives the derivative of the bilinear field.
+  rw [hcov.covariantDerivative_metricTrace_of_apply covV (mdifferentiableAt_compl₂_apply hA hS) v
+    ((ContinuousLinearMap.toLinearMap₁₂ (dA v)).compl₂ (S x : TangentSpace I x →ₗ[ℝ] V x) +
+      (ContinuousLinearMap.toLinearMap₁₂ (A x)).compl₂
+        (cov.hom covV S x v : TangentSpace I x →ₗ[ℝ] V x)) fun σ τ hσ hτ ↦ by
+    simp only [LinearMap.add_apply, LinearMap.compl₂_apply,
+      ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe]
+    rw [covariantDerivative_clm_apply covV covV (hA.clm_bundle_apply hσ)
+        (hS.clm_bundle_apply hτ) v, covariantDerivative_clm_apply cov (covV.hom covV) hA hσ v,
+      covariantDerivative_clm_apply cov covV hS hτ v]
+    simp only [add_apply, map_add]
+    abel]
+  refine LinearMap.BilinMap.norm_metricTrace_le _ e fun i ↦ ?_
+  simp only [LinearMap.add_apply, LinearMap.compl₂_apply,
+    ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe]
+  have hdAe : ‖dA v (e i)‖ ≤ c * ‖v‖ := by
+    simpa only [e.orthonormal.1 i, mul_one] using hdA v (e i)
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · exact ((dA v (e i)).le_opNorm _).trans
+      (mul_le_mul hdAe (ha i) (norm_nonneg _) ((norm_nonneg _).trans hdAe))
+  · exact ((A x).norm_apply_orthonormalBasis_apply_le e i _).trans
+      (mul_le_mul_of_nonneg_left (hb i) (A x).opNorm_nonneg)
+
+omit [FiniteDimensional ℝ E] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I] in
+/-- The pairing `(σ, τ) ↦ A(σ)(A(τ) s)` of a field `A` of `End V`-valued one-forms and a section
+`s`, both differentiable at `x`, sends vector fields differentiable at `x` to sections of `V`
+differentiable at `x`. -/
+private theorem mdifferentiableAt_compl₂_flip_apply {s : Π y : M, V y}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z →L[ℝ] V z) y (A y)) x)
+    (hs : MDiffAt (T% s) x)
+    ⦃σ τ : Π y : M, TangentSpace I y⦄ (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
+    MDiffAt (T% fun y ↦ (ContinuousLinearMap.toLinearMap₁₂ (A y)).compl₂
+      ((A y).flip (s y) : TangentSpace I y →ₗ[ℝ] V y) (σ y) (τ y)) x := by
+  simpa only [LinearMap.compl₂_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.flip_apply] using
+    (hA.clm_bundle_apply hσ).clm_bundle_apply ((hA.clm_bundle_apply hτ).clm_bundle_apply hs)
+
+omit [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I] in
+/-- The trace `∑ᵢ A(eᵢ)(A(eᵢ) s)` of a field `A` of `End V`-valued one-forms applied to a section
+`s`, both differentiable at `x`, is a section of `V` differentiable at `x`. -/
+theorem _root_.MDifferentiableAt.metricTrace_compl₂_flip {s : Π y : M, V y}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z →L[ℝ] V z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) :
+    MDiffAt (T% fun y ↦ LinearMap.BilinMap.metricTrace
+        ((ContinuousLinearMap.toLinearMap₁₂ (A y)).compl₂
+          ((A y).flip (s y) : TangentSpace I y →ₗ[ℝ] V y))) x :=
+  TauCeti.mdifferentiableAt_metricTrace_of_apply (mdifferentiableAt_compl₂_flip_apply hA hs)
+
+/-- **The derivative of the trace `∑ᵢ A(eᵢ)(A(eᵢ) s)`.** Let `A` be a field of `End V`-valued
+one-forms and `s` a section, both differentiable at `x`, and let `∇ᵀ` be a metric connection on
+the tangent bundle. If `‖(∇_u A)(w)‖ ≤ c ‖u‖ ‖w‖`, then the covariant derivative of
+`tr_g (A ∘ A) s` along `v` is at most `n (2 c ‖A‖ ‖v‖ ‖s‖ + ‖A‖² ‖∇_v s‖)`, with `n` the
+dimension of the manifold. -/
+theorem IsMetricCompatible.norm_covariantDerivative_metricTrace_compl₂_flip_le
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
+    {s : Π y : M, V y}
+    (hA : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] F →L[ℝ] F)
+      (E := fun z ↦ TangentSpace I z →L[ℝ] V z →L[ℝ] V z) y (A y)) x)
+    (hs : MDiffAt (T% s) x) {c : ℝ}
+    (hdA : ∀ u w, ‖cov.hom (covV.hom covV) A x u w‖ ≤ c * ‖u‖ * ‖w‖) (v : TangentSpace I x) :
+    ‖covV (fun y ↦ LinearMap.BilinMap.metricTrace
+        ((ContinuousLinearMap.toLinearMap₁₂ (A y)).compl₂
+          ((A y).flip (s y) : TangentSpace I y →ₗ[ℝ] V y))) x v‖ ≤
+      Module.finrank ℝ E * (2 * c * ‖A x‖ * ‖v‖ * ‖s x‖ + ‖A x‖ ^ 2 * ‖covV s x v‖) := by
+  set e := stdOrthonormalBasis ℝ (TangentSpace I x)
+  set dA := cov.hom (covV.hom covV) A x
+  rw [hcov.covariantDerivative_metricTrace_of_apply covV
+    (mdifferentiableAt_compl₂_flip_apply hA hs) v
+    ((ContinuousLinearMap.toLinearMap₁₂ (dA v)).compl₂
+        ((A x).flip (s x) : TangentSpace I x →ₗ[ℝ] V x) +
+      (ContinuousLinearMap.toLinearMap₁₂ (A x)).compl₂
+        ((dA v).flip (s x) + (A x).flip (covV s x v) : TangentSpace I x →ₗ[ℝ] V x))
+    fun σ τ hσ hτ ↦ by
+    simp only [LinearMap.add_apply, LinearMap.compl₂_apply,
+      ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.flip_apply]
+    rw [covariantDerivative_clm_apply covV covV (hA.clm_bundle_apply hσ)
+        ((hA.clm_bundle_apply hτ).clm_bundle_apply hs) v,
+      covariantDerivative_clm_apply cov (covV.hom covV) hA hσ v,
+      covariantDerivative_clm_apply covV covV (hA.clm_bundle_apply hτ) hs v,
+      covariantDerivative_clm_apply cov (covV.hom covV) hA hτ v]
+    simp only [add_apply, map_add]
+    abel]
+  refine LinearMap.BilinMap.norm_metricTrace_le _ e fun i ↦ ?_
+  simp only [LinearMap.add_apply, LinearMap.compl₂_apply,
+    ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.flip_apply]
+  have hAe (w : V x) : ‖A x (e i) w‖ ≤ ‖A x‖ * ‖w‖ :=
+    (A x).norm_apply_orthonormalBasis_apply_le e i w
+  have hdAe' : ‖dA v (e i)‖ ≤ c * ‖v‖ := by
+    simpa only [e.orthonormal.1 i, mul_one] using hdA v (e i)
+  have hdAe (w : V x) : ‖dA v (e i) w‖ ≤ c * ‖v‖ * ‖w‖ :=
+    ((dA v (e i)).le_opNorm w).trans (mul_le_mul_of_nonneg_right hdAe' (norm_nonneg w))
+  have hcv : 0 ≤ c * ‖v‖ := (norm_nonneg _).trans hdAe'
+  have h₁ := (hdAe (A x (e i) (s x))).trans (mul_le_mul_of_nonneg_left (hAe (s x)) hcv)
+  have h₂ := (hAe (dA v (e i) (s x) + A x (e i) (covV s x v))).trans
+    (mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans
+      (add_le_add (hdAe (s x)) (hAe (covV s x v)))) (A x).opNorm_nonneg)
+  calc _ ≤ _ := norm_add_le _ _
+    _ ≤ _ := add_le_add h₁ h₂
+    _ = _ := by ring
+
+end Norm
 
 end CovariantDerivative

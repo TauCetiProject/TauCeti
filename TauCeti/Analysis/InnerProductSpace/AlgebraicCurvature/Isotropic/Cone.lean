@@ -221,9 +221,9 @@ theorem mem_interior_picCone {r : algebraicCurvatureSubmodule V} :
       exact (continuous_pic2Expression.comp ((Continuous.prodMk_right q.val).comp
         (Continuous.prodMk_left ((1 : ℝ), (1 : ℝ))))).continuousOn)
     fun f hf h ↦ by
-      have := congr($h ⟨constantCurvature V,
-        mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩)
-      simp only [pic2ExpressionL_apply, pic2Expression_constantCurvature hf, zero_apply] at this
+      have := congr($h (roundTensor V))
+      simp only [pic2ExpressionL_apply, coe_roundTensor, pic2Expression_constantCurvature hf,
+        zero_apply] at this
       norm_num at this]
   simp [pic2ExpressionL_apply, isotropicExpression_def]
 
@@ -238,29 +238,27 @@ theorem mem_interior_pic2Cone {r : algebraicCurvatureSubmodule V} :
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the PIC2 cone. -/
-theorem smul_constantCurvature_mem_interior_pic2Cone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_pic2Cone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (pic2Cone V : Set (algebraicCurvatureSubmodule V)) :=
-  coe_pic2Cone (V := V) ▸ smul_constantCurvature_mem_interior_isPIC2FourFrame hκ
+  coe_pic2Cone (V := V) ▸ smul_roundTensor_mem_interior_isPIC2FourFrame hκ
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the cone of nonnegative isotropic curvature. -/
-theorem smul_constantCurvature_mem_interior_picCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_picCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (picCone V : Set (algebraicCurvatureSubmodule V)) :=
-  interior_mono pic2Cone_le_picCone (smul_constantCurvature_mem_interior_pic2Cone hκ)
+  interior_mono pic2Cone_le_picCone (smul_roundTensor_mem_interior_pic2Cone hκ)
 
 /-- The PIC2 cone has nonempty interior. -/
 theorem nonempty_interior_pic2Cone :
     (interior (pic2Cone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_pic2Cone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_pic2Cone one_pos⟩
 
 /-- The cone of nonnegative isotropic curvature has nonempty interior. -/
 theorem nonempty_interior_picCone :
     (interior (picCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_picCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_picCone one_pos⟩
 
 /-! ### Ricci-type tensors and the failure of salience in dimension four -/
 

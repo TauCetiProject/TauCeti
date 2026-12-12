@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.FinMeasAdditive
+import TauCeti.Analysis.InnerProductSpace.StarHom
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
@@ -212,9 +213,9 @@ private theorem norm_simpleIntegral_le (P : ProjValMeasure X H) (s : SimpleFunc 
   have hsq :
       ‖P.simpleIntegral s ξ‖ ^ 2 ≤ (‖BoundedBorelFunction.ofSimpleFunc s‖ * ‖ξ‖) ^ 2 := by
     have hinner : (‖P.simpleIntegral s ξ‖ ^ 2 : ℂ) = ∫ x, (star s * s) x ∂(P.diag ξ) := by
-      rw [integral_diag_eq_inner_simpleIntegral]
-      simp [map_star, ContinuousLinearMap.star_eq_adjoint,
-        ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
+      rw [integral_diag_eq_inner_simpleIntegral, StarHomClass.inner_star_mul_right,
+        inner_self_eq_norm_sq_to_K]
+      norm_cast
     have := norm_integral_le_of_norm_le_const (μ := P.diag ξ) (Eventually.of_forall hbound)
     rw [← hinner, P.diag_real_univ] at this
     simpa [mul_pow] using this
@@ -448,14 +449,9 @@ theorem abs_integral_diag_sub_le (P : ProjValMeasure X H) {f : X → ℝ} (hf : 
 `‖(∫ f dP) ξ‖ ^ 2 = ∫ ‖f x‖ ^ 2 d(P.diag ξ)(x)`. -/
 theorem norm_sq_integral_apply (P : ProjValMeasure X H) (f : BoundedBorelFunction X) (ξ : H) :
     ‖P.integral f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂(P.diag ξ) := by
-  apply Complex.ofReal_injective
-  rw [← integral_complex_ofReal]
-  calc ((‖P.integral f ξ‖ ^ 2 : ℝ) : ℂ) = ⟪ξ, P.integral (star f * f) ξ⟫_ℂ := by
-        simp [map_star, ContinuousLinearMap.star_eq_adjoint,
-          ContinuousLinearMap.adjoint_inner_right, inner_self_eq_norm_sq_to_K]
-    _ = ∫ x, ((‖f x‖ ^ 2 : ℝ) : ℂ) ∂(P.diag ξ) := by
-        rw [← integral_diag_eq_inner_integral]
-        simp [Complex.conj_mul']
+  rw [StarHomClass.norm_sq_apply_eq_re_inner_star_mul P.integral ξ f,
+    ← P.integral_diag_eq_inner_integral]
+  simp [Complex.conj_mul', ← Complex.ofReal_pow, integral_complex_ofReal]
 
 /-- The integral of `f` vanishes on `ξ` exactly when `f` vanishes almost everywhere for the
 diagonal measure `P.diag ξ`. -/

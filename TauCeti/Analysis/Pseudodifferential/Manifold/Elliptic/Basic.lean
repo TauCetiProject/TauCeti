@@ -42,7 +42,8 @@ from which a parametrix of an elliptic operator is assembled chart by chart.
 
 The complexification of a real differential operator of order at most `m` is elliptic exactly
 where its geometric principal symbol has no nonzero zero covectors
-(`TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`). For example the complexification of an
+(`TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`,
+`TauCeti.isClassicalElliptic_complexifyLinearMap_iff`). For example the complexification of an
 operator of Laplace type with constant `c`, such as `-Δ`, has principal symbol `c ‖ξ‖²` and is
 elliptic of order `2` (`TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLinearMap`), and so is
 the complexification of `1 - Δ`
@@ -77,7 +78,8 @@ the complexification of `1 - Δ`
 * `TauCeti.exists_isEllipticOn_of_forall_isClassicalEllipticAt`,
   `TauCeti.exists_comp_eq_id_of_forall_isClassicalEllipticAt`: ellipticity of the chart symbol at
   large frequencies over a compact set, and a local inverse symbol of order `-m`.
-* `TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`: complexified differential operators.
+* `TauCeti.isClassicalEllipticAt_complexifyLinearMap_iff`,
+  `TauCeti.isClassicalElliptic_complexifyLinearMap_iff`: complexified differential operators.
 * `TauCeti.IsLaplaceType.classicalPrincipalSymbol_complexifyLinearMap`,
   `TauCeti.IsLaplaceType.isClassicalElliptic_complexifyLinearMap`: operators of Laplace type.
 * `TauCeti.complexifyLinearMap_neg_smoothLaplaceBeltrami_mem_classicalPseudodifferentialOperators`,
@@ -373,6 +375,20 @@ theorem isClassicalEllipticAt_complexifyLinearMap_iff {m : ℕ}
   forall₂_congr fun ξ hξ ↦ by
     rw [classicalPrincipalSymbol_complexifyLinearMap hD x hξ, mul_ne_zero_iff,
       and_iff_right (pow_ne_zero _ Complex.I_ne_zero), Complex.ofReal_ne_zero]
+
+/-- The complexification of a differential operator `D` of order at most `m` on the real-valued
+smooth functions on `M` is elliptic of order `m` exactly when the geometric principal symbol of `D`
+(`TauCeti.smoothPrincipalSymbol`) vanishes at no nonzero covector. For instance an operator with
+negative definite principal symbol is elliptic. -/
+theorem isClassicalElliptic_complexifyLinearMap_iff {m : ℕ}
+    {D : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    (hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ m) :
+    IsClassicalElliptic m (ContMDiffMap.complexifyLinearMap D) ↔
+      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+        smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint
+          ⟨D, hD⟩ ξ ≠ 0 :=
+  forall_congr' fun x ↦ isClassicalEllipticAt_complexifyLinearMap_iff hD x
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   {D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯

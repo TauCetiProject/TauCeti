@@ -8,6 +8,8 @@ module
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Robust.At
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
 import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LpSparsity
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The robust nullspace property and stable sparse recovery
@@ -232,23 +234,21 @@ theorem norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ : 0 ≤ ρ
   -- A set `S` of `min s N` largest coordinates of `|v|`.
   obtain ⟨S, hS, hmax⟩ := v.exists_card_eq_and_forall_abs_le (min_le_right s (Fintype.card ι))
   have hSs : #S ≤ s := hS ▸ min_le_left _ _
-  -- Outside `S`, `s |vⱼ| ≤ ‖v‖₁`.
-  have hpt (j : ι) (hj : j ∉ S) : |v j| ≤ L / s := by
-    have hSs' : #S = s := by
-      have := card_lt_univ_of_notMem hj
-      omega
-    rw [le_div_iff₀' hs', ← hSs', ← nsmul_eq_mul]
-    exact (card_nsmul_le_sum S _ _ fun i hi ↦ hmax i hi j hj).trans
-      ((v.restrictedL1Norm_def S).symm.trans_le (v.restrictedL1Norm_mono (subset_univ S)))
   have htail : ∑ j ∈ Sᶜ, v j ^ 2 ≤ (L / √(s : ℝ)) ^ 2 := by
-    rw [div_pow, Real.sq_sqrt hs'.le]
-    calc ∑ j ∈ Sᶜ, v j ^ 2 ≤ ∑ j ∈ Sᶜ, L / s * |v j| := sum_le_sum fun j hj ↦ by
-          rw [← sq_abs, sq]
-          exact mul_le_mul_of_nonneg_right (hpt j (mem_compl.1 hj)) (abs_nonneg _)
-      _ = L / s * v.restrictedL1Norm Sᶜ := by rw [← mul_sum, restrictedL1Norm_def]
-      _ ≤ L / s * L := mul_le_mul_of_nonneg_left (v.restrictedL1Norm_mono (subset_univ _))
-          (div_nonneg (v.restrictedL1Norm_nonneg _) hs'.le)
-      _ = L ^ 2 / s := by ring
+    by_cases hfull : S = univ
+    · simp [hfull, sq_nonneg]
+    have hSs' : #S = s := by
+      have := (card_lt_iff_ne_univ S).2 hfull
+      omega
+    -- Stechkin's bound at `q = 2`, squared.
+    have hstk : v.restrictedLpNorm 2 Sᶜ ≤ (s : ℝ) ^ ((2 : ℝ)⁻¹ - 1) * L :=
+      restrictedLpNorm_compl_le (by norm_num) (Nat.one_le_of_lt hs) v S hSs' hmax
+    have hexp : (s : ℝ) ^ ((2 : ℝ)⁻¹ - 1) * L = L / √(s : ℝ) := by
+      have hexponent : (2 : ℝ)⁻¹ - 1 = (-1 : ℝ) / 2 := by norm_num
+      rw [hexponent, ← Real.inv_sqrt_eq_rpow, div_eq_mul_inv, mul_comm]
+    rw [hexp] at hstk
+    simpa only [restrictedLpNorm_sq] using
+      pow_le_pow_left₀ (v.restrictedLpNorm_nonneg 2 Sᶜ) hstk 2
   have hhead : √(∑ j ∈ S, v j ^ 2) ≤ ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ := by
     refine (hA v S hSs).trans ?_
     rw [mul_div_right_comm]
@@ -258,7 +258,9 @@ theorem norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ : 0 ≤ ρ
   have hb : 0 ≤ L / √(s : ℝ) := div_nonneg (v.restrictedL1Norm_nonneg _) hq.le
   have hhead2 := (Real.sqrt_le_iff.1 hhead).2
   have hnorm : ‖v‖ ^ 2 = ∑ j ∈ S, v j ^ 2 + ∑ j ∈ Sᶜ, v j ^ 2 := by
-    rw [sum_add_sum_compl, EuclideanSpace.real_norm_sq_eq]
+    simpa only [Real.rpow_two, restrictedLpNorm_sq, lpNorm_two] using
+      (v.restrictedLpNorm_rpow_add_restrictedLpNorm_compl_rpow
+        (by norm_num : (2 : ℝ) ≠ 0) S).symm
   have e : (1 + ρ) / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ =
       (ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖) + L / √(s : ℝ) := by ring
   rw [e]

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.KnotTheory.Grid.Grading.Collapsed
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Stabilization.Basic
+public import TauCeti.KnotTheory.Grid.Stabilization.Components
 public import TauCeti.KnotTheory.Grid.XHomotopy.Basic
 import TauCeti.Data.Fin.Basic
 
@@ -40,6 +42,16 @@ grading change across such a rectangle
 `GridDiagram.alexander_stabilizeX_eq_of_mem_XHomotopyRectangles`). These are the grading facts
 from which the stabilization map preserves the bigrading.
 
+The same holds for the collapsed Alexander grading `(M_O - M_X) / 2 - (n - ℓ) / 2` of a link
+(`GridDiagram.collapsedAlexander`): the stabilization raises `n` by one and keeps the number `ℓ`
+of link components (`GridDiagram.componentCount_stabilizeX`), so the correction `(n - ℓ) / 2`
+rises by one half while `(M_O - M_X) / 2` drops by one half, and a center state again lies one
+below the state it comes from (`GridDiagram.collapsedAlexander_stabilizeX_insertPoint`). The terms
+`V^{O(r)} · x` of the stabilization map have the collapsed Alexander grading of their source
+(`GridDiagram.collapsedAlexander_stabilizeX_eq_of_mem_XHomotopyRectangles`). These are the grading
+facts, valid for every number of components, from which the comparison maps of a stabilization
+preserve the collapsed grading.
+
 Since a center state has doubled Alexander grading two below that of the state it comes from,
 the parity criterion `GridDiagram.even_alexanderTwoℤ_iff` shows that the stabilization of a
 diagram with an odd number of components again has an odd number of components
@@ -59,12 +71,17 @@ diagram with an odd number of components again has an odd number of components
 * `TauCeti.GridDiagram.maslovOℤ_stabilizeX_eq_of_isEmpty` and
   `TauCeti.GridDiagram.alexander_stabilizeX_eq_of_mem_XHomotopyRectangles`: a term `V^{O(r)} · x`
   of the `X`-homotopy into the center states has the bigrading of its source.
+* `TauCeti.GridDiagram.collapsedAlexander_stabilizeX_insertPoint`,
+  `TauCeti.GridDiagram.collapsedBidegree_stabilizeX_insertPoint` and
+  `TauCeti.GridDiagram.collapsedAlexander_stabilizeX_eq_of_mem_XHomotopyRectangles`: the same
+  statements for the collapsed Alexander grading of a link.
 
 ## References
 
 This is the grading computation in the proof of stabilization invariance in
 Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Section 5.2, and
-Manolescu--Ozsváth--Szabó--Thurston, *On combinatorial link Floer homology*, Section 3.2.
+Manolescu--Ozsváth--Szabó--Thurston, *On combinatorial link Floer homology*, Section 3.2. For the
+collapsed grading of a link it is Ozsváth--Stipsicz--Szabó, Theorem 8.2.5.
 -/
 
 public section
@@ -282,6 +299,50 @@ theorem alexander_stabilizeX_eq_of_mem_XHomotopyRectangles {k : Fin (n + 1)}
     (G.stabilizeX s.castSucc (G.X s).castSucc s).alexander_sub_card_OColumns_eq_alexander_sub_one hr
   rw [alexander_stabilizeX_insertPoint] at h
   linarith
+
+/-! ### The collapsed Alexander grading -/
+
+/-- **The collapsed Alexander grading of a center state.** The stabilization keeps the number of
+link components, so adding the center of the new block to a state of `G` gives a state of the
+stabilization one lower in the collapsed Alexander grading. -/
+@[simp 1100] theorem collapsedAlexander_stabilizeX_insertPoint :
+    (G.stabilizeX s.castSucc (G.X s).castSucc s).collapsedAlexander
+        (x.insertPoint s.succ (G.X s).succ) =
+      G.collapsedAlexander x - 1 := by
+  have h := two_mul_collapsedAlexander_eq_alexanderTwoℤ_add
+    (G.stabilizeX s.castSucc (G.X s).castSucc s) (x.insertPoint s.succ (G.X s).succ)
+  have h' := G.two_mul_collapsedAlexander_eq_alexanderTwoℤ_add x
+  rw [alexanderTwoℤ_stabilizeX_insertPoint, componentCount_stabilizeX] at h
+  omega
+
+/-- Adding the center of the new block lowers both entries of the collapsed bidegree by one. -/
+@[simp 1100] theorem collapsedBidegree_stabilizeX_insertPoint :
+    (G.stabilizeX s.castSucc (G.X s).castSucc s).collapsedBidegree
+        (x.insertPoint s.succ (G.X s).succ) =
+      G.collapsedBidegree x - (1, 1) := by
+  refine Prod.ext ?_ ?_ <;> simp
+
+/-- A rectangle of an `X`-marking homotopy of the stabilization from a state `y` to a center
+state `x'` lowers the collapsed Alexander grading by one once its weight `V^{O(r)}` is charged
+`-1` per variable, and `x'` lies one below `x`: so the term `V^{O(r)} · x` has the collapsed
+Alexander grading of `y`. -/
+theorem collapsedAlexander_stabilizeX_eq_of_mem_XHomotopyRectangles {k : Fin (n + 1)}
+    {y : GridState (n + 1)} {r : GridRectangleBetween y (x.insertPoint s.succ (G.X s).succ)}
+    (hr : r ∈ (G.stabilizeX s.castSucc (G.X s).castSucc s).XHomotopyRectangles k y
+      (x.insertPoint s.succ (G.X s).succ)) :
+    (G.stabilizeX s.castSucc (G.X s).castSucc s).collapsedAlexander y =
+      G.collapsedAlexander x -
+        ((G.stabilizeX s.castSucc (G.X s).castSucc s).OColumns r.toGridRectangle).card := by
+  have h := G.alexander_stabilizeX_eq_of_mem_XHomotopyRectangles s x hr
+  have hq : ((G.stabilizeX s.castSucc (G.X s).castSucc s).collapsedAlexander y : ℚ) =
+      ((G.collapsedAlexander x -
+        ((G.stabilizeX s.castSucc (G.X s).castSucc s).OColumns r.toGridRectangle).card : ℤ) :
+          ℚ) := by
+    rw [intCast_collapsedAlexander_eq_alexander_add, componentCount_stabilizeX, h, Int.cast_sub,
+      intCast_collapsedAlexander_eq_alexander_add]
+    push_cast
+    ring
+  exact_mod_cast hq
 
 end GridDiagram
 

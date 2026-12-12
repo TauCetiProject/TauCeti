@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
-# Dominated convergence on the central window of a local limit theorem
+# Analytic estimates for local limit theorems
 
 Fourier-analytic proofs of local limit theorems, for lattice laws as well as for densities,
 compare `χ(u / √n)ⁿ`, where `χ` is the characteristic function of a centred summand, with the
@@ -26,6 +26,11 @@ some `η < 1` on `δ ≤ |v| ≤ T`, as for a lattice law of maximal span one wi
 holds on the wider window `|u| ≤ T √n`, since the extra piece contributes at most
 `2 T √n ηⁿ → 0`.
 
+When the summands have an infinite second moment there is no Gaussian limit to compare with, and
+`‖χ(v)‖² ≤ 1 - M v²` holds near `0` for every `M`. Then
+`√n ∫_{-T}^{T} ‖χ‖ⁿ ≤ √(2π / M) + 2 T √n ηⁿ`, which is as small as we like for large `n`: this
+is how the local probabilities `√n · P(Sₙ = k)` are shown to tend to `0` uniformly in that case.
+
 ## Main results
 
 * `TauCeti.Probability.integrable_norm_indicator_Icc_pow_sub`: the integrand above is
@@ -33,6 +38,8 @@ holds on the wider window `|u| ≤ T √n`, since the extra piece contributes at
 * `TauCeti.Probability.tendsto_integral_norm_indicator_Icc_pow_sub`: its integral tends to `0`.
 * `TauCeti.Probability.tendsto_integral_norm_indicator_Ioc_pow_sub`: the same on the window
   `|u| ≤ T √n`, given a bound `‖χ‖ ≤ η < 1` on `δ ≤ |v| ≤ T`.
+* `TauCeti.Probability.integral_norm_pow_le_sqrt_add`: if instead `‖χ(v)‖² ≤ 1 - M v²` for
+  `|v| < δ`, then `∫_{-T}^{T} ‖χ‖ⁿ ≤ √(2π / (n M)) + 2 T ηⁿ`.
 
 ## References
 
@@ -188,5 +195,49 @@ theorem tendsto_integral_norm_indicator_Ioc_pow_sub (hχ : Measurable χ)
           Real.volume_real_Ioc_of_le (neg_le_self (by nlinarith [Real.sqrt_nonneg (n : ℝ)])),
           smul_eq_mul]
         ring
+
+/-- **The bound behind the local limit theorem with an infinite second moment.** Let `χ` be
+measurable, with `‖χ v‖ ^ 2 ≤ 1 - M v²` for `|v| < δ` and `‖χ v‖ ≤ η` for `δ ≤ |v| ≤ T`, where
+`M > 0` and `η ≥ 0`. Then for `n ≥ 1`, `∫_{-T}^{T} ‖χ v‖ⁿ dv ≤ √(2π / (n M)) + 2 T ηⁿ`. -/
+theorem integral_norm_pow_le_sqrt_add {M : ℝ} (hχ : Measurable χ) (hM : 0 < M) (hT : 0 ≤ T)
+    (hη : 0 ≤ η) (hsmall : ∀ v, |v| < δ → M * v ^ 2 ≤ 1 - ‖χ v‖ ^ 2)
+    (hfar : ∀ v, δ ≤ |v| → |v| ≤ T → ‖χ v‖ ≤ η) {n : ℕ} (hn : n ≠ 0) :
+    ∫ v in -T..T, ‖χ v‖ ^ n ≤ √(2 * Real.pi / (n * M)) + 2 * T * η ^ n := by
+  have hb : 0 < n * M / 2 := by positivity
+  -- Pointwise, `‖χ v‖ⁿ ≤ exp (-(n M / 2) v²)` near `0`, as `1 - x ≤ exp (-x)`, and `≤ ηⁿ` away.
+  have hpt (v : ℝ) (hv : |v| ≤ T) : ‖χ v‖ ^ n ≤ Real.exp (-(n * M / 2) * v ^ 2) + η ^ n := by
+    rcases lt_or_ge |v| δ with hvδ | hvδ
+    · have h1 : ‖χ v‖ ≤ Real.exp (-(M / 2) * v ^ 2) := by
+        refine (pow_le_pow_iff_left₀ (norm_nonneg _) (Real.exp_pos _).le two_ne_zero).1 ?_
+        rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * (-(M / 2) * v ^ 2) = -(M * v ^ 2) by
+          push_cast; ring]
+        linarith [Real.add_one_le_exp (-(M * v ^ 2)), hsmall v hvδ]
+      calc _ ≤ Real.exp (-(M / 2) * v ^ 2) ^ n := pow_le_pow_left₀ (norm_nonneg _) h1 n
+        _ = Real.exp (-(n * M / 2) * v ^ 2) := by rw [← Real.exp_natCast_mul]; ring_nf
+        _ ≤ _ := le_add_of_nonneg_right (by positivity)
+    · exact (pow_le_pow_left₀ (norm_nonneg _) (hfar v hvδ hv) n).trans
+        (le_add_of_nonneg_left (Real.exp_pos _).le)
+  have hexp : Continuous fun v : ℝ ↦ Real.exp (-(n * M / 2) * v ^ 2) := by fun_prop
+  have hg := (hexp.add (continuous_const (y := η ^ n))).intervalIntegrable (μ := volume) (-T) T
+  have hf : IntervalIntegrable (fun v ↦ ‖χ v‖ ^ n) volume (-T) T := by
+    refine hg.mono_fun' (by fun_prop) ((ae_restrict_iff' measurableSet_uIoc).2
+      (.of_forall fun v hv ↦ ?_))
+    rw [Set.uIoc_of_le (neg_le_self hT)] at hv
+    simp only [Pi.add_apply, norm_pow, norm_norm]
+    exact hpt v (abs_le.2 ⟨hv.1.le, hv.2⟩)
+  calc ∫ v in -T..T, ‖χ v‖ ^ n
+      ≤ ∫ v in -T..T, (Real.exp (-(n * M / 2) * v ^ 2) + η ^ n) :=
+        intervalIntegral.integral_mono_on (neg_le_self hT) hf hg
+          fun v hv ↦ hpt v (abs_le.2 hv)
+    _ = (∫ v in -T..T, Real.exp (-(n * M / 2) * v ^ 2)) + 2 * T * η ^ n := by
+        rw [intervalIntegral.integral_add (hexp.intervalIntegrable _ _) intervalIntegrable_const,
+          intervalIntegral.integral_const, smul_eq_mul]
+        ring
+    _ ≤ √(2 * Real.pi / (n * M)) + 2 * T * η ^ n := by
+        gcongr
+        rw [intervalIntegral.integral_of_le (neg_le_self hT),
+          show 2 * Real.pi / (n * M) = Real.pi / (n * M / 2) by field_simp, ← integral_gaussian]
+        exact setIntegral_le_integral (integrable_exp_neg_mul_sq hb)
+          (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
 
 end TauCeti.Probability

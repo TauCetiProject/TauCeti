@@ -86,7 +86,7 @@ theorem latticeDefect_integerRing_eq_finrank_smul :
     (Module.finBasisOfFinrankEq 𝒪[ℚ_[p]] 𝒪[K] (finrank_integerRing ℚ_[p] K)).mapCoeffs
       (Padic.integerRingEquiv p) fun c x ↦ by
         rw [Algebra.smul_def, Algebra.smul_def, RingHom.algebraMap_toAlgebra, RingHom.comp_apply,
-          RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply]
+          RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_apply]
   -- the lattice `∑_{j,σ} ℤ_p b_j σθ = ∑_σ 𝒪[K] σθ`, free over `ℤ_p[G]`
   let e : (Σ _ : Fin d, L ≃ₐ[K] L) → 𝒪[L] := fun x ↦ b x.1 • x.2 • θ
   have he : LinearIndependent ℤ_[p] e :=

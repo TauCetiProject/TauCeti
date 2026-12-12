@@ -37,6 +37,8 @@ but no criterion that tests spectrality on a basis; this supplies the missing en
   members are compact is a spectral map.
 * `Set.MapsTo.isSpectralMap_restrict_iff`: spectrality of a restriction expressed in terms of
   subsets of the ambient spaces.
+* `IsSpectralMap.isSpectralMap_restrict_range`: a map that is spectral after conjugation by two
+  embeddings restricts to a spectral map between their ranges.
 * `TauCeti.isSpectralMap_eval`: a coordinate projection is spectral when every other factor
   is quasi-compact.
 * `TauCeti.isSpectralMap_prodMk_right`, `TauCeti.isSpectralMap_prodMk_left`: pairing with a fixed
@@ -117,6 +119,24 @@ theorem _root_.Set.MapsTo.isSpectralMap_restrict_iff {f : X → Y} {U : Set X} {
     rw [← preimage_image_eq s Subtype.val_injective, IsEmbedding.subtypeVal.isCompact_iff, hpre]
     exact h _ (Subtype.coe_image_subset V s) (hV.isOpenMap_subtypeVal s hso)
       (hsc.image continuous_subtypeVal)
+
+/-- **Spectral restriction along a commuting square of embeddings.** If `f ∘ i = j ∘ g` for
+embeddings `i : P → X` and `j : Q → Y` and a spectral map `g : P → Q`, then the restriction of `f`
+from the range of `i` to the range of `j` is spectral: it is `g` conjugated by the homeomorphisms
+of `P` and `Q` onto these ranges. -/
+theorem _root_.IsSpectralMap.isSpectralMap_restrict_range {P Q : Type*} [TopologicalSpace P]
+    [TopologicalSpace Q] {f : X → Y} {i : P → X} {j : Q → Y} {g : P → Q} (hg : IsSpectralMap g)
+    (hi : IsEmbedding i) (hj : IsEmbedding j) (h : f ∘ i = j ∘ g)
+    (hfij : MapsTo f (range i) (range j)) :
+    IsSpectralMap (hfij.restrict f (range i) (range j)) := by
+  have heq : hfij.restrict f (range i) (range j) =
+      hj.toHomeomorph ∘ g ∘ hi.toHomeomorph.symm := by
+    funext ⟨_, p, rfl⟩
+    ext
+    simpa using congrFun h p
+  rw [heq]
+  exact hj.toHomeomorph.isProperMap.isSpectralMap.comp
+    (hg.comp hi.toHomeomorph.symm.isProperMap.isSpectralMap)
 
 /-- Evaluation at a coordinate `i` is a spectral map as soon as every *other* factor is
 quasi-compact: the preimage of a quasi-compact open is a box with that set in the `i`-th slot and

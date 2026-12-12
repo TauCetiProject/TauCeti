@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Adjoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Hom
 public import TauCeti.Analysis.Complex.OperatorNorm
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import Mathlib.Geometry.Manifold.BumpFunction
 
@@ -58,6 +59,9 @@ in the direction read as `1`, its reading is `λᵢ⁻¹ (∂ₛ rₖ - ∂ₜ r
   frame, and the Leibniz expansion of `D*` in it.
 * `TauCeti.FiniteBundleAtlas.continuousLinearMapAt_zeroOneFrame_mgradient`: the gradient term
   in a chart.
+* `TauCeti.FiniteBundleAtlas.zeroOneFrame_ne_zero`,
+  `TauCeti.FiniteBundleAtlas.isSubbundleFrameOn_zeroOneFrame`: the chart frame does not vanish,
+  and for a line bundle each of its forms is a local frame of the `(0,1)`-forms.
 * `TauCeti.FiniteBundleAtlas.coord_tangentHom_eq_antilinearOfOneL`: a `(0,1)`-form reads as the
   antilinear map with its value at `1`, so it vanishes exactly where that value does
   (`TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_one_eq_zero_iff`).
@@ -171,6 +175,47 @@ theorem isZeroOneForm_zeroOneFrame (k : Fin (finrank ℝ F)) (x : M) :
     (inTangentCoordinates_ofComplexManifold hx'.1) hx'.2).2 fun v ↦ ?_
   rw [← hc]
   exact ContinuousLinearMap.antilinearOfOneL_apply_I_smul _ v
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)] in
+/-- The chart frame of `(0,1)`-forms does not vanish on the base set of the trivialization of
+one-forms. -/
+theorem zeroOneFrame_ne_zero (k : Fin (finrank ℝ F)) {x : M}
+    (hx : x ∈ (A.tangentHom.triv i).baseSet) : A.zeroOneFrame i k x ≠ 0 := by
+  intro h
+  have h1 := congrArg (· 1)
+    ((A.tangentHom.triv i).continuousLinearMapAt_symmL (R := ℝ) hx
+      (antilinearOfOneL F (finBasis ℝ F k)))
+  rw [← A.zeroOneFrame_def i k x, h, map_zero] at h1
+  simp only [zero_apply, ContinuousLinearMap.antilinearOfOneL_apply_apply_one] at h1
+  exact (finBasis ℝ F).ne_zero k h1.symm
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)] in
+/-- **A chart frame form spans the `(0,1)`-forms of a line bundle.** If `V` has complex rank one,
+any single chart frame form `zeroOneFrame A i k` is a local frame, on the base set of the
+trivialization of one-forms, of the bundle of `(0,1)`-forms with values in `V`. -/
+theorem isSubbundleFrameOn_zeroOneFrame [∀ x, ContinuousSMul ℂ (V x)]
+    [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] (hF : finrank ℂ F = 1) {ι : Type*} [Unique ι]
+    (k : Fin (finrank ℝ F)) :
+    IsSubbundleFrameOn (ℂ →L[ℝ] F) ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V))
+      (fun _ : ι ↦ A.zeroOneFrame i k) (A.tangentHom.triv i).baseSet where
+  continuousOn _ := (A.contMDiffOn_zeroOneFrame i k).continuousOn
+  linearIndependent hx := linearIndependent_unique_iff.2 (A.zeroOneFrame_ne_zero i k hx)
+  span_eq {x} hx := by
+    have : FiniteDimensional ℂ F := Module.finite_of_finrank_eq_succ (n := 0) hF
+    have hmem : A.zeroOneFrame i k x ∈ (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x :=
+      ((ofComplexManifold ℂ M).mem_zeroOneFormSubmodule_iff x _).2
+        (A.isZeroOneForm_zeroOneFrame i k x)
+    let v : (ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x := ⟨_, hmem⟩
+    have hv : v ≠ 0 := fun h ↦ A.zeroOneFrame_ne_zero i k hx (congrArg Subtype.val h)
+    -- The fibre has complex dimension one, so the nonzero vector `v` spans it.
+    have htop : Submodule.span ℂ {v} = ⊤ := (finrank_eq_one_iff_of_ne_zero v hv).1 (by
+      rw [(ofComplexManifold ℂ M).finrank_zeroOneFormSubmodule (F := F), hF]
+      simp [Complex.finrank_real_complex])
+    calc Submodule.span ℂ (range fun _ : ι ↦ A.zeroOneFrame i k x)
+        = (Submodule.span ℂ {v}).map
+            ((ofComplexManifold ℂ M).zeroOneFormSubmodule (V := V) x).subtype := by
+          rw [range_const, Submodule.map_span, image_singleton, Submodule.subtype_apply]
+      _ = _ := by rw [htop, Submodule.map_subtype_top]
 
 omit [FiniteDimensional ℝ F] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
   [RiemannianBundle V] in

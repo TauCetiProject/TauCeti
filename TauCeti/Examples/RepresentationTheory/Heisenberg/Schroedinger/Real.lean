@@ -88,7 +88,7 @@ theorem G_apply (u : ℝ) : G u = (Real.exp (-π * u ^ 2) : ℂ) := by
 /-- Each translate `u ↦ exp (-π (u + x)²)` of the Gaussian lies in `L²(ℝ)`. -/
 theorem memLp_gaussian (x : ℝ) :
     MemLp (fun u : ℝ ↦ (Real.exp (-π * (u + x) ^ 2) : ℂ)) 2 volume := by
-  have := (G.memLp 2).comp_measurePreserving (measurePreserving_add_right volume x)
+  have := (G.memLp 2 two_ne_zero).comp_measurePreserving (measurePreserving_add_right volume x)
   simpa only [Function.comp_def, G_apply] using this
 
 /-- The class of `u ↦ exp (-π (u + x)²)` in `L²(ℝ)`. -/
@@ -102,7 +102,7 @@ example (t : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
 
 /-- Translation `(0, (x, 0))` takes the Gaussian to `u ↦ exp (-π (u + x)²)`. -/
 theorem ρ_translation_gaussian (x : ℝ) : ρ (⟨1, ofAdd (x, 0)⟩ : H) (G.toLp 2) = gaussian x := by
-  rw [ρ, gaussian, SchwartzMap.toLp, LinearMap.schroedingerLp_toLp]
+  rw [ρ, gaussian, SchwartzMap.toLp_of_ne_zero _ two_ne_zero, LinearMap.schroedingerLp_toLp]
   exact MemLp.toLp_congr _ _ (Filter.Eventually.of_forall fun u ↦ by
     simp [LinearMap.schroedinger_apply, G_apply])
 
@@ -111,12 +111,13 @@ example (x : ℝ) : ‖gaussian x‖ = ‖G.toLp 2‖ := by
   rw [← ρ_translation_gaussian, ρ, LinearMap.norm_schroedingerLp_apply]
 
 /-- Changing a representative on a null set does not change the `L²` vector. -/
-example (hf : MemLp (Function.update (G : ℝ → ℂ) 0 5) 2 volume) : hf.toLp _ = G.toLp 2 :=
-  MemLp.toLp_congr _ _ ((Measure.ae_ne volume 0).mono fun _ hu ↦ Function.update_of_ne hu _ _)
+example (hf : MemLp (Function.update (G : ℝ → ℂ) 0 5) 2 volume) : hf.toLp _ = G.toLp 2 := by
+  rw [SchwartzMap.toLp_of_ne_zero _ two_ne_zero]
+  exact MemLp.toLp_congr _ _ ((Measure.ae_ne volume 0).mono fun _ hu ↦ Function.update_of_ne hu _ _)
 
 /-- Translation by one moves the Gaussian: the identity operator fails the translation check. -/
 example : ρ (⟨1, ofAdd (1, 0)⟩ : H) (G.toLp 2) ≠ G.toLp 2 := by
-  rw [ρ_translation_gaussian]
+  rw [ρ_translation_gaussian, SchwartzMap.toLp_of_ne_zero _ two_ne_zero]
   intro h
   have hae := (MemLp.toLp_eq_toLp_iff _ _).mp h
   have heq := (Continuous.ae_eq_iff_eq volume (by fun_prop) G.continuous).mp hae
@@ -129,7 +130,7 @@ in the character. -/
 example : ρ (⟨1, ofAdd (0, 1)⟩ : H) (G.toLp 2) =ᵐ[volume]
     fun u ↦ ψ u * Real.exp (-π * u ^ 2) := by
   filter_upwards [LinearMap.coeFn_schroedingerLp norm_ψ aestronglyMeasurable_modulation
-    (⟨1, ofAdd (0, 1)⟩ : H) (G.toLp 2), G.coeFn_toLp 2] with u h1 h2
+    (⟨1, ofAdd (0, 1)⟩ : H) (G.toLp 2), G.coeFn_toLp two_ne_zero] with u h1 h2
   rw [h1, LinearMap.schroedinger_apply]
   simp only [toAdd_ofAdd, add_zero, h2, G_apply]
   simp

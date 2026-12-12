@@ -5,9 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
+import Mathlib.LinearAlgebra.Prod
+import TauCeti.Algebra.Lie.CartanInvolution.Prod
+import TauCeti.Algebra.Lie.CompactRealForm.Commute
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # The real rank of a real Lie algebra
@@ -25,6 +30,14 @@ Transporting a Cartan involution `θ` of `L` along a Lie algebra isomorphism `e 
 abelian (`LieEquiv.IsMaximalAbelianInP.map`), so the real rank is invariant under
 isomorphism. A Cartan involution shows that the real rank vanishes exactly when the Killing form
 is negative definite.
+
+The real rank is additive over products of real Lie algebras with nondegenerate Killing form. A
+Cartan involution of `L × L'` is a product `θ × θ'` of Cartan involutions of the factors
+(`LieEquiv.IsCartanInvolution.exists_eq_prodCongr`), with `𝔭 = 𝔭_θ × 𝔭_θ'`; the projections of an
+abelian subspace of `𝔭` to the factors are abelian, which bounds the real rank of the product by
+the sum. Conversely the product of maximal abelian subspaces of `𝔭_θ` and `𝔭_θ'` is an abelian
+subspace of `𝔭`. Without nondegeneracy the sum can be larger: `𝔰𝔩₂(ℝ) × ℝ` is not semisimple, so
+it has real rank `0`.
 
 That every choice attains the supremum (conjugacy of the maximal abelian subspaces and of the
 Cartan involutions) is not proved here.
@@ -50,6 +63,9 @@ Cartan involutions) is not proved here.
   Killing form (a compact one) has real rank `0`.
 * `LieAlgebra.realRank_eq_zero_iff_of_isCartanInvolution`: given a Cartan involution, the real
   rank is `0` exactly when the Killing form is negative definite.
+* `LieAlgebra.realRank_prod_le`: the real rank of a product is at most the sum of the real ranks.
+* `LieAlgebra.realRank_prod`: the real rank is additive over products of real Lie algebras with
+  nondegenerate Killing form.
 
 ## References
 
@@ -165,5 +181,61 @@ theorem realRank_eq_zero_iff_of_isCartanInvolution {θ : L ≃ₗ⁅ℝ⁆ L} (h
   rw [Submodule.finrank_eq_zero] at h𝔞0
   rw [h𝔞0] at hx𝔞
   exact hx𝔞
+
+/-! ### Products -/
+
+section Prod
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra ℝ L']
+
+/-- The real rank of a product of real Lie algebras is at most the sum of the real ranks of the
+factors. -/
+theorem realRank_prod_le : realRank (L × L') ≤ realRank L + realRank L' := by
+  refine realRank_le_iff.mpr fun Θ hΘ 𝔄 h𝔄 ↦ ?_
+  obtain ⟨θ, θ', hθ, hθ', rfl⟩ := hΘ.exists_eq_prodCongr
+  have := hθ.finiteDimensional
+  have := hθ'.finiteDimensional
+  have h𝔭 {p : L × L'} (hp : p ∈ 𝔄) := LieEquiv.mem_cartanP_prodCongr.mp (h𝔄.le_cartanP hp)
+  -- The projections of `𝔄` to the factors are abelian subspaces of `𝔭_θ` and `𝔭_θ'`, so they lie
+  -- in maximal ones `𝔞` and `𝔞'`, and `𝔄 ≤ 𝔞 × 𝔞'`.
+  obtain ⟨𝔞, h𝔄𝔞, h𝔞⟩ := θ.exists_isMaximalAbelianInP_ge (𝔟 := 𝔄.map (LinearMap.fst ℝ L L'))
+    (by rintro _ ⟨p, hp, rfl⟩; exact (h𝔭 hp).1)
+    (by rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩; exact congrArg Prod.fst (h𝔄.lie_eq_zero hp hq))
+  obtain ⟨𝔞', h𝔄𝔞', h𝔞'⟩ := θ'.exists_isMaximalAbelianInP_ge (𝔟 := 𝔄.map (LinearMap.snd ℝ L L'))
+    (by rintro _ ⟨p, hp, rfl⟩; exact (h𝔭 hp).2)
+    (by rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩; exact congrArg Prod.snd (h𝔄.lie_eq_zero hp hq))
+  calc finrank ℝ 𝔄 ≤ finrank ℝ (𝔞.prod 𝔞') :=
+        Submodule.finrank_mono ((Submodule.le_prod_iff ℝ L L').mpr ⟨h𝔄𝔞, h𝔄𝔞'⟩)
+    _ = finrank ℝ 𝔞 + finrank ℝ 𝔞' := Submodule.finrank_prod 𝔞 𝔞'
+    _ ≤ realRank L + realRank L' :=
+        add_le_add (finrank_le_realRank hθ h𝔞) (finrank_le_realRank hθ' h𝔞')
+
+/-- Given Cartan involutions of both factors, the real rank of a product of real Lie algebras is
+at least the sum of the real ranks of the factors. -/
+private theorem add_realRank_le_realRank_prod {θ : L ≃ₗ⁅ℝ⁆ L} (hθ : θ.IsCartanInvolution)
+    {θ' : L' ≃ₗ⁅ℝ⁆ L'} (hθ' : θ'.IsCartanInvolution) :
+    realRank L + realRank L' ≤ realRank (L × L') := by
+  obtain ⟨θ₁, hθ₁, 𝔞, h𝔞, h𝔞r⟩ := exists_finrank_eq_realRank hθ
+  obtain ⟨θ₂, hθ₂, 𝔞', h𝔞', h𝔞'r⟩ := exists_finrank_eq_realRank hθ'
+  have := hθ.finiteDimensional
+  have := hθ'.finiteDimensional
+  -- `𝔞 × 𝔞'` is an abelian subspace of the `𝔭` of `θ₁ × θ₂`, so it lies in a maximal one.
+  obtain ⟨𝔄, hle, h𝔄⟩ := (θ₁.prodCongr θ₂).exists_isMaximalAbelianInP_ge (𝔟 := 𝔞.prod 𝔞')
+    (fun p hp ↦ LieEquiv.mem_cartanP_prodCongr.mpr ⟨h𝔞.le_cartanP hp.1, h𝔞'.le_cartanP hp.2⟩)
+    (fun p hp q hq ↦ Prod.ext (h𝔞.lie_eq_zero hp.1 hq.1) (h𝔞'.lie_eq_zero hp.2 hq.2))
+  calc realRank L + realRank L' = finrank ℝ (𝔞.prod 𝔞') := by
+        rw [Submodule.finrank_prod, h𝔞r, h𝔞'r]
+    _ ≤ finrank ℝ 𝔄 := Submodule.finrank_mono hle
+    _ ≤ realRank (L × L') := finrank_le_realRank (hθ₁.prodCongr hθ₂) h𝔄
+
+/-- **The real rank is additive over products** of real Lie algebras with nondegenerate Killing
+form. -/
+theorem realRank_prod [IsKilling ℝ L] [IsKilling ℝ L'] :
+    realRank (L × L') = realRank L + realRank L' :=
+  let ⟨_, hθ⟩ := TauCeti.exists_isCartanInvolution L
+  let ⟨_, hθ'⟩ := TauCeti.exists_isCartanInvolution L'
+  realRank_prod_le.antisymm (add_realRank_le_realRank_prod hθ hθ')
+
+end Prod
 
 end LieAlgebra

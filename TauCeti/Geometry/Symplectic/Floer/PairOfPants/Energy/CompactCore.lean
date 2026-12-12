@@ -124,13 +124,8 @@ private theorem IsNondegenerate.pairOfPantsPerturbation_add_aux
     simp [hKdef]
   refine ⟨hKs, hKt, fun w y ↦ ?_, fun q w y hw ↦ ?_, ?_, fun q ↦ ?_⟩
   · -- The datum is `C¹` on `S × M`.
-    have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) 1
-        (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-      (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
     subst hKdef
-    exact (contMDiffAt_pairOfPantsPerturbation hH hHs w y).add
-      (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-        ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+    exact contMDiffAt_pairOfPantsPerturbation_add hH hHs hδs hδt w y
   · -- Beyond the height `2` on each end the core perturbation vanishes, so `K + δ` is `H_q dt`.
     rw [hKdef]
     exact pairOfPantsPerturbation_add_eq_smul_endAngularForm (fun z hz ↦ hcore z (hDU hz) q) hs ht

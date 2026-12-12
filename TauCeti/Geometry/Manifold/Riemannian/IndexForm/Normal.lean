@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Tangential
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
 # The index form of the normal part of a field
@@ -69,6 +71,28 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M} {J : ∀ t, TangentSpace I (γ t)} {s : Set ℝ} {t : ℝ}
+
+omit [T2Space M] in
+/-- Taking the normal part along a geodesic preserves the regularity of a tangent-bundle lift. -/
+theorem IsGeodesicCurve.contMDiff_sub_starProjection_singleton
+    (hγ : IsGeodesicCurve I γ) {n : ℕ∞}
+    (hJ : ContMDiff 𝓘(ℝ) I.tangent n (fun t ↦ TotalSpace.mk' E (γ t) (J t))) :
+    ContMDiff 𝓘(ℝ) I.tangent n (fun t ↦ TotalSpace.mk' E (γ t)
+      (J t - (ℝ ∙ curveVelocity I γ t).starProjection (J t))) := by
+  have hvel : ContMDiff 𝓘(ℝ) I.tangent n
+      (fun t ↦ TotalSpace.mk' E (γ t) (curveVelocity I γ t)) := by
+    have hvel' : ContMDiff 𝓘(ℝ) I.tangent ∞ (curveVelocityLift I γ) := by
+      simpa only [contMDiffOn_univ, curveVelocityLiftWithin_univ] using
+        (isGeodesicCurveOn_univ.mpr hγ).contMDiffOn_curveVelocityLiftWithin_infty
+    exact (hvel'.of_le (WithTop.coe_le_coe.mpr le_top)).congr
+      (fun t ↦ (curveVelocityLift_apply γ t).symm)
+  let c (t : ℝ) := ⟪curveVelocity I γ t, J t⟫_ℝ / ‖curveVelocity I γ 0‖ ^ 2
+  have hinner : ContMDiff 𝓘(ℝ) 𝓘(ℝ) n (fun t ↦ ⟪curveVelocity I γ t, J t⟫_ℝ) :=
+    ContMDiff.inner_bundle (IB := I) (F := E) (E := TangentSpace I) (b := γ) hvel hJ
+  have hc : ContMDiff 𝓘(ℝ) 𝓘(ℝ) n c :=
+    ((contMDiff_iff_contDiff.mp hinner).div_const _).contMDiff
+  refine (hJ.sub_sectionAlong (hc.smul_totalSpace hvel)).congr fun t ↦ ?_
+  simp [Submodule.starProjection_singleton, hγ.norm_curveVelocity_eq t 0, c]
 
 /-- **The index form sees only the normal part, up to its tangential derivative.** Along a
 geodesic on a preconnected parameter set, let `J^⊥ = J - proj_{γ'} J` be the normal part of a

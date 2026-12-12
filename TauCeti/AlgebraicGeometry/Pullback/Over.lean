@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Restrict
@@ -34,13 +38,23 @@ morphisms of schemes.
 * `Over.Hom.isIso_pullback_map_iff_of_isOpenImmersion` applies this comparison to isomorphisms.
 * `Over.pullback_map_injective_of_isSchemeTheoreticallyDominant` uses schematic density and
   separatedness to prove injectivity on morphisms.
+* `Over.universallyClosed_whiskerLeft_left`: left whiskering preserves universal closedness
+  on the underlying morphisms.
 -/
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry MonoidalCategory
 
 universe u
+
+/-- The underlying morphism of left whiskering in the slice is universally closed whenever the
+underlying morphism being whiskered is universally closed. -/
+instance CategoryTheory.Over.universallyClosed_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [UniversallyClosed p.left] :
+    UniversallyClosed (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @UniversallyClosed) (Over.isPullback_whiskerLeft G p)
+    inferInstance
 
 namespace CategoryTheory.Over.Hom
 
@@ -118,6 +132,49 @@ instance locallyOfFiniteType_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' �
     LocallyOfFiniteType ((Over.pullback f).obj Y).hom := by
   dsimp only [Over.pullback, Over.mk_hom]
   infer_instance
+
+/-- The base change of a proper structure morphism in `Over` is proper. -/
+instance isProper_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [IsProper Y.hom] :
+    IsProper ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- The base change of a locally finitely presented structure morphism in `Over` is
+locally finitely presented. -/
+instance locallyOfFinitePresentation_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [LocallyOfFinitePresentation Y.hom] :
+    LocallyOfFinitePresentation ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- The base change of a quasi-compact structure morphism in `Over` is quasi-compact. -/
+instance quasiCompact_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [QuasiCompact Y.hom] :
+    QuasiCompact ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- The base change of a quasi-separated structure morphism in `Over` is quasi-separated. -/
+instance quasiSeparated_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [QuasiSeparated Y.hom] :
+    QuasiSeparated ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- A base change of a quasi-compact object in `Over` to a quasi-compact scheme has
+quasi-compact underlying space. -/
+instance compactSpace_over_pullback_obj_left_of_quasiCompact {S S' : Scheme.{u}}
+    (f : S' ⟶ S) (Y : Over S) [QuasiCompact Y.hom] [CompactSpace S'] :
+    CompactSpace ((Over.pullback f).obj Y).left :=
+  QuasiCompact.compactSpace_of_compactSpace ((Over.pullback f).obj Y).hom
+
+/-- A base change of a quasi-separated object in `Over` to a quasi-separated scheme has
+quasi-separated underlying space. -/
+instance quasiSeparatedSpace_over_pullback_obj_left_of_quasiSeparated {S S' : Scheme.{u}}
+    (f : S' ⟶ S) (Y : Over S) [QuasiSeparated Y.hom] [QuasiSeparatedSpace S'] :
+    QuasiSeparatedSpace ((Over.pullback f).obj Y).left :=
+  quasiSeparatedSpace_of_quasiSeparated ((Over.pullback f).obj Y).hom
 
 /-- Base change along a quasi-compact morphism of schemes preserves quasi-compactness of the
 underlying topological space of an object in `Over S`. -/

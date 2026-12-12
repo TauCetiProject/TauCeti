@@ -181,11 +181,6 @@ private theorem analyticAt_Gamma_mul_pair {β : ℝ} {z : ℂ}
     (AnalyticAt.comp (g := pairLFunction χ ψ) (f := fun w : ℂ ↦ w + β)
       (analyticAt_pair χ ψ hz_1) (by fun_prop))
 
-private theorem meromorphicAt_Gamma_mul_pair (β : ℝ) (s : ℂ) :
-    MeromorphicAt (fun w ↦ Gamma w * pairLFunction χ ψ (w + β)) s :=
-  (Meromorphic.Gamma s).mul (MeromorphicAt.comp_analyticAt (x := s) (g := fun w : ℂ ↦ w + β)
-    (meromorphic_pair χ ψ (s + β)) (by fun_prop))
-
 /-- **Goldfeld's shifted contour formula (general residue form).** For `1 / 2 < β < 3 / 2` with
 `β ≠ 1` and `x > 0`, shifting the Mellin inversion contour of `w ↦ Γ(w) F(w + β)` from `2 - β` to
 `1 / 2 - β` crosses the two distinct possible poles `w = 0` and `w = 1 - β`, yielding

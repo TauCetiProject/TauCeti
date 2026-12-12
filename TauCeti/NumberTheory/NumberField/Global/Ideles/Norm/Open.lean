@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.ClassQuotient
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Norm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -109,10 +108,10 @@ theorem exists_ideleCongruenceSubgroup_le_range_ideleNormMap :
         (ideleCongruenceSubgroup.valued_ideleFiniteCoord_eq_one hx v)
         ⟨⟨⟨P, hP.isPrime, hP0⟩, hPv⟩, hS v hv _⟩
       exact (mem_range_normUnits_adicCompletion_iff K L v _).mpr ⟨u, hu⟩
-  · -- An infinite place: the coordinate is positive at a real place, hence a power.
-    exact hpow _ (Completion.mem_range_powMonoidHom hn _ fun hw ↦
+  · -- An infinite place: the coordinate is positive at a real place, hence a local norm.
+    exact mem_range_normUnits_completion_of_pos L _ fun hw ↦
       ideleCongruenceSubgroup.extensionEmbeddingOfIsReal_pos hx (w := ⟨w, hw⟩)
-        (mem_narrowModulus_infinitePart ⟨w, hw⟩))
+        (mem_narrowModulus_infinitePart ⟨w, hw⟩)
 
 /-- **The idele norm group is open.** -/
 theorem isOpen_range_ideleNormMap :

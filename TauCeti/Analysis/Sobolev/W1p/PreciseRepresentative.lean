@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
@@ -23,6 +24,8 @@ theorem it agrees almost everywhere there with its precise representative
   precise representative.
 * `TauCeti.W1p.ae_eq_preciseRepresentative_indicator`: the same for the precise representative of
   its extension by zero.
+* `TauCeti.W1p.eqOn_preciseRepresentative_gradient_restrictL`: restricting a Sobolev function to
+  an open `U` does not change the precise representative of its gradient on `U`.
 * `TauCeti.W1p.gradient_ae_eq_preciseRepresentative_restrict`: on `s ∩ t ⊆ Ω` with `s` open, the
   gradient of a Sobolev function agrees almost everywhere with its precise representative for the
   measure restricted to `t`.
@@ -62,6 +65,15 @@ theorem W1p.ae_eq_preciseRepresentative_indicator (u : W1p mu Omega p) :
   filter_upwards [ae_restrict_of_ae (MeasureTheory.ae_eq_preciseRepresentative hli),
     ae_restrict_mem hΩ] with x h hx
   rwa [Set.indicator_of_mem hx] at h
+
+/-- Restricting `u ∈ W^{1,p}(Ω)` to an open `U ⊆ Ω` does not change the precise representative of
+its gradient on any `s ⊆ U`: the two gradients agree almost everywhere on `U`, a neighbourhood of
+every point of `s`. -/
+theorem W1p.eqOn_preciseRepresentative_gradient_restrictL {U : Opens E} (hU : U ≤ Omega)
+    (u : W1p mu Omega p) {s : Set E} (hs : s ⊆ U) :
+    Set.EqOn (preciseRepresentative mu (W1p.gradient (W1p.restrictL hU u) : E → E))
+      (preciseRepresentative mu (W1p.gradient u : E → E)) s := fun _ hx =>
+  preciseRepresentative_congr_ae_nhds (U.isOpen.mem_nhds (hs hx)) (W1p.gradient_restrictL_ae hU u)
 
 /-- For an open set `s` and a set `t` with `s ∩ t ⊆ Ω`, the gradient of `u ∈ W^{1,p}(Ω)` agrees
 almost everywhere on `s ∩ t` with its precise representative for `mu` restricted to `t`. -/

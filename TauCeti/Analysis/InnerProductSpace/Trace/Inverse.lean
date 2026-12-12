@@ -45,6 +45,21 @@ theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_eq_metricTrace
   rw [traceCLM_apply, g.toLinearMap_inverse_comp_eq_bilinFormToEnd hg B,
     LinearMap.BilinForm.trace_bilinFormToEnd]
 
+/-- The trace of the product of two raised-index forms is their coefficient
+pairing in any orthonormal basis when the first form is symmetric. -/
+theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul
+    (g : F →L[ℝ] F →L[ℝ] ℝ) (hg : ∀ v w, g v w = inner ℝ v w)
+    (A : F →L[ℝ] F →L[ℝ] ℝ) (hA : ∀ v w, A v w = A w v)
+    (B : F →L[ℝ] F →L[ℝ] ℝ) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F) :
+    traceCLM ℝ F (g.inverse ∘L (A ∘L (g.inverse ∘L B))) =
+      ∑ i, ∑ j, A (b i) (b j) * B (b i) (b j) := by
+  have hsymm : A.toBilinForm.IsSymm := ⟨hA⟩
+  rw [← ContinuousLinearMap.comp_assoc, traceCLM_apply, ContinuousLinearMap.toLinearMap_comp,
+    g.toLinearMap_inverse_comp_eq_bilinFormToEnd hg A,
+    g.toLinearMap_inverse_comp_eq_bilinFormToEnd hg B]
+  simpa only [ContinuousLinearMap.toBilinForm_apply] using
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm b B.toBilinForm hsymm
+
 /-- The trace of the square of a symmetric bilinear form with one index raised
 is its squared coefficient sum in every orthonormal basis. -/
 theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq
@@ -53,10 +68,7 @@ theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F) :
     traceCLM ℝ F ((g.inverse ∘L B) ∘L (g.inverse ∘L B)) =
       ∑ i, ∑ j, B (b i) (b j) ^ 2 := by
-  have hsymm : B.toBilinForm.IsSymm := ⟨hB⟩
-  rw [traceCLM_apply, ContinuousLinearMap.toLinearMap_comp,
-    g.toLinearMap_inverse_comp_eq_bilinFormToEnd hg B,
-    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm b B.toBilinForm hsymm]
-  simp only [ContinuousLinearMap.toBilinForm_apply, pow_two]
+  simpa only [ContinuousLinearMap.comp_assoc, pow_two] using
+    g.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul hg B hB B b
 
 end TauCeti

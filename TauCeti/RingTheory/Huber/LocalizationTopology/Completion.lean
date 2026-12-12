@@ -425,7 +425,7 @@ theorem localizationUniform_idealImage [IsTopologicalRing A] (P : PairOfDefiniti
     exact ⟨e y, hy, RingEquiv.coe_subringCongr_apply _ _⟩
   · rintro ⟨y, hy, rfl⟩
     refine ⟨e.symm y, ?_, ?_⟩
-    · simpa only [e.apply_symm_apply] using hy
+    · simpa only [RingHom.coe_coe, e.apply_symm_apply] using hy
     · exact RingEquiv.coe_subringCongr_apply
         (localizationUniform_ringOfDefinition P T s S hden).symm y
 

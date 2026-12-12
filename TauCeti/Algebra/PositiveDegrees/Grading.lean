@@ -37,6 +37,11 @@ class IsPositiveGrading (d : PositiveDegrees N) (ℒ : N → Submodule R M) : Pr
   /-- The only possibly nonzero pieces have nonzero allowed degree. -/
   eq_bot : ∀ n, n ∉ d.monoid ∨ n = 0 → ℒ n = ⊥
 
+/-- A positive grading stays positive when the degree function keeps the allowed monoid. -/
+theorem IsPositiveGrading.of_monoid_eq {d e : PositiveDegrees N} {ℒ : N → Submodule R M}
+    (h : d.monoid = e.monoid) [IsPositiveGrading d ℒ] : IsPositiveGrading e ℒ where
+  eq_bot n hn := IsPositiveGrading.eq_bot (d := d) n (by simpa only [h] using hn)
+
 namespace PositiveDegrees
 
 variable (d : PositiveDegrees N) (ℒ : N → Submodule R M)

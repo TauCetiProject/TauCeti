@@ -109,7 +109,7 @@ theorem mvPolynomialSubst_mvPolynomialMinor_of_isLowerTriangular_of_isUpperTrian
       (∏ j with p j, A j j * B j j) • mvPolynomialMinor R (Subtype.val : {j // p j} → ι)
         Subtype.val := by
   have hp' : ∀ ⦃i j⦄, id j ≤ id i → p i → p j := hp
-  have hval : StrictMono (Subtype.val : {j // p j} → ι) := Subtype.strictMono_coe _
+  have hval : StrictMono (Subtype.val : {j // p j} → ι) := Subtype.val_strictMono _
   rw [mvPolynomialMinor_eq_det_submatrix, AlgHom.map_det, AlgHom.mapMatrix_apply, ← submatrix_map,
     mvPolynomialX_map_mvPolynomialSubst, ← toSquareBlockProp_eq_submatrix _ p,
     det_toSquareBlockProp_mul_mul (b := id) (hA.map C) (hB.map C) hp']
@@ -294,10 +294,11 @@ theorem leadingMinorProd_leadingMinorExponent_one :
         le_sup (f := (1 : ι → ℕ)) (mem_filter.2 ⟨mem_univ t, (ht a).lt_of_ne hat⟩)
       rw [leadingMinorExponent_def, Pi.one_apply, Nat.sub_eq_zero_of_le hle, pow_zero]
 
-/-- Collecting, for each `j`, the factors `x j` from the products over initial segments. -/
-@[to_additive /-- Collecting, for each `j`, the summands `x j` from the sums over initial
-segments. -/]
-private theorem prod_prod_le_pow_eq_prod_pow_leadingMinorWeight {M : Type*} [CommMonoid M]
+/-- In a product of products over initial segments, each `x j` occurs with exponent
+`leadingMinorWeight m j`, the sum of `m a` over the segments ending at `a ≥ j`. -/
+@[to_additive /-- In a sum of sums over initial segments, each `x j` is counted with multiplicity
+`leadingMinorWeight m j`, the sum of `m a` over the segments ending at `a ≥ j`. -/]
+theorem prod_prod_le_pow_eq_prod_pow_leadingMinorWeight {M : Type*} [CommMonoid M]
     (x : ι → M) (m : ι → ℕ) :
     ∏ a, (∏ j with j ≤ a, x j) ^ m a = ∏ j, x j ^ leadingMinorWeight m j :=
   calc ∏ a, (∏ j with j ≤ a, x j) ^ m a = ∏ a, ∏ j with j ≤ a, x j ^ m a := by
@@ -370,14 +371,14 @@ linear order; `convert` identifies it with the one used in `leadingMinorProd`. -
 
 private theorem monic_rename_toLex_mvPolynomialMinor_le (a : ι) : lex.Monic (rename toLex
     (mvPolynomialMinor R (Subtype.val : {j // j ≤ a} → ι) Subtype.val)) := by
-  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.strictMono_coe _
+  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.val_strictMono _
   convert monic_rename_toLex_mvPolynomialMinor R hval hval
 
 private theorem degree_rename_toLex_mvPolynomialMinor_le [Nontrivial R] (a : ι) :
     lex.degree (rename toLex (mvPolynomialMinor R (Subtype.val : {j // j ≤ a} → ι) Subtype.val)) =
       ∑ j with j ≤ a, Finsupp.single (toLex (j, j)) 1 := by
   rw [sum_subtype (p := fun j ↦ j ≤ a) (F := inferInstance) _ (by simp)]
-  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.strictMono_coe _
+  have hval : StrictMono (Subtype.val : {j // j ≤ a} → ι) := Subtype.val_strictMono _
   convert degree_rename_toLex_mvPolynomialMinor R hval hval
 
 /-- For the row-major lexicographic order on the variables, `Δ_λ` is monic. -/

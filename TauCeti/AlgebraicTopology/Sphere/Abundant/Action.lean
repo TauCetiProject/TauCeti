@@ -386,7 +386,7 @@ private theorem isIso_localHomologyMap_actionMap_comp_prodMap {G M B : Type} [To
   have hFΘ : mappingSpaceEval b₀ ⁻¹' {(x₀ : M)} ⊆ range Θ := fun f hf ↦ by
     have hf' : f b₀ = x₀ := by simpa using hf
     refine ⟨(x₀, ⟨(sU x₀)⁻¹ • f, by
-      rw [ContinuousMap.smul_apply, hf', inv_smul_eq_iff, hsU]⟩), ?_⟩
+      rw [smul_apply, hf', inv_smul_eq_iff, hsU]⟩), ?_⟩
     simp [hΘapply]
   exact ⟨hΘF.subset, isIso_localHomologyMap R Θ hΘ hΘF
     (isClosed_singleton.preimage (mappingSpaceEval b₀).continuous) hFΘ n⟩

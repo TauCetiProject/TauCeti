@@ -40,7 +40,10 @@ with the power `2 / p`.
   (`TauCeti.ConformalBandChart.orthonormalJet_transferSection_chart`). For `p = 2` it is the jet
   coefficient of the `W^{1,2}` transfer (`TauCeti.ConformalBandChart.areaTransferCoeff_two`), and
   it is bounded in terms of `c`, `β` and `r dβ`
-  (`TauCeti.ConformalBandChart.norm_areaTransferCoeff_le`). For `p ≥ 2` the power of `c` is
+  (`TauCeti.ConformalBandChart.norm_areaTransferCoeff_le`), and measurable when the jet coefficient
+  of the `W^{1,2}` transfer is
+  (`TauCeti.ConformalBandChart.aestronglyMeasurable_areaTransferCoeff`).
+  For `p ≥ 2` the power of `c` is
   nonpositive, so where `c ≥ m > 0` the `W^{1,p}` jet coefficient is at most `m ^ (2 / p - 1)`
   times the jet coefficient of the `W^{1,2}` transfer
   (`TauCeti.ConformalBandChart.norm_areaTransferCoeff_le_mul_norm_transferCoeff`), and it is
@@ -168,6 +171,13 @@ def areaLpEquiv (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
     Lp W p StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W p (areaMeasure U ρ) :=
   (Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp).lpEquiv
 
+/-- The `Lᵖ` isometry along the chart for the area measure is the `Lᵖ` isometry of the area
+scale. -/
+theorem areaLpEquiv_def (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
+    Φ.areaLpEquiv (W := W) hρ hp =
+      (Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp).lpEquiv :=
+  (rfl)
+
 /-- The inverse of the `Lᵖ` isometry along the chart reads a function on `U` in the chart and
 multiplies it by the area scale. -/
 theorem coeFn_areaLpEquiv_symm (hρ : IsWeight U ρ) (hp : p ≠ ∞) (g : Lp W p (areaMeasure U ρ)) :
@@ -240,6 +250,13 @@ theorem norm_areaTransferCoeff_le_mul_norm_transferCoeff (hp : 2 ≤ p) (β : �
   rw [areaTransferCoeff_def, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (by linarith) _)]
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hm hc hexp) (norm_nonneg _)
 
+/-- The `W^{1,p}` jet coefficient of the transfer is almost everywhere strongly measurable on the
+strip if the jet coefficient of the transfer is. -/
+theorem aestronglyMeasurable_areaTransferCoeff (hρ : IsWeight U ρ) {β : ℝ × ℝ → ℝ}
+    (hN : AEStronglyMeasurable (Φ.transferCoeff (V := V) ρ β) StripSobolev.stripMeasure) :
+    AEStronglyMeasurable (Φ.areaTransferCoeff (V := V) p ρ β) StripSobolev.stripMeasure :=
+  ((Φ.aemeasurable_scale_mul_sqrt_comp_chart hρ).pow_const _).aestronglyMeasurable.smul hN
+
 /-- For `p ≥ 2`, the `W^{1,p}` jet coefficient of the transfer is essentially bounded if the jet
 coefficient of the transfer is and the conformal factor `r √ρ` read in the chart is almost
 everywhere bounded below by some `m > 0`. -/
@@ -248,8 +265,7 @@ theorem memLp_areaTransferCoeff_of_le (hρ : IsWeight U ρ) (hp : 2 ≤ p) {β :
     (hc : ∀ᵐ ζ ∂StripSobolev.stripMeasure, m ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) :
     MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ StripSobolev.stripMeasure :=
   (hN.const_smul (m ^ (2 / p.toReal - 1))).of_le
-    (((Φ.aemeasurable_scale_mul_sqrt_comp_chart hρ).pow_const _).aestronglyMeasurable.smul
-      hN.aestronglyMeasurable)
+    (Φ.aestronglyMeasurable_areaTransferCoeff hρ hN.aestronglyMeasurable)
     (hc.mono fun ζ hζ ↦ by
       rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg hm.le _)]
       exact Φ.norm_areaTransferCoeff_le_mul_norm_transferCoeff hp β hm hζ)

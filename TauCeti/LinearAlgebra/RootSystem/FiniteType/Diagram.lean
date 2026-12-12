@@ -41,6 +41,8 @@ the root-system case is irreducibility, which Mathlib packages as
   `TauCeti.DynkinType.diagramGraph_cartanMatrix_of_not_isSimplyLaced`: the type `Aₙ` diagram and
   the unweighted diagram of every multiply-laced `DynkinType` (`Bₙ`, `Cₙ`, `F₄`, `G₂`) equal the
   path graph of their rank.
+* `TauCeti.DynkinType.exists_isSimplyLaced_diagramGraph_iso`: every standard Dynkin diagram is
+  isomorphic as a simple graph to the diagram of a simply-laced type, preserving validity.
 * `TauCeti.IsFiniteType.isAcyclic_diagramGraph`: **the diagram of a finite-type matrix is a
   forest**. The affine diagrams `Ãₙ` for `n ≥ 2`, the ones whose diagrams are cycles, are excluded
   here in one theorem.
@@ -178,6 +180,20 @@ theorem diagramGraph_cartanMatrix_of_not_isSimplyLaced {t : DynkinType} (ht : ¬
   | C n => rw [cartanMatrix_C]; exact diagramGraph_cartanMatrix_C n
   | F4 => rw [cartanMatrix_F4]; exact diagramGraph_cartanMatrix_F4
   | G2 => rw [cartanMatrix_G2]; exact diagramGraph_cartanMatrix_G2
+
+/-- Every standard Dynkin diagram is isomorphic to the diagram of a simply-laced Dynkin type of the
+same rank (preserving validity), since the underlying simple graphs of `Bₙ`, `Cₙ`, `F₄`, and `G₂`
+are path graphs. -/
+theorem exists_isSimplyLaced_diagramGraph_iso (t : DynkinType) :
+    ∃ s : DynkinType, s.IsSimplyLaced ∧ (t.Valid → s.Valid) ∧
+      Nonempty (diagramGraph t.cartanMatrix ≃g diagramGraph s.cartanMatrix) := by
+  by_cases ht : t.IsSimplyLaced
+  · exact ⟨t, ht, id, ⟨SimpleGraph.Iso.refl⟩⟩
+  · refine ⟨.A t.rank, by simp, fun hv => ?_, ⟨?_⟩⟩
+    · cases t <;> simp_all <;> omega
+    · simp only [t.diagramGraph_cartanMatrix_of_not_isSimplyLaced ht,
+        DynkinType.rank_A, DynkinType.cartanMatrix_A, DynkinType.diagramGraph_cartanMatrix_A]
+      exact SimpleGraph.Iso.refl
 
 end DynkinType
 

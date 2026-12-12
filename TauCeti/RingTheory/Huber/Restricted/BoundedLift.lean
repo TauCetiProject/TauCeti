@@ -91,7 +91,7 @@ theorem ker_weightedMap_eq_comap_restrictedMvPowerSeriesGaussEquiv {C : ℝ}
       (RingHom.ker (restrictedMap (c := fun _ : Fin k ↦ (1 : ℝ)) φ hφ)).comap
         (restrictedMvPowerSeriesGaussEquiv (n := k) (R := R)) := by
   ext f
-  simp only [Ideal.mem_comap, RingHom.mem_ker,
+  simp only [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe,
     ← restrictedMvPowerSeriesGaussEquiv_weightedMap hφc hφ]
   exact (restrictedMvPowerSeriesGaussEquiv (n := k) (R := S)).map_eq_zero_iff.symm
 
@@ -130,7 +130,8 @@ theorem ker_weightedMapCompletion_eq_comap_restrictedMvPowerSeriesCompletionGaus
         (restrictedMvPowerSeriesCompletionGaussEquiv (n := k) (R := R)) := by
   ext f
   rw [Ideal.mem_comap, mem_ker_restrictedMap_iff,
-    mem_ker_weightedMapCompletion_iff_restrictedMvPowerSeriesCompletionGaussEquiv hφc f]
+    mem_ker_weightedMapCompletion_iff_restrictedMvPowerSeriesCompletionGaussEquiv hφc f,
+    RingHom.coe_coe]
 
 end Kernels
 

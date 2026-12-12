@@ -6,8 +6,10 @@ Authors: Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 module
 
 public import Mathlib.RingTheory.Discriminant
+public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.RingTheory.NormTrace.Pi
+import Mathlib.RingTheory.Artinian.Module
 
 /-!
 # Nondegeneracy of trace forms
@@ -15,7 +17,8 @@ public import TauCeti.RingTheory.NormTrace.Pi
 Nondegeneracy of the trace form `Algebra.traceForm K B` is invariant under algebra isomorphisms,
 holds on a finite product exactly when it holds on every factor, and forces `B` to be reduced when
 the base ring is reduced. These are the inputs that reduce the trace-form criterion
-for étaleness over a field to finite separable field extensions.
+for étaleness over a field to finite separable field extensions. Over a reduced ring, an element
+of an Artinian algebra lying in every maximal ideal is nilpotent, so it has trace zero.
 
 ## Main results
 
@@ -27,6 +30,8 @@ for étaleness over a field to finite separable field extensions.
   a basis is nonzero iff the trace form is nondegenerate.
 * `TauCeti.Algebra.isReduced_of_traceForm_nondegenerate`: an algebra over a reduced ring with
   nondegenerate trace form is reduced.
+* `TauCeti.Algebra.trace_eq_zero_of_forall_mem`: over a reduced ring, an element of an Artinian
+  algebra lying in every maximal ideal has trace zero.
 * `TauCeti.Algebra.finite_of_traceForm_nondegenerate`: an algebra over a commutative ring with
   nondegenerate trace form is a finite module.
 
@@ -88,6 +93,16 @@ theorem Algebra.isReduced_of_traceForm_nondegenerate {B : Type*} [IsReduced K] [
   rw [Algebra.traceForm_apply]
   exact (Algebra.isNilpotent_trace_of_isNilpotent
     ((Commute.all x y).isNilpotent_mul_right hx)).eq_zero
+
+/-- Over a reduced ring, an element of an Artinian algebra lying in every maximal ideal is
+nilpotent, so its trace vanishes. -/
+theorem Algebra.trace_eq_zero_of_forall_mem [IsReduced K] {B : Type*} [CommRing B] [Algebra K B]
+    [IsArtinianRing B] {x : B} (hx : ∀ 𝔪 : MaximalSpectrum B, x ∈ 𝔪.asIdeal) :
+    Algebra.trace K B x = 0 := by
+  have hx' : x ∈ nilradical B := by
+    rw [IsArtinianRing.nilradical_eq_iInf]
+    exact Ideal.mem_iInf.2 hx
+  exact (Algebra.isNilpotent_trace_of_isNilpotent hx').eq_zero
 
 /-- An algebra over a commutative ring with nondegenerate trace form is a finite module:
 otherwise the trace vanishes, so nondegeneracy forces the algebra to be trivial, hence finite. -/

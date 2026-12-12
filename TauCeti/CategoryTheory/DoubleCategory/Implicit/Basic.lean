@@ -252,6 +252,14 @@ theorem repIso_cons_cons {a b c d : O} (p : Edge (pathCategory O H) a b)
         R.mulIso (R.rep (@Quiver.Path.cons O H a b c p g)) f :=
   R.foldIso_cons _ (@Quiver.Path.nil O H c) f
 
+/-- Transport a recursive path comparison along an equality of horizontal paths. -/
+theorem repIso_congr {a b : O} {p q : Edge (pathCategory O H) a b} (h : p = q) :
+    R.repIso p = eqToIso (congrArg HorizontalGlobular.mk h) ≪≫ R.repIso q ≪≫
+      eqToIso (congrArg (fun x ↦ (⟨@Quiver.Hom.toPath O H a b x⟩ : D.HorizontalGlobular a b))
+        (congrArg R.rep h).symm) := by
+  subst h
+  simp
+
 /-- The comparison of a two-generator path is the chosen binary comparison. -/
 theorem repIso_cons_cons_nil {a b c : O} (f : @Quiver.Hom O H a b)
     (g : @Quiver.Hom O H b c) :

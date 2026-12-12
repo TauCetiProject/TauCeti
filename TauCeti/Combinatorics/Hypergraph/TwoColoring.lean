@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Data.Finset.Card
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.LovaszLocalLemma.VariableModel
 
@@ -77,12 +78,8 @@ theorem exists_two_coloring_of_card_nbhd_le (hk : ∀ e ∈ H, k ≤ #e)
   have hΓ : IsDependencyDigraph μ A (dependencyNbhd fun e : H => (e : Finset V)) :=
     isDependencyDigraph_dependencyNbhd_infinitePi hA
   -- Each edge has at most `d` neighbours in the variable-sharing digraph.
-  have hcard (e : H) : #(dependencyNbhd (fun e : H => (e : Finset V)) e) ≤ d := by
-    refine le_trans (card_le_card_of_injOn Subtype.val (fun f hf => ?_)
-      Subtype.val_injective.injOn) (hd e e.property)
-    have hf := mem_dependencyNbhd.1 (mem_coe.1 hf)
-    rw [coe_filter]
-    exact ⟨f.property, fun hfe => hf.1 (Subtype.ext hfe), hf.2⟩
+  have hcard (e : H) : #(dependencyNbhd (fun e : H => (e : Finset V)) e) ≤ d :=
+    (card_dependencyNbhd_eq_card_filter (fun e => e) e).trans_le (hd e e.property)
   -- Each edge is monochromatic with probability at most `2 · 2⁻¹ ^ k`.
   have hp (e : H) : μ.real (A e) ≤ 2 * 2⁻¹ ^ k := by
     have hle := ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) (ENNReal.pow_ne_top (by simp)))
@@ -127,16 +124,8 @@ theorem exists_two_coloring_of_card_edges_le (hk9 : 9 ≤ k) (hk : ∀ e ∈ H, 
   refine exists_two_coloring_of_card_nbhd_le (k := k) (d := k * (k - 1))
     (fun e he => (hk e he).ge) (fun e he => ?_) ?_
   · -- An edge meets at most `k - 1` other edges through each of its `k` vertices.
-    calc #{f ∈ H | f ≠ e ∧ ¬Disjoint e f}
-        ≤ #(e.biUnion fun v => {f ∈ H | v ∈ f}.erase e) := by
-          refine card_le_card fun f hf => ?_
-          obtain ⟨hfH, hfe, hef⟩ := mem_filter.1 hf
-          obtain ⟨v, hve, hvf⟩ := not_disjoint_iff.1 hef
-          exact mem_biUnion.2 ⟨v, hve, mem_erase.2 ⟨hfe, mem_filter.2 ⟨hfH, hvf⟩⟩⟩
-      _ ≤ #e * (k - 1) := card_biUnion_le_card_mul _ _ _ fun v hv => by
-          rw [card_erase_of_mem (mem_filter.2 ⟨he, hv⟩)]
-          exact Nat.sub_le_sub_right (hdeg v) 1
-      _ = k * (k - 1) := by rw [hk e he]
+    exact (card_filter_ne_and_not_disjoint_le (f := fun e => e) he fun v _ => hdeg v).trans_eq
+      (by rw [hk e he])
   · have hn := mul_sub_one_add_one_mul_six_le_two_pow hk9
     have he : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
     have hN : (0 : ℝ) ≤ ((k * (k - 1) : ℕ) : ℝ) + 1 := by positivity

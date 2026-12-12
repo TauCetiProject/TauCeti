@@ -12,6 +12,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Order.Directed
 import Mathlib.Algebra.Group.Nat.Defs
 import Mathlib.Algebra.Ring.Nat
+import Mathlib.Tactic.Group
 import TauCeti.Data.Nat.Carry
 import TauCeti.Data.Nat.Periodic.Basic
 
@@ -29,12 +30,15 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_eq_self_of_pow_sub_one_eq_one`: if `n ≠ 0` and `a ^ (n - 1) = 1`, then `a ^ n = a`.
 * `TauCeti.pow_eq_one_or_pow_eq_self_of_sq_eq_one`: if `x ^ 2 = 1`, every power of `x` is `1`
   or `x`.
+* `TauCeti.pow_eq_self_of_sq_eq_one_of_odd`: if `x ^ 2 = 1`, every odd power of `x` is `x`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
   `a ^ i * b ^ j` multiply by adding their exponent vectors.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
   times the first factor gives consecutive monomial exponents.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
   `a * h ^ m = b * h ^ n`.
+* `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
+  integer power of the right factor pulls the inverse power of the left factor outside.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -93,6 +97,11 @@ theorem pow_eq_one_or_pow_eq_self_of_sq_eq_one {x : M} (hx : x ^ 2 = 1) (n : ℕ
     x ^ n = 1 ∨ x ^ n = x := by
   rw [pow_eq_pow_mod n hx]
   rcases Nat.mod_two_eq_zero_or_one n with h | h <;> simp [h]
+
+/-- If `x ^ 2 = 1`, every odd power of `x` is `x`. -/
+theorem pow_eq_self_of_sq_eq_one_of_odd {x : M} (hx : x ^ 2 = 1) {n : ℕ} (hn : Odd n) :
+    x ^ n = x := by
+  rw [pow_eq_pow_mod n hx, Nat.odd_iff.mp hn, pow_one]
 
 /-- In a commutative group, `(a ^ i * b ^ j) ^ k * (a ^ i' * b ^ j') ^ k'` is the monomial with
 exponents `(i * k + i' * k', j * k + j' * k')`: the integer matrix with columns `(i, j)` and
@@ -174,6 +183,12 @@ theorem eq_one_of_pow_pow_eq_one {p k : ℕ} {m : M}
     apply hM
     rw [← pow_mul, ← pow_succ]
     exact hk
+
+/-- Shifting an ordered integer-power product `a ^ (N - i) * b ^ (N - i)` by `b ^ i`
+pulls `a ^ (-i)` to the left of `a ^ N * b ^ N`. -/
+theorem zpow_sub_mul_zpow_sub_mul_zpow {G : Type*} [Group G] (a b : G) (N i : ℤ) :
+    (a ^ (N - i) * b ^ (N - i)) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
+  group
 
 end TauCeti
 
