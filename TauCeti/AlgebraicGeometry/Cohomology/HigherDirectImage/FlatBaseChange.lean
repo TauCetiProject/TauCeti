@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.BaseChange.Basic
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
-import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.LocalScalars
 import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Comp
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
@@ -79,18 +79,34 @@ open Scheme.Modules Scheme.Hom
 
 variable {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
 
-section FlatBaseChange
+/-- The affine-open comparison for higher direct image base change. Here `U ⊆ Y` and
+`V ⊆ Y'` are affine opens with `V` lying over `U`. The coefficient sheaf on `f⁻¹ U`
+is the restriction of `M`, and `f'⁻¹ V` is its base change along the induced ring map. -/
+@[expose]
+def bijectiveCohomologyOnBaseChangeOfAffineOpens
+    (H : IsPullback g' f' f g) (q : ℕ) (M : X.Modules)
+    {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V)
+    (hVU : V ≤ g ⁻¹ᵁ U) : Prop :=
+  let : Algebra Γ(Y, U) Γ(Y', V) := (g.appLE U V hVU).hom.toAlgebra
+  let : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(Y, U))) :=
+    ⟨f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom⟩
+  let : (f' ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y', V))) :=
+    ⟨f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+  have hle := (f'.preimage_mono hVU).trans (preimage_preimage_eq_of_comp_eq H.w U).le
+  Function.Bijective (cohomologyOnBaseChange (H.isPullback_resLE_preimage hU hV hVU hle)
+    ((pullback (f ⁻¹ᵁ U).ι).obj M) q ⊤)
 
-variable (H : IsPullback g' f' f g) (q : ℕ) [Flat g] [QuasiCompact f] [QuasiSeparated f]
+variable (H : IsPullback g' f' f g) (q : ℕ) [QuasiCompact f] [QuasiSeparated f]
   (M : X.Modules) [M.IsQuasicoherent]
 
-/-- On every affine open `V` of `Y'` lying over an affine open `U` of `Y`, the flat base change map
-is bijective on sections. -/
+/-- The affine cohomology comparison implies bijectivity on sections of the higher direct image
+base change map. -/
 private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU : IsAffineOpen U)
-    {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) :
+    {V : Y'.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    (hBC : bijectiveCohomologyOnBaseChangeOfAffineOpens H q M hU hV hVU) :
     Function.Bijective (((higherDirectImageBaseChange H.w q).app M).app V) := by
   -- Outline: identify the source with `Γ(Y', V) ⊗ H^q(f⁻¹ U, M)` and embed the target in the
-  -- cohomology of `f'⁻¹ V`; the composite is the flat base change map of the open subscheme
+  -- cohomology of `f'⁻¹ V`; the composite is the base change map of the open subscheme
   -- `f⁻¹ U` over `Spec Γ(Y, U)` (`hcomm`), which is bijective.
   have : QuasiCompact f' := MorphismProperty.of_isPullback H inferInstance
   have : QuasiSeparated f' := MorphismProperty.of_isPullback H inferInstance
@@ -98,9 +114,8 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
     (f'.preimage_mono hVU).trans (preimage_preimage_eq_of_comp_eq H.w U).le
   let N := (f.higherDirectImage q).obj M
   let φ := (higherDirectImageBaseChange H.w q).app M
-  -- `f'⁻¹ V ⟶ f⁻¹ U` is the base change of `f⁻¹ U` along the flat `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
+  -- `f'⁻¹ V ⟶ f⁻¹ U` is the base change of `f⁻¹ U` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
   let : Algebra Γ(Y, U) Γ(Y', V) := (g.appLE U V hVU).hom.toAlgebra
-  have : Module.Flat Γ(Y, U) Γ(Y', V) := HasRingHomProperty.appLE @Flat g ‹_› ⟨U, hU⟩ ⟨V, hV⟩ hVU
   let : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(Y, U))) :=
     ⟨f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom⟩
   let : (f' ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y', V))) :=
@@ -109,11 +124,6 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
       ((f' ⁻¹ᵁ V).toScheme ↘ Spec (.of Γ(Y', V))) ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(Y, U)))
       (Spec.map (CommRingCat.ofHom (algebraMap Γ(Y, U) Γ(Y', V)))) :=
     H.isPullback_resLE_preimage hU hV hVU hle
-  have : CompactSpace (f ⁻¹ᵁ U) :=
-    isCompact_iff_compactSpace.1 (f.isCompact_preimage hU.isCompact)
-  have : QuasiSeparatedSpace (f ⁻¹ᵁ U) :=
-    (isQuasiSeparated_iff_quasiSeparatedSpace _ (f ⁻¹ᵁ U).isOpen).1
-      (f.isQuasiSeparated_preimage hU.isQuasiSeparated)
   -- The source: sections of `g^* N` over `V` are `Γ(Y', V) ⊗ Γ(U, N)`.
   let : Module Γ(Y, U) Γ((pullback g).obj N, V) := Module.compHom _ (algebraMap Γ(Y, U) Γ(Y', V))
   have : IsScalarTower Γ(Y, U) Γ(Y', V) Γ((pullback g).obj N, V) :=
@@ -130,7 +140,7 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
   -- Sections of higher direct images over `U` and `V` are cohomology of the open subschemes.
   let e := f.higherDirectImageSectionsLinearEquiv M q hU
   let κ := f'.higherDirectImageSectionsLinearEquiv ((pullback g').obj M) q hV
-  -- Through `e` and `κ`, the base change map is the flat base change map on the cohomology of
+  -- Through `e` and `κ`, the base change map is the base change map on the cohomology of
   -- `f⁻¹ U`, up to the bijective `Γ(Y', V)`-linear transport of coefficients.
   have hcomm (z : Γ(Y', V) ⊗[Γ(Y, U)] Γ(N, U)) :
       κ (φV (hψ₀.equiv z)) =
@@ -151,22 +161,42 @@ private theorem bijective_higherDirectImageBaseChange_app_app {U : Y.Opens} (hU 
       g'.cohomologyResLETransport M q hle ∘ cohomologyOnBaseChange H₀ _ q ⊤ ∘
         LinearEquiv.baseChange Γ(Y, U) Γ(Y', V) _ _ e from funext hcomm]
     exact (g'.bijective_cohomologyResLETransport M q hle).comp
-      ((bijective_cohomologyOnBaseChange H₀ _ isCompact_univ isQuasiSeparated_univ q).comp
-        (LinearEquiv.bijective _))
+      (hBC.comp (LinearEquiv.bijective _))
   rw [← φ.coe_appₗ V]
   exact (Function.Bijective.of_comp_iff φV hψ₀.equiv.bijective).mp
     (hb.of_comp_left κ.injective)
+
+/-- Bijectivity of the affine cohomology comparisons implies that the canonical higher direct
+image base change map is an isomorphism. -/
+theorem _root_.CategoryTheory.IsPullback.isIso_higherDirectImageBaseChange_app_of_affineOpens
+    (hBC : ∀ {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens} (hV : IsAffineOpen V)
+      (hVU : V ≤ g ⁻¹ᵁ U), bijectiveCohomologyOnBaseChangeOfAffineOpens H q M hU hV hVU) :
+    IsIso ((higherDirectImageBaseChange H.w q).app M) :=
+  Scheme.Modules.Hom.isIso_of_isBasis _ g.isBasis_range_affineOpens_le_preimage fun V ↦
+    (ConcreteCategory.isIso_iff_bijective _).2 (bijective_higherDirectImageBaseChange_app_app H q M
+      V.val.2.property V.val.1.property V.property (hBC _ _ _))
 
 /-- **Flat base change for higher direct images.** Let `g' ≫ f = f' ≫ g` be a cartesian square of
 schemes with `g : Y' ⟶ Y` flat and `f : X ⟶ Y` quasi-compact and quasi-separated. For every
 quasi-coherent `𝒪_X`-module `M` and every `q`, the base change map
 `g^* R^q f_* M ⟶ R^q f'_* g'^* M` is an isomorphism. -/
-theorem _root_.CategoryTheory.IsPullback.isIso_higherDirectImageBaseChange_app :
-    IsIso ((higherDirectImageBaseChange H.w q).app M) :=
-  Scheme.Modules.Hom.isIso_of_isBasis _ g.isBasis_range_affineOpens_le_preimage fun V ↦
-    (ConcreteCategory.isIso_iff_bijective _).2 (bijective_higherDirectImageBaseChange_app_app H q M
-      V.val.2.property V.val.1.property V.property)
-
-end FlatBaseChange
+theorem _root_.CategoryTheory.IsPullback.isIso_higherDirectImageBaseChange_app [Flat g] :
+    IsIso ((higherDirectImageBaseChange H.w q).app M) := by
+  refine H.isIso_higherDirectImageBaseChange_app_of_affineOpens q M ?_
+  intro U hU V hV hVU
+  let : Algebra Γ(Y, U) Γ(Y', V) := (g.appLE U V hVU).hom.toAlgebra
+  have : Module.Flat Γ(Y, U) Γ(Y', V) := HasRingHomProperty.appLE @Flat g ‹_› ⟨U, hU⟩ ⟨V, hV⟩ hVU
+  let : (f ⁻¹ᵁ U).toScheme.Over (Spec (.of Γ(Y, U))) :=
+    ⟨f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom⟩
+  let : (f' ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y', V))) :=
+    ⟨f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+  have hle := (f'.preimage_mono hVU).trans (preimage_preimage_eq_of_comp_eq H.w U).le
+  have : CompactSpace (f ⁻¹ᵁ U) :=
+    isCompact_iff_compactSpace.1 (f.isCompact_preimage hU.isCompact)
+  have : QuasiSeparatedSpace (f ⁻¹ᵁ U) :=
+    (isQuasiSeparated_iff_quasiSeparatedSpace _ (f ⁻¹ᵁ U).isOpen).1
+      (f.isQuasiSeparated_preimage hU.isQuasiSeparated)
+  exact bijective_cohomologyOnBaseChange (H.isPullback_resLE_preimage hU hV hVU hle)
+    ((pullback (f ⁻¹ᵁ U).ι).obj M) (U := ⊤) isCompact_univ isQuasiSeparated_univ q
 
 end TauCeti.AlgebraicGeometry
