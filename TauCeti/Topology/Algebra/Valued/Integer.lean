@@ -371,17 +371,23 @@ theorem not_fg_prod_maximalIdeal_integer (I : Ideal 𝒪[K]) : ¬ (Submodule.pro
     simpa only [prod_map_snd] using h.map (LinearMap.snd 𝒪[K] 𝒪[K] 𝒪[K])
   exact not_fg_maximalIdeal_integer hfg
 
+/-- In a densely normed ultrametric field, the quotient of the valuation ring by a finitely
+generated ideal contained in the maximal ideal has infinite length. -/
+theorem length_quotient_eq_top_of_fg {I : Ideal 𝒪[K]} (hI : I.FG) (hle : I ≤ 𝓂[K]) :
+    Module.length 𝒪[K] (𝒪[K] ⧸ I) = ⊤ := by
+  by_contra h
+  have hnoeth := (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp h)).1
+  apply not_fg_maximalIdeal_integer (K := K)
+  apply fg_of_fg_map_of_fg_inf_ker I.mkQ (hnoeth.noetherian _)
+  rw [ker_mkQ, inf_eq_right.mpr hle]
+  exact hI
+
 /-- Over a densely normed ultrametric field the quotient by `(a) × 𝓂[K]` has infinite length
 whenever `a` lies in the maximal ideal. -/
 theorem length_quotient_prod_span_maximalIdeal_eq_top {a : 𝒪[K]} (ha : a ∈ 𝓂[K]) :
     Module.length 𝒪[K] ((𝒪[K] × 𝒪[K]) ⧸ Submodule.prod (Ideal.span {a}) 𝓂[K]) = ⊤ := by
-  rw [(quotientProdEquiv (Ideal.span {a}) 𝓂[K]).length_eq, Module.length_prod]
-  suffices h : Module.length 𝒪[K] (𝒪[K] ⧸ Ideal.span {a}) = ⊤ by simp [h]
-  by_contra h
-  have hnoeth := (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp h)).1
-  apply not_fg_maximalIdeal_integer (K := K)
-  apply fg_of_fg_map_of_fg_inf_ker (Ideal.span {a}).mkQ (hnoeth.noetherian _)
-  rw [ker_mkQ, inf_eq_right.mpr ((Ideal.span_singleton_le_iff_mem 𝓂[K]).mpr ha)]
-  exact fg_span_singleton _
+  rw [(quotientProdEquiv (Ideal.span {a}) 𝓂[K]).length_eq, Module.length_prod,
+    length_quotient_eq_top_of_fg (fg_span_singleton _) ((Ideal.span_singleton_le_iff_mem _).mpr ha)]
+  simp
 
 end TauCeti
