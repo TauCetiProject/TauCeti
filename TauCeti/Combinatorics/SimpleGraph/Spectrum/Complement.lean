@@ -23,7 +23,6 @@ Applied to the empty graph, which is `0`-regular with spectrum `0ⁿ`, this give
 
 ## Main results
 
-* `SimpleGraph.adjSpectrum_bot`: the empty graph has adjacency spectrum `0ⁿ`.
 * `SimpleGraph.IsRegularOfDegree.adjSpectrum_compl`: the adjacency spectrum of the complement of
   a `k`-regular graph.
 * `SimpleGraph.adjSpectrum_top`: the complete graph `Kₙ`, `n ≥ 1`, has adjacency spectrum
@@ -45,13 +44,6 @@ open Matrix Polynomial
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
-/-- The empty graph on `n` vertices has adjacency spectrum `0` with multiplicity `n`. -/
-@[simp]
-theorem adjSpectrum_bot :
-    (⊥ : SimpleGraph V).adjSpectrum = Multiset.replicate (Fintype.card V) 0 := by
-  rw [adjSpectrum_eq_roots_charpoly, adjMatrix_bot, charpoly_zero, roots_X_pow,
-    Multiset.nsmul_singleton]
 
 variable (G : SimpleGraph V) [DecidableRel G.Adj]
 
