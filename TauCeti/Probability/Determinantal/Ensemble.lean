@@ -81,6 +81,14 @@ theorem determinantalDensity_eq_re_det_finiteRankKernel_div_factorial (φ : ι �
         (Fintype.card ι).factorial := by
   rw [determinantalDensity_def, det_finiteRankKernel, RCLike.ofReal_re]
 
+/-- The kernel determinant is `n!` times the density: `det [K(xᵢ, xⱼ)] = n! ρ(x)` for
+`n = Fintype.card ι`. -/
+theorem det_finiteRankKernel_eq_factorial_mul_determinantalDensity (φ : ι → E → 𝕜)
+    (x : ι → E) :
+    det (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j)) =
+      ((Fintype.card ι).factorial * determinantalDensity φ x : ℝ) := by
+  rw [det_finiteRankKernel, determinantalDensity_def, mul_div_cancel₀ _ (by positivity)]
+
 /-- The density is invariant under relabelling particles. -/
 @[simp]
 theorem determinantalDensity_comp_perm (φ : ι → E → 𝕜) (σ : Equiv.Perm ι) (x : ι → E) :
