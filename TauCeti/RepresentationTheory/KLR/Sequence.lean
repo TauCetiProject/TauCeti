@@ -10,6 +10,7 @@ public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Fintype.Fin
 public import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Sym.Basic
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Colour sequences of fixed content
@@ -79,6 +80,19 @@ theorem card_filter_apply_eq [DecidableEq I] (i : Seq ν) (c : I) :
     (Finset.univ.filter (fun r => i r = c)).card = ν c := by
   simpa only [Multiset.coe_count, List.count_ofFn, Finsupp.count_toMultiset] using
     congrArg (Multiset.count c) i.ofFn_eq
+
+/-- A product of functions of strand colours depends only on the content. -/
+@[to_additive /-- A sum of functions of strand colours depends only on the content. -/]
+theorem prod_apply {M : Type*} [CommMonoid M]
+    (i : Seq ν) (f : I → M) :
+    ∏ r, f (i r) = ν.prod (fun c m => f c ^ m) := by
+  classical
+  calc
+    _ = ((List.ofFn i : Multiset I).map f).prod := by
+      simp only [Multiset.map_coe, Multiset.prod_coe, List.map_ofFn,
+        Fin.prod_ofFn, Function.comp_apply]
+    _ = (ν.toMultiset.map f).prod := by rw [i.ofFn_eq]
+    _ = _ := by simpa [Finsupp.prod] using Finset.prod_multiset_map_count ν.toMultiset f
 
 /-- A colour occurs in the sequence exactly when it is in the support of its content. -/
 theorem exists_apply_eq_iff (i : Seq ν) (c : I) :
