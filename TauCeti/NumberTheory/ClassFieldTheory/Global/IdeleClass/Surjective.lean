@@ -6,22 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteArtinMap
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Splitting
+import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent
 import TauCeti.NumberTheory.NumberField.SignApproximation
 
 /-!
 # Surjectivity of the global Artin maps
 
 The absolute global Artin map `r_K : C_K → G_K^ab` of a number field `K` is surjective, and so is
-its restriction `Art_K : 𝔸_{K,f}^× → G_K^ab` to the finite ideles
-(`TauCeti.ClassFieldTheory.finiteIdeleArtinMap`).
+the global Artin map `Art_K : 𝔸_{K,f}^× → G_K^ab` on the finite ideles
+(`TauCeti.ClassFieldTheory.finiteIdeleArtinMap`), which in the geometric normalisation is the
+inverse of `r_K` on finite ideles.
 
-Every idele class is a class of norm one times the class of a positive real idele concentrated at
-one infinite place, and `r_K` kills the latter. So the image of `r_K` is the image of the
-norm-one idele class group `C_K¹`, which is compact; the image is therefore closed in the
-Hausdorff group `G_K^ab`. It is also dense, because modulo every open subgroup `r_K` is a finite
-Artin map, which is onto. Hence `r_K` is onto.
+The map `r_K` kills the identity component `D_K` of `C_K`, so it factors through the compact
+quotient `C_K / D_K`; its image is therefore compact, hence closed in the Hausdorff group
+`G_K^ab`. It is also dense, because modulo every open subgroup `r_K` is a finite Artin map, which
+is onto. Hence `r_K` is onto.
 
 On the finite ideles, the image of `Art_K` is a subgroup that contains the symbol `c_w` of `-1` at
 every real place `w`: by weak approximation some `x ∈ Kˣ` is negative at `w` and positive at the
@@ -31,8 +30,6 @@ image of `Art_K` contains that of `r_K`.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.exists_mem_normOne_absoluteGlobalArtinMap_eq`: every value of `r_K`
-  is taken on `C_K¹`.
 * `TauCeti.ClassFieldTheory.surjective_absoluteGlobalArtinMap`: `r_K` is surjective.
 * `TauCeti.ClassFieldTheory.surjective_finiteIdeleArtinMap`: `Art_K` is surjective.
 
@@ -42,8 +39,8 @@ The surjectivity of `Art_K` is `New.artinMap_surjective` in
 `src/Lib/ClassField/Global/NormTheorems.lean` of grh-lean
 (<https://github.com/lsernau/grh-lean>, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), where it is proved from that project's own construction of the Artin map. The proof here is
-new, on Tau Ceti's global class formation: compactness of `C_K¹` and density of the image of the
-absolute Artin map, with weak approximation at the real places.
+new, on Tau Ceti's global class formation: compactness of `C_K / D_K` and density of the image of
+the absolute Artin map, with weak approximation at the real places.
 
 ## References
 
@@ -75,34 +72,18 @@ private theorem denseRange_absoluteGlobalArtinMap : DenseRange (absoluteGlobalAr
   convert h using 1
   exact funext (absoluteGlobalArtinMap_apply K)
 
-/-- **Every Artin symbol is taken on `C_K¹`.** Every value of the absolute global Artin map is its
-value at an idele class of norm one: multiplying an idele class by a positive real idele
-concentrated at an infinite place changes its norm arbitrarily and not its Artin symbol. -/
-theorem exists_mem_normOne_absoluteGlobalArtinMap_eq (c : IdeleClassGroup (𝓞 K) K) :
-    ∃ c₁ ∈ IdeleClassGroup.normOne K, absoluteGlobalArtinMap K c₁ = absoluteGlobalArtinMap K c := by
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
-  refine ⟨c * ideleClassNormSection K w (ideleClassNorm c)⁻¹, ?_, ?_⟩
-  · rw [IdeleClassGroup.mem_normOne_iff, map_mul, ideleClassNorm_ideleClassNormSection,
-      mul_inv_cancel]
-  · rw [map_mul, ideleClassNormSection_eq_ofCompletion,
-      absoluteGlobalArtinMap_ofCompletion_eq_one w _ fun hw ↦ ?_, mul_one]
-    rw [coe_completionNormSection, Completion.extensionEmbeddingOfIsReal_ofReal]
-    exact NNReal.coe_pos.mpr (NNReal.rpow_pos (pos_iff_ne_zero.mpr (Units.ne_zero _)))
-
-/-- **The absolute global Artin map is surjective.** Its image is the image of the compact
-norm-one idele class group, hence closed, and it is dense. -/
+/-- **The absolute global Artin map is surjective.** It factors through the compact quotient of
+`C_K` by its identity component, so its image is closed, and it is dense. -/
 theorem surjective_absoluteGlobalArtinMap : Function.Surjective (absoluteGlobalArtinMap K) := by
-  have hclosed : IsClosed (Set.range (absoluteGlobalArtinMap K)) := by
-    have hrange : Set.range (absoluteGlobalArtinMap K) =
-        absoluteGlobalArtinMap K '' (IdeleClassGroup.normOne K : Set (IdeleClassGroup (𝓞 K) K)) :=
-      Set.Subset.antisymm
-        (Set.range_subset_iff.mpr fun c ↦
-          let ⟨c₁, hc₁, h⟩ := exists_mem_normOne_absoluteGlobalArtinMap_eq K c
-          ⟨c₁, hc₁, h⟩)
-        (Set.image_subset_range _ _)
-    rw [hrange]
-    exact ((IdeleClassGroup.isCompact_normOne K).image
-      (continuous_absoluteGlobalArtinMap K)).isClosed
+  let D := Subgroup.connectedComponentOfOne (IdeleClassGroup (𝓞 K) K)
+  let f := QuotientGroup.lift D (absoluteGlobalArtinMap K) fun _ hc ↦
+    absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K hc
+  have hf : Continuous f := (continuous_absoluteGlobalArtinMap K).quotient_lift _
+  -- `f ∘ QuotientGroup.mk` is `r_K` by the defining equation `QuotientGroup.lift_mk`.
+  have hrange : Set.range f = Set.range (absoluteGlobalArtinMap K) :=
+    (QuotientGroup.mk_surjective.range_comp f).symm
+  have hclosed : IsClosed (Set.range (absoluteGlobalArtinMap K)) :=
+    hrange ▸ (isCompact_range hf).isClosed
   exact Set.range_eq_univ.mp <| by
     rw [← hclosed.closure_eq, (denseRange_absoluteGlobalArtinMap K).closure_range]
 
