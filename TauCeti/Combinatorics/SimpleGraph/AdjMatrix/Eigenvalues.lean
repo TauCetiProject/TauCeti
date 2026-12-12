@@ -95,6 +95,14 @@ theorem adjEigenvalues_mem_spectrum (i : Fin (Fintype.card V)) :
   rw [G.adjEigenvalues_def]
   exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
 
+/-- Each adjacency eigenvalue has a real unit eigenvector. -/
+theorem exists_unit_mulVec_eq_adjEigenvalues_smul (i : Fin (Fintype.card V)) :
+    ∃ x : V → ℝ, x ⬝ᵥ x = 1 ∧ G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := by
+  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  refine ⟨(u i).ofLp, ?_, hu i⟩
+  simpa only [dotProduct, pow_two, u.norm_eq_one, one_mul] using
+    (EuclideanSpace.real_norm_sq_eq (u i)).symm
+
 /-- The adjacency eigenvalues are listed in nonincreasing order. -/
 theorem adjEigenvalues_antitone : Antitone G.adjEigenvalues :=
   (G.isHermitian_adjMatrix ℝ).eigenvalues₀_antitone
@@ -364,12 +372,7 @@ of `G` is bounded by the largest adjacency eigenvalue of `H`. -/
 theorem abs_adjEigenvalues_le_of_le [Nonempty V] {H : SimpleGraph V} [DecidableRel H.Adj]
     (h : G ≤ H) (i : Fin (Fintype.card V)) :
     |G.adjEigenvalues i| ≤ H.largestEigenvalue := by
-  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  let x : V → ℝ := u i
-  have hxmul : G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := hu i
-  have hunit : x ⬝ᵥ x = 1 := by
-    simpa only [dotProduct, pow_two, x, u.norm_eq_one, one_mul] using
-      (EuclideanSpace.real_norm_sq_eq (u i)).symm
+  obtain ⟨x, hunit, hxmul⟩ := G.exists_unit_mulVec_eq_adjEigenvalues_smul i
   let y : V → ℝ := fun v ↦ |x v|
   have hnorm : y ⬝ᵥ y = x ⬝ᵥ x := by
     simp only [dotProduct, y, abs_mul_abs_self]
