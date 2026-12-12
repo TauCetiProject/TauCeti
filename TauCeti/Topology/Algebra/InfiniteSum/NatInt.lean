@@ -62,7 +62,10 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
   its pairs. It is adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean`
   of B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>.
 * `Summable.hasSum_int_sub_sub_one`: a summable family of differences `g j - g (j - 1)` over `ℤ`
-  telescopes to the difference of the limits of `g` at `+∞` and `-∞`.
+  telescopes to the difference of the limits of `g` at `+∞` and `-∞`;
+  `Summable.hasSum_int_add_one_sub` is the same for the forward differences `g (j + 1) - g j`.
+* `TauCeti.exists_tendsto_atTop_of_summable_add_one_sub`: in a complete uniform additive group, a
+  family over `ℤ` with summable forward differences converges at `+∞`.
 -/
 
 public section
@@ -317,5 +320,32 @@ theorem Summable.hasSum_int_sub_sub_one {G : Type*} [AddCommGroup G] [Topologica
   have h := tendsto_nhds_unique_inseparable h₁ h₂
   have hs := hg.hasSum
   rwa [HasSum, h.nhds_eq] at hs
+
+/-- **A telescoping sum over the integers, forward differences.** If the differences
+`g (j + 1) - g j` of a family `g` indexed by `ℤ` are summable, and `g` tends to `a` at `+∞` and to
+`b` at `-∞`, then they sum to `a - b`. -/
+theorem Summable.hasSum_int_add_one_sub {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] {g : ℤ → G} {a b : G}
+    (hg : Summable fun j ↦ g (j + 1) - g j) (ha : Tendsto g atTop (𝓝 a))
+    (hb : Tendsto g atBot (𝓝 b)) : HasSum (fun j ↦ g (j + 1) - g j) (a - b) := by
+  -- apply the backward-difference form to the shifted family `j ↦ g (j + 1)`
+  have h := (hg.congr fun j ↦ by rw [sub_add_cancel]).hasSum_int_sub_sub_one
+    (g := fun j ↦ g (j + 1))
+    (ha.comp (tendsto_atTop_add_const_right _ _ tendsto_id))
+    (hb.comp (tendsto_atBot_add_const_right _ _ tendsto_id))
+  simpa only [sub_add_cancel] using h
+
+/-- In a complete uniform additive group, a family `v` indexed by `ℤ` whose forward differences
+`v (j + 1) - v j` are summable converges at `+∞`: `v N = v 0 + ∑_{n < N} (v (n + 1) - v n)`. -/
+theorem TauCeti.exists_tendsto_atTop_of_summable_add_one_sub {G : Type*} [AddCommGroup G]
+    [UniformSpace G] [IsUniformAddGroup G] [CompleteSpace G] {v : ℤ → G}
+    (hv : Summable fun j ↦ v (j + 1) - v j) : ∃ b, Tendsto v atTop (𝓝 b) := by
+  have hn : Summable fun n : ℕ ↦ v (n + 1) - v n := hv.comp_injective Nat.cast_injective
+  have hlim : Tendsto (fun N : ℕ ↦ v N) atTop (𝓝 (v 0 + ∑' n : ℕ, (v (n + 1) - v n))) := by
+    refine (tendsto_const_nhds.add hn.hasSum.tendsto_sum_nat).congr fun N ↦ ?_
+    have h := Finset.sum_range_sub (fun n : ℕ ↦ v n) N
+    push_cast at h
+    rw [h, add_sub_cancel]
+  exact ⟨_, by rwa [← Nat.map_cast_int_atTop, tendsto_map'_iff]⟩
 
 end Telescoping
