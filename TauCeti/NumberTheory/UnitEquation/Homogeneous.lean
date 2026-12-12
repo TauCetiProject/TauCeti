@@ -54,6 +54,9 @@ is `0`, and in `Γ = ⟨2⟩ ≤ ℚˣ` the equation `x₁ - x₂ = 0` has the i
   nondegenerate solutions in `Γⁿ⁻¹` of `∑_{i ≠ i₀} (-aᵢ / a_{i₀}) zᵢ = 1`.
 * `TauCeti.encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le_one`: with at most
   two coordinates, there is at most one normalized nondegenerate solution.
+* `TauCeti.finite_image_div_of_finite_isNondegenerateSolution`: finiteness for the dehomogenized
+  equation implies that each coordinate ratio of the nondegenerate homogeneous solutions takes
+  finitely many values.
 * `TauCeti.exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem`:
   for `n ≥ 3`, all solutions `x ∈ Γⁿ` of `∑ aᵢxᵢ = 0` lie in proper subspaces of the hyperplane
   `∑ aᵢyᵢ = 0`, at most `2 ^ n` plus the number of nondegenerate solutions of that inhomogeneous
@@ -63,6 +66,8 @@ is `0`, and in `Γ = ⟨2⟩ ≤ ℚˣ` the equation `x₁ - x₂ = 0` has the i
 
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), Chapter 8, Theorem 8.13 and
   §8.3.
+* E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge University Press,
+  2006, Corollary 7.4.3.
 * J.-H. Evertse, H. P. Schlickewei and W. M. Schmidt, *Linear equations in variables which lie in
   a multiplicative group*, Ann. of Math. 155 (2002), 807–836.
 -/
@@ -160,6 +165,47 @@ theorem encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le
   · rintro y ⟨hy1, -⟩ y' ⟨hy1', -⟩ h
     exact (Equiv.funSplitAt i₀ Γ).injective (Prod.ext (hy1.trans hy1'.symm) h)
 
+/-- Dividing all coordinates by the coordinate at `j` yields a nondegenerate solution normalized
+to one at `j`. -/
+private theorem div_mem_normalized {Γ : Subgroup Kˣ} {x : ι → Γ} (j : ι)
+    (hx : IsNondegenerateHomogeneousSolution a fun k ↦ ((x k : Kˣ) : K)) :
+    (fun k ↦ x k / x j) ∈ {y : ι → Γ | y j = 1 ∧
+      IsNondegenerateHomogeneousSolution a fun k ↦ ((y k : Kˣ) : K)} := by
+  refine ⟨div_self' _, ?_⟩
+  have hscale : (fun k ↦ (((x k / x j : Γ) : Kˣ) : K)) =
+      ((x j : Kˣ) : K)⁻¹ • (fun k ↦ ((x k : Kˣ) : K)) := by
+    funext k
+    simp only [Pi.smul_apply, smul_eq_mul, Subgroup.coe_div, Units.val_div_eq_div_val]
+    exact div_eq_inv_mul _ _
+  rw [hscale]
+  exact hx.smul (inv_ne_zero (Units.ne_zero (x j : Kˣ)))
+
+open scoped Classical in
+/-- If the nondegenerate solutions of the dehomogenized equation at `j` are finite in `Γ`, then
+the ratio `x i / x j` takes finitely many values among the nondegenerate solutions of the
+homogeneous equation in `Γ`. -/
+theorem finite_image_div_of_finite_isNondegenerateSolution (Γ : Subgroup Kˣ) (i j : ι)
+    (hfin : {z : {k : ι // k ≠ j} → Γ | IsNondegenerateSolution
+      (fun k : {k : ι // k ≠ j} ↦ -a k / a j) (fun k ↦ ((z k : Kˣ) : K))}.Finite) :
+    ((fun x : ι → Γ ↦ ((x i : Kˣ) : K) / (x j : Kˣ)) ''
+      {x | IsNondegenerateHomogeneousSolution a fun k ↦ ((x k : Kˣ) : K)}).Finite := by
+  by_cases hij : i = j
+  · subst i
+    refine (Set.finite_singleton 1).subset ?_
+    rintro _ ⟨x, -, rfl⟩
+    simp
+  have : Nontrivial ι := ⟨i, j, hij⟩
+  by_cases haj : a j = 0
+  · refine Set.finite_empty.subset ?_
+    rintro _ ⟨x, hx, rfl⟩
+    exact (hx.ne_zero j (by simp [haj])).elim
+  have hnorm := Set.encard_lt_top_iff.mp
+    ((encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le haj Γ).trans_lt
+      hfin.encard_lt_top)
+  refine (hnorm.image fun x ↦ ((x i : Kˣ) : K)).subset ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact ⟨_, div_mem_normalized j hx, by simp [Units.val_div_eq_div_val]⟩
+
 /-- A homogeneous unit equation with at most two coordinates has at most one nondegenerate
 solution whose coordinate at `k` is one. -/
 theorem encard_setOf_apply_eq_one_and_isNondegenerateHomogeneousSolution_le_one
@@ -221,15 +267,10 @@ theorem exists_set_submodule_lt_ker_and_encard_le_and_forall_sum_mul_eq_zero_mem
       exact ha k (by simpa [hl, hjk] using hj.symm)
   · by_cases hnd : IsNondegenerateHomogeneousSolution a fun i ↦ ((x i : Kˣ) : K)
     · -- A nondegenerate solution is a multiple of its normalization `x / x_{i₀}`.
-      let y : ι → Γ := fun i ↦ x i * (x i₀)⁻¹
-      have hy : (fun i ↦ ((y i : Kˣ) : K)) = ((x i₀ : Kˣ) : K)⁻¹ • fun i ↦ ((x i : Kˣ) : K) := by
-        ext i
-        simp [y, mul_comm]
-      have hmem : y ∈ N :=
-        ⟨mul_inv_cancel _, by rw [hy]; exact hnd.smul (inv_ne_zero (Units.ne_zero _))⟩
-      refine ⟨_, Or.inr ⟨y, hmem, rfl⟩, Submodule.mem_span_singleton.mpr ⟨((x i₀ : Kˣ) : K), ?_⟩⟩
-      rw [hy]
-      exact smul_inv_smul₀ (Units.ne_zero _) _
+      refine ⟨_, Or.inr ⟨_, div_mem_normalized i₀ hnd, rfl⟩,
+        Submodule.mem_span_singleton.mpr ⟨((x i₀ : Kˣ) : K), ?_⟩⟩
+      funext i
+      simp [Units.val_div_eq_div_val, mul_comm (((x i₀ : Kˣ) : K))]
     · obtain ⟨V, hV, hxV⟩ := hcov₀ _ hx hnd
       exact ⟨V, Or.inl (Finset.mem_coe.mpr hV), hxV⟩
 
