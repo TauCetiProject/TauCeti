@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
-public import Mathlib.LinearAlgebra.BilinearForm.Basic
-import Mathlib.LinearAlgebra.BilinearForm.Hom
+public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
@@ -54,11 +53,16 @@ theorem monomialDiagonalPairing_flip (w : (σ →₀ ℕ) → R) :
     monomialDiagonalPairing_monomial_left, one_mul, coeff_monomial]
   by_cases h : b = d <;> simp [h, eq_comm]
 
+/-- The monomial-diagonal pairing is a symmetric bilinear form. -/
+@[simp]
+theorem monomialDiagonalPairing_isSymm (w : (σ →₀ ℕ) → R) :
+    (monomialDiagonalPairing w).IsSymm :=
+  LinearMap.BilinForm.isSymm_iff_flip.mpr (monomialDiagonalPairing_flip w)
+
 /-- The monomial-diagonal pairing is symmetric on arbitrary polynomials. -/
 theorem monomialDiagonalPairing_comm (w : (σ →₀ ℕ) → R) (P Q : MvPolynomial σ R) :
-    monomialDiagonalPairing w P Q = monomialDiagonalPairing w Q P := by
-  simpa only [LinearMap.BilinForm.flip_apply] using
-    LinearMap.congr_fun₂ (monomialDiagonalPairing_flip w) Q P
+    monomialDiagonalPairing w P Q = monomialDiagonalPairing w Q P :=
+  (monomialDiagonalPairing_isSymm w).eq P Q
 
 /-- A monomial in the second argument tests the weighted coefficient at its exponent. -/
 @[simp]

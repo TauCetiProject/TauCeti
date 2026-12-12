@@ -9,7 +9,6 @@ public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.RingTheory.LocalRing.Defs
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Diagonal
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import Mathlib.LinearAlgebra.BilinearForm.Hom
 import TauCeti.RingTheory.LocalRing.Multinomial
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 
@@ -79,24 +78,27 @@ zero above the cutoff. -/
 theorem Nat.Prime.exists_multinomial_adjoint_weights {σ R : Type*} [Fintype σ] [CommRing R]
     [IsLocalRing R] [HasUniqueDiv R] {p : ℕ} (hp : p.Prime) (hpR : ¬ IsUnit (p : R)) (f : ℕ) :
     ∃ w : (σ →₀ ℕ) → R,
-      (∀ a : σ →₀ ℕ, if a.degree ≤ p ^ f then (Nat.multinomial univ a : R) * w a =
-        (p : R) ^ (Fintype.card σ * f) else w a = 0) ∧
+      (∀ a : σ →₀ ℕ, a.degree ≤ p ^ f →
+        (Nat.multinomial univ a : R) * w a = (p : R) ^ (Fintype.card σ * f)) ∧
+      (∀ a : σ →₀ ℕ, p ^ f < a.degree → w a = 0) ∧
       ∀ (A : Matrix σ σ R) (P Q : MvPolynomial σ R),
         monomialDiagonalPairing w P (linearSubst A Q) =
           monomialDiagonalPairing w (linearSubst Aᵀ P) Q := by
   classical
-  have hw (a : σ →₀ ℕ) : ∃ w : R, if a.degree ≤ p ^ f then
-      (Nat.multinomial univ a : R) * w = (p : R) ^ (Fintype.card σ * f) else w = 0 := by
-    split_ifs with ha
-    · rw [Finsupp.degree_eq_sum] at ha
-      have hlog := (Nat.log_mono_right ha).trans_eq (Nat.log_pow hp.one_lt f)
-      exact hp.exists_multinomial_mul_eq_prime_pow hpR univ a (Nat.mul_le_mul (Nat.sub_le _ _) hlog)
-    · exact ⟨0, rfl⟩
-  choose w hw using hw
-  refine ⟨w, hw, monomialDiagonalPairing_linearSubst
+  have hw (a : σ →₀ ℕ) : ∃ w : R,
+      (a.degree ≤ p ^ f → (Nat.multinomial univ a : R) * w = (p : R) ^ (Fintype.card σ * f)) ∧
+      (p ^ f < a.degree → w = 0) := by
+    by_cases ha : a.degree ≤ p ^ f
+    · have hlog := (Nat.log_mono_right (Finsupp.degree_eq_sum a ▸ ha)).trans_eq
+        (Nat.log_pow hp.one_lt f)
+      obtain ⟨w, hw⟩ := hp.exists_multinomial_mul_eq_prime_pow hpR univ a
+        (Nat.mul_le_mul (Nat.sub_le _ _) hlog)
+      exact ⟨w, fun _ ↦ hw, fun h ↦ (h.not_ge ha).elim⟩
+    · exact ⟨0, fun h ↦ (ha h).elim, fun _ ↦ rfl⟩
+  choose w hnorm hzero using hw
+  refine ⟨w, hnorm, hzero, monomialDiagonalPairing_linearSubst
     (C := fun n ↦ if n ≤ p ^ f then (p : R) ^ (Fintype.card σ * f) else 0) ?_⟩
   intro a
-  have h := hw a
-  split_ifs at h ⊢
-  · exact h
-  · rw [h, mul_zero]
+  split_ifs with ha
+  · exact hnorm a ha
+  · rw [hzero a (lt_of_not_ge ha), mul_zero]
