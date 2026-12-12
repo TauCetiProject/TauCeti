@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.Bounds
 public import TauCeti.Analysis.Calculus.ContDiff.Pi
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -15,7 +14,7 @@ public import TauCeti.Geometry.Manifold.Instances.CircleFamily.Torus.Rescale
 public import TauCeti.Geometry.Manifold.Instances.CircleFamily.Torus
 
 /-!
-# Uniform derivative estimates for the normalized lifts and rescalings of families of tori
+# Uniform derivative estimates for normalized lifts and rescalings of families of circles and tori
 
 Let `p : E → ℝ_{>0}` be a positive period function on a real normed space `E`, and let
 `TauCeti.CircleFamily.Pullback p` be the family of the circles `AddCircle (p b)` over `E`. Its real
@@ -74,7 +73,7 @@ For two families of periods `p` and `q`, the fiberwise rescaling read on real re
 multiplication, by the ratios `q i / p i`. If `ε ≤ p i b`, `‖D^j p_i b‖ ≤ C` for `1 ≤ j ≤ k` and
 `‖D^j q_i b‖ ≤ C` for `j ≤ k`, then every derivative of order at most `k` of `q i / p i` is
 bounded at `b` by `2^k (k!)^2 C^(k+1) / ε^(k+1)`
-(`TauCeti.norm_iteratedFDeriv_period_div_period_le`), so that for `‖t‖ ≤ Θ`
+(`TauCeti.norm_iteratedFDeriv_div_le`), so that for `‖t‖ ≤ Θ`
 `‖D^k R (b, t)‖ ≤ (Θ + k) 2^k (k!)^2 C^(k+1) / ε^(k+1)`
 (`TauCeti.TorusFamily.norm_iteratedFDeriv_realRescale_le`). The inverse of the rescaling from `p`
 to `q` is the rescaling from `q` to `p`, so this bound with `p` and `q` exchanged bounds the
@@ -122,32 +121,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ∞ω}
 private theorem contDiff_coe_period {p : E → PositivePeriod} (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n p) :
     ContDiff ℝ n (fun x ↦ (p x : ℝ)) :=
   contMDiff_iff_contDiff.mp (contMDiff_subtypeVal.comp hp)
-
-/-- **Uniform derivative bounds for a ratio of periods.** Let `p` and `q` be `C^n` positive period
-functions and `j ≤ k ≤ n`. At a point `b` with `ε ≤ p b` for some `0 < ε ≤ 1`,
-`‖D^i p b‖ ≤ C` for `1 ≤ i ≤ k` and `‖D^i q b‖ ≤ C` for `i ≤ k`, with `1 ≤ C`, the `j`-th iterated
-derivative of `x ↦ q x / p x` has norm at most `2^k (k!)^2 C^(k+1) / ε^(k+1)`. The case `i = 0` of
-the hypothesis on `q` is the upper bound `q b ≤ C`. -/
-theorem norm_iteratedFDeriv_period_div_period_le {p q : E → PositivePeriod}
-    (hp : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n p) (hq : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) n q) {j k : ℕ} (hjk : j ≤ k)
-    (hkn : k ≤ n) {b : E} {ε C : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) (hpb : ε ≤ p b) (hC : 1 ≤ C)
-    (hpD : ∀ i, 1 ≤ i → i ≤ k → ‖iteratedFDeriv ℝ i (fun x ↦ (p x : ℝ)) b‖ ≤ C)
-    (hqD : ∀ i, i ≤ k → ‖iteratedFDeriv ℝ i (fun x ↦ (q x : ℝ)) b‖ ≤ C) :
-    ‖iteratedFDeriv ℝ j (fun x ↦ (q x : ℝ) / p x) b‖ ≤
-      2 ^ k * (k ! : ℝ) ^ 2 * C ^ (k + 1) / ε ^ (k + 1) := by
-  have hP : ContDiff ℝ k (fun x ↦ (p x : ℝ)) := (contDiff_coe_period hp).of_le hkn
-  have hfun : (fun x ↦ (q x : ℝ) / p x) = fun x ↦ (p x : ℝ)⁻¹ • (q x : ℝ) := by
-    funext x
-    rw [smul_eq_mul, div_eq_inv_mul]
-  rw [hfun]
-  -- The Leibniz rule, with the bound `(k!)^2 C^k / ε^(k+1)` on every derivative of order at most
-  -- `k` of `p⁻¹` and the bound `C` on those of `q`.
-  refine (norm_iteratedFDeriv_smul_le_of_uniform_bounds isOpen_univ (Set.mem_univ b)
-    (hP.inv fun x ↦ (p x).property.ne').contDiffOn ((contDiff_coe_period hq).of_le hkn).contDiffOn
-    (fun i hi ↦ (norm_iteratedFDeriv_inv_comp_le (hP.of_le (by exact_mod_cast hi)) hε hε₁
-      (hpb.trans (Real.le_norm_self _)) hC fun l hl₁ hl ↦ hpD l hl₁ (hl.trans hi)).trans
-        (factorial_sq_mul_pow_div_pow_le_of_le hi hε hε₁ hC)) hqD j hjk).trans_eq ?_
-  ring
 
 namespace CircleFamily.Pullback
 
@@ -379,7 +352,8 @@ theorem norm_iteratedFDeriv_realRescale_le (q : ι → E → PositivePeriod)
   exact norm_iteratedFDeriv_fst_prodMk_snd_mul_comp_fst_le_of_le (contDiff_pi.2 hgi) hk hz hC'
     fun j hj ↦ norm_iteratedFDeriv_pi_le (zero_le_one.trans hC')
       (fun i ↦ (hgi i).contDiffAt.of_le (by exact_mod_cast hj))
-      fun i ↦ norm_iteratedFDeriv_period_div_period_le (hp i) (hq i) hj hkn hε hε₁ (hpz i) hC
+      fun i ↦ norm_iteratedFDeriv_div_le ((contDiff_coe_period (hp i)).of_le hkn)
+        ((contDiff_coe_period (hq i)).of_le hkn) hj hε hε₁ ((hpz i).trans (Real.le_norm_self _)) hC
         (hpD i) (hqD i)
 
 section BaseChange
