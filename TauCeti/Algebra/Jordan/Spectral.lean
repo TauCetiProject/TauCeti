@@ -1,0 +1,266 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Jordan.PowerAssoc
+public import TauCeti.Algebra.Polynomial.Smeval.Spectral
+import TauCeti.Algebra.BigOperators.Finset.Filter
+
+/-!
+# Spectral resolution of one element
+
+A complete system consists of nonzero pairwise orthogonal idempotents summing to the unit.
+Unlike Mathlib's `CompleteOrthogonalIdempotents`, `TauCeti.Jordan.IsCompleteSystem` makes
+sense without associative multiplication and excludes zero members. The index type may be
+empty, as it must be in the zero algebra.
+
+A linear combination of a complete system admits a polynomial calculus. Recursive powers
+act on the coefficients separately, so Lagrange interpolation recovers the idempotents
+when the coefficients are distinct. This gives uniqueness without any Jordan identity.
+
+In a finite-dimensional formally real Jordan algebra over a real closed field, the minimal
+polynomial splits and is squarefree. Evaluating the Lagrange basis at the element constructs
+its complete system (`spectralResolution`). The powers used in `Polynomial.smeval` are
+`npowRec` throughout the complete system API. They require no global power instance.
+
+The polynomial recovery formula is the nonassociative counterpart of
+`CompleteOrthogonalIdempotents.aeval_lagrangeBasis_sum_smul`.
+
+## References
+
+* Faraut and Korányi, *Analysis on Symmetric Cones*, Theorem III.1.1.
+-/
+
+public section
+
+open Polynomial
+
+namespace TauCeti.Jordan
+
+variable {ι κ J : Type*} [Fintype ι] [Fintype κ] [NonAssocSemiring J]
+
+/-- A complete system of nonzero orthogonal idempotents. Idempotence follows from the
+other laws by multiplication with the sum of the family. -/
+structure IsCompleteSystem (p : ι → J) : Prop where
+  /-- Every member is nonzero. -/
+  nonzero : ∀ i, p i ≠ 0
+  /-- Products at distinct indices vanish. -/
+  orthogonal : Pairwise fun i j ↦ p i * p j = 0
+  /-- The family sums to the unit. -/
+  sum_eq_one : ∑ i, p i = 1
+
+namespace IsCompleteSystem
+
+variable {p : ι → J}
+
+/-- Each member of a complete system is idempotent. -/
+theorem idempotent (hp : IsCompleteSystem p) (i : ι) : IsIdempotentElem (p i) := by
+  have h := congrArg (p i * ·) hp.sum_eq_one
+  rwa [Finset.mul_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)
+    (fun _ _ hji ↦ hp.orthogonal hji.symm), mul_one] at h
+
+/-- Reindexing along an equivalence preserves and reflects completeness. -/
+@[simp]
+theorem comp_equiv_iff (e : κ ≃ ι) : IsCompleteSystem (p ∘ e) ↔ IsCompleteSystem p := by
+  constructor
+  · intro hp
+    exact ⟨fun i ↦ by simpa using hp.nonzero (e.symm i),
+      fun i j h ↦ by simpa using hp.orthogonal (e.symm.injective.ne h),
+      (Equiv.sum_comp e p).symm.trans hp.sum_eq_one⟩
+  · exact fun hp ↦ ⟨fun i ↦ hp.nonzero (e i), fun _ _ h ↦ hp.orthogonal (e.injective.ne h),
+      (Equiv.sum_comp e p).trans hp.sum_eq_one⟩
+
+section Map
+
+variable {J' F : Type*} [NonAssocSemiring J'] [FunLike F J J'] [NonUnitalRingHomClass F J J']
+  (f : F) [DecidablePred fun i ↦ f (p i) ≠ 0]
+
+/-- A unital multiplicative additive map sends a complete system to a complete system after
+discarding the zero images. -/
+theorem map (hp : IsCompleteSystem p) (h1 : f 1 = 1) :
+    IsCompleteSystem (fun i : {i // f (p i) ≠ 0} ↦ f (p i)) where
+  nonzero i := i.property
+  orthogonal i j h := by simp only [← map_mul, hp.orthogonal (Subtype.coe_ne_coe.mpr h), map_zero]
+  sum_eq_one := by
+    rw [Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun i _ ↦ Finset.mem_univ i)
+      (fun i ↦ f (p i)) (by simp), ← map_sum, hp.sum_eq_one, h1]
+
+/-- A unital Jordan homomorphism carries a spectral resolution to a spectral resolution
+of the image, retaining exactly the coefficients whose idempotents survive. -/
+theorem map_spectralResolution {R : Type*} [Semiring R] [Module R J] [Module R J']
+    [MulActionHomClass F R J J'] (hp : IsCompleteSystem p) (h1 : f 1 = 1)
+    {a : ι → R} (ha : Function.Injective a) :
+    IsCompleteSystem (fun i : {i // f (p i) ≠ 0} ↦ f (p i)) ∧
+      Function.Injective (fun i : {i // f (p i) ≠ 0} ↦ a i) ∧
+      f (∑ i, a i • p i) = ∑ i : {i // f (p i) ≠ 0}, a i • f (p i) := by
+  refine ⟨hp.map f h1, ha.comp Subtype.val_injective, ?_⟩
+  simp only [map_sum, map_smul]
+  exact (Finset.sum_subtype_eq_sum_of_mem Finset.univ (fun i _ ↦ Finset.mem_univ i)
+    (fun i ↦ a i • f (p i)) fun i _ h ↦ by simp [not_ne_iff.mp h]).symm
+
+end Map
+
+section Evaluation
+
+variable {R : Type*} [Semiring R] [Module R J] [SMulCommClass R J J] [IsScalarTower R J J]
+
+/-- Powers of a linear combination in a complete system are computed coefficientwise. -/
+theorem npowRec_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (n : ℕ) :
+    npowRec n (∑ i, a i • p i) = ∑ i, a i ^ n • p i := by
+  induction n with
+  | zero => simp [npowRec, hp.sum_eq_one]
+  | succ n ih =>
+    rw [npowRec, ih, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Finset.mul_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
+    · rw [smul_mul_assoc, mul_smul_comm, (hp.idempotent i).eq, smul_smul, pow_succ]
+    · intro j _ hji
+      rw [smul_mul_assoc, mul_smul_comm, hp.orthogonal hji.symm, smul_zero, smul_zero]
+
+/-- Evaluating a polynomial with the recursive powers amounts to evaluating it separately
+on each coefficient. Repeated coefficients are allowed. -/
+theorem smeval_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (g : R[X]) :
+    let _ : Pow J ℕ := ⟨fun x n ↦ npowRec n x⟩
+    g.smeval (∑ i, a i • p i) = ∑ i, g.eval (a i) • p i := by
+  induction g using Polynomial.induction_on' with
+  | add g h hg hh =>
+    simp only [smeval_add, hg, hh, eval_add, add_smul, Finset.sum_add_distrib]
+  | monomial n r =>
+    simp only [smeval_monomial, eval_monomial, mul_smul, ← Finset.smul_sum]
+    exact congrArg (r • ·) (hp.npowRec_sum_smul a n)
+
+end Evaluation
+
+variable {K : Type*} [Field K] [Module K J] [SMulCommClass K J J] [IsScalarTower K J J]
+  {a : ι → K} {b : κ → K} {q : κ → J}
+
+/-- The Lagrange polynomial at a scalar recovers the sum of all members with that
+coefficient. The interpolation set may contain extra nodes. -/
+theorem smeval_lagrangeBasis_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
+    {s : Finset K} (hs : ∀ i, a i ∈ s) (t : K) :
+    let _ : Pow J ℕ := ⟨fun x n ↦ npowRec n x⟩
+    (Lagrange.basis s id t).smeval (∑ i, a i • p i) = ∑ i with a i = t, p i := by
+  simp only [hp.smeval_sum_smul, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  split_ifs with h
+  · subst t
+    simpa using congrArg (· • p i) (Lagrange.eval_basis_self (v := id) (Set.injOn_id _) (hs i))
+  · simpa using congrArg (· • p i) (Lagrange.eval_basis_of_ne (v := id) (Ne.symm h) (hs i))
+
+/-- Grouping by equal coefficients gives the same idempotents in any two decompositions
+of the same element. -/
+theorem sum_filter_eq_of_sum_smul_eq_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
+    (hq : IsCompleteSystem q) (h : ∑ i, a i • p i = ∑ j, b j • q j) (t : K) :
+    ∑ i with a i = t, p i = ∑ j with b j = t, q j := by
+  let s := Finset.univ.image a ∪ Finset.univ.image b
+  have ha : ∀ i, a i ∈ s := fun i ↦ Finset.mem_union_left _ (Finset.mem_image_of_mem a (by simp))
+  have hb : ∀ j, b j ∈ s := fun j ↦ Finset.mem_union_right _ (Finset.mem_image_of_mem b (by simp))
+  rw [← hp.smeval_lagrangeBasis_sum_smul ha t, ← hq.smeval_lagrangeBasis_sum_smul hb t, h]
+
+/-- Each spectral idempotent belongs to the span of the powers of the element. -/
+theorem mem_span_range_npowRec (hp : IsCompleteSystem p) (ha : Function.Injective a) (i : ι) :
+    p i ∈ Submodule.span K (Set.range fun n ↦ npowRec n (∑ j, a j • p j)) := by
+  classical
+  have hs : ∀ j, a j ∈ Finset.univ.image a := fun j ↦ Finset.mem_image_of_mem a (Finset.mem_univ j)
+  have h := hp.smeval_lagrangeBasis_sum_smul hs (a i)
+  simp only [ha.eq_iff, Finset.sum_filter, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
+  rw [← h, smeval_eq_sum]
+  exact Submodule.sum_mem _ fun n _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩)
+
+private theorem exists_matching_index (hp : IsCompleteSystem p) (hq : IsCompleteSystem q)
+    (ha : Function.Injective a) (h : ∑ i, a i • p i = ∑ j, b j • q j) (i : ι) :
+    ∃ j, a i = b j := by
+  classical
+  by_contra! hn
+  apply hp.nonzero i
+  simpa [Finset.sum_filter, ha.eq_iff, fun j ↦ (hn j).symm] using
+    hp.sum_filter_eq_of_sum_smul_eq_sum_smul hq h (a i)
+
+end IsCompleteSystem
+
+/-- **Uniqueness of the spectral resolution.** Two complete systems with distinct
+coefficients representing the same element coincide up to reindexing. -/
+theorem spectralResolution_unique {K : Type*} [Field K] [Module K J] [SMulCommClass K J J]
+    [IsScalarTower K J J] {p : ι → J} {q : κ → J} {a : ι → K} {b : κ → K}
+    (hp : IsCompleteSystem p) (hq : IsCompleteSystem q)
+    (ha : Function.Injective a) (hb : Function.Injective b)
+    (h : ∑ i, a i • p i = ∑ j, b j • q j) :
+    ∃ σ : ι ≃ κ, ∀ i, a i = b (σ i) ∧ p i = q (σ i) := by
+  classical
+  choose σ hσ using hp.exists_matching_index hq ha h
+  have hinj : Function.Injective σ := fun i j hij ↦ ha (by rw [hσ i, hσ j, hij])
+  have hsurj : Function.Surjective σ := by
+    intro j
+    obtain ⟨i, hi⟩ := hq.exists_matching_index hp hb h.symm j
+    exact ⟨i, hb ((hσ i).symm.trans hi.symm)⟩
+  have hbij : Function.Bijective σ := ⟨hinj, hsurj⟩
+  refine ⟨Equiv.ofBijective σ hbij, fun i ↦ ⟨hσ i, ?_⟩⟩
+  have he := hp.sum_filter_eq_of_sum_smul_eq_sum_smul hq h (a i)
+  simp only [ha.eq_iff, Finset.sum_filter, Finset.sum_ite_eq', Finset.mem_univ, ite_true] at he
+  simp only [Equiv.coe_ofBijective]
+  simpa [hσ i, hb.eq_iff] using he
+
+section Interpolation
+
+open TauCeti.NatPowAssoc
+
+variable {K : Type*} [Field K] [DecidableEq K] [Module K J] [SMulCommClass K J J]
+  [IsScalarTower K J J] [Pow J ℕ] [NatPowAssoc J] (x : J)
+  (hs : (NatPowAssoc.minpoly K x).Splits) (hq : Squarefree (NatPowAssoc.minpoly K x))
+
+include hs hq
+
+/-- The spectral idempotents obtained from the Lagrange basis at the roots of a split
+squarefree minimal polynomial form a complete system. -/
+theorem isCompleteSystem_smevalRingHom_lagrangeBasis :
+    IsCompleteSystem (fun t : (NatPowAssoc.minpoly K x).roots.toFinset ↦
+      smevalRingHom K x (Lagrange.basis (NatPowAssoc.minpoly K x).roots.toFinset id t.val)) where
+  nonzero i hi := by
+    have h := (smevalRingHom_eq_iff x hs hq).mp (hi.trans (map_zero _).symm)
+      i.val (Multiset.mem_toFinset.mp i.property)
+    exact one_ne_zero ((Lagrange.eval_basis_self (v := id) (Set.injOn_id _) i.property).symm.trans
+      (h.trans eval_zero))
+  orthogonal i j hij := by
+    dsimp only
+    rw [← map_mul, ← map_zero (smevalRingHom K x)]
+    apply (smevalRingHom_eq_iff x hs hq).mpr
+    intro t ht
+    have ht' := Multiset.mem_toFinset.mpr ht
+    rw [eval_mul, eval_zero]
+    rcases eq_or_ne i.val t with rfl | h
+    · exact mul_eq_zero_of_right _ (Lagrange.eval_basis_of_ne (v := id)
+        (Subtype.coe_ne_coe.mpr hij.symm) ht')
+    · exact mul_eq_zero_of_left (Lagrange.eval_basis_of_ne (v := id) h ht') _
+  sum_eq_one := by
+    have h := smevalRingHom_eq_sum_lagrangeBasis x hs hq 1
+    rw [← Finset.sum_coe_sort] at h
+    simpa using h.symm
+
+end Interpolation
+
+/-- **Spectral theorem for one element.** In a finite-dimensional formally real Jordan
+algebra over a real closed field, every element is a linear combination of a complete
+system with distinct coefficients. The zero algebra has the empty resolution. -/
+theorem spectralResolution (K : Type*) [Field K] [IsRealClosed K] {A : Type*}
+    [NonAssocCommRing A] [Module K A] [SMulCommClass K A A] [IsScalarTower K A A]
+    [IsCommJordan A] [Module.Finite K A] [IsFormallyReal A] (x : A) :
+    ∃ (n : ℕ) (p : Fin n → A) (a : Fin n → K),
+      IsCompleteSystem p ∧ Function.Injective a ∧ x = ∑ i, a i • p i := by
+  classical
+  let : Pow A ℕ := ⟨fun y n ↦ npowRec n y⟩
+  have : NatPowAssoc A := natPowAssoc (nsmul_right_injective two_ne_zero)
+  have hs := NatPowAssoc.splits_minpoly K x
+  have hq := NatPowAssoc.squarefree_minpoly x (NatPowAssoc.monic_minpoly (K := K) x).ne_zero
+  let s := (NatPowAssoc.minpoly K x).roots.toFinset
+  let e := (Fintype.equivFin s).symm
+  have hp := isCompleteSystem_smevalRingHom_lagrangeBasis x hs hq
+  refine ⟨_, _, fun i ↦ (e i).val, (IsCompleteSystem.comp_equiv_iff e).mpr hp,
+    Subtype.val_injective.comp e.injective, ?_⟩
+  have h := NatPowAssoc.smevalRingHom_eq_sum_lagrangeBasis x hs hq X
+  rw [← Finset.sum_coe_sort, ← Equiv.sum_comp e] at h
+  simpa only [NatPowAssoc.smevalRingHom_X, eval_X, Function.comp_apply] using h
+
+end TauCeti.Jordan
