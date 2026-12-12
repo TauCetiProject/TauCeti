@@ -62,7 +62,9 @@ closure of the inverse image of `Z ∖ V(I)` is in
   `g`, the morphism of blowups `Bl_{I.comap g} X' ⟶ Bl_I X` is a closed immersion;
   `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMap`: for an open immersion `g`
   it is an open immersion, onto the preimage of the image of `g`
-  (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`).
+  (`AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMap`), and similarly
+  `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupMapOfEq` and
+  `AlgebraicGeometry.Scheme.IdealSheafData.opensRange_blowupMapOfEq` for `blowupMapOfEq`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isOpenImmersion_blowupLift`: an open immersion `g`
   along which the centre pulls back to an effective Cartier divisor lifts to an open immersion
   into `Bl_I X`, onto the preimage of the image of `g`
@@ -312,6 +314,22 @@ theorem opensRange_blowupMap [IsOpenImmersion g] :
     ← Scheme.Hom.opensRange_comp_of_isIso (I.blowupBaseChangeHom g)]
   congr 1
   exact (I.blowupBaseChangeHom_snd g).symm
+
+variable {g} in
+/-- For an open immersion `g`, `IdealSheafData.blowupMapOfEq` is an open immersion. -/
+instance isOpenImmersion_blowupMapOfEq [IsOpenImmersion g] {J : X'.IdealSheafData}
+    (h : J = I.comap g) : IsOpenImmersion (I.blowupMapOfEq h) := by
+  rw [blowupMapOfEq]
+  infer_instance
+
+variable {g} in
+/-- For an open immersion `g`, the image of `IdealSheafData.blowupMapOfEq` is the preimage in
+`Bl_I X` of the image of `g`. -/
+theorem opensRange_blowupMapOfEq [IsOpenImmersion g] {J : X'.IdealSheafData}
+    (h : J = I.comap g) :
+    (I.blowupMapOfEq h).opensRange = I.blowupToBase ⁻¹ᵁ g.opensRange := by
+  subst J
+  simp only [blowupMapOfEq_rfl, opensRange_blowupMap]
 
 /-- When the centre pulls back to an effective Cartier divisor along `g`, the blowup of `X'` along
 the inverse image of the centre is `X'` itself, and the lift of `g` to `Bl_I X` is the morphism of

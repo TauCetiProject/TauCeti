@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.UniqueProds.Basic
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.Algebra.MonoidAlgebra.Module
@@ -27,6 +28,10 @@ none of the further theory built on it.
 * `TauCeti.isSMulRegular_one_add_single`: if the monoid algebra `MonoidAlgebra R M` over a
   nontrivial ring has no zero divisors, multiplication by `1 + single g r` is injective for
   `g ≠ 1`.
+* `TauCeti.MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds` and
+  `TauCeti.AddMonoidAlgebra.isSMulRegular_one_add_single_of_uniqueSums`: over any ring `R` in a
+  monoid with unique products (resp. additive monoid with unique sums), `1 + single g r` is
+  left-regular whenever `g ≠ 1` (resp. `g ≠ 0`) and `r` is left-regular in `R`.
 * `TauCeti.eq_one_of_isOfFinOrder_of_noZeroDivisors`: if `MonoidAlgebra R M` over a nontrivial
   ring has no zero divisors, `1` is the only element of finite order of `M`.
 * `TauCeti.one_add_single_ne_zero`: over a nontrivial semiring, `1 + single g r` is nonzero for
@@ -164,6 +169,56 @@ theorem isSMulRegular_one_add_single {M : Type*} [Monoid M] [Nontrivial R]
     [NoZeroDivisors (MonoidAlgebra R M)] {g : M} (hg : g ≠ 1) (r : R) :
     IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) :=
   (IsRegular.of_ne_zero' (one_add_single_ne_zero hg r)).left.isSMulRegular
+
+/-- In the monoid algebra of a monoid with unique products over a ring `R`, `1 + single g r` is
+left-regular whenever `g ≠ 1` and `r` is left-regular in `R`. -/
+@[to_additive (dont_translate := R)
+  _root_.TauCeti.AddMonoidAlgebra.isSMulRegular_one_add_single_of_uniqueSums
+/-- In the additive monoid algebra of an additive monoid with unique sums over a ring `R`,
+`1 + single g r` is left-regular whenever `g ≠ 0` and `r` is left-regular in `R`. -/]
+theorem MonoidAlgebra.isSMulRegular_one_add_single_of_uniqueProds {M : Type*} [Monoid M]
+    [UniqueProds M] {g : M} (hg : g ≠ 1) {r : R} (hr : IsLeftRegular r) :
+    IsSMulRegular (MonoidAlgebra R M) (1 + MonoidAlgebra.single g r) := by
+  intro f g' hfg
+  rw [← sub_eq_zero]
+  set d : MonoidAlgebra R M := f - g'
+  have hd0 : (1 + MonoidAlgebra.single g r) * d = 0 := by
+    simpa [d, mul_sub, sub_eq_zero] using hfg
+  by_contra hd
+  classical
+  let A : Finset M := {1, g}
+  obtain ⟨a, haA, b, hb, hu⟩ := UniqueProds.uniqueMul_of_nonempty
+    (A := A) (B := d.coeff.support) ⟨1, by simp [A]⟩
+    (Finsupp.support_nonempty_iff.mpr (mt MonoidAlgebra.coeff_eq_zero.mp hd))
+  have hcoeff : ((1 + MonoidAlgebra.single g r) * d).coeff (a * b) = 0 := by rw [hd0]; rfl
+  rw [add_mul, one_mul, MonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply] at hcoeff
+  rcases (by simpa [A] using haA : a = 1 ∨ a = g) with ha1 | hag
+  · rw [ha1, one_mul] at hcoeff
+    rw [ha1] at hu
+    have hmul : (MonoidAlgebra.single g r * d).coeff b = 0 := by
+      rw [MonoidAlgebra.coeff_mul, MonoidAlgebra.coeff_single,
+        Finsupp.sum_single_index (by simp), Finsupp.sum, Finset.sum_eq_zero]
+      intro b' hb'
+      have hne : g * b' ≠ b := fun h ↦
+        hg (hu (by simp [A]) hb' (h.trans (one_mul b).symm)).1
+      simp [hne]
+    rw [hmul, add_zero] at hcoeff
+    exact Finsupp.mem_support_iff.mp hb hcoeff
+  · rw [hag] at hcoeff hu
+    have hd0' : d.coeff (g * b) = 0 := by
+      by_contra hc
+      exact hg (hu (by simp [A]) (Finsupp.mem_support_iff.mpr hc) (one_mul _)).1.symm
+    have hmul : (MonoidAlgebra.single g r * d).coeff (g * b) = r * d.coeff b := by
+      rw [MonoidAlgebra.coeff_mul, MonoidAlgebra.coeff_single,
+        Finsupp.sum_single_index (by simp), Finsupp.sum, Finset.sum_eq_single b]
+      · simp
+      · intro b' hb' hne
+        have hmul_ne : g * b' ≠ g * b := fun h ↦ hne (hu (by simp [A]) hb' h).2
+        simp [hmul_ne]
+      · intro hb'
+        exact (hb' hb).elim
+    rw [hd0', zero_add, hmul] at hcoeff
+    exact Finsupp.mem_support_iff.mp hb (hr (hcoeff.trans (mul_zero r).symm))
 
 variable (R) in
 /-- **Torsion gives zero divisors.** If the monoid algebra `MonoidAlgebra R M` over a nontrivial
