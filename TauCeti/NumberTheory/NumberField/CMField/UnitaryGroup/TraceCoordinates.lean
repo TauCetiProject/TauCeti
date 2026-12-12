@@ -30,7 +30,9 @@ At each infinite place the Hermitian pairing is bounded by the lengths of the ar
 coordinates (`TauCeti.FramedHermitianSpace.infinitePlace_gram_le`). Lattice vectors of bounded
 length therefore have integral pairings bounded at every infinite place, so matrices `Y* J Y` whose
 columns are such vectors take finitely many values
-(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`).
+(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`), and lattice vectors whose lengths
+have product below `1` are orthogonal
+(`TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_vectorLength_mul_lt_one`).
 
 The trace coordinates of a rational basis form a real basis, so the image
 of a full rational lattice is a discrete `ℤ`-lattice spanning the Euclidean space, whose real
@@ -40,6 +42,12 @@ The trace normalization is the one used in `New.Space.exists_norm_sub_archCoords
 `New.Space.exists_short_basis_stdSpace` in
 `grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
+`TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_vectorLength_mul_lt_one` is ported from
+`New.Space.form_eq_zero_of_norm_mul_lt_one` in
+`src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of leanprover-community/riemann-hypothesis
+at `bc0e48a9c6`
+(https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
+lsernau/grh-lean).
 -/
 
 public section
@@ -82,6 +90,27 @@ theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
       ≤ ‖V.archCoordsAt w x‖ * ‖PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)‖ :=
         norm_inner_le_norm _ _
     _ = ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by rw [LinearIsometryEquiv.norm_map]
+
+/-- **Short lattice vectors are orthogonal.** If `y` and `y'` lie in the lattice of `V` and the
+product of their lengths is less than `1`, their hermitian pairing `h_J(y', y)` is `0`. -/
+theorem gramForm_eq_zero_of_vectorLength_mul_lt_one {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    {y y' : ι → E} (hy : y ∈ V.lattice) (hy' : y' ∈ V.lattice)
+    (h : V.vectorLength y' * V.vectorLength y < 1) :
+    V.gramForm y' y = 0 := by
+  rw [gramForm_apply]
+  -- The pairing is an algebraic integer `a`; the coercion `(a : E)` is the pairing itself.
+  let a : 𝓞 E := ⟨_, V.isIntegral_star_dotProduct_gram_mulVec hy hy'⟩
+  have hlt (w : InfinitePlace E) : w (a : E) < 1 :=
+    calc w (star y' ⬝ᵥ V.gram *ᵥ y) ≤ ‖V.archCoordsAt w y'‖ * ‖V.archCoordsAt w y‖ :=
+          V.infinitePlace_gram_le w y' y
+      _ ≤ V.vectorLength y' * V.vectorLength y :=
+          mul_le_mul (V.norm_archCoordsAt_le_vectorLength w y')
+            (V.norm_archCoordsAt_le_vectorLength w y) (norm_nonneg _) (V.vectorLength_nonneg y')
+      _ < 1 := h
+  by_contra hne
+  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  have ha : a ≠ 0 := fun ha ↦ hne (congrArg ((↑) : 𝓞 E → E) ha)
+  exact (hlt w).not_ge (InfinitePlace.one_le_of_lt_one ha fun z _ ↦ hlt z)
 
 /-- **Short lattice vectors have finitely many Gram matrices.** For every `r` there is a finite set
 `S` of matrices over `E` that contains `Y* J Y` whenever the columns of `Y` lie in the lattice `Λ_W`

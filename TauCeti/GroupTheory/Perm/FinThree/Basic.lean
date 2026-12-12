@@ -117,7 +117,7 @@ theorem fin_three_conj_cases (g : Equiv.Perm (Fin 3)) :
 `(1 2)`. -/
 theorem isSwap_fin_three_iff (σ : Equiv.Perm (Fin 3)) :
     σ.IsSwap ↔ σ = Equiv.swap 0 1 ∨ σ = Equiv.swap 0 2 ∨ σ = Equiv.swap 1 2 := by
-  rw [← card_support_eq_two]
+  rw [← card_supportFinset_eq_two]
   revert σ
   decide
 

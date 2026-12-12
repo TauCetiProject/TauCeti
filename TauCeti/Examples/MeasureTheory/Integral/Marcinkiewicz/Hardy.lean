@@ -26,8 +26,8 @@ and on the power `t ↦ t ^ (-1 / p)`, which lies in weak `Lᵖ` but not in `L�
   `L^∞` with constant `1` (`hardyAverage_ae_le_eLpNormEssSup`). So `A = B = 1`, and the weak bound
   reads `‖hardyAverage f‖_{p, ∞} ≤ p' ‖f‖_{p, ∞}` (`eLorentzNorm_hardyAverage_le`).
 * The power `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge `1` (`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`)
-  and infinite `Lᵖ` norm (`not_memLp_rpow_neg_inv`), so the strong form of the theorem does not
-  apply to it, while the weak form does (`memLorentz_rpow_neg_inv`).
+  and infinite `Lᵖ` norm (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), so the strong form of the theorem does not
+  apply to it, while the weak form does (`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`).
 * `hardyAverage` maps it to `p'` times itself (`hardyAverage_rpow_neg_inv`), so its image has weak
   gauge exactly `p'` (`eLorentzNorm_hardyAverage_rpow_neg_inv`), and `p'` is the least constant
   in the weak bound for `hardyAverage` (`isLeast_eLorentzNorm_hardyAverage_le`).
@@ -168,24 +168,6 @@ theorem hardyAverage_rpow_neg_inv (hp : 1 < p) {x : ℝ} (hx : 0 < x) :
   rw [hp1]
   field_simp
 
-/-- The power `t ↦ t ^ (-1 / p)` lies in weak `Lᵖ(0, ∞)` for `1 < p < ∞`. -/
-theorem memLorentz_rpow_neg_inv (hp : 1 < p) :
-    MemLorentz (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) ∞ (volume.restrict (Ioi 0)) := by
-  have hp0 : 0 < p := one_pos.trans hp
-  have h := eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] at h
-  rw [memLorentz_iff, h]
-  exact ENNReal.one_lt_top
-
-/-- The power `t ↦ t ^ (-1 / p)` does not lie in `Lᵖ(0, ∞)` for `1 < p < ∞`: the strong form of
-the Marcinkiewicz theorem does not apply to it. -/
-theorem not_memLp_rpow_neg_inv (hp : 1 < p) :
-    ¬MemLp (fun t : ℝ => t ^ (-p⁻¹)) (ENNReal.ofReal p) (volume.restrict (Ioi 0)) := by
-  have hp0 : 0 < p := one_pos.trans hp
-  have h := eLpNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] at h
-  exact fun hf => hf.eLpNorm_ne_top h
-
 /-- **The Hardy average of `t ↦ t ^ (-1 / p)` has weak `Lᵖ` gauge exactly `p'`**, while the power
 itself has weak gauge `1`: the weak Marcinkiewicz bound `eLorentzNorm_hardyAverage_le` is an
 equality for it. -/
@@ -221,7 +203,10 @@ theorem isLeast_eLorentzNorm_hardyAverage_le (hp : 1 < p) :
   have hp0 : 0 < p := one_pos.trans hp
   have h := eLorentzNorm_rpow_neg_inv_Ioi (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top
   rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] at h
-  simpa only [eLorentzNorm_hardyAverage_rpow_neg_inv hp, h, mul_one] using
-    hC _ (memLorentz_rpow_neg_inv hp)
+  have hf := memLorentz_rpow_neg_inv_smul_Ioi (E := ℝ)
+    (ENNReal.ofReal_pos.2 hp0).ne' ENNReal.ofReal_ne_top 1
+  rw [ENNReal.toReal_inv, ENNReal.toReal_ofReal hp0.le] at hf
+  simp only [smul_eq_mul, mul_one] at hf
+  simpa only [eLorentzNorm_hardyAverage_rpow_neg_inv hp, h, mul_one] using hC _ hf
 
 end TauCeti.Examples.MarcinkiewiczHardy

@@ -177,7 +177,7 @@ theorem hilbertNumber_eq_iSup_div (T : E →L[𝕜] F) (n : ℕ) :
   have hA₀ : A ≠ 0 := by rintro rfl; simp at h0
   have hB₀ : B ≠ 0 := by rintro rfl; simp at h0
   -- Dividing by `‖B‖ ‖A‖ ≤ 1` does not decrease the approximation number.
-  have hBA : ‖B‖₊ * ‖A‖₊ ≤ 1 := mul_le_one' (mod_cast hB) (mod_cast hA)
+  have hBA : ‖B‖₊ * ‖A‖₊ ≤ 1 := mul_le_one (mod_cast hB) (mod_cast hA)
   exact (le_div_self (by positivity) (pos_iff_ne_zero.mpr h0) hBA).trans
     (le_ciSup hbdd ⟨(A, B), hA₀, hB₀⟩)
 

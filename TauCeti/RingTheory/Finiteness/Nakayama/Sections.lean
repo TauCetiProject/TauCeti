@@ -67,9 +67,9 @@ theorem pow_card_dvd_of_sections {O S k B J : Type*} [CommRing O] [IsDomain O] [
     -- By Nakayama in tangent form, `ϖ` generates `ker (θ j)` near `o`: some `ρ` with `o ρ ≠ 0`
     -- multiplies `ker (θ j)` into `(ϖ)`.
     set ϖ : S := algebraMap O S (θ j T) - T with hϖ
-    obtain ⟨ρ, hρ, hρo⟩ : ∃ ρ ∈ (Ideal.span {ϖ}).colon (RingHom.ker (θ j)), o ρ ≠ 0 := by
+    obtain ⟨ρ, hρ, hρo⟩ : ∃ ρ ∈ (Ideal.span {ϖ}).colon (RingHom.ker (θ j : S →+* O)), o ρ ≠ 0 := by
       refine exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType (hθo j)
-        (RingHom.ker_isPrime o) ?_ fun w hw h_ker ↦ hT w hw ?_
+        (RingHom.ker_isPrime (o : S →+* k)) ?_ fun w hw h_ker ↦ hT w hw ?_
       · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker]
         simp [hϖ]
       · have hw_zero : w ϖ = 0 := h_ker (Ideal.mem_span_singleton_self ϖ)

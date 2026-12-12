@@ -34,6 +34,8 @@ maximality of the diagonalizable subgroup.
 
 * `BialgHom.adjointWeightSpace_cocharacter` and `BialgHom.iSup_adjointWeightSpace_cocharacter`:
   the `λ`-weight spaces and their sums in terms of the `D(X)`-weight spaces.
+* `BialgHom.adjointWeightSpace_cocharacter_eq_bot_iff`: a nonzero integer `n` is not a `λ`-weight
+  exactly when no nontrivial adjoint weight `χ` of `D(X)` has `⟨χ, ψ⟩ = n`.
 * `BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule`,
   `BialgHom.lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_toSubmodule` and
   `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule`: the Lie algebras of
@@ -92,6 +94,21 @@ theorem adjointWeightSpace_cocharacter (ψ : X →* Multiplicative ℤ) (n : ℤ
   refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
   rw [Set.mem_preimage, Set.mem_singleton_iff, DiagonalizableGroup.pairing_def]
   exact ⟨fun h ↦ by rw [h, toAdd_ofAdd], fun h ↦ by rw [← h, ofAdd_toAdd]⟩
+
+/-- For `n ≠ 0`, the cocharacter of `ψ` has no adjoint weight `n` exactly when no nontrivial
+adjoint weight `χ` of `D(X)` has `⟨χ, ψ⟩ = n`. -/
+theorem adjointWeightSpace_cocharacter_eq_bot_iff (ψ : X →* Multiplicative ℤ) {n : ℤ}
+    (hn : n ≠ 0) :
+    Derivation.adjointWeightSpace
+        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ))
+        (Multiplicative.ofAdd n) = ⊥ ↔
+      ∀ χ ∈ Derivation.nontrivialAdjointWeights π, DiagonalizableGroup.pairing χ ψ ≠ n := by
+  rw [adjointWeightSpace_cocharacter, iSup₂_eq_bot]
+  refine ⟨fun h χ hχ hpair ↦ (Derivation.mem_nontrivialAdjointWeights.mp hχ).2 (h χ hpair),
+    fun h χ hpair ↦ by_contra fun hne ↦
+      h χ (Derivation.mem_nontrivialAdjointWeights.mpr ⟨?_, hne⟩) hpair⟩
+  rintro rfl
+  exact hn (by rw [← hpair, DiagonalizableGroup.pairing_one_left])
 
 /-- The sum of the adjoint weight spaces of the cocharacter of `ψ` over the weights satisfying
 `p` is the sum of the `D(X)`-weight spaces of the characters `χ` with `p ⟨χ, ψ⟩`. -/

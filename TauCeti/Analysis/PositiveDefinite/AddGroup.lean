@@ -47,6 +47,8 @@ This instantiation is the predicate in which Bochner's theorem is stated, in
 * `TauCeti.IsPositiveDefiniteSub.add`, `const_mul`, `real_smul`, `mul`, `sum`, `prod`,
   `TauCeti.isPositiveDefiniteSub_const`: closure properties.
 * `TauCeti.IsPositiveDefiniteSub.comp_addMonoidHom`, `comp_smul`, `comp_neg`: pullbacks.
+* `TauCeti.IsPositiveDefiniteSub.comp_addEquiv_iff`: invariance under additive equivalences.
+* `TauCeti.IsPositiveDefiniteSub.mul_comp_fst_snd`: products of functions on the two factors.
 * `TauCeti.IsPositiveDefiniteSub.of_tendsto`: pointwise limits.
 * `TauCeti.IsPositiveDefiniteSub.normalize`: normalization to value `1` at the origin.
 * `TauCeti.IsPositiveDefiniteSub.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub`: the continuity
@@ -330,6 +332,23 @@ theorem comp_addMonoidHom {N : Type*} [AddCommGroup N] (hF : IsPositiveDefiniteS
     (φ : N →+ G) : IsPositiveDefiniteSub fun x => F (φ x) := by
   intro n c v
   simpa [← map_sub] using hF n c fun i => φ (v i)
+
+/-- Positive definiteness is invariant under precomposition with an additive equivalence. -/
+@[simp]
+theorem comp_addEquiv_iff {N : Type*} [AddCommGroup N] (e : N ≃+ G) :
+    IsPositiveDefiniteSub (fun x => F (e x)) ↔ IsPositiveDefiniteSub F := by
+  refine ⟨fun h => ?_, fun h => h.comp_addMonoidHom e.toAddMonoidHom⟩
+  simpa only [AddEquiv.coe_toAddMonoidHom, e.apply_symm_apply] using
+    h.comp_addMonoidHom e.symm.toAddMonoidHom
+
+/-- The product of positive definite functions on the two factors is positive definite on
+their product group. -/
+theorem mul_comp_fst_snd {N : Type*} [AddCommGroup N] {H : N → ℂ}
+    (hF : IsPositiveDefiniteSub F) (hH : IsPositiveDefiniteSub H) :
+    IsPositiveDefiniteSub (fun x : G × N => F x.1 * H x.2) := by
+  simpa only [AddMonoidHom.coe_fst, AddMonoidHom.coe_snd] using
+    (hF.comp_addMonoidHom (AddMonoidHom.fst G N)).mul
+      (hH.comp_addMonoidHom (AddMonoidHom.snd G N))
 
 /-- Positive definiteness is preserved by rescaling the argument. -/
 theorem comp_smul {R : Type*} [DistribSMul R G] (hF : IsPositiveDefiniteSub F) (r : R) :
