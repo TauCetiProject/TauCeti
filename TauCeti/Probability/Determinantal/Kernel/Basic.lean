@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.RCLike
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -25,9 +26,12 @@ the two standing hypotheses on such kernels:
   with compact closure.
 
 Kernels that agree almost everywhere on the diagonal and `μ ⊗ μ`-almost everywhere have the same
-kernel matrices at almost every tuple (`TauCeti.ae_submatrix_eq_of_ae_eq`). The two-point kernel
-matrices of an almost everywhere positive semidefinite kernel are Hermitian with nonnegative
-determinant at almost every pair (`TauCeti.IsAEPSDKernel.ae_re_det_two_point`).
+kernel matrices at almost every tuple (`TauCeti.ae_submatrix_eq_of_ae_eq`). For an almost
+everywhere positive semidefinite kernel, at almost every pair the two-point kernel determinant has
+real part `K x x K y y - ‖K x y‖²` (through real parts on the diagonal), and
+`‖K x y‖² ≤ K x x K y y` (`TauCeti.IsAEPSDKernel.ae_re_det_two_point`). The real part of the
+diagonal `x ↦ K x x` of a jointly measurable kernel is measurable
+(`TauCeti.measurable_re_apply_self`).
 
 ## References
 
@@ -74,10 +78,14 @@ theorem ae_submatrix_eq_of_ae_eq {K K' : S → S → 𝕜} {μ : Measure S} [Sig
   ext i j
   exact hx i j
 
-/-- At `μ ⊗ μ`-almost every pair `(x, y)`, the two-point kernel matrix of an almost everywhere
-positive semidefinite kernel is Hermitian with nonnegative determinant: the two-point
-determinant has real part `K x x K y y - ‖K x y‖²` (through real parts on the diagonal), and
-`‖K x y‖² ≤ K x x K y y`. -/
+/-- The real part of the diagonal `x ↦ K x x` of a jointly measurable kernel is measurable. -/
+theorem measurable_re_apply_self {K : S → S → 𝕜} (hKm : Measurable (Function.uncurry K)) :
+    Measurable fun x ↦ RCLike.re (K x x) :=
+  (hKm.comp measurable_diag).re
+
+/-- For an almost everywhere positive semidefinite kernel, at `μ ⊗ μ`-almost every pair `(x, y)`
+the two-point kernel determinant has real part `K x x K y y - ‖K x y‖²` (through real parts on
+the diagonal), and `‖K x y‖² ≤ K x x K y y`. -/
 theorem IsAEPSDKernel.ae_re_det_two_point {K : S → S → 𝕜} {μ : Measure S} [SigmaFinite μ]
     (hK : IsAEPSDKernel K μ) :
     ∀ᵐ p ∂μ.prod μ,

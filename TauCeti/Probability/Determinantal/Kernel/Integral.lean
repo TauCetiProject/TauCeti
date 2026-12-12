@@ -95,8 +95,7 @@ theorem setLIntegral_ofReal_re_det_le_prod [SigmaFinite μ] (hK : IsAEPSDKernel 
       ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det) ∂(Measure.pi fun _ ↦ μ) ≤
       ∏ i, ∫⁻ x in s i, ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
   have hdiag : Measurable fun x ↦ ENNReal.ofReal (RCLike.re (K x x)) :=
-    (RCLike.continuous_re.measurable.comp
-      (hKm.comp (measurable_id.prodMk measurable_id))).ennreal_ofReal
+    (measurable_re_apply_self hKm).ennreal_ofReal
   rw [Measure.restrict_pi_pi,
     ← lintegral_fintype_prod_eq_prod (fun i ↦ μ.restrict (s i)) fun _ ↦ hdiag]
   have hpsd : ∀ᵐ x ∂(Measure.pi fun i ↦ μ.restrict (s i)),
@@ -122,7 +121,7 @@ theorem toReal_setLIntegral_two_point [SigmaFinite μ] (hK : IsAEPSDKernel K μ)
       (∫ x in B, RCLike.re (K x x) ∂μ) * (∫ y in B', RCLike.re (K y y) ∂μ) -
         ∫ x in B, ∫ y in B', ‖K x y‖ ^ 2 ∂μ ∂μ := by
   have hKm' : Measurable fun p : S × S ↦ K p.1 p.2 := hKm
-  have hdiag : Measurable fun x ↦ K x x := hKm'.comp (measurable_id.prodMk measurable_id)
+  have hdiag : Measurable fun x ↦ K x x := hKm'.comp measurable_diag
   have hF : Measurable fun p : S × S ↦
       RCLike.re (K p.1 p.1 * K p.2 p.2 - K p.1 p.2 * K p.2 p.1) :=
     RCLike.continuous_re.measurable.comp (((hdiag.comp measurable_fst).mul

@@ -165,9 +165,7 @@ theorem variance_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) (hK : IsA
       ∫ x in B, RCLike.re (K x x) ∂μ - ∫ x in B, ∫ y in B, ‖K x y‖ ^ 2 ∂μ ∂μ := by
   have := h.isProbabilityMeasure
   have hL := h.memLp_count_two hK hB hBc hBi
-  have hd : Measurable fun x ↦ RCLike.re (K x x) :=
-    RCLike.continuous_re.measurable.comp
-      (h.measurable_kernel.comp (measurable_id.prodMk measurable_id))
+  have hd : Measurable fun x ↦ RCLike.re (K x x) := measurable_re_apply_self h.measurable_kernel
   have hfin := hL.integrable_sq.lintegral_lt_top
   simp_rw [(N _).ofReal_toNat_count_pow hBc, h.lintegral_count_sq hB hBc] at hfin
   have hsq : ∫ ω, (((N ω).count B).toNat : ℝ) ^ 2 ∂P =

@@ -51,7 +51,7 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
   `∫_B K x x dμ`.
 * `TauCeti.IsDeterminantal.integral_count`: the expected count in real form.
 * `TauCeti.IsDeterminantal.intensity_eq_withDensity`: the intensity measure is `K x x μ(dx)`.
-* `TauCeti.IsDeterminantal.lintegral_lintegral`: the mean of a linear statistic.
+* `TauCeti.IsDeterminantal.lintegral_lintegral_eq_lintegral_mul`: the mean of a linear statistic.
 * `TauCeti.IsDeterminantal.lintegral_factorialCountMoment_le_prod`: domination of the factorial
   count moments by those of the Poisson process with the same intensity.
 * `TauCeti.IsDeterminantal.lintegral_descFactorial_count`: the factorial moments of the count of
@@ -149,9 +149,7 @@ integrals. No integrability is assumed: when the mean is infinite, both sides ar
 theorem integral_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) {B : Set S}
     (hB : MeasurableSet B) (hBc : IsCompact (closure B)) :
     ∫ ω, (((N ω).count B).toNat : ℝ) ∂P = ∫ x in B, RCLike.re (K x x) ∂μ := by
-  have hd : Measurable fun x ↦ RCLike.re (K x x) :=
-    RCLike.continuous_re.measurable.comp
-      (h.measurable_kernel.comp (measurable_id.prodMk measurable_id))
+  have hd : Measurable fun x ↦ RCLike.re (K x x) := measurable_re_apply_self h.measurable_kernel
   rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Nat.cast_nonneg _)
       ((PointMeasure.measurable_comp_toNat_count hB fun n ↦ (n : ℝ)).comp
         h.measurable).aestronglyMeasurable,
@@ -183,13 +181,12 @@ theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
 
 /-- **The mean of a linear statistic** (Campbell's formula): for measurable `f ≥ 0`,
 `𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. -/
-theorem lintegral_lintegral [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+theorem lintegral_lintegral_eq_lintegral_mul [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
     [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {f : S → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, ∫⁻ x, f x ∂(N ω : Measure S) ∂P =
       ∫⁻ x, f x * ENNReal.ofReal (RCLike.re (K x x)) ∂μ := by
   have hd : Measurable fun x ↦ ENNReal.ofReal (RCLike.re (K x x)) :=
-    (RCLike.continuous_re.measurable.comp
-      (h.measurable_kernel.comp (measurable_id.prodMk measurable_id))).ennreal_ofReal
+    (measurable_re_apply_self h.measurable_kernel).ennreal_ofReal
   rw [← Measure.lintegral_intensity (N := fun ω ↦ (N ω : Measure S))
       (PointMeasure.measurable_toMeasure.comp h.measurable).aemeasurable hf.aemeasurable,
     h.intensity_eq_withDensity, lintegral_withDensity_eq_lintegral_mul _ hd hf]
@@ -261,7 +258,7 @@ theorem lintegral_count_mul_count [SigmaFinite μ] (h : IsDeterminantal P N K μ
         ENNReal.ofReal (RCLike.re (K x x * K y y - K x y * K y x)) ∂μ ∂μ := by
   rw [h.lintegral_count_mul_count_eq_setLIntegral hB hBc hB' hB'c hd,
     setLIntegral_ofReal_re_det_fin_two h.measurable_kernel]
-  rfl
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
 
 /-- **Second-order repulsion**: for an almost everywhere positive semidefinite kernel and two
 disjoint bounded windows `B` and `B'`, `𝔼 N(B) N(B') ≤ 𝔼 N(B) 𝔼 N(B')` in `ℝ≥0∞`. When both
