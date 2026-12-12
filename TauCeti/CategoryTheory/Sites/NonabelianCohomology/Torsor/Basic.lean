@@ -197,6 +197,42 @@ lemma map_sdiv {U V : Cᵒᵖ} (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
 
 end Action
 
+section SectionRatio
+
+variable (P : Torsor G) {U V : Cᵒᵖ} {A B : Type*} [Group A] [Group B]
+
+/-- The element sending the section `p` to `q`, expressed in a chosen coefficient group. -/
+noncomputable def sectionRatio (e : A ≃* G.obj.obj U) (p q : P.sheaf.obj.obj U) : A :=
+  e.symm (P.sdiv q p)
+
+/-- A section has identity ratio with itself. -/
+@[simp]
+lemma sectionRatio_self (e : A ≃* G.obj.obj U) (p : P.sheaf.obj.obj U) :
+    P.sectionRatio e p p = 1 := by
+  simp only [sectionRatio, P.sdiv_self, map_one]
+
+/-- Ratios multiply along a chain of three sections. -/
+lemma sectionRatio_mul (e : A ≃* G.obj.obj U) (p q r : P.sheaf.obj.obj U) :
+    P.sectionRatio e q r * P.sectionRatio e p q = P.sectionRatio e p r := by
+  simp only [sectionRatio, ← map_mul, P.sdiv_mul_sdiv_cancel]
+
+/-- Acting by the section ratio carries the first section to the second. -/
+@[simp]
+lemma sectionRatio_smul (e : A ≃* G.obj.obj U) (p q : P.sheaf.obj.obj U) :
+    e (P.sectionRatio e p q) • p = q := by
+  simp only [sectionRatio, MulEquiv.apply_symm_apply, P.sdiv_smul]
+
+/-- Restricting sections maps their ratio along the corresponding coefficient homomorphism. -/
+lemma sectionRatio_map (e : A ≃* G.obj.obj U) (e' : B ≃* G.obj.obj V) (f : U ⟶ V)
+    (m : A →* B) (hm : ∀ a, G.obj.map f (e a) = e' (m a)) (p q : P.sheaf.obj.obj U) :
+    m (P.sectionRatio e p q) =
+      P.sectionRatio e' (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) := by
+  apply e'.injective
+  rw [← hm]
+  simp only [sectionRatio, MulEquiv.apply_symm_apply, P.map_sdiv]
+
+end SectionRatio
+
 /-- A morphism of `G`-torsors: a `G`-equivariant morphism of the underlying sheaves. -/
 @[ext]
 structure Hom (P Q : Torsor G) where
