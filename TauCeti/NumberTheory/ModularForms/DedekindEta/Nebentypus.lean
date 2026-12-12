@@ -425,6 +425,25 @@ theorem etaQuotientChar_apply {N : ℕ} [NeZero N] {r : ℕ → ℤ} {k : ℤ}
   symb_eq_of_intCast_eq hk h24 h24' (Nat.isCoprime_iff_coprime.mpr (ZMod.val_coe_unit_coprime u))
     (by simp [hd])
 
+/-- The character of an eta quotient takes values in every subring of `ℂ`, including the
+image of `ℤ`. Integer exponents of either sign are allowed. -/
+@[simp high]
+theorem etaQuotientChar_mem {N : ℕ} [NeZero N] {r : ℕ → ℤ} {k : ℤ}
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)
+    (h24' : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, ((N / δ : ℕ) : ℤ) * r δ)
+    (R : Subring ℂ) (u : (ZMod N)ˣ) :
+    (etaQuotientChar N r k hk h24 h24' u : ℂ) ∈ R := by
+  have hpow (a n : ℤ) : (kroneckerSym a (u.val.val : ℤ) : ℂ) ^ n ∈ R := by
+    rcases kroneckerSym_trichotomy a u.val.val with h | h | h
+    · rw [h, Int.cast_zero, zero_zpow_eq]
+      split <;> simp
+    · rw [h, Int.cast_one, one_zpow]
+      exact R.one_mem
+    · rw [h, Int.cast_neg, Int.cast_one, neg_one_zpow_eq_ite]
+      split <;> simp
+  rw [etaQuotientChar_apply hk h24 h24' u (d := (u.val.val : ℤ)) (by simp)]
+  exact R.mul_mem (hpow _ _) (R.prod_mem fun _ _ ↦ hpow _ _)
+
 /-- **An eta quotient is `χ`-invariant on `Γ₀(N)`** for its character `χ = etaQuotientChar`. -/
 theorem etaQuotient_mem_functionCharSpace {N : ℕ} [NeZero N] {r : ℕ → ℤ} {k : ℤ}
     (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (h24 : (24 : ℤ) ∣ ∑ δ ∈ N.divisors, (δ : ℤ) * r δ)

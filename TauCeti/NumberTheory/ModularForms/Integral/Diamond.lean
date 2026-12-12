@@ -57,6 +57,8 @@ Hecke operators `Tₚ`.
 
 ## Main results
 
+* `TauCeti.CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace`: each diamond operator
+  scales the full series of a character eigenform at any real width.
 * `TauCeti.CuspForm.mem_diamondIntegral_iff_of_mem_cuspFormCharSpace`: for a form whose ordinary
   coefficients span one, test those coefficients and the values of the character.
 * `TauCeti.CuspForm.diamondOpCusp_mem_diamondIntegral`,
@@ -125,15 +127,31 @@ theorem qExpansion_coeff_mem_of_mem_diamondIntegral {f : CuspForm ((Gamma1 N).ma
     (hf : f ∈ diamondIntegral R N k) (n : ℕ) : (qExpansion 1 f).coeff n ∈ R := by
   simpa using hf 1 n
 
-/-- The coefficient of a diamond translate on a character space is scaled by the
-corresponding character value. -/
-theorem qExpansion_coeff_diamondOpCusp_of_mem_cuspFormCharSpace
+open Filter Topology in
+/-- On a character space, a diamond operator scales the whole `q`-expansion by the
+character value. The width `h` need not be a period, since width one already gives
+the limit at infinity. -/
+theorem qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace
     {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hf : f ∈ cuspFormCharSpace k χ) (d : (ZMod N)ˣ) (n : ℕ) :
-    (qExpansion 1 (diamondOpCusp k d f)).coeff n = (χ d : ℂ) * (qExpansion 1 f).coeff n := by
-  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace _ _ d hf,
-    ← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
-    map_smul, CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul]
+    (hf : f ∈ cuspFormCharSpace k χ) (d : (ZMod N)ˣ) (h : ℝ) :
+    qExpansion h (diamondOpCusp k d f) = (χ d : ℂ) • qExpansion h f := by
+  have hc : ContinuousAt (cuspFunction h f) 0 := by
+    rcases le_or_gt h 0 with hh | hh
+    · exact continuousAt_const.congr
+        (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh f).symm
+    have hlim := ModularFormClass.tendsto_atImInfty f one_pos (one_mem_strictPeriods_Gamma1_map N)
+    have ht : Tendsto (cuspFunction h f) (𝓝[≠] 0) (𝓝 ((qExpansion 1 f).coeff 0)) := by
+      refine ((hlim.comp tendsto_comap_im_ofComplex).comp
+        (Function.Periodic.invQParam_tendsto hh)).congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with q hq
+      exact (UpperHalfPlane.cuspFunction_of_ne_zero (h := h) hq f).symm
+    have h0 : cuspFunction h f 0 = (qExpansion 1 f).coeff 0 :=
+      (Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne h
+        (f ∘ ofComplex)).trans ht.limUnder_eq
+    rwa [continuousAt_iff_punctured_nhds, h0]
+  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace _ _ d hf, FunLike.coe_smul]
+  ext n
+  simp [qExpansion_coeff, cuspFunction_smul hc, mul_left_comm]
 
 /-- Coefficients and character values in `R` suffice for diamond integrality, without
 any normalization of the form. -/
@@ -142,7 +160,7 @@ theorem mem_diamondIntegral_of_mem_cuspFormCharSpace
     (hf : f ∈ cuspFormCharSpace k χ) (hχ : ∀ d, (χ d : ℂ) ∈ R)
     (h : ∀ n, (qExpansion 1 f).coeff n ∈ R) : f ∈ diamondIntegral R N k := by
   refine mem_diamondIntegral_iff.mpr fun d n ↦ ?_
-  rw [qExpansion_coeff_diamondOpCusp_of_mem_cuspFormCharSpace hf]
+  rw [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf, PowerSeries.coeff_smul, smul_eq_mul]
   exact R.mul_mem (hχ d) (h n)
 
 /-- When the ordinary coefficients span one over `R`, a form of character `χ` is diamond
@@ -160,8 +178,9 @@ theorem mem_diamondIntegral_iff_of_mem_cuspFormCharSpace
     induction hz using Submodule.span_induction with
     | mem x hx =>
       obtain ⟨n, rfl⟩ := hx
-      rw [← qExpansion_coeff_diamondOpCusp_of_mem_cuspFormCharSpace hf d]
-      exact mem_diamondIntegral_iff.mp h d n
+      have hd := mem_diamondIntegral_iff.mp h d n
+      rwa [qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace hf, PowerSeries.coeff_smul,
+        smul_eq_mul] at hd
     | zero => simp
     | add x y _ _ hx hy => rw [mul_add]; exact R.add_mem hx hy
     | smul a x _ hx =>

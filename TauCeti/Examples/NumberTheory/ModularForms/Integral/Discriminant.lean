@@ -179,11 +179,7 @@ theorem etaTwentyThree_mem_diamondIntegral :
     dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
   refine CuspForm.mem_diamondIntegral_of_mem_cuspFormCharSpace
     (f := etaTwentyThree) hf ?_ ?_
-  · intro d
-    rw [etaQuotientChar_apply _ _ _ d (d := (d.val.val : ℤ)) (by simp)]
-    simp only [zpow_one]
-    exact Subring.mul_mem _ (intCast_mem _ _)
-      (Subring.prod_mem _ fun i _ ↦ intCast_mem _ _)
+  · exact etaQuotientChar_mem _ _ _ _
   · intro n
     let P := pentagonalSeries ℤ
     refine RingHom.mem_range.mpr ⟨coeff n (X * (P * expand 23 (by decide) P)), ?_⟩
