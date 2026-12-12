@@ -7,18 +7,17 @@ module
 
 public import TauCeti.Statistics.Experiments.Density
 import TauCeti.MeasureTheory.Function.Monovary
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Tactic.FunProp
 
 /-!
 # The Pitman–Koopman–Darmois theorem with monotone sufficient statistics
 
-Suppose a family of σ-finite measures is mutually absolutely continuous with a finite reference
-measure (in particular, a statistical model with a reference probability law).
-For infinitely many sample sizes, suppose there is a single real statistic, common to all
-parameters, through which each sample density factors monotonically. Then the one-observation
-densities form a one-parameter exponential family: they are `C * exp (a * T)` for one measurable
-statistic `T`, with parameter-dependent constants `C > 0` and `a`.
+Suppose a family of σ-finite measures is mutually absolutely continuous with a σ-finite reference
+measure. For infinitely many sample sizes, suppose there is a single real statistic, common to
+all parameters, through which each sample density factors monotonically. Then the
+one-observation densities have exponential form: they are `C * exp (a * T)` for one measurable
+statistic `T`, with parameter-dependent constants `C > 0` and `a`. When the model laws and the
+reference measure are probability measures, this says that the model is a one-parameter
+exponential family.
 
 The common statistic at a given sample size must be independent of the parameter. It may change
 with the sample size, and no measurability assumption on the parameter space is needed. In fact,
@@ -27,9 +26,10 @@ are measurable by the density hypothesis. The set of sample sizes need not conta
 
 We take logarithms of the positive densities, turning product densities into sums. The sums of
 any two log densities vary together almost everywhere, since both densities are nondecreasing
-functions of the same statistic. The functional equation for monovarying sample sums makes all
-log densities affine functions of one nonconstant log density. If every log density is almost
-surely constant, a constant statistic suffices.
+functions of the same statistic. If some log density is not almost everywhere constant, the
+functional equation for monovarying sample sums makes every log density almost everywhere an
+affine function of it. If every log density is almost everywhere constant, a constant statistic
+suffices.
 
 ## References
 
@@ -45,8 +45,26 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X]
 
-private theorem monovary_log_sample_sums {μ P Q : Measure X} [SigmaFinite μ]
-    {f g : X → ℝ}
+/-- A positive density of `P` gives a positive density of the sample law, whose logarithm is the
+sum of the log densities of the observations. -/
+private theorem HasDensity.ae_pos_and_sum_log_eq {μ P : Measure X} [SigmaFinite μ]
+    {f : X → ℝ} (hf : HasDensity P μ f) (hfpos : ∀ᵐ x ∂μ, 0 < f x) {n : ℕ}
+    {F : (Fin n → X) → ℝ}
+    (hPF : HasDensity (Measure.pi fun _ : Fin n ↦ P) (Measure.pi fun _ : Fin n ↦ μ) F) :
+    ∀ᵐ x ∂Measure.pi (fun _ : Fin n ↦ μ),
+      0 < F x ∧ ∑ i, Real.log (f (x i)) = Real.log (F x) := by
+  have hpos : ∀ᵐ x ∂Measure.pi (fun _ : Fin n ↦ μ), ∀ i, 0 < f (x i) :=
+    ae_all_iff.mpr fun i ↦
+      (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin n ↦ μ) (i := i)).eventually hfpos
+  filter_upwards [(HasDensity.pi fun _ : Fin n ↦ hf).ae_eq hPF, hpos] with x hx hxp
+  rw [← hx, ← Real.log_prod fun i _ ↦ (hxp i).ne']
+  exact ⟨prod_pos fun i _ ↦ hxp i, rfl⟩
+
+/-- If two positive densities have sample densities that are nondecreasing functions of one
+common statistic `T` at sample size `n`, the sample sums of their logarithms vary together
+almost everywhere. -/
+theorem HasDensity.ae_sub_mul_sub_sum_log_nonneg_of_monotone {μ P Q : Measure X}
+    [SigmaFinite μ] {f g : X → ℝ}
     (hf : HasDensity P μ f) (hg : HasDensity Q μ g)
     (hfpos : ∀ᵐ x ∂μ, 0 < f x) (hgpos : ∀ᵐ x ∂μ, 0 < g x)
     {n : ℕ} {T : (Fin n → X) → ℝ} {F G : ℝ → ℝ}
@@ -58,41 +76,27 @@ private theorem monovary_log_sample_sums {μ P Q : Measure X} [SigmaFinite μ]
     ∀ᵐ x ∂Measure.pi (fun _ : Fin n ↦ μ), ∀ᵐ y ∂Measure.pi (fun _ : Fin n ↦ μ),
       0 ≤ ((∑ i, Real.log (f (y i))) - ∑ i, Real.log (f (x i))) *
         ((∑ i, Real.log (g (y i))) - ∑ i, Real.log (g (x i))) := by
-  have heqf := (HasDensity.pi (fun _ : Fin n ↦ hf)).ae_eq hPF
-  have heqg := (HasDensity.pi (fun _ : Fin n ↦ hg)).ae_eq hQG
-  have hposf : ∀ᵐ x ∂Measure.pi (fun _ : Fin n ↦ μ), ∀ i, 0 < f (x i) :=
-    ae_all_iff.mpr fun i ↦
-      (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin n ↦ μ) (i := i)).eventually hfpos
-  have hposg : ∀ᵐ x ∂Measure.pi (fun _ : Fin n ↦ μ), ∀ i, 0 < g (x i) :=
-    ae_all_iff.mpr fun i ↦
-      (Measure.tendsto_eval_ae_ae (μ := fun _ : Fin n ↦ μ) (i := i)).eventually hgpos
-  filter_upwards [heqf, heqg, hposf, hposg] with x hxf hxg hxp hxq
-  filter_upwards [heqf, heqg, hposf, hposg] with y hyf hyg hyp hyq
-  have hxF : 0 < F (T x) := by
-    simpa only [hxf, Function.comp_apply] using prod_pos (s := univ) (fun i _ ↦ hxp i)
-  have hyF : 0 < F (T y) := by
-    simpa only [hyf, Function.comp_apply] using prod_pos (s := univ) (fun i _ ↦ hyp i)
-  have hxG : 0 < G (T x) := by
-    simpa only [hxg, Function.comp_apply] using prod_pos (s := univ) (fun i _ ↦ hxq i)
-  have hyG : 0 < G (T y) := by
-    simpa only [hyg, Function.comp_apply] using prod_pos (s := univ) (fun i _ ↦ hyq i)
-  rw [← Real.log_prod (fun i _ ↦ (hyp i).ne'), ← Real.log_prod (fun i _ ↦ (hxp i).ne'),
-    ← Real.log_prod (fun i _ ↦ (hyq i).ne'), ← Real.log_prod (fun i _ ↦ (hxq i).ne'),
-    hyf, hxf, hyg, hxg]
-  rcases le_total (T x) (T y) with hxy | hyx
-  · exact mul_nonneg (sub_nonneg.mpr (Real.log_le_log hxF (hF hxy)))
-      (sub_nonneg.mpr (Real.log_le_log hxG (hG hxy)))
-  · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr (Real.log_le_log hyF (hF hyx)))
-      (sub_nonpos.mpr (Real.log_le_log hyG (hG hyx)))
+  -- on the set where both factors are positive, both log factors are monotone
+  have hlogF : MonotoneOn (Real.log ∘ F) {t | 0 < F t ∧ 0 < G t} :=
+    Real.strictMonoOn_log.monotoneOn.comp (hF.monotoneOn _) fun _ ht ↦ ht.1
+  have hlogG : MonotoneOn (Real.log ∘ G) {t | 0 < F t ∧ 0 < G t} :=
+    Real.strictMonoOn_log.monotoneOn.comp (hG.monotoneOn _) fun _ ht ↦ ht.2
+  have hfF := hf.ae_pos_and_sum_log_eq hfpos hPF
+  have hgG := hg.ae_pos_and_sum_log_eq hgpos hQG
+  filter_upwards [hfF, hgG] with x hxf hxg
+  filter_upwards [hfF, hgG] with y hyf hyg
+  rw [hxf.2, hyf.2, hxg.2, hyg.2]
+  exact (hlogF.monovaryOn hlogG).sub_mul_sub_nonneg ⟨hxf.1, hxg.1⟩ ⟨hyf.1, hyg.1⟩
 
 /-- **Pitman–Koopman–Darmois, monotone version.** If, for infinitely many sample sizes, all sample
-densities factor monotonically through one common statistic, the model is an exponential family
-in one measurable real statistic. The densities are relative to a finite reference measure mutually
-absolutely continuous with every model law. No sample size, including `1`, is required to belong
-to the infinite set. -/
+densities factor monotonically through one common statistic, every model law has a density of
+exponential form `C * exp (a * T)` in one measurable real statistic `T`. The densities are
+relative to a σ-finite reference measure mutually absolutely continuous with every model law; for
+probability measures this is a one-parameter exponential family. No sample size, including `1`,
+is required to belong to the infinite set. -/
 theorem exists_exponential_family_of_monotone_sufficient_statistics {Θ : Type*}
     (P : Θ → Measure X) [∀ θ, SigmaFinite (P θ)] (P₀ : Measure X)
-    [IsFiniteMeasure P₀] (heq : ∀ θ, P θ ≪ P₀ ∧ P₀ ≪ P θ) {N : Set ℕ} (hN : N.Infinite)
+    [SigmaFinite P₀] (heq : ∀ θ, P θ ≪ P₀ ∧ P₀ ≪ P θ) {N : Set ℕ} (hN : N.Infinite)
     (hmon : ∀ n ∈ N, ∃ T : (Fin n → X) → ℝ, ∀ θ, ∃ H : ℝ → ℝ, Monotone H ∧
       HasDensity (Measure.pi fun _ : Fin n ↦ P θ) (Measure.pi fun _ : Fin n ↦ P₀) (H ∘ T)) :
     ∃ T : X → ℝ, Measurable T ∧ ∀ θ, ∃ C > 0, ∃ a : ℝ,
@@ -110,7 +114,8 @@ theorem exists_exponential_family_of_monotone_sufficient_statistics {Θ : Type*}
     obtain ⟨T, hT⟩ := hmon n hn
     obtain ⟨F, hF, hdF⟩ := hT θ
     obtain ⟨G, hG, hdG⟩ := hT ψ
-    exact monovary_log_sample_sums (hden θ) (hden ψ) (hpos θ) (hpos ψ) hF hG hdF hdG
+    exact (hden θ).ae_sub_mul_sub_sum_log_nonneg_of_monotone (hden ψ) (hpos θ) (hpos ψ) hF hG
+      hdF hdG
   have hexp (θ) : (fun x ↦ Real.exp (l θ x)) =ᵐ[P₀] f θ :=
     (hpos θ).mono fun x hx ↦ Real.exp_log hx
   by_cases hnc : ∃ θ, ¬ ∃ c : ℝ, l θ =ᵐ[P₀] fun _ ↦ c
