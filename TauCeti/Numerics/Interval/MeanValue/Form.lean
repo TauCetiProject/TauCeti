@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Algebra.Order.Interval.Basic
 public import TauCeti.Numerics.Interval.MeanValue.Basic
 
@@ -82,7 +80,8 @@ theorem image_subset_meanValueForm (f : (ι → ℝ) → ℝ) (X D : ι → None
     (hD : ∀ x ∈ box X, ∀ i, fderiv ℝ f x (Pi.single i 1) ∈ D i) :
     f '' box X ⊆ meanValueForm f X D := by
   rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul hf hD hx (mid_mem_box X)
+  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul
+    (fun z hz ↦ (hf z hz).hasFDerivAt.hasFDerivWithinAt) hD hx (mid_mem_box X)
   exact ⟨a, ha, x, hx, by linarith⟩
 
 omit [DecidableEq ι] in
@@ -141,7 +140,8 @@ theorem exists_sum_le_sub {f : (ι → ℝ) → ℝ} {X D : ι → NonemptyInter
     simp only [x]; split_ifs <;> simp [NonemptyInterval.mem_def, (X i).fst_le_snd]
   have hy : y ∈ box X := mem_box.mpr fun i ↦ by
     simp only [y]; split_ifs <;> simp [NonemptyInterval.mem_def, (X i).fst_le_snd]
-  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul hf hD hx hy
+  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul
+    (fun z hz ↦ (hf z hz).hasFDerivAt.hasFDerivWithinAt) hD hx hy
   refine ⟨x, hx, y, hy, hfa ▸ sum_le_sum fun i _ ↦ ?_⟩
   have hai := mem_box.mp ha i
   have hgi := mem_box.mp hg i

@@ -91,8 +91,8 @@ private theorem exists_mem_sub_eq_sum_fderiv_single [Fintype ι] [DecidableEq ι
     have := hle i
     simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
     nlinarith [ht.1]
-  obtain ⟨z, hz, h⟩ := exists_mem_segment_sub_eq_sum_fderiv_single fun z hz ↦
-    (hf z (hsub hz)).differentiableAt (hΓo.mem_nhds (hsub hz))
+  obtain ⟨z, hz, h⟩ := exists_mem_segment_sub_eq_sum_apply_single_mul fun z hz ↦
+    ((hf z (hsub hz)).differentiableAt (hΓo.mem_nhds (hsub hz))).hasFDerivAt.hasFDerivWithinAt
   exact ⟨z, hsub hz, by simpa only [mul_comm] using h⟩
 
 /-- **Monotonicity of `f`.** Let `Γ ⊆ ℝⁿ` be open with `Γ + Γ_n ⊆ Γ`, and let `f` be

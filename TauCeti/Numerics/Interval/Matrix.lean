@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Order.Interval.CornerHull
 public import TauCeti.Algebra.Order.Interval.Pointwise
@@ -18,17 +16,19 @@ import TauCeti.Topology.Instances.Matrix
 # Interval matrix-vector products
 
 A family `J` of nonempty intervals in a preordered type `α`, indexed by matrix entries, determines
-the set `TauCeti.matrixBox J` of matrices over `α` whose entries lie in those intervals. When `α` is
-a lattice with a multiplication and an ordered addition, the interval matrix-vector product
-`TauCeti.intervalMulVec C X` computes the `i`-th coordinate as the finite sum over `j` of the corner
-hulls `TauCeti.cornerHull (· * ·) (C i j) (X j)`, the least intervals containing the four products
-of endpoints. Over a linearly ordered field such a corner hull is exactly the set of products
-(`NonemptyInterval.coe_cornerHull_mul`). Over other scalar types it can be larger: over `ℤ`, the
-corner hull for `[2, 3]` and `[2, 3]` is `[4, 9]`, while the products are `4`, `6` and `9`. In a
-nonunital nonassociative ring with a linear order, ordered addition and `PosMulMono`, every
-coordinate of a matrix-vector product therefore lies in the corresponding coordinate of the
-interval product whenever the matrix and the vector lie in the given entrywise enclosures, that is,
-`M *ᵥ x ∈ TauCeti.box (TauCeti.intervalMulVec C X)`.
+the set `TauCeti.matrixBox J` of matrices over `α` whose entries lie in those intervals. It is
+nonempty, and under the equivalence `Matrix.of` it is the product of the boxes `TauCeti.box (J i)`
+of the rows, so it is compact or convex whenever boxes are (`TauCeti.isCompact_box`,
+`TauCeti.convex_box`). When `α` is a lattice with a multiplication and an ordered addition, the
+interval matrix-vector product `TauCeti.intervalMulVec C X` computes the `i`-th coordinate as the
+finite sum over `j` of the corner hulls `TauCeti.cornerHull (· * ·) (C i j) (X j)`, the least
+intervals containing the four products of endpoints. Over a linearly ordered field such a corner
+hull is exactly the set of products (`NonemptyInterval.coe_cornerHull_mul`). Over other scalar
+types it can be larger: over `ℤ`, the corner hull for `[2, 3]` and `[2, 3]` is `[4, 9]`, while the
+products are `4`, `6` and `9`. In a nonunital nonassociative ring with a linear order, ordered
+addition and `PosMulMono`, every coordinate of a matrix-vector product therefore lies in the
+corresponding coordinate of the interval product whenever the matrix and the vector lie in the
+given entrywise enclosures, that is, `M *ᵥ x ∈ TauCeti.box (TauCeti.intervalMulVec C X)`.
 
 If the row or column index type is empty, the membership condition for `TauCeti.matrixBox` is
 vacuous. With no columns, each coordinate of `TauCeti.intervalMulVec` is the empty sum, hence the
@@ -46,8 +46,9 @@ zero interval. Degenerate intervals with equal endpoints require no separate hyp
   for every entry.
 * `TauCeti.matrixBox_mono`: if `J i j ≤ J' i j` for every entry, then
   `TauCeti.matrixBox J ⊆ TauCeti.matrixBox J'`.
-* `TauCeti.matrixBox_def`: over a partial order, `TauCeti.matrixBox J` is the preimage under
-  `Matrix.of.symm` of the product over rows and columns of the entry intervals.
+* `TauCeti.matrixBox_def`: `TauCeti.matrixBox J` is the preimage under `Matrix.of.symm` of the
+  product of the boxes `TauCeti.box (J i)` of the rows.
+* `TauCeti.matrixBox_nonempty`: `TauCeti.matrixBox J` is nonempty.
 * `TauCeti.isCompact_matrixBox`: in a preordered topological space in which closed intervals are
   compact, `TauCeti.matrixBox J` is compact.
 * `TauCeti.convex_matrixBox`: in a preordered module with ordered addition and `PosSMulMono`,
@@ -76,8 +77,16 @@ zero interval. Degenerate intervals with equal endpoints require no separate hyp
 * S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
   Acta Numerica 19 (2010), 287–449, (9.3), p. 326.
 * math-convex-analysis, commit `9b561c9`, `ConvexAnalysis/IntervalLinearSystems.lean`,
-  `ConvexAnalysis.IntervalArith.mulVec_mem_box`, Apache-2.0. Its coordinatewise finite-sum
-  membership argument is used for the inclusion theorem.
+  `ConvexAnalysis.IntervalArith.mulVec_mem_box`, `ConvexAnalysis.IntervalArith.isCompact_matrixBox`,
+  `ConvexAnalysis.IntervalArith.convex_matrixBox` and
+  `ConvexAnalysis.IntervalArith.map_fst_mem_matrixBox`, Apache-2.0. Its coordinatewise finite-sum
+  membership argument is used for the inclusion theorem. `TauCeti.isCompact_matrixBox` and
+  `TauCeti.convex_matrixBox` are scalar generalizations of its compactness and convexity lemmas:
+  they pass from real entries to entries in a preordered type, with convexity over any partially
+  ordered semiring of scalars; there both follow from the description of the set as the matrix
+  interval `ConvexAnalysis.matrixIcc` between the endpoint matrices, here from the boxes of the
+  rows. `TauCeti.matrixBox_nonempty` rests on the same witness as `map_fst_mem_matrixBox`, the
+  matrix of lower endpoints.
 -/
 
 public section
@@ -113,28 +122,30 @@ theorem matrixBox_mono {J J' : ι → κ → NonemptyInterval α} (hJ : ∀ i j,
   obtain ⟨h₁, h₂⟩ := NonemptyInterval.mem_def.mp (mem_matrixBox.mp hM i j)
   exact ⟨hfst.trans h₁, h₂.trans hsnd⟩
 
-end Preorder
-
-/-- Over a partial order, the matrices with entries in an interval matrix correspond, under the
-equivalence `Matrix.of` between functions and matrices, to the product over rows and columns of
-the entry intervals. -/
-theorem matrixBox_def {ι κ α : Type*} [PartialOrder α] (J : ι → κ → NonemptyInterval α) :
-    matrixBox J = Matrix.of.symm ⁻¹' Set.univ.pi fun i ↦ Set.univ.pi fun j ↦ (J i j : Set α) := by
+/-- The matrices with entries in an interval matrix correspond, under the equivalence `Matrix.of`
+between functions and matrices, to the product of the boxes of its rows. -/
+theorem matrixBox_def (J : ι → κ → NonemptyInterval α) :
+    matrixBox J = Matrix.of.symm ⁻¹' Set.univ.pi fun i ↦ box (J i) := by
   ext M
-  simp only [mem_matrixBox, Set.mem_preimage, Set.mem_univ_pi, Matrix.of_symm_apply,
-    SetLike.mem_coe]
+  simp only [mem_matrixBox, Set.mem_preimage, Set.mem_univ_pi, mem_box, Matrix.of_symm_apply]
+
+/-- The set of matrices with entries in the intervals of an interval matrix is nonempty. -/
+theorem matrixBox_nonempty (J : ι → κ → NonemptyInterval α) : (matrixBox J).Nonempty :=
+  ⟨Matrix.of fun i j ↦ (J i j).fst, mem_matrixBox.mpr fun i j ↦ by
+    rw [Matrix.of_apply]
+    exact mem_box.mp (fst_mem_box (J i)) j⟩
+
+end Preorder
 
 /-- In a preordered topological space in which closed intervals are compact, such as `ℝ`, the set of
 matrices with entries in the intervals of an interval matrix is compact. -/
 theorem isCompact_matrixBox {ι κ α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
     (J : ι → κ → NonemptyInterval α) : IsCompact (matrixBox J) := by
-  have h : matrixBox J = Matrix.ofHomeomorph.symm ⁻¹'
-      Set.univ.pi fun i ↦ Set.univ.pi fun j ↦ Set.Icc (J i j).fst (J i j).snd := by
-    ext M
-    simp only [mem_matrixBox, NonemptyInterval.mem_def, Set.mem_preimage, Set.mem_univ_pi,
-      Matrix.ofHomeomorph_symm_apply, Matrix.of_symm_apply, Set.mem_Icc]
-  rw [h, Homeomorph.isCompact_preimage]
-  exact isCompact_univ_pi fun i ↦ isCompact_univ_pi fun j ↦ isCompact_Icc
+  have h : (Matrix.ofHomeomorph.symm : Matrix ι κ α → ι → κ → α) = Matrix.of.symm :=
+    funext Matrix.ofHomeomorph_symm_apply
+  rw [matrixBox_def, ← h]
+  exact Matrix.ofHomeomorph.symm.isCompact_preimage.mpr
+    (isCompact_univ_pi fun i ↦ isCompact_box (J i))
 
 /-- In a preordered module `α` over a partially ordered semiring `𝕜`, with ordered addition and
 `PosSMulMono 𝕜 α`, such as a linearly ordered field over itself, the set of matrices with entries
@@ -142,13 +153,9 @@ in the intervals of an interval matrix is convex. -/
 theorem convex_matrixBox {ι κ 𝕜 α : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid α]
     [Preorder α] [IsOrderedAddMonoid α] [Module 𝕜 α] [PosSMulMono 𝕜 α]
     (J : ι → κ → NonemptyInterval α) : Convex 𝕜 (matrixBox J) := by
-  intro M hM N hN a b ha hb hab
-  refine mem_matrixBox.mpr fun i j ↦ ?_
-  have hMij := NonemptyInterval.mem_def.mp (mem_matrixBox.mp hM i j)
-  have hNij := NonemptyInterval.mem_def.mp (mem_matrixBox.mp hN i j)
-  rw [NonemptyInterval.mem_def, Matrix.add_apply, Matrix.smul_apply, Matrix.smul_apply,
-    ← Convex.combo_self hab (J i j).fst, ← Convex.combo_self hab (J i j).snd]
-  exact ⟨by gcongr; exacts [hMij.1, hNij.1], by gcongr; exacts [hMij.2, hNij.2]⟩
+  have h : Convex 𝕜 (Set.univ.pi fun i ↦ box (J i)) := convex_pi fun i _ ↦ convex_box (J i)
+  rw [matrixBox_def, ← Matrix.coe_ofLinearEquiv_symm (R := 𝕜), ← LinearEquiv.coe_toLinearMap]
+  exact h.linear_preimage _
 
 section IntervalMulVec
 
