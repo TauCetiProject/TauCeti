@@ -334,13 +334,13 @@ theorem dsupport_comp_subset_inter_of_tsupport_subset {Ω' : Opens E} {S : Set E
     exact (notMem_dsupport_iff x).2
       ⟨s, fun φ hφ ↦ hT _ (((hP φ).trans inter_subset_right).trans hφ), hs, hxs⟩
 
-/-- The support of a smooth multiple `T ∘ (g ·)` of a map on test functions lies both in the
-support of `g` and in the support of `T`. In particular, multiplying by a test function `g`
-produces a compactly supported map. -/
-theorem dsupport_comp_smulLeftCLM_subset {g : E → ℝ} (hg : ContDiff ℝ n g) :
+/-- The support of a multiple `T ∘ (g ·)` of a map on test functions lies both in the support of
+`g` and in the support of `T`. In particular, multiplying by a test function `g` produces a
+compactly supported map. -/
+theorem dsupport_comp_smulLeftCLM_subset (g : E → ℝ) :
     dsupport (T ∘ TestFunction.smulLeftCLM Ω F n g) ⊆ tsupport g ∩ dsupport T :=
   dsupport_comp_subset_inter_of_tsupport_subset T (isClosed_tsupport g)
-    (TestFunction.tsupport_smulLeftCLM_subset hg)
+    (TestFunction.tsupport_smulLeftCLM_subset g)
 
 /-- The support of `T ∘ (g ·)`, for a function `g` that is `C^n` on `Ω` only, lies both in the
 support of `g` and in the support of `T`. -/

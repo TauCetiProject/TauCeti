@@ -89,7 +89,7 @@ theorem HasLocallyFiniteMass.mass_ne_top (hT : HasLocallyFiniteMass T)
     filter_upwards [hχ] with x hx
     simp [hx, χ.contDiff]
   have hprod : tsupport (TestFunction.smulLeftCLM _ _ _ ⇑χ φ) ⊆ tsupport χ :=
-    (TestFunction.tsupport_smulLeftCLM_subset χ.contDiff φ).trans inter_subset_left
+    (TestFunction.tsupport_smulLeftCLM_subset _ φ).trans inter_subset_left
   have hnorm : ‖(TestFunction.smulLeftCLM _ _ _ ⇑χ φ).toBoundedContinuousFunction‖ ≤ 1 := by
     refine (BoundedContinuousFunction.norm_le zero_le_one).2 fun x => ?_
     simpa [χ.contDiff, norm_smul, abs_of_nonneg (hχ01 x).1,

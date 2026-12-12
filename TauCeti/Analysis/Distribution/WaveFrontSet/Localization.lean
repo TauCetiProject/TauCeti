@@ -815,7 +815,7 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
     -- Each piece is supported in one of the neighbourhoods, with derivatives bounded by
     -- `2 ^ R A B`.
     _ ≤ ∑ i, C i * (2 ^ R * A i * B) := Finset.sum_le_sum fun i _ ↦
-        hC i _ ((TestFunction.tsupport_smulLeftCLM_subset (χs i).contDiff φ).trans
+        hC i _ ((TestFunction.tsupport_smulLeftCLM_subset _ φ).trans
           (inter_subset_left.trans ((hχs i).trans interior_subset))) _
           (fun j hj y ↦ TestFunction.norm_iteratedFDeriv_smulLeftCLM_le (χs i).contDiff φ subset_rfl
             (hA0 i) (fun l hl z _ ↦ hA i l hl z) hB j (hj.trans (Finset.le_sup (by simp))) y)

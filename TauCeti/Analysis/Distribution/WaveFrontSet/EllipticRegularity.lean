@@ -817,7 +817,7 @@ private theorem one_add_norm_pow_succ_mul_norm_localFourier_le {ι τ : Type*} [
     norm_iteratedFDeriv_smulLeftCLM_le (hg i j a) (Ψ j) (hΨK j) hG0
       (fun l hl y hy ↦ hG i j a ha l hl y hy) (hΨB j)
   have hgΨK (i j : ι) (a : τ) : tsupport (TestFunction.smulLeftCLM _ _ _ (g i j a) (Ψ j)) ⊆ K :=
-    (tsupport_smulLeftCLM_subset (hg i j a) (Ψ j)).trans (inter_subset_right.trans (hΨK j))
+    (tsupport_smulLeftCLM_subset _ (Ψ j)).trans (inter_subset_right.trans (hΨK j))
   have hw0 : 0 ≤ (1 + ‖η‖) ^ (d + 1) := by positivity
   rw [localFourier_eq_sum_sub_sum_sub_sum s c hg m M T hΨ]
   refine mul_norm_sub_sub_le (d := d) (k₀ := k₀) (M := M) (r := Fintype.card ι)

@@ -184,7 +184,7 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
         (subset_tsupport _ fun h ↦ hz (by simp [h, ψ.contDiff])),
       smul_eq_mul]
     rcases eq_or_ne (φ y) 0 with hy | hy
-    · simp [hy, ψ.contDiff]
+    · simp [hy]
     · rw [hφ₁.self_of_nhdsSet y (subset_tsupport _ hy), one_smul]
   -- `D'` agrees with `φ₁ D` on `Ω`.
   have hD' : (restrictCLM D' : 𝓓'(Ω, ℂ)) = smulLeftCLM φ₁.contDiff D := by

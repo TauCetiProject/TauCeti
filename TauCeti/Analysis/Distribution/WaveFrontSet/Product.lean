@@ -175,7 +175,7 @@ private theorem NoOppositeCovectorsOn.integrable_localFourier_mul_localFourier_s
     {φ : 𝓓(Ω, ℂ)} (h : NoOppositeCovectorsOn S T (tsupport φ)) (ψ : 𝓓(Ω, ℝ)) :
     Integrable fun η ↦
       S.localFourier φ η * T.localFourier (TestFunction.smulLeftCLM _ _ _ ⇑ψ φ) (-η) :=
-  h.integrable_localFourier_mul_localFourier (tsupport_smulLeftCLM_subset_right ψ.contDiff φ)
+  h.integrable_localFourier_mul_localFourier (tsupport_smulLeftCLM_subset_right _ φ)
 
 /-- On real test functions `ψ` supported in a compact set `K`, the integral
 `∫ S (φ e_η) T (ψ φ e_(-η)) dη` defining `φ² S T` is bounded by finitely many of the seminorms
@@ -198,7 +198,7 @@ private theorem NoOppositeCovectorsOn.exists_norm_integral_le_seminorm {φ : �
       ofRealLI.norm_iteratedFDeriv_comp_left f.contDiff.contDiffAt (mod_cast le_top)]
     exact (ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℝ).trans
       (Seminorm.le_finset_sup_apply (Finset.mem_Iic.2 hi))
-  have hbound := (hC _ (tsupport_smulLeftCLM_subset_right (ofSupportedIn hK f).contDiff φ) _
+  have hbound := (hC _ (tsupport_smulLeftCLM_subset_right _ φ) _
     (TestFunction.norm_iteratedFDeriv_smulLeftCLM_le (ofSupportedIn hK f).contDiff φ subset_rfl
       (apply_nonneg _ _) hM hA)).2
   rw [Real.coe_toNNReal _ (by positivity)]
@@ -288,7 +288,7 @@ theorem dsupport_cutoffProduct_subset {φ : 𝓓(Ω, ℂ)} (h : NoOppositeCovect
   have hvan : IsVanishingOn (S.cutoffProduct T φ h) (tsupport φ ∩ dsupport T)ᶜ := fun ψ hψ ↦ by
     have hdis : Disjoint (tsupport (TestFunction.smulLeftCLM _ _ _ ⇑ψ φ)) (dsupport T) :=
       disjoint_left.2 fun x hx hxT ↦ by
-        have hx' := TestFunction.tsupport_smulLeftCLM_subset ψ.contDiff φ hx
+        have hx' := TestFunction.tsupport_smulLeftCLM_subset _ φ hx
         exact hψ hx'.1 ⟨hx'.2, hxT⟩
     simp [cutoffProduct_apply, localFourier_eq_zero_of_disjoint_dsupport hdis]
   have h' := (hvan.disjoint_dsupport hc.isOpen_compl).subset_compl_left
@@ -322,7 +322,7 @@ theorem cutoffProduct_apply_of_apply_eq_integral_right {U : Set E} (hU : IsOpen 
     S.cutoffProduct T φ h ψ = S.complexPairing χ := by
   rw [cutoffProduct_apply]
   set φ' := TestFunction.smulLeftCLM _ _ _ ⇑ψ φ
-  have hφ'U : tsupport φ' ⊆ U := (tsupport_smulLeftCLM_subset_right ψ.contDiff φ).trans hφU
+  have hφ'U : tsupport φ' ⊆ U := (tsupport_smulLeftCLM_subset_right _ φ).trans hφU
   -- `ψ φ g` is a Schwartz function `f`, and `T (ψ φ e_(-η)) = 𝓕⁻ f η`.
   obtain ⟨f, hf, hT'⟩ := exists_schwartzMap_localFourier_neg_eq_fourierInv hU hg hT hφ'U
   simp only [hT', mul_comm (S.localFourier φ _)]
@@ -365,9 +365,9 @@ theorem complexPairing_cutoffProduct {φ : 𝓓(Ω, ℂ)} (h : NoOppositeCovecto
   set f₂ := postcompCLM (𝕜 := ℝ) imCLM f
   rw [complexPairing_apply, cutoffProduct_apply, cutoffProduct_apply, ← integral_const_mul,
     ← integral_add (h.integrable_localFourier_mul_localFourier
-      (tsupport_smulLeftCLM_subset_right f₁.contDiff φ))
+      (tsupport_smulLeftCLM_subset_right _ φ))
       ((h.integrable_localFourier_mul_localFourier
-      (tsupport_smulLeftCLM_subset_right f₂.contDiff φ)).const_mul I)]
+      (tsupport_smulLeftCLM_subset_right _ φ)).const_mul I)]
   congr 1
   ext η
   rw [mul_left_comm I, ← mul_add, ← localFourier_smul_cutoff, ← localFourier_add_cutoff]
@@ -947,7 +947,7 @@ theorem smulLeftCLMOfContDiffOn_product {g : E → ℝ} (hg : ContDiffOn ℝ ∞
   rw [smulLeftCLMOfContDiffOn_apply, hPU _ hgψ, cutoffProduct_apply, cutoffProduct_apply]
   simp only [localFourier_smulLeftCLMOfContDiffOn]
   refine (hφ.integral_localFourier_mul_localFourier_neg_eq
-    (tsupport_smulLeftCLM_subset_right ψ.contDiff φ) a (fun y ↦ ?_) (fun y ↦ ?_)).symm
+    (tsupport_smulLeftCLM_subset_right _ φ) a (fun y ↦ ?_) (fun y ↦ ?_)).symm
   · by_cases hy : φ y = 0
     · simp [TestFunction.smulLeftCLMOfContDiffOn_apply, hy]
     · simp [TestFunction.smulLeftCLMOfContDiffOn_apply, ha y hy, Complex.real_smul]

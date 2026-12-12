@@ -313,7 +313,7 @@ theorem IsLocallyNormal.isNormal_comp_smulLeftCLM (hT : IsLocallyNormal T) (χ :
     IsNormal (T ∘L smulLeftCLM _ _ _ ⇑χ) := by
   have hsub : dsupport (T ∘L smulLeftCLM _ _ _ ⇑χ) ⊆ tsupport χ := by
     rw [coe_comp]
-    exact (dsupport_comp_smulLeftCLM_subset T χ.contDiff).trans inter_subset_left
+    exact (dsupport_comp_smulLeftCLM_subset T _).trans inter_subset_left
   exact (hT.comp_smulLeftCLM χ.contDiff).isNormal
     (χ.hasCompactSupport.of_isClosed_subset isClosed_dsupport hsub)
     (hsub.trans χ.tsupport_subset)

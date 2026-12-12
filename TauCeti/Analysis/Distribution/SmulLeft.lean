@@ -111,10 +111,7 @@ theorem coe_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
 theorem smulLeftCLM_const (c : ℝ) (T : 𝓓'^{n}(Ω, F)) :
     smulLeftCLM (contDiff_const (c := c)) T = c • T := by
   ext φ
-  have h : TestFunction.smulLeftCLM Ω ℝ n (fun _ ↦ c) φ = c • φ := by
-    ext x
-    simp [contDiff_const]
-  simp [h]
+  simp
 
 /-- Multiplying a distribution by `h` and then by `g` is multiplying it by `g h`. -/
 @[simp]
@@ -137,7 +134,7 @@ theorem mapCLM_smulLeftCLM {F' : Type*} [AddCommGroup F'] [Module ℝ F'] [Topol
 theorem dsupport_smulLeftCLM_subset_inter (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
     dsupport (smulLeftCLM hg T) ⊆ tsupport g ∩ dsupport T := by
   rw [coe_smulLeftCLM]
-  exact dsupport_comp_smulLeftCLM_subset T hg
+  exact dsupport_comp_smulLeftCLM_subset T g
 
 /-- The complex-linear extension of `g T` to complex test functions pairs `g T` with `ψ` as `T`
 with `g ψ`. -/

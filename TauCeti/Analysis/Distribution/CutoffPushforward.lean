@@ -460,7 +460,7 @@ theorem IsLocallyNormal.isNormal_comp_cutoffHomotopyPullbackCLM [FiniteDimension
     · simp [χ.contDiff, image_eq_zero_of_notMem_tsupport hx]
   have hsub : dsupport (T ∘L TestFunction.smulLeftCLM _ _ _ ⇑χ) ⊆ tsupport χ := by
     rw [ContinuousLinearMap.coe_comp]
-    exact (dsupport_comp_smulLeftCLM_subset T χ.contDiff).trans inter_subset_left
+    exact (dsupport_comp_smulLeftCLM_subset T _).trans inter_subset_left
   rw [heq]
   exact (hT.isNormal_comp_smulLeftCLM χ).comp_cutoffHomotopyPullbackCLM_of_eventually_eq_one
     (hψ1.filter_mono (nhdsSet_mono hsub))

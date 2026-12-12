@@ -430,7 +430,7 @@ theorem sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered {ι : Type*} {t : Fin
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   set ψi := TestFunction.smulLeftCLM _ _ _ (g i) ψ
   have hψi : tsupport ψi ⊆ tsupport ψ :=
-    (TestFunction.tsupport_smulLeftCLM_subset (hg i) ψ).trans inter_subset_right
+    (TestFunction.tsupport_smulLeftCLM_subset _ ψ).trans inter_subset_right
   rw [show (fun x ↦ c i * ψi x) = c i • (ψi : E → ℂ) from
       funext fun x ↦ (smul_eq_mul _ _).symm,
     TemperedDistribution.smulLeftCLM_smul (ψi.hasCompactSupport.hasTemperateGrowth ψi.contDiff),
@@ -586,7 +586,7 @@ theorem exists_mem_nhds_forall_cutoffTempered_smulLeftCLM
   let ⟨U, hU, hUΩ, hT⟩ := h
   ⟨U, hU, hUΩ, fun ψ hψ ↦ by
     rw [cutoffTempered_smulLeftCLM]
-    exact hT _ ((TestFunction.tsupport_smulLeftCLM_subset hg ψ).trans
+    exact hT _ ((TestFunction.tsupport_smulLeftCLM_subset _ ψ).trans
       (inter_subset_right.trans hψ))⟩
 
 /-- **Testing with one cutoff.** If `P` is preserved by multiplication with test functions, the

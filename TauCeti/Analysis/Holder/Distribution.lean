@@ -272,7 +272,7 @@ theorem IsLocallyCkHolderAt.smulLeftCLM (h : T.IsLocallyCkHolderAt k α x) (hα 
     ((f.holderWith_iteratedFDeriv_of_le hα le_rfl).holderOnWith univ)
   refine ⟨U ∩ Metric.ball x 1, inter_mem hU (Metric.ball_mem_nhds x one_pos),
     inter_subset_left.trans hUΩ, fg, fun ψ hψ ↦ ?_⟩
-  rw [smulLeftCLM_apply, hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right hg ψ).trans
+  rw [smulLeftCLM_apply, hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right _ ψ).trans
     (hψ.trans inter_subset_left))]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
