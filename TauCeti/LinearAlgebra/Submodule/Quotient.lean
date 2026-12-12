@@ -239,13 +239,14 @@ private theorem surjective_mkQ_comp_mulRight {p q a : R}
     Function.Surjective ((Ideal.span {a}).mkQ.comp (LinearMap.mulRight R q)) := fun y ↦ by
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective (Ideal.span {a}) y
   obtain ⟨z, hz⟩ := Quotient.mk_surjective (Ideal.span {p}) (e.symm (Quotient.mk y))
-  have hzy := congrArg e hz
-  rw [e.apply_symm_apply, map_mk_eq_mk_mul e he, Quotient.eq,
-    Ideal.mem_span_singleton'] at hzy
-  obtain ⟨x, hx⟩ := hzy
+  have hzy : Quotient.mk (z * a) = (Quotient.mk y : R ⧸ Ideal.span {q}) := by
+    rw [← map_mk_eq_mk_mul e he, hz, e.apply_symm_apply]
+  obtain ⟨x, hx⟩ := Ideal.mem_span_singleton'.mp ((Quotient.eq _).mp hzy)
   refine ⟨-x, ?_⟩
-  rw [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq, neg_mul, hx,
-    neg_sub, sub_sub_cancel_left]
+  simp only [LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply, Quotient.eq]
+  have hdiff : -x * q - y = -(z * a) := by
+    rw [neg_mul, hx, neg_sub, sub_sub_cancel_left]
+  rw [hdiff]
   exact (Ideal.span {a}).neg_mem (Ideal.mul_mem_left _ z (Ideal.subset_span rfl))
 
 private theorem ker_mkQ_comp_mulRight {p q a b : R} (hq : IsRightRegular q)
@@ -253,14 +254,15 @@ private theorem ker_mkQ_comp_mulRight {p q a b : R} (hq : IsRightRegular q)
     (he : e (Quotient.mk 1) = Quotient.mk a) :
     LinearMap.ker ((Ideal.span {a}).mkQ.comp (LinearMap.mulRight R q)) = Ideal.span {b} := by
   ext x
-  rw [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply,
-    Quotient.mk_eq_zero, Ideal.mem_span_singleton', Ideal.mem_span_singleton']
+  simp only [LinearMap.mem_ker, LinearMap.comp_apply, mkQ_apply, LinearMap.mulRight_apply,
+    Quotient.mk_eq_zero, Ideal.mem_span_singleton']
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c * p, by rw [← hc, mul_assoc, hpq, mul_assoc]⟩⟩
   have hy0 : e (Quotient.mk y) = 0 := by
     rw [map_mk_eq_mk_mul e he, hy, Quotient.mk_eq_zero]
     exact Ideal.mul_mem_left _ x (Ideal.subset_span rfl)
-  rw [← map_zero e, e.injective.eq_iff, Quotient.mk_eq_zero, Ideal.mem_span_singleton'] at hy0
-  obtain ⟨c, rfl⟩ := hy0
+  have hy_mem : y ∈ Ideal.span {p} := by
+    simpa [Quotient.mk_eq_zero] using hy0
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy_mem
   exact ⟨c, hq (show c * b * q = x * q by rw [mul_assoc, ← hpq, ← mul_assoc]; exact hy)⟩
 
 /-- Let `e : R ⧸ R p ≃ R ⧸ R q` send the class of `1` to the class of `a`, and let
@@ -281,8 +283,8 @@ theorem quotientSpanEquivOfMulEq_mk {p q a b : R} (hq : IsRightRegular q)
     (he : e (Quotient.mk 1) = Quotient.mk a) (x : R) :
     quotientSpanEquivOfMulEq hq hpq e he (Quotient.mk x) = Quotient.mk (x * q) := by
   rw [quotientSpanEquivOfMulEq, LinearEquiv.trans_apply, quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk]
-  rfl
+    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, mkQ_apply,
+    LinearMap.mulRight_apply]
 
 /-- In a Dedekind-finite ring, the cyclic module `R ⧸ R r` is trivial exactly when `r` is a
 unit. -/
@@ -299,14 +301,16 @@ theorem eq_zero_of_quotient_span_zero_equiv [NoZeroDivisors R] [Nontrivial R] {q
   by_contra hq
   have hbot : Ideal.span {(0 : R)} = ⊥ := Ideal.span_singleton_eq_bot.mpr rfl
   obtain ⟨y, hy⟩ := Quotient.mk_surjective _ (e.symm (Quotient.mk 1))
-  have hqy : Quotient.mk (q * y) = (0 : R ⧸ Ideal.span {(0 : R)}) := by
-    rw [← smul_eq_mul, Quotient.mk_smul, hy, ← map_smul, ← Quotient.mk_smul, smul_eq_mul,
-      mul_one, (Quotient.mk_eq_zero _).mpr (Ideal.subset_span (Set.mem_singleton q)), map_zero]
-  rw [Quotient.mk_eq_zero, hbot, mem_bot, mul_eq_zero, or_iff_right hq] at hqy
-  rw [hqy, Quotient.mk_zero, eq_comm, LinearEquiv.symm_apply_eq, map_zero,
-    Quotient.mk_eq_zero, ← Ideal.eq_top_iff_one, ← Quotient.subsingleton_iff] at hy
-  have htop := Quotient.subsingleton_iff.mp e.toEquiv.subsingleton
-  exact bot_ne_top (hbot.symm.trans htop)
+  have hq0 : (Quotient.mk q : R ⧸ Ideal.span {q}) = 0 :=
+    (Quotient.mk_eq_zero _).mpr (Ideal.subset_span rfl)
+  have hqy : (Quotient.mk (q * y) : R ⧸ Ideal.span {(0 : R)}) = 0 := by
+    rw [← map_mk_eq_mk_mul e.symm hy.symm, hq0, map_zero]
+  simp only [Quotient.mk_eq_zero, hbot, mem_bot, mul_eq_zero, hq, false_or] at hqy
+  have h1 : (Quotient.mk (1 : R) : R ⧸ Ideal.span {q}) = 0 := by
+    simpa [hqy] using hy.symm
+  have : Subsingleton (R ⧸ Ideal.span {q}) :=
+    Quotient.subsingleton_iff.mpr ((Ideal.eq_top_iff_one _).mpr ((Quotient.mk_eq_zero _).mp h1))
+  exact bot_ne_top (hbot.symm.trans (Quotient.subsingleton_iff.mp e.toEquiv.subsingleton))
 
 end CyclicLeft
 

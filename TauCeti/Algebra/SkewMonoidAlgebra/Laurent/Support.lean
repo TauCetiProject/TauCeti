@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
+public import TauCeti.Algebra.SkewMonoidAlgebra.NoZeroDivisors
 public import Mathlib.Algebra.Group.Int.TypeTags
-public import Mathlib.Algebra.Group.UniqueProds.Basic
-public import Mathlib.Algebra.SkewMonoidAlgebra.Support
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 
 /-!
@@ -17,12 +17,11 @@ The support width `SkewMonoidAlgebra.supportWidth P` of a skew Laurent operator 
 difference between the greatest and least exponents of its support in `ℤ`; it vanishes on zero
 and on monomials.
 
-A skew monoid algebra over a group with unique products and coefficients without zero divisors
-has no zero divisors. For skew Laurent operators the least and greatest exponents of a product of
-two nonzero operators are the sums of those of the factors, so support width is additive on
-products of two nonzero operators (`SkewMonoidAlgebra.supportWidth_mul`). A monomial with unit
-exponent and unit coefficient is a unit; over a division ring the units are exactly the nonzero
-operators of support width zero (`SkewMonoidAlgebra.isUnit_iff_ne_zero_and_supportWidth_eq_zero`).
+For skew Laurent operators over a semiring without zero divisors, the least and greatest
+exponents of a product of two nonzero operators are the sums of those of the factors, so support
+width is additive on products of two nonzero operators (`SkewMonoidAlgebra.supportWidth_mul`).
+Over a division ring the units are exactly the nonzero operators of support width zero
+(`SkewMonoidAlgebra.isUnit_iff_ne_zero_and_supportWidth_eq_zero`).
 
 ## References
 
@@ -93,6 +92,20 @@ theorem isLeast_csInf_and_isGreatest_csSup_support
   have hf := (P.support.finite_toSet.image toAdd)
   exact ⟨hs.isLeast_csInf hf, hs.isGreatest_csSup hf⟩
 
+/-- Any coefficient of a skew Laurent operator at an exponent outside `[sInf supp, sSup supp]`
+vanishes. -/
+theorem coeff_eq_zero_of_lt_csInf_or_csSup_lt {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {n : ℤ}
+    (hn : n < sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) ∨
+      sSup (toAdd '' (P.support : Set (Multiplicative ℤ))) < n) :
+    P.coeff (ofAdd n) = 0 := by
+  by_contra hne
+  have hP : P ≠ 0 := by rintro rfl; exact hne rfl
+  obtain ⟨hl, hu⟩ := isLeast_csInf_and_isGreatest_csSup_support hP
+  have := hl.2 (mem_toAdd_image_support_iff.mpr hne)
+  have := hu.2 (mem_toAdd_image_support_iff.mpr hne)
+  omega
+
 /-- The support width is computed by the least and greatest exponents of the support. -/
 theorem supportWidth_eq_of_isLeast_of_isGreatest
     {P : SkewMonoidAlgebra R (Multiplicative ℤ)} {l u : ℤ}
@@ -137,6 +150,16 @@ theorem supportWidth_lt_of_window_zero {P : SkewMonoidAlgebra R (Multiplicative 
     (fun i hi ↦ hP i (by omega))
   omega
 
+/-- An operator supported in `[0, n)` is either zero or has support width less than `n`. -/
+theorem eq_zero_or_supportWidth_lt_of_window_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
+    {n : ℕ} (hP : ∀ i : ℤ, i < 0 ∨ (n : ℤ) ≤ i → P.coeff (ofAdd i) = 0) :
+    P = 0 ∨ P.supportWidth < n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · left
+    ext a
+    simpa using hP a.toAdd (lt_or_ge a.toAdd 0)
+  · exact .inr (supportWidth_lt_of_window_zero hn hP)
+
 /-- A nonzero operator has support width zero exactly when it is a nonzero monomial. -/
 theorem supportWidth_eq_zero_iff_exists_single {P : SkewMonoidAlgebra R (Multiplicative ℤ)}
     (hP : P ≠ 0) : P.supportWidth = 0 ↔ ∃ a c, c ≠ 0 ∧ P = single a c := by
@@ -159,33 +182,7 @@ end AddCommMonoid
 
 section NoZeroDivisors
 
-variable {G R : Type*} [Group G] [Semiring R] [NoZeroDivisors R] [MulSemiringAction G R]
-
-private theorem coeff_mul_ne_zero_of_unique {P Q : SkewMonoidAlgebra R G} {a b : G}
-    (ha : P.coeff a ≠ 0) (hb : Q.coeff b ≠ 0)
-    (huniq : ∀ a' ∈ P.support, a' ≠ a → Q.coeff (a'⁻¹ * (a * b)) = 0) :
-    (P * Q).coeff (a * b) ≠ 0 := by
-  classical
-  rw [coeff_mul_left, Finsupp.sum, Finset.sum_eq_single a, inv_mul_cancel_left]
-  · exact mul_ne_zero ha ((smul_ne_zero_iff_ne a).mpr hb)
-  · intro a' ha' hne
-    rw [huniq a' (support_coeff P ▸ ha') hne, smul_zero, mul_zero]
-  · exact fun hnot ↦ absurd (Finsupp.mem_support_iff.mpr ha) hnot
-
-/-- A skew monoid algebra over a group with unique products and coefficients without zero
-divisors has no zero divisors. -/
-instance instNoZeroDivisors [UniqueProds G] : NoZeroDivisors (SkewMonoidAlgebra R G) where
-  eq_zero_or_eq_zero_of_mul_eq_zero {P Q} hPQ := by
-    by_contra! h
-    obtain ⟨a, ha, b, hb, huniq⟩ := UniqueProds.uniqueMul_of_nonempty
-      (Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp h.1))
-      (Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp h.2))
-    refine coeff_mul_ne_zero_of_unique (mem_support_iff.mp ha) (mem_support_iff.mp hb)
-      (fun a' ha' hne ↦ ?_) (by rw [hPQ, coeff_zero, Finsupp.coe_zero, Pi.zero_apply])
-    by_contra hq
-    exact hne (huniq ha' (mem_support_iff.mpr hq) (mul_inv_cancel_left a' (a * b))).1
-
-variable [MulSemiringAction (Multiplicative ℤ) R]
+variable {R : Type*} [Semiring R] [NoZeroDivisors R] [MulSemiringAction (Multiplicative ℤ) R]
 
 /-- The least and greatest exponents of a product of nonzero skew Laurent operators over a
 semiring without zero divisors are the sums of those of the factors. -/
@@ -213,13 +210,15 @@ theorem isLeast_add_and_isGreatest_add_support_mul
       (hle : ∀ k ∈ toAdd '' (P.support : Set (Multiplicative ℤ)),
         ∀ m ∈ toAdd '' (Q.support : Set (Multiplicative ℤ)), k + m = l₁ + l₂ → k = l₁) :
       l₁ + l₂ ∈ toAdd '' ((P * Q).support : Set (Multiplicative ℤ)) := by
-    rw [mem_toAdd_image_support_iff, ofAdd_add]
-    refine coeff_mul_ne_zero_of_unique (mem_toAdd_image_support_iff.mp h₁)
-      (mem_toAdd_image_support_iff.mp h₂) fun a ha hne ↦ ?_
-    by_contra hq
-    refine hne (toAdd.injective (hle _ ⟨a, ha, rfl⟩ _ (mem_toAdd_image_support_iff.mpr hq) ?_))
-    simp only [toAdd_mul, toAdd_inv, toAdd_ofAdd]
-    omega
+    have huniq : UniqueMul P.support Q.support (ofAdd l₁) (ofAdd l₂) := by
+      intro a b ha hb hab
+      have hsum : a.toAdd + b.toAdd = l₁ + l₂ := by
+        simpa [toAdd_mul] using congrArg toAdd hab
+      have ha' : a.toAdd = l₁ := hle _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hsum
+      exact ⟨toAdd.injective (by simpa using ha'), toAdd.injective (by simp; omega)⟩
+    rw [mem_toAdd_image_support_iff, ofAdd_add, coeff_mul_mul_of_uniqueMul huniq]
+    exact mul_ne_zero (mem_toAdd_image_support_iff.mp h₁)
+      ((smul_ne_zero_iff_ne _).mpr (mem_toAdd_image_support_iff.mp h₂))
   refine ⟨⟨hext hlP.1 hlQ.1 fun k hk m hm h ↦ ?_, fun k hk ↦ (hbound k hk).1⟩,
     ⟨hext huP.1 huQ.1 fun k hk m hm h ↦ ?_, fun k hk ↦ (hbound k hk).2⟩⟩
   · have := hlP.2 hk
@@ -243,15 +242,6 @@ theorem supportWidth_mul {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : 
   omega
 
 end NoZeroDivisors
-
-/-- A monomial whose exponent and coefficient are units is a unit. -/
-theorem isUnit_single {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G R] {a : G}
-    {c : R} (ha : IsUnit a) (hc : IsUnit c) : IsUnit (single a c) := by
-  obtain ⟨a, rfl⟩ := ha
-  obtain ⟨c, rfl⟩ := hc
-  refine ⟨⟨single a.val c.val, single a⁻¹.val (a⁻¹.val • c⁻¹.val), ?_, ?_⟩, rfl⟩
-  · rw [single_mul_single, smul_smul, Units.mul_inv, one_smul, Units.mul_inv, one_def]
-  · rw [single_mul_single, ← smul_mul', Units.inv_mul, Units.inv_mul, smul_one, one_def]
 
 section DivisionRing
 

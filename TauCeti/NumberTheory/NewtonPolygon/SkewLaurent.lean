@@ -34,7 +34,8 @@ multiset `newtonSlopes` with multiplicities matching `newtonSlopeMultiplicity`. 
 is the support width, its sum is the valuation difference of the extreme coefficients, its
 elements are rational when the coefficient valuations are integers, it scales with the
 valuation, it is negated by exponent reversal under the inverse coefficient action, and units
-have no slopes. The faces at negated slopes are the upper edges of `[VPR07]`. When the
+have no slopes. The faces at negated slopes are the upper edges of van der Put and Reversat
+(2007, §1.3). When the
 coefficient action preserves the valuation, the multisets add under multiplication of nonzero
 operators, and isomorphic cyclic left modules `D ⧸ D P ≃ₗ[D] D ⧸ D Q` have the same multiset.
 
@@ -408,6 +409,13 @@ private theorem shiftToPolynomial_ne_zero {P : SkewMonoidAlgebra L (Multiplicati
     (hP : P ≠ 0) : shiftToPolynomial P ≠ 0 := fun h ↦
   coeff_zero_shiftToPolynomial_ne_zero hP (by rw [h, Polynomial.coeff_zero])
 
+private theorem newtonPolygon_shiftToPolynomial_ne_top
+    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P ≠ 0)
+    (v : AddValuation L (WithTop ℝ)) :
+    (shiftToPolynomial P).newtonPolygon v ≠ ⊤ :=
+  (shiftToPolynomial P).newtonPolygon_ne_top_of_ne_zero (v := v) (fun _ hx ↦ v.top_iff.mp hx)
+    (shiftToPolynomial_ne_zero hP)
+
 private theorem natTrailingDegree_shiftToPolynomial {P : SkewMonoidAlgebra L (Multiplicative ℤ)}
     (hP : P ≠ 0) : (shiftToPolynomial P).natTrailingDegree = 0 :=
   Polynomial.natTrailingDegree_eq_zero_of_constantCoeff_ne_zero
@@ -421,9 +429,7 @@ private theorem natDegree_shiftToPolynomial {P : SkewMonoidAlgebra L (Multiplica
   refine Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
     (Polynomial.natDegree_le_iff_coeff_eq_zero.mpr fun n hn ↦ ?_) ?_
   · rw [coeff_shiftToPolynomial]
-    by_contra hne
-    have := hu.2 (mem_toAdd_image_support_iff.mpr hne)
-    omega
+    exact coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inr (by omega))
   · rw [coeff_shiftToPolynomial, Int.toNat_of_nonneg (sub_nonneg.mpr hle), add_sub_cancel]
     exact mem_toAdd_image_support_iff.mp hu.1
 
@@ -451,8 +457,8 @@ theorem newtonSlopes_zero (v : AddValuation L (WithTop ℝ)) :
     (0 : SkewMonoidAlgebra L (Multiplicative ℤ)).newtonSlopes v = 0 := by
   simp [newtonSlopes, shiftToPolynomial_zero]
 
-private theorem intSupportingValue_shiftToPolynomial {P : SkewMonoidAlgebra L (Multiplicative ℤ)}
-    (hP : P ≠ 0) (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
+private theorem intSupportingValue_shiftToPolynomial (P : SkewMonoidAlgebra L (Multiplicative ℤ))
+    (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
     intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ +
         ((σ * sInf (toAdd '' (P.support : Set (Multiplicative ℤ))) : ℝ) : EReal) =
       supportingValue (fun m : ℕ ↦ v ((shiftToPolynomial P).coeff m)) σ := by
@@ -461,19 +467,14 @@ private theorem intSupportingValue_shiftToPolynomial {P : SkewMonoidAlgebra L (M
       Function.extend ((↑) : ℕ → ℤ) (fun m : ℕ ↦ v ((shiftToPolynomial P).coeff m)) ⊤ n := by
     intro n
     rcases lt_or_ge n 0 with hn | hn
-    · rw [Function.extend_natCast_of_neg _ _ hn, Pi.top_apply]
-      have hc : P.coeff (ofAdd (n + l)) = 0 := by
-        by_contra hne
-        have := (isLeast_csInf_and_isGreatest_csSup_support hP).1.2
-          (mem_toAdd_image_support_iff.mpr hne)
-        omega
-      rw [hc, v.map_zero]
+    · rw [Function.extend_natCast_of_neg _ _ hn, Pi.top_apply,
+        coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by dsimp only [l]; omega)), v.map_zero]
     · lift n to ℕ using hn
       rw [Nat.cast_injective.extend_apply, coeff_shiftToPolynomial, add_comm]
   rw [← intSupportingValue_comp_add_right _ l σ, funext hql, intSupportingValue_extend]
 
 private theorem intSupportingValue_eq_of_isFiniteFace
-    {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP : P ≠ 0)
+    {P : SkewMonoidAlgebra L (Multiplicative ℤ)}
     (v : AddValuation L (WithTop ℝ)) {σ c : ℝ} {lq uq : ℕ}
     (hf : IsFiniteFace ((shiftToPolynomial P).newtonPolygon v) σ lq uq)
     (hc : IsSupportingLine ((shiftToPolynomial P).newtonPolygon v) σ c)
@@ -484,7 +485,7 @@ private theorem intSupportingValue_eq_of_isFiniteFace
     rw [← Polynomial.supportingValue_newtonPolygon]
     exact supportingValue_eq_coe_of_mem_supportingFace hc
       (hface.symm.subset ⟨le_rfl, hf.left_le_right⟩)
-  rw [EReal.coe_sub, ← hc_sup, ← intSupportingValue_shiftToPolynomial hP v σ,
+  rw [EReal.coe_sub, ← hc_sup, ← intSupportingValue_shiftToPolynomial P v σ,
     EReal.add_sub_cancel_right]
 
 /-- The multiplicity of each slope in `newtonSlopes` equals `newtonSlopeMultiplicity`. -/
@@ -496,12 +497,10 @@ theorem count_newtonSlopes (P : SkewMonoidAlgebra L (Multiplicative ℤ))
   · simp [hP]
   set q := shiftToPolynomial P
   set l := sInf (toAdd '' (P.support : Set (Multiplicative ℤ)))
-  have hq_ne : q.newtonPolygon v ≠ ⊤ :=
-    q.newtonPolygon_ne_top_of_ne_zero (v := v) (fun _ hx ↦ v.top_iff.mp hx)
-      (shiftToPolynomial_ne_zero hP)
-  obtain ⟨lq, uq, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hq_ne σ
+  obtain ⟨lq, uq, hf⟩ :=
+    Polynomial.exists_isFiniteFace_newtonPolygon (newtonPolygon_shiftToPolynomial_ne_top hP v) σ
   obtain ⟨c, hc, hface⟩ := hf.exists_intercept
-  have hP_sup := intSupportingValue_eq_of_isFiniteFace hP v hf hc hface
+  have hP_sup := intSupportingValue_eq_of_isFiniteFace v hf hc hface
   have hmem_sub {n : ℤ} (hn : n ∈ P.newtonFace v σ) : ∃ m ∈ Set.Icc lq uq, n = l + m := by
     have hn_ge : l ≤ n :=
       (isLeast_csInf_and_isGreatest_csSup_support hP).1.2
@@ -581,10 +580,8 @@ theorem exists_rat_and_den_dvd_of_mem_newtonSlopes {P : SkewMonoidAlgebra L (Mul
     ∃ q : ℚ, (q : ℝ) = σ ∧ q.den ∣ P.newtonSlopeMultiplicity v σ := by
   have hP : P ≠ 0 := by rintro rfl; simp at hσ
   set q := shiftToPolynomial P
-  have hq_ne : q.newtonPolygon v ≠ ⊤ :=
-    q.newtonPolygon_ne_top_of_ne_zero (v := v) (fun _ hx ↦ v.top_iff.mp hx)
-      (shiftToPolynomial_ne_zero hP)
-  obtain ⟨lq, uq, hf⟩ := Polynomial.exists_isFiniteFace_newtonPolygon hq_ne σ
+  obtain ⟨lq, uq, hf⟩ :=
+    Polynomial.exists_isFiniteFace_newtonPolygon (newtonPolygon_shiftToPolynomial_ne_top hP v) σ
   have hpos : 0 < (P.newtonSlopes v).count σ := Multiset.count_pos.mpr hσ
   rw [newtonSlopes, Polynomial.count_newtonSlopes_of_isFiniteFace hf] at hpos
   have hrat := (q.isLowerConvexEnvelope_newtonPolygon v).exists_rat_eq_and_den_dvd_of_isFiniteFace
@@ -655,11 +652,6 @@ private theorem shiftToPolynomial_invReverse (P : SkewMonoidAlgebra L (Multiplic
     · rw [mem_toAdd_image_support_iff, coeff_invReverse, ← ofAdd_neg] at hk
       have := hu.2 (mem_toAdd_image_support_iff.mpr hk)
       omega
-  have hzero {n : ℤ} (hn : n < l ∨ u < n) : P.coeff (ofAdd n) = 0 := by
-    by_contra hne
-    have := hl.2 (mem_toAdd_image_support_iff.mpr hne)
-    have := hu.2 (mem_toAdd_image_support_iff.mpr hne)
-    omega
   ext m
   rw [coeff_shiftToPolynomial, hlr.csInf_eq, coeff_invReverse, ← ofAdd_neg,
     Polynomial.coeff_reverse, natDegree_shiftToPolynomial hP,
@@ -668,7 +660,9 @@ private theorem shiftToPolynomial_invReverse (P : SkewMonoidAlgebra L (Multiplic
   · rw [Polynomial.revAt_le hm]
     congr 2
     omega
-  · rw [Polynomial.revAt_eq_self_of_lt hm, hzero (.inl (by omega)), hzero (.inr (by omega))]
+  · rw [Polynomial.revAt_eq_self_of_lt hm,
+      coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by dsimp only [l, u] at *; omega)),
+      coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inr (by dsimp only [l, u] at *; omega))]
 
 /-- Reversing exponents, under the inverse coefficient action, negates the Newton slope multiset
 of a skew Laurent operator. -/

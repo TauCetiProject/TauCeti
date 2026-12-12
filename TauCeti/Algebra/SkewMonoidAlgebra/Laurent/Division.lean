@@ -129,7 +129,7 @@ private theorem exists_eq_mul_add_nonneg_of_isUnit_coeff_zero {P : D}
     obtain ⟨q, r, hqr, hr⟩ := ih (f - t * P) hsub
     exact ⟨q + t, r, by rw [add_mul, add_right_comm, ← hqr, sub_add_cancel], hr⟩
 
-/-- Left division by an operator `P` supported in `[0, n]` with leading coefficient one and
+/-- Right division by an operator `P` supported in `[0, n]` with leading coefficient one and
 invertible constant coefficient: every skew Laurent operator `f` can be written
 `f = q * P + r` with `r` supported in `[0, n)`. -/
 public theorem exists_eq_mul_add_of_monic_of_isUnit_coeff_zero {P : D} {n : ℕ}
@@ -150,7 +150,7 @@ public theorem exists_eq_mul_add_of_monic_of_isUnit_coeff_zero {P : D} {n : ℕ}
   refine ⟨q₁ + q₂, r₂, ?_, fun i hi ↦ hr₂ i (by simpa using hi)⟩
   rw [add_mul, add_assoc, ← h₂, ← h₁]
 
-/-- Without zero divisors, the quotient and the remainder supported in `[0, n)` of left
+/-- Without zero divisors, the quotient and the remainder supported in `[0, n)` of right
 division by an operator supported in `[0, n]` with leading coefficient one and nonzero constant
 coefficient are unique. -/
 public theorem eq_of_mul_add_eq_mul_add_of_monic [NoZeroDivisors R] {P : D} {n : ℕ}
@@ -172,11 +172,10 @@ public theorem eq_of_mul_add_eq_mul_add_of_monic [NoZeroDivisors R] {P : D} {n :
     exact ⟨sub_eq_zero.mp hq, hd.symm⟩
   exfalso
   have hne : (q - q') * P ≠ 0 := mul_ne_zero hq hP0
-  rcases Nat.eq_zero_or_pos n with rfl | hpos
-  · exact hne (hd ▸ ext fun a ↦ by simpa using hw a.toAdd (by omega))
-  · have := supportWidth_lt_of_window_zero hpos hw
-    rw [← hd, supportWidth_mul hq hP0] at this
-    omega
+  have hlt : (r' - r).supportWidth < n :=
+    (eq_zero_or_supportWidth_lt_of_window_zero hw).resolve_left (hd ▸ hne)
+  rw [← hd, supportWidth_mul hq hP0] at hlt
+  omega
 
 section DivisionRing
 
@@ -203,20 +202,15 @@ public theorem exists_unit_mul_eq_toLaurent_monic {P : SkewMonoidAlgebra L (Mult
   have hcoeff (n : ℤ) : ((u : SkewMonoidAlgebra L (Multiplicative ℤ)) * P).coeff (ofAdd n) =
       c * ofAdd (-l) • P.coeff (ofAdd (l + n)) := by
     rw [huc, coeff_single_mul, ← ofAdd_neg, ← ofAdd_add, neg_neg]
-  have hzero {n : ℤ} (hn : n < l ∨ u₀ < n) : P.coeff (ofAdd n) = 0 := by
-    by_contra hpn
-    have := hl.2 (mem_toAdd_image_support_iff.mpr hpn)
-    have := hu.2 (mem_toAdd_image_support_iff.mpr hpn)
-    omega
   obtain ⟨p, hp⟩ := (SkewPolynomial.mem_range_toLaurent_iff _).mpr fun n (hn : n < 0) ↦ by
-    rw [hcoeff, hzero (.inl (by omega)), smul_zero, mul_zero]
+    rw [hcoeff, coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by omega)), smul_zero, mul_zero]
   have hcoeff_p (j : ℕ) : p.coeff j = c * ofAdd (-l) • P.coeff (ofAdd (l + j)) := by
     rw [← SkewPolynomial.coeff_toLaurent_natCast, hp, hcoeff]
   have hw : P.supportWidth = (u₀ - l).toNat := supportWidth_eq_of_isLeast_of_isGreatest hl hu
   refine ⟨u, p, hp.symm, ?_, fun j hj ↦ ?_, ?_⟩
   · rw [hcoeff_p, hw, Int.toNat_of_nonneg (sub_nonneg.mpr hlu), add_sub_cancel, inv_mul_cancel₀]
     exact (smul_ne_zero_iff_ne _).mpr (mem_toAdd_image_support_iff.mp hu.1)
-  · rw [hcoeff_p, hzero (.inr (by omega)), smul_zero, mul_zero]
+  · rw [hcoeff_p, coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inr (by omega)), smul_zero, mul_zero]
   · rw [hcoeff_p, Nat.cast_zero, add_zero]
     exact mul_ne_zero hc ((smul_ne_zero_iff_ne _).mpr (mem_toAdd_image_support_iff.mp hl.1))
 

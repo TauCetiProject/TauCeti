@@ -30,10 +30,10 @@ variable {L : Type*} [DivisionRing L] [MulSemiringAction (Multiplicative ℤ) L]
 
 local notation "D" => SkewMonoidAlgebra L (Multiplicative ℤ)
 
-/-- Let `Q₁` be supported in `[0, n]` with leading coefficient one, nonzero constant coefficient
-and positive support width. An isomorphism `D ⧸ D P₁ ≃ D ⧸ D Q₁` sends the class of `1` to the
-class of a nonzero operator supported in `[0, n)`. -/
-theorem exists_window_rep_of_equiv_monic {n : ℕ} {P₁ Q₁ : D}
+-- Let `Q₁` be supported in `[0, n]` with leading coefficient one, nonzero constant coefficient
+-- and positive support width. An isomorphism `D ⧸ D P₁ ≃ D ⧸ D Q₁` sends the class of `1` to the
+-- class of a nonzero operator supported in `[0, n)`.
+private theorem exists_window_rep_of_equiv_monic {n : ℕ} {P₁ Q₁ : D}
     (hQ₁_monic : Q₁.coeff (ofAdd (n : ℤ)) = 1)
     (hQ₁_win : ∀ i : ℤ, i < 0 ∨ (n : ℤ) < i → Q₁.coeff (ofAdd i) = 0)
     (hQ₁₀ : Q₁.coeff (ofAdd 0) ≠ 0) (hQw_pos : 0 < Q₁.supportWidth)
