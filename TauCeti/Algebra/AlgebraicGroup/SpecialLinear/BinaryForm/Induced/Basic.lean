@@ -43,7 +43,7 @@ This file works with the upper-triangular subgroup `B` throughout. The other com
 normalization takes the roots of the opposite, lower-triangular Borel subgroup `B⁻` as negative
 and induces from `B⁻`. Conjugation by the Weyl element `[[0, -1], [1, 0]]` carries the results of
 this file to that normalization: this is proved in
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.InducedOpposite`, where the module induced
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced.Opposite`, where the module induced
 from the `n`-th power of the fundamental dominant weight of `B⁻` is shown to be zero for `n < 0`
 and to be the module of binary forms of degree `d` for `n = d ≥ 0`, over every commutative ring.
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Opposite
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Translation
@@ -38,7 +38,7 @@ the binary forms `R[x, y]_d`, with `(g • f)(v) = f(g⁻¹ v)`, onto the comodu
 the sense of the cotensor product (`binaryFormsOppositeInducedHom`,
 `binaryFormsOppositeInducedHom_bijective`). Under it the counit of Frobenius reciprocity,
 evaluation at the identity, is `f ↦ f(0, 1)` (`inducedEval_binaryFormsOppositeInducedHom`), so the
-form `yᵈ`, which spans the line of `R[x, y]_d` stable under `B` and has weight `d` there, goes to
+form `yᵈ`, which spans a line of `R[x, y]_d` stable under `B` and has weight `d` there, goes to
 the `d`-th power of the lower right entry of the generic matrix, a function with value `1` at the
 identity.
 
@@ -220,7 +220,7 @@ theorem inducedEval_binaryFormsOppositeInducedHom {d : ℕ} (f : binaryForms R d
   refine congrArg (MvPolynomial.eval · (f : MvPolynomial (Fin 2) R)) (funext fun i ↦ ?_)
   fin_cases i <;> simp
 
-/-- **The highest weight vector is normalized.** The form `yᵈ`, which spans the line of the binary
+/-- **The highest weight vector is normalized.** The form `yᵈ`, which spans a line of the binary
 forms of degree `d` stable under the upper-triangular subgroup, corresponds under
 `binaryFormsOppositeInducedHom` to a function with value `1` at the identity. -/
 theorem inducedEval_binaryFormsOppositeInducedHom_X_one_pow (d : ℕ) :
