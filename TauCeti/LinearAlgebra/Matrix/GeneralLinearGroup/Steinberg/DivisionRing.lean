@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumot
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Permutation
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Monomial
 
 /-!
 # The Steinberg kernel of a division ring is monomial
@@ -66,21 +67,6 @@ namespace IndexedSteinbergGroup
 
 variable {ι F : Type*} [Fintype ι] [DivisionRing F]
 
-/-- A monomial matrix `P_σ diag(v)` that is upper unitriangular is the identity: its diagonal entry
-at `i` is `v i` if `σ` fixes `i` and `0` otherwise, and every diagonal entry is `1`. -/
-private theorem permutationGL_mul_diagGL_eq_one [LinearOrder ι] {σ : Equiv.Perm ι} {v : ι → Fˣ}
-    (h : permutationGL σ * diagGL v ∈ upperUnitriangularGroup ι F) :
-    permutationGL σ * diagGL v = 1 := by
-  have hdiag (i : ι) : (if σ.symm i = i then (v i : F) else 0) = 1 := by
-    simpa [Matrix.mul_diagonal, PEquiv.toMatrix_apply, eq_comm]
-      using (UpperUnitriangularGroup.mem_iff.1 h).apply_diag i
-  have hσ (i : ι) : σ.symm i = i := by
-    by_contra hi
-    simpa [hi] using hdiag i
-  have hv : v = 1 := funext fun i ↦ Units.ext (by simpa [hσ i] using hdiag i)
-  have h1 : σ = 1 := Equiv.ext fun i ↦ by simpa using (hσ (σ i)).symm
-  rw [h1, hv, map_one, map_one, mul_one]
-
 /-- The containment for a linearly ordered index type, where the lifted Bruhat decomposition
 applies. -/
 private theorem mem_monomialSubgroup_of_toGL_eq_one [LinearOrder ι] (hι : 3 ≤ Fintype.card ι)
@@ -94,7 +80,8 @@ private theorem mem_monomialSubgroup_of_toGL_eq_one [LinearOrder ι] (hι : 3 �
     exact mul_mem (inv_mem (toGL_mem_upperUnitriangularGroup ht))
       (inv_mem (toGL_mem_upperUnitriangularGroup ht'))
   obtain ⟨σ, v, hσv⟩ := exists_toGL_eq_permutationGL_mul_diagGL hm
-  have hm1 : toGL m = 1 := hσv.trans (permutationGL_mul_diagGL_eq_one (hσv ▸ hmU))
+  obtain ⟨rfl, rfl⟩ := permutationGL_mul_diagGL_mem_upperUnitriangularGroup_iff.1 (hσv ▸ hmU)
+  have hm1 : toGL m = 1 := by rw [hσv, map_one, map_one, mul_one]
   have hcen : m ∈ Subgroup.center (IndexedSteinbergGroup ι F) :=
     monomialKernel_le_center hι (mem_monomialKernel_iff.2 ⟨hm, hm1⟩)
   have htt' : t * t' = 1 :=
