@@ -527,11 +527,11 @@ theorem antitoneOn_digamma_add_sub_digamma {c : ℝ} (hc : 0 ≤ c) :
     AntitoneOn (fun x ↦ digamma (x + c) - digamma x) (Ioi 0) := by
   intro x hx x' hx' hxx'
   rw [mem_Ioi] at hx hx'
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
   refine hasSum_le (fun n ↦ ?_)
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x' + c)) (hreg hx'))
-    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x + c)) (hreg hx))
+    (hasSum_digamma_sub_digamma
+      (ne_neg_natCast_of_pos (by linarith : 0 < x' + c)) (ne_neg_natCast_of_pos hx'))
+    (hasSum_digamma_sub_digamma
+      (ne_neg_natCast_of_pos (by linarith : 0 < x + c)) (ne_neg_natCast_of_pos hx))
   -- Each term is `1 / t - 1 / (t + c) = c / (t (t + c))` with `t = x + n`, antitone in `t`.
   have e {t : ℝ} (ht : 0 < t) : 1 / t - 1 / (t + c) = c / (t * (t + c)) := by
     field_simp
@@ -571,9 +571,8 @@ theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
 theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
   intro x hx y hy hxy
   rw [mem_Ioi] at hx hy
-  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
-    linarith [m.cast_nonneg (α := ℝ)]
-  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (ne_neg_natCast_of_pos hy))
+    (hasSum_deriv_digamma (ne_neg_natCast_of_pos hx))
   gcongr
 
 /-- On the positive real axis, the derivative of digamma satisfies `ψ′(x + 1) ≤ 1/x`. -/

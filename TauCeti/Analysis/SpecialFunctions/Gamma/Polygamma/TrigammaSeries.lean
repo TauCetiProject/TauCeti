@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
@@ -56,11 +55,6 @@ open Filter Topology Finset
 open scoped Real ENNReal
 
 namespace Complex
-
-/-- Gauss' series `ψ′(x) = ∑ₙ 1/(x + n)²` at `x > 0`. -/
-private theorem hasSum_deriv_digamma_of_pos {x : ℝ} (hx : 0 < x) :
-    HasSum (fun n : ℕ => 1 / (x + n) ^ 2) (deriv Real.digamma x) :=
-  Real.hasSum_deriv_digamma (Real.ne_neg_natCast_of_pos hx)
 
 /-- At `x > 0`, the trigamma function `ψ′(x)` is the real value `deriv Real.digamma x`. -/
 private theorem polygamma_one_ofReal_of_pos {x : ℝ} (hx : 0 < x) :
@@ -162,7 +156,8 @@ private theorem summable_one_div_mul_deriv_digamma :
 private theorem tsum_ofReal_scaled_gauss (p : ℕ) {x : ℝ} (hx : 0 < x) :
     ∑' q : ℕ, ENNReal.ofReal (1 / (((p : ℝ) + 1) * (x + q) ^ 2)) =
       ENNReal.ofReal (1 / ((p : ℝ) + 1) * deriv Real.digamma x) := by
-  have hS := (hasSum_deriv_digamma_of_pos hx).mul_left (1 / ((p : ℝ) + 1))
+  have hS := (Real.hasSum_deriv_digamma (Real.ne_neg_natCast_of_pos hx)).mul_left
+    (1 / ((p : ℝ) + 1))
   have hterm (q : ℕ) : 1 / (((p : ℝ) + 1) * (x + q) ^ 2) =
       1 / ((p : ℝ) + 1) * (1 / (x + q) ^ 2) :=
     (one_div_mul_one_div _ _).symm
