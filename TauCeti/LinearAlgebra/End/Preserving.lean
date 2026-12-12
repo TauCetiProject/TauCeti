@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.Restrict
 
@@ -25,20 +26,25 @@ algebra acting on modular forms), with induced restriction homomorphism
 
 ## Main definitions and results
 
-* `Submodule.endPreserving`, `Submodule.mem_endPreserving`, `Submodule.iInf_endPreserving_le`:
-  the `R`-subalgebra of `S`-linear endomorphisms preserving `p` and its infimum monotonicity.
+* `Submodule.endPreserving`, `Submodule.mem_endPreserving`, `Submodule.aeval_mem_endPreserving`,
+  `Submodule.iInf_endPreserving_le`: the `R`-subalgebra of `S`-linear endomorphisms preserving `p`,
+  its stability under `R`-polynomial evaluation, and its infimum monotonicity.
 * `Submodule.endPreservingRestrictHom`, `Submodule.coe_endPreservingRestrictHom_apply`:
   restriction from `p.endPreserving S` to `Module.End R p`.
 * `AlgHom.restrictEndComap`, `AlgHom.coe_restrictEndComap_apply`: restriction of
   `φ : A →ₐ[R] Module.End S M` on `(p.endPreserving S).comap φ` to `Module.End R p`.
+* `Subalgebra.restrictEndPreserving`, `Subalgebra.mem_restrictEndPreserving`: `R`-subalgebra of
+  `Λ`-preserving `S`-linear endomorphisms of a submodule `M` that agree on `M` with some element
+  of `A : Subalgebra R (Module.End S V)`.
 
 ## Attribution
 
 Adapted and generalized from `New.Patching.endPreserving` in `src/Lib/GaloisRep/Main/AllRanks.lean`
-and `New.Patching.BaseLevel.integralEnd`, `New.Patching.BaseLevel.heckeAlgebra`, and
-`New.Patching.BaseLevel.heckeAction` in `src/Lib/GaloisRep/TaylorWiles.lean` of
-[grh-lean](https://github.com/lsernau/grh-lean)
-(commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+and `New.Patching.BaseLevel.integralEnd`, `New.Patching.BaseLevel.heckeAlgebra`,
+`New.Patching.BaseLevel.heckeAction`, and `New.Patching.BaseLevel.localOperators` in
+`src/Lib/GaloisRep/TaylorWiles.lean` of [grh-lean](https://github.com/lsernau/grh-lean)
+(commits `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe` and `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -61,6 +67,14 @@ def endPreserving (p : Submodule R M) : Subalgebra R (Module.End S M) where
 theorem mem_endPreserving {p : Submodule R M} {f : Module.End S M} :
     f ∈ p.endPreserving S ↔ ∀ x ∈ p, f x ∈ p :=
   Iff.rfl
+
+/-- If an `S`-linear endomorphism `f` preserves an `R`-submodule `p`, then so does any
+`R`-polynomial `Polynomial.aeval f P` in `f`. -/
+theorem aeval_mem_endPreserving {p : Submodule R M} {f : Module.End S M}
+    (hf : f ∈ p.endPreserving S) (P : Polynomial R) :
+    Polynomial.aeval f P ∈ p.endPreserving S := by
+  simpa [Polynomial.aeval_subalgebra_coe] using
+    (Polynomial.aeval (⟨f, hf⟩ : p.endPreserving S) P).property
 
 /-- Any endomorphism preserving every submodule in an indexed family preserves their infimum. -/
 theorem iInf_endPreserving_le {ι : Type*} (p : ι → Submodule R M) :
@@ -107,3 +121,37 @@ theorem coe_restrictEndComap_apply (φ : A →ₐ[R] Module.End S M) (p : Submod
 end Comap
 
 end AlgHom
+
+namespace Subalgebra
+
+section RestrictEndPreserving
+
+variable {R S V : Type*} [CommSemiring R] [Semiring S] [AddCommMonoid V]
+  [Module S V] [Module R V] [SMul R S] [SMulCommClass S R V] [IsScalarTower R S V]
+
+/-- The `R`-subalgebra of `Λ`-preserving `S`-linear endomorphisms of `M` that agree on `M` with
+some operator in `A`. -/
+def restrictEndPreserving (A : Subalgebra R (Module.End S V)) (M : Submodule S V)
+    (Λ : Submodule R V) :
+    Subalgebra R ((Λ.comap (M.subtype.restrictScalars R)).endPreserving S) where
+  carrier := {a | ∃ b ∈ A, ∀ y : M, (a.val y : V) = b y}
+  mul_mem' := by
+    rintro a₁ a₂ ⟨b₁, hb₁, h₁⟩ ⟨b₂, hb₂, h₂⟩
+    exact ⟨b₁ * b₂, A.mul_mem hb₁ hb₂, fun y ↦ by simp [h₁, h₂]⟩
+  add_mem' := by
+    rintro a₁ a₂ ⟨b₁, hb₁, h₁⟩ ⟨b₂, hb₂, h₂⟩
+    exact ⟨b₁ + b₂, A.add_mem hb₁ hb₂, fun y ↦ by simp [LinearMap.add_apply, h₁, h₂]⟩
+  algebraMap_mem' r :=
+    ⟨algebraMap R (Module.End S V) r, A.algebraMap_mem r, fun y ↦ by
+      simp [Module.algebraMap_end_apply]⟩
+
+@[simp]
+theorem mem_restrictEndPreserving {A : Subalgebra R (Module.End S V)} {M : Submodule S V}
+    {Λ : Submodule R V}
+    {a : (Λ.comap (M.subtype.restrictScalars R)).endPreserving S} :
+    a ∈ A.restrictEndPreserving M Λ ↔ ∃ b ∈ A, ∀ y : M, (a.val y : V) = b y :=
+  Iff.rfl
+
+end RestrictEndPreserving
+
+end Subalgebra

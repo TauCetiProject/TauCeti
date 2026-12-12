@@ -225,8 +225,8 @@ theorem exists_mdifferentiableOn_eq_smul {σ τ : Π x : M, V x} {U : Set M}
     rw [← e₀.continuousLinearMapAt_apply_of_mem (R := ℂ) hxe,
       ← e₀.continuousLinearMapAt_apply_of_mem (R := ℂ) hxe, ← e₀.coordRatio_def]
     exact (e₀.coordRatio_eq_of_eq_smul hxe (hσ.ne_zero x hx) (hτh x hx)).symm
-  have hnum := (mdifferentiableAt_section 𝓘(ℝ, E) τ).1 (hτ x₀ hx₀)
-  have hden := (mdifferentiableAt_section 𝓘(ℝ, E) σ).1 (hσ.mdifferentiableAt hU hx₀)
+  have hnum := (mdifferentiableAt_section_iff 𝓘(ℝ, E) τ).1 (hτ x₀ hx₀)
+  have hden := (mdifferentiableAt_section_iff 𝓘(ℝ, E) σ).1 (hσ.mdifferentiableAt hU hx₀)
   have hden0 : (e₀ ⟨x₀, σ x₀⟩).2 ≠ 0 := by
     rw [← e₀.continuousLinearMapAt_apply_of_mem (R := ℂ) hx₀e]
     intro h0

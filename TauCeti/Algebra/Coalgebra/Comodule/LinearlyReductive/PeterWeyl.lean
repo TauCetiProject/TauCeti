@@ -38,7 +38,11 @@ coaction corresponds to the dual coaction on the left factors `Vᵢ*`
 (`TauCeti.Comodule.leftRegularCoact_matrixCoefficient`).
 
 Over a field which is not algebraically closed the summand `Vᵢ* ⊗ Vᵢ` is larger than the
-coefficient space of `Vᵢ` as soon as `Vᵢ` has endomorphisms other than scalars; there the
+coefficient space of `Vᵢ` as soon as `Vᵢ` has endomorphisms other than scalars. The assembled
+coefficient map is still surjective, and an element is in its kernel exactly when each component
+is a combination of the balancing relations `φ ⊗ f v - (φ ∘ f) ⊗ v`, for comodule endomorphisms
+`f` of `Vᵢ` (`TauCeti.Comodule.directSumMatrixCoefficientTensor_eq_zero_iff`); so `C` is the
+direct sum of the tensor products of `Vᵢ*` and `Vᵢ` balanced over the endomorphism rings. The
 decomposition into the actual simple coefficient spaces is
 `TauCeti.Coalgebra.IsLinearlyReductive.isInternal_simpleCoefficientSubmodules`.
 

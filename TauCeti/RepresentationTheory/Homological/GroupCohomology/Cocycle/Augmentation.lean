@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -35,6 +36,10 @@ inverse to each other, because every element of `I_G` with coefficients `θ_g` i
   `φ_c (a [g] - a [1]) = a • c g`.
 * `groupCohomology.cocycles₁LinearEquivAugmentationIdealHom_hom_ρ_singleSub`:
   `φ_c ([h] ([g] - 1)) = c (h * g) - c h`.
+* `groupCohomology.cocycles₁LinearEquivAugmentationIdealHom_hom_linearCombination`:
+  `φ_c (∑_g θ_g ([g] - 1)) = ∑_g θ_g • c g`.
+* `groupCohomology.cocycles₁LinearEquivAugmentationIdealHom_hom_d₀₁ToCocycles₁`: the homomorphism
+  of the coboundary of `v` is `y ↦ y • v`.
 * `groupCohomology.cocycles₁LinearEquivAugmentationIdealHom_symm_apply`: the inverse sends `φ` to
   `g ↦ φ ([g] - 1)`.
 
@@ -160,6 +165,39 @@ theorem cocycles₁LinearEquivAugmentationIdealHom_hom_ρ_singleSub (f : cocycle
         ((augmentationIdeal k G).ρ h (singleSub k G 1 g)) = f (h * g) - f h := by
   rw [ρ_singleSub, map_sub, cocycles₁LinearEquivAugmentationIdealHom_hom_singleSub,
     cocycles₁LinearEquivAugmentationIdealHom_hom_singleSub, one_smul, one_smul]
+
+/-- The homomorphism `φ_c` of a one-cocycle `c` sends `∑_g θ_g ([g] - 1)` to `∑_g θ_g • c g`. -/
+theorem cocycles₁LinearEquivAugmentationIdealHom_hom_linearCombination (f : cocycles₁ A)
+    (θ : G →₀ k) :
+    (cocycles₁LinearEquivAugmentationIdealHom A f).hom
+      (Finsupp.linearCombination k (singleSub k G 1) θ) = Finsupp.linearCombination k f θ := by
+  have h := Finsupp.apply_linearCombination k
+    (cocycles₁LinearEquivAugmentationIdealHom A f).hom.toLinearMap (singleSub k G 1) θ
+  rw [Representation.IntertwiningMap.toLinearMap_apply] at h
+  refine h.trans (congrArg (fun w ↦ Finsupp.linearCombination k w θ) (funext fun g ↦ ?_))
+  rw [Function.comp_apply, Representation.IntertwiningMap.toLinearMap_apply,
+    cocycles₁LinearEquivAugmentationIdealHom_hom_singleSub, one_smul]
+
+/-- The homomorphism of the coboundary `g ↦ ρ g v - v` sends `y ∈ I_G` to `y • v`. -/
+theorem cocycles₁LinearEquivAugmentationIdealHom_hom_d₀₁ToCocycles₁ (v : A)
+    (y : augmentationIdeal k G) :
+    (cocycles₁LinearEquivAugmentationIdealHom A (d₀₁ToCocycles₁ A v)).hom y =
+      A.ρ.asAlgebraHom ((augmentationι k G).hom y) v := by
+  -- Both sides are `k`-linear in `y` and agree on the spanning elements `[g] - 1`.
+  have h := LinearMap.ext_on_range (span_range_singleSub_one_eq_top k G)
+    (f := (cocycles₁LinearEquivAugmentationIdealHom A (d₀₁ToCocycles₁ A v)).hom.toLinearMap)
+    (g := LinearMap.applyₗ v ∘ₗ A.ρ.asAlgebraHom.toLinearMap ∘ₗ
+      (augmentationι k G).hom.toLinearMap)
+    fun g ↦ by
+      -- On `[g] - 1` the left side is the value `ρ g v - v` of the coboundary.
+      rw [LinearMap.comp_apply, Representation.IntertwiningMap.toLinearMap_apply,
+        cocycles₁LinearEquivAugmentationIdealHom_hom_singleSub, one_smul, d₀₁ToCocycles₁_apply]
+      -- The right side is `([g] - [1]) • v`.
+      simp only [LinearMap.applyₗ_apply_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+        Representation.IntertwiningMap.toLinearMap_apply]
+      rw [ι_singleSub]
+      simp
+  exact LinearMap.congr_fun h y
 
 /-- The cocycle of a homomorphism `φ : I_G ⟶ A` is `g ↦ φ ([g] - 1)`. -/
 @[simp]
