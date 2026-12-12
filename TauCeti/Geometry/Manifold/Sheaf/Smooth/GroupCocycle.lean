@@ -747,8 +747,11 @@ theorem NonabelianCechH1.smoothCechHomologyEquiv_comap {f : B' → B} (hf : Cont
     (Functor.whiskerRight (hf.smoothSheafCommGroupHom IB' IB IG G).hom
       commGroupAddCommGroupEquivalence.functor) 1 a) _).trans ?_
   refine ((ConcreteCategory.comp_apply _ _ _).trans (congrArg _ (hz a))).trans ?_
-  -- both sections are `x ↦ c (a 0) (a 1) (f x)`, by definition
-  exact Additive.toMul.injective (ContMDiffMap.ext fun x ↦ rfl)
+  -- both sections are `x ↦ c (a 0) (a 1) (f x)`: the pullback composes with `f`, and the
+  -- remaining restrictions are inclusions of opens
+  exact Additive.toMul.injective (ContMDiffMap.ext fun x ↦
+    (hf.smoothSheafCommGroupHom_hom_app_apply (U := ∏ᶜ fun j ↦ U (a j)) _ _).trans
+      rfl)
 
 end Smooth
 

@@ -198,7 +198,7 @@ variable (R) in
 groups of locally constant `R`-valued functions on `Y` to its pushforward along `f` from `X`: a
 locally constant function `g` on an open `U ⊆ Y` goes to `g ∘ f` on `f⁻¹(U)`. It is the coefficient
 map of the pullback of Čech cohomology with coefficients in `R_Y`. -/
-@[expose] def Hom.locallyConstantAddCommGrpComap :
+def Hom.locallyConstantAddCommGrpComap :
     (locallyConstantAddCommGrpSheaf Y R).obj ⟶
       (Presheaf.pushforward AddCommGrpCat.{u} f).obj (locallyConstantAddCommGrpSheaf X R).obj where
   app U := AddCommGrpCat.ofHom (LocallyConstant.comapAddMonoidHom (f.hom.restrictPreimage U.unop))

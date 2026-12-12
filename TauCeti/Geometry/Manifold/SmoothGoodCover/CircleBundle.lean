@@ -63,8 +63,9 @@ to `C'` maps transition classes by the pullback map `H²(C; ℤ_M) ⟶ H²(C'; �
 the exponential sequence on `M` to the pushforward of the exponential sequence on `N`
 (`TauCeti.smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom`,
 `TauCeti.smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom`), so the connecting
-maps commute with the pullback maps of Čech complexes. This is the naturality of the first Chern
-class of circle bundles under smooth pullback, on fixed good covers.
+maps commute with the pullback maps of Čech complexes. This is the cocycle-level form of the
+naturality of the first Chern class under smooth pullback, on fixed good covers; pulled-back
+bundles are not related to `TauCeti.NonabelianCechH1.comap` here.
 
 The first Chern class of a circle bundle is this class up to a sign, which depends on the
 character through which the associated line bundle is formed and is fixed by the normalization
@@ -310,16 +311,14 @@ theorem transitionClass_refine_comap {C' : SmoothGoodCover IN (M := N)} {f : N �
           (hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom ≫
         CategoryTheory.cechComplexMap _ φ
       τ₃ := p₃ ≫ CategoryTheory.cechComplexMap _ φ
-      comm₁₂ := (Category.assoc _ _ _).trans <|
-        (_ ≫= (CategoryTheory.cechComplexMap_naturality _ _ φ).symm).trans
-          (TopCat.Hom.cechComplexPullback_naturality_assoc _ _ _ _ _ _
-            (smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom
-              (p := 1) hf) _).symm
-      comm₂₃ := (Category.assoc _ _ _).trans <|
-        (_ ≫= (CategoryTheory.cechComplexMap_naturality _ _ φ).symm).trans
-          (TopCat.Hom.cechComplexPullback_naturality_assoc _ _ _ _ _ _
-            (smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom (p := 1) hf)
-            _).symm }
+      comm₁₂ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+        (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
+        (smoothSheafAddCommGroup.ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom
+          (p := 1) hf) φ).symm
+      comm₂₃ := (TopCat.Hom.cechComplexPullback_comp_cechComplexMap_naturality
+        (TopCat.ofHom ⟨f, hf.continuous⟩) C.openSet _ _ _ _
+        (smoothSheafAddCommGroup.circleExp_hom_comp_smoothSheafCommGroupHom (p := 1) hf)
+        φ).symm }
   -- The class of the pulled back and refined cocycle is the image of the class of `x` under
   -- `ψ.τ₃`; conclude by naturality of the connecting maps.
   have h := (NonabelianCechH1.smoothCechHomologyEquiv_refine

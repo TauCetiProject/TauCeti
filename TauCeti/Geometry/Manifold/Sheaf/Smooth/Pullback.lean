@@ -53,7 +53,7 @@ namespace ContMDiff
 morphism from the sheaf of smooth functions to `A` on `P` to the pushforward along `f` of the
 sheaf of smooth functions to `A` on `M`, sending a smooth function `g` on an open `U ⊆ P` to
 `g ∘ f` on `f⁻¹(U)`. -/
-@[expose, to_additive /-- **Pulling back smooth functions to an additive abelian Lie group.** For
+@[to_additive /-- **Pulling back smooth functions to an additive abelian Lie group.** For
 a smooth map `f : M → P`, the morphism from the sheaf of smooth functions to `A` on `P` to the
 pushforward along `f` of the sheaf of smooth functions to `A` on `M`, sending a smooth function
 `g` on an open `U ⊆ P` to `g ∘ f` on `f⁻¹(U)`. -/]
@@ -63,8 +63,7 @@ def smoothSheafCommGroupHom (hf : ContMDiff IM IP ∞ f) :
         (smoothSheafCommGroup IM I M A) :=
   ObjectProperty.homMk
     { app U := CommGrpCat.ofHom
-        { toFun g := ContMDiffMap.comp (show C^∞⟮IP, (unop U : Opens P); I, A⟯ from g)
-            ⟨((unop U : Opens P) : Set P).restrictPreimage f, hf.restrictPreimage (unop U)⟩
+        { toFun := (hf.smoothSheafHom _ _ f).hom.app U
           map_one' := rfl
           map_mul' _ _ := rfl }
       naturality _ _ _ := rfl }

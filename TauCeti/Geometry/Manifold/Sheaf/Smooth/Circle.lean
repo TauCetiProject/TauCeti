@@ -263,8 +263,12 @@ theorem circleExp_hom_comp_smoothSheafCommGroupHom {f : N → M} (hf : ContMDiff
           (circleExp IN N p).hom :=
   NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun (g : C^∞⟮IM, U.unop; 𝓘(ℝ), ℝ⟯) ↦
     Additive.toMul.injective <| ContMDiffMap.ext fun x ↦
-      (circleExp_app_apply g ⟨f x, x.property⟩).trans (circleExp_app_apply (p := p)
-        ((hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom.app U g) x).symm
+      ((hf.smoothSheafCommGroupHom_hom_app_apply _ x).trans
+        (circleExp_app_apply g ⟨f x, x.property⟩)).trans <|
+          (congrArg (fun t ↦ Circle.exp (2 * π / p * t))
+            (hf.smoothSheafAddCommGroupHom_hom_app_apply g x).symm).trans
+            (circleExp_app_apply (p := p)
+              ((hf.smoothSheafAddCommGroupHom IN IM 𝓘(ℝ) ℝ).hom.app U g) x).symm
 
 end Pullback
 

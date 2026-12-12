@@ -342,7 +342,15 @@ theorem ofLocallyConstant_hom_comp_smoothSheafAddCommGroupHom {f : N → M}
       (TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap ℤ ≫
         (TopCat.Presheaf.pushforward AddCommGrpCat (TopCat.ofHom ⟨f, hf.continuous⟩)).map
           (ofLocallyConstant IN N p).hom :=
-  (rfl)
+  NatTrans.ext <| funext fun U ↦ AddCommGrpCat.ext fun (n : LocallyConstant U.unop ℤ) ↦
+    ContMDiffMap.ext fun x ↦
+      ((hf.smoothSheafAddCommGroupHom_hom_app_apply _ x).trans
+        (ofLocallyConstant_app_apply _ _)).trans <|
+          (congrArg (fun g : LocallyConstant ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj
+              U.unop) ℤ ↦ g x • p)
+            ((TopCat.ofHom ⟨f, hf.continuous⟩).locallyConstantAddCommGrpComap_app_apply U
+              n)).symm.trans
+            (ofLocallyConstant_app_apply (p := p) _ x).symm
 
 end Pullback
 

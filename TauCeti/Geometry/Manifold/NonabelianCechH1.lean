@@ -33,7 +33,8 @@ A `C^n` group homomorphism `ρ : G →* H` pushes cocycles and cohomologous pair
 inducing the pointed map `TauCeti.NonabelianCechH1.map ρ`, which is functorial under identity and
 composition and commutes with cover refinement. A `C^n` map `f : B' → B` pulls cocycles on `U`
 back to cocycles `c ∘ f` on the inverse-image cover `f⁻¹(U i)`, inducing the pointed map
-`TauCeti.NonabelianCechH1.comap`, which is functorial and commutes with cover refinement.
+`TauCeti.NonabelianCechH1.comap`, which is functorial and commutes with cover refinement and with
+pushforward.
 
 Mathlib's `CategoryTheory.PresheafOfGroups.H1` is the corresponding set for a presheaf of groups on
 a category, whose `1`-cochains are compatible families of sections over every object mapping to
@@ -379,6 +380,8 @@ variable {EB' HB' EB'' HB'' : Type*} [NormedAddCommGroup EB'] [NormedSpace 𝕜 
   [TopologicalSpace HB'] {IB' : ModelWithCorners 𝕜 EB' HB'} {B' : Type*} [TopologicalSpace B']
   [ChartedSpace HB' B'] [NormedAddCommGroup EB''] [NormedSpace 𝕜 EB''] [TopologicalSpace HB'']
   {IB'' : ModelWithCorners 𝕜 EB'' HB''} {B'' : Type*} [TopologicalSpace B''] [ChartedSpace HB'' B'']
+  {EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] [TopologicalSpace HH]
+  {IH : ModelWithCorners 𝕜 EH HH} {H : Type*} [Group H] [TopologicalSpace H] [ChartedSpace HH H]
   {U : ι → Set B} {f : B' → B}
 
 /-- Pulling a `C^n` cocycle on `U` back along a `C^n` map `f` yields a `C^n` cocycle on the
@@ -430,6 +433,12 @@ def comap (hf : ContMDiff IB' IB n f) :
 theorem comap_refine {V : κ → Set B} (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k))
     (hf : ContMDiff IB' IB n f) (x : NonabelianCechH1 IB IG n G U) :
     comap hf (refine τ hτ x) = refine τ (fun k ↦ Set.preimage_mono (f := f) (hτ k)) (comap hf x) :=
+  ind (fun _ _ ↦ rfl) x
+
+/-- Pullback along a `C^n` map commutes with pushforward along a `C^n` group homomorphism. -/
+theorem comap_map [LieGroup IH n H] (hf : ContMDiff IB' IB n f) (ρ : G →* H)
+    (hρ : ContMDiff IG IH n ρ) (x : NonabelianCechH1 IB IG n G U) :
+    comap hf (map ρ hρ x) = map ρ hρ (comap hf x) :=
   ind (fun _ _ ↦ rfl) x
 
 end NonabelianCechH1
