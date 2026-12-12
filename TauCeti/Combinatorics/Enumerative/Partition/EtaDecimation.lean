@@ -162,6 +162,12 @@ noncomputable def etaDecimation (ℓ : ℕ) [NeZero ℓ] : ℕ → R⟦X⟧
 
 variable {R} {ℓ : ℕ} [NeZero ℓ]
 
+/-- The eta quotient as a product: `φ = X ^ m P(X ^ (ℓ ^ 2)) P(X)⁻¹`, written with the partition
+series `P(X)⁻¹ = ∑ p(n) Xⁿ`. -/
+theorem etaRatioSeries_def : etaRatioSeries R ℓ = X ^ ((ℓ ^ 2 - 1) / 24) *
+    expand ℓ (NeZero.ne ℓ) (expand ℓ (NeZero.ne ℓ) (formalQPochhammerTail (1 : R))) *
+      partCountGenFun (1 : R) := (rfl)
+
 /-- Multiplying the eta quotient by Euler's product clears its denominator:
 `φ P(X) = X ^ m P(X ^ (ℓ ^ 2))`. -/
 theorem etaRatioSeries_mul_formalQPochhammerTail :
@@ -215,6 +221,16 @@ theorem map_etaDecimation {S : Type*} [CommRing S] (f : R →+* S) (r : ℕ) :
 
 /-! ### The decimation identities -/
 
+/-- One extraction step: if `0 < s ≤ ℓ` and `δ(ℓ M) = M (ℓ - s) + δ(M)`, then
+`U (A(X ^ ℓ) X ^ s F_M) = X A F_{ℓ M}`. -/
+private theorem cartier_expand_mul_X_pow_mul_progressionGenFun {s M : ℕ} (hs : 0 < s)
+    (hsℓ : s ≤ ℓ) (h : progressionOffset (ℓ * M) = M * (ℓ - s) + progressionOffset M)
+    (A : R⟦X⟧) : cartier R ℓ 0 (expand ℓ (NeZero.ne ℓ) A * (X ^ s * progressionGenFun R M)) =
+      X * A * progressionGenFun R (ℓ * M) := by
+  rw [cartier_expand_mul _ _ _ (NeZero.pos ℓ), cartier_X_pow_mul _ _ _ hs (by omega), add_zero,
+    cartier_progressionGenFun h]
+  ring
+
 /-- The first term: `L₁ = X P(X ^ ℓ) F_ℓ`. -/
 private theorem etaDecimation_one_eq (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ) (h23 : ℓ ≤ 23) :
     etaDecimation R ℓ 1 = X * expand ℓ (NeZero.ne ℓ) (formalQPochhammerTail 1) *
@@ -227,10 +243,10 @@ private theorem etaDecimation_one_eq (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ) (h23 
         (X ^ ((ℓ ^ 2 - 1) / 24) * progressionGenFun R 1) := by
     rw [etaRatioSeries, progressionGenFun_one]
     ring
-  rw [show 1 = 2 * 0 + 1 by rfl, etaDecimation_two_mul_add_one, etaDecimation_zero, mul_one, hφ,
-    cartier_expand_mul _ _ _ (by omega), cartier_X_pow_mul _ _ _ hm0 (by omega), add_zero,
-    cartier_progressionGenFun hδ, mul_one]
-  ring
+  have h0 := etaDecimation_two_mul_add_one (R := R) (ℓ := ℓ) 0
+  simp only [mul_zero, zero_add] at h0
+  rw [h0, etaDecimation_zero, mul_one, hφ,
+    cartier_expand_mul_X_pow_mul_progressionGenFun hm0 hmℓ.le hδ, mul_one]
 
 /-- An even step: if `L_{2a+1} = X P(X ^ ℓ) F_{ℓ^(2a+1)}` then `L_{2a+2} = X P(X) F_{ℓ^(2a+2)}`. -/
 private theorem etaDecimation_two_mul_add_two_eq_of (hℓ : ℓ.Coprime 6) (h1 : 1 < ℓ)
@@ -242,12 +258,10 @@ private theorem etaDecimation_two_mul_add_two_eq_of (hℓ : ℓ.Coprime 6) (h1 :
   have hδ : progressionOffset (ℓ * ℓ ^ (2 * a + 1)) =
       ℓ ^ (2 * a + 1) * (ℓ - 1) + progressionOffset (ℓ ^ (2 * a + 1)) := by
     rw [← pow_succ', progressionOffset_pow_two_mul_add_two_eq hℓ h1 h23 a]
-  have hX := cartier_X_pow_mul (R := R) ℓ 0 1 zero_lt_one (by omega)
-    (progressionGenFun R (ℓ ^ (2 * a + 1)))
-  rw [pow_one, add_zero, cartier_progressionGenFun hδ, ← pow_succ'] at hX
-  rw [etaDecimation_two_mul_add_two, h, mul_comm X, mul_assoc,
-    cartier_expand_mul _ _ _ (by omega), hX]
-  ring
+  have hX := cartier_expand_mul_X_pow_mul_progressionGenFun zero_lt_one h1.le hδ
+    (formalQPochhammerTail (1 : R))
+  rw [pow_one, ← pow_succ'] at hX
+  rw [etaDecimation_two_mul_add_two, h, mul_comm X, mul_assoc, hX]
 
 /-- An odd step: if `L_{2a+2} = X P(X) F_{ℓ^(2a+2)}` then
 `L_{2a+3} = X P(X ^ ℓ) F_{ℓ^(2a+3)}`. -/
@@ -269,10 +283,8 @@ private theorem etaDecimation_two_mul_add_three_eq_of (hℓ : ℓ.Coprime 6) (h1
       etaRatioSeries_mul_formalQPochhammerTail]
     ring
   rw [show 2 * a + 3 = 2 * (a + 1) + 1 by ring, etaDecimation_two_mul_add_one,
-    show 2 * (a + 1) = 2 * a + 2 by ring, hφ, cartier_expand_mul _ _ _ (by omega),
-    cartier_X_pow_mul _ _ _ (by omega) (by omega), add_zero, cartier_progressionGenFun hδ,
-    ← pow_succ']
-  ring
+    show 2 * (a + 1) = 2 * a + 2 by ring, hφ,
+    cartier_expand_mul_X_pow_mul_progressionGenFun (by omega) hmℓ hδ, ← pow_succ']
 
 /-- **Watson's decimation, odd steps.** For `1 < ℓ ≤ 23` prime to `6`,
 `L_{2a+1} = X P(X ^ ℓ) F_{ℓ^(2a+1)}`, where `P(X) = ∏_{n ≥ 1} (1 - Xⁿ)` and
