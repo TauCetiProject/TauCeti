@@ -213,6 +213,27 @@ theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i
 
 end IsFiniteLength
 
+namespace Submodule
+
+variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
+
+/-- The length of a module is the sum of the lengths of a submodule and its quotient. -/
+theorem length_eq_length_add_length_quotient (U : Submodule A M) :
+    Module.length A M = Module.length A U + Module.length A (M ⧸ U) :=
+  Module.length_eq_add_of_exact U.subtype U.mkQ U.injective_subtype U.mkQ_surjective
+    (LinearMap.exact_subtype_mkQ U)
+
+/-- The natural-number lengths of a submodule and its quotient add to the length
+of a finite-length module. -/
+theorem length_toNat_eq_length_toNat_add_length_quotient_toNat
+    [IsNoetherian A M] [IsArtinian A M] (U : Submodule A M) :
+    (Module.length A M).toNat =
+      (Module.length A U).toNat + (Module.length A (M ⧸ U)).toNat := by
+  rw [length_eq_length_add_length_quotient U,
+    ENat.toNat_add Module.length_ne_top Module.length_ne_top]
+
+end Submodule
+
 namespace TauCeti
 
 section Ring
