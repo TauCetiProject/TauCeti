@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Concatenation.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Commuting
 public import TauCeti.RingTheory.Idempotents.TensorProduct
 
