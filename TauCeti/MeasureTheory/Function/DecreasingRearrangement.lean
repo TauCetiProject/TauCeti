@@ -122,6 +122,9 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 * `MeasureTheory.Measure.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm`: the
   `K`-functional formula for `(L¹, L∞)`.
 
+* `MeasureTheory.Measure.tendsto_integratedDecreasingRearrangement_nhdsGT_zero`: right continuity
+  at zero when the integrated rearrangement is finite at one.
+
 ## References
 
 * P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup`, `GM.rearr_comp` and
@@ -754,6 +757,21 @@ theorem monotone_integratedDecreasingRearrangement (f : α → ℝ≥0∞) :
     μ.integratedDecreasingRearrangement f t = 0 := by
   rw [integratedDecreasingRearrangement_apply, Ioc_eq_empty_of_le ht, Measure.restrict_empty,
     lintegral_zero_measure]
+
+/-- The integrated rearrangement tends to zero at zero from the right if it is finite at one. -/
+theorem tendsto_integratedDecreasingRearrangement_nhdsGT_zero {g : α → ℝ≥0∞}
+    (hfin : μ.integratedDecreasingRearrangement g 1 ≠ ∞) :
+    Tendsto (μ.integratedDecreasingRearrangement g) (𝓝[>] 0) (𝓝 0) := by
+  rw [μ.integratedDecreasingRearrangement_apply] at hfin
+  have hvol : Tendsto (volume.restrict (Ioc (0 : ℝ) 1) ∘ Ioc 0) (𝓝[>] 0) (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => bot_le)
+      fun s => Measure.restrict_apply_le _ _
+    simpa [Real.volume_Ioc] using
+      (ENNReal.tendsto_ofReal (tendsto_id (x := 𝓝 (0 : ℝ)))).mono_left nhdsWithin_le_nhds
+  refine (tendsto_setLIntegral_zero hfin hvol).congr' ?_
+  filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with s ⟨_, hs⟩
+  rw [μ.integratedDecreasingRearrangement_apply, Measure.restrict_restrict measurableSet_Ioc,
+    Ioc_inter_Ioc, max_self, min_eq_left hs]
 
 /-- At each cutoff, integration of the rearrangement preserves countable directed suprema. -/
 theorem integratedDecreasingRearrangement_iSup_of_ae_directed {ι : Type*} [Countable ι]
