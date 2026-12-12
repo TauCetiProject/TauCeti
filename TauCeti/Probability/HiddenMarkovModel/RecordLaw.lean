@@ -83,6 +83,8 @@ private theorem prefix_box_step {n : ℕ} (x : Fin (n + 2) → S) (B : Fin (n + 
         (A ×ˢ ({x j} ×ˢ B j)) := by
     rw [Measure.map_apply (by fun_prop) (measurable_box x hB), Measure.map_apply (by fun_prop)
       (hA.prod hD)]
+    -- prefixProj evaluates a path at i.val. By definition Fin.init restricts the
+    -- product cylinder coordinatewise, giving box (Fin.init x) (Fin.init B).
     exact congrArg M.jointLaw hsplit
   rw [he, jointLaw_map_prefix_succ, Measure.compProd_apply_prod hA hD]
   have hrow (z : Fin (n + 1) → S × Y) (hz : z ∈ A) :
@@ -188,8 +190,8 @@ theorem condDistrib_ae_eq_recordEmissionKernel [StandardBorelSpace Y] [Nonempty 
       M.jointLaw =ᵐ[M.jointLaw.map (Prod.fst ∘ records n)]
         M.recordEmissionKernel n := by
   apply condDistrib_ae_eq_of_measure_eq_compProd_of_measurable
-    (Measurable.of_eval fun i ↦ measurable_fst.comp (measurable_pi_apply i.val))
-    (Measurable.of_eval fun i ↦ measurable_snd.comp (measurable_pi_apply i.val))
+    (measurable_fst.comp (measurable_records n))
+    (measurable_snd.comp (measurable_records n))
   exact M.jointLaw_map_records_eq_compProd n
 
 end TauCeti.HMM

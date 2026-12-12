@@ -64,7 +64,7 @@ private lemma sum_words_succ {n : ℕ} (f : (Fin (n + 1) → Fin 2) → ℝ≥0�
     ∑ x, f x = (∑ z, f (Fin.cons 0 z)) + ∑ z, f (Fin.cons 1 z) := by
   rw [← Equiv.sum_comp (Fin.consEquiv fun _ : Fin (n + 1) ↦ Fin 2),
     Fintype.sum_prod_type, Fin.sum_univ_two]
-  rfl
+  simp [Fin.consEquiv]
 
 private lemma sum_words_zero (f : (Fin 0 → Fin 2) → ℝ≥0∞) :
     ∑ x, f x = f Fin.elim0 := Fintype.sum_unique _
