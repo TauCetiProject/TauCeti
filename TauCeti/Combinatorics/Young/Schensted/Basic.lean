@@ -28,6 +28,10 @@ correspondence. Its basic properties are:
 * its shape is that of `T` with one cell added, at the end of the row
   `TauCeti.rowInsertIndex x T` (`TauCeti.length_getD_rowInsert`), and that cell is a corner
   (`TauCeti.length_getD_succ_rowInsertIndex_lt`).
+* it commutes with a monotone relabelling `f` of the entries, provided that within each fibre of
+  `f` the entries of lower rows are at most those of higher rows and `x` is at least every entry
+  of its fibre (`TauCeti.rowInsert_map`); row insertion preserves this condition
+  (`TauCeti.pairwise_rowInsert`).
 
 Reverse insertion `TauCeti.reverseRowInsert k T` removes the last entry of row `k` and moves it
 up by `TauCeti.reverseRowBump`, row by row, ejecting a letter from the first row. It undoes
@@ -250,6 +254,38 @@ theorem IsTableauRows.exists_getLast?_getD_eq_some {rows : List (List α)} (h : 
     · exact le_rfl)
   simp [hyz, hza]
 
+/-- **A tableau without repeated entries is determined by the rows of its entries**: two such
+tableaux with the same entries in each row are equal. -/
+theorem IsTableauRows.eq_of_forall_mem_getD_iff {T₁ T₂ : List (List α)} (h₁ : T₁.IsTableauRows)
+    (h₂ : T₂.IsTableauRows) (hn₁ : T₁.flatten.Nodup) (hn₂ : T₂.flatten.Nodup)
+    (h : ∀ i a, a ∈ T₁.getD i [] ↔ a ∈ T₂.getD i []) : T₁ = T₂ := by
+  have hsorted {T : List (List α)} (hT : T.IsTableauRows) (i : ℕ) : (T.getD i []).SortedLE := by
+    rcases getD_mem_or_eq_default T i [] with hi | hi
+    · exact hT.sortedLE _ hi
+    · rw [hi]
+      exact sortedLE_nil
+  have hnodup {T : List (List α)} (hT : T.flatten.Nodup) (i : ℕ) : (T.getD i []).Nodup := by
+    rcases getD_mem_or_eq_default T i [] with hi | hi
+    · exact (nodup_flatten.mp hT).1 _ hi
+    · rw [hi]
+      exact nodup_nil
+  have hrow (i : ℕ) : T₁.getD i [] = T₂.getD i [] :=
+    Perm.eq_of_sortedLE (hsorted h₁ i) (hsorted h₂ i)
+      ((perm_ext_iff_of_nodup (hnodup hn₁ i) (hnodup hn₂ i)).mpr (h i))
+  -- A row index is in range exactly when that row is nonempty, so both have the same rows.
+  have hlt {T : List (List α)} (hT : T.IsTableauRows) (i : ℕ) :
+      i < T.length ↔ T.getD i [] ≠ [] := by
+    refine ⟨fun hi hnil => hT.nil_notMem ?_, fun hne => not_le.mp fun hi => hne ?_⟩
+    · rw [← hnil, getD_eq_getElem T [] hi]
+      exact getElem_mem hi
+    · exact getD_eq_default T [] hi
+  have hlen : T₁.length = T₂.length := by
+    refine le_antisymm (not_lt.mp fun hlt' => ?_) (not_lt.mp fun hlt' => ?_)
+    · exact ((hlt h₂ _).mpr (hrow T₂.length ▸ (hlt h₁ _).mp hlt')).false
+    · exact ((hlt h₁ _).mpr ((hrow T₁.length).symm ▸ (hlt h₂ _).mp hlt')).false
+  refine ext_getElem hlen fun i hi₁ hi₂ => ?_
+  rw [← getD_eq_getElem T₁ [] hi₁, ← getD_eq_getElem T₂ [] hi₂, hrow]
+
 end List
 
 namespace TauCeti
@@ -333,6 +369,13 @@ theorem flatten_appendToRow_perm (a : α) (k : ℕ) (rows : List (List α)) :
     | zero =>
       simpa [appendToRow] using (perm_append_comm (l₁ := [a]) (l₂ := rows.flatten)).append_left row
     | succ k => simpa [appendToRow] using (ih k).append_left row
+
+/-- Appending to a row commutes with relabelling the entries. -/
+theorem appendToRow_map {β : Type*} (g : α → β) (a : α) (k : ℕ) (rows : List (List α)) :
+    appendToRow (g a) k (rows.map (map g)) = (appendToRow a k rows).map (map g) := by
+  induction rows generalizing k with
+  | nil => simp
+  | cons row rows ih => cases k <;> simp [ih]
 
 /-- Appending `a` to row `s` puts `a` in row `s`, when `a` is not already present. -/
 @[simp]
@@ -613,6 +656,96 @@ theorem flatten_rowInsert_perm (x : α) (rows : List (List α)) :
       refine ((ih y).append_left _).trans ?_
       rw [h] at hp
       simpa using hp.append_right rows.flatten
+
+section Map
+
+variable {β : Type*} [LinearOrder β] {f : α → β}
+
+/-- For a monotone `f`, a letter `x` compares with an entry `z` as `f x` does with `f z`, as long
+as `z ≤ x` whenever `f z = f x`. -/
+private theorem lt_iff_lt_of_monotone (hf : Monotone f) {x z : α} (h : f z = f x → z ≤ x) :
+    x < z ↔ f x < f z :=
+  ⟨fun hxz => (hf hxz.le).lt_of_ne fun he => (h he.symm).not_gt hxz, hf.reflect_lt⟩
+
+/-- **Row insertion commutes with a monotone relabelling** `f` of the entries, provided that
+within each fibre of `f` the entries of lower rows are at most those of higher rows, and the
+inserted letter is at least every entry in its fibre. Then `T ← x` and `f(T) ← f(x)` bump the
+same cells, so `f(T ← x) = f(T) ← f(x)`, with the new cell in the same row. -/
+theorem rowInsert_map (hf : Monotone f) {x : α} {rows : List (List α)}
+    (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
+    (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
+    rowInsert (f x) (rows.map (map f)) = (rowInsert x rows).map (map f) ∧
+      rowInsertIndex (f x) (rows.map (map f)) = rowInsertIndex x rows := by
+  induction rows generalizing x with
+  | nil => simp
+  | cons row rows ih =>
+    rw [pairwise_cons] at hpw
+    have hbump := rowBump_map (f := f) (x := x) (row := row) fun z hz =>
+      lt_iff_lt_of_monotone hf (hx row mem_cons_self z hz)
+    cases hb : (rowBump x row).2 with
+    | none =>
+      rw [hb, Option.map_none] at hbump
+      have hb' : (rowBump (f x) (row.map f)).2 = none := by rw [hbump]
+      rw [map_cons, rowInsert_cons_of_eq_none _ hb', rowInsertIndex_cons_of_eq_none _ hb',
+        rowInsert_cons_of_eq_none _ hb, rowInsertIndex_cons_of_eq_none _ hb, hbump]
+      simp
+    | some y =>
+      rw [hb, Option.map_some] at hbump
+      have hb' : (rowBump (f x) (row.map f)).2 = some (f y) := by rw [hbump]
+      obtain ⟨hins, hidx⟩ := ih hpw.2 fun r hr a ha =>
+        hpw.1 r hr a ha y (mem_of_rowBump_snd_eq_some hb)
+      rw [map_cons, rowInsert_cons_of_eq_some _ hb', rowInsertIndex_cons_of_eq_some _ hb',
+        rowInsert_cons_of_eq_some _ hb, rowInsertIndex_cons_of_eq_some _ hb, hbump, hins, hidx]
+      simp
+
+/-- Row insertion preserves the hypothesis of `TauCeti.rowInsert_map`: within each fibre of the
+monotone map `f`, the entries of lower rows of `T ← x` are at most those of higher rows. -/
+theorem pairwise_rowInsert (hf : Monotone f) {x : α} {rows : List (List α)}
+    (hsort : ∀ row ∈ rows, row.SortedLE)
+    (hpw : rows.Pairwise fun upper lower => ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b)
+    (hx : ∀ row ∈ rows, ∀ a ∈ row, f a = f x → a ≤ x) :
+    (rowInsert x rows).Pairwise fun upper lower =>
+      ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b := by
+  induction rows generalizing x with
+  | nil => simp
+  | cons row rows ih =>
+    rw [pairwise_cons] at hpw
+    cases hbump : (rowBump x row).2 with
+    | none =>
+      rw [rowInsert_cons_of_eq_none _ hbump,
+        rowBump_of_forall_le x row ((rowBump_snd_eq_none_iff x row).mp hbump), pairwise_cons]
+      refine ⟨fun r hr a ha b hb hab => ?_, hpw.2⟩
+      rcases mem_append.mp hb with hb | hb
+      · exact hpw.1 r hr a ha b hb hab
+      · obtain rfl := mem_singleton.mp hb
+        exact hx r (mem_cons_of_mem _ hr) a ha hab
+    | some y =>
+      have hy := mem_of_rowBump_snd_eq_some hbump
+      have hxy : f x < f y :=
+        (lt_iff_lt_of_monotone hf (hx row mem_cons_self y hy)).mp (lt_of_rowBump_snd_eq_some hbump)
+      obtain ⟨before, after, hrow, hout, hle, -⟩ :=
+        (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl hbump)
+      rw [rowInsert_cons_of_eq_some _ hbump, hout, pairwise_cons]
+      refine ⟨fun r hr a ha b hb hab => ?_, ih (fun r hr => hsort r (mem_cons_of_mem _ hr)) hpw.2
+        fun r hr a ha => hpw.1 r hr a ha y hy⟩
+      -- An entry of `rowInsert y rows` is the bumped letter `y` or an entry of a lower row.
+      rcases mem_cons.mp ((flatten_rowInsert_perm y rows).subset (mem_flatten_of_mem hr ha))
+        with rfl | ha'
+      · have hsorted := hsort row mem_cons_self
+        rw [hrow, sortedLE_append, sortedLE_cons] at hsorted
+        rcases mem_append.mp hb with hb | hb
+        · exact absurd hab (((hf (hle b hb)).trans_lt hxy).ne')
+        rcases mem_cons.mp hb with rfl | hb
+        · exact absurd hab hxy.ne'
+        · exact hsorted.2.1.1 b hb
+      · obtain ⟨r', hr', ha'⟩ := mem_flatten.mp ha'
+        rcases mem_append.mp hb with hb | hb
+        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_left _ hb) hab
+        rcases mem_cons.mp hb with rfl | hb
+        · exact hx r' (mem_cons_of_mem _ hr') a ha' hab
+        · exact hpw.1 r' hr' a ha' b (hrow ▸ mem_append_right _ (mem_cons_of_mem _ hb)) hab
+
+end Map
 
 /-- The new cell is in an existing row or in the row just below the last one. -/
 theorem rowInsertIndex_le_length (x : α) (rows : List (List α)) :

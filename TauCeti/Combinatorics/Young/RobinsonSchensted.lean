@@ -44,6 +44,8 @@ bijection between permutations and pairs of standard tableaux of the same shape.
 * `TauCeti.isLatticeWord_robinsonSchensted_snd`: the recording word is a lattice word.
 * `TauCeti.robinsonSchensted_injective` and `TauCeti.exists_robinsonSchensted_eq_iff`: the
   correspondence is injective, and its image is described by the three properties above.
+* `TauCeti.robinsonSchensted_map`: the correspondence commutes with a monotone relabelling of the
+  letters, as long as the letters of each fibre occur in weakly increasing order in the word.
 
 ## References
 
@@ -214,6 +216,47 @@ theorem isLatticeWord_robinsonSchensted_snd (w : List α) :
     refine ⟨ih, fun i hi => ?_⟩
     rw [← length_getD_robinsonSchensted_fst, ← length_getD_robinsonSchensted_fst]
     exact length_getD_succ_lt_of_rowInsertIndex_eq_succ (isTableauRows_robinsonSchensted_fst w) hi
+
+section Map
+
+variable {β : Type*} [LinearOrder β] {f : α → β}
+
+/-- If the letters of each fibre of a monotone map `f` occur in weakly increasing order in a word,
+then within each fibre of `f` the entries of the lower rows of its insertion tableau are at most
+those of the higher rows. -/
+theorem pairwise_robinsonSchensted_fst (hf : Monotone f) {w : List α}
+    (hw : w.Pairwise fun a b => f a = f b → a ≤ b) :
+    (robinsonSchensted w).1.Pairwise fun upper lower =>
+      ∀ a ∈ lower, ∀ b ∈ upper, f a = f b → a ≤ b := by
+  induction w using reverseRecOn with
+  | nil => simp
+  | append_singleton w x ih =>
+    rw [pairwise_append] at hw
+    rw [robinsonSchensted_append_singleton]
+    exact pairwise_rowInsert hf (isTableauRows_robinsonSchensted_fst w).sortedLE (ih hw.1)
+      fun row hrow a ha => hw.2.2 a ((flatten_robinsonSchensted_fst_perm w).subset
+        (mem_flatten_of_mem hrow ha)) x (mem_singleton_self x)
+
+/-- **The Robinson--Schensted correspondence commutes with a monotone relabelling** `f` of the
+letters, as long as the letters of each fibre of `f` occur in weakly increasing order in the word:
+the insertion tableau of `f(w)` is `f` applied to the insertion tableau of `w`, and the recording
+words agree. With `w` the standardization of a word, this reduces words with repeated letters to
+words of distinct letters. -/
+theorem robinsonSchensted_map (hf : Monotone f) {w : List α}
+    (hw : w.Pairwise fun a b => f a = f b → a ≤ b) :
+    robinsonSchensted (w.map f) =
+      ((robinsonSchensted w).1.map (map f), (robinsonSchensted w).2) := by
+  induction w using reverseRecOn with
+  | nil => simp
+  | append_singleton w x ih =>
+    rw [pairwise_append] at hw
+    obtain ⟨hins, hidx⟩ := rowInsert_map hf (pairwise_robinsonSchensted_fst hf hw.1)
+      fun row hrow a ha => hw.2.2 a ((flatten_robinsonSchensted_fst_perm w).subset
+        (mem_flatten_of_mem hrow ha)) x (mem_singleton_self x)
+    rw [map_append, map_singleton, robinsonSchensted_append_singleton,
+      robinsonSchensted_append_singleton, ih hw.1, hins, hidx]
+
+end Map
 
 /-- **The Robinson--Schensted correspondence is injective**: a word is determined by its
 insertion tableau and its recording word. -/
