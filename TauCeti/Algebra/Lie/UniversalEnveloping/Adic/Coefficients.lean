@@ -98,10 +98,10 @@ theorem extendedIdealCompletionProjection_eq_zero_iff {k : ℕ} {x : I.envelopin
   simp only [envelopingAdicCoeff_apply]
 
 /-- Elements of `Û(L)` with the same PBW coefficients are equal. -/
-theorem envelopingAdicCompletion_ext {x y : I.envelopingAdicCompletion L}
+theorem envelopingAdicCompletion_ext_elem {x y : I.envelopingAdicCompletion L}
     (h : ∀ α, b.envelopingAdicCoeff I α x = b.envelopingAdicCoeff I α y) : x = y :=
   (I.extendedIdealCompletionEquiv (A := U)).symm.injective
-    (b.pbwBasis.adicCompletion_ext I (by simpa only [envelopingAdicCoeff_apply] using h))
+    (b.pbwBasis.adicCompletion_ext_elem I (by simpa only [envelopingAdicCoeff_apply] using h))
 
 /-- The PBW coefficients of an element of `Û(L)` tend to zero `I`-adically. -/
 theorem envelopingAdicCoeff_mem_restrictedFamilies (x : I.envelopingAdicCompletion L) :
@@ -147,12 +147,12 @@ theorem extendedIdealCompletionProjection_sub_sum_envelopingAdicCoeff_smul_eq_ze
     Ideal.extendedIdealCompletionProjection I k
       (x - (I.map (algebraMap R U)).algFiltration.toCompletion
         (∑ α ∈ t, b.envelopingAdicCoeff I α x • b.pbwBasis α)) = 0 := by
-  classical
-  rw [b.extendedIdealCompletionProjection_eq_zero_iff]
-  intro α
-  by_cases hα : α ∈ t
-  · simp [Finsupp.single_apply, hα]
-  · simpa [Finsupp.single_apply, hα] using ht α hα
+  rw [← (Ideal.extendedIdealQuotientEquiv (A := U) I (k + 1)).symm.map_eq_zero_iff,
+    ← Ideal.eval_extendedIdealCompletionEquiv_symm, map_sub,
+    Ideal.extendedIdealCompletionEquiv_symm_toCompletion]
+  simpa only [envelopingAdicCoeff_apply] using
+    b.pbwBasis.eval_sub_sum_adicCompletionCoord_smul_eq_zero I _ t
+      (by simpa only [envelopingAdicCoeff_apply] using ht)
 
 end Module.Basis
 

@@ -125,7 +125,7 @@ theorem eval_eq_zero_iff_forall_adicCompletionCoord_mem {n : ℕ} {x : AdicCompl
   · simpa using sub_mem h (hsub i)
 
 /-- Elements of the completion with the same coordinates are equal. -/
-theorem adicCompletion_ext {x y : AdicCompletion I M}
+theorem adicCompletion_ext_elem {x y : AdicCompletion I M}
     (h : ∀ i, b.adicCompletionCoord I i x = b.adicCompletionCoord I i y) : x = y := by
   rw [← sub_eq_zero]
   refine AdicCompletion.ext fun n => ?_
@@ -163,7 +163,9 @@ theorem exists_adicCompletionCoord_eq {c : κ → R} (hc : c ∈ I.restrictedFam
   refine (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun n => ?_
   rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
   have h := b.adicCompletionCoord_sub_repr_mem I (n := n) (x := AdicCompletion.mk I M f)
-    (m := b.repr.symm (s n)) rfl i
+    (m := b.repr.symm (s n))
+    (by simp only [f, AdicCompletion.eval_apply, AdicCompletion.mk_apply_coe, Submodule.mkQ_apply,
+      AdicCauchySequence.mk_coe]) i
   simpa using add_mem h (hs n i)
 
 /-- **The completion of a free module is the module of families tending to zero**, through the
@@ -174,7 +176,7 @@ noncomputable def adicCompletionCoordEquiv : AdicCompletion I M ≃ₗ[R] I.rest
         b.adicCompletionCoord_mem_restrictedFamilies I x⟩
       map_add' x y := Subtype.ext <| funext fun _ => map_add _ x y
       map_smul' r x := Subtype.ext <| funext fun _ => map_smul _ r x }
-    ⟨fun _ _ h => b.adicCompletion_ext I fun i => congrFun (congrArg Subtype.val h) i,
+    ⟨fun _ _ h => b.adicCompletion_ext_elem I fun i => congrFun (congrArg Subtype.val h) i,
       fun c => (b.exists_adicCompletionCoord_eq I c.property).elim fun x hx =>
         ⟨x, Subtype.ext <| funext hx⟩⟩
 
@@ -194,7 +196,7 @@ theorem adicCompletionCoord_adicCompletionCoordEquiv_symm (c : I.restrictedFamil
 /-- **Elements of the completion are convergent sums.** If a finite set `t` contains every index
 whose coordinate does not lie in `Iⁿ`, then `x` agrees modulo `Iⁿ` with the partial sum of
 `∑ i, b.adicCompletionCoord I i x • b i` over `t`. -/
-theorem eval_sub_of_sum_adicCompletionCoord_smul_eq_zero (x : AdicCompletion I M) {n : ℕ}
+theorem eval_sub_sum_adicCompletionCoord_smul_eq_zero (x : AdicCompletion I M) {n : ℕ}
     (t : Finset κ) (ht : ∀ i ∉ t, b.adicCompletionCoord I i x ∈ I ^ n) :
     AdicCompletion.eval I M n
       (x - AdicCompletion.of I M (∑ i ∈ t, b.adicCompletionCoord I i x • b i)) = 0 := by
