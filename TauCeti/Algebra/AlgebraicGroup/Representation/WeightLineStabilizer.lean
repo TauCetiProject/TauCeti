@@ -119,7 +119,7 @@ theorem stabilizerHopfIdeal_span_singleton_add_le_ker_iff {e₁ e₂ : M} {χ₁
     (h₁ : Comodule.coact (R := k) (C := H) e₁ = e₁ ⊗ₜ[k] χ₁)
     (h₂ : Comodule.coact (R := k) (C := H) e₂ = e₂ ⊗ₜ[k] χ₂)
     {A : Type*} [CommRing A] [Algebra k A] (g : H →ₐ[k] A) :
-    ((k ∙ (e₁ + e₂)).stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker g ↔ g χ₁ = g χ₂ := by
+    ((k ∙ (e₁ + e₂)).stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker (g : H →+* A) ↔ g χ₁ = g χ₂ := by
   have hχ₁ := Comodule.isGroupLikeElem_of_coact_eq_tmul (he.ne_zero 0) h₁
   have hχ₂ := Comodule.isGroupLikeElem_of_coact_eq_tmul (he.ne_zero 1) h₂
   rw [stabilizerHopfIdeal_span_singleton_add_toIdeal H he h₁ h₂,

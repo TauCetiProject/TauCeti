@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SchrodingerModel.LocalInner
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.VacuumProjection
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 
 /-!

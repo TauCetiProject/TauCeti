@@ -91,7 +91,7 @@ theorem kerCotangentToTensor_injective_of_formallySmooth [Algebra.FormallySmooth
     Injective (kerCotangentToTensor R P S) := by
   let f := IsScalarTower.toAlgHom R P S
   -- The kernel of `P/I² → S` is `I/I²`, which squares to zero.
-  have hnil : IsNilpotent (RingHom.ker f.kerSquareLift) :=
+  have hnil : IsNilpotent (RingHom.ker f.kerSquareLift.toRingHom) :=
     ⟨2, (congrArg (· ^ 2) f.ker_kerSquareLift).trans (Ideal.cotangentIdeal_square _)⟩
   have hsurj : Surjective f.kerSquareLift := by
     intro s
@@ -232,7 +232,7 @@ attribute [local instance] RingHom.ker_isPrime
 /-- The residue field of a `k`-algebra at the kernel of a `k`-point is formally étale over `k`,
 being `k` itself. -/
 instance formallyEtale_residueField_ker :
-    Algebra.FormallyEtale k (RingHom.ker point).ResidueField :=
+    Algebra.FormallyEtale k (RingHom.ker (point : A →+* k)).ResidueField :=
   .of_equiv (AlgEquiv.ofBijective (Algebra.ofId k _) point.algebraMap_residueField_bijective)
 
 /-- **The conormal map at a rational point is bijective.** For the local ring `R` of a
@@ -240,7 +240,8 @@ instance formallyEtale_residueField_ker :
 hypothesis. -/
 theorem kerCotangentToTensor_residueField_bijective :
     Bijective (KaehlerDifferential.kerCotangentToTensor k
-      (Localization.AtPrime (RingHom.ker point)) (RingHom.ker point).ResidueField) :=
+      (Localization.AtPrime (RingHom.ker (point : A →+* k)))
+      (RingHom.ker (point : A →+* k)).ResidueField) :=
   KaehlerDifferential.kerCotangentToTensor_bijective_of_formallyEtale IsLocalRing.residue_surjective
 
 end AlgHom

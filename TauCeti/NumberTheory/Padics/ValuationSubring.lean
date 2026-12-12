@@ -83,7 +83,7 @@ theorem natCard_mulValuation_valuationSubring_quotient_span
     Nat.card (_ ⧸ Ideal.span {x}) = p ^ (mulValuationSubringEquiv p x).valuation := by
   rw [Nat.card_congr (Ideal.quotientEquiv _ (Ideal.span {mulValuationSubringEquiv p x})
       (mulValuationSubringEquiv p)
-      (by rw [Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom])).toEquiv,
+      (by rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe])).toEquiv,
     PadicInt.natCard_quotient_span (EmbeddingLike.map_ne_zero_iff.mpr hx)]
 
 /-- The quotient of the valuation subring of `Padic.mulValuation` by `p` has `p` elements. -/

@@ -297,8 +297,8 @@ theorem pushforward_smulLeftCLM (χ : 𝓓(Ω, ℝ)) (T : 𝓓'(Ω, F))
   congr 1
   ext x
   by_cases hx : x ∈ tsupport χ
-  · simp [TestFunction.smulLeftCLM_apply, cutoffCompCLM_apply, hθ.self_of_nhdsSet x hx]
-  · simp [TestFunction.smulLeftCLM_apply, cutoffCompCLM_apply, image_eq_zero_of_notMem_tsupport hx]
+  · simp [TestFunction.smulLeftCLM'_apply, cutoffCompCLM_apply, hθ.self_of_nhdsSet x hx]
+  · simp [TestFunction.smulLeftCLM'_apply, cutoffCompCLM_apply, image_eq_zero_of_notMem_tsupport hx]
 
 /-- **Localization of the pushforward.** Over an open set `U` contained in a compact set `K`, the
 pushforward `Φ_* T` agrees with the pushforward `T ∘ (χ Φ^*)` with any cutoff `χ` equal to one near

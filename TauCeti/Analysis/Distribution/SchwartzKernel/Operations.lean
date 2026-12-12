@@ -128,7 +128,7 @@ inputs of its operator by `g`. -/
 theorem kernelOperator_smulLeftCLM_snd {g : D → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g)
     (hV : (Ω : Set E) ×ˢ (O : Set D) ⊆ V) (K : 𝓓'(V, F)) (ψ : 𝓓(O, ℝ)) :
     kernelOperator hV (smulLeftCLM (hg.comp contDiff_snd) K) ψ =
-      kernelOperator hV K (TestFunction.smulLeftCLM hg ψ) := by
+      kernelOperator hV K (TestFunction.smulLeftCLM' hg ψ) := by
   ext φ
   rw [kernelOperator_apply, smulLeftCLM_apply, kernelOperator_apply]
   congr 1

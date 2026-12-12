@@ -53,6 +53,8 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.submatrix_conjTranspose_mul_self_sub_one`: selecting columns along an embedding
+  commutes with the Gram defect `Fᴴ * F - 1`.
 * `Matrix.conjTranspose_submatrix_mul_submatrix_eq_of_iff`: the Gram matrix of a set of rows
   depends only on the set, not on its defining predicate.
 * `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
@@ -207,6 +209,17 @@ theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Finty
     (F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e := by
   rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
   simp [conjTranspose_submatrix]
+
+/-- Selecting columns along an embedding `e : q ↪ p` commutes with the Gram defect from the
+identity: `(Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1`. -/
+theorem submatrix_conjTranspose_mul_self_sub_one {n p q R : Type*} [Fintype n] [DecidableEq p]
+    [DecidableEq q] [NonAssocSemiring R] [Sub R] [Star R] (F : Matrix n p R) (e : q ↪ p) :
+    (Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id F 1 e
+  rw [Matrix.mul_one, Matrix.mul_one] at h
+  simp only [submatrix_sub, Pi.sub_apply]
+  rw [submatrix_one_embedding, h]
 
 /-- The Gram matrix of a set of rows depends only on the set, not on its defining predicate. -/
 theorem conjTranspose_submatrix_mul_submatrix_eq_of_iff {α n p : Type*}

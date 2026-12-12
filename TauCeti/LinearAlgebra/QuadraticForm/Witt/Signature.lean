@@ -67,7 +67,7 @@ noncomputable def WittGrothendieckRing.signature : WittGrothendieckRing K →+* 
 theorem WittGrothendieckRing.signature_toWittGrothendieck (x : RegularFormClass K) :
     signature (toWittGrothendieck x) = RegularFormClass.signature x := by
   rw [signature, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, toWittGrothendieck_apply,
+    RingHom.coe_coe, toWittGrothendieck_apply,
     Algebra.GrothendieckAddGroup.liftRingHom_apply_of, RegularFormClass.signatureHom_apply]
 
 /-- The integer signature of a Witt class over an ordered field. Signature vanishes on hyperbolic

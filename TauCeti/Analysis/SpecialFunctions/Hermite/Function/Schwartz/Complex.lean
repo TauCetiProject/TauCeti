@@ -72,7 +72,7 @@ theorem coe_complexHermiteSchwartzMap (n : ℕ) :
 theorem toLp_complexHermiteSchwartzMap (n : ℕ) :
     (complexHermiteSchwartzMap n).toLp 2 = hermiteFunctionLp ℂ n := by
   refine Lp.ext ?_
-  filter_upwards [(complexHermiteSchwartzMap n).coeFn_toLp 2 volume,
+  filter_upwards [(complexHermiteSchwartzMap n).coeFn_toLp two_ne_zero volume,
     coeFn_hermiteFunctionLp (𝕜 := ℂ) n] with x hx hy
   rw [hx, hy, complexHermiteSchwartzMap_apply, Complex.coe_algebraMap]
 

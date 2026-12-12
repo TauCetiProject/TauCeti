@@ -12,6 +12,8 @@ import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Shift
 import TauCeti.NumberTheory.DirichletCharacter.PrimeValues
 import TauCeti.NumberTheory.LSeries.DilateSq
+import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
+import TauCeti.NumberTheory.ModularForms.Newforms.Conductor
 
 /-!
 # Strong multiplicity one across levels from the coefficients at the primes
@@ -279,5 +281,40 @@ theorem exists_level_eq_and_χ_eq_and_coe_eq_of_forall_notMem_prime_qExpansion_c
         ← g.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpM]
       exact h p hp hpS (hpN.mul_right hpM)
   exact ⟨rfl, (MonoidHom.cancel_right (ZMod.unitsMap_surjective _)).mp hχ, hfg⟩
+
+/-! ### Checks -/
+
+/-- `f = Δ`, `N = 1` and `S = {2, 3}`: a newform of weight twelve whose `aₚ` agree with those of `Δ`
+at the primes `p ≥ 5` prime to its level has level one, the function `Δ` and trivial nebentypus.
+For `g = Δ` this gives equal functions and the same trivial character. -/
+example {M : ℕ} [NeZero M] (g : Newform M 12)
+    (h : ∀ p : ℕ, p.Prime → p ∉ ({2, 3} : Finset ℕ) → p.Coprime M →
+      (qExpansion 1 g.toCuspForm).coeff p = (qExpansion 1 ModularForm.discriminant).coeff p) :
+    M = 1 ∧ ⇑g.toCuspForm = ModularForm.discriminant ∧ g.χ = 1 := by
+  obtain ⟨rfl, -, hg⟩ :=
+    exists_level_eq_and_χ_eq_and_coe_eq_of_forall_notMem_prime_qExpansion_coeff_eq
+      TauCeti.discriminantNewform g {2, 3} fun p hp hpS hpM ↦ by
+        rw [TauCeti.coe_discriminantNewform, h p hp hpS (by rwa [one_mul] at hpM)]
+  refine ⟨rfl, by rw [← hg, TauCeti.coe_discriminantNewform], ?_⟩
+  rw [TauCeti.eq_discriminantNewform g, TauCeti.discriminantNewform_χ]
+
+/-- `Δ` viewed at level two, the eigenform `V₁ Δ`, has the Fourier coefficients of `Δ`, but it is
+old and not new: it is no newform of level two, so it cannot force `2 = 1`. -/
+example (h : 1 * 1 ∣ 2) :
+    (∀ n, (qExpansion 1 (TauCeti.discriminantNewform.toEigenformAwayFromLevel.levelRaise 1
+        h).toCuspForm).coeff n = (qExpansion 1 ModularForm.discriminant).coeff n) ∧
+      (TauCeti.discriminantNewform.toEigenformAwayFromLevel.levelRaise 1 h).toCuspForm ∈
+        TauCeti.cuspFormsOld 2 12 ∧
+      (TauCeti.discriminantNewform.toEigenformAwayFromLevel.levelRaise 1 h).toCuspForm ∉
+        TauCeti.cuspFormsNew 2 12 := by
+  have hc : (TauCeti.discriminantNewform.toEigenformAwayFromLevel.levelRaise 1 h).conductor =
+      1 := by
+    rw [EigenformAwayFromLevel.conductor_levelRaise, conductor_toEigenformAwayFromLevel]
+  refine ⟨fun n ↦ ?_,
+    (EigenformAwayFromLevel.conductor_ne_self_iff_mem_cuspFormsOld _).mp (by omega),
+    fun hnew ↦ absurd ((EigenformAwayFromLevel.conductor_eq_self_iff_mem_cuspFormsNew _).mpr hnew)
+      (by omega)⟩
+  rw [EigenformAwayFromLevel.levelRaise_toCuspForm, CuspForm.qExpansion_levelRaise_one,
+    TauCeti.coe_discriminantNewform]
 
 end HeckeRing.GL2.Newform

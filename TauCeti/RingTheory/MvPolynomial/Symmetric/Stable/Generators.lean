@@ -136,6 +136,10 @@ theorem coe_stableSymmetricProj_stablePsum {n : ℕ} (hn : n ≠ 0) (d : ℕ) :
     (stableSymmetricProj R n d (stablePsum R hn) : MvPolynomial (Fin d) R) = psum (Fin d) R n := by
   rw [stablePsum, stableSymmetricProj_mk]
 
+/-- **`p_1 = h_1`**: both are the sum of the variables. -/
+theorem stablePsum_one : stablePsum R one_ne_zero = stableHsymm R 1 :=
+  stableSymmetricSubmodule_ext fun _ => Subtype.ext <| by simp [psum_one, hsymm_one]
+
 /-- **The power-sum product symmetric function** `p_μ = p_(μ₁) p_(μ₂) ⋯` of a partition `μ` of
 `n`: the compatible family of the power-sum products `MvPolynomial.psumPart`. Unlike the zeroth
 power sum it is stable for every partition, since the parts of a partition are positive. -/

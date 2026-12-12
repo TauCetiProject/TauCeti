@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
@@ -19,10 +20,10 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 # Restriction and set integration on finite-measure sets
 
 This file provides the continuous map from `Lᵖ` to `L¹` obtained by restricting to a
-finite-measure set, together with the corresponding set-integral map.  These constructions are
-useful whenever an `Lᵖ` identity is tested against integrals on finite-measure sets. On `L¹`
-the set-integral map exists for every set, without finiteness of its measure. It also
-collects facts about restricting `Lᵖ` classes and their representatives to measurable or
+finite-measure set, together with the corresponding set-integral and set-average maps. These
+constructions are useful whenever an `Lᵖ` identity is tested against integrals on finite-measure
+sets. On `L¹` the set-integral map exists for every set, without finiteness of its measure. It
+also collects facts about restricting `Lᵖ` classes and their representatives to measurable or
 finite-measure sets.
 
 ## Main declarations
@@ -38,6 +39,9 @@ finite-measure sets.
 * `Set.setIntegralLp`: integration on a finite-measure set as a continuous linear map on
   `Lᵖ`.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
+* `Set.setAverageLp`: averaging on a finite-measure set as a continuous linear map on `Lᵖ`, with
+  the formula `Set.setAverageLp_apply` and its value `Set.setAverageLp_indicatorConstLp` on
+  indicator classes.
 * `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
   `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply`, the contraction
   bound `MeasureTheory.L1.norm_setIntegralCLM_le_one` and its agreement
@@ -52,6 +56,8 @@ finite-measure sets.
   integral of the norm is at most the `Lᵖ` norm.
 * `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
   `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
+* `TauCeti.eNorm_smul_setIntegral_le`: its rescaled form `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}` when
+  `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1`.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -146,6 +152,30 @@ theorem setIntegralLp_apply (s : Set E) (hμs : μ s < ∞)
     setIntegralLp (𝕜 := 𝕜) s hμs f = ∫ x in s, f x ∂μ := by
   rw [setIntegralLp, ContinuousLinearMap.comp_apply]
   exact L1.integralCLM'_eq_integral_of_ae_eq 𝕜 _ (LpToL1RestrictCLM_coeFn s hμs f)
+
+/-- Average an `Lᵖ` class over a finite-measure set as a continuous linear map,
+`f ↦ ⨍ x in s, f x ∂μ`. -/
+def setAverageLp (s : Set E) (hμs : μ s < ∞) :
+    Lp F p μ →L[𝕜] F :=
+  haveI : SMulCommClass 𝕜 ℝ F := .symm ℝ 𝕜 F
+  (μ.real s)⁻¹ • setIntegralLp s hμs
+
+/-- The set average of an `Lᵖ` class is the average of its representative. -/
+@[simp]
+theorem setAverageLp_apply (s : Set E) (hμs : μ s < ∞)
+    (f : Lp F p μ) :
+    setAverageLp (𝕜 := 𝕜) s hμs f = ⨍ x in s, f x ∂μ := by
+  rw [setAverage_eq, setAverageLp, smul_apply, setIntegralLp_apply]
+
+/-- Averaging an indicator class `𝟙_t y` over `s` multiplies `y` by the proportion
+`μ (t ∩ s) / μ s` of `s` lying in `t`. -/
+theorem setAverageLp_indicatorConstLp (s : Set E) (hμs : μ s < ∞) {t : Set E}
+    (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (y : F) :
+    setAverageLp (𝕜 := 𝕜) s hμs (indicatorConstLp p ht hμt y) =
+      ((μ.real s)⁻¹ * μ.real (t ∩ s)) • y := by
+  rw [setAverageLp_apply, setAverage_eq,
+    integral_congr_ae (ae_restrict_of_ae indicatorConstLp_coeFn), integral_indicator_const _ ht,
+    measureReal_restrict_apply ht, smul_smul]
 
 end Set
 
@@ -317,6 +347,27 @@ theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p)
         eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg
     _ = _ := by
         rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
+
+/-- **Hölder's inequality on one cell, rescaled.** If `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1` for a set `s`
+of finite measure and `1 ≤ p`, then `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}`. -/
+theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
+    [NormedSpace 𝕜 F] (hp : 1 ≤ p) {s : Set α} (hμs : μ s ≠ ∞) {c : 𝕜}
+    (hc : μ.real s ^ (1 - p.toReal⁻¹) * ‖c‖ ≤ 1) {g : α → F}
+    (hg : AEStronglyMeasurable g (μ.restrict s)) :
+    ‖c • ∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g p (μ.restrict s) := by
+  have hexp : 0 ≤ 1 - p.toReal⁻¹ := by
+    simpa [one_div] using ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp
+  have hc' : μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ ≤ 1 := by
+    rw [← ofReal_measureReal hμs, ← ofReal_norm, one_div,
+      ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg hexp,
+      ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_one.2 hc
+  rw [eNorm_smul]
+  calc ‖c‖ₑ * ‖∫ x in s, g x ∂μ‖ₑ
+      ≤ ‖c‖ₑ * (μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s)) :=
+        mul_le_mul_right (eNorm_setIntegral_le_rpow_mul_eLpNorm hp hg) _
+    _ = μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ * eLpNorm g p (μ.restrict s) := by ring
+    _ ≤ eLpNorm g p (μ.restrict s) := mul_le_of_le_one_left' hc'
 
 end TauCeti
 

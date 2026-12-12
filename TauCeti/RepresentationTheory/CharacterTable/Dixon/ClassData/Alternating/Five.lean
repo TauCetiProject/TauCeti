@@ -107,7 +107,7 @@ private theorem alternatingGroupFivePowerConjugator_conj_sq :
   have hp : ((alternatingGroupFiveFiveCycle : Equiv.Perm (Fin 5)) ^ 2).IsCycle :=
     (Equiv.Perm.IsCycle.pow_iff hcycle).mpr (by rw [horder]; decide)
   rw [hp.cycleType,
-    hcycle.support_pow_of_pos_of_lt_orderOf (by decide) (by rw [horder]; decide),
+    hcycle.supportFinset_pow_of_pos_of_lt_orderOf (by decide) (by rw [horder]; decide),
     ← hcycle.orderOf, horder]
 
 private theorem cycleType_alternatingGroupFive (g : A5) :

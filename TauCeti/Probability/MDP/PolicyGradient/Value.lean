@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.LinearAlgebra.Matrix.Stochastic
 public import TauCeti.Probability.MDP.Basic
 import TauCeti.Algebra.Ring.Invertible
@@ -84,6 +85,11 @@ theorem IsPolicy.sum_mul_le [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy �
   calc ∑ a, π s a * f a ≤ ∑ a, π s a * c :=
         Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_left (hf a) (hπ.nonneg s a)
     _ = c := by rw [← Finset.sum_mul, hπ.sum_eq_one, one_mul]
+
+/-- Each row of a policy is a point of the probability simplex. -/
+theorem IsPolicy.mem_simplex [Fintype A] {π : S → A → ℝ} (hπ : IsPolicy π) (s : S) :
+    π s ∈ simplex A :=
+  mem_simplex_iff.2 ⟨hπ.nonneg s, hπ.sum_eq_one s⟩
 
 variable [Fintype A] (M : MDP S A)
 

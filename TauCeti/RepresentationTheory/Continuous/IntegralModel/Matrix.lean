@@ -142,7 +142,7 @@ theorem exists_basis_continuousMonoidHom_GL (ρ : ContinuousRep Γ E V) :
   obtain ⟨Λ⟩ : Nonempty (GaloisLattice.IntegralModel 𝒪[E] ρ) := inferInstance
   have := IsLattice.free E Λ.lattice
   let b := Module.finBasisOfFinrankEq 𝒪[E] Λ.lattice
-    (IsFullLattice.finrank_eq (K := E) (M := Λ.lattice))
+    (IsFullLattice.finrank_eq (A := E) (M := Λ.lattice))
   exact ⟨b.extendOfIsFullLattice E, ⟨Λ.toGL b, Λ.continuous_toGL b⟩, Λ.map_toGL_apply b⟩
 
 end TauCeti.ContinuousRep

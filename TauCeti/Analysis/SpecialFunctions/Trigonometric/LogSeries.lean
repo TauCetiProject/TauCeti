@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.AbsSinSeries
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant.Basic
 
 /-!
 # Finite bounds for the logarithmic trigonometric series

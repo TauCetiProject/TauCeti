@@ -251,15 +251,15 @@ support. -/
 private theorem exists_hasCompactSpatialSupport_cutoff {V W : Type*} [NormedAddCommGroup V]
     [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] (hg : ∀ i, ContDiff ℝ ∞ (g i))
     {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) (A : ι → V →L[ℂ] W) (ψ : 𝓓(Ω, ℂ)) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport := by
   have hβc (i : ι) (_ : i ∈ t) :
-      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y :=
-    (TestFunction.smulLeftCLM (hg i) ψ).hasCompactSupport.mul_left
-  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM (hg i) ψ).contDiff, hβc,
+      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y :=
+    (TestFunction.smulLeftCLM' (hg i) ψ).hasCompactSupport.mul_left
+  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM' (hg i) ψ).contDiff, hβc,
     ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol M t m _ _ hk
       fun i hi ↦ (hβc i hi).smul_right⟩
 
@@ -273,14 +273,14 @@ theorem exists_cutoff_ofDifferentialSymbol_coefficient_eq {V W : Type*} [NormedA
     {l : Filter (CoordinateSpace n)} {b : ι → CoordinateSpace n → V →L[ℂ] W}
     (hb : ∀ i ∈ t, ContDiff ℝ ∞ (b i))
     (hbψ : ∀ᶠ y in l, ψ y = 1 ∧ ∀ i ∈ t, b i y = (c i * g i y) • A i) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM' (hg i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport ∧
       ∀ᶠ y in l, ∀ ξ,
         (ClassicalSymbol.ofDifferentialSymbol M t m
-          (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+          (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • A i)
           (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.coefficient (y, ξ) =
         (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.coefficient (y, ξ) := by
   obtain ⟨hβ, hβc, hc⟩ := exists_hasCompactSpatialSupport_cutoff (c := c) (m := m) hg hk A ψ
@@ -288,7 +288,7 @@ theorem exists_cutoff_ofDifferentialSymbol_coefficient_eq {V W : Type*} [NormedA
   filter_upwards [hbψ] with y ⟨hψy, hby⟩ ξ
   simp only [ClassicalSymbol.coefficient_toSymbol_ofDifferentialSymbol, differentialSymbol_def]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  simp only [hby i hi, TestFunction.smulLeftCLM_apply, hψy, Complex.real_smul, mul_one]
+  simp only [hby i hi, TestFunction.smulLeftCLM'_apply, hψy, Complex.real_smul, mul_one]
 
 open Metric in
 /-- The cutoffs of the regularity argument at a point `x ∈ Ω` near which the top-order part of the
@@ -503,7 +503,7 @@ theorem IsMicrolocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     fun y hy ↦ hχ1.self_of_nhdsSet y (ball_subset_closedBall (hψs hy))] at hu
   -- Since `ψ x = 1`, the cut-off symbol has the principal symbol of `P` at `(x, ξ)`.
   have hprin : ((ClassicalSymbol.ofDifferentialSymbol M t m
-      (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
+      (fun i y ↦ (c i * TestFunction.smulLeftCLM' (hg i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
       (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).principal.coefficient
         (x, ξ)).IsInvertible := by
     rw [ClassicalSymbol.coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ0,

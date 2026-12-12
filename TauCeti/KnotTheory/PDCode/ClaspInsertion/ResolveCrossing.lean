@@ -156,12 +156,9 @@ private theorem insertClasp_edgePair_resolve_self (y : Fin (4 * n) ⊕ Fin 4) :
         halfEdgeSuccEquiv (n + 1) (.inl
           (((D.reconnect p (D.edgePair.val q)).insertCrossing p q b).edgePair.val
             (halfEdgeSuccEquiv n y))) := by
-  have hqe' : D.edgePair.val q ≠ p := fun h => hqe (by rw [← h, D.edgePair.apply_apply])
-  have hpE : (D.reconnect p (D.edgePair.val q)).edgePair.val p = D.edgePair.val q := by
-    rw [reconnect_edgePair, PerfectMatching.reconnect_val_self hqe']
-  have hqE : (D.reconnect p (D.edgePair.val q)).edgePair.val q = D.edgePair.val p := by
-    simpa only [reconnect_edgePair, D.edgePair.apply_apply] using
-      PerfectMatching.reconnect_val_val_right (D := D.edgePair) hqe'
+  have hqe' : D.edgePair.val q ≠ p := D.edgePair.apply_ne_of_ne_apply hqe
+  have hpE := D.reconnect_edgePair_val_self hqe'
+  have hqE := D.reconnect_edgePair_val_edgePair_val_of_ne hqe
   have hqE' : q ≠ (D.reconnect p (D.edgePair.val q)).edgePair.val p := by
     rw [hpE]
     exact (D.edgePair.apply_ne q).symm
@@ -195,8 +192,7 @@ private theorem insertClasp_edgePair_resolve_self (y : Fin (4 * n) ⊕ Fin 4) :
     refine .inl ?_
     rw [insertClasp_edgePair_inl_inl_of_ne D p q b hqp hqe hxp hxe' hxq hxe,
       insertCrossing_edgePair_inl_of_ne _ hxp hxq (by rwa [hpE]) (by rwa [hqE]),
-      reconnect_edgePair, PerfectMatching.reconnect_val_of_ne hxp hxe hxe'
-        (by rwa [D.edgePair.apply_apply])]
+      D.reconnect_edgePair_val_of_ne hxp hxe hxe' (by rwa [D.edgePair.apply_apply])]
   · -- A slot of the first clasp crossing.
     fin_cases k
     · exact .inl (by simp [h₀])
@@ -239,13 +235,10 @@ private theorem insertClasp_edgePair_resolve_not (y : Fin (4 * n) ⊕ Fin 4) :
           (halfEdgeSuccEquiv (n + 1) (.inr (slotSmoothing true m))) =
         halfEdgeSuccEquiv (n + 1) (.inl
           (((D.reconnect p q).reidemeisterOne p b).edgePair.val (halfEdgeSuccEquiv n y))) := by
-  have hqe' : D.edgePair.val q ≠ p := fun h => hqe (by rw [← h, D.edgePair.apply_apply])
-  have hpE : (D.reconnect p q).edgePair.val p = q := by
-    rw [reconnect_edgePair, PerfectMatching.reconnect_val_self hqp]
-  have hePE : (D.reconnect p q).edgePair.val (D.edgePair.val p) = D.edgePair.val q := by
-    rw [reconnect_edgePair, PerfectMatching.reconnect_val_val_self hqp]
-  have heQE : (D.reconnect p q).edgePair.val (D.edgePair.val q) = D.edgePair.val p := by
-    rw [reconnect_edgePair, PerfectMatching.reconnect_val_val_right hqp]
+  have hqe' : D.edgePair.val q ≠ p := D.edgePair.apply_ne_of_ne_apply hqe
+  have hpE := D.reconnect_edgePair_val_self hqp
+  have hePE := D.reconnect_edgePair_val_edgePair_val_self hqp
+  have heQE := D.reconnect_edgePair_val_edgePair_val_right hqp
   -- The arcs of the kink at the two ends of its arc, and the arc from `D.edgePair.val p` to
   -- `D.edgePair.val q` of the reconnection.
   have hq := reidemeisterOne_edgePair_inl_edgePair (D.reconnect p q) p b
@@ -279,8 +272,8 @@ private theorem insertClasp_edgePair_resolve_not (y : Fin (4 * n) ⊕ Fin 4) :
         simp [heq, swap_apply_of_ne_of_ne]⟩
     refine .inl ?_
     rw [insertClasp_edgePair_inl_inl_of_ne D p q b hqp hqe hxp hxe hxq hxe',
-      reidemeisterOne_edgePair_inl_of_ne _ _ _ hxp (by rwa [hpE]), reconnect_edgePair,
-      PerfectMatching.reconnect_val_of_ne hxp hxq hxe hxe']
+      reidemeisterOne_edgePair_inl_of_ne _ _ _ hxp (by rwa [hpE]),
+      D.reconnect_edgePair_val_of_ne hxp hxq hxe hxe']
   · -- A slot of the first clasp crossing.
     fin_cases k
     · exact .inl (by simp)

@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Cycle
 public import Mathlib.MeasureTheory.Integral.CircleIntegral
+public import Mathlib.Analysis.Analytic.IsolatedZeros
+public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Complex.Pompeiu.Basic
 import TauCeti.Analysis.Contour.Cycle.Circle

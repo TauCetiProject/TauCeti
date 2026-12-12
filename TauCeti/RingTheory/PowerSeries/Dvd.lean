@@ -31,6 +31,8 @@ a field it has unit leading coefficient.
 ## Main results
 
 * `PowerSeries.C_dvd_iff_dvd_coeff`: `C r ∣ f ↔ ∀ n, r ∣ coeff n f`.
+* `PowerSeries.dvd_coeff_mul_of_dvd_constantCoeff`: if `r` divides the constant coefficients of
+  `f` and `g`, it divides the coefficients of `f * g` in degrees `0` and `1`.
 * `PowerSeries.C_dvd_iff_map_mk_eq_zero`: `C r` divides `f` if and only if `f` vanishes in
   `(R ⧸ (r))⟦X⟧`.
 * `PowerSeries.isSMulRegular_C_iff`: `C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is
@@ -60,6 +62,19 @@ theorem C_dvd_iff_dvd_coeff (r : R) (f : R⟦X⟧) : C r ∣ f ↔ ∀ n, r ∣ 
     exact h _
   · rw [← coeff_def (s := d) (n := d ()) rfl]
     exact h (d ())
+
+/-- If `r` divides the constant coefficients of `f` and `g`, it divides the coefficients of
+`f * g` in degrees `0` and `1`. -/
+theorem dvd_coeff_mul_of_dvd_constantCoeff {R : Type*} [CommSemiring R] {r : R} {f g : R⟦X⟧}
+    (hf : r ∣ constantCoeff f) (hg : r ∣ constantCoeff g) {n : ℕ} (hn : n < 2) :
+    r ∣ coeff n (f * g) := by
+  rw [coeff_mul]
+  refine Finset.dvd_sum fun p hp ↦ ?_
+  obtain h | h : p.1 = 0 ∨ p.2 = 0 := by rw [Finset.mem_antidiagonal] at hp; omega
+  · rw [h, coeff_zero_eq_constantCoeff_apply]
+    exact hf.mul_right _
+  · rw [h, coeff_zero_eq_constantCoeff_apply]
+    exact hg.mul_left _
 
 /-- Multiplication by a constant series `C r` is injective if and only if multiplication by `r`
 is. -/

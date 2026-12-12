@@ -281,10 +281,11 @@ theorem coordY_sub_mem_sectionIdeal :
 /-- The kernel of evaluation at the section is the section ideal `J = (u - s, v - t)`. Since
 section evaluation is an `A`-algebra map, it is a retraction of the coefficient map `A → R`, so
 `0 → J → R → A → 0` is split by the coefficient map. -/
-theorem ker_sectionEval : RingHom.ker (sectionEval γ δ s t) = sectionIdeal γ δ s t := by
+theorem ker_sectionEval :
+    RingHom.ker (sectionEval γ δ s t : PointedNodeRing γ δ s t →+* A) = sectionIdeal γ δ s t := by
   refine le_antisymm (fun r hr ↦ ?_) (Ideal.span_le.mpr ?_)
   · induction r using AdjoinRoot.induction_on with | ih P => ?_
-    rw [RingHom.mem_ker, sectionEval_mk,
+    rw [RingHom.mem_ker, RingHom.coe_coe, sectionEval_mk,
       ← mem_span_C_X_sub_C_X_sub_C_iff_eval_eval_eq_zero] at hr
     have := Ideal.mem_map_of_mem (AdjoinRoot.mk (pointedNodePolynomial γ δ s t)) hr
     rw [Ideal.map_span, Set.image_pair, Set.pair_comm] at this
@@ -293,7 +294,7 @@ theorem ker_sectionEval : RingHom.ker (sectionEval γ δ s t) = sectionIdeal γ 
 
 theorem mem_sectionIdeal_iff {r : PointedNodeRing γ δ s t} :
     r ∈ sectionIdeal γ δ s t ↔ sectionEval γ δ s t r = 0 := by
-  rw [← ker_sectionEval, RingHom.mem_ker]
+  rw [← ker_sectionEval, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- The section ideal is a projective, hence flat, `A`-module: it is the kernel of the `A`-algebra
 retraction `sectionEval` of the free `A`-module `R`, so `R ≃ₗ[A] A × J` by

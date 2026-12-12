@@ -68,9 +68,10 @@ places. -/
 instance InfiniteAdeleRing.instT2Space : T2Space (InfiniteAdeleRing K) :=
   inferInstanceAs <| T2Space ((v : InfinitePlace K) → v.Completion)
 
-/-- The infinite adele ring has open units with continuous inversion, as a finite product of the
-completions at the infinite places, which are fields. -/
-instance InfiniteAdeleRing.instIsOpenUnits [NumberField K] : IsOpenUnits (InfiniteAdeleRing K) :=
+/-- When there are finitely many infinite places, the infinite adele ring has open units with
+continuous inversion, as a finite product of fields. -/
+instance InfiniteAdeleRing.instIsOpenUnits [Finite (InfinitePlace K)] :
+    IsOpenUnits (InfiniteAdeleRing K) :=
   inferInstanceAs <| IsOpenUnits ((v : InfinitePlace K) → v.Completion)
 
 open scoped Classical in

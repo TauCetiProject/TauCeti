@@ -194,8 +194,11 @@ theorem artinSymbol_eq_map_autCongr (𝔭 : Ideal (𝓞 K)) [𝔭.IsMaximal] (e 
   obtain ⟨Q₀, _, _⟩ := (inferInstance : Nonempty (𝔭.primesOver (𝓞 L)))
   obtain ⟨σ₀, hσ₀⟩ := exists_isArithFrobAt K Q₀
     (Ideal.ne_bot_of_liesOver_of_ne_bot (NeZero.ne 𝔭) Q₀)
+  have : (Q₀.comap ((RingOfIntegers.mapAlgEquiv e).symm : 𝓞 L' →+* 𝓞 L)).LiesOver 𝔭 :=
+    Ideal.comap_liesOver (p := 𝔭) (Q := Q₀) ((RingOfIntegers.mapAlgEquiv e).symm : 𝓞 L' →ₐ[𝓞 K] 𝓞 L)
   rw [artinSymbol_eq_mk_of_isArithFrobAt 𝔭 hur Q₀ σ₀ hσ₀,
-    artinSymbol_eq_mk_of_isArithFrobAt 𝔭 hur' (Q₀.comap (RingOfIntegers.mapAlgEquiv e).symm)
+    artinSymbol_eq_mk_of_isArithFrobAt 𝔭 hur'
+      (Q₀.comap ((RingOfIntegers.mapAlgEquiv e).symm : 𝓞 L' →+* 𝓞 L))
       (AlgEquiv.autCongr e σ₀) (e.isArithFrobAt_autCongr hσ₀)]
   rfl
 

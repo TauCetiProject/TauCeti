@@ -18,7 +18,9 @@ Let `E` be a CM field with complex conjugation `conj`, acting on the ideles of `
 infinite place `w`, the coordinate of `conj y` is the complex conjugate of the coordinate of `y`
 (`NumberField.InfinitePlace.extensionEmbedding_ideleInfiniteCoord_complexConj_smul`). At a finite
 place `w`, the coordinate of `conj x` has the valuation of the coordinate of `x` at `conj w`
-(`IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul`).
+(`IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul`), and the idele
+concentrated at `w` with coordinate `u` goes to the idele concentrated at `conj w` with
+transported coordinate (`IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofAdicCompletion`).
 
 If `conj w = w`, then `w` is the only place above the place `v` of `E⁺` below it, so an idele of
 `E⁺` concentrated at `v` extends to an idele concentrated at `w`
@@ -56,6 +58,34 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_comple
   rw [HeightOneSpectrum.coe_ideleFiniteCoord, HeightOneSpectrum.coe_ideleFiniteCoord,
     ← IdeleGroup.coe_toFiniteIdele, ← IdeleGroup.coe_toFiniteIdele, h,
     FiniteAdeleRing.valued_star_apply]
+
+/-- **Conjugating a local idele.** Complex conjugation sends the idele concentrated at a finite
+place `v` with coordinate `u` to the idele concentrated at the conjugate place `conj v`, with
+coordinate transported along the isomorphism `E_v ≃ E_{conj v}` extending conjugation. This is
+`New.star_locIdele` of lsernau/grh-lean (revision `72fead1`). -/
+@[simp]
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofAdicCompletion
+    (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletion E)ˣ) :
+    complexConj E • IdeleGroup.ofAdicCompletion (𝓞 E) E v u =
+      IdeleGroup.ofAdicCompletion (𝓞 E) E v.conjPlace
+        (Units.map (v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv
+          v.valuation_conjPlace).toMonoidHom u) := by
+  classical
+  rw [v.ofAdicCompletion_eq_ofFiniteIdele, v.conjPlace.ofAdicCompletion_eq_ofFiniteIdele,
+    ← ofFiniteIdele_map_finiteAdeleGaloisAction]
+  congr 1
+  ext w
+  obtain ⟨w, rfl⟩ : ∃ w', w'.conjPlace = w := ⟨w.conjPlace, w.conjPlace_conjPlace⟩
+  rw [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply, ← finiteAdeleConj_def,
+    finiteAdeleConj_apply, FiniteAdeleRing.star_apply_conjPlace,
+    FiniteAdeleRing.coe_unitsOfAdicCompletion_apply,
+    FiniteAdeleRing.coe_unitsOfAdicCompletion_apply]
+  by_cases hw : w = v
+  · subst w
+    simp [FiniteAdeleRing.ofAdicCompletion_apply_self]
+  · rw [FiniteAdeleRing.ofAdicCompletion_apply_of_ne E hw,
+      FiniteAdeleRing.ofAdicCompletion_apply_of_ne E ((Function.Involutive.injective
+        HeightOneSpectrum.conjPlace_conjPlace).ne hw), map_one]
 
 open HeightOneSpectrum in
 /-- **Ideles at a place fixed by conjugation.** Let `w` be a finite place of the CM field `E` with

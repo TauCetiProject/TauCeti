@@ -72,6 +72,15 @@ open Set
 
 namespace AffineMap
 
+/-- At an interior parameter, an affine map into the line takes a value strictly between
+its increasing endpoint values. -/
+theorem apply_lineMap_mem_Ioo {k V P : Type*} [Field k] [LinearOrder k]
+    [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] [AddTorsor V P]
+    (f : P →ᵃ[k] k) {x y : P} {t : k} (ht : t ∈ Set.Ioo 0 1) (hxy : f x < f y) :
+    f (lineMap x y t) ∈ Set.Ioo (f x) (f y) := by
+  rw [f.apply_lineMap]
+  simpa only [openSegment_eq_Ioo hxy] using lineMap_mem_openSegment k (f x) (f y) ht
+
 variable {k : Type*} [Field k] [LinearOrder k] [IsStrictOrderedRing k]
 
 /-- **The first zero of an affine function.** If an affine function `g` on the line is positive

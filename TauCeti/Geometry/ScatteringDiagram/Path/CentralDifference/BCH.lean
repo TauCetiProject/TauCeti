@@ -118,4 +118,19 @@ theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι 
     simp
   simpa only [hsingle a ha, hsingle b hb] using hab e'
 
+/-- If two labellings give the same segment products after a Lie map with central kernel,
+their path product quotient has logarithm equal to the sum of signed label-log differences. -/
+theorem ofAdd_log_wallPathProduct_div_of_map_eq {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+    [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
+    (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι → BCHGroup L)
+    (ha : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (a j) (a k))
+    (hb : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (b j) (b k))
+    (hab : ∀ {u v : WallComplement W} (e : u ⟶ v),
+      map f (segmentPathProduct ν a ha e) = map f (segmentPathProduct ν b hb e))
+    (p : AdmissiblePLPath x y) :
+    Multiplicative.ofAdd (log (p.wallPathProduct ν a ha / p.wallPathProduct ν b hb)) =
+      p.wallPathProduct ν (fun j => Multiplicative.ofAdd (log (a j) - log (b j)))
+        (fun _ _ _ => Commute.all _ _) :=
+  p.ofAdd_log_wallPathProduct_div ν a b ha hb (fun e => log_div_mem_center_of_map_eq f hf (hab e))
+
 end Quiver.Path

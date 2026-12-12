@@ -97,7 +97,7 @@ is the closed interval with the sums of the corresponding endpoints. -/]
 theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeSup α]
     [IsOrderedCancelMonoid α] [ExistsMulOfLE α] {a b c d : α} (hab : a ≤ b) (hcd : c ≤ d) :
     Icc a b * Icc c d = Icc (a * c) (b * d) := by
-  refine (Icc_mul_Icc_subset' _ _ _ _).antisymm ?_
+  refine (Icc_mul_Icc_subset _ _ _ _).antisymm ?_
   intro z ⟨hz₁, hz₂⟩
   obtain ⟨u, hu, rfl⟩ := exists_one_le_mul_of_le hab
   obtain ⟨v, hv, rfl⟩ := exists_one_le_mul_of_le hcd

@@ -466,15 +466,16 @@ theorem eLpNorm_inv_smul_comp_bandCoord {h : ℝ × ℝ → W}
 `Lᵖ` function on the strip. -/
 theorem memLp_smul_comp_chart {g : ℝ × ℝ → W} (hg : MemLp g p μ) :
     MemLp (fun ζ ↦ a ζ • g (Φ.chart ζ)) p StripSobolev.stripMeasure := by
-  rw [memLp_iff, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
-  exact hg
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero, ha.eLpNorm_smul_comp_chart hg.aestronglyMeasurable]
+  exact hg.eLpNorm_lt_top
 
 /-- Reading an `Lᵖ` function on the strip in the band coordinates and dividing by an `Lᵖ` scale
 gives an `Lᵖ(μ)` function on `U`. -/
 theorem memLp_inv_smul_comp_bandCoord {h : ℝ × ℝ → W} (hh : MemLp h p StripSobolev.stripMeasure) :
     MemLp (fun z ↦ (a (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z)) p μ := by
-  rw [memLp_iff, ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
-  exact hh
+  rw [memLp_iff_eLpNorm_of_ne_zero ha.ne_zero,
+    ha.eLpNorm_inv_smul_comp_bandCoord hh.aestronglyMeasurable]
+  exact hh.eLpNorm_lt_top
 
 variable [Fact (1 ≤ p)]
 
