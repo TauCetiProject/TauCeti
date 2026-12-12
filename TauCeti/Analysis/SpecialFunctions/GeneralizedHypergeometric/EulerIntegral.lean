@@ -46,6 +46,8 @@ integral holds for `𝐅` on its whole domain.
   principal continuation to the cut plane.
 * `Complex.isPrincipalContinuation_regularizedGeneralizedHypergeometric`: for `p ≤ q + 1`,
   `𝐅(𝐚; 𝐛; ·)` is the principal continuation.
+* `Complex.regularizedGeneralizedHypergeometric_eventuallyEq`: near each point of the open unit
+  disk, `𝐅(𝐚; 𝐛; ·)` is Mathlib's series, for all parameters.
 * `Complex.regularizedGeneralizedHypergeometric_eq_eulerIntegral`: Euler's integral (DLMF 16.5.2)
   for `𝐅` on its domain, when `p ≤ q + 1`.
 
@@ -201,6 +203,16 @@ theorem isPrincipalContinuation_regularizedGeneralizedHypergeometric {a b : Mult
     rw [funext (regularizedGeneralizedHypergeometric_of_card_ne h.ne)]
     exact isPrincipalContinuation_regularizedHGFun_of_card_le h'
   · exact (exists_isPrincipalContinuation h.le).choose_spec.regularizedGeneralizedHypergeometric h
+
+open Filter Topology in
+/-- Near a point of the open unit disk, `𝐅(𝐚; 𝐛; ·)` is Mathlib's series, for all parameters
+(off the case `a.card = b.card + 1` the two functions are equal by definition). -/
+theorem regularizedGeneralizedHypergeometric_eventuallyEq {a b : Multiset ℂ} {z : ℂ}
+    (hz : ‖z‖ < 1) : regularizedGeneralizedHypergeometric a b =ᶠ[𝓝 z] regularizedHGFun a b := by
+  by_cases h : a.card = b.card + 1
+  · exact eventually_of_mem (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz))
+      (isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le).eqOn_ball
+  · rw [funext (regularizedGeneralizedHypergeometric_of_card_ne h)]
 
 /-- **Euler's integral** (DLMF 16.5.2) in regularized form: when there is at most one more upper
 than lower parameter and `0 < Re a₀ < Re b₀`,

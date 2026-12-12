@@ -39,7 +39,8 @@ dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, �
 ```
 
 Each identity is a relation between the coefficients of Mathlib's series on the unit disk (from
-Mathlib's `Complex.mul_regularizedHGFunCoeff` and `Complex.mul_regularizedHGFunCoeff_of_mem_right`),
+Mathlib's `Complex.mul_regularizedHGFunCoeff` and `Complex.mul_regularizedHGFunCoeff_of_mem_right`,
+and `Complex.mul_regularizedHGFunCoeff_cons_left`),
 and extends to the domain by the identity theorem, since both sides are holomorphic there. No
 parameter needs to avoid the poles of `Γ`, because the functions are regularized.
 
@@ -106,25 +107,6 @@ theorem analyticOnNhd_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
     exact (isPrincipalContinuation_regularizedGeneralizedHypergeometric h.le).differentiableOn
       |>.analyticOnNhd isOpen_setOf_one_sub_mem_slitPlane
 
-/-- Two functions holomorphic on the domain of `𝐅(𝐚; 𝐛; ·)` that agree on the unit disk agree on
-the domain: the domain is connected. -/
-private theorem eqOn_hgDomain_of_eqOn_ball {a b : Multiset ℂ} {f g : ℂ → ℂ}
-    (hf : AnalyticOnNhd ℂ f (hgDomain a b)) (hg : AnalyticOnNhd ℂ g (hgDomain a b))
-    (h : EqOn f g (Metric.ball 0 1)) : EqOn f g (hgDomain a b) := by
-  by_cases hc : a.card = b.card + 1
-  · rw [hgDomain_of_card_eq hc] at hf hg ⊢
-    exact eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball hf hg h
-  · rw [hgDomain_of_card_ne hc] at hf hg ⊢
-    exact hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_univ (mem_univ 0)
-      (eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
-
-/-- Near a point of the open unit disk, `𝐅(𝐚; 𝐛; ·)` is Mathlib's series. -/
-private theorem regularizedGeneralizedHypergeometric_eventuallyEq {a b : Multiset ℂ}
-    (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
-    regularizedGeneralizedHypergeometric a b =ᶠ[𝓝 z] regularizedHGFun a b :=
-  eventually_of_mem (Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hz))
-    (isPrincipalContinuation_regularizedGeneralizedHypergeometric h).eqOn_ball
-
 /-- **The derivative of `𝐅(𝐚; 𝐛; ·)`** on its domain, for all parameters with at most one more
 upper than lower parameter: `𝐅′(𝐚; 𝐛; z) = a₁ ⋯ a_p 𝐅(𝐚 + 1; 𝐛 + 1; z)`. -/
 theorem hasDerivAt_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
@@ -140,9 +122,9 @@ theorem hasDerivAt_regularizedGeneralizedHypergeometric {a b : Multiset ℂ}
       (hgDomain a b) := by
     refine eqOn_hgDomain_of_eqOn_ball hA.deriv (analyticOnNhd_const.mul hA') fun w hw => ?_
     rw [mem_ball_zero_iff] at hw
-    rw [(regularizedGeneralizedHypergeometric_eventuallyEq h hw).deriv_eq,
+    rw [(regularizedGeneralizedHypergeometric_eventuallyEq hw).deriv_eq,
       deriv_regularizedHGFun (enorm_lt_radius_regularizedHGFunSeries_of_card_le_add_one h hw),
-      (regularizedGeneralizedHypergeometric_eventuallyEq h' hw).eq_of_nhds]
+      (regularizedGeneralizedHypergeometric_eventuallyEq hw).eq_of_nhds]
   exact (hA z hz).differentiableAt.hasDerivAt.congr_deriv (heq hz)
 
 /-- **DLMF 16.3.1** in regularized form: on the domain of `𝐅(𝐚; 𝐛; ·)`, for all parameters with
@@ -188,10 +170,10 @@ private theorem thetaShift_regularizedGeneralizedHypergeometric_of_coeff {a b a'
     ((analyticOnNhd_id.mul hA.deriv).add (analyticOnNhd_const.mul hA))
     (analyticOnNhd_const.mul hA') (fun w hw => ?_) hz
   rw [mem_ball_zero_iff] at hw
-  have e := regularizedGeneralizedHypergeometric_eventuallyEq h hw
+  have e := regularizedGeneralizedHypergeometric_eventuallyEq (a := a) (b := b) hw
   simp only [Pi.add_apply]
   rw [e.deriv_eq, e.eq_of_nhds,
-    (regularizedGeneralizedHypergeometric_eventuallyEq h' hw).eq_of_nhds]
+    (regularizedGeneralizedHypergeometric_eventuallyEq hw).eq_of_nhds]
   refine ((hasSum_mul_deriv_regularizedHGFun h hw).add
     ((hasSum_regularizedHGFun_of_card_le_add_one h hw).mul_left c)).unique
     (((hasSum_regularizedHGFun_of_card_le_add_one h' hw).mul_left d).congr_fun fun n => ?_)
@@ -203,18 +185,8 @@ theorem thetaShift_regularizedGeneralizedHypergeometric_top {a₀ : ℂ} {a b : 
     (h : a.card ≤ b.card) {z : ℂ} (hz : z ∈ hgDomain (a₀ ::ₘ a) b) :
     thetaShift a₀ (regularizedGeneralizedHypergeometric (a₀ ::ₘ a) b) z =
       a₀ * regularizedGeneralizedHypergeometric ((a₀ + 1) ::ₘ a) b z := by
-  refine thetaShift_regularizedGeneralizedHypergeometric_of_coeff (by simpa using h) (by simp) rfl
-    (fun n => ?_) hz
-  -- `(n + a₀) (a₀)ₙ = a₀ (a₀ + 1)ₙ`, both being `(a₀)ₙ₊₁`.
-  have hpoch : (n + a₀) * (ascPochhammer ℂ n).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
-    have h₁ := ascPochhammer_succ_eval n a₀
-    have h₂ : (ascPochhammer ℂ (n + 1)).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
-      simp [ascPochhammer_succ_left, Polynomial.eval_comp]
-    linear_combination h₂ - h₁
-  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
-  rw [mul_div_assoc', mul_div_assoc']
-  congr 1
-  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * hpoch
+  exact thetaShift_regularizedGeneralizedHypergeometric_of_coeff (by simpa using h) (by simp) rfl
+    (mul_regularizedHGFunCoeff_cons_left a₀ a b) hz
 
 /-- **The first-order relation in a lower parameter**: on the domain, for all parameters with at
 most one more upper than lower parameter, `(ϑ + b₀ - 1) 𝐅(𝐚; b₀, 𝐛; z) = 𝐅(𝐚; b₀ - 1, 𝐛; z)`. -/

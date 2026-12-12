@@ -32,6 +32,8 @@ second-order equations of the particular solutions of inhomogeneous Bessel equat
 
 * `Complex.sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right`: the lowering relation for a
   lower parameter.
+* `Complex.mul_regularizedHGFunCoeff_cons_left`: the coefficient relation
+  `(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)` for an upper parameter.
 * `Complex.hasSum_mul_deriv_regularizedHGFun`: on the unit disk, `z 𝐅′(𝐚; 𝐛; z)` is the series
   `∑ₙ n cₙ zⁿ`, when there is at most one more upper than lower parameter.
 
@@ -67,6 +69,23 @@ theorem sub_one_mul_regularizedHGFun_add_mul_deriv_of_mem_right {a b : Multiset 
     ((hasSum_regularizedHGFun hcard z).congr_fun fun n => ?_)
   rw [← mul_regularizedHGFunCoeff_of_mem_right a n hu]
   ring
+
+/-- The coefficient relation for an upper parameter `a₀` of the regularized hypergeometric series:
+`(n + a₀) cₙ(a₀, 𝐚; 𝐛) = a₀ cₙ(a₀ + 1, 𝐚; 𝐛)`, both sides containing the Pochhammer symbol
+`(a₀)ₙ₊₁`. -/
+theorem mul_regularizedHGFunCoeff_cons_left (a₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    (n + a₀) * regularizedHGFunCoeff (a₀ ::ₘ a) b n =
+      a₀ * regularizedHGFunCoeff ((a₀ + 1) ::ₘ a) b n := by
+  -- `(n + a₀) (a₀)ₙ = a₀ (a₀ + 1)ₙ`, both being `(a₀)ₙ₊₁`.
+  have hpoch : (n + a₀) * (ascPochhammer ℂ n).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
+    have h₁ := ascPochhammer_succ_eval n a₀
+    have h₂ : (ascPochhammer ℂ (n + 1)).eval a₀ = a₀ * (ascPochhammer ℂ n).eval (a₀ + 1) := by
+      simp [ascPochhammer_succ_left, Polynomial.eval_comp]
+    linear_combination h₂ - h₁
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  rw [mul_div_assoc', mul_div_assoc']
+  congr 1
+  linear_combination (a.map (ascPochhammer ℂ n).eval).prod * hpoch
 
 /-- When there is at most one more upper than lower parameter, on the open unit disk `z` times the
 derivative of Mathlib's series `regularizedHGFun a b` is the sum of the series `∑ₙ n cₙ zⁿ`, where

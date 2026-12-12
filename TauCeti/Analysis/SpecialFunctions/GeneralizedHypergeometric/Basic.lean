@@ -58,6 +58,8 @@ numbers of upper and lower parameters fixed. Constructing principal continuation
   lower, respectively upper, parameter.
 * `Complex.not_isPrincipalContinuation_regularizedHGFun_singleton_one_zero`: Mathlib's series
   `regularizedHGFun {1} 0` is not a principal continuation.
+* `Complex.eqOn_hgDomain_of_eqOn_ball`: two functions holomorphic on `Complex.hgDomain a b` that
+  agree on the unit disk agree on the domain.
 
 ## References
 
@@ -275,7 +277,7 @@ theorem not_isPrincipalContinuation_regularizedHGFun_singleton_one_zero :
 /-- The domain of holomorphy of `𝐅(𝐚; 𝐛; ·)` when `a.card ≤ b.card + 1`: the cut plane
 `{z | 1 - z ∈ slitPlane}` when there is exactly one more upper than lower parameter, and the whole
 plane when there are at most as many upper as lower parameters. When `a.card ≥ b.card + 2` the
-series diverges and `𝐅(𝐚; 𝐛; ·)` has no meaning; the set is then the whole plane by convention. -/
+series generally diverges off `0`, and the set is the whole plane by convention. -/
 def hgDomain (a b : Multiset ℂ) : Set ℂ :=
   {z | a.card = b.card + 1 → 1 - z ∈ slitPlane}
 
@@ -317,5 +319,17 @@ theorem isOpen_hgDomain (a b : Multiset ℂ) : IsOpen (hgDomain a b) := by
 /-- The open unit disk lies in the domain of `𝐅(𝐚; 𝐛; ·)`. -/
 theorem ball_subset_hgDomain (a b : Multiset ℂ) : Metric.ball 0 1 ⊆ hgDomain a b :=
   fun _ hz _ => one_sub_mem_slitPlane_of_norm_lt_one (mem_ball_zero_iff.1 hz)
+
+/-- Two functions holomorphic on the domain of `𝐅(𝐚; 𝐛; ·)` that agree on the unit disk agree on
+the domain: the domain is connected. -/
+theorem eqOn_hgDomain_of_eqOn_ball {a b : Multiset ℂ} {f g : ℂ → ℂ}
+    (hf : AnalyticOnNhd ℂ f (hgDomain a b)) (hg : AnalyticOnNhd ℂ g (hgDomain a b))
+    (h : EqOn f g (Metric.ball 0 1)) : EqOn f g (hgDomain a b) := by
+  by_cases hc : a.card = b.card + 1
+  · rw [hgDomain_of_card_eq hc] at hf hg ⊢
+    exact eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball hf hg h
+  · rw [hgDomain_of_card_ne hc] at hf hg ⊢
+    exact hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_univ (mem_univ 0)
+      (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
 
 end Complex
