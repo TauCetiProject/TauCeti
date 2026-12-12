@@ -448,7 +448,8 @@ private theorem exists_transferH1_translate_positiveEndBandChart_inf {c : ℝ} (
   have hβN : MemLp (Φc.transferCoeff (V := V) cylindricalWeight
       (fun z ↦ endCutoff inf 2 (z - (c, 0)))) ∞ StripSobolev.stripMeasure :=
     memLp_top_of_bound ((Φc.continuous_transferCoeff (hβ.of_le one_le_two)
-      (continuous_sqrt_cylindricalWeight_chart_mul Φc hβ.continuous hβS)).aestronglyMeasurable)
+      (Φc.continuous_sqrt_chart_mul isOpen_thricePuncturedSphereReal
+        isWeight_cylindricalWeight.continuousOn hβ.continuous hβS)).aestronglyMeasurable)
       τ (.of_forall hτ)
   have hβ1 (ζ : ℝ × ℝ) (hζ : 3 ≤ ζ.1) :
       Φc.transferCoeff (V := V) cylindricalWeight (fun z ↦ endCutoff inf 2 (z - (c, 0))) ζ =

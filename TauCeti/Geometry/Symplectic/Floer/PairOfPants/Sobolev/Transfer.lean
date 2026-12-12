@@ -253,23 +253,6 @@ section Transfer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- For a band chart of `S` and a continuous cutoff `β` supported in `S` away from the center of the
-chart, `√ρ β` read along the chart is continuous, for the cylindrical weight `ρ`. -/
-theorem continuous_sqrt_cylindricalWeight_chart_mul
-    (Φ : ConformalBandChart thricePuncturedSphereReal) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
-    (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ thricePuncturedSphereReal) :
-    Continuous fun ζ ↦ √(cylindricalWeight (Φ.chart ζ)) * β (Φ.chart ζ) := by
-  refine continuous_iff_continuousAt.2 fun ζ ↦
-    ContinuousAt.comp (g := fun w ↦ √(cylindricalWeight w) * β w) ?_ Φ.continuous_chart.continuousAt
-  by_cases hw : Φ.chart ζ ∈ thricePuncturedSphereReal
-  · exact (Real.continuous_sqrt.continuousAt.comp
-      (isWeight_cylindricalWeight.continuousOn.continuousAt
-        (isOpen_thricePuncturedSphereReal.mem_nhds hw))).mul hβ.continuousAt
-  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
-    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
-    simp [hy]
-
 /-- Read along the end chart, a continuous cutoff `β` with `|β| ≤ B` away from the center `c_q` of
 the end is essentially bounded on the strip. -/
 theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
@@ -309,7 +292,8 @@ theorem memLp_transferCoeff_positiveEndBandChart (q : Puncture) {β : ℝ × ℝ
     MemLp ((positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight β) ∞
       StripSobolev.stripMeasure :=
   memLp_top_of_bound ((positiveEndBandChart q).continuous_transferCoeff hβ
-    (continuous_sqrt_cylindricalWeight_chart_mul (positiveEndBandChart q) hβ.continuous
+    ((positiveEndBandChart q).continuous_sqrt_chart_mul isOpen_thricePuncturedSphereReal
+      isWeight_cylindricalWeight.continuousOn hβ.continuous
       fun z hz hzc ↦ hβS z hz (ne_positiveEndBandChart_center_iff.1 hzc))).aestronglyMeasurable _
     (ae_of_all _ (norm_transferCoeff_positiveEndBandChart_le_of_bound q hB))
 

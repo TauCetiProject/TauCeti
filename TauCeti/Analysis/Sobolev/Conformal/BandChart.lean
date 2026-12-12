@@ -950,6 +950,22 @@ theorem continuous_transferCoeff {ρ β : ℝ × ℝ → ℝ} (hβ : ContDiff �
   simp only [hκeq]
   fun_prop (disch := first | exact hr0 | exact hr0 _)
 
+/-- For an open set `S` of the plane, a weight `ρ` continuous on `S` and a continuous cutoff `β`
+supported in `S` away from the center of the chart, `√ρ β` read in the chart is continuous. This is
+the continuity hypothesis of `continuous_transferCoeff`. -/
+theorem continuous_sqrt_chart_mul {S : Set (ℝ × ℝ)} {ρ β : ℝ × ℝ → ℝ} (hS : IsOpen S)
+    (hρ : ContinuousOn ρ S) (hβ : Continuous β) (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ S) :
+    Continuous fun ζ ↦ √(ρ (Φ.chart ζ)) * β (Φ.chart ζ) := by
+  refine continuous_iff_continuousAt.2 fun ζ ↦
+    ContinuousAt.comp (g := fun w ↦ √(ρ w) * β w) ?_ Φ.continuous_chart.continuousAt
+  by_cases hw : Φ.chart ζ ∈ S
+  · exact (Real.continuous_sqrt.continuousAt.comp
+      (hρ.continuousAt (hS.mem_nhds hw))).mul hβ.continuousAt
+  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
+    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
+    simp [hy]
+
 end Jet
 
 /-! ### Transfer of sections and jets -/

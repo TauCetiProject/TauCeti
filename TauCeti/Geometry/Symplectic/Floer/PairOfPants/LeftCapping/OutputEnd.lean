@@ -218,31 +218,6 @@ private theorem mem_cappedDomain_of_mem_tsupport_endCutoff_sub (hc₀ : 0 ≤ c)
     abs_of_nonneg (by linarith)] at h2
   linarith
 
-/-- On the capped surface, `√ρ β` read along the recentred output end chart is continuous, for the
-cylindrical weight `ρ` of the capped surface and the end cutoff `β` of the output end at a height
-`T ≥ 1`, moved by `(c, 0)`. -/
-private theorem continuous_sqrt_cappedCylindricalWeight_mul_endCutoff (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {T : ℝ} (hT : 1 ≤ T) :
-    Continuous fun ζ ↦ √(cappedCylindricalWeight ((cappedOutputBandChart c).chart ζ)) *
-      endCutoff inf T ((cappedOutputBandChart c).chart ζ - (c, 0)) := by
-  set β : ℝ × ℝ → ℝ := fun z ↦ endCutoff inf T (z - (c, 0))
-  refine continuous_iff_continuousAt.2 fun ζ ↦ ContinuousAt.comp
-    (g := fun w ↦ √(cappedCylindricalWeight w) * β w) ?_
-    (cappedOutputBandChart c).continuous_chart.continuousAt
-  have hβ : Continuous β :=
-    (contDiff_endCutoff inf T (n := 0)).continuous.comp (continuous_sub_right _)
-  by_cases hw : (cappedOutputBandChart c).chart ζ ∈ cappedDomain
-  · exact (Real.continuous_sqrt.continuousAt.comp
-      (isWeight_cappedCylindricalWeight.continuousOn.continuousAt
-        (isWeight_cappedCylindricalWeight.isOpen.mem_nhds (mem_cappedDomain.1 hw)))).mul
-      hβ.continuousAt
-  · have hβw : (cappedOutputBandChart c).chart ζ ∉ tsupport β := fun h ↦
-      hw (mem_cappedDomain_of_mem_tsupport_endCutoff_sub hc₀ hc₁ hT h
-        ((cappedOutputBandChart c).chart_ne_center ζ))
-    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
-    simp [hy]
-
 /-- The jet coefficients of the transfers along the recentred output end chart of the capped
 surface with the end cutoffs of the output end at the heights `T ≥ 1`, moved by `(c, 0)`, are
 bounded, uniformly in `T`. -/
@@ -295,7 +270,10 @@ theorem memLp_transferCoeff_cappedOutputBandChart_endCutoff (hc₀ : 0 ≤ c) (h
   have hβ : ContDiff ℝ 1 fun z ↦ endCutoff inf T (z - (c, 0)) :=
     (contDiff_endCutoff inf T).comp (contDiff_id.sub contDiff_const)
   exact memLp_top_of_bound ((cappedOutputBandChart c).continuous_transferCoeff hβ
-    (continuous_sqrt_cappedCylindricalWeight_mul_endCutoff hc₀ hc₁ hT)).aestronglyMeasurable
+    ((cappedOutputBandChart c).continuous_sqrt_chart_mul isWeight_cappedCylindricalWeight.isOpen
+      isWeight_cappedCylindricalWeight.continuousOn hβ.continuous
+      fun _ hz hzc ↦ mem_cappedDomain.1
+        (mem_cappedDomain_of_mem_tsupport_endCutoff_sub hc₀ hc₁ hT hz hzc))).aestronglyMeasurable
     τ (ae_of_all _ (hτ T hT))
 
 /-- Beyond the height `T + 1` of the recentred output end, where the end cutoff at the height `T`
