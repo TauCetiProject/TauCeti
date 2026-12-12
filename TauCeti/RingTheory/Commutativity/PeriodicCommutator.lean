@@ -13,6 +13,7 @@ import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Ring.Commutator
 import TauCeti.Algebra.Lie.AdjointAction.FiniteFieldEigenvector
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Herstein's commutator theorem for domains
@@ -51,8 +52,6 @@ that `D` is not commutative.
 -/
 
 public section
-
-open Polynomial
 
 namespace TauCeti
 
@@ -95,8 +94,7 @@ private lemma exists_finite_subring {D : Type*} [Ring D] (p : ℕ) [NeZero p] [C
       ∀ v c : D, c ∈ K → v * u = c * v → ∀ k ∈ K, ∃ k' ∈ K, v * k = k' * v := by
   let := ZMod.algebra D p
   let A := Algebra.adjoin (ZMod p) {u}
-  have hint : IsIntegral (ZMod p) u :=
-    ⟨X ^ n - X, monic_X_pow_sub (degree_X_le.trans_lt (by exact_mod_cast hn)), by simp [hu]⟩
+  have hint : IsIntegral (ZMod p) u := TauCeti.isIntegral_of_pow_eq_self (by omega) hu
   have : Module.Finite (ZMod p) A.toSubmodule :=
     Module.Finite.iff_fg.mpr hint.fg_adjoin_singleton
   have hfin : Finite A.toSubmodule := Module.finite_of_finite (ZMod p)
