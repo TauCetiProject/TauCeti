@@ -399,9 +399,7 @@ theorem mem_diagonalSubgroup_of_mem_monomialSubgroup {x : AlgebraicK2 R}
     exact x.property
   have hH := monomialKernel_le_diagonalSubgroup (by simpa using hn)
     (mem_monomialKernel_iff.2 ⟨hg, hg1⟩)
-  -- `ofFin R n` is reindexing along `Fin.valEmbedding`, as both agree on the generators.
-  have hof : ofFin R n = mapIndex Fin.valEmbedding := by ext i j hij a; simp
-  rw [← hgx, hof]
+  rw [← hgx, ofFin_eq_mapIndex]
   exact map_mapIndex_diagonalSubgroup_le _ ⟨g, hH, rfl⟩
 
 open scoped IsMulCommutative in

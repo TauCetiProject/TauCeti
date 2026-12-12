@@ -814,6 +814,12 @@ variable (R) in
 def ofFin (n : ℕ) : IndexedSteinbergGroup (Fin n) R →* SteinbergGroup R :=
   IndexedSteinbergGroup.mapIndex Fin.valEmbedding
 
+/-- `ofFin R n` is the reindexing map `IndexedSteinbergGroup.mapIndex` along
+`Fin.valEmbedding : Fin n ↪ ℕ`, so the results about `mapIndex` apply to it. -/
+theorem ofFin_eq_mapIndex (n : ℕ) :
+    ofFin R n = IndexedSteinbergGroup.mapIndex Fin.valEmbedding :=
+  (rfl)
+
 @[simp]
 theorem ofFin_x {n : ℕ} {i j : Fin n} (hij : i ≠ j) (a : R) :
     ofFin R n (IndexedSteinbergGroup.x hij a) =
