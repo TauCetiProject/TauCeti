@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 public import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 public import TauCeti.Topology.Sets.Opens
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # The ramification, non-étale and branch loci of a morphism of schemes
@@ -22,6 +23,9 @@ For a morphism of schemes `f : X ⟶ Y` this file defines three sets:
   étale, the complement of the points at which `f` is étale in the sense of Stacks, Definition
   29.37.1 (02GI);
 * `Scheme.Hom.branchLocus f : Set Y`, the image of the ramification locus.
+
+When the branch locus is closed, `Scheme.Hom.branchLocusCompl` gives its complement
+as an open of `Y`.
 
 This API reserves `ramificationLocus` for failure of formal unramifiedness and
 `nonEtaleLocus` for failure of étaleness. The Stacks Project uses ramification-locus terminology
@@ -55,6 +59,14 @@ local ring of the same dimension is étale
   `AlgebraicGeometry.Scheme.Hom.isClosed_nonEtaleLocus`,
   `AlgebraicGeometry.Scheme.Hom.isClosed_branchLocus` (for `f` universally closed and locally of
   finite type, in particular finite, Stacks 01WM).
+* `AlgebraicGeometry.Scheme.Hom.branchLocusCompl` is the open complement of the closed
+  branch locus.
+* `AlgebraicGeometry.Scheme.Hom.branchLocus_finite_of_etaleAt_genericPoint`: the branch locus
+  is finite when the integral Noetherian source has dimension at most one and the morphism
+  is étale near its generic point.
+* `AlgebraicGeometry.Scheme.Hom.etale_morphismRestrict_compl_branchLocus`: for a dominant
+  morphism of integral schemes, locally of finite type, with locally Noetherian normal
+  target and closed branch locus, the restriction over the complement is étale.
 * `AlgebraicGeometry.Scheme.Hom.etale_morphismRestrict_iff`: the restriction of `f` over an open
   `U` is étale iff `f⁻¹ U` does not meet the non-étale locus.
 * `AlgebraicGeometry.Scheme.Hom.nonEtaleLocus_eq_empty_iff`: `f` is étale iff its non-étale
@@ -120,6 +132,23 @@ def nonEtaleLocus : Set X :=
 `f` is ramified at some point. -/
 def branchLocus : Set Y :=
   f '' f.ramificationLocus
+
+/-- The open complement of the branch locus of a morphism with closed branch locus. -/
+def branchLocusCompl (hB : IsClosed f.branchLocus) : Y.Opens :=
+  (⟨f.branchLocus, hB⟩ : TopologicalSpace.Closeds Y).compl
+
+/-- The underlying set of the branch-locus complement is the set-theoretic complement. -/
+@[simp]
+theorem coe_branchLocusCompl (hB : IsClosed f.branchLocus) :
+    (f.branchLocusCompl hB : Set Y) = f.branchLocusᶜ := by
+  unfold branchLocusCompl
+  rfl
+
+/-- A point lies in the open branch-locus complement precisely when it is outside the locus. -/
+@[simp]
+theorem mem_branchLocusCompl_iff (hB : IsClosed f.branchLocus) {y : Y} :
+    y ∈ f.branchLocusCompl hB ↔ y ∉ f.branchLocus :=
+  Iff.rfl
 
 /-- Unfolding of `ramificationLocus`. -/
 lemma ramificationLocus_def :
@@ -225,6 +254,18 @@ theorem ramificationLocus_subset_nonEtaleLocus : f.ramificationLocus ⊆ f.nonEt
   rintro x hx ⟨U, hxU, hU⟩
   exact hx <| formallyUnramified_stalkMap_of_isOpenImmersion_comp f U.ι ⟨x, hxU⟩
 
+/-- On a Noetherian integral scheme of dimension at most one, a morphism that is étale
+near the generic point has finite branch locus. -/
+theorem branchLocus_finite_of_etaleAt_genericPoint [IsIntegral X]
+    [TopologicalSpace.NoetherianSpace X] (hX : topologicalKrullDim X ≤ 1)
+    (he : ∃ U : X.Opens, genericPoint X ∈ U ∧ Etale (U.ι ≫ f)) :
+    f.branchLocus.Finite := by
+  have hg : genericPoint X ∉ f.nonEtaleLocus := fun h ↦ mem_nonEtaleLocus_iff.mp h he
+  have hfinite := TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem
+    hX f.isClosed_nonEtaleLocus hg
+  rw [branchLocus_def]
+  exact (hfinite.subset (ramificationLocus_subset_nonEtaleLocus f)).image f
+
 /-- **Unramified points are étale over a normal base** (SGA 1, Exposé I, 9.5 (ii)). For a
 dominant morphism `f : X ⟶ Y` of integral schemes, locally of finite type, with `Y` locally
 Noetherian and normal (for instance, regular), the ramification locus of `f` is its non-étale
@@ -240,6 +281,17 @@ theorem ramificationLocus_eq_nonEtaleLocus [IsLocallyNoetherian Y] [IsIntegral X
       ((U.ι ≫ f).quasiFiniteAt ⟨x, hxU⟩)
   exact f.exists_etale_of_formallyUnramified_stalkMap_of_ringKrullDim_le hfu
     (f.ringKrullDim_stalk_eq_of_quasiFiniteAt hqf).ge
+
+/-- A dominant, locally finite type morphism of integral schemes with locally Noetherian
+normal target is étale over the complement of its closed branch locus. -/
+theorem etale_morphismRestrict_compl_branchLocus [IsLocallyNoetherian Y]
+    [IsIntegral X] [IsIntegral Y] [IsDominant f] [LocallyOfFiniteType f]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme Y] (hB : IsClosed f.branchLocus) :
+    Etale (f ∣_ f.branchLocusCompl hB) := by
+  apply (f.etale_morphismRestrict_iff _).mpr
+  refine Set.disjoint_left.mpr fun x hx hn ↦
+    (f.mem_branchLocusCompl_iff hB).mp hx (mem_branchLocus_iff.mpr ⟨x, ?_, rfl⟩)
+  rwa [f.ramificationLocus_eq_nonEtaleLocus]
 
 /-- The image of the closed ramification locus under a closed map is closed, for `f` locally of
 finite type. -/
