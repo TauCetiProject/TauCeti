@@ -97,14 +97,9 @@ theorem mem_gradedPiece (d : ℕ) (x : FilteredCoefficients A) :
     x ∈ gradedPiece A d ↔
       ((mvPolynomialEquiv A).symm x).IsWeightedHomogeneous
         (fun a : StrictLowerIndex A => a.val.val.parameterDegree) d := by
-  rw [gradedPiece, Submodule.mem_map]
-  constructor
-  · rintro ⟨p, hp, hx⟩
-    rw [AlgEquiv.toLinearMap_apply] at hx
-    rw [← hx, AlgEquiv.symm_apply_apply]
-    exact hp
-  · intro hx
-    exact ⟨_, hx, (mvPolynomialEquiv A).apply_symm_apply x⟩
+  rw [gradedPiece, ← AlgEquiv.toLinearEquiv_toLinearMap, Submodule.mem_map_equiv,
+    ← AlgEquiv.toLinearEquiv_symm, AlgEquiv.toLinearEquiv_apply,
+    MvPolynomial.mem_weightedHomogeneousSubmodule]
 
 /-- The missing-degree pieces form an internal direct sum. -/
 theorem isInternal_gradedPiece : DirectSum.IsInternal (gradedPiece A) :=
