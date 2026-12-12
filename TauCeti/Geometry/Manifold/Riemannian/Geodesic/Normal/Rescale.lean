@@ -69,10 +69,11 @@ private theorem isNormalDomain_ball_rescale_const_of_div {c : ℝ} (hc : 0 < c) 
           L.apply_symm_apply]
       rw [hnorm_symm]
       exact div_lt_div_of_pos_right hw hsqrt
-  exact hΦ ▸ hball ▸ h.image_of_diffeomorph Φ L
+  exact hΦ ▸ hball ▸ h.image_of_isLocalDiffeomorph Φ Φ.isLocalDiffeomorph L
     (fun _ hv ↦
       mfderiv_diffeomorphWithMetric_rescale_const_mem_expDomain g hc (h.subset_expDomain hv))
     (fun v _ ↦ riemannianExp_mfderiv_diffeomorphWithMetric_rescale_const g hc p₀ v)
+    Φ.injective.injOn
 
 /-- **Normal tangent balls under constant metric rescaling.** Multiplying `g` by `c > 0` scales the
 radius of normal tangent balls by `√c`. -/

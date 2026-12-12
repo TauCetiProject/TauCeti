@@ -33,6 +33,8 @@ as for `ℂ_p`.
 For a group acting by isometries, `TauCeti.dist_conj_smul` computes the displacement of a point
 `y` by a conjugate `σ g σ⁻¹`: it is the displacement of `σ⁻¹ • y` by `g`.
 The product and commutator displacement bounds control short elements of isometric actions.
+`Metric.injOn_eball_of_forall_add_le_edist_smul` gives ball injectivity for maps whose fibers
+are contained in the orbits when every nonidentity displacement bounds the doubled radius.
 
 A group acting by isometries maps to the isometry group `X ≃ᵢ X` by the monoid homomorphism
 `IsometryEquiv.constSMulHom`, sending `c` to `IsometryEquiv.constSMul c`; it is injective when
@@ -41,7 +43,27 @@ the action is faithful (`IsometryEquiv.constSMulHom_injective`).
 
 public section
 
+open scoped ENNReal
+
 variable {M X : Type*} [PseudoEMetricSpace X]
+
+/-- A ball whose doubled radius is at most the displacement of every nonidentity element
+projects injectively under a map whose fibers lie in the orbits of an isometric action. -/
+theorem Metric.injOn_eball_of_forall_add_le_edist_smul
+    {N : Type*} [Monoid M] [MulAction M X] [IsIsometricSMul M X]
+    {q : X → N} {p : X} {r : ℝ≥0∞}
+    (hfiber : ∀ ⦃x y⦄, q x = q y → ∃ g : M, g • y = x)
+    (hsep : ∀ g : M, g ≠ 1 → r + r ≤ edist (g • p) p) :
+    Set.InjOn q (Metric.eball p r) := by
+  intro x hx y hy hxy
+  obtain ⟨g, rfl⟩ := hfiber hxy
+  by_cases hg : g = 1
+  · simp [hg]
+  · have hlt : edist (g • p) p < r + r := by
+      refine (edist_triangle (g • p) (g • y) p).trans_lt ?_
+      rw [(isometry_smul X g).edist_eq p y, edist_comm p y]
+      exact ENNReal.add_lt_add (Metric.mem_eball.1 hy) (Metric.mem_eball.1 hx)
+    exact False.elim (hlt.not_ge (hsep g hg))
 
 /-- An isometric action is uniformly continuous in the point. -/
 @[to_additive /-- An isometric additive action is uniformly continuous in the point. -/]
