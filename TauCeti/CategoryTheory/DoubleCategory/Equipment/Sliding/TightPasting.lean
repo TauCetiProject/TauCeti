@@ -48,47 +48,20 @@ theorem slideRestrictionEquiv_vcomp {a b c d e e' : D}
           (Globular.whiskerRight (Globular.whiskerLeft F.loose (slideRestrictionEquiv H K β))
             G.loose)
           (Restriction.compOfCompanionConjointIso FH F H GK G K p).inv) := by
+  rw [← Globular.comp_assoc, ← slideRestrictionEquiv_vcomp_right]
   refine (slideRestrictionEquiv_eq_iff FH GK (vcomp α β rfl rfl) _).mpr ?_
-  simp only [Globular.whiskerRight_def, Globular.whiskerLeft_def]
   -- Reduce restriction loose projections when exposing the comparison and its binding cells.
-  erw [Globular.comp_vcomp, Globular.comp_vcomp]
-  erw [Restriction.compOfCompanionConjointIso_inv_vcomp]
+  erw [Globular.comp_vcomp, Restriction.compOfCompanionConjointIso_inv_vcomp]
   calc
-    _ = vcomp (slideRestrictionEquiv F G α)
-        (vcomp
-          (vcomp
-            (hcomp (hcomp (cellId F.loose) (slideRestrictionEquiv H K β)) (cellId G.loose))
-            (Restriction.ofCompanionConjoint F ((H.loose ⊙ p) ⊙ K.loose) G).cell
-            (Category.id_comp f) (Category.id_comp g))
-          (Restriction.ofCompanionConjoint H p K).cell rfl rfl)
-        (Category.id_comp (f ≫ h)) (Category.id_comp (g ≫ k)) := by
-      exact (congrArg (fun δ ↦ vcomp (slideRestrictionEquiv F G α) δ
-        (Category.id_comp (f ≫ h)) (Category.id_comp (g ≫ k)))
-        (PseudoDoubleCategory.globular_vcomp_vcomp _ _ _ rfl rfl)).symm
-    _ = vcomp (slideRestrictionEquiv F G α)
-        (vcomp
-          (vcomp (Restriction.ofCompanionConjoint F n G).cell (slideRestrictionEquiv H K β)
-            (Category.comp_id f) (Category.comp_id g))
-          (Restriction.ofCompanionConjoint H p K).cell rfl rfl)
-        (Category.id_comp (f ≫ h)) (Category.id_comp (g ≫ k)) := by
-      exact congrArg (fun δ ↦ vcomp (slideRestrictionEquiv F G α)
-        (vcomp δ (Restriction.ofCompanionConjoint H p K).cell rfl rfl)
-        (Category.id_comp (f ≫ h)) (Category.id_comp (g ≫ k)))
-        (Restriction.hcomp_vcomp_ofCompanionConjoint_cell F G (slideRestrictionEquiv H K β))
-    _ = vcomp (slideRestrictionEquiv F G α)
-        (vcomp (Restriction.ofCompanionConjoint F n G).cell β rfl rfl)
-        (Category.id_comp (f ≫ h)) (Category.id_comp (g ≫ k)) := by
-      apply congrArg (fun δ ↦ vcomp (slideRestrictionEquiv F G α) δ
-        (Category.id_comp (f ≫ h)) (Category.id_comp (g ≫ k)))
-      have hpaste := PseudoDoubleCategory.vcomp_globular_vcomp
-        (Restriction.ofCompanionConjoint F n G).cell (slideRestrictionEquiv H K β)
-        (Restriction.ofCompanionConjoint H p K).cell rfl rfl
-      simp only [slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell H K β] at hpaste
-      exact hpaste
+    _ = vcomp (vcomp α (slideRestrictionEquiv H K β)
+          (Category.comp_id f) (Category.comp_id g))
+        (Restriction.ofCompanionConjoint H p K).cell rfl rfl := by
+      erw [← PseudoDoubleCategory.globular_vcomp_vcomp,
+        slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell]
     _ = vcomp α β rfl rfl := by
-      simpa only [slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell F G α] using
-        (PseudoDoubleCategory.globular_vcomp_vcomp (slideRestrictionEquiv F G α)
-          (Restriction.ofCompanionConjoint F n G).cell β rfl rfl).symm
+      simpa only [slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell] using
+        (PseudoDoubleCategory.vcomp_globular_vcomp α (slideRestrictionEquiv H K β)
+          (Restriction.ofCompanionConjoint H p K).cell rfl rfl)
 
 /-- Extension sliding takes tight pasting to comparison with the iterated extension, followed
 by a whiskered slide of the upper cell and the slide of the lower cell. -/
@@ -104,37 +77,22 @@ theorem slideExtensionEquiv_vcomp {a b c d e e' : D}
           (Globular.whiskerRight (Globular.whiskerLeft H.loose (slideExtensionEquiv F G α))
             K.loose)
           (slideExtensionEquiv H K β)) := by
-  refine (slideExtensionEquiv_eq_iff FH GK (vcomp α β rfl rfl) _).mpr ?_
-  simp only [Globular.whiskerRight_def, Globular.whiskerLeft_def]
-  -- Reduce extension loose projections when exposing the comparison and its binding cells.
-  erw [Globular.vcomp_comp, Globular.vcomp_comp]
-  erw [Extension.cell_vcomp_compOfConjointCompanionIso_hom]
-  calc
-    _ = vcomp
-        (vcomp (Extension.ofConjointCompanion F m G).cell
-          (vcomp (Extension.ofConjointCompanion H ((F.loose ⊙ m) ⊙ G.loose) K).cell
-            (hcomp (hcomp (cellId H.loose) (slideExtensionEquiv F G α)) (cellId K.loose))
-            (Category.comp_id h) (Category.comp_id k)) rfl rfl)
-        (slideExtensionEquiv H K β) (Category.comp_id (f ≫ h)) (Category.comp_id (g ≫ k)) := by
-      exact congrArg (fun δ ↦ vcomp δ (slideExtensionEquiv H K β)
-        (Category.comp_id (f ≫ h)) (Category.comp_id (g ≫ k)))
-        (PseudoDoubleCategory.vcomp_vcomp_globular _ _ _ rfl rfl)
-    _ = vcomp
-        (vcomp (Extension.ofConjointCompanion F m G).cell
-          (vcomp (slideExtensionEquiv F G α) (Extension.ofConjointCompanion H n K).cell
-            (Category.id_comp h) (Category.id_comp k)) rfl rfl)
-        (slideExtensionEquiv H K β) (Category.comp_id (f ≫ h)) (Category.comp_id (g ≫ k)) := by
-      exact congrArg (fun δ ↦ vcomp
-        (vcomp (Extension.ofConjointCompanion F m G).cell δ rfl rfl)
-        (slideExtensionEquiv H K β) (Category.comp_id (f ≫ h)) (Category.comp_id (g ≫ k)))
-        (Extension.ofConjointCompanion_cell_vcomp_hcomp H K (slideExtensionEquiv F G α))
-    _ = vcomp α β rfl rfl := by
-      simp only [← PseudoDoubleCategory.vcomp_globular_vcomp
-          (Extension.ofConjointCompanion F m G).cell (slideExtensionEquiv F G α)
-          (Extension.ofConjointCompanion H n K).cell rfl rfl,
-        PseudoDoubleCategory.vcomp_vcomp_globular α (Extension.ofConjointCompanion H n K).cell
-          (slideExtensionEquiv H K β) rfl rfl,
-        Extension.ofConjointCompanion_cell_vcomp_slideExtensionEquiv F G α,
-        Extension.ofConjointCompanion_cell_vcomp_slideExtensionEquiv H K β]
+  have hpaste := congrArg TightOp.Cell.unop
+    (slideRestrictionEquiv_vcomp
+      ((Companion.tightOpEquivConjoint h).symm H)
+      ((Companion.tightOpEquivConjoint f).symm F)
+      ((Companion.tightOpEquivConjoint (f ≫ h)).symm FH)
+      ((Conjoint.tightOpEquivCompanion k).symm K)
+      ((Conjoint.tightOpEquivCompanion g).symm G)
+      ((Conjoint.tightOpEquivCompanion (g ≫ k)).symm GK)
+      (TightOp.Cell.op β) (TightOp.Cell.op α))
+  simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerLeft,
+    TightOp.unop_globular_whiskerRight] at hpaste
+  -- Reduce the dual companion/conjoint loose projections when transporting the comparison.
+  erw [← Extension.compOfConjointCompanionIso_hom_eq_unop FH H F GK K G m,
+    ← slideExtensionEquiv_eq_unop_slideRestrictionEquiv FH GK,
+    ← slideExtensionEquiv_eq_unop_slideRestrictionEquiv F G,
+    ← slideExtensionEquiv_eq_unop_slideRestrictionEquiv H K] at hpaste
+  exact hpaste.trans (Globular.comp_assoc _ _ _)
 
 end TauCeti
