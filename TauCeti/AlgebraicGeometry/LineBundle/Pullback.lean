@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
@@ -254,6 +256,31 @@ def pullbackTrivialObjIso (f : X ⟶ Y) :
 lemma pullbackTrivialObjIso_def (f : X ⟶ Y) :
     pullbackTrivialObjIso f = (Scheme.Modules.pullback f).mapIso (trivialObjIsoUnit Y) ≪≫
       Scheme.Modules.pullbackObjUnitIso f ≪≫ (trivialObjIsoUnit X).symm := (rfl)
+
+section ResidueFiber
+
+variable {R : Type u} [CommRing R] {S : Scheme.{u}} [S.Over (Spec (.of R))]
+
+/-- The residue-field pullback of a line bundle at a prime of the affine base. -/
+def residueFiber (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    InvertibleSheaf
+      (Limits.pullback (S ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField)) :=
+  (pullback (Limits.pullback.fst _ _)).obj L
+
+/-- The residue fibre pulls the bundle back along the first projection. -/
+theorem residueFiber_def (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    L.residueFiber p = (pullback (Limits.pullback.fst (S ↘ Spec (.of R))
+      (Spec.algebraMap R p.asIdeal.ResidueField))).obj L := (rfl)
+
+/-- The underlying module of a residue-fibre bundle is the module pullback. -/
+@[simp]
+theorem residueFiber_obj (L : InvertibleSheaf S) (p : PrimeSpectrum R) :
+    (L.residueFiber p).obj =
+      (Scheme.Modules.pullback (Limits.pullback.fst (S ↘ Spec (.of R))
+        (Spec.algebraMap R p.asIdeal.ResidueField))).obj L.obj := by
+  rw [residueFiber_def, pullback_obj_obj]
+
+end ResidueFiber
 
 end InvertibleSheaf
 

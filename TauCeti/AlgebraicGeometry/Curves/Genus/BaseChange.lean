@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Curves.AffineCover
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.RiemannRoch.Finiteness
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # The genus of a proper curve under extension of the base field
@@ -103,5 +104,22 @@ theorem genus_eq_of_isPullback_of_smooth
     Y.genus K = X.genus k := by
   have := finiteDimensional_cohomology_one_trivial_of_smooth k X
   exact genus_eq_of_isPullback_of_isProper H
+
+/-- A residue fibre has the same first structure-sheaf cohomology dimension as the original
+qcqs ground-field scheme. -/
+theorem finrank_cohomology_one_trivial_residueFiber_eq_of_curve_baseChange
+    {R : Type u} [CommRing R] [Algebra k R] {C Z : Scheme.{u}}
+    [C.Over (Spec (.of k))] [Z.Over (Spec (.of R))]
+    [CompactSpace C] [QuasiSeparatedSpace C] {g : Z ⟶ C}
+    (hZ : IsPullback g (Z ↘ Spec (.of R)) (C ↘ Spec (.of k)) (Spec.algebraMap k R))
+    (p : PrimeSpectrum R) :
+    let T := pullback (Z ↘ Spec (.of R)) (Spec.algebraMap R p.asIdeal.ResidueField)
+    let _ : T.Over (Spec (.of p.asIdeal.ResidueField)) := ⟨pullback.snd _ _⟩
+    finrank p.asIdeal.ResidueField
+        (Scheme.Modules.Cohomology (InvertibleSheaf.trivial T).obj 1) =
+      finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial C).obj 1) := by
+  let K := p.asIdeal.ResidueField
+  let := Algebra.compHom K (algebraMap k R)
+  exact finrank_cohomology_trivial_eq_of_isPullback (hZ.residueFiber_of_isPullback p) 1
 
 end TauCeti.AlgebraicGeometry

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Scheme
+public import Mathlib.AlgebraicGeometry.Pullbacks
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
 # The spectrum of ring and algebra homomorphisms
@@ -79,3 +81,25 @@ theorem algebraMap_comp_algebraMap (R S T : Type u) [CommRing R] [CommRing S] [C
   rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
 
 end AlgebraicGeometry.Spec
+
+namespace CategoryTheory.IsPullback
+
+open AlgebraicGeometry Limits
+
+universe u
+
+/-- The residue fibre of a scalar extension is a scalar extension of the original scheme. -/
+theorem residueFiber_of_isPullback {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
+    {C X : Scheme.{u}} {g : X ⟶ C} {f : X ⟶ Spec (.of R)} {c : C ⟶ Spec (.of k)}
+    (hX : IsPullback g f c (Spec.algebraMap k R)) (p : PrimeSpectrum R) :
+    let K := p.asIdeal.ResidueField
+    letI := Algebra.compHom K (algebraMap k R)
+    IsPullback (pullback.fst f (Spec.algebraMap R K) ≫ g)
+      (pullback.snd f (Spec.algebraMap R K)) c (Spec.algebraMap k K) := by
+  let K := p.asIdeal.ResidueField
+  let := Algebra.compHom K (algebraMap k R)
+  have : IsScalarTower k R K := IsScalarTower.of_compHom k R K
+  simpa only [Spec.algebraMap_comp_algebraMap] using
+    (IsPullback.of_hasPullback f (Spec.algebraMap R K)).paste_horiz hX
+
+end CategoryTheory.IsPullback
