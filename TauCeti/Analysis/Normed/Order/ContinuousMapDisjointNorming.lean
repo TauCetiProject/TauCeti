@@ -351,7 +351,6 @@ private theorem inf_eq_zero_of_pointwise (f g : C(X, ℝ)) (hf : 0 ≤ f) (hg : 
 
 omit [CompactSpace X] [T2Space X] [BorelSpace X] in
 private theorem iterate_extraction (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ) (νρ : Measure X)
-    [IsFiniteMeasure νρ]
     (step : ∀ (Z : Set X) (M k : ℕ), ∃ (n : ℕ) (h : C(X, ℝ)) (D : Set X),
       (IsClosed Z ∧ νρ.real Z ≤ 1 / 8) → (M ≤ n ∧ IsClosed D ∧ (∀ x, 0 ≤ h x ∧ h x ≤ 1) ∧
         1 / 8 ≤ ψ n h ∧ (∀ x ∈ Z, h x = 0) ∧ (∀ x, 0 < h x → x ∈ D) ∧ Disjoint D Z ∧
