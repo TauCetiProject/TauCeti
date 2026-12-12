@@ -10,8 +10,10 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
 public import Mathlib.CategoryTheory.Bicategory.Functor.Cat.ObjectProperty
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import Mathlib.CategoryTheory.Sites.Descent.IsPrestack
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Basic
+import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 /-!
 # The pseudofunctor of quasi-coherent modules
@@ -43,6 +45,8 @@ coherence isomorphisms are those of pullback of modules, so they agree with
   `qcohDescentDataHom_self`, `qcohDescentDataHom_comp`,
   `pullbackComp_inv_app_comp_pullback_map_qcohDescentDataHom` (compatibility with pullback) and
   `qcohDescentDataHom_ofObj` (the descent datum of a pulled-back module).
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_toDescentData_obj_hom`: a transition of
+  canonical descent data is the commutative-square comparison of module pullbacks.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_not_isGroupoid`: on a nonempty scheme the
   category of quasi-coherent modules is not a groupoid (the zero endomorphism of the structure
   sheaf is not invertible), so `qcohPseudofunctor` is not a pseudofunctor to groupoids.
@@ -400,6 +404,33 @@ lemma qcohDescentDataHom_ofObj (M : QuasicoherentSheaf S) {Y : Scheme.{u}} (u v 
   exact (congrArg₂ (· ≫ ·) h₁ h₂).trans (Category.assoc _ _ _)
 
 end DescentDataHom
+
+open Scheme.Modules Pseudofunctor.LocallyDiscreteOpToCat in
+/-- On any overlap square, the transition of the canonical quasi-coherent descent datum is the
+comparison of the two composite module pullbacks. -/
+lemma qcohPseudofunctor_toDescentData_obj_hom {ι : Type*} {S Y : Scheme.{u}} {X : ι → Scheme.{u}}
+    (f : ∀ i, X i ⟶ S) {i j : ι} {a : Y ⟶ X i} {b : Y ⟶ X j}
+    (sq : CommSq a b (f i) (f j)) (M : QuasicoherentSheaf S) :
+    (((qcohPseudofunctor.toDescentData f).obj M).hom
+      (a ≫ f i) a b rfl sq.w.symm).hom =
+      (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app M.obj := by
+  have h := Pseudofunctor.DescentData.toDescentData_obj_hom (F := qcohPseudofunctor)
+    (f := f) (M := M) (a ≫ f i) a b rfl sq.w.symm
+  refine (congrArg (fun z ↦ z.hom) h).trans ?_
+  -- The two components of the named descent formula are the inv and hom of mapComp'.
+  change ((qcohPseudofunctor.mapComp' (f i).op.toLoc a.op.toLoc (a ≫ f i).op.toLoc
+      (by rfl)).inv.toNatTrans.app M).hom ≫
+    ((qcohPseudofunctor.mapComp' (f j).op.toLoc b.op.toLoc (a ≫ f i).op.toLoc
+      (by rw [sq.w]; rfl)).hom.toNatTrans.app M).hom = _
+  have hid : (pullbackCongr (rfl : a ≫ f i = a ≫ f i)).hom.app M.obj = 𝟙 _ :=
+    pullbackCongr_hom_app_rfl (a ≫ f i) M.obj
+  have hinv : (pullbackCongr sq.w.symm).inv.app M.obj = (pullbackCongr sq.w).hom.app M.obj :=
+    pullbackCongr_inv_app sq.w.symm M.obj
+  have left := qcohPseudofunctor_mapComp'_inv_toNatTrans_app_hom (f i) a _ rfl M
+  have right := qcohPseudofunctor_mapComp'_hom_toNatTrans_app_hom (f j) b _ sq.w.symm M
+  rw [hid, Category.comp_id] at left
+  rw [hinv] at right
+  exact (congrArg₂ (· ≫ ·) left right).trans (pullbackCompIsoOfCommSq_hom_app sq _).symm
 
 end Descent
 

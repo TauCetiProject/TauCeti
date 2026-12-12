@@ -297,6 +297,132 @@ lemma pullbackCompIsoOfCommSq_inv_app {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} 
         (pullbackComp t r).inv.app M :=
   (rfl)
 
+/-- The comparison for equal arrows acts by transport on the module component. -/
+lemma pullbackCongr_hom_app_eqToHom {f g : X ⟶ Y} (h : f = g) (M : Y.Modules) :
+    (pullbackCongr h).hom.app M = eqToHom (congrArg (fun a ↦ (pullback a).obj M) h) := by
+  subst h
+  rfl
+
+/-- The comparison for a reflexive equality of arrows acts by the identity. -/
+@[simp]
+lemma pullbackCongr_hom_app_rfl (f : X ⟶ Y) (M : Y.Modules) :
+    (pullbackCongr (rfl : f = f)).hom.app M = 𝟙 _ := by
+  rw [pullbackCongr_hom_app_eqToHom, eqToHom_refl]
+
+/-- Inverting the comparison for equal arrows reverses the equality. -/
+@[simp]
+lemma pullbackCongr_inv_app {f g : X ⟶ Y} (h : f = g) (M : Y.Modules) :
+    (pullbackCongr h).inv.app M = (pullbackCongr h.symm).hom.app M := by
+  subst h
+  rfl
+
+/-- Composing comparisons for equal arrows gives the comparison for their composite equality. -/
+@[reassoc (attr := simp)]
+lemma pullbackCongr_hom_app_trans {f g h : X ⟶ Y} (p : f = g) (q : g = h) (M : Y.Modules) :
+    (pullbackCongr p).hom.app M ≫ (pullbackCongr q).hom.app M =
+      (pullbackCongr (p.trans q)).hom.app M := by
+  subst p
+  subst q
+  simp only [pullbackCongr_hom_app_rfl, Category.id_comp]
+
+/-- Flipping the square inverts the pullback comparison. -/
+lemma pullbackCompIsoOfCommSq_inv_app_eq_flip {a : X ⟶ Y} {b : Y ⟶ Z}
+    {c : X ⟶ W} {d : W ⟶ Z} (h : CommSq a c b d) (M : Z.Modules) :
+    (pullbackCompIsoOfCommSq h).inv.app M = (pullbackCompIsoOfCommSq h.flip).hom.app M := by
+  rw [pullbackCompIsoOfCommSq_inv_app, pullbackCompIsoOfCommSq_hom_app, pullbackCongr_inv_app]
+
+/-- Compose three pullback functors along a factorization. -/
+private def pullbackTriple {A B C D : Scheme.{u}}
+    (a : A ⟶ B) (b : B ⟶ C) (c : C ⟶ D) {d : A ⟶ D} (h : a ≫ b ≫ c = d)
+    (M : D.Modules) :
+    (pullback a).obj ((pullback b).obj
+      ((pullback c).obj M)) ≅ (pullback d).obj M :=
+  (pullback a).mapIso ((pullbackComp b c).app M) ≪≫
+    (pullbackComp a (b ≫ c)).app M ≪≫
+      (pullbackCongr h).app M
+
+/-- The threefold pullback comparison can compose the first two arrows first. -/
+private lemma pullbackTriple_comp_first {A B C D : Scheme.{u}}
+    (a : A ⟶ B) (b : B ⟶ C) (c : C ⟶ D) {d : A ⟶ D}
+    (h : a ≫ b ≫ c = d) (M : D.Modules) :
+    (pullbackTriple a b c h M).hom =
+      (pullbackComp a b).hom.app ((pullback c).obj M) ≫
+        (pullbackComp (a ≫ b) c).hom.app M ≫
+          (pullbackCongr ((Category.assoc a b c).trans h)).hom.app M := by
+  subst d
+  simp only [pullbackTriple, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    pullbackCongr_hom_app_rfl, Category.comp_id]
+  exact pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app a b c M
+
+/-- A square comparing the first two arrows is compatible with the threefold comparison. -/
+private lemma pullbackTriple_paste_left {A B C D E : Scheme.{u}}
+    {a : A ⟶ B} {b : B ⟶ D} {c : A ⟶ C} {d : C ⟶ D}
+    (sq : CommSq a c b d) (e : D ⟶ E) {p : A ⟶ E}
+    (ha : a ≫ b ≫ e = p) (hc : c ≫ d ≫ e = p) (M : E.Modules) :
+    (pullbackCompIsoOfCommSq sq).hom.app ((pullback e).obj M) ≫
+      (pullbackTriple c d e hc M).hom = (pullbackTriple a b e ha M).hom := by
+  rw [pullbackTriple_comp_first, pullbackTriple_comp_first]
+  simp only [pullbackCompIsoOfCommSq_hom_app, Category.assoc,
+    Iso.inv_hom_id_app_assoc,
+    pullbackCongr_hom_app_comp_pullbackComp_hom_app_assoc]
+  rw [← pullbackCongr_hom_app_eqToHom (congrArg (· ≫ e) sq.w) M,
+    pullbackCongr_hom_app_trans]
+
+/-- A square comparing the last two arrows is compatible with the threefold comparison. -/
+private lemma pullbackTriple_paste_right {A B C D E : Scheme.{u}}
+    (r : A ⟶ B) {a : B ⟶ C} {b : C ⟶ E} {c : B ⟶ D} {d : D ⟶ E}
+    (sq : CommSq a c b d) {p : A ⟶ E}
+    (ha : r ≫ a ≫ b = p) (hc : r ≫ c ≫ d = p) (M : E.Modules) :
+    (pullback r).map ((pullbackCompIsoOfCommSq sq).hom.app M) ≫
+      (pullbackTriple r c d hc M).hom = (pullbackTriple r a b ha M).hom := by
+  simp only [pullbackTriple, pullbackCompIsoOfCommSq_hom_app,
+    Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.map_comp, Category.assoc]
+  rw [← Functor.map_comp_assoc _ ((pullbackComp c d).inv.app M),
+    Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, Category.id_comp]
+  refine congrArg
+    ((pullback r).map ((pullbackComp a b).hom.app M) ≫ ·) ?_
+  rw [← cancel_epi ((pullbackComp r (a ≫ b)).inv.app M),
+    pullbackComp_inv_app_comp_pullback_map_pullbackCongr_hom_app_assoc,
+    Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app_assoc]
+  rw [← pullbackCongr_hom_app_eqToHom (congrArg (r ≫ ·) sq.w) M,
+    pullbackCongr_hom_app_trans]
+
+section
+
+variable {S U V U' V' W' : Scheme.{u}}
+  {i : X ⟶ S} {f : U ⟶ S} {g : V ⟶ S} {a : W ⟶ U} {b : W ⟶ V}
+  {f' : U' ⟶ X} {g' : V' ⟶ X} {a' : W' ⟶ U'} {b' : W' ⟶ V'}
+  {p : U' ⟶ U} {q : V' ⟶ V} {r : W' ⟶ W}
+
+/-- The two composites of face comparisons in a commutative cube of schemes agree. -/
+lemma pullbackCompIsoOfCommSq_cube_comm (h : CommSq a b f g) (h' : CommSq a' b' f' g')
+    (hU : CommSq p f' f i) (hV : CommSq q g' g i)
+    (hA : CommSq r a' a p) (hB : CommSq r b' b q) (M : S.Modules) :
+    (pullbackCompIsoOfCommSq h').hom.app ((pullback i).obj M) ≫
+      (pullback b').map ((pullbackCompIsoOfCommSq hV).inv.app M) =
+    (pullback a').map ((pullbackCompIsoOfCommSq hU).inv.app M) ≫
+      (pullbackCompIsoOfCommSq hA).inv.app ((pullback f).obj M) ≫
+        (pullback r).map ((pullbackCompIsoOfCommSq h).hom.app M) ≫
+          (pullbackCompIsoOfCommSq hB).hom.app
+            ((pullback g).obj M) := by
+  let base := a' ≫ f' ≫ i
+  have hf' : a' ≫ f' ≫ i = base := rfl
+  have hg' : b' ≫ g' ≫ i = base := by rw [← Category.assoc, ← h'.w, Category.assoc]
+  have hf : a' ≫ p ≫ f = base := by rw [hU.w]
+  have hg : b' ≫ q ≫ g = base := by rw [hV.w, hg']
+  have ha : r ≫ a ≫ f = base := by rw [← Category.assoc, hA.w, Category.assoc, hf]
+  have hb : r ≫ b ≫ g = base := by rw [← Category.assoc, hB.w, Category.assoc, hg]
+  rw [← cancel_mono (pullbackTriple b' q g hg M).hom]
+  simp only [pullbackCompIsoOfCommSq_inv_app_eq_flip, Category.assoc]
+  rw [pullbackTriple_paste_right b' hV.flip hg' hg,
+    pullbackTriple_paste_left h' i hf' hg',
+    pullbackTriple_paste_left hB g hb hg,
+    pullbackTriple_paste_right r h ha hb,
+    pullbackTriple_paste_left hA.flip f hf ha,
+    pullbackTriple_paste_right a' hU.flip hf' hf]
+
+end
+
 /-- For a section `f` of `g`, i.e. `f ≫ g = 𝟙 X`, pulling back along `g` and then along `f` is
 the identity: `f^* g^* ≅ (f ≫ g)^* = (𝟙 X)^* ≅ 𝟭`. Along an isomorphism `g`, with `f = inv g`,
 this identifies `(inv g)^* g^*` with the identity. -/
