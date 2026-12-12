@@ -105,8 +105,8 @@ theorem isSupportedOn_iff_forall : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x
 /-- Support passes to a larger set of places. -/
 theorem IsSupportedOn.mono (hx : IsSupportedOn S x) (hS : S ⊆ S') : IsSupportedOn S' x := by
   intro j
-  rw [← projectPlaces_projectPlaces_of_subset_left (Set.compl_subset_compl.2 hS), hx j,
-    projectPlaces_zero]
+  rw [← Set.inter_eq_left.2 (Set.compl_subset_compl.2 hS), ← projectPlaces_projectPlaces_eq_inter,
+    hx j, projectPlaces_zero]
 
 /-- The zero translation is supported on every set of places. -/
 @[simp]
