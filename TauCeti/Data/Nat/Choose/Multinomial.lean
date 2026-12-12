@@ -22,7 +22,8 @@ import Mathlib.RingTheory.MvPolynomial.Basic
   antidiagonal `s.piAntidiag k`, in which the count vector `α` has multiplicity
   `Nat.multinomial s α`. For `f i e = x i ^ e` this is the multinomial theorem. In the method of
   moments it regroups the expansion of a `k`-th power of a sum of independent variables by the
-  multiplicity with which each variable occurs.
+  multiplicity with which each variable occurs. Taking `f i e = x i ^ e` on a single count vector
+  sums `∏ j, x (t j)` over the tuples with that count vector.
 -/
 
 public section
@@ -74,5 +75,28 @@ theorem sum_piFinset_prod_card_filter_eq_sum_piAntidiag {ι R : Type*} [Decidabl
   refine sum_congr rfl fun t ht => ?_
   rw [← prod_fiberwise_of_maps_to' fun j _ => Fintype.mem_piFinset.1 ht j]
   simp only [prod_const, hL]
+
+/-- Summing `∏ j, f (t j)` over the `k`-tuples `t` in which each `i` occurs exactly `α i` times
+gives `Nat.multinomial univ α * ∏ i, f i ^ α i` when the counts add up to `k`, and `0` otherwise:
+exactly `Nat.multinomial univ α` tuples have the count vector `α`, and each contributes
+`∏ i, f i ^ α i`. -/
+theorem sum_filter_card_filter_prod_eq {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [CommSemiring R] (f : ι → R) (k : ℕ) (α : ι → ℕ) :
+    ∑ t : Fin k → ι with ∀ i, #{j | t j = i} = α i, ∏ j, f (t j) =
+      if ∑ i, α i = k then (Nat.multinomial univ α : R) * ∏ i, f i ^ α i else 0 := by
+  have key := sum_piFinset_prod_card_filter_eq_sum_piAntidiag univ
+    (fun i e ↦ if e = α i then f i ^ e else 0) k
+  simp only [Fintype.piFinset_univ, prod_ite_zero, mem_univ, true_implies, mul_ite,
+    mul_zero] at key
+  rw [sum_filter]
+  convert key using 1
+  · refine sum_congr rfl fun t _ ↦ ?_
+    split_ifs with ht
+    · rw [← prod_fiberwise_of_maps_to' fun j _ ↦ mem_univ (t j)]
+      simp only [prod_const]
+    · rfl
+  · simp_rw [← funext_iff]
+    rw [sum_ite_eq']
+    simp [mem_piAntidiag]
 
 end Finset

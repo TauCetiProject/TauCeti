@@ -40,6 +40,8 @@ assumed.
   reversed output condition, the paths of `markovChainLaw π K` whose first `T` steps have the
   classes `w 0, …, w (T - 1)` and whose state at time `T` is `x` have mass
   `(∏ k, p (w k)) * π {x}`.
+* `TauCeti.Probability.markovChainLaw_marks_mem_eq`: the same for the paths whose word of the
+  first `T` classes lies in a finite set `W`, with mass `(∑ w ∈ W, ∏ k, p (w k)) * π {x}`.
 * `TauCeti.Probability.markovChainLaw_marks_eq_mul_univ`: summed over the final state, the first
   `T` steps have the classes `w` with mass `(∏ k, p (w k)) * π univ`.
 * `TauCeti.Probability.IsReversedOutput.tsum_eq_one`: for a finite nonzero `π`, the weights `p`
@@ -218,6 +220,42 @@ theorem markovChainLaw_marks_eq [Countable S] [MeasurableSingletonClass S] [IsMa
     simp only [Set.indicator_apply, Set.mem_ofPred_eq]
     split_ifs <;> ring
 
+/-- The paths whose first `T` steps have the classes `w 0, …, w (T - 1)` and whose state at time
+`T` is `x` form a measurable set. -/
+private theorem measurableSet_marks_eq [Countable S] [MeasurableSingletonClass S] (T : ℕ)
+    (w : Fin T → C) (x : S) :
+    MeasurableSet
+      {ω : ℕ → S | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
+  simp only [Set.ofPred_and, Set.ofPred_forall]
+  refine .inter (.iInter fun k ↦ ?_) ((measurableSet_singleton x).preimage
+    (measurable_pi_apply T))
+  have hpair : Measurable fun ω : ℕ → S ↦ (ω k, ω ((k : ℕ) + 1)) := by fun_prop
+  exact hpair (MeasurableSet.of_discrete : MeasurableSet {q : S × S | mark q.1 q.2 = w k})
+
+/-- **The discrete output theorem for sets of class words.** Under the reversed output condition,
+the mass under `markovChainLaw π K` of the paths whose word of classes of the first `T` steps lies
+in the finite set `W` and whose state at time `T` is `x` is `(∑ w ∈ W, ∏ k, p (w k)) * π {x}`. -/
+theorem markovChainLaw_marks_mem_eq [Countable S] [MeasurableSingletonClass S] [IsMarkovKernel K]
+    (h : IsReversedOutput π K mark p) (T : ℕ) (W : Finset (Fin T → C)) (x : S) :
+    markovChainLaw π K
+        {ω | (fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))) ∈ W ∧ ω T = x} =
+      (∑ w ∈ W, ∏ k, p (w k)) * π {x} := by
+  have hset : {ω : ℕ → S | (fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))) ∈ W ∧ ω T = x} =
+      ⋃ w ∈ W, {ω | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, exists_prop]
+    constructor
+    · rintro ⟨hw, rfl⟩
+      exact ⟨_, hw, fun k ↦ rfl, rfl⟩
+    · rintro ⟨w, hw, hk, rfl⟩
+      exact ⟨(funext hk : (fun k : Fin T ↦ mark (ω k) (ω ((k : ℕ) + 1))) = w) ▸ hw, rfl⟩
+  have hdisj : (W : Set (Fin T → C)).PairwiseDisjoint fun w ↦
+      {ω : ℕ → S | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} :=
+    fun w _ w' _ hww' ↦ Set.disjoint_left.mpr fun ω h₁ h₂ ↦
+      hww' (funext fun k ↦ (h₁.1 k).symm.trans (h₂.1 k))
+  rw [hset, measure_biUnion_finset hdisj fun w _ ↦ measurableSet_marks_eq T w x, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun w _ ↦ markovChainLaw_marks_eq h T w x
+
 /-- **The classes of the first steps.** Under the reversed output condition, the mass under
 `markovChainLaw π K` of the paths whose first `T` steps have the classes `w 0, …, w (T - 1)` is
 `(∏ k, p (w k)) * π univ`. -/
@@ -229,17 +267,10 @@ theorem markovChainLaw_marks_eq_mul_univ [Countable S] [MeasurableSingletonClass
       ⋃ x, {ω | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
     ext ω
     simp
-  have hmeas (x : S) : MeasurableSet
-      {ω : ℕ → S | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x} := by
-    simp only [Set.ofPred_and, Set.ofPred_forall]
-    refine .inter (.iInter fun k ↦ ?_) ((measurableSet_singleton x).preimage
-      (measurable_pi_apply T))
-    have hpair : Measurable fun ω : ℕ → S ↦ (ω k, ω ((k : ℕ) + 1)) := by fun_prop
-    exact hpair (MeasurableSet.of_discrete : MeasurableSet {q : S × S | mark q.1 q.2 = w k})
   have hdisj : Pairwise (Function.onFun Disjoint fun x : S ↦
       {ω : ℕ → S | (∀ k : Fin T, mark (ω k) (ω ((k : ℕ) + 1)) = w k) ∧ ω T = x}) :=
     fun x y hxy ↦ Set.disjoint_left.mpr fun ω hx hy ↦ hxy (hx.2.symm.trans hy.2)
-  rw [hset, measure_iUnion hdisj hmeas]
+  rw [hset, measure_iUnion hdisj (measurableSet_marks_eq T w)]
   simp_rw [markovChainLaw_marks_eq h]
   rw [ENNReal.tsum_mul_left, Measure.tsum_apply_singleton]
 
