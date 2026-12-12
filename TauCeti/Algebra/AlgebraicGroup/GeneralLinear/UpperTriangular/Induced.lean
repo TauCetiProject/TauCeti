@@ -299,6 +299,7 @@ noncomputable def dualWeylModuleEquiv {d : Fin n → ℤ} {e : Fin n → ℕ} {m
 
 /-- The comparison `dualWeylModuleEquiv` sends a dual Weyl polynomial `p` to the function
 `p * det ^ (-m)`. -/
+@[simp]
 theorem coe_dualWeylModuleEquiv_apply {d : Fin n → ℤ} {e : Fin n → ℕ} {m : ℤ}
     (h : ∀ i, (e i : ℤ) = d i + m) (p : dualWeylModule R n e) :
     (dualWeylModuleEquiv h p : GeneralLinear.coordinateHopfAlgebra R n) =
@@ -310,6 +311,7 @@ theorem coe_dualWeylModuleEquiv_apply {d : Fin n → ℤ} {e : Fin n → ℕ} {m
 
 /-- The inverse of the comparison `dualWeylModuleEquiv` sends a function `f` to the polynomial
 whose function is `f * det ^ m`. -/
+@[simp]
 theorem coordinateRingMap_dualWeylModuleEquiv_symm_apply {d : Fin n → ℤ} {e : Fin n → ℕ}
     {m : ℤ} (h : ∀ i, (e i : ℤ) = d i + m)
     (f : (weightGroupLike R n d).rightWeightSubcomodule (coordinateMap R n).hom) :
@@ -336,6 +338,7 @@ noncomputable def dualWeylLatticeEquiv (l : DominantWeight n) :
 
 /-- The comparison `dualWeylLatticeEquiv` sends a member `p` of the dual Weyl lattice of `λ` to
 the function `p * det ^ λₙ`. -/
+@[simp]
 theorem coe_dualWeylLatticeEquiv_apply (l : DominantWeight n) (p : dualWeylLattice R l) :
     (dualWeylLatticeEquiv l p : GeneralLinear.coordinateHopfAlgebra R n) =
       coordinateHopfAlgebraAlgEquiv R n (coordinateRingMap R n p) *

@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftRegular
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
 import TauCeti.Algebra.HopfAlgebra.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Induction of a character, as functions under left translation
@@ -240,12 +241,10 @@ theorem mem_rightWeightSubcomodule_iff_map_comul {χ : GroupLike R K} {q : H →
     f ∈ χ.rightWeightSubcomodule q ↔
       Algebra.TensorProduct.map (AlgHom.id R H) (q : H →ₐ[R] K) (Coalgebra.comul f) =
         f ⊗ₜ[R] (χ : K) := by
-  have hmap (t : H ⊗[R] H) : (q.toCoalgHom : H →ₗ[R] K).lTensor H t =
-      Algebra.TensorProduct.map (AlgHom.id R H) (q : H →ₐ[R] K) t := by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [mem_rightWeightSubcomodule, hmap]
+  rw [mem_rightWeightSubcomodule,
+    ← AlgHom.lTensor_toLinearMap_apply H (q : H →ₐ[R] K) (Coalgebra.comul f)]
+  -- The coalgebra map and the algebra map of `q` have the same underlying linear map.
+  rfl
 
 /-- The antipode of a function `c` has right weight `χ` exactly when `c` has left weight
 `χ⁻¹`. -/
