@@ -17,6 +17,14 @@ points, and preserve finite affinoid covers. The universal property of subdomain
 pullback of functions, natural under restriction and compatible with identities and composition.
 The restriction compatibility is the naturality square for the coordinate presheaves.
 
+Classical points of `U.comap φ` are the classical points of `Sp B` over `U`, and the restriction
+`U.comap φ → U`, given by `TauCeti.AffinoidSubdomain.comapSections`, is compatible with the
+inclusions. Hence the restriction is injective on classical points when `Sp B → Sp A` is, and
+conversely injectivity on classical points is local on the target
+(`AlgHom.maximalSpectrumComap_injective_of_forall_comapSections`). If `φ` is surjective, then so
+is pullback of functions (`TauCeti.AffinoidSubdomain.comapSections_surjective`): closed immersions
+restrict over affinoid subdomains.
+
 Only algebraic affinoidness is assumed: no norms on `A` or `B` are selected. The coordinate
 algebras retain nilpotents. This constructs morphisms of sites and their coordinate presheaves,
 not a sheaf condition or a local-ringed-space structure.
@@ -126,6 +134,75 @@ theorem comapSections_comp_toSections (U : AffinoidSubdomain K A) (φ : A →ₐ
     (U.comapSections φ).comp U.toSections = (U.comap φ).toSections.comp φ :=
   AlgHom.ext (comapSections_toSections U φ)
 
+/-- A classical point of `U.comap φ` has the same image in `Sp A` through `U` as through `Sp B`:
+the restriction `U.comap φ → U` of `Sp B → Sp A` is compatible with the inclusions. -/
+theorem maximalSpectrumComap_toSections_comapSections (U : AffinoidSubdomain K A)
+    (φ : A →ₐ[K] B) (y : MaximalSpectrum (U.comap φ).sections) :
+    U.isAffinoidAlgebra.maximalSpectrumComap U.toSections
+        ((U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comapSections φ) y) =
+      hB.out.maximalSpectrumComap φ
+        ((U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comap φ).toSections y) := by
+  have := congrFun (IsAffinoidAlgebra.maximalSpectrumComap_comp U.isAffinoidAlgebra
+    (U.comap φ).isAffinoidAlgebra U.toSections (U.comapSections φ)) y
+  rw [comapSections_comp_toSections, IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out] at this
+  exact this.symm
+
+/-- A classical point of `Sp B` over `U` comes from a classical point of `U.comap φ`. -/
+theorem exists_maximalSpectrumComap_toSections_eq (U : AffinoidSubdomain K A)
+    (φ : A →ₐ[K] B) {b : MaximalSpectrum B} (hb : hB.out.maximalSpectrumComap φ b ∈ U) :
+    ∃ y, (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comap φ).toSections y = b := by
+  rw [← Set.mem_range, ((U.comap φ).isAffinoidSubdomainMap.range_maximalSpectrumComap hB.out)]
+  exact (mem_comap _ _ _).mpr hb
+
+/-- If `Sp B → Sp A` is injective, then so is its restriction `U.comap φ → U`. -/
+theorem maximalSpectrumComap_comapSections_injective (U : AffinoidSubdomain K A)
+    (φ : A →ₐ[K] B) (hφ : Function.Injective (hB.out.maximalSpectrumComap φ)) :
+    Function.Injective
+      ((U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comapSections φ)) := fun y₁ y₂ hy ↦
+  (U.comap φ).isAffinoidSubdomainMap.maximalSpectrumComap_injective hB.out <| hφ <| by
+    rw [← maximalSpectrumComap_toSections_comapSections,
+      ← maximalSpectrumComap_toSections_comapSections, hy]
+
+/-- **Closed immersions restrict over affinoid subdomains.** If `φ : A → B` is surjective, then
+so is pullback of functions `𝒪(U) → 𝒪(U.comap φ)`. -/
+theorem comapSections_surjective (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B)
+    (hφ : Function.Surjective φ) :
+    Function.Surjective (U.comapSections φ) := by
+  set I := (RingHom.ker φ).map U.toSections
+  have hQ : IsAffinoidAlgebra K (U.sections ⧸ I) :=
+    U.isAffinoidAlgebra.of_surjective _ (Ideal.Quotient.mkₐ_surjective K I)
+  -- `B = A ⧸ ker φ` maps to `𝒪(U) ⧸ I`, and this map represents `U.comap φ`.
+  let θ : B →ₐ[K] U.sections ⧸ I := φ.liftOfSurjective hφ
+    ((Ideal.Quotient.mkₐ K I).comp U.toSections) fun a ha ↦ by
+      rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
+        Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+      exact Ideal.mem_map_of_mem U.toSections ha
+  have hθ : θ.comp φ = (Ideal.Quotient.mkₐ K I).comp U.toSections :=
+    AlgHom.liftOfSurjective_comp _ _ _ _
+  have hrep : IsAffinoidSubdomainMap θ (U.comap φ : Set (MaximalSpectrum B)) := by
+    rw [coe_comap]
+    refine U.isAffinoidSubdomainMap.preimage hB.out hQ hθ.symm fun {E} _ _ _ β γ hβγ ↦ ?_
+    -- `β` kills `I`, so it factors through `𝒪(U) ⧸ I`, uniquely; the factorisation extends `γ`
+    -- because both agree on the image of `φ`, which is all of `B`.
+    have hI : I ≤ RingHom.ker β := Ideal.map_le_iff_le_comap.mpr fun a ha ↦ by
+      rw [Ideal.mem_comap, RingHom.mem_ker, ← AlgHom.comp_apply, hβγ, AlgHom.comp_apply,
+        RingHom.mem_ker.mp ha, map_zero]
+    refine ⟨Ideal.Quotient.liftₐ I β fun _ hs ↦ RingHom.mem_ker.mp (hI hs),
+      ⟨Ideal.Quotient.liftₐ_comp _ _ _, ?_⟩, fun δ ⟨hδ, _⟩ ↦ Ideal.Quotient.algHom_ext K
+        (hδ.trans (Ideal.Quotient.liftₐ_comp _ _ _).symm)⟩
+    rw [← AlgHom.cancel_right hφ, AlgHom.comp_assoc, hθ, ← AlgHom.comp_assoc,
+      Ideal.Quotient.liftₐ_comp, hβγ]
+  have he : ((U.comap φ).sectionsAlgEquiv hrep).toAlgHom.comp (U.comapSections φ) =
+      Ideal.Quotient.mkₐ K I :=
+    U.isAffinoidSubdomainMap.algHom_ext hQ <| by
+      rw [AlgHom.comp_assoc, comapSections_comp_toSections, ← AlgHom.comp_assoc, ← hθ]
+      ext a
+      simp
+  refine Function.Surjective.of_comp_left (f := (U.comap φ).sectionsAlgEquiv hrep) ?_
+    ((U.comap φ).sectionsAlgEquiv hrep).injective
+  rw [← AlgEquiv.coe_toAlgHom, ← AlgHom.coe_comp, he]
+  exact Ideal.Quotient.mkₐ_surjective K I
+
 /-- Pullback of functions commutes with restriction to a smaller subdomain. -/
 theorem comapSections_restrict {U V : AffinoidSubdomain K A} (h : U ≤ V)
     (φ : A →ₐ[K] B) :
@@ -187,6 +264,25 @@ variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
   [CommRing C] [Algebra K C]
   [hA : Fact (IsAffinoidAlgebra K A)] [hB : Fact (IsAffinoidAlgebra K B)]
   [hC : Fact (IsAffinoidAlgebra K C)]
+
+/-- **Injectivity on classical points is local on the target.** If the restrictions of
+`Sp B → Sp A` over affinoid subdomains `Uᵢ` covering `Sp A` are injective, then so is
+`Sp B → Sp A`. -/
+theorem maximalSpectrumComap_injective_of_forall_comapSections (φ : A →ₐ[K] B) {ι : Type*}
+    {U : ι → AffinoidSubdomain K A} (hU : ∀ x, ∃ i, x ∈ U i)
+    (h : ∀ i, Function.Injective
+      (((U i).comap φ).isAffinoidAlgebra.maximalSpectrumComap ((U i).comapSections φ))) :
+    Function.Injective (hB.out.maximalSpectrumComap φ) := by
+  intro b₁ b₂ hb
+  obtain ⟨i, hi⟩ := hU (hB.out.maximalSpectrumComap φ b₁)
+  -- Both points lie in `(U i).comap φ`, so they come from classical points of its sections.
+  obtain ⟨y₁, rfl⟩ := (U i).exists_maximalSpectrumComap_toSections_eq φ hi
+  obtain ⟨y₂, rfl⟩ := (U i).exists_maximalSpectrumComap_toSections_eq φ (hb ▸ hi)
+  have hy : y₁ = y₂ := h i <|
+    (U i).isAffinoidSubdomainMap.maximalSpectrumComap_injective hA.out <| by
+      rw [AffinoidSubdomain.maximalSpectrumComap_toSections_comapSections,
+        AffinoidSubdomain.maximalSpectrumComap_toSections_comapSections, hb]
+  rw [hy]
 
 /-- An affinoid algebra homomorphism induces a continuous map of weak classical affinoid sites.
 Its inverse-image functor therefore induces the native direct image on sheaves. -/
