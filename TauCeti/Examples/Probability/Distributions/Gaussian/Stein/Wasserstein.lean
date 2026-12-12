@@ -11,6 +11,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Cauchy
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PositivePart
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -64,14 +65,6 @@ example :
   congr 1
   have hi : Integrable (fun t : ℝ => t) (gaussianReal 0 1) :=
     memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
-  -- `E (-Z - 1)⁺ = E (Z - 1)⁺` by symmetry, and `E|Z| = √(2/π) = 2 φ(0)`
-  have hneg : ∫ x, max (-x - 1) 0 ∂gaussianReal 0 1 = ∫ x, max (x - 1) 0 ∂gaussianReal 0 1 :=
-    integral_neg_eq_self (fun x => max (x - 1) 0) _
-  have habs : ∫ x, |x| ∂gaussianReal 0 1 = 2 * gaussianPDFReal 0 1 0 := by
-    have harg : (2 : ℝ) / π = 2 ^ 2 / (2 * π) := by field_simp
-    rw [integral_abs_gaussianReal, NNReal.coe_one, mul_one, harg,
-      Real.sqrt_div (by positivity), Real.sqrt_sq zero_le_two, gaussianPDFReal_def]
-    simp [div_eq_mul_inv]
   have h₁ : Integrable (fun x : ℝ => 1 - |x|) (gaussianReal 0 1) :=
     (integrable_const 1).sub hi.abs
   have h₂ : Integrable (fun x : ℝ => 2 * max (x - 1) 0) (gaussianReal 0 1) :=
@@ -80,24 +73,23 @@ example :
     (hi.neg.sub (integrable_const 1)).pos_part.const_mul 2
   -- `| |x| - 1 | = 1 - |x| + 2 (x - 1)⁺ + 2 (-x - 1)⁺`, on each interval cut out by `-1`, `0`, `1`
   have hpoint (x : ℝ) : |(|x| - 1)| = 1 - |x| + 2 * max (x - 1) 0 + 2 * max (-x - 1) 0 := by
-    rcases le_total 0 x with hx | hx
-    · rw [abs_of_nonneg hx, max_eq_right (by linarith : -x - 1 ≤ 0)]
-      rcases le_total 1 x with h1 | h1
-      · rw [abs_of_nonneg (by linarith : 0 ≤ x - 1), max_eq_left (by linarith : 0 ≤ x - 1)]
-        ring
-      · rw [abs_of_nonpos (by linarith : x - 1 ≤ 0), max_eq_right (by linarith : x - 1 ≤ 0)]
-        ring
-    · rw [abs_of_nonpos hx, max_eq_right (by linarith : x - 1 ≤ 0)]
-      rcases le_total 1 (-x) with h1 | h1
-      · rw [abs_of_nonneg (by linarith : 0 ≤ -x - 1), max_eq_left (by linarith : 0 ≤ -x - 1)]
-        ring
-      · rw [abs_of_nonpos (by linarith : -x - 1 ≤ 0), max_eq_right (by linarith : -x - 1 ≤ 0)]
-        ring
+    rcases abs_cases x with ⟨h, _⟩ | ⟨h, _⟩ <;>
+      rcases abs_cases (|x| - 1) with ⟨h', _⟩ | ⟨h', _⟩ <;>
+      simp only [max_def] <;> split_ifs <;> linarith
+  -- `E|Z| = √(2/π) = 2 φ(0)`, `E (Z - 1)⁺ = φ(1) - (1 - Φ(1))`, and `E (-Z - 1)⁺ = E (Z - 1)⁺`
+  -- by symmetry
+  have hA : ∫ x, (1 - |x|) ∂gaussianReal 0 1 = 1 - 2 * gaussianPDFReal 0 1 0 := by
+    rw [integral_sub (integrable_const 1) hi.abs, integral_abs_gaussianReal, NNReal.coe_one,
+      mul_one, ← two_mul_gaussianPDFReal_self 0]
+    simp
+  have hB : ∫ x, 2 * max (x - 1) 0 ∂gaussianReal 0 1 =
+      2 * (gaussianPDFReal 0 1 1 - (1 - cdf (gaussianReal 0 1) 1)) := by
+    simp [integral_const_mul, integral_max_sub_gaussianReal, Measure.measureReal_Ioi_eq_one_sub_cdf]
+  have hC : ∫ x, 2 * max (-x - 1) 0 ∂gaussianReal 0 1 = ∫ x, 2 * max (x - 1) 0 ∂gaussianReal 0 1 :=
+    integral_neg_eq_self (fun x => 2 * max (x - 1) 0) _
   simp_rw [hpoint]
   rw [integral_add (f := fun x => 1 - |x| + 2 * max (x - 1) 0) (h₁.add h₂) h₃,
-    integral_add h₁ h₂, integral_sub (integrable_const 1) hi.abs, integral_const_mul,
-    integral_const_mul, hneg, integral_max_sub_gaussianReal, habs,
-    Measure.measureReal_Ioi_eq_one_sub_cdf, integral_const, probReal_univ, smul_eq_mul]
+    integral_add h₁ h₂, hA, hC, hB]
   ring
 
 /-- **A Cauchy law of positive scale.** It has no finite first moment, so its `W₁` distance from
@@ -105,7 +97,8 @@ example :
 example (m : ℝ) {s : ℝ≥0} (hs : s ≠ 0) :
     wassersteinEDist 1 (cauchyMeasure m s) (gaussianReal 0 1) = ∞ ∧
       ⨆ f ∈ steinClass, ‖∫ x, (deriv f x - x * f x) ∂cauchyMeasure m s‖ₑ = ∞ :=
-  ⟨wassersteinEDist_cauchyMeasure_gaussianReal le_rfl m hs 0 1,
+  ⟨wassersteinEDist_cauchyMeasure_eq_top_of_hasFiniteMoment le_rfl m hs
+      (hasFiniteMoment_gaussianReal ENNReal.one_ne_top 0 1),
     iSup_steinClass_eq_top_of_not_hasFiniteMoment (by simpa using hs)⟩
 
 end TauCeti.Examples.SteinWasserstein
