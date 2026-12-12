@@ -12,12 +12,9 @@ public import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 /-!
 # Integral frames
 
-Let `O` be a subring of a ring `F`, such as the integers of a finite product of non-archimedean
-local fields. An **integral frame** over `O` consists of matrices `K, I, L` and `K^∨, I^∨, L^∨`
-such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^∨)` have entries in `O` and `PQ = QP = 1`. Each
-block of `Q` is then a left inverse of its own block of `P` and vanishes on the other two, and a
-matrix `z` is integral exactly when its coordinate blocks `zK`, `zI`, `zL` are. The **standard
-datum** of a function `G` is `x ↦ G(x (K | I))` on integral `x`, and `0` elsewhere.
+Let `O` be a subring of a ring `F`. An **integral frame** over `O` consists of matrices `K, I, L`
+and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^∨)` have entries in `O` and
+`PQ = QP = 1`.
 
 ## Main definitions
 
@@ -155,9 +152,8 @@ theorem stdDatum_apply {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (x 
   simp only [stdDatum, Set.indicator_apply, Set.mem_ofPred_eq]
 
 open scoped Classical in
-/-- At the matrix `k K^∨ + w I^∨ + l L^∨` with blocks of coordinates `k`, `w`, `l` in the frame,
-the standard datum of `G` is `G (k | w)` if the three blocks have entries in `O` and `0`
-otherwise. -/
+/-- The standard datum of `G` at `k K^∨ + w I^∨ + l L^∨` is `G (k | w)` if `k`, `w`, `l` have
+entries in `O`, and `0` otherwise. -/
 theorem stdDatum_blocks {V : Type*} [Zero V] (G : Matrix a (p ⊕ n) F → V) (k l : Matrix a p F)
     (w : Matrix a n F) :
     A.stdDatum G (k * A.dualK + w * A.dualI + l * A.dualL) =

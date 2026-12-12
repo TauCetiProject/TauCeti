@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 
@@ -49,19 +49,12 @@ theorem shiftedFiniteAdeleAddCharAway_apply (hS : S.Finite)
       finiteAdeleAddChar K ((t : FiniteAdeleRing (𝓞 K) K) *
         (awayEquiv (𝓞 K) K hS).symm (0, x)) := (rfl)
 
-/-- The away character is the character `TauCeti.ReadsAt.addChar` of the restriction away from
-`S`, read through extension by zero. -/
-theorem shiftedFiniteAdeleAddCharAway_eq_addChar (hS : S.Finite) (t : (FiniteAdeleRing (𝓞 K) K)ˣ) :
-    shiftedFiniteAdeleAddCharAway hS t =
-      (readsAt_restrictAway hS).addChar ((finiteAdeleAddChar K).mulShift t) :=
-  (readsAt_restrictAway hS).compAddMonoidHom_eq_addChar _ _ (awayEquiv_symm_zero_restrictAway hS)
-
 /-- Extending the away coordinates by zero gives a continuous character. -/
 @[fun_prop] theorem continuous_shiftedFiniteAdeleAddCharAway (hS : S.Finite)
     (t : (FiniteAdeleRing (𝓞 K) K)ˣ) : Continuous (shiftedFiniteAdeleAddCharAway hS t) := by
-  rw [shiftedFiniteAdeleAddCharAway_eq_addChar]
-  exact (readsAt_restrictAway hS).continuous_addChar _
-    (continuous_finiteAdeleAddChar.comp (continuous_const.mul continuous_id))
+  simp only [funext (shiftedFiniteAdeleAddCharAway_apply hS t)]
+  exact continuous_finiteAdeleAddChar.comp (continuous_const.mul
+    ((awayEquiv (𝓞 K) K hS).symm.continuous.comp (continuous_const.prodMk continuous_id)))
 
 /-- When the shift generates the inverse different, being integral off `S` is equivalent to
 annihilating the integers of the away ring under the shifted character. -/
@@ -71,11 +64,36 @@ theorem forall_shiftedFiniteAdeleAddCharAway_mul_eq_one_iff (hS : S.Finite)
     (z : Away (𝓞 K) K S) :
     (∀ x ∈ Away.integers, shiftedFiniteAdeleAddCharAway hS t (z * x) = 1) ↔
       z ∈ Away.integers := by
-  rw [shiftedFiniteAdeleAddCharAway_eq_addChar]
-  refine (readsAt_restrictAway hS).forall_addChar_mul_eq_one_iff _ (fun y ↦ ?_) z
-  simp_rw [AddChar.mulShift_apply, ← mul_assoc]
-  rw [forall_finiteAdeleAddChar_mul_eq_one_iff, mem_finiteAdelicIdeal_iff t (Units.ext ht),
-    Units.inv_mul_cancel_left]
+  let e := awayEquiv (𝓞 K) K hS
+  have hfull : (∀ u ∈ integralAdeles (𝓞 K) K,
+      finiteAdeleAddChar K ((t : FiniteAdeleRing (𝓞 K) K) * (e.symm (0, z) * u)) = 1) ↔
+      z ∈ Away.integers := by
+    simp_rw [← mul_assoc]
+    have ht' : toFractionalIdeal t = Units.mk0 (FractionalIdeal.dual ℤ ℚ 1)
+        (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) := Units.ext ht
+    rw [forall_finiteAdeleAddChar_mul_eq_one_iff, mem_finiteAdelicIdeal_iff t ht',
+      Units.inv_mul_cancel_left, awayEquiv_symm_zero_mem_integralAdeles_iff]
+  have hmul (u : FiniteAdeleRing (𝓞 K) K) :
+      e.symm (0, z * (e u).2) = e.symm (0, z) * u := by
+    calc
+      e.symm (0, z * (e u).2) = e.symm ((0, z) * e u) := by
+        congr 1
+        exact Prod.ext (zero_mul _).symm rfl
+      _ = _ := by rw [map_mul, e.symm_apply_apply]
+  constructor
+  · intro h
+    apply hfull.mp
+    intro u hu
+    have huS : u ∈ sIntegralAdeles (𝓞 K) K S :=
+      sIntegralAdeles_mono (𝓞 K) K (Set.empty_subset S) (by rwa [sIntegralAdeles_empty])
+    have hu' : (e u).2 ∈ Away.integers := by
+      simpa only [e, awayEquiv_apply_snd, restrictAway_mem_integers_iff] using huS
+    simpa only [shiftedFiniteAdeleAddCharAway_apply, ← hmul] using h _ hu'
+  · intro hz x hx
+    have hx' : e.symm (0, x) ∈ integralAdeles (𝓞 K) K :=
+      (awayEquiv_symm_zero_mem_integralAdeles_iff hS x).mpr hx
+    have h := hfull.mpr hz _ hx'
+    rwa [← hmul, e.apply_symm_apply, ← shiftedFiniteAdeleAddCharAway_apply] at h
 
 variable [MeasurableSpace (Away (𝓞 K) K S)] [OpensMeasurableSpace (Away (𝓞 K) K S)]
   [MeasurableAdd (Away (𝓞 K) K S)]
