@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Ker
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.RingTheory.Ideal.Operations.Pi
@@ -18,6 +18,7 @@ Reduction on a product of copies of a local ring `R` is a surjective semilinear 
 `IsLocalRing.residuePi R ι : (ι → R) →ₛₗ[residue R] (ι → ResidueField R)`
 (`residuePi_surjective`). For a finite product its kernel is `𝔪 • ⊤` (`ker_residuePi`), so inverse
 images under reduction identify residue subspaces with the submodules containing `𝔪 • ⊤`.
+Coordinatewise reduction also commutes with matrix–vector multiplication (`residuePi_mulVec`).
 
 ## Provenance
 
@@ -60,15 +61,6 @@ theorem ker_residuePi [Finite ι] : LinearMap.ker (residuePi R ι) = maximalIdea
   ext x
   simp [LinearMap.mem_ker, funext_iff, residue_eq_zero_iff]
 
-/-- The inverse image of any residue submodule contains the maximal ideal multiple, even
-for an infinite product. -/
-theorem maximalIdeal_smul_top_le_comap_residuePi
-    (P : Submodule (ResidueField R) (ι → ResidueField R)) :
-    maximalIdeal R • ⊤ ≤ P.comap (residuePi R ι) := by
-  refine Submodule.smul_le.mpr fun a ha x _ ↦ ?_
-  rw [Submodule.mem_comap, map_smulₛₗ, (residue_eq_zero_iff a).mpr ha, zero_smul]
-  exact P.zero_mem
-
 /-- Coordinatewise reduction commutes with multiplication of a vector by a matrix. -/
 @[simp]
 theorem residuePi_mulVec {κ : Type*} [Fintype ι] (A : Matrix κ ι R) (v : ι → R) :
@@ -77,28 +69,3 @@ theorem residuePi_mulVec {κ : Type*} [Fintype ι] (A : Matrix κ ι R) (v : ι 
   simpa only [residuePi_apply, coe_residuePi] using RingHom.map_mulVec (residue R) A v i
 
 end IsLocalRing
-
-namespace Matrix.GeneralLinearGroup
-
-open IsLocalRing
-
-/-- The pullback of a residue submodule translated by the reduction of `g` is the translate
-of its pullback by `g`, with both actions given by multiplication on column vectors. -/
-theorem comap_residuePi_map_mulVecLin {R ι : Type*} [CommRing R] [IsLocalRing R]
-    [Fintype ι] [DecidableEq ι] (g : GL ι R) (P : Submodule (ResidueField R) (ι → ResidueField R)) :
-    (P.map (g.val.map (residue R)).mulVecLin).comap (residuePi R ι) =
-      (P.comap (residuePi R ι)).map g.val.mulVecLin := by
-  refine le_antisymm ?_ ?_
-  · intro v hv
-    obtain ⟨y, hy, h⟩ := Submodule.mem_map.mp (Submodule.mem_comap.mp hv)
-    have hred : residuePi R ι (g⁻¹.val *ᵥ v) = y := by
-      rw [residuePi_mulVec, ← h, Matrix.mulVecLin_apply]
-      simp only [Matrix.coe_units_inv, Matrix.mulVec_mulVec, coe_map_inv_mul_map, Matrix.one_mulVec]
-    refine Submodule.mem_map.mpr ⟨g⁻¹.val *ᵥ v, ?_, ?_⟩
-    · rwa [Submodule.mem_comap, hred]
-    · simp [Matrix.mulVec_mulVec]
-  · rintro _ ⟨v, hv, rfl⟩
-    rw [Submodule.mem_comap, Matrix.mulVecLin_apply, residuePi_mulVec]
-    exact Submodule.mem_map_of_mem hv
-
-end Matrix.GeneralLinearGroup
