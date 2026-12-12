@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
+import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Topology.UniformSpace.Equicontinuity
 
 /-!
@@ -35,6 +37,8 @@ can be cut into pieces of length at most `1`.
 
 * `TauCeti.LogLipschitzWith`: log-Lipschitz maps.
 * `LipschitzWith.logLipschitzWith`: a `C`-Lipschitz map is log-Lipschitz with constant `C`.
+* `TauCeti.LogLipschitzWith.dist_le_mul_one_add_posLog_inv`: the defining bound with the modulus
+  written as `r (1 + log⁺ r⁻¹)`.
 * `TauCeti.LogLipschitzWith.uniformEquicontinuous`: the log-Lipschitz maps with a given constant
   are uniformly equicontinuous; in particular each of them is uniformly continuous.
 * `TauCeti.LogLipschitzWith.dist_le_mul_add_one`: on a normed space,
@@ -49,7 +53,7 @@ can be cut into pieces of length at most `1`.
 public section
 
 open Filter Set
-open scoped NNReal Topology
+open scoped NNReal Real Topology
 
 namespace TauCeti
 
@@ -78,6 +82,14 @@ namespace LogLipschitzWith
 theorem dist_le (hf : LogLipschitzWith C f) {x y : X} (hxy : dist x y ≤ 1) :
     dist (f x) (f y) ≤ C * (dist x y * (1 - Real.log (dist x y))) :=
   hf x y hxy
+
+/-- The defining bound of a log-Lipschitz map, with the modulus written as `r (1 + log⁺ r⁻¹)`:
+a `C`-log-Lipschitz map moves points at distance `r ≤ 1` by at most `C r (1 + log⁺ r⁻¹)`. -/
+theorem dist_le_mul_one_add_posLog_inv (hf : LogLipschitzWith C f) {x y : X}
+    (hxy : dist x y ≤ 1) :
+    dist (f x) (f y) ≤ C * (dist x y * (1 + log⁺ (dist x y)⁻¹)) := by
+  rw [Real.mul_one_add_posLog_inv_of_le_one dist_nonneg hxy]
+  exact hf.dist_le hxy
 
 /-- A log-Lipschitz map is log-Lipschitz with every larger constant. -/
 theorem weaken (hf : LogLipschitzWith C f) {C' : ℝ≥0} (h : C ≤ C') : LogLipschitzWith C' f := by
