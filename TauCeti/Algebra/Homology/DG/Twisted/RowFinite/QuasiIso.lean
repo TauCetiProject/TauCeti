@@ -63,6 +63,8 @@ So when `f` is a quasi-isomorphism, applying `f` to every coefficient is a quasi
 * `TauCeti.RowFiniteTwistingCocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq`:
   a quasi-isomorphism of DG algebras induces a quasi-isomorphism of the free modules of a
   semi-free cocycle and of its image.
+* `TauCeti.TwistingCocycle.exists_twistedDifferential_eq_and_map_comp_add_eq`: the same on
+  finitely many generators, with the free modules written as functions.
 
 ## References
 
@@ -280,5 +282,55 @@ theorem exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
 end Map
 
 end RowFiniteTwistingCocycle
+
+section Finite
+
+universe u
+
+variable {R : Type*} {A B : Type u} {P : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A]
+  [Algebra R B] {𝒜 : ℤ → Submodule R A} {ℬ : ℤ → Submodule R B} [GradedAlgebra 𝒜]
+  [GradedAlgebra ℬ] {ind : P → ℤ} {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {hA : IsDGAlgebra 𝒜 dA}
+  {hB : IsDGAlgebra ℬ dB}
+
+/-- **The free module of a twisting cocycle on finitely many generators along a
+quasi-isomorphism of DG algebras.** Let `f : A → B` be a morphism of DG algebras which is a
+quasi-isomorphism of right DG `A`-modules from `A` to `B` restricted along `f`, and let `m` be a
+twisting cocycle on finitely many generators. Then applying `f` to every coefficient is a
+quasi-isomorphism from the free module of `m` to the free module of its image `f ∘ m`, both
+written as functions on the generators: every relative cycle `(u, v)`, with `D u = 0` and
+`f ∘ u = D v`, is a relative boundary `(D u', f ∘ u' + D v')`. -/
+theorem TwistingCocycle.exists_twistedDifferential_eq_and_map_comp_add_eq [Fintype P]
+    (m : TwistingCocycle 𝒜 dA P ind) (f : DGAlgHom hA hB) (hf : f.toRestrictScalars.IsQuasiIso)
+    {u : P → A} {v : P → B} (hu : twistedDifferential m.m 𝒜 dA u = 0)
+    (hv : twistedDifferential (m.map f).m ℬ dB v = f ∘ u) :
+    ∃ u' v', twistedDifferential m.m 𝒜 dA u' = u ∧
+      f ∘ u' + twistedDifferential (m.map f).m ℬ dB v' = v := by
+  set E := Finsupp.linearEquivFunOnFinite R A P
+  set E' := Finsupp.linearEquivFunOnFinite R B P
+  have hE (g : P →₀ A) : E' (Finsupp.mapRange f (map_zero f) g) = f ∘ E g := by
+    funext x
+    simp [E, E']
+  have hD (w : P →₀ B) : E' (rowFiniteTwistedDifferential (𝒜 := ℬ) (d := dB)
+      (m.toRowFinite.map f).m w) = twistedDifferential (m.map f).m ℬ dB (E' w) := by
+    rw [← TwistingCocycle.toRowFinite_map,
+      (m.map f).linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite]
+  -- Transport the relative cycle to finitely supported functions and use the row-finite case.
+  have hu₀ : rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := dA) m.toRowFinite.m (E.symm u) = 0 :=
+    E.injective (by
+      rw [m.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite,
+        LinearEquiv.apply_symm_apply, hu, map_zero])
+  have hv₀ : Finsupp.mapRange f (map_zero f) (E.symm u) =
+      rowFiniteTwistedDifferential (𝒜 := ℬ) (d := dB) (m.toRowFinite.map f).m (E'.symm v) :=
+    E'.injective (by rw [hE, hD, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply, hv])
+  obtain ⟨u', v', hu', huv'⟩ :=
+    m.toRowFinite.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
+      m.wellFounded_mem_support_toRowFinite f hf hu₀ hv₀
+  refine ⟨E u', E' v', ?_, ?_⟩
+  · rw [← m.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, hu',
+      LinearEquiv.apply_symm_apply]
+  · have huv := congrArg E' huv'
+    rwa [map_add, hE, hD, LinearEquiv.apply_symm_apply] at huv
+
+end Finite
 
 end TauCeti

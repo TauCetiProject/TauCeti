@@ -40,10 +40,11 @@ is that of the based path space. The degree-zero truncation induces an `R`-linea
 cohomology vanishes outside degree zero (`TauCeti.cohomologyGrading_loopChainRight_eq_bot`) and is
 the group ring in degree zero (`TauCeti.loopChainRightCohomologyGradingZeroEquiv`).
 
-Since twisted complexes of semi-free cocycles preserve
-quasi-isomorphisms of DG algebras, a cycle of the twisted complex of a twisting cocycle over
-`C_*(Ω_b B; R)` is a boundary as soon as its truncation is a boundary of the twisted complex over
-`R[π₁(B, b)]` of the truncated cocycle (in the namespace `TauCeti.TwistingCocycle`,
+Since twisted complexes of semi-free cocycles preserve quasi-isomorphisms of DG algebras
+(`TauCeti.TwistingCocycle.exists_twistedDifferential_eq_and_map_comp_add_eq`), a cycle of the
+twisted complex of a twisting cocycle over `C_*(Ω_b B; R)` is a boundary as soon as its
+truncation is a boundary of the twisted complex over `R[π₁(B, b)]` of the truncated cocycle (in
+the namespace `TauCeti.TwistingCocycle`,
 `exists_twistedDifferential_eq_of_map_loopChainToGroupAlgebraDGAlgHom`).
 
 ## Main results
@@ -331,26 +332,11 @@ theorem TwistingCocycle.exists_twistedDifferential_eq_of_map_loopChainToGroupAlg
       loopChainToGroupAlgebra B b R ∘ u) :
     ∃ u', twistedDifferential m.m (cubicalChainGrading (MooreLoopSpace B b) R)
       (cubicalChainDifferential (MooreLoopSpace B b) R) u' = u := by
-  set φ := loopChainToGroupAlgebraDGAlgHom B b R
-  set E := Finsupp.linearEquivFunOnFinite R (loopChainAlgebra B b R) P
-  set E' := Finsupp.linearEquivFunOnFinite R (MonoidAlgebra R (FundamentalGroup B b)) P
-  -- The truncation is a quasi-isomorphism, so it is injective on the cohomology of the free
-  -- modules, written as finitely supported functions; this gives the boundary.
-  have hφ := φ.isQuasiIso_toRestrictScalars_of_bijective_cohomologyMap
-    (bijective_cohomologyMap_loopChainToGroupAlgebraDGAlgHom R hB)
-  obtain ⟨u', -, hu', -⟩ := m.toRowFinite.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
-    m.wellFounded_mem_support_toRowFinite φ hφ (u := E.symm u) (w := E'.symm v)
-    (E.injective (by
-      rw [m.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite,
-        LinearEquiv.apply_symm_apply, hu, map_zero]))
-    (E'.injective (by
-      rw [← TwistingCocycle.toRowFinite_map,
-        (m.map φ).linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite,
-        LinearEquiv.apply_symm_apply, hv]
-      funext x
-      simp [E, E', φ]))
-  exact ⟨E u', by
-    rw [← m.linearEquivFunOnFinite_rowFiniteTwistedDifferential_toRowFinite, hu',
-      LinearEquiv.apply_symm_apply]⟩
+  -- The truncation is a quasi-isomorphism, so the general change of DG algebra applies.
+  obtain ⟨u', -, hu', -⟩ := m.exists_twistedDifferential_eq_and_map_comp_add_eq _
+    ((loopChainToGroupAlgebraDGAlgHom B b R).isQuasiIso_toRestrictScalars_of_bijective_cohomologyMap
+      (bijective_cohomologyMap_loopChainToGroupAlgebraDGAlgHom R hB)) hu
+    (hv.trans (funext fun x ↦ (loopChainToGroupAlgebraDGAlgHom_apply (u x)).symm))
+  exact ⟨u', hu'⟩
 
 end TauCeti
