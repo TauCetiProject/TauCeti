@@ -23,6 +23,8 @@ conditions in the sequence `f 0` injective, `f 0` surjective, `f 1` injective, `
 
 * `TauCeti.forall_bijective_iff_forall_bijectiveUpTo`: `∀ n, Bijective (f n)` is equivalent to
   `∀ r, BijectiveUpTo f r`.
+* `TauCeti.bijectiveUpTo_succ_of_injective_of_surjective`: the four-lemma step in `BijectiveUpTo`
+  form follows from its injectivity and surjectivity halves, stated degree by degree.
 
 ## Provenance
 
@@ -83,5 +85,23 @@ theorem forall_bijective_iff_forall_bijectiveUpTo {f : ∀ n : ℕ, A n → B n}
     (∀ n, Bijective (f n)) ↔ ∀ r : ℕ, BijectiveUpTo f r :=
   ⟨fun h _ n ↦ ⟨fun _ ↦ (h n).injective, fun _ ↦ (h n).surjective⟩,
     fun h n ↦ ⟨(h (2 * n + 2)).injective (by omega), (h (2 * n + 2)).surjective (by omega)⟩⟩
+
+/-- The four-lemma step for three graded families of maps `f₁`, `f₂`, `f₃` in `BijectiveUpTo` form
+(as in the dévissage `CategoryTheory.Abelian.bijective_of_exists_shortExact`) follows from its two
+halves stated degree by degree: if `f₁` and `f₂` are bijective below `n`, then injectivity of
+`f₂ n` gives injectivity of `f₃ n` (`hinj`), and injectivity of `f₁ n` together with bijectivity
+of `f₂` up to degree `n` gives surjectivity of `f₃ n` (`hsurj`). -/
+theorem bijectiveUpTo_succ_of_injective_of_surjective {A₁ B₁ A₂ B₂ A₃ B₃ : ℕ → Type*}
+    {f₁ : ∀ n, A₁ n → B₁ n} {f₂ : ∀ n, A₂ n → B₂ n} {f₃ : ∀ n, A₃ n → B₃ n}
+    (hinj : ∀ n, (∀ m < n, Bijective (f₁ m)) → (∀ m < n, Bijective (f₂ m)) →
+      Injective (f₂ n) → Injective (f₃ n))
+    (hsurj : ∀ n, (∀ m < n, Bijective (f₁ m)) → Injective (f₁ n) →
+      (∀ m ≤ n, Bijective (f₂ m)) → Surjective (f₃ n))
+    {r : ℕ} (h₂ : BijectiveUpTo f₂ (r + 1)) (h₁ : BijectiveUpTo f₁ r) :
+    BijectiveUpTo f₃ (r + 1) :=
+  fun n ↦ ⟨fun hn ↦ hinj n (fun _ _ ↦ h₁.bijective (by omega)) (fun _ _ ↦ h₂.bijective (by omega))
+      (h₂.injective hn),
+    fun hn ↦ hsurj n (fun _ _ ↦ h₁.bijective (by omega)) (h₁.injective (by omega))
+      (fun _ _ ↦ h₂.bijective (by omega))⟩
 
 end TauCeti
