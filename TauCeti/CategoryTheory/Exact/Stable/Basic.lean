@@ -191,6 +191,16 @@ theorem IsFrobenius.projectiveStableFunctor_map_eq_zero_iff {E : ExactStructure 
   rw [ExactStructure.projectiveStableFunctor_map_eq_zero_iff E,
     hE.projectiveInjective_eq_isProjective]
 
+/-- An additive functor vanishing on the relatively projective objects kills every morphism
+factoring through one, so it factors through the projective stable category. -/
+theorem projectiveStableIdeal_le_kerIdeal_of_isZero {D : Type*} [Category* D] [Preadditive D]
+    (F : C ⥤ D) [F.Additive] (hF : ∀ P, E.isProjective P → IsZero (F.obj P)) :
+    E.projectiveStableIdeal ≤ F.kerIdeal :=
+  MorphismIdeal.le_def.2 fun _ _ _ hf ↦ by
+    obtain ⟨P, hP, i, p, rfl⟩ :=
+      (ObjectProperty.factorsThrough_iff _ _).1 ((E.mem_projectiveStableIdeal_iff).1 hf)
+    rw [Functor.mem_kerIdeal_hom, F.map_comp, (hF P hP).eq_of_tgt (F.map i) 0, zero_comp]
+
 /-- An object becomes zero in the projective stable category exactly when it is relatively
 projective. -/
 @[simp high]

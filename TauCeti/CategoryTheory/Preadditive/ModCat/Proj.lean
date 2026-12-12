@@ -266,6 +266,15 @@ instance : (presentationCokernel C).Additive where
       exact Preadditive.add_comp _ _ _ _ _ _
     exact ObjectProperty.hom_ext _ (congrArg (fun φ ↦ φ.hom) h)
 
+/-- The module map of cokernels induced by a morphism of presentations is induced by its target
+component. -/
+@[reassoc]
+theorem π_ofFinitelyPresented_map_presentationCokernel_map {f g : Arrow (proj C).FullSubcategory}
+    (a : f ⟶ g) :
+    cokernel.π f.hom.hom ≫ (ofFinitelyPresented C).map ((presentationCokernel C).map a) =
+      a.right.hom ≫ cokernel.π g.hom.hom :=
+  cokernel.π_desc _ _ _
+
 /-- Finitely generated projectives are closed under retracts. -/
 instance : (proj C).IsStableUnderRetracts where
   of_retract r h := by
