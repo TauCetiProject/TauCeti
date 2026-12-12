@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import Mathlib.Analysis.Calculus.UniformLimitsDeriv
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 
 /-!
@@ -44,6 +45,10 @@ Eisenstein series of level `Γ(N)`, as the values of `℘` are in weight two.
 * `PeriodPair.differentiableOn_weierstrassZeta_sub_inv`: `ζ(z) - 1 / z` is holomorphic away from
   the nonzero lattice points.
 * `PeriodPair.meromorphic_weierstrassZeta`: `ζ` is meromorphic on `ℂ`.
+* `PeriodPair.meromorphic_iteratedDeriv_weierstrassZeta`: the iterated derivatives of `ζ` are
+  meromorphic.
+* `PeriodPair.periodic_iteratedDeriv_weierstrassZeta`: for `j ≥ 1`, the `j`-th derivative of `ζ`
+  is `Λ`-periodic.
 * `PeriodPair.weierstrassZeta_neg`: `ζ` is odd.
 * `PeriodPair.weierstrassZeta_coe`: the junk value `ζ(l) = η(l)` at a lattice point.
 * `PeriodPair.weierstrassZeta_add_coe`: the quasi-periodicity `ζ(z + l) = ζ(z) + η(l)`.
@@ -292,5 +297,22 @@ theorem meromorphic_weierstrassZeta : Meromorphic L.weierstrassZeta := by
       (MeromorphicAt.const _ x)
   · exact (L.differentiableOn_weierstrassZeta.analyticAt
       (L.isClosed_lattice.isOpen_compl.mem_nhds hx)).meromorphicAt
+
+/-- The iterated derivatives of the Weierstrass `ζ` function are meromorphic on `ℂ`. -/
+theorem meromorphic_iteratedDeriv_weierstrassZeta (j : ℕ) :
+    Meromorphic (iteratedDeriv j L.weierstrassZeta) := by
+  rw [iteratedDeriv_eq_iterate]
+  exact fun x ↦ (L.meromorphic_weierstrassZeta x).iterated_deriv
+
+/-- For `j ≥ 1`, the `j`-th derivative of `ζ` is periodic under every lattice vector `l`: the
+functions `ζ(· + l)` and `ζ + η(l)` agree, and the constant `η(l)` has vanishing derivatives. -/
+theorem periodic_iteratedDeriv_weierstrassZeta {j : ℕ} (hj : 0 < j) (l : L.lattice) :
+    (iteratedDeriv j L.weierstrassZeta).Periodic l := by
+  intro z
+  have h : (fun w ↦ L.weierstrassZeta (w + l)) = fun w ↦ L.quasiPeriod l + L.weierstrassZeta w := by
+    ext w
+    rw [weierstrassZeta_add_coe, add_comm]
+  rw [← congrFun (iteratedDeriv_comp_add_const j L.weierstrassZeta (l : ℂ)) z, h,
+    iteratedDeriv_const_add hj]
 
 end PeriodPair

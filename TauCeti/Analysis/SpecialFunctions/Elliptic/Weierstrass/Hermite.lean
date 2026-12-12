@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Zeta
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
 # Elliptic functions from the Weierstrass `ζ` function
@@ -21,13 +20,12 @@ order `j ≥ 1` are therefore `Λ`-periodic, and a combination
 changes under `z ↦ z + l` only by `η(l) ∑_{u ∈ s} c(u, 0)`. When the coefficients of the
 undifferentiated terms add up to zero, the combination is an elliptic function. This is the
 construction half of Hermite's decomposition of elliptic functions (Whittaker–Watson §20.52).
+The meromorphy and periodicity of the derivatives of `ζ` are
+`PeriodPair.meromorphic_iteratedDeriv_weierstrassZeta` and
+`PeriodPair.periodic_iteratedDeriv_weierstrassZeta` in `Weierstrass/Zeta.lean`.
 
 ## Main results
 
-* `PeriodPair.meromorphic_iteratedDeriv_weierstrassZeta`: the iterated derivatives of `ζ` are
-  meromorphic.
-* `PeriodPair.periodic_iteratedDeriv_weierstrassZeta`: for `j ≥ 1`, the `j`-th derivative of `ζ`
-  is `Λ`-periodic.
 * `PeriodPair.isEllipticFunction_add_sum_iteratedDeriv_weierstrassZeta`: a constant plus a
   combination of translates of `ζ` and its derivatives whose `ζ`-coefficients add up to zero is
   elliptic.
@@ -45,23 +43,6 @@ public section
 namespace PeriodPair
 
 variable (L : PeriodPair)
-
-/-- The iterated derivatives of the Weierstrass `ζ` function are meromorphic on `ℂ`. -/
-theorem meromorphic_iteratedDeriv_weierstrassZeta (j : ℕ) :
-    Meromorphic (iteratedDeriv j L.weierstrassZeta) := by
-  rw [iteratedDeriv_eq_iterate]
-  exact fun x ↦ (L.meromorphic_weierstrassZeta x).iterated_deriv
-
-/-- For `j ≥ 1`, the `j`-th derivative of `ζ` is periodic under every lattice vector `l`: the
-functions `ζ(· + l)` and `ζ + η(l)` agree, and the constant `η(l)` has vanishing derivatives. -/
-theorem periodic_iteratedDeriv_weierstrassZeta {j : ℕ} (hj : 0 < j) (l : L.lattice) :
-    (iteratedDeriv j L.weierstrassZeta).Periodic l := by
-  intro z
-  have h : (fun w ↦ L.weierstrassZeta (w + l)) = fun w ↦ L.quasiPeriod l + L.weierstrassZeta w := by
-    ext w
-    rw [weierstrassZeta_add_coe, add_comm]
-  rw [← congrFun (iteratedDeriv_comp_add_const j L.weierstrassZeta (l : ℂ)) z, h,
-    iteratedDeriv_const_add hj]
 
 /-- **Elliptic functions from `ζ`**: for a constant `C`, a finite set `s` of points and
 coefficients `c u j`, the function `z ↦ C + ∑_{u ∈ s} ∑_{j < n} c u j ζ^{(j)}(z - u)` is elliptic
