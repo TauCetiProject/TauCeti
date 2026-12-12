@@ -32,7 +32,8 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
 -- For the power count, choose a multiple of the poles of x large enough to compare
 -- the dimension defect of an arbitrary A with that of n (x)∞ + C.
-private theorem exists_riemannRochSpace_nsmul_poles_add_sub_ne_bot (hF : IsFunctionField k F) {u : Fˣ}
+private theorem exists_riemannRochSpace_nsmul_poles_add_sub_ne_bot
+    (hF : IsFunctionField k F) {u : Fˣ}
     (hu : Transcendental k (u : F)) (A C : Divisor k F) :
     ∃ n : ℕ, riemannRochSpace (n • Divisor.poles hF u + C - A) ≠ ⊥ := by
   have := hF.finiteDimensional_adjoin hu
