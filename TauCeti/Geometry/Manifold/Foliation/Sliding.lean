@@ -17,16 +17,15 @@ to a point of a transversal `ι₁ : N₁ → M`. A sliding of `γ` from `ι₀`
 family `Γ z` of leafwise paths, for `z` in an open neighbourhood `U` of `z₀`, with `Γ z₀ = γ` on
 `[0, 1]` and `Γ z` running from `ι₀ z` to a point `ι₁ (h z)`. The endpoint map `h` slides the
 points of `ι₀` near `z₀` along the leaves to points of `ι₁`, and its germ at `z₀` is the holonomy
-germ of `γ` (Connes; Kordyukov). Holonomy is well defined because slidings exist and their
-endpoint maps all have the same germ at `z₀`; those two theorems are proved with foliation charts
-and are not part of this file.
+germ of `γ` (Connes; Kordyukov). In `Holonomy`, `TauCeti.Foliation.IsSliding.germ_eq_of_isSliding`
+proves that two slidings of the same path from `ι₀` to `ι₁` have equal endpoint germs under its
+regularity hypotheses. General existence of slidings remains to be proved.
 
-This file records slidings and what follows directly from the definition. Each sliding joins
-`ι₀ z` and `ι₁ (h z)` by a leafwise path, so these points lie on one leaf. When `ι₁` is an
-inducing map, the endpoint map is continuous; when `ι₁` is injective, it takes `z₀` to the point of
-`ι₁` at which `γ` ends. Transversals are both. A sliding restricts to smaller open
-neighbourhoods of `z₀`, and the constant path at a point of a continuous `ι` slides from `ι` to
-itself with the identity as endpoint map.
+Each sliding joins `ι₀ z` and `ι₁ (h z)` by a leafwise path, so these points lie on one leaf.
+When `ι₁` is an inducing map, the endpoint map is continuous; when `ι₁` is injective, it takes
+`z₀` to the point of `ι₁` at which `γ` ends. Transversals are both. A sliding restricts to smaller
+open neighbourhoods of `z₀`, and the constant path at a point of a continuous `ι` slides from
+`ι` to itself with the identity as endpoint map.
 
 For the foliation of a normed space by the translates of a subspace `S`, a straight leafwise
 path slides between two parallel affine transversals by translating it, and the endpoint map is a
@@ -46,6 +45,11 @@ from the vertical axis to the line `{1} × ℝ` as `v ↦ v + θ`
   continuous.
 * `TauCeti.Foliation.IsSliding.apply_eq_of_injective`: the endpoint map of a sliding into an
   injective map sends `z₀` to the point at which `γ` ends.
+* `TauCeti.Foliation.IsSliding.eventually_apply_mem`: at a fixed time, the slid path stays in any
+  given neighbourhood of the base path's point for parameters near `z₀`.
+* `TauCeti.Foliation.IsSliding.eventually_snd_eq`: near a time when the base path lies in a
+  foliation chart, the slid paths have the same transverse coordinate as at the original time
+  for parameters sufficiently close to `z₀`.
 * `TauCeti.Foliation.isSliding_const`: constant paths slide with the identity endpoint map.
 * `TauCeti.Foliation.isSliding_ofSubmodule_add_smul`: straight leafwise paths slide between
   parallel affine transversals with a translation as endpoint map.
