@@ -117,11 +117,8 @@ end Algebra
 method (`TauCeti.ButcherTableau.explicitLipschitzConst_heun`). -/
 theorem explicitLipschitzConst_explicitMidpoint (L h : ℝ) :
     explicitMidpoint.explicitLipschitzConst L h = L * (1 + h * L / 2) := by
-  rw [explicitLipschitzConst_eq_sum]
+  rw [explicitLipschitzConst_eq_of_two_stages]
   congr 1
-  simp only [sum_range_succ, sum_range_zero, Fin.sum_univ_two, explicitMidpoint_A,
-    explicitMidpoint_b, Matrix.mulVec, dotProduct, pow_zero, pow_one, Matrix.one_apply,
-    Matrix.map_apply, Matrix.of_apply, Pi.one_apply]
   norm_num
   ring
 
@@ -130,9 +127,9 @@ theorem explicitLipschitzConst_explicitMidpoint (L h : ℝ) :
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : ℝ → E → E} {y y₂ : ℝ → E} {a b r t h : ℝ} {L M₂ M₃ : ℝ≥0}
 
-/-- If `y'` is `M₂`-Lipschitz on `[a, b]`, the field at time `r ∈ [a, b]` is `L`-Lipschitz, and
-`t ≤ r`, then the field at `y r` and at the Euler predictor `y t + (r - t) • y' t` differ by at most
-`L M₂ (r - t)² / 2`. -/
+/-- If `y'` is `M₂`-Lipschitz on `[a, b]`, and the field at time `r` is `L`-Lipschitz, then for
+`t`, `r` in `[a, b]`, in either order, the field at `y r` and at the Euler predictor
+`y t + (r - t) • y' t` differ by at most `L M₂ (r - t)² / 2`. -/
 private theorem norm_sub_apply_add_smul_le (hy : IsIntegralCurveOn y f (Icc a b))
     (hL : LipschitzWith L (f r)) (hM₂ : LipschitzOnWith M₂ (fun r ↦ f r (y r)) (Icc a b))
     (ht : t ∈ Icc a b) (hr : r ∈ Icc a b) :
