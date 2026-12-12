@@ -71,7 +71,7 @@ theorem concat_tmul_mem_gradedPiece {d d' : ℤ}
     {x : CyclotomicQuiverHeckeAlgebra P n Λ} {z : QuiverHeckeAlgebra P m}
     (hx : x ∈ gradedPiece P n Λ d) (hz : z ∈ QuiverHeckeAlgebra.gradedPiece P m d') :
     concat P Λ n m (x ⊗ₜ[k] z) ∈ gradedPiece P (n + m) Λ (d + d') := by
-  rw [concat_tmul]
+  rw [concat_tmul, finalBlockMap_apply]
   exact SetLike.mul_mem_graded (initialBlockMap_mem_gradedPiece (by omega) hx)
     (mkAlgHom_mem_gradedPiece (blockMap_mem_gradedPiece le_rfl hz))
 
