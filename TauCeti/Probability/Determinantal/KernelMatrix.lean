@@ -228,11 +228,10 @@ theorem IsHermitian.det_submatrix_pair_eq_mul_pairCorrelation (hK : IsHermitian 
     (hxy : RCLike.re (K x x) * RCLike.re (K y y) ≠ 0) :
     ((of K).submatrix ![x, y] ![x, y]).det =
       ((RCLike.re (K x x) * RCLike.re (K y y) * pairCorrelation K x y : ℝ) : 𝕜) := by
-  have hyx : K y x = star (K x y) := (hK.apply y x).symm
-  rw [det_fin_two, pairCorrelation_def, mul_sub, mul_one, mul_div_cancel₀ _ hxy]
-  simp only [submatrix_apply, of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hyx,
-    RCLike.star_def, RCLike.mul_conj, RCLike.ofReal_sub, RCLike.ofReal_mul, RCLike.ofReal_pow,
-    hK.coe_re_apply_self]
+  have hd : ((of K).submatrix ![x, y] ![x, y]).det =
+      ((RCLike.re (K x x) * RCLike.re (K y y) - ‖K x y‖ ^ 2 : ℝ) : 𝕜) :=
+    (hK.submatrix ![x, y]).det_fin_two
+  rw [hd, pairCorrelation_def, mul_sub, mul_one, mul_div_cancel₀ _ hxy]
 
 /-- **The two-point determinant of a positive-semidefinite kernel.** At every pair `(x, y)`, the
 kernel determinant is `K x x * K y y * pairCorrelation K x y`: where `K x x * K y y = 0`, the

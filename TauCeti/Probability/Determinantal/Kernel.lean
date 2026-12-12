@@ -86,19 +86,12 @@ theorem IsAEPSDKernel.ae_re_det_two_point {K : S → S → 𝕜} {μ : Measure S
         ‖K p.1 p.2‖ ^ 2 ≤ RCLike.re (K p.1 p.1) * RCLike.re (K p.2 p.2) := by
   filter_upwards [(measurePreserving_finTwoArrow μ).symm.quasiMeasurePreserving.ae
     (isAEPSDKernel_iff.1 hK 2)] with p hp
-  obtain ⟨x, y⟩ := p
   have hle := hp.normSq_le 0 1
-  have hyx := hp.isHermitian.apply 1 0
-  have hxx := hp.isHermitian.coe_re_apply_self 0
-  have hyy := hp.isHermitian.coe_re_apply_self 1
+  have hdet := hp.isHermitian.det_fin_two
   simp only [MeasurableEquiv.finTwoArrow_symm_apply, Matrix.submatrix_apply, Matrix.of_apply,
-    Fin.cons_zero, Fin.cons_one] at hle hyx hxx hyy
-  dsimp only
+    Fin.cons_zero, Fin.cons_one, Matrix.det_fin_two] at hle hdet
   rw [RCLike.normSq_eq_def'] at hle
-  refine ⟨?_, hle⟩
-  rw [← hyx, ← hxx, ← hyy, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_mul,
-    ← RCLike.ofReal_pow, ← RCLike.ofReal_sub]
-  simp only [RCLike.ofReal_re]
+  exact ⟨by rw [hdet, RCLike.ofReal_re], hle⟩
 
 variable [TopologicalSpace S]
 
