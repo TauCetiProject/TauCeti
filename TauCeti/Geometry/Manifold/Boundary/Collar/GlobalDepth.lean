@@ -127,8 +127,7 @@ theorem depth_lt_one (x : c.opensRange) : c.depth x < 1 :=
 theorem depth_eq_zero_iff (x : c.opensRange) : c.depth x = 0 ↔ (x : M) ∈ B := by
   have h := c.apply_mem_interior_iff (c.diffeomorphOpensRange.symm x)
   rw [c.apply_diffeomorphOpensRange_symm] at h
-  rw [← not_iff_not, ← mem_compl_iff, ModelWithCorners.compl_boundary, h]
-  rfl
+  simpa [depth, ← ModelWithCorners.compl_boundary, not_iff_not] using h.symm
 
 /-- The collar retraction fixes the boundary. -/
 @[simp]
@@ -156,11 +155,11 @@ def depthProfile (t : ℝ) : ℝ :=
   t + Real.smoothTransition (4 * t - 1) * (1 / 2 - t)
 
 /-- The cut-off profile is the identity on `(-∞, 1 / 4]`. -/
-theorem depthProfile_of_le {t : ℝ} (ht : t ≤ 1 / 4) : depthProfile t = t := by
-  rw [depthProfile, Real.smoothTransition.zero_of_nonpos (by linarith), zero_mul, add_zero]
+theorem depthProfile_eq_self_of_le {t : ℝ} (ht : t ≤ 1 / 4) : depthProfile t = t := by
+  simp [depthProfile, Real.smoothTransition.zero_of_nonpos (show 4 * t - 1 ≤ 0 by linarith)]
 
 /-- The cut-off profile is constant `1 / 2` on `[1 / 2, ∞)`. -/
-theorem depthProfile_of_ge {t : ℝ} (ht : 1 / 2 ≤ t) : depthProfile t = 1 / 2 := by
+theorem depthProfile_eq_half_of_ge {t : ℝ} (ht : 1 / 2 ≤ t) : depthProfile t = 1 / 2 := by
   rw [depthProfile, Real.smoothTransition.one_of_one_le (by linarith)]
   ring
 
@@ -179,7 +178,7 @@ theorem depthProfile_pos {t : ℝ} (ht : 0 < t) : 0 < depthProfile t := by
     norm_num
 
 /-- The cut-off profile vanishes at `0`. -/
-theorem depthProfile_zero : depthProfile 0 = 0 := depthProfile_of_le (by norm_num)
+theorem depthProfile_zero : depthProfile 0 = 0 := depthProfile_eq_self_of_le (by norm_num)
 
 /-- The cut-off profile is smooth. -/
 theorem contDiff_depthProfile : ContDiff ℝ ∞ depthProfile := by
@@ -195,53 +194,53 @@ def globalDepth (x : M) : ℝ :=
   if h : x ∈ c.opensRange then depthProfile (c.depth ⟨x, h⟩) else 1 / 2
 
 /-- On the image of the collar, the global depth is the cut-off depth. -/
-theorem globalDepth_of_mem {x : M} (h : x ∈ c.opensRange) :
+theorem globalDepth_eq_depthProfile_of_mem {x : M} (h : x ∈ c.opensRange) :
     c.globalDepth x = depthProfile (c.depth ⟨x, h⟩) :=
   by simp [globalDepth, h]
 
 /-- Outside the image of the collar, the global depth is `1 / 2`. -/
-theorem globalDepth_of_notMem {x : M} (h : x ∉ c.opensRange) : c.globalDepth x = 1 / 2 :=
+theorem globalDepth_eq_half_of_notMem {x : M} (h : x ∉ c.opensRange) : c.globalDepth x = 1 / 2 :=
   by simp [globalDepth, h]
 
 /-- The global depth of `c (y, t)` is `depthProfile t`. -/
 theorem globalDepth_apply (p : ↥B × normalIioOpens 1) :
     c.globalDepth (c p) = depthProfile ((p.2 : EuclideanHalfSpace 1).val 0) := by
-  rw [c.globalDepth_of_mem (c.apply_mem_opensRange p), depth_apply]
+  rw [c.globalDepth_eq_depthProfile_of_mem (c.apply_mem_opensRange p), depth_apply]
 
 /-- **The global depth is the depth near the boundary**: the global depth of `c (y, t)`
 is `t` for `t ≤ 1 / 4`. -/
 theorem globalDepth_apply_of_le (p : ↥B × normalIioOpens 1)
     (hp : (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 4) :
     c.globalDepth (c p) = (p.2 : EuclideanHalfSpace 1).val 0 := by
-  rw [globalDepth_apply, depthProfile_of_le hp]
+  rw [globalDepth_apply, depthProfile_eq_self_of_le hp]
 
 /-- Outside the part of the collar of depth less than `1 / 2`, the global depth is `1 / 2`. -/
 theorem globalDepth_eq_half {x : M}
     (hx : x ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 < 1 / 2}) : c.globalDepth x = 1 / 2 := by
   by_cases h : x ∈ c.opensRange
   · obtain ⟨p, rfl⟩ := c.mem_opensRange.1 h
-    rw [globalDepth_apply, depthProfile_of_ge (not_lt.1 fun hp ↦ hx ⟨p, hp, rfl⟩)]
-  · exact c.globalDepth_of_notMem h
+    rw [globalDepth_apply, depthProfile_eq_half_of_ge (not_lt.1 fun hp ↦ hx ⟨p, hp, rfl⟩)]
+  · exact c.globalDepth_eq_half_of_notMem h
 
 /-- The global depth vanishes exactly on the boundary. -/
 theorem globalDepth_eq_zero_iff {x : M} : c.globalDepth x = 0 ↔ x ∈ B := by
   by_cases h : x ∈ c.opensRange
-  · rw [c.globalDepth_of_mem h, ← c.depth_eq_zero_iff ⟨x, h⟩]
+  · rw [c.globalDepth_eq_depthProfile_of_mem h, ← c.depth_eq_zero_iff ⟨x, h⟩]
     refine ⟨fun h0 ↦ ?_, fun h0 ↦ by rw [h0, depthProfile_zero]⟩
     by_contra hne
     exact (depthProfile_pos ((c.depth_nonneg _).lt_of_ne' hne)).ne' h0
-  · rw [c.globalDepth_of_notMem h]
+  · rw [c.globalDepth_eq_half_of_notMem h]
     exact ⟨fun h0 ↦ by norm_num at h0,
       fun hB ↦ absurd (c.mem_opensRange.2 ⟨_, c.apply_zero ⟨x, hB⟩⟩) h⟩
 
 /-- The global depth is nonnegative. -/
 theorem globalDepth_nonneg (x : M) : 0 ≤ c.globalDepth x := by
   by_cases h : x ∈ c.opensRange
-  · rw [c.globalDepth_of_mem h]
+  · rw [c.globalDepth_eq_depthProfile_of_mem h]
     rcases (c.depth_nonneg ⟨x, h⟩).lt_or_eq with hp | hp
     · exact (depthProfile_pos hp).le
     · rw [← hp, depthProfile_zero]
-  · rw [c.globalDepth_of_notMem h]
+  · rw [c.globalDepth_eq_half_of_notMem h]
     norm_num
 
 /-- The global depth is positive exactly off the boundary. -/
@@ -256,16 +255,15 @@ variable [T2Space M] [CompactSpace ↥((𝓡∂ (n + 1)).boundary M)]
 theorem isClosed_image_depth_le :
     IsClosed (c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 2}) := by
   have h := c.isCollar.isCompact_image_le (t := 1 / 2) (by norm_num)
-  convert h.isClosed using 1
-  rw [image_comp]
-  congr 1
-  ext p
-  constructor
-  · intro hp
-    refine ⟨(p.1, homeomorphNormalIioOpens 1 p.2), ?_, by simp⟩
-    simpa [coe_homeomorphNormalIioOpens] using hp
-  · rintro ⟨q, hq, rfl⟩
-    simpa [coe_homeomorphNormalIioOpens] using hq
+  -- The collar `c.isCollar` reads the depth in `Ico 0 1`; translate the depth condition.
+  have heq : {p : ↥B × normalIioOpens 1 | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 2} =
+      Prod.map id (homeomorphNormalIioOpens 1).symm '' {p | (p.2 : ℝ) ≤ 1 / 2} := by
+    ext p
+    refine ⟨fun hp ↦ ⟨(p.1, homeomorphNormalIioOpens 1 p.2), by simpa using hp, by simp⟩, ?_⟩
+    rintro ⟨q, hq, rfl⟩
+    simpa using hq
+  rw [heq, ← image_comp]
+  exact h.isClosed
 
 /-- **The global depth is smooth.** -/
 theorem contMDiff_globalDepth : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ c.globalDepth := by
@@ -274,7 +272,8 @@ theorem contMDiff_globalDepth : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ c.glob
   · have h : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ fun y : c.opensRange ↦ depthProfile (c.depth y) :=
       contDiff_depthProfile.contMDiff.comp c.contMDiff_depth
     have h' : ContMDiffAt (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ (fun y : c.opensRange ↦ c.globalDepth y) ⟨x, hx⟩ :=
-      (h _).congr_of_eventuallyEq (Eventually.of_forall fun y ↦ c.globalDepth_of_mem y.property)
+      (h _).congr_of_eventuallyEq
+        (Eventually.of_forall fun y ↦ c.globalDepth_eq_depthProfile_of_mem y.property)
     exact contMDiffAt_subtype_iff.1 h'
   · have hK := c.isClosed_image_depth_le
     have hxK : x ∉ c '' {p | (p.2 : EuclideanHalfSpace 1).val 0 ≤ 1 / 2} :=
