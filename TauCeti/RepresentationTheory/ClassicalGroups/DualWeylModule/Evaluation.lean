@@ -119,12 +119,10 @@ theorem eq_of_mulVec_evalVector_mvPolynomialX_eq {R : Type*} [CommRing R] {ι : 
     {M M' : Matrix ι (BoundedSSYT N μ) R}
     (h : M.map C *ᵥ evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R) =
       M'.map C *ᵥ evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R)) : M = M' := by
-  ext i j
-  have hlin := linearIndependent_bideterminant_ssytFilling R N μ hμ
-  refine congrFun (hlin.fintypeLinearCombination_injective ?_) j
-  have hi := congrFun h i
-  simp only [Matrix.mulVec_apply_eq_sum, Matrix.map_apply, evalVector_mvPolynomialX] at hi
-  simpa only [Fintype.linearCombination_apply, smul_eq_C_mul] using hi
+  apply matrix_eq_of_sum_smul_bideterminant_eq hμ
+  intro i
+  simpa only [Matrix.mulVec_apply_eq_sum, Matrix.map_apply, evalVector_mvPolynomialX,
+    smul_eq_C_mul] using congrFun h i
 
 /-- Evaluation vectors of the matrices in a box with infinite sides span the Weyl module in dual
 basis coordinates. The matrices can be restricted to the complement of
