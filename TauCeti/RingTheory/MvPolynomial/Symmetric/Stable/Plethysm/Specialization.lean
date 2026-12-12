@@ -22,7 +22,8 @@ the monomial `xˢ` has the integer multiplicity `cₛ`, possibly negative. When 
 nonnegative, `P` reads as an alphabet in which the letter `xˢ` occurs `cₛ` times.
 
 Here the outer function `f` is over `ℤ` as well. The case of `f` over a general commutative
-ring `A` needs the λ-structure on `Λ_A` to define `f[g]`, and is not treated here.
+ring `A`, where `f[g]` extends the integral plethysm by a change of coefficients, is not treated
+here.
 
 When the monomial coordinates of `g` are nonnegative, every such `P` is a sum of monomials
 `xˢ⁽¹⁾ + ⋯ + xˢ⁽ᵏ⁾` with coefficient `1`, and `f[P]` is the value `f(xˢ⁽¹⁾, …, xˢ⁽ᵏ⁾)`. If the
