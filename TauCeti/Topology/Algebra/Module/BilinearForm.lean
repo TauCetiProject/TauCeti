@@ -335,6 +335,25 @@ theorem _root_.ContinuousLinearMap.isInvertible_of_pos
     by_contra hv0
     exact (hpos v hv0).ne' (hv v)
 
+/-- Pullback of a bilinear form to a positive form makes the map surjective in equal dimension. -/
+theorem _root_.ContinuousLinearMap.surjective_of_pullback_pos
+    {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [FiniteDimensional ℝ E]
+    [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [FiniteDimensional ℝ F]
+    (D : E →L[ℝ] F)
+    {A : E →L[ℝ] E →L[ℝ] ℝ} {B : F →L[ℝ] F →L[ℝ] ℝ}
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ F)
+    (hpos : ∀ v, v ≠ 0 → 0 < A v v) (hmetric : ∀ v, B (D v) (D v) = A v v) :
+    Function.Surjective D := by
+  apply (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
+    (f := D.toLinearMap)).mp
+  intro u v huv
+  have heq : D u = D v := huv
+  have hz : D (u - v) = 0 := by rw [map_sub, heq, sub_self]
+  by_contra hne
+  have ha := hpos (u - v) (sub_ne_zero.mpr hne)
+  rw [← hmetric, hz, map_zero] at ha
+  simp at ha
+
 section Convex
 
 open Bornology Set

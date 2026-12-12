@@ -31,6 +31,16 @@ theorem Filter.Tendsto.of_iteratedFDeriv_zero {f : ι → E → F} {f₀ : E →
   simpa only [e, Function.comp_def, continuousMultilinearCurryFin0_apply,
     iteratedFDeriv_zero_apply] using (e.continuous.tendsto _).comp h
 
+/-- Convergence of first iterated derivatives at a point implies convergence of the
+Fréchet derivatives evaluated at a fixed vector. -/
+theorem Filter.Tendsto.fderiv_apply_of_iteratedFDeriv_one
+    {f : ι → E → F} {f₀ : E → F} {x : E}
+    (h : Tendsto (fun i ↦ iteratedFDeriv 𝕜 1 (f i) x) l (𝓝 (iteratedFDeriv 𝕜 1 f₀ x)))
+    (v : E) : Tendsto (fun i ↦ fderiv 𝕜 (f i) x v) l (𝓝 (fderiv 𝕜 f₀ x v)) := by
+  simpa only [Function.comp_def, iteratedFDeriv_one_apply] using
+    ((ContinuousMultilinearMap.uniformContinuous_eval_const
+      (𝕜 := 𝕜) (F := F) (fun _ : Fin 1 ↦ v)).continuous.tendsto _).comp h
+
 variable [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
