@@ -100,13 +100,17 @@ private theorem memSobolev_toL1_indicator_Icc {a b s : ℝ} (hab : a < b)
 /-- **The Fourier side of the indicator at order `1 / 2`.** For `η > 0` and `c = π (b - a)`,
 `sin² (c η) / (c η) = c η sinc² (c η)` is at most `c / (b - a)²` times the square of
 `⟨η⟩ ^ (1 / 2)` times the Fourier transform of the indicator of `[a, b]`. -/
-private theorem sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq {a b η : ℝ} (hab : a < b)
-    (hη : 0 < η) :
+private theorem sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq {a b η : ℝ} (hab : a < b) :
     Real.sin (π * (b - a) * η) ^ 2 / (π * (b - a) * η) ≤ π * (b - a) / (b - a) ^ 2 *
       ‖(1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) • 𝓕 ((Icc a b).indicator (1 : ℝ → ℂ)) η‖ ^ 2 := by
   have hba : 0 < b - a := sub_pos.2 hab
   set c : ℝ := π * (b - a)
-  have hcη : c * η ≠ 0 := (mul_pos (mul_pos Real.pi_pos hba) hη).ne'
+  have hc : 0 < c := mul_pos Real.pi_pos hba
+  by_cases hη : 0 < η
+  swap
+  · exact (div_nonpos_of_nonneg_of_nonpos (sq_nonneg _)
+      (mul_nonpos_of_nonneg_of_nonpos hc.le (le_of_not_gt hη))).trans (by positivity)
+  have hcη : c * η ≠ 0 := (mul_pos hc hη).ne'
   have hpos : 0 < 1 + ‖η‖ ^ 2 := by positivity
   -- `η ≤ ⟨η⟩ = ((1 + η²) ^ (1 / 4)) ^ 2`.
   have hη_le : η ≤ ‖(1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2)‖ ^ 2 :=
@@ -115,11 +119,7 @@ private theorem sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq {a b η : 
         rw [Real.norm_of_nonneg (Real.rpow_nonneg hpos.le _), Real.sqrt_eq_rpow,
           ← Real.rpow_mul_natCast hpos.le]
         norm_num
-  -- The Fourier transform has modulus `(b - a) |sinc (c η)|`.
-  have h𝓕 : ‖𝓕 ((Icc a b).indicator (1 : ℝ → ℂ)) η‖ = (b - a) * |Real.sinc (c * η)| := by
-    simp [c, fourier_indicator_Icc_one hab.le, Complex.norm_exp, ← Complex.ofReal_sub,
-      abs_of_pos hba]
-  rw [norm_smul, h𝓕, mul_pow]
+  rw [norm_smul, norm_fourier_indicator_Icc_one hab.le, mul_pow]
   calc Real.sin (c * η) ^ 2 / (c * η)
       = c / (b - a) ^ 2 * (η * ((b - a) * |Real.sinc (c * η)|) ^ 2) := by
         rw [Real.sinc_of_ne_zero hcη, mul_pow, sq_abs]
@@ -151,7 +151,7 @@ private theorem not_memSobolev_toL1_indicator_Icc_one_half {a b : ℝ} (hab : a 
     · refine (ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun η hη ↦ ?_)
       have hη0 : 0 < η := one_pos.trans hη
       rw [Real.norm_of_nonneg (div_nonneg (sq_nonneg _) (mul_pos hc hη0).le)]
-      exact sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq hab hη0
+      exact sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq hab
   simpa [mul_one] using
     (integrableOn_Ioi_comp_mul_left_iff (fun t : ℝ ↦ Real.sin t ^ 2 / t) 1 hc).1 h1
 

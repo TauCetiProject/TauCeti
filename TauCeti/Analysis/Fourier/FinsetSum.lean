@@ -70,8 +70,10 @@ theorem fourier_sum_smul_comp_sub_const {ι D F : Type*} [NormedAddCommGroup D]
       Real.continuous_fourierChar
       (by simpa only [innerₗ_apply_apply] using continuous_inner (𝕜 := ℝ)) s
       fun j _ ↦ (hg.smul (a j)).comp_sub_right (freq j)
-    simpa only [Finset.sum_apply, Real.fourier_eq, VectorFourier.fourierIntegral,
-      innerₗ_apply_apply, Pi.smul_apply] using congrFun h t
+    -- The function-space instance `Real.instFourierTransform` is the inner-product specialization.
+    have hfourier (k : D → F) :
+        𝓕 k t = VectorFourier.fourierIntegral Real.fourierChar volume (innerₗ D) k t := rfl
+    simpa only [hfourier, Finset.sum_apply, Pi.smul_apply] using congrFun h t
   rw [hsum, Finset.sum_smul]
   refine sum_congr rfl fun j _ ↦ ?_
   calc

@@ -84,8 +84,9 @@ theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_filter_sq {
   exact Real.le_norm_fourier_indicator_Ioc (hband.trans hT)
 
 /-- Gallagher's inequality for a Dirichlet polynomial. The short sums range over integers in
-multiplicative intervals with endpoint ratio `exp (4πr)`. An index `0` in the input contributes
-nothing to either integral, since its complex power vanishes away from `t = 0`. -/
+multiplicative intervals with endpoint ratio `exp (4πr)`. The index `0` contributes nothing to
+the left integral because its complex power vanishes away from `t = 0`, and nothing to the
+right integral because both endpoints of every window are positive. -/
 theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_filter_sq
     (s : Finset ℕ) (a : ℕ → ℂ) {r T : ℝ} (hr : 0 ≤ r)
     (hT : 2 * Real.pi * T * r ≤ 1 / 2) :

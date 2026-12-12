@@ -99,6 +99,14 @@ theorem fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
   push_cast
   ring
 
+/-- The modulus of the Fourier transform of the indicator of `[α, β]` is the interval
+length times `|sinc (π (β - α) w)|`. -/
+theorem norm_fourier_indicator_Icc_one {α β : ℝ} (hαβ : α ≤ β) (w : ℝ) :
+    ‖𝓕 ((Icc α β).indicator (1 : ℝ → ℂ)) w‖ = (β - α) * |Real.sinc (π * (β - α) * w)| := by
+  rw [fourier_indicator_Icc_one hαβ, ← Complex.ofReal_sub, ← Complex.ofReal_neg]
+  simp only [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real,
+    Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hαβ)]
+
 end TauCeti
 
 /-- On the frequency band `2π |t| r ≤ 1/2`, the Fourier transform of the indicator of
@@ -112,12 +120,9 @@ theorem Real.le_norm_fourier_indicator_Ioc {r t : ℝ}
   have hind : (Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℂ)) =ᵐ[volume]
       (Set.Icc (-r) r).indicator (1 : ℝ → ℂ) :=
     indicator_ae_eq_of_ae_eq_set Ioc_ae_eq_Icc
-  rw [Real.fourier_congr_ae hind, TauCeti.fourier_indicator_Icc_one (by linarith),
-    ← ofReal_sub, sub_neg_eq_add, ← two_mul]
+  rw [Real.fourier_congr_ae hind, TauCeti.norm_fourier_indicator_Icc_one (by linarith),
+    sub_neg_eq_add, ← two_mul]
   have hlen : 0 ≤ 2 * r := by positivity
-  simp only [neg_add_cancel, mul_zero, zero_mul, ofReal_zero, neg_zero, Complex.exp_zero, one_mul,
-    norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr,
-    abs_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)]
   have hband : |π * (2 * r) * t| ≤ 1 / 2 := by
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ π * (2 * r))]
     calc
