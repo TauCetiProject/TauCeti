@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Fintype.Fin
 public import TauCeti.Data.Finsupp.MapDomain
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.Sym.Basic
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Colour sequences of fixed content
@@ -81,19 +81,6 @@ theorem card_filter_apply_eq [DecidableEq I] (i : Seq ν) (c : I) :
   simpa only [Multiset.coe_count, List.count_ofFn, Finsupp.count_toMultiset] using
     congrArg (Multiset.count c) i.ofFn_eq
 
-/-- A product of functions of strand colours depends only on the content. -/
-@[to_additive /-- A sum of functions of strand colours depends only on the content. -/]
-theorem prod_comp {M : Type*} [CommMonoid M]
-    (i : Seq ν) (f : I → M) :
-    ∏ r, f (i r) = ν.prod (fun c m => f c ^ m) := by
-  classical
-  calc
-    _ = ((List.ofFn i : Multiset I).map f).prod := by
-      simp only [Multiset.map_coe, Multiset.prod_coe, List.map_ofFn,
-        Fin.prod_ofFn, Function.comp_apply]
-    _ = (ν.toMultiset.map f).prod := by rw [i.ofFn_eq]
-    _ = _ := by simpa [Finsupp.prod] using Finset.prod_multiset_map_count ν.toMultiset f
-
 /-- A colour occurs in the sequence exactly when it is in the support of its content. -/
 theorem exists_apply_eq_iff (i : Seq ν) (c : I) :
     (∃ r, i r = c) ↔ c ∈ ν.support := by
@@ -103,6 +90,16 @@ theorem exists_apply_eq_iff (i : Seq ν) (c : I) :
 /-- Every strand has a colour in the finite support of the content. -/
 theorem apply_mem_support (i : Seq ν) (r : Fin ν.degree) : i r ∈ ν.support :=
   (i.exists_apply_eq_iff _).mp ⟨r, rfl⟩
+
+/-- A product of functions of strand colours depends only on the content. -/
+@[to_additive /-- A sum of functions of strand colours depends only on the content. -/]
+theorem prod_comp {M : Type*} [CommMonoid M]
+    (i : Seq ν) (f : I → M) :
+    ∏ r, f (i r) = ν.prod (fun c m => f c ^ m) := by
+  classical
+  rw [← prod_pow_card_filter_eq_prod_comp (s := Finset.univ) (t := ν.support)
+    (g := fun r => i r) (fun r _ => i.apply_mem_support r) f]
+  exact Finset.prod_congr rfl fun j _ => congrArg (f j ^ ·) (i.card_filter_apply_eq j)
 
 instance [DecidableEq I] : DecidableEq (Seq ν) := inferInstanceAs (DecidableEq (Subtype _))
 
