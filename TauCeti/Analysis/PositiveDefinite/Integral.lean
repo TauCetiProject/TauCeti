@@ -47,26 +47,18 @@ theorem isPositiveDefinite_integral {M X : Type*} [AddMonoid M] [StarAddMonoid M
     [MeasurableSpace X] {μ : Measure X} {F : X → M → ℂ} (hp : ∀ x, IsPositiveDefinite (F x))
     (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
     IsPositiveDefinite fun z ↦ ∫ x, F x z ∂μ := by
-  intro n c v
-  -- The Hermitian form of the mixture is the integral of the Hermitian forms of the `F x`.
-  have hform : ∑ i, ∑ j, c i * (starRingEnd ℂ) (c j) * ∫ x, F x (v i + star (v j)) ∂μ =
-      ∫ x, ∑ i, ∑ j, c i * (starRingEnd ℂ) (c j) * F x (v i + star (v j)) ∂μ := by
-    rw [integral_finsetSum _ fun i _ ↦
-      integrable_finsetSum _ fun j _ ↦ (hi _).const_mul _]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_finsetSum _ fun j _ ↦ (hi _).const_mul _]
-    simp_rw [integral_const_mul]
-  exact hform ▸ integral_nonneg fun x ↦ hp x n c v
+  apply IsPositiveDefinite.of_posSemidef
+  refine Matrix.posSemidef_iff_forall_posSemidef_submatrix.mpr fun n v ↦ ?_
+  exact posSemidef_integral (ae_of_all _ fun x ↦ (hp x).posSemidef.submatrix v)
+    (fun i j ↦ hi (v i + star (v j)))
 
 /-- **Mixtures** of positive definite functions: if every `F x` is positive definite and
 `x ↦ F x z` is `μ`-integrable for every `z`, then `z ↦ ∫ F x z dμ(x)` is positive definite. -/
 theorem isPositiveDefiniteSub_integral {G X : Type*} [AddCommGroup G] [MeasurableSpace X]
     {μ : Measure X} {F : X → G → ℂ} (hp : ∀ x, IsPositiveDefiniteSub (F x))
     (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
-    IsPositiveDefiniteSub fun z ↦ ∫ x, F x z ∂μ := by
-  apply IsPositiveDefiniteSub.of_posSemidef
-  refine Matrix.posSemidef_iff_forall_posSemidef_submatrix.mpr fun n v ↦ ?_
-  exact posSemidef_integral (ae_of_all _ fun x ↦ (hp x).posSemidef.submatrix v)
-    (fun i j ↦ hi (v i - v j))
+    IsPositiveDefiniteSub fun z ↦ ∫ x, F x z ∂μ :=
+  isPositiveDefiniteSub_iff_isPositiveDefinite.mpr <|
+    isPositiveDefinite_integral (fun x ↦ (hp x).isPositiveDefinite) fun _ ↦ hi _
 
 end TauCeti
