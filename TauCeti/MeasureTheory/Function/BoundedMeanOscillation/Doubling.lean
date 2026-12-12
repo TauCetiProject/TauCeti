@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.Analysis.Normed.Affine.AddTorsor
 import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.CoveringNumber
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
@@ -30,15 +30,13 @@ The basic comparison is `TauCeti.enorm_setAverage_ball_sub_setAverage_ball_le_of
 `TauCeti.MeasureTheory.Function.BoundedMeanOscillation`: if `B(x, R) ⊆ B(c, ρ)` with `ρ ≤ k R`,
 the averages of `f` over the two balls differ by at most `kⁿ η_f(ρ)`, in dimension `n`.
 
-The proof covers a ball `B(c, 2 ρ)` by a bounded number of balls `B(cᵢ, ρ)` with centres in
-the closed ball of radius `2 ρ` about `c`: the number is that of a cover of the closed ball of
-radius `2` about `0` by unit balls, which is finite by compactness, and translation and dilation
-carry such a cover to every ball (`TauCeti.ball_mul_subset_biUnion_ball_add_smul`). The averages
-of `f` over two balls of radius `ρ` whose centres are at distance at most `ρ` both lie within
-`2ⁿ η_f(ρ)` of the average over the ball of radius `ρ / 2` about the midpoint of the centres, so
-the average over each `B(cᵢ, ρ)` lies within `4 · 2ⁿ η_f(ρ)` of the average over `B(c, ρ)`.
-Comparing `f` with this last average on each `B(cᵢ, ρ)` then bounds the mean oscillation of `f`
-on `B(c, 2 ρ)` by a multiple of `η_f(ρ)`, and iterating the doubling gives every factor `k`.
+The proof covers a ball `B(c, 2 ρ)` by at most `9ⁿ` balls `B(cᵢ, ρ)` with centres in the closed
+ball of radius `2 ρ` about `c` (`TauCeti.exists_finset_subset_closedBall_forall_dist_le`). The
+averages of `f` over two balls of radius `ρ` whose centres are at distance at most `ρ` both lie
+within `2ⁿ η_f(ρ)` of the average over the ball of radius `ρ / 2` about the midpoint of the
+centres, so the average over each `B(cᵢ, ρ)` lies within `4 · 2ⁿ η_f(ρ)` of the average over
+`B(c, ρ)`. Comparing `f` with this last average on each `B(cᵢ, ρ)` then bounds the mean oscillation
+of `f` on `B(c, 2 ρ)` by a multiple of `η_f(ρ)`, and iterating the doubling gives every factor `k`.
 
 ## References
 
@@ -133,65 +131,65 @@ private theorem setLIntegral_enorm_sub_setAverage_ball_le (hf : AEStronglyMeasur
         rw [μ.addHaar_ball_center d, ← μ.addHaar_ball_center c]
         ring
 
-/-- **The mean oscillation on a ball through the modulus at half its radius.** If the unit balls
-about the points of a finite set `t ⊆ closedBall 0 2` cover `closedBall 0 2`, then the mean
-oscillation of `f` on every ball `B(c, 2 ρ)` is at most `2 #t (1 + 4 · 2ⁿ) η_f(ρ)`. -/
+/-- **The mean oscillation on a ball through the modulus at half its radius.** The mean
+oscillation of `f` on every ball `B(c, 2 ρ)` is at most `2 · 9ⁿ (1 + 4 · 2ⁿ) η_f(ρ)`: at most `9ⁿ`
+balls of radius `ρ` with centres in the closed ball of radius `2 ρ` about `c` cover `B(c, 2 ρ)`. -/
 private theorem setLAverage_enorm_sub_setAverage_ball_two_mul_le (hf : AEStronglyMeasurable f μ)
-    {t : Finset E} (ht : ∀ s ∈ t, ‖s‖ ≤ 2) (hcover : closedBall (0 : E) 2 ⊆ ⋃ s ∈ t, ball s 1)
     (c : E) {ρ : ℝ} (hρ : 0 < ρ) :
     ⨍⁻ x in ball c (2 * ρ), ‖f x - ⨍ y in ball c (2 * ρ), f y ∂μ‖ₑ ∂μ ≤
-      2 * t.card * (1 + 4 * 2 ^ finrank ℝ E) * vmoModulus f μ ρ := by
+      2 * 9 ^ finrank ℝ E * (1 + 4 * 2 ^ finrank ℝ E) * vmoModulus f μ ρ := by
   set B := ball c (2 * ρ)
   set a := ⨍ y in ball c ρ, f y ∂μ
   set K : ℝ≥0∞ := 1 + 4 * 2 ^ finrank ℝ E
   have hcB : μ (ball c ρ) ≤ μ B := measure_mono (ball_subset_ball (by linarith))
+  obtain ⟨N, hNsub, hcard, hN⟩ := exists_finset_subset_closedBall_forall_dist_le (y := c)
+    (R := 2 * ρ) (δ := ρ / 2) (by positivity) (half_pos hρ)
+  have hcard' : (N.card : ℝ≥0∞) ≤ 9 ^ finrank ℝ E := by
+    rw [show 1 + 2 * (2 * ρ) / (ρ / 2) = 9 by field_simp; norm_num] at hcard
+    exact_mod_cast hcard
   rw [setLAverage_eq]
   refine ENNReal.div_le_of_le_mul ?_
   calc ∫⁻ x in B, ‖f x - ⨍ y in B, f y ∂μ‖ₑ ∂μ
       ≤ 2 * ∫⁻ x in B, ‖f x - a‖ₑ ∂μ :=
         setLIntegral_enorm_sub_setAverage_le_two_mul measure_ball_lt_top.ne hf.restrict a
-    _ ≤ 2 * ∫⁻ x in ⋃ s : t, ball (c + ρ • (s : E)) ρ, ‖f x - a‖ₑ ∂μ := by
+    _ ≤ 2 * ∫⁻ x in ⋃ w : N, ball (w : E) ρ, ‖f x - a‖ₑ ∂μ := by
         gcongr
-        have h := ball_mul_subset_biUnion_ball_add_smul (c := c) (r := 1)
-          (ball_subset_closedBall.trans hcover) hρ
-        rw [mul_one, mul_comm ρ 2] at h
-        rwa [iUnion_subtype]
-    _ ≤ 2 * ∑ s ∈ t, ∫⁻ x in ball (c + ρ • s) ρ, ‖f x - a‖ₑ ∂μ := by
+        intro z hz
+        obtain ⟨w, hw, hzw⟩ := hN z (ball_subset_closedBall hz)
+        exact mem_iUnion.2 ⟨⟨w, hw⟩, mem_ball.2 (by linarith)⟩
+    _ ≤ 2 * ∑ w ∈ N, ∫⁻ x in ball w ρ, ‖f x - a‖ₑ ∂μ := by
         gcongr
         exact (lintegral_iUnion_le _ _).trans_eq
-          (Finset.tsum_subtype t fun s => ∫⁻ x in ball (c + ρ • s) ρ, ‖f x - a‖ₑ ∂μ)
-    _ ≤ 2 * ∑ _s ∈ t, μ B * (K * vmoModulus f μ ρ) := by
-        gcongr with s hs
+          (Finset.tsum_subtype N fun w => ∫⁻ x in ball w ρ, ‖f x - a‖ₑ ∂μ)
+    _ ≤ 2 * ∑ _w ∈ N, μ B * (K * vmoModulus f μ ρ) := by
+        gcongr with w hw
         refine (setLIntegral_enorm_sub_setAverage_ball_le hf hρ ?_).trans (by gcongr)
-        simp [dist_eq_norm, norm_smul, abs_of_pos hρ]
-        nlinarith [ht s hs]
-    _ = 2 * t.card * K * vmoModulus f μ ρ * μ B := by
+        exact mem_closedBall.1 (hNsub hw)
+    _ = 2 * N.card * K * vmoModulus f μ ρ * μ B := by
         rw [Finset.sum_const, nsmul_eq_mul]
         ring
+    _ ≤ 2 * 9 ^ finrank ℝ E * K * vmoModulus f μ ρ * μ B := by gcongr
 
 /-- **The VMO modulus at twice the radius.** There is a constant `C` with `η_f(2 r) ≤ C η_f(r)`
 for every almost everywhere strongly measurable `f` and every `r`. -/
 private theorem exists_vmoModulus_two_mul_le_mul :
     ∃ C : ℝ≥0, ∀ f : E → F, AEStronglyMeasurable f μ → ∀ r : ℝ,
       vmoModulus f μ (2 * r) ≤ C * vmoModulus f μ r := by
-  obtain ⟨t, hts, htfin, hcover⟩ :=
-    finite_cover_balls_of_compact (isCompact_closedBall (0 : E) 2) one_pos
-  set C' : ℝ≥0 := 2 * htfin.toFinset.card * (1 + 4 * 2 ^ finrank ℝ E)
-  refine ⟨max 1 C', fun f hf r => vmoModulus_le fun c s hs => ?_⟩
+  set C : ℝ≥0 := 2 * 9 ^ finrank ℝ E * (1 + 4 * 2 ^ finrank ℝ E)
+  have hC : 1 ≤ C := one_le_mul_of_one_le_of_one_le
+    (one_le_mul_of_one_le_of_one_le one_le_two (one_le_pow₀ (by norm_num))) le_self_add
+  refine ⟨C, fun f hf r => vmoModulus_le fun c s hs => ?_⟩
   rcases le_or_gt s r with hsr | hrs
   · exact (setLAverage_enorm_sub_setAverage_le_vmoModulus f μ c hsr).trans
-      (le_mul_of_one_le_left' (by exact_mod_cast le_max_left 1 C'))
+      (le_mul_of_one_le_left' (by exact_mod_cast hC))
   have hs0 : 0 < s / 2 := by linarith
   rw [show s = 2 * (s / 2) by ring]
-  refine (setLAverage_enorm_sub_setAverage_ball_two_mul_le hf (t := htfin.toFinset)
-    (fun s hs => mem_closedBall_zero_iff.1 (hts (htfin.mem_toFinset.1 hs)))
-    (by simpa using hcover) c hs0).trans ?_
-  calc 2 * (htfin.toFinset.card : ℝ≥0∞) * (1 + 4 * 2 ^ finrank ℝ E) * vmoModulus f μ (s / 2)
-      = C' * vmoModulus f μ (s / 2) := by simp [C']
-    _ ≤ max 1 C' * vmoModulus f μ r := by
+  refine (setLAverage_enorm_sub_setAverage_ball_two_mul_le hf c hs0).trans ?_
+  calc 2 * 9 ^ finrank ℝ E * (1 + 4 * 2 ^ finrank ℝ E) * vmoModulus f μ (s / 2)
+      = C * vmoModulus f μ (s / 2) := by simp [C]
+    _ ≤ C * vmoModulus f μ r := by
         gcongr
-        · exact_mod_cast le_max_right 1 C'
-        · exact monotone_vmoModulus f μ (by linarith)
+        exact monotone_vmoModulus f μ (by linarith)
 
 /-- **The VMO modulus at comparable radii.** On a finite-dimensional real normed space with an
 additive Haar measure, for every `k ≥ 0` there is a constant `C` with
