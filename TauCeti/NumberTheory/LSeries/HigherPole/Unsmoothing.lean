@@ -177,6 +177,11 @@ private theorem exp_neg_mul_le_exp_mul_exp_neg_mul {t T : ℝ} (htT : |t - T| �
   have := mul_le_mul_of_nonneg_left ((abs_sub_comm T t).le.trans htT) (abs_nonneg a)
   linarith
 
+/-- The weighted function `J = w_k exp (-a ·) α` is nonnegative on `(0, ∞)` when `α` is. -/
+private theorem delangeWeight_mul_exp_mul_nonneg (hα0 : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ α t) :
+    ∀ t ∈ Ioi (0 : ℝ), 0 ≤ delangeWeight k t * Real.exp (-a * t) * α t := fun t ht ↦
+  mul_nonneg (mul_nonneg (delangeWeight_nonneg (mem_Ioi.1 ht).le) (Real.exp_pos _).le) (hα0 t ht)
+
 /-- On `(T, T + 2h]`, eventually `J(t) ≥ exp (-h) exp (-2|a|h) J(T)`, with
 `J = w_k exp (-a ·) α`, so `J(T)` is bounded by the smoothing centred at `T + h`. -/
 private theorem eventually_mul_le_integral (hα : MonotoneOn α (Ioi 0))
@@ -191,9 +196,8 @@ private theorem eventually_mul_le_integral (hα : MonotoneOn α (Ioi 0))
   filter_upwards [eventually_delangeWeight_add_mem k hh] with T ⟨hT, hw⟩
   have hT' : T ∈ Ioi (0 : ℝ) := mem_Ioi.2 hT
   refine mul_le_integral_mul_squaredSinc_sub hell hh (by linarith)
-    (fun t ht ↦ mul_nonneg (mul_nonneg (delangeWeight_nonneg (mem_Ioi.1 ht).le) (Real.exp_pos _).le)
-      (hα0 t ht)) (hint _) (by have := delangeWeight_pos (k := k) hT; have := hα0 T hT'; positivity)
-    fun t ht ↦ ?_
+    (delangeWeight_mul_exp_mul_nonneg hα0) (hint _)
+    (mul_nonneg (by positivity) (delangeWeight_mul_exp_mul_nonneg hα0 T hT')) fun t ht ↦ ?_
   have ht₁ : T < t := by linarith [ht.1]
   have ht₂ : t ≤ T + 2 * h := by linarith [ht.2]
   have htT : |t - T| ≤ 2 * h := by rw [abs_le]; constructor <;> linarith
@@ -230,9 +234,8 @@ private theorem eventually_integral_le (hα : MonotoneOn α (Ioi 0))
     with T ⟨hT, hw⟩ hT2
   have hT' : T ∈ Ioi (0 : ℝ) := mem_Ioi.2 hT
   refine integral_mul_squaredSinc_sub_le hell hh (by linarith)
-    (fun t ht ↦ mul_nonneg (mul_nonneg (delangeWeight_nonneg (mem_Ioi.1 ht).le) (Real.exp_pos _).le)
-      (hα0 t ht)) hJM (hint _)
-    (by have := delangeWeight_pos (k := k) hT; have := hα0 T hT'; positivity) fun t ht ↦ ?_
+    (delangeWeight_mul_exp_mul_nonneg hα0) hJM (hint _)
+    (mul_nonneg (by positivity) (delangeWeight_mul_exp_mul_nonneg hα0 T hT')) fun t ht ↦ ?_
   have ht₁ : T - 2 * h < t := by linarith [ht.1]
   have ht₂ : t ≤ T := by linarith [ht.2]
   have htT : |t - T| ≤ 2 * h := by rw [abs_le]; constructor <;> linarith
@@ -261,7 +264,7 @@ private theorem exists_delangeWeight_mul_exp_mul_le (hα : MonotoneOn α (Ioi 0)
       delangeWeight k t * Real.exp (-a * t) * α t * squaredSinc 1 (t - T)) atTop (𝓝 C)) :
     ∃ M, ∀ t ∈ Ioi (0 : ℝ), delangeWeight k t * Real.exp (-a * t) * α t ≤ M := by
   -- With `λ = 1` and `h = 2`, the comparison factor is positive since `π > 1`.
-  set q : ℝ := Real.exp (-2) * Real.exp (-(2 * |a| * 2)) * (1 - 2 / (π * 1 * 2))
+  set q : ℝ := Real.exp (-2) * Real.exp (-(2 * |a| * 2)) * (1 - 2 / (π * 1 * 2)) with hq_def
   have hq : 0 < q := by
     have : 2 / (π * 1 * 2) < 1 := by
       rw [div_lt_one (by positivity)]
@@ -279,6 +282,7 @@ private theorem exists_delangeWeight_mul_exp_mul_le (hα : MonotoneOn α (Ioi 0)
   rcases le_or_gt T₁ t with htT | htT
   · refine le_max_of_le_left ((le_div_iff₀ hq).2 ?_)
     obtain ⟨h₁, h₂⟩ := hT₁ t htT
+    rw [hq_def]
     linarith
   · refine le_max_of_le_right ?_
     have hT₁0 : T₁ ∈ Ioi (0 : ℝ) := mem_Ioi.2 ((mem_Ioi.1 ht).trans htT)
