@@ -10,6 +10,7 @@ public import TauCeti.Numerics.Interval.Matrix
 
 import Mathlib.Analysis.Matrix.Normed
 import TauCeti.Analysis.Convex.KakutaniFixedPoint
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Numerics.Interval.MeanValue.Matrix
 import TauCeti.Topology.Instances.Matrix
 
@@ -133,9 +134,9 @@ theorem mem_intervalNewtonSet_iff_exists_mulVec_eq {f : (ι → ℝ) → ι → 
   have hMu := isUnit_iff_ne_zero.mpr (hJdet M hM)
   constructor
   · rintro rfl
-    rw [sub_sub_cancel, mulVec_mulVec, mul_nonsing_inv _ hMu, one_mulVec]
+    rw [sub_sub_cancel, mulVec_nonsing_inv_mulVec hMu]
   · intro h
-    rw [← h, mulVec_mulVec, nonsing_inv_mul _ hMu, one_mulVec, sub_sub_cancel]
+    rw [← h, nonsing_inv_mulVec_mulVec hMu, sub_sub_cancel]
 
 /-- **Monotonicity of the interval Newton set.** If `J i j ≤ J' i j` for all `i` and `j`, then
 `intervalNewtonSet f J x ⊆ intervalNewtonSet f J' x`. -/
@@ -210,8 +211,8 @@ theorem _root_.Convex.existsUnique_mem_eq_zero_of_intervalNewtonSet_subset {f : 
       (matrixBox_nonempty J) hL hfc hmvt
   -- At Kakutani's fixed point `M`, the left side of the equation is `-f x`, so `f (y M) = 0`.
   have hMy : M *ᵥ (y M - x) = -f x := by
-    simp only [y, sub_sub_cancel_left, mulVec_neg, mulVec_mulVec,
-      mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr (hJdet M hM)), one_mulVec]
+    simp only [y, sub_sub_cancel_left, mulVec_neg,
+      mulVec_nonsing_inv_mulVec (isUnit_iff_ne_zero.mpr (hJdet M hM))]
   rw [LinearMap.flip_apply, mulVecBilin_apply, hMy, eq_sub_iff_add_eq, neg_add_cancel] at h
   exact ⟨y M, ⟨hyK M hM, h.symm⟩, fun z ⟨hz, hz0⟩ ↦
     hK.injOn_of_forall_mem_matrixBox_det_ne_zero hf hJ hJdet hz (hyK M hM) (hz0.trans h)⟩

@@ -14,11 +14,13 @@ public import TauCeti.Numerics.Interval.MeanValue.Basic
 Let `f` be a real function on a box `X = X₁ × ⋯ × Xₙ`, and let `D i` be intervals enclosing the
 partial derivatives `∂ᵢf` on the box. With `m` the midpoint of the box, the mean-value form is the
 set `{f(m) + ∑ aᵢ (xᵢ - mᵢ) : a ∈ D, x ∈ X}`, which interval arithmetic computes exactly as
-`f(m) + ∑ Dᵢ · (Xᵢ - mᵢ)`. If `f` is differentiable at every point of the box, the form encloses
-the range of `f` on the box. When every `D i` has width at most `L'` times the largest width of
-the box, the width of the form exceeds that of the range by at most `2 n L' ‖w(X)‖²`; this bound
-needs no differentiability, because at a point where `f` is not differentiable the junk value
-`fderiv ℝ f x = 0` forces `0 ∈ D i`. The midpoint is written out as `((X i).fst + (X i).snd) / 2`.
+`f(m) + ∑ Dᵢ · (Xᵢ - mᵢ)`. If `f` has a derivative `A x` within the box at every point `x` of the
+box, and the values `A x (Pi.single i 1)` lie in `D i`, the form encloses the range of `f` on the
+box; when `f` is differentiable at every point of the box, `A x` can be `fderiv ℝ f x`. When every
+`D i` has width at most `L'` times the largest width of the box, the width of the form exceeds that
+of the range by at most `2 n L' ‖w(X)‖²`; this bound needs no differentiability, because at a point
+where `f` is not differentiable the junk value `fderiv ℝ f x = 0` forces `0 ∈ D i`. The midpoint is
+written out as `((X i).fst + (X i).snd) / 2`.
 
 ## Main definitions
 
@@ -27,7 +29,9 @@ needs no differentiability, because at a point where `f` is not differentiable t
 
 ## Main results
 
-* `TauCeti.image_subset_meanValueForm`: the mean-value form encloses the range.
+* `TauCeti.image_subset_meanValueForm`: if `f` has a derivative `A x` within the box at every point
+  `x` of the box, with `A x (Pi.single i 1) ∈ D i` for all `i`, then the mean-value form encloses
+  the range of `f` on the box.
 * `TauCeti.meanValueForm_excess_le`: the quadratic overestimation of the range.
 
 ## References
@@ -71,18 +75,18 @@ theorem apply_mid_mem_meanValueForm (f : (ι → ℝ) → ℝ) (X D : ι → Non
 
 variable [DecidableEq ι]
 
-/-- **The mean-value form encloses the range.** If `f` is differentiable at every point of the
-box `X` (for instance, differentiable on an open set containing it) and the partial derivatives
-`∂ᵢf` on the box lie in the intervals `D i`, then the values of `f` on the box lie in the
-mean-value form. -/
+/-- **The mean-value form encloses the range.** Let `f` have the derivative `A x` within the box `X`
+at every point `x` of the box, with `A x (Pi.single i 1) ∈ D i` for every such `x` and every `i`.
+Then the values of `f` on the box lie in the mean-value form. If `f` is differentiable at every
+point of the box, this applies with `A x = fderiv ℝ f x`, and the values `A x (Pi.single i 1)` are
+the partial derivatives `∂ᵢf(x)`. -/
 theorem image_subset_meanValueForm (f : (ι → ℝ) → ℝ) (X D : ι → NonemptyInterval ℝ)
-    (hf : ∀ x ∈ box X, DifferentiableAt ℝ f x)
-    (hD : ∀ x ∈ box X, ∀ i, fderiv ℝ f x (Pi.single i 1) ∈ D i) :
+    {A : (ι → ℝ) → (ι → ℝ) →L[ℝ] ℝ} (hf : ∀ x ∈ box X, HasFDerivWithinAt f (A x) (box X) x)
+    (hD : ∀ x ∈ box X, ∀ i, A x (Pi.single i 1) ∈ D i) :
     f '' box X ⊆ meanValueForm f X D := by
   rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul
-    (fun z hz ↦ (hf z hz).hasFDerivAt.hasFDerivWithinAt) hD hx (mid_mem_box X)
-  exact ⟨a, ha, x, hx, by linarith⟩
+  obtain ⟨a, ha, hfa⟩ := exists_mem_box_sub_eq_sum_mul hf hD hx (mid_mem_box X)
+  exact mem_meanValueForm.mpr ⟨a, ha, x, hx, by linarith⟩
 
 omit [DecidableEq ι] in
 /-- **Width of the mean-value form.** For every `g` in the box `D`, two values of the

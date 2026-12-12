@@ -13,15 +13,15 @@ public import Mathlib.Topology.Order.Compact
 # Boxes of intervals
 
 A family `X` of nonempty closed intervals in a preordered type `α` determines the box
-`TauCeti.box X`, the set of vectors whose coordinates lie in the corresponding intervals. Over a
-partial order, the box is the product of the intervals viewed as sets. In a linearly ordered field,
-and more generally in a partially ordered division semiring with `IsOrderedRing` and
-`MulPosReflectLT`, the vector of midpoints lies in the box. Over any index type, a box is compact in
-a preordered topological space in which closed intervals are compact, and convex in a preordered
-module with ordered addition and `PosSMulMono`, such as a linearly ordered field over itself. Over a
-finite index type and a densely linearly ordered topological space with the order topology and
-without least or greatest element, such as `ℝ` or `ℚ`, the interior of a box is the product of the
-open intervals between the endpoints.
+`TauCeti.box X`, the set of vectors whose coordinates lie in the corresponding intervals. It is the
+product of the closed intervals between the endpoints. In a linearly ordered field, and more
+generally in a partially ordered division semiring with `IsOrderedRing` and `MulPosReflectLT`, the
+vector of midpoints lies in the box. Over any index type, a box is compact in a preordered
+topological space in which closed intervals are compact, and convex in a preordered module with
+ordered addition and `PosSMulMono`, such as a linearly ordered field over itself. Over a finite
+index type and a densely linearly ordered topological space with the order topology and without
+least or greatest element, such as `ℝ` or `ℚ`, the interior of a box is the product of the open
+intervals between the endpoints.
 
 ## Main definitions
 
@@ -30,7 +30,7 @@ open intervals between the endpoints.
 ## Main results
 
 * `TauCeti.mem_box`: membership in a box is coordinatewise membership.
-* `TauCeti.box_def`: over a partial order, a box is the product of its component intervals.
+* `TauCeti.box_def`: a box is the product of the closed intervals between the endpoints.
 * `TauCeti.fst_mem_box`, `TauCeti.mid_mem_box`: the vector of lower endpoints lies in the box, and
   so does the vector of midpoints in a partially ordered division semiring with `IsOrderedRing` and
   `MulPosReflectLT`, such as a linearly ordered field.
@@ -56,12 +56,18 @@ variable {ι α : Type*} [Preorder α]
 
 /-- The Cartesian product of a family of nonempty intervals. -/
 def box (X : ι → NonemptyInterval α) : Set (ι → α) :=
-  Set.univ.pi fun i ↦ (X i : Set α)
+  Set.univ.pi fun i ↦ Set.Icc (X i).fst (X i).snd
+
+/-- A box is the product of the closed intervals between the endpoints of its component intervals.
+Over a partial order, `NonemptyInterval.coe_def` rewrites the set `(X i : Set α)` to
+`Set.Icc (X i).fst (X i).snd`. -/
+theorem box_def (X : ι → NonemptyInterval α) :
+    box X = Set.univ.pi fun i ↦ Set.Icc (X i).fst (X i).snd := (rfl)
 
 @[simp]
 theorem mem_box {X : ι → NonemptyInterval α} {x : ι → α} :
     x ∈ box X ↔ ∀ i, x i ∈ X i := by
-  simp only [box, Set.mem_univ_pi, Set.mem_Icc, NonemptyInterval.mem_def]
+  simp only [box_def, Set.mem_univ_pi, Set.mem_Icc, NonemptyInterval.mem_def]
 
 /-- The lower endpoints form a point of the box. -/
 theorem fst_mem_box (X : ι → NonemptyInterval α) :
@@ -71,19 +77,11 @@ theorem fst_mem_box (X : ι → NonemptyInterval α) :
 /-- Containment of the component intervals gives containment of the boxes. -/
 theorem box_mono {X Y : ι → NonemptyInterval α}
     (hXY : ∀ i, X i ≤ Y i) : box X ⊆ box Y := by
-  intro x hx
-  refine mem_box.mpr fun i ↦ NonemptyInterval.mem_def.mpr ?_
-  obtain ⟨hfst, hsnd⟩ := NonemptyInterval.le_def.mp (hXY i)
-  obtain ⟨h₁, h₂⟩ := NonemptyInterval.mem_def.mp (mem_box.mp hx i)
-  exact ⟨hfst.trans h₁, h₂.trans hsnd⟩
+  rw [box_def, box_def]
+  exact Set.pi_mono fun i _ ↦ Set.Icc_subset_Icc (NonemptyInterval.le_def.mp (hXY i)).1
+    (NonemptyInterval.le_def.mp (hXY i)).2
 
 end Preorder
-
-/-- A box is the product of its component intervals. -/
-theorem box_def {ι α : Type*} [PartialOrder α] (X : ι → NonemptyInterval α) :
-    box X = Set.univ.pi fun i ↦ (X i : Set α) := by
-  ext x
-  simp only [mem_box, Set.mem_univ_pi, SetLike.mem_coe]
 
 /-- In a partially ordered division semiring with `IsOrderedRing` and `MulPosReflectLT`, such as a
 linearly ordered field, the midpoint of a box lies in the box. -/
@@ -98,7 +96,7 @@ theorem mid_mem_box {ι α : Type*} [DivisionSemiring α] [PartialOrder α] [IsO
 compact. -/
 theorem isCompact_box {ι α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
     (X : ι → NonemptyInterval α) : IsCompact (box X) := by
-  rw [box]
+  rw [box_def]
   exact isCompact_univ_pi fun i ↦ isCompact_Icc
 
 /-- A box is convex in a preordered module `α` over a partially ordered semiring `𝕜`, with ordered
@@ -122,6 +120,6 @@ theorem interior_box {ι α : Type*} [Finite ι] [TopologicalSpace α] [LinearOr
     [OrderTopology α] [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α]
     (X : ι → NonemptyInterval α) :
     interior (box X) = Set.univ.pi fun i ↦ Set.Ioo (X i).fst (X i).snd := by
-  simp only [box_def, interior_pi_set Set.finite_univ, NonemptyInterval.coe_def, interior_Icc]
+  simp only [box_def, interior_pi_set Set.finite_univ, interior_Icc]
 
 end TauCeti
