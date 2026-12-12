@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.Matrix.PiRetract
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RepresentationTheory.Semisimple.Range
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # Multiplicity-free retracts of matrix representations
