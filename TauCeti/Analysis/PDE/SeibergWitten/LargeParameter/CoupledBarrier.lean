@@ -253,7 +253,11 @@ theorem laplacian_hermitianForm_sub_smul_kahlerForm_apply_self_le
   have hS : 0 ≤ r * ‖covariantDeriv b α x v - covariantDBar J b α x v‖ ^ 2 := by positivity
   simp only [χ] at hG hη hΨn ⊢
   rw [hΨn]
-  nlinarith [mul_le_mul_of_nonneg_left hη hv]
+  -- Multiplied by `|v|²`, the term `2 r |∇β|²` of `r Δ |β|²` cancels the bound `hG` on the
+  -- gradient term, and the forcing is absorbed by `hη`.
+  have hβ₂v := congrArg (· * ‖v‖ ^ 2) hβ₂
+  have hηv := mul_le_mul_of_nonneg_left hη hv
+  linarith [hG, hβ₂v, hηv, hS]
 
 /-! ### Taubes's lower bound on the Hermitian part of the curvature -/
 
@@ -367,6 +371,6 @@ theorem norm_smul_sub_hodgeStar_le_of_flatDirac_eq_zero
     have hrb : 0 ≤ r * ‖β y‖ ^ 2 := by positivity
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith [Real.mul_self_sqrt (zero_le_two : (0 : ℝ) ≤ 2)]
-  nlinarith
+  linarith [h, hβr]
 
 end TauCeti.SeibergWitten
