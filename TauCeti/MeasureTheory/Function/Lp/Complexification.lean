@@ -162,13 +162,12 @@ theorem complexificationEquiv_symm_apply (F : Lp ℂ p μ) :
 theorem coeFn_complexificationEquiv (z : WithLp 2 (Complexification (Lp ℝ p μ))) :
     complexificationEquiv p μ z =ᵐ[μ] fun x ↦ (z.ofLp.re x : ℂ) + Complex.I * z.ofLp.im x := by
   rw [complexificationEquiv_apply]
-  let L := RCLike.ofRealCLM (K := ℂ)
-  filter_upwards [Lp.coeFn_add (L.compLp z.ofLp.re) (Complex.I • L.compLp z.ofLp.im),
-    Lp.coeFn_smul Complex.I (L.compLp z.ofLp.im),
+  filter_upwards [Lp.coeFn_add ((RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.re)
+      (Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.im),
+    Lp.coeFn_smul Complex.I ((RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.im),
     (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp z.ofLp.re,
     (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp z.ofLp.im] with x h₁ h₂ h₃ h₄
-  dsimp only [L] at h₁ h₂
-  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄]
+  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, smul_eq_mul]
   simp
 
 /-- The real part of the image of `f + i g` under `MeasureTheory.Lp.complexificationEquiv`
