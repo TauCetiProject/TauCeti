@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InverseProblems.Tikhonov
+public import TauCeti.Analysis.InverseProblems.Tikhonov.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 
