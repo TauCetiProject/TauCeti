@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Existence
 import TauCeti.Algebra.Order.BigOperators.Sum.TotalVariation
-import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.Data.Finset.Update
 
 /-!
 # Dobrushin's uniqueness theorem
@@ -18,6 +18,11 @@ under the single-site kernels `κ {i} ω` and `κ {i} ω'`, over boundary condit
 only at `j`. Dobrushin's uniqueness theorem (`Specification.existsUnique_isGibbs_of_dobrushin`)
 says that a quasilocal specification on the full shift over a countable set of sites and a finite
 alphabet with `sup_i ∑_j c_{ij} < 1` has exactly one Gibbs probability measure.
+
+The finite-region kernels on the full shift are finite sums of point masses
+(`Specification.kernel_eq_sum_updateFinset`). Positive single-site kernels determine the
+specification (`Specification.eq_of_kernel_singleton_eq`, Georgii, Comment (3.2)); this also
+provides the uniqueness step for positive homogeneous Markov specifications.
 
 ## Main definitions
 
@@ -226,6 +231,46 @@ theorem dobrushinCoeff_le_one {κ : Finset I → X → Measure X}
 
 end Coefficient
 
+/-- **Uniqueness of the solution of the single-site equations.** Let `w` and `w'` be weights on
+the configurations `ι → S`, each of total mass `1`, such that for every site `i`,
+`w ζ = q i ζ * T i ζ` and `w' ζ = q i ζ * T' i ζ` with the same factor `q i ζ ≠ 0` and with
+`T i ζ`, `T' i ζ` independent of the coordinate `ζ i`. Then `w = w'`. -/
+theorem eq_of_forall_eq_mul_of_update_eq {ι S : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype S]
+    {w w' : (ι → S) → ℝ≥0∞} {q T T' : ι → (ι → S) → ℝ≥0∞} (hq₀ : ∀ i ζ, q i ζ ≠ 0)
+    (hT : ∀ i ζ s, T i (Function.update ζ i s) = T i ζ)
+    (hT' : ∀ i ζ s, T' i (Function.update ζ i s) = T' i ζ) (hw : ∀ i ζ, w ζ = q i ζ * T i ζ)
+    (hw' : ∀ i ζ, w' ζ = q i ζ * T' i ζ) (hs : ∑ ζ, w ζ = 1) (hs' : ∑ ζ, w' ζ = 1) :
+    w = w' := by
+  -- The zero set of a solution is invariant under changes of one coordinate, so it is empty.
+  have hne {v : (ι → S) → ℝ≥0∞} {U : ι → (ι → S) → ℝ≥0∞}
+      (hU : ∀ i ζ s, U i (Function.update ζ i s) = U i ζ) (hv : ∀ i ζ, v ζ = q i ζ * U i ζ)
+      (hsv : ∑ ζ, v ζ = 1) (ζ : ι → S) : v ζ ≠ 0 := by
+    obtain ⟨ζ₀, -, h₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsv ▸ one_ne_zero)
+    have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ζ ↦ v ζ = 0)
+      (fun ζ i s ↦ by simp only [hv i, mul_eq_zero, hq₀, false_or, hU]) ζ ζ₀
+    exact fun h ↦ h₀ (cast hc h)
+  have hwt {v : (ι → S) → ℝ≥0∞} (hsv : ∑ ζ, v ζ = 1) (ζ : ι → S) : v ζ ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.one_ne_top
+      (hsv ▸ Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ ζ))
+  have hq (i : ι) (ζ : ι → S) : q i ζ ≠ ∞ := fun h ↦ hwt hs ζ <| by
+    rw [hw i ζ, h, ENNReal.top_mul (right_ne_zero_of_mul (hw i ζ ▸ hne hT hw hs ζ))]
+  have hc := Function.apply_eq_apply_of_forall_update_eq (F := fun ζ ↦ w ζ / w' ζ) (fun ζ i s ↦ by
+    simp only [hw i, hw' i, ENNReal.mul_div_mul_left _ _ (hq₀ i _) (hq i _), hT, hT'])
+  obtain ⟨ζ₀⟩ : Nonempty (ι → S) := by
+    by_contra h
+    simp [not_nonempty_iff.1 h] at hs
+  have hmul (ζ : ι → S) : w ζ = w ζ₀ / w' ζ₀ * w' ζ := by
+    rw [← hc ζ ζ₀, ENNReal.div_mul_cancel (hne hT' hw' hs' ζ) (hwt hs' ζ)]
+  have h1 : w ζ₀ / w' ζ₀ = 1 := calc
+    w ζ₀ / w' ζ₀ = w ζ₀ / w' ζ₀ * ∑ ζ, w' ζ := by rw [hs', mul_one]
+    _ = ∑ ζ, w ζ := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun ζ _ ↦ (hmul ζ).symm
+    _ = 1 := hs
+  funext ζ
+  rw [hmul ζ, h1, one_mul]
+
 namespace Specification
 
 /-- The diagonal Dobrushin coefficient of any specification on a subshift is zero:
@@ -233,19 +278,8 @@ the kernel at `i` depends only on the boundary off `i`. -/
 @[simp]
 theorem dobrushinCoeff_self {X : Subshift Γ I S} (γ : Specification X) (i : I) :
     dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i i = 0 := by
-  refine le_antisymm (dobrushinCoeff_le fun ω ω' h A hA ↦ ?_) bot_le
-  have hC : MeasurableSet {x : X | x.val i ∈ A} :=
-    hA.preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
-  -- Name the event mass before rewriting the source σ-algebra of its measurability proof.
-  let F : X → ℝ≥0∞ := fun x ↦ γ.kernel {i} x {y | y.val i ∈ A}
-  have hm : Measurable[X.exterior ({i} : Finset I)] F :=
-    (γ.kernel {i}).measurable_coe hC
-  rw [Subshift.exterior_def, TauCeti.MeasureTheory.cylinderEvents_eq_comap_domRestrict,
-    MeasurableSpace.comap_comp] at hm
-  have heq := hm.factorsThrough (a := ω) (b := ω') (funext fun k ↦
-    h k (by simpa using k.property))
-  dsimp only [F] at heq
-  rw [heq]
+  refine le_antisymm (dobrushinCoeff_le fun ω ω' h A _ ↦ ?_) bot_le
+  rw [γ.kernel_eq_of_forall_notMem_eq {i} (fun k hk ↦ h k (by simpa using hk))]
   simp
 
 section SingleSite
@@ -253,58 +287,112 @@ section SingleSite
 variable [Countable I] [DiscreteMeasurableSpace S]
   (γ : Specification (⊤ : Subshift Γ I S))
 
+/-- **A kernel of a specification over a finite spin space.** The kernel `γ_Λ (· | ω)` is
+carried by the finitely many configurations that agree with `ω` off `Λ`. -/
+theorem kernel_eq_sum_updateFinset [DecidableEq I] [Fintype S]
+    (γ : Specification (⊤ : Subshift Γ I S)) (Λ : Finset I) (ω : (⊤ : Subshift Γ I S)) :
+    γ.kernel Λ ω = ∑ ζ : Λ → S,
+      γ.kernel Λ ω {⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩} •
+        Measure.dirac (⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ :
+          (⊤ : Subshift Γ I S)) := by
+  set x : (Λ → S) → (⊤ : Subshift Γ I S) :=
+    fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ with hx
+  set B : Set (⊤ : Subshift Γ I S) := {η | ∀ k ∉ Λ, η.val k = ω.val k}
+  have hB := measurableSet_exterior_setOf_forall_notMem_eq (X := (⊤ : Subshift Γ I S)) Λ ω.val
+  have hBx : B = ⋃ ζ, {x ζ} := by
+    ext η
+    simp only [B, mem_ofPred_eq, mem_iUnion, mem_singleton_iff]
+    refine ⟨fun h ↦ ⟨fun k ↦ η.val k, Subtype.ext (funext fun k ↦ ?_)⟩, ?_⟩
+    · by_cases hk : k ∈ Λ <;> simp [hx, hk, h k]
+    · rintro ⟨ζ, rfl⟩ k hk
+      simp [hx, hk]
+  have hinj : Function.Injective x := fun ζ ζ' h ↦ funext fun k ↦ by
+    simpa [hx] using congrFun (congrArg Subtype.val h) k
+  ext C hC
+  rw [sum_apply]
+  have hκB : γ.kernel Λ ω C = γ.kernel Λ ω (C ∩ B) := by
+    rw [γ.kernel_apply_inter _ hC hB]
+    simp
+  have hdisj : Pairwise (Function.onFun Disjoint fun ζ ↦ C ∩ {x ζ}) := fun ζ ζ' h ↦
+    Disjoint.mono inter_subset_right inter_subset_right
+      (disjoint_singleton.2 fun h' ↦ h (hinj h'))
+  rw [hκB, hBx, inter_iUnion, measure_iUnion hdisj fun ζ ↦ hC.inter (measurableSet_singleton _),
+    tsum_fintype]
+  refine Finset.sum_congr rfl fun ζ _ ↦ ?_
+  rw [smul_apply, Measure.dirac_apply' _ hC, smul_eq_mul]
+  -- The Dirac term still contains the explicit updateFinset configuration; name it `x ζ`.
+  change γ.kernel Λ ω (C ∩ {x ζ}) = γ.kernel Λ ω {x ζ} * C.indicator 1 (x ζ)
+  by_cases hζ : x ζ ∈ C
+  · simp [hζ]
+  · simp [hζ, inter_singleton_eq_empty.2 hζ]
+
+/-- **A positive specification is determined by its single-site kernels.** Over a finite spin
+space, two specifications on the full shift with the same single-site kernels, which give
+positive mass to every event `σ_i = s`, are equal (Georgii, Comment (3.2)). -/
+theorem eq_of_kernel_singleton_eq [Finite S] {γ γ' : Specification (⊤ : Subshift Γ I S)}
+    (h : ∀ i, γ.kernel {i} = γ'.kernel {i})
+    (hpos : ∀ i ω s, γ.kernel {i} ω {σ | σ.val i = s} ≠ 0) : γ = γ' := by
+  classical
+  have := Fintype.ofFinite S
+  ext1 Λ
+  ext1 ω
+  set x : (Λ → S) → (⊤ : Subshift Γ I S) :=
+    fun ζ ↦ ⟨Function.updateFinset ω.val Λ ζ, Subshift.mem_top _⟩ with hx
+  set B : Λ → (Λ → S) → Set (⊤ : Subshift Γ I S) :=
+    fun i ζ ↦ {σ | ∀ k ∉ ({i.val} : Finset I), σ.val k = (x ζ).val k}
+  have hB (i : Λ) (ζ : Λ → S) (s : S) : B i (Function.update ζ i s) = B i ζ := by
+    ext σ
+    refine forall₂_congr fun k hk ↦ ?_
+    have hki : k ≠ i.val := by simpa using hk
+    by_cases hkΛ : k ∈ Λ
+    · have : (⟨k, hkΛ⟩ : Λ) ≠ i := fun h ↦ hki (congrArg Subtype.val h)
+      simp [hx, hkΛ, Function.update_of_ne this]
+    · simp [hx, hkΛ]
+  have hsum (ν : Specification (⊤ : Subshift Γ I S)) : ∑ ζ, ν.kernel Λ ω {x ζ} = 1 := by
+    have := congrArg (· univ) (ν.kernel_eq_sum_updateFinset Λ ω)
+    simpa [sum_apply, smul_apply] using this.symm
+  have hw : (fun ζ ↦ γ.kernel Λ ω {x ζ}) = fun ζ ↦ γ'.kernel Λ ω {x ζ} := by
+    refine eq_of_forall_eq_mul_of_update_eq
+      (q := fun i ζ ↦ γ.kernel {i.val} (x ζ) {σ | σ.val i = (x ζ).val i})
+      (T := fun i ζ ↦ γ.kernel Λ ω (B i ζ)) (T' := fun i ζ ↦ γ'.kernel Λ ω (B i ζ))
+      (fun i ζ ↦ hpos _ _ _) (fun i ζ s ↦ by simp only [hB])
+      (fun i ζ s ↦ by simp only [hB]) (fun i ζ ↦ γ.kernel_apply_singleton_eq_mul i.property ω (x ζ))
+      (fun i ζ ↦ h i.val ▸ γ'.kernel_apply_singleton_eq_mul i.property ω (x ζ)) (hsum γ) (hsum γ')
+  rw [γ.kernel_eq_sum_updateFinset, γ'.kernel_eq_sum_updateFinset]
+  exact Finset.sum_congr rfl fun ζ _ ↦ by rw [congrFun hw ζ]
+
 /-- **The single-site kernel of a specification on the full shift.** The kernel `γ_{{i}} (· | ω)`
 is the law of the configuration obtained from `ω` by replacing its spin at `i` with a random spin
 `s`, of law `γ_{{i}} (σ_i = s | ω)`. -/
 theorem kernel_singleton_eq_sum [Fintype S] [DecidableEq I] (i : I) (ω : (⊤ : Subshift Γ I S)) :
     γ.kernel {i} ω = ∑ s : S, γ.kernel {i} ω {η | η.val i = s} •
       Measure.dirac (⟨Function.update ω.val i s, Subshift.mem_top _⟩ : (⊤ : Subshift Γ I S)) := by
-  -- The configurations that agree with `ω` off `i` form an exterior event of full mass.
-  set B : Set (⊤ : Subshift Γ I S) := {η | ∀ k, k ≠ i → η.val k = ω.val k}
-  have hB : MeasurableSet[(⊤ : Subshift Γ I S).exterior ((({i} : Finset I)) : Set I)] B := by
-    have hBeq : B = ⋂ k, {η : (⊤ : Subshift Γ I S) | k ≠ i → η.val k = ω.val k} := by
-      ext η; simp [B]
-    rw [hBeq]
-    refine MeasurableSet.iInter fun k ↦ ?_
-    by_cases hk : k = i
-    · simp [hk]
-    · have hset : {η : (⊤ : Subshift Γ I S) | k ≠ i → η.val k = ω.val k} =
-          (fun η : (⊤ : Subshift Γ I S) ↦ η.val k) ⁻¹' {ω.val k} := by
-        ext η; simp [hk]
-      rw [hset]
-      exact Subshift.measurable_apply_exterior (X := ⊤) (by simpa using hk)
-        (measurableSet_singleton (ω.val k))
-  have hκB {D : Set (⊤ : Subshift Γ I S)} (hD : MeasurableSet D) :
-      γ.kernel {i} ω (D ∩ B) = γ.kernel {i} ω D := by
-    rw [γ.kernel_apply_inter _ hD hB]
-    simp [Set.indicator_of_mem (show ω ∈ B from fun _ _ ↦ rfl)]
-  have hmeas (s : S) : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i = s} :=
-    (measurableSet_singleton s).preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
-  have hsing (s : S) : {η : (⊤ : Subshift Γ I S) | η.val i = s} ∩ B =
-      {⟨Function.update ω.val i s, Subshift.mem_top _⟩} := by
+  conv_lhs => rw [γ.kernel_eq_sum_updateFinset]
+  refine Fintype.sum_equiv (Equiv.funUnique ({i} : Finset I) S) _ _ fun ζ ↦ ?_
+  rw [Function.updateFinset_singleton]
+  have hζ : ζ ⟨i, Finset.mem_singleton_self i⟩ = ζ default :=
+    congrArg ζ (Subsingleton.elim _ _)
+  rw [hζ, Equiv.funUnique_apply]
+  congr 1
+  have hB := measurableSet_exterior_setOf_forall_notMem_eq (X := (⊤ : Subshift Γ I S)) {i} ω.val
+  have hC : MeasurableSet {η : (⊤ : Subshift Γ I S) | η.val i = ζ default} :=
+    (measurableSet_singleton _).preimage ((measurable_pi_apply i).comp measurable_subtypeVal)
+  have heq : {⟨Function.update ω.val i (ζ default), Subshift.mem_top _⟩} =
+      {η : (⊤ : Subshift Γ I S) | η.val i = ζ default} ∩
+        {η | ∀ k ∉ ({i} : Finset I), η.val k = ω.val k} := by
     ext η
-    simp only [mem_inter_iff, mem_ofPred_eq, mem_singleton_iff, B, Subtype.ext_iff]
+    simp only [mem_singleton_iff, mem_inter_iff, mem_ofPred_eq, Finset.mem_singleton]
     constructor
-    · rintro ⟨hs, hη⟩
+    · rintro rfl
+      exact ⟨Function.update_self .., fun k hk ↦ Function.update_of_ne hk _ _⟩
+    · rintro ⟨hi, hη⟩
+      apply Subtype.ext
       funext k
       by_cases hk : k = i
-      · subst hk; simp [hs]
+      · subst hk; simpa using hi
       · simp [hk, hη k hk]
-    · rintro h
-      exact ⟨by simp [h], fun k hk ↦ by simp [h, hk]⟩
-  ext C hC
-  rw [sum_apply]
-  have hC' : C = ⋃ s : S, C ∩ {η | η.val i = s} := by ext η; simp
-  have hdisj : Pairwise (Function.onFun Disjoint
-      fun s : S ↦ C ∩ {η : (⊤ : Subshift Γ I S) | η.val i = s}) :=
-    fun s t hst ↦ Disjoint.mono inter_subset_right inter_subset_right
-      (Set.disjoint_left.2 fun η (h₁ : η.val i = s) (h₂ : η.val i = t) ↦ hst (h₁.symm.trans h₂))
-  conv_lhs => rw [hC', measure_iUnion hdisj (fun s ↦ hC.inter (hmeas s)), tsum_fintype]
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [smul_apply, Measure.dirac_apply' _ hC, smul_eq_mul, ← hκB (hC.inter (hmeas s)),
-    inter_assoc, hsing, ← hκB (hmeas s), hsing]
-  by_cases hs : (⟨Function.update ω.val i s, Subshift.mem_top _⟩ : (⊤ : Subshift Γ I S)) ∈ C <;>
-    simp [hs]
+  rw [heq, γ.kernel_apply_inter _ hC hB]
+  simp
 
 /-- The masses of the events `σ_i = s` under the single-site kernel at `i` add up to `1`. -/
 theorem sum_kernel_singleton_apply_eq_one [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S)) :
