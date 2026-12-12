@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.RealClosed.Sign
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Defs
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Analysis.Polynomial.CauchyIndex
 
 /-! # The Cauchy index of a quotient of polynomials
 
@@ -33,6 +34,13 @@ Jumps and indices are unchanged when the polynomials and the points are mapped t
 monotone ring homomorphism. The inversion formula and Euclidean recurrence, including endpoint
 roots, are in `TauCeti.Algebra.Polynomial.Sturm.CauchyIndex.Inversion`.
 
+Over an ordered field, the jump is Mathlib's `RatFunc.jump` of `q / p` and the index on an open
+interval `Ioo a b` is Mathlib's `RatFunc.cauchyIndex (q / p) a b`
+(`Polynomial.cauchyJump_eq_jump_div`, `Polynomial.cauchyIndex_Ioo_eq_cauchyIndex_div`). The
+definitions here keep the pair `(p, q)` rather than the rational function, so that they apply over
+commutative rings that need not be fields, and on arbitrary sets, including the whole line and
+intervals containing their endpoints.
+
 ## Main declarations
 
 * `Polynomial.cauchyJump`: the jump of `q / p` at a point.
@@ -47,6 +55,8 @@ roots, are in `TauCeti.Algebra.Polynomial.Sturm.CauchyIndex.Inversion`.
 * `Polynomial.cauchyIndex_derivative`: the index of `p' / p` counts distinct roots.
 * `Polynomial.cauchyIndex_derivative_mul_univ`: the whole-line index of `p' * q / p` is
   `tarskiQuery p q`.
+* `Polynomial.cauchyJump_eq_jump_div`, `Polynomial.cauchyIndex_Ioo_eq_cauchyIndex_div`: over an
+  ordered field, agreement with Mathlib's `RatFunc.jump` and `RatFunc.cauchyIndex`.
 
 ## References
 
@@ -66,25 +76,21 @@ section Definitions
 variable {R : Type*} [CommRing R] [LinearOrder R]
 
 /-- The jump of `q / p` at `a`. It is the right-hand sign of `p * q` at `a` when `a` is a pole
-of `q / p` of odd order, and zero otherwise. -/
+of `q / p` of odd order, and zero otherwise. The order of the pole is the truncated difference of
+root multiplicities, which vanishes where `q / p` has no pole, as in `RatFunc.jump_div`. -/
 noncomputable def cauchyJump (p q : R[X]) (a : R) : ℤ :=
-  if q.rootMultiplicity a < p.rootMultiplicity a ∧
-      Odd (p.rootMultiplicity a - q.rootMultiplicity a) then
-    ((p * q).derivSignRight a : ℤ)
+  if Odd (p.rootMultiplicity a - q.rootMultiplicity a) then ((p * q).derivSignRight a : ℤ)
   else 0
 
 theorem cauchyJump_def (p q : R[X]) (a : R) :
     cauchyJump p q a =
-      if q.rootMultiplicity a < p.rootMultiplicity a ∧
-          Odd (p.rootMultiplicity a - q.rootMultiplicity a) then
-        ((p * q).derivSignRight a : ℤ)
+      if Odd (p.rootMultiplicity a - q.rootMultiplicity a) then ((p * q).derivSignRight a : ℤ)
       else 0 := (rfl)
 
 /-- The jump vanishes where `q / p` has no pole. -/
 theorem cauchyJump_of_rootMultiplicity_le {p q : R[X]} {a : R}
     (h : p.rootMultiplicity a ≤ q.rootMultiplicity a) : cauchyJump p q a = 0 := by
-  simp only [cauchyJump_def, ite_eq_right_iff]
-  exact fun h' => absurd h'.1 (not_lt.mpr h)
+  simp [cauchyJump_def, Nat.sub_eq_zero_of_le h]
 
 /-- The jump vanishes away from the roots of `p`. -/
 theorem cauchyJump_of_eval_ne_zero {p : R[X]} (q : R[X]) {a : R} (ha : p.eval a ≠ 0) :
@@ -255,11 +261,11 @@ theorem cauchyJump_eq_one_iff {p q : R[X]} {a : R} :
     have hodd : Odd (m - n) ↔ Odd (m + n) := (Nat.odd_sub hnm.le).trans Nat.odd_add.symm
     rcases Nat.even_or_odd (m + n) with he | ho
     · simp only [hnm, hodd, Nat.not_odd_iff_even.mpr he, he.neg_one_pow, one_mul, true_and,
-        and_false, ite_false]
+        ite_false]
       cases s <;> decide
-    · simp only [hnm, hodd, ho, ho.neg_one_pow, true_and, and_self, ite_true]
+    · simp only [hnm, hodd, ho, ho.neg_one_pow, true_and, ite_true]
       cases s <;> decide
-  · simp [hnm]
+  · simp [hnm, Nat.sub_eq_zero_of_le (not_lt.mp hnm)]
 
 /-- The jump of `q / p` at `a` is `-1` exactly when `a` is a pole of `q / p` across which its
 sign, which is the sign of `p * q`, changes from positive on the left to negative on the
@@ -389,10 +395,9 @@ theorem two_mul_cauchyJump_add_cauchyJump (p q : R[X]) (a : R) :
     · simp [h, he.neg_one_pow, Nat.not_odd_iff_even.mpr he]
     · simp [h, ho.neg_one_pow, ho]
       ring
-  rcases lt_trichotomy n m with h | rfl | h
-  · simpa [h, not_lt_of_gt h] using key _ ((Nat.odd_sub h.le).trans Nat.odd_add.symm)
-  · simp [← two_mul, pow_mul]
-  · simpa [h, not_lt_of_gt h] using key _ ((Nat.odd_sub h.le).trans Nat.odd_add'.symm)
+  rcases le_total n m with h | h
+  · simpa [Nat.sub_eq_zero_of_le h] using key _ ((Nat.odd_sub h).trans Nat.odd_add.symm)
+  · simpa [Nat.sub_eq_zero_of_le h] using key _ ((Nat.odd_sub h).trans Nat.odd_add'.symm)
 
 /-- At a root of a nonzero `p`, the jump of `p' * q / p` is the sign of `q`. -/
 theorem cauchyJump_derivative_mul {p : R[X]} (hp : p ≠ 0) (q : R[X]) {a : R}
@@ -413,12 +418,11 @@ theorem cauchyJump_derivative_mul {p : R[X]} (hp : p ≠ 0) (q : R[X]) {a : R}
     omega
   have hq0 : q ≠ 0 := fun h => hq (by simp [h])
   -- `a` is a simple pole of `p' * q / p`.
-  have hpole : p.rootMultiplicity a - 1 < p.rootMultiplicity a ∧
-      Odd (p.rootMultiplicity a - (p.rootMultiplicity a - 1)) :=
-    ⟨Nat.sub_lt hm one_pos, by rw [Nat.sub_sub_self hm]; exact odd_one⟩
+  have hpole : Odd (p.rootMultiplicity a - (p.rootMultiplicity a - 1)) := by
+    rw [Nat.sub_sub_self hm]; exact odd_one
   rw [cauchyJump_def, rootMultiplicity_mul (mul_ne_zero hd hq0),
     derivative_rootMultiplicity_of_root ha, rootMultiplicity_eq_zero hq, add_zero]
-  simp only [hpole, and_self, ite_true]
+  simp only [hpole, ite_true]
   rw [derivSignRight_eq_signRight, ← mul_assoc, mul_comm p (derivative p), signRight_mul,
     signRight_derivative_mul hp ha, one_mul, signRight_of_eval_ne_zero hq]
 
@@ -461,5 +465,24 @@ theorem cauchyIndex_mod (p q : R[X]) (s : Set R) : cauchyIndex p (q % p) s = cau
   simp only [cauchyIndex_def, cauchyJump_mod]
 
 end Field
+
+section RatFunc
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- Over an ordered field, the jump of `q / p` is Mathlib's jump `RatFunc.jump` of the rational
+function `q / p`. -/
+theorem cauchyJump_eq_jump_div (p q : K[X]) (a : K) :
+    cauchyJump p q a = RatFunc.jump (q.toRatFunc / p.toRatFunc) a := by
+  rw [cauchyJump_def, RatFunc.jump_div, derivSignRight_eq_signRight]
+
+/-- Over an ordered field, the index of `q / p` on an open interval is Mathlib's Cauchy index
+`RatFunc.cauchyIndex` of the rational function `q / p`. -/
+theorem cauchyIndex_Ioo_eq_cauchyIndex_div (p q : K[X]) (a b : K) :
+    cauchyIndex p q (Ioo a b) = RatFunc.cauchyIndex (q.toRatFunc / p.toRatFunc) a b := by
+  rw [cauchyIndex_eq_sum, RatFunc.cauchyIndex_div]
+  simp only [cauchyJump_eq_jump_div]
+
+end RatFunc
 
 end Polynomial
