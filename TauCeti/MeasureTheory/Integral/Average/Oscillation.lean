@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -48,6 +49,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
   average is at most twice its mean oscillation about any constant.
 * `TauCeti.eLpNorm_sub_setAverage_le`: the same factor-`2` comparison for the `Lᵖ` deviation on a
   set of finite measure, `1 ≤ p ≤ ∞`.
+* `TauCeti.eLpNorm_top_sub_setAverage_le_of_ae_dist_le`: if `f` varies by at most `K` almost
+  everywhere on `Ω`, then `‖f - f_s‖_{L^∞(Ω)} ≤ K` for every `s ⊆ Ω` of positive finite measure.
 * `TauCeti.setLAverage_enorm_sub_const_eq_top`, `TauCeti.setLAverage_enorm_add_const_sub` and
   `TauCeti.setLAverage_enorm_add_sub_le`: the mean oscillation is infinite off integrability on a
   set of finite measure, ignores constants and is subadditive.
@@ -166,6 +169,29 @@ theorem eLpNorm_sub_setAverage_le (hs : μ s ≠ ∞) {p : ℝ≥0∞} (hp : 1 �
         gcongr
         exact enorm_setAverage_le hp
     _ = 2 * N := by rw [mul_comm _ N, mul_assoc, hcancel, mul_one, two_mul]
+
+/-- **From oscillation to the `L^∞` deviation from a mean.** If `f` varies by at most `K` almost
+everywhere on `Ω`, then it deviates from its average over any set `s ⊆ Ω` of positive finite
+measure by at most `K`, almost everywhere on `Ω`: `‖f - f_s‖_{L^∞(Ω)} ≤ K`. -/
+theorem eLpNorm_top_sub_setAverage_le_of_ae_dist_le {Ω : Set X} {K : ℝ}
+    (hK : ∀ᵐ x ∂μ.restrict Ω, ∀ᵐ y ∂μ.restrict Ω, dist (f x) (f y) ≤ K)
+    (hf : AEStronglyMeasurable f (μ.restrict Ω)) (hsΩ : s ⊆ Ω) (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) :
+    eLpNorm (fun x ↦ f x - ⨍ y in s, f y ∂μ) ∞ (μ.restrict Ω) ≤ ENNReal.ofReal K := by
+  -- Some value `f x₀` is within `K` of `f` almost everywhere on `s`, so `f` is integrable there.
+  have : (ae (μ.restrict Ω)).NeBot :=
+    ae_restrict_neBot.2 fun h ↦ hs0 (measure_mono_null hsΩ h)
+  obtain ⟨x₀, hx₀⟩ := hK.exists
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hs
+  have hfs : IntegrableOn f s μ :=
+    Integrable.of_bound (hf.mono_measure (Measure.restrict_mono hsΩ le_rfl)) (‖f x₀‖ + K)
+      ((ae_restrict_of_ae_restrict_of_subset hsΩ hx₀).mono fun y hy ↦
+        norm_le_of_mem_closedBall (Metric.mem_closedBall'.2 hy))
+  refine (eLpNorm_exponent_top (hf.sub aestronglyMeasurable_const)).trans_le
+    (eLpNormEssSup_le_of_ae_bound (hK.mono fun x hx ↦ ?_))
+  rw [Pi.sub_apply, ← dist_eq_norm, dist_comm, ← Metric.mem_closedBall]
+  exact (convex_closedBall _ _).set_average_mem Metric.isClosed_closedBall hs0 hs
+    ((ae_restrict_of_ae_restrict_of_subset hsΩ hx).mono fun y hy ↦
+      Metric.mem_closedBall'.2 hy) hfs
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- On a set of finite measure, the average of `‖f - b‖ₑ` is infinite for an `f` that is a.e.

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Convex
-import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.Topology.Connected.Oscillation
 
 /-!
@@ -41,7 +41,8 @@ them is in `TauCeti.Analysis.Sobolev.LipschitzDomain.Oscillation`.
 Both inequalities pass from a pointwise oscillation bound to the `L^∞` deviation from a mean by
 the same averaging step: if `ū` varies by at most `K` on `Ω`, then the mean over `S` lies within
 `K` of every value of `ū` on `Ω`
-(`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_dist_preciseRepresentative_le`). On a bounded
+(`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_dist_preciseRepresentative_le`, the Sobolev case
+of `TauCeti.eLpNorm_top_sub_setAverage_le_of_ae_dist_le`). On a bounded
 convex domain `ū` is `‖∇u‖_∞`-Lipschitz, so the same step gives the constant `diam Ω`
 (`TauCeti.W1p.eLpNorm_top_value_sub_setAverage_le_of_convex`), which cannot be improved: for
 `u(x) = x` on `(0, 1)` and `S` a short interval at `0`, the deviation from the mean over `S`
@@ -74,27 +75,13 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_of_dist_preciseRepresentative_le (u 
     {S : Set E} (hS : S ⊆ Ω) (hS0 : μ S ≠ 0) (hSfin : μ S ≠ ∞) :
     eLpNorm (fun x ↦ W1p.value u x - ⨍ y in S, W1p.value u y ∂μ) ∞ (μ.restrict Ω) ≤
       ENNReal.ofReal K := by
-  set ū := preciseRepresentative μ (W1p.value u)
-  have hae : W1p.value u =ᵐ[μ.restrict S] ū :=
-    ae_restrict_of_ae_restrict_of_subset hS (W1p.ae_eq_preciseRepresentative u)
-  -- The mean over `S` is the mean of `ū`, which lies within `K` of each value of `ū` on `Ω`.
-  have hint : IntegrableOn ū S μ := by
-    have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSfin
-    exact (((Lp.memLp (W1p.value u)).mono_measure (Measure.restrict_mono hS le_rfl)).integrable
-      Fact.out).congr hae
-  have havg : ⨍ y in S, W1p.value u y ∂μ = ⨍ y in S, ū y ∂μ := by
-    rw [setAverage_eq, setAverage_eq, integral_congr_ae hae]
-  have hbound : ∀ᵐ x ∂μ.restrict Ω, ‖W1p.value u x - ⨍ y in S, W1p.value u y ∂μ‖ ≤ K := by
-    filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
-      with x hx hxΩ
-    rw [hx, havg, ← dist_eq_norm, dist_comm, ← mem_closedBall]
-    exact (convex_closedBall _ _).set_average_mem isClosed_closedBall hS0 hSfin
-      ((ae_restrict_of_ae_restrict_of_subset hS (ae_restrict_mem Ω.isOpen.measurableSet)).mono
-        fun y hy ↦ hK y hy x hxΩ) hint
-  have hm : AEStronglyMeasurable (fun x ↦ W1p.value u x - ⨍ y in S, W1p.value u y ∂μ)
-      (μ.restrict Ω) := (Lp.aestronglyMeasurable _).sub aestronglyMeasurable_const
-  rw [eLpNorm_exponent_top hm]
-  exact eLpNormEssSup_le_of_ae_bound hbound
+  refine eLpNorm_top_sub_setAverage_le_of_ae_dist_le ?_ (Lp.aestronglyMeasurable _) hS hS0 hSfin
+  filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
+    with x hx hxΩ
+  filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
+    with y hy hyΩ
+  rw [hx, hy]
+  exact hK x hxΩ y hyΩ
 
 /-- **Oscillation along chart chains.** Suppose that any two points of the preconnected open set
 `Ω` at distance less than `δ` are joined in `Ω` by three segments of total length at most `C` times
