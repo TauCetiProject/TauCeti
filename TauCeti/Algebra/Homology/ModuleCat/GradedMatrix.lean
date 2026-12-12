@@ -584,6 +584,7 @@ private def restrictionIso :
     rw [restrictionXIso_hom_basis, gradedMatrixComplex_d_basis, map_sum, hb,
       ← (degreeEquiv ind j).sum_comp]
     simp_rw [map_smul, restrictionXIso_hom_basis]
+    -- `degreeEquiv` keeps the underlying generator, so the two sums agree term by term.
     rfl
 
 include hb in
@@ -614,7 +615,8 @@ generators of degrees `-ind i ≤ 0`, and `C` a chain complex indexed by `ℕ` w
 `n` has a basis indexed by the generators of index `n`, on which the differential is given by the
 rows of `D`. Then the complex of `D` is `C` extended along `n ↦ -n`. The isomorphism matches the
 generators with the basis vectors
-(`TauCeti.extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis`). -/
+(`TauCeti.extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis`,
+`TauCeti.gradedMatrixComplexIsoExtendOfBasis_inv_f_extendXIso_inv_basis`). -/
 def gradedMatrixComplexIsoExtendOfBasis :
     gradedMatrixComplex (fun i ↦ -(ind i : ℤ)) D hD hDD ≅ C.extend ComplexShape.embeddingDownNat :=
   haveI := isIso_toExtend ind D hD hDD b hb
@@ -636,6 +638,19 @@ theorem extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis {n : ℕ}
     ModuleCat.hom_comp, LinearMap.comp_apply, Iso.inv_hom_id_apply,
     HomologicalComplex.Hom.isoOfComponents_hom_f]
   exact restrictionXIso_hom_basis ind D hD hDD b n i
+
+/-- The inverse of `gradedMatrixComplexIsoExtendOfBasis` sends the basis vector of `C` in degree `n`
+with index `i` to the generator `i`, in degree `j = -n`. -/
+@[simp]
+theorem gradedMatrixComplexIsoExtendOfBasis_inv_f_extendXIso_inv_basis {n : ℕ} {j : ℤ}
+    (hj : ComplexShape.embeddingDownNat.f n = j) (i : {i // -(ind i : ℤ) = j}) :
+    ((gradedMatrixComplexIsoExtendOfBasis ind D hD hDD b hb).inv.f j).hom
+        ((C.extendXIso ComplexShape.embeddingDownNat hj).inv.hom
+          (b n ⟨i, by simpa [← hj] using i.property⟩)) =
+      gradedMatrixComplexBasis _ D hD hDD j i := by
+  rw [← extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis ind D hD hDD b hb hj i,
+    Iso.hom_inv_id_apply, ← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.hom_inv_id,
+    HomologicalComplex.id_f, ModuleCat.id_apply]
 
 end ExtendOfBasis
 
