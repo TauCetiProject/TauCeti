@@ -33,9 +33,9 @@ the simple representations of the split group `SL₂` by their highest weights: 
 weights of `SL₂` are the natural numbers. Every endomorphism of a simple representation is a
 scalar, without assuming `k` algebraically closed (`exists_eq_smul_id_of_isSimpleOrder`), so the
 simple representations are absolutely simple. With the dimension of the socle it gives Steinberg's
-formula `dim L = ∏ⱼ (dⱼ + 1)` in characteristic `p`, a product over the base-`p` digits of `d`
-(`exists_finrank_eq_prod_digits_of_isSimpleOrder`), and in characteristic zero it identifies every
-simple representation with the binary forms of some degree
+formula `dim L = ∏ⱼ (dⱼ + 1)` in characteristic `p`, a product over the base-`p` digits of some
+`d` (`exists_finrank_eq_prod_digits_of_isSimpleOrder`), and in characteristic zero it identifies
+every simple representation with the binary forms of some degree
 (`exists_hom_binaryForms_bijective_of_isSimpleOrder_of_charZero`).
 
 ## The argument
@@ -155,7 +155,7 @@ theorem exists_hom_polynomial_ne_zero [FiniteDimensional k L] [Nontrivial L] :
   refine ⟨p, fun hp ↦ hφ₀ (LinearMap.ext fun m ↦ ?_)⟩
   -- The value of `φ` at `m` is the value at the identity of the function `F m`.
   have hm : F m = 0 := by
-    rw [← Comodule.Hom.apply_codRestrictOfInjective_apply F (columnOrbitHom k 2 0)
+    rw [← Comodule.Hom.codRestrictOfInjective_comp_apply F (columnOrbitHom k 2 0)
       columnOrbitHom_two_zero_injective _ m]
     exact (congrArg (columnOrbitHom k 2 0) (DFunLike.congr_fun hp m)).trans (map_zero _)
   rw [LinearMap.zero_apply, ← Comodule.counit_matrixCoefficient (C := coordinateHopfAlgebra k 2),
@@ -207,7 +207,7 @@ theorem exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder :
   let t := (binaryFormsSocle k d).subtype.codRestrictOfInjective p hp hmem
   -- The factorization is injective, because its composite with `p` is the inclusion.
   have ht : t ≠ 0 := Comodule.Hom.ne_zero_of_injective <| .of_comp (f := p) <| by
-    rw [← Comodule.Hom.coe_comp, Comodule.Hom.comp_codRestrictOfInjective]
+    rw [← Comodule.Hom.coe_comp, Comodule.Hom.codRestrictOfInjective_comp]
     exact Subcomodule.subtype_injective _
   exact ⟨d, t.inverse (Comodule.Hom.bijective_of_ne_zero ht), Comodule.Hom.inverse_bijective _ _⟩
 
@@ -338,9 +338,9 @@ theorem exists_finrank_eq_card_filter_choose_ne_zero_of_isSimpleOrder [Decidable
   (exists_finrank_eq_finrank_binaryFormsSocle_of_isSimpleOrder (k := k) (L := L)).imp fun _ h ↦
     h.trans finrank_binaryFormsSocle
 
-/-- **Steinberg's dimension formula for `SL₂`.** In characteristic `p`, the dimension of a simple
-representation of `SL₂` is `∏ⱼ (dⱼ + 1)`, the product over the base-`p` digits `dⱼ` of its highest
-weight `d`. -/
+/-- **Steinberg's dimension formula for `SL₂`.** In characteristic `p`, a simple representation
+of `SL₂` has dimension `∏ⱼ (dⱼ + 1)`, the product over the base-`p` digits `dⱼ` of some natural
+number `d` (the degree `d` with `L ≅ L(d)`, which the statement does not record). -/
 theorem exists_finrank_eq_prod_digits_of_isSimpleOrder (p : ℕ) [Fact p.Prime] [CharP k p] :
     ∃ d : ℕ, Module.finrank k L = ((p.digits d).map (· + 1)).prod :=
   (exists_finrank_eq_finrank_binaryFormsSocle_of_isSimpleOrder (k := k) (L := L)).imp fun _ h ↦

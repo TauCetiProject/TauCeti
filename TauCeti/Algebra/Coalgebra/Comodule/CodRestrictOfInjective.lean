@@ -20,8 +20,8 @@ which is what transfers the compatibility with the coactions from `f` to its fac
 ## Main declarations
 
 * `TauCeti.Comodule.Hom.codRestrictOfInjective`: the factorization of `f` through `i`.
-* `TauCeti.Comodule.Hom.apply_codRestrictOfInjective_apply` and
-  `TauCeti.Comodule.Hom.comp_codRestrictOfInjective`: composing the factorization with `i`
+* `TauCeti.Comodule.Hom.codRestrictOfInjective_comp_apply` and
+  `TauCeti.Comodule.Hom.codRestrictOfInjective_comp`: composing the factorization with `i`
   recovers `f`.
 -/
 
@@ -54,16 +54,16 @@ noncomputable def codRestrictOfInjective (f : Hom R C M N) (i : Hom R C P N)
 
 /-- Applying `i` to the factorization of `f` through `i` recovers `f`. -/
 @[simp]
-theorem apply_codRestrictOfInjective_apply (f : Hom R C M N) (i : Hom R C P N)
+theorem codRestrictOfInjective_comp_apply (f : Hom R C M N) (i : Hom R C P N)
     (hi : Function.Injective i) (hf : ∀ m, f m ∈ LinearMap.range i.toLinearMap) (m : M) :
     i (f.codRestrictOfInjective i hi hf m) = f m :=
   LinearMap.codRestrictOfInjective_comp_apply ..
 
 /-- Composing `i` with the factorization of `f` through `i` recovers `f`. -/
 @[simp]
-theorem comp_codRestrictOfInjective (f : Hom R C M N) (i : Hom R C P N)
+theorem codRestrictOfInjective_comp (f : Hom R C M N) (i : Hom R C P N)
     (hi : Function.Injective i) (hf : ∀ m, f m ∈ LinearMap.range i.toLinearMap) :
     i.comp (f.codRestrictOfInjective i hi hf) = f :=
-  ext fun m ↦ apply_codRestrictOfInjective_apply f i hi hf m
+  ext fun m ↦ codRestrictOfInjective_comp_apply f i hi hf m
 
 end TauCeti.Comodule.Hom
