@@ -43,6 +43,8 @@ level, a level of a standard shape.
 
 * `TauCeti.mem_principalUnitaryLevel_iff`: `g ∈ K(N)` exactly when `g` is the image of a matrix
   `h ∈ GL_n(Ô)` with `h ≡ 1 mod NÔ` entrywise.
+* `TauCeti.coe_mem_principalLevel_iff_mem_principalUnitaryLevel`: `g ∈ K(N)` exactly when `g`
+  lies in the principal level of `N` in `GL_n(𝔸_f)`.
 * `TauCeti.finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_iff_forall_valued_le`: membership
   in `K(N)` is integrality together with the entrywise valuation bounds at the prime powers
   dividing `N`.
@@ -101,6 +103,14 @@ theorem principalUnitaryLevel_def (N : Ideal (𝓞 E)) :
           (Ideal.Quotient.mk (FiniteAdeleRing.completedIdeal E N))).ker.map
         (FiniteAdeleRing.integralGL E ι)).subgroupOf (finiteAdelicUnitaryGroup E ι) :=
   (rfl)
+
+/-- `g ∈ G_f` lies in the principal level `K(N)` exactly when it lies in the principal level
+`FiniteAdeleRing.principalLevel E ι N` of `N` in `GL_n(𝔸_f)`. -/
+@[simp]
+theorem coe_mem_principalLevel_iff_mem_principalUnitaryLevel {N : Ideal (𝓞 E)}
+    {g : finiteAdelicUnitaryGroup E ι} :
+    (g : GL ι 𝔸ᶠ[E]) ∈ FiniteAdeleRing.principalLevel E ι N ↔ g ∈ principalUnitaryLevel E ι N := by
+  rw [principalUnitaryLevel_def, Subgroup.mem_subgroupOf, FiniteAdeleRing.principalLevel_eq_map_ker]
 
 /-- `g ∈ G_f` lies in the principal level `K(N)` exactly when it is the image of a matrix
 `h ∈ GL_n(Ô)` congruent to `1` modulo `NÔ` entrywise. -/

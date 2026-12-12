@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 
 /-!
-# Bilinear and alternating morphisms of monoid objects
+# Bilinear, alternating and skew-symmetric morphisms of monoid and group objects
 
 Let `C` be a cartesian monoidal category and `A`, `B`, `M` monoid objects of `C`. For every object
 `T`, the morphisms `T ⟶ A` (the `T`-valued points of `A`) form a monoid under the pointwise
@@ -16,34 +16,41 @@ product (Mathlib's `CategoryTheory.Hom.monoid`, scoped in `CategoryTheory.MonObj
 `e : A ⊗ B ⟶ M` is *bilinear* (`TauCeti.CategoryTheory.IsBilinear`) if, for every `T`, the pairing
 `(a, b) ↦ lift a b ≫ e` of `T`-valued points is multiplicative in each variable, and a morphism
 `e : A ⊗ A ⟶ M` is *alternating* (`TauCeti.CategoryTheory.IsAlternating`) if `lift a a ≫ e = 1`
-for every point `a`. For group schemes over a base `S`, that is `C = Over S`, these are the
-bilinear and alternating pairings of group schemes, such as the Weil pairing
-`E[N] ×_S E[N] ⟶ μ_N`.
+for every point `a`. When `M` is a group object, `e : A ⊗ A ⟶ M` is *skew-symmetric*
+(`TauCeti.CategoryTheory.IsSkewSymmetric`) if `lift b a ≫ e = (lift a b ≫ e)⁻¹` for all points
+`a`, `b`; a bilinear alternating morphism is skew-symmetric. For group schemes over a base `S`,
+that is `C = Over S`, these are the bilinear, alternating and skew-symmetric pairings of group
+schemes, such as the Weil pairing `E[N] ×_S E[N] ⟶ μ_N`.
 
-Both conditions are stated on points, so they are preserved by every monoidal functor between
+These conditions are stated on points, so they are preserved by every monoidal functor between
 cartesian monoidal categories, which preserves points, products and the pointwise product. For a
 faithful functor they are also reflected, so the bijection between morphisms `A ⊗ B ⟶ M` and
 `F.obj A ⊗ F.obj B ⟶ F.obj M` given by a fully faithful monoidal functor
 (`CategoryTheory.Functor.FullyFaithful.tensorHomEquiv`, in
-`TauCeti.CategoryTheory.Monoidal.Functor`) matches bilinear and alternating morphisms on the two
-sides. Applied to an equivalence of categories, such as Grothendieck's Galois correspondence
-between finite étale schemes over a field and finite continuous Galois sets, this transports
-alternating pairings of group objects.
+`TauCeti.CategoryTheory.Monoidal.Functor`) matches bilinear, alternating and skew-symmetric
+morphisms on the two sides. Applied to an equivalence of categories, such as Grothendieck's
+Galois correspondence between finite étale schemes over a field and finite continuous Galois
+sets, this transports alternating and skew-symmetric pairings of group objects.
 
 ## Main definitions
 
 * `TauCeti.CategoryTheory.IsBilinear e`: the morphism `e : A ⊗ B ⟶ M` is bilinear.
 * `TauCeti.CategoryTheory.IsAlternating e`: the morphism `e : A ⊗ A ⟶ M` vanishes on the
   diagonal.
+* `TauCeti.CategoryTheory.IsSkewSymmetric e`: exchanging the variables of `e : A ⊗ A ⟶ M` inverts
+  it.
 
 ## Main results
 
 * `TauCeti.CategoryTheory.isAlternating_iff`: alternation is the single identity
   `lift (𝟙 A) (𝟙 A) ≫ e = 1` for the universal point.
-* `TauCeti.CategoryTheory.IsBilinear.map` and `TauCeti.CategoryTheory.IsAlternating.map`:
-  monoidal functors preserve bilinear and alternating morphisms.
-* `CategoryTheory.Functor.isBilinear_map_iff` and `CategoryTheory.Functor.isAlternating_map_iff`:
-  faithful monoidal functors reflect them.
+* `TauCeti.CategoryTheory.IsAlternating.isSkewSymmetric`: a bilinear alternating morphism is
+  skew-symmetric.
+* `TauCeti.CategoryTheory.IsBilinear.map`, `TauCeti.CategoryTheory.IsAlternating.map` and
+  `TauCeti.CategoryTheory.IsSkewSymmetric.map`: monoidal functors preserve bilinear, alternating
+  and skew-symmetric morphisms.
+* `CategoryTheory.Functor.isBilinear_map_iff`, `CategoryTheory.Functor.isAlternating_map_iff` and
+  `CategoryTheory.Functor.isSkewSymmetric_map_iff`: faithful monoidal functors reflect them.
 -/
 
 public section
@@ -130,6 +137,61 @@ theorem IsAlternating.tensorHom_comp {A' : C} {e : A ⊗ A ⟶ M} (h : IsAlterna
 
 end Defs
 
+section Skew
+
+variable {A M : C} [GrpObj M]
+
+/-- A morphism `e : A ⊗ A ⟶ M` into a group object is *skew-symmetric* if exchanging the two
+variables inverts it: `lift b a ≫ e = (lift a b ≫ e)⁻¹` for all `T`-valued points `a`, `b` of
+`A`. -/
+def IsSkewSymmetric (e : A ⊗ A ⟶ M) : Prop :=
+  ∀ ⦃T : C⦄ (a b : T ⟶ A), lift b a ≫ e = (lift a b ≫ e)⁻¹
+
+/-- Unfolding `IsSkewSymmetric`: `e` is skew-symmetric if and only if
+`lift b a ≫ e = (lift a b ≫ e)⁻¹` for all `T`-valued points `a`, `b` of `A`. -/
+theorem isSkewSymmetric_def {e : A ⊗ A ⟶ M} :
+    IsSkewSymmetric e ↔ ∀ ⦃T : C⦄ (a b : T ⟶ A), lift b a ≫ e = (lift a b ≫ e)⁻¹ :=
+  Iff.rfl
+
+/-- A skew-symmetric morphism is inverted by exchanging the two points. -/
+theorem IsSkewSymmetric.lift_swap {e : A ⊗ A ⟶ M} (h : IsSkewSymmetric e) {T : C}
+    (a b : T ⟶ A) : lift b a ≫ e = (lift a b ≫ e)⁻¹ :=
+  h a b
+
+/-- Skew symmetry is a single identity, for the universal pair of points `fst A A`, `snd A A`:
+exchanging the factors of `A ⊗ A` inverts `e`. -/
+theorem isSkewSymmetric_iff {e : A ⊗ A ⟶ M} :
+    IsSkewSymmetric e ↔ lift (snd A A) (fst A A) ≫ e = e⁻¹ := by
+  refine ⟨fun h ↦ by simpa only [lift_fst_snd, Category.id_comp] using h (fst A A) (snd A A),
+    fun h T a b ↦ ?_⟩
+  have hab : lift b a = lift a b ≫ lift (snd A A) (fst A A) := by
+    rw [comp_lift, lift_snd, lift_fst]
+  rw [hab, Category.assoc, h, GrpObj.comp_inv]
+
+/-- Postcomposing a skew-symmetric morphism with a homomorphism of group objects gives a
+skew-symmetric morphism. -/
+theorem IsSkewSymmetric.comp {N : C} [GrpObj N] {e : A ⊗ A ⟶ M} (h : IsSkewSymmetric e)
+    (g : M ⟶ N) [IsMonHom g] : IsSkewSymmetric (e ≫ g) := fun _ a b ↦ by
+  rw [← Category.assoc, h a b, GrpObj.inv_comp, Category.assoc]
+
+/-- Precomposing a skew-symmetric morphism with `f ⊗ₘ f` gives a skew-symmetric morphism. -/
+theorem IsSkewSymmetric.tensorHom_comp {A' : C} {e : A ⊗ A ⟶ M} (h : IsSkewSymmetric e)
+    (f : A' ⟶ A) : IsSkewSymmetric ((f ⊗ₘ f) ≫ e) := fun _ a b ↦ by
+  rw [lift_map_assoc, lift_map_assoc, h]
+
+/-- A bilinear morphism `e : A ⊗ A ⟶ M` that is alternating is skew-symmetric: expanding
+`1 = e(a * b, a * b)` by bilinearity gives `e(a, b) * e(b, a) = 1`. The converse fails: on
+`(ℤ/2ℤ)²`, the `{±1}`-valued pairing `(a, b) ↦ (-1)^(a₁ b₁ + a₂ b₂)` is bilinear and
+skew-symmetric, but not alternating. -/
+theorem IsAlternating.isSkewSymmetric [MonObj A] {e : A ⊗ A ⟶ M} (ha : IsAlternating e)
+    (hb : IsBilinear e) : IsSkewSymmetric e := fun _ a b ↦ by
+  have h := ha (a * b)
+  rw [hb.lift_mul_left, hb.lift_mul_right, hb.lift_mul_right, ha a, ha b,
+    _root_.one_mul, _root_.mul_one] at h
+  exact eq_inv_of_mul_eq_one_right h
+
+end Skew
+
 section Functor
 
 variable (F : C ⥤ D) [F.Monoidal] {A B M : C} [MonObj M]
@@ -168,6 +230,18 @@ theorem IsAlternating.map {e : A ⊗ A ⟶ M} (h : IsAlternating e) :
   rw [isAlternating_iff] at h ⊢
   rw [← F.map_id, Functor.Monoidal.lift_μ_assoc, ← F.map_comp, h, F.map_one]
 
+/-- A monoidal functor between cartesian monoidal categories preserves skew-symmetric morphisms:
+if `e : A ⊗ A ⟶ M` is skew-symmetric, so is `μ F A A ≫ F.map e`. -/
+theorem IsSkewSymmetric.map {A M : C} [GrpObj M] {e : A ⊗ A ⟶ M} (h : IsSkewSymmetric e) :
+    IsSkewSymmetric (Functor.LaxMonoidal.μ F A A ≫ F.map e) := by
+  rw [isSkewSymmetric_iff] at h ⊢
+  have hswap : lift (snd (F.obj A) (F.obj A)) (fst (F.obj A) (F.obj A)) ≫
+      Functor.LaxMonoidal.μ F A A =
+        Functor.LaxMonoidal.μ F A A ≫ F.map (lift (snd A A) (fst A A)) := by
+    rw [← Functor.Monoidal.lift_μ, comp_lift_assoc, Functor.Monoidal.μ_snd,
+      Functor.Monoidal.μ_fst]
+  rw [reassoc_of% hswap, ← F.map_comp, h, Functor.map_inv', GrpObj.comp_inv]
+
 end Functor
 
 end TauCeti.CategoryTheory
@@ -199,5 +273,13 @@ theorem isAlternating_map_iff [F.Faithful] {e : A ⊗ A ⟶ M} :
   rw [isAlternating_iff] at h ⊢
   apply F.map_injective
   rwa [F.map_one, F.map_comp, ← Functor.Monoidal.lift_μ_assoc, F.map_id]
+
+/-- A faithful monoidal functor between cartesian monoidal categories reflects skew-symmetric
+morphisms. -/
+theorem isSkewSymmetric_map_iff [F.Faithful] {A M : C} [GrpObj M] {e : A ⊗ A ⟶ M} :
+    IsSkewSymmetric (Functor.LaxMonoidal.μ F A A ≫ F.map e) ↔ IsSkewSymmetric e := by
+  refine ⟨fun h T a b ↦ F.map_injective ?_, fun h ↦ h.map F⟩
+  simpa only [Functor.map_inv', F.map_comp, ← Functor.Monoidal.lift_μ_assoc] using
+    h (F.map a) (F.map b)
 
 end CategoryTheory.Functor

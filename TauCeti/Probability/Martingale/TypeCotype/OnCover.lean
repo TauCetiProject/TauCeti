@@ -45,6 +45,8 @@ The proof has two steps.
 * `TauCeti.martingaleTypeBound_iff_forall_martingaleOnCover`,
   `TauCeti.martingaleCotypeBound_iff_forall_martingaleOnCover`: the finite tests and the general
   martingales on a cover have the same admissible constants.
+* `TauCeti.martingaleTypeBound_iff_fin`, `TauCeti.martingaleCotypeBound_iff_fin`: it suffices to
+  test on the finite probability spaces `Fin N` with their discrete σ-algebra.
 
 ## References
 
@@ -112,6 +114,32 @@ private theorem MartingaleCotypeBound.eLpNorm_jumpNorm_le_of_finite_range {q r :
   exact ((hfg C).2).1 (h.eLpNorm_jumpNorm_le hf n)
 
 end FiniteRange
+
+/-- A martingale type bound only needs to be tested on the finite probability spaces `Fin N` with
+their discrete σ-algebra. -/
+theorem martingaleTypeBound_iff_fin {t r : ℝ} {C : ℝ≥0} : MartingaleTypeBound X t r C ↔
+    ∀ (N : ℕ) (ν : Measure (Fin N)) [IsProbabilityMeasure ν]
+      (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (f : ℕ → Fin N → X),
+      Martingale f F ν → ∀ n : ℕ,
+        eLpNorm (f n) (.ofReal r) ν ≤ C * eLpNorm (jumpNorm f n t) (.ofReal r) ν := by
+  refine ⟨fun h N ν _ F f hf n ↦ h.eLpNorm_le hf n,
+    fun h ↦ martingaleTypeBound_iff.2 fun S _ a ν _ F g hg n ↦ ?_⟩
+  obtain ⟨N, ν', F', f, hν', hf, hfg⟩ := exists_fin_test (IsProbabilityMeasure.ne_zero ν) hg
+    (fun j _ ↦ Set.finite_range (g j)) t (.ofReal r)
+  exact ((hfg C).1).1 (h N ν' F' f hf n)
+
+/-- A martingale cotype bound only needs to be tested on the finite probability spaces `Fin N`
+with their discrete σ-algebra. -/
+theorem martingaleCotypeBound_iff_fin {q r : ℝ} {C : ℝ≥0} : MartingaleCotypeBound X q r C ↔
+    ∀ (N : ℕ) (ν : Measure (Fin N)) [IsProbabilityMeasure ν]
+      (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (f : ℕ → Fin N → X),
+      Martingale f F ν → ∀ n : ℕ,
+        eLpNorm (jumpNorm f n q) (.ofReal r) ν ≤ C * eLpNorm (f n) (.ofReal r) ν := by
+  refine ⟨fun h N ν _ F f hf n ↦ h.eLpNorm_jumpNorm_le hf n,
+    fun h ↦ martingaleCotypeBound_iff.2 fun S _ a ν _ F g hg n ↦ ?_⟩
+  obtain ⟨N, ν', F', f, hν', hf, hfg⟩ := exists_fin_test (IsProbabilityMeasure.ne_zero ν) hg
+    (fun j _ ↦ Set.finite_range (g j)) q (.ofReal r)
+  exact ((hfg C).2).1 (h N ν' F' f hf n)
 
 variable {ℱ : Filtration ℕ m} [SigmaFinite (μ.trim (ℱ.le 0))] {f : ℕ → Ω → X} {n : ℕ} {r : ℝ}
   {C : ℝ≥0}
