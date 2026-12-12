@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Properties
-import Mathlib.AlgebraicTopology.SimplicialSet.NerveAdjunction
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Prod
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Finite
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Prod
+import TauCeti.CategoryTheory.Category.ULift
+import TauCeti.Topology.Category.TopCat.Monoidal
 
 /-!
 # The classifying space of a product of categories
@@ -20,17 +22,21 @@ product, for categories in arbitrary universes. It is a bijection
 (`TauCeti.CategoryTheory.classifyingSpace.prodMap_bijective`), and a homeomorphism when `BC` or
 `BD` is locally compact (`TauCeti.CategoryTheory.classifyingSpace.isHomeomorph_prodMap`), in
 particular when the nerve of `C` or of `D` has finitely many nondegenerate simplices
-(`TauCeti.CategoryTheory.classifyingSpace.isHomeomorph_prodMap_of_finite`). For the arrow category
-`[1] = Fin 2` this gives the cylinder `B(C × [1]) ≃ₜ BC × I`
-(`TauCeti.CategoryTheory.classifyingSpace.prodFinTwoHomeomorph`).
+(`TauCeti.CategoryTheory.classifyingSpace.isHomeomorph_prodMap_of_nerve_finite`). For the arrow
+category `[1] = Fin 2` this gives the cylinder `B(C × [1]) ≃ₜ BC × I`
+(`TauCeti.CategoryTheory.classifyingSpace.prodFinTwoHomeomorph`). It sends the objects `(X, 0)` and
+`(X, 1)` to the two ends of the segment over the vertex of `X`, and its inverse restricts on the
+two ends to the maps induced by the inclusions `X ↦ (X, 0)` and `X ↦ (X, 1)` of `C` into `C × [1]`.
 
 For small categories `C` and `D` in a common universe, `prodMap C D` is the realization of the
-comparison map `N(C × D) ⟶ N C ⊗ N D` of the nerve functor, an isomorphism because the nerve
-functor is a right adjoint (`nerveAdjunction`), followed by the comparison map
-`|N C ⊗ N D| → |N C| × |N D|`, which is bijective (`SSet.prodComparison_toTop_bijective`) and a
-homeomorphism when one of the factors is locally compact (`SSet.isHomeomorph_prodComparison_toTop`).
-The general case reduces to this one by lifting both categories to a common universe with
-`AsSmall`.
+isomorphism `CategoryTheory.nerve.prodIso C D : N(C × D) ≅ N C ⊗ N D` followed by the comparison
+map `|N C ⊗ N D| → |N C| × |N D|`
+(`TauCeti.CategoryTheory.classifyingSpace.prodMap_eq_prodComparison_comp`). The comparison map is
+bijective (`SSet.prodComparison_toTop_bijective`) and a homeomorphism when one of the factors is
+locally compact (`SSet.isHomeomorph_prodComparison_toTop`). The general case reduces to this one by
+lifting both categories to a common universe with `AsSmall`: lifting the two factors of a product
+and lowering them again is strictly the identity (`CategoryTheory.AsSmall.prod_up_comp_prod_down`,
+`CategoryTheory.AsSmall.prod_down_comp_prod_up`).
 
 ## References
 
@@ -64,42 +70,26 @@ noncomputable def prodMap :
 
 end
 
-/-- The nerve of `C × D` is the product of the nerves of `C` and `D`, because the nerve functor is
-a right adjoint (`nerveAdjunction`). -/
-private noncomputable def nerveProdIso (C D : Type u) [Category.{u} C] [Category.{u} D] :
-    nerve (C × D) ≅ nerve C ⊗ nerve D :=
-  prodComparisonIso nerveFunctor.{u, u} (Cat.of C) (Cat.of D)
-
-/-- The first projection of `N C ⊗ N D` pulls back along `nerveProdIso C D` to the nerve of the
-first projection functor: the comparison map of the nerve functor is `nerveProdIso`, and the nerve
-functor sends the projections of `Cat.of C ⊗ Cat.of D` to the nerves of those of `C × D`. -/
-private lemma nerveProdIso_hom_fst (C D : Type u) [Category.{u} C] [Category.{u} D] :
-    (nerveProdIso C D).hom ≫ fst _ _ = nerveMap (CategoryTheory.Prod.fst C D) :=
-  prodComparison_fst nerveFunctor.{u, u} (Cat.of C) (Cat.of D)
-
-/-- The second projection of `N C ⊗ N D` pulls back along `nerveProdIso C D` to the nerve of the
-second projection functor. -/
-private lemma nerveProdIso_hom_snd (C D : Type u) [Category.{u} C] [Category.{u} D] :
-    (nerveProdIso C D).hom ≫ snd _ _ = nerveMap (CategoryTheory.Prod.snd C D) :=
-  prodComparison_snd nerveFunctor.{u, u} (Cat.of C) (Cat.of D)
-
 /-- For small categories in a common universe, `prodMap C D` is the realization of the isomorphism
-`N(C × D) ≅ N C ⊗ N D` followed by the comparison map `|N C ⊗ N D| → |N C| × |N D|`. -/
-private lemma prodMap_eq_prodComparison_comp (C D : Type u) [Category.{u} C] [Category.{u} D] :
+`nerve.prodIso C D : N(C × D) ≅ N C ⊗ N D` followed by the comparison map
+`|N C ⊗ N D| → |N C| × |N D|`. -/
+theorem prodMap_eq_prodComparison_comp (C D : Type u) [Category.{u} C] [Category.{u} D] :
     ⇑(prodMap C D) = ⇑(prodComparison SSet.toTop (nerve C) (nerve D)) ∘
-      ⇑(SSet.toTop.map (nerveProdIso C D).hom) := by
+      ⇑(SSet.toTop.map (nerve.prodIso C D).hom) := by
   funext p
-  rw [Function.comp_apply, SSet.prodComparison_toTop_apply, prodMap_apply,
-    mapOfFunctor_eq_classifyingSpaceMap, mapOfFunctor_eq_classifyingSpaceMap,
-    ← ConcreteCategory.comp_apply, ← Functor.map_comp, nerveProdIso_hom_fst,
-    ← ConcreteCategory.comp_apply, ← Functor.map_comp, nerveProdIso_hom_snd]
+  -- Each coordinate is a projection equation of `nerve.prodIso C D`, realized and evaluated at `p`.
+  have hfst := ConcreteCategory.congr_hom (SSet.toTop.congr_map (nerve.prodIso_hom_fst C D)) p
+  have hsnd := ConcreteCategory.congr_hom (SSet.toTop.congr_map (nerve.prodIso_hom_snd C D)) p
+  rw [Functor.map_comp, ConcreteCategory.comp_apply] at hfst hsnd
+  rw [Function.comp_apply, TopCat.prodComparison_apply, prodMap_apply,
+    mapOfFunctor_eq_classifyingSpaceMap, mapOfFunctor_eq_classifyingSpaceMap, hfst, hsnd]
 
 /-- `prodMap_bijective` for small categories in a common universe. -/
 private lemma prodMap_bijective_of_univ (C D : Type u) [Category.{u} C] [Category.{u} D] :
     Function.Bijective (prodMap C D) := by
   rw [prodMap_eq_prodComparison_comp]
   exact (SSet.prodComparison_toTop_bijective _ _).comp
-    (TopCat.homeoOfIso (SSet.toTop.mapIso (nerveProdIso C D))).bijective
+    (TopCat.homeoOfIso (SSet.toTop.mapIso (nerve.prodIso C D))).bijective
 
 /-- `isHomeomorph_prodMap` for small categories in a common universe. -/
 private lemma isHomeomorph_prodMap_of_univ (C D : Type u) [Category.{u} C] [Category.{u} D]
@@ -107,23 +97,9 @@ private lemma isHomeomorph_prodMap_of_univ (C D : Type u) [Category.{u} C] [Cate
     IsHomeomorph (prodMap C D) := by
   rw [prodMap_eq_prodComparison_comp]
   exact (SSet.isHomeomorph_prodComparison_toTop _ _ h).comp
-    (TopCat.homeoOfIso (SSet.toTop.mapIso (nerveProdIso C D))).isHomeomorph
+    (TopCat.homeoOfIso (SSet.toTop.mapIso (nerve.prodIso C D))).isHomeomorph
 
 variable (C : Type u₁) [Category.{v₁} C] (D : Type u₂) [Category.{v₂} D]
-
-/-- Lifting both factors with `AsSmall.up` and lowering them again is the identity of `C × D`. -/
-private lemma prod_up_comp_prod_down :
-    (AsSmall.up : C ⥤ AsSmall.{max u₂ v₂} C).prod
-        (AsSmall.up : D ⥤ AsSmall.{max u₁ v₁} D) ⋙
-      AsSmall.down.prod AsSmall.down = 𝟭 (C × D) :=
-  rfl
-
-/-- Lowering both factors with `AsSmall.down` and lifting them again is the identity. -/
-private lemma prod_down_comp_prod_up :
-    (AsSmall.down : AsSmall.{max u₂ v₂} C ⥤ C).prod
-        (AsSmall.down : AsSmall.{max u₁ v₁} D ⥤ D) ⋙
-      AsSmall.up.prod AsSmall.up = 𝟭 (AsSmall.{max u₂ v₂} C × AsSmall.{max u₁ v₁} D) :=
-  rfl
 
 /-- Lifting both factors to the common universe `max u₁ v₁ u₂ v₂` with `AsSmall` turns
 `prodMap C D` into `prodMap` of the lifted categories. -/
@@ -132,15 +108,23 @@ private lemma prodMap_eq_comp :
       ((asSmallHomeomorph.{max u₂ v₂} C).prodCongr
           (asSmallHomeomorph.{max u₁ v₁} D)).symm ∘
         prodMap (AsSmall.{max u₂ v₂} C) (AsSmall.{max u₁ v₁} D) ∘
-          homeomorphOfStrictIso _ _ (prod_up_comp_prod_down C D) (prod_down_comp_prod_up C D) := by
+          homeomorphOfStrictIso _ _ (AsSmall.prod_up_comp_prod_down C D)
+            (AsSmall.prod_down_comp_prod_up C D) := by
+  -- Lifting a coordinate of `C × D` with `AsSmall.up` commutes strictly with the projections: both
+  -- composites send `(X, Y)` to the lift of `X` (resp. `Y`), and act on morphisms likewise.
+  have hfst : CategoryTheory.Prod.fst C D ⋙ (AsSmall.up : C ⥤ AsSmall.{max u₂ v₂} C) =
+      (AsSmall.up : C ⥤ AsSmall.{max u₂ v₂} C).prod (AsSmall.up : D ⥤ AsSmall.{max u₁ v₁} D) ⋙
+        CategoryTheory.Prod.fst _ _ :=
+    rfl
+  have hsnd : CategoryTheory.Prod.snd C D ⋙ (AsSmall.up : D ⥤ AsSmall.{max u₁ v₁} D) =
+      (AsSmall.up : C ⥤ AsSmall.{max u₂ v₂} C).prod (AsSmall.up : D ⥤ AsSmall.{max u₁ v₁} D) ⋙
+        CategoryTheory.Prod.snd _ _ :=
+    rfl
   funext p
-  rw [Function.comp_apply, Function.comp_apply, Homeomorph.eq_symm_apply]
-  obtain ⟨n, s, w, rfl⟩ := SSet.exists_toTopObjMk p
-  simp only [prodMap_apply, homeomorphOfStrictIso_apply, mapOfFunctor_toTopObjMk,
-    Homeomorph.coe_prodCongr, Prod.map_apply, asSmallHomeomorph_toTopObjMk, Equiv.apply_symm_apply]
-  -- Both sides apply a projection and `AsSmall.up` to the same string of arrows, in either order,
-  -- and the two composite functors agree definitionally.
-  rfl
+  rw [Function.comp_apply, Function.comp_apply, Homeomorph.eq_symm_apply,
+    homeomorphOfStrictIso_apply, prodMap_apply, prodMap_apply]
+  simp only [Homeomorph.coe_prodCongr, Prod.map_apply, asSmallHomeomorph_apply_eq_mapOfFunctor,
+    ← ContinuousMap.comp_apply, ← mapOfFunctor_comp, hfst, hsnd]
 
 /-- The map `B(C × D) → BC × BD` induced by the two projections is a bijection. -/
 theorem prodMap_bijective : Function.Bijective (prodMap C D) := by
@@ -161,7 +145,7 @@ theorem isHomeomorph_prodMap
 
 /-- The map `B(C × D) → BC × BD` induced by the two projections is a homeomorphism onto the
 product when the nerve of `C` or of `D` has finitely many nondegenerate simplices. -/
-theorem isHomeomorph_prodMap_of_finite (h : (nerve C).Finite ∨ (nerve D).Finite) :
+theorem isHomeomorph_prodMap_of_nerve_finite (h : (nerve C).Finite ∨ (nerve D).Finite) :
     IsHomeomorph (prodMap C D) := by
   refine isHomeomorph_prodMap C D ?_
   -- A finite simplicial set has a compact Hausdorff realization.
@@ -197,5 +181,51 @@ the latter read in `I` through `finTwoHomeomorphI`. -/
       (mapOfFunctor (CategoryTheory.Prod.fst C (Fin 2)) p,
         finTwoHomeomorphI (mapOfFunctor (CategoryTheory.Prod.snd C (Fin 2)) p)) :=
   (rfl)
+
+/-- The cylinder `B(C × [1]) ≃ₜ BC × I` sends the object `(X, 0)` to the bottom end of the segment
+over the vertex of `X`. -/
+theorem prodFinTwoHomeomorph_vertex_zero (X : C) :
+    prodFinTwoHomeomorph C (vertex (X, (0 : Fin 2))) = (vertex X, 0) := by
+  simp
+
+/-- The cylinder `B(C × [1]) ≃ₜ BC × I` sends the object `(X, 1)` to the top end of the segment
+over the vertex of `X`. -/
+theorem prodFinTwoHomeomorph_vertex_one (X : C) :
+    prodFinTwoHomeomorph C (vertex (X, (1 : Fin 2))) = (vertex X, 1) := by
+  simp
+
+/-- The inverse of the cylinder `B(C × [1]) ≃ₜ BC × I` sends the point `(p, 0)` of the bottom end
+to the image of `p` under the map induced by the inclusion `X ↦ (X, 0)` of `C` into `C × [1]`. -/
+@[simp] lemma prodFinTwoHomeomorph_symm_apply_zero (p : classifyingSpace C) :
+    (prodFinTwoHomeomorph C).symm (p, 0) =
+      mapOfFunctor (CategoryTheory.Prod.sectL C (0 : Fin 2)) p := by
+  -- The inclusion at `0` followed by the two projections is the identity functor of `C` and the
+  -- constant functor at `0`, on objects and on morphisms.
+  have hfst : CategoryTheory.Prod.sectL C (0 : Fin 2) ⋙ CategoryTheory.Prod.fst C (Fin 2) = 𝟭 C :=
+    rfl
+  have hsnd : CategoryTheory.Prod.sectL C (0 : Fin 2) ⋙ CategoryTheory.Prod.snd C (Fin 2) =
+      (Functor.const C).obj 0 :=
+    rfl
+  rw [Homeomorph.symm_apply_eq]
+  simp only [prodFinTwoHomeomorph_apply, ← ContinuousMap.comp_apply, ← mapOfFunctor_comp, hfst,
+    hsnd, mapOfFunctor_id, mapOfFunctor_const, ContinuousMap.id_apply, ContinuousMap.const_apply,
+    finTwoHomeomorphI_vertex_zero]
+
+/-- The inverse of the cylinder `B(C × [1]) ≃ₜ BC × I` sends the point `(p, 1)` of the top end to
+the image of `p` under the map induced by the inclusion `X ↦ (X, 1)` of `C` into `C × [1]`. -/
+@[simp] lemma prodFinTwoHomeomorph_symm_apply_one (p : classifyingSpace C) :
+    (prodFinTwoHomeomorph C).symm (p, 1) =
+      mapOfFunctor (CategoryTheory.Prod.sectL C (1 : Fin 2)) p := by
+  -- The inclusion at `1` followed by the two projections is the identity functor of `C` and the
+  -- constant functor at `1`, on objects and on morphisms.
+  have hfst : CategoryTheory.Prod.sectL C (1 : Fin 2) ⋙ CategoryTheory.Prod.fst C (Fin 2) = 𝟭 C :=
+    rfl
+  have hsnd : CategoryTheory.Prod.sectL C (1 : Fin 2) ⋙ CategoryTheory.Prod.snd C (Fin 2) =
+      (Functor.const C).obj 1 :=
+    rfl
+  rw [Homeomorph.symm_apply_eq]
+  simp only [prodFinTwoHomeomorph_apply, ← ContinuousMap.comp_apply, ← mapOfFunctor_comp, hfst,
+    hsnd, mapOfFunctor_id, mapOfFunctor_const, ContinuousMap.id_apply, ContinuousMap.const_apply,
+    finTwoHomeomorphI_vertex_one]
 
 end TauCeti.CategoryTheory.classifyingSpace
