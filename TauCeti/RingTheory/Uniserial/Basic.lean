@@ -36,7 +36,8 @@ namespace LinearMap
 variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module S N] {σ : R →+* S}
 
-/-- The source of an injective semilinear map into a uniserial module is uniserial. -/
+/-- The source of an injective semilinear map into a uniserial module is uniserial when the
+scalar homomorphism `σ` is surjective. -/
 theorem submodule_le_total_of_injective [RingHomSurjective σ]
     [Std.Total (α := Submodule S N) (· ≤ ·)]
     (f : M →ₛₗ[σ] N) (hf : Function.Injective f) :

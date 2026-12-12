@@ -11,9 +11,10 @@ public import TauCeti.RingTheory.Uniserial.Basic
 /-!
 # Radical filtrations of quotients of uniserial modules
 
-A surjection from a uniserial module carries its module Jacobson radical onto the radical
-of its target. Iterating this statement on the radical layers shows that the entire descending
-radical filtration commutes with quotients. These statements do not require finite length.
+A surjective semilinear map from a uniserial module carries its module Jacobson radical onto
+the radical of its target when the scalar homomorphism is surjective. Iterating this statement
+on the radical layers shows that such maps preserve every term of the descending radical
+filtration. These statements do not require finite length.
 
 ## References
 
@@ -29,8 +30,9 @@ open TauCeti
 variable {R S M N : Type*} [Ring R] [Ring S] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
 
-/-- A semilinear surjection from a uniserial module carries the module Jacobson radical onto the
-radical of its target, including when the target is zero. -/
+/-- If the scalar homomorphism `σ` is surjective, a surjective semilinear map `f` from a uniserial
+module carries the module Jacobson radical onto the radical of its target, including when the
+target is zero. -/
 theorem map_jacobson_of_surjective_of_total
     [Std.Total (α := Submodule R M) (· ≤ ·)]
     (f : M →ₛₗ[σ] N) (hf : Function.Surjective f) :
@@ -41,9 +43,9 @@ theorem map_jacobson_of_surjective_of_total
     apply (LinearMap.ker f).le_jacobson_of_ne_top_of_total
     exact fun hker ↦ LinearMap.ne_zero_of_surjective hf (LinearMap.ker_eq_top.mp hker)
 
-/-- Semilinear surjections from uniserial modules preserve every term of the descending module
-radical filtration. The surjectivity hypothesis is expressed as a range equality so the
-simplifier can discharge it for quotient maps. -/
+/-- If the scalar homomorphism `σ` is surjective, a surjective semilinear map `f` from a uniserial
+module preserves every term of the descending module radical filtration. The surjectivity of `f`
+is expressed as `f.range = ⊤` so the simplifier can discharge it for quotient maps. -/
 @[simp] theorem map_radicalPower_of_range_eq_top_of_total
     [Std.Total (α := Submodule R M) (· ≤ ·)]
     (f : M →ₛₗ[σ] N) (hf : f.range = ⊤) (n : ℕ) :

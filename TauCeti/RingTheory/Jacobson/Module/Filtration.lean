@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Jacobson.Radical
+public import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # The descending radical filtration of a module
@@ -90,17 +91,9 @@ namespace LinearMap
 
 open TauCeti
 
-/-- The map from a submodule to its image agrees with the original semilinear map after
-including the submodule and its image into their ambient modules. -/
-theorem subtype_comp_submoduleMap {R S M N : Type*} [Semiring R] [Semiring S]
-    [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module S N]
-    {σ : R →+* S} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (p : Submodule R M) :
-    (p.map f).subtype.comp (f.submoduleMap p) = f.comp p.subtype := by
-  ext x
-  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.submoduleMap_coe_apply]
-
-/-- The image of a successor term is obtained by mapping the preceding term's Jacobson
-radical into the image of that term and then including it into the target module. -/
+/-- For a semilinear map over a surjective scalar homomorphism, the image of a successor term
+is obtained by mapping the preceding term's Jacobson radical into the image of that term and
+then including it into the target module. -/
 theorem map_radicalPower_succ {R S M N : Type*} [Ring R] [Semiring S]
     [AddCommGroup M] [AddCommMonoid N] [Module R M] [Module S N]
     {σ : R →+* S} [RingHomSurjective σ] (f : M →ₛₗ[σ] N) (n : ℕ) :
