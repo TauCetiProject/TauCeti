@@ -774,13 +774,7 @@ private theorem isFredholm_and_index_eq_of_pairOfPants_end {H : Puncture → ℝ
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
   -- The structure `J` is `i` on the ends, so it is compatible with `ω` along `u` on all of `S`.
-  have hJc' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      (imInnerSymplecticForm F).Compatible (J z (u z)) := by
-    by_cases h : ∀ q, (positiveEndCoord q z).1 < R
-    · exact hJc z hz h
-    · obtain ⟨q, hq⟩ := not_forall.1 h
-      rw [hJr q z hz (not_lt.1 hq)]
-      exact hi
+  have hJc' := imInnerSymplecticForm_compatible_of_eq_ofComplexModule_on_ends hJr hJc
   have hJeq (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 1 ≤ ζ.1) :
       J (positiveEndChart q ζ) = fun _ ↦ AlmostComplexStructure.ofComplexModule F :=
     hJr q _ (positiveEndChart_mem_thricePuncturedSphereReal
@@ -935,21 +929,16 @@ theorem
   have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
   -- Beyond the height `max R (2 + ∑_q |L_q|)` of every end the datum with continuation necks is
   -- the pair-of-pants datum of `H`, the structure is `i` and the ends of `u` are the orbits.
-  refine isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub hH
+  exact isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub hH
     hHs hX hy hyp hnd (R := max R (2 + ∑ r, |L r|)) hJ hJt
-    (fun q z hz hzR ↦ hJr q z hz ((le_max_left _ _).trans hzR)) (fun z hz _ ↦ ?_) hu
+    (fun q z hz hzR ↦ hJr q z hz ((le_max_left _ _).trans hzR))
+    (fun z hz _ ↦ imInnerSymplecticForm_compatible_of_eq_ofComplexModule_on_ends hJr hJc z hz) hu
     (fun q ζ hζ ↦ hur q ζ ((le_max_left _ _).trans hζ))
     (fun z hz ↦
       contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs₂ L hz (u z) 1)
     (fun z hz ↦
       contDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs₂ L hz (u z) I)
     (fun q _ _ hz ↦ pairOfPantsContinuationPerturbation_components_eq (le_max_right _ _) q hz)
-  -- Over the larger core, a point beyond the height `R` of some end carries the structure `i`.
-  by_cases h : ∀ q, (positiveEndCoord q z).1 < R
-  · exact hJc z hz h
-  · obtain ⟨q, hq⟩ := not_forall.1 h
-    rw [hJr q z hz (not_lt.1 hq)]
-    exact imInnerSymplecticForm_compatible
 
 /-! ### Pairs of pants converging to their orbits -/
 

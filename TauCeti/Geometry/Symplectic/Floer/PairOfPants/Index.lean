@@ -163,6 +163,26 @@ private theorem tendstoUniformlyOn_sliceDefect_zero (c : Puncture → ℝ) {u : 
 
 /-! ### Operators with the model ends -/
 
+omit [FiniteDimensional ℂ F] in
+/-- **Compatibility along a map from the core.** If an almost complex structure `J` on the pair of
+pants `S` is the complex structure `i` beyond the height `R` of every end, and compatible with
+`ω = Im ⟪·, ·⟫` along a map `u` over the core, where every end coordinate is below `R`, then it is
+compatible with `ω` along `u` on all of `S`. -/
+theorem imInnerSymplecticForm_compatible_of_eq_ofComplexModule_on_ends
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F}
+    (hJr : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      J z = fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, (∀ q, (positiveEndCoord q z).1 < R) →
+      (imInnerSymplecticForm F).Compatible (J z (u z))) :
+    ∀ z ∈ thricePuncturedSphereReal, (imInnerSymplecticForm F).Compatible (J z (u z)) := by
+  intro z hz
+  by_cases h : ∀ q, (positiveEndCoord q z).1 < R
+  · exact hJc z hz h
+  · obtain ⟨q, hq⟩ := not_forall.1 h
+    rw [hJr q z hz (not_lt.1 hq)]
+    exact imInnerSymplecticForm_compatible
+
+
 /-- The model data along a map `u` vanishing beyond the height `R` of every end: the realization
 of the linearized operator of the quadratic model along `u` is Fredholm, with the index of the
 model operator along `0`. -/
@@ -357,13 +377,7 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_of_pairOfPants_div
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index := by
   -- On the ends the structure is `i`, so `J` is compatible with `ω` along `u` on all of `S`.
-  have hJc' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      (imInnerSymplecticForm F).Compatible (J z (u z)) := by
-    by_cases h : ∀ q, (positiveEndCoord q z).1 < R
-    · exact hJc z hz h
-    · obtain ⟨q, hq⟩ := not_forall.1 h
-      rw [hJr q z hz (not_lt.1 hq)]
-      exact imInnerSymplecticForm_compatible
+  have hJc' := imInnerSymplecticForm_compatible_of_eq_ofComplexModule_on_ends hJr hJc
   -- Read in the positive end chart beyond the height `max R 1`, the structure is `i`.
   have hJeq (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 1 ≤ ζ.1) :
       J (positiveEndChart q ζ) = fun _ ↦ AlmostComplexStructure.ofComplexModule F :=
