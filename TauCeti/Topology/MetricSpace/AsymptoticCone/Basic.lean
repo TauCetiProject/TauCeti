@@ -196,6 +196,14 @@ theorem surjective_asymptoticConeProjection (hcomparison : RayComparison p) :
   exact @SeparationQuotient.surjective_mk (ℝ≥0 × AsymptoticLink p hcomparison)
     (conePairPseudoMetric hcomparison).toUniformSpace.toTopologicalSpace
 
+/-- Every cone point is represented by a nonnegative radius and a based minimizing ray. -/
+theorem surjective_asymptoticConeRayProjection (hc : RayComparison p) :
+    Function.Surjective (asymptoticConeRayProjection hc) := by
+  intro z
+  obtain ⟨⟨r, u⟩, rfl⟩ := surjective_asymptoticConeProjection hc z
+  obtain ⟨γ, rfl⟩ := surjective_asymptoticLinkProjection hc u
+  exact ⟨(r, γ), asymptoticConeRayProjection_def hc _⟩
+
 /-- The radial coordinate of a cone point. -/
 def asymptoticConeRadius (hcomparison : RayComparison p) :
     AsymptoticCone p hcomparison → ℝ≥0 :=
@@ -318,6 +326,28 @@ theorem dist_asymptoticConeDilation_le (hcomparison : RayComparison p) (c d : �
   simpa only [dist_asymptoticConeDilation, dist_asymptoticConeDilation_same_point] using
     dist_triangle (asymptoticConeDilation hcomparison c a)
       (asymptoticConeDilation hcomparison c b) (asymptoticConeDilation hcomparison d b)
+
+/-- The squared distance to a dilated cone point is quadratic in the dilation factor, with
+coefficients determined by the two radii and the original distance.
+
+Adapted from `dist_sq_asymptoticConeDilation` in `AngularPaths.lean` in the
+[Poincaré formalization](https://github.com/frenzymath/PoincareConjecture). -/
+theorem dist_sq_asymptoticConeDilation (hcomparison : RayComparison p)
+    (x z : AsymptoticCone p hcomparison) (a : ℝ≥0) :
+    dist x (asymptoticConeDilation hcomparison a z) ^ 2 =
+      (a : ℝ) ^ 2 * (asymptoticConeRadius hcomparison z : ℝ) ^ 2 +
+        (asymptoticConeRadius hcomparison x : ℝ) ^ 2 - a *
+          ((asymptoticConeRadius hcomparison z : ℝ) ^ 2 +
+            (asymptoticConeRadius hcomparison x : ℝ) ^ 2 - dist x z ^ 2) := by
+  obtain ⟨⟨r, u⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison x
+  obtain ⟨⟨s, v⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison z
+  have hnonneg (t : ℝ≥0) :
+      0 ≤ ((r : ℝ) - t) ^ 2 + r * t * dist u v ^ 2 := by positivity
+  simp only [asymptoticConeDilation_projection, dist_asymptoticConeProjection,
+    asymptoticConeRadius_projection, Real.sq_sqrt (hnonneg (a * s)),
+    Real.sq_sqrt (hnonneg s)]
+  simp only [NNReal.coe_mul]
+  ring
 
 /-- Rescaled distances between points on two rays converge to their projected cone distance. -/
 theorem tendsto_dist_asymptoticConeProjection (hcomparison : RayComparison p)
