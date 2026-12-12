@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Projectivization.BaseChange
 public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
 public import TauCeti.RingTheory.BlochGroup.RefinedPreBloch
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.LinearAlgebra.Projectivization.Basic
 
 /-!
@@ -132,6 +133,7 @@ theorem refinedCrossRatio_zero_infty_one (x : F) :
 /-- **Equivariance under `GL₂(F)`.** An invertible matrix `g` multiplies the refined cross-ratio by
 the square class of `det g`: it multiplies every bracket by `det g`, hence the coefficient by
 `(det g)³`, and leaves the argument unchanged. No point needs to be distinct from another. -/
+@[simp]
 theorem refinedCrossRatio_smul (g : GL (Fin 2) F) (a b c d : ℙ F (Fin 2 → F)) :
     refinedCrossRatio (g • a) (g • b) (g • c) (g • d) =
       unitSquareClass F (g : Matrix (Fin 2) (Fin 2) F).det • refinedCrossRatio a b c d := by
@@ -139,8 +141,7 @@ theorem refinedCrossRatio_smul (g : GL (Fin 2) F) (a b c d : ℙ F (Fin 2 → F)
   induction b using ind with | h v₁ hv₁ => ?_
   induction c using ind with | h v₂ hv₂ => ?_
   induction d using ind with | h v₃ hv₃ => ?_
-  have hg : (g : Matrix (Fin 2) (Fin 2) F).det ≠ 0 :=
-    ((Matrix.isUnit_iff_isUnit_det _).1 g.isUnit).ne_zero
+  have hg : (g : Matrix (Fin 2) (Fin 2) F).det ≠ 0 := Matrix.GeneralLinearGroup.det_ne_zero g
   simp only [smul_mk, refinedCrossRatio_mk, Units.smul_def, smul_eq_mulVec, det_of_mulVec_mulVec,
     smul_smul, ← map_mul]
   congr 1
@@ -286,8 +287,7 @@ theorem refinedCrossRatio_fiveTerm {s : Fin 5 → ℙ F (Fin 2 → F)} (hs : Inj
   have hxy : x ≠ y := by
     rintro rfl
     exact hne (by decide : (3 : Fin 5) ≠ 4) (h3.trans h4.symm)
-  have hg : (g : Matrix (Fin 2) (Fin 2) F).det ≠ 0 :=
-    ((Matrix.isUnit_iff_isUnit_det _).1 g.isUnit).ne_zero
+  have hg : (g : Matrix (Fin 2) (Fin 2) F).det ≠ 0 := Matrix.GeneralLinearGroup.det_ne_zero g
   have hface (i j k l : Fin 5) : refinedCrossRatio (s i) (s j) (s k) (s l) =
       unitSquareClass F (g : Matrix (Fin 2) (Fin 2) F).det •
         refinedCrossRatio (g • s i) (g • s j) (g • s k) (g • s l) := by
