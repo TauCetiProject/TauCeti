@@ -36,7 +36,11 @@ use is a compact invariant region of a field that blows up elsewhere, such as th
 * `TauCeti.apply_globalFlow_eq_sub`: a function `f` with `df(v) = -1` on a band decreases at unit
   speed along the flow while the flow stays in the band;
   `TauCeti.apply_globalFlow_eq_sub_of_forall_mem`: the same forward or backward up to a time `s`,
-  along a flow line staying where `df(v) = -1` between `0` and `s`.
+  along a flow line staying where `df(v) = -1` between `0` and `s`;
+  `TauCeti.globalFlow_mem_and_apply_eq_sub`: the flow stays in a compact relative band
+  while the translated value belongs to its defining interval;
+  `TauCeti.eventually_apply_globalFlow_eq_sub`: the same descent law holds for nearby
+  initial points if the orbit segment stays in the open region where `df(v) = -1`.
 * `TauCeti.globalFlow_eq_of_isMIntegralCurve`: every integral curve is an orbit;
   `TauCeti.eqOn_globalFlow_of_isMIntegralCurveOn`: an integral curve on a preconnected set of
   times containing `0` agrees there with the orbit through its value at `0`.
@@ -176,6 +180,67 @@ theorem apply_globalFlow_eq_sub_of_forall_mem {f : M → ℝ} {U : Set M}
     left_mem_uIcc right_mem_uIcc
   rw [Flow.map_zero_apply, add_zero] at hconst
   linarith
+
+/-- Unit-speed descent stays on a compact relative band until the predicted value reaches an
+endpoint, even if the same values occur outside the open set defining the band. -/
+theorem globalFlow_mem_and_apply_eq_sub {f : M → ℝ} (hf : Continuous f) {U W : Set M}
+    (hU : IsOpen U) (hW : IsOpen W) {a b : ℝ}
+    (hK : IsCompact (U ∩ f ⁻¹' Icc a b)) (hKW : U ∩ f ⁻¹' Icc a b ⊆ W)
+    (hvW : ∀ y ∈ W, mvfderiv I f y (v y) = -1)
+    {x : M} (hx : x ∈ U ∩ f ⁻¹' Icc a b) {t : ℝ} (ht : f x - t ∈ Icc a b) :
+    ∀ s ∈ uIcc 0 t, globalFlow v hv hcomplete s x ∈ U ∩ f ⁻¹' Icc a b ∧
+      f (globalFlow v hv hcomplete s x) = f x - s := by
+  let γ := fun s : ℝ ↦ globalFlow v hv hcomplete s x
+  have hγ : Continuous γ := (globalFlow v hv hcomplete).continuous continuous_id continuous_const
+  let S := {s | γ s ∈ U ∩ f ⁻¹' Icc a b ∧ f (γ s) = f x - s}
+  have hS : IsClosed S := (hK.isClosed.preimage hγ).inter
+    (isClosed_eq (hf.comp hγ) (continuous_const.sub continuous_id))
+  have hzero : 0 ∈ S := by
+    simp only [S, γ, mem_ofPred_eq, Flow.map_zero_apply, sub_zero, and_true, eq_self]
+    exact hx
+  have hnear : ∀ u ∈ uIcc 0 t, u ∈ S → S ∈ 𝓝[uIcc 0 t] u := by
+    intro u _ huS
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 ((hU.inter hW).preimage hγ) u
+      ⟨huS.1.1, hKW huS.1⟩
+    have hd (s : ℝ) (hs : s ∈ Metric.ball u ε) :
+        HasDerivAt (fun w ↦ f (γ w) + w) 0 s :=
+      hasDerivAt_apply_globalFlow_add hv hcomplete hvW (hball hs).2
+    filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds u hε), self_mem_nhdsWithin]
+      with s hs hs'
+    have hconst := Metric.isOpen_ball.is_const_of_deriv_eq_zero (convex_ball u ε).isPreconnected
+      (fun w hw ↦ (hd w hw).differentiableAt.differentiableWithinAt)
+      (fun w hw ↦ (hd w hw).deriv) hs (Metric.mem_ball_self hε)
+    have heq : f (γ s) = f x - s := by linarith [huS.2]
+    have hmem : f x - s ∈ Icc a b := by
+      rcases mem_uIcc.1 hs' with ⟨hs0, hst⟩ | ⟨hts, hs0⟩ <;>
+        exact ⟨by linarith [hx.2.1, ht.1], by linarith [hx.2.2, ht.2]⟩
+    exact ⟨⟨(hball hs).1, by simpa only [mem_preimage, heq] using hmem⟩, heq⟩
+  let S' : Set (uIcc 0 t) := Subtype.val ⁻¹' S
+  have hS' : IsClopen S' := ⟨hS.preimage continuous_subtypeVal, isOpen_iff_mem_nhds.2 fun u hu ↦ by
+    have h := hnear u u.property hu
+    rwa [nhdsWithin_eq_map_subtypeVal u.property] at h⟩
+  let : PreconnectedSpace (uIcc 0 t) := isPreconnected_iff_preconnectedSpace.1
+    (convex_uIcc (0 : ℝ) t).isPreconnected
+  have hfull := hS'.eq_univ ⟨⟨0, left_mem_uIcc⟩, hzero⟩
+  intro s hs
+  have h : (⟨s, hs⟩ : uIcc 0 t) ∈ S' := hfull ▸ mem_univ _
+  simpa only [S', S, γ, mem_preimage, mem_ofPred_eq] using h
+
+/-- If an orbit segment is contained in an open set on which `df(v) = -1`, the time map lowers
+nearby initial values by the same amount. -/
+theorem eventually_apply_globalFlow_eq_sub {f : M → ℝ} {W : Set M}
+    (hW : IsOpen W) (hvW : ∀ y ∈ W, mvfderiv I f y (v y) = -1)
+    {x : M} {t : ℝ} (htraj : ∀ s ∈ uIcc 0 t, globalFlow v hv hcomplete s x ∈ W) :
+    ∀ᶠ y in 𝓝 x, f (globalFlow v hv hcomplete t y) = f y - t := by
+  let φ := globalFlow v hv hcomplete
+  obtain ⟨A, V, _, hV, hTA, hxV, hAV⟩ := generalized_tube_lemma isCompact_uIcc
+    (isCompact_singleton (x := x)) (hW.preimage φ.cont') (by
+      rintro ⟨s, y⟩ ⟨hs, hy⟩
+      obtain rfl := mem_singleton_iff.mp hy
+      exact htraj s hs)
+  filter_upwards [hV.mem_nhds (hxV rfl)] with y hy
+  exact apply_globalFlow_eq_sub_of_forall_mem hv hcomplete hvW fun s hs ↦
+    hAV (mk_mem_prod (hTA hs) hy)
 
 /-- Every integral curve of the field is an orbit of the flow. -/
 theorem globalFlow_eq_of_isMIntegralCurve {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :

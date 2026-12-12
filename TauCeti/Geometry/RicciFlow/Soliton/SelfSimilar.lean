@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.RicciFlow.Soliton.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.IntegralCurve
+import TauCeti.Geometry.Manifold.Riemannian.FlowDerivative
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -240,45 +240,26 @@ private theorem hasDerivAt_inner_gradientSolitonFlow_self_hessian {f : M → ℝ
   let τ := ricciSolitonTime c t
   have hX : CMDiff ∞ (T% (mgradient I f)) :=
     contMDiff_mgradient (n := ∞) (by simpa using hf)
-  obtain ⟨γ, hγ0, hγ, hvel⟩ := exists_contMDiffAt_curveVelocity_eq (I := I)
-    (n := 2) x BoundarylessManifold.isInteriorPoint v (0 : ℝ)
-  subst x
-  let F (q s : ℝ) := flowOf (mgradient I f) s (γ q)
-  have hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, τ) :=
-    contMDiffAt_flowOf_comp (by norm_num) (hX.of_le (by simp))
-      (contMDiff_iff_contDiff.mpr contDiff_snd).contMDiffAt
-      (hγ.comp (0, τ) (contMDiff_iff_contDiff.mpr contDiff_fst).contMDiffAt)
-      (hc.mem_flowDomain τ (γ 0))
-  have hcurve : ∀ᶠ q in 𝓝 0, curveVelocity I (F q) τ = mgradient I f (F q τ) :=
-    Eventually.of_forall fun q ↦ curveVelocity_flowOf (hX.of_le (by simp))
-      (hc.mem_flowDomain τ (γ q))
-  have hp := (isMetricCompatible_leviCivitaConnection (M := M) I)
-    |>.hasDerivAt_inner_curveVelocity_self_of_integralCurve
-      ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I)) hF
-      (hX.mdifferentiableAt (by simp)) hcurve
-  have hmap (s : ℝ) : curveVelocity I (fun q ↦ F q s) 0 =
-      mfderiv I I (flowOf (mgradient I f) s) (γ 0) v := by
-    have hs : MDifferentiableAt I I (flowOf (mgradient I f) s) (γ 0) :=
-      (contMDiffAt_flowOf_comp (by simp) hX contMDiffAt_const contMDiffAt_id
-        (hc.mem_flowDomain s (γ 0))).mdifferentiableAt (by simp)
-    have hm := curveVelocityWithin_map hs uniqueDiffWithinAt_univ
-      (hγ.mdifferentiableAt (by norm_num)).mdifferentiableWithinAt
-    simp only [curveVelocityWithin_univ] at hm
-    simpa only [F, Function.comp_def, hvel] using hm
-  simp only [hmap, F, ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hp
+  have hX1 : CMDiff 1 (T% (mgradient I f)) := hX.of_le (by simp)
+  have hflow := flowOf_eq_globalFlow hX1 hc
+  have hp := hasDerivAt_norm_sq_mfderiv_globalFlow (X := mgradient I f)
+    (hX.of_le (by simp)) hc x v τ
+  simp only [← real_inner_self_eq_norm_sq,
+    ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hp
   have hcomp := hp.comp t (hasDerivAt_ricciSolitonTime (ne_of_gt (sub_pos.mpr ht)))
   have hmul := (((hasDerivAt_id t).const_mul (2 * c)).const_sub 1).mul hcomp
-  have heq : ∀ᶠ s in 𝓝 t, (gradientSolitonFlow hf hc c s).inner (γ 0) v v =
+  have heq : ∀ᶠ s in 𝓝 t, (gradientSolitonFlow hf hc c s).inner x v v =
       (1 - 2 * c * s) * inner ℝ
-        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) (γ 0) v)
-        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) (γ 0) v) := by
+        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) x v)
+        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) x v) := by
     filter_upwards [(isOpen_lt (by fun_prop : Continuous fun s : ℝ ↦ 2 * c * s)
       continuous_const).mem_nhds ht] with s hs
     rw [gradientSolitonFlow_inner hf hc hs, coe_gradientSolitonDiffeomorph]
+  rw [hflow] at heq
   have hd := hmul.congr_of_eventuallyEq heq
   simp only [id_eq, mul_one, Function.comp_apply, τ] at hd
   convert hd using 1
-  rw [coe_gradientSolitonDiffeomorph]
+  rw [coe_gradientSolitonDiffeomorph, hflow]
   have ha : 1 - 2 * c * t ≠ 0 := ne_of_gt (sub_pos.mpr ht)
   field_simp [ha]
   ring

@@ -664,6 +664,16 @@ theorem mvfderiv_sub_const (g : M → F) (c : F) (x : M) :
   simp_rw [sub_eq_add_neg]
   exact mvfderiv_add_const g (-c) x
 
+/-- If precomposing a function with a map locally subtracts a constant, its differential
+after the differential of the map agrees with the original differential. -/
+theorem mvfderiv_mfderiv_eq_of_eventuallyEq_sub_const
+    {g : M → M} {f : M → F} {x : M} {c : F}
+    (hf : MDifferentiableAt I 𝓘(𝕜, F) f (g x)) (hg : MDifferentiableAt I I g x)
+    (h : ∀ᶠ y in 𝓝 x, f (g y) = f y - c) (v : TangentSpace I x) :
+    mvfderiv I f (g x) (mfderiv I I g x v) = mvfderiv I f x v := by
+  have heq : (f ∘ g) =ᶠ[𝓝 x] (fun y ↦ f y - c) := h
+  rw [← mvfderiv_comp_apply x hf hg, heq.mvfderiv_eq, mvfderiv_sub_const]
+
 /-- The derivative of a finite sum of vector-valued functions, read in the target space, is the
 sum of their derivatives at a point where each summand is differentiable. This is the manifold
 version of `fderiv_fun_sum`. -/
