@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.RademacherProjection
 public import Mathlib.Data.Finset.Max
-public import TauCeti.Analysis.Convex.FiniteMean
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.StrictConvexSpace
 
@@ -65,7 +64,7 @@ noncomputable def walshLastDifference (j : ι) :
   simp
 
 /-- The constant term together with all Walsh differences reconstructs the original function. -/
-theorem mean_add_sum_walshLastDifference (f : (ι → ZMod 2) → E) :
+theorem const_walshCoeff_empty_add_sum_walshLastDifference (f : (ι → ZMod 2) → E) :
     (fun _ ↦ walshCoeff f ∅) + ∑ j, walshLastDifference j f = f := by
   apply walshCoeff_injective
   funext S
@@ -105,20 +104,18 @@ theorem finiteMean_walsh_smul_walshLastDifference_add (j : ι) (f : (ι → ZMod
       walsh {j} x • walshCoeff f {j} := by
   have h := walshCoeff_add_right (walshLastDifference j f) x {j}
   rw [walshCoeff_walshLastDifference] at h
-  simpa only [walshCoeff_eq_inv_card_smul_sum, finiteMean_eq_inv_smul_sum,
-    add_comm x, max_singleton, ite_true] using h
+  simpa only [walshCoeff_eq_finiteMean, add_comm x, max_singleton, ite_true] using h
 
 /-- The Rademacher projection is the average of translated, randomized Walsh differences. -/
 theorem rademacherProjection_eq_finiteMean_randomized_walshLastDifference
     (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
     rademacherProjection f x =
       finiteMean ℝ (fun ε ↦ ∑ j, walsh {j} ε • walshLastDifference j f (x + ε)) := by
-  rw [finiteMean_eq_inv_smul_sum, sum_comm, smul_sum]
-  simp only [← finiteMean_eq_inv_smul_sum, finiteMean_walsh_smul_walshLastDifference_add,
-    rademacherProjection_apply]
+  rw [finiteMean_sum]
+  simp only [finiteMean_walsh_smul_walshLastDifference_add, rademacherProjection_apply]
 
 /-- Jensen's inequality for the randomized extraction of the first-order projection. -/
-theorem convex_rademacherProjection_le_finiteMean (f : (ι → ZMod 2) → E)
+theorem apply_rademacherProjection_le_finiteMean (f : (ι → ZMod 2) → E)
     {Φ : E → ℝ} (hΦ : ConvexOn ℝ Set.univ Φ) (x : ι → ZMod 2) :
     Φ (rademacherProjection f x) ≤ finiteMean ℝ (fun ε ↦
       Φ (∑ j, walsh {j} ε • walshLastDifference j f (x + ε))) := by
@@ -130,29 +127,21 @@ theorem convex_rademacherProjection_le_finiteMean (f : (ι → ZMod 2) → E)
 /-- The averaged convex observable of the first-order projection is bounded by the
 observable of the randomized Walsh differences. Translation removes the auxiliary cube
 point from the arguments of the differences. -/
-theorem finiteMean_convex_rademacherProjection_le (f : (ι → ZMod 2) → E)
+theorem finiteMean_apply_rademacherProjection_le (f : (ι → ZMod 2) → E)
     {Φ : E → ℝ} (hΦ : ConvexOn ℝ Set.univ Φ) :
     finiteMean ℝ (fun x ↦ Φ (rademacherProjection f x)) ≤
       finiteMean ℝ (fun ε ↦ finiteMean ℝ (fun x ↦
         Φ (∑ j, walsh {j} ε • walshLastDifference j f x))) := by
-  have htrans (ε : ι → ZMod 2) :
-      finiteMean ℝ (fun x ↦ Φ (∑ j, walsh {j} ε • walshLastDifference j f (x + ε))) =
-        finiteMean ℝ (fun x ↦ Φ (∑ j, walsh {j} ε • walshLastDifference j f x)) := by
-    simp only [finiteMean_eq_inv_smul_sum]
-    congr 1
-    exact Fintype.sum_equiv (Equiv.addRight ε) _ _ (fun _ ↦ rfl)
   calc
     _ ≤ finiteMean ℝ (fun x ↦ finiteMean ℝ (fun ε ↦
-        Φ (∑ j, walsh {j} ε • walshLastDifference j f (x + ε)))) := by
-      simp only [finiteMean_eq_inv_smul_sum, smul_eq_mul]
-      apply mul_le_mul_of_nonneg_left _ (by positivity)
-      exact sum_le_sum fun x _ ↦ by
-        simpa only [finiteMean_eq_inv_smul_sum, smul_eq_mul] using
-          convex_rademacherProjection_le_finiteMean f hΦ x
+        Φ (∑ j, walsh {j} ε • walshLastDifference j f (x + ε)))) :=
+      finiteMean_mono (apply_rademacherProjection_le_finiteMean f hΦ)
     _ = _ := by
-      simp only [finiteMean_eq_inv_smul_sum, smul_sum]
-      rw [sum_comm]
-      simp only [← smul_sum, ← finiteMean_eq_inv_smul_sum, htrans]
+      rw [finiteMean_comm]
+      congr 1
+      funext ε
+      exact finiteMean_comp_equiv (R := ℝ)
+        (fun x ↦ Φ (∑ j, walsh {j} ε • walshLastDifference j f x)) (Equiv.addRight ε)
 
 /-- The averaged `p`-th power of the norm of the Rademacher projection is at most the
 averaged `p`-th power of the norm of the randomized coordinate martingale differences.
@@ -163,6 +152,6 @@ theorem finiteMean_norm_rademacherProjection_rpow_le
     finiteMean ℝ (fun x ↦ ‖rademacherProjection f x‖ ^ p) ≤
       finiteMean ℝ (fun ε ↦ finiteMean ℝ (fun x ↦
         ‖∑ j, walsh {j} ε • walshLastDifference j f x‖ ^ p)) :=
-  finiteMean_convex_rademacherProjection_le f (convexOn_norm_rpow hp)
+  finiteMean_apply_rademacherProjection_le f (convexOn_norm_rpow hp)
 
 end TauCeti

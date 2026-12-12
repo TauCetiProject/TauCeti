@@ -81,6 +81,31 @@ theorem finiteMean_eq_inv_smul_sum (z : ι → E) :
     finiteMean R z = (Fintype.card ι : R)⁻¹ • ∑ i, z i := by
   simp [finiteMean_def, centerMass]
 
+/-- Taking the mean commutes with a finite sum of families. -/
+theorem finiteMean_sum {κ : Type*} (f : ι → κ → E) (s : Finset κ) :
+    finiteMean R (fun i ↦ ∑ j ∈ s, f i j) = ∑ j ∈ s, finiteMean R (fun i ↦ f i j) := by
+  simp only [finiteMean_eq_inv_smul_sum]
+  rw [sum_comm, smul_sum]
+
+/-- The two finite means of a doubly indexed family can be interchanged. -/
+theorem finiteMean_comm {κ : Type*} [Fintype κ] (f : ι → κ → E) :
+    finiteMean R (fun i ↦ finiteMean R (f i)) =
+      finiteMean R (fun j ↦ finiteMean R (fun i ↦ f i j)) := by
+  simp only [finiteMean_eq_inv_smul_sum, smul_sum]
+  rw [sum_comm]
+  simp only [smul_comm (Fintype.card ι : R)⁻¹ (Fintype.card κ : R)⁻¹]
+
+/-- Reindexing a finite family by an equivalence preserves its mean. -/
+theorem finiteMean_comp_equiv {κ : Type*} [Fintype κ] (f : κ → E) (e : ι ≃ κ) :
+    finiteMean R (fun i ↦ f (e i)) = finiteMean R f := by
+  simp only [finiteMean_eq_inv_smul_sum, Fintype.card_congr e, e.sum_comp]
+
+/-- The finite mean of a scalar family is monotone in its entries. -/
+theorem finiteMean_mono [LinearOrder R] [IsStrictOrderedRing R] {f g : ι → R}
+    (h : ∀ i, f i ≤ g i) : finiteMean R f ≤ finiteMean R g := by
+  simp only [finiteMean_eq_inv_smul_sum, smul_eq_mul]
+  exact mul_le_mul_of_nonneg_left (sum_le_sum fun i _ ↦ h i) (by positivity)
+
 /-- The finite mean is continuous in the input family. -/
 @[fun_prop]
 theorem continuous_finiteMean [TopologicalSpace E] [ContinuousAdd E] [ContinuousConstSMul R E] :
