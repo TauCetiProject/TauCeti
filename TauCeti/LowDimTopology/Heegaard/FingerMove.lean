@@ -963,15 +963,9 @@ variable {hP} in
 one. -/
 theorem fingerMoveDomain_mem_periodicDomains_fingerMove_iff {Q : Region → ℤ} :
     H.fingerMoveDomain P Q ∈ (H.fingerMove hP).periodicDomains ↔ Q ∈ H.periodicDomains := by
-  simp only [mem_periodicDomains_iff, alphaBoundary_fingerMove_fingerMoveDomain,
-    betaBoundary_fingerMove_fingerMoveDomain, alphaArcBoundary_fingerMove_sumElim,
-    betaArcBoundary_fingerMove_sumElim, fingerMove_basepoint, comp_apply, fingerMoveDomain_inl]
-  constructor
-  · rintro ⟨h₀, h₁, h₂⟩
-    exact ⟨h₀, funext fun q => by simpa using congrFun h₁ (Sum.inl q),
-      funext fun q => by simpa using congrFun h₂ (Sum.inl q)⟩
-  · rintro ⟨h₀, h₁, h₂⟩
-    exact ⟨h₀, by simp [h₁], by simp [h₂]⟩
+  rw [mem_periodicDomains_iff, mem_periodicDomains_iff,
+    H.arcBoundary_fingerMove_fingerMoveDomain_eq_zero_iff]
+  simp only [fingerMove_basepoint, comp_apply, fingerMoveDomain_inl]
 
 variable {hP} in
 /-- A domain of the new diagram is periodic exactly when it is the transport of its restriction
@@ -979,16 +973,9 @@ to the old regions and that restriction is periodic. -/
 theorem mem_periodicDomains_fingerMove_iff {Q : Region ⊕ Fin 2 → ℤ} :
     Q ∈ (H.fingerMove hP).periodicDomains ↔
       Q = H.fingerMoveDomain P (Q ∘ Sum.inl) ∧ Q ∘ Sum.inl ∈ H.periodicDomains := by
-  constructor
-  · intro h
-    have hQ := H.eq_fingerMoveDomain_of_arcBoundary hP
-      (by rw [(mem_periodicDomains_iff.mp h).2.1]; rfl)
-      (by rw [(mem_periodicDomains_iff.mp h).2.2]; rfl)
-    rw [hQ] at h
-    exact ⟨hQ, (H.fingerMoveDomain_mem_periodicDomains_fingerMove_iff).mp h⟩
-  · rintro ⟨hQ, h⟩
-    rw [hQ]
-    exact (H.fingerMoveDomain_mem_periodicDomains_fingerMove_iff).mpr h
+  rw [mem_periodicDomains_iff, mem_periodicDomains_iff, H.arcBoundary_fingerMove_eq_zero_iff,
+    and_left_comm]
+  simp only [fingerMove_basepoint, comp_apply]
 
 /-- **The periodic domains are unchanged by a finger move**: transporting domains identifies the
 periodic domains of the original diagram with those of the new one. -/

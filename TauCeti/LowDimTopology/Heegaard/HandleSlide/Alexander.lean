@@ -78,6 +78,23 @@ section HandleSlide
 
 variable [DecidableEq Point] {a c : Point} (h : H.IsHandleSlideArc a c)
 
+/-- Two old generators joined by a domain of the old diagram are joined by a domain of the new
+one. -/
+private theorem exists_isDomainBetween_handleSlide {x y : H.Generator}
+    (hxy : ∃ D, H.IsDomainBetween x y D) :
+    ∃ D', (H.handleSlide h).IsDomainBetween (handleSlideGenerator h x)
+        (handleSlideGenerator h y) D' :=
+  let ⟨_, hD⟩ := hxy
+  ⟨_, (isDomainBetween_handleSlide_handleSlideDomain_iff h).mpr hD⟩
+
+/-- The restriction to the old regions of a domain of the new diagram between two old generators
+is a domain between them in the old diagram. -/
+private theorem isDomainBetween_comp_inl_of_handleSlide {x y : H.Generator} {D'}
+    (hD' : (H.handleSlide h).IsDomainBetween (handleSlideGenerator h x)
+        (handleSlideGenerator h y) D') :
+    H.IsDomainBetween x y (D' ∘ Sum.inl) :=
+  ((isDomainBetween_handleSlide_iff h).mp hD').2
+
 /-- A handle slide does not change the periodic values of the Alexander multigrading. -/
 @[simp]
 theorem periodicComponentAlexanderValues_handleSlide :
@@ -100,8 +117,8 @@ theorem coe_relativeComponentAlexanderGrading_handleSlide (x y : H.Generator) :
         (handleSlideGenerator h y) : (K → ℤ) ⧸ H.periodicComponentAlexanderValues ws zs) =
       H.relativeComponentAlexanderGrading ws zs x y :=
   coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween (handleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, (isDomainBetween_handleSlide_handleSlideDomain_iff h).mpr hD⟩)
-    fun _ hD' => ((isDomainBetween_handleSlide_iff h).mp hD').2
+    (H.exists_isDomainBetween_handleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_handleSlide h
 
 /-- When the periodic values vanish, a handle slide does not change the relative Alexander
 multigrading of two old generators. -/
@@ -111,8 +128,8 @@ theorem relativeComponentAlexanderGrading_handleSlide
         (handleSlideGenerator h y) =
       H.relativeComponentAlexanderGrading ws zs x y :=
   relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween hA (handleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, (isDomainBetween_handleSlide_handleSlideDomain_iff h).mpr hD⟩)
-    fun _ hD' => ((isDomainBetween_handleSlide_iff h).mp hD').2
+    (H.exists_isDomainBetween_handleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_handleSlide h
 
 /-- A handle slide does not change the relative Alexander grading of two old generators of a
 knot diagram, modulo the periodic Alexander values. -/
@@ -121,8 +138,8 @@ theorem coe_relativeAlexanderGrading_handleSlide (x y : H.Generator) :
         (handleSlideGenerator h y) : ℤ ⧸ H.periodicAlexanderValues w z) =
       H.relativeAlexanderGrading w z x y :=
   coe_relativeAlexanderGrading_eq_of_forall_isDomainBetween (handleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, (isDomainBetween_handleSlide_handleSlideDomain_iff h).mpr hD⟩)
-    fun _ hD' => ((isDomainBetween_handleSlide_iff h).mp hD').2
+    (H.exists_isDomainBetween_handleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_handleSlide h
 
 /-- When the periodic Alexander values vanish, as for a knot in `S³`, a handle slide does not
 change the relative Alexander grading of two old generators. -/
@@ -132,8 +149,8 @@ theorem relativeAlexanderGrading_handleSlide (hA : H.periodicAlexanderValues w z
         (handleSlideGenerator h y) =
       H.relativeAlexanderGrading w z x y :=
   relativeAlexanderGrading_eq_of_forall_isDomainBetween hA (handleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, (isDomainBetween_handleSlide_handleSlideDomain_iff h).mpr hD⟩)
-    fun _ hD' => ((isDomainBetween_handleSlide_iff h).mp hD').2
+    (H.exists_isDomainBetween_handleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_handleSlide h
 
 end HandleSlide
 
@@ -142,6 +159,23 @@ end HandleSlide
 section OppositeHandleSlide
 
 variable [DecidableEq Point] {a c : Point} (h : (H.reverseAlpha {H.alpha c}).IsHandleSlideArc a c)
+
+/-- Two old generators joined by a domain of the old diagram are joined by a domain of the new
+one. -/
+private theorem exists_isDomainBetween_oppositeHandleSlide {x y : H.Generator}
+    (hxy : ∃ D, H.IsDomainBetween x y D) :
+    ∃ D', (H.oppositeHandleSlide h).IsDomainBetween (H.oppositeHandleSlideGenerator h x)
+        (H.oppositeHandleSlideGenerator h y) D' :=
+  let ⟨_, hD⟩ := hxy
+  ⟨_, H.isDomainBetween_oppositeHandleSlide_handleSlideDomain_iff.mpr hD⟩
+
+/-- The restriction to the old regions of a domain of the new diagram between two old generators
+is a domain between them in the old diagram. -/
+private theorem isDomainBetween_comp_inl_of_oppositeHandleSlide {x y : H.Generator} {D'}
+    (hD' : (H.oppositeHandleSlide h).IsDomainBetween (H.oppositeHandleSlideGenerator h x)
+        (H.oppositeHandleSlideGenerator h y) D') :
+    H.IsDomainBetween x y (D' ∘ Sum.inl) :=
+  (H.isDomainBetween_oppositeHandleSlide_iff.mp hD').2
 
 /-- A handle slide does not change the periodic values of the Alexander multigrading. -/
 @[simp]
@@ -169,8 +203,8 @@ theorem coe_relativeComponentAlexanderGrading_oppositeHandleSlide (x y : H.Gener
       H.relativeComponentAlexanderGrading ws zs x y :=
   coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween
     (H.oppositeHandleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_oppositeHandleSlide_handleSlideDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_oppositeHandleSlide_iff.mp hD').2
+    (H.exists_isDomainBetween_oppositeHandleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_oppositeHandleSlide h
 
 /-- When the periodic values vanish, a handle slide does not change the relative Alexander
 multigrading of two old generators. -/
@@ -181,8 +215,8 @@ theorem relativeComponentAlexanderGrading_oppositeHandleSlide
       H.relativeComponentAlexanderGrading ws zs x y :=
   relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween hA
     (H.oppositeHandleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_oppositeHandleSlide_handleSlideDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_oppositeHandleSlide_iff.mp hD').2
+    (H.exists_isDomainBetween_oppositeHandleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_oppositeHandleSlide h
 
 /-- A handle slide does not change the relative Alexander grading of two old generators of a
 knot diagram, modulo the periodic Alexander values. -/
@@ -191,8 +225,8 @@ theorem coe_relativeAlexanderGrading_oppositeHandleSlide (x y : H.Generator) :
         (H.oppositeHandleSlideGenerator h y) : ℤ ⧸ H.periodicAlexanderValues w z) =
       H.relativeAlexanderGrading w z x y :=
   coe_relativeAlexanderGrading_eq_of_forall_isDomainBetween (H.oppositeHandleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_oppositeHandleSlide_handleSlideDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_oppositeHandleSlide_iff.mp hD').2
+    (H.exists_isDomainBetween_oppositeHandleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_oppositeHandleSlide h
 
 /-- When the periodic Alexander values vanish, as for a knot in `S³`, a handle slide does not
 change the relative Alexander grading of two old generators. -/
@@ -202,8 +236,8 @@ theorem relativeAlexanderGrading_oppositeHandleSlide (hA : H.periodicAlexanderVa
         (H.oppositeHandleSlideGenerator h y) =
       H.relativeAlexanderGrading w z x y :=
   relativeAlexanderGrading_eq_of_forall_isDomainBetween hA (H.oppositeHandleSlide_basepoint h)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_oppositeHandleSlide_handleSlideDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_oppositeHandleSlide_iff.mp hD').2
+    (H.exists_isDomainBetween_oppositeHandleSlide h)
+    fun _ => H.isDomainBetween_comp_inl_of_oppositeHandleSlide h
 
 end OppositeHandleSlide
 

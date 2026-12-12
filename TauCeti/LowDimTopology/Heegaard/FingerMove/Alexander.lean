@@ -78,6 +78,23 @@ section FingerMove
 
 variable [DecidableEq Point] {P : FingerPath Point} (hP : H.IsFingerPath P)
 
+/-- Two old generators joined by a domain of the old diagram are joined by a domain of the new
+one. -/
+private theorem exists_isDomainBetween_fingerMove {x y : H.Generator}
+    (hxy : ∃ D, H.IsDomainBetween x y D) :
+    ∃ D', (H.fingerMove hP).IsDomainBetween (H.fingerMoveGenerator hP x)
+        (H.fingerMoveGenerator hP y) D' :=
+  let ⟨_, hD⟩ := hxy
+  ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩
+
+/-- The restriction to the old regions of a domain of the new diagram between two old generators
+is a domain between them in the old diagram. -/
+private theorem isDomainBetween_comp_inl_of_fingerMove {x y : H.Generator} {D'}
+    (hD' : (H.fingerMove hP).IsDomainBetween (H.fingerMoveGenerator hP x)
+        (H.fingerMoveGenerator hP y) D') :
+    H.IsDomainBetween x y (D' ∘ Sum.inl) :=
+  (H.isDomainBetween_fingerMove_iff.mp hD').2
+
 /-- A finger move does not change the periodic values of the Alexander multigrading. -/
 @[simp]
 theorem periodicComponentAlexanderValues_fingerMove :
@@ -100,8 +117,8 @@ theorem coe_relativeComponentAlexanderGrading_fingerMove (x y : H.Generator) :
         (H.fingerMoveGenerator hP y) : (K → ℤ) ⧸ H.periodicComponentAlexanderValues ws zs) =
       H.relativeComponentAlexanderGrading ws zs x y :=
   coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween (H.fingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_fingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_fingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_fingerMove hP
 
 /-- When the periodic values vanish, a finger move does not change the relative Alexander
 multigrading of two old generators. -/
@@ -111,8 +128,8 @@ theorem relativeComponentAlexanderGrading_fingerMove
         (H.fingerMoveGenerator hP y) =
       H.relativeComponentAlexanderGrading ws zs x y :=
   relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween hA (H.fingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_fingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_fingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_fingerMove hP
 
 /-- A finger move does not change the relative Alexander grading of two old generators of a
 knot diagram, modulo the periodic Alexander values. -/
@@ -121,8 +138,8 @@ theorem coe_relativeAlexanderGrading_fingerMove (x y : H.Generator) :
         (H.fingerMoveGenerator hP y) : ℤ ⧸ H.periodicAlexanderValues w z) =
       H.relativeAlexanderGrading w z x y :=
   coe_relativeAlexanderGrading_eq_of_forall_isDomainBetween (H.fingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_fingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_fingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_fingerMove hP
 
 /-- When the periodic Alexander values vanish, as for a knot in `S³`, a finger move does not
 change the relative Alexander grading of two old generators. -/
@@ -132,8 +149,8 @@ theorem relativeAlexanderGrading_fingerMove (hA : H.periodicAlexanderValues w z 
         (H.fingerMoveGenerator hP y) =
       H.relativeAlexanderGrading w z x y :=
   relativeAlexanderGrading_eq_of_forall_isDomainBetween hA (H.fingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_fingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_fingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_fingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_fingerMove hP
 
 end FingerMove
 
@@ -142,6 +159,23 @@ end FingerMove
 section LeftFingerMove
 
 variable [DecidableEq Point] {P : FingerPath Point} (hP : H.reverseBeta.IsFingerPath P)
+
+/-- Two old generators joined by a domain of the old diagram are joined by a domain of the new
+one. -/
+private theorem exists_isDomainBetween_leftFingerMove {x y : H.Generator}
+    (hxy : ∃ D, H.IsDomainBetween x y D) :
+    ∃ D', (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveGenerator hP x)
+        (H.leftFingerMoveGenerator hP y) D' :=
+  let ⟨_, hD⟩ := hxy
+  ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩
+
+/-- The restriction to the old regions of a domain of the new diagram between two old generators
+is a domain between them in the old diagram. -/
+private theorem isDomainBetween_comp_inl_of_leftFingerMove {x y : H.Generator} {D'}
+    (hD' : (H.leftFingerMove hP).IsDomainBetween (H.leftFingerMoveGenerator hP x)
+        (H.leftFingerMoveGenerator hP y) D') :
+    H.IsDomainBetween x y (D' ∘ Sum.inl) :=
+  (H.isDomainBetween_leftFingerMove_iff.mp hD').2
 
 /-- A finger move does not change the periodic values of the Alexander multigrading. -/
 @[simp]
@@ -167,8 +201,8 @@ theorem coe_relativeComponentAlexanderGrading_leftFingerMove (x y : H.Generator)
       H.relativeComponentAlexanderGrading ws zs x y :=
   coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween
     (H.leftFingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_leftFingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_leftFingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_leftFingerMove hP
 
 /-- When the periodic values vanish, a finger move does not change the relative Alexander
 multigrading of two old generators. -/
@@ -179,8 +213,8 @@ theorem relativeComponentAlexanderGrading_leftFingerMove
       H.relativeComponentAlexanderGrading ws zs x y :=
   relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween hA
     (H.leftFingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_leftFingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_leftFingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_leftFingerMove hP
 
 /-- A finger move does not change the relative Alexander grading of two old generators of a
 knot diagram, modulo the periodic Alexander values. -/
@@ -189,8 +223,8 @@ theorem coe_relativeAlexanderGrading_leftFingerMove (x y : H.Generator) :
         (H.leftFingerMoveGenerator hP y) : ℤ ⧸ H.periodicAlexanderValues w z) =
       H.relativeAlexanderGrading w z x y :=
   coe_relativeAlexanderGrading_eq_of_forall_isDomainBetween (H.leftFingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_leftFingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_leftFingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_leftFingerMove hP
 
 /-- When the periodic Alexander values vanish, as for a knot in `S³`, a finger move does not
 change the relative Alexander grading of two old generators. -/
@@ -200,8 +234,8 @@ theorem relativeAlexanderGrading_leftFingerMove (hA : H.periodicAlexanderValues 
         (H.leftFingerMoveGenerator hP y) =
       H.relativeAlexanderGrading w z x y :=
   relativeAlexanderGrading_eq_of_forall_isDomainBetween hA (H.leftFingerMove_basepoint hP)
-    (fun ⟨_, hD⟩ => ⟨_, H.isDomainBetween_leftFingerMove_fingerMoveDomain_iff.mpr hD⟩)
-    fun _ hD' => (H.isDomainBetween_leftFingerMove_iff.mp hD').2
+    (H.exists_isDomainBetween_leftFingerMove hP)
+    fun _ => H.isDomainBetween_comp_inl_of_leftFingerMove hP
 
 end LeftFingerMove
 

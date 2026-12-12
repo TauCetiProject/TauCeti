@@ -489,32 +489,17 @@ one. -/
 theorem handleSlideDomain_mem_periodicDomains_handleSlide_iff {Q : Region → ℤ} :
     H.handleSlideDomain a c Q ∈ (H.handleSlide h).periodicDomains ↔ Q ∈ H.periodicDomains := by
   rw [mem_periodicDomains_iff, mem_periodicDomains_iff,
-    alphaBoundary_handleSlide_handleSlideDomain h, betaBoundary_handleSlide_handleSlideDomain h,
-    alphaArcBoundary_handleSlide_sumElim h, betaArcBoundary_handleSlide_sumElim h,
-    handleSlide_basepoint]
+    arcBoundary_handleSlide_handleSlideDomain_eq_zero_iff h, handleSlide_basepoint]
   simp only [comp_apply, handleSlideDomain_inl]
-  constructor
-  · rintro ⟨h₀, h₁, h₂⟩
-    exact ⟨h₀, funext fun q => by simpa using congrFun h₁ (Sum.inl q),
-      funext fun q => by simpa using congrFun h₂ (Sum.inl q)⟩
-  · rintro ⟨h₀, h₁, h₂⟩
-    exact ⟨h₀, by simp [h₁], by simp [h₂]⟩
 
 /-- A domain of the new diagram is periodic exactly when it is the transport of its restriction
 to the old regions and that restriction is periodic. -/
 theorem mem_periodicDomains_handleSlide_iff {Q : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ} :
     Q ∈ (H.handleSlide h).periodicDomains ↔
       Q = H.handleSlideDomain a c (Q ∘ Sum.inl) ∧ Q ∘ Sum.inl ∈ H.periodicDomains := by
-  constructor
-  · intro hQ
-    have hQeq := eq_handleSlideDomain_of_alphaArcBoundary h fun q => by
-      rw [(mem_periodicDomains_iff.mp hQ).2.1]
-      rfl
-    rw [hQeq] at hQ
-    exact ⟨hQeq, (handleSlideDomain_mem_periodicDomains_handleSlide_iff h).mp hQ⟩
-  · rintro ⟨hQeq, hQ⟩
-    rw [hQeq]
-    exact (handleSlideDomain_mem_periodicDomains_handleSlide_iff h).mpr hQ
+  rw [mem_periodicDomains_iff, mem_periodicDomains_iff, arcBoundary_handleSlide_eq_zero_iff h,
+    and_left_comm, handleSlide_basepoint]
+  simp only [comp_apply]
 
 /-- **The periodic domains are unchanged by a handle slide**: transporting domains identifies the
 periodic domains of the original diagram with those of the new one. -/
