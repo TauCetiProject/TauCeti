@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFourierODE.FullDerivativeRecovery
+
+/-!
+# Parabolic Fourier coefficients and their matrix differential equation
+
+This module closes the dependency-ordered kernel, coefficient, and Fourier-recovery submodules
+with the matrix mode operator and the coefficient ODE.
+-/
+
+public section
+
+noncomputable section
+
+open Complex Laplacian MeasureTheory Set
+open scoped Interval Matrix UpperHalfPlane
+
+namespace TauCeti.ParabolicFourierODE
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The exact matrix differential operator forced by the native weight-Laplacian sign convention.
+It is intentionally defined on all real `y`; the mode equation is asserted only for `y > 0`. -/
+@[expose] public def modeOperator (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) (y : ℝ) : ι → ℂ :=
+  deriv (deriv v) y +
+    ((k / y : ℝ) : ℂ) • deriv v y +
+      ((2 * (Real.pi : ℂ) * k / y) • B - (4 * (Real.pi : ℂ) ^ 2) • (B ^ 2)) *ᵥ v y
+
+/-- A coefficient function solves the parabolic matrix mode equation when the exact operator
+vanishes at every positive height. -/
+@[expose] public def IsModeSolution (k : ℝ) (B : Matrix ι ι ℂ) (v : ℝ → ι → ℂ) : Prop :=
+  ∀ y, 0 < y → modeOperator k B v y = 0
+
+/-- Every coefficient extracted from an actual real-analytic, weight-harmonic parabolically
+covariant function solves the exact matrix mode equation. -/
+theorem IsRealAnalytic.modeCoeff_isModeSolution {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) {k : ℝ} (hH : IsWeightHarmonic k F)
+    (n : ℤ) : IsModeSolution k (modeMatrix w A n)
+      (modeCoeff w (modeMatrix w A n) F) := by
+  intro y hy
+  rw [modeOperator, hF.second_deriv_modeCoeff w (modeMatrix w A n) hy,
+    hF.deriv_modeCoeff w (modeMatrix w A n) hy]
+  let B := modeMatrix w A n
+  let M : Matrix ι ι ℂ :=
+    (2 * (Real.pi : ℂ) * k / y) • B - (4 * (Real.pi : ℂ) ^ 2) • (B ^ 2)
+  let G0 : ι → ℂ := ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x
+  let G1 : ι → ℂ := ∫ x in (0 : ℝ)..w, gaugeVerticalDerivative B F y x
+  let G2 : ι → ℂ := ∫ x in (0 : ℝ)..w, gaugeVerticalSecondDerivative B F y x
+  have hraw : G2 + ((k / y : ℝ) : ℂ) • G1 + M *ᵥ G0 = 0 := by
+    exact hF.integral_coordinate_eq hw hcov hH n hy
+  change ((w : ℂ)⁻¹ • G2) + ((k / y : ℝ) : ℂ) • ((w : ℂ)⁻¹ • G1) +
+      M *ᵥ ((w : ℂ)⁻¹ • G0) = 0
+  rw [Matrix.mulVec_smul]
+  calc
+    _ = (w : ℂ)⁻¹ • (G2 + ((k / y : ℝ) : ℂ) • G1 + M *ᵥ G0) := by
+      module
+    _ = 0 := by rw [hraw, smul_zero]
+
+end TauCeti.ParabolicFourierODE

@@ -1,0 +1,472 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFourierODE.Kernel
+import Mathlib.Analysis.PSeries
+import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.Matrix.Exponential.ContDiff
+import TauCeti.Analysis.Matrix.ContDiff
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Analysis.Calculus.Deriv.Matrix
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
+import TauCeti.Topology.Algebra.Module.Matrix
+
+/-!
+# Analytic control of parabolic Fourier coefficients
+
+This file establishes the joint smoothness, period-boundary cancellation, and integrated
+weight-Laplacian identity needed before Fourier recovery.
+-/
+
+public section
+
+noncomputable section
+
+open Complex Filter Laplacian MeasureTheory Set
+open scoped ContDiff Interval Matrix Matrix.Norms.Elementwise UpperHalfPlane
+
+namespace TauCeti.ParabolicFourierODE
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- At positive height, the first gauged vertical derivative is jointly continuously
+differentiable in height and horizontal coordinate. -/
+theorem IsRealAnalytic.gaugeVerticalDerivative_contDiffAt {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {p : ℝ × ℝ} (hp : 0 < p.1) :
+    ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ gaugeVerticalDerivative B F q.1 q.2) p := by
+  let z : ℂ := (p.2 : ℂ) + (p.1 : ℂ) * I
+  have hz : z ∈ UpperHalfPlane.upperHalfPlaneSet := by
+    simpa [z, UpperHalfPlane.upperHalfPlaneSet] using hp
+  have hFz : ContDiffAt ℝ ∞ (F ∘ UpperHalfPlane.ofComplex) z :=
+    hF.contDiffOn_of_completeSpace.contDiffAt
+      (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz)
+  have hmap : ContDiffAt ℝ ∞ (fun q : ℝ × ℝ ↦ (q.2 : ℂ) + (q.1 : ℂ) * I) p :=
+    ((Complex.ofRealCLM.contDiff.comp contDiff_snd).add
+      ((Complex.ofRealCLM.contDiff.comp contDiff_fst).mul contDiff_const)).contDiffAt
+  have hv : ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ verticalDerivative F q.2 q.1) p := by
+    have hD : ContDiffAt ℝ 1
+        (fun u : ℂ ↦ fderiv ℝ (F ∘ UpperHalfPlane.ofComplex) u I) z :=
+      (hFz.fderiv_right (m := 1) (by norm_num)).clm_apply
+        (contDiffAt_const : ContDiffAt ℝ 1 (fun _u : ℂ ↦ (I : ℂ)) z)
+    exact hD.comp p (hmap.of_le (by norm_num))
+  have hk : ContDiffAt ℝ 1 (fun q : ℝ × ℝ ↦ gaugeKernel B q.2) p :=
+    ((gaugeKernel_contDiff B).comp contDiff_snd).contDiffAt.of_le (by norm_num)
+  change ContDiffAt ℝ 1
+    (fun q : ℝ × ℝ ↦ fun i ↦
+      ∑ j, gaugeKernel B q.2 i j * verticalDerivative F q.2 q.1 j) p
+  refine contDiffAt_pi.2 fun i ↦ ContDiffAt.sum fun j _hj ↦ ?_
+  exact (contDiffAt_pi.1 (contDiffAt_pi.1 hk i) j).mul (contDiffAt_pi.1 hv j)
+
+/-- Real analyticity supplies joint smoothness of the gauged integrand at every horizontal
+coordinate and positive height. -/
+theorem IsRealAnalytic.gaugeIntegrand_contDiffOn_global {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) :
+    ContDiffOn ℝ ∞ (fun p : ℝ × ℝ ↦ gaugeIntegrand B F p.1 p.2)
+      (Ioi 0 ×ˢ (Set.univ : Set ℝ)) := by
+  have hk : ContDiffOn ℝ ∞ (fun p : ℝ × ℝ ↦ gaugeKernel B p.2)
+      (Ioi 0 ×ˢ (Set.univ : Set ℝ)) :=
+    ((gaugeKernel_contDiff B).comp contDiff_snd).contDiffOn
+  have hsample : ContDiffOn ℝ ∞
+      (fun p : ℝ × ℝ ↦ F (UpperHalfPlane.ofComplex ((p.2 : ℂ) + (p.1 : ℂ) * I)))
+      (Ioi 0 ×ˢ (Set.univ : Set ℝ)) := hF.contDiffOn_sample
+  exact hk.matrix_mulVec hsample
+
+/-- At a fixed positive height, the gauged integrand is a smooth horizontal path. -/
+theorem IsRealAnalytic.gaugeIntegrand_contDiff {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {y : ℝ} (hy : 0 < y) :
+    ContDiff ℝ ∞ (gaugeIntegrand B F y) := by
+  rw [contDiff_iff_contDiffAt]
+  intro x
+  have hp : (y, x) ∈ Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ) := ⟨hy, Set.mem_univ x⟩
+  have hout := (hF.gaugeIntegrand_contDiffOn_global B).contDiffAt
+    ((isOpen_Ioi.prod isOpen_univ).mem_nhds hp)
+  have hin : ContDiffAt ℝ ∞ (fun t : ℝ ↦ (y, t)) x :=
+    contDiffAt_const.prodMk contDiffAt_id
+  simpa only [Function.comp_def] using hout.comp x hin
+
+/-- At a fixed positive height, the first horizontal derivative of the gauged integrand is a
+smooth path. -/
+theorem IsRealAnalytic.gaugeHorizontalDerivative_contDiff {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {y : ℝ} (hy : 0 < y) :
+    ContDiff ℝ ∞ (gaugeHorizontalDerivative B F y) := by
+  have hg := hF.gaugeIntegrand_contDiff B hy
+  have heq : (fun x : ℝ ↦ fderiv ℝ (gaugeIntegrand B F y) x 1) =
+      gaugeHorizontalDerivative B F y := by
+    funext x
+    rw [(hF.hasDerivAt_gaugeIntegrand_horizontal B hy x).hasFDerivAt.fderiv]
+    simp
+  rw [← heq]
+  exact (hg.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
+
+/-- At a fixed positive height, the second horizontal derivative of the gauged integrand is a
+smooth path. -/
+theorem IsRealAnalytic.gaugeHorizontalSecondDerivative_contDiff {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {y : ℝ} (hy : 0 < y) :
+    ContDiff ℝ ∞ (gaugeHorizontalSecondDerivative B F y) := by
+  have hg' := hF.gaugeHorizontalDerivative_contDiff B hy
+  have heq : (fun x : ℝ ↦ fderiv ℝ (gaugeHorizontalDerivative B F y) x 1) =
+      gaugeHorizontalSecondDerivative B F y := by
+    funext x
+    rw [(hF.hasDerivAt_gaugeHorizontalDerivative B hy x).hasFDerivAt.fderiv]
+    simp
+  rw [← heq]
+  exact (hg'.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
+
+/-- At a fixed positive height, the second horizontal derivative of the gauged integrand is a
+continuous path. -/
+theorem IsRealAnalytic.gaugeHorizontalSecondDerivative_continuous {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) (B : Matrix ι ι ℂ) {y : ℝ} (hy : 0 < y) :
+    Continuous (gaugeHorizontalSecondDerivative B F y) :=
+  (hF.gaugeHorizontalSecondDerivative_contDiff B hy).continuous
+
+/-- The first horizontal derivative of a periodic gauged mode has zero period integral. -/
+theorem IsRealAnalytic.integral_gaugeHorizontalDerivative_eq_zero {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) (n : ℤ) {y : ℝ} (hy : 0 < y) :
+    ∫ x in (0 : ℝ)..w, gaugeHorizontalDerivative (modeMatrix w A n) F y x = 0 := by
+  let B := modeMatrix w A n
+  have hg := hF.gaugeIntegrand_contDiff B hy
+  have hc : Continuous (fun x : ℝ ↦ fderiv ℝ (gaugeIntegrand B F y) x 1) :=
+    ((hg.fderiv_right (m := 0) (by simp)).clm_apply contDiff_const).continuous
+  have heq : (fun x : ℝ ↦ fderiv ℝ (gaugeIntegrand B F y) x 1) =
+      gaugeHorizontalDerivative B F y := by
+    funext x
+    rw [(hF.hasDerivAt_gaugeIntegrand_horizontal B hy x).hasFDerivAt.fderiv]
+    simp
+  rw [heq] at hc
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (a := (0 : ℝ)) (b := w)
+    (f := gaugeIntegrand B F y) (f' := gaugeHorizontalDerivative B F y)
+    (fun x _hx ↦ hF.hasDerivAt_gaugeIntegrand_horizontal B hy x)
+    (hc.intervalIntegrable 0 w)
+  rw [show gaugeIntegrand B F y w = gaugeIntegrand B F y 0 by
+    simpa only [zero_add] using hcov.gaugeIntegrand_add_width hw n 0 y hy] at hftc
+  simpa using hftc
+
+/-- Integrating the ungauged horizontal derivative produces the exact shifted-frequency
+factor. -/
+theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalDerivative {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) (n : ℤ) {y : ℝ} (hy : 0 < y) :
+    (∫ x in (0 : ℝ)..w,
+        gaugeKernel (modeMatrix w A n) x *ᵥ horizontalDerivative F y x) =
+      (2 * (Real.pi : ℂ) * I) •
+        (modeMatrix w A n *ᵥ
+          ∫ x in (0 : ℝ)..w, gaugeIntegrand (modeMatrix w A n) F y x) := by
+  let B := modeMatrix w A n
+  let c : ℂ := -2 * (Real.pi : ℂ) * I
+  let v : ℝ → ι → ℂ := fun x ↦ gaugeVelocity B x *ᵥ
+    F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
+  let r : ℝ → ι → ℂ := fun x ↦ gaugeKernel B x *ᵥ horizontalDerivative F y x
+  have hg := hF.gaugeIntegrand_contDiff B hy
+  have hgI : IntervalIntegrable (gaugeIntegrand B F y) MeasureTheory.volume 0 w :=
+    hg.continuous.intervalIntegrable 0 w
+  let L : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap B.mulVecLin
+  have hBg : Continuous (fun x ↦ B *ᵥ gaugeIntegrand B F y x) := by
+    simpa only [L, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+      Function.comp_def] using L.continuous.comp hg.continuous
+  have hvEq : v = fun x ↦ c • (B *ᵥ gaugeIntegrand B F y x) := by
+    funext x
+    exact gaugeVelocity_mulVec B x _
+  have hv : IntervalIntegrable v MeasureTheory.volume 0 w := by
+    rw [hvEq]
+    exact (hBg.const_smul c).intervalIntegrable 0 w
+  have hrEq : r = fun x ↦ gaugeHorizontalDerivative B F y x - v x := by
+    funext x
+    simp only [r, v, gaugeHorizontalDerivative, add_sub_cancel_left]
+  have hr : IntervalIntegrable r MeasureTheory.volume 0 w := by
+    rw [hrEq]
+    exact (hF.gaugeHorizontalDerivative_contDiff B hy).continuous.intervalIntegrable 0 w |>.sub hv
+  have hvIntegral : (∫ x in (0 : ℝ)..w, v x) =
+      c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) := by
+    rw [hvEq, intervalIntegral.integral_smul,
+      intervalIntegral_const_mulVec B hgI]
+  have hzero := hF.integral_gaugeHorizontalDerivative_eq_zero hw hcov n hy
+  change (∫ x in (0 : ℝ)..w, v x + r x) = 0 at hzero
+  rw [intervalIntegral.integral_add hv hr, hvIntegral] at hzero
+  change (∫ x in (0 : ℝ)..w, r x) = _
+  calc
+    _ = -(c • (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x)) :=
+      eq_neg_of_add_eq_zero_right hzero
+    _ = (2 * (Real.pi : ℂ) * I) •
+        (B *ᵥ ∫ x in (0 : ℝ)..w, gaugeIntegrand B F y x) := by
+      dsimp [c]
+      module
+
+/-- The second horizontal derivative of a periodic gauged mode also has zero period integral. -/
+theorem IsRealAnalytic.integral_gaugeHorizontalSecondDerivative_eq_zero {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) (n : ℤ) {y : ℝ} (hy : 0 < y) :
+    ∫ x in (0 : ℝ)..w, gaugeHorizontalSecondDerivative (modeMatrix w A n) F y x = 0 := by
+  let B := modeMatrix w A n
+  have hc := hF.gaugeHorizontalSecondDerivative_continuous B hy
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (a := (0 : ℝ)) (b := w)
+    (f := gaugeHorizontalDerivative B F y)
+    (f' := gaugeHorizontalSecondDerivative B F y)
+    (fun x _hx ↦ hF.hasDerivAt_gaugeHorizontalDerivative B hy x)
+    (hc.intervalIntegrable 0 w)
+  rw [show gaugeHorizontalDerivative B F y w = gaugeHorizontalDerivative B F y 0 by
+    simpa only [zero_add] using hF.gaugeHorizontalDerivative_add_width hw hcov n 0 y hy] at hftc
+  simpa using hftc
+
+/-- Integrating the ungauged second horizontal derivative produces the exact negative square of
+the shifted-frequency factor. -/
+theorem IsRealAnalytic.integral_gaugeKernel_mulVec_horizontalSecondDerivative
+    {F : ℍ → ι → ℂ} (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0)
+    {A : Matrix ι ι ℂ} (hcov : IsParabolicCovariant w A F) (n : ℤ)
+    {y : ℝ} (hy : 0 < y) :
+    (∫ x in (0 : ℝ)..w,
+        gaugeKernel (modeMatrix w A n) x *ᵥ horizontalSecondDerivative F y x) =
+      (-(4 * (Real.pi : ℂ) ^ 2)) •
+        ((modeMatrix w A n) ^ 2 *ᵥ
+          ∫ x in (0 : ℝ)..w, gaugeIntegrand (modeMatrix w A n) F y x) := by
+  let B := modeMatrix w A n
+  let c : ℂ := -2 * (Real.pi : ℂ) * I
+  let g : ℝ → ι → ℂ := gaugeIntegrand B F y
+  let d : ℝ → ι → ℂ := fun x ↦ gaugeKernel B x *ᵥ horizontalDerivative F y x
+  let s : ℝ → ι → ℂ := fun x ↦ gaugeKernel B x *ᵥ horizontalSecondDerivative F y x
+  let a : ℝ → ι → ℂ := fun x ↦ gaugeAcceleration B x *ᵥ
+    F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
+  let q : ℝ → ι → ℂ := fun x ↦ gaugeVelocity B x *ᵥ horizontalDerivative F y x
+  have hg := hF.gaugeIntegrand_contDiff B hy
+  have hgI : IntervalIntegrable g MeasureTheory.volume 0 w :=
+    hg.continuous.intervalIntegrable 0 w
+  let LB : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap B.mulVecLin
+  let LB2 : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap (B ^ 2).mulVecLin
+  have hBg : Continuous (fun x ↦ B *ᵥ g x) := by
+    simpa only [LB, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+      Function.comp_def] using LB.continuous.comp hg.continuous
+  have hB2g : Continuous (fun x ↦ B ^ 2 *ᵥ g x) := by
+    simpa only [LB2, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+      Function.comp_def] using LB2.continuous.comp hg.continuous
+  let v : ℝ → ι → ℂ := fun x ↦ gaugeVelocity B x *ᵥ
+    F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
+  have hvEq : v = fun x ↦ c • (B *ᵥ g x) := by
+    funext x
+    exact gaugeVelocity_mulVec B x _
+  have hv : Continuous v := by
+    rw [hvEq]
+    exact hBg.const_smul c
+  have hdEq : d = fun x ↦ gaugeHorizontalDerivative B F y x - v x := by
+    funext x
+    simp only [d, v, gaugeHorizontalDerivative, add_sub_cancel_left]
+  have hd : Continuous d := by
+    rw [hdEq]
+    exact (hF.gaugeHorizontalDerivative_contDiff B hy).continuous.sub hv
+  have haEq : a = fun x ↦ c ^ 2 • (B ^ 2 *ᵥ g x) := by
+    funext x
+    exact gaugeAcceleration_mulVec B x _
+  have ha : Continuous a := by
+    rw [haEq]
+    exact hB2g.const_smul (c ^ 2)
+  have hqEq : q = fun x ↦ c • (B *ᵥ d x) := by
+    funext x
+    exact gaugeVelocity_mulVec B x _
+  have hBd : Continuous (fun x ↦ B *ᵥ d x) := by
+    simpa only [LB, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+      Function.comp_def] using LB.continuous.comp hd
+  have hq : Continuous q := by
+    rw [hqEq]
+    exact hBd.const_smul c
+  have hsEq : s = fun x ↦
+      gaugeHorizontalSecondDerivative B F y x - (a x + q x) - q x := by
+    funext x
+    simp only [s, a, q, gaugeHorizontalSecondDerivative, add_sub_cancel_left]
+  have hs : Continuous s := by
+    rw [hsEq]
+    exact (hF.gaugeHorizontalSecondDerivative_continuous B hy).sub (ha.add hq) |>.sub hq
+  have hdI : IntervalIntegrable d MeasureTheory.volume 0 w := hd.intervalIntegrable 0 w
+  have hdIntegral : (∫ x in (0 : ℝ)..w, d x) =
+      (2 * (Real.pi : ℂ) * I) • (B *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
+    exact hF.integral_gaugeKernel_mulVec_horizontalDerivative hw hcov n hy
+  have haIntegral : (∫ x in (0 : ℝ)..w, a x) =
+      c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
+    rw [haEq, intervalIntegral.integral_smul,
+      intervalIntegral_const_mulVec (B ^ 2) hgI]
+  have hqIntegral : (∫ x in (0 : ℝ)..w, q x) =
+      -(c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x)) := by
+    rw [hqEq, intervalIntegral.integral_smul,
+      intervalIntegral_const_mulVec B hdI, hdIntegral]
+    rw [Matrix.mulVec_smul, Matrix.mulVec_mulVec, ← pow_two]
+    dsimp [c]
+    module
+  have hzero := hF.integral_gaugeHorizontalSecondDerivative_eq_zero hw hcov n hy
+  change (∫ x in (0 : ℝ)..w, (a x + q x) + (q x + s x)) = 0 at hzero
+  rw [intervalIntegral.integral_add
+      ((ha.intervalIntegrable 0 w).add (hq.intervalIntegrable 0 w))
+      ((hq.intervalIntegrable 0 w).add (hs.intervalIntegrable 0 w)),
+    intervalIntegral.integral_add (ha.intervalIntegrable 0 w)
+      (hq.intervalIntegrable 0 w),
+    intervalIntegral.integral_add (hq.intervalIntegrable 0 w)
+      (hs.intervalIntegrable 0 w),
+    haIntegral, hqIntegral] at hzero
+  change (∫ x in (0 : ℝ)..w, s x) = _
+  calc
+    _ = c ^ 2 • (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
+      simp only [add_neg_cancel, zero_add] at hzero
+      simpa using eq_neg_of_add_eq_zero_right hzero
+    _ = (-(4 * (Real.pi : ℂ) ^ 2)) •
+        (B ^ 2 *ᵥ ∫ x in (0 : ℝ)..w, g x) := by
+      rw [gaugeScalar_sq]
+
+/-- Integrating the native coordinate Laplacian equation over a gauged period gives the exact
+unnormalized matrix mode equation. -/
+theorem IsRealAnalytic.integral_coordinate_eq {F : ℍ → ι → ℂ}
+    (hF : IsRealAnalytic F) {w : ℝ} (hw : w ≠ 0) {A : Matrix ι ι ℂ}
+    (hcov : IsParabolicCovariant w A F) {k : ℝ} (hH : IsWeightHarmonic k F)
+    (n : ℤ) {y : ℝ} (hy : 0 < y) :
+    (∫ x in (0 : ℝ)..w,
+        gaugeVerticalSecondDerivative (modeMatrix w A n) F y x) +
+      ((k / y : ℝ) : ℂ) •
+        (∫ x in (0 : ℝ)..w, gaugeVerticalDerivative (modeMatrix w A n) F y x) +
+      (((2 * (Real.pi : ℂ) * k / y) • modeMatrix w A n -
+          (4 * (Real.pi : ℂ) ^ 2) • ((modeMatrix w A n) ^ 2)) *ᵥ
+        ∫ x in (0 : ℝ)..w, gaugeIntegrand (modeMatrix w A n) F y x) = 0 := by
+  let B := modeMatrix w A n
+  let α : ℂ := ((k / y : ℝ) : ℂ)
+  let β : ℂ := I * α
+  let H1 : ℝ → ι → ℂ := fun x ↦ gaugeKernel B x *ᵥ horizontalDerivative F y x
+  let H2 : ℝ → ι → ℂ := fun x ↦ gaugeKernel B x *ᵥ horizontalSecondDerivative F y x
+  let V1 : ℝ → ι → ℂ := gaugeVerticalDerivative B F y
+  let V2 : ℝ → ι → ℂ := gaugeVerticalSecondDerivative B F y
+  have hg := hF.gaugeIntegrand_contDiff B hy
+  let LB : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap B.mulVecLin
+  let LB2 : (ι → ℂ) →L[ℂ] (ι → ℂ) := LinearMap.toContinuousLinearMap (B ^ 2).mulVecLin
+  have hBg : Continuous (fun x ↦ B *ᵥ gaugeIntegrand B F y x) := by
+    simpa only [LB, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+      Function.comp_def] using LB.continuous.comp hg.continuous
+  have hB2g : Continuous (fun x ↦ B ^ 2 *ᵥ gaugeIntegrand B F y x) := by
+    simpa only [LB2, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+      Function.comp_def] using LB2.continuous.comp hg.continuous
+  let v : ℝ → ι → ℂ := fun x ↦ gaugeVelocity B x *ᵥ
+    F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
+  have hv : Continuous v := by
+    have hvEq : v = fun x ↦ (-2 * (Real.pi : ℂ) * I) •
+        (B *ᵥ gaugeIntegrand B F y x) := by
+      funext x
+      exact gaugeVelocity_mulVec B x _
+    rw [hvEq]
+    exact hBg.const_smul (-2 * (Real.pi : ℂ) * I)
+  have hH1 : Continuous H1 := by
+    have hH1Eq : H1 = fun x ↦ gaugeHorizontalDerivative B F y x - v x := by
+      funext x
+      simp only [H1, v, gaugeHorizontalDerivative, add_sub_cancel_left]
+    rw [hH1Eq]
+    exact (hF.gaugeHorizontalDerivative_contDiff B hy).continuous.sub hv
+  let a : ℝ → ι → ℂ := fun x ↦ gaugeAcceleration B x *ᵥ
+    F (UpperHalfPlane.ofComplex ((x : ℂ) + (y : ℂ) * I))
+  have ha : Continuous a := by
+    have haEq : a = fun x ↦ (-2 * (Real.pi : ℂ) * I) ^ 2 •
+        (B ^ 2 *ᵥ gaugeIntegrand B F y x) := by
+      funext x
+      exact gaugeAcceleration_mulVec B x _
+    rw [haEq]
+    exact hB2g.const_smul ((-2 * (Real.pi : ℂ) * I) ^ 2)
+  let q : ℝ → ι → ℂ := fun x ↦ gaugeVelocity B x *ᵥ horizontalDerivative F y x
+  have hq : Continuous q := by
+    have hqEq : q = fun x ↦ (-2 * (Real.pi : ℂ) * I) • (B *ᵥ H1 x) := by
+      funext x
+      exact gaugeVelocity_mulVec B x _
+    rw [hqEq]
+    have hBH1 : Continuous (fun x ↦ B *ᵥ H1 x) := by
+      simpa only [LB, LinearMap.coe_toContinuousLinearMap', Matrix.mulVecLin_apply,
+        Function.comp_def] using LB.continuous.comp hH1
+    exact hBH1.const_smul (-2 * (Real.pi : ℂ) * I)
+  have hH2 : Continuous H2 := by
+    have hH2Eq : H2 = fun x ↦
+        gaugeHorizontalSecondDerivative B F y x - (a x + q x) - q x := by
+      funext x
+      simp only [H2, a, q, gaugeHorizontalSecondDerivative, add_sub_cancel_left]
+    rw [hH2Eq]
+    exact (hF.gaugeHorizontalSecondDerivative_continuous B hy).sub (ha.add hq) |>.sub hq
+  have hV1 : Continuous V1 := by
+    rw [continuous_iff_continuousAt]
+    intro x
+    have hjoint := hF.gaugeVerticalDerivative_contDiffAt B (p := (y, x)) hy
+    exact (hjoint.comp x (contDiffAt_const.prodMk contDiffAt_id)).continuousAt
+  have hcoord (x : ℝ) :
+      H2 x + V2 x + α • V1 x - β • H1 x = 0 := by
+    have hvect : horizontalSecondDerivative F y x + verticalSecondDerivative F x y +
+        α • verticalDerivative F x y - β • horizontalDerivative F y x =
+          (0 : ι → ℂ) := by
+      ext i
+      simpa only [Pi.add_apply, Pi.sub_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul, α, β,
+        mul_assoc] using hH.coordinate_eq hF i x hy
+    have hk := congrArg (fun u : ι → ℂ ↦ gaugeKernel B x *ᵥ u) hvect
+    simpa only [H1, H2, V1, V2, gaugeVerticalDerivative,
+      gaugeVerticalSecondDerivative, Matrix.mulVec_add, Matrix.mulVec_sub,
+      Matrix.mulVec_smul, Matrix.mulVec_zero] using hk
+  have hV2Eq : V2 = fun x ↦ -H2 x - α • V1 x + β • H1 x := by
+    funext x i
+    have hx := congrFun (hcoord x) i
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.neg_apply, Pi.smul_apply, Pi.zero_apply,
+      smul_eq_mul] at hx ⊢
+    linear_combination hx
+  have hV2 : Continuous V2 := by
+    rw [hV2Eq]
+    exact hH2.neg.sub (hV1.const_smul α) |>.add (hH1.const_smul β)
+  have hzero : (∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x - β • H1 x) = 0 := by
+    rw [intervalIntegral.integral_congr fun x _hx ↦ hcoord x,
+      intervalIntegral.integral_zero]
+  change (∫ x in (0 : ℝ)..w, ((H2 + V2 + α • V1) - β • H1) x) = 0 at hzero
+  have hzero' :
+      ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
+          α • ∫ x in (0 : ℝ)..w, V1 x) - β • ∫ x in (0 : ℝ)..w, H1 x = 0 := by
+    have h12 : (∫ x in (0 : ℝ)..w, H2 x + V2 x) =
+        (∫ x in (0 : ℝ)..w, H2 x) + ∫ x in (0 : ℝ)..w, V2 x :=
+      intervalIntegral.integral_add (hH2.intervalIntegrable 0 w)
+        (hV2.intervalIntegrable 0 w)
+    have h123 : (∫ x in (0 : ℝ)..w, (H2 x + V2 x) + α • V1 x) =
+        (∫ x in (0 : ℝ)..w, H2 x + V2 x) +
+          ∫ x in (0 : ℝ)..w, α • V1 x :=
+      intervalIntegral.integral_add ((hH2.add hV2).intervalIntegrable 0 w)
+        ((hV1.const_smul α).intervalIntegrable 0 w)
+    have hsub :
+        (∫ x in (0 : ℝ)..w, ((H2 x + V2 x) + α • V1 x) - β • H1 x) =
+          (∫ x in (0 : ℝ)..w, (H2 x + V2 x) + α • V1 x) -
+            ∫ x in (0 : ℝ)..w, β • H1 x :=
+      intervalIntegral.integral_sub
+        (((hH2.add hV2).add (hV1.const_smul α)).intervalIntegrable 0 w)
+        ((hH1.const_smul β).intervalIntegrable 0 w)
+    calc
+      _ = ((∫ x in (0 : ℝ)..w, H2 x) + (∫ x in (0 : ℝ)..w, V2 x) +
+            (∫ x in (0 : ℝ)..w, α • V1 x)) -
+          (∫ x in (0 : ℝ)..w, β • H1 x) := by
+        rw [intervalIntegral.integral_smul, intervalIntegral.integral_smul]
+      _ = ((∫ x in (0 : ℝ)..w, H2 x + V2 x) +
+            (∫ x in (0 : ℝ)..w, α • V1 x)) -
+          (∫ x in (0 : ℝ)..w, β • H1 x) := by
+        rw [h12]
+      _ = (∫ x in (0 : ℝ)..w, H2 x + V2 x + α • V1 x) -
+          (∫ x in (0 : ℝ)..w, β • H1 x) := by
+        rw [h123]
+      _ = ∫ x in (0 : ℝ)..w, (H2 x + V2 x + α • V1 x) - β • H1 x := by
+        exact hsub.symm
+      _ = ∫ x in (0 : ℝ)..w, ((H2 + V2 + α • V1) - β • H1) x := by
+        rfl
+      _ = 0 := hzero
+  rw [hF.integral_gaugeKernel_mulVec_horizontalSecondDerivative hw hcov n hy,
+    hF.integral_gaugeKernel_mulVec_horizontalDerivative hw hcov n hy] at hzero'
+  change _ = _
+  dsimp [B, α, β] at hzero' ⊢
+  push_cast at hzero' ⊢
+  ext i
+  change _ = _ at hzero' ⊢
+  simp only [Matrix.sub_mulVec, Matrix.smul_mulVec, Pi.sub_apply, Pi.add_apply,
+    Pi.smul_apply, smul_eq_mul] at hzero' ⊢
+  have hz := congrFun hzero' i
+  dsimp [V1, V2, B] at hz
+  simp only [Pi.zero_apply] at hz ⊢
+  ring_nf at hz
+  rw [Complex.I_sq] at hz
+  ring_nf at hz ⊢
+  exact hz
+
+end TauCeti.ParabolicFourierODE
