@@ -37,8 +37,8 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
 ## Main results
 
 * `IsNilpotent.exists_pow_apply_eq_zero`: a nilpotent endomorphism is locally nilpotent.
-* `Module.End.exists_pow_smul_apply_eq_zero`: scaling a locally nilpotent endomorphism preserves
-  local nilpotence.
+* `Module.End.pow_smul_apply_eq_zero`, `Module.End.exists_pow_smul_apply_eq_zero`: scaling an
+  endomorphism preserves its order of nilpotence at each vector, hence local nilpotence.
 * `Algebra.lsmul_smul_pow_apply_eq_zero`, `Algebra.exists_pow_lsmul_smul_apply_eq_zero`: if `t`
   acts locally nilpotently on a module over `K`, so does each multiple `y • t` by a scalar `y` of a
   `K`-algebra structure, through `Algebra.lsmul`.
@@ -79,12 +79,24 @@ theorem IsNilpotent.exists_pow_apply_eq_zero {R M : Type*} [Semiring R] [AddComm
   obtain ⟨n, hn⟩ := hf
   exact ⟨n, by rw [hn, LinearMap.zero_apply]⟩
 
-/-- Scaling a locally nilpotent endomorphism preserves local nilpotence. -/
-theorem Module.End.exists_pow_smul_apply_eq_zero {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] {f : Module.End R M} (hf : ∀ x, ∃ n, (f ^ n) x = 0) (t : R) (x : M) :
-    ∃ n, ((t • f) ^ n) x = 0 := by
-  obtain ⟨n, hn⟩ := hf x
-  exact ⟨n, by rw [smul_pow, LinearMap.smul_apply, hn, smul_zero]⟩
+/-- Scaling an endomorphism preserves its order of nilpotence at each vector: if `f ^ n` kills
+`x`, so does `(t • f) ^ n`. The scalar `t` may come from any monoid whose action commutes with
+the linear maps, such as the natural numbers or a commutative coefficient semiring. -/
+theorem Module.End.pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Monoid S] [DistribMulAction S M] [SMulCommClass R S M]
+    [LinearMap.CompatibleSMul M M S R] {f : Module.End R M} {x : M} {n : ℕ}
+    (hn : (f ^ n) x = 0) (t : S) : ((t • f) ^ n) x = 0 := by
+  have h : Commute (t • (1 : Module.End R M)) f := LinearMap.ext fun y ↦ by
+    simp [LinearMap.map_smul_of_tower]
+  rw [← smul_one_mul t f, h.mul_pow, _root_.mul_apply_eq_comp, hn, map_zero]
+
+/-- Scaling a locally nilpotent endomorphism preserves local nilpotence. The scalar `t` may come
+from any monoid whose action commutes with the linear maps. -/
+theorem Module.End.exists_pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Monoid S] [DistribMulAction S M] [SMulCommClass R S M]
+    [LinearMap.CompatibleSMul M M S R] {f : Module.End R M} (hf : ∀ x, ∃ n, (f ^ n) x = 0)
+    (t : S) (x : M) : ∃ n, ((t • f) ^ n) x = 0 :=
+  (hf x).imp fun _ hn ↦ pow_smul_apply_eq_zero hn t
 
 namespace Algebra
 

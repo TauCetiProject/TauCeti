@@ -33,6 +33,7 @@ one-sided tensor endomorphism acts componentwise.
   `f - 1` and `g - 1` are nilpotent.
 * `Module.End.iSup_wordKer_lTensor_eq_top`: the family `1 ⊗ f i` is locally nilpotent when the
   family `f i` is.
+* `LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero`: `1 ⊗ u` is locally unipotent when `u` is.
 -/
 
 public section
@@ -226,6 +227,25 @@ theorem _root_.Module.End.iSup_wordKer_lTensor_eq_top (W : Type*) [AddCommMonoid
   | add y z hy hz => exact Submodule.add_mem _ hy hz
 
 end WordKer
+
+section LocallyUnipotent
+
+variable [CommSemiring K] [AddCommGroup V] [Module K V]
+
+/-- **Local unipotence is preserved by tensoring.** If `u` is a locally unipotent endomorphism of
+`V`, then `1 ⊗ u` is a locally unipotent endomorphism of `W ⊗ V`. -/
+theorem _root_.LinearMap.exists_pow_lTensor_sub_one_apply_eq_zero (W : Type*) [AddCommGroup W]
+    [Module K W] {u : _root_.Module.End K V} (hu : ∀ x, ∃ n : ℕ, ((u - 1) ^ n) x = 0)
+    (z : W ⊗[K] V) : ∃ n : ℕ, ((u.lTensor W - 1 : _root_.Module.End K (W ⊗[K] V)) ^ n) z = 0 := by
+  have h := Module.End.iSup_wordKer_lTensor_eq_top W (f := fun _ : Unit ↦ u - 1)
+    ((Module.End.iSup_wordKer_eq_top_iff _).2 fun x ↦ (hu x).imp fun n hn ↦ by
+      rwa [Module.End.wordKer_const, LinearMap.mem_ker])
+  obtain ⟨n, hn⟩ := (Module.End.iSup_wordKer_eq_top_iff _).1 h z
+  refine ⟨n, ?_⟩
+  rwa [Module.End.wordKer_const, LinearMap.mem_ker, LinearMap.lTensor_sub,
+    _root_.Module.End.one_eq_id, LinearMap.lTensor_id, ← _root_.Module.End.one_eq_id] at hn
+
+end LocallyUnipotent
 
 end
 
