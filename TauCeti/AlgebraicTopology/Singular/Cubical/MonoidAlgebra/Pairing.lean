@@ -39,6 +39,8 @@ operations of the chain systems of trajectory spaces in Morse theory.
 * `TauCeti.cubicalChainTensorHom f hf hfG hfK`: the morphism of DG bimodules
   `C_*(X) ⊗_{C_*(H)} C_*(Y) → C_*(Z)` induced by a balanced equivariant map.
 * `TauCeti.cubicalChainSumPairing R f`: the pairing on the direct sums of chains.
+* `TauCeti.cubicalChainModuleRegularIso R G`: the chains of a monoid acted on by right
+  multiplication are the regular DG right module over its chain algebra.
 
 ## Main results
 
@@ -67,12 +69,22 @@ operations of the chain systems of trajectory spaces in Morse theory.
 * `TauCeti.cubicalChainPoint_mul_cubicalChainSumMap`,
   `TauCeti.cubicalChainSumMap_mul_cubicalChainPoint`: multiplying a push-forward by a point chain
   on either side is the push-forward along the pointwise product.
+* `TauCeti.cubicalChainSumPairing_cubicalChainPoint_left`,
+  `TauCeti.cubicalChainSumPairing_cubicalChainPoint_right`: pairing with a point chain on either
+  side is a push-forward.
 * `TauCeti.cubicalChainModuleEquiv_smul`, `TauCeti.cubicalChainModuleEquiv_op_smul`: read in the
   direct sums, the left and the right action are the pairings induced by the actions.
 * `TauCeti.cubicalChainModuleEquiv_op_smul_self`: the right action of the chains of a monoid on its
   own chains is the Pontryagin product.
 * `TauCeti.cubicalChainModuleEquiv_cubicalChainPairing`: the pairing of chain modules is the
   pairing of direct sums, read through the equivalences.
+* `TauCeti.cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_smul`,
+  `TauCeti.cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_op_smul`:
+  push-forward of a pairing into a chain module along a map equivariant for a left or a right
+  action.
+* `TauCeti.cubicalChainSumMap_smul_cubicalChainModuleLof_point`,
+  `TauCeti.op_cubicalChainSumMap_smul_cubicalChainModuleLof_point`: acting on a point chain of a
+  chain module on either side is the push-forward along the pointwise action.
 
 ## References
 
@@ -609,6 +621,36 @@ theorem cubicalChainSumMap_mul_cubicalChainPoint {G : Type*} [Monoid G] [Topolog
     congr 3
     exact ContinuousMap.ext fun u ↦ by simp [hq]
 
+/-- **Pairing with a point chain on the right is a push-forward**: the pairing of `f` of a chain `a`
+with the point chain `[y]` is the push-forward of `a` along `x ↦ f (x, y)`. -/
+@[simp]
+theorem cubicalChainSumPairing_cubicalChainPoint_right (f : C(X × Y, Z))
+    (a : normalizedCubicalChainAlgebra X R) (y : Y) :
+    cubicalChainSumPairing R f a (cubicalChainPoint Y R y) =
+      cubicalChainSumMap R (f.comp ((ContinuousMap.id X).prodMk (ContinuousMap.const X y))) a := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | add a a' ha ha' => rw [map_add, LinearMap.add_apply, ha, ha', map_add]
+  | of n c =>
+    simp only [← DirectSum.lof_eq_of R, cubicalChainPoint_def, cubicalChainSumPairing_lof_lof,
+      cubicalChainSumMap_lof, ← cubicalChainLof_cast Z R (Nat.add_zero n), ← map_cast,
+      crossProduct_point_right, map_map]
+
+/-- **Pairing with a point chain on the left is a push-forward**: the pairing of `f` of the point
+chain `[x]` with a chain `b` is the push-forward of `b` along `y ↦ f (x, y)`. -/
+@[simp]
+theorem cubicalChainSumPairing_cubicalChainPoint_left (f : C(X × Y, Z)) (x : X)
+    (b : normalizedCubicalChainAlgebra Y R) :
+    cubicalChainSumPairing R f (cubicalChainPoint X R x) b =
+      cubicalChainSumMap R (f.comp ((ContinuousMap.const Y x).prodMk (ContinuousMap.id Y))) b := by
+  induction b using DirectSum.induction_on with
+  | zero => simp
+  | add b b' hb hb' => rw [map_add, hb, hb', map_add]
+  | of n c =>
+    simp only [← DirectSum.lof_eq_of R, cubicalChainPoint_def, cubicalChainSumPairing_lof_lof,
+      cubicalChainSumMap_lof, ← cubicalChainLof_cast Z R (Nat.zero_add n), ← map_cast,
+      crossProduct_point_left, map_map]
+
 /-- The pairing of chain modules, read through the equivalences with the direct sums, is the
 pairing of direct sums. -/
 @[simp]
@@ -657,7 +699,124 @@ theorem cubicalChainModuleEquiv_op_smul_self {G : Type*} [Monoid G] [Topological
     cubicalChainModuleEquiv G G R (op c • α) = cubicalChainModuleEquiv G G R α * c := by
   rw [cubicalChainModuleEquiv_op_smul, actMap_self, cubicalChainSumPairing_mulMap]
 
+variable (R) in
+/-- **The chains of a monoid acting on themselves form the regular DG right module**: the
+equivalence with the direct sum identifies the chain module of `G`, acted on by right
+multiplication, with the DG algebra of chains of `G` as a right DG module over itself. -/
+def cubicalChainModuleRegularIso (G : Type*) [Monoid G] [TopologicalSpace G] [ContinuousMul G] :
+    cubicalChainModuleDG G G R ≅
+      DGRightModuleCat.of (cubicalChain_isDGAlgebra G R).isDGRightModule :=
+  DGRightModuleCat.isoMk
+    ((cubicalChainModuleEquiv G G R).toAddEquiv.toLinearEquiv fun c α ↦ by
+      rw [← op_unop c, op_smul_eq_mul]
+      exact cubicalChainModuleEquiv_op_smul_self c.unop α)
+    (fun _ _ ↦ by
+      rw [AddEquiv.coe_toLinearEquiv, LinearEquiv.coe_toAddEquiv]
+      exact mem_cubicalChainModuleGrading)
+    fun x ↦ by
+      rw [AddEquiv.coe_toLinearEquiv, LinearEquiv.coe_toAddEquiv]
+      exact (cubicalChainModuleEquiv_differential x).symm
+
+/-- The identification of the chain module of `G` with the regular DG right module is the
+equivalence with the direct sum. -/
+@[simp]
+theorem cubicalChainModuleRegularIso_hom_apply {G : Type*} [Monoid G] [TopologicalSpace G]
+    [ContinuousMul G] (x : cubicalChainModule G G R) :
+    (cubicalChainModuleRegularIso R G).hom x = cubicalChainModuleEquiv G G R x := by
+  rw [cubicalChainModuleRegularIso, DGRightModuleCat.isoMk_hom_apply]
+  rfl
+
+/-- The inverse identification of the regular DG right module with the chain module of `G` is the
+inverse of the equivalence with the direct sum. -/
+@[simp]
+theorem cubicalChainModuleRegularIso_inv_apply {G : Type*} [Monoid G] [TopologicalSpace G]
+    [ContinuousMul G] (a : normalizedCubicalChainAlgebra G R) :
+    (cubicalChainModuleRegularIso R G).inv a = (cubicalChainModuleEquiv G G R).symm a := by
+  rw [cubicalChainModuleRegularIso, DGRightModuleCat.isoMk_inv_apply]
+  rfl
+
 end SumPairing
+
+/-! ### Push-forwards into a chain module along equivariant maps -/
+
+section Equivariant
+
+variable {R : Type*} [CommRing R] {G Y Z₁ Z₂ Z : Type*} [Monoid G] [TopologicalSpace G]
+  [ContinuousMul G] [TopologicalSpace Y] [TopologicalSpace Z₁] [TopologicalSpace Z₂]
+  [TopologicalSpace Z]
+
+/-- **Pushing a pairing forward along a map equivariant for a left action**: if
+`r (f (u, v)) = q u • r' v`, the push-forward of the pairing of `f` along `r`, as a chain of the
+module, is the push-forward along `q` acting on the push-forward along `r'`. -/
+theorem cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_smul
+    {K : Type*} [MulAction G Y] [ContinuousSMul G Y] {f : C(Z₁ × Z₂, Z)} {r : C(Z, Y)}
+    {q : C(Z₁, G)} {r' : C(Z₂, Y)} (hf : ∀ u v, r (f (u, v)) = q u • r' v)
+    (a : normalizedCubicalChainAlgebra Z₁ R) (b : normalizedCubicalChainAlgebra Z₂ R) :
+    (cubicalChainModuleEquiv Y K R).symm (cubicalChainSumMap R r (cubicalChainSumPairing R f a b)) =
+      cubicalChainSumMap R q a •
+        (cubicalChainModuleEquiv Y K R).symm (cubicalChainSumMap R r' b) := by
+  refine (cubicalChainModuleEquiv Y K R).injective ?_
+  rw [LinearEquiv.apply_symm_apply, cubicalChainModuleEquiv_smul, LinearEquiv.apply_symm_apply]
+  exact cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := leftActMap G Y) (by simpa using hf)
+    a b
+
+/-- **Pushing a pairing forward along a map equivariant for a right action**: if
+`r (f (u, v)) = r' u • q v`, the push-forward of the pairing of `f` along `r`, as a chain of the
+module, is the push-forward along `r'` acted on by the push-forward along `q`. -/
+theorem cubicalChainModuleEquiv_symm_cubicalChainSumMap_cubicalChainSumPairing_of_op_smul
+    [MulAction Gᵐᵒᵖ Y] [ContinuousSMul Gᵐᵒᵖ Y] {f : C(Z₁ × Z₂, Z)} {r : C(Z, Y)}
+    {r' : C(Z₁, Y)} {q : C(Z₂, G)} (hf : ∀ u v, r (f (u, v)) = op (q v) • r' u)
+    (a : normalizedCubicalChainAlgebra Z₁ R) (b : normalizedCubicalChainAlgebra Z₂ R) :
+    (cubicalChainModuleEquiv Y G R).symm (cubicalChainSumMap R r (cubicalChainSumPairing R f a b)) =
+      op (cubicalChainSumMap R q b) •
+        (cubicalChainModuleEquiv Y G R).symm (cubicalChainSumMap R r' a) := by
+  refine (cubicalChainModuleEquiv Y G R).injective ?_
+  rw [LinearEquiv.apply_symm_apply, cubicalChainModuleEquiv_op_smul, LinearEquiv.apply_symm_apply]
+  exact cubicalChainSumMap_cubicalChainSumPairing_of_comp (f' := actMap Y G) (by simpa using hf)
+    a b
+
+/-- **Acting on a point chain from the left is a push-forward**: if `q u = h u • y`, then the
+push-forward along `h` acting on the point chain of `y` is the push-forward along `q`. -/
+theorem cubicalChainSumMap_smul_cubicalChainModuleLof_point {K : Type*} [MulAction G Y]
+    [ContinuousSMul G Y] (y : Y) {h : C(Z₁, G)} {q : C(Z₁, Y)} (hq : ∀ u, q u = h u • y)
+    (a : normalizedCubicalChainAlgebra Z₁ R) :
+    cubicalChainSumMap R h a •
+        cubicalChainModuleLof Y K R 0 (NormalizedCubicalChain.ofCube Y R (SingularCube.point y)) =
+      (cubicalChainModuleEquiv Y K R).symm (cubicalChainSumMap R q a) := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | add a a' ha ha' => rw [map_add, add_smul, ha, ha', map_add, map_add]
+  | of n c =>
+    rw [← DirectSum.lof_eq_of R, cubicalChainSumMap_lof, cubicalChainSumMap_lof,
+      lof_smul_cubicalChainModuleLof,
+      leftAct_ofCube_point_right _ y ⟨(· • y), by fun_prop⟩ (fun _ ↦ rfl),
+      cubicalChainModuleEquiv_symm_lof, ← LinearMap.comp_apply (NormalizedCubicalChain.map R _ n),
+      ← NormalizedCubicalChain.map_comp]
+    congr 3
+    exact ContinuousMap.ext fun u ↦ (hq u).symm
+
+/-- **Acting on a point chain from the right is a push-forward**: if `q u = y • h u`, then the
+point chain of `y` acted on by the push-forward along `h` is the push-forward along `q`. -/
+theorem op_cubicalChainSumMap_smul_cubicalChainModuleLof_point [MulAction Gᵐᵒᵖ Y]
+    [ContinuousSMul Gᵐᵒᵖ Y] (y : Y) {h : C(Z₁, G)} {q : C(Z₁, Y)} (hq : ∀ u, q u = op (h u) • y)
+    (a : normalizedCubicalChainAlgebra Z₁ R) :
+    op (cubicalChainSumMap R h a) •
+        cubicalChainModuleLof Y G R 0 (NormalizedCubicalChain.ofCube Y R (SingularCube.point y)) =
+      (cubicalChainModuleEquiv Y G R).symm (cubicalChainSumMap R q a) := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | add a a' ha ha' => rw [map_add, MulOpposite.op_add, add_smul, ha, ha', map_add, map_add]
+  | of n c =>
+    rw [← DirectSum.lof_eq_of R, cubicalChainSumMap_lof, cubicalChainSumMap_lof,
+      op_lof_smul_cubicalChainModuleLof, ← cubicalChainModuleLof_cast (Nat.zero_add n),
+      cast_act_ofCube_point_left y _ ⟨(op · • y), by fun_prop⟩
+        (fun _ ↦ rfl),
+      cubicalChainModuleEquiv_symm_lof, ← LinearMap.comp_apply (NormalizedCubicalChain.map R _ n),
+      ← NormalizedCubicalChain.map_comp]
+    congr 3
+    exact ContinuousMap.ext fun u ↦ (hq u).symm
+
+end Equivariant
 
 section Naturality
 
@@ -683,11 +842,12 @@ theorem cubicalChainModuleLinearMap_cubicalChainPairing (f : C(X × Y, Z)) (g : 
 
 /-- **Pairing of push-forwards**: pairing the push-forwards along `h` and `k` by `f` is the
 pairing induced by `f ∘ (h × k)`. -/
-theorem cubicalChainPairing_cubicalChainModuleLinearMap (f : C(X × Y, Z)) (h : C(X', X))
-    (k : C(Y', Y)) (m : cubicalChainModule X' H R) (n : cubicalChainModule Y' K R) :
-    cubicalChainPairing H K R f (cubicalChainModuleLinearMap R h m)
+theorem cubicalChainPairing_cubicalChainModuleLinearMap {H' : Type*} (f : C(X × Y, Z))
+    (h : C(X', X)) (k : C(Y', Y)) (m : cubicalChainModule X' H' R)
+    (n : cubicalChainModule Y' K R) :
+    cubicalChainPairing H K R f (cubicalChainModuleLinearMap (G' := H) R h m)
         (cubicalChainModuleLinearMap R k n) =
-      cubicalChainPairing H K R (f.comp (h.prodMap k)) m n :=
+      cubicalChainPairing H' K R (f.comp (h.prodMap k)) m n :=
   (cubicalChainModuleEquiv Z K R).injective <| by
     rw [cubicalChainModuleEquiv_cubicalChainPairing, cubicalChainModuleEquiv_linearMap,
       cubicalChainModuleEquiv_linearMap, cubicalChainModuleEquiv_cubicalChainPairing,
@@ -695,10 +855,10 @@ theorem cubicalChainPairing_cubicalChainModuleLinearMap (f : C(X × Y, Z)) (h : 
 
 /-- **Pairing of a push-forward on the left**: pairing the push-forward along `h` by `f` is the
 pairing induced by `f ∘ (h × 1)`. -/
-theorem cubicalChainPairing_cubicalChainModuleLinearMap_left (f : C(X × Y, Z)) (h : C(X', X))
-    (m : cubicalChainModule X' H R) (n : cubicalChainModule Y K R) :
-    cubicalChainPairing H K R f (cubicalChainModuleLinearMap R h m) n =
-      cubicalChainPairing H K R (f.comp (h.prodMap (ContinuousMap.id Y))) m n := by
+theorem cubicalChainPairing_cubicalChainModuleLinearMap_left {H' : Type*} (f : C(X × Y, Z))
+    (h : C(X', X)) (m : cubicalChainModule X' H' R) (n : cubicalChainModule Y K R) :
+    cubicalChainPairing H K R f (cubicalChainModuleLinearMap (G' := H) R h m) n =
+      cubicalChainPairing H' K R (f.comp (h.prodMap (ContinuousMap.id Y))) m n := by
   rw [← cubicalChainPairing_cubicalChainModuleLinearMap, cubicalChainModuleLinearMap_id,
     LinearMap.id_apply]
 

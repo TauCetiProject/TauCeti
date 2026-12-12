@@ -153,7 +153,7 @@ theorem sqrtCoord_notMem_span_coord :
 `maximalIdealZero`, so `Ideal.span {coord}` is not closed in `C(unitInterval, ℂ)`. -/
 theorem span_coord_lt_maximalIdealZero :
     Ideal.span ({coord} : Set C(unitInterval, ℂ)) < maximalIdealZero := by
-  refine IsConcreteLE.lt_iff_le_and_exists.mpr ⟨Ideal.span_le.mpr ?_, sqrtCoord,
+  refine lt_iff_le_and_exists_mem_notMem.mpr ⟨Ideal.span_le.mpr ?_, sqrtCoord,
     sqrtCoord_mem_maximalIdealZero, sqrtCoord_notMem_span_coord⟩
   rintro f rfl
   simp

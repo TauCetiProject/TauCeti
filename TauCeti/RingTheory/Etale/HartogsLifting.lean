@@ -61,6 +61,8 @@ from the part of the hypersurface section `f = 0` over `U` uniquely to the part 
 * `Ideal.existsUnique_lift_of_isAdicComplete`: if `C_a` and `C_b` are formally étale
   over `A`, `R` is `J`-adically complete and `a, b` is weakly regular on `R ⧸ J ^ (n + 1)` for
   every `n`, then `A`-algebra maps `C → R ⧸ J` lift uniquely to `C → R`.
+* `AlgHom.existsUnique_lift_of_isAdicComplete`: the same for a surjection `R → R₀` of
+  `A`-algebras in place of `R → R ⧸ J`, with `J` its kernel.
 
 ## References
 
@@ -312,3 +314,29 @@ theorem existsUnique_lift_of_isAdicComplete {a b : A}
       (Ideal.pow_le_pow_right n.le_succ : J ^ (n + 1) ≤ J ^ n), AlgHom.comp_assoc, hn]
 
 end Ideal
+
+namespace AlgHom
+
+/-- **Lifting along a surjection with complete kernel.** Let `a, b ∈ A` be such that `C_a` and
+`C_b` are formally étale over `A`, and let `q : R → R₀` be a surjective map of `A`-algebras such
+that `R` is complete along its kernel `J` and `a, b` is a weakly regular sequence on
+`R ⧸ J ^ (n + 1)` for every `n`. Then every `A`-algebra map `C → R₀` lifts uniquely through `q`
+to an `A`-algebra map `C → R`. -/
+theorem existsUnique_lift_of_isAdicComplete {a b : A}
+    [Algebra.FormallyEtale A (Localization.Away (algebraMap A C a))]
+    [Algebra.FormallyEtale A (Localization.Away (algebraMap A C b))] {R₀ : Type*} [CommRing R₀]
+    [Algebra A R₀] (q : R →ₐ[A] R₀) (hq : Function.Surjective q)
+    [IsAdicComplete (RingHom.ker q) R]
+    (hR : ∀ n, IsWeaklyRegular (R ⧸ RingHom.ker q ^ (n + 1)) [a, b]) (g : C →ₐ[A] R₀) :
+    ∃! f : C →ₐ[A] R, q.comp f = g := by
+  -- `q` identifies `R ⧸ ker q` with `R₀`.
+  let e := Ideal.quotientKerAlgEquivOfSurjective hq
+  have hlift (f : C →ₐ[A] R) : q.comp f = g ↔
+      (Ideal.Quotient.mkₐ A (RingHom.ker q)).comp f = (e.symm : R₀ →ₐ[A] _).comp g := by
+    refine ⟨fun h ↦ AlgHom.ext fun x ↦ ?_, fun h ↦ AlgHom.ext fun x ↦ ?_⟩
+    · simp [e, ← h]
+    · simpa [e] using congr(e ($h x))
+  simpa only [hlift] using
+    Ideal.existsUnique_lift_of_isAdicComplete (RingHom.ker q) hR ((e.symm : R₀ →ₐ[A] _).comp g)
+
+end AlgHom

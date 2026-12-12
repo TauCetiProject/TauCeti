@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Basic
 
 /-!
-# Translations, rotation and limits of lozenge Gibbs measures
+# Translations and rotation of lozenge Gibbs measures
 
 A permutation `π` of the edges of the triangular lattice that carries faces to faces (there is a
 permutation `σ` of the faces with `π e ∈ (σ f).edges ↔ e ∈ f.edges`) acts on configurations by
@@ -21,12 +21,6 @@ Since `ρ` commutes with the translations up to `ρ` on the translation vector, 
 translation invariance, hence `𝒢_inv`
 (`TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`).
 
-A measure whose cylinder masses are the limits of those of lozenge Gibbs measures is lozenge
-Gibbs (`TauCeti.isLozengeGibbs_of_tendsto`): the empty cylinder gives mass one, the cylinder
-identities pass to the limit, and the configurations that are not plane tilings are covered by the
-countably many cylinders on the three edges of a face that do not have exactly one edge there,
-each null for every lozenge Gibbs measure.
-
 ## Main statements
 
 * `TauCeti.IsLozengeGibbs.map_edgePermConfig`: lozenge Gibbs measures are preserved by the
@@ -37,9 +31,9 @@ each null for every lozenge Gibbs measure.
   `TauCeti.map_edgePermConfig_rot_mem_lozengeGibbsInvariant`: `ρ` commutes with the translations
   up to `ρ` on the translation vector (`TauCeti.edgePermConfig_rot_vadd`), so it preserves
   translation invariance and the invariant lozenge Gibbs measures `𝒢_inv`.
+* `TauCeti.ergodicVAdd_map_edgePermConfig_rot`: `ρ` preserves ergodicity under the translations.
 * `TauCeti.edgePermConfig_rot_decide_k_eq`: `ρ` carries the frozen configuration of direction `k`
   to that of direction `k + 1`.
-* `TauCeti.isLozengeGibbs_of_tendsto`: they are preserved by limits of cylinder probabilities.
 
 ## References
 
@@ -164,56 +158,25 @@ theorem map_edgePermConfig_rot_mem_lozengeGibbsInvariant {μ : Measure (TriEdge 
   obtain ⟨hG, hinv⟩ := mem_lozengeGibbsInvariant_iff.1 hμ
   exact mem_lozengeGibbsInvariant_iff.2 ⟨hG.map_rot, inferInstance⟩
 
-/-! ### Limits of cylinder probabilities -/
-
-/-- The configurations that meet a face `f` in other than exactly one edge lie in the cylinder on
-the three edges of `f` of a pattern `p` with other than exactly one edge. -/
-private theorem setOf_not_isTiling_subset :
-    {ω : TriEdge → Bool | ¬ IsTiling univ {e | ω e = true}} ⊆
-      ⋃ (f : TriFace) (p : Fin 3 → Bool) (_ : ¬ ∃! k, p k = true),
-        {η | ∀ e ∈ f.edges, η e = p e.k} := by
-  intro ω hω
-  rw [mem_ofPred_eq, isTiling_univ_iff, not_forall] at hω
-  obtain ⟨f, hf⟩ := hω
-  refine mem_iUnion.2 ⟨f, mem_iUnion.2 ⟨fun k => ω (f.edge k), mem_iUnion.2 ⟨fun h' => hf ?_,
-    fun e he => ?_⟩⟩⟩
-  · exact (TriFace.existsUnique_mem_edges_iff f _).2 h'
-  · simp only
-    rw [TriFace.mem_edges_iff_edge_eq.1 he]
-
-/-- A cylinder on the three edges of a face of a pattern with other than exactly one edge
-contains no plane tiling, so it is null for every lozenge Gibbs measure. -/
-private theorem IsLozengeGibbs.measure_cylinder_face {μ : Measure (TriEdge → Bool)}
-    (h : IsLozengeGibbs μ) (f : TriFace) {p : Fin 3 → Bool} (hp : ¬ ∃! k, p k = true) :
-    μ {η | ∀ e ∈ f.edges, η e = p e.k} = 0 := by
-  refine measure_mono_null (fun η hη => ?_) h.measure_setOf_not_isTiling
-  intro hηt
-  apply hp
-  have hk : ∀ k, η (f.edge k) = p k := fun k => by
-    simpa using hη _ (f.edge_mem_edges k)
-  have := (TriFace.existsUnique_mem_edges_iff f _).1 (hηt.existsUnique (mem_univ f))
-  simpa [hk] using this
-
-/-- **Lozenge Gibbs measures are preserved by limits of cylinder probabilities**: if, along a
-non-trivial filter, the masses of all cylinders under measures `μ k` that are eventually lozenge
-Gibbs converge to their masses under `ν`, then `ν` is lozenge Gibbs. -/
-theorem isLozengeGibbs_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
-    {μ : ι → Measure (TriEdge → Bool)} (hμ : ∀ᶠ k in l, IsLozengeGibbs (μ k))
-    {ν : Measure (TriEdge → Bool)}
-    (hν : ∀ (E : Finset TriEdge) (ω : TriEdge → Bool),
-      Tendsto (fun k => μ k {η | ∀ e ∈ E, η e = ω e}) l (𝓝 (ν {η | ∀ e ∈ E, η e = ω e}))) :
-    IsLozengeGibbs ν := by
-  refine isLozengeGibbs_iff.2 ⟨⟨?_⟩, ?_, fun F E ω ω' hω hω' hF hE => ?_⟩
-  · have h₁ := hν ∅ (fun _ => true)
-    simp only [Finset.notMem_empty, IsEmpty.forall_iff, implies_true, ofPred_true] at h₁
-    exact tendsto_nhds_unique h₁ <| tendsto_const_nhds.congr' <|
-      hμ.mono fun k hk => hk.isProbabilityMeasure.measure_univ.symm
-  · refine measure_mono_null setOf_not_isTiling_subset ?_
-    refine measure_iUnion_null fun f => measure_iUnion_null fun p =>
-      measure_iUnion_null fun hp => ?_
-    exact tendsto_nhds_unique (hν f.edges fun e => p e.k) <| tendsto_const_nhds.congr' <|
-      hμ.mono fun k hk => (hk.measure_cylinder_face f hp).symm
-  · exact tendsto_nhds_unique (hν E ω) <| (hν E ω').congr' <|
-      hμ.mono fun k hk => (hk.cylinder hω hω' hF hE).symm
+/-- **The rotation preserves ergodicity.** If `μ` is ergodic under the translations, so is
+`ρ_* μ`: the preimage under `ρ` of a set invariant under the translations is invariant under the
+translations, `ρ` commuting with them up to `ρ` on the translation vector. -/
+theorem ergodicVAdd_map_edgePermConfig_rot {μ : Measure (TriEdge → Bool)}
+    (h : ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) μ) :
+    ErgodicVAdd (ℤ × ℤ) (TriEdge → Bool) (μ.map (edgePermConfig TriEdge.rot)) := by
+  have := h.toVAddInvariantMeasure
+  refine (ergodicVAdd_iff _ _ _).2 ⟨inferInstance, fun {s} hs hinv => ?_⟩
+  have hT : MeasurePreserving (edgePermConfig TriEdge.rot) μ
+      (μ.map (edgePermConfig TriEdge.rot)) :=
+    (edgePermConfig TriEdge.rot).measurable.measurePreserving μ
+  refine (hT.aeconst_preimage hs.nullMeasurableSet).1
+    (h.aeconst_of_forall_preimage_vadd_ae_eq ((edgePermConfig TriEdge.rot).measurable hs)
+      fun w => ?_)
+  have hpre : (w +ᵥ ·) ⁻¹' (edgePermConfig TriEdge.rot ⁻¹' s) =
+      edgePermConfig TriEdge.rot ⁻¹' ((latticeRot w +ᵥ ·) ⁻¹' s) := by
+    ext ω
+    simp
+  rw [hpre]
+  exact hT.quasiMeasurePreserving.preimage_ae_eq (hinv (latticeRot w))
 
 end TauCeti

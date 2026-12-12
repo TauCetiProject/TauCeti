@@ -57,6 +57,8 @@ Chapter 4 (induced connections on tensor bundles); the `Hom` case is
   dependence on the connections through their difference tensors.
 * `CovariantDerivative.contMDiff_continuousMultilinearMap`: the covariant derivative of a smooth
   section is a smooth section of `Hom(TM, Mult^ι(V, W))`.
+* `CovariantDerivative.continuousMultilinearMap_apply_update_apply`: if `A` intertwines parallel
+  endomorphisms `J_V` of `V` and `J_W` of `W` in every slot near `x`, so does `∇_v A` at `x`.
 
 ## Implementation notes
 
@@ -73,7 +75,7 @@ covariant derivative concern differentiable inputs.
 public section
 
 open Bundle FiberBundle Function
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 noncomputable section
 
@@ -179,10 +181,8 @@ private theorem tensorialAt_multilinearAux [DecidableEq ι]
       (fun j ↦ update s i t j y) = update (fun j ↦ s j y) i (t y) :=
     funext fun j ↦ apply_update (fun _ σ ↦ σ y) s i t j
   have hupd {t : Π x : M, V x} (ht : MDiffAt (T% t) x) :
-      ∀ j, MDiffAt (T% (update s i t j)) x := fun j ↦ by
-    rcases eq_or_ne j i with rfl | hji
-    · simpa using ht
-    · simpa [hji] using hs j
+      ∀ j, MDiffAt (T% (update s i t j)) x :=
+    (forall_update_iff s fun _ σ ↦ MDiffAt (T% σ) x).2 ⟨ht, fun j _ ↦ hs j⟩
   have happ {t : Π x : M, V x} (ht : MDiffAt (T% t) x) :
       MDiffAt (T% (fun y ↦ A y (update (fun j ↦ s j y) i (t y)))) x := by
     simpa only [update_apply_eq] using hA.continuousMultilinearMap_bundle_apply (hupd ht)
@@ -479,6 +479,74 @@ theorem continuousMultilinearMap_apply_sub_continuousMultilinearMap_apply [Decid
 
 end Difference
 
+/-- **The induced connection on multilinear maps preserves intertwining sections.** Let `J_V` and
+`J_W` be endomorphisms of `V` and `W` that commute with the connections at `x`, with `J_V`
+differentiable at `x`. If a section `A` of the bundle of continuous multilinear maps, differentiable
+at `x`, satisfies `A(u₁, …, J_V uᵢ, …, uₖ) = J_W A(u₁, …, uₖ)` in every slot near `x`, then so
+does its covariant derivative `∇_v A` at `x`. -/
+theorem continuousMultilinearMap_apply_update_apply [DecidableEq ι]
+    {JV : Π x : M, V x →L[𝕜] V x} {JW : Π x : M, W x →L[𝕜] W x}
+    {A : Π x : M, ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ V x) (W x)} {x : M}
+    (hA : MDifferentiableAt I (I.prod 𝓘(𝕜, ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G))
+      (fun y ↦ TotalSpace.mk' (ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G)
+        (E := fun z ↦ ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ V z) (W z)) y (A y)) x)
+    (hJV : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F)
+      (E := fun z ↦ V z →L[𝕜] V z) y (JV y)) x)
+    (hcovV : ∀ {s : Π x : M, V x}, MDiffAt (T% s) x → ∀ v : TangentSpace I x,
+      covV (fun y ↦ JV y (s y)) x v = JV x (covV s x v))
+    (hcovW : ∀ {t : Π x : M, W x}, MDiffAt (T% t) x → ∀ v : TangentSpace I x,
+      covW (fun y ↦ JW y (t y)) x v = JW x (covW t x v))
+    (hAJ : ∀ᶠ y in 𝓝 x, ∀ (u : ι → V y) (i : ι), A y (update u i (JV y (u i))) = JW y (A y u))
+    (v : TangentSpace I x) (u : ι → V x) (i : ι) :
+    covV.continuousMultilinearMap ι covW A x v (update u i (JV x (u i))) =
+      JW x (covV.continuousMultilinearMap ι covW A x v u) := by
+  -- Extend `u` to sections `s`, and replace the `i`-th section by `J_V sᵢ`.
+  set s : ι → Π y : M, V y := fun k ↦ extend F (u k)
+  have hs : ∀ k, MDiffAt (T% (s k)) x := fun k ↦ mdifferentiableAt_extend ..
+  set s' : ι → Π y : M, V y := update s i fun y ↦ JV y (s i y)
+  have hs' : ∀ k, MDiffAt (T% (s' k)) x := by
+    intro k
+    rcases eq_or_ne k i with rfl | hki
+    · simpa [s'] using hJV.clm_bundle_apply (hs k)
+    · simpa [s', hki] using hs k
+  have hs'y (y : M) : (fun k ↦ s' k y) = update (fun k ↦ s k y) i (JV y (s i y)) := by
+    funext k
+    rcases eq_or_ne k i with rfl | hki <;> simp [s', *]
+  have hsx : (fun k ↦ s k x) = u := funext fun k ↦ by simp [s]
+  have hs'x : (fun k ↦ s' k x) = update u i (JV x (u i)) := by
+    rw [hs'y, hsx]
+    simp [s]
+  -- The first term of the evaluation rule: `∇_v (A(s')) = J_W ∇_v (A(s))`.
+  have hfirst : covW (fun y ↦ A y (fun k ↦ s' k y)) x v =
+      JW x (covW (fun y ↦ A y (fun k ↦ s k y)) x v) := by
+    have hev : ∀ᶠ y in 𝓝 x, A y (fun k ↦ s' k y) = JW y (A y (fun k ↦ s k y)) := by
+      filter_upwards [hAJ] with y hy
+      rw [hs'y, hy]
+    rw [covW.isCovariantDerivativeOnUniv.congr_of_eventuallyEq_of_mem
+      (hA.continuousMultilinearMap_bundle_apply hs') hev,
+      hcovW (hA.continuousMultilinearMap_bundle_apply hs)]
+  -- Each term of the sum moves `J_V` out of the slot `i` as `J_W`.
+  have hterm (k : ι) :
+      A x (update (update u i (JV x (u i))) k (covV (s' k) x v)) =
+        JW x (A x (update u k (covV (s k) x v))) := by
+    rcases eq_or_ne k i with rfl | hki
+    · have hJs : covV (s' k) x v = JV x (covV (s k) x v) := by
+        simpa [s'] using hcovV (hs k) v
+      have hupd : update (update u k (JV x (u k))) k (JV x (covV (s k) x v)) =
+          update (update u k (covV (s k) x v)) k
+            (JV x (update u k (covV (s k) x v) k)) := by simp
+      rw [hJs, hupd, hAJ.self_of_nhds]
+    · have hs'k : s' k = s k := by simp [s', hki]
+      have hupd : update (update u i (JV x (u i))) k (covV (s k) x v) =
+          update (update u k (covV (s k) x v)) i
+            (JV x (update u k (covV (s k) x v) i)) := by
+        rw [update_comm hki.symm, update_of_ne hki.symm]
+      rw [hs'k, hupd, hAJ.self_of_nhds]
+  have h := continuousMultilinearMap_apply covV covW hA hs' v
+  rw [hs'x] at h
+  rw [h, hfirst, Finset.sum_congr rfl fun k _ ↦ hterm k, ← map_sum, ← map_sub,
+    continuousMultilinearMap_apply_eq_extend covV covW hA]
+
 end General
 
 section Smooth
@@ -520,11 +588,9 @@ theorem contMDiff_continuousMultilinearMap
   apply (TauCeti.Manifold.contMDiff_continuousMultilinearMap_iff _).2
   intro s hs
   -- The `i`-th family: `s` with its `i`-th section replaced by `∇_X sᵢ`.
-  have hupd (i : ι) : ∀ j, CMDiff ∞ (T% (update s i (fun y ↦ covV (s i) y (X y)) j)) := by
-    intro j
-    rcases eq_or_ne j i with rfl | hji
-    · simpa using covV.contMDiff_apply hX (by simpa using hs j)
-    · simpa [hji] using hs j
+  have hupd (i : ι) : ∀ j, CMDiff ∞ (T% (update s i (fun y ↦ covV (s i) y (X y)) j)) :=
+    (forall_update_iff s fun _ σ ↦ CMDiff ∞ (T% σ)).2
+      ⟨covV.contMDiff_apply hX (by simpa using hs i), fun j _ ↦ hs j⟩
   have hW := covW.contMDiff_apply hX (by simpa using hA.continuousMultilinearMap_bundle_apply hs)
   have hsum : CMDiff ∞ (T% (fun y ↦ ∑ i, A y (fun j ↦
       update s i (fun z ↦ covV (s i) z (X z)) j y))) :=

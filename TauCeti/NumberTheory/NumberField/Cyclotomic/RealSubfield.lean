@@ -5,19 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.GroupWithZero.Divisibility
+import TauCeti.Data.ZMod.DyadicOrder
 import TauCeti.Data.ZMod.Units
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
-# Real cyclotomic subfields and odd-order Frobenius
+# Real cyclotomic subfields and short signed Frobenius orbits
 
 Inside a cyclotomic field of level `N`, the real subfield of level `m ∣ N` is fixed by the
 units reducing to `±1` modulo `m`. At a dyadic level `m`, the corresponding quotient of units
-is a `2`-group. Thus if an intermediate field contains this real subfield, an odd-order signed
-Frobenius in the intermediate field forces the prime to be `±1` modulo `m`.
+is a `2`-group. Thus if an intermediate field contains the real subfield of level
+`2 ^ (n + k + 2)`, a signed Frobenius whose order on the intermediate field is not divisible by
+`2 ^ (k + 1)` forces the prime to be `±1` modulo `2 ^ (n + 2)`. When `4 ∣ m`,
+adjoining a primitive fourth root of unity to the real subfield recovers `ℚ(μ_m)`.
 
 The construction uses Mathlib's `IsCyclotomicExtension.Rat.galEquivZMod_restrictNormal_apply`
 and the description of the maximal real subfield by `ζ ↦ ζ⁻¹` in
@@ -86,7 +93,7 @@ theorem realCyclotomicSubfield_le_iff (h : m ∣ N) (E : IntermediateField ℚ L
   have := _root_.IsCyclotomicExtension.isGalois {N} ℚ L
   rw [← IsGalois.fixedField_fixingSubgroup (realCyclotomicSubfield h),
     IsGalois.fixedField_le_iff_fixingSubgroup_le]
-  simp only [IsConcreteLE.le_iff, mem_fixingSubgroup_realCyclotomicSubfield_iff]
+  simp only [IsMemLE.le_iff_mem_imp_mem, mem_fixingSubgroup_realCyclotomicSubfield_iff]
 
 /-- The real subfield of level `m` is the image of the maximal real subfield of an embedded
 `m`-th cyclotomic field. -/
@@ -142,34 +149,58 @@ theorem realCyclotomicSubfield_le (h : m ∣ N) (F : IntermediateField ℚ L)
   rintro _ ⟨x, _, rfl⟩
   exact x.property
 
-/-- An automorphism that has odd order on `E` has exponent `±1` modulo the dyadic level of
-any real cyclotomic subfield contained in `E`. -/
-theorem unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n : ℕ} (h : 2 ^ (n + 1) ∣ N)
-    (E : IntermediateField ℚ L) [Normal ℚ E] (hE : realCyclotomicSubfield h ≤ E)
-    (σ : Gal(L/ℚ)) (hodd : Odd (orderOf (σ.restrictNormal E))) :
-    ZMod.unitsMap h (galEquivZMod N L σ) = 1 ∨ ZMod.unitsMap h (galEquivZMod N L σ) = -1 := by
-  let r := orderOf (σ.restrictNormal E)
+/-- Adjoining a primitive fourth root to the real subfield of a cyclotomic layer whose level
+is divisible by four recovers the full layer. -/
+theorem realCyclotomicSubfield_sup_adjoin_eq_adjoin {ι ζ : L} (h : m ∣ N) (hm : 4 ∣ m)
+    (hι : IsPrimitiveRoot ι 4) (hζ : IsPrimitiveRoot ζ m) :
+    realCyclotomicSubfield h ⊔ ℚ⟮ι⟯ = ℚ⟮ζ⟯ := by
+  have : NeZero m := NeZero.of_dvd h
+  have := _root_.IsCyclotomicExtension.isGalois {N} ℚ L
+  have := hζ.intermediateField_adjoin_isCyclotomicExtension ℚ
+  have hi : ι ^ m = 1 := (hι.pow_eq_one_iff_dvd m).mpr hm
+  obtain ⟨k, _, hk⟩ := hζ.eq_pow_of_pow_eq_one hi
+  have hmem : ι ∈ ℚ⟮ζ⟯ := hk ▸ pow_mem (mem_adjoin_simple_self ℚ ζ) k
+  refine le_antisymm (sup_le (realCyclotomicSubfield_le h _) (adjoin_simple_le_iff.mpr hmem)) ?_
+  rw [← IsGalois.fixedField_fixingSubgroup ℚ⟮ζ⟯, IsGalois.fixedField_le_iff_fixingSubgroup_le]
+  intro σ hσ
+  rw [fixingSubgroup_sup, Subgroup.mem_inf] at hσ
+  have hιfix := (mem_fixingSubgroup_iff _ _).mp hσ.2 ι (mem_adjoin_simple_self ℚ ι)
   let u := ZMod.unitsMap h (galEquivZMod N L σ)
-  have hfix : σ ^ r ∈ E.fixingSubgroup := by
-    rw [← restrictNormalHom_ker, MonoidHom.mem_ker, map_pow]
-    exact pow_orderOf_eq_one (σ.restrictNormal E)
-  have hu : u ^ r ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 1)))ˣ) := by
-    have hs := (realCyclotomicSubfield_le_iff h E).mp hE _ hfix
-    simpa only [Subgroup.mem_zpowers_neg_one_iff, u, map_pow] using hs
-  exact Subgroup.mem_zpowers_neg_one_iff.mp (ZMod.mem_of_pow_mem_of_odd _ hodd hu)
+  have he : u = 1 ∨ u = -1 := (mem_fixingSubgroup_realCyclotomicSubfield_iff h σ).mp hσ.1
+  have hu₄ : ZMod.unitsMap hm u = 1 := by
+    dsimp only [u]
+    rw [← MonoidHom.comp_apply, ZMod.unitsMap_comp,
+      ← hι.autToPow_eq_unitsMap_galEquivZMod (hm.trans h) σ, hι.autToPow_eq_one_iff]
+    exact hιfix
+  -- Of the two signs fixing the real field, only `1` also fixes the fourth root.
+  have hu : u = 1 := he.resolve_right fun hu => by
+    rw [hu, ZMod.unitsMap_neg, map_one] at hu₄
+    exact (by decide : (-1 : (ZMod 4)ˣ) ≠ 1) hu₄
+  rw [fixingSubgroup_adjoin_simple, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def,
+    ← hζ.autToPow_eq_one_iff, hζ.autToPow_eq_unitsMap_galEquivZMod h]
+  exact hu
 
-/-- If the Artin image of `-p` in `E` has odd order and `E` contains the real subfield of level
-`2 ^ (n + 2)`, then `p` is `±1` at that level. For a prime `p` coprime to `N`, this Artin image is
-complex conjugation times arithmetic Frobenius. -/
-theorem natCast_eq_one_or_neg_one_of_odd_orderOf_restrictNormal {n p : ℕ} (h : 2 ^ (n + 2) ∣ N)
-    (hp : p.Coprime N) (E : IntermediateField ℚ L) [Normal ℚ E]
+/-- If `E` contains the real subfield of level `m`, then every unit in the kernel of the Artin map
+of `E` reduces to a sign modulo `m`. -/
+theorem ker_cyclotomicArtin_le_comap_unitsMap (h : m ∣ N) (E : IntermediateField ℚ L)
+    (hE : realCyclotomicSubfield h ≤ E) :
+    (E.cyclotomicArtin N).ker ≤ (Subgroup.zpowers (-1 : (ZMod m)ˣ)).comap (ZMod.unitsMap h) := by
+  intro a ha
+  rw [ker_cyclotomicArtin, Subgroup.mem_comap] at ha
+  simpa only [Subgroup.mem_comap, Subgroup.mem_zpowers_neg_one_iff, MulEquiv.coe_toMonoidHom,
+    MulEquiv.apply_symm_apply] using (realCyclotomicSubfield_le_iff h E).mp hE _ ha
+
+/-- If the order of the Artin image of `-p` on `E` is not divisible by `2 ^ (k + 1)` (for
+instance, it is odd, or less than `2 ^ (k + 1)`) and `E` contains the real subfield of level
+`2 ^ (n + k + 2)`, then `p ≡ ±1` modulo `2 ^ (n + 2)`. For a prime `p` coprime to `N`, this Artin
+image is complex conjugation times arithmetic Frobenius. -/
+theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin {n k p : ℕ}
+    (h : 2 ^ (n + k + 2) ∣ N) (hp : p.Coprime N) (E : IntermediateField ℚ L)
     (hE : realCyclotomicSubfield h ≤ E)
-    (hodd : Odd (orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E))) :
+    (hord : ¬ 2 ^ (k + 1) ∣ orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp))) :
     (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
-  have hs := unitsMap_eq_one_or_neg_one_of_odd_orderOf_restrictNormal h E hE _ hodd
-  rw [MulEquiv.apply_symm_apply, ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff,
-    Units.ext_iff] at hs
-  simpa only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
-    or_comm] using hs
+  have hs := ZMod.unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf h
+    (ker_cyclotomicArtin_le_comap_unitsMap h E hE) hord
+  exact (ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff _ hp).mp hs
 
 end TauCeti.IsCyclotomicExtension.Rat

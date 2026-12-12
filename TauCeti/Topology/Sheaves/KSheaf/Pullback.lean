@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
 
@@ -83,6 +84,13 @@ lemma pullback_obj_map (P : KPresheaf A Y) {K L : (Compacts X)ᵒᵖ} (g : K ⟶
 lemma pullback_map_app {P Q : KPresheaf A Y} (φ : P ⟶ Q) (K : (Compacts X)ᵒᵖ) :
     ((pullback f).map φ).app K = φ.app (op (Compacts.map f f.hom.continuous K.unop)) :=
   (rfl)
+
+/-- The pullback of K-presheaves commutes with scalar multiplication of maps. -/
+@[simp]
+lemma pullback_map_smul {R : Type*} [Semiring R] [Preadditive A] [Linear R A]
+    {P Q : KPresheaf A Y} (r : R) (φ : P ⟶ Q) :
+    (pullback f).map (r • φ) = r • (pullback f).map φ :=
+  NatTrans.ext (funext fun _ ↦ rfl)
 
 variable [T2Space X]
 

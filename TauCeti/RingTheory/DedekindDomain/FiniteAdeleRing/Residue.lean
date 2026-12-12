@@ -16,6 +16,8 @@ Reducing that component gives the homomorphism through which tame local characte
 
 public section
 
+open scoped WithZero
+
 namespace IsDedekindDomain.HeightOneSpectrum
 
 open FiniteAdeleRing
@@ -41,6 +43,23 @@ theorem integralUnitsReduction_eq_of_unitsProj_eq (v : HeightOneSpectrum R)
   rw [integralUnitsReduction, MonoidHom.comp_apply]
   exact congrArg _ (Subtype.ext hu)
 
+/-- At the embedding place, reduction of a local integral unit is its local residue. -/
+@[simp]
+theorem integralUnitsReduction_integralUnitsOfAdicCompletion (v : HeightOneSpectrum R)
+    (u : (v.adicCompletionIntegers K).unitGroup) :
+    v.integralUnitsReduction (integralUnitsOfAdicCompletion K v u) =
+      (v.adicCompletionIntegers K).unitGroupToResidueFieldUnits u :=
+  v.integralUnitsReduction_eq_of_unitsProj_eq _ u (by
+    rw [coe_integralUnitsOfAdicCompletion, unitsProj_unitsOfAdicCompletion])
+
+/-- An embedded local integral unit has trivial reduction away from the embedding place. -/
+theorem integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne {w v : HeightOneSpectrum R}
+    (h : w ≠ v) (u : (v.adicCompletionIntegers K).unitGroup) :
+    w.integralUnitsReduction (integralUnitsOfAdicCompletion K v u) = 1 := by
+  rw [w.integralUnitsReduction_eq_of_unitsProj_eq _ 1 (by
+    rw [coe_integralUnitsOfAdicCompletion, unitsProj_unitsOfAdicCompletion_of_ne h]
+    rfl), map_one]
+
 /-- Every unit in the residue field is the reduction of an integral finite idele. -/
 theorem integralUnitsReduction_surjective (v : HeightOneSpectrum R) :
     Function.Surjective (integralUnitsReduction (K := K) v) := by
@@ -50,5 +69,22 @@ theorem integralUnitsReduction_surjective (v : HeightOneSpectrum R) :
     (Valuation.mem_unitGroup_iff _ Valued.v _).1 u.property
   obtain ⟨x, hx, hxu⟩ := (image_unitsProj_integralUnits (K := K) v).ge hu
   exact ⟨⟨x, hx⟩, integralUnitsReduction_eq_of_unitsProj_eq v ⟨x, hx⟩ u hxu⟩
+
+/-- Reducing the projection of an integral adelic unit gives the residue unit of the
+corresponding integral idele. -/
+theorem residue_integralProj_units (v : HeightOneSpectrum R)
+    (u : (integralAdeles R K)ˣ) (x : integralUnits R K)
+    (hx : Units.map (integralAdeles R K).val.toRingHom u = (x : (FiniteAdeleRing R K)ˣ)) :
+    IsLocalRing.residue _ (integralProj K v (u : integralAdeles R K)) =
+      (v.integralUnitsReduction x : IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by
+  let t := Units.map (integralProj K v).toMonoidHom u
+  let s := (v.adicCompletionIntegers K).unitGroupMulEquiv.symm t
+  have hp : unitsProj K v x = (s : (v.adicCompletion K)ˣ) := by
+    rw [← hx]
+    apply Units.ext
+    simp [s, t, coe_unitsProj_apply]
+  rw [v.integralUnitsReduction_eq_of_unitsProj_eq x s hp,
+    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, MulEquiv.apply_symm_apply]
+  exact (congrArg (IsLocalRing.residue _) (Units.coe_map (integralProj K v).toMonoidHom u)).symm
 
 end IsDedekindDomain.HeightOneSpectrum

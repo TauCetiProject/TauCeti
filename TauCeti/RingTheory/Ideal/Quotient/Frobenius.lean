@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Perfection
-public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+public import TauCeti.RingTheory.Ideal.Quotient.PowLift
+public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+public import TauCeti.RingTheory.IntegralClosure.PRootClosure
 
 /-!
 # Frobenius between quotient rings
@@ -17,13 +19,14 @@ public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 Let `A` be a commutative ring, `p` a prime and `I, J` ideals of `A` with `p ∈ J` and `x ^ p ∈ J`
 for every `x ∈ I`. Then `x ↦ x ^ p` induces a ring homomorphism `A ⧸ I →+* A ⧸ J`: it is the
 `p`-th power map `TauCeti.powRingHom` of `A ⧸ J`, in which `p` vanishes, composed with the
-projection `A → A ⧸ J`, and it kills `I`. No ring in sight need have characteristic `p`, so this is
-not an instance of Mathlib's `frobenius`.
+projection `A → A ⧸ J` (`Ideal.Quotient.powMk`), and it kills `I`. No ring in sight need have
+characteristic `p`, so this is not an instance of Mathlib's `frobenius`.
 
 The main case is `I = (ϖ)` and `J = (ϖ ^ p)` for an element `ϖ` with `ϖ ^ p ∣ p`, the map
 `A ⧸ ϖ → A ⧸ ϖ ^ p` whose bijectivity on the power-bounded subring defines perfectoid Tate rings
 (Scholze, *Étale cohomology of diamonds*, Definition 3.1). When `A` is integrally closed in a ring
-in which `ϖ` becomes a unit, this map is automatically injective.
+in which `ϖ` becomes a unit, this map is automatically injective. When `ϖ` is a nonzerodivisor,
+injectivity is equivalent to `A` being `p`-root closed in `A[1/ϖ]`.
 
 When moreover `J ≤ I`, the reduction `A ⧸ J → A ⧸ I` and `frobeniusQuot` compose, in either
 order, to the `p`-th power map. Hence the kernel `I ⧸ J` of the reduction is invisible to maps out
@@ -47,17 +50,37 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
   monoid, and on ring maps out of a perfect ring of characteristic `p`.
 * `TauCeti.frobeniusModPow_surjective_iff`, `TauCeti.frobeniusModPow_injective_iff`: the same for
   `frobeniusModPow`, as divisibility conditions.
+* `TauCeti.frobeniusModPow_comp_quotientMap`: `frobeniusModPow` is natural in ring homomorphisms
+  `f : A →+* B`, for `ϖ` and its image `f ϖ`.
 * `TauCeti.frobeniusModPow_injective`: `frobeniusModPow` is injective when `A` is integrally closed
   in an algebra in which `ϖ` is a unit.
+* `TauCeti.frobeniusModPow_injective_iff_isPRootClosed`: for a nonzerodivisor `ϖ`,
+  `frobeniusModPow` is injective exactly when `A` is `p`-root closed in `A[1/ϖ]`.
 * `TauCeti.frobeniusModPow_surjective_of_isLocalization_atPrime`: surjectivity of
   `frobeniusModPow` passes to the localization at a prime containing `ϖ`.
+* `Ideal.forall_mk_pow_eq_iff_of_adjoin_eq_top`, `Ideal.forall_pow_sub_mem_iff_of_adjoin_eq_top`:
+  when `R` is generated as a `ℤ`-algebra by `s` and `R ⧸ P` has prime characteristic `p`, the
+  `n`-th iterate of Frobenius fixes `R ⧸ P` iff it fixes every element of `s`.
 * `TauCeti.surjective_pow_modP_iff`, `TauCeti.surjective_frobenius_modP_iff`: the `p`-th power map
   (Frobenius) on `ModP A p = A ⧸ p` is surjective exactly when every element of `A` is a `p`-th
   power modulo `p`.
+* `TauCeti.exists_natCast_sq_dvd_sub_pow_add_natCast_mul_pow`,
+  `TauCeti.exists_mul_natCast_dvd_sub_pow`: if every element is a `p`-th power modulo `p`, then
+  every element is `a ^ p + p b ^ p` modulo `p ^ 2`, and a `p`-th power modulo `π p` whenever
+  `π ^ p ∣ p`.
 
 ## References
 
 * P. Scholze, *Étale cohomology of diamonds*, Definition 3.1 and Remark 3.2.
+* K. Česnavičius, P. Scholze, *Purity for flat cohomology*, §2.1.7 and (2.1.7.1).
+* K. Česnavičius, *Purity for the Brauer group*, Remark 4.5.
+
+## Provenance
+
+The generator criteria are adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+`src/Lib/General/NumberTheory/ImaginaryQuadraticField.lean`: the Frobenius-on-generators reduction
+in `New.QuadField.q_eq_iff_chiK_ne_neg_one`.
 -/
 
 public section
@@ -70,12 +93,9 @@ variable {A : Type*} [CommRing A] (I J : Ideal A) (p : ℕ) [Fact p.Prime]
 `x ^ p ∈ J` for every `x ∈ I`. -/
 noncomputable def frobeniusQuot (hpJ : (p : A) ∈ J) (hIJ : ∀ x ∈ I, x ^ p ∈ J) :
     A ⧸ I →+* A ⧸ J :=
-  Quotient.lift I ((TauCeti.powRingHom (A ⧸ J) p
-      (by rw [← map_natCast (Quotient.mk J), Quotient.eq_zero_iff_mem]; exact hpJ)).comp
-        (Quotient.mk J))
-    fun x hx ↦ by
-      rw [RingHom.comp_apply, TauCeti.powRingHom_apply, ← map_pow, Quotient.eq_zero_iff_mem]
-      exact hIJ x hx
+  Quotient.lift I (Quotient.powMk p hpJ) fun x hx ↦ by
+    rw [Quotient.powMk_apply, Quotient.eq_zero_iff_mem]
+    exact hIJ x hx
 
 variable {I J p} (hpJ : (p : A) ∈ J) (hIJ : ∀ x ∈ I, x ^ p ∈ J)
 
@@ -83,7 +103,7 @@ variable {I J p} (hpJ : (p : A) ∈ J) (hIJ : ∀ x ∈ I, x ^ p ∈ J)
 @[simp]
 theorem frobeniusQuot_mk (x : A) :
     frobeniusQuot I J p hpJ hIJ (Quotient.mk I x) = Quotient.mk J (x ^ p) := by
-  rw [frobeniusQuot, Quotient.lift_mk, RingHom.comp_apply, TauCeti.powRingHom_apply, map_pow]
+  rw [frobeniusQuot, Quotient.lift_mk, Quotient.powMk_apply]
 
 /-- `[x] ↦ [x ^ p]` is surjective exactly when every element is a `p`-th power modulo `J`. -/
 theorem frobeniusQuot_surjective_iff :
@@ -186,8 +206,20 @@ variable {p} (h : ϖ ^ p ∣ (p : A))
 /-- `frobeniusModPow` sends the class of `x` to the class of `x ^ p`. -/
 @[simp]
 theorem frobeniusModPow_mk (x : A) :
-    frobeniusModPow p h (Quotient.mk _ x) = Quotient.mk _ (x ^ p) :=
+    frobeniusModPow p h (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ (x ^ p) :=
   frobeniusQuot_mk _ _ x
+
+/-- **Naturality of `frobeniusModPow`.** A ring homomorphism `f : A →+* B` induces maps
+`A ⧸ (ϖ) → B ⧸ (f ϖ)` and `A ⧸ (ϖ ^ p) → B ⧸ (f ϖ ^ p)`, and these commute with the two maps
+`[x] ↦ [x ^ p]`. -/
+theorem frobeniusModPow_comp_quotientMap {B : Type*} [CommRing B] (f : A →+* B)
+    (h' : f ϖ ^ p ∣ (p : B)) :
+    (frobeniusModPow p h').comp
+        (quotientMap (span {f ϖ}) f (span_singleton_le_comap_span_singleton f ϖ)) =
+      (quotientMap (span {f ϖ ^ p}) f
+        (map_pow f ϖ p ▸ span_singleton_le_comap_span_singleton f (ϖ ^ p))).comp
+        (frobeniusModPow p h) :=
+  Quotient.ringHom_ext <| RingHom.ext fun x ↦ by simp
 
 /-- Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` is surjective exactly when every element is a `p`-th power
 modulo `ϖ ^ p`. -/
@@ -211,6 +243,14 @@ theorem frobeniusModPow_injective {B : Type*} [CommRing B] [Algebra A B]
     Function.Injective (frobeniusModPow p h) :=
   (frobeniusModPow_injective_iff h).mpr fun _ ↦
     (IsIntegrallyClosedIn.pow_dvd_pow_iff (NeZero.ne p) hϖ).mp
+
+/-- **Injectivity of relative Frobenius is `p`-root closedness** (Česnavičius–Scholze, *Purity for
+flat cohomology*, (2.1.7.1)). For a nonzerodivisor `ϖ` with `ϖ ^ p ∣ p`, Frobenius
+`A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` is injective if and only if `A` is `p`-root closed in `B = A[1/ϖ]`. -/
+theorem frobeniusModPow_injective_iff_isPRootClosed (B : Type*) [CommRing B] [Algebra A B]
+    [IsLocalization.Away ϖ B] (hϖ : ϖ ∈ nonZeroDivisors A) :
+    Function.Injective (frobeniusModPow p h) ↔ (⊥ : Subalgebra A B).IsPRootClosed p := by
+  rw [frobeniusModPow_injective_iff, isPRootClosed_bot_iff_of_isLocalizationAway hϖ]
 
 /-- Surjectivity of Frobenius `A ⧸ (ϖ) → A ⧸ (ϖ ^ p)` passes to the localization `S` of `A` at a
 prime `𝔮` containing `ϖ`. -/
@@ -269,3 +309,74 @@ theorem surjective_frobenius_modP_iff [ExpChar (ModP A p) p] :
   simpa only [← frobenius_def] using surjective_pow_modP_iff (A := A) (p := p)
 
 end TauCeti
+
+namespace TauCeti
+
+/-! ### `p`-th powers modulo `p ^ 2` and `π p` -/
+
+variable {A : Type*} [CommRing A] {p : ℕ}
+
+/-- If every element of `A` is a `p`-th power modulo `p`, then every element is `a ^ p + p b ^ p`
+modulo `p ^ 2`. -/
+theorem exists_natCast_sq_dvd_sub_pow_add_natCast_mul_pow
+    (hs : ∀ x : A, ∃ y, (p : A) ∣ x - y ^ p) (x : A) :
+    ∃ a b : A, (p : A) ^ 2 ∣ x - (a ^ p + p * b ^ p) := by
+  obtain ⟨a, c, hc⟩ := hs x
+  obtain ⟨b, d, hd⟩ := hs c
+  exact ⟨a, b, d, by linear_combination hc + (p : A) * hd⟩
+
+/-- **`p`-th powers modulo `π p`** (Česnavičius, *Purity for the Brauer group*, Remark 4.5). If
+every element of `A` is a `p`-th power modulo `p`, then for every `π` with `π ^ p ∣ p` every
+element is a `p`-th power modulo `π p`. Unlike `TauCeti.exists_mul_dvd_sub_pow`, this asks for no
+`π`-adic completeness. -/
+theorem exists_mul_natCast_dvd_sub_pow [hp : Fact p.Prime]
+    (hs : ∀ x : A, ∃ y, (p : A) ∣ x - y ^ p) {π : A} (h : π ^ p ∣ (p : A)) (x : A) :
+    ∃ y, π * p ∣ x - y ^ p := by
+  -- Write `x ≡ a ^ p + p b ^ p` modulo `p ^ 2`, `p = π ^ p e` and `e ≡ d ^ p` modulo `p`. Then
+  -- `p b ^ p ≡ (d π b) ^ p` modulo `π ^ p p`, and `(a + d π b) ^ p ≡ a ^ p + (d π b) ^ p` modulo
+  -- `π p`.
+  obtain ⟨a, b, c, hc⟩ := exists_natCast_sq_dvd_sub_pow_add_natCast_mul_pow hs x
+  obtain ⟨g, hg⟩ := (dvd_pow_self π hp.out.ne_zero).trans h
+  obtain ⟨e, he⟩ := h
+  obtain ⟨d, f, hf⟩ := hs e
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out a (d * π * b)
+  have hpow : π ^ p = π * π ^ (p - 1) := by
+    rw [← pow_succ', Nat.sub_add_cancel hp.out.one_lt.le]
+  exact ⟨a + d * π * b, g * c + f * π ^ (p - 1) * b ^ p - a * d * b * r, by
+    linear_combination hc - hr + ((p : A) * c) * hg + ((p : A) * f * b ^ p) * hpow +
+      b ^ p * he + b ^ p * π ^ p * hf⟩
+
+end TauCeti
+
+namespace Ideal
+
+section QuotientFrobenius
+
+variable {R : Type*} [CommRing R] {P : Ideal R} {p : ℕ} [hp : Fact p.Prime]
+
+/-- When `R` is generated as a `ℤ`-algebra by `s` and `R ⧸ P` has prime characteristic `p`, the
+`n`-th iterate of Frobenius fixes all of `R ⧸ P` iff it fixes every generator in `s`. -/
+theorem forall_mk_pow_eq_iff_of_adjoin_eq_top [CharP (R ⧸ P) p] {s : Set R}
+    (hs : Algebra.adjoin ℤ s = ⊤) (n : ℕ) :
+    (∀ x : R, Ideal.Quotient.mk P x ^ p ^ n = Ideal.Quotient.mk P x) ↔
+      ∀ x ∈ s, Ideal.Quotient.mk P x ^ p ^ n = Ideal.Quotient.mk P x := by
+  refine ⟨fun h x _ ↦ h x, fun h ↦ ?_⟩
+  have heq : ((iterateFrobenius (R ⧸ P) p n).comp (Ideal.Quotient.mk P)).toIntAlgHom =
+      (Ideal.Quotient.mk P).toIntAlgHom :=
+    AlgHom.ext_of_adjoin_eq_top hs fun x hx ↦ by
+      simpa [iterateFrobenius_def] using h x hx
+  intro x
+  simpa [iterateFrobenius_def] using AlgHom.congr_fun heq x
+
+/-- Ideal-membership form of `Ideal.forall_mk_pow_eq_iff_of_adjoin_eq_top`: when
+`Algebra.adjoin ℤ s = ⊤` and `CharP (R ⧸ P) p`, `x ^ p ^ n - x ∈ P` for all `x : R` iff for all
+`x ∈ s`. -/
+theorem forall_pow_sub_mem_iff_of_adjoin_eq_top [CharP (R ⧸ P) p] {s : Set R}
+    (hs : Algebra.adjoin ℤ s = ⊤) (n : ℕ) :
+    (∀ x : R, x ^ p ^ n - x ∈ P) ↔ ∀ x ∈ s, x ^ p ^ n - x ∈ P := by
+  simpa only [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_pow, sub_eq_zero] using
+    forall_mk_pow_eq_iff_of_adjoin_eq_top (P := P) (p := p) hs n
+
+end QuotientFrobenius
+
+end Ideal

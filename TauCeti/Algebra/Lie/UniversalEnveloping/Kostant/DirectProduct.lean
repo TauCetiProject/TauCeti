@@ -170,7 +170,7 @@ theorem coe_kostantFormProdEquivTensor_symm_tmul (a : kostantForm e h) (b : kost
       map ℚ (LieHom.inl ℚ L M) a * map ℚ (LieHom.inr ℚ L M) b := by
   -- Both equivalences onto the range preserve the underlying element; only the
   -- tensor-map computation is left after projecting their subtype values.
-  simp only [kostantFormProdEquivTensor, AlgEquiv.symm_symm]
+  simp only [kostantFormProdEquivTensor]
   exact productTensorMap_tmul e h f k a b
 
 /-- An integral product element has pure tensor coordinates precisely when its underlying

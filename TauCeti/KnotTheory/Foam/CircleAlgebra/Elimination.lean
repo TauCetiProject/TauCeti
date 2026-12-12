@@ -40,9 +40,8 @@ variable (R : Type*) [CommRing R] (N a : ℕ)
 abbrev DecorationPolynomial := MvPolynomial (Fin a) (MvPolynomial (Fin N) R)
 
 private def complementarySeries : PowerSeries (DecorationPolynomial R N a) :=
-  PowerSeries.invOfUnit (chernPolynomial (X : Fin a → DecorationPolynomial R N a)) 1 *
-    (chernPolynomial (fun i : Fin N ↦ (C (X i) : DecorationPolynomial R N a)) :
-      PowerSeries (DecorationPolynomial R N a))
+  chernQuotientSeries (X : Fin a → DecorationPolynomial R N a)
+    (fun i : Fin N ↦ (C (X i) : DecorationPolynomial R N a))
 
 /-- Coefficient `n` of `e(t)/c(t)`, as a polynomial in the first Chern family and the
 equivariant parameters. Coefficient zero is one. -/
@@ -53,7 +52,7 @@ private theorem chern_mul_complementarySeries :
     (chernPolynomial (X : Fin a → DecorationPolynomial R N a) :
       PowerSeries (DecorationPolynomial R N a)) * complementarySeries R N a =
       chernPolynomial (fun i : Fin N ↦ (C (X i) : DecorationPolynomial R N a)) := by
-  simp [complementarySeries, ← mul_assoc, PowerSeries.mul_invOfUnit]
+  rw [mul_comm, complementarySeries, chernQuotientSeries_mul]
 
 @[simp] theorem complementaryCoefficient_zero : complementaryCoefficient R N a 0 = 1 := by
   simp [complementaryCoefficient, complementarySeries,
@@ -82,14 +81,10 @@ theorem aeval_complementaryCoefficient {S : Type*} [CommRing S]
     (n : ℕ) :
     aeval x (complementaryCoefficient R N a n) = (chernPolynomial y).coeff n := by
   let f := (aeval (R := MvPolynomial (Fin N) R) x).toRingHom
-  have hu : IsUnit (chernPolynomial x : PowerSeries S) :=
-    PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
   have hs : PowerSeries.map f (complementarySeries R N a) = chernPolynomial y := by
-    apply hu.mul_left_cancel
-    have hm := congrArg (PowerSeries.map f) (chern_mul_complementarySeries R N a)
-    simpa only [map_mul, ← Polynomial.polynomial_map_coe, RingHom.map_chernPolynomial,
-      f, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_X, aeval_C,
-      ← Polynomial.coe_mul, h] using hm
+    simpa only [complementarySeries, RingHom.map_chernQuotientSeries, f,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, aeval_X, aeval_C] using
+      chernQuotientSeries_eq_of_mul x y _ h
   have hc := congrArg (PowerSeries.coeff n) hs
   simpa only [PowerSeries.coeff_map, Polynomial.coeff_coe, f,
     AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, complementaryCoefficient] using hc

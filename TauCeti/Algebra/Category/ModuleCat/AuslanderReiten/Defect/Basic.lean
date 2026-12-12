@@ -136,7 +136,7 @@ theorem contravariantDefectEquivExt1_comap {Y Y' : ModuleCat.{t} A} (s : Y ⟶ Y
       Ext1.pullbackLinearMap R s ∘ₗ (contravariantDefectEquivExt1 R e he Y').toLinearMap := by
   refine LinearMap.ext fun x ↦ ?_
   obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, contravariantDefectComap_mk,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, contravariantDefectComap_mk,
     contravariantDefectEquivExt1_mk, Ext1.pullbackLinearMap_apply, Ext1.pullback_pullback,
     ofHom_comp, ofHom_hom]
 

@@ -64,10 +64,14 @@ facets is a nonface, as both characterisations say.
 * `TauCeti.Toric.IsSmoothVertex.eventually_isNonface_cornerChop_map_some_iff`,
   `TauCeti.Toric.IsSmoothVertex.eventually_isNonface_cornerChop_insertNone_iff`: the nonfaces of a
   small corner chop.
+* `TauCeti.Toric.IsSmoothVertex.eventually_X_none_mul_X_some_mem_stanleyReisnerIdeal`: the new
+  facet meets no old facet off the corner.
 * `TauCeti.Toric.IsSmoothVertex.eventually_stanleyReisnerIdeal_cornerChop`: its Stanley–Reisner
   ideal.
 * `TauCeti.Toric.IsSmoothVertex.eventually_facetIdeal_le_comap_cornerChopPullback`: the blowdown
   pullback respects the facet ideals.
+* `TauCeti.Toric.IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero`: the
+  exceptional generator annihilates the pullback of every generator.
 * `TauCeti.Toric.supportClass_cornerChop`: the support class of a corner chop.
 
 ## References
@@ -249,7 +253,7 @@ theorem IsSmoothVertex.eventually_isNonface_cornerChop_insertNone_iff (hi : IsIn
 /-- For every small `ε > 0`, the new facet of the polyhedron chopped at depth `ε` meets no old facet
 outside the facets `s` at the corner: `D none * D (some j)` lies in its Stanley–Reisner ideal for
 every `j ∉ s`. -/
-private theorem IsSmoothVertex.eventually_X_none_mul_X_some_mem_stanleyReisnerIdeal (k : Type*)
+theorem IsSmoothVertex.eventually_X_none_mul_X_some_mem_stanleyReisnerIdeal (k : Type*)
     [CommRing k] (hi : IsIntegralLattice i) (hv : IsSmoothVertex i u c v)
     (hvP : v ∈ facetPolyhedron i u c) (hs : (s : Set ι) = activeSet (facetPairing i u) c v) :
     ∀ᶠ ε in 𝓝[>] 0, ∀ j ∉ s, X none * X (some j) ∈
@@ -398,6 +402,60 @@ theorem IsSmoothVertex.eventually_facetIdeal_le_comap_cornerChopPullback
     · exact hE j₁ hj₁s
   · rw [Ideal.mem_comap, cornerChopPullback_linearRelation]
     exact linearRelationIdeal_le_facetIdeal _ _ _ k (linearRelation_mem_linearRelationIdeal _ k φ)
+
+/-- If the new facet meets no old facet `l` outside the corner facets `s`, the exceptional
+generator `E = D none` annihilates the blowdown pullback of every generator: `E π(D j) = 0`. For
+`j ∈ s`, multiplying the linear relation of the coordinate on `u j` at the corner by `E` leaves
+`E² + E D (some j) = E π(D j)`. -/
+private theorem mk_X_none_mul_cornerChopPullback_X_eq_zero {v : StrongDual ℝ V}
+    (hv : IsSmoothVertex i u c v) (hs : (s : Set ι) = activeSet (facetPairing i u) c v)
+    (hE : ∀ l ∉ s, X none * X (some l) ∈
+      stanleyReisnerIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k) (j : ι) :
+    Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k) (X none) *
+      Ideal.Quotient.mk _ (cornerChopPullback s k (X j)) = 0 := by
+  have hE' (l : ι) (hl : l ∉ s) :
+      Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+        (X none) * Ideal.Quotient.mk _ (X (some l)) = 0 := by
+    rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+    exact stanleyReisnerIdeal_le_facetIdeal _ _ _ k (hE l hl)
+  by_cases hj : j ∉ s
+  · simp only [cornerChopPullback_X, hj, ↓reduceIte, add_zero]
+    exact hE' j hj
+  rw [not_not] at hj
+  -- The coordinate `ψ` on `u j` in the basis of normals at the corner.
+  set ψ : N →+ k := (Int.castAddHom k).comp
+    (hv.basis.coord ⟨j, hs ▸ Finset.mem_coe.2 hj⟩).toAddMonoidHom
+  have hψ (l : ι) (hl : l ∈ s) : ψ (u l) = if l = j then 1 else 0 := by
+    have : ψ (u l) = (hv.basis.repr (hv.basis ⟨l, hs ▸ Finset.mem_coe.2 hl⟩)
+        ⟨j, hs ▸ Finset.mem_coe.2 hj⟩ : k) := by
+      simp [ψ, Module.Basis.coord_apply]
+    rw [this, Module.Basis.repr_self, Finsupp.single_apply]
+    simp only [Subtype.mk.injEq, apply_ite (Int.cast : ℤ → k), Int.cast_one, Int.cast_zero]
+  have hrel := sum_smul_mkₐ_X_mul_eq_zero i (cornerChopNormal u s) (cornerChopSupport c s ε) ψ
+    (X none)
+  rw [Fintype.sum_option, Finset.sum_eq_single j (fun l _ hlj ↦ ?_) (by simp)] at hrel
+  · simp only [cornerChopNormal_none, cornerChopNormal_some, map_sum,
+      Finset.sum_congr rfl hψ, Finset.sum_ite_eq', hj, hψ j hj, ↓reduceIte, one_smul,
+      Ideal.Quotient.mkₐ_eq_mk, map_mul] at hrel
+    simp only [cornerChopPullback_X, hj, ↓reduceIte, map_add]
+    linear_combination hrel
+  · by_cases hl : l ∈ s
+    · rw [cornerChopNormal_some, hψ l hl, ite_eq_right_iff.2 fun h ↦ (hlj h).elim, zero_smul]
+    · rw [Ideal.Quotient.mkₐ_eq_mk, map_mul, mul_comm, hE' l hl, smul_zero]
+
+/-- **The exceptional divisor meets the pullback of every divisor trivially.** Let `v` be a smooth
+vertex of the polyhedron `Δ` in an integral lattice, at which the facets indexed by `s` meet. For
+every sufficiently small `ε > 0`, in the facet ring of the polyhedron chopped at depth `ε` the
+exceptional generator `E = D none` annihilates the blowdown pullback
+`π(D j) = D (some j) + [j ∈ s] E` of every generator. -/
+theorem IsSmoothVertex.eventually_mk_X_none_mul_cornerChopPullback_X_eq_zero
+    (hi : IsIntegralLattice i) {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
+    (hvP : v ∈ facetPolyhedron i u c) (hs : (s : Set ι) = activeSet (facetPairing i u) c v) :
+    ∀ᶠ ε in 𝓝[>] 0, ∀ j,
+      Ideal.Quotient.mk (facetIdeal i (cornerChopNormal u s) (cornerChopSupport c s ε) k)
+          (X none) * Ideal.Quotient.mk _ (cornerChopPullback s k (X j)) = 0 := by
+  filter_upwards [hv.eventually_X_none_mul_X_some_mem_stanleyReisnerIdeal k hi hvP hs] with ε hE j
+  exact mk_X_none_mul_cornerChopPullback_X_eq_zero hv hs hE j
 
 end Pullback
 

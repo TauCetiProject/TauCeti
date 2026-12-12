@@ -96,7 +96,7 @@ theorem closedRegionBetween_refl :
   apply Homeomorph.ext
   intro p
   apply Subtype.ext
-  simpa only [coe_closedRegionBetween_apply, Homeomorph.coe_refl, Homeomorph.refl_apply,
+  simpa only [coe_closedRegionBetween_apply, Homeomorph.toContinuousMap_refl, Homeomorph.refl_apply,
     id_eq] using
     regionBetweenMap_id (mem_closedRegionBetween.mp p.property).2
 

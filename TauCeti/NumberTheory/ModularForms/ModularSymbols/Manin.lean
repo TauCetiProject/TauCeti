@@ -6,21 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Basic
+public import TauCeti.NumberTheory.Modular.Generators
 
 /-!
 # Manin symbols and the modular relations
 
 The unimodular divisor of `g ∈ SL₂(ℤ)` is the divisor `{g · 0} - {g · ∞}` of the oriented path
 from `g · ∞` to `g · 0`. Right multiplication by `S` reverses this path, and the three paths
-permuted by `U = TS` around an ideal triangle sum to zero: these are the two-term and three-term
-Manin relations, here proved among the degree-zero divisors themselves. The unimodular divisors
-span the degree-zero divisors by Manin's lemma, so an additive map on them is determined by its
-values on the unimodular divisors, and in particular by its values on all paths.
+permuted by `T S` around an ideal triangle sum to zero: these are the two-term and three-term
+Manin relations, here proved among the degree-zero divisors themselves. The three-term relation is
+also stated for `U = S T⁻¹ = (T S)²` (`TauCeti.ModularGroup.U`), which permutes the same paths in
+the other order (`TauCeti.ModularSymbols.unimodularDivisor_add_mul_U_add_mul_U_sq`). The
+unimodular divisors span the degree-zero divisors by Manin's lemma
+(`span_range_unimodularDivisor_eq_top`), so an additive map on them is determined by its values on
+the unimodular divisors, and in particular by its values on all paths.
 
 A Manin symbol is the modular symbol on the oriented edge from `g · 0` to `g · ∞`, for
 `g ∈ SL₂(ℤ)`: the reverse of the path of the unimodular divisor. These edges generate the
 modular-symbol module. Reversing an edge by `S` gives the two-term relation, and the three edges
-of the triangle permuted by `U = TS` give the three-term relation. These and invariance under
+of the triangle permuted by `T S` give the three-term relation. These and invariance under
 `-1` hold with every homogeneous coefficient polynomial, and follow from the same relations among
 unimodular divisors. They are the relations used in a finite Manin-symbol presentation and in the
 comparison with period polynomials.
@@ -89,6 +93,26 @@ theorem unimodularDivisor_add_mul_T_mul_S_add_mul_T_mul_S_sq (g : SL(2, ℤ)) :
     mapGL_T_mul_S_smul_infty, mapGL_T_mul_S_smul_zero, mapGL_T_mul_S_sq_smul_infty,
     mapGL_T_mul_S_sq_smul_zero]
   rw [add_right_comm, divisor_add_divisor, divisor_add_divisor, divisor_self]
+
+open TauCeti.ModularGroup in
+/-- The three-term Manin relation for `U = S T⁻¹ = (0 -1; 1 -1)`: the unimodular divisors of `g`,
+`g U` and `g U²` sum to zero. Since `U = (T S)²` and `U² = -T S`, this is the relation for
+`T S` (`TauCeti.ModularSymbols.unimodularDivisor_add_mul_T_mul_S_add_mul_T_mul_S_sq`) with the
+last two terms swapped. -/
+theorem unimodularDivisor_add_mul_U_add_mul_U_sq (g : SL(2, ℤ)) :
+    unimodularDivisor R g + unimodularDivisor R (g * U) + unimodularDivisor R (g * U ^ 2) = 0 := by
+  have h := unimodularDivisor_add_mul_T_mul_S_add_mul_T_mul_S_sq (R := R) g
+  rwa [T_mul_S_sq, T_mul_S_eq_neg_U_sq, mul_neg, unimodularDivisor_neg, add_right_comm] at h
+
+variable (R) in
+/-- **Manin's lemma**: the unimodular divisors span `Div⁰(ℙ¹(ℚ))`. -/
+theorem span_range_unimodularDivisor_eq_top :
+    Submodule.span R (Set.range (unimodularDivisor R)) = ⊤ := by
+  refine eq_top_iff.2 (span_degreeZeroRep_eq_top (R := R) ▸ Submodule.span_le.2 ?_)
+  rintro _ ⟨g, rfl⟩
+  refine Submodule.subset_span ⟨g * S, ?_⟩
+  rw [unimodularDivisor_mul_S, unimodularDivisor_def, neg_divisor]
+  simp
 
 /-- An additive map on the integral degree-zero divisors is determined by its values on the
 unimodular divisors `{g 0} - {g ∞}`, which span by Manin's lemma. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Rat
+public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 import TauCeti.Algebra.Module.Rat
@@ -33,6 +34,15 @@ index, then `S_{Γ,K'}(g ↦ f(g a)) = [K : a⁻¹ K' a] · S_{Γ,K}(f)`. Above 
 classes of `K'` are the orbits of `Γ_g` on `K / a⁻¹ K' a`, and the orbit-stabiliser count gives the
 index; this is the index formula `TauCeti.orbitSum_comp_map_of_le` transported along conjugation by
 `a`.
+
+**Positivity** (`TauCeti.doubleCosetClassSum_pos`, `TauCeti.classIntegral_pos`): with finitely
+many classes, a nonnegative function positive at a point with finite stabiliser has positive class
+sum and class integral.
+
+**Integrality** (`AddSubmonoid.nsmul_doubleCosetClassSum_mem`): the stabiliser orders `#Γ_g` are
+the only denominators, so if `A` is a common multiple of all of them, then `A • S_{Γ,K}(f)` is a
+sum of natural multiples of values of `f` and lies in every additive submonoid containing those
+values. Classes with infinite stabiliser have weight `0`, so no finiteness assumption is needed.
 
 **Unfolding along an orbit** (`TauCeti.doubleCosetClassSum_ncard_orbit_inter`): if `G` acts on a
 type `X` and `ι : H →* G` embeds `H` onto `MulAction.stabilizer G e`, then the class sum for
@@ -73,10 +83,15 @@ Anthropic PBC), `src/Lib/Adelic/Hecke/Basic.lean` (`New.classSum`, `New.classAut
 `New.classSum_eq_finsum_of_rep`) and `src/Lib/Adelic/Hecke/ClassSums.lean` (`New.HasFiniteType`,
 `New.classIntegral`, `New.classSum_eq_relIndex_smul`,
 `New.classIntegral_eq_classSum_mul`, `New.classIntegral_sum`, `New.classIntegral_add`,
-`New.classIntegral_map_mul_right`, `New.classSum_ite_card_classAut`, `New.classSum_card_orbit`);
+`New.classIntegral_map_mul_right`, `New.classSum_pos`, `New.classSum_ite_card_classAut`,
+`New.classSum_card_orbit`);
 the proofs here go through the weighted orbit sums of `TauCeti/GroupTheory/DoubleCoset/Mass.lean`,
 and `TauCeti.doubleCosetClassSum_ncard_orbit_inter` is generalized here to purely algebraic `ℚ`
 class sums without topology or finiteness of `Γ \ G / K`.
+`AddSubmonoid.nsmul_doubleCosetClassSum_mem` is `New.smul_classSum_mem` in
+`src/Lib/Adelic/Hecke/ClassSums.lean` of leanprover-community/riemann-hypothesis at bc0e48a9c6
+(Apache 2.0; it descends from https://github.com/lsernau/grh-lean), used there for
+`New.Rows.weylGauge_classSum_le_one` in `src/Lib/Adelic/AutomorphicForms/PAdicGauge.lean`.
 -/
 
 public section
@@ -212,6 +227,47 @@ theorem map_doubleCosetClassSum [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (
     (f : G → W) : φ (doubleCosetClassSum Γ K f) = doubleCosetClassSum Γ K (φ ∘ f) := by
   simp only [doubleCosetClassSum_def, φ.map_finsum (Set.toFinite _), map_rat_smul,
     Function.comp_apply]
+
+/-- **Integrality of class sums.** If `A` is a common multiple of the orders of all stabilisers
+`Γ ∩ g K g⁻¹` and every value of `f` lies in an additive submonoid `S`, then `A` times the class
+sum of `f` lies in `S`. -/
+theorem _root_.AddSubmonoid.nsmul_doubleCosetClassSum_mem (S : AddSubmonoid W) {f : G → W} {A : ℕ}
+    (hA : ∀ g, Nat.card (mackeySubgroup g K Γ) ∣ A) (hf : ∀ g, f g ∈ S) :
+    A • doubleCosetClassSum Γ K f ∈ S := by
+  rw [doubleCosetClassSum_def]
+  -- `x ↦ A • x` is additive, so it suffices that `A` times each weighted term lies in `S`.
+  refine finsum_induction (fun x ↦ A • x ∈ S) (by simp)
+    (fun x y hx hy ↦ by simpa [smul_add] using S.add_mem hx hy) fun q ↦ ?_
+  obtain ⟨m, hm⟩ := hA q.out
+  rcases eq_or_ne (Nat.card (mackeySubgroup q.out K Γ)) 0 with h0 | h0
+  · rw [h0, Nat.cast_zero, inv_zero, zero_smul, smul_zero]
+    exact S.zero_mem
+  · -- `A / #Γ_g = m` is a natural number.
+    have hq : ((A : ℚ) * (Nat.card (mackeySubgroup q.out K Γ) : ℚ)⁻¹) = m := by
+      rw [hm, Nat.cast_mul, mul_comm, inv_mul_cancel_left₀ (Nat.cast_ne_zero.2 h0)]
+    rw [← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hq, Nat.cast_smul_eq_nsmul]
+    exact S.nsmul_mem (hf _) m
+
+/-- **The class sum is positive** on a nonnegative function with values in an ordered `ℚ`-module,
+left invariant under `Γ` and right invariant under `K`, that is positive somewhere, when there are
+finitely many classes and the stabiliser `Γ ∩ g₀ K g₀⁻¹` at a point `g₀` where it is positive is
+finite. -/
+theorem doubleCosetClassSum_pos [PartialOrder W] [IsOrderedAddMonoid W] [PosSMulStrictMono ℚ W]
+    [Finite (DoubleCoset.Quotient (Γ : Set G) K)]
+    {f : G → W} (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (hr : ∀ g, ∀ k ∈ K, f (g * k) = f g)
+    (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀)
+    (hfin : Finite (mackeySubgroup g₀ K Γ)) : 0 < doubleCosetClassSum Γ K f := by
+  have := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) K)
+  -- The stabiliser at the representative of the class of `g₀` is isomorphic to that at `g₀`.
+  obtain ⟨e⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq (s := g₀)
+    (DoubleCoset.out_eq' (DoubleCoset.mk Γ K g₀)).symm
+  have := Finite.of_equiv _ e.toEquiv
+  rw [doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
+  refine Finset.sum_pos'
+    (fun q _ ↦ smul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (h_nonneg _))
+    ⟨DoubleCoset.mk Γ K g₀, Finset.mem_univ _,
+      smul_pos (inv_pos.2 (Nat.cast_pos.2 Nat.card_pos)) ?_⟩
+  rwa [DoubleCoset.apply_out_mk hl hr]
 
 end ClassSum
 
@@ -527,12 +583,44 @@ theorem classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum {f : G → W}
   rw [h_sum, classIntegral_def, ← Subgroup.relIndex_mul_relIndex J S K hJS hSK,
     inv_natCast_mul_smul_nsmul Subgroup.relIndex_ne_zero]
 
+/-- At a finite-index level `J` fixing the left `Γ`-invariant function `f`, the index-scaled
+class integral of `c • f` is `c` times the weighted class sum at `J`. -/
+theorem relIndex_smul_classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [Module R W]
+    [Module.IsTorsionFree R W] (c : R) {f : G → W} {J : Subgroup G}
+    (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (hJK : J ≤ K)
+    (hJf : J ≤ rightTranslationStabilizer f) [J.IsFiniteRelIndex K] :
+    (J.relIndex K : R) • classIntegral Γ K (c • f) = c • doubleCosetClassSum Γ J f := by
+  have hr : J ≤ rightTranslationStabilizer (c • f) := fun j hj ↦
+    mem_rightTranslationStabilizer.mpr fun g ↦
+      congrArg (c • ·) (mem_rightTranslationStabilizer.mp (hJf hj) g)
+  rw [Nat.cast_smul_eq_nsmul, classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
+    (fun γ hγ g ↦ by simp only [Pi.smul_apply, hl γ hγ g]) hJK hr,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Subgroup.relIndex_ne_zero), one_smul,
+    doubleCosetClassSum_smul]
+
 /-- If `K` fixes `f`, the class integral is the class sum. -/
 theorem classIntegral_eq_doubleCosetClassSum {f : G → W} (hK : K ≤ rightTranslationStabilizer f) :
     classIntegral Γ K f = doubleCosetClassSum Γ K f := by
   simp [classIntegral_def, inf_eq_right.2 hK]
 
-variable [TopologicalSpace G] [IsTopologicalGroup G]
+/-- **The class integral is positive** on a nonnegative left `Γ`-invariant function with values in
+an ordered `ℚ`-module that is positive somewhere, when its level `J = Stab f ∩ K` has finite index
+in `K`, finitely many classes and a finite stabiliser `Γ ∩ g₀ J g₀⁻¹` at a point `g₀` where it
+is positive. -/
+theorem classIntegral_pos_of_finite [PartialOrder W] [IsOrderedAddMonoid W]
+    [PosSMulStrictMono ℚ W] {f : G → W} [(rightTranslationStabilizer f ⊓ K).IsFiniteRelIndex K]
+    [Finite (DoubleCoset.Quotient (Γ : Set G) (rightTranslationStabilizer f ⊓ K))]
+    (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀)
+    (hfin : Finite (mackeySubgroup g₀ (rightTranslationStabilizer f ⊓ K) Γ)) :
+    0 < classIntegral Γ K f := by
+  rw [classIntegral_def]
+  exact smul_pos (inv_pos.2 (Nat.cast_pos.2 Subgroup.relIndex_pos))
+    (doubleCosetClassSum_pos hl
+      (fun g k hk ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) h_nonneg h_pos
+      hfin)
+
+variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- **The class integral is additive** on left `Γ`-invariant functions with open stabilisers, for
 `(Γ, K)` of finite type. -/
@@ -571,11 +659,10 @@ theorem map_classIntegral (hK : HasFiniteType Γ K) (φ : W →+ W') {f : G → 
   have := finite_doubleCoset_of_le (Γ := Γ) (inf_le_right : rightTranslationStabilizer f ⊓ K ≤ K)
   rw [classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum (f := φ ∘ f)
       (J := rightTranslationStabilizer f ⊓ K) (fun γ hγ g ↦ by simp [hl γ hγ]) inf_le_right
-      (fun k hk ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
-        simp [mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g]),
+      (fun k hk ↦ rightTranslationStabilizer_le_comp f φ (Subgroup.mem_inf.1 hk).1),
     classIntegral_def, map_rat_smul, map_doubleCosetClassSum]
 
-omit [IsTopologicalGroup G] in
+omit [SeparatelyContinuousMul G] in
 /-- For `(Γ, K)` of finite type and `M ⊂ K` with `b⁻¹ M b ⊂ K`, both of finite index,
 `[K : M] = [K : b⁻¹ M b]`: both indices are `S_{Γ,M}(1) / S_{Γ,K}(1)`, the class set of `K` having
 positive mass. -/
@@ -635,6 +722,23 @@ theorem classIntegral_comp_mul_right (hK : HasFiniteType Γ K) {f : G → W}
       (fun k hk g ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) b hbM,
     classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hl hJK inf_le_left, h_index,
     inv_natCast_mul_smul_nsmul Subgroup.relIndex_ne_zero]
+
+/-- **The class integral is positive** on a nonnegative function with values in an ordered
+`ℚ`-module, left invariant under `Γ` with open stabiliser, that is positive somewhere, for `(Γ, K)`
+of finite type. -/
+theorem classIntegral_pos [PartialOrder W] [IsOrderedAddMonoid W] [PosSMulStrictMono ℚ W]
+    (hK : HasFiniteType Γ K) {f : G → W}
+    (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (hf : IsOpen (rightTranslationStabilizer f : Set G))
+    (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀) : 0 < classIntegral Γ K f := by
+  have hJK : rightTranslationStabilizer f ⊓ K ≤ K := inf_le_right
+  have : (rightTranslationStabilizer f ⊓ K).IsFiniteRelIndex K :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (hf.inter hK.isOpen) hK.isCompact
+  have := hK.finite_doubleCoset
+  have := finite_doubleCoset_of_le (Γ := Γ) hJK
+  -- The stabiliser `Γ ∩ g₀ J g₀⁻¹` lies in `Γ ∩ g₀ K g₀⁻¹`, so it is finite.
+  refine classIntegral_pos_of_finite hl h_nonneg h_pos ?_
+  have := hK.finite_mackeySubgroup g₀
+  exact Finite.of_injective _ (Subgroup.inclusion_injective (mackeySubgroup_mono_left hJK))
 
 end ClassIntegral
 

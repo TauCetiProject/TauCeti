@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.LpSpace
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -60,6 +61,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 
 ## Main declarations
 
+* `SchwartzMap.integral_fourierInv_eq_apply_zero`: the integral of the inverse transform is the
+  value at the origin for a complex Banach target.
 * `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
   `|c ^ d|⁻¹ • 𝓕 f (c⁻¹ • y)` in dimension `d`, via `TauCeti.fourier_comp_smul`.
 * `SchwartzMap.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
@@ -97,6 +100,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
   `SchwartzMap.fourier_compCLMOfContinuousLinearEquiv`,
   `SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv`: composition with a linear isometry
   equivalence commutes with the Fourier transform and its inverse, `𝓕 (u ∘ A) ξ = 𝓕 u (A ξ)`.
+* `SchwartzMap.fourierInv_reflectTranslateCLM_apply`: the inverse Fourier transform of the
+  reflected translate `z ↦ u (x - z)` is `𝐞 ⟪ζ, x⟫ • 𝓕 u ζ`.
 * `SchwartzMap.fourierMultiplierCLM_compCLMOfContinuousLinearEquiv`:
   composition with a linear isometry equivalence `A` carries the Fourier multiplier with symbol `g`
   to the one with symbol `g ∘ A`, `T_{g ∘ A} (f ∘ A) = (T_g f) ∘ A`.
@@ -143,6 +148,12 @@ namespace SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+
+/-- The integral of the inverse Fourier transform of a Schwartz function with values in a
+complex Banach space is its value at the origin. -/
+theorem integral_fourierInv_eq_apply_zero [NormedSpace ℂ F] [CompleteSpace F] (f : 𝓢(E, F)) :
+    ∫ x, 𝓕⁻ f x = f 0 := by
+  rw [← Real.fourier_apply_zero, ← SchwartzMap.fourier_coe, fourier_fourierInv_eq]
 
 section NotCompleteSpace
 
@@ -452,6 +463,13 @@ theorem fourierInv_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCo
   rw [fourierInv_coe, fourierInv_coe, compCLMOfContinuousLinearEquiv_apply]
   exact Real.fourierInv_comp_linearIsometry A u ξ
 
+/-- The inverse Fourier transform of the reflected translate `z ↦ u (x - z)` is the modulated
+Fourier transform: `𝓕⁻ (u (x - ·)) ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ`. -/
+theorem fourierInv_reflectTranslateCLM_apply (u : 𝓢(E, F)) (x ζ : E) :
+    𝓕⁻ (reflectTranslateCLM ℂ x u) ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ := by
+  simp [reflectTranslateCLM_apply_eq_compSubConstCLM, fourierInv_apply_eq_fourier_neg,
+    fourier_compSubConstCLM_apply, fourier_compCLMOfContinuousLinearEquiv_apply, real_inner_comm]
+
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) = (𝓕 u) ∘ A`. -/
 @[simp]
@@ -675,8 +693,7 @@ theorem iteratedFDeriv_fourier_zero_apply (K : 𝓢(E, ℂ)) (n : ℕ) (m : Fin 
         simpa [mul_assoc] using
           VectorFourier.norm_fourierPowSMulRight_le (innerSL ℝ) (K : E → ℂ) v n)
   rw [Real.iteratedFDeriv_fourier (N := n) (fun k _ ↦ K.integrable_pow_mul volume k)
-    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_eq]
-  simp only [inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul]
+    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_apply_zero]
   rw [ContinuousMultilinearMap.integral_apply hint, ← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [VectorFourier.fourierPowSMulRight_apply, smul_eq_mul, Complex.real_smul,

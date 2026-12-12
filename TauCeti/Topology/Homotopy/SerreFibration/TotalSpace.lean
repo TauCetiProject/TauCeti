@@ -88,16 +88,12 @@ theorem subsingleton_homotopyGroup_of_mem_serreFibrations (hp : serreFibrations 
         := by
   cases isEmpty_or_nonempty N with
   | inl _ =>
-    -- With no cube directions, `π_N` is `π_0`.
-    let c := Equiv.equivOfIsEmpty N (Fin 0)
-    have : PathConnectedSpace B := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero b).2
-      (HomotopyGroup.congrEquiv c).symm.subsingleton
+    -- With no cube directions, `π_N` is trivial exactly for path-connected spaces.
+    have : PathConnectedSpace B := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero b).2 hB
     have : PathConnectedSpace (p.fiber b) :=
-      (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero e).2
-        (HomotopyGroup.congrEquiv c).symm.subsingleton
-    have := (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero e.val).1
+      (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero e).2 hF
+    exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero e.val).1
       (pathConnectedSpace_of_mem_serreFibrations hp b)
-    exact (HomotopyGroup.congrEquiv c).subsingleton
   | inr _ =>
     -- Since `π_N(F, e)` is trivial, `p` is injective on `π_N(E, e)`.
     exact (injective_homotopyGroupMap_of_subsingleton (N := N) hp (e := e)).subsingleton
@@ -194,7 +190,7 @@ theorem pathConnectedSpace_of_exists_trivialization
   obtain ⟨y⟩ := (inferInstance : Nonempty F)
   obtain ⟨e, hb⟩ := h b
   let x : E := ((e.preimageSingletonHomeomorph hb).symm y).val
-  exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).2
+  exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) x).2
     (subsingleton_homotopyGroup_of_exists_trivialization h x
       ((pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (p x)).1 ‹_›)
       fun y ↦ (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero y).1 ‹_›)

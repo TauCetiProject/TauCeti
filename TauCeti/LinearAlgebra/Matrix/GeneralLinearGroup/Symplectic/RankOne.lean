@@ -20,11 +20,16 @@ inside `GL(2, R)`.
 ## Main declarations
 
 * `TauCeti.JFin_one_eq`: the alternating form `JFin 1` written out.
+* `TauCeti.commute_JFin_one_iff`: the matrices commuting with `JFin 1` are those of the form
+  `!![a, -b; b, a]`.
 * `TauCeti.submatrix_mul_JFin_mul_transpose`: reindexing `M J Mᵀ` along `finSumFinEquiv` gives the
   same product with Mathlib's `Matrix.J`.
 * `Matrix.mul_JFin_one_mul_transpose_eq_det_smul`: a `2 × 2` matrix `M` satisfies
   `M J Mᵀ = det(M) J`.
 * `Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin`: `SL(2, R)` lies in `Sp(2, R)`.
+* `TauCeti.GLSymplecticFin.one_eq_ker_det`: `Sp(2, R)` is the kernel of the determinant.
+* `TauCeti.GLSymplecticFin.mulEquivSpecialLinearGroup`: the multiplicative equivalence with
+  `SL(2, R)`, via `Matrix.SpecialLinearGroup.toGLKerEquiv`.
 -/
 
 public section
@@ -43,6 +48,16 @@ theorem JFin_one_eq : JFin 1 R = !![0, -1; 1, 0] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.J, finSumFinEquiv, Fin.addCases, Matrix.fromBlocks]
+
+variable {R} in
+/-- **A `2 × 2` matrix commutes with `JFin 1 R = !![0, -1; 1, 0]` exactly when it has the form
+`!![a, -b; b, a]`.** -/
+theorem commute_JFin_one_iff {A : Matrix (Fin 2) (Fin 2) R} :
+    Commute A (JFin 1 R) ↔ A 0 1 = -A 1 0 ∧ A 0 0 = A 1 1 := by
+  rw [JFin_one_eq, eta_fin_two A, Commute, SemiconjBy, mul_fin_two, mul_fin_two,
+    EmbeddingLike.apply_eq_iff_eq]
+  simp only [vecCons_inj, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one]
+  grind
 
 section JFin
 
@@ -82,5 +97,51 @@ theorem _root_.Matrix.SpecialLinearGroup.toGL_mem_GLSymplecticFin
     Matrix.SpecialLinearGroup.toGL g ∈ GLSymplecticFin 1 R := by
   rw [GLSymplecticFin.mem_iff, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
     Matrix.mul_JFin_one_mul_transpose_eq_det_smul, g.det_coe, one_smul]
+
+namespace GLSymplecticFin
+
+/-- Inside `GL(2, R)`, the rank-one symplectic subgroup is the kernel of the determinant. -/
+theorem one_eq_ker_det :
+    GLSymplecticFin 1 R = (GeneralLinearGroup.det : GL (Fin 2) R →* Rˣ).ker := by
+  apply le_antisymm
+  · intro M hM
+    exact MonoidHom.mem_ker.mpr (Units.ext (det_eq_one ⟨M, hM⟩))
+  · rw [← SpecialLinearGroup.range_toGL_eq_ker_det]
+    intro M hM
+    obtain ⟨g, rfl⟩ := MonoidHom.mem_range.mp hM
+    exact g.toGL_mem_GLSymplecticFin
+
+/-- The rank-one symplectic group in `Fin 2` coordinates is `SL(2, R)`, with the same
+underlying invertible matrices in both groups. -/
+def mulEquivSpecialLinearGroup : GLSymplecticFin 1 R ≃* SpecialLinearGroup (Fin 2) R :=
+  (MulEquiv.subgroupCongr (one_eq_ker_det R)).trans SpecialLinearGroup.toGLKerEquiv.symm
+
+variable {R}
+
+/-- The comparison with `SL(2, R)` preserves the underlying invertible matrix. -/
+@[simp]
+theorem mulEquivSpecialLinearGroup_apply_toGL (g : GLSymplecticFin 1 R) :
+    SpecialLinearGroup.toGL (mulEquivSpecialLinearGroup R g) = (g : GL (Fin 2) R) := by
+  rw [← SpecialLinearGroup.toGLKerEquiv_apply_coe, mulEquivSpecialLinearGroup,
+    MulEquiv.trans_apply, MulEquiv.apply_symm_apply, MulEquiv.subgroupCongr_apply]
+
+/-- The comparison with `SL(2, R)` preserves the underlying matrix. -/
+@[simp]
+theorem coe_mulEquivSpecialLinearGroup_apply (g : GLSymplecticFin 1 R) :
+    (↑(mulEquivSpecialLinearGroup R g) : Matrix (Fin 2) (Fin 2) R) =
+      ((g : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) := by
+  simpa only [SpecialLinearGroup.coe_GL_coe_matrix] using
+    congrArg Units.val (mulEquivSpecialLinearGroup_apply_toGL g)
+
+/-- The inverse comparison with `SL(2, R)` recovers the underlying invertible matrix. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.coe_GLSymplecticFin_mulEquivSpecialLinearGroup_symm_apply
+    (g : SpecialLinearGroup (Fin 2) R) :
+    ((mulEquivSpecialLinearGroup R).symm g : GL (Fin 2) R) = SpecialLinearGroup.toGL g := by
+  rw [mulEquivSpecialLinearGroup, MulEquiv.symm_trans_apply,
+    MulEquiv.subgroupCongr_symm_apply, MulEquiv.symm_symm,
+    SpecialLinearGroup.toGLKerEquiv_apply_coe]
+
+end GLSymplecticFin
 
 end TauCeti

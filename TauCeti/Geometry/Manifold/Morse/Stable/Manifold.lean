@@ -52,6 +52,8 @@ reversed flow.
   `TauCeti.IsAdaptedPseudoGradient.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank`: the
   unstable manifold of a critical point of index `0` of a Morse function is the point itself, and
   so is the stable manifold of a critical point of index `n`.
+* `TauCeti.IsAdaptedPseudoGradient.eq_of_mem_stableSet_of_finrank_eq_one`: in dimension one, the
+  stable manifold of a critical point of positive index is the point.
 * `TauCeti.IsAdaptedPseudoGradient.exists_stableSet_isManifold` and
   `TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_isManifold`: the manifold structures, of
   dimensions `n - k` and `k`.
@@ -83,6 +85,14 @@ theorem finrank_negativeWeight_fun :
     Module.finrank ℝ ({i // φ.weight i < 0} → ℝ) = manifoldMorseIndex 𝓘(ℝ, E) f x := by
   rw [Module.finrank_fintype_fun_eq_card, ← φ.ncard_weight_neg, Set.ncard_eq_toFinset_card',
     Fintype.card_subtype, Set.toFinset_ofPred]
+
+/-- The ordered sum of the spaces of coordinates of negative weight of two Morse charts, at `q`
+for `f₁` and at `r` for `f₂`, has dimension `ind q + ind r`. -/
+theorem finrank_negativeWeight_fun_prod {f₁ f₂ : M → ℝ} {q r : M} (φq : MorseChart E f₁ q)
+    (φr : MorseChart E f₂ r) :
+    Module.finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)) =
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r := by
+  rw [Module.finrank_prod, φq.finrank_negativeWeight_fun, φr.finrank_negativeWeight_fun]
 
 /-- The number of orientation coordinates is the dimension of the space of coordinates of negative
 weight, so that its orientations are opposite to each other. -/
@@ -133,7 +143,7 @@ theorem coord_negativeExtend_of_weight_neg (c : {i // φ.weight i < 0} → ℝ)
 /-- The coordinates of positive weight of `φ.negativeExtend c` vanish. -/
 theorem coord_negativeExtend_of_not_weight_neg (c : {i // φ.weight i < 0} → ℝ)
     {i : Fin (Module.finrank ℝ E)} (hi : ¬φ.weight i < 0) : φ.coord (φ.negativeExtend c) i = 0 := by
-  simp only [negativeExtend, LinearMap.coe_comp, LinearEquiv.coe_coe, comp_apply,
+  simp only [negativeExtend, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, comp_apply,
     LinearEquiv.apply_symm_apply]
   exact Function.ExtendByZero.linearMap_apply_of_notMem_range ℝ c fun ⟨j, hj⟩ ↦ hi (hj ▸ j.property)
 
@@ -392,6 +402,15 @@ theorem unstableSet_eq_singleton_of_manifoldMorseIndex_eq_zero (hX : IsAdaptedPs
     ).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   exact (hX.neg hf).stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank
     (mfderiv_neg_eq_zero_iff.2 hx) (by omega)
+
+/-- **Stable manifolds in dimension one.** On a manifold of dimension `1`, the stable manifold of a
+critical point `c` of positive index is `{c}`: the index of `c` is the dimension. -/
+theorem eq_of_mem_stableSet_of_finrank_eq_one (hX : IsAdaptedPseudoGradient f X)
+    (hE : Module.finrank ℝ E = 1) {c y : M} (hc : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f c = 0)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f c ≠ 0) (hy : y ∈ hX.flow.stableSet c) : y = c := by
+  rwa [hX.stableSet_eq_singleton_of_manifoldMorseIndex_eq_finrank hc
+    ((manifoldMorseIndex_eq_zero_or_eq_finrank_of_finrank_eq_one hE f c).resolve_left hind),
+    mem_singleton_iff] at hy
 
 /-- **The stable set is a manifold of dimension `n - k`.** For a critical point `x` of index
 `k`, the stable set `W^s(x)` of the flow of an adapted pseudo-gradient carries a smooth

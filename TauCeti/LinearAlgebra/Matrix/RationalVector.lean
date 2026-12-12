@@ -18,11 +18,23 @@ the two vectors in any division ring, rather than passing to a quotient: writing
 matrix as `1 + N • B`, the translation of `a / N` is `a B`.
 If `N` casts to zero, division by zero makes both vectors zero.
 This is useful for transformation laws whose multipliers depend on integral translations.
+Without any congruence condition, right multiplication by an integral matrix `M` simply carries
+`a / N` to `(a M) / N`.
 -/
 
 public section
 
 namespace Matrix
+
+/-- An integral matrix `M` carries `a / N` to `(a M) / N`, in any division ring. -/
+theorem vecMul_div_eq_intCast_vecMul_div {ι κ K : Type*} [Fintype ι] [DivisionRing K]
+    (M : Matrix ι κ ℤ) {N : ℕ} (a : ι → ℤ) :
+    (fun i ↦ (a i : K) / N) ᵥ* M.map (Int.castRingHom K) = fun j ↦ ((a ᵥ* M) j : K) / N := by
+  ext j
+  simp only [vecMul, dotProduct, Matrix.map_apply, eq_intCast, Int.cast_sum, Int.cast_mul,
+    div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_assoc, ((Nat.cast_commute N (M i j : K)).inv_left₀).eq, ← mul_assoc]
 
 /-- A matrix reducing to the identity modulo `N` is `1 + N • B` for an integral matrix `B`. -/
 theorem exists_eq_one_add_smul_of_map_eq_one {ι : Type*} [DecidableEq ι]

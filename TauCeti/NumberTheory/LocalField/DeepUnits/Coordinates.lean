@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
 public import TauCeti.NumberTheory.LocalField.IntegerRing.Padic
 import Mathlib.Algebra.Module.TransferInstance
 import Mathlib.Algebra.Group.Equiv.TypeTags
+import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 
 /-!
 # Deep units are finite free p-adic modules
@@ -20,6 +21,12 @@ basis of this ideal gives a continuous linear equivalence with `ℤ_[p]^[K : ℚ
 
 The module structure is a named definition, independent of the choice of basis. The coordinate
 map is characterized by the logarithm and the chosen basis, and its inverse by the exponential.
+
+Since the logarithms of a `ℤ_[p]`-basis of the deep units form a `ℚ_[p]`-basis of `K`, every
+additive map from the deep units to a `ℚ_[p]`-vector space that is `ℤ_[p]`-linear for this module
+structure is a `ℚ_[p]`-linear map applied to the logarithm
+(`TauCeti.exists_linearMap_comp_deepLog`).
+Continuous characters of `Kˣ`, with values in `Eˣ` or in `E`, are linearized this way.
 
 ## References
 
@@ -144,5 +151,66 @@ theorem continuousSMul_deepUnitPadicInt
   let _ := deepUnitPadicIntModule K p hi
   obtain ⟨e⟩ := nonempty_deepUnitEquivPiPadicInt K p hi
   exact e.toHomeomorph.isInducing.continuousSMul continuous_id (fun {c x} => e.map_smul c x)
+
+/-! ### Linear maps through the deep-unit logarithm -/
+
+/-- The logarithm on the deep units `U(K,i)`, written additively, as an additive map to `K`: the
+additive form of `deepUnitExpLogEquiv`, read in `K`. -/
+def deepLog (hi : absoluteRamificationIndex K p < (p - 1) * i) :
+    Additive (unitFiltration K i) →+ K :=
+  (𝒪[K].subtype.toAddMonoidHom.comp (𝓂[K] ^ i).subtype.toAddMonoidHom).comp
+    (MulEquiv.toAdditiveLeft (deepUnitExpLogEquiv K hi).toMulEquiv).toAddMonoidHom
+
+@[simp]
+theorem deepLog_apply (hi : absoluteRamificationIndex K p < (p - 1) * i)
+    (u : Additive (unitFiltration K i)) : deepLog hi u = log ((u.toMul : Kˣ) : K) :=
+  coe_deepUnitExpLogEquiv_apply hi u.toMul
+
+theorem continuous_deepLog (hi : absoluteRamificationIndex K p < (p - 1) * i) :
+    Continuous (deepLog hi) :=
+  continuous_subtypeVal.comp <| continuous_subtypeVal.comp <| continuous_toAdd.comp <|
+    (deepUnitExpLogEquiv K hi).continuous.comp continuous_toMul
+
+/-- The deep-unit logarithm is `ℤ_[p]`-linear for the logarithmic module structure on `U(K,i)`. -/
+theorem deepLog_padicInt_smul (hi : absoluteRamificationIndex K p < (p - 1) * i)
+    (c : ℤ_[p]) (u : Additive (unitFiltration K i)) :
+    letI := deepUnitPadicIntModule K p hi
+    deepLog hi (c • u) = (c : ℚ_[p]) • deepLog hi u := by
+  simp only [deepLog_apply, log_padicInt_smul_deepUnit, Algebra.smul_def]
+
+/-- An additive map on the deep units `U(K,i)` to a `ℚ_[p]`-vector space `V` that is
+`ℤ_[p]`-linear for their logarithmic module structure factors through the logarithm as a
+`ℚ_[p]`-linear map `K → V`: the logarithms of a `ℤ_[p]`-basis of `U(K,i)` span `K`, hence form a
+`ℚ_[p]`-basis of it. -/
+theorem exists_linearMap_comp_deepLog {V : Type*} [AddCommGroup V] [Module ℚ_[p] V]
+    (hi : absoluteRamificationIndex K p < (p - 1) * i) (φ : Additive (unitFiltration K i) →+ V)
+    (hφ : ∀ (c : ℤ_[p]) (u : Additive (unitFiltration K i)),
+      letI := deepUnitPadicIntModule K p hi
+      φ (c • u) = (c : ℚ_[p]) • φ u) :
+    ∃ L : K →ₗ[ℚ_[p]] V, ∀ u, L (deepLog hi u) = φ u := by
+  let := deepUnitPadicIntModule K p hi
+  obtain ⟨e⟩ := nonempty_deepUnitEquivPiPadicInt K p hi
+  let B := Module.Basis.ofEquivFun e.toLinearEquiv
+  -- Both maps are determined by their values on the basis.
+  have hsumK (u) : deepLog hi u = ∑ k, (B.repr u k : ℚ_[p]) • deepLog hi (B k) := by
+    conv_lhs => rw [← B.sum_repr u, map_sum]
+    simp only [deepLog_padicInt_smul]
+  have hsumV (u) : φ u = ∑ k, (B.repr u k : ℚ_[p]) • φ (B k) := by
+    conv_lhs => rw [← B.sum_repr u, map_sum]
+    simp only [hφ]
+  -- The logarithms of the basis span `K` over `ℚ_p`, so they form a basis.
+  have hspan : ⊤ ≤ Submodule.span ℚ_[p] (Set.range fun k ↦ deepLog hi (B k)) := by
+    intro z _
+    obtain ⟨u, hu, c, hc, hz⟩ := exists_mem_unitFiltration_log_eq_smul p i z
+    have hz : z = c⁻¹ • deepLog hi (Additive.ofMul ⟨u, hu⟩) := by
+      simp [hz, smul_smul, inv_mul_cancel₀ hc]
+    rw [hz, hsumK]
+    exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun k _ ↦
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩))
+  let C := basisOfTopLeSpanOfCardEqFinrank _ hspan (by simp)
+  refine ⟨C.constr ℚ_[p] fun k ↦ φ (B k), fun u ↦ ?_⟩
+  have hC (k) : deepLog hi (B k) = C k := by simp [C]
+  rw [hsumK, hsumV, map_sum]
+  simp [hC, C.constr_basis]
 
 end TauCeti

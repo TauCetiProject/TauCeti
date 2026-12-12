@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Estimate
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!

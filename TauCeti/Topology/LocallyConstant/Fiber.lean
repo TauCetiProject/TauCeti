@@ -26,7 +26,10 @@ their underlying open sets `(f.fiberClopens a).toOpens` can index restrictions o
 (`finset_sup_fiberClopens`, and without compactness for any finite superset of the range via
 `finset_sup_fiberClopens_of_forall_mem`), and their preimages under a continuous map `g` are the
 fibers of `f ∘ g` (`LocallyConstant.comap_toOpens_fiberClopens`,
-`LocallyConstant.preimage_fiberClopens`).
+`LocallyConstant.preimage_fiberClopens`). For a locally constant function `f` on an open `U` of
+`X`, `LocallyConstant.fiberOpen f y` is the fiber over `y` as an open subset of `X`
+(`LocallyConstant.mem_fiberOpen_iff`); these fibers lie in `U` and cover it
+(`LocallyConstant.fiberOpen_le`, `LocallyConstant.mem_fiberOpen`).
 
 When `f` takes a constant value `b₀` off a compact set, its fibers over the other values are compact
 open, and `IsLocallyConstant.fiberCompactOpens` packages them as pairwise disjoint elements of
@@ -224,5 +227,42 @@ theorem exists_apply_eq_and_apply_eq_of_fibers {X₁ X₂ : Type*}
     IsLocallyConstant.iff_isOpen_fiber.mpr fun c ↦ by simpa only [hfiber_eq] using hW_open c
   exact ⟨⟨f, hlc⟩, fun p ↦ (hf (f₁ p) (x p)).mpr ((hWx (x p)).subset rfl),
     fun p ↦ (hf (f₂ p) (y p)).mpr ((hWy (y p)).subset rfl)⟩
+
+section Opens
+
+variable {Y : Type*} {U : Opens X}
+
+/-- The fiber over `y` of a locally constant function `f` on an open `U` of `X`, as an open subset
+of `X`. -/
+def fiberOpen (f : LocallyConstant U Y) (y : Y) : Opens X :=
+  ⟨Subtype.val '' (f ⁻¹' {y}),
+    U.isOpen.isOpenMap_subtypeVal _ (f.isLocallyConstant.isOpen_fiber y)⟩
+
+@[simp]
+theorem coe_fiberOpen (f : LocallyConstant U Y) (y : Y) :
+    (f.fiberOpen y : Set X) = Subtype.val '' (f ⁻¹' {y}) :=
+  (rfl)
+
+@[simp]
+theorem mem_fiberOpen_iff {f : LocallyConstant U Y} {y : Y} {x : X} :
+    x ∈ f.fiberOpen y ↔ ∃ hx : x ∈ U, f ⟨x, hx⟩ = y := by
+  rw [← SetLike.mem_coe, coe_fiberOpen, Set.mem_image]
+  exact ⟨fun ⟨z, hz, hzx⟩ ↦ hzx ▸ ⟨z.property, hz⟩, fun ⟨hx, h⟩ ↦ ⟨⟨x, hx⟩, h, rfl⟩⟩
+
+/-- A fiber of a locally constant function on `U` is contained in `U`. -/
+theorem fiberOpen_le (f : LocallyConstant U Y) (y : Y) : f.fiberOpen y ≤ U :=
+  fun _ hx ↦ (mem_fiberOpen_iff.1 hx).1
+
+/-- A point of `U` lies in the fiber of `f` over the value of `f` at that point. -/
+theorem mem_fiberOpen (f : LocallyConstant U Y) {x : X} (hx : x ∈ U) :
+    x ∈ f.fiberOpen (f ⟨x, hx⟩) :=
+  mem_fiberOpen_iff.2 ⟨hx, rfl⟩
+
+/-- On the fiber of `f` over `y`, the function `f` takes the value `y`. -/
+theorem apply_eq_of_mem_fiberOpen (f : LocallyConstant U Y) {y : Y} {x : X}
+    (h : x ∈ f.fiberOpen y) (hx : x ∈ U) : f ⟨x, hx⟩ = y :=
+  (mem_fiberOpen_iff.1 h).2
+
+end Opens
 
 end LocallyConstant

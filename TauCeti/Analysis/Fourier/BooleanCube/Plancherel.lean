@@ -31,6 +31,8 @@ analysed.
   identity, and the total squared weight `1` of a sign-valued function.
 * `TauCeti.variance_eq_sum_sq_walshCoeff`: the variance is the sum of the squared coefficients at
   the nonempty sets.
+* `TauCeti.variance_eq_one_sub_sq_expect`: a sign-valued function has variance
+  `1 - (𝔼 x, f x) ^ 2`.
 * `TauCeti.variance_eq_four_mul_dens_mul_one_sub`: a sign-valued function taking the value `-1`
   on a fraction `α` of the cube has variance `4 α (1 - α)`.
 
@@ -58,12 +60,12 @@ theorem expect_mul_eq_sum_walshCoeff (f g : (ι → ZMod 2) → ℝ) :
     𝔼 x, f x * g x = ∑ S, walshCoeff f S * walshCoeff g S := by
   calc 𝔼 x, f x * g x = 𝔼 x, ∑ S, walshCoeff g S * (f x * walsh S x) := by
         refine expect_congr rfl fun x _ ↦ ?_
-        conv_lhs => rw [← sum_walshCoeff_mul_walsh g x]
+        conv_lhs => rw [← sum_walsh_smul_walshCoeff g x]
         rw [mul_sum]
         exact sum_congr rfl fun S _ ↦ by ring
     _ = ∑ S, walshCoeff f S * walshCoeff g S := by
         rw [expect_sum_comm]
-        simp_rw [← mul_expect, ← walshCoeff_def, mul_comm]
+        simp_rw [← mul_expect, ← walshCoeff_eq_expect_mul_walsh, mul_comm]
 
 /-- **Parseval's identity** on the cube: the mean square of a function is the sum of its squared
 Walsh coefficients. -/
@@ -104,6 +106,11 @@ theorem variance_eq_sum_sq_walshCoeff (f : (ι → ZMod 2) → ℝ) :
     simp [← ne_empty_iff_nonempty]
   rw [variance_eq_expect_sq_sub_sq, expect_sq_eq_sum_sq_walshCoeff, ← walshCoeff_empty, h,
     ← add_sum_erase univ _ (mem_univ ∅), add_sub_cancel_left]
+
+/-- A sign-valued function has variance `1 - (𝔼 x, f x) ^ 2`. -/
+theorem variance_eq_one_sub_sq_expect {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) :
+    variance f = 1 - (𝔼 x, f x) ^ 2 := by
+  rw [variance_eq_expect_sq_sub_sq, expect_sq_eq_sum_sq_walshCoeff, sum_sq_walshCoeff_eq_one hf]
 
 /-- A sign-valued function that takes the value `-1` on a fraction `α` of the cube has
 variance `4 α (1 - α)`. -/

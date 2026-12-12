@@ -17,6 +17,7 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Legendre's continued fraction for the upper incomplete Gamma function
@@ -264,19 +265,13 @@ theorem upperIncompleteGammaContFracSolution_add_two (a : ℂ) {z : ℂ} (hz : z
         upperIncompleteGammaContFracSolution_two_mul_add_one, hpart, hpar₁, hpar₂, hpoch]
       linear_combination (ascPochhammer ℂ (k + 1)).eval (1 - a) * z⁻¹ ^ (k + 1) * hibp
 
-private theorem ascPochhammer_eval_one_sub_ne_zero {a : ℂ} (ha : ∀ m : ℕ, a ≠ m + 1) (k : ℕ) :
-    (ascPochhammer ℂ k).eval (1 - a) ≠ 0 := by
-  rw [ne_eq, ascPochhammer_eval_eq_zero_iff]
-  rintro ⟨m, _, hm⟩
-  exact ha m (by linear_combination -hm)
-
 /-- When `z ∈ slitPlane` and `a` is not a positive integer, the Kummer-Laplace recurrence
 solution `upperIncompleteGammaContFracSolution a z n` is eventually nonzero as `n → ∞`. -/
 theorem eventually_upperIncompleteGammaContFracSolution_ne_zero {a : ℂ}
     (ha : ∀ m : ℕ, a ≠ m + 1) {z : ℂ} (hz : z ∈ slitPlane) :
     ∀ᶠ n : ℕ in atTop, upperIncompleteGammaContFracSolution a z n ≠ 0 := by
   have hz0 : z ≠ 0 := slitPlane_ne_zero hz
-  have hp := ascPochhammer_eval_one_sub_ne_zero ha
+  have hp (k : ℕ) := TauCeti.ascPochhammer_eval_one_sub_ne_zero (k := k) fun j _ ↦ ha j
   obtain ⟨N₁, hN₁⟩ := eventually_atTop.mp (eventually_kummerLaplace_ne_zero a hz)
   obtain ⟨N₂, hN₂⟩ := eventually_atTop.mp (eventually_kummerLaplace_ne_zero (a - 1) hz)
   refine eventually_atTop.mpr ⟨2 * max N₁ N₂ + 1, fun n hn => ?_⟩
@@ -570,7 +565,7 @@ private theorem legendreTerm_two_mul_add_one_isEquivalent {a : ℂ} (ha : ∀ m 
     (fun k : ℕ => legendreTerm a z (2 * k + 1)) ~[atTop] fun k =>
       Gamma (1 - a) / (z ^ (1 / 2 : ℂ) * legendreConst a z ^ 2) * legendreModel z k := by
   have hz0 := slitPlane_ne_zero hz
-  have hp := ascPochhammer_eval_one_sub_ne_zero ha
+  have hp (k : ℕ) := TauCeti.ascPochhammer_eval_one_sub_ne_zero (k := k) fun j _ ↦ ha j
   have hs : ∀ m : ℕ, 1 - a ≠ -m := fun m hm => ha m (by linear_combination -hm)
   have hs0 : z ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hz0)
   have hC := legendreConst_ne_zero a hz0
@@ -602,7 +597,7 @@ private theorem legendreTerm_pair_isEquivalent {a : ℂ} (ha : ∀ m : ℕ, a �
       -(Gamma (1 - a) / (2 * z ^ (1 / 2 : ℂ) * legendreConst a z ^ 2)) * legendreModel z (k + 1) -
         -(Gamma (1 - a) / (2 * z ^ (1 / 2 : ℂ) * legendreConst a z ^ 2)) * legendreModel z k := by
   have hz0 := slitPlane_ne_zero hz
-  have hp := ascPochhammer_eval_one_sub_ne_zero ha
+  have hp (k : ℕ) := TauCeti.ascPochhammer_eval_one_sub_ne_zero (k := k) fun j _ ↦ ha j
   have hs : ∀ m : ℕ, 1 - a ≠ -m := fun m hm => ha m (by linear_combination -hm)
   have hs0 : z ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hz0)
   have hC := legendreConst_ne_zero a hz0
@@ -762,7 +757,8 @@ theorem tendsto_convs_upperIncompleteGamma {a : ℂ} (ha : ∀ m : ℕ, a ≠ m 
       Tendsto (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a z) fun _ => 1).convs atTop
         (𝓝 (z ^ (-a) * cexp z * upperIncompleteGamma a z)) := by
   have h := TauCeti.tendsto_convs_contFrac_of_tendsto_norm_sum (b := fun _ => (1 : ℂ))
-    (fun n hn => ?_) (by simp) (eventually_upperIncompleteGammaContFracSolution_ne_zero ha hz)
+    (TauCeti.isRecurrenceSolution_iff.2 fun n hn => ?_) (by simp)
+    (eventually_upperIncompleteGammaContFracSolution_ne_zero ha hz)
     (tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop ha hz 0)
   · rwa [upperIncompleteGammaContFracSolution_zero, div_one,
       upperIncompleteGammaContFracSolution_one, neg_neg,

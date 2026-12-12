@@ -12,7 +12,7 @@ import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.Convex.SubgradientImage
+import TauCeti.Analysis.Convex.Subgradient.Image
 
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 

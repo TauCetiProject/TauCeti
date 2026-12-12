@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.Geometry.Convex.ConvexSpace.Topology
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Order.GroupWithZero.Pi
-public import TauCeti.Analysis.Matrix.MulVecNorm
 public import TauCeti.LinearAlgebra.Eigenspace.Matrix
-public import TauCeti.LinearAlgebra.Matrix.MulVec
+public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt
 import TauCeti.LinearAlgebra.Matrix.Connected
 
 /-!
@@ -27,12 +25,13 @@ the only one of modulus `r`.
 
 The comparison arguments work over any linearly ordered semifield; the eigenspace statement for
 vectors of arbitrary sign uses a linearly ordered field. Their heart is the Collatz–Wielandt
-bound: if `A` is entrywise nonnegative and `A v ≤ r v` with `v` strictly positive, then `t y ≤ A y`
-for a nonzero nonnegative `y` forces `t ≤ r`. This bound, and with it the spectral radius
-statement, needs only nonnegativity of `A` once a strictly positive eigenvector is given.
-Existence is specific to `ℝ`: the Perron root is the largest `t` for which some point `x` of the
-standard simplex (Mathlib's `Convexity.StdSimplex`) satisfies `t x ≤ A x`, and the maximum exists
-by compactness.
+bound `Matrix.le_of_smul_le_mulVec`, from the module
+`TauCeti.LinearAlgebra.Matrix.PerronFrobenius.CollatzWielandt`: if `A` is entrywise nonnegative and
+`A v ≤ r v` with `v` strictly positive, then `t y ≤ A y` for a nonzero nonnegative `y` forces
+`t ≤ r`. This bound, and with it the spectral radius statement, needs only nonnegativity of `A`
+once a strictly positive eigenvector is given. Existence is specific to `ℝ`: the Perron root is the
+largest `t` for which some point `x` of the standard simplex (Mathlib's `Convexity.StdSimplex`)
+satisfies `t x ≤ A x`, and the maximum exists by compactness.
 
 These are the statements used to define the Frobenius–Perron dimension of a transitive based ring:
 there one applies them to the matrix of multiplication by the sum of all basis elements, which is
@@ -41,7 +40,6 @@ the other structure matrices act on the Perron eigenvector by scalars.
 
 ## Main results
 
-* `Matrix.le_of_smul_le_mulVec`: the Collatz–Wielandt bound against a positive vector.
 * `Matrix.exists_eq_smul_of_mulVec_eq_smul`: for a strictly positive matrix, the eigenspace of a
   strictly positive eigenvector is spanned by it.
 * `Matrix.eq_of_mulVec_eq_smul_of_nonneg` and `Matrix.exists_pos_eq_smul_of_mulVec_eq_smul`:
@@ -49,8 +47,6 @@ the other structure matrices act on the Perron eigenvector by scalars.
   eigenvalue, and is a positive multiple of the Perron eigenvector.
 * `Matrix.exists_mulVec_eq_smul_of_pos`: a strictly positive real matrix has a strictly positive
   eigenvector with positive eigenvalue.
-* `Matrix.norm_le_of_mulVec_le_smul`: if `A v ≤ r v` for a strictly positive vector `v` and a
-  nonnegative real matrix `A`, then every complex eigenvalue has modulus at most `r`.
 * `Matrix.spectralRadius_eq_of_mulVec_eq_smul_of_forall_norm_le`: an eigenvalue of a
   real eigenvector that bounds the modulus of every complex eigenvalue is the spectral radius.
 * `Matrix.spectralRadius_eq_of_mulVec_eq_smul`: the eigenvalue of a strictly positive eigenvector
@@ -93,29 +89,7 @@ end StrictOrderedSemiring
 section OrderedSemifield
 
 variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K] {A : Matrix n n K}
-  {v w y : n → K} {r μ t : K}
-
-/-- **Collatz–Wielandt bound.** Let `A` be entrywise nonnegative with `A v ≤ r v` for a vector `v`
-all of whose entries are strictly positive. If `t y ≤ A y` entrywise for some nonzero nonnegative
-vector `y`, then `t ≤ r`. -/
-theorem le_of_smul_le_mulVec (hA : ∀ i j, 0 ≤ A i j) (hv : ∀ i, 0 < v i)
-    (hAv : A *ᵥ v ≤ r • v) (hy : 0 ≤ y) (hy0 : y ≠ 0) (h : t • y ≤ A *ᵥ y) : t ≤ r := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
-  have : Nonempty n := ⟨j⟩
-  obtain ⟨i, hyc, hyi⟩ := TauCeti.exists_le_smul_of_pos hv y
-  set c := y i / v i
-  have hc : 0 < c := (mul_pos_iff_of_pos_right (hv j)).mp <| by
-    simpa only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using
-      ((hy j).lt_of_ne' hj).trans_le (hyc j)
-  have key : t * y i ≤ r * y i :=
-    calc t * y i = (t • y) i := by rw [Pi.smul_apply, smul_eq_mul]
-      _ ≤ (A *ᵥ y) i := h i
-      _ ≤ (A *ᵥ (c • v)) i := mulVec_mono hA hyc i
-      _ ≤ (c • (r • v)) i := by
-        rw [mulVec_smul]
-        exact smul_le_smul_of_nonneg_left hAv hc.le i
-      _ = r * y i := by simp [hyi, mul_left_comm]
-  exact le_of_mul_le_mul_right key (hyi ▸ mul_pos hc (hv i))
+  {v w : n → K} {r μ : K}
 
 /-- A nonzero nonnegative eigenvector of a strictly positive matrix has the same eigenvalue as any
 eigenvector with strictly positive entries. -/
@@ -271,14 +245,6 @@ theorem exists_mulVec_eq_smul_of_pos (hA : ∀ i j, 0 < A i j) :
   have h := mulVec_pos (hA i₀) hx hx0
   rw [heig] at h
   exact pos_of_mul_pos_left h (hx i₀)
-
-/-- If `A v ≤ r v` for a vector `v` with strictly positive entries and an entrywise nonnegative
-real matrix `A`, then `r` bounds the modulus of every complex eigenvalue. -/
-theorem norm_le_of_mulVec_le_smul (hA : ∀ i j, 0 ≤ A i j) (hv : ∀ i, 0 < v i)
-    (hAv : A *ᵥ v ≤ r • v) {μ : ℂ} {z : n → ℂ} (hz : z ≠ 0)
-    (hAz : A.map (↑) *ᵥ z = μ • z) : ‖μ‖ ≤ r :=
-  le_of_smul_le_mulVec hA hv hAv (fun _ => norm_nonneg _)
-    (fun h => hz (funext fun i => norm_eq_zero.1 (congrFun h i))) (norm_smul_le_mulVec_norm hA hAz)
 
 /-- If `A v = r v` for a strictly positive real matrix `A` and a vector `v` with strictly positive
 entries, then the moduli of the entries of a complex eigenvector of `A` for an eigenvalue of

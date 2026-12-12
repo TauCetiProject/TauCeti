@@ -64,7 +64,7 @@ theorem triangleCoordinates_toLinearMap (c p q : ℂ) (hdet : triangleDet c p q 
 theorem triangleCoordinates_one (c p q : ℂ) (hdet : triangleDet c p q ≠ 0) :
     triangleCoordinates c p q hdet 1 = p - c := by
   have h := congrArg (fun L : ℂ →ₗ[ℝ] ℂ ↦ L 1) (triangleCoordinates_toLinearMap c p q hdet)
-  simpa only [triangleLinearMap_one, LinearEquiv.coe_coe,
+  simpa only [triangleLinearMap_one, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 /-- Triangle coordinates send `I` to the second edge vector. -/
@@ -73,7 +73,7 @@ theorem triangleCoordinates_I (c p q : ℂ) (hdet : triangleDet c p q ≠ 0) :
     triangleCoordinates c p q hdet Complex.I = q - c := by
   have h := congrArg (fun L : ℂ →ₗ[ℝ] ℂ ↦ L Complex.I)
     (triangleCoordinates_toLinearMap c p q hdet)
-  simpa only [triangleLinearMap_I, LinearEquiv.coe_coe,
+  simpa only [triangleLinearMap_I, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv] using h
 
 /-- The coordinate determinant is the oriented triangle determinant. -/

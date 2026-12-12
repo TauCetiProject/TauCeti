@@ -108,6 +108,19 @@ theorem IsEffectiveCartier.exists_eq_span_singleton_le {I : X.IdealSheafData}
     U.property.isSMulRegular_map hVU' ha, ?_⟩
   exact I.ideal_eq_span_singleton_of_le hVU' hUa
 
+/-- Any principal generator of an effective Cartier ideal on an affine open is regular. -/
+theorem IsEffectiveCartier.isSMulRegular_of_ideal_eq_span_singleton
+    {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) {U : X.affineOpens} {a : Γ(X, U)}
+    (ha : I.ideal U = Ideal.span {a}) : IsSMulRegular Γ(X, U) a := by
+  intro b c hbc
+  refine X.IsSheaf.section_ext fun x hx ↦ ?_
+  obtain ⟨V, hVU, hxV, t, ht, hVt⟩ := hI.exists_eq_span_singleton_le U.val hx
+  let φ := X.presheaf.map (homOfLE hVU).op
+  have hs := I.ideal_eq_span_singleton_of_le hVU ha
+  have hz : IsSMulRegular Γ(X, V) (φ a) := ht.of_span_singleton_le (hVt.symm.trans hs).le
+  refine ⟨V.val, hVU, hxV, hz ?_⟩
+  simpa only [smul_eq_mul, map_mul] using congrArg φ hbc
+
 /-- An effective Cartier ideal is locally principal, without retaining its regularity data. -/
 theorem IsEffectiveCartier.locallyPrincipal {I : X.IdealSheafData}
     (hI : I.IsEffectiveCartier) :

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.ExtendByZero
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
@@ -27,12 +28,28 @@ countability assumption is needed. This is the disjoint-union step of a Mayer–
 over open sets (`TauCeti.mayerVietoris_induction`) comparing de Rham cohomology with another
 cohomology theory, such as the de Rham theorem.
 
+Compactly supported de Rham cohomology decomposes dually, on a Hausdorff manifold with `W`
+σ-compact. A compactly supported form on `W` is a finite sum of extensions by zero of compactly
+supported forms `ψ i` on the `s i`, by a partition of unity
+(`TauCeti.compactlySupportedForms.exists_sum_extendByZero`). When the `s i` are pairwise disjoint,
+each summand `ψ i` is the restriction of the form to `s i`
+(`TauCeti.compactlySupportedForms.mpullback_inclusion_sum_extendByZero`), so it is closed when the
+form is. Hence every class of `H^k_c(W)` is a finite sum of classes extended by zero from the
+`s i`, in every degree
+(`TauCeti.compactlySupportedDeRhamCohomology.exists_sum_extendByZero_of_pairwise_disjoint`).
+Without disjointness the summands of a closed form need not be closed, and this fails: two open
+arcs covering the circle have no compactly supported cohomology in degree zero, but the circle
+itself has.
+
 ## Main results
 
 * `TauCeti.SmoothForm.bijective_pi_mpullback_inclusion_iSup`: smooth forms on a union of pairwise
   disjoint open sets are the families of smooth forms on the members.
 * `TauCeti.deRhamCohomology.bijective_pi_map_inclusion_iSup`: the de Rham cohomology of a union of
   pairwise disjoint open sets is the product of the de Rham cohomologies of the members.
+* `TauCeti.compactlySupportedDeRhamCohomology.exists_sum_extendByZero_of_pairwise_disjoint`: the
+  compactly supported cohomology of a union of pairwise disjoint open sets is spanned by the
+  classes extended by zero from the members.
 
 ## References
 
@@ -166,5 +183,76 @@ theorem bijective_pi_map_inclusion_iSup (hs : Pairwise (Disjoint on s)) (k : ℕ
     exact Subtype.ext ((closedForms.coe_mpullback _ _ _ _).trans (congrFun hγ i))
 
 end deRhamCohomology
+
+/-! ### Compactly supported cohomology -/
+
+section CompactSupport
+
+variable [T2Space M]
+
+namespace compactlySupportedForms
+
+/-- On a union of pairwise disjoint open sets `s i`, the restriction to `s j` of a finite sum of
+extensions by zero of forms `ψ i` on the `s i` is `ψ j`, for `j` among the summation indices. -/
+theorem mpullback_inclusion_sum_extendByZero [IsManifold I 1 M] (hs : Pairwise (Disjoint on s))
+    (t : Finset ι) (ψ : ∀ i, compactlySupportedForms I (s i) k) {j : ι} (hj : j ∈ t) :
+    SmoothForm.mpullback (Opens.inclusion (le_iSup s j)) (contMDiff_inclusion _)
+        (∑ i ∈ t, extendByZero (le_iSup s i) k (ψ i)).val = (ψ j).val := by
+  rw [Submodule.coe_sum, map_sum, Finset.sum_eq_single_of_mem j hj fun i _ hij ↦ ?_]
+  · refine Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans ?_)
+    rw [coe_extendByZero]
+    exact RoughForm.mpullback_inclusion_extendByZero _ _
+  · -- The extension by zero of `ψ i` vanishes on `s j`, which is disjoint from `s i`.
+    refine Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans ?_)
+    rw [coe_extendByZero, RoughForm.mpullback_inclusion_extendByZero_eq_extendByZero]
+    exact funext fun x ↦ RoughForm.extendByZero_apply_of_notMem _ fun hx ↦
+      Set.disjoint_left.mp (Opens.coe_disjoint.mpr (hs hij)) hx x.property
+
+end compactlySupportedForms
+
+namespace compactlySupportedDeRhamCohomology
+
+/-- **Compactly supported cohomology of a disjoint union of open sets.** Every compactly supported
+class on a union of pairwise disjoint open sets `s i` is a finite sum of classes extended by zero
+from the `s i`, in every degree. -/
+theorem exists_sum_extendByZero_of_pairwise_disjoint [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+    (hs : Pairwise (Disjoint on s)) [SigmaCompactSpace (⨆ i, s i : Opens M)]
+    (c : compactlySupportedDeRhamCohomology I (⨆ i, s i : Opens M) k) :
+    ∃ t : Finset ι, ∃ d : ∀ i, compactlySupportedDeRhamCohomology I (s i) k,
+      c = ∑ i ∈ t, extendByZero (le_iSup s i) k (d i) := by
+  classical
+  obtain ⟨φ, rfl⟩ := mk_surjective I k c
+  let φc : compactlySupportedForms I (⨆ i, s i : Opens M) k :=
+    ⟨φ.val, compactlySupportedClosedForms_le_compactlySupportedForms I k φ.property⟩
+  obtain ⟨t, ψ₀, hψ₀⟩ :=
+    compactlySupportedForms.exists_sum_extendByZero s (le_iSup s) le_rfl k φc
+  -- Replace the summands off `t` by zero, so that every member carries a closed form.
+  let ψ (j : ι) : compactlySupportedForms I (s j) k := if j ∈ t then ψ₀ j else 0
+  have hψ : φc = ∑ i ∈ t, compactlySupportedForms.extendByZero (le_iSup s i) k (ψ i) :=
+    hψ₀.trans (Finset.sum_congr rfl fun i hi ↦ by simp only [ψ, hi, ↓reduceIte])
+  -- Each summand is the restriction of `φ` to its member, hence closed.
+  have hψc (j : ι) : (ψ j).val ∈ compactlySupportedClosedForms I (s j) k := by
+    refine (mem_compactlySupportedClosedForms I).mpr ⟨(ψ j).property, ?_⟩
+    by_cases hj : j ∈ t
+    · have hφ : (ψ j).val = (closedForms.mpullback (Opens.inclusion (le_iSup s j))
+          (contMDiff_inclusion _) k ⟨φ.val, compactlySupportedClosedForms_le_closedForms I k
+            φ.property⟩).val := by
+        rw [closedForms.coe_mpullback,
+          ← compactlySupportedForms.mpullback_inclusion_sum_extendByZero hs t ψ hj, ← hψ]
+      exact hφ ▸ Subtype.prop _
+    · simp only [ψ, hj, ↓reduceIte, ZeroMemClass.coe_zero]
+      exact zero_mem _
+  refine ⟨t, fun j ↦ mk I k ⟨(ψ j).val, hψc j⟩, ?_⟩
+  simp only [extendByZero_mk, ← map_sum]
+  refine congrArg (mk I k) (Subtype.ext ?_)
+  rw [Submodule.coe_sum]
+  refine (congrArg Subtype.val hψ).trans ?_
+  rw [Submodule.coe_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ Subtype.ext (by
+    rw [compactlySupportedForms.coe_extendByZero, compactlySupportedClosedForms.coe_extendByZero])
+
+end compactlySupportedDeRhamCohomology
+
+end CompactSupport
 
 end TauCeti

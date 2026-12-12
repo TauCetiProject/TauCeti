@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
 
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # The geometric mean of two positive elements
@@ -66,7 +67,6 @@ namespace TauCeti
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A]
 
 variable {a b x : A}
 
@@ -244,9 +244,7 @@ theorem le_geometricMean_of_mul_ringInverse_mul_le (h : x * a⁻¹ʳ * x ≤ b)
   -- Conjugating by `√a⁻¹` turns the hypothesis into `y * y ≤ √a⁻¹ * b * √a⁻¹`; then
   -- `y ≤ |y| = √(y * y)`, and the square root is operator monotone.
   set y := conjSqrt a⁻¹ʳ x
-  have hys : IsSelfAdjoint y := by
-    simpa only [y, conjSqrt_apply] using
-      hx.conjugate_self (sqrt_nonneg a⁻¹ʳ).isSelfAdjoint
+  have hys : IsSelfAdjoint y := isSelfAdjoint_conjSqrt a⁻¹ʳ hx
   have hy : y * y ≤ conjSqrt a⁻¹ʳ b := by
     have hmul := conjSqrt_mul_mul_conjSqrt a⁻¹ʳ x 1 x
     rw [mul_one, conjSqrt_one _ ha.ringInverse.nonneg] at hmul

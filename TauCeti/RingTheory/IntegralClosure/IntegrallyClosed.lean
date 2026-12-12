@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 -- The statements only need the public imports above.
+import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Integrally closed algebras and subrings
@@ -35,8 +37,9 @@ If a subring `S` of `B` is integrally closed in `B`, then its preimage under a r
 homomorphism carries an integrally closed subring containing its kernel to an integrally closed
 subring: lift a monic integral equation, whose evaluation then lies in the kernel.
 
-An element of an integrally closed domain is a square in its fraction field exactly when it is a
-square in the ring: a square root in the fraction field is integral, so it lies in the ring.
+If `R` is integrally closed in `A`, an element of `R` is a square in `A` exactly when it is a square
+in `R`: a square root in `A` is integral, so it lies in `R`. In particular an element of an
+integrally closed domain is a square in its fraction field exactly when it is a square in the ring.
 
 In an integrally closed domain, if `b ^ e = u ϖ ^ e` with `ϖ ≠ 0` and `e ≠ 0`, then `ϖ` divides
 `b` (Mathlib's `IsIntegrallyClosed.pow_dvd_pow_iff`) and the quotient `b / ϖ` is an `e`-th root
@@ -54,12 +57,18 @@ of `u`.
   `a ^ n ∣ b ^ n ↔ a ∣ b` in `R`.
 * `IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap`: an element of `A` some nonzero
   power of which is the image of a unit of `R` is itself the image of a unit of `R`.
+* `IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq`: an element of `A` which,
+  together with some `y ∈ A`, has sum and product in the image of `R` is itself in that image.
+* `IsIntegrallyClosedIn.exists_units_map_eq_of_zpow_eq`: the same for unit groups and integer
+  exponents, i.e. `Rˣ` is saturated in `Aˣ`.
 * `IsIntegrallyClosedIn.of_ringEquiv`: transport along a semilinear ring isomorphism.
 * `IsIntegrallyClosedIn.of_isLocalization_of_le_powers`: `R` is integrally closed in its
   localization at any submonoid of the powers of a nonzerodivisor `x` with `R ⧸ (x)` reduced.
 * `IsIntegrallyClosedIn.of_isLocalization_away`: the case of the localization `R[1/x]`.
 * `IsIntegrallyClosedIn.of_isLocalization_away_of_radical_eq_span`: the same conclusion if
   the radical of `(x)` has a nonzerodivisor generator.
+* `IsIntegrallyClosedIn.of_isLocalization_of_le_nonZeroDivisors`: an integrally closed ring is
+  integrally closed in its localization at any submonoid of nonzerodivisors.
 * `Subring.isIntegrallyClosedIn_comap`: the preimage of an integrally closed subring is integrally
   closed.
 * `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`
@@ -72,8 +81,9 @@ of `u`.
   is a root of a monic polynomial `p`, in the form `(p.scaleRoots b)(a) = 0`, then `b ∣ a`.
 * `TauCeti.exists_eq_mul_of_pow_eq_mul_pow`: in an integrally closed domain, an `e`-th root `b`
   of `u ϖ ^ e` gives an `e`-th root `b / ϖ` of `u`.
-* `IsIntegrallyClosed.isSquare_algebraMap_iff`: an element of an integrally closed domain is a
-  square in its fraction field if and only if it is a square in the ring.
+* `IsIntegrallyClosedIn.isSquare_algebraMap_iff`: if `R` is integrally closed in `A`, an element of
+  `R` is a square in `A` if and only if it is a square in `R`; for instance, an element of an
+  integrally closed domain is a square in its fraction field exactly when it is one in the ring.
 * `Subring.perfectRing_of_isIntegrallyClosedIn`: a subring integrally closed in a perfect ring is
   perfect.
 * `Function.LeftInverse.isIntegrallyClosed_of_nonZeroDivisors_le` and
@@ -135,6 +145,33 @@ theorem exists_algebraMap_eq_of_pow_eq_algebraMap {n : ℕ} (hn : n ≠ 0) {x : 
     (h ▸ isIntegral_algebraMap)
   have ha : a ^ n = w := IsIntegralClosure.algebraMap_injective R R A (by rw [map_pow, h])
   exact ⟨((isUnit_pow_iff hn).mp (ha ▸ w.isUnit)).unit, rfl⟩
+
+open Polynomial in
+/-- If `R` is integrally closed in `A` and `x, y ∈ A` have sum and product in the image of `R`,
+then `x` is itself the image of an element of `R`: it is a root of the monic polynomial
+`X ^ 2 - (x + y) X + x y` over `R`. -/
+theorem exists_algebraMap_eq_of_add_eq_of_mul_eq {x y : A} {s p : R}
+    (hs : x + y = algebraMap R A s) (hp : x * y = algebraMap R A p) :
+    ∃ r : R, algebraMap R A r = x := by
+  refine isIntegral_iff.mp ⟨X ^ 2 - C s * X + C p, by monicity!, ?_⟩
+  simp only [eval₂_add, eval₂_sub, eval₂_pow, eval₂_X, eval₂_mul, eval₂_C, ← hs, ← hp]
+  ring
+
+/-- If `R` is integrally closed in `A`, a unit of `A` some nonzero integer power of which comes from
+`Rˣ` itself comes from `Rˣ`: the image of `Rˣ` in `Aˣ` is saturated. This is the unit-group,
+integer-exponent form of `exists_algebraMap_eq_of_pow_eq_algebraMap`. -/
+theorem exists_units_map_eq_of_zpow_eq {n : ℤ} (hn : n ≠ 0) {y : Aˣ} {w : Rˣ}
+    (h : y ^ n = Units.map (algebraMap R A : R →* A) w) :
+    ∃ v : Rˣ, Units.map (algebraMap R A : R →* A) v = y := by
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · have hm : m ≠ 0 := by rintro rfl; exact hn rfl
+    obtain ⟨v, hv⟩ := exists_algebraMap_eq_of_pow_eq_algebraMap hm (w := w)
+      (x := (y : A)) (by simpa using congr(($h : A)))
+    exact ⟨v, Units.ext (by simpa using hv)⟩
+  · have hm : m ≠ 0 := by rintro rfl; exact hn rfl
+    obtain ⟨v, hv⟩ := exists_algebraMap_eq_of_pow_eq_algebraMap hm (w := w⁻¹)
+      (x := (y : A)) (by simpa using congr(((($h)⁻¹ : Aˣ) : A)))
+    exact ⟨v, Units.ext (by simpa using hv)⟩
 
 /-- If `k` is integrally closed in `A`, an element of `A` outside the line `k ∙ 1` is
 transcendental over `k`. -/
@@ -219,6 +256,17 @@ theorem of_isLocalization_away_of_radical_eq_span {R A : Type*} [CommRing R] [Co
   have : IsReduced (R ⧸ Ideal.span {g}) :=
     (Ideal.isRadical_iff_quotient_reduced _).mp (h ▸ Ideal.radical_isRadical _)
   exact of_isLocalization_away hg
+
+omit [IsIntegrallyClosedIn R A] in
+/-- **An integrally closed ring is integrally closed in its localizations.** If `R` is integrally
+closed and `M` consists of nonzerodivisors, then `R` is integrally closed in its localization at
+`M`. -/
+theorem of_isLocalization_of_le_nonZeroDivisors [IsIntegrallyClosed R]
+    {M : Submonoid R} (hM : M ≤ nonZeroDivisors R) [IsLocalization M A] :
+    IsIntegrallyClosedIn R A :=
+  (Localization.mapToFractionRing (FractionRing R) M A hM).isIntegrallyClosedIn
+    (IsLocalization.lift_injective_of_injective _ (IsFractionRing.injective R (FractionRing R)))
+    ‹IsIntegrallyClosed R›
 
 end IsIntegrallyClosedIn
 
@@ -349,16 +397,18 @@ theorem exists_eq_mul_of_pow_eq_mul_pow {ϖ u b : R} (hϖ : ϖ ≠ 0) {e : ℕ} 
 
 end TauCeti
 
-/-- An element of an integrally closed domain is a square in its fraction field if and only if it
-is a square in the ring: a square root in the fraction field is integral, hence lies in the ring. -/
+/-- If `R` is integrally closed in `A`, an element of `R` is a square in `A` if and only if it is a
+square in `R`: a square root in `A` is integral over `R`, hence lies in `R`. For instance, a
+non-square of a field `k` stays a non-square in every `k`-algebra in which `k` is algebraically
+closed, such as the function field of a geometrically integral `k`-scheme. -/
 @[simp]
-theorem IsIntegrallyClosed.isSquare_algebraMap_iff {R : Type*} [CommRing R] [IsIntegrallyClosed R]
-    (K : Type*) [Field K] [Algebra R K] [IsFractionRing R K] {x : R} :
-    IsSquare (algebraMap R K x) ↔ IsSquare x := by
-  refine ⟨fun ⟨r, hr⟩ ↦ ?_, fun h ↦ h.map (algebraMap R K)⟩
-  obtain ⟨y, rfl⟩ := IsIntegrallyClosed.exists_algebraMap_eq_of_isIntegral_pow (R := R) (x := r)
+theorem IsIntegrallyClosedIn.isSquare_algebraMap_iff {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [IsIntegrallyClosedIn R A] {x : R} :
+    IsSquare (algebraMap R A x) ↔ IsSquare x := by
+  refine ⟨fun ⟨r, hr⟩ ↦ ?_, fun h ↦ h.map (algebraMap R A)⟩
+  obtain ⟨y, rfl⟩ := IsIntegrallyClosedIn.exists_algebraMap_eq_of_isIntegral_pow (R := R) (x := r)
     two_pos (by rw [sq, ← hr]; exact isIntegral_algebraMap)
-  rw [← map_mul, (IsFractionRing.injective R K).eq_iff] at hr
+  rw [← map_mul, (IsIntegralClosure.algebraMap_injective R R A).eq_iff] at hr
   exact ⟨y, hr⟩
 
 /-- Universal property of the integral closure of `Algebra.adjoin S s` in `K`: when a subring

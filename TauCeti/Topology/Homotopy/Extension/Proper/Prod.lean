@@ -136,7 +136,8 @@ theorem isProperMap_cylinderRetraction (N : NDRPair A) (hN : IsProperMap N.defor
     IsProperMap N.cylinderRetraction := by
   refine isProperMap_of_comp_of_inj N.cylinderRetraction.continuous continuous_subtypeVal ?_
     Subtype.val_injective
-  convert (N.isProperMap_cylinderDeformation hN).comp (isProperMap_prodMk_left (1 : I)) using 1
+  convert (N.isProperMap_cylinderDeformation hN).comp
+    (isClosed_singleton (x := (1 : I))).isProperMap_prodMk_left using 1
   funext z
   exact N.coe_cylinderRetraction_apply z
 
@@ -244,15 +245,15 @@ end Products
 
 section Retracing
 
-/-- Cutoff of `TauCeti.tent t` by `s`, clamped to `[0, 1]`. -/
+/-- Cutoff of `TauCeti.iccTent t` by `s`, clamped to `[0, 1]`. -/
 private noncomputable def retraceTime (s t : I) : I :=
-  projIcc 0 1 zero_le_one ((tent t : ℝ) - s)
+  projIcc 0 1 zero_le_one ((iccTent t : ℝ) - s)
 
 private lemma continuous_retraceTime : Continuous (Function.uncurry retraceTime) := by
   unfold Function.uncurry retraceTime
   fun_prop
 
-private lemma retraceTime_zero_left (t : I) : retraceTime 0 t = tent t := by
+private lemma retraceTime_zero_left (t : I) : retraceTime 0 t = iccTent t := by
   rw [retraceTime, Icc.coe_zero, sub_zero, projIcc_val]
 
 private lemma retraceTime_zero_right (s : I) : retraceTime s 0 = 0 :=
@@ -262,7 +263,7 @@ private lemma retraceTime_one_right (s : I) : retraceTime s 1 = 0 :=
   projIcc_eq_zero.2 (by simp [s.property.1])
 
 private lemma retraceTime_one_left (t : I) : retraceTime 1 t = 0 :=
-  projIcc_eq_zero.2 (by rw [Icc.coe_one]; linarith [(tent t).property.2])
+  projIcc_eq_zero.2 (by rw [Icc.coe_one]; linarith [(iccTent t).property.2])
 
 /-- Boundary data on `I × ({0, 1} × X ∪ I × A)` contracting the tent-reparametrised loop on `A`
 to the stationary path `f₀` while keeping the endpoints `t = 0` and `t = 1` fixed at `f₀` and
@@ -378,7 +379,7 @@ theorem HasProperHomotopyExtensionProperty.exists_homotopyRel_isProperMap_of_ret
               rw [retraceBoundary_of_mem F G hretrace (1, ⟨(t, x), Or.inr ⟨mem_univ t, hx⟩⟩) hx,
                 retraceTime_one_left, F.apply_zero] at h
               simpa using h },
-    hEp.comp (isProperMap_prodMk_left (1 : I))⟩
+    hEp.comp (isClosed_singleton (x := (1 : I))).isProperMap_prodMk_left⟩
 
 end Retracing
 

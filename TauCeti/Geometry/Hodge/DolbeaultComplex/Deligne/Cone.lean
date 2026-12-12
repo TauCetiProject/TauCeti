@@ -74,7 +74,8 @@ of linear maps between the ambient spaces.
 * `TauCeti.Hodge.DolbeaultComplex.deligneMap_comp_deligneToCone`,
   `TauCeti.Hodge.DolbeaultComplex.deligneConeMap_comp_coneToDeligne` and
   `TauCeti.Hodge.DolbeaultComplex.Hom.map_deligneConeContraction`: the inclusion, the projection
-  and the contraction are natural in morphisms of real Dolbeault complexes.
+  and the contraction are natural in morphisms of real Dolbeault complexes, and so is the
+  homotopy (`TauCeti.Hodge.DolbeaultComplex.deligneConeHomotopy_hom_comp_deligneConeMap_f`).
 
 ## References
 
@@ -126,6 +127,20 @@ theorem mem_deligneConePiece_iff_iSup {p n : ℤ} {x : A × A × A} :
         x.2.2 ∈ (⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n - 1}, 𝒜 i) := by
   rw [mem_deligneConePiece, mem_twistPiece, mem_totalPiece, mem_hodgeFiltrationPiece,
     mem_totalPiece]
+
+variable {X} in
+/-- Below the critical degree, a vector of the Deligne term `Dⁿ(A, p)` lies in `Aⁿ⁻¹`. -/
+theorem mem_totalPiece_of_mem_delignePiece_of_lt {p n : ℤ} (h : n < 2 * p) {x : A}
+    (hx : x ∈ X.delignePiece p n) : x ∈ totalPiece 𝒜 (n - 1) :=
+  mem_totalPiece.2 (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n - 1 ∧ i.1 < p ∧ i.2 < p})
+    (fun _ hi ↦ hi.1) ((mem_delignePiece_of_lt h).1 hx).1)
+
+variable {X} in
+/-- From the critical degree on, a vector of the Deligne term `Dⁿ(A, p)` lies in `Aⁿ`. -/
+theorem mem_totalPiece_of_mem_delignePiece_of_le {p n : ℤ} (h : 2 * p ≤ n) {x : A}
+    (hx : x ∈ X.delignePiece p n) : x ∈ totalPiece 𝒜 n :=
+  mem_totalPiece.2 (mem_iSup_of_subset (S := {i : ℤ × ℤ | i.1 + i.2 = n ∧ p ≤ i.1 ∧ p ≤ i.2})
+    (fun _ hi ↦ hi.1) ((mem_delignePiece_of_le h).1 hx).1)
 
 /-- The differential `(r, f, ω) ↦ (d r, d f, f - r - d ω)` of the Deligne cone, on the ambient
 space `A × A × A`. -/
@@ -784,7 +799,7 @@ noncomputable def deligneToCone (p : ℤ) : X.deligneComplex p ⟶ X.deligneCone
       ext x
       simp only [deligneComplex, deligneCone, CochainComplex.of_d, ModuleCat.hom_comp,
         ModuleCat.hom_ofHom]
-      exact Subtype.ext (deligneConeDiff_deligneToConeMap x.property)
+      exact Subtype.ext (deligneConeDiff_deligneToConeMap x.property).symm
 
 /-- The projection `K ⟶ D(A, p)` of the Deligne cone onto the Deligne complex: in each degree,
 the restriction of `TauCeti.Hodge.DolbeaultComplex.coneToDeligneMap`. -/
@@ -796,7 +811,7 @@ noncomputable def coneToDeligne (p : ℤ) : X.deligneCone p ⟶ X.deligneComplex
       ext x
       simp only [deligneComplex, deligneCone, CochainComplex.of_d, ModuleCat.hom_comp,
         ModuleCat.hom_ofHom]
-      exact Subtype.ext (coneToDeligneMap_deligneConeDiff x.property).symm
+      exact Subtype.ext (coneToDeligneMap_deligneConeDiff x.property)
 
 /-- In each degree, the inclusion into the Deligne cone is
 `TauCeti.Hodge.DolbeaultComplex.deligneToConeMap`. -/
@@ -941,7 +956,7 @@ noncomputable def deligneConeMap (f : Hom X Y) (p : ℤ) : X.deligneCone p ⟶ Y
     fun n ↦ by
       ext x
       simp only [deligneCone, CochainComplex.of_d, ModuleCat.hom_comp, ModuleCat.hom_ofHom]
-      exact Subtype.ext (f.map_deligneConeDiff x.val).symm
+      exact Subtype.ext (f.map_deligneConeDiff x.val)
 
 /-- In each degree, the map of Deligne cones induced by a morphism applies the morphism in each
 coordinate. -/
@@ -1011,6 +1026,21 @@ theorem deligneConeMap_comp_coneToDeligne (f : Hom X Y) (p : ℤ) :
     deligneConeMap f p ≫ Y.coneToDeligne p = X.coneToDeligne p ≫ deligneMap f p := by
   ext n x
   exact Subtype.ext (by simp [Hom.map_coneToDeligneMap])
+
+/-- The homotopies on the Deligne cones, from the inclusion after the projection to the identity,
+are natural. -/
+@[reassoc]
+theorem deligneConeHomotopy_hom_comp_deligneConeMap_f (f : Hom X Y) (p n m : ℤ) :
+    (X.deligneConeHomotopy p).hom n m ≫ (deligneConeMap f p).f m =
+      (deligneConeMap f p).f n ≫ (Y.deligneConeHomotopy p).hom n m := by
+  by_cases h : m + 1 = n
+  · ext x
+    -- The components of the homotopies are described on the Deligne cone pieces, which `simp` does
+    -- not match here; the naturality of the contraction on `A × A × A` is applied up to unfolding.
+    exact Subtype.ext ((congrArg (fun y : A × A × A ↦ (f y.1, f y.2.1, f y.2.2))
+      (X.deligneConeHomotopy_hom_apply p h x)).trans ((f.map_deligneConeContraction p _).trans
+        (Y.deligneConeHomotopy_hom_apply p h ((deligneConeMap f p).f n x)).symm))
+  · simp [deligneConeHomotopy_hom_eq_zero _ p h]
 
 end Hom
 

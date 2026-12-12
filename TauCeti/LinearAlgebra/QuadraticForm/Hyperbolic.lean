@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
-public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
@@ -46,6 +46,9 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
 * `QuadraticForm.linearIndependent_pair_of_polar_eq_one`,
   `QuadraticForm.span_pair_eq_top_of_polar_eq_one`: in every characteristic, such a pair is
   linearly independent, and spans a two-dimensional space.
+* `QuadraticForm.apply_smul_add_smul_of_polar_eq_one`,
+  `QuadraticForm.polar_smul_add_smul_of_polar_eq_one`: in the basis of such a pair, the form reads
+  `x y` and its polar form `x y' + y x'`.
 * `QuadraticForm.equivalent_binaryQuadraticForm_zero_of_polar_eq_one`: in every characteristic,
   a plane containing such a pair is isometric to the `xy`-plane `TauCeti.binaryQuadraticForm K 0 0`.
 * `QuadraticForm.equivalent_hyperbolicPlane_prod_restrict_orthogonal`,
@@ -64,6 +67,8 @@ hypothesis and is proved directly in `TauCeti/LinearAlgebra/QuadraticForm/Repres
   `TauCeti.hyperbolicClass`.
 * `TauCeti.RegularFormClass.mk_binary_eq_hyperbolicClass_iff`: the plane `⟨a, b⟩` is hyperbolic
   exactly when `-ab` is a square.
+* `TauCeti.RegularFormClass.mk_rankOne_add_mk_rankOne_neg`: `⟨a⟩ ⊥ ⟨-a⟩` is the hyperbolic
+  plane.
 
 ## References
 
@@ -264,6 +269,16 @@ theorem RegularFormClass.mk_binary_eq_hyperbolicClass_iff (a b : Kˣ) :
     equivalent_weightedSumSquares_hyperbolicPlane_of_isSquare⟩
   exact (equivalent_weightedSumSquares_hyperbolicPlane_of_isSquare ⟨1, by simp⟩).symm
 
+/-- The orthogonal sum of the lines `⟨a⟩` and `⟨-a⟩` is the hyperbolic plane. -/
+theorem RegularFormClass.mk_rankOne_add_mk_rankOne_neg (a : Kˣ) :
+    Quotient.mk (regularFormSetoid K) ⟨1, fun _ => a⟩ +
+      Quotient.mk (regularFormSetoid K) ⟨1, fun _ => -a⟩ = hyperbolicClass K := by
+  rw [← (RegularFormClass.mk_binary_eq_hyperbolicClass_iff a (-a)).mpr ⟨a, by simp⟩]
+  refine Eq.trans ?_ (RegularFormClass.mk_succ_eq_mk_rankOne_add ![a, -a]).symm
+  congr 3
+  funext i
+  simp
+
 end HyperbolicClass
 
 variable {V : Type v} [AddCommGroup V] [Module K V]
@@ -340,6 +355,25 @@ theorem _root_.QuadraticForm.linearIndependent_pair_of_polar_eq_one {R M : Type*
     ⟨by simpa [polar_comm Q f e, hf, hef] using congrArg (polar Q f) hst,
       by simpa [he, hef] using congrArg (polar Q e) hst⟩
 
+/-- In the basis of a hyperbolic pair `e, f`, the form reads `Q (x e + y f) = x y`, over any
+commutative ring. -/
+theorem _root_.QuadraticForm.apply_smul_add_smul_of_polar_eq_one {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {Q : QuadraticForm R M} {e f : M} (he : Q e = 0)
+    (hf : Q f = 0) (hef : polar Q e f = 1) (x y : R) :
+    Q (x • e + y • f) = x * y := by
+  simp [QuadraticMap.map_add, QuadraticMap.map_smul, polar_smul_left, polar_smul_right, he, hf,
+    hef, mul_comm y x]
+
+/-- In the basis of a hyperbolic pair `e, f`, the polar form reads
+`polar Q (x e + y f) (x' e + y' f) = x y' + y x'`, over any commutative ring. -/
+theorem _root_.QuadraticForm.polar_smul_add_smul_of_polar_eq_one {R M : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] {Q : QuadraticForm R M} {e f : M} (he : Q e = 0)
+    (hf : Q f = 0) (hef : polar Q e f = 1) (x y x' y' : R) :
+    polar Q (x • e + y • f) (x' • e + y' • f) = x * y' + y * x' := by
+  simp [polar_add_left, polar_add_right, polar_smul_left, polar_smul_right, polar_self,
+    polar_comm Q f e, he, hf, hef]
+  ring
+
 /-- **A hyperbolic pair spans a plane**: on a two-dimensional space, isotropic vectors `e, f`
 with `polar Q e f = 1` span the whole space, in every characteristic. -/
 theorem _root_.QuadraticForm.span_pair_eq_top_of_polar_eq_one {Q : QuadraticForm K V}
@@ -348,6 +382,36 @@ theorem _root_.QuadraticForm.span_pair_eq_top_of_polar_eq_one {Q : QuadraticForm
   rw [← Matrix.range_cons_cons_empty e f ![]]
   exact LinearIndependent.span_eq_top_of_card_eq_finrank
     (QuadraticForm.linearIndependent_pair_of_polar_eq_one he hf hef) (by simp [hV])
+
+/-- **The hyperbolic pairs of a plane.** On a two-dimensional space containing a hyperbolic pair
+`e, f`, in every characteristic, every hyperbolic pair `e', f'` (isotropic vectors with
+`polar Q e' f' = 1`) is `a e, a⁻¹ f` or `a f, a⁻¹ e` for a unit `a`: the only isotropic lines
+are those of `e` and of `f`. -/
+theorem _root_.QuadraticForm.exists_eq_smul_of_polar_eq_one {Q : QuadraticForm K V}
+    (hV : Module.finrank K V = 2) {e f e' f' : V} (he : Q e = 0) (hf : Q f = 0)
+    (hef : polar Q e f = 1) (he' : Q e' = 0) (hf' : Q f' = 0) (hef' : polar Q e' f' = 1) :
+    ∃ a : Kˣ, (e' = (a : K) • e ∧ f' = ((a⁻¹ : Kˣ) : K) • f) ∨
+      (e' = (a : K) • f ∧ f' = ((a⁻¹ : Kˣ) : K) • e) := by
+  have hspan := QuadraticForm.span_pair_eq_top_of_polar_eq_one hV he hf hef
+  obtain ⟨x, y, rfl⟩ := Submodule.mem_span_pair.mp (hspan ▸ Submodule.mem_top (x := e'))
+  obtain ⟨x', y', rfl⟩ := Submodule.mem_span_pair.mp (hspan ▸ Submodule.mem_top (x := f'))
+  rw [QuadraticForm.apply_smul_add_smul_of_polar_eq_one he hf hef] at he' hf'
+  rw [QuadraticForm.polar_smul_add_smul_of_polar_eq_one he hf hef] at hef'
+  rcases mul_eq_zero.mp he' with rfl | rfl
+  · -- `e'` is on the line of `f`, so `f'` is on the line of `e`.
+    have hy : y ≠ 0 := by rintro rfl; simp at hef'
+    have hx' : x' ≠ 0 := by rintro rfl; simp at hef'
+    obtain rfl : y' = 0 := (mul_eq_zero.mp hf').resolve_left hx'
+    refine ⟨Units.mk0 y hy, .inr ⟨by simp, ?_⟩⟩
+    simp only [zero_add, mul_zero] at hef'
+    simp [eq_inv_of_mul_eq_one_right hef']
+  · -- `e'` is on the line of `e`, so `f'` is on the line of `f`.
+    have hx : x ≠ 0 := by rintro rfl; simp at hef'
+    have hy' : y' ≠ 0 := by rintro rfl; simp at hef'
+    obtain rfl : x' = 0 := (mul_eq_zero.mp hf').resolve_right hy'
+    refine ⟨Units.mk0 x hx, .inl ⟨by simp, ?_⟩⟩
+    simp only [zero_mul, add_zero] at hef'
+    simp [eq_inv_of_mul_eq_one_right hef']
 
 /-- A plane containing a hyperbolic pair `w, f` (isotropic vectors with polar pairing one) is
 isometric to the `xy`-plane `(K², xy)`: in the basis `w, f` the form reads `xy`. Unlike

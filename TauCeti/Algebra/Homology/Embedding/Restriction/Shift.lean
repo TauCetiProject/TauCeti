@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import Mathlib.Algebra.Homology.Embedding.Restriction
 public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.Embedding.Extend
+public import TauCeti.Algebra.Homology.Embedding.UpAdd
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 import Mathlib.Tactic.Ring
 
@@ -45,44 +46,43 @@ variable (C : Type u) [Category.{v} C] [Preadditive C] (k : ℤ)
 /-- Translating cochain indices without changing the differential agrees with the native
 signed shift, through the degreewise sign `(-1)^(i * k)`. -/
 noncomputable def restrictionAddIsoShift :
-    (ComplexShape.embeddingUp'Add (1 : ℤ) k).restrictionFunctor C ≅
+    (ComplexShape.embeddingUpAdd k).restrictionFunctor C ≅
       CategoryTheory.shiftFunctor (CochainComplex C ℤ) k :=
   NatIso.ofComponents
-    (fun K ↦ Hom.isoOfComponents (fun i ↦ (i * k).negOnePow • Iso.refl (K.X (i + k)))
+    (fun K ↦ Hom.isoOfComponents
+      (fun i ↦ (i * k).negOnePow •
+        K.restrictionXIso (ComplexShape.embeddingUpAdd k) (ComplexShape.embeddingUpAdd_f k i))
       (fun i j hij ↦ by
         obtain rfl : j = i + 1 := hij.symm
-        -- Mathlib's restriction uses `up' 1` whereas the native shift uses `up ℤ`.
-        -- Their definitional shape equality prevents simp from rewriting this mixed goal;
-        -- expose the component identities and the formulas of `restriction_d` and
-        -- `shiftFunctor_obj_d'` before applying preadditivity.
-        change ((i * k).negOnePow • 𝟙 (K.X (i + k))) ≫
-              (k.negOnePow • K.d (i + k) (i + 1 + k)) =
-            K.d (i + k) (i + 1 + k) ≫
-              (((i + 1) * k).negOnePow • 𝟙 (K.X (i + 1 + k)))
-        simp only [Units.smul_def, Preadditive.zsmul_comp, Preadditive.comp_zsmul,
-          Category.id_comp, Category.comp_id, smul_smul,
-          ← Units.val_mul, ← Int.negOnePow_add]
+        simp only [ComplexShape.Embedding.restrictionFunctor_obj,
+          restriction_d_eq K (ComplexShape.embeddingUpAdd k)
+            (ComplexShape.embeddingUpAdd_f k i) (ComplexShape.embeddingUpAdd_f k (i + 1)),
+          CochainComplex.shiftFunctor_obj_d', Preadditive.smul_iso_hom, Units.smul_def,
+          Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.assoc, Iso.inv_hom_id,
+          Category.comp_id, smul_smul, ← Units.val_mul, ← Int.negOnePow_add]
         have hsign : k + i * k = (i + 1) * k := by ring
         rw [hsign]))
     (fun {K L} f ↦ by
       ext i
-      -- As above, the mixed shape goal needs its component identities exposed before
-      -- simp can use preadditivity. Both functors preserve the component `f.f (i + k)`.
-      change f.f (i + k) ≫ ((i * k).negOnePow • 𝟙 (L.X (i + k))) =
-          ((i * k).negOnePow • 𝟙 (K.X (i + k))) ≫ f.f (i + k)
-      simp [Units.smul_def])
+      simp only [comp_f, Hom.isoOfComponents_hom_f, Preadditive.smul_iso_hom,
+        ComplexShape.Embedding.restrictionFunctor_map,
+        restrictionMap_f' f (ComplexShape.embeddingUpAdd k) (ComplexShape.embeddingUpAdd_f k i),
+        CochainComplex.shiftFunctor_map_f', Units.smul_def, Preadditive.zsmul_comp,
+        Preadditive.comp_zsmul, Category.assoc, Iso.inv_hom_id, Category.comp_id])
 
 /-- The forward comparison multiplies degree `i` by `(-1)^(i * k)`. -/
 @[simp]
 theorem restrictionAddIsoShift_hom_app_f (K : CochainComplex C ℤ) (i : ℤ) :
     ((restrictionAddIsoShift C k).hom.app K).f i =
-      (i * k).negOnePow • 𝟙 (K.X (i + k)) := (rfl)
+      (i * k).negOnePow • (K.restrictionXIso (ComplexShape.embeddingUpAdd k)
+        (ComplexShape.embeddingUpAdd_f k i)).hom := (rfl)
 
 /-- The inverse comparison has the same degreewise sign. -/
 @[simp]
 theorem restrictionAddIsoShift_inv_app_f (K : CochainComplex C ℤ) (i : ℤ) :
     ((restrictionAddIsoShift C k).inv.app K).f i =
-      (i * k).negOnePow • 𝟙 (K.X (i + k)) := by
+      (i * k).negOnePow • (K.restrictionXIso (ComplexShape.embeddingUpAdd k)
+        (ComplexShape.embeddingUpAdd_f k i)).inv := by
   rw [← Int.units_inv_eq_self (i * k).negOnePow]
   rfl
 
@@ -98,14 +98,14 @@ read in the cochain degrees `n' - •`, is its reading in the cochain degrees `n
 `n' - i` and the differential of `K`. -/
 noncomputable def extendFunctorEmbeddingUpIntLEIsoRestriction (h : n' + k = n) :
     (embeddingUpIntLE n').extendFunctor C ≅
-      (embeddingUpIntLE n).extendFunctor C ⋙ (embeddingUp'Add (1 : ℤ) k).restrictionFunctor C :=
+      (embeddingUpIntLE n).extendFunctor C ⋙ (embeddingUpAdd k).restrictionFunctor C :=
   (Functor.rightUnitor _).symm ≪≫
     Functor.isoWhiskerLeft _
-      (Embedding.extendFunctorCompRestrictionFunctorIso C (embeddingUp'Add (1 : ℤ) k)).symm ≪≫
+      (Embedding.extendFunctorCompRestrictionFunctorIso C (embeddingUpAdd k)).symm ≪≫
     (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (Embedding.extendFunctorCompExtendFunctorIso C
-      (e := embeddingUpIntLE n') (e' := embeddingUp'Add (1 : ℤ) k) (e'' := embeddingUpIntLE n)
-      (fun i ↦ by dsimp; lia)) _
+      (e := embeddingUpIntLE n') (e' := embeddingUpAdd k) (e'' := embeddingUpIntLE n)
+      (fun i ↦ by simp; lia)) _
 
 /-- In the degree `n' - i`, the identification of the reading of `K` in the degrees `n' - •` with
 the translated reading in the degrees `n - •` is the composite of the identifications of both
@@ -114,10 +114,17 @@ theorem extendFunctorEmbeddingUpIntLEIsoRestriction_hom_app_f (h : n' + k = n)
     (K : ChainComplex C ℕ) {i : ℕ} {q : ℤ} (hq : (embeddingUpIntLE n').f i = q)
     (hq' : (embeddingUpIntLE n).f i = q + k) :
     ((extendFunctorEmbeddingUpIntLEIsoRestriction C k h).hom.app K).f q =
-      (K.extendXIso _ hq).hom ≫ (K.extendXIso _ hq').inv := by
+      (K.extendXIso _ hq).hom ≫ (K.extendXIso _ hq').inv ≫
+        ((K.extend (embeddingUpIntLE n)).restrictionXIso (embeddingUpAdd k)
+          (embeddingUpAdd_f k q)).inv := by
   subst hq
-  simp [extendFunctorEmbeddingUpIntLEIsoRestriction,
-    extendExtendXIso_hom _ K (i := i) (hq'.trans (by dsimp))]
+  have key : (K.extendXIso (embeddingUpIntLE n) (hq'.trans (embeddingUpAdd_f k _).symm)).inv =
+      (K.extendXIso _ hq').inv ≫ ((K.extend (embeddingUpIntLE n)).restrictionXIso (embeddingUpAdd k)
+        (embeddingUpAdd_f k _)).inv := by
+    dsimp only [restrictionXIso, extendXIso, extend.XIso, eqToIso.inv]
+    exact (eqToHom_trans _ _).symm
+  simp [-embeddingUpAdd_f, -embeddingUpIntLE_f, extendFunctorEmbeddingUpIntLEIsoRestriction,
+    extendExtendXIso_hom _ K (i := i) (hq'.trans (embeddingUpAdd_f k _).symm), key]
 
 /-- **Reading a chain complex in shifted cochain degrees.** A chain complex `K` indexed by `ℕ`,
 read in the cochain degrees `n' - •`, is the native shift by `k` of its reading in the cochain

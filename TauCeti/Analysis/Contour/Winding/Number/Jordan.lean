@@ -12,7 +12,7 @@ import TauCeti.Analysis.Contour.Winding.Number.Translate
 /-!
 # Winding of differences of loops on a Jordan curve
 
-Let `p` and `q` be two closed piecewise `C¹` loops on the same planar Jordan curve `C` with
+Let `p` and `q` be two closed absolutely continuous loops on the same planar Jordan curve `C` with
 `p t ≠ q t` for every `t`. The winding number of the difference loop `p - q` about `0` equals the
 winding number of `p` about any point `z` of the inside `filledHull C \ C`
 (`TauCeti.Contour.windingNumber_sub_eq_of_isJordanCurve`). Contracting `q` to `z` through the
@@ -39,14 +39,15 @@ noncomputable section
 namespace TauCeti.Contour
 
 /-- **Winding of the difference of two loops on a Jordan curve.** If `p` and `q` are closed
-piecewise `C¹` loops on a Jordan curve `C` with `p t ≠ q t` for all `t`, then the winding number
-of `p - q` about `0` is the winding number of `p` about any point `z` of the inside
+absolutely continuous loops on a Jordan curve `C` with `p t ≠ q t` for all `t`, then the winding
+number of `p - q` about `0` is the winding number of `p` about any point `z` of the inside
 `filledHull C \ C`. -/
 theorem windingNumber_sub_eq_of_isJordanCurve {C : Set ℂ} (hC : IsJordanCurve C)
     {x y z : ℂ} {p : Path x x} {q : Path y y}
     (hpC : ∀ t, p t ∈ C) (hqC : ∀ t, q t ∈ C) (hpq : ∀ t, p t ≠ q t)
     (hz : z ∈ filledHull C \ C)
-    (hp : IsPiecewiseC1On p.extend 0 1) (hq : IsPiecewiseC1On q.extend 0 1) :
+    (hp : AbsolutelyContinuousOnInterval p.extend 0 1)
+    (hq : AbsolutelyContinuousOnInterval q.extend 0 1) :
     windingNumber (fun t ↦ p.extend t - q.extend t) 0 1 0 = windingNumber p.extend 0 1 z := by
   obtain ⟨e, he₀, heS, heB, -⟩ := hC.exists_homeomorph_image_sphere_of_mem hz
   have hnorm (t : I) : ‖e.symm (q t)‖ = 1 := by
@@ -79,7 +80,7 @@ theorem windingNumber_sub_eq_of_isJordanCurve {C : Set ℂ} (hC : IsJordanCurve 
     exact fun h ↦ hin.2 (h ▸ hpC st.2)
   have hw := windingNumber_eq_of_homotopy F (p := P) (q := Q) (w := 0)
     (fun t ↦ by simp [F, P]) (fun t ↦ by simp [F, Q, he₀]) (fun s ↦ by simp [F]) havoid
-    (hp.sub hq) (hp.sub (.of_contDiffOn contDiffOn_const))
+    (hp.fun_sub hq) (hp.fun_sub contDiffOn_const.absolutelyContinuousOnInterval)
   -- `P` and `Q` are evaluated through `Path.extend_apply` on the parameter interval.
   have hI {t : ℝ} (ht : t ∈ uIoo 0 1) : t ∈ Icc (0 : ℝ) 1 :=
     Ioo_subset_Icc_self <| by rwa [uIoo_of_le zero_le_one] at ht

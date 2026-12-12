@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
@@ -29,7 +30,7 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
   antidiagonal elements of `SL₂(R)` form the right coset `T S` of the diagonal torus.
 * `TauCeti.Matrix.SpecialLinearGroup.closure_S_T_mul_S`: `S` and `T S` generate `SL₂(ℤ)`; this
   follows from Mathlib's `Matrix.SpecialLinearGroup.SL2Z_generators` for `S` and `T`, since
-  `T = (T S) S⁻¹`.
+  `T = (T S) S⁻¹`. In particular `SL₂(ℤ)` is finitely generated (`Group.FG`).
 * `TauCeti.Matrix.SpecialLinearGroup.apply_smul_eq_of_S_smul_of_T_smul`: a function on an
   `SL₂(ℤ)`-set that is invariant under `S` and `T` is invariant under all of `SL₂(ℤ)`.
 * `TauCeti.Matrix.SpecialLinearGroup.eq_of_le_of_perm_S_T`: a subgroup `H ≤ K ≤ SL₂(ℤ)` equals `K`
@@ -46,6 +47,8 @@ of that action are in `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic`.
   terms of those of `γ`.
 * `Matrix.SpecialLinearGroup.coe_mul_T_zpow`, `Matrix.SpecialLinearGroup.coe_mul_S`: explicit
   `2 × 2` matrices of `γ * T ^ n` and `γ * S` for `γ ∈ SL₂(ℤ)`.
+* `Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S`: over any commutative ring, conjugation by `S`
+  is inverse transpose, `S⁻¹ γ S = (γ⁻¹)ᵀ`.
 -/
 
 public section
@@ -72,6 +75,18 @@ theorem coe_mul_S (γ : SL(2, ℤ)) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.coe_S, Matrix.mul_apply,
+      Fin.sum_univ_two]
+
+/-- **Conjugation by the modular inversion is inverse transpose.** Every `γ ∈ SL₂(R)` satisfies
+`S⁻¹ γ S = (γ⁻¹)ᵀ`, where `S = (0, -1; 1, 0)` is `ModularGroup.S` and
+`S⁻¹ = (0, 1; -1, 0)`. -/
+theorem coe_S_inv_mul_mul_S {R : Type*} [CommRing R] (γ : SL(2, R)) :
+    ((((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R))⁻¹ * γ *
+        ((_root_.ModularGroup.S : SL(2, ℤ)) : SL(2, R)) : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
+      ((γ⁻¹ : SL(2, R)) : Matrix (Fin 2) (Fin 2) R)ᵀ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [SL2_inv_expl, _root_.ModularGroup.coe_S, Matrix.mul_apply, Matrix.vecMul, dotProduct,
       Fin.sum_univ_two]
 
 end Matrix.SpecialLinearGroup
@@ -132,6 +147,11 @@ theorem closure_S_T_mul_S : Subgroup.closure {S, T * S} = (⊤ : Subgroup SL(2, 
   have hU : T * S ∈ Subgroup.closure {S, T * S} := Subgroup.subset_closure (by simp)
   -- `T = (T S) S⁻¹`
   exact Set.pair_subset hS (by simpa using mul_mem hU (inv_mem hS))
+
+open ModularGroup in
+/-- `SL₂(ℤ)` is finitely generated, by `S` and `T`. -/
+instance : Group.FG SL(2, ℤ) :=
+  Group.fg_iff.2 ⟨{S, T}, SpecialLinearGroup.SL2Z_generators, by simp⟩
 
 open ModularGroup in
 /-- A function on an `SL₂(ℤ)`-set that is invariant under the generators `S` and `T` is invariant

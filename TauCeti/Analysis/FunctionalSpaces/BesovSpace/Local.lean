@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Local
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfBump
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
 import TauCeti.Analysis.Distribution.OfFun

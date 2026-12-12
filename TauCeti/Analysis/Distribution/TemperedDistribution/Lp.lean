@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Function.Lp.One
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.Continuous
@@ -62,6 +63,8 @@ function by a function of temperate growth multiplies the function pointwise
   against `μ`.
 * `MeasureTheory.Lp.toTemperedDistribution_apply_eq_integral_inner`: for complex `u`, the pairing
   `∫ φ • u` is `∫ ⟪conj φ, u⟫` in the inner product of `ℂ`.
+* `MeasureTheory.Lp.toTemperedDistribution_apply_eq_inner`: for `u ∈ L²`, the pairing `∫ φ • u`
+  is the `L²` inner product `⟪conj φ, u⟫`.
 * `MeasureTheory.Lp.toTemperedDistribution_injective`: an `Lᵖ` function is determined by its
   tempered distribution.
 * `MeasureTheory.Lp.exists_seq_forall_eq_zero_of_forall_toTemperedDistribution_apply_eq_zero`:
@@ -75,6 +78,8 @@ function by a function of temperate growth multiplies the function pointwise
   `MeasureTheory.Lp.toTemperedDistribution_add_toTemperedDistribution_eq_iff`: functions in `Lᵖ`
   spaces for different exponents have the same tempered distribution, or tempered distributions
   adding up, exactly when the same holds almost everywhere.
+* `MeasureTheory.Lp.exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton`: on a
+  subsingleton space every `Lᵖ` function is an `L^∞` function, with a bound on the norm.
 * `MeasureTheory.Lp.toTemperedDistribution_smul_eq_smul_of_ae_eq`: products of almost everywhere
   equal factors have the same tempered distribution, for any two Hölder triples of exponents.
 * `MeasureTheory.Lp.ae_eq_of_toTemperedDistribution_apply_eq`: an `Lᵖ` function whose pairings
@@ -171,6 +176,13 @@ theorem toTemperedDistribution_apply_eq_integral_inner (u : Lp ℂ p μ) (φ : �
   congr 1 with x
   rw [conjCLM_apply, RCLike.inner_apply', RCLike.conj_conj, smul_eq_mul]
 
+open scoped InnerProductSpace in
+/-- The tempered distribution of a complex `L²` function `u` applied to a Schwartz function `φ` is
+the `L²` inner product `⟪conj φ, u⟫` of `u` with the conjugate of `φ`. -/
+theorem toTemperedDistribution_apply_eq_inner (u : Lp ℂ 2 μ) (φ : 𝓢(E, ℂ)) :
+    (u : 𝓢'(E, ℂ)) φ = ⟪(conjCLM φ).toLp 2 μ, u⟫_ℂ := by
+  rw [toTemperedDistribution_apply_eq_integral_inner, SchwartzMap.integral_inner_eq_inner_toLp]
+
 /-- The `Lᵖ` class of a function `f` of temperate growth is, as a tempered distribution,
 integration against `f`. -/
 theorem _root_.MeasureTheory.MemLp.toTemperedDistribution_toLp [SecondCountableTopology E]
@@ -247,6 +259,35 @@ theorem toTemperedDistribution_eq_toTemperedDistribution_iff {μ : Measure E}
   ext φ
   simp only [toTemperedDistribution_apply]
   exact integral_congr_ae (h.mono fun x hx ↦ congrArg (φ x • ·) hx)
+
+/-- On a subsingleton space every `Lᵖ` function is a constant `L^∞` function `g ≡ u 0`, with
+`‖g‖_∞ ≤ C ‖u‖_p` for a nonnegative constant `C` independent of `u`. -/
+theorem exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton [Subsingleton E]
+    {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal} [hp : Fact (1 ≤ p)] :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p μ, ∃ g : Lp F ⊤ μ, (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
+  have := Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts μ
+  have : CompactSpace E := Finite.compactSpace
+  refine ⟨(μ Set.univ ^ (1 / p.toReal)).toReal⁻¹, inv_nonneg.2 ENNReal.toReal_nonneg,
+    fun f ↦ ?_⟩
+  have hmem : MemLp (f : E → F) ⊤ μ :=
+    memLp_top_of_bound (Lp.aestronglyMeasurable f) ‖(f : E → F) 0‖
+      (ae_of_all _ fun x ↦ by rw [Subsingleton.elim x 0])
+  refine ⟨hmem.toLp _, toTemperedDistribution_eq_toTemperedDistribution_iff.2
+    hmem.coeFn_toLp.symm, ?_⟩
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp [Lp.norm_def]
+  have hm : 0 < (μ Set.univ ^ (1 / p.toReal)).toReal := ENNReal.toReal_pos
+    (ENNReal.rpow_pos (Measure.measure_univ_pos.2 hμ.out) (measure_ne_top _ _)).ne'
+    (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _))
+  have hf : (f : E → F) = fun _ ↦ f 0 := funext fun x ↦ by rw [Subsingleton.elim x 0]
+  -- Both norms are multiples of the constant value `‖f 0‖`.
+  have hfn : ‖f‖ = (μ Set.univ ^ (1 / p.toReal)).toReal * ‖(f : E → F) 0‖ := by
+    rw [Lp.norm_def, hf]
+    simp [eLpNorm_const _ (zero_lt_one.trans_le hp.out).ne' hμ.out, mul_comm]
+  have hgn : ‖hmem.toLp _‖ = ‖(f : E → F) 0‖ := by
+    rw [Lp.norm_toLp, hf]
+    simp [eLpNormEssSup_const _ hμ.out]
+  rw [hfn, hgn, inv_mul_cancel_left₀ hm.ne']
 
 /-- Products of `Lᵖ` functions whose factors agree almost everywhere define the same tempered
 distribution, also when the factors and the products lie in different Lebesgue spaces. -/

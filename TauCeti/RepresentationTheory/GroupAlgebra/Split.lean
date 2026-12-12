@@ -31,7 +31,9 @@ The converse recovers scalar Schur from any split presentation, so the two
 conditions are equivalent when the group order is invertible. Without that hypothesis,
 scalar Schur still gives a one-dimensional endomorphism space for every simple module of the group
 algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`), and of any quotient algebra of it
-(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`).
+(`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`). In particular it still presents
+`k[G] / rad k[G]` as a product of full matrix algebras over `k`
+(`TauCeti.nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur`).
 
 ## References
 
@@ -108,6 +110,19 @@ theorem finrank_end_eq_one_of_scalarSchur_of_surjective
       right_inv _ := rfl }
   rw [e.finrank_eq]
   exact finrank_end_eq_one_of_scalarSchur hk M
+
+variable {k G} in
+/-- **The radical quotient over a splitting field.** If every simple finite-dimensional
+representation of `G` over `k` has a one-dimensional endomorphism space, then
+`k[G] / rad k[G]` is a product of full matrix algebras over `k`. No hypothesis on the
+characteristic of `k` is needed. -/
+theorem nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur
+    (hk : ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1) :
+    Nonempty (SplitWedderburnAlgebraPresentation k (k[G] ⧸ Ring.jacobson k[G])) := by
+  have := IsArtinianRing.of_finite k k[G]
+  exact IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_of_finrank_end_eq_one k _
+    fun S _ ↦ finrank_end_eq_one_of_scalarSchur_of_surjective hk (Ideal.Quotient.mkₐ k _)
+      (Ideal.Quotient.mkₐ_surjective k _) S
 
 /-- Scalar Schur for finite-dimensional representations is equivalent to the
 one-dimensionality of the endomorphism algebras of simple left ideals of the group

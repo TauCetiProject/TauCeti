@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Moduli
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import TauCeti.RingTheory.Polynomial.SymmetricPower
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.Polynomial.SymmetricPower
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
 # The end-normalizing gauge of a monic polynomial
@@ -55,9 +57,13 @@ with the smooth transition `χ` vanishing on `(-∞, 0]` and equal to one on `[1
   (`TauCeti.Vortex.rotateField_gaugeTransform_polynomialGauge`). The polynomial with rotated
   coefficients is `P_c` with roots scaled by `u⁻¹` (`TauCeti.Vortex.monicOfCoeff_rotateCoeff`),
   and the rotations compose (`TauCeti.Vortex.rotateCoeff_one`,
-  `TauCeti.Vortex.rotateCoeff_mul`). In the elementary symmetric chart the rotated coefficients
-  are the divisor multiplied by `u⁻¹` (`TauCeti.Vortex.coeffEquiv_symm_rotateCoeff`). The gauge of
-  `Wᵐ` is trivial (`TauCeti.Vortex.polynomialGauge_zero`).
+  `TauCeti.Vortex.rotateCoeff_mul`) and are linear automorphisms of the coefficient space
+  (`TauCeti.Vortex.rotateCoeffLinearEquiv`). Read on polynomials of degree less than `m`, the
+  rotated coefficients of `R` are those of `u⁻ᵐ R(u ·)`
+  (`TauCeti.Vortex.coe_degreeLTEquiv_symm_rotateCoeff`). In the elementary symmetric chart the
+  rotated coefficients are the divisor multiplied by `u⁻¹`
+  (`TauCeti.Vortex.coeffEquiv_symm_rotateCoeff`). The gauge of `Wᵐ` is trivial
+  (`TauCeti.Vortex.polynomialGauge_zero`).
 * Translations of the plane act on the coefficients too, by
   `TauCeti.Polynomial.translateCoeff a c`, the coefficients of `P_c(z + a)`: the divisor moves by
   `-a` (`Sym.coeffEquiv_symm_translateCoeff`). The polynomial gauge is not
@@ -87,6 +93,8 @@ monic polynomial of degree `m` at once, smoothly in its coefficients.
 * `TauCeti.Vortex.polynomialGauge c`: the end-normalizing gauge of the monic polynomial with
   lower coefficients `c`.
 * `TauCeti.Vortex.rotateCoeff u c`: the coefficients of `u⁻ᵐ P_c(u z)`.
+* `TauCeti.Vortex.rotateCoeffLinearEquiv u`: the rotation of the coefficients as a complex linear
+  automorphism of `ℂᵐ`.
 
 ## Main results
 
@@ -307,7 +315,6 @@ theorem polynomialGauge_mul_eval {c : Fin m → ℂ} {z : ℂ}
   have hz0 := (ne_zero_and_norm_tail_lt_one h0).1
   have hw0 : 1 + tail c z ≠ 0 := slitPlane_ne_zero (one_add_tail_mem_slitPlane h0)
   set w := 1 + tail c z with hw
-  have hnz : (‖z‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz0)
   have hg : (polynomialGauge c z : ℂ) = ‖w‖ / w := by
     rw [polynomialGauge, Circle.coe_exp, polynomialPhase_eq hz, ← hw, ofReal_neg, neg_mul,
       exp_neg, exp_arg_mul_I hw0, inv_div]
@@ -446,6 +453,40 @@ theorem rotateCoeff_mul (u v : Circle) (c : Fin m → ℂ) :
   simp only [rotateCoeff_apply, Circle.coe_mul, mul_pow]
   field_simp
 
+/-- Rotating the coefficients is additive. -/
+@[simp]
+theorem rotateCoeff_add (u : Circle) (c d : Fin m → ℂ) :
+    rotateCoeff u (c + d) = rotateCoeff u c + rotateCoeff u d := by
+  funext i
+  simp [add_div]
+
+/-- Rotating the coefficients commutes with complex scalars. -/
+@[simp]
+theorem rotateCoeff_smul (u : Circle) (t : ℂ) (c : Fin m → ℂ) :
+    rotateCoeff u (t • c) = t • rotateCoeff u c := by
+  funext i
+  simp [mul_div_assoc]
+
+/-- Rotating the coefficients by `u` as a complex linear automorphism of `ℂᵐ`, with inverse the
+rotation by `u⁻¹`. -/
+def rotateCoeffLinearEquiv (u : Circle) : (Fin m → ℂ) ≃ₗ[ℂ] (Fin m → ℂ) where
+  toFun := rotateCoeff u
+  invFun := rotateCoeff u⁻¹
+  map_add' := rotateCoeff_add u
+  map_smul' := rotateCoeff_smul u
+  left_inv c := by rw [← rotateCoeff_mul, mul_inv_cancel, rotateCoeff_one]
+  right_inv c := by rw [← rotateCoeff_mul, inv_mul_cancel, rotateCoeff_one]
+
+/-- The linear automorphism `rotateCoeffLinearEquiv u` rotates the coefficients by `u`. -/
+@[simp]
+theorem rotateCoeffLinearEquiv_apply (u : Circle) (c : Fin m → ℂ) :
+    rotateCoeffLinearEquiv u c = rotateCoeff u c := (rfl)
+
+/-- The inverse of `rotateCoeffLinearEquiv u` rotates the coefficients by `u⁻¹`. -/
+@[simp]
+theorem rotateCoeffLinearEquiv_symm_apply (u : Circle) (c : Fin m → ℂ) :
+    (rotateCoeffLinearEquiv u).symm c = rotateCoeff u⁻¹ c := (rfl)
+
 /-- The polynomial with rotated coefficients is `P_c` with its roots scaled by `u⁻¹`. -/
 theorem monicOfCoeff_rotateCoeff (u : Circle) (c : Fin m → ℂ) :
     monicOfCoeff (rotateCoeff u c) = (monicOfCoeff c).scaleRoots (u : ℂ)⁻¹ := by
@@ -486,6 +527,29 @@ theorem coeffEquiv_symm_rotateCoeff (u : Circle) (c : Fin m → ℂ) :
   apply Sym.coe_injective
   rw [Sym.coeffEquiv_symm_apply, Sym.coe_map, Sym.coeffEquiv_symm_apply,
     monicOfCoeff_rotateCoeff, roots_scaleRoots _ (Circle.coe_ne_zero u).isUnit.inv]
+
+open _root_.Polynomial in
+/-- The polynomial of degree less than `m` with the rotated coefficients `rotateCoeff u v` is
+`u⁻ᵐ R_v(u ·)`, where `R_v` is the polynomial of degree less than `m` with coefficients `v`. -/
+theorem coe_degreeLTEquiv_symm_rotateCoeff (u : Circle) (v : Fin m → ℂ) :
+    ((degreeLTEquiv ℂ m).symm (rotateCoeff u v) : ℂ[X]) =
+      C ((u : ℂ)⁻¹ ^ m) * ((degreeLTEquiv ℂ m).symm v : ℂ[X]).comp (C (u : ℂ) * X) := by
+  ext n
+  rw [coeff_C_mul, comp_C_mul_X_coeff]
+  rcases lt_or_ge n m with hn | hn
+  · have h₁ := congrFun ((degreeLTEquiv ℂ m).apply_symm_apply (rotateCoeff u v)) ⟨n, hn⟩
+    have h₂ := congrFun ((degreeLTEquiv ℂ m).apply_symm_apply v) ⟨n, hn⟩
+    rw [degreeLTEquiv_apply] at h₁ h₂
+    rw [h₁, h₂, rotateCoeff_apply]
+    have hu : ((u : ℂ)) ^ m = (u : ℂ) ^ n * (u : ℂ) ^ (m - n) := by
+      rw [← pow_add, Nat.add_sub_cancel' hn.le]
+    have hu₀ := Circle.coe_ne_zero u
+    rw [inv_pow, hu]
+    field_simp
+  · have hv := mem_degreeLT.1 ((degreeLTEquiv ℂ m).symm v).property
+    have hr := mem_degreeLT.1 ((degreeLTEquiv ℂ m).symm (rotateCoeff u v)).property
+    rw [coeff_eq_zero_of_degree_lt (hr.trans_le (by exact_mod_cast hn)),
+      coeff_eq_zero_of_degree_lt (hv.trans_le (by exact_mod_cast hn)), zero_mul, mul_zero]
 
 /-- **Rotation law of the polynomial gauge.** The gauge of the rotated polynomial
 `u⁻ᵐ P_c(u z)` is the rotated gauge: `g_(c^u)(z) = g_c(u z)`. -/

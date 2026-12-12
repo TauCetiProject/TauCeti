@@ -54,6 +54,8 @@ In particular it is injective on `U(K,i)`, and `v_K(log u) = v_K(u - 1)`, so it 
 * `TauCeti.log_unitFiltration_injective`: the logarithm is injective on `U(K,i)`.
 * `AlgEquiv.map_log`: the logarithm commutes with every automorphism of an extension of
   nonarchimedean local fields.
+* `AlgHom.map_log_of_mem_unitFiltration_one`: a `ℚ_[p]`-algebra map between finite extensions of
+  `ℚ_[p]` commutes with the logarithm of a principal unit.
 
 ## Implementation notes
 
@@ -313,3 +315,23 @@ theorem map_log (σ : L ≃ₐ[K] L) (u : L) :
     σ.symm.continuous_of_valuativeExtension u
 
 end AlgEquiv
+
+namespace AlgHom
+
+open TauCeti
+
+variable {p : ℕ} [Fact p.Prime]
+  {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  [FinitePadicExtension K p]
+  {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E]
+  [FinitePadicExtension E p]
+
+/-- A `ℚ_p`-algebra map between finite extensions of `ℚ_p` commutes with the logarithm of a
+principal unit. -/
+theorem map_log_of_mem_unitFiltration_one (σ : K →ₐ[ℚ_[p]] E) {u : Kˣ}
+    (hu : u ∈ unitFiltration K 1) : σ (log (u : K)) = log (σ u) := by
+  have := FinitePadicExtension.charZero K p
+  apply map_log_of_summable (𝕂 := K) σ σ.continuous_of_valuativeExtension
+  simpa only [smul_eq_mul] using (hasSum_log_of_mem_unitFiltration_one p hu).summable
+
+end AlgHom

@@ -109,10 +109,11 @@ private theorem rightTranslationAlgHom_eq_self
     (g : WithConv (K ⊗[k] coordinateHopfAlgebra k m →ₐ[K] K)) :
     HopfAlgebra.rightTranslationAlgHom g e = e := by
   let E := baseChangeSymplecticPointsMulEquiv (k := k) (K := K) m K
-  let P := (HopfAlgebra.rightTranslationStabilizer e).comap E.symm.toMonoidHom
+  let P := (MulAction.stabilizer _ e).comap
+    (HopfAlgebra.rightTranslationAlgAut.comp E.symm.toMonoidHom)
   have mem_P (x : GLSymplecticFin m K) :
-      x ∈ P ↔ HopfAlgebra.rightTranslationAlgHom (E.symm x) e = e :=
-    Subgroup.mem_comap.trans HopfAlgebra.mem_rightTranslationStabilizer
+      x ∈ P ↔ HopfAlgebra.rightTranslationAlgHom (E.symm x) e = e := by
+    simp [P, MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
   have hP : P = ⊤ := by
     apply GLSymplecticFin.eq_top_of_root_subgroups P
     intro root c

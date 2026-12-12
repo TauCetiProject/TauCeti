@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Isotropy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
@@ -51,10 +52,37 @@ image `v = μ(p)` of a fixed point `p`.
 So the directions entering `μ(M)` at `v` are exactly the `w` with `⟨w, i(n)⟩ ≥ 0` for `n ∈ t`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_finset_forall_nonneg_iff_eventually_add_smul_mem_range`).
 
+**Local cones at every point.** The local cones are rational at every point `x`, not only at fixed
+points, and without compactness of `M`. This is the form in which rationality enters local
+convexity arguments, such as those on a symplectic cross-section, which is a noncompact
+Hamiltonian space of a torus. The local cone at `x` is the annihilator of the isotropy algebra
+`𝔤_x` plus the cone spanned by the negatives of the weights `βₖ` of the stabilizer `G_x`
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_localCone_eq_add_range_weightMomentMap`).
+
+* **The isotropy algebra is rational.** The stabilizer `G_x` is a compact commutative Lie group,
+  so its Lie algebra `𝔤_x` is spanned by the period vectors of `G` it contains
+  (`TauCeti.Lie.EmbeddedLieSubgroupData.span_periodLattice_inf`), and as `i(N)` has finite index in
+  the period lattice, `𝔤_x` is spanned by the lattice vectors `i n` it contains
+  (`TauCeti.Lie.isotropy_fundamental_le_span_image`).
+* **The weights are integral on `𝔤_x`.** For a lattice vector `i n ∈ 𝔤_x`, the characters of `G_x`
+  take the value `1` at `exp (2π i n) = 1`, so `βₖ(i n) ∈ ℤ`.
+
+By rational Minkowski–Weyl on `𝔤_x`
+(`TauCeti.Toric.IsIntegralLattice.exists_finset_mem_annihilator_add_hull_iff`), the local cone is
+cut out by finitely many lattice vectors of `𝔤_x`
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_finset_localCone_eq`). So near `x` the image of `μ` is
+the rational polyhedral cone `{ν | ⟨μ(x), i(n)⟩ ≤ ⟨ν, i(n)⟩ for n ∈ t}` at `μ(x)`
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_finset_map_nhds_eq_nhdsWithin`), the description of
+Hilgert, Neeb and Plank.
+
 ## Main results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
+* `exists_finset_localCone_eq`: at every point, the local cone of a torus moment map is cut out by
+  finitely many lattice vectors of the isotropy algebra.
+* `exists_finset_map_nhds_eq_nhdsWithin`: near every point, the image of a torus moment map is a
+  rational polyhedral cone.
 * `exists_finset_forall_nonneg_iff_eventually_add_smul_mem_range`: at the image of a fixed point,
   the directions entering the moment image are those nonnegative on finitely many lattice vectors.
 * `exists_finite_facetPolyhedron_eq_range`: the moment image of a torus action is a rational
@@ -89,19 +117,96 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [CompactSpace M] [ConnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {N : Type*} [AddCommGroup N] {i : N →+ E}
 
+/-! ### Rational local cones -/
+
 namespace SmoothTwoForm.IsMomentMap
 
+/-- **The local cones of a torus moment map are rational.** Let a compact commutative Lie group
+`G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary, preserving
+`σ`, with moment map `μ`, and let `i : N →+ 𝔤` be an integral lattice with `exp (2π ξ) = 1` for
+`ξ ∈ i(N)`. At every point `x`, the local cone `C_x = TauCeti.localCone I' μ x` is cut out by
+finitely many lattice vectors of the isotropy algebra `𝔤_x`: there is a finite set `t ⊆ N` with
+`i(t) ⊆ 𝔤_x` such that `ν ∈ C_x` exactly when `⟨ν, i(n)⟩ ≥ 0` for every `n ∈ t`.
+
+The local cone is the annihilator of `𝔤_x` plus the cone spanned by the negatives of the weights
+of the stabilizer `G_x`, and those weights take integer values on the lattice vectors of `𝔤_x`
+(`exists_localCone_eq_add_range_weightMomentMap`). As `𝔤_x` is spanned by its lattice vectors
+(`TauCeti.Lie.isotropy_fundamental_le_span_image`), rational Minkowski–Weyl on `𝔤_x`
+(`TauCeti.Toric.IsIntegralLattice.exists_finset_mem_annihilator_add_hull_iff`) gives the
+inequalities. Neither compactness of `M` nor a fixed point is needed. -/
+theorem exists_finset_localCone_eq [T2Space G]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hi : Toric.IsIntegralLattice i)
+    (hint : ∀ n, mulInvariantExp (I := I) (G := G) ((2 * π) • i n) = 1) (x : M) :
+    ∃ t : Finset N, (∀ n ∈ t, i n ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) ∧
+      localCone I' μ x = {ν | ∀ n ∈ t, 0 ≤ ν (i n)} := by
+  obtain ⟨d, χ, β, -, hχ, -, -, -, -, -, hC⟩ :=
+    h.exists_localCone_eq_add_range_weightMomentMap hσ hG x
+  -- The weights take integer values on the lattice vectors of `𝔤_x`, as `χₖ (exp (2π i n)) = 1`.
+  have hβ (k : Fin d) (n : N) (hn : i n ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) :
+      (-β) k (i n) ∈ Set.range ((↑) : ℤ → ℝ) := by
+    have h2π := hχ k 1 _ (Submodule.smul_mem _ (2 * π) hn)
+      (by rw [OneMemClass.coe_one]; exact (hint n).symm)
+    rw [map_one, eq_comm, Circle.exp_eq_one] at h2π
+    obtain ⟨z, hz⟩ := h2π
+    have hz' : 2 * π * β k (i n) = 2 * π * z := by
+      rw [← smul_eq_mul, ← map_smul]
+      exact hz.trans (mul_comm _ _)
+    refine ⟨-z, ?_⟩
+    rw [Pi.neg_apply, neg_apply, mul_left_cancel₀ two_pi_pos.ne' hz',
+      Int.cast_neg]
+  obtain ⟨t, ht, hiff⟩ := hi.exists_finset_mem_annihilator_add_hull_iff
+    (Lie.isotropy_fundamental_le_span_image hi hint x) hβ
+  refine ⟨t, ht, ?_⟩
+  rw [hC, range_weightMomentMap]
+  exact Set.ext hiff
+
+/-- **A torus moment map is locally a rational polyhedral cone.** Let a compact commutative Lie
+group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`, and let `i : N →+ 𝔤` be an integral lattice with
+`exp (2π ξ) = 1` for `ξ ∈ i(N)`. At every point `x` there is a finite set `t ⊆ N` with
+`i(t) ⊆ 𝔤_x` such that `μ` maps the neighbourhood filter of `x` onto the neighbourhood filter of
+`μ(x)` within the rational polyhedral cone `{ν | ⟨μ(x), i(n)⟩ ≤ ⟨ν, i(n)⟩ for n ∈ t}`: near `x`
+the image of `μ` lies in this cone, and `μ` maps every neighbourhood of `x` onto a neighbourhood of
+`μ(x)` in it. This is the local convexity theorem of Hilgert, Neeb and Plank with rational local
+cones. -/
+theorem exists_finset_map_nhds_eq_nhdsWithin [T2Space G]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hi : Toric.IsIntegralLattice i)
+    (hint : ∀ n, mulInvariantExp (I := I) (G := G) ((2 * π) • i n) = 1) (x : M) :
+    ∃ t : Finset N, (∀ n ∈ t, i n ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) ∧
+      map (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) (𝓝 x) =
+        𝓝[{ν | ∀ n ∈ t, μ x (i n) ≤ ν (i n)}]
+          (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) := by
+  obtain ⟨t, ht, hC⟩ := h.exists_finset_localCone_eq hσ hG hi hint x
+  refine ⟨t, ht, ?_⟩
+  rw [h.map_nhds_eq_nhdsWithin_vadd_localCone hσ hG x, hC]
+  congr 2
+  ext ν
+  simp only [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, ← sub_eq_neg_add, mem_ofPred_eq,
+    sub_apply, sub_nonneg]
+  -- The continuous linear map `LinearMap.toContinuousLinearMap (μ x)` has the values of `μ x`.
+  exact forall₂_congr fun n _ ↦ Iff.of_eq
+    (congrArg (· ≤ ν (i n)) (congrFun (LinearMap.coe_toContinuousLinearMap' (μ x)) (i n)))
+
+variable [CompactSpace M]
+
 /-- **The directions entering the moment image at a fixed point are rational.** Let a compact
-commutative Lie group `G` act smoothly on a compact connected symplectic manifold `(M, σ)` without
-boundary, preserving `σ`, with moment map `μ`, and let `i : N →+ 𝔤` be an integral lattice with
-`exp (2π ξ) = 1` for `ξ ∈ i(N)`. At the image `v = μ(p)` of a fixed point `p` there is a finite set
-`t ⊆ N` such that a direction `w ∈ 𝔤*` enters the moment image from `v`, that is
+commutative Lie group `G` act smoothly on a compact preconnected symplectic manifold `(M, σ)`
+without boundary, preserving `σ`, with moment map `μ`, and let `i : N →+ 𝔤` be an integral lattice
+with `exp (2π ξ) = 1` for `ξ ∈ i(N)`. At the image `v = μ(p)` of a fixed point `p` there is a
+finite set `t ⊆ N` such that a direction `w ∈ 𝔤*` enters the moment image from `v`, that is
 `v + s w ∈ μ(M)` for all small `s > 0`, exactly when `⟨w, i(n)⟩ ≥ 0` for every `n ∈ t`. -/
 theorem exists_finset_forall_nonneg_iff_eventually_add_smul_mem_range [T2Space G]
+    [PreconnectedSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -169,6 +274,7 @@ inequalities `c ≤ ⟨y, i(n)⟩` with inward normals `n ∈ N` and real suppor
 facet polyhedron of a finite set `F` of pairs (inward normal, support constant). Neither
 effectiveness of the action nor `dim M = 2 dim G` is assumed. -/
 theorem exists_finite_facetPolyhedron_eq_range [T2Space G] [PreconnectedSpace G]
+    [ConnectedSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -220,6 +326,7 @@ inequalities whose inward normals lie in the period lattice `Λ_ℤ = {X | exp (
 (`TauCeti.periodLattice`), read in `𝔤` through the identification of left-invariant derivations
 with tangent vectors at `1`. -/
 theorem exists_finite_facetPolyhedron_eq_range_periodLattice [T2Space G] [PreconnectedSpace G]
+    [ConnectedSpace M]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :

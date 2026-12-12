@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+
 /-!
 # Eisenstein ideals of systems of Hecke eigenvalues
 
@@ -108,17 +110,10 @@ theorem eisensteinIdeal_le_of_reindex {κ : Type*} {u : κ → T} {b : κ → R}
 /-- When the prescribed operators generate the algebra, the Eisenstein quotient is generated
 by scalars alone. -/
 theorem algebraMap_eisensteinQuotient_surjective (hgen : Algebra.adjoin R (Set.range t) = ⊤) :
-    Function.Surjective (algebraMap R (T ⧸ eisensteinIdeal t a)) := by
-  intro y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
-  let q := Ideal.Quotient.mkₐ R (eisensteinIdeal t a)
-  let S := (Algebra.ofId R (T ⧸ eisensteinIdeal t a)).range
-  have h : Algebra.adjoin R (Set.range t) ≤ S.comap q := by
-    apply Algebra.adjoin_le
+    Function.Surjective (algebraMap R (T ⧸ eisensteinIdeal t a)) :=
+  Ideal.surjective_algebraMap_quotient_of_adjoin_eq_top _ hgen <| by
     rintro _ ⟨i, rfl⟩
     exact ⟨a i, (quotient_mk_eisensteinIdeal t a i).symm⟩
-  have hx : x ∈ Algebra.adjoin R (Set.range t) := by rw [hgen]; trivial
-  exact h hx
 
 /-- The coefficient quotient maps isomorphically onto the cuspidal Eisenstein quotient
 when the specified operators generate the cuspidal algebra. -/

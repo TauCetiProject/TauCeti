@@ -334,15 +334,11 @@ theorem rank_comp_extend (f : R →+* S) :
         ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩).comp (rank R) := by
   refine SplitK0.ringHom_ext fun P ↦ ?_
   let := f.toAlgebra
-  -- The balanced extension of `P` along `f` is Mathlib's base change `S ⊗[R] P`.
-  let e : (f.finiteProjectiveModulesExtendScalars.obj P).obj ≃ₗ[S] TensorProduct R S P.obj :=
-    (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P)).toLinearEquiv.trans
-      (BalancedExtension.tensorProductEquiv R S P.obj)
   ext q
   simp only [RingHom.comp_apply, RingHom.finiteProjectiveModulesSplitK0Extend_of, rank_of,
     LocallyConstant.comapRingHom_apply_apply, ContinuousMap.coe_mk, Nat.cast_inj]
-  rw [Module.rankAtStalk_eq_of_equiv e, Module.rankAtStalk_baseChange,
-    RingHom.algebraMap_toAlgebra]
+  rw [Module.rankAtStalk_eq_of_equiv (f.finiteProjectiveModulesExtendScalarsObjEquiv P).symm,
+    Module.rankAtStalk_baseChange, RingHom.algebraMap_toAlgebra]
 
 /-- **The rank is natural under extension of scalars.** Along a ring homomorphism `f : R →+* S`,
 extending scalars of a class `x ∈ K₀(R)` pulls back its rank along `Spec f : Spec S → Spec R`. -/

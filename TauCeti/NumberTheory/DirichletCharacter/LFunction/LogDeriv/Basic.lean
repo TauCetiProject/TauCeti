@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.LSeries.PrimesInAP
 public import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import Mathlib.NumberTheory.LSeries.Linearity
 import TauCeti.Algebra.Order.GroupWithZero.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.ThreeFourOne
 
 /-!
@@ -29,7 +30,8 @@ character the logarithmic derivative is moreover real, and the prime series is t
 corresponding real series.
 
 The file also records the triangle-inequality comparison `‖L′/L(s, χ)‖ ≤ -Re (ζ′/ζ(σ))` on
-`1 < σ ≤ re s`, its tail-extension corollary from `re s ≤ σ₀` to all `s : ℂ`, and the classical
+`1 < σ ≤ re s`, the resulting bound `‖L′/L(1 + η, χ)‖ ≤ η⁻¹ + C` with an absolute `C` for
+`0 < η ≤ 1`, its tail-extension corollary from `re s ≤ σ₀` to all `s : ℂ`, and the classical
 nonpositive weighted sums of real logarithmic derivatives
 (`Re (ζ′/ζ(re s)) + Re (L′/L(s, χ)) ≤ 0` and
 `3 Re (ζ′/ζ(σ)) + 4 Re (L′/L(σ + i t, χ)) + Re (L′/L(σ + 2 i t, χ²)) ≤ 0`).
@@ -58,10 +60,12 @@ The constant's summability, `ArithmeticFunction.vonMangoldt.summable_nonprime_di
   principal and `ψ` terms for a real-valued `ψ`.
 * `DirichletCharacter.norm_logDeriv_LFunction_le_of_le_re`,
   `DirichletCharacter.norm_logDeriv_LFunction_le`,
+  `DirichletCharacter.exists_norm_logDeriv_LFunction_one_add_le`,
   `DirichletCharacter.neg_re_logDeriv_LFunction_le_max_mul_of_bound_on_left`,
   `DirichletCharacter.re_logDeriv_riemannZeta_add_re_logDeriv_LFunction_nonpos`, and
   `DirichletCharacter.threeFourOne_re_logDeriv_riemannZeta_LFunction_nonpos`: the half-plane
-  triangle inequality, its right-tail extension, and the `1 + χ` and `3-4-1` logarithmic-derivative
+  triangle inequality, its pole bound `‖L′/L(1 + η, χ)‖ ≤ η⁻¹ + C` on `0 < η ≤ 1`, its right-tail
+  extension, and the `1 + χ` and `3-4-1` logarithmic-derivative
   inequalities.
 -/
 
@@ -188,11 +192,15 @@ theorem summable_prime_mul_log_div_cpow (hs : 1 < s.re) :
     Summable fun p : Nat.Primes ↦ χ p * Real.log p / (p : ℂ) ^ s :=
   (χ.hasSum_prime_mul_log_div_cpow hs).summable
 
-/-- The terms of the prime series vanish at the primes dividing the level. -/
-theorem prime_mul_log_div_cpow_eq_zero_of_dvd {p : ℕ} (hp : p.Prime) (hpN : p ∣ N) (s : ℂ) :
+/-- `χ p * log p / p ^ s` vanishes for every natural number `p` dividing the level, in particular
+at the primes dividing the level. -/
+theorem prime_mul_log_div_cpow_eq_zero_of_dvd {p : ℕ} (hpN : p ∣ N) (s : ℂ) :
     χ p * Real.log p / (p : ℂ) ^ s = 0 := by
-  rw [MulChar.map_nonunit _ fun hu ↦ (ZMod.isUnit_prime_iff_not_dvd hp).mp hu hpN, zero_mul,
-    zero_div]
+  rcases eq_or_ne p 1 with rfl | hp1
+  · simp -- `log 1 = 0`
+  · -- `p` is not a unit mod `N`
+    rw [MulChar.map_nonunit _ fun hu ↦
+      hp1 (((ZMod.isUnit_iff_coprime p N).mp hu).eq_one_of_dvd hpN), zero_mul, zero_div]
 
 /-- For `1 < re s`, the logarithmic derivative of `L(s, χ)` is minus the twisted von Mangoldt
 series `∑ χ(n) Λ(n) / n ^ s`. -/
@@ -332,6 +340,19 @@ theorem norm_logDeriv_LFunction_le_of_le_re [NeZero N] {σ : ℝ} (hσ : 1 < σ)
 theorem norm_logDeriv_LFunction_le [NeZero N] (hs : 1 < s.re) :
     ‖logDeriv (LFunction χ) s‖ ≤ -(logDeriv riemannZeta s.re).re :=
   χ.norm_logDeriv_LFunction_le_of_le_re hs le_rfl
+
+/-- **The pole bound for `L′/L` right of `1`.** One absolute constant `C ≥ 0` satisfies
+`‖L′/L(1 + η, χ)‖ ≤ η⁻¹ + C` for every Dirichlet character `χ` of every positive level, principal
+or not, and every `0 < η ≤ 1`. -/
+theorem exists_norm_logDeriv_LFunction_one_add_le :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N) {η : ℝ}, 0 < η → η ≤ 1 →
+      ‖logDeriv (LFunction χ) (1 + η)‖ ≤ η⁻¹ + C := by
+  obtain ⟨C, hC, hζ⟩ := TauCeti.exists_neg_re_logDeriv_riemannZeta_one_add_le
+  refine ⟨C, hC, fun _ _ χ η hη hη₁ ↦ ?_⟩
+  have h := χ.norm_logDeriv_LFunction_le (s := 1 + η) (by simpa using hη)
+  simp only [Complex.add_re, Complex.one_re, Complex.ofReal_re] at h
+  push_cast at h
+  exact h.trans (hζ hη hη₁)
 
 /-- Extending an upper bound `-(logDeriv (LFunction χ) s).re ≤ A₀ * M` from `s.re ≤ σ₀`
 (`1 < σ₀`) to arbitrary `s : ℂ` via the Dirichlet-series comparison

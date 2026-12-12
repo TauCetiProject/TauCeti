@@ -994,8 +994,9 @@ theorem ReducedTensorWords.IsGradedCoderivation.isCoderivation_comp_self
       ReducedTensorWords.map (R := R) (InternalGrading.koszulTwist G q) = LinearMap.id := by
     rw [← ReducedTensorWords.map_comp, InternalGrading.koszulTwist_comp_self,
       ReducedTensorWords.map_id]
-  have h := LinearMap.congr_fun (LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self b
-    (ReducedTensorWords.map (R := R) (InternalGrading.koszulTwist G q)) b hτ hodd)
+  have h := LinearMap.congr_fun
+    (LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id b
+      (ReducedTensorWords.map (R := R) (InternalGrading.koszulTwist G q)) b hτ hodd)
     (deconcatenation R M z)
   simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add] at h ⊢
   rw [← h]

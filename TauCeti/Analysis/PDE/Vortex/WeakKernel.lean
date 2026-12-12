@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Kernel.Dimension
 public import TauCeti.Analysis.PDE.Vortex.Sobolev.Scale
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
+import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
 import TauCeti.MeasureTheory.Function.L2Space
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional

@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -26,6 +27,18 @@ derivative is constant.
 
 * `TauCeti.mfderiv_comp_add_right`, `HasMFDerivAt.comp_add_right`: the derivative of a translate
   of `u` is the translate of the derivative of `u`.
+* `HasMFDerivAt.comp_const_sub`: the derivative of the reflection `w ↦ u (c - w)` at `z` is minus
+  the derivative of `u` at `c - z`.
+* `ContinuousLinearEquiv.comp_right_mfderiv`: the derivative of `u ∘ L` for a continuous linear
+  equivalence `L` is the derivative of `u` precomposed with `L`.
+* `TauCeti.mfderiv_comp_neg`: the derivative of the reflection `w ↦ u (-w)` at `z` is minus the
+  derivative of `u` at `-z`.
+* `TauCeti.mfderiv_comp_prodMap_neg_id_apply`: the derivative of the reflection
+  `w ↦ u (-w.1, w.2)` of the first coordinate at `z` is the derivative of `u` at `(-z.1, z.2)`
+  precomposed with the same reflection; on the two factors
+  (`TauCeti.mfderiv_comp_prodMap_neg_id_apply_mk_zero`,
+  `TauCeti.mfderiv_comp_prodMap_neg_id_apply_zero_mk`) it negates the derivative along the first
+  and keeps the derivative along the second.
 * `MDifferentiableAt.hasMFDerivAt_comp_add_smul`,
   `MDifferentiableAt.mfderiv_comp_add_smul_apply_one`: the derivative of `u` along the line
   `t ↦ z + t • v` is the derivative of `u` in the direction `v`.
@@ -42,6 +55,30 @@ public section
 
 open Filter Function Topology
 open scoped Manifold
+
+namespace ContinuousLinearEquiv
+
+variable {𝕜 E E' F H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] [TopologicalSpace H] {I : ModelWithCorners 𝕜 F H} [TopologicalSpace M]
+  [ChartedSpace H M]
+
+/-- The derivative of `u ∘ L` for a continuous linear equivalence `L` is the derivative of `u` at
+`L z` precomposed with `L`, as in `ContinuousLinearEquiv.comp_right_fderiv`. -/
+theorem comp_right_mfderiv (L : E ≃L[𝕜] E') (u : E' → M) (z : E) :
+    mfderiv 𝓘(𝕜, E) I (u ∘ L) z = (mfderiv 𝓘(𝕜, E') I u (L z)).comp (L : E →L[𝕜] E') := by
+  by_cases hu : MDifferentiableAt 𝓘(𝕜, E') I u (L z)
+  · exact (hu.hasMFDerivAt.comp z L.hasFDerivAt.hasMFDerivAt).mfderiv
+  -- Otherwise neither side is differentiable, since `u` is `(u ∘ L) ∘ L.symm`, and both
+  -- derivatives vanish.
+  have hu' : ¬MDifferentiableAt 𝓘(𝕜, E) I (u ∘ L) z := fun h ↦ hu <| by
+    rw [← L.symm_apply_apply z] at h
+    have h' := h.comp (L z) L.symm.differentiableAt.mdifferentiableAt
+    rwa [Function.comp_assoc, L.self_comp_symm, Function.comp_id] at h'
+  rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
+  exact (ContinuousLinearMap.zero_comp (L : E →L[𝕜] E')).symm
+
+end ContinuousLinearEquiv
 
 namespace TauCeti
 
@@ -63,6 +100,56 @@ theorem mfderiv_comp_add_right (u : E → M) (z c : E) :
   rw [mfderiv_zero_of_not_mdifferentiableAt hu, mfderiv_zero_of_not_mdifferentiableAt hu']
   rfl
 
+/-- The derivative of the reflection `w ↦ u (-w)` at `z` is minus the derivative of `u` at
+`-z`. -/
+theorem mfderiv_comp_neg (u : E → M) (z : E) :
+    mfderiv 𝓘(ℝ, E) I (fun w ↦ u (-w)) z = -mfderiv 𝓘(ℝ, E) I u (-z) := by
+  refine ((ContinuousLinearEquiv.neg ℝ).comp_right_mfderiv u z).trans ?_
+  ext v
+  exact map_neg (mfderiv 𝓘(ℝ, E) I u (-z)) v
+
+/-- The derivative of the reflection `w ↦ u (-w.1, w.2)` of the first coordinate, at `z` and on a
+vector `v`, is the derivative of `u` at `(-z.1, z.2)` on the reflected vector `(-v.1, v.2)`. -/
+theorem mfderiv_comp_prodMap_neg_id_apply {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    (u : E × E' → M) (z v : E × E') :
+    mfderiv 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z v =
+      mfderiv 𝓘(ℝ, E × E') I u (-z.1, z.2) (-v.1, v.2) := by
+  let L := (LinearIsometryEquiv.negFst ℝ E E').toContinuousLinearEquiv
+  have h : (fun w ↦ u (-w.1, w.2)) = u ∘ L := by
+    rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.coe_negFst]
+    -- `u ∘ Prod.map Neg.neg id` unfolds to `fun w ↦ u (-w.1, w.2)`.
+    rfl
+  -- The reflection sends `z` to `(-z.1, z.2)` and `v` to `(-v.1, v.2)`; generalize these points,
+  -- on which the tangent spaces depend, before computing with `L`.
+  have key (p q : E × E') (hp : L z = p) (hq : L v = q) :
+      mfderiv 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z v = mfderiv 𝓘(ℝ, E × E') I u p q := by
+    subst hp hq
+    exact DFunLike.congr_fun (h ▸ L.comp_right_mfderiv (I := I) u z) v
+  exact key _ _ (LinearIsometryEquiv.negFst_apply ℝ E E' z)
+    (LinearIsometryEquiv.negFst_apply ℝ E E' v)
+
+/-- The reflection `w ↦ u (-w.1, w.2)` of the first coordinate negates the derivative along the
+first factor. -/
+theorem mfderiv_comp_prodMap_neg_id_apply_mk_zero {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] (u : E × E' → M) (z : E × E') (x : E) :
+    mfderiv 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z (x, 0) =
+      -mfderiv 𝓘(ℝ, E × E') I u (-z.1, z.2) (x, 0) := by
+  rw [mfderiv_comp_prodMap_neg_id_apply]
+  -- The reflected vector `(-x, 0)` is `-(x, 0)`, in the tangent space at `(-z.1, z.2)`.
+  have h : ((-(x, (0 : E')).1, (x, (0 : E')).2) : TangentSpace 𝓘(ℝ, E × E') (-z.1, z.2)) =
+      -(x, 0) :=
+    Prod.ext rfl neg_zero.symm
+  exact (congrArg (mfderiv 𝓘(ℝ, E × E') I u (-z.1, z.2)) h).trans (map_neg _ _)
+
+/-- The reflection `w ↦ u (-w.1, w.2)` of the first coordinate keeps the derivative along the
+second factor. -/
+theorem mfderiv_comp_prodMap_neg_id_apply_zero_mk {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] (u : E × E' → M) (z : E × E') (y : E') :
+    mfderiv 𝓘(ℝ, E × E') I (fun w ↦ u (-w.1, w.2)) z (0, y) =
+      mfderiv 𝓘(ℝ, E × E') I u (-z.1, z.2) (0, y) := by
+  rw [mfderiv_comp_prodMap_neg_id_apply]
+  exact congrArg _ (Prod.ext neg_zero rfl)
+
 end TauCeti
 
 namespace HasMFDerivAt
@@ -77,6 +164,13 @@ theorem comp_add_right {u : E → M} {z c : E} {f' : E →L[ℝ] F}
     HasMFDerivAt 𝓘(ℝ, E) I (fun w ↦ u (w + c)) z f' :=
   -- The translation has derivative `id`, and `f'` composed with `id` is `f'`.
   (h.comp z ((hasFDerivAt_id z).add_const c).hasMFDerivAt).congr_mfderiv (f'.comp_id)
+
+/-- A reflection `w ↦ u (c - w)` has at `z` minus the derivative that `u` has at `c - z`. -/
+theorem comp_const_sub {u : E → M} {z c : E} {f' : E →L[ℝ] F}
+    (h : HasMFDerivAt 𝓘(ℝ, E) I u (c - z) f') :
+    HasMFDerivAt 𝓘(ℝ, E) I (fun w ↦ u (c - w)) z (-f') :=
+  -- The reflection has derivative `-id`, and `f'` composed with `-id` is `-f'`.
+  (h.comp z ((hasFDerivAt_id z).const_sub c).hasMFDerivAt).congr_mfderiv (f'.comp_neg _)
 
 end HasMFDerivAt
 

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Content
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Combinatorics.Young.StandardTableau.Content
+public import TauCeti.GroupTheory.Perm.Parabolic
 import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
@@ -55,6 +56,9 @@ modules is not treated.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_abs_ne_one` and
   `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_abs_eq_one`: the action of a generator on
   a basis vector.
+* `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex` and
+  `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_mem_levelParabolicSet_colIndex`: the
+  eigenvalues `q` and `-q⁻¹` when `i` and `i + 1` share a row or a column.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRep_additiveJucysMurphy_single`: the basis vectors are
   eigenvectors of the additive Jucys–Murphy elements, with eigenvalues `[content]_Q`.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRep_jucysMurphy_single`: the basis vectors are
@@ -217,6 +221,25 @@ theorem add_seminormalDiag_mul_seminormalDiag_neg {d : ℤ} (hd : additiveConten
   field_simp
   linear_combination Q * (additiveContent Q d + Q ^ d) * h₂ - Q ^ d * h₃ -
     (additiveContent Q d + Q ^ d) * h₄
+
+/-- The off-diagonal coefficient at an axial distance `d` with `1 < |d| < n` is nonzero when
+`Q ≠ 0` and the `Q`-integers `[d]_Q`, `0 < d ≤ n`, are nonzero: it is `1` for `d < -1`, and
+`Q [d + 1]_Q [d - 1]_Q / [d]_Q ^ 2` for `1 < d`. -/
+theorem seminormalOffDiag_ne_zero (hQ : Q ≠ 0) {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) {d : ℤ} (hd : 1 < |d|)
+    (hdn : |d| < n) : seminormalOffDiag Q d ≠ 0 := by
+  obtain ⟨e, rfl | rfl⟩ := Int.eq_nat_or_neg d
+  · rw [Nat.abs_cast] at hd hdn
+    have hce : additiveContent Q e ≠ 0 := hn e (by omega) (by omega)
+    have h₁ := hn (e + 1) (by omega) (by omega)
+    have h₂ := hn (e - 1) (by omega) (by omega)
+    push_cast at h₁
+    rw [Nat.cast_sub (by omega), Nat.cast_one] at h₂
+    rw [seminormalOffDiag_of_one_lt (by omega), add_seminormalDiag_mul_seminormalDiag_neg hce]
+    exact div_ne_zero (mul_ne_zero (mul_ne_zero hQ h₁) h₂) (pow_ne_zero 2 hce)
+  · rw [abs_neg, Nat.abs_cast] at hd
+    rw [seminormalOffDiag_of_lt_neg_one (by omega)]
+    exact one_ne_zero
 
 /-- The product of the off-diagonal coefficients at opposite axial distances is
 `Q + seminormalDiag Q d * seminormalDiag Q (-d)`, the value forced by the determinant `-Q` of
@@ -615,6 +638,20 @@ theorem seminormalRep_T_apply (i : Fin (μ.card - 1)) (ψ : StandardYoungTableau
   · rw [← StandardYoungTableau.toTableau_swap U i (by omega) h,
       linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective]
 
+/-- **The seminormal representation under the sign twist.** The seminormal representations at
+`q` and at `-q` have the same parameter `Q = q²`: the seminormal representation at `-q`,
+precomposed with the sign twist `TauCeti.TypeAHeckeAlgebra.negEquiv`, `T_i ↦ -T_i`, is the
+seminormal representation at `q`. -/
+theorem seminormalRep_neg_negEquiv
+    {hμ' : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent (((-q : Kˣ) : K) ^ 2) d ≠ 0}
+    (x : TypeAHeckeAlgebra K q μ.card) :
+    seminormalRep (-q) μ hμ' (negEquiv K q μ.card x) = seminormalRep q μ hμ x := by
+  have h : (seminormalRep (-q) μ hμ').comp (negEquiv K q μ.card).toAlgHom =
+      seminormalRep q μ hμ := hom_ext fun i ↦ by
+    ext ψ U
+    simp [seminormalRep_T]
+  exact AlgHom.congr_fun h x
+
 /-- **The seminormal form on a basis vector**, when the labels `i` and `i + 1` of `U` do not lie
 next to each other in a row or a column: `T_i` sends the vector of `U` to a combination of the
 vectors of `U` and of `U` with `i` and `i + 1` exchanged. -/
@@ -635,9 +672,9 @@ theorem seminormalRep_T_single_of_abs_ne_one (i : Fin (μ.card - 1)) (U : Standa
   by_cases hV' : V = U.swap i (by omega) h
   · subst hV'
     have h' : ¬|axialDistance (U.swap i (by omega) h).toTableau i (by omega)| = 1 := by
-      rwa [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg]
+      rwa [StandardYoungTableau.axialDistance_swap, abs_neg]
     rw [dite_eq_right h', StandardYoungTableau.swap_swap, Pi.single_eq_same, Pi.single_eq_of_ne hV,
-      Pi.single_eq_same, StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap]
+      Pi.single_eq_same, StandardYoungTableau.axialDistance_swap]
     ring
   rw [Pi.single_eq_of_ne hV, Pi.single_eq_of_ne hV']
   split_ifs with h'
@@ -669,8 +706,30 @@ theorem seminormalRep_T_single_of_abs_eq_one (i : Fin (μ.card - 1)) (U : Standa
     · ring
     · intro hVU
       subst hVU
-      rw [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg] at h
+      rw [StandardYoungTableau.axialDistance_swap, abs_neg] at h
       exact h' h
+
+/-- If the labels `i` and `i + 1` lie in the same row of a standard tableau `U`, then `T_i` acts
+on the vector of `U` in the seminormal representation by the eigenvalue `q`. -/
+theorem seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex (U : StandardYoungTableau μ)
+    {i : Fin (μ.card - 1)} (hi : i ∈ levelParabolicSet (rowIndex U.toTableau)) :
+    seminormalRep q μ hμ (T q i) (Pi.single U 1) = (q : K) • Pi.single U 1 := by
+  have h : axialDistance U.toTableau i (by omega) = 1 :=
+    (U.axialDistance_eq_one_iff i (by omega)).mpr (mem_levelParabolicSet_iff_mk.mp hi)
+  rw [seminormalRep_T_single_of_abs_eq_one _ _ (by rw [h, abs_one]), h, seminormalDiag_one,
+    Units.val_inv_eq_inv_val]
+  congr 1
+  field_simp
+
+/-- If the labels `i` and `i + 1` lie in the same column of a standard tableau `U`, then `T_i`
+acts on the vector of `U` in the seminormal representation by the eigenvalue `-q⁻¹`. -/
+theorem seminormalRep_T_single_of_mem_levelParabolicSet_colIndex (U : StandardYoungTableau μ)
+    {i : Fin (μ.card - 1)} (hi : i ∈ levelParabolicSet (colIndex U.toTableau)) :
+    seminormalRep q μ hμ (T q i) (Pi.single U 1) = (-(↑q⁻¹ : K)) • Pi.single U 1 := by
+  have h : axialDistance U.toTableau i (by omega) = -1 :=
+    (U.axialDistance_eq_neg_one_iff i (by omega)).mpr (mem_levelParabolicSet_iff_mk.mp hi)
+  rw [seminormalRep_T_single_of_abs_eq_one _ _ (by rw [h, abs_neg, abs_one]), h,
+    seminormalDiag_neg_one (pow_ne_zero 2 q.ne_zero), mul_neg_one]
 
 /-- The additive Jucys–Murphy elements act on extensions by zero of tableau functions by the
 content multiplications; the induction behind `seminormalRep_additiveJucysMurphy_apply`. -/

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.Category.TopCat.Monoidal
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
 
 /-!
 # Degree-zero singular cohomology as functions on path components
@@ -34,7 +35,8 @@ The unit of the cup product, the class `TopCat.singularCohomologyZeroOne` of the
 cocycle `1`, has the value `1` everywhere, and on a path-connected space every degree-zero class
 is its value at any point times the unit
 (`TauCeti.eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne`), so evaluation at a point
-gives a `k`-linear equivalence `H⁰(X; k) ≃ₗ[k] k` (`TauCeti.singularCohomologyZeroEvalEquiv`).
+gives a `k`-linear equivalence `H⁰(X; k) ≃ₗ[k] k` (`TauCeti.singularCohomologyZeroEvalEquiv`);
+in particular the unit spans `H⁰(X; k)` (`TauCeti.span_singularCohomologyZeroOne_eq_top`).
 Pulling back along the constant map at `x` gives the value at `x` times the unit
 (`TauCeti.singularCohomologyMap_const_eq_singularCohomologyZeroEval_smul`), which reduces
 multiplicativity of the values for the cup product
@@ -236,6 +238,13 @@ lemma eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne [PathConnecte
     rw [singularCohomologyZeroEval_eq_of_joined (PathConnectedSpace.joined x x₀), map_smul,
       singularCohomologyZeroEval_singularCohomologyZeroOne, smul_eq_mul, mul_one]
 
+/-- On a path-connected space the unit class `1` spans `H⁰(X; k)`. -/
+theorem span_singularCohomologyZeroOne_eq_top [PathConnectedSpace X] :
+    Submodule.span k {X.singularCohomologyZeroOne (k := k)} = ⊤ :=
+  Submodule.eq_top_iff'.2 fun u ↦ Submodule.mem_span_singleton.2
+    ⟨_, (eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne
+      (Classical.arbitrary X) u).symm⟩
+
 /-- On a path-connected space, evaluation at any point `x₀` identifies `H⁰(X; k)` with `k`,
 with inverse sending `c` to `c • 1`. -/
 def singularCohomologyZeroEvalEquiv [PathConnectedSpace X] (x₀ : X) :
@@ -347,13 +356,12 @@ theorem exists_singularCup_eq_one
   exact ⟨B () (), by simpa using h₁ () (), by simpa using h₂ () ()⟩
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- **The cup product with a unit of `H⁰(X; k)` is bijective**: if `c` has an inverse `c'` for the
-cup product, then `a ↦ a ⌣ c` is a bijection of `Hᵖ(X; M)` for every `k`-module `M`, with inverse
-`a ↦ a ⌣ c'`. -/
+/-- **The cup product with a unit of `H⁰(X; k)` is bijective**: if `c ⌣ c' = 1` in `H⁰(X; k)`
+(hence also `c' ⌣ c = 1`, by graded commutativity), then `a ↦ a ⌣ c` is a bijection of `Hᵖ(X; M)`
+for every `k`-module `M`, with inverse `a ↦ a ⌣ c'`. -/
 theorem bijective_singularCup_left_of_singularCup_eq_one
     {c c' : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) 0}
     (hcc' : X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl c c' = X.singularCohomologyZeroOne)
-    (hc'c : X.singularCup k (λ_ _).inv (λ_ _).hom 0 0 0 rfl c' c = X.singularCohomologyZeroOne)
     (M : ModuleCat.{w} k) (p : ℕ) :
     Function.Bijective fun a : X.singularCohomology (ModuleCat.of k k) k M p ↦
       X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c := by
@@ -373,7 +381,9 @@ theorem bijective_singularCup_left_of_singularCup_eq_one
       (by simp only [MonoidalCategory.whiskerLeft_id, Category.comp_id]; exact unitors_inv_equal)
       (by simp) rfl a
   exact Function.bijective_iff_has_inverse.2 ⟨fun a ↦ X.singularCup k
-    (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c', key c c' hcc', key c' c hc'c⟩
+    (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a c', key c c' hcc', key c' c (by
+      simpa [(X.singularCup_gradedComm_tensorUnit k (μ := (λ_ _).hom)
+        (by simp [unitors_inv_equal]) (p := 0) (q := 0) (n := 0) rfl c c')] using hcc')⟩
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **The cup product with a degree-zero class whose values are units is bijective**: for such a
@@ -385,8 +395,8 @@ theorem bijective_singularCup_left_of_forall_isUnit (M : ModuleCat.{w} k)
     (hu : ∀ x : X, IsUnit (singularCohomologyZeroEval x u)) (p : ℕ) :
     Function.Bijective fun a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k M p ↦
       X.singularCup k (λ_ (𝟙_ (ModuleCat.{w} k))).inv (ρ_ M).hom p 0 p rfl a u := by
-  obtain ⟨v, h₁, h₂⟩ := exists_singularCup_eq_one u hu
-  exact bijective_singularCup_left_of_singularCup_eq_one h₁ h₂ M p
+  obtain ⟨v, h₁, -⟩ := exists_singularCup_eq_one u hu
+  exact bijective_singularCup_left_of_singularCup_eq_one h₁ M p
 
 end Invertibility
 

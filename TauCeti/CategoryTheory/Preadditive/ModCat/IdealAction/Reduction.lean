@@ -15,7 +15,8 @@ import TauCeti.CategoryTheory.Subobject.Limits
 # Reduction of modules modulo a morphism ideal
 
 Restriction along `C ⥤ C ⧸ I` identifies modules over the quotient with modules on which
-the two-sided ideal `I` acts by zero. Its left adjoint reduces each module `F` modulo the
+the two-sided ideal `I` acts by zero, and identifies the submodules of a module over the quotient
+with those of its restriction. Its left adjoint reduces each module `F` modulo the
 submodule `I · F`. For the Jacobson radical, this is the reduction used in Simson's
 *On pure global dimension of locally finitely presented Grothendieck categories*,
 Fund. Math. 96 (1977), §1, p. 93 and proof of Theorem 5.4, (7) ⇒ (8), applied to the opposite
@@ -66,6 +67,44 @@ theorem smul_restrictModCat_obj (G : ModCat.{w} I.Quotient) :
     I.quotientFunctor_map_eq_zero_iff.2 (by simpa using hf)
   rw [restrictModCat, additiveWhiskeringLeft_obj_obj, Functor.comp_map, Functor.op_map]
   simp [h]
+
+/-- Restriction along `C ⥤ C ⧸ I` identifies the submodules of a module `G` over `C ⧸ I` with
+those of its restriction to `C`. The quotient functor is the identity on objects and full, so a
+family of subgroups of the values of `G` is stable under the morphisms of `C` exactly when it is
+stable under those of `C ⧸ I`. -/
+noncomputable def submoduleRestrictModCatOrderIso (G : ModCat.{w} I.Quotient) :
+    ModCat.Submodule (I.restrictModCat.obj G) ≃o ModCat.Submodule G where
+  -- By definition (`additiveWhiskeringLeft_obj_obj`), `I.restrictModCat.obj G` is
+  -- `I.quotientFunctor.op ⋙ G.obj`, so its value at `X` is `G.obj.obj (op ⟨X.unop⟩)` and its map
+  -- on `f` is `G.obj.map (I.quotientFunctor.map f.unop).op`. Both `map_mem` fields use this
+  -- definitional unfolding, and objects of `I.Quotient` are a one-field structure wrapper
+  -- around those of `C`, which makes `left_inv` and `right_inv` hold by `rfl`.
+  toFun S :=
+    { carrier Y := S.carrier (Opposite.op Y.unop.as)
+      map_mem {Y Y'} f x hx := by
+        obtain ⟨g, hg⟩ := I.quotientFunctor.map_surjective f.unop
+        have hf : f = (I.quotientFunctor.map g).op := by rw [hg, Quiver.Hom.op_unop]
+        subst hf
+        exact S.map_mem g.op hx }
+  invFun T :=
+    { carrier X := T.carrier (Opposite.op (I.quotientFunctor.obj X.unop))
+      map_mem f _ hx := T.map_mem (I.quotientFunctor.map f.unop).op hx }
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_rel_iff' {S T} := ⟨fun h X ↦ h (Opposite.op (I.quotientFunctor.obj X.unop)), fun h Y ↦ h _⟩
+
+@[simp]
+theorem carrier_submoduleRestrictModCatOrderIso_apply (G : ModCat.{w} I.Quotient)
+    (S : ModCat.Submodule (I.restrictModCat.obj G)) (Y : I.Quotientᵒᵖ) :
+    (I.submoduleRestrictModCatOrderIso G S).carrier Y = S.carrier (Opposite.op Y.unop.as) :=
+  (rfl)
+
+@[simp]
+theorem carrier_submoduleRestrictModCatOrderIso_symm_apply (G : ModCat.{w} I.Quotient)
+    (T : ModCat.Submodule G) (X : Cᵒᵖ) :
+    ((I.submoduleRestrictModCatOrderIso G).symm T).carrier X =
+      T.carrier (Opposite.op (I.quotientFunctor.obj X.unop)) :=
+  (rfl)
 
 private theorem op_le_kerIdeal_of_smul_eq_bot {F : ModCat.{w} C}
     (hF : I.toLeftMorphismIdeal.smul F = ⊥) : I.op ≤ F.obj.kerIdeal := by

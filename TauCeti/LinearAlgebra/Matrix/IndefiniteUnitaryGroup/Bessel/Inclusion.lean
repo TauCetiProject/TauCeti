@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.SemidirectProduct.Graph
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 
 /-!
@@ -33,6 +35,10 @@ the split basis.
   `TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BesselInclusion`.
 * When `N` is not a zero divisor, the group `H = H_{ϱ+1}` of elements fixing `e_a`, `e*_a` and
   `z` is exactly `ι(U(κ))` (`TauCeti.range_splitInclusion`).
+* `ι(U(κ))` normalises the unipotent Bessel group `U`
+  (`TauCeti.splitInclusion_mem_normalizer_besselU`), so `U(κ)` acts on `U` by conjugation through
+  `ι` (`Subgroup.semidirectGraphAction`), and left multiplication by `ι(h)` intertwines the action
+  of `U` on `G` with this conjugation (`TauCeti.splitInclusion_mul_smul`).
 * The unipotent Bessel group `U` meets `ι(U(κ))` only in `1`
   (`TauCeti.splitInclusion_mem_besselU_iff`, `TauCeti.disjoint_besselU_range_splitInclusion`),
   hence so does `U⁰ ⊆ U` (`TauCeti.disjoint_besselU0_range_splitInclusion`).
@@ -134,17 +140,6 @@ variable {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
   (hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N))
 include hG
 
-/-- If an isometry fixes `e*_a`, its row at `e_a` is that of the identity. -/
-private theorem row_inl_of_col_eStar {a : Fin ϱ}
-    (ha : ∀ i, G i (.inr (.inr a)) =
-      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i (.inr (.inr a)))
-    (j : BesselIndex ϱ κ) :
-    G (.inl a) j = (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl a) j := by
-  have := congrFun₂ hG (.inr (.inr a)) j
-  rcases j with b | (k | ⟨⟩) | b <;>
-    simpa [Matrix.mul_apply, Fintype.sum_sum_type, ha, Matrix.one_apply, apply_ite star,
-      eq_comm] using this
-
 /-- If the rows of an isometry at the `e*_a` and at `z` are those of the identity, its block on
 the `x_i` is unitary. -/
 private theorem conjTranspose_mul_xBlock
@@ -185,8 +180,6 @@ theorem range_splitInclusion (hN : IsLeftRegular N) :
   set G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R :=
     ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) with hGdef
   have hfix := (mem_floorFixingSubgroup ϱ (middleGram N)).1 hg
-  have hG : star G * splitGram ϱ (middleGram N) * G = splitGram ϱ (middleGram N) :=
-    mem_unitaryGroupOf_iff.1 g.property
   have he a i := hfix i (.inl a) (by simp)
   have hes' a i := hfix i (.inr (.inr a)) (by simp)
   have hz' i := hfix i (BesselIndex.z ϱ κ) (by simp)
@@ -195,7 +188,8 @@ theorem range_splitInclusion (hN : IsLeftRegular N) :
     (mem_frameFixingSubgroup ϱ _).2 fun i _ ⟨b, hb⟩ ↦ hfix i _ (by
       subst hb; induction b using Fin.lastCases <;> simp)
   have hes a j : G (.inr (.inr a)) j = _ := apply_eStar_of_mem_frameFixingSubgroup hframe a j
-  have hinl := fun a ↦ row_inl_of_col_eStar hG (hes' a)
+  have hinl (a : Fin ϱ) (j : BesselIndex ϱ κ) : G (.inl a) j = _ :=
+    apply_inl_row_of_mem_floorFixingSubgroup hg (by omega) j
   have hz j : G (BesselIndex.z ϱ κ) j = _ := apply_z_row_of_mem_frameFixingSubgroup hN hframe j
   refine ⟨⟨_, xBlock_mem_unitaryGroup_of_mem_frameFixingSubgroup hN hframe⟩, ?_⟩
   -- `simp` writes the index `z` as `inr (inl (inr ()))`, so unfold the abbreviation.
@@ -278,6 +272,23 @@ theorem coe_splitInclusion_mem_unitaryGroup (h : unitaryGroup κ R) :
     ((splitInclusion ϱ N h : GL (BesselIndex ϱ κ) R) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) ∈ unitaryGroup (BesselIndex ϱ κ) R :=
   (UnitaryGroup.sum (1, UnitaryGroup.sum (UnitaryGroup.sum (h, 1), 1))).property
+
+/-- The embedding `ι` of `U(κ)` normalises the unipotent Bessel group `U`, since its image lies in
+the Bessel subgroup `S`. -/
+theorem splitInclusion_mem_normalizer_besselU (h : unitaryGroup κ R) :
+    splitInclusion ϱ N h ∈
+      Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) :
+        Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))) :=
+  besselS_le_normalizer_besselU (besselH_le_besselS (splitInclusion_mem_floorFixingSubgroup N h))
+
+/-- Left multiplication by `ι(h)` intertwines the action of `U` on `G` with its conjugate by
+`ι(h)`: `ι(h) (n y) = (ι(h) n ι(h)⁻¹) (ι(h) y)`. -/
+theorem splitInclusion_mul_smul (h : unitaryGroup κ R) (n : besselU ϱ (middleGram (κ := κ) N))
+    (y : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :
+    splitInclusion ϱ N h * (n • y) =
+      (besselU ϱ (middleGram N)).semidirectGraphAction (splitInclusion ϱ N)
+        splitInclusion_mem_normalizer_besselU h n • (splitInclusion ϱ N h * y) := by
+  simp [Subgroup.smul_def, mul_assoc]
 
 section FrameBlock
 

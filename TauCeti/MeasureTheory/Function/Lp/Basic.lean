@@ -46,6 +46,15 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
 * `MeasureTheory.Lp.coeFn_add_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_sub_ae_eq_of_ae_eq`,
   `MeasureTheory.Lp.coeFn_neg_ae_eq_of_ae_eq`, `MeasureTheory.Lp.coeFn_smul_ae_eq_of_ae_eq`: if
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
+* `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
+  `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
+* `MeasureTheory.Lp.eLpNorm_smul_add_smul_coeFn`: the `Lᵖ` seminorm of
+  `fun x ↦ a • u x + b • v x` is the extended norm of `a • u + b • v`.
+* `MeasureTheory.Lp.eNorm_sum_smul_eq_eLpNorm`, `MeasureTheory.Lp.norm_sum_smul_eq_toReal_eLpNorm`:
+  the norm of `∑ i ∈ s, c i • g i` in `Lᵖ` is the `Lᵖ` seminorm of the pointwise linear
+  combination.
+* `MeasureTheory.Lp.aestronglyMeasurable_sqrt_sum_sq`: the square function
+  `(∑ i, ‖φ i‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost everywhere strongly measurable.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
   exactly when `⇑u` and `⇑v` agree almost everywhere on `s`.
 * `ContinuousLinearMap.compLp_comp_linear`, `ContinuousLinearMap.compLp_comp_toSpanSingleton`:
@@ -53,17 +62,32 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   exponent.
 * `ContinuousLinearMap.compLpL_toSpanSingleton`: a scalar functional after rank-one
   reconstruction is scalar multiplication.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_smul_const`: the `Lᵖ` seminorm of `t ↦ f t • x` is
+  `eLpNorm f p μ * ‖x‖ₑ`.
+* `MeasureTheory.Lp.eLpNorm_toSpanSingleton_compLp`, `MeasureTheory.Lp.norm_toSpanSingleton_compLp`:
+  the seminorms and the norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`.
 * `ContinuousLinearMap.compLpL_apply`: the bundled composition applied to `f` is `L.compLp f`.
 * `ContinuousLinearMap.zero_compLp`: composing an `Lp` class with the zero map gives zero.
+* `ContinuousLinearMap.compLp_zero`, `ContinuousLinearMap.compLp_add`,
+  `ContinuousLinearMap.compLp_smul`: composition with a continuous semilinear map is semilinear
+  on `Lp` classes.
 * `ContinuousLinearMap.compLp_compLp`, `ContinuousLinearMap.compLpL_comp_compLpL`,
   `ContinuousLinearMap.compLpL_compLpL`: composition laws for `compLp` and `compLpL`.
 * `ContinuousLinearMap.compLpL_comp_compLpL_eq`: two composites of `compLpL` operators agree when
   the composites of the underlying maps do.
 * `ContinuousLinearMap.id_compLp`, `ContinuousLinearMap.id_compLpL`: identity laws for `compLp` and
   `compLpL`.
+* `TauCeti.coeFn_sum_compLp`: a finite sum `∑ᵢ Mᵢ ∘ W` of postcompositions with continuous
+  semilinear maps is represented by the pointwise sum `x ↦ ∑ᵢ Mᵢ (W x)`.
+* `TauCeti.enorm_compLp_apply_le`: the column `x ↦ D x e` of an `Lᵖ` field `D` of continuous
+  linear maps, along a vector `e` of norm at most one, has `Lᵖ` norm at most that of `D`.
 * `LinearIsometry.toContinuousLinearMap_compLpₗᵢ`: postcomposition of `Lp` classes by a
   semilinear isometry (`LinearIsometry.compLpₗᵢ`) underlies `ContinuousLinearMap.compLpL`.
+* `LinearIsometry.toContinuousLinearMap_compLp`: postcomposition with a semilinear isometry `L`,
+  regarded as a continuous semilinear map, is `L.compLpₗᵢ p μ`.
 * `MeasureTheory.Lp.instUniqueZero`: `Unique (Lp E p (0 : Measure α))`.
+* `TauCeti.subsingleton_Lp_restrict_of_measure_eq_zero`: `Lᵖ` on a null set, such as `∅`, is the
+  zero space.
 * `TauCeti.nontrivial_Lp_iff`, `TauCeti.subsingleton_Lp_iff`: for `0 < p < ∞`, `Lp E p μ` is
   nonzero exactly when `E` is nonzero and some measurable set has finite positive measure.
 * `MeasureTheory.MemLp.ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top`: for `0 < p < ∞`,
@@ -136,6 +160,45 @@ theorem coeFn_smul_ae_eq_of_ae_eq [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSM
     (hu : ⇑u =ᵐ[μ] g) : ⇑(c • u) =ᵐ[μ] c • g :=
   (coeFn_smul c u).trans (hu.const_smul c)
 
+/-- The `Lᵖ` seminorm of the pointwise combination `fun x ↦ a • u x + b • v x` is the extended
+norm of `a • u + b • v` in `Lᵖ`. -/
+theorem eLpNorm_smul_add_smul_coeFn [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (a b : 𝕜)
+    (u v : Lp E p μ) : eLpNorm (fun x ↦ a • u x + b • v x) p μ = ‖a • u + b • v‖ₑ := by
+  rw [eNorm_def]
+  exact eLpNorm_congr_ae (coeFn_add_ae_eq_of_ae_eq (coeFn_smul _ _) (coeFn_smul _ _)).symm
+
+/-- A finite linear combination `∑ i ∈ s, c i • (hf i).toLp (f i)` of `Lp` classes is almost
+everywhere the pointwise linear combination `fun x ↦ ∑ i ∈ s, c i • f i x`. -/
+theorem coeFn_finsetSum_smul_toLp [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {ι : Type*}
+    {s : Finset ι} {f : ι → α → E} (hf : ∀ i, MemLp (f i) p μ) (c : ι → 𝕜) :
+    ⇑(∑ i ∈ s, c i • (hf i).toLp (f i)) =ᵐ[μ] fun x ↦ ∑ i ∈ s, c i • f i x :=
+  (coeFn_finsetSum s _).trans <|
+    (eventuallyEq_sum fun i _ ↦ coeFn_smul_ae_eq_of_ae_eq (c i) (hf i).coeFn_toLp).trans
+      (.of_forall fun x ↦ by simp [Finset.sum_apply])
+
+/-- The extended norm of a finite linear combination of elements of `Lᵖ` is the `Lᵖ` seminorm of
+the pointwise linear combination of their representatives. -/
+theorem eNorm_sum_smul_eq_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ι : Type*} (g : ι → Lp E p μ) (s : Finset ι) (c : ι → 𝕜) :
+    ‖∑ i ∈ s, c i • g i‖ₑ = eLpNorm (fun x ↦ ∑ i ∈ s, c i • g i x) p μ := by
+  rw [eNorm_def, eLpNorm_congr_ae ((coeFn_finsetSum _ _).trans
+    (eventuallyEq_sum fun i _ ↦ coeFn_smul _ _))]
+  simp only [Finset.sum_fn, Pi.smul_apply]
+
+/-- The norm of a finite linear combination of elements of `Lᵖ` is the `Lᵖ` seminorm of the
+pointwise linear combination of their representatives. -/
+theorem norm_sum_smul_eq_toReal_eLpNorm [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {ι : Type*} (g : ι → Lp E p μ) (s : Finset ι) (c : ι → 𝕜) :
+    ‖∑ i ∈ s, c i • g i‖ = (eLpNorm (fun x ↦ ∑ i ∈ s, c i • g i x) p μ).toReal := by
+  rw [norm_def, ← eNorm_def, eNorm_sum_smul_eq_eLpNorm]
+
+/-- The square function `s ↦ (∑ i, ‖φ i s‖ ^ 2)^{1/2}` of a finite family in `Lᵖ` is almost
+everywhere strongly measurable. -/
+theorem aestronglyMeasurable_sqrt_sum_sq {ι : Type*} [Fintype ι] (φ : ι → Lp E p μ) :
+    AEStronglyMeasurable (fun s ↦ √(∑ i, ‖φ i s‖ ^ 2)) μ :=
+  Real.continuous_sqrt.comp_aestronglyMeasurable
+    (Finset.aestronglyMeasurable_fun_sum _ fun _ _ ↦ (Lp.aestronglyMeasurable _).norm.pow 2)
+
 end MeasureTheory.Lp
 
 namespace ContinuousLinearMap
@@ -160,6 +223,37 @@ theorem zero_compLp (f : Lp E p μ) : (0 : E →SL[σ] F).compLp f = 0 := by
   ext1
   filter_upwards [(0 : E →SL[σ] F).coeFn_compLp f, Lp.coeFn_zero F p μ] with x hx h0
   rw [hx, h0, zero_apply, Pi.zero_apply]
+
+/-- Composing the zero `Lp` class with a continuous semilinear map gives zero. -/
+@[simp]
+theorem compLp_zero (L : E →SL[σ] F) : L.compLp (0 : Lp E p μ) = 0 :=
+  map_zero (L.compLpₗ p μ)
+
+/-- Composition with a continuous semilinear map is additive on `Lp` classes. -/
+@[simp]
+theorem compLp_add (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f + g) = L.compLp f + L.compLp g :=
+  map_add (L.compLpₗ p μ) f g
+
+/-- Composition with a continuous semilinear map commutes with subtraction of `Lp` classes. -/
+@[simp]
+theorem compLp_sub (L : E →SL[σ] F) (f g : Lp E p μ) :
+    L.compLp (f - g) = L.compLp f - L.compLp g :=
+  map_sub (L.compLpₗ p μ) f g
+
+/-- Composition with a `σ`-semilinear map sends `c • f` to `σ c • L.compLp f`. -/
+@[simp]
+theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :
+    L.compLp (c • f) = σ c • L.compLp f :=
+  map_smulₛₗ (L.compLpₗ p μ) c f
+
+/-- Composition with an injective continuous semilinear map is injective on `Lp` classes. -/
+theorem compLp_injective (L : E →SL[σ] F) (hL : Function.Injective L) :
+    Function.Injective (L.compLp : Lp E p μ → Lp F p μ) := fun f g h => by
+  have hfg : ⇑(L.compLp f) =ᵐ[μ] ⇑(L.compLp g) := by rw [h]
+  refine Lp.ext ?_
+  filter_upwards [L.coeFn_compLp f, L.coeFn_compLp g, hfg] with a hf hg ha
+  exact hL (hf.symm.trans (ha.trans hg))
 
 end Apply
 
@@ -229,6 +323,37 @@ end Id
 
 end ContinuousLinearMap
 
+namespace TauCeti
+
+open MeasureTheory ContinuousLinearMap
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ≥0∞}
+
+/-- A finite sum of postcompositions is the pointwise sum. -/
+theorem coeFn_sum_compLp {ι 𝕜 𝕜' G H : Type*} [Fintype ι] [NontriviallyNormedField 𝕜]
+    [NontriviallyNormedField 𝕜'] {σ : 𝕜 →+* 𝕜'} [RingHomIsometric σ] [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜' H] (M : ι → G →SL[σ] H)
+    (W : Lp G p μ) :
+    ⇑(∑ i, (M i).compLp W : Lp H p μ) =ᵐ[μ] fun x ↦ ∑ i, M i (W x) := by
+  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ (M i).compLp W,
+    ae_all_iff.2 fun i ↦ (M i).coeFn_compLp W] with x h₁ h₂
+  rw [h₁, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ h₂ i
+
+/-- The column `x ↦ D x e` of an `Lᵖ` field of continuous linear maps along a vector of norm at
+most one has at most the norm of the field. -/
+theorem enorm_compLp_apply_le {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
+    [Fact (1 ≤ p)] {e : V} (he : ‖e‖ ≤ 1) (D : Lp (V →L[𝕜] W) p μ) :
+    ‖(apply 𝕜 W e).compLp D‖ₑ ≤ ‖D‖ₑ := by
+  rw [← ofReal_norm, ← ofReal_norm]
+  refine ENNReal.ofReal_le_ofReal ((norm_compLp_le _ D).trans
+    (mul_le_of_le_one_left (norm_nonneg _) (opNorm_le_bound _ zero_le_one fun T ↦ ?_)))
+  rw [apply_apply, one_mul]
+  exact (T.le_opNorm e).trans (mul_le_of_le_one_right (norm_nonneg _) he)
+
+end TauCeti
+
 namespace ContinuousLinearMap
 
 open MeasureTheory
@@ -278,6 +403,34 @@ theorem compLp_comp_toSpanSingleton (ℓ : F →L[𝕜] 𝕜) (v : F) (u : Lp �
 
 end ContinuousLinearMap
 
+namespace MeasureTheory
+
+variable {α 𝕜 E : Type*} [MeasurableSpace α] [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {μ : Measure α}
+
+/-- The `Lᵖ` seminorm of `t ↦ f t • x`, for an almost everywhere strongly measurable scalar
+function `f` and a fixed vector `x`, is the `Lᵖ` seminorm of `f` times `‖x‖`. -/
+theorem AEStronglyMeasurable.eLpNorm_smul_const {f : α → 𝕜} (hf : AEStronglyMeasurable f μ)
+    (x : E) (p : ℝ≥0∞) : eLpNorm (fun t ↦ f t • x) p μ = eLpNorm f p μ * ‖x‖ₑ := by
+  rw [eLpNorm_congr_norm_ae (g := ‖x‖ • fun t ↦ ‖f t‖) (hf.smul_const x)
+      (hf.norm.const_smul ‖x‖) (.of_forall fun t ↦ by simp [norm_smul, mul_comm]),
+    eLpNorm_const_smul, eLpNorm_norm f hf, eNorm_norm, mul_comm]
+
+/-- The `L^q` seminorm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`, is the `L^q`
+seminorm of `φ` times `‖x‖`, at every exponent `q`. -/
+theorem Lp.eLpNorm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x : E) (q : ℝ≥0∞) :
+    eLpNorm ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ) q μ = eLpNorm φ q μ * ‖x‖ₑ := by
+  rw [eLpNorm_congr_ae ((ContinuousLinearMap.toSpanSingleton 𝕜 x).coeFn_compLp φ)]
+  exact (Lp.aestronglyMeasurable φ).eLpNorm_smul_const x q
+
+/-- The `Lᵖ` norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`, is `‖φ‖ ‖x‖`. -/
+@[simp]
+theorem Lp.norm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x : E) :
+    ‖(ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ‖ = ‖φ‖ * ‖x‖ := by
+  simp [Lp.norm_def, Lp.eLpNorm_toSpanSingleton_compLp, ENNReal.toReal_mul]
+
+end MeasureTheory
+
 noncomputable section
 
 namespace LinearIsometry
@@ -297,6 +450,15 @@ theorem toContinuousLinearMap_compLpₗᵢ (p : ℝ≥0∞) [Fact (1 ≤ p)] (μ
   filter_upwards [L.coeFn_compLpₗᵢ (p := p) (μ := μ) f,
     L.toContinuousLinearMap.coeFn_compLpL (p := p) (μ := μ) f] with x h₁ h₂
   rw [coe_toContinuousLinearMap, h₁, h₂, coe_toContinuousLinearMap]
+
+/-- Postcomposition with a linear isometry `L`, regarded as a continuous linear map, is the
+isometry `L.compLpₗᵢ p μ`. -/
+@[simp]
+theorem toContinuousLinearMap_compLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : MeasureTheory.Measure α}
+    (L : E →ₛₗᵢ[σ] F) (f : MeasureTheory.Lp E p μ) :
+    L.toContinuousLinearMap.compLp f = L.compLpₗᵢ p μ f :=
+  MeasureTheory.Lp.ext (Filter.EventuallyEq.trans (L.toContinuousLinearMap.coeFn_compLp f)
+    (L.coeFn_compLpₗᵢ f).symm)
 
 end LinearIsometry
 
@@ -345,6 +507,12 @@ theorem subsingleton_Lp_iff (hp0 : p ≠ 0) (hp : p ≠ ∞) :
   push Not
   rw [imp_iff_not_or, not_nontrivial_iff_subsingleton]
   exact or_congr_right (forall₂_congr fun _ _ ↦ not_imp_comm)
+
+/-- `Lᵖ(μ.restrict s)` is the zero space when `s` is `μ`-null, for instance when `s = ∅`: the
+restricted measure is `0` (`MeasureTheory.Lp.instUniqueZero`). -/
+theorem subsingleton_Lp_restrict_of_measure_eq_zero {s : Set α} (hs : μ s = 0) :
+    Subsingleton (Lp E p (μ.restrict s)) :=
+  Measure.restrict_eq_zero.2 hs ▸ inferInstance
 
 end TauCeti
 

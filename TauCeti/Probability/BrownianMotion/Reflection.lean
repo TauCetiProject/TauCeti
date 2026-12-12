@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.BrownianMotion.Version
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Grid
@@ -29,6 +30,8 @@ equivalence, and level-hitting distributions on native `ProbabilityTheory.IsBrow
 * `ProbabilityTheory.IsBrownianReal.measure_exists_le_ge` and `measure_exists_le_gt`:
   `P {ω | ∃ s ≤ t, a ≤ B s ω} = 2 * P {ω | a ≤ B t ω}` for `a > 0` and strict exceedance for
   `a ≥ 0`, together with their real-valued and negative-level counterparts.
+* `ProbabilityTheory.IsBrownianReal.measure_exists_le_ge_le_ofReal_exp`: the Gaussian bound
+  `exp (-a² / (2 t))` on the probability that the running maximum up to `t` reaches `a > 0`.
 * `ProbabilityTheory.IsBrownianReal.hittingAfter_Ioi_zero_ae_eq_zero` and
   `hittingAfter_Iio_zero_ae_eq_zero`: immediate positive and negative crossings after `0`.
 * `ProbabilityTheory.IsBrownianReal.hasLaw_iSup_Iic_map_abs` and `hasLaw_iSup_Iic`: the running
@@ -301,6 +304,24 @@ theorem measure_exists_le_ge (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ} (
   exact (measure_congr (hWB.symm.ae_eq.preimage {f | ∃ s ≤ t, a ≤ f s})).trans <|
     (measure_exists_le_ge_of_continuous hW.toIsPreBrownianReal hWm hWc hW0 t ha).trans
       (congrArg (2 * ·) (measure_congr ((hWB.symm.ae_eq_eval t).preimage (Ici a))).symm)
+
+/-- **Gaussian maximal tail bound.** The running maximum of a standard real Brownian motion up to
+time `t` reaches a positive level `a` with probability at most `exp (-a² / (2 t))`. -/
+theorem measure_exists_le_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ}
+    (ha : 0 < a) : P {ω | ∃ s ≤ t, a ≤ B s ω} ≤ ENNReal.ofReal (exp (-a ^ 2 / (2 * t))) := by
+  rw [hB.measure_exists_le_ge t ha, (hB.hasLaw_eval t).measure_eq (p := (a ≤ ·)) measurableSet_Ici]
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [gaussianReal_zero_var, not_le.2 ha]
+  have hr : 0 ≤ a / √(t : ℝ) := by positivity
+  have hreal : (gaussianReal 0 t).real {x | a ≤ x} = 1 - cdf (gaussianReal 0 1) (a / √(t : ℝ)) := by
+    rw [Ici_def, TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf 0 ht, sub_zero]
+  have hexp : exp (-(a / √(t : ℝ)) ^ 2 / 2) = exp (-a ^ 2 / (2 * t)) := by
+    rw [div_pow, sq_sqrt t.coe_nonneg]
+    ring_nf
+  rw [← ofReal_measureReal (measure_ne_top _ _), hreal, ← ENNReal.ofReal_ofNat 2,
+    ← ENNReal.ofReal_mul zero_le_two]
+  refine ENNReal.ofReal_le_ofReal ?_
+  linarith [TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two hr]
 
 /-- Real-valued form of the Brownian reflection principle for `a > 0`. -/
 theorem measureReal_exists_le_ge (hB : IsBrownianReal B P) (t : ℝ≥0) {a : ℝ} (ha : 0 < a) :

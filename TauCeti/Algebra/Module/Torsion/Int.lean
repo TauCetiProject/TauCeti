@@ -37,6 +37,8 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
 * `TauCeti.finite_quotSMulTop_int`: `M ⧸ nM` is finite for `n ≠ 0` and `M` finitely generated.
 * `TauCeti.instModuleZModTwoQuotSMulTop`: `M ⧸ 2M` is a vector space over `ZMod 2`.
 * `TauCeti.finrank_zmod_quotSMulTop_two`: its dimension is the rank of a finite free `M`.
+* `TauCeti.mem_torsion_int_iff`: the torsion submodule of an abelian group over `ℤ` consists of
+  the elements of finite additive order.
 * `AddEquiv.isTorsion'_iff`: for a submonoid `S` of `ℤ`, being `S`-torsion is invariant under
   additive equivalences.
 * `AddMonoidHom.map_mem_torsion'`: an additive homomorphism maps `S`-torsion elements to
@@ -118,12 +120,17 @@ theorem finrank_zmod_quotSMulTop_two [Module.Free ℤ M] [Module.Finite ℤ M] :
   rw [h2, Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod] at h
   exact Nat.pow_right_injective le_rfl h
 
+/-- An element of an abelian group lies in its torsion submodule over `ℤ` exactly when it has
+finite additive order. -/
+theorem mem_torsion_int_iff {A : Type*} [AddCommGroup A] {x : A} :
+    x ∈ Submodule.torsion ℤ A ↔ IsOfFinAddOrder x := by
+  rw [← Submodule.mem_toAddSubgroup, Submodule.torsion_int, AddCommGroup.mem_torsion]
+
 /-- An element of a commutative group `G` lies in the torsion submodule of the `ℤ`-module
 `Additive G` exactly when it lies in the torsion subgroup of `G`. -/
 theorem ofMul_mem_torsion_int_iff {G : Type*} [CommGroup G] {x : G} :
     Additive.ofMul x ∈ Submodule.torsion ℤ (Additive G) ↔ x ∈ CommGroup.torsion G := by
-  rw [← Submodule.mem_toAddSubgroup, Submodule.torsion_int, AddCommGroup.mem_torsion,
-    isOfFinAddOrder_ofMul_iff, CommGroup.mem_torsion]
+  rw [mem_torsion_int_iff, isOfFinAddOrder_ofMul_iff, CommGroup.mem_torsion]
 
 /-- A family `ε` in a commutative group `G` generates `G` together with the torsion subgroup
 exactly when its classes span the `ℤ`-module `Additive G` modulo its torsion submodule. -/
@@ -261,10 +268,29 @@ theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :
 theorem le_torsionPoints (L : Submodule ℤ V) : L ≤ L.torsionPoints :=
   fun _ ha ↦ ⟨1, one_ne_zero, by simpa using ha⟩
 
-/-- An element of `L` lies in `L.torsionPoints`. -/
-theorem mem_torsionPoints_of_mem {L : Submodule ℤ V} {a : V} (ha : a ∈ L) :
-    a ∈ L.torsionPoints :=
-  L.le_torsionPoints ha
+/-- A `ℤ`-linear map that maps `L` into itself maps the torsion points modulo `L` into
+themselves. -/
+theorem torsionPoints_le_comap {L : Submodule ℤ V} {f : V →ₗ[ℤ] V} (hf : L ≤ L.comap f) :
+    L.torsionPoints ≤ L.torsionPoints.comap f := fun _ ⟨n, hn, ha⟩ ↦
+  ⟨n, hn, by simpa only [Submodule.mem_comap, map_nsmul] using hf ha⟩
+
+/-- `torsionPoints` is monotone in the lattice. -/
+theorem torsionPoints_mono {L L₀ : Submodule ℤ V} (h : L ≤ L₀) :
+    L.torsionPoints ≤ L₀.torsionPoints :=
+  fun _ hx ↦ let ⟨m, hm, hmx⟩ := mem_torsionPoints_iff.mp hx
+    mem_torsionPoints_iff.mpr ⟨m, hm, h hmx⟩
+
+/-- If a nonzero `N` maps every element of `S` into `L`, then `S` consists of `L`-torsion points. -/
+theorem le_torsionPoints_of_nsmul_mem {L S : Submodule ℤ V} {N : ℕ} (hN : N ≠ 0)
+    (h : ∀ a ∈ S, N • a ∈ L) : S ≤ L.torsionPoints :=
+  fun a ha ↦ mem_torsionPoints_iff.mpr ⟨N, hN, h a ha⟩
+
+/-- Commensurable lattices (`L ≤ L₀` with `N • L₀ ≤ L` for some `N ≠ 0`) have the same torsion
+points. -/
+theorem torsionPoints_eq_of_le_of_nsmul_mem {L L₀ : Submodule ℤ V} (h_le : L ≤ L₀) {N : ℕ}
+    (hN : N ≠ 0) (hN_le : ∀ x ∈ L₀, N • x ∈ L) : L.torsionPoints = L₀.torsionPoints :=
+  (torsionPoints_mono h_le).antisymm fun _ hx ↦ let ⟨m, hm, hmx⟩ := mem_torsionPoints_iff.mp hx
+    mem_torsionPoints_iff.mpr ⟨N * m, mul_ne_zero hN hm, by rw [mul_smul]; exact hN_le _ hmx⟩
 
 /-- For a finitely generated subgroup `L` of a torsion-free abelian group `V` and `n ≠ 0`, the
 `n`-torsion submodule of `V ⧸ L` is finite: the connecting homomorphism embeds it into `L ⧸ nL`. -/

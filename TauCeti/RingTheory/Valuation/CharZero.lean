@@ -83,8 +83,7 @@ theorem exists_prime_natCast_mem_nonunits [Algebra.IsAlgebraic ℚ L] {A : Valua
     obtain ⟨y, hy0, hy⟩ :=
       IsAlgebraic.exists_integral_multiple (Algebra.IsAlgebraic.isAlgebraic (R := ℤ) x)
     -- `y • x` is integral over `ℤ`, so it lies in `A`, and `y` is a unit of `A`
-    have hyA : y • x ∈ A :=
-      Subring.isIntegrallyClosed_iff.mp inferInstance (hy.tower_top (A := A))
+    have hyA : y • x ∈ A := A.mem_of_isIntegral_int hy
     have hy1 : A.valuation (algebraMap ℤ L y) = 1 := by
       refine le_antisymm (valuation_intCast_le_one A y) (not_lt.mp fun hlt ↦ hy0 ?_)
       have : y ∈ intCenter A := Valuation.mem_centerIdeal.mpr hlt
@@ -107,12 +106,7 @@ private theorem comap_eq_of_intCenter_eq {A A' : ValuationSubring L}
     (h : intCenter A = intCenter A') :
     A.comap (algebraMap ℚ L) = A'.comap (algebraMap ℚ L) := by
   have hc (B : ValuationSubring L) : (B.comap (algebraMap ℚ L)).IsCenteredAt (intCenter B) :=
-    ⟨fun n ↦ by
-      rw [mem_comap, ← IsScalarTower.algebraMap_apply]
-      exact (B.valuation_le_one_iff _).mp (valuation_intCast_le_one B n),
-    fun n ↦ by
-      rw [mem_nonunits_comap, ← IsScalarTower.algebraMap_apply, Valuation.mem_centerIdeal,
-        mem_nonunits_iff]⟩
+    (B.isCenteredAt_centerIdeal (valuation_intCast_le_one B)).comap
   have := isPrime_intCenter A
   exact (hc A).eq (h ▸ hc A')
 

@@ -71,11 +71,10 @@ theorem exists_final_eq_of_isPreconnected
   · rintro a b c - - - ⟨Φ, K, hK, hKW, hab, hΦK⟩ ⟨Ψ, L, hL, hLW, hbc, hΨL⟩
     refine ⟨Φ.trans Ψ, K ∪ L, hK.union hL, union_subset hKW hLW, by simp [hab, hbc],
       fun t x hx ↦ ?_⟩
-    rw [mem_union, not_or] at hx
-    rw [trans_apply, hΦK t x hx.1, hΨL t x hx.2]
+    exact eqOn_id_trans (fun t _ hx ↦ hΦK t _ hx) (fun t _ hx ↦ hΨL t _ hx) t hx
   · rintro a b - - ⟨Φ, K, hK, hKW, hab, hΦK⟩
     exact ⟨Φ.symm, K, hK, hKW, by rw [← hab, symm_final_final],
-      fun t x hx ↦ Φ.symm_apply_eq_self_iff.2 (hΦK t x hx)⟩
+      fun t x hx ↦ eqOn_id_symm (fun t _ hx ↦ hΦK t _ hx) t hx⟩
 
 /-- **Homogeneity lemma.** For two points `p` and `q` of a connected finite-dimensional Hausdorff
 topological manifold, some ambient isotopy fixing every point outside a compact set at all times
@@ -135,8 +134,7 @@ theorem exists_final_eqOn_of_isPreconnected {ι : Type*}
       · have hΦi : Φ.final (f i) = g i := hΦ hi
         simp only [Function.comp_apply, final_trans, hΦi]
         simpa only [final_apply] using hΨL 1 (g i) fun hiL ↦ (hLW hiL).2 ⟨i, hi, rfl⟩
-    · rw [mem_union, not_or] at hx
-      rw [trans_apply, hΦK t x hx.1, hΨL t x hx.2]
+    · exact eqOn_id_trans (fun t _ hx ↦ hΦK t _ hx) (fun t _ hx ↦ hΨL t _ hx) t hx
 
 /-- **Moving finite ordered configurations.** In a finite-dimensional Hausdorff topological
 manifold of real dimension greater than one, two finite ordered configurations of distinct points

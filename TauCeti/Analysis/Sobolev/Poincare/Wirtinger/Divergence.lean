@@ -116,8 +116,8 @@ private theorem abs_integral_mul_le_of_integral_eq_zero {p r : ℝ≥0∞} [Fact
   have hr1 : (1 : ℝ≥0∞) ≤ r := Fact.out
   have hsN : ((s.toNNReal : ℝ≥0) : ℝ≥0∞) = s := ENNReal.coe_toNNReal hs_top
   have hδ' : q.toReal⁻¹ - ((s.toNNReal : ℝ≥0) : ℝ)⁻¹ = δ := by
-    rw [← hδ, ENNReal.coe_toNNReal_eq_toReal, ENNReal.inv_toReal_conjExponent (hr.trans_le hrp) hp,
-      ENNReal.inv_toReal_conjExponent hr (ne_top_of_le_ne_top hp hrp)]
+    rw [← hδ, ENNReal.coe_toNNReal_eq_toReal, ENNReal.inv_toReal_conjExponent (hr.trans_le hrp).le,
+      ENNReal.inv_toReal_conjExponent hr.le]
     ring
   have hs : s.HolderConjugate r := inferInstance
   have : Fact (1 ≤ q) := ⟨(ENNReal.one_lt_conjExponent hp).le⟩
@@ -272,9 +272,7 @@ theorem exists_memLp_forall_integral_mul_eq_integral_inner_gradient_of_halfSpace
       by_cases hφx : (φ : E → ℝ) x = 0
       · simp [hφx]
       have hxH : x ∈ H := φ.tsupport_subset (subset_tsupport _ hφx)
-      have hρH : ρ x ∉ H := fun hm =>
-        lt_asymm ((inner_hyperplaneReflection_lt_iff hν c₀).2 ((hH x).1 hxH)) ((hH _).1 hm)
-      simp [h', hx fun hm => hρH hm.2]
+      simp [h', hx fun hm => hyperplaneReflection_notMem hν hH hxH hm.2]
     have hψ := hFφ (TestFunction.monoCLM ℝ φ)
     rw [TestFunction.coe_monoCLM_of_le le_rfl le_top] at hψ
     rw [← integral_congr_ae hzero]

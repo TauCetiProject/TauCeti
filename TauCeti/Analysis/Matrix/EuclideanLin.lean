@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -80,6 +81,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.adjoint_toEuclideanCLM`, `Matrix.det_toEuclideanCLM`, `Matrix.trace_toEuclideanCLM`:
   the adjoint, the determinant and the trace of the induced continuous linear map are those of
   the conjugate transpose and of the matrix;
+* `Matrix.adjoint_toContinuousLinearMap_toEuclideanLin` — the same adjoint for a rectangular `A`,
+  and `Matrix.smul_one_add_adjoint_comp_eq_toEuclideanCLM` — `α • 1 + A† A` as a matrix map;
 * `Matrix.inner_toEuclideanCLM_mul_mul_conjTranspose` — the sesquilinear form of `A * B * Aᴴ`
   at `x, y` is that of `B` at `Aᴴ x, Aᴴ y`;
 * `Matrix.inner_toEuclideanCLM_left_of_conjTranspose_eq_neg`,
@@ -302,6 +305,15 @@ theorem exists_mem_unitaryGroup_mul_mul_star_apply_self_eq_inner (A : Matrix ι 
   ring
 
 omit [Fintype κ] [DecidableEq κ] in
+/-- The Euclidean linear map of a matrix is injective exactly when its matrix-vector
+multiplication map is injective. -/
+theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
+    Function.Injective (toEuclideanLin A) ↔ Function.Injective A.mulVec := by
+  refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
+  · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
+  · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
+
+omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean
 space. -/
 theorem rank_eq_finrank_range_toEuclideanLin (A : Matrix κ ι 𝕜) :
@@ -373,6 +385,21 @@ omit [DecidableEq κ] in
 theorem coe_toEuclideanLinearIsometry {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1) :
     ⇑(toEuclideanLinearIsometry hS) = S.toEuclideanLin :=
   LinearMap.coe_isometryOfInner _ _
+
+omit [DecidableEq κ] in
+/-- A matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the Euclidean norm:
+`‖S v‖ = ‖v‖`. -/
+theorem norm_toLp_mulVec_of_conjTranspose_mul_self {S : Matrix κ ι 𝕜} (hS : Sᴴ * S = 1)
+    (v : ι → 𝕜) : ‖WithLp.toLp 2 (S *ᵥ v)‖ = ‖WithLp.toLp 2 v‖ := by
+  simpa using (toEuclideanLinearIsometry hS).norm_map (WithLp.toLp 2 v)
+
+omit [DecidableEq κ] in
+/-- Left multiplication by a matrix `S` with orthonormal columns, `Sᴴ * S = 1`, preserves the
+Euclidean norm of every column: `‖(S * A).col j‖ = ‖A.col j‖`. -/
+theorem norm_toLp_col_mul_of_conjTranspose_mul_self {μ : Type*} {S : Matrix κ ι 𝕜}
+    (hS : Sᴴ * S = 1) (A : Matrix ι μ 𝕜) (j : μ) :
+    ‖WithLp.toLp 2 ((S * A).col j)‖ = ‖WithLp.toLp 2 (A.col j)‖ := by
+  rw [col_mul_eq_mulVec_col, norm_toLp_mulVec_of_conjTranspose_mul_self hS]
 
 /-- The form `y ↦ ⟪A y, y⟫` at the image of `x` under the linear isometry of a matrix `S` with
 orthonormal columns is the same form of the compression `Sᴴ * A * S` at `x`. -/
@@ -469,6 +496,25 @@ theorem adjoint_toEuclideanCLM (A : Matrix ι ι 𝕜) :
     (toEuclideanCLM (𝕜 := 𝕜) A).adjoint = toEuclideanCLM (𝕜 := 𝕜) Aᴴ := by
   rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_eq_conjTranspose]
 
+/-- The adjoint of the continuous linear map of a rectangular matrix is the map of its conjugate
+transpose. -/
+theorem adjoint_toContinuousLinearMap_toEuclideanLin (A : Matrix κ ι 𝕜) :
+    (LinearMap.toContinuousLinearMap A.toEuclideanLin).adjoint =
+      LinearMap.toContinuousLinearMap Aᴴ.toEuclideanLin := by
+  rw [← LinearMap.adjoint_toContinuousLinearMap, ← toEuclideanLin_conjTranspose_eq_adjoint]
+
+omit [DecidableEq κ] in
+/-- For a rectangular matrix `A` with continuous linear map `T`, the operator `α • 1 + T† ∘L T` is
+the map of the square matrix `α • 1 + Aᴴ * A`. -/
+theorem smul_one_add_adjoint_comp_eq_toEuclideanCLM (A : Matrix κ ι 𝕜) (α : 𝕜) :
+    α • (1 : EuclideanSpace 𝕜 ι →L[𝕜] EuclideanSpace 𝕜 ι) +
+        (LinearMap.toContinuousLinearMap A.toEuclideanLin).adjoint ∘L
+          LinearMap.toContinuousLinearMap A.toEuclideanLin =
+      toEuclideanCLM (𝕜 := 𝕜) (α • 1 + Aᴴ * A) := by
+  classical
+  ext x : 1
+  simp [adjoint_toContinuousLinearMap_toEuclideanLin]
+
 /-- A skew-Hermitian matrix, `Aᴴ = -A`, acts by a skew-adjoint operator:
 `⟪A x, y⟫ = -⟪x, A y⟫`. -/
 theorem inner_toEuclideanCLM_left_of_conjTranspose_eq_neg {A : Matrix ι ι 𝕜} (hA : Aᴴ = -A)
@@ -562,6 +608,25 @@ theorem UnitaryGroup.toLinearIsometryEquiv_apply (A : unitaryGroup ι 𝕜)
     (x : EuclideanSpace 𝕜 ι) :
     UnitaryGroup.toLinearIsometryEquiv A x = WithLp.toLp 2 ((A : Matrix ι ι 𝕜) *ᵥ x.ofLp) :=
   (rfl)
+
+namespace UnitaryGroup
+
+/-- Unitary matrices act isometrically on Euclidean space. This instance is scoped to avoid
+changing the existing action on the unit sphere when importing this module. -/
+scoped instance instIsIsometricSMulEuclideanSpace :
+    IsIsometricSMul (unitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- Both maps act by matrix-vector multiplication, as in `toLinearIsometryEquiv_apply`.
+  isometry_smul A := (toLinearIsometryEquiv A).isometry
+
+/-- Special unitary matrices act isometrically on Euclidean space. Like the unitary instance,
+this is enabled by `open scoped Matrix.UnitaryGroup`. -/
+scoped instance instIsIsometricSMulSpecialEuclideanSpace :
+    IsIsometricSMul (specialUnitaryGroup ι 𝕜) (EuclideanSpace 𝕜 ι) where
+  -- The subgroup action is the same matrix-vector multiplication as the unitary action.
+  isometry_smul A := (toLinearIsometryEquiv
+    (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup A)).isometry
+
+end UnitaryGroup
 
 /-- The linear isometry of a unitary matrix sends the standard basis vector `e_j` to the column
 `j` of the matrix. -/

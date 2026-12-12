@@ -67,6 +67,9 @@ Taubes's gluing construction.
 
 * `TauCeti.SeibergWitten.flatCurvature`: the curvature side `F + ⋆F + q(ψ) / 2` of the flat
   limiting curvature equation.
+* `TauCeti.SeibergWitten.cliffordMulL`: Clifford multiplication `(β, φ) ↦ i c(β) φ`, the flat
+  Dirac operator of constant fields, as a continuous real-bilinear map
+  (`TauCeti.SeibergWitten.flatDirac_const_eq_cliffordMulL`).
 
 ## Main results
 
@@ -235,6 +238,44 @@ theorem norm_flatDirac_sub_flatDeformationDirac_sub_le [FiniteDimensional ℂ W]
     abel
   rw [h, ← Submodule.norm_coe (ζ₁ x), ← Submodule.norm_coe (ζ₁ x - ζ₂ x), Submodule.coe_sub]
   exact norm_flatDirac_const_sub_flatDirac_const_le ρ hQ hρ b₁ b₂ _ _
+
+section CliffordMul
+
+variable [FiniteDimensional ℂ W]
+
+variable (o ρ) in
+/-- Clifford multiplication `(β, φ) ↦ i c(β) φ` of a positive spinor by a covector, as a
+continuous real-bilinear map: the flat Dirac operator of the constant fields `β` and `φ`. -/
+def cliffordMulL :
+    (V [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] positiveHalfSpinors o ρ →L[ℝ] W :=
+  LinearMap.toContinuousBilinearMap <| LinearMap.mk₂ ℝ
+    (fun β (φ : positiveHalfSpinors o ρ) ↦ flatDirac ρ (fun _ ↦ β) (fun _ ↦ (φ : W)) 0)
+    (fun β₁ β₂ φ ↦ flatDirac_add_connection ρ (fun _ ↦ β₁) (fun _ ↦ β₂) _ 0)
+    (fun c β φ ↦ flatDirac_smul_connection_const (b := fun _ ↦ β) ρ c _)
+    (fun β φ₁ φ₂ ↦ by
+      simp only [Submodule.coe_add]
+      exact flatDirac_add ρ (differentiableAt_const _) (differentiableAt_const _))
+    (fun c β φ ↦ by
+      simp only [Submodule.coe_smul_of_tower, ← Complex.coe_smul]
+      exact flatDirac_smul ρ (c : ℂ))
+
+/-- `cliffordMulL` is the Clifford multiplication `i c(β) φ`, with the covector `β` read as a
+vector through the inner product. -/
+theorem cliffordMulL_apply (β : V [⋀^Fin 1]→L[ℝ] ℝ) (φ : positiveHalfSpinors o ρ) :
+    cliffordMulL o ρ β φ = I • ρ (ι Q ((InnerProductSpace.toDual ℝ V).symm
+      ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := V) (F := ℝ)
+        (0 : Fin 1)).symm β))) (φ : W) := by
+  rw [cliffordMulL, LinearMap.toContinuousBilinearMap_apply, LinearMap.mk₂_apply,
+    flatDirac_const_eq_smul_ι]
+
+/-- The flat Dirac operator of a constant field `φ` for the connection `b` at `x` is the Clifford
+multiplication `i c(b x) φ`. -/
+theorem flatDirac_const_eq_cliffordMulL (b : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+    (φ : positiveHalfSpinors o ρ) (x : V) :
+    flatDirac ρ b (fun _ ↦ (φ : W)) x = cliffordMulL o ρ (b x) φ := by
+  rw [cliffordMulL_apply, flatDirac_const_eq_smul_ι]
+
+end CliffordMul
 
 end Dirac
 

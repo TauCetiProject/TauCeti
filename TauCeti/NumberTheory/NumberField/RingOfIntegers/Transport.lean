@@ -92,6 +92,14 @@ theorem mapAlgEquiv_one_apply {k : Type*} [Field k] [Algebra k K] (x : 𝓞 K) :
     mapAlgEquiv (1 : K ≃ₐ[k] K) x = x :=
   RingOfIntegers.ext rfl
 
+/-- As a ring hom, the restriction `mapRingEquiv e` of a ring isomorphism is the restriction
+`mapRingHom e` of the underlying ring hom. -/
+@[simp]
+theorem mapRingEquiv_toRingHom (e : K ≃+* L) :
+    (mapRingEquiv e : 𝓞 K →+* 𝓞 L) = mapRingHom (e : K →+* L) :=
+  RingHom.ext fun _ ↦ RingOfIntegers.ext (by
+    simp only [RingEquiv.coe_toRingHom, mapRingEquiv_apply, mapRingHom_apply])
+
 /-- The identity isomorphism of fields restricts to the identity on integers. -/
 @[simp]
 theorem mapRingEquiv_refl_apply (x : 𝓞 K) : mapRingEquiv (RingEquiv.refl K) x = x :=

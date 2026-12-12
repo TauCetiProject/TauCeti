@@ -73,7 +73,7 @@ theorem hasSum_cauchyFueterKernel_add {q q₀ h : ℍ} (hq : q ≠ q₀)
   have hu : ‖u‖ < 1 := by
     rw [Real.norm_eq_abs]
     exact (abs_two_mul_inner_sub_norm_sq_div_le hw le_rfl).trans_lt
-      (Real.two_mul_add_sq_lt_one (by positivity) ((div_lt_iff₀ hw).2 hh))
+      (Real.two_mul_add_sq_lt_one_of_nonneg (by positivity) ((div_lt_iff₀ hw).2 hh))
   have hgeom : HasSum (fun n : ℕ ↦ ((n + 1 : ℝ) * u ^ n)) (((1 - u) ^ 2)⁻¹) := by
     convert hasSum_choose_mul_geometric_of_norm_lt_one' 1 hu using 1
     · ext n
@@ -315,7 +315,7 @@ private theorem tsum_kernelPerturbSeries_lt_one (φ : C(K, ℍ)) {q₀ : ℍ} (h
   calc ‖kernelPerturbSeries φ hφ 1‖ * (r' : ℝ) + ‖kernelPerturbSeries φ hφ 2‖ * (r' : ℝ) ^ 2
     _ ≤ (2 / δ) * (r' : ℝ) + (1 / δ ^ 2) * (r' : ℝ) ^ 2 := by gcongr
     _ = 2 * ((r' : ℝ) / δ) + ((r' : ℝ) / δ) ^ 2 := by field_simp
-    _ < 1 := Real.two_mul_add_sq_lt_one (by positivity) ((div_lt_iff₀ hδ₀).2 hr'_real)
+    _ < 1 := Real.two_mul_add_sq_lt_one_of_nonneg (by positivity) ((div_lt_iff₀ hδ₀).2 hr'_real)
 
 /-- Scalar series in `C(K, ℝ)` for `h ↦ (1 - kernelPerturbMap φ hφ h)⁻¹ʳ ^ 2`. -/
 private noncomputable def kernelScalarFactorSeries (φ : C(K, ℍ)) {q₀ : ℍ} (hφ : ∀ z, φ z ≠ q₀) :
@@ -422,7 +422,7 @@ theorem hasFPowerSeriesOnBall_cauchyFueterKernel_mkD (φ : C(K, ℍ)) {q₀ : �
     refine (ContinuousMap.norm_lt_iff _ zero_lt_one).2 fun z ↦ ?_
     rw [kernelPerturbMap_apply, Real.norm_eq_abs]
     exact (abs_two_mul_inner_sub_norm_sq_div_le hδ₀ (hδ z)).trans_lt
-      (Real.two_mul_add_sq_lt_one (by positivity) ((div_lt_iff₀ hδ₀).2 hh_lt))
+      (Real.two_mul_add_sq_lt_one_of_nonneg (by positivity) ((div_lt_iff₀ hδ₀).2 hh_lt))
   have hu : IsUnit (1 - kernelPerturbMap φ hφ h) := isUnit_one_sub_of_norm_lt_one hu_norm
   let S : C(K, ℝ) := (1 - kernelPerturbMap φ hφ h)⁻¹ʳ ^ 2
   let Fq : C(K, ℍ) := kernelZeroNumerCLM φ hφ S + kernelDispNumerCLM φ hφ S h

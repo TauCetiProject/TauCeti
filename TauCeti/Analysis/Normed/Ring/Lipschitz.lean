@@ -29,6 +29,11 @@ convergence to `0` extends from a subset `sA` to `closure sA`
 (`TauCeti.tendsto_commutator_of_mem_closure`). Similarly, left and right approximate-unit
 convergence `e * y → y` and `y * e → y` extend from a subset `s` to `closure s`
 (`TauCeti.tendsto_mul_right_of_mem_closure` and `TauCeti.tendsto_mul_left_of_mem_closure`).
+In particular, `e * h → h` extends to `e * x → x` for every `x ∈ closure (h * A)`, and
+`h * e → h` to `x * e → x` for every `x ∈ closure (A * h)`
+(`TauCeti.tendsto_mul_right_of_mem_closure_range_mul_left` and
+`TauCeti.tendsto_mul_left_of_mem_closure_range_mul_right`); for a strictly positive element `h`
+of a C⋆-algebra these closures are the whole algebra.
 -/
 
 public section
@@ -90,6 +95,26 @@ theorem tendsto_mul_left_of_mem_closure {l : Filter A} {K : ℝ≥0} (hnorm : �
     Tendsto (x * ·) l (𝓝 x) :=
   tendsto_of_mem_closure_of_lipschitzWith
     (eventually_lipschitzWith_mul_right hnorm) continuousWithinAt_id hs hx
+
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and `e * h → h`, then
+`e * x → x` for every `x ∈ closure (h * A)`. -/
+theorem tendsto_mul_right_of_mem_closure_range_mul_left {l : Filter A} {K : ℝ≥0}
+    (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K) {h : A} (hh : Tendsto (· * h) l (𝓝 h)) {x : A}
+    (hx : x ∈ closure (Set.range (h * ·))) :
+    Tendsto (· * x) l (𝓝 x) :=
+  tendsto_mul_right_of_mem_closure hnorm (by
+    rintro _ ⟨b, rfl⟩
+    simpa only [mul_assoc] using hh.mul_const b) hx
+
+/-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and `h * e → h`, then
+`x * e → x` for every `x ∈ closure (A * h)`. -/
+theorem tendsto_mul_left_of_mem_closure_range_mul_right {l : Filter A} {K : ℝ≥0}
+    (hnorm : ∀ᶠ e in l, ‖e‖₊ ≤ K) {h : A} (hh : Tendsto (h * ·) l (𝓝 h)) {x : A}
+    (hx : x ∈ closure (Set.range (· * h))) :
+    Tendsto (x * ·) l (𝓝 x) :=
+  tendsto_mul_left_of_mem_closure hnorm (by
+    rintro _ ⟨b, rfl⟩
+    simpa only [mul_assoc] using hh.const_mul b) hx
 
 /-- If elements along a filter `l` eventually satisfy `‖e‖₊ ≤ K` and commutators `e * b - b * e`
 tend to `0` for `b` in a subset `sA`, then `e * a - a * e → 0` for every `a ∈ closure sA`. -/

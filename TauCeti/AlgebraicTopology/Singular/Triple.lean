@@ -100,7 +100,7 @@ noncomputable abbrev singularChainComplexShortComplex : ShortComplex (ChainCompl
 /-- The morphism from the relative singular chain sequence of the pair `(X, A)` to that of the
 triple `(X, A, B)` given by the quotient maps modulo the chains of `B`. -/
 @[simps]
-private noncomputable def outerPairToShortComplexMap :
+noncomputable def outerPairToShortComplexMap :
     (outerPair.obj T).singularChainComplexShortComplex R ⟶
       T.singularChainComplexShortComplex R where
   τ₁ := (innerPair.obj T).singularChainComplexπ R
@@ -372,6 +372,20 @@ lemma singularHomologyδ_comp_singularHomologyMap_totalToOuter {X : TopCat.{w}}
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (hπ.symm.trans ((congrArg (· ≫ _)
     ((congrArg (SSet.homologyMap · R m) (TopCat.toSSet.map_id _)).trans
       (SSet.homologyMap_id _ R m))).trans (Category.id_comp _))))
+
+/-- The connecting morphisms of two triples of nested subsets of a space agree, up to the
+transports along the equalities of the pairs, when the subsets do. -/
+@[reassoc]
+lemma singularHomologyδ_ofInclusions_congr {Y : TopCat.{w}} {s t x s' t' x' : Set Y}
+    (hst : s ⊆ t) (htx : t ⊆ x) (hst' : s' ⊆ t') (htx' : t' ⊆ x') (hs : s = s') (ht : t = t')
+    (hx : x = x') (n : ℕ) {Z : A}
+    (h : (innerPair.obj (ofInclusions hst htx)).singularHomology R n = Z)
+    (h' : (innerPair.obj (ofInclusions hst' htx')).singularHomology R n = Z) :
+    (ofInclusions hst htx).singularHomologyδ R (n + 1) n ≫ eqToHom h =
+      eqToHom (by subst hs ht hx; rfl) ≫
+        (ofInclusions hst' htx').singularHomologyδ R (n + 1) n ≫ eqToHom h' := by
+  subst hs ht hx h
+  rw [eqToHom_refl, eqToHom_refl, Category.id_comp]
 
 /-- **Projectivity of relative homology glues across a triple**: in degree `d`, if the
 connecting morphism `H_{d+1}(X, A) ⟶ H_d(A, B)` vanishes (for instance when `H_{d+1}(X, A) = 0`),

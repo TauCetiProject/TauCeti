@@ -153,6 +153,14 @@ theorem torusPeriodEquiv_apply
   rw [torusPeriodEquiv, LinearEquiv.trans_apply, homologyPeriodEquiv_apply,
     torusFirstHomologyAddMonoidHomEquiv_apply]
 
+/-- The coordinates of the class of a closed `1`-form `φ` are the integrals of `φ` around the
+coordinate circles, the straight loops `TauCeti.torusLoop p (Pi.single i 1)`. -/
+theorem torusPeriodEquiv_mk_apply
+    (φ : closedForms (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i)) 1) (i : ι) :
+    torusPeriodEquiv p (mk _ 1 φ) i =
+      pathClassIntegral φ.val.val (.mk (torusLoop p (Pi.single i 1))) := by
+  rw [torusPeriodEquiv_apply, homologyPeriod_mk, homologyPeriodHom_torusFirstHomologyEquiv_symm]
+
 /-- The class of the coordinate time form `dt_j` goes to `p j` times the `j`-th standard basis
 vector. -/
 @[simp]

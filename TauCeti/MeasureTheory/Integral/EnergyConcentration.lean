@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 import TauCeti.Topology.Sequences
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Finitely many energy concentration points
@@ -110,6 +111,8 @@ says that no energy is created by the pieces together.
   blow-up points, a subsequence is bounded on compact sets off finitely many concentration points.
 * `TauCeti.exists_strictMono_tendsto_atTop_of_forall_eventually_le_setIntegral_ball`: energy
   concentration at a null point gives a subsequence blowing up at points converging to it.
+* `TauCeti.not_forall_eventually_le_setIntegral_ball_of_eventually_eqOn`: no energy
+  concentrates at a point near which the densities eventually agree with bounded functions.
 * `TauCeti.coe_eq_setOf_forall_exists_lt_of_concentration`: a finite set of concentration
   points off which the sequence is locally bounded is its set of blow-up points.
 * `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le`: for densities
@@ -120,6 +123,12 @@ says that no energy is created by the pieces together.
   density over small punctured balls tends to zero.
 * `TauCeti.le_of_tendsto_setIntegral_ball`: the mass at a concentration point of threshold `δ` is
   at least `δ`.
+* `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`: a lower bound of the lower limits of the
+  energies of all balls about a point is at most the mass there.
+* `TauCeti.le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff`: the same bound for a
+  limit density integrable off a finite set.
+* `TauCeti.forall_eventually_le_setIntegral_ball_inter_of_subset`: energy concentrating at a point
+  relative to a set concentrates there relative to every open subset containing the point.
 * `TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le_of_concentration`:
   the masses along a subsequence, each at least `δ` at points where energy `δ` concentrates.
 * `TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`:
@@ -380,6 +389,30 @@ theorem exists_strictMono_tendsto_atTop_of_forall_eventually_le_setIntegral_ball
   exact squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ ((mem_ball.1 (hy k).1).trans (hε k).2).le)
     tendsto_one_div_add_atTop_nhds_zero_nat
 
+/-- **No energy concentrates where the densities are eventually bounded.** Let `z` be a point of
+measure zero about which some ball has finite measure, and let `N` be a neighbourhood of `z` on
+which the densities `e n` eventually agree with functions `g n` that are eventually bounded above
+on `N`, uniformly in `n`. Then energy does not concentrate at `z`: for no `δ > 0` is
+`δ ≤ ∫_{B_ε(z) ∩ Ω} e n` eventually, for every `ε > 0`. This is the contrapositive of
+`TauCeti.exists_strictMono_tendsto_atTop_of_forall_eventually_le_setIntegral_ball`, for densities
+that, like those of a family of Floer data near a point where the data have stopped moving, are
+only known to agree with bounded ones near `z` for large `n`. -/
+theorem not_forall_eventually_le_setIntegral_ball_of_eventually_eqOn {g e : ℕ → X → ℝ} {z : X}
+    (hδ : 0 < δ) (hz : μ {z} = 0) (hfin : ∃ R > 0, μ (ball z R) ≠ ⊤) {N : Set X} (hN : N ∈ 𝓝 z)
+    (heq : ∀ᶠ n in atTop, EqOn (e n) (g n) N) {A : ℝ}
+    (hbd : ∀ᶠ n in atTop, ∀ y ∈ N, g n y ≤ A) :
+    ¬ ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, e n y ∂μ := by
+  intro hconc
+  -- Concentration forces the densities to blow up at points converging to `z`, which eventually
+  -- lie in `N`, where the densities are eventually those bounded functions.
+  obtain ⟨φ, hφ, y, -, hy, hey⟩ :=
+    exists_strictMono_tendsto_atTop_of_forall_eventually_le_setIntegral_ball (g := e) hδ hz hfin
+      (fun M ↦ ⟨M, fun _ _ _ h ↦ h⟩) hconc
+  obtain ⟨n, hn, hyn, hen⟩ := ((hφ.tendsto_atTop.eventually (heq.and hbd)).and
+    ((hy.eventually hN).and (hey.eventually_gt_atTop A))).exists
+  rw [hn.1 hyn] at hen
+  exact (hn.2 _ hyn).not_gt hen
+
 /-- **Concentration points are exactly the blow-up points.** Let `Ω` be a set and `Z ⊆ Ω` a
 finite set of points of measure zero, each with a ball of finite measure. Let the densities `e n`
 concentrate energy at least `δ > 0` at every point of `Z`, and let the `g n` be uniformly bounded
@@ -467,6 +500,74 @@ theorem le_of_tendsto_setIntegral_ball {e : ℕ → X → ℝ} {f : X → ℝ} {
     rwa [inter_eq_left.2 (ball_subset_closedBall.trans hεΩ)] at hn
   simpa using ge_of_tendsto (tendsto_const_nhds.add
     (tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr hf)) hev
+
+/-- **Bounds by the mass at a point.** Let `e n ≥ 0` be densities integrable on an open set `Ω`,
+and suppose that the energy of the balls about `z ∈ Ω` converges to a mass `m` plus the energy of a
+density `f` on the punctured ball, as in
+`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le`, with `f`
+integrable on some punctured ball about `z`. If `a` is at most the lower limit of the energies
+`∫_{B_ε(z)} e n` for every `ε > 0`, then `a ≤ m`: the energy of `f` on the punctured balls tends to
+zero (`TauCeti.tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero`). This bounds what is found at
+`z` after rescaling, such as the area of a bubble, by the mass lost there. -/
+theorem le_ofReal_of_tendsto_setIntegral_ball {e : ℕ → X → ℝ} {f : X → ℝ} {z : X} {m r : ℝ}
+    {a : ℝ≥0∞} (hΩ : IsOpen Ω) (hz : z ∈ Ω) (hr : 0 < r)
+    (hf : IntegrableOn f (ball z r \ {z}) μ) (he : ∀ n, IntegrableOn (e n) Ω μ)
+    (he0 : ∀ n, ∀ y ∈ Ω, 0 ≤ e n y)
+    (hm : ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e n y ∂μ) atTop
+      (𝓝 (m + ∫ y in ball z ε \ {z}, f y ∂μ)))
+    (ha : ∀ ε > 0, a ≤ liminf (fun n ↦ ∫⁻ y in ball z ε, ENNReal.ofReal (e n y) ∂μ) atTop) :
+    a ≤ ENNReal.ofReal m := by
+  -- On small balls the lower limit is the limit of the energies, `m` plus the punctured energy.
+  have hle : ∀ᶠ ε in 𝓝[>] (0 : ℝ),
+      a ≤ ENNReal.ofReal (m + ∫ y in ball z ε \ {z}, f y ∂μ) := by
+    filter_upwards [hm, self_mem_nhdsWithin,
+      nhdsWithin_le_nhds (eventually_closedBall_subset (hΩ.mem_nhds hz))] with ε hε hε0 hεΩ
+    have hball : ball z ε ⊆ Ω := ball_subset_closedBall.trans hεΩ
+    have heq (n : ℕ) : ∫⁻ y in ball z ε, ENNReal.ofReal (e n y) ∂μ =
+        ENNReal.ofReal (∫ y in ball z ε, e n y ∂μ) :=
+      (ofReal_integral_eq_lintegral_ofReal ((he n).mono_set hball)
+        (ae_restrict_of_forall_mem measurableSet_ball fun y hy ↦ he0 n y (hball hy))).symm
+    refine (ha ε hε0).trans_eq ?_
+    simp_rw [heq]
+    exact ((ENNReal.continuous_ofReal.tendsto _).comp hε).liminf_eq
+  -- The punctured energy tends to zero with the radius.
+  refine ge_of_tendsto ((ENNReal.continuous_ofReal.tendsto _).comp ?_) hle
+  simpa using tendsto_const_nhds.add (tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr hf)
+
+/-- **Bounds by the mass at a point, for a limit integrable off a finite set.** The bound
+`TauCeti.le_ofReal_of_tendsto_setIntegral_ball` when the density `f` is integrable on `Ω` off a
+finite set `Z`, as the limit densities of
+`TauCeti.exists_strictMono_tendsto_setIntegral_ball_and_setIntegral_add_sum_le` are: small balls
+about `z`, punctured at `z`, avoid `Z`. -/
+theorem le_ofReal_of_tendsto_setIntegral_ball_of_integrableOn_sdiff {e : ℕ → X → ℝ} {f : X → ℝ}
+    {Z : Set X} {z : X} {m : ℝ} {a : ℝ≥0∞} (hΩ : IsOpen Ω) (hZ : Z.Finite) (hz : z ∈ Ω)
+    (hf : IntegrableOn f (Ω \ Z) μ) (he : ∀ n, IntegrableOn (e n) Ω μ)
+    (he0 : ∀ n, ∀ y ∈ Ω, 0 ≤ e n y)
+    (hm : ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, e n y ∂μ) atTop
+      (𝓝 (m + ∫ y in ball z ε \ {z}, f y ∂μ)))
+    (ha : ∀ ε > 0, a ≤ liminf (fun n ↦ ∫⁻ y in ball z ε, ENNReal.ofReal (e n y) ∂μ) atTop) :
+    a ≤ ENNReal.ofReal m := by
+  obtain ⟨r, hr, -, hrZ⟩ := exists_pos_ball_subset_and_ball_sdiff_singleton_subset_sdiff hΩ hZ hz
+  exact le_ofReal_of_tendsto_setIntegral_ball hΩ hz hr (hf.mono_set hrZ) he he0 hm ha
+
+/-- **Concentration in a smaller open set.** If energy at least `δ` of densities `e i ≥ 0`,
+integrable on `Ω`, concentrates at `z` relative to `Ω`, that is, for every `ε > 0` eventually
+`δ ≤ ∫_{B_ε(z) ∩ Ω} e i`, then it concentrates at `z` relative to every open set `Ω' ⊆ Ω`
+containing `z`, since the small balls about `z` lie in `Ω'`. -/
+theorem forall_eventually_le_setIntegral_ball_inter_of_subset {ι : Type*} {l : Filter ι}
+    {e : ι → X → ℝ} {Ω' : Set X} {z : X} (hΩ' : IsOpen Ω') (hz : z ∈ Ω') (hΩ'Ω : Ω' ⊆ Ω)
+    (he : ∀ i, IntegrableOn (e i) Ω μ) (he0 : ∀ i, ∀ y ∈ Ω, 0 ≤ e i y)
+    (hconc : ∀ ε > 0, ∀ᶠ i in l, δ ≤ ∫ y in ball z ε ∩ Ω, e i y ∂μ) :
+    ∀ ε > 0, ∀ᶠ i in l, δ ≤ ∫ y in ball z ε ∩ Ω', e i y ∂μ := by
+  intro ε hε
+  obtain ⟨ε', hε', hε'Ω'⟩ := isOpen_iff.1 hΩ' z hz
+  have hsub : ball z (min ε ε') ⊆ ball z ε ∩ Ω' := subset_inter
+    (ball_subset_ball (min_le_left _ _)) ((ball_subset_ball (min_le_right _ _)).trans hε'Ω')
+  filter_upwards [hconc _ (lt_min hε hε')] with i hi
+  rw [inter_eq_left.2 (hsub.trans (inter_subset_right.trans hΩ'Ω))] at hi
+  exact hi.trans (setIntegral_mono_set ((he i).mono_set (inter_subset_right.trans hΩ'Ω))
+    (ae_restrict_of_forall_mem (measurableSet_ball.inter hΩ'.measurableSet)
+      fun y hy ↦ he0 i y (hΩ'Ω hy.2)) (Eventually.of_forall hsub))
 
 /-- **Energy masses only see the densities near the point.** If the energy of the balls about
 `z ∈ Ω` along `e'` converges to `m` plus the energy of `f'` on the punctured balls, the same holds

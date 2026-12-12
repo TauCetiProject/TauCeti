@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.Order.CompleteBooleanAlgebra
 import TauCeti.Topology.Sets.Opens
 
 /-!
@@ -230,12 +231,9 @@ theorem exists_lowerOrder_eq_restrictL_of_forall_lowerOrder_eq_restrictL [Fintyp
     (hcov : U ≤ ⨆ i, V i) {k : ℕ} (u : Wkp mu Omega p k) (w : ∀ i, Wkp mu (V i) p (k + 1))
     (hw : ∀ i, lowerOrder k (w i) = restrictL (hle i) k u) :
     ∃ v : Wkp mu U p (k + 1), lowerOrder k v = restrictL hU k u ∧ ‖v‖ ≤ ∑ i, ‖w i‖ := by
-  have hcov' : U ≤ ⨆ i, U ⊓ V i := fun x hx => by
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hcov hx)
-    exact Opens.mem_iSup.2 ⟨i, Opens.mem_inf.2 ⟨hx, hi⟩⟩
   -- The restrictions of the `w i` to `U ⊓ V i` all have the value of `u`.
-  obtain ⟨v, hv, -, hvn⟩ := exists_glue (fun _ => inf_le_left) hcov' (k + 1)
-    (fun i => restrictL inf_le_right (k + 1) (w i)) (u := value k u) fun i => by
+  obtain ⟨v, hv, -, hvn⟩ := exists_glue (fun _ => inf_le_left) (le_iSup_inf_of_le_iSup hcov)
+    (k + 1) (fun i => restrictL inf_le_right (k + 1) (w i)) (u := value k u) fun i => by
       refine (value_restrictL_ae inf_le_right (k + 1) (w i)).trans
         (ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.2 inf_le_right) ?_)
       rw [value_succ, hw i]

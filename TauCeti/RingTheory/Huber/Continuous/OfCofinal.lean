@@ -94,11 +94,7 @@ theorem isContinuous_of_forall_le_of_cofinalValue [SeparatelyContinuousAdd A]
     v.IsContinuous := by
   rw [isContinuous_iff_forall_exists_idealImage_subset P]
   intro b hb
-  obtain ⟨n, hn⟩ :=
-    cofinalValue_iff.mp hcof (v.restrict b) (by simpa using pos_iff_ne_zero.mpr hb)
-  have hlt : v ((t₀ : P.ringOfDefinition) : A) ^ n < v b := by
-    have hemb := MonoidWithZeroHom.ValueGroup₀.embedding_strictMono hn
-    simpa only [map_pow, _root_.Valuation.embedding_restrict] using hemb
+  obtain ⟨n, hlt⟩ := hcof.exists_pow_lt hb
   refine ⟨n + 1, fun x hx ↦ ?_⟩
   -- The bound on `Iⁿ⁺¹`, taken over `A₀` so that the coefficients stay inside `I`.
   obtain ⟨y, hy, rfl⟩ := (P.mem_idealImage (n + 1)).mp hx

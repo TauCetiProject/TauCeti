@@ -47,6 +47,7 @@ different Coxeter matrices. These facts feed the Poincaré polynomial in
   order.
 * `CoxeterSystem.exists_forall_isLeftDescent`: a finite Coxeter group has an element of which
   every simple reflection is a left descent.
+* `CoxeterSystem.induction_on_rightDescent`: induction on elements along right descents.
 * `CoxeterSystem.length_apply_le_of_map_simple`: a homomorphism carrying simple reflections to
   simple reflections does not increase length.
 * `CoxeterSystem.wordProd_map`: a word for `CoxeterSystem.map` is the image of the word for the
@@ -66,6 +67,19 @@ public section
 namespace CoxeterSystem
 
 variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
+
+/-- Length additivity for three factors is independent of parenthesization. -/
+theorem length_mul_add_and_iff (u v w : W) :
+    (cs.length (v * w) = cs.length v + cs.length w ∧
+      cs.length (u * (v * w)) = cs.length u + cs.length (v * w)) ↔
+    (cs.length (u * v) = cs.length u + cs.length v ∧
+      cs.length (u * (v * w)) = cs.length (u * v) + cs.length w) := by
+  have h₁ := cs.length_mul_le u v
+  have h₂ := cs.length_mul_le v w
+  have h₃ := cs.length_mul_le (u * v) w
+  have h₄ := cs.length_mul_le u (v * w)
+  rw [mul_assoc] at h₃
+  omega
 
 /-! ### Simple reflections are involutions -/
 
@@ -189,6 +203,22 @@ theorem exists_forall_isLeftDescent [Finite W] : ∃ w : W, ∀ i, cs.IsLeftDesc
   · have := hw (cs.simple i * w)
     omega
   · exact cs.isLeftDescent_iff.mpr h
+
+/-! ### Induction along right descents -/
+
+/-- **Induction along right descents.** A property holding at the identity, and passing from
+`w * s i` to `w` whenever `i` is a right descent of `w`, holds at every element. The induction
+is on the length, which drops by one across a right descent. -/
+@[elab_as_elim]
+theorem induction_on_rightDescent {P : W → Prop} (w : W) (one : P 1)
+    (step : ∀ w i, cs.IsRightDescent w i → P (w * cs.simple i) → P w) : P w := by
+  induction h : cs.length w using Nat.strong_induction_on generalizing w with
+  | ind n ih =>
+    by_cases hw : w = 1
+    · exact hw ▸ one
+    · obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw
+      have hlen := cs.isRightDescent_iff.mp hi
+      exact step w i hi (ih _ (by omega) _ rfl)
 
 /-! ### Transport along a reindexing or a group isomorphism -/
 

@@ -31,6 +31,10 @@ search looks for a `SubmonoidClass` or `SubsemiringClass` structure on an additi
 `α →ₘ[μ] R`, such as `MeasureTheory.Lp`, and that failing search then has to establish a
 topological semiring structure on `R`; for operator-valued `L∞` this exceeds the default
 typeclass budget.
+
+Finally, `TauCeti.existsUnique_linearMap_ae_tendsto` shows that if a countable directed family of
+linear maps into `S →ₘ[μ] Y` converges almost everywhere at every input, then the pointwise limits
+form a unique linear map into `S →ₘ[μ] Y`.
 -/
 
 public noncomputable section
@@ -176,3 +180,54 @@ theorem coeFn_algebraMap [CommSemiring 𝕜] [Semiring R] [IsTopologicalSemiring
 end Ring
 
 end MeasureTheory.AEEqFun
+
+namespace TauCeti
+
+open Filter MeasureTheory
+open scoped Topology
+
+section LinearLimit
+
+variable {S X Y ι 𝕜 : Type*} [MeasurableSpace S] {μ : Measure S} [AddCommMonoid Y]
+  [TopologicalSpace Y] [ContinuousAdd Y] [TopologicalSpace.PseudoMetrizableSpace Y] [T2Space Y]
+  [Countable ι] [SemilatticeSup ι] [Nonempty ι] [Semiring 𝕜] [Module 𝕜 Y]
+  [ContinuousConstSMul 𝕜 Y]
+
+/-- If every `T i x` converges almost everywhere, then there is a unique linear map `U` into
+a.e. classes such that `T i x → U x` almost everywhere for every `x`. -/
+theorem existsUnique_linearMap_ae_tendsto [AddCommMonoid X] [Module 𝕜 X]
+    (T : ι → X →ₗ[𝕜] (S →ₘ[μ] Y))
+    (hT : ∀ x, ∀ᵐ s ∂μ, ∃ y, Tendsto (fun i ↦ T i x s) atTop (𝓝 y)) :
+    ∃! U : X →ₗ[𝕜] (S →ₘ[μ] Y),
+      ∀ x, ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (U x s)) := by
+  set g : X → S → Y := fun x s ↦ limUnder atTop fun i ↦ T i x s
+  have hg (x : X) : ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (g x s)) :=
+    (hT x).mono fun _ h ↦ tendsto_nhds_limUnder h
+  set U₀ : X → S →ₘ[μ] Y := fun x ↦
+    AEEqFun.mk (g x) (aestronglyMeasurable_of_tendsto_ae atTop
+      (fun i ↦ (T i x).aestronglyMeasurable) (hg x))
+  have hU₀ (x : X) : ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (U₀ x s)) := by
+    filter_upwards [hg x, AEEqFun.coeFn_mk (g x) _] with s hs hs'
+    rwa [hs']
+  -- An a.e. limit of `T i x` is `U₀ x`.
+  have huniq (x : X) (u : S →ₘ[μ] Y)
+      (hu : ∀ᵐ s ∂μ, Tendsto (fun i ↦ T i x s) atTop (𝓝 (u s))) : u = U₀ x :=
+    AEEqFun.ext <| (hu.and (hU₀ x)).mono fun _ h ↦ tendsto_nhds_unique h.1 h.2
+  refine ⟨{ toFun := U₀
+            map_add' := fun x y ↦ (huniq _ _ ?_).symm
+            map_smul' := fun c x ↦ (huniq _ _ ?_).symm }, hU₀,
+    fun V hV ↦ LinearMap.ext fun x ↦ huniq x _ (hV x)⟩
+  · have hadd : ∀ᵐ s ∂μ, ∀ i, T i (x + y) s = T i x s + T i y s :=
+      ae_all_iff.2 fun i ↦ by rw [map_add]; exact AEEqFun.coeFn_add _ _
+    filter_upwards [hadd, hU₀ x, hU₀ y, AEEqFun.coeFn_add (U₀ x) (U₀ y)] with s hs hx hy hxy
+    simp only [hs, hxy, Pi.add_apply]
+    exact hx.add hy
+  · have hsmul : ∀ᵐ s ∂μ, ∀ i, T i (c • x) s = c • T i x s :=
+      ae_all_iff.2 fun i ↦ by rw [map_smul]; exact AEEqFun.coeFn_smul _ _
+    filter_upwards [hsmul, hU₀ x, AEEqFun.coeFn_smul c (U₀ x)] with s hs hx hcx
+    simp only [hs, RingHom.id_apply, hcx, Pi.smul_apply]
+    exact hx.const_smul c
+
+end LinearLimit
+
+end TauCeti

@@ -5,109 +5,200 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Order.Lattice
 public import Mathlib.Topology.UnitInterval
-import Mathlib.Topology.Algebra.Field
+import Mathlib.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Order.Interval.Set.Inclusion
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Basic constructions on the unit interval
 
-Elementary maps and membership lemmas for the unit interval `I = Set.Icc (0 : ℝ) 1` and its
-open and half-open subintervals `(0, 1)` and `(0, 1]`:
+Elementary maps and lemmas for the unit interval `I = Set.Icc (0 : ℝ) 1` and, more generally, for
+the unit intervals `Set.Icc (0 : R) 1`, `Set.Ioc (0 : R) 1` and `Set.Ioo (0 : R) 1` of an ordered
+ring `R`, whose algebraic structure Mathlib provides in
+`Mathlib.Algebra.Order.Interval.Set.Instances`:
 
-* The normalized height `(r - a) / (b - a)` of a point `r ∈ [a, b]` lies in the unit interval,
-  including in the degenerate case `a = b`, where Lean's convention `x / 0 = 0` makes it `0`
-  (`TauCeti.sub_div_sub_mem_unitInterval`).
-* The tent map `TauCeti.tent : I → I`, `t ↦ min (2 t) (2 - 2 t)`, which rises linearly from `0`
-  to `1` on `[0, 1 / 2]` and falls back to `0` on `[1 / 2, 1]`, together with its real-value
-  formula, continuity, and endpoint values.
+* The tent map `TauCeti.iccTent : Icc 0 1 → Icc 0 1`, `t ↦ min (2 t) (2 - 2 t)`, which is `2 t`
+  where `2 t ≤ 1` and `2 - 2 t` where `1 ≤ 2 t`, together with its value formula, continuity, and
+  vanishing at both endpoints. For `R = ℝ` it rises linearly from `0` to `1` on `[0, 1 / 2]` and
+  falls back to `0` on `[1 / 2, 1]`; for `R = ℤ`, where `Icc 0 1 = {0, 1}`, it is constantly `0`.
 * The endpoint `1` of `(0, 1]` maps to the endpoint `1` of `[0, 1]`.
+* The inclusions `(0, 1] → [0, 1]` and `(0, 1) → (0, 1]` are open embeddings omitting exactly
+  the endpoints `0` and `1` respectively, and a continuous map on `[0, 1]` is determined by its
+  endpoint values and its values on `(0, 1)`.
 * The orientation-reversing involution `t ↦ 1 - t` on `(0, 1)`, counterpart to
-  `unitInterval.symmHomeomorph`.
+  `unitInterval.symmHomeomorph`, and its compatibility with `unitInterval.symm` for `R = ℝ`.
 
 ## Main declarations
 
-* `TauCeti.sub_div_sub_mem_unitInterval`: the normalized height `(r - a) / (b - a)` of `r ∈ [a, b]`
-  lies in `unitInterval`, including when `a = b`.
-* `TauCeti.tent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on the unit interval.
-* `TauCeti.coe_tent`, `TauCeti.continuous_tent`, `TauCeti.tent_zero`, `TauCeti.tent_one`: the
-  coercion formula, continuity, and vanishing at `0` and `1` of `TauCeti.tent`.
-* `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : unitInterval`.
+* `Set.Icc.convexComb_injective`: convex interpolation between distinct points of a real
+  closed interval is injective in its unit-interval parameter.
+
+* `TauCeti.iccTent`: the tent map `t ↦ min (2 t) (2 - 2 t)` on `Set.Icc (0 : R) 1`.
+* `TauCeti.coe_iccTent`, `TauCeti.continuous_iccTent`, `TauCeti.iccTent_zero`,
+  `TauCeti.iccTent_one`: the coercion formula, continuity, and vanishing at `0` and `1` of
+  `TauCeti.iccTent`.
+* `TauCeti.inclusion_Ioc_Icc_one`: the endpoint `1` of `(0, 1]` maps to `1 : Set.Icc (0 : R) 1`.
+* `TauCeti.isOpenEmbedding_inclusion_Ioc_Icc_unitInterval`,
+  `TauCeti.notMem_range_inclusion_Ioc_Icc_unitInterval_iff`: the open embedding `(0, 1] → [0, 1]`
+  omits exactly `0`.
+* `TauCeti.isOpenEmbedding_inclusion_Ioo_Ioc_zero_one`,
+  `TauCeti.notMem_range_inclusion_Ioo_Ioc_zero_one_iff`: the open embedding `(0, 1) → (0, 1]`
+  omits exactly `1`.
+* `TauCeti.unitInterval_continuousMap_ext_of_eqOn_Ioo`: maps in `C(unitInterval, X)` agreeing at
+  `0`, at `1` and on `(0, 1)` are equal.
 * `TauCeti.iooSymmHomeomorph`, `TauCeti.coe_iooSymmHomeomorph`,
-  `TauCeti.iooSymmHomeomorph_iooSymmHomeomorph`, `TauCeti.iooSymmHomeomorph_symm`,
-  `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`: orientation-reversing involutive homeomorphism
-  `t ↦ 1 - t` on `Set.Ioo (0 : ℝ) 1` and its compatibility with `unitInterval.symm`.
+  `TauCeti.iooSymmHomeomorph_iooSymmHomeomorph`, `TauCeti.iooSymmHomeomorph_symm`: the
+  orientation-reversing involutive homeomorphism `t ↦ 1 - t` on `Set.Ioo (0 : R) 1`, for a
+  preordered additive group with one `R` in which subtraction is continuous.
+* `TauCeti.inclusion_Ioo_Icc_iooSymmHomeomorph`: for `R = ℝ`, `TauCeti.iooSymmHomeomorph` agrees
+  with `unitInterval.symm` under the inclusion `(0, 1) ↪ [0, 1]`.
 -/
 
 public section
 
-open Set
+open Set Topology
 open scoped unitInterval
+
+/-- For distinct points `x` and `y` of a real closed interval, `Set.Icc.convexComb x y` is injective
+in its unit-interval parameter. -/
+theorem Set.Icc.convexComb_injective {a b : ℝ} {x y : Icc a b} (h : x ≠ y) :
+    Function.Injective (Icc.convexComb x y) := by
+  have hxy : (x : ℝ) ≠ (y : ℝ) := fun hxy => h (Subtype.ext hxy)
+  intro u v huv
+  apply Subtype.ext
+  apply AffineMap.lineMap_injective ℝ hxy
+  simpa only [AffineMap.lineMap_apply_ring, Icc.coe_convexComb] using
+    congrArg (fun z : Icc a b => (z : ℝ)) huv
 
 namespace TauCeti
 
-/-- The normalized height of `r ∈ [a, b]` lies in `[0, 1]`, also when `a = b`. -/
-theorem sub_div_sub_mem_unitInterval {a b r : ℝ} (har : a ≤ r) (hrb : r ≤ b) :
-    (r - a) / (b - a) ∈ unitInterval :=
-  unitInterval.div_mem (sub_nonneg.mpr har) (sub_nonneg.mpr (har.trans hrb))
-    (sub_le_sub_right hrb a)
+section Tent
 
-/-- The tent map `t ↦ min (2 t) (2 - 2 t)` on the unit interval, which rises from `0` to `1` on
-`[0, 1/2]` and falls back to `0` on `[1/2, 1]`. -/
-noncomputable def tent (t : I) : I :=
-  ⟨min (2 * t) (2 - 2 * t), le_min (by linarith [t.property.1]) (by linarith [t.property.2]),
-    min_le_iff.2 <| (le_total (t : ℝ) (1 / 2)).imp (fun h ↦ by linarith) fun h ↦ by linarith⟩
+variable {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
 
-/-- The real value of `TauCeti.tent t` is `min (2 t) (2 - 2 t)`. -/
+/-- The tent map `t ↦ min (2 t) (2 - 2 t)` on the unit interval `Set.Icc (0 : R) 1`: it is `2 t`
+where `2 t ≤ 1` and `2 - 2 t` where `1 ≤ 2 t`. For `R = ℝ` it rises linearly from `0` to `1` on
+`[0, 1 / 2]` and falls back to `0` on `[1 / 2, 1]`. -/
+def iccTent (t : Icc (0 : R) 1) : Icc (0 : R) 1 :=
+  ⟨min (2 * t) (2 - 2 * t),
+    le_min (mul_nonneg zero_le_two t.property.1)
+      (sub_nonneg.2 (mul_le_of_le_one_right zero_le_two t.property.2)),
+    min_le_iff.2 <| (le_total (2 * t : R) 1).imp id fun h ↦
+      sub_le_iff_le_add'.2 <| one_add_one_eq_two.symm.trans_le <| add_le_add_left h 1⟩
+
+/-- The value of `TauCeti.iccTent t` is `min (2 t) (2 - 2 t)`. -/
 @[simp]
-theorem coe_tent (t : I) : (tent t : ℝ) = min (2 * (t : ℝ)) (2 - 2 * t) := (rfl)
+theorem coe_iccTent (t : Icc (0 : R) 1) : (iccTent t : R) = min (2 * (t : R)) (2 - 2 * t) := (rfl)
 
-/-- The tent map on the unit interval is continuous. -/
+/-- The tent map on the unit interval is continuous when subtraction and `min` are continuous
+on `R`. -/
 @[fun_prop]
-theorem continuous_tent : Continuous tent := by
-  unfold tent
-  fun_prop
+theorem continuous_iccTent [TopologicalSpace R] [ContinuousSub R] [ContinuousInf R] :
+    Continuous (iccTent (R := R)) := by
+  -- `2 * x = x - (0 - x)`, so doubling is continuous without assuming `ContinuousMul R`.
+  have h2 : Continuous fun x : R ↦ 2 * x :=
+    (continuous_id.sub (continuous_const (y := (0 : R)) |>.sub continuous_id)).congr fun x ↦ by
+      simp [two_mul]
+  have hv : Continuous fun t : Icc (0 : R) 1 ↦ 2 * (t : R) := h2.comp continuous_subtypeVal
+  unfold iccTent
+  exact (hv.inf (continuous_const.sub hv)).subtype_mk _
 
 /-- The tent map vanishes at `0`. -/
 @[simp]
-theorem tent_zero : tent 0 = 0 := by
+theorem iccTent_zero : iccTent (0 : Icc (0 : R) 1) = 0 := by
   ext
   simp
 
 /-- The tent map vanishes at `1`. -/
 @[simp]
-theorem tent_one : tent 1 = 0 := by
+theorem iccTent_one : iccTent (1 : Icc (0 : R) 1) = 0 := by
   ext
   norm_num
 
+end Tent
+
 /-- The endpoint `1` of `(0, 1]` maps to `1` under the canonical inclusion `(0, 1] ↪ [0, 1]`. -/
 @[simp]
-theorem inclusion_Ioc_Icc_one : Set.inclusion Ioc_subset_Icc_self (1 : Ioc (0 : ℝ) 1) = (1 : I) :=
+theorem inclusion_Ioc_Icc_one {R : Type*} [Zero R] [One R] [PartialOrder R] [ZeroLEOneClass R]
+    [NeZero (1 : R)] :
+    Set.inclusion Ioc_subset_Icc_self (1 : Ioc (0 : R) 1) = (1 : Icc (0 : R) 1) :=
   Subtype.ext Set.Ioc.coe_one
 
-/-- Orientation-reversing homeomorphism `t ↦ 1 - t` on `(0, 1)`. -/
-noncomputable def iooSymmHomeomorph : Ioo (0 : ℝ) 1 ≃ₜ Ioo (0 : ℝ) 1 :=
-  (affineHomeomorph (-1 : ℝ) 1 (by norm_num)).subtype fun x => by
-    convert Set.Ioo.mem_iff_one_sub_mem (t := x) using 2
-    simp [sub_eq_neg_add]
+/-- The open embedding `(0, 1] → [0, 1]`. -/
+theorem isOpenEmbedding_inclusion_Ioc_Icc_unitInterval :
+    IsOpenEmbedding (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I)) :=
+  isOpenEmbedding_inclusion_Ioc_Icc isOpen_Ioi
 
-/-- The real value of `TauCeti.iooSymmHomeomorph x` is `1 - x`. -/
+/-- The open embedding `(0, 1] → [0, 1]` omits exactly the endpoint `0`. -/
+theorem notMem_range_inclusion_Ioc_Icc_unitInterval_iff (t : I) :
+    t ∉ range (Set.inclusion (Ioc_subset_Icc_self : Ioc (0 : ℝ) 1 ⊆ I)) ↔ t = 0 := by
+  rw [notMem_range_inclusion_Ioc_Icc_iff, ← Subtype.coe_inj, Icc.coe_zero]
+
+/-- The open embedding `(0, 1) → (0, 1]`. -/
+theorem isOpenEmbedding_inclusion_Ioo_Ioc_zero_one :
+    IsOpenEmbedding (Set.inclusion (Ioo_subset_Ioc_self : Ioo (0 : ℝ) 1 ⊆ Ioc 0 1)) :=
+  isOpenEmbedding_inclusion_Ioo_Ioc isOpen_Iio
+
+/-- The open embedding `(0, 1) → (0, 1]` omits exactly the endpoint `1`. -/
+theorem notMem_range_inclusion_Ioo_Ioc_zero_one_iff (t : Ioc (0 : ℝ) 1) :
+    t ∉ range (Set.inclusion (Ioo_subset_Ioc_self : Ioo (0 : ℝ) 1 ⊆ Ioc 0 1)) ↔ t = 1 := by
+  rw [notMem_range_inclusion_Ioo_Ioc_iff, ← Subtype.coe_inj, Ioc.coe_one]
+
+/-- Two maps in `C(unitInterval, X)` are equal if they agree at `0`, at `1` and at every point of
+`(0, 1)`. -/
+theorem unitInterval_continuousMap_ext_of_eqOn_Ioo {X : Type*} [TopologicalSpace X]
+    {g₁ g₂ : C(I, X)} (h₀ : g₁ 0 = g₂ 0) (h₁ : g₁ 1 = g₂ 1)
+    (h : ∀ x : Ioo (0 : ℝ) 1, g₁ (Set.inclusion Ioo_subset_Icc_self x) =
+      g₂ (Set.inclusion Ioo_subset_Icc_self x)) : g₁ = g₂ := by
+  ext t
+  rcases eq_or_ne t 0 with rfl | ht0
+  · exact h₀
+  rcases eq_or_ne t 1 with rfl | ht1
+  · exact h₁
+  exact h ⟨t, lt_of_le_of_ne t.property.1 (fun h => ht0 (Subtype.ext h.symm)),
+    lt_of_le_of_ne t.property.2 (fun h => ht1 (Subtype.ext h))⟩
+
+section IooSymm
+
+variable {R : Type*} [AddCommGroupWithOne R] [Preorder R] [IsOrderedAddMonoid R]
+  [TopologicalSpace R] [ContinuousSub R]
+
+/-- Orientation-reversing homeomorphism `t ↦ 1 - t` on `(0, 1)`. -/
+def iooSymmHomeomorph : Ioo (0 : R) 1 ≃ₜ Ioo (0 : R) 1 :=
+  -- Mathlib's `Set.Ioo.one_sub_mem` needs a partial order; here strictness is checked by hand.
+  have h (x : Ioo (0 : R) 1) : 1 - (x : R) ∈ Ioo (0 : R) 1 :=
+    ⟨lt_of_le_not_ge (sub_nonneg.2 x.property.2.le) fun hle ↦
+        x.property.2.not_ge (sub_nonpos.1 hle),
+      lt_of_le_not_ge (sub_le_self 1 x.property.1.le) fun hle ↦
+        x.property.1.not_ge (le_sub_self_iff 1 |>.1 hle)⟩
+  { toFun x := ⟨1 - x, h x⟩
+    invFun x := ⟨1 - x, h x⟩
+    left_inv x := Subtype.ext (sub_sub_cancel 1 (x : R))
+    right_inv x := Subtype.ext (sub_sub_cancel 1 (x : R))
+    continuous_toFun := by fun_prop
+    continuous_invFun := by fun_prop }
+
+/-- The value of `TauCeti.iooSymmHomeomorph x` is `1 - x`. -/
 @[simp]
-theorem coe_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
-    (iooSymmHomeomorph x : ℝ) = 1 - (x : ℝ) := by
-  simp [iooSymmHomeomorph, sub_eq_neg_add]
+theorem coe_iooSymmHomeomorph (x : Ioo (0 : R) 1) :
+    (iooSymmHomeomorph x : R) = 1 - (x : R) :=
+  (rfl)
 
 /-- `iooSymmHomeomorph` is an involution. -/
 @[simp]
-theorem iooSymmHomeomorph_iooSymmHomeomorph (x : Ioo (0 : ℝ) 1) :
-    iooSymmHomeomorph (iooSymmHomeomorph x) = x := by
-  ext
-  simp
+theorem iooSymmHomeomorph_iooSymmHomeomorph (x : Ioo (0 : R) 1) :
+    iooSymmHomeomorph (iooSymmHomeomorph x) = x :=
+  Subtype.ext <| by simp
 
 /-- `iooSymmHomeomorph` is its own inverse. -/
 @[simp]
-theorem iooSymmHomeomorph_symm : iooSymmHomeomorph.symm = iooSymmHomeomorph :=
-  Homeomorph.ext fun x =>
+theorem iooSymmHomeomorph_symm : (iooSymmHomeomorph (R := R)).symm = iooSymmHomeomorph :=
+  Homeomorph.ext fun x ↦
     iooSymmHomeomorph.symm_apply_eq.2 (iooSymmHomeomorph_iooSymmHomeomorph x).symm
+
+end IooSymm
 
 /-- `iooSymmHomeomorph` agrees with `unitInterval.symm` (`σ`) under the canonical inclusion
 `(0, 1) ↪ [0, 1]`. -/

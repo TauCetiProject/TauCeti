@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Topology
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Join
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
@@ -23,7 +25,12 @@ so a convex set with empty interior lies in a closed proper affine subspace. Hen
 its closure have the same frontier (`Convex.frontier_closure`), so measurements of the frontier of a
 bounded convex set, such as its surface area, may be computed on its compact closure.
 
-A convex set symmetric about the origin has `0` in its interior as soon as its interior is
+A closed simplex in a finite-dimensional real normed space has nonempty interior exactly when its
+vertices span the whole space
+(`Affine.Simplex.interior_closedInterior_nonempty_iff_affineSpan_eq_top`), in particular when it
+is full-dimensional (`Affine.Simplex.interior_closedInterior_nonempty`).
+
+A convex set symmetric about the origin has `0` in its interior if and only if its interior is
 nonempty. This lets volume arguments obtain the neighbourhood of the origin needed to use the
 gauge of a symmetric convex set.
 
@@ -40,16 +47,19 @@ topological additive group, the convex join of any two compact sets is compact
 given point `y`, the union of the segments from `y` to `y` and to the points of `K`
 (`TopologicalSpace.Compacts.starHull`). For an inducing map `j : U → E` whose range is star-convex
 about `y ∈ range j`, the preimages of these star hulls are cofinal among the compact subsets of `U`
-(`Topology.IsInducing.exists_compacts_le_starConvex_image`). By
-`TauCeti.isCompact_convexHull_union`, over a linearly ordered field with compact closed intervals
-(`CompactIccSpace`), adjoining a point to a compact convex set keeps its convex hull compact
-without finite-dimensionality, so in a Hausdorff space the closed convex hull of `insert x s` lies
-in any set containing `x` and star-convex about every point of a compact convex superset of `s`
+(`Topology.IsInducing.exists_compacts_le_starConvex_image`). Over a linearly ordered field with
+compact closed intervals (`CompactIccSpace`), in a Hausdorff space with continuous addition and
+scalar multiplication, if `convexHull 𝕜 K` is compact and contains `s`, then the closed convex hull
+of `insert x s` lies in any set containing `x` and star-convex about every point of `K`
 (`IsCompact.closure_convexHull_insert_subset_of_forall_starConvex`). Over a linearly ordered field
 with compact closed intervals (`CompactIccSpace`), in a topological vector space, the
 convex hull of a finite union of sets with compact convex hulls is compact
 (`TauCeti.isCompact_convexHull_union`, `Finset.isCompact_convexHull_biUnion`), although the convex
 hull of a single compact set need not be in infinite dimension.
+
+If the unit ray `t • x`, for `t ∈ [0, 1]`, lies in an open set, it has an open parameter
+neighborhood whose rays stay in the set throughout a common closed time interval
+(`IsOpen.exists_open_radialParameterSet`).
 -/
 
 public section
@@ -117,17 +127,65 @@ theorem Convex.interior_add {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [Is
       rw [(hs.interior.add ht.interior).interior_closure_eq_interior_of_nonempty_interior hne,
         hopen.interior_eq]
 
-/-- A convex set symmetric about the origin with nonempty interior has the origin in its
-interior. -/
-theorem Convex.zero_mem_interior_of_symmetric {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
-    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
-    [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E] {s : Set E} (hs : Convex 𝕜 s)
-    (hsymm : ∀ x ∈ s, -x ∈ s) (hi : (interior s).Nonempty) :
-    (0 : E) ∈ interior s := by
-  obtain ⟨x, hx⟩ := hi
-  have hx' : -x ∈ interior s := (Homeomorph.neg E).isOpenMap.mapsTo_interior hsymm hx
-  simpa using hs.interior hx hx' (by norm_num : (0 : 𝕜) ≤ 1 / 2)
-    (by norm_num : (0 : 𝕜) ≤ 1 / 2) (by norm_num)
+/-- A convex set symmetric about the origin has the origin in its interior if and only if its
+interior is nonempty. Only continuity of addition on `E` is assumed: neither negation nor scalar
+multiplication need be continuous. -/
+theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [DivisionSemiring 𝕜]
+    [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [ContinuousAdd E] {s : Set E} (hs : Convex 𝕜 s) (hsymm : ∀ x ∈ s, -x ∈ s) :
+    (0 : E) ∈ interior s ↔ (interior s).Nonempty := by
+  refine ⟨fun h ↦ ⟨0, h⟩, fun ⟨x, hx⟩ ↦ ?_⟩
+  -- Every `v` near `0` has `v + v + x ∈ s`, and is the midpoint of `-x ∈ s` and `v + v + x`.
+  have hU : (fun v : E ↦ v + v + x) ⁻¹' interior s ∈ 𝓝 (0 : E) :=
+    (by fun_prop : Continuous fun v : E ↦ v + v + x).continuousAt.preimage_mem_nhds
+      (by simpa using isOpen_interior.mem_nhds hx)
+  rw [mem_interior_iff_mem_nhds]
+  refine Filter.mem_of_superset hU fun v hv ↦ ?_
+  have h2 : (0 : 𝕜) ≤ 1 / 2 := by positivity
+  have hv' : (1 / 2 : 𝕜) • -x + (1 / 2 : 𝕜) • (v + v + x) = v := by
+    rw [← smul_add, neg_add_cancel_comm_assoc]
+    simp [← two_smul 𝕜]
+  exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
+
+/-- If a linear functional takes a larger value at an interior point of a convex set
+than at a closure point, the closure point is in the closure of the interior points
+where the functional takes a larger value. -/
+theorem Convex.mem_closure_interior_inter_linearMap_lt
+    {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+    [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] {P : Set V} (hP : Convex ℝ P)
+    {p a : V} (hp : p ∈ closure P) (ha : a ∈ interior P) {ν : V →ₗ[ℝ] ℝ}
+    (hν : ν p < ν a) : p ∈ closure (interior P ∩ {b | ν p < ν b}) := by
+  have hlim : Tendsto (AffineMap.lineMap p a) (𝓝[>] (0 : ℝ)) (𝓝 p) := by
+    simpa using AffineMap.lineMap_continuous.continuousAt.tendsto.mono_left
+      (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
+  rw [mem_closure_iff_nhds]
+  intro U hU
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ), t ∈ Ioo (0 : ℝ) 1 :=
+    Ioo_mem_nhdsGT zero_lt_one
+  obtain ⟨t, ht, htU⟩ := (hsmall.and (hlim.eventually hU)).exists
+  refine ⟨_, htU, hP.openSegment_closure_interior_subset_interior hp ha
+    (lineMap_mem_openSegment ℝ p a ht), ?_⟩
+  have hval : ν.toAffineMap (AffineMap.lineMap p a t) ∈ Ioo (ν p) (ν a) := by
+    rw [ν.toAffineMap.apply_lineMap]
+    simpa only [LinearMap.coe_toAffineMap, openSegment_eq_Ioo hν] using
+      lineMap_mem_openSegment ℝ (ν p) (ν a) ht
+  simpa only [mem_ofPred_eq, LinearMap.coe_toAffineMap] using hval.1
+
+namespace Affine.Simplex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
+
+/-- A closed simplex has nonempty interior exactly when its vertices span the whole space. -/
+theorem interior_closedInterior_nonempty_iff_affineSpan_eq_top (s : Simplex ℝ E n) :
+    (interior s.closedInterior).Nonempty ↔ affineSpan ℝ (range s.points) = ⊤ := by
+  rw [← s.convexHull_eq_closedInterior, interior_convexHull_nonempty_iff_affineSpan_eq_top]
+
+/-- A full-dimensional closed simplex has nonempty interior. -/
+theorem interior_closedInterior_nonempty (s : Simplex ℝ E n) (hrank : Module.finrank ℝ E = n) :
+    (interior s.closedInterior).Nonempty :=
+  s.interior_closedInterior_nonempty_iff_affineSpan_eq_top.mpr (s.affineSpan_eq_top hrank)
+
+end Affine.Simplex
 
 namespace TauCeti
 
@@ -140,6 +198,42 @@ theorem isCompact_segment (𝕜 : Type*) {E : Type*} [Ring 𝕜] [PartialOrder �
   exact isCompact_Icc.image (by fun_prop)
 
 end TauCeti
+
+/-- If every point of the unit-time ray through `x` lies in an open set, the ray has an open
+parameter neighborhood whose rays remain in that set throughout a common closed time interval. -/
+theorem IsOpen.exists_open_radialParameterSet {V : Type*} [TopologicalSpace V]
+    [SMul ℝ V] [ContinuousSMul ℝ V] {U : Set V} (hU : IsOpen U) {x : V}
+    (hx : ∀ t ∈ Icc (0 : ℝ) 1, t • x ∈ U) :
+    ∃ l r : ℝ, l < r ∧ ∃ W : Set (ℝ × V), IsOpen W ∧
+      (∀ s ∈ Icc (0 : ℝ) 1, (s, x) ∈ W) ∧
+      (∀ z ∈ W, z.1 ∈ Icc l r) ∧
+      (∀ z ∈ W, ∀ s ∈ Icc l r, s • z.2 ∈ U) := by
+  let O := {z : ℝ × V | z.1 • z.2 ∈ U}
+  have hO : IsOpen O := hU.preimage (continuous_fst.smul continuous_snd)
+  have hseg : Icc (0 : ℝ) 1 ×ˢ {x} ⊆ O := by
+    rintro ⟨s, y⟩ ⟨hs, rfl : y = x⟩
+    exact hx s hs
+  obtain ⟨T, N, hT, hN, h01, hxN, hTN⟩ :=
+    generalized_tube_lemma isCompact_Icc isCompact_singleton hO hseg
+  have ht0 := hT.mem_nhds (h01 (left_mem_Icc.mpr zero_le_one))
+  have ht1 := hT.mem_nhds (h01 (right_mem_Icc.mpr zero_le_one))
+  obtain ⟨l, u, _, h0, hlT⟩ := exists_Icc_mem_subset_of_mem_nhds ht0
+  obtain ⟨v, r, _, h1, hrT⟩ := exists_Icc_mem_subset_of_mem_nhds ht1
+  have h0' : (0 : ℝ) ∈ Ioo l u := by
+    rwa [← interior_Icc, mem_interior_iff_mem_nhds]
+  have h1' : (1 : ℝ) ∈ Ioo v r := by
+    rwa [← interior_Icc, mem_interior_iff_mem_nhds]
+  have hlr : Icc l r ⊆ T := by
+    intro t ht
+    rcases lt_or_ge t 0 with hneg | hnonneg
+    · exact hlT ⟨ht.1, hneg.le.trans h0'.2.le⟩
+    rcases le_or_gt t 1 with hone | hlarge
+    · exact h01 ⟨hnonneg, hone⟩
+    · exact hrT ⟨h1'.1.le.trans hlarge.le, ht.2⟩
+  refine ⟨l, r, h0'.1.trans (zero_lt_one.trans h1'.2), Ioo l r ×ˢ N, isOpen_Ioo.prod hN,
+    fun t ht ↦ ⟨⟨h0'.1.trans_le ht.1, ht.2.trans_lt h1'.2⟩, hxN (mem_singleton x)⟩,
+    fun z hz ↦ ⟨hz.1.1.le, hz.1.2.le⟩, fun z hz s hs ↦ ?_⟩
+  exact hTN (a := (s, z.2)) ⟨hlr hs, hz.2⟩
 
 section Segments
 
@@ -241,23 +335,27 @@ theorem Finset.isCompact_convexHull_biUnion {ι : Type*} (s : Finset ι) {t : ι
 
 end ConvexHullUnion
 
-/-- In a Hausdorff topological vector space over a linearly ordered field with compact closed
-intervals (`CompactIccSpace`), if `s` is contained in a compact convex set `K`, `x ∈ t`, and `t` is
-star-convex about every point of `K`, then the closure of the convex hull of `insert x s` lies in
-`t`. -/
+/-- In a Hausdorff space with continuous addition and scalar multiplication over a linearly ordered
+field with compact closed intervals (`CompactIccSpace`), if `convexHull 𝕜 K` is compact and
+contains `s`, `x ∈ t`, and `t` is star-convex about every point of `K`, then the closure of the
+convex hull of `insert x s` lies in `t`. -/
 theorem IsCompact.closure_convexHull_insert_subset_of_forall_starConvex {𝕜 E : Type*}
     [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
     [CompactIccSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E]
-    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] {s K t : Set E} {x : E}
-    (hK : IsCompact K) (hKc : Convex 𝕜 K) (hsK : s ⊆ K) (hx : x ∈ t)
+    [ContinuousAdd E] [ContinuousSMul 𝕜 E] {s K t : Set E} {x : E}
+    (hK : IsCompact (convexHull 𝕜 K)) (hsK : s ⊆ convexHull 𝕜 K) (hx : x ∈ t)
     (h : ∀ y ∈ K, StarConvex 𝕜 y t) :
-    closure (convexHull 𝕜 (insert x s)) ⊆ t :=
-  (closure_minimal (convexHull_mono (insert_subset_insert hsK))
-    (by
-      rw [Set.insert_eq]
-      exact (TauCeti.isCompact_convexHull_union (by simp)
-        (by rwa [hKc.convexHull_eq])).isClosed)).trans
-    (hKc.convexHull_insert_subset_of_forall_starConvex hx h)
+    closure (convexHull 𝕜 (insert x s)) ⊆ t := by
+  have hsub : convexHull 𝕜 (insert x s) ⊆ convexHull 𝕜 (insert x K) := by
+    rw [insert_eq x K, ← convexHull_convexHull_union_right, ← insert_eq]
+    exact convexHull_mono (insert_subset_insert hsK)
+  have hclosed : IsClosed (convexHull 𝕜 (insert x K)) := by
+    rcases K.eq_empty_or_nonempty with rfl | hK₀
+    · simp
+    · rw [convexHull_insert hK₀, convexJoin_singleton_left]
+      exact (hK.biUnion_segment x).isClosed
+  exact (closure_minimal hsub hclosed).trans
+    (TauCeti.convexHull_insert_subset_of_forall_starConvex hx h)
 
 namespace TopologicalSpace.Compacts
 

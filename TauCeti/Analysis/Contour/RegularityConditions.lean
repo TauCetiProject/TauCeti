@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.Algebra.Order.ToIntervalMod
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import TauCeti.Analysis.Contour.Argument.Lift
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 
@@ -61,6 +62,9 @@ pole — and that it meet each `s` only finitely often. Condition (B) governs po
   and at the join: flatness restricts downward in the order, and the sector resonance
   `k · θ ∈ 2π · ℤ` at the crossing angle is the power equation of the unit tangent
   directions.
+* `ConditionAprime.sub_analyticAt`, `ConditionB.sub_analyticAt`, `SectorCompatible.sub_analyticAt` —
+  the conditions survive subtracting a function analytic at the points of the curve, which leaves
+  the negative orders and the principal parts there unchanged.
 * `crossingAngle_eq_of_tendsto` / `basepointAngle_eq_of_tendsto` — the characteristic equations,
   evaluating each angle from one-sided `Tendsto` hypotheses on `deriv γ`. Downstream files cannot
   unfold the definitions (their bodies are not exposed), so these are the intended entry points.
@@ -517,5 +521,43 @@ theorem pow_unit_tangent_eq_of_basepoint_resonance {γ : ℝ → ℂ} {a b : ℝ
   refine pow_unit_eq_of_angle_resonance hL_R hL_L ⟨j, ?_⟩ h_res
   rw [basepointAngle_eq_of_tendsto h_R h_L]
   exact hj
+
+/-- The sector condition at `z₀` survives subtracting a function analytic at `z₀`. -/
+theorem SectorCompatible.sub_analyticAt {f h : ℂ → ℂ} {z₀ : ℂ} {θ : ℝ}
+    (hS : SectorCompatible f z₀ θ) (hh : AnalyticAt ℂ h z₀) :
+    SectorCompatible (fun z ↦ f z - h z) z₀ θ := by
+  -- Only the analytic remainder changes.
+  obtain ⟨hθ, N, coeff, g, hg, hfg, hres⟩ := hS
+  exact ⟨hθ, N, coeff, fun z ↦ g z - h z, hg.sub hh,
+    hfg.mono fun z hz ↦ by rw [hz]; ring, hres⟩
+
+/-- Condition (A′) survives subtracting a function analytic at the points of `S` on the curve. -/
+theorem ConditionAprime.sub_analyticAt {γ : ℝ → ℂ} {a b : ℝ} {f h : ℂ → ℂ} {S : Finset ℂ}
+    (hA : ConditionAprime γ a b f S) (hh : ∀ t ∈ Set.uIcc a b, γ t ∈ S → AnalyticAt ℂ h (γ t)) :
+    ConditionAprime γ a b (fun z ↦ f z - h z) S := by
+  -- Condition (A′) only sees the poles of the integrand on the curve, which stay in place.
+  have hord (t : ℝ) (ht : t ∈ Set.uIcc a b) (hS : γ t ∈ S) (n : ℕ) (hn : 1 ≤ n)
+      (hn' : meromorphicOrderAt (fun z ↦ f z - h z) (γ t) = (-(n : ℤ) : WithTop ℤ)) :
+      meromorphicOrderAt f (γ t) = (-(n : ℤ) : WithTop ℤ) := by
+    rw [(hh t ht hS).meromorphicOrderAt_eq_sub_of_neg
+      (by rw [hn']; exact_mod_cast (by omega : -(n : ℤ) < 0)), hn']
+  exact ⟨hA.finite_crossings, fun t₀ ht₀ hS n hn hn' ↦
+    hA.interior t₀ ht₀ hS n hn (hord t₀ (Set.Ioo_subset_Icc_self ht₀) hS n hn hn'),
+    fun hS n hn hn' ↦ hA.basepoint hS n hn (hord _ ⟨le_rfl, min_le_max⟩ hS n hn hn')⟩
+
+/-- Condition (B) survives subtracting a function analytic at every point of the curve. -/
+theorem ConditionB.sub_analyticAt {γ : ℝ → ℂ} {a b : ℝ} {f h : ℂ → ℂ}
+    (hB : ConditionB γ a b f) (hh : ∀ t ∈ Set.uIcc a b, AnalyticAt ℂ h (γ t)) :
+    ConditionB γ a b (fun z ↦ f z - h z) := by
+  -- A pole of order greater than `1` of the integrand on the curve stays in place.
+  have hord (t : ℝ) (ht : t ∈ Set.uIcc a b)
+      (hlt : meromorphicOrderAt (fun z ↦ f z - h z) (γ t) < (-1 : ℤ)) :
+      meromorphicOrderAt f (γ t) < (-1 : ℤ) := by
+    rwa [(hh t ht).meromorphicOrderAt_eq_sub_of_neg (hlt.trans (by decide))]
+  refine ⟨fun t₀ ht₀ hlt ↦ ?_, fun hlt ↦ ?_⟩
+  · have ht := Set.Ioo_subset_Icc_self ht₀
+    exact (hB.interior t₀ ht₀ (hord t₀ ht hlt)).sub_analyticAt (hh t₀ ht)
+  · have ht : min a b ∈ Set.uIcc a b := ⟨le_rfl, min_le_max⟩
+    exact (hB.basepoint (hord _ ht hlt)).sub_analyticAt (hh _ ht)
 
 end TauCeti.Contour

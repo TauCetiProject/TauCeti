@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Pi.Defs
 public import Mathlib.Data.Int.Init
 public import Mathlib.Data.Set.Inclusion
 public import Mathlib.Logic.Equiv.Set
@@ -30,8 +31,13 @@ A dependent function on the range of an injection `f` extends to the whole index
 instance by a fallback function, so restriction `g ↦ fun i ↦ g (f i)` of dependent functions
 along `f` is surjective.
 
+Extensions by zero along postcomposition vanish on functions having a value outside the
+range of the postcomposed map.
+
 ## Main results
 
+* `Function.extend_apply_of_mem_range`: on the range of any map, extension evaluates the
+  original function at the preimage chosen by `Function.invFun`.
 * `Function.extend_natCast_of_neg`: the extension of `a` along `ℕ → ℤ` with fallback `e` takes
   the value `e n` at every negative integer `n`.
 * `Function.Injective.extend_comp_extend`: extension along a composite `f₂₃ ∘ f₁₂` is the iterated
@@ -54,6 +60,16 @@ along `f` is surjective.
 public section
 
 namespace Function
+
+/-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
+preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
+statement `∃ a, e a = j`. -/
+theorem extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonempty α]
+    (e : α → β) (f : α → γ) (g : β → γ) {j : β} (h : j ∈ Set.range e) :
+    Function.extend e f g j = f (Function.invFun e j) := by
+  classical
+  have h' : ∃ a, e a = j := Set.mem_range.1 h
+  simp [Function.extend_def, Function.invFun, h']
 
 /-- The extension of a function on `ℕ` along the cast to `ℤ` agrees with the fallback at
 negative integers. -/
@@ -197,5 +213,16 @@ theorem Injective.surjective_pi_comp_right {σ τ : Type*} {G : τ → Sort*} {f
     Equiv.piCongrLeft (fun j : Set.range f ↦ G j) e k ⟨j, hj⟩ else g₀ j, funext fun i ↦ ?_⟩
   simp only [Set.mem_range_self, ↓reduceDIte]
   exact Equiv.piCongrLeft_apply_apply (fun j : Set.range f ↦ G j) e k i
+
+end Function
+
+namespace Function
+
+/-- Extension by zero along postcomposition is zero on a function with a value outside the
+range of the postcomposed map. -/
+theorem extend_comp_eq_zero_of_exists_notMem_range {ι α β γ : Type*} [Zero γ] (f : α → β)
+    (E : (ι → α) → γ) {i : ι → β} (hi : ∃ r, i r ∉ Set.range f) :
+    extend (f ∘ ·) E 0 i = 0 :=
+  extend_apply' _ _ _ (by rintro ⟨j, rfl⟩; simp at hi)
 
 end Function

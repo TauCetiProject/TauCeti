@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Normalization.Basic
 
@@ -261,11 +262,12 @@ theorem setIntegral_hamiltonianCurvature_exchangePerturbation_const (ω : Smooth
         (fun z x ↦ exchangePerturbation (fun q t (_ : M) ↦ d q t) c
           (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) =
       ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, d q t := by
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   -- Transport along `Φ_c` to the pair-of-pants datum of the `d_q` and the map `u ∘ Φ_c`.
-  rw [← image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁,
+  rw [← image_exchangeMap_thricePuncturedSphereReal hc,
     ω.integral_hamiltonianCurvature_image_exchangeMap
       (contMDiffAt_exchangePerturbation_const_apply hd hds c)
-      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁ u
+      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u
       isOpen_thricePuncturedSphereReal.measurableSet subset_rfl]
   exact ω.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_const hd hds _
 
@@ -291,24 +293,23 @@ theorem setIntegral_hamiltonianCurvature_exchangePerturbation_add_const (ω : Sm
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
           z (u z)) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, d q t := by
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   have hHd : ∀ q, Periodic (fun t y ↦ H q t y + d q t) 1 := fun q t ↦ funext fun y ↦ by
     simp only [hH q t, hd q t]
   have hHds : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1
       (uncurry fun t y ↦ H q t y + d q t) := fun q ↦
     (hHs q).add ((hds q).contMDiff.comp contMDiff_fst)
   -- `u ∘ Φ_c` is continuous on `S`, since `Φ_c` is continuous and maps `S` to itself.
-  have hv : ContinuousOn (u ∘ exchangeMap c) thricePuncturedSphereReal :=
-    hu.comp (contDiff_exchangeMap c).continuous.continuousOn fun w hw ↦
-      (exchangeMap_mem_thricePuncturedSphereReal_iff hc₀ hc₁ w).2 hw
+  have hv := continuousOn_comp_exchangeMap hc hu
   -- Transport both integrals along `Φ_c` and apply the pair-of-pants statement to `u ∘ Φ_c`.
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
-  rw [← image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁,
+  rw [← image_exchangeMap_thricePuncturedSphereReal hc,
     ω.integral_hamiltonianCurvature_image_exchangeMap
       (contMDiffAt_exchangePerturbation_apply hHd hHds c)
-      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁ u hS subset_rfl,
+      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u hS subset_rfl,
     ω.integral_hamiltonianCurvature_image_exchangeMap
       (contMDiffAt_exchangePerturbation_apply hH hHs c)
-      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc₀ hc₁ u hS subset_rfl]
+      (perturbationPullback_exchangeMap_exchangePerturbation hc₀ hc₁) hc u hS subset_rfl]
   exact ω.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_add_const hH hHs hd hds
     (ω.integrableOn_hamiltonianCurvature_pairOfPantsPerturbation hH hHs hv)
 

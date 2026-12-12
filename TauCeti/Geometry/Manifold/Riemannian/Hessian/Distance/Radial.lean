@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Sphere.Curve
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.IntegralCurve
 public import Mathlib.Analysis.InnerProductSpace.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Radial Hessian endomorphisms and exponential Jacobi fields
@@ -92,14 +93,10 @@ theorem alongCurve_curveVelocity_riemannianExp_eq_leviCivitaConnection_mgradient
       (riemannianExp I M p (t • e u))
       (curveVelocity I (fun a : ℝ ↦ riemannianExp I M p (t • e a)) u) := by
   let F := fun a s : ℝ ↦ riemannianExp I M p (s • e a)
-  have hball : t • e u ∈ Metric.ball 0 R := by
-    simpa [mem_ball_zero_iff, norm_smul_of_nonneg ht.le, henorm] using htR
+  have hball := smul_mem_ball_zero_of_norm_eq_one (henorm u) ht.le htR
   have hq : F u t ∈ Metric.ball p R :=
     h.image_riemannianExp_ball_eq_ball hU ▸ mem_image_of_mem _ hball
-  have hne : F u t ≠ p := by
-    simpa only [F, riemannianExp_zero] using
-      (h.injOn.ne_iff (hU hball) h.zero_mem).2
-        (smul_ne_zero ht.ne' (norm_ne_zero_iff.mp (by rw [henorm]; exact one_ne_zero)))
+  have hne : F u t ≠ p := h.riemannianExp_smul_ne hU (henorm u) ht htR
   have hvec : ContDiff ℝ 2 (fun z : ℝ × ℝ ↦ z.2 • e z.1) :=
     contDiff_snd.smul (he.comp contDiff_fst)
   have hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (u, t) :=
@@ -132,8 +129,7 @@ theorem inner_alongCurve_mfderiv_riemannianExp_eq_hessian_dist
       curveVelocity I (fun a : ℝ ↦ riemannianExp I M p (s • e a)) u =
         mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (s • e u) (s • w) := by
     filter_upwards [Ioo_mem_nhds ht htR] with s hs
-    have hball : s • e u ∈ Metric.ball 0 R := by
-      simpa [mem_ball_zero_iff, norm_smul_of_nonneg hs.1.le, henorm] using hs.2
+    have hball := smul_mem_ball_zero_of_norm_eq_one (henorm u) hs.1.le hs.2
     exact curveVelocity_riemannianExp_comp (he'.const_smul s)
       (h.subset_expDomain (hU hball))
   have hbridge :=

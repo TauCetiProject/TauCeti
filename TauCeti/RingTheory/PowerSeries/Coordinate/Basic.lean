@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Algebra.Group.Opposite
 public import Mathlib.Data.PNat.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.Algebra.Ring.GeomSum
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -78,6 +79,10 @@ coordinates over `K` and the opposite of `K⟦X⟧ ≃ₐ[K] K⟦X⟧`, with inv
   coefficients.
 * `TauCeti.FormalCoordinate.constantCoeff_substAlgEquiv`: substitution automorphisms preserve
   constant coefficients.
+* `TauCeti.FormalCoordinate.map_ker_constantCoeff_substAlgEquiv` and
+  `TauCeti.FormalCoordinate.comap_ker_constantCoeff_substAlgEquiv`: substitution automorphisms
+  fix the kernel of `PowerSeries.constantCoeff`, which is `(X)` by
+  `PowerSeries.ker_constantCoeff`.
 * `TauCeti.FormalCoordinate.substAlgEquiv_ofAlgEquiv`: over a field, every automorphism of
   `K⟦X⟧` is the substitution of its value at `X`.
 -/
@@ -301,6 +306,25 @@ theorem constantCoeff_substAlgEquiv (φ : FormalCoordinate R) (f : R⟦X⟧) :
     constantCoeff (φ.substAlgEquiv f) = constantCoeff f := by
   simp
 
+/-- The substitution equivalence `φ.substAlgEquiv` preserves the kernel of
+`PowerSeries.constantCoeff` under preimage. -/
+@[simp]
+theorem comap_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
+    (RingHom.ker (constantCoeff (R := R))).comap φ.substAlgEquiv =
+      RingHom.ker (constantCoeff (R := R)) := by
+  ext f
+  simp
+
+/-- The substitution equivalence `φ.substAlgEquiv` maps the kernel of
+`PowerSeries.constantCoeff` onto itself. -/
+@[simp]
+theorem map_ker_constantCoeff_substAlgEquiv (φ : FormalCoordinate R) :
+    (RingHom.ker (constantCoeff (R := R))).map φ.substAlgEquiv =
+      RingHom.ker (constantCoeff (R := R)) := by
+  simpa only [comap_ker_constantCoeff_substAlgEquiv] using
+    Ideal.map_comap_of_surjective φ.substAlgEquiv φ.substAlgEquiv.surjective
+      (RingHom.ker (constantCoeff (R := R)))
+
 /-- The map `φ ↦ σ_φ` from formal coordinates to the opposite of the automorphism group of `R⟦X⟧`.
 It is a homomorphism because `σ_(φ ∘ ψ) = σ_ψ ∘ σ_φ`. -/
 noncomputable def substAlgEquivHom : FormalCoordinate R →* (R⟦X⟧ ≃ₐ[R] R⟦X⟧)ᵐᵒᵖ where
@@ -345,6 +369,18 @@ theorem map_id : map (RingHom.id R) = MonoidHom.id (FormalCoordinate R) :=
 theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) (φ : FormalCoordinate R) :
     map (g.comp f) φ = map g (map f φ) :=
   FormalCoordinate.ext rfl
+
+/-- Base change of coefficients commutes with the linear coefficient. -/
+@[simp]
+theorem linearCoeff_map (f : R →+* S) (φ : FormalCoordinate R) :
+    linearCoeff (map f φ) = Units.map f (linearCoeff φ) :=
+  Units.ext <| by simp
+
+/-- Base change of coefficients maps strict coordinates to strict coordinates. -/
+theorem ker_linearCoeff_le_comap_map (f : R →+* S) :
+    (linearCoeff (R := R)).ker ≤ (linearCoeff (R := S)).ker.comap (map f) := by
+  intro φ hφ
+  rw [Subgroup.mem_comap, MonoidHom.mem_ker, linearCoeff_map, MonoidHom.mem_ker.mp hφ, map_one]
 
 /-- Substitution is natural in the coefficients: base change along `f` carries `p (φ)` to the
 substitution of the base-changed coordinate into the base-changed series. -/
@@ -493,6 +529,12 @@ theorem toPowerSeries_homothety (u : Rˣ) : (homothety u).toPowerSeries = (u : R
 @[simp]
 theorem linearCoeff_homothety (u : Rˣ) : linearCoeff (homothety u) = u :=
   Units.ext <| by simp [linearCoeff]
+
+/-- Base change of the homothety by `u` along `f` is the homothety by the image of `u`. -/
+@[simp]
+theorem map_homothety {S : Type*} [CommRing S] (f : R →+* S) (u : Rˣ) :
+    map f (homothety u) = homothety (Units.map f u) :=
+  FormalCoordinate.ext <| by simp [smul_eq_C_mul]
 
 /-- Left-multiplying a formal coordinate by `homothety u` scales its power series by `u`. -/
 theorem toPowerSeries_homothety_mul (u : Rˣ) (φ : FormalCoordinate R) :

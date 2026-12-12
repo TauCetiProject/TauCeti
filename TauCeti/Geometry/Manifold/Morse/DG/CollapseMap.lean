@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.ContinuationQuasiIso
-public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
+public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 
 /-!
 # The DG Morse complex does not depend on the collapse map
@@ -55,6 +55,8 @@ quasi-isomorphic DG Morse complexes
 
 * `TauCeti.IsAdaptedPseudoGradient.loopChainToGroupAlgebra_barraudCorneaCollapseCocycle_ν_self`:
   in degree zero, the diagonal entries of the continuation cocycle are the classes of the tracks.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexCollapseHom_naturality`: the continuation map of a
+  homotopy of collapse maps is natural in the coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.quasiIso_dgMorseComplexCollapseHom`: under the Morse–Smale
   condition, the continuation map of a homotopy of collapse maps is a quasi-isomorphism.
 * `TauCeti.IsAdaptedPseudoGradient.exists_quasiIso_dgMorseComplex_of_homotopic`: homotopic collapse
@@ -230,6 +232,22 @@ theorem dgMorseComplexCollapseHom_def
       (hX.barraudCorneaCollapseCocycle hf hdense hθ₀ hθ₁ hc H T).continuationHom
         𝓕.isDGRightModule :=
   (rfl)
+
+/-- **The continuation map of a homotopy of collapse maps is natural in the coefficients**: for a
+morphism `ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, it commutes with the morphisms of DG Morse
+complexes induced by `ψ` for `θ₀` and for `θ₁`. -/
+@[reassoc]
+theorem dgMorseComplexCollapseHom_naturality
+    (T : S.MarkedHomotopy
+      (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hc))
+    {𝓕 𝓖 : DGLocalSystem Y y₀ R} (ψ : 𝓕 ⟶ 𝓖) :
+    (hX.dgMorseComplexFunctor hf hdense hθ₀ hc S).map ψ ≫
+      hX.dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H T 𝓖 =
+    hX.dgMorseComplexCollapseHom hf hdense hθ₀ hθ₁ hc H T 𝓕 ≫
+      (hX.dgMorseComplexFunctor hf hdense hθ₁ hc S).map ψ := by
+  rw [dgMorseComplexFunctor_map, dgMorseComplexFunctor_map, dgMorseComplexCollapseHom_def,
+    dgMorseComplexCollapseHom_def]
+  exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
 
 /-- **Changing the collapse map gives a quasi-isomorphism of DG Morse complexes**, under the
 Morse–Smale condition: the continuation map of a homotopy `H` between two collapse maps is a

@@ -35,6 +35,8 @@ function is `C^m`, for `m ≤ n`, exactly when `(t, x) ↦ g t x` is `C^m`
   `g (t + k) x = g t ((φ ^ k) x)` for every integer `k`.
 * `TauCeti.SmoothMappingTorus.lift_mk`: the induced function sends `[t, x]` to `g t x`.
 * `TauCeti.SmoothMappingTorus.eq_lift_iff`: it is the only function on the mapping torus doing so.
+* `TauCeti.SmoothMappingTorus.continuous_lift_iff`: it is continuous exactly when `g` is, as a
+  function of `(t, x)`.
 * `TauCeti.SmoothMappingTorus.contMDiff_lift_iff`: it is `C^m` exactly when `g` is, as a function
   of `(t, x)`.
 -/
@@ -100,9 +102,20 @@ theorem eq_lift_iff {f : SmoothMappingTorus φ → X} :
   rintro rfl t x
   exact lift_mk φ hg t x
 
+variable [TopologicalSpace X]
+
+/-- **Continuity of an induced function.** The function `[t, x] ↦ g t x` on the mapping torus is
+continuous exactly when `(t, x) ↦ g t x` is continuous on `ℝ × M`. -/
+theorem continuous_lift_iff : Continuous (lift φ g hg) ↔ Continuous (uncurry g) := by
+  rw [lift, continuous_orbitRelQuotientLift_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp (continuous_ofProd_symm φ)⟩
+  have h' := h.comp (continuous_ofProd φ)
+  simp only [comp_def, Equiv.symm_apply_apply] at h'
+  exact h'
+
 variable [T2Space M] [LocallyCompactSpace M] [IsManifold I n M] {E' : Type*}
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H']
-  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace X] [ChartedSpace H' X]
+  {J : ModelWithCorners ℝ E' H'} [ChartedSpace H' X]
 
 /-- **Smoothness of an induced function.** For `m ≤ n`, the function `[t, x] ↦ g t x` on the
 mapping torus is `C^m` exactly when `(t, x) ↦ g t x` is `C^m` on `ℝ × M`, since the quotient map

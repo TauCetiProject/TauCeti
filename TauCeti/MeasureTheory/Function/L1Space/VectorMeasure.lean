@@ -34,6 +34,8 @@ densities of dominated vector measures, which is the Radon–Nikodým property o
 * `ContinuousLinearMap.toVectorMeasure`: the vector measure `s ↦ T 𝟙_s` of a bounded operator
   `T : L¹(μ) → X`, for a finite measure `μ`.
 * `ContinuousLinearMap.variation_toVectorMeasure_le`: `|m_T| ≤ ‖T‖ μ`.
+* `ContinuousLinearMap.restrict_toVectorMeasure`: for `L¹` of a restricted measure `μ|_s`, the
+  vector measure is carried by `s`.
 * `ContinuousLinearMap.toVectorMeasure_injective`: an operator is determined by its vector measure;
   `T ↦ m_T` is additive and `𝕜`-homogeneous (`ContinuousLinearMap.toVectorMeasure_add`, …) and
   natural in the target (`ContinuousLinearMap.toVectorMeasure_comp`).
@@ -219,11 +221,29 @@ theorem opNNNorm_le_iff_variation_toVectorMeasure_le {C : ℝ≥0} :
   · intro f g hf hg hfg hTf hTg
     have hadd : ‖hf.toLp f + hg.toLp g‖ₑ = ‖hf.toLp f‖ₑ + ‖hg.toLp g‖ₑ := by
       rw [← MemLp.toLp_add, Lp.eNorm_toLp, Lp.eNorm_toLp, Lp.eNorm_toLp,
-        hfg.eLpNorm_one_add hf.aestronglyMeasurable hg.aestronglyMeasurable]
+        hfg.eLpNorm_one_add hf.aestronglyMeasurable]
     rw [map_add, hadd, mul_add]
     exact (eNorm_add_le _ _).trans (add_le_add hTf hTg)
 
 end ToVectorMeasure
+
+section Restrict
+
+variable [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 X] {s : Set S} [IsFiniteMeasure (μ.restrict s)]
+
+/-- The vector measure of an operator on scalar `L¹` of a restricted measure `μ|_s` is carried
+by `s`. -/
+@[simp]
+theorem restrict_toVectorMeasure (hs : MeasurableSet s) (T : Lp 𝕜 1 (μ.restrict s) →L[𝕜] X) :
+    T.toVectorMeasure.restrict s = T.toVectorMeasure := by
+  ext t ht
+  rw [VectorMeasure.restrict_apply _ hs ht, toVectorMeasure_apply _ (ht.inter hs),
+    toVectorMeasure_apply _ ht]
+  refine congrArg T (TauCeti.indicatorConstLp_congr_ae _ _ _ _ ?_ _)
+  filter_upwards [ae_restrict_mem hs] with x hx
+  simp [hx]
+
+end Restrict
 
 end ContinuousLinearMap
 

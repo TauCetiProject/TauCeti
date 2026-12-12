@@ -273,10 +273,7 @@ theorem eval₂_inducedForm_one (hf : ContMDiff IN 𝓘(ℝ, E →L[ℝ] ℝ) �
       mvfderiv IN f n w.2 v.1 - mvfderiv IN f n v.2 w.1 +
         Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (f n : E →ₗ[ℝ] ℝ) v.1 w.1 +
         σ.eval₂ n v.2 w.2 := by
-  have hθ (u : TangentSpace I (1 : G)) : mfderiv I I ((1 : G)⁻¹ * ·) 1 u = u := by
-    have h := mfderiv_inv_mul_mulInvariantVectorField u (1 : G)
-    rwa [mulInvariantVectorField_one] at h
-  rw [eval₂_inducedForm hf, hθ v.1, hθ w.1]
+  rw [eval₂_inducedForm hf, mfderiv_one_inv_mul_apply v.1, mfderiv_one_inv_mul_apply w.1]
 
 /-- **Vertical vectors lie in the kernel of the induced form.** Let `v` be a tangent vector at
 `(g, n)` whose `G`-component is the value `ξ^L(g)` of the left-invariant vector field of `ξ ∈ 𝔤`,

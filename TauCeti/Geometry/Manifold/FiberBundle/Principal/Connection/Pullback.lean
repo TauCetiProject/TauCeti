@@ -47,6 +47,10 @@ connection forms to reductions.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_apply_rightFundamentalVectorField`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_apply_mfderiv_op_smul`: the pullback
+  `f^* A` takes the value `dφ ξ` on `ξ♯` and transforms by `Ad(φ g⁻¹)` under right translation by
+  `g`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mapCoeff_mpullback`: `L ∘ f^* A` is a connection form.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mapCoeff_symm_mpullback`: the case of a homomorphism
   whose differential at the identity is invertible.
@@ -96,6 +100,44 @@ namespace IsConnectionForm
 variable {A : SmoothForm (IB'.prod IH) (ManifoldTotalSpace H Q) EH 1}
   {f : ManifoldTotalSpace G P → ManifoldTotalSpace H Q}
 
+/-- **The pullback along an equivariant map on fundamental vector fields.** If `f` is a smooth map
+of total spaces equivariant along a homomorphism `φ : G →* H` differentiable at the identity, then
+the pullback `f^* A` of a connection form on `Q` takes the value `dφ ξ` on the fundamental vector
+field of `ξ`. -/
+theorem mpullback_apply_rightFundamentalVectorField (hA : IsConnectionForm A) (φ : G →* H)
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IH) ∞ f)
+    (hfφ : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op (φ g) • f x)
+    (hφ : MDifferentiableAt IG IH φ 1) (x : ManifoldTotalSpace G P) (ξ : GroupLieAlgebra IG G) :
+    (SmoothForm.mpullback f hf A).val x ![rightFundamentalVectorField (IB.prod IG) ξ x] =
+      φ.groupLieAlgebraMap IG IH ξ := by
+  rw [SmoothForm.mpullback_apply_one, φ.mfderiv_rightFundamentalVectorField_of_map_op_smul
+    ((hf x).mdifferentiableAt (by simp)) hφ (mdifferentiableAt_orbit (n := ∞) (by simp) x 1)
+    (mdifferentiableAt_orbit (n := ∞) (by simp) (f x) 1) (fun g ↦ hfφ g x) ξ,
+    hA.apply_rightFundamentalVectorField]
+
+/-- **Equivariance of the pullback along an equivariant map.** If `f` is a smooth map of total
+spaces equivariant along a homomorphism `φ : G →* H`, then the pullback `f^* A` of a connection
+form on `Q` transforms under right translation by `g` by `Ad(φ g⁻¹)`. -/
+theorem mpullback_apply_mfderiv_op_smul (hA : IsConnectionForm A) (φ : G →* H)
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IH) ∞ f)
+    (hfφ : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op (φ g) • f x) (g : G)
+    (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
+    (SmoothForm.mpullback f hf A).val (op g • x)
+        ![mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v] =
+      Lie.adjointContinuousLinearMap (I := IH) (φ g⁻¹)
+        ((SmoothForm.mpullback f hf A).val x ![v]) := by
+  rw [SmoothForm.mpullback_apply_one, SmoothForm.mpullback_apply_one]
+  -- Differentiate `f ∘ R_g = R_{φ g} ∘ f` at `x` along `v`.
+  have hfun : (f ∘ fun y ↦ op g • y) = (fun z ↦ op (φ g) • z) ∘ f := funext (hfφ g)
+  have e₁ := mfderiv_comp_apply_of_eq x ((hf (op g • x)).mdifferentiableAt (by simp))
+    ((contMDiff_const_smul (I := IB.prod IG) (n := ∞) (op g) x).mdifferentiableAt (by simp))
+    rfl v
+  have e₂ := mfderiv_comp_apply_of_eq x
+    ((contMDiff_const_smul (I := IB'.prod IH) (n := ∞) (op (φ g)) (f x)).mdifferentiableAt
+      (by simp)) ((hf x).mdifferentiableAt (by simp)) rfl v
+  rw [hfun] at e₁
+  rw [← e₁, e₂, hfφ g x, hA.apply_mfderiv_op_smul, ← map_inv]
+
 /-- **Pulling back a connection form along a morphism of principal bundles.** Let `f` be a smooth
 map of total spaces which is equivariant along a homomorphism `φ : G →* H`,
 `f (x · g) = f x · φ g`, and let `L : 𝔥 → 𝔤` be a continuous linear left inverse of the differential
@@ -110,12 +152,9 @@ theorem mapCoeff_mpullback (hA : IsConnectionForm A) (φ : G →* H)
         Lie.adjointContinuousLinearMap (I := IG) g (L η)) :
     IsConnectionForm (SmoothForm.mapCoeff L (SmoothForm.mpullback f hf A)) where
   apply_rightFundamentalVectorField x ξ := by
-    rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.mpullback_apply_one]
+    rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
     by_cases hφ : MDifferentiableAt IG IH φ 1
-    · rw [φ.mfderiv_rightFundamentalVectorField_of_map_op_smul
-        ((hf x).mdifferentiableAt (by simp)) hφ (mdifferentiableAt_orbit (n := ∞) (by simp) x 1)
-        (mdifferentiableAt_orbit (n := ∞) (by simp) (f x) 1) (fun g ↦ hfφ g x) ξ,
-        hA.apply_rightFundamentalVectorField]
+    · rw [hA.mpullback_apply_rightFundamentalVectorField φ hf hfφ hφ]
       exact hL ξ
     · -- Otherwise `dφ = 0`, and its left inverse `L` forces the Lie algebra of `G` to be zero.
       have h0 (ζ : GroupLieAlgebra IG G) : ζ = 0 := by
@@ -126,17 +165,7 @@ theorem mapCoeff_mpullback (hA : IsConnectionForm A) (φ : G →* H)
       exact (h0 _).trans (h0 ξ).symm
   apply_mfderiv_op_smul g x v := by
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply,
-      SmoothForm.mpullback_apply_one, SmoothForm.mpullback_apply_one]
-    -- Differentiate `f ∘ R_g = R_{φ g} ∘ f` at `x` along `v`.
-    have hfun : (f ∘ fun y ↦ op g • y) = (fun z ↦ op (φ g) • z) ∘ f := funext (hfφ g)
-    have e₁ := mfderiv_comp_apply_of_eq x ((hf (op g • x)).mdifferentiableAt (by simp))
-      ((contMDiff_const_smul (I := IB.prod IG) (n := ∞) (op g) x).mdifferentiableAt (by simp))
-      rfl v
-    have e₂ := mfderiv_comp_apply_of_eq x
-      ((contMDiff_const_smul (I := IB'.prod IH) (n := ∞) (op (φ g)) (f x)).mdifferentiableAt
-        (by simp)) ((hf x).mdifferentiableAt (by simp)) rfl v
-    rw [hfun] at e₁
-    rw [← e₁, e₂, hfφ g x, hA.apply_mfderiv_op_smul, ← map_inv]
+      hA.mpullback_apply_mfderiv_op_smul φ hf hfφ]
     exact hLAd g⁻¹ _
 
 /-- **Lifting connection forms along a homomorphism with invertible differential.** If the

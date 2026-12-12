@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Contour.Curve.Reparam
 public import TauCeti.Analysis.Contour.NullHomologous
+import TauCeti.Analysis.Contour.Cauchy.PrincipalValue.Reparam
 
 /-!
 # Reparametrization invariance of the generalized winding number
@@ -23,15 +24,22 @@ As there, the regularity hypotheses on `γ` are placed on the swept image `φ ''
 on `[[φ a, φ b]]`: `φ` is not assumed monotone, and `intermediate_value_uIcc` gives
 `[[φ a, φ b]] ⊆ φ '' [[a, b]]`, so hypotheses on the image also cover the reparametrized interval.
 
-Only the off-curve case is treated: when `z₀` lies on the curve the winding number is a Cauchy
-principal value, whose symmetric excision windows are themselves reparametrized, and transporting
-them is a separate argument.
+An affine change of parameter `t ↦ r * t + s`, and in particular the normalization
+`AffineMap.lineMap a b` of `[0, 1]` onto `[a, b]`, preserves the winding number of every curve about
+every point, on the curve or off it: the winding number is a principal value whose truncated
+integrals excise a ball in the plane, and an affine substitution preserves each of them
+(`TauCeti.Contour.cauchyPVAt_comp_mul_add`). Monotone absolutely continuous changes of parameter,
+which also preserve winding numbers about points on the curve, are treated in
+`TauCeti/Analysis/Contour/Winding/AbsolutelyContinuous/Reparam.lean`.
 
 ## Main results
 
 * `TauCeti.Contour.windingNumber_comp_reparam` — the generalized winding number about a point off
   the curve is unchanged by a `C¹` reparametrization.
-* `TauCeti.Contour.windingNumber_comp_mul_add` — the affine special case `φ t = r * t + s`.
+* `TauCeti.Contour.windingNumber_comp_mul_add` — an affine change of parameter `φ t = r * t + s`
+  preserves the winding number of every curve about every point.
+* `TauCeti.Contour.windingNumber_comp_lineMap` — so does the normalization to the unit
+  interval.
 * `TauCeti.Contour.IsNullHomologous.comp_reparam` — null-homology transports along a `C¹`
   reparametrization of a curve lying in the ambient set.
 
@@ -107,23 +115,22 @@ theorem windingNumber_comp_reparam (hφ : ∀ t ∈ Set.uIcc a b, HasDerivAt φ 
   rw [hL, hR]
   exact integral_deriv_smul_comp_reparam (f := fun z : ℂ => (z - z₀)⁻¹) hφ hφ' hγ hγ' hker
 
-/-- The affine special case of `windingNumber_comp_reparam`: precomposing a curve with
+/-- **The winding number under an affine change of parameter.** Precomposing a curve with
 `t ↦ r * t + s` moves the parameter interval to `[[r * a + s, r * b + s]]` and leaves the winding
-number about an off-curve point unchanged. Unlike the general statement this needs no separate
-continuity hypothesis on the parameter speed, the derivative being the constant `r`. -/
-theorem windingNumber_comp_mul_add {r s : ℝ}
-    (hγ : ∀ u ∈ Set.uIcc (r * a + s) (r * b + s), DifferentiableAt ℝ γ u)
-    (hγ' : ContinuousOn (deriv γ) (Set.uIcc (r * a + s) (r * b + s)))
-    (havoid : ∀ u ∈ Set.uIcc (r * a + s) (r * b + s), γ u ≠ z₀) :
+number about every point unchanged, for every curve, on the trace or off it. -/
+theorem windingNumber_comp_mul_add {r s : ℝ} :
     windingNumber (γ ∘ fun t => r * t + s) a b z₀
       = windingNumber γ (r * a + s) (r * b + s) z₀ := by
-  have himg : (fun t => r * t + s) '' Set.uIcc a b = Set.uIcc (r * a + s) (r * b + s) := by
-    rw [show (fun t : ℝ => r * t + s) = (fun x => x + s) ∘ (r * ·) from funext fun _ => rfl,
-      Set.image_comp, Set.image_const_mul_uIcc, Set.image_add_const_uIcc]
-  refine windingNumber_comp_reparam (φ' := fun _ => r)
-    (fun t _ => by simpa using ((hasDerivAt_id t).const_mul r).add_const s)
-    continuousOn_const ?_ ?_ ?_ <;> rw [himg]
-  exacts [hγ, hγ', havoid]
+  rw [windingNumber_eq_cauchyPVAt, windingNumber_eq_cauchyPVAt, cauchyPVAt_comp_mul_add]
+
+/-- **The winding number under normalization to the unit interval.** Precomposing a curve with
+`AffineMap.lineMap a b` leaves the winding number about every point unchanged, with the orientation
+of `[a, b]`, for every curve, including on constant intervals. -/
+theorem windingNumber_comp_lineMap :
+    windingNumber (γ ∘ AffineMap.lineMap a b) 0 1 z₀ = windingNumber γ a b z₀ := by
+  have h : (AffineMap.lineMap a b : ℝ → ℝ) = fun t ↦ (b - a) * t + a :=
+    funext fun t ↦ by rw [AffineMap.lineMap_apply_ring', mul_comm]
+  rw [h, windingNumber_comp_mul_add, mul_zero, zero_add, mul_one, sub_add_cancel]
 
 /-- **Null-homology transports along a reparametrization.** If a curve lies in `Ω` and is
 null-homologous there, then so is its precomposition with any change of parameter `φ` that has an

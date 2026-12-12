@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Analysis.RCLike.Basic
+import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Data.ENNReal.Inv
 
 /-!
@@ -19,8 +21,10 @@ both for the `L¹` seminorm and for the Bochner integral `∫ ‖f i‖ ∂μ`, 
 convergence of a difference `f i = W i - a` is usually consumed.
 
 It also contains the comparison of seminorms of exponents related by `1 / s = r / p` for pointwise
-bounds `‖u‖ ≤ ‖f‖ ^ r`, and Hölder's inequality `MeasureTheory.MemLp.fun_prod` for a product of
-functions over a nonempty finset `s` with the common exponent `p * s.card`.
+bounds `‖u‖ ≤ ‖f‖ ^ r`, with its consequence that the extremal function `|u| ^ (p - 2) u` of
+`u ∈ Lᵖ` lies in the Hölder conjugate space, and Hölder's inequality
+`MeasureTheory.MemLp.fun_prod` for a product of functions over a nonempty finset `s` with the
+common exponent `p * s.card`.
 
 On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the essential supremum
 also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
@@ -39,6 +43,8 @@ function to a set of finite measure on which it is bounded
   `‖f‖ ^ r` and `‖g‖ ^ r` is a bound between seminorms of `f` and `g` at `r` times the exponents.
 * `MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le`: on a finite measure space,
   `‖f‖_p ≤ c ‖f‖_q` for `p ≤ q`, with `c` independent of `f`.
+* `MeasureTheory.exists_eLpNorm_le_of_ae_norm_le`: on a set of finite measure, one constant
+  bounds the `Lᵖ` seminorms of all functions with a common almost-everywhere norm bound.
 * `TauCeti.memLp_fun_prod_of_memLp_mul_card`: a product over a nonempty finset `s` of functions
   in `L^(p * s.card)` lies in `Lᵖ`.
 * `TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm`: convergence to zero in `Lᵖ`
@@ -52,7 +58,13 @@ function to a set of finite measure on which it is bounded
 * `TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated`: a sequence whose terms stay a
   definite `L¹` distance apart has no subsequence converging in `Lᵖ` for any `1 ≤ p`.
 * `MeasureTheory.eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top`: the restriction of `f` to a
-  set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`.
+  set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`.
+* `MeasureTheory.eLpNorm_restrict_le_mul_measure_rpow_of_subset`: Hölder's inequality on a
+  subset `V` of `T`, `‖f‖_{L^q(V)} ≤ ‖f‖_{Lᵖ(V)} μ(T) ^ (1 / q - 1 / p)` for `q ≤ p`.
+* `MeasureTheory.MemLp.ofReal_rpow_sub_two_smul` and
+  `MeasureTheory.MemLp.eLpNorm_ofReal_rpow_sub_two_smul_le`: for Hölder conjugates `p < ∞` and
+  `q`, the extremal function `|u| ^ (p - 2) u` of `u ∈ Lᵖ` lies in `L^q`, with seminorm at most
+  `‖u‖_p ^ (p - 1)`.
 * `MeasureTheory.MemLp.norm_sq` and `MeasureTheory.eLpNorm_norm_sq`: the square of the norm of a
   function in `L^q` lies in `L^{q/2}`, with seminorm the square of its `L^q` seminorm.
 -/
@@ -296,20 +308,47 @@ theorem eLpNorm_le_of_exponent_le
     ENNReal.ofReal_ne_top, mul_one] at h
   exact h
 
-/-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_∞`, on any
-measure space. -/
-theorem eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f : α → E) {s : Set α}
-    (hs : NullMeasurableSet s μ) (hf : AEStronglyMeasurable f μ) (p : ℝ≥0∞) :
-    eLpNorm (s.indicator f) p μ ≤ μ s ^ (1 / p.toReal) * eLpNorm f ∞ μ := by
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, mul_comm]
-  calc eLpNorm f p (μ.restrict s)
-      ≤ eLpNorm f ∞ (μ.restrict s) *
-          μ.restrict s Set.univ ^ (1 / p.toReal - 1 / (∞ : ℝ≥0∞).toReal) :=
-        eLpNorm_le_eLpNorm_mul_rpow_measure_univ le_top hf.restrict
-    _ ≤ eLpNorm f ∞ μ * μ s ^ (1 / p.toReal) := by
-        simp only [ENNReal.toReal_top, div_zero, sub_zero, Measure.restrict_apply_univ]
-        gcongr
-        exact Measure.restrict_le_self
+/-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`, on
+any measure space, as long as `1_s f` is almost everywhere strongly measurable. The essential
+supremum is taken over `s` only, for the measure `μ.restrict s`. -/
+theorem eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top {ε : Type*} [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] {f : α → ε} {s : Set α}
+    (hf : AEStronglyMeasurable (s.indicator f) μ) (p : ℝ≥0∞) :
+    eLpNorm (s.indicator f) p μ ≤ μ s ^ (1 / p.toReal) * eLpNorm f ∞ (μ.restrict s) := by
+  set M := eLpNorm f ∞ (μ.restrict s)
+  -- Compare `‖1_s f‖ₑ` with the constant `M` on a measurable hull of `s`.
+  calc eLpNorm (s.indicator f) p μ
+      ≤ eLpNorm ((toMeasurable μ s).indicator fun _ ↦ M) p μ := by
+        refine eLpNorm_mono_eNorm_ae hf ?_
+        filter_upwards [ae_imp_of_ae_restrict (ae_le_eLpNormEssSup (f := f) (μ := μ.restrict s))]
+          with x hx
+        by_cases hxs : x ∈ s
+        · rw [Set.indicator_of_mem hxs, Set.indicator_of_mem (subset_toMeasurable μ s hxs),
+            eNorm_eq_self]
+          exact (hx hxs).trans eLpNormEssSup_le_eLpNorm_top
+        · simp [hxs]
+    _ ≤ ‖M‖ₑ * μ (toMeasurable μ s) ^ (1 / p.toReal) :=
+        eLpNorm_indicator_const_le _ p (measurableSet_toMeasurable μ s).nullMeasurableSet
+    _ = μ s ^ (1 / p.toReal) * M := by
+        rw [measure_toMeasurable, eNorm_eq_self, mul_comm]
+
+/-- Hölder's inequality on a subset `V` of a set `T`: for `q ≤ p`,
+`‖f‖_{L^q(V)} ≤ ‖f‖_{Lᵖ(V)} μ(T) ^ (1 / q - 1 / p)`. -/
+theorem eLpNorm_restrict_le_mul_measure_rpow_of_subset (hqp : q ≤ p) {V T : Set α}
+    (hVT : V ⊆ T) (hf : AEStronglyMeasurable f (μ.restrict V)) :
+    eLpNorm f q (μ.restrict V) ≤ eLpNorm f p (μ.restrict V) * μ T ^ (q.toReal⁻¹ - p.toReal⁻¹) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rw [eLpNorm_exponent_zero hf]
+    exact zero_le
+  -- `1 / q - 1 / p ≥ 0` as `q ≤ p`.
+  have hδ : 0 ≤ q.toReal⁻¹ - p.toReal⁻¹ := by
+    rcases eq_or_ne p ∞ with rfl | hp
+    · simp
+    exact sub_nonneg.2 (inv_anti₀ (ENNReal.toReal_pos hq (ne_top_of_le_ne_top hp hqp))
+      (ENNReal.toReal_mono hp hqp))
+  have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hf
+  rw [Measure.restrict_apply_univ, one_div, one_div] at h
+  exact h.trans (by gcongr)
 
 /-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
 seminorm for `p ≤ q`, with a constant independent of the function. -/
@@ -327,6 +366,18 @@ theorem exists_eLpNorm_le_mul_eLpNorm_of_le [IsFiniteMeasure μ] (hpq : p ≤ q)
   rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_ne_zero (NeZero.ne _)
     (measure_ne_top μ _)), mul_comm]
   exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
+
+/-- On a set `s` of finite measure, one constant bounds the `Lᵖ(s)` seminorms of all functions
+whose norm is at most `r` almost everywhere on `s`: `μ s ^ (1 / p) * r` will do. -/
+theorem exists_eLpNorm_le_of_ae_norm_le {F : Type*} [NormedAddCommGroup F] {s : Set α}
+    (hs : μ s ≠ ∞) (r : ℝ) :
+    ∃ c : NNReal, ∀ f : α → F, AEStronglyMeasurable f (μ.restrict s) →
+      (∀ᵐ x ∂μ.restrict s, ‖f x‖ ≤ r) → eLpNorm f p (μ.restrict s) ≤ c := by
+  have hA : μ s ^ p.toReal⁻¹ * ENNReal.ofReal r ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) hs) ENNReal.ofReal_ne_top
+  refine ⟨(μ s ^ p.toReal⁻¹ * ENNReal.ofReal r).toNNReal, fun f hf hfr => ?_⟩
+  rw [ENNReal.coe_toNNReal hA]
+  simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p) hf hfr
 
 /-- A function bounded almost everywhere and vanishing off a set of finite measure lies in every
 `Lᵖ`. -/
@@ -359,5 +410,34 @@ theorem eLpNorm_norm_sq {F : Type*} [NormedAddCommGroup F] {q : NNReal} {u : α 
     eLpNorm (fun x ↦ ‖u x‖ ^ 2) (q / 2 : NNReal) μ = eLpNorm u q μ ^ (2 : ℝ) := by
   simpa [Real.rpow_two, ENNReal.coe_div, ENNReal.div_mul_cancel] using
     eLpNorm_norm_rpow (p := ((q / 2 : NNReal) : ℝ≥0∞)) (μ := μ) u hu two_pos
+
+section Extremal
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+variable (𝕜) in
+/-- **The extremal function of an `Lᵖ` function.** For Hölder conjugates `p < ∞` and `q` and
+`u ∈ Lᵖ(μ)`, the function `|u| ^ (p - 2) u` has `L^q` seminorm at most `‖u‖_p ^ (p - 1)`. -/
+theorem MemLp.eLpNorm_ofReal_rpow_sub_two_smul_le {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] [p.HolderConjugate q] (hp : p ≠ ∞) {u : α → G} (hu : MemLp u p μ) :
+    eLpNorm (fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) q μ ≤
+      eLpNorm u p μ ^ (p.toReal - 1) :=
+  TauCeti.eLpNorm_le_eLpNorm_rpow_toReal_sub_one hp
+    ((RCLike.continuous_ofReal.comp_aestronglyMeasurable
+      (hu.aestronglyMeasurable.norm.aemeasurable.pow_const _).aestronglyMeasurable).smul
+      hu.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ TauCeti.norm_ofReal_rpow_sub_two_smul_le p.toReal (u x))
+
+variable (𝕜) in
+/-- For Hölder conjugates `p < ∞` and `q` and `u ∈ Lᵖ(μ)`, the extremal function
+`|u| ^ (p - 2) u` lies in `L^q(μ)`. -/
+theorem MemLp.ofReal_rpow_sub_two_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    [hpq : p.HolderConjugate q] (hp : p ≠ ∞) {u : α → G} (hu : MemLp u p μ) :
+    MemLp (fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) q μ := by
+  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hpq.one_le
+  exact memLp_iff.2 ((hu.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hp).trans_lt
+    (ENNReal.rpow_lt_top_of_nonneg (by linarith) hu.eLpNorm_ne_top))
+
+end Extremal
 
 end MeasureTheory

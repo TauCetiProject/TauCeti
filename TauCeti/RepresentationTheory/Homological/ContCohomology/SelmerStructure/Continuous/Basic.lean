@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SelmerData
+public import TauCeti.LinearAlgebra.SelmerData.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 
 /-!

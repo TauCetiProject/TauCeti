@@ -8,6 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
 import Mathlib.CategoryTheory.Adjunction.Triple
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Skyscraper
+import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
+import TauCeti.AlgebraicGeometry.Modules.Stalk
 
 /-!
 # Extension by zero from an open subscheme
@@ -15,6 +18,8 @@ import Mathlib.CategoryTheory.Adjunction.Triple
 For an open subscheme `U` of `X`, `Scheme.Modules.extendByZero U` is the exact left
 adjoint of restriction. Its adjunction unit is invertible, so extending a module sheaf by
 zero and then restricting to `U` recovers that module sheaf.
+At a point outside `U`, the stalk of an extension by zero is trivial
+(`Scheme.Modules.subsingleton_stalk_extendByZero`).
 
 The construction transports Mathlib's module-sheaf pullback along `Over.forget U` through
 `Scheme.Modules.overEquiv U`. Exactness is supplied by
@@ -83,6 +88,31 @@ lemma extendByZeroCompRestrictIso_inv_app (N : U.toScheme.Modules) :
     (extendByZeroCompRestrictIso U).inv.app N =
       (extendByZeroAdjunction U).unit.app N :=
   (rfl)
+
+/-- The stalk of an extension by zero vanishes outside the extending open.
+This is the module-sheaf counterpart of
+`TopologicalSpace.Opens.isZero_stalk_extendByZero_obj`, using the module skyscraper adjunction. -/
+theorem subsingleton_stalk_extendByZero (N : U.toScheme.Modules) {x : X} (hx : x ∉ U) :
+    Subsingleton (((extendByZero U).obj N).presheaf.stalk x) := by
+  let M := (extendByZero U).obj N
+  let T := M.presheaf.stalk x
+  let : Module (TopCat.Presheaf.stalk (C := CommRingCat) (X := X.toTopCat) X.sheaf.obj x) T :=
+    inferInstanceAs (Module (X.presheaf.stalk x) (M.presheaf.stalk x))
+  let S : X.Modules := TauCeti.SheafOfModules.skyscraper X.sheaf x T
+  have hS : IsZero (S.restrict U.ι) := by
+    refine (isZero_restrict_iff S U).2 fun V hV ↦ ?_
+    -- Sections of the skyscraper are functions on the proposition that its point lies in V.
+    exact ⟨fun s t ↦ funext fun p ↦ (hx (hV p.down)).elim⟩
+  have : Subsingleton (N ⟶ S.restrict U.ι) := ⟨hS.eq_of_tgt⟩
+  have : Subsingleton (M ⟶ S) :=
+    ((extendByZeroAdjunction U).homEquiv N S).injective.subsingleton
+  -- State the Hom equivalence in the category X.Modules for instance search.
+  let e : (T →ₗ[X.presheaf.stalk x] T) ≃ (M ⟶ S) :=
+    TauCeti.SheafOfModules.skyscraperHomEquiv x T M
+  have : Subsingleton (T →ₗ[X.presheaf.stalk x] T) := e.injective.subsingleton
+  exact subsingleton_of_forall_eq 0 fun t ↦
+    congrArg (fun f : T →ₗ[X.presheaf.stalk x] T ↦ f t)
+      (Subsingleton.elim LinearMap.id 0)
 
 end AlgebraicGeometry.Scheme.Modules
 

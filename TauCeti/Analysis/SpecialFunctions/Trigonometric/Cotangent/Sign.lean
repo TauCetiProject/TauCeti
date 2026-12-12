@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
 # The sign of the real cotangent on `(0, π)`
 
 On `(0, π)` the sine is positive, so the cotangent `cos x / sin x` has the sign of the cosine: it
 is positive on `(0, π/2)` (`Real.cot_pos_iff_of_mem_Ioo`) and negative on `(π/2, π)`
-(`Real.cot_neg_iff_of_mem_Ioo`).
+(`Real.cot_neg_iff_of_mem_Ioo`). In particular `0 < cot 1 < 1` (`Real.cot_one_pos`,
+`Real.cot_one_lt_one`), since `π/4 < 1 < π/2`. At `π/3` the cotangent is `√3/3`
+(`Real.cot_pi_div_three`), the counterpart of Mathlib's `Real.tan_pi_div_three`.
 -/
 
 public section
@@ -34,5 +37,22 @@ theorem cot_neg_iff_of_mem_Ioo {x : ℝ} (hx : x ∈ Ioo 0 π) : cot x < 0 ↔ �
   refine ⟨fun h ↦ not_le.1 fun hx' ↦ (cos_nonneg_of_mem_Icc ⟨?_, hx'⟩).not_gt h,
     fun h ↦ cos_neg_of_pi_div_two_lt_of_lt h (by linarith [hx.2, pi_pos])⟩
   linarith [hx.1, pi_pos]
+
+/-- `cot 1 > 0`, since `1 < π/2`. -/
+theorem cot_one_pos : 0 < cot 1 :=
+  (cot_pos_iff_of_mem_Ioo ⟨one_pos, by linarith [two_le_pi]⟩).2 (by linarith [pi_gt_three])
+
+/-- `cot 1 < 1`, since `π/4 < 1`. -/
+theorem cot_one_lt_one : cot 1 < 1 := by
+  rw [cot_eq_cos_div_sin, div_lt_one (sin_pos_of_pos_of_lt_pi one_pos (by linarith [two_le_pi])),
+    ← sin_pi_div_two_sub]
+  exact sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [two_le_pi]) (by linarith [two_le_pi])
+    (by linarith [pi_lt_four])
+
+/-- `cot (π/3) = √3/3`, the counterpart of Mathlib's `Real.tan_pi_div_three`. -/
+@[simp]
+theorem cot_pi_div_three : cot (π / 3) = √3 / 3 := by
+  rw [cot_eq_cos_div_sin, cos_pi_div_three, sin_pi_div_three,
+    div_div_div_cancel_right₀ two_ne_zero, sqrt_div_self']
 
 end Real

@@ -80,7 +80,7 @@ def cuspOrbitConjEquiv (h : ConjAct.toConjAct g • Γ = Γ') : Γ.CuspOrbit ≃
   Equiv.subtypeEquiv (p := Γ.IsCuspOrbit) (q := Γ'.IsCuspOrbit)
     (Quotient.congr (MulAction.toPerm g) fun c d ↦
       (TauCeti.MulAction.orbitRel_smul_smul_iff_of_conjAct_smul_eq h c d).symm)
-    fun C ↦ Quotient.inductionOn' C fun c ↦ (isCuspOrbit_mk_iff c).trans
+    fun C ↦ Quotient.inductionOn C fun c ↦ (isCuspOrbit_mk_iff c).trans
       ((isCuspPoint_smul_iff_of_conjAct_smul_eq h c).symm.trans (isCuspOrbit_mk_iff _).symm)
 
 @[simp]

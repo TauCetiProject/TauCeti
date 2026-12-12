@@ -16,7 +16,9 @@ In a commuting square `g ∘ e₁ = e₂ ∘ f` with linear horizontal sides and
 if `e₁` is surjective then `e₂` carries the range of `f` onto the range of `g`
 (`LinearMap.map_range_eq_range_of_comp_eq`). For a square of linear maps in which `e₁` is
 surjective and `e₂` is an isomorphism, the ranges have the same dimension
-(`LinearMap.finrank_range_eq_of_comp_eq`). Without surjectivity, the right side still sends the
+(`LinearMap.finrank_range_eq_of_comp_eq`); in particular an endomorphism conjugate to `f ∘ g ∘ h`,
+with `f` injective and `h` surjective, has image of the dimension of that of `g`
+(`LinearMap.finrank_range_eq_of_conj`). Without surjectivity, the right side still sends the
 range of the upper side into the range of the lower side
 (`LinearMap.range_le_comap_range_of_comp_eq`), so it induces a map of cokernels.
 A semilinear map whose range contains a spanning family of the target is surjective
@@ -54,6 +56,20 @@ theorem finrank_range_eq_of_comp_eq
     (he₁ : Function.Surjective e₁) (h : g ∘ₗ e₁ = e₂.toLinearMap ∘ₗ f) :
     Module.finrank R (range g) = Module.finrank R (range f) := by
   rw [← map_range_eq_range_of_comp_eq f he₁ h, LinearEquiv.finrank_map_eq]
+
+/-- The image of an endomorphism `d` has the dimension of the image of `g` when `d` is conjugate,
+by a linear equivalence `e`, to `f ∘ g ∘ h` with `f` injective and `h` surjective. -/
+theorem finrank_range_eq_of_conj
+    {R M N P Q : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (e : M ≃ₗ[R] N) (d : M →ₗ[R] M) {f : Q →ₗ[R] N} (g : P →ₗ[R] Q) {h : N →ₗ[R] P}
+    (hf : Function.Injective f) (hh : Function.Surjective h)
+    (hconj : (e : M →ₗ[R] N) ∘ₗ d ∘ₗ (e.symm : N →ₗ[R] M) = f ∘ₗ g ∘ₗ h) :
+    Module.finrank R (range d) = Module.finrank R (range g) := by
+  rw [← finrank_range_eq_of_comp_eq (g := f ∘ₗ g ∘ₗ h) (e₁ := e) d e e.surjective
+    (by rw [← hconj]; ext; simp), range_comp, range_comp_of_range_eq_top _ (range_eq_top.2 hh),
+    ← (Submodule.equivMapOfInjective _ hf _).finrank_eq]
 
 /-- A family `v` mapped into `range f` by `f.rangeRestrict` and included back by the subtype of
 `range f` is its image `f ∘ v`. -/

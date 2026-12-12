@@ -14,12 +14,27 @@ The Banach space `TauCeti.BoundedFn ι` of bounded real functions on `ι` with t
 Mathlib's `lp (fun _ : ι ↦ ℝ) ∞`. Adding `c • 1` to such a function raises each of its values by
 the constant `c` (`lp.infty_coeFn_add_smul_one`). The absolute value of each value is at most the
 sup norm (`lp.infty_abs_apply_le_norm`), so the values are bounded above
-(`lp.infty_bddAbove_range`).
+(`lp.infty_bddAbove_range`). A separable subset of `TauCeti.BoundedFn T` is normed by countably
+many coordinates (`TauCeti.BoundedFn.exists_countable_norm_sub_le_of_isSeparable`): on it the
+supremum norm of a difference is the supremum of `|z t - w t|` over a fixed countable set of
+coordinates, and the extended norm of each element is the supremum of `‖z t‖ₑ` over such a set
+(`TauCeti.BoundedFn.exists_countable_eNorm_eq_iSup_of_isSeparable`).
 
 This file proves Blackwell's sufficient conditions (`lp.lipschitzWith_of_mono_of_le_add_const`):
 an operator on `lp (fun _ : ι ↦ ℝ) ∞` that is monotone and raises by at most `γ c` when its
 argument is raised by a constant `c ≥ 0` is `γ`-Lipschitz. The Bellman operators of a discounted
-Markov decision process are contractions for this reason.
+Markov decision process are contractions for this reason. A function at most its image under
+a monotone operator lies below every limit of the operator's iterates from it
+(`lp.infty_le_of_le_map_of_tendsto_iterate`).
+
+The coordinatewise supremum of absolute values `TauCeti.BoundedFn.iSupAbs x`, with value
+`⨆ k, |x k i|` at `i`, is again a bounded real function when the family `x` has bounded norms,
+and its norm is `⨆ k, ‖x k‖` (`TauCeti.BoundedFn.norm_iSupAbs`, and
+`TauCeti.BoundedFn.eNorm_iSupAbs` for extended norms). It is `1`-Lipschitz on finite families
+(`TauCeti.BoundedFn.lipschitzWith_iSupAbs`), and for a totally bounded family it is the norm
+limit of the suprema over finite subfamilies
+(`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
+measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
 
 ## References
 
@@ -60,6 +75,12 @@ theorem infty_bddAbove_range (v : lp (fun _ : ι ↦ ℝ) ∞) : BddAbove (Set.r
     rintro _ ⟨i, rfl⟩
     exact (le_abs_self _).trans (infty_abs_apply_le_norm v i)⟩
 
+/-- The distance between two values of bounded real functions at a common point is at most the
+sup norm of their difference. -/
+theorem infty_abs_apply_sub_le_norm (v w : lp (fun _ : ι ↦ ℝ) ∞) (i : ι) :
+    |v i - w i| ≤ ‖v - w‖ := by
+  simpa using infty_abs_apply_le_norm (v - w) i
+
 /-- The values of a bounded real function along a map `f` are bounded above. -/
 theorem infty_bddAbove_range_comp {κ : Type*} (v : lp (fun _ : ι ↦ ℝ) ∞) (f : κ → ι) :
     BddAbove (Set.range fun k ↦ v (f k)) :=
@@ -87,4 +108,270 @@ theorem lipschitzWith_of_mono_of_le_add_const {γ : ℝ≥0}
   rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨key v w i, norm_sub_rev v w ▸ key w v i⟩
 
+open Filter Topology in
+/-- A bounded real function `v` that is at most its image `T v` under a monotone operator `T` on
+the bounded real functions is at most every limit of the iterates of `T` from `v`. -/
+theorem infty_le_of_le_map_of_tendsto_iterate
+    {T : lp (fun _ : ι ↦ ℝ) ∞ → lp (fun _ : ι ↦ ℝ) ∞}
+    (mono : ∀ ⦃v w : lp (fun _ : ι ↦ ℝ) ∞⦄, (∀ i, v i ≤ w i) → ∀ i, T v i ≤ T w i)
+    {v w : lp (fun _ : ι ↦ ℝ) ∞} (hv : ∀ i, v i ≤ T v i)
+    (hw : Tendsto (fun k ↦ T^[k] v) atTop (𝓝 w)) (i : ι) : v i ≤ w i := by
+  -- By definition, `≤` of the lifted preorder is the pointwise `≤` of the coercions.
+  let : Preorder (lp (fun _ : ι ↦ ℝ) ∞) := Preorder.lift fun u : lp (fun _ : ι ↦ ℝ) ∞ ↦ ⇑u
+  have hm : Monotone T := fun _ _ h ↦ mono h
+  exact ge_of_tendsto' (((lipschitzWith_one_eval ∞ i).continuous.tendsto _).comp hw)
+    fun k ↦ hm.monotone_iterate_of_le_map hv (Nat.zero_le k) i
+
 end lp
+
+namespace TauCeti.BoundedFn
+
+open Set TopologicalSpace
+
+variable {T : Type*}
+
+/-- **A separable subset of `ℓ^∞(T)` is normed by countably many coordinates.** For a separable
+`S ⊆ ℓ^∞(T)` there is a countable `T₀ ⊆ T` such that, for `z, w ∈ S`, a bound on `|z t - w t|`
+over `t ∈ T₀` bounds `‖z - w‖`. -/
+theorem exists_countable_norm_sub_le_of_isSeparable {S : Set (BoundedFn T)} (hS : IsSeparable S) :
+    ∃ T₀ : Set T, T₀.Countable ∧ ∀ z ∈ S, ∀ w ∈ S, ∀ c : ℝ, 0 ≤ c →
+      (∀ t ∈ T₀, |z t - w t| ≤ c) → ‖z - w‖ ≤ c := by
+  classical
+  obtain ⟨D, -, hDc, hSD⟩ := hS.exists_countable_dense_subset
+  -- For each pair `d, d'` of a countable set whose closure contains `S` and each `n`, a
+  -- coordinate `t` at which `|d t - d' t|` is within `(n + 1)⁻¹` of `‖d - d'‖`, if one exists.
+  let P : BoundedFn T × BoundedFn T → ℕ → T → Prop := fun p n t ↦
+    ‖p.1 - p.2‖ - ((n : ℝ) + 1)⁻¹ < |p.1 t - p.2 t|
+  let F : BoundedFn T × BoundedFn T → ℕ → Set T := fun p n ↦
+    if h : ∃ t, P p n t then {h.choose} else ∅
+  refine ⟨⋃ p ∈ D ×ˢ D, ⋃ n, F p n, (hDc.prod hDc).biUnion fun p _ ↦
+    countable_iUnion fun n ↦ ?_, fun z hz w hw c hc hzw ↦ ?_⟩
+  · simp only [F]
+    split_ifs
+    exacts [countable_singleton _, countable_empty]
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  have hδ : 0 < ε / 5 := by positivity
+  obtain ⟨d, hdD, hzd⟩ := Metric.mem_closure_iff.1 (hSD hz) _ hδ
+  obtain ⟨d', hdD', hwd⟩ := Metric.mem_closure_iff.1 (hSD hw) _ hδ
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
+  rw [dist_eq_norm] at hzd hwd
+  rw [one_div] at hn
+  have hdd : ‖z - w‖ ≤ ‖d - d'‖ + ‖z - d‖ + ‖w - d'‖ := by
+    calc ‖z - w‖ = ‖(d - d') + (z - d) - (w - d')‖ := by congr 1; abel
+      _ ≤ _ := norm_sub_le_of_le (norm_add_le _ _) le_rfl
+  by_cases hP : ∃ t, P (d, d') n t
+  · -- The chosen coordinate `s ∈ T₀` nearly attains `‖d - d'‖`.
+    set s := hP.choose
+    have hs : s ∈ ⋃ p ∈ D ×ˢ D, ⋃ n, F p n :=
+      mem_biUnion (x := (d, d')) ⟨hdD, hdD'⟩ <| mem_iUnion.2 ⟨n, by simp [F, hP, s]⟩
+    have h₁ : ‖d - d'‖ - ((n : ℝ) + 1)⁻¹ < |d s - d' s| := hP.choose_spec
+    have h₂ : |d s - d' s| ≤ |z s - w s| + |z s - d s| + |w s - d' s| :=
+      calc |d s - d' s|
+          = |(z s - w s) - (z s - d s) + (w s - d' s)| := by congr 1; ring
+        _ ≤ _ := (abs_add_le _ _).trans (by gcongr; exact abs_sub _ _)
+    linarith [hzw s hs, lp.infty_abs_apply_sub_le_norm z d s,
+      lp.infty_abs_apply_sub_le_norm w d' s]
+  · -- No coordinate nearly attains `‖d - d'‖`, so `‖d - d'‖ < (n + 1)⁻¹`.
+    have hsmall : ‖d - d'‖ < ((n : ℝ) + 1)⁻¹ := by
+      by_contra hge
+      have hle := lp.norm_le_of_forall_le (sub_nonneg.2 (not_lt.1 hge))
+        fun t ↦ (by simpa [P, lp.coeFn_sub, Real.norm_eq_abs] using fun h ↦ hP ⟨t, h⟩ :
+          ‖(d - d') t‖ ≤ ‖d - d'‖ - ((n : ℝ) + 1)⁻¹)
+      have : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
+      linarith
+    linarith
+
+/-- **A separable subset of `ℓ^∞(T)` is normed by countably many coordinates.** For a separable
+`S ⊆ ℓ^∞(T)` there is a countable `T₀ ⊆ T` such that the extended norm of every `z ∈ S` is the
+supremum of `‖z t‖ₑ` over `t ∈ T₀`. -/
+theorem exists_countable_eNorm_eq_iSup_of_isSeparable {S : Set (BoundedFn T)}
+    (hS : IsSeparable S) :
+    ∃ T₀ : Set T, T₀.Countable ∧ ∀ z ∈ S, ‖z‖ₑ = ⨆ t : T₀, ‖z t‖ₑ := by
+  obtain ⟨T₀, hT₀, hnorm⟩ :=
+    exists_countable_norm_sub_le_of_isSeparable (hS.union (finite_singleton 0).isSeparable)
+  refine ⟨T₀, hT₀, fun z hz ↦ ?_⟩
+  set c := ⨆ t : T₀, ‖z t‖ₑ
+  have hge : c ≤ ‖z‖ₑ := iSup_le fun t ↦
+    eNorm_le_iff_norm_le.2 (lp.norm_apply_le_norm ENNReal.top_ne_zero z t)
+  have hc : c ≠ ∞ := ne_top_of_le_ne_top eNorm_ne_top hge
+  refine le_antisymm ?_ hge
+  -- Both `z` and `0` lie in the set normed by `T₀`, and `|z t| ≤ c` for `t ∈ T₀`.
+  have h := hnorm z (Or.inl hz) 0 (Or.inr rfl) c.toReal ENNReal.toReal_nonneg fun t ht ↦ by
+    rw [lp.coeFn_zero, Pi.zero_apply, sub_zero, ← Real.norm_eq_abs, ← toReal_eNorm]
+    exact ENNReal.toReal_mono hc (le_iSup (fun t : T₀ ↦ ‖z t‖ₑ) ⟨t, ht⟩)
+  rw [sub_zero] at h
+  rw [← ofReal_norm, ← ENNReal.ofReal_toReal hc]
+  exact ENNReal.ofReal_le_ofReal h
+
+/-! ### Coordinatewise suprema of absolute values -/
+
+section iSupAbs
+
+open Filter
+open scoped Topology
+
+variable {ι κ : Type*}
+
+/-- The coordinatewise supremum of the absolute values of a family of bounded real functions with
+bounded norms is again bounded. -/
+private theorem memℓp_iSup_abs {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) :
+    Memℓp (fun i ↦ ⨆ k, |x k i|) ∞ := by
+  obtain ⟨C, hC⟩ := hx
+  refine memℓp_infty ⟨max C 0, ?_⟩
+  rintro _ ⟨i, rfl⟩
+  dsimp only
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.iSup_nonneg fun k ↦ abs_nonneg _)]
+  exact Real.iSup_le (fun k ↦ (lp.infty_abs_apply_le_norm (x k) i).trans
+    ((hC ⟨k, rfl⟩).trans (le_max_left _ _))) (le_max_right _ _)
+
+/-- The coordinatewise supremum of the absolute values of a family of bounded real functions.
+For a family with bounded norms its value at `i` is `⨆ k, |x k i|`
+(`TauCeti.BoundedFn.iSupAbs_apply`), and its norm is `⨆ k, ‖x k‖`
+(`TauCeti.BoundedFn.norm_iSupAbs`). A family with unbounded norms is sent to `0`. -/
+noncomputable def iSupAbs (x : κ → BoundedFn ι) : BoundedFn ι :=
+  open scoped Classical in
+  if hx : BddAbove (range fun k ↦ ‖x k‖) then ⟨fun i ↦ ⨆ k, |x k i|, memℓp_iSup_abs hx⟩ else 0
+
+/-- For a family with bounded norms, the coordinatewise supremum of absolute values at `i` is
+`⨆ k, |x k i|`. -/
+@[simp]
+theorem iSupAbs_apply {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) (i : ι) :
+    iSupAbs x i = ⨆ k, |x k i| := by
+  simp only [iSupAbs, hx, ↓reduceDIte]
+
+/-- A family with unbounded norms has coordinatewise supremum of absolute values `0`. -/
+theorem iSupAbs_of_not_bddAbove {x : κ → BoundedFn ι} (hx : ¬BddAbove (range fun k ↦ ‖x k‖)) :
+    iSupAbs x = 0 := by
+  simp only [iSupAbs, hx, ↓reduceDIte]
+
+/-- The coordinatewise supremum of absolute values is nonnegative. -/
+theorem iSupAbs_apply_nonneg (x : κ → BoundedFn ι) (i : ι) : 0 ≤ iSupAbs x i := by
+  by_cases hx : BddAbove (range fun k ↦ ‖x k‖)
+  · rw [iSupAbs_apply hx]
+    exact Real.iSup_nonneg fun k ↦ abs_nonneg _
+  · simp [iSupAbs_of_not_bddAbove hx]
+
+/-- For a family with bounded norms, each `|x k i|` is at most the coordinatewise supremum of
+absolute values at `i`. -/
+theorem abs_apply_le_iSupAbs_apply {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖))
+    (k : κ) (i : ι) : |x k i| ≤ iSupAbs x i := by
+  rw [iSupAbs_apply hx]
+  obtain ⟨C, hC⟩ := hx
+  refine le_ciSup (f := fun k ↦ |x k i|) ⟨C, ?_⟩ k
+  rintro _ ⟨j, rfl⟩
+  exact (lp.infty_abs_apply_le_norm _ _).trans (hC ⟨j, rfl⟩)
+
+/-- A nonnegative bound on all `|x k i|` bounds the coordinatewise supremum of absolute values
+at `i`. -/
+theorem iSupAbs_apply_le {x : κ → BoundedFn ι} {i : ι} {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ k, |x k i| ≤ c) : iSupAbs x i ≤ c := by
+  by_cases hx : BddAbove (range fun k ↦ ‖x k‖)
+  · rw [iSupAbs_apply hx]
+    exact Real.iSup_le h hc
+  · simpa [iSupAbs_of_not_bddAbove hx] using hc
+
+/-- For a family with bounded norms, a nonnegative `c` bounds the coordinatewise supremum of
+absolute values at `i` exactly when it bounds every `|x k i|`. -/
+theorem iSupAbs_apply_le_iff {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖))
+    {i : ι} {c : ℝ} (hc : 0 ≤ c) : iSupAbs x i ≤ c ↔ ∀ k, |x k i| ≤ c :=
+  ⟨fun h k ↦ (abs_apply_le_iSupAbs_apply hx k i).trans h, iSupAbs_apply_le hc⟩
+
+/-- The norm of the coordinatewise supremum of absolute values is the supremum of the norms. -/
+theorem norm_iSupAbs {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) :
+    ‖iSupAbs x‖ = ⨆ k, ‖x k‖ := by
+  have h0 : 0 ≤ ⨆ k, ‖x k‖ := Real.iSup_nonneg fun k ↦ norm_nonneg _
+  refine le_antisymm (lp.norm_le_of_forall_le h0 fun i ↦ ?_) <|
+    Real.iSup_le (fun k ↦ lp.norm_le_of_forall_le (norm_nonneg _) fun i ↦ ?_) (norm_nonneg _)
+  · rw [Real.norm_eq_abs, abs_of_nonneg (iSupAbs_apply_nonneg x i)]
+    exact iSupAbs_apply_le h0 fun k ↦ (lp.infty_abs_apply_le_norm _ _).trans (le_ciSup hx k)
+  · rw [Real.norm_eq_abs]
+    exact (abs_apply_le_iSupAbs_apply hx k i).trans
+      ((le_abs_self _).trans (lp.infty_abs_apply_le_norm _ i))
+
+/-- The extended norm of the coordinatewise supremum of absolute values is the supremum of the
+extended norms. -/
+theorem eNorm_iSupAbs {x : κ → BoundedFn ι} (hx : BddAbove (range fun k ↦ ‖x k‖)) :
+    ‖iSupAbs x‖ₑ = ⨆ k, ‖x k‖ₑ := by
+  have hge : ⨆ k, ‖x k‖ₑ ≤ ‖iSupAbs x‖ₑ := iSup_le fun k ↦
+    eNorm_le_iff_norm_le.2 ((norm_iSupAbs hx).symm ▸ le_ciSup hx k)
+  have hc : ⨆ k, ‖x k‖ₑ ≠ ∞ := ne_top_of_le_ne_top eNorm_ne_top hge
+  refine le_antisymm ?_ hge
+  rw [← ofReal_norm, norm_iSupAbs hx, ← ENNReal.ofReal_toReal hc]
+  refine ENNReal.ofReal_le_ofReal (Real.iSup_le (fun k ↦ ?_) ENNReal.toReal_nonneg)
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hc (le_iSup (fun k ↦ ‖x k‖ₑ) k)
+
+/-- A subfamily has a smaller coordinatewise supremum of absolute values. -/
+theorem iSupAbs_comp_apply_le {κ' : Type*} {x : κ → BoundedFn ι}
+    (hx : BddAbove (range fun k ↦ ‖x k‖)) (e : κ' → κ) (i : ι) :
+    iSupAbs (x ∘ e) i ≤ iSupAbs x i :=
+  iSupAbs_apply_le (iSupAbs_apply_nonneg x i) fun k ↦ abs_apply_le_iSupAbs_apply hx (e k) i
+
+/-- If two families are uniformly within `c` of each other and one of them has bounded norms,
+then their coordinatewise suprema of absolute values are within `c` of each other. -/
+theorem norm_iSupAbs_sub_iSupAbs_le {x y : κ → BoundedFn ι}
+    (hy : BddAbove (range fun k ↦ ‖y k‖)) {c : ℝ} (hc : 0 ≤ c) (h : ∀ k, ‖x k - y k‖ ≤ c) :
+    ‖iSupAbs x - iSupAbs y‖ ≤ c := by
+  have hx : BddAbove (range fun k ↦ ‖x k‖) := by
+    obtain ⟨C, hC⟩ := hy
+    refine ⟨C + c, ?_⟩
+    rintro _ ⟨k, rfl⟩
+    linarith [norm_sub_norm_le (x k) (y k), hC ⟨k, rfl⟩, h k]
+  have key (x y : κ → BoundedFn ι) (hy : BddAbove (range fun k ↦ ‖y k‖))
+      (h : ∀ k, ‖x k - y k‖ ≤ c) (i : ι) : iSupAbs x i ≤ iSupAbs y i + c :=
+    iSupAbs_apply_le (add_nonneg (iSupAbs_apply_nonneg y i) hc) fun k ↦ by
+      linarith [abs_sub_abs_le_abs_sub (x k i) (y k i), abs_apply_le_iSupAbs_apply hy k i,
+        (lp.infty_abs_apply_sub_le_norm (x k) (y k) i).trans (h k)]
+  refine lp.norm_le_of_forall_le hc fun i ↦ ?_
+  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  exact ⟨by linarith [key x y hy h i],
+    by linarith [key y x hx (fun k ↦ norm_sub_rev (x k) (y k) ▸ h k) i]⟩
+
+/-- A family of bounded real functions with totally bounded range has bounded norms. -/
+theorem bddAbove_range_norm_of_totallyBounded {x : κ → BoundedFn ι}
+    (hx : TotallyBounded (range x)) : BddAbove (range fun k ↦ ‖x k‖) := by
+  rw [range_comp']
+  exact hx.isBounded.bddAbove_norm
+
+/-- On finite families, the coordinatewise supremum of absolute values is `1`-Lipschitz for the
+supremum norm of the family. -/
+theorem lipschitzWith_iSupAbs [Fintype κ] :
+    LipschitzWith 1 (iSupAbs : (κ → BoundedFn ι) → BoundedFn ι) := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
+  exact norm_iSupAbs_sub_iSupAbs_le (finite_range _).bddAbove (norm_nonneg _)
+    fun k ↦ norm_le_pi_norm (x - y) k
+
+/-- **Finite windows approximate the coordinatewise supremum.** For a totally bounded family of
+bounded real functions, the coordinatewise suprema of absolute values over finite subfamilies
+converge in norm to the coordinatewise supremum over the whole family, along the directed set of
+finite subfamilies. -/
+theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
+    (hx : TotallyBounded (range x)) :
+    Tendsto (fun s : Finset κ ↦ iSupAbs fun k : s ↦ x k) atTop (𝓝 (iSupAbs x)) := by
+  classical
+  have hb := bddAbove_range_norm_of_totallyBounded hx
+  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+  obtain ⟨t, hts, htf, hcover⟩ := Metric.finite_approx_of_totallyBounded hx (ε / 2) (half_pos hε)
+  choose k hk using fun (y : t) ↦ hts y.property
+  have := htf.fintype
+  refine ⟨Finset.univ.image k, fun s hs ↦ ?_⟩
+  rw [dist_eq_norm]
+  refine (lp.norm_le_of_forall_le (half_pos hε).le fun i ↦ ?_).trans_lt (half_lt_self hε)
+  have hle : iSupAbs x i ≤ iSupAbs (fun j : s ↦ x j) i + ε / 2 := by
+    refine iSupAbs_apply_le (add_nonneg (iSupAbs_apply_nonneg _ i) (half_pos hε).le) fun j ↦ ?_
+    obtain ⟨y, hy, hjy⟩ := mem_iUnion₂.1 (hcover ⟨j, rfl⟩)
+    have hks : k ⟨y, hy⟩ ∈ s := hs (Finset.mem_image_of_mem k (Finset.mem_univ _))
+    have hdist : |x j i - x (k ⟨y, hy⟩) i| ≤ ε / 2 := by
+      refine (lp.infty_abs_apply_sub_le_norm _ _ i).trans ?_
+      rw [← dist_eq_norm, hk ⟨y, hy⟩]
+      exact (Metric.mem_ball.1 hjy).le
+    linarith [abs_sub_abs_le_abs_sub (x j i) (x (k ⟨y, hy⟩) i),
+      abs_apply_le_iSupAbs_apply (x := fun j : s ↦ x j) (finite_range _).bddAbove ⟨_, hks⟩ i]
+  have hge : iSupAbs (fun j : s ↦ x j) i ≤ iSupAbs x i := iSupAbs_comp_apply_le hb _ i
+  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  exact ⟨by linarith [iSupAbs_apply_nonneg (fun j : s ↦ x j) i], by linarith⟩
+
+end iSupAbs
+
+end TauCeti.BoundedFn

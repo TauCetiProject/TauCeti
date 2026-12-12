@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Elementary
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
-import Mathlib.Tactic.LinearCombination
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.PowerSum
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -16,7 +15,9 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 
 The generating functions `H(t) = ∑ hₙ tⁿ` and `E(t) = ∑ eₙ tⁿ` of the complete homogeneous and
 elementary symmetric functions satisfy `H(t) E(-t) = 1`, that is
-`∑_{i + j = m} (-1)ʲ hᵢ eⱼ = 0` for `m > 0`. This relation is symmetric in `e` and `h`.
+`∑_{i + j = m} (-1)ʲ hᵢ eⱼ = 0` for `m > 0`
+(`TauCeti.SymmetricFunction.sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm`).
+This relation is symmetric in `e` and `h`.
 
 Since the `e_r` are free polynomial generators of the ring `Λ_R` of symmetric functions, there is a
 unique algebra endomorphism `ω` of `Λ_R` sending each `e_r` to `h_r`. Applying `ω` to the relation
@@ -25,10 +26,11 @@ above and comparing with the relation itself shows by induction that `ω` also s
 that the complete homogeneous symmetric functions `h₁, h₂, …` are free polynomial generators of
 `Λ_R` as well.
 
-On the power sums, `ω(pₙ) = (-1)ⁿ⁺¹ pₙ` for `n ≥ 1`. Newton's identities for the `hₙ` say that
-`t H'(t) = H(t) P(t)` for the generating function `P(t) = ∑_{n ≥ 1} pₙ tⁿ` of the power sums.
-Applying `ω` turns this into `t E'(t) = E(t) ω(P)(t)`, while differentiating `H(t) E(-t) = 1` gives
-`t E'(t) = -E(t) P(-t)`. Since `E(t)` is invertible, `ω(P)(t) = -P(-t)`. No division is needed, so
+On the power sums, `ω(pₙ) = (-1)ⁿ⁺¹ pₙ` for `n ≥ 1`. For the generating function
+`P(t) = ∑_{n ≥ 1} pₙ tⁿ⁻¹` of the power sums, Newton's identities say `H'(t) = P(t) H(t)` and
+`E'(t) = P(-t) E(t)` (`TauCeti.SymmetricFunction.derivative_hsymmSeries`,
+`TauCeti.SymmetricFunction.derivative_esymmSeries`). Applying `ω` to the first gives
+`E'(t) = ω(P)(t) E(t)`. Since `E(t)` is invertible, `ω(P)(t) = P(-t)`. No division is needed, so
 this holds over every commutative ring.
 
 ## Main definitions
@@ -42,12 +44,16 @@ this holds over every commutative ring.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm`:
-  the relation `∑_{i + j = m} hᵢ (-1)ʲ eⱼ = δ_{m0}` in `Λ_R`.
 * `TauCeti.SymmetricFunction.omega_of_stableEsymm`,
   `TauCeti.SymmetricFunction.omega_of_stableHsymm`: `ω(e_r) = h_r` and `ω(h_r) = e_r`.
 * `TauCeti.SymmetricFunction.omega_omega`, `TauCeti.SymmetricFunction.omega_symm`: `ω² = id`.
+* `TauCeti.SymmetricFunction.map_omega_hsymmSeries`,
+  `TauCeti.SymmetricFunction.map_omega_esymmSeries`,
+  `TauCeti.SymmetricFunction.map_omega_psumSeries`: on generating series, `ω(H(t)) = E(t)`,
+  `ω(E(t)) = H(t)` and `ω(P(t)) = P(-t)`.
 * `TauCeti.SymmetricFunction.omega_of_stablePsum`: `ω(pₙ) = (-1)ⁿ⁺¹ pₙ` for `n ≠ 0`.
+* `TauCeti.SymmetricFunction.omega_of_stablePsumPart`: `ω(p_μ) = (-1)^(|μ| - ℓ(μ)) p_μ` for the
+  power-sum product `p_μ` of a partition `μ`.
 * `TauCeti.SymmetricFunction.hsymmAlgHom_injective`,
   `TauCeti.SymmetricFunction.hsymmAlgHom_surjective`: the `h_r` are algebraically independent
   generators of `Λ_R`.
@@ -104,39 +110,6 @@ end CommSemiring
 section CommRing
 
 variable (R : Type*) [CommRing R]
-
-/-- **The `h`–`e` relation** `H(t) E(-t) = 1` in the symmetric functions:
-`∑_{i + j = m} hᵢ (-1)ʲ eⱼ = δ_{m0}`. -/
-theorem sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm (m : ℕ) :
-    ∑ p ∈ antidiagonal m, DirectSum.of _ p.1 (stableHsymm R p.1) *
-        ((-1 : SymmetricFunction R) ^ p.2 * DirectSum.of _ p.2 (stableEsymm R p.2)) =
-      if m = 0 then 1 else 0 := by
-  refine ext_specialization fun d => ?_
-  rw [map_sum, apply_ite (specialization R d), map_one, map_zero,
-    ← sum_antidiagonal_hsymm_mul_neg_one_pow_mul_esymm (σ := Fin d) R m]
-  simp
-
-/-- The `h`–`e` relation with the roles of `e` and `h` exchanged:
-`∑_{i + j = m} eᵢ (-1)ʲ hⱼ = δ_{m0}`. -/
-theorem sum_antidiagonal_of_stableEsymm_mul_neg_one_pow_mul_of_stableHsymm (m : ℕ) :
-    ∑ p ∈ antidiagonal m, DirectSum.of _ p.1 (stableEsymm R p.1) *
-        ((-1 : SymmetricFunction R) ^ p.2 * DirectSum.of _ p.2 (stableHsymm R p.2)) =
-      if m = 0 then 1 else 0 := by
-  obtain rfl | hm := eq_or_ne m 0
-  · simp
-  have h := sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm R m
-  simp only [hm, ↓reduceIte] at h ⊢
-  rw [← Nat.sum_antidiagonal_swap, ← mul_zero ((-1 : SymmetricFunction R) ^ m), ← h,
-    mul_sum]
-  refine sum_congr rfl fun p hp => ?_
-  rw [mem_antidiagonal] at hp
-  subst hp
-  have h2 : (-1 : SymmetricFunction R) ^ p.2 * (-1) ^ p.2 = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul]
-    simp
-  rw [Prod.fst_swap, Prod.snd_swap, pow_add]
-  linear_combination (-(-1 : SymmetricFunction R) ^ p.1 * DirectSum.of _ p.1 (stableHsymm R p.1) *
-    DirectSum.of _ p.2 (stableEsymm R p.2)) * h2
 
 /-- The algebra endomorphism of the symmetric functions sending `e_r` to `h_r`, before it is known
 to be an involution. -/
@@ -300,94 +273,69 @@ theorem algHom_ext_of_stableHsymm {A : Type*} [Semiring A] [Algebra R A]
 
 open scoped PowerSeries
 
-/-- The generating function `H(t) = ∑ hₙ tⁿ` of the complete homogeneous symmetric functions. -/
-private noncomputable def hsymmSeries : (SymmetricFunction R)⟦X⟧ :=
-  PowerSeries.mk fun n => DirectSum.of _ n (stableHsymm R n)
+/-- **`ω` sends `H(t)` to `E(t)`**: applied to the coefficients of the generating series of the
+complete homogeneous symmetric functions, `ω` gives that of the elementary ones. -/
+@[simp]
+theorem map_omega_hsymmSeries :
+    PowerSeries.map (omega R : SymmetricFunction R →+* SymmetricFunction R) (hsymmSeries R) =
+      esymmSeries R := by
+  ext k : 1
+  simp
 
-/-- The generating function `E(t) = ∑ eₙ tⁿ` of the elementary symmetric functions. -/
-private noncomputable def esymmSeries : (SymmetricFunction R)⟦X⟧ :=
-  PowerSeries.mk fun n => DirectSum.of _ n (stableEsymm R n)
+/-- **`ω` sends `E(t)` to `H(t)`**: applied to the coefficients of the generating series of the
+elementary symmetric functions, `ω` gives that of the complete homogeneous ones. -/
+@[simp]
+theorem map_omega_esymmSeries :
+    PowerSeries.map (omega R : SymmetricFunction R →+* SymmetricFunction R) (esymmSeries R) =
+      hsymmSeries R := by
+  ext k : 1
+  simp
 
-/-- The generating function `P(t) = ∑_{n ≥ 1} pₙ tⁿ` of the power sum symmetric functions. -/
-private noncomputable def psumSeries : (SymmetricFunction R)⟦X⟧ :=
-  PowerSeries.mk fun n => if hn : n = 0 then 0 else DirectSum.of _ n (stablePsum R hn)
-
-/-- `H(t) E(-t) = 1`. -/
-private theorem hsymmSeries_mul_rescale_esymmSeries :
-    hsymmSeries R * PowerSeries.rescale (-1) (esymmSeries R) = 1 := by
-  ext m
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_one,
-    ← sum_antidiagonal_of_stableHsymm_mul_neg_one_pow_mul_of_stableEsymm R m]
-  simp [hsymmSeries, esymmSeries, PowerSeries.coeff_rescale]
-
-/-- `t H'(t) = H(t) P(t)`, read off from finitely many variables. -/
-private theorem X_mul_derivative_hsymmSeries :
-    PowerSeries.X * d⁄dX (hsymmSeries R) = hsymmSeries R * psumSeries R := by
-  refine PowerSeries.ext fun n => ext_specialization (R := R) fun d => ?_
-  let φ : SymmetricFunction R →+* MvPolynomial (Fin d) R := specialization R d
-  have hH : PowerSeries.map φ (hsymmSeries R) = PowerSeries.mk fun n => hsymm (Fin d) R n := by
-    ext k
-    simp [φ, hsymmSeries]
-  have hP : PowerSeries.map φ (psumSeries R) =
-      PowerSeries.mk fun n => if n = 0 then 0 else psum (Fin d) R n := by
-    ext k
-    by_cases hk : k = 0 <;> simp [φ, psumSeries, hk]
-  have h := congrArg (PowerSeries.coeff n) (X_mul_derivative_mk_hsymm (Fin d) R)
-  rw [← hH, ← hP, ← PowerSeries.map_X φ, PowerSeries.derivative_map, ← map_mul, ← map_mul,
-    PowerSeries.coeff_map, PowerSeries.coeff_map] at h
-  exact h
-
-/-- `ω` sends the power sum `p_n` to `(-1)^(n + 1) p_n`, in generating-function form. -/
-private theorem map_omega_psumSeries :
+/-- **`ω` sends `P(t)` to `P(-t)`**: applied to the coefficients of the generating series of the
+power sums, `ω` rescales it by `-1`. -/
+theorem map_omega_psumSeries :
     PowerSeries.map (omega R : SymmetricFunction R →+* SymmetricFunction R) (psumSeries R) =
-      -PowerSeries.rescale (-1) (psumSeries R) := by
-  set ω : SymmetricFunction R →+* SymmetricFunction R := ↑(omega R)
-  set H := hsymmSeries R
-  set E := esymmSeries R
-  set P := psumSeries R
-  set Θ : (SymmetricFunction R)⟦X⟧ → (SymmetricFunction R)⟦X⟧ := fun f => PowerSeries.X * d⁄dX f
-  have hHE : H * PowerSeries.rescale (-1) E = 1 := hsymmSeries_mul_rescale_esymmSeries R
-  have hΘH : Θ H = H * P := X_mul_derivative_hsymmSeries R
-  -- `ω` turns `H` into `E`, so `t E'(t) = E(t) ω(P)(t)`.
-  have hωH : PowerSeries.map ω H = E := by
-    ext k
-    simp [ω, H, E, hsymmSeries, esymmSeries]
-  have hΘE : Θ E = E * PowerSeries.map ω P := by
-    have h := congrArg (PowerSeries.map ω) hΘH
-    rwa [map_mul, map_mul, PowerSeries.map_X, ← PowerSeries.derivative_map, hωH] at h
-  -- Differentiating `H(t) E(-t) = 1` gives `t (E(-t))' = -P(t) E(-t)`.
-  have hΘE' : Θ (PowerSeries.rescale (-1) E) = -(P * PowerSeries.rescale (-1) E) := by
-    have h := congrArg Θ hHE
-    simp only [Θ, Derivation.leibniz, Derivation.map_one_eq_zero, smul_eq_mul, mul_zero] at h
-    simp only [Θ] at hΘH ⊢
-    linear_combination PowerSeries.rescale (-1) E * h -
-      (PowerSeries.X * d⁄dX (PowerSeries.rescale (-1) E) + P * PowerSeries.rescale (-1) E) * hHE -
-      PowerSeries.rescale (-1) E ^ 2 * hΘH
-  -- Rescaling back, `t E'(t) = -P(-t) E(t)`; cancel `E(t)`, whose inverse is `H(-t)`.
-  have hΘE'' : Θ E = -(PowerSeries.rescale (-1) P * E) := by
-    have h := congrArg (PowerSeries.rescale (-1)) hΘE'
-    simp only [Θ, map_mul, map_neg, PowerSeries.rescale_X, PowerSeries.derivative_rescale,
-      PowerSeries.rescale_rescale, neg_one_mul, neg_neg,
-      PowerSeries.rescale_one, RingHom.id_apply, map_one] at h ⊢
-    linear_combination h
-  have hinv : PowerSeries.rescale (-1) H * E = 1 := by
-    have h := congrArg (PowerSeries.rescale (-1)) hHE
-    rwa [map_mul, PowerSeries.rescale_rescale, neg_one_mul, neg_neg, PowerSeries.rescale_one,
-      RingHom.id_apply, map_one] at h
-  linear_combination -PowerSeries.rescale (-1) H * (hΘE''.symm.trans hΘE) -
-    (PowerSeries.map ω P + PowerSeries.rescale (-1) P) * hinv
+      PowerSeries.rescale (-1) (psumSeries R) := by
+  -- Applying `ω` to `H'(t) = P(t) H(t)` gives `E'(t) = ω(P)(t) E(t)`, while `E'(t) = P(-t) E(t)`;
+  -- cancel `E(t)`, whose inverse is `H(-t)`.
+  have h := congrArg (PowerSeries.map (omega R : SymmetricFunction R →+* SymmetricFunction R))
+    (derivative_hsymmSeries (R := R))
+  rw [← PowerSeries.derivative_map, map_mul, map_omega_hsymmSeries, derivative_esymmSeries] at h
+  have hE : IsUnit (esymmSeries R) :=
+    .of_mul_eq_one_right _ (rescale_hsymmSeries_mul_esymmSeries (R := R))
+  exact (hE.mul_right_cancel h).symm
 
 /-- **`ω(p_n) = (-1)^(n + 1) p_n`**, for `n ≠ 0`. -/
 @[simp]
 theorem omega_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
     omega R (DirectSum.of _ n (stablePsum R hn)) =
       (-1) ^ (n + 1) * DirectSum.of _ n (stablePsum R hn) := by
-  have h := congrArg (PowerSeries.coeff n) (map_omega_psumSeries R)
-  simp only [PowerSeries.coeff_map, map_neg, PowerSeries.coeff_rescale, psumSeries,
-    PowerSeries.coeff_mk, hn, ↓reduceDIte] at h
-  rw [RingHom.coe_coe] at h
-  rw [h, pow_succ]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  have h := congrArg (PowerSeries.coeff k) (map_omega_psumSeries R)
+  rw [PowerSeries.coeff_map, PowerSeries.coeff_rescale, coeff_psumSeries, RingHom.coe_coe] at h
+  rw [h, pow_succ, pow_succ]
   ring
+
+/-- **`ω(p_μ) = ε_μ p_μ`**: the involution `ω` multiplies the power-sum product of a partition `μ`
+of `n` by the sign `(-1)^(n - ℓ(μ))` of a permutation of cycle type `μ`, over every commutative
+ring. -/
+@[simp]
+theorem omega_of_stablePsumPart (μ : n.Partition) :
+    omega R (of _ n (stablePsumPart R μ)) =
+      (-1) ^ (n - μ.parts.card) * of _ n (stablePsumPart R μ) := by
+  have hsign (s : Multiset ℕ) : (s.map fun i => (-1 : SymmetricFunction R) ^ (i + 1)).prod =
+      (-1) ^ (s.sum + Multiset.card s) := by
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      rw [Multiset.map_cons, Multiset.prod_cons, ih, Multiset.sum_cons, Multiset.card_cons,
+        ← pow_add]
+      congr 1
+      ring
+  rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
+  simp only [omega_of_stablePsum, Multiset.pmap_eq_map_attach, Multiset.prod_map_mul,
+    Multiset.attach_map_val' _ fun i => (-1 : SymmetricFunction R) ^ (i + 1)]
+  rw [hsign, μ.parts_sum, add_comm, neg_one_pow_add_eq_sub μ.card_parts_le]
 
 end CommRing
 

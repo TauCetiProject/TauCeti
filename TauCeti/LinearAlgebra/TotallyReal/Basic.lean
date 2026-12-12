@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.Compl
+public import TauCeti.LinearAlgebra.Pi.Map
 public import Mathlib.LinearAlgebra.Projection
 
 /-!
@@ -131,6 +132,15 @@ theorem prod (hL : IsMaximalTotallyReal J L) (hM : IsMaximalTotallyReal K M) :
   rw [isMaximalTotallyReal_iff]
   rw [LinearMap.prodMap_map_prod]
   exact IsCompl.prod hL.isCompl hM.isCompl
+
+/-- Products of families of maximal totally real submodules are maximal totally real for
+`LinearMap.piMap`. -/
+theorem pi {ι : Type*} {φ : ι → Type*} [∀ i, AddCommMonoid (φ i)] [∀ i, Module R (φ i)]
+    {J : (i : ι) → φ i →ₗ[R] φ i} {L : (i : ι) → Submodule R (φ i)}
+    (hL : ∀ i, IsMaximalTotallyReal (J i) (L i)) :
+    IsMaximalTotallyReal (LinearMap.piMap J) (Submodule.pi Set.univ L) := by
+  rw [isMaximalTotallyReal_iff, LinearMap.piMap_map_pi]
+  exact IsCompl.pi fun i => (hL i).isCompl
 
 end IsMaximalTotallyReal
 

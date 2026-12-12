@@ -7,10 +7,12 @@ module
 
 public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
 # Components of elements of a reduced Artinian ring
@@ -21,8 +23,10 @@ ideals `m` (`IsArtinianRing.equivPi`). This file describes the element
 its component in `Q ⧸ m` is `t m` (`IsArtinianRing.mk_equivPi_symm`), it is characterized by these
 components (`IsArtinianRing.eq_equivPi_symm_iff`), it is a unit exactly when every component is
 nonzero (`IsArtinianRing.isUnit_equivPi_symm_iff`), and it is `0` exactly when every component is
-`0` (`IsArtinianRing.equivPi_symm_eq_zero_iff`). If the component of `x` in each residue field is
-`±1` times that of `y`, then `x = ε * y` for an element `ε` of `Q` with `ε * ε = 1`
+`0` (`IsArtinianRing.equivPi_symm_eq_zero_iff`). A product `x * y` is determined by its
+components where `x` does not vanish, among products `x' * y'` whose factor `x'` vanishes
+wherever `x` does (`IsArtinianRing.mul_eq_mul_of_forall_mk`). If the component of `x` in each
+residue field is `±1` times that of `y`, then `x = ε * y` for an element `ε` of `Q` with `ε * ε = 1`
 (`IsArtinianRing.exists_mul_self_eq_one_and_eq_mul`).
 
 The **componentwise inverse** `x⁺` of `x` (`IsArtinianRing.componentwiseInv`) is the element whose
@@ -46,6 +50,10 @@ contract to distinct primes of `R` (`IsArtinianRing.isMaximal_map_of_injective_c
 faithfully flat `R`-algebra, for instance free and nontrivial
 (`IsArtinianRing.isMaximal_map_of_faithfullyFlat`): then the residue field `R ⧸ p` has exactly one
 field component above it.
+
+Over a field `k`, a finite reduced `k`-algebra `Q` has dimension the sum of the dimensions of its
+residue fields (`IsArtinianRing.sum_finrank_quotient_maximalSpectrum`), and the norm of `x ∈ Q` is
+the product of the norms of its components (`IsArtinianRing.norm_eq_prod_norm_quotient`).
 -/
 
 public section
@@ -91,6 +99,22 @@ theorem equivPi_symm_eq_zero_iff {t : ∀ m : MaximalSpectrum Q, Q ⧸ m.asIdeal
     (equivPi Q).symm t = 0 ↔ ∀ m, t m = 0 := by
   rw [map_eq_zero_iff _ (equivPi Q).symm.injective, funext_iff]
   simp_rw [Pi.zero_apply]
+
+/-- **Products are determined by the components where a factor does not vanish.** If `x'`
+vanishes in every residue field `Q ⧸ m` in which `x` does, and `x * y` and `x' * y'` agree in every
+residue field in which `x` does not vanish, then `x * y = x' * y'`: in the other residue fields
+both products vanish. -/
+theorem mul_eq_mul_of_forall_mk {x x' y y' : Q}
+    (h₀ : ∀ m : MaximalSpectrum Q,
+      Ideal.Quotient.mk m.asIdeal x = 0 → Ideal.Quotient.mk m.asIdeal x' = 0)
+    (h : ∀ m : MaximalSpectrum Q, Ideal.Quotient.mk m.asIdeal x ≠ 0 →
+      Ideal.Quotient.mk m.asIdeal (x * y) = Ideal.Quotient.mk m.asIdeal (x' * y')) :
+    x * y = x' * y' := by
+  refine (equivPi Q).injective (funext fun m ↦ ?_)
+  simp only [equivPi_apply]
+  by_cases hx : Ideal.Quotient.mk m.asIdeal x = 0
+  · rw [map_mul, map_mul, hx, h₀ m hx, zero_mul, zero_mul]
+  · exact h m hx
 
 /-- If in each residue field `Q ⧸ m` the component of `x` is `(-1) ^ k m` times that of `y`, then
 `x = ε * y` for some `ε : Q` with `ε * ε = 1`, namely the element with components `(-1) ^ k m`. -/
@@ -247,5 +271,28 @@ theorem isMaximal_map_of_faithfullyFlat {R : Type*} [CommRing R] [Algebra R Q]
     (p : Ideal R) [hp : p.IsMaximal] : (p.map (algebraMap R Q)).IsMaximal :=
   isMaximal_map_of_injective_comap _ hf fun h ↦ hp.ne_top <| by
     rw [← p.comap_map_eq_self_of_faithfullyFlat (B := Q), h, Ideal.comap_top]
+
+section Field
+
+variable (k : Type*) [Field k] [Algebra k Q] [Module.Finite k Q] [Fintype (MaximalSpectrum Q)]
+
+omit [IsArtinianRing Q] in
+/-- The dimension of a finite reduced algebra `Q` over a field `k` is the sum of the dimensions of
+its residue fields `Q ⧸ m`. -/
+theorem sum_finrank_quotient_maximalSpectrum :
+    ∑ m : MaximalSpectrum Q, Module.finrank k (Q ⧸ m.asIdeal) = Module.finrank k Q := by
+  have : IsArtinianRing Q := .of_finite k Q
+  rw [← Module.finrank_pi_fintype, ((equivPi Q).restrictScalars k).toLinearEquiv.finrank_eq]
+
+omit [IsArtinianRing Q] in
+/-- The norm of an element `x` of a finite reduced algebra `Q` over a field `k` is the product of
+the norms of its components `x mod m` in the residue fields `Q ⧸ m`. -/
+theorem norm_eq_prod_norm_quotient (x : Q) :
+    Algebra.norm k x = ∏ m : MaximalSpectrum Q, Algebra.norm k (Ideal.Quotient.mk m.asIdeal x) := by
+  have : IsArtinianRing Q := .of_finite k Q
+  rw [← Algebra.norm_eq_of_algEquiv ((equivPi Q).restrictScalars k), TauCeti.Algebra.norm_pi]
+  simp only [AlgEquiv.coe_restrictScalars, equivPi_apply]
+
+end Field
 
 end IsArtinianRing

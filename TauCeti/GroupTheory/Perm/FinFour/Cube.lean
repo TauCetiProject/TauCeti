@@ -11,6 +11,7 @@ public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Monomial
 import Mathlib.Data.Sym.Card
+import Mathlib.GroupTheory.GroupAction.Transitive
 import Mathlib.GroupTheory.Perm.Closure
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -57,6 +58,8 @@ axis through two opposite face centres a double transposition, a third-turn abou
 
 * `TauCeti.cubeBodyDiagonalHom_injective`, `TauCeti.cubeBodyDiagonalHom_surjective`: the induced
   permutation of the diagonals is an isomorphism.
+* The instance `MulAction.IsPretransitive cubeRotationGroup cubeEdgeSet`: the rotations act
+  transitively on the edges.
 * `TauCeti.cubeEdgeOrientation_smul`, `TauCeti.cubeEdgeOrientation_neg`: the orientation is
   invariant under the rotations and changes sign on the antipodal edge.
 * `TauCeti.cubeBodyDiagonalHom_cubeEdgeHalfTurn` and its three companions: the permutations of the
@@ -64,6 +67,9 @@ axis through two opposite face centres a double transposition, a third-turn abou
 * `TauCeti.prod_cubeRotationGroup_smul`: a rotation multiplies the product of the coordinates of
   each vertex by the sign of the permutation of the diagonals it induces, so the rotations inducing
   odd permutations are those exchanging the two tetrahedra inscribed in the cube.
+* `TauCeti.exists_eq_mk_cubeBodyDiagonal_neg`, `TauCeti.mk_cubeBodyDiagonal_neg_inj`: every edge
+  joins the endpoint of one body diagonal on the first inscribed tetrahedron to the antipodal
+  endpoint of another, and these two diagonals are determined by the edge.
 * `TauCeti.natCard_fixed_cubeVertex_cubeEdgeHalfTurn`,
   `TauCeti.natCard_fixed_cubeEdgeSet_cubeEdgeHalfTurn` and their companions: the numbers of
   vertices and edges fixed by the four named rotations, `0, 0, 2, 0` and `2, 0, 0, 0`.
@@ -98,7 +104,7 @@ theorem mem_cubeRotationGroup_iff {A : SpecialLinearGroup (Fin 3) ℤ} :
   have key (ε : Fin 3 → ℤˣ) (σ : Perm (Fin 3)) : monomialEquiv ε σ = SpecialLinearGroup.toLin' A ↔
       ∀ i j, A i j = if σ j = i then (ε j : ℤ) else 0 := by
     rw [eq_comm, ← LinearEquiv.toLinearMap_inj, SpecialLinearGroup.toLin'_to_linearMap,
-      ← LinearMap.toMatrix'.injective.eq_iff, LinearMap.toMatrix'_toLin', ← Matrix.ext_iff]
+      ← LinearMap.toMatrix'.injective.eq_iff, Matrix.toMatrix'_mulVecLin, ← Matrix.ext_iff]
     simp only [toMatrix'_monomialEquiv]
   simp only [cubeRotationGroup, Subgroup.mem_comap, mem_monomialGroup, key]
   exact exists_comm
@@ -114,7 +120,7 @@ theorem mulVec_mul_self_of_mem_cubeRotationGroup {A : SpecialLinearGroup (Fin 3)
     (hA : A ∈ cubeRotationGroup) (v : Fin 3 → ℤˣ) (i : Fin 3) :
     (A *ᵥ fun j ↦ (v j : ℤ)) i * (A *ᵥ fun j ↦ (v j : ℤ)) i = 1 := by
   obtain ⟨ε, σ, h⟩ := exists_monomialEquiv_eq_of_mem_cubeRotationGroup hA
-  rw [← Matrix.toLin'_apply, ← SpecialLinearGroup.toLin'_apply, ← h, monomialEquiv_apply,
+  rw [← SpecialLinearGroup.toLin'_apply, ← h, monomialEquiv_apply,
     ← Units.val_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one]
 
 /-- A rotation of the cube is an orthogonal matrix: `Aᵀ A = 1`. -/
@@ -150,7 +156,7 @@ theorem cubeRotationGroup_smul_apply_of_monomialEquiv {A : cubeRotationGroup}
     {ε : Fin 3 → ℤˣ} {σ : Perm (Fin 3)} (h : monomialEquiv ε σ = SpecialLinearGroup.toLin' A.val)
     (v : Fin 3 → ℤˣ) (i : Fin 3) : (A • v) i = ε (σ.symm i) * v (σ.symm i) :=
   Units.ext <| by
-    rw [coe_cubeRotationGroup_smul_apply, ← Matrix.toLin'_apply, ← SpecialLinearGroup.toLin'_apply,
+    rw [coe_cubeRotationGroup_smul_apply, ← SpecialLinearGroup.toLin'_apply,
       ← h, monomialEquiv_apply, Units.val_mul]
 
 instance : MulAction cubeRotationGroup (Fin 3 → ℤˣ) where
@@ -358,7 +364,7 @@ theorem cubeBodyDiagonalHom_injective : Function.Injective cubeBodyDiagonalHom :
     exact LinearEquiv.ext fun x ↦ funext fun i ↦ by simp [← Perm.inv_def]
   · -- The antipodal map `-1` has determinant `-1`, so it is not in `SL(3, ℤ)`.
     have hA1 : (A.val : Matrix (Fin 3) (Fin 3) ℤ) = -1 := by
-      rw [← LinearMap.toMatrix'_toLin' (A.val : Matrix (Fin 3) (Fin 3) ℤ),
+      rw [← Matrix.toMatrix'_mulVecLin (A.val : Matrix (Fin 3) (Fin 3) ℤ),
         ← SpecialLinearGroup.toLin'_to_linearMap, ← h]
       ext i j
       rw [toMatrix'_monomialEquiv]
@@ -601,6 +607,33 @@ theorem prod_cubeRotationGroup_smul (A : cubeRotationGroup) (v : Fin 3 → ℤˣ
   simp only [χ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
     MonoidHom.coe_mk, OneHom.coe_mk]
 
+/-- **An edge joins the two inscribed tetrahedra**: for distinct diagonals `i` and `j`, the
+endpoint `TauCeti.cubeBodyDiagonal i` and the antipode of `TauCeti.cubeBodyDiagonal j` are
+adjacent. -/
+theorem mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet {i j : Fin 4} (h : i ≠ j) :
+    s(cubeBodyDiagonal i, -cubeBodyDiagonal j) ∈ cubeEdgeSet := by
+  rw [mk_mem_cubeEdgeSet]
+  revert i j
+  decide
+
+/-- The edge `{cubeBodyDiagonal i, -cubeBodyDiagonal j}` determines `i` and `j`. -/
+theorem mk_cubeBodyDiagonal_neg_inj {i j i' j' : Fin 4} :
+    s(cubeBodyDiagonal i, -cubeBodyDiagonal j) = s(cubeBodyDiagonal i', -cubeBodyDiagonal j') ↔
+      i = i' ∧ j = j' := by
+  revert i j i' j'
+  decide
+
+/-- **Every edge joins the two inscribed tetrahedra**: it is `{cubeBodyDiagonal i,
+-cubeBodyDiagonal j}` for distinct diagonals `i` and `j`. -/
+theorem exists_eq_mk_cubeBodyDiagonal_neg (e : cubeEdgeSet) :
+    ∃ i j, i ≠ j ∧ (e : Sym2 (Fin 3 → ℤˣ)) = s(cubeBodyDiagonal i, -cubeBodyDiagonal j) := by
+  obtain ⟨e, he⟩ := e
+  induction e using Sym2.ind with
+  | _ v w =>
+    rw [mk_mem_cubeEdgeSet] at he
+    revert v w
+    decide
+
 /-! ### Fixed vertices and edges -/
 
 /-- The cube has `12` edges. -/
@@ -655,5 +688,24 @@ theorem natCard_fixed_cubeEdgeSet_cubeFaceQuarterTurn :
     Nat.card {e : cubeEdgeSet // cubeFaceQuarterTurn • e = e} = 0 := by
   rw [Nat.card_eq_fintype_card]
   decide
+
+/-! ### Transitivity on the edges -/
+
+/-- **The rotations act transitively on the twelve edges of the cube.** Each edge is the image of
+the edge joining `(1, 1, 1)` and `(-1, 1, 1)` under a word of length at most three in the four
+named rotations. -/
+instance : MulAction.IsPretransitive cubeRotationGroup cubeEdgeSet := by
+  refine (MulAction.isPretransitive_iff_base
+    (⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ : cubeEdgeSet)).mpr fun e ↦ ?_
+  -- A finite check: the twelve listed rotations carry this edge to the twelve edges.
+  obtain ⟨A, -, hA⟩ := (by decide : ∀ e : cubeEdgeSet, ∃ A ∈ [1, cubeFaceHalfTurn,
+    cubeDiagonalThirdTurn, cubeFaceQuarterTurn, cubeEdgeHalfTurn * cubeDiagonalThirdTurn,
+    cubeFaceHalfTurn * cubeDiagonalThirdTurn, cubeFaceQuarterTurn * cubeDiagonalThirdTurn,
+    cubeEdgeHalfTurn * cubeFaceQuarterTurn, cubeFaceHalfTurn * cubeFaceQuarterTurn,
+    cubeFaceQuarterTurn * cubeFaceQuarterTurn,
+    cubeFaceHalfTurn * cubeEdgeHalfTurn * cubeDiagonalThirdTurn,
+    cubeFaceQuarterTurn * cubeEdgeHalfTurn * cubeDiagonalThirdTurn],
+      A • (⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ : cubeEdgeSet) = e) e
+  exact ⟨A, hA⟩
 
 end TauCeti

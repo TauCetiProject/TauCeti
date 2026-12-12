@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Exponent
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Equiv
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Topology.VectorBundle.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FiberMap
 
 /-!
 # The complex structure of Sobolev sections of a complex vector bundle
@@ -23,13 +26,23 @@ chart data by multiplication by `i` in the model fibre `F`
 (`TauCeti.SobolevSection.chartValueL_complexStructureL_ae`): it is the constant fibre map
 `TauCeti.SectionChartData.constMapL` of the reading `TauCeti.FiniteBundleAtlas.coord_smul`.
 It is continuous, but not an isometry for the norm of the Sobolev space, which is built from real
-components in a basis of `F`. It commutes with lowering the exponent
+components in a basis of `F`. When the elements of the Sobolev space have continuous
+representatives, it multiplies the continuous representative by `i`
+(`TauCeti.SobolevSection.toSection_complexStructureL`), so evaluation at a point turns it into
+multiplication by `i` in the fibre. It commutes with lowering the exponent
 (`TauCeti.SobolevSection.ofExponentLEL_complexStructureL`), so the inclusions between Sobolev
-spaces of different exponents are complex linear.
+spaces of different exponents are complex linear. It does not depend on the atlas: the change of
+atlas `TauCeti.SobolevSection.changeAtlas`, the identity on the underlying sections, commutes with
+it (`TauCeti.SobolevSection.changeAtlas_almostComplexStructure`).
 
 ## Main definitions
 
 * `TauCeti.SobolevSection.almostComplexStructure`: multiplication by `i` on Sobolev sections.
+
+## Main results
+
+* `TauCeti.SobolevSection.changeAtlas_almostComplexStructure`: the change of atlas is complex
+  linear.
 -/
 
 public section
@@ -122,6 +135,31 @@ theorem ofExponentLEL_complexStructureL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq :
     chartValueL_complexStructureL_ae (A.sectionChartData.ofExponentLEL μ k hpq w) i] with y h₁ h₂
   rw [SectionChartData.coeFn_chartValueL_ofExponentLEL, h₁, h₂,
     SectionChartData.coeFn_chartValueL_ofExponentLEL]
+
+/-- **The change of atlas is complex linear.** Changing the finite bundle atlas of a Sobolev
+section (`TauCeti.SobolevSection.changeAtlas`) commutes with multiplication by `i`. -/
+theorem changeAtlas_almostComplexStructure [IsManifold 𝓘(ℝ, ℂ) 1 M]
+    {A' : FiniteBundleAtlas ℂ M F V} (h : TransfersTo A A' μ p k) (w : SobolevSection A μ p k) :
+    changeAtlas h (almostComplexStructure A μ p k w) =
+      almostComplexStructure A' μ p k (changeAtlas h w) := by
+  rw [almostComplexStructure_apply, almostComplexStructure_apply]
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  exact changeAtlas_eq_of_ae_eq_coord h (fun i ↦ chartValueL_complexStructureL_ae_coord (hs i))
+    fun i' ↦ chartValueL_complexStructureL_ae_coord (chartValueL_changeAtlas_ae h hs i')
+
+/-- **Multiplication by `i` on continuous representatives.** When the elements of `W^{k,p}(V)`
+have continuous representatives (`TauCeti.SobolevSection.toSection`), the continuous
+representative of `i • w` is `i` times that of `w`. So evaluation at a point turns the complex
+structure of Sobolev sections into multiplication by `i` in the fibre. -/
+theorem toSection_complexStructureL (h : HasContinuousRepresentatives A μ p k)
+    (w : SobolevSection A μ p k) :
+    toSection (complexStructureL A μ p k w) = fun x ↦ Complex.I • toSection w x := by
+  refine (eq_toSection ?_ fun i ↦
+    chartValueL_complexStructureL_ae_coord (chartValueL_ae_eq_coord_toSection h w i)).symm
+  -- Continuity of `x ↦ i • s x`, read with `M` as a complex manifold, over which `V` is a complex
+  -- vector bundle.
+  exact contMDiff_zero_iff.1 (ContMDiff.const_smul_section (I := 𝓘(ℂ, ℂ)) (a := Complex.I)
+    (contMDiff_zero_iff.2 (continuous_toSection h w)))
 
 end SobolevSection
 

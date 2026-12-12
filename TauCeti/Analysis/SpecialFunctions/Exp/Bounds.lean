@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -31,6 +33,7 @@ is bounded on `x ≥ 0`.
 ## Main results
 
 * `TauCeti.mul_exp_one_sub_lt_one`: `x exp (1 - x) < 1` for `x ≠ 1`.
+* `TauCeti.mul_exp_neg_sq_div_two_le`: `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`.
 * `Real.one_add_le_exp_sub_sq_div_four`: `1 + v ≤ exp (v - v² / 4)` for `0 ≤ v ≤ 1 / 8`.
 * `TauCeti.eventually_mul_add_lt_exp_mul`: `A x + B < exp (a x)` eventually, for `0 < a`.
 * `TauCeti.tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero`: `(A x + B) exp (-(a x)) → 0` as
@@ -43,11 +46,14 @@ is bounded on `x ≥ 0`.
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
 * `TauCeti.div_exp_sub_one_le_one`: `x / (exp x - 1) ≤ 1` for `0 ≤ x`.
+* `TauCeti.mul_inv_one_sub_exp_neg_le`: `x / (1 - exp (-x)) ≤ 2 ^ x` for `0 < x`.
 * `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
   the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
   for `t ≥ 0`.
 * `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`, and its
   half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
+* `Real.one_sub_exp_neg_pos`: `0 < 1 - exp (-a)` for `0 < a`, and
+  `Real.one_sub_mul_one_sub_exp_neg_pos`: `0 < 1 - p (1 - exp (-a))` for `0 ≤ a` and `p ≤ 1`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
@@ -59,6 +65,10 @@ is bounded on `x ≥ 0`.
 * `TauCeti.abs_exp_sub_one_le_mul_exp_abs`: `|exp t - 1| ≤ |t| exp |t|` for every real `t`.
 * `TauCeti.exp_neg_mul_abs_sub_le_abs_exp_sub_exp`: `exp (-M) |a - b| ≤ |exp a - exp b|` for
   `a, b ≥ -M`.
+* `TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`: the difference quotient of `κ exp` is at
+  least `c²` when `κ exp a, κ exp b ≥ c²`.
+* `TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`: the same, for the values of two
+  functions on a set, with the quotient chosen as a function.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
@@ -120,6 +130,15 @@ theorem mul_exp_one_sub_lt_one {x : ℝ} (hx : x ≠ 1) : x * exp (1 - x) < 1 :=
   rw [sub_add_cancel] at h
   calc x * exp (1 - x) < exp (x - 1) * exp (1 - x) := by gcongr
     _ = 1 := by rw [← exp_add, sub_add_sub_cancel, sub_self, exp_zero]
+
+/-- `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`, with equality at `s = 1`: the
+maximum of `s ↦ s exp (-(s² / 2))`. -/
+theorem mul_exp_neg_sq_div_two_le (s : ℝ) : s * exp (-(s ^ 2 / 2)) ≤ exp (-(1 / 2)) := by
+  -- `s ≤ (s² + 1) / 2 ≤ exp ((s² - 1) / 2)`.
+  have h : s ≤ exp ((s ^ 2 - 1) / 2) := by
+    nlinarith [add_one_le_exp ((s ^ 2 - 1) / 2), sq_nonneg (s - 1)]
+  calc s * exp (-(s ^ 2 / 2)) ≤ exp ((s ^ 2 - 1) / 2) * exp (-(s ^ 2 / 2)) := by gcongr
+    _ = exp (-(1 / 2)) := by rw [← exp_add]; ring_nf
 
 /-- For `0 ≤ v ≤ 1 / 8`, `1 + v ≤ exp (v - v² / 4)`, from the alternating series of
 `log (1 + v)` (`Real.abs_log_sub_add_sum_range_le`). -/
@@ -219,6 +238,25 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
 
+/-- For `a > 0`, `1 − exp (−a)` is positive. -/
+theorem _root_.Real.one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=
+  sub_pos.2 (exp_lt_one_iff.2 (neg_neg_of_pos ha))
+
+/-- For `0 < x`, `x / (1 - exp (-x)) ≤ 2 ^ x`: indeed `x ≤ 2 sinh (x / 2)` gives
+`x / (1 - exp (-x)) ≤ exp (x / 2)`, and `exp (1 / 2) ≤ 2`. -/
+theorem mul_inv_one_sub_exp_neg_le {x : ℝ} (hx : 0 < x) : x * (1 - exp (-x))⁻¹ ≤ 2 ^ x := by
+  have hr := Real.one_sub_exp_neg_pos hx
+  have hsinh : x ≤ exp (x / 2) * (1 - exp (-x)) := by
+    have h := Real.self_le_sinh_iff.2 (half_pos hx).le
+    have he : exp (x / 2) * exp (-x) = exp (-(x / 2)) := by rw [← exp_add]; ring_nf
+    rw [Real.sinh_eq] at h
+    linarith
+  have h2 : exp (x / 2) ≤ 2 ^ x := by
+    rw [Real.rpow_def_of_pos two_pos, exp_le_exp]
+    nlinarith [Real.log_two_gt_d9]
+  rw [← div_eq_mul_inv, div_le_iff₀ hr]
+  exact hsinh.trans (mul_le_mul_of_nonneg_right h2 hr.le)
+
 /-- For `t ≥ 0`, the quotient `(t² + t + 1/2) / (t² - t + 1/2)` is at most
 `exp (2 / t)`. -/
 theorem sq_add_add_half_div_sq_sub_add_half_le_exp_two_div {t : ℝ} (ht : 0 ≤ t) :
@@ -264,6 +302,13 @@ theorem min_one_div_four_le_one_sub_exp_neg_half {u : ℝ} (hu : 0 ≤ u) :
   calc
     _ ≤ min 1 (u / 2) / 2 := by linarith
     _ ≤ _ := min_one_div_two_le_one_sub_exp_neg (by positivity)
+
+/-- For `a ≥ 0` and `p ≤ 1`, `1 − p (1 − exp (−a))` is positive: it equals
+`(1 − p) (1 − exp (−a)) + exp (−a)`. -/
+theorem _root_.Real.one_sub_mul_one_sub_exp_neg_pos {a p : ℝ} (ha : 0 ≤ a) (hp : p ≤ 1) :
+    0 < 1 - p * (1 - exp (-a)) := by
+  have hle : exp (-a) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 ha)
+  nlinarith [mul_nonneg (sub_nonneg.2 hp) (sub_nonneg.2 hle), exp_pos (-a)]
 
 /-- For `0 ≤ y` and `0 < ε`, the power `y ^ ε` reaches the level `exp (-t)` exactly when `y`
 reaches the level `exp (-(t / ε))`. -/
@@ -350,6 +395,41 @@ theorem exp_neg_mul_abs_sub_le_abs_exp_sub_exp {M a b : ℝ} (ha : -M ≤ a) (hb
   rw [abs_of_nonneg (by linarith : 0 ≤ a - b),
     abs_of_nonneg (by linarith [mul_nonneg (exp_pos (-M)).le (by linarith : 0 ≤ a - b)])]
   linarith
+
+/-- **The difference quotient of `κ exp`.** If `c² ≤ κ exp a` and `c² ≤ κ exp b`, then
+`κ (exp a - exp b) = V (a - b)` for some `V ≥ c²`. -/
+theorem exists_le_and_mul_sub_eq_mul_exp_sub_exp {κ c a b : ℝ} (ha : c ^ 2 ≤ κ * exp a)
+    (hb : c ^ 2 ≤ κ * exp b) :
+    ∃ V, c ^ 2 ≤ V ∧ V * (a - b) = κ * (exp a - exp b) := by
+  rcases eq_or_ne a b with rfl | hab
+  · exact ⟨c ^ 2, le_rfl, by simp⟩
+  refine ⟨κ * ((exp a - exp b) / (a - b)), ?_, by field_simp [sub_ne_zero.2 hab]⟩
+  have hκ : 0 ≤ κ := nonneg_of_mul_nonneg_left ((sq_nonneg c).trans ha) (exp_pos _)
+  -- The quotient lies above the smaller of `exp a` and `exp b`.
+  have hq := Real.le_sub_div_log_sub_log (exp_pos a) (exp_pos b)
+    (min_le_left (exp a) (exp b)) (min_le_right _ _)
+    (by rwa [log_exp, log_exp, sub_ne_zero])
+  rw [log_exp, log_exp] at hq
+  calc c ^ 2 ≤ κ * min (exp a) (exp b) := by
+        rw [mul_min_of_nonneg _ _ hκ]
+        exact le_min ha hb
+    _ ≤ _ := mul_le_mul_of_nonneg_left hq hκ
+
+/-- **The difference quotient of `κ exp` along two functions.** If `c² ≤ κ exp (ℓ₁ x)` and
+`c² ≤ κ exp (ℓ₂ x)` on a set `S`, then some function `V` satisfies `c² ≤ V x` and
+`κ (exp (ℓ₁ x) - exp (ℓ₂ x)) = V x (ℓ₁ x - ℓ₂ x)` on `S`. This is the pointwise
+`TauCeti.exists_le_and_mul_sub_eq_mul_exp_sub_exp`, chosen at every point of `S`. -/
+theorem exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp {α : Type*} {S : Set α} {ℓ₁ ℓ₂ : α → ℝ}
+    {κ c : ℝ} (hc₁ : ∀ x ∈ S, c ^ 2 ≤ κ * exp (ℓ₁ x)) (hc₂ : ∀ x ∈ S, c ^ 2 ≤ κ * exp (ℓ₂ x)) :
+    ∃ V : α → ℝ, ∀ x ∈ S, c ^ 2 ≤ V x ∧ V x * (ℓ₁ x - ℓ₂ x) = κ * (exp (ℓ₁ x) - exp (ℓ₂ x)) := by
+  have hV (x : α) : ∃ V, x ∈ S → c ^ 2 ≤ V ∧
+      V * (ℓ₁ x - ℓ₂ x) = κ * (exp (ℓ₁ x) - exp (ℓ₂ x)) := by
+    by_cases hx : x ∈ S
+    · obtain ⟨V, hV⟩ := exists_le_and_mul_sub_eq_mul_exp_sub_exp (hc₁ x hx) (hc₂ x hx)
+      exact ⟨V, fun _ ↦ hV⟩
+    · exact ⟨0, fun h ↦ (hx h).elim⟩
+  choose V hV using hV
+  exact ⟨V, hV⟩
 
 /-- If `|t| ≤ a` and `|t| ≤ b`, then `|exp t - 1| ≤ a exp b`. This decouples the linear error scale
 `a` from a coarser uniform bound `b` inside the exponential factor. -/

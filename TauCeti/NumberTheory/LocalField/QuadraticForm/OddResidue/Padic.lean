@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Symbol
 import TauCeti.NumberTheory.LocalField.QuadraticForm.OddResidue.Formula
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.HilbertSymbol.Henselian
 import TauCeti.NumberTheory.LocalField.Henselian
