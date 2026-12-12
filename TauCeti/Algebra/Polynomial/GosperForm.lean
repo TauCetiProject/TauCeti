@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.FieldDivision
+import TauCeti.Algebra.Polynomial.Taylor
 
 /-!
 # Gosper forms and Gosper–Petkovšek forms
@@ -32,8 +34,6 @@ ratio `t(k + 1) / t(k)` of a hypergeometric term.
 * `Polynomial.finite_setOf_not_isCoprime_comp_X_add_C`: in characteristic zero, two nonzero
   polynomials `f`, `g` have a common factor `gcd (f(X), g(X + h)) ≠ 1` for only finitely many
   `h ∈ ℕ`.
-* `Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`: over a field, two polynomials
-  that are not coprime have a monic irreducible common factor.
 * `TauCeti.exists_isGosperPetkovsekForm`: over every field, `q / p` has a Gosper–Petkovšek form
   for every `p ≠ 0`.
 
@@ -63,12 +63,12 @@ variable {K : Type*} [Field K]
 namespace Polynomial
 
 /-- In characteristic zero, two nonzero polynomials `f` and `g` have a common factor
-`gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`: a common root `α` of `f` and of
-`g(X + h)` in an algebraic closure makes `h` the difference of the roots `α + h` of `g` and `α`
-of `f`. -/
+`gcd (f(X), g(X + h)) ≠ 1` for only finitely many `h ∈ ℕ`. -/
 theorem finite_setOf_not_isCoprime_comp_X_add_C [CharZero K] {f g : K[X]} (hf : f ≠ 0)
     (hg : g ≠ 0) : {h : ℕ | ¬IsCoprime f (g.comp (X + C (h : K)))}.Finite := by
   classical
+  -- a common root `α` of `f` and `g(X + h)` in an algebraic closure makes `h` the difference
+  -- of the roots `α + h` of `g` and `α` of `f`
   let A := AlgebraicClosure K
   let S : Finset A :=
     ((f.aroots A).toFinset ×ˢ (g.aroots A).toFinset).image fun x ↦ x.2 - x.1
@@ -80,16 +80,6 @@ theorem finite_setOf_not_isCoprime_comp_X_add_C [CharZero K] {f g : K[X]} (hf : 
   simp only [S, Set.mem_preimage, Finset.coe_image, Set.mem_image, Finset.mem_coe,
     Finset.mem_product, Multiset.mem_toFinset, mem_aroots, Prod.exists]
   exact ⟨α, α + h, ⟨⟨hf, hf₀⟩, hg, hg₀⟩, add_sub_cancel_left α _⟩
-
-/-- Two polynomials over a field that are not coprime have a monic irreducible common
-factor. -/
-theorem exists_monic_irreducible_dvd_of_not_isCoprime {x y : K[X]} (hxy : ¬IsCoprime x y) :
-    ∃ u : K[X], Irreducible u ∧ u.Monic ∧ u ∣ x ∧ u ∣ y := by
-  by_contra hcon
-  refine hxy (isCoprime_of_irreducible_dvd (fun h ↦ hcon ⟨X, irreducible_X, monic_X,
-    h.1 ▸ dvd_zero X, h.2 ▸ dvd_zero X⟩) fun z hz hzx hzy ↦ ?_)
-  obtain ⟨u, hum, hu, huz⟩ := exists_monic_irreducible_factor z hz.not_isUnit
-  exact hcon ⟨u, hu, hum, huz.trans hzx, huz.trans hzy⟩
 
 end Polynomial
 
@@ -142,20 +132,15 @@ private theorem IsRep.ne_zero {p q a b c : K[X]} (hq : q ≠ 0) (hR : IsRep p q 
   rw [mul_zero, zero_mul] at this
   exact mul_ne_zero (mul_ne_zero hq hR.1.ne_zero) hR.2.1.ne_zero this
 
-/-- The telescoping product `u(X - m) ∏_{j < m} u(X - j) = u(X) ∏_{j < m} u(X - j - 1)`. -/
-private theorem comp_mul_prod_comp_eq (u : K[X]) (m : ℕ) :
-    u.comp (X + C (-(m : K))) *
-        (∏ j ∈ Finset.range m, u.comp (X + C (-(j : K) - 1))).comp (X + C 1) =
-      u * ∏ j ∈ Finset.range m, u.comp (X + C (-(j : K) - 1)) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have e : (u.comp (X + C (-(m : K) - 1))).comp (X + C 1) = u.comp (X + C (-(m : K))) := by
-      simp only [← taylor_apply, taylor_taylor]
-      ring_nf
-    rw [Finset.prod_range_succ, mul_comp, e,
-      show -((m + 1 : ℕ) : K) = -(m : K) - 1 by push_cast; ring]
-    linear_combination (u.comp (X + C (-(m : K) - 1))) * ih
+/-- Two translates compose to one: `f(X + a)(X + b) = f(X + (a + b))`. -/
+private theorem comp_X_add_C_comp_X_add_C (f : K[X]) (a b : K) :
+    (f.comp (X + C a)).comp (X + C b) = f.comp (X + C (a + b)) := by
+  rw [← taylor_apply, ← taylor_apply, taylor_taylor, add_comm, taylor_apply]
+
+/-- A factorization `b(X + r) = u w` translates back to `b = u(X - r) w(X - r)`. -/
+private theorem eq_comp_mul_comp_of_comp_eq_mul {b u w : K[X]} {r : K}
+    (hw : b.comp (X + C r) = u * w) : b = u.comp (X + C (-r)) * w.comp (X + C (-r)) := by
+  rw [← mul_comp, ← hw, comp_X_add_C_comp_X_add_C, add_neg_cancel, C_0, add_zero, comp_X]
 
 /-- A common factor of `a(X)` and `b(X + h)` can be moved into `c`, lowering
 `deg a + deg b`. -/
@@ -166,10 +151,8 @@ private theorem IsRep.reduce_shift {p q a b c u : K[X]} (hR : IsRep p q a b c) (
   obtain ⟨a₁, rfl⟩ := hua
   obtain ⟨w, hw⟩ := hub
   have hU : u.comp (X + C (-(h : K))) ≠ 0 := comp_X_add_C_ne_zero_iff.2 hu.ne_zero
-  have hb : b = u.comp (X + C (-(h : K))) * w.comp (X + C (-(h : K))) := by
-    have := congrArg (fun f ↦ f.comp (X + C (-(h : K)))) hw
-    simpa only [mul_comp, ← taylor_apply, taylor_taylor, neg_add_cancel, taylor_zero,
-      taylor_mul] using this
+  have hb : b = u.comp (X + C (-(h : K))) * w.comp (X + C (-(h : K))) :=
+    eq_comp_mul_comp_of_comp_eq_mul hw
   have hwm : w.Monic := hum.of_mul_monic_left (hw ▸ hR.1.comp_X_add_C _)
   refine ⟨a₁, w.comp (X + C (-(h : K))),
     c * ∏ j ∈ Finset.range h, u.comp (X + C (-(j : K) - 1)),
@@ -177,10 +160,12 @@ private theorem IsRep.reduce_shift {p q a b c u : K[X]} (hR : IsRep p q a b c) (
     ?_⟩
   · have h0 := hR.2.2
     rw [hb] at h0
+    have htel := taylor_neg_natCast_mul_taylor_one_prod u h
+    simp only [taylor_apply] at htel
     apply mul_left_cancel₀ hU
     rw [mul_comp]
     linear_combination (∏ j ∈ Finset.range h, u.comp (X + C (-(j : K) - 1))) * h0 -
-      (p * a₁ * c.comp (X + C 1)) * comp_mul_prod_comp_eq u h
+      (p * a₁ * c.comp (X + C 1)) * htel
   · have hw₀ : w.comp (X + C (-(h : K))) ≠ 0 := comp_X_add_C_ne_zero_iff.2 hwm.ne_zero
     rw [natDegree_mul hu.ne_zero (right_ne_zero_of_mul ha), hb, natDegree_mul hU hw₀,
       ← taylor_apply, natDegree_taylor]
@@ -215,18 +200,14 @@ private theorem IsRep.reduce_right {p q a b c u : K[X]} (hR : IsRep p q a b c)
   obtain ⟨b₁, rfl⟩ := hub
   obtain ⟨w, hw⟩ := huc
   have hU : u.comp (X + C (-1)) ≠ 0 := comp_X_add_C_ne_zero_iff.2 hu.ne_zero
-  have hc : c = u.comp (X + C (-1)) * w.comp (X + C (-1)) := by
-    have := congrArg (fun f ↦ f.comp (X + C (-1))) hw
-    simpa only [mul_comp, ← taylor_apply, taylor_taylor, neg_add_cancel, taylor_zero,
-      taylor_mul] using this
+  have hc : c = u.comp (X + C (-1)) * w.comp (X + C (-1)) := eq_comp_mul_comp_of_comp_eq_mul hw
   have hwm : w.Monic := hum.of_mul_monic_left (hw ▸ hR.2.1.comp_X_add_C 1)
   have hb₁ : b₁.Monic := hum.of_mul_monic_left hR.1
   refine ⟨b₁ * u.comp (X + C (-1)), w.comp (X + C (-1)),
     ⟨hb₁.mul (hum.comp_X_add_C _), hwm.comp_X_add_C _, ?_⟩, ?_, ?_⟩
   · have h0 := hR.2.2
     rw [hw, hc] at h0
-    rw [← taylor_apply (f := w.comp _) (r := 1), ← taylor_apply (f := w), taylor_taylor,
-      add_neg_cancel, taylor_zero, taylor_apply]
+    rw [comp_X_add_C_comp_X_add_C, neg_add_cancel, C_0, add_zero, comp_X]
     apply mul_left_cancel₀ hu.ne_zero
     linear_combination h0
   · rw [natDegree_mul hb₁.ne_zero hU, ← taylor_apply, natDegree_taylor,
@@ -241,7 +222,7 @@ end GosperForm
 open GosperForm in
 /-- **Existence of the Gosper–Petkovšek form** (Petkovšek–Wilf–Zeilberger, Theorem 5.3.1, p. 84,
 stated there in characteristic zero). Over every field, for `p ≠ 0` the rational function `q / p`
-has a Gosper–Petkovšek form. The proof minimizes `deg a + deg b` and then `deg c`. -/
+has a Gosper–Petkovšek form. -/
 theorem exists_isGosperPetkovsekForm {p : K[X]} (hp : p ≠ 0) (q : K[X]) :
     ∃ a b c : K[X], IsGosperPetkovsekForm p q a b c := by
   classical

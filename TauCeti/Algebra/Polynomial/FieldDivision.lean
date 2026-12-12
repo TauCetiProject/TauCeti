@@ -15,11 +15,30 @@ A relation `A * q + B * p = 0` between polynomials over a field says that `p` di
 by the Bézout identity for the gcd, `p` then divides `A * gcd p q`.  So a nonzero `A` in such a
 relation has degree at least `deg p - deg (gcd p q)`: this is the degree bound behind the
 nonvanishing of the principal subresultant coefficient at the degree of the gcd.
+
+Two polynomials over a field that are not coprime have a monic irreducible common factor
+(`Polynomial.exists_monic_irreducible_dvd_of_not_isCoprime`).
 -/
 
 public section
 
 namespace Polynomial
+
+section
+
+variable {K : Type*} [Field K]
+
+/-- Two polynomials over a field that are not coprime have a monic irreducible common
+factor. -/
+theorem exists_monic_irreducible_dvd_of_not_isCoprime {x y : K[X]} (hxy : ¬IsCoprime x y) :
+    ∃ u : K[X], Irreducible u ∧ u.Monic ∧ u ∣ x ∧ u ∣ y := by
+  by_contra hcon
+  refine hxy (isCoprime_of_irreducible_dvd (fun h ↦ hcon ⟨X, irreducible_X, monic_X,
+    h.1 ▸ dvd_zero X, h.2 ▸ dvd_zero X⟩) fun z hz hzx hzy ↦ ?_)
+  obtain ⟨u, hum, hu, huz⟩ := exists_monic_irreducible_factor z hz.not_isUnit
+  exact hcon ⟨u, hu, hum, huz.trans hzx, huz.trans hzy⟩
+
+end
 
 variable {K : Type*} [Field K] [DecidableEq K]
 
