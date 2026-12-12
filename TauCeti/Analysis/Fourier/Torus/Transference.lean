@@ -171,10 +171,10 @@ private def convolutionCLM (x : EuclideanSpace ℝ d) : C(UnitAddTorus d, ℂ) �
   LinearMap.mkContinuous
     { toFun f := ∫ y, 𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) y * f (fun i ↦ ((x - y) i : UnitAddCircle))
       map_add' f g := by
-        simp only [ContinuousMap.add_apply, mul_add]
+        simp only [add_apply, mul_add]
         exact integral_add (integrable_fourierInv_mul σ f x) (integrable_fourierInv_mul σ g x)
       map_smul' a f := by
-        simp only [ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm _ a]
+        simp only [smul_apply, smul_eq_mul, RingHom.id_apply, mul_left_comm _ a]
         exact integral_const_mul a _ }
     (∫ y, ‖𝓕⁻ (σ : EuclideanSpace ℝ d → ℂ) y‖) fun f ↦ by
       simp only [LinearMap.coe_mk, AddHom.coe_mk]

@@ -236,7 +236,7 @@ theorem IsMicrolocallyAt.cutoffCLM_chartComponent
         Distribution.smulLeftCLM_apply]
       congr 1
       ext z
-      simp [TestFunction.smulLeftCLM_apply]
+      simp [TestFunction.smulLeftCLM'_apply]
     rw [← hP.restrictCLM_iff (Ω' := ⟨e.target, e.open_target⟩) le_top hy, hres]
     exact hP.smulLeftCLM hθ hT
   · refine hP.of_notMem_dsupport trivial (fun hd ↦ hy ?_) _
