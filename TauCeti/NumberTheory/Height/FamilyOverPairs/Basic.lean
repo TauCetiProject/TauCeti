@@ -135,7 +135,7 @@ noncomputable def integers (ι : PrimePadicIso) : Subring ℂ :=
 theorem mem_integers {ι : PrimePadicIso} {z : ℂ} : z ∈ ι.integers ↔ ‖ι.iso z‖ ≤ 1 := by
   rw [integers, Valuation.mem_integer_iff, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_le_one]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- An algebraic integer belongs to the valuation subring at every prime-adic embedding. -/
 theorem mem_integers_of_isIntegral (ι : PrimePadicIso) {z : ℂ} (hz : IsIntegral ℤ z) :
@@ -174,7 +174,7 @@ theorem isUnit_iff_norm_iso_eq_one {ι : PrimePadicIso} {z : ι.integers} :
     exact Valuation.integer.integers _
   rw [h.isUnit_iff_valuation_eq_one, Valuation.comap_apply, ← PadicAlgCl.valuation_coe,
     NNReal.coe_eq_one]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     Algebra.algebraMap_ofSubsemiring_apply]
 
 /-- The complex numbers integral at a pair form a valuation ring: of two of them, one divides the

@@ -344,7 +344,7 @@ theorem tvDist_poissonBinomialMeasure_le (p : ι → unitInterval) :
     congr 1
     funext i
     apply Subtype.ext
-    simp [bernoulliMeasure_real_apply _ (measurableSet_singleton _)]
+    simp
   have hint : intensity ξ = ∑ i, unitInterval.toNNReal (p i) := by
     rw [intensity_def]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
