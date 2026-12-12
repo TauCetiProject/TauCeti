@@ -12,7 +12,6 @@ import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 public import TauCeti.Topology.NoetherianSpace.ConnectedComponents
-import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 
