@@ -42,25 +42,26 @@ theorem formallyUnramified_iff_subsingleton_cotangentSpace
   apply (injective_iff_map_eq_one _).mpr
   intro g hg
   let J := Bialgebra.AugmentationIdeal R A
-  have hJI : J.map g.ofConv ≤ I := by
+  let f : A →+* B := g.ofConv
+  have hJI : J.map f ≤ I := by
     apply Ideal.map_le_iff_le_comap.mpr
     intro x hx
     have he := DFunLike.congr_fun (congrArg ofConv hg) x
     have hxε : Coalgebra.counit (R := R) x = 0 := by
       simpa only [AlgHom.coe_toRingHom, Bialgebra.counitAlgHom_apply] using RingHom.mem_ker.mp hx
-    simpa [q, AlgHom.convOne_apply, hxε, Ideal.Quotient.eq_zero_iff_mem] using he
+    simpa [f, q, AlgHom.convOne_apply, hxε, Ideal.Quotient.eq_zero_iff_mem] using he
   have hJJ := (Ideal.cotangent_subsingleton_iff J).mp h
-  have hz : J.map g.ofConv = ⊥ := by
+  have hz : J.map f = ⊥ := by
     apply le_bot_iff.mp
     calc
-      J.map g.ofConv = (J * J).map g.ofConv := congrArg _ hJJ.eq.symm
-      _ = J.map g.ofConv * J.map g.ofConv := Ideal.map_mul _ _ _
+      J.map f = (J * J).map f := congrArg _ hJJ.eq.symm
+      _ = J.map f * J.map f := Ideal.map_mul _ _ _
       _ ≤ I * I := mul_le_mul' hJI hJI
       _ = ⊥ := by simpa only [pow_two] using hI
   apply ofConv_injective
   refine AlgHom.ext fun x ↦ (AlgHom.apply_eq_counit_of_augmentation_le_ker g.ofConv ?_ x).trans
     (AlgHom.convOne_apply x).symm
   rw [HopfIdeal.augmentation_toIdeal]
-  exact (Ideal.map_eq_bot_iff_le_ker _).mp hz
+  exact (Ideal.map_eq_bot_iff_le_ker f).mp hz
 
 end TauCeti.HopfAlgebra
