@@ -86,10 +86,11 @@ A matrix-valued function converges exactly when each of its entries does
 (`Matrix.tendsto_iff_forall_tendsto_mulVec`). In particular, Gram matrices of sesquilinear forms in
 any pair of finite bases converge exactly when the forms converge on all pairs of basis vectors
 (`LinearMap.tendsto_toMatrix₂_iff`). Square matrices tending to a matrix with nonzero determinant
-eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`). The matrices
-with nonnegative diagonal form a closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a
-T₁ space so do the matrices with prescribed entries at the positions satisfying a predicate
-(`Matrix.isClosed_setOfPred_forall_apply_eq`).
+eventually have nonzero determinant (`Filter.Tendsto.eventually_matrix_det_ne_zero`), and over an
+ordered ring the matrices close to the identity have `det (1 + Q) > 0`
+(`Matrix.eventually_det_one_add_pos`). The matrices with nonnegative diagonal form a closed set
+(`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the matrices with prescribed
+entries at the positions satisfying a predicate (`Matrix.isClosed_setOfPred_forall_apply_eq`).
 
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
 counterpart of Mathlib's `IsOpen.matrix`.
@@ -487,6 +488,18 @@ theorem tendsto_iff_forall_tendsto_mulVec {α m n R : Type*} [Fintype n] [NonAss
         (continuous_id.matrix_elem i j).mul_const (v j)
     exact (hmul.tendsto D).comp h
   · simpa [mulVec_single_one] using tendsto_pi_nhds.1 (h (Pi.single j 1)) i
+
+open Filter Topology in
+/-- Over a linearly ordered ring, the matrices `Q` close to the identity have `det (1 + Q) > 0`,
+since `det (1 + 1) = 2 ^ n`. -/
+theorem eventually_det_one_add_pos {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [ClosedIicTopology R] : ∀ᶠ Q in 𝓝 (1 : Matrix n n R), 0 < (1 + Q).det := by
+  have hpos : 0 < (1 + 1 : Matrix n n R).det := by
+    rw [← two_smul R (1 : Matrix n n R), det_smul, det_one, mul_one]
+    positivity
+  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually
+    (eventually_gt_nhds hpos)
 
 /-- The matrices with nonnegative diagonal form a closed set. -/
 theorem isClosed_setOfPred_nonneg_diag {n R : Type*} [TopologicalSpace R] [Zero R] [Preorder R]

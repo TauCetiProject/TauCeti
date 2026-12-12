@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Constancy.Current
-public import TauCeti.Analysis.Distribution.Rectifiable.Integral
+public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.MeasureTheory.Function.LocallyIntegrable

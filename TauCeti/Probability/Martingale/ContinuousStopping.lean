@@ -62,8 +62,8 @@ private theorem Martingale.stoppedProcess_dyadicCeilTime_ae_eq_condExp
       μ[M T | ((isStoppingTime_const ℱ T).min (hτ.dyadicCeilTime n)).measurableSpace] := by
   have hc : (range (fun ω ↦ min (T : WithTop ℝ≥0)
       (TauCeti.dyadicCeilTime n (τ ω)))).Countable :=
-    ((countable_singleton (T : WithTop ℝ≥0)).mono range_const_subset).range_min
-      (TauCeti.countable_range_dyadicCeilTime τ n)
+    ((countable_singleton (T : WithTop ℝ≥0)).mono range_const_subset).range_comp₂
+      (TauCeti.countable_range_dyadicCeilTime τ n) min
   exact hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range
     ((isStoppingTime_const ℱ T).min (hτ.dyadicCeilTime n)) (fun _ ↦ min_le_left _ _) hc
 

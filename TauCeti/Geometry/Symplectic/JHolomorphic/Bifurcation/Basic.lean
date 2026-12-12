@@ -82,6 +82,8 @@ bifurcation models of a generic path of almost complex structures is separate.
   `TauCeti.configurationCount_insert_eq_insert_insert_of_eq_torusWeight_succ`: period doubling.
 * `TauCeti.configurationCount_insert_eq_insert_of_area_lt_two_mul`: changing the index of a torus
   whose double cover lies beyond the area cutoff.
+* `TauCeti.configurationCount_insert_eq_insert_of_eq_torusWeight`: replacing a torus by one of the
+  same class, label and compatibility.
 
 ## References
 
@@ -700,6 +702,40 @@ theorem configurationCount_insert_eq_insert_of_area_lt_two_mul {c c' : ι} (hc :
     · rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
         constantCoeff_torusWeightSeries, constantCoeff_torusWeightSeries]
     · simp
+
+/-- **Replacing a torus by one of the same label.** Let `c` and `c'` be tori outside `s` of the
+same class, the same label `(σ, j)` and the same compatibility with the candidates of `s`. If the
+candidates have positive area `ω`, with finitely many of area at most `ω A`, then replacing `c` by
+`c'` does not change the count in class `A`. -/
+theorem configurationCount_insert_eq_insert_of_eq_torusWeight {c c' : ι} (hc : c ∉ s)
+    (hc' : c' ∉ s) (hcls' : cls c' = cls c) (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    {σ₀ : Bool} {j : Fin 4} (hwc : w c = torusWeight σ₀ j) (hwc' : w c' = torusWeight σ₀ j)
+    (hpos : ∀ e ∈ insert c (insert c' s), 0 < ω (cls e))
+    (hfin : {e ∈ insert c (insert c' s) | ω (cls e) ≤ ω A}.Finite) :
+    configurationCount r cls w (insert c s) A = configurationCount r cls w (insert c' s) A := by
+  classical
+  have hK (e : ι) : (↑({e} : Finset ι) : Set ι) ∪ s = insert e s := by simp
+  have hKK : (↑({c} : Finset ι) ∪ ↑({c'} : Finset ι) : Set ι) ∪ s = insert c (insert c' s) := by
+    ext e
+    simp only [Finset.coe_singleton, Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+  have hmem {e : ι} (he : e ∈ (↑({c} : Finset ι) ∪ ↑({c'} : Finset ι) : Set ι)) :
+      e = c ∨ e = c' := by
+    simpa only [Finset.coe_singleton, Set.mem_union, Set.mem_singleton_iff] using he
+  rw [← hK, ← hK]
+  refine configurationCount_union_eq_union_of_coeff_rayTorusWeightSeries_eq (A₀ := cls c)
+    (m := fun _ ↦ 1) (σ := fun _ ↦ σ₀) (i := fun _ ↦ j)
+    (U := {e ∈ s | r c e ∧ r e c}) (by simpa using hc) (by simpa using hc') (Set.sep_subset _ _)
+    (compatible_iff_mem_sep fun k hk e _ ↦ by rw [Finset.mem_singleton.1 hk])
+    (compatible_iff_mem_sep fun k hk e he ↦ Finset.mem_singleton.1 hk ▸ hcomp' e he) (by simp)
+    (by simp) (fun e he ↦ ?_) (fun e he ↦ ?_) (hKK ▸ hpos) (hKK ▸ hfin) fun n _ ↦ ?_
+  · rcases hmem he with rfl | rfl
+    · simp
+    · simp [hcls']
+  · rcases hmem he with rfl | rfl
+    · exact hwc
+    · exact hwc'
+  · simp [rayTorusWeightSeries_def]
 
 end Ray
 

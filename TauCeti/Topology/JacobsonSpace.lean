@@ -28,6 +28,8 @@ the case of `Continuous.closure_image_of_dense` for the dense set of closed poin
 A locally closed subset of a Jacobson space lies in an open set as soon as its closed points do
 (`IsLocallyClosed.subset_iff_inter_closedPoints_subset`). This is how pointwise properties of
 sheaves that hold on open sets, such as the vanishing of a germ, propagate from the closed points.
+In particular, the closed points in each open of a Jacobson space determine inclusion and equality
+of opens.
 -/
 
 public section
@@ -74,3 +76,18 @@ theorem IsLocallyClosed.subset_iff_inter_closedPoints_subset {X : Type*} [Topolo
   obtain ⟨y, ⟨hyZ, hyV⟩, hyc⟩ := nonempty_inter_closedPoints (Z := Z ∩ Vᶜ) ⟨x, hx, hxV⟩
     (hZ.inter hV.isClosed_compl.isLocallyClosed)
   exact hyV (h ⟨hyZ, hyc⟩)
+
+/-- An open in a Jacobson space lies in another open if all its closed points do. -/
+theorem TopologicalSpace.Opens.le_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → x ∈ U → x ∈ V) : U ≤ V :=
+  (U.isOpen.isLocallyClosed.subset_iff_inter_closedPoints_subset V.isOpen).mpr
+    fun x hx ↦ h x (mem_closedPoints_iff.mp hx.2) hx.1
+
+/-- Opens in a Jacobson space are determined by the closed points they contain. -/
+theorem TopologicalSpace.Opens.ext_of_forall_closedPoints {X : Type*} [TopologicalSpace X]
+    [JacobsonSpace X] {U V : TopologicalSpace.Opens X}
+    (h : ∀ x : X, IsClosed {x} → (x ∈ U ↔ x ∈ V)) : U = V :=
+  le_antisymm
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mp)
+    (le_of_forall_closedPoints fun x hx ↦ (h x hx).mpr)

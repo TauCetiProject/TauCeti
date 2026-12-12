@@ -202,38 +202,39 @@ theorem linearSubst_polynomial :
     - MvPolynomial.C (C.u : R) ^ 3 * X 1 * X 2 ^ 2 * h₃
     + MvPolynomial.C (C.u : R) ^ 2 * X 0 * X 2 ^ 2 * h₄ + X 2 ^ 3 * h₆
 
-/-- The linear substitution along `C.toMatrix`, an `R`-algebra automorphism of `R[X, Y, Z]` with
-inverse the substitution along `C⁻¹.toMatrix`. -/
-private noncomputable def linearSubstEquiv : MvPolynomial (Fin 3) R ≃ₐ[R] MvPolynomial (Fin 3) R :=
-  AlgEquiv.ofAlgHom (linearSubst C.toMatrix) (linearSubst C⁻¹.toMatrix)
-    (by rw [← linearSubst_mul, VariableChange.toMatrix_inv_mul_toMatrix, linearSubst_one])
-    (by rw [← linearSubst_mul, VariableChange.toMatrix_mul_toMatrix_inv, linearSubst_one])
+/-- The matrix `C.toMatrix` as an invertible matrix, with inverse `C⁻¹.toMatrix`. -/
+private def toMatrixGL : GL (Fin 3) R :=
+  ⟨C.toMatrix, C⁻¹.toMatrix, C.toMatrix_mul_toMatrix_inv, C.toMatrix_inv_mul_toMatrix⟩
 
-private theorem linearSubstEquiv_apply (p : MvPolynomial (Fin 3) R) :
-    linearSubstEquiv C p = linearSubst C.toMatrix p :=
-  rfl
+private theorem val_toMatrixGL : (toMatrixGL C).val = C.toMatrix :=
+  (rfl)
+
+private theorem val_inv_toMatrixGL : (toMatrixGL C)⁻¹.val = C⁻¹.toMatrix :=
+  (rfl)
 
 /-- The isomorphism of homogeneous coordinate rings `R[X, Y, Z] ⧸ (W) ≃ₐ[R] R[X, Y, Z] ⧸ (C • W)`
 induced by the change of variables `C`: the class of `p(X, Y, Z)` goes to the class of
 `p(u²X + rZ, u²sX + u³Y + tZ, Z)`. -/
 noncomputable def variableChangeEquiv :
     W.toProjective.CoordinateRing ≃ₐ[R] (C • W).toProjective.CoordinateRing :=
-  Ideal.quotientEquivAlg _ _ (linearSubstEquiv C) <| by
-    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, linearSubstEquiv_apply,
-      linearSubst_polynomial, Ideal.span_singleton_mul_left_unit
+  Ideal.quotientEquivAlg _ _ (linearSubstAlgEquiv (toMatrixGL C)) <| by
+    rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, linearSubstAlgEquiv_apply,
+      val_toMatrixGL, linearSubst_polynomial, Ideal.span_singleton_mul_left_unit
       ((C.u.isUnit.pow 6).map MvPolynomial.C)]
 
 @[simp]
 theorem variableChangeEquiv_mk (p : MvPolynomial (Fin 3) R) :
     variableChangeEquiv W C (Ideal.Quotient.mk _ p) =
-      Ideal.Quotient.mk _ (linearSubst C.toMatrix p) :=
-  (rfl)
+      Ideal.Quotient.mk _ (linearSubst C.toMatrix p) := by
+  simp only [variableChangeEquiv, Ideal.quotientEquivAlg_mk, linearSubstAlgEquiv_apply,
+    val_toMatrixGL]
 
 @[simp]
 theorem variableChangeEquiv_symm_mk (p : MvPolynomial (Fin 3) R) :
     (variableChangeEquiv W C).symm (Ideal.Quotient.mk _ p) =
-      Ideal.Quotient.mk _ (linearSubst C⁻¹.toMatrix p) :=
-  (rfl)
+      Ideal.Quotient.mk _ (linearSubst C⁻¹.toMatrix p) := by
+  simp only [variableChangeEquiv, Ideal.quotientEquivAlg_symm, linearSubstAlgEquiv_symm,
+    Ideal.quotientEquivAlg_mk, linearSubstAlgEquiv_apply, val_inv_toMatrixGL]
 
 /-- The identity change of variables induces the canonical isomorphism
 `R[X, Y, Z] ⧸ (W) ≃ₐ[R] R[X, Y, Z] ⧸ (1 • W)` coming from `1 • W = W`. -/

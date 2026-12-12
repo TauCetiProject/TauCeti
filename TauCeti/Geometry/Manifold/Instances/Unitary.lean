@@ -44,7 +44,10 @@ factor of the smooth Cartan decomposition.
   `Unitary.contMDiff_iff`: smoothness of maps into `unitary R` tested after coercion to `R`.
 * `Unitary.instContMDiffSMul`: restriction of a `C^n` action (`n ≤ ∞`) of `R` on a manifold to
   `unitary R`.
-* `Unitary.finiteDimensional_model`: the model space is finite-dimensional.
+* `Unitary.finiteDimensional_model`, `Unitary.instCompleteSpaceModel`: the model space is
+  finite-dimensional, hence complete.
+* `Unitary.instNormedAddCommGroupGroupLieAlgebra`, `Unitary.instNormedSpaceGroupLieAlgebra`: the
+  normed real vector-space structure of the Lie algebra of `unitary R`, which is the model space.
 * `Unitary.tangentSpaceCastModel_mfderiv_val_mem_skewAdjoint`: the differential of the inclusion
   into `R` at the identity takes values in the skew-adjoint elements.
 
@@ -193,6 +196,21 @@ instance finiteDimensional_model : FiniteDimensional ℝ 𝔩 := by
     finiteDimensional_leftInvariantDerivation
       (ContMDiffMul.isInteriorPoint (I := 𝓘(ℝ, R)) (n := ∞) (by simp) (1 : Rˣ))
   infer_instance
+
+/-- The vector-space model of the unitary group is complete, being finite-dimensional. -/
+instance instCompleteSpaceModel : CompleteSpace 𝔩 := FiniteDimensional.completeSpace ℝ _
+
+-- Instance search does not see through `GroupLieAlgebra` to the model space, so its normed
+-- structure is cached here for users that state forms with values in the Lie algebra.
+/-- The norm on the Lie algebra of the unitary group, which is its model space. -/
+instance instNormedAddCommGroupGroupLieAlgebra :
+    NormedAddCommGroup (GroupLieAlgebra (model R) (unitary R)) :=
+  instNormedAddCommGroupModel
+
+/-- The real normed vector-space structure of the Lie algebra of the unitary group, which is its
+model space. -/
+instance instNormedSpaceGroupLieAlgebra : NormedSpace ℝ (GroupLieAlgebra (model R) (unitary R)) :=
+  instNormedSpaceModel
 
 /-- **The Lie algebra of the unitary group consists of skew-adjoint elements.** The differential
 at the identity of the inclusion `unitary R → R` takes values in `skewAdjoint R`: differentiating

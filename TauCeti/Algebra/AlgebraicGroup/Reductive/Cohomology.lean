@@ -28,15 +28,18 @@ open Comodule.Cohomology
 
 /-- Signed integration against the Sweedler integral gives a primitive of every positive-degree
 algebraic cocycle of a reductive affine group in characteristic zero. -/
-theorem d_signedContractLast_sweedlerIntegral_of_cocycle {k : Type u} [Field k] [CharZero k]
+theorem hochschildDifferential_signedContractLast_sweedlerIntegral_of_cocycle {k : Type u}
+    [Field k] [CharZero k]
     {G : FiniteTypeCommHopfAlgCat.{u, u} k} (hG : reductiveCommHopfAlgProperty k G)
     (M : Type u) [AddCommGroup M] [Module k M] [Comodule k G M] (n : ℕ)
-    {z : cochains k G M (n + 1)} (hz : d k G M (n + 1) z = 0) :
-    d k G M n (signedContractLast M
+    {z : Comodule.hochschildCochains k G M (n + 1)}
+    (hz : Comodule.hochschildDifferential k G M (n + 1) z = 0) :
+    Comodule.hochschildDifferential k G M n (signedContractLast M
       (sweedlerIntegral ((linearlyReductiveCommHopfAlgProperty_iff k G.obj).mp
         hG.linearlyReductive).sSup_simpleCoefficientSubmodules_eq_top) n z) = z :=
   ((linearlyReductiveCommHopfAlgProperty_iff k G.obj).mp
-    hG.linearlyReductive).d_signedContractLast_sweedlerIntegral_of_cocycle M n hz
+    hG.linearlyReductive).hochschildDifferential_signedContractLast_sweedlerIntegral_of_cocycle
+      M n hz
 
 /-- Every positive-degree algebraic cohomology group of a reductive affine group in
 characteristic zero vanishes, with arbitrary rational coefficients. -/

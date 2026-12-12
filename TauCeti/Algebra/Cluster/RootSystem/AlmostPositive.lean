@@ -7,8 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.TruncatedReflection
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
+public import TauCeti.LinearAlgebra.RootSystem.Component.Base
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 import Mathlib.Data.Subtype
 import Mathlib.Logic.Equiv.Set
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Colour-class actions on almost-positive roots
@@ -20,6 +23,13 @@ the actual almost-positive roots via the simultaneous truncated coefficient upda
 On a negative simple root it exchanges the root with its positive counterpart if selected
 and fixes it otherwise.
 On positive roots a singleton class acts by the ordinary simple reflection.
+
+There are `rank + |Φ| / 2` almost-positive roots
+(`RootPairing.Base.natCard_almostPosRoots_eq_card_support_add_div_two`). The almost-positive roots
+of an irreducible component `C` are those of the component base `b.componentBase C`
+(`RootPairing.Base.almostPosComponentEquiv`), and the almost-positive roots of `b` and of its
+coroot flip `b.flip` have the same indices (`RootPairing.Base.almostPosRoots_flip`,
+`RootPairing.Base.almostPosFlipEquiv`).
 
 ## References
 
@@ -61,6 +71,40 @@ def almostPosNegativeSimple (i : b.support) : b.almostPosRoots :=
 theorem coe_almostPosNegativeSimple (i : b.support) :
     (b.almostPosNegativeSimple i : ι) = P.reflectionPerm i i := (rfl)
 
+/-- Distinct simple roots give distinct negative simple roots. -/
+lemma almostPosNegativeSimple_injective :
+    Function.Injective b.almostPosNegativeSimple := by
+  intro i j h
+  apply Subtype.ext; apply P.root.injective; apply neg_inj.mp
+  have h1 := congrArg (fun r : b.almostPosRoots ↦ P.root (r : ι)) h
+  simpa only [b.coe_almostPosNegativeSimple, P.root_reflectionPerm, P.reflection_apply_self]
+    using h1
+
+/-- An almost-positive root is positive or a negative simple root. -/
+theorem isPos_or_exists_eq_almostPosNegativeSimple (γ : b.almostPosRoots) :
+    b.IsPos (γ : ι) ∨ ∃ k : b.support, γ = b.almostPosNegativeSimple k := by
+  rcases b.mem_almostPosRoots.mp γ.property with hpos | ⟨k, hk⟩
+  · exact Or.inl hpos
+  · exact Or.inr ⟨k, Subtype.ext hk.symm⟩
+
+/-- A negative simple root is not positive. -/
+lemma not_isPos_almostPosNegativeSimple (i : b.support) :
+    ¬ b.IsPos (b.almostPosNegativeSimple i : ι) := by
+  rw [coe_almostPosNegativeSimple]
+  intro hneg
+  exact (Base.IsPos.neg_iff_not (b := b) (i : ι)).mp hneg (b.isPos_of_mem_support i.property)
+
+/-- A negative simple root differs from every positive almost-positive root. -/
+lemma almostPosNegativeSimple_ne_of_isPos (i : b.support) {γ : b.almostPosRoots}
+    (hγ : b.IsPos (γ : ι)) : b.almostPosNegativeSimple i ≠ γ := by
+  rintro rfl
+  exact b.not_isPos_almostPosNegativeSimple i hγ
+
+/-- A negative simple root is never a simple root. -/
+lemma almostPosNegativeSimple_ne_almostPosSimple (k i : b.support) :
+    b.almostPosNegativeSimple k ≠ b.almostPosSimple i :=
+  b.almostPosNegativeSimple_ne_of_isPos k (b.isPos_of_mem_support i.property)
+
 /-- The simple-root coefficient columns of the almost-positive roots, written as an image so
 `Equiv.Set.image` can be used directly on the carrier. -/
 abbrev almostPosCoefficients : Set (b.support → ℤ) := b.rootCoefficients '' b.almostPosRoots
@@ -76,6 +120,23 @@ theorem rootCoefficients_mem_almostPosCoefficients_iff {r : ι} :
 theorem rootCoefficients_coe_almostPosRoots_injective :
     Function.Injective fun r : b.almostPosRoots ↦ b.rootCoefficients (r : ι) :=
   b.rootCoefficients_injective.comp Subtype.val_injective
+
+/-- The number of almost-positive roots equals the rank plus the number of positive roots. -/
+theorem natCard_almostPosRoots [Finite ι] :
+    Nat.card b.almostPosRoots = b.support.card + (posRoots P b).ncard := by
+  have hdisj : Disjoint (posRoots P b) (Set.range fun i : b.support ↦ P.reflectionPerm i i) := by
+    rw [Set.disjoint_left]
+    rintro r hr ⟨i, rfl⟩
+    exact b.not_isPos_almostPosNegativeSimple i ((mem_posRoots P b _).mp hr)
+  have hinj : Function.Injective fun i : b.support ↦ P.reflectionPerm i i :=
+    Subtype.coe_injective.comp b.almostPosNegativeSimple_injective
+  rw [Nat.card_coe_set_eq, almostPosRoots, Set.ncard_union_eq hdisj,
+    Set.ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_coe, add_comm]
+
+/-- For a base of a root pairing on a finite index set, `|Φ_{≥ -1}| = rank + |Φ| / 2`. -/
+theorem natCard_almostPosRoots_eq_card_support_add_div_two [Finite ι] :
+    Nat.card b.almostPosRoots = b.support.card + Nat.card ι / 2 := by
+  rw [b.natCard_almostPosRoots, ncard_posRoots_eq_natCard_div_two P b]
 
 variable [DecidableEq ι] [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
@@ -225,5 +286,106 @@ theorem almostPosRootReflection_almostPosSimple_of_mem {s : Finset b.support}
     coe_almostPosNegativeSimple,
     rootCoefficients_reflectionPerm_self, rootCoefficients_coe,
     Matrix.truncatedColumnReflections_single_of_mem _ hs hi]
+
+end RootPairing.Base
+
+/-! ### Irreducible components and the coroot flip -/
+
+namespace RootPairing.Base
+
+section Component
+
+variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
+  [AddCommGroup N] [Module K N] {P : RootPairing ι K M N} [Finite ι] [P.IsRootSystem]
+  (b : P.Base)
+
+/-- Identification of the almost-positive roots lying in an irreducible component `C` with the
+almost-positive roots of `b.componentBase C`. -/
+def almostPosComponentEquiv (C : P.Component) :
+    {α : b.almostPosRoots // (α : ι) ∈ C.supp} ≃ (b.componentBase C).almostPosRoots where
+  toFun α := ⟨⟨(α.val : ι), α.property⟩, by
+    rcases b.mem_almostPosRoots.mp α.val.property with hpos | ⟨j, hj⟩
+    · exact (b.componentBase C).mem_almostPosRoots.mpr
+        (Or.inl ((b.isPos_componentBase_iff C ⟨_, α.property⟩).mpr hpos))
+    · have hjC : (j : ι) ∈ C.supp := (SimpleGraph.ConnectedComponent.mem_supp_iff C _).mpr <|
+        ((P.componentOf_reflectionPerm j j).symm.trans (congrArg P.componentOf hj)).trans
+          ((SimpleGraph.ConnectedComponent.mem_supp_iff C _).mp α.property)
+      exact (b.componentBase C).mem_almostPosRoots.mpr
+        (Or.inr ⟨⟨⟨j, hjC⟩, (b.mem_support_componentBase C).mpr j.property⟩,
+          Subtype.ext (by simp [hj])⟩)⟩
+  invFun α := ⟨⟨(α.val : ι), by
+    rcases (b.componentBase C).mem_almostPosRoots.mp α.property with hpos | ⟨j, hj⟩
+    · exact b.mem_almostPosRoots.mpr (Or.inl ((b.isPos_componentBase_iff C α.val).mp hpos))
+    · refine b.mem_almostPosRoots.mpr
+        (Or.inr ⟨⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩, ?_⟩)
+      simpa only [P.coe_componentPairing_reflectionPerm] using congrArg Subtype.val hj⟩,
+    α.val.property⟩
+  left_inv α := Subtype.ext (Subtype.ext rfl)
+  right_inv α := Subtype.ext (Subtype.ext rfl)
+
+@[simp]
+theorem coe_almostPosComponentEquiv (C : P.Component)
+    (α : {α : b.almostPosRoots // (α : ι) ∈ C.supp}) :
+    ((b.almostPosComponentEquiv C α : (b.componentBase C).almostPosRoots) : ι) = (α.val : ι) :=
+  (rfl)
+
+@[simp]
+theorem coe_almostPosComponentEquiv_symm (C : P.Component)
+    (α : (b.componentBase C).almostPosRoots) :
+    ((b.almostPosComponentEquiv C).symm α : ι) = (α : ι) :=
+  (rfl)
+
+/-- The identification `b.almostPosComponentEquiv C` matches the negative simple roots of the
+component base with those of `b`. -/
+@[simp]
+theorem almostPosComponentEquiv_symm_almostPosNegativeSimple (C : P.Component)
+    (j : (b.componentBase C).support) :
+    (b.almostPosComponentEquiv C).symm ((b.componentBase C).almostPosNegativeSimple j) =
+      b.almostPosNegativeSimple ⟨j.val.val, (b.mem_support_componentBase C).mp j.property⟩ :=
+  Subtype.ext (by simp [P.coe_componentPairing_reflectionPerm])
+
+end Component
+
+section Flip
+
+variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι] [P.IsCrystallographic]
+  [P.IsReduced] (b : P.Base)
+
+/-- A base and its coroot flip have the same almost-positive root indices. -/
+theorem almostPosRoots_flip : b.flip.almostPosRoots = b.almostPosRoots := by
+  have := P.flip_isReduced
+  ext i
+  simp only [mem_almostPosRoots, b.isPos_flip_iff, P.flip_reflectionPerm, Subtype.exists,
+    flip_support]
+
+/-- Canonical identification between the almost-positive roots of `b` and of `b.flip`. -/
+def almostPosFlipEquiv : b.almostPosRoots ≃ b.flip.almostPosRoots where
+  toFun α := ⟨α.val, by rw [b.almostPosRoots_flip]; exact α.property⟩
+  invFun α := ⟨α.val, by rw [← b.almostPosRoots_flip]; exact α.property⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem coe_almostPosFlipEquiv (α : b.almostPosRoots) :
+    (b.almostPosFlipEquiv α : ι) = (α : ι) :=
+  (rfl)
+
+@[simp]
+theorem coe_almostPosFlipEquiv_symm (α : b.flip.almostPosRoots) :
+    (b.almostPosFlipEquiv.symm α : ι) = (α : ι) :=
+  (rfl)
+
+/-- The identification `b.almostPosFlipEquiv` matches the negative simple roots of `b` with those
+of `b.flip`. -/
+@[simp]
+theorem almostPosFlipEquiv_almostPosNegativeSimple (i : b.support) :
+    b.almostPosFlipEquiv (b.almostPosNegativeSimple i) =
+      b.flip.almostPosNegativeSimple (b.flipSupportEquiv.symm i) :=
+  Subtype.ext <| by
+    rw [b.coe_almostPosFlipEquiv, b.flip.coe_almostPosNegativeSimple, coe_almostPosNegativeSimple,
+      P.flip_reflectionPerm, coe_flipSupportEquiv_symm_apply]
+
+end Flip
 
 end RootPairing.Base

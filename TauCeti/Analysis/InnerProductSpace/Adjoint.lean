@@ -62,6 +62,9 @@ operator undoes it on vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_app
 carries the images `g eᵢ` of a family back to `eᵢ` (`Unitary.inv_apply_eq_of_forall_apply_eq`),
 and conjugation by a unitary operator transports inner products
 (`Unitary.inner_inv_mul_mul_apply`).
+If unitary operators `S₀`, `S₁` carry `A` to `A'`, `A' ∘ S₀ = S₁ ∘ A`, they carry the adjoints
+in the reverse direction, `A'† ∘ S₁ = S₀ ∘ A†`
+(`ContinuousLinearMap.adjoint_comp_eq_comp_adjoint_of_mem_unitary`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -703,6 +706,21 @@ theorem IsInvertible.adjoint {A : E →L[𝕜] F} (hA : A.IsInvertible) : (adjoi
 @[simp]
 theorem isInvertible_adjoint_iff {A : E →L[𝕜] F} : (adjoint A).IsInvertible ↔ A.IsInvertible :=
   ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, IsInvertible.adjoint⟩
+
+/-- **Adjoints of intertwined operators.** If unitary operators `S₀` and `S₁` carry `A` to `A'`,
+`A' ∘ S₀ = S₁ ∘ A`, then they carry the adjoints in the reverse direction:
+`A'† ∘ S₁ = S₀ ∘ A†`. -/
+theorem adjoint_comp_eq_comp_adjoint_of_mem_unitary {A A' : E →L[𝕜] F} {S₀ : E →L[𝕜] E}
+    {S₁ : F →L[𝕜] F} (hS₀ : S₀ ∈ unitary (E →L[𝕜] E)) (hS₁ : S₁ ∈ unitary (F →L[𝕜] F))
+    (h : A' ∘L S₀ = S₁ ∘L A) : adjoint A' ∘L S₁ = S₀ ∘L adjoint A := by
+  have hS₀' : S₀ ∘L adjoint S₀ = 1 := by
+    simpa only [star_eq_adjoint, mul_def] using Unitary.mul_star_self_of_mem hS₀
+  have hS₁' : adjoint S₁ ∘L S₁ = 1 := by
+    simpa only [star_eq_adjoint, mul_def] using Unitary.star_mul_self_of_mem hS₁
+  have hA' : A' = S₁ ∘L A ∘L adjoint S₀ := by
+    rw [← comp_assoc, ← h, comp_assoc, hS₀', one_def, comp_id]
+  rw [hA', adjoint_comp, adjoint_comp, adjoint_adjoint, comp_assoc, comp_assoc, hS₁', one_def,
+    comp_id]
 
 /-- The Hilbert-space adjoint of a finite-rank bounded operator has finite rank. -/
 theorem _root_.LinearMap.HasFiniteRange.adjoint {A : E →L[𝕜] F}

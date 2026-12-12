@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 
 /-!
@@ -30,7 +31,8 @@ variable {R : Type u} [CommRing R] {H K L : CommHopfAlgCat.{u} R}
 
 /-- Ground-ring points act on algebraic homomorphisms into their group by conjugation.
 The opposite endomorphism monoid accounts for contravariance of Hopf coordinates. -/
-noncomputable instance : MulAction (HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
+noncomputable instance instMulActionHom :
+    MulAction (HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
     (H ⟶ L) :=
   MulAction.compHom (H ⟶ L) (M := (End H)ᵐᵒᵖ)
     { toFun := fun g ↦ MulOpposite.op (End.of (H.innerConjugationIso g).hom)
@@ -43,6 +45,18 @@ noncomputable instance : MulAction (HopfAlgebra.points (R := R) (H := H) (CommAl
 theorem smul_hom_def (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R))
     (h : H ⟶ L) : g • h = (H.innerConjugationIso g).hom ≫ h :=
   (rfl)
+
+/-- Conjugation fixes the trivial affine group homomorphism. -/
+-- Match the trivial homomorphism before `ofHom_comp` expands it into two arrows.
+@[simp↓]
+theorem smul_hom_unit_comp_counit
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    g • ofHom ((Bialgebra.unitBialgHom R L).comp (Bialgebra.counitBialgHom R H)) =
+      ofHom ((Bialgebra.unitBialgHom R L).comp (Bialgebra.counitBialgHom R H)) := by
+  rw [smul_hom_def]
+  apply hom_ext
+  ext x
+  simp [Bialgebra.counitBialgHom_apply]
 
 /-- Evaluation of a conjugated algebraic homomorphism on any algebra of points. -/
 theorem Hom.mapDomain_smul_apply (h : H ⟶ L)
@@ -107,3 +121,54 @@ theorem smul_hom_of_isCocomm [Coalgebra.IsCocomm R H]
     fun A s ↦ Commute.all (HopfAlgebra.extendPoint H A g) (BialgHom.mapDomain h.hom s)
 
 end CommHopfAlgCat
+
+namespace TauCeti.CommHopfAlgCat
+
+open WithConv
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  {H L : _root_.CommHopfAlgCat.{u} R}
+
+/-- Extending the scalars of a homomorphism conjugated by an `R`-point gives the conjugate
+of its scalar extension by the corresponding `S`-point. -/
+theorem baseChangeMap_smul
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (f : H ⟶ L) :
+    baseChangeMap (K := S) (g • f) =
+      ((baseChange (K := S) H).innerConjugationIso (AlgHom.pointsBaseChange S g)).hom ≫
+        baseChangeMap (K := S) f := by
+  let A := CommAlgCat.of S (baseChange (K := S) L)
+  let t : HopfAlgebra.points (R := S) (H := baseChange (K := S) L) A :=
+    toConv (AlgHom.id S (baseChange (K := S) L))
+  let e := baseChangePointsMulEquiv (K := S) A H
+  let gS : HopfAlgebra.points (R := S) (H := baseChange (K := S) H) (CommAlgCat.of S S) :=
+    AlgHom.pointsBaseChange S g
+  -- Restricting the extended conjugating point gives the original point over the same algebra.
+  have hext :
+      e (HopfAlgebra.extendPoint (baseChange (K := S) H) A gS) =
+        HopfAlgebra.extendPoint H (CommAlgCat.restrictScalarsObj (algebraMap R S) A) g := by
+    apply WithConv.ext
+    refine DFunLike.ext _ _ fun x ↦ ?_
+    dsimp only [e, gS]
+    rw [baseChangePointsMulEquiv_apply_apply, HopfAlgebra.extendPoint_ofConv_apply,
+      AlgHom.pointsBaseChange_apply_tmul, one_mul, HopfAlgebra.extendPoint_ofConv_apply,
+      CommAlgCat.algebraMap_restrictScalarsObj]
+  -- Evaluation at the universal point tests equality of the two coordinate maps.
+  have heval :
+      BialgHom.mapDomain (A := A) (baseChangeMap (K := S) (g • f)).hom t =
+        BialgHom.mapDomain (A := A)
+          (((baseChange (K := S) H).innerConjugationIso gS).hom ≫
+            baseChangeMap (K := S) f).hom t := by
+    apply e.injective
+    dsimp only [e]
+    rw [baseChangePointsMulEquiv_mapDomain, _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply,
+      ← _root_.CommHopfAlgCat.smul_hom_def gS,
+      _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply]
+    rw [map_mul, map_mul, map_inv, hext, baseChangePointsMulEquiv_mapDomain]
+  apply _root_.CommHopfAlgCat.hom_ext
+  apply BialgHom.ext
+  intro x
+  simpa only [BialgHom.mapDomain_apply_apply, t, ofConv_toConv, AlgHom.id_apply] using
+    congrArg (fun p : HopfAlgebra.points (R := S) (H := baseChange (K := S) H) A ↦
+      p.ofConv x) heval
+
+end TauCeti.CommHopfAlgCat

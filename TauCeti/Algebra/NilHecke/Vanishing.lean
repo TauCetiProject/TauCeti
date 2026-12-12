@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Cyclotomic
+public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 public import TauCeti.Algebra.NilHecke.Scalars
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Chain

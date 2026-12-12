@@ -111,7 +111,7 @@ case (`MeasureTheory.Integrable.smul_comp_inv_mul_swap_restrict_prod` and the σ
 `MeasureTheory.Lp.convolutionL_ae_eq`) is adapted from the finite-dimensional additive proofs of
 `MeasureTheory.Integrable.convolution_integrand_restrict` and
 `TauCeti.integral_smul_translateLp_ae_eq_convolution` in
-`TauCeti/MeasureTheory/Function/Lp/Convolution.lean`.
+`TauCeti/MeasureTheory/Function/Lp/Convolution/Basic.lean`.
 
 ## References
 

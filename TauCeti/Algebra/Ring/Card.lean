@@ -21,6 +21,10 @@ of `-1`, and `𝔽₂` has no element outside `{0, 1}`.
 
 A root of `t² - t + 1` in a nontrivial ring supplies such an element
 (`TauCeti.ne_zero_and_ne_one_of_sq_sub_add_one`).
+
+Conversely, a ring without zero divisors and with at least four elements has a nonzero element
+whose square is not one (`TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard`), since only `1`
+and `-1` square to one. The rings `𝔽₂` and `𝔽₃` have no such element.
 -/
 
 public section
@@ -53,6 +57,17 @@ theorem four_le_enatCard_of_sq_eq_neg_one {R : Type*} [Ring R] [Nontrivial R] {i
     rw [Finset.card_insert_of_notMem (by simp [ha0.symm, hb0.symm]),
       Finset.card_insert_of_notMem (by simp [ha1.symm, hb1.symm]), Finset.card_pair hab]
   exact_mod_cast this ▸ Finset.card_le_enatCard ({0, 1, a, b} : Finset R)
+
+/-- A ring without zero divisors and with at least four elements, finite or not, has a nonzero
+element whose square is not one: only `1` and `-1` square to one, so any element outside
+`{0, 1, -1}` works. -/
+theorem exists_ne_zero_sq_ne_one_of_four_le_enatCard {R : Type*} [Ring R] [NoZeroDivisors R]
+    (hR : 4 ≤ ENat.card R) : ∃ a : R, a ≠ 0 ∧ a ^ 2 ≠ 1 := by
+  classical
+  obtain ⟨a, ha⟩ := Finset.exists_notMem_of_card_lt_enatCard (s := ({0, 1, -1} : Finset R))
+    (((Nat.cast_le.2 Finset.card_le_three).trans_lt (by decide)).trans_le hR)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
+  exact ⟨a, ha.1, sq_ne_one_iff.mpr ha.2⟩
 
 end TauCeti
 

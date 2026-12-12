@@ -28,6 +28,11 @@ norm and its best kernel constant, shows on explicit examples that it is not bou
 `L^∞` and that its commutator with `x` is unbounded, and shows that its products with
 multiplication operators are not Calderón–Zygmund operators:
 
+* The symbol `-i v sign ξ` is locally constant away from the origin
+  (`TauCeti.rieszSymbol_real_eventuallyEq`), so it satisfies Mihlin's condition of every order
+  with constant `|v|` (`TauCeti.norm_iteratedFDeriv_rieszSymbol_real_le`); indeed all its
+  derivatives of positive order vanish (`TauCeti.iteratedFDeriv_rieszSymbol_real`). On the line the
+  Mihlin–Hörmander theorem asks for one derivative, so it applies to `H` directly.
 * `H` is an isometry of `L²(ℝ)`, and more generally `‖R_v f‖ = |v| ‖f‖`
   (`TauCeti.norm_rieszTransform_real_apply`). In higher dimensions a single Riesz transform is
   not a multiple of an isometry: only the operator norm `‖R_v‖ = ‖v‖`
@@ -128,6 +133,59 @@ theorem rieszKernel_real (v z : ℝ) : rieszKernel v z = v / (π * z) := by
   rw [rieszKernel_apply, rieszConst_real]
   simp
   field_simp
+
+open Filter Topology in
+/-- Away from the origin the Riesz symbol on the real line, `ξ ↦ -i v sign ξ`, is locally
+constant. -/
+theorem rieszSymbol_real_eventuallyEq (v : ℝ) {ξ : ℝ} (hξ : ξ ≠ 0) :
+    rieszSymbol v =ᶠ[𝓝 ξ] fun _ ↦ rieszSymbol v ξ := by
+  rcases hξ.lt_or_gt with h | h
+  · filter_upwards [Iio_mem_nhds h] with η hη
+    simp [Real.sign_of_neg hη, Real.sign_of_neg h]
+  · filter_upwards [Ioi_mem_nhds h] with η hη
+    simp [Real.sign_of_pos hη, Real.sign_of_pos h]
+
+open Filter Topology in
+/-- The Riesz symbol on the real line has derivative zero everywhere: away from the origin it is
+locally constant, and at the origin it is not differentiable unless `v = 0`, since it jumps from
+`i v` to `-i v`. -/
+theorem fderiv_rieszSymbol_real (v ξ : ℝ) : fderiv ℝ (rieszSymbol v) ξ = 0 := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · rcases eq_or_ne v 0 with rfl | hv
+    · simp [funext (rieszSymbol_zero_left (E := ℝ))]
+    refine fderiv_zero_of_not_differentiableAt fun hd ↦ hv ?_
+    -- On `(0, ∞)` the symbol is the constant `-i v`; continuity at `0` forces `-i v = 0`.
+    have hconst : Tendsto (rieszSymbol v) (𝓝[>] 0) (𝓝 (-Complex.I * (v : ℂ))) :=
+      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun η (hη : 0 < η) ↦ by
+        simp [Real.sign_of_pos hη])
+    have h0 := tendsto_nhds_unique hconst
+      (hd.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+    simpa using h0
+  · rw [(rieszSymbol_real_eventuallyEq v hξ).fderiv_eq, fderiv_const_apply]
+
+/-- Every derivative of positive order of the Riesz symbol on the real line vanishes. -/
+theorem iteratedFDeriv_rieszSymbol_real (v : ℝ) {k : ℕ} (hk : k ≠ 0) :
+    iteratedFDeriv ℝ k (rieszSymbol v) = 0 := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  ext1 ξ
+  rw [iteratedFDeriv_succ_eq_comp_right, funext (fderiv_rieszSymbol_real v),
+    Function.comp_apply]
+  simpa using (continuousMultilinearCurryRightEquiv' ℝ j ℝ ℂ).symm.map_zero
+
+/-- **Mihlin's condition for the Hilbert transform.** The symbol `ξ ↦ -i v sign ξ` of `R_v` on the
+real line satisfies Mihlin's condition of every order with constant `|v|`:
+`‖D^k m ξ‖ ≤ |v| / |ξ| ^ k` for every `k` and every `ξ`. On the line the Mihlin–Hörmander theorem
+`TauCeti.exists_eLpNorm_fourierMultiplierCLM_le_of_norm_iteratedFDeriv_le` needs these bounds only
+up to order `⌊1/2⌋ + 1 = 1`, and the symbol `sign ξ` meets them because it is locally constant
+away from the origin. The symbol `ξ` fails them already at order `0`, being unbounded, matching
+that `d/dx` is bounded on no `Lᵖ` (`TauCeti.not_exists_eLpNorm_deriv_le_const_mul_eLpNorm`). -/
+theorem norm_iteratedFDeriv_rieszSymbol_real_le (v : ℝ) (k : ℕ) (ξ : ℝ) :
+    ‖iteratedFDeriv ℝ k (rieszSymbol v) ξ‖ ≤ ‖v‖ / ‖ξ‖ ^ k := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · rw [norm_iteratedFDeriv_zero, pow_zero, div_one]
+    exact norm_rieszSymbol_le v ξ
+  · rw [iteratedFDeriv_rieszSymbol_real v hk, Pi.zero_apply, norm_zero]
+    positivity
 
 /-! ### The Hilbert transform is an isometry of `L²` -/
 

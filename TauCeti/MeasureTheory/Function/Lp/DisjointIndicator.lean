@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import Mathlib.Probability.Distributions.Geometric
+import TauCeti.Data.Set.Pairwise
 import TauCeti.MeasureTheory.Function.Lp.Atom
 
 /-!
@@ -74,13 +75,14 @@ private theorem norm_sum_indicatorConstLp_normalized (hq₀ : q ≠ 0) (hq : q �
         (algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹)⁻¹ • x i : E)‖ =
       (∑ i ∈ t, ‖x i‖ ^ q.toReal) ^ (1 / q.toReal) := by
   have hq' : 0 < q.toReal := ENNReal.toReal_pos hq₀ hq
-  rw [← Finset.sum_coe_sort t, norm_sum_indicatorConstLp hq₀ hq (fun i : t ↦ hs i)
-    (fun i : t ↦ hμs i) (fun i j hij ↦ hd (Subtype.coe_injective.ne hij)), ← Finset.sum_coe_sort t]
-  congr 2 with i
-  have hpos : 0 < μ.real (s i) := ENNReal.toReal_pos (hμs₀ i) (hμs i)
-  rw [norm_smul, norm_algebraMap', Real.norm_of_nonneg (by positivity),
-    Real.mul_rpow (by positivity) (norm_nonneg _), Real.inv_rpow (by positivity),
-    Real.rpow_inv_rpow hpos.le hq'.ne', ← mul_assoc, mul_inv_cancel₀ hpos.ne', one_mul]
+  have hpos (i : ι) : 0 < μ.real (s i) ^ q.toReal⁻¹ :=
+    Real.rpow_pos_of_pos (ENNReal.toReal_pos (hμs₀ i) (hμs i)) _
+  rw [← Finset.sum_coe_sort t, ← norm_toLp_smul_eq_norm_sum_indicatorConstLp hq₀ hq
+    (fun i : t ↦ hs i) (fun i : t ↦ hμs i) (fun i j hij ↦ hd (Subtype.coe_injective.ne hij))
+    (c := fun i : t ↦ algebraMap ℝ 𝕜 (μ.real (s i) ^ q.toReal⁻¹))
+    (fun i ↦ by rw [norm_algebraMap', Real.norm_of_nonneg (hpos i).le]),
+    PiLp.norm_eq_sum hq', ← Finset.sum_coe_sort t]
+  simp [smul_smul, (hpos _).ne']
 
 /-- The normalized indicator classes `μ(s i) ^ (-1 / q) • 1_(s i) f i` of an `ℓ^q` sequence `f`
 along pairwise disjoint sets of finite positive measure are summable in `L^q`. -/
@@ -201,20 +203,15 @@ private theorem exists_subset_not_finiteDimensional_vanishingOn_compl_diff {r : 
     (h : ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ uᶜ)) :
     ∃ s ⊆ u, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ ∧
       ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ (u \ s)ᶜ) := by
-  set V : Set α → Submodule 𝕜 (Lp 𝕜 r μ) := fun u ↦ Lp.vanishingOn 𝕜 𝕜 r μ uᶜ with hV
+  set V : Set α → Submodule 𝕜 (Lp 𝕜 r μ) := fun u ↦ Lp.vanishingOn 𝕜 𝕜 r μ uᶜ
   replace h : ¬ FiniteDimensional 𝕜 (V u) := h
   -- Infinite dimension passes to larger sets, and to one of the two parts of a split.
   have hup {a b : Set α} (hab : a ⊆ b) (ha : ¬ FiniteDimensional 𝕜 (V a)) :
       ¬ FiniteDimensional 𝕜 (V b) := fun _ ↦
     ha (Submodule.finiteDimensional_of_le (Lp.vanishingOn_anti (Set.compl_subset_compl.2 hab)))
   have hsplit {a b : Set α} (hb : MeasurableSet b) (ha : ¬ FiniteDimensional 𝕜 (V a)) :
-      ¬ FiniteDimensional 𝕜 (V (a \ b)) ∨ ¬ FiniteDimensional 𝕜 (V (a ∩ b)) := by
-    by_contra! hfin
-    obtain ⟨h₁, h₂⟩ := hfin
-    have hab : V a = V (a \ b) ⊔ V (a ∩ b) := by
-      simp only [hV, Set.sdiff_eq, Set.compl_inter, compl_compl]
-      exact (Lp.vanishingOn_union_sup_vanishingOn_union_compl hb.nullMeasurableSet).symm
-    exact ha (by rw [hab]; infer_instance)
+      ¬ FiniteDimensional 𝕜 (V (a \ b)) ∨ ¬ FiniteDimensional 𝕜 (V (a ∩ b)) :=
+    Lp.not_finite_vanishingOn_compl_diff_or_inter hb.nullMeasurableSet ha
   -- A nonzero class vanishing off `u` lives on a subset `a` of finite positive measure.
   obtain ⟨f, hfV, hf₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := V u) fun h₀ ↦
     h (by rw [h₀]; infer_instance)
@@ -255,25 +252,17 @@ private theorem exists_pairwise_disjoint_of_not_finiteDimensional {r : ℝ≥0�
     (hr : r ≠ ∞) (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 r μ)) :
     ∃ s : ℕ → Set α, (∀ n, MeasurableSet (s n)) ∧ (∀ n, μ (s n) ≠ 0) ∧ (∀ n, μ (s n) ≠ ∞) ∧
       Pairwise (Function.onFun Disjoint s) := by
-  let P : Set α → Prop := fun u ↦
-    MeasurableSet u ∧ ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ uᶜ)
-  have step (u : {u // P u}) :=
-    exists_subset_not_finiteDimensional_vanishingOn_compl_diff hr₀ hr u.property.1 u.property.2
-  choose S hSu hS hS₀ hStop hSV using step
-  have huniv : P Set.univ := ⟨MeasurableSet.univ, by
-    rw [Set.compl_univ, Lp.vanishingOn_empty]
-    exact fun _ ↦ h (Module.Finite.equiv Submodule.topEquiv)⟩
-  let U : ℕ → {u // P u} := fun n ↦
-    Nat.rec ⟨Set.univ, huniv⟩ (fun _ u ↦ ⟨u.val \ S u, u.property.1.diff (hS u), hSV u⟩) n
-  have hsucc (n : ℕ) : (U (n + 1)).val = (U n).val \ S (U n) := rfl
-  have hU : Antitone fun n ↦ (U n).val :=
-    antitone_nat_of_succ_le fun n ↦ (hsucc n).trans_subset Set.sdiff_subset
-  refine ⟨fun n ↦ S (U n), fun _ ↦ hS _, fun _ ↦ hS₀ _, fun _ ↦ hStop _,
-    (pairwise_disjoint_on _).2 fun m n hmn ↦ Set.disjoint_left.2 fun x hxm hxn ↦ ?_⟩
-  -- `S (U n) ⊆ U n ⊆ U (m + 1) = U m \ S (U m)` for `m < n`.
-  have hx : x ∈ (U (m + 1)).val := hU (Nat.succ_le_of_lt hmn) (hSu _ hxn)
-  rw [hsucc] at hx
-  exact hx.2 hxm
+  obtain ⟨s, -, hs, hd⟩ := Set.exists_pairwise_disjoint_of_forall_exists_diff
+    (P := fun u ↦ MeasurableSet u ∧ ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ uᶜ))
+    (Q := fun s ↦ MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞) (u := Set.univ)
+    ⟨MeasurableSet.univ, by
+      rw [Set.compl_univ, Lp.vanishingOn_empty]
+      exact fun _ ↦ h (Module.Finite.equiv Submodule.topEquiv)⟩
+    fun u ⟨hu, hV⟩ ↦
+      let ⟨s, hsu, hs, hs₀, hstop, hsV⟩ :=
+        exists_subset_not_finiteDimensional_vanishingOn_compl_diff hr₀ hr hu hV
+      ⟨s, hsu, ⟨hs, hs₀, hstop⟩, hu.diff hs, hsV⟩
+  exact ⟨s, fun n ↦ (hs n).1, fun n ↦ (hs n).2.1, fun n ↦ (hs n).2.2, hd⟩
 
 /-- **Infinite-dimensional `Lʳ` spaces.** For `0 < r < ∞`, the scalar space `Lʳ(μ)` is
 infinite-dimensional exactly when `μ` carries a sequence of pairwise disjoint measurable sets of

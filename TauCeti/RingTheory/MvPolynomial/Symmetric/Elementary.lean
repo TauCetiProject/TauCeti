@@ -69,7 +69,8 @@ product in elementary symmetric polynomials.
 * `Multiset.esymm_map_mul_product`: `eₙ(s t)` is the coefficient of `uⁿ` in
   `∏_{y ∈ t} ∑ₖ eₖ(s) (y u)ᵏ`.
 * `TauCeti.prod_one_add_mul_eq_sum_esymm`: its evaluation at a family `μ`,
-  `∏ᵢ (1 + t μᵢ) = ∑ₖ eₖ(μ) tᵏ`.
+  `∏ᵢ (1 + t μᵢ) = ∑ₖ eₖ(μ) tᵏ`, and `TauCeti.prod_add_mul_eq_sum_esymm`: the homogeneous form
+  `∏ᵢ (a + b μᵢ) = ∑ₖ eₖ(μ) bᵏ aⁿ⁻ᵏ` in `n` variables.
 * `TauCeti.aeval_esymm_prod_eq_sum_finsuppAntidiag`: `eₙ` of the products `fᵢ gⱼ` is
   `∑_l ∏ⱼ gⱼ^{lⱼ} e_{lⱼ}(f)`, over the exponent vectors `l` of total degree `n`.
 * `TauCeti.mk_neg_one_pow_mul_esymm_eq_prod_one_sub_X`: its signed version
@@ -539,6 +540,26 @@ theorem mk_multiset_esymm_eq_prod_one_add_X (w : σ → R) :
   rw [Multiset.mk_esymm_eq_prod_one_add_X, Multiset.map_map, Finset.prod_eq_multiset_prod]
   rfl
 
+/-- **The homogeneous evaluated generating function of the elementary symmetric polynomials**:
+for a finite family `μ` of elements of a commutative semiring and any `a`, `b`,
+`∏ᵢ (a + b μᵢ) = ∑_{k ≤ n} eₖ(μ) bᵏ aⁿ⁻ᵏ`, where `n = |σ|`. -/
+theorem prod_add_mul_eq_sum_esymm (μ : σ → R) (a b : R) :
+    ∏ i, (a + b * μ i) =
+      ∑ k ∈ Finset.range (Fintype.card σ + 1),
+        MvPolynomial.eval μ (MvPolynomial.esymm σ R k) * b ^ k * a ^ (Fintype.card σ - k) := by
+  classical
+  simp_rw [add_comm a]
+  rw [Finset.prod_add, ← Finset.sum_fiberwise_of_maps_to (g := Finset.card)
+    (t := Finset.range (Fintype.card σ + 1)) fun s _ ↦ by
+      simpa [Nat.lt_succ_iff] using Finset.card_le_univ s]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← Finset.powersetCard_eq_filter]
+  simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.eval_X, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun s hs ↦ ?_
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_const, Finset.card_univ_sdiff,
+    (Finset.mem_powersetCard.mp hs).2]
+  ring
+
 /-- **The evaluated generating function of the elementary symmetric polynomials**: for a finite
 family `μ` of elements of a commutative semiring and any `t`,
 `∏ᵢ (1 + t μᵢ) = ∑_{k ≤ |σ|} eₖ(μ) tᵏ`. -/
@@ -546,15 +567,7 @@ theorem prod_one_add_mul_eq_sum_esymm (μ : σ → R) (t : R) :
     ∏ i, (1 + t * μ i) =
       ∑ k ∈ Finset.range (Fintype.card σ + 1),
         MvPolynomial.eval μ (MvPolynomial.esymm σ R k) * t ^ k := by
-  classical
-  rw [Finset.prod_one_add, ← Finset.sum_fiberwise_of_maps_to (g := Finset.card)
-    (t := Finset.range (Fintype.card σ + 1)) fun s _ ↦ by
-      simpa [Nat.lt_succ_iff] using Finset.card_le_univ s]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← Finset.powersetCard_eq_filter]
-  simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.eval_X, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  rw [Finset.prod_mul_distrib, Finset.prod_const, (Finset.mem_powersetCard.mp hs).2, mul_comm]
+  simpa using prod_add_mul_eq_sum_esymm μ 1 t
 
 /-- **`eₙ` of the products `fᵢ gⱼ`, grouped by the second index**: substituting `fᵢ gⱼ` for the
 variable indexed by `(i, j)` in `eₙ` on the alphabet `σ × τ` gives `∑_l ∏ⱼ gⱼ^{lⱼ} e_{lⱼ}(f)`, the

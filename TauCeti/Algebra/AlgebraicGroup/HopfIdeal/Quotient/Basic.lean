@@ -57,6 +57,7 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   `H ⧸ I ⟶ K ⧸ J` induced by a morphism `f : H ⟶ K` with `I.map f ≤ J`.
 * `CommHopfAlgCat.quotientMap_injective_of_comap_le`: that morphism is injective when `I`
   contains the preimage of `J`.
+* `CommHopfAlgCat.quotientMap_surjective`: that morphism is surjective when `f` is.
 * `CommHopfAlgCat.kerOfSurjective_quotientMapOfLe`: over a commutative ring, the
   Hopf ideal `J/I` is the surjective kernel of the induced quotient map.
 * `CommHopfAlgCat.ker_quotientMapOfLe`: over a field, the Hopf ideal `J/I` is the
@@ -66,6 +67,8 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   theorem `H ⧸ J ≅ (H ⧸ I) ⧸ (J / I)` for `I ≤ J`, compatible with the quotient morphisms.
 * `CommHopfAlgCat.quotientBotIso`: quotienting by the zero Hopf ideal does not
   change a commutative Hopf algebra.
+* `CommHopfAlgCat.isReduced_quotient_bot_iff`: hence the quotient by the zero Hopf ideal is
+  reduced exactly when the Hopf algebra is.
 * `CommHopfAlgCat.Hom.quotientIsoOfSurjective`: a surjective ambient morphism identifies
   the source quotient by an inverse-image Hopf ideal with the target quotient.
 * `CommHopfAlgCat.Hom.isReduced_quotient_comapOfSurjective_iff`: reducedness transfers across
@@ -560,6 +563,14 @@ lemma quotientBotIso_inv (H : _root_.CommHopfAlgCat.{v} R) :
     (quotientBotIso H).inv = mkQuotient H (⊥ : HopfIdeal R H) :=
   (rfl)
 
+/-- The quotient of a commutative Hopf algebra by the zero Hopf ideal is reduced exactly when the
+Hopf algebra itself is, since the two are isomorphic. -/
+theorem isReduced_quotient_bot_iff (H : _root_.CommHopfAlgCat.{v} R) :
+    IsReduced (quotient H (⊥ : HopfIdeal R H)) ↔ IsReduced H := by
+  let e := _root_.CommHopfAlgCat.ofIso (quotientBotIso H)
+  exact ⟨fun _ ↦ isReduced_of_injective e.symm.toAlgEquiv.toRingHom e.symm.injective,
+    fun _ ↦ isReduced_of_injective e.toAlgEquiv.toRingHom e.injective⟩
+
 /-- A surjective morphism of commutative Hopf algebras identifies the quotient by its Hopf-ideal
 kernel with its target. -/
 noncomputable def Hom.quotientKerOfSurjectiveIso
@@ -829,6 +840,15 @@ theorem quotientMap_injective_of_comap_le (I : HopfIdeal R H) (J : HopfIdeal R K
   ext x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [quotientMap_mk, Ideal.quotientMap_mk, RingHom.coe_coe]
+
+/-- The induced quotient morphism is surjective when `f` is. If `f` is the coordinate arrow of a
+closed immersion `φ`, this says that the restriction of `φ` to the closed subgroup cut out by `J`
+is again a closed immersion. -/
+theorem quotientMap_surjective (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
+    (h : I.map f.hom ≤ J) (hf : Function.Surjective f.hom) :
+    Function.Surjective (quotientMap I J f h).hom :=
+  liftQuotient_surjective_of_surjective I (f ≫ mkQuotient K J) _
+    ((mkQuotient_surjective K J).comp hf)
 
 end CommHopfAlgCat
 

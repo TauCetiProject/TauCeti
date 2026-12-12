@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.MilnorK.SteinbergPairing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Symbol
 import TauCeti.Algebra.Ring.Subring.Commute
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Steinberg symbols in the finite-rank Steinberg group
