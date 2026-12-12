@@ -246,6 +246,24 @@ theorem val_unitX_zpow (n : ℤ) :
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
 
+open HahnSeries in
+/-- If a multiplicative map carries `X` to `X^d v`, it carries each Laurent monomial `X^n`
+to `X^(dn) v^n`. The exponents are integers and `v` can be any Laurent-series unit. -/
+theorem map_single_of_subst_X_pow_mul {S : Type*} [Semiring S]
+    (σ : R⸨X⸩ →* S⸨X⸩) (d : ℤ) (v : S⸨X⸩ˣ)
+    (hX : σ (single 1 1) = single d 1 * (v : S⸨X⸩)) (n : ℤ) :
+    σ (single n 1) = single (d * n) 1 * ((v ^ n : S⸨X⸩ˣ) : S⸨X⸩) := by
+  have hunit : Units.map σ unitX = unitX ^ d * v := Units.ext <| by
+    simpa only [Units.val_mul, Units.coe_map, val_unitX, val_unitX_zpow] using hX
+  have hc : Commute (unitX ^ d) v := by
+    apply Commute.units_val_iff.mp
+    rw [val_unitX_zpow]
+    exact (HahnSeries.commute_single_one (v : S⸨X⸩) d).symm
+  calc
+    σ (single n 1) = ↑((Units.map σ unitX) ^ n) := by
+      rw [← map_zpow, Units.coe_map, val_unitX_zpow]
+    _ = _ := by rw [hunit, hc.mul_zpow, ← zpow_mul, Units.val_mul, val_unitX_zpow]
+
 end UnitX
 
 /-- The unit `X` of `R⸨X⸩`, the localization of `R⟦X⟧` at the powers of `X`, is `unitX`. -/

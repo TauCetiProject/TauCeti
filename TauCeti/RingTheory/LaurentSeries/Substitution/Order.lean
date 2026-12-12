@@ -27,25 +27,6 @@ namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommRing R]
 
-private theorem map_single_of_subst_X_pow_mul
-    (d : ℕ) (u : R⟦X⟧ˣ) (σ : R⸨X⸩ →+* R⸨X⸩)
-    (hX : σ (X : R⟦X⟧) = (((X : R⟦X⟧) ^ d * (u : R⟦X⟧) : R⟦X⟧) : R⸨X⸩)) (n : ℤ) :
-    σ (single n 1) = single ((d : ℤ) * n) 1 * ((↑(u ^ n) : R⟦X⟧) : R⸨X⸩) := by
-  let ι := algebraMap R⟦X⟧ R⸨X⸩
-  have hunit : Units.map σ.toMonoidHom unitX = unitX ^ d * Units.map ι.toMonoidHom u := by
-    apply Units.ext
-    change σ ((unitX : R⸨X⸩ˣ) : R⸨X⸩) = ((unitX : R⸨X⸩ˣ) : R⸨X⸩) ^ d * ι u
-    simpa only [ι, val_unitX, _root_.LaurentSeries.coe_algebraMap, PowerSeries.coe_mul,
-      PowerSeries.coe_pow, PowerSeries.coe_X] using hX
-  calc
-    σ (single n 1) = ↑((Units.map σ.toMonoidHom unitX) ^ n) := by
-      rw [← map_zpow, Units.coe_map, val_unitX_zpow]
-      rfl
-    _ = _ := by
-      rw [hunit, mul_zpow, ← zpow_natCast, ← zpow_mul, ← map_zpow, Units.val_mul,
-        val_unitX_zpow, Units.coe_map]
-      rfl
-
 /-- A Laurent-series homomorphism extending substitution of `X^d u`, with positive `d` and a
 unit power series `u`, multiplies the integer order by `d`. -/
 theorem order_map_of_subst_X_pow_mul (d : ℕ+) (u : R⟦X⟧ˣ) (σ : R⸨X⸩ →+* R⸨X⸩)
@@ -57,6 +38,15 @@ theorem order_map_of_subst_X_pow_mul (d : ℕ+) (u : R⟦X⟧ˣ) (σ : R⸨X⸩ 
   have hψ : constantCoeff ψ = 0 := by simp [ψ, d.ne_zero]
   have hX : σ (X : R⟦X⟧) = (ψ : R⸨X⸩) := by
     rw [hσ, subst_X (.of_constantCoeff_zero' hψ)]
+  let v := Units.map (ofPowerSeries ℤ R).toMonoidHom u
+  have hmonomial (n : ℤ) : σ (single n 1) =
+      single ((d : ℤ) * n) 1 * ((↑(u ^ n) : R⟦X⟧) : R⸨X⸩) := by
+    have hx : σ (single 1 1) = single (d : ℤ) 1 * (v : R⸨X⸩) := by
+      simpa only [v, ψ, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        PowerSeries.coe_mul, PowerSeries.coe_pow, PowerSeries.coe_X, single_pow, one_pow,
+        nsmul_eq_mul, mul_one] using hX
+    simpa only [v, ← map_zpow, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass] using map_single_of_subst_X_pow_mul σ.toMonoidHom (d : ℤ) v hx n
   let P : R⟦X⟧ := ↑(u ^ f.order) * f.powerSeriesPart.subst ψ
   have hP : constantCoeff P ≠ 0 := by
     dsimp only [P]
@@ -71,7 +61,7 @@ theorem order_map_of_subst_X_pow_mul (d : ℕ+) (u : R⟦X⟧ˣ) (σ : R⸨X⸩ 
   calc
     (σ f).order = (single ((d : ℤ) * f.order) 1 * (P : R⸨X⸩)).order := by
       nth_rw 1 [← f.single_order_mul_powerSeriesPart]
-      rw [map_mul, map_single_of_subst_X_pow_mul d u σ hX, hσ, mul_assoc, ← PowerSeries.coe_mul]
+      rw [map_mul, hmonomial, hσ, mul_assoc, ← PowerSeries.coe_mul]
     _ = _ := by
       rw [order_single_mul_of_isRegular isRegular_one hP₀, PowerSeries.order_coe,
         order_eq_zero_iff_constantCoeff_ne_zero.mpr hP]
