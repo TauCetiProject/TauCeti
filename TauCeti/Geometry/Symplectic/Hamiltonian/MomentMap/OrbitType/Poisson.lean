@@ -41,12 +41,14 @@ functions restricts on each stratum to the Poisson bracket of the descended form
   `TauCeti.SmoothTwoForm.IsMomentMap`).
 * **Descent to the strata.** Let `i : Z → M` have tangent images `ker dμ ∩ (T M)^K`, as the
   inclusion of an orbit-type piece of a level does, and let `p : Z → Q` and a nondegenerate form
-  `η` on `Q` satisfy `p^* η = i^* σ`, as the projection onto a stratum and its reduced form do. If
-  `f ∘ i = F' ∘ p`, then `X_f(i z)` lifts to `Z`, and its lift projects to the Hamiltonian vector
-  field of `F'`
+  `η` on `Q` satisfy `p^* η = i^* σ`, as the projection onto a stratum and its reduced form do.
+  Let `σ` be nondegenerate and `dp_z` surjective. If `f` is `K`-invariant, `df_{i z}` vanishes on
+  every `ξ_M(i z)` and `f ∘ i = F' ∘ p`, then `X_f(i z)` lifts to `Z`, and its lift projects to the
+  Hamiltonian vector field of `F'`
   (`exists_mfderiv_eq_and_mfderiv_eq_hamiltonianVectorField_of_range_eq_inf_fixedTangentSubspace`,
-  in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`); and if also `g ∘ i = G' ∘ p`, then
-  `{F', G'}(p z) = {f, g}(i z)`
+  in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`). If `f ∘ i = F' ∘ p` and
+  `g ∘ i = G' ∘ p`, where `g` (but not necessarily `f`) is `K`-invariant with `dg_{i z}` vanishing
+  on every `ξ_M(i z)`, then `{F', G'}(p z) = {f, g}(i z)`
   (`poissonBracket_eq_of_mpullback_eq_of_range_eq_inf_fixedTangentSubspace`, in the same
   namespace).
 
@@ -146,16 +148,17 @@ include h hσK
 /-- **Hamiltonian vector fields of invariant functions are tangent to the orbit-type pieces.** Let
 `μ` be a moment map for `σ`, and let a subgroup `K` of `G` preserve `σ`. If `f` is `K`-invariant
 and `df_x` vanishes on every generated vector field `ξ_M(x)`, as for a `G`-invariant `f`, then the
-Hamiltonian vector field of `f` lies at `x` in `ker dμ_x ∩ (T_x M)^K`, the tangent space at `x` of
-the orbit-type piece of the level of `μ` through `x` when `σ` is nondegenerate. -/
+Hamiltonian vector field of `f` lies at `x` in `ker dμ_x ∩ (T_x M)^K`. When the stabilizer of `x`
+in `G` is `K`, this is the tangent space at `x` of the orbit-type piece `μ⁻¹(μ x) ∩ M_K`, under the
+hypotheses of `exists_isSmoothEmbedding_setOf_stabilizer_eq_apply_eq` (in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). -/
 theorem hamiltonianVectorField_mem_ker_differential_inf_fixedTangentSubspace {f : M → ℝ} {x : M}
     (hfK : ∀ k ∈ K, ∀ y, f (k • y) = f y)
     (hinv : ∀ ξ, mvfderiv I' f x (InfinitesimalAction.fundamental I G I' M ξ x) = 0) :
     σ.hamiltonianVectorField f x ∈
       LinearMap.ker (h.differential x) ⊓ fixedTangentSubspace I' K x := by
   -- `K` acts on `M` through its inclusion into `G`.
-  have : ContMDiffConstSMul I' ∞ K M :=
-    ⟨fun k ↦ ContMDiffSMul.contMDiff_const_smul (I := I) (k : G)⟩
+  have := ContMDiffSMul.contMDiffConstSMul (n := ∞) I (I' := I') (G := G) (M := M)
   refine ⟨?_, hamiltonianVectorField_mem_fixedTangentSubspace
     (fun k _ ↦ (isSymplecticMap_iff_mpullback_eq _).2 (hσK k k.property))
     fun k _ ↦ hfK k k.property⟩
@@ -186,9 +189,9 @@ include hσ hpi hrange
 `ker dμ ∩ (T M)^K` at `z`, as the inclusion of an orbit-type piece of a level of `μ` does, and let
 `p^* η = i^* σ` with `η` nondegenerate, as for the projection onto a stratum and its reduced form.
 Let `f ∘ i = F' ∘ p`, where `f` is `K`-invariant and `df` vanishes at `i z` on every generated
-vector field `ξ_M`, as for a `G`-invariant `f`. Then the Hamiltonian vector field of `f` at `i z`
-is `di Y` for a tangent vector `Y` of `Z` at `z`, and if `dp` is surjective at `z`, then `dp Y` is
-the Hamiltonian vector field of `F'` at `p z`. -/
+vector field `ξ_M`, as for a `G`-invariant `f`. If `dp` is surjective at `z`, then there is a
+tangent vector `Y` of `Z` at `z` such that `di Y` is the Hamiltonian vector field of `f` at `i z`
+and `dp Y` is the Hamiltonian vector field of `F'` at `p z`. -/
 theorem exists_mfderiv_eq_and_mfderiv_eq_hamiltonianVectorField_of_range_eq_inf_fixedTangentSubspace
     (hη : η.IsNondegenerate) {f : M → ℝ} {F' : Q → ℝ} (hfF : f ∘ i = F' ∘ p)
     (hf : MDifferentiableAt I' 𝓘(ℝ) f (i z)) (hF : MDifferentiableAt I₁ 𝓘(ℝ) F' (p z))
