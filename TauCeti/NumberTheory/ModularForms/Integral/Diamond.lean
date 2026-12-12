@@ -280,7 +280,7 @@ theorem span_diamondIntegral_rat_eq_top :
       rw [hφ, hφ, hg, PowerSeries.coeff_map, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]⟩
   convert h using 2
   ext f
-  simp [hφ, Prod.forall, RingHom.mem_range]
+  simp [hφ, Prod.forall]
 
 /-- **Spanning.** The cusp forms on `Γ₁(N)` all of whose diamond translates have integral
 `q`-expansion coefficients at `∞` span `S_k(Γ₁(N))` over `ℂ`. With

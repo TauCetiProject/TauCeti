@@ -59,7 +59,7 @@ noncomputable def adicCompletionIntegersConj (w : HeightOneSpectrum (𝓞 E)) (h
   (adicCompletionCongr w w _ (valuation_complexConj_of_conjPlace_eq h)).toRingHom.restrict _ _
     fun x hx ↦ by
       rw [mem_adicCompletionIntegers] at hx ⊢
-      simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+      simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
       rwa [valued_adicCompletionCongr]
 
 /-- Restricting conjugation to the completion integers agrees with conjugation in the field. -/

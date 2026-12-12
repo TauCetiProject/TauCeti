@@ -76,6 +76,15 @@ theorem ediv_add_sub_ediv_eq_zero_or_one {t d N : ℤ} (hd : 0 ≤ d) (hdN : d �
   rw [show t + N = t + 1 * N by ring, Int.add_mul_ediv_right _ _ hN.ne'] at h₂
   omega
 
+/-- For `0 < q`, multiplying the natural residue `(p % q).toNat` by `j` and reducing modulo `q` in
+`ℕ` gives the integer residue `j * p % q`. -/
+theorem natCast_toNat_emod_mul_mod {p : ℤ} {q : ℕ} (hq : 0 < q) (j : ℕ) :
+    (((p % q).toNat * j % q : ℕ) : ℤ) = j * p % q := by
+  have h0 := Int.emod_nonneg p (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0)
+  push_cast [Int.toNat_of_nonneg h0]
+  rw [mul_comm (j : ℤ)]
+  exact (Int.mod_modEq p q).mul_right (j : ℤ)
+
 /-- Every integer square has remainder `0`, `1`, or `4` modulo `8`. -/
 theorem sq_emod_eight (a : ℤ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 = 4 := by
   have hs : a ^ 2 % 8 = (a % 8) ^ 2 % 8 := (Int.mod_modEq a 8).symm.pow 2

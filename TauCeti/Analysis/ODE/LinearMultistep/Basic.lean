@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
 public import TauCeti.Analysis.ODE.OneStep.Basic
 import Mathlib.Algebra.BigOperators.Fin
@@ -21,7 +22,9 @@ field coefficient vanishes.
 
 The coefficient and degree formulas include `LinearMultistepMethod.coeff_rho` and
 `LinearMultistepMethod.natDegree_rho_of_ne_zero`. The evaluation formulas
-`LinearMultistepMethod.rho_eval` and `LinearMultistepMethod.derivative_rho_eval` specialize to
+`LinearMultistepMethod.aeval_rho` and `LinearMultistepMethod.aeval_derivative_rho`, in any
+`ℝ`-algebra, give `LinearMultistepMethod.rho_eval` and
+`LinearMultistepMethod.derivative_rho_eval` over `ℝ`, which specialize to
 `LinearMultistepMethod.rho_eval_one` and `LinearMultistepMethod.derivative_rho_eval_one`,
 which express the value and derivative at `1` as coefficient sums.
 
@@ -115,20 +118,32 @@ noncomputable def residual {E : Type*} [AddCommGroup E] [Module ℝ E]
   rw [residual]
   simp only [meshNode_const]
 
+/-- Evaluating `m.rho` in an `ℝ`-algebra weights each state coefficient by the corresponding
+power of the argument. -/
+theorem aeval_rho {A : Type*} [Semiring A] [Algebra ℝ A] (x : A) :
+    aeval x m.rho = ∑ j : Fin (k + 1), m.α j • x ^ (j : ℕ) := by
+  simp only [rho_eq_sum_monomial, map_sum, aeval_monomial, Algebra.smul_def]
+
 /-- Evaluating `m.rho` weights each state coefficient by the corresponding power of `x`. -/
 theorem rho_eval (x : ℝ) : m.rho.eval x = ∑ j, m.α j * x ^ (j : ℕ) := by
-  simp only [rho_eq_sum_monomial, eval_finsetSum, eval_monomial]
+  simpa using m.aeval_rho x
 
 /-- Evaluating `m.sigma` weights each field coefficient by the corresponding power of `x`. -/
 theorem sigma_eval (x : ℝ) : m.sigma.eval x = ∑ j, m.β j * x ^ (j : ℕ) := by
   simp only [sigma_eq_sum_monomial, eval_finsetSum, eval_monomial]
 
+/-- The derivative of `m.rho`, evaluated in an `ℝ`-algebra, is the sum of the differentiated
+monomials at the argument. -/
+theorem aeval_derivative_rho {A : Type*} [Semiring A] [Algebra ℝ A] (x : A) :
+    aeval x (derivative m.rho) =
+      ∑ j : Fin (k + 1), (m.α j * ((j : ℕ) : ℝ)) • x ^ ((j : ℕ) - 1) := by
+  simp only [rho_eq_sum_monomial, map_sum, derivative_monomial, aeval_monomial, Algebra.smul_def]
+
 /-- The derivative of `m.rho` at `x` is the sum of the differentiated monomials at `x`. -/
 theorem derivative_rho_eval (x : ℝ) :
     (derivative m.rho).eval x =
       ∑ j : Fin (k + 1), (m.α j * ((j : ℕ) : ℝ)) * x ^ ((j : ℕ) - 1) := by
-  simp only [rho_eq_sum_monomial, derivative_sum, eval_finsetSum, derivative_monomial,
-    eval_monomial]
+  simpa using m.aeval_derivative_rho x
 
 /-- The value of `m.rho` at `1` is the sum of the state coefficients. -/
 @[simp] theorem rho_eval_one : m.rho.eval 1 = ∑ j, m.α j := by

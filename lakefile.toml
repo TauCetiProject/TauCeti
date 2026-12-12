@@ -9,6 +9,22 @@ lintDriver = "localLint"
 # the platform-independent mapping automatically.
 platformIndependent = true
 
+# Where `lake cache get --package=TauCeti` fetches TauCeti's outputs in any project that depends on
+# TauCeti, with no cache configuration of its own. Lake resolves service names across the system
+# config and every package, so the name is deliberately specific to this repository. This is the
+# trusted channel: only clean nightly-verify builds of `main-YYYY-MM-DD` snapshots and toolchain
+# tags publish it (see docs/cache-infrastructure.md#trusted-channel). The `TauCetiProject/TauCeti`
+# suffix must match the publisher's `--repo`. `enableArtifactCache` is deliberately unset: it would
+# override `LAKE_ARTIFACT_CACHE`, so build-time downloads stay a consumer opt-in.
+downloadCacheService = "TauCetiProject-TauCeti-trusted"
+
+[[cache_service]]
+name = "TauCetiProject-TauCeti-trusted"
+kind = "s3"
+artifactEndpoint = "https://trusted-cache.taucetiproject.org/artifacts/TauCetiProject/TauCeti"
+revisionEndpoint = "https://trusted-cache.taucetiproject.org/revisions/TauCetiProject/TauCeti"
+hasPackageScopes = false
+
 # Mathlib's `rev` below always stays on "master"; lake-manifest.json carries the exact,
 # reproducible commit used by builds. Dependency automation must update only that manifest pin
 # and the matching toolchain, including for first-known-bad repair PRs.

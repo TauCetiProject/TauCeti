@@ -15,6 +15,8 @@ between two objects, which then are equal.
 
 ## Main declarations
 
+* `CategoryTheory.IsDiscrete.homRec`: dependent elimination of morphisms of a discrete
+  category to identities.
 * `CategoryTheory.IsDiscrete.nonempty_hom_iff`: in a discrete category there is a morphism
   between two objects if and only if they are equal.
 * `CategoryTheory.Functor.map_eq_eqToHom_of_isDiscrete`: a functor out of a discrete category
@@ -34,6 +36,22 @@ public section
 universe w' w v
 
 namespace CategoryTheory
+
+/-- Dependent elimination for morphisms in a discrete category: every morphism has equal
+endpoints and equals the identity. The body is exposed so it computes definitionally at
+identities in dependent types. -/
+@[expose, elab_as_elim]
+def IsDiscrete.homRec {C : Type*} [Category* C] [IsDiscrete C]
+    {motive : ∀ {a b : C}, (a ⟶ b) → Sort*}
+    (id : ∀ a : C, motive (𝟙 a)) {a b : C} (f : a ⟶ b) : motive f := by
+  cases IsDiscrete.eq_of_hom f
+  exact (Subsingleton.elim (𝟙 a) f) ▸ id a
+
+@[simp]
+theorem IsDiscrete.homRec_id {C : Type*} [Category* C] [IsDiscrete C]
+    {motive : ∀ {a b : C}, (a ⟶ b) → Sort*}
+    (id : ∀ a : C, motive (𝟙 a)) (a : C) :
+    @IsDiscrete.homRec C _ _ motive id a a (𝟙 a) = id a := (rfl)
 
 /-- In a discrete category there is a morphism between two objects if and only if they are
 equal. -/

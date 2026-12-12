@@ -48,6 +48,7 @@ exactly the eigenvectors of fixed degree, with eigenvalue `h`.
   equation at `z` for `w = sn^s cn^c dn^d P(sn²)` is `sn^s cn^c dn^d (h P − L P)(sn² z)`.
 * `TauCeti.isHillSolution_lameTypeFactor_mul_eval_iff`: for `k² < 1`, real `ν` and `h`,
   `sn^s cn^c dn^d P(sn²)` solves Lamé's equation on `ℝ` exactly when `L P = h P`.
+* `TauCeti.lameTypeFactor_pos`: for `k² < 1` the type factor is positive on `(0, K)`.
 * `TauCeti.isLamePolynomial_iff`: a Lamé polynomial of type `(s, c, d)` is an eigenvector of
   `L` with eigenvalue `h` and degree `(n − s − c − d)/2`, and conversely.
 * `TauCeti.finite_setOf_isLamePolynomial`, `TauCeti.ncard_setOf_isLamePolynomial_le`: for `k² < 1`
@@ -85,6 +86,15 @@ def lameTypeFactor (k : ℝ) (s c d : Bool) (z : ℝ) : ℝ :=
 theorem lameTypeFactor_def (k : ℝ) (s c d : Bool) (z : ℝ) :
     lameTypeFactor k s c d z = (if s then jacobiSn k z else 1) *
       (if c then jacobiCn k z else 1) * (if d then jacobiDn k z else 1) := (rfl)
+
+/-- For `k ^ 2 < 1`, the type factor `sn^s cn^c dn^d` is positive on `(0, K)`. -/
+theorem lameTypeFactor_pos {k : ℝ} (hk : k ^ 2 < 1) (s c d : Bool) {z : ℝ}
+    (hz : z ∈ Ioo 0 (legendreK k)) : 0 < lameTypeFactor k s c d z := by
+  have hsn := Real.jacobiSn_pos hk ⟨hz.1, by linarith [hz.2, Real.legendreK_pos hk]⟩
+  have hcn := Real.jacobiCn_pos hk ⟨by linarith [hz.1, Real.legendreK_pos hk], hz.2⟩
+  have hdn := Real.jacobiDn_pos hk z
+  rw [lameTypeFactor_def]
+  refine mul_pos (mul_pos ?_ ?_) ?_ <;> split_ifs <;> first | exact one_pos | assumption
 
 /-- The number of factors `s + c + d` in the type factor `sn^s cn^c dn^d`. -/
 def lameTypeDegree (s c d : Bool) : ℕ :=
@@ -369,31 +379,11 @@ theorem lame_jacobi_form_eq_lameTypeFactor_mul_eval {k : ℝ} (hk : k ^ 2 < 1) (
 `sn²` takes infinitely many values on `(0, K)`, where the type factor does not vanish. -/
 private theorem eq_zero_of_forall_lameTypeFactor_mul_eval_eq_zero {k : ℝ} (hk : k ^ 2 < 1)
     {s c d : Bool} {E : ℝ[X]}
-    (hE : ∀ z, lameTypeFactor k s c d z * E.eval (jacobiSn k z ^ 2) = 0) : E = 0 := by
-  have ham (z : ℝ) (hz : z ∈ Ioo 0 (legendreK k)) : jacobiAm k z ∈ Ioo 0 (π / 2) := by
-    have h := Real.strictMono_jacobiAm k
-    exact ⟨Real.jacobiAm_zero k ▸ h hz.1, Real.jacobiAm_legendreK hk ▸ h hz.2⟩
-  have hsn (z : ℝ) (hz : z ∈ Ioo 0 (legendreK k)) : 0 < jacobiSn k z :=
-    (Real.jacobiSn_def k z).symm ▸
-      Real.sin_pos_of_pos_of_lt_pi (ham z hz).1 (by linarith [(ham z hz).2, Real.pi_pos])
-  have hcn (z : ℝ) (hz : z ∈ Ioo 0 (legendreK k)) : 0 < jacobiCn k z :=
-    (Real.jacobiCn_def k z).symm ▸
-      Real.cos_pos_of_mem_Ioo ⟨by linarith [(ham z hz).1, Real.pi_pos], (ham z hz).2⟩
-  refine eq_zero_of_infinite_isRoot E (infinite_of_injOn_mapsTo (s := Ioo 0 (legendreK k))
-    (f := fun z ↦ jacobiSn k z ^ 2) (fun x hx y hy hxy ↦ ?_) (fun z hz ↦ ?_)
+    (hE : ∀ z, lameTypeFactor k s c d z * E.eval (jacobiSn k z ^ 2) = 0) : E = 0 :=
+  eq_zero_of_infinite_isRoot E (infinite_of_injOn_mapsTo (s := Ioo 0 (legendreK k))
+    ((Real.strictMonoOn_jacobiSn_sq hk).injOn.mono Ioo_subset_Icc_self)
+    (fun z hz ↦ (mul_eq_zero.1 (hE z)).resolve_left (lameTypeFactor_pos hk s c d hz).ne')
     (Ioo_infinite (Real.legendreK_pos hk)))
-  · have hxy' : jacobiSn k x = jacobiSn k y :=
-      (pow_left_inj₀ (hsn x hx).le (hsn y hy).le two_ne_zero).1 hxy
-    have hmem (u : ℝ) (hu : u ∈ Ioo 0 (legendreK k)) : jacobiAm k u ∈ Icc (-(π / 2)) (π / 2) :=
-      ⟨by linarith [(ham u hu).1, Real.pi_pos], (ham u hu).2.le⟩
-    exact (Real.strictMono_jacobiAm k).injective (Real.injOn_sin (hmem x hx) (hmem y hy)
-      (by simpa only [Real.jacobiSn_def] using hxy'))
-  · have hF : lameTypeFactor k s c d z ≠ 0 := by
-      rw [lameTypeFactor_def]
-      refine mul_ne_zero (mul_ne_zero ?_ ?_) ?_ <;> split_ifs <;>
-        first | exact one_ne_zero | exact (hsn z hz).ne' | exact (hcn z hz).ne' |
-          exact (Real.jacobiDn_pos hk z).ne'
-    exact (mul_eq_zero.1 (hE z)).resolve_left hF
 
 /-- For `k² < 1` and real `ν`, `h`, the function `sn^s cn^c dn^d P(sn²)` solves Lamé's equation
 `w'' + (h − ν(ν + 1) k² sn²) w = 0` on `ℝ` if and only if `P` is an eigenvector of

@@ -157,6 +157,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   function of two variables is continuous in both variables.
 * `TauCeti.tsupport_fderiv_slice_right_subset`: the derivatives of the second-variable slices
   are supported in the topological support of the function.
+* `TauCeti.tsupport_deriv_slice_fst_subset`: a common closed support for nearby slices
+  also supports the derivative in the scalar first variable.
 * `TauCeti.fderiv_apply_mk_one_zero`: the derivative of a function in a scalar first variable,
   applied to `(1, 0)`, is the derivative of its first-variable slice.
 * `HasFDerivAt.comp_graph`, `TauCeti.fderiv_comp_graph_apply`: the chain rule along a graph
@@ -761,6 +763,18 @@ theorem tsupport_fderiv_slice_right_subset {E : Type*} [TopologicalSpace E] (f :
     (notMem_tsupport_iff_eventuallyEq.1 hpf).comp_tendsto
       (continuous_const.prodMk continuous_id).continuousAt
   simp [h.fderiv_eq]
+
+open scoped Topology in
+/-- A spatial support bound shared by nearby slices also bounds the support of the
+derivative in the scalar parameter. -/
+theorem tsupport_deriv_slice_fst_subset {P : Type*} [TopologicalSpace P]
+    {f : 𝕜 → P → G} {t : 𝕜} {K : Set P} (hK : IsClosed K)
+    (hzero : ∀ᶠ s in 𝓝 t, ∀ x ∉ K, f s x = 0) :
+    tsupport (fun x ↦ deriv (fun s ↦ f s x) t) ⊆ K := by
+  refine closure_minimal (fun x hx ↦ by_contra fun hxK ↦ hx ?_) hK
+  have h : (fun s ↦ f s x) =ᶠ[𝓝 t] fun _ ↦ 0 :=
+    hzero.mono fun s hs ↦ hs x hxK
+  simpa only [deriv_const] using h.deriv_eq
 
 /-- The derivative in the second variable of a first partial derivative `fderiv 𝕜 u · v` is the
 second derivative of `u` in the direction `(0, 1)`. -/

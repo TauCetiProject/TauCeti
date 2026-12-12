@@ -199,7 +199,7 @@ theorem reducedMap_bijective_of_le {J : Ideal R} (hIJ : I ≤ J) (B : Type v) [C
         (J.map (Ideal.Quotient.mk I)).map (e : R ⧸ I →+* B ⧸ I.map (algebraMap R B)) := by
       rw [hJ, RingEquiv.ofBijective_apply, reducedMap_mk]
       exact Ideal.mem_map_of_mem _ hx
-    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingEquiv.symm_apply_apply,
+    rw [Ideal.map_comap_of_equiv, Ideal.mem_comap, RingHom.coe_coe, RingEquiv.symm_apply_apply,
       Ideal.mem_quotient_iff_mem hIJ] at hr
     exact Ideal.Quotient.eq_zero_iff_mem.mpr hr
   · obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
@@ -220,7 +220,7 @@ theorem reducedMap_bijective_baseChange (S : Type*) [CommRing S] [Algebra R S]
   have hmap : (I.map (algebraMap R B)).map
       (Algebra.TensorProduct.includeRight : B →ₐ[R] S ⊗[R] B) =
       (I.map (algebraMap R S)).map (algebraMap S (S ⊗[R] B)) := by
-    rw [← Ideal.map_coe, Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+    rw [Ideal.map_map, Ideal.map_map, ← IsScalarTower.algebraMap_eq]
     congr 1
     exact Algebra.TensorProduct.includeRight.comp_algebraMap
   -- Identify `S ⧸ IS` with `S ⊗[R] (R ⧸ I) ≅ S ⊗[R] (B ⧸ IB) ≅ (S ⊗[R] B) ⧸ I(S ⊗[R] B)`.

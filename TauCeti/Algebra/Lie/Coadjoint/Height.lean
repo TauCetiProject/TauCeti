@@ -527,7 +527,7 @@ variable {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [LieRin
 
 omit [Fintype ι] in
 /-- The Hessian `h_(p,X)` is negative definite on the planes `E_i` with `α_i(p) α_i(X) > 0`. -/
-private theorem toQuadraticMap_heightHessian_neg (hD : IsRootPlaneDecomposition B t α E J)
+theorem toQuadraticMap_heightHessian_neg (hD : IsRootPlaneDecomposition B t α E J)
     (p X : t) {s : Finset ι} (hs : ∀ i ∈ s, 0 < α i p * α i X) {x : L} (hx : x ∈ ⨆ i ∈ s, E i)
     (hx0 : x ≠ 0) : (B.heightHessian p X).toQuadraticMap x < 0 := by
   obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E x).mp hx

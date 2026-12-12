@@ -45,6 +45,11 @@ time-dependent vector field.
 * `TauCeti.greenOperator_eq_zero_iff`: `G φ = 0` exactly when `φ` is harmonic.
 * `TauCeti.greenOperator_mextDerivₗ`, `TauCeti.greenOperator_codifferential`: `G` commutes with
   `d` and with `d*`.
+* `TauCeti.toL2Form_greenOperator_mem_orthogonal_harmonicSpace`,
+  `TauCeti.toL2Form_greenOperator_mem_graph_hodgeLaplacian`: the `L²` class of `G φ` is
+  orthogonal to the `L²` harmonic space, and the Hodge Laplacian on `L²` forms sends it to the
+  class of `φ - H φ`; so it is the `L²` solution of the Poisson equation `Δ w = φ - H φ` orthogonal
+  to the harmonic forms.
 * `TauCeti.mextDerivₗ_primitiveSelector_of_mem_closedForms`,
   `TauCeti.mextDerivₗ_primitiveSelector_of_mem_exactForms`: `d (S φ) = φ - H φ` for closed `φ`,
   and `d (S η) = η` for exact `η`.
@@ -177,6 +182,53 @@ theorem greenOperator_codifferential {l' : ℕ} (hkl₂ : k + 1 + 1 + 1 + l' = m
     codifferential_eq_zero_of_mem_harmonicForms o hkl (Submodule.coe_mem _)
   rw [SmoothForm.hodgeLaplacian_codifferential o hkl hkl']
   simp [hH]
+
+/-! ### The `L²` class of the Green operator -/
+
+section L2
+
+/-- The `L²` space of forms needs only a continuous metric. -/
+local instance instIsContinuousRiemannianBundleTangentSpaceGreenOperator :
+    IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
+    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+
+/-- **The `L²` class of `G φ` is orthogonal to the `L²` harmonic space**, since `H (G φ) = 0`. -/
+theorem toL2Form_greenOperator_mem_orthogonal_harmonicSpace
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (greenOperator o hkl hkl' φ)) ∈ (L2Form.harmonicSpace o hkl)ᗮ := by
+  rw [← Submodule.starProjection_apply_eq_zero_iff, ← toL2Form_harmonicProjection o hkl hkl',
+    harmonicProjection_greenOperator, ZeroMemClass.coe_zero, map_zero, map_zero]
+
+/-- **The `L²` Hodge Laplacian of the class of `G φ` is the class of `φ - H φ`.** The `L²` class of
+`G φ` lies in the domain of the Hodge Laplacian on `L²` forms (`TauCeti.L2Form.hodgeLaplacian`),
+which sends it to the class of `φ` minus the class of its harmonic projection. -/
+theorem toL2Form_greenOperator_mem_graph_hodgeLaplacian
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    (compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (greenOperator o hkl hkl' φ)),
+      compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ) -
+        compactlySupportedForms.toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+            (harmonicProjection o hkl hkl' φ))) ∈
+      (L2Form.hodgeLaplacian o hkl).graph := by
+  have hΔ : compactlySupportedForms.hodgeLaplacian o hkl'
+      (compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (greenOperator o hkl hkl' φ)) =
+      compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ -
+        compactlySupportedForms.ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+          (harmonicProjection o hkl hkl' φ) :=
+    Subtype.ext (by simp)
+  rw [← map_sub, ← hΔ]
+  exact L2Form.toL2Form_mem_graph_hodgeLaplacian o hkl hkl' _
+
+end L2
 
 /-! ### The primitive selector -/
 

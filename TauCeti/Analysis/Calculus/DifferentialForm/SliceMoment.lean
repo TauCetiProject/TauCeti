@@ -419,6 +419,40 @@ theorem norm_sliceMoment_le_integral_abs_mul {C : ℝ} (hK : IsCompact K) (hTc :
     exact mul_le_mul_of_nonneg_left (hC w hw) (abs_nonneg _)
   · simp [hT z w hw]
 
+/-- A continuous function of the slice density of a continuous form `T` vanishing outside `E × K`,
+for a compact `K`, weighted by a continuous `g`, is integrable along each fibre if it vanishes where
+the density does. -/
+theorem integrable_comp_slice_smul {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (hK : IsCompact K) (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E)
+    {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) {g : ℂ → G} (hg : Continuous g) :
+    Integrable fun w ↦ f (T (z, w) ![(0, 1), (0, I)]) • g w :=
+  ((hf.comp (continuous_apply_prodMk_right hTc z _)).smul hg).integrable_of_hasCompactSupport
+    (HasCompactSupport.intro hK fun w hw ↦ by simp [hT z w hw, hf0])
+
+/-- `TauCeti.integrable_comp_slice_smul` with the weight `1`. -/
+theorem integrable_comp_slice (hK : IsCompact K) (hTc : Continuous T)
+    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) :
+    Integrable fun w ↦ f (T (z, w) ![(0, 1), (0, I)]) := by
+  simpa only [smul_eq_mul, mul_one] using
+    integrable_comp_slice_smul hK hTc hT z hf hf0 (continuous_const (y := (1 : ℝ)))
+
+/-- **The total variation of a slice.** A slice `T(z, w)(∂_x, ∂_y) dw` of flux `m` whose negative
+part has mass at most `δ` has total variation at most `m + 2 δ`. -/
+theorem integral_abs_slice_le (hK : IsCompact K) (hTc : Continuous T)
+    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : E) {m δ : ℝ}
+    (hm : ∫ w, T (z, w) ![(0, 1), (0, I)] = m)
+    (hneg : ∫ w, max (-T (z, w) ![(0, 1), (0, I)]) 0 ≤ δ) :
+    ∫ w, |T (z, w) ![(0, 1), (0, I)]| ≤ m + 2 * δ := by
+  have habs (r : ℝ) : |r| = r + 2 * max (-r) 0 := by
+    have := abs_sub_eq_two_nsmul_negPart r
+    rw [negPart_def, two_nsmul] at this
+    linarith
+  simp only [habs]
+  rw [integral_add (integrable_comp_slice hK hTc hT z continuous_id' rfl)
+    ((integrable_comp_slice hK hTc hT z (continuous_neg.max continuous_const)
+      (by simp)).const_mul 2), integral_const_mul, hm]
+  linarith
+
 /-! ### Dilation of the normal fibres -/
 
 /-- **Slice moments under a dilation of the normal fibres.** Pulling a two-form `T` back by the

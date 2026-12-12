@@ -338,7 +338,7 @@ theorem dsupport_comp_subset_inter_of_tsupport_subset {Ω' : Opens E} {S : Set E
 support of `g` and in the support of `T`. In particular, multiplying by a test function `g`
 produces a compactly supported map. -/
 theorem dsupport_comp_smulLeftCLM_subset {g : E → ℝ} (hg : ContDiff ℝ n g) :
-    dsupport (T ∘ TestFunction.smulLeftCLM hg) ⊆ tsupport g ∩ dsupport T :=
+    dsupport (T ∘ TestFunction.smulLeftCLM' hg) ⊆ tsupport g ∩ dsupport T :=
   dsupport_comp_subset_inter_of_tsupport_subset T (isClosed_tsupport g)
     (TestFunction.tsupport_smulLeftCLM_subset hg)
 

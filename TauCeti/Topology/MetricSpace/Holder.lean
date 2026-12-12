@@ -23,8 +23,9 @@ A Hölder bound stated with `dist` is equivalent to `HolderOnWith`, which Mathli
 is Hölder, which turns Hölder bounds on the pieces of a cover into one on the whole set, and is
 Hölder with every smaller exponent, with a constant depending on the scale; in particular, so is a
 function which is Lipschitz between nearby points, and a locally Lipschitz function is Hölder of
-every exponent at most one on each compact subset of its domain. Local Hölder bounds around the
-points of a compact set are uniform on a thickening of the set.
+every exponent at most one on each compact subset of its domain. On a compact interval
+`[a, b]`, lowering the exponent from `r` to `s` multiplies the constant by `(b - a) ^ (r - s)`.
+Local Hölder bounds around the points of a compact set are uniform on a thickening of the set.
 
 A function which is Hölder continuous on a dense subset `s` of a pseudo-emetric space and takes
 values in a complete emetric space extends to a function which is Hölder continuous on the whole
@@ -83,6 +84,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 
 * `HolderOnWith.of_dist_le`: a Hölder bound stated with `dist` gives `HolderOnWith`; the converse
   is Mathlib's `HolderOnWith.dist_le`.
+* `HolderOnWith.edist_toReal_le`: the real extended-distance bound for a Hölder map on a
+  pseudometric domain.
 * `HolderOnWith.sub`: differences preserve the exponent and add the Hölder constants.
 * `MemHolder.sub`: the difference of two `r`-Hölder functions is `r`-Hölder.
 * `HolderOnWith.norm_mul_increment_sub_le`: the product increment differs from the sum of the
@@ -360,6 +363,15 @@ theorem HolderOnWith.of_le_of_dist_le {X Y : Type*} [PseudoMetricSpace X] [Pseud
       rw [mul_assoc, ← Real.rpow_add_of_nonneg dist_nonneg (sub_nonneg.2 hγβ') γ.coe_nonneg,
         sub_add_cancel]
     _ ≤ K * (δ : ℝ) ^ ((β : ℝ) - γ) * dist x y ^ (γ : ℝ) := by gcongr
+
+/-- A function that is `r`-Hölder on a compact interval `[a, b]` is `s`-Hölder there for every
+`s ≤ r`, with the constant multiplied by `(b - a) ^ (r - s)`. This is Mathlib's
+`HolderOnWith.of_le` with the diameter of `[a, b]` as the bound on distances. -/
+theorem HolderOnWith.of_le_Icc {Y : Type*} [PseudoEMetricSpace Y] {C r s : ℝ≥0} {f : ℝ → Y}
+    {a b : ℝ} (hf : HolderOnWith C r f (Set.Icc a b)) (hsr : s ≤ r) :
+    HolderOnWith (C * (b - a).toNNReal ^ (r - s : ℝ)) s f (Set.Icc a b) :=
+  hf.of_le (fun _ hx _ hy => (Metric.edist_le_ediam_of_mem hx hy).trans_eq (Real.ediam_Icc a b))
+    hsr
 
 /-- A function that is `β`-Hölder on `s` with constant `K` and bounded in norm by `D` there is
 `γ`-Hölder on `s` for every `γ ≤ β`, with constant `K δ^(β - γ) + 2 D δ^(-γ)` for every scale
@@ -1086,6 +1098,17 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
     _ = (A * eHolderNorm r g + B * eHolderNorm r f) * edist x y ^ (r : ℝ) := by ring
 
 end TauCeti
+
+/-- A Hölder bound on a pseudometric domain controls the real value of the extended target
+distance. -/
+theorem HolderOnWith.edist_toReal_le {X Y : Type*} [PseudoMetricSpace X] [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} {s : Set X} {x y : X}
+    (hf : HolderOnWith C r f s) (hx : x ∈ s) (hy : y ∈ s) :
+    (edist (f x) (f y)).toReal ≤ (C : ℝ) * dist x y ^ (r : ℝ) := by
+  apply ENNReal.toReal_le_of_le_ofReal (by positivity)
+  rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_rpow_of_nonneg dist_nonneg r.coe_nonneg, ← edist_dist]
+  exact hf.edist_le hx hy
 
 /-- A curve on a set `S` of times with `d(u s, u t)² ≤ c |s - t|` is `1/2`-Hölder continuous on `S`
 with constant `c ^ (1 / 2)`. -/

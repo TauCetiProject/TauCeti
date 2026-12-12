@@ -99,17 +99,9 @@ theorem InternalGrading.IsRightKoszul.adjoin_eq_top {G : InternalGrading k A ℤ
         exact B.mul_mem (Algebra.subset_adjoin (Or.inr ((G.mem_opposite_piece_iff _ _).1
           ((mem_oppositeHeadKernel_piece_iff y 1).1 hy)))) (ih a ha)
       · exact B.add_mem ha hb
-  refine top_unique fun x hx => ?_
-  clear hx
-  change x ∈ B
-  induction x using DirectSum.Decomposition.inductionOn G.piece with
-  | zero => exact B.zero_mem
-  | add x y hx hy => exact B.add_mem hx hy
-  | @homogeneous p x =>
-    rcases lt_or_ge p 0 with hp | hp
-    · have hx := (Submodule.eq_bot_iff _).1 (h.piece_eq_bot_of_neg p hp) _ x.prop
-      simpa only [hx] using B.zero_mem
-    · lift p to ℕ using hp
-      exact hnat p (MulOpposite.op x.val) ((G.op_mem_opposite_piece_iff _ _).2 x.prop)
+  refine top_unique fun x _ => G.induction_on_nonneg h.piece_eq_bot_of_neg ?_ ?_ x
+  · intro n a
+    exact hnat n (MulOpposite.op a.val) ((G.op_mem_opposite_piece_iff _ _).2 a.prop)
+  · exact fun _ _ hx hy => B.add_mem hx hy
 
 end TauCeti

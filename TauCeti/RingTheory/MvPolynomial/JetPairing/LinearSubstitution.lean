@@ -18,7 +18,10 @@ import TauCeti.RingTheory.MvPowerSeries.Substitution
 `MvPolynomial.jetPairing_subst_toMvPolynomial` moves a linear substitution from a formal
 power series to its polynomial differential operator by transposing the coefficient matrix.
 It uses the chain rule `Matrix.pderiv_subst_toMvPolynomial` and the adjunction
-`MvPolynomial.jetPairing_mul_X`. Its corollary `MvPolynomial.jetPairing_linearSubst` gives the
+`MvPolynomial.jetPairing_mul_X`. On monomials it gives the factorial-weighted
+transpose identity `Matrix.factorial_mul_coeff_aeval_toMvPolynomial`.
+
+`MvPolynomial.jetPairing_linearSubst` gives the
 same adjointness for the square change of variables `MvPolynomial.linearSubst` between
 polynomials, using `MvPolynomial.aeval_toMvPolynomial_eq_linearSubst`.
 
@@ -97,3 +100,21 @@ theorem jetPairing_mvPolynomialMulLeft {m m' n R : Type*} [CommSemiring R]
       LinearMap.smul_apply, jetPairing_mul_X, MvPowerSeries.pderiv_coe]
 
 end MvPolynomial
+
+namespace Matrix
+
+open MvPolynomial
+
+/-- The coefficient of `X^α` after substituting the rows of `A` in `X^β`, weighted by `α!`,
+is the transposed coefficient weighted by `β!`. The matrix may be rectangular. -/
+theorem factorial_mul_coeff_aeval_toMvPolynomial {σ τ R : Type*} [Fintype σ] [Fintype τ]
+    [CommRing R] (A : Matrix σ τ R) (α : τ →₀ ℕ) (β : σ →₀ ℕ) :
+    (α.prod fun _ j ↦ (j.factorial : R)) * (aeval A.toMvPolynomial (monomial β (1 : R))).coeff α =
+      (β.prod fun _ j ↦ (j.factorial : R)) *
+        (aeval Aᵀ.toMvPolynomial (monomial α (1 : R))).coeff β := by
+  have h := jetPairing_subst_toMvPolynomial (monomial α (1 : R)) A
+    (monomial β (1 : R) : MvPolynomial σ R)
+  rw [MvPowerSeries.subst_coe_eq_coe_aeval, jetPairing_comm (aeval _ _)] at h
+  simpa only [jetPairing_monomial, one_mul, coeff_coe] using h
+
+end Matrix

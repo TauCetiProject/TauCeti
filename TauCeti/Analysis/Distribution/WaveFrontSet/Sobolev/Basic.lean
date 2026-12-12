@@ -400,9 +400,10 @@ theorem IsMicrolocallySobolevAt.compCLMOfContinuousLinearEquiv {s : ℝ} {T : �
   have hmem : MemLp (fun η ↦ (1 + ‖A η‖ ^ 2) ^ (s / 2) • T.localFourier φ (A η)) 2
       (volume.restrict (A ⁻¹' Γ)) := by
     rw [← hLA, ← Function.comp_def (fun ζ ↦ (1 + ‖ζ‖ ^ 2) ^ (s / 2) • T.localFourier φ ζ) L,
-      memLp_iff, Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
+      memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
     exact ENNReal.mul_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) hL
+      (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) hL.eLpNorm_lt_top
   -- The weights at `η` and at `A η` are comparable, since `‖η‖ ≤ ‖e‖ ‖A η‖`.
   set c : ℝ := max 1 (max ‖(e : E →L[ℝ] E)‖ ‖A‖)
   have hc : 1 ≤ c := le_max_left _ _

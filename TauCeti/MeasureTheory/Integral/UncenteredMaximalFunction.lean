@@ -36,6 +36,9 @@ the value `1 / x`.
   `TauCeti.setLAverage_le_uncenteredMaximalFunction`, `TauCeti.uncenteredMaximalFunction_le` and
   `TauCeti.lt_uncenteredMaximalFunction_iff` as its interface, and
   `TauCeti.setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction` for integrals over balls.
+* `TauCeti.setLIntegral_closedBall_le_measure_mul_uncenteredMaximalFunction`,
+  `TauCeti.setLAverage_closedBall_le_uncenteredMaximalFunction`: closed balls containing `x` give
+  the same bounds, by approximation from outside with open balls.
 * `TauCeti.lowerSemicontinuous_uncenteredMaximalFunction`,
   `TauCeti.measurable_uncenteredMaximalFunction`: the superlevel sets of `M_u f` are open, so it is
   Borel measurable.
@@ -102,6 +105,44 @@ theorem setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction (hμ : μ (ba
   rw [← measure_mul_setLAverage _ hμ]
   gcongr
   exact setLAverage_le_uncenteredMaximalFunction μ f hx
+
+/-- The integral of `‖f‖ₑ` over a closed ball containing `x` is at most the measure of the closed
+ball times the uncentred maximal function at `x`, provided some open ball of larger radius about
+the same centre has finite measure. The closed ball is the intersection of the open balls of
+larger radius, all of which contain `x`. -/
+theorem setLIntegral_closedBall_le_measure_mul_uncenteredMaximalFunction [OpensMeasurableSpace X]
+    (hμ : ∃ ρ > r, μ (ball y ρ) ≠ ∞) (hx : x ∈ closedBall y r) :
+    ∫⁻ z in closedBall y r, ‖f z‖ₑ ∂μ ≤
+      μ (closedBall y r) * uncenteredMaximalFunction μ f x := by
+  obtain ⟨ρ₀, hρ₀, hfin⟩ := hμ
+  rcases eq_or_ne (μ (closedBall y r)) 0 with h0 | h0
+  · simp [setLIntegral_measure_zero _ _ h0]
+  have hlim : Tendsto (fun ρ => μ (ball y ρ) * uncenteredMaximalFunction μ f x) (𝓝[>] r)
+      (𝓝 (μ (closedBall y r) * uncenteredMaximalFunction μ f x)) := by
+    refine ENNReal.Tendsto.mul_const ?_ (Or.inl h0)
+    rw [← biInter_gt_ball]
+    exact tendsto_measure_biInter_gt (s := fun ρ => ball y ρ)
+      (fun _ _ => measurableSet_ball.nullMeasurableSet) (fun _ _ _ hij => ball_subset_ball hij)
+      ⟨ρ₀, hρ₀, hfin⟩
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioo_mem_nhdsGT hρ₀] with ρ hρ
+  calc ∫⁻ z in closedBall y r, ‖f z‖ₑ ∂μ ≤ ∫⁻ z in ball y ρ, ‖f z‖ₑ ∂μ :=
+        lintegral_mono_set (closedBall_subset_ball hρ.1)
+    _ ≤ μ (ball y ρ) * uncenteredMaximalFunction μ f x :=
+        setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction
+          (ne_top_of_le_ne_top hfin (measure_mono (ball_subset_ball hρ.2.le)))
+          (mem_ball.2 ((mem_closedBall.1 hx).trans_lt hρ.1))
+
+/-- The average over a closed ball containing `x` is at most the uncentred maximal function at
+`x`, provided some open ball of larger radius about the same centre has finite measure. So, for a
+measure that is finite on balls, replacing the open balls by closed balls in the definition of
+`M_u f` does not increase it. -/
+theorem setLAverage_closedBall_le_uncenteredMaximalFunction [OpensMeasurableSpace X]
+    (hμ : ∃ ρ > r, μ (ball y ρ) ≠ ∞) (hx : x ∈ closedBall y r) :
+    ⨍⁻ z in closedBall y r, ‖f z‖ₑ ∂μ ≤ uncenteredMaximalFunction μ f x := by
+  rw [setLAverage_eq]
+  exact ENNReal.div_le_of_le_mul' (setLIntegral_closedBall_le_measure_mul_uncenteredMaximalFunction
+    hμ hx)
 
 /-- A bound for the averages over all balls containing `x` bounds the uncentred maximal function
 at `x`. -/

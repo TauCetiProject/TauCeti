@@ -79,7 +79,7 @@ theorem convex_uniformlyPositive {𝕜 : Type*} [Semiring 𝕜] [LinearOrder �
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun f ↦ ?_⟩
   have e₁ := (min_le_left δ₁ δ₂).trans (h₁δ f)
   have e₂ := (min_le_right δ₁ δ₂).trans (h₂δ f)
-  simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, smul_eq_mul]
+  simp only [add_apply, smul_apply, smul_eq_mul]
   calc
     min δ₁ δ₂ = a * min δ₁ δ₂ + b * min δ₁ δ₂ := by rw [← add_mul, hab, one_mul]
     _ ≤ a * h₁ f + b * h₂ f := by gcongr

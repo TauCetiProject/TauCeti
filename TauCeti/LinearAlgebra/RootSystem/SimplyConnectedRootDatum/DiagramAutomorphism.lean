@@ -410,6 +410,22 @@ def diagramAutHom : t.diagramSymmetry →* (t.simplyConnectedRootDatum ht).Aut w
     diagramAutHom ht g = diagramAut ht g.property :=
   (rfl)
 
+/-- The permutation of the root enumeration induced by a power of a node permutation is the power
+of the induced permutation. -/
+@[simp] theorem diagramRootPerm_pow (hσ : σ ∈ t.diagramSymmetry) (n : ℕ) :
+    diagramRootPerm ht (t.diagramSymmetry.pow_mem hσ n) = diagramRootPerm ht hσ ^ n := by
+  -- The root permutation is the composite of the homomorphisms `diagramAutHom` and `indexHom`.
+  have h := map_pow
+    ((RootPairing.Equiv.indexHom (t.simplyConnectedRootDatum ht)).comp (diagramAutHom ht))
+    ⟨σ, hσ⟩ n
+  -- In the subgroup, the power of `⟨σ, hσ⟩` is `⟨σ ^ n, _⟩`.
+  rw [SubmonoidClass.mk_pow] at h
+  simp only [MonoidHom.comp_apply, diagramAutHom_apply] at h
+  -- Mathlib's `RootPairing.Equiv.indexHom` has no application lemma: by definition it sends an
+  -- automorphism to its `indexEquiv`, which for `diagramAut` is `diagramRootPerm` by definition
+  -- (`diagramAut_indexEquiv`). So `h` is the claim once these two definitions are unfolded.
+  exact h
+
 /-- The diagram automorphism attached to the inverse node permutation is the inverse
 automorphism. -/
 @[simp] theorem diagramAut_inv (hσ : σ ∈ t.diagramSymmetry) :

@@ -215,7 +215,7 @@ theorem mapIso_baseChange_subgroupScheme :
       (AlgHom.id R H) '' N.toSubmodule) ?_ ?_ ?_
   · rw [TauCeti.HopfIdeal.ofIsHopfIdeal_toIdeal, span_toSubmodule_eq_hopfIdeal]
   · rw [TauCeti.HopfIdeal.ofIsHopfIdeal_toIdeal, ← span_toSubmodule_eq_hopfIdeal,
-      span_toSubmodule_map, Ideal.map_span]
+      span_toSubmodule_map, Ideal.map_span, RingHom.coe_coe]
   · exact Set.image_congr fun x _ ↦
       TauCeti.CommHopfAlgCat.baseChangeTowerIso_hom_one_tmul R B (CommHopfAlgCat.of R H) x
 

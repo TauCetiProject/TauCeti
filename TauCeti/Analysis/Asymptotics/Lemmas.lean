@@ -141,6 +141,7 @@ resolvent-type functions, which are `O(1 / y)` there.
   is `g`.
 * `Asymptotics.IsEquivalent.eventually_ne_zero`: if `u ~ v` and `v` is eventually nonzero, then
   so is `u`.
+* `Asymptotics.IsEquivalent.mul_of_tendsto_one`: if `u ~ v` and `f → 1`, then `u * f ~ v`.
 * `Asymptotics.IsBigO.exists_norm_le_div_log`: `f = O((log x)⁻¹)` at `atTop` gives a uniform bound
   `‖f x‖ ≤ C / log x` on `[a, ∞)` (`a > 1`) when `f` is bounded on each `[a, b]`.
 * `Asymptotics.exists_forall_norm_le_mul_rpow_of_isBigO`: finitely many bounds `O(t ^ e k)` as
@@ -468,6 +469,16 @@ If `u ~[l] v` and `v` is eventually nonzero along `l`, then so is `u`, since `v 
 theorem IsEquivalent.eventually_ne_zero {α β : Type*} [NormedAddCommGroup β] {l : Filter α}
     {u v : α → β} (h : u ~[l] v) (hv : ∀ᶠ x in l, v x ≠ 0) : ∀ᶠ x in l, u x ≠ 0 :=
   h.isBigO_symm.eventually_ne_zero hv
+
+/-- **A factor tending to one preserves asymptotic equivalence.** If `u ~[l] v` and `f` tends
+to `1` along `l`, then `u * f ~[l] v`, in any normed ring. -/
+theorem IsEquivalent.mul_of_tendsto_one {α β : Type*} [NormedRing β] {l : Filter α}
+    {u v f : α → β} (huv : u ~[l] v) (hf : Tendsto f l (𝓝 1)) : u * f ~[l] v := by
+  refine IsEquivalent.trans (IsLittleO.of_bound fun c hc => ?_) huv
+  filter_upwards [Metric.tendsto_nhds.1 hf c hc] with x hx
+  rw [dist_eq_norm] at hx
+  rw [Pi.sub_apply, Pi.mul_apply, ← mul_sub_one, mul_comm c]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hx.le (norm_nonneg _))
 
 /-- **An eventual `O((log x)⁻¹)` bound holds on a whole half-line `[a, ∞)` (`a > 1`).** If
 `f = O((log x)⁻¹)` at `atTop` and `f` is bounded on every compact interval `[a, b]`, then there is

@@ -88,7 +88,7 @@ variable [CompleteSpace 𝕜] [CompleteSpace B]
 units lift to units. No continuity assumption on the homomorphism is needed. -/
 theorem exists_characterPullback_eq_of_ker_le (Φ : A →ₐ[𝕜] B) (hΦ : DenseRange Φ)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a)
-    (χ : characterSpace 𝕜 A) (hχ : RingHom.ker Φ ≤ RingHom.ker χ) :
+    (χ : characterSpace 𝕜 A) (hχ : RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* 𝕜)) :
     ∃ ψ : characterSpace 𝕜 B, Φ.characterPullback ψ = χ := by
   have hbound (a : A) : ‖χ a‖ ≤ ‖Φ a‖ :=
     quasispectrum.norm_le_norm_of_mem (spectrum_subset_quasispectrum 𝕜 (Φ a)
@@ -115,11 +115,12 @@ dense range and units in its image lift to units. -/
 theorem range_characterPullback (Φ : A →ₐ[𝕜] B) (hΦ : DenseRange Φ)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a) :
     Set.range Φ.characterPullback = {χ : characterSpace 𝕜 A |
-      RingHom.ker Φ ≤ RingHom.ker χ} := by
+      RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* 𝕜)} := by
   ext χ
   constructor
   · rintro ⟨ψ, rfl⟩ a ha
-    simp only [RingHom.mem_ker, characterPullback_apply, RingHom.mem_ker.mp ha,
+    simp only [RingHom.mem_ker, RingHom.coe_coe, characterPullback_apply,
+      RingHom.coe_coe Φ ▸ RingHom.mem_ker.mp ha,
       map_zero]
   · exact Φ.exists_characterPullback_eq_of_ker_le hΦ hUnits χ
 
@@ -132,9 +133,10 @@ whose image units lift to units. The lifting condition says exactly that the uni
 target lying in the image are images of source units. -/
 noncomputable def characterPullbackHomeomorph (Φ : A →ₐ[𝕜] B) (hΦ : DenseRange Φ)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a) :
-    characterSpace 𝕜 B ≃ₜ {χ : characterSpace 𝕜 A // RingHom.ker Φ ≤ RingHom.ker χ} := by
+    characterSpace 𝕜 B ≃ₜ
+      {χ : characterSpace 𝕜 A // RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* 𝕜)} := by
   let f : characterSpace 𝕜 B → {χ : characterSpace 𝕜 A //
-      RingHom.ker Φ ≤ RingHom.ker χ} := fun ψ => ⟨Φ.characterPullback ψ,
+      RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* 𝕜)} := fun ψ => ⟨Φ.characterPullback ψ,
         (Φ.range_characterPullback hΦ hUnits).subset (Set.mem_range_self ψ)⟩
   have hf : Function.Bijective f :=
     ⟨fun χ ψ h => Φ.characterPullback_injective hΦ (congrArg Subtype.val h),
@@ -153,7 +155,8 @@ theorem characterPullbackHomeomorph_apply (Φ : A →ₐ[𝕜] B) (hΦ : DenseRa
 @[simp]
 theorem characterPullbackHomeomorph_symm_apply (Φ : A →ₐ[𝕜] B) (hΦ : DenseRange Φ)
     (hUnits : ∀ a : A, IsUnit (Φ a) → ∃ b : A, IsUnit b ∧ Φ b = Φ a)
-    (χ : {χ : characterSpace 𝕜 A // RingHom.ker Φ ≤ RingHom.ker χ}) (a : A) :
+    (χ : {χ : characterSpace 𝕜 A // RingHom.ker (Φ : A →+* B) ≤ RingHom.ker (χ : A →+* 𝕜)})
+    (a : A) :
     (Φ.characterPullbackHomeomorph hΦ hUnits).symm χ (Φ a) = χ.val a := by
   have h := congrArg (fun ξ => ξ.val a)
     ((Φ.characterPullbackHomeomorph hΦ hUnits).apply_symm_apply χ)

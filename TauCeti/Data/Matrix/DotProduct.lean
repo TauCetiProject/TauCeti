@@ -12,6 +12,7 @@ import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -92,6 +93,10 @@ linearly ordered commutative ring yields the entrywise bound
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
+* `TauCeti.sum_mul_dotProduct_sub_eq`, `TauCeti.sum_mul_dotProduct_sub_sum_smul_le`: for weights
+  `p` of total weight `1`, the second moment `∑_j p_j ‖y_j - a‖²` of points about `a` is the
+  variance about the mean `∑_j p_j y_j` plus the squared distance of the mean from `a`, hence at
+  least the variance.
 * `TauCeti.dotProduct_ite_eq_zero_of_single_weight`: if a coefficient vector of a single weight
   pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
@@ -378,6 +383,37 @@ theorem sum_mul_sub_eq_dotProduct_sub {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
     (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (c - v i) = c - p ⬝ᵥ v := by
   simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- **Second moment about a point.** For weights `p` summing to `1` and the mean
+`μ = ∑_j p_j y_j`, the second moment `∑_j p_j ‖y_j - a‖²` about a point `a` is the second moment
+about the mean plus `‖μ - a‖²`, with squared lengths written as dot products. This is
+`Finset.sum_mul_sub_sq_eq` summed over the coordinates. -/
+theorem sum_mul_dotProduct_sub_eq {ι k R : Type*} [Fintype ι] [Fintype k] [CommRing R]
+    (p : ι → R) (y : ι → k → R) (hp : ∑ j, p j = 1) (a : k → R) :
+    ∑ j, p j * ((y j - a) ⬝ᵥ (y j - a)) =
+      ∑ j, p j * ((y j - ∑ l, p l • y l) ⬝ᵥ (y j - ∑ l, p l • y l)) +
+        (∑ l, p l • y l - a) ⬝ᵥ (∑ l, p l • y l - a) := by
+  have hμ (r : k) : (∑ l, p l • y l) r = ∑ l, p l * y l r := by simp [Finset.sum_apply]
+  -- Swapping the sums over points and coordinates writes a second moment coordinatewise.
+  have hswap (b : k → R) :
+      ∑ j, p j * ((y j - b) ⬝ᵥ (y j - b)) = ∑ r, ∑ j, p j * (b r - y j r) ^ 2 := by
+    simp only [dotProduct, Pi.sub_apply, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  rw [hswap, hswap, dotProduct, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rw [Finset.sum_mul_sub_sq_eq Finset.univ hp (a r) (fun j ↦ y j r), Pi.sub_apply, hμ]
+  ring
+
+/-- **The variance is the least second moment.** For weights `p` summing to `1`, the second moment
+about the mean `μ = ∑_j p_j y_j` is at most the second moment about any point `a`. -/
+theorem sum_mul_dotProduct_sub_sum_smul_le {ι k R : Type*} [Fintype ι] [Fintype k] [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] (p : ι → R) (y : ι → k → R) (hp : ∑ j, p j = 1)
+    (a : k → R) :
+    ∑ j, p j * ((y j - ∑ l, p l • y l) ⬝ᵥ (y j - ∑ l, p l • y l)) ≤
+      ∑ j, p j * ((y j - a) ⬝ᵥ (y j - a)) := by
+  rw [sum_mul_dotProduct_sub_eq p y hp a]
+  exact le_add_of_nonneg_right (Fintype.sum_nonneg fun i ↦ mul_self_nonneg _)
 
 /-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
 combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight

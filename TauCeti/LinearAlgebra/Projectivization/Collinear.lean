@@ -39,6 +39,12 @@ the classical configuration theorems rest.
   not being collinear, meet in at most one point.
 * `Projectivization.exists_mk_eq_and_mk_rep_add_eq`: a third point `a'` of the line through
   distinct points `o` and `a` has representatives `w` of `a` and `o.rep + w` of `a'`.
+* `Projectivization.exists_mk_rep_add_smul_eq`: such a point is the point of
+  `o.rep + β • a.rep` for a nonzero scalar `β`.
+* `Projectivization.isCollinear_mk_of_smul_add_smul_eq`: the points of `u`, `v` and
+  `r • u + s • v` are collinear.
+* `Projectivization.isCollinear_of_rank_le_two`: if `V` has rank at most two, every set of points
+  is collinear.
 
 -/
 
@@ -152,6 +158,11 @@ theorem linearIndependent_iff_not_isCollinear_mk {u v w : V} (hu : u ≠ 0) (hv 
   · rw [Set.insert_comm, Set.pair_comm]
     exact isCollinear_mk_of_mem_span hv hw hu hu'
 
+/-- Three points given by nonzero vectors `u`, `v`, `w` are collinear when `w = r • u + s • v`. -/
+theorem isCollinear_mk_of_smul_add_smul_eq {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0)
+    (r s : K) (h : r • u + s • v = w) : IsCollinear {mk K u hu, mk K v hv, mk K w hw} :=
+  isCollinear_mk_of_mem_span hu hv hw (Submodule.mem_span_pair.2 ⟨r, s, h⟩)
+
 /-- The points given by nonzero vectors `u`, `v` and `u - v` are collinear. -/
 theorem isCollinear_mk_sub {u v : V} (hu : u ≠ 0) (hv : v ≠ 0) (huv : u - v ≠ 0) :
     IsCollinear {mk K u hu, mk K v hv, mk K (u - v) huv} :=
@@ -209,5 +220,21 @@ theorem exists_mk_eq_and_mk_rep_add_eq {o a a' : ℙ K V} (h : IsCollinear {o, a
     exact (mk_eq_mk_iff' K _ _ hw a.rep_ne_zero).2 ⟨_, rfl⟩
   · conv_rhs => rw [← mk_rep a']
     exact (mk_eq_mk_iff' K _ _ _ a'.rep_ne_zero).2 ⟨s⁻¹, hsum.symm⟩
+
+/-- A point `b` of the line through two distinct points `o` and `a`, distinct from both, is the
+point of `o.rep + β • a.rep` for a nonzero scalar `β`. -/
+theorem exists_mk_rep_add_smul_eq {o a b : ℙ K V} (h : IsCollinear {o, a, b})
+    (hoa : o ≠ a) (hob : o ≠ b) (hab : a ≠ b) :
+    ∃ (β : K) (_ : β ≠ 0) (hb : o.rep + β • a.rep ≠ 0), mk K (o.rep + β • a.rep) hb = b := by
+  obtain ⟨w, hw, hw', hwa, hwb⟩ := exists_mk_eq_and_mk_rep_add_eq h hoa hob hab
+  obtain ⟨β, rfl⟩ := (mk_eq_mk_iff' K w a.rep hw a.rep_ne_zero).1 (hwa.trans (mk_rep a).symm)
+  exact ⟨β, fun hβ => hw (by rw [hβ, zero_smul]), hw', hwb⟩
+
+/-- If `V` has rank at most two, every set of points of `ℙ K V` is collinear. -/
+theorem isCollinear_of_rank_le_two (h : Module.rank K V ≤ 2) (S : Set (ℙ K V)) :
+    IsCollinear S :=
+  (IsCollinear_iff_rank S).2 ⟨⊤, by rwa [map_top, rank_top], by
+    rw [← Subspace.span_univ]
+    exact (Set.subset_univ S).trans (Subspace.subset_span _)⟩
 
 end Projectivization

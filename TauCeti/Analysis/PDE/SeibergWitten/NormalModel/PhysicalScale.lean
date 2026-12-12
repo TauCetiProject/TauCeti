@@ -101,6 +101,8 @@ fails for `h > 1`, where the base derivatives are not absorbed by the weights `h
   pair of a moving family of plane fields at scale `h`.
 * `TauCeti.SeibergWitten.scaledFamilyCurvature`: the curvature side `h² (F + ⋆F) + q(ψ) / 2` of
   that pair.
+* `TauCeti.SeibergWitten.scaledPairedConnection`: the connection at scale `h` of a paired family,
+  the increment carrying a fast correction.
 
 ## Main results
 
@@ -232,6 +234,48 @@ theorem scaledFamilyConnection_blowUp (hh : h ≠ 0) :
       familyNormalModelConnection e (fun p ↦ Φ (h • p.1, p.2)) 0 := by
   funext z
   rw [scaledFamilyConnection_def, inv_smul_smul₀ hh, smul_inv_smul₀ hh]
+
+variable {Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
+
+variable (e) in
+/-- The **connection at scale `h` of a paired family**: for a family `Η` of paired fields over the
+base, the connection at `y` of the paired family `(w, z) ↦ Η (h w, z)` at `y / h`. On a vector `v`
+it is `Η₀ ⟪e₀, v⟫ - Η₁ ⟪e₁, v⟫` evaluated at `(w(y), z(y) / h)`
+(`scaledPairedConnection_apply`): a connection along the base whose normal profile is dilated to
+size `h`. Added as an increment to the pair of a moving family at scale `h`
+(`scaledFamilyConnection`), it is the correction `h f₁` of the rescaled fields by the paired family
+`f₁ = Η`, written in the physical coordinates. -/
+def scaledPairedConnection (h : ℝ) (Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
+    V [⋀^Fin 1]→L[ℝ] ℝ :=
+  familyNormalModelConnection e 0 (fun p ↦ Η (h • p.1, p.2)) (h⁻¹ • y)
+
+theorem scaledPairedConnection_def (h : ℝ) (Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) (y : V) :
+    scaledPairedConnection e h Η y =
+      familyNormalModelConnection e 0 (fun p ↦ Η (h • p.1, p.2)) (h⁻¹ • y) :=
+  (rfl)
+
+/-- The connection at scale `h ≠ 0` of a paired family on a vector `v`:
+`Η₀ ⟪e₀, v⟫ - Η₁ ⟪e₁, v⟫` at `(w(y), z(y) / h)`. -/
+@[simp]
+theorem scaledPairedConnection_apply (hh : h ≠ 0) (Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4))
+    (y v : V) :
+    scaledPairedConnection e h Η y (fun _ ↦ v) =
+      Η (baseCoord e y, h⁻¹ • normalCoord e y) 0 * ⟪e 0, v⟫ -
+        Η (baseCoord e y, h⁻¹ • normalCoord e y) 1 * ⟪e 1, v⟫ := by
+  rw [scaledPairedConnection_def, familyNormalModelConnection_apply, map_smul, map_smul,
+    smul_inv_smul₀ hh]
+  simp
+
+/-- **Blowing up the connection at scale `h` of a paired family.** Pulling it back along
+`z ↦ h • z`, as a connection, gives the connection of the paired family `(w, z) ↦ h Η (h w, z)` at
+the unit scale. -/
+theorem scaledPairedConnection_blowUp (hh : h ≠ 0) :
+    (fun z ↦ h • scaledPairedConnection e h Η (h • z)) =
+      familyNormalModelConnection e 0 (fun p ↦ h • Η (h • p.1, p.2)) := by
+  have hc := familyNormalModelConnection_smul (e := e) h 0 fun p ↦ Η (h • p.1, p.2)
+  rw [smul_zero] at hc
+  funext z
+  rw [scaledPairedConnection_def, inv_smul_smul₀ hh, ← Pi.smul_def, hc, Pi.smul_apply]
 
 /-- The slice of the dilated family over the base point of `y / h` is the slice of `Φ` over the
 base point of `y`. -/

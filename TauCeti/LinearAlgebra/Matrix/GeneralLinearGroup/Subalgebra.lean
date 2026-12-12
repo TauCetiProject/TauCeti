@@ -7,14 +7,17 @@ module
 
 public import TauCeti.GroupTheory.FixedSubgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Invertible matrices over subalgebras
 
 An invertible matrix over a commutative algebra comes from a subalgebra exactly when its entries
-and those of its inverse lie in that subalgebra. This distinguishes invertibility over the
+and those of its inverse lie in that subalgebra, or equivalently when its entries and the inverse
+of its determinant do. This distinguishes invertibility over the
 subalgebra from invertibility over the ambient algebra. Such a matrix carries the vectors with
 entries in the subalgebra onto themselves, and membership in the image of a subgroup cut out by a
 condition on the entries is again a condition on the entries.
@@ -29,8 +32,14 @@ endomorphisms of algebras over finite fields, including the zero ring.
 
 * `Matrix.GeneralLinearGroup.mem_range_map_val_iff`: descent to a subalgebra is equivalent to
   membership of the entries of the matrix and its inverse.
+* `Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem`: descent to a subalgebra is
+  also equivalent to membership of the entries of the matrix and of the inverse of its
+  determinant.
+* `Matrix.GeneralLinearGroup.coe_map_val_mem_matrix`: the image of a matrix over the subalgebra
+  has its entries in the subalgebra.
 * `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`: a matrix coming from the subalgebra carries a
   vector to a vector with entries in the subalgebra exactly when the vector has entries in it.
+* `Matrix.GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff`: the same for a subring.
 * `Matrix.GeneralLinearGroup.mem_map_map_val_iff`: entrywise membership in the image of a subgroup
   of the general linear group over the subalgebra.
 * `Matrix.GeneralLinearGroup.map_eq_self_iff_mem_equalizer`: a matrix is fixed by an entrywise
@@ -66,6 +75,42 @@ theorem mem_range_map_val_iff (S : Subalgebra R A) (g : Matrix.GeneralLinearGrou
     ⟨fun ⟨b, hb⟩ ↦ hb ▸ b.property, fun h ↦ ⟨⟨a, h⟩, rfl⟩⟩
   simpa only [MonoidHom.mem_range, hS] using
     mem_range_map_iff_of_injective (n := ι) (f := (S.val : ↥S →+* A)) Subtype.val_injective (g := g)
+
+/-- **Descent to a subalgebra through the determinant**: an invertible matrix comes from a
+subalgebra exactly when its entries and the inverse of its determinant lie in it. The entries of
+the inverse are those of the adjugate divided by the determinant, so this condition on one element
+replaces the condition on the inverse's entries in
+`Matrix.GeneralLinearGroup.mem_range_map_val_iff`. -/
+theorem mem_range_map_val_iff_inv_det_mem (S : Subalgebra R A)
+    (g : Matrix.GeneralLinearGroup ι A) :
+    (∃ h, Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A) h = g) ↔
+      (∀ i j, (g : Matrix ι ι A) i j ∈ S) ∧
+        (↑(Matrix.GeneralLinearGroup.det g)⁻¹ : A) ∈ S := by
+  refine ⟨?_, fun ⟨hg, hdet⟩ ↦ ?_⟩
+  · rintro ⟨h, rfl⟩
+    refine ⟨fun i j ↦ ?_, ?_⟩
+    · rw [Matrix.GeneralLinearGroup.map_apply]
+      exact ((h : Matrix ι ι S) i j).property
+    · rw [Matrix.GeneralLinearGroup.map_det, ← map_inv]
+      exact ((↑(Matrix.GeneralLinearGroup.det h)⁻¹ : S)).property
+  · -- The matrix of entries read in `S` has determinant inverted by the given element of `S`.
+    let G : Matrix ι ι S := Matrix.of fun i j ↦ ⟨_, hg i j⟩
+    have hG : G.map S.val = (g : Matrix ι ι A) := rfl
+    have hdetG : (G.det : A) = (g : Matrix ι ι A).det := by
+      rw [← hG, ← Subalgebra.coe_val, AlgHom.map_det, AlgHom.mapMatrix_apply]
+    have hunit : IsUnit G.det := IsUnit.of_mul_eq_one ⟨_, hdet⟩ (Subtype.ext (by
+      rw [Subalgebra.coe_mul, hdetG, Subalgebra.coe_one,
+        ← Matrix.GeneralLinearGroup.val_det_apply, Units.mul_inv]))
+    refine ⟨Matrix.GeneralLinearGroup.mk'' G hunit, Units.ext ?_⟩
+    rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_mk'',
+      RingHom.coe_coe, hG]
+
+/-- The image in `GL_n(A)` of an invertible matrix over a subalgebra `S` has its entries in `S`. -/
+theorem coe_map_val_mem_matrix {S : Subalgebra R A} (k : Matrix.GeneralLinearGroup ι S) :
+    (Matrix.GeneralLinearGroup.map S.val.toRingHom k : Matrix ι ι A) ∈ S.matrix :=
+  Subalgebra.mem_matrix.2 fun i j ↦ by
+    rw [Matrix.GeneralLinearGroup.map_apply]
+    exact ((k : Matrix ι ι S) i j).property
 
 /-- **Matrices over a subalgebra preserve the vectors over it.** For `g` coming from the
 subalgebra `S`, the vector `g v` has its entries in `S` exactly when `v` does, as the entries of
@@ -112,6 +157,22 @@ theorem mem_map_map_val_iff {S : Subalgebra R A} {H : Subgroup (Matrix.GeneralLi
     exact ⟨g, (hH g).mpr h, rfl⟩
 
 end Subalgebra
+
+section Subring
+
+variable {A : Type*} [CommRing A]
+
+/-- **Matrices over a subring preserve the vectors over it.** For `V ∈ GL_n(S)`, read in `A`, the
+vector `V v` has its entries in `S` exactly when `v` does. -/
+theorem forall_map_subtype_mulVec_mem_iff {S : Subring A} (V : Matrix.GeneralLinearGroup ι S)
+    {v : ι → A} :
+    (∀ i, ((Matrix.GeneralLinearGroup.map S.subtype V : Matrix ι ι A) *ᵥ v) i ∈ S) ↔
+      ∀ i, v i ∈ S :=
+  -- `subalgebraOfSubring S` is `S` with its `ℤ`-algebra structure: it has the same carrier, and
+  -- its inclusion into `A` is `S.subtype`
+  forall_mulVec_mem_iff (S := subalgebraOfSubring S) ⟨V, rfl⟩
+
+end Subring
 
 section Equalizer
 

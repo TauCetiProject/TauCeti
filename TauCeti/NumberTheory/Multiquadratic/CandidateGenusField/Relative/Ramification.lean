@@ -65,7 +65,7 @@ theorem isUnramifiedIn_candidateGenusField (hd : Squarefree d)
   -- a nonprime ideal has no prime over it
   by_cases h𝔭 : 𝔭.IsPrime
   swap
-  · exact fun Q hQ hl ↦ absurd (hl.over ▸ Ideal.comap_isPrime _ Q) h𝔭
+  · exact fun Q hQ hl ↦ absurd (hl.over ▸ Ideal.comap_isPrime Q _) h𝔭
   obtain ⟨hs, heven, hprod⟩ := genusPrimeDiscriminants_spec hd
   refine isUnramifiedIn_of_forall_ramificationIdx_eq_two
     (fun P : {P // P ∈ genusPrimeDiscriminants hd} => P.val) (candidateGenusFieldGen hd)

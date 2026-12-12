@@ -23,11 +23,15 @@ action on pure tensors is computed by `CategoryTheory.objectwiseTensor.obj_obj_m
 `CategoryTheory.objectwiseTensor.map_app_app_tmul`, and it commutes with restriction along a
 functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.obj_comp_whiskeringLeft` and
-`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`). It carries natural associativity
-and symmetry isomorphisms (`CategoryTheory.objectwiseTensor.assoc`,
+`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`), as well as with objectwise
+evaluation on short complexes
+(`CategoryTheory.ShortComplex.map_objectwiseTensor_obj_map_evaluation`). Morphisms
+between evaluated objectwise tensor products are formed by `CategoryTheory.objectwiseTensor.mapHom`
+and checked on pure tensors via `CategoryTheory.objectwiseTensor.obj_hom_ext`. It carries natural
+associativity and symmetry isomorphisms (`CategoryTheory.objectwiseTensor.assoc`,
 `CategoryTheory.objectwiseTensor.comm`) together with triple-tensor extensionality
-(`CategoryTheory.objectwiseTensor.hom_ext₃`). Given a compatible family of global
-sections `ε c ∈ T.obj c`, `CategoryTheory.tensorSectionNatTrans` gives the natural transformation
+(`CategoryTheory.objectwiseTensor.hom_ext₃`). Given a compatible family of global sections
+`ε c ∈ T.obj c`, `CategoryTheory.tensorSectionNatTrans` gives the natural transformation
 `S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`.
 
 A functor *has flat values* (`CategoryTheory.Functor.HasFlatValues`) if all its values are flat
@@ -236,6 +240,119 @@ lemma obj_obj_map_tmul (M N : C ⥤ AddCommGrpCat.{w}) {c c' : C} (f : c ⟶ c')
       M.map f m ⊗ₜ N.map f n :=
   (rfl)
 
+/-- At each object, tensoring on the left with `M` sends `β` to `LinearMap.lTensor` of `β.app c`,
+so exactness and flatness results about `LinearMap.lTensor` apply to it. -/
+lemma coe_obj_map_app (M : C ⥤ AddCommGrpCat.{w}) (β : N ⟶ N') (c : C) :
+    ⇑((((objectwiseTensor C).obj M).map β).app c) =
+      LinearMap.lTensor (M.obj c) (β.app c).hom.toIntLinearMap :=
+  (rfl)
+
+/-- At each object, tensoring on the right with `N` sends `α` to `LinearMap.rTensor` of
+`α.app c`, so exactness and flatness results about `LinearMap.rTensor` apply to it. -/
+lemma coe_map_app_app (α : M ⟶ M') (N : C ⥤ AddCommGrpCat.{w}) (c : C) :
+    ⇑((((objectwiseTensor C).map α).app N).app c) =
+      LinearMap.rTensor (N.obj c) (α.app c).hom.toIntLinearMap :=
+  (rfl)
+
+/-- Two morphisms out of the evaluation `((M ⊗ N).obj c)` of an objectwise tensor product agree if
+they agree on pure tensors. -/
+-- The `show` ascription exposes `(((objectwiseTensor C).obj M).obj N).obj c` under `implicit`
+-- transparency.
+lemma obj_hom_ext {c : C} {X : AddCommGrpCat.{w}}
+    {f g : (((objectwiseTensor C).obj M).obj N).obj c ⟶ X}
+    (h : ∀ (m : M.obj c) (n : N.obj c),
+      f (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) =
+        g (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n)) :
+    f = g :=
+  AddCommGrpCat.tensor_hom_ext h
+
+/-- Tensor product of morphisms between evaluated functors `M.obj c ⟶ M'.obj d` and
+`N.obj c ⟶ N'.obj d`, viewed as a morphism `((M ⊗ N).obj c) ⟶ ((M' ⊗ N').obj d)`. -/
+noncomputable def mapHom {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
+    (((objectwiseTensor C).obj M).obj N).obj c ⟶ (((objectwiseTensor C).obj M').obj N').obj d :=
+  AddCommGrpCat.ofHom (TensorProduct.map u.hom.toIntLinearMap v.hom.toIntLinearMap)
+
+/-- Unfolding `objectwiseTensor.mapHom` as `TensorProduct.map` on underlying `ℤ`-linear maps. -/
+lemma mapHom_def {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
+    mapHom (M := M) (N := N) (M' := M') (N' := N') u v =
+      AddCommGrpCat.ofHom (TensorProduct.map u.hom.toIntLinearMap v.hom.toIntLinearMap) :=
+  (rfl)
+
+/-- Action of `objectwiseTensor.mapHom` on pure tensors. -/
+-- The `show ... from` ascriptions let downstream `rw` steps (which check types at `implicit`
+-- transparency) match `ConcreteCategory.hom` on `(((objectwiseTensor C).obj M).obj N).obj c`.
+@[simp]
+lemma mapHom_tmul {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d)
+    (m : M.obj c) (n : N.obj c) :
+    mapHom u v (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) =
+      (show (((objectwiseTensor C).obj M').obj N').obj d from u m ⊗ₜ v n) :=
+  (rfl)
+
+/-- `objectwiseTensor.mapHom` sends identity morphisms to the identity. -/
+@[simp]
+lemma mapHom_id {c : C} :
+    mapHom (M := M) (N := N) (M' := M) (N' := N) (𝟙 (M.obj c)) (𝟙 (N.obj c)) = 𝟙 _ :=
+  obj_hom_ext fun _ _ ↦ by
+    repeat first | rw [mapHom_tmul] | rw [ConcreteCategory.id_apply]
+
+/-- Composing `objectwiseTensor.mapHom` on the left with another `objectwiseTensor.mapHom`. -/
+@[reassoc (attr := simp)]
+lemma mapHom_comp {M'' N'' : C ⥤ AddCommGrpCat.{w}} {c d e : C}
+    (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d)
+    (u' : M'.obj d ⟶ M''.obj e) (v' : N'.obj d ⟶ N''.obj e) :
+    mapHom u v ≫ mapHom u' v' = mapHom (u ≫ u') (v ≫ v') :=
+  obj_hom_ext fun _ _ ↦ by
+    repeat first | rw [ConcreteCategory.comp_apply] | rw [mapHom_tmul]
+
+/-- `objectwiseTensor.mapHom` is additive in its first argument. -/
+lemma mapHom_add_left {c d : C} (u₁ u₂ : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
+    mapHom (u₁ + u₂) v = mapHom u₁ v + mapHom u₂ v :=
+  obj_hom_ext fun _ _ ↦ by
+    repeat first | rw [AddCommGrpCat.hom_add_apply] | rw [mapHom_tmul]
+    exact add_tmul _ _ _
+
+/-- `objectwiseTensor.mapHom` is additive in its second argument. -/
+lemma mapHom_add_right {c d : C} (u : M.obj c ⟶ M'.obj d) (v₁ v₂ : N.obj c ⟶ N'.obj d) :
+    mapHom u (v₁ + v₂) = mapHom u v₁ + mapHom u v₂ :=
+  obj_hom_ext fun _ _ ↦ by
+    repeat first | rw [AddCommGrpCat.hom_add_apply] | rw [mapHom_tmul]
+    exact tmul_add _ _ _
+
+/-- The functor map of `(objectwiseTensor C).obj M |>.obj N` on `f` is `mapHom (M.map f) (N.map f)`.
+-/
+lemma obj_obj_map_eq_mapHom {c d : C} (f : c ⟶ d) :
+    (((objectwiseTensor C).obj M).obj N).map f = mapHom (M.map f) (N.map f) :=
+  obj_hom_ext fun _ _ ↦ by rw [obj_obj_map_tmul, mapHom_tmul]
+
+/-- The component of `(objectwiseTensor C).map α |>.app N` at `c` is `mapHom (α.app c) (𝟙 _)`. -/
+lemma map_app_app_eq_mapHom (α : M ⟶ M') (N : C ⥤ AddCommGrpCat.{w}) (c : C) :
+    (((objectwiseTensor C).map α).app N).app c = mapHom (α.app c) (𝟙 (N.obj c)) :=
+  obj_hom_ext fun _ _ ↦ by rw [map_app_app_tmul, mapHom_tmul, ConcreteCategory.id_apply]
+
+/-- The component of `(objectwiseTensor C).obj M |>.map β` at `c` is `mapHom (𝟙 _) (β.app c)`. -/
+lemma obj_map_app_eq_mapHom (M : C ⥤ AddCommGrpCat.{w}) (β : N ⟶ N') (c : C) :
+    (((objectwiseTensor C).obj M).map β).app c = mapHom (𝟙 (M.obj c)) (β.app c) :=
+  obj_hom_ext fun _ _ ↦ by rw [obj_map_app_tmul, mapHom_tmul, ConcreteCategory.id_apply]
+
+/-- A morphism `mapHom u v` splits as a sum of pre- and post-compositions with functor structure
+maps whenever the corresponding pure-tensor identity holds. -/
+lemma mapHom_add_comp {c d e : C} (f : c ⟶ d) (g : d ⟶ e)
+    (u : M.obj c ⟶ M'.obj e) (u₁ : M.obj c ⟶ M'.obj d) (u₂ : M.obj d ⟶ M'.obj e)
+    (v : N.obj c ⟶ N'.obj e) (v₁ : N.obj c ⟶ N'.obj d) (v₂ : N.obj d ⟶ N'.obj e)
+    (h : ∀ (m : M.obj c) (n : N.obj c),
+      u m ⊗ₜ[ℤ] v n = M'.map g (u₁ m) ⊗ₜ[ℤ] N'.map g (v₁ n) +
+        u₂ (M.map f m) ⊗ₜ[ℤ] v₂ (N.map f n)) :
+    mapHom (M := M) (N := N) (M' := M') (N' := N') u v =
+      mapHom u₁ v₁ ≫ (((objectwiseTensor C).obj M').obj N').map g +
+      (((objectwiseTensor C).obj M).obj N).map f ≫ mapHom u₂ v₂ :=
+  obj_hom_ext fun m n ↦ by
+    repeat first
+      | rw [AddCommGrpCat.hom_add_apply]
+      | rw [ConcreteCategory.comp_apply]
+      | rw [mapHom_tmul]
+      | rw [obj_obj_map_tmul]
+    exact h m n
+
 section Restriction
 
 variable {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
@@ -303,6 +420,17 @@ instance (N : C ⥤ AddCommGrpCat.{w}) : ((objectwiseTensor C).flip.obj N).Addit
   ⟨fun {_ _ f g} ↦ hom_ext fun c m n ↦ by
     change (f + g).app c m ⊗ₜ[ℤ] n = f.app c m ⊗ₜ[ℤ] n + g.app c m ⊗ₜ[ℤ] n
     simp [add_tmul]⟩
+
+/-- Evaluating a short complex after objectwise left-tensoring with `K` agrees with applying
+`AddCommGrpCat.tensorLeft (K.obj c)` to the evaluated short complex. -/
+lemma _root_.CategoryTheory.ShortComplex.map_objectwiseTensor_obj_map_evaluation
+    (S : ShortComplex (C ⥤ AddCommGrpCat.{w})) (K : C ⥤ AddCommGrpCat.{w}) (c : C) :
+    (S.map ((objectwiseTensor C).obj K)).map ((evaluation C AddCommGrpCat.{w}).obj c) =
+      (S.map ((evaluation C AddCommGrpCat.{w}).obj c)).map (AddCommGrpCat.tensorLeft (K.obj c)) :=
+  -- Both sides have the same underlying objects `AddCommGrpCat.of (K.obj c ⊗[ℤ] S.Xᵢ.obj c)` and
+  -- both maps are `AddCommGrpCat.ofHom (TensorProduct.map LinearMap.id _)` (since
+  -- `(𝟙 (K.obj c)).hom.toIntLinearMap` is definitionally `LinearMap.id`).
+  rfl
 
 end objectwiseTensor
 
@@ -377,6 +505,7 @@ private lemma exact_tensorLeft (M : C ⥤ AddCommGrpCat.{w}) [M.HasFlatValues] :
   refine Functor.preservesFiniteLimits_and_preservesFiniteColimits_of_function_exact _
     fun S hS c ↦ ?_
   have := Functor.HasFlatValues.flat (F := M) c
+  rw [objectwiseTensor.coe_obj_map_app, objectwiseTensor.coe_obj_map_app]
   exact Module.Flat.lTensor_exact (M.obj c)
     ((ShortComplex.exact_iff_forall_function_exact S).1 hS c)
 
@@ -387,6 +516,8 @@ private lemma exact_tensorRight (N : C ⥤ AddCommGrpCat.{w}) [N.HasFlatValues] 
   refine Functor.preservesFiniteLimits_and_preservesFiniteColimits_of_function_exact _
     fun S hS c ↦ ?_
   have := Functor.HasFlatValues.flat (F := N) c
+  rw [Functor.flip_obj_map, Functor.flip_obj_map, objectwiseTensor.coe_map_app_app,
+    objectwiseTensor.coe_map_app_app]
   exact Module.Flat.rTensor_exact (N.obj c)
     ((ShortComplex.exact_iff_forall_function_exact S).1 hS c)
 
@@ -412,13 +543,17 @@ lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat
     (AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g
   have hex (c : C) : Function.Exact (S.f.app c) (S.g.app c) :=
     (ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact
-  refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_)
-    (fun c ↦ lTensor_exact (K.obj c) (hex c) (hsurj c))
-    (fun c ↦ LinearMap.lTensor_surjective (K.obj c) (hsurj c))
-  have := Functor.HasFlatValues.flat (F := S.X₃) c
-  exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
-    (hsurj c) (S.f.app c).hom.toIntLinearMap
-    ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
+  refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_) (fun c ↦ ?_)
+    (fun c ↦ ?_)
+  · have := Functor.HasFlatValues.flat (F := S.X₃) c
+    rw [ShortComplex.map_f, coe_obj_map_app]
+    exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
+      (hsurj c) (S.f.app c).hom.toIntLinearMap
+      ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
+  · rw [ShortComplex.map_f, ShortComplex.map_g, coe_obj_map_app, coe_obj_map_app]
+    exact lTensor_exact (K.obj c) (hex c) (hsurj c)
+  · rw [ShortComplex.map_g, coe_obj_map_app]
+    exact LinearMap.lTensor_surjective (K.obj c) (hsurj c)
 
 /-- The short complex of endofunctors on `C' ⥤ AddCommGrpCat` obtained by pulling back a short
 complex `T` along `φ : C' ⥤ C` and applying `(objectwiseTensor C').flip`. -/

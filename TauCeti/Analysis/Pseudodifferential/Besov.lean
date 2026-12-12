@@ -420,7 +420,8 @@ private theorem HasCompactSpatialSupport.exists_eLpNorm_fourierMultiplierCLM_mod
   have h := (BesovSpace.rpow_mul_norm_block_le
     (SchwartzMap.toBesovSpaceCLM ℂ φ (s - m) p ∞ (modulatedPiece a u η)) j).trans (hK u η)
   rw [BesovSpace.block_toBesovSpaceCLM, SchwartzMap.norm_toLp] at h
-  rw [← ENNReal.ofReal_toReal ((Δ (modulatedPiece a u η)).memLp p volume).eLpNorm_ne_top]
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  rw [← ENNReal.ofReal_toReal ((Δ (modulatedPiece a u η)).memLp p hp0 volume).eLpNorm_ne_top]
   refine ENNReal.ofReal_le_ofReal ?_
   have : (0 : ℝ) < 2 ^ ((s - m) * j) := by positivity
   calc (eLpNorm (Δ (modulatedPiece a u η)) p volume).toReal

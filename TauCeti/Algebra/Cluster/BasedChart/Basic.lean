@@ -86,6 +86,11 @@ theorem eval_monomial (M : BasedChart u Λ B) (a : L) :
     M.eval (QuantumTorus.monomial u Λ a) = M.monomial a :=
   QuantumTorus.lift_monomial ..
 
+/-- Every normalized monomial lies in the range of `M.eval`. -/
+theorem monomial_mem_range (M : BasedChart u Λ B) (a : L) :
+    (M.monomial a : B) ∈ M.eval.range :=
+  ⟨QuantumTorus.monomial u Λ a, M.eval_monomial a⟩
+
 /-- Chart evaluation is the linear extension along the normalized monomial basis. -/
 theorem eval_toLinearMap (M : BasedChart u Λ B) :
     M.eval.toLinearMap = (QuantumTorus.basis u Λ).constr R (fun a ↦ (M.monomial a : B)) := by
@@ -565,6 +570,43 @@ theorem untwistedEquiv_apply_single (h : ∀ a b, u ^ (Λ a b) = 1)
     (M : BasedChart u Λ B) (a : L) (r : R) :
     (untwistedEquiv h M).val (AddMonoidAlgebra.single a r) = r • (M.monomial a : B) := by
   simp [untwistedEquiv, evalEquiv]
+
+/-- The monomials of an untwisted chart commute in any ambient algebra. -/
+theorem monomial_commute_of_untwisted (M : BasedChart u Λ B)
+    (h : ∀ a b, u ^ (Λ a b) = 1) (a b : L) : Commute (M.monomial a) (M.monomial b) := by
+  simp only [Commute, SemiconjBy, monomial_mul, h, map_one, one_mul, add_comm a b]
+
+/-- An untwisted based monomial is the product of coordinate powers over any finite set
+containing its support. The factors commute even in a noncommutative ambient algebra. -/
+theorem monomial_eq_noncommProd_zpow {R I B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} {u : Rˣ} (M : BasedChart u Λ B)
+    (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) {t : Finset I} (ht : a.support ⊆ t) :
+    M.monomial a = t.noncommProd (fun i ↦ M.monomial (Finsupp.single i 1) ^ a i)
+      (fun i _ j _ _ ↦ (M.monomial_commute_of_untwisted h _ _).zpow_zpow (a i) (a j)) := by
+  classical
+  let f : Multiplicative (I →₀ ℤ) →* Bˣ :=
+    { toFun := fun x ↦ M.monomial x.toAdd
+      map_one' := M.monomial_zero
+      map_mul' := fun x y ↦ by
+        simp only [M.monomial_mul, h, map_one, one_mul, toAdd_mul] }
+  have ha : (∑ i ∈ t, Finsupp.single i (a i)) = a := by
+    rw [← Finsupp.sum_of_support_subset a ht Finsupp.single (fun i _ ↦ Finsupp.single_zero i),
+      Finsupp.sum_single]
+  have hmap := Finset.map_noncommProd t
+    (fun i ↦ (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) ^ a i)
+    (fun _ _ _ _ _ ↦ Commute.all _ _) f
+  simp only [Finset.noncommProd_eq_prod, map_zpow] at hmap
+  simpa only [f, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_prod, toAdd_zpow,
+    toAdd_ofAdd, Finsupp.smul_single_one, ha] using hmap
+
+/-- In a commutative ambient algebra and on a finite index set, an untwisted based monomial
+is the product over all coordinate powers. -/
+theorem monomial_eq_prod_zpow {R I B : Type*} [CommSemiring R] [Fintype I]
+    [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
+    {u : Rˣ} (M : BasedChart u Λ B) (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) :
+    M.monomial a = ∏ i : I, M.monomial (Finsupp.single i 1) ^ a i := by
+  simpa only [Finset.noncommProd_eq_prod] using
+    M.monomial_eq_noncommProd_zpow h a (Finset.subset_univ _)
 
 /-- Untwisting evaluates after transporting along the quantum-torus equivalence. -/
 theorem untwistedEquiv_apply (h : ∀ a b, u ^ (Λ a b) = 1) (M : BasedChart u Λ B) :

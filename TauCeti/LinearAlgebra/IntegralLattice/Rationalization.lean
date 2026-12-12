@@ -71,18 +71,9 @@ theorem form_rationalizationEquiv (L : IntegralLattice V) (x y : ℚ ⊗[ℤ] L)
     L.form (Submodule.rationalizationEquiv (K := ℚ) L.carrier x)
         (Submodule.rationalizationEquiv (K := ℚ) L.carrier y) =
       L.integralForm.baseChange ℚ x y := by
-  let h := Submodule.isBaseChange_subtype (K := ℚ) L.carrier
-  -- The generic equivalence is opaque across modules; identify it by its pure-tensor equation.
-  have he : Submodule.rationalizationEquiv (K := ℚ) L.carrier = h.equiv := by
-    apply LinearEquiv.ext
-    intro t
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => simp only [map_add, hs, ht]
-    | tmul q z =>
-      rw [Submodule.rationalizationEquiv_tmul, h.equiv_tmul]
-      rfl
-  rw [he]
-  exact IsBaseChange.bilinForm_baseChange h L.integralForm L.form
+  rw [Submodule.rationalizationEquiv_eq]
+  exact IsBaseChange.bilinForm_baseChange (Submodule.isBaseChange_subtype L.carrier)
+    L.integralForm L.form
     (fun z w ↦ (L.integralForm_cast z w).symm) x y
 
 /-- The canonical rationalization is an isometry from the base-changed integral form to the

@@ -172,7 +172,7 @@ private theorem mk_jacobiSum (hω : ∀ x, Ideal.Quotient.mk P (ω x) = f x) (hq
   -- `q - 1 - x = -(x + 1)` in `F`, as `q = 0` there.
   have hcast : ((Fintype.card F - 1 - x : ℕ) : F) = -(x + 1) := by
     push_cast [Nat.cast_sub (by omega : x ≤ Fintype.card F - 1), Nat.cast_sub Fintype.card_pos,
-      FiniteField.cast_card_eq_zero]
+      Nat.cast_card_eq_zero]
     ring
   rw [← map_sum, FiniteField.sum_pow_mul_one_sub_pow (by omega), hcast]
 
