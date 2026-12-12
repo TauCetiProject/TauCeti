@@ -17,7 +17,8 @@ same underlying set as the quotient of additive groups of `M` by the trace of `K
 `Submodule.quotientSubmoduleOfEquivAddSubgroupOf` is this identification, built from the identity
 of `M` and the matching of the two quotient relations, so that results about quotients of additive
 groups (finiteness, sums over cosets) apply to the module quotient. It sends the class of `a` to
-the class of `a` (`Submodule.quotientSubmoduleOfEquivAddSubgroupOf_mk`).
+the class of `a` (`Submodule.quotientSubmoduleOfEquivAddSubgroupOf_mk`), and its inverse sends the
+class of `a` back to the class of `a` (`Submodule.quotientSubmoduleOfEquivAddSubgroupOf_symm_mk`).
 -/
 
 public section
@@ -28,17 +29,23 @@ variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
 
 /-- The quotient of modules `M ⧸ K.submoduleOf M` is the quotient of additive groups of `M` by
 `K.toAddSubgroup.addSubgroupOf M.toAddSubgroup`: both identify `a` and `b` when `b - a ∈ K`. -/
-@[expose] def quotientSubmoduleOfEquivAddSubgroupOf (K M : Submodule R V) :
+def quotientSubmoduleOfEquivAddSubgroupOf (K M : Submodule R V) :
     M ⧸ K.submoduleOf M ≃ M.toAddSubgroup ⧸ K.toAddSubgroup.addSubgroupOf M.toAddSubgroup :=
   Quotient.congr (Equiv.refl _) fun a b ↦ by
-    rw [quotientRel_def, QuotientAddGroup.leftRel_apply, AddSubgroup.mem_addSubgroupOf,
-      submoduleOf, mem_comap, mem_toAddSubgroup, ← neg_mem_iff, ← map_neg, neg_sub, subtype_apply,
-      Equiv.refl_apply, Equiv.refl_apply, neg_add_eq_sub]
+    simp [quotientRel_def, QuotientAddGroup.leftRel_apply, AddSubgroup.mem_addSubgroupOf,
+      submoduleOf, neg_add_eq_sub, sub_mem_comm_iff]
 
 @[simp]
 theorem quotientSubmoduleOfEquivAddSubgroupOf_mk (K M : Submodule R V) (a : M) :
     quotientSubmoduleOfEquivAddSubgroupOf K M (Submodule.Quotient.mk a) =
       QuotientAddGroup.mk (s := K.toAddSubgroup.addSubgroupOf M.toAddSubgroup) a :=
-  rfl
+  (rfl)
+
+@[simp]
+theorem quotientSubmoduleOfEquivAddSubgroupOf_symm_mk (K M : Submodule R V) (a : M) :
+    (quotientSubmoduleOfEquivAddSubgroupOf K M).symm
+        (QuotientAddGroup.mk (s := K.toAddSubgroup.addSubgroupOf M.toAddSubgroup) a) =
+      Submodule.Quotient.mk a :=
+  (rfl)
 
 end Submodule

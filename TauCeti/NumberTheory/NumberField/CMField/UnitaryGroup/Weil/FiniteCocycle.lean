@@ -284,10 +284,12 @@ theorem exists_finiteCocycle_mul_eq_sum_mul (g s : finiteAdelicUnitaryGroup E n)
     have h1 := congrArg ENNReal.toReal <| AddSubgroup.relIndex_mul_measure_of_le (inf_le_left :
       Ôⁿ ⊓ H ≤ _) hO (hO.inter ((continuous_const.matrix_mulVec continuous_id).measurable hO))
         (finiteVectorMeasure _ E n)
-    rw [Subgroup.coe_inv, finMultiplier_coe_inv, Complex.mul_conj', ← Complex.ofReal_pow,
-      hk, ← Complex.ofReal_mul, Complex.ofReal_eq_one]
-    rwa [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def, ← measureReal_def,
+    rw [Subgroup.coe_inv, finMultiplier_coe_inv, Complex.mul_conj']
+    norm_cast
+    rw [hk]
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← measureReal_def,
       measureReal_piIntegralAdeles, AddSubgroup.inf_relIndex_left] at h1
+    exact h1
   refine ⟨Q, i₁, i₂, i₃, γ, ?_, h'⟩
   rw [h, Complex.real_smul, Complex.ofReal_mul]
   linear_combination (W.finMultiplier g.val * ∑ q, (W.selfDualAddChar (γ q) : ℂ)) *
