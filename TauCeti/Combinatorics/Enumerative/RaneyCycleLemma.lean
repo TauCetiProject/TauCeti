@@ -22,7 +22,7 @@ If a list `a₀, …, a_{m-1}` of integers has sum `1`, exactly one of its `m` c
 `l.rotate j`, `j < m`, has all its nonempty prefix sums positive (Raney; Graham–Knuth–Patashnik,
 §7.5). The entries are arbitrary integers; for entries at most `1` and any positive sum `k` the
 count is `k`, which is the cycle lemma of Dvoretzky and Motzkin,
-`TauCeti.card_filter_forall_pos_rotate_eq` (read on the negated steps).
+`TauCeti.card_filter_forall_pos_rotate_eq` (applied to the negated steps of the reversed list).
 
 The proof follows Graham–Knuth–Patashnik. Extend the prefix sums `S` periodically, so that
 `S (n + m) = S n + 1`, and let `R t = min {S (t + i) | i < m}` be the minimum over a window of
@@ -142,8 +142,10 @@ private theorem card_filter_forall_lt_eq_one :
   have hpos : ((range m).filter fun j ↦ ∀ i < m, S j < S (j + i + 1)) ≠ ∅ := by
     rw [Ne, filter_eq_empty_iff]
     intro h
-    refine absurd hd (ne_of_lt (lt_of_eq_of_lt (sum_eq_zero fun j hj ↦ ?_) one_pos))
-    simp [(not_congr (forall_lt_iff_lt_windowMin hm j)).mp (h hj)]
+    -- With no good `j` every increment vanishes, so the increments would add up to `0`.
+    rw [sum_eq_zero fun j hj ↦ by
+      simp [(not_congr (forall_lt_iff_lt_windowMin hm j)).mp (h hj)]] at hd
+    simp at hd
   have := card_pos.2 (ne_empty_iff_nonempty.1 hpos)
   omega
 
@@ -163,19 +165,20 @@ private theorem sum_take_rotate_eq_sub (l : List ℤ) (j : ℕ) {i : ℕ} (hi : 
   induction i with
   | zero => simp
   | succ i ih =>
-    rw [List.sum_take_succ _ _ (by simpa using hi), ih (by omega), Finset.sum_range_succ,
-      List.getElem_rotate, List.getD_eq_getElem (hn := Nat.mod_lt _ (by omega)), add_comm i j]
+    rw [List.sum_take_succ _ _ (by simpa using hi), ih (by omega), Finset.sum_range_succ]
+    simp [List.getElem_rotate, Nat.add_comm, Nat.mod_lt _ (show 0 < l.length by omega)]
+
+/-- Over one period the cyclic partial sum is the sum of `l`. -/
+private theorem cyclicPartialSum_length (l : List ℤ) : cyclicPartialSum l l.length = l.sum := by
+  simpa [cyclicPartialSum] using (sum_take_rotate_eq_sub l 0 le_rfl).symm
 
 /-- The cyclic partial sums increase by the sum of `l` over each period. -/
 private theorem cyclicPartialSum_add_length (l : List ℤ) (n : ℕ) :
     cyclicPartialSum l (n + l.length) = cyclicPartialSum l n + l.sum := by
-  have h := sum_take_rotate_eq_sub l 0 le_rfl
-  have h0 : cyclicPartialSum l 0 = 0 := by simp [cyclicPartialSum]
-  rw [List.rotate_zero, List.take_length, zero_add, h0, sub_zero, cyclicPartialSum] at h
-  rw [add_comm n, cyclicPartialSum, Finset.sum_range_add, ← h, add_comm, cyclicPartialSum]
-  congr 1
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [Nat.add_mod_left]
+  rw [← cyclicPartialSum_length]
+  unfold cyclicPartialSum
+  rw [add_comm n, Finset.sum_range_add, add_comm]
+  simp [Nat.add_mod_left]
 
 open Classical in
 /-- **Raney's cycle lemma** (Graham–Knuth–Patashnik, §7.5, p. 360). If a list of integers has
