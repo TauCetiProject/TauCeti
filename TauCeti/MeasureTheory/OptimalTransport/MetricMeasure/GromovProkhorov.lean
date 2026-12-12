@@ -45,6 +45,8 @@ two couplings (`TauCeti.IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le`
 coupling of a space with itself makes the glued Lévy–Prokhorov edistance equal to the original one
 (`TauCeti.levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist`).
 
+* Two atoms of mass at least `r` separated by at least `2r` give a distance of at least `r`
+  from any point mass (`TauCeti.le_gromovProkhorovEDist_dirac_of_two_atoms`).
 * The distance is symmetric (`TauCeti.gromovProkhorovEDist_comm`), at most the Lévy–Prokhorov
   distance on a single space (`TauCeti.gromovProkhorovEDist_le_levyProkhorovEDist`), and at most the
   larger of the two masses (`TauCeti.gromovProkhorovEDist_le_max_measure_univ`).
@@ -193,6 +195,28 @@ theorem exists_isMetricCoupling_of_gromovProkhorovEDist_lt (h : gromovProkhorovE
   obtain ⟨f, hf, h⟩ := h
   obtain ⟨h₁, h₂⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf h
   exact ⟨f, hf, h₁, h₂⟩
+
+/-- If two atoms each have mass at least `r` and lie at least `2r` apart, then the
+Gromov–Prokhorov distance to a point mass is at least `r`. -/
+theorem le_gromovProkhorovEDist_dirac_of_two_atoms {X : Type*} [PseudoEMetricSpace X]
+    [MeasurableSpace X] [MeasurableSingletonClass X] (μ : Measure X) (x z : X)
+    {r : ℝ≥0∞} (hx : r ≤ μ {x}) (hz : r ≤ μ {z}) (hd : r + r ≤ edist x z) :
+    r ≤ gromovProkhorovEDist μ (Measure.dirac ()) := by
+  by_contra! h
+  obtain ⟨δ, hδ, hδr⟩ := exists_between h
+  obtain ⟨f, hf, hA, -⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt hδ
+  have within (a : X) (ha : r ≤ μ {a}) : f a () < δ := by
+    by_contra! hn
+    have hempty : {y : Unit | ∃ b ∈ ({a} : Set X), f b y < δ} = ∅ := by
+      ext y
+      cases y
+      simp [hn.not_gt]
+    have he := hA {a} (measurableSet_singleton a)
+    rw [hempty, measure_empty, zero_add] at he
+    exact hδr.not_ge (ha.trans he)
+  exact (hf.edist_left_le x z ()).not_gt <|
+    (ENNReal.add_lt_add (within x hx) (within z hz)).trans_le <|
+    (add_le_add hδr.le hδr.le).trans hd
 
 /-- One half of `TauCeti.gromovProkhorovEDist_comm`. -/
 private theorem gromovProkhorovEDist_swap_le (μ : Measure X) (ν : Measure Y) :
