@@ -35,6 +35,13 @@ namespace LinearMap.BilinForm
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
   (B : LinearMap.BilinForm ℝ V) {M L : Submodule ℤ V}
 
+/-- A vector is in the dual lattice exactly when its Fourier pairing is trivial on the lattice. -/
+private theorem mem_dualSubmodule_iff_forall_fourierChar_eq_one {x : V} :
+    x ∈ B.dualSubmodule M ↔ ∀ y ∈ M, Real.fourierChar (B x y) = 1 := by
+  simp only [mem_dualSubmodule, Real.fourierChar_eq_one_iff, Submodule.mem_one,
+    algebraMap_int_eq, Int.coe_castRingHom]
+  simp only [eq_comm]
+
 /-- The character of `L / (M ∩ L)` given by `y ↦ exp(2πi B(x,y))`, for `x` in the dual of `M`. -/
 private noncomputable def dualAddChar (x : B.dualSubmodule M) :
     AddChar (L ⧸ (M.submoduleOf L).toAddSubgroup) Circle :=
@@ -45,9 +52,7 @@ private noncomputable def dualAddChar (x : B.dualSubmodule M) :
         Submodule.mem_toAddSubgroup] at hy
       simp only [AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
         LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply]
-      rw [← Set.mem_singleton_iff, ← Set.mem_preimage, Real.preimage_fourierChar_one]
-      simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using
-        B.mem_dualSubmodule.mp x.property y hy
+      exact (B.mem_dualSubmodule_iff_forall_fourierChar_eq_one.mp x.property) y hy
 
 @[simp]
 private theorem dualAddChar_mk (x : B.dualSubmodule M) (y : L) :
@@ -78,10 +83,8 @@ noncomputable def dualQuotientAddChar (M L : Submodule ℤ V) :
       rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
         Submodule.mem_toAddSubgroup] at hx
       refine (dualAddChar_mk B x y).trans ?_
-      rw [AddChar.zero_apply, ← Set.mem_singleton_iff, ← Set.mem_preimage,
-        Real.preimage_fourierChar_one]
-      simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using
-        B.mem_dualSubmodule.mp hx y y.property)
+      rw [AddChar.zero_apply]
+      exact (B.mem_dualSubmodule_iff_forall_fourierChar_eq_one.mp hx) y y.property)
 
 /-- The pairing on representatives is the real Fourier character evaluated at `B x y`. -/
 @[simp]
@@ -100,11 +103,9 @@ theorem dualQuotientAddChar_injective (M L : Submodule ℤ V) :
   apply (QuotientAddGroup.eq_zero_iff x).mpr
   rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
     Submodule.mem_toAddSubgroup]
-  refine B.mem_dualSubmodule.mpr fun y hy ↦ ?_
+  refine B.mem_dualSubmodule_iff_forall_fourierChar_eq_one.mpr fun y hy ↦ ?_
   have he := congr($(AddMonoidHom.mem_ker.mp hq) (QuotientAddGroup.mk (⟨y, hy⟩ : L)))
-  rw [dualQuotientAddChar_mk_mk, AddChar.zero_apply, ← Set.mem_singleton_iff, ← Set.mem_preimage,
-    Real.preimage_fourierChar_one] at he
-  simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using he
+  simpa only [dualQuotientAddChar_mk_mk, AddChar.zero_apply] using he
 
 end LinearMap.BilinForm
 
@@ -140,15 +141,14 @@ theorem dualQuotientAddChar_surjective (hML : M ≤ L) (hB : B.Nondegenerate) :
     rw [Real.fourierChar_apply', he, ← mul_assoc, mul_inv_cancel₀ Real.two_pi_pos.ne', one_mul]
     simpa only [ψ', AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
       QuotientAddGroup.mk'_apply, hincl] using hℓ y'
-  have hx : x ∈ B.dualSubmodule M := B.mem_dualSubmodule.mpr fun m hm ↦ by
-    have he := (hval ⟨m, hML hm⟩).symm
-    have hm' : (⟨m, hML hm⟩ : L) ∈ (M.submoduleOf L).toAddSubgroup := by
-      rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
-        Submodule.mem_toAddSubgroup]
-      exact hm
-    rw [(QuotientAddGroup.eq_zero_iff _).mpr hm', AddChar.map_zero_eq_one,
-      ← Set.mem_singleton_iff, ← Set.mem_preimage, Real.preimage_fourierChar_one] at he
-    simpa only [Set.mem_range, Submodule.mem_one, algebraMap_int_eq, Int.coe_castRingHom] using he
+  have hx : x ∈ B.dualSubmodule M :=
+    B.mem_dualSubmodule_iff_forall_fourierChar_eq_one.mpr fun m hm ↦ by
+      have hm' : (⟨m, hML hm⟩ : L) ∈ (M.submoduleOf L).toAddSubgroup := by
+        rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
+          Submodule.mem_toAddSubgroup]
+        exact hm
+      simpa only [(QuotientAddGroup.eq_zero_iff _).mpr hm', AddChar.map_zero_eq_one] using
+        (hval ⟨m, hML hm⟩).symm
   refine ⟨QuotientAddGroup.mk (⟨x, hx⟩ : B.dualSubmodule M), ?_⟩
   apply AddChar.ext
   intro q
