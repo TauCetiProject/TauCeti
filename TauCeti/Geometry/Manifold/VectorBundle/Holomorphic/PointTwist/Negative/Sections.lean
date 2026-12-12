@@ -19,8 +19,8 @@ For analytic sections its image is the kernel of evaluation at `x`: division by 
 coordinate lifts each section that vanishes at `x`. Iterating over a list gives an inclusion into
 the original section space. Its image depends only on the multiset `D` of points and consists of
 sections whose order at each point is at least its multiplicity. For `n • D` this bound is
-`n * D.count z` at `z`, including identically zero germs. For the zero divisor the image is the whole
-space of analytic sections, obtained as the range of the identity.
+`n * D.count z` at `z`, including identically zero germs. For the zero divisor the image is the
+whole space of analytic sections, obtained as the range of the identity.
 
 To apply this image calculation to the tensor-product bundle in the Serre duality argument, one
 also needs a holomorphic isomorphism from the iterated point-twist core to `E ⊗ 𝒪(-D)` respecting
