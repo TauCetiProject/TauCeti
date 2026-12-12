@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Prescribed
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Seam.Jet
+import TauCeti.Geometry.Symplectic.Manifold.Suspension.Seam.Jet
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
@@ -66,7 +66,7 @@ family `K₀ l` need not be jointly smooth at all times: at time `t` they involv
 slab, the cutoff interpolation is jointly smooth on the slab
 (`TauCeti.SmoothMappingTorus.exists_verticalFamily_eq_of_invariant_cutoff_of_contMDiffOn`). For
 each fixed `l`, the seam identity of `Φ l` then carries the smoothness from the slab to all times
-(`TauCeti.SmoothMappingTorus.contMDiff_of_contMDiffOn_Ioo`), so every member of the family
+(`TauCeti.SmoothMappingTorus.contMDiff_of_seam_of_contMDiffOn_Ioo`), so every member of the family
 descends to a smooth block structure on its own mapping torus `X_(Φ l)`
 (`TauCeti.SmoothMappingTorus.exists_verticalFamily_family_eqOn_seamFamily_of_contMDiff_pullback`).
 No smooth dependence of `Φ l` on `l` is assumed, and the prescribed data need not extend beyond
@@ -296,7 +296,7 @@ theorem exists_verticalFamily_family_eqOn_seamFamily_of_contMDiff_pullback
     fun l hl ↦ funext fun p ↦ hlocal l p ((hone l).mp hl),
     fun l hl ↦ funext fun p ↦ hagree l p fun h ↦ (hl h).elim, hagree⟩
   -- For fixed `l`, the seam identity of `Φ l` spreads smoothness from the slab to all times.
-  refine contMDiff_of_contMDiffOn_Ioo (φ := Φ l)
+  refine contMDiff_of_seam_of_contMDiffOn_Ioo (φ := Φ l)
     (A := fun q x ↦ (K' l (q, x)).toLinearMap.toContinuousLinearMap)
     (fun q x v ↦ hK't l (q, x) v)
     (a := -(1 / 3)) (b := 4 / 3) (by norm_num) ?_

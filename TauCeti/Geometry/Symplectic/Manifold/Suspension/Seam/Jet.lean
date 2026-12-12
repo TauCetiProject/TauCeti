@@ -71,7 +71,7 @@ as a section of the endomorphism bundle along `(ℝ × ℝ) × M → M`, near on
 smoothness near the other (`Diffeomorph.contMDiffAt_of_mfderiv_apply_eq`). Every time is an
 integer translate of a time in a slab `a < t < b` of width more than one, so a seam-compatible
 family which is smooth on such a slab is smooth everywhere
-(`TauCeti.SmoothMappingTorus.contMDiff_of_contMDiffOn_Ioo`).
+(`TauCeti.SmoothMappingTorus.contMDiff_of_seam_of_contMDiffOn_Ioo`).
 
 ## Main results
 
@@ -87,8 +87,8 @@ The declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 * `mfderiv_inv_pow_iteratedFDeriv_apply_of_seam`: with periodicity in `s`, the jets of a
   seam-compatible family are compatible with every deck transformation.
 * `mfderiv_apply_eq_apply_mfderiv_of_seam`: the seam identity read backwards, through `dφ`.
-* `contMDiff_of_contMDiffOn_Ioo`: a seam-compatible family smooth on a slab of times of width more
-  than one is smooth everywhere.
+* `contMDiff_of_seam_of_contMDiffOn_Ioo`: a seam-compatible family smooth on a slab of times of
+  width more than one is smooth everywhere.
 
 ## References
 
@@ -238,7 +238,7 @@ seam identity `dφ⁻¹_x ∘ A_(q, x) = A_(q + (0, 1), φ⁻¹ x) ∘ dφ⁻¹_
 the endomorphism bundle along `(ℝ × ℝ) × M → M`, on a slab `a < t < b` of width more than one, it
 is `C^n` everywhere: each time is an integer translate of a time in the slab, and the seam
 identity conjugates the family there by the differential of a power of `φ`. -/
-theorem contMDiff_of_contMDiffOn_Ioo {n : ℕ∞}
+theorem contMDiff_of_seam_of_contMDiffOn_Ioo {n : ℕ∞}
     (ht : ∀ q x (v : TangentSpace I x),
       mfderiv I I φ.symm x (A q x v) = A (q + (0, 1)) (φ.symm x) (mfderiv I I φ.symm x v))
     {a b : ℝ} (hab : a + 1 < b)
@@ -267,13 +267,13 @@ theorem contMDiff_of_contMDiffOn_Ioo {n : ℕ∞}
         (Eventually.of_forall fun r' w ↦ mfderiv_apply_eq_apply_mfderiv_of_seam ht r'.1 r'.2 w)
         (hshift _).contMDiffAt (ih _ ?_)
       push_cast at hr ⊢
-      constructor <;> simp <;> linarith [hr.1, hr.2]
+      constructor <;> simp only [Prod.snd_add] <;> linarith [hr.1, hr.2]
     | pred k ih =>
       -- `dφ⁻¹` conjugates the family at `r` to the family one unit of time later.
       refine φ.symm.contMDiffAt_of_mfderiv_apply_eq hn (g := fun q ↦ q + (0, 1))
         (Eventually.of_forall fun r' w ↦ ht r'.1 r'.2 w) (hshift _).contMDiffAt (ih _ ?_)
       push_cast at hr ⊢
-      constructor <;> simp <;> linarith [hr.1, hr.2]
+      constructor <;> simp only [Prod.snd_add] <;> linarith [hr.1, hr.2]
   -- Every time is an integer translate of a time in the middle of the slab.
   intro r
   refine hslab ⌊r.1.2 - (a + b - 1) / 2⌋ r ⟨?_, ?_⟩

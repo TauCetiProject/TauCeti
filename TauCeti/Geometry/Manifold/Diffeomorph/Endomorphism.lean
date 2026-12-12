@@ -101,8 +101,9 @@ theorem contMDiffAt_of_mfderiv_apply_eq
     (continuous_fst.prodMk
       ((FiberBundle.continuous_proj E (TangentSpace I)).comp continuous_snd)).continuousAt
   filter_upwards [hcont.eventually hAB] with ⟨q, y, w⟩ hq
-  dsimp only [Function.comp_apply]
-  rw [show tangentMap I J h ⟨y, w⟩ = TotalSpace.mk' E' (h y) (mfderiv I J h y w) from rfl, ← hq w,
-    h.tangentMap_symm_mk hn, (h.isInvertible_mfderiv hn).inverse_apply_self]
+  dsimp only at hq
+  have hA : A q y w = (mfderiv I J h y).inverse (B (g q) (h y) (mfderiv I J h y w)) := by
+    rw [← hq w, (h.isInvertible_mfderiv hn).inverse_apply_self]
+  exact (congrArg (TotalSpace.mk' E y) hA).trans (h.tangentMap_symm_mk hn y _).symm
 
 end Diffeomorph
