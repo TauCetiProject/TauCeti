@@ -28,8 +28,6 @@ derivative of `ι ∘ u`, the error at the time `n k` is bounded by
 
 ## Main results
 
-* `TauCeti.IsThetaSchemeSolution.norm_succ_le`: **stability of the θ-scheme step** for
-  `1/2 ≤ θ ≤ 1`, `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
 * `TauCeti.PDE.IsStrongSolution.isThetaSchemeSolution_one_of_isRitzProjection`: the Ritz
   projections of a strong solution at the times `n k` solve the backward Euler method with a
   perturbed forcing.
@@ -64,53 +62,6 @@ namespace TauCeti
 variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {S : Submodule ℝ V} {k : ℝ}
-
-/-- **Stability of the θ-scheme step**, for `1/2 ≤ θ ≤ 1`, in particular of the backward Euler
-(`θ = 1`) and Crank–Nicolson (`θ = 1/2`) steps. If `a` is nonnegative on the trial space and
-`k ≥ 0`, a solution of the θ-scheme with forcing `F` satisfies
-`‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖`. -/
-theorem IsThetaSchemeSolution.norm_succ_le {θ : ℝ} {F : ℕ → H} {U : ℕ → V}
-    (h : IsThetaSchemeSolution ι A S θ k F U) (hθ : 1 / 2 ≤ θ) (hθ1 : θ ≤ 1)
-    (hnn : ∀ χ ∈ S, 0 ≤ A χ χ) (hk : 0 ≤ k) (n : ℕ) :
-    ‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k * ‖F n‖ := by
-  -- Test the step with `w = θ U (n + 1) + (1 - θ) U n`.
-  set w := θ • U (n + 1) + (1 - θ) • U n
-  have hw : w ∈ S := S.add_mem (S.smul_mem _ (h.mem _)) (S.smul_mem _ (h.mem _))
-  have heq := h.step n w hw
-  set x := ι (U (n + 1))
-  set y := ι (U n)
-  have hιw : ι w = θ • x + (1 - θ) • y := by simp [w, x, y]
-  have hin : ⟪ι (U (n + 1) - U n), ι w⟫_ℝ =
-      θ * ‖x‖ ^ 2 + (1 - 2 * θ) * ⟪x, y⟫_ℝ - (1 - θ) * ‖y‖ ^ 2 := by
-    -- `x` and `y` are local definitions, so `map_sub` gives `ι (U (n + 1) - U n) = x - y`.
-    rw [show ι (U (n + 1) - U n) = x - y from map_sub _ _ _, hιw]
-    simp only [inner_sub_left, inner_add_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
-      real_inner_comm x y]
-    ring
-  -- `s = θ ‖x‖ + (1 - θ) ‖y‖` bounds `‖ι w‖`.
-  have hs : 0 ≤ θ * ‖x‖ + (1 - θ) * ‖y‖ :=
-    add_nonneg (mul_nonneg (by linarith) (norm_nonneg _))
-      (mul_nonneg (by linarith) (norm_nonneg _))
-  have hwn : ‖ι w‖ ≤ θ * ‖x‖ + (1 - θ) * ‖y‖ := by
-    rw [hιw]
-    refine (norm_add_le _ _).trans_eq ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith),
-      Real.norm_of_nonneg (by linarith)]
-  -- Since `1 - 2θ ≤ 0`, the left side is at least `(‖x‖ - ‖y‖) s`; the right side is at most
-  -- `k ‖F n‖ s`.
-  have h1 := mul_le_mul_of_nonpos_left (real_inner_le_norm x y) (by linarith : 1 - 2 * θ ≤ 0)
-  have h2 := mul_le_mul_of_nonneg_left (real_inner_le_norm (F n) (ι w)) hk
-  have h3 := mul_le_mul_of_nonneg_left hwn (mul_nonneg hk (norm_nonneg (F n)))
-  have h4 := mul_nonneg hk (hnn w hw)
-  have key : (‖x‖ - ‖y‖) * (θ * ‖x‖ + (1 - θ) * ‖y‖) ≤
-      k * ‖F n‖ * (θ * ‖x‖ + (1 - θ) * ‖y‖) := by
-    nlinarith
-  rcases hs.eq_or_lt with h0 | hpos
-  · -- `s = 0` forces `x = 0`, since `θ > 0`.
-    nlinarith [mul_nonneg (sub_nonneg.2 hθ) (norm_nonneg x),
-      mul_nonneg (sub_nonneg.2 hθ1) (norm_nonneg y), norm_nonneg y,
-      mul_nonneg hk (norm_nonneg (F n))]
-  · exact (sub_le_iff_le_add').1 (le_of_mul_le_mul_right key hpos)
 
 namespace PDE
 
@@ -155,20 +106,27 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
   have hs (s : ℝ) (h : s ∈ Icc a (a + k)) : s ∈ Ici (0 : ℝ) := ha.trans h.1
   have hus (s : ℝ) (h : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt u (u' s) (Ici 0) s :=
     (hu.differentiableOn s h).hasDerivWithinAt
+  -- A derivative within `[0, ∞)` on `[a, a + k]` gives continuity on `[a, a + k]` and right
+  -- derivatives on `(a, a + k)`.
+  have hinc {φ φ' : ℝ → H} (hφ : ∀ s ∈ Icc a (a + k), HasDerivWithinAt φ (φ' s) (Ici 0) s) :
+      ‖φ (a + k) - φ a‖ₑ ≤ ∫⁻ s in Icc a (a + k), ‖φ' s‖ₑ :=
+    enorm_sub_le_lintegral_of_hasDerivWithinAt hab
+      (fun s h ↦ (hφ s h).continuousWithinAt.mono fun x hx ↦ hs x hx)
+      fun s h ↦ (hφ s (Ioo_subset_Icc_self h)).mono
+        (Ioi_subset_Ici (hs s (Ioo_subset_Icc_self h)))
   -- The increment of the Ritz defect `ι (Ru - u)`.
-  have hρ := enorm_sub_le_lintegral_of_hasDerivWithinAt (φ := fun s ↦ ι (Ru s - u s)) hab
-    fun s h ↦ (ι.hasFDerivAt.comp_hasDerivWithinAt s
+  have hρ := hinc (φ := fun s ↦ ι (Ru s - u s)) fun s h ↦
+    ι.hasFDerivAt.comp_hasDerivWithinAt s
       ((hasDerivWithinAt_of_isRitzProjection hnd hR (hus s (hs s h)) (hRd s (hs s h))
-        (hs s h)).sub (hus s (hs s h)))).mono (Ici_subset_Ici.2 ha)
+        (hs s h)).sub (hus s (hs s h)))
   -- The Taylor remainder `ψ s = ι u s - ι u a - (s - a) ι u'(s)`, with `ψ' s = -(s - a) u2 s`.
-  have hψ := enorm_sub_le_lintegral_of_hasDerivWithinAt
+  have hψ := hinc
     (φ := fun s ↦ ι (u s) - ι (u a) - (s - a) • ι (u' s)) (φ' := fun s ↦ -((s - a) • u2 s))
-    hab fun s h ↦ by
+    fun s h ↦ by
       have hc : HasDerivWithinAt (fun s : ℝ ↦ s - a) 1 (Ici 0) s :=
         (hasDerivWithinAt_id s _).sub_const a
-      exact ((((ι.hasFDerivAt.comp_hasDerivWithinAt s (hus s (hs s h))).sub_const
-        (ι (u a))).sub (hc.smul (hu2 s (hs s h)))).congr_deriv
-          (by rw [one_smul]; abel)).mono (Ici_subset_Ici.2 ha)
+      exact (((ι.hasFDerivAt.comp_hasDerivWithinAt s (hus s (hs s h))).sub_const
+        (ι (u a))).sub (hc.smul (hu2 s (hs s h)))).congr_deriv (by rw [one_smul]; abel)
   have hψle : ∫⁻ s in Icc a (a + k), ‖-((s - a) • u2 s)‖ₑ ≤
       ENNReal.ofReal k * ∫⁻ s in Icc a (a + k), ‖u2 s‖ₑ := by
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

@@ -135,16 +135,15 @@ theorem enorm_le_enorm_add_lintegral_of_inner_deriv_right_le {f f' : ℝ → H} 
     Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [norm_nonneg (f a)]⟩
   linarith
 
-/-- The increment of a curve with derivative `φ'` on `[a, b]`, within `[a, ∞)`, is bounded by
-`∫⁻_{[a, b]} ‖φ'‖`. -/
+/-- The increment of a curve continuous on `[a, b]` with right derivative `φ'` on `(a, b)` is
+bounded by `∫⁻_{[a, b]} ‖φ'‖`. -/
 theorem enorm_sub_le_lintegral_of_hasDerivWithinAt {φ φ' : ℝ → H} {a b : ℝ}
-    (hab : a ≤ b) (hd : ∀ x ∈ Icc a b, HasDerivWithinAt φ (φ' x) (Ici a) x) :
+    (hab : a ≤ b) (hc : ContinuousOn φ (Icc a b))
+    (hd : ∀ x ∈ Ioo a b, HasDerivWithinAt φ (φ' x) (Ioi x) x) :
     ‖φ b - φ a‖ₑ ≤ ∫⁻ x in Icc a b, ‖φ' x‖ₑ := by
   have h := enorm_le_enorm_add_lintegral_of_inner_deriv_right_le (f := fun x ↦ φ x - φ a)
-    (f' := φ') (g := fun x ↦ ‖φ' x‖ₑ) hab
-    (fun x hx ↦ ((hd x hx).continuousWithinAt.mono Icc_subset_Ici_self).sub
-      continuousWithinAt_const)
-    (fun x hx ↦ ((hd x (Ioo_subset_Icc_self hx)).mono (Ioi_subset_Ici hx.1.le)).sub_const _)
+    (f' := φ') (g := fun x ↦ ‖φ' x‖ₑ) hab (hc.sub continuousOn_const)
+    (fun x hx ↦ (hd x hx).sub_const _)
     (fun x _ ↦ by
       rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
       exact ENNReal.ofReal_le_ofReal (real_inner_le_norm _ _))
