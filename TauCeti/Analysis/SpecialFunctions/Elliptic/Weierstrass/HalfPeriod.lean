@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Overlattice
 
 /-!

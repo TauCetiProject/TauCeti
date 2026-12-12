@@ -156,7 +156,8 @@ private theorem exists_eLpNorm_one_fourierMultiplierCLM_le (h : HOneOneSubsetWOn
   refine ⟨‖A‖₊ + 1, fun f ↦ ?_⟩
   by_cases hf : MemLp f 1 volume
   swap
-  · have hf' : eLpNorm f 1 volume = ∞ := not_lt_top_iff.1 (memLp_iff.not.1 hf)
+  · have hf' : eLpNorm f 1 volume = ∞ :=
+      not_lt_top_iff.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).not.1 hf)
     rw [hf', ENNReal.mul_top (by positivity)]
     exact le_top
   set g := hf.toLp f
