@@ -42,7 +42,7 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι]
 /-- For S-units summing to one, the general approximation product of the coordinate forms and
 their sum, over all infinite places and the finite places in `S`, equals the projective height
 raised to `-card ι - 1`. -/
-theorem generalProd_eq_rpow_of_sum_unit_eq_one
+theorem generalProd_eq_mulHeight_rpow_of_sum_unit_eq_one
     (S : Finset (HeightOneSpectrum (𝓞 K))) {x : ι → Kˣ}
     (hx : ∀ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K)
     (hsum : ∑ i, (x i : K) = 1) :
@@ -54,31 +54,35 @@ theorem generalProd_eq_rpow_of_sum_unit_eq_one
   have hy₀ : y ≠ 0 := fun h ↦ by simp [h] at hy_sum
   obtain ⟨i₀, -⟩ := Function.ne_iff.mp hy₀
   have : Nonempty ι := ⟨i₀⟩
-  have hheight := mulHeight_eq_prod_of_forall_iSup_eq_one S hy₀ fun v hv ↦ by
-    have hval (i : ι) : FinitePlace.mk v (y i) = 1 :=
-      (Set.mem_unit_iff_finitePlace _ _).mp (hx i) v hv
-    simp only [hval, ciSup_const]
+  let Sfin := S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding
+  have hheight : (∏ v : InfinitePlace K, (⨆ j, v (y j)) ^ v.mult) *
+      (∏ v ∈ Sfin, ⨆ j, v (y j)) = mulHeight y := by
+    symm
+    simpa only [Sfin, prod_map, Equiv.toEmbedding_apply,
+      FinitePlace.equivHeightOneSpectrum_symm_apply, ← FinitePlace.mk_apply] using
+      mulHeight_eq_prod_of_forall_iSup_eq_one S hy₀ fun v hv ↦ by
+        have hval (i : ι) : FinitePlace.mk v (y i) = 1 :=
+          (Set.mem_unit_iff_finitePlace _ _).mp (hx i) v hv
+        simp only [hval, ciSup_const]
   have hunit : ∏ i, x i ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K :=
     Subgroup.prod_mem _ fun i _ ↦ hx i
   have hprod := prod_abs_eq_one_of_mem_unit S hunit
-  simp only [Units.coe_prod, InfinitePlace.coe_apply, FinitePlace.coe_apply, map_prod] at hprod
   let L : AbsoluteValue K ℝ → Option ι → Module.Dual K (ι → K) := fun _ o ↦
     o.elim (∑ i : ι, LinearMap.proj i) LinearMap.proj
   have hforms (v : AbsoluteValue K ℝ) : (∏ o, v (L v o y)) = ∏ i, v (y i) := by
     simp [L, Fintype.prod_option, LinearMap.sum_apply, hy_sum]
-  let Sfin := S.map FinitePlace.equivHeightOneSpectrum.symm.toEmbedding
-  have hplace (v : HeightOneSpectrum (𝓞 K)) :
-      FinitePlace.equivHeightOneSpectrum.symm v = FinitePlace.mk v :=
-    FinitePlace.equivHeightOneSpectrum.symm_apply_eq.mpr (FinitePlace.maximalIdeal_mk v).symm
-  have hnorm := generalProd_univ_mul_prod_iSup_pow univ Sfin id L y
-  simp only [Sfin, prod_map, Equiv.toEmbedding_apply, hplace, id_eq, Algebra.algebraMap_self_apply,
-    Fintype.card_option, hforms, InfinitePlace.coe_apply, FinitePlace.coe_apply] at hnorm
-  simp only [InfinitePlace.coe_apply, FinitePlace.coe_apply] at hheight
+  have hnum : (∏ v : InfinitePlace K, (∏ o, v.val (L v.val o y)) ^ v.mult) *
+      (∏ v ∈ Sfin, ∏ o, v.val (L v.val o y)) = 1 := by
+    simp only [hforms]
+    simp only [Sfin, prod_map, Equiv.toEmbedding_apply, ← FinitePlace.coe_apply,
+      FinitePlace.equivHeightOneSpectrum_symm_apply, ← FinitePlace.mk_apply]
+    simpa only [Units.coe_prod, InfinitePlace.coe_apply, FinitePlace.coe_apply, map_prod] using
+      hprod
   calc
     generalProd univ Sfin id (fun _ ↦ univ) L y = 1 / mulHeight y ^ (Fintype.card ι + 1) := by
       apply (eq_div_iff (pow_ne_zero _ (mulHeight_pos y).ne')).2
-      rw [hheight]
-      exact hnorm.trans hprod
+      simpa only [id_eq, Algebra.algebraMap_self_apply, hnum, hheight, Fintype.card_option] using
+        generalProd_univ_mul_prod_iSup_pow univ Sfin id L y
     _ = mulHeight y ^ (-(Fintype.card ι : ℝ) - 1) := by
       have hexponent : -(Fintype.card ι : ℝ) - 1 = -((Fintype.card ι + 1 : ℕ) : ℝ) := by
         push_cast

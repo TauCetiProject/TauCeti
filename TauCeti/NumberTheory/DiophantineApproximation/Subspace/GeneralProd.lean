@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.Analysis.AbsoluteValue.LinearForms
 import TauCeti.Data.Finset.Max
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.NumberTheory.Height.Affine
 
 /-!
 # The approximation product of forms in general position
@@ -125,10 +126,9 @@ private theorem exists_forall_exists_prod_le_mul_prod (v : AbsoluteValue K ℝ)
   refine ⟨C ^ #B, one_le_pow₀ hC1, fun x hx ↦ ?_⟩
   set y : ι → F := fun j ↦ algebraMap K F (x j)
   set S : ℝ := ⨆ j, v (x j)
-  obtain ⟨j₀, hj₀⟩ := Function.ne_iff.mp hx
+  obtain ⟨j₀, -⟩ := Function.ne_iff.mp hx
   have : Nonempty ι := ⟨j₀⟩
-  have hS : 0 < S :=
-    (v.pos hj₀).trans_le (le_ciSup (Finite.bddAbove_range fun j ↦ v (x j)) j₀)
+  have hS : 0 < S := Height.iSup_apply_pos_iff.mpr hx
   -- Keep the `min (card ι) #B` forms of smallest value and complete them by coordinate forms.
   obtain ⟨t, htB, htcard, hmin⟩ :=
     B.exists_subset_card_eq_forall_le (fun k ↦ w (l k y)) (min_le_right (Fintype.card ι) #B)
@@ -202,9 +202,36 @@ theorem generalProd_univ_eq_approxProd [Fintype ι] (Sinf : Finset (InfinitePlac
     generalProd Sinf Sfin w (fun _ ↦ univ) L x = approxProd Sinf Sfin w L x := by
   rw [generalProd_def, approxProd_def]
 
-/-- Multiplying the general approximation product with all `card κ` forms at each place by the
-`card κ`-th power of the weighted product of the local sup norms recovers the product of the
-absolute values of the forms, with the same place multiplicities. This holds also at `x = 0`. -/
+/-- Clearing the denominators of the general approximation product recovers the weighted product
+of the absolute values of the selected forms. Each local sup norm occurs once per selected form,
+with infinite-place multiplicities applied to both factors. This holds also at `x = 0`. -/
+theorem _root_.TauCeti.NumberField.generalProd_mul_prod_iSup_pow [Finite ι]
+    (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
+    (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (B : AbsoluteValue K ℝ → Finset κ)
+    (L : AbsoluteValue K ℝ → κ → Dual F (ι → F)) (x : ι → K) :
+    generalProd Sinf Sfin w B L x *
+      ((∏ v ∈ Sinf, ((⨆ j, v (x j)) ^ (B v.val).card) ^ v.mult) *
+        ∏ v ∈ Sfin, (⨆ j, v (x j)) ^ (B v.val).card) =
+    (∏ v ∈ Sinf, (∏ k ∈ B v.val, w v.val (L v.val k fun j ↦ algebraMap K F (x j))) ^ v.mult) *
+      ∏ v ∈ Sfin, ∏ k ∈ B v.val, w v.val (L v.val k fun j ↦ algebraMap K F (x j)) := by
+  have hzero (v : AbsoluteValue K ℝ) (hv : (⨆ j, v (x j)) = 0) :
+      (fun j ↦ algebraMap K F (x j)) = 0 := by
+    have hx : x = 0 := by
+      by_contra hx
+      exact (Height.iSup_apply_pos_iff.mpr hx).ne' hv
+    ext j
+    simp [hx]
+  have hlocal (v : AbsoluteValue K ℝ) :=
+    (w v).prod_apply_div_mul_pow_card (B v) (L v) _ (hzero v)
+  simp only [generalProd_def, InfinitePlace.coe_apply, FinitePlace.coe_apply]
+  rw [mul_mul_mul_comm, ← prod_mul_distrib, ← prod_mul_distrib]
+  congr 1
+  · exact prod_congr rfl fun v _ ↦ by rw [← mul_pow, hlocal]
+  · exact prod_congr rfl fun v _ ↦ hlocal v.val
+
+/-- With all `card κ` forms at each place, clearing the denominators amounts to multiplying the
+general approximation product by the `card κ`-th power of the weighted product of local sup
+norms. -/
 theorem _root_.TauCeti.NumberField.generalProd_univ_mul_prod_iSup_pow [Finite ι] [Fintype κ]
     (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
     (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → κ → Dual F (ι → F))
@@ -213,24 +240,9 @@ theorem _root_.TauCeti.NumberField.generalProd_univ_mul_prod_iSup_pow [Finite ι
       ((∏ v ∈ Sinf, (⨆ j, v (x j)) ^ v.mult) * ∏ v ∈ Sfin, ⨆ j, v (x j)) ^ Fintype.card κ =
     (∏ v ∈ Sinf, (∏ k, w v.val (L v.val k fun j ↦ algebraMap K F (x j))) ^ v.mult) *
       ∏ v ∈ Sfin, ∏ k, w v.val (L v.val k fun j ↦ algebraMap K F (x j)) := by
-  have hlocal (v : AbsoluteValue K ℝ) :
-      (∏ k, w v (L v k fun j ↦ algebraMap K F (x j)) / ⨆ j, v (x j)) *
-        (⨆ j, v (x j)) ^ Fintype.card κ = ∏ k, w v (L v k fun j ↦ algebraMap K F (x j)) := by
-    rw [prod_div_distrib, prod_const, card_univ]
-    refine div_mul_cancel_of_imp fun h ↦ ?_
-    obtain ⟨hs, hn⟩ := pow_eq_zero_iff'.mp h
-    obtain ⟨k⟩ := Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hn)
-    have hx : x = 0 := funext fun j ↦ (map_eq_zero v).mp <|
-      le_antisymm (hs ▸ le_ciSup (Finite.bddAbove_range fun j ↦ v (x j)) j) (apply_nonneg v _)
-    have h0 : (fun j ↦ algebraMap K F (x j)) = 0 := funext fun j ↦ by simp [hx]
-    exact prod_eq_zero (mem_univ k) (by simp [h0])
-  simp only [generalProd_def, InfinitePlace.coe_apply, FinitePlace.coe_apply]
-  simp only [mul_pow, ← prod_pow,
-    fun v : InfinitePlace K ↦ pow_right_comm (⨆ j, v.val (x j)) v.mult (Fintype.card κ)]
-  rw [mul_mul_mul_comm, ← prod_mul_distrib, ← prod_mul_distrib]
-  simp only [hlocal]
-  congr 1
-  exact prod_congr rfl fun v _ ↦ by rw [prod_pow, prod_pow, ← mul_pow, hlocal]
+  simpa only [card_univ, mul_pow, ← prod_pow,
+    fun v : InfinitePlace K ↦ pow_right_comm (⨆ j, v (x j)) v.mult (Fintype.card κ)] using
+    TauCeti.NumberField.generalProd_mul_prod_iSup_pow Sinf Sfin w (fun _ ↦ univ) L x
 
 variable {Sinf : Finset (InfinitePlace K)} {Sfin : Finset (FinitePlace K)}
   {w : AbsoluteValue K ℝ → AbsoluteValue F ℝ} {B : AbsoluteValue K ℝ → Finset κ}

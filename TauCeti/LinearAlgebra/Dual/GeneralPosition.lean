@@ -139,8 +139,8 @@ open _root_.Module.Dual
 variable {F ι : Type*} [Field F] [Fintype ι]
 
 /-- The coordinate forms and their sum are in general position. The sum is indexed by
-`none` and the coordinate forms by `some i`. The coefficient-vector criterion transports
-`TauCeti.inGeneralPosition_coords_add_sum` to this family of forms. -/
+`none` and the coordinate forms by `some i`. Every subfamily of at most `card ι` forms is
+linearly independent. This is the dual formulation of `TauCeti.inGeneralPosition_coords_add_sum`. -/
 @[simp] theorem isGeneralPosition_option_elim_sum_proj :
     IsGeneralPosition (fun o : Option ι ↦
       o.elim (∑ i : ι, LinearMap.proj i) (LinearMap.proj (R := F))) := by
@@ -149,7 +149,8 @@ variable {F ι : Type*} [Field F] [Fintype ι]
   have hcoeff :
       (fun (o : Option ι) j ↦ (o.elim (∑ i : ι, LinearMap.proj i) (LinearMap.proj (R := F)))
         (Pi.single (e.symm j) (1 : F))) =
-      (fun o : Option (Fin (Fintype.card ι)) ↦ o.casesOn' 1 (fun i ↦ Pi.single i 1)) ∘
+      (fun o : Option (Fin (Fintype.card ι)) ↦
+        o.casesOn' (fun _ ↦ 1 : Fin (Fintype.card ι) → F) (fun i ↦ Pi.single i 1)) ∘
         Equiv.optionCongr e := by
     funext o j
     cases o with
