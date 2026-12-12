@@ -79,8 +79,8 @@ theorem finiteAdeleAddChar_besselSimpleRootSum_eq_of_conj_congruent
 with parameter `φ(Mδ)/(2πi)`. The product over `Φ` of `ψ(σ)`, for `σ` the simple-root sums of
 these matrices, is `ψ_f(σ(k)/(Mδ))`. Here `u` is a Bessel element with the simple-root sum of `γ`,
 and `k` agrees with `h⁻¹ u h` modulo the principal congruence subgroup of level `M`. For `u` the
-finite adelic image of `γ`, `hu` and `hσ` follow from `TauCeti.mem_besselS_of_coe_eq_map` and
-`TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`. -/
+finite adelic image of `γ`, `hσ` follows from `TauCeti.besselSimpleRootSum_eq_of_coe_eq_map`; if
+moreover `γ ∈ besselS ϱ T`, then `hu` follows from `TauCeti.mem_besselS_of_coe_eq_map`. -/
 theorem prod_besselAddChar_eq_finiteAdeleAddChar_of_conj_congruent
     (Φ : CMType E) (M δ : Eˣ)
     (hδ : (↑δ⁻¹ : E) ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E))
