@@ -138,9 +138,8 @@ theorem sum_take_succ_collapse {i : ℕ} (hi : i ≠ 0) (k : List M) (n : ℕ) :
   | cons a k =>
     obtain _ | i := i
     · exact absurd rfl hi
-    rw [collapse_cons, Nat.add_sub_cancel, take_succ_cons, sum_cons,
-      show n + (i + 1) = i + n + 1 by omega, take_succ_cons, sum_cons, take_add, sum_append,
-      add_assoc]
+    rw [show n + (i + 1) = i + n + 1 by omega, take_succ_cons]
+    simp [take_add, add_assoc]
 
 /-- The composition law `T_j ∘ T_i = T_{i+j-1}` of the collapses, for `i, j ≥ 1`. -/
 theorem collapse_collapse {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) (k : List M) :

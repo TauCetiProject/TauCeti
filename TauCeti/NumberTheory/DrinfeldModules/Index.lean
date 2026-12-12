@@ -95,6 +95,10 @@ instance : IsPartialOrder (Composition w) PrefixLE where
 
 /-! ### The collapse operators -/
 
+/-- An index of positive weight has at least one block. -/
+theorem blocks_ne_nil_of_pos (hw : 0 < w) (s : Composition w) : s.blocks ≠ [] :=
+  List.ne_nil_of_length_pos ((s.length_pos_of_pos hw).trans_eq s.blocks_length.symm)
+
 /-- The collapse `T_i(s)` of an index `s` of weight `w`: its first `i` blocks (all of them if
 `i ≥ s.length`) are merged into one, the remaining blocks are kept, and the weight is unchanged.
 `T_0` and `T_1` are the identity. See `TauCeti.MultipleZeta.collapse`. -/
@@ -127,17 +131,17 @@ theorem collapse_collapse {i j : ℕ} (hi : i ≠ 0) (hj : j ≠ 0) (s : Composi
 /-- If an index of positive weight `w` has at most `i` blocks, its collapse `T_i` is the
 single block `w`. -/
 theorem collapse_of_length_le {i : ℕ} (hw : 0 < w) {s : Composition w} (h : s.length ≤ i) :
-    s.collapse i = single w hw := by
-  have hne : s.blocks ≠ [] := List.ne_nil_of_length_pos (s.blocks_length ▸ s.length_pos_of_pos hw)
-  exact Composition.ext (by
-    simp [MultipleZeta.collapse_of_length_le hne (s.blocks_length ▸ h), s.blocks_sum])
+    s.collapse i = single w hw :=
+  Composition.ext (by
+    simp [MultipleZeta.collapse_of_length_le (s.blocks_ne_nil_of_pos hw) (s.blocks_length ▸ h),
+      s.blocks_sum])
 
 /-- The depth of `T_i(s)` is `s.length - i + 1` for an index `s` of positive weight and
 `i ≥ 1`. -/
 theorem length_collapse {i : ℕ} (hi : i ≠ 0) (hw : 0 < w) (s : Composition w) :
     (s.collapse i).length = s.length - i + 1 := by
-  have hne : s.blocks ≠ [] := List.ne_nil_of_length_pos (s.blocks_length ▸ s.length_pos_of_pos hw)
-  simp only [← blocks_length, blocks_collapse, MultipleZeta.length_collapse hi hne]
+  simp only [← blocks_length, blocks_collapse,
+    MultipleZeta.length_collapse hi (s.blocks_ne_nil_of_pos hw)]
 
 /-- The collapse does not increase the depth. -/
 theorem length_collapse_le (i : ℕ) (s : Composition w) : (s.collapse i).length ≤ s.length := by
@@ -147,8 +151,9 @@ theorem length_collapse_le (i : ℕ) (s : Composition w) : (s.collapse i).length
 /-- The `n + 1`-st partial sum of the blocks of `T_i(s)` is the `n + i`-th partial sum of the
 blocks of `s`, for `i ≥ 1`. -/
 theorem sizeUpTo_succ_collapse {i : ℕ} (hi : i ≠ 0) (s : Composition w) (n : ℕ) :
-    (s.collapse i).sizeUpTo (n + 1) = s.sizeUpTo (n + i) :=
-  MultipleZeta.sum_take_succ_collapse hi s.blocks n
+    (s.collapse i).sizeUpTo (n + 1) = s.sizeUpTo (n + i) := by
+  simp only [sizeUpTo, blocks_collapse]
+  exact MultipleZeta.sum_take_succ_collapse hi s.blocks n
 
 /-- The collapses are monotone for prefix dominance: if `s ≤ t` then `T_i(s) ≤ T_i(t)`
 (Ngo Dac 2021, §2.1). -/
