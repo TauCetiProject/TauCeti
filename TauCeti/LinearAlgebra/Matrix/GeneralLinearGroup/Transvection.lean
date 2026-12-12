@@ -70,6 +70,8 @@ the elementary matrices against the diagonal torus.
 * `TauCeti.commutingTransvectionPairHom`: the product of two commuting transvection
   homomorphisms, with a shared parameter.
 * `TauCeti.transvectionWeylElement`: the standard Weyl representative exchanging two indices.
+* `TauCeti.columnAddUnit`: the elementary column-combination unit `1 + ∑ i, p i E_{i, j₀}`
+  with `p j₀ = 0`.
 
 ## Main results
 
@@ -832,6 +834,61 @@ theorem transvectionUnit_mul_permutationGL_inv {A : Type*} [Ring A] [Fintype n]
     transvectionUnit_mul_permutationGL (A := A) σ⁻¹ hij c
 
 end Permutation
+
+section ColumnAdd
+
+variable {n A : Type*} [Fintype n] [DecidableEq n] [Ring A]
+
+/-- The elementary column-combination unit `1 + C` in `GL n A`, where `C` has column `j₀` given
+by `p` (with `p j₀ = 0`) and all other columns zero; its inverse is `1 - C`. -/
+def columnAddUnit (j₀ : n) (p : n → A) (hp : p j₀ = 0) : GL n A :=
+  let C : Matrix n n A := Matrix.of fun i j => if j = j₀ then p i else 0
+  have hCC : C * C = 0 := by
+    refine Matrix.ext fun i j => ?_
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun r _ => ?_
+    by_cases hr : r = j₀
+    · subst hr; by_cases hj : j = r <;> simp [C, Matrix.of_apply, hj, hp]
+    · simp [C, Matrix.of_apply, hr]
+  { val := 1 + C
+    inv := 1 - C
+    val_inv := by simp [add_mul, mul_sub, hCC]
+    inv_val := by simp [sub_mul, mul_add, hCC] }
+
+/-- The underlying matrix of `TauCeti.columnAddUnit j₀ p hp` is
+`1 + Matrix.of fun i j => if j = j₀ then p i else 0`. -/
+@[simp]
+theorem coe_columnAddUnit (j₀ : n) (p : n → A) (hp : p j₀ = 0) :
+    (columnAddUnit j₀ p hp : Matrix n n A) =
+      1 + Matrix.of fun i j => if j = j₀ then p i else 0 := by
+  dsimp [columnAddUnit]
+
+/-- Applying a ring homomorphism entrywise to `TauCeti.columnAddUnit` applies it to the column
+vector `p`. -/
+-- Not a simp lemma: `coe_columnAddUnit` rewrites the LHS coercion to matrices.
+theorem coe_columnAddUnit_map {B : Type*} [Ring B] (f : A →+* B)
+    (j₀ : n) (p : n → A) (hp : p j₀ = 0) :
+    (columnAddUnit j₀ p hp : Matrix n n A).map f =
+      (columnAddUnit j₀ (f ∘ p) (by simp [hp]) : Matrix n n B) := by
+  ext i j
+  simp [coe_columnAddUnit, Matrix.one_apply, apply_ite f]
+
+/-- Multiplying a matrix `M` on the right by `TauCeti.columnAddUnit j₀ p hp` adds
+`∑ r, M i r * p r` to column `j₀` and leaves all other columns unchanged. -/
+theorem mul_coe_columnAddUnit_apply (M : Matrix n n A) (j₀ : n) (p : n → A) (hp : p j₀ = 0)
+    (i j : n) :
+    (M * (columnAddUnit j₀ p hp : Matrix n n A)) i j =
+      if j = j₀ then M i j₀ + ∑ r : n, M i r * p r else M i j := by
+  rw [Matrix.mul_apply, coe_columnAddUnit]
+  simp only [Matrix.add_apply, Matrix.one_apply, Matrix.of_apply]
+  split_ifs with hj
+  · subst hj
+    simp only [mul_add, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  · simp only [add_zero, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+
+end ColumnAdd
 
 end TauCeti
 
