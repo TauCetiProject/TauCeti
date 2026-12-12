@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Shifted dyadic grids
@@ -42,7 +43,9 @@ over the cubes of the `3ⁿ` shifted dyadic grids, each of which is nested like 
   `TauCeti.shiftedDyadicCube_subset_or_disjoint`: the levels of a shifted grid are nested.
 * `TauCeti.volume_shiftedDyadicCube`: a shifted dyadic cube of level `k` has volume `(2ᵏ)ⁿ`, and
   `TauCeti.shiftedDyadicCube_subset_closedBall` places it in the closed sup-norm ball of the same
-  volume around its centre.
+  volume around its centre. It contains the open ball (`TauCeti.ball_subset_shiftedDyadicCube`),
+  so it agrees with it up to a null set for every additive Haar measure
+  (`TauCeti.shiftedDyadicCube_ae_eq_ball`).
 * `TauCeti.comap_shiftedDyadicIndex_eq_generateFrom`, `TauCeti.antitone_comap_shiftedDyadicIndex`:
   the σ-algebra of the cubes of level `k` of a grid, which decreases as `k` grows.
 * `TauCeti.iSup_comap_shiftedDyadicIndex`, `TauCeti.generateFrom_shiftedDyadicCube`: the cubes of
@@ -200,6 +203,28 @@ theorem shiftedDyadicCube_subset_closedBall [Fintype ι] (a : ι → Fin 3) (k :
   refine pi_mono fun i _ y hy => ?_
   rw [Real.closedBall_eq_Icc]
   constructor <;> linarith [hy.1, hy.2]
+
+/-- A shifted dyadic cube contains the open sup-norm ball around its centre whose radius is half
+its side length. -/
+theorem ball_subset_shiftedDyadicCube [Fintype ι] (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    ball (fun i => ((m i : ℝ) + (-1) ^ k * (a i : ℕ) / 3 + 2⁻¹) * 2 ^ k) (2 ^ k / 2) ⊆
+      shiftedDyadicCube a k m := by
+  rw [shiftedDyadicCube_eq_pi, ball_pi _ (by positivity)]
+  refine pi_mono fun i _ y hy => ?_
+  rw [Real.ball_eq_Ioo] at hy
+  constructor <;> linarith [hy.1, hy.2]
+
+/-- For an additive Haar measure, a shifted dyadic cube agrees almost everywhere with the open
+sup-norm ball around its centre whose radius is half its side length: it lies between that ball
+and the closed ball, whose boundary is null. -/
+theorem shiftedDyadicCube_ae_eq_ball [Fintype ι] (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure]
+    (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
+    shiftedDyadicCube a k m =ᵐ[μ]
+      ball (fun i => ((m i : ℝ) + (-1) ^ k * (a i : ℕ) / 3 + 2⁻¹) * 2 ^ k) (2 ^ k / 2) :=
+  ((shiftedDyadicCube_subset_closedBall a k m).eventuallySubset.congr .rfl
+    (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero _ _
+      (by positivity : (0 : ℝ) < 2 ^ k / 2).ne')).antisymm
+    (ball_subset_shiftedDyadicCube a k m).eventuallySubset
 
 /-- Shifted dyadic cubes are nonempty: the cube `Qᵃ(k, m)` contains its corner. -/
 theorem shiftedDyadicCube_nonempty (a : ι → Fin 3) (k : ℤ) (m : ι → ℤ) :
