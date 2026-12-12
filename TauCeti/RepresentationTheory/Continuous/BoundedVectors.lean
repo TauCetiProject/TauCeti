@@ -166,10 +166,7 @@ theorem map_mem_boundedVectors (f : π →ⁱL π') {v : V} (hv : v ∈ π.bound
 /-- The continuous intertwining map induced by `f` on `G`-bounded vectors. -/
 def mapBoundedVectors (f : π →ⁱL π') :
     π.boundedVectorsRepresentation →ⁱL π'.boundedVectorsRepresentation where
-  toFun v := ⟨f v, f.map_mem_boundedVectors v.property⟩
-  map_add' v w := Subtype.ext <| map_add f (v : V) w
-  map_smul' c v := Subtype.ext <| map_smul f c (v : V)
-  cont := (f.toContinuousLinearMap.continuous.comp continuous_subtypeVal).subtype_mk _
+  toContinuousLinearMap := f.toContinuousLinearMap.restrict fun _ hv ↦ f.map_mem_boundedVectors hv
   isIntertwining' g := by
     ext v
     simpa using f.isIntertwining g v
