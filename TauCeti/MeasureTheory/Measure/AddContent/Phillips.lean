@@ -68,9 +68,11 @@ private theorem exists_small_singleton_subseq (e : ℕ → ℕ) (he : StrictMono
   have hsmall : ∀ n, ∃ l : Fin L, μ n {e l} < η := by
     intro n
     have hL' : C < L * η := by rwa [div_lt_iff₀ hη] at hL
-    obtain ⟨i, hi, hsmall⟩ := exists_lt_of_univ_lt_card_mul (μ n) (hpos n)
-      (A := fun i => {e i}) (s := Finset.range L)
+    obtain ⟨i, hi, hsmall⟩ := exists_lt_of_apply_lt_card_mul (μ n)
+      isSetRing_univ (fun S _ => hpos n S)
+      (A := fun i => {e i}) (s := Finset.range L) (fun _ _ => mem_univ _)
       (fun i _ j _ hij => Set.disjoint_singleton.2 (he.injective.ne hij))
+      (mem_univ univ) (fun _ _ => subset_univ _)
       (by rw [Finset.card_range]; exact (hC n).trans_lt hL')
     exact ⟨⟨i, Finset.mem_range.1 hi⟩, hsmall⟩
   choose g hg using hsmall
@@ -113,9 +115,11 @@ private theorem exists_subseq_range_apply_lt (c : ℕ) (a : ℕ → ℕ) (ha : S
     rw [this, h2, Nat.mod_eq_of_lt hr, Nat.mod_eq_of_lt hs] at h1
     exact hrs (by omega)
   have hK' : C < K * ε := by rwa [div_lt_iff₀ hε] at hK
-  obtain ⟨r, _, hrsmall⟩ := exists_lt_of_univ_lt_card_mul (μ c) (hpos c)
-    (A := P) (s := Finset.range K)
+  obtain ⟨r, _, hrsmall⟩ := exists_lt_of_apply_lt_card_mul (μ c)
+    isSetRing_univ (fun S _ => hpos c S)
+    (A := P) (s := Finset.range K) (fun _ _ => mem_univ _)
     (fun i hi j hj hij => hPdis i j (Finset.mem_range.1 hi) (Finset.mem_range.1 hj) hij)
+    (mem_univ univ) (fun _ _ => subset_univ _)
     (by rw [Finset.card_range]; exact (hC c).trans_lt hK')
   refine ⟨fun i => K * i + r, fun i j h => ?_, hrsmall⟩
   exact Nat.add_lt_add_right (Nat.mul_lt_mul_of_pos_left h hK0) r
@@ -195,12 +199,11 @@ theorem rosenthal_lemma (N₀ : ℕ → ℕ) (hN₀ : StrictMono N₀) {ε : ℝ
   -- later points lie in the set chosen at step `i`
   have hlater : ∀ i j, i < j → n j ∈ range (E (i + 1)).val := fun i j hij =>
     hsub' (i + 1) j hij (hnE j)
-  have hgt' : ∀ i j, i < j → n i < n j := by
+  have hmono : StrictMono n := by
     intro i j hij
     obtain ⟨k, hk⟩ := hlater i j hij
     rw [hE] at hk
     rw [← hk]; exact hgt i (E i) k
-  have hmono : StrictMono n := fun i j h => hgt' i j h
   refine ⟨n, hmono, fun x ⟨i, hi⟩ => by
     rw [← hi]; exact hsub' 0 i (Nat.zero_le _) (hnE i), fun i => ?_⟩
   -- earlier points: each is small

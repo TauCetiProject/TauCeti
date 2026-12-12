@@ -351,13 +351,15 @@ instance instNeg [AddCommGroup G] : Neg (AddContent G C) where
 end Operations
 
 /-- A nonnegative content has a small member in a sufficiently large disjoint family. -/
-theorem exists_lt_of_univ_lt_card_mul {α ι : Type*}
-    (m : AddContent ℝ (univ : Set (Set α))) (hm : ∀ A, 0 ≤ m A)
-    {A : ι → Set α} {s : Finset ι} (hdis : (s : Set ι).PairwiseDisjoint A)
-    {ε : ℝ} (h : m univ < s.card * ε) : ∃ i ∈ s, m (A i) < ε := by
-  have hadd := addContent_biUnion_eq (m := m) isSetRing_univ (fun _ _ => mem_univ _) hdis
-  have htotal := addContent_mono_of_nonneg (m := m) isSetRing_univ
-    (fun A _ => hm A) (mem_univ _) (mem_univ _) (subset_univ (⋃ i ∈ s, A i))
+theorem exists_lt_of_apply_lt_card_mul {α ι : Type*} {C : Set (Set α)}
+    (m : AddContent ℝ C) (hC : IsSetRing C) (hm : ∀ A ∈ C, 0 ≤ m A)
+    {A : ι → Set α} {s : Finset ι} (hA : ∀ i ∈ s, A i ∈ C)
+    (hdis : (s : Set ι).PairwiseDisjoint A)
+    {U : Set α} (hU : U ∈ C) (hsub : ∀ i ∈ s, A i ⊆ U)
+    {ε : ℝ} (h : m U < s.card * ε) : ∃ i ∈ s, m (A i) < ε := by
+  have hadd := addContent_biUnion_eq (m := m) hC hA hdis
+  have htotal := addContent_mono_of_nonneg (m := m) hC hm
+    (hC.biUnion_mem s hA) hU (iUnion₂_subset hsub)
   rw [hadd] at htotal
   exact Finset.exists_lt_of_sum_lt (by simpa using htotal.trans_lt h)
 

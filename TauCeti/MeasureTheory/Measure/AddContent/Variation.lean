@@ -90,39 +90,60 @@ theorem positiveVariation_nonneg (hB : ∀ S, lam S ≤ B) (A : Set α) :
   simpa using le_positiveVariation lam hB (empty_subset A)
 
 /-- Positive variation is monotone. -/
-theorem positiveVariation_mono (hB : ∀ S, lam S ≤ B) : Monotone (positiveVariation lam hB) :=
+theorem positiveVariation_monotone (hB : ∀ S, lam S ≤ B) : Monotone (positiveVariation lam hB) :=
   fun _ _ h => addContent_mono_of_nonneg isSetRing_univ
     (fun A _ => positiveVariation_nonneg lam hB A) (mem_univ _) (mem_univ _) h
+
+/-- An absolute bound also bounds each value of the content from above. -/
+theorem apply_le_of_abs_apply_le (hB : ∀ S, |lam S| ≤ B) (S : Set α) :
+    lam S ≤ B :=
+  (le_abs_self _).trans (hB S)
+
+private theorem neg_apply_le_of_abs_apply_le (hB : ∀ S, |lam S| ≤ B) (S : Set α) :
+    (-lam) S ≤ B := by
+  rw [neg_apply]
+  exact (neg_le_abs _).trans (hB S)
 
 /-- The negative variation of a bounded real content is the positive variation of its negation. -/
 noncomputable def negativeVariation (hB : ∀ S, |lam S| ≤ B) :
     AddContent ℝ (univ : Set (Set α)) :=
-  positiveVariation (-lam) (fun S => by
-    rw [neg_apply]
-    linarith only [(abs_le.1 (hB S)).1])
+  positiveVariation (-lam) (neg_apply_le_of_abs_apply_le lam hB)
+
+/-- The negative variation is the supremum of the negated values over subsets. -/
+theorem negativeVariation_apply (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
+    negativeVariation lam hB A = sSup ((-lam) '' {S | S ⊆ A}) :=
+  positiveVariation_apply _ _ _
+
+/-- An upper bound for the negated subset values bounds the negative variation. -/
+theorem negativeVariation_le (hB : ∀ S, |lam S| ≤ B) {A : Set α} {c : ℝ}
+    (h : ∀ S ⊆ A, -lam S ≤ c) : negativeVariation lam hB A ≤ c :=
+  positiveVariation_le _ _ fun S hS => by simpa only [neg_apply] using h S hS
 
 /-- The negative variation is nonnegative. -/
 theorem negativeVariation_nonneg (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
-    0 ≤ negativeVariation lam hB A := by
-  unfold negativeVariation
-  apply positiveVariation_nonneg
+    0 ≤ negativeVariation lam hB A :=
+  positiveVariation_nonneg _ _ A
 
 /-- The negative of a subset value is bounded by the negative variation. -/
 theorem neg_le_negativeVariation (hB : ∀ S, |lam S| ≤ B) {S A : Set α} (h : S ⊆ A) :
     -lam S ≤ negativeVariation lam hB A := by
-  unfold negativeVariation
-  rw [← neg_apply]
-  exact le_positiveVariation _ _ h
+  simpa only [negativeVariation, neg_apply] using le_positiveVariation (-lam)
+    (neg_apply_le_of_abs_apply_le lam hB) h
+
+/-- The negative variation is monotone. -/
+theorem negativeVariation_monotone (hB : ∀ S, |lam S| ≤ B) :
+    Monotone (negativeVariation lam hB) :=
+  positiveVariation_monotone _ _
 
 /-- Total variation is the sum of the positive and negative variations. -/
 noncomputable def totalVariation (hB : ∀ S, |lam S| ≤ B) :
     AddContent ℝ (univ : Set (Set α)) :=
-  positiveVariation lam (fun S => (le_abs_self _).trans (hB S)) + negativeVariation lam hB
+  positiveVariation lam (apply_le_of_abs_apply_le lam hB) + negativeVariation lam hB
 
 /-- Evaluate the total variation as a sum of the two variations at the given set. -/
 @[simp] theorem totalVariation_apply (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
     totalVariation lam hB A =
-      positiveVariation lam (fun S => (le_abs_self _).trans (hB S)) A +
+      positiveVariation lam (apply_le_of_abs_apply_le lam hB) A +
         negativeVariation lam hB A := by
   rw [totalVariation, add_apply]
 
@@ -135,18 +156,17 @@ theorem totalVariation_nonneg (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
 /-- A uniform absolute bound controls total variation by twice that bound. -/
 theorem totalVariation_le (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
     totalVariation lam hB A ≤ 2 * B := by
-  rw [totalVariation_apply, two_mul, negativeVariation]
-  exact add_le_add (positiveVariation_le _ _ fun S _ => (le_abs_self _).trans (hB S))
-    (positiveVariation_le _ _ fun S _ => by
-      rw [neg_apply]
-      linarith only [(abs_le.1 (hB S)).1])
+  rw [totalVariation_apply, two_mul]
+  exact add_le_add (positiveVariation_le _ _ fun S _ => apply_le_of_abs_apply_le lam hB S)
+    (negativeVariation_le _ _ fun S _ => by
+      simpa only [neg_apply] using neg_apply_le_of_abs_apply_le lam hB S)
 
 /-- The absolute value of a content is bounded by its total variation. -/
 theorem abs_le_totalVariation (hB : ∀ S, |lam S| ≤ B) (A : Set α) :
     |lam A| ≤ totalVariation lam hB A := by
   rw [abs_le, totalVariation_apply]
   have hn := (neg_le_negativeVariation lam hB (le_refl A)).trans
-    (le_add_of_nonneg_left (positiveVariation_nonneg lam (fun S => (le_abs_self _).trans (hB S)) A))
+    (le_add_of_nonneg_left (positiveVariation_nonneg lam (apply_le_of_abs_apply_le lam hB) A))
   exact ⟨by linarith only [hn], (le_positiveVariation lam _ (le_refl A)).trans
     (le_add_of_nonneg_right (negativeVariation_nonneg lam hB A))⟩
 
