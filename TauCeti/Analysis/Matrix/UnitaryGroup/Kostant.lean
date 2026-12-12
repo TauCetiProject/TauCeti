@@ -116,6 +116,20 @@ theorem coe_unitaryTorusLieMap_apply (θ : ι → ℝ) :
     (unitaryTorusLieMap ι θ : Matrix ι ι ℂ) = diagonal fun k => I * θ k :=
   (rfl)
 
+/-- The constant `i diag(s, …, s)` is the scalar matrix `i s · 1`. -/
+theorem coe_unitaryTorusLieMap_const (s : ℝ) :
+    (unitaryTorusLieMap ι (fun _ => s) : Matrix ι ι ℂ) = ((s : ℂ) * I) • 1 := by
+  rw [coe_unitaryTorusLieMap_apply, smul_one_eq_diagonal, mul_comm]
+
+/-- The skew-Hermitian matrix `i diag(θ)` acts on `y ∈ ℂⁿ` by `y ↦ (i θₖ yₖ)ₖ`. -/
+theorem toEuclideanCLM_unitaryTorusLieMap (θ : ι → ℝ) (y : EuclideanSpace ℂ ι) :
+    toEuclideanCLM (𝕜 := ℂ) (unitaryTorusLieMap ι θ : Matrix ι ι ℂ) y =
+      WithLp.toLp 2 fun k => (θ k : ℂ) * I * y k := by
+  ext k
+  rw [toEuclideanCLM_apply_apply, coe_unitaryTorusLieMap_apply,
+    Finset.sum_eq_single k (fun l _ hl => by simp [diagonal_apply_ne _ hl.symm]) (by simp)]
+  simp [mul_comm I]
+
 /-- **The Lie algebra of the diagonal torus is the diagonal part of `𝔲(n)`**: an element of `𝔲(n)`
 is of the form `i diag(θ)` exactly when it is a diagonal matrix. -/
 theorem mem_range_unitaryTorusLieMap_iff {X : unitaryLieAlgebra ι} :
@@ -132,6 +146,28 @@ theorem mem_range_unitaryTorusLieMap_iff {X : unitaryLieAlgebra ι} :
 theorem lie_unitaryTorusLieMap_unitaryTorusLieMap (θ φ : ι → ℝ) :
     ⁅unitaryTorusLieMap ι θ, unitaryTorusLieMap ι φ⁆ = 0 :=
   Subtype.ext (by simp [Ring.lie_def, diagonal_mul_diagonal, mul_comm, mul_left_comm])
+
+/-- The angular coordinates `θ` of `i diag(θ)` are determined by the matrix. -/
+theorem unitaryTorusLieMap_injective : Function.Injective (unitaryTorusLieMap ι) :=
+  fun θ φ h ↦ funext fun k ↦ by
+    simpa [coe_unitaryTorusLieMap_apply] using
+      congrArg (fun X : unitaryLieAlgebra ι ↦ ((X : Matrix ι ι ℂ) k k).im) h
+
+/-- **Permutation matrices permute the diagonal of the torus Lie algebra**: for the matrix
+`permutationUnitary σ` of `σ⁻¹`, conjugation sends `i diag(s)` to `i diag(s ∘ σ⁻¹)`. -/
+@[simp]
+theorem unitaryAdjointRepresentation_permutationUnitary_unitaryTorusLieMap (σ : Equiv.Perm ι)
+    (s : ι → ℝ) :
+    unitaryAdjointRepresentation ι (permutationUnitary σ) (unitaryTorusLieMap ι s) =
+      unitaryTorusLieMap ι (s ∘ ⇑σ⁻¹) := by
+  refine Subtype.ext ?_
+  ext k l
+  rw [coe_unitaryAdjointRepresentation_apply]
+  simp only [Matrix.mul_apply, Matrix.star_apply, coe_permutationUnitary_apply,
+    coe_unitaryTorusLieMap_apply, Matrix.diagonal_apply]
+  by_cases hkl : k = l
+  · simp [hkl, apply_ite star]
+  · simp [hkl, Ne.symm hkl, apply_ite star]
 
 /-! ### Restriction of covectors to the torus -/
 
@@ -234,6 +270,16 @@ theorem mem_range_unitaryTorusDualInclusion_iff {ν : Dual ℝ (unitaryLieAlgebr
     congr 1
     -- The diagonal entries of a Hermitian matrix are real.
     exact Subtype.ext <| (congrArg diagonal (funext hH.coe_re_apply_self)).trans hdiag.diagonal_diag
+
+/-- **The covector `⟨1, ·⟩` is coadjoint invariant**: `⟨diag(1, …, 1), X⟩ = -i tr X` is fixed by
+the coadjoint action of every unitary matrix, since `U 1 Uᴴ = 1`. -/
+@[simp]
+theorem unitaryCoadjointRepresentation_unitaryTorusDualInclusion_one (U : unitaryGroup ι ℂ) :
+    unitaryCoadjointRepresentation ι U (unitaryTorusDualInclusion ι 1) =
+      unitaryTorusDualInclusion ι 1 := by
+  rw [unitaryTorusDualInclusion_apply, unitaryCoadjointRepresentation_unitaryTracePairing]
+  congr 1
+  exact Subtype.ext (by simp)
 
 /-- **The torus moment map on a coadjoint orbit through `𝔱*`**: the restriction to the torus of
 `Ad*_U ⟨diag(s), ·⟩` is the tuple of averages `∑ᵢ |Uₖᵢ|² sᵢ` of `s`, with the doubly stochastic

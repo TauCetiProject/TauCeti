@@ -54,6 +54,27 @@ private theorem coindEval_eq_of_mul_eq (x : G) (v : V)
   have heval := congrArg (fun z : V ↦ χ b • ρ h z) (hv _ _ hstab)
   simpa only [map_mul χ, map_smul, ← mul_smul, hχ, hρ] using heval
 
+/-- Choose an extension of compatible class values. It obeys the evaluation formula for
+any double-coset factorization, not just the chosen one. -/
+private theorem exists_coindEval_extension (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q)
+    {v : DoubleCoset.Quotient (φ.range : Set G) K → V}
+    (hv : ∀ q (h : H) (k : K), φ h * c q = c q * k → ρ h (v q) = χ k • v q) :
+    ∃ f : G → V, ∀ q (h : H) (k : K), f (φ h * c q * k) = ρ h (χ k • v q) := by
+  -- Mathlib's double-coset equality gives the factors; choose a preimage of the left one.
+  have hfac (g : G) : ∃ p : H × K, g = φ p.1 * c (DoubleCoset.mk φ.range K g) * p.2 := by
+    obtain ⟨a, ha, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K g))
+    obtain ⟨h, rfl⟩ := MonoidHom.mem_range.mp ha
+    exact ⟨(h, ⟨k, hk⟩), hg⟩
+  refine ⟨fun g ↦ ρ (hfac g).choose.1 (χ (hfac g).choose.2 • v (DoubleCoset.mk φ.range K g)),
+    fun q h k ↦ ?_⟩
+  generalize hg : φ h * c q * k = g
+  have hq : DoubleCoset.mk φ.range K g = q :=
+    (DoubleCoset.eq.mpr ⟨φ h, MonoidHom.mem_range.mpr ⟨h, rfl⟩, k, k.property, hg.symm⟩).symm.trans
+      (hc q)
+  have hp : g = φ (hfac g).choose.1 * c q * (hfac g).choose.2 :=
+    hq ▸ (hfac g).choose_spec
+  simpa only [hq] using coindEval_eq_of_mul_eq ρ φ χ (c q) (v q) (hv q) (hp.symm.trans hg.symm)
+
 /-- Values at the representatives extend to a coinduced function of character level if and
 only if they obey the left and right covariance laws on each class stabilizer. -/
 theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q)
@@ -67,40 +88,31 @@ theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range 
     rw [← mem_coindV.mp f.val.property h (c q), he,
       mem_weightSpace_coind_comp_subtype_iff.mp f.property]
   · intro hv
-    have hfac (g : G) : ∃ p : H × K, g = φ p.1 * c (DoubleCoset.mk φ.range K g) * p.2 := by
-      obtain ⟨a, ha, k, hk, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K g))
-      obtain ⟨h, rfl⟩ := MonoidHom.mem_range.mp ha
-      exact ⟨(h, ⟨k, hk⟩), hg⟩
-    classical
-    let f (g : G) : V := ρ (hfac g).choose.1 (χ (hfac g).choose.2 • v (DoubleCoset.mk φ.range K g))
-    have heval {g : G} {q : DoubleCoset.Quotient (φ.range : Set G) K}
-        (h : H) (k : K) (hg : g = φ h * c q * k) : f g = ρ h (χ k • v q) := by
-      have hq : DoubleCoset.mk φ.range K g = q :=
-        (DoubleCoset.eq.mpr ⟨φ h, MonoidHom.mem_range.mpr ⟨h, rfl⟩, k, k.property, hg⟩).symm.trans
-          (hc q)
-      have hp : g = φ (hfac g).choose.1 * c q * (hfac g).choose.2 :=
-        hq ▸ (hfac g).choose_spec
-      simpa only [f, hq] using coindEval_eq_of_mul_eq ρ φ χ (c q) (v q) (hv q) (hp.symm.trans hg)
+    obtain ⟨f, heval⟩ := exists_coindEval_extension ρ φ χ c hc hv
+    -- Keep the factorization witnesses in `G` until the left factor is lifted to `H`.
+    have hfac (g : G) := DoubleCoset.eq.mp (hc (DoubleCoset.mk φ.range K g))
     let F : coindV φ ρ := ⟨f, by
       rw [mem_coindV]
       intro h g
-      obtain ⟨⟨a, k⟩, hg⟩ := hfac g
-      have hprod : φ h * g = φ (h * a) * c (DoubleCoset.mk φ.range K g) * k := by
-        simpa only [map_mul, mul_assoc] using congrArg (φ h * ·) hg
-      rw [heval a k hg, heval (h * a) k hprod, map_mul, mul_apply_eq_comp]⟩
+      obtain ⟨a, ha, k, hk, hg⟩ := hfac g
+      obtain ⟨a, rfl⟩ := MonoidHom.mem_range.mp ha
+      have hl := heval (DoubleCoset.mk φ.range K g) (h * a) ⟨k, hk⟩
+      rw [hg, heval _ a ⟨k, hk⟩]
+      simpa only [map_mul, mul_assoc, mul_apply_eq_comp] using hl⟩
     have hF : F ∈ weightSpace ((coind φ ρ).comp K.subtype) χ := by
       rw [mem_weightSpace_coind_comp_subtype_iff]
       intro k g
-      obtain ⟨⟨a, l⟩, hg⟩ := hfac g
+      obtain ⟨a, ha, l, hl, hg⟩ := hfac g
+      obtain ⟨a, rfl⟩ := MonoidHom.mem_range.mp ha
+      have hr := heval (DoubleCoset.mk φ.range K g) a (⟨l, hl⟩ * k)
       simp only [F]
-      have hprod : g * k = φ a * c (DoubleCoset.mk φ.range K g) * (l * k : K) := by
-        simpa only [Subgroup.coe_mul, mul_assoc] using congrArg (· * (k : G)) hg
-      rw [heval a l hg, heval a (l * k) hprod, map_mul, mul_comm, mul_smul, map_smul]
+      rw [hg, heval _ a ⟨l, hl⟩]
+      simpa only [Subgroup.coe_mul, ← mul_assoc, map_mul, mul_comm (χ ⟨l, hl⟩) (χ k),
+        mul_smul, map_smul] using hr
     refine ⟨⟨F, hF⟩, funext fun q ↦ ?_⟩
     rw [weightSpaceCoindEval_apply]
-    have hcq : c q = φ (1 : H) * c q * ((1 : K) : G) := by
-      rw [map_one, one_mul, Subgroup.coe_one, mul_one]
-    simpa only [map_one, one_apply_eq_self, one_smul] using heval 1 1 hcq
+    simpa only [map_one, one_mul, Subgroup.coe_one, mul_one, one_apply_eq_self, one_smul] using
+      heval q 1 1
 
 /-- If the inducing homomorphism is injective and the class stabilizers are trivial, then every
 assignment of values to the double coset representatives extends to a coinduced character-level

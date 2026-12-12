@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
+
 /-!
 # The Teichmüller splitting and units of Witt vectors
 
@@ -16,7 +18,9 @@ has Witt coordinates `a, x₀, x₁, …`, and every Witt vector is `[x₀] + V 
 (`WittVector.eq_teichmuller_add_verschiebung_shift`). Expanding a product of two such sums with
 the projection formula gives the first Witt coordinate of a product,
 `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁ + p x₁ y₁` (`WittVector.mul_coeff_one`), which in characteristic `p`
-is `x₀ ^ p y₁ + y₀ ^ p x₁` (`WittVector.mul_coeff_one_charP`).
+is `x₀ ^ p y₁ + y₀ ^ p x₁` (`WittVector.mul_coeff_one_charP`); hence
+`(x ^ (n + 1))₁ = (n + 1) x₀ ^ (p n) x₁` (`WittVector.pow_succ_coeff_one_charP`) and `(x ^ p)₁ = 0`
+(`WittVector.pow_p_coeff_one_charP`).
 
 Over a ring of characteristic `p`, `x` is a unit exactly when its zeroth Witt coordinate `x₀` is a
 unit of `R` (`WittVector.isUnit_iff_isUnit_coeff_zero`); the inverse is Mathlib's
@@ -39,16 +43,22 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   `WittVector.teichmuller_add_verschiebung_coeff_succ`: the Witt coordinates of `[a] + V x`.
 * `WittVector.eq_teichmuller_add_verschiebung_shift`: every Witt vector `x` is
   `[x₀] + V (x.shift 1)`.
+* `WittVector.add_verschiebung_coeff_one`: the first Witt coordinate of `y + V z` is `y₁ + z₀`.
 * `WittVector.sub_coeff_zero`: the zeroth Witt coordinate of `x - y` is `x₀ - y₀`.
+* `WittVector.iterate_verschiebung_coeff_self`: the `n`-th Witt coordinate of `Vⁿ x` is `x₀`.
 * `WittVector.ghostComponent_one`: the first ghost component is `x₀ ^ p + p * x₁`.
 * `WittVector.coeff_frobenius_zero`, `WittVector.mul_coeff_one`: the zeroth Witt coordinate of
   `F x` and the first Witt coordinate of `x y`.
 * `WittVector.mul_coeff_one_charP`: in characteristic `p`, `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`.
+* `WittVector.pow_succ_coeff_one_charP`, `WittVector.pow_p_coeff_one_charP`: in characteristic `p`,
+  `(x ^ (n + 1))₁ = (n + 1) x₀ ^ (p n) x₁` and `(x ^ p)₁ = 0`.
 * `WittVector.teichmuller_add_p_mul_coeff_zero`, `WittVector.teichmuller_add_p_mul_coeff_succ`:
   the Witt coordinates of `[a] + p u` in characteristic `p`.
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
   iff `p ∤ n`.
+* `WittVector.isUnit_teichmuller_sub`: in characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff
+  `a - b` is a unit of `R`.
 * `RingHom.injective_comp_teichmuller`: for a field `k` of characteristic `p`, `x ↦ φ [x]` is
   injective for every ring homomorphism `φ` from `𝕎 k` to a nontrivial ring.
 * `WittVector.p_mem_jacobson`: in characteristic `p`, `p` lies in the Jacobson radical of `𝕎 R`.
@@ -56,12 +66,24 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
   of `𝕎 R` iff `R` is reduced.
 * `WittVector.associated_p_pow_iff`: over a perfect ring, `x` is `p ^ n` times a unit iff
   `x₀ = ⋯ = x_{n-1} = 0` and `xₙ` is a unit.
+* `RingHom.injective_of_not_isNilpotent_natCast`: for a perfect field `k` of characteristic `p`,
+  any ring homomorphism `φ : 𝕎 k →+* K` is injective when `(p : K)` is not nilpotent.
 * `WittVector.prime_p_iff_isDomain`: over a perfect ring, `p` is a prime element of `𝕎 R` iff `R`
   is a domain.
 
 ## References
 
 * B. Bhatt, *Lecture notes for a class on perfectoid spaces*, Example 6.1.6.
+
+## Provenance
+
+* `RingHom.injective_of_not_isNilpotent_natCast` is adapted and generalized from
+  `New.Lift.wittToQpBar_injective` in `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean` of
+  `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `WittVector.isUnit_teichmuller_sub` is adapted and generalized from
+  `New.Lift.isUnit_teichmuller_sub` in `grh/src/Lib/PadicHodge/Kisin/KummerChartExistence.lean`
+  of the same `grh-lean` commit.
 -/
 
 public section
@@ -75,6 +97,12 @@ local notation "𝕎" => WittVector p
 /-- The zeroth Witt coordinate of `x - y` is `x₀ - y₀`. -/
 theorem sub_coeff_zero (x y : 𝕎 R) : (x - y).coeff 0 = x.coeff 0 - y.coeff 0 :=
   map_sub (constantCoeff (p := p) (R := R)) x y
+
+/-- The `n`-th Witt coordinate of `Vⁿ x` is the zeroth Witt coordinate of `x`. -/
+@[simp]
+theorem iterate_verschiebung_coeff_self (x : 𝕎 R) (n : ℕ) :
+    (verschiebung^[n] x).coeff n = x.coeff 0 := by
+  simpa using iterate_verschiebung_coeff x n 0
 
 /-- The zeroth Witt coordinate of `[a] + V x` is `a`. -/
 @[simp]
@@ -100,6 +128,12 @@ theorem eq_teichmuller_add_verschiebung_shift (x : 𝕎 R) :
   ext (_ | n)
   · rw [teichmuller_add_verschiebung_coeff_zero]
   · rw [teichmuller_add_verschiebung_coeff_succ, shift_coeff, add_comm]
+
+/-- The first Witt coordinate of `y + V z` is `y₁ + z₀`. -/
+theorem add_verschiebung_coeff_one (y z : 𝕎 R) :
+    (y + verschiebung z).coeff 1 = y.coeff 1 + z.coeff 0 := by
+  conv_lhs => rw [eq_teichmuller_add_verschiebung_shift y]
+  rw [add_assoc, ← map_add, teichmuller_add_verschiebung_coeff_succ, add_coeff_zero, shift_coeff]
 
 /-- The first ghost component of a Witt vector is `x₀ ^ p + p * x₁`. -/
 theorem ghostComponent_one (x : 𝕎 R) :
@@ -156,6 +190,23 @@ theorem mul_coeff_one_charP (x y : 𝕎 R) :
     (x * y).coeff 1 = x.coeff 0 ^ p * y.coeff 1 + y.coeff 0 ^ p * x.coeff 1 := by
   simp [mul_coeff_one]
 
+/-- In characteristic `p`, the first Witt coordinate of `x ^ (n + 1)` is
+`(n + 1) x₀ ^ (p n) x₁`. -/
+theorem pow_succ_coeff_one_charP (x : 𝕎 R) (n : ℕ) :
+    (x ^ (n + 1)).coeff 1 = (n + 1 : ℕ) * x.coeff 0 ^ (p * n) * x.coeff 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_coeff_one_charP, ih, ← constantCoeff_apply, map_pow, constantCoeff_apply]
+    push_cast
+    ring
+
+/-- In characteristic `p`, the first Witt coordinate of `x ^ p` vanishes. -/
+@[simp]
+theorem pow_p_coeff_one_charP (x : 𝕎 R) : (x ^ p).coeff 1 = 0 := by
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one.mpr hp.out.pos
+  simpa [← hn] using pow_succ_coeff_one_charP x n
+
 /-- **Units of Witt vectors in characteristic `p`.** Over a ring `R` of characteristic `p`, a
 Witt vector is a unit exactly when its zeroth Witt coordinate is a unit of `R`. -/
 theorem isUnit_iff_isUnit_coeff_zero {x : 𝕎 R} : IsUnit x ↔ IsUnit (x.coeff 0) :=
@@ -168,6 +219,11 @@ theorem isUnit_natCast_iff {n : ℕ} : IsUnit (n : 𝕎 R) ↔ ¬p ∣ n := by
   rw [isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply, map_natCast,
     CharP.isUnit_natCast_iff hp.out]
 
+/-- Over a ring of characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff `a - b` is a unit. -/
+theorem isUnit_teichmuller_sub {a b : R} :
+    IsUnit (teichmuller p a - teichmuller p b) ↔ IsUnit (a - b) := by
+  rw [isUnit_iff_isUnit_coeff_zero, sub_coeff_zero, teichmuller_coeff_zero, teichmuller_coeff_zero]
+
 /-- **Teichmüller representatives stay distinct under every ring homomorphism** from the Witt
 vectors of a field of characteristic `p` to a nontrivial ring: for `x ≠ y` the difference
 `[x] - [y]` has zeroth Witt coordinate `x - y ≠ 0`, so it is a unit. -/
@@ -175,7 +231,7 @@ theorem _root_.RingHom.injective_comp_teichmuller {k K : Type*} [Field k] [CharP
     [Nontrivial K] (φ : 𝕎 k →+* K) : Function.Injective (φ ∘ teichmuller p) := fun x y h ↦ by
   by_contra hxy
   have hu : IsUnit (teichmuller p x - teichmuller p y) :=
-    isUnit_iff_isUnit_coeff_zero.mpr (by simpa [sub_coeff_zero, sub_eq_zero] using hxy)
+    isUnit_teichmuller_sub.mpr (sub_ne_zero.mpr hxy).isUnit
   -- `h` is this equation, stated with `Function.comp`
   have h' : φ (teichmuller p x) = φ (teichmuller p y) := h
   simpa [sub_eq_zero.mpr h'] using hu.map φ
@@ -230,6 +286,14 @@ theorem associated_p_pow_iff [PerfectRing R p] {x : 𝕎 R} {n : ℕ} :
     rw [hcoeff, isUnit_pow_iff (pow_ne_zero _ hp.out.ne_zero), ← isUnit_iff_isUnit_coeff_zero]
       at hn
     exact associated_mul_unit_right ((p : 𝕎 R) ^ n) y hn
+
+/-- Over a perfect field `k` of characteristic `p`, any ring homomorphism `φ : 𝕎 k →+* K` into a
+semiring where `(p : K)` is not nilpotent is injective. -/
+theorem _root_.RingHom.injective_of_not_isNilpotent_natCast {k K : Type*} [Field k] [CharP k p]
+    [PerfectRing k p] [Semiring K] (φ : 𝕎 k →+* K) (hp : ¬IsNilpotent (p : K)) :
+    Function.Injective φ :=
+  TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map φ
+    (WittVector.irreducible p) (by simpa [map_natCast] using hp)
 
 /-- Over a perfect ring of characteristic `p`, `p` is a prime element of `𝕎 R` exactly when `R` is
 a domain: the quotient `𝕎 R ⧸ (p)` is `R` (`WittVector.quotientPEquiv`). -/

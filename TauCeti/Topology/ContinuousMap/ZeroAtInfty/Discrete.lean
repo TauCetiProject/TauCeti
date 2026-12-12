@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Module.LinearMap.FiniteRank
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+public import TauCeti.Topology.ContinuousMap.Bounded.FiniteSupport
 
 /-!
 # The model space `C₀(I, E)` on a discrete index
@@ -54,7 +55,13 @@ This file develops the coordinate structure of `C₀(I, E)`:
   `f = ∑ i, f i • single i 1` (`ZeroAtInftyContinuousMap.hasSum_smul_single_one`);
 * `ZeroAtInftyContinuousMap.dense_setOf_finite_support` and
   `ZeroAtInftyContinuousMap.dense_span_single_one`: finitely supported families are dense, and
-  the coordinate vectors `single i 1` span a dense submodule of `C₀(I, R)`;
+  the coordinate vectors `single i 1` span a dense submodule of `C₀(I, R)`; the span of those
+  with `i` in a finite set `S` consists of the families vanishing off `S`
+  (`ZeroAtInftyContinuousMap.mem_span_image_single_one_iff`);
+* `ZeroAtInftyContinuousMap.closure_setOf_hasFiniteSupport_eq_range_toBCF`:
+  the uniform closure of finitely supported bounded continuous functions is the image of
+  `C₀(I, E)` under `ZeroAtInftyContinuousMap.toBCF`; for sequences this identifies
+  `c₀` inside `ℓ∞`;
 * `ZeroAtInftyContinuousMap.linearIndependent_single_one`: the coordinate vectors `single i 1`
   are linearly independent, so over a ring with the strong rank condition a finitely generated
   submodule contains only finitely many of them
@@ -486,6 +493,21 @@ theorem dense_setOf_finite_support : Dense {f : C₀(I, β) | (Function.support 
 
 end Normed
 
+open scoped BoundedContinuousFunction
+
+open Set in
+/-- On a discrete source, the uniform closure of the finitely supported bounded continuous
+functions is the image of the functions vanishing at infinity under `toBCF`. -/
+theorem closure_setOf_hasFiniteSupport_eq_range_toBCF [PseudoMetricSpace β] [Zero β] :
+    closure {g : I →ᵇ β | Function.HasFiniteSupport g} =
+      range (toBCF : C₀(I, β) → I →ᵇ β) := by
+  ext f
+  rw [f.mem_closure_setOf_hasFiniteSupport_iff_tendsto_cofinite]
+  refine ⟨fun hf ↦ ⟨mkOfDiscrete f hf, BoundedContinuousFunction.ext fun _ ↦ by
+    simp only [toBCF_apply, coe_mkOfDiscrete]⟩, ?_⟩
+  rintro ⟨g, rfl⟩
+  exact g.tendsto_cofinite
+
 /-- On an infinite index type, the coordinate vectors `single i b` with a fixed nonzero value `b`
 do not tend to zero in norm along the cofinite filter. In particular the unit coordinate vectors
 of `c₀` are not norm null. -/
@@ -534,6 +556,28 @@ theorem dense_span_single_one :
     Dense (Submodule.span R (Set.range fun i : I ↦ single i (1 : R)) : Set C₀(I, R)) :=
   fun f ↦ mem_closure_of_tendsto (hasSum_smul_single_one f) <| Eventually.of_forall fun _ ↦
     Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+
+/-- For a finite set `S` of indices, the span of the unit vectors `single i 1` with `i ∈ S`
+consists of the elements of `C₀(I, R)` vanishing off `S`. -/
+theorem mem_span_image_single_one_iff {S : Set I} (hS : S.Finite) {f : C₀(I, R)} :
+    f ∈ Submodule.span R ((fun i ↦ single i (1 : R)) '' S) ↔ ∀ i ∉ S, f i = 0 := by
+  refine ⟨fun hf i hi ↦ ?_, fun hf ↦ ?_⟩
+  · induction hf using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨j, hj, rfl⟩ := hx
+      exact single_eq_of_ne (ne_of_mem_of_not_mem hj hi).symm 1
+    | zero => rfl
+    | add x y _ _ hx hy => simp [hx, hy]
+    | smul c x _ hx => simp [hx]
+  · have hsum : f = ∑ i ∈ hS.toFinset, f i • single i (1 : R) := by
+      ext j
+      simp only [smul_single_one, sum_single_apply, Set.Finite.mem_toFinset]
+      split_ifs with hj
+      · rfl
+      · exact hf j (by simpa using hj)
+    rw [hsum]
+    exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _
+      (Submodule.subset_span ⟨i, hS.mem_toFinset.1 hi, rfl⟩)
 
 /-- The unit vectors `single i 1` of `C₀(I, R)` are linearly independent. -/
 theorem linearIndependent_single_one : LinearIndependent R fun i : I ↦ single i (1 : R) := by

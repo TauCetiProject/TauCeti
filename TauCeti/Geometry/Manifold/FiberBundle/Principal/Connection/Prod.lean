@@ -55,6 +55,8 @@ the product of the Levi-Civita connection and a unitary connection lifts to it
   `(A (d pr₁ v), A' (d pr₂ v))`.
 * `TauCeti.PrincipalBundle.FiberProd.eq_prodForm_iff`: it is the only one-form on the fibre
   product whose components are `pr₁^* A` and `pr₂^* A'`.
+* `TauCeti.PrincipalBundle.FiberProd.prodForm_add_left`,
+  `TauCeti.PrincipalBundle.FiberProd.prodForm_add_right`: it is additive in each factor.
 * `TauCeti.PrincipalBundle.IsConnectionForm.prodForm`: it is a connection form when `A` and `A'`
   are.
 * `TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_gaugeCurvature_prodForm`,
@@ -142,6 +144,22 @@ theorem mapCoeff_snd_prodForm :
   SmoothBundleForm.ext_eval₁ fun z v ↦ by
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, prodForm_apply,
       ContinuousLinearMap.coe_snd']
+
+/-- Adding a one-form `C` to the first factor adds its pullback `pr₁^* C`, placed in the first
+coordinate, to the product of one-forms. -/
+theorem prodForm_add_left (C : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
+    prodForm (A + C) A' = prodForm A A' +
+      SmoothForm.mapCoeff (ContinuousLinearMap.inl ℝ EG EH)
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst C) := by
+  rw [prodForm, prodForm, map_add, map_add, add_right_comm]
+
+/-- Adding a one-form `C` to the second factor adds its pullback `pr₂^* C`, placed in the second
+coordinate, to the product of one-forms. -/
+theorem prodForm_add_right (C : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1) :
+    prodForm A (A' + C) = prodForm A A' +
+      SmoothForm.mapCoeff (ContinuousLinearMap.inr ℝ EG EH)
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd C) := by
+  rw [prodForm, prodForm, map_add, map_add, add_assoc]
 
 /-- **The product of one-forms is determined by its components.** A `𝔤 × 𝔥`-valued one-form on
 the fibre product is the product of `A` and `A'` exactly when its two components are the pullbacks

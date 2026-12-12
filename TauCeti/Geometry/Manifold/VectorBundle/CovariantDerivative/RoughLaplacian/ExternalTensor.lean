@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.DifferentialOperator
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -26,7 +27,9 @@ for smooth sections `s` of `V` and `t` of `W`
 (`CovariantDerivative.roughLaplacian_externalTensor_tmul`). That is,
 `∇*∇_{V ⊠ W} = ∇*∇_V ⊗ 1 + 1 ⊗ ∇*∇_W` on the sections `s ⊗ t`. In particular a product of
 eigensections with eigenvalues `λ` and `μ` is an eigensection with eigenvalue `λ + μ`
-(`CovariantDerivative.roughLaplacian_externalTensor_tmul_of_eq_smul`).
+(`CovariantDerivative.roughLaplacian_externalTensor_tmul_of_eq_smul`), and for smooth sections
+`s ⊗ t` is a smooth eigensection
+(`CovariantDerivative.smoothRoughLaplacian_externalTensor_of_eq_smul`).
 
 The second covariant derivative of `s ⊗ t` on tangent vectors of one factor is the second
 covariant derivative of that factor tensored with the other section
@@ -226,5 +229,59 @@ theorem roughLaplacian_externalTensor_tmul_of_eq_smul (hs : CMDiff ∞ (T% s))
       (lam + mu) • (s p.1 ⊗ₜ[ℝ] t p.2 : ExternalTensor ℝ V W p) := by
   rw [roughLaplacian_externalTensor_tmul cov₁ cov₂ hs ht p, hs', ht', add_smul,
     ExternalTensor.smul_tmul', ExternalTensor.tmul_smul]
+
+end CovariantDerivative
+
+/-! ### Smooth eigensections -/
+
+namespace CovariantDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : N → Type*} [TopologicalSpace (TotalSpace G W)]
+  [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)]
+  [∀ y, TopologicalSpace (W y)] [∀ y, IsTopologicalAddGroup (W y)]
+  [∀ y, ContinuousSMul ℝ (W y)]
+  [FiberBundle G W] [VectorBundle ℝ G W]
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [FiniteDimensional ℝ E'] [IsManifold J ∞ N] [T2Space N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContMDiffRiemannianBundle J ∞ E' (fun y : N ↦ TangentSpace J y)]
+  [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ G W J]
+  (cov₁ : CovariantDerivative I F V) (cov₂ : CovariantDerivative J G W)
+  [ContMDiffCovariantDerivative cov₁ ∞] [ContMDiffCovariantDerivative cov₂ ∞]
+
+/-- **Products of smooth eigensections are smooth eigensections**: if `∇*∇ s = λ s` and
+`∇*∇ t = μ t` for smooth sections `s` of `V` and `t` of `W`, then `∇*∇ (s ⊗ t) = (λ + μ) (s ⊗ t)`
+for the external tensor product connection on `V ⊠ W` and the Levi-Civita connection of the
+product metric. -/
+theorem smoothRoughLaplacian_externalTensor_of_eq_smul {s : Cₛ^∞⟮I; F, V⟯}
+    {t : Cₛ^∞⟮J; G, W⟯} {lam mu : ℝ}
+    (hs : cov₁.smoothRoughLaplacian (leviCivitaConnection I M) s = lam • s)
+    (ht : cov₂.smoothRoughLaplacian (leviCivitaConnection J N) t = mu • t) :
+    (cov₁.externalTensor cov₂).smoothRoughLaplacian (leviCivitaConnection (I.prod J) (M × N))
+        (s.externalTensor t) = (lam + mu) • s.externalTensor t :=
+  ContMDiffSection.ext fun p ↦ by
+    have hs' := congr($hs p.1)
+    have ht' := congr($ht p.2)
+    simp only [smoothRoughLaplacian_apply, ContMDiffSection.coe_smul, Pi.smul_apply] at hs' ht'
+    have hst : ⇑(s.externalTensor t) = fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q) :=
+      funext (ContMDiffSection.externalTensor_apply s t)
+    simpa [hst] using roughLaplacian_externalTensor_tmul_of_eq_smul cov₁ cov₂ s.contMDiff
+      t.contMDiff hs' ht'
 
 end CovariantDerivative

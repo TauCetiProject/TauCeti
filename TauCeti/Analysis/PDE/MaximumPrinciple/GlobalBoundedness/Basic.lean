@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.MaximumPrinciple.Weak
 public import TauCeti.Analysis.Sobolev.FiniteMeasure
 public import TauCeti.Analysis.SpecificLimits.Stampacchia
 public import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.OpenPos

@@ -79,11 +79,16 @@ identity and Duhamel's formula.
   integral `t ↦ ∫_{s < t} D⁻¹ sin((t - s)D) G(s) ds`
   (`TauCeti.aestronglyMeasurable_setIntegral_Iio_waveSinPropagator_sub`), and, for fixed `t`, the
   integrand `τ ↦ D⁻¹ sin((t - τ)D) G(τ)` is integrable between `t₀` and `t` whenever `G` is
-  (`IntervalIntegrable.waveSinPropagator_sub_apply`).
+  (`IntervalIntegrable.waveSinPropagator_sub_apply`). For continuous `G` the retarded integrands
+  `(t, s) ↦ cos((t - s)D) G(s)` and `(t, s) ↦ D⁻¹ sin((t - s)D) G(s)` are jointly continuous
+  (`TauCeti.continuous_waveCosPropagator_sub_prod`,
+  `TauCeti.continuous_waveSinPropagator_sub_prod`).
 * `TauCeti.norm_waveSinPropagator_sub_apply_le`: `‖D⁻¹ sin((t - s)D) g‖ ≤ |t| ‖g‖ +
   ‖D⁻¹ sin(sD) g‖`, so the retarded integrand `s ↦ D⁻¹ sin((t - s)D) G(s)` is integrable on the
   whole line whenever `G` and `s ↦ D⁻¹ sin(sD) G(s)` are
-  (`TauCeti.integrable_waveSinPropagator_sub_apply`): the retarded integral exists.
+  (`TauCeti.integrable_waveSinPropagator_sub_apply`): the retarded integral exists. In particular
+  it exists for `G` integrable on `[0, T]` and restricted to `[0, T]`
+  (`TauCeti.integrable_waveSinPropagator_sub_apply_indicator_Icc`).
 * `TauCeti.hasDerivAt_waveSinPropagator_apply`, `TauCeti.hasDerivAt_waveCosPropagator_apply`:
   the time derivatives.
 
@@ -214,6 +219,29 @@ theorem continuous_waveCosSymbol (t : ℝ) : Continuous (waveCosSymbol (E := E) 
 theorem continuous_waveSinSymbol (t : ℝ) : Continuous (waveSinSymbol (E := E) t) :=
   continuous_const.mul (Complex.continuous_ofReal.comp
     (Real.continuous_sinc.comp (continuous_const.mul sqrtNegLaplacianSymbol.continuous)))
+
+/-- The symbol of `cos(tD)` is jointly continuous in time and frequency. -/
+theorem continuous_waveCosSymbol_uncurry :
+    Continuous (Function.uncurry (waveCosSymbol (E := E))) := by
+  have h : Function.uncurry (waveCosSymbol (E := E)) = fun p : ℝ × E ↦
+      (Real.cos (p.1 * sqrtNegLaplacianSymbol p.2) : ℂ) := by
+    funext ⟨t, ξ⟩
+    rw [Function.uncurry_apply_pair, waveCosSymbol_apply]
+  rw [h]
+  exact Complex.continuous_ofReal.comp (Real.continuous_cos.comp (continuous_fst.mul
+    (sqrtNegLaplacianSymbol.continuous.comp continuous_snd)))
+
+/-- The symbol of `D⁻¹ sin(tD)` is jointly continuous in time and frequency. -/
+theorem continuous_waveSinSymbol_uncurry :
+    Continuous (Function.uncurry (waveSinSymbol (E := E))) := by
+  have h : Function.uncurry (waveSinSymbol (E := E)) = fun p : ℝ × E ↦
+      (p.1 : ℂ) * (Real.sinc (p.1 * sqrtNegLaplacianSymbol p.2) : ℂ) := by
+    funext ⟨t, ξ⟩
+    rw [Function.uncurry_apply_pair, waveSinSymbol_apply]
+  rw [h]
+  exact (Complex.continuous_ofReal.comp continuous_fst).mul (Complex.continuous_ofReal.comp
+    (Real.continuous_sinc.comp (continuous_fst.mul
+      (sqrtNegLaplacianSymbol.continuous.comp continuous_snd))))
 
 theorem norm_waveCosSymbol_smul_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     (t : ℝ) (ξ : E) (y : F) : ‖waveCosSymbol t ξ • y‖ ≤ ‖y‖ := by
@@ -529,6 +557,29 @@ theorem integrable_waveSinPropagator_sub_apply {G : ℝ → Lp F 2 (volume : Mea
     (hG.aestronglyMeasurable.waveSinPropagator_sub_apply t)
     (.of_forall fun s ↦ norm_waveSinPropagator_sub_apply_le s t (G s))
 
+/-- For `G` integrable on `[0, T]`, the retarded integrand
+`τ ↦ D⁻¹ sin((t - τ)D) 1_{[0, T]}(τ) G(τ)` of the forcing restricted to `[0, T]` is integrable, at
+every time `t`. -/
+theorem integrable_waveSinPropagator_sub_apply_indicator_Icc {T : ℝ}
+    {G : ℝ → Lp F 2 (volume : Measure E)} (hG : IntegrableOn G (Set.Icc 0 T)) (t : ℝ) :
+    Integrable fun τ ↦ waveSinPropagator F (t - τ) ((Set.Icc 0 T).indicator G τ) := by
+  have hf : Integrable ((Set.Icc 0 T).indicator G) :=
+    (integrable_indicator_iff measurableSet_Icc).2 hG
+  refine integrable_waveSinPropagator_sub_apply hf ?_ t
+  -- `‖D⁻¹ sin(τD)‖ ≤ |τ| ≤ |T|` on `[0, T]`.
+  have hm : AEStronglyMeasurable
+      (fun τ ↦ waveSinPropagator F τ ((Set.Icc 0 T).indicator G τ)) volume := by
+    have := continuous_waveSinPropagator_uncurry.comp_aestronglyMeasurable
+      (aestronglyMeasurable_id.prodMk hf.aestronglyMeasurable)
+    exact this
+  refine (hf.norm.const_mul |T|).mono' hm (.of_forall fun τ ↦ ?_)
+  by_cases hτ : τ ∈ Set.Icc 0 T
+  · refine ((waveSinPropagator F τ).le_opNorm _).trans
+      (mul_le_mul_of_nonneg_right ((norm_waveSinPropagator_le τ).trans ?_) (norm_nonneg _))
+    rw [abs_of_nonneg hτ.1, abs_of_nonneg (hτ.1.trans hτ.2)]
+    exact hτ.2
+  · simp [Set.indicator_of_notMem hτ]
+
 /-- For a continuous `G : ℝ → L²`, the map `t ↦ cos(tD) G(t)` is continuous. -/
 theorem _root_.Continuous.waveCosPropagator_apply {G : ℝ → Lp F 2 (volume : Measure E)}
     (hG : Continuous G) :
@@ -540,6 +591,27 @@ theorem _root_.Continuous.waveSinPropagator_apply {G : ℝ → Lp F 2 (volume : 
     (hG : Continuous G) :
     Continuous fun t ↦ waveSinPropagator F t (G t) :=
   continuous_waveSinPropagator_uncurry.comp (continuous_id.prodMk hG)
+
+/-- For a continuous `G : ℝ → L²`, the retarded integrand `(t, s) ↦ cos((t - s)D) G(s)` is jointly
+continuous. -/
+theorem continuous_waveCosPropagator_sub_prod {G : ℝ → Lp F 2 (volume : Measure E)}
+    (hG : Continuous G) :
+    Continuous fun p : ℝ × ℝ ↦ waveCosPropagator F (p.1 - p.2) (G p.2) := by
+  -- Closing the goal with the composite directly makes elaboration unify it with the goal
+  -- function, which is very slow; stating it first and closing by `exact` is fast.
+  have := (continuous_waveCosPropagator_uncurry (E := E) (F := F)).comp
+    ((continuous_fst.sub continuous_snd).prodMk (hG.comp continuous_snd))
+  exact this
+
+/-- For a continuous `G : ℝ → L²`, the retarded integrand `(t, s) ↦ D⁻¹ sin((t - s)D) G(s)` is
+jointly continuous. -/
+theorem continuous_waveSinPropagator_sub_prod {G : ℝ → Lp F 2 (volume : Measure E)}
+    (hG : Continuous G) :
+    Continuous fun p : ℝ × ℝ ↦ waveSinPropagator F (p.1 - p.2) (G p.2) := by
+  -- As above, stating the composite first and closing by `exact` keeps elaboration fast.
+  have := (continuous_waveSinPropagator_uncurry (E := E) (F := F)).comp
+    ((continuous_fst.sub continuous_snd).prodMk (hG.comp continuous_snd))
+  exact this
 
 /-- `t ↦ cos(tD) f` is continuous for every `f ∈ L²`. -/
 theorem continuous_waveCosPropagator_apply (f : Lp F 2 (volume : Measure E)) :

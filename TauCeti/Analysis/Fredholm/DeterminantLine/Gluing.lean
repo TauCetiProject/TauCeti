@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
+public import TauCeti.LinearAlgebra.TensorProduct.Separation
+public import TauCeti.Topology.Algebra.Module.Complement
+import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
+import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.LinearAlgebra.Determinant.DirectSum.Comm
 import TauCeti.LinearAlgebra.Determinant.Segment
 import TauCeti.LinearAlgebra.Determinant.ShortExactProd
+import TauCeti.LinearAlgebra.Ray
 
 /-!
 # The determinant-line isomorphism of stabilized linear gluing
@@ -45,8 +50,13 @@ the kernel isomorphism `g` only through the determinant of a change of `g`: repl
 `g'` multiplies it by `det (g⁻¹ ∘ g')` (`ContinuousLinearMap.detLineGluingEquiv_apply_eq_det_smul`).
 Over `ℝ`, if the segment between `g` and `g'` consists of isomorphisms, this determinant is
 positive (`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul`), so the transported
-orientation does not change. Through `g`, the stabilization sequence of `D` becomes an exact
-sequence `0 → ker D → K₁ × K₂ → S₁ × S₂ → coker D → 0`, and the gluing isomorphism is its four-term
+orientation does not change. This applies to kernel isomorphisms given by a family of maps affine
+in a right inverse `Q` of `D.coprod j` and bijective along the segment between two right inverses,
+as the gluing maps of analytic gluing are between right inverses of norm at most `C`: the two
+right inverses give the same orientation
+(`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse`). Through
+`g`, the stabilization sequence of `D` becomes an exact sequence
+`0 → ker D → K₁ × K₂ → S₁ × S₂ → coker D → 0`, and the gluing isomorphism is its four-term
 isomorphism up to sign
 (`ContinuousLinearMap.detLineGluingEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermEquiv`).
 
@@ -73,6 +83,18 @@ not depend on the stabilizers, although the Koszul signs of the two gluing isomo
 exchange law of the gathering isomorphism
 (`TauCeti.rTensor_detLineCongr_detLineTensorDualProdEquiv_comm`) accounts for the difference.
 
+The isomorphism is compatible with parameters. Over `ℝ`, let `D₁ x`, `D₂ x` and `D x` be
+continuous families of operators with fixed stabilizers, and let the kernel isomorphisms `g x` be
+restrictions of a continuous family of operators `(E₁ × S₁) × (E₂ × S₂) → E × (S₁ × S₂)`, as the
+gluing maps of analytic gluing are. Read in kernel charts with the gluing stabilizers, the gluing
+isomorphism is the gathering of the readings of the pieces, transported along the coordinate form
+of `g x` and multiplied by a Koszul sign depending only on the charts
+(`ContinuousLinearMap.detLineChartEquiv_detLineGluingEquiv_tmul`). The coordinate form depends
+continuously on `x`, so gluing carries coherent families of elements of the determinant lines of
+the pieces, that is continuous orientations, to a coherent family for `D`
+(`TauCeti.IsDetLineCoherentOn.detLineGluingEquiv`), and orientation transport along paths commutes
+with gluing (`TauCeti.detLineOrientationTransport_detLineGluingEquiv`).
+
 ## Main definitions
 
 * `ContinuousLinearMap.detLineGluingEquiv`: the ordered isomorphism `det D₁ ⊗ det D₂ ≃ det D`
@@ -96,6 +118,16 @@ exchange law of the gathering isomorphism
 * `ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul`: over `ℝ`, kernel
   isomorphisms joined by a segment of isomorphisms give gluing isomorphisms differing by a
   positive factor.
+* `ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse`: over `ℝ`,
+  kernel isomorphisms affine in a right inverse and bijective along a segment of right inverses
+  give gluing isomorphisms differing by a positive factor.
+* `ContinuousLinearMap.detLineChartEquiv_detLineGluingEquiv_tmul`: read in kernel charts with the
+  gluing stabilizers, it is the gathering of the readings of the pieces transported along the
+  coordinate form `G₁ × G₂ ≃ G` of `g`, up to a Koszul sign depending only on the charts.
+* `TauCeti.IsDetLineCoherentOn.detLineGluingEquiv`: gluing coherent families along kernel
+  isomorphisms which restrict a continuous family of ambient maps gives a coherent family.
+* `TauCeti.detLineOrientationTransport_detLineGluingEquiv`: orientation transport commutes with
+  gluing.
 
 ## References
 
@@ -210,18 +242,8 @@ theorem detLineGluingEquiv_apply_eq_det_smul (h₁ : Function.Surjective (D₁.c
   have := finiteDimensional_ker_of_finiteDimensional_ker_coprod D j
   -- On the determinant line of `K₁ × K₂`, transport along `g'` is transport along the
   -- automorphism `g⁻¹ ∘ g'`, which is multiplication by its determinant, followed by `g`.
-  have hg : ∀ y, LinearEquiv.rTensor (Dual 𝕜 (TauCeti.detLine 𝕜 (S₁ × S₂))) g'.detLineCongr y =
-      LinearMap.det (g'.trans g.symm).toLinearMap •
-        LinearEquiv.rTensor (Dual 𝕜 (TauCeti.detLine 𝕜 (S₁ × S₂))) g.detLineCongr y := by
-    intro y
-    induction y using TensorProduct.inductionOn with
-    | tmul a φ =>
-      have ha := congrArg g.detLineCongr
-        (LinearEquiv.detLineCongr_apply_eq_det_smul (g'.trans g.symm) a)
-      rw [LinearEquiv.detLineCongr_trans, LinearEquiv.trans_apply, map_smul,
-        ← LinearEquiv.detLineCongr_symm, LinearEquiv.apply_symm_apply] at ha
-      rw [LinearEquiv.rTensor_tmul, LinearEquiv.rTensor_tmul, ha, smul_tmul']
-    | add y y' hy hy' => rw [map_add, map_add, hy, hy', smul_add]
+  have hg := LinearEquiv.rTensor_detLineCongr_apply_eq_det_smul (X := Dual 𝕜
+    (TauCeti.detLine 𝕜 (S₁ × S₂))) g g'
   simp only [detLineGluingEquiv_def, LinearEquiv.trans_apply, hg, map_smul]
 
 /-- **The gluing isomorphism and the exact sequence of gluing.** Let `fK : ker D → K₁ × K₂` and
@@ -286,22 +308,6 @@ private theorem neg_one_pow_stabilizerChange {R : Type*} [Monoid R] [HasDistribN
   rw [← pow_add, ← pow_add, show (s₁ + q₁) * (k₂ + q₂ + (s₂ + q₂)) + c * (s₁ + q₁ + (s₂ + q₂)) =
     s₁ * (k₂ + s₂) + c * (s₁ + s₂) + ((k₂ + s₂) * q₁ + c * (q₁ + q₂)) + 2 * (q₂ * (s₁ + q₁)) by
     ring, pow_add _ _ (2 * _), pow_mul, neg_one_sq, one_pow, mul_one]
-
-omit [FiniteDimensional 𝕜 D₁.ker] [FiniteDimensional 𝕜 S₁] [FiniteDimensional 𝕜 D₂.ker]
-  [FiniteDimensional 𝕜 S₂] in
-/-- Through an isomorphism `g : K₁ × K₂ ≃ K` of stabilized kernels, the stabilization sequence
-`0 → ker D → K → S₁ × S₂ → coker D → 0` of `D` becomes an exact sequence
-`0 → ker D → K₁ × K₂ → S₁ × S₂ → coker D → 0`. -/
-private theorem exact_symm_comp_kerCoprodHom
-    (g : ((D₁.coprod ι₁).ker × (D₂.coprod ι₂).ker) ≃ₗ[𝕜] (D.coprod j).ker) :
-    Function.Injective (g.symm.toLinearMap ∘ₗ (kerCoprodHom D j : D.ker →ₗ[𝕜] (D.coprod j).ker)) ∧
-      Function.Exact (g.symm.toLinearMap ∘ₗ (kerCoprodHom D j : D.ker →ₗ[𝕜] (D.coprod j).ker))
-        ((parameterProj D j : (D.coprod j).ker →ₗ[𝕜] S₁ × S₂) ∘ₗ g.toLinearMap) ∧
-      Function.Exact ((parameterProj D j : (D.coprod j).ker →ₗ[𝕜] S₁ × S₂) ∘ₗ g.toLinearMap)
-        (parameterToCoker D j) :=
-  ⟨g.symm.injective.comp (kerCoprodHom_injective D j),
-    (LinearEquiv.conj_symm_exact_iff_exact _ _ g).2 (exact_kerCoprodHom_parameterProj D j),
-    LinearEquiv.precomp_exact_iff_exact.2 (exact_parameterProj_parameterToCoker D j)⟩
 
 variable {S₁' S₂' : Type*} [AddCommGroup S₁'] [Module 𝕜 S₁'] [TopologicalSpace S₁']
   [AddCommGroup S₂'] [Module 𝕜 S₂'] [TopologicalSpace S₂'] [FiniteDimensional 𝕜 S₁']
@@ -445,8 +451,12 @@ theorem detLineGluingEquiv_eq_of_kerCoprodMap (h₁ : Function.Surjective (D₁.
   set b := (parameterProj D j : (D.coprod j).ker →ₗ[𝕜] S₁ × S₂) ∘ₗ g.toLinearMap
   set fK' := g'.symm.toLinearMap ∘ₗ (kerCoprodHom D j' : D.ker →ₗ[𝕜] (D.coprod j').ker)
   set b' := (parameterProj D j' : (D.coprod j').ker →ₗ[𝕜] S₁' × S₂') ∘ₗ g'.toLinearMap
-  obtain ⟨hf, hfb, hbc⟩ := exact_symm_comp_kerCoprodHom g
-  obtain ⟨hf', hfb', hbc'⟩ := exact_symm_comp_kerCoprodHom g'
+  have hf := injective_symm_comp_kerCoprodHom D j g
+  have hfb := exact_symm_comp_kerCoprodHom_parameterProj_comp D j g
+  have hbc := exact_parameterProj_comp_parameterToCoker D j g.surjective
+  have hf' := injective_symm_comp_kerCoprodHom D j' g'
+  have hfb' := exact_symm_comp_kerCoprodHom_parameterProj_comp D j' g'
+  have hbc' := exact_parameterProj_comp_parameterToCoker D j' g'.surjective
   have hJf : (kerCoprodMap D₁ hκ₁).prodMap (kerCoprodMap D₂ hκ₂) ∘ₗ fK = fK' := by
     refine LinearMap.ext fun v ↦ g'.injective ?_
     have hv := hg (g.symm (kerCoprodHom D j v)).1 (g.symm (kerCoprodHom D j v)).2
@@ -511,7 +521,7 @@ private theorem neg_one_pow_glue_comm {k₁ k₂ s₁ s₂ n₁ n₂ : ℕ} (e�
   rw [← pow_add, ← pow_add]
   refine neg_one_pow_congr ?_
   simp only [Nat.even_add, Nat.even_mul] at e₁ e₂ ⊢
-  tauto
+  grind
 
 /-- **Commutativity of the gluing isomorphism.** Glue `D₁` to `D₂` along `g : K₁ × K₂ ≃ K`, with
 `D` stabilized by `j` on `S₁ × S₂`, or glue `D₂` to `D₁` along `g' : K₂ × K₁ ≃ K'`, with `D`
@@ -565,6 +575,64 @@ theorem detLineGluingEquiv_comm {j' : S₂ × S₁ →L[𝕜] F}
 
 end Comm
 
+section Chart
+
+/-! ### The gluing isomorphism in kernel charts -/
+
+variable {G₁ G₂ G : Type*} [AddCommGroup G₁] [Module 𝕜 G₁] [TopologicalSpace G₁]
+  [AddCommGroup G₂] [Module 𝕜 G₂] [TopologicalSpace G₂] [AddCommGroup G] [Module 𝕜 G]
+  [TopologicalSpace G] [FiniteDimensional 𝕜 G₁] [FiniteDimensional 𝕜 G₂] [FiniteDimensional 𝕜 G]
+  {q₁ : E₁ × S₁ →L[𝕜] G₁} {q₂ : E₂ × S₂ →L[𝕜] G₂} {q : E × (S₁ × S₂) →L[𝕜] G}
+
+/-- **The gluing isomorphism in kernel charts.** Let `(ι₁, q₁)`, `(ι₂, q₂)` and `(j, q)` be kernel
+charts of `D₁`, `D₂` and `D` whose stabilizers are those of the gluing, so that `qᵢ` identifies
+the stabilized kernel `Kᵢ` with `Gᵢ` and `q` identifies `K` with `G`. Read in these charts, the
+gluing isomorphism along `g : K₁ × K₂ ≃ K` sends the readings of `v₁` and `v₂` to the reading of
+their glued element: it gathers them into `det (G₁ × G₂) ⊗ (det (S₁ × S₂))^*`
+(`TauCeti.detLineTensorDualProdEquiv`), transports the first factor along the isomorphism
+`G₁ × G₂ ≃ K₁ × K₂ ≃ K ≃ G` induced by `g` and the coordinates, and multiplies by the Koszul sign
+`(-1) ^ (dim S₁ * (dim G₂ + dim S₂))`. The sign only involves the chart spaces, since
+`dim K₂ = dim G₂`. -/
+theorem detLineChartEquiv_detLineGluingEquiv_tmul (h₁ : ((D₁.coprod ι₁).prod q₁).IsInvertible)
+    (h₂ : ((D₂.coprod ι₂).prod q₂).IsInvertible) (h : ((D.coprod j).prod q).IsInvertible)
+    (g : ((D₁.coprod ι₁).ker × (D₂.coprod ι₂).ker) ≃ₗ[𝕜] (D.coprod j).ker)
+    (v₁ : (D₁ : E₁ →ₗ[𝕜] F₁).detLine) (v₂ : (D₂ : E₂ →ₗ[𝕜] F₂).detLine) :
+    detLineChartEquiv D j q h (detLineGluingEquiv (surjective_of_isInvertible_prod h₁)
+        (surjective_of_isInvertible_prod h₂) (surjective_of_isInvertible_prod h) g (v₁ ⊗ₜ v₂)) =
+      (-1 : 𝕜) ^ (finrank 𝕜 S₁ * (finrank 𝕜 G₂ + finrank 𝕜 S₂)) •
+        LinearEquiv.rTensor _ ((((kerEquivOfProd _ q₁ h₁).toLinearEquiv.prodCongr
+            (kerEquivOfProd _ q₂ h₂).toLinearEquiv).trans g).trans
+              (kerEquivOfProd _ q h).toLinearEquiv.symm).detLineCongr
+          (TauCeti.detLineTensorDualProdEquiv 𝕜 G₁ S₁ G₂ S₂
+            (detLineChartEquiv D₁ ι₁ q₁ h₁ v₁ ⊗ₜ detLineChartEquiv D₂ ι₂ q₂ h₂ v₂)) := by
+  have := finiteDimensional_ker_of_isInvertible_prod_coprod h
+  -- Write `vᵢ` as the stabilization isomorphism of `xᵢ`; the chart reads it as `xᵢ` read by `qᵢ`.
+  obtain ⟨x₁, rfl⟩ :=
+    (detLineStabilizationEquiv D₁ ι₁ (surjective_of_isInvertible_prod h₁)).surjective v₁
+  obtain ⟨x₂, rfl⟩ :=
+    (detLineStabilizationEquiv D₂ ι₂ (surjective_of_isInvertible_prod h₂)).surjective v₂
+  have hsign : (-1 : 𝕜) ^ (finrank 𝕜 S₁ * (finrank 𝕜 (D₂.coprod ι₂).ker + finrank 𝕜 S₂)) =
+      (-1) ^ (finrank 𝕜 S₁ * (finrank 𝕜 G₂ + finrank 𝕜 S₂)) := by
+    rw [(kerEquivOfProd _ q₂ h₂).toLinearEquiv.finrank_eq]
+  rw [detLineGluingEquiv_detLineStabilizationEquiv_tmul, map_smul,
+    detLineChartEquiv_detLineStabilizationEquiv, detLineChartEquiv_detLineStabilizationEquiv,
+    detLineChartEquiv_detLineStabilizationEquiv, hsign,
+    ← TensorProduct.congr_tmul, ← TauCeti.rTensor_detLineCongr_prodCongr_detLineTensorDualProdEquiv]
+  congr 1
+  -- Both sides transport the gathered element along the same isomorphism `K₁ × K₂ ≃ G`.
+  generalize TauCeti.detLineTensorDualProdEquiv 𝕜 _ _ _ _ (x₁ ⊗ₜ x₂) = y
+  induction y using TensorProduct.inductionOn with
+  | add y y' hy hy' => simp only [LinearEquiv.map_add, hy, hy']
+  | tmul a φ =>
+    simp only [LinearEquiv.rTensor_tmul]
+    rw [← LinearEquiv.trans_apply, ← LinearEquiv.trans_apply, ← LinearEquiv.detLineCongr_trans,
+      ← LinearEquiv.detLineCongr_trans]
+    congr 3
+    refine LinearEquiv.ext fun k ↦ ?_
+    simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, LinearEquiv.apply_symm_apply]
+
+end Chart
+
 end Gluing
 
 section Real
@@ -597,6 +665,40 @@ theorem exists_pos_detLineGluingEquiv_apply_eq_smul (h₁ : Function.Surjective 
     ∃ c : ℝ, 0 < c ∧ ∀ t, detLineGluingEquiv h₁ h₂ h g' t = c • detLineGluingEquiv h₁ h₂ h g t :=
   ⟨_, LinearEquiv.det_trans_symm_pos_of_forall_bijective g g' hg,
     detLineGluingEquiv_apply_eq_det_smul h₁ h₂ h g g'⟩
+
+/-- **Gluing maps affine in the right inverse glue to the same orientation.** Let `Φ` assign to
+every right inverse `Q` of `D.coprod j` a continuous linear map `K₁ × K₂ → K` of stabilized
+kernels, affine in `Q`: the right inverse `a Q + b Q'` with `a + b = 1`
+(`ContinuousLinearMap.rightInverse_smul_add_smul`) is sent to `a Φ Q + b Φ Q'`. If `Φ` is
+bijective along the segment of right inverses `(1 - s) Q + s Q'`, `s ∈ [0, 1]`, as it is when
+`Φ` is bijective on a convex set of right inverses, such as a ball, containing `Q` and `Q'`, then
+the gluing isomorphisms along `Φ Q` and `Φ Q'` differ by a positive factor: the segment between
+`Φ Q` and `Φ Q'` consists of isomorphisms
+(`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul`). The gluing maps of analytic
+gluing, which correct a pregluing along the range of `Q`, are such a family. -/
+theorem exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse
+    [ContinuousAdd E] [ContinuousConstSMul ℝ E] [ContinuousAdd S₁] [ContinuousConstSMul ℝ S₁]
+    [ContinuousAdd S₂] [ContinuousConstSMul ℝ S₂]
+    (h₁ : Function.Surjective (D₁.coprod ι₁)) (h₂ : Function.Surjective (D₂.coprod ι₂))
+    (Φ : ∀ Q : F →L[ℝ] E × (S₁ × S₂), Function.RightInverse Q (D.coprod j) →
+      ((D₁.coprod ι₁).ker × (D₂.coprod ι₂).ker) →L[ℝ] (D.coprod j).ker)
+    (hΦ : ∀ (Q Q' : F →L[ℝ] E × (S₁ × S₂)) (hQ : Function.RightInverse Q (D.coprod j))
+      (hQ' : Function.RightInverse Q' (D.coprod j)) {a b : ℝ} (hab : a + b = 1),
+      (Φ (a • Q + b • Q') (rightInverse_smul_add_smul hQ hQ' hab)).toLinearMap =
+        a • (Φ Q hQ).toLinearMap + b • (Φ Q' hQ').toLinearMap)
+    {Q Q' : F →L[ℝ] E × (S₁ × S₂)} (hQ : Function.RightInverse Q (D.coprod j))
+    (hQ' : Function.RightInverse Q' (D.coprod j)) (hΦQ : Function.Bijective (Φ Q hQ))
+    (hΦQ' : Function.Bijective (Φ Q' hQ'))
+    (hΦs : ∀ s ∈ Set.Icc (0 : ℝ) 1, Function.Bijective
+      (Φ ((1 - s) • Q + s • Q') (rightInverse_smul_add_smul hQ hQ' (sub_add_cancel 1 s)))) :
+    ∃ c : ℝ, 0 < c ∧ ∀ t,
+      detLineGluingEquiv h₁ h₂ hQ'.surjective (LinearEquiv.ofBijective (Φ Q' hQ').toLinearMap hΦQ')
+          t =
+        c • detLineGluingEquiv h₁ h₂ hQ.surjective
+          (LinearEquiv.ofBijective (Φ Q hQ).toLinearMap hΦQ) t := by
+  refine exists_pos_detLineGluingEquiv_apply_eq_smul h₁ h₂ hQ.surjective _ _ fun s hs ↦ ?_
+  convert hΦs s hs using 1
+  exact (congrArg DFunLike.coe (hΦ Q Q' hQ hQ' (sub_add_cancel 1 s))).symm
 
 end Real
 
@@ -644,3 +746,245 @@ theorem detLineGluingEquiv_kerCoprodProdMapEquiv (h₁ : Function.Surjective (D�
 end DirectSum
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+open Filter Set Topology ContinuousLinearMap TensorProduct Module
+
+section Coherent
+
+/-! ### Coherence of the gluing isomorphism along families -/
+
+-- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
+attribute [local instance] finiteDimensional_ker_coprod
+
+variable {X E₁ S₁ F₁ E₂ S₂ F₂ E F : Type*} [TopologicalSpace X]
+  [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [CompleteSpace E₁]
+  [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [FiniteDimensional ℝ S₁]
+  [NormedAddCommGroup F₁] [NormedSpace ℝ F₁] [CompleteSpace F₁]
+  [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [CompleteSpace E₂]
+  [NormedAddCommGroup S₂] [NormedSpace ℝ S₂] [FiniteDimensional ℝ S₂]
+  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [CompleteSpace F₂]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  {D₁ : X → E₁ →L[ℝ] F₁} {D₂ : X → E₂ →L[ℝ] F₂} {D : X → E →L[ℝ] F}
+  {ι₁ : S₁ →L[ℝ] F₁} {ι₂ : S₂ →L[ℝ] F₂} {j : S₁ × S₂ →L[ℝ] F}
+  {v₁ : ∀ x, (D₁ x : E₁ →ₗ[ℝ] F₁).detLine} {v₂ : ∀ x, (D₂ x : E₂ →ₗ[ℝ] F₂).detLine}
+  {w : ∀ x, (D x : E →ₗ[ℝ] F).detLine} {s : Set X}
+
+variable {G₁ G₂ G : Type*} [NormedAddCommGroup G₁] [NormedSpace ℝ G₁] [FiniteDimensional ℝ G₁]
+  [NormedAddCommGroup G₂] [NormedSpace ℝ G₂] [FiniteDimensional ℝ G₂] [NormedAddCommGroup G]
+  [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {q₁ : E₁ × S₁ →L[ℝ] G₁} {q₂ : E₂ × S₂ →L[ℝ] G₂} {q : E × (S₁ × S₂) →L[ℝ] G} {x₀ : X}
+  {Γ : X → (E₁ × S₁) × (E₂ × S₂) →L[ℝ] E × (S₁ × S₂)}
+
+omit [CompleteSpace F₁] [CompleteSpace F₂] [CompleteSpace E] [FiniteDimensional ℝ G₁]
+  [FiniteDimensional ℝ G₂] in
+/-- Read in kernel charts `(ι₁, q₁)`, `(ι₂, q₂)` valid at `x₀` and in a coordinate `q`, a family of
+ambient maps `Γ x` continuous within `s` at `x₀` has the coordinate form
+`u ↦ q (Γ x (kerSection u.1, kerSection u.2))` on `G₁ × G₂`. Relative to an isomorphism `M₀` equal
+to the coordinate form at `x₀`, its determinant is positive near `x₀`. -/
+private theorem eventually_pos_det_symm_comp_gluingCoord (hD₁ : ContinuousWithinAt D₁ s x₀)
+    (hD₂ : ContinuousWithinAt D₂ s x₀) (hΓ : ContinuousWithinAt Γ s x₀)
+    (hq₁ : (((D₁ x₀).coprod ι₁).prod q₁).IsInvertible)
+    (hq₂ : (((D₂ x₀).coprod ι₂).prod q₂).IsInvertible) (M₀ : (G₁ × G₂) ≃ₗ[ℝ] G)
+    (hM₀ : ∀ u, M₀ u = q (Γ x₀ (((D₁ x₀).coprod ι₁).kerSection q₁ u.1,
+      ((D₂ x₀).coprod ι₂).kerSection q₂ u.2))) :
+    ∀ᶠ x in 𝓝[s] x₀, 0 < LinearMap.det (M₀.symm.toLinearMap ∘ₗ
+      (q ∘L (Γ x ∘L (((D₁ x).coprod ι₁).kerSection q₁).prodMap
+        (((D₂ x).coprod ι₂).kerSection q₂)) : G₁ × G₂ →ₗ[ℝ] G)) := by
+  set P : X → (G₁ × G₂) →L[ℝ] G₁ × G₂ := fun x ↦
+    LinearMap.toContinuousLinearMap M₀.symm.toLinearMap ∘L (q ∘L (Γ x ∘L
+      (((D₁ x).coprod ι₁).kerSection q₁).prodMap (((D₂ x).coprod ι₂).kerSection q₂)))
+  -- The kernel sections, hence `P`, are continuous within `s` at `x₀`, and `P x₀` is the identity.
+  have hσ₁ : ContinuousWithinAt (fun x ↦ ((D₁ x).coprod ι₁).kerSection q₁) s x₀ :=
+    (contDiffAt_kerSection (n := 0) hq₁).continuousAt.comp_continuousWithinAt
+      (f := fun x ↦ ((D₁ x).coprod ι₁, q₁))
+      ((hD₁.continuousLinearMapCoprod continuousWithinAt_const).prodMk continuousWithinAt_const)
+  have hσ₂ : ContinuousWithinAt (fun x ↦ ((D₂ x).coprod ι₂).kerSection q₂) s x₀ :=
+    (contDiffAt_kerSection (n := 0) hq₂).continuousAt.comp_continuousWithinAt
+      (f := fun x ↦ ((D₂ x).coprod ι₂, q₂))
+      ((hD₂.continuousLinearMapCoprod continuousWithinAt_const).prodMk continuousWithinAt_const)
+  have hdet : ContinuousWithinAt (fun x ↦ (P x).det) s x₀ :=
+    continuous_det.continuousAt.comp_continuousWithinAt (continuousWithinAt_const.clm_comp
+      (continuousWithinAt_const.clm_comp (hΓ.clm_comp
+        ((prodMapL ℝ _ _ _ _).continuous.continuousAt.comp_continuousWithinAt
+          (hσ₁.prodMk hσ₂)))))
+  have hdet₀ : (P x₀).det = 1 := by
+    have : P x₀ = ContinuousLinearMap.id ℝ _ := ContinuousLinearMap.ext fun u ↦
+      (congrArg M₀.symm (hM₀ u).symm).trans (M₀.symm_apply_apply u)
+    rw [this, ContinuousLinearMap.det, coe_id, LinearMap.det_id]
+  exact hdet.tendsto.eventually (lt_mem_nhds (hdet₀ ▸ one_pos : (0 : ℝ) < (P x₀).det))
+
+omit [CompleteSpace F₁] [CompleteSpace F₂] in
+/-- The step of `TauCeti.IsDetLineCoherentOn.detLineGluingEquiv` at one parameter `x₀`, in kernel
+charts `(ι₁, q₁)`, `(ι₂, q₂)` and `(j, q)` valid at `x₀`. -/
+private theorem isDetLineCoherentWithinAt_detLineGluingEquiv (hx₀ : x₀ ∈ s)
+    (hD₁ : ContinuousOn D₁ s) (hD₂ : ContinuousOn D₂ s) (hD : ContinuousOn D s)
+    (h₁ : ∀ x ∈ s, Function.Surjective ((D₁ x).coprod ι₁))
+    (h₂ : ∀ x ∈ s, Function.Surjective ((D₂ x).coprod ι₂))
+    (h : ∀ x ∈ s, Function.Surjective ((D x).coprod j)) (hΓ : ContinuousOn Γ s)
+    (g : ∀ x, (((D₁ x).coprod ι₁).ker × ((D₂ x).coprod ι₂).ker) ≃ₗ[ℝ] ((D x).coprod j).ker)
+    (hg : ∀ x ∈ s, ∀ k, (g x k : E × (S₁ × S₂)) = Γ x ((k.1 : E₁ × S₁), (k.2 : E₂ × S₂)))
+    (hv₁ : IsDetLineCoherentOn D₁ v₁ s) (hv₂ : IsDetLineCoherentOn D₂ v₂ s)
+    (hw : ∀ x (hx : x ∈ s), ∀ [FiniteDimensional ℝ (D₁ x).ker] [FiniteDimensional ℝ (D₂ x).ker],
+      w x = ContinuousLinearMap.detLineGluingEquiv (h₁ x hx) (h₂ x hx) (h x hx) (g x)
+        (v₁ x ⊗ₜ v₂ x))
+    (hq₁ : (((D₁ x₀).coprod ι₁).prod q₁).IsInvertible)
+    (hq₂ : (((D₂ x₀).coprod ι₂).prod q₂).IsInvertible)
+    (hq : (((D x₀).coprod j).prod q).IsInvertible) :
+    IsDetLineCoherentWithinAt D w s x₀ := by
+  -- The coordinate form `G₁ × G₂ ≃ K₁ x × K₂ x ≃ K x ≃ G` of `g x` is given by `Γ x`.
+  have hM {x : X} (hx : x ∈ s) (h1 : (((D₁ x).coprod ι₁).prod q₁).IsInvertible)
+      (h2 : (((D₂ x).coprod ι₂).prod q₂).IsInvertible)
+      (h3 : (((D x).coprod j).prod q).IsInvertible) (u : G₁ × G₂) :
+      ((((kerEquivOfProd _ q₁ h1).toLinearEquiv.prodCongr
+        (kerEquivOfProd _ q₂ h2).toLinearEquiv).trans (g x)).trans
+          (kerEquivOfProd _ q h3).toLinearEquiv.symm) u =
+        q (Γ x (((D₁ x).coprod ι₁).kerSection q₁ u.1, ((D₂ x).coprod ι₂).kerSection q₂ u.2)) := by
+    simp [hg x hx]
+  set M₀ := (((kerEquivOfProd _ q₁ hq₁).toLinearEquiv.prodCongr
+    (kerEquivOfProd _ q₂ hq₂).toLinearEquiv).trans (g x₀)).trans
+      (kerEquivOfProd _ q hq).toLinearEquiv.symm
+  -- In these charts the glued family is read as a fixed linear map `L` of the readings of the
+  -- pieces, times the determinant of the coordinate form of `g x` relative to that of `g x₀`.
+  set L := (-1 : ℝ) ^ (finrank ℝ S₁ * (finrank ℝ G₂ + finrank ℝ S₂)) •
+    ((LinearEquiv.rTensor _ M₀.detLineCongr).toLinearMap ∘ₗ
+      (detLineTensorDualProdEquiv ℝ G₁ S₁ G₂ S₂).toLinearMap)
+  have hread {x : X} (hx : x ∈ s) (h1 : (((D₁ x).coprod ι₁).prod q₁).IsInvertible)
+      (h2 : (((D₂ x).coprod ι₂).prod q₂).IsInvertible)
+      (h3 : (((D x).coprod j).prod q).IsInvertible) :
+      detLineChartEquiv (D x) j q h3 (w x) = LinearMap.det (M₀.symm.toLinearMap ∘ₗ
+        (q ∘L (Γ x ∘L (((D₁ x).coprod ι₁).kerSection q₁).prodMap
+          (((D₂ x).coprod ι₂).kerSection q₂)) : G₁ × G₂ →ₗ[ℝ] G)) • L
+        (detLineChartEquiv (D₁ x) ι₁ q₁ h1 (v₁ x) ⊗ₜ detLineChartEquiv (D₂ x) ι₂ q₂ h2 (v₂ x)) := by
+    have := finiteDimensional_ker_of_isInvertible_prod_coprod h1
+    have := finiteDimensional_ker_of_isInvertible_prod_coprod h2
+    rw [hw x hx, detLineChartEquiv_detLineGluingEquiv_tmul h1 h2 h3,
+      LinearEquiv.rTensor_detLineCongr_apply_eq_det_smul M₀, smul_comm]
+    congr 2
+    exact LinearMap.ext fun u ↦ congrArg M₀.symm ((hM hx h1 h2 h3 u).trans (by simp))
+  have := finiteDimensional_ker_of_isInvertible_prod_coprod hq₁
+  have := finiteDimensional_ker_of_isInvertible_prod_coprod hq₂
+  have hne : w x₀ ≠ 0 := by
+    rw [hw x₀ hx₀]
+    exact (LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero (hv₁.ne_zero hx₀) (hv₂.ne_zero hx₀))
+  refine isDetLineCoherentWithinAt_of_eventually_sameRay (hD x₀ hx₀)
+    (IsFredholm.of_surjective_coprod (D x₀) j (h x₀ hx₀) (finite_ker_of_isInvertible_prod hq)) hne
+    hq ?_
+  have evdet := eventually_pos_det_symm_comp_gluingCoord (hD₁ x₀ hx₀) (hD₂ x₀ hx₀) (hΓ x₀ hx₀)
+    hq₁ hq₂ M₀ (hM hx₀ hq₁ hq₂ hq)
+  filter_upwards [(isDetLineCoherentOn_iff.1 hv₁ x₀ hx₀).eventually_sameRay (hD₁ x₀ hx₀) hq₁,
+    (isDetLineCoherentOn_iff.1 hv₂ x₀ hx₀).eventually_sameRay (hD₂ x₀ hx₀) hq₂,
+    eventually_detLineChartEquiv_eq_smul (D₂ := fun _ ↦ j) (q := fun _ ↦ q) (hD x₀ hx₀)
+      continuousWithinAt_const continuousWithinAt_const hq, evdet,
+    self_mem_nhdsWithin] with x ⟨h1, hr₁⟩ ⟨h2, hr₂⟩ ⟨h3, _⟩ hdet hx
+  refine ⟨h3, ?_⟩
+  rw [hread hx h1 h2 h3, hread hx₀ hq₁ hq₂ hq]
+  exact (((hr₁.tmul hr₂).map L).pos_smul_left hdet).pos_smul_right
+    (evdet.self_of_nhdsWithin hx₀)
+
+/-- **The gluing isomorphism carries coherent families to a coherent family.** Let `D₁`, `D₂` and
+`D` be continuous families of operators on `s`, stabilized by fixed finite-dimensional
+stabilizers `ι₁ : S₁ → F₁`, `ι₂ : S₂ → F₂` and `j : S₁ × S₂ → F` with `Dᵢ x + ιᵢ` and `D x + j`
+onto for every `x ∈ s`. Let `g x : K₁ x × K₂ x ≃ K x` be isomorphisms of the stabilized kernels
+which are restrictions of a family `Γ x : (E₁ × S₁) × (E₂ × S₂) → E × (S₁ × S₂)` of ambient
+operators continuous on `s`, as for the gluing maps of analytic linear gluing. If `v₁` and `v₂`
+are coherent families of elements of the determinant lines of `D₁` and `D₂` on `s`, then their
+glued family
+
+`w x = detLineGluingEquiv (g x) (v₁ x ⊗ v₂ x)`
+
+is coherent for `D` on `s`: the ordered gluing isomorphism carries continuous orientations of the
+determinant lines of the pieces to a continuous orientation of the determinant lines of the glued
+family, although kernels and cokernels jump. This is the compatibility of the gluing
+isomorphism with parameters: the gluing maps of a continuous family of gluing data give a
+continuous family of gluing isomorphisms of determinant lines. -/
+theorem IsDetLineCoherentOn.detLineGluingEquiv (hD₁ : ContinuousOn D₁ s)
+    (hD₂ : ContinuousOn D₂ s) (hD : ContinuousOn D s)
+    (h₁ : ∀ x ∈ s, Function.Surjective ((D₁ x).coprod ι₁))
+    (h₂ : ∀ x ∈ s, Function.Surjective ((D₂ x).coprod ι₂))
+    (h : ∀ x ∈ s, Function.Surjective ((D x).coprod j)) (hΓ : ContinuousOn Γ s)
+    (g : ∀ x, (((D₁ x).coprod ι₁).ker × ((D₂ x).coprod ι₂).ker) ≃ₗ[ℝ] ((D x).coprod j).ker)
+    (hg : ∀ x ∈ s, ∀ k, (g x k : E × (S₁ × S₂)) = Γ x ((k.1 : E₁ × S₁), (k.2 : E₂ × S₂)))
+    (hv₁ : IsDetLineCoherentOn D₁ v₁ s) (hv₂ : IsDetLineCoherentOn D₂ v₂ s)
+    (hw : ∀ x (hx : x ∈ s), ∀ [FiniteDimensional ℝ (D₁ x).ker] [FiniteDimensional ℝ (D₂ x).ker],
+      w x = ContinuousLinearMap.detLineGluingEquiv (h₁ x hx) (h₂ x hx) (h x hx) (g x)
+        (v₁ x ⊗ₜ v₂ x)) :
+    IsDetLineCoherentOn D w s := by
+  refine isDetLineCoherentOn_iff.2 fun x₀ hx₀ ↦ ?_
+  -- Coherence at `x₀` gives finite-dimensional kernels there, so kernel charts with the gluing
+  -- stabilizers exist at `x₀`.
+  obtain ⟨-, S₀₁, _, G₀₁, _, q₀₁, h₀₁, -⟩ :=
+    isDetLineCoherentWithinAt_iff.1 (isDetLineCoherentOn_iff.1 hv₁ x₀ hx₀)
+  obtain ⟨-, S₀₂, _, G₀₂, _, q₀₂, h₀₂, -⟩ :=
+    isDetLineCoherentWithinAt_iff.1 (isDetLineCoherentOn_iff.1 hv₂ x₀ hx₀)
+  have := finiteDimensional_ker_of_isInvertible_prod_coprod h₀₁
+  have := finiteDimensional_ker_of_isInvertible_prod_coprod h₀₂
+  have : FiniteDimensional ℝ ((D x₀).coprod j).ker := (g x₀).finiteDimensional
+  have := finiteDimensional_ker_of_finiteDimensional_ker_coprod (D x₀) j
+  obtain ⟨q₁, hq₁⟩ := exists_isInvertible_prod_ker_of_surjective (h₁ x₀ hx₀)
+  obtain ⟨q₂, hq₂⟩ := exists_isInvertible_prod_ker_of_surjective (h₂ x₀ hx₀)
+  obtain ⟨q, hq⟩ := exists_isInvertible_prod_ker_of_surjective (h x₀ hx₀)
+  exact isDetLineCoherentWithinAt_detLineGluingEquiv hx₀ hD₁ hD₂ hD h₁ h₂ h hΓ g hg hv₁ hv₂ hw
+    hq₁ hq₂ hq
+
+section Transport
+
+variable {D₁ : ℝ → E₁ →L[ℝ] F₁} {D₂ : ℝ → E₂ →L[ℝ] F₂} {D : ℝ → E →L[ℝ] F} {a b : ℝ}
+
+/-- **Orientation transport commutes with gluing.** Along paths `D₁`, `D₂` and `D` of operators
+which are continuous and Fredholm between `a` and `b`, glued as in
+`TauCeti.IsDetLineCoherentOn.detLineGluingEquiv` by kernel isomorphisms `g t` restricting a
+continuous family of ambient operators, let the orientations of `v₀` and `w₀` be transported to
+those of `v₁` and `w₁`. Then along `D` the orientation of the glued element of `v₀` and `w₀` is
+transported to the orientation of the glued element of `v₁` and `w₁`. -/
+theorem detLineOrientationTransport_detLineGluingEquiv (hD₁ : ContinuousOn D₁ (uIcc a b))
+    (hD₂ : ContinuousOn D₂ (uIcc a b)) (hD : ContinuousOn D (uIcc a b))
+    (hF₁ : ∀ t ∈ uIcc a b, IsFredholm (D₁ t)) (hF₂ : ∀ t ∈ uIcc a b, IsFredholm (D₂ t))
+    (hF : ∀ t ∈ uIcc a b, IsFredholm (D t))
+    (h₁ : ∀ t ∈ uIcc a b, Function.Surjective ((D₁ t).coprod ι₁))
+    (h₂ : ∀ t ∈ uIcc a b, Function.Surjective ((D₂ t).coprod ι₂))
+    (h : ∀ t ∈ uIcc a b, Function.Surjective ((D t).coprod j))
+    {Γ : ℝ → (E₁ × S₁) × (E₂ × S₂) →L[ℝ] E × (S₁ × S₂)} (hΓ : ContinuousOn Γ (uIcc a b))
+    (g : ∀ t, (((D₁ t).coprod ι₁).ker × ((D₂ t).coprod ι₂).ker) ≃ₗ[ℝ] ((D t).coprod j).ker)
+    (hg : ∀ t ∈ uIcc a b, ∀ k,
+      (g t k : E × (S₁ × S₂)) = Γ t ((k.1 : E₁ × S₁), (k.2 : E₂ × S₂)))
+    [FiniteDimensional ℝ (D₁ a).ker] [FiniteDimensional ℝ (D₂ a).ker]
+    [FiniteDimensional ℝ (D₁ b).ker] [FiniteDimensional ℝ (D₂ b).ker]
+    {v₀ : (D₁ a : E₁ →ₗ[ℝ] F₁).detLine} {w₀ : (D₂ a : E₂ →ₗ[ℝ] F₂).detLine}
+    {v₁ : (D₁ b : E₁ →ₗ[ℝ] F₁).detLine} {w₁ : (D₂ b : E₂ →ₗ[ℝ] F₂).detLine} (hv₀ : v₀ ≠ 0)
+    (hw₀ : w₀ ≠ 0) (hv₁ : v₁ ≠ 0) (hw₁ : w₁ ≠ 0)
+    (htr : detLineOrientationTransport a b hD₁ hF₁ (rayOfNeZero ℝ v₀ hv₀) = rayOfNeZero ℝ v₁ hv₁)
+    (htr' : detLineOrientationTransport a b hD₂ hF₂ (rayOfNeZero ℝ w₀ hw₀) =
+      rayOfNeZero ℝ w₁ hw₁) :
+    detLineOrientationTransport a b hD hF (rayOfNeZero ℝ
+        (ContinuousLinearMap.detLineGluingEquiv (h₁ a left_mem_uIcc) (h₂ a left_mem_uIcc)
+          (h a left_mem_uIcc) (g a) (v₀ ⊗ₜ w₀))
+        ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hv₀ hw₀))) =
+      rayOfNeZero ℝ
+        (ContinuousLinearMap.detLineGluingEquiv (h₁ b right_mem_uIcc) (h₂ b right_mem_uIcc)
+          (h b right_mem_uIcc) (g b) (v₁ ⊗ₜ w₁))
+        ((LinearEquiv.map_ne_zero_iff _).2 (tmul_ne_zero hv₁ hw₁)) := by
+  classical
+  refine detLineOrientationTransport_rayOfNeZero_apply_tmul hD₁ hD₂ hD hF₁ hF₂ hF
+    (ContinuousLinearMap.detLineGluingEquiv (h₁ a left_mem_uIcc) (h₂ a left_mem_uIcc)
+      (h a left_mem_uIcc) (g a)).toLinearMap
+    (ContinuousLinearMap.detLineGluingEquiv (h₁ b right_mem_uIcc) (h₂ b right_mem_uIcc)
+      (h b right_mem_uIcc) (g b)).toLinearMap
+    (fun V W hV hW ↦ ?_) hv₀ hw₀ hv₁ hw₁ _ _ htr htr'
+  -- The glued coherent families form a coherent family for `D`.
+  let U (t : ℝ) : (D t : E →ₗ[ℝ] F).detLine :=
+    if ht : t ∈ uIcc a b then
+      have := (hF₁ t ht).finite_ker
+      have := (hF₂ t ht).finite_ker
+      ContinuousLinearMap.detLineGluingEquiv (h₁ t ht) (h₂ t ht) (h t ht) (g t) (V t ⊗ₜ W t)
+    else 0
+  exact ⟨U, hV.detLineGluingEquiv hD₁ hD₂ hD h₁ h₂ h hΓ g hg hW fun t ht _ _ ↦ dite_eq_left ht,
+    dite_eq_left left_mem_uIcc, dite_eq_left right_mem_uIcc⟩
+
+end Transport
+
+end Coherent
+
+end TauCeti

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.AuxiliaryReductionOrder
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Basic
 public import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.RingTheory.Ideal.LiesOver

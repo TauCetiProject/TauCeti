@@ -45,25 +45,42 @@ discrete primitive vanishing at `0`. Likewise, the signed sums of `k - j`, `j ^ 
 A sum over `Icc 0 N` of a sequence vanishing at `0` is its sum over `Icc 1 N`.
 A window sum `∑_{j - L ≤ k < j + L} f k` is the sum over `d < 2 L` of the shifts of `f` that read
 `f` at `j + d - L` where this index is defined, and vanish otherwise.
+Grouping the pairs `j, k < H` by their integer difference, `∑_{j, k < H} A (k - j)` counts the
+lag `0` `H` times and each lag `h ≥ 1` `H - h` times together with `-h`. The sum of `f` over the
+integers of `s` in the window `(m - H, m]` is a sum over the `H` shifts `m - j` of the zero
+extension of `f` off `s`.
 For naturals `N` and `K`, writing the weight `⌊K N / n⌋` of `∑_{N < n ≤ K N} ⌊K N / n⌋ f(n)` as the
 number of `1 ≤ j < K` with `n ≤ K N / j` and swapping the sums gives
 `∑_{1 ≤ j < K} ∑_{N < n ≤ K N / j} f(n)`.
 For `0 < n ≤ H`, each distance `k = |n - n'|` with `0 < n' ≤ H` lies in `[0, H)` and is taken
 by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for `w ≥ 0`.
+A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks `2 ^ j U < m ≤ 2 · 2 ^ j U`,
+`j < J`.
+Products over the symmetric integer interval `[-N, N]` and over `[1 - N, N]`, which is symmetric
+about `1 / 2`, regroup into the pairs of indices exchanged by the symmetry, in any commutative
+monoid.
 
 ## Main results
 
+* `Finset.sum_Ioc_two_pow_mul_eq_sum_range`: the dyadic decomposition of a sum over
+  `U < m ≤ 2 ^ J U`.
 * `Finset.sum_Ioc_eq_sum_range`: the sum over a natural interval `(m, n]` is a sum over
   `range (n - m)` shifted by `m + 1`, via `Finset.sum_Ico_eq_sum_range`.
 
 * `Finset.sum_range_sum_range_ite_int_sub_eq_nsmul`: pairs `i, j < N` with integer difference
   `k` contribute `N - k.natAbs` copies of a fixed element of an additive commutative monoid.
+* `Finset.sum_range_sum_range_int_sub_eq`: the double sum `∑_{j, k < H} A (k - j)` is
+  `H • A 0` plus `∑_{1 ≤ h < H} (H - h) • (A h + A (-h))`.
+* `Finset.sum_inter_Ioc_eq_sum_range`: the sum of `f` over `s ∩ (m - H, m]` is the sum over
+  `j < H` of the zero extension of `f` off `s` at `m - j`.
 
 * `Finset.sum_Ico_eq_sum_Ico_add`: the regrouping of `∑ k ∈ Ico m (n + 1), f k` into the pairs
   `β k + γ (k + 1)`.
 * `Finset.sum_Ico_one_sub_one_const`: `∑ _k ∈ Ico 1 (n - 1), c = (n - 2) * c` for `2 ≤ n`.
 * `Finset.sum_Icc_eq_add_sum_range`: `(∑ i ∈ Icc (-(a : ℤ)) b, F i) + F 0` equals the sum of `F j`
   over `j ∈ range (b + 1)` plus the sum of `F (-(j : ℤ))` over `j ∈ range (a + 1)`.
+* `Finset.sum_Ico_neg_zero_eq_sum_range`: reindex the sum over `-a ≤ j < 0` by
+  `k < a`, with summand `F (-(k : ℤ) - 1)`.
 * `Finset.sum_Ioc_neg_zero_eq_sum_range`: the sum of `F j` over `-a < j ≤ 0` is the sum of
   `F (-(k : ℤ))` over `k < a`.
 * `Finset.sum_Ioc_zero_natCast_eq_sum_range`: the sum of `F j` over `0 < j ≤ b` is the sum of
@@ -86,6 +103,8 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
   `i + 1`.
 * `Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero`: twice `∑_{0 ≤ j < k} j - ∑_{k ≤ j < 0} j` is
   `k (k - 1)` for every `k : ℤ`.
+* `Finset.two_mul_sum_Ico_zero_of_nonneg`: its unsigned case `2 ∑_{0 ≤ j < k} j = k (k - 1)` for
+  `0 ≤ k`.
 * `Finset.card_Ico_sub_card_Ico`,
   `Finset.two_mul_sum_Ico_zero_sub_sub_sum_Ico_zero_sub`,
   `Finset.six_mul_sum_Ico_zero_sq_sub_sum_Ico_zero_sq`,
@@ -101,6 +120,17 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
   `∑_{N < n ≤ K N} ⌊K N / n⌋ f(n) = ∑_{1 ≤ j < K} ∑_{N < n ≤ K N / j} f(n)`.
 * `Finset.sum_Ioc_dist_le`: `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for
   `0 < n ≤ H` and nonnegative `w`.
+* `Finset.sum_Ioc_ite_le_eq_sub`:
+  `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
+* `Finset.prod_Icc_neg_natCast_succ`, `Finset.prod_Icc_one_sub_natCast_succ`: enlarging `N` by one
+  multiplies the product over `Icc (-(N : ℤ)) N`, resp. `Icc (1 - (N : ℤ)) N`, by the two new
+  factors.
+* `Finset.prod_Icc_neg_natCast_eq_mul_prod_range`: the product over `Icc (-(N : ℤ)) N` is `f 0`
+  times the product over `k < N` of the pairs `f (-(k + 1)) * f (k + 1)`.
+* `Finset.prod_Icc_one_sub_natCast_eq_prod_range`: the product over `Icc (1 - (N : ℤ)) N` is the
+  product over `k < N` of the pairs `f (-k) * f (k + 1)`.
+* `Finset.prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub`: the product over `Icc (-(N : ℤ)) N` is
+  `f (-N)` times the product over `Icc (1 - (N : ℤ)) N`.
 -/
 
 public section
@@ -111,6 +141,17 @@ namespace Finset
 theorem sum_Ioc_eq_sum_range {A : Type*} [AddCommMonoid A] (m n : ℕ) (f : ℕ → A) :
     ∑ i ∈ Ioc m n, f i = ∑ i ∈ range (n - m), f (m + 1 + i) := by
   rw [← Ico_add_one_add_one_eq_Ioc, sum_Ico_eq_sum_range, Nat.add_sub_add_right]
+
+/-- **Dyadic decomposition.** A sum over `U < m ≤ 2 ^ J U` is the sum of its dyadic blocks
+`2 ^ j U < m ≤ 2 · 2 ^ j U` for `j < J`. -/
+theorem sum_Ioc_two_pow_mul_eq_sum_range {A : Type*} [AddCommMonoid A] (f : ℕ → A) (U J : ℕ) :
+    ∑ m ∈ Ioc U (2 ^ J * U), f m =
+      ∑ j ∈ range J, ∑ m ∈ Ioc (2 ^ j * U) (2 * (2 ^ j * U)), f m := by
+  induction J with
+  | zero => simp
+  | succ J ih =>
+    rw [sum_range_succ, ← ih, sum_Ioc_consecutive _ (Nat.le_mul_of_pos_left U (by positivity))
+      (by omega), pow_succ, mul_comm _ 2, mul_assoc]
 
 /-- Counting pairs of natural numbers below `N` with prescribed integer difference, with
 one copy of `c` for each pair. There are `N - |k|` such pairs, truncated to zero. -/
@@ -148,6 +189,45 @@ theorem sum_range_sum_range_ite_int_sub_eq_nsmul {M : Type*} [AddCommMonoid M]
     have heq (i j : ℕ) : (i : ℤ) - j = -(m : ℤ) ↔ (j : ℤ) - i = (m : ℤ) := by omega
     simp_rw [heq]
     simpa using hnat m
+
+/-- In the double sum `∑_{j, k < H} A (k - j)`, the lag `0` occurs `H` times and each lag `h ≥ 1`
+occurs `H - h` times together with the opposite lag `-h`. -/
+theorem sum_range_sum_range_int_sub_eq {M : Type*} [AddCommMonoid M] (A : ℤ → M) (H : ℕ) :
+    ∑ j ∈ range H, ∑ k ∈ range H, A ((k : ℤ) - j) =
+      H • A 0 + ∑ h ∈ Ico 1 H, (H - h) • (A h + A (-h)) := by
+  induction H with
+  | zero => simp
+  | succ H ih =>
+    -- The new row and the new column contribute the lags `h` and `-h` for `1 ≤ h ≤ H`.
+    have hrow (g : ℤ → M) : ∑ j ∈ range H, g ((H : ℤ) - j) = ∑ h ∈ Ico 1 (H + 1), g h := by
+      refine sum_nbij' (fun j ↦ H - j) (fun h ↦ H - h) ?_ ?_ ?_ ?_ ?_ <;>
+        intro j hj <;> simp only [mem_range, mem_Ico] at hj ⊢ <;>
+        first | omega | rw [Nat.cast_sub hj.le]
+    have hcol : ∑ k ∈ range H, A ((k : ℤ) - H) = ∑ h ∈ Ico 1 (H + 1), A (-h) := by
+      rw [← hrow fun h ↦ A (-h)]
+      exact sum_congr rfl fun k _ ↦ by rw [neg_sub]
+    have hweight : ∑ h ∈ Ico 1 (H + 1), (H - h) • (A h + A (-h)) =
+        ∑ h ∈ Ico 1 H, (H - h) • (A h + A (-h)) := by
+      refine (sum_subset (Ico_subset_Ico_right H.le_succ) fun h hh hh' ↦ ?_).symm
+      simp only [mem_Ico] at hh hh'
+      rw [show h = H by omega, Nat.sub_self, zero_nsmul]
+    have hsplit : ∑ h ∈ Ico 1 (H + 1), (H + 1 - h) • (A h + A (-h)) =
+        ∑ h ∈ Ico 1 H, (H - h) • (A h + A (-h)) + ∑ h ∈ Ico 1 (H + 1), (A h + A (-h)) := by
+      rw [← hweight, ← sum_add_distrib]
+      refine sum_congr rfl fun h hh ↦ ?_
+      rw [show H + 1 - h = H - h + 1 by have := (mem_Ico.mp hh).2; omega, succ_nsmul]
+    simp only [sum_range_succ, sum_add_distrib, hrow, hcol, sub_self, ih, hsplit, succ_nsmul]
+    abel
+
+/-- The sum of `f` over the window `m - H < n ≤ m` intersected with `s`, written as a sum over the
+`H` shifts `m - j`, `j < H`, of the zero extension of `f` off `s`. -/
+theorem sum_inter_Ioc_eq_sum_range {M : Type*} [AddCommMonoid M] (s : Finset ℤ) (f : ℤ → M)
+    (m : ℤ) (H : ℕ) :
+    ∑ n ∈ s ∩ Ioc (m - H) m, f n = ∑ j ∈ range H, if m - j ∈ s then f (m - j) else 0 := by
+  rw [inter_comm, ← sum_ite_mem (Ioc (m - H) m) s f]
+  symm
+  refine sum_nbij' (fun j : ℕ ↦ m - j) (fun x ↦ (m - x).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
+    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
 
 /-- If `m < n`, the summands `f m = β m`, `f n = γ n`, and `f k = γ k + β k` for
 `m < k < n` regroup as the adjacent pairs `β k + γ (k + 1)` over `m ≤ k < n`. -/
@@ -216,6 +296,13 @@ theorem sum_Ioc_neg_zero_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ →
     omega
   · simp only [mem_Ioc] at hj
     rw [Int.toNat_of_nonneg (by omega), neg_neg]
+
+/-- Reindexing a negative integer interval: the sum of F j over -a ≤ j < 0 is the sum
+of F (-(k : ℤ) - 1) over k < a. -/
+theorem sum_Ico_neg_zero_eq_sum_range {M : Type*} [AddCommMonoid M] (F : ℤ → M) (a : ℕ) :
+    ∑ j ∈ Ico (-(a : ℤ)) 0, F j = ∑ k ∈ range a, F (-(k : ℤ) - 1) := by
+  rw [← sum_Ico_add_right_sub_eq (f := F) (-(a : ℤ)) 0 1,
+    Ico_add_one_add_one_eq_Ioc, sum_Ioc_neg_zero_eq_sum_range]
 
 /-- Reindexing a positive integer interval: the sum of `F j` over `0 < j ≤ b` is the sum of
 `F (k + 1)` over `k < b`. -/
@@ -398,6 +485,13 @@ theorem two_mul_sum_Ico_zero_sub_sum_Ico_zero (k : ℤ) :
     rw [sub_add_cancel] at this
     linear_combination ih - 2 * this
 
+/-- Gauss's sum over the integer interval `[0, k)` for `0 ≤ k`: `2 ∑_{0 ≤ j < k} j = k (k - 1)`,
+the case of `Finset.two_mul_sum_Ico_zero_sub_sum_Ico_zero` whose reverse interval is empty. -/
+theorem two_mul_sum_Ico_zero_of_nonneg {k : ℤ} (hk : 0 ≤ k) :
+    2 * ∑ j ∈ Ico 0 k, j = k * (k - 1) := by
+  have := two_mul_sum_Ico_zero_sub_sum_Ico_zero k
+  rwa [Ico_eq_empty_of_le hk, sum_empty, sub_zero] at this
+
 /-- The signed cardinality of the integer interval between `a` and `b` is `b - a`:
 `#(Ico a b) - #(Ico b a) = b - a` for all `a b : ℤ`. -/
 theorem card_Ico_sub_card_Ico (a b : ℤ) :
@@ -544,6 +638,69 @@ theorem sum_Ioc_dist_le {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing
       simp only [mem_insert, mem_singleton]
       omega
   simpa using Nat.mono_cast (α := R) (hcard.trans card_le_two)
+
+/-- For integers `a ≤ c ≤ b` and any `AddCommGroupWithOne R`, the threshold indicators
+`if t ≤ c then (1 : R) else 0` over `t ∈ Finset.Ioc a b` sum to `(c : R) - a`. -/
+theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
+    (ha : a ≤ c) (hb : c ≤ b) :
+    ∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a := by
+  rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
+    Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
+
+/-- The product over `Icc (-(N + 1)) (N + 1)` is the product over `Icc (-N) N` times the two new
+factors. This is `Finset.prod_Icc_succ_eq_mul_endpoints` for a commutative monoid. -/
+@[to_additive /-- The sum over `Icc (-(N + 1)) (N + 1)` is the sum over `Icc (-N) N` plus the two
+new terms. This is `Finset.sum_Icc_succ_eq_add_endpoints` for an additive commutative monoid. -/]
+theorem prod_Icc_neg_natCast_succ {M : Type*} [CommMonoid M] (f : ℤ → M) (N : ℕ) :
+    ∏ n ∈ Icc (-((N : ℤ) + 1)) ((N : ℤ) + 1), f n =
+      (∏ n ∈ Icc (-(N : ℤ)) N, f n) * (f (-((N : ℤ) + 1)) * f ((N : ℤ) + 1)) := by
+  rw [Icc_succ_succ, prod_union (by simp), prod_pair (by omega)]
+
+/-- The product over `Icc (1 - (N + 1)) (N + 1)` is the product over `Icc (1 - N) N` times the two
+new factors `f (-N)` and `f (N + 1)`. -/
+@[to_additive /-- The sum over `Icc (1 - (N + 1)) (N + 1)` is the sum over `Icc (1 - N) N` plus
+the two new terms `f (-N)` and `f (N + 1)`. -/]
+theorem prod_Icc_one_sub_natCast_succ {M : Type*} [CommMonoid M] (f : ℤ → M) (N : ℕ) :
+    ∏ n ∈ Icc (1 - ((N : ℤ) + 1)) ((N : ℤ) + 1), f n =
+      (∏ n ∈ Icc (1 - (N : ℤ)) N, f n) * (f (-(N : ℤ)) * f ((N : ℤ) + 1)) := by
+  have h : Icc (1 - ((N : ℤ) + 1)) ((N : ℤ) + 1) =
+      Icc (1 - (N : ℤ)) N ∪ {-(N : ℤ), (N : ℤ) + 1} := by
+    ext n
+    simp only [mem_Icc, mem_union, mem_insert, mem_singleton]
+    omega
+  rw [h, prod_union (by simp [disjoint_left]; omega), prod_pair (by omega)]
+
+/-- The product over the symmetric interval `Icc (-N) N` is `f 0` times the product of the pairs
+`f (-(k + 1)) * f (k + 1)` over `k < N`. -/
+@[to_additive /-- The sum over the symmetric interval `Icc (-N) N` is `f 0` plus the sum of the
+pairs `f (-(k + 1)) + f (k + 1)` over `k < N`. -/]
+theorem prod_Icc_neg_natCast_eq_mul_prod_range {M : Type*} [CommMonoid M] (f : ℤ → M) (N : ℕ) :
+    ∏ n ∈ Icc (-(N : ℤ)) N, f n =
+      f 0 * ∏ k ∈ range N, (f (-((k : ℤ) + 1)) * f ((k : ℤ) + 1)) := by
+  induction N with
+  | zero => simp
+  | succ N ih => rw [Nat.cast_succ, prod_Icc_neg_natCast_succ, ih, prod_range_succ, mul_assoc]
+
+/-- The product over the interval `Icc (1 - N) N` is the product of the pairs `f (-k) * f (k + 1)`
+over `k < N`. -/
+@[to_additive /-- The sum over the interval `Icc (1 - N) N` is the sum of the pairs
+`f (-k) + f (k + 1)` over `k < N`. -/]
+theorem prod_Icc_one_sub_natCast_eq_prod_range {M : Type*} [CommMonoid M] (f : ℤ → M) (N : ℕ) :
+    ∏ n ∈ Icc (1 - (N : ℤ)) N, f n = ∏ k ∈ range N, (f (-(k : ℤ)) * f ((k : ℤ) + 1)) := by
+  induction N with
+  | zero => simp
+  | succ N ih => rw [Nat.cast_succ, prod_Icc_one_sub_natCast_succ, ih, prod_range_succ]
+
+/-- The product over `Icc (-N) N` is `f (-N)` times the product over `Icc (1 - N) N`. -/
+@[to_additive /-- The sum over `Icc (-N) N` is `f (-N)` plus the sum over `Icc (1 - N) N`. -/]
+theorem prod_Icc_neg_natCast_eq_mul_prod_Icc_one_sub {M : Type*} [CommMonoid M] (f : ℤ → M)
+    (N : ℕ) :
+    ∏ n ∈ Icc (-(N : ℤ)) N, f n = f (-(N : ℤ)) * ∏ n ∈ Icc (1 - (N : ℤ)) N, f n := by
+  have h : Icc (-(N : ℤ)) N = insert (-(N : ℤ)) (Icc (1 - (N : ℤ)) N) := by
+    ext n
+    simp only [mem_Icc, mem_insert]
+    omega
+  rw [h, prod_insert (by simp only [mem_Icc]; omega)]
 
 end Finset
 

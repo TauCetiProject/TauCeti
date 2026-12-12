@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RepresentationTheory.Coinduced.FreeLevel
-import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.Subgroup.Ker.Restriction
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index

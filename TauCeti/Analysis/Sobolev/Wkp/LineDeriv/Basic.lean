@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
@@ -67,6 +68,9 @@ No boundedness or boundary regularity of `Ω` is assumed.
   their gradients.
 * `TauCeti.Wkp.norm_iteratedGradient_one_le_sum`: the `Lᵖ` norm of the weak Hessian is at most
   the sum of the `Lᵖ` norms of the derivatives `∂ᵢ ⟪∇u, eⱼ⟫`.
+* `TauCeti.W1p.exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le`: second weak
+  derivatives on `V ≤ Ω` in every pair of directions, bounded by `‖y‖ ‖w‖ X`, put the restriction
+  of `u` to `V` in `W^{2,p}(V)`, with weak Hessian of norm at most `n² X`.
 * `TauCeti.Wkp.inner_iteratedGradient_one_apply_ae_eq`: the weak Hessian is symmetric.
 * `TauCeti.Wkp.inner_setAverage_iteratedGradient_one_apply_comm`: so is its average over any
   subset of `Ω`.
@@ -696,6 +700,32 @@ theorem Wkp.norm_iteratedGradient_one_le_sum {ι : Type*} [Fintype ι] (U : Wkp 
     ((eLpNorm_mono_ae (Lp.aestronglyMeasurable _) hpt).trans hsum)).trans_eq ?_
   simp only [ENNReal.toReal_sum fun _ _ => ENNReal.sum_ne_top.2 fun _ _ => Lp.eLpNorm_ne_top _,
     ENNReal.toReal_sum fun _ _ => Lp.eLpNorm_ne_top _, Lp.norm_def]
+
+/-- **Second-order regularity on a subdomain, with a bound on the weak Hessian.** Let
+`u ∈ W^{1,p}(Ω)` and let `V ≤ Ω` be open. Suppose that for all directions `y`, `w` the component
+`⟪∇u, y⟫` of the weak gradient has a weak derivative on `V` in the direction `w` whose norm in
+`Lᵖ(V)` is at most `‖y‖ ‖w‖ X`. Then the restriction of `u` to `V` is the first-order part of some
+`U ∈ W^{2,p}(V)` whose weak Hessian has norm at most `n² X`, where `n` is the dimension of `E`. This
+sums the bounds over an orthonormal basis by `TauCeti.Wkp.norm_iteratedGradient_one_le_sum`. -/
+theorem W1p.exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le {V : Opens E}
+    (hVΩ : V ≤ Omega) (u : W1p mu Omega p) {X : ℝ}
+    (h : ∀ y w : E, ∃ G : Lp ℝ p (mu.restrict V), ‖G‖ ≤ ‖y‖ * ‖w‖ * X ∧
+      HasWeakLineDerivOn mu V (fun x => ⟪W1p.gradient u x, y⟫_ℝ) G w) :
+    ∃ U : Wkp mu V p 2, Wkp.lowerOrder 1 U = W1p.restrictL hVΩ u ∧
+      ‖Wkp.iteratedGradient 1 U‖ ≤ Module.finrank ℝ E ^ 2 * X := by
+  set e := stdOrthonormalBasis ℝ E
+  choose G hGle hG using fun i j => h (e j) (e i)
+  have hG' : ∀ i j, HasWeakLineDerivOn mu V
+      (fun x => ⟪W1p.gradient (W1p.restrictL hVΩ u) x, e j⟫_ℝ) (G i j) (e i) := fun i j =>
+    (hG i j).congr_ae ((W1p.gradient_restrictL_ae hVΩ u).mono fun x hx => by simp only [hx])
+  obtain ⟨U, hU⟩ :=
+    W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn (W1p.restrictL hVΩ u) e
+      fun i j => ⟨G i j, hG' i j⟩
+  refine ⟨U, hU, (Wkp.norm_iteratedGradient_one_le_sum U e (g := G) (by rw [hU]; exact hG')).trans
+    ((Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hGle i j).trans_eq ?_)⟩
+  simp only [e.orthonormal.1 _, one_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul]
+  ring
 
 /-! ### Commutativity of directional derivatives -/
 

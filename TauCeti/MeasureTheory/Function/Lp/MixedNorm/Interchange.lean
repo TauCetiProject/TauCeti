@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -21,16 +22,18 @@ import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 /-!
 # Minkowski's inequality for mixed norms and the interchange of Bochner spaces
 
-For a function `F` of two variables and exponents `p ≤ q < ∞`, **Minkowski's inequality for mixed
+For a function `F` of two variables and exponents `p ≤ q`, **Minkowski's inequality for mixed
 norms** says that taking the `Lᵖ` norm in the first variable before the `L^q` norm in the second
 gives at most the norm taken in the opposite order:
 
 `‖t ↦ ‖F (·, t)‖_{Lᵖ(μ)}‖_{L^q(ν)} ≤ ‖s ↦ ‖F (s, ·)‖_{L^q(ν)}‖_{Lᵖ(μ)}`.
 
-For s-finite measures this is `TauCeti.eLpNorm_eLpNorm_swap_le`, a consequence of Minkowski's
-integral inequality `TauCeti.lintegral_Lp_lintegral_le` applied to `‖F‖ ^ p` with exponent `q / p`.
-For arbitrary measures it holds for strongly measurable functions supported in a product of two
-sets on which the measures are s-finite (`TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`).
+For s-finite measures this is `TauCeti.eLpNorm_eLpNorm_swap_le`. For `q < ∞` it is a consequence of
+Minkowski's integral inequality `TauCeti.lintegral_Lp_lintegral_le` applied to `‖F‖ ^ p` with
+exponent `q / p`; for `q = ∞` every section `F (x, ·)` is bounded almost everywhere by its essential
+supremum. For arbitrary measures and `q < ∞` it holds for strongly measurable functions supported
+in a product of two sets on which the measures are s-finite
+(`TauCeti.eLpNorm_eLpNorm_swap_le_of_support_subset`).
 
 Applied to finite sums of rectangle tensors, this inequality gives, for `1 ≤ p ≤ q < ∞`, arbitrary
 measure spaces `(S, μ)`, `(T, ν)` and a Banach space `X`, the continuous linear contraction
@@ -66,6 +69,7 @@ sets of finite measure, where the mixed-norm inequality applies.
 * `TauCeti.eLpNorm_eLpNorm_swap_le`: Minkowski's inequality for mixed norms.
 * `TauCeti.minkowskiContraction`: the interchange `Lᵖ(μ; L^q(ν; X)) → L^q(ν; Lᵖ(μ; X))`.
 * `TauCeti.minkowskiContraction_indicatorConstLp`: its value on rectangle tensors.
+* `TauCeti.minkowskiContraction_toSpanSingleton_compLp`: its value on scalar elementary tensors.
 * `TauCeti.norm_minkowskiContraction_le`: it is a contraction.
 * `TauCeti.setIntegral_setIntegral_minkowskiContraction`: it preserves rectangle integrals.
 * `TauCeti.minkowskiContraction_injective`: it is injective.
@@ -125,8 +129,6 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
   -- Minkowski's integral inequality for `‖F‖ ^ a` with exponent `b / a ≥ 1`.
   have key := lintegral_Lp_lintegral_le (μ := ν) (ν := μ) (f := fun y x ↦ ‖F (x, y)‖ₑ ^ a)
     (hF.prod_swap.aestronglyMeasurable.eNorm.pow_const a) ((one_le_div ha).2 hab)
-  have e₁ (z : ℝ≥0∞) : (z ^ a) ^ (b / a) = z ^ b := by
-    rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ ha.ne']
   have e₂ (z : ℝ≥0∞) : (z ^ (1 / a)) ^ b = z ^ (b / a) := by
     rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
   have e₃ (z : ℝ≥0∞) : (z ^ (1 / b)) ^ a = z ^ (1 / (b / a)) := by
@@ -135,17 +137,43 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
     rw [← ENNReal.rpow_mul]
     congr 1
     field_simp
-  simp only [e₁] at key
+  simp only [ENNReal.rpow_rpow_div_cancel _ b ha.ne'] at key
   simp only [e₂, e₃]
   rw [e₄]
   exact ENNReal.rpow_le_rpow key (by positivity)
 
-/-- **Minkowski's inequality for mixed norms.** For `p ≤ q < ∞` and an almost everywhere
+/-- Minkowski's inequality for mixed norms of a strongly measurable function, with outer exponent
+`∞`: each section `F (x, ·)` is bounded almost everywhere by its essential supremum `g x`, so for
+almost every `y` the section `F (·, y)` is dominated by `g`. -/
+private theorem eLpNorm_eLpNorm_top_swap_le_of_stronglyMeasurable [ContinuousENorm ε] [SFinite μ]
+    [SFinite ν] {F : α × β → ε} (hF : StronglyMeasurable F) :
+    eLpNorm (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) ∞ ν ≤
+      eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) ∞ ν) p μ := by
+  set g : α → ℝ≥0∞ := fun x ↦ eLpNorm (fun y ↦ ‖F (x, y)‖ₑ) ∞ ν
+  have hg : Measurable g := hF.eNorm.eLpNorm_prod_right
+  have hgF (x : α) : eLpNorm (fun y ↦ F (x, y)) ∞ ν = g x :=
+    (eLpNorm_eNorm _ (hF.comp_measurable measurable_prodMk_left).aestronglyMeasurable).symm
+  have hbound : ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, ‖F (x, y)‖ₑ ≤ g x := by
+    refine (Measure.ae_ae_comm (measurableSet_le (f := fun z : α × β ↦ ‖F z‖ₑ)
+      (g := fun z ↦ g z.1) hF.eNorm (hg.comp measurable_fst))).1 (.of_forall fun x ↦ ?_)
+    rw [← hgF, eLpNorm_exponent_top (f := fun y ↦ F (x, y))
+      (hF.comp_measurable measurable_prodMk_left).aestronglyMeasurable]
+    exact ae_le_eLpNormEssSup
+  have hlm : AEStronglyMeasurable (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) ν :=
+    hF.prod_swap.aestronglyMeasurable.eLpNorm_prod_right (μ := ν) (ν := μ)
+  rw [eLpNorm_exponent_top hlm]
+  refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+  filter_upwards [hbound] with y hy
+  rw [eNorm_eq_self, funext hgF]
+  exact eLpNorm_mono_eNorm_ae (hF.comp_measurable measurable_prodMk_right).aestronglyMeasurable
+    (hy.mono fun x hx ↦ hx.trans_eq (eNorm_eq_self _).symm)
+
+/-- **Minkowski's inequality for mixed norms.** For `p ≤ q ≤ ∞` and an almost everywhere
 strongly measurable function `F` on a product of s-finite measure spaces, the `L^q(ν)` norm of the
 `Lᵖ(μ)` norms of the sections `F (·, y)` is at most the `Lᵖ(μ)` norm of the `L^q(ν)` norms of the
 sections `F (x, ·)`. -/
 theorem eLpNorm_eLpNorm_swap_le [ContinuousENorm ε] [SFinite μ] [SFinite ν] {F : α × β → ε}
-    (hF : AEStronglyMeasurable F (μ.prod ν)) (hpq : p ≤ q) (hq : q ≠ ∞) :
+    (hF : AEStronglyMeasurable F (μ.prod ν)) (hpq : p ≤ q) :
     eLpNorm (fun y ↦ eLpNorm (fun x ↦ F (x, y)) p μ) q ν ≤
       eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) q ν) p μ := by
   set G := hF.mk F
@@ -161,7 +189,8 @@ theorem eLpNorm_eLpNorm_swap_le [ContinuousENorm ε] [SFinite μ] [SFinite ν] {
       = eLpNorm (fun y ↦ eLpNorm (fun x ↦ G (x, y)) p μ) q ν :=
         eLpNorm_congr_ae (hy.mono fun y hy ↦ eLpNorm_congr_ae hy)
     _ ≤ eLpNorm (fun x ↦ eLpNorm (fun y ↦ G (x, y)) q ν) p μ :=
-        eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable hG hpq hq
+        (eq_or_ne q ∞).elim (fun hq ↦ hq ▸ eLpNorm_eLpNorm_top_swap_le_of_stronglyMeasurable hG)
+          (eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable hG hpq)
     _ = eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) q ν) p μ :=
         eLpNorm_congr_ae (hx.mono fun x hx ↦ (eLpNorm_congr_ae hx).symm)
 
@@ -475,6 +504,38 @@ theorem minkowskiContraction_comp_minkowskiContraction (hp : p ≠ ∞) :
   refine continuousLinearMap_ext_indicatorConstLp_indicatorConstLp hp hp
     fun A B hA hB hμA hνB x ↦ ?_
   simp [minkowskiContraction_indicatorConstLp le_rfl hp]
+
+/-- Minkowski's contraction interchanges the factors of a scalar elementary tensor: it sends the
+class of `s ↦ φ(s) x` in `Lᵖ(μ; L^q(ν))` to the class of `t ↦ x(t) φ` in `L^q(ν; Lᵖ(μ))`. -/
+@[simp]
+theorem minkowskiContraction_toSpanSingleton_compLp [CompleteSpace 𝕜] (hpq : p ≤ q)
+    (hq : q ≠ ∞) (φ : Lp 𝕜 p μ) (x : Lp 𝕜 q ν) :
+    minkowskiContraction 𝕜 𝕜 μ ν p q ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ) =
+      (ContinuousLinearMap.toSpanSingleton 𝕜 φ).compLp x := by
+  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  -- Both sides are continuous and bilinear in `(φ, x)`, so it suffices to compare them on
+  -- indicator classes, where the rectangle formula applies.
+  set Bμ := ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip :
+    Lp 𝕜 q ν →L[𝕜] 𝕜 →L[𝕜] Lp 𝕜 q ν).compLpL₂ p μ
+  set Bν := ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip :
+    Lp 𝕜 p μ →L[𝕜] 𝕜 →L[𝕜] Lp 𝕜 p μ).compLpL₂ q ν
+  have hBμ (x : Lp 𝕜 q ν) (φ : Lp 𝕜 p μ) :
+      Bμ x φ = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ := by
+    simp [Bμ, ContinuousLinearMap.lsmul_flip_apply]
+  have hBν (φ : Lp 𝕜 p μ) (x : Lp 𝕜 q ν) :
+      Bν φ x = (ContinuousLinearMap.toSpanSingleton 𝕜 φ).compLp x := by
+    simp [Bν, ContinuousLinearMap.lsmul_flip_apply]
+  suffices h : ∀ x : Lp 𝕜 q ν, (minkowskiContraction 𝕜 𝕜 μ ν p q).comp (Bμ x) = Bν.flip x by
+    simpa [hBμ, hBν] using congr($(h x) φ)
+  intro x
+  refine ContinuousLinearMap.ext_indicatorConstLp hp fun A hA hμA c ↦ ?_
+  suffices h : (minkowskiContraction 𝕜 𝕜 μ ν p q).comp (Bμ.flip (indicatorConstLp p hA hμA c)) =
+      Bν (indicatorConstLp p hA hμA c) by
+    simpa using congr($h x)
+  refine ContinuousLinearMap.ext_indicatorConstLp hq fun B hB hνB d ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, hBμ, hBν,
+    ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
+    ← indicatorConstLp_smul, minkowskiContraction_indicatorConstLp hpq hq, smul_eq_mul, mul_comm]
 
 section RectangleIntegrals
 

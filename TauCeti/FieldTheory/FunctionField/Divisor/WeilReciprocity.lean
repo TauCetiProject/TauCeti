@@ -62,10 +62,6 @@ variable {k : Type*} [Field k]
 
 namespace Divisor
 
-/-- A nonzero polynomial as a unit of `k(x)`. -/
-private abbrev unitOf (p : k[X]) (hp : p ≠ 0) : (RatFunc k)ˣ :=
-  Units.mk0 (algebraMap k[X] (RatFunc k) p) (RatFunc.algebraMap_ne_zero hp)
-
 /-- The finite part `div G + deg G · P_∞` of the divisor of a monic polynomial `G`, the sum of the
 places of its monic irreducible factors with multiplicity, evaluates `f` to
 `Res(G, f.num) / Res(G, f.denom)`: on a single factor this is the local factor
@@ -73,7 +69,7 @@ places of its monic irreducible factors with multiplicity, evaluates `f` to
 private theorem coe_eval_principal_add_natDegree_smul_infty {G : k[X]} (hG : G.Monic)
     {f : (RatFunc k)ˣ} (hnum : IsCoprime G (f : RatFunc k).num)
     (hden : IsCoprime G (f : RatFunc k).denom) :
-    (eval (principal (IsFunctionField.ratFunc k) (unitOf G hG.ne_zero) +
+    (eval (principal (IsFunctionField.ratFunc k) (RatFunc.polyUnit G hG.ne_zero) +
         (G.natDegree : ℤ) • WeilDivisor.ofPoint (Place.infty k)) f : k) =
       G.resultant (f : RatFunc k).num / G.resultant (f : RatFunc k).denom := by
   obtain ⟨n, h⟩ : ∃ n, G.natDegree = n := ⟨_, rfl⟩
@@ -81,7 +77,7 @@ private theorem coe_eval_principal_add_natDegree_smul_infty {G : k[X]} (hG : G.M
   | _ n ih =>
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · obtain rfl := eq_one_of_monic_natDegree_zero hG h
-    have h1 : unitOf (1 : k[X]) one_ne_zero = 1 := Units.ext (map_one _)
+    have h1 : RatFunc.polyUnit (1 : k[X]) one_ne_zero = 1 := Units.ext (by simp)
     simp [h1, principal_one]
   obtain ⟨q, hqm, hqi, G', rfl⟩ :=
     exists_monic_irreducible_factor G (not_isUnit_of_natDegree_pos G (h ▸ hn))
@@ -90,12 +86,15 @@ private theorem coe_eval_principal_add_natDegree_smul_infty {G : k[X]} (hG : G.M
   have hlt : G'.natDegree < n := by
     have := hqi.natDegree_pos
     omega
-  have hunit : unitOf (q * G') hG.ne_zero = unitOf q hqm.ne_zero * unitOf G' hG'.ne_zero :=
-    Units.ext (map_mul _ _ _)
-  have hD : principal (IsFunctionField.ratFunc k) (unitOf (q * G') hG.ne_zero) +
+  -- The factor `q` is written as in `principal_irreducible`.
+  have hunit : RatFunc.polyUnit (q * G') hG.ne_zero =
+      Units.mk0 (algebraMap k[X] (RatFunc k) q) (RatFunc.algebraMap_ne_zero hqi.ne_zero) *
+        RatFunc.polyUnit G' hG'.ne_zero :=
+    Units.ext (by simp)
+  have hD : principal (IsFunctionField.ratFunc k) (RatFunc.polyUnit (q * G') hG.ne_zero) +
         ((q * G').natDegree : ℤ) • WeilDivisor.ofPoint (Place.infty k) =
       WeilDivisor.ofPoint (Place.adicOfIrreducible hqi) +
-        (principal (IsFunctionField.ratFunc k) (unitOf G' hG'.ne_zero) +
+        (principal (IsFunctionField.ratFunc k) (RatFunc.polyUnit G' hG'.ne_zero) +
           (G'.natDegree : ℤ) • WeilDivisor.ofPoint (Place.infty k)) := by
     rw [hunit, principal_mul, principal_irreducible hqi, hdeg, Nat.cast_add, add_smul,
       natCast_zsmul]
@@ -159,23 +158,24 @@ the finite parts `div Gᵢ + deg Gᵢ · P_∞` of the divisors of `G₁` and `G
 place at infinity. The constant `b` has trivial divisor. -/
 private theorem principal_eq_sub_add (g : (RatFunc k)ˣ) :
     principal (IsFunctionField.ratFunc k) g =
-      (principal (IsFunctionField.ratFunc k) (unitOf (monicNum g) (monic_monicNum g).ne_zero) +
+      (principal (IsFunctionField.ratFunc k)
+            (RatFunc.polyUnit (monicNum g) (monic_monicNum g).ne_zero) +
           ((monicNum g).natDegree : ℤ) • WeilDivisor.ofPoint (Place.infty k)) -
         (principal (IsFunctionField.ratFunc k)
-            (unitOf (g : RatFunc k).denom (RatFunc.monic_denom _).ne_zero) +
+            (RatFunc.polyUnit (g : RatFunc k).denom (RatFunc.monic_denom _).ne_zero) +
           ((g : RatFunc k).denom.natDegree : ℤ) • WeilDivisor.ofPoint (Place.infty k)) +
         (((g : RatFunc k).denom.natDegree : ℤ) - (monicNum g).natDegree) •
           WeilDivisor.ofPoint (Place.infty k) := by
   have hb0 : (g : RatFunc k).num.leadingCoeff ≠ 0 :=
     leadingCoeff_ne_zero.2 (RatFunc.num_ne_zero g.ne_zero)
-  have hg : g = unitOf (C (g : RatFunc k).num.leadingCoeff) (C_ne_zero.2 hb0) *
-      unitOf (monicNum g) (monic_monicNum g).ne_zero /
-        unitOf (g : RatFunc k).denom (RatFunc.monic_denom _).ne_zero := by
+  have hg : g = RatFunc.polyUnit (C (g : RatFunc k).num.leadingCoeff) (C_ne_zero.2 hb0) *
+      RatFunc.polyUnit (monicNum g) (monic_monicNum g).ne_zero /
+        RatFunc.polyUnit (g : RatFunc k).denom (RatFunc.monic_denom _).ne_zero := by
     ext
-    rw [Units.val_div_eq_div_val, Units.val_mul, Units.val_mk0, Units.val_mk0, Units.val_mk0,
-      ← map_mul, ← num_eq_C_mul_monicNum, RatFunc.num_div_denom]
+    rw [Units.val_div_eq_div_val, Units.val_mul, RatFunc.coe_polyUnit, RatFunc.coe_polyUnit,
+      RatFunc.coe_polyUnit, ← map_mul, ← num_eq_C_mul_monicNum, RatFunc.num_div_denom]
   have hb : principal (IsFunctionField.ratFunc k)
-      (unitOf (C (g : RatFunc k).num.leadingCoeff) (C_ne_zero.2 hb0)) = 0 :=
+      (RatFunc.polyUnit (C (g : RatFunc k).num.leadingCoeff) (C_ne_zero.2 hb0)) = 0 :=
     principal_eq_zero_of_isAlgebraic _ (by
       simpa [RatFunc.algebraMap_C] using
         isAlgebraic_algebraMap (R := k) (A := RatFunc k) (g : RatFunc k).num.leadingCoeff)

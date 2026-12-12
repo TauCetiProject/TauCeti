@@ -430,6 +430,12 @@ instance subsingleton_id :
     Subsingleton (AuslanderReitenTranspose (LinearMap.id : P₁ →ₗ[A] P₁)) :=
   subsingleton_of_comp_eq_id _ (LinearMap.id_comp _)
 
+/-- The Auslander--Reiten transpose of a map out of a subsingleton module vanishes: it is a
+quotient of the dual of `P₁`. -/
+instance subsingleton_of_subsingleton [Subsingleton P₁] :
+    Subsingleton (AuslanderReitenTranspose p₁) :=
+  (mk_surjective p₁).subsingleton
+
 /-- The Auslander--Reiten transpose of the identity map is a `Unique` type. -/
 instance instUniqueId :
     Unique (AuslanderReitenTranspose (LinearMap.id : P₁ →ₗ[A] P₁)) :=
@@ -642,7 +648,7 @@ theorem subsingleton_auslanderReitenTranspose_of_projective
     [Module.Projective A M] (h : IsMinimalProjectivePresentation p₁ p₀) :
     Subsingleton (AuslanderReitenTranspose p₁) := by
   let _ : Subsingleton P₁ := h.subsingleton_of_projective
-  exact (AuslanderReitenTranspose.mk_surjective p₁).subsingleton
+  infer_instance
 
 end Projective
 

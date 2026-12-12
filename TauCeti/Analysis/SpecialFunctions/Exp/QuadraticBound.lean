@@ -127,6 +127,16 @@ theorem exp_le_one_add_add_sq_div_of_le {x c : ℝ} (hxc : x ≤ c) (hc0 : 0 ≤
     · linarith
   · exact exp_le_one_add_add_sq_div_of_nonneg_of_le hx hxc hc3
 
+/-- **Scaled Bernstein bound.** For `x ≤ b`, `0 ≤ b`, `0 ≤ t` and `t * b < 3`, the
+exponential `exp (t * x)` is bounded by a quadratic in `x`. -/
+theorem exp_mul_le_one_add_mul_add_mul_sq_of_le {x b t : ℝ} (hxb : x ≤ b) (hb : 0 ≤ b)
+    (ht : 0 ≤ t) (htb : t * b < 3) :
+    exp (t * x) ≤ 1 + t * x + t ^ 2 / (2 * (1 - t * b / 3)) * x ^ 2 := by
+  have := exp_le_one_add_add_sq_div_of_le (mul_le_mul_of_nonneg_left hxb ht)
+    (mul_nonneg ht hb) htb
+  convert this using 2
+  ring
+
 /-- Real numbers `S`, `t` and `V > 0` satisfy `t S + V exp (2 t) / 2 ≥ -S |t| - S ^ 2 / V`. For
 `t ≥ 0` this follows from `exp (2 t) ≥ 1 + 2 t + 2 t ^ 2` and `(V t + S) ^ 2 ≥ 0`. -/
 theorem neg_mul_abs_sub_sq_div_le_mul_add_mul_exp_div {S V t : ℝ} (hV : 0 < V) :

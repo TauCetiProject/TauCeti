@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Lower-order terms of the divergence-form energy form on `H¹(Ω)`
@@ -351,7 +352,7 @@ def lowerOrderL (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.res
           (memLp_lowerOrder hb hc u).coeFn_toLp, (memLp_lowerOrder hb hc v).coeFn_toLp,
           W1p.value_add_ae u v, Lp.coeFn_add (W1p.gradient u) (W1p.gradient v)]
           with x h1 h2 h3 h4 h5 h6
-        rw [h1, h2, Pi.add_apply, h3, h4, h5, W1p.gradient_add, h6]
+        rw [h1, h2, Pi.add_apply, h3, h4, h5, map_add, h6]
         simp only [Pi.add_apply, inner_add_right]
         ring
       map_smul' r u := by
@@ -360,7 +361,7 @@ def lowerOrderL (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.res
           Lp.coeFn_smul r ((memLp_lowerOrder hb hc u).toLp _),
           (memLp_lowerOrder hb hc u).coeFn_toLp,
           W1p.value_smul_ae r u, Lp.coeFn_smul r (W1p.gradient u)] with x h1 h2 h3 h4 h5
-        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, W1p.gradient_smul, h5]
+        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, map_smul, h5]
         simp only [Pi.smul_apply, smul_eq_mul, inner_smul_right]
         ring }
     (((eLpNorm b ⊤ (mu.restrict Omega)).toReal + (eLpNorm c ⊤ (mu.restrict Omega)).toReal) *
@@ -418,18 +419,10 @@ theorem norm_lowerOrderL_le (hb : MemLp b ⊤ (mu.restrict Omega))
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) :
     ‖lowerOrderL hb hc‖ ≤ (|beta| + |gamma|) *
       ‖(jetLpL : W1p mu Omega 2 →L[ℝ] Lp (ℝ × EuclideanSpace ℝ ι) 2 (mu.restrict Omega))‖ := by
-  -- An almost everywhere bound `|f| ≤ r` bounds the essential supremum of `f`; it is applied to
-  -- the pointwise norms of `b` and `c`, which have the same `L^∞` norms.
-  have hsup {f : EuclideanSpace ℝ ι → ℝ} {r : ℝ} (hf : AEStronglyMeasurable f (mu.restrict Omega))
-      (hr : ∀ᵐ x ∂mu.restrict Omega, ‖f x‖ ≤ r) :
-      (eLpNorm f ⊤ (mu.restrict Omega)).toReal ≤ |r| := by
-    rw [eLpNorm_exponent_top hf]
-    exact ENNReal.toReal_le_of_le_ofReal (abs_nonneg _)
-      (eLpNormEssSup_le_of_ae_bound (hr.mono fun x hx => hx.trans (le_abs_self _)))
-  have hb' := hsup hb.aestronglyMeasurable.norm (by simpa using hb_bound)
-  have hc' := hsup hc.aestronglyMeasurable.norm (by simpa using hc_bound)
-  rw [eLpNorm_norm b hb.aestronglyMeasurable] at hb'
-  rw [eLpNorm_norm c hc.aestronglyMeasurable] at hc'
+  have hb' := (toReal_eLpNorm_top_le_max_of_ae_bound hb.aestronglyMeasurable hb_bound).trans
+    (max_le (le_abs_self _) (abs_nonneg _))
+  have hc' := (toReal_eLpNorm_top_le_max_of_ae_bound hc.aestronglyMeasurable hc_bound).trans
+    (max_le (le_abs_self _) (abs_nonneg _))
   exact (norm_lowerOrderL_le_eLpNorm hb hc).trans
     (mul_le_mul_of_nonneg_right (add_le_add hb' hc') (ContinuousLinearMap.opNorm_nonneg _))
 

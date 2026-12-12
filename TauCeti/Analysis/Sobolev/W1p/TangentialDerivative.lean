@@ -130,7 +130,7 @@ theorem W1p.tendsto_eLpNorm_inv_mul_value_comp_add_smul_sub_sub_inner_gradient (
   have hadd : ∀ v w t, F v t =ᵐ[mu.restrict Omega] F (v - w) t + F w t := fun v w t ↦ by
     filter_upwards [W1p.value_sub_ae v w, (W1p.value_sub_ae v w).comp_add_right_restrict_of_mapsTo
       (hΩ t), Lp.coeFn_sub (W1p.gradient v) (W1p.gradient w)] with x h0 h1 h2
-    simp only [hF, Pi.add_apply, W1p.gradient_sub, h0, h1, h2, Pi.sub_apply, inner_sub_right]
+    simp only [hF, Pi.add_apply, map_sub W1p.gradient, h0, h1, h2, Pi.sub_apply, inner_sub_right]
     ring
   -- Restrictions of test functions on the whole space are dense in `W^{1,p}(Ω)`.
   have hdense : DenseRange fun ψ : 𝓓((⊤ : Opens E), ℝ) ↦

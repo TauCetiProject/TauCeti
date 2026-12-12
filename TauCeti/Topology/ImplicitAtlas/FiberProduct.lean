@@ -60,8 +60,19 @@ Over a point, such as `M = PUnit`, the matching condition is empty and every pro
 over a point exists for every choice of regular loci, with the thickenings, groups, obstruction
 spaces and virtual dimension `d₁ + d₂` of the product atlas: it is cut down by no equation.
 
-The local orientability of the fiber product, the inclusion of its deformation pairs into those of
-the product, and the supported Gysin map relating the two virtual classes are not treated here.
+The fiber product of locally orientable atlases is locally orientable when, at each regular
+zero, a joint chart has normal coordinate `ν_Δ ∘ (f_(I₁) × g_(I₂))` for a local normal
+coordinate `ν_Δ` of the diagonal (`TauCeti.ImplicitAtlas.IsLocallyOrientable.fiberProd`, in
+`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.FiberProduct`). The inclusion of the
+deformation pairs, partial virtual complexes and virtual cochain complexes of a restriction such
+as the fiber product into those of the ambient atlas, here the product, is in
+`TauCeti.Topology.ImplicitAtlas.DeformationSpace.Restrict`,
+`TauCeti.Topology.ImplicitAtlas.PartialComplex.Restrict`,
+`TauCeti.Topology.ImplicitAtlas.VirtualComplex.Restrict` and
+`TauCeti.Topology.ImplicitAtlas.Trace.Restrict`, and its comparison with the virtual complex of the
+product in its own virtual dimension in `TauCeti.Topology.ImplicitAtlas.VirtualComplex.Codimension`
+and `TauCeti.Topology.ImplicitAtlas.Trace.Codimension`. The supported Gysin map relating the two
+virtual classes is not treated here.
 
 ## References
 

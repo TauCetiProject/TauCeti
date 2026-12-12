@@ -18,16 +18,34 @@ number is what makes connectedness of the Dynkin diagrams, finite and affine ali
 Graphs with the same reachability relation have canonically equivalent connected components.
 The equivalence does not change the vertex set of a component.
 Every vertex of a connected component with at least two vertices has a neighbour inside it.
+For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
+images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
+lies in the same component.
 Deleting any vertex leaves each connected component not containing it as a single component.
+The functions on the connected components are the functions on the vertices that are constant
+along the edges; with finitely many components they number `Nat.card β` raised to the number of
+components.
 
 ## Main results
 
 * `SimpleGraph.Reachable.apply_eq_apply`: a function constant along the edges is constant along
   reachability.
+* `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
+  the ends of every edge of `G₁` are joined in `G₂`.
+* `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
+  functions on the vertices that are constant along the edges.
+* `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
+  number `Nat.card β` raised to the number of components.
+* `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
+  each vertex.
+* `SimpleGraph.numComponents`: the number of components of the graph on all of `V` with a given
+  edge set, and `SimpleGraph.numComponents_empty`: with no edges it is the number of vertices.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
+  a component of the subgraph induced on `s` lies in that component.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
   vertex leaves each other connected component intact.
 * `SimpleGraph.connected_iff_forall_transGen_adj`: on at least two vertices, a graph is connected
@@ -82,6 +100,32 @@ theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph
     (C : G.ConnectedComponent) [Nontrivial C] (i : C) : ∃ j, C.toSimpleGraph.Adj i j :=
   C.connected_toSimpleGraph.preconnected.exists_adj_of_nontrivial i
 
+/-! ### Components of a graph on a subset -/
+
+/-- A vertex lies in the image in `V` of the support of a component `c` of a graph on `s` exactly
+when it lies in `s` and its component is `c`. -/
+theorem ConnectedComponent.mem_image_val_supp_iff {V : Type*} {s : Set V} {H : SimpleGraph s}
+    {c : H.ConnectedComponent} {v : V} :
+    v ∈ Subtype.val '' c.supp ↔ ∃ h : v ∈ s, H.connectedComponentMk ⟨v, h⟩ = c := by
+  simp [ConnectedComponent.mem_supp_iff]
+
+/-- Two components of a graph on `s` whose supports have a common image in `V` are equal. -/
+theorem ConnectedComponent.eq_of_mem_image_val_supp {V : Type*} {s : Set V} {H : SimpleGraph s}
+    {c d : H.ConnectedComponent} {v : V} (hc : v ∈ Subtype.val '' c.supp)
+    (hd : v ∈ Subtype.val '' d.supp) : c = d := by
+  obtain ⟨_, rfl⟩ := mem_image_val_supp_iff.mp hc
+  obtain ⟨_, rfl⟩ := mem_image_val_supp_iff.mp hd
+  rfl
+
+/-- A `G`-neighbour in `s` of a vertex of a component `c` of the subgraph induced on `s` lies
+in `c`. -/
+theorem ConnectedComponent.mem_image_val_supp_of_adj {V : Type*} {G : SimpleGraph V} {s : Set V}
+    {c : (G.induce s).ConnectedComponent} {u v : V} (hu : u ∈ Subtype.val '' c.supp)
+    (huv : G.Adj u v) (hv : v ∈ s) : v ∈ Subtype.val '' c.supp := by
+  obtain ⟨hus, rfl⟩ := mem_image_val_supp_iff.mp hu
+  exact mem_image_val_supp_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
+    (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
+
 /-! ### Components after deleting a vertex -/
 
 /-- Deleting a vertex leaves every other connected component intact: exactly one component of the
@@ -134,6 +178,89 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
   induction p with
   | nil => rfl
   | cons hadj _ ih => exact (hf hadj).trans ih
+
+/-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
+`G₁`. -/
+theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V}
+    (h : ∀ ⦃a b⦄, G₁.Adj a b → G₂.Reachable a b) {u v : V} (huv : G₁.Reachable u v) :
+    G₂.Reachable u v := by
+  rw [reachable_iff_reflTransGen] at huv ⊢
+  exact Relation.ReflTransGen.lift' id
+    (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
+
+/-- The functions on the connected components of a graph are the functions on its vertices that
+are constant along its edges. -/
+def ConnectedComponent.funEquiv {V : Type*} (G : SimpleGraph V) (β : Type*) :
+    (G.ConnectedComponent → β) ≃ {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w} where
+  toFun g := ⟨fun v ↦ g (G.connectedComponentMk v), fun _ _ h ↦
+    congrArg g (ConnectedComponent.connectedComponentMk_eq_of_adj h)⟩
+  invFun f := ConnectedComponent.lift f.val fun _ _ p _ ↦ p.reachable.apply_eq_apply f.property
+  left_inv _ := funext fun c ↦ c.ind fun _ ↦ rfl
+  right_inv _ := rfl
+
+/-- `ConnectedComponent.funEquiv` evaluates a function on components at the component of a
+vertex. -/
+@[simp]
+theorem ConnectedComponent.funEquiv_apply_coe {V : Type*} (G : SimpleGraph V) {β : Type*}
+    (g : G.ConnectedComponent → β) (v : V) :
+    (ConnectedComponent.funEquiv G β g).val v = g (G.connectedComponentMk v) := (rfl)
+
+/-- The inverse of `ConnectedComponent.funEquiv` takes at the component of a vertex the value at
+that vertex. -/
+@[simp]
+theorem ConnectedComponent.funEquiv_symm_apply_mk {V : Type*} (G : SimpleGraph V) {β : Type*}
+    (f : {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w}) (v : V) :
+    (ConnectedComponent.funEquiv G β).symm f (G.connectedComponentMk v) = f.val v := (rfl)
+
+/-- If a graph has finitely many connected components, the functions on its vertices that are
+constant along its edges number `Nat.card β` raised to the number of components. -/
+theorem natCard_subtype_forall_adj_eq {V : Type*} (G : SimpleGraph V) (β : Type*)
+    [Finite G.ConnectedComponent] :
+    Nat.card {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w} =
+      Nat.card β ^ Nat.card G.ConnectedComponent := by
+  rw [← Nat.card_congr (ConnectedComponent.funEquiv G β), Nat.card_fun]
+
+/-- The graph without edges has one connected component for each vertex. -/
+theorem natCard_connectedComponent_bot {V : Type*} :
+    Nat.card (⊥ : SimpleGraph V).ConnectedComponent = Nat.card V :=
+  (Nat.card_congr (Equiv.ofBijective (⊥ : SimpleGraph V).connectedComponentMk
+    ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
+      fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
+
+section NumComponents
+
+variable {V : Type*}
+
+/-- The number of connected components of the graph on all of `V` with edge set `A`. Isolated
+vertices count, so `numComponents ∅` is the number of vertices. The argument is a set of
+`Sym2 V`, not a graph, because the subsets of `Sym2 V` are the edge sets of the cycle matroid;
+`fromEdgeSet` ignores the diagonal elements of `A`. -/
+noncomputable def numComponents (A : Set (Sym2 V)) : ℕ :=
+  Nat.card (fromEdgeSet A).ConnectedComponent
+
+/-- `numComponents A` is the number of components of `fromEdgeSet A`. -/
+theorem numComponents_def (A : Set (Sym2 V)) :
+    numComponents A = Nat.card (fromEdgeSet A).ConnectedComponent := (rfl)
+
+/-- With no edges, every vertex is its own component. -/
+@[simp]
+theorem numComponents_empty : numComponents (∅ : Set (Sym2 V)) = Nat.card V := by
+  rw [numComponents, fromEdgeSet_empty, natCard_connectedComponent_bot]
+
+/-- The number of components is invariant under a relabelling of the vertices. -/
+theorem numComponents_image_map {W : Type*} (e : V ≃ W) (A : Set (Sym2 V)) :
+    numComponents (Sym2.map e '' A) = numComponents A := by
+  have hinj : Function.Injective (Sym2.map e) := Sym2.map.injective e.injective
+  let φ : fromEdgeSet A ≃g fromEdgeSet (Sym2.map e '' A) :=
+    { toEquiv := e
+      map_rel_iff' := by
+        intro v w
+        simp only [fromEdgeSet_adj, ne_eq, EmbeddingLike.apply_eq_iff_eq,
+          ← Sym2.map_mk, hinj.mem_set_image] }
+  exact (Nat.card_congr φ.connectedComponentEquiv).symm
+
+end NumComponents
+
 section
 
 variable {V : Type*} [LT V] [WellFoundedLT V] {G : SimpleGraph V}

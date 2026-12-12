@@ -17,6 +17,7 @@ public import Mathlib.LinearAlgebra.Pi
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Dimension.Free
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Duals of modules with a basis
@@ -27,7 +28,9 @@ A basis of `M` indexed by `ι` identifies this dual with the coordinate module `
 by evaluating a functional at the basis vectors. No finiteness is assumed.
 
 Over a commutative semiring, the dual basis of the dual basis of a finite basis is the image of
-the basis under evaluation in the double dual.
+the basis under evaluation in the double dual. If a linear map `g` kills the first block of a
+basis `c = (c', c'')` and sends `c''` to the first block of a basis `e`, its dual map sends that
+block of the dual basis of `e` to the second block of the dual basis of `c`.
 
 The linear dual of a free module over a commutative ring has the same `finrank` as the module: for a
 finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and otherwise both
@@ -41,6 +44,8 @@ finite basis it is identified with its dual (`Module.Basis.toDualEquiv`), and ot
 ## Main results
 
 * `Module.Basis.dualBasis_dualBasis`: the double dual basis is the evaluation image of the basis.
+* `LinearMap.dualMap_dualBasis_castAdd_eq_natAdd`: a dual map sends blocks of dual bases of
+  adapted bases to blocks of dual bases.
 * `TauCeti.Module.dual_finrank_eq`: `finrank R (Dual R M) = finrank R M` for a free module
   `M`.
 * `TauCeti.Module.natCard_dual`: a finite free module and its dual have the same number of
@@ -87,6 +92,29 @@ theorem dualBasis_dualBasis (b : Basis ι R M) (i : ι) :
 end DualBasis
 
 end Module.Basis
+
+namespace LinearMap
+
+open Module
+
+variable {R B C : Type*} [CommSemiring R] [AddCommMonoid B] [Module R B] [AddCommMonoid C]
+  [Module R C] (g : B →ₗ[R] C)
+
+/-- For bases `c = (c', c'')` of `B` and `e = (e', e'')` of `C` with `g` killing `c'` and sending
+`c''` to `e'`, the dual map `g^*` sends the first block of the dual basis of `e` to the second
+block of that of `c`. With `k = 0` the basis `e` is `e'`, and with `m = 0` (after renumbering
+along `Fin.cast`) the basis `c` is `c''`. -/
+theorem dualMap_dualBasis_castAdd_eq_natAdd {m n k : ℕ} (c : Basis (Fin (m + n)) R B)
+    (e : Basis (Fin (n + k)) R C) (hl : ∀ i, g (c (Fin.castAdd n i)) = 0)
+    (hr : ∀ i, g (c (Fin.natAdd m i)) = e (Fin.castAdd k i)) (j : Fin n) :
+    g.dualMap (e.dualBasis (Fin.castAdd k j)) = c.dualBasis (Fin.natAdd m j) := by
+  refine c.ext fun i ↦ ?_
+  rw [Basis.dualBasis_apply_self]
+  induction i using Fin.addCases with
+  | left i => simp [hl, Fin.castAdd_ne_natAdd]
+  | right i => simp [Finsupp.single_apply, hr]
+
+end LinearMap
 
 namespace TauCeti.Module
 

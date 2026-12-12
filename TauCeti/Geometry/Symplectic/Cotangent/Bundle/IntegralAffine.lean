@@ -71,6 +71,8 @@ fibre translation
   `θ ↦ A θ` changes the actions by `A⁻ᵀ`.
 * `TauCeti.CotangentBundle.torusActions_integralAffineDiffeomorph`: the actions transform as
   `I' = A⁻ᵀ I + b`.
+* `TauCeti.CotangentBundle.integralAffineDiffeomorph_actionAngleCover`: the change sends
+  `κ(θ, I)` to `κ(A θ, A⁻ᵀ I + b)`.
 * `TauCeti.CotangentBundle.mpullback_integralAffineDiffeomorph_symplecticForm`: the change is a
   symplectomorphism of `(T*Tⁿ, ω)`.
 * `TauCeti.CotangentBundle.mpullback_integralAffineDiffeomorph_liouvilleForm`: its effect on the
@@ -191,6 +193,21 @@ theorem torusActions_integralAffineDiffeomorph (A : GL ι ℤ) (b : ι → ℝ)
     ((SmoothForm.degreeOneEquiv_apply_apply _ _ _).trans
       ((sum_smul_torusTimeForm_apply (fun _ ↦ p) b (A • z).proj _).trans
         (by simp [Pi.single_apply])))
+
+/-- **The integral affine change in action–angle coordinates**: it sends `κ(θ, I)` to
+`κ(A θ, A⁻ᵀ I + b)`. -/
+@[simp]
+theorem integralAffineDiffeomorph_actionAngleCover (A : GL ι ℤ) (b : ι → ℝ)
+    (x : (ι → ℝ) × (ι → ℝ)) :
+    integralAffineDiffeomorph p A b (actionAngleCover p x) =
+      actionAngleCover p ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ) *ᵥ x.1,
+        (((A⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))ᵀ *ᵥ x.2 + b) := by
+  refine ext_torusActions p ?_ (funext fun i ↦ ?_)
+  · rw [proj_integralAffineDiffeomorph, proj_actionAngleCover, proj_actionAngleCover,
+      AddCircle.generalLinearGroup_smul_coe_pi]
+  · rw [torusActions_integralAffineDiffeomorph, torusActions_actionAngleCover,
+      torusActions_actionAngleCover]
+    simp [Matrix.mulVec, dotProduct]
 
 /-- The integral affine change carries the zero covector over `θ` to the value at `A θ` of the
 closed one-form `∑ j, b j • dθ_j`: it maps the zero section onto the graph of this form. -/

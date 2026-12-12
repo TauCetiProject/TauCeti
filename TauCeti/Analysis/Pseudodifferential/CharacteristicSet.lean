@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.VectorValued
 public import TauCeti.Analysis.Pseudodifferential.Microlocality
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Distribution.WaveFrontSet.SingularSupport
@@ -17,7 +17,6 @@ import TauCeti.Analysis.Normed.Module.Cone
 import TauCeti.Analysis.Pseudodifferential.Composition.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Microlocal
 import TauCeti.Analysis.Pseudodifferential.MicrolocalCutoff
-import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
 import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 
 /-!

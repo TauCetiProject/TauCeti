@@ -248,6 +248,14 @@ variable (K) in
 /-- Definitional unfolding of `TauCeti.DiscreteSeries.CenterSystem.sign`. -/
 theorem sign_def (B : Finset C) (y : ℤ) : K.sign B y = (-1) ^ #{c ∈ Bᶜ | K.Flips c y} := by rfl
 
+/-- The sign of `y` is `(-1) ^ #S` for the set `S` of the centers outside `B` that flip `y`. -/
+theorem sign_eq_neg_one_pow_card {B : Finset C} {y : ℤ} (S : Finset C)
+    (hS : ∀ c, c ∈ S ↔ c ∉ B ∧ K.Flips c y) : K.sign B y = (-1) ^ #S := by
+  rw [sign_def]
+  congr 2
+  ext c
+  rw [hS, mem_filter, mem_compl]
+
 variable (K) in
 /-- With the blocks of all centers, every entry has sign `1`. -/
 @[simp] theorem sign_univ (y : ℤ) : K.sign univ y = 1 := by simp [sign_def]
@@ -271,23 +279,27 @@ theorem sign_insert_ne_iff {c : C} {B : Finset C} (hc : c ∉ B) {y : ℤ} :
   · exact iff_of_true (Int.units_ne_iff_eq_neg.2 rfl) hf
   · exact iff_of_false (not_not.2 rfl) hf
 
+/-- Two different signs witness an omitted center that flips exactly one of the entries. -/
+theorem exists_flips_ne_of_sign_ne {B : Finset C} {y y' : ℤ} (hne : K.sign B y ≠ K.sign B y') :
+    ∃ c ∉ B, ¬ (K.Flips c y ↔ K.Flips c y') := by
+  by_contra! h
+  apply hne
+  rw [sign_def, sign_def, filter_congr fun c hc ↦ h c (mem_compl.1 hc)]
+
 /-- In a separated system with bound `h`, entries of `λ⁺_B` with different signs are at least
 `2h` apart. -/
 theorem IsSeparated.two_mul_le_abs_sub_of_sign_ne (hK : K.IsSeparated h) {B : Finset C}
     {y y' : ℤ} (hy : y ∈ K.entries B) (hy' : y' ∈ K.entries B) (hne : K.sign B y ≠ K.sign B y') :
     2 * (h : ℤ) ≤ |y - y'| := by
-  by_contra hlt
-  -- Otherwise no center outside `B` lies between `y` and `y'`, so they have the same sign.
-  have hflips : ∀ c ∈ Bᶜ, K.Flips c y ↔ K.Flips c y' := fun c hc ↦ by
-    have h₁ := le_abs'.1 (hK.le_abs_sub_of_mem_entries (mem_compl.1 hc) hy)
-    have h₂ := le_abs'.1 (hK.le_abs_sub_of_mem_entries (mem_compl.1 hc) hy')
-    have h₃ := abs_lt.1 (not_le.1 hlt)
-    cases hk : K.kind c
-    · rw [K.flips_iff_of_kind_eq_up hk, K.flips_iff_of_kind_eq_up hk]
-      omega
-    · rw [K.flips_iff_of_kind_eq_down hk, K.flips_iff_of_kind_eq_down hk]
-      omega
-  exact hne (by rw [sign_def, sign_def, filter_congr hflips])
+  obtain ⟨c, hc, hflips⟩ := exists_flips_ne_of_sign_ne hne
+  have hyc := le_abs'.1 (hK.le_abs_sub_of_mem_entries hc hy)
+  have hy'c := le_abs'.1 (hK.le_abs_sub_of_mem_entries hc hy')
+  apply le_abs'.2
+  cases hk : K.kind c
+  · rw [K.flips_iff_of_kind_eq_up hk, K.flips_iff_of_kind_eq_up hk] at hflips
+    omega
+  · rw [K.flips_iff_of_kind_eq_down hk, K.flips_iff_of_kind_eq_down hk] at hflips
+    omega
 
 end Sign
 

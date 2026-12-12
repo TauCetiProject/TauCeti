@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Hom
 public import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
+public import TauCeti.Analysis.CStarAlgebra.Spectrum.Basic
+public import TauCeti.Analysis.Normed.Algebra.Spectrum
 
 /-!
 # Topological properties of C⋆-algebra homomorphisms and equivalences
@@ -39,6 +41,22 @@ If a `⋆`-homomorphism `Φ` carries a `⋆`-algebra `X` bijectively onto a C⋆
 (`NonUnitalStarAlgHom.norm_apply_le_of_bijective`), with equality when `Ψ` is injective
 (`NonUnitalStarAlgHom.norm_apply_eq_of_bijective`): `Ψ ∘ Φ⁻¹` is a `⋆`-homomorphism between
 C⋆-algebras, hence contractive, and isometric when injective.
+
+Contractivity does not need a C⋆-algebra as source. For a `⋆`-homomorphism `φ` from any complex
+star algebra into a C⋆-algebra, with no continuity assumed, the C⋆-identity and the fact that
+algebra homomorphisms shrink quasispectra give
+`‖φ a‖ ^ 2 ≤ spectralRadius ℂ (star a * a)`
+(`NonUnitalStarAlgHom.eNorm_apply_sq_le_spectralRadius_star_mul_self`). On a Banach star algebra
+(more generally, one with summable geometric series) the spectral radius is at most the norm, so
+`‖φ a‖ ^ 2 ≤ ‖star a * a‖` (`NonUnitalStarAlgHom.norm_apply_sq_le_norm_star_mul_self`). Hence
+`φ` is contractive when the involution is isometric
+(`NonUnitalStarAlgHom.norm_apply_le_of_normedStarGroup`). Some completeness is needed: on the
+polynomials with the supremum norm on `[0, 1]`, evaluation at `2` is a `⋆`-homomorphism into `ℂ`
+sending the unit vectors `X ^ n` to `2 ^ n`.
+
+## References
+
+* J. Dixmier, *C⋆-Algebras*, Proposition 1.3.7.
 -/
 
 public section
@@ -294,5 +312,52 @@ theorem norm_apply_eq_of_bijective {Ψ : X →⋆ₙₐ[ℂ] C} (hΨ : Function.
   have hg : (ofClass e.symm : D →⋆ₙₐ[ℂ] X) (Φ x) = x := e.symm_apply_apply x
   simpa only [comp_apply, hg] using
     norm_map (Ψ.comp (ofClass e.symm)) (hΨ.comp e.symm.injective) (Φ x)
+
+end NonUnitalStarAlgHom
+
+namespace NonUnitalStarAlgHom
+
+section Algebraic
+
+variable {F A B : Type*} [NonUnitalRing A] [Module ℂ A] [Star A] [NonUnitalCStarAlgebra B]
+  [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+
+/-- A `⋆`-homomorphism `φ` from a complex star algebra into a C⋆-algebra, with no continuity
+assumed, satisfies `‖φ a‖ ^ 2 ≤ spectralRadius ℂ (star a * a)`. -/
+theorem eNorm_apply_sq_le_spectralRadius_star_mul_self (φ : F) (a : A) :
+    ‖φ a‖ₑ ^ 2 ≤ spectralRadius ℂ (star a * a) := by
+  calc ‖φ a‖ₑ ^ 2 = ‖star (φ a) * φ a‖ₑ := by
+        rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, CStarRing.nnNorm_star_mul_self, sq, ENNReal.coe_mul]
+    _ = spectralRadius ℂ (star (φ a) * φ a) :=
+        (IsSelfAdjoint.star_mul_self (φ a)).spectralRadius_eq_eNorm.symm
+    _ = spectralRadius ℂ (φ (star a * a)) := by rw [map_mul, map_star]
+    _ ≤ spectralRadius ℂ (star a * a) := NonUnitalAlgHom.spectralRadius_apply_le φ _
+
+end Algebraic
+
+section Banach
+
+variable {F A B : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [HasSummableGeomSeries A]
+  [NonUnitalCStarAlgebra B] [FunLike F A B]
+
+/-- A `⋆`-homomorphism `φ` from a complex Banach star algebra into a C⋆-algebra, with no
+continuity assumed, satisfies `‖φ a‖ ^ 2 ≤ ‖star a * a‖`. -/
+theorem norm_apply_sq_le_norm_star_mul_self [Star A] [NonUnitalAlgHomClass F ℂ A B]
+    [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := by
+  have h := (eNorm_apply_sq_le_spectralRadius_star_mul_self φ a).trans
+    (spectralRadius_le_eNorm ℂ _)
+  rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_pow, ENNReal.coe_le_coe] at h
+  exact_mod_cast h
+
+/-- A `⋆`-homomorphism from a complex Banach star algebra with isometric involution into a
+C⋆-algebra is contractive; no continuity of the homomorphism is assumed. -/
+theorem norm_apply_le_of_normedStarGroup [StarAddMonoid A] [NormedStarGroup A]
+    [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ ≤ ‖a‖ := by
+  refine le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg a) ?_
+  calc ‖φ a‖ ^ 2 ≤ ‖star a * a‖ := norm_apply_sq_le_norm_star_mul_self φ a
+    _ ≤ ‖star a‖ * ‖a‖ := norm_mul_le _ _
+    _ = ‖a‖ ^ 2 := by rw [norm_star, sq]
+
+end Banach
 
 end NonUnitalStarAlgHom

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Compactness.EnergyDensity
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -61,8 +62,9 @@ densities with a joint bound applies
 (`TauCeti.exists_strictMono_forall_tendsto_setIntegral_ball_and_sum_setIntegral_add_sum_le`). This
 is the energy bookkeeping of the broken configuration at the long-neck end.
 
-The bubbles at the bubbling points and the Floer cylinders that break off along the neck are not
-treated here.
+The bubbles at the bubbling points are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Bubble`. The Floer
+cylinders that break off along the neck are not treated here.
 
 ## Main results
 

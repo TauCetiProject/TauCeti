@@ -66,6 +66,12 @@ energy is the difference of the limiting actions minus the integral of `∂_s H`
 (`SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral`).
 The cylindrical statements above are the special case of an `s`-independent family.
 
+Only the integrals of `λ` along the bottom and top sides enter: the statements hold, for paths
+`u(s, ·)` in place of loops, whenever these two integrals agree
+(`SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_of_integral_eq`
+and its whole-strip and `s`-independent versions). This covers strips whose sides lie in isotropic
+subspaces, where both integrals vanish (`TauCeti.Geometry.Symplectic.Floer.StripAction.Isotropic`).
+
 For a solution with tame `J`, the action therefore drops by at most the integral of `-∂_s H` along
 `u` (`SymplecticForm.hamiltonianAction_le_hamiltonianAction_sub_integral`), and it does not drop
 for a monotone homotopy (`SymplecticForm.hamiltonianAction_le_hamiltonianAction_of_monotone`).
@@ -124,6 +130,8 @@ convergence of the derivatives.
   solution over `[a, b] × [0, 1]` is at most the increase of its action over a larger window.
 * `SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction`: the energy of a
   Floer solution on the whole cylinder is the difference of its limiting actions.
+* `SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_of_integral_eq`: the
+  same on the strip, when the primitive has equal integrals along the two horizontal sides.
 * `SymplecticForm.continuous_hamiltonianAction_slice`: the action of the loops of a `C¹` map is
   continuous in the loop parameter.
 * `SymplecticForm.abs_hamiltonianAction_le`: a bound for the action of a loop.
@@ -144,12 +152,16 @@ convergence of the derivatives.
   window tends to zero when its two boundary loops converge uniformly to the same loop.
 * `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral`: the energy
   identity of a continuation cylinder over a rectangle.
+* `SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_of_integral_eq`:
+  the same for a map on a rectangle whose horizontal sides contribute equally to the area.
 * `SymplecticForm.hamiltonianAction_le_hamiltonianAction_sub_integral`: the action estimate along
   a continuation cylinder over a rectangle.
 * `SymplecticForm.hamiltonianAction_le_hamiltonianAction_of_monotone`: the action does not drop
   along a continuation cylinder of a monotone homotopy.
 * `SymplecticForm.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral`: the
   energy identity of a continuation cylinder over the whole cylinder.
+* `lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral_of_integral_eq`:
+  the same on the strip, when the horizontal sides contribute equally to the area.
 * `SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral`: the expansion of the
   action at an orbit, without linear term.
 
@@ -263,6 +275,33 @@ section Homotopy
 variable [FiniteDimensional ℝ V] {H : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {U : Set (ℝ × ℝ)}
   {a b : ℝ}
 
+/-- **The energy identity of a continuation map with matching horizontal sides.** Let
+`H_{(s, t)}` be a `C¹` family of Hamiltonians and let `u` be `C²` on an open neighbourhood `U` of
+`[a, b] × [0, 1]`, such that the integrals of the primitive `ω(γ, γ')` along the top side
+`s ↦ u(s, 1)` and along the bottom side `s ↦ u(s, 0)` agree: for instance the two sides agree, or
+each lies in an isotropic subspace. For the perturbation `K = H_{(s, t)} dt`, the Floer energy of
+`u` over the rectangle is the action of the path at `s = b` for `H(b, ·)`, minus the action of the
+path at `s = a` for `H(a, ·)`, minus the integral of `∂_s H` along `u`. -/
+theorem integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_of_integral_eq
+    (ω : SymplecticForm V) (hH : ContDiff ℝ 1 (uncurry H)) (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 2 u U) (hab : a ≤ b) (hRU : Icc a b ×ˢ Icc 0 1 ⊆ U)
+    (hside : ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s)) :
+    ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) H u z =
+      ω.hamiltonianAction (fun t ↦ H (b, t)) (fun t ↦ u (b, t)) -
+        ω.hamiltonianAction (fun t ↦ H (a, t)) (fun t ↦ u (a, t)) -
+        ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal := by
+  have hR : Icc a b ×ˢ Icc (0 : ℝ) 1 = Icc (a, 0) (b, 1) := (Icc_prod_Icc _ _ _ _)
+  have h := ω.integral_floerEnergyDensity (Ks := fun _ _ ↦ 0) (Kt := H) hU (hu.of_le one_le_two)
+    contDiffOn_const hH.contDiffOn (Prod.mk_le_mk.2 ⟨hab, zero_le_one⟩) (hR ▸ hRU)
+  rw [← hR] at h
+  simp only [intervalIntegral.integral_zero, hamiltonianCurvature_zero_left, sub_zero] at h
+  -- The contributions of the two horizontal sides to the symplectic area cancel.
+  rw [h, ω.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral hab
+      (fun z hz ↦ hu.contDiffAt (hU.mem_nhds (hRU hz))), hside, sub_self, mul_zero, sub_zero,
+    hamiltonianAction_def, hamiltonianAction_def]
+  ring
+
 /-- **The energy identity of a continuation cylinder.** Let `H_{(s, t)}` be a `C¹` family of
 Hamiltonians and let `u` be `C²` on an open neighbourhood `U` of `[a, b] × [0, 1]`, with
 `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`. For the perturbation `K = H_{(s, t)} dt`, the Floer energy of
@@ -274,11 +313,9 @@ theorem integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral (ω : 
     ∫ z in Icc a b ×ˢ Icc 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) H u z =
       ω.hamiltonianAction (fun t ↦ H (b, t)) (fun t ↦ u (b, t)) -
         ω.hamiltonianAction (fun t ↦ H (a, t)) (fun t ↦ u (a, t)) -
-        ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal := by
-  simpa only [hamiltonianCurvature_zero_left] using
-    ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_hamiltonianCurvature
-      (Ks := fun _ _ ↦ 0) (Kt := H) (Ha := fun t ↦ H (a, t)) (Hb := fun t ↦ H (b, t)) hU hu
-      contDiffOn_const hH.contDiffOn hab hRU hper (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+        ∫ z in Icc a b ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal :=
+  ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_of_integral_eq hH hU hu hab
+    hRU (ω.integral_symplecticForm_deriv_eq_of_eqOn hab hper)
 
 /-- **The action estimate along a continuation cylinder.** Under the hypotheses of
 `TauCeti.SymplecticForm.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral`, if `u`
@@ -322,17 +359,20 @@ theorem hamiltonianAction_le_hamiltonianAction_of_monotone (ω : SymplecticForm 
       exact (hmono z.2 (u z)).deriv_nonneg
   linarith
 
-/-- **The energy of a continuation cylinder.** Let `H_{(s, t)}` be a `C¹` family of Hamiltonians
-and let `u` be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`, with `u(s, 1) = u(s, 0)` for all
-`s`, solving the Floer equation `∂_s u + J_z (∂_t u - X_{H_z}(u)) = 0` there for almost complex
-structures `J_z` tamed by `ω`. Suppose that `∂_s H` is integrable along `u` and that the actions
-`A_{H(s, ·)}(u(s, ·))` tend to `A₁` as `s → -∞` and to `A₂` as `s → ∞`. Then the energy of `u` is
-`A₂ - A₁` minus the integral of `∂_s H` along `u`. -/
-theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral
+/-- **The energy of a continuation map on the strip with matching horizontal sides.** Let
+`H_{(s, t)}` be a `C¹` family of Hamiltonians and let `u` be `C²` on an open neighbourhood `U` of
+`ℝ × [0, 1]`, such that over every interval `[a, b]` the integrals of the primitive `ω(γ, γ')` along
+the top side `s ↦ u(s, 1)` and along the bottom side `s ↦ u(s, 0)` agree, and solving the Floer
+equation `∂_s u + J_z (∂_t u - X_{H_z}(u)) = 0` there for almost complex structures `J_z` tamed by
+`ω`. Suppose that `∂_s H` is integrable along `u` and that the actions `A_{H(s, ·)}(u(s, ·))` tend
+to `A₁` as `s → -∞` and to `A₂` as `s → ∞`. Then the energy of `u` is `A₂ - A₁` minus the integral
+of `∂_s H` along `u`. -/
+theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral_of_integral_eq
     (ω : SymplecticForm V) {J : ℝ × ℝ → AlmostComplexStructure V}
     (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z)) (hH : ContDiff ℝ 1 (uncurry H))
     (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
-    (hper : ∀ s, u (s, 1) = u (s, 0))
+    (hside : ∀ a b : ℝ, a ≤ b → ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
     (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ u z stdComplexLineReal +
       J z (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (H z) (u z)) = 0)
     (hint : IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal)
@@ -356,8 +396,9 @@ theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integra
   have hE (n : ℕ) : ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) H u z) =
       ENNReal.ofReal (A n - A (-n) - ∫ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1, f z) := by
-    rw [← ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral hH hU hu
-        (neg_le_self n.cast_nonneg) ((hRsub n).trans hRU) fun s _ ↦ hper s,
+    rw [← ω.integral_floerEnergyDensity_eq_hamiltonianAction_sub_sub_integral_of_integral_eq hH
+        hU hu (neg_le_self n.cast_nonneg) ((hRsub n).trans hRU)
+        (hside _ _ (neg_le_self n.cast_nonneg)),
       ofReal_integral_eq_lintegral_ofReal
         ((hcont.mono ((hRsub n).trans hRU)).integrableOn_compact
           (isCompact_Icc.prod isCompact_Icc))
@@ -365,6 +406,34 @@ theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integra
           fun z hz ↦ ω.floerEnergyDensity_zero_left_nonneg (hJ z (hRsub n hz))
             (hfloer z (hRsub n hz)))]
   exact setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral measurableSet_Icc hint hE hbot htop
+
+/-- **The energy of a continuation cylinder.** Let `H_{(s, t)}` be a `C¹` family of Hamiltonians
+and let `u` be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`, with `u(s, 1) = u(s, 0)` for all
+`s`, solving the Floer equation `∂_s u + J_z (∂_t u - X_{H_z}(u)) = 0` there for almost complex
+structures `J_z` tamed by `ω`. Suppose that `∂_s H` is integrable along `u` and that the actions
+`A_{H(s, ·)}(u(s, ·))` tend to `A₁` as `s → -∞` and to `A₂` as `s → ∞`. Then the energy of `u` is
+`A₂ - A₁` minus the integral of `∂_s H` along `u`. -/
+theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral
+    (ω : SymplecticForm V) {J : ℝ × ℝ → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z)) (hH : ContDiff ℝ 1 (uncurry H))
+    (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
+    (hper : ∀ s, u (s, 1) = u (s, 0))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ u z stdComplexLineReal +
+      J z (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (H z) (u z)) = 0)
+    (hint : IntegrableOn (fun z ↦ fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal)
+      ((univ : Set ℝ) ×ˢ Icc 0 1))
+    {A₁ A₂ : ℝ}
+    (hbot : Tendsto (fun s ↦ ω.hamiltonianAction (fun t ↦ H (s, t)) (fun t ↦ u (s, t))) atBot
+      (𝓝 A₁))
+    (htop : Tendsto (fun s ↦ ω.hamiltonianAction (fun t ↦ H (s, t)) (fun t ↦ u (s, t))) atTop
+      (𝓝 A₂)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) H u z) =
+      ENNReal.ofReal (A₂ - A₁ -
+        ∫ z in (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ (fun w ↦ H w (u z)) z stdComplexLineReal) :=
+  ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral_of_integral_eq hJ hH
+    hU hu hRU (fun _ _ hab ↦ ω.integral_symplecticForm_deriv_eq_of_eqOn hab fun s _ ↦ hper s)
+    hfloer hint hbot htop
 
 end Homotopy
 
@@ -515,6 +584,33 @@ theorem integral_floerEnergyDensity_le_hamiltonianAction_sub (ω : SymplecticFor
     (subset_univ _) fun s _ ↦ by simpa using hper s 0]
   linarith [hmono ha, hmono hb]
 
+/-- **The energy of a Floer solution on the strip with matching horizontal sides.** Let `H` be a
+`C¹` time-dependent Hamiltonian and let `u` be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`,
+such that over every interval `[a, b]` the integrals of the primitive `ω(γ, γ')` along the top side
+`s ↦ u(s, 1)` and along the bottom side `s ↦ u(s, 0)` agree, for instance because each lies in an
+isotropic subspace, and solving the Floer equation `∂_s u + J_z (∂_t u - X_{H_t}(u)) = 0` there for
+almost complex structures `J_z` tamed by `ω`. If the actions of the paths `t ↦ u(s, t)` tend to
+`A₁` as `s → -∞` and to `A₂` as `s → ∞`, then the energy of `u` is `A₂ - A₁`. -/
+theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_of_integral_eq
+    (ω : SymplecticForm V) {J : ℝ × ℝ → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, ω.Tames (J z)) (hH : ContDiff ℝ 1 (uncurry H))
+    (hU : IsOpen U) (hu : ContDiffOn ℝ 2 u U) (hRU : (univ : Set ℝ) ×ˢ Icc 0 1 ⊆ U)
+    (hside : ∀ a b : ℝ, a ≤ b → ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
+      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, fderiv ℝ u z stdComplexLineReal +
+      J z (fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    {A₁ A₂ : ℝ}
+    (hbot : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atBot (𝓝 A₁))
+    (htop : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop (𝓝 A₂)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (A₂ - A₁) := by
+  simpa only [fderiv_cylindrical_apply_stdComplexLineReal, integral_zero, sub_zero] using
+    ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral_of_integral_eq
+      (H := fun w ↦ H w.2) hJ (contDiff_uncurry_cylindrical hH) hU hu hRU hside hfloer
+      (by simp only [fderiv_cylindrical_apply_stdComplexLineReal]; exact integrableOn_zero) hbot
+      htop
+
 /-- **The energy of a Floer cylinder.** Let `H` be a `C¹` time-dependent Hamiltonian and let `u`
 be `C²` on an open neighbourhood `U` of `ℝ × [0, 1]`, with `u(s, 1) = u(s, 0)` for all `s`,
 solving the Floer equation `∂_s u + J_z (∂_t u - X_{H_t}(u)) = 0` there for almost complex
@@ -533,12 +629,9 @@ theorem lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction (ω : Sympl
     (htop : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop (𝓝 A₂)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (A₂ - A₁) := by
-  simpa only [fderiv_cylindrical_apply_stdComplexLineReal, integral_zero, sub_zero] using
-    ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral
-      (H := fun w ↦ H w.2) hJ (contDiff_uncurry_cylindrical hH) hU hu hRU hper hfloer
-      (by simp only [fderiv_cylindrical_apply_stdComplexLineReal]; exact integrableOn_zero) hbot
-      htop
+      ENNReal.ofReal (A₂ - A₁) :=
+  ω.lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_of_integral_eq hJ hH hU hu hRU
+    (fun _ _ hab ↦ ω.integral_symplecticForm_deriv_eq_of_eqOn hab fun s _ ↦ hper s) hfloer hbot htop
 
 end Energy
 

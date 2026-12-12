@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 
 import Mathlib.Algebra.Algebra.Subalgebra.Lattice
-import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.LinearAlgebra.Matrix.Integer
 import Mathlib.Tactic.Group
 import TauCeti.NumberTheory.HeckeRing.GLn.ScalarMul
 
@@ -127,7 +127,7 @@ theorem exists_pos_natDiagGL_mul_mem_intEntries (g : GL (Fin n) ℚ) :
   refine ⟨A.den, hc, (mem_intEntries n).mpr ((hasIntEntries_iff n).mpr ⟨A.num, ?_⟩)⟩
   ext i j; simp only [Units.val_mul, ← hA, natDiagGL_coe n _ fun _ ↦ hc, Matrix.diagonal_mul,
     Matrix.map_apply]
-  rw [← A.num_div_den i j, mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr A.den_ne_zero)]
+  exact (A.num_apply_eq_den_mul i j).symm
 
 /-- **Clearing denominators in `GL_n^+(ℚ)`**: for every `g ∈ GL_n^+(ℚ)` there is a positive natural
 `c` such that `diag(c, …, c) * g` lies in Shimura's integral submonoid `posDetInt n`. -/
@@ -240,8 +240,8 @@ private lemma exists_mem_GLnZ_det_neg_one_mul_eq_mul [NeZero n] {g : GL (Fin n) 
   obtain ⟨c, -, hcg⟩ := exists_pos_natDiagGL_mul_mem_posDetInt n hg
   obtain ⟨a, -, -, hD⟩ :=
     exists_diagonal_representative (HeckeCoset.mk (SLnZ n) (SLnZ n) ⟨_, hcg⟩)
-  have hmem : natDiagGL n (fun _ ↦ c) * g ∈ doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) := by
-    rw [← diagCoset_toSet, ← hD, HeckeCoset.toSet_mk]; exact mem_doubleCoset_self _ _ _
+  have hmem : natDiagGL n (fun _ ↦ c) * g ∈ doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) :=
+    mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset hD
   obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hsnf⟩ := mem_doubleCoset.mp hmem
   have hγ₁' := SLnZ_le_GLnZ n hγ₁; have hγ₂' := SLnZ_le_GLnZ n hγ₂; have hs := signFlipGL_mem_GLnZ n
   refine ⟨γ₁ * signFlipGL n * γ₁⁻¹, (GLnZ n).mul_mem ((GLnZ n).mul_mem hγ₁' hs)

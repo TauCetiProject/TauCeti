@@ -120,10 +120,9 @@ variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] {U Z : Submodule R
 noncomputable def blockUnit (a : (Module.End R U)ˣ) (b : (Module.End R Z)ˣ)
     (x : Z →ₗ[R] U) : (Module.End R V)ˣ :=
   LinearMap.GeneralLinearGroup.ofLinearEquiv
-    ((U.prodEquivOfIsCompl Z hUZ).symm ≪≫ₗ LinearEquiv.prodComm R U Z ≪≫ₗ
-      (LinearMap.GeneralLinearGroup.toLinearEquiv b).skewProd
-        (LinearMap.GeneralLinearGroup.toLinearEquiv a) x ≪≫ₗ
-      LinearEquiv.prodComm R Z U ≪≫ₗ U.prodEquivOfIsCompl Z hUZ)
+    ((U.prodEquivOfIsCompl Z hUZ).symm ≪≫ₗ
+      LinearMap.GeneralLinearGroup.toLinearEquiv (Module.End.blockTriangularUnit a b x) ≪≫ₗ
+      U.prodEquivOfIsCompl Z hUZ)
 
 /-- In the splitting `V ≅ U × Z`, the block automorphism acts as the block map
 `(u, z) ↦ (a u + x z, b z)`. -/

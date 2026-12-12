@@ -73,7 +73,10 @@ on `X (p - 1)`.
   `Hⁿ(X' p, X' (p - 1)) ⟶ Hⁿ(X p, X (p - 1))` induced by `g`
   (`TauCeti.filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom_naturality`), so it is an
   isomorphism from the first page on as soon as `g` induces isomorphisms on the cohomology of the
-  steps (`TauCeti.isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f`).
+  steps (`TauCeti.isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f`). The same pullback of
+  cochains induces a morphism of the spectral objects
+  (`TauCeti.filteredSpaceCohomologySpectralObjectMap`), which is the map `Hⁿ(g)` on the abutments
+  (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`).
 
 Filtering the total space of a fibration by the preimages of the skeleta of the base gives the
 cohomology Serre spectral sequence, with `E₁^{p,q} = H^{p+q}(Eₚ, Eₚ₋₁)` and first differential the
@@ -933,6 +936,86 @@ theorem isIso_filteredSpaceCohomologySpectralSequenceMap_hom_f
   have := h p n
   rw [e]
   infer_instance
+
+include hX hX' g hg in
+/-- **The morphism of spectral objects of the cohomology spectral sequences of a map of filtered
+spaces.** A continuous map `g : Y ⟶ Y'` carrying each `X q` into `X' q` pulls back the cochains of
+`Y'` vanishing on `X' (p - 1)` to cochains of `Y` vanishing on `X (p - 1)`, and so induces a
+morphism from the spectral object of the filtration of `Y'` to that of the filtration of `Y`, built
+from the same morphism of filtered cochain complexes as
+`TauCeti.filteredSpaceCohomologySpectralSequenceMap`
+(`TauCeti.filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom`). On the abutments
+it is the map `Hⁿ(g)` (`TauCeti.filteredSpaceCohomologyAbutmentIso_hom_naturality`). -/
+abbrev filteredSpaceCohomologySpectralObjectMap :
+    filteredSpaceCohomologySpectralObject R k M hX' ⟶
+      filteredSpaceCohomologySpectralObject R k M hX :=
+  CochainComplex.spectralObjectMap (CochainComplex.filtrationFunctorMap _ _
+    (extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
+    fun t ↦ factors_singularCochainFiltration R k M g hg (-t - 1))
+
+/-- The identity of a filtered space induces the identity of the spectral object of its
+cohomology. -/
+@[simp]
+lemma filteredSpaceCohomologySpectralObjectMap_id
+    (h : ∀ q, Set.MapsTo (𝟙 Y : Y ⟶ Y) (X q) (X q)) :
+    filteredSpaceCohomologySpectralObjectMap R k M (𝟙 Y) h hX hX = 𝟙 _ := by
+  -- The pullback along the identity is the identity of the cochains.
+  rw [filteredSpaceCohomologySpectralObjectMap, CochainComplex.filtrationFunctorMap_congr
+    (f' := 𝟙 _) (by rw [TopCat.singularCochainComplexMap_id, extendMap_id]),
+    CochainComplex.filtrationFunctorMap_id, CochainComplex.spectralObjectMap_id]
+
+/-- A composite of maps of filtered spaces induces the composite of the morphisms of spectral
+objects of their cohomology, in the opposite order. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralObjectMap_comp (g' : Y' ⟶ Y'')
+    (hg' : ∀ q, Set.MapsTo g' (X' q) (X'' q)) (hgg' : ∀ q, Set.MapsTo (g ≫ g') (X q) (X'' q)) :
+    filteredSpaceCohomologySpectralObjectMap R k M (g ≫ g') hgg' hX hX'' =
+      filteredSpaceCohomologySpectralObjectMap R k M g' hg' hX' hX'' ≫
+        filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX' := by
+  -- Pulling back along `g ≫ g'` is pulling back along `g'` and then along `g`.
+  rw [filteredSpaceCohomologySpectralObjectMap, CochainComplex.filtrationFunctorMap_congr
+    (f' := extendMap (TopCat.singularCochainComplexMap g') ComplexShape.embeddingUpNat ≫
+      extendMap (TopCat.singularCochainComplexMap g) ComplexShape.embeddingUpNat)
+    (by rw [TopCat.singularCochainComplexMap_comp, extendMap_comp]),
+    CochainComplex.filtrationFunctorMap_comp _ _
+      (fun t ↦ factors_singularCochainFiltration R k M g' hg' (-t - 1))
+      (fun t ↦ factors_singularCochainFiltration R k M g hg (-t - 1)),
+    CochainComplex.spectralObjectMap_comp]
+
+/-- Under the identifications `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` of the
+pages with the pages of the spectral sequences of the spectral objects, the morphism
+`TauCeti.filteredSpaceCohomologySpectralSequenceMap` is, on page `r` at `(p, q)`, the morphism of
+spectral sequences of `TauCeti.filteredSpaceCohomologySpectralObjectMap` on page `r + 1` at
+`(2p + q + 1, -p - 1)`. -/
+@[reassoc]
+lemma filteredSpaceCohomologySpectralSequenceMap_hom_f_comp_pageXIso_hom (r r' : ℤ) (hr : 1 ≤ r)
+    (hr' : r + 1 = r') (p q a b : ℤ) (ha : a = 2 * p + q + 1) (hb : b = -p - 1) :
+    ((filteredSpaceCohomologySpectralSequenceMap R k M g hg hX hX').hom r hr).f (p, q) ≫
+        (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one R k M hX) r r' hr hr' p q a b ha hb).hom =
+      (CochainComplex.decreasingFiltrationSpectralSequencePageXIso _
+          (antitone_singularCochainFiltration_sub_one R k M hX') r r' hr hr' p q a b ha hb).hom ≫
+        ((Abelian.SpectralObject.spectralSequenceMap Abelian.SpectralObject.coreE₂Cohomological
+          (filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX')).hom r' (by lia)).f
+          (a, b) :=
+  CochainComplex.decreasingFiltrationSpectralSequencePageXIso_hom_naturality ..
+
+/-- **The morphism of spectral objects of a map of filtered spaces on the abutment.** Let
+`g : Y ⟶ Y'` carry each `X q` into `X' q`. Under the identifications
+`TauCeti.filteredSpaceCohomologyAbutmentIso` of the abutments in degree `n` with `Hⁿ(Y')` and
+`Hⁿ(Y)`, the morphism of spectral objects induced by `g` is the map `Hⁿ(g)` in singular
+cohomology. This is the cohomological counterpart of
+`TauCeti.chainFiltrationAbutmentIso_hom_naturality`. -/
+@[reassoc]
+theorem filteredSpaceCohomologyAbutmentIso_hom_naturality (n : ℕ) :
+    ((filteredSpaceCohomologySpectralObjectMap R k M g hg hX hX').hom n).app
+        (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
+        (filteredSpaceCohomologyAbutmentIso R k M hX n).hom =
+      (filteredSpaceCohomologyAbutmentIso R k M hX' n).hom ≫ TopCat.singularCohomologyMap g n := by
+  rw [filteredSpaceCohomologyAbutmentIso, filteredSpaceCohomologyAbutmentIso]
+  -- The abutment is indexed by `ComplexShape.embeddingUpNat.f n`, which unfolds to `n`, so the
+  -- index hypothesis of the generic lemma holds by `rfl`.
+  exact CochainComplex.filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ rfl
 
 end Naturality
 

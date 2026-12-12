@@ -33,8 +33,11 @@ Two comparisons identify it with the other forms of the Morse complex.
   `φ`, evaluating each `c p` at the chosen orientation of `p` identifies the chains of degree `n`
   with the free module on the critical points of index `n`
   (`TauCeti.MorseOrientation.orientationLineEquivAt`). These identifications intertwine the
-  differentials, so they form an isomorphism with the integral Morse complex `signedMorseComplex`
-  defined by `𝔬` (`TauCeti.IsAdaptedPseudoGradient.orientationLineComplexIso`).
+  differentials, so for a Morse–Smale pseudo-gradient they form an isomorphism with the integral
+  Morse complex `signedMorseComplex` defined by `𝔬`
+  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.orientationLineComplexIso`), the boundary on
+  orientation lines squaring to zero in the charts of `𝔬`
+  (`IsMorseSmale.orientationLineBoundary_comp_orientationLineBoundary`).
 * **Changing the charts.** If `X` is linear in the Morse charts `φ` and in the Morse charts `φ'`,
   transporting the orientation lines along the changes of negative coordinates
   (`TauCeti.orientationLineChartEquiv`) preserves the degree
@@ -56,8 +59,8 @@ data is one of its presentations.
 * `TauCeti.IsAdaptedPseudoGradient.orientationLineComplex`: the Morse complex on orientation lines.
 * `TauCeti.MorseOrientation.orientationLineEquivAt`: evaluation at chosen orientations, in degree
   `n`.
-* `TauCeti.IsAdaptedPseudoGradient.orientationLineComplexIso`: the isomorphism with the integral
-  Morse complex for orientation data.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.orientationLineComplexIso`: the isomorphism with
+  the integral Morse complex for orientation data.
 * `TauCeti.orientationLineChartEquivAt`: the transport between two families of Morse charts, in
   degree `n`.
 * `TauCeti.IsAdaptedPseudoGradient.orientationLineComplexChartIso`: the isomorphism of the
@@ -287,21 +290,30 @@ theorem orientationLineEquivAt_orientationLineBoundaryAt {n : ℕ}
 
 end MorseOrientation
 
-namespace IsAdaptedPseudoGradient
+namespace IsAdaptedPseudoGradient.IsMorseSmale
 
 variable [FiniteDimensional ℝ E] [T2Space M] {hX : IsAdaptedPseudoGradient f X}
-  (𝔬 : MorseOrientation f X) {hf : IsMorse 𝓘(ℝ, E) f}
+  (h : hX.IsMorseSmale) (𝔬 : MorseOrientation f X) (hf : IsMorse 𝓘(ℝ, E) f)
   (R : Type*) [Ring R]
-  (hsq : hX.orientationLineBoundary 𝔬.chart R ∘ₗ hX.orientationLineBoundary 𝔬.chart R = 0)
-  (hsq' : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0)
+
+include h hf in
+/-- **The boundary on orientation lines squares to zero** in the Morse charts of any orientation
+data, for a Morse–Smale pseudo-gradient: it is conjugate to the integral Morse boundary
+(`TauCeti.IsAdaptedPseudoGradient.orientationLineBoundary_comp_self_eq_zero_iff`), which squares to
+zero. -/
+theorem orientationLineBoundary_comp_orientationLineBoundary :
+    hX.orientationLineBoundary 𝔬.chart R ∘ₗ hX.orientationLineBoundary 𝔬.chart R = 0 :=
+  (orientationLineBoundary_comp_self_eq_zero_iff hf).2
+    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬)
 
 /-- **The Morse complex on orientation lines is the integral Morse complex for any orientations.**
-For orientation data `𝔬`, evaluation at the orientations of `𝔬` is an isomorphism from the Morse
-complex on orientation lines, in the Morse charts of `𝔬`, to the integral Morse complex defined by
-`𝔬`. The hypotheses `hsq` and `hsq'` that the two boundaries square to zero are equivalent
-(`TauCeti.IsAdaptedPseudoGradient.orientationLineBoundary_comp_self_eq_zero_iff`). -/
+For a Morse–Smale pseudo-gradient and orientation data `𝔬`, evaluation at the orientations of `𝔬`
+is an isomorphism from the Morse complex on orientation lines, in the Morse charts of `𝔬`, to the
+integral Morse complex defined by `𝔬`. -/
 noncomputable def orientationLineComplexIso :
-    hX.orientationLineComplex 𝔬.chart hf R hsq ≅ hX.signedMorseComplex 𝔬 hf R hsq' :=
+    hX.orientationLineComplex 𝔬.chart hf R
+        (h.orientationLineBoundary_comp_orientationLineBoundary 𝔬 hf R) ≅
+      h.signedMorseComplex 𝔬 hf R :=
   HomologicalComplex.Hom.isoOfComponents
     (fun n ↦ (𝔬.orientationLineEquivAt hf R n).toModuleIso) <| by
     rintro _ n rfl
@@ -318,7 +330,7 @@ noncomputable def orientationLineComplexIso :
 evaluates the chains at the chosen orientations. -/
 @[simp]
 theorem orientationLineComplexIso_hom_f_apply (n : ℕ) (c : orientationLineChainsAt 𝔬.chart R n) :
-    (hX.orientationLineComplexIso 𝔬 R hsq hsq').hom.f n c = 𝔬.orientationLineEquivAt hf R n c :=
+    (h.orientationLineComplexIso 𝔬 hf R).hom.f n c = 𝔬.orientationLineEquivAt hf R n c :=
   (rfl)
 
 /-- The inverse of the isomorphism of the Morse complex on orientation lines with the integral Morse
@@ -326,11 +338,11 @@ complex is the inverse of evaluation at the chosen orientations. -/
 @[simp]
 theorem orientationLineComplexIso_inv_f_apply (n : ℕ)
     (c : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
-    (hX.orientationLineComplexIso 𝔬 R hsq hsq').inv.f n c =
+    (h.orientationLineComplexIso 𝔬 hf R).inv.f n c =
       (𝔬.orientationLineEquivAt hf R n).symm c :=
   (rfl)
 
-end IsAdaptedPseudoGradient
+end IsAdaptedPseudoGradient.IsMorseSmale
 
 /-! ### Changing the Morse charts -/
 

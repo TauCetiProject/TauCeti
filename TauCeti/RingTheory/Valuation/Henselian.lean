@@ -10,13 +10,14 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
 import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
-# Unique prolongation of a henselian valuation
+# Henselian valuation subrings
 
 A henselian valuation subring `A` of `K` admits a unique prolongation to each algebraic
 extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is the
@@ -24,6 +25,11 @@ integral closure of `A` in `L`. Uniqueness means equality of valuation subrings,
 of value groups or normalizations. This applies in particular to complete discrete valuation
 rings. Every `K`-automorphism of `L` preserves the prolongation, so the decomposition group
 for its ramification action is the full group.
+
+If a natural number `q` is invertible in the residue field of `A`, every principal unit of `A`
+is the `q`-th power of a principal unit, by Hensel's lemma for `X ^ q - a`
+(`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`). Thus the principal units become
+trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`.
 
 ## References
 
@@ -136,5 +142,22 @@ theorem decompositionSubgroup_eq_top_of_comap_eq {B : ValuationSubring L} {A : V
     mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)]
   simpa only [AlgEquiv.restrictScalars_apply] using
     isIntegral_algEquiv (σ.restrictScalars A) (x := x)
+
+/-- In a henselian valuation subring `A`, every principal unit is the `q`-th power of a principal
+unit, for every natural number `q` that is invertible in the residue field of `A`. -/
+theorem exists_pow_eq_of_mem_principalUnitGroup (A : ValuationSubring K)
+    [HenselianRing A (maximalIdeal A)] {q : ℕ} (hq : (q : ResidueField A) ≠ 0) {a : Kˣ}
+    (ha : a ∈ A.principalUnitGroup) : ∃ b ∈ A.principalUnitGroup, b ^ q = a := by
+  have haA : (a : K) ∈ A :=
+    (A.valuation_le_one_iff _).1 ((A.mem_unitGroup_iff _).1 (A.principal_units_le_units ha)).le
+  obtain ⟨c, hc, hc1⟩ := TauCeti.HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem
+    (I := maximalIdeal A) le_rfl ((residue_ne_zero_iff_isUnit _).1 (by simpa using hq))
+    (w := ⟨a, haA⟩) ((A.valuation_lt_one_iff _).2 (by simpa [mem_principalUnitGroup_iff] using ha))
+  have hcK : (c : K) ^ q = a := by simpa using congrArg ((↑) : A → K) hc
+  have hq0 : q ≠ 0 := by
+    rintro rfl
+    simp at hq
+  refine ⟨Units.mk0 _ (ne_zero_pow hq0 (hcK ▸ a.ne_zero)), ?_, Units.ext (by simpa using hcK)⟩
+  simpa [mem_principalUnitGroup_iff] using (A.valuation_lt_one_iff _).1 hc1
 
 end ValuationSubring

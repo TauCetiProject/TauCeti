@@ -8,12 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Dilation of the plane vortex equation
@@ -58,6 +57,10 @@ group, through which dilation intertwines the framed gauge actions
 (`dilateField_framedGaugeGroup_smul`), so framed gauge orbits go to framed gauge orbits
 (`exists_framedGaugeGroup_smul_dilateField_eq_iff`).
 
+The coupled equation is a polynomial of degree two in the field: it expands exactly about every
+field, with first variation the last three rows of the coupled gauge-fixed operator
+(`coupledEquation_add`).
+
 ## References
 
 * A. Jaffe and C. H. Taubes, *Vortices and Monopoles*, Birkhäuser, 1980, Chapter III.
@@ -85,6 +88,15 @@ theorem dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z 
     dilateField t x z = !₂[t * x (t • z) 0, t * x (t • z) 1,
       x (t • z) 2, x (t • z) 3] :=
   (rfl)
+
+/-- The row weights `(t², t², t, t)` of the dilation laws of the vortex operators: `t` times the
+pullback of `x` has components `t²` times the connection components and `t` times the section
+components of `x` at `t z`. -/
+theorem smul_dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4)) (z : ℂ) :
+    t • dilateField t x z = !₂[t ^ 2 * x (t • z) 0, t ^ 2 * x (t • z) 1,
+      t * x (t • z) 2, t * x (t • z) 3] := by
+  ext i
+  fin_cases i <;> simp [sq, mul_assoc]
 
 @[simp]
 theorem dilateField_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) : dilateField 1 x = x := by
@@ -167,6 +179,15 @@ theorem _root_.Continuous.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)} (
     (t : ℝ) : Continuous (dilateField t x) :=
   contDiff_zero.1 (contDiff_dilateField (contDiff_zero.2 hx) t)
 
+/-- Pullback by a nonzero dilation preserves compact support: `dilateField t x` vanishes wherever
+`x (t • ·)` does. -/
+theorem _root_.HasCompactSupport.dilateField {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hx : HasCompactSupport x) {t : ℝ} (ht : t ≠ 0) : HasCompactSupport (dilateField t x) :=
+  (hx.comp_smul ht).mono fun z hz h0 ↦ hz <| by
+    simp only at h0
+    rw [dilateField_apply, h0]
+    simp
+
 /-- A spatial derivative of a pulled-back connection scales by `t²`, while a
 spatial derivative of its section scales by `t`. This also holds for the total
 Fréchet derivative at nonsmooth fields. -/
@@ -211,12 +232,8 @@ theorem integral_norm_iteratedFDeriv_dilateField_apply (μ : Measure ℂ) [μ.Is
         ∫ z, ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2 ∂μ := by
   simp_rw [iteratedFDeriv_dilateField_apply t x n hx, norm_smul, mul_pow,
     Real.norm_eq_abs, sq_abs]
-  rw [integral_const_mul, Measure.integral_comp_smul μ
-    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t]
-  rw [Complex.finrank_real_complex,
-    abs_of_nonneg (inv_nonneg.mpr (sq_nonneg t))]
-  simp only [smul_eq_mul]
-  rw [← mul_assoc]
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ
+    (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t, smul_eq_mul, ← mul_assoc]
   congr 1
   split_ifs <;> simp only [mul_one, mul_pow, ← pow_mul] <;> field_simp [ht] <;> ring
 
@@ -289,8 +306,7 @@ theorem integral_inv_mul_curvature_dilateField_sq_add (μ : Measure ℂ) [μ.IsA
     rw [ht]
     ring
   simp_rw [key]
-  rw [integral_const_mul, Measure.integral_comp_smul μ g t, Complex.finrank_real_complex, ht,
-    abs_of_nonneg (by positivity), smul_eq_mul]
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ g t, ht, smul_eq_mul]
   field_simp
 
 /-- The plane vortex defects with curvature coefficient `c/8`. The last two rows
@@ -325,6 +341,30 @@ theorem coupledEquation_one (x : ℂ → EuclideanSpace ℝ (Fin 4)) :
     coupledEquation 1 x = equation x := by
   ext z i
   fin_cases i <;> simp [coupledEquation]
+
+/-- The curvature row of `coupledEquation c` is that of the normalized equation, corrected by
+`(c - 1) (|α|² - 1) / 8`. -/
+theorem coupledEquation_apply_zero_eq_equation (c : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4))
+    (z : ℂ) :
+    coupledEquation c x z 0 =
+      equation x z 0 + (c - 1) * (4 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 8 := by
+  rw [coupledEquation_apply_zero, equation_apply_zero]
+  ring
+
+/-- **The coupled equation is smooth in the field.** If the field `x` is `Cⁿ` and `l + 1 ≤ n`,
+then its coupled defect is `Cˡ`. -/
+theorem contDiff_coupledEquation (c : ℝ) {x : ℂ → EuclideanSpace ℝ (Fin 4)}
+    {n l : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hln : l + 1 ≤ n) :
+    ContDiff ℝ l (coupledEquation c x) := by
+  have he := contDiff_euclidean.1 (contDiff_equation hx hln)
+  have hc (j : Fin 4) : ContDiff ℝ l fun z ↦ x z j :=
+    (contDiff_euclidean.1 hx j).of_le (le_self_add.trans hln)
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i
+  · exact (he 0).add ((contDiff_const.mul ((contDiff_const.mul
+      (((hc 2).pow 2).add ((hc 3).pow 2))).sub contDiff_const)).div_const 8)
+  · exact he 1
+  · exact he 2
 
 /-- Dilation multiplies the curvature row by `t²` and the complex rows by `t`,
 while changing the coupling from `c` to `t² c`. -/
@@ -521,6 +561,26 @@ theorem hasDerivAt_coupledEquation (c : ℝ)
       ring
   · simpa [coupledEquation, coupledGaugeFixedOperator] using he 1
   · simpa [coupledEquation, coupledGaugeFixedOperator] using he 2
+
+/-- **Exact quadratic expansion of the coupled equation.** Row `i` of the coupled defect of `x + y`
+is that of `x`, plus row `i + 1` of the coupled gauge-fixed operator at `x` on `y`, plus the
+quadratic term of `y` with its curvature row multiplied by `c`. -/
+theorem coupledEquation_add (c : ℝ) {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
+    (hx : ∀ i, DifferentiableAt ℝ (fun w ↦ x w i) z)
+    (hy : ∀ i, DifferentiableAt ℝ (fun w ↦ y w i) z) (i : Fin 3) :
+    coupledEquation c (x + y) z i = coupledEquation c x z i +
+      coupledGaugeFixedOperator c x y z i.succ + ![c, 1, 1] i * quadraticTerm y z i := by
+  have h (j : Fin 3) := congrArg (· j) (equation_add_smul hx hy 1)
+  simp only [one_smul, one_pow, PiLp.add_apply] at h
+  fin_cases i
+  · rw [Fin.zero_eta, coupledEquation_apply_zero_eq_equation,
+      coupledEquation_apply_zero_eq_equation, h 0]
+    simp only [coupledGaugeFixedOperator_apply, Fin.succ_zero_eq_one, PiLp.add_apply,
+      gaugeFixedOperator_apply_one, quadraticTerm_apply_zero, Pi.add_apply, equation_apply_zero,
+      linearizedEquation_apply_zero, Matrix.cons_val_one, Matrix.cons_val_zero]
+    ring
+  · simp [h 1, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_two]
+  · simp [h 2, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_three]
 
 /-- Both real rows of the gauge-fixed operator scale quadratically, and its
 complex rows scale linearly. The input variation is the pulled-back field variation. -/

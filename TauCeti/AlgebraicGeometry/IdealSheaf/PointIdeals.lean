@@ -118,8 +118,8 @@ theorem idealSheafOfAffinePoints_le_ker_iff {A : Type u} [CommRing A] [Algebra R
       g ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
     π.idealSheafOfAffinePoints I hI ≤ g.val.ker ↔ I g = ⊥ := by
   calc π.idealSheafOfAffinePoints I hI ≤ g.val.ker
-      _ ↔ (π.idealSheafOfAffinePoints I hI).comap g.val = ⊥ := by
-        rw [← Scheme.IdealSheafData.map_bot, le_map_iff_comap_le, le_bot_iff]
+      _ ↔ (π.idealSheafOfAffinePoints I hI).comap g.val = ⊥ :=
+        Scheme.IdealSheafData.le_ker_iff_comap_eq_bot _ _
       _ ↔ (I g).map (Scheme.ΓSpecIso (.of A)).inv.hom = ⊥ := by
         rw [comap_idealSheafOfAffinePoints, ofIdealTop_eq_bot_iff]
       _ ↔ I g = ⊥ := Ideal.map_eq_bot_iff_of_injective

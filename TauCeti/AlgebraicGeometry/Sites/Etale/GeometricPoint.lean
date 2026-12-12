@@ -42,7 +42,11 @@ conservative family of points of the small étale site. Their automorphisms are 
 elements of the absolute Galois group `Gal(κ(x)ˢᵉᵖ/κ(x))`
 (`TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.ofPointAutMulEquiv`). Since `Spec` reverses
 composition, `σ ↦ Spec σ` reverses multiplication, and letting `σ` act on stalks at `ofPoint x`
-through the stalk map of `Spec σ` is a left action of the Galois group.
+through the stalk map of `Spec σ` is a left action of the Galois group: the action
+`TauCeti.AlgebraicGeometry.Scheme.galoisStalkActionAt` at the point `S.fromSpecResidueField x`.
+
+A morphism `f : S ⟶ T` sends geometric points of `S` to geometric points of `T` by composition
+(`AlgebraicGeometry.Scheme.Hom.mapGeometricPoints`).
 
 ## Main declarations
 
@@ -57,8 +61,8 @@ through the stalk map of `Spec σ` is a left action of the Galois group.
   of `ofPoint x` is the opposite of the absolute Galois group of `κ(x)`.
 * `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.stalkAction s`: the right action of the
   automorphisms of `s` on the stalks at `s`, naturally in the sheaf.
-* `TauCeti.AlgebraicGeometry.Scheme.GeometricPoint.galoisStalkAction x`: the left action of
-  `Gal(κ(x)ˢᵉᵖ/κ(x))` on the stalks at `ofPoint x`.
+* `AlgebraicGeometry.Scheme.Hom.mapGeometricPoints f`: the geometric points of `T` obtained by
+  composing those of `S` with a morphism `f : S ⟶ T`.
 
 ## References
 
@@ -322,25 +326,74 @@ lemma stalkAction_apply (s : GeometricPoint S) (φ : (Aut s)ᵐᵒᵖ) :
     (stalkAction A s φ).asIso.hom = ((toPointFunctor S).map φ.unop.asIso.hom).sheafFiber :=
   (rfl)
 
-/-- **The Galois action on stalks at `ofPoint x`.** An element `σ` of `Gal(κ(x)ˢᵉᵖ/κ(x))` acts on
-the stalks at `ofPoint x`, naturally in the sheaf, through the stalk map of `Spec σ`. Since `Spec`
-reverses composition this is a left action. -/
-noncomputable def galoisStalkAction (x : S) :
-    (SeparableClosure (S.residueField x) ≃ₐ[S.residueField x]
-      SeparableClosure (S.residueField x)) →*
-      Aut (((toPointFunctor S).obj (ofPoint x)).sheafFiber (A := A)) :=
-  (stalkAction A (ofPoint x)).comp (ofPointAutMulEquiv x).toMonoidHom
-
-@[simp]
-lemma galoisStalkAction_apply (x : S)
-    (σ : SeparableClosure (S.residueField x) ≃ₐ[S.residueField x]
-      SeparableClosure (S.residueField x)) :
-    (galoisStalkAction A x σ).asIso.hom =
-      ((toPointFunctor S).map (ofPointIsoOfAlgEquiv x σ).hom).sheafFiber :=
-  (rfl)
-
 end Stalk
 
 end GeometricPoint
 
 end TauCeti.AlgebraicGeometry.Scheme
+
+namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry.Scheme
+
+variable {S T U : Scheme.{u}}
+
+/-- **Geometric points are covariant in the scheme.** A morphism `f : S ⟶ T` sends a geometric
+point `(Ω, s)` of `S` to the geometric point `(Ω, s ≫ f)` of `T`, and a morphism of geometric
+points of `S` to the same morphism of spectra. -/
+@[expose]
+noncomputable def Hom.mapGeometricPoints (f : S ⟶ T) : GeometricPoint S ⥤ GeometricPoint T where
+  obj s := { Ω := s.Ω, hom := s.hom ≫ f }
+  map φ := GeometricPoint.homMk φ.hom
+
+@[simp]
+lemma Hom.mapGeometricPoints_obj_Ω (f : S ⟶ T) (s : GeometricPoint S) :
+    (f.mapGeometricPoints.obj s).Ω = s.Ω :=
+  (rfl)
+
+@[simp]
+lemma Hom.mapGeometricPoints_obj_hom (f : S ⟶ T) (s : GeometricPoint S) :
+    (f.mapGeometricPoints.obj s).hom = s.hom ≫ f :=
+  (rfl)
+
+@[simp]
+lemma Hom.mapGeometricPoints_map_hom (f : S ⟶ T) {s₁ s₂ : GeometricPoint S} (φ : s₁ ⟶ s₂) :
+    (f.mapGeometricPoints.map φ).hom = φ.hom :=
+  (rfl)
+
+variable (S) in
+/-- Composing geometric points with the identity of `S` is the identity functor, up to the
+canonical isomorphism with underlying morphism of spectra the identity. -/
+noncomputable def mapGeometricPointsId : Hom.mapGeometricPoints (𝟙 S) ≅ 𝟭 (GeometricPoint S) :=
+  NatIso.ofComponents (fun _ ↦ GeometricPoint.isoMk (Iso.refl _) ((Category.id_comp _).trans
+    (Category.comp_id _).symm))
+    fun _ ↦ GeometricPoint.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+@[simp]
+lemma mapGeometricPointsId_hom_app_hom (s : GeometricPoint S) :
+    ((mapGeometricPointsId S).hom.app s).hom = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma mapGeometricPointsId_inv_app_hom (s : GeometricPoint S) :
+    ((mapGeometricPointsId S).inv.app s).hom = 𝟙 _ :=
+  (rfl)
+
+/-- Composing geometric points with `f ≫ g` is composing with `f` and then with `g`, up to the
+canonical isomorphism with underlying morphisms of spectra the identity. -/
+noncomputable def Hom.mapGeometricPointsComp (f : S ⟶ T) (g : T ⟶ U) :
+    (f ≫ g).mapGeometricPoints ≅ f.mapGeometricPoints ⋙ g.mapGeometricPoints :=
+  NatIso.ofComponents (fun _ ↦ GeometricPoint.isoMk (Iso.refl _) ((Category.id_comp _).trans
+    (Category.assoc _ _ _)))
+
+@[simp]
+lemma Hom.mapGeometricPointsComp_hom_app_hom (f : S ⟶ T) (g : T ⟶ U) (s : GeometricPoint S) :
+    ((mapGeometricPointsComp f g).hom.app s).hom = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma Hom.mapGeometricPointsComp_inv_app_hom (f : S ⟶ T) (g : T ⟶ U) (s : GeometricPoint S) :
+    ((mapGeometricPointsComp f g).inv.app s).hom = 𝟙 _ :=
+  (rfl)
+
+end AlgebraicGeometry.Scheme

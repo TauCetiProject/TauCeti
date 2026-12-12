@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Perfect
-public import Mathlib.RingTheory.Jacobson.Ring
-public import Mathlib.RingTheory.Unramified.LocalStructure
-public import TauCeti.RingTheory.Etale.SeparablePoint
+public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Smooth.Basic
+import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.RingTheory.Etale.SeparablePoint
 
 /-!
 # Smooth algebras over a field have points with separable residue field
@@ -20,12 +20,10 @@ point over a finite separable extension of `k`. This supplies rational points af
 separable extension of a field that need not be perfect, such as the fraction field of a discrete
 valuation ring.
 
-When `k` is finite, `k` is perfect and every maximal ideal works: its residue field is finite over
-`k` by the Nullstellensatz. When `k` is infinite, `A` is étale over a polynomial ring
-`k[X₁, …, Xₙ]` after inverting an element. The image of an étale morphism is open, and a nonempty
-open subset of affine space over an infinite field contains a `k`-rational point `x`. The residue
-field extensions of an étale algebra are separable, so a prime lying over `x` has residue field
-separable over `κ(x) = k` (`TauCeti.Algebra.Etale.exists_isPrime_isSeparable_residueField`).
+After inverting an element `f` outside some maximal ideal, `A` becomes étale over a polynomial ring
+`k[X₁, …, Xₙ]`, so `TauCeti.Algebra.Etale.exists_isMaximal_isSeparable` produces a maximal ideal
+`q` of `A[1/f]` whose residue field is finite and separable over `k`. Contracting `q` to `A` gives
+a maximal ideal of `A` with the same property.
 
 ## Main results
 
@@ -49,30 +47,26 @@ theorem Smooth.exists_isMaximal_isSeparable (k A : Type*) [Field k] [CommRing A]
     [Algebra k A] [Algebra.Smooth k A] :
     ∃ m : Ideal A, m.IsMaximal ∧ Module.Finite k (A ⧸ m) ∧ Algebra.IsSeparable k (A ⧸ m) := by
   obtain ⟨p, hp⟩ := Ideal.exists_maximal A
-  cases finite_or_infinite k
-  · -- A finite field is perfect, and the residue field of any maximal ideal is finite over it.
-    let := Ideal.Quotient.field p
-    have : Module.Finite k (A ⧸ p) := finite_of_finite_type_of_isJacobsonRing k (A ⧸ p)
-    exact ⟨p, hp, this, Algebra.IsAlgebraic.isSeparable_of_perfectField⟩
   -- After inverting some `f`, the algebra is étale over a polynomial ring.
   obtain ⟨f, hfp, n, _, _, _⟩ :=
     Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial (R := k) (p := p)
-  have : Nontrivial (Localization.Away f) := by
-    have : (p.map (algebraMap A (Localization.Away f))).IsPrime :=
-      IsLocalization.isPrime_of_isPrime_disjoint (.powers f) _ p hp.isPrime
-        ((Ideal.disjoint_powers_iff_notMem_of_isPrime _).mpr hfp)
-    exact ⟨0, 1, fun h ↦ this.ne_top ((Ideal.eq_top_iff_one _).mpr (h ▸ zero_mem _))⟩
-  obtain ⟨q, _, _⟩ := Etale.exists_isPrime_isSeparable_residueField (k := k) (σ := Fin n)
-    (B := Localization.Away f)
-  -- The quotient of `A` by the kernel of `A → κ(q)` embeds into the separable extension `κ(q)`.
-  let φ : A →ₐ[k] q.ResidueField := IsScalarTower.toAlgHom k A q.ResidueField
+  have : Nontrivial (Localization.Away f) :=
+    (IsLocalization.toLocalizationMap (Submonoid.powers f) _).nontrivial <| by
+      rintro ⟨r, hr⟩; exact hfp (hp.isPrime.mem_of_pow_mem r (by simp [hr]))
+  obtain ⟨q, hq, hfin, hsep⟩ :=
+    Etale.exists_isMaximal_isSeparable k (Fin n) (Localization.Away f)
+  -- The quotient of `A` by the kernel of `A → A[1/f] ⧸ q` embeds into the finite separable
+  -- extension `A[1/f] ⧸ q`.
+  let := Ideal.Quotient.field q
+  let φ : A →ₐ[k] Localization.Away f ⧸ q := IsScalarTower.toAlgHom k A _
   have hφ : Function.Injective (Ideal.kerLiftAlg φ) := Ideal.kerLiftAlg_injective φ
-  have hsep : Algebra.IsSeparable k (A ⧸ RingHom.ker φ) :=
-    ⟨fun x ↦ (isSeparable_map_iff _ hφ).mp (Algebra.IsSeparable.isSeparable k _)⟩
   have : (RingHom.ker φ).IsPrime := RingHom.ker_isPrime φ
+  have : Module.Finite k (A ⧸ RingHom.ker φ) :=
+    .of_injective (Ideal.kerLiftAlg φ).toLinearMap hφ
   have hfield : IsField (A ⧸ RingHom.ker φ) :=
     (Algebra.IsIntegral.isField_iff_isField (algebraMap k _).injective).mp (Field.toIsField k)
-  exact ⟨_, Ideal.Quotient.maximal_of_isField _ hfield, Algebra.IsIntegral.finite, hsep⟩
+  exact ⟨_, Ideal.Quotient.maximal_of_isField _ hfield, inferInstance,
+    ⟨fun x ↦ (isSeparable_map_iff _ hφ).mp (Algebra.IsSeparable.isSeparable k _)⟩⟩
 
 /-- A field extension `K / k` with `K` smooth over `k` is separable. -/
 theorem Smooth.isSeparable (k K : Type*) [Field k] [Field K] [Algebra k K] [Algebra.Smooth k K] :

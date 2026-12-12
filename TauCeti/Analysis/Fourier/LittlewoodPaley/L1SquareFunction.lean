@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
-import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
-import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -82,12 +80,8 @@ private theorem eLpNorm_toSpanSingleton_compLp_toLp (f : 𝓢(V, ℂ)) {v : F} (
     (q : ℝ≥0∞) :
     eLpNorm ((ContinuousLinearMap.toSpanSingleton ℂ v).compLp (f.toLp 2 : Lp ℂ 2 volume)) q
       volume = eLpNorm f q volume := by
-  have h : (ContinuousLinearMap.toSpanSingleton ℂ v).compLp (f.toLp 2 : Lp ℂ 2 volume) =ᵐ[volume]
-      fun x ↦ f x • v := by
-    filter_upwards [(ContinuousLinearMap.toSpanSingleton ℂ v).coeFn_compLp (f.toLp 2 volume),
-      f.coeFn_toLp 2 volume] with x hx hf
-    simp [hx, hf]
-  simp [eLpNorm_congr_ae h, eLpNorm_smul_const, ← ofReal_norm, hv]
+  simp [Lp.eLpNorm_toSpanSingleton_compLp, eLpNorm_congr_ae (f.coeFn_toLp 2 volume),
+    ← ofReal_norm, hv]
 
 /-- **A block of a band-limited function.** If `σ` is `1` on the support of the cutoff `τ`, so that
 `τ σ = τ`, then the multiplier with symbol `τ` sends the function `𝓕⁻ σ`, carried to `F` along a

@@ -26,8 +26,12 @@ space, with no vanishing boundary values; unlike the interior form
 The boundary regularity enters only through the extension operator
 `TauCeti.W1p.exists_extensionL_of_isLipschitzDomainWith`: the inclusion factors as extension to
 `W^{1,p}(ℝ × E)`, the whole-space embedding `TauCeti.W1p.sobolevEmbeddingTopL`, and restriction
-to `Ω`. Some regularity of `∂Ω` is genuinely needed: on a bounded domain with a sufficiently
-sharp outward cusp, `W^{1,p}(Ω)` is not contained in `L^{p⋆}(Ω)`.
+to `Ω`, for every extension operator `T`
+(`TauCeti.W1p.exists_sobolevEmbeddingL_of_restrictL_comp_eq_id`). In particular
+`‖u‖_{L^{p⋆}(Ω)} ≤ C ‖T‖ ‖u‖_{W^{1,p}(Ω)}` with the whole-space constant `C`
+(`TauCeti.W1p.eLpNorm_value_le_of_restrictL_comp_eq_id`). Some regularity of `∂Ω` is genuinely
+needed: on a bounded domain with a sufficiently sharp outward cusp, `W^{1,p}(Ω)` is not
+contained in `L^{p⋆}(Ω)`.
 
 The same estimates hold on a bounded Lipschitz domain `Ω` of a finite-dimensional real inner
 product space `F`, such as `EuclideanSpace ℝ (Fin n)`, in the sense of the intrinsic predicate
@@ -91,18 +95,8 @@ theorem W1p.exists_sobolevEmbeddingL_of_isLipschitzDomainWith (hpstar : pstar �
       ∀ u, S u =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] W1p.value u := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   obtain ⟨T, hT, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := p) hΩ hb
-  have hle : volume.restrict (Ω : Set (WithLp 2 (ℝ × E))) ≤
-      (1 : ℝ≥0∞) • volume.restrict ((⊤ : Opens (WithLp 2 (ℝ × E))) : Set (WithLp 2 (ℝ × E))) := by
-    rw [one_smul]
-    exact Measure.restrict_mono_set volume (by simp)
-  refine ⟨(Lp.LpToLpOfMeasureLeSMul ENNReal.one_ne_top hle).comp
-    ((W1p.sobolevEmbeddingTopL hpstar hexp).comp T), fun u => ?_⟩
-  filter_upwards [Lp.coeFn_LpToLpOfMeasureLeSMul ENNReal.one_ne_top hle
-      (W1p.sobolevEmbeddingTopL hpstar hexp (T u)),
-    ae_restrict_of_ae_restrict_of_subset (by simp)
-      (W1p.coeFn_sobolevEmbeddingTopL hpstar hexp (T u)),
-    W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u] with x h1 h2 h3
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h1, h2, h3]
+  obtain ⟨S, -, hS⟩ := W1p.exists_sobolevEmbeddingL_of_restrictL_comp_eq_id hpstar hexp hT
+  exact ⟨S, hS⟩
 
 /-- **The Sobolev inequality on bounded Lipschitz domains.** If `Ω ⊆ ℝ × E` is a bounded Lipschitz
 domain of dimension `n`, `1 ≤ p` and `1/p⋆ + 1/n = 1/p` with `p⋆ < ∞`, then for every `q ≤ p⋆`
@@ -142,8 +136,8 @@ theorem W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomainWith
       eLpNorm (W1p.value u) s (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ≤ C * ‖u‖ₑ := by
   rcases le_total s p with hsp | hps'
   · -- Below `p`, Hölder's inequality on the set `Ω` of finite measure suffices.
-    exact W1p.exists_eLpNorm_value_le_of_ae_eq hb.measure_lt_top.ne hsp W1p.valueL
-      fun u => by rw [W1p.valueL_apply]
+    exact W1p.exists_eLpNorm_value_le_of_ae_eq hb.measure_lt_top.ne hsp W1p.value
+      fun _ => .rfl
   -- Above `p`, extend to the whole space and use the interior estimate on `Ω`.
   have hC : ∃ C : ℝ≥0, ∀ v : W1p volume (⊤ : Opens (WithLp 2 (ℝ × E))) p,
       eLpNorm (W1p.value v) s (volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))) ≤ C * ‖v‖ₑ := by

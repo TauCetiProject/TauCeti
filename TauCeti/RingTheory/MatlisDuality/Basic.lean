@@ -96,6 +96,10 @@ instance : AddCommGroup (MatlisDual R E N) := inferInstanceAs (AddCommGroup (N �
 
 instance : Module R (MatlisDual R E N) := inferInstanceAs (Module R (N →ₗ[R] E))
 
+/-- The Matlis dual of a subsingleton module vanishes. -/
+instance [Subsingleton N] : Subsingleton (MatlisDual R E N) :=
+  inferInstanceAs (Subsingleton (N →ₗ[R] E))
+
 /-- The underlying `R`-module of `D_R N` is the module of linear maps `N → E`. -/
 def equivLinearMap : MatlisDual R E N ≃ₗ[R] (N →ₗ[R] E) := LinearEquiv.refl R _
 

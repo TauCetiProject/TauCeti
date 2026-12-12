@@ -56,6 +56,9 @@ in `V`. So, for a basis, being a sheaf is the same as being adapted and a sheaf 
   of opens whose preimages lie in `B`.
 * `TopCat.Presheaf.IsAdapted.restrict`: adaptedness passes to an open subspace, for the family of
   its opens whose images lie in `B`.
+* `TopCat.Presheaf.IsAdapted.isLimitConeTop`: for `F` adapted to `B`, the restriction maps exhibit
+  `F(⊤)` as the limit of the `F(U)` over the poset of members `U ∈ B`, using the equivalence
+  `TopCat.Presheaf.structuredArrowTopEquiv` between that poset and the members of `B` below `⊤`.
 
 ## References
 
@@ -422,6 +425,96 @@ theorem isSheaf_iff_isAdapted_and_isSheaf_restrictedTopology (hB : Opens.IsBasis
       ((inducedFunctor (Subtype.val : B → Opens X)).op ⋙ F) :=
   ⟨fun h ↦ ⟨h.isAdapted hB, h.isSheaf_restrictedTopology hB⟩,
     fun h ↦ isSheaf_of_isAdapted_of_isSheaf_restrictedTopology F B hB h.1 h.2⟩
+
+/-! ### The limit at the top open -/
+
+section Top
+
+variable {F} {B}
+
+variable (B) in
+/-- The members of `B`, each as a member of `B` below `⊤`: the index category of the limit in
+`TopCat.Presheaf.IsAdapted` at `⊤`. -/
+noncomputable def toStructuredArrowTop :
+    Bᵒᵖ ⥤ StructuredArrow (op (⊤ : Opens X)) (inducedFunctor (Subtype.val : B → Opens X)).op where
+  -- `InducedCategory` is a type synonym without a constructor, so a member of `B` is an object
+  -- of `InducedCategory (Opens X) Subtype.val` as it is.
+  obj U := StructuredArrow.mk
+    (Y := op (show InducedCategory (Opens X) (Subtype.val : B → Opens X) from U.unop))
+    (homOfLE le_top : U.unop.val ⟶ ⊤).op
+  map {U V} f := StructuredArrow.homMk
+    (InducedCategory.homMk (homOfLE (show V.unop.val ≤ U.unop.val from leOfHom f.unop))).op
+    (Quiver.Hom.unop_inj (Subsingleton.elim _ _))
+  map_id _ := StructuredArrow.hom_ext _ _
+    (Quiver.Hom.unop_inj (InducedCategory.hom_ext (Subsingleton.elim _ _)))
+  map_comp _ _ := StructuredArrow.hom_ext _ _
+    (Quiver.Hom.unop_inj (InducedCategory.hom_ext (Subsingleton.elim _ _)))
+
+/-- `toStructuredArrowTop B` is an equivalence of categories. -/
+instance isEquivalence_toStructuredArrowTop : (toStructuredArrowTop B).IsEquivalence where
+  -- Both index categories are thin, and every member of `B` lies below `⊤`.
+  faithful := ⟨fun _ ↦ Quiver.Hom.unop_inj (Subsingleton.elim _ _)⟩
+  full := ⟨fun {U V} φ ↦ ⟨(homOfLE (show V.unop ≤ U.unop from φ.right.unop.hom.le)).op,
+    StructuredArrow.hom_ext _ _ (Quiver.Hom.unop_inj (InducedCategory.hom_ext
+      (Subsingleton.elim _ _)))⟩⟩
+  -- As in `toStructuredArrowTop`, an object of the type synonym `InducedCategory` is a member
+  -- of `B` as it is.
+  essSurj := ⟨fun g ↦ ⟨op g.right.unop,
+    ⟨StructuredArrow.isoMk (Iso.refl _) (Quiver.Hom.unop_inj (Subsingleton.elim _ _))⟩⟩⟩
+
+/-- The member of `B` below `⊤` attached to `U` is `U`. -/
+@[simp]
+theorem toStructuredArrowTop_obj_right (U : Bᵒᵖ) :
+    ((toStructuredArrowTop B).obj U).right.unop = U.unop :=
+  (rfl)
+
+variable (B) in
+/-- The members of `B` below `⊤` are the members of `B`. -/
+noncomputable def structuredArrowTopEquiv :
+    Bᵒᵖ ≌ StructuredArrow (op (⊤ : Opens X)) (inducedFunctor (Subtype.val : B → Opens X)).op :=
+  (toStructuredArrowTop B).asEquivalence
+
+/-- The functor of `structuredArrowTopEquiv` is `toStructuredArrowTop`. -/
+@[simp]
+theorem structuredArrowTopEquiv_functor :
+    (structuredArrowTopEquiv B).functor = toStructuredArrowTop B :=
+  (rfl)
+
+variable (F B) in
+/-- The restriction maps `F(⊤) ⟶ F(U)` to the members `U ∈ B`. -/
+@[expose, simps pt]
+def coneTop : Cone ((Subtype.mono_coe (· ∈ B)).functor.op ⋙ F) where
+  pt := F.obj (op ⊤)
+  π :=
+    { app U := F.map (homOfLE le_top : U.unop.val ⟶ ⊤).op
+      naturality U V f := by
+        dsimp
+        rw [Category.id_comp, ← Functor.map_comp]
+        rfl }
+
+/-- The projection of `coneTop F B` at `U` is the restriction map `F(⊤) ⟶ F(U)`. -/
+@[simp]
+theorem coneTop_π_app (U : Bᵒᵖ) :
+    (coneTop F B).π.app U = F.map (homOfLE le_top : U.unop.val ⟶ ⊤).op :=
+  (rfl)
+
+/-- **An adapted presheaf is the limit of its values on `B`.** If `F` is adapted to `B`, the
+restriction maps exhibit `F(⊤)` as the limit of the `F(U)` over the members `U ∈ B`. -/
+noncomputable def IsAdapted.isLimitConeTop (hF : F.IsAdapted B) : IsLimit (coneTop F B) := by
+  -- Both index categories are thin, so any two restriction maps between the same opens agree.
+  have hmap {U V : Opens X} (f g : op U ⟶ op V) : F.map f = F.map g :=
+    congrArg F.map (Quiver.Hom.unop_inj (Subsingleton.elim _ _))
+  refine IsLimit.equivOfNatIsoOfIso
+    (NatIso.ofComponents (F := (structuredArrowTopEquiv B).functor ⋙ StructuredArrow.proj _ _ ⋙
+      (inducedFunctor (Subtype.val : B → Opens X)).op ⋙ F)
+      (G := (Subtype.mono_coe (· ∈ B)).functor.op ⋙ F) (fun _ ↦ Iso.refl _) fun _ ↦
+        (Category.comp_id _).trans ((hmap _ _).trans (Category.id_comp _).symm)) _
+    (coneTop F B) ?_ ((hF.some (op ⊤)).whiskerEquivalence (structuredArrowTopEquiv B))
+  exact Cone.ext (Iso.refl _) fun _ ↦
+    ((Category.comp_id _).trans (Category.comp_id _)).trans ((hmap _ _).trans
+      (Category.id_comp _).symm)
+
+end Top
 
 end TopCat.Presheaf
 

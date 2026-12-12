@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
 import Mathlib.Analysis.Calculus.TangentCone.Real
-import TauCeti.Analysis.Calculus.Deriv.NormSub
+import TauCeti.Analysis.Calculus.Deriv.Norm.Sub
 import TauCeti.Dynamics.Billiard.GeneratingFunction
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The chord length of a convex table
@@ -20,9 +21,10 @@ convex billiard table (`TauCeti.StrictConvexBilliardTable.generatingFunction`), 
 `s < s₁ < s + ℓ`:
 
 * it is positive (`TauCeti.ConvexTable.chordLength_pos`) and of class `C^k`
-  (`TauCeti.ConvexTable.contDiffOn_chordLength`), and invariant under the diagonal translation
-  (`TauCeti.ConvexTable.chordLength_add_period`) and under translating either argument alone
-  (`TauCeti.ConvexTable.chordLength_add_period_left`,
+  (`TauCeti.ConvexTable.contDiffOn_chordLength`), in particular differentiable
+  (`TauCeti.ConvexTable.differentiableAt_chordLength`), and invariant under the diagonal
+  translation (`TauCeti.ConvexTable.chordLength_add_period`) and under translating either argument
+  alone (`TauCeti.ConvexTable.chordLength_add_period_left`,
   `TauCeti.ConvexTable.chordLength_add_period_right`);
 * along the graph of the lift, `∂L/∂s = −cos δ` and `∂L/∂s₁ = cos δ₁`
   (`TauCeti.ConvexTable.hasDerivAt_chordLength_left`,
@@ -127,6 +129,13 @@ theorem contDiffOn_chordLength :
   refine ((contDiffAt_billiardGeneratingFunction T.contDiff.contDiffAt T.contDiff.contDiffAt
     hne).neg.congr_of_eventuallyEq (.of_forall fun q => ?_)).contDiffWithinAt
   simp only [chordLength_def, billiardGeneratingFunction_def, neg_neg]
+
+/-- The chord length is differentiable, as a function of both endpoints, at every chord
+`(s, s₁)` with `s < s₁ < s + ℓ`. -/
+theorem differentiableAt_chordLength {p : ℝ × ℝ} (hp : p.2 ∈ Ioo p.1 (p.1 + ℓ)) :
+    DifferentiableAt ℝ (fun q : ℝ × ℝ => T.chordLength q.1 q.2) p :=
+  (T.contDiffOn_chordLength.contDiffAt ((isOpen_setOf_mem_Ioo_add ℓ).mem_nhds hp))
+    |>.differentiableAt (by exact_mod_cast (zero_lt_one.trans_le T.one_le).ne')
 
 /-! ### First and mixed derivatives along the graph of the lift -/
 

@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.RegularSequence
+public import Mathlib.RingTheory.RingHom.Flat
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
+import Mathlib.RingTheory.Regular.Flat
 
 /-!
 # Triangular polynomial substitutions and variable elimination
@@ -59,6 +61,22 @@ replace polynomial variables of matching degree.
   duplicate-free lists of `f i` form weakly regular (and, over nontrivial `R`, regular) sequences.
 * `MvPolynomial.isTriangular_of_isWeightedHomogeneous_sub_mem_sq`: positive-weight decomposable
   perturbations of unit multiples of the variables are triangular.
+* `MvPolynomial.isWeaklyRegular_map_X_inl_sub_X_inr`,
+  `MvPolynomial.isWeaklyRegular_map_X_inl_sub_X_inr_of_flat`, and
+  `MvPolynomial.isWeaklyRegular_ofFn_sub_of_flat`: coordinate differences
+  `X (.inl i) - X (.inr i)` form a weakly regular sequence (as a triangular family), transport
+  along any flat ring homomorphism `MvPolynomial (σ ⊕ σ) R →+* A`, and specialize to
+  `x (Fin.castAdd d i) - x (Fin.natAdd d i)` for a flat evaluation
+  `aeval x : MvPolynomial (Fin (d + d)) R →ₐ[R] A`.
+
+## Provenance
+
+The diagonal-difference transport (`MvPolynomial.isWeaklyRegular_map_X_inl_sub_X_inr`,
+`MvPolynomial.isWeaklyRegular_map_X_inl_sub_X_inr_of_flat`, and
+`MvPolynomial.isWeaklyRegular_ofFn_sub_of_flat`) is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/Cohomology/Hodge/DepthVanishing.lean`
+(`New.Variety.isWeaklyRegular_X_castAdd`).
 -/
 
 public section
@@ -346,5 +364,59 @@ theorem isTriangular_of_isWeightedHomogeneous_sub_mem_sq [CommRing R] {w : σ �
   exact vars_weight_lt_of_isWeightedHomogeneous_of_mem_pow_idealOfVars hw hwh hmem hj
 
 end PositiveWeight
+
+section Diagonal
+
+variable {R σ : Type*} [CommRing R]
+
+/-- For any duplicate-free list `l : List σ`, the coordinate differences
+`X (.inl i) - X (.inr i)` form a weakly regular sequence in `MvPolynomial (σ ⊕ σ) R`. -/
+theorem isWeaklyRegular_map_X_inl_sub_X_inr (l : List σ) (hl : l.Nodup) :
+    IsWeaklyRegular (MvPolynomial (σ ⊕ σ) R)
+      (l.map fun i ↦ (X (Sum.inl i) - X (Sum.inr i) : MvPolynomial (σ ⊕ σ) R)) := by
+  let prec : σ ⊕ σ → σ ⊕ σ → Prop :=
+    fun j i ↦ (if j.isLeft then (1 : ℕ) else 0) < (if i.isLeft then 1 else 0)
+  have hwf : WellFounded prec :=
+    (measure fun i : σ ⊕ σ ↦ if i.isLeft then (1 : ℕ) else 0).wf
+  let f : σ ⊕ σ → MvPolynomial (σ ⊕ σ) R :=
+    Sum.elim (fun i ↦ X (Sum.inl i) - X (Sum.inr i)) (fun i ↦ X (Sum.inr i))
+  have hf : IsTriangular prec f := by
+    rintro (i | i)
+    · refine ⟨1, -X (Sum.inr i), fun j hj ↦ ?_, by simp [f, sub_eq_add_neg]⟩
+      rcases subsingleton_or_nontrivial R with _ | _
+      · simp [Subsingleton.elim (-X (Sum.inr i) : MvPolynomial (σ ⊕ σ) R) 0] at hj
+      · have hj' : j = Sum.inr i := by simpa [vars_neg, vars_X] using hj
+        simp [prec, hj']
+    · exact ⟨1, 0, by simp, by simp [f]⟩
+  simpa [f, List.map_map, Function.comp_def] using
+    hf.isWeaklyRegular_map hwf (l.map Sum.inl) (hl.map Sum.inl_injective)
+
+/-- Transporting the coordinate differences `X (.inl i) - X (.inr i)` along a flat ring
+homomorphism `φ : MvPolynomial (σ ⊕ σ) R →+* A` yields a weakly `A`-regular sequence. -/
+theorem isWeaklyRegular_map_X_inl_sub_X_inr_of_flat {A : Type*} [CommRing A]
+    {φ : MvPolynomial (σ ⊕ σ) R →+* A} (hφ : φ.Flat) (l : List σ) (hl : l.Nodup) :
+    IsWeaklyRegular A
+      (l.map fun i ↦ φ (X (Sum.inl i)) - φ (X (Sum.inr i))) := by
+  algebraize [φ]
+  simpa [RingHom.algebraMap_toAlgebra, List.map_map, Function.comp_def, map_sub] using
+    (isWeaklyRegular_map_X_inl_sub_X_inr (R := R) l hl).of_flat (S := A)
+
+/-- If `x : Fin (d + d) → A` induces a flat evaluation map `MvPolynomial (Fin (d + d)) R →ₐ[R] A`
+(for example, when `x` is a tuple of étale coordinates), then the `d` coordinate differences
+`x (castAdd d i) - x (natAdd d i)` form a weakly `A`-regular sequence. -/
+theorem isWeaklyRegular_ofFn_sub_of_flat {A : Type*} [CommRing A] [Algebra R A]
+    {d : ℕ} {x : Fin (d + d) → A} (hx : (aeval (R := R) x).toRingHom.Flat) :
+    IsWeaklyRegular A
+      (List.ofFn fun i : Fin d ↦ x (Fin.castAdd d i) - x (Fin.natAdd d i)) := by
+  let e : MvPolynomial (Fin d ⊕ Fin d) R ≃ₐ[R] MvPolynomial (Fin (d + d)) R :=
+    renameEquiv R finSumFinEquiv
+  have hcomp : ((aeval (R := R) x).toRingHom.comp e.toRingHom).Flat :=
+    (RingHom.Flat.of_bijective e.bijective).comp hx
+  have h := isWeaklyRegular_map_X_inl_sub_X_inr_of_flat hcomp (List.finRange d)
+    (List.nodup_finRange d)
+  rw [List.ofFn_eq_map]
+  simpa [e, RingHom.comp_apply, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right] using h
+
+end Diagonal
 
 end MvPolynomial

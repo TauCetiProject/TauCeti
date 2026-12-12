@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Crystal.StringReflection
+public import TauCeti.RepresentationTheory.Crystal.Tensor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 
 /-!
@@ -17,7 +18,8 @@ so the character is Weyl-invariant for a finite reduced root datum. This uses no
 of normal crystals and does not identify the character with that of a highest-weight module.
 
 Strict crystal isomorphisms preserve this character, providing the interface for comparing
-finite combinatorial models with one another.
+finite combinatorial models with one another, and the character of a tensor product is the
+product of the characters.
 
 ## References
 
@@ -71,5 +73,13 @@ theorem StrictIso.formalCharacter_eq {c : NormalCrystal P b B}
   classical
   rw [formalCharacter_def, formalCharacter_def, ← ψ.toEquiv.sum_comp]
   simp only [StrictIso.coe_toEquiv, ψ.wt_apply]
+
+/-- The formal character of a tensor product of finite crystals is the product of their formal
+characters. -/
+@[simp]
+theorem formalCharacter_tensor {d : NormalCrystal P b B'} [Fintype B'] :
+    (c.tensor d).formalCharacter = c.formalCharacter * d.formalCharacter := by
+  simp only [formalCharacter_def, Fintype.sum_prod_type, tensor_wt, Finset.sum_mul_sum,
+    AddMonoidAlgebra.single_mul_single, mul_one]
 
 end TauCeti.NormalCrystal

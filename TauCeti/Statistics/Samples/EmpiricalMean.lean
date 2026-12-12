@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Empirical means of functions over a sample

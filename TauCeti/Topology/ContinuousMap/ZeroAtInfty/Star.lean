@@ -21,7 +21,9 @@ C⋆-algebras of functions vanishing at infinity:
 
 * `ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom`: precomposition `C₀(Y, A) →⋆ₙₐ[𝕜] C₀(X, A)`
   along a cocompact map `X →co Y`.
-* `ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom`: evaluation `C₀(X, A) →⋆ₙₐ[𝕜] A` at `x : X`.
+* `ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom`: evaluation `C₀(X, A) →⋆ₙₐ[𝕜] A` at `x : X`,
+  and `ZeroAtInftyContinuousMap.unitization_ext`: for nonempty `X`, elements of the unitization
+  of `C₀(X, A)` are determined by their evaluations at the points of `X`.
 * `ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom`: postcomposition
   `C₀(X, A) →⋆ₙₐ[𝕜] C₀(X, B)` with a continuous `φ : A →⋆ₙₐ[𝕜] B`.
 * `ZeroAtInftyContinuousMap.zeroOnComplRangeSubalgebra` and
@@ -100,6 +102,25 @@ def evalNonUnitalStarAlgHom (x : X) : C₀(X, A) →⋆ₙₐ[𝕜] A where
     evalNonUnitalStarAlgHom 𝕜 A x f = f x := (rfl)
 
 end Eval
+
+section UnitizationExt
+
+variable {X R A : Type*} [TopologicalSpace X] [Nonempty X] [CommSemiring R] [StarRing R]
+  [TopologicalSpace A] [NonUnitalSemiring A] [IsTopologicalSemiring A] [StarRing A]
+  [ContinuousStar A] [Module R A] [ContinuousConstSMul R A] [SMulCommClass R A A]
+  [IsScalarTower R A A] [StarModule R A]
+
+/-- Two elements of the unitization of `C₀(X, A)`, for a nonempty space `X`, are equal when their
+evaluations at every point of `X` agree. -/
+theorem unitization_ext {x y : Unitization R C₀(X, A)}
+    (h : ∀ t : X, Unitization.starMap (evalNonUnitalStarAlgHom R A t) x =
+      Unitization.starMap (evalNonUnitalStarAlgHom R A t) y) :
+    x = y := by
+  refine Unitization.ext ?_ (ext fun t ↦ ?_)
+  · simpa using congrArg (fun a ↦ a.fst) (h (Classical.arbitrary X))
+  · simpa using congrArg (fun a ↦ a.snd) (h t)
+
+end UnitizationExt
 
 section Postcomp
 

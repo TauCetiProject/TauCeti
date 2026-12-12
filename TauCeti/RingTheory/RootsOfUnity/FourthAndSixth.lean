@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.LinearCombination
 
@@ -26,6 +27,9 @@ of `Φₙ` (Mathlib's `IsPrimitiveRoot.isRoot_cyclotomic`, with `Polynomial.cycl
 
 * `TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one`: a square root of `-1` is a primitive fourth
   root of unity.
+* `TauCeti.pow_eq_self_iff_of_sq_eq_neg_one`: for a square root `θ` of `-1`, `θ ^ p = θ` exactly
+  when `p ≡ 1 mod 4`.
+* `TauCeti.isIntegral_of_sq_eq_neg_one`: a square root of `-1` is integral over any base ring.
 * `TauCeti.isPrimitiveRoot_six_of_sq_sub_add_one_eq_zero`: a root of `Φ₆` is a primitive sixth
   root of unity.
 * `TauCeti.isPrimitiveRoot_one_add_mul_invOf_two_of_sq_eq_neg_three`: for `θ² = -3`,
@@ -48,6 +52,19 @@ theorem isPrimitiveRoot_four_of_sq_eq_neg_one [NeZero (2 : R)] {θ : R} (h : θ 
   refine IsPrimitiveRoot.iff_orderOf.2 (orderOf_eq_prime_pow (p := 2) (n := 1) ?_ ?_)
   · exact fun he ↦ NeZero.ne (2 : R) (by linear_combination h - he)
   · linear_combination (θ ^ 2 - 1) * h
+
+/-- In a commutative ring where `2 ≠ 0`, a square root `θ` of `-1` satisfies `θ ^ p = θ` exactly
+when `p ≡ 1 mod 4`, as `θ` has order `4`. -/
+theorem pow_eq_self_iff_of_sq_eq_neg_one [NeZero (2 : R)] {θ : R} (h : θ ^ 2 = -1) (p : ℕ) :
+    θ ^ p = θ ↔ p % 4 = 1 := by
+  have h4 := isPrimitiveRoot_four_of_sq_eq_neg_one h
+  simpa [← h4.eq_orderOf] using (h4.isOfFinOrder four_ne_zero).pow_inj_mod (n := p) (m := 1)
+
+/-- A square root of `-1` in an `S`-algebra is integral over `S`: its square `-1` lies in the
+image of `S`. -/
+theorem isIntegral_of_sq_eq_neg_one {S A : Type*} [CommRing S] [Ring A] [Algebra S A] {θ : A}
+    (h : θ ^ 2 = -1) : IsIntegral S θ :=
+  IsIntegral.of_pow two_pos (by simpa [h] using isIntegral_algebraMap (R := S) (A := A) (x := -1))
 
 /-- In a commutative ring where `2 ≠ 0` and `3 ≠ 0`, a root of `Φ₆ = X² - X + 1` is a primitive
 sixth root of unity: its cube is `-1 ≠ 1`, and its square is not `1`. -/

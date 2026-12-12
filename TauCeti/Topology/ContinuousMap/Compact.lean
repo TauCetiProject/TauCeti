@@ -35,7 +35,9 @@ functions, so its negation is a positive functional.
 
 The union of the ranges of two continuous maps out of compact spaces is a compact space. A
 continuous map from a compact space into a metric space (or normed additive group) stays at
-a uniform positive distance from every point outside its range.
+a uniform positive distance from every point outside its range, and attains its supremum norm
+when the domain is nonempty. A real-valued one is bounded in absolute value by its supremum
+norm.
 
 ## Main results
 
@@ -48,6 +50,10 @@ a uniform positive distance from every point outside its range.
 * `ContinuousMap.exists_pos_le_dist_of_notMem_range`: a continuous map from a compact space into a
   metric space has `dist (f x) y` bounded below by a positive constant when `y ∉ Set.range f`.
 * `ContinuousMap.exists_pos_le_norm_sub_of_notMem_range`: the normed-group form `δ ≤ ‖f x - y‖`.
+* `ContinuousMap.abs_apply_le_norm`: a real-valued continuous map on a compact space has
+  `|f x| ≤ ‖f‖`.
+* `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
+  its supremum norm.
 * `ContinuousMap.norm_evalCLM_le_one`, `ContinuousMap.norm_evalCLM`: point evaluation on `C(K, E)`
   for compact `K` has operator norm at most `1`, and exactly `1` when `E` has nontrivial topology.
 * `LinearMap.apply_nonpos_of_forall_uniformlyPositive_lt`: a linear functional on `C(X, 𝕜)` that
@@ -118,6 +124,19 @@ theorem exists_pos_le_norm_sub_of_notMem_range {E : Type*} [CompactSpace X] [Nor
     (f : C(X, E)) {y : E} (hy : y ∉ Set.range f) :
     ∃ δ > 0, ∀ x, δ ≤ ‖f x - y‖ := by
   simpa only [dist_eq_norm] using f.exists_pos_le_dist_of_notMem_range hy
+
+/-- A real-valued continuous map on a compact space is bounded in absolute value by its supremum
+norm. -/
+theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ ‖f‖ :=
+  Real.norm_eq_abs (f x) ▸ f.norm_coe_le_norm x
+
+/-- A continuous map on a nonempty compact space attains its supremum norm. -/
+theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]
+    [SeminormedAddCommGroup E] (f : C(X, E)) : ∃ x, ‖f x‖ = ‖f‖ := by
+  obtain ⟨x, -, hx⟩ :=
+    isCompact_univ.exists_isMaxOn Set.univ_nonempty f.continuous.norm.continuousOn
+  exact ⟨x, le_antisymm (f.norm_coe_le_norm x)
+    (f.norm_le_of_nonempty.mpr fun y ↦ hx (Set.mem_univ y))⟩
 
 /-- Point evaluation on `C(K, E)` has operator norm at most `1`. -/
 theorem norm_evalCLM_le_one {K 𝕜 E : Type*} [TopologicalSpace K] [CompactSpace K]

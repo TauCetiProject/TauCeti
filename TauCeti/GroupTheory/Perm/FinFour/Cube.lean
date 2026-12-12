@@ -11,6 +11,7 @@ public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Monomial
 import Mathlib.Data.Sym.Card
+import Mathlib.GroupTheory.GroupAction.Transitive
 import Mathlib.GroupTheory.Perm.Closure
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -57,6 +58,8 @@ axis through two opposite face centres a double transposition, a third-turn abou
 
 * `TauCeti.cubeBodyDiagonalHom_injective`, `TauCeti.cubeBodyDiagonalHom_surjective`: the induced
   permutation of the diagonals is an isomorphism.
+* The instance `MulAction.IsPretransitive cubeRotationGroup cubeEdgeSet`: the rotations act
+  transitively on the edges.
 * `TauCeti.cubeEdgeOrientation_smul`, `TauCeti.cubeEdgeOrientation_neg`: the orientation is
   invariant under the rotations and changes sign on the antipodal edge.
 * `TauCeti.cubeBodyDiagonalHom_cubeEdgeHalfTurn` and its three companions: the permutations of the
@@ -64,6 +67,9 @@ axis through two opposite face centres a double transposition, a third-turn abou
 * `TauCeti.prod_cubeRotationGroup_smul`: a rotation multiplies the product of the coordinates of
   each vertex by the sign of the permutation of the diagonals it induces, so the rotations inducing
   odd permutations are those exchanging the two tetrahedra inscribed in the cube.
+* `TauCeti.exists_eq_mk_cubeBodyDiagonal_neg`, `TauCeti.mk_cubeBodyDiagonal_neg_inj`: every edge
+  joins the endpoint of one body diagonal on the first inscribed tetrahedron to the antipodal
+  endpoint of another, and these two diagonals are determined by the edge.
 * `TauCeti.natCard_fixed_cubeVertex_cubeEdgeHalfTurn`,
   `TauCeti.natCard_fixed_cubeEdgeSet_cubeEdgeHalfTurn` and their companions: the numbers of
   vertices and edges fixed by the four named rotations, `0, 0, 2, 0` and `2, 0, 0, 0`.
@@ -601,6 +607,33 @@ theorem prod_cubeRotationGroup_smul (A : cubeRotationGroup) (v : Fin 3 → ℤˣ
   simp only [χ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
     MonoidHom.coe_mk, OneHom.coe_mk]
 
+/-- **An edge joins the two inscribed tetrahedra**: for distinct diagonals `i` and `j`, the
+endpoint `TauCeti.cubeBodyDiagonal i` and the antipode of `TauCeti.cubeBodyDiagonal j` are
+adjacent. -/
+theorem mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet {i j : Fin 4} (h : i ≠ j) :
+    s(cubeBodyDiagonal i, -cubeBodyDiagonal j) ∈ cubeEdgeSet := by
+  rw [mk_mem_cubeEdgeSet]
+  revert i j
+  decide
+
+/-- The edge `{cubeBodyDiagonal i, -cubeBodyDiagonal j}` determines `i` and `j`. -/
+theorem mk_cubeBodyDiagonal_neg_inj {i j i' j' : Fin 4} :
+    s(cubeBodyDiagonal i, -cubeBodyDiagonal j) = s(cubeBodyDiagonal i', -cubeBodyDiagonal j') ↔
+      i = i' ∧ j = j' := by
+  revert i j i' j'
+  decide
+
+/-- **Every edge joins the two inscribed tetrahedra**: it is `{cubeBodyDiagonal i,
+-cubeBodyDiagonal j}` for distinct diagonals `i` and `j`. -/
+theorem exists_eq_mk_cubeBodyDiagonal_neg (e : cubeEdgeSet) :
+    ∃ i j, i ≠ j ∧ (e : Sym2 (Fin 3 → ℤˣ)) = s(cubeBodyDiagonal i, -cubeBodyDiagonal j) := by
+  obtain ⟨e, he⟩ := e
+  induction e using Sym2.ind with
+  | _ v w =>
+    rw [mk_mem_cubeEdgeSet] at he
+    revert v w
+    decide
+
 /-! ### Fixed vertices and edges -/
 
 /-- The cube has `12` edges. -/
@@ -655,5 +688,24 @@ theorem natCard_fixed_cubeEdgeSet_cubeFaceQuarterTurn :
     Nat.card {e : cubeEdgeSet // cubeFaceQuarterTurn • e = e} = 0 := by
   rw [Nat.card_eq_fintype_card]
   decide
+
+/-! ### Transitivity on the edges -/
+
+/-- **The rotations act transitively on the twelve edges of the cube.** Each edge is the image of
+the edge joining `(1, 1, 1)` and `(-1, 1, 1)` under a word of length at most three in the four
+named rotations. -/
+instance : MulAction.IsPretransitive cubeRotationGroup cubeEdgeSet := by
+  refine (MulAction.isPretransitive_iff_base
+    (⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ : cubeEdgeSet)).mpr fun e ↦ ?_
+  -- A finite check: the twelve listed rotations carry this edge to the twelve edges.
+  obtain ⟨A, -, hA⟩ := (by decide : ∀ e : cubeEdgeSet, ∃ A ∈ [1, cubeFaceHalfTurn,
+    cubeDiagonalThirdTurn, cubeFaceQuarterTurn, cubeEdgeHalfTurn * cubeDiagonalThirdTurn,
+    cubeFaceHalfTurn * cubeDiagonalThirdTurn, cubeFaceQuarterTurn * cubeDiagonalThirdTurn,
+    cubeEdgeHalfTurn * cubeFaceQuarterTurn, cubeFaceHalfTurn * cubeFaceQuarterTurn,
+    cubeFaceQuarterTurn * cubeFaceQuarterTurn,
+    cubeFaceHalfTurn * cubeEdgeHalfTurn * cubeDiagonalThirdTurn,
+    cubeFaceQuarterTurn * cubeEdgeHalfTurn * cubeDiagonalThirdTurn],
+      A • (⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet zero_ne_one⟩ : cubeEdgeSet) = e) e
+  exact ⟨A, hA⟩
 
 end TauCeti

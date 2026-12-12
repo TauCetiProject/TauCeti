@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.Group.Subgroup.Ker.Restriction
 
 /-!
 # Algebraic modular forms on a hermitian space with an adelic frame

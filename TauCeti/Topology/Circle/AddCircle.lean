@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.Algebra.AddCircle
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Topology.UnitInterval
 import Mathlib.Analysis.Complex.Isometry
 
 /-!
@@ -18,6 +19,8 @@ For a nonzero real period `T`, Mathlib's `AddCircle.homeomorphCircle` identifies
 with the complex unit circle `Circle`. This file records where that identification sends the
 distinguished points: `0 : AddCircle T` is the point `1 : Circle`, so the inverse homeomorphism
 carries `1` back to `0`; more generally it carries `exp (2πix / T)` back to the class of `x`.
+For every topological space `X`, applying the circle exponential in the second factor gives
+a quotient map `X × ℝ → X × Circle`.
 In the other direction, `AddCircle.toCircle` sends the class of `t` to
 `cos (2πt / T) + i sin (2πt / T)`, and the only points it sends to the real points `±1` of `Circle`
 are `0` and the half period `T / 2`.
@@ -36,6 +39,8 @@ Finally, a continuous family `ψ (θ, ·)` of maps of `AddCircle T` starting at 
 at some small time, every point forward by a small continuous amount, and the short secants
 `(q τ, q (τ + w))` of a loop `q` stay near the diagonal.
 A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an integer.
+The quotient map `[0, 1] → ℝ/ℤ` identifies only the two endpoints, and it is an open embedding
+on `(0, 1)`.
 
 ## Main definitions
 
@@ -45,6 +50,7 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
 
 ## Main results
 
+* `TauCeti.isQuotientMap_prodMap_id_circleExp` — the map `id × Circle.exp` is a quotient map.
 * `AddCircle.homeomorphCircle_symm_one` — the inverse circle homeomorphism sends `1` to `0` for
   every nonzero real period.
 * `AddCircle.homeomorphCircle_symm_exp` — it sends `exp (2πix / T)` to the class of `x`.
@@ -74,6 +80,9 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
   when its defining function has no zeros off the diagonal.
 * `UnitAddCircle.coe_eq_zero_iff` — a real number vanishes in `ℝ/ℤ` exactly when it is an
   integer.
+* `unitInterval.eq_of_coe_addCircle_eq_of_mem_Ioo`,
+  `unitInterval.isOpenEmbedding_coe_addCircle_Ioo` — the quotient map `[0, 1] → ℝ/ℤ` is injective
+  at the points of `(0, 1)`, and an open embedding on `(0, 1)`.
 * `ContinuousMap.exists_pos_forall_secant_mem` — the short secants `(q τ, q (τ + w))` of a loop
   `q` lie in any given open neighborhood of the diagonal.
 * `TauCeti.circleProdHomeomorphUnitAddTorus_apply`,
@@ -90,6 +99,12 @@ A real number vanishes in `UnitAddCircle = ℝ/ℤ` exactly when it is an intege
 -/
 
 public section
+
+/-- Applying the circle exponential in the second factor is a quotient map. -/
+theorem TauCeti.isQuotientMap_prodMap_id_circleExp {X : Type*} [TopologicalSpace X] :
+    Topology.IsQuotientMap (Prod.map (id : X → X) Circle.exp) :=
+  (IsOpenQuotientMap.id.prodMap
+    Circle.isAddQuotientCoveringMap_exp.isOpenQuotientMap).isQuotientMap
 
 namespace AddCircle
 
@@ -456,3 +471,30 @@ theorem exists_eq_add_zsmul_iff_exists_linearIsometryEquiv {T : ℝ} (hT : T ≠
         simp [hL, toCircle_add, toCircle_neg, Complex.inv_eq_conj]))⟩
 
 end AddCircle
+
+namespace unitInterval
+
+open Set Topology
+
+/-- The quotient map `[0, 1] → ℝ / ℤ` identifies only the two endpoints: a point of `(0, 1)` is
+the only point of `[0, 1]` with its image. -/
+theorem eq_of_coe_addCircle_eq_of_mem_Ioo {s t : I} (ht : t ∈ Ioo (0 : I) 1)
+    (h : ((s : ℝ) : AddCircle (1 : ℝ)) = ((t : ℝ) : AddCircle (1 : ℝ))) : s = t := by
+  have ht' : (t : ℝ) ∈ Ico (0 : ℝ) (0 + 1) := ⟨t.prop.1, (zero_add (1 : ℝ)).symm ▸ ht.2⟩
+  rcases eq_or_ne s 1 with rfl | hs
+  · -- The endpoint `1` has the image `[0]` of `0`, which no point of `(0, 1)` has.
+    refine absurd (AddCircle.injOn_coe_Ico 1 0 (left_mem_Ico.2 (lt_add_one 0)) ht' ?_)
+      (ne_of_lt (show (0 : ℝ) < t from ht.1))
+    rw [← h, Set.Icc.coe_one, QuotientAddGroup.mk_zero, AddCircle.coe_period]
+  · exact Subtype.ext (AddCircle.injOn_coe_Ico 1 0
+      ⟨s.prop.1, (zero_add (1 : ℝ)).symm ▸ lt_of_le_of_ne s.prop.2 fun h ↦ hs (Subtype.ext h)⟩
+      ht' h)
+
+/-- The quotient map `[0, 1] → ℝ / ℤ` is an open embedding on `(0, 1)`. -/
+theorem isOpenEmbedding_coe_addCircle_Ioo :
+    IsOpenEmbedding fun s : Ioo (0 : I) 1 ↦ (((s : I) : ℝ) : AddCircle (1 : ℝ)) :=
+  .of_continuous_injective_isOpenMap (by fun_prop)
+    (fun s s' hss' ↦ Subtype.ext (eq_of_coe_addCircle_eq_of_mem_Ioo s'.prop hss'))
+    (QuotientAddGroup.isOpenMap_coe.comp isOpenEmbedding_coe_Ioo.isOpenMap)
+
+end unitInterval

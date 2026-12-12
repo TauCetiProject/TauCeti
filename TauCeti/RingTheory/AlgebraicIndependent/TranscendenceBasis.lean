@@ -11,6 +11,9 @@ import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Algebraic.Cardinality
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.RankAndCardinality
+import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # Transcendence bases and transcendence degree in towers
@@ -18,16 +21,22 @@ import Mathlib.RingTheory.AlgebraicIndependent.RankAndCardinality
 This file records consequences of algebraic independence and Mathlib's transcendence-degree
 tower inequality `lift_trdeg_add_le` for towers of commutative rings, and compares transcendence
 bases of two domains with comparable transcendence degrees. Over a countable commutative ring
-acting faithfully, the transcendence degree of an uncountable domain equals its cardinality.
+acting faithfully, the transcendence degree of an uncountable domain equals its cardinality. A
+transcendence degree of at least `n` provides `n` algebraically independent elements.
 
 ## Main results
 
+* `RingHom.lift_trdeg_bot_le` and `RingHom.trdeg_bot_le`: a field homomorphism cannot decrease
+  transcendence degree over the prime subfields.
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
   middle ring, at least its transcendence degree over the bottom ring, then the middle ring is
   algebraic over the bottom ring; `TauCeti.isAlgebraic_of_trdeg_eq_one` is the case of
   transcendence degree one.
+* `AlgebraicIndependent.isTranscendenceBasis_of_closure_eq_top`: an algebraically independent
+  family that generates a field together with the image of the coefficients is a transcendence
+  basis.
 * `Transcendental.exists_isTranscendenceBasis_mem`: a transcendental element lies in a
   transcendence basis.
 * `IsTranscendenceBasis.nonempty_embedding_of_lift_trdeg_le`,
@@ -39,9 +48,32 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
   cardinality.
 * `TauCeti.trdeg_eq_cardinalMk`: the transcendence degree of an uncountable integral domain over a
   countable commutative ring acting faithfully is its cardinality.
+* `TauCeti.exists_algebraicIndependent_fin`: an algebra of transcendence degree at least `n`
+  contains an algebraically independent family indexed by `Fin n`.
 -/
 
 public section
+
+/-- A field homomorphism cannot decrease transcendence degree over the prime subfields,
+with cardinal lifts allowing the fields to lie in different universes. -/
+theorem RingHom.lift_trdeg_bot_le {K : Type u} {L : Type v} [Field K] [Field L] (f : K →+* L) :
+    Cardinal.lift.{v} (Algebra.trdeg ↥(⊥ : Subfield K) K) ≤
+      Cardinal.lift.{u} (Algebra.trdeg ↥(⊥ : Subfield L) L) := by
+  have hcomp : (algebraMap ↥(⊥ : Subfield L) L).comp f.botSubfieldEquiv.toRingHom =
+      f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
+    ext x
+    simp only [RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype,
+      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingHom.botSubfieldEquiv_apply_coe]
+  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
+  rw [← congrArg Cardinal.lift.{v} hs.cardinalMk_eq_trdeg]
+  exact (hs.1.ringHom_of_comp_eq f.botSubfieldEquiv.toRingHom f
+    f.botSubfieldEquiv.surjective f.injective hcomp).lift_cardinalMk_le_trdeg
+
+/-- A field homomorphism between fields in the same universe cannot decrease transcendence
+degree over the prime subfields. -/
+theorem RingHom.trdeg_bot_le {K L : Type u} [Field K] [Field L] (f : K →+* L) :
+    Algebra.trdeg ↥(⊥ : Subfield K) K ≤ Algebra.trdeg ↥(⊥ : Subfield L) L := by
+  simpa only [Cardinal.lift_id] using f.lift_trdeg_bot_le
 
 namespace TauCeti
 
@@ -104,6 +136,30 @@ theorem Transcendental.exists_isTranscendenceBasis_mem {R A : Type*} [CommRing R
   obtain ⟨s, hxs, hs⟩ := exists_isTranscendenceBasis_superset (s := {x})
     ((algebraicIndependent_singleton_iff ⟨x, Set.mem_singleton x⟩).2 hx)
   exact ⟨s, hxs (Set.mem_singleton x), hs⟩
+
+/-- An algebraically independent family in a field that generates the field together with
+the image of the coefficients forms a transcendence basis. -/
+theorem AlgebraicIndependent.isTranscendenceBasis_of_closure_eq_top {R F ι : Type*}
+    [CommRing R] [Field F] [Algebra R F] {x : ι → F} (hx : AlgebraicIndependent R x)
+    (hgen : Subfield.closure (Set.range (algebraMap R F) ∪ Set.range x) = ⊤) :
+    IsTranscendenceBasis R x := by
+  let := (algebraMap R F).domain_nontrivial
+  apply hx.isTranscendenceBasis_iff_isAlgebraic.mpr
+  let S := Algebra.adjoin R (Set.range x)
+  have hrange : Set.range (algebraMap S F) =
+      Set.range (MvPolynomial.aeval (R := R) x) := by
+    rw [S.setRange_algebraMap]
+    dsimp only [S]
+    rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.coe_range]
+  have hclosure : Subfield.closure (Set.range (algebraMap S F)) = ⊤ := by
+    rw [hrange, TauCeti.subfieldClosure_range_aeval]
+    exact hgen
+  have hinj : Function.Injective (algebraMap S F) := fun a b hab ↦ by
+    rw [Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply] at hab
+    exact Subtype.coe_injective hab
+  have : IsFractionRing S F :=
+    (TauCeti.IsFractionRing.iff_injective_and_closure_range S F).mpr ⟨hinj, hclosure⟩
+  exact IsLocalization.isAlgebraic F (nonZeroDivisors S)
 
 namespace IsTranscendenceBasis
 
@@ -193,3 +249,22 @@ theorem TauCeti.trdeg_eq_cardinalMk {k : Type*} {E : Type u} [CommRing k] [Count
   obtain ⟨t, ht⟩ := exists_isTranscendenceBasis k E
   rw [← ht.cardinalMk_eq_trdeg]
   exact Cardinal.lift_inj.1 (ht.lift_cardinalMk_eq_of_aleph0_lt hE)
+
+open Cardinal in
+/-- An algebra whose transcendence degree over `R` is at least `n` contains an algebraically
+independent family over `R` indexed by `Fin n`. -/
+theorem TauCeti.exists_algebraicIndependent_fin {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [FaithfulSMul R A] {n : ℕ} (hn : (n : Cardinal) ≤ Algebra.trdeg R A) :
+    ∃ x : Fin n → A, AlgebraicIndependent R x := by
+  cases n with
+  | zero => exact ⟨Fin.elim0,
+      algebraicIndependent_empty_type_iff.2 (FaithfulSMul.algebraMap_injective R A)⟩
+  | succ m =>
+    -- `m < trdeg R A`, so some algebraically independent set has more than `m` elements.
+    obtain ⟨s, hs⟩ := exists_lt_of_lt_ciSup'
+      (f := fun s : {s : Set A // AlgebraicIndepOn R id s} ↦ #s.val)
+      ((Nat.cast_lt.2 m.lt_succ_self).trans_le hn)
+    obtain ⟨e⟩ : Nonempty (Fin (m + 1) ↪ s.val) := by
+      rw [← lift_mk_le', mk_fin, lift_natCast, lift_uzero]
+      exact_mod_cast Order.succ_le_of_lt hs
+    exact ⟨_, s.property.comp e e.injective⟩

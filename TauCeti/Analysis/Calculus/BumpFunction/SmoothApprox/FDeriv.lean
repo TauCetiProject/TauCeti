@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 /-!
 # Smooth approximation with almost-everywhere derivative convergence

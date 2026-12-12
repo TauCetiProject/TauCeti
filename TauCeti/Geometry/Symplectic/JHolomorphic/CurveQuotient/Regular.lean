@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Basic
 import TauCeti.Geometry.Manifold.Complex.Chart
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # The quotient by coincident branches off the critical values
@@ -257,10 +258,10 @@ theorem isLocalHomeomorph_regularMk [CompactSpace S] [PreconnectedSpace S] [T2Sp
     continuous_regularMk
   -- Followed by the inclusion, `π°` is `π` on the open set `S \ B`.
   have hπ : Subtype.val ∘ regularMk I u = mk I u ∘ Subtype.val := rfl
-  rw [hπ, isLocalHomeomorph_iff_isLocalHomeomorphOn_univ]
-  exact (isLocalHomeomorphOn_mk hu hJu hne).comp
-    (regularSource I u).isOpen.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
-    fun z _ ↦ notMem_criticalValuePreimage_of_mem_regularSource z.property
+  rw [hπ]
+  exact ((isLocalHomeomorphOn_mk hu hJu hne).mono fun _ hz ↦
+    notMem_criticalValuePreimage_of_mem_regularSource hz).isLocalHomeomorph_domRestrict
+      (regularSource I u).isOpen
 
 end CoincidentBranchQuotient
 

@@ -25,9 +25,6 @@ set, has the extension property.
 
 ## Main results
 
-* `SimpleGraph.HasExtensionProperty.exists_adj_iff`: over any finite family of vertices, a graph
-  with the extension property realises any adjacency pattern compatible with the repetitions in
-  the family.
 * `SimpleGraph.HasExtensionProperty.infinite_setOf_witness`: the witness set for each disjoint
   finite request is infinite.
 * `SimpleGraph.HasExtensionProperty.infinite`: in particular, the vertex type is infinite.
@@ -61,29 +58,6 @@ theorem hasExtensionProperty_def : G.HasExtensionProperty ↔ ∀ s t : Finset V
     ∃ z, z ∉ t ∧ (∀ u ∈ s, G.Adj z u) ∧ ∀ w ∈ t, ¬ G.Adj z w := Iff.rfl
 
 namespace HasExtensionProperty
-
-/-- Over any finite family of vertices, a graph with the extension property has a vertex outside
-the family whose adjacencies to the members follow any prescribed pattern compatible with the
-repetitions in the family. -/
-theorem exists_adj_iff (hG : G.HasExtensionProperty) {ι : Type*} [Finite ι] (a : ι → V)
-    (p : ι → Prop) (hp : ∀ i j, a i = a j → (p i ↔ p j)) :
-    ∃ x, (∀ i, x ≠ a i) ∧ ∀ i, G.Adj x (a i) ↔ p i := by
-  classical
-  have := Fintype.ofFinite ι
-  obtain ⟨x, hxt, hs, ht⟩ := hasExtensionProperty_def.mp hG ((Finset.univ.filter p).image a)
-    ((Finset.univ.filter fun i => ¬ p i).image a) (by
-      simp only [Finset.disjoint_left, Finset.mem_image, Finset.mem_filter_univ]
-      rintro _ ⟨i, hi, rfl⟩ ⟨j, hj, hji⟩
-      exact hj ((hp j i hji).mpr hi))
-  have hadj (i : ι) : G.Adj x (a i) ↔ p i := by
-    by_cases hi : p i
-    · exact iff_of_true (hs _ (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))) hi
-    · exact iff_of_false (ht _ (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))) hi
-  refine ⟨x, fun i => ?_, hadj⟩
-  by_cases hi : p i
-  · exact ((hadj i).mpr hi).ne
-  · rintro rfl
-    exact hxt (Finset.mem_image_of_mem _ ((Finset.mem_filter_univ _).mpr hi))
 
 /-- In a graph with the extension property, disjoint finite sets `s` and `t` admit infinitely many
 vertices outside `t` adjacent to every vertex in `s` and nonadjacent to every vertex in `t`. -/

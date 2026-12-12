@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Whiskering
+public import Mathlib.CategoryTheory.Widesubcategory
 
 /-!
 # Transporting categorical morphisms along object equalities
@@ -40,6 +41,10 @@ and avoid exposing the definitional equality of the objects being transported.
   with conjugating along the composite object equalities.
 * `CategoryTheory.Functor.map_heq`: a functor sends morphisms which agree up to equalities of their
   endpoints to morphisms which agree in the same way.
+* `CategoryTheory.Functor.mono_of_map_heq` and `CategoryTheory.Functor.epi_of_map_heq`: a faithful
+  functor reflects monomorphisms and epimorphisms up to heterogeneous equality of morphisms.
+* `CategoryTheory.MorphismProperty.map_of_heq_of_comp_eq_id`: transport morphism properties along
+  heterogeneous equalities and strict functor retractions.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object
   equalities, applying a functor, and transporting along equalities of the images agrees with
   applying the functor and transporting directly along the composed equalities.
@@ -58,6 +63,17 @@ and avoid exposing the definitional equality of the objects being transported.
   `CategoryTheory.Functor.map_comp_whiskeringLeft_eqToIso_op_id_app` and
   `CategoryTheory.Functor.whiskeringLeft_transport_comp_hom_app`: components of precomposition
   comparisons that transport along an equality of functors.
+* `TauCeti.unop_heq`: `Quiver.Hom.unop` preserves heterogeneous equality of morphisms between
+  equal endpoints.
+* `TauCeti.comp_eqToHom_eq_eqToHom_comp_iff`: equality of morphisms up to endpoint transports is
+  equivalent to the corresponding equation factored through intermediate equal objects.
+* `TauCeti.natTrans_eq_of_app_eqToHom`, `TauCeti.eqToIso_hom_app_eqToHom`,
+  `TauCeti.natTrans_comp_app_eqToHom`, `TauCeti.whiskerRight_app_eqToHom` and
+  `TauCeti.whiskerLeft_app_eqToHom`: uniqueness of natural transformations whose components are
+  `eqToHom`, together with closure under `eqToIso`, vertical composition and left/right
+  whiskering.
+* `CategoryTheory.WideSubcategory.eqToHom_hom`: the underlying morphism of an `eqToHom` in a
+  wide subcategory is `eqToHom` on the underlying objects.
 -/
 
 public section
@@ -160,6 +176,77 @@ theorem eqToIso_conjugate_trans {C : Type*} [Category* C] {U V W X Y Z : C}
   subst h₁ h₂ h₃ h₄
   simp
 
+open Opposite in
+/-- Taking `Quiver.Hom.unop` of heterogeneously equal morphisms in the opposite quiver between
+equal endpoints yields heterogeneously equal morphisms. -/
+theorem unop_heq {C : Type*} [Quiver C] {X₁ X₂ Y₁ Y₂ : Cᵒᵖ}
+    {f₁ : X₁ ⟶ Y₁} {f₂ : X₂ ⟶ Y₂}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hf : f₁ ≍ f₂) :
+    f₁.unop ≍ f₂.unop := by
+  subst hX hY
+  obtain rfl := eq_of_heq hf
+  rfl
+
+/-- Two morphisms between equal endpoints satisfy `f ≫ eqToHom hY = eqToHom hX ≫ g` if and only
+if the equation holds after factoring the left and right transports through intermediate equal
+objects `X₀` and `Y₀`. -/
+theorem comp_eqToHom_eq_eqToHom_comp_iff {C : Type*} [Category* C]
+    {X₁ X₂ X₀ Y₁ Y₂ Y₀ : C} {f : X₁ ⟶ Y₁} {g : X₂ ⟶ Y₂}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂)
+    (hX₁ : X₁ = X₀) (hX₂ : X₀ = X₂) (hY₁ : Y₁ = Y₀) (hY₂ : Y₂ = Y₀) :
+    f ≫ eqToHom hY = eqToHom hX ≫ g ↔
+      f ≫ eqToHom hY₁ = eqToHom hX₁ ≫ eqToHom hX₂ ≫ g ≫ eqToHom hY₂ := by
+  subst hX hY hX₁ hY₁
+  simp
+
+/-- Two natural transformations whose components are all `eqToHom` are equal. -/
+theorem natTrans_eq_of_app_eqToHom {C D : Type*} [Category* C] [Category* D]
+    {F G : C ⥤ D} {α β : F ⟶ G}
+    (hα : ∀ X, ∃ h, α.app X = eqToHom h)
+    (hβ : ∀ X, ∃ h, β.app X = eqToHom h) : α = β := by
+  apply NatTrans.ext
+  funext X
+  obtain ⟨_, hαX⟩ := hα X
+  obtain ⟨_, hβX⟩ := hβ X
+  simp [hαX, hβX]
+
+/-- The components of `eqToIso h` for an equality of functors `h : F = G` are `eqToHom`. -/
+theorem eqToIso_hom_app_eqToHom {C D : Type*} [Category* C] [Category* D]
+    {F G : C ⥤ D} (h : F = G) (X : C) :
+    ∃ hX, (eqToIso h).hom.app X = eqToHom hX :=
+  ⟨congrArg (fun K : C ⥤ D ↦ K.obj X) h, by simp⟩
+
+/-- Vertical composition preserves the property that a natural transformation's component is
+`eqToHom`. -/
+theorem natTrans_comp_app_eqToHom {C D : Type*} [Category* C] [Category* D]
+    {F G H : C ⥤ D} {α : F ⟶ G} {β : G ⟶ H} {X : C}
+    (hα : ∃ h, α.app X = eqToHom h)
+    (hβ : ∃ h, β.app X = eqToHom h) :
+    ∃ h, (α ≫ β).app X = eqToHom h := by
+  obtain ⟨h₁, hα⟩ := hα
+  obtain ⟨h₂, hβ⟩ := hβ
+  exact ⟨h₁.trans h₂, by simp [hα, hβ]⟩
+
+/-- Right whiskering preserves the property that a natural transformation's component is
+`eqToHom`. -/
+theorem whiskerRight_app_eqToHom {C D E : Type*}
+    [Category* C] [Category* D] [Category* E]
+    {F G : C ⥤ D} {α : F ⟶ G} {H : D ⥤ E} {X : C}
+    (hα : ∃ h, α.app X = eqToHom h) :
+    ∃ h, (Functor.whiskerRight α H).app X = eqToHom h := by
+  obtain ⟨h₁, hα⟩ := hα
+  exact ⟨congrArg H.obj h₁, by simp [hα, eqToHom_map]⟩
+
+/-- Left whiskering preserves the property that a natural transformation's component is
+`eqToHom`. -/
+theorem whiskerLeft_app_eqToHom {C D E : Type*}
+    [Category* C] [Category* D] [Category* E]
+    {H : C ⥤ D} {F G : D ⥤ E} {α : F ⟶ G} {X : C}
+    (hα : ∃ h, α.app (H.obj X) = eqToHom h) :
+    ∃ h, (Functor.whiskerLeft H α).app X = eqToHom h := by
+  obtain ⟨h₁, hα⟩ := hα
+  exact ⟨h₁, by simp [hα]⟩
+
 end TauCeti
 
 namespace CategoryTheory.Functor
@@ -171,6 +258,24 @@ theorem map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) {X Y X' 
     F.map f ≍ F.map f' := by
   subst hX hY
   rw [eq_of_heq h]
+
+/-- A faithful functor reflects monomorphisms up to heterogeneous equality of morphisms. -/
+theorem mono_of_map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.Faithful]
+    {X Y : C} {A B : D} {f : X ⟶ Y} {g : A ⟶ B} (hX : F.obj X = A) (hY : F.obj Y = B)
+    (h : F.map f ≍ g) [Mono g] : Mono f := by
+  have : Mono (F.map f) := by
+    subst hX hY
+    rwa [eq_of_heq h]
+  exact F.mono_of_mono_map this
+
+/-- A faithful functor reflects epimorphisms up to heterogeneous equality of morphisms. -/
+theorem epi_of_map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.Faithful]
+    {X Y : C} {A B : D} {f : X ⟶ Y} {g : A ⟶ B} (hX : F.obj X = A) (hY : F.obj Y = B)
+    (h : F.map f ≍ g) [Epi g] : Epi f := by
+  have : Epi (F.map f) := by
+    subst hX hY
+    rwa [eq_of_heq h]
+  exact F.epi_of_epi_map this
 
 /-- Transporting a morphism along object equalities, applying a functor `F`, and transporting along
 equalities of the images agrees with applying `F` and transporting directly along the composed
@@ -300,3 +405,32 @@ theorem whiskeringLeft_transport_comp_hom_app
       (fun K : C ⥤ E ↦ (whiskeringLeft C E A).obj K) q)).hom.app P))
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.WideSubcategory
+
+/-- The underlying morphism of an `eqToHom` in a wide subcategory is the `eqToHom` on the
+underlying objects. -/
+@[simp]
+lemma eqToHom_hom {C : Type*} [Category* C] {P : MorphismProperty C} [P.IsMultiplicative]
+    {X Y : WideSubcategory P} (h : X = Y) :
+    (eqToHom h).hom = eqToHom (congrArg WideSubcategory.obj h) := by
+  subst h
+  rfl
+
+end CategoryTheory.WideSubcategory
+
+namespace CategoryTheory.MorphismProperty
+
+/-- Transport a morphism property along a strict functor retraction `G ⋙ F = 𝟭 D` and a
+heterogeneous equality `G.map f ≍ g`. -/
+theorem map_of_heq_of_comp_eq_id {C D : Type*} [Category* C] [Category* D] (W : MorphismProperty D)
+    {F : C ⥤ D} {G : D ⥤ C} (hGF : G ⋙ F = 𝟭 D) {X Y : D} {f : X ⟶ Y} (hf : W f)
+    {A B : C} {g : A ⟶ B} (hA : G.obj X = A) (hB : G.obj Y = B) (h : G.map f ≍ g) :
+    W (F.map g) := by
+  have hX := ((congrArg F.obj hA.symm).trans (Functor.congr_obj hGF X))
+  have hY := ((congrArg F.obj hB.symm).trans (Functor.congr_obj hGF Y))
+  exact W.of_eq hf hX.symm hY.symm
+    ((conj_eqToHom_iff_heq' _ _ hX hY.symm).mpr
+      ((F.map_heq hA hB h).symm.trans (Functor.hcongr_hom hGF f)))
+
+end CategoryTheory.MorphismProperty

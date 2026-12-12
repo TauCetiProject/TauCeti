@@ -76,3 +76,54 @@ noncomputable def ofFinitePresentation {M : ModuleCat.{v} A}
 end FiniteProjectivePresentation
 
 end TauCeti
+
+namespace ModuleCat
+
+open TauCeti
+
+universe u v
+
+variable {A : Type u} [Ring A] (M : ModuleCat.{v} A) [Module.Finite A M] [Module.Projective A M]
+
+/-- The presentation `0 → M → M` of a finitely generated projective module `M`: its generators
+are `M` itself, its relation module is zero, and its augmentation is the identity. -/
+def finiteProjectivePresentationOfProjective : FiniteProjectivePresentation M where
+  P₀ := M
+  P₁ := ModuleCat.of A PUnit
+  p := 0
+  π := LinearMap.id
+  exact := (LinearMap.exact_zero_iff_injective _ LinearMap.id).2 Function.injective_id
+  surjective := Function.surjective_id
+
+/-- The generators of `M.finiteProjectivePresentationOfProjective` are `M`. -/
+@[simp]
+theorem finiteProjectivePresentationOfProjective_P₀ :
+    M.finiteProjectivePresentationOfProjective.P₀ = M :=
+  (rfl)
+
+/-- The presenting map of `M.finiteProjectivePresentationOfProjective` is zero. -/
+@[simp]
+theorem finiteProjectivePresentationOfProjective_p :
+    M.finiteProjectivePresentationOfProjective.p = 0 :=
+  (rfl)
+
+/-- The augmentation of `M.finiteProjectivePresentationOfProjective` is the identity of `M`, along
+`finiteProjectivePresentationOfProjective_P₀`. -/
+@[simp]
+theorem finiteProjectivePresentationOfProjective_π :
+    M.finiteProjectivePresentationOfProjective.π =
+      (CategoryTheory.eqToHom M.finiteProjectivePresentationOfProjective_P₀).hom :=
+  (rfl)
+
+/-- The augmentation of `M.finiteProjectivePresentationOfProjective` is bijective. -/
+theorem finiteProjectivePresentationOfProjective_π_bijective :
+    Function.Bijective M.finiteProjectivePresentationOfProjective.π :=
+  Function.bijective_id
+
+/-- The presentation `0 → M → M` of a finitely generated projective module has zero relation
+module. -/
+instance : Subsingleton M.finiteProjectivePresentationOfProjective.P₁ := by
+  simpa only [finiteProjectivePresentationOfProjective, ModuleCat.coe_of] using
+    (inferInstance : Subsingleton PUnit)
+
+end ModuleCat

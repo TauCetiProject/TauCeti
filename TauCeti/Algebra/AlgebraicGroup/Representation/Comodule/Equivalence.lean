@@ -24,6 +24,9 @@ algebra descriptions agree not only on objects, but also on morphisms.
 
 ## Main declarations
 
+* `TauCeti.PointRepresentationCat.instComodule` and
+  `TauCeti.PointRepresentationCat.Hom.toComoduleHom`: the comodule structure on a point
+  representation and the comodule morphism of an equivariant map.
 * `TauCeti.PointRepresentationCat.toComodule`: the functor recovering the associated comodule.
 * `TauCeti.pointRepresentationCategoryEquivalence`: the equivalence between point
   representations and right comodules.
@@ -56,23 +59,60 @@ variable (H : Type v) [CommRing H] [HopfAlgebra R H]
 
 namespace PointRepresentationCat
 
+/-- The right comodule structure on the underlying module of a natural point representation,
+recovered from the action of the universal point. -/
+noncomputable instance instComodule (V : PointRepresentationCat.{u, v, w} R H) :
+    Comodule R H V :=
+  HopfAlgebra.PointRepresentation.toComodule V.representation
+
+/-- The comodule structure on a natural point representation is the one recovered from its
+action. -/
+theorem instComodule_def (V : PointRepresentationCat.{u, v, w} R H) :
+    instComodule R H V = HopfAlgebra.PointRepresentation.toComodule V.representation :=
+  (rfl)
+
+variable {R H} in
+/-- A morphism of natural point representations is a morphism of the recovered comodules:
+equivariance for all algebra-valued points is colinearity. -/
+noncomputable def Hom.toComoduleHom {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) :
+    Comodule.Hom R H V W where
+  toLinearMap := f.toLinearMap
+  map_coact :=
+    (HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_action
+      V.representation W.representation f.toLinearMap).mpr f.intertwines
+
+variable {R H} in
+/-- The comodule morphism of a morphism of point representations has the same underlying linear
+map. -/
+@[simp]
+theorem Hom.toComoduleHom_toLinearMap {V W : PointRepresentationCat.{u, v, w} R H} (f : V ⟶ W) :
+    (Hom.toComoduleHom f).toLinearMap = f.toLinearMap :=
+  (rfl)
+
+variable {R H} in
+/-- The comodule morphism of an identity is the identity. -/
+@[simp]
+theorem Hom.toComoduleHom_id (V : PointRepresentationCat.{u, v, w} R H) :
+    Hom.toComoduleHom (𝟙 V) = Comodule.Hom.id R H V :=
+  Comodule.Hom.ext fun v ↦ LinearMap.congr_fun (toLinearMap_id R H V) v
+
+variable {R H} in
+/-- The comodule morphism of a composite is the composite of the comodule morphisms. -/
+@[simp]
+theorem Hom.toComoduleHom_comp {U V W : PointRepresentationCat.{u, v, w} R H}
+    (f : U ⟶ V) (g : V ⟶ W) :
+    Hom.toComoduleHom (f ≫ g) = (Hom.toComoduleHom g).comp (Hom.toComoduleHom f) :=
+  Comodule.Hom.ext fun v ↦ LinearMap.congr_fun (toLinearMap_comp R H f g) v
+
 /-- Recover the right comodule underlying a natural point representation. -/
 noncomputable def toComodule :
     PointRepresentationCat.{u, v, w} R H ⥤ ComoduleCat.{u, v, w} R H where
   obj V :=
     { toSemimoduleCat := V.toSemimoduleCat
-      instComodule := HopfAlgebra.PointRepresentation.toComodule V.representation }
-  map {V W} f :=
-    letI : Comodule R H V := HopfAlgebra.PointRepresentation.toComodule V.representation
-    letI : Comodule R H W := HopfAlgebra.PointRepresentation.toComodule W.representation
-    { toLinearMap := f.toLinearMap
-      map_coact :=
-        (HopfAlgebra.PointRepresentation.map_coact_iff_baseChange_comp_action
-          V.representation W.representation f.toLinearMap).mpr f.intertwines }
-  map_id V := ComoduleCat.hom_ext (R := R) (C := H) fun v ↦
-    LinearMap.congr_fun (toLinearMap_id R H V) v
-  map_comp f g := ComoduleCat.hom_ext (R := R) (C := H) fun v ↦
-    LinearMap.congr_fun (toLinearMap_comp R H f g) v
+      instComodule := instComodule R H V }
+  map f := Hom.toComoduleHom f
+  map_id V := Hom.toComoduleHom_id V
+  map_comp f g := Hom.toComoduleHom_comp f g
 
 /-- The comodule functor leaves the underlying bundled semimodule of an object unchanged. -/
 @[simp]

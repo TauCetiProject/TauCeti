@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupAction.Quotient
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.MaximalProP
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
@@ -89,12 +90,9 @@ theorem continuous_abelianizationProPMk (V : Subgroup G) :
 
 /-- The pro-`p` kernel of `V^ab` is stable under conjugation by `G ⧸ V`. -/
 noncomputable instance abelianizationProPQuotientAction (V : Subgroup G) [V.Normal] :
-    MulAction.QuotientAction (G ⧸ V) (proPKernel p (TopologicalAbelianization V)) where
-  inv_mul_mem q _ _ h := by
-    rw [← smul_inv', ← smul_mul']
-    exact proPKernel_le_comap
-      (MulDistribMulAction.toMonoidHom (TopologicalAbelianization V) q)
-        (continuous_const_smul q) h
+    MulAction.QuotientAction (G ⧸ V) (proPKernel p (TopologicalAbelianization V)) :=
+  MulAction.quotientAction_of_smul_mem fun q _ h ↦ proPKernel_le_comap
+    (MulDistribMulAction.toMonoidHom (TopologicalAbelianization V) q) (continuous_const_smul q) h
 
 /-- Conjugation by `G ⧸ V` on `V^ab` descends to `V^ab(p)`. -/
 noncomputable instance abelianizationProPAction (V : Subgroup G) [V.Normal] :

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Faithful
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Duality
 
 /-!
@@ -21,8 +21,15 @@ case is the generating counit up to boundary transports. Cofaces remove a
 
 The object map is bijective, including the empty ordinal and empty path.
 The map formulas give the duals of every resolution operator and identify the
-images of all opposite simplex generators. This constructs one direction
-of the negative hom-category comparison; no full or faithful instance is asserted.
+images of all opposite simplex generators. Fullness and faithfulness transfer from
+the positive realization through cell reversal, so every negative cell is realized
+by a unique opposite augmented simplex map, including empty ordinal boundaries.
+Hence `minusSimplexIso` is an isomorphism of categories with a strict inverse on
+objects and cells. Its inverse sends `(gf)ⁿ` to the opposite ordinal with `n`
+elements, including the empty path and empty ordinal.
+
+Use Mathlib's `Functor.asIsomorphism` and `Functor.strictInv`, by Fernando Chu,
+to package the inverse from full faithfulness and the object bijection.
 
 ## References
 
@@ -48,9 +55,34 @@ def minusSimplex : AugmentedSimplexCategoryᵒᵖ ⥤ (minus ⟶ minus) :=
     (fun X ↦ swapPath (plusSimplex.obj X.unop))
     (fun X ↦ eqToIso (by simp [Functor.comp_obj]))
 
+/-- The object-copy comparison between the reversed positive realization and `minusSimplex`. -/
+def minusSimplexCopyIso : plusSimplex.op ⋙ (dualHom plus plus).leftOp ≅ minusSimplex :=
+  Functor.isoCopyObj _ _ _
+
+/-- Every cell between negative endopaths is realized by an opposite augmented simplex map. -/
+instance : minusSimplex.Full :=
+  Functor.Full.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp) minusSimplexCopyIso
+
+/-- Distinct opposite simplex maps give distinct negative walking-adjunction cells. -/
+instance : minusSimplex.Faithful :=
+  Functor.Faithful.of_iso (F := plusSimplex.op ⋙ (dualHom plus plus).leftOp)
+    minusSimplexCopyIso
+
 /-- The negative realization exchanges the arrows of the positive realization. -/
 theorem minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
     minusSimplex.obj X = swapPath (plusSimplex.obj X.unop) := (rfl)
+
+/-- The forward comparison component is the transport along the object formula. -/
+@[simp]
+theorem minusSimplexCopyIso_hom_app (X : AugmentedSimplexCategoryᵒᵖ) :
+    minusSimplexCopyIso.hom.app X =
+      eqToHom (by simp [Functor.comp_obj, minusSimplex_obj]) := (rfl)
+
+/-- The inverse comparison component is the reverse transport along the object formula. -/
+@[simp]
+theorem minusSimplexCopyIso_inv_app (X : AugmentedSimplexCategoryᵒᵖ) :
+    minusSimplexCopyIso.inv.app X =
+      eqToHom (by simp [Functor.comp_obj, minusSimplex_obj]) := (rfl)
 
 /-- A negative realized cell is the reversed positive realized cell. -/
 theorem minusSimplex_map {X Y : AugmentedSimplexCategoryᵒᵖ} (α : X ⟶ Y) :
@@ -65,6 +97,19 @@ theorem minusSimplex_map {X Y : AugmentedSimplexCategoryᵒᵖ} (α : X ⟶ Y) :
   erw [eqToHom_refl, eqToHom_refl]
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
+/-- Cell reversal intertwines `minusSimplex` with the opposite of `plusSimplex`. -/
+theorem minusSimplex_comp_dualHom :
+    minusSimplex ⋙ dualHom minus minus = plusSimplex.op := by
+  have hcopy : minusSimplex = plusSimplex.op ⋙ (dualHom plus plus).leftOp := by
+    symm
+    exact Functor.ext_of_iso minusSimplexCopyIso
+      (fun X ↦ (minusSimplex_obj X).symm) (by simp)
+  rw [hcopy]
+  -- `swap plus = minus` and `swap minus = plus` hold definitionally across the
+  -- `dualHom`/`dualHomInverse` endpoints.
+  erw [Functor.assoc, ← dualHomInverse_minus_minus,
+    dualHomInverse_comp_dualHom, Functor.comp_id]
+
 /-- The empty opposite ordinal realizes to the empty negative endopath. -/
 @[simp]
 theorem minusSimplex_obj_star : minusSimplex.obj (op .star) = 𝟙 minus := by
@@ -76,11 +121,9 @@ theorem minusSimplex_obj_star : minusSimplex.obj (op .star) = 𝟙 minus := by
 theorem minusSimplex_obj_ofCard (n : ℕ) :
     minusSimplex.obj (op (TauCeti.AugmentedSimplexCategory.ofCard n)) =
       (g ≫ f).loopPow n := by
-  rw [minusSimplex_obj, plusSimplex_obj_ofCard]
-  apply WalkingAdjunctionQuiver.length_injective
-  refine (Prefunctor.length_mapPath swapQuiver _).trans ?_
-  -- Normalize the free-path object wrappers in the two loop-power lengths.
-  erw [Quiver.Path.length_loopPow, Quiver.Path.length_loopPow]
+  rw [minusSimplex_obj, plusSimplex_obj_ofCard, swapPath_loopPow, swapPath_comp,
+    swapPath_f, swapPath_g]
+  -- swap_plus identifies the exchanged endpoint with minus.
   rfl
 
 /-- The nonempty ordinal `[n]` realizes to `n+1` negative pairs. -/
@@ -95,7 +138,7 @@ theorem minusSimplex_obj_of (n : ℕ) :
 theorem length_minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
     (minusSimplex.obj X).length = 2 * X.unop.card := by
   rw [minusSimplex_obj]
-  exact (Prefunctor.length_mapPath swapQuiver _).trans (length_plusSimplex_obj X.unop)
+  exact (length_swapPath _).trans (length_plusSimplex_obj X.unop)
 
 /-- Every negative endopath is the realization of a unique opposite augmented ordinal. -/
 theorem minusSimplex_obj_bijective : Function.Bijective minusSimplex.obj := by
@@ -109,6 +152,45 @@ theorem minusSimplex_obj_bijective : Function.Bijective minusSimplex.obj := by
     dualHom_obj, Opposite.equivToOpposite_symm_coe] at h
   -- The exchanged endpoint is swap plus, which computes to minus.
   exact h
+
+/-- Every negative endopath and every cell are uniquely represented by an opposite
+augmented simplex object and map. -/
+instance : minusSimplex.IsIso where
+  bijective_obj := minusSimplex_obj_bijective
+
+/-- The opposite augmented simplex category is isomorphic to the negative
+endomorphism category of the walking adjunction, with strict inverse functor laws. -/
+def minusSimplexIso : IsoCat AugmentedSimplexCategoryᵒᵖ (minus ⟶ minus) :=
+  minusSimplex.asIsomorphism
+
+@[simp]
+theorem minusSimplexIso_functor : minusSimplexIso.functor = minusSimplex := (rfl)
+
+/-- The inverse counts alternating pairs, so an empty negative endopath gives
+an empty opposite ordinal. -/
+theorem minusSimplexIso_inverse_obj (p : minus ⟶ minus) :
+    minusSimplexIso.inverse.obj p =
+      op (TauCeti.AugmentedSimplexCategory.ofCard (p.length / 2)) := by
+  obtain ⟨X, rfl⟩ := minusSimplex_obj_bijective.surjective p
+  rw [length_minusSimplex_obj, Nat.mul_div_right _ (by decide : 0 < 2),
+    _root_.AugmentedSimplexCategory.ofCard_card, op_unop]
+  exact minusSimplexIso.objEquiv.left_inv X
+
+/-- The inverse of negative realization sends `n` alternating pairs to an
+opposite ordinal with exactly `n` elements. -/
+@[simp]
+theorem minusSimplexIso_inverse_obj_loopPow (n : ℕ) :
+    minusSimplexIso.inverse.obj ((g ≫ f).loopPow n) =
+      op (TauCeti.AugmentedSimplexCategory.ofCard n) := by
+  rw [← minusSimplex_obj_ofCard]
+  exact minusSimplexIso.objEquiv.left_inv _
+
+/-- The inverse sends the empty negative endopath to the empty opposite ordinal. -/
+@[simp]
+theorem minusSimplexIso_inverse_obj_id :
+    minusSimplexIso.inverse.obj (𝟙 minus) = op (.star : AugmentedSimplexCategory) := by
+  rw [← minusSimplex_obj_star]
+  exact minusSimplexIso.objEquiv.left_inv (op (.star : AugmentedSimplexCategory))
 
 /-- Opposite cofaces remove pairs by the duals of the positive resolution faces. -/
 @[simp]

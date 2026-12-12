@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial
-import TauCeti.Algebra.Polynomial.Reverse
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
+import TauCeti.Algebra.Ring.QPochhammer.Polynomial
 
 /-!
 # Hecke polynomials with Gaussian binomial coefficients
@@ -49,14 +49,7 @@ theorem reflect_glnHeckePolynomial_gaussianBinomial {A : Type*} [CommRing A] (q 
 theorem glnHeckePolynomial_gaussianBinomial {A : Type*} [CommRing A] (q c : A) (n : ℕ) :
     glnHeckePolynomial n q (fun j ↦ c ^ (j : ℕ) * gaussianBinomial q n j) =
       ∏ i ∈ range n, (X - C (c * q ^ i)) := by
-  apply (Function.Involutive.injective (f := reflect n) fun _ ↦ reflect_reflect)
-  rw [reflect_glnHeckePolynomial_gaussianBinomial, qPochhammer_def]
-  have hreflect := reflect_prod (range n) (fun i ↦ X - C (c * q ^ i)) (fun _ ↦ 1)
-    (fun i _ ↦ natDegree_X_sub_C_le _)
-  rw [sum_const_nat (fun _ _ ↦ rfl), card_range, mul_one] at hreflect
-  rw [hreflect]
-  refine prod_congr rfl fun i _ ↦ ?_
-  rw [reflect_sub, reflect_one_X, reflect_C, pow_one, C_mul, map_pow]
-  ring
+  rw [← reflect_reflect (N := n) (p := glnHeckePolynomial n q _),
+    reflect_glnHeckePolynomial_gaussianBinomial, reflect_qPochhammer]
 
 end TauCeti

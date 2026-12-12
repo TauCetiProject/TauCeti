@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # The generalized Laguerre polynomials
@@ -37,6 +38,13 @@ orthogonality measure `x^α e^{-x} dx`.
   any nontrivial `ℚ`-algebra, for every value of the parameter.
 * `Polynomial.leadingCoeff_laguerre`: the leading coefficient is `(-1)ⁿ / n!`.
 * `Polynomial.eval_zero_laguerre`: `Lₙ^{(α)}(0) = (α + 1)ₙ / n!`.
+* `Polynomial.map_laguerre`: a ring homomorphism of `ℚ`-algebras maps `Lₙ^{(α)}` to `Lₙ^{(f α)}`,
+  so for instance the real Laguerre polynomials are the complex ones restricted to `ℝ`.
+* `Polynomial.eval_laguerre_natCast_sub`: the binomial form
+  `L_l^{(k-l)}(x) = ∑_{s ≤ min(k, l)} C(k, s) (-x)^{l-s} / (l - s)!` for natural `k` and `l`,
+  over any field of characteristic zero (Miller, *Lie Theory and Special Functions*, §4-2; adapted
+  from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>), `SFVK/AffineHeisenberg/Miller.lean`,
+  `laguerreExtended_eq_choose_sum`).
 
 ## References
 
@@ -130,6 +138,19 @@ theorem leadingCoeff_laguerre (α : R) (n : ℕ) :
   nontriviality R
   rw [leadingCoeff, natDegree_laguerre, coeff_laguerre_self]
 
+/-- A ring homomorphism `f` between `ℚ`-algebras maps `Lₙ^{(α)}` to `Lₙ^{(f α)}`. -/
+@[simp]
+theorem map_laguerre {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α : R) (n : ℕ) :
+    (laguerre α n).map f = laguerre (f α) n := by
+  ext k
+  rw [coeff_map]
+  rcases le_or_gt k n with h | h
+  · rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ h,
+      coeff_laguerre_of_le_eq_algebraMap_mul_eval _ h, map_mul, map_mul, map_pow, map_neg,
+      map_one, RingHom.map_rat_algebraMap, ← eval_map_apply, ascPochhammer_map]
+    simp
+  · simp [h]
+
 /-- `L₀^{(α)} = 1`. -/
 @[simp]
 theorem laguerre_zero (α : R) : laguerre α 0 = 1 := by
@@ -153,5 +174,44 @@ theorem eval_zero_laguerre_zero_left (n : ℕ) : (laguerre (0 : R) n).eval 0 = 1
     div_mul_cancel₀ 1 (Nat.cast_ne_zero.2 n.factorial_ne_zero)
   rw [eval_zero_laguerre, zero_add, ← eval_eq_smeval, ascPochhammer_eval_one]
   rw [Algebra.smul_def, ← map_natCast (algebraMap ℚ R), ← map_mul, h, map_one]
+
+open scoped Nat in
+/-- **The binomial form of `L_l^{(k-l)}`**: over a field of characteristic zero, for natural
+numbers `k` and `l`,
+`L_l^{(k-l)}(x) = ∑_{s ≤ min(k, l)} C(k, s) (-x)^{l-s} / (l - s)!`. -/
+theorem eval_laguerre_natCast_sub {K : Type*} [Field K] [CharZero K] (k l : ℕ) (x : K) :
+    (laguerre ((k : K) - l) l).eval x =
+      ∑ s ∈ Finset.range (min k l + 1), (k.choose s : K) * (-x) ^ (l - s) / (l - s)! := by
+  have hdeg : (laguerre ((k : K) - l) l).natDegree < l + 1 :=
+    Nat.lt_succ_of_le (natDegree_laguerre_le _ l)
+  rw [eval_eq_sum_range' hdeg, ← Finset.sum_range_reflect]
+  simp only [Nat.add_sub_cancel]
+  -- the coefficient of `x^{l-s}`, with `(k - s + 1)_s = k (k - 1) ⋯ (k - s + 1)`
+  have hterm (s : ℕ) (hs : s ≤ l) :
+      (laguerre ((k : K) - l) l).coeff (l - s) * x ^ (l - s) =
+        (k.choose s : K) * (-x) ^ (l - s) / (l - s)! := by
+    have hls : l - (l - s) = s := by omega
+    have hpoch : (ascPochhammer K s).eval ((k : K) - l + ((l - s : ℕ) : K) + 1) =
+        (k.descFactorial s : K) := by
+      rw [Nat.cast_sub hs, show (k : K) - l + (l - s) + 1 = (k : K) - s + 1 by ring,
+        ← descPochhammer_eval_eq_ascPochhammer, descPochhammer_eval_eq_descFactorial]
+    rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ (Nat.sub_le l s), hls, hpoch,
+      Nat.descFactorial_eq_factorial_mul_choose]
+    have hsf : (s ! : K) ≠ 0 := Nat.cast_ne_zero.mpr s.factorial_ne_zero
+    have hlf : ((l - s)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (l - s).factorial_ne_zero
+    simp only [map_div₀, map_one, map_mul, map_natCast, neg_pow x]
+    push_cast
+    field_simp
+  have hsubset : Finset.range (min k l + 1) ⊆ Finset.range (l + 1) :=
+    Finset.range_mono (Nat.succ_le_succ (min_le_right _ _))
+  rw [← Finset.sum_subset hsubset]
+  · refine Finset.sum_congr rfl fun s hs ↦ ?_
+    have := Finset.mem_range.mp hs
+    exact hterm s (by omega)
+  · intro s hs hs'
+    have hsl : s ≤ l := Nat.lt_succ_iff.mp (Finset.mem_range.mp hs)
+    have hks : k < s := by simp only [Finset.mem_range] at hs'; omega
+    rw [hterm s hsl, Nat.choose_eq_zero_of_lt hks]
+    simp
 
 end Polynomial

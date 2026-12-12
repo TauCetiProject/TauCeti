@@ -61,11 +61,11 @@ variable {D : CartanDatum I X Y} {q : K}
 variable (D q) in
 /-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` of the Serre half algebra, through which the torus acts. -/
 def halfSerreScale (c : I → K) : HalfSerre D q →ₐ[K] HalfSerre D q :=
-  HalfQuotient.scale _ (fun c _ hx => freeHalfScale_mem_halfSerreIdeal c hx) c
+  HalfQuotient.scale _ (fun c _ hx => diagScale_mem_halfSerreIdeal c hx) c
 
 @[simp]
 theorem halfSerreScale_halfSerreMk (c : I → K) (x : FreeAlgebra K I) :
-    halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (freeHalfScale c x) :=
+    halfSerreScale D q c (halfSerreMk D q x) = halfSerreMk D q (diagScale c x) :=
   HalfQuotient.scale_mk _ _ c x
 
 @[simp]
@@ -155,6 +155,23 @@ theorem halfSerreRemoveRight_halfSerreScale (i : I) (c : I → K) (x : HalfSerre
     halfSerreRemoveRight D q hfac i (halfSerreScale D q c x) =
       c i • halfSerreScale D q c (halfSerreRemoveRight D q hfac i x) :=
   HalfQuotient.removeRight_scale _ _ _ c x
+
+/-- The kernel of `Rᵢ` is closed under multiplication. -/
+theorem halfSerreRemoveRight_mul_eq_zero {i : I} {x y : HalfSerre D q}
+    (hx : halfSerreRemoveRight D q hfac i x = 0) (hy : halfSerreRemoveRight D q hfac i y = 0) :
+    halfSerreRemoveRight D q hfac i (x * y) = 0 := by
+  rw [halfSerreRemoveRight_mul, hx, hy, mul_zero, zero_mul, add_zero]
+
+/-- The kernel of `Rᵢ` is stable under every diagonal scaling. -/
+theorem halfSerreRemoveRight_halfSerreScale_eq_zero {i : I} (c : I → K) {x : HalfSerre D q}
+    (hx : halfSerreRemoveRight D q hfac i x = 0) :
+    halfSerreRemoveRight D q hfac i (halfSerreScale D q c x) = 0 := by
+  rw [halfSerreRemoveRight_halfSerreScale, hx, map_zero, smul_zero]
+
+/-- A generator `θⱼ`, `j ≠ i`, lies in the kernel of `Rᵢ`. -/
+theorem halfSerreRemoveRight_generator_of_ne {i j : I} (hij : i ≠ j) :
+    halfSerreRemoveRight D q hfac i (halfSerreGenerator D q j) = 0 := by
+  simp [hij]
 
 end SkewDerivative
 

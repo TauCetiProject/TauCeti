@@ -1,0 +1,62 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.MorphismProperty.Composition
+public import Mathlib.RingTheory.RingHom.FinitePresentation
+
+import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
+
+/-!
+# Finitely presented morphisms of affine test objects
+
+On the opposite category `(CommAlgCat R)ᵒᵖ` of commutative `R`-algebras, the morphisms whose
+algebra map is of finite presentation form a multiplicative morphism property that is stable under
+base change: pullbacks in `(CommAlgCat R)ᵒᵖ` are pushouts of algebras, which the forgetful functor
+to commutative rings preserves.
+
+## Main declarations
+
+* `TauCeti.CommAlgCat.finitePresentation`: the arrows with finitely presented algebra map.
+-/
+
+public section
+
+open CategoryTheory Limits Opposite
+
+universe u
+
+namespace TauCeti.CommAlgCat
+
+variable (R : Type u) [CommRing R]
+
+/-- The arrows of `(CommAlgCat R)ᵒᵖ` whose algebra map is of finite presentation. -/
+def finitePresentation : MorphismProperty (CommAlgCat.{u} R)ᵒᵖ :=
+  fun _ _ f ↦ f.unop.hom.toRingHom.FinitePresentation
+
+variable {R}
+
+@[simp]
+theorem finitePresentation_iff {X Y : (CommAlgCat.{u} R)ᵒᵖ} (f : X ⟶ Y) :
+    finitePresentation R f ↔ f.unop.hom.toRingHom.FinitePresentation :=
+  Iff.rfl
+
+instance : (finitePresentation R).IsStableUnderBaseChange where
+  of_isPullback sq hg := by
+    exact (RingHom.isStableUnderCobaseChange_toMorphismProperty_iff.mpr
+      RingHom.finitePresentation_isStableUnderBaseChange).of_isPushout
+        (isPushout_of_isPullback sq.flip) hg
+
+instance : (finitePresentation R).IsMultiplicative where
+  id_mem X := by
+    rw [finitePresentation_iff, unop_id, CommAlgCat.hom_id]
+    exact .of_bijective Function.bijective_id
+  comp_mem g f hg hf := by
+    rw [finitePresentation_iff, unop_comp, CommAlgCat.Hom.toRingHom_comp]
+    exact RingHom.finitePresentation_stableUnderComposition _ _ hf hg
+
+end TauCeti.CommAlgCat

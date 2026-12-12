@@ -55,7 +55,7 @@ stabilisation isomorphisms (`CategoryTheory.SpectralSequence.pageXIsoOfStabilise
 
 * `CategoryTheory.SpectralSequence.pagePresentation_self`,
   `CategoryTheory.SpectralSequence.pagePresentation_add_one`: the recursion defining the
-  presentations.
+  presentations; `CategoryTheory.SpectralSequence.pagePresentation_self_add_one` is its first step.
 * `CategoryTheory.SpectralSequence.cyclesSubobject_add_one`,
   `CategoryTheory.SpectralSequence.boundariesSubobject_add_one`: `Z_{r+1}` and `B_{r+1}` are the
   preimages of the kernel of the leaving differential and of the image of the entering one.
@@ -76,6 +76,9 @@ stabilisation isomorphisms (`CategoryTheory.SpectralSequence.pageXIsoOfStabilise
 * `CategoryTheory.SpectralSequence.pullback_cyclesSubobject_of_iso`,
   `CategoryTheory.SpectralSequence.pullback_boundariesSubobject_of_iso`: isomorphic spectral
   sequences have towers corresponding under the first-page isomorphism.
+* `CategoryTheory.SpectralSequence.stabilisesAt_of_cohomologicalNat`,
+  `CategoryTheory.SpectralSequence.stabilisesAt_of_homologicalNat`: on `ℕ × ℕ`, every position
+  stabilises once no differential of the page can leave or enter it inside `ℕ × ℕ`.
 
 ## References
 
@@ -125,6 +128,14 @@ lemma pagePresentation_add_one (r : ℤ) (hr : r₀ ≤ r) :
       ((E.pagePresentation pq r hr).trans ((E.page r).sc pq).homologyPresentation).mapIso
         (E.iso r (r + 1) pq) :=
   Int.leInduction_add_one _ _ r hr
+
+/-- On the page `r₀ + 1`, the presentation is the presentation of the homology of the first page
+at `pq`, transported along `E.iso r₀ (r₀ + 1) pq`. -/
+lemma pagePresentation_self_add_one :
+    E.pagePresentation pq (r₀ + 1) (Int.le_add_one le_rfl) =
+      ((E.page r₀).sc pq).homologyPresentation.mapIso (E.iso r₀ (r₀ + 1) pq) := by
+  rw [pagePresentation_add_one _ _ r₀ le_rfl, pagePresentation_self,
+    SubquotientPresentation.refl_trans]
 
 /-- The cycle tower `Z_r(pq)`: the subobject of the object at `pq` on the first page whose
 quotient by the boundary subobject `B_r(pq)` is the object at `pq` on the page `r`. It consists of
@@ -681,6 +692,34 @@ lemma degeneratesAt_iff_of_iso (s : ℤ) (hs : r₀ ≤ s := by lia) :
   simp only [DegeneratesAt, page_d_eq_zero_iff_of_iso e]
 
 end
+
+section Nat
+
+/-- A spectral sequence on `ℕ × ℕ` whose page `r` has differentials of bidegree `(r, 1 - r)`
+stabilises at `(p, q)` from every page `s` with `p < s` and `q + 1 < s`: on a page `r ≥ s`, the
+differential leaving `(p, q)` would end in the row `q + 1 - r < 0` and the one entering it would
+start in the column `p - r < 0`. -/
+lemma stabilisesAt_of_cohomologicalNat
+    (E : SpectralSequence C (fun r ↦ ComplexShape.spectralSequenceNat ⟨r, 1 - r⟩) r₀)
+    (pq : ℕ × ℕ) {s : ℤ} (hs : r₀ ≤ s) (hp : pq.1 < s) (hq : pq.2 + 1 < s) :
+    E.StabilisesAt pq s hs := by
+  rw [stabilisesAt_iff_forall_d_eq_zero _ _ _ hs]
+  refine fun r hsr pq' ↦ ⟨(E.page r _).shape _ _ fun h ↦ ?_, (E.page r _).shape _ _ fun h ↦ ?_⟩ <;>
+    rw [ComplexShape.spectralSequenceNat_rel_iff] at h <;> lia
+
+/-- A spectral sequence on `ℕ × ℕ` whose page `r` has differentials of bidegree `(-r, r - 1)`
+stabilises at `(p, q)` from every page `s` with `p < s` and `q + 1 < s`: on a page `r ≥ s`, the
+differential leaving `(p, q)` would end in the column `p - r < 0` and the one entering it would
+start in the row `q + 1 - r < 0`. -/
+lemma stabilisesAt_of_homologicalNat
+    (E : SpectralSequence C (fun r ↦ ComplexShape.spectralSequenceNat ⟨-r, r - 1⟩) r₀)
+    (pq : ℕ × ℕ) {s : ℤ} (hs : r₀ ≤ s) (hp : pq.1 < s) (hq : pq.2 + 1 < s) :
+    E.StabilisesAt pq s hs := by
+  rw [stabilisesAt_iff_forall_d_eq_zero _ _ _ hs]
+  refine fun r hsr pq' ↦ ⟨(E.page r _).shape _ _ fun h ↦ ?_, (E.page r _).shape _ _ fun h ↦ ?_⟩ <;>
+    rw [ComplexShape.spectralSequenceNat_rel_iff] at h <;> lia
+
+end Nat
 
 end Stabilisation
 

@@ -119,13 +119,10 @@ def restrictPreimageHomotopyWith {p : C(E, B)} (S : Set B) {f₀ f₁ : C(E, E)}
     (H : HomotopyWith f₀ f₁ fun f ↦ p.comp f = p) (h₀ : p.comp f₀ = p) (h₁ : p.comp f₁ = p) :
     HomotopyWith (restrictPreimageMap S h₀) (restrictPreimageMap S h₁)
       fun f ↦ (p.restrictPreimage S).comp f = p.restrictPreimage S where
-  toFun x := ⟨H (x.1, x.2.val), by
-    rw [Set.mem_preimage, apply_homotopyWith H]
-    exact x.2.property⟩
-  continuous_toFun := by fun_prop
-  map_zero_left e := Subtype.ext ((H.apply_zero e).trans (coe_restrictPreimageMap S h₀ e).symm)
-  map_one_left e := Subtype.ext ((H.apply_one e).trans (coe_restrictPreimageMap S h₁ e).symm)
-  prop' t := ContinuousMap.ext fun e ↦ Subtype.ext (apply_homotopyWith H t e)
+  toHomotopy := restrictPreimageHomotopy S H.toHomotopy (apply_homotopyWith H) h₀ h₁
+  prop' t := ContinuousMap.ext fun e ↦ Subtype.ext <|
+    (congrArg p (coe_restrictPreimageHomotopy_apply S _ _ h₀ h₁ (t, e))).trans
+      (apply_homotopyWith H t e)
 
 /-- A homotopy through maps over `B` restricts to a homotopy of the induced maps of the fibres. -/
 def fiberHomotopy {p : C(E, B)} {f₀ f₁ : C(E, E)}

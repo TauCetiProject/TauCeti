@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import Mathlib.Topology.Algebra.Module.Equiv.Pi
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.MeasureTheory.Group.GeometryOfNumbers
 import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
@@ -27,15 +28,20 @@ becomes independent of the rational basis after multiplication by the square roo
 absolute regular discriminant. This normalization is used in estimates for the class
 index of orders in division algebras.
 
+Minkowski's theorem in the norm region, `Module.Basis.exists_mem_span_abs_norm_mul_volume_le`,
+produces nonzero lattice vectors whose absolute regular norm is bounded by `2 ^ m` divided by the
+volume of an admissible body, where `m` is the dimension.
+
 ## References
 
-* D. Masser and G. Wüstholz, *Factorization estimates for abelian varieties*, §2, pp. 8–10.
+* D. Masser and G. Wüstholz, *Factorization estimates for abelian varieties*, §2, pp. 8–10, and
+  §3, pp. 13–14, for Minkowski's theorem in the norm region.
 -/
 
 public section
 
 open MeasureTheory Module Set
-open scoped ENNReal TensorProduct
+open scoped ENNReal Pointwise TensorProduct
 
 namespace Module.Basis
 
@@ -73,16 +79,28 @@ theorem regularNormBodyVolume_le_iff (b : Basis ι ℚ D) {v : ℝ≥0∞} :
         s ⊆ b.regularNormRegion → volume s ≤ v := by
   simp only [regularNormBodyVolume, iSup_le_iff, Subtype.forall, and_imp]
 
-/-- The regular norm region is open in the real coordinate space. -/
-theorem isOpen_regularNormRegion (b : Basis ι ℚ D) : IsOpen b.regularNormRegion := by
+omit [Fintype ι] in
+/-- The regular norm is continuous in the real coordinates induced by a rational basis. -/
+theorem continuous_norm_baseChange_equivFun_symm [Finite ι] (b : Basis ι ℚ D) :
+    Continuous fun x : ι → ℝ => Algebra.norm ℝ ((b.baseChange ℝ).equivFun.symm x) := by
   classical
+  have := Fintype.ofFinite ι
   let c := b.baseChange ℝ
   let f := (LinearMap.toMatrix c c).comp
     ((Algebra.lmul ℝ (ℝ ⊗[ℚ] D)).toLinearMap.comp c.equivFun.symm.toLinearMap)
-  have hf := f.continuous_of_finiteDimensional.matrix_det.abs
   simpa only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, AlgHom.toLinearMap_apply,
-    regularNormRegion, Algebra.norm_apply, LinearMap.det_toMatrix] using
-      (isOpen_lt hf (continuous_const (y := (1 : ℝ))))
+    Algebra.norm_apply, LinearMap.det_toMatrix] using f.continuous_of_finiteDimensional.matrix_det
+
+/-- The regular norm region is open in the real coordinate space. -/
+theorem isOpen_regularNormRegion (b : Basis ι ℚ D) : IsOpen b.regularNormRegion :=
+  isOpen_lt b.continuous_norm_baseChange_equivFun_symm.abs continuous_const
+
+/-- The closure of the regular norm region lies in the closed region where the absolute regular
+norm is at most one. -/
+theorem closure_regularNormRegion_subset (b : Basis ι ℚ D) :
+    closure b.regularNormRegion ⊆
+      {x | |Algebra.norm ℝ ((b.baseChange ℝ).equivFun.symm x)| ≤ 1} :=
+  closure_lt_subset_le b.continuous_norm_baseChange_equivFun_symm.abs continuous_const
 
 /-- The norm-body volume is positive for every rational basis of a nontrivial algebra. -/
 theorem regularNormBodyVolume_pos [Nontrivial D] (b : Basis ι ℚ D) :
@@ -102,6 +120,70 @@ theorem regularNormBodyVolume_pos [Nontrivial D] (b : Basis ι ℚ D) :
     exact Metric.nonempty_ball.2 hr
   · intro x hx
     simpa only [Metric.mem_ball, dist_zero_right, norm_neg] using hx
+
+/-- Minkowski's theorem applied to a scaled copy of an admissible body, in coordinates. -/
+private theorem exists_int_abs_norm_mul_volume_le [Nontrivial D] (b : Basis ι ℚ D)
+    {s : Set (ι → ℝ)} (hb : Bornology.IsBounded s) (hc : Convex ℝ s) (hi : (interior s).Nonempty)
+    (hs : ∀ x ∈ s, -x ∈ s) (hn : s ⊆ b.regularNormRegion) :
+    ∃ z : ι → ℤ, z ≠ 0 ∧ |Algebra.norm ℝ ((b.baseChange ℝ).equivFun.symm fun i => (z i : ℝ))| *
+      (volume s).toReal ≤ 2 ^ Fintype.card ι := by
+  have := b.index_nonempty
+  set n := Fintype.card ι
+  have hfin : volume s ≠ ⊤ := hb.measure_lt_top.ne
+  have hv : 0 < (volume s).toReal :=
+    ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _ hi).ne' hfin
+  -- Scale `s` by `t` so that its volume becomes `2 ^ n`, and apply Minkowski to its closure.
+  set t : ℝ := (2 ^ n / (volume s).toReal) ^ ((n : ℝ)⁻¹)
+  have ht : 0 < t := Real.rpow_pos_of_pos (by positivity) _
+  have htn : t ^ n = 2 ^ n / (volume s).toReal :=
+    Real.rpow_inv_natCast_pow (by positivity) Fintype.card_ne_zero
+  have hsymm : ∀ x ∈ closure (t • s), -x ∈ closure (t • s) := by
+    intro x hx
+    refine map_mem_closure continuous_neg hx ?_
+    rintro _ ⟨y, hy, rfl⟩
+    exact ⟨-y, hs y hy, smul_neg t y⟩
+  have hvol : 2 ^ n ≤ volume (closure (t • s)) := by
+    calc (2 : ℝ≥0∞) ^ n = ENNReal.ofReal |t ^ finrank ℝ (ι → ℝ)| * volume s := by
+          rw [finrank_fintype_fun_eq_card, abs_of_pos (pow_pos ht n), htn,
+            ← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_mul (by positivity)]
+          simp [div_mul_cancel₀ _ hv.ne']
+      _ = volume (t • s) := (Measure.addHaar_smul volume t s).symm
+      _ ≤ volume (closure (t • s)) := measure_mono subset_closure
+  obtain ⟨z, hz, hzs⟩ := exists_ne_zero_int_vec_mem_of_two_pow_le_volume hsymm (hc.smul t).closure
+    (hb.smul₀ t).isCompact_closure hvol
+  have hzs' : t⁻¹ • (fun i => (z i : ℝ)) ∈ closure s := by
+    refine map_mem_closure (continuous_const_smul t⁻¹) hzs ?_
+    rintro _ ⟨y, hy, rfl⟩
+    simpa [smul_smul, inv_mul_cancel₀ ht.ne'] using hy
+  have hle : |Algebra.norm ℝ ((b.baseChange ℝ).equivFun.symm (t⁻¹ • fun i => (z i : ℝ)))| ≤ 1 :=
+    b.closure_regularNormRegion_subset (closure_mono hn hzs')
+  rw [norm_baseChange_equivFun_symm_smul] at hle
+  simp only [abs_mul, abs_pow, abs_inv, abs_of_pos ht, inv_pow] at hle
+  rw [inv_mul_le_iff₀ (pow_pos ht n), mul_one, htn, le_div_iff₀ hv] at hle
+  exact ⟨z, hz, hle⟩
+
+/-- **Minkowski's theorem in the norm region.** A bounded symmetric convex body `s` with nonempty
+interior in the norm region of `b` yields a nonzero element of the `ℤ`-span of `b` whose absolute
+regular norm is at most `2 ^ Fintype.card ι / volume s`. -/
+theorem exists_mem_span_abs_norm_mul_volume_le [Nontrivial D] (b : Basis ι ℚ D)
+    {s : Set (ι → ℝ)} (hb : Bornology.IsBounded s) (hc : Convex ℝ s) (hi : (interior s).Nonempty)
+    (hs : ∀ x ∈ s, -x ∈ s) (hn : s ⊆ b.regularNormRegion) :
+    ∃ x ∈ Submodule.span ℤ (Set.range b), x ≠ 0 ∧
+      |(Algebra.norm ℚ x : ℝ)| * (volume s).toReal ≤ 2 ^ Fintype.card ι := by
+  classical
+  obtain ⟨z, hz, hle⟩ := b.exists_int_abs_norm_mul_volume_le hb hc hi hs hn
+  -- The integer vector `z` is the coordinate vector of an element of the `ℤ`-span of `b`.
+  let x := b.equivFun.symm (fun i => (z i : ℚ))
+  have hreal : (b.baseChange ℝ).equivFun.symm (fun i => (z i : ℝ)) = 1 ⊗ₜ[ℚ] x := by
+    simpa only [eq_ratCast, Rat.cast_intCast] using
+      b.baseChange_equivFun_symm_algebraMap (S := ℝ) fun i => (z i : ℚ)
+  refine ⟨x, ?_, ?_, ?_⟩
+  · simp only [x, Basis.equivFun_symm_apply]
+    refine Submodule.sum_mem _ fun i _ => ?_
+    rw [Int.cast_smul_eq_zsmul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  · exact (map_ne_zero_iff _ b.equivFun.symm.injective).2 (by simpa [funext_iff] using hz)
+  · simpa only [hreal, TauCeti.Algebra.norm_baseChange_tmul, eq_ratCast] using hle
 
 private theorem mul_regularNormBodyVolume_le_of_image {κ : Type*} [Fintype κ]
     (b : Basis ι ℚ D) (c : Basis κ ℚ D) (e : (ι → ℝ) ≃L[ℝ] (κ → ℝ)) (d : ℝ≥0∞)

@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.Analysis.Matrix.LinftyOpMulVec
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -52,6 +53,9 @@ derivatives of polynomial vectors and induction on `N`.
   `TauCeti.Fock.HasFiniteMoments.weilRep`, `TauCeti.Fock.hasFiniteMoments_integral`: polynomial
   vectors have finite moments, and so do sums, multiples, translates, Weil transforms and
   integrals of vectors with finite moments.
+* `TauCeti.Fock.lintegral_moment_smul_le`, `TauCeti.Fock.pow_mul_norm_gaussian_le`: integrating a
+  family of vectors of polynomially growing moments against `v` costs a moment of `v`, and the
+  Gaussian absorbs polynomial weights.
 * `TauCeti.Fock.exists_tendsto_moment`: approximation by polynomial vectors in all moments.
 * `TauCeti.Fock.enorm_le_mul_moment`, `TauCeti.Fock.exists_enorm_le_mul_moment_of_norm_sub_le`:
   bounds for linear forms by moments, the second for forms controlled by short Heisenberg
@@ -255,8 +259,10 @@ theorem hasFiniteMoments_integral (hF_meas : AEStronglyMeasurable F ν)
 
 end Integral
 
-/-- If `M_{N'}(F y) ≤ C (1 + ‖y‖) ^ N`, then `∫ M_{N'}(v(y) F(y)) dμ(y) ≤ C M_N(v)`. -/
-private theorem lintegral_moment_smul_le {N N' : ℕ} {C : ℝ≥0∞} {F : (ι → ℂ) → FockSpace ε}
+/-- If `M_{N'}(F y) ≤ C (1 + ‖y‖) ^ N`, then `∫ M_{N'}(v(y) F(y)) dμ(y) ≤ C M_N(v)`, for Fock
+vectors `F y` of any signature `η`. -/
+theorem lintegral_moment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {η : κ → ℤˣ}
+    {N N' : ℕ} {C : ℝ≥0∞} {F : (ι → ℂ) → FockSpace η}
     (h_growth : ∀ y, moment N' (F y) ≤ C * (1 + ‖y‖ₑ) ^ N) (v : FockSpace ε) :
     ∫⁻ y, moment N' (v y • F y) ∂measure ι ≤ C * moment N v := by
   calc ∫⁻ y, moment N' (v y • F y) ∂measure ι
@@ -293,18 +299,10 @@ theorem moment_weilRep_le (N : ℕ) (g : unitaryGroup ε) (v : FockSpace ε) :
       moment N (ReproducingModel.heisenbergRep (g • y) (ReproducingModel.vacuum : FockSpace ε)) ≤
         (1 + ‖((g : GL ι ℂ) : Matrix ι ι ℂ)‖ₑ) ^ N *
           moment N (ReproducingModel.vacuum : FockSpace ε) * (1 + ‖y‖ₑ) ^ N := by
-    set A := ((g : GL ι ℂ) : Matrix ι ι ℂ)
-    have h_mulVec : ‖A *ᵥ y‖ₑ ≤ ‖A‖ₑ * ‖y‖ₑ := by
-      rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul]
-      exact_mod_cast Matrix.linfty_opNNNorm_mulVec A y
     refine (moment_heisenbergRep_le N _ _).trans ?_
     rw [smul_def, mul_right_comm, ← mul_pow]
     gcongr
-    calc 1 + ‖A *ᵥ y‖ₑ ≤ 1 + ‖A‖ₑ * ‖y‖ₑ := by gcongr
-      _ ≤ (1 + ‖A‖ₑ) * (1 + ‖y‖ₑ) := by
-          rw [add_mul, one_mul, mul_add, mul_one, add_assoc]
-          gcongr
-          exact le_add_self.trans le_add_self
+    exact Matrix.linfty_op_one_add_enorm_mulVec_le _ y
   rw [weilRep_eq_integral, moment_smul]
   gcongr
   exact (moment_integral_le N).trans (lintegral_moment_smul_le h_point v)
@@ -321,11 +319,12 @@ theorem HasFiniteMoments.weilRep {v : FockSpace ε} (hv : HasFiniteMoments v)
 /-! ### Approximation by polynomial vectors -/
 
 omit [DecidableEq ι] in
-/-- The Gaussian absorbs polynomial weights: if `s ≤ (‖u‖ + 1) t`, then
+/-- The Gaussian absorbs polynomial weights: if `0 ≤ s ≤ (‖u‖ + 1) t`, then
 `s ^ N |e(u)| ≤ exp (N²) t ^ N`. -/
-private theorem pow_mul_norm_gaussian_le (N : ℕ) {s t : ℝ} {u : ι → ℂ}
-    (h_le : s ≤ (‖u‖ + 1) * t) (hs : 0 ≤ s) (ht : 0 ≤ t) :
+theorem pow_mul_norm_gaussian_le (N : ℕ) {s t : ℝ} {u : ι → ℂ}
+    (h_le : s ≤ (‖u‖ + 1) * t) (hs : 0 ≤ s) :
     s ^ N * ‖gaussian ι u‖ ≤ Real.exp (N ^ 2) * t ^ N := by
+  have ht : 0 ≤ t := (mul_nonneg_iff_of_pos_left (by positivity)).1 (hs.trans h_le)
   have h_gauss : ‖gaussian ι u‖ ≤ Real.exp (-‖u‖ ^ 2 / 2) := by
     rw [norm_gaussian]
     gcongr
@@ -372,7 +371,7 @@ private theorem pow_mul_kernel_le (N : ℕ) (y w : ι → ℂ) :
     linarith [le_abs_self (‖w i‖ - ‖y i‖), abs_sub_comm (‖y i‖) (‖w i‖)]
   have h_tri : 1 + ‖w‖ ≤ (‖u‖ + 1) * (1 + ‖y‖) := by nlinarith [norm_nonneg y, norm_nonneg u]
   calc _ ≤ (1 + ‖w‖) ^ N * ‖gaussian ι u‖ := by gcongr
-    _ ≤ _ := pow_mul_norm_gaussian_le N h_tri (by positivity) (by positivity)
+    _ ≤ _ := pow_mul_norm_gaussian_le N h_tri (by positivity)
 
 /-- The monomial `∏ j, X (p j)` of a word `p : Fin k → ι`. -/
 private def prodX {k : ℕ} (p : Fin k → ι) : MvPolynomial ι ℂ := ∏ j, MvPolynomial.X (p j)

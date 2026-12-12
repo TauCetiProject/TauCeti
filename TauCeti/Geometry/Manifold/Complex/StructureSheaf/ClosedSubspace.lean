@@ -359,6 +359,16 @@ theorem stalkEquiv_stalkMap_ι (z : zeroLocus J)
     stalkEquiv J z (((ι J).stalkMap z).hom s) = Ideal.Quotient.mk _ s :=
   stalkEquiv_stalkMap_mk J _ (fun _ ↦ rfl) z s
 
+/-- A closed analytic subspace includes into its ambient locally ringed space by a monomorphism. -/
+instance mono_ι : Mono (ι J) := by
+  apply LocallyRingedSpace.forgetToSheafedSpace.mono_of_mono_map
+  apply SheafedSpace.mono_of_base_injective_of_stalk_epi _ Subtype.val_injective
+  intro z
+  apply ConcreteCategory.epi_of_surjective
+  intro t
+  obtain ⟨s, hs⟩ := Ideal.Quotient.mk_surjective (stalkEquiv J z t)
+  exact ⟨s, (stalkEquiv J z).injective ((stalkEquiv_stalkMap_ι J z s).trans hs)⟩
+
 end Inclusion
 
 /-- For the zero ideal, the stalk maps of the inclusion are bijective. -/
@@ -574,6 +584,11 @@ values of `f`. -/
 theorem map_base_apply (z : zeroLocus K) : ((map hf h).base z).val = f z.val :=
   (rfl)
 
+/-- Pulling an ideal back along the ambient identity preserves its containment in `K`. -/
+theorem map_precompTop_id_le {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+    (h : J ≤ K) : J.map (precompTop I X id contMDiff_id) ≤ K := by
+  simpa only [precompTop_id, Ideal.map_id] using h
+
 /-- On stalks, the morphism induced by `f` pulls back classes of germs:
 `𝒪_{Y,f z} ⧸ J_{f z} → 𝒪_{X,z} ⧸ K_z`. -/
 theorem stalkEquiv_stalkMap_map (z : zeroLocus K)
@@ -582,6 +597,25 @@ theorem stalkEquiv_stalkMap_map (z : zeroLocus K)
       Ideal.quotientMap _ (stalkPrecomp I X f hf z.val)
         (stalkIdeal_le_comap_stalkPrecomp hf h z.val) (stalkEquiv J ((map hf h).base z) s) :=
   stalkEquiv_stalkMap_mapMk hf h (mapPresheafHom hf h) (mapPresheafHom_app hf h) z s
+
+/-- For the ambient identity, pullback on quotient stalks is the factor map. -/
+theorem stalkEquiv_stalkMap_map_id
+    {J K : Ideal ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤))}
+    (h : J ≤ K) (z : zeroLocus K)
+    (s : (closedAnalyticSubspace J).presheaf.stalk
+      ((map contMDiff_id (map_precompTop_id_le h)).base z)) :
+    stalkEquiv K z (((map contMDiff_id (map_precompTop_id_le h)).stalkMap z).hom s) =
+      Ideal.Quotient.factor ((holomorphicStructureSheaf I X).presheaf.stalkIdeal_mono h z.val)
+        (stalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z) s) := by
+  refine (stalkEquiv_stalkMap_map contMDiff_id (map_precompTop_id_le h) z s).trans ?_
+  have he : Ideal.quotientMap _ (stalkPrecomp I X id contMDiff_id z.val)
+      (stalkIdeal_le_comap_stalkPrecomp contMDiff_id (map_precompTop_id_le h) z.val) =
+      Ideal.Quotient.factor ((holomorphicStructureSheaf I X).presheaf.stalkIdeal_mono h z.val) := by
+    apply Ideal.Quotient.ringHom_ext
+    ext g
+    simp only [RingHom.comp_apply, Ideal.quotientMap_mk, id_eq, Ideal.Quotient.factor_mk,
+      stalkPrecomp_id, RingHom.id_apply]
+  exact DFunLike.congr_fun he (stalkEquiv J (Set.inclusion (zeroLocus_anti_mono h) z) s)
 
 /-- On sections, the morphism induced by `f` sends the class of a holomorphic function `g` on `U`
 to the class of `g ∘ f`. -/
@@ -612,8 +646,8 @@ theorem map_c_app_top_constRingHom (c : ℂ) :
   have hc : precomp I X f hf (op ⊤)
       (algebraMap ℂ ((holomorphicStructureSheaf I' Y).presheaf.obj (op ⊤)) c) =
       algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c :=
-    holomorphicStructureSheaf.ext fun x ↦ (precomp_apply I X f hf (op ⊤) _ x).trans
-      ((algebraMap_apply _ c _).trans (algebraMap_apply _ c _).symm)
+    (ConcreteCategory.congr_hom (locallyRingedSpaceHom_c_app f hf (op ⊤)) _).symm.trans
+      (locallyRingedSpaceHom_c_app_top_algebraMap f hf c)
   rw [constRingHom_apply, constRingHom_apply, ← hc]
   exact map_c_app_restrictRingHom hf h ⊤ _
 

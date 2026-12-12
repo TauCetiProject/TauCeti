@@ -23,6 +23,7 @@ correct side of the boundary. For some `ε > 0` the local Liouville flow map `Φ
 is a diffeomorphism from `(-ε, ε) × S` onto an open neighbourhood of `ι(S)` with
 
 * `Φ(0, s) = ι s`, `Φ^* α = eᵗ ι^* α` and `Φ^* ω = d(eᵗ ι^* α)`;
+* the trajectory of each `ι s` is defined on `(-ε, ε)`;
 * `Φ(t, s) ∈ W` exactly when `t ≤ 0`, and `Φ(t, s)` lies in the interior of `W` exactly when
   `t < 0`
 
@@ -94,8 +95,8 @@ smooth injective immersion into the boundary of `W` of a nonempty compact bounda
 one dimension less. Then for some `ε > 0` the local flow map `Φ(t, s) = φₜ(ι s)` of `Z`, so with
 `Φ(0, s) = ι s`, is a diffeomorphism from `(-ε, ε) × S` onto an open subset of `M`, which pulls
 `α` back to the symplectization form `eᵗ ι^* α` of the contact form `ι^* α` and `ω` back to
-`d(eᵗ ι^* α)`. The point `Φ(t, s)` lies in `W` exactly when `t ≤ 0`, and in the interior of `W`
-exactly when `t < 0`.
+`d(eᵗ ι^* α)`. The trajectory of each `ι s` is defined on `(-ε, ε)`. The point `Φ(t, s)` lies in
+`W` exactly when `t ≤ 0`, and in the interior of `W` exactly when `t < 0`.
 
 In the convention `ω = -dλ`, where the Liouville field satisfies `ι_Z ω = -λ`, the primitive is
 `α = -λ`, and `Φ` pulls `-λ` back to `eᵗ (-λ)|_S`. -/
@@ -106,6 +107,7 @@ theorem exists_pos_partialDiffeomorph_mpullback_eq_symplectization [Nonempty S] 
     (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
     ∃ ε > 0, ∃ Φ : PartialDiffeomorph (𝓘(ℝ).prod J) I (ℝ × S) M (⊤ : ℕ∞),
       Φ.source = Ioo (-ε) ε ×ˢ univ ∧ (⇑Φ = fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) ∧
+      (∀ p ∈ Φ.source, (p.1, ι p.2) ∈ flowDomain Z) ∧
       (∀ p ∈ Φ.source, Φ p ∈ W ↔ p.1 ≤ 0) ∧ (∀ p ∈ Φ.source, Φ p ∈ interior W ↔ p.1 < 0) ∧
       (∀ p ∈ Φ.source, mpullback (𝓘(ℝ).prod J) I Φ α.val p =
         (SmoothForm.mpullback ι hι α).symplectization.val p) ∧
@@ -119,7 +121,7 @@ theorem exists_pos_partialDiffeomorph_mpullback_eq_symplectization [Nonempty S] 
     (isOpen_Ioo.prod isOpen_univ) hD hinj hloc
   -- On the collar the trajectory of `ι s` is defined, and it crosses the boundary only at `t = 0`.
   have hDs : ∀ p ∈ Φ.source, (p.1, ι p.2) ∈ flowDomain Z := fun p hp ↦ hD (hs ▸ hp)
-  refine ⟨ε, hε, Φ, hs, hΦ, fun p hp ↦ ?_, fun p hp ↦ ?_, hΦα, ?_⟩
+  refine ⟨ε, hε, Φ, hs, hΦ, hDs, fun p hp ↦ ?_, fun p hp ↦ ?_, hΦα, ?_⟩
   · rw [hΦ]
     exact h.flowOf_mem_iff_of_mem_frontier_of_mem_flowDomain hZ (hιW p.2) (hDs p hp)
   · rw [hΦ]

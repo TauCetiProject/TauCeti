@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.KernelCokernelComp
@@ -47,8 +48,9 @@ simultaneously.
   that sequence.
 * `TauCeti.cokernelCompSequenceMap`: the morphism between two such sequences induced by a
   commutative ladder between the composable pairs.
-* `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation`: a short complex of functors is
-  short exact if it is short exact after evaluation at every object.
+* `CategoryTheory.ShortComplex.shortExact_iff_forall_evaluation`: a short complex of functors is
+  short exact if and only if it is short exact after evaluation at every object, with
+  `CategoryTheory.ShortComplex.shortExact_of_forall_evaluation` the backward direction.
 * `CategoryTheory.ShortComplex.Exact.shortExact_factorThruImage`: an exact sequence
   `0 ⟶ X₁ ⟶ X₂ ⟶ X₃` gives the short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ image (X₂ ⟶ X₃) ⟶ 0`.
 * `CategoryTheory.ShortComplex.shortExact_image_ι_cokernel_π`: the sequence
@@ -359,6 +361,13 @@ lemma shortExact_of_forall_evaluation {J : Type*} [Category* J] (S : ShortComple
   exact ShortExact.mk' (exact_of_forall_evaluation S fun j ↦ (h j).exact)
     inferInstance inferInstance
 
+/-- **Short exactness of functors is objectwise.** A short complex of functors with values in an
+abelian category is short exact if and only if it is short exact after evaluation at every
+object. -/
+lemma shortExact_iff_forall_evaluation {J : Type*} [Category* J] (S : ShortComplex (J ⥤ C)) :
+    S.ShortExact ↔ ∀ j, (S.map ((evaluation J C).obj j)).ShortExact :=
+  ⟨fun h _ ↦ h.map_of_exact _, shortExact_of_forall_evaluation S⟩
+
 /-- If `X₁ ⟶ X₂ ⟶ X₃` is exact and `X₁ ⟶ X₂` is a monomorphism, then
 `0 ⟶ X₁ ⟶ X₂ ⟶ image (X₂ ⟶ X₃) ⟶ 0` is short exact. -/
 lemma Exact.shortExact_factorThruImage {S : ShortComplex C} (hS : S.Exact) [Mono S.f] :
@@ -414,6 +423,15 @@ lemma exact_of_eq_epi_comp_of_eq_comp_mono {X₁ A₁ X₂ A₂ X₃ : C} {f : X
   exact (exact_iff_of_epi_of_isIso_of_mono
     (S₁ := ShortComplex.mk (e ≫ i) g' (by simp [w]))
     (S₂ := ShortComplex.mk (e ≫ i) (g' ≫ m) zero) { τ₁ := 𝟙 _, τ₂ := 𝟙 _, τ₃ := m }).1 h₁
+
+/-- A left exact additive functor between abelian categories preserves a short exact sequence
+as soon as the image of its final map is an epimorphism. -/
+lemma ShortExact.map_of_epi {D : Type*} [Category* D] [Abelian D]
+    {S : ShortComplex C} (hS : S.ShortExact) (F : C ⥤ D) [F.Additive]
+    [Limits.PreservesFiniteLimits F] [Epi (F.map S.g)] : (S.map F).ShortExact := by
+  obtain ⟨h, hf⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono F).1
+    inferInstance S hS
+  exact { exact := h, mono_f := hf, epi_g := (inferInstance : Epi (F.map S.g)) }
 
 end CategoryTheory.ShortComplex
 

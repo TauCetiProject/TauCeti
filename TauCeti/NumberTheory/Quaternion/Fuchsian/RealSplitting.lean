@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Quaternion.Map
 import Mathlib.Algebra.Central.Matrix
 import Mathlib.RingTheory.SimpleRing.Matrix
 import TauCeti.Algebra.CentralSimple.SkolemNoether
+import TauCeti.Algebra.Quaternion.Definite
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.NumberTheory.HilbertSymbol.Archimedean
@@ -328,10 +329,8 @@ theorem anisotropic_normForm_of_ne {σ : k →+* ℝ} (hσ : σ ≠ S.place) :
     (_root_.QuaternionAlgebra.normForm a 0 b).Anisotropic := by
   obtain ⟨ha, hb⟩ := S.ramified σ hσ
   intro x hx
-  have h0 := (_root_.QuaternionAlgebra.posDef_normForm_of_neg ha hb).anisotropic
-    (QuaternionAlgebra.map a 0 b σ rfl (map_zero σ) rfl x)
-    (by rw [QuaternionAlgebra.normForm_map, hx, map_zero])
-  simpa [_root_.QuaternionAlgebra.ext_iff] using h0
+  by_contra hx0
+  exact (QuaternionAlgebra.map_normForm_pos_of_neg σ ha hb hx0).ne' (by rw [hx, map_zero])
 
 include S in
 /-- Over a totally real number field of degree at least two, a quaternion algebra with a real

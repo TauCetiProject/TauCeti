@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.PolarCoord
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -39,8 +40,8 @@ angle `2π ε t` (`TauCeti.Floer.PSSPlane.endDisc_eq_polarCoord_symm`). For a `C
 `TauCeti.cappedLoopAction` apply to it.
 
 **Its area.** The end disc multiplies area by the polar Jacobian `2π ε exp (2πR)² r`, so for every
-continuous two-form `φ` and every `C¹` map `u`, the integral of `φ` over `u ∘ endDisc R` on the
-unit square is `ε` times the integral of `u^* φ` over `D_R`
+continuous two-form `φ` and every map `u` which is `C¹` near `D_R`, the integral of `φ` over
+`u ∘ endDisc R` on the unit square is `ε` times the integral of `u^* φ` over `D_R`
 (`TauCeti.rectangleIntegral_comp_endDisc`). The sign records the direction in which
 the angular coordinate of the end runs around the circle: counterclockwise on the positive plane,
 clockwise on the negative plane.
@@ -157,6 +158,17 @@ theorem hasFDerivAt_endDisc (p : PSSPlane) (R : ℝ) (z : ℝ × ℝ) :
   rw [show p.endDisc R = _ from funext (endDisc_eq_polarCoord_symm p R)]
   exact (hasFDerivAt_polarCoord_symm _).comp z hA
 
+/-- On the unit square, the end disc stays in the closed disc `‖w‖ ≤ exp (2πR)` bounded by the
+circle `ε s = R`. -/
+theorem endDisc_mem_preimage_closedBall (p : PSSPlane) (R : ℝ) {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1)
+    (t : ℝ) :
+    p.endDisc R (r, t) ∈
+      Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)) := by
+  rw [mem_preimage, endDisc_eq_circleMap, ContinuousLinearEquiv.symm_apply_apply,
+    Metric.mem_closedBall, dist_zero_right, norm_circleMap_zero,
+    abs_of_nonneg (mul_nonneg (Real.exp_pos _).le hr.1)]
+  exact mul_le_of_le_one_right (Real.exp_pos _).le hr.2
+
 end Floer.PSSPlane
 
 open Floer Floer.PSSPlane
@@ -218,14 +230,15 @@ private theorem intervalIntegral_zero_endSign {g : ℝ → F} (hg : Periodic g (
     ring_nf
 
 /-- **The area of the end disc of a PSS plane.** Let `φ` be a continuous two-form on `M` and `u` a
-`C¹` map of the plane. The integral of `φ` over the end disc `u ∘ endDisc R` of the circle
-`ε s = R`, on the unit square, is `ε` times the integral of `u^* φ` over the disc
-`‖w‖ ≤ exp (2πR)` of the plane. The sign records the direction in which the angular coordinate of
-the end runs around the circle: counterclockwise on the positive plane and clockwise on the
-negative plane. -/
+map of the plane which is `C¹` on an open set `U` containing the disc `‖w‖ ≤ exp (2πR)`. The
+integral of `φ` over the end disc `u ∘ endDisc R` of the circle `ε s = R`, on the unit square, is
+`ε` times the integral of `u^* φ` over that disc. The sign records the direction in which the
+angular coordinate of the end runs around the circle: counterclockwise on the positive plane and
+clockwise on the negative plane. -/
 theorem rectangleIntegral_comp_endDisc [IsManifold I 1 M] {φ : RoughForm I M F 2}
-    (hφ : IsSmoothForm I 0 φ)
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (R : ℝ) :
+    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) (R : ℝ)
+    (hUR : Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 (Real.exp (2 * π * R)) ⊆ U) :
     rectangleIntegral φ (u ∘ p.endDisc R) (0, 0) (1, 1) =
       p.endSign • ∫ z in Complex.equivRealProdCLM.symm ⁻¹'
           Metric.closedBall 0 (Real.exp (2 * π * R)),
@@ -234,31 +247,36 @@ theorem rectangleIntegral_comp_endDisc [IsManifold I 1 M] {φ : RoughForm I M F 
   -- The pulled-back area density `f` of `u`, its values `g s` on the circles of radius `s`, and
   -- their integrals `A s` over the circles.
   set f : ℝ × ℝ → F := fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ z ![(1, 0), (0, 1)]
-  have hf : Continuous f := hφ.continuous_mpullback_apply hu ![(1, 0), (0, 1)]
+  have hf : ContinuousOn f U := (hφ.continuousOn_apply_mfderiv hU hu (1, 0) (0, 1)).congr
+    fun z _ ↦ mpullback_apply_pair u φ z (1, 0) (0, 1)
   set g : ℝ → ℝ → F := fun s θ ↦ f (Complex.equivRealProdCLM (circleMap 0 s θ))
   have hg (s : ℝ) : Periodic (g s) (2 * π) := fun θ ↦ by
     simp only [g, periodic_circleMap 0 s θ]
   set A : ℝ → F := fun s ↦ ∫ θ in -π..π, g s θ
   -- On the square, the integrand is the polar Jacobian times the area density of `u`.
-  have hint (r t : ℝ) : mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ p.endDisc R) φ (r, t) ![(1, 0), (0, 1)] =
-      (ρ * (ρ * r)) • ((2 * π * p.endSign) • g (ρ * r) (2 * π * p.endSign * t)) := by
-    rw [mpullback_comp_endDisc_apply φ R (r, t) ((hu _).mdifferentiableAt one_ne_zero), smul_smul,
+  have hint {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) (t : ℝ) :
+      mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ p.endDisc R) φ (r, t) ![(1, 0), (0, 1)] =
+        (ρ * (ρ * r)) • ((2 * π * p.endSign) • g (ρ * r) (2 * π * p.endSign * t)) := by
+    have hd := (hu.contMDiffAt (hU.mem_nhds (hUR (p.endDisc_mem_preimage_closedBall R hr t))))
+    rw [mpullback_comp_endDisc_apply φ R (r, t) (hd.mdifferentiableAt one_ne_zero), smul_smul,
       endDisc_eq_circleMap]
     congr 1
     ring
   -- Integrating in the angle gives `ε` times the integral over the circle.
-  have hangle (r : ℝ) : ∫ t in (0 : ℝ)..1,
+  have hangle {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) : ∫ t in (0 : ℝ)..1,
       mpullback 𝓘(ℝ, ℝ × ℝ) I (u ∘ p.endDisc R) φ (r, t) ![(1, 0), (0, 1)] =
         p.endSign • (ρ • ((ρ * r) • A (ρ * r))) := by
-    simp only [hint, intervalIntegral.integral_smul, intervalIntegral.smul_integral_comp_mul_left,
-      mul_zero, mul_one, intervalIntegral_zero_endSign (hg _), A]
+    simp only [hint hr, intervalIntegral.integral_smul,
+      intervalIntegral.smul_integral_comp_mul_left, mul_zero, mul_one,
+      intervalIntegral_zero_endSign (hg _), A]
     module
   have hρ : 0 ≤ ρ := (Real.exp_pos _).le
   -- Integrating in the radius, rescaled to `[0, ρ]`.
   have hrect : rectangleIntegral φ (u ∘ p.endDisc R) (0, 0) (1, 1) =
       p.endSign • ∫ s in (0 : ℝ)..ρ, s • A s := by
-    rw [rectangleIntegral_def]
-    simp only [hangle, intervalIntegral.integral_smul]
+    rw [rectangleIntegral_def, intervalIntegral.integral_congr fun r hr ↦
+      hangle (by rwa [uIcc_of_le zero_le_one] at hr)]
+    simp only [intervalIntegral.integral_smul]
     rw [intervalIntegral.smul_integral_comp_mul_left (fun s ↦ s • A s) ρ, mul_zero, mul_one]
   -- Polar coordinates on the disc.
   have hball : Metric.closedBall (0 : ℂ) ρ = {w : ℂ | 0 ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ ρ} := by
@@ -267,9 +285,12 @@ theorem rectangleIntegral_comp_endDisc [IsManifold I 1 M] {φ : RoughForm I M F 
   have hdisc : ∫ z in Complex.equivRealProdCLM.symm ⁻¹' Metric.closedBall 0 ρ, f z =
       ∫ s in (0 : ℝ)..ρ, s • A s := by
     rw [Complex.setIntegral_preimage_equivRealProdCLM_symm, hball]
-    exact integral_annulus_eq_integral_circleMap le_rfl hρ
-      ((hf.comp Complex.equivRealProdCLM.continuous).continuousOn.integrableOn_compact
-        (isCompact_setOf_le_norm_sub_le 0 0 ρ))
+    refine integral_annulus_eq_integral_circleMap le_rfl hρ
+      ((hf.comp Complex.equivRealProdCLM.continuous.continuousOn fun w hw ↦ hUR ?_)
+        |>.integrableOn_compact (isCompact_setOf_le_norm_sub_le 0 0 ρ))
+    rw [mem_preimage, ContinuousLinearEquiv.symm_apply_apply, Metric.mem_closedBall,
+      dist_zero_right]
+    simpa only [sub_zero] using hw.2
   rw [hrect, ← hdisc]
   congr 1
   refine setIntegral_congr_fun ?_ fun z _ ↦ mpullback_apply_pair u φ z (1, 0) (0, 1)
@@ -311,7 +332,8 @@ theorem
       (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ) =
       p.endSign * rectangleIntegral ω.val (u ∘ p.endDisc R) (0, 0) (1, 1) := by
-    rw [rectangleIntegral_comp_endDisc (ω.isSmoothForm.of_le (by simp)) hu R, smul_eq_mul,
+    rw [rectangleIntegral_comp_endDisc (ω.isSmoothForm.of_le (by simp)) isOpen_univ
+      hu.contMDiffOn R (subset_univ _), smul_eq_mul,
       ← mul_assoc, endSign_mul_endSign, one_mul]
     simp only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag]
   rw [hω.integral_floerEnergyDensity_pssPlanePerturbation_closedBall hH hHs hu (by linarith),

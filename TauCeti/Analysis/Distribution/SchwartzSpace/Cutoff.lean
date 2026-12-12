@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
@@ -14,6 +15,8 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
+import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Normed.Module.Ball
 
@@ -46,6 +49,13 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   `seminorm k n (f - χ (R⁻¹ • ·) • f) ≤ K / (r R)` for `R ≥ 1`.
 * `SchwartzMap.tendsto_smulLeftCLM_comp_inv_smul_atTop`: the truncations converge to `f` in
   `𝓢(E, F)`.
+* `SchwartzMap.tendsto_smulLeftCLM_comp_inv_smul_of_tendsto`: the truncations of a convergent
+  family `g a → f` converge to `f` as the scales tend to `∞`, since the truncation operators are
+  equicontinuous for `R ≥ 1`.
+* `SchwartzMap.tendsto_fourierMultiplierCLM_comp_inv_smul_smulLeftCLM`: truncating in space and then
+  applying the low-pass Fourier multiplier `χ (R⁻¹ • ·)` also converges to `f` as `R → ∞`. For a
+  compactly supported `χ` this multiplier is convolution with an approximate identity, so these are
+  the smoothed truncations used to regularize tempered distributions.
 * `SchwartzMap.hasCompactSupport_smulLeftCLM_comp_inv_smul`: the truncations are compactly
   supported.
 * `SchwartzMap.tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_zero`: if the
@@ -60,6 +70,9 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   every symbol supported in the closed ball of radius `R φ.rIn`.
 * `ContDiffBump.fourierInv_lowPassSchwartz_apply`: its kernel is the `L¹`-normalised dilate
   `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`.
+* `ContDiffBump.integrable_fourierInv` and `ContDiffBump.integral_fourierInv`: the scale-one kernel
+  is integrable and has integral one; `ContDiffBump.fourier_fourierInv`: its Fourier transform is
+  the bump function.
 * Mathlib's `SchwartzMap.dense_hasCompactSupport`: compactly supported functions are dense in
   `𝓢(E, F)` for finite-dimensional `E`.
 * `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
@@ -190,7 +203,7 @@ theorem seminorm_sub_smulLeftCLM_comp_inv_smul_le (hχ : ContDiff ℝ ∞ χ)
       (∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * (1 + B i) *
         SchwartzMap.seminorm ℝ (k + 1) (n - i) f) / (r * R) := by
   have hR0 : 0 < R := zero_lt_one.trans_le hR
-  have hχt : χ.HasTemperateGrowth := ⟨hχ, fun i ↦ ⟨0, B i, fun x ↦ by simpa using hB i x⟩⟩
+  have hχt : χ.HasTemperateGrowth := .of_norm_iteratedFDeriv_le hχ fun i ↦ ⟨B i, hB i⟩
   refine seminorm_le_of_eq_smul_of_eq_zero (h := fun y ↦ 1 - χ (R⁻¹ • y))
     (contDiff_const.sub (hχ.comp (contDiff_const_smul _)))
     (norm_iteratedFDeriv_one_sub_comp_inv_smul_le hB hR) (mul_pos hr hR0) (fun y hy ↦ ?_)
@@ -202,26 +215,43 @@ theorem seminorm_sub_smulLeftCLM_comp_inv_smul_le (hχ : ContDiff ℝ ∞ χ)
     simp [hχ1 _ hy']
   · simp [smulLeftCLM_comp_inv_smul_apply hχt R f y, sub_smul]
 
+/-- **Truncations converge jointly.** Let `χ` be smooth with every derivative bounded and equal to
+`1` near the origin. If `g a → f` in `𝓢(E, F)` and the scales `R a` tend to `∞`, then the
+truncations `χ ((R a)⁻¹ • ·) • g a` converge to `f`. For `R ≥ 1`, by
+`SchwartzMap.seminorm_sub_smulLeftCLM_comp_inv_smul_le`, each seminorm of `h - χ (R⁻¹ • ·) • h` is
+at most `K h / (r R)`, where `K` is a finite combination of seminorms; `K (g a)` tends to `K f`. -/
+theorem tendsto_smulLeftCLM_comp_inv_smul_of_tendsto (hχ : ContDiff ℝ ∞ χ)
+    (hbdd : ∀ i, ∃ B, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ B) (hχ1 : χ =ᶠ[𝓝 0] 1) {α : Type*}
+    {l : Filter α} {R : α → ℝ} (hR : Tendsto R l atTop) {g : α → 𝓢(E, F)} {f : 𝓢(E, F)}
+    (hg : Tendsto g l (𝓝 f)) :
+    Tendsto (fun a ↦ smulLeftCLM F (fun y ↦ χ ((R a)⁻¹ • y)) (g a)) l (𝓝 f) := by
+  choose B hB using hbdd
+  obtain ⟨r, hr, hχr⟩ := Metric.eventually_nhds_iff.1 hχ1
+  have hχ1' : ∀ y, ‖y‖ < r → χ y = 1 := fun y hy ↦ hχr (by rwa [dist_zero_right])
+  have herr : Tendsto (fun a ↦ g a - smulLeftCLM F (fun y ↦ χ ((R a)⁻¹ • y)) (g a)) l
+      (𝓝 0) := by
+    rw [(schwartz_withSeminorms ℝ E F).tendsto_nhds]
+    rintro ⟨k, n⟩ ε hε
+    set K : 𝓢(E, F) → ℝ := fun h ↦ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * (1 + B i) *
+      SchwartzMap.seminorm ℝ (k + 1) (n - i) h
+    have hK : Continuous K := continuous_finsetSum _ fun i _ ↦
+      continuous_const.mul ((schwartz_withSeminorms ℝ E F).continuous_seminorm (k + 1, n - i))
+    have hlim : Tendsto (fun a ↦ K (g a) * (r * R a)⁻¹) l (𝓝 0) := by
+      simpa using ((hK.tendsto f).comp hg).mul
+        (tendsto_inv_atTop_zero.comp (hR.const_mul_atTop hr))
+    filter_upwards [hR.eventually_ge_atTop 1, hlim.eventually (gt_mem_nhds hε)] with a ha hKa
+    rw [schwartzSeminormFamily_apply, sub_zero]
+    exact (seminorm_sub_smulLeftCLM_comp_inv_smul_le hχ hB hr hχ1' _ k n ha).trans_lt
+      (by rwa [div_eq_mul_inv])
+  simpa using hg.sub herr
+
 /-- **Truncations converge in the Schwartz topology.** If `χ` is smooth with every derivative
 bounded (for instance, if `χ` is compactly supported) and equal to `1` near the origin, then
 `χ (R⁻¹ • ·) • f → f` in `𝓢(E, F)` as `R → ∞`. -/
 theorem tendsto_smulLeftCLM_comp_inv_smul_atTop (hχ : ContDiff ℝ ∞ χ)
     (hbdd : ∀ i, ∃ B, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ B) (hχ1 : χ =ᶠ[𝓝 0] 1) (f : 𝓢(E, F)) :
-    Tendsto (fun R : ℝ ↦ smulLeftCLM F (fun y ↦ χ (R⁻¹ • y)) f) atTop (𝓝 f) := by
-  choose B hB using hbdd
-  obtain ⟨r, hr, hχr⟩ := Metric.eventually_nhds_iff.1 hχ1
-  have hχ1' : ∀ y, ‖y‖ < r → χ y = 1 := fun y hy ↦ hχr (by rwa [dist_zero_right])
-  rw [(schwartz_withSeminorms ℝ E F).tendsto_nhds]
-  rintro ⟨k, n⟩ ε hε
-  set K := ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * (1 + B i) *
-    SchwartzMap.seminorm ℝ (k + 1) (n - i) f
-  filter_upwards [eventually_ge_atTop 1, eventually_gt_atTop (K / (r * ε))] with R hR hKR
-  have hR0 : 0 < R := zero_lt_one.trans_le hR
-  rw [schwartzSeminormFamily_apply, ← map_neg_eq_map, neg_sub]
-  refine (seminorm_sub_smulLeftCLM_comp_inv_smul_le hχ hB hr hχ1' f k n hR).trans_lt ?_
-  rw [div_lt_iff₀ (mul_pos hr hR0)]
-  rw [div_lt_iff₀ (mul_pos hr hε)] at hKR
-  linarith [mul_comm R (r * ε), mul_left_comm ε r R]
+    Tendsto (fun R : ℝ ↦ smulLeftCLM F (fun y ↦ χ (R⁻¹ • y)) f) atTop (𝓝 f) :=
+  tendsto_smulLeftCLM_comp_inv_smul_of_tendsto hχ hbdd hχ1 tendsto_id tendsto_const_nhds
 
 section ShrinkingCutoff
 
@@ -251,7 +281,7 @@ theorem tendsto_seminorm_smulLeftCLM_comp_smul_sub_atTop_of_iteratedFDeriv_eq_ze
   refine seminorm_le_bound ℝ k n _ (by positivity) fun y ↦ ?_
   have hy := hC t⁻¹ (inv_pos.2 ht0) ht1 n hn y
   have hsupp := TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hφs (inv_pos.2 ht0) x
-  simp only [inv_inv] at hy hsupp
+  simp only [inv_inv, mul_one] at hy hsupp
   rw [smulLeftCLM_comp_smul_sub_apply hφ hφc ht0.ne']
   by_cases hyx : y ∈ closedBall x t⁻¹
   · have hy1 : ‖y‖ ≤ ‖x‖ + 1 := by
@@ -324,6 +354,41 @@ theorem tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero {α 
   rw [Function.comp_apply, hχR, ← smulLeftCLM_ofReal ℂ hc, RCLike.ofReal_eq_complex_ofReal]
 
 end Truncation
+
+section FourierMultiplier
+
+open FourierTransform
+
+variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
+
+/-- **Smoothed truncations converge in the Schwartz topology.** Let `χ` and `η` be smooth real
+functions with every derivative bounded, both equal to `1` near the origin. Along scales
+`R → ∞`, first truncating a Schwartz function `f` in space by `η (R⁻¹ • ·)` and then applying the
+low-pass Fourier multiplier with symbol `χ (R⁻¹ • ·)` gives functions converging to `f` in
+`𝓢(E, G)`. When `χ` is compactly supported the multiplier is convolution with the Schwartz kernel
+`𝓕⁻ (χ (R⁻¹ • ·))` (`SchwartzMap.fourierMultiplierCLM_eq_convolution`), an approximate identity. -/
+theorem tendsto_fourierMultiplierCLM_comp_inv_smul_smulLeftCLM {χ η : E → ℝ}
+    (hχ : ContDiff ℝ ∞ χ) (hχb : ∀ i, ∃ B, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ B)
+    (hχ1 : χ =ᶠ[𝓝 0] 1) (hη : ContDiff ℝ ∞ η) (hηb : ∀ i, ∃ B, ∀ x, ‖iteratedFDeriv ℝ i η x‖ ≤ B)
+    (hη1 : η =ᶠ[𝓝 0] 1) {α : Type*} {l : Filter α} {R : α → ℝ} (hR : Tendsto R l atTop)
+    (f : 𝓢(E, G)) :
+    Tendsto (fun a ↦ fourierMultiplierCLM G (fun ξ ↦ (χ ((R a)⁻¹ • ξ) : ℂ))
+      (smulLeftCLM G (fun x ↦ η ((R a)⁻¹ • x)) f)) l (𝓝 f) := by
+  -- Truncate in space, pass to the Fourier side, truncate there, and transform back.
+  have hspace := (tendsto_smulLeftCLM_comp_inv_smul_atTop hη hηb hη1 f).comp hR
+  have hfreq := tendsto_smulLeftCLM_comp_inv_smul_of_tendsto hχ hχb hχ1 hR
+    (((fourierCLM ℂ 𝓢(E, G)).continuous.tendsto f).comp hspace)
+  have h := ((fourierInvCLM ℂ 𝓢(E, G)).continuous.tendsto _).comp hfreq
+  rw [fourierInvCLM_apply, fourierCLM_apply, fourierInv_fourier_eq] at h
+  refine h.congr fun a ↦ ?_
+  have hχt : χ.HasTemperateGrowth := .of_norm_iteratedFDeriv_le hχ hχb
+  have hc : (fun ξ ↦ χ ((R a)⁻¹ • ξ)).HasTemperateGrowth :=
+    hχt.comp ((R a)⁻¹ • ContinuousLinearMap.id ℝ E).hasTemperateGrowth
+  simp only [Function.comp_apply, fourierCLM_apply, fourierInvCLM_apply,
+    fourierMultiplierCLM_apply, ← smulLeftCLM_ofReal ℂ hc, RCLike.ofReal_eq_complex_ofReal]
+
+end FourierMultiplier
 
 section Lattice
 
@@ -412,16 +477,44 @@ theorem mul_lowPassSchwartz_of_support_subset {R : ℝ} (hR : 0 < R) {g : E → 
   rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
   exact mem_closedBall_zero_iff.1 (hg hξ)
 
-open FourierTransform in
+section FourierKernel
+
+open FourierTransform
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] (φ : ContDiffBump (0 : E))
+
 /-- The kernel `𝓕⁻ (φ (R⁻¹ ·))` of the low-pass symbol at a scale `R > 0` is the
 `L¹`-normalised dilate `R^n 𝓕⁻ φ (R ·)` of the kernel at scale `1`, where `n` is the dimension. -/
-theorem fourierInv_lowPassSchwartz_apply {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (φ : ContDiffBump (0 : E)) {R : ℝ} (hR : 0 < R) (y : E) :
+theorem fourierInv_lowPassSchwartz_apply {R : ℝ} (hR : 0 < R) (y : E) :
     𝓕⁻ (⇑(φ.lowPassSchwartz hR.ne')) y =
       (R ^ Module.finrank ℝ E) • 𝓕⁻ (⇑(φ.lowPassSchwartz one_ne_zero)) (R • y) := by
   rw [coe_lowPassSchwartz_eq_comp, TauCeti.fourierInv_comp_smul, inv_inv, inv_pow, abs_inv,
     inv_inv, abs_of_pos (by positivity)]
+
+private theorem fourierInv_eq_lowPassSchwartz_one :
+    𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) = ⇑(𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)) := by
+  simp [SchwartzMap.fourierInv_coe, coe_lowPassSchwartz]
+
+/-- The inverse Fourier transform `𝓕⁻ φ` of a bump function, the kernel of the low-frequency
+truncations, is integrable. -/
+theorem integrable_fourierInv : MeasureTheory.Integrable (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) := by
+  rw [fourierInv_eq_lowPassSchwartz_one]
+  exact (𝓕⁻ (φ.lowPassSchwartz one_ne_zero) : 𝓢(E, ℂ)).integrable
+
+/-- **Fourier inversion for a bump function**: the Fourier transform of `𝓕⁻ φ` is `φ`. -/
+theorem fourier_fourierInv : 𝓕 (𝓕⁻ (fun ξ ↦ (φ ξ : ℂ))) = fun ξ ↦ (φ ξ : ℂ) := by
+  rw [fourierInv_eq_lowPassSchwartz_one, ← SchwartzMap.fourier_coe,
+    FourierInvPair.fourier_fourierInv_eq]
+  simp [coe_lowPassSchwartz]
+
+/-- The inverse Fourier transform `𝓕⁻ φ` of a bump function has integral `φ 0 = 1`. -/
+theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 := by
+  rw [fourierInv_eq_lowPassSchwartz_one, SchwartzMap.integral_fourierInv_eq_apply_zero,
+    lowPassSchwartz_apply]
+  simp [φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)]
+
+end FourierKernel
 
 end ContDiffBump
 

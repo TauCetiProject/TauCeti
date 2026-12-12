@@ -11,6 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
+import TauCeti.LinearAlgebra.BilinearForm.ContinuousProd
 import TauCeti.LinearAlgebra.TotallyReal.CompatibleForm
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -112,26 +113,23 @@ private theorem euclidForm_self_pos {a : F} (ha : a ≠ 0) : 0 < euclidForm F a 
   have h := (toEuclidean : F ≃L[ℝ] _).map_ne_zero_iff.2 ha
   simpa [euclidForm] using pow_pos (norm_pos_iff.2 h) 2
 
-variable (F) in
-/-- The product inner product `⟨(a, b), (c, d)⟩ = ⟨a, c⟩ + ⟨b, d⟩` on `F × F`, for which
-`F × {0}` and `{0} × F` are orthogonal. -/
-private def prodForm : (F × F) →L[ℝ] (F × F) →L[ℝ] ℝ :=
-  (euclidForm F).bilinearComp (ContinuousLinearMap.fst ℝ F F) (ContinuousLinearMap.fst ℝ F F) +
-    (euclidForm F).bilinearComp (ContinuousLinearMap.snd ℝ F F) (ContinuousLinearMap.snd ℝ F F)
+/-! The product inner product `⟨(a, b), (c, d)⟩ = ⟨a, c⟩ + ⟨b, d⟩` on `F × F`, for which
+`F × {0}` and `{0} × F` are orthogonal, is the orthogonal product
+`(euclidForm F).prodForm (euclidForm F)`. -/
 
-private theorem prodForm_apply (p q : F × F) :
-    prodForm F p q = euclidForm F p.1 q.1 + euclidForm F p.2 q.2 := by
-  simp [prodForm]
+private theorem prodForm_comm (p q : F × F) :
+    (euclidForm F).prodForm (euclidForm F) p q = (euclidForm F).prodForm (euclidForm F) q p := by
+  rw [ContinuousLinearMap.prodForm_apply, ContinuousLinearMap.prodForm_apply, euclidForm_comm p.1,
+    euclidForm_comm p.2]
 
-private theorem prodForm_comm (p q : F × F) : prodForm F p q = prodForm F q p := by
-  rw [prodForm_apply, prodForm_apply, euclidForm_comm p.1, euclidForm_comm p.2]
-
-private theorem prodForm_self_nonneg (p : F × F) : 0 ≤ prodForm F p p := by
-  rw [prodForm_apply]
+private theorem prodForm_self_nonneg (p : F × F) :
+    0 ≤ (euclidForm F).prodForm (euclidForm F) p p := by
+  rw [ContinuousLinearMap.prodForm_apply]
   exact add_nonneg (euclidForm_self_nonneg _) (euclidForm_self_nonneg _)
 
-private theorem prodForm_self_pos {p : F × F} (hp : p ≠ 0) : 0 < prodForm F p p := by
-  rw [prodForm_apply]
+private theorem prodForm_self_pos {p : F × F} (hp : p ≠ 0) :
+    0 < (euclidForm F).prodForm (euclidForm F) p p := by
+  rw [ContinuousLinearMap.prodForm_apply]
   rcases eq_or_ne p.1 0 with h₁ | h₁
   · have h₂ : p.2 ≠ 0 := fun h₂ ↦ hp (Prod.ext h₁ h₂)
     exact add_pos_of_nonneg_of_pos (euclidForm_self_nonneg _) (euclidForm_self_pos h₂)
@@ -153,12 +151,14 @@ private def chartDeriv (ψ : OpenPartialHomeomorph M (F × F)) (x : M) :
 /-- The pullback `(u, v) ↦ ⟨dψ u, dψ v⟩` of the product inner product of `F × F` by a chart. -/
 private def chartForm (ψ : OpenPartialHomeomorph M (F × F)) (x : M) :
     TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ :=
-  (ContinuousLinearMap.precomp ℝ (chartDeriv ψ x)).comp ((prodForm F).comp (chartDeriv ψ x))
+  (ContinuousLinearMap.precomp ℝ (chartDeriv ψ x)).comp
+    (((euclidForm F).prodForm (euclidForm F)).comp (chartDeriv ψ x))
 
 omit [IsManifold I ∞ M] in
 private theorem chartForm_apply (ψ : OpenPartialHomeomorph M (F × F)) (x : M)
     (u v : TangentSpace I x) :
-    chartForm ψ x u v = prodForm F (chartDeriv ψ x u) (chartDeriv ψ x v) :=
+    chartForm ψ x u v =
+      (euclidForm F).prodForm (euclidForm F) (chartDeriv ψ x u) (chartDeriv ψ x v) :=
   rfl
 
 omit [IsManifold I ∞ M] in
@@ -187,8 +187,9 @@ private theorem contMDiffAt_chartForm {s : Set M} {ψ : OpenPartialHomeomorph M 
       (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
         (chartForm ψ x)) x :=
-  Bundle.contMDiffAt_bilinearForm_pullback (b := fun _ ↦ prodForm F) (f := ψ)
-    (Bundle.contMDiff_const_bilinearForm (prodForm F) _)
+  Bundle.contMDiffAt_bilinearForm_pullback (b := fun _ ↦ (euclidForm F).prodForm (euclidForm F))
+    (f := ψ)
+    (Bundle.contMDiff_const_bilinearForm ((euclidForm F).prodForm (euclidForm F)) _)
     ((hψ.contMDiffOn.contMDiffAt (ψ.open_source.mem_nhds hx)).of_le (by exact_mod_cast hn))
 
 /-- Along the image of `ι`, the `J`-average of the metric of an adapted chart pairs a tangent
@@ -205,7 +206,8 @@ private theorem jAverage_chartForm_apply_eq_zero {ψ : OpenPartialHomeomorph M (
     congrArg (fun A : TangentSpace I (ι y) →L[ℝ] F × F ↦ A v)
       (hψ.mfderiv_comp_toEndomorphism (ι y) ⟨hy, mem_range_self y⟩)
   simp only [ContMDiffAlmostComplexStructure.jAverage_apply,
-    ContMDiffAlmostComplexStructure.apply_apply, chartForm_apply, map_neg, hJψ, prodForm_apply]
+    ContMDiffAlmostComplexStructure.apply_apply, chartForm_apply, map_neg, hJψ,
+    ContinuousLinearMap.prodForm_apply]
   simp [hflat u, hflat u']
 
 variable (I' J ι) in

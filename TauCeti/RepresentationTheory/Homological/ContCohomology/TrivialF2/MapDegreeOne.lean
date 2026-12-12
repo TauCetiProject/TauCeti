@@ -55,12 +55,6 @@ universe u v
 
 attribute [local instance] TopRep.distribMulAction
 
-/-- The trivial `𝔽₂` coefficients are a discrete module. -/
-local instance continuousSMul_trivialF2_mapDegreeOne (G : Type*) [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] :
-    ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- The identification of the discrete model of the trivial `𝔽₂` coefficients with
 `TauCeti.trivialF2 G`, read on first continuous cohomology. -/
 private def modelEquiv (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] :

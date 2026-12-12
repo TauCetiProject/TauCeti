@@ -116,8 +116,7 @@ private lemma det_one_sub_smul_amitsurLift_tmul (ρ : Λ →ₐ[B] Matrix n n A)
     (c : amitsurSubalg B A e) :
     det (1 - c • amitsurLift ρ e (1 ⊗ₜ s)) =
       aeval (c : AdjoinRoot (X ^ e : A[X])) (ρ s).charpoly.reverse := by
-  rw [reverse_charpoly, aeval_def, eval₂_eq_eval_map, ← charpolyRev_map,
-    eval_charpolyRev_eq_det_one_sub_smul]
+  rw [reverse_charpoly, aeval_charpolyRev_eq_det_one_sub_smul]
   simp [(amitsurSubalg B A e).smul_def, amitsurLift]
 
 /-- Inductive step for Amitsur's theorem: working modulo `X ^ e` over `amitsurSubalg B A e`, adding

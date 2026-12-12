@@ -218,12 +218,8 @@ theorem lintegral_addMonoidHom_convolutionPower (μ : Measure α) [IsProbability
   induction n with
   | zero => simp [lintegral_dirac' _ hf]
   | succ n ih =>
-    have hx (x : α) : ∫⁻ y, f (x + y) ∂μ = f x + ∫⁻ y, f y ∂μ := by
-      simp only [map_add]
-      rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
-    simp only [lintegral_convolutionPower_succ _ _ _ hf, hx]
-    rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one, ih,
-      Nat.cast_succ, add_mul, one_mul]
+    rw [convolutionPower_succ, lintegral_addMonoidHom_conv _ _ f hf, ih, Nat.cast_succ, add_mul,
+      one_mul]
 
 section AddMonoidHom
 

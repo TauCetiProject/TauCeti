@@ -30,6 +30,7 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
   `φ : A →+* B`.
 * `TauCeti.ValuationSpectrum.supp v` : The support ideal `{a ∈ A | v(a) = 0}`.
 * `TauCeti.ValuationSpectrum.ofValuation_valuationSubring_valuation`,
+  `ValuationSubring.valuationSubring_valuation_ofValuation`,
   `TauCeti.ValuationSpectrum.ofValuation_comap_valuation`,
   `TauCeti.ValuationSpectrum.comap_ofValuation_valuation` and
   `TauCeti.ValuationSpectrum.valuationSubring_valuation_comap` : over a field, a point is the
@@ -464,6 +465,12 @@ lemma exists_valuation_mul_eq_one {q : Ideal A} (hq : q.IsMaximal) {b : A} (hb :
 lemma ofValuation_valuation (v : Spv A) : ofValuation v.valuation = v := by
   let := v.toValuativeRel
   exact ext' fun x y ↦ (ValuativeRel.valuation A).vle_iff_le.symm
+
+/-- A point of `Spv A` is the point defined by its canonical valuation restricted to its value
+group. -/
+@[simp]
+theorem ofValuation_valuation_restrict (v : Spv A) : ofValuation v.valuation.restrict = v :=
+  (ofValuation_eq_of_isEquiv v.valuation.isEquiv_restrict.symm).trans (ofValuation_valuation v)
 
 /-- The canonical valuation of the point determined by `w` is equivalent to `w`. -/
 lemma isEquiv_valuation_ofValuation {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
@@ -927,3 +934,17 @@ end RationalOpenFinset
 end ValuationSpectrum
 
 end TauCeti
+
+namespace ValuationSubring
+
+open TauCeti.ValuationSpectrum
+
+/-- The valuation subring of the point of `Spv K` given by a valuation subring `O` of a field `K`
+is `O`. -/
+@[simp]
+theorem valuationSubring_valuation_ofValuation {K : Type*} [Field K] (O : ValuationSubring K) :
+    (ofValuation O.valuation).valuation.valuationSubring = O :=
+  ((Valuation.isEquiv_iff_valuationSubring _ _).mp
+    (isEquiv_valuation_ofValuation O.valuation)).trans O.valuationSubring_valuation
+
+end ValuationSubring

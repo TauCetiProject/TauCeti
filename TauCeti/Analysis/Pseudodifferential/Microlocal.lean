@@ -290,7 +290,7 @@ private theorem HasCompactSpatialSupport.fourier_toLp_quantizeSobolev_toBesselPo
         (𝓕 (SchwartzMap.toBesselPotentialSpaceCLM t 2 v).toLp) := by
   have hw (r : ℝ) :
       (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow _ _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   set w := (ha.hasCompactSupport_quantizeSchwartzValue v).toSchwartzMap
     (a.contDiff_quantizeSchwartzValue v)
   rw [ha.quantizeSobolev_toBesselPotentialSpaceCLM,

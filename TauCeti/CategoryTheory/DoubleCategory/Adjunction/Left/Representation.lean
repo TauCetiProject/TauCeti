@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Basic
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Path.Evaluation
 
 /-!
 # Horizontal representations of left-adjoint squares
@@ -18,7 +18,8 @@ bicategory. This evaluation is fully faithful, so identities and binary composit
 original bicategory supply the chosen horizontal representation comparisons.
 
 The empty path and the singleton identity remain different paths. Their comparison, and
-the comparison of a binary path with its composite singleton, evaluate to identity 2-cells.
+the comparison of a binary path with its composite singleton, evaluate to identity 2-cells,
+and their underlying globular cells are given explicitly by unitors.
 No strictness of the original bicategory is required.
 
 ## References
@@ -133,14 +134,196 @@ theorem horizontalRepresentation_mulIso_inv (f : a ⟶ b) (g : b ⟶ c) :
 /-- The recursive representative is the left-associated evaluation of the horizontal path. -/
 @[simp]
 theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
-    (horizontalRepresentation B).rep p = p.eval := by
-  induction p with
-  | nil => rfl
-  | cons p f ih =>
-    cases p with
-    | nil => rfl
-    | cons p g =>
-      simpa only [HorizontalRepresentation.rep_cons_cons, horizontalRepresentation_mul,
-        Quiver.Path.eval_cons_cons] using congrArg (fun k ↦ k ≫ f) ih
+    (horizontalRepresentation B).rep p = p.eval :=
+  (horizontalRepresentation B).rep_eq_eval (fun _ ↦ rfl) (fun _ _ ↦ rfl) p
+
+/-- Strip the empty vertical boundaries from a horizontal globular left-adjoint square.
+Its inverse inserts the right and inverse left unitors around an ambient 2-cell. -/
+def horizontalCellEquiv (p q : Quiver.Path a b) :
+    (leftAdjointDoubleCategory B).Cell p q
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) b) ≃
+      (p.eval ⟶ q.eval) :=
+  (cellEquiv p q (@Quiver.Path.nil B (adjunctionQuiver B) a)
+    (@Quiver.Path.nil B (adjunctionQuiver B) b)).trans
+    (Iso.homCongr (ρ_ p.eval) (λ_ q.eval))
+
+/-- Removing the vertical unitors gives the underlying 2-cell in the original bicategory. -/
+theorem horizontalCellEquiv_apply (p q : Quiver.Path a b)
+    (α : (leftAdjointDoubleCategory B).Cell p q
+      (@Quiver.Path.nil B (adjunctionQuiver B) a)
+      (@Quiver.Path.nil B (adjunctionQuiver B) b)) :
+    horizontalCellEquiv p q α =
+      (ρ_ p.eval).inv ≫ cellEquiv p q (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) b) α ≫ (λ_ q.eval).hom :=
+  (rfl)
+
+/-- Constructing a horizontal globular left-adjoint cell inserts the right and inverse left
+unitors around the ambient 2-cell. -/
+theorem cellEquiv_horizontalCellEquiv_symm (p q : Quiver.Path a b) (σ : p.eval ⟶ q.eval) :
+    cellEquiv p q (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) b)
+        ((horizontalCellEquiv p q).symm σ) =
+      (ρ_ p.eval).hom ≫ σ ≫ (λ_ q.eval).inv := by
+  simp only [horizontalCellEquiv, Equiv.symm_trans_apply, Equiv.apply_symm_apply]
+  -- `Iso.homCongr.symm` reduces definitionally to unitor conjugation across empty-path endpoints.
+  rfl
+
+/-- Horizontal globular evaluation computes by stripping the vertical unitors via
+`horizontalCellEquiv`. -/
+theorem horizontalEvaluation_map_eq_horizontalCellEquiv
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) :
+    (horizontalEvaluation B a b).map α = horizontalCellEquiv p.edge q.edge α.cell := by
+  rw [horizontalCellEquiv_apply, cellEquiv_apply, horizontalEvaluation_map]
+  erw [quintet.horizontalCellEquiv_apply, pathCellEquiv_apply, projection_map]
+  rw [CategoryTheory.Bicategory.Strict.leftUnitor_eqToIso,
+    CategoryTheory.Bicategory.Strict.rightUnitor_eqToIso]
+  simp only [eqToIso.hom, eqToIso.inv, Paths.evaluation_map₂,
+    Paths.comp₂_def, Paths.eqToHom_def]
+  erw [Quiver.Path.evalComp_nil, Quiver.Path.nil_evalComp_hom]
+  have transport (y : a ⟶ b) (hy : y = q.edge.eval)
+      (σ : p.edge.eval ⟶ y) (h₀ : p.edge.eval = p.edge.eval)
+      (h₁ : p.edge.eval ≫ 𝟙 b = p.edge.eval ≫ 𝟙 b)
+      (h₂ : 𝟙 a ≫ q.edge.eval = 𝟙 a ≫ q.edge.eval) :
+      eqToHom h₀ ≫ σ ≫ eqToHom hy =
+        (ρ_ p.edge.eval).inv ≫
+          (eqToHom h₁ ≫ (ρ_ p.edge.eval).hom ≫ σ ≫
+            (eqToHom hy ≫ (λ_ q.edge.eval).inv) ≫ eqToHom h₂) ≫
+          (λ_ q.edge.eval).hom := by
+    subst hy
+    simp
+  exact transport _ (congrArg Quiver.Path.eval (Quiver.Path.nil_comp q.edge)) _ _ _ _
+
+/-- Under `cellEquiv`, the cell of any horizontal globular morphism in `leftAdjointDoubleCategory`
+is its horizontal evaluation flanked by the right and inverse left unitors. -/
+theorem cellEquiv_horizontalGlobular
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) :
+    cellEquiv p.edge q.edge (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) b) α.cell =
+      (ρ_ p.edge.eval).hom ≫ (horizontalEvaluation B a b).map α ≫ (λ_ q.edge.eval).inv := by
+  rw [← (horizontalCellEquiv p.edge q.edge).symm_apply_apply α.cell,
+    cellEquiv_horizontalCellEquiv_symm]
+  exact congrArg (fun σ ↦ (ρ_ p.edge.eval).hom ≫ σ ≫ (λ_ q.edge.eval).inv)
+    (horizontalEvaluation_map_eq_horizontalCellEquiv α).symm
+
+/-- Taking the preimage of a 2-cell under `fullyFaithfulHorizontalEvaluation` inserts the
+vertical unitors via `(horizontalCellEquiv _ _).symm`. -/
+@[simp]
+theorem fullyFaithfulHorizontalEvaluation_preimage_cell
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b}
+    (σ : (horizontalEvaluation B a b).obj p ⟶ (horizontalEvaluation B a b).obj q) :
+    ((fullyFaithfulHorizontalEvaluation B a b).preimage σ).cell =
+      (horizontalCellEquiv p.edge q.edge).symm σ := by
+  apply (horizontalCellEquiv p.edge q.edge).injective
+  rw [← horizontalEvaluation_map_eq_horizontalCellEquiv,
+    (fullyFaithfulHorizontalEvaluation B a b).map_preimage]
+  exact (Equiv.apply_symm_apply (horizontalCellEquiv p.edge q.edge) σ).symm
+
+instance (a b : B) : (horizontalEvaluation B a b).EssSurj where
+  mem_essImage f := ⟨⟨f.toPath⟩, ⟨Iso.refl f⟩⟩
+
+/-- Horizontal globular left-adjoint squares are equivalent to the original hom-category. -/
+instance (a b : B) : (horizontalEvaluation B a b).IsEquivalence where
+
+/-- The vertical identity square strips to the identity 2-cell. -/
+@[simp]
+theorem horizontalCellEquiv_vId (p : Quiver.Path a b) :
+    horizontalCellEquiv p p ((leftAdjointDoubleCategory B).vId p) = 𝟙 p.eval := by
+  rw [← (horizontalCellEquiv p p).eq_symm_apply]
+  apply (cellEquiv p p
+    (@Quiver.Path.nil B (adjunctionQuiver B) a)
+    (@Quiver.Path.nil B (adjunctionQuiver B) b)).injective
+  rw [cellEquiv_vId, cellEquiv_horizontalCellEquiv_symm, Category.id_comp]
+
+/-- Horizontal pasting of horizontal globular left-adjoint cells evaluates to horizontal
+composition of the stripped 2-cells, conjugated by `Quiver.Path.evalComp`. -/
+theorem horizontalCellEquiv_hComp {a b c : B}
+    {p q : Quiver.Path a b} {p' q' : Quiver.Path b c}
+    (α : (leftAdjointDoubleCategory B).Cell p q
+      (@Quiver.Path.nil B (adjunctionQuiver B) a)
+      (@Quiver.Path.nil B (adjunctionQuiver B) b))
+    (β : (leftAdjointDoubleCategory B).Cell p' q'
+      (@Quiver.Path.nil B (adjunctionQuiver B) b)
+      (@Quiver.Path.nil B (adjunctionQuiver B) c)) :
+    horizontalCellEquiv (p.comp p') (q.comp q')
+        ((leftAdjointDoubleCategory B).hComp α β) =
+      (Quiver.Path.evalComp p p').hom ≫
+        horizontalCellEquiv p q α ▷ p'.eval ≫
+          q.eval ◁ horizontalCellEquiv p' q' β ≫
+            (Quiver.Path.evalComp q q').inv := by
+  obtain ⟨σ, rfl⟩ := (horizontalCellEquiv p q).symm.surjective α
+  obtain ⟨τ, rfl⟩ := (horizontalCellEquiv p' q').symm.surjective β
+  rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply, horizontalCellEquiv_apply, cellEquiv_hComp,
+    cellEquiv_horizontalCellEquiv_symm, cellEquiv_horizontalCellEquiv_symm]
+  have aux (σ : p.eval ⟶ q.eval) (τ : p'.eval ⟶ q'.eval) :
+      (ρ_ (p.comp p').eval).inv ≫
+          ((p.evalComp p').hom ▷ 𝟙 c ≫
+            CategoryTheory.Bicategory.leftAdjointSquare.vcomp
+              ((ρ_ p.eval).hom ≫ σ ≫ (λ_ q.eval).inv)
+              ((ρ_ p'.eval).hom ≫ τ ≫ (λ_ q'.eval).inv) ≫
+            𝟙 a ◁ (q.evalComp q').inv) ≫
+          (λ_ (q.comp q').eval).hom =
+        (p.evalComp p').hom ≫ σ ▷ p'.eval ≫ q.eval ◁ τ ≫ (q.evalComp q').inv := by
+    dsimp only [CategoryTheory.Bicategory.leftAdjointSquare.vcomp]
+    calc
+      _ = (p.evalComp p').hom ≫ (p.eval ◁ τ ≫ σ ▷ q'.eval) ≫ (q.evalComp q').inv := by
+        bicategory
+      _ = (p.evalComp p').hom ≫ (σ ▷ p'.eval ≫ q.eval ◁ τ) ≫ (q.evalComp q').inv := by
+        rw [CategoryTheory.Bicategory.whisker_exchange]
+      _ = _ := by
+        bicategory
+  exact aux σ τ
+
+/-- Under `cellEquiv`, the chosen nullary horizontal comparison cell is
+`(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`. -/
+theorem cellEquiv_horizontalRepresentation_unitIso_hom (a : B) :
+    cellEquiv Quiver.Path.nil (𝟙 a).toPath
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        ((horizontalRepresentation B).unitIso a).hom.cell =
+      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
+  (cellEquiv_horizontalGlobular ((horizontalRepresentation B).unitIso a).hom).trans
+    ((congrArg (fun σ ↦ (ρ_ (𝟙 a)).hom ≫ σ ≫ (λ_ (𝟙 a)).inv)
+      (horizontalRepresentation_unitIso_hom a)).trans
+      (congrArg ((ρ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+
+/-- Under `cellEquiv`, the inverse nullary horizontal comparison cell is
+`(ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv`. -/
+theorem cellEquiv_horizontalRepresentation_unitIso_inv (a : B) :
+    cellEquiv (𝟙 a).toPath Quiver.Path.nil
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        ((horizontalRepresentation B).unitIso a).inv.cell =
+      (ρ_ (𝟙 a)).hom ≫ (λ_ (𝟙 a)).inv :=
+  (cellEquiv_horizontalGlobular ((horizontalRepresentation B).unitIso a).inv).trans
+    ((congrArg (fun σ ↦ (ρ_ (𝟙 a)).hom ≫ σ ≫ (λ_ (𝟙 a)).inv)
+      (horizontalRepresentation_unitIso_inv a)).trans
+      (congrArg ((ρ_ (𝟙 a)).hom ≫ ·) (Category.id_comp _)))
+
+/-- Under `cellEquiv`, the chosen binary horizontal comparison cell is
+`(ρ_ (f ≫ g)).hom ≫ (λ_ (f ≫ g)).inv`. -/
+theorem cellEquiv_horizontalRepresentation_mulIso_hom (f : a ⟶ b) (g : b ⟶ c) :
+    cellEquiv (f.toPath.comp g.toPath) (f ≫ g).toPath
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) c)
+        ((horizontalRepresentation B).mulIso f g).hom.cell =
+      (ρ_ (f ≫ g)).hom ≫ (λ_ (f ≫ g)).inv :=
+  (cellEquiv_horizontalGlobular ((horizontalRepresentation B).mulIso f g).hom).trans
+    ((congrArg (fun σ ↦ (ρ_ (f ≫ g)).hom ≫ σ ≫ (λ_ (f ≫ g)).inv)
+      (horizontalRepresentation_mulIso_hom f g)).trans
+      (congrArg ((ρ_ (f ≫ g)).hom ≫ ·) (Category.id_comp _)))
+
+/-- Under `cellEquiv`, the inverse binary horizontal comparison cell is
+`(ρ_ (f ≫ g)).hom ≫ (λ_ (f ≫ g)).inv`. -/
+theorem cellEquiv_horizontalRepresentation_mulIso_inv (f : a ⟶ b) (g : b ⟶ c) :
+    cellEquiv (f ≫ g).toPath (f.toPath.comp g.toPath)
+        (@Quiver.Path.nil B (adjunctionQuiver B) a)
+        (@Quiver.Path.nil B (adjunctionQuiver B) c)
+        ((horizontalRepresentation B).mulIso f g).inv.cell =
+      (ρ_ (f ≫ g)).hom ≫ (λ_ (f ≫ g)).inv :=
+  (cellEquiv_horizontalGlobular ((horizontalRepresentation B).mulIso f g).inv).trans
+    ((congrArg (fun σ ↦ (ρ_ (f ≫ g)).hom ≫ σ ≫ (λ_ (f ≫ g)).inv)
+      (horizontalRepresentation_mulIso_inv f g)).trans
+      (congrArg ((ρ_ (f ≫ g)).hom ≫ ·) (Category.id_comp _)))
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Normed.Operator.SNumbers.Hilbert
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!

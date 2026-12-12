@@ -35,9 +35,15 @@ built into these spaces measures.
   (`TauCeti.exists_parabolicC1HolderSpace_eq_rpow_time_and_timeEHolderNorm_le_one`),
   although for `α < 1` its time derivative is unbounded near `t = 0`: the order-one space asks for
   fractional time regularity, not for a time derivative.
+* The temporal `α / 2`-seminorm of `u = t ^ ((1 + α) / 2)` on `[0, T]` is `√T`, for every `α ≤ 1`
+  (`TauCeti.timeEHolderNorm_div_two_rpow_time_eq_sqrt`); it stays bounded near `t = 0`.
 
 So the temporal seminorm of exponent `(1 + α) / 2` distinguishes `t ^ ((1 + α) / 2)` from `√t`; a
-definition of the order-one space without it would admit `√t`.
+definition of the order-one space without it would admit `√t`. For `α > 0` the two temporal
+exponents are not interchangeable, and `√t` is what shows it: both maps have finite temporal
+`α / 2`-seminorm (`√t` because it lies in `C_b^{α,α/2}`), but only `t ^ ((1 + α) / 2)` has finite
+temporal `(1 + α) / 2`-seminorm. At `α = 0` the two maps coincide (`t ^ (1 / 2) = √t`), so `√t`
+no longer separates the exponents `0` and `1 / 2`.
 
 ## References
 
@@ -161,5 +167,52 @@ theorem exists_parabolicC1HolderSpace_eq_rpow_time_and_timeEHolderNorm_le_one {�
     congr 1
     funext p
     rw [ParabolicC1HolderSpace.mk_apply]
+
+omit [NormedSpace ℝ E] in
+/-- **The temporal `α / 2`-seminorm of `t ^ ((1 + α) / 2)`.** For `α ≤ 1`, the temporal
+`α / 2`-seminorm of the map `(x, t) ↦ t ^ ((1 + α) / 2)` on the slab `E × [0, T]` is `√T`, for
+every such `α`. In particular it stays bounded near `t = 0`. -/
+theorem timeEHolderNorm_div_two_rpow_time_eq_sqrt {α : ℝ≥0} (hα : α ≤ 1) (T : ℝ) :
+    timeEHolderNorm (α / 2) (fun p : slab (E := E) 0 T ↦
+        (p : ParabolicSpaceTime E).time ^ (((1 + α) / 2 : ℝ≥0) : ℝ)) =
+      ENNReal.ofReal √T := by
+  set u := fun p : slab (E := E) 0 T ↦ (p : ParabolicSpaceTime E).time ^ (((1 + α) / 2 : ℝ≥0) : ℝ)
+  have hα' : (α : ℝ) ≤ 1 := hα
+  have hγ : (((1 + α) / 2 : ℝ≥0) : ℝ) = 1 / 2 + ((α / 2 : ℝ≥0) : ℝ) := by
+    push_cast
+    ring
+  -- The increments `|t ^ ((1 + α) / 2) - s ^ ((1 + α) / 2)|` are at most
+  -- `|t - s| ^ ((1 + α) / 2) = |t - s| ^ (1 / 2) |t - s| ^ (α / 2) ≤ √T |t - s| ^ (α / 2)`, with
+  -- equality at `t = T`, `s = 0`. The factor `|t - s| ^ (α / 2)` is the `edist` of the times
+  -- raised to `α / 2`.
+  have hedist : ∀ t s : Icc (0 : ℝ) T,
+      edist t s ^ ((α / 2 : ℝ≥0) : ℝ) = ENNReal.ofReal (|(t : ℝ) - s| ^ ((α / 2 : ℝ≥0) : ℝ)) :=
+    fun t s ↦ by
+      rw [edist_dist, Subtype.dist_eq, Real.dist_eq,
+        ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (α / 2).coe_nonneg]
+  refine le_antisymm (timeEHolderNorm_le_iff.2 fun x t s ↦ ?_) ?_
+  · -- The upper bound: `|t - s| ^ (1 / 2) ≤ √T` on `[0, T]`.
+    rw [hedist, ← ENNReal.ofReal_mul (Real.sqrt_nonneg T), edist_dist, Real.dist_eq]
+    simp only [u, time_slabMk]
+    refine ENNReal.ofReal_le_ofReal ((Real.abs_rpow_sub_rpow_le t.property.1 s.property.1
+      (by positivity) (by push_cast; linarith)).trans ?_)
+    have hts : |(t : ℝ) - s| ≤ T := by
+      rw [abs_sub_le_iff]
+      constructor <;> linarith [t.property.1, t.property.2, s.property.1, s.property.2]
+    rw [hγ, Real.rpow_add' (abs_nonneg _) (by positivity), ← Real.sqrt_eq_rpow]
+    gcongr
+  · -- The lower bound, from the increment between `s = 0` and `t = T`.
+    rcases le_or_gt T 0 with hT | hT
+    · simp [Real.sqrt_eq_zero'.2 hT]
+    have h := timeEHolderNorm_le_iff.1 (le_refl (timeEHolderNorm (α / 2) u)) 0
+      ⟨T, hT.le, le_rfl⟩ ⟨0, le_rfl, hT.le⟩
+    have hTγ : T ^ (((1 + α) / 2 : ℝ≥0) : ℝ) = √T * T ^ ((α / 2 : ℝ≥0) : ℝ) := by
+      rw [hγ, Real.rpow_add hT, ← Real.sqrt_eq_rpow]
+    rw [hedist, edist_dist, Real.dist_eq] at h
+    simp only [u, time_slabMk, sub_zero, abs_of_pos hT] at h
+    rw [Real.zero_rpow (by positivity), sub_zero, abs_of_pos (by positivity), hTγ,
+      ENNReal.ofReal_mul (Real.sqrt_nonneg T)] at h
+    exact (ENNReal.mul_le_mul_iff_left (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hT _)).ne'
+      ENNReal.ofReal_ne_top).1 h
 
 end TauCeti

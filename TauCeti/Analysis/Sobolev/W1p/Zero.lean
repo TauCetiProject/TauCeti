@@ -45,9 +45,13 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
   `C_c^∞(Ω) → W^{1,p}(Ω)`, and its injectivity.
 * `TauCeti.W1p.norm_sq_ofTestFunctionₗ_top_le`: on the whole space, the squared `W^{1,2}` norm of
   a finite family of test functions is at most the integral of their squared values and gradients.
+* `TauCeti.W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_norm_le`:
+  rescaling a bounded sequence of test functions, separated in `L^q(Ω)`, into the unit ball of
+  `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
-* `TauCeti.W1p0.valueL`: the canonical continuous value map into `Lᵖ(Ω)`.
+* `TauCeti.W1p0.valueL` and `TauCeti.W1p0.valueL_injective`: the canonical continuous value map
+  into `Lᵖ(Ω)`, and its injectivity.
 * `TauCeti.W1p0.aestronglyMeasurable_value` and `TauCeti.W1p0.aestronglyMeasurable_gradient`: the
   values and the gradients of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)`
   are almost everywhere strongly measurable families in `Lᵖ(Ω)`.
@@ -57,6 +61,9 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule_subset_of_isClosed`: a closed set containing every test-function jet
   contains `W^{1,p}_0(Ω)`, which is how a property is extended from test functions to the whole
   space.
+* `TauCeti.W1p.w1p0Submodule_le_ker_of_ae_mem_frontier`: a bounded operator into `L^q` of a
+  measure carried by `frontier Ω` that sends every function continuous up to the boundary to its
+  restriction vanishes on `W^{1,p}_0(Ω)`; this is how every trace operator kills `W^{1,p}_0(Ω)`.
 * `TauCeti.mem_w1p0Submodule_iff_exists_seq_tendsto`: the elements of `W^{1,p}_0(Ω)` are exactly
   the graph-norm limits of sequences of test-function jets.
 * `TauCeti.W1p.ofExponentLE_mem_w1p0Submodule` and `TauCeti.W1p0.ofExponentLEL`: on a set of
@@ -105,10 +112,10 @@ def W1p.ofTestFunctionₗ (mu : Measure E) [mu.IsAddHaarMeasure] (Omega : Opens 
     (hasWeakFDerivOn_testFunctionLp phi)
   map_add' phi psi := by
     apply W1p.ext <;>
-      simp only [← W1p.valueL_apply, ← W1p.gradientL_apply, map_add] <;> simp
+      simp only [map_add] <;> simp
   map_smul' c phi := by
     apply W1p.ext <;>
-      simp only [← W1p.valueL_apply, ← W1p.gradientL_apply, map_smul] <;> simp
+      simp only [map_smul] <;> simp
 
 @[simp]
 theorem W1p.value_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
@@ -126,6 +133,16 @@ theorem W1p.value_ofTestFunctionₗ_ae (phi : 𝓓(Omega, ℝ)) :
 theorem W1p.gradient_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
     W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) = gradientTestFunctionLp p phi :=
   W1p.gradient_mk _ _ _
+
+open scoped Gradient in
+/-- Pairing a field with the gradient of an embedded test function over `Ω` is pairing it with the
+classical gradient of the test function. -/
+theorem W1p.setIntegral_inner_gradient_ofTestFunctionₗ (g : E → E) (phi : 𝓓(Omega, ℝ)) :
+    ∫ x in Omega, ⟪g x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi) x⟫_ℝ ∂mu =
+      ∫ x in Omega, ⟪g x, ∇ (phi : E → ℝ) x⟫_ℝ ∂mu := by
+  refine integral_congr_ae ?_
+  filter_upwards [gradientTestFunctionLp_apply_ae (mu := mu) p phi] with x hx
+  rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-- On the whole space, the value of an embedded test function agrees `μ`-almost everywhere with
 the test function itself. -/
@@ -196,6 +213,31 @@ theorem W1p.ofTestFunctionₗ_injective :
   apply testFunctionLp_injective (nu := mu) (U := Omega) p
   simpa using congrArg W1p.value h
 
+/-- **Normalising a separated sequence into the unit ball.** If test functions `v k` have
+`W^{1,p}` norm at most `C` and are pairwise at least `δ > 0` apart in `L^q(Ω)`, then rescaling
+them by `(C + 1)⁻¹` gives test functions in the closed unit ball of `W^{1,p}(Ω)` that are pairwise
+a fixed positive distance apart in `L^q(Ω)`. This is the form in which a separated sequence
+contradicts the compactness of a map `W^{1,p}(Ω) → L^q(Ω)`. -/
+theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_norm_le
+    {q : ENNReal} {v : ℕ → 𝓓(Omega, ℝ)} {C δ : ℝ}
+    (hv : ∀ k, ‖W1p.ofTestFunctionₗ mu Omega p (v k)‖ ≤ C) (hδ : 0 < δ)
+    (hsep : ∀ i j, i ≠ j →
+      δ ≤ ‖testFunctionLp (mu := mu) q (v i) - testFunctionLp (mu := mu) q (v j)‖) :
+    ∃ (u : ℕ → 𝓓(Omega, ℝ)) (δ' : ℝ), 0 < δ' ∧
+      (∀ j, ‖W1p.ofTestFunctionₗ mu Omega p (u j)‖ ≤ 1) ∧
+      ∀ i j, i ≠ j →
+        δ' ≤ ‖testFunctionLp (mu := mu) q (u i) - testFunctionLp (mu := mu) q (u j)‖ := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hv 0)
+  have hκ : 0 < (C + 1)⁻¹ := by positivity
+  refine ⟨fun k => (C + 1)⁻¹ • v k, (C + 1)⁻¹ * δ, mul_pos hκ hδ, fun j => ?_, fun i j hij => ?_⟩
+  · rw [map_smul, norm_smul, Real.norm_of_nonneg hκ.le, inv_mul_le_iff₀ (by positivity)]
+    linarith [hv j]
+  · -- The `L^q` norm is homogeneous for every `q`, without `1 ≤ q`.
+    rw [testFunctionLp_smul, testFunctionLp_smul, ← smul_sub, Lp.norm_def,
+      eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
+      Real.norm_of_nonneg hκ.le, ← Lp.norm_def]
+    exact mul_le_mul_of_nonneg_left (hsep i j hij) hκ.le
+
 /-! ### The space `W^{1,p}_0(Ω)` -/
 
 /-- **The closed subspace `W^{1,p}_0(Ω)` of `W^{1,p}(Ω)`**: the closure of the test functions
@@ -223,6 +265,48 @@ theorem w1p0Submodule_subset_of_isClosed {s : Set (W1p mu Omega p)} (hs : IsClos
     (w1p0Submodule mu Omega p : Set (W1p mu Omega p)) ⊆ s := by
   rw [coe_w1p0Submodule]
   exact closure_minimal (by rintro _ ⟨phi, rfl⟩; exact h phi) hs
+
+section Frontier
+
+variable {q : ENNReal} [Fact (1 ≤ q)] {sigma : Measure E}
+
+omit [FiniteDimensional ℝ E] in
+/-- **A function continuous up to the boundary and vanishing on it has zero trace.** Let
+`T : W^{1,p}(Ω) → L^q(σ)`, for a measure `σ` carried by `frontier Ω`, send every function
+continuous up to the boundary to its restriction. If `u ∈ W^{1,p}(Ω)` agrees almost everywhere on
+`Ω` with a function `f` continuous on `closure Ω` that vanishes on `frontier Ω`, then `T u = 0`. -/
+theorem W1p.apply_eq_zero_of_ae_mem_frontier (hsigma : ∀ᵐ x ∂sigma, x ∈ frontier (Omega : Set E))
+    {T : W1p mu Omega p →L[ℝ] Lp ℝ q sigma}
+    (hT : ∀ (u : W1p mu Omega p) (f : E → ℝ), ContinuousOn f (closure (Omega : Set E)) →
+      W1p.value u =ᵐ[mu.restrict (Omega : Set E)] f → T u =ᵐ[sigma] f)
+    {u : W1p mu Omega p} {f : E → ℝ} (hf : ContinuousOn f (closure (Omega : Set E)))
+    (hu : W1p.value u =ᵐ[mu.restrict (Omega : Set E)] f)
+    (hf0 : ∀ x ∈ frontier (Omega : Set E), f x = 0) :
+    T u = 0 := by
+  refine Lp.ext ((hT u f hf hu).trans ?_)
+  filter_upwards [hsigma, (Lp.coeFn_zero ℝ q sigma).symm] with x hxF hx0
+  rw [← hx0]
+  exact hf0 x hxF
+
+/-- **Functions in `W^{1,p}_0(Ω)` have zero trace.** A bounded linear operator
+`T : W^{1,p}(Ω) → L^q(σ)`, for a measure `σ` carried by `frontier Ω`, that sends every function
+continuous up to the boundary to its restriction vanishes on the closure `W^{1,p}_0(Ω)` of the
+test functions. -/
+theorem W1p.w1p0Submodule_le_ker_of_ae_mem_frontier
+    (hsigma : ∀ᵐ x ∂sigma, x ∈ frontier (Omega : Set E)) {T : W1p mu Omega p →L[ℝ] Lp ℝ q sigma}
+    (hT : ∀ (u : W1p mu Omega p) (f : E → ℝ), ContinuousOn f (closure (Omega : Set E)) →
+      W1p.value u =ᵐ[mu.restrict (Omega : Set E)] f → T u =ᵐ[sigma] f) :
+    (w1p0Submodule mu Omega p : Submodule ℝ (W1p mu Omega p)) ≤ LinearMap.ker T.toLinearMap := by
+  -- The kernel is closed, so it suffices to treat test functions supported in `Ω`.
+  intro u hu
+  refine w1p0Submodule_subset_of_isClosed T.isClosed_ker (fun phi ↦ ?_) hu
+  rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+  -- A test function supported in the open set `Ω` vanishes on its frontier.
+  exact W1p.apply_eq_zero_of_ae_mem_frontier hsigma hT phi.continuous.continuousOn
+    (W1p.value_ofTestFunctionₗ_ae phi) fun x hxF ↦ image_eq_zero_of_notMem_tsupport fun hxs ↦
+      (Omega.isOpen.frontier_eq ▸ hxF).2 (phi.tsupport_subset hxs)
+
+end Frontier
 
 open Filter Topology in
 /-- **Sequential characterization of `W^{1,p}_0(Ω)`**: an element of `W^{1,p}(Ω)` lies in
@@ -258,12 +342,24 @@ instance W1p0.instNonempty : Nonempty (w1p0Submodule mu Omega p) := ⟨0⟩
 /-- **The canonical value map of `W^{1,p}_0(Ω)`**, the value component of the Sobolev jet read
 off a zero-boundary function, as a continuous linear map into `Lᵖ(Ω)`. -/
 def W1p0.valueL : W1p0 mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
-  W1p.valueL.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL
+  W1p.value.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL
 
 @[simp]
 theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
     W1p0.valueL u = W1p.value (u : W1p mu Omega p) :=
   by simp [W1p0.valueL]
+
+/-- The value map of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)` restricted to the subspace. -/
+theorem W1p0.valueL_eq_comp :
+    W1p0.valueL (mu := mu) (Omega := Omega) (p := p) =
+      W1p.value.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL := by
+  ext1 u
+  simp
+
+/-- The value map of `W^{1,p}_0(Ω)` is injective: an element is determined by its value. -/
+theorem W1p0.valueL_injective :
+    Function.Injective (W1p0.valueL (mu := mu) (Omega := Omega) (p := p)) :=
+  fun _ _ h ↦ Subtype.ext (W1p.ext_value (by simpa only [W1p0.valueL_apply] using h))
 
 /-- The values of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)` form an almost
 everywhere strongly measurable family in `Lᵖ(Ω)`. -/
@@ -277,8 +373,8 @@ almost everywhere strongly measurable family in `Lᵖ(Ω)`. -/
 theorem W1p0.aestronglyMeasurable_gradient {α : Type*} [MeasurableSpace α] {ν : Measure α}
     {u : α → W1p0 mu Omega p} (hu : AEStronglyMeasurable u ν) :
     AEStronglyMeasurable (fun t => W1p.gradient (u t : W1p mu Omega p)) ν := by
-  simpa only [Function.comp_apply, W1p.gradientL_apply] using
-    (W1p.gradientL.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
+  simpa only [Function.comp_apply] using
+    (W1p.gradient.continuous.comp continuous_subtypeVal).comp_aestronglyMeasurable hu
 
 /-- The value map `W^{1,2}_0(Ω) → L²(Ω)` has dense range.  Indeed, its range contains
 all test functions, and an `L²` function orthogonal to every test function vanishes almost

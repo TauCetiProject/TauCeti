@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.RingTheory.DominantDimension.Basic
 import TauCeti.Algebra.DualNumber.Trace
-import TauCeti.Examples.RepresentationTheory.ArtinAlgebra.UpperTriangularNakayama
+import TauCeti.Examples.RepresentationTheory.ArtinAlgebra.UpperTriangular.Nakayama
 import TauCeti.RingTheory.Morita.Tachikawa.Basic
 
 /-!

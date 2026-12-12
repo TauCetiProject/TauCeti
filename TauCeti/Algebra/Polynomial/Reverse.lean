@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Polynomial.Taylor
+public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Taylor
 
@@ -38,7 +39,9 @@ No splitting hypothesis is needed.
 
 Evaluating the reversal of `p` at `0` gives the leading coefficient of `p`, which is nonzero
 when `p` is, and at a nonzero point `w` of a field it gives `w ^ d p(w⁻¹)`, where `d` is the
-degree of `p`: the reversal is `p` read in the reciprocal coordinate.
+degree of `p`: the reversal is `p` read in the reciprocal coordinate. Conversely, if
+`q.eval c = c ^ d * p.eval c⁻¹` for infinitely many nonzero `c`, then `p` has degree at most `d`
+(`Polynomial.natDegree_le_of_eval_eq_pow_mul_eval_inv`).
 
 The file also records how reversal interacts with products of monic polynomials and with the
 binomials `X ^ n - C a`, which together compute the reverse of a characteristic polynomial that
@@ -82,6 +85,12 @@ with degree at most `d` and degree-`d` coefficient `P.eval 0`
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
+
+Raising the degree bound of a reflection by `m` multiplies it by `X ^ m`
+(`Polynomial.reflect_add_eq_mul_X_pow`). For an `R`-linear functional `φ` on an `R`-algebra and
+an element `x`, applying `φ` to the evaluation at `x` of the reflection of `p` at a bound `N` on its
+degree gives the coefficient of `t ^ N` in the product of `p(t)` with the generating series
+`∑ φ(xⁿ) tⁿ` (`Polynomial.linearMap_aeval_reflect`).
 -/
 
 public section
@@ -203,6 +212,11 @@ theorem reflect_prod [CommSemiring R] {ι : Type*} (s : Finset ι) (f : ι → R
       reflect_mul _ _ (h a (Finset.mem_insert_self a s)) hs,
       ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)]
 
+/-- Raising the degree bound of a reflection by `m` multiplies the reflection by `X ^ m`. -/
+theorem reflect_add_eq_mul_X_pow [Semiring R] {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N)
+    (m : ℕ) : p.reflect (N + m) = p.reflect N * X ^ m := by
+  simpa [reflect_one] using reflect_mul p 1 hp (natDegree_one.trans_le (Nat.zero_le m))
+
 /-- Reflection at a bound on the degree stays within that bound. -/
 theorem natDegree_reflect_le_of_natDegree_le [Semiring R] {p : R[X]} {N : ℕ}
     (hN : p.natDegree ≤ N) : (p.reflect N).natDegree ≤ N :=
@@ -212,6 +226,24 @@ theorem natDegree_reflect_le_of_natDegree_le [Semiring R] {p : R[X]} {N : ℕ}
 theorem natDegree_map_reflect_le_of_natDegree_le [Semiring R] [Semiring S] (f : R →+* S)
     {p : R[X]} {N : ℕ} (hN : p.natDegree ≤ N) : ((p.reflect N).map f).natDegree ≤ N :=
   natDegree_map_le.trans (natDegree_reflect_le_of_natDegree_le hN)
+
+/-- For an `R`-linear functional `φ` on an `R`-algebra, an element `x`, and a polynomial `p` of
+degree at most `N`, applying `φ` to the evaluation at `x` of the reflection `reflect N p`, which has
+the coefficients of `p` in reverse order, gives the coefficient of `t ^ N` in the product of `p(t)`
+with the generating series `∑ φ(xⁿ) tⁿ`. -/
+theorem linearMap_aeval_reflect [CommSemiring R] {A : Type*} [Semiring A] [Algebra R A]
+    (φ : A →ₗ[R] R) (x : A) {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) :
+    φ (aeval x (p.reflect N)) =
+      PowerSeries.coeff N ((p : PowerSeries R) * PowerSeries.mk fun n ↦ φ (x ^ n)) := by
+  rw [aeval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_reflect_le_of_natDegree_le hp)),
+    map_sum, PowerSeries.coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j ↦ PowerSeries.coeff i (p : PowerSeries R) *
+        PowerSeries.coeff j (PowerSeries.mk fun n ↦ φ (x ^ n))),
+    ← Finset.sum_range_reflect _ (N + 1)]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi : i ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  simp [coeff_reflect, Nat.sub_sub_self hi]
 
 /-- The coefficient of the reflection at the bound itself is the constant coefficient. -/
 theorem coeff_reflect_self [Semiring R] (p : R[X]) (N : ℕ) :
@@ -494,6 +526,24 @@ theorem eval_reverse_of_ne_zero [Field R] (p : R[X]) {w : R} (hw : w ≠ 0) :
   have h := eval₂_reverse_mul_pow (RingHom.id R) w⁻¹ p
   rw [invOf_eq_inv, inv_inv, eval₂_id, eval₂_id, inv_pow] at h
   rw [← h, mul_comm, inv_mul_cancel_right₀ (pow_ne_zero _ hw)]
+
+/-- If `q.eval c = c ^ d * p.eval c⁻¹` for every nonzero `c` in an infinite set `S`, then `p` has
+degree at most `d`. Otherwise the reverse of `p` would be `X ^ (p.natDegree - d) * q`, which
+vanishes at `0`, while its value there is the leading coefficient of `p`. -/
+theorem natDegree_le_of_eval_eq_pow_mul_eval_inv [Field R] {p q : R[X]} {d : ℕ} {S : Set R}
+    (hS : S.Infinite) (h : ∀ c ∈ S, c ≠ 0 → q.eval c = c ^ d * p.eval c⁻¹) :
+    p.natDegree ≤ d := by
+  by_contra! hlt
+  have hp : p ≠ 0 := by rintro rfl; simp at hlt
+  have hpow : ∀ c : R, c ^ (p.natDegree - d) * c ^ d = c ^ p.natDegree := fun c => by
+    rw [← pow_add, Nat.sub_add_cancel hlt.le]
+  have hrev : p.reverse = X ^ (p.natDegree - d) * q :=
+    eq_of_infinite_eval_eq _ _ <| (hS.sdiff (Set.finite_singleton 0)).mono fun c hc => by
+      obtain ⟨hc, hc0 : c ≠ 0⟩ := hc
+      simp only [Set.mem_ofPred_eq, eval_reverse_of_ne_zero p hc0, eval_mul, eval_pow, eval_X,
+        h c hc hc0, ← mul_assoc, hpow]
+  apply eval_zero_reverse_ne_zero hp
+  simp [hrev, zero_pow (Nat.sub_ne_zero_of_lt hlt)]
 
 /-- Reflected at a bound `N` on the degree of `p`, the difference `p(X) - p(X - a)` has
 coefficient `natDegree p * a * leadingCoeff p` in degree `N - natDegree p + 1`. -/

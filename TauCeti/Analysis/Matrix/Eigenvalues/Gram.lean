@@ -48,4 +48,15 @@ theorem eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues
     LinearMap.singularValues_adjoint] using
     eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues Aᴴ i
 
+/-- **Gram eigenvalues.** The squared singular values of `A` are the decreasing eigenvalues of
+`Aᴴ A` (all `card n` of them) and of `A Aᴴ` (all `card m` of them); the eigenvalues past the
+number of nonzero singular values are `0`. -/
+theorem sq_singularValues_eq_eigenvalues₀ (A : Matrix m n 𝕜) :
+    (∀ i : Fin (Fintype.card n), (toEuclideanLin A).singularValues i ^ 2 =
+      (isHermitian_conjTranspose_mul_self A).eigenvalues₀ i) ∧
+    ∀ i : Fin (Fintype.card m), (toEuclideanLin A).singularValues i ^ 2 =
+      (isHermitian_mul_conjTranspose_self A).eigenvalues₀ i :=
+  ⟨fun i ↦ (eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues A i).symm,
+    fun i ↦ (eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues A i).symm⟩
+
 end Matrix

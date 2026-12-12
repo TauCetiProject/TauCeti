@@ -210,8 +210,8 @@ theorem leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
       (ContinuousLinearMap.isSymm_toBilinForm_iff.2 (hcomm x)).isRefl |>.2 hsep
   refine leviCivitaConnection_model_space_eq_fderiv_add hg hV u _ fun w ↦ ?_
   rw [apply_christoffelSecondKind hnd, christoffelFirstKind_apply,
-    TauCeti.fderiv_apply_apply_comm (Filter.Eventually.of_forall (hcomm ·))
-      (tangentSpaceCastModel 𝓘(ℝ, F) x (V x)) w]
+    TauCeti.fderiv_apply_apply_comm (Filter.Eventually.of_forall fun y ↦ hcomm y w _)
+      (tangentSpaceCastModel 𝓘(ℝ, F) x (V x))]
   ring
 
 /-- For the standard Riemannian metric on a finite-dimensional real inner-product space, the

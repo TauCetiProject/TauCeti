@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.ProperSpace
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Integral.SchurTest
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -27,11 +28,18 @@ any filter with a countable basis; the quantitative estimates need no topology o
 A kernel `G x y` on a bounded set `s` that is dominated by a translation kernel, `|G x y| ≤
 |K (x - y)| + C` with `K` only locally integrable, still integrates against integrable weights:
 `(x, y) ↦ G x y * g y` is integrable on `s × s`
-(`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`). Green kernels of bounded
-domains are dominated in this way by the fundamental solution, which is locally integrable but not
-integrable. For a symmetric kernel `G`, Fubini's theorem moves `G` from a bounded weight `ψ`
-supported in `s` onto `f`: `∫_s f(x) ∫ G(x, y) ψ(y) dy dx = ∫_s ψ(y) ∫_s G(y, x) f(x) dx dy`
+(`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`), and the integral operator
+`g ↦ ∫_s G(·, y) g(y) dy` is bounded on `L¹(s)`
+(`MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`). Green kernels
+of bounded domains are dominated in this way by the fundamental solution, which is locally
+integrable but not integrable. For a symmetric kernel `G`, Fubini's theorem moves `G` from a
+bounded weight `ψ` supported in `s` onto `f`:
+`∫_s f(x) ∫ G(x, y) ψ(y) dy dx = ∫_s ψ(y) ∫_s G(y, x) f(x) dx dy`
 (`MeasureTheory.Integrable.setIntegral_mul_integral_mul_comm`).
+
+A kernel `k` continuous off the origin, against an integrable weight and a measure carried by a
+compact set `K`, gives an integrable integrand `y ↦ k (x - y) g(y)` at every point `x` off `K`
+(`MeasureTheory.Integrable.integrable_comp_sub_mul_of_continuousAt`).
 -/
 
 public section
@@ -324,6 +332,40 @@ theorem integrable_uncurry_mul_of_abs_le {K : E → ℝ} (hK : LocallyIntegrable
         rw [lintegral_const_mul' _ _ hM.ne]
         exact ENNReal.mul_lt_top hM hg.2
 
+/-- **Integral operators with a locally integrable singularity are bounded on `L¹`.** Let `s` be a
+bounded measurable set and let the kernel `G` satisfy `|G x y| ≤ |K (x - y)| + C` at distinct
+points `x, y` of `s`, where `K` is locally integrable. Then there is a finite `M` with
+`‖x ↦ ∫_s G x y g y dy‖_{L¹(s)} ≤ M ‖g‖_{L¹(s)}` for every `g` that is a.e.-strongly measurable on
+`s`. -/
+theorem exists_eLpNorm_setIntegral_mul_le_of_abs_le {K : E → ℝ} (hK : LocallyIntegrable K μ)
+    {s : Set E} (hs : MeasurableSet s) (hsb : Bornology.IsBounded s) {C : ℝ} {G : E → E → ℝ}
+    (hGm : AEStronglyMeasurable (Function.uncurry G) ((μ.restrict s).prod (μ.restrict s)))
+    (hG : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → |G x y| ≤ |K (x - y)| + C) :
+    ∃ M : ENNReal, M ≠ ⊤ ∧ ∀ g : E → ℝ, AEStronglyMeasurable g (μ.restrict s) →
+      eLpNorm (fun x ↦ ∫ y in s, G x y * g y ∂μ) 1 (μ.restrict s) ≤
+        M * eLpNorm g 1 (μ.restrict s) := by
+  obtain ⟨R, hR⟩ := hsb.subset_closedBall 0
+  set B := (∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ) + ‖C‖ₑ * μ s
+  refine ⟨B, (ENNReal.add_lt_top.2 ⟨(hK.integrableOn_isCompact (isCompact_closedBall _ _)).2,
+      ENNReal.mul_lt_top eNorm_lt_top hsb.measure_lt_top⟩).ne, fun g hg ↦ ?_⟩
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hsb.measure_lt_top.ne
+  have hint : AEStronglyMeasurable (fun x ↦ ∫ y in s, G x y * g y ∂μ) (μ.restrict s) :=
+    (hGm.mul hg.comp_snd).integral_prod_right'
+  have hB : ∀ᵐ y ∂μ.restrict s, ∫⁻ x in s, ‖G x y‖ₑ ∂μ ≤ B := by
+    filter_upwards [ae_restrict_mem hs] with y hy
+    exact setLIntegral_enorm_le_of_abs_le hs hR hG hy
+  calc eLpNorm (fun x ↦ ∫ y in s, G x y * g y ∂μ) 1 (μ.restrict s)
+      ≤ eLpNorm (fun x ↦ ∫⁻ y in s, ‖G x y‖ₑ * ‖g y‖ₑ ∂μ) 1 (μ.restrict s) :=
+        eLpNorm_mono_eNorm hint fun x ↦ by
+          rw [eNorm_eq_self]
+          simpa only [eNorm_mul] using eNorm_integral_le_lintegral_eNorm (fun y ↦ G x y * g y)
+    _ ≤ ⊤ ^ (1 - (1 : ENNReal).toReal⁻¹) * B ^ (1 : ENNReal).toReal⁻¹ *
+          eLpNorm (fun y ↦ ‖g y‖ₑ) 1 (μ.restrict s) :=
+        TauCeti.eLpNorm_lintegral_mul_le (k := fun x y ↦ ‖G x y‖ₑ) hGm.eNorm
+          hg.aemeasurable.eNorm le_rfl (ae_of_all _ fun _ ↦ le_top) hB
+    _ = B * eLpNorm g 1 (μ.restrict s) := by
+        simp [eLpNorm_eNorm _ hg]
+
 end LocallyIntegrable
 
 /-! ### Symmetric kernels -/
@@ -360,6 +402,25 @@ theorem setIntegral_mul_integral_mul_comm {s : Set α} {G : α → α → ℝ} {
         refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
         simp only [hG x y]
         ring
+
+end Integrable
+
+/-! ### Kernels continuous off the origin -/
+
+namespace Integrable
+
+/-- A kernel `k (x - y)` with `k` continuous off the origin, against an integrable weight `g` and a
+measure `σ` carried by a compact set `K`, is integrable at every point `x` off `K`: there
+`k (x - ·)` is continuous on `K`. -/
+theorem integrable_comp_sub_mul_of_continuousAt {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] {σ : Measure E} {K : Set E} {k g : E → ℝ}
+    (hg : Integrable g σ) (hk : ∀ z ≠ 0, ContinuousAt k z) (hK : IsCompact K) (hσ : σ Kᶜ = 0)
+    {x : E} (hx : x ∈ Kᶜ) : Integrable (fun y ↦ k (x - y) * g y) σ := by
+  have hcont : ContinuousOn (fun y ↦ k (x - y)) K := fun y hy ↦
+    ((hk _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)).comp
+      (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
+  have h := IntegrableOn.continuousOn_mul hcont hg.integrableOn hK
+  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
 
 end Integrable
 

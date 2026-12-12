@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
 # `Lʳ` seminorms of the pieces of a function
@@ -28,10 +29,26 @@ A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a 
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
 seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). A function
 vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
-(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`).
+(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). If `w` vanishes off a measurable set
+`C` and is `ε`-close to `g` on `C`, then `‖w - g‖_p ≤ ε μ(C)^{1/p} + ‖1_{Cᶜ} g‖_p`
+(`TauCeti.eLpNorm_sub_le_of_forall_mem`): the error splits into a uniform error on `C` and the
+part of `g` that `w` does not see. In the other direction, a function with `K ≤ ‖f‖` almost
+everywhere on a measurable set `s` of positive measure has `K μ(s)^{1/p} ≤ ‖f‖_p`, also for
+`p = ∞` (`TauCeti.mul_rpow_le_eLpNorm_of_ae_le`).
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
+
+If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
+`Lᵖ` seminorm off some `m`-measurable set of finite measure
+(`MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim`). This is the
+`m`-measurable form of Mathlib's `MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`. One
+such set serves finitely many functions at once
+(`MeasureTheory.exists_forall_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim`).
+
+For `1 ≤ p`, a product `v • a` approximated by `1_s ψ • b` has error at most the part of `v • a`
+on `sᶜ`, the multiplier error `ψ • a - v • a`, and `‖1_s ψ‖_∞` times the error `a - b` on `s`
+(`TauCeti.eLpNorm_smul_sub_indicator_smul_le`).
 -/
 
 public section
@@ -114,6 +131,45 @@ theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α ε : Type*} [Measurabl
     (h : ∀ x ∉ s, f x = 0) (p : ℝ≥0∞) : eLpNorm f p μ = eLpNorm (s.indicator f) p μ := by
   rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
 
+/-- **A lower bound on a set bounds the `Lᵖ` seminorm from below.** If `K ≤ ‖f x‖ₑ` for almost
+every `x` in a measurable set `s` with `μ s ≠ 0`, then `K μ(s)^{1/p} ≤ ‖f‖_p` for every `p ≠ 0`,
+including `p = ∞`, where the factor `μ(s)^{1/p}` is `1`. -/
+theorem mul_rpow_le_eLpNorm_of_ae_le {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
+    [ENorm ε] {μ : Measure α} {p : ℝ≥0∞} (hp : p ≠ 0) {s : Set α} (hs : MeasurableSet s)
+    (hμs : μ s ≠ 0) {K : ℝ≥0∞} {f : α → ε} (hf : ∀ᵐ x ∂μ, x ∈ s → K ≤ ‖f x‖ₑ) :
+    K * μ s ^ (1 / p.toReal) ≤ eLpNorm f p μ := by
+  calc K * μ s ^ (1 / p.toReal) = eLpNorm (s.indicator fun _ ↦ K) p μ := by
+        rw [eLpNorm_indicator_const' hs.nullMeasurableSet hμs hp, eNorm_eq_self]
+    _ ≤ eLpNorm f p μ := by
+        refine eLpNorm_mono_eNorm_ae (aestronglyMeasurable_const.indicator hs) ?_
+        filter_upwards [hf] with x hx
+        by_cases hxs : x ∈ s
+        · simpa [Set.indicator_of_mem hxs] using hx hxs
+        · simp [Set.indicator_of_notMem hxs]
+
+/-- If `w` vanishes outside a measurable set `C` and is `ε`-close to `g` on `C`, then the `Lᵖ`
+error `‖w - g‖_p` is at most the norm `ε μ(C)^{1/p}` of the uniform error on `C` plus the `Lᵖ`
+seminorm of `g` outside `C`. -/
+theorem eLpNorm_sub_le_of_forall_mem {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E]
+    {μ : Measure α} {p : ℝ≥0∞} {w g : α → E} {C : Set α} (hC : MeasurableSet C)
+    (hw : AEStronglyMeasurable w μ) (hg : AEStronglyMeasurable g μ) (hp : 1 ≤ p) {ε : NNReal}
+    (hclose : ∀ x ∈ C, ‖w x - g x‖ ≤ ε) (hoff : ∀ x ∉ C, w x = 0) :
+    eLpNorm (w - g) p μ ≤ ε * μ C ^ (1 / p.toReal) + eLpNorm (Cᶜ.indicator g) p μ := by
+  have hdec : w - g = C.indicator (w - g) - Cᶜ.indicator g := by
+    ext x
+    by_cases hx : x ∈ C
+    · simp [hx]
+    · simp [hx, hoff x hx]
+  have hunif :
+      eLpNorm (C.indicator (w - g)) p μ ≤ eLpNorm (C.indicator fun _ ↦ (ε : ℝ)) p μ := by
+    refine eLpNorm_mono_eNorm ((hw.sub hg).indicator hC) fun x ↦ ?_
+    by_cases hx : x ∈ C
+    · simpa [hx, ← NNReal.coe_le_coe] using hclose x hx
+    · simp [hx]
+  rw [hdec]
+  refine (eLpNorm_sub_le hp).trans (add_le_add_left (hunif.trans ?_) _)
+  simpa using eLpNorm_indicator_const_le (ε : ℝ) p hC.nullMeasurableSet
+
 /-- **Exhaustion.** If the restrictions of `f` to measurable sets `A k` have `Lᵖ` seminorm at
 most `M`, and almost every point where `f` does not vanish lies in `A k` for all large `k`, then
 `‖f‖_p ≤ M`. -/
@@ -133,3 +189,66 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
     rw [Set.indicator_of_mem hk]
 
 end TauCeti
+
+/-- If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
+`Lᵖ` seminorm off some `m`-measurable set of finite measure.
+
+This is the `m`-measurable form of Mathlib's
+`MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`, and its proof is adapted from that one. -/
+theorem MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim {α E : Type*}
+    {m m0 : MeasurableSpace α} [TopologicalSpace E] [ESeminormedAddMonoid E] {μ : Measure α}
+    (hm : m ≤ m0) [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp_top : p ≠ ∞) {f : α → E}
+    (hf : MemLp f p μ)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ s, MeasurableSet[m] s ∧ μ s < ∞ ∧ eLpNorm (sᶜ.indicator f) p μ < ε := by
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · exact ⟨∅, @MeasurableSet.empty _ m, by simp,
+      by simpa [hf.aestronglyMeasurable] using pos_iff_ne_zero.2 hε⟩
+  obtain ⟨s, hsm, hs, hsε⟩ := exists_setLIntegral_compl_lt_of_sigmaFinite_trim hm
+    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀ hp_top hf.aestronglyMeasurable).1 hf).ne
+    (ε := ε ^ p.toReal) (by simp [hε])
+  refine ⟨s, hsm, hs, ?_⟩
+  rwa [eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hsm).compl.nullMeasurableSet,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hf.aestronglyMeasurable.restrict, one_div,
+    ENNReal.rpow_inv_lt_iff (ENNReal.toReal_pos hp₀ hp_top)]
+
+/-- If `μ` is σ-finite on a sub-σ-algebra `m`, finitely many functions in `Lᵖ`, `p < ∞`, have
+arbitrarily small `Lᵖ` seminorms off one common `m`-measurable set of finite measure. -/
+theorem MeasureTheory.exists_forall_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim
+    {α ι E : Type*} {m m0 : MeasurableSpace α} [TopologicalSpace E] [ESeminormedAddMonoid E]
+    {μ : Measure α}
+    (hm : m ≤ m0) [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp_top : p ≠ ∞) (I : Finset ι)
+    {f : ι → α → E} (hf : ∀ i ∈ I, MemLp (f i) p μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ s, MeasurableSet[m] s ∧ μ s < ∞ ∧ ∀ i ∈ I, eLpNorm (sᶜ.indicator (f i)) p μ < ε := by
+  choose! t ht hμt htε using fun i hi ↦
+    (hf i hi).exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim hm hp_top hε
+  have hS : MeasurableSet[m] (⋃ i ∈ I, t i) := Finset.measurableSet_biUnion I ht
+  refine ⟨⋃ i ∈ I, t i, hS, (measure_biUnion_finset_le I t).trans_lt (ENNReal.sum_lt_top.2 hμt),
+    fun i hi ↦ ?_⟩
+  -- The part of `f i` on the complement of the union is a piece of its part on `(t i)ᶜ`.
+  have hsub : (⋃ i ∈ I, t i)ᶜ ⊆ (t i)ᶜ := Set.compl_subset_compl.2 (Set.subset_biUnion_of_mem hi)
+  rw [← Set.inter_eq_left.2 hsub, ← Set.indicator_indicator]
+  exact (eLpNorm_indicator_le _ (hm _ hS).compl.nullMeasurableSet).trans_lt (htε i hi)
+
+/-- **Error of a multiplied function.** For `1 ≤ p`, the error of approximating `v • a` by
+`1_s ψ • b` is at most the `Lᵖ` seminorm of `v • a` on `sᶜ`, extended by zero on `s`, plus the
+multiplier error `ψ • a - v • a`, plus `‖1_s ψ‖_∞` times the `Lᵖ` seminorm of `a - b` on `s`. -/
+theorem TauCeti.eLpNorm_smul_sub_indicator_smul_le {α 𝕜 E : Type*} [MeasurableSpace α]
+    [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {μ : Measure α}
+    {s : Set α} (hs : NullMeasurableSet s μ) {p : ℝ≥0∞} (hp : 1 ≤ p) {v ψ : α → 𝕜} {a b : α → E}
+    (hψ : AEStronglyMeasurable ψ μ) :
+    eLpNorm (v • a - s.indicator ψ • b) p μ ≤ eLpNorm (sᶜ.indicator (v • a)) p μ +
+      eLpNorm (ψ • a - v • a) p μ +
+        eLpNorm (s.indicator ψ) ∞ μ * eLpNorm (a - b) p (μ.restrict s) := by
+  have hψb : s.indicator ψ • b = s.indicator (ψ • b) := (s.indicator_smul_left ψ b).symm
+  have hsplit : v • a - s.indicator ψ • b =
+      sᶜ.indicator (v • a) - s.indicator (ψ • a - v • a) + s.indicator (ψ • (a - b)) := by
+    rw [hψb, smul_sub]
+    conv_lhs => rw [← s.indicator_compl_add_self (v • a)]
+    rw [Set.indicator_sub', Set.indicator_sub']
+    abel
+  rw [hsplit]
+  refine (eLpNorm_add_le hp).trans (add_le_add ((eLpNorm_sub_le hp).trans
+    (add_le_add le_rfl (eLpNorm_indicator_le _ hs))) ?_)
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, eLpNorm_indicator_eq_eLpNorm_restrict hs]
+  exact eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm p hψ.restrict

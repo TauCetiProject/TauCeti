@@ -28,6 +28,13 @@ with `op`, is the list analogue of `Fin.contractNth`: `List.ofFn (Fin.contractNt
 `List.contractNth l op (List.ofFn a)` (`List.ofFn_contractNth`). Contracting shortens the list by
 one when it has an entry `l + 1` (`List.length_contractNth_of_lt`) and leaves it unchanged
 otherwise (`List.contractNth_of_length_le`).
+
+Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries before and after
+it (`List.ofFn_update`).
+
+A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
+the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
+(`List.ofFn_eq_iff_prefix_ofFn`).
 -/
 
 public section
@@ -59,6 +66,12 @@ theorem count_take_ofFn {α : Type*} [DecidableEq α] {k : ℕ} (f : Fin k → �
       simp [hj]
 
 variable {α : Type*} {l m n : ℕ}
+
+/-- Reversing the list of a tuple reads the tuple in reverse index order. -/
+theorem reverse_ofFn (f : Fin n → α) : (ofFn f).reverse = ofFn (f ∘ Fin.rev) := by
+  apply ext_getElem (by simp)
+  intro i hi hj
+  simp [getElem_reverse, Fin.rev, Nat.sub_sub, Nat.add_comm]
 
 /-- The concatenation of the lists of two tuples `f` and `g` has no duplicates if and only if the
 map `Sum.elim f g` is injective. -/
@@ -162,5 +175,21 @@ theorem ofFn_contractNth {n : ℕ} (op : α → α → α) (a : Fin (n + 1) → 
       congr 2
       rw [← Fin.succ_castSucc]
       exact Fin.tail_contractNth_succ _ l.castSucc a
+
+/-- Updating a tuple at `i` replaces the entry `i` of its list, keeping the first `i` entries and
+the entries after `i`. -/
+theorem ofFn_update {α : Type*} {n : ℕ} (f : Fin n → α) (i : Fin n) (a : α) :
+    ofFn (Function.update f i a) = (ofFn f).take i ++ a :: (ofFn f).drop (i + 1) := by
+  rw [ofFn_eq_map, (nodup_finRange n).map_update]
+  simp [set_eq_take_append_cons_drop, ofFn_eq_map]
+
+/-- A list `w` equals `[ω 0, …, ω (w.length - 1)]` exactly when it is a prefix of
+`[ω 0, …, ω (n - 1)]`, for any `n ≥ w.length`. -/
+theorem ofFn_eq_iff_prefix_ofFn {w : List α} (ω : ℕ → α) (hn : w.length ≤ n) :
+    ofFn (fun k : Fin w.length ↦ ω k) = w ↔ w <+: ofFn fun k : Fin n ↦ ω k := by
+  refine ⟨fun hw ↦ prefix_iff_eq_take.2 ?_, fun h ↦ ?_⟩
+  · conv_lhs => rw [← hw]
+    exact ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
+  · exact ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
 
 end List

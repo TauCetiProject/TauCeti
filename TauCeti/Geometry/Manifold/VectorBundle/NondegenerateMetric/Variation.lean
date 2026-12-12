@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -9,6 +9,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Mixed
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Family
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 
 /-!
@@ -42,6 +45,10 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetricFamily`:
   direction.
 * `variation_apply_comm`: the variation is a field of symmetric bilinear forms.
 * `contMDiff_variation`: in any parameter tangent direction, it is a smooth tensor field.
+* `mdifferentiable_variation`: the variation in any parameter tangent direction is a
+  differentiable section, using only the charted structure of the parameter space.
+* `hasDerivAt_mvfderiv_metric_apply_apply_comp`: the parameter derivative of the spatial
+  differential of a metric pairing is the spatial differential of the pairing with the variation.
 * `hasDerivAt_apply_apply_comp`: along a differentiable parameter curve `c`, the derivative at `t`
   of `s ↦ g (c s, y) (v, w)` is `δ_{c'(t)} g (v, w)`.
 * `variation_comp` and `variation_const`: the variation of a restricted family is given by the
@@ -63,14 +70,16 @@ of nondegenerate metrics whose pairings at `y` have parameter derivative `h` at 
 * A. L. Besse, *Einstein Manifolds*, Springer (1987), Section 1.K: variations of metrics.
 * P. Topping, *Lectures on the Ricci Flow*, LMS Lecture Note Series 325, Cambridge University
   Press (2006), Proposition 2.3.1: the variation of the inverse metric.
+* https://github.com/frenzymath/lean-eval-submissions
+* https://github.com/frenzymath/PoincareConjecture
 -/
 
 public section
 
 noncomputable section
 
-open Filter
-open scoped ContDiff Manifold
+open Bundle Filter
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -256,6 +265,24 @@ private theorem variation_inCoordinates (p : P) (u : TangentSpace IP p) (x y : M
       (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) e hy]
   exact hd.symm
 
+private def metricInTrivialization (x : M) (q : P × M) : E →L[ℝ] E →L[ℝ] ℝ :=
+  (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
+    (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) x
+    ⟨q.2, g q⟩).2
+
+private theorem metricInTrivialization_eq_inCoordinates (x : M) :
+    g.metricInTrivialization x = fun q ↦ (g.metric q.1).inCoordinates x q.2 := by
+  funext q
+  simp only [metricInTrivialization, hom_trivializationAt_apply,
+    ContMDiffNondegenerateMetric.inCoordinates_eq_tangentBilinFormInCoordinates,
+    tangentBilinFormInCoordinates_def, metric_apply]
+
+private theorem contMDiffAt_metricInTrivialization (x : M) {q : P × M}
+    (hq : q.2 ∈ (trivializationAt E (TangentSpace I) x).baseSet) :
+    ContMDiffAt (IP.prod I) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ (g.metricInTrivialization x) q := by
+  rw [g.metricInTrivialization_eq_inCoordinates x]
+  exact g.contMDiffAt_inCoordinates x hq
+
 /-- The first variation in an arbitrary parameter tangent direction is a smooth section of
 the tangent bilinear-form bundle. -/
 theorem contMDiff_variation [IsManifold IP 1 P] (p : P) (u : TangentSpace IP p) :
@@ -267,11 +294,12 @@ theorem contMDiff_variation [IsManifold IP 1 P] (p : P) (u : TangentSpace IP p) 
   rw [Bundle.contMDiffAt_section_iff]
   let e := trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
     (fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) x
-  let f : M → P → E →L[ℝ] E →L[ℝ] ℝ := fun y p' ↦ (e ⟨y, g (p', y)⟩).2
+  let f : M → P → E →L[ℝ] E →L[ℝ] ℝ := fun y p' ↦ g.metricInTrivialization x (p', y)
   have hf : ContMDiffAt (I.prod IP) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞
       (Function.uncurry f) (x, p) :=
-    (Bundle.contMDiffAt_totalSpace_iff.mp
-      ((g.contMDiff (p, x)).comp (x, p) (contMDiffAt_snd.prodMk contMDiffAt_fst))).2
+    (g.contMDiffAt_metricInTrivialization x (q := (p, x))
+      (FiberBundle.mem_baseSet_trivializationAt _ _ x)).comp
+        (x, p) (contMDiffAt_snd.prodMk contMDiffAt_fst)
   have hderiv := hf.mfderiv f (fun _ ↦ p) (m := ∞) contMDiffAt_const (by simp)
   -- The source parameter is fixed, and the target is a normed space, so both tangent
   -- coordinate changes in the parameter derivative reduce to identity maps.
@@ -296,6 +324,38 @@ theorem contMDiff_variation [IsManifold IP 1 P] (p : P) (u : TangentSpace IP p) 
   apply hfield.congr_of_eventuallyEq
   filter_upwards [e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt _ _ x)]
     with y hy
+  exact g.variation_inCoordinates p u x y hy
+
+private theorem eventually_contMDiffAt_two (q₀ : P × M) :
+    ∀ᶠ q in 𝓝 q₀, ContMDiffAt (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 2
+      (fun z : P × M ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ)
+        z.2 (g z)) q :=
+  Eventually.of_forall fun q ↦ (g.contMDiff q).of_le (by simp)
+
+/-- The variation in any parameter tangent direction is differentiable as a section. -/
+theorem mdifferentiable_variation (p : P) (u : TangentSpace IP p) :
+    MDifferentiable I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ))
+      (fun y : M ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ)
+        y (g.variation p u y)) := by
+  intro x
+  rw [mdifferentiableAt_section]
+  let e := trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
+    (fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) x
+  let f : P → M → E →L[ℝ] E →L[ℝ] ℝ := fun p y ↦ g.metricInTrivialization x (p, y)
+  have hbase := e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt _ _ x)
+  have hf : ∀ᶠ q in 𝓝 (p, x), ContMDiffAt (IP.prod I) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)
+      (minSmoothness ℝ 2) (Function.uncurry f) q := by
+    rw [minSmoothness_of_isRCLikeNormedField]
+    filter_upwards [continuous_snd.continuousAt.eventually hbase] with q hq
+    have ht : q.2 ∈ (trivializationAt E (TangentSpace I) x).baseSet := by
+      simpa [e] using hq
+    have hsmooth := g.contMDiffAt_metricInTrivialization x ht
+    simpa only [f, Function.uncurry_def, Prod.mk.eta] using
+      hsmooth.of_le (by simp : (2 : WithTop ℕ∞) ≤ ∞)
+  refine (mdifferentiableAt_mvfderiv_param_apply hf u).congr_of_eventuallyEq ?_
+  filter_upwards [hbase] with y hy
   exact g.variation_inCoordinates p u x y hy
 
 /-- The first variation of a smooth nondegenerate metric family is a field of symmetric bilinear
@@ -325,8 +385,14 @@ theorem hasDerivAt_apply_apply_comp {c : ℝ → P} {t : ℝ} (hc : MDifferentia
   have h1 : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) (g.atPoint y ∘ c) t
       ((g.atPointDeriv y (c t)).comp (mfderiv 𝓘(ℝ) IP c t)) :=
     (g.hasMFDerivAt_atPoint (c t) y).comp t hc.hasMFDerivAt
+  -- Read the pairing in the fixed normed space of model bilinear forms. This uses
+  -- the operator-norm instances, whereas the section API uses the induced fibre topology.
+  let : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := ContinuousLinearMap.toNormedAddCommGroup
+  let : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := ContinuousLinearMap.toNormedSpace
+  let : ContinuousSMul ℝ (E →L[ℝ] E →L[ℝ] ℝ) := IsBoundedSMul.continuousSMul
   have h2 : HasFDerivAt (g.atPoint y ∘ c)
-      ((g.atPointDeriv y (c t)).comp (mfderiv 𝓘(ℝ) IP c t)) t := h1.hasFDerivAt
+      ((g.atPointDeriv y (c t)).comp (mfderiv 𝓘(ℝ) IP c t)) t :=
+    (hasMFDerivAt_iff_hasFDerivAt (𝕜 := ℝ) (E := ℝ) (E' := E →L[ℝ] E →L[ℝ] ℝ)).mp h1
   have h3 : HasDerivAt (g.atPoint y ∘ c) (g.atPointDeriv y (c t) (mfderiv 𝓘(ℝ) IP c t 1)) t :=
     h2.hasDerivAt
   -- Evaluate at `v` and `w`, read as vectors of the model space.
@@ -335,6 +401,41 @@ theorem hasDerivAt_apply_apply_comp {c : ℝ → P} {t : ℝ} (hc : MDifferentia
   have h4 := (h3.clm_apply (hasDerivAt_const t v')).clm_apply (hasDerivAt_const t w')
   simp only [map_zero, add_zero] at h4
   exact h4
+
+/-- Along a differentiable parameter path, differentiating the spatial differential of a metric
+pairing gives the spatial differential of the pairing with the first variation. -/
+theorem hasDerivAt_mvfderiv_metric_apply_apply_comp {c : ℝ → P} {t : ℝ} {x : M}
+    (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+    {V W : Π x : M, TangentSpace I x} (hV : CMDiffAt 2 (T% V) x)
+    (hW : CMDiffAt 2 (T% W) x) (u : TangentSpace I x) :
+    HasDerivAt (fun s ↦ mvfderiv I (fun y ↦ g.metric (c s) y (V y) (W y)) x u)
+      (mvfderiv I (fun y ↦ g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1) y (V y) (W y)) x u) t := by
+  let h := g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
+  let A : P → M → ℝ := fun a y ↦ g (a, y) (V y) (W y)
+  have hA : ∀ᶠ q in 𝓝 (c t, x), ContMDiffAt (IP.prod I) 𝓘(ℝ) (minSmoothness ℝ 2)
+      (Function.uncurry A) q := by
+    have hsV := (contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).mp hV
+    have hsW := (contMDiffAt_iff_contMDiffAt_nhds (n := 2) (by simp)).mp hW
+    have hsnd : ContinuousAt (Prod.snd : P × M → M) (c t, x) := continuous_snd.continuousAt
+    rw [minSmoothness_of_isRCLikeNormedField]
+    filter_upwards [g.eventually_contMDiffAt_two (c t, x), hsnd.eventually hsV,
+      hsnd.eventually hsW] with q hg hqV hqW
+    exact contMDiffAt_uncurry_apply_apply (IP := IP) (b := fun p y ↦ g (p, y)) hg hqV hqW
+  have hmix := hasDerivAt_mvfderiv_apply_comp hA hc u
+  have heq : (fun y ↦ mfderiv IP 𝓘(ℝ) (fun p ↦ A p y) (c t)
+      (mfderiv 𝓘(ℝ) IP c t 1)) =ᶠ[𝓝 x] fun y ↦ h y (V y) (W y) := by
+    have hpair : ContinuousAt (fun y : M ↦ (c t, y)) x :=
+      (continuous_const.prodMk continuous_id).continuousAt
+    filter_upwards [hpair.eventually hA] with y hy
+    have hslice := hy.comp (c t) (contMDiffAt_id.prodMk contMDiffAt_const)
+    have hp : MDifferentiableAt IP 𝓘(ℝ) (fun p ↦ A p y) (c t) :=
+      hslice.mdifferentiableAt (by simp [minSmoothness_of_isRCLikeNormedField])
+    have hcomp := (hasDerivAt_comp_curve hp (hasMFDerivAt_curveVelocity hc)).unique
+      (g.hasDerivAt_apply_apply_comp hc y (V y) (W y))
+    rw [curveVelocity_apply, mvfderiv_apply_eq_mfderiv_apply] at hcomp
+    exact hcomp
+  simp only [metric_apply]
+  exact hmix.congr_deriv (congrArg (fun L : E →L[ℝ] ℝ ↦ L u) heq.mvfderiv_eq)
 
 section Comp
 

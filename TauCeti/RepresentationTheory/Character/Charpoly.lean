@@ -36,6 +36,15 @@ determines the characteristic polynomial of `ρ g`.
   `χ_{ρ'}(y) = χ_ρ(y ^ j)` on the powers `y` of `x`, then `det ρ'(x) = (det ρ(x)) ^ j`.
 * `Representation.charpoly_apply_eq_of_sq_eq_one`: in characteristic zero, if `g ^ 2 = 1`, then
   `charpoly (ρ g) = (X - 1) ^ a * (X + 1) ^ b` whenever `a + b = dim ρ` and `a - b = χ_ρ (g)`.
+* `Representation.charpoly_eq_mul_prod_of_trace_eq_sub_sum`: over an additively torsion-free
+  commutative ring, subtracting a finite sum of scalar characters from the trace of `ρ` factors
+  `(ρ g).charpoly`.
+
+## Provenance
+
+`Representation.charpoly_eq_mul_prod_of_trace_eq_sub_sum` is adapted and generalized from
+`New.charpoly_eq_mul_of_trace_pow_add` (`grh/src/Lib/General/LinearAlgebra/Eigenvalues.lean`) in
+`grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -119,5 +128,44 @@ theorem charpoly_apply_eq_of_sq_eq_one {g : G} (hg : g ^ 2 = 1) {a b : ℕ}
     (hab : a + b = finrank k V) (hχ : (a : k) - b = ρ.character g) :
     (ρ g).charpoly = (X - 1) ^ a * (X + 1) ^ b :=
   LinearMap.charpoly_eq_of_sq_eq_one (by rw [← map_pow, hg, map_one]) hab hχ
+
+end Representation
+
+namespace Representation
+
+/-- Over an additively torsion-free commutative ring, subtracting a finite sum of scalar characters
+from the trace of a finite free representation factors its characteristic polynomial. -/
+theorem charpoly_eq_mul_prod_of_trace_eq_sub_sum {k G V W T : Type*}
+    [CommRing k] [HasUniqueDiv k] [Monoid G] [AddCommGroup V] [Module k V]
+    [Module.Free k V] [Module.Finite k V] [AddCommGroup W] [Module k W] [Module.Free k W]
+    [Module.Finite k W] [Fintype T] {ρ : Representation k G V} {σ : Representation k G W}
+    {ψ : T → G →* k}
+    (htrace : ∀ g : G, LinearMap.trace k W (σ g) = LinearMap.trace k V (ρ g) - ∑ l : T, ψ l g)
+    (g : G) :
+    (ρ g).charpoly = (σ g).charpoly * ∏ l : T, (X - C (ψ l g)) := by
+  classical
+  rcases subsingleton_or_nontrivial k with _ | _
+  · exact Subsingleton.elim _ _
+  have : CharZero k := CharZero.of_hasUniqueDiv k k
+  let D := (σ g).prodMap (Matrix.diagonal fun l : T ↦ ψ l g).mulVecLin
+  have hdim : finrank k V = finrank k (W × (T → k)) := by
+    have h1 := eq_sub_iff_add_eq.mp (htrace 1)
+    simp only [map_one, LinearMap.trace_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      mul_one] at h1
+    rw [Module.finrank_prod, Module.finrank_pi]
+    exact_mod_cast h1.symm
+  have hDpow (m : ℕ) :
+      D ^ m = (σ g ^ m).prodMap (Matrix.diagonal fun l ↦ ψ l g ^ m).mulVecLin := by
+    simpa [D, ← Matrix.mulVecLin_pow, Matrix.diagonal_pow, Pi.pow_def] using
+      (map_pow (LinearMap.prodMapRingHom k W (T → k))
+        (σ g, (Matrix.diagonal fun l : T ↦ ψ l g).mulVecLin) m).symm
+  have hpow : ∀ m, 0 < m → m ≤ finrank k V →
+      LinearMap.trace k V (ρ g ^ m) = LinearMap.trace k (W × (T → k)) (D ^ m) := fun m _ _ ↦ by
+    have hm := eq_sub_iff_add_eq.mp (htrace (g ^ m))
+    simp only [map_pow] at hm
+    rw [← hm, hDpow, LinearMap.trace_prodMap', LinearMap.trace_eq_matrix_trace k (Pi.basisFun k T)]
+    simp [Matrix.trace]
+  rw [LinearMap.charpoly_eq_of_trace_pow_eq hdim hpow, LinearMap.charpoly_prodMap,
+    Matrix.charpoly_mulVecLin, Matrix.charpoly_diagonal]
 
 end Representation

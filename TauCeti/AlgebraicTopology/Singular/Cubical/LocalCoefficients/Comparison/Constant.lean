@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Constant
-public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative
+public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
 
 /-!

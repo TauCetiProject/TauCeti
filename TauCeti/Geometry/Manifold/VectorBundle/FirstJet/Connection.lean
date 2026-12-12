@@ -52,7 +52,9 @@ trivialization.
   jet is a horizontal lift exactly when its covariant derivative vanishes
   (`TauCeti.FirstJetBundle.eq_horizontalLift_iff`,
   `TauCeti.FirstJetBundle.jet_eq_horizontalLift_iff`), and
-  `TauCeti.FirstJetBundle.horizontalLift_apply` gives the horizontal lift in coordinates.
+  `TauCeti.FirstJetBundle.horizontalLift_apply` gives the horizontal lift in coordinates. In these
+  coordinates the covariant derivative of a jet is its derivative coordinate minus that of the
+  horizontal lift of its value (`TauCeti.FirstJetBundle.covariantDerivative_eq_symmL_comp_snd_sub`).
 * `TauCeti.FirstJetBundle.covariantDerivative_add_one_form` and
   `TauCeti.FirstJetBundle.covariantDerivative_sub_covariantDerivative`: changing the covariant
   derivative by an endomorphism-valued one-form `A` changes the derivative coordinate of the
@@ -402,6 +404,23 @@ theorem horizontalLift_snd (hcov : IsCovariantDerivativeOn F cov U) (hx : x ∈ 
         (cov (fun y ↦ (trivializationAt F V x).symm y
           ((trivializationAt F V x).continuousLinearMapAt 𝕜 x v)) x) :=
   congrArg Prod.snd (horizontalLift_apply hcov hx v)
+
+/-- **The covariant derivative of a first jet against the horizontal lift.** In the trivialization
+`e` at `x`, the covariant derivative of a first jet `j` is the derivative coordinate of `j` minus
+that of the horizontal lift of its value, read back in `Vₓ`. Unlike
+`TauCeti.FirstJetBundle.covariantDerivative_apply`, this needs no hypothesis `x ∈ U`. -/
+theorem covariantDerivative_eq_symmL_comp_snd_sub (hcov : IsCovariantDerivativeOn F cov U)
+    (j : FirstJetBundle I F V x) :
+    covariantDerivative hcov x j =
+      (((trivializationAt F V x).symmL 𝕜 x).comp
+        (j.2 - (horizontalLift hcov x (value I F x j)).2) : TangentSpace I x →L[𝕜] V x) := by
+  -- The derivative coordinates of `j = horizontalLift (value j) + ofDeriv (∇ j)` add up.
+  have h := congrArg Prod.snd (horizontalLift_value_add_ofDeriv_covariantDerivative hcov j)
+  rw [snd_add, ofDeriv_snd] at h
+  rw [(eq_sub_of_add_eq' h).symm]
+  ext v
+  exact ((trivializationAt F V x).symmL_continuousLinearMapAt (R := 𝕜)
+    (mem_baseSet_trivializationAt F V x) _).symm
 
 /-- **Changing the horizontal lift by a one-form**: adding an endomorphism-valued one-form `A` to
 the covariant derivative subtracts the jet of `A x v` from the horizontal lift of `v`. -/

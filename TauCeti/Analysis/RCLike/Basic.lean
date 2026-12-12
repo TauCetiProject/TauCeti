@@ -12,10 +12,15 @@ public import Mathlib.Analysis.RCLike.Basic
 
 ## Main results
 
+* `RCLike.norm_natCast_inv_lt_one`: for a natural number `n > 1`, `‖(n : K)⁻¹‖ < 1`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
+* `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
+* `RCLike.re_eq_norm`: a scalar has real part equal to its norm exactly when it is nonnegative.
+* `RCLike.exists_ofReal_mul_self_eq_of_pos`: a positive scalar is the square of a positive real.
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
 * `TauCeti.RCLike.mem_unitary_iff_norm_eq_one`: a scalar is unitary exactly when it has norm `1`.
+* `RCLike.div_conj_eq_div_norm_sq`: division by the conjugate squares the normalized scalar.
 * `RCLike.star_inv_norm_smul_mul_self`, `RCLike.star_inv_norm_smul_mul`,
   `RCLike.star_mul_inv_norm_smul`: the phase `ω = ‖z‖⁻¹ • z` of a nonzero scalar `z` satisfies
   `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
@@ -34,6 +39,8 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.sub_eq_ofReal_re_sub_of_im_eq`: horizontal differences are real casts.
 * `RCLike.sum_mul_inv_le_sum_mul_re_sub_inv`: lower bound for weighted sums of
   `re (((σ : K) - ρ)⁻¹)` over real points `ρ ∈ S` with `0 < σ - re ρ ≤ D`.
+* `RCLike.re_sub_inv_le_sq_mul_re_sub_inv`: for real points `σ ≤ σ'` right of `re z`, with
+  `σ' - σ ≤ κ δ` and `δ ≤ σ - re z`, `re (σ' - z)⁻¹` is at least `re (σ - z)⁻¹ / (1 + κ) ^ 2`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
 * `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
@@ -43,15 +50,34 @@ public import Mathlib.Analysis.RCLike.Basic
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
   homomorphisms from real-part equalities at `v` and `RCLike.I • v`.
+* `RCLike.sum_norm_le_of_forall_norm_sum_mul_le`: if `‖∑ᵢ cᵢ aᵢ‖ ≤ M` for all coefficients `cᵢ`
+  from a set whose closure contains the closed unit ball, then `∑ᵢ ‖aᵢ‖ ≤ M`.
+* `RCLike.eNorm_ofReal`: a real number cast to `K` keeps its extended norm.
+* `RCLike.eNorm_ofReal_inv_toReal`: for a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has
+  extended norm `a⁻¹`, the factor rescaling an element of finite nonzero extended norm `a` to
+  extended norm `1`.
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace RCLike
 
 open ComplexConjugate
 
 variable {K : Type*} [RCLike K]
+
+/-- A real number cast to `K` has the same extended norm as in `ℝ`: the cast form of
+`eNorm_algebraMap'`, for `norm_cast` and the `rclike_simps` set. -/
+@[rclike_simps, norm_cast]
+theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ :=
+  eNorm_algebraMap' K r
+
+/-- For a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has extended norm `a⁻¹`; at `a = ∞` both
+sides vanish. -/
+theorem eNorm_ofReal_inv_toReal {a : ℝ≥0∞} (h₀ : a ≠ 0) : ‖((a.toReal⁻¹ : ℝ) : K)‖ₑ = a⁻¹ := by
+  rw [eNorm_ofReal, ← ENNReal.toReal_inv, Real.eNorm_toReal (ENNReal.inv_ne_top.2 h₀)]
 
 /-- The norm of a scalar is at most the sum of the absolute values of its real and imaginary
 parts. -/
@@ -67,9 +93,46 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
   rw [norm_I]
   split_ifs <;> norm_num
 
+/-- For a natural number `n > 1`, the scalar `(n : K)⁻¹` has norm less than `1`. -/
+theorem norm_natCast_inv_lt_one {n : ℕ} (hn : 1 < n) : ‖(n : K)⁻¹‖ < 1 := by
+  rw [norm_inv, norm_natCast]
+  exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
+
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=
   conj_eq_iff_re.mp (conj_eq_iff_im.mpr h)
+
+section ComplexOrder
+
+open scoped ComplexOrder
+
+/-- A nonnegative scalar is the image of its real part. -/
+theorem re_eq_self_of_nonneg {z : K} (hz : 0 ≤ z) : (re z : K) = z :=
+  re_eq_self_of_im_eq_zero (nonneg_iff.1 hz).2
+
+/-- A scalar has real part equal to its norm exactly when it is nonnegative: the `RCLike`
+counterpart of `Complex.re_eq_norm`. -/
+@[simp]
+theorem re_eq_norm {z : K} : re z = ‖z‖ ↔ 0 ≤ z := by
+  refine ⟨fun h => ?_, fun hz => (congrArg re (norm_of_nonneg' hz)).symm.trans (ofReal_re _)⟩
+  rw [norm_le_re_iff_eq_norm.1 h.ge]
+  exact ofReal_nonneg.2 (norm_nonneg z)
+
+/-- A positive scalar in an `RCLike` field is the square of a positive real number. -/
+theorem exists_ofReal_mul_self_eq_of_pos {z : K} (hz : 0 < z) :
+    ∃ c : ℝ, 0 < c ∧ (c : K) * (c : K) = z := by
+  have hre := (pos_iff.mp hz).1
+  refine ⟨√(re z), Real.sqrt_pos.2 hre, ?_⟩
+  rw [← ofReal_mul, Real.mul_self_sqrt hre.le, re_eq_self_of_nonneg hz.le]
+
+end ComplexOrder
+
+/-- Division by the conjugate squares the normalized scalar `z / ‖z‖`, including at zero. -/
+theorem div_conj_eq_div_norm_sq (z : K) : z / conj z = (z / (‖z‖ : K)) ^ 2 := by
+  by_cases hz : z = 0
+  · simp [hz]
+  · rw [div_pow, ← RCLike.mul_conj]
+    field_simp
 
 /-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj ω * ω = 1`. -/
 theorem star_inv_norm_smul_mul_self {z : K} (hz : z ≠ 0) :
@@ -161,6 +224,32 @@ theorem sum_mul_inv_le_sum_mul_re_sub_inv {S : Finset K} {w : K → ℝ} {σ D :
   rw [hdiff, ← ofReal_inv, ofReal_re]
   exact mul_le_mul_of_nonneg_left (inv_anti₀ hpos hle) (hw ρ hρS)
 
+/-- For a real point `σ` at distance at least `δ > 0` right of `re z` and a real point `σ' ≥ σ`
+with `σ' - σ ≤ κ δ`, `re (σ' - z)⁻¹` is at least `re (σ - z)⁻¹ / (1 + κ) ^ 2`. -/
+theorem re_sub_inv_le_sq_mul_re_sub_inv {δ κ σ σ' : ℝ} {z : K} (hδ : 0 < δ)
+    (hgap : δ ≤ σ - re z) (hσσ' : σ ≤ σ') (hσ' : σ' - σ ≤ κ * δ) :
+    re (((σ : K) - z)⁻¹) ≤ (1 + κ) ^ 2 * re (((σ' : K) - z)⁻¹) := by
+  have key (t : ℝ) : re (((t : K) - z)⁻¹) = (t - re z) / ((t - re z) ^ 2 + im z ^ 2) := by
+    rw [inv_re, normSq_apply]
+    simp only [map_sub, ofReal_re, ofReal_im]
+    ring
+  rw [key, key]
+  have hκ : 0 ≤ κ := nonneg_of_mul_nonneg_left (by linarith : 0 ≤ κ * δ) hδ
+  have hu : σ - re z ≤ σ' - re z := by linarith
+  have hA : 0 < (σ - re z) ^ 2 + im z ^ 2 := by nlinarith [sq_nonneg (im z)]
+  have hA' : 0 < (σ' - re z) ^ 2 + im z ^ 2 := by nlinarith [sq_nonneg (im z)]
+  rw [mul_div_assoc', div_le_div_iff₀ hA hA']
+  have h₀ : σ' - re z ≤ (1 + κ) * (σ - re z) := by nlinarith
+  have h₁ : (σ' - re z) ^ 2 ≤ ((1 + κ) * (σ - re z)) ^ 2 := pow_le_pow_left₀ (by linarith) h₀ 2
+  have h₂ : im z ^ 2 ≤ (1 + κ) ^ 2 * im z ^ 2 := le_mul_of_one_le_left (sq_nonneg _) (by nlinarith)
+  have hsq : (σ' - re z) ^ 2 + im z ^ 2 ≤ (1 + κ) ^ 2 * ((σ - re z) ^ 2 + im z ^ 2) := by
+    rw [mul_pow] at h₁
+    linarith
+  calc (σ - re z) * ((σ' - re z) ^ 2 + im z ^ 2)
+      ≤ (σ' - re z) * ((1 + κ) ^ 2 * ((σ - re z) ^ 2 + im z ^ 2)) :=
+        mul_le_mul hu hsq hA'.le (by linarith)
+    _ = (1 + κ) ^ 2 * (σ' - re z) * ((σ - re z) ^ 2 + im z ^ 2) := by ring
+
 /-- The real part of a scalar falls short of `1` by at most its distance to `1`. -/
 theorem one_sub_re_le_norm_sub_one (z : K) : 1 - re z ≤ ‖z - 1‖ := by
   simpa [norm_sub_rev] using re_le_norm (1 - z)
@@ -194,6 +283,33 @@ theorem reCLM_comp_ofRealCLM : (reCLM (K := K)).comp ofRealCLM = ContinuousLinea
 theorem imCLM_comp_ofRealCLM : (imCLM (K := K)).comp ofRealCLM = 0 := by
   ext
   simp
+
+/-- **The `ℓ¹` norm from phases in a dense set.** If `‖∑ᵢ cᵢ aᵢ‖ ≤ M` for all finite families of
+coefficients `cᵢ` from a set `D` whose closure contains the closed unit ball, then
+`∑ᵢ ‖aᵢ‖ ≤ M`. -/
+theorem sum_norm_le_of_forall_norm_sum_mul_le {ι : Type*} [Fintype ι] {D : Set K}
+    (hD : Metric.closedBall (0 : K) 1 ⊆ closure D) {a : ι → K} {M : ℝ}
+    (h : ∀ c : ι → K, (∀ i, c i ∈ D) → ‖∑ i, c i * a i‖ ≤ M) : ∑ i, ‖a i‖ ≤ M := by
+  -- The phases `conj aᵢ / |aᵢ|` lie in the closure of the families with coefficients in `D`.
+  set b : ι → K := fun i => conj (a i) / (‖a i‖ : K)
+  have hP : IsClosed {c : ι → K | ‖∑ i, c i * a i‖ ≤ M} :=
+    isClosed_le (by fun_prop) continuous_const
+  have hb : b ∈ closure (Set.pi Set.univ fun _ : ι => D) := by
+    rw [closure_pi_set]
+    refine fun i _ => hD (mem_closedBall_zero_iff.2 ?_)
+    rcases eq_or_ne (a i) 0 with h | h
+    · simp [b, h]
+    · simp [b, h]
+  have hbP := closure_minimal (fun c (hc : c ∈ Set.pi Set.univ fun _ : ι => D) =>
+    h c fun i => hc i (Set.mem_univ _)) hP hb
+  have hba (i : ι) : b i * a i = (‖a i‖ : K) := by
+    rcases eq_or_ne (a i) 0 with h | h
+    · simp [b, h]
+    · have : (‖a i‖ : K) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 h)
+      simp only [b, div_mul_eq_mul_div, conj_mul]
+      field_simp
+  simpa only [Set.mem_ofPred_eq, hba, ← ofReal_sum, norm_ofReal,
+    abs_of_nonneg (Finset.sum_nonneg fun i _ => norm_nonneg (a i))] using hbP
 
 end RCLike
 

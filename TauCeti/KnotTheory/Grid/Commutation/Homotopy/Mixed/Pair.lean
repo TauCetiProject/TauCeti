@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Recut
 import TauCeti.Data.Finset.Basic
 import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Mixed.Recut
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Mixed-side commutation pentagon pairs

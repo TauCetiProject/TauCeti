@@ -132,7 +132,6 @@ open TauCeti.ContinuousCohomology
 universe u
 
 attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex TopRep.distribMulAction
-  continuousSMul_trivialF2
 
 variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G]

@@ -22,6 +22,9 @@ additive submonoid `S` of a lattice, the permitted exponents are precisely those
 `MonoidAlgebra.unitsEquiv` identifies the unit group with the product of the coefficient
 unit group and the unit group of the monoid. `AddMonoidAlgebra.unitsEquiv` gives the additive
 version, with the additive unit group written multiplicatively.
+For an additive commutative group `Y`, `TauCeti.groupAlgebraUnit R y` is the monomial unit
+with exponent `y` and coefficient one.
+
 The support argument uses Mathlib's `TwoUniqueProds` and
 `MonoidAlgebra.coeff_mul_mul_of_uniqueMul`: a product with singleton support cannot have
 two distinct uniquely represented products with nonzero coefficients.
@@ -283,3 +286,36 @@ theorem val_eq_single_unitsEquiv (u : (AddMonoidAlgebra R M)ˣ) :
 end NoZeroDivisors
 
 end AddMonoidAlgebra
+
+namespace TauCeti
+
+variable (R : Type*) [CommSemiring R] {Y : Type*} [AddCommGroup Y]
+
+/-- The unit `e_y` of the group algebra `R[Y]`. -/
+noncomputable def groupAlgebraUnit (y : Y) : (AddMonoidAlgebra R Y)ˣ :=
+  (AddMonoidAlgebra.of R Y).toHomUnits (Multiplicative.ofAdd y)
+
+/-- The monomial unit is the canonical group-algebra homomorphism lifted to units. -/
+theorem groupAlgebraUnit_def (y : Y) :
+    groupAlgebraUnit R y = (AddMonoidAlgebra.of R Y).toHomUnits (Multiplicative.ofAdd y) := (rfl)
+
+@[simp] theorem val_groupAlgebraUnit (y : Y) :
+    (groupAlgebraUnit R y : AddMonoidAlgebra R Y) = AddMonoidAlgebra.single y 1 := by
+  simp [groupAlgebraUnit]
+
+theorem groupAlgebraUnit_add (y z : Y) :
+    groupAlgebraUnit R (y + z) = groupAlgebraUnit R y * groupAlgebraUnit R z :=
+  Units.ext (by simp [AddMonoidAlgebra.single_mul_single])
+
+@[simp] theorem groupAlgebraUnit_zero : groupAlgebraUnit R (0 : Y) = 1 :=
+  Units.ext (by simp [AddMonoidAlgebra.one_def])
+
+theorem groupAlgebraUnit_neg (y : Y) : groupAlgebraUnit R (-y) = (groupAlgebraUnit R y)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← groupAlgebraUnit_add, neg_add_cancel, groupAlgebraUnit_zero])
+
+@[simp] theorem val_inv_groupAlgebraUnit (y : Y) :
+    (((groupAlgebraUnit R y)⁻¹ : (AddMonoidAlgebra R Y)ˣ) : AddMonoidAlgebra R Y) =
+      AddMonoidAlgebra.single (-y) 1 := by
+  rw [← groupAlgebraUnit_neg, val_groupAlgebraUnit]
+
+end TauCeti

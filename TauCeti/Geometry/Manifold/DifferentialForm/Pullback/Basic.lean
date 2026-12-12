@@ -225,12 +225,15 @@ end Composition
 
 section FixedCoefficients
 
-variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [ContinuousAdd F]
+  [ContinuousConstSMul ℝ F]
 
-/-- Pullback of a fixed-coefficient form using the derivative within `s`. -/
+/-- Pullback of a fixed-coefficient form using the derivative within `s`, as a linear map. -/
 def mpullbackWithin (I : ModelWithCorners ℝ E H) (I' : ModelWithCorners ℝ E' H')
-    (f : M → M') (s : Set M) (ω : RoughForm I' M' F k) : RoughForm I M F k :=
-  bundleMpullbackWithin I I' f s ω
+    (f : M → M') (s : Set M) : RoughForm I' M' F k →ₗ[ℝ] RoughForm I M F k where
+  toFun ω := bundleMpullbackWithin I I' f s ω
+  map_add' := bundleMpullbackWithin_add f s
+  map_smul' := bundleMpullbackWithin_smul f s
 
 /-- Evaluation of fixed-coefficient within-set pullback on tangent vectors. -/
 @[simp]
@@ -240,10 +243,12 @@ theorem mpullbackWithin_apply (f : M → M') (s : Set M) (ω : RoughForm I' M' F
       ω (f x) (fun i ↦ mfderivWithin I I' f s x (v i)) :=
   bundleMpullbackWithin_apply f s ω x v
 
-/-- Pullback of a fixed-coefficient rough form along the manifold derivative. -/
+/-- Pullback of a fixed-coefficient rough form along the manifold derivative, as a linear map. -/
 def mpullback (I : ModelWithCorners ℝ E H) (I' : ModelWithCorners ℝ E' H')
-    (f : M → M') (ω : RoughForm I' M' F k) : RoughForm I M F k :=
-  bundleMpullback I I' f ω
+    (f : M → M') : RoughForm I' M' F k →ₗ[ℝ] RoughForm I M F k where
+  toFun ω := bundleMpullback I I' f ω
+  map_add' := bundleMpullback_add f
+  map_smul' := bundleMpullback_smul f
 
 /-- Evaluation of fixed-coefficient pullback on tangent vectors. -/
 @[simp]
@@ -284,6 +289,7 @@ theorem mpullbackWithin_eq_mpullback {f : M → M'} {s : Set M} {x : M}
     (ω : RoughForm I' M' F k) : mpullbackWithin I I' f s ω x = mpullback I I' f ω x :=
   bundleMpullbackWithin_eq_bundleMpullback hs hf ω
 
+omit [ContinuousAdd F] [ContinuousConstSMul ℝ F] in
 /-- A form evaluated at `a` on tangent vectors at `b = a` moved by `tangentSpaceCast` is the form
 evaluated at `b` on the original vectors. -/
 theorem RoughForm.apply_tangentSpaceCast {ω : RoughForm I' M' F k} {a b : M'} (h : b = a)
@@ -356,47 +362,6 @@ theorem mpullback_injective_of_surjective {f : M → M'} (hsurj : Function.Surje
   obtain ⟨x, rfl⟩ := hsurj y
   exact (mpullback_apply_eq_mpullback_apply_iff (hf x)).mp (congrFun h x)
 
-/-- Within-set pullback preserves zero. -/
-@[simp]
-theorem mpullbackWithin_zero (f : M → M') (s : Set M) :
-    mpullbackWithin I I' f s (0 : RoughForm I' M' F k) = 0 :=
-  bundleMpullbackWithin_zero f s
-
-/-- Pullback preserves zero. -/
-@[simp]
-theorem mpullback_zero (f : M → M') : mpullback I I' f (0 : RoughForm I' M' F k) = 0 :=
-  bundleMpullback_zero f
-
-/-- Within-set pullback preserves addition. -/
-@[simp]
-theorem mpullbackWithin_add [ContinuousAdd F] (f : M → M') (s : Set M)
-    (ω η : RoughForm I' M' F k) :
-    mpullbackWithin I I' f s (ω + η) =
-      mpullbackWithin I I' f s ω + mpullbackWithin I I' f s η :=
-  bundleMpullbackWithin_add f s ω η
-
-/-- Pullback preserves addition. -/
-@[simp]
-theorem mpullback_add [ContinuousAdd F] (f : M → M') (ω η : RoughForm I' M' F k) :
-    mpullback I I' f (ω + η) = mpullback I I' f ω + mpullback I I' f η :=
-  bundleMpullback_add f ω η
-
-/-- Pullback preserves subtraction. -/
-@[simp]
-theorem mpullback_sub [IsTopologicalAddGroup F] (f : M → M') (ω η : RoughForm I' M' F k) :
-    mpullback I I' f (ω - η) = mpullback I I' f ω - mpullback I I' f η := by
-  funext x
-  ext v
-  simp only [mpullback_apply, Pi.sub_apply, sub_apply]
-
-/-- Pullback commutes with finite sums. -/
-@[simp]
-theorem mpullback_sum [ContinuousAdd F] (f : M → M') {ι : Type*} (s : Finset ι)
-    (ω : ι → RoughForm I' M' F k) :
-    mpullback I I' f (∑ i ∈ s, ω i) = ∑ i ∈ s, mpullback I I' f (ω i) :=
-  map_sum (⟨⟨mpullback I I' f, mpullback_zero f⟩, mpullback_add f⟩ :
-    RoughForm I' M' F k →+ RoughForm I M F k) ω s
-
 /-- Within-set pullback respects scalar multiplication of the coefficients, by any scalars
 acting continuously on the coefficient space and commuting with the real action. -/
 @[simp]
@@ -428,7 +393,7 @@ theorem mpullback_fun_smul {S : Type*} [Monoid S] [DistribMulAction S F]
 
 /-- Pullback of a pointwise finite weighted sum of forms, whose finite index set may depend on the
 point, is the weighted sum of the pullbacks, with index set and weights read at the image point. -/
-theorem mpullback_sum_smul [ContinuousAdd F] [ContinuousConstSMul ℝ F] {ι : Type*} (f : M → M')
+theorem mpullback_sum_smul {ι : Type*} (f : M → M')
     (S : M' → Finset ι) (c : ι → M' → ℝ) (φ : ι → RoughForm I' M' F k) :
     mpullback I I' f (fun y ↦ ∑ i ∈ S y, c i y • φ i y) =
       fun x ↦ ∑ i ∈ S (f x), c i (f x) • mpullback I I' f (φ i) x := by
@@ -490,6 +455,15 @@ theorem mpullback_comp {f : M → M'} {g : M' → M''}
     (ω : RoughForm I'' M'' F k) :
     mpullback I I'' (g ∘ f) ω = mpullback I I' f (mpullback I' I'' g ω) :=
   bundleMpullback_comp hf hg ω
+
+/-- The slice at `c` of the pullback of a form `θ` along a differentiable map `Φ : M × M' → M''` is
+the pullback of `θ` along the map `Φ (·, c)`. -/
+theorem mpullback_slice_mpullback {Φ : M × M' → M''} (hΦ : MDifferentiable (I.prod I') I'' Φ)
+    (θ : RoughForm I'' M'' F k) (c : M') :
+    mpullback I (I.prod I') (fun x ↦ (x, c)) (mpullback (I.prod I') I'' Φ θ) =
+      mpullback I I'' (fun x ↦ Φ (x, c)) θ :=
+  -- `fun x ↦ Φ (x, c)` is `Φ ∘ fun x ↦ (x, c)` by definition of composition.
+  (mpullback_comp (mdifferentiable_id.prodMk mdifferentiable_const) hΦ θ).symm
 
 /-- Pullback reverses composition with a differentiable map `g` that does not change where the
 inner map `f` is differentiable. At points where `f` is not differentiable, the pullbacks of a

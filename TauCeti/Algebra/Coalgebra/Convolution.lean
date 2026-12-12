@@ -28,9 +28,10 @@ addition, scalars) and its multiplicativity for the convolution product make it 
 composition-level convolution calculations: when the coefficient multiplication is commutative
 and associative, convolution products interleave legwise. Composing a multiplicative map with a
 multiplication gives its exterior square (`NonUnitalAlgHom.toConv_coe_comp_mul'`, with the
-algebra-map form `AlgHom.toConv_toLinearMap_comp_mul'`). The Leibniz-rule counterpart, that a
-counit-valued derivation composed with multiplication is the sum of its two exterior products
-with the counit, is in `TauCeti/Algebra/AlgebraicGroup/Tangent/Basic.lean`.
+algebra-map form `AlgHom.toConv_toLinearMap_comp_mul'`), and conversely a unital linear
+map satisfying this identity is an algebra map (`AlgHom.ofConvMul`). The Leibniz-rule
+counterpart, that a counit-valued derivation composed with multiplication is the sum of its two
+exterior products with the counit, is in `TauCeti/Algebra/AlgebraicGroup/Tangent/Basic.lean`.
 
 The file also records how convolution algebras change with their coefficients. An algebra
 map `g : B →ₐ[R] B'` induces Mathlib's `AlgHom.convPostcomp` on convolution algebras, and when
@@ -44,6 +45,10 @@ convolution power of a map with values in `M` has values in `M ^ n`. Applied to 
 viewed as an `R`-submodule, and a point `x = 1 + D` of an affine group with `D` valued in `I`,
 this controls the binomial expansion of the powers of `x`.
 
+Last, a product map is dominant when one pair of points detects it: if `x` and `y` are linear maps
+into an algebra whose convolution product `(x ∘ f) * (y ∘ g)` is injective, then `(f ⊗ g) ∘ Δ` is
+injective.
+
 ## Main declarations
 
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
@@ -51,25 +56,39 @@ this controls the binomial expansion of the powers of `x`.
 * `LinearMap.tensorComponent_lTensor_comul`: successive contractions on the right tensor factor.
 * `IsGroupLikeElem.ofConv_convMul_apply`: at a group-like element, a convolution product is the
   product of the values.
+* `IsGroupLikeElem.evalConv`: evaluation at a group-like element, as a homomorphism of
+  convolution algebras into the coefficients.
 * `TauCeti.Coalgebra.comul_eq_convMul_includeLeft_includeRight`: comultiplication as the
   convolution product of the two tensor inclusions.
 * `TauCeti.Bialgebra.comulPoint_eq_include_mul`: the corresponding identity for the
   algebra-hom points of a commutative bialgebra.
 * `AlgHom.toConv_comp_comulAlgHom`: the functorial form of the previous identity, after
   post-composing with an arbitrary algebra map out of the tensor square.
-* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom`: the identity base-valued point is the counit.
+* `TauCeti.Bialgebra.ofConv_one_eq_counitAlgHom` and `TauCeti.Bialgebra.toConv_counitAlgHom`
+  identify the counit with the identity base-valued point.
 * `AlgHom.map_comp_comulAlgHom_of_mul`: an algebra map into a commutative bialgebra respects
   the comultiplications when pre-composition with it is multiplicative on points.
 * `WithConv.mulTensor`: the exterior convolution product, with its
-  normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`.
+  normalization rules, `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`; its
+  products with the convolution unit on opposite sides commute
+  (`WithConv.commute_mulTensor_one_mulTensor_one`).
+* `WithConv.mulTensorAlgHom`: the exterior product as an algebra map from the tensor product
+  of convolution algebras.
 * `NonUnitalAlgHom.toConv_coe_comp_mul'`: a non-unital algebra map composed with
   multiplication is its own exterior square, with the algebra-map form
-  `AlgHom.toConv_toLinearMap_comp_mul'`.
+  `AlgHom.toConv_toLinearMap_comp_mul'`; conversely, `AlgHom.ofConvMul` builds an algebra map
+  from a unital linear map satisfying this identity.
+* `WithConv.toConv_toLinearMap_injective`: a point `A →ₐ[R] C` is determined by its image in the
+  convolution algebra of linear maps.
+* `AlgHom.convPostcomp_mulTensor`: post-composition with an algebra map of the coefficients
+  commutes with the exterior product.
 * `Module.Basis.convCoordEquiv`: the coordinates of a convolution-algebra element in a finite
   basis of the coefficients, with `Module.Basis.convCoordEquiv_convPostcomp_mul` recording that
   they are linear over the convolution algebra of the smaller coefficient ring.
 * `LinearMap.convMul_apply_mem_mul` and `LinearMap.convPow_apply_mem_pow`: convolution products
   and powers of submodule-valued maps.
+* `LinearMap.injective_map_comp_comul_of_injective_convMul`: `(f ⊗ g) ∘ Δ` is injective when a
+  convolution product `(x ∘ f) * (y ∘ g)` is.
 -/
 
 public section
@@ -114,6 +133,28 @@ theorem IsGroupLikeElem.ofConv_convMul_apply {R C A : Type*} [CommSemiring R] [A
     (f g : WithConv (C →ₗ[R] A)) : (f * g).ofConv c = f.ofConv c * g.ofConv c := by
   rw [LinearMap.convMul_apply, hc.comul_eq_tmul_self, TensorProduct.map_tmul,
     LinearMap.mul'_apply]
+
+namespace IsGroupLikeElem
+
+variable {R C M : Type*} [CommSemiring R] [CommSemiring C] [Algebra R C]
+  [AddCommMonoid M] [Module R M] [Coalgebra R M] {m : M}
+
+/-- Evaluation at a group-like element, a homomorphism from the convolution algebra to the
+coefficients. -/
+noncomputable def evalConv (hm : IsGroupLikeElem R m) : WithConv (M →ₗ[R] C) →ₐ[C] C where
+  toFun f := f.ofConv m
+  map_one' := by simp [hm.counit_eq_one]
+  map_mul' f g := hm.ofConv_convMul_apply f g
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' c := by simp [Algebra.algebraMap_eq_smul_one, hm.counit_eq_one]
+
+@[simp, grind =]
+theorem evalConv_apply (hm : IsGroupLikeElem R m) (f : WithConv (M →ₗ[R] C)) :
+    hm.evalConv f = f.ofConv m :=
+  (rfl)
+
+end IsGroupLikeElem
 
 namespace TauCeti
 
@@ -187,6 +228,12 @@ theorem _root_.AlgHom.toConv_comp_comulAlgHom {A : Type*} [CommSemiring A] [Alge
 theorem ofConv_one_eq_counitAlgHom :
     (1 : WithConv (H →ₐ[R] R)).ofConv = Bialgebra.counitAlgHom R H := by
   rw [AlgHom.convOne_def, ofConv_toConv, Algebra.ofId_self, AlgHom.id_comp]
+
+/-- The base-valued counit represents the identity convolution point. Use this explicitly:
+`simp [AlgHom.convOne_def]` expands the identity back to the counit. -/
+theorem toConv_counitAlgHom :
+    toConv (Bialgebra.counitAlgHom R H) = (1 : WithConv (H →ₐ[R] R)) := by
+  rw [← ofConv_one_eq_counitAlgHom, toConv_ofConv]
 
 end Semiring
 
@@ -333,7 +380,37 @@ lemma toConv_toLinearMap_comp_mul' (g : A →ₐ[R] S) :
       mulTensor (toConv g.toLinearMap) (toConv g.toLinearMap) :=
   (g : A →ₙₐ[R] S).toConv_coe_comp_mul'
 
+/-- **An algebra map from multiplicativity in convolution form.** A linear map `g : A → S` with
+`g 1 = 1` whose composite with the multiplication of `A` is its own exterior square is an algebra
+map; this is the converse of `AlgHom.toConv_toLinearMap_comp_mul'`. -/
+def ofConvMul (g : WithConv (A →ₗ[R] S)) (h1 : g.ofConv 1 = 1)
+    (hmul : toConv (g.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor g g) : A →ₐ[R] S :=
+  AlgHom.ofLinearMap g.ofConv h1 fun a b => by
+    simpa only [ofConv_toConv, LinearMap.comp_apply, LinearMap.mul'_apply,
+      mulTensor_apply_tmul] using congrArg (fun F => F.ofConv (a ⊗ₜ[R] b)) hmul
+
+/-- `AlgHom.ofConvMul g` evaluates as `g`. -/
+@[simp]
+theorem ofConvMul_apply (g : WithConv (A →ₗ[R] S)) (h1 : g.ofConv 1 = 1)
+    (hmul : toConv (g.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor g g) (a : A) :
+    ofConvMul g h1 hmul a = g.ofConv a :=
+  (rfl)
+
+/-- The convolution element of `AlgHom.ofConvMul g` is `g`. -/
+@[simp]
+theorem toConv_toLinearMap_ofConvMul (g : WithConv (A →ₗ[R] S)) (h1 : g.ofConv 1 = 1)
+    (hmul : toConv (g.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor g g) :
+    toConv (ofConvMul g h1 hmul).toLinearMap = g :=
+  (rfl)
+
 end AlgHom
+
+/-- A point `g : A →ₐ[R] C` is determined by its image `toConv g.toLinearMap` in the convolution
+algebra of linear maps. -/
+theorem WithConv.toConv_toLinearMap_injective {R A C : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] [Semiring C] [Algebra R C] :
+    Function.Injective fun g : WithConv (A →ₐ[R] C) => toConv g.ofConv.toLinearMap :=
+  fun _ _ h => ofConv_injective (AlgHom.toLinearMap_injective (congrArg ofConv h))
 
 end ExteriorProductAlgHom
 
@@ -390,6 +467,28 @@ theorem mulTensor_one_one :
   ext m n
   simp [mul_comm]
 
+/-- The exterior products of two linear maps with the convolution unit, on opposite sides,
+commute. -/
+theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
+    (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) := by
+  simp only [Commute, SemiconjBy, mulTensor_convMul, one_mul, mul_one]
+
+/-- The exterior product as an algebra map from the tensor product of convolution algebras
+to the convolution algebra of the tensor product. -/
+noncomputable def mulTensorAlgHom :
+    WithConv (M →ₗ[R] C) ⊗[R] WithConv (N →ₗ[R] C) →ₐ[R]
+      WithConv (M ⊗[R] N →ₗ[R] C) :=
+  Algebra.TensorProduct.algHomOfLinearMapTensorProduct
+    (TensorProduct.lift (LinearMap.mk₂ R mulTensor mulTensor_add_left mulTensor_smul_left
+      mulTensor_add_right mulTensor_smul_right))
+    (fun _ _ _ _ => by simp) (by simp)
+
+/-- On pure tensors, the exterior-product algebra map is the exterior product. -/
+@[simp]
+theorem mulTensorAlgHom_apply_tmul (f : WithConv (M →ₗ[R] C)) (g : WithConv (N →ₗ[R] C)) :
+    mulTensorAlgHom (f ⊗ₜ[R] g) = mulTensor f g := by
+  simp [mulTensorAlgHom, Algebra.TensorProduct.algHomOfLinearMapTensorProduct]
+
 end WithConv
 
 end ExteriorConvolutionUnit
@@ -397,6 +496,15 @@ end ExteriorConvolutionUnit
 section CoefficientChange
 
 open WithConv
+
+/-- Post-composition with an algebra map commutes with the exterior product. -/
+theorem AlgHom.convPostcomp_mulTensor {R B B' M N : Type*} [CommSemiring R] [Semiring B]
+    [Algebra R B] [Semiring B'] [Algebra R B'] [AddCommMonoid M] [Module R M] [Coalgebra R M]
+    [AddCommMonoid N] [Module R N] [Coalgebra R N] (φ : B →ₐ[R] B') (f : WithConv (M →ₗ[R] B))
+    (g : WithConv (N →ₗ[R] B)) :
+    φ.convPostcomp (mulTensor f g) = mulTensor (φ.convPostcomp f) (φ.convPostcomp g) := by
+  refine ofConv_injective (TensorProduct.ext' fun m n => ?_)
+  simp
 
 /-- A finite basis of `B'` over `B` identifies linear maps `C → B'` with families of linear maps
 `C → B`, by taking coordinates. -/
@@ -493,3 +601,39 @@ theorem convPow_apply_mem_pow [_root_.Coalgebra R C] {M : Submodule R A}
 end LinearMap
 
 end SubmoduleValued
+
+section Injective
+
+open WithConv
+
+namespace LinearMap
+
+variable {R C D E A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
+  [CoalgebraStruct R C] [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
+  [Semiring A] [Algebra R A]
+
+/-- **Dominance of a product map, tested on a pair of points.** Let `f : C →ₗ[R] D` and
+`g : C →ₗ[R] E` be linear maps out of a module with a comultiplication, and `x : D →ₗ[R] A` and
+`y : E →ₗ[R] A` linear maps into an algebra. If the convolution product `(x ∘ f) * (y ∘ g)` is
+injective, then so is `(f ⊗ g) ∘ Δ`.
+
+For the restrictions `f` and `g` of functions on an affine group scheme `G` to closed subgroup
+schemes `B` and `U`, and points `x` of `B` and `y` of `U` with values in `A`, the convolution
+product is the point `x y` of `G`; it is injective, for instance, when `x y` is the generic point
+of a dense open subscheme of an integral `G`. -/
+theorem injective_map_comp_comul_of_injective_convMul (f : C →ₗ[R] D) (g : C →ₗ[R] E)
+    (x : D →ₗ[R] A) (y : E →ₗ[R] A)
+    (h : Function.Injective (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A))) :
+    Function.Injective (TensorProduct.map f g ∘ₗ Coalgebra.comul (R := R) (A := C)) := by
+  have hcomp : (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A)).ofConv =
+      (LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ∘ₗ
+        (TensorProduct.map f g ∘ₗ Coalgebra.comul) := by
+    rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv,
+      TensorProduct.map_comp, LinearMap.comp_assoc, LinearMap.comp_assoc]
+  refine Function.Injective.of_comp (f := LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ?_
+  rw [← LinearMap.coe_comp, ← hcomp]
+  exact h
+
+end LinearMap
+
+end Injective

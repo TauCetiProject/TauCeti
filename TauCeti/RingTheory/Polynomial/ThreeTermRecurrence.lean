@@ -38,6 +38,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   degree `n` (the degree statement over a nontrivial ring).
 * `Polynomial.map_monicThreeTerm`: the recurrence polynomials commute with ring homomorphisms
   applied to the coefficients.
+* `Polynomial.monicThreeTerm_congr`: `p_n` depends only on `α₀, …, α_{n-1}` and
+  `β₁, …, β_{n-1}`.
 * `Polynomial.eval_monicThreeTerm_add_two`, `Polynomial.aeval_monicThreeTerm_add_two`: the scalar
   recurrence satisfied by the values `p_n(x)`.
 * `Polynomial.corecursive_succ_eq_monicThreeTerm`: the corecursive polynomials are the shifted
@@ -47,11 +49,18 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   `Polynomial.monicThreeTerm_mul_monicThreeTerm_sub_mul_monicThreeTerm`: the Casoratian identity
   `p_n p_{n+1}^{(0)} - p_{n+1} p_n^{(0)} = β₁ ⋯ β_n`, and its form
   `p_{n+1} p_{n+1}^{(1)} - p_{n+2} p_n^{(1)} = β₁ ⋯ β_{n+1}` for the associated polynomials.
+* `TauCeti.christoffelDarboux_of_recurrence`: the weighted kernel identity for a symmetric
+  three-term recurrence, without division or nonvanishing assumptions.
 * `TauCeti.det_jacobiMatrix_add_two`: the continuant recurrence
   `det J_{n+2} = b_{n+1} det J_{n+1} - a_n c_{n+1} det J_n` of tridiagonal determinants.
 * `TauCeti.charpoly_jacobiMatrix`: the characteristic polynomial of `J_n` is the recurrence
   polynomial `p_n` with `α_k = b_k` and `β_k = a_{k-1} c_k`.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
+* `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
+  of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
+* `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
+  `J_{n+1}` with vanishing first coordinate is zero when `a₀, …, a_{n-1}` do not vanish, so an
+  eigenvector of `J_{n+1}` is determined by its first coordinate.
 * `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_U` and
   `Polynomial.monicThreeTerm_natCast_eq_map_hermite`: the constant recurrence `α = 0`,
   `β = 1/4` gives the rescaled Chebyshev polynomials of the second kind `2^{-n} U_n`, and `α = 0`,
@@ -168,6 +177,18 @@ theorem eval_monicThreeTerm_add_two (x : R) (n : ℕ) :
         β (n + 1) * (monicThreeTerm α β n).eval x := by
   simp
 
+variable {α β} in
+/-- The recurrence polynomial `p_n` depends only on `α₀, …, α_{n-1}` and `β₁, …, β_{n-1}`. -/
+theorem monicThreeTerm_congr {α' β' : ℕ → R} {n : ℕ} (hα : ∀ k < n, α k = α' k)
+    (hβ : ∀ k, 0 < k → k < n → β k = β' k) : monicThreeTerm α β n = monicThreeTerm α' β' n := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => simp [hα 0 one_pos]
+  | more n ih₀ ih₁ =>
+    rw [monicThreeTerm_add_two, monicThreeTerm_add_two, hα (n + 1) (by omega),
+      hβ (n + 1) (by omega) (by omega), ih₀ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦
+        hβ k hk (by omega), ih₁ (fun k hk ↦ hα k (by omega)) fun k hk hkn ↦ hβ k hk (by omega)]
+
 /-! ## Corecursive and associated polynomials -/
 
 /-- The corecursive polynomials `p_n^{(0)}` of the three-term recurrence with coefficients
@@ -264,6 +285,36 @@ theorem monicThreeTerm_natCast_eq_map_hermite (n : ℕ) :
     simp [nsmul_eq_mul]
 
 end Polynomial
+
+namespace TauCeti
+
+/-- **The weighted Christoffel–Darboux identity.** A family satisfying the symmetric
+three-term recurrence `a (k+1) p (k+1) z = (w k z + b k) p k z - a k p (k-1) z`, with
+`a 0 = 0`, has a weighted sum given by its adjacent-degree determinant.
+
+The telescoping induction generalizes B. Braams's Legendre argument in `lean-DLMF`,
+`DLMF/Legendre/Sums.lean`, `legendre_christoffel_6` (<https://github.com/bjbraams/lean-DLMF>). -/
+theorem christoffelDarboux_of_recurrence {R : Type*} [CommRing R]
+    (p : ℕ → R → R) (a b w : ℕ → R) (ha : a 0 = 0)
+    (hrec : ∀ k z, a (k + 1) * p (k + 1) z =
+      (w k * z + b k) * p k z - a k * p (k - 1) z)
+    (n : ℕ) (u v : R) :
+    (u - v) * ∑ k ∈ Finset.range (n + 1), w k * p k u * p k v =
+      a (n + 1) * (p (n + 1) u * p n v - p n u * p (n + 1) v) := by
+  induction n with
+  | zero =>
+    have hu := hrec 0 u
+    have hv := hrec 0 v
+    simp [ha] at hu hv ⊢
+    linear_combination p 0 u * hv - p 0 v * hu
+  | succ n ih =>
+    have hu := hrec (n + 1) u
+    have hv := hrec (n + 1) v
+    simp only [Nat.add_sub_cancel] at hu hv
+    rw [Finset.sum_range_succ, mul_add, ih]
+    linear_combination p (n + 1) u * hv - p (n + 1) v * hu
+
+end TauCeti
 
 /-! ## Jacobi matrices -/
 
@@ -399,5 +450,118 @@ theorem charpoly_jacobiMatrix (n : ℕ) :
   | more n ih₀ ih₁ =>
     rw [det_jacobiMatrix_add_two, ih₀, ih₁, monicThreeTerm_add_two]
     simp
+
+/-! ### Eigenvectors of Jacobi matrices -/
+
+section Eigenvector
+
+open scoped Matrix
+
+variable {R : Type*} [CommRing R] (a b c : ℕ → R)
+
+/-- Subtracting `μ` from a Jacobi matrix subtracts it from the diagonal. -/
+theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
+    jacobiMatrix a b c n - μ • (1 : Matrix (Fin n) (Fin n) R) =
+      jacobiMatrix a (fun k ↦ b k - μ) c n := by
+  ext i j
+  rw [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, jacobiMatrix_apply,
+    jacobiMatrix_apply]
+  by_cases h : i = j
+  · subst h
+    simp
+  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
+    simp [h, h']
+
+/-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
+`(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/
+theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → R} (hw : w n = 0) (h : 0 < n) :
+    (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨0, h⟩ = b 0 * w 0 + a 0 * w 1 := by
+  rw [Matrix.mulVec, dotProduct, sum_fin_eq_sum_range]
+  -- Only the entries in columns `0` and `1` of row `0` survive.
+  trans ∑ j ∈ range n, ((if j = 0 then b 0 * w 0 else 0) + (if j = 1 then a 0 * w 1 else 0))
+  · refine sum_congr rfl fun j hj ↦ ?_
+    rw [dite_eq_left (mem_range.1 hj)]
+    obtain rfl | rfl | hj₂ : j = 0 ∨ j = 1 ∨ 1 < j := by omega
+    · rw [jacobiMatrix_apply_self]
+      simp
+    · rw [jacobiMatrix_apply_superdiag _ _ _ rfl]
+      simp
+    · rw [jacobiMatrix_apply_eq_zero _ _ _ (Or.inl hj₂)]
+      have hj₀ : j ≠ 0 := by omega
+      simp [hj₀, hj₂.ne']
+  · rw [sum_add_distrib, sum_ite_eq', sum_ite_eq', ite_eq_left (mem_range.2 h)]
+    -- The column `1` exists unless `n = 1`, when `w 1 = w n = 0`.
+    rcases (show 1 < n ∨ n = 1 by omega) with h₁ | rfl
+    · rw [ite_eq_left (mem_range.2 h₁)]
+    · simp [hw]
+
+/-- **Row `i + 1` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with
+`w n = 0`: `(J_n v)ᵢ₊₁ = cᵢ₊₁ wᵢ + bᵢ₊₁ wᵢ₊₁ + aᵢ₊₁ wᵢ₊₂`. -/
+theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0) (h : i + 1 < n) :
+    (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨i + 1, h⟩ =
+      c (i + 1) * w i + b (i + 1) * w (i + 1) + a (i + 1) * w (i + 2) := by
+  rw [Matrix.mulVec, dotProduct, sum_fin_eq_sum_range]
+  -- Only the entries in columns `i`, `i + 1` and `i + 2` of row `i + 1` survive.
+  trans ∑ j ∈ range n, ((if j = i then c (i + 1) * w i else 0) +
+    (if j = i + 1 then b (i + 1) * w (i + 1) else 0) +
+    (if j = i + 2 then a (i + 1) * w (i + 2) else 0))
+  · refine sum_congr rfl fun j hj ↦ ?_
+    rw [dite_eq_left (mem_range.1 hj)]
+    obtain hji | rfl | rfl | rfl | hji : j < i ∨ j = i ∨ j = i + 1 ∨ j = i + 2 ∨ i + 2 < j := by
+      omega
+    · rw [jacobiMatrix_apply_eq_zero _ _ _ (Or.inr (by simp only; omega))]
+      have hj₁ : j ≠ i + 1 := by omega
+      have hj₂ : j ≠ i + 2 := by omega
+      simp [hji.ne, hj₁, hj₂]
+    · rw [jacobiMatrix_apply_subdiag _ _ _ rfl]
+      simp
+    · rw [jacobiMatrix_apply_self]
+      simp
+    · rw [jacobiMatrix_apply_superdiag _ _ _ rfl]
+      simp
+    · rw [jacobiMatrix_apply_eq_zero _ _ _ (Or.inl (by simp only; omega))]
+      have hj₀ : j ≠ i := by omega
+      have hj₁ : j ≠ i + 1 := by omega
+      simp [hji.ne', hj₀, hj₁]
+  · rw [sum_add_distrib, sum_add_distrib, sum_ite_eq', sum_ite_eq', sum_ite_eq',
+      ite_eq_left (mem_range.2 (by omega)), ite_eq_left (mem_range.2 h)]
+    -- The column `i + 2` exists unless `n = i + 2`, when `w (i + 2) = w n = 0`.
+    rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
+    · rw [ite_eq_left (mem_range.2 h₁)]
+    · simp [hw]
+
+variable [IsDomain R]
+
+/-- **An eigenvector of a Jacobi matrix is determined by its first coordinate.** If the entries
+`a₀, …, a_{n-1}` above the diagonal of `J_{n+1}` do not vanish, a vector `v` with
+`J_{n+1} v = 0` and `v₀ = 0` is zero: for `k < n`, row `k` of `J_{n+1} v = 0` expresses
+`a_k v_{k+1}` through `v_k` and `v_{k-1}`. -/
+theorem eq_zero_of_jacobiMatrix_mulVec_eq_zero {n : ℕ} (ha : ∀ i < n, a i ≠ 0)
+    {v : Fin (n + 1) → R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = 0) (h₀ : v 0 = 0) : v = 0 := by
+  -- Extend `v` by zero to `w : ℕ → R`, so that the rows of `J_{n+1} v` are given by the
+  -- `jacobiMatrix_mulVec_apply` lemmas.
+  set w : ℕ → R := fun k ↦ if h : k < n + 1 then v ⟨k, h⟩ else 0 with hw
+  have hvw : v = fun j : Fin (n + 1) ↦ w j :=
+    funext fun j ↦ by simp only [hw, dite_eq_left j.isLt]
+  have hw₀ : w 0 = 0 := by simp [hw, h₀]
+  have hwn : w (n + 1) = 0 := by simp [hw]
+  rw [hvw] at hv ⊢
+  -- Row `k < n` of `J_{n+1} v = 0` determines `w (k + 1)` from `w k` and `w (k - 1)`.
+  have key (k : ℕ) (hk : k ≤ n) : w k = 0 := by
+    induction k using Nat.twoStepInduction with
+    | zero => exact hw₀
+    | one =>
+      have := congrFun hv ⟨0, by omega⟩
+      rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn, hw₀, mul_zero, zero_add,
+        Pi.zero_apply] at this
+      exact (mul_eq_zero.1 this).resolve_left (ha 0 (by omega))
+    | more k ih₀ ih₁ =>
+      have := congrFun hv ⟨k + 1, by omega⟩
+      rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn, ih₀ (by omega), ih₁ (by omega), mul_zero,
+        mul_zero, zero_add, zero_add, Pi.zero_apply] at this
+      exact (mul_eq_zero.1 this).resolve_left (ha (k + 1) (by omega))
+  exact funext fun j ↦ key j (by omega)
+
+end Eigenvector
 
 end TauCeti

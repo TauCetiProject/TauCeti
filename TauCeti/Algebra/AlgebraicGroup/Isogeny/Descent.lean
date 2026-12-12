@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
-import TauCeti.RingTheory.Flat.Descent
 import TauCeti.RingTheory.TensorProduct.Descent
 import Mathlib.RingTheory.Finiteness.Descent
 
@@ -63,8 +62,7 @@ theorem isIsogeny_baseChangeMap_iff (f : H ⟶ K) :
     apply (isIsogeny_iff f).mpr
     exact ⟨RingHom.Finite.codescendsAlong_faithfullyFlat.of_tensorProduct_map
         f.hom.toAlgHom (by rw [← hmap]; exact hf.finite),
-      RingHom.FaithfullyFlat.codescendsAlong_faithfullyFlat.of_tensorProduct_map
-        f.hom.toAlgHom (hmap ▸ hf.faithfullyFlat)⟩
+      f.faithfullyFlat_of_faithfullyFlat_baseChangeMap hf.faithfullyFlat⟩
   · exact IsIsogeny.baseChange
 
 end Ring

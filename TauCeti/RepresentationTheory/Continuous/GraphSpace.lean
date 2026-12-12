@@ -134,6 +134,30 @@ theorem IsEquivariant.of_map_apply (hdom : ∀ g (x : f.domain), π g x ∈ f.do
     rw [← happ g x]
     exact f.mem_graph ⟨π g x, hdom g x⟩
 
+/-- **Equivariance on a spanning set.** An operator whose domain is spanned by a set `s` is
+equivariant as soon as every `π g × ρ g` maps the points `(x, f x)` of its graph with `x ∈ s` into
+the graph: the points of the graph over `s` span the graph. -/
+theorem IsEquivariant.of_domain_eq_span {s : Set E} (hs : f.domain = Submodule.span R s)
+    (h : ∀ g, ∀ x ∈ s, ∀ y, (x, y) ∈ f.graph → (π g x, ρ g y) ∈ f.graph) :
+    f.IsEquivariant π ρ := by
+  intro g x y hxy
+  have hx : x ∈ Submodule.span R s := hs ▸ mem_domain_of_mem_graph hxy
+  induction hx using Submodule.span_induction generalizing y with
+  | mem x hx => exact h g x hx y hxy
+  | zero =>
+    rw [f.mem_graph_snd_inj hxy f.graph.zero_mem rfl, _root_.map_zero, _root_.map_zero]
+    exact f.graph.zero_mem
+  | add x₁ x₂ hx₁ hx₂ ih₁ ih₂ =>
+    -- `y = f x₁ + f x₂`, and the images of `(x₁, f x₁)` and `(x₂, f x₂)` add up.
+    have h₁ := f.mem_graph ⟨x₁, hs ▸ hx₁⟩
+    have h₂ := f.mem_graph ⟨x₂, hs ▸ hx₂⟩
+    rw [f.mem_graph_snd_inj hxy (f.graph.add_mem h₁ h₂) rfl, _root_.map_add, _root_.map_add]
+    exact f.graph.add_mem (ih₁ _ h₁) (ih₂ _ h₂)
+  | smul a x hx ih =>
+    have h₁ := f.mem_graph ⟨x, hs ▸ hx⟩
+    rw [f.mem_graph_snd_inj hxy (f.graph.smul_mem a h₁) rfl, _root_.map_smul, _root_.map_smul]
+    exact f.graph.smul_mem a (ih _ h₁)
+
 /-- The kernel of an equivariant operator is invariant. -/
 theorem IsEquivariant.apply_mem_ker (hf : f.IsEquivariant π ρ) (g : G) {x : E} (hx : x ∈ f.ker) :
     π g x ∈ f.ker := by
@@ -160,9 +184,8 @@ theorem isEquivariant_iff_forall_intertwines {A : E →ₗ.[R] E} :
 equivariant for `π` exactly when its resolvent `(z - A)⁻¹` commutes with every `π g`. -/
 theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
     (hz : z ∈ A.resolventSet) : A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
-  simp only [isEquivariant_iff_forall_intertwines, intertwines_iff_comp_resolvent_eq hz hz,
-    commute_iff_eq, ContinuousLinearMap.mul_def]
-  exact forall_congr' fun _ ↦ eq_comm
+  simp only [isEquivariant_iff_forall_intertwines, intertwines_self_iff_commute_resolvent hz]
+  exact forall_congr' fun _ ↦ ⟨Commute.symm, Commute.symm⟩
 
 /-- **The resolvents of an equivariant operator are equivariant.** -/
 theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) {z : R}
@@ -229,6 +252,16 @@ theorem coe_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
     (f.graphSpaceRepresentation π ρ hf g z : WithLp 2 (E × F)) =
       WithLp.toLp 2 (π g (z : WithLp 2 (E × F)).fst, ρ g (z : WithLp 2 (E × F)).snd) :=
   (coe_subrepresentation_apply g z).trans (withLpProd_apply g _)
+
+/-- The representation on the graph space acts on the first coordinate as `π`. -/
+theorem graphFst_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphFst (f.graphSpaceRepresentation π ρ hf g z) = π g (f.graphFst z) := by
+  rw [graphFst_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_fst, graphFst_apply]
+
+/-- The representation on the graph space acts on the second coordinate as `ρ`. -/
+theorem graphSnd_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphSnd (f.graphSpaceRepresentation π ρ hf g z) = ρ g (f.graphSnd z) := by
+  rw [graphSnd_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_snd, graphSnd_apply]
 
 /-- The representation on the graph space acts on the domain of `f` as `π`. -/
 @[simp]

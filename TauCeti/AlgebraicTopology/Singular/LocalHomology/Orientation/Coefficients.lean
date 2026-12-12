@@ -25,6 +25,15 @@ Equivalently, the inverse identifications `R ≅ Hₙ₊₁(M, M ∖ {x}; R)` an
 (`TauCeti.singularHomologyComplSingletonIsoOfOrientation_inv_coefficient_naturality`): for module
 coefficients, the class corresponding to `r : R` goes to the class corresponding to `ψ r`.
 
+The same holds for a chart into a real normed space of dimension `0`, where the identification
+`H_0(M, M ∖ {x}; R) ≅ R` is the augmentation
+(`TauCeti.singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality`,
+`TauCeti.singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_naturality`). Hence for a
+finite-dimensional real normed space `F` of every dimension `d`, including `0`, the identification
+`H_d(F, F ∖ {0}; R) ≅ R` selected by an orientation of `F` is natural in the coefficients
+(`Orientation.localHomologyIso_hom_coefficient_naturality`,
+`Orientation.localHomologyIso_inv_coefficient_naturality`).
+
 The integral local orientations of Tau Ceti are generators of local homology with coefficients
 `ULift ℤ`, while homology with coefficients in the ring `ℤ` is the setting of cross products and
 of the Künneth theorem. The two are compared by `TopPair.uliftIntSingularHomologyIso`, which is the
@@ -40,6 +49,12 @@ coefficients `ℤ`, for instance for cross products of generators, apply to loca
 
 * `TauCeti.singularHomologyComplSingletonIsoOfOrientation_hom_coefficient_naturality`: the
   oriented local homology isomorphism is natural in the coefficients.
+* `TauCeti.singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality`: the
+  augmentation isomorphism of the local homology of a zero-dimensional chart is natural in the
+  coefficients.
+* `Orientation.localHomologyIso_hom_coefficient_naturality`: the local homology isomorphism
+  selected by an orientation of a finite-dimensional real normed space is natural in the
+  coefficients, in every dimension.
 * `OpenPartialHomeomorph.uliftIntSingularHomologyIso_hom_localOrientationOfOrientedChart`: read
   with coefficients `ℤ`, the local orientation selected by an oriented chart is the generator
   selected by it.
@@ -112,6 +127,81 @@ theorem singularHomologyComplSingletonIsoOfOrientation_inv_coefficient_naturalit
       ψ ≫ (singularHomologyComplSingletonIsoOfOrientation R' φ hx o hE).inv := by
   rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
     singularHomologyComplSingletonIsoOfOrientation_hom_coefficient_naturality]
+
+section NormedSpace
+
+variable {N F : Type w} [NormedAddCommGroup N] [NormedSpace ℝ N] [FiniteDimensional ℝ N]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- **The augmentation isomorphism of the local homology of a zero-dimensional chart is natural in
+the coefficients**: the class corresponding to `r` goes, under the map induced by a morphism of
+coefficients `ψ`, to the class corresponding to `ψ r`. -/
+@[reassoc]
+theorem singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_naturality
+    (φ : OpenPartialHomeomorph M N) {x : M} (hx : x ∈ φ.source) (h : finrank ℝ N = 0) :
+    (singularHomologyComplSingletonIsoOfFinrankEqZero R φ hx h).inv ≫
+        (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =
+      ψ ≫ (singularHomologyComplSingletonIsoOfFinrankEqZero R' φ hx h).inv := by
+  rw [singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass,
+    singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass,
+    localHomologyPointClass_coefficient_naturality]
+
+/-- **The augmentation isomorphism of the local homology of a zero-dimensional chart is natural in
+the coefficients**: the identification `H_0(M, M ∖ {x}; R) ≅ R` carries the map induced by a
+morphism of coefficients `ψ : R ⟶ R'` to `ψ`. -/
+@[reassoc]
+theorem singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality
+    (φ : OpenPartialHomeomorph M N) {x : M} (hx : x ∈ φ.source) (h : finrank ℝ N = 0) :
+    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 ≫
+        (singularHomologyComplSingletonIsoOfFinrankEqZero R' φ hx h).hom =
+      (singularHomologyComplSingletonIsoOfFinrankEqZero R φ hx h).hom ≫ ψ := by
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv,
+    singularHomologyComplSingletonIsoOfFinrankEqZero_inv_coefficient_naturality]
+
+/-- **The local homology isomorphism selected by an orientation is natural in the coefficients.**
+For an orientation `ω` of `F` of dimension `d`, the identification `H_d(F, F ∖ {0}; R) ≅ R` selected
+by `ω` carries the map induced by a morphism of coefficients `ψ : R ⟶ R'` to `ψ`. -/
+@[reassoc]
+theorem _root_.Orientation.localHomologyIso_hom_coefficient_naturality {d : ℕ}
+    (ω : Orientation ℝ F (Fin d)) (hF : finrank ℝ F = d) :
+    (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomologyCoefficientMap ψ d ≫
+        (Orientation.localHomologyIso R' ω hF).hom =
+      (Orientation.localHomologyIso R ω hF).hom ≫ ψ := by
+  match d, ω, hF with
+  | 0, ω, hF =>
+    -- In dimension `0` both orientations select the augmentation, up to sign.
+    have hpos : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomologyCoefficientMap ψ 0 ≫
+        (Orientation.localHomologyIso R' positiveOrientation hF).hom =
+        (Orientation.localHomologyIso R positiveOrientation hF).hom ≫ ψ := by
+      rw [Orientation.localHomologyIso_positiveOrientation,
+        Orientation.localHomologyIso_positiveOrientation,
+        singularHomologyComplSingletonIsoOfFinrankEqZero_hom_coefficient_naturality]
+    have hcard : Nat.card (Fin 0) = finrank ℝ F := by simp [hF]
+    rcases ω.eq_or_eq_neg positiveOrientation hcard with rfl | rfl
+    · exact hpos
+    · rw [Orientation.localHomologyIso_neg_hom, Orientation.localHomologyIso_neg_hom,
+        Preadditive.comp_neg, Preadditive.neg_comp, hpos]
+  | n + 1, ω, hF =>
+    let L : F ≃L[ℝ] EuclideanSpace ℝ (ULift.{w} (Fin (n + 1))) :=
+      ContinuousLinearEquiv.ofFinrankEq (hF.trans (finrank_euclideanSpace_ulift_fin (n + 1)).symm)
+    rw [Orientation.localHomologyIso_eq R ω hF L, Orientation.localHomologyIso_eq R' ω hF L,
+      Iso.trans_hom, Iso.trans_hom, TopPair.singularHomologyMapIso_hom,
+      TopPair.singularHomologyMapIso_hom, Category.assoc,
+      ← TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc,
+      singularHomologyComplSingletonIsoOfOrientation_hom_coefficient_naturality]
+
+/-- The inverse of the local homology isomorphism selected by an orientation is natural in the
+coefficients: the class corresponding to `r` goes to the class corresponding to `ψ r`. -/
+@[reassoc]
+theorem _root_.Orientation.localHomologyIso_inv_coefficient_naturality {d : ℕ}
+    (ω : Orientation ℝ F (Fin d)) (hF : finrank ℝ F = d) :
+    (Orientation.localHomologyIso R ω hF).inv ≫
+        (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of F))).singularHomologyCoefficientMap ψ d =
+      ψ ≫ (Orientation.localHomologyIso R' ω hF).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv,
+    Orientation.localHomologyIso_hom_coefficient_naturality]
+
+end NormedSpace
 
 end TauCeti
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 
 /-!
 # Coslices of simplicial sets
@@ -39,7 +39,8 @@ simplicial set on these edges.
   `Δ[n]`.
 * `SSet.coslice.map i g h`: the map of coslices `C_{p/} ⟶ D_{q/}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting along `i` and composing with `g`; it is functorial
-  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`).
+  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`), and depends only on the underlying maps
+  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`).
 * `SSet.coslice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}`, dual to `SSet.slice.restrictionMap`.
 * `SSet.coslice.pullbackConstHomEquiv x y`: maps to the fibre `{x} ×_C C_{y/}` are the maps
@@ -83,6 +84,8 @@ simplicial set on these edges.
   `SSet.slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout` by passing to opposites.
   Hence `j` lifts against every relative slice map for `i` exactly when `i` lifts against every
   relative coslice map for `j` (`SSet.slice.forall_hasLiftingProperty_restrictionMap_iff`).
+* `SSet.coslice.forall_hasLiftingProperty_map_id_iff`: the map `i` lifts against
+  `X_{τ/} ⟶ S_{τ ≫ p/}` for every `τ : K ⟶ X` exactly when `K ⋆ i` lifts against `p`.
 
 ## References
 
@@ -340,6 +343,22 @@ lemma map_comp {M E : SSet.{u}} {r : M ⟶ E} (i : L ⟶ K) (g : C ⟶ D) (h : i
   rw [← Category.id_comp (map i g h ≫ _), ← Category.assoc, homEquiv_comp_map_coe,
     homEquiv_comp_map_coe, ← Category.id_comp (map (i' ≫ i) _ _), homEquiv_comp_map_coe]
   simp [← join.map_comp_assoc]
+
+/-- Maps of coslices with equal underlying maps are equal. -/
+lemma map_eq_map {i i' : L ⟶ K} {g g' : C ⟶ D} (hi : i = i') (hg : g = g')
+    (h : i ≫ p ≫ g = q) (h' : i' ≫ p ≫ g' = q) :
+    map i g h = map i' g' h' := by
+  subst hi hg
+  rfl
+
+/-- A composite of maps of coslices is the map of coslices induced by any maps equal to the
+composites of the underlying maps. -/
+lemma map_comp_map_eq {M E : SSet.{u}} {r : M ⟶ E} {i : L ⟶ K} {g : C ⟶ D}
+    (h : i ≫ p ≫ g = q) {i' : M ⟶ L} {g' : D ⟶ E} (h' : i' ≫ q ≫ g' = r) {j : M ⟶ K}
+    {k : C ⟶ E} (hj : i' ≫ i = j) (hk : g ≫ g' = k) (hjk : j ≫ p ≫ k = r) :
+    map i g h ≫ map i' g' h' = map j k hjk := by
+  rw [map_comp]
+  exact map_eq_map hj hk _ _
 
 /-- The map of coslices induced by `i` and `g` lies over `g`. -/
 -- Not `@[simp]`: `SSet.coslice.comp_π` rewrites the left-hand side.
@@ -608,6 +627,31 @@ theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) 
   refine ⟨fun H σ ↦ ?_, fun H τ ↦ (hasLiftingProperty_restrictionMap_iff_slice i j p τ).2 (H _)⟩
   rw [← opFunctor.map_preimage σ, ← hasLiftingProperty_restrictionMap_iff_slice]
   exact H _
+
+/-- **Lifting problems for maps of coslices are lifting problems along a join.** A map `i : A ⟶ B`
+lifts against `X_{τ/} ⟶ S_{τ ≫ p/}` for every diagram `τ : K ⟶ X` exactly when
+`K ⋆ i : K ⋆ A ⟶ K ⋆ B` lifts against `p : X ⟶ S`. -/
+theorem forall_hasLiftingProperty_map_id_iff (i : A ⟶ B) (p : X ⟶ S) :
+    (∀ τ : K ⟶ X, HasLiftingProperty i
+      (map (𝟙 K) p (Category.id_comp _) : coslice τ ⟶ coslice (τ ≫ p))) ↔
+      HasLiftingProperty (join.map (𝟙 K) i) p := by
+  refine ⟨fun H ↦ ⟨fun {t b} sq ↦ ?_⟩, fun H τ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
+  · have hb : join.inl K B ≫ b = (join.inl K A ≫ t) ≫ p := by
+      rw [Category.assoc, sq.w, join.inl_map_assoc, Category.id_comp]
+    have sq' : CommSq (homEquiv.symm ⟨t, rfl⟩) i
+        (map (𝟙 K) p (Category.id_comp _) : coslice (join.inl K A ≫ t) ⟶ _)
+        (homEquiv.symm ⟨b, hb⟩) :=
+      ⟨hom_ext (by simp [sq.w])⟩
+    have := H (join.inl K A ≫ t)
+    exact ⟨⟨⟨(homEquiv sq'.lift).val, by rw [← homEquiv_comp_coe, sq'.fac_left]; simp,
+      by simpa only [homEquiv_comp_map_coe, join.map_id, Category.id_comp, Equiv.apply_symm_apply]
+        using congrArg (fun F ↦ (homEquiv F).val) sq'.fac_right⟩⟩⟩
+  · have sq' : CommSq (homEquiv a).val (join.map (𝟙 K) i) p (homEquiv b).val :=
+      ⟨by simpa using congrArg (fun F ↦ (homEquiv F).val) sq.w⟩
+    refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext (by simp), hom_ext (by simp)⟩⟩⟩
+    calc join.inl K B ≫ sq'.lift = join.inl K A ≫ join.map (𝟙 K) i ≫ sq'.lift := by
+          rw [join.inl_map_assoc, Category.id_comp]
+      _ = τ := by rw [sq'.fac_left, (homEquiv a).property]
 
 end coslice
 

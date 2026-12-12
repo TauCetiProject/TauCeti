@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
+public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
@@ -43,6 +44,10 @@ not increase its norm. For a time-dependent divergence-free field `u` in the ene
 `L^∞(L²) ∩ L²(H¹)`, the functional `b(u, u, ·)` lies in `L^{4/d}` in time. The exponent is `2` in
 dimension two, and `4 / 3` in dimension three.
 
+Restricted to the divergence-free space `H¹_σ(E)`, the form gives the convective term of the
+Navier–Stokes equations in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*`: the bilinear map
+`B(u, v) = ℙ (u · ∇) v` from `H¹_σ(E) × H¹_σ(E)` to `(H¹_σ(E))*`, which sends `w` to `b(u, v, w)`.
+
 ## Main declarations
 
 * `TauCeti.convectiveForm`: the convective form on `H¹`, with its defining formula
@@ -55,8 +60,20 @@ dimension two, and `4 / 3` in dimension three.
 * `TauCeti.norm_convectiveForm_le_of_isSolenoidalOn`,
   `TauCeti.norm_convectiveForm_self_le_of_isSolenoidalOn`: the bounds on the functionals
   `b(u, v, ·)` and `b(u, u, ·)` for a divergence-free field `u`.
+* `TauCeti.SolenoidalW1p.convectiveForm_eq_integral`: `b(v, φ, v) = ∫ ⟪v, (v · ∇) φ⟫` for fields
+  `v` and `φ` of `H¹_σ(E)` with `φ` a test field.
 * `TauCeti.eLpNorm_convectiveForm_comp_le`, `TauCeti.memLp_convectiveForm_comp`: integrability in
   time of `b(u(t), v(t), ·)`.
+* `TauCeti.SolenoidalW1p.convectiveFormL`: the convective term `B(u, v) = ℙ (u · ∇) v` from
+  `H¹_σ(E) × H¹_σ(E)` to `(H¹_σ(E))*`, with the cancellation `B(u, v) v = 0`
+  (`TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_self`), the bounds
+  `|B(u, v) w| ≤ C² ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4) ‖∇v‖₂ ‖w‖₂ ^ (1 - d / 4) ‖∇w‖₂ ^ (d / 4)`
+  (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le`, with the planar case
+  `|B(u, v) w| ≤ √(‖u‖₂ ‖∇u‖₂) ‖∇v‖₂ √(‖w‖₂ ‖∇w‖₂)` in
+  `TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le_of_finrank_eq_two`) and
+  `‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)`
+  (`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_self_le`), and integrability in time
+  (`TauCeti.SolenoidalW1p.memLp_convectiveFormL_comp`).
 
 ## References
 
@@ -144,19 +161,16 @@ theorem norm_convectiveForm_apply_le :
   have hu := Lp.memLp (WeakDerivStep.toLpFourL hd u)
   have hV := Lp.memLp_of_restrict_coe_opens_top (WeakDerivStep.weakFDeriv _ v)
   have hw := Lp.memLp (WeakDerivStep.toLpFourL hd w)
-  rw [convectiveForm_apply]
-  calc _ ≤ ∫ x, ‖WeakDerivStep.toLpFourL hd u x‖ *
-        (‖WeakDerivStep.weakFDeriv _ v x‖ * ‖WeakDerivStep.toLpFourL hd w x‖) := by
-        refine norm_integral_le_of_norm_le
-          (hu.integrable_norm_mul_norm_mul_norm (r := 2) (s := 2) hV hw) ?_
-        filter_upwards [WeakDerivStep.coeFn_toLpFourL hd u,
-          WeakDerivStep.coeFn_toLpFourL hd w] with x hux hwx
-        rw [hux, hwx, ← mul_assoc, mul_comm ‖_‖ ‖_‖]
-        exact (norm_inner_le_norm _ _).trans (by gcongr; exact le_opNorm _ _)
-    _ ≤ _ := by
-        rw [Lp.norm_def, Lp.norm_def (WeakDerivStep.weakFDeriv _ v), Lp.norm_def,
-          eLpNorm_restrict_coe_opens_top]
-        exact integral_norm_mul_norm_mul_norm_le (s := 2) hu hV hw
+  have h : ∫ x, ⟪WeakDerivStep.weakFDeriv _ v x (WeakDerivStep.prev _ u x),
+      WeakDerivStep.prev _ w x⟫_ℝ = ∫ x, ⟪WeakDerivStep.weakFDeriv _ v x
+        (WeakDerivStep.toLpFourL hd u x), WeakDerivStep.toLpFourL hd w x⟫_ℝ := by
+    refine integral_congr_ae ?_
+    filter_upwards [WeakDerivStep.coeFn_toLpFourL hd u,
+      WeakDerivStep.coeFn_toLpFourL hd w] with x hux hwx
+    rw [hux, hwx]
+  rw [convectiveForm_apply, h, Lp.norm_def, Lp.norm_def (WeakDerivStep.weakFDeriv _ v),
+    Lp.norm_def, eLpNorm_restrict_coe_opens_top]
+  exact (norm_integral_inner_apply_le_of_holderTriple hu hV hw).trans_eq (by ring)
 
 /-- **The bound on the convective form** in dimension `d ∈ {2, 3, 4}`:
 `|b(u, v, w)| ≤ C² ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4) ‖∇v‖₂ ‖w‖₂ ^ (1 - d / 4) ‖∇w‖₂ ^ (d / 4)`
@@ -226,6 +240,26 @@ theorem norm_convectiveForm_self_le_of_isSolenoidalOn
   rw [mul_pow, mul_pow, hsq (norm_nonneg _), hsq (norm_nonneg _)]
   exact le_of_eq (by ring_nf)
 
+/-! ### Solenoidal fields against test fields -/
+
+open scoped Distributions in
+/-- Against an element `φ'` of `H¹_σ(E)` whose weak derivative is the class of the derivative of a
+test field `φ`, the convective form `b(v, φ', v)` is `∫ ⟪v, (v · ∇) φ⟫`. -/
+theorem SolenoidalW1p.convectiveForm_eq_integral {φ : 𝓓((⊤ : Opens E), E)}
+    {φ' : SolenoidalW1p E 2 (volume : Measure E)}
+    (h : weakFDerivL E 2 volume φ' =
+      TestFunction.ambientToLp ℝ 2 volume (TestFunction.fderivCLM ℝ ⊤ ⊤ φ))
+    (v : SolenoidalW1p E 2 (volume : Measure E)) :
+    convectiveForm E hd (subtypeₗᵢ E 2 volume v) (subtypeₗᵢ E 2 volume φ')
+        (subtypeₗᵢ E 2 volume v) =
+      ∫ x, ⟪(toLpL E 2 volume v : Lp E 2 (volume : Measure E)) x,
+        fderiv ℝ (φ : E → E) x ((toLpL E 2 volume v : Lp E 2 (volume : Measure E)) x)⟫_ℝ := by
+  rw [convectiveForm_apply, coeFn_weakFDeriv_subtypeₗᵢ, coeFn_prev_subtypeₗᵢ, h]
+  refine integral_congr_ae ?_
+  filter_upwards [TestFunction.coeFn_ambientToLp_fderivCLM (p := 2) (ν := volume) (k := ⊤) le_top
+    φ] with x hx
+  rw [hx, real_inner_comm]
+
 /-! ### Time-dependent fields -/
 
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
@@ -275,5 +309,138 @@ theorem memLp_convectiveForm_comp (hu : AEStronglyMeasurable u ν) (hv : AEStron
   memLp_iff.2 ((eLpNorm_convectiveForm_comp_le hd hu hv hdiv).trans_lt (ENNReal.mul_lt_top
     (WeakDerivStep.memLp_toLpFourL_comp hd hu hu2 hU).eLpNorm_lt_top
     (WeakDerivStep.memLp_toLpFourL_comp hd hv hv2 hV).eLpNorm_lt_top))
+
+/-! ### The convective term on `H¹_σ` -/
+
+namespace SolenoidalW1p
+
+/-- **The convective term on `H¹_σ(E)`**, in dimension `d ∈ {2, 3, 4}`: the bilinear map
+`B(u, v) = ℙ (u · ∇) v` from `H¹_σ(E) × H¹_σ(E)` to the dual of `H¹_σ(E)`, which sends `w` to the
+convective form `b(u, v, w) = ∫ ⟪(u · ∇) v, w⟫`
+(`TauCeti.SolenoidalW1p.convectiveFormL_apply_apply_apply`). It is the restriction of
+`TauCeti.convectiveForm` to divergence-free fields. -/
+def convectiveFormL :
+    SolenoidalW1p E 2 (volume : Measure E) →L[ℝ] SolenoidalW1p E 2 (volume : Measure E) →L[ℝ]
+      StrongDual ℝ (SolenoidalW1p E 2 (volume : Measure E)) :=
+  (compL ℝ _ _ _ (precomp ℝ (subtypeₗᵢ E 2 volume).toContinuousLinearMap)).comp
+    ((TauCeti.convectiveForm E hd).bilinearComp (subtypeₗᵢ E 2 volume).toContinuousLinearMap
+      (subtypeₗᵢ E 2 volume).toContinuousLinearMap)
+
+variable (u v w : SolenoidalW1p E 2 (volume : Measure E))
+
+/-- The functional `B(u, v)` on `H¹_σ(E)` is the convective form `b(u, v, ·)` on `H¹(E, E)`,
+restricted to divergence-free fields. -/
+theorem convectiveFormL_apply_apply :
+    convectiveFormL hd u v = (TauCeti.convectiveForm E hd (subtypeₗᵢ E 2 volume u)
+      (subtypeₗᵢ E 2 volume v)).comp (subtypeₗᵢ E 2 volume).toContinuousLinearMap :=
+  (rfl)
+
+/-- The defining formula `B(u, v) w = ∫ ⟪(u · ∇) v, w⟫` of the convective term on `H¹_σ(E)`. -/
+theorem convectiveFormL_apply_apply_apply :
+    convectiveFormL hd u v w = ∫ x, ⟪weakFDerivL E 2 volume v x
+      ((toLpL E 2 volume u : Lp E 2 volume) x), (toLpL E 2 volume w : Lp E 2 volume) x⟫_ℝ := by
+  rw [convectiveFormL_apply_apply, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, convectiveForm_apply]
+  simp only [weakFDerivL_apply, coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL,
+    WeakDerivStep.coeFn_topWeakFDerivL, ContinuousLinearMap.id_apply]
+
+/-- **Antisymmetry of the convective term**: `B(u, v) w = -B(u, w) v`. -/
+theorem convectiveFormL_apply_apply_eq_neg :
+    convectiveFormL hd u v w = -convectiveFormL hd u w v :=
+  convectiveForm_apply_eq_neg_of_isSolenoidalOn hd _ _
+    (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
+
+/-- **Cancellation of the convective term**: `B(u, v) v = ∫ ⟪(u · ∇) v, v⟫ = 0`. -/
+@[simp]
+theorem convectiveFormL_apply_apply_self : convectiveFormL hd u v v = 0 :=
+  convectiveForm_apply_self_eq_zero_of_isSolenoidalOn hd _
+    (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
+
+/-- **The bound on the convective term on `H¹_σ`**, in dimension `d ∈ {2, 3, 4}`:
+`|B(u, v) w| ≤ C² ‖u‖₂ ^ (1 - d / 4) ‖∇u‖₂ ^ (d / 4) ‖∇v‖₂ ‖w‖₂ ^ (1 - d / 4) ‖∇w‖₂ ^ (d / 4)`
+with `C = TauCeti.ladyzhenskayaConst d`, which is `1` for `d = 2`. Here `‖∇u‖₂` is the `L²` norm
+of the pointwise operator norm of `∇u`, which is at most its Hilbert–Schmidt norm. -/
+theorem norm_convectiveFormL_apply_apply_apply_le :
+    ‖convectiveFormL hd u v w‖ ≤ ladyzhenskayaConst (finrank ℝ E) ^ 2 *
+      (‖toLpL E 2 volume u‖ ^ (1 - finrank ℝ E / 4 : ℝ) *
+        ‖weakFDerivL E 2 volume u‖ ^ (finrank ℝ E / 4 : ℝ)) *
+      ‖weakFDerivL E 2 volume v‖ *
+      (‖toLpL E 2 volume w‖ ^ (1 - finrank ℝ E / 4 : ℝ) *
+        ‖weakFDerivL E 2 volume w‖ ^ (finrank ℝ E / 4 : ℝ)) := by
+  simp only [← Submodule.norm_coe, coe_toLpL_apply, WeakDerivStep.norm_topBaseL, weakFDerivL_apply,
+    WeakDerivStep.norm_topWeakFDerivL, convectiveFormL_apply_apply, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap]
+  exact norm_convectiveForm_apply_le_mul_rpow hd _ _ _
+
+/-- **The bound on the convective term on `H¹_σ` in the plane**: in dimension two,
+`|B(u, v) w| ≤ √(‖u‖₂ ‖∇u‖₂) ‖∇v‖₂ √(‖w‖₂ ‖∇w‖₂)`, the case `d = 2` of
+`TauCeti.SolenoidalW1p.norm_convectiveFormL_apply_apply_apply_le`, where the Ladyzhenskaya constant
+is `1`. In particular `|B(u, v) u| ≤ ‖u‖₂ ‖∇u‖₂ ‖∇v‖₂`. -/
+theorem norm_convectiveFormL_apply_apply_apply_le_of_finrank_eq_two (h2 : finrank ℝ E = 2) :
+    ‖convectiveFormL hd u v w‖ ≤ √(‖toLpL E 2 volume u‖ * ‖weakFDerivL E 2 volume u‖) *
+      ‖weakFDerivL E 2 volume v‖ * √(‖toLpL E 2 volume w‖ * ‖weakFDerivL E 2 volume w‖) := by
+  have h := norm_convectiveFormL_apply_apply_apply_le hd u v w
+  have e₁ : (1 - finrank ℝ E / 4 : ℝ) = 1 / 2 := by rw [h2]; norm_num
+  have e₂ : (finrank ℝ E / 4 : ℝ) = 1 / 2 := by rw [h2]; norm_num
+  have e₃ : ladyzhenskayaConst (finrank ℝ E) = 1 := by rw [h2, ladyzhenskayaConst_two]
+  rw [e₁, e₂, e₃, NNReal.coe_one, one_pow, one_mul, ← Real.mul_rpow (norm_nonneg _) (norm_nonneg _),
+    ← Real.mul_rpow (norm_nonneg _) (norm_nonneg _)] at h
+  simpa only [Real.sqrt_eq_rpow] using h
+
+/-- **The bound on the convective term in `(H¹_σ)*`**, in dimension `d ∈ {2, 3, 4}`:
+`‖B(u, u)‖ ≤ C² ‖u‖₂ ^ (2 - d / 2) ‖∇u‖₂ ^ (d / 2)` with `C = TauCeti.ladyzhenskayaConst d`. The
+bound is `‖u‖₂ ‖∇u‖₂` for `d = 2` and `C² ‖u‖₂ ^ (1 / 2) ‖∇u‖₂ ^ (3 / 2)` for `d = 3`. -/
+theorem norm_convectiveFormL_apply_self_le :
+    ‖convectiveFormL hd u u‖ ≤ ladyzhenskayaConst (finrank ℝ E) ^ 2 *
+      ‖toLpL E 2 volume u‖ ^ (2 - finrank ℝ E / 2 : ℝ) *
+      ‖weakFDerivL E 2 volume u‖ ^ (finrank ℝ E / 2 : ℝ) := by
+  have h := norm_convectiveForm_self_le_of_isSolenoidalOn hd
+    (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
+  rw [← Submodule.norm_coe, coe_toLpL_apply, WeakDerivStep.norm_topBaseL, weakFDerivL_apply,
+    WeakDerivStep.norm_topWeakFDerivL, convectiveFormL_apply_apply]
+  -- Restricting a functional to `H¹_σ(E)` does not increase its norm.
+  have h₂ : ‖(TauCeti.convectiveForm E hd (subtypeₗᵢ E 2 volume u)
+      (subtypeₗᵢ E 2 volume u)).comp (subtypeₗᵢ E 2 volume).toContinuousLinearMap‖ ≤
+      ‖TauCeti.convectiveForm E hd (subtypeₗᵢ E 2 volume u) (subtypeₗᵢ E 2 volume u)‖ :=
+    (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (opNorm_nonneg _)
+      (subtypeₗᵢ E 2 volume).norm_toContinuousLinearMap_le)
+  exact h₂.trans h
+
+variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
+  {u : α → SolenoidalW1p E 2 (volume : Measure E)}
+
+/-- **The convective term of a field in the energy class** in dimension `d ∈ {2, 3, 4}`: if a
+family `u(t)` in `H¹_σ(E)` lies in `L^∞(L²)`, with gradients in `L²(L²)`, then `B(u, u)` lies in
+`L^{4/d}((H¹_σ)*)`. The exponent is `2` for `d = 2` and `4 / 3` for `d = 3`. -/
+theorem memLp_convectiveFormL_comp (hu : AEStronglyMeasurable u ν)
+    (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν)
+    (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν) :
+    MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) (4 / finrank ℝ E) ν := by
+  have hι := (subtypeₗᵢ E 2 volume).toContinuousLinearMap.continuous.comp_aestronglyMeasurable hu
+  have h₁ : MemLp (fun t ↦ WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume (u t))) ∞ ν := by
+    simp_rw [← castLpₗᵢ_symm_toLpL]
+    exact (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure E))).symm
+      |>.toLinearIsometry.toContinuousLinearMap.comp_memLp' hu2
+  have h₂ : MemLp (fun t ↦ WeakDerivStep.weakFDeriv _ (subtypeₗᵢ E 2 volume (u t))) 2 ν :=
+    ((castLpₗᵢ (𝕜 := ℝ) (E := E →L[ℝ] E) (p := 2)
+      (Measure.restrict_coe_opens_top (volume : Measure E))).symm
+      |>.toLinearIsometry.toContinuousLinearMap.comp_memLp' hU).ae_eq
+      (.of_forall fun t ↦ castLpₗᵢ_symm_weakFDerivL (u t))
+  -- Instance search for the normed structure of this dual space times out, so it is given here.
+  let _ : NormedAddCommGroup (StrongDual ℝ (WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=
+    ContinuousLinearMap.toNormedAddCommGroup
+  let _ : NormedSpace ℝ (StrongDual ℝ (WeakDerivStep volume ⊤ 2
+      (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E)))))) :=
+    ContinuousLinearMap.toNormedSpace
+  have h := memLp_convectiveForm_comp hd (F := E) hι hι
+    (.of_forall fun t ↦ mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 (u t).subtypeₗᵢ_mem)
+    h₁ h₂ h₁ h₂
+  refine ((precomp ℝ (subtypeₗᵢ E 2 volume).toContinuousLinearMap).comp_memLp' h).ae_eq
+    (.of_forall fun t ↦ ?_)
+  simp only [Function.comp_apply, precomp_apply]
+  exact (convectiveFormL_apply_apply hd (u t) (u t)).symm
+
+end SolenoidalW1p
 
 end TauCeti

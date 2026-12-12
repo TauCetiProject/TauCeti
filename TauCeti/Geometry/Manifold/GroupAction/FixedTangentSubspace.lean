@@ -75,8 +75,14 @@ maps each part `M^K_d` onto itself (`TauCeti.smul_mem_fixedPointsOfFinrank_iff`)
 
 * `TauCeti.mem_fixedTangentSubspace_iff_of_mem_fixedPoints`: at a point of the fixed set, the
   fixed tangent subspace consists of the vectors fixed by the differential of every element of `K`.
+* `TauCeti.mem_fixedTangentSubspace_iff_of_coe_eq_image`: for a subgroup `K` given as an image
+  `f '' S`, such as the exponential of a subspace of a Lie algebra, fixed tangent vectors only need
+  to be tested against the differentials of the elements `f a` with `a ∈ S`.
 * `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace`: it is the space of invariant
   vectors of the tangent representation.
+* `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq`: at a point
+  whose stabilizer is `K`, the fixed tangent subspace of `K` is the space of invariants of the
+  tangent representation of the stabilizer.
 * `TauCeti.iUnion_fixedPointsOfFinrank`, `TauCeti.pairwise_disjoint_fixedPointsOfFinrank`: the
   sets `M^K_d` partition the fixed set.
 * `TauCeti.fixedPointsOfFinrank_finrank_of_smul_eq_self`: for an action by identity maps, the
@@ -193,6 +199,46 @@ theorem pairwise_disjoint_fixedPointsOfFinrank :
   fun _ _ hde ↦ disjoint_left.2 fun _ hp hq ↦ hde (hp.2.symm.trans hq.2)
 
 end FixedTangentSubspace
+
+section Image
+
+variable {G : Type*} [Group G] {M : Type*} [MulAction G M] {K : Subgroup G}
+  {α : Type*} {f : α → G} {S : Set α}
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+
+/-- At a point fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
+exponentials of the elements of a subspace of a Lie algebra, a tangent vector is fixed by `K`
+exactly when it is fixed by the differential of `f a` for every `a ∈ S`. -/
+theorem mem_fixedTangentSubspace_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : M}
+    (hy : y ∈ MulAction.fixedPoints K M) {v : TangentSpace I y} :
+    v ∈ fixedTangentSubspace I K y ↔ ∀ a ∈ S, mfderiv I I (f a • ·) y v = v := by
+  rw [mem_fixedTangentSubspace_iff_of_mem_fixedPoints hy]
+  refine ⟨fun hv a ha ↦ ?_, fun hv ⟨g, hg⟩ ↦ ?_⟩
+  · have hmem : f a ∈ K := by
+      rw [← SetLike.mem_coe, hK]
+      exact mem_image_of_mem f ha
+    exact hv ⟨_, hmem⟩
+  · rw [← SetLike.mem_coe, hK] at hg
+    obtain ⟨a, ha, rfl⟩ := hg
+    exact hv a ha
+
+/-- At a point whose stabilizer is the subgroup `K`, the tangent vectors fixed by `K` are the
+invariant vectors of the tangent representation of the stabilizer. -/
+theorem invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq {y : M}
+    (hK : stabilizer G y = K)
+    (hd : ∀ g ∈ stabilizer G y, MDifferentiableAt I I (fun z : M ↦ g • z) y) :
+    (tangentRepresentation hd).toRepresentation.invariants = fixedTangentSubspace I K y := by
+  have hy : y ∈ MulAction.fixedPoints K M := fun k ↦
+    mem_stabilizer_iff.1 (hK ▸ k.property : (k : G) ∈ stabilizer G y)
+  ext v
+  rw [mem_invariants_tangentRepresentation_iff,
+    mem_fixedTangentSubspace_iff_of_coe_eq_image (f := id) (S := K) (by simp) hy, hK]
+  simp only [SetLike.mem_coe, id_eq]
+
+end Image
 
 section Trivial
 

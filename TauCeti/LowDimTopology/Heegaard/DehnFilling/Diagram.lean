@@ -258,8 +258,9 @@ theorem unknotMeridianDiagramQuotientEquiv_mk (n : Fin 2 → ℤ) :
 /-- **The diagram of `S¹ × S²`.** For the `0`-surgery on the unknot, `S¹ × S²`, the gluing carries
 the meridian of the filling solid torus to the curve `α` of direction `(1, 0)` itself, and the
 drawing induces an isomorphism `ℤ² / ⟨(1, 0)⟩ ≃ H₁(S¹ × S²; ℤ)`. Isotoping `β` off `α`, for instance
-to the graph of `ε sin (2πx)` drawn in `TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus`,
-gives a diagram with transverse curves and does not change the class `[β] = (1, 0)`. -/
+to the graph of `ε sin (2πx)` drawn in
+`TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus.Basic`, gives a diagram with transverse
+curves and does not change the class `[β] = (1, 0)`. -/
 def circleTimesSphereDiagramQuotientEquiv :
     (Fin 2 → ℤ) ⧸ (Submodule.span ℤ {![1, 0], ![1, 0]}).toAddSubgroup ≃+
       ((singularChains ℤ).obj

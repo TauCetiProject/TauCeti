@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Manifold.ContMDiff.Curve
+public import TauCeti.Topology.PathSpace.CollaredTrans
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
@@ -92,7 +93,10 @@ Such a form has the same integral over
 any two caps of a loop (`TauCeti.VanishesOnSpheres.rectangleIntegral_eq`), respectively over any
 two seamed cylinders between the same seamed paths
 (`TauCeti.VanishesOnSeamedTori.rectangleIntegral_eq`, and
-`TauCeti.VanishesOnTori.rectangleIntegral_eq` for cylinders). By Green's formula
+`TauCeti.VanishesOnTori.rectangleIntegral_eq` for cylinders). A continuous form that vanishes on
+tori vanishes on spheres (`TauCeti.VanishesOnTori.vanishesOnSpheres`): a sphere and the strip
+along one of its edges, which has zero area, are two cylinders between the same constant loops.
+By Green's formula
 `TauCeti.rectangleIntegral_mextDeriv` from `Integration.Homotopy`, which expresses the integral of
 an exact two-form `dα` as the signed sum of the line integrals of `α` along the four edges of the
 rectangle, exact two-forms vanish on spheres, and on `f`-seamed tori when `f` preserves the
@@ -133,6 +137,8 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
 * `TauCeti.loopwiseTrans_congr`, `TauCeti.loopwiseTrans_mem`, `TauCeti.apply_loopwiseTrans`: a
   loopwise concatenation only depends on its maps over `t ∈ [0, 1]`, lies in every set containing
   their values there, and commutes with composition.
+* `TauCeti.loopwiseTrans_eq_collaredTrans`: at each height, a loopwise concatenation runs along
+  the collared concatenation of the two loops it is built from.
 * `TauCeti.contMDiff_loopwiseTrans`, `TauCeti.rectangleIntegral_loopwiseTrans`: smoothness of and
   the integral over a loopwise concatenation.
 * `TauCeti.IsSmoothSeamedCylinder.trans`, `TauCeti.IsSmoothCylinder.trans`: the concatenation of
@@ -158,6 +164,8 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
   `TauCeti.VanishesOnSeamedTori.rectangleIntegral_eq`,
   `TauCeti.VanishesOnTori.rectangleIntegral_eq`: independence of the cap and of the (seamed)
   cylinder.
+* `TauCeti.VanishesOnTori.vanishesOnSpheres`: a continuous form that vanishes on tori vanishes on
+  spheres.
 * `TauCeti.vanishesOnSpheres_mextDeriv`, `TauCeti.vanishesOnSeamedTori_mextDeriv`,
   `TauCeti.vanishesOnTori_mextDeriv`: exact two-forms vanish on spheres, on seamed tori when the
   seam preserves the primitive, and on tori.
@@ -429,6 +437,16 @@ theorem apply_rectangleTrans {N : Type*} (f : M → N) (u₁ u₂ : ℝ × ℝ �
   · rw [curveConcat_of_lt h, curveConcat_of_lt h, Function.comp_apply]
 
 omit [TopologicalSpace M] in
+/-- A map depending only on the second coordinate, concatenated with itself, is unchanged. -/
+@[simp]
+theorem rectangleTrans_comp_snd (g : ℝ → M) (z : ℝ × ℝ) :
+    rectangleTrans (g ∘ Prod.snd) (g ∘ Prod.snd) z = g z.2 := by
+  rw [rectangleTrans]
+  rcases le_or_gt z.1 2⁻¹ with h | h
+  · rw [curveConcat_of_le h, Function.comp_apply]
+  · rw [curveConcat_of_lt h, Function.comp_apply]
+
+omit [TopologicalSpace M] in
 /-- The concatenation of two maps with values in a set `A` has values in `A`. -/
 theorem rectangleTrans_mem {u₁ u₂ : ℝ × ℝ → M} {A : Set M} (h₁ : ∀ z, u₁ z ∈ A)
     (h₂ : ∀ z, u₂ z ∈ A) (z : ℝ × ℝ) : rectangleTrans u₁ u₂ z ∈ A := by
@@ -460,6 +478,35 @@ theorem rectangleTrans_eq_right {u₁ u₂ : ℝ × ℝ → M} (h : ∀ t, u₁ 
     (fun r hr ↦ by rw [Real.smoothTransition.one_of_one_le hr])
     (fun r hr ↦ by rw [Real.smoothTransition.zero_of_nonpos hr, h]) hz]
   rfl
+
+omit [TopologicalSpace M] in
+/-- **The concatenation reparametrizes the concatenation of paths.** For `s ∈ [0, 1]` and
+`c = Path.transReparam id id s`, the concatenation at `(s, t)` is `u₁ (2 c, t)` if `c ≤ 1/2` and
+`u₂ (2 c - 1, t)` otherwise: the curve `s ↦ rectangleTrans u₁ u₂ (s, t)` on `[0, 1]` is the
+concatenation `Path.trans` of `s ↦ u₁ (s, t)` and `s ↦ u₂ (s, t)`, reparametrized by
+`Path.transReparam id id`. -/
+theorem rectangleTrans_apply_eq_ite {u₁ u₂ : ℝ × ℝ → M} (h : ∀ t, u₁ (1, t) = u₂ (0, t))
+    (s : unitInterval) (t : ℝ) :
+    rectangleTrans u₁ u₂ (s, t) = if (Path.transReparam id id s : ℝ) ≤ 1 / 2 then
+      u₁ (2 * Path.transReparam id id s, t) else u₂ (2 * Path.transReparam id id s - 1, t) := by
+  have hβ₀ := Real.smoothTransition.nonneg (3 * (s : ℝ) - 2)
+  have hβ₁ := Real.smoothTransition.le_one (3 * (s : ℝ))
+  rcases le_or_gt (s : ℝ) (1 / 2) with hs | hs
+  · -- First half: `u₁`.
+    rw [Path.coe_transReparam_of_le hs, id, ite_eq_left (by linarith),
+      rectangleTrans_eq_left h (by simp only; linarith)]
+    simp only [Function.comp_apply, Prod.map_apply, id_eq]
+    congr 2
+    ring
+  · rw [Path.coe_transReparam_of_lt hs, id, rectangleTrans_eq_right h (by simp only; linarith)]
+    simp only [Function.comp_apply, Prod.map_apply, id_eq]
+    split_ifs with hc
+    · -- Second half, while the concatenation rests at the common edge.
+      have hz : Real.smoothTransition (3 * (s : ℝ) - 2) = 0 := by linarith
+      rw [hz, ← h]
+      norm_num
+    · congr 2
+      ring
 
 /-- The concatenation of two `C^n` maps sharing an edge is `C^n`. -/
 theorem contMDiff_rectangleTrans {n : ℕ∞} {u₁ u₂ : ℝ × ℝ → M}
@@ -609,6 +656,29 @@ theorem loopwiseTrans_of_lt (u₁ u₂ : ℝ × ℝ → M) {z : ℝ × ℝ} (h :
   rw [loopwiseTrans, Int.fract_eq_self.2 ⟨by linarith, h₁⟩, curveConcat_of_lt (by linarith),
     mul_sub, ← mul_assoc]
   norm_num
+
+/-- **The loopwise concatenation runs along the collared concatenation.** At a height `s`, the
+loopwise concatenation of two maps `u₁` and `u₂` of the plane runs along the collared
+concatenation of two loops `p₁` and `p₂` based at the same point, if these take the values of
+`u₁` and `u₂` at `(s, t)` for `t ∈ [0, 1]`. -/
+theorem loopwiseTrans_eq_collaredTrans {X : Type*} [TopologicalSpace X] {y : X}
+    {u₁ u₂ : ℝ × ℝ → X} {p₁ p₂ : Path y y} {s : ℝ} (h₁ : ∀ t : unitInterval, p₁ t = u₁ (s, t))
+    (h₂ : ∀ t : unitInterval, p₂ t = u₂ (s, t)) (t : unitInterval) :
+    loopwiseTrans u₁ u₂ (s, t) = p₁.collaredTrans p₂ t := by
+  have hβ (r : ℝ) : Real.smoothTransition r ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg r, Real.smoothTransition.le_one r⟩
+  rcases le_or_gt (t : ℝ) (1 / 2) with ht | ht
+  · rw [loopwiseTrans_of_le _ _ t.property.1 ht, Path.collaredTrans_apply_of_le _ _ ht,
+      Path.extend_apply _ (hβ _), h₁]
+  rcases lt_or_eq_of_le t.property.2 with ht₁ | ht₁
+  · rw [loopwiseTrans_of_lt _ _ ht ht₁, Path.collaredTrans_apply_of_lt _ _ ht,
+      Path.extend_apply _ (hβ _), h₂]
+  · -- At `t = 1` both rest at the base point.
+    have h := loopwiseTrans_apply_add_one u₁ u₂ s 0
+    rw [zero_add] at h
+    rw [ht₁, h, loopwiseTrans_of_le _ _ le_rfl (by norm_num), mul_zero, zero_sub,
+      Real.smoothTransition.zero_of_nonpos (by norm_num)]
+    simpa [show t = 1 from Subtype.ext ht₁] using (h₁ 0).symm
 
 omit [TopologicalSpace M] in
 /-- From `t = 1/3` up to `t = 1` the loopwise concatenation is a reparametrization of the second
@@ -1046,6 +1116,33 @@ theorem VanishesOnTori.rectangleIntegral_eq (hT : VanishesOnTori φ) (hφ : IsSm
     rectangleIntegral φ u (0, 0) (1, 1) = rectangleIntegral φ v (0, 0) (1, 1) :=
   ((vanishesOnSeamedTori_id_iff φ).mpr hT).rectangleIntegral_eq hφ
     (isSmoothSeamedCylinder_id_iff.mpr hu) (isSmoothSeamedCylinder_id_iff.mpr hv)
+
+/-- **Vanishing on tori implies vanishing on spheres.** A continuous two-form that vanishes on
+tori vanishes on spheres. -/
+theorem VanishesOnTori.vanishesOnSpheres (hT : VanishesOnTori φ) (hφ : IsSmoothForm I 0 φ) :
+    VanishesOnSpheres φ := by
+  intro w hw h₀ h₁ hp
+  -- Reparametrized in `t` by `Real.smoothTransition`, the sphere `w` is a cylinder from the
+  -- point `w (0, 0)` to the point `w (1, 0)`, and so is the strip `(s, t) ↦ w (s, 0)`, which does
+  -- not depend on `t` and so has zero area.
+  have hβ (t : ℝ) : Real.smoothTransition t ∈ Icc (0 : ℝ) 1 :=
+    ⟨Real.smoothTransition.nonneg t, Real.smoothTransition.le_one t⟩
+  have hβ₀ : Real.smoothTransition 0 = 0 := Real.smoothTransition.zero_of_nonpos le_rfl
+  have hβ₁ : Real.smoothTransition 1 = 1 := Real.smoothTransition.one_of_one_le le_rfl
+  have hw' : IsSmoothCylinder I (fun _ ↦ w (0, 0)) (fun _ ↦ w (1, 0))
+      (w ∘ Prod.map id Real.smoothTransition) :=
+    .mk (hw.comp (contDiff_id.prodMap Real.smoothTransition.contDiff).contMDiff)
+      (fun t ↦ h₀ _ (hβ t)) (fun t _ ↦ h₁ _ (hβ t))
+      fun s hs ↦ by
+        simp only [Function.comp_apply, Prod.map_apply, id_eq, hβ₀, hβ₁]
+        exact hp s hs
+  have hr : IsSmoothCylinder I (fun _ ↦ w (0, 0)) (fun _ ↦ w (1, 0))
+      ((fun s ↦ w (s, 0)) ∘ Prod.fst) :=
+    .mk (hw.comp ((contDiff_fst.prodMk contDiff_const).contMDiff)) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+      (fun _ _ ↦ rfl)
+  have h := hT.rectangleIntegral_eq hφ hw' hr
+  rwa [rectangleIntegral_comp_fst, rectangleIntegral_comp_prodMap_snd_of_contDiff hφ
+    (hw.of_le (by simp)) Real.smoothTransition.contDiff, hβ₀, hβ₁] at h
 
 end Independence
 

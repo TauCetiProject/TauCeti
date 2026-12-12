@@ -109,10 +109,6 @@ theorem firstJetContactForm_apply (p : E × (ℝ × (E →L[ℝ] ℝ)))
     (firstJetContactForm E).val p ![v] = v.2.1 - p.2.2 v.1 :=
   firstJetContactFormFun_apply E p ![v]
 
-private theorem firstJetContactForm_toRoughForm :
-    (firstJetContactForm E).val = firstJetContactFormFun E :=
-  (rfl)
-
 /-- Evaluating the first-jet contact form on a fixed vector `v` gives a function with derivative
 `δp ↦ -δA (v.1)`: only the derivative coordinate `A` of the base point varies. -/
 private theorem hasFDerivAt_firstJetContactFormFun_apply (v : Fin 1 → E × (ℝ × (E →L[ℝ] ℝ)))
@@ -233,16 +229,10 @@ theorem isContactDistribution_cartanDistribution {n : ℕ∞ω} [ENat.LEInfty n]
   suffices h : IsContactDistribution (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) ∞
       (cartanDistribution I ℝ V) from h.of_le ENat.LEInfty.out
   have hσ := isContactForm_firstJetContactForm E
-  -- The chart of the total space at each first jet is a smooth local diffeomorphism there.
-  have hloc (j₀ : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :
-      IsLocalDiffeomorphAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) 𝓘(ℝ, E × (ℝ × (E →L[ℝ] ℝ))) ∞
-        (extChartAt (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) j₀) j₀ :=
-    isLocalDiffeomorphAt_extChartAt (mem_extChartAt_source j₀) (by
-      rw [(isOpen_extChartAt_target j₀).interior_eq]
-      exact mem_extChartAt_target j₀)
   refine ⟨.of_mem_nhds fun j₀ ↦ ?_, fun j htop ↦ ?_, fun j ↦ ?_⟩
   · exact IsContMDiffDistribution.exists_isDistributionFrameOn_of_eventually_eq_comap
-      (hσ.isContMDiffDistribution_kerDistribution (n := ∞)) (hloc j₀) ENat.coe_top_add_one.le
+      (hσ.isContMDiffDistribution_kerDistribution (n := ∞))
+      (isLocalDiffeomorphAt_extChartAt_self j₀) ENat.coe_top_add_one.le
       (eventually_cartanDistribution_eq_comap_kerDistribution j₀)
   · -- The vertical vector `∂_z` does not lie in the Cartan distribution. It is named as a tangent
     -- vector through an equation `he`, which exposes the model vector across the `TangentSpace`
@@ -253,7 +243,8 @@ theorem isContactDistribution_cartanDistribution {n : ℕ∞ω} [ENat.LEInfty n]
     rw [he] at h
     simp at h
   · exact (bijective_distributionLeviForm_iff_of_isLocalDiffeomorphAt
-      (hσ.isContMDiffDistribution_kerDistribution (n := 1)) le_rfl (hloc j) (by simp)
+      (hσ.isContMDiffDistribution_kerDistribution (n := 1)) le_rfl
+      (isLocalDiffeomorphAt_extChartAt_self (n := ∞) j) (by simp)
       (eventually_cartanDistribution_eq_comap_kerDistribution j)).1
       ((hσ.isContactDistribution_kerDistribution (n := 1)).bijective_distributionLeviForm _)
 

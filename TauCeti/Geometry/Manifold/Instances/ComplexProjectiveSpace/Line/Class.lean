@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Curves.NodalGluing.TreeIsotropy
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Area
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Homotopic
 
 /-!
 # Genus-zero holomorphic maps to `CPⁿ⁺¹` in the line class
@@ -40,6 +41,14 @@ regularity of the moduli space of lines and the count of lines through two point
   stable map, has no nontrivial automorphism
   (`TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`).
 
+Conversely, a continuous map that is a line on one component and constant on the others has the
+class of any line (`TauCeti.ComplexProjectiveSpace.normalizationClass_eq_of_eq_map`), since any two
+lines are homotopic (`TauCeti.ComplexProjectiveSpace.homotopic_of_eq_map`) and a contracted
+component factors through a point. So, for `v` a line, the holomorphic maps of class `v_*[S²]` are
+exactly the maps that are a line on one component and constant on the others
+(`TauCeti.ComplexProjectiveSpace.normalizationClass_eq_iff_exists_eq_map`). In particular the map
+of a marked line, on a curve with a single component, is in the line class.
+
 The areas of the components add up to the area `1` of `v`
 (`TauCeti.sum_sphereIntegral_comp_eq_of_normalizationClass_eq`). Each is zero for a constant
 component and at least `1` otherwise, so exactly one component is not constant
@@ -63,6 +72,11 @@ components (`TauCeti.NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isT
 * `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`: without
   auxiliary marks, a genus-zero map in the line class with finite isotropy group has trivial
   isotropy group.
+* `TauCeti.ComplexProjectiveSpace.normalizationClass_eq_of_eq_map`: conversely, a map that is a
+  line on one component and constant on the others is in the line class.
+* `TauCeti.ComplexProjectiveSpace.normalizationClass_eq_iff_exists_eq_map`: a genus-zero
+  holomorphic map is in the line class exactly when it is a line on one component and constant on
+  the others.
 
 ## References
 
@@ -179,6 +193,68 @@ theorem exists_injective_and_forall_eq_of_normalizationClass_eq :
   rw [hline, hline] at hx
   exact congrArg (e i)
     ((OnePoint.equivProjectivization ℂ).injective (Projectivization.map_injective A hA hx))
+
+section Converse
+
+variable {A B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ}
+
+include e in
+/-- **A map that is a line on one component and constant on the others is in the line class.** Let
+`u` be a continuous map from the normalization of a nodal curve whose components are Riemann
+spheres, through biholomorphisms `e i`, to `CPⁿ⁺¹`. Suppose that on one component `i₀` the map
+`u ∘ e i₀` is the line `[x] ↦ [A x]` of an injective linear map `A : ℂ² → ℂⁿ⁺²`, read as in
+`TauCeti.ComplexProjectiveSpace.exists_eq_map_of_normalizationClass_eq`, and that `u` is constant
+on every other component. Then the class of `u` is the class `v_*[S²]` of any line
+`v = [x ↦ B x]`. This is the converse of
+`TauCeti.ComplexProjectiveSpace.exists_injective_and_forall_eq_of_normalizationClass_eq` and
+`TauCeti.ComplexProjectiveSpace.exists_eq_map_of_normalizationClass_eq`. -/
+theorem normalizationClass_eq_of_eq_map {i₀ : ι} (hA : Function.Injective A)
+    (hB : Function.Injective B)
+    (hline : ∀ x, homeomorphProjectivization (n + 1) (u ⟨i₀, e i₀ x⟩) =
+      Projectivization.map A hA (OnePoint.equivProjectivization ℂ x))
+    (hconst : ∀ j ≠ i₀, ∀ z z' : C j, u ⟨j, z⟩ = u ⟨j, z'⟩)
+    (hvline : ∀ x, homeomorphProjectivization (n + 1) (v x) =
+      Projectivization.map B hB (OnePoint.equivProjectivization ℂ x)) :
+    normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+      Complex.finrank_real_complex v := by
+  classical
+  cases nonempty_fintype ι
+  rw [normalizationClass_eq_sum,
+    Finset.sum_eq_single_of_mem i₀ (Finset.mem_univ _) fun j _ hj ↦ ?_]
+  · rw [← (e i₀).mapFundamentalClass_complexHomologicalOrientation_comp]
+    exact mapFundamentalClass_eq_of_eq_map hA hB hline hvline
+  · -- A contracted component factors through a point, whose second homology vanishes.
+    have hc : u.comp ⟨Sigma.mk j, continuous_sigmaMk⟩ =
+        ContinuousMap.const (C j) (u ⟨j, e j OnePoint.infty⟩) :=
+      ContinuousMap.ext fun z ↦ hconst j hj z _
+    rw [hc, HomologicalOrientation.mapFundamentalClass_const _ _ two_ne_zero]
+
+include e hu in
+/-- **The genus-zero holomorphic maps in the line class of `CPⁿ⁺¹`.** Let `u` be a map from the
+normalization of a nodal curve whose components are Riemann spheres, through biholomorphisms `e i`,
+to `CPⁿ⁺¹`, holomorphic on every component, and let `v` be a line `[x] ↦ [B x]`. Then `u` has the
+class `v_*[S²]` exactly when, on one component `i₀`, the map `u ∘ e i₀` is a line `[x] ↦ [A x]` of
+an injective linear map `A : ℂ² → ℂⁿ⁺²`, and `u` is constant on every other component. -/
+theorem normalizationClass_eq_iff_exists_eq_map (hB : Function.Injective B)
+    (hvline : ∀ x, homeomorphProjectivization (n + 1) (v x) =
+      Projectivization.map B hB (OnePoint.equivProjectivization ℂ x)) :
+    normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex v ↔
+      ∃ (i₀ : ι) (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hA : Function.Injective A),
+        (∀ x, homeomorphProjectivization (n + 1) (u ⟨i₀, e i₀ x⟩) =
+          Projectivization.map A hA (OnePoint.equivProjectivization ℂ x)) ∧
+        ∀ j ≠ i₀, ∀ z z' : C j, u ⟨j, z⟩ = u ⟨j, z'⟩ := by
+  refine ⟨fun hc ↦ ?_, fun ⟨i₀, A, hA, hline, hconst⟩ ↦
+    normalizationClass_eq_of_eq_map e hA hB hline hconst hvline⟩
+  have hv := sphereIntegral_fubiniStudyForm_eq_one_of_eq_map hB hvline
+  obtain ⟨i₀, hinj, hconst⟩ := exists_injective_and_forall_eq_of_normalizationClass_eq e hu hv hc
+  -- The component `i₀` is not contracted: `u` is injective on it, and `0 ≠ ∞`.
+  have hi : ¬ ∀ z z' : C i₀, u ⟨i₀, z⟩ = u ⟨i₀, z'⟩ := fun hcon ↦
+    OnePoint.coe_ne_infty (0 : ℂ) ((e i₀).injective (hinj (hcon _ _)))
+  obtain ⟨A, hA, hline⟩ := exists_eq_map_of_normalizationClass_eq e hu hv hc hi
+  exact ⟨i₀, A, hA, hline, hconst⟩
+
+end Converse
 
 section Isotropy
 

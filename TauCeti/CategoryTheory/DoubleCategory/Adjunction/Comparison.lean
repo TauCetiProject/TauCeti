@@ -177,4 +177,23 @@ theorem extract_mates_trans_extractOrdinaryIso :
     erw [DoubleCategoryStruct.Cell.cast_rfl, rightAdjointDoubleCategory.mates_map]
     rfl
 
+variable {B} {a b c d : B} {p : a ⟶ b} {q : c ⟶ d}
+  {l : Adj.Hom a c} {r : Adj.Hom b d}
+
+/-- On any ordinary left-adjoint square, extracting represented mates through the two
+comparisons agrees with ordinary mates. -/
+theorem extract_representedMates_map
+    (α : (ordinaryLeftAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory.extractOrdinaryIso B).hom.map
+      ((representedMatesDoubleIso B).extract.hom.map
+        ((leftAdjointDoubleCategory.extractOrdinaryIso B).inv.map α)) =
+      (ordinaryMatesDoubleIso B).hom.map α := by
+  have hc := StrictDoubleFunctor.hcongr_map
+    (congrArg StrictDoubleIso.hom (extract_mates_trans_extractOrdinaryIso B))
+    ((leftAdjointDoubleCategory.extractOrdinaryIso B).inv.map α)
+  -- Congruence retains dependent boundary indices; the comparisons fix all edges.
+  apply eq_of_heq
+  exact hc.trans (congr_arg_heq (fun β ↦ (ordinaryMatesDoubleIso B).hom.map β)
+    (eq_of_heq ((leftAdjointDoubleCategory.extractOrdinaryIso B).hom_map_inv_map_heq α)))
+
 end TauCeti.Bicategory

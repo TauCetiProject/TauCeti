@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Polynomial.UniqueFactorization
+public import Mathlib.RingTheory.Radical.Basic
 public import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
 
 import Mathlib.Algebra.Polynomial.BigOperators
@@ -28,14 +32,16 @@ statements; the two are compared by Mathlib's `Polynomial.mem_normalizedFactors_
 conjunct order the predicate above follows.
 
 The factors are pairwise coprime, and when `f` is nonzero and squarefree their product is
-associated to `f`, so the ideal `(f)` is the intersection of the ideals `(p)`. That is the input
-for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] ⧸ (p)`.
+associated to `f`. The Chinese Remainder Theorem then decomposes `K[X] ⧸ (f)` into the product
+of the fields `K[X] ⧸ (p)`.
 
 ## Main definitions
 
 * `Polynomial.Factors`: the distinct monic irreducible factors of `f`, as a type.
 * `Polynomial.Factors.linearEquivRoots`: the linear factors correspond to the roots of `f`, with
   `linearEquivRoots_apply` and `linearEquivRoots_symm_apply` computing both directions.
+* `Polynomial.primeFactorsPermOfMapEq`: the permutation of
+  `UniqueFactorizationMonoid.primeFactors P` induced by an automorphism `σ : K ≃+* K` fixing `P`.
 
 ## Main results
 
@@ -47,8 +53,8 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
 * `Polynomial.Factors.subsingleton_iff_exists_associated_pow`: a polynomial has at most one factor
   exactly when it is a unit times a power of an irreducible polynomial.
 * `Polynomial.Factors.isCoprime`: distinct factors are coprime.
-* `Polynomial.Factors.span_eq_iInf_span`: for `f` nonzero and squarefree,
-  `(f) = ⨅ p, (p)`.
+* `Polynomial.Factors.associated_prod`: for `f` nonzero and squarefree, the product of its
+  distinct monic irreducible factors is associated to `f`.
 * `Polynomial.map_natDegree_normalizedFactors_eq_singleton_iff`: those degrees form a singleton
   exactly when the polynomial is irreducible.
 * `Polynomial.count_one_map_natDegree_normalizedFactors`: a nonzero squarefree polynomial has as
@@ -57,6 +63,8 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
   factors of a squarefree polynomial add up to its degree.
 * `Polynomial.monic_squarefree_normalizedFactors_prod`: a product of distinct monic irreducible
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
+* `Polynomial.aroots_le_of_mem_normalizedFactors`: the roots of a normalized factor of `g`, in any
+  domain over the base field, are roots of `g`.
 * `Polynomial.filter_aroots_eq_count_normalizedFactors_nsmul_aroots`: the roots of `g` in an
   extension field at which a monic irreducible `p` vanishes are the roots of `p`, repeated with the
   multiplicity of `p` in the normalized factorization of `g`.
@@ -65,6 +73,20 @@ for the Chinese Remainder decomposition of `K[X] ⧸ (f)` into the fields `K[X] 
 * `Polynomial.Monic.eq_of_forall_card_filter_aroots_eq`: monic polynomials which split over an
   extension are equal if every monic irreducible polynomial vanishes at equally many of their
   roots there.
+* `Polynomial.pairwise_isCoprime_map_primeFactors`: the images `q.map f` of distinct prime factors
+  `q ∈ UniqueFactorizationMonoid.primeFactors P` under `f : K →+* S` are pairwise coprime in `S[X]`.
+* `Polynomial.exists_forall_map_dvd_sub_primeFactors`: Chinese remainder theorem for the prime
+  factors of `P` after base change along `f : K →+* S`.
+* `Polynomial.aeval_eq_of_forall_map_dvd_sub_primeFactors`: two polynomials in `S[X]` congruent
+  modulo `q.map f` for every `q ∈ UniqueFactorizationMonoid.primeFactors P` agree upon evaluation
+  at any element of an `S`-algebra annihilated by `(UniqueFactorizationMonoid.radical P).map f`.
+* `Polynomial.map_mem_primeFactors_map_iff`: a ring equivalence `σ : K ≃+* K'` preserves and
+  reflects membership in `UniqueFactorizationMonoid.primeFactors`.
+* `Polynomial.map_mem_primeFactors_iff_of_map_eq`, `Polynomial.primeFactorsPermOfMapEq_refl`,
+  `Polynomial.primeFactorsPermOfMapEq_symm`, `Polynomial.primeFactorsPermOfMapEq_trans`,
+  `Polynomial.coe_primeFactorsPermOfMapEq_pow`, and `Polynomial.primeFactorsPermOfMapEq_pow`:
+  functoriality of the permutation of `UniqueFactorizationMonoid.primeFactors P` induced by
+  automorphisms fixing `P`.
 
 ## Provenance
 
@@ -73,6 +95,13 @@ Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
 `EllipticCurves/Mathlib/Basic.lean`, section `EtaleDecomposition`. The source is written against
 Lean `v4.32.0`; this is a forward port. The section on the roots of the normalized irreducible
 factors is not taken from that source.
+
+The base-changed Chinese remainder theorem, radical evaluation agreement, and automorphism action
+on `UniqueFactorizationMonoid.primeFactors` are adapted and generalized from
+`New.exists_forall_map_dvd_sub`, `New.aeval_eq_of_forall_map_dvd_sub`, and
+`New.smul_mem_primeFactors_of_smul_eq` in `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of
+`grh-lean` (<https://github.com/lsernau/grh-lean>, commit
+`647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -210,11 +239,6 @@ lemma isCoprime {p q : f.Factors} (hne : p ≠ q) : IsCoprime (p : K[X]) (q : K[
   p.irreducible.coprime_iff_not_dvd.mpr fun h ↦ hne <| Subtype.ext <|
     eq_of_monic_of_associated p.monic q.monic (p.irreducible.associated_of_dvd q.irreducible h)
 
-/-- Distinct monic irreducible factors of `f` span coprime ideals. -/
-lemma isCoprime_span {p q : f.Factors} (hne : p ≠ q) :
-    IsCoprime (Ideal.span {(p : K[X])}) (Ideal.span {(q : K[X])}) :=
-  (Ideal.isCoprime_span_singleton_iff _ _).mpr (isCoprime hne)
-
 /-- A nonzero squarefree polynomial is associated to the product of its distinct monic
 irreducible factors. -/
 lemma associated_prod [Fintype f.Factors] (hsq : Squarefree f) :
@@ -231,16 +255,6 @@ lemma sum_natDegree_le [Fintype f.Factors] :
   exact natDegree_le_of_dvd
     (Fintype.prod_dvd_of_coprime (fun p q hpq ↦ isCoprime hpq) fun p ↦ p.dvd)
     (finite_iff.mp inferInstance)
-
-/-- For `f` nonzero and squarefree, the ideal `(f)` is the intersection of the ideals `(p)` over
-the monic irreducible factors `p` of `f`. This is the input for the Chinese Remainder
-decomposition of `K[X] ⧸ (f)`. -/
-lemma span_eq_iInf_span (hsq : Squarefree f) :
-    Ideal.span {f} = ⨅ p : f.Factors, Ideal.span {(p : K[X])} := by
-  have hf := hsq.ne_zero
-  have : Fintype f.Factors := @Fintype.ofFinite _ (finite hf)
-  rw [Ideal.iInf_span_singleton fun _ _ hpq ↦ isCoprime hpq]
-  exact (Ideal.span_singleton_eq_span_singleton.mpr (associated_prod hsq)).symm
 
 /-- A prime factor of the image of `f` under a ring homomorphism to a commutative semiring
 divides the image of one of the monic irreducible factors of `f`.
@@ -332,6 +346,13 @@ section Roots
 
 variable {L : Type*} [Field L] [Algebra K L] [DecidableEq L]
 
+/-- The roots of a normalized irreducible factor `p` of `g`, in any domain over `K`, are roots of
+`g`, with multiplicity. -/
+theorem aroots_le_of_mem_normalizedFactors {S : Type*} [CommRing S] [IsDomain S] [Algebra K S]
+    {g p : K[X]} (hp : p ∈ normalizedFactors g) : p.aroots S ≤ g.aroots S := by
+  have hg : g ≠ 0 := by rintro rfl; simp at hp
+  exact roots.le_of_dvd (map_ne_zero hg) (Polynomial.map_dvd _ (dvd_of_mem_normalizedFactors hp))
+
 /-- The roots in `L` of `g`, counted with multiplicity, at which a monic irreducible `p` vanishes
 are the roots of `p`, each repeated as often as `p` occurs in the normalized factorization of
 `g`. -/
@@ -422,6 +443,141 @@ theorem Monic.eq_of_forall_card_filter_aroots_eq {g₁ g₂ : K[X]} (hg₁ : g�
   rw [← hprod hg₁, ← hprod hg₂, hfac]
 
 end Roots
+
+section PrimeFactors
+
+variable {K S : Type*} [Field K] [DecidableEq K] [CommRing S]
+
+/-- The images of distinct prime factors of `P : K[X]` under a ring homomorphism `f : K →+* S` are
+pairwise coprime in `S[X]`. -/
+theorem pairwise_isCoprime_map_primeFactors (f : K →+* S) (P : K[X]) :
+    (primeFactors P : Set K[X]).Pairwise fun q q' ↦ IsCoprime (q.map f) (q'.map f) :=
+  pairwise_primeFactors_isRelPrime.imp fun _ _ hrel ↦ hrel.isCoprime.map (mapRingHom f)
+
+/-- **Chinese remainder theorem for polynomial prime factors after base change.** For any ring
+homomorphism `f : K →+* S`, polynomial `P : K[X]`, and prescribed residues `x q : S[X]` at each
+prime factor `q` of `P`, there exists `r : S[X]` congruent to `x q` modulo `q.map f` for all `q`. -/
+theorem exists_forall_map_dvd_sub_primeFactors (f : K →+* S) (P : K[X])
+    (x : primeFactors P → S[X]) :
+    ∃ r : S[X], ∀ q : primeFactors P, q.val.map f ∣ r - x q := by
+  have hcop : Pairwise fun q q' : primeFactors P ↦
+      IsCoprime (Ideal.span {q.val.map f}) (Ideal.span {q'.val.map f}) := by
+    intro q q' hne
+    rw [Ideal.isCoprime_span_singleton_iff]
+    exact pairwise_isCoprime_map_primeFactors f P q.property q'.property
+      (Subtype.coe_injective.ne hne)
+  obtain ⟨r, hr⟩ := Ideal.exists_forall_sub_mem_ideal hcop x
+  exact ⟨r, fun q ↦ Ideal.mem_span_singleton.mp (hr q)⟩
+
+/-- Two polynomials `g, g' : S[X]` that are congruent modulo `q.map f` for every prime factor `q`
+of `P : K[X]` have the same evaluation at any element `a` of an `S`-algebra annihilated by
+`(radical P).map f`. -/
+theorem aeval_eq_of_forall_map_dvd_sub_primeFactors {A : Type*} [Ring A] [Algebra S A]
+    (f : K →+* S) {P : K[X]} {a : A} (ha : aeval a ((radical P).map f) = 0) {g g' : S[X]}
+    (hg : ∀ q ∈ primeFactors P, q.map f ∣ g - g') : aeval a g = aeval a g' := by
+  have hdvd : (radical P).map f ∣ g - g' := by
+    rw [UniqueFactorizationMonoid.radical, Polynomial.map_prod]
+    exact Finset.prod_dvd_of_coprime (pairwise_isCoprime_map_primeFactors f P) hg
+  have hzero : aeval a (g - g') = 0 := aeval_eq_zero_of_dvd_aeval_eq_zero hdvd ha
+  rwa [map_sub, sub_eq_zero] at hzero
+
+end PrimeFactors
+
+section PrimeFactorsEquiv
+
+variable {K K' : Type*} [Field K] [Field K'] [DecidableEq K] [DecidableEq K']
+
+/-- A ring equivalence `σ : K ≃+* K'` preserves and reflects membership in `primeFactors`. -/
+@[simp]
+theorem map_mem_primeFactors_map_iff (σ : K ≃+* K') {P q : K[X]} :
+    q.map (σ : K →+* K') ∈ primeFactors (P.map (σ : K →+* K')) ↔ q ∈ primeFactors P := by
+  have he : ∀ x : K[X], normalize (mapEquiv σ x) = mapEquiv σ (normalize x) :=
+    fun x ↦ (Polynomial.map_normalize (f := (σ : K →+* K')) x).symm
+  have he' : ∀ x : K'[X], normalize (mapEquiv σ.symm x) = mapEquiv σ.symm (normalize x) :=
+    fun x ↦ (Polynomial.map_normalize (f := (σ.symm : K' →+* K)) x).symm
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have h' : (q.map (σ : K →+* K')).map (σ.symm : K' →+* K) ∈
+        primeFactors ((P.map (σ : K →+* K')).map (σ.symm : K' →+* K)) := by
+      rw [mem_primeFactors, ← mapEquiv_apply, ← mapEquiv_apply]
+      exact (normalizedFactorsEquiv he' (P.map (σ : K →+* K'))
+        ⟨q.map (σ : K →+* K'), mem_primeFactors.mp h⟩).property
+    rwa [Polynomial.map_map, Polynomial.map_map, RingEquiv.symm_comp, Polynomial.map_id,
+      Polynomial.map_id] at h'
+  · rw [mem_primeFactors, ← mapEquiv_apply, ← mapEquiv_apply]
+    exact (normalizedFactorsEquiv he P ⟨q, mem_primeFactors.mp h⟩).property
+
+end PrimeFactorsEquiv
+
+section PrimeFactorsAut
+
+variable {K : Type*} [Field K] [DecidableEq K]
+
+/-- An automorphism `σ : K ≃+* K` fixing `P : K[X]` preserves and reflects membership in
+`primeFactors P`. -/
+theorem map_mem_primeFactors_iff_of_map_eq {σ : K ≃+* K} {P q : K[X]}
+    (hP : P.map (σ : K →+* K) = P) :
+    q.map (σ : K →+* K) ∈ primeFactors P ↔ q ∈ primeFactors P := by
+  nth_rw 1 [← hP]
+  exact map_mem_primeFactors_map_iff σ
+
+/-- The permutation of `primeFactors P` induced by an automorphism `σ : K ≃+* K` fixing `P`. -/
+noncomputable def primeFactorsPermOfMapEq (σ : K ≃+* K) {P : K[X]}
+    (hP : P.map (σ : K →+* K) = P) : Equiv.Perm (primeFactors P) :=
+  Equiv.subtypeEquiv (mapEquiv σ).toEquiv fun _ ↦ (map_mem_primeFactors_iff_of_map_eq hP).symm
+
+@[simp]
+theorem coe_primeFactorsPermOfMapEq (σ : K ≃+* K) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
+    (q : primeFactors P) : (primeFactorsPermOfMapEq σ hP q).val = q.val.map (σ : K →+* K) := by
+  rfl
+
+@[simp]
+theorem coe_primeFactorsPermOfMapEq_symm (σ : K ≃+* K) {P : K[X]} (hP : P.map (σ : K →+* K) = P)
+    (q : primeFactors P) :
+    ((primeFactorsPermOfMapEq σ hP).symm q).val = q.val.map (σ.symm : K →+* K) := by
+  rfl
+
+@[simp]
+theorem primeFactorsPermOfMapEq_refl {P : K[X]}
+    (hP : P.map (RingEquiv.refl K : K →+* K) = P) :
+    primeFactorsPermOfMapEq (RingEquiv.refl K) hP = 1 := by
+  ext q
+  simp
+
+theorem primeFactorsPermOfMapEq_symm (σ : K ≃+* K) {P : K[X]}
+    (hP : P.map (σ : K →+* K) = P) (hP' : P.map (σ.symm : K →+* K) = P) :
+    primeFactorsPermOfMapEq σ.symm hP' = (primeFactorsPermOfMapEq σ hP)⁻¹ := by
+  ext q
+  rw [Equiv.Perm.inv_def, coe_primeFactorsPermOfMapEq, coe_primeFactorsPermOfMapEq_symm]
+
+theorem primeFactorsPermOfMapEq_trans (σ τ : K ≃+* K) {P : K[X]}
+    (hσ : P.map (σ : K →+* K) = P) (hτ : P.map (τ : K →+* K) = P)
+    (hστ : P.map (σ.trans τ : K →+* K) = P) :
+    primeFactorsPermOfMapEq (σ.trans τ) hστ =
+      primeFactorsPermOfMapEq τ hτ * primeFactorsPermOfMapEq σ hσ := by
+  ext q
+  simp [Polynomial.map_map]
+
+@[simp]
+theorem coe_primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
+    (hP : P.map (σ : K →+* K) = P) (n : ℕ) (q : primeFactors P) :
+    (((primeFactorsPermOfMapEq σ hP) ^ n) q).val =
+      q.val.map ((σ ^ n : K ≃+* K) : K →+* K) := by
+  induction n with
+  | zero => simp [RingAut.one_eq_refl]
+  | succ n ih =>
+    rw [pow_succ', Equiv.Perm.mul_apply, coe_primeFactorsPermOfMapEq, ih, Polynomial.map_map]
+    congr 1
+    ext x
+    simp [pow_succ']
+
+theorem primeFactorsPermOfMapEq_pow (σ : K ≃+* K) {P : K[X]}
+    (hP : P.map (σ : K →+* K) = P) (n : ℕ)
+    (hPn : P.map ((σ ^ n : K ≃+* K) : K →+* K) = P) :
+    primeFactorsPermOfMapEq (σ ^ n) hPn = (primeFactorsPermOfMapEq σ hP) ^ n := by
+  ext q
+  simp
+
+end PrimeFactorsAut
 
 end Polynomial
 

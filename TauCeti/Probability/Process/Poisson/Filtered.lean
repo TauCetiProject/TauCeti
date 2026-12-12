@@ -273,8 +273,9 @@ theorem natural (h : IsFilteredPoissonProcess ℱ α N P)
 /-- Adjoining ambient-measurable null events to the filtration preserves the Poisson property,
 without completing the ambient measurable space. -/
 theorem ambientNullAugmentation (h : IsFilteredPoissonProcess ℱ α N P) :
-    IsFilteredPoissonProcess (ℱ.ambientNullAugmentation P) α N P where
-  stronglyAdapted t := (h.stronglyAdapted t).mono (ℱ.le_ambientNullAugmentation P t)
+    IsFilteredPoissonProcess (Filtration.ambientNullAugmentation P ℱ) α N P where
+  stronglyAdapted t :=
+    (h.stronglyAdapted t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t)
   eval_zero_ae_eq_zero := h.eval_zero_ae_eq_zero
   hasLaw_sub _ _ hst := h.hasLaw_sub hst
   indep_sub _ _ hst := (h.indep_sub hst).ambientNullAugmentation_right
@@ -343,11 +344,7 @@ theorem isFilteredPoissonProcess_natural (hN : HasIndepIncrements N P)
   stronglyAdapted := Filtration.stronglyAdapted_natural hmeas
   eval_zero_ae_eq_zero := h0
   hasLaw_sub := hlaw
-  indep_sub s t hst := by
-    rw [Filtration.natural_eq_comap]
-    -- The history theorem is stated at `⊥`, which is `0` in `ℝ≥0` by definition.
-    exact ((IndepFun_iff_Indep _ _ _).mp
-      (hN.indepFun_past_sub (fun t ↦ (hmeas t).measurable) h0 hst)).symm
+  indep_sub _ _ hst := hN.indep_comap_sub_natural hmeas h0 hst
 
 /-- The counting form of `isFilteredPoissonProcess_natural`: if a natural-valued process `K` has
 independent increments, starts at `0` almost surely, is almost surely ordered at each pair of

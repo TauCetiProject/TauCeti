@@ -5,7 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Data.Finset.Update
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Set.Finite.Range
+import Mathlib.Basic.Finite.Prod
 
 /-!
 # Evaluating a function updated on a finite set
@@ -14,9 +19,20 @@ Mathlib's `Function.updateFinset x s y` replaces the values of `x` on the finite
 of `y`. This file evaluates it at a single index: inside `s` it takes the value of `y`
 (`Function.updateFinset_apply_of_mem`), and outside `s` the value of `x`
 (`Function.updateFinset_apply_of_notMem`). A function `z` agreeing with `x` off `s` is the update
-of `x` on `s` by its own restriction to `s` (`Function.updateFinset_restrict_of_eqOn_compl`).
+of `x` on `s` by its own restriction to `s` (`Function.updateFinset_restrict_of_eqOn_compl`), and
+two functions agreeing off `s` have the same updates on `s`
+(`Function.updateFinset_eq_of_eqOn_compl`).
+Updating commutes with pointwise suprema and infima and preserves pointwise inequalities
+(`Function.updateFinset_sup`, `Function.updateFinset_inf`, `Function.updateFinset_mono`).
 Updating a point of a pi-type closed interval by values in the coordinate intervals stays in the
-interval (`Function.updateFinset_mem_Icc`).
+interval (`Function.updateFinset_mem_Icc`). Hence, over a finite codomain, the functions agreeing
+with a given one off a finite set `s` form a finite set, the range of the updates
+(`Finset.finite_setOf_forall_notMem_eq`), which only depends on the given function off `s`
+(`Finset.setOf_forall_notMem_eq_congr`), and sums over this set are sums over the values placed
+in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
+outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
+Over a finite index type, a map on dependent functions that does not change under an update at
+one index is constant (`Function.apply_eq_apply_of_forall_update_eq`).
 -/
 
 public section
@@ -53,6 +69,31 @@ theorem updateFinset_mem_Icc {π : ι → Type*} [∀ i, Preorder (π i)] {lo hi
 
 end Apply
 
+variable {I : Type*} {π : I → Type*} [DecidableEq I] (Λ : Finset I)
+
+/-- Updating on a finite set commutes with pointwise suprema. -/
+theorem updateFinset_sup [∀ i, SemilatticeSup (π i)]
+    (ω η : ∀ i, π i) (a b : ∀ i : Λ, π i) :
+    updateFinset (ω ⊔ η) Λ (a ⊔ b) = updateFinset ω Λ a ⊔ updateFinset η Λ b := by
+  ext i
+  by_cases hi : i ∈ Λ <;> simp [updateFinset, hi]
+
+/-- Updating on a finite set commutes with pointwise infima. -/
+theorem updateFinset_inf [∀ i, SemilatticeInf (π i)]
+    (ω η : ∀ i, π i) (a b : ∀ i : Λ, π i) :
+    updateFinset (ω ⊓ η) Λ (a ⊓ b) = updateFinset ω Λ a ⊓ updateFinset η Λ b := by
+  ext i
+  by_cases hi : i ∈ Λ <;> simp [updateFinset, hi]
+
+/-- Updating on a finite set is monotone in the function and in the new values. -/
+theorem updateFinset_mono [∀ i, Preorder (π i)]
+    {ω η : ∀ i, π i} {a b : ∀ i : Λ, π i} (hω : ω ≤ η) (hab : a ≤ b) :
+    updateFinset ω Λ a ≤ updateFinset η Λ b := by
+  intro i
+  by_cases hi : i ∈ Λ
+  · simpa [updateFinset, hi] using hab ⟨i, hi⟩
+  · simpa [updateFinset, hi] using hω i
+
 variable {ι : Type*} {π : ι → Type*} [DecidableEq ι] {x z : ∀ i, π i} {s : Finset ι}
 
 /-- A function `z` agreeing with `x` off `s` is the update of `x` on `s` by the restriction of `z`
@@ -64,4 +105,70 @@ theorem updateFinset_restrict_of_eqOn_compl (h : ∀ i ∉ s, z i = x i) :
   · rw [updateFinset_apply_of_mem hi, Finset.restrict_def]
   · rw [updateFinset_apply_of_notMem hi, h i hi]
 
+/-- The update of `x` on `s` does not see the values of `x` in `s`: two functions agreeing off `s`
+have the same updates on `s`. -/
+theorem updateFinset_eq_of_eqOn_compl (h : ∀ i ∉ s, x i = z i) :
+    updateFinset x s = updateFinset z s := by
+  ext y i
+  by_cases hi : i ∈ s
+  · rw [updateFinset_apply_of_mem hi, updateFinset_apply_of_mem hi]
+  · rw [updateFinset_apply_of_notMem hi, updateFinset_apply_of_notMem hi, h i hi]
+
+/-- On dependent functions with a finite domain, a map `F` whose value does not change under an
+update at one point takes the same value at any two functions `x` and `z`. -/
+theorem apply_eq_apply_of_forall_update_eq [Finite ι] {γ : Sort*} {F : (∀ i, π i) → γ}
+    (h : ∀ x i y, F (update x i y) = F x) (x z : ∀ i, π i) : F x = F z := by
+  cases nonempty_fintype ι
+  -- Change the coordinates of `x` to those of `z` one index at a time.
+  have hs (s : Finset ι) : F (s.piecewise z x) = F x := by
+    induction s using Finset.induction_on with
+    | empty => rw [Finset.piecewise_empty]
+    | insert i s _ ih => rw [Finset.piecewise_insert, h, ih]
+  rw [← hs Finset.univ, Finset.piecewise_univ]
+
 end Function
+
+namespace Finset
+
+variable {ι α : Type*}
+
+/-- The set of functions agreeing with `ω` off `s` only depends on `ω` off `s`. -/
+theorem setOf_forall_notMem_eq_congr {s : Finset ι} {ω η : ι → α} (h : ∀ i ∉ s, ω i = η i) :
+    {x : ι → α | ∀ i ∉ s, x i = ω i} = {x | ∀ i ∉ s, x i = η i} := by
+  ext x
+  exact forall₂_congr fun i hi ↦ by rw [h i hi]
+
+/-- Updating `s.piecewise f g` at an index `i ∉ s` by its own value `g i` changes nothing. -/
+@[simp]
+theorem update_piecewise_self_of_notMem {π : ι → Sort*} [DecidableEq ι] (s : Finset ι)
+    [∀ j, Decidable (j ∈ s)] (f g : ∀ j, π j) {i : ι} (hi : i ∉ s) :
+    Function.update (s.piecewise f g) i (g i) = s.piecewise f g := by
+  rw [s.update_piecewise_of_notMem f g hi, Function.update_eq_self]
+
+variable [Finite α]
+
+/-- Over a finite codomain, the functions agreeing with `ω` off a finite set `s` form a finite set:
+each of them is the update of `ω` on `s` by its own restriction to `s`. -/
+theorem finite_setOf_forall_notMem_eq (s : Finset ι) (ω : ι → α) :
+    {x : ι → α | ∀ i ∉ s, x i = ω i}.Finite := by
+  classical
+  exact (Set.finite_range (Function.updateFinset ω s)).subset fun x hx ↦
+    ⟨s.restrict x, Function.updateFinset_restrict_of_eqOn_compl hx⟩
+
+/-- A sum over the functions agreeing with `ω` off a finite set `s` is a sum over the values
+`y : s → α` placed in `s`, through the update `Function.updateFinset ω s y`. -/
+theorem sum_toFinset_setOf_forall_notMem_eq [Fintype α] [DecidableEq ι] {M : Type*}
+    [AddCommMonoid M] (s : Finset ι) (ω : ι → α) (f : (ι → α) → M) :
+    ∑ x ∈ (s.finite_setOf_forall_notMem_eq ω).toFinset, f x =
+      ∑ y : s → α, f (Function.updateFinset ω s y) := by
+  symm
+  refine sum_nbij' (fun y ↦ Function.updateFinset ω s y) (fun x ↦ s.restrict x) ?_ ?_ ?_ ?_
+    fun _ _ ↦ rfl
+  · exact fun y _ ↦ (Set.Finite.mem_toFinset _).2 fun i hi ↦
+      Function.updateFinset_apply_of_notMem hi
+  · exact fun _ _ ↦ mem_univ _
+  · exact fun y _ ↦ Function.restrict_updateFinset ω y
+  · exact fun x hx ↦
+      Function.updateFinset_restrict_of_eqOn_compl ((Set.Finite.mem_toFinset _).1 hx)
+
+end Finset

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.ElectricalNetwork.EffectiveResistance
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 public import TauCeti.Probability.MarkovChain.HitBefore
 
@@ -26,6 +27,11 @@ positive weight outside `A ∪ B`, the walk steps to `y` with probability `c x y
 event is decided by the walk from `y`, so `h x = ∑ y, (c x y / c x) * h y`. At a vertex of weight
 zero every conductance vanishes and there is nothing to prove. No connectivity is assumed.
 
+For two vertices `a ≠ z` of a preconnected network, uniqueness of the harmonic extension then
+identifies hitting probabilities with voltages: if `v` is the voltage of a unit current from `a` to
+`z`, then `P_x(τ_a < τ_z) = v x / R(a ↔ z)` and `P_x(τ_z < τ_a) = 1 - v x / R(a ↔ z)`. In
+particular the walk reaches `{a, z}` almost surely.
+
 ## Main definitions
 
 * `TauCeti.ElectricalNetwork.hitBefore`: the probability `P_x(τ_A < τ_B)`.
@@ -37,7 +43,14 @@ zero every conductance vanishes and there is nothing to prove. No connectivity i
   `0` on `B`.
 * `TauCeti.ElectricalNetwork.hitBefore_eq_sum`: the mean-value property at a vertex of positive
   weight outside `A ∪ B`.
-* `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero`: harmonicity outside `A ∪ B`.
+* `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero` and
+  `TauCeti.ElectricalNetwork.harmonicAt_hitBefore`: harmonicity outside `A ∪ B`.
+* `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_voltage_div`: on a preconnected network,
+  `P_x(τ_a < τ_z) = v x / R(a ↔ z)`; both sides vanish when `a = z`.
+* `TauCeti.ElectricalNetwork.hitBefore_singleton_eq_one_sub_voltage_div`: on a preconnected
+  network with `a ≠ z`, `P_x(τ_z < τ_a) = 1 - v x / R(a ↔ z)`.
+* `TauCeti.ElectricalNetwork.hitBefore_singleton_add_hitBefore_singleton`: on a preconnected
+  network with `a ≠ z`, the walk reaches `{a, z}` almost surely.
 
 ## References
 
@@ -119,6 +132,59 @@ theorem sum_cond_mul_hitBefore_sub_eq_zero (hxA : x ∉ A) (hxB : x ∉ B) :
     refine Finset.sum_congr rfl fun y _ => ?_
     field_simp
   · simp [N.weight_eq_zero_iff.1 hx.symm]
+
+/-- **Hitting probabilities are harmonic** off the two sets, in the sense of
+`TauCeti.ElectricalNetwork.HarmonicAt`. No connectivity is assumed. -/
+theorem harmonicAt_hitBefore (hxA : x ∉ A) (hxB : x ∉ B) : N.HarmonicAt (N.hitBefore A B) x :=
+  N.harmonicAt_def.2 (sum_cond_mul_hitBefore_sub_eq_zero hxA hxB)
+
+variable {a z : V}
+
+section Voltage
+
+variable [DecidableEq V]
+
+/-- **Hitting probabilities are normalized voltages.** On a preconnected network, the probability
+that the walk started at `x` reaches `a` before `z` is `v x / R(a ↔ z)`, where `v` is the voltage
+of a unit current from `a` to `z`. For `a = z` both sides vanish. -/
+theorem hitBefore_singleton_eq_voltage_div (hN : N.graph.Preconnected) (x : V) :
+    N.hitBefore {a} {z} x = N.voltage a z x / N.effResistance a z := by
+  rcases eq_or_ne a z with rfl | ha
+  · simp [hitBefore_def]
+  have hW (y : V) (hy : y ∉ ({a, z} : Set V)) : N.HarmonicAt (N.hitBefore {a} {z}) y := by
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hy
+    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 hy.1)
+      (Set.mem_singleton_iff.not.2 hy.2)
+  rw [N.apply_eq_add_div_effResistance_mul_voltage hN hW x,
+    hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton a) (Set.mem_singleton_iff.not.2 ha),
+    hitBefore_eq_zero_of_mem (Set.mem_singleton z)]
+  ring
+
+/-- On a preconnected network with `a ≠ z`, the probability that the walk started at `x` reaches
+`z` before `a` is `1 - v x / R(a ↔ z)`, where `v` is the voltage of a unit current from `a` to
+`z`. -/
+theorem hitBefore_singleton_eq_one_sub_voltage_div (hN : N.graph.Preconnected) (ha : a ≠ z)
+    (x : V) :
+    N.hitBefore {z} {a} x = 1 - N.voltage a z x / N.effResistance a z := by
+  have hW (y : V) (hy : y ∉ ({a, z} : Set V)) : N.HarmonicAt (N.hitBefore {z} {a}) y := by
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hy
+    exact harmonicAt_hitBefore (Set.mem_singleton_iff.not.2 hy.2)
+      (Set.mem_singleton_iff.not.2 hy.1)
+  rw [N.apply_eq_add_div_effResistance_mul_voltage hN hW x,
+    hitBefore_eq_one_of_mem_of_notMem (Set.mem_singleton z)
+      (Set.mem_singleton_iff.not.2 ha.symm),
+    hitBefore_eq_zero_of_mem (Set.mem_singleton a)]
+  ring
+
+end Voltage
+
+/-- On a preconnected network with `a ≠ z`, the walk from any vertex reaches `{a, z}` almost
+surely: the probabilities of reaching `a` first and of reaching `z` first add up to `1`. -/
+theorem hitBefore_singleton_add_hitBefore_singleton (hN : N.graph.Preconnected) (ha : a ≠ z)
+    (x : V) : N.hitBefore {a} {z} x + N.hitBefore {z} {a} x = 1 := by
+  classical
+  rw [hitBefore_singleton_eq_voltage_div hN, hitBefore_singleton_eq_one_sub_voltage_div hN ha,
+    add_sub_cancel]
 
 end ElectricalNetwork
 

@@ -52,6 +52,10 @@ computed as the dimension of a kernel, over any field.
 
 * `Matrix.isUnit_aeval_iff_isCoprime_charpoly`, `LinearMap.isUnit_aeval_iff_isCoprime_charpoly`:
   `p(f)` is invertible if and only if `p` is coprime to the characteristic polynomial of `f`.
+* `Module.End.eq_zero_of_comp_eq_of_isCoprime_charpoly`: a linear map intertwining two
+  endomorphisms with coprime characteristic polynomials is zero.
+* `LinearMap.aeval_minpoly_eq_zero_of_aeval_charpoly_eq_zero`: the roots of the characteristic
+  polynomial of `f` in a field extension are roots of its minimal polynomial.
 * `LinearMap.associated_charpoly_restrict_ker_aeval`,
   `LinearMap.charpoly_restrict_ker_aeval`: if the characteristic polynomial of `f` is `A * B`
   with `A`, `B` coprime, the restriction of `f` to the kernel of `A(f)` has characteristic
@@ -103,6 +107,45 @@ theorem isUnit_aeval_iff_isCoprime_charpoly {f : Module.End R M} {p : R[X]} :
     rw [toMatrix_apply, toMatrixAlgEquiv_apply]
   rw [hb, aeval_algEquiv, AlgHom.comp_apply]
   exact hp.map (toMatrixAlgEquiv b)
+
+/-- A linear map intertwining two endomorphisms of finite free modules with coprime
+characteristic polynomials is zero. Over a field, coprimality means that the two endomorphisms
+have no common characteristic root in an algebraic closure. -/
+theorem _root_.Module.End.eq_zero_of_comp_eq_of_isCoprime_charpoly {M₂ : Type*} [AddCommGroup M₂]
+    [Module R M₂] [Module.Free R M₂] [Module.Finite R M₂] {f : M →ₗ[R] M₂}
+    {g : Module.End R M} {g₂ : Module.End R M₂} (h : g₂ ∘ₗ f = f ∘ₗ g)
+    (hc : IsCoprime g.charpoly g₂.charpoly) : f = 0 := by
+  have hu := (Module.End.isUnit_iff _).1 <|
+    isUnit_aeval_of_isCoprime (aeval_self_charpoly g₂) hc.symm
+  have hf : (aeval g₂ g.charpoly) ∘ₗ f = 0 := by
+    rw [Module.End.aeval_comp_of_comp_eq h, aeval_self_charpoly, LinearMap.comp_zero]
+  ext x
+  exact hu.1 (by simpa using LinearMap.congr_fun hf x)
+
+end LinearMap
+
+namespace LinearMap
+
+variable {K V L : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V] [Field L]
+  [Algebra K L]
+
+/-- **Every root of the characteristic polynomial is a root of the minimal polynomial.** If `z`
+lies in a field extension `L` of `K` and is a root of the characteristic polynomial of `f`, then
+it is a root of the minimal polynomial of `f`. -/
+theorem aeval_minpoly_eq_zero_of_aeval_charpoly_eq_zero {f : Module.End K V} {z : L}
+    (h : aeval z f.charpoly = 0) : aeval z (minpoly K f) = 0 := by
+  have hz : IsIntegral K z := ⟨f.charpoly, f.charpoly_monic, by rwa [← aeval_def]⟩
+  -- The minimal polynomial `q` of `z` divides the characteristic polynomial, so `q(f)` is not
+  -- invertible, so the irreducible `q` is not coprime to the minimal polynomial of `f`, and
+  -- divides it.
+  have hirr := minpoly.irreducible hz
+  have hdvd : minpoly K z ∣ f.charpoly := minpoly.dvd K z h
+  have hcop : ¬IsCoprime (minpoly K z) (minpoly K f) := fun hc ↦
+    hirr.not_isUnit ((isUnit_aeval_iff_isCoprime_charpoly.1
+      (isUnit_aeval_of_isCoprime (minpoly.aeval K f) hc.symm)).symm.isUnit_of_dvd'
+        dvd_rfl hdvd)
+  exact aeval_eq_zero_of_dvd_aeval_eq_zero ((hirr.coprime_iff_not_dvd).not_left.1 hcop)
+    (minpoly.aeval K z)
 
 end LinearMap
 

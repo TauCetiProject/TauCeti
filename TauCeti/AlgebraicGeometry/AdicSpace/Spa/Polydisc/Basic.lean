@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.NormedField
 public import TauCeti.RingTheory.Huber.WeightedEval.Continuous
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
+public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 
 import TauCeti.RingTheory.Huber.WeightedEval.Perturbation
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Complete
@@ -343,6 +344,12 @@ noncomputable def classicalPoint (x : spa (powerBoundedSubring A)) (a : Fin k �
     (ha : ∀ i, IsPowerBounded (a i)) : closedPolydisc k A :=
   spaComap (evalAtHom a ha) (continuous_evalAtHom a ha) _ _
     (fun _ hf ↦ evalAtHom_mem_powerBoundedSubring a ha hf) x
+
+/-- The classical point at `a` is the pullback of `x` along evaluation at `a`. -/
+theorem classicalPoint_val (x : spa (powerBoundedSubring A)) (a : Fin k → A)
+    (ha : ∀ i, IsPowerBounded (a i)) :
+    (classicalPoint x a ha).val = comap (evalAtHom a ha) x.val := by
+  rw [classicalPoint, spaComap_val]
 
 /-- The classical point at `a` compares `f` and `g` as `x` compares their values at `a`: the
 elimination rule that rewrites a comparison at a classical point into one after `evalAtHom`. -/

@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.DirectSum.Algebra
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Localization.Defs
+public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
@@ -40,12 +43,18 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.map f h`: the ring homomorphism `gr_I R →+* gr_J S` they assemble to.
 * `Ideal.AssociatedGraded.mvPolynomialHom`: the map `(R ⧸ I)[Xᵢ] → gr_I R` sending `Xᵢ` to
   the degree-one class of `aᵢ ∈ I`.
+* `Ideal.AssociatedGraded.grade I`: the degree-`n` summands as `R ⧸ I`-submodules, an internal
+  grading of `gr_I R` over `R ⧸ I` (`Ideal.AssociatedGraded.instGradedAlgebraGrade`).
 
 ## Main results
 
 * `Ideal.AssociatedGraded.mk_eq_zero_iff`: the class of `x ∈ I ^ n` in degree `n` vanishes exactly
   when `x ∈ I ^ (n + 1)`.
 * `Ideal.AssociatedGraded.mk_mul_mk`: the product rule `[x]_m * [y]_n = [x * y]_(m + n)`.
+* `Ideal.AssociatedGraded.mem_pow_of_mul_mem_pow_add`: when `gr_I R` has no zero divisors,
+  cancelling a factor of exact `I`-adic degree `d` lowers an order bound by `d`.
+* `Ideal.comap_map_pow_eq_of_isLocalization`: in the same setting, ideal powers are unchanged
+  by extension and contraction along a localization at denominators outside the ideal.
 * `Ideal.AssociatedGraded.ker_algebraMap`: the kernel of `R → gr_I R` is `I`, so
   `R ⧸ I → gr_I R` is injective (`Ideal.AssociatedGraded.algebraMap_quotient_injective`).
 * `Ideal.AssociatedGraded.map_id` and `Ideal.AssociatedGraded.map_comp`: functoriality.
@@ -61,6 +70,13 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
 * H. Matsumura, *Commutative Ring Theory*, §14.
 * The Stacks project, Lemma 00NO.
+* The quotient grading is adapted from [QPainleve's associated graded ring](
+  https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/RingTheory/Ideal/AssociatedGraded.lean)
+  (Yuma Mizuno, Apache-2.0).
+* The power contraction argument is adapted from [Axiom Math's `MMP`](
+  https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/RingTheory/RegularLocalRing/SymbolicPower.lean#L93-L169),
+  which formalizes the regular-local centre case in J. Kollár, *Lectures on Resolution of
+  Singularities*, §3.47–3.60.
 
 ## Implementation notes
 
@@ -398,6 +414,28 @@ theorem mul_notMem_pow_succ [NoZeroDivisors I.AssociatedGraded] {x y : R} {r s :
     ((mk_eq_zero_iff ⟨y, hy⟩).not.mpr hy')
   rwa [mk_mul_mk, Ne, mk_eq_zero_iff] at h
 
+/-- If the associated graded ring has no zero divisors, cancelling a factor of exact `I`-adic
+degree `d` lowers an `I`-adic order bound by `d`. -/
+theorem mem_pow_of_mul_mem_pow_add [NoZeroDivisors I.AssociatedGraded] {x y : R} {d r : ℕ}
+    (hx : x ∈ I ^ d) (hx' : x ∉ I ^ (d + 1)) (h : x * y ∈ I ^ (d + r)) : y ∈ I ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    have hy : y ∈ I ^ r := ih (Ideal.pow_le_pow_right (Nat.add_le_add_left r.le_succ d) h)
+    by_contra hy'
+    exact mul_notMem_pow_succ hx hx' hy hy' h
+
+/-- If the associated graded ring has no zero divisors, cancelling the `k`th power of a factor
+of exact `I`-adic degree `d` lowers an `I`-adic order bound by `d * k`. -/
+theorem mem_pow_of_pow_mul_mem_pow_add [NoZeroDivisors I.AssociatedGraded] {x y : R}
+    {d k r : ℕ} (hx : x ∈ I ^ d) (hx' : x ∉ I ^ (d + 1)) (h : x ^ k * y ∈ I ^ (d * k + r)) :
+    y ∈ I ^ r := by
+  induction k generalizing y r with
+  | zero => simpa using h
+  | succ k ih =>
+    rw [pow_succ, mul_assoc, Nat.mul_succ, Nat.add_assoc] at h
+    exact mem_pow_of_mul_mem_pow_add hx hx' (ih h)
+
 /-- An element of `R` maps to zero in the associated graded ring exactly when it lies in `I`. -/
 @[simp]
 theorem algebraMap_eq_zero_iff (r : R) : algebraMap R I.AssociatedGraded r = 0 ↔ r ∈ I := by
@@ -430,7 +468,78 @@ theorem algebraMap_quotient_injective :
     Function.Injective (algebraMap (R ⧸ I) I.AssociatedGraded) :=
   RingHom.lift_injective_of_ker_le_ideal I _ ker_algebraMap.le
 
+open DirectSum in
+variable (I) in
+/-- The degree-`n` summand of `gr_I R`, as an `R ⧸ I`-submodule. These submodules form the
+internal grading `Ideal.AssociatedGraded.instGradedAlgebraGrade` of `gr_I R` over `R ⧸ I`. -/
+noncomputable def grade (n : ℕ) : Submodule (R ⧸ I) I.AssociatedGraded where
+  __ := (summand R I.GradedPiece n).toAddSubmonoid
+  smul_mem' := by
+    intro c x hx
+    obtain ⟨a, rfl⟩ := mem_summand.mp hx
+    obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
+    exact mem_summand.mpr ⟨r • a, (of_smul R n r a).trans
+      (IsScalarTower.algebraMap_smul (R ⧸ I) r _).symm⟩
+
+/-- An element lies in `Ideal.AssociatedGraded.grade I n` exactly when it lies in the image of
+the degree-`n` summand inclusion. -/
+theorem mem_grade_iff {n : ℕ} {x : I.AssociatedGraded} :
+    x ∈ grade I n ↔ x ∈ Set.range (DirectSum.of I.GradedPiece n) :=
+  DirectSum.mem_summand
+
+/-- The degree-`n` summand inclusion lands in `Ideal.AssociatedGraded.grade I n`. -/
+@[simp]
+theorem of_mem_grade (n : ℕ) (x : I.GradedPiece n) :
+    DirectSum.of I.GradedPiece n x ∈ grade I n :=
+  mem_grade_iff.2 ⟨x, rfl⟩
+
+/-- Over `R` and over `R ⧸ I`, the degree-`n` summands of `gr_I R` have the same elements. -/
+@[simp]
+theorem grade_toAddSubmonoid (n : ℕ) :
+    (grade I n).toAddSubmonoid = (DirectSum.summand R I.GradedPiece n).toAddSubmonoid :=
+  (rfl)
+
+/-- **The internal grading of the associated graded ring over `R ⧸ I`.** The degree-`n`
+summands `Ideal.AssociatedGraded.grade I n` grade `gr_I R` as an `R ⧸ I`-algebra, so that
+constructions taking an internal grading, such as the projective spectrum, apply to `gr_I R`. -/
+@[no_expose] noncomputable instance instGradedAlgebraGrade : GradedAlgebra (grade I) :=
+  -- The underlying additive submonoids are definitionally those of the direct-sum grading.
+  { (inferInstance : GradedAlgebra (DirectSum.summand R I.GradedPiece)) with }
+
+/-- `R ⧸ I`-submodules of `gr_I R` form additive subgroups of the associated graded ring.
+This instance lets constructions such as `AlgebraicGeometry.Proj` use the quotient grading. -/
+instance instAddSubgroupClassSubmoduleQuotient :
+    @AddSubgroupClass (Submodule (R ⧸ I) I.AssociatedGraded) I.AssociatedGraded
+      (DirectSum.commRing I.GradedPiece).toSubNegMonoid _ :=
+  -- For the additive structure fixed by Proj, search via Submodule.addSubgroupClass fails
+  -- to infer the family of additive groups on the quotients I.GradedPiece i. Use the
+  -- additive group from DirectSum.commRing and the module from instAlgebraQuotient.
+  @Submodule.addSubgroupClass (R ⧸ I) I.AssociatedGraded
+    (Ideal.Quotient.commRing I).toRing (DirectSum.commRing I.GradedPiece).toAddCommGroup
+    Algebra.toModule
+
+/-- The degree-`n` component in the quotient grading is the inclusion of the `n`-th
+coordinate of the external direct sum. -/
+@[simp]
+theorem coe_decompose_grade (x : I.AssociatedGraded) (n : ℕ) :
+    (DirectSum.decompose (grade I) x n : I.AssociatedGraded) =
+      DirectSum.of I.GradedPiece n (x n) := by
+  exact DirectSum.coe_decompose_summand (R := R) x n
+
 end AssociatedGraded
+
+variable (I) in
+/-- An ideal power is unchanged by extension and contraction at denominators outside the ideal,
+provided its associated graded ring has no zero divisors. -/
+theorem comap_map_pow_eq_of_isLocalization [NoZeroDivisors I.AssociatedGraded]
+    {M : Submonoid R} {S : Type*} [CommSemiring S] [Algebra R S] [IsLocalization M S]
+    (hM : ∀ a ∈ M, a ∉ I) (n : ℕ) :
+    ((I ^ n).map (algebraMap R S)).comap (algebraMap R S) = I ^ n := by
+  refine le_antisymm (fun x hx ↦ ?_) le_comap_map
+  obtain ⟨a, ha, hax⟩ :=
+    (IsLocalization.algebraMap_mem_map_algebraMap_iff M S (I ^ n) x).mp hx
+  exact AssociatedGraded.mem_pow_of_mul_mem_pow_add (d := 0)
+    (by simp) (by simpa using hM a ha) (by simpa using hax)
 
 private noncomputable def powZeroEquiv (I : Ideal R) : ↥(I ^ 0) ≃ₗ[R] R :=
   (LinearEquiv.ofEq _ _ ((pow_zero I).trans one_eq_top)).trans Submodule.topEquiv

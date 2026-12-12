@@ -27,7 +27,8 @@ isomorphism `Hₙ₊₁(Iⁿ⁺¹, ∂Iⁿ⁺¹; R) ≅ Hₙ₊₁(Sⁿ⁺¹, N;
 (`TauCeti.isIso_singularHomologyMap_toCubeBoundaryPairHom_diskBoundaryGenLoop`,
 `TauCeti.isIso_singularHomologyMap_toCubeBoundaryPairHom_sphereGenLoop`). Transported along a
 homeomorphism `Sⁿ⁺¹ ≃ₜ X`, the class of the image of the tautological loop generates
-`Hₙ₊₁(X; ℤ)` (`TauCeti.zmultiples_hurewiczIntHom_map_sphereGenLoop`).
+`Hₙ₊₁(X; ℤ)` (`TauCeti.zmultiples_hurewiczIntHom_map_sphereGenLoop`), and the class of the
+tautological loop has infinite order in `πₙ₊₁(Sⁿ⁺¹)` (`TauCeti.orderOf_sphereGenLoopClass`).
 
 Every generalized loop factors through the tautological one
 (`GenLoop.map_diskBoundaryMap_diskBoundaryGenLoop`, `GenLoop.map_toSphere_sphereGenLoop`), so this
@@ -408,6 +409,22 @@ theorem exists_zsmul_hurewicz_sphereGenLoop
     ∃ k : ℤ, k • (GenLoop.hurewicz (ModuleCat.of ℤ ℤ) (sphereGenLoop (n + 1))).hom 1 = b :=
   AddSubgroup.mem_zmultiples_iff.1
     ((AddSubgroup.eq_top_iff' _).1 (zmultiples_hurewicz_sphereGenLoop n) b)
+
+/-- **The class `ιₙ₊₁` of the tautological loop has infinite order in `πₙ₊₁(Sⁿ⁺¹)`**: its
+integral Hurewicz class is the image of `1` under an isomorphism `ℤ ≅ Hₙ₊₁(Sⁿ⁺¹; ℤ)`, so no
+positive power of it is trivial. -/
+theorem orderOf_sphereGenLoopClass : orderOf (sphereGenLoopClass (n + 1)) = 0 := by
+  refine orderOf_eq_zero_iff'.2 fun m hm h ↦ hm.ne' ?_
+  -- The Hurewicz class of `ιᵐ` is `m` times that of `ι`, which is injective on `ℤ`.
+  have h' := congrArg (HomotopyGroup.hurewicz (ModuleCat.of ℤ ℤ) n) h
+  rw [HomotopyGroup.hurewicz_pow, HomotopyGroup.hurewicz_one, sphereGenLoopClass_def,
+    HomotopyGroup.hurewicz_mk] at h'
+  have h'' := congrArg (fun f ↦ f.hom (1 : ℤ)) h'
+  simp only [ModuleCat.hom_nsmul, LinearMap.smul_apply, ModuleCat.hom_zero, LinearMap.zero_apply,
+    ← map_nsmul] at h''
+  have hinj := ((ConcreteCategory.isIso_iff_bijective
+    (GenLoop.hurewicz (ModuleCat.of ℤ ℤ) (sphereGenLoop (n + 1)))).1 inferInstance).1
+  simpa using hinj (a₁ := (m • 1 : ℤ)) (a₂ := 0) (h''.trans (map_zero _).symm)
 
 variable {n} in
 /-- **The top integral homology of a space homeomorphic to a sphere is cyclic**: for a
