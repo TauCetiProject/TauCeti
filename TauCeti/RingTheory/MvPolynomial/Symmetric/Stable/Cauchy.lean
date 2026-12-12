@@ -79,6 +79,8 @@ diagrams in the `d × e` rectangle.
 * `TauCeti.stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm`: `Cₙ = ∑_λ h_λ ⊗ m_λ`.
 * `TauCeti.lTensor_stableOmega_stableCauchy`, `TauCeti.rTensor_stableOmega_stableCauchy`:
   `C′ₙ = (id ⊗ ω)(Cₙ) = (ω ⊗ id)(Cₙ)`.
+* `TauCeti.map_omega_map_lof_stableCauchy`: `C′ₙ = (id ⊗ ω)(Cₙ)` for `Cₙ` and `C′ₙ` placed in
+  `Λ_R ⊗ Λ_R`.
 * `TauCeti.stableDualCauchy_eq_sum_stableEsymmPart_tmul_stableMsymm`,
   `TauCeti.stableDualCauchy_eq_sum_stableHsymmPart_tmul_stableForgotten`:
   `C′ₙ = ∑_λ e_λ ⊗ m_λ = ∑_λ h_λ ⊗ f_λ`.
@@ -225,6 +227,25 @@ theorem rTensor_stableOmega_stableCauchy :
   exact Fintype.sum_bijective _root_.Nat.Partition.conjugate
     (Function.Involutive.bijective _root_.Nat.Partition.conjugate_conjugate) _ _ fun μ => by
       rw [_root_.Nat.Partition.conjugate_conjugate]
+
+/-- **The dual Cauchy element is the image of the Cauchy element under `id ⊗ ω`, in `Λ_R ⊗ Λ_R`**:
+placing `Cₙ` and `C′ₙ` in `Λ_R ⊗ Λ_R`, the algebra map `id ⊗ ω` sends the first to the second. -/
+@[simp]
+theorem map_omega_map_lof_stableCauchy :
+    Algebra.TensorProduct.map (AlgHom.id R (SymmetricFunction R))
+        (SymmetricFunction.omega R).toAlgHom
+        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) =
+      TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableDualCauchy R n) := by
+  -- `ω` acts on the degree-`n` component as `TauCeti.stableOmega R n`.
+  have h : (SymmetricFunction.omega R).toLinearMap ∘ₗ
+      DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n =
+        DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n ∘ₗ
+          (stableOmega R n).toLinearMap :=
+    LinearMap.ext fun f => by simp [DirectSum.lof_eq_of, SymmetricFunction.omega_of]
+  change (SymmetricFunction.omega R).toLinearMap.lTensor _ _ = _
+  rw [LinearMap.lTensor_map, h, ← LinearMap.map_lTensor, lTensor_stableOmega_stableCauchy]
 
 /-- **The `h ⊗ m` form of the Cauchy element**: `Cₙ = ∑_{λ ⊢ n} h_λ ⊗ m_λ`, since the complete
 homogeneous products `h_λ` and the monomial symmetric functions `m_λ` are dual for the Hall inner
