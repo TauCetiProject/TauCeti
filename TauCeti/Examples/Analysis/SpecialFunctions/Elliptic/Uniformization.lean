@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Modular
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.SemidirectProduct
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Invariants
 import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
 import TauCeti.NumberTheory.ModularForms.Cusps.ConstantTerm
