@@ -336,7 +336,7 @@ theorem rayLaplace_differentiableOn_and_eqOn {q : ℂ → ℂ} {α₁ α₂ σ �
   refine ⟨?_, fun ζ hζ => ?_⟩
   · obtain ⟨C, hC⟩ := hbound hθ hθ
     exact differentiableOn_rayLaplace_of_norm_le hρ
-      (continuousOn_ray_of_differentiableAt fun r hr => hd r hr θ hθ)
+      (continuousOn_ray_of_continuousAt fun r hr => (hd r hr θ hθ).continuousAt)
       fun r hr => hC r hr θ (by simp)
   · obtain ⟨C, hC⟩ := hbound hθ hθ'
     exact rayLaplace_eq_of_norm_le hρ (fun r hr y hy => hd r hr y (hsub hθ hθ' hy)) hC hζ.1 hζ.2
@@ -437,7 +437,7 @@ private theorem isBigO_ray_sub_sum {q : ℂ → ℂ} {α c : ℕ → ℂ} {a b �
     simp only [Function.comp_apply, mul_sub, Finset.mul_sum]
     congr 1
     refine sum_congr rfl fun s _ => ?_
-    rw [ofReal_mul_exp_cpow ht.le hθπ]
+    rw [ofReal_mul_exp_mul_I_cpow ht.le hθπ]
     have he : cexp (θ * I) * cexp (θ * I * (α s - 1)) = cexp (θ * I * α s) := by
       rw [← exp_add]
       ring_nf
@@ -478,8 +478,8 @@ theorem hasAsymptoticExpansion_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ θ �
   obtain ⟨C, hC⟩ := exists_norm_le_of_isBigO (a := θ) (b := θ) hα₁ hα₂ hδ₀
     (by simp only [min_self]; linarith) (by simp only [max_self]; linarith) hq hzero
     (hgrowth δ₀ hδ₀)
-  have hcont := continuousOn_ray_of_differentiableAt fun r hr =>
-    hq.differentiableAt (sector_mem_nhds hα₁ hα₂ hr hθ)
+  have hcont := continuousOn_ray_of_continuousAt fun r hr =>
+    (hq.differentiableAt (sector_mem_nhds hα₁ hα₂ hr hθ)).continuousAt
   set Q : ℝ → ℂ := fun t => cexp (θ * I) * q (t * cexp (θ * I))
   have hint : IntegrableOn (fun t => Real.exp (-(max σ 0 + 1) * t) • Q t) (Ioi 0) := by
     refine IntegrableOn.congr_fun ((integrableOn_exp_smul_ray (hα 0) (le_max_right σ 0)
@@ -526,7 +526,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
         Gamma α * cexp (ζ + θ * I) ^ (-α) * cexp (θ * I * (α - 1)) := by
     rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hα hw, ← integral_mul_const]
     refine setIntegral_congr_fun measurableSet_Ioi fun r hr => ?_
-    rw [ofReal_mul_exp_cpow hr.le hθ]
+    rw [ofReal_mul_exp_mul_I_cpow hr.le hθ]
     ring
   have he : cexp (θ * I) * (cexp (-α * (ζ + θ * I)) * cexp (θ * I * (α - 1))) =
       cexp (-(α * ζ)) := by

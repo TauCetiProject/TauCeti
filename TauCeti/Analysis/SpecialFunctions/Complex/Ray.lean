@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
@@ -40,18 +39,18 @@ theorem norm_ofReal_mul_exp_mul_I {r : ℝ} (hr : 0 ≤ r) (y : ℝ) :
     ‖(r : ℂ) * exp (y * I)‖ = r := by
   rw [norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr]
 
-/-- Restricting a function differentiable at every point of a ray to its positive radial
+/-- Restricting a function continuous at every point of a ray to its positive radial
 parameter gives a continuous function. -/
-theorem continuousOn_ray_of_differentiableAt {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {f : ℂ → E} {θ : ℝ}
-    (hd : ∀ r : ℝ, 0 < r → DifferentiableAt ℂ f (r * exp (θ * I))) :
+theorem continuousOn_ray_of_continuousAt {E : Type*} [TopologicalSpace E]
+    {f : ℂ → E} {θ : ℝ}
+    (hc : ∀ r : ℝ, 0 < r → ContinuousAt f (r * exp (θ * I))) :
     ContinuousOn (fun r : ℝ => f (r * exp (θ * I))) (Ioi 0) := fun r hr =>
-  ((hd r hr).continuousAt.comp (f := fun r : ℝ => (r : ℂ) * exp (θ * I))
+  ((hc r hr).comp (f := fun r : ℝ => (r : ℂ) * exp (θ * I))
     (by fun_prop)).continuousWithinAt
 
 /-- Principal complex powers on the ray of angle `θ ∈ (-π, π]` separate into their radial and
 angular factors. -/
-theorem ofReal_mul_exp_cpow {r θ : ℝ} (hr : 0 ≤ r) (hθ : θ ∈ Ioc (-π) π) (β : ℂ) :
+theorem ofReal_mul_exp_mul_I_cpow {r θ : ℝ} (hr : 0 ≤ r) (hθ : θ ∈ Ioc (-π) π) (β : ℂ) :
     ((r : ℂ) * exp (θ * I)) ^ β = (r : ℂ) ^ β * exp (θ * I * β) := by
   rw [ofReal_mul_cpow hr, TauCeti.exp_cpow (by simpa using hθ.1) (by simpa using hθ.2), mul_comm β]
 

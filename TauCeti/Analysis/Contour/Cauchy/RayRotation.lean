@@ -124,7 +124,7 @@ theorem integral_Ioi_eq_exp_smul_integral_Ioi_rotate {f : ℂ → E} {g : ℝ �
   have hray (y : ℝ) (hy : y ∈ [[0, α]]) :
       IntegrableOn (fun r : ℝ => f (r * exp (y * I))) (Ioi 0) := by
     exact hg.mono' (ContinuousOn.aestronglyMeasurable
-      (continuousOn_ray_of_differentiableAt fun r hr => hd r hr y hy) measurableSet_Ioi)
+      (continuousOn_ray_of_continuousAt fun r hr => (hd r hr y hy).continuousAt) measurableSet_Ioi)
       (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr => hfg r hr y hy)
   obtain ⟨hi0, hI0⟩ := integrable_and_integral_line (hray 0 left_mem_uIcc)
   obtain ⟨hiα, hIα⟩ := integrable_and_integral_line (hray α right_mem_uIcc)
