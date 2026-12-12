@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.DirectSum
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.FiniteDimensional
 
 /-!
 # The algebraic Peter–Weyl theorem
@@ -41,9 +42,23 @@ Over a field which is not algebraically closed the summand `Vᵢ* ⊗ Vᵢ` is l
 coefficient space of `Vᵢ` as soon as `Vᵢ` has endomorphisms other than scalars. The assembled
 coefficient map is still surjective, and an element is in its kernel exactly when each component
 is a combination of the balancing relations `φ ⊗ f v - (φ ∘ f) ⊗ v`, for comodule endomorphisms
-`f` of `Vᵢ` (`TauCeti.Comodule.directSumMatrixCoefficientTensor_eq_zero_iff`); so `C` is the
-direct sum of the tensor products of `Vᵢ*` and `Vᵢ` balanced over the endomorphism rings. The
-decomposition into the actual simple coefficient spaces is
+`f` of `Vᵢ` (`TauCeti.Comodule.directSumMatrixCoefficientTensor_eq_zero_iff`). So over any field
+the coefficient maps identify
+
+```text
+⨁ᵢ Vᵢ* ⊗_{Eᵢ} Vᵢ ≃ C,
+```
+
+where `Eᵢ` is the division algebra of comodule endomorphisms of `Vᵢ`, acting on `Vᵢ` by
+evaluation and on `Vᵢ*` on the right by precomposition, and the balanced tensor product is
+`TauCeti.BalancedTensorProduct`
+(`TauCeti.Coalgebra.IsLinearlyReductive.balancedPeterWeylEquiv`). No assumption that the simple
+comodules have scalar commutant is made. The summand of `Vᵢ` has dimension
+`(dim Vᵢ)² / dim Eᵢ`, so a finite family gives `dim C = ∑ᵢ (dim Vᵢ)² / dim Eᵢ`
+(`TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_sq_div_finrank_hom`). For the norm-one
+torus of `ℂ` over `ℝ`, the rotation representation on `ℝ²` has `Eᵢ = ℂ` and contributes a
+two-dimensional summand, not a four-dimensional one. The decomposition into the actual simple
+coefficient spaces is
 `TauCeti.Coalgebra.IsLinearlyReductive.isInternal_simpleCoefficientSubmodules`.
 
 ## Main declarations
@@ -56,6 +71,16 @@ decomposition into the actual simple coefficient spaces is
 * `TauCeti.Coalgebra.IsLinearlyReductive.exists_peterWeylEquiv`: such an isomorphism exists for
   some family of simple comodules.
 * `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_sq`: the dimension formula.
+* `TauCeti.Coalgebra.IsLinearlyReductive.balancedPeterWeylEquiv`: the algebraic Peter–Weyl
+  isomorphism over an arbitrary field, on the direct sum of the tensor products of `Vᵢ*` and `Vᵢ`
+  balanced over the comodule endomorphisms of `Vᵢ`.
+* `TauCeti.Coalgebra.IsLinearlyReductive.balancedPeterWeylEquiv_symm_matrixCoefficient`: its
+  inverse on a matrix coefficient.
+* `TauCeti.Coalgebra.IsLinearlyReductive.exists_balancedPeterWeylEquiv`: such an isomorphism
+  exists for some family of simple comodules.
+* `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_finrank_matrixCoefficientSubmodule` and
+  `TauCeti.Coalgebra.IsLinearlyReductive.finrank_eq_sum_sq_div_finrank_hom`: the dimension
+  formulas over an arbitrary field.
 
 ## References
 
@@ -149,5 +174,102 @@ theorem exists_peterWeylEquiv [IsAlgClosed k] (hC : IsLinearlyReductive.{u, v, u
   obtain ⟨ι, V, hsimple, hV, hV'⟩ :=
     Comodule.exists_simple_family_pairwise_complete (k := k) (C := C)
   exact ⟨ι, inferInstance, V, hsimple, peterWeylEquiv _ hC hV hV', coe_peterWeylEquiv _ hC hV hV'⟩
+
+/-! ### Arbitrary fields -/
+
+/-- For a linearly reductive coalgebra over any field, the balanced coefficient maps of a family
+of simple comodules to which every simple right coideal admits a nonzero morphism are jointly
+surjective. -/
+theorem directSumBalancedMatrixCoefficientTensor_surjective
+    (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
+    Function.Surjective
+      (Comodule.directSumBalancedMatrixCoefficientTensor (R := k) (C := C) V) := by
+  have h := directSumMatrixCoefficientTensor_surjective V hC hV
+  rw [← Comodule.directSumBalancedMatrixCoefficientTensor_comp_lmap_mkQ, LinearMap.coe_comp] at h
+  exact h.of_comp
+
+/-- **The algebraic Peter–Weyl theorem over an arbitrary field.** A linearly reductive coalgebra
+`C` over any field is the direct sum of the tensor products of `Vᵢ*` and `Vᵢ` balanced over the
+division algebras of comodule endomorphisms of the `Vᵢ`, for any family `(Vᵢ)` of pairwise
+non-isomorphic simple comodules to one of which every simple right coideal admits a nonzero
+morphism. The isomorphism sends `φ ⊗ v` in the summand of `Vᵢ` to the matrix coefficient
+`(φ ⊗ id) ρ(v)`. No simple comodule is assumed to have only scalar endomorphisms. -/
+def balancedPeterWeylEquiv (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
+    (⨁ i, BalancedTensorProduct k (Comodule.Hom k C (V i) (V i)) (Module.Dual k (V i)) (V i))
+      ≃ₗ[k] C :=
+  LinearEquiv.ofBijective (Comodule.directSumBalancedMatrixCoefficientTensor (R := k) (C := C) V)
+    ⟨Comodule.directSumBalancedMatrixCoefficientTensor_injective V hV,
+      directSumBalancedMatrixCoefficientTensor_surjective V hC hV'⟩
+
+/-- The Peter–Weyl isomorphism over an arbitrary field is the assembled balanced coefficient
+map. -/
+@[simp]
+theorem coe_balancedPeterWeylEquiv (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
+    ⇑(balancedPeterWeylEquiv V hC hV hV') =
+      Comodule.directSumBalancedMatrixCoefficientTensor (R := k) (C := C) V :=
+  (rfl)
+
+/-- The inverse Peter–Weyl isomorphism over an arbitrary field sends the matrix coefficient of
+`φ` and `v` to `φ ⊗ v` in the summand of `Vᵢ`. -/
+@[simp]
+theorem balancedPeterWeylEquiv_symm_matrixCoefficient (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0)
+    (i : ι) (φ : Module.Dual k (V i)) (v : V i) :
+    (balancedPeterWeylEquiv V hC hV hV').symm (Comodule.matrixCoefficient (C := C) φ v) =
+      DirectSum.lof k ι
+        (fun i ↦ BalancedTensorProduct k (Comodule.Hom k C (V i) (V i)) (Module.Dual k (V i)) (V i))
+        i (BalancedTensorProduct.tmul k (Comodule.Hom k C (V i) (V i)) φ v) := by
+  rw [LinearEquiv.symm_apply_eq, coe_balancedPeterWeylEquiv,
+    Comodule.directSumBalancedMatrixCoefficientTensor_lof,
+    Comodule.balancedMatrixCoefficientTensor_tmul]
+
+omit [DecidableEq ι] in
+/-- Over any field, the dimension of a linearly reductive coalgebra is the sum of the dimensions
+of the coefficient spaces of a finite family of representatives of its simple comodules. -/
+theorem finrank_eq_sum_finrank_matrixCoefficientSubmodule [Fintype ι]
+    (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
+    Module.finrank k C =
+      ∑ i, Module.finrank k (Comodule.matrixCoefficientSubmodule (R := k) (C := C) (M := V i)) := by
+  classical
+  have (i : ι) : Module.Finite k (V i) := Comodule.finite_of_isSimpleOrder (C := C)
+  rw [← (balancedPeterWeylEquiv V hC hV hV').finrank_eq, Module.finrank_directSum]
+  exact Finset.sum_congr rfl fun i _ ↦ (Comodule.balancedMatrixCoefficientEquiv
+    Comodule.isCompletelyReducible_of_isSimpleOrder).finrank_eq
+
+omit [DecidableEq ι] in
+/-- **Dimension formula over an arbitrary field.** The dimension of a linearly reductive
+coalgebra over any field is the sum, over a finite family of representatives of its simple
+comodules, of the squares of their dimensions divided by the dimensions of their division algebras
+of comodule endomorphisms; each division is exact. -/
+theorem finrank_eq_sum_sq_div_finrank_hom [Fintype ι] (hC : IsLinearlyReductive.{u, v, u} k C)
+    (hV : Pairwise fun i j ↦ ∀ f : Comodule.Hom k C (V i) (V j), f = 0)
+    (hV' : ∀ S : Subcomodule k C C, IsAtom S → ∃ i, ∃ f : Comodule.Hom k C S (V i), f ≠ 0) :
+    Module.finrank k C =
+      ∑ i, Module.finrank k (V i) ^ 2 / Module.finrank k (Comodule.Hom k C (V i) (V i)) := by
+  rw [finrank_eq_sum_finrank_matrixCoefficientSubmodule V hC hV hV']
+  exact Finset.sum_congr rfl fun i _ ↦ Comodule.finrank_matrixCoefficientSubmodule
+
+/-- Over any field, every linearly reductive coalgebra is isomorphic, by the assembled balanced
+coefficient map, to the direct sum of the tensor products of `Vᵢ*` and `Vᵢ` balanced over the
+comodule endomorphisms of `Vᵢ`, for some family of simple comodules. -/
+theorem exists_balancedPeterWeylEquiv (hC : IsLinearlyReductive.{u, v, u} k C) :
+    ∃ (ι : Type v) (_ : DecidableEq ι) (V : ι → ComoduleCat.{u, v, v} k C)
+      (_ : ∀ i, IsSimpleOrder (Subcomodule k C (V i)))
+      (e : (⨁ i, BalancedTensorProduct k (Comodule.Hom k C (V i) (V i)) (Module.Dual k (V i))
+        (V i)) ≃ₗ[k] C),
+      ⇑e = Comodule.directSumBalancedMatrixCoefficientTensor (R := k) (C := C) (fun i ↦ V i) := by
+  classical
+  obtain ⟨ι, V, hsimple, hV, hV'⟩ :=
+    Comodule.exists_simple_family_pairwise_complete (k := k) (C := C)
+  exact ⟨ι, inferInstance, V, hsimple, balancedPeterWeylEquiv _ hC hV hV',
+    coe_balancedPeterWeylEquiv _ hC hV hV'⟩
 
 end TauCeti.Coalgebra.IsLinearlyReductive

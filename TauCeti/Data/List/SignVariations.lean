@@ -15,7 +15,7 @@ the first nonzero sign of a second list decide whether concatenation creates one
 extra variation at the junction (`List.signVariations_append`). Consequences are
 invariance under reversal and splitting the count at any nonzero entry. Finally,
 scaling every entry by a nonzero element of an ordered ring, or a list of signs by a nonzero
-sign, preserves the count.
+sign, preserves the count, and a list of nonnegative entries has no variation.
 
 These are the append and scaling laws for variations of sign sequences used in
 the Sturm and Descartes counting arguments; see Basu–Pollack–Roy, *Algorithms
@@ -85,6 +85,32 @@ theorem firstSign_append (l₁ l₂ : List R) :
 theorem signVariations_eq_zero_of_forall_eq_zero {l : List R} (h : ∀ x ∈ l, x = 0) :
     signVariations l = 0 := by
   rw [← signVariations_filter_ne_zero, filter_eq_nil_iff.2 (by simpa), signVariations_nil]
+
+/-- A list whose entries are all nonnegative does not lead with a negative sign. -/
+theorem firstSign_ne_neg_one_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    firstSign l ≠ -1 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rcases eq_or_ne a 0 with rfl | ha
+    · simpa using ih fun x hx ↦ h x (mem_cons_of_mem 0 hx)
+    · rw [firstSign_cons_of_ne_zero l ha, ne_eq, sign_eq_neg_one_iff, not_lt]
+      exact h a mem_cons_self
+
+/-- A list whose entries are all nonnegative has no sign variations. -/
+theorem signVariations_eq_zero_of_forall_nonneg {l : List R} (h : ∀ x ∈ l, 0 ≤ x) :
+    signVariations l = 0 := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have hl : ∀ x ∈ l, 0 ≤ x := fun x hx ↦ h x (mem_cons_of_mem a hx)
+    rw [signVariations_cons, ih hl, add_zero, ite_eq_right_iff]
+    intro hst
+    -- A nonnegative head has sign `0` or `1`; neither multiplies `firstSign l ≠ -1` into `-1`.
+    rcases (h a mem_cons_self).eq_or_lt with rfl | ha
+    · simp at hst
+    · rw [sign_pos ha, one_mul] at hst
+      exact absurd hst (firstSign_ne_neg_one_of_forall_nonneg hl)
 
 /-- The sign of the last nonzero entry of a list, or `0` if every entry is zero. -/
 def lastSign (l : List R) : SignType :=

@@ -37,7 +37,8 @@ bound variable, is evaluated.
 
 ## Main results
 
-* `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
+* `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`, and its triple analogue
+  `Matrix.comp_vec3`.
 * `TauCeti.eq_of_smul_vecCons_one_eq`: rows of the form `![x, 1]` have unique first coordinates
   up to scalar rescaling.
 * `TauCeti.update_const_finCongr_symm_one`: a family on `Fin n`, `n = 2`, constant except at
@@ -58,6 +59,11 @@ namespace Matrix
 /-- Postcomposing a pair with a function applies the function to both entries. -/
 theorem comp_vec2 {α β : Type*} (f : α → β) (a₀ a₁ : α) : f ∘ ![a₀, a₁] = ![f a₀, f a₁] :=
   (FinVec.map_eq f ![a₀, a₁]).symm
+
+/-- Postcomposing a triple with a function applies the function to all three entries. -/
+theorem comp_vec3 {α β : Type*} (f : α → β) (a₀ a₁ a₂ : α) :
+    f ∘ ![a₀, a₁, a₂] = ![f a₀, f a₁, f a₂] :=
+  (FinVec.map_eq f ![a₀, a₁, a₂]).symm
 
 section Update
 

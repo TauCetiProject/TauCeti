@@ -50,6 +50,20 @@ open Fintype
 
 namespace Finset
 
+/-- Bound a finite sum by a nonnegative threshold at every point and an additional
+upper bound at each point where the threshold is reached. -/
+theorem sum_le_card_nsmul_add_card_filter_nsmul {ι A : Type*} [AddCommMonoid A]
+    [LinearOrder A] [IsOrderedAddMonoid A] (s : Finset ι) (f : ι → A) (t M : A)
+    (ht : 0 ≤ t) (hf : ∀ i ∈ s, f i ≤ M) :
+    ∑ i ∈ s, f i ≤ s.card • t + (s.filter fun i ↦ t ≤ f i).card • M := by
+  calc
+    _ ≤ ∑ i ∈ s, (t + if t ≤ f i then M else 0) := by
+      refine sum_le_sum fun i hi ↦ ?_
+      split_ifs with h
+      · exact (hf i hi).trans (le_add_of_nonneg_left ht)
+      · simpa using (not_le.mp h).le
+    _ = _ := by rw [sum_add_distrib, ← sum_filter]; simp
+
 section AbsSum
 
 variable {ι R : Type*} [AddCommGroup R] [Lattice R] [IsOrderedAddMonoid R]

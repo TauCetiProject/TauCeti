@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.Etale.Normal
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Smooth.IntegralClosure
 import TauCeti.RingTheory.Unramified.Field
 
@@ -84,8 +85,7 @@ theorem isField_tensorProduct_of_connectedSpace [IsIntegrallyClosedIn R K] [Alge
   refine ⟨exists_pair_ne _, mul_comm, fun {x} hx ↦ ?_⟩
   obtain ⟨e₀, he₀, hspan⟩ := IsSemisimpleRing.ideal_eq_span_idempotent (Ideal.span {x})
   have heint : IsIntegral R e₀ :=
-    ⟨X ^ 2 - X, monic_X_pow_sub (degree_X_le.trans_lt (by norm_num)),
-      by simp [pow_two, he₀.eq]⟩
+    TauCeti.isIntegral_of_pow_eq_self (n := 2) (by norm_num) (by rw [sq, he₀.eq])
   obtain ⟨e, he⟩ := heint.exists_includeRight_eq
   have he' : IsIdempotentElem e :=
     isIdempotentElem_iff.mpr <| hinj <| by rw [map_mul, he, he₀.eq]

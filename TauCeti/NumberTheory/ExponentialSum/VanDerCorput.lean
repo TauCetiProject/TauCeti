@@ -373,4 +373,35 @@ theorem norm_intervalExpSum_sq_le (f : ℝ → ℝ) (a : ℤ) (N : ℕ) {q : ℕ
   rw [← hlag]
   field_simp
   ring
+
+/-- Van der Corput's weighted estimate indexed from zero, with the overlap
+of the original range and its translate expressed by natural subtraction. This is the range
+form of `TauCeti.sq_mul_norm_sum_Ioc_sq_le_sum_norm`. -/
+theorem sq_mul_norm_sum_range_sq_le_sum_norm (b : ℕ → 𝕜) {N H : ℕ} :
+    (H : ℝ) ^ 2 * ‖∑ n ∈ range N, b n‖ ^ 2 ≤
+      (N + H - 1 : ℝ) * (H * ∑ n ∈ range N, ‖b n‖ ^ 2 +
+        2 * ∑ h ∈ Ico 1 H, ((H : ℝ) - h) *
+          ‖∑ n ∈ range (N - h), b (n + h) * conj (b n)‖) := by
+  let c (n : ℤ) := b (n - 1).toNat
+  have ha := sq_mul_norm_sum_Ioc_sq_le_sum_norm c 0 N H
+  have hcorr (h : ℕ) :
+      ∑ n ∈ Ioc (0 : ℤ) (↑N - h), c (n + h) * conj (c n) =
+        ∑ n ∈ range (N - h), b (n + h) * conj (b n) := by
+    by_cases hle : h ≤ N
+    · rw [← Int.natCast_sub hle, sum_Ioc_zero_natCast_eq_sum_range]
+      refine sum_congr rfl fun n _ ↦ ?_
+      have he : (((n : ℤ) + 1 + h) - 1).toNat = n + h := by omega
+      simp only [c, he, add_sub_cancel_right, Int.toNat_natCast]
+    · have hneg : (N : ℤ) - h ≤ 0 := by omega
+      rw [Ioc_eq_empty_of_le hneg, Nat.sub_eq_zero_of_le (by omega : N ≤ h)]
+      simp
+  simp only [zero_add, sum_Ioc_zero_natCast_eq_sum_range] at ha
+  have he : ∑ h ∈ Ico 1 H, ((H : ℝ) - h) *
+      ‖∑ n ∈ Ioc (0 : ℤ) (↑N - h), c (n + h) * conj (c n)‖ =
+      ∑ h ∈ Ico 1 H, ((H : ℝ) - h) *
+        ‖∑ n ∈ range (N - h), b (n + h) * conj (b n)‖ :=
+    sum_congr rfl fun h _ ↦ by rw [hcorr h]
+  rw [he] at ha
+  simpa [c] using ha
+
 end TauCeti
