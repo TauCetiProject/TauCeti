@@ -17,6 +17,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
+import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -50,6 +51,12 @@ from the affine case. It is the closedness input in the proof of the theorem of 
 the locus of points `w` of a connected base `W` over which a line bundle on `U × V × W`
 restricts trivially is shown to be both closed and open.
 
+Over a field `K`, closedness combines with the seesaw principle: a line-bundle class on
+`S ×_K X`, for `S` reduced and locally Noetherian and `X` proper and geometrically integral with a
+rational point `x₀`, that is trivial on the fibres over a dense set of points of `S` and along the
+section `s ↦ (s, x₀)` is trivial
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_dense_setOf_pullback_fiberι_eq_one`).
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one`: the trivial locus of a line
@@ -58,7 +65,10 @@ restricts trivially is shown to be both closed and open.
   same for a geometrically integral family;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`: the
   trivial locus of a line-bundle class on the fibres of a proper flat morphism with
-  geometrically integral fibres over a locally Noetherian scheme is closed.
+  geometrically integral fibres over a locally Noetherian scheme is closed;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_dense_setOf_pullback_fiberι_eq_one`: over
+  a field, a class on `S ×_K X` that is trivial on a dense set of fibres and along a section is
+  trivial.
 
 ## References
 
@@ -206,6 +216,34 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   have key := c.pullback_fiberι_pullback_eq_one_iff f H (e.hom y)
   rw [← Scheme.Hom.comp_apply, U.property.isoSpec_hom_fromSpec] at key
   exact key.symm
+
+section Field
+
+variable {K : Type u} [Field K] {S X : Scheme.{u}} [S.Over (Spec (.of K))]
+  [X.Over (Spec (.of K))] [IsReduced S] [IsLocallyNoetherian S] [IsProper (X ↘ Spec (.of K))]
+  [GeometricallyIntegral (X ↘ Spec (.of K))]
+
+/-- **The seesaw principle from a dense trivial locus.** Let `X` be a proper geometrically integral
+scheme over a field `K` with a rational point `x₀`, and `S` a reduced locally Noetherian scheme
+over `K`. A line-bundle class on `S ×_K X` which is trivial along the section `s ↦ (s, x₀)` and on
+the fibres over a dense set of points of `S` is trivial. -/
+theorem eq_one_of_dense_setOf_pullback_fiberι_eq_one {x₀ : Spec (.of K) ⟶ X}
+    (hx₀ : x₀ ≫ (X ↘ Spec (.of K)) = 𝟙 _)
+    (c : LineBundleClass (Limits.pullback (S ↘ Spec (.of K)) (X ↘ Spec (.of K))))
+    (hD : Dense {s : S | LineBundleClass.pullback
+      ((Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))).fiberι s) c = 1})
+    (he : LineBundleClass.pullback (Limits.pullback.lift (𝟙 S) ((S ↘ Spec (.of K)) ≫ x₀)
+      (by rw [Category.assoc, hx₀, Category.comp_id, Category.id_comp])) c = 1) :
+    c = 1 := by
+  set π := Limits.pullback.fst (S ↘ Spec (.of K)) (X ↘ Spec (.of K))
+  have hall : {s : S | LineBundleClass.pullback (π.fiberι s) c = 1} = Set.univ := by
+    rw [← (isClosed_setOf_pullback_fiberι_eq_one c π).closure_eq, hD.closure_eq]
+  rw [eq_pullback_fst_of_geometrically_fiberwise_trivial hx₀ c fun L _ _ s ↦ ?_, he,
+    LineBundleClass.pullback_one]
+  exact (c.pullback_eq_one_iff_pullback_fiberι_eq_one π (IsPullback.of_hasPullback π s)).2
+    (Set.eq_univ_iff_forall.mp hall _)
+
+end Field
 
 end LineBundleClass
 
