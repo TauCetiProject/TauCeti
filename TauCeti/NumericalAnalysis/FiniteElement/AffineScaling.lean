@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -100,6 +101,17 @@ theorem lipschitzWith_cellMap :
   LipschitzWith.of_dist_le_mul fun x y ↦ by
     simpa [cellMap_eq_cellJacobian_add] using K.cellJacobian.lipschitzWith.dist_le_mul x y
 
+/-- The cell map is inverse-Lipschitz with constant given by the norm of the inverse Jacobian. -/
+theorem antilipschitzWith_cellMap :
+    AntilipschitzWith
+      ‖(K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖₊
+      K.cellMap := by
+  apply AntilipschitzWith.of_le_mul_dist
+  intro x y
+  simpa only [cellMap_eq_cellJacobian_add, dist_add_right,
+    ContinuousLinearEquiv.symm_apply_apply] using
+    K.cellJacobian.symm.lipschitzWith.dist_le_mul (K.cellJacobian x) (K.cellJacobian y)
+
 /-- A function is `Cᵏ` iff its composition with the cell map is. -/
 theorem contDiff_comp_cellMap_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {v : EuclideanSpace ℝ (Fin n) → F} {k : WithTop ℕ∞} :
@@ -169,6 +181,23 @@ theorem abs_det_cellJacobian_le :
   refine ((Real.norm_eq_abs _).ge.trans (ContinuousLinearMap.norm_det_le_opNorm_pow _)).trans ?_
   rw [finrank_euclideanSpace_fin]
   exact pow_le_pow_left₀ (norm_nonneg _) K.norm_cellJacobian_le n
+
+/-- Under the cell map, the Euclidean Hausdorff measure in dimension `m` of a closed simplex is
+increased by at most `(d h_K)^m` for a cell of dimension `d` and diameter `h_K`. -/
+theorem measureReal_euclideanHausdorffMeasure_closedInterior_map_cellMap_le {m : ℕ}
+    (F : Simplex ℝ (EuclideanSpace ℝ (Fin n)) m) :
+    (μHE[m] : Measure (EuclideanSpace ℝ (Fin n))).real
+        (F.map K.cellMap K.cellMap_injective).closedInterior ≤
+      ((n : ℝ) * K.cellDiam) ^ m * (μHE[m] : Measure (EuclideanSpace ℝ (Fin n))).real
+        F.closedInterior := by
+  rw [closedInterior_map]
+  have h := K.lipschitzWith_cellMap.lipschitzOnWith.euclideanHausdorffMeasure_image_le
+    (s := F.closedInterior) m
+  have hle := ENNReal.toReal_mono (ENNReal.mul_ne_top
+    (ENNReal.pow_ne_top ENNReal.coe_ne_top) F.euclideanHausdorffMeasure_closedInterior_lt_top.ne) h
+  simp only [Measure.real, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal, coe_nnNorm]
+    at hle ⊢
+  exact hle.trans (by gcongr; apply K.norm_cellJacobian_le)
 
 /-- **Lower determinant bound.** `(ρ_K / (4 diam K̂))ⁿ ≤ |det J_K|`. -/
 theorem div_pow_le_abs_det_cellJacobian [NeZero n] :

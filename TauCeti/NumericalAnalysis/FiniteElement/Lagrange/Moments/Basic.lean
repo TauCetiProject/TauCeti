@@ -48,6 +48,25 @@ theorem memLp_hausdorffMeasure_of_mem_polynomialsDegLE
   K.memLp_hausdorffMeasure_of_continuousOn_closedInterior
     (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn p
 
+/-- A polynomial of bounded total degree lies in every Lᵖ on a closed simplex for
+normalized Euclidean Hausdorff measure in the dimension of the simplex. -/
+theorem memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) {k : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : f ∈ polynomialsDegLE ι k) (p : ℝ≥0∞) :
+    MemLp f p (μHE[n].restrict K.closedInterior) := by
+  rw [Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul]
+  exact (K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p).smul_measure_nnreal
+
+/-- A polynomial of bounded total degree lies in every Lᵖ on the open cell of
+a full-dimensional Euclidean simplex for Lebesgue measure. -/
+theorem memLp_cellOpen_of_mem_polynomialsDegLE
+    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) {k : ℕ}
+    {f : EuclideanSpace ℝ (Fin n) → ℝ} (hf : f ∈ polynomialsDegLE (Fin n) k) (p : ℝ≥0∞) :
+    MemLp f p (volume.restrict (K.cellOpen : Set _)) := by
+  simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume,
+    K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen] using
+    K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE hf p
+
 /-- For any point of a closed simplex, evaluation of polynomials of total degree at most k
 is represented by integration against a polynomial of total degree at most k, using
 Hausdorff measure in the dimension of the simplex. No hypothesis that the simplex spans
@@ -172,5 +191,22 @@ theorem exists_polynomial_cell_moment_functional
   rw [← Measure.euclideanHausdorffMeasure_def, EuclideanSpace.euclideanHausdorffMeasure_eq_volume,
     K.convex_closedInterior.restrict_eq_restrict_interior volume, ← K.coe_cellOpen] at hm
   exact hm
+
+/-- If a polynomial moment functional on the Lᵖ space of an open cell reproduces
+evaluation of degree-bounded polynomials at a point, its weight has that same
+reproduction property when integrated against the polynomials themselves. -/
+theorem integral_cell_moment_eq_eval
+    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) {k : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (a : EuclideanSpace ℝ (Fin n)) (g : polynomialsDegLE (Fin n) k)
+    (T : StrongDual ℝ (Lp ℝ p (volume.restrict (K.cellOpen : Set _))))
+    (hT : ∀ u, T u = ∫ x in (K.cellOpen : Set _), g.val x * u x)
+    (hrep : ∀ (f : polynomialsDegLE (Fin n) k)
+      (u : Lp ℝ p (volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin n))))),
+      u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → T u = f.val a)
+    (f : polynomialsDegLE (Fin n) k) :
+    (∫ x in (K.cellOpen : Set _), g.val x * f.val x) = f.val a := by
+  have hf := K.memLp_cellOpen_of_mem_polynomialsDegLE f.property p
+  rw [← hrep f (hf.toLp f) hf.coeFn_toLp, hT]
+  exact integral_congr_ae (hf.coeFn_toLp.symm.mono fun x hx ↦ congrArg (g.val x * ·) hx)
 
 end Affine.Simplex

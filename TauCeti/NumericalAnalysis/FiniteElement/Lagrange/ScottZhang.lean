@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.FacetMoments
+import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Bounds
 
 /-!
 # The averaged Lagrange projection
@@ -21,12 +22,16 @@ at the nodes on all such facets.
 Global Lagrange unisolvence and Sobolev conformity assemble the nodal coefficients
 into a bounded linear projection onto the discrete Sobolev space. Its restriction
 to a cell depends only on the input on the closed-cell patch of that cell. It
-preserves the zero-boundary Sobolev subspace.
+preserves the zero-boundary Sobolev subspace. On a shape-regular mesh the nodal
+coefficients have scaled bounds in terms of the value and gradient norms on the
+supporting cells.
 
 ## References
 
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*,
   3rd ed., Springer, 2008, §4.8, (4.8.7)–(4.8.8).
+* L. R. Scott and S. Zhang, *Finite element interpolation of nonsmooth functions satisfying
+  boundary conditions*, Math. Comp. 54 (1990), Lemma 3.1 and (3.6)–(3.7).
 -/
 
 public section
@@ -226,5 +231,49 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
         ((hL ⟨x, hx.1⟩).apply_eq_zero_of_mem_w1p0Submodule hu hx.2)
     exact ⟨hzero, by simpa only [LinearEquiv.apply_symm_apply] using
       M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp ((M.lagrangeEquivW1p k p).symm (I u)) hzero⟩
+
+/-- For a finite Sobolev exponent, every Scott–Zhang nodal functional on a shape-regular
+mesh is bounded by `C h^(-d/p) (‖u‖_{Lᵖ(K)} + h ‖∇u‖_{Lᵖ(K)})` on a supporting
+cell `K` containing the node. The constant depends only on the dimension, polynomial
+degree, exponent and shape bound. -/
+theorem exists_norm_scottZhangNodeFunctional_apply_le (hp : p ≠ ⊤) (σ : ℝ) (k : ℕ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh (n + 1)),
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ (a : M.globalNodes k) (L : StrongDual ℝ (W1p volume M.domainOpens p)),
+      M.IsScottZhangNodeFunctional hp a L →
+      ∃ i : Fin M.numCells, a.val ∈ (M.cell i).closedInterior ∧
+        ∀ u : W1p volume M.domainOpens p,
+          let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
+          let h := (M.cell i).cellDiam
+          ‖L u‖ ≤ C * h ^ (-(n + 1 : ℝ) * p⁻¹.toReal) *
+            (‖W1p.value v‖ + h * ‖W1p.gradient v‖) := by
+  obtain ⟨A, hA, hcell⟩ := Affine.Simplex.exists_norm_integral_cell_moment_le (n + 1) k σ p
+  obtain ⟨B, _, hfacet⟩ := Affine.Simplex.exists_norm_integral_facet_moment_le (n := n) hp k σ
+  refine ⟨max A B, hA.trans (le_max_left _ _), fun M hσ a L hL ↦ ?_⟩
+  cases hL with
+  | cell i ha _ g T hT hrep =>
+    refine ⟨i, ha, fun u ↦ ?_⟩
+    let K := M.cell i
+    let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
+    have hbound := hcell K (hσ i) a ha g.val g.property
+      (fun f hf ↦ K.integral_cell_moment_eq_eval a g T hT hrep ⟨f, hf⟩) (W1p.value v)
+    rw [Nat.cast_add, Nat.cast_one] at hbound
+    simp only [ContinuousLinearMap.comp_apply, hT]
+    have hdiam := Real.rpow_nonneg K.cellDiam_nonneg (-(n + 1 : ℝ) * p⁻¹.toReal)
+    refine hbound.trans ?_
+    exact mul_le_mul (mul_le_mul_of_nonneg_right (le_max_left _ _) hdiam)
+      (le_add_of_nonneg_right (mul_nonneg K.cellDiam_nonneg (norm_nonneg _))) (norm_nonneg _)
+      (mul_nonneg (hA.trans (le_max_left _ _)) hdiam)
+  | facet i j ha _ g T hT hrep =>
+    refine ⟨i, (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha, fun u ↦ ?_⟩
+    let K := M.cell i
+    let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
+    simp only [ContinuousLinearMap.comp_apply, hT]
+    refine (hfacet K (hσ i) j a ha g.val g.property ?_ v).trans ?_
+    · exact fun f hf ↦ K.integral_facet_moment_eq_eval finrank_euclideanSpace_fin
+        j a g T hT hrep ⟨f, hf⟩
+    · exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg K.cellDiam_nonneg _))
+        (add_nonneg (norm_nonneg _) (mul_nonneg K.cellDiam_nonneg (norm_nonneg _)))
 
 end TauCeti.SimplicialMesh

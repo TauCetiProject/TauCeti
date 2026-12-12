@@ -9,7 +9,7 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
-public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.MeasureTheory.Measure.Hausdorff
@@ -39,7 +39,7 @@ quantities attached to a single cell in finite element analysis:
   against Hausdorff measure are thereby compared with integrals over a fixed face of `K̂`, through
   the Lipschitz and inverse-Lipschitz bounds
   `LipschitzOnWith.eLpNorm_restrict_image_smul_hausdorffMeasure_le` and
-  `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`; this is the scaling step of
+  `AntilipschitzWith.eLpNorm_comp_restrict_smul_hausdorffMeasure_le`; this is the scaling step of
   discrete trace inequalities.
 * `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.
 * `Affine.Simplex.cellInball K`, the diameter `ρ_K = 2 r_K` of the inscribed ball, with
@@ -465,6 +465,16 @@ theorem hausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpa
     (isCompact_fullSimplex n).isBounded
   rw [cellMap_image_fullSimplex, finrank_euclideanSpace_fin] at hlt
   exact (hausdorffMeasure_mono hs _).trans_lt hlt
+
+/-- A closed `n`-simplex in a real normed affine space has finite `n`-dimensional
+Euclidean Hausdorff measure. -/
+theorem euclideanHausdorffMeasure_closedInterior_lt_top
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
+    [MeasurableSpace P] [BorelSpace P] (K : Simplex ℝ P n) :
+    μHE[n] K.closedInterior < ∞ := by
+  rw [Measure.euclideanHausdorffMeasure_def, smul_apply, ENNReal.smul_def, smul_eq_mul]
+  exact (ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (K.hausdorffMeasure_closedInterior_lt_top le_rfl).ne).lt_top
 
 /-- Functions continuous on a closed simplex that agree almost everywhere for Hausdorff
 measure of the dimension of the simplex agree everywhere on the closed simplex. -/
