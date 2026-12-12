@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
-import Mathlib.Topology.MetricSpace.UniformConvergence
 
 /-!
 # Positive operators dominated by a compact operator
@@ -85,7 +84,7 @@ theorem tendstoUniformlyOn_re_inner_of_nonneg_of_le {l : Filter ι} {D : ι → 
   -- The parallelogram law for the positive form of `D i`.
   have hpar := (nonneg_iff_isPositive.mp (hD i)).re_inner_nonneg_left (g y - h)
   have hx' : x = g y + h := by simp [h]
-  rw [dist_eq_norm, Pi.zero_apply, zero_sub, norm_neg, Real.norm_eq_abs,
+  rw [Pi.zero_apply, dist_zero_left, Real.norm_eq_abs,
     abs_of_nonneg ((nonneg_iff_isPositive.mp (hD i)).re_inner_nonneg_left x), hx']
   simp only [map_add, map_sub, inner_add_left, inner_add_right, inner_sub_left,
     inner_sub_right] at hpar ⊢
@@ -106,7 +105,7 @@ theorem tendsto_norm_of_nonneg_of_le {l : Filter ι} {D : ι → E →L[𝕜] E}
   rw [dist_zero_right, norm_norm]
   refine (opNorm_le_of_unit_norm (half_pos hε).le fun x hx ↦ ?_).trans_lt (half_lt_self hε)
   have hq := hi x (by simp [hx])
-  rw [dist_eq_norm, Pi.zero_apply, zero_sub, norm_neg, Real.norm_eq_abs] at hq
+  rw [Pi.zero_apply, dist_zero_left, Real.norm_eq_abs] at hq
   have hsq := norm_apply_sq_le_of_nonneg_of_le (hD i) (hDC i) x
   have hle : ‖C‖ * RCLike.re ⟪D i x, x⟫_𝕜 ≤ (ε / 2) ^ 2 := by
     have hq' := (le_abs_self _).trans hq.le

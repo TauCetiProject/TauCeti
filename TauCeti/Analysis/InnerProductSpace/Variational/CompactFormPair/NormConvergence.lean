@@ -22,7 +22,8 @@ solution map on `V` and `S` a solution map on a subspace `L`. The solution opera
   orthogonality),
 
 so they are positive operators when the energy of `P` is nonnegative
-(`TauCeti.CompactFormPair.IsSolutionMap.isPositive_inclusion_comp`,
+(`TauCeti.CompactFormPair.isPositive_inclusion_comp_of_inner_eq_form`,
+`TauCeti.CompactFormPair.IsSolutionMap.isPositive_inclusion_comp`,
 `TauCeti.CompactFormPair.IsSolutionMap.isPositive_inclusion_comp_sub`). Hence the errors
 `T - T_n = j ∘ S₀ - j ∘ S n` of a family of discrete solution operators lie between `0` and the
 compact operator `T = j ∘ S₀` in the Loewner order, and pointwise convergence `T_n f → T f` for
@@ -70,32 +71,34 @@ theorem IsSolutionMap.form_sub_apply_sub_apply {P : CompactFormPair ℝ V H}
   rw [sub_apply S₀ S f, sub_apply S₀ S g, map_sub P.form, sub_apply, horth, sub_zero,
     h₀.form_apply f Submodule.mem_top]
 
+/-- An operator `R : H → V` with `⟪f, j (R g)⟫ = a(R f, R g)` for all `f`, `g`, whose values have
+nonnegative energy, gives a positive operator `j ∘ R` on `H`. -/
+theorem isPositive_inclusion_comp_of_inner_eq_form {P : CompactFormPair ℝ V H} {R : H →L[ℝ] V}
+    (hR : ∀ f g, ⟪f, P.inclusion (R g)⟫_ℝ = P.form (R f) (R g))
+    (hpos : ∀ f, 0 ≤ P.energy (R f)) : (P.inclusion ∘L R).IsPositive := by
+  refine ContinuousLinearMap.isPositive_def.mpr ⟨fun f g ↦ ?_, fun f ↦ ?_⟩
+  · rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.comp_apply, real_inner_comm, hR, hR, P.hermitian, star_trivial]
+  · rw [ContinuousLinearMap.reApplyInnerSelf_apply, ContinuousLinearMap.comp_apply,
+      real_inner_comm, hR, ← energy_def]
+    exact hpos f
+
 /-- If the energy is nonnegative on `L`, the solution operator `j ∘ S` of a solution map `S` on
 `L` is a positive operator on `H`. -/
 theorem IsSolutionMap.isPositive_inclusion_comp {P : CompactFormPair ℝ V H}
     {L : Submodule ℝ V} {S : H →L[ℝ] V} (h : P.IsSolutionMap L S)
-    (hpos : ∀ u ∈ L, 0 ≤ P.energy u) : (P.inclusion ∘L S).IsPositive := by
-  refine ContinuousLinearMap.isPositive_def.mpr ⟨fun f g ↦ ?_, fun f ↦ ?_⟩
-  · rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, real_inner_comm, h.inner_inclusion_apply,
-      h.inner_inclusion_apply, P.hermitian, star_trivial]
-  · rw [ContinuousLinearMap.reApplyInnerSelf_apply, ContinuousLinearMap.comp_apply,
-      real_inner_comm, h.inner_inclusion_apply, ← energy_def]
-    exact hpos _ (h.apply_mem f)
+    (hpos : ∀ u ∈ L, 0 ≤ P.energy u) : (P.inclusion ∘L S).IsPositive :=
+  isPositive_inclusion_comp_of_inner_eq_form h.inner_inclusion_apply
+    fun f ↦ hpos _ (h.apply_mem f)
 
 /-- If the energy is nonnegative, the error operator `j ∘ (S₀ - S)` of the solution maps `S₀` on
 `V` and `S` on a subspace is a positive operator on `H`. -/
 theorem IsSolutionMap.isPositive_inclusion_comp_sub {P : CompactFormPair ℝ V H}
     {L : Submodule ℝ V} {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
     (h : P.IsSolutionMap L S) (hpos : ∀ u, 0 ≤ P.energy u) :
-    (P.inclusion ∘L (S₀ - S)).IsPositive := by
-  refine ContinuousLinearMap.isPositive_def.mpr ⟨fun f g ↦ ?_, fun f ↦ ?_⟩
-  · rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, real_inner_comm, ← h₀.form_sub_apply_sub_apply h,
-      ← h₀.form_sub_apply_sub_apply h, P.hermitian, star_trivial]
-  · rw [ContinuousLinearMap.reApplyInnerSelf_apply, ContinuousLinearMap.comp_apply,
-      real_inner_comm, ← h₀.form_sub_apply_sub_apply h, ← energy_def]
-    exact hpos _
+    (P.inclusion ∘L (S₀ - S)).IsPositive :=
+  isPositive_inclusion_comp_of_inner_eq_form
+    (fun f g ↦ (h₀.form_sub_apply_sub_apply h f g).symm) fun _ ↦ hpos _
 
 /-- **Pointwise convergence of the discrete solution operators implies norm convergence**
 (Boffi, Proposition 7.6). Let `P` be a real compact form pair with nonnegative energy, `S₀` its
