@@ -76,6 +76,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `Real.smoothTransition.mul_deriv_nonneg` and `Real.smoothTransition.mul_deriv_le_deriv`:
   multiplying the derivative by its argument gives a value between zero and the derivative.
 * `Real.smoothTransition.abs_le_one`: `|Real.smoothTransition x| ≤ 1`.
+* `Real.smoothTransition.exists_forall_norm_iteratedDeriv_le`: every derivative of the smooth
+  transition is bounded.
 * `Real.smoothTransition.ofReal_abs_mul_le`: `ofReal (|Real.smoothTransition x| b) ≤ ofReal b`
   for `0 ≤ b`.
 * `Real.smoothTransition.abs_one_sub_le_one`: `|1 - Real.smoothTransition x| ≤ 1`.
@@ -113,6 +115,10 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   integrable on `closedBall a c⁻¹` is integrable.
 * `Real.smoothTransition.tendsto_indicator`: the smoothed superlevel functions
   `ψ ((n + 1) (f - t))` converge pointwise to the indicator of `{f > t}`.
+* `Real.smoothTransition.tendsto_prod_indicator`: the products `∏ k, ψ ((n + 1) (u k - τ k))`
+  converge pointwise to the indicator of `{x | ∀ k, τ k < u k x}`.
+* `Real.smoothTransition.tendsto_integral_prod`: for a finite measure, the integrals of these
+  products converge to the measure of `{x | ∀ k, τ k < u k x}`.
 * `Real.smoothTransition.enorm_sub_indicator_le_one`: `ψ y` differs from the indicator of any set
   by at most `1`.
 * `Real.smoothTransition.tendsto_integral_mul_deriv_mul_sub_smul`: at a Lebesgue point `a` of `u`
@@ -338,6 +344,17 @@ theorem exists_le_mul_abs_pow (n : ℕ) : ∃ C, ∀ x, smoothTransition x ≤ C
 theorem abs_le_one (x : ℝ) : |smoothTransition x| ≤ 1 :=
   (abs_of_nonneg (nonneg x)).trans_le (le_one x)
 
+/-- Every derivative of the smooth transition function is bounded: the derivatives of positive
+order are continuous and vanish outside `(0, 1)`. -/
+theorem exists_forall_norm_iteratedDeriv_le (n : ℕ) :
+    ∃ C, ∀ x, ‖iteratedDeriv n smoothTransition x‖ ≤ C := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨1, fun x ↦ by simpa using abs_le_one x⟩
+  · refine ((smoothTransition.contDiff (n := ⊤)).continuous_iteratedDeriv n
+      (by exact_mod_cast le_top)).bounded_above_of_compact_support
+      (HasCompactSupport.intro (isCompact_Icc (a := (0 : ℝ)) (b := 1)) fun x hx ↦ ?_)
+    exact iteratedDeriv_eq_zero_of_notMem_Ioo hn fun h ↦ hx (Ioo_subset_Icc_self h)
+
 /-- Scaling a nonnegative bound by the smooth transition does not increase it, as an extended
 nonnegative real. -/
 theorem ofReal_abs_mul_le (x : ℝ) {b : ℝ} (hb : 0 ≤ b) :
@@ -399,9 +416,8 @@ theorem deriv_deriv_of_neg {x : ℝ} (hx : x < 0) : deriv (deriv smoothTransitio
   rw [h.deriv_eq, deriv_const]
 
 /-- The derivative of the smooth transition function is bounded. -/
-theorem exists_forall_norm_deriv_le : ∃ L : ℝ, ∀ τ, ‖deriv smoothTransition τ‖ ≤ L :=
-  (Real.smoothTransition.contDiff.iterate_deriv 1).continuous.bounded_above_of_compact_support
-    hasCompactSupport_deriv
+theorem exists_forall_norm_deriv_le : ∃ L : ℝ, ∀ τ, ‖deriv smoothTransition τ‖ ≤ L := by
+  simpa using exists_forall_norm_iteratedDeriv_le 1
 
 /-- The range of the derivative of the smooth transition function is bounded above. -/
 theorem bddAbove_range_deriv : BddAbove (range (deriv smoothTransition)) := by
@@ -431,9 +447,8 @@ theorem mul_deriv_le_deriv (t : ℝ) :
 
 /-- The second derivative of the smooth transition function is bounded. -/
 theorem exists_forall_norm_deriv_deriv_le :
-    ∃ L : ℝ, ∀ τ, ‖deriv (deriv smoothTransition) τ‖ ≤ L :=
-  (Real.smoothTransition.contDiff.iterate_deriv 2).continuous.bounded_above_of_compact_support
-    hasCompactSupport_deriv.deriv
+    ∃ L : ℝ, ∀ τ, ‖deriv (deriv smoothTransition) τ‖ ≤ L := by
+  simpa [iteratedDeriv_succ] using exists_forall_norm_iteratedDeriv_le 2
 
 /-- The derivative of the smooth transition function is differentiable. -/
 theorem differentiable_deriv : Differentiable ℝ (deriv smoothTransition) :=
@@ -717,6 +732,42 @@ theorem tendsto_indicator {X : Type*} (f : X → ℝ) (t : ℝ) (x : X) :
   convert tendsto_add_mul_add_deriv_mul (t := f x - t) (d := 0) (e := 1) (k := 0) using 2
   · simp
   · by_cases hxt : t < f x <;> simp [hxt]
+
+/-- **Smoothing the indicator of an intersection of superlevel sets.** For finitely many functions
+`u k`, the products `∏ k, ψ ((n + 1) (u k - τ k))` converge pointwise to the indicator of
+`{x | ∀ k, τ k < u k x}`. -/
+theorem tendsto_prod_indicator {X ι : Type*} [Fintype ι] (u : ι → X → ℝ) (τ : ι → ℝ) (x : X) :
+    Tendsto (fun n : ℕ ↦ ∏ k, smoothTransition ((n + 1) * (u k x - τ k))) atTop
+      (𝓝 ({x | ∀ k, τ k < u k x}.indicator 1 x)) := by
+  have h : ∏ k, {x | τ k < u k x}.indicator (1 : X → ℝ) x =
+      {x | ∀ k, τ k < u k x}.indicator 1 x := by
+    by_cases hx : ∀ k, τ k < u k x
+    · simp [hx]
+    · push Not at hx
+      obtain ⟨k, hk⟩ := hx
+      rw [Set.indicator_of_notMem (fun h ↦ (h k).not_ge hk)]
+      exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk.not_gt])
+  rw [← h]
+  exact tendsto_finsetProd _ fun k _ ↦ tendsto_indicator (u k) (τ k) x
+
+/-- **Integrals of smoothed indicators of an intersection of superlevel sets.** For a finite
+measure `μ` and finitely many measurable functions `u k`, the integrals of
+`∏ k, ψ ((n + 1) (u k - τ k))` converge to the measure of `{x | ∀ k, τ k < u k x}`. -/
+theorem tendsto_integral_prod {X ι : Type*} [MeasurableSpace X] [Fintype ι] (μ : Measure X)
+    [IsFiniteMeasure μ] {u : ι → X → ℝ} (hu : ∀ k, Measurable (u k)) (τ : ι → ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ x, ∏ k, smoothTransition ((n + 1) * (u k x - τ k)) ∂μ) atTop
+      (𝓝 (μ.real {x | ∀ k, τ k < u k x})) := by
+  have hA : MeasurableSet {x | ∀ k, τ k < u k x} := by
+    simp only [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun k ↦ measurableSet_lt measurable_const (hu k)
+  rw [← integral_indicator_one hA]
+  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1) (fun n ↦ ?_)
+    (integrable_const 1) (fun n ↦ ae_of_all _ fun x ↦ ?_)
+    (ae_of_all _ (tendsto_prod_indicator u τ))
+  · exact (Finset.measurable_prod _ fun k _ ↦ smoothTransition.continuous.measurable.comp
+      (((hu k).sub_const _).const_mul _)).aestronglyMeasurable
+  · rw [norm_prod]
+    exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ abs_le_one _
 
 /-- `ψ y` differs from the value at `x` of the indicator of any set `s` by at most `1`, since both
 lie in `[0, 1]`. -/
