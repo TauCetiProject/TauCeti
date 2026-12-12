@@ -21,6 +21,8 @@ flat disc that a great circle bounds.
 
 * `LinearIsometry.unitClosedBallMap`: the restriction of a (semi)linear isometry to the closed
   unit balls.
+* `LinearIsometryEquiv.unitClosedBallIsometryEquiv`: the isometry equivalence of closed unit
+  balls obtained by restricting a semilinear isometry equivalence.
 
 ## Main results
 
@@ -71,3 +73,43 @@ theorem isEmbedding_unitClosedBallMap (f : E →ₛₗᵢ[σ₁₂] F) :
 end Normed
 
 end LinearIsometry
+
+namespace LinearIsometryEquiv
+
+variable {R R₂ E F : Type*} [Semiring R] [Semiring R₂]
+  {σ₁₂ : R →+* R₂} {σ₂₁ : R₂ →+* R}
+  [RingHomInvPair σ₁₂ σ₂₁] [RingHomInvPair σ₂₁ σ₁₂]
+  [SeminormedAddCommGroup E] [SeminormedAddCommGroup F] [Module R E] [Module R₂ F]
+
+/-- A semilinear isometry equivalence restricts to an isometry equivalence of closed unit balls.
+Both directions use the existing restricted linear-isometry map. -/
+def unitClosedBallIsometryEquiv (e : E ≃ₛₗᵢ[σ₁₂] F) :
+    closedBall (0 : E) 1 ≃ᵢ closedBall (0 : F) 1 where
+  toFun := e.toLinearIsometry.unitClosedBallMap
+  invFun := e.symm.toLinearIsometry.unitClosedBallMap
+  left_inv x := by
+    apply Subtype.ext
+    simp only [LinearIsometry.coe_unitClosedBallMap_apply, coe_toLinearIsometry,
+      symm_apply_apply]
+  right_inv y := by
+    apply Subtype.ext
+    simp only [LinearIsometry.coe_unitClosedBallMap_apply, coe_toLinearIsometry,
+      apply_symm_apply]
+  isometry_toFun := e.toLinearIsometry.isometry_unitClosedBallMap
+
+/-- The restricted isometry equivalence has the original ambient value at every ball point. -/
+@[simp]
+theorem coe_unitClosedBallIsometryEquiv_apply (e : E ≃ₛₗᵢ[σ₁₂] F)
+    (x : closedBall (0 : E) 1) :
+    (e.unitClosedBallIsometryEquiv x : F) = e x := by
+  simp only [unitClosedBallIsometryEquiv, IsometryEquiv.coe_mk, Equiv.coe_fn_mk,
+    LinearIsometry.coe_unitClosedBallMap_apply,
+    coe_toLinearIsometry]
+
+/-- Restricting the inverse is the inverse of the restricted closed-ball isometry. -/
+@[simp]
+theorem unitClosedBallIsometryEquiv_symm (e : E ≃ₛₗᵢ[σ₁₂] F) :
+    e.unitClosedBallIsometryEquiv.symm = e.symm.unitClosedBallIsometryEquiv := by
+  rfl
+
+end LinearIsometryEquiv
