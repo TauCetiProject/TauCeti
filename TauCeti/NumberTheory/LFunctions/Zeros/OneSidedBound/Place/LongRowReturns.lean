@@ -192,8 +192,8 @@ theorem mul_longRowCollisionCost_le_collisionClearingExponent {P : Parameters} {
       have hq : 2 ≤ q := hp.trans hpq
       have hq_sq : 2 ≤ q ^ 2 := by nlinarith only [hq, sq_nonneg (q - 2)]
       have hq' := div_sq_sub_one_le_two_div (by linarith only [hp]) hpq hq_sq
-      have hcard : towerDeg (22 * D.e) ≤ Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ :=
-        (P.card_unitsMap_q₁_fiber (22 * D.e) 1).symm.le.trans (Fintype.card_subtype_le _)
+      have hcard : towerDeg (22 * D.e) ≤ Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ := by
+        simpa only [ZMod.card_units_eq_totient] using P.towerDeg_le_totient_q₁ (22 * D.e)
       calc
         _ = (2 : ℝ) ^ D.e * towerDeg (22 * D.e) * ((x : ℝ) * D.b) * (q / (q ^ 2 - 1)) := by
           dsimp only [q]

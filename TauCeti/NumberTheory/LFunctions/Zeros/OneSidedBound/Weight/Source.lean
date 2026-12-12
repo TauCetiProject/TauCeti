@@ -113,11 +113,9 @@ theorem sourceWeightThreshold_le_budget :
   have hmk : 0 < (2 : ℕ) ^ D.e := by positivity
   have hk' : k ≤ (3 : ℕ) ^ D.e' := Nat.sub_le_of_le_add (by omega)
   have hk : k ≤ 3 * x ^ 5 := hk'.trans D.rank_mem.2
-  have hplaces : towerDeg s ≤ f := calc
-    _ = Fintype.card {u : (ZMod (P.q₁ s))ˣ // ZMod.unitsMap (P.q₀_dvd_q₁ s) u = 1} :=
-      (P.card_unitsMap_q₁_fiber s 1).symm
-    _ ≤ Fintype.card (ZMod (P.q₁ s))ˣ := Fintype.card_subtype_le _
-    _ = f := (Fintype.card_congr (P.hostPlaceEquiv s)).symm
+  have hplaces : towerDeg s ≤ f := by
+    simpa only [f, Fintype.card_congr (P.hostPlaceEquiv s), ZMod.card_units_eq_totient] using
+      P.towerDeg_le_totient_q₁ s
   have hM : M ≤ f * k + f * (x * D.b) := by
     dsimp only [M, k]
     rw [D.sum_card_sourceWeightDiagram_shortColumns]
