@@ -9,6 +9,8 @@ public import TauCeti.Algebra.MonoidAlgebra.PiTensor
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.HyperplaneSubgroup
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 
+import TauCeti.RepresentationTheory.SubgroupCharSum
+
 /-!
 # Determinant-weighted hyperplane sums
 
@@ -31,6 +33,9 @@ hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
   augmentation of `piHyperplaneSum ψ l` is the product of the factors' augmentations.
 * `TauCeti.piHyperplaneSum_mul_charIdempotent_one_eq_zero` (`..._of_ne_zero` over fields): the
   product kills `e_1` once one row is unimodular (nonzero) with a nontrivial character.
+* `Representation.forall_asAlgebraHom_piHyperplaneSum_apply_eq_zero_iff`: on a vector in a
+  representation, annihilation by every product with a nonzero row is equivalent to annihilation
+  by every one-place sum at a nonzero row.
 
 ## Provenance
 
@@ -39,6 +44,8 @@ hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
   (https://github.com/lsernau/grh-lean, `72fead1`), from `GL_1` over fields to `GL_r` over rings.
 * Ports the approach of @sqrt-of-2,
   [Tau Ceti PR #50619](https://github.com/TauCetiProject/TauCeti/pull/50619).
+* The one-place action criterion uses the isolation of a factor in
+  `New.DescentPair.sum_formAction_mulSingle_eq_zero` (`.../BottomOfTower`) of the same source.
 -/
 
 public section
@@ -137,3 +144,45 @@ theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero [DecidableEq �
     (Finset.mem_univ i) (augmentation_hyperplaneSum_eq_zero_of_ne_zero hl hψ), zero_smul]
 
 end TauCeti
+
+namespace Representation
+
+open TauCeti
+
+/-- The products of hyperplane sums with at least one nonzero row annihilate `v` exactly when
+at each place the weighted sum of the actions of the fixing subgroup at any nonzero row
+annihilates `v`. In the one-place sum, a matrix acts through its inclusion in that coordinate. -/
+theorem forall_asAlgebraHom_piHyperplaneSum_apply_eq_zero_iff
+    {ι O r V : Type*} [Fintype ι] [DecidableEq ι] [CommRing O] [Fintype r] [DecidableEq r]
+    {K : ι → Type*} [∀ i, CommRing (K i)] [∀ i, Fintype (K i)] [∀ i, DecidableEq (K i)]
+    [AddCommMonoid V] [Module O V] (ρ : Representation O (∀ i, GL r (K i)) V)
+    (ψ : ∀ i, (K i)ˣ →* Oˣ) (v : V) :
+    (∀ i (l : ∀ j, r → K j), l i ≠ 0 → ρ.asAlgebraHom (piHyperplaneSum ψ l) v = 0) ↔
+      ∀ i (l : r → K i), l ≠ 0 → ∑ s : hyperplaneFixingSubgroup l,
+        (((ψ i (_root_.Matrix.GeneralLinearGroup.det (s : GL r (K i))))⁻¹ : Oˣ) : O) •
+          ρ (Pi.mulSingle i (s : GL r (K i))) v = 0 := by
+  have hlocal (i : ι) (l : r → K i) :
+      asAlgebraHom (ρ.comp (MonoidHom.mulSingle (fun j ↦ GL r (K j)) i))
+        (hyperplaneSum (ψ i) l) v = ∑ s : hyperplaneFixingSubgroup l,
+          (((ψ i (_root_.Matrix.GeneralLinearGroup.det (s : GL r (K i))))⁻¹ : Oˣ) : O) •
+            ρ (Pi.mulSingle i (s : GL r (K i))) v := by
+    simp only [hyperplaneSum_def, asAlgebraHom_subgroupCharSum_apply, MonoidHom.comp_apply,
+      Units.coeHom_apply, MonoidHom.inv_apply, MonoidHom.mulSingle_apply]
+  constructor
+  · intro h i l hl
+    let rows : ∀ j, r → K j := Pi.single i l
+    have hsingle : (fun j ↦ hyperplaneSum (ψ j) (rows j)) =
+        Pi.mulSingle i (hyperplaneSum (ψ i) l) := by
+      funext j
+      simpa only [rows, Pi.single, Pi.mulSingle, Pi.zero_apply, hyperplaneSum_zero,
+        Pi.one_def] using (Function.apply_update (fun k (t : r → K k) ↦ hyperplaneSum (ψ k) t)
+          (0 : ∀ k, r → K k) i l j)
+    have h' := h i rows (by simpa [rows] using hl)
+    rwa [piHyperplaneSum_def, hsingle, asAlgebraHom_piTensor_mulSingle, hlocal] at h'
+  · intro h i l hl
+    rw [piHyperplaneSum_def]
+    apply ρ.asAlgebraHom_piTensor_apply_eq_zero i
+    rw [hlocal]
+    exact h i (l i) hl
+
+end Representation
