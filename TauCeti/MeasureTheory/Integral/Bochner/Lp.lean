@@ -149,8 +149,7 @@ private theorem Integrable.exists_stronglyMeasurable_ae_eq_Lp [CompleteSpace E]
     filter_upwards [hlim] with ω hω
     exact hω.limUnder_eq.symm
   · -- Every value of every `G k` vanishes off the supports of its finite-support approximants.
-    have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-    have hfin (y : Lp E p P) := Lp.finStronglyMeasurable y hp0 hp
+    have hfin (y : Lp E p P) := Lp.finStronglyMeasurable y hp
     let A : (Σ k, (G k).range) × ℕ → Set Ω := fun i ↦ Function.support ((hfin i.1.2).approx i.2)
     refine ⟨⋃ i, A i, .iUnion fun i ↦ SimpleFunc.measurableSet_support _,
       P.sigmaFinite_restrict_iUnion A fun i ↦ (hfin _).fin_support_approx _, fun z hz ↦ ?_⟩

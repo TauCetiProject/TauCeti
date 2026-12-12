@@ -268,7 +268,8 @@ theorem isClosedEmbedding_inl_locContTopology [T1Space G] :
   refine ⟨isEmbedding_inl_locContTopology h₁ h₂, ?_⟩
   have h : Set.range (inl α) = rightHom α ⁻¹' {1} := by
     ext x
-    simp [← MonoidHom.mem_range, mem_range_inl_iff]
+    rw [← MonoidHom.coe_range, SetLike.mem_coe, mem_range_inl_iff]
+    simp
   rw [h]
   exact isClosed_singleton.preimage (continuous_rightHom_locContTopology h₁ h₂)
 

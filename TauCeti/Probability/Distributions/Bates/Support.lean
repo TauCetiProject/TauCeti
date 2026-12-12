@@ -45,6 +45,6 @@ theorem support_batesMeasure (n : ℕ) :
   rw [hfun]
   rw [support_map_affine, support_irwinHallMeasure]
   simpa [add_comm, hnR.ne'] using
-    (image_affine_Icc' (a := (n : ℝ)⁻¹) (inv_pos.mpr hnR) (0 : ℝ) 0 (n : ℝ))
+    (image_affine_Icc (a := (n : ℝ)⁻¹) (inv_pos.mpr hnR) (0 : ℝ) 0 (n : ℝ))
 
 end TauCeti.Probability

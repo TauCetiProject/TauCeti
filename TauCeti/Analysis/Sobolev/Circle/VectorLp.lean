@@ -112,7 +112,7 @@ private def fourierModeₗ (n : ℤ) : E →ₗ[ℂ] Lp E 2 (haarAddCircle (T :=
     rw [← map_smul]
     congr 1
     ext t
-    rw [ContinuousMap.smul_apply, fourierModeFun_apply, fourierModeFun_apply]
+    rw [smul_apply, fourierModeFun_apply, fourierModeFun_apply]
     exact smul_comm (AddCircle.fourier n t) c x
 
 /-- The Fourier mode `e_n x` is, by definition, the `L²` class of `t ↦ fourier n t • x`. -/

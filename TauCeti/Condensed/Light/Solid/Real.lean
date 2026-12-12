@@ -202,7 +202,7 @@ private lemma doubleNullSection_map_inftyPoint :
       (doubleNullSection (R := R) F hF v) = 0 := by
   refine lightCondModOfTop_sections_ext₃ fun a m s ↦ ?_
   rw [lightCondModOfTopSectionsEquiv_map_apply, whiskerRight_prodMk, inftyPoint_apply,
-    doubleNullSection_apply, map_zero, ContinuousMap.zero_apply]
+    doubleNullSection_apply, map_zero, zero_apply]
   simp [nullExt]
 
 /-- The double family vanishes at `m = ∞`. -/
@@ -211,7 +211,7 @@ private lemma doubleNullSection_map_whiskerLeft_inftyPoint :
       (doubleNullSection (R := R) F hF v) = 0 := by
   refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
   rw [lightCondModOfTopSectionsEquiv_map_apply, whiskerLeft_prodMk, whiskerRight_prodMk,
-    inftyPoint_apply, doubleNullSection_apply, map_zero, ContinuousMap.zero_apply]
+    inftyPoint_apply, doubleNullSection_apply, map_zero, zero_apply]
   induction n using liftedSequence_cases <;> simp [nullExt]
 
 private lemma firstRow_prodMk (m : liftedSequence.{u}) (a : LightProfinite.of PUnit.{u + 1})
@@ -238,7 +238,7 @@ private lemma blockSection_sub_map_natShift :
       tailSection (R := R) v - (lightCondModOfTop R E).obj.map
         (natShift ▷ (liftedSequence ⊗ S)).op (tailSection (R := R) v) := by
   refine lightCondModOfTop_sections_ext₃ fun n m s ↦ ?_
-  simp only [map_sub, ContinuousMap.sub_apply, lightCondModOfTopSectionsEquiv_map_apply,
+  simp only [map_sub, sub_apply, lightCondModOfTopSectionsEquiv_map_apply,
     whiskerLeft_prodMk, whiskerRight_prodMk]
   induction n using liftedSequence_cases <;> induction m using liftedSequence_cases <;>
     simp only [natShift_apply_sequencePoint, natShift_apply_infty, blockSection, tailSection,
@@ -251,7 +251,7 @@ private lemma tailSection_map_firstRow :
     (lightCondModOfTop R E).obj.map (firstRow S).op (tailSection (R := R) v) = 0 := by
   refine lightCondModOfTop_sections_ext₃ fun m a s ↦ ?_
   rw [lightCondModOfTopSectionsEquiv_map_apply, firstRow_prodMk, tailSection,
-    doubleNullSection_apply, map_zero, ContinuousMap.zero_apply]
+    doubleNullSection_apply, map_zero, zero_apply]
   induction m using liftedSequence_cases <;> simp [nullExt, tailCoeff]
 
 /-- The column `m = 0` of `blockSection` vanishes after a shift in `n`. -/
@@ -261,7 +261,7 @@ private lemma blockSection_map_pointZero_map_natShift :
           (blockSection (R := R) S v)) = 0 := by
   refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
   simp only [lightCondModOfTopSectionsEquiv_map_apply, whiskerLeft_prodMk, whiskerRight_prodMk,
-    map_zero, ContinuousMap.zero_apply]
+    map_zero, zero_apply]
   rw [pointZero_apply, blockSection, doubleNullSection_apply]
   induction n using liftedSequence_cases <;>
     simp [natShift_apply_sequencePoint, natShift_apply_infty, nullExt, blockCoeff]
@@ -273,7 +273,7 @@ private lemma blockSection_map_pointZero_map_inftyPoint :
           (blockSection (R := R) S v)) = 0 := by
   refine lightCondModOfTop_sections_ext₃ fun n a s ↦ ?_
   simp only [lightCondModOfTopSectionsEquiv_map_apply, whiskerLeft_prodMk, whiskerRight_prodMk,
-    map_zero, ContinuousMap.zero_apply]
+    map_zero, zero_apply]
   rw [pointZero_apply, inftyPoint_apply, blockSection, doubleNullSection_apply]
   simp [nullExt]
 

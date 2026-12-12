@@ -319,13 +319,13 @@ theorem isCompl_ker_projr_range_inr :
       Submodule.comap (toProdl ψ : (K ⋊⁅ψ⁆ L) →ₗ[R] K × L)
         (LinearMap.range (LinearMap.inl R K L)) := by
     ext z
-    simp [LinearMap.mem_range, Prod.ext_iff, eq_comm]
+    simp [Prod.ext_iff, eq_comm]
   have hrange : (inr ψ).range.toSubmodule =
       Submodule.comap (toProdl ψ : (K ⋊⁅ψ⁆ L) →ₗ[R] K × L)
         (LinearMap.range (LinearMap.inr R K L)) := by
     ext z
     rw [LieSubalgebra.mem_toSubmodule, mem_range_inr]
-    simp [LinearMap.mem_range, eq_comm]
+    simp [eq_comm]
   rw [hker, hrange]
   exact (Submodule.orderIsoMapComap (toProdl ψ)).symm.isCompl LinearMap.isCompl_range_inl_inr
 

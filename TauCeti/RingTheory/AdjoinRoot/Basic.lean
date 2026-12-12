@@ -567,10 +567,12 @@ theorem finrank_quotient_span_root_X_pow_pow [Nontrivial R] {n p : ℕ} (hp : p 
   let φ := algHomOfDvd R (X ^ n : R[X]) (X ^ p) (pow_dvd_pow X hp)
   have hφ (q : R[X]) : φ (mk _ q) = mk _ q := by
     simp [φ, algHomOfDvd]
-  have hker : RingHom.ker φ = Ideal.span {root (X ^ n : R[X]) ^ p} := by
+  have hker : RingHom.ker (φ : AdjoinRoot (X ^ n : R[X]) →+* AdjoinRoot (X ^ p : R[X])) =
+      Ideal.span {root (X ^ n : R[X]) ^ p} := by
     ext c
     obtain ⟨q, rfl⟩ := mk_surjective c
-    rw [RingHom.mem_ker, hφ, mk_eq_zero, Ideal.mem_span_singleton, ← mk_X, ← map_pow]
+    rw [RingHom.mem_ker, RingHom.coe_coe, hφ, mk_eq_zero, Ideal.mem_span_singleton, ← mk_X,
+      ← map_pow]
     refine ⟨map_dvd _, fun ⟨d, hd⟩ ↦ ?_⟩
     obtain ⟨r, rfl⟩ := mk_surjective d
     rw [← map_mul, mk_eq_mk] at hd
