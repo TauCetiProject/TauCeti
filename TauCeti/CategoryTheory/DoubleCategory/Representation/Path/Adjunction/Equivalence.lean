@@ -84,9 +84,7 @@ def adjunctionReductionCounitIso :
     -- projection to avoid unfolding specified units and counits in the hom functors.
     change R.repPseudofunctor.map₂ (R.singletonPseudofunctor.map₂ α.τl) ≫ 𝟙 _ = 𝟙 _ ≫ α.τl
     simp only [Category.comp_id, Category.id_comp]
-    exact eq_of_heq (congr_arg_heq
-      (fun F : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ F.map₂ α.τl)
-      R.singletonPseudofunctor_comp_repPseudofunctor))
+    exact R.singletonPseudofunctor_comp_repPseudofunctor_map₂ α.τl)
 
 @[simp]
 theorem adjunctionReductionCounitIso_hom_app_τl
