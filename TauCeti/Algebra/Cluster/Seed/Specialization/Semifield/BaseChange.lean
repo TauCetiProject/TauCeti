@@ -19,7 +19,7 @@ extends to a `C`-algebra homomorphism `Seed.baseChangeClusterAlgebraOfRealizatio
 `C ⊗[ℤ[P]] sP.clusterAlgebra S` to `sC.clusterAlgebra S`. It sends `1 ⊗ x_{j;t}` to the
 corresponding coordinate of `sC` and intertwines the Laurent expansions
 `Seed.laurentChartExpansion` of the two initial charts. It is surjective when, in addition to `sC`
-being generating and admissible, `sP` is generating in a commutative-ring ambient algebra. On pure
+being generating and admissible, `sP` is generating. On pure
 tensors it is compatible with factoring a realization through a coefficient-semifield
 homomorphism, provided the two realized seeds share their Laurent chart. Injectivity is not
 asserted.
@@ -30,8 +30,7 @@ asserted.
   Remark 12.11, where the cluster algebra of finite type over a semifield is obtained from the one
   with universal coefficients by a tensor product, the finite-type precedent for this base change.
   Here the corresponding map is constructed for every generating admissible realized seed, and
-  shown surjective when moreover the universal seed `sP` is generating in a commutative-ring
-  ambient algebra.
+  shown surjective when moreover the universal seed `sP` is generating.
 -/
 
 public section
@@ -145,12 +144,12 @@ section BaseChangeSurjective
 
 open scoped TensorProduct
 
-/-- When the universal `ℤ[P]`-seed `sP` is generating over a commutative ring `F`, the base-change
-homomorphism `baseChangeClusterAlgebraOfRealization` is surjective. -/
+/-- When the universal `ℤ[P]`-seed `sP` is generating, the base-change homomorphism
+`baseChangeClusterAlgebraOfRealization` is surjective. -/
 theorem baseChangeClusterAlgebraOfRealization_surjective
     {P I K F C E : Type*} [CoefficientSemifield P]
     [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
-    [CommRing F] [Algebra (MonoidAlgebra ℤ P) F]
+    [Semiring F] [Algebra (MonoidAlgebra ℤ P) F]
     [CommRing C] [Algebra (MonoidAlgebra ℤ P) C] [Semiring E] [Algebra C E] (φ : P →* Cˣ)
     (hφ : ∀ p, algebraMap (MonoidAlgebra ℤ P) C (MonoidAlgebra.of ℤ P p) = (φ p : C))
     {B : ExchangeMatrix row} {y : K → P}
@@ -213,7 +212,7 @@ open scoped TensorProduct
 
 variable {P Q I K F G C E : Type*} [CoefficientSemifield P] [CoefficientSemifield Q]
   [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
-  [Semiring F] [Algebra (MonoidAlgebra ℤ P) F] [CommRing G] [Algebra (MonoidAlgebra ℤ Q) G]
+  [Semiring F] [Algebra (MonoidAlgebra ℤ P) F] [Semiring G] [Algebra (MonoidAlgebra ℤ Q) G]
   [CommRing C] [Algebra (MonoidAlgebra ℤ P) C] [Algebra (MonoidAlgebra ℤ Q) C]
   [Semiring E] [Algebra C E]
 

@@ -149,7 +149,9 @@ theorem IsMutationWord.state_eq_ofNormalizedBinomials_map {Q I : Type*} [Coeffic
       (f ∘ ((YSeed.mk y B.principal).mutationWord w).coefficient) := by
   have hmap : (YSeed.mk y B.principal).map f = YSeed.mk (f ∘ y) B.principal :=
     YSeed.ext (funext fun a ↦ YSeed.map_coefficient _ f a) (YSeed.map_exchangeMatrix _ f)
-  rw [h.state_eq_ofNormalizedBinomials_principal hs, ← hmap, YSeed.coefficient_mutationWord_map]
+  rw [h.state_eq_ofNormalizedBinomials_principal hs, ← hmap, ← YSeed.map_mutationWord]
+  congr 1
+  exact funext fun a ↦ YSeed.map_coefficient _ f a
 
 variable [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F]
 

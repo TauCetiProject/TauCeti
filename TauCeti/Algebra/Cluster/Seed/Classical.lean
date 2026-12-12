@@ -793,23 +793,14 @@ reached along `w` from initial coefficients `y`, for a seed without frozen varia
 def normalizedLaurent (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
     (w : List K) (j : K) : LaurentRing (MonoidAlgebra ℤ P) K :=
   MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
-    LaurentRing.aeval (R := ℤ)
-      (Sum.elim LaurentRing.unitX fun k ↦
-        Units.map (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) K)).toMonoidHom
-          ((MonoidAlgebra.of ℤ P).toHomUnits (y k)))
-      (B.principalLaurent w j)
+    LaurentRing.specializeCoeff y (B.principalLaurent w j)
 
 /-- Unfolds `normalizedLaurent`. -/
 theorem normalizedLaurent_def (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
     (w : List K) (j : K) :
     B.normalizedLaurent y w j =
       MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
-        LaurentRing.aeval (R := ℤ)
-          (Sum.elim LaurentRing.unitX fun k ↦
-            Units.map
-              (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) K)).toMonoidHom
-              ((MonoidAlgebra.of ℤ P).toHomUnits (y k)))
-          (B.principalLaurent w j) :=
+        LaurentRing.specializeCoeff y (B.principalLaurent w j) :=
   (rfl)
 
 /-- Before any mutations, the formal Laurent representative is the initial variable `X j`. -/
@@ -818,8 +809,7 @@ theorem normalizedLaurent_nil (B : ExchangeMatrix (Function.Embedding.refl K)) (
     (j : K) :
     B.normalizedLaurent y [] j = LaurentRing.X j := by
   rw [normalizedLaurent_def, B.principalFPolynomial_nil, map_one, inv_one, map_one, one_smul,
-    B.principalLaurent_nil, LaurentRing.aeval_X]
-  simp
+    B.principalLaurent_nil, LaurentRing.specializeCoeff_X_inl]
 
 /-- Appending a mutation leaves every nonpivot formal Laurent representative unchanged. -/
 @[simp]
@@ -828,38 +818,6 @@ theorem normalizedLaurent_append_singleton_of_ne
     (h : j ≠ k) :
     B.normalizedLaurent y (w ++ [k]) j = B.normalizedLaurent y w j := by
   simp [normalizedLaurent_def, h]
-
-omit [Fintype K] [DecidableEq K] in
-/-- Changing coefficients along a coefficient-semifield homomorphism commutes with evaluating
-principal Laurent polynomials at `x_i ↦ x_i`, `u_i ↦ y_i`. -/
-private theorem mapRingHom_aeval_eq {Q : Type*} [CoefficientSemifield Q]
-    (φ : CoefficientSemifieldHom P Q) (y : K → P) (p : LaurentRing ℤ (K ⊕ K)) :
-    AddMonoidAlgebra.mapRingHom (K →₀ ℤ) (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)
-        (LaurentRing.aeval (R := ℤ) (Sum.elim LaurentRing.unitX fun k ↦
-          Units.map
-            (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) K)).toMonoidHom
-            ((MonoidAlgebra.of ℤ P).toHomUnits (y k))) p) =
-      LaurentRing.aeval (R := ℤ) (Sum.elim LaurentRing.unitX fun k ↦
-        Units.map
-          (algebraMap (MonoidAlgebra ℤ Q) (LaurentRing (MonoidAlgebra ℤ Q) K)).toMonoidHom
-          ((MonoidAlgebra.of ℤ Q).toHomUnits (φ (y k)))) p := by
-  let F := (AddMonoidAlgebra.mapRingHom (K →₀ ℤ)
-    (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)).toIntAlgHom
-  -- The coefficient calculation, on underlying ring values: `F` sends the scalar `y k` over
-  -- `ℤ[P]` to the scalar `φ (y k)` over `ℤ[Q]`.
-  have hcoeff (k : K) :
-      F (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) K)
-          (MonoidAlgebra.of ℤ P (y k))) =
-        algebraMap (MonoidAlgebra ℤ Q) (LaurentRing (MonoidAlgebra ℤ Q) K)
-          (MonoidAlgebra.of ℤ Q (φ (y k))) := by
-    rw [RingHom.toIntAlgHom_apply, ← RingHom.comp_apply,
-      AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply]
-    simp [MonoidAlgebra.of_apply]
-  refine (AlgHom.congr_fun (LaurentRing.comp_aeval F _) p).trans
-    (congrArg (LaurentRing.aeval · p) (funext fun i ↦ Units.ext ?_))
-  cases i with
-  | inl k => simp [F]
-  | inr k => simpa using hcoeff k
 
 /-- Coefficient-semifield homomorphisms commute with forming the formal Laurent
 representatives over `ℤ[P]`. -/
@@ -871,7 +829,7 @@ theorem mapRingHom_normalizedLaurent {Q : Type*} [CoefficientSemifield Q]
         (B.normalizedLaurent y w j) =
       B.normalizedLaurent (φ ∘ y) w j := by
   rw [normalizedLaurent_def, normalizedLaurent_def, AddMonoidAlgebra.mapRingHom_smul,
-    mapRingHom_aeval_eq, ← Qsf.map_eval φ y (B.principalFPolynomial w j)]
+    LaurentRing.mapRingHom_specializeCoeff, ← Qsf.map_eval φ y (B.principalFPolynomial w j)]
   simp [MonoidAlgebra.of_apply]
 
 end NormalizedLaurent

@@ -653,9 +653,8 @@ homomorphism: it sends `r • p` to `ψ r • mapRingHom M ψ p`. -/]
 theorem mapRingHom_smul {R S M : Type*} [Semiring R] [Semiring S] [Monoid M]
     (ψ : R →+* S) (r : R) (p : MonoidAlgebra R M) :
     mapRingHom M ψ (r • p) = ψ r • mapRingHom M ψ p :=
-  coeff_injective <| by
-    rw [coe_mapRingHom, coeff_map, coeff_smul, coeff_smul, coeff_map]
-    exact Finsupp.mapRange_smul' r (ψ r) p.coeff (map_mul ψ r)
+  coeff_injective <| Finsupp.ext fun m ↦ by
+    simp [coeff_mapRingHom, smul_eq_mul, map_mul]
 
 end MonoidAlgebra
 

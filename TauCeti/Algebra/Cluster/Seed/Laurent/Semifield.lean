@@ -27,8 +27,8 @@ ring this holds for every realized seed in any semiring ambient algebra
 (`Seed.IsMutationWord.laurentChart_mapRingHom_normalizedLaurent`), with no generating or
 admissibility hypothesis; the universal case
 (`Seed.IsMutationWord.laurentChart_normalizedLaurent`) identifies `normalizedLaurent` with the
-Laurent expansion of the coordinate
-(`Seed.IsMutationWord.laurentChartExpansion_coordinate_eq_normalizedLaurent`). In
+classical Laurent expansion of the coordinate
+(`Seed.IsMutationWord.classicalLaurentExpansion_eq_normalizedLaurent`). In
 `LaurentRing ℤ[P] K` these representatives satisfy the normalized binomial exchange relation
 along every mutation word (`ExchangeMatrix.normalizedLaurent_append_singleton_mul`).
 
@@ -116,10 +116,7 @@ theorem IsMutationWord.laurentChart_mapRingHom_normalizedLaurent
         (B.normalizedLaurent y w j)) =
       (t.chart.monomial (Finsupp.single j 1) : E) := by
   obtain ⟨s₀, hs₀, hstate₀⟩ := exists_isGenerating_ofTotalQuotient_ofNormalizedBinomials B y
-  obtain ⟨_, hw₀⟩ :=
-    (@Seed.IsGenerating.exists_isMutationWord_ofCoefficientSemifield
-      P K K (TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) K)) _ _ _
-      (Function.Embedding.refl K) _ _ _ s₀ hs₀ w)
+  obtain ⟨_, hw₀⟩ := hs₀.exists_isMutationWord_ofCoefficientSemifield w
   have hle₀ := s₀.clusterAlgebra_le_chartAlgebra_of_commRing Set.univ
   have hexp : s₀.laurentChartExpansion Set.univ
       (Subalgebra.inclusion hle₀ ⟨_, coordinate_mem_clusterAlgebra hw₀.reachable Set.univ j⟩) =
@@ -132,22 +129,20 @@ theorem IsMutationWord.laurentChart_mapRingHom_normalizedLaurent
     (CoefficientSemifieldHom.id P) φ _ (fun p ↦ by simp) hstate₀
     (by rwa [CoefficientSemifieldHom.coe_id, Function.id_comp]) Set.univ h j
 
-/-- On every coordinate reached by a mutation word `w`, the Laurent expansion
-`s.laurentChartExpansion` in the initial chart of a realized normalized binomial seed without
+/-- On every coordinate reached by a mutation word `w`, the classical Laurent expansion
+`s.classicalLaurentExpansion` in the initial chart of a realized normalized binomial seed without
 frozen variables is the specialized formal representative `B.normalizedLaurent y w j`. -/
-theorem IsMutationWord.laurentChartExpansion_coordinate_of_realization
+theorem IsMutationWord.classicalLaurentExpansion_eq_mapRingHom_normalizedLaurent
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 E}
     (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
-    {w : List K} (h : s.IsMutationWord w t)
-    (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)}) (j : K) :
-    s.laurentChartExpansion S
-        ⟨_, s.clusterAlgebra_le_chartAlgebra_of_commRing S
-          (coordinate_mem_clusterAlgebra h.reachable S j)⟩ =
+    {w : List K} (h : s.IsMutationWord w t) (j : K) :
+    s.classicalLaurentExpansion h.reachable j =
       AddMonoidAlgebra.mapRingHom (K →₀ ℤ)
         (MonoidAlgebra.lift ℤ C P ((Units.coeHom C).comp φ)).toRingHom
         (B.normalizedLaurent y w j) :=
-  (s.laurentChartExpansion_eq_iff S).2 (h.laurentChart_mapRingHom_normalizedLaurent φ hstate j)
+  (s.classicalLaurentExpansion_unique h.reachable j
+    (h.laurentChart_mapRingHom_normalizedLaurent φ hstate j)).symm
 
 end NoFrozen
 
@@ -180,20 +175,16 @@ theorem IsMutationWord.laurentChart_normalizedLaurent
   rwa [hinst, hlift, AddMonoidAlgebra.mapRingHom_id, RingHom.id_apply] at hspec
 
 /-- In the initial chart of a normalized binomial seed over `ℤ[P]` without frozen variables, the
-Laurent expansion of a reached coordinate is `B.normalizedLaurent y w j`. The coordinate lies in
-the initial chart by `clusterAlgebra_le_chartAlgebra_of_commRing`. -/
-theorem IsMutationWord.laurentChartExpansion_coordinate_eq_normalizedLaurent
+classical Laurent expansion of a reached coordinate is `B.normalizedLaurent y w j`. -/
+theorem IsMutationWord.classicalLaurentExpansion_eq_normalizedLaurent
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
     {w : List K} (hstate : s.state = ExchangeData.ofNormalizedBinomials B y)
-    (h : s.IsMutationWord w t) (S : Set {i : K // i ∉ Set.range (Function.Embedding.refl K)})
-    (j : K) :
-    s.laurentChartExpansion S
-        ⟨_, s.clusterAlgebra_le_chartAlgebra_of_commRing S
-          (coordinate_mem_clusterAlgebra h.reachable S j)⟩ =
-      B.normalizedLaurent y w j :=
-  (s.laurentChartExpansion_eq_iff S).2 (h.laurentChart_normalizedLaurent hstate j)
+    (h : s.IsMutationWord w t) (j : K) :
+    s.classicalLaurentExpansion h.reachable j = B.normalizedLaurent y w j :=
+  (s.classicalLaurentExpansion_unique h.reachable j
+    (h.laurentChart_normalizedLaurent hstate j)).symm
 
 end CoefficientSemifieldLaurent
 

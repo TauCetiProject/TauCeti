@@ -544,6 +544,30 @@ theorem eq_of_clusterAlgebra_generators {A : Type*} [Semiring A] (s : Seed c row
   exact (left_inv_eq_right_inv (a := f u) (by rw [hfr j]; exact map_mul_eq_one g hvu)
     (map_mul_eq_one f huv)).symm
 
+/-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once every mutation word from `s`
+also exists from `t` and the two homomorphisms agree on scalars, on mutable coordinates
+reached along matching words, and on frozen coordinates; the selected frozen inverses follow. -/
+theorem eq_of_clusterAlgebra_generators_of_words
+    {𝕂' R' D A : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
+    [Semiring A] {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
+    (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
+    (hword : ∀ {w : List K} {s' : Seed c row u B}, s.IsMutationWord w s' →
+      ∃ t', t.IsMutationWord w t')
+    {f g : s.clusterAlgebra S →+* A}
+    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hvar : ∀ (w : List K) (s' : Seed c row u B) (t' : Seed c' row u' D)
+      (hw_s : s.IsMutationWord w s') (_hw_t : t.IsMutationWord w t') (k : K),
+      f ⟨_, mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩ =
+        g ⟨_, mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩)
+    (hfr : ∀ j : {i : I // i ∉ Set.range row},
+      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
+        g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
+    f = g := by
+  refine eq_of_clusterAlgebra_generators s S halg (fun s' hs' k ↦ ?_) hfr
+  obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
+  obtain ⟨t', hw_t⟩ := hword hw_s
+  exact hvar w s' t' hw_s hw_t k
+
 /-- The frozen algebra is contained in the cluster algebra. -/
 theorem frozenAlgebra_le_clusterAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :
@@ -1372,6 +1396,24 @@ theorem laurentChartExpansion_specializeClusterAlgebraAmbient (ψ : R →+* R') 
       AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ
         (s.laurentChartExpansion S (Subalgebra.inclusion hle x)) :=
   (t.laurentChartExpansion_eq_iff S).2 (specializeClusterAlgebraAmbient_apply ψ s t S hle x).symm
+
+/-- Specializing along `ψ` into `t` and then along `χ` into `u` is specializing along `χ.comp ψ`,
+for the ambient specializations of cluster algebras. -/
+theorem specializeClusterAlgebraAmbient_comp_apply
+    {𝕂'' R'' D' : Type*} [CommMonoidWithZero 𝕂''] [CommSemiring R''] [Semiring D'] [Algebra R'' D']
+    {c'' : CoefficientSystem 𝕂'' R''}
+    (ψ : R →+* R') (χ : R' →+* R'') {s : Seed c row 1 B} {t : Seed c' row 1 D}
+    (u : Seed c'' row 1 D') (S : Set {i : I // i ∉ Set.range row})
+    (hles : s.clusterAlgebra S ≤ s.chartAlgebra S) (hlet : t.clusterAlgebra S ≤ t.chartAlgebra S)
+    (x : s.clusterAlgebra S) {y : t.clusterAlgebra S}
+    (hy : (y : D) = specializeClusterAlgebraAmbient ψ s t S hles x) :
+    specializeClusterAlgebraAmbient χ t u S hlet y =
+      specializeClusterAlgebraAmbient (χ.comp ψ) s u S hles x := by
+  rw [specializeClusterAlgebraAmbient_apply_eq_specializeChart,
+    specializeClusterAlgebraAmbient_apply_eq_specializeChart,
+    ← specializeChart_specializeChart ψ χ s t u S]
+  exact congrArg (specializeChart χ t u S) (Subtype.ext ((Subalgebra.coe_inclusion _ _).trans
+    (hy.trans (specializeClusterAlgebraAmbient_apply_eq_specializeChart ψ s t S hles x))))
 
 /-- Along matching mutation words, `specializeClusterAlgebraAmbient` maps each coordinate of `s₀`
 to the corresponding coordinate of `t₀` whenever the scalar maps commute and the reached states are
