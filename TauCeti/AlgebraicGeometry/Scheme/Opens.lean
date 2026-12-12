@@ -138,6 +138,42 @@ theorem _root_.AlgebraicGeometry.Scheme.homOfLE_appTop_topIso_inv
   simp only [Scheme.homOfLE_appTop, Scheme.Opens.topIso_inv]
   exact X.presheaf.map_map_apply_eq_map_map_apply _ _ _ _ a
 
+/-- An ambient restriction followed by a restriction in an open subscheme is the
+single ambient restriction to the image of the smaller open. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.presheaf_map_comp_toScheme_presheaf_map
+    (V : X.Opens) {A : X.Opens} {B C : V.toScheme.Opens} (f : B ⟶ C)
+    (h : V.ι ''ᵁ C ≤ A) :
+    X.presheaf.map (homOfLE h).op ≫ V.toScheme.presheaf.map f.op =
+      X.presheaf.map (homOfLE ((leOfHom (V.ι.opensFunctor.map f)).trans h)).op := by
+  calc
+    _ = X.presheaf.map (homOfLE h).op ≫
+        X.presheaf.map (V.ι.opensFunctor.map f).op :=
+      congrArg (X.presheaf.map (homOfLE h).op ≫ ·) (V.toScheme_presheaf_map f.op)
+    _ = _ := by rw [← Functor.map_comp]; congr 1
+
+/-- Identifying the sections on an open with the global sections of its open subscheme
+and restricting to a smaller open gives the ambient restriction. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.topIso_inv_comp_toScheme_presheaf_map
+    (V : X.Opens) {B : V.toScheme.Opens} (f : B ⟶ ⊤) :
+    V.topIso.inv ≫ V.toScheme.presheaf.map f.op =
+      X.presheaf.map (homOfLE (V.ι_image_le B)).op := by
+  calc
+    _ = X.presheaf.map (eqToHom V.ι_image_top).op ≫
+        X.presheaf.map (V.ι.opensFunctor.map f).op :=
+      congrArg₂ (· ≫ ·) V.topIso_inv (V.toScheme_presheaf_map f.op)
+    _ = _ := by rw [← Functor.map_comp]; congr 1
+
+/-- Pullback along an inclusion of open subschemes followed by a further restriction
+gives the corresponding ambient restriction. -/
+theorem _root_.AlgebraicGeometry.Scheme.homOfLE_app_comp_toScheme_presheaf_map
+    {U V : X.Opens} (h : V ≤ U) (A : U.toScheme.Opens)
+    {B : V.toScheme.Opens} (f : B ⟶ (X.homOfLE h) ⁻¹ᵁ A) :
+    (X.homOfLE h).app A ≫ V.toScheme.presheaf.map f.op =
+      X.presheaf.map (homOfLE ((leOfHom (V.ι.opensFunctor.map f)).trans
+        (X.ι_image_homOfLE_le_ι_image h A))).op := by
+  exact (congrArg (· ≫ V.toScheme.presheaf.map f.op) (X.homOfLE_app h A)).trans
+    (V.presheaf_map_comp_toScheme_presheaf_map f _)
+
 /-- The preimages of two opens covering the target cover the source. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.preimage_sup_eq_top {Y : Scheme.{u}}
     (f : X ⟶ Y) {U V : Y.Opens} (hUV : U ⊔ V = ⊤) :
@@ -231,6 +267,13 @@ theorem _root_.AlgebraicGeometry.Scheme.exists_finite_linearOrder_cover_isAffine
   exact ⟨𝒰.I₀, inferInstance, inferInstance, fun i ↦ (𝒰.f i).opensRange,
     fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i),
     𝒰.iSup_opensRange⟩
+
+/-- The identity scheme morphism acts on nested opens by restriction. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.id_appLE {A B : X.Opens} (e : B ≤ A) :
+    (𝟙 X : X ⟶ X).appLE A B e = X.presheaf.map (homOfLE e).op := by
+  simp only [Scheme.Hom.appLE, Scheme.Hom.id_app]
+  exact Category.id_comp _
 
 /-- If an endomorphism `f` of `X` equals the identity, then so does each of its restriction maps
 `Γ(X, U) ⟶ Γ(X, U)`. -/

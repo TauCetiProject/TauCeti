@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 public import Mathlib.CategoryTheory.Limits.Types.Products
+import TauCeti.AlgebraicGeometry.Modules.SectionLimits
 
 /-!
 # Sections of products of modules on a scheme
@@ -40,12 +41,7 @@ theorem bijective_app_π_of_subsingleton {ι : Type v} [Small.{u} ι] (F : ι �
   classical
   -- Sections over `U` form a limit-preserving functor to types, so they turn the product into
   -- the product of the types of sections.
-  let G : X.Modules ⥤ Type u :=
-    toPresheaf X ⋙ (evaluation _ _).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab
-  have : PreservesLimitsOfSize.{u, u}
-      ((evaluation (Opens X)ᵒᵖ Ab.{u}).obj (Opposite.op U) ⋙ CategoryTheory.forget Ab.{u}) :=
-    comp_preservesLimits _ _
-  have : PreservesLimitsOfSize.{u, u} G := comp_preservesLimits _ _
+  let G := sectionsFunctor U ⋙ CategoryTheory.forget _
   -- `ι` is `u`-small, so `G` preserves `ι`-indexed products.
   have : PreservesLimitsOfShape (Discrete ι) G :=
     preservesLimitsOfShape_of_equiv (Discrete.equivalence (equivShrink.{u} ι).symm) G

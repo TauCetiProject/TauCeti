@@ -191,6 +191,25 @@ instance IsFinite.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentat
     IsFinite.descendsAlong_surjective_inf_flat_inf_quasiCompact
   exact (inferInstance : P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation))
 
+namespace Scheme
+
+variable {S S' X Y : Scheme.{u}} {p : S' ⟶ S} {π : Y ⟶ X}
+  {f : X ⟶ S} {g : Y ⟶ S'}
+
+/-- An open over an affine base is affine if its structure morphism after an fpqc base
+change is affine. -/
+theorem isAffineOpen_of_fpqc_preimage [IsAffine S] [Surjective p]
+    [Flat p] [QuasiCompact p] (h : IsPullback π g f p) {V : X.Opens}
+    (hV : IsAffineHom ((π ⁻¹ᵁ V).ι ≫ g)) : IsAffineOpen V := by
+  have hsquare := (isPullback_morphismRestrict π V).paste_vert h
+  have : IsAffineHom (V.ι ≫ f) :=
+    MorphismProperty.of_isPullback_of_descendsAlong
+      (P := @IsAffineHom) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      hsquare.flip ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hV
+  exact isAffine_of_isAffineHom (V.ι ≫ f)
+
+end Scheme
+
 end AlgebraicGeometry
 
 namespace TauCeti.DescentDatum
