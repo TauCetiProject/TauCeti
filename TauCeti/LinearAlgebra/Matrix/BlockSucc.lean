@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
@@ -46,10 +45,6 @@ the last basis vector.
 * `Matrix.blockSucc_mul_diagonal_snoc`: `blockSucc M` commutes with `diagonal (Fin.snoc 1 s)`.
 * `Matrix.trace_blockSucc` and `Matrix.det_blockSucc`: the trace grows by one and the determinant
   is unchanged.
-* `Matrix.det_submatrix_finRotate_blockSucc_mul`: when the last row of `y` vanishes beyond column
-  `0`, the leading `(h' + 1)`-minor of `permMatrix (finRotate (N + 1)).symm * (blockSucc xᵀ * y)`
-  factors as `y (Fin.last N) 0` times the leading `h'`-minor of
-  `(permMatrix (finRotate N).symm)ᵀ * (y_topᵀ * x)`.
 -/
 
 public section
@@ -125,6 +120,15 @@ theorem map_blockSucc {l : Type*} [Semiring l] {F : Type*} [FunLike F k l] [Ring
     induction j using Fin.lastCases with
     | last => simp
     | cast j => simp
+
+/-- Applying a ring homomorphism entrywise to `diagonal (Fin.snoc 1 s)` maps only the last
+diagonal entry `s`. -/
+@[simp]
+theorem map_diagonal_snoc_one {l : Type*} [Semiring l] {F : Type*} [FunLike F k l]
+    [RingHomClass F k l] (f : F) (s : k) :
+    (diagonal (Fin.snoc (1 : Fin n → k) s)).map f = diagonal (Fin.snoc 1 (f s)) := by
+  rw [Matrix.diagonal_map (map_zero f)]
+  exact congrArg diagonal ((Fin.comp_snoc f 1 s).trans (by rw [map_comp_one]))
 
 /-- **Extending a matrix commutes with transposing it**: the last row and the last column of
 `Matrix.blockSucc M` are those of the identity matrix, so transposing exchanges them with each
@@ -253,53 +257,6 @@ theorem det_blockSucc (M : Matrix (Fin n) (Fin n) k) : (blockSucc M).det = M.det
       Even.neg_one_pow (⟨n, rfl⟩ : Even (n + n)), one_mul]
   · obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last hj
     simp
-
-/-- When the last row of `y` vanishes beyond column `0`, the leading `(h' + 1)`-minor of
-`Equiv.Perm.permMatrix k (finRotate (N + 1)).symm * (blockSucc xᵀ * y)` equals
-`y (Fin.last N) ⟨0, hn⟩` times the leading `h'`-minor of
-`(Equiv.Perm.permMatrix k (finRotate N).symm)ᵀ *`
-`((y.submatrix Fin.castSucc (Fin.castLE hNn))ᵀ * x)`. -/
-theorem det_submatrix_finRotate_blockSucc_mul {N n h' : ℕ} (hNn : N ≤ n) (hn : 0 < n) (hh' : h' < N)
-    (x : Matrix (Fin N) (Fin N) k) (y : Matrix (Fin (N + 1)) (Fin n) k)
-    (hy : ∀ j : Fin n, 0 < (j : ℕ) → y (Fin.last N) j = 0) :
-    ((Equiv.Perm.permMatrix k (finRotate (N + 1)).symm * (blockSucc xᵀ * y)).submatrix
-      (fun a : Fin (h' + 1) ↦ ⟨a.val, by omega⟩) (fun b : Fin (h' + 1) ↦ ⟨b.val, by omega⟩)).det =
-      y (Fin.last N) ⟨0, hn⟩ *
-        (((Equiv.Perm.permMatrix k (finRotate N).symm)ᵀ *
-            ((y.submatrix Fin.castSucc (Fin.castLE hNn))ᵀ * x)).submatrix
-          (fun a : Fin h' ↦ ⟨a.val, by omega⟩) (fun b : Fin h' ↦ ⟨b.val, by omega⟩)).det := by
-  set M : Matrix (Fin (h' + 1)) (Fin (h' + 1)) k :=
-    (Equiv.Perm.permMatrix k (finRotate (N + 1)).symm * (blockSucc xᵀ * y)).submatrix
-      (fun a : Fin (h' + 1) ↦ ⟨a.val, by omega⟩) (fun b : Fin (h' + 1) ↦ ⟨b.val, by omega⟩)
-  rw [det_succ_row_zero, Fin.sum_univ_succ]
-  have hrot0 : (finRotate (N + 1)).symm 0 = Fin.last N := by
-    rw [Equiv.symm_apply_eq]; simp
-  have hrow0 (b : Fin (h' + 1)) : M 0 b = y (Fin.last N) ⟨b.val, by omega⟩ := by
-    simp [M, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, Matrix.mul_apply,
-      -finRotate_symm_apply, hrot0, Fin.sum_univ_castSucc]
-  have hzero (b : Fin h') : M 0 b.succ = 0 := by
-    rw [hrow0, hy ⟨b.succ.val, by omega⟩ (Nat.succ_pos _)]
-  simp only [hzero, zero_mul, mul_zero, Finset.sum_const_zero, add_zero, Fin.val_zero, pow_zero,
-    one_mul, hrow0]
-  congr 1; rw [← det_transpose]; congr 1; ext a b
-  have hrot1 : (finRotate (N + 1)).symm ⟨b.val + 1, by omega⟩ = Fin.castSucc ⟨b.val, by omega⟩ := by
-    rw [Equiv.symm_apply_eq]; ext
-    rw [coe_finRotate_of_ne_last (Fin.castSucc_lt_last _).ne]; simp
-  have hrot2 : finRotate N ⟨a.val, by omega⟩ = ⟨a.val + 1, by omega⟩ := by
-    cases N with
-    | zero => omega
-    | succ m =>
-      have hne : (⟨a.val, by omega⟩ : Fin (m + 1)) ≠ Fin.last m := by
-        intro h; have := congrArg Fin.val h; simp at this; omega
-      ext; rw [coe_finRotate_of_ne_last hne]
-  have hhc (c : Fin N) : (finRotate N).symm c = ⟨a.val, by omega⟩ ↔ c = ⟨a.val + 1, by omega⟩ := by
-    rw [Equiv.symm_apply_eq, hrot2, eq_comm]
-  simp only [M, transpose_apply, submatrix_apply, Matrix.mul_apply, Equiv.Perm.permMatrix,
-    PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, ite_mul,
-    one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Fin.succAbove_zero,
-    Fin.val_succ, hrot1, Fin.sum_univ_castSucc, blockSucc_castSucc_castSucc,
-    blockSucc_castSucc_last, zero_mul, add_zero, hhc, Finset.sum_ite_eq', Fin.castLE_mk]
-  exact Finset.sum_congr rfl fun c _ ↦ mul_comm _ _
 
 end CommRing
 

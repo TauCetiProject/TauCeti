@@ -186,25 +186,22 @@ theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ 
   simp [SemistandardYoungTableau.highestWeight_apply, h]
 
 /-- Evaluating the `j`-th column minor of the highest-weight tableau at a matrix `M` gives the
-leading `k × k` minor of `M`, where `k = μ.colLen j`. -/
+leading `μ.colLen j × μ.colLen j` minor of `M`. -/
+@[simp]
 theorem eval_columnMinor_highestWeight {S : Type*} [CommRing S] {m n : ℕ} {μ : YoungDiagram}
-    (hm : μ.colLen 0 ≤ m) (hn : μ.colLen 0 ≤ n) (M : Matrix (Fin m) (Fin n) S) (j : ℕ) {k : ℕ}
-    (hk : μ.colLen j = k) :
+    (hm : μ.colLen 0 ≤ m) (hn : μ.colLen 0 ≤ n) (M : Matrix (Fin m) (Fin n) S) (j : ℕ) :
     eval (fun p ↦ M p.fst p.snd)
         (columnMinor S μ hn (ssytFilling (BoundedSSYT.highestWeight μ hm)) j) =
-      (M.submatrix (fun a : Fin k ↦ ⟨a.val, by have := μ.colLen_anti 0 j (Nat.zero_le j); omega⟩)
-        (fun b : Fin k ↦ ⟨b.val, by have := μ.colLen_anti 0 j (Nat.zero_le j); omega⟩)).det := by
+      (M.submatrix
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hn))).det := by
   rw [eval_columnMinor]
-  refine (Matrix.det_reindex_self (finCongr hk) _).symm.trans ?_
   congr 1; ext a b
-  have ha : ssytFilling (BoundedSSYT.highestWeight μ hm) ((finCongr hk).symm a).val j
-      (YoungDiagram.mem_iff_lt_colLen.mpr ((finCongr hk).symm a).isLt) =
-      ⟨a.val, by have := μ.colLen_anti 0 j (Nat.zero_le j); omega⟩ := by
-    ext; rw [val_ssytFilling_highestWeight]; simp
-  have hb : Fin.castLE (le_trans (μ.colLen_anti 0 j (Nat.zero_le j)) hn) ((finCongr hk).symm b) =
-      ⟨b.val, by have := μ.colLen_anti 0 j (Nat.zero_le j); omega⟩ := by
-    ext; simp
-  simp only [Matrix.reindex_apply, Matrix.submatrix_apply, ha, hb]
+  have ha : ssytFilling (BoundedSSYT.highestWeight μ hm) a.val j
+      (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt) =
+      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm) a := by
+    ext; exact val_ssytFilling_highestWeight μ hm _
+  simp only [Matrix.submatrix_apply, ha]
 
 variable (R) in
 /-- The highest-weight bideterminant evaluates to `1` at the rectangular identity matrix

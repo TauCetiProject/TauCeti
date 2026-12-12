@@ -66,11 +66,9 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 
 * `TauCeti.mem_dualWeylModule`: the defining conditions, as two statements about the monomials
   and about the column operations.
-* `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval`,
-  `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`, and
-  `TauCeti.DualWeylModule.aeval_ite_sub_mul_eq_pow_mul_aeval_of_mem_dualWeylModule`: the conditions
-  specialised to any matrix over any commutative algebra, including clearing the last row beyond
-  column `0`.
+* `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
+  `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
+  over any commutative algebra.
 * `TauCeti.DualWeylModule.mem_dualWeylModule_of_forall_aeval_mul_of_isUpperTriangular`:
   over a commutative ring `R`, a polynomial satisfying
   `f(Y * B) = (∏ i, B i i ^ d i) * f(Y)` for every upper triangular `B` over every
@@ -276,50 +274,6 @@ theorem aeval_add_ite_mul_eq_aeval {s t : Fin n} (hf : columnOperation R s t f =
     ring
   rw [← h_comp, AlgHom.comp_apply, hf]
   simp [ev]
-
-/-- Clearing the last row `Fin.last N` of an `(N + 1) × n` matrix `M` in columns `t ≠ 0` by
-scaling column `t` by `M (Fin.last N, 0)` and subtracting `M (Fin.last N, t)` times column `0`
-multiplies any `f ∈ dualWeylModule R (N + 1) d` by `M (Fin.last N, 0) ^ (∑ j ∈ univ.erase 0, d j)`.
--/
-theorem aeval_ite_sub_mul_eq_pow_mul_aeval_of_mem_dualWeylModule {R S : Type*} [CommRing R]
-    [CommRing S] [Algebra R S] {N n : ℕ} (hn : 0 < n) {d : Fin n → ℕ}
-    {f : MvPolynomial (Fin (N + 1) × Fin n) R} (hf : f ∈ dualWeylModule R (N + 1) d)
-    (M : Fin (N + 1) × Fin n → S) :
-    aeval (fun p : Fin (N + 1) × Fin n ↦
-        if p.snd = ⟨0, hn⟩ then M p
-        else M (Fin.last N, ⟨0, hn⟩) * M p - M (Fin.last N, p.snd) * M (p.fst, ⟨0, hn⟩)) f =
-      M (Fin.last N, ⟨0, hn⟩) ^ (∑ j ∈ Finset.univ.erase ⟨0, hn⟩, d j) * aeval M f := by
-  classical
-  let z0 : Fin n := ⟨0, hn⟩
-  have hstep (s : Finset (Fin n)) (hs : z0 ∉ s) :
-      aeval (fun p : Fin (N + 1) × Fin n ↦
-          if p.snd ∈ s then M (Fin.last N, z0) * M p - M (Fin.last N, p.snd) * M (p.fst, z0)
-          else M p) f =
-        M (Fin.last N, z0) ^ (∑ j ∈ s, d j) * aeval M f := by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | @insert t s hts ih =>
-      have ht0 : z0 < t := lt_of_le_of_ne (Fin.mk_le_mk.mpr (Nat.zero_le _))
-        (fun h ↦ hs (h ▸ Finset.mem_insert_self t s))
-      have hs0 : z0 ∉ s := fun h ↦ hs (Finset.mem_insert_of_mem h)
-      let Ms : Fin (N + 1) × Fin n → S := fun p ↦
-        if p.snd ∈ s then M (Fin.last N, z0) * M p - M (Fin.last N, p.snd) * M (p.fst, z0) else M p
-      let Ms' : Fin (N + 1) × Fin n → S := fun p ↦
-        (if p.snd = t then M (Fin.last N, z0) else 1) * Ms p
-      have hadd := aeval_add_ite_mul_eq_aeval (columnOperation_eq_C hf ht0) Ms' (-M (Fin.last N, t))
-      have hscale := aeval_ite_mul_eq_pow_mul_aeval (t := t)
-        (fun _ hm ↦ sum_apply_eq_of_mem_support hf hm t) Ms (M (Fin.last N, z0))
-      have hfun : (fun p : Fin (N + 1) × Fin n ↦
-          Ms' p + if p.snd = t then -M (Fin.last N, t) * Ms' (p.fst, z0) else 0) =
-          fun p ↦ if p.snd ∈ insert t s then
-            M (Fin.last N, z0) * M p - M (Fin.last N, p.snd) * M (p.fst, z0) else M p := by
-        ext p
-        by_cases hpt : p.snd = t
-        · subst hpt
-          simp [Ms', Ms, hts, hs0, ht0.ne, sub_eq_add_neg]
-        · simp [Ms', Ms, hpt]
-      rw [← hfun, hadd, hscale, ih hs0, Finset.sum_insert hts, pow_add, mul_assoc]
-  simpa [Finset.mem_erase, z0] using hstep (Finset.univ.erase z0) (Finset.notMem_erase z0 _)
 
 end DualWeylModule
 

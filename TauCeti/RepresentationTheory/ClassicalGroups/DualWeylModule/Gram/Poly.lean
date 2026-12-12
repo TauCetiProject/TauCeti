@@ -191,6 +191,41 @@ theorem gramPoly_single_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.
   rw [gramPoly_apply, hcol]
   simp [Pi.single_apply]
 
+/-- Evaluating `gramPoly ℤ N μ hμ v` along `Int.castRingHom T` and `x` agrees with evaluating
+`gramPoly T N μ hμ (Int.castRingHom T ∘ v)` at `x`. -/
+theorem eval₂Hom_intCast_gramPoly {T : Type*} [CommRing T] (hμ : μ.colLen 0 ≤ n)
+    (x : Fin N × Fin n → T) (v : BoundedSSYT N μ → ℤ) :
+    eval₂Hom (Int.castRingHom T) x (gramPoly ℤ N μ hμ v) =
+      eval x (gramPoly T N μ hμ (Int.castRingHom T ∘ v)) := by
+  rw [← map_gramPoly (Int.castRingHom T), coe_eval₂Hom, eval₂_eq_eval_map]
+
+/-- Extracting a monomial coefficient `m` from `eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ)`
+equals evaluating `gramPoly R N μ hμ (fun i ↦ (θ i).coeff m)` at `x`. -/
+theorem coeff_eval_gramPoly_C {σ : Type*} (hμ : μ.colLen 0 ≤ n)
+    (θ : BoundedSSYT N μ → MvPolynomial σ R) (x : Fin N × Fin n → R) (m : σ →₀ ℕ) :
+    (eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ)).coeff m =
+      eval x (gramPoly R N μ hμ fun i ↦ (θ i).coeff m) := by
+  let e : BoundedSSYT N μ → R := fun U ↦ eval x (bideterminant R μ hμ (ssytFilling U))
+  have hevB (U : BoundedSSYT N μ) :
+      eval (C ∘ x) (bideterminant (MvPolynomial σ R) μ hμ (ssytFilling U)) = C (e U) := by
+    rw [← map_bideterminant R (C : R →+* MvPolynomial σ R) μ hμ, ← MvPolynomial.map_eval]
+  have hL : eval (C ∘ x) (gramPoly (MvPolynomial σ R) N μ hμ θ) =
+      ((C : R →+* MvPolynomial σ R) ∘ (e ᵥ* gramMatrix R N μ)) ⬝ᵥ θ := by
+    rw [gramPoly_apply, map_sum]
+    calc ∑ T, eval (C ∘ x) ((gramMatrix (MvPolynomial σ R) N μ *ᵥ θ) T •
+            bideterminant (MvPolynomial σ R) μ hμ (ssytFilling T))
+        = (fun T ↦ C (e T)) ⬝ᵥ (gramMatrix (MvPolynomial σ R) N μ *ᵥ θ) := by
+          simp only [smul_eval, hevB, dotProduct, mul_comm]
+      _ = ((fun T ↦ C (e T)) ᵥ* (gramMatrix R N μ).map C) ⬝ᵥ θ := by
+          rw [← gramMatrix_map (C : R →+* MvPolynomial σ R), Matrix.dotProduct_mulVec]
+      _ = ((C : R →+* MvPolynomial σ R) ∘ (e ᵥ* gramMatrix R N μ)) ⬝ᵥ θ := by
+          congr 1; funext i; exact (RingHom.map_vecMul C (gramMatrix R N μ) e i).symm
+  rw [hL, dotProduct, coeff_sum]
+  simp only [Function.comp_apply, coeff_C_mul]
+  rw [← dotProduct]
+  rw [← Matrix.dotProduct_mulVec, gramPoly_apply, map_sum]
+  simp only [smul_eval, dotProduct, e, mul_comm]
+
 end DualWeylModule
 
 end TauCeti
