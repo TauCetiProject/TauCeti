@@ -94,7 +94,7 @@ theorem coeff_zero_polyTaylor (g : R[X]) :
 theorem polyTaylor_one_sub_X_pow_mul (a : ℕ) :
     polyTaylor R m (1 - X ^ (m * a)) = X * ∑ i ∈ range (m * a), (1 - X) ^ i := by
   have hz : C (AdjoinRoot.root (cyclotomic m R)) ^ (m * a) = 1 := by
-    rw [← C_pow, pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow, C_1]
+    rw [← C_pow, root_adjoinRoot_cyclotomic_pow_mul_eq_one, C_1]
   simp only [map_sub, map_one, map_pow, polyTaylor_X, mul_pow, hz, one_mul]
   rw [← mul_neg_geom_sum, sub_sub_cancel]
 
@@ -166,10 +166,8 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
   induction L with
   | zero =>
     refine ⟨_, by rw [pow_zero, one_mul], ?_⟩
-    rw [coeff_zero_polyTaylor, mul_zero, zero_add, factorialPoly_def, map_prod,
-      leadingTaylorFactor_one, ← prod_one_sub_root_adjoinRoot_cyclotomic_pow R (M + 1),
-      Nat.add_sub_cancel]
-    simp
+    rw [coeff_zero_polyTaylor]
+    simpa [factorialPoly_def, map_prod] using prod_one_sub_root_adjoinRoot_cyclotomic_pow R (M + 1)
   | succ L ih =>
     obtain ⟨S, hS, hS0⟩ := ih
     -- The new block of `M + 1` factors, with the multiple `1 - q ^ (m (L + 1))` split off.
@@ -191,10 +189,7 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
       -- The other factors of the block have constant coefficients `1 - z_m ^ (i + 1)`.
       have h : ∏ i ∈ range M, AdjoinRoot.mk (cyclotomic (M + 1) R)
           (1 - X ^ ((M + 1) * (L + 1) + (i + 1))) = (M + 1 : ℕ) := by
-        rw [← prod_one_sub_root_adjoinRoot_cyclotomic_pow R (M + 1), Nat.add_sub_cancel]
-        have hpow (k : ℕ) : AdjoinRoot.root (cyclotomic (M + 1) R) ^ ((M + 1) * k) = 1 := by
-          rw [pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow]
-        exact prod_congr rfl fun i _ ↦ by simp [pow_add, hpow]
+        simpa [map_prod] using prod_one_sub_root_adjoinRoot_cyclotomic_pow_mul_add R (M + 1) (L + 1)
       -- The factor `∑_{i < m (L + 1)} (1 - u) ^ i` has constant coefficient `m (L + 1)`.
       have hgeom : (∑ i ∈ range ((M + 1) * (L + 1)),
           (1 - X : (AdjoinRoot (cyclotomic (M + 1) R))[X]) ^ i).coeff 0 =

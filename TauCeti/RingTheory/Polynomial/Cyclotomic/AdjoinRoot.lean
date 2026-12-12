@@ -25,8 +25,9 @@ the identity `1 - z = 2` reads `0 = 0`.
 
 ## Main results
 
-* `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
-  `n`-th root of unity.
+* `Polynomial.root_adjoinRoot_cyclotomic_pow_eq_one`,
+  `Polynomial.root_adjoinRoot_cyclotomic_pow_mul_eq_one`: the root of `Φ_n` in `R[X]/(Φ_n)` is an
+  `n`-th root of unity, hence an `n k`-th root of unity.
 * `Polynomial.subsingleton_adjoinRoot_cyclotomic_zero`: `R[X]/(Φ_0)` is the zero ring.
 * `Polynomial.lift_adjoinRoot_cyclotomic_injective`: realizing `ℤ[X]/(Φ_n)` at a root of `Φ_n` in
   a domain of characteristic zero is injective.
@@ -34,7 +35,8 @@ the identity `1 - z = 2` reads `0 = 0`.
   `Polynomial.isPrimitiveRoot_root_adjoinRoot_cyclotomic_int`: for `n ≠ 0`, `ℤ[X]/(Φ_n)` is a
   domain, and its root of `Φ_n` is a primitive `n`-th root of unity.
 * `Polynomial.prod_one_sub_root_adjoinRoot_cyclotomic_pow`: `∏_{k = 1}^{n - 1} (1 - z ^ k) = n`
-  in `R[X]/(Φ_n)`.
+  in `R[X]/(Φ_n)`. `Polynomial.prod_one_sub_root_adjoinRoot_cyclotomic_pow_mul_add` shifts the
+  exponents by a multiple `n j` of `n`.
 -/
 
 public section
@@ -48,6 +50,12 @@ variable (R n) in
 theorem root_adjoinRoot_cyclotomic_pow_eq_one : AdjoinRoot.root (cyclotomic n R) ^ n = 1 := by
   have h := AdjoinRoot.mk_eq_zero.mpr (cyclotomic.dvd_X_pow_sub_one n R)
   rwa [map_sub, map_pow, AdjoinRoot.mk_X, map_one, sub_eq_zero] at h
+
+variable (R n) in
+/-- The root of `Φ_n` in `R[X]/(Φ_n)` is also an `n k`-th root of unity. -/
+theorem root_adjoinRoot_cyclotomic_pow_mul_eq_one (k : ℕ) :
+    AdjoinRoot.root (cyclotomic n R) ^ (n * k) = 1 := by
+  rw [pow_mul, root_adjoinRoot_cyclotomic_pow_eq_one, one_pow]
 
 variable (R) in
 /-- `R[X]/(Φ_0)` is the zero ring, since `Φ_0 = 1`. -/
@@ -104,5 +112,14 @@ theorem prod_one_sub_root_adjoinRoot_cyclotomic_pow :
       (map_cyclotomic (n + 1) (Int.castRingHom R)).symm.dvd)
       isPrimitiveRoot_root_adjoinRoot_cyclotomic_int.prod_one_sub_pow_eq_order
     simpa [map_prod, AdjoinRoot.map_root] using h
+
+variable (R n) in
+/-- The root `z` of `Φ_n` in `R[X]/(Φ_n)` satisfies `∏_{i = 1}^{n - 1} (1 - z ^ (n k + i)) = n`,
+since `z ^ (n k) = 1`. -/
+theorem prod_one_sub_root_adjoinRoot_cyclotomic_pow_mul_add (k : ℕ) :
+    ∏ i ∈ Finset.range (n - 1),
+      (1 - AdjoinRoot.root (cyclotomic n R) ^ (n * k + (i + 1))) = n := by
+  simp_rw [pow_add _ (n * k), root_adjoinRoot_cyclotomic_pow_mul_eq_one, one_mul]
+  exact prod_one_sub_root_adjoinRoot_cyclotomic_pow R n
 
 end Polynomial
