@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Grading
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Pairing
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 public import TauCeti.RingTheory.LocalRing.Socle
 
 /-!

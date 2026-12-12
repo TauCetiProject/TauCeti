@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 public import TauCeti.Algebra.NilHecke.Endomorphisms
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
