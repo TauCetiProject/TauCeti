@@ -13,8 +13,6 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Integrality
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Similitude
 import TauCeti.RepresentationTheory.HeckeOperator.Retraction
-import TauCeti.Topology.Algebra.Group.DoubleCoset
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # The Hecke elements `τ_{w,j}` at split places
@@ -374,9 +372,7 @@ theorem tauHecke_mem_universalLevelAlgebra (hw : w.conjPlace ≠ w) {𝔑 : Idea
     (fun _ hκ ↦ inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel hκ)
     (fun h k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ h hk)
     (fun k hk h ↦ DoubleCoset.indicator_doubleCoset_mul_left _ h hk)
-    (QuotientGroup.finite_support_indicator_doubleCoset
-      (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _)
+    (w.finite_support_indicator_doubleCoset_integralGL _)
     (fun h _ κ hκ ↦ commute_dualOfSplitPlace_of_mem_ker_inf hw
       (inf_le_inf_left _ (similitudePrincipalLevel_le 𝔑) hκ) h) hv
 

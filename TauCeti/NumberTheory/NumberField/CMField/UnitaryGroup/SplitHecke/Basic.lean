@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.B
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -394,9 +393,8 @@ theorem map_splitHeckeOperator_apply {W' : Type*} [AddCommMonoid W'] [Module A W
     (j : ℕ) (v : W) :
     L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) := by
   rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
-  exact heckeOperator_apply_map (QuotientGroup.finite_support_indicator_doubleCoset
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _) L (fun x _ ↦ hL x) v
+  exact heckeOperator_apply_map (w.finite_support_indicator_doubleCoset_integralGL _) L
+    (fun x _ ↦ hL x) v
 
 /-- **Elements trivial at `w` and `conj w` commute with `T_{w,j}`.** -/
 theorem splitHeckeOperator_apply_comm {g : finiteAdelicUnitaryGroup E (Fin n)}
