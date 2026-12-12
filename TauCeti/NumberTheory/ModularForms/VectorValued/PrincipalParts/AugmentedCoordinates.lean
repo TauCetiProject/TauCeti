@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
 module
 
 public import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -34,7 +39,7 @@ theorem exists_positive_coefficient_cutoff
   let K := LinearMap.ker P
   let I := Fin d × {n : ℕ // 0 < n}
   let coeff : I → Module.Dual 𝕜 K := fun i ↦
-    (C i.1 i.2.1).domRestrict K
+    (C i.fst i.snd.val).domRestrict K
   have hcoeff_sep : ∀ x : K, (∀ i, coeff i x = 0) → x = 0 := by
     intro x hx
     apply Subtype.ext
@@ -49,15 +54,15 @@ theorem exists_positive_coefficient_cutoff
     · exact bot_le
   obtain ⟨c, hc⟩ :=
     Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot coeff hker
-  let L := Finset.univ.sup fun i ↦ (c i).2.1
+  let L := Finset.univ.sup fun i ↦ (c i).snd.val
   refine ⟨L, fun F G hP hC ↦ ?_⟩
   let x : K := ⟨F - G, by simp [K, hP]⟩
   have hpi : LinearMap.pi (coeff ∘ c) x = 0 := by
     ext i
-    change C (c i).1 (c i).2.1 (F - G) = 0
-    rw [map_sub, hC (c i).1 (c i).2.1 (c i).2.2
-      (Finset.le_sup (f := fun j ↦ (c j).2.1) (Finset.mem_univ i)), sub_self]
-  have hx0 : x = 0 := hc.1 (by simpa using hpi)
+    change C (c i).fst (c i).snd.val (F - G) = 0
+    rw [map_sub, hC (c i).fst (c i).snd.val (c i).snd.property
+      (Finset.le_sup (f := fun j ↦ (c j).snd.val) (Finset.mem_univ i)), sub_self]
+  have hx0 : x = 0 := hc.injective (by simpa using hpi)
   exact sub_eq_zero.mp (congrArg Subtype.val hx0)
 
 end TauCeti
