@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Kato
+public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Basic
 import TauCeti.Analysis.ODE.WeaklySingular.Unweighted
 import TauCeti.Data.ENNReal.Holder
 
