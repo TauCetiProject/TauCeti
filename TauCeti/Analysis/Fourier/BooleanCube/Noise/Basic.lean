@@ -157,7 +157,8 @@ theorem noise_eq_sum_walshCoeff (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (x : ι
     noise ρ f x = ∑ S, ρ ^ #S * walshCoeff f S * walsh S x := by
   have hcard : (Fintype.card (ι → ZMod 2) : ℝ) = 2 ^ Fintype.card ι := by
     simp [ZMod.card]
-  simp_rw [noise_def, noiseKernel_eq_sum_walsh, walshCoeff_def, Fintype.expect_eq_sum_div_card,
+  simp_rw [noise_def, noiseKernel_eq_sum_walsh, walshCoeff_eq_expect_mul_walsh,
+    Fintype.expect_eq_sum_div_card,
     hcard]
   simp only [sum_div, sum_mul, mul_sum]
   rw [sum_comm]
@@ -168,13 +169,15 @@ theorem noise_eq_sum_walshCoeff (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (x : ι
 /-- **The noise operator on the Walsh expansion.** For every real `ρ`, the noise operator
 multiplies the Walsh coefficient at `S` by `ρ ^ #S`. -/
 @[simp] theorem walshCoeff_noise (ρ : ℝ) (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
-    walshCoeff (noise ρ f) S = ρ ^ #S * walshCoeff f S :=
-  eq_walshCoeff_of_forall_eq_sum (noise_eq_sum_walshCoeff ρ f) S |>.symm
+    walshCoeff (noise ρ f) S = ρ ^ #S * walshCoeff f S := by
+  refine (eq_walshCoeff_of_forall_eq_sum (c := fun S ↦ ρ ^ #S * walshCoeff f S) ?_ S).symm
+  intro x
+  simpa only [smul_eq_mul, mul_comm (walsh _ x)] using noise_eq_sum_walshCoeff ρ f x
 
 /-- The noise operator multiplies the Walsh character `walsh S` by `ρ ^ #S`. -/
 @[simp] lemma noise_walsh (ρ : ℝ) (S : Finset ι) : noise ρ (walsh S) = ρ ^ #S • walsh S := by
   refine walshCoeff_injective (funext fun T ↦ ?_)
-  simp only [walshCoeff_noise, walshCoeff_walsh, walshCoeff_smul]
+  simp only [walshCoeff_noise, walshCoeff_walsh, walshCoeff_smul, smul_eq_mul]
   split_ifs with h
   · rw [h]
   · simp

@@ -39,6 +39,8 @@ equating it with a derivative value, and covers `u = v`.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
   derivative on `(a, b)`.
+* `TauCeti.le_of_tendsto_endpoints_of_deriv_ge`: a vanishing lower error bound for derivatives
+  orders the limiting endpoint values.
 * `TauCeti.mem_Icc_of_derivWithin_ne_zero`: a nonzero derivative within `[l, r]` lies in `[l, r]`.
 * `TauCeti.derivWithin_ne_zero_of_abs_div_le`: a curvature bound prevents the derivative from
   vanishing on `[l, r]`.
@@ -100,6 +102,27 @@ theorem strictMonoOn_Icc_of_hasDerivAt_pos {f f' : ℝ → ℝ} {a b : ℝ}
   strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc a b) hfc
     (fun x hx => (hf x (by rwa [interior_Icc] at hx)).hasDerivWithinAt)
     (fun x hx => hf' x (by rwa [interior_Icc] at hx))
+
+/-- For a family of functions continuous on `[a, b]` and differentiable on `(a, b)`,
+a derivative lower bound `-B j` with `B` tending to zero orders the limiting endpoint
+values. -/
+theorem le_of_tendsto_endpoints_of_deriv_ge
+    {ι : Type*} {l : Filter ι} [l.NeBot] {a b A A' : ℝ} (hab : a ≤ b)
+    {f : ι → ℝ → ℝ} {B : ι → ℝ} (hcont : ∀ j, ContinuousOn (f j) (Icc a b))
+    (hd : ∀ j t, t ∈ Ioo a b → DifferentiableAt ℝ (f j) t ∧ -B j ≤ deriv (f j) t)
+    (ha : Tendsto (fun j ↦ f j a) l (𝓝 A))
+    (hb : Tendsto (fun j ↦ f j b) l (𝓝 A'))
+    (hBlim : Tendsto B l (𝓝 0)) : A ≤ A' := by
+  have hbound (j : ι) : f j a - f j b ≤ B j * (b - a) := by
+    have h := (convex_Icc a b).mul_sub_le_image_sub_of_le_deriv (hcont j)
+      (by rw [interior_Icc]; exact fun t ht ↦ (hd j t ht).1.differentiableWithinAt)
+      (by rw [interior_Icc]; exact fun t ht ↦ (hd j t ht).2)
+      a (left_mem_Icc.2 hab) b (right_mem_Icc.2 hab) hab
+    linarith
+  have hlim : Tendsto (fun j ↦ B j * (b - a)) l (𝓝 0) := by
+    simpa only [zero_mul] using hBlim.mul_const (b - a)
+  exact sub_nonpos.mp (le_of_tendsto_of_tendsto (ha.sub hb) hlim
+    (Eventually.of_forall hbound))
 
 /-- A point with a nonzero derivative within a closed interval belongs to that interval. -/
 theorem mem_Icc_of_derivWithin_ne_zero {f : ℝ → ℝ} {l r c : ℝ}
