@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
+public import TauCeti.RingTheory.MvPolynomial.JetPairing.Diagonal
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Module.Equiv.Basic
@@ -20,7 +21,7 @@ import TauCeti.RingTheory.MvPolynomial.Basic
 A polynomial acts as a constant-coefficient differential operator. Its pairing with a
 formal power series is the constant term after applying that operator. In monomial
 coordinates the pairing weights each coefficient by its multi-index factorial. On two
-polynomials the pairing is symmetric.
+polynomials it is the monomial-diagonal pairing with these weights, hence symmetric.
 
 The adjoint of multiplication by a variable is the corresponding formal partial
 derivative. When the multi-index factorials are units, every linear functional on
@@ -116,14 +117,18 @@ theorem jetPairing_eq_sum_of_support_subset (p : MvPolynomial σ R) (q : MvPower
   rw [jetPairing_eq_sum]
   exact Finset.sum_subset hs fun d _ hd ↦ by simp [notMem_support_iff.mp hd]
 
+/-- On polynomials, the jet pairing is the monomial-diagonal pairing with factorial weights. -/
+theorem jetPairing_eq_monomialDiagonalPairing (p q : MvPolynomial σ R) :
+    jetPairing p (q : MvPowerSeries σ R) =
+      monomialDiagonalPairing (fun d ↦ d.prod fun _ n ↦ (n.factorial : R)) p q := by
+  simp only [jetPairing_eq_sum, monomialDiagonalPairing_apply, Finsupp.sum,
+    finsupp_support_eq_support, coeff_coe, mul_assoc]
+
 /-- Restricting the two arguments of the jet pairing to polynomials gives a symmetric pairing. -/
 theorem jetPairing_comm (p q : MvPolynomial σ R) :
     jetPairing p (q : MvPowerSeries σ R) = jetPairing q (p : MvPowerSeries σ R) := by
-  classical
-  rw [jetPairing_eq_sum_of_support_subset _ _ (Finset.subset_union_left (s₂ := q.support)),
-    jetPairing_eq_sum_of_support_subset _ _ (Finset.subset_union_right (s₁ := p.support))]
-  simp only [coeff_coe]
-  exact Finset.sum_congr rfl fun d _ ↦ by ac_rfl
+  rw [jetPairing_eq_monomialDiagonalPairing, jetPairing_eq_monomialDiagonalPairing]
+  exact monomialDiagonalPairing_comm _ p q
 
 /-- Multiplying a polynomial by a variable is adjoint to differentiating the series. -/
 theorem jetPairing_mul_X (p : MvPolynomial σ R) (f : MvPowerSeries σ R) (i : σ) :

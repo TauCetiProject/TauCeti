@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
