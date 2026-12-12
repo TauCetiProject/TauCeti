@@ -68,9 +68,8 @@ theorem degreeMap_negOneSymbol : degreeMap (algebraMap ℝ ℂ) 2 negOneSymbol =
   have hI : (-1 : ℂˣ) = Units.mk0 Complex.I Complex.I_ne_zero ^ 2 := Units.ext (by simp)
   apply Subtype.ext
   rw [coe_degreeMap, map_pow, map_ofUnit, hneg, ZeroMemClass.coe_zero, sq]
-  nth_rw 1 [hI]
-  rw [ofUnit_pow, smul_mul_assoc, ← mul_smul_comm, ← ofUnit_pow, neg_one_sq, ofUnit_one,
-    mul_zero]
+  conv_lhs => enter [1]; rw [hI, ofUnit_pow]
+  rw [smul_mul_assoc, ← mul_smul_comm, two_nsmul_ofUnit_neg_one, mul_zero]
 
 /-- `{-1, -1}` is nonzero in `K_2ᴹ(ℝ)`, so the kernel of `K_2ᴹ(ℝ) → K_2ᴹ(ℂ)` is not zero. -/
 theorem negOneSymbol_ne_zero : negOneSymbol ≠ 0 := fun h ↦

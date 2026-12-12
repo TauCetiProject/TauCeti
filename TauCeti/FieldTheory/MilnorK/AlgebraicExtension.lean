@@ -90,6 +90,11 @@ private noncomputable abbrev ofStage (E : FiniteStage F L) : MilnorK E.val →+*
 private def unitOfMem {E : IntermediateField F L} {u : Lˣ} (hu : (u : L) ∈ E) : Eˣ :=
   Units.mk0 ⟨u, hu⟩ fun h ↦ u.ne_zero (congrArg Subtype.val h)
 
+@[simp]
+private theorem coe_unitOfMem {E : IntermediateField F L} {u : Lˣ} (hu : (u : L) ∈ E) :
+    (((unitOfMem hu : Eˣ) : E) : L) = u :=
+  rfl
+
 /-- The class in `D` of the symbol `{u} ∈ K_1ᴹ(E)` of a unit `u` of `L` lying in a finite
 subextension `E`. -/
 private noncomputable def stageClass (E : FiniteStage F L) {u : Lˣ} (hu : (u : L) ∈ E.val) :
@@ -100,7 +105,7 @@ private theorem stageClass_of_le {E E' : FiniteStage F L} (h : E ≤ E') {u : L�
     (hu : (u : L) ∈ E.val) : stageClass E hu = stageClass E' (Subtype.coe_le_coe.2 h hu) := by
   refine (DirectLimit.Ring.of_f h _).symm.trans (congrArg (ofStage F L E') ?_)
   rw [stageMap, map_ofUnit]
-  exact congrArg ofUnit (Units.ext rfl)
+  exact congrArg ofUnit (Units.ext (Subtype.ext (by simp)))
 
 /-- The class of `{u}` in `D` does not depend on the finite subextension containing `u`. -/
 private theorem stageClass_eq {E E' : FiniteStage F L} {u : Lˣ} (hu : (u : L) ∈ E.val)
@@ -112,7 +117,7 @@ private theorem stageClass_mul (E : FiniteStage F L) {u v : Lˣ} (hu : (u : L) �
     (hv : (v : L) ∈ E.val) :
     stageClass E (u := u * v) (mul_mem hu hv) = stageClass E hu + stageClass E hv := by
   rw [stageClass, stageClass, stageClass, ← map_add, ← ofUnit_mul]
-  exact congrArg (ofStage F L E ∘ ofUnit) (Units.ext rfl)
+  exact congrArg (ofStage F L E ∘ ofUnit) (Units.ext (Subtype.ext (by simp)))
 
 private theorem stageClass_mul_stageClass (E : FiniteStage F L) {a b : Lˣ}
     (ha : (a : L) ∈ E.val) (hb : (b : L) ∈ E.val) (h : (a : L) + b = 1) :
@@ -164,8 +169,8 @@ private theorem toStageLimit_map (E : FiniteStage F L) (y : MilnorK E.val) :
     (toStageLimit F L).comp (map (algebraMap E.val L)) = ofStage F L E) y
   rw [RingHom.comp_apply, map_ofUnit, toStageLimit, lift_ofUnit,
     unitClass_ofMul E (u := Units.map (algebraMap E.val L : E.val →* L) a) (a : E.val).property]
-  unfold stageClass
-  exact congrArg (ofStage F L E ∘ ofUnit) (Units.ext rfl)
+  exact congrArg (ofStage F L E ∘ ofUnit)
+    (Units.ext (Subtype.ext ((coe_unitOfMem _).trans (Units.coe_map _ a))))
 
 /-- **Vanishing at a finite stage.** If a class `x ∈ K_*ᴹ(F)` vanishes in `K_*ᴹ(L)` for an
 algebraic extension `L / F`, then it vanishes in `K_*ᴹ(E)` for some intermediate field `E` of

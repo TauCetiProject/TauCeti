@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.PExtension.Basic
 public import TauCeti.RingTheory.MilnorK.Grading
 
 import TauCeti.RingTheory.MilnorK.Transfer
+import TauCeti.RingTheory.SimpleModule.Finrank
 
 /-!
 # The kernel of restriction on Milnor K-groups
@@ -21,8 +22,8 @@ Let `E / F` be a finite field extension of degree `d`. If the image in `K_nᴹ(E
 (`TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap`). A finite extension is a tower of simple
 extensions, and the degrees multiply along the tower. The same holds for a commutative
 `F`-algebra `E` of finite dimension `d`: a composition series of `E` has the residue fields
-`E ⧸ m` at maximal ideals `m` as factors, so `d` is a sum of their degrees over `F`, and each of
-them kills `x`.
+`E ⧸ m` at maximal ideals `m` as factors, so `d` is a sum of their degrees over `F`
+(`TauCeti.finrank_mem_of_forall_isMaximal`), and each of them kills `x`.
 
 For an algebraic extension `L / F`, a class of `K_nᴹ(F)` that vanishes in `K_nᴹ(L)` already
 vanishes in `K_nᴹ(E)` for an intermediate field `E` of finite degree over `F`
@@ -68,14 +69,6 @@ namespace TauCeti.MilnorK
 
 /-! ### Finite extensions -/
 
-/-- If the structure map of a `K`-algebra `A` has a `K`-algebra retraction `A → K`, it induces an
-injection `K_nᴹ(K) → K_nᴹ(A)`. -/
-private theorem degreeMap_algebraMap_injective_of_algHom {K A : Type*} [CommRing K] [CommRing A]
-    [Algebra K A] (φ : A →ₐ[K] K) (n : ℕ) : Function.Injective (degreeMap (algebraMap K A) n) :=
-  Function.LeftInverse.injective (g := degreeMap (φ : A →+* K) n) fun x ↦ by
-    rw [← LinearMap.comp_apply, ← degreeMap_comp, AlgHom.comp_algebraMap, Algebra.algebraMap_self,
-      degreeMap_id, LinearMap.id_apply]
-
 /-- The kernel of restriction to a finite extension is killed by the degree, for a base field in
 the universe of the extension: the induction on the degree. -/
 private theorem nsmul_eq_zero_of_finrank_eq_of_degreeMap_eq_zero {E : Type v} [Field E] (n d : ℕ) :
@@ -105,7 +98,7 @@ private theorem nsmul_eq_zero_of_finrank_eq_of_degreeMap_eq_zero {E : Type v} [F
       rw [← hd, ← finrank_mul_finrank K K⟮a⟯ E]
       exact lt_mul_left finrank_pos h1
     have hy := ih _ hlt K⟮a⟯ rfl (degreeMap (algebraMap K K⟮a⟯) n x) <| by
-      rw [← LinearMap.comp_apply, ← degreeMap_comp, ← IsScalarTower.algebraMap_eq, hx]
+      rw [degreeMap_algebraMap_degreeMap_algebraMap, hx]
     have key := simpleTransfer_degreeMap_algebraMap hint (finrank K⟮a⟯ E • x)
     rw [map_nsmul, hy, map_zero] at key
     rw [← hd, ← finrank_mul_finrank K K⟮a⟯ E, ← smul_smul]
@@ -122,37 +115,7 @@ private theorem finrank_nsmul_eq_zero_of_field {F : Type u} {E : Type v} [Field 
   apply degreeMap_algebraMap_injective_of_algHom (botEquiv F E).toAlgHom n
   rw [map_nsmul, map_zero, ← finrank_bot' (F := F) (E := E)]
   refine nsmul_eq_zero_of_finrank_eq_of_degreeMap_eq_zero n _ _ rfl _ ?_
-  rw [← LinearMap.comp_apply, ← degreeMap_comp, ← IsScalarTower.algebraMap_eq, hx]
-
-/-- Let `E` be a commutative algebra over a field `F`. The `F`-dimension of an `E`-module `M` of
-finite `F`-dimension lies in every additive submonoid of `ℕ` that contains the degrees
-`[E ⧸ m : F]` of the residue fields at the maximal ideals `m` of `E`: it is a sum of such degrees,
-one for each factor of a composition series of `M`. -/
-private theorem finrank_mem_of_forall_isMaximal {F E : Type*} [Field F] [CommRing E]
-    [Algebra F E] (S : AddSubmonoid ℕ) (hS : ∀ m : Ideal E, m.IsMaximal → finrank F (E ⧸ m) ∈ S)
-    (d : ℕ) : ∀ (M : Type v) [AddCommGroup M] [Module E M] [Module F M] [IsScalarTower F E M]
-      [Module.Finite F M], finrank F M = d → d ∈ S := by
-  induction d using Nat.strong_induction_on with
-  | _ d ih =>
-  intro M _ _ _ _ _ hd
-  rcases subsingleton_or_nontrivial M with hM | hM
-  · rw [← hd, finrank_zero_of_subsingleton]
-    exact S.zero_mem
-  -- A minimal nonzero submodule `N` is simple, so `N ≅ E ⧸ m` for a maximal ideal `m`.
-  have : IsArtinian E M := isArtinian_of_tower F inferInstance
-  obtain ⟨N, hN, -⟩ := (eq_bot_or_exists_atom_le (⊤ : Submodule E M)).resolve_left top_ne_bot
-  have : IsSimpleModule E N := isSimpleModule_iff_isAtom.2 hN
-  obtain ⟨m, hm, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1 this
-  have hN' : finrank F N = finrank F (E ⧸ m) := (e.restrictScalars F).finrank_eq
-  -- `M` is an extension of `M ⧸ N` by `N`, and `M ⧸ N` is smaller.
-  have hsum : finrank F (M ⧸ N) + finrank F N = d := by
-    rw [← hd, ← (Submodule.Quotient.restrictScalarsEquiv F N).finrank_eq]
-    exact Submodule.finrank_quotient_add_finrank (N.restrictScalars F)
-  have : Nontrivial N := Submodule.nontrivial_iff_ne_bot.2 hN.1
-  have : Module.Finite F N := .of_injective (N.subtype.restrictScalars F) Subtype.val_injective
-  have hpos : 0 < finrank F N := finrank_pos
-  rw [← hsum]
-  exact S.add_mem (ih _ (by omega) (M ⧸ N) rfl) (hN' ▸ hS m hm)
+  rw [degreeMap_algebraMap_degreeMap_algebraMap, hx]
 
 /-- **The kernel of restriction to a finite extension is killed by the degree.** Let `E` be a
 commutative algebra over a field `F`, for instance a finite field extension of `F`. If the image of
@@ -161,9 +124,6 @@ infinite dimension over `F`, then `finrank F E = 0` and the statement is trivial
 theorem finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {F : Type u} {E : Type v} [Field F]
     [CommRing E] [Algebra F E] {n : ℕ} {x : degree F n}
     (hx : degreeMap (algebraMap F E) n x = 0) : finrank F E • x = 0 := by
-  by_cases hfin : Module.Finite F E
-  swap
-  · rw [finrank_of_not_finite hfin, zero_smul]
   -- The integers killing `x` form a submonoid, which contains each residue degree `[E ⧸ m : F]`:
   -- the image of `x` in `K_nᴹ(E ⧸ m)` vanishes, and `E ⧸ m` is a field extension of `F`.
   have hres (m : Ideal E) (hm : m.IsMaximal) :
@@ -171,10 +131,9 @@ theorem finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {F : Type u} {E : 
     let := Ideal.Quotient.field m
     refine AddMonoidHom.mem_mker.2 <|
       (multiplesHom_apply x _).trans (finrank_nsmul_eq_zero_of_field ?_)
-    rw [IsScalarTower.algebraMap_eq F E (E ⧸ m), degreeMap_comp, LinearMap.comp_apply, hx,
-      map_zero]
+    rw [← degreeMap_algebraMap_degreeMap_algebraMap E, hx, map_zero]
   exact (multiplesHom_apply x _).symm.trans <| AddMonoidHom.mem_mker.1 <|
-    finrank_mem_of_forall_isMaximal (F := F) (E := E) _ hres _ E rfl
+    finrank_mem_of_forall_isMaximal E hres
 
 /-! ### Algebraic extensions -/
 
