@@ -16,9 +16,12 @@ of `1 ± e^{2iθ}`, and the resulting expressions of `sin(a + z) sin(a − z) / 
 `cos(a + z) cos(a − z) / cos² a` through `e^{2ia}` and `e^{2iz}`. It also factors
 `1 − 2x cos 2z + x²` as `(1 − x e^{2iz}) (1 − x e^{−2iz})`, bounds it from below and expands
 `4x sin 2z / (1 − 2x cos 2z + x²)` in its Fourier series in `sin 2mz`.
+It also gives a signed exponential form of the sine addition formula.
 
 ## Main results
 
+* `Complex.exp_mul_sin_add_exp_mul_sin`:
+  `e^{-επia} sin(π(b − a)) + e^{επi(b−a)} sin(πa) = sin(πb)` for `ε = ±1`.
 * `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.one_sub_exp_two_mul_I_mul`, `Complex.one_add_exp_two_mul_I_mul`:
   `1 − e^{2iθ} = −2i e^{iθ} sin θ` and `1 + e^{2iθ} = 2 e^{iθ} cos θ`.
@@ -43,7 +46,38 @@ The proof of `Complex.one_sub_exp_mul_I` is adapted from the lean-DLMF project
 are adapted from B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Theta/Products/InfiniteProducts.lean` (`norm_div_one_sub_two_mul_cos_add_sq_le`,
 `hasSum_four_mul_pow_mul_sin`).
+`Complex.exp_mul_sin_add_exp_mul_sin` is adapted from `exp_sin_connection` in
+B. Braams, `lean-DLMF`, file `DLMF/Confluent/BasicProperties/Wronskians.lean`.
 -/
+
+open scoped Real
+
+namespace Complex
+
+/-- The trigonometric identity behind the coefficient of `𝐌` in DLMF 13.2.41: for `ε = ±1`,
+`e^{-επia} sin(π(b - a)) + e^{επi(b-a)} sin(πa) = sin(πb)`. -/
+public theorem exp_mul_sin_add_exp_mul_sin (a b : ℂ) (s : ℤˣ) :
+    exp (-((s : ℂ) * a * π * I)) * sin (π * (b - a)) +
+      exp ((s : ℂ) * (b - a) * π * I) * sin (π * a) = sin (π * b) := by
+  have hsin (x : ℂ) : sin (π * x) = (exp (-(x * π * I)) - exp (x * π * I)) * I / 2 := by
+    have h := two_sin (π * x)
+    ring_nf at h ⊢
+    linear_combination h / 2
+  have hba : exp ((b - a) * π * I) = exp (b * π * I) / exp (a * π * I) := by
+    rw [← exp_sub]
+    ring_nf
+  have hab : exp (-((b - a) * π * I)) = exp (a * π * I) / exp (b * π * I) := by
+    rw [← exp_sub]
+    ring_nf
+  have := exp_ne_zero (a * π * I)
+  rw [hsin, hsin, hsin, hab, hba]
+  rcases Int.units_eq_one_or s with h | h <;>
+    simp only [h, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul,
+      neg_neg, neg_mul, exp_neg, hba] <;>
+    field_simp <;>
+    ring
+
+end Complex
 
 @[expose] public section
 

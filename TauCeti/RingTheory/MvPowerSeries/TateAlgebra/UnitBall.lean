@@ -521,7 +521,8 @@ noncomputable def canonicalReductionAlgEquiv :
     ext g
     rw [Ideal.mem_comap, Huber.mem_topologicallyNilpotentIdeal,
       isTopologicallyNilpotent_iff_norm_lt_one, mem_ker_restrictedReduction]
-    exact Iff.of_eq (by rw [RingEquiv.subringCongr_symm, RingEquiv.coe_subringCongr_apply])
+    exact Iff.of_eq (by rw [RingEquiv.subringCongr_symm, RingHom.coe_coe,
+      RingEquiv.coe_subringCongr_apply])
   AlgEquiv.ofCommutes
     (e := (Ideal.quotientEquiv _ _ e₀ hmap.symm).trans restrictedReductionQuotientEquiv)
     fun x ↦ by

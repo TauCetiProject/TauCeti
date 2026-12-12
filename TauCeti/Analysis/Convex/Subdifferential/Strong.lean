@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import TauCeti.Analysis.Convex.Function.Uniform
 import Mathlib.Analysis.InnerProductSpace.Basic
 

@@ -76,7 +76,7 @@ private lemma exists_relativeDifferentialsSpecIsoFree (n : ℕ) (A : CommRingCat
   let b := Module.Free.chooseBasis A Ω[A⁄R]
   have hcard : Cardinal.mk (Module.Free.ChooseBasisIndex A Ω[A⁄R]) = n :=
     b.mk_eq_rank''.trans (Algebra.IsStandardSmoothOfRelativeDimension.rank_kaehlerDifferential n)
-  refine ⟨_, Cardinal.lt_aleph0_iff_finite.mp (hcard ▸ Cardinal.natCast_lt_aleph0), ?_, ?_⟩
+  refine ⟨_, Cardinal.mk_lt_aleph0_iff.mp (hcard ▸ Cardinal.natCast_lt_aleph0), ?_, ?_⟩
   · rw [Nat.card, hcard, Cardinal.toNat_natCast]
   · rw [FiniteLocallyFreeSheaf.free_obj]
     exact ⟨relativeDifferentialsSpecIso R A ≪≫
