@@ -6,8 +6,7 @@ Authors: Bastiaan J Braams
 module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
-import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
-import TauCeti.NumberTheory.PrimeCounting.Asymptotics
+import TauCeti.NumberTheory.PrimeCounting.MediumPrimeProducts.Asymptotics
 
 /-!
 # Schur's theorem on the coefficients of cyclotomic polynomials
@@ -17,8 +16,8 @@ any two distinct elements of `s` exceeds `M`. Then, over every ring,
 `Φ_{∏ s} · (1 - x) ≡ 1 - ∑_{p ∈ s} x^p` modulo `x^{M+1}`, so the coefficient of `x^k` in
 `Φ_{∏ s}` is `1 - #{p ∈ s | p ≤ k}` for `k ≤ M`. If `M` is the largest element of `s`, the
 coefficients of `x^M` and `x^{M-2}` are `1 - t` and `2 - t` (Schur). Sets of primes with the
-required sum property exist in every size: any `t` primes in an interval `(N, 2N]` will do, and
-such an interval contains at least `t` primes for large `N` by the prime number theorem.
+required sum property exist in every size: any `t` primes in an interval `[x/2, x]` will do, and
+such an interval contains at least `t` primes for large `x` by the prime number theorem.
 
 ## Main results
 
@@ -47,8 +46,6 @@ keeping track of both parities of the number of primes. The proofs are adapted f
 -/
 
 public section
-
-open Filter Topology
 
 namespace Polynomial
 
@@ -91,18 +88,16 @@ private theorem mk_cyclotomic_prod_mul {R : Type*} [CommRing R] {s : Finset ℕ}
         Ideal.Quotient.mk (Ideal.span {(X : R[X]) ^ (M + 1)}) (expand R p g) := by
     intro p hp f g h
     rw [Ideal.Quotient.eq, Ideal.mem_span_singleton] at h ⊢
-    have h2 := _root_.map_dvd (expand R p) h
-    rw [map_sub, map_pow, expand_X] at h2
-    exact dvd_trans (pow_dvd_pow_of_dvd (dvd_pow_self X hp.ne') _) h2
+    exact (pow_dvd_pow_of_dvd (dvd_pow_self X hp.ne') _).trans
+      (by simpa only [map_sub, map_pow, expand_X] using _root_.map_dvd (expand R p) h)
   set π := Ideal.Quotient.mk (Ideal.span {(X : R[X]) ^ (M + 1)})
   induction hne using Finset.Nonempty.cons_induction with
   | singleton p =>
     have hp : Fact p.Prime := ⟨hs p (hS (Finset.mem_singleton_self p))⟩
     refine ⟨fun _ ↦ ?_, fun h ↦ by simp at h⟩
-    have := cyclotomic_prime_mul_X_sub_one R p
     rw [Finset.prod_singleton, Finset.sum_singleton]
     congr 1
-    linear_combination -this
+    linear_combination -cyclotomic_prime_mul_X_sub_one R p
   | cons p S hpS _ ih =>
     rw [Finset.cons_subset] at hS
     have hp := hs p hS.1
@@ -122,6 +117,7 @@ private theorem mk_cyclotomic_prod_mul {R : Type*} [CommRing R] {s : Finset ℕ}
       have h3 := hexp hp.pos h2
       simp only [map_mul, map_sub, map_one, map_sum, map_pow, expand_X, ← pow_mul,
         map_pow, h5] at h3 h2
+      -- `Φ_{mp} Φ_m = Φ_m(x^p)`, `Φ_m (1 - σ) ≡ 1 - x`, `Φ_m(x^p) ≡ 1 - x^p` and `x^p σ ≡ 0`.
       linear_combination -(1 - ∑ x ∈ S, π X ^ x) * key - π (cyclotomic ((∏ x ∈ S, x) * p) R) * h2
         + (1 - ∑ x ∈ S, π X ^ x) * h3 + h4
     · refine ⟨fun h ↦ absurd h (Nat.not_odd_iff_even.mpr ho.add_one), fun _ ↦ ?_⟩
@@ -129,6 +125,7 @@ private theorem mk_cyclotomic_prod_mul {R : Type*} [CommRing R] {s : Finset ℕ}
       have h3 := hexp hp.pos h2
       simp only [map_mul, map_sub, map_one, map_sum, map_pow, expand_X, ← pow_mul,
         map_pow, h5] at h3 h2
+      -- `Φ_{mp} Φ_m = Φ_m(x^p)`, `Φ_m (1 - x) ≡ 1 - σ`, `Φ_m(x^p) (1 - x^p) ≡ 1` and `x^p σ ≡ 0`.
       linear_combination -(1 - π X ^ p) * (1 - π X) * key
         - π (cyclotomic ((∏ x ∈ S, x) * p) R) * (1 - π X ^ p) * h2 + (1 - π X) * h3
         - π (cyclotomic ((∏ x ∈ S, x) * p) R) * h4
@@ -176,8 +173,7 @@ theorem coeff_cyclotomic_prod_eq_one_sub_card_filter {s : Finset ℕ} {M : ℕ}
     simp only [mul_sub, mul_one, coeff_sub, coeff_mul_X_zero, sub_zero, ↓reduceIte] at this
     rw [this]
     congr 1
-    refine Finset.sum_congr rfl fun q hq ↦ ?_
-    have := (hs q hq).two_le
+    refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp only [Nat.le_zero, eq_comm (a := 0)]
   | succ k ih =>
     have := hc (k + 1) hk
@@ -240,42 +236,22 @@ theorem coeff_cyclotomic_prod_of_isGreatest {s : Finset ℕ} {M : ℕ} (hs : ∀
   exact ⟨rfl, by rw [Nat.cast_one, sub_sub_eq_add_sub, one_add_one_eq_two]⟩
 
 /-- **Primes for Schur's theorem**: for every `t` there is a set of `t` primes in which the sum of
-any two distinct elements exceeds every element. Any `t` primes in an interval `(N, 2N]` have
-this property, and such an interval contains at least `t` primes for `N` large. -/
+any two distinct elements exceeds every element. Any `t` primes in an interval `[x/2, x]` have
+this property, and such an interval contains at least `t` primes for `x` large. -/
 theorem exists_primes_schur (t : ℕ) :
     ∃ s : Finset ℕ, s.card = t ∧ (∀ p ∈ s, p.Prime) ∧
       ∀ p ∈ s, ∀ q ∈ s, ∀ r ∈ s, p ≠ q → r < p + q := by
-  have hlim : Tendsto (fun x : ℝ ↦ ((Nat.primeCounting ⌊2 * x⌋₊ : ℝ) -
-      Nat.primeCounting ⌊x⌋₊) / (x / Real.log x)) atTop (𝓝 (2 - 1)) := by
-    simpa only [one_mul] using TauCeti.tendsto_primeCounting_mul_sub_mul_div (a := 1) (b := 2)
-      (by norm_num) (by norm_num)
-  have hinf : Tendsto (fun x : ℝ ↦ (Nat.primeCounting ⌊2 * x⌋₊ : ℝ) -
-      Nat.primeCounting ⌊x⌋₊) atTop atTop := by
-    refine (Filter.Tendsto.pos_mul_atTop (by norm_num) hlim
-      TauCeti.Real.tendsto_div_log_atTop).congr' ?_
-    filter_upwards [TauCeti.Real.tendsto_div_log_atTop.eventually_gt_atTop 0] with x hx
-    exact div_mul_cancel₀ _ hx.ne'
-  obtain ⟨X, hX⟩ := eventually_atTop.mp (hinf.eventually_ge_atTop (t : ℝ))
-  set N := ⌈max X 0⌉₊
-  have hN := hX N ((le_max_left _ _).trans (Nat.le_ceil _))
-  rw [show (2 : ℝ) * N = ((2 * N : ℕ) : ℝ) by push_cast; ring, Nat.floor_natCast,
-    Nat.floor_natCast] at hN
-  have hsub : Nat.primesLE N ⊆ Nat.primesLE (2 * N) := Nat.primesLE_mono (by omega)
-  have hcard : t ≤ (Nat.primesLE (2 * N) \ Nat.primesLE N).card := by
-    rw [Finset.card_sdiff_of_subset hsub, Nat.primesLE_card_eq_primeCounting,
-      Nat.primesLE_card_eq_primeCounting]
-    have hmono := Nat.monotone_primeCounting (show N ≤ 2 * N by omega)
-    rw [← Nat.cast_sub hmono] at hN
-    exact_mod_cast hN
-  obtain ⟨s, hs, hst⟩ := Finset.exists_subset_card_eq hcard
-  have hmem : ∀ p ∈ s, N < p ∧ p ≤ 2 * N ∧ p.Prime := fun p hp ↦ by
-    have := hs hp
-    simp only [Finset.mem_sdiff, Nat.mem_primesLE, not_and] at this
-    exact ⟨by by_contra h; exact this.2 (by omega) this.1.2, this.1.1, this.1.2⟩
-  refine ⟨s, hst, fun p hp ↦ (hmem p hp).2.2, fun p hp q hq r hr _ ↦ ?_⟩
-  have h1 := (hmem r hr).2.1
-  have h2 := (hmem p hp).1
-  have h3 := (hmem q hq).1
-  omega
+  obtain ⟨x, hx⟩ := (TauCeti.tendsto_card_mediumPrimes_atTop.eventually_ge_atTop t).exists
+  obtain ⟨s, hs, hst⟩ := Finset.exists_subset_card_eq hx
+  have hmem (p : ℕ) (hp : p ∈ s) := TauCeti.mem_mediumPrimes.1 (hs hp)
+  refine ⟨s, hst, fun p hp ↦ (hmem p hp).1, fun p hp q hq r hr hpq ↦ ?_⟩
+  -- Two distinct elements of `[x/2, x]` have sum greater than `x ≥ r`.
+  by_contra! h
+  have h' : ((p + q : ℕ) : ℝ) ≤ r := by exact_mod_cast h
+  push_cast at h'
+  have := (hmem p hp).2.1
+  have := (hmem q hq).2.1
+  have := (hmem r hr).2.2
+  exact hpq (by exact_mod_cast (show (p : ℝ) = q by linarith))
 
 end Polynomial
