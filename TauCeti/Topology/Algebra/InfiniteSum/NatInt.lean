@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
@@ -43,6 +44,8 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 * `TauCeti.tsum_int_eq_sum_fin_tsum`: a summable family on `ℤ` sums to the sum over the residues
   `r < M` of its sums over the classes `qM + r`.
 * `Summable.tsum_int_eq_sum_zmod_tsum`: the same split indexed by `ZMod M` via `ZMod.finEquiv`.
+* `ENNReal.sum_Ico_tsum_add_mul`: a sum over `ℤ` in `ℝ≥0∞` splits over residue representatives
+  in any half-open interval of length `M`.
 * `HasSum.sum_fin_mul_add`: a family on `ℤ` has the same sum as its sums over the blocks
   `qM + r`, `r < M`.
 * `HasSum.sum_zmod_val_sub`: the same, with the blocks `a - N y` indexed by the least
@@ -68,6 +71,8 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 public section
 
 namespace TauCeti
+
+open scoped ENNReal
 
 /-- A sum over the integers whose terms vanish below `-k` can be reindexed over the natural
 numbers by `n ↦ n - k`. -/
@@ -125,6 +130,35 @@ theorem _root_.Summable.tsum_int_eq_sum_zmod_tsum {E : Type*} [AddCommGroup E] [
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hr : (ZMod.finEquiv M).toEquiv r = (r.val : ZMod M) := ZMod.finEquiv_apply r
   simp only [hr, ZMod.val_natCast_of_lt r.isLt]
+
+/-- A sum in `ℝ≥0∞` over all integers splits into sums over residue classes modulo a positive
+`M`, with representatives in the interval `[a, a + M)`. -/
+theorem _root_.ENNReal.sum_Ico_tsum_add_mul (f : ℤ → ℝ≥0∞) (a : ℤ) (M : ℕ) [NeZero M] :
+    ∑ k ∈ Finset.Ico a (a + M), ∑' q : ℤ, f (k + q * M) = ∑' n, f n := by
+  rw [Finset.sum_Ico_int_add_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
+  calc
+    _ = ∑ r : Fin M, ∑' q : ℤ, f (a + (q * M + r)) := by
+      refine Finset.sum_congr rfl fun r _ ↦ tsum_congr fun q ↦ ?_
+      congr 1
+      omega
+    _ = ∑' p : Fin M × ℤ, f (a + (p.2 * M + p.1)) := by
+      rw [tsum_prod', tsum_fintype]
+    _ = ∑' n, f n := by
+      let e := (Equiv.prodComm (Fin M) ℤ).trans
+        ((Int.divModEquiv M).symm.trans (Equiv.addLeft a))
+      simpa only [e, Equiv.trans_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+        Int.divModEquiv_symm_apply, Equiv.coe_addLeft] using e.tsum_eq f
+
+/-- Summing residue-class sums in `ℝ≥0∞` over the closed interval `[a, a + M]` for a positive
+`M` counts every integer at most twice. -/
+theorem _root_.ENNReal.sum_Icc_tsum_add_mul_le (f : ℤ → ℝ≥0∞) (a : ℤ) (M : ℕ) [NeZero M] :
+    ∑ k ∈ Finset.Icc a (a + M), ∑' q : ℤ, f (k + q * M) ≤ 2 * ∑' n, f n := by
+  have hM : (0 : ℤ) < M := by exact_mod_cast Nat.pos_of_neZero M
+  rw [Finset.Icc_eq_cons_Ico (by omega), Finset.sum_cons, ENNReal.sum_Ico_tsum_add_mul, two_mul]
+  apply add_le_add_left
+  apply tsum_comp_le_tsum_of_injective (f := fun q : ℤ ↦ a + M + q * M)
+  intro q r hqr
+  simpa [NeZero.ne M] using hqr
 
 /-- A sequence has conditional sum `a` exactly when its partial sums `∑_{n < N} f n` tend to
 `a`. -/

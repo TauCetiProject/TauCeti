@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Aliasing
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Ico
@@ -19,6 +20,8 @@ The trigonometric interpolant on the `2N` equispaced nodes of the circle uses th
 Fourier coefficient of their common residue modulo `2N`. The interpolant is continuous and
 agrees with the sampled function at each node for positive `N`. Its continuous Fourier
 coefficients are the weighted discrete coefficients on the band and vanish outside it.
+For an input with absolutely summable Fourier coefficients, each discrete coefficient is
+the sum over one residue class modulo `2N`.
 
 ## References
 
@@ -163,5 +166,24 @@ theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j :
     _ = u (trigNode N j) := by
       rw [LinearEquiv.symm_apply_apply]
       simp only [samples, hval]
+
+local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+
+/-- For a positive grid size and a continuous input with absolutely summable Fourier
+coefficients, the discrete coefficient at `k` is the sum of the continuous coefficients with
+frequencies congruent to `k` modulo `2N`. -/
+theorem hasSum_discreteCoeff (N : ℕ) [NeZero N] {u : AddCircle (2 * π) → ℂ}
+    (hu : Continuous u) (hs : Summable fun n ↦ ‖AddCircle.fourierCoeff u n‖) (k : ℤ) :
+    HasSum (fun l : ℤ ↦ AddCircle.fourierCoeff u (k + l * (2 * N))) (discreteCoeff N u k) := by
+  have hlift (n : ℤ) :
+      AddCircle.fourierCoeffOn Real.two_pi_pos (fun x : ℝ ↦ u (x : AddCircle (2 * π))) n =
+        AddCircle.fourierCoeff u n := by
+    simpa only [zero_add] using (fourierCoeff_eq_fourierCoeffOn 0 u n).symm
+  rw [discreteCoeff_eq_sampleDFT]
+  have h := (hasSum_sampleDFT_and_norm_sub_le (N := 2 * N)
+    (fun x : ℝ ↦ u (x : AddCircle (2 * π)))
+    (hu.comp (AddCircle.continuous_mk' _)).continuousOn
+    (by simpa only [hlift] using hs) k).1
+  simpa only [hlift, Nat.cast_mul, Nat.cast_ofNat] using h
 
 end TauCeti
