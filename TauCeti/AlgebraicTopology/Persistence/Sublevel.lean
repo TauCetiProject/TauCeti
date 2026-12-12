@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Persistence.Interleaving
-public import TauCeti.Topology.Category.TopCat.Subspace
+public import TauCeti.AlgebraicTopology.Singular.CompactSupport
 public import TauCeti.Topology.Order.Sublevel
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
@@ -65,10 +65,11 @@ variable (R : Type) [Ring R] {X : Type} [TopologicalSpace X]
 
 /-- The persistent homology of a filtration: for a monotone family `F` of subsets of `X`, the
 persistence module `t ↦ H_p(F t; R)` of degree-`p` singular homology with coefficients in `R`, whose
-structure maps are induced by the inclusions `F s ⊆ F t`. -/
+structure maps are induced by the inclusions `F s ⊆ F t`. It is the diagram of subspaces
+`TauCeti.subsetDiagram` followed by singular homology. -/
 @[expose]
 def setFiltrationModule (F : ℝ → Set X) (hF : Monotone F) (p : ℕ) : PersistenceModule R :=
-  hF.functor ⋙ TopCat.setFunctor X ⋙
+  subsetDiagram (X := TopCat.of X) hF ⋙
     (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)
 
 @[simp]
@@ -151,7 +152,9 @@ theorem isZero_offsetModule_obj {E : Type} [PseudoMetricSpace E] (A : Set E) (p 
 theorem isInterleaved_setFiltrationModule {F G : ℝ → Set X} (hF : Monotone F) (hG : Monotone G)
     {δ : ℝ≥0} (hFG : ∀ t, F t ⊆ G (t + δ)) (hGF : ∀ t, G t ⊆ F (t + δ)) (p : ℕ) :
     IsInterleaved (setFiltrationModule R F hF p) (setFiltrationModule R G hG p) δ :=
-  (Interleaving.ofMonotone _ hF hG hFG hGF).isInterleaved
+  Interleaving.isInterleaved <| .ofMonotone (subsetDiagram (X := TopCat.of X) (U := id)
+    monotone_id ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R))
+    hF hG hFG hGF
 
 /-- **Sublevel interleaving.** If `|f x - g x| ≤ δ` for every `x`, the inclusions
 `{f ≤ t} ⊆ {g ≤ t + δ}` and `{g ≤ t} ⊆ {f ≤ t + δ}` give a `δ`-interleaving of the sublevel
