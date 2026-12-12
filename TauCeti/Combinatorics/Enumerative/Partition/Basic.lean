@@ -123,6 +123,13 @@ end TauCeti
 
 namespace Nat.Partition
 
+/-- A partition is into distinct odd parts exactly when its parts are odd and pairwise
+distinct. -/
+theorem mem_oddDistincts {n : ℕ} {μ : n.Partition} :
+    μ ∈ oddDistincts n ↔ (∀ i ∈ μ.parts, Odd i) ∧ μ.parts.Nodup := by
+  simp only [oddDistincts, odds, distincts, restricted, Finset.mem_inter, Finset.mem_filter,
+    Finset.mem_univ, true_and, Nat.not_even_iff_odd]
+
 /-- A partition has no parts if and only if it is a partition of zero. -/
 @[simp]
 theorem parts_eq_zero_iff {n : ℕ} (p : n.Partition) : p.parts = 0 ↔ n = 0 :=
