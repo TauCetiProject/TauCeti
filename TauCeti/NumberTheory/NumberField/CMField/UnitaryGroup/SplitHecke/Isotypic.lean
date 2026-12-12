@@ -31,6 +31,7 @@ operators supported at finitely many places, to which `ℓ`-adic Galois represen
   `Representation.apply_mem_splitIsotypicSpace_of_mem_adjoin`,
   `Representation.isSplitHeckeEigenform_of_mem_splitIsotypicSpace`,
   `Representation.exists_splitIsotypicSpace_of_isSphericalOff`,
+  `Representation.IsSphericalOff.isSplitHeckeEigenform`,
   `Representation.iSupIndep_splitIsotypicSpace`: local stability, eigenforms, and independence.
 
 ## Attribution
@@ -159,6 +160,19 @@ theorem exists_splitIsotypicSpace_of_isSphericalOff {S : Set (HeightOneSpectrum 
     ⟨(hv.hasSplitHeckePolynomialAt hsplit hwS hwcS).mem_splitSphericalVectors, fun j ↦ by
       simpa [t, hsplit, hwS, hwcS] using
         (hv.hasSplitHeckePolynomialAt hsplit hwS hwcS).exists_eigenvalues.choose_spec.right j⟩
+
+/-- A vector spherical off a finite set `S` with Hecke polynomials `P` is a split Hecke eigenform
+for `P`. -/
+theorem IsSphericalOff.isSplitHeckeEigenform {S : Set (HeightOneSpectrum (𝓞 E))} (hS : S.Finite)
+    {v : W} {P : HeightOneSpectrum (𝓞 E) → A[X]} (hv : ρ.IsSphericalOff S v P) :
+    ρ.IsSplitHeckeEigenform v P := by
+  refine isSplitHeckeEigenform_iff.mpr ⟨hv.ne_zero, ?_⟩
+  filter_upwards [hS.union_preimage_conjPlace.compl_mem_cofinite,
+    (TauCeti.NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E).compl_mem_cofinite]
+    with w hw hsplit hq
+  have hs : w.conjPlace ≠ w := fun heq ↦
+    hsplit ⟨by rwa [Ideal.absNorm_apply, Submodule.cardQuot_apply], heq⟩
+  exact ⟨hs, hv.hasSplitHeckePolynomialAt hs (fun h ↦ hw (.inl h)) fun h ↦ hw (.inr h)⟩
 
 /-- Over a domain acting torsion-freely, distinct split Hecke isotypic spaces are independent. -/
 theorem iSupIndep_splitIsotypicSpace {κ : Type*} [IsDomain A] [Module.IsTorsionFree A W]
