@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Data.ZMod.Basic
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions
 
 /-!
 # A single column without a matrix partner
 
 For one column and one complementary row over the field of three elements, negation changes
-the standard column frame. This gives the single-frame counterexample in §3.11(c) of
-*Determinants of Theta Lift Chains*.
+the standard column frame. Its indicator is supported on a completable frame, but column
+covariance fails and the indicator has no row partner.
 -/
 
 open Matrix Subring

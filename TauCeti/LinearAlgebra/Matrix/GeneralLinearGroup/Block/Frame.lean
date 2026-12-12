@@ -25,11 +25,26 @@ open Matrix
 open scoped MatrixGroups
 open TauCeti (fromBlocksGL coe_fromBlocksGL)
 
+/-- A matrix left inverse restricts to the first rows and columns of a block decomposition. -/
+private theorem toRows₁_mul_toCols₁_of_mul_eq_one {R a b n : Type*}
+    [AddCommMonoid R] [Mul R] [One R] [Fintype n] [DecidableEq b] [DecidableEq a]
+    {T : Matrix (b ⊕ a) n R}
+    {V : Matrix n (b ⊕ a) R} (h : T * V = 1) : T.toRows₁ * V.toCols₁ = 1 := by
+  have hs := congrArg (fun M : Matrix (b ⊕ a) (b ⊕ a) R ↦ M.submatrix Sum.inl Sum.inl) h
+  ext i j
+  simpa only [submatrix_apply, Matrix.mul_apply, toRows₁_apply, toCols₁_apply, Matrix.one_apply,
+    Sum.inl.injEq] using congrFun₂ hs i j
+
 namespace Matrix.GeneralLinearGroup
 
 section Semiring
 
 variable {R a b : Type*} [Semiring R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+
+/-- The first rows of the inverse are a left inverse of the original first columns. -/
+@[simp] theorem toRows₁_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 :=
+  toRows₁_mul_toCols₁_of_mul_eq_one (Units.inv_mul k)
 
 /-- Left multiplication transforms the inverse's last rows by right multiplication by the
 inverse of the left factor. -/
@@ -115,15 +130,7 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
     simp
   refine ⟨u, ⟨hcol, ?_⟩, fun v hv ↦ Units.ext ?_⟩
   · rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
-  · have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 := by
-      calc
-        _ = (g⁻¹.val * g.val).toBlocks₁₁ := by
-          conv_rhs =>
-            rw [← fromRows_toRows g⁻¹.val, ← fromCols_toCols g.val, fromRows_mul_fromCols,
-              toBlocks_fromBlocks₁₁]
-        _ = 1 := by rw [Units.inv_mul, toBlocks₁₁_one]
-    simpa only [← Matrix.mul_assoc, hleft, Matrix.one_mul] using
-      congrArg (g⁻¹.val.toRows₁ * ·) (hv.1.symm.trans hcol)
+  · exact Matrix.mul_right_injective_of_inv _ _ g.toRows₁_inv_mul_toCols₁ (hv.1.symm.trans hcol)
 
 end CommRing
 

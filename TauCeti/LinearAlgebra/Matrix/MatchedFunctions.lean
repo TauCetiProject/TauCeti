@@ -9,7 +9,6 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matched functions on complementary matrix blocks
@@ -213,24 +212,22 @@ theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a)
     by_cases hc : c = 0
     · exact Or.inl hc
     right
-    have hunit (u : GL b O) : u = 1 := by
-      have h := hcov k u
-      have heq : (k.val.toCols₁ * u.val).map Subtype.val = k.val.toCols₁.map Subtype.val := by
-        by_contra hne
-        exact hc (by simpa [hne] using h.symm)
-      have hcol := Matrix.map_injective O.subtype_injective heq
-      have hleft : k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 :=
-        submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
-      apply Units.ext
-      simpa only [← Matrix.mul_assoc, hleft, Matrix.one_mul, Units.val_one] using
-        congrArg (k⁻¹.val.toRows₁ * ·) hcol
-    exact ⟨fun u v ↦ (hunit u).trans (hunit v).symm⟩
+    apply subsingleton_of_forall_eq 1
+    intro u
+    have h := hcov k u
+    rw [Pi.single_eq_same] at h
+    have hne : (Pi.single (k.val.toCols₁.map Subtype.val) c : Matrix (b ⊕ a) b A → C)
+        ((k.val.toCols₁ * u.val).map Subtype.val) ≠ 0 := by
+      intro hz
+      exact hc (h.symm.trans (by rw [hz, mul_zero]))
+    have hcol := Matrix.map_injective O.subtype_injective (Pi.support_single_subset hne)
+    apply Units.ext
+    apply Matrix.mul_right_injective_of_inv _ _ k.toRows₁_inv_mul_toCols₁
+    simpa only [Units.val_one, Matrix.mul_one] using hcol
   · intro hc
     refine ⟨?_, ?_⟩
     · intro y hy
-      refine ⟨k, ?_⟩
-      by_contra hne
-      exact hy (by simp [Ne.symm hne])
+      exact ⟨k, (Pi.support_single_subset hy).symm⟩
     · intro g u
       rcases hc with rfl | hu
       · simp
