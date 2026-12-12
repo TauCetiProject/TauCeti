@@ -51,14 +51,12 @@ theorem eLpNorm_two_le_of_differential_subordination
     (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
     eLpNorm (g n) 2 μ ≤ eLpNorm (f n) 2 μ := by
   have hfm (k : ℕ) (hk : k ≤ n) := hf.memLp_of_le hk one_le_two hf₂
-  have hgm (k : ℕ) (hk : k ≤ n) : MemLp (g k) 2 μ := by
-    induction k with
-    | zero => exact memLp_iff.2 (h₀.trans_lt (hfm 0 (Nat.zero_le n)).eLpNorm_lt_top)
-    | succ k ih =>
-      have hd := ((hfm (k + 1) hk).sub (hfm k (by omega))).of_le
-        (((hg.stronglyAdapted (k + 1)).mono (ℱ.le _)).aestronglyMeasurable.sub
-          ((hg.stronglyAdapted k).mono (ℱ.le _)).aestronglyMeasurable) (hsub k (by omega))
-      simpa only [add_sub_cancel] using (ih (by omega)).add hd
+  have hgm (k : ℕ) (hk : k ≤ n) : MemLp (g k) 2 μ :=
+    hf.memLp_of_dominated_succ hg (Nat.zero_le k) one_le_two (hfm k hk)
+      (memLp_iff.2 (h₀.trans_lt (hfm 0 (Nat.zero_le n)).eLpNorm_lt_top))
+      (fun j _ hj ↦ hsub j (by
+        rw [Order.succ_eq_add_one] at hj
+        omega))
   have hle (k : ℕ) (hk : k ≤ n) : eLpNorm (g k) 2 μ ≤ eLpNorm (f k) 2 μ := by
     induction k with
     | zero => exact h₀
@@ -68,8 +66,7 @@ theorem eLpNorm_two_le_of_differential_subordination
         (hf.isRelativeCondExp k.le_succ).eLpNorm_sq_eq_add_eLpNorm_sub_sq ℝ (hfm _ hk)]
       exact add_le_add (pow_le_pow_left' (ih (by omega)) 2)
         (pow_le_pow_left' (eLpNorm_mono_ae
-          (((hg.stronglyAdapted (k + 1)).mono (ℱ.le _)).aestronglyMeasurable.sub
-            ((hg.stronglyAdapted k).mono (ℱ.le _)).aestronglyMeasurable)
+          (hg.aestronglyMeasurable_sub _ _)
           (hsub k (by omega))) 2)
   exact hle n le_rfl
 
@@ -92,26 +89,20 @@ theorem eLpNorm_two_le_of_differential_subordination_int
   have hl₂ : MemLp l 2 μ := by
     simpa only [sub_sub_cancel] using (hfm a han).sub (memLp_iff.2 ha)
   have hk₂ : MemLp k 2 μ := memLp_iff.2 (h₀.trans_lt hl₂.eLpNorm_lt_top)
-  obtain ⟨a, han, ha⟩ := ((eventually_le_atBot n).and
+  obtain ⟨b, hbn, hb⟩ := ((eventually_le_atBot n).and
     (hk.eventually (eventually_lt_nhds ENNReal.zero_lt_top))).exists
-  have hga : MemLp (g a) 2 μ := by
-    simpa only [sub_add_cancel] using (memLp_iff.2 ha).add hk₂
-  have hgm (b : ℤ) (hab : a ≤ b) (hbn : b ≤ n) : MemLp (g b) 2 μ := by
-    induction b, hab using Int.leInduction with
-    | base => exact hga
-    | succ b _ ih =>
-      have hd := ((hfm (b + 1) hbn).sub (hfm b (by omega))).of_le
-        (((hg.stronglyAdapted (b + 1)).mono (ℱ.le _)).aestronglyMeasurable.sub
-          ((hg.stronglyAdapted b).mono (ℱ.le _)).aestronglyMeasurable)
-        (by simpa only [add_sub_cancel_right, Pi.sub_apply] using hsub (b + 1) hbn)
-      simpa only [add_sub_cancel] using (ih (by omega)).add hd
+  have hgb : MemLp (g b) 2 μ := by
+    simpa only [sub_add_cancel] using (memLp_iff.2 hb).add hk₂
+  have hgn : MemLp (g n) 2 μ :=
+    hf.memLp_of_dominated_succ hg hbn one_le_two hf₂ hgb (fun j _ hj ↦ by
+      simpa only [Order.succ_eq_add_one, add_sub_cancel_right, Pi.sub_apply] using
+        hsub (j + 1) hj)
   apply (ENNReal.pow_le_pow_left_iff two_ne_zero).1
-  rw [hg.eLpNorm_sq_eq_add_tsum (hgm n han le_rfl) hk, hf.eLpNorm_sq_eq_add_tsum hf₂ hl]
+  rw [hg.eLpNorm_sq_eq_add_tsum hgn hk, hf.eLpNorm_sq_eq_add_tsum hf₂ hl]
   refine add_le_add (pow_le_pow_left' h₀ 2) (tsum_le_tsum fun j ↦ ?_)
   split_ifs with hj
   · exact pow_le_pow_left' (eLpNorm_mono_ae
-      (((hg.stronglyAdapted j).mono (ℱ.le _)).aestronglyMeasurable.sub
-        ((hg.stronglyAdapted (j - 1)).mono (ℱ.le _)).aestronglyMeasurable) (hsub j hj)) 2
+      (hg.aestronglyMeasurable_sub _ _) (hsub j hj)) 2
   · exact le_rfl
 
 end TauCeti.MartingaleOnCover
