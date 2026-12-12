@@ -268,6 +268,7 @@ theorem kummerULog_add_one (a w : ℂ) : kummerULog a (a + 1) w = exp (-(a * w))
 
 /-- **DLMF 13.6.4**: `U(a, a + 1, z) = z ^ (-a)` on the principal branch, for `z ≠ 0` and every
 `a`. -/
+@[simp]
 theorem kummerU_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) : kummerU a (a + 1) z = z ^ (-a) := by
   rw [kummerU_def, kummerULog_add_one, cpow_def_of_ne_zero hz, mul_neg, mul_comm]
 
