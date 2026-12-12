@@ -108,25 +108,6 @@ open Finsupp Matrix
 
 open AbstractSimplicialComplex
 
-namespace AbstractSimplicialComplex.RealizationCell
-
-/-- A linear combination of vectors indexed by the vertices of `K`, with weights supported on the
-vertices of an `n`-cell `e`, evaluated at `v`, is the sum over the increasing enumeration of
-`e`. -/
-theorem linearCombination_apply_eq_sum_vertexEmbedding {ι β : Type*} [LinearOrder ι]
-    {K : _root_.AbstractSimplicialComplex ι} {n : ℕ} {e : RealizationCell K n} {f : ι →₀ ℝ}
-    (hf : f.support ⊆ e.val.val) (B : ι → β →₀ ℝ) (v : β) :
-    Finsupp.linearCombination ℝ B f v =
-      ∑ k, f (e.vertexEmbedding k) * B (e.vertexEmbedding k) v := by
-  classical
-  rw [Finsupp.linearCombination_apply,
-    Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul ℝ _),
-    ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
-    Finsupp.finsetSum_apply]
-  simp
-
-end AbstractSimplicialComplex.RealizationCell
-
 namespace TauCeti
 
 namespace OrderedSimplicialChain

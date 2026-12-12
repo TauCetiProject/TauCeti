@@ -9,7 +9,8 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.HopfModifi
 public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.FixedPoint
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
-import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Orientation
+import TauCeti.Data.SignType.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The Lefschetz–Hopf theorem for simplicial self-maps
@@ -114,37 +115,12 @@ section ChartMatrix
 variable {q : ℕ}
 
 /-- The matrix of the linear part of the affine map `z ↦ ((1 - ∑ z, z) ᵥ* N) ∘ succ` of `ℝ^q`, the
-chart reading of the affine self-map of the standard `q`-simplex with barycentric matrix `N`. -/
+chart reading of the affine self-map of the standard `q`-simplex with barycentric matrix `N`: the
+transpose of the differences `N (l + 1) (k + 1) - N 0 (k + 1)` of the rows of `N` with its first
+row. If every row of `N` sums to `1`, it has the determinant of `N`
+(`Matrix.det_eq_det_of_sum_row_eq_one`). -/
 private def chartMatrix (N : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) : Matrix (Fin q) (Fin q) ℝ :=
-  Matrix.of fun k l ↦ N l.succ k.succ - N 0 k.succ
-
-/-- **The chart reading of an affine self-map of a simplex has the same determinant.** If every row
-of `N` sums to `1`, so that `x ↦ x ᵥ* N` preserves the hyperplane of coordinate sum `1`, the
-determinant of its chart reading is the determinant of `N`. -/
-private theorem det_chartMatrix {N : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ}
-    (hN : ∀ j, ∑ m, N j m = 1) : (chartMatrix N).det = N.det := by
-  -- Subtracting row `0` from the other rows gives `B`, whose rows `1, …, q` sum to `0`.
-  set B : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ :=
-    Matrix.of fun i m ↦ Fin.cases (N 0 m) (fun l ↦ N l.succ m - N 0 m) i
-  have hNB : N.det = B.det := by
-    refine Matrix.det_eq_of_forall_row_eq_smul_add_const (Fin.cases 0 fun _ ↦ 1) 0 rfl
-      fun i m ↦ ?_
-    induction i using Fin.cases <;> simp [B]
-  -- Replacing column `0` of `B` by the sum of all columns, the row sums `(1, 0, …, 0)` of `B`,
-  -- leaves the transpose of the chart matrix as the minor at `(0, 0)`.
-  have hcol : (fun k ↦ ∑ i, (1 : ℝ) • B k i) = Pi.single 0 1 := by
-    funext k
-    induction k using Fin.cases with
-    | zero => simp [B, hN]
-    | succ l => simp [B, Finset.sum_sub_distrib, hN]
-  have hT := Matrix.det_updateCol_sum B 0 fun _ ↦ 1
-  rw [hcol, one_smul] at hT
-  rw [hNB, ← hT, Matrix.det_succ_column_zero, Fin.sum_univ_succ]
-  simp only [Matrix.updateCol_self, Pi.single_eq_same, Fin.val_zero, pow_zero, one_mul,
-    Fin.succAbove_zero, Pi.single_apply, Fin.succ_ne_zero, ite_false, mul_zero, zero_mul,
-    Finset.sum_const_zero, add_zero]
-  rw [← Matrix.det_transpose]
-  congr 1
+  (Matrix.of fun l k ↦ N l.succ k.succ - N 0 k.succ)ᵀ
 
 /-- The affine map `z ↦ ((1 - ∑ z, z) ᵥ* N) ∘ succ` of `ℝ^q`. -/
 private def chartMap (N : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) (z : Fin q → ℝ) : Fin q → ℝ :=
@@ -152,12 +128,12 @@ private def chartMap (N : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) (z : Fin q →
 
 private theorem chartMap_eq (N : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) (z : Fin q → ℝ) :
     chartMap N z = (fun k ↦ N 0 k.succ) + chartMatrix N *ᵥ z := by
+  rw [chartMatrix, Matrix.mulVec_transpose]
   funext k
+  -- Both sides are affine in the sums `∑ zₗ N (l + 1) (k + 1)` and `∑ zₗ N 0 (k + 1)`.
   simp only [chartMap, Matrix.vecMul, dotProduct, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    Pi.add_apply, Matrix.mulVec, chartMatrix, Matrix.of_apply, sub_mul, Finset.sum_mul,
-    Finset.sum_sub_distrib]
-  ring_nf
-  simp only [mul_comm]
+    Pi.add_apply, Matrix.of_apply, sub_mul, mul_sub, Finset.sum_mul, Finset.sum_sub_distrib]
+  ring
 
 /-- The affine map `chartMap N` has derivative `chartMatrix N` everywhere. -/
 private theorem hasFDerivAt_chartMap (N : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ) (z : Fin q → ℝ) :
@@ -481,18 +457,13 @@ private theorem exists_eq_chartBarycenter (z : W) (hz : G z = fun _ ↦ ((q : �
   have himg' : Finset.univ.image (a ∘ d.vertexEmbedding) = c.val.val := by
     rw [← Finset.image_image, d.image_vertexEmbedding]
     exact himg
-  obtain ⟨c', π, hc'⟩ := RealizationCell.exists_eq_vertexEmbedding_comp
-    (g := a ∘ d.vertexEmbedding) (fun i k hik ↦ d.vertexEmbedding.injective
-      (hinj (d.vertexEmbedding_mem i) (d.vertexEmbedding_mem k) hik)) (himg' ▸ c.val.property)
-  obtain rfl : c' = c := RealizationCell.ext <| by
-    rw [← c'.image_vertexEmbedding, ← himg', hc', ← Finset.image_image,
-      Finset.image_univ_equiv]
-  have hπ (i : Fin (q + 1)) : a (d.vertexEmbedding i) = c'.vertexEmbedding (π i) :=
-    congrFun hc' i
+  obtain ⟨π, hπ⟩ := RealizationCell.exists_perm_of_image_eq (g := a ∘ d.vertexEmbedding)
+    (fun i k hik ↦ d.vertexEmbedding.injective
+      (hinj (d.vertexEmbedding_mem i) (d.vertexEmbedding_mem k) hik)) himg'
   -- All coordinates of `|a| x` on the vertices of `c` are `(q + 1)⁻¹`, so `x` is the barycentre.
-  have hax (j : Fin (q + 1)) : (a.realizationMap x).val (c'.vertexEmbedding j) =
+  have hax (j : Fin (q + 1)) : (a.realizationMap x).val (c.vertexEmbedding j) =
       ((q : ℝ) + 1)⁻¹ := by
-    have hsucc (k : Fin q) : (a.realizationMap x).val (c'.vertexEmbedding k.succ) =
+    have hsucc (k : Fin q) : (a.realizationMap x).val (c.vertexEmbedding k.succ) =
         ((q : ℝ) + 1)⁻¹ := by
       rw [← congrFun ((hG z).symm.trans hz) k]
     induction j using Fin.cases with
@@ -569,11 +540,11 @@ private theorem eventually_chartMap_eq {d : RealizationCell L q}
       | succ k => exact openSimplexChart_symm_apply_succ hσ hzt k
     rw [← hj, ← h.apply_symm_apply ((openSimplexChart hσ).symm z : Realization K),
       apply_eq_sum_mul hh hsupp.subset]
-    rfl
+    simp only [Matrix.vecMul, dotProduct, H, coordMatrix, Matrix.of_apply, X]
   have hHN : H * H⁻¹.submatrix id π.symm =
       (1 : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ).submatrix id π.symm := by
-    rw [← Matrix.mul_nonsing_inv H hunit]
-    rfl
+    rw [← Matrix.mul_nonsing_inv H hunit, Matrix.submatrix_mul H H⁻¹ id id π.symm
+      Function.bijective_id, Matrix.submatrix_id_id]
   funext k
   rw [hG, chartMap, hY, Matrix.vecMul_vecMul, hHN]
   refine Eq.trans ?_ (realizationMap_apply_vertexEmbedding a hπ hsupp.subset k.succ).symm
@@ -603,7 +574,8 @@ private theorem localIndex_chartBarycenter
     simpa [N, Matrix.mulVec, dotProduct, Equiv.sum_comp π.symm (fun m ↦ H⁻¹ j m)] using
       (congrFun h2 j).symm
   have hdetN : (chartMatrix N).det = Equiv.Perm.sign π * H.det⁻¹ := by
-    rw [det_chartMatrix hN, Matrix.det_permute', Matrix.det_nonsing_inv, Equiv.Perm.sign_symm,
+    rw [chartMatrix, Matrix.det_transpose, ← Matrix.det_eq_det_of_sum_row_eq_one N hN,
+      Matrix.det_permute', Matrix.det_nonsing_inv, Equiv.Perm.sign_symm,
       Ring.inverse_eq_inv']
   set Λ : (Fin q → ℝ) →L[ℝ] Fin q → ℝ := LinearMap.toContinuousLinearMap (chartMatrix N).mulVecLin
   have hΛ : Λ.det = (chartMatrix N).det := by
@@ -615,11 +587,7 @@ private theorem localIndex_chartBarycenter
     IsOpenEmbedding.id (f := G) (x := ⟨_, hz⟩)
     (eventually_chartMap_eq hh a hσ hW hG hd hπ hz) (hasFDerivAt_chartMap N _) hΛ₀
   rw [TauCeti.HomologicalOrientation.comap_id] at hindex
-  have hsinv : SignType.sign H.det⁻¹ = SignType.sign H.det := by
-    rcases hH.lt_or_gt with hneg | hpos
-    · rw [sign_neg hneg, sign_neg (inv_lt_zero.2 hneg)]
-    · rw [sign_pos hpos, sign_pos (inv_pos.2 hpos)]
-  rw [hindex, hΛ, hdetN, sign_mul, hsinv]
+  rw [hindex, hΛ, hdetN, sign_mul, TauCeti.sign_inv]
   rcases Int.units_eq_one_or (Equiv.Perm.sign π) with hs | hs <;> simp [hs, mul_comm]
 
 include hh hW hG in
@@ -665,32 +633,6 @@ private theorem localDegree_chartReading [Fintype (RealizationCell L q)]
     exact ⟨d, Finset.mem_filter.2 ⟨Finset.mem_univ _, hd⟩, Subtype.ext hzd.symm⟩
   · obtain ⟨-, hdσ, hπ⟩ := Finset.mem_filter.1 hd
     rw [dite_eq_left hπ, localIndex_chartBarycenter hh a hσ hW hG o hdσ hπ.choose_spec]
-
-omit [LinearOrder β] in
-/-- The coefficient of `c` in the chain of the tuple `a ∘ d` is `sign π` if `a (d i) = c (π i)`,
-and `0` if `a` does not map the vertices of `d` onto those of `c`. -/
-private theorem tupleChain_comp_vertexEmbedding_apply [LinearOrder β] (R : Type*) [Ring R]
-    (d : RealizationCell L q) :
-    TauCeti.OrderedSimplicialChain.tupleChain R (a ∘ d.vertexEmbedding) c =
-      if hπ : ∃ π : Equiv.Perm (Fin (q + 1)),
-          ∀ i, a (d.vertexEmbedding i) = c.vertexEmbedding (π i) then
-        ((Equiv.Perm.sign hπ.choose : ℤ) : R) else 0 := by
-  split_ifs with hπ
-  · have hfun : a ∘ d.vertexEmbedding = c.vertexEmbedding ∘ hπ.choose := funext hπ.choose_spec
-    rw [hfun, TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp, Finsupp.smul_apply,
-      Finsupp.single_eq_same, Units.smul_def, zsmul_one]
-  · by_contra hne
-    have hc := TauCeti.OrderedSimplicialChain.val_eq_image_of_mem_support_tupleChain
-      (Finsupp.mem_support_iff.2 hne)
-    have hinj : Function.Injective (a ∘ d.vertexEmbedding) := by
-      by_contra hinj
-      rw [TauCeti.OrderedSimplicialChain.tupleChain_eq_zero_of_not_injective hinj] at hne
-      exact hne rfl
-    obtain ⟨c', π, hc'⟩ := RealizationCell.exists_eq_vertexEmbedding_comp hinj
-      (hc ▸ c.val.property)
-    obtain rfl : c' = c := RealizationCell.ext <| by
-      rw [hc, hc', ← Finset.image_image, Finset.image_univ_equiv, c'.image_vertexEmbedding]
-    exact hπ ⟨π, congrFun hc'⟩
 
 end Fibre
 
@@ -758,7 +700,9 @@ theorem intCast_hopfSimplexIndex_realizationMap_comp_symm [Finite ι]
   push_cast
   congr 1
   refine Finset.sum_congr rfl fun d _ ↦ ?_
-  rw [TauCeti.OrderedSimplicialChain.map_single, one_smul, tupleChain_comp_vertexEmbedding_apply]
+  rw [TauCeti.OrderedSimplicialChain.map_single, one_smul,
+    TauCeti.OrderedSimplicialChain.tupleChain_apply_eq_dite]
+  simp only [Function.comp_apply]
   split_ifs <;> simp [coordMatrix, p]
 
 end SimplicialMap

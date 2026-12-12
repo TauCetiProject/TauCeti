@@ -10,6 +10,7 @@ public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Data.Finset.Sort
 public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Basic
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -18,16 +19,17 @@ import TauCeti.Data.Fin.Tuple.Sort
 /-!
 # Cells of an abstract simplicial complex
 
-An `n`-cell of an abstract simplicial complex is a face with `n + 1` vertices.  For a linearly
-ordered vertex type, every cell has a canonical increasing enumeration, and every tuple of
-distinct vertices spanning a face permutes the increasing enumeration of that face's cell.  This
-file also defines the codimension-one cell obtained by deleting an enumerated vertex and proves
-the semisimplicial face identity.  The codimension-one cells are classified by the vertex deleted
-from the original face.  Finally, a cell whose vertices all precede a vertex `v`, and to which `v`
-can be adjoined, has a cone with `v` as its last vertex; its faces are the original cell and the
-cones on the faces of the original cell. Conversely, every cell of positive dimension is the cone
-on the face opposite its last vertex. A sum over the subsets of a finite vertex type of a
-function vanishing off the faces is a sum over the cells, graded by dimension.
+An `n`-cell of an abstract simplicial complex is a face with `n + 1` vertices. For a linearly
+ordered vertex type, every cell has a canonical increasing enumeration, and every tuple of distinct
+vertices spanning a face permutes the increasing enumeration of that face's cell. A linear
+combination with weights supported on the vertices of a cell is a sum over its increasing
+enumeration. This file also defines the codimension-one cell obtained by deleting an enumerated
+vertex and proves the semisimplicial face identity. The codimension-one cells are classified by the
+vertex deleted from the original face. Finally, a cell whose vertices all precede a vertex `v`, and
+to which `v` can be adjoined, has a cone with `v` as its last vertex; its faces are the original
+cell and the cones on the faces of the original cell. Conversely, every cell of positive dimension
+is the cone on the face opposite its last vertex. A sum over the subsets of a finite vertex type of
+a function vanishing off the faces is a sum over the cells, graded by dimension.
 
 ## Main definitions
 
@@ -133,6 +135,30 @@ theorem exists_eq_vertexEmbedding_comp {g : Fin (n + 1) → ι} (hg : Function.I
   refine ⟨c, (Tuple.sort g).symm, ?_⟩
   rw [← hsort]
   ext i
+  simp
+
+/-- A tuple of distinct vertices whose image is the vertex set of a cell `c` permutes the increasing
+enumeration of `c`: `g i = c (π i)` for a permutation `π`. -/
+theorem exists_perm_of_image_eq {g : Fin (n + 1) → ι} (hg : Function.Injective g)
+    {c : RealizationCell K n} (hgc : Finset.univ.image g = c.val.val) :
+    ∃ π : Equiv.Perm (Fin (n + 1)), ∀ i, g i = c.vertexEmbedding (π i) := by
+  obtain ⟨c', π, hc'⟩ := exists_eq_vertexEmbedding_comp hg (hgc ▸ c.val.property)
+  obtain rfl : c' = c := ext <| by
+    rw [← hgc, hc', ← Finset.image_image, Finset.image_univ_equiv, c'.image_vertexEmbedding]
+  exact ⟨π, congrFun hc'⟩
+
+/-- A linear combination of vectors indexed by the vertices of `K`, with weights supported on the
+vertices of an `n`-cell `e`, evaluated at `v`, is the sum over the increasing enumeration of
+`e`. -/
+theorem linearCombination_apply_eq_sum_vertexEmbedding {R β : Type*} [Semiring R]
+    {e : RealizationCell K n} {f : ι →₀ R} (hf : f.support ⊆ e.val.val) (B : ι → β →₀ R) (v : β) :
+    Finsupp.linearCombination R B f v =
+      ∑ k, f (e.vertexEmbedding k) * B (e.vertexEmbedding k) v := by
+  classical
+  rw [Finsupp.linearCombination_apply,
+    Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul R _),
+    ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
+    Finsupp.finsetSum_apply]
   simp
 
 /-- The codimension-one face obtained by deleting the `j`-th vertex in the increasing
