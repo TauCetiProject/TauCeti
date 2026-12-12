@@ -56,6 +56,12 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 
 ## Main declarations
 
+* `MeasureTheory.Measure.integratedDecreasingRearrangement` is the integral of the
+  decreasing rearrangement up to a cutoff.
+* `MeasureTheory.Measure.decreasingRearrangement_iSup_of_ae_directed` and
+  `MeasureTheory.Measure.integratedDecreasingRearrangement_iSup_of_ae_directed` preserve countable
+  almost-everywhere directed suprema.
+
 * `MeasureTheory.Measure.decreasingRearrangement`: the decreasing rearrangement `f*`.
 * `MeasureTheory.Measure.lt_decreasingRearrangement_iff`,
   `MeasureTheory.Measure.decreasingRearrangement_le_iff`: the generalized-inverse relation with
@@ -87,11 +93,11 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
   `MeasureTheory.Measure.decreasingRearrangement_indicator_compl_setOf_lt_le`: the two parts of
   `f` cut at the level `f* s`, whose rearrangements vanish from `s` on and are at most
   `min (f* t) (f* s)`;
-  `MeasureTheory.Measure.lintegral_decreasingRearrangement_indicator`: the formula
+  `MeasureTheory.Measure.integratedDecreasingRearrangement_indicator`: the formula
   `∫₀ᵗ (c 1_A)* = c min (t, μ A)`.
 * `MeasureTheory.Measure.volume_restrict_setOf_lt_decreasingRearrangement`: equimeasurability,
   with the consequences `decreasingRearrangement_decreasingRearrangement`,
-  `lintegral_rpow_decreasingRearrangement`, `iSup_setLIntegral_Ioc_decreasingRearrangement`,
+  `lintegral_rpow_decreasingRearrangement`, `iSup_integratedDecreasingRearrangement`,
   `eLpNorm_decreasingRearrangement`, `memLp_decreasingRearrangement_iff` and
   `essSup_decreasingRearrangement`.
 * `MeasureTheory.Measure.eLpNorm_le_eLpNorm_of_decreasingRearrangement_le`: a pointwise bound
@@ -105,15 +111,15 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
   `MeasureTheory.Measure.decreasingRearrangement_mul_le`: the shifted subadditivity and
   submultiplicativity, and `decreasingRearrangement_le_add_essSup`, the bound
   `f* s ≤ g* s + ess sup h` whenever `f ≤ g + h` almost everywhere.
-* `MeasureTheory.Measure.mul_decreasingRearrangement_le_setLIntegral_Ioc`: the lower bound
-  `t f* t ≤ ∫₀ᵗ f*`, and
-  `MeasureTheory.Measure.setLIntegral_Ioc_decreasingRearrangement_eq_zero_iff`: for `t > 0`,
+* `MeasureTheory.Measure.mul_decreasingRearrangement_le_integratedDecreasingRearrangement`:
+  the lower bound `t f* t ≤ ∫₀ᵗ f*`, and
+  `MeasureTheory.Measure.integratedDecreasingRearrangement_eq_zero_iff`: for `t > 0`,
   `∫₀ᵗ f* = 0` exactly when `f = 0` almost everywhere.
-* `MeasureTheory.Measure.lintegral_decreasingRearrangement_eq_iInf_lintegral_sub`: the formula
+* `MeasureTheory.Measure.integratedDecreasingRearrangement_eq_iInf_lintegral_sub`: the formula
   `∫₀ᵗ f* = inf_c (∫ (f - c) + t c)`, and
-  `MeasureTheory.Measure.lintegral_decreasingRearrangement_add_le`, the subadditivity
+  `MeasureTheory.Measure.integratedDecreasingRearrangement_add_le`, the subadditivity
   `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*` for arbitrary functions.
-* `MeasureTheory.Measure.lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm`: the
+* `MeasureTheory.Measure.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm`: the
   `K`-functional formula for `(L¹, L∞)`.
 
 ## References
@@ -340,6 +346,33 @@ theorem decreasingRearrangement_iSup {ι : Type*} [Countable ι] {F : ι → α 
       μ.decreasingRearrangement_le_iff.1 (le_iSup (fun j ↦ μ.decreasingRearrangement (F j) s) i)
   · exact iSup_le fun i ↦ μ.decreasingRearrangement_mono (fun x ↦ le_iSup (F · x) i) s
 
+/-- The rearrangement preserves the supremum of a countable family directed almost everywhere. -/
+theorem decreasingRearrangement_iSup_of_ae_directed {ι : Type*} [Countable ι]
+    {F : ι → α → ℝ≥0∞} (hF : Directed (fun f g ↦ f ≤ᵐ[μ] g) F) (s : ℝ) :
+    μ.decreasingRearrangement (fun x ↦ ⨆ i, F i x) s = ⨆ i, μ.decreasingRearrangement (F i) s := by
+  classical
+  choose k h₁ h₂ using hF
+  let P (x : α) := ∀ i j, F i x ≤ F (k i j) x ∧ F j x ≤ F (k i j) x
+  have hP : ∀ᵐ x ∂μ, P x := by
+    exact ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ (h₁ i j).and (h₂ i j)
+  let G (i : ι) (x : α) := if P x then F i x else 0
+  have hG : Directed (· ≤ ·) G := by
+    intro i j
+    refine ⟨k i j, ?_, ?_⟩
+    · intro x
+      by_cases hx : P x
+      · simpa only [G, ite_eq_left hx] using (hx i j).1
+      · simp only [G, ite_eq_right hx, le_rfl]
+    · intro x
+      by_cases hx : P x
+      · simpa only [G, ite_eq_left hx] using (hx i j).2
+      · simp only [G, ite_eq_right hx, le_rfl]
+  have hFG (i : ι) : F i =ᵐ[μ] G i := hP.mono fun _ hx ↦ (ite_eq_left hx).symm
+  have hSup : (fun x ↦ ⨆ i, F i x) =ᵐ[μ] fun x ↦ ⨆ i, G i x :=
+    (ae_all_iff.2 hFG).mono fun _ hx ↦ iSup_congr hx
+  rw [μ.decreasingRearrangement_congr_ae hSup, μ.decreasingRearrangement_iSup hG]
+  exact iSup_congr fun i ↦ congrFun (μ.decreasingRearrangement_congr_ae (hFG i)).symm s
+
 /-- **Monotone convergence for the decreasing rearrangement.** If `f n ↑ g` almost everywhere,
 then `(f n)* s ↑ g* s` for every `s`. -/
 theorem tendsto_decreasingRearrangement_of_monotone {f : ℕ → α → ℝ≥0∞}
@@ -347,18 +380,14 @@ theorem tendsto_decreasingRearrangement_of_monotone {f : ℕ → α → ℝ≥0�
     (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) (s : ℝ) :
     Tendsto (fun n ↦ μ.decreasingRearrangement (f n) s) atTop
       (𝓝 (μ.decreasingRearrangement g s)) := by
-  -- Replace `f n` by the pointwise monotone running maximum `partialSups f n`, which agrees
-  -- with `f n` almost everywhere and whose supremum is `g` almost everywhere.
-  have hFf : ∀ n, partialSups f n =ᵐ[μ] f n := fun n ↦ hmono.mono fun x hx ↦ by
-    rw [Pi.partialSups_apply, hx.partialSups_eq]
-  have hg : g =ᵐ[μ] fun x ↦ ⨆ n, partialSups f n x := (hmono.and hlim).mono fun x hx ↦ by
-    rw [tendsto_nhds_unique hx.2 (tendsto_atTop_iSup hx.1), ← iSup_apply, ← iSup_partialSups_eq,
-      iSup_apply]
-  rw [μ.decreasingRearrangement_congr_ae hg,
-    μ.decreasingRearrangement_iSup (partialSups_monotone f).directed_le]
-  simp_rw [← μ.decreasingRearrangement_congr_ae (hFf _)]
-  exact tendsto_atTop_iSup fun m n hmn ↦
-    μ.decreasingRearrangement_mono (partialSups_monotone f hmn) s
+  have hg : g =ᵐ[μ] fun x ↦ ⨆ n, f n x := (hmono.and hlim).mono fun _ hx ↦
+    tendsto_nhds_unique hx.2 (tendsto_atTop_iSup hx.1)
+  have hdir : Directed (fun u v ↦ u ≤ᵐ[μ] v) f := fun i j ↦
+    ⟨max i j, hmono.mono fun _ hx ↦ hx (le_max_left _ _),
+      hmono.mono fun _ hx ↦ hx (le_max_right _ _)⟩
+  rw [μ.decreasingRearrangement_congr_ae hg, μ.decreasingRearrangement_iSup_of_ae_directed hdir]
+  exact tendsto_atTop_iSup fun _ _ hmn ↦
+    μ.decreasingRearrangement_mono_ae (hmono.mono fun _ hx ↦ hx hmn) s
 
 /-- **Monotone convergence for integrals of the decreasing rearrangement.** If `f n ↑ g` almost
 everywhere, then `∫ (f n)* dν ↑ ∫ g* dν` for every measure `ν` on `ℝ`; for instance
@@ -611,14 +640,6 @@ theorem lintegral_decreasingRearrangement (hf : AEMeasurable f μ) :
     ∫⁻ s in Ioi 0, μ.decreasingRearrangement f s = ∫⁻ y, f y ∂μ := by
   simpa using μ.lintegral_rpow_decreasingRearrangement hf one_pos
 
-/-- The integrals `∫₀ⁿ f*` increase to `∫ f dμ`. -/
-theorem iSup_setLIntegral_Ioc_decreasingRearrangement (hf : AEMeasurable f μ) :
-    ⨆ n : ℕ, ∫⁻ s in Ioc 0 (n : ℝ), μ.decreasingRearrangement f s = ∫⁻ y, f y ∂μ := by
-  have hmono : Monotone fun n : ℕ ↦ Ioc (0 : ℝ) n := fun m n hmn ↦
-    Ioc_subset_Ioc_right (Nat.cast_le.2 hmn)
-  rw [← setLIntegral_iUnion_of_directed _ hmono.directed_le,
-    iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x, μ.lintegral_decreasingRearrangement hf]
-
 /-- The decreasing rearrangement has the same `Lᵖ` seminorm on `(0, ∞)` as `f`, for every
 exponent `p ∈ [0, ∞]`. -/
 @[simp]
@@ -645,10 +666,36 @@ theorem memLp_decreasingRearrangement_iff (hf : AEMeasurable f μ) {p : ℝ≥0�
   rw [memLp_iff_eLpNorm_of_ne_zero hp, memLp_iff_eLpNorm_of_ne_zero hp,
     eLpNorm_decreasingRearrangement μ hf]
 
+/-- The integral of the decreasing rearrangement over the positive interval up to `t`. -/
+noncomputable def integratedDecreasingRearrangement (f : α → ℝ≥0∞) (t : ℝ) : ℝ≥0∞ :=
+  ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s
+
+theorem integratedDecreasingRearrangement_apply (f : α → ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t =
+      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s := by
+  simp only [integratedDecreasingRearrangement]
+
+/-- The integrals `∫₀ⁿ f*` increase to `∫ f dμ`. -/
+theorem iSup_integratedDecreasingRearrangement (hf : AEMeasurable f μ) :
+    ⨆ n : ℕ, μ.integratedDecreasingRearrangement f n = ∫⁻ y, f y ∂μ := by
+  simp only [integratedDecreasingRearrangement_apply]
+  have hmono : Monotone fun n : ℕ ↦ Ioc (0 : ℝ) n := fun m n hmn ↦
+    Ioc_subset_Ioc_right (Nat.cast_le.2 hmn)
+  rw [← setLIntegral_iUnion_of_directed _ hmono.directed_le,
+    iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x, μ.lintegral_decreasingRearrangement hf]
+
+/-- Rearrangements that agree on positive arguments have the same integrated values. -/
+theorem integratedDecreasingRearrangement_congr {f g : α → ℝ≥0∞}
+    (h : EqOn (μ.decreasingRearrangement f) (μ.decreasingRearrangement g) (Ioi 0)) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t = μ.integratedDecreasingRearrangement g t := by
+  simp only [integratedDecreasingRearrangement_apply]
+  exact setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ h hs.1
+
 /-- The integral of the decreasing rearrangement of `c 1_A` over `(0, t]` is `c min (t, μ A)`. -/
-theorem lintegral_decreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞) (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (A.indicator fun _ ↦ c) s =
+theorem integratedDecreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement (A.indicator fun _ ↦ c) t =
       c * min (ENNReal.ofReal t) (μ A) := by
+  rw [μ.integratedDecreasingRearrangement_apply]
   simp_rw [μ.decreasingRearrangement_indicator]
   have hS : MeasurableSet {s : ℝ | ENNReal.ofReal s < μ A} :=
     measurableSet_lt ENNReal.measurable_ofReal measurable_const
@@ -671,12 +718,62 @@ theorem lintegral_decreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞
   rw [hset, Ioo_inter_Iio, Real.volume_Ioo, sub_zero, ENNReal.ofReal_min,
     ENNReal.ofReal_toReal hA]
 
-/-! ### The `K`-functional of `(L¹, L∞)` -/
+/-! ### Integrated decreasing rearrangements -/
+
+theorem integratedDecreasingRearrangement_congr_ae {f g : α → ℝ≥0∞}
+    (h : f =ᵐ[μ] g) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t = μ.integratedDecreasingRearrangement g t := by
+  simp only [integratedDecreasingRearrangement_apply, μ.decreasingRearrangement_congr_ae h]
+
+theorem integratedDecreasingRearrangement_mono_ae {f g : α → ℝ≥0∞}
+    (h : f ≤ᵐ[μ] g) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t ≤ μ.integratedDecreasingRearrangement g t := by
+  simp only [integratedDecreasingRearrangement_apply]
+  exact lintegral_mono fun s ↦ μ.decreasingRearrangement_mono_ae h s
+
+theorem integratedDecreasingRearrangement_const_mul (c : ℝ≥0∞) (f : α → ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement (fun x ↦ c * f x) t =
+      c * μ.integratedDecreasingRearrangement f t := by
+  simp_rw [integratedDecreasingRearrangement_apply, μ.decreasingRearrangement_const_mul]
+  exact lintegral_const_mul _ (μ.measurable_decreasingRearrangement f)
+
+/-- The integrated rearrangement is nondecreasing in the upper cutoff. -/
+theorem monotone_integratedDecreasingRearrangement (f : α → ℝ≥0∞) :
+    Monotone (μ.integratedDecreasingRearrangement f) := by
+  intro s t hst
+  simp only [integratedDecreasingRearrangement_apply]
+  exact lintegral_mono_set (Ioc_subset_Ioc_right hst)
+
+/-- The integrated rearrangement of the zero function vanishes at every cutoff. -/
+@[simp] theorem integratedDecreasingRearrangement_zero_left (t : ℝ) :
+    μ.integratedDecreasingRearrangement 0 t = 0 := by
+  simp only [integratedDecreasingRearrangement_apply, decreasingRearrangement_zero_left,
+    lintegral_zero]
+
+/-- The integrated rearrangement vanishes at nonpositive cutoffs. -/
+@[simp] theorem integratedDecreasingRearrangement_of_nonpos (f : α → ℝ≥0∞) (ht : t ≤ 0) :
+    μ.integratedDecreasingRearrangement f t = 0 := by
+  rw [integratedDecreasingRearrangement_apply, Ioc_eq_empty_of_le ht, Measure.restrict_empty,
+    lintegral_zero_measure]
+
+/-- At each cutoff, integration of the rearrangement preserves countable directed suprema. -/
+theorem integratedDecreasingRearrangement_iSup_of_ae_directed {ι : Type*} [Countable ι]
+    {F : ι → α → ℝ≥0∞} (hF : Directed (fun f g ↦ f ≤ᵐ[μ] g) F) (t : ℝ) :
+    μ.integratedDecreasingRearrangement (fun x ↦ ⨆ i, F i x) t =
+      ⨆ i, μ.integratedDecreasingRearrangement (F i) t := by
+  simp only [integratedDecreasingRearrangement_apply,
+    μ.decreasingRearrangement_iSup_of_ae_directed hF]
+  refine lintegral_iSup_directed_of_measurable
+    (fun i ↦ μ.measurable_decreasingRearrangement (F i)) ?_
+  intro i j
+  obtain ⟨k, hi, hj⟩ := hF i j
+  exact ⟨k, μ.decreasingRearrangement_mono_ae hi, μ.decreasingRearrangement_mono_ae hj⟩
 
 /-- Since `f*` is antitone, `t f* t ≤ ∫₀ᵗ f*` for every `t : ℝ`. -/
-theorem mul_decreasingRearrangement_le_setLIntegral_Ioc (f : α → ℝ≥0∞) (t : ℝ) :
+theorem mul_decreasingRearrangement_le_integratedDecreasingRearrangement (f : α → ℝ≥0∞) (t : ℝ) :
     ENNReal.ofReal t * μ.decreasingRearrangement f t ≤
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s := by
+      μ.integratedDecreasingRearrangement f t := by
+  rw [integratedDecreasingRearrangement_apply]
   calc ENNReal.ofReal t * μ.decreasingRearrangement f t
       = ∫⁻ _ in Ioc 0 t, μ.decreasingRearrangement f t := by
         rw [setLIntegral_const, Real.volume_Ioc, sub_zero, mul_comm]
@@ -685,26 +782,30 @@ theorem mul_decreasingRearrangement_le_setLIntegral_Ioc (f : α → ℝ≥0∞) 
           μ.antitone_decreasingRearrangement f hs.2
 
 /-- For `t > 0`, the integral `∫₀ᵗ f*` vanishes exactly when `f = 0` almost everywhere. -/
-theorem setLIntegral_Ioc_decreasingRearrangement_eq_zero_iff (ht : 0 < t) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s = 0 ↔ f =ᵐ[μ] 0 := by
+theorem integratedDecreasingRearrangement_eq_zero_iff (ht : 0 < t) :
+    μ.integratedDecreasingRearrangement f t = 0 ↔ f =ᵐ[μ] 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- `s f* s ≤ ∫₀ˢ f* ≤ ∫₀ᵗ f* = 0` makes `f*` vanish on `(0, t]`, so its limit at `0⁺`, the
     -- essential supremum of `f`, vanishes.
     have hzero : ∀ s ∈ Ioc 0 t, μ.decreasingRearrangement f s = 0 := fun s hs ↦ by
-      have := (μ.mul_decreasingRearrangement_le_setLIntegral_Ioc f s).trans
-        ((lintegral_mono_set (Ioc_subset_Ioc_right hs.2)).trans h.le)
+      have := (μ.mul_decreasingRearrangement_le_integratedDecreasingRearrangement f s).trans
+        (((μ.monotone_integratedDecreasingRearrangement f hs.2).trans h.le))
       simpa [hs.1.not_ge] using this
     rw [← ENNReal.essSup_eq_zero_iff]
     exact tendsto_nhds_unique (μ.tendsto_decreasingRearrangement_nhdsGT_zero f)
       (tendsto_const_nhds.congr' (eventuallyEq_of_mem (Ioc_mem_nhdsGT ht) fun s hs ↦
         (hzero s hs).symm))
-  · simp [μ.decreasingRearrangement_congr_ae h]
+  · rw [μ.integratedDecreasingRearrangement_congr_ae h]
+    exact μ.integratedDecreasingRearrangement_zero_left t
+
+/-! ### The `K`-functional of `(L¹, L∞)` -/
 
 /-- For every level `c`, `∫₀ᵗ f* ≤ ∫ (f - c) + t c`. -/
-theorem lintegral_decreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ)
+theorem integratedDecreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ)
     (c : ℝ≥0∞) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s ≤
+    μ.integratedDecreasingRearrangement f t ≤
       ∫⁻ y, (f y - c) ∂μ + ENNReal.ofReal t * c := by
+  rw [integratedDecreasingRearrangement_apply]
   calc ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s
       ≤ ∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c + c) :=
         lintegral_mono fun _ ↦ le_tsub_add
@@ -719,13 +820,13 @@ theorem lintegral_decreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f 
         rw [μ.lintegral_decreasingRearrangement (hf.sub_const c)]
 
 /-- The level `c = f* t` attains `∫₀ᵗ f* = ∫ (f - c) + t c`. -/
-theorem lintegral_decreasingRearrangement_eq_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s =
+theorem integratedDecreasingRearrangement_eq_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t =
       ∫⁻ y, (f y - μ.decreasingRearrangement f t) ∂μ +
         ENNReal.ofReal t * μ.decreasingRearrangement f t := by
   rcases le_or_gt t 0 with ht | ht
   · -- For `t ≤ 0` both sides vanish, since `f* t` is the essential supremum of `f`.
-    rw [Ioc_eq_empty_of_le ht, Measure.restrict_empty, lintegral_zero_measure,
+    rw [μ.integratedDecreasingRearrangement_of_nonpos f ht,
       ENNReal.ofReal_of_nonpos ht, zero_mul, add_zero, μ.decreasingRearrangement_of_nonpos f ht,
       lintegral_congr_ae ((ENNReal.ae_le_essSup f).mono fun y hy ↦ tsub_eq_zero_of_le hy),
       lintegral_zero]
@@ -741,34 +842,32 @@ theorem lintegral_decreasingRearrangement_eq_lintegral_sub (hf : AEMeasurable f 
       fun s (hs : s ∈ Ioc 0 t) ↦ tsub_add_cancel_of_le (hanti hs.2),
       lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc, sub_zero,
       mul_comm]
-  rw [hhead, ← μ.lintegral_decreasingRearrangement (hf.sub_const c), ← Ioc_union_Ioi_eq_Ioi ht.le,
+  rw [integratedDecreasingRearrangement_apply, hhead,
+    ← μ.lintegral_decreasingRearrangement (hf.sub_const c), ← Ioc_union_Ioi_eq_Ioi ht.le,
     lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl)]
   simp_rw [μ.decreasingRearrangement_sub_const f c, htail, add_zero]
 
 /-- `∫₀ᵗ f*` is the infimum over levels `c` of `∫ (f - c) + t c`. -/
-theorem lintegral_decreasingRearrangement_eq_iInf_lintegral_sub (hf : AEMeasurable f μ)
+theorem integratedDecreasingRearrangement_eq_iInf_lintegral_sub (hf : AEMeasurable f μ)
     (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s =
+    μ.integratedDecreasingRearrangement f t =
       ⨅ c : ℝ≥0∞, ∫⁻ y, (f y - c) ∂μ + ENNReal.ofReal t * c :=
-  le_antisymm (le_iInf (μ.lintegral_decreasingRearrangement_le_lintegral_sub hf t))
-    (iInf_le_of_le _ (μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf t).ge)
+  le_antisymm (le_iInf (μ.integratedDecreasingRearrangement_le_lintegral_sub hf t))
+    (iInf_le_of_le _ (μ.integratedDecreasingRearrangement_eq_lintegral_sub hf t).ge)
 
-/-- **Subadditivity of the integrated rearrangement**: `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`, the
-triangle inequality for the `K`-functional of `(L¹, L∞)`. -/
 private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f + g) s ≤
-      (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) +
-        ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s := by
+    μ.integratedDecreasingRearrangement (f + g) t ≤
+      μ.integratedDecreasingRearrangement f t + μ.integratedDecreasingRearrangement g t := by
   -- Test the infimum formula for `f + g` at the sum of the levels attaining it for `f` and `g`.
-  rw [μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf t,
-    μ.lintegral_decreasingRearrangement_eq_lintegral_sub hg t]
+  rw [μ.integratedDecreasingRearrangement_eq_lintegral_sub hf t,
+    μ.integratedDecreasingRearrangement_eq_lintegral_sub hg t]
   set a := μ.decreasingRearrangement f t
   set b := μ.decreasingRearrangement g t
-  calc ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f + g) s
+  calc μ.integratedDecreasingRearrangement (f + g) t
       ≤ ∫⁻ y, ((f + g) y - (a + b)) ∂μ + ENNReal.ofReal t * (a + b) :=
-        μ.lintegral_decreasingRearrangement_le_lintegral_sub (hf.add hg) t (a + b)
+        μ.integratedDecreasingRearrangement_le_lintegral_sub (hf.add hg) t (a + b)
     _ ≤ ∫⁻ y, ((f y - a) + (g y - b)) ∂μ + ENNReal.ofReal t * (a + b) := by
         gcongr ?_ + _
         exact lintegral_mono fun _ ↦ add_tsub_add_le_tsub_add_tsub
@@ -779,23 +878,23 @@ private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
 
 /-- The integrated decreasing rearrangement is subadditive for arbitrary functions.
 Adapted from `GM.thesis_lemma_3_17` in P. van den Bosch's formalization. -/
-theorem lintegral_decreasingRearrangement_add_le (f g : α → ℝ≥0∞) (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f + g) s ≤
-      (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) +
-        ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s := by
+theorem integratedDecreasingRearrangement_add_le (f g : α → ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement (f + g) t ≤
+      μ.integratedDecreasingRearrangement f t + μ.integratedDecreasingRearrangement g t := by
   obtain ⟨F, hF, hfF, hrf⟩ := μ.exists_measurable_ge_decreasingRearrangement_eq f
   obtain ⟨G, hG, hgG, hrg⟩ := μ.exists_measurable_ge_decreasingRearrangement_eq g
-  rw [← hrf, ← hrg]
-  exact (lintegral_mono fun s ↦ μ.decreasingRearrangement_mono (add_le_add hfF hgG) s).trans
+  rw [← μ.integratedDecreasingRearrangement_congr (fun s _ ↦ congrFun hrf s) t,
+    ← μ.integratedDecreasingRearrangement_congr (fun s _ ↦ congrFun hrg s) t]
+  exact (μ.integratedDecreasingRearrangement_mono_ae (ae_of_all _ (add_le_add hfF hgG)) t).trans
     (μ.lintegral_decreasingRearrangement_add_le_of_aemeasurable hF.aemeasurable hG.aemeasurable t)
 
 /-- For any splitting `f ≤ g + h`, `∫₀ᵗ f* ≤ ∫ g + t ess sup h`: this is the lower bound for the
 `K`-functional of `(L¹, L∞)`. -/
-theorem lintegral_decreasingRearrangement_le_lintegral_add_mul_essSup (hf : AEMeasurable f μ)
+theorem integratedDecreasingRearrangement_le_lintegral_add_mul_essSup (hf : AEMeasurable f μ)
     (t : ℝ) {h : α → ℝ≥0∞} (hfg : f ≤ᵐ[μ] g + h) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s ≤
+    μ.integratedDecreasingRearrangement f t ≤
       ∫⁻ y, g y ∂μ + ENNReal.ofReal t * essSup h μ := by
-  refine (μ.lintegral_decreasingRearrangement_le_lintegral_sub hf t (essSup h μ)).trans ?_
+  refine (μ.integratedDecreasingRearrangement_le_lintegral_sub hf t (essSup h μ)).trans ?_
   gcongr ?_ + _
   refine lintegral_mono_ae ((hfg.and (ENNReal.ae_le_essSup h)).mono fun y hy ↦ ?_)
   exact tsub_le_iff_right.2 (hy.1.trans (add_le_add le_rfl hy.2))
@@ -807,9 +906,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **The `K`-functional of `(L¹, L∞)`.** For an a.e. strongly measurable `f`,
 `∫₀ᵗ ‖f‖* = inf {‖f₀‖₁ + t ‖f₁‖_∞ | f₀ + f₁ = f}`, the infimum being attained by the radial
 retraction of `f` at the level `‖f‖* t`. -/
-theorem lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm {f : α → E}
+theorem integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm {f : α → E}
     (hf : AEStronglyMeasurable f μ) (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s =
+    μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t =
       ⨅ (f₀ : α → E) (f₁ : α → E) (_ : f₀ + f₁ = f),
         eLpNorm f₀ 1 μ + ENNReal.ofReal t * eLpNorm f₁ ∞ μ := by
   refine le_antisymm (le_iInf fun f₀ ↦ le_iInf fun f₁ ↦ le_iInf fun hsum ↦ ?_) ?_
@@ -818,7 +917,7 @@ theorem lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm {f : α → E}
     · have h₁ : AEStronglyMeasurable f₁ μ := by simpa using hf.sub h₀
       rw [eLpNorm_one_eq_lintegral_eNorm h₀, eLpNorm_exponent_top h₁,
         eLpNormEssSup_eq_essSup_eNorm]
-      exact μ.lintegral_decreasingRearrangement_le_lintegral_add_mul_essSup hf.eNorm t
+      exact μ.integratedDecreasingRearrangement_le_lintegral_add_mul_essSup hf.eNorm t
         (ae_of_all _ fun y ↦ eNorm_add_le (f₀ y) (f₁ y))
     · simp [eLpNorm_of_not_aestronglyMeasurable h₀]
   · set c := μ.decreasingRearrangement (‖f ·‖ₑ) t
@@ -845,7 +944,7 @@ theorem lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm {f : α → E}
         exact ⟨rfl, min_le_right _ _⟩
       rw [eLpNorm_one_eq_lintegral_eNorm (hf.sub hf₁), eLpNorm_exponent_top hf₁,
         eLpNormEssSup_eq_essSup_eNorm,
-        μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf.eNorm t]
+        μ.integratedDecreasingRearrangement_eq_lintegral_sub hf.eNorm t]
       gcongr ?_ + _ * ?_
       · exact (lintegral_congr fun y ↦ (htrunc y).1).le
       · exact essSup_le_of_ae_le c (ae_of_all _ fun y ↦ (htrunc y).2)
