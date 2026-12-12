@@ -21,9 +21,10 @@ junk value `softCoupling (-1) = 0` makes it the zero matrix. It is not a transfe
 sense of the map `(ψ (n + 1), ψ n) ↦ (ψ (n + 2), ψ (n + 1))` of a one-dimensional recursion,
 which is invertible; for `v ≠ 0` and at least two indices this matrix is singular.
 
-Both are framework definitions with no external source. Positive semidefiniteness is the statement
-that a single rank-one summand `c • vecMulVec v v` with `c ≥ 0` is a nonnegative quadratic form, the
-shape of each term of the edge decomposition `L = ∑ (e_i - e_j)(e_i - e_j)ᵀ` of GraphSpectra 1.1.
+Both definitions are fixed by the roadmap `TightBindingAlphaModel` (TauCetiRoadmap#4632, Conventions
+"Soft-coupling and dark-ring transfer"; Layer 3.1 and 3.2), which owns them as new framework
+definitions. Positive semidefiniteness is the statement that a rank-one summand `c • vecMulVec v v`
+with `c ≥ 0` is a nonnegative quadratic form.
 
 ## Main results
 
@@ -32,9 +33,9 @@ shape of each term of the edge decomposition `L = ∑ (e_i - e_j)(e_i - e_j)ᵀ`
 * `TauCeti.goldenRatio.posSemidef_darkRingTransfer`: `darkRingTransfer κ v` is positive semidefinite
   for `0 ≤ κ`.
 
-The namespace is `goldenRatio` because the scale of the discrete lattice is
-`SimpleGraph.largestEigenvalue_pathGraph_four`: `(pathGraph 4).largestEigenvalue` is
-`Real.goldenRatio`, already on main (Bors #54850).
+The namespace `goldenRatio` follows the roadmap's naming. Nothing here depends on the golden ratio;
+the only related fact on main is `SimpleGraph.largestEigenvalue_pathGraph_four`:
+`(pathGraph 4).largestEigenvalue = Real.goldenRatio` (Bors #54850, GraphSpectra §3.4).
 -/
 
 public section
