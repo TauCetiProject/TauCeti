@@ -31,6 +31,9 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`, the odd companion of Mathlib's
 `Real.cosh_le_exp_half_sq`, with the bound it gives on `(1 - exp (-l)) / l`.
 
+The file also places `cosh⁻² s` in the complex unit disc for real `s ≠ 0` and gives its
+derivative. These facts support changes of variable in hypergeometric differential equations.
+
 ## Main declarations
 
 * `Real.tanh_add` — `tanh (a + b) = (tanh a + tanh b) / (1 + tanh a * tanh b)`: the hyperbolic
@@ -72,6 +75,9 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
   smooth version of `|x|`.
 * `Real.tendsto_cosh_sub_div_cosh_add_atTop` — `cosh (x - a) / cosh (x + a) → exp (-(2 * a))` as
   `x → ∞`.
+* `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
+  `cosh⁻² s` lies in the complex unit disc for real `s ≠ 0`, and its derivative is
+  `-2 cosh⁻² s tanh s`.
 * `Complex.one_add_exp_two_mul`, `Complex.cosh_sub_div_eq_one_sub_tanh_mul_tanh_div_two`,
   `Complex.sinh_add_pi_mul_I_div_two`, `Complex.cosh_add_pi_mul_I_div_two`,
   `Complex.cosh_add_pi_mul_I_div_two_ne_zero`, `Complex.tanh_add_pi_mul_I_div_two`,
@@ -515,6 +521,27 @@ end Real
 namespace Complex
 
 open scoped Real Topology
+
+/-- For a nonzero real `s`, the complex number `cosh⁻² s` lies in the open unit disc. -/
+theorem norm_inv_ofReal_cosh_sq_lt_one {s : ℝ} (hs : s ≠ 0) :
+    ‖((Real.cosh s : ℂ) ^ 2)⁻¹‖ < 1 := by
+  rw [← ofReal_pow, ← ofReal_inv, norm_real, Real.norm_eq_abs,
+    abs_of_pos (inv_pos.mpr (pow_pos (Real.cosh_pos s) 2))]
+  refine inv_lt_one_of_one_lt₀ ?_
+  rw [Real.cosh_sq]
+  linarith [sq_pos_of_ne_zero (Real.sinh_ne_zero.mpr hs)]
+
+/-- The derivative of `s ↦ cosh⁻² s`, viewed as a complex-valued function on the real axis. -/
+theorem hasDerivAt_inv_ofReal_cosh_sq (s : ℝ) :
+    HasDerivAt (fun s : ℝ => ((Real.cosh s : ℂ) ^ 2)⁻¹)
+      (-2 * ((Real.cosh s : ℂ) ^ 2)⁻¹ * Real.tanh s) s := by
+  have h := ((Real.hasDerivAt_inv_cosh s).pow 2).ofReal_comp
+  refine (h.congr_deriv ?_).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y => ?_)
+  · push_cast
+    ring
+  · simp only [Pi.pow_apply]
+    push_cast
+    rw [inv_pow]
 
 /-- `1 + exp (2 * z) = 2 * cosh z * exp z`. -/
 theorem one_add_exp_two_mul (z : ℂ) : 1 + exp (2 * z) = 2 * cosh z * exp z := by
