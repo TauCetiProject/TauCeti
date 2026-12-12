@@ -74,9 +74,8 @@ theorem convergent_iff_comp_le {h i j k : ℕ} :
 /-- The parameters `(0, 1, 2, 0)` of the schema 4, `□φ → □□φ`, give transitivity. -/
 @[simp] theorem convergent_iff_trans :
     Convergent 0 1 2 0 R ↔ ∀ x y z, R x y → R y z → R x z := by
-  simp only [convergent_iff_comp_le, relPow_zero, relPow_succ, comp_eq, Pi.le_def, Comp, flip,
-    exists_eq_left, exists_eq_right', le_Prop_eq, forall_exists_index, and_imp]
-  exact ⟨fun hR x y z => hR x z y, fun hR x z y => hR x y z⟩
+  simp [convergent_iff_comp_le, Pi.le_def, Comp, flip, relPow_succ]
+  grind
 
 /-- The parameters `(0, 0, 1, 1)` of the schema B, `φ → □◇φ`, give symmetry. -/
 @[simp] theorem convergent_iff_symm : Convergent 0 0 1 1 R ↔ ∀ x y, R x y → R y x := by
@@ -85,9 +84,8 @@ theorem convergent_iff_comp_le {h i j k : ℕ} :
 /-- The parameters `(1, 0, 1, 1)` of the schema 5, `◇φ → □◇φ`, give the euclidean property. -/
 @[simp] theorem convergent_iff_euclidean :
     Convergent 1 0 1 1 R ↔ ∀ x y z, R x y → R x z → R y z := by
-  simp only [convergent_iff_comp_le, relPow_one, relPow_zero, eq_comp, Pi.le_def, Comp, flip,
-    le_Prop_eq, forall_exists_index, and_imp]
-  exact ⟨fun hR x y z hy hz => hR z y x hz hy, fun hR y z x hy hz => hR x z y hz hy⟩
+  simp [convergent_iff_comp_le, Pi.le_def, Comp, flip]
+  grind
 
 /-- The parameters `(0, 1, 0, 1)` of the schema D, `□φ → ◇φ`, say that every world has a
 successor. -/
