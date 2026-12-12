@@ -177,12 +177,12 @@ variable (n p) in
 the diagonal matrix of the same powers of `p` over `ℚ_p`. -/
 theorem map_natDiagGL_primePowDiag (e : Fin n → ℕ) :
     GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) (natDiagGL n (primePowDiag n p e)) =
-      diagGL fun i ↦ padicPrimeUnit p ^ e i := by
+      GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ e i := by
   have hpos (i : Fin n) : 0 < primePowDiag n p e i := by
     rw [primePowDiag_apply]
     exact pow_pos (Fact.out : p.Prime).pos _
   ext i j
-  rw [GeneralLinearGroup.map_apply, natDiagGL_coe n _ hpos, diagGL_coe]
+  rw [GeneralLinearGroup.map_apply, natDiagGL_coe n _ hpos, GeneralLinearGroup.coe_diagonal_apply]
   by_cases hij : i = j
   · subst hij
     simp [primePowDiag_apply, coe_padicPrimeUnit]
@@ -208,7 +208,7 @@ theorem exists_mem_map_SLnZ_inv_mul_mem_conjAct (g : GL (Fin n) ℚ_[p]) {u : GL
   rw [glPadicInt_eq_integralGL] at hu
   obtain ⟨U, rfl⟩ := MonoidHom.mem_range.mp hu
   obtain ⟨t, ht⟩ := exists_det_mul_diagGL_eq_one U
-  have hdet : GeneralLinearGroup.det (U * (k * diagGL t * k⁻¹)) = 1 := by
+  have hdet : GeneralLinearGroup.det (U * (k * GeneralLinearGroup.diagonal t * k⁻¹)) = 1 := by
     simpa only [map_mul, map_inv, mul_inv_cancel_comm] using ht
   obtain ⟨σ, hσ⟩ := PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow hdet N
   refine ⟨SpecialLinearGroup.mapGL ℚ_[p] σ, ⟨SpecialLinearGroup.mapGL ℚ σ, coe_mem_SLnZ n σ,
@@ -226,7 +226,8 @@ private theorem exists_mul_mem_map_pPrimaryInt (δ : padicIntEntries (Fin n) p) 
   obtain ⟨e, -, hδ'⟩ := exists_monotone_mem_doubleCoset_diagGL_pow hδ
   obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := mem_doubleCoset.mp hδ'
   obtain ⟨_, ⟨σ, hσ, rfl⟩, hx⟩ :=
-    exists_mem_map_SLnZ_inv_mul_mem_conjAct (diagGL fun i ↦ padicPrimeUnit p ^ e i)⁻¹
+    exists_mem_map_SLnZ_inv_mul_mem_conjAct (GeneralLinearGroup.diagonal fun i ↦
+        padicPrimeUnit p ^ e i)⁻¹
       (inv_mem hk₂)
   rw [mem_conjAct_smul_iff, inv_inv] at hx
   refine ⟨_, mul_mem hx (inv_mem hk₁), natDiagGL n (primePowDiag n p e) * σ⁻¹,
@@ -340,7 +341,7 @@ theorem pLocalSubringPadicEquiv_diagElem (e : Fin n → ℕ) :
     pLocalSubringPadicEquiv n p ⟨diagElem (primePowDiag n p e),
         diagElem_primePowDiag_mem_pLocalSubring n p e⟩ =
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨diagGL fun i ↦ padicPrimeUnit p ^ e i,
+        ⟨GeneralLinearGroup.diagonal fun i ↦ padicPrimeUnit p ^ e i,
           diagGL_padicPrimeUnit_pow_mem_padicIntEntries n p e⟩) 1 := by
   have h : (⟨diagElem (primePowDiag n p e),
       diagElem_primePowDiag_mem_pLocalSubring n p e⟩ : pLocalSubring n p) =

@@ -74,7 +74,8 @@ theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.ca
   have h := A.ne_of_cartan_eq_neg_one hij
   have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
   have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ q.isLt)
-  rw [Q_of_cartan_ne_zero P (Ne.symm h) (fun h0 => by simp [(A.zero_comm i j).mpr h0] at hij)]
+  rw [Q_of_cartan_ne_zero P (Ne.symm h)
+    (fun h0 => by simp [(A.isGeneralizedCartan.zero_comm i j).mpr h0] at hij)]
   simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
 
 end Parameters
@@ -231,6 +232,14 @@ theorem eq_of_forall_mul_e_eq {a b : QuiverHeckeAlgebra P n} (h : ∀ i, a * e i
   rw [← mul_one a, ← mul_one b, ← sum_e, Finset.mul_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => h i
 
+/-- Sequence projections determine a polynomial over the quiver Hecke algebra. -/
+theorem eq_of_forall_mul_C_e_eq {p q : Polynomial (QuiverHeckeAlgebra P n)}
+    (h : ∀ i, p * Polynomial.C (e i) = q * Polynomial.C (e i)) : p = q := by
+  ext m
+  apply eq_of_forall_mul_e_eq
+  intro i
+  simpa only [Polynomial.coeff_mul_C] using congrArg (fun p => p.coeff m) (h i)
+
 /-- Dots commute with sequence idempotents. -/
 theorem commute_y_e (r : Fin n) (i : Fin n → I) :
     Commute (y (P := P) r) (e i) := by
@@ -271,11 +280,44 @@ theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
       e (P := P) (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi (P := P) r := by
   simpa using mkAlgHom_rel (Rel.crossing_idempotent (P := P) r i)
 
+/-- Multiplication by a dot preserves the left support of an element fixed by a sequence
+idempotent. -/
+theorem e_mul_y_mul_of_e_mul_eq {j : Fin n → I} {b : QuiverHeckeAlgebra P n} (hb : e j * b = b)
+    (r : Fin n) : e j * (y r * b) = y r * b := by
+  rw [← mul_assoc, ← (commute_y_e r j).eq, mul_assoc, hb]
+
+/-- Multiplication by a crossing swaps the left support of an element fixed by a sequence
+idempotent. -/
+theorem e_mul_psi_mul_of_e_mul_eq {j : Fin n → I} {b : QuiverHeckeAlgebra P n} (hb : e j * b = b)
+    (r : Fin (n - 1)) :
+    e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * (psi r * b) = psi r * b := by
+  have h₂ : psi r * b = e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * psi r * b := by
+    conv_lhs => rw [← hb]
+    rw [← mul_assoc, psi_mul_e]
+  rw [h₂, ← mul_assoc, ← mul_assoc, (isIdempotentElem_e P n _).eq]
+
+/-- A coloured dot has left support equal to its sequence idempotent. -/
+theorem e_mul_y_mul_e (r : Fin n) (j : Fin n → I) :
+    e (P := P) j * (y r * e j) = y r * e j :=
+  e_mul_y_mul_of_e_mul_eq (isIdempotentElem_e P n j).eq r
+
+/-- A coloured crossing has left support given by the swapped sequence idempotent. -/
+theorem e_mul_psi_mul_e (r : Fin (n - 1)) (j : Fin n → I) :
+    e (P := P) (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) * (psi r * e j) =
+      psi r * e j :=
+  e_mul_psi_mul_of_e_mul_eq (isIdempotentElem_e P n j).eq r
+
 /-- Dot generators commute. -/
 theorem commute_y (r s : Fin n) :
     Commute (y (P := P) r) (y s) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dots (P := P) r s)
+
+/-- Evaluation at the commuting dots has the ordered dot evaluation as its normal form. -/
+@[simp]
+theorem aevalOfCommute_y (p : MvPolynomial (Fin n) k) :
+    aevalOfCommute (y (P := P)) commute_y p = orderedProdEval y p :=
+  (orderedProdEval_eq_aevalOfCommute y commute_y p).symm
 
 /-- Evaluation of polynomials at the dots is multiplicative, since the dots commute. -/
 theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :

@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Levy
-public import TauCeti.Probability.Independence.SignSymmetry
+public import TauCeti.Probability.Independence.Sign
 
 /-!
 # Lévy's maximal inequalities
 
 For a finite family of independent symmetric observations in a real seminormed Borel space
-with measurable addition, the probability of some partial-sum norm or some increment norm
-strictly exceeding a threshold is at most twice the same strict tail of the full-sum norm.
+with measurable addition, each of two probabilities is at most twice the strict tail probability
+of the full-sum norm: that some partial-sum norm exceeds the threshold, and that some increment
+norm exceeds it.
 The observations need only be almost everywhere measurable.
 
 The partial-sum bound uses `TauCeti.ncard_exists_lt_norm_sum_Iic_le`. The increment bound uses
@@ -63,8 +64,8 @@ theorem measureReal_exists_lt_norm_le_two_mul_measureReal_lt_norm_sum
   · exact measurableSet_lt measurable_const (by fun_prop)
   · exact fun x ↦ TauCeti.ncard_exists_lt_norm_smul_le x t
 
-/-- The probability that some partial-sum norm or some increment norm strictly exceeds `t`
-is at most twice the probability that the full-sum norm strictly exceeds `t`. -/
+/-- Both the probability that some partial-sum norm exceeds `t` and the probability that some
+increment norm exceeds `t` are at most twice the probability that the full-sum norm exceeds `t`. -/
 theorem levy {n : ℕ} {Y : Fin n → Ω → E} (hY : ∀ i, AEMeasurable (Y i) P)
     (hind : iIndepFun Y P) (hs : ∀ i, P.map (fun ω ↦ -Y i ω) = P.map (Y i)) (t : ℝ) :
     (P.real {ω | ∃ k : Fin n, t < ‖∑ j ∈ Iic k, Y j ω‖} ≤
