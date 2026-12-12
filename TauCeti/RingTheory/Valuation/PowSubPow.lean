@@ -29,7 +29,8 @@ preserve the distance of a principal unit from one (natural powers over any ring
 over any division ring). Conversely, the distance of `x ^ n` from one bounds that of `x` once `x`
 is close enough to one. The formulas also compute differences of integer powers in a field after
 translation by an element of smaller valuation. These give the displacement orders of explicit
-uniformizers in wildly ramified Artin--Schreier extensions.
+uniformizers in wildly ramified Artin--Schreier extensions. Finally, for `1 < q` the value of
+`x ^ q - x` is `v x` when `v x < 1` and `v x ^ q` when `1 < v x`.
 -/
 
 public section
@@ -159,6 +160,24 @@ difference of integer powers, when the exponent has valuation one. -/
   rw [heq, v.map_mul, map_zpow₀, v.map_one_add_zpow_sub_one hx n hn, v.map_div,
     zpow_sub₀ hyv, zpow_one]
   simp [div_eq_mul_inv, mul_comm, mul_left_comm]
+
+/-- If `1 < q` and `v t < 1`, then `t ^ q - t` has the value of `t`. -/
+theorem map_pow_sub_self_of_lt_one (v : Valuation F Γ₀) {q : ℕ} (hq : 1 < q) {t : F}
+    (ht : v t < 1) : v (t ^ q - t) = v t := by
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp [zero_pow (by omega : q ≠ 0)]
+  have hlt : v (t ^ q) < v t := by
+    rw [map_pow]
+    exact pow_lt_self_of_lt_one₀ (v.pos_iff.2 ht0) ht hq
+  exact v.map_sub_eq_of_lt_right hlt
+
+/-- If `1 < q` and `1 < v x`, then `x ^ q - x` has the value `v x ^ q`. -/
+theorem map_pow_sub_self_of_one_lt (v : Valuation F Γ₀) {x : F} {q : ℕ} (hq : 1 < q)
+    (hx : 1 < v x) : v (x ^ q - x) = v x ^ q := by
+  have hlt : v x < v (x ^ q) := by
+    rw [map_pow]
+    exact lt_self_pow₀ hx hq
+  rw [v.map_sub_eq_of_lt_left hlt, map_pow]
 
 end Field
 
