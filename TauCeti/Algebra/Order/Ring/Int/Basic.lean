@@ -20,7 +20,7 @@ average of its absolute value by `1` exactly when `k = 0`.
 ## Main statements
 
 * `Int.abs_add_one_add_abs_sub_one`: `|k + 1| + |k - 1| = 2|k| + 2[k = 0]`.
-* `Int.mul_abs_le_abs_add_mul_two`: if `|k| ≤ N`, then `N |l| ≤ |k + l (2N)|`.
+* `Int.mul_abs_le_abs_add_mul_two_mul`: if `|k| ≤ N`, then `N |l| ≤ |k + l (2N)|`.
 -/
 
 public section
@@ -40,7 +40,7 @@ theorem abs_add_one_add_abs_sub_one (k : ℤ) :
 
 /-- If `|k| ≤ N`, the distance from zero of the residue-class element `k + l * (2N)`
 is at least `N * |l|`. -/
-theorem mul_abs_le_abs_add_mul_two {N k : ℤ} (hk : |k| ≤ N) (l : ℤ) :
+theorem mul_abs_le_abs_add_mul_two_mul {N k : ℤ} (hk : |k| ≤ N) (l : ℤ) :
     N * |l| ≤ |k + l * (2 * N)| := by
   have hN := (abs_nonneg k).trans hk
   by_cases hl : l = 0
