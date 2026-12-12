@@ -34,7 +34,7 @@ namespace TauCeti.HopfAlgebra
 
 universe u v
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
 
 /-- An isomorphism of affine groups identifies their identity components: a Hopf algebra
 isomorphism carries the defining Hopf ideal of the identity component onto that of the target. -/

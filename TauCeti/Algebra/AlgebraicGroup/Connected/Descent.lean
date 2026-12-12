@@ -8,49 +8,51 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Contraction
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.FiniteStability
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Descent
 import TauCeti.Algebra.Coalgebra.GroupLike.ScalarAut
-import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 
 /-!
-# The geometric identity component under automorphisms and connected groups
+# The identity component under field extension, automorphisms and connected groups
 
-For an affine group `G` of finite type over a ring `k` and an algebraically closed extension
-`L / k`, the identity component of `G_L` is cut out by the Hopf ideal
-`TauCeti.HopfAlgebra.identityComponentHopfIdeal`. This file proves two facts about it that are
-the inputs of its Galois descent to `k`:
+For an affine group `G` of finite type over a field `k`, the identity component is cut out by the
+Hopf ideal `TauCeti.HopfAlgebra.identityComponentHopfIdeal`. This file proves that the formation
+of the identity component commutes with every extension `K / k` of the base field, with no
+smoothness or perfectness hypothesis: the counit is a rational point of the connected spectrum of
+`G°`, so `G°` is geometrically connected
+(`TauCeti.geometricallyConnectedCommHopfAlgProperty.of_connectedSpace`), and `(G°)_K` is then the
+connected component of the identity of `G_K`.
 
-* the action of `Aut(L / k)` on the scalar factor of `L ⊗[k] O(G)` preserves this ideal;
-* a homomorphism `M → G_K` from a geometrically connected affine group over another extension
-  `K / k` kills every function on `G` whose extension to `L` lies in this ideal.
+It also proves two facts about the identity component of a base change:
 
-Over a perfect field `k`, Galois descent along `AlgebraicClosure k / k` then defines the identity
-component over `k`. As an application, the smallest closed `k`-subgroup of `G` through whose base
-change to `K` a family of homomorphisms from geometrically connected groups factors is
-geometrically connected, provided this subgroup is of finite type.
+* over a base ring `k` and a field `L` over `k`, the action of `Aut(L / k)` on the scalar factor
+  of `L ⊗[k] O(G)` preserves the ideal of the identity component of `G_L`;
+* a homomorphism `M → G_K` from a geometrically connected affine group over an extension `K / k`
+  kills every function on `G` vanishing on the identity component.
+
+As an application, the smallest closed `k`-subgroup of `G` through whose base change to `K` a
+family of homomorphisms from geometrically connected groups factors is geometrically connected,
+provided this subgroup is of finite type.
 
 ## Main declarations
 
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_identityComponentHopfIdeal`: the identity component
+  commutes with extension of the base field.
 * `TauCeti.CommHopfAlgCat.map_mem_identityComponentHopfIdeal_baseChange_iff`: the identity
   component of a base-changed affine group is stable under `Aut(L / k)` acting on the scalar
   factor.
 * `TauCeti.CommHopfAlgCat.apply_one_tmul_eq_zero_of_mem_identityComponentHopfIdeal`: a
-  homomorphism from a geometrically connected group kills the functions over `k` whose scalar
-  extensions belong to the ideal cutting out the geometric identity component.
-* `TauCeti.CommHopfAlgCat.existsUnique_baseChangeHopfIdeal_eq_identityComponentHopfIdeal`: over a
-  perfect field, the identity component of the geometric fibre descends to a unique Hopf ideal.
+  homomorphism from a geometrically connected group over an extension field kills the functions
+  vanishing on the identity component.
 * `geometricallyConnectedCommHopfAlgProperty_quotient_contractHopfIdeal_commonKernelHopfIdeal`:
-  the smallest closed subgroup over a perfect field through whose base change a family of
-  homomorphisms from geometrically connected groups factors is geometrically connected, when it is
-  of finite type.
+  the smallest closed subgroup through whose base change a family of homomorphisms from
+  geometrically connected groups factors is geometrically connected, when it is of finite type.
 
 ## References
 
-* J. S. Milne, *Algebraic Groups* (2017), Proposition 2.37 (the identity component) and
-  Appendix A (Galois descent).
+* J. S. Milne, *Algebraic Groups* (2017), Proposition 1.34 (the identity component and its
+  compatibility with field extension) and Proposition 2.37.
 -/
 
 public section
@@ -64,11 +66,11 @@ universe u u' v w
 
 section GaloisStable
 
-variable {k : Type u} {L : Type w} [CommRing k] [Field L] [IsAlgClosed L] [Algebra k L]
+variable {k : Type u} {L : Type w} [CommRing k] [Field L] [Algebra k L]
 variable {A : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k A]
 
-/-- **The geometric identity component is Galois stable.** Let `A` be the coordinate Hopf algebra
-of an affine group of finite type over `k`, and `L / k` an algebraically closed extension. An
+/-- **The identity component of a base change is Galois stable.** Let `A` be the coordinate Hopf
+algebra of an affine group of finite type over `k`, and `L` a field over `k`. An
 automorphism `σ` of `L / k`, acting on the scalar factor of `L ⊗[k] A`, preserves the Hopf ideal
 cutting out the identity component of the base change, and so does its inverse. -/
 theorem map_mem_identityComponentHopfIdeal_baseChange_iff (σ : L ≃ₐ[k] L) {x : L ⊗[k] A} :
@@ -92,72 +94,89 @@ theorem map_mem_identityComponentHopfIdeal_baseChange_iff (σ : L ≃ₐ[k] L) {
 
 end GaloisStable
 
+section FieldExtension
+
+variable {k : Type u} {K : Type u'} [Field k] [Field K] [Algebra k K]
+variable {A : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k A]
+
+/-- **The identity component commutes with extension of the base field.** Let `A` be the
+coordinate Hopf algebra of an affine group `G` of finite type over a field `k`, and `K / k` a
+field extension. The base change to `K` of the Hopf ideal of the identity component of `G` is the
+Hopf ideal of the identity component of `G_K`: that is, `(G°)_K = (G_K)°`. No smoothness or
+perfectness hypothesis is needed, and `K / k` may be inseparable. -/
+theorem baseChangeHopfIdeal_identityComponentHopfIdeal :
+    baseChangeHopfIdeal (K := K) (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := A)) =
+      HopfAlgebra.identityComponentHopfIdeal (k := K) (H := baseChange (K := K) A) := by
+  let _ : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  let _ : IsNoetherianRing (baseChange (K := K) A) := Algebra.FiniteType.isNoetherianRing K _
+  let I : HopfIdeal k A := HopfAlgebra.identityComponentHopfIdeal
+  refine le_antisymm (HopfIdeal.toIdeal_le_toIdeal.mp ?_) fun x hx ↦ ?_
+  · -- `A` maps to the connected quotient of `K ⊗[k] A` by the component ideal, compatibly with
+    -- the counits, so this map kills the component ideal of `A`.
+    rw [baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap,
+      HopfAlgebra.identityComponentHopfIdeal_toIdeal,
+      HopfAlgebra.identityComponentHopfIdeal_toIdeal]
+    let C := PrimeSpectrum.connectedComponentIdeal
+      (Bialgebra.augmentationPoint K (baseChange (K := K) A))
+    let g := AlgHom.kernelPointConnectedComponentAlgHom
+      (Bialgebra.counitAlgHom K (baseChange (K := K) A))
+    let φ : A →+* (K ⊗[k] A) ⧸ C := (Ideal.Quotient.mk C).comp
+      (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A).toRingHom
+    have : ConnectedSpace (PrimeSpectrum ((K ⊗[k] A) ⧸ C)) :=
+      PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal _
+    have hz : PrimeSpectrum.comap φ (AlgHom.kernelPoint g) = Bialgebra.augmentationPoint k A :=
+      AlgHom.comap_kernelPoint_of_apply_eq _ g φ (algebraMap k K) (algebraMap k K).injective
+        fun y ↦ (AlgHom.kernelPointConnectedComponentAlgHom_mk _ _).trans (by
+          simp [Bialgebra.counitAlgHom_apply, Algebra.algebraMap_eq_smul_one])
+    intro y hy
+    have h := PrimeSpectrum.connectedComponentIdeal_comap_le_ker φ (AlgHom.kernelPoint g)
+    rw [hz] at h
+    rw [Ideal.mem_comap]
+    exact Ideal.Quotient.eq_zero_iff_mem.mp (RingHom.mem_ker.mp (h hy))
+  · -- The identity component has connected spectrum and the counit as a rational point, so it is
+    -- geometrically connected: the quotient morphism onto its base change kills the ideal of the
+    -- identity component of the base change.
+    have : ConnectedSpace (PrimeSpectrum (quotient A I)) := by
+      -- Expose the quotient carrier of the bundled Hopf algebra.
+      change ConnectedSpace (PrimeSpectrum
+        (A ⧸ (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := A)).toIdeal))
+      rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal]
+      exact PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal _
+    have : ConnectedSpace (PrimeSpectrum (baseChange (K := K) (quotient A I))) :=
+      ((geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k (quotient A I)).baseChange
+        k K _).connectedSpace
+    exact (mem_baseChangeHopfIdeal_iff I x).mpr (RingHom.mem_ker.mp
+      (identityComponentHopfIdeal_toIdeal_le_ker_of_connected
+        (baseChangeMap (K := K) (mkQuotient A I)) (HopfIdeal.mem_toIdeal.mpr hx)))
+
 /-- **A connected group maps into the identity component.** Let `A` be the coordinate Hopf algebra
-of an affine group `G` of finite type over a field `k`, `L / k` an algebraically closed extension
-and `K / k` any extension. Let `g : M → G_K` be a homomorphism from a geometrically connected
-affine group `M` over `K` with coordinate Hopf algebra `T`. A function `x` on `G` whose base change
-to `L` lies in the ideal of the identity component of `G_L` is killed by `g`. -/
+of an affine group `G` of finite type over a field `k`, and `K / k` a field extension. Let
+`g : M → G_K` be a homomorphism from a geometrically connected affine group `M` over `K` with
+coordinate Hopf algebra `T`. A function `x` on `G` vanishing on the identity component of `G` is
+killed by `g`. -/
 theorem apply_one_tmul_eq_zero_of_mem_identityComponentHopfIdeal
-    {k : Type u} {K : Type u'} {L : Type w} [Field k] [Field K] [Algebra k K] [Field L]
-    [IsAlgClosed L] [Algebra k L] {A : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k A]
     {T : _root_.CommHopfAlgCat.{max u' v} K} (hT : geometricallyConnectedCommHopfAlgProperty K T)
     (g : baseChange (K := K) A ⟶ T) {x : A}
-    (hx : (1 : L) ⊗ₜ[k] x ∈
-      HopfAlgebra.identityComponentHopfIdeal (k := L) (H := baseChange (K := L) A)) :
+    (hx : x ∈ HopfAlgebra.identityComponentHopfIdeal (k := k) (H := A)) :
     g.hom ((1 : K) ⊗ₜ[k] x) = 0 := by
-  let _ : IsNoetherianRing (baseChange (K := L) A) := Algebra.FiniteType.isNoetherianRing L _
-  let d := Algebra.TensorProduct.commonOverfield k K L
-  let _ : Algebra L d.Ω := d.right.toRingHom.toAlgebra
-  have : IsScalarTower k L d.Ω := IsScalarTower.of_algHom d.right
-  -- The base change to `d.Ω` of `g`, read through the tower comparisons `L → d.Ω` and `K → d.Ω`.
-  let e : d.Ω ⊗[L] (L ⊗[k] A) →ₐc[d.Ω] d.Ω ⊗[K] T :=
-    (Bialgebra.TensorProduct.map (BialgHom.id d.Ω d.Ω) g.hom).comp
-      ((Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k L A d.Ω).trans
-        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K A d.Ω).symm).toBialgHom
-  let φ : L ⊗[k] A →+* d.Ω ⊗[K] T :=
-    (e : d.Ω ⊗[L] (L ⊗[k] A) →ₐ[d.Ω] d.Ω ⊗[K] T).toRingHom.comp
-      Algebra.TensorProduct.includeRight.toRingHom
-  have hψφ (y : baseChange (K := L) A) :
-      Bialgebra.counitAlgHom d.Ω (d.Ω ⊗[K] T) (φ y) =
-        d.right (Bialgebra.counitAlgHom L (baseChange (K := L) A) y) := by
-    simp [φ, Bialgebra.counitAlgHom_apply, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-  have hconn : ConnectedSpace (PrimeSpectrum (d.Ω ⊗[K] T)) :=
-    (hT.baseChange K d.Ω T).connectedSpace
-  -- `φ` pulls the augmentation point back to the augmentation point, since it commutes with the
-  -- counits up to the injection `d.right`.
-  have hz : PrimeSpectrum.comap φ (Bialgebra.augmentationPoint d.Ω (d.Ω ⊗[K] T)) =
-      Bialgebra.augmentationPoint L (baseChange (K := L) A) :=
-    AlgHom.comap_kernelPoint_of_apply_eq _ _ φ (d.right : L →+* d.Ω) d.right.injective hψφ
-  rw [HopfAlgebra.mem_identityComponentHopfIdeal, ← hz] at hx
-  have h₁ : φ (1 ⊗ₜ x) = (1 : d.Ω) ⊗ₜ[K] g.hom (1 ⊗ₜ x) := by
-    simp [φ, e]
-  have h₂ : φ (1 ⊗ₜ x) = 0 := PrimeSpectrum.connectedComponentIdeal_comap_le_ker φ _ hx
-  exact (Module.FaithfullyFlat.one_tmul_eq_zero_iff K T _).mp (h₁.symm.trans h₂)
+  have : ConnectedSpace (PrimeSpectrum T) := hT.connectedSpace
+  have h : (1 : K) ⊗ₜ[k] x ∈
+      HopfAlgebra.identityComponentHopfIdeal (k := K) (H := baseChange (K := K) A) :=
+    baseChangeHopfIdeal_identityComponentHopfIdeal (K := K) (A := A) ▸
+      one_tmul_mem_baseChangeHopfIdeal hx
+  exact RingHom.mem_ker.mp
+    (identityComponentHopfIdeal_toIdeal_le_ker_of_connected g (HopfIdeal.mem_toIdeal.mpr h))
 
-/-- **Descent of the geometric identity component.** Let `k` be a perfect field and `A` the
-coordinate Hopf algebra of an affine group `G` of finite type over `k`. There is a unique Hopf
-ideal of `A` whose base change to `AlgebraicClosure k` cuts out the identity component of
-`G_{k^alg}`: the identity component is defined over `k`. -/
-theorem existsUnique_baseChangeHopfIdeal_eq_identityComponentHopfIdeal
-    {k : Type u} [Field k] [PerfectField k] {A : _root_.CommHopfAlgCat.{v} k}
-    [Algebra.FiniteType k A] :
-    ∃! I : HopfIdeal k A, baseChangeHopfIdeal (K := AlgebraicClosure k) I =
-      HopfAlgebra.identityComponentHopfIdeal (k := AlgebraicClosure k)
-        (H := baseChange (K := AlgebraicClosure k) A) := by
-  have : IsGalois k (AlgebraicClosure k) := {}
-  refine (existsUnique_baseChangeHopfIdeal_eq_iff _).mpr fun σ ↦ ?_
-  ext x
-  rw [mem_mapBaseChangeHopfIdeal_iff]
-  exact map_mem_identityComponentHopfIdeal_baseChange_iff σ.symm
+end FieldExtension
 
-/-- **Groups generated by connected groups are connected.** Let `k` be a perfect field, `K / k`
-a field extension, `G` an affine group over `k` with coordinate Hopf algebra `H`, and
-`f i : M_i → G_K` a family of homomorphisms from geometrically connected affine groups over `K`.
-The smallest closed `k`-subgroup of `G` through whose base change to `K` every `f i` factors, cut
-out by `contractHopfIdeal (commonKernelHopfIdeal f)`, is geometrically connected when it is of
-finite type. -/
+/-- **Groups generated by connected groups are connected.** Let `K / k` be a field extension,
+`G` an affine group over `k` with coordinate Hopf algebra `H`, and `f i : M_i → G_K` a family of
+homomorphisms from geometrically connected affine groups over `K`. The smallest closed
+`k`-subgroup of `G` through whose base change to `K` every `f i` factors, cut out by
+`contractHopfIdeal (commonKernelHopfIdeal f)`, is geometrically connected when it is of finite
+type. -/
 theorem geometricallyConnectedCommHopfAlgProperty_quotient_contractHopfIdeal_commonKernelHopfIdeal
-    {k : Type u} {K : Type u'} [Field k] [PerfectField k] [Field K] [Algebra k K]
+    {k : Type u} {K : Type u'} [Field k] [Field K] [Algebra k K]
     {H : _root_.CommHopfAlgCat.{v} k} {ι : Type*} {T : ι → _root_.CommHopfAlgCat.{max u' v} K}
     (f : ∀ i, baseChange (K := K) H ⟶ T i)
     (hT : ∀ i, geometricallyConnectedCommHopfAlgProperty K (T i))
@@ -165,11 +184,7 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_contractHopfIdeal_com
     geometricallyConnectedCommHopfAlgProperty k
       (quotient H (contractHopfIdeal (commonKernelHopfIdeal f))) := by
   set J := contractHopfIdeal (commonKernelHopfIdeal f)
-  let L := AlgebraicClosure k
-  let E : HopfIdeal L (baseChange (K := L) (quotient H J)) :=
-    HopfAlgebra.identityComponentHopfIdeal
-  obtain ⟨I, hI, -⟩ : ∃! I : HopfIdeal k (quotient H J), baseChangeHopfIdeal (K := L) I = E :=
-    existsUnique_baseChangeHopfIdeal_eq_identityComponentHopfIdeal
+  let I : HopfIdeal k (quotient H J) := HopfAlgebra.identityComponentHopfIdeal
   have hf (i : ι) :
       (baseChangeHopfIdeal (K := K) J).toIdeal ≤ RingHom.ker (f i).hom.toAlgHom.toRingHom :=
     (le_contractHopfIdeal_commonKernelHopfIdeal_iff f J).mp le_rfl i
@@ -177,8 +192,6 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_contractHopfIdeal_com
     refine (le_contractHopfIdeal_commonKernelHopfIdeal_iff f _).mpr fun i ↦ ?_
     rw [baseChangeHopfIdeal_toIdeal, Ideal.map_le_iff_le_comap]
     intro y hy
-    have hmem : (1 : L) ⊗ₜ[k] (mkQuotient H J).hom y ∈ E :=
-      hI ▸ one_tmul_mem_baseChangeHopfIdeal (HopfIdeal.mem_comapOfSurjective.mp hy)
     have hcomp := congrArg (fun g ↦ g.hom ((1 : K) ⊗ₜ[k] y))
       (baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient J (f i) (hf i))
     simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hcomp
@@ -187,9 +200,10 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_contractHopfIdeal_com
     simpa only [AlgHom.toRingHom_eq_coe, Algebra.TensorProduct.includeRight_apply,
       RingHom.coe_coe, BialgHom.coe_toAlgHom, ← hcomp] using
       apply_one_tmul_eq_zero_of_mem_identityComponentHopfIdeal (hT i)
-      (baseChangeLiftQuotient J (f i) (hf i)) hmem
-  have hE : E = ⊥ := by rw [← hI, eq_bot_of_comapOfSurjective_le I hI'J, baseChangeHopfIdeal_bot]
-  rw [geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace_baseChange k L]
-  exact HopfAlgebra.identityComponentHopfIdeal_eq_bot_iff_connectedSpace.mp hE
+      (baseChangeLiftQuotient J (f i) (hf i)) (HopfIdeal.mem_comapOfSurjective.mp hy)
+  have : ConnectedSpace (PrimeSpectrum (quotient H J)) :=
+    HopfAlgebra.identityComponentHopfIdeal_eq_bot_iff_connectedSpace.mp
+      (eq_bot_of_comapOfSurjective_le I hI'J)
+  exact geometricallyConnectedCommHopfAlgProperty.of_connectedSpace k _
 
 end TauCeti.CommHopfAlgCat

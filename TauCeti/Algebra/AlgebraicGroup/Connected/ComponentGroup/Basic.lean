@@ -164,6 +164,7 @@ theorem componentGroupPointsMk_eq_one_iff (H : FiniteTypeCommHopfAlgCat.{u, u} k
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H))
     (isNormal_identityComponentHopfIdeal H) (CommAlgCat.of k k) g
 
+omit [IsAlgClosed k] in
 /-- A rational point belongs to `H⁰(k)` exactly when its kernel point belongs to the identity
 component of `Spec H`. -/
 theorem mem_identityComponentPointsSubgroup_iff
@@ -178,6 +179,7 @@ theorem mem_identityComponentPointsSubgroup_iff
   rw [rationalKernelPoint_one]
   exact mem_range_identityComponentPointsHom_iff H g
 
+omit [IsAlgClosed k] in
 /-- The kernel point of `h` lies in the connected component of the kernel point of `g` exactly
 when the right quotient `h * g⁻¹` belongs to the identity-component subgroup. -/
 private theorem mem_connectedComponent_rationalKernelPoint_iff
