@@ -139,14 +139,6 @@ private theorem tateCurve_Δ_eq :
     WeierstrassCurve.b₈, tateCurve_a₁, tateCurve_a₂, tateCurve_a₃]
   ring
 
-private theorem coeff_tateCurve_a₆_one : coeff 1 tateCurve.a₆ = -1 := by
-  rw [coeff_tateCurve_a₆]
-  norm_num [sigma_apply, Nat.divisors_one]
-
-private theorem coeff_tateCurve_a₆_two : coeff 2 tateCurve.a₆ = -23 := by
-  rw [coeff_tateCurve_a₆]
-  norm_num [sigma_apply, Nat.Prime.divisors Nat.prime_two]
-
 /-- `a₄` vanishes at `q = 0`. -/
 @[simp]
 theorem constantCoeff_tateCurve_a₄ : constantCoeff tateCurve.a₄ = 0 := by

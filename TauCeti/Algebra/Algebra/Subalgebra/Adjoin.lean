@@ -52,6 +52,8 @@ and its generators into that subalgebra and the twist preserves it.
   to the underlying submodule.
 * `Algebra.adjoinImageGen`: the generators `x i`, `i ∈ S`, as elements of the subalgebra they
   generate, which they generate (`Algebra.adjoin_range_adjoinImageGen`).
+* `Algebra.adjoin_singleton_subtype_mk_eq_top`: `x`, as an element of `Algebra.adjoin R {x}`,
+  generates it.
 -/
 
 public section
@@ -211,6 +213,14 @@ theorem adjoin_range_adjoinImageGen (x : ι → A) (S : Set ι) :
     exact ⟨i, i.property, rfl⟩
   · rintro ⟨i, hi, hia⟩
     exact ⟨⟨i, hi⟩, Subtype.ext hia⟩
+
+/-- An element `x` generates `Algebra.adjoin R {x}`, also when viewed as an element of it. -/
+theorem adjoin_singleton_subtype_mk_eq_top (x : A) :
+    adjoin R {(⟨x, self_mem_adjoin_singleton R x⟩ : adjoin R {x})} = ⊤ := by
+  rw [← adjoin_adjoin_coe_preimage]
+  congr 1
+  ext
+  simp [Subtype.ext_iff]
 
 end Algebra
 

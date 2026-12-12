@@ -134,11 +134,13 @@ private theorem eLpNorm_snd_smul (y : X) (p : ℝ≥0∞) :
 private theorem eLpNorm_gaussianPair_lt_top (hp : p ≠ ⊤) (x y : X) :
     eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x + a.2 • y) p
       ((gaussianReal 0 1).prod (gaussianReal 0 1)) < ⊤ := by
-  have hx : MemLp (fun a : ℝ × ℝ ↦ a.1 • x) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-    rw [memLp_iff, eLpNorm_fst_smul]
+  have hx : eLpNorm (fun a : ℝ × ℝ ↦ a.1 • x) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) <
+      ⊤ := by
+    rw [eLpNorm_fst_smul]
     exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top 0 1 hp) eNorm_lt_top
-  have hy : MemLp (fun a : ℝ × ℝ ↦ a.2 • y) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) := by
-    rw [memLp_iff, eLpNorm_snd_smul]
+  have hy : eLpNorm (fun a : ℝ × ℝ ↦ a.2 • y) p ((gaussianReal 0 1).prod (gaussianReal 0 1)) <
+      ⊤ := by
+    rw [eLpNorm_snd_smul]
     exact ENNReal.mul_lt_top (eLpNorm_id_gaussianReal_lt_top 0 1 hp) eNorm_lt_top
   exact eLpNorm_add_lt_top hx hy
 

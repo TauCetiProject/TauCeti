@@ -148,9 +148,7 @@ subfunctors. -/
 private lemma LocalToGlobal.denseBelow_mono (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U W : Subfunctor Y} (hU : DenseBelow F n U) (hUW : U ≤ W) :
     DenseBelow F n W := fun R _ y ↦ by
-  have h_le : U.preimage y ≤ W.preimage y := fun d ↦ by
-    rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj]
-    exact Set.preimage_mono (hUW d)
+  have h_le : U.preimage y ≤ W.preimage y := U.preimage_mono hUW y
   refine (isExtEquivForBelow_iff_of_shortExact (W.preimage y).shortExact_free).1 ?_
   refine ((hL.isExtEquivForBelow_homOfLe h_le ((hU.preimage y).preimage _)).comp_iff_right _).1 ?_
   rw [← Functor.whiskerRight_comp, Subfunctor.homOfLe_ι]
@@ -161,9 +159,7 @@ private lemma LocalToGlobal.denseBelow_inf (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U V : Subfunctor Y} (hU : DenseBelow F n U)
     (hV : DenseBelow F n V) : DenseBelow F n (U ⊓ V) := fun R _ y ↦ by
   refine (isExtEquivForBelow_iff_of_shortExact ((U ⊓ V).preimage y).shortExact_free).1 ?_
-  have h_le : (U ⊓ V).preimage y ≤ U.preimage y := by
-    rw [Subfunctor.preimage_inf]
-    exact inf_le_left
+  have h_le : (U ⊓ V).preimage y ≤ U.preimage y := (U ⊓ V).preimage_mono inf_le_left y
   -- inside `y⁻¹ U`, the intersection is the preimage of `y⁻¹ V`
   have hd : DenseBelow F n (((U ⊓ V).preimage y).preimage (U.preimage y).ι) := by
     rw [Subfunctor.preimage_inf, Subfunctor.preimage_ι_inf]
@@ -183,12 +179,9 @@ private noncomputable abbrev coyoRepr (c : C) : (coyo.{w} c).CorepresentableBy c
 /-- Given the local-to-global statement below `n`, the sections of `N` at `d` whose annihilator is
 dense below `n` form a subgroup. -/
 private def denseAnnihilatorSubgroup (hL : LocalToGlobal.{t} F n)
-    (N : C ⥤ AddCommGrpCat.{max u v w}) (d : C) : AddSubgroup (N.obj d) where
-  carrier := {s | DenseBelow F n (N.annihilatorSubfunctor.{max u w} s)}
-  zero_mem' := hL.denseBelow_mono (denseBelow_top _) (Functor.annihilatorSubfunctor_zero _ _).ge
-  add_mem' ha hb :=
-    hL.denseBelow_mono (hL.denseBelow_inf ha hb) (Functor.inf_le_annihilatorSubfunctor_add _ _ _)
-  neg_mem' ha := hL.denseBelow_mono ha (Functor.annihilatorSubfunctor_neg _ _).ge
+    (N : C ⥤ AddCommGrpCat.{max u v w}) (d : C) : AddSubgroup (N.obj d) :=
+  N.annihilatorSubgroup.{max u w} d (DenseBelow F n) (denseBelow_top _)
+    (fun _ _ ha hb ↦ hL.denseBelow_inf ha hb) (fun _ _ hle hU ↦ hL.denseBelow_mono hU hle)
 
 /-- If the annihilators of all sections of each `N j` are dense below `n`, the same holds for the
 coproduct, given the local-to-global statement below `n`. -/
@@ -206,9 +199,10 @@ private lemma denseBelow_annihilatorSubfunctor_sigma (hL : LocalToGlobal.{t} F n
     simp only [Functor.mapCocone_ι_app, evaluation_obj_map, colimit.cocone_ι,
       AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_zero,
       AddMonoidHom.zero_apply, AddCommGrpCat.hom_ofHom, comp_zero]
-    exact (QuotientAddGroup.eq_zero_iff _).2
+    exact (QuotientAddGroup.eq_zero_iff _).2 <| (Functor.mem_annihilatorSubgroup_iff ..).2
       (hL.denseBelow_mono (hN j d x) ((Sigma.ι N j).annihilatorSubfunctor_le_app x))
-  exact (QuotientAddGroup.eq_zero_iff s).1 (congrArg (fun g ↦ g.hom s) h_mk)
+  exact (Functor.mem_annihilatorSubgroup_iff ..).1 <|
+    (QuotientAddGroup.eq_zero_iff s).1 (congrArg (fun g ↦ g.hom s) h_mk)
 
 /-- If `U` is dense below `n`, the annihilator of every section of `ℤ[h_c] / ℤ[U]` is dense below
 `n`, given the local-to-global statement below `n`. -/
@@ -221,9 +215,11 @@ private lemma denseBelow_annihilatorSubfunctor_cokernel (hL : LocalToGlobal.{t} 
   let π : coyo.{w} c ⋙ AddCommGrpCat.free ⟶ Q := cokernel.π _
   let S := denseAnnihilatorSubgroup hL Q d
   obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (π.app d)).1 inferInstance s
-  refine (AddSubgroup.closure_le (K := S)).2 ?_ (AddMonoidHom.mem_closure_range_freeMk _ z)
+  refine (Functor.mem_annihilatorSubgroup_iff ..).1 <|
+    (AddSubgroup.closure_le (K := S)).2 ?_ (AddMonoidHom.mem_closure_range_freeMk _ z)
   rintro _ ⟨f, rfl⟩
-  exact hL.denseBelow_mono (hU.preimage _) (U.preimage_le_annihilatorSubfunctor_cokernel f)
+  exact (Functor.mem_annihilatorSubgroup_iff ..).2 <|
+    hL.denseBelow_mono (hU.preimage _) (U.preimage_le_annihilatorSubfunctor_cokernel f)
 
 /-- **The covering step.** Assume the local-to-global statement below `n`, and that every functor
 whose sections have annihilators dense below `n` has no cohomology below `n`. Let `N` be generated
@@ -314,6 +310,15 @@ theorem Subfunctor.IsDenseFor.isExtEquivFor {Y : C ⥤ Type (max u v w)} {U : Su
   (isExtEquivFor_iff_of_shortExact U.shortExact_free).2 fun k ↦
     (localToGlobal_and_subsingleton_ext (k + 1)).1 U
       ((isDenseFor_iff_forall_denseBelow U).1 h _) k k.lt_succ_self
+
+/-- If the annihilator of every section of `N` is dense for `F`, then `Extᵏ(N, F)` vanishes in
+every degree `k`. -/
+lemma subsingleton_ext_of_forall_isDenseFor_annihilatorSubfunctor
+    {N : C ⥤ AddCommGrpCat.{max u v w}}
+    (h : ∀ d (s : N.obj d), (N.annihilatorSubfunctor.{max u w} s).IsDenseFor.{t} F) (k : ℕ) :
+    Subsingleton (Ext.{t} N F k) :=
+  (localToGlobal_and_subsingleton_ext (k + 1)).2 N
+    (fun d s ↦ (isDenseFor_iff_forall_denseBelow _).1 (h d s) _) k k.lt_succ_self
 
 end LocalToGlobal
 

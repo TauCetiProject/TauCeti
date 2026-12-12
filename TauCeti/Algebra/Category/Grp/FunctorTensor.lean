@@ -240,6 +240,20 @@ lemma obj_obj_map_tmul (M N : C ⥤ AddCommGrpCat.{w}) {c c' : C} (f : c ⟶ c')
       M.map f m ⊗ₜ N.map f n :=
   (rfl)
 
+/-- At each object, tensoring on the left with `M` sends `β` to `LinearMap.lTensor` of `β.app c`,
+so exactness and flatness results about `LinearMap.lTensor` apply to it. -/
+lemma coe_obj_map_app (M : C ⥤ AddCommGrpCat.{w}) (β : N ⟶ N') (c : C) :
+    ⇑((((objectwiseTensor C).obj M).map β).app c) =
+      LinearMap.lTensor (M.obj c) (β.app c).hom.toIntLinearMap :=
+  (rfl)
+
+/-- At each object, tensoring on the right with `N` sends `α` to `LinearMap.rTensor` of
+`α.app c`, so exactness and flatness results about `LinearMap.rTensor` apply to it. -/
+lemma coe_map_app_app (α : M ⟶ M') (N : C ⥤ AddCommGrpCat.{w}) (c : C) :
+    ⇑((((objectwiseTensor C).map α).app N).app c) =
+      LinearMap.rTensor (N.obj c) (α.app c).hom.toIntLinearMap :=
+  (rfl)
+
 /-- Two morphisms out of the evaluation `((M ⊗ N).obj c)` of an objectwise tensor product agree if
 they agree on pure tensors. -/
 -- The `show` ascription exposes `(((objectwiseTensor C).obj M).obj N).obj c` under `implicit`
@@ -491,6 +505,7 @@ private lemma exact_tensorLeft (M : C ⥤ AddCommGrpCat.{w}) [M.HasFlatValues] :
   refine Functor.preservesFiniteLimits_and_preservesFiniteColimits_of_function_exact _
     fun S hS c ↦ ?_
   have := Functor.HasFlatValues.flat (F := M) c
+  rw [objectwiseTensor.coe_obj_map_app, objectwiseTensor.coe_obj_map_app]
   exact Module.Flat.lTensor_exact (M.obj c)
     ((ShortComplex.exact_iff_forall_function_exact S).1 hS c)
 
@@ -501,6 +516,8 @@ private lemma exact_tensorRight (N : C ⥤ AddCommGrpCat.{w}) [N.HasFlatValues] 
   refine Functor.preservesFiniteLimits_and_preservesFiniteColimits_of_function_exact _
     fun S hS c ↦ ?_
   have := Functor.HasFlatValues.flat (F := N) c
+  rw [Functor.flip_obj_map, Functor.flip_obj_map, objectwiseTensor.coe_map_app_app,
+    objectwiseTensor.coe_map_app_app]
   exact Module.Flat.rTensor_exact (N.obj c)
     ((ShortComplex.exact_iff_forall_function_exact S).1 hS c)
 
@@ -526,13 +543,17 @@ lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat
     (AddCommGrpCat.epi_iff_surjective _).mp (hSc c).epi_g
   have hex (c : C) : Function.Exact (S.f.app c) (S.g.app c) :=
     (ShortComplex.ab_exact_iff_function_exact _).mp (hSc c).exact
-  refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_)
-    (fun c ↦ lTensor_exact (K.obj c) (hex c) (hsurj c))
-    (fun c ↦ LinearMap.lTensor_surjective (K.obj c) (hsurj c))
-  have := Functor.HasFlatValues.flat (F := S.X₃) c
-  exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
-    (hsurj c) (S.f.app c).hom.toIntLinearMap
-    ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
+  refine ShortComplex.shortExact_of_forall_function_exact (fun c ↦ ?_) (fun c ↦ ?_)
+    (fun c ↦ ?_)
+  · have := Functor.HasFlatValues.flat (F := S.X₃) c
+    rw [ShortComplex.map_f, coe_obj_map_app]
+    exact LinearMap.lTensor_injective_of_exact_of_flat (S.g.app c).hom.toIntLinearMap
+      (hsurj c) (S.f.app c).hom.toIntLinearMap
+      ((AddCommGrpCat.mono_iff_injective _).mp (hSc c).mono_f) (hex c) (K.obj c)
+  · rw [ShortComplex.map_f, ShortComplex.map_g, coe_obj_map_app, coe_obj_map_app]
+    exact lTensor_exact (K.obj c) (hex c) (hsurj c)
+  · rw [ShortComplex.map_g, coe_obj_map_app]
+    exact LinearMap.lTensor_surjective (K.obj c) (hsurj c)
 
 /-- The short complex of endofunctors on `C' ⥤ AddCommGrpCat` obtained by pulling back a short
 complex `T` along `φ : C' ⥤ C` and applying `(objectwiseTensor C').flip`. -/

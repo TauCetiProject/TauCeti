@@ -107,7 +107,7 @@ assumed beyond the almost everywhere strong measurability that integrability giv
 theorem integrable_stoppedValue_hittingBtwn {E : Type*} [NormedAddCommGroup E]
     [MeasurableSpace E] [BorelSpace E] {u : ℕ → Ω → E}
     (hint : ∀ k, min n N ≤ k → k ≤ N → Integrable (u k) μ) {s : Set E} (hs : MeasurableSet s) :
-    Integrable (stoppedValue u fun ω ↦ (↑(hittingBtwn u s n N ω) : WithTop ℕ)) μ := by
+    Integrable (stoppedValue u fun ω ↦ (↑(Function.hittingBtwn (u · ω) s n N) : WithTop ℕ)) μ := by
   classical
   -- A strongly measurable process equal to `u` almost everywhere at the times `min n N, …, N`
   -- and to `0` at all other times.
@@ -131,18 +131,18 @@ theorem integrable_stoppedValue_hittingBtwn {E : Type*} [NormedAddCommGroup E]
     · filter_upwards [huv k h] with ω hω using fun _ _ ↦ hω.symm
     · exact ae_of_all _ fun _ hk hk' ↦ absurd ⟨hk, hk'⟩ h
   have hτ : IsStoppingTime (Filtration.natural v hvsm)
-      fun ω ↦ (↑(hittingBtwn v s n N ω) : WithTop ℕ) :=
+      fun ω ↦ (↑(Function.hittingBtwn (v · ω) s n N) : WithTop ℕ) :=
     (Filtration.stronglyAdapted_natural hvsm).adapted.isStoppingTime_hittingBtwn hs
   refine (hτ.integrable_stoppedValue_of_ae_le (fun k _ ↦ hvint k)
-    (ae_of_all _ fun ω ↦ WithTop.coe_le_coe.2 (hittingBtwn_le ω))).congr ?_
+    (ae_of_all _ fun ω ↦ WithTop.coe_le_coe.2 (Function.hittingBtwn_le _ _ _ _))).congr ?_
   filter_upwards [hvu] with ω hω
-  rw [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn v s n N ω)),
-    stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (hittingBtwn u s n N ω)),
+  rw [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (Function.hittingBtwn (v · ω) s n N)),
+    stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (Function.hittingBtwn (u · ω) s n N)),
     hittingBtwn_congr fun k hk ↦ hω k ((min_le_left n N).trans hk)]
-  refine hω _ ?_ (hittingBtwn_le ω)
+  refine hω _ ?_ (Function.hittingBtwn_le _ _ _ _)
   rcases le_total n N with hnN | hNn
-  · exact (min_le_left n N).trans (le_hittingBtwn hnN ω)
-  · exact (hittingBtwn_of_le hNn).symm ▸ min_le_right n N
+  · exact (min_le_left n N).trans (Function.start_le_hittingBtwn hnN)
+  · exact (Function.hittingBtwn_of_le hNn).symm ▸ min_le_right n N
 
 /-- On a set `s` of the σ-algebra of a stopping time `τ` bounded by `n`, the integrated norm of a
 martingale at `τ` is at most its integrated norm at time `n`. -/

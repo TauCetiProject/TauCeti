@@ -13,6 +13,7 @@ import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
 
 /-!
 # The `L²`-based Gagliardo–Nirenberg inequality in dimension at least three
@@ -269,11 +270,7 @@ theorem HasWeakFDerivOn.eLpNorm_le_finrank_mul_eLpNorm_rpow_mul_eLpNorm_rpow [Co
       exact L.opNorm_le_bound zero_le_one fun A ↦ by
         simpa [L, b.orthonormal.1 i] using A.le_opNorm (b i)
     have hLU2 : MemLp (fun x ↦ L (U x)) 2 volume := L.comp_memLp' hU2
-    have hLV2 : MemLp (fun x ↦ L.comp (V x)) 2 volume :=
-      hV2.of_le_mul (g := V) (f := fun x ↦ L.comp (V x)) (c := 1)
-        ((ContinuousLinearMap.compL ℝ E (E →L[ℝ] F) F L).continuous.comp_aestronglyMeasurable
-          hV2.aestronglyMeasurable)
-        (ae_of_all _ fun x ↦ (hLV x).trans_eq (one_mul _).symm)
+    have hLV2 : MemLp (fun x ↦ L.comp (V x)) 2 volume := hV2.const_clm_comp L
     refine ((hU.clm_comp L).eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow hd hθ hq hLU2
       hLV2).trans ?_
     have hU' := eLpNorm_mono (p := 2) (μ := volume) (g := U) hLU2.aestronglyMeasurable hLU

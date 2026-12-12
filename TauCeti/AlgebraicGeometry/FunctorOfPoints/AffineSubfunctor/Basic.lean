@@ -95,19 +95,20 @@ theorem mem_closedSubfunctor_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
 
 /-- A point `φ : A ⟶ B` lies in `V(I)` when `I ≤ ker φ`. -/
 theorem mem_closedSubfunctor_iff_le_ker {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
-    φ.op ∈ (closedSubfunctor A I).obj (op (op B)) ↔ I ≤ RingHom.ker φ.hom := by
-  simp only [mem_closedSubfunctor_iff, IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker]
+    φ.op ∈ (closedSubfunctor A I).obj (op (op B)) ↔ I ≤ RingHom.ker (φ.hom : A →+* B) := by
+  simp only [mem_closedSubfunctor_iff, IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- `V(f)` consists of the points killing `f`. -/
 theorem mem_closedSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (closedSubfunctor A (Ideal.span {f})).obj (op (op B)) ↔ φ.hom f = 0 := by
-  rw [mem_closedSubfunctor_iff_le_ker, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+  rw [mem_closedSubfunctor_iff_le_ker, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker,
+    RingHom.coe_coe]
 
 /-- The quotient point `A ⟶ A ⧸ K` lies in `V(I)` exactly when `I ≤ K`. -/
 theorem quotientMk_mem_closedSubfunctor_iff {K : Ideal A} :
     (quotientMk K).op ∈ (closedSubfunctor A I).obj (op (op (CommAlgCat.of R (A ⧸ K)))) ↔
       I ≤ K := by
-  rw [mem_closedSubfunctor_iff_le_ker, hom_quotientMk, ← RingHom.ker_coe_toRingHom,
+  rw [mem_closedSubfunctor_iff_le_ker, hom_quotientMk,
     Ideal.Quotient.mkₐ_ker]
 
 /-- `V(I)` is the range of `h_{A ⧸ I} ⟶ h_A`. -/
@@ -238,7 +239,7 @@ variable (A : CommAlgCat.{u} R) (I : Ideal A)
 /-- The open subfunctor `D(I) ⊆ h_A`, whose `B`-points are the algebra maps `A ⟶ B` sending
 `I` onto the unit ideal of `B`. -/
 def openSubfunctor : Subfunctor (yoneda.obj (op A)) where
-  obj B := {φ | I.map φ.unop.hom = ⊤}
+  obj B := {φ | I.map (φ.unop.hom : A →+* B.unop.unop) = ⊤}
   map {B C} i φ hφ := by
     rw [Set.mem_ofPred_eq] at hφ
     rw [Set.mem_preimage, Set.mem_ofPred_eq, unop_yoneda_obj_op_map, CommAlgCat.hom_comp,
@@ -248,7 +249,7 @@ variable {A I}
 
 /-- A point `φ : A ⟶ B` lies in `D(I)` when `φ` sends `I` to the unit ideal. -/
 theorem mem_openSubfunctor_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
-    φ.op ∈ (openSubfunctor A I).obj (op (op B)) ↔ I.map φ.hom = ⊤ :=
+    φ.op ∈ (openSubfunctor A I).obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤ :=
   Iff.rfl
 
 /-- Enlarging the ideal enlarges the open subfunctor. -/
@@ -265,7 +266,8 @@ theorem openSubfunctor_monotone : Monotone (openSubfunctor A) :=
 /-- `D(f)` consists of the points sending `f` to a unit. -/
 theorem mem_openSubfunctor_span_singleton_iff {f : A} {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
     φ.op ∈ (openSubfunctor A (Ideal.span {f})).obj (op (op B)) ↔ IsUnit (φ.hom f) := by
-  rw [mem_openSubfunctor_iff, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top]
+  rw [mem_openSubfunctor_iff, Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_top,
+    RingHom.coe_coe]
 
 /-- A point lies in the presheaf union of the principal opens `D(f)`, `f ∈ I`, exactly when it
 sends some `f ∈ I` to a unit. -/
@@ -280,7 +282,7 @@ theorem mem_iSup_openSubfunctor_span_singleton_iff {I : Ideal A} {B : CommAlgCat
 @[simp]
 theorem openSubfunctor_top : openSubfunctor A ⊤ = ⊤ :=
   eq_iff_forall_op_mem.2 fun _ φ ↦
-    iff_true_intro <| (mem_openSubfunctor_iff φ).2 (Ideal.map_top φ.hom)
+    iff_true_intro <| (mem_openSubfunctor_iff φ).2 (Ideal.map_top _)
 
 /-- `D(⊥)` is empty on nonzero test algebras. -/
 theorem mem_openSubfunctor_bot_iff {B : CommAlgCat.{u} R} (φ : A ⟶ B) :
@@ -328,8 +330,8 @@ theorem openSubfunctor_le_iff {I J : Ideal A} :
     rw [mem_openSubfunctor_iff] at hφ ⊢
     by_contra hne
     obtain ⟨M, hM, hJM⟩ := Ideal.exists_le_maximal _ hne
-    have hJ : J.radical ≤ M.comap φ.hom :=
-      (Ideal.IsPrime.radical_le_iff (hM.isPrime.comap φ.hom)).2
+    have hJ : J.radical ≤ M.comap (φ.hom : A →+* B) :=
+      (Ideal.IsPrime.radical_le_iff (hM.isPrime.comap _)).2
         (Ideal.map_le_iff_le_comap.1 hJM)
     exact hM.ne_top (top_le_iff.1 (hφ ▸ Ideal.map_le_iff_le_comap.2 (h.trans hJ)))
 
@@ -341,7 +343,8 @@ theorem openSubfunctor_eq_iff {I J : Ideal A} :
 
 /-- Base change of `D(I)` along `ψ : A ⟶ A'` is `D(ψ_* I)`. -/
 theorem preimage_openSubfunctor {A' : CommAlgCat.{u} R} (ψ : A ⟶ A') (I : Ideal A) :
-    (openSubfunctor A I).preimage (yoneda.map ψ.op) = openSubfunctor A' (I.map ψ.hom) := by
+    (openSubfunctor A I).preimage (yoneda.map ψ.op) =
+      openSubfunctor A' (I.map (ψ.hom : A →+* A')) := by
   refine eq_iff_forall_op_mem.2 fun B φ ↦ ?_
   rw [op_mem_preimage_yoneda_map_op_iff, mem_openSubfunctor_iff, mem_openSubfunctor_iff,
     CommAlgCat.hom_comp, ← Ideal.map_mapₐ]

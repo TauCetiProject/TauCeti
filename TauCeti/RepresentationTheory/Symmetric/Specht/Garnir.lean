@@ -17,7 +17,8 @@ this file proves them.
 
 Write `A_X` for the signed sum `∑ sgn(σ) σ` over the permutations `σ` fixing every label outside a
 finite set `X` (`TauCeti.antisymmetrizerOn`, defined with the other signed sums in
-`TauCeti/RepresentationTheory/Symmetric/Symmetrizer.lean`).  The Garnir relation is
+`TauCeti/RepresentationTheory/Symmetric/Symmetrizer.lean`).  Over any commutative ring, the Garnir
+relation is
 
 `A_X · e_t = 0`
 
@@ -29,9 +30,10 @@ polytabloid it reads as the vanishing of a signed sum of the polytabloids `e_{σ
 
 Two facts drive the proof.
 
-* **A signed sum kills whatever an odd permutation in it fixes.**  Absorbing an odd permutation
-  supported in `X` turns `A_X` into its own negative, so `A_X` annihilates every vector that
-  permutation fixes (`TauCeti.asAlgebraHom_antisymmetrizerOn_apply_eq_zero`).
+* **A signed sum kills whatever a transposition in it fixes.**  Right multiplication by the
+  transposition pairs the summands of `A_X` without fixed points.  On a vector fixed by the
+  transposition, the paired terms are negatives of each other and cancel even in characteristic
+  two (`TauCeti.asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two`).
 * **Pigeonhole in the columns.**  A column permutation `q` of `t` moves a label only within its own
   column, so in the tabloid `q · {t}` the labels of `X` still lie in columns of length at most `r`,
   that is, in `r` rows.  As `X` has more than `r` elements, two of them share a row of `q · {t}`,
@@ -55,11 +57,11 @@ The straightening step itself is *not* proved here, and the relation as stated d
 The permutations `σ` supported in `X` that lie in the column group of `t` satisfy
 `e_{σt} = sgn(σ) e_t`, so their terms in the signed sum are further copies of `e_t` rather than of
 anything nearer to standard; simply isolating the identity term of the sum therefore rewrites `e_t`
-in terms of itself.  The classical Garnir *element* avoids this by summing only over a transversal
-of the permutations internal to the two halves of the set, so that `A_X` factors as the signed sum
-over those internal permutations times the Garnir element, and the identity coset contributes `e_t`
-alone.  That repackaging is left to the file that performs the straightening induction; here the
-relation is proved, and stated, for the whole of `A_X`.
+in terms of itself.  The classical Garnir *element* instead sums over representatives of the left
+cosets of the subgroup of permutations internal to the two halves.  The signed terms on `e_t` are
+constant on each coset, so the full sum is the order of this subgroup times the sum over
+representatives.  This order need not be cancellable over an arbitrary ring: the relation proved
+here is for the whole of `A_X`, not the unscaled shuffle relation.
 
 ## Main definitions
 
@@ -95,7 +97,7 @@ open scoped BigOperators
 
 namespace YoungTableau
 
-variable {μ : YoungDiagram}
+variable {R : Type*} [CommRing R] {μ : YoungDiagram}
 
 /-! ## The Garnir relation -/
 
@@ -124,28 +126,30 @@ permutation of `t`, because two labels of `X` share a row of that tabloid. -/
 private theorem asAlgebraHom_antisymmetrizerOn_single_smul_tabloid_eq_zero (t : YoungTableau μ)
     {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
     (hcard : r < X.card) {q : Equiv.Perm (Fin μ.card)} (hq : q ∈ colSubgroup t) :
-    (permutationModule (R := ℚ) (shapePartition μ)).ρ.asAlgebraHom (antisymmetrizerOn ℚ X)
-        (MonoidAlgebra.single (q • tabloid t) (1 : ℚ)) = 0 := by
+    (permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom (antisymmetrizerOn R X)
+        (MonoidAlgebra.single (q • tabloid t) (1 : R)) = 0 := by
+  classical
   obtain ⟨x, hx, y, hy, hxy, hrow⟩ := exists_ne_rowIndex_relabel_eq t hX hcard hq
-  have : HasUniqueDiv (permutationModule (R := ℚ) (shapePartition μ)) := .of_module_rat _
-  refine asAlgebraHom_antisymmetrizerOn_apply_eq_zero (nsmul_right_injective two_ne_zero) _
-    (fun k hk => Equiv.swap_apply_of_ne_of_ne (fun h => hk (h ▸ hx)) fun h => hk (h ▸ hy))
-    (Equiv.Perm.sign_swap hxy) ?_
-  rw [Representation.ofMulAction_single, ← tabloid_relabel]
-  exact congrArg (MonoidAlgebra.single · (1 : ℚ))
-    (smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hrow))
+  rw [antisymmetrizerOn_def]
+  refine asAlgebraHom_subgroupCharSum_apply_eq_zero_of_orderOf_eq_two _ _ _ (p := Equiv.swap x y)
+    ?_ (Equiv.Perm.IsSwap.orderOf ⟨x, y, hxy, rfl⟩) (by simp [signLinearCharacter_swap hxy]) ?_
+  · refine (mem_fixingSubgroup_iff _).mpr fun k hk => ?_
+    exact Equiv.swap_apply_of_ne_of_ne (fun h => hk (h ▸ hx)) (fun h => hk (h ▸ hy))
+  · rw [Representation.ofMulAction_single, ← tabloid_relabel]
+    exact congrArg (MonoidAlgebra.single · (1 : R))
+      (smul_tabloid_eq_self_iff.mpr (swap_mem_rowSubgroup hrow))
 
-/-- **The Garnir relation.**  If every label of the finite set `X` lies in a column of `μ` with at
-most `r` cells and `X` has more than `r` elements, then the antisymmetrizer of `X` annihilates the
-polytabloid of `t`.
+/-- **The Garnir relation over any commutative ring.**  If every label of the finite set `X` lies
+in a column of `μ` with at most `r` cells and `X` has more than `r` elements, then the
+antisymmetrizer of `X` annihilates the polytabloid of `t`.
 
 The labels of `X` cannot be spread over the rows of those columns, so every tabloid occurring in
 `e_t` has two of them in a common row and is killed by the signed sum. -/
 theorem asAlgebraHom_antisymmetrizerOn_polytabloid_eq_zero (t : YoungTableau μ)
     {X : Finset (Fin μ.card)} {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r)
     (hcard : r < X.card) :
-    (permutationModule (R := ℚ) (shapePartition μ)).ρ.asAlgebraHom (antisymmetrizerOn ℚ X)
-        (polytabloid (R := ℚ) t) = 0 := by
+    (permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom (antisymmetrizerOn R X)
+        (polytabloid (R := R) t) = 0 := by
   rw [polytabloid_eq_sum, map_sum]
   refine Finset.sum_eq_zero fun q _ => ?_
   rw [map_smul, asAlgebraHom_antisymmetrizerOn_single_smul_tabloid_eq_zero t hX hcard q.property,
@@ -159,8 +163,8 @@ theorem sum_sign_smul_polytabloid_relabel_eq_zero (t : YoungTableau μ)
     (hcard : r < X.card)
     [DecidablePred fun σ : Equiv.Perm (Fin μ.card) => ∀ k ∉ X, σ k = k] :
     ∑ σ ∈ {σ : Equiv.Perm (Fin μ.card) | ∀ k ∉ X, σ k = k},
-        ((Equiv.Perm.sign σ : ℤ) : ℚ) • polytabloid (R := ℚ) (relabel σ t) = 0 := by
-  rw [← asAlgebraHom_antisymmetrizerOn_polytabloid_eq_zero t hX hcard,
+        ((Equiv.Perm.sign σ : ℤ) : R) • polytabloid (R := R) (relabel σ t) = 0 := by
+  rw [← asAlgebraHom_antisymmetrizerOn_polytabloid_eq_zero (R := R) t hX hcard,
     asAlgebraHom_antisymmetrizerOn_apply]
   simp only [polytabloid_relabel]
 
@@ -257,9 +261,8 @@ theorem card_garnirSet (t : YoungTableau μ) {i j : ℕ} (h : (i, j + 1) ∈ μ)
 of the Garnir set of `t` at `(i, j)` annihilates the polytabloid of `t`. -/
 theorem asAlgebraHom_antisymmetrizerOn_garnirSet_polytabloid_eq_zero (t : YoungTableau μ) {i j : ℕ}
     (h : (i, j + 1) ∈ μ) :
-    (permutationModule (R := ℚ) (shapePartition μ)).ρ.asAlgebraHom (antisymmetrizerOn ℚ (garnirSet
-      t i j))
-        (polytabloid (R := ℚ) t) = 0 :=
+    (permutationModule (R := R) (shapePartition μ)).ρ.asAlgebraHom
+        (antisymmetrizerOn R (garnirSet t i j)) (polytabloid (R := R) t) = 0 :=
   asAlgebraHom_antisymmetrizerOn_polytabloid_eq_zero t
     (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
     (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)

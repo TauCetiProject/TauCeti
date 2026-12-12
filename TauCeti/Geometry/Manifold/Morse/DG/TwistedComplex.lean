@@ -126,6 +126,14 @@ theorem dgMorseComplex_def (𝓕 : DGLocalSystem Y y₀ R) :
         𝓕.isDGRightModule :=
   (rfl)
 
+/-- **The DG Morse complex depends only on the collapse map**: equal maps `θ = θ'`, sending every
+critical point to `y₀`, give equal DG Morse complexes. -/
+theorem dgMorseComplex_congr {θ' : C(M, Y)} (h : θ = θ')
+    (hθ' : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ' x = y₀) (𝓕 : DGLocalSystem Y y₀ R) :
+    hX.dgMorseComplex hf hdense hθ hc S 𝓕 = hX.dgMorseComplex hf hdense hθ' hc S 𝓕 := by
+  subst h
+  rfl
+
 end Complex
 
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]

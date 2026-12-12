@@ -84,6 +84,11 @@ def detProdCharOn [DecidableEq m] (b : m → α) (s : Finset α) (χ : s → Rˣ
     detProdCharOn b s χ g = ∏ a : s, χ a (diagBlock b a.val g).det := by
   simp only [detProdCharOn, MonoidHom.finsetProd_apply, MonoidHom.comp_apply]
 
+/-- The selected-block character of the trivial characters is trivial. -/
+@[simp] theorem detProdCharOn_one [DecidableEq m] (b : m → α) (s : Finset α) :
+    detProdCharOn (R := R) (A := A) b s (fun _ ↦ 1) = 1 := by
+  ext; simp
+
 end SelectedBlocks
 
 variable [Fintype α] [LinearOrder α] {A : Type*} [CommMonoid A]

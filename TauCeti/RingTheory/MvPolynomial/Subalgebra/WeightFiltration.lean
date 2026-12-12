@@ -376,9 +376,11 @@ theorem weightReesMap_weightReesAevalLift {B : Subalgebra R (MvPolynomial σ R)}
 
 /-- The kernel of `weightReesAevalLift hcA hc` equals the kernel of `weightReesAeval c d`. -/
 theorem ker_weightReesAevalLift :
-    RingHom.ker (weightReesAevalLift hcA hc) = RingHom.ker (weightReesAeval c d) :=
+    RingHom.ker (weightReesAevalLift hcA hc : (MvPolynomial ι R)[X] →+* A.weightReesAlgebra w) =
+      RingHom.ker (weightReesAeval c d : (MvPolynomial ι R)[X] →+* (MvPolynomial σ R)[X]) :=
   Ideal.ext fun f ↦ by
-    rw [RingHom.mem_ker, RingHom.mem_ker, ← coe_weightReesInclusion_weightReesAevalLift,
+    rw [RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe,
+      ← coe_weightReesInclusion_weightReesAevalLift,
       ZeroMemClass.coe_eq_zero, ← map_zero (A.weightReesInclusion w),
       (A.weightReesInclusion_injective w).eq_iff]
 

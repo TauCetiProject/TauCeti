@@ -82,7 +82,8 @@ theorem isGeneralizedCharacterFinite_lieSmoothVectors_iff
       (_root_.UniversalEnvelopingAlgebra R (R ⊗[ℝ] LeftInvariantDerivation I G)) →ₐ[R] R} :
     IsGeneralizedCharacterFinite R (R ⊗[ℝ] LeftInvariantDerivation I G) (lieSmoothVectors I π)
         χ ↔
-      ∀ v, ∃ n : ℕ, ∀ z ∈ RingHom.ker χ ^ n,
+      ∀ v, ∃ n : ℕ, ∀ z ∈ RingHom.ker (χ : Subalgebra.center R
+          (_root_.UniversalEnvelopingAlgebra R (R ⊗[ℝ] LeftInvariantDerivation I G)) →+* R) ^ n,
         lieSmoothVectorsBaseChangeEnvelopingAction I π z v = 0 := by
   rw [isGeneralizedCharacterFinite_iff_generalizedCharacter_eq_top, eq_top_iff]
   simp only [IsMemLE.le_iff_mem_imp_mem, LieSubmodule.mem_top, true_implies,
