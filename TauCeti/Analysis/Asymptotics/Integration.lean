@@ -126,7 +126,7 @@ theorem IsEquivalent.integral_Ioi_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ}
     (h : f ~[atTop] fun x : ℝ ↦ (x : ℂ) ^ ν)
     (hf : AEStronglyMeasurable f (volume.restrict (Ioi a))) (hν : ν.re < -1) :
     (fun x ↦ ∫ t in Ioi x, f t) ~[atTop] fun x : ℝ ↦ -(x : ℂ) ^ (ν + 1) / (ν + 1) := by
-  have hcpow := TauCeti.isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) ν
+  have hcpow := (TauCeti.isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) ν).isBigO
   have hfi := hasAntitoneBasis_atTop.tendsto_smallSets.eventually
     ((h.isBigO.trans hcpow).integrableAtFilter
       ⟨Ioi a, Ioi_mem_atTop a, hf⟩ (integrableAtFilter_rpow_atTop_iff.2 hν)).eventually
@@ -162,7 +162,7 @@ theorem IsBigO.tendsto_intervalIntegral_cpow {f : ℝ → E} {ν : ℂ} {a : ℝ
           fun t ht ↦ ⟨hk ht, hb ht⟩
     exact intervalIntegral_tendsto_integral_Ioi a
       ((hloc.integrableOn_of_isBigO_atTop
-        (h.trans (TauCeti.isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) ν))
+        (h.trans ((TauCeti.isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) ν).isBigO))
         (integrableAtFilter_rpow_atTop_iff.2 hν)).mono_set Ioi_subset_Ici_self) tendsto_id
   · obtain ⟨b, hab, hb⟩ := hf
     have hni : ¬IntegrableOn f (Ioi a) := fun hi ↦
@@ -293,7 +293,8 @@ theorem IsEquivalent.intervalIntegral_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ
   have ho : (fun x ↦ ∫ t in a..x, (f t - (t : ℂ) ^ ν)) =o[atTop]
       fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) :=
     (IsLittleO.intervalIntegral_rpow
-      (h.isLittleO.trans_isBigO (TauCeti.isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) ν))
+      (h.isLittleO.trans_isBigO
+        (TauCeti.isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) ν).isBigO)
       hν).trans_isBigO hO
   -- the constant of integration is negligible, since the leading term is unbounded
   have hc : (fun _ : ℝ ↦ (a : ℂ) ^ (ν + 1) / (ν + 1)) =o[atTop]
