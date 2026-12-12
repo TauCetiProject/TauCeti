@@ -330,8 +330,8 @@ theorem exists_finset_forall_approxProd_le_mul_generalProd [Fintype ι]
     fun v hv ↦ ?_⟩, ?_⟩
   · exact hφ _ (hinfP v hv) ▸ (hl' _ (hinfP v hv) x hx).1
   · exact hφ _ (hfinP v hv) ▸ (hl' _ (hfinP v hv) x hx).1
-  rw [approxProd_congr (L' := fun v ↦ l' v x) (fun v hv ↦ hφ _ (hinfP v hv))
-    (fun v hv ↦ hφ _ (hfinP v hv))]
+  rw [approxProd_congr (w' := w) (L' := fun v ↦ l' v x) (fun v hv ↦ ⟨rfl, hφ _ (hinfP v hv)⟩)
+    (fun v hv ↦ ⟨rfl, hφ _ (hfinP v hv)⟩)]
   simp only [approxProd_def, generalProd_def, InfinitePlace.coe_apply, FinitePlace.coe_apply]
   exact prod_pow_mul_prod_le_mul (C := C)
     (a := fun v ↦ ∏ i, w v (l' v x i fun j ↦ algebraMap K F (x j)) / ⨆ j, v (x j))

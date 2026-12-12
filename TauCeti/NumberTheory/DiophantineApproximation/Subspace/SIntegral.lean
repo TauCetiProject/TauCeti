@@ -8,9 +8,6 @@ module
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.AffineProd
 public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Theorem
 
-import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
-import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Basic
-
 /-!
 # The Subspace Theorem for S-integral points
 
@@ -86,54 +83,6 @@ theorem exists_finset_submodule_setOf_integer_and_affineProd_le_subset [Nontrivi
   obtain ⟨W, hW, hxW⟩ := hcover x hx hxS hle
   exact Set.mem_biUnion hW hxW
 
-omit [Fintype ι] in
-/-- Complete a system of forms by coordinate forms and choose extending absolute values at the
-places outside the original system. -/
-private theorem exists_approxProd_data_extension
-    (Sinf : Finset (InfinitePlace K)) (Sfin : Finset (FinitePlace K))
-    (w : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L : AbsoluteValue K ℝ → ι → Dual F (ι → F)) :
-    ∃ (w' : AbsoluteValue K ℝ → AbsoluteValue F ℝ) (L' : AbsoluteValue K ℝ → ι → Dual F (ι → F)),
-      (∀ v ∈ Sinf, w' v.val = w v.val ∧ L' v.val = L v.val) ∧
-      (∀ v ∈ Sfin, w' v.val = w v.val ∧ L' v.val = L v.val) ∧
-      (∀ v : InfinitePlace K, v ∉ Sinf →
-        (w' v.val).LiesOver v.val ∧ L' v.val = LinearMap.proj) ∧
-      (∀ v : FinitePlace K, v ∉ Sfin →
-        (w' v.val).LiesOver v.val ∧ L' v.val = LinearMap.proj) := by
-  classical
-  let old (v : AbsoluteValue K ℝ) : Prop :=
-    (∃ u ∈ Sinf, u.val = v) ∨ ∃ u ∈ Sfin, u.val = v
-  have hex (v : AbsoluteValue K ℝ) :
-      ∃ u : AbsoluteValue F ℝ, (IsInfinitePlace v ∨ IsFinitePlace v) → u.LiesOver v := by
-    by_cases hv : IsInfinitePlace v ∨ IsFinitePlace v
-    · obtain h | h := hv
-      · obtain ⟨u, hu⟩ := nonempty_setOf_liesOver_infinitePlace F ⟨v, h⟩
-        exact ⟨u, fun _ ↦ hu⟩
-      · obtain ⟨u, hu⟩ := nonempty_setOf_liesOver_finitePlace F ⟨v, h⟩
-        exact ⟨u, fun _ ↦ hu⟩
-    · exact ⟨w v, fun h ↦ (hv h).elim⟩
-  choose w₀ hw₀ using hex
-  let w' v := if old v then w v else w₀ v
-  let L' v := if old v then L v else LinearMap.proj
-  have hkeep {v} (hv : old v) : w' v = w v ∧ L' v = L v := by
-    simp [w', L', hv]
-  have hnew {v} (hv : ¬ old v) (hplace : IsInfinitePlace v ∨ IsFinitePlace v) :
-      (w' v).LiesOver v ∧ L' v = LinearMap.proj := by
-    simpa [w', L', hv] using hw₀ v hplace
-  have hne (v : InfinitePlace K) (u : FinitePlace K) : v.val ≠ u.val := fun h ↦
-    v.not_isNonarchimedean (h ▸ fun x y ↦ u.add_le x y)
-  refine ⟨w', L', fun v hv ↦ hkeep (.inl ⟨v, hv, rfl⟩), fun v hv ↦ hkeep (.inr ⟨v, hv, rfl⟩),
-    ?_, ?_⟩
-  · intro v hv
-    refine hnew ?_ (.inl v.isInfinitePlace)
-    rintro (⟨u, hu, h⟩ | ⟨u, -, h⟩)
-    · exact hv (Subtype.ext h ▸ hu)
-    · exact hne v u h.symm
-  · intro v hv
-    refine hnew ?_ (.inr v.isFinitePlace)
-    rintro (⟨u, -, h⟩ | ⟨u, hu, h⟩)
-    · exact hne u v h
-    · exact hv (Subtype.ext h ▸ hu)
-
 /-- **Passage from projective to affine solutions.** Enlarge the finite set `S` to `S'` and use
 all infinite places. The extended system agrees with the old one at each original place, and
 uses coordinate forms at the added ones. Every nonzero point has an S'-primitive multiple
@@ -165,7 +114,8 @@ theorem exists_isPrimitive_smul_affineProd_le_of_approxProd_le [DecidableEq (Fin
   classical
   obtain ⟨S', hSS', hprimitive⟩ := exists_finset_superset_forall_exists_mulHeight_eq (ι := ι) S
   let Sfin := S.image FinitePlace.mk
-  obtain ⟨w', L', hInf, hFin, hInfNew, hFinNew⟩ := exists_approxProd_data_extension Sinf Sfin w L
+  obtain ⟨w', L', hInf, hFin, hInfNew, hFinNew⟩ :=
+    exists_extend_absoluteValue_linearMap_proj Sinf Sfin w L
   have hw'Inf (v : InfinitePlace K) : (w' v.val).LiesOver v.val := by
     by_cases hv : v ∈ Sinf
     · simpa only [(hInf v hv).1] using hwInf v hv
@@ -191,11 +141,7 @@ theorem exists_isPrimitive_smul_affineProd_le_of_approxProd_le [DecidableEq (Fin
         (fun v _ _ ↦ hw'Inf v) (fun v _ _ ↦ hw'Fin v)
         (fun v _ hv i ↦ congrFun (hInfNew v hv).2 i)
         (fun v _ hv i ↦ congrFun (hFinNew v hv).2 i) x
-    _ = approxProd Sinf Sfin w L x := by
-      rw [approxProd_def, approxProd_def]
-      congr 1
-      · exact prod_congr rfl fun v hv ↦ by rw [(hInf v hv).1, (hInf v hv).2]
-      · exact prod_congr rfl fun v hv ↦ by rw [(hFin v hv).1, (hFin v hv).2]
+    _ = approxProd Sinf Sfin w L x := approxProd_congr hInf hFin x
     _ ≤ _ := hle
 
 end TauCeti.NumberField
