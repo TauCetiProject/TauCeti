@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Subalgebra.Basic
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Word
 public import TauCeti.Algebra.Cluster.Seed.Reindex
 public import TauCeti.Algebra.Cluster.Seed.UpperBound.Basic
-public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.RingTheory.Localization.Subalgebra.AdjoinInv
 
 /-!
@@ -469,6 +469,45 @@ theorem clusterAlgebra_ringHom_mem_of_generators {D : Type*} [Semiring D]
   obtain ⟨y, hy, hxy⟩ := Subalgebra.mem_map.mp (hle x.property)
   exact (Subtype.ext hxy : y = x) ▸ hy
 
+/-- A ring homomorphism out of `s.clusterAlgebra S` sends the selected inverse of a frozen
+coordinate to the inverse of any unit that is the image of that coordinate. -/
+theorem clusterAlgebra_ringHom_inv_frozen_eq {A : Type*} [Semiring A] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (f : s.clusterAlgebra S →+* A)
+    {j : {i : I // i ∉ Set.range row}} (hj : j ∈ S) (a : Aˣ)
+    (ha : f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ = a) :
+    f ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ = ((a⁻¹ : Aˣ) : A) := by
+  have huv : (⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ : s.clusterAlgebra S) *
+      ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ = 1 := Subtype.ext (Units.mul_inv _)
+  exact (left_inv_eq_right_inv (b := ((a⁻¹ : Aˣ) : A)) (by rw [ha, Units.inv_mul])
+    (map_mul_eq_one f huv)).symm
+
+/-- A ring homomorphism out of `s.clusterAlgebra S` lands in `t.clusterAlgebra S` once every
+mutation word from `s` exists from `t` and the homomorphism maps scalars and coordinates along
+matching words into `t.clusterAlgebra S`; the selected frozen inverses follow. -/
+theorem clusterAlgebra_ringHom_mem_clusterAlgebra_of_words
+    {𝕂' R' D : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
+    {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
+    (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
+    (f : s.clusterAlgebra S →+* D)
+    (hword : ∀ {w : List K} {s' : Seed c row u B}, s.IsMutationWord w s' →
+      ∃ t', t.IsMutationWord w t')
+    (halg : ∀ r : R, f (algebraMap R (s.clusterAlgebra S) r) ∈ t.clusterAlgebra S)
+    (hcoord : ∀ {w : List K} {s' : Seed c row u B} {t' : Seed c' row u' D}
+      (hw_s : s.IsMutationWord w s') (_hw_t : t.IsMutationWord w t') (i : I),
+      f ⟨(s'.chart.monomial (Finsupp.single i 1) : B),
+        coordinate_mem_clusterAlgebra hw_s.reachable S i⟩ =
+        (t'.chart.monomial (Finsupp.single i 1) : D))
+    (x : s.clusterAlgebra S) : f x ∈ t.clusterAlgebra S := by
+  refine s.clusterAlgebra_ringHom_mem_of_generators S f (t.clusterAlgebra S).toSubsemiring
+    halg (fun s' hs' k ↦ ?_) (fun j ↦ ?_) (fun j hj ↦ ?_) x
+  · obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
+    obtain ⟨t', hw_t⟩ := hword hw_s
+    exact (hcoord hw_s hw_t (row k)).symm ▸
+      mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k
+  · exact (hcoord (.nil s) (.nil t) j.val).symm ▸ t.frozen_coordinate_mem_clusterAlgebra S j
+  · exact (s.clusterAlgebra_ringHom_inv_frozen_eq S f hj _
+      (hcoord (.nil s) (.nil t) j.val)).symm ▸ t.inv_frozen_mem_clusterAlgebra S hj
+
 /-- An algebra homomorphism into a cluster algebra is surjective if its range contains the
 mutable cluster variables, frozen coordinates and selected frozen inverses. -/
 theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] [Algebra R A]
@@ -481,6 +520,53 @@ theorem clusterAlgebra_algHom_surjective_of_generators {A : Type*} [Semiring A] 
     Function.Surjective f := fun x ↦
   s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _) f.range.toSubsemiring
     (fun r ↦ f.range.algebraMap_mem r) hm hf hi x
+
+/-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once they agree on the scalars,
+the reachable mutable coordinates, and the frozen coordinates; the selected frozen inverses
+follow. -/
+theorem eq_of_clusterAlgebra_generators {A : Type*} [Semiring A] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {f g : s.clusterAlgebra S →+* A}
+    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hvar : ∀ (t : Seed c row u B) (ht : s.Reachable t) (k : K),
+      f ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩ =
+        g ⟨_, mutable_coordinate_mem_clusterAlgebra ht S k⟩)
+    (hfr : ∀ j : {i : I // i ∉ Set.range row},
+      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
+        g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
+    f = g := by
+  refine RingHom.ext fun x ↦ s.clusterAlgebra_ringHom_mem_of_generators S (RingHom.id _)
+    (RingHom.eqLocusS f g) halg hvar hfr (fun j hj ↦ ?_) x
+  -- The inverse `v` of the frozen coordinate `u` is determined by the value on `u`.
+  let u : s.clusterAlgebra S := ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩
+  let v : s.clusterAlgebra S := ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩
+  have huv : u * v = 1 := Subtype.ext (Units.mul_inv _)
+  have hvu : v * u = 1 := Subtype.ext (Units.inv_mul _)
+  exact (left_inv_eq_right_inv (a := f u) (by rw [hfr j]; exact map_mul_eq_one g hvu)
+    (map_mul_eq_one f huv)).symm
+
+/-- Two ring homomorphisms out of `s.clusterAlgebra S` agree once every mutation word from `s`
+also exists from `t` and the two homomorphisms agree on scalars, on mutable coordinates
+reached along matching words, and on frozen coordinates; the selected frozen inverses follow. -/
+theorem eq_of_clusterAlgebra_generators_of_words
+    {𝕂' R' D A : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
+    [Semiring A] {c' : CoefficientSystem 𝕂' R'} {u' : R'ˣ}
+    (s : Seed c row u B) (t : Seed c' row u' D) (S : Set {i : I // i ∉ Set.range row})
+    (hword : ∀ {w : List K} {s' : Seed c row u B}, s.IsMutationWord w s' →
+      ∃ t', t.IsMutationWord w t')
+    {f g : s.clusterAlgebra S →+* A}
+    (halg : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (hvar : ∀ (w : List K) (s' : Seed c row u B) (t' : Seed c' row u' D)
+      (hw_s : s.IsMutationWord w s') (_hw_t : t.IsMutationWord w t') (k : K),
+      f ⟨_, mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩ =
+        g ⟨_, mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩)
+    (hfr : ∀ j : {i : I // i ∉ Set.range row},
+      f ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩ =
+        g ⟨_, s.frozen_coordinate_mem_clusterAlgebra S j⟩) :
+    f = g := by
+  refine eq_of_clusterAlgebra_generators s S halg (fun s' hs' k ↦ ?_) hfr
+  obtain ⟨w, hw_s⟩ := reachable_iff_exists_isMutationWord.mp hs'
+  obtain ⟨t', hw_t⟩ := hword hw_s
+  exact hvar w s' t' hw_s hw_t k
 
 /-- The frozen algebra is contained in the cluster algebra. -/
 theorem frozenAlgebra_le_clusterAlgebra (s : Seed c row u B)
@@ -1234,5 +1320,123 @@ theorem comp_realizeClusterAlgebra (s : Seed c row u B)
   Subalgebra.comp_codRestrictOfInjective (s.clusterAlgebra S) f hf ι hι _
 
 end Realize
+
+section ClassicalSpecialization
+
+open LaurentRing
+
+variable {𝕂' R' D : Type*} [CommMonoidWithZero 𝕂'] [CommSemiring R'] [Semiring D] [Algebra R' D]
+  {c' : CoefficientSystem 𝕂' R'}
+
+/-- Specialize elements of `s.clusterAlgebra S` along `ψ : R →+* R'` by expanding in the initial
+chart of `s`, mapping coefficients along `ψ`, and evaluating in the initial chart of `t`. -/
+noncomputable def specializeClusterAlgebraAmbient (ψ : R →+* R') (s : Seed c row 1 B)
+    (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ s.chartAlgebra S) : s.clusterAlgebra S →+* D :=
+  (specializeChart ψ s t S).comp (Subalgebra.inclusion hle).toRingHom
+
+/-- `specializeClusterAlgebraAmbient` is `specializeChart` after the inclusion into the chart
+algebra. -/
+theorem specializeClusterAlgebraAmbient_apply_eq_specializeChart (ψ : R →+* R')
+    (s : Seed c row 1 B) (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ s.chartAlgebra S) (x : s.clusterAlgebra S) :
+    specializeClusterAlgebraAmbient ψ s t S hle x =
+      specializeChart ψ s t S (Subalgebra.inclusion hle x) := by
+  rw [specializeClusterAlgebraAmbient, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe]
+
+/-- Unfolding `specializeClusterAlgebraAmbient`. -/
+theorem specializeClusterAlgebraAmbient_apply (ψ : R →+* R') (s : Seed c row 1 B)
+    (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ s.chartAlgebra S) (x : s.clusterAlgebra S) :
+    specializeClusterAlgebraAmbient ψ s t S hle x =
+      t.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ
+        (s.laurentChartExpansion S (Subalgebra.inclusion hle x))) :=
+  (specializeClusterAlgebraAmbient_apply_eq_specializeChart ψ s t S hle x).trans
+    (specializeChart_apply ψ s t S (Subalgebra.inclusion hle x))
+
+/-- `specializeClusterAlgebraAmbient` acts on ground scalars via `ψ`. -/
+@[simp]
+theorem specializeClusterAlgebraAmbient_algebraMap (ψ : R →+* R') (s : Seed c row 1 B)
+    (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ s.chartAlgebra S) (r : R) :
+    specializeClusterAlgebraAmbient ψ s t S hle (algebraMap R (s.clusterAlgebra S) r) =
+      algebraMap R' D (ψ r) := by
+  rw [specializeClusterAlgebraAmbient_apply_eq_specializeChart, AlgHom.commutes,
+    specializeChart_algebraMap]
+
+/-- `specializeClusterAlgebraAmbient` sends the inverse of an initial frozen coordinate of `s` to
+the inverse of the corresponding initial frozen coordinate of `t`. -/
+theorem specializeClusterAlgebraAmbient_inv_frozen (ψ : R →+* R') (s : Seed c row 1 B)
+    (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ s.chartAlgebra S)
+    {j : {i : I // i ∉ Set.range row}} (hj : j ∈ S) :
+    specializeClusterAlgebraAmbient ψ s t S hle ⟨_, s.inv_frozen_mem_clusterAlgebra S hj⟩ =
+      (((t.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) := by
+  rw [specializeClusterAlgebraAmbient_apply_eq_specializeChart, Subalgebra.inclusion_mk]
+  exact specializeChart_inv_coordinate ψ s t S j.val (hle (s.inv_frozen_mem_clusterAlgebra S hj))
+
+/-- `specializeClusterAlgebraAmbient` maps `s.clusterAlgebra S` into `t.chartAlgebra S`. -/
+theorem specializeClusterAlgebraAmbient_mem_chartAlgebra (ψ : R →+* R') (s : Seed c row 1 B)
+    (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ s.chartAlgebra S) (x : s.clusterAlgebra S) :
+    specializeClusterAlgebraAmbient ψ s t S hle x ∈ t.chartAlgebra S :=
+  (specializeClusterAlgebraAmbient_apply_eq_specializeChart ψ s t S hle x).symm ▸
+    specializeChart_mem_chartAlgebra ψ s t S (Subalgebra.inclusion hle x)
+
+/-- Expanding the image under `specializeClusterAlgebraAmbient` in the chart of `t` commutes with
+applying `AddMonoidAlgebra.mapRingHom ψ`. -/
+@[simp]
+theorem laurentChartExpansion_specializeClusterAlgebraAmbient (ψ : R →+* R') (s : Seed c row 1 B)
+    (t : Seed c' row 1 D) (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.clusterAlgebra S ≤ s.chartAlgebra S) (x : s.clusterAlgebra S) :
+    t.laurentChartExpansion S
+        ⟨specializeClusterAlgebraAmbient ψ s t S hle x,
+          specializeClusterAlgebraAmbient_mem_chartAlgebra ψ s t S hle x⟩ =
+      AddMonoidAlgebra.mapRingHom (I →₀ ℤ) ψ
+        (s.laurentChartExpansion S (Subalgebra.inclusion hle x)) :=
+  (t.laurentChartExpansion_eq_iff S).2 (specializeClusterAlgebraAmbient_apply ψ s t S hle x).symm
+
+/-- Specializing along `ψ` into `t` and then along `χ` into `u` is specializing along `χ.comp ψ`,
+for the ambient specializations of cluster algebras. -/
+theorem specializeClusterAlgebraAmbient_comp_apply
+    {𝕂'' R'' D' : Type*} [CommMonoidWithZero 𝕂''] [CommSemiring R''] [Semiring D'] [Algebra R'' D']
+    {c'' : CoefficientSystem 𝕂'' R''}
+    (ψ : R →+* R') (χ : R' →+* R'') {s : Seed c row 1 B} {t : Seed c' row 1 D}
+    (u : Seed c'' row 1 D') (S : Set {i : I // i ∉ Set.range row})
+    (hles : s.clusterAlgebra S ≤ s.chartAlgebra S) (hlet : t.clusterAlgebra S ≤ t.chartAlgebra S)
+    (x : s.clusterAlgebra S) {y : t.clusterAlgebra S}
+    (hy : (y : D) = specializeClusterAlgebraAmbient ψ s t S hles x) :
+    specializeClusterAlgebraAmbient χ t u S hlet y =
+      specializeClusterAlgebraAmbient (χ.comp ψ) s u S hles x := by
+  rw [specializeClusterAlgebraAmbient_apply_eq_specializeChart,
+    specializeClusterAlgebraAmbient_apply_eq_specializeChart,
+    ← specializeChart_specializeChart ψ χ s t u S]
+  exact congrArg (specializeChart χ t u S) (Subtype.ext ((Subalgebra.coe_inclusion _ _).trans
+    (hy.trans (specializeClusterAlgebraAmbient_apply_eq_specializeChart ψ s t S hles x))))
+
+/-- Along matching mutation words, `specializeClusterAlgebraAmbient` maps each coordinate of `s₀`
+to the corresponding coordinate of `t₀` whenever the scalar maps commute and the reached states are
+preserved. -/
+theorem IsMutationWord.specializeClusterAlgebraAmbient_coordinate
+    {s₀ : Seed c row 1 B} {t₀ : Seed c' row 1 D}
+    (ψ : R →+* R') (μ : 𝕂 →*₀ 𝕂')
+    (hscalar : ψ.toMonoidWithZeroHom.comp c.toScalar = c'.toScalar.comp μ)
+    (hstate : ∀ {w' : List K} {s₁ : Seed c row 1 B} {t₁ : Seed c' row 1 D},
+      s₀.IsMutationWord w' s₁ → t₀.IsMutationWord w' t₁ → s₁.state.map μ = t₁.state)
+    (S : Set {i : I // i ∉ Set.range row}) (hle : s₀.clusterAlgebra S ≤ s₀.chartAlgebra S)
+    {w : List K} {s₁ : Seed c row 1 B} {t₁ : Seed c' row 1 D}
+    (hw_s : s₀.IsMutationWord w s₁) (hw_t : t₀.IsMutationWord w t₁) (i : I) :
+    specializeClusterAlgebraAmbient ψ s₀ t₀ S hle
+        ⟨(s₁.chart.monomial (Finsupp.single i 1) : B),
+          coordinate_mem_clusterAlgebra hw_s.reachable S i⟩ =
+      (t₁.chart.monomial (Finsupp.single i 1) : D) :=
+  (specializeClusterAlgebraAmbient_apply ψ s₀ t₀ S hle _).trans
+    (hw_s.laurentChart_mapRingHom_coordinate ψ μ hscalar hstate
+      (fun _ _ hw' j ↦ s₀.laurentChartExpansion S
+        (Subalgebra.inclusion hle ⟨_, coordinate_mem_clusterAlgebra hw'.reachable S j⟩))
+      (fun _ _ _ _ ↦ s₀.laurentChart_laurentChartExpansion S _) hw_t i)
+
+end ClassicalSpecialization
 
 end TauCeti.Seed

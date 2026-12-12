@@ -38,51 +38,6 @@ open LaurentRing UniversalCoefficientRing
 
 section WordSpecialization
 
-private theorem isMutationWord_laurentChart_step
-    {I K B C : Type*} [CommRing C] [Semiring B] [Algebra C B] [Fintype I] [DecidableEq I]
-    [DecidableEq K] {row : K ↪ I} {s t' t : Seed (CoefficientSystem.trivial C) row 1 B}
-    (r : K → ℕ) (hdeg : ∀ k, (s.state.polynomial k).degree = r k)
-    (w : List K) (k : K) (hw : s.IsMutationWord w t') (hmut : t'.IsMutation k t)
-    (ih : ∀ i : I,
-      s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
-        (laurentCoordOf s.state r hdeg w i)) =
-        (t'.chart.monomial (Finsupp.single i 1) : B)) :
-    s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
-      (laurentCoordOf s.state r hdeg (w ++ [k]) (row k))) =
-      (t.chart.monomial (Finsupp.single (row k) 1) : B) := by
-  let φ := specialize s.state.polynomial hdeg
-  let g := AddMonoidAlgebra.mapRingHom (I →₀ ℤ) φ
-  let d := ((seedOf s.state r hdeg).state.mutationWord (CoefficientSystem.trivial _) w)
-  let x := laurentCoordOf s.state r hdeg w
-  have hstate : d.map φ.toMonoidWithZeroHom = t'.state := by
-    dsimp only [d]
-    rw [seedOf, seed_state, ExchangeData.map_mutationWord_trivial, map_exchangeData_specialize,
-      hw.state_eq]
-  have hscalar : φ.toMonoidWithZeroHom.comp (CoefficientSystem.trivial _).toScalar =
-      (CoefficientSystem.trivial C).toScalar.comp φ.toMonoidWithZeroHom := by
-    simp [CoefficientSystem.trivial_toScalar]
-  have hleft : s.laurentChart (g (laurentCoordOf s.state r hdeg (w ++ [k]) (row k))) *
-      (t'.chart.monomial (Finsupp.single (row k) 1) : B) =
-      t'.exchangeElement k * (t'.chart.monomial (Finsupp.single (row k) 1) : B) := by
-    calc
-      _ = s.laurentChart (g (laurentCoordOf s.state r hdeg (w ++ [k]) (row k) *
-            laurentCoordOf s.state r hdeg w (row k))) := by
-        rw [map_mul, map_mul, ih]
-      _ = s.laurentChart (g (MvPolynomial.aeval x
-            (d.exchangeNumeratorPolynomial (CoefficientSystem.trivial _) k))) := by
-        rw [laurentCoordOf_append_singleton_mul]
-      _ = s.laurentChart (MvPolynomial.aeval (fun i ↦ g (x i))
-            (t'.state.exchangeNumeratorPolynomial (CoefficientSystem.trivial C) k)) := by
-        dsimp only [g]
-        rw [MvPolynomial.map_aeval_eq_aeval_map φ _
-          (AddMonoidAlgebra.mapRingHom_comp_algebraMap φ).symm,
-          ExchangeData.map_exchangeNumeratorPolynomial φ hscalar, hstate]
-      _ = _ := by
-        rw [t'.map_aeval_eq_laurentChart_toLaurent s.laurentChart _ ih,
-          t'.exchangeElement_mul_coordinate_eq_laurentChart_toLaurent]
-  rw [hmut.coordinate_eq]
-  exact (t'.chart.monomial (Finsupp.single (row k) 1)).isUnit.mul_right_cancel hleft
-
 /-- Specializing the coefficients of a universal Laurent coordinate gives a Laurent polynomial
 over the target ring. Evaluating it in the target seed's initial chart gives the coordinate
 reached along the admitted mutation word. -/
@@ -94,18 +49,24 @@ theorem IsMutationWord.laurentChart_mapRingHom_laurentCoordOf
     s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (specialize s.state.polynomial hdeg)
       (laurentCoordOf s.state r hdeg w i)) =
       (t.chart.monomial (Finsupp.single i 1) : B) := by
-  induction w using List.reverseRecOn generalizing t i with
-  | nil =>
-    obtain rfl := isMutationWord_nil_iff.mp h
-    simp
-  | append_singleton w k ih =>
-    obtain ⟨t', hw, hkw⟩ := isMutationWord_append_iff.mp h
-    have hmut : t'.IsMutation k t := isMutationWord_singleton_iff.mp hkw
-    by_cases hi : i = row k
-    · subst hi
-      exact isMutationWord_laurentChart_step r hdeg w k hw hmut (ih hw)
-    · rw [laurentCoordOf, laurentCoord_append_singleton_of_ne _ _ _ _ w hi, ih hw i,
-        congrArg Units.val (hmut.coordinate_eq_of_ne i hi)]
+  let s₀ := seedOf s.state r hdeg
+  have hscalar : (specialize s.state.polynomial hdeg).toMonoidWithZeroHom.comp
+      (CoefficientSystem.trivial _).toScalar =
+      (CoefficientSystem.trivial C).toScalar.comp
+        (specialize s.state.polynomial hdeg).toMonoidWithZeroHom := by
+    simp [CoefficientSystem.trivial_toScalar]
+  have hw₀ : s₀.IsMutationWord w
+      (isTotal_admissible.mutationWord
+        ⟨s₀, admissible_seed s.state.exchange _ _⟩ w).val :=
+    isTotal_admissible.isMutationWord_mutationWord
+      ⟨s₀, admissible_seed s.state.exchange _ _⟩ w
+  exact hw₀.laurentChart_mapRingHom_coordinate (specialize s.state.polynomial hdeg)
+    (specialize s.state.polynomial hdeg).toMonoidWithZeroHom hscalar
+    (fun hw' ht' ↦ by
+      rw [hw'.state_eq, ht'.state_eq, seed_state, ExchangeData.map_mutationWord_trivial,
+        map_exchangeData_specialize])
+    (fun w' _ _ j ↦ laurentCoordOf s.state r hdeg w' j)
+    (fun _ _ hw' j ↦ laurentChart_laurentCoord_of_isMutationWord _ _ _ _ hw' j) h i
 
 end WordSpecialization
 

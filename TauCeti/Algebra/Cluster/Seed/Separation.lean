@@ -224,14 +224,46 @@ theorem IsGenerating.posZeroEmbedding_exchangeElement_positive
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [posZeroEmbedding_toScalar hs]
 
+end Invariance
+
+section Totality
+
+private theorem isRegular_exchangeNumerator_ofCoefficientSemifield
+    {P I K : Type*} [CoefficientSemifield P] [Finite I] {row : K ↪ I}
+    {d : ExchangeData (WithZero P) row}
+    (hd : d.IsNormalized
+      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits))
+    (k : K) :
+    IsRegular (d.exchangeNumerator
+      (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) k) := by
+  let := Fintype.ofFinite I
+  classical
+  let s₀ := Seed.ofTotalQuotient d hd
+  have hs₀ : s₀.IsGenerating := Seed.isGenerating_ofTotalQuotient d hd
+  have hunit : IsUnit (s₀.exchangeElement k) := by
+    have hdNat : s₀.state.IsNormalized
+        (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℕ P).toHomUnits) := by
+      rw [Seed.ofTotalQuotient_state]
+      exact ExchangeData.isNormalized_iff.mpr fun j ↦ by
+        simpa [CoefficientSystem.ofCoefficientSemifield] using hd.apply j
+    have hpos := IsGenerating.posZeroEmbedding_exchangeElement_positive
+      (F := TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) I)) hs₀ hdNat k
+    rw [← hpos]
+    exact ((positive s₀.state hdNat).isUnit_exchangeElement_of_subsingleton_addUnits k).map
+      hs₀.posZeroEmbedding
+  simpa only [s₀, Seed.ofTotalQuotient_state] using
+    (hs₀.isUnit_exchangeElement_iff (B := TotalQuotient (LaurentRing (MonoidAlgebra ℤ P) I)) k).mp
+      hunit
+
+variable {P I K F : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] {row : K ↪ I}
+  [Semiring F] [Algebra (MonoidAlgebra ℤ P) F]
+
 /-- Every exchange element of a generating normalized seed over `ℤ[P]` is a unit of `F`. -/
 theorem IsGenerating.isUnit_exchangeElement_ofCoefficientSemifield
     {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
-    (hs : s.IsGenerating) (k : K) : IsUnit (s.exchangeElement k) := by
-  have hd := isNormalized_cNat_of_cInt s.isNormalized
-  rw [← hs.posZeroEmbedding_exchangeElement_positive hd k]
-  exact ((positive s.state hd).isUnit_exchangeElement_of_subsingleton_addUnits k).map
-    hs.posZeroEmbedding
+    (hs : s.IsGenerating) (k : K) : IsUnit (s.exchangeElement k) :=
+  (hs.isUnit_exchangeElement_iff k).mpr
+    (isRegular_exchangeNumerator_ofCoefficientSemifield s.isNormalized k)
 
 /-- Generating normalized seeds over `ℤ[P]` form a total class. -/
 theorem isTotal_isGenerating_ofCoefficientSemifield [DecidableEq K] :
@@ -240,7 +272,19 @@ theorem isTotal_isGenerating_ofCoefficientSemifield [DecidableEq K] :
   isUnit_exchangeElement {_} hs k := IsGenerating.isUnit_exchangeElement_ofCoefficientSemifield hs k
   mem_of_isMutation {_ _ _} hs h := IsMutation.isGenerating h hs
 
-variable [DecidableEq K]
+/-- Every finite mutation word starting at a generating normalized seed over `ℤ[P]` defines a
+reachable seed. -/
+theorem IsGenerating.exists_isMutationWord_ofCoefficientSemifield [DecidableEq K]
+    {s : Seed (CoefficientSystem.ofCoefficientSemifield (MonoidAlgebra.of ℤ P).toHomUnits) row 1 F}
+    (hs : s.IsGenerating) (w : List K) : ∃ t, s.IsMutationWord w t :=
+  ⟨_, isTotal_isGenerating_ofCoefficientSemifield.isMutationWord_mutationWord ⟨s, hs⟩ w⟩
+
+end Totality
+
+section Invariance
+
+variable {P I K F : Type*} [CoefficientSemifield P] [Fintype I] [DecidableEq I] {row : K ↪ I}
+  [CommRing F] [Algebra (MonoidAlgebra ℤ P) F] [DecidableEq K]
 
 omit [Fintype I] in
 private theorem mutation_cNat_eq_cInt (d : ExchangeData (WithZero P) row) (k : K) :
@@ -780,31 +824,20 @@ theorem laurentChart_aeval_eq_coordinate_mul_principalFPolynomial
     (h : s.IsMutationWord w t) {j : K} {q : LaurentRing ℤ (K ⊕ K)}
     (hq : LaurentRing.toPolynomialFractionRing q =
       QsfZero.toFractionRing (K ⊕ K) (B.principalPoint w j)) :
-    s.laurentChart (LaurentRing.aeval (R := ℤ) (Sum.elim LaurentRing.unitX fun k ↦
-        Units.map (algebraMap (MonoidAlgebra ℤ P)
-          (LaurentRing (MonoidAlgebra ℤ P) K)).toMonoidHom
-          ((MonoidAlgebra.of ℤ P).toHomUnits (y k))) q) =
+    s.laurentChart (LaurentRing.specializeCoeff y q) =
       (t.chart.monomial (Finsupp.single j 1) : F) *
         algebraMap (MonoidAlgebra ℤ P) F
           (MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))) := by
   let ψ : QsfZero (K ⊕ K) →+* F :=
     hs.posZeroEmbedding.comp (QsfZero.eval (Sum.elim PosZero.X (PosZero.coefficient K ∘ y)))
-  let c : K ⊕ K → (LaurentRing (MonoidAlgebra ℤ P) K)ˣ :=
-    Sum.elim LaurentRing.unitX fun k ↦
-      Units.map (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) K)).toMonoidHom
-        ((MonoidAlgebra.of ℤ P).toHomUnits (y k))
-  have haeval : s.laurentChart (LaurentRing.aeval c q) =
+  have haeval : s.laurentChart (LaurentRing.specializeCoeff y q) =
       LaurentRing.aeval (fun i ↦ Units.map ψ (Qsf.X i)) q := by
-    let f := s.laurentChart.toRingHom.toIntAlgHom
-    have hX (i : K ⊕ K) : Units.map (f : _ →* F) (c i) = Units.map ψ (Qsf.X i) := by
-      apply Units.ext
-      cases i with
-      | inl k =>
-        simp [f, c, ψ]
-      | inr k =>
-        simp [f, c, ψ, Algebra.smul_def]
-    have hcomp := LaurentRing.comp_aeval f c
-    rw [funext hX] at hcomp
+    have hcomp : (s.laurentChart.restrictScalars ℤ).comp (LaurentRing.specializeCoeff y) =
+        LaurentRing.aeval (fun i ↦ Units.map ψ (Qsf.X i)) := by
+      apply LaurentRing.algHom_ext
+      rintro (k | k)
+      · simp [ψ]
+      · simp [ψ, Algebra.smul_def]
     exact AlgHom.congr_fun hcomp q
   rw [haeval, QsfZero.aeval_eq_of_toFractionRing_eq ψ hq]
   simp only [ψ, RingHom.comp_apply, ← Qsf.val_eval]

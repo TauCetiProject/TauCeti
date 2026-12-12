@@ -36,14 +36,22 @@ representatives `ExchangeMatrix.principalLaurent`, which are nonzero, satisfy th
 exchange recurrence (`ExchangeMatrix.principalLaurent_append_singleton_mul`), are polynomial in
 the principal coefficient variables, and regroup cleanly over `ℤ[u_i]`.
 
+For a coefficient semifield `P` and a matrix without frozen rows, specializing the principal
+coefficient variables of `principalLaurent` to `y : K → P` and dividing by the realized
+F-polynomial value gives the formal normalized representative
+`ExchangeMatrix.normalizedLaurent B y w j` over `ℤ[P]`, compatible with coefficient-semifield
+homomorphisms (`ExchangeMatrix.mapRingHom_normalizedLaurent`).
+
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, J. Amer. Math. Soc. 15 (2002),
   Theorem 3.1.
 * A. Berenstein, S. Fomin and A. Zelevinsky, *Cluster algebras III: Upper bounds and double Bruhat
   cells*, Duke Math. J. 126 (2005), Theorem 1.5 and Corollary 1.12.
+* S. Fomin and A. Zelevinsky, *Cluster algebras II: Finite type classification*, Invent. Math.
+  154 (2003), Proposition 11.2.
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Compos. Math. 143 (2007),
-  §2 and Proposition 3.6.
+  §2, Proposition 3.6 and Theorem 3.7.
 -/
 
 public section
@@ -771,6 +779,60 @@ theorem sumAlgEquiv_principalLaurent_coeff_mem_partiallyLaurent
     simpa only [Set.image_empty, Set.union_empty] using
       B.principalLaurent_mem_partiallyLaurent w j
   exact LaurentRing.mem_partiallyLaurent_sum_iff.mp hmem a
+
+section NormalizedLaurent
+
+open CoefficientSemifield
+
+variable {P : Type*} [CoefficientSemifield P]
+
+/-- The formal integral Laurent representative over `ℤ[P]` of the `j`-th cluster variable
+reached along `w` from initial coefficients `y`, for a seed without frozen variables
+(`row = Embedding.refl K`): specialize the principal coefficient variables of
+`principalLaurent` to `y` and divide by the realized F-polynomial value. -/
+def normalizedLaurent (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (w : List K) (j : K) : LaurentRing (MonoidAlgebra ℤ P) K :=
+  MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
+    LaurentRing.specializeCoeff y (B.principalLaurent w j)
+
+/-- Unfolds `normalizedLaurent`. -/
+theorem normalizedLaurent_def (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (w : List K) (j : K) :
+    B.normalizedLaurent y w j =
+      MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))⁻¹ •
+        LaurentRing.specializeCoeff y (B.principalLaurent w j) :=
+  (rfl)
+
+/-- Before any mutations, the formal Laurent representative is the initial variable `X j`. -/
+@[simp]
+theorem normalizedLaurent_nil (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (j : K) :
+    B.normalizedLaurent y [] j = LaurentRing.X j := by
+  rw [normalizedLaurent_def, B.principalFPolynomial_nil, map_one, inv_one, map_one, one_smul,
+    B.principalLaurent_nil, LaurentRing.specializeCoeff_X_inl]
+
+/-- Appending a mutation leaves every nonpivot formal Laurent representative unchanged. -/
+@[simp]
+theorem normalizedLaurent_append_singleton_of_ne
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P) (w : List K) {j k : K}
+    (h : j ≠ k) :
+    B.normalizedLaurent y (w ++ [k]) j = B.normalizedLaurent y w j := by
+  simp [normalizedLaurent_def, h]
+
+/-- Coefficient-semifield homomorphisms commute with forming the formal Laurent
+representatives over `ℤ[P]`. -/
+@[simp]
+theorem mapRingHom_normalizedLaurent {Q : Type*} [CoefficientSemifield Q]
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (y : K → P)
+    (φ : CoefficientSemifieldHom P Q) (w : List K) (j : K) :
+    AddMonoidAlgebra.mapRingHom (K →₀ ℤ) (MonoidAlgebra.mapDomainRingHom ℤ φ.toMonoidHom)
+        (B.normalizedLaurent y w j) =
+      B.normalizedLaurent (φ ∘ y) w j := by
+  rw [normalizedLaurent_def, normalizedLaurent_def, AddMonoidAlgebra.mapRingHom_smul,
+    LaurentRing.mapRingHom_specializeCoeff, ← Qsf.map_eval φ y (B.principalFPolynomial w j)]
+  simp [MonoidAlgebra.of_apply]
+
+end NormalizedLaurent
 
 end ExchangeMatrix
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Order
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Basic
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Universal
@@ -17,6 +18,9 @@ A subtraction-free rational function that represents an integral Laurent polynom
 be evaluated in two ways at elements of an addition-closed subgroup of units. Both give
 the same ambient value. Clearing a nonzero natural-coefficient denominator gives an
 identity of Laurent polynomials, and the denominator evaluates to a unit.
+
+`TauCeti.LaurentRing.specializeCoeff` specializes the second block of variables of an
+integral Laurent polynomial into `LaurentRing (MonoidAlgebra ℤ P) I`.
 
 The coefficient semifield is the one of Fomin and Zelevinsky, *Cluster algebras IV:
 Coefficients*, Definition 2.1.
@@ -143,5 +147,56 @@ theorem isUnit_aeval (x : K → G) {p : LaurentRing ℤ K} {a : Qsf K}
   aeval_eq_eval x h ▸ (eval x a : Rˣ).isUnit
 
 end Qsf
+
+namespace LaurentRing
+
+/-- Specialize the second block of variables of an integral Laurent polynomial
+`ℤ[x_i^{±1}, u_j^{±1}]` into the group-ring Laurent ring `ℤ[P][x_i^{±1}]` by mapping
+`Sum.inl i` to `unitX i` and `Sum.inr j` to `MonoidAlgebra.of ℤ P (y j)`. -/
+noncomputable def specializeCoeff {P I J : Type*} [CommGroup P] (y : J → P) :
+    LaurentRing ℤ (I ⊕ J) →ₐ[ℤ] LaurentRing (MonoidAlgebra ℤ P) I :=
+  aeval (R := ℤ) (Sum.elim unitX fun j ↦
+    Units.map (algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) I)).toMonoidHom
+      ((MonoidAlgebra.of ℤ P).toHomUnits (y j)))
+
+/-- `specializeCoeff` fixes the first-block Laurent variables `Sum.inl i`. -/
+@[simp]
+theorem specializeCoeff_X_inl {P I J : Type*} [CommGroup P] (y : J → P) (i : I) :
+    specializeCoeff (I := I) y (X (Sum.inl i)) = X i := by
+  simp [specializeCoeff]
+
+/-- `specializeCoeff` sends each second-block variable `Sum.inr j` to the group-ring element
+`MonoidAlgebra.of ℤ P (y j)`. -/
+@[simp]
+theorem specializeCoeff_X_inr {P I J : Type*} [CommGroup P] (y : J → P) (j : J) :
+    specializeCoeff (I := I) y (X (Sum.inr j)) =
+      algebraMap (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) I)
+        (MonoidAlgebra.of ℤ P (y j)) := by
+  simp [specializeCoeff]
+
+/-- Coefficientwise group-ring maps commute with `specializeCoeff`. -/
+@[simp]
+theorem mapRingHom_specializeCoeff {P Q I J : Type*} [CommGroup P] [CommGroup Q]
+    (φ : P →* Q) (y : J → P) (p : LaurentRing ℤ (I ⊕ J)) :
+    AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (MonoidAlgebra.mapDomainRingHom ℤ φ)
+        (specializeCoeff (I := I) y p) =
+      specializeCoeff (I := I) (φ ∘ y) p := by
+  let F : LaurentRing (MonoidAlgebra ℤ P) I →ₐ[ℤ] LaurentRing (MonoidAlgebra ℤ Q) I :=
+    AddMonoidAlgebra.mapAlgHom (I →₀ ℤ) (MonoidAlgebra.mapDomainAlgHom ℤ ℤ φ)
+  have hF (x) : F x =
+      AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (MonoidAlgebra.mapDomainRingHom ℤ φ) x :=
+    DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapAlgHom (I →₀ ℤ)
+      (MonoidAlgebra.mapDomainAlgHom ℤ ℤ φ)) x
+  have hcomp : F.comp (specializeCoeff (I := I) y) = specializeCoeff (I := I) (φ ∘ y) := by
+    apply LaurentRing.algHom_ext
+    rintro (i | j)
+    · rw [AlgHom.comp_apply, specializeCoeff_X_inl, specializeCoeff_X_inl]
+      simp [F, X_def]
+    · rw [AlgHom.comp_apply, specializeCoeff_X_inr, specializeCoeff_X_inr, Function.comp_apply,
+        hF, ← RingHom.comp_apply, AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply]
+      simp [MonoidAlgebra.of_apply]
+  simpa only [AlgHom.comp_apply, hF] using AlgHom.congr_fun hcomp p
+
+end LaurentRing
 
 end TauCeti

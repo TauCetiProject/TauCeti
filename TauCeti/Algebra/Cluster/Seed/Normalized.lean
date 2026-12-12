@@ -113,15 +113,45 @@ section NormalizedBinomial
 variable {P R K F : Type*} [CoefficientSemifield P] [CommSemiring R] [Fintype K] [DecidableEq K]
   {φ : P →* Rˣ}
 
+omit [Fintype K] in
+/-- Along a mutation word from a normalized binomial seed with arbitrary frozen rows, the reached
+state is the normalized binomial state of the mutated matrix, with the coefficients reached from
+the initial coefficients along the principal extension of the matrix. -/
+theorem IsMutationWord.state_eq_ofNormalizedBinomials_principal {I : Type*} [Fintype I]
+    [DecidableEq I] {row : K ↪ I} {u : Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) row u F} {B : ExchangeMatrix row}
+    {y : K → P} {w : List K} (h : s.IsMutationWord w t)
+    (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
+    t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
+      ((YSeed.mk y B.principal).mutationWord w).coefficient := by
+  rw [h.state_eq, hs, ExchangeData.mutationWord_ofNormalizedBinomials]
+
 /-- Along a mutation word from a normalized binomial seed, the exchange data evolve by matrix
 mutation and Y-seed word mutation. -/
-theorem IsMutationWord.state_eq_ofNormalizedBinomials [Semiring F] [Algebra R F]
-    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) 1 F}
+theorem IsMutationWord.state_eq_ofNormalizedBinomials {u : Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield φ) (Function.Embedding.refl K) u F}
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P} {w : List K}
     (h : s.IsMutationWord w t) (hs : s.state = ExchangeData.ofNormalizedBinomials B y) :
     t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
       ((YSeed.mk y B).mutationWord w).coefficient := by
-  rw [h.state_eq, hs, ExchangeData.mutationWord_ofNormalizedBinomials, B.principal_eq_self]
+  rw [h.state_eq_ofNormalizedBinomials_principal hs, B.principal_eq_self]
+
+omit [Fintype K] in
+/-- Along a mutation word from a normalized binomial seed whose initial coefficients are the
+images `f ∘ y` under a coefficient-semifield homomorphism, the reached coefficients are the
+images of the coefficients reached from `y`. -/
+theorem IsMutationWord.state_eq_ofNormalizedBinomials_map {Q I : Type*} [CoefficientSemifield Q]
+    [Fintype I] [DecidableEq I] {row : K ↪ I} {u : Rˣ} {ψ : Q →* Rˣ} [Semiring F] [Algebra R F]
+    {s t : Seed (CoefficientSystem.ofCoefficientSemifield ψ) row u F} {B : ExchangeMatrix row}
+    {y : K → P} (f : CoefficientSemifieldHom P Q) {w : List K} (h : s.IsMutationWord w t)
+    (hs : s.state = ExchangeData.ofNormalizedBinomials B (f ∘ y)) :
+    t.state = ExchangeData.ofNormalizedBinomials (B.mutationWord w)
+      (f ∘ ((YSeed.mk y B.principal).mutationWord w).coefficient) := by
+  have hmap : (YSeed.mk y B.principal).map f = YSeed.mk (f ∘ y) B.principal :=
+    YSeed.ext (funext fun a ↦ YSeed.map_coefficient _ f a) (YSeed.map_exchangeMatrix _ f)
+  rw [h.state_eq_ofNormalizedBinomials_principal hs, ← hmap, ← YSeed.map_mutationWord]
+  congr 1
+  exact funext fun a ↦ YSeed.map_coefficient _ f a
 
 variable [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F]
 
