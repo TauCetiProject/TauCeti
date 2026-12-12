@@ -77,6 +77,7 @@ def fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
       (Φ.unitaryAt w s)
 
 /-- The transport to `U(s)` does not change the matrix. -/
+@[simp]
 theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
     (g : infiniteAdelicUnitaryGroup E s) :
     (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
