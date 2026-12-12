@@ -241,9 +241,9 @@ private theorem exists_thetaSize_eigensum_le {e : V ≃L[ℂ] V} (he : ∀ u, e 
     v.map_eq_one_of_pow_eq_one (isOfFinAddOrder_of_finite (-i)).addOrderOf_pos.ne' (by
       rw [← AddChar.map_nsmul_eq_pow, addOrderOf_nsmul_eq_zero, AddChar.map_zero_eq_one])
   have hsize := thetaSize_normalizedTranslate (v := v) h.appellHumbertData (F β) (t ∘ e.symm)
-    ⟨F c (k i), L.mem_torsionPoints_of_mem hki⟩ z (L.mem_torsionPoints_of_mem (h.map_mem β hki))
+    ⟨F c (k i), L.le_torsionPoints hki⟩ z (L.le_torsionPoints (h.map_mem β hki))
   rw [form_appellHumbertData] at hsize
-  refine ⟨⟨k i, h.mem_torsionPoints_of_map_mem hc (L.mem_torsionPoints_of_mem hki)⟩, hki,
+  refine ⟨⟨k i, h.mem_torsionPoints_of_map_mem hc (L.le_torsionPoints hki)⟩, hki,
     hi.trans_eq ?_⟩
   rw [thetaSize_smul, hξ, one_mul, hsize]
   exact (thetaSize_pullbackForm (fun u ↦ by rw [comp_apply, ← he, e.symm_apply_apply])
@@ -377,7 +377,7 @@ private theorem apply_zero_eq_zero_of_vanishes
         ⟨(F c).restrictScalars ℝ, hce, fun z hz ↦ ?_⟩))
     have hz' : z ∈ L.torsionPoints :=
       h.mem_torsionPoints_of_map_mem (injective_of_rightInverse hce)
-        (L.mem_torsionPoints_of_mem hz)
+        (L.le_torsionPoints hz)
     obtain ⟨n, hn, hwz⟩ := Submodule.mem_torsionPoints_iff.mp (add_mem w.property hz')
     have hm : (2 : ℂ)⁻¹ • ((w : V) + z) ∈ L.torsionPoints := by
       refine Submodule.mem_torsionPoints_iff.mpr ⟨n * 2, mul_ne_zero hn two_ne_zero, ?_⟩
