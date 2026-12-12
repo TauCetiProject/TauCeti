@@ -13,10 +13,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.MatrixFun
 public import TauCeti.RingTheory.MvPolynomial.BinaryMonomial
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.Calculus.Deriv.ZPow
-import TauCeti.Analysis.Analytic.PolynomialAction
+import TauCeti.Analysis.Analytic.Polynomial.Action
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
-import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -153,8 +151,8 @@ noncomputable def detWeight (g : ℕ) (k : ℤ) : Weight (Fin g) ℂ where
   rep := detPowerRep ℂ g k
   differentiableOn_matrixFun z :=
     differentiableOn_matrixFun_of_eqOn _ z (F := fun A ↦ A.det ^ k * z)
-      (fun A hA ↦ ((AnalyticAt.matrix_det_zpow (fun i j ↦ analyticAt_id.matrix_apply i j)
-        ((isUnit_iff_isUnit_det A).1 hA).ne_zero k).differentiableAt.mul_const z)) fun A ↦ by
+      (fun A hA ↦ (((AnalyticAt.matrix_det fun i j ↦ analyticAt_id.matrix_apply i j).zpow
+        ((isUnit_iff_isUnit_det A).1 hA).ne_zero).mul analyticAt_const).differentiableAt) fun A ↦ by
         simp [Units.val_zpow_eq_zpow_val]
 
 @[simp]
@@ -198,7 +196,7 @@ noncomputable def rho (k : ℤ) (j : ℕ) : Weight (Fin 2) (Fin (j + 1) → ℂ)
     have hM (i j : Fin 2) : AnalyticAt ℂ (fun B : Matrix (Fin 2) (Fin 2) ℂ ↦ B i j) A :=
       analyticAt_id.matrix_apply i j
     exact differentiableAt_pi.2 fun i ↦
-      ((AnalyticAt.matrix_det_zpow hM ((isUnit_iff_isUnit_det A).1 hA).ne_zero k).mul
+      (((AnalyticAt.matrix_det hM).zpow (n := k) ((isUnit_iff_isUnit_det A).1 hA).ne_zero).mul
         (AnalyticAt.coeff_polynomialAction hM _ _)).differentiableAt
 
 /-- The coordinate `i` of `ρ_{k,j}(A) v` is `(det A) ^ k` times the coefficient of
@@ -307,6 +305,10 @@ identification of `Fin 1 → ℂ` with `ℂ`. -/
 noncomputable def rhoZeroEquiv (k : ℤ) : (rho k 0).rep.Equiv (detWeight 2 k).rep :=
   .mk (LinearEquiv.funUnique (Fin 1) ℂ ℂ) fun A ↦ LinearMap.ext fun v ↦ by
     simp [rho_zero_rep_apply]
+
+@[simp]
+theorem coe_rhoZeroEquiv (k : ℤ) : ⇑(rhoZeroEquiv k) = LinearEquiv.funUnique (Fin 1) ℂ ℂ :=
+  (rfl)
 
 /-- The **product of binary forms** in coordinates: the bilinear map sending the coordinates of
 binary forms `P` of degree `j` and `Q` of degree `j'` to the coordinates of `P * Q`, of degree

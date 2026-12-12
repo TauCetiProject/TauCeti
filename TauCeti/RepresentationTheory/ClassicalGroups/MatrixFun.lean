@@ -58,6 +58,7 @@ theorem matrixFun_coe (ρ : Representation R (GL n R) V) (g : GL n R) :
   rw [matrixFun_of_isUnit ρ g.isUnit, IsUnit.unit_of_val_units]
 
 /-- The matrix function of a direct sum acts componentwise. -/
+@[simp]
 theorem matrixFun_prod (ρ : Representation R (GL n R) V) (σ : Representation R (GL n R) W)
     (A : Matrix n n R) : (ρ.prod σ).matrixFun A = (ρ.matrixFun A).prodMap (σ.matrixFun A) := by
   by_cases h : IsUnit A
