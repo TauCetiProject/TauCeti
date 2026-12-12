@@ -413,8 +413,8 @@ private theorem relation_transvection
       M ![Sum.inl i₀, Sum.inr i₀] ![Sum.inl i₀, Sum.inr i₀] +
       M ![Sum.inr i₀, Sum.inl i₀] ![Sum.inl i₀, Sum.inr i₀] +
       M ![Sum.inr i₀, Sum.inr i₀] ![Sum.inl i₀, Sum.inr i₀] := by
-  have h := congrFun (congrFun (hM _ (SymplecticGroup.fromBlocks_upper_mem
-    (B := Matrix.single i₀ i₀ (1 : K)) (by simp))).eq ![Sum.inl i₀, Sum.inl i₀])
+  have h := congrFun (congrFun (hM _ ((SymplecticGroup.fromBlocks_upper_mem_iff
+    (B := Matrix.single i₀ i₀ (1 : K))).mpr (by simp))).eq ![Sum.inl i₀, Sum.inl i₀])
     ![Sum.inl i₀, Sum.inr i₀]
   simp only [Matrix.mul_apply, kroneckerPower_apply, Fin.prod_univ_two, Fintype.sum_finTwoArrow,
     Fintype.sum_sum_type, Matrix.cons_val_zero, Matrix.cons_val_one, fromBlocks_apply₁₁,
@@ -441,7 +441,7 @@ private theorem relation_mixed
   have hB : (Matrix.single i₀ j₀ (1 : K) + Matrix.single j₀ i₀ 1)ᵀ =
       Matrix.single i₀ j₀ 1 + Matrix.single j₀ i₀ 1 := by
     simp [add_comm]
-  have hc := (hM _ (SymplecticGroup.fromBlocks_upper_mem hB)).eq
+  have hc := (hM _ (SymplecticGroup.fromBlocks_upper_mem_iff.mpr hB)).eq
   have h₁ := congrFun (congrFun hc ![Sum.inl i₀, Sum.inl j₀]) ![Sum.inl i₀, Sum.inr i₀]
   have h₂ := congrFun (congrFun hc ![Sum.inl j₀, Sum.inl i₀]) ![Sum.inl i₀, Sum.inr i₀]
   simp only [Matrix.mul_apply, kroneckerPower_apply, Fin.prod_univ_two, Fintype.sum_finTwoArrow,
