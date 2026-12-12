@@ -1,0 +1,170 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Represented
+
+/-!
+# Ordered Abel–Jacobi morphisms
+
+The represented ordered Abel–Jacobi morphism sums the coordinate classes in the degree-zero
+Picard fppf sheaf. It is invariant under permutations and recovers the original Abel–Jacobi
+morphism when all but one coordinate is the marked point. The class of an ordered tuple equals
+the value of the normalized degree-`n` Abel map on the sum of its graph divisors.
+
+## Main declarations
+
+* `orderedAbelJacobi` constructs the represented morphism from the ordered product.
+* `homEquiv_lift_comp_orderedAbelJacobi` evaluates it as a sum of coordinate classes.
+* `homEquiv_lift_comp_orderedAbelJacobi_eq_app_prod_graphDivisor` identifies that sum with the
+  normalized Abel map of the sum of graph divisors.
+
+## References
+
+* J. S. Milne, *Jacobian varieties*, in *Arithmetic Geometry*, Springer, 1986, Section 5.
+-/
+
+public section
+
+open CategoryTheory Opposite Limits
+open scoped BigOperators
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+noncomputable section
+
+variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f]
+  [SmoothOfRelativeDimension 1 f]
+  {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
+
+variable [GeometricallyConnected f]
+
+/-- The degree-zero Picard fppf class of `𝒪((∑ i ∈ s, Γₓᵢ) - s.card • x₀_T)` equals the sum
+of the represented Abel–Jacobi classes of the points. Here `x₀_T` is the marked divisor on the
+test family. -/
+theorem abelJacobiMapOfDegreeToPicZeroFppf_app_prod_graphDivisor_eq_sum_homEquiv
+    {ι : Type*} (s : Finset ι) {T J : Over S}
+    (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy J)
+    (x : ι → (T ⟶ Over.mk f)) :
+    (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ s.card).app (op T)
+        (ULift.up ⟨∏ i ∈ s, (graphDivisor f).app (op T) (x i),
+          prod_graphDivisor_mem_relativeEffectiveCartierDegreeSubfunctor_obj f s x⟩) =
+      ∑ i ∈ s, hPic.homEquiv (x i ≫ abelJacobi f hx₀ hPic) := by
+  rw [abelJacobiMapOfDegreeToPicZeroFppf_app_prod_graphDivisor]
+  exact Finset.sum_congr rfl fun i _ ↦
+    (homEquiv_comp_abelJacobi f hx₀ hPic (x i)).symm
+
+variable {J : Over S}
+  (hPic : ((relativePicardDegreeZeroFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy J)
+
+/-- The Abel–Jacobi sum from a finite ordered power of a pointed relative curve to a
+representative of its degree-zero Picard fppf sheaf. -/
+def orderedAbelJacobi (n : ℕ) : (∏ᶜ fun _ : Fin n ↦ Over.mk f) ⟶ J :=
+  hPic.homEquiv.symm
+    (∑ i : Fin n, hPic.homEquiv (Pi.π (fun _ : Fin n ↦ Over.mk f) i ≫ abelJacobi f hx₀ hPic))
+
+/-- The ordered Abel–Jacobi sum is classified by the sum of the classes of the projections. -/
+-- Compute the value before simplifying the coerced representing equivalence.
+@[simp↓]
+theorem homEquiv_orderedAbelJacobi (n : ℕ) :
+    hPic.homEquiv (orderedAbelJacobi f hx₀ hPic n) =
+      ∑ i : Fin n, hPic.homEquiv (Pi.π (fun _ : Fin n ↦ Over.mk f) i ≫
+        abelJacobi f hx₀ hPic) :=
+  hPic.homEquiv.apply_symm_apply _
+
+/-- On every test scheme, composition with the ordered Abel–Jacobi map sums the
+classes of the coordinate maps. -/
+-- Compute the value before simplifying the coerced representing equivalence.
+@[simp↓]
+theorem homEquiv_comp_orderedAbelJacobi (n : ℕ) {T : Over S}
+    (t : T ⟶ ∏ᶜ fun _ : Fin n ↦ Over.mk f) :
+    hPic.homEquiv (t ≫ orderedAbelJacobi f hx₀ hPic n) =
+      ∑ i : Fin n, hPic.homEquiv (t ≫ Pi.π (fun _ : Fin n ↦ Over.mk f) i ≫
+        abelJacobi f hx₀ hPic) := by
+  rw [Functor.RepresentableBy.homEquiv_comp, homEquiv_orderedAbelJacobi]
+  -- Expose the additive restriction map hidden by the forgetful functor.
+  change ((relativePicardDegreeZeroFppfSheaf f).obj.map t.op)
+    (∑ i : Fin n, hPic.homEquiv (Pi.π (fun _ : Fin n ↦ Over.mk f) i ≫
+      abelJacobi f hx₀ hPic)) = _
+  rw [map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ (hPic.homEquiv_comp t _).symm
+
+/-- A tuple over a test scheme maps to the sum of the Abel–Jacobi classes of its entries. -/
+-- Simplify explicit tuples before the formula for an arbitrary map to the product.
+@[simp↓ high]
+theorem homEquiv_lift_comp_orderedAbelJacobi (n : ℕ) {T : Over S}
+    (x : Fin n → (T ⟶ Over.mk f)) :
+    hPic.homEquiv (Pi.lift x ≫ orderedAbelJacobi f hx₀ hPic n) =
+      ∑ i : Fin n, hPic.homEquiv (x i ≫ abelJacobi f hx₀ hPic) := by
+  rw [homEquiv_comp_orderedAbelJacobi]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [← Category.assoc, Pi.lift_comp_π]
+
+/-- The ordered Abel–Jacobi map is invariant under coordinate permutations. -/
+theorem lift_π_perm_comp_orderedAbelJacobi (n : ℕ) (σ : Equiv.Perm (Fin n)) :
+    Pi.lift (fun i ↦ Pi.π (fun _ : Fin n ↦ Over.mk f) (σ i)) ≫
+      orderedAbelJacobi f hx₀ hPic n = orderedAbelJacobi f hx₀ hPic n := by
+  apply hPic.homEquiv.injective
+  rw [homEquiv_lift_comp_orderedAbelJacobi, homEquiv_orderedAbelJacobi]
+  exact Equiv.sum_comp σ (fun i : Fin n ↦ hPic.homEquiv
+    (Pi.π (fun _ : Fin n ↦ Over.mk f) i ≫ abelJacobi f hx₀ hPic))
+
+/-- Repeating the same point gives a multiple of its Abel–Jacobi class. -/
+theorem homEquiv_lift_const_comp_orderedAbelJacobi (n : ℕ) {T : Over S}
+    (x : T ⟶ Over.mk f) :
+    hPic.homEquiv (Pi.lift (fun _ : Fin n ↦ x) ≫ orderedAbelJacobi f hx₀ hPic n) =
+      n • hPic.homEquiv (x ≫ abelJacobi f hx₀ hPic) := by
+  rw [homEquiv_lift_comp_orderedAbelJacobi]
+  simp
+
+/-- The ordered Abel–Jacobi morphism of the empty tuple classifies the zero class. -/
+theorem homEquiv_orderedAbelJacobi_zero :
+    hPic.homEquiv (orderedAbelJacobi f hx₀ hPic 0) = 0 := by
+  rw [homEquiv_orderedAbelJacobi]
+  exact Fin.sum_univ_zero _
+
+/-- The ordered Abel–Jacobi map of a singleton is Abel–Jacobi after its sole projection. -/
+@[simp]
+theorem orderedAbelJacobi_one :
+    orderedAbelJacobi f hx₀ hPic 1 =
+      Pi.π (fun _ : Fin 1 ↦ Over.mk f) 0 ≫ abelJacobi f hx₀ hPic := by
+  apply hPic.homEquiv.injective
+  rw [homEquiv_orderedAbelJacobi]
+  exact Fin.sum_univ_one _
+
+/-- Adding marked-point coordinates to a point preserves its Abel–Jacobi morphism. -/
+@[simp]
+theorem lift_cases_id_basePoint_comp_orderedAbelJacobi (n : ℕ) :
+    Pi.lift (Fin.cases (𝟙 (Over.mk f)) (fun _ : Fin n ↦ basePoint hx₀ (Over.mk f))) ≫
+      orderedAbelJacobi f hx₀ hPic (n + 1) = abelJacobi f hx₀ hPic := by
+  apply hPic.homEquiv.injective
+  rw [homEquiv_lift_comp_orderedAbelJacobi, Fin.sum_univ_succ]
+  simp only [Fin.cases_zero, Fin.cases_succ, Category.id_comp,
+    homEquiv_basePoint_comp_abelJacobi, Finset.sum_const_zero, add_zero]
+
+/-- On each test scheme, the ordered Abel–Jacobi map of an `n`-tuple classifies the degree-zero
+Picard fppf class of `𝒪((∑ i : Fin n, Γₓᵢ) - n • x₀_T)`, where `x₀_T` is the marked divisor
+on the test family. -/
+theorem homEquiv_lift_comp_orderedAbelJacobi_eq_app_prod_graphDivisor (n : ℕ) {T : Over S}
+    (x : Fin n → (T ⟶ Over.mk f)) :
+    hPic.homEquiv (Pi.lift x ≫ orderedAbelJacobi f hx₀ hPic n) =
+      (abelJacobiMapOfDegreeToPicZeroFppf f hx₀ n).app (op T)
+        (ULift.up ⟨∏ i : Fin n, (graphDivisor f).app (op T) (x i),
+          by simpa only [Finset.card_univ, Fintype.card_fin] using
+            prod_graphDivisor_mem_relativeEffectiveCartierDegreeSubfunctor_obj
+              f Finset.univ x⟩) := by
+  rw [homEquiv_lift_comp_orderedAbelJacobi]
+  rw [← abelJacobiMapOfDegreeToPicZeroFppf_app_prod_graphDivisor_eq_sum_homEquiv
+    f hx₀ Finset.univ hPic x]
+  exact abelJacobiMapOfDegreeToPicZeroFppf_app_congr f hx₀
+    (by simp only [Finset.card_univ, Fintype.card_fin]) _ _ rfl
+
+end
+
+end TauCeti.AlgebraicGeometry
