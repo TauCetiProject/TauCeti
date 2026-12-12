@@ -18,9 +18,11 @@ Markov chain at atoms of its marginal law. At an observation atom of positive ma
 the whole posterior law is the prior weighted by the likelihood of that observation and
 normalized by its marginal mass (`posterior_apply_of_ne_zero`).
 
-The proof uses Mathlib's joint-law identity `compProd_posterior_eq_map_swap`.
+Bayes' formula at parameter atoms (`posterior_apply_singleton_eq_div`) uses Mathlib's joint-law
+identity `compProd_posterior_eq_map_swap`, while `posterior_apply_of_ne_zero` is read off from
+Mathlib's `Measure.condKernel_apply_of_ne_zero`.
 For a finite kernel preserving a finite measure, `Kernel.Invariant.compProd_posterior_eq_map_swap`
-specializes this identity to the invariant measure. For a Markov kernel,
+specializes the joint-law identity to the invariant measure. For a Markov kernel,
 `Kernel.Invariant.posterior` shows that the posterior preserves the same measure, using
 Mathlib's `posterior_comp_self`.
 -/
