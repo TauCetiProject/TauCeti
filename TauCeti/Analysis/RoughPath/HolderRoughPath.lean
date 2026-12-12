@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Level-2 Hölder rough paths
@@ -39,8 +40,8 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
 
 ## Main results
 
-* `TauCeti.canonicalLift_add`, `TauCeti.canonicalLift_add_transpose2`: Chen's relation and the
-  weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
+* `TauCeti.canonicalLift_add_adjacent`, `TauCeti.canonicalLift_add_transpose2`: Chen's relation
+  and the weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
   geometric `α`-Hölder rough path on `[0, T]` for every `α ≤ 1`.
 * `TauCeti.IsGeometric.isWeaklyGeometric`: geometric rough paths are weakly geometric.
@@ -108,8 +109,17 @@ theorem outer_sub_left (x x' y : Vec d) : outer (x - x') y = outer x y - outer x
   ext ij
   simp [sub_mul]
 
+theorem outer_sub_right (x y y' : Vec d) : outer x (y - y') = outer x y - outer x y' := by
+  ext ij
+  simp [mul_sub]
+
 @[simp]
 theorem outer_zero_left (y : Vec d) : outer 0 y = 0 := by
+  ext ij
+  simp
+
+@[simp]
+theorem outer_zero_right (x : Vec d) : outer x 0 = 0 := by
   ext ij
   simp
 
@@ -118,7 +128,27 @@ theorem transpose2_outer (x y : Vec d) : transpose2 (outer x y) = outer y x := b
   ext ij
   simp [mul_comm]
 
+/-- `transpose2` is the linear isometry equivalence of `Ten2 d` that reindexes coordinates along
+`Equiv.prodComm`. -/
+theorem transpose2_eq (A : Ten2 d) :
+    transpose2 A = LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.prodComm (Fin d) (Fin d)) A :=
+  rfl
+
+@[simp]
+theorem transpose2_zero : transpose2 (0 : Ten2 d) = 0 := by
+  rw [transpose2_eq, map_zero]
+
 theorem transpose2_add (A B : Ten2 d) : transpose2 (A + B) = transpose2 A + transpose2 B := by
+  simp only [transpose2_eq, map_add]
+
+theorem transpose2_sub (A B : Ten2 d) : transpose2 (A - B) = transpose2 A - transpose2 B := by
+  simp only [transpose2_eq, map_sub]
+
+theorem transpose2_smul (c : ℝ) (A : Ten2 d) : transpose2 (c • A) = c • transpose2 A := by
+  simp only [transpose2_eq, map_smul]
+
+@[simp]
+theorem transpose2_transpose2 (A : Ten2 d) : transpose2 (transpose2 A) = A := by
   ext ij
   simp
 
@@ -137,21 +167,12 @@ def outerCLM : Vec d →L[ℝ] Vec d →L[ℝ] Ten2 d :=
 @[simp]
 theorem outerCLM_apply (x y : Vec d) : outerCLM x y = outer x y := rfl
 
-/-- `transpose2` as a continuous linear map. -/
-def transpose2CLM : Ten2 d →L[ℝ] Ten2 d :=
-  LinearMap.toContinuousLinearMap
-    { toFun := transpose2
-      map_add' := transpose2_add
-      map_smul' := fun c A ↦ by ext ij; simp }
-
-@[simp]
-theorem transpose2CLM_apply (A : Ten2 d) : transpose2CLM A = transpose2 A := rfl
-
 theorem continuous_outer : Continuous fun p : Vec d × Vec d ↦ outer p.1 p.2 :=
   outerCLM.continuous₂
 
 theorem continuous_transpose2 : Continuous (transpose2 : Ten2 d → Ten2 d) :=
-  transpose2CLM.continuous
+  (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ (Equiv.prodComm (Fin d) (Fin d))).continuous.congr
+    fun A ↦ (transpose2_eq A).symm
 
 end RoughPath
 
@@ -184,9 +205,25 @@ def roughPathDist (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     ⨆ (s : ℝ) (t : ℝ) (_ : 0 ≤ s ∧ s < t ∧ t ≤ T),
       ‖XX s t - YY s t‖ₑ / ENNReal.ofReal ((t - s) ^ (2 * α))
 
+@[simp]
+theorem roughPathDist_self (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) :
+    roughPathDist α T X XX X XX = 0 := by
+  simp [roughPathDist]
+
+theorem roughPathDist_comm (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
+    (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) :
+    roughPathDist α T X XX Y YY = roughPathDist α T Y YY X XX := by
+  simp only [roughPathDist]
+  congr 1 <;> refine iSup_congr fun s ↦ iSup_congr fun t ↦ iSup_congr fun _ ↦ ?_ <;>
+    rw [eNorm_sub_rev]
+
 /-- The canonical lift `∫_s^t (X r - X s) ⊗ X' r dr` of a `C¹` path. -/
 def canonicalLift (X : ℝ → Vec d) (s t : ℝ) : Ten2 d :=
   ∫ r in s..t, outer (X r - X s) (deriv X r)
+
+@[simp]
+theorem canonicalLift_self (X : ℝ → Vec d) (s : ℝ) : canonicalLift X s s = 0 :=
+  integral_same
 
 /-- A geometric `α`-Hölder rough path: an `α`-Hölder rough path that is a limit of canonical lifts
 of `C¹` paths in the `α`-Hölder rough path distance. -/
@@ -204,7 +241,7 @@ private theorem continuous_outer_sub_deriv (hX : ContDiff ℝ 1 X) (s : ℝ) :
     (hX.continuous_deriv le_rfl))
 
 /-- **Chen's relation** for the canonical lift of a `C¹` path, at all times. -/
-theorem canonicalLift_add (hX : ContDiff ℝ 1 X) (s u t : ℝ) :
+theorem canonicalLift_add_adjacent (hX : ContDiff ℝ 1 X) (s u t : ℝ) :
     canonicalLift X s t =
       canonicalLift X s u + canonicalLift X u t + outer (X u - X s) (X t - X u) := by
   have hi (a : ℝ) (b c : ℝ) : IntervalIntegrable (fun r ↦ outer (X r - X a) (deriv X r))
@@ -241,21 +278,14 @@ theorem canonicalLift_add_transpose2 (hX : ContDiff ℝ 1 X) (s t : ℝ) :
     exact continuous_transpose2.comp hc |>.congr fun r ↦ transpose2_outer _ _
   have h := integral_eq_sub_of_hasDerivAt (fun r _ ↦ hderiv r) hint
   simp only [outerCLM_apply, sub_self, outer_zero_left, sub_zero] at h
-  rw [← h, integral_add (hc.intervalIntegrable _ _), canonicalLift, ← transpose2CLM_apply,
-    ← transpose2CLM.intervalIntegral_comp_comm (hc.intervalIntegrable _ _)]
-  · simp only [transpose2CLM_apply, transpose2_outer]
+  -- `transpose2` is a linear isometry, so it commutes with the integral.
+  have hT := (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
+    (Equiv.prodComm (Fin d) (Fin d))).toLinearIsometry.intervalIntegral_comp_comm
+    (μ := MeasureTheory.volume) (a := s) (b := t) fun r ↦ outer (X r - X s) (deriv X r)
+  simp only [LinearIsometryEquiv.coe_toLinearIsometry, ← transpose2_eq, transpose2_outer] at hT
+  rw [← h, integral_add (hc.intervalIntegrable _ _), canonicalLift, ← hT]
   · exact (continuous_transpose2.comp hc |>.congr fun r ↦ transpose2_outer _ _).intervalIntegrable
       _ _
-
-/-- For `0 ≤ x ≤ T` and `β ≤ γ` with `0 < γ`, `x ^ γ ≤ T ^ (γ - β) * x ^ β`. -/
-private theorem rpow_le_rpow_sub_mul_rpow {x T β γ : ℝ} (hx : 0 ≤ x) (hxT : x ≤ T)
-    (hβγ : β ≤ γ) (hγ : 0 < γ) : x ^ γ ≤ T ^ (γ - β) * x ^ β := by
-  rcases hx.eq_or_lt with rfl | hx
-  · rw [Real.zero_rpow hγ.ne']
-    exact mul_nonneg (Real.rpow_nonneg hxT _) (Real.rpow_nonneg le_rfl _)
-  · calc x ^ γ = x ^ (γ - β) * x ^ β := by rw [← Real.rpow_add hx, sub_add_cancel]
-      _ ≤ T ^ (γ - β) * x ^ β := by
-        gcongr
 
 /-- **Canonical lifts.** The canonical lift of a `C¹` path is a weakly geometric `α`-Hölder rough
 path on `[0, T]`, for every `α ≤ 1`. -/
@@ -270,10 +300,10 @@ theorem isHolderRoughPath_canonicalLift {α T : ℝ} (hα1 : α ≤ 1) (hX : Con
       (fun r _ ↦ hX.differentiable one_ne_zero r) hM hs ht
   have hpow : ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ∀ γ β : ℝ, β ≤ γ → 0 < γ →
       |t - s| ^ γ ≤ T ^ (γ - β) * |t - s| ^ β := fun s hs t ht γ β hβ hγ ↦
-    rpow_le_rpow_sub_mul_rpow (abs_nonneg _)
+    Real.rpow_le_rpow_sub_mul_rpow_of_le (abs_nonneg _)
       (by simpa using abs_sub_le_of_le_of_le ht.1 ht.2 hs.1 hs.2) hβ hγ
-  refine ⟨⟨fun s _ u _ t _ ↦ canonicalLift_add hX s u t, ⟨M * T ^ (1 - α), fun s hs t ht ↦ ?_⟩,
-    ⟨M * M * T ^ (2 - 2 * α), fun s hs t ht ↦ ?_⟩⟩,
+  refine ⟨⟨fun s _ u _ t _ ↦ canonicalLift_add_adjacent hX s u t,
+    ⟨M * T ^ (1 - α), fun s hs t ht ↦ ?_⟩, ⟨M * M * T ^ (2 - 2 * α), fun s hs t ht ↦ ?_⟩⟩,
     fun s _ t _ ↦ canonicalLift_add_transpose2 hX s t⟩
   · calc ‖X t - X s‖ ≤ M * |t - s| ^ (1 : ℝ) := by rw [Real.rpow_one]; exact hmv s hs t ht
       _ ≤ M * (T ^ (1 - α) * |t - s| ^ α) := by
