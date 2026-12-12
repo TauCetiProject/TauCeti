@@ -37,7 +37,7 @@ since the two inverses differ only at countably many levels and both are monoton
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, §§ 3.B and 4.B.
 -/
 
-@[expose] public section
+public section
 
 open MeasureTheory ProbabilityTheory Set Filter Topology
 
@@ -55,7 +55,33 @@ def StarOrderLE (μ ν : Measure ℝ) : Prop :=
   ∀ u v : ℝ, 0 < u → u ≤ v → v < 1 →
     ν.quantile u * μ.quantile v ≤ ν.quantile v * μ.quantile u
 
-variable {μ ν : Measure ℝ}
+variable {μ ν ρ : Measure ℝ}
+
+/-- Unfolds the dispersive order. -/
+theorem dispersiveLE_def : DispersiveLE μ ν ↔
+    ∀ u v : ℝ, 0 < u → u ≤ v → v < 1 →
+      μ.quantile v - μ.quantile u ≤ ν.quantile v - ν.quantile u :=
+  Iff.rfl
+
+/-- Unfolds the star order. -/
+theorem starOrderLE_def : StarOrderLE μ ν ↔
+    ∀ u v : ℝ, 0 < u → u ≤ v → v < 1 →
+      ν.quantile u * μ.quantile v ≤ ν.quantile v * μ.quantile u :=
+  Iff.rfl
+
+/-- The dispersive order is reflexive. -/
+@[simp] theorem dispersiveLE_refl (μ : Measure ℝ) : DispersiveLE μ μ :=
+  dispersiveLE_def.2 fun _ _ _ _ _ ↦ le_rfl
+
+/-- The dispersive order is transitive. -/
+theorem DispersiveLE.trans (hμν : DispersiveLE μ ν) (hνρ : DispersiveLE ν ρ) :
+    DispersiveLE μ ρ :=
+  dispersiveLE_def.2 fun u v hu huv hv ↦
+    (dispersiveLE_def.1 hμν u v hu huv hv).trans (dispersiveLE_def.1 hνρ u v hu huv hv)
+
+/-- The star order is reflexive. -/
+@[simp] theorem starOrderLE_refl (μ : Measure ℝ) : StarOrderLE μ μ :=
+  starOrderLE_def.2 fun _ _ _ _ _ ↦ (mul_comm _ _).le
 
 /-- **Common left endpoint.** Laws in the dispersive order whose quantile functions tend to the
 same finite `a` at `0+` are in the usual stochastic order: `cdf ν ≤ cdf μ`
@@ -69,7 +95,7 @@ theorem DispersiveLE.cdf_le_of_tendsto_quantile (h : DispersiveLE μ ν) {a : �
   rw [sub_self] at hlim
   have hev : ∀ᶠ u in 𝓝[>] (0 : ℝ), ν.quantile u - μ.quantile u ≤ ν.quantile v - μ.quantile v := by
     filter_upwards [Ioo_mem_nhdsGT hv0] with u hu
-    linarith [h u v hu.1 hu.2.le hv1]
+    linarith [dispersiveLE_def.1 h u v hu.1 hu.2.le hv1]
   linarith [le_of_tendsto hlim hev]
 
 /-- **Star order and logarithms.** For probability laws carried by `(0, ∞)`, `μ ≤* ν` exactly
@@ -84,15 +110,13 @@ theorem starOrderLE_iff_dispersiveLE_map_log [IsProbabilityMeasure μ] [IsProbab
   have hpos {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : ρ (Iic 0) = 0) {t : ℝ} (h0 : 0 < t)
       (h1 : t < 1) : 0 < ρ.quantile t :=
     ordConnected_Ioi.quantile_mem (hae hρ) h0 h1
-  have hlog {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : ρ (Iic 0) = 0) {t : ℝ} (h0 : 0 < t)
-      (h1 : t < 1) : (ρ.map Real.log).quantile t = Real.log (ρ.quantile t) :=
-    Measure.quantile_map_of_monotoneOn ordConnected_Ioi (hae hρ) Real.strictMonoOn_log.monotoneOn
-      (Real.continuousOn_log.mono fun _ hx ↦ (mem_Ioi.1 hx).ne') h0 h1
+  rw [starOrderLE_def, dispersiveLE_def]
   refine forall₂_congr fun u v ↦ imp_congr_right fun hu ↦ imp_congr_right fun huv ↦
     imp_congr_right fun hv ↦ ?_
   have hu1 : u < 1 := huv.trans_lt hv
   have hv0 : 0 < v := hu.trans_le huv
-  rw [hlog hμ hu hu1, hlog hμ hv0 hv, hlog hν hu hu1, hlog hν hv0 hv,
+  rw [Measure.quantile_map_log (hae hμ) hu hu1, Measure.quantile_map_log (hae hμ) hv0 hv,
+    Measure.quantile_map_log (hae hν) hu hu1, Measure.quantile_map_log (hae hν) hv0 hv,
     ← Real.log_le_log_iff (mul_pos (hpos hν hu hu1) (hpos hμ hv0 hv))
       (mul_pos (hpos hν hv0 hv) (hpos hμ hu hu1)),
     Real.log_mul (hpos hν hu hu1).ne' (hpos hμ hv0 hv).ne',
