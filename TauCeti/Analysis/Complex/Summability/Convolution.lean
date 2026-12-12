@@ -131,8 +131,8 @@ theorem hasSum_borelConv {α β : ℕ → ℂ} {ϕ ψ : ℂ → ℂ} {R : ℝ}
     (hξ : ξ ∈ Metric.ball (0 : ℂ) R) :
     HasSum (fun pq : ℕ × ℕ ↦ α pq.1 * β pq.2 * ξ ^ (pq.1 + pq.2 + 1) *
       (pq.1 ! * pq.2 ! / (pq.1 + pq.2 + 1)!)) (borelConv ϕ ψ ξ) := by
-  have hα := summable_norm_mul_pow_of_hasSum hϕ hξ
-  have hβ := summable_norm_mul_pow_of_hasSum hψ hξ
+  have hα := summable_norm_mul_pow_of_summable (fun z hz ↦ (hϕ z hz).summable) hξ
+  have hβ := summable_norm_mul_pow_of_summable (fun z hz ↦ (hψ z hz).summable) hξ
   -- On the segment, `s ξ` stays in the disc, with norm at most `‖ξ‖`.
   have hmem (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1) :
       (s : ℂ) * ξ ∈ Metric.ball (0 : ℂ) R ∧ ‖(s : ℂ) * ξ‖ ≤ ‖ξ‖ := by
