@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # Multi-place dual Weyl modules and the product bideterminant basis
@@ -50,6 +51,9 @@ The basis theorem is proved by induction on `Fintype.card Φ` (via `Fin k` and
   `TauCeti.DualWeylModule.prod_rename_bideterminant_mem_multiDualWeylModule`: single-place
   embeddings, products of one-place dual Weyl vectors, and products of bideterminants of arbitrary
   fillings lie in `multiDualWeylModule`.
+* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_mem_multiDualWeylModule`: the row action
+  `x_τ ↦ z τ * x_τ` of families of rectangular matrices preserves `multiDualWeylModule`, for all
+  column degrees.
 * `TauCeti.DualWeylModule.rename_sigmaCongrLeft_mem_multiDualWeylModule_iff`: reindexing
   invariance of `multiDualWeylModule` along an equivalence of place index types.
 * `TauCeti.DualWeylModule.linearIndependent_prod_rename_bideterminant_ssytFilling` and
@@ -245,6 +249,55 @@ theorem prod_rename_bideterminant_mem_multiDualWeylModule {R : Type*} [CommRing 
   prod_rename_mem_multiDualWeylModule fun τ ↦ bideterminant_mem_dualWeylModule R (μ τ) (hμ τ) (T τ)
 
 end ProdMem
+
+section RowAction
+
+variable {R : Type*} [CommSemiring R] {Φ : Type*} [DecidableEq Φ] {N N' n : Φ → ℕ}
+
+/-- Replacing the `N' τ × n τ` matrices of variables by `z τ * x τ` at every place commutes with
+the column operations, which act on the columns: `multiColumnOperation` of the image is the image
+of `multiColumnOperation` under the coefficientwise substitution. -/
+theorem multiColumnOperation_prodMvPolynomialMulLeft
+    (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (τ : Φ) (s t : Fin (n τ))
+    (f : MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (n τ)) R) :
+    multiColumnOperation R τ s t (Matrix.prodMvPolynomialMulLeft z f) =
+      Polynomial.mapAlgHom (Matrix.prodMvPolynomialMulLeft z)
+        (multiColumnOperation R τ s t f) := by
+  have h : (multiColumnOperation R τ s t).comp (Matrix.prodMvPolynomialMulLeft (n := _) z) =
+      (Polynomial.mapAlgHom (Matrix.prodMvPolynomialMulLeft z)).comp
+        (multiColumnOperation (N := N') R τ s t) := by
+    refine MvPolynomial.algHom_ext fun p ↦ ?_
+    obtain ⟨σ, b, i⟩ := p
+    by_cases hσ : σ = τ
+    · subst hσ
+      by_cases hi : i = t <;>
+        simp [hi, mul_add, Finset.sum_add_distrib, Finset.sum_mul, mul_assoc, mul_left_comm]
+    · simp [hσ]
+  exact AlgHom.congr_fun h f
+
+/-- **The row action preserves the multi-place dual Weyl module.** For every family of
+`N' τ × N τ` matrices `z τ`, replacing the `N' τ × n τ` matrix of variables at each place `τ` by
+`z τ * x τ` maps the multi-place dual Weyl module of column degrees `d` in the rows `N'` into the
+one in the rows `N`: it keeps the column degrees and commutes with the column operations. -/
+theorem prodMvPolynomialMulLeft_mem_multiDualWeylModule
+    (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) {d : ∀ τ, Fin (n τ) → ℕ}
+    {f : MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (n τ)) R}
+    (hf : f ∈ multiDualWeylModule R N' d) :
+    Matrix.prodMvPolynomialMulLeft z f ∈ multiDualWeylModule R N d := by
+  rw [mem_multiDualWeylModule] at hf ⊢
+  refine ⟨isWeightedHomogeneous_sigma_pi_single_snd_iff.mp ?_, fun τ s t hst ↦ ?_⟩
+  · have hf₁ : f.IsWeightedHomogeneous (fun p : Σ τ : Φ, Fin (N' τ) × Fin (n τ) ↦
+        (Pi.single p.1 (Pi.single p.2.2 1) : ∀ τ, Fin (n τ) → ℕ)) d :=
+      isWeightedHomogeneous_sigma_pi_single_snd_iff.mpr hf.1
+    rw [Matrix.prodMvPolynomialMulLeft_def]
+    refine hf₁.aeval fun p ↦ IsWeightedHomogeneous.sum _ _ _ fun a _ ↦ ?_
+    simpa using (isWeightedHomogeneous_C (R := R) (fun q : Σ τ : Φ, Fin (N τ) × Fin (n τ) ↦
+        (Pi.single q.1 (Pi.single q.2.2 1) : ∀ τ, Fin (n τ) → ℕ)) (z p.1 p.2.1 a)).mul
+      (isWeightedHomogeneous_X R _ (⟨p.1, a, p.2.2⟩ : Σ τ : Φ, Fin (N τ) × Fin (n τ)))
+  · rw [multiColumnOperation_prodMvPolynomialMulLeft, hf.2 τ s t hst, Polynomial.coe_mapAlgHom,
+      Polynomial.map_C, AlgHom.coe_toRingHom]
+
+end RowAction
 
 section Splitting
 
