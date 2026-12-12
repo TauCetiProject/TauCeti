@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Elements.TautologicalSection
 
 /-!

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Data.NNRat.Defs
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Algebra.Module.Rat
@@ -110,6 +111,15 @@ theorem mem_degreeLT_natDegree_iff (hg : g ≠ 0) :
 theorem mem_degreeLT_succ_iff_natDegree_le {n : ℕ} {p : R[X]} :
     p ∈ degreeLT R (n + 1) ↔ p.natDegree ≤ n := by
   rw [degreeLT_succ_eq_degreeLE, mem_degreeLE, natDegree_le_iff_degree_le]
+
+/-- Differentiation lowers the degree bound by one, including the zero polynomial. -/
+theorem derivative_mem_degreeLT {n : ℕ} {p : R[X]} (hp : p ∈ degreeLT R (n + 1)) :
+    p.derivative ∈ degreeLT R n := by
+  by_cases h : p = 0
+  · simp [h]
+  exact mem_degreeLT.2 ((degree_derivative_lt h).trans_le
+    ((degree_eq_natDegree h).trans_le
+      (by exact_mod_cast mem_degreeLT_succ_iff_natDegree_le.1 hp)))
 
 /-- A linear map vanishes on polynomials of degree below `n` exactly when it vanishes
 on the powers `X ^ i` with `i < n`. -/
