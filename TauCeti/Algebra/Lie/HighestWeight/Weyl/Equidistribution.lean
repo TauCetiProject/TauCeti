@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.Weyl.WeylVectorMultiple
 public import TauCeti.Analysis.Fourier.FiniteAbelian.UniformDistance
 import Mathlib.Analysis.Complex.Basic
+import TauCeti.Algebra.MonoidAlgebra.CharEval.AddChar
 import TauCeti.Analysis.Normed.Field.GeomSum
 import TauCeti.Data.Int.Interval
 
@@ -118,13 +119,8 @@ private theorem sum_coeff_mul_addChar_prod [Fintype A] (ψ : AddChar A ℂ)
       ∏ i ∈ posRootsFinset (IsKilling.rootSystem H) b,
         ∑ j ∈ Icc (-(n : ℤ)) n, ψ (φ (rootLatticeRoot i)) ^ j := by
   -- Both sides are the evaluation `e^x ↦ ψ x`, a ring homomorphism `ℤ[A] → ℂ`.
-  set ev := AddMonoidAlgebra.lift ℤ ℂ A ψ.toMonoidHom
-  have hev (f : AddMonoidAlgebra ℤ A) : ev f = ∑ x, (f.coeff x : ℂ) * ψ x := by
-    rw [AddMonoidAlgebra.lift_apply, Finsupp.sum_fintype _ _ fun _ ↦ by simp]
-    simp [zsmul_eq_mul]
-  rw [← hev]
-  simp [ev, rootStringProduct, map_prod, map_sum, AddMonoidAlgebra.lift_single,
-    AddChar.map_zsmul_eq_zpow]
+  rw [← ψ.liftAddMonoidAlgebra_eq_sum]
+  simp [rootStringProduct, map_prod, map_sum, AddChar.map_zsmul_eq_zpow]
 
 /-- A nontrivial character of `A` is nontrivial on the image of some positive root, the roots
 generating the root lattice and `φ` being onto. -/
