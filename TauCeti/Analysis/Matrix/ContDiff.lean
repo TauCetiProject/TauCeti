@@ -13,9 +13,10 @@ import Mathlib.LinearAlgebra.Matrix.Bilinear
 /-!
 # Smooth matrix products
 
-Matrix multiplication preserves smoothness of families. This rule uses the usual finite-product
-norms, without choosing a matrix algebra norm, and supports smooth paths assembled from
-elementary matrices.
+The rules for products of smooth matrix and vector families use the usual finite-product norms
+and support smooth paths assembled from elementary matrices. The Frobenius-norm section proves
+smoothness of rectangular matrix multiplication and of the Gram map of a fixed form, as used in
+the smoothness of the frame projector.
 -/
 
 public section

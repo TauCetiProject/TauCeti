@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.ContDiff
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.FrameProjector
-import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Smooth dependence of the Hermitian frame projector

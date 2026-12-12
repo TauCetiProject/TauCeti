@@ -23,6 +23,9 @@ C⋆-algebra these identities show that `z` is invertible when `‖p - q‖ < 1`
 part `z * (1 - (p - q) ^ 2) ^ (-1 / 2)` of its polar decomposition conjugates `p` to `q`
 (`IsStarProjection.exists_mem_unitary_mul_mul_star_eq_of_norm_sub_lt_one`).
 
+If `p` and `q` are idempotents self-adjoint relative to `J` instead, their intertwiner satisfies
+`star z * J * z = J * (1 - (p - q) ^ 2)`, even when `J` is not invertible.
+
 ## References
 
 * M. Rørdam, F. Larsen and N. Laustsen, *An Introduction to K-Theory for C⋆-Algebras*,

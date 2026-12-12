@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-import TauCeti.Algebra.Ring.Invertible
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Matrix.Hermitian.FrameProjector
 import TauCeti.Analysis.Normed.Algebra.IdempotentIntertwiner
