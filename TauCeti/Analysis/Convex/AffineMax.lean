@@ -5,21 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Tactic.Linarith
 
 /-!
 # Dimension reduction for maxima of affine functions
 
-A finite maximum of affine functions on a finite-dimensional real vector space is an integer
-linear combination of maxima of subfamilies with at most dimension plus one members. The
-coefficients depend on the family, and the same identity holds at every point. This controls
-the arity of maxima in representations of piecewise affine functions.
+Over a linearly ordered field, a finite maximum of affine functions on a finite-dimensional
+vector space is an integer linear combination of maxima of subfamilies with at most dimension
+plus one members. The coefficients depend on the family, and the same identity holds at every
+point. This controls the arity of maxima in representations of piecewise affine functions.
 
 The argument follows Christoph Hertrich, Amitabh Basu, Marco Di Summa and Martin Skutella,
 *Towards lower bounds on the depth of ReLU neural networks*, arXiv:2105.14835v5, Propositions
@@ -35,13 +35,14 @@ open scoped BigOperators
 
 namespace TauCeti
 
-variable {ι E : Type*} [AddCommGroup E] [Module ℝ E]
+variable {𝕜 ι E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  [AddCommGroup E] [Module 𝕜 E]
 
 /-- An affine dependence of the linear parts gives nonzero zero-sum coefficients whose
 affine combination is everywhere nonpositive. -/
 private theorem exists_relation_of_not_affineIndependent [Fintype ι]
-    (a : ι → E →ᵃ[ℝ] ℝ) (ha : ¬ AffineIndependent ℝ (fun i => (a i).linear)) :
-    ∃ w : ι → ℝ, (∑ i, w i) = 0 ∧ (∃ i, w i ≠ 0) ∧
+    (a : ι → E →ᵃ[𝕜] 𝕜) (ha : ¬ AffineIndependent 𝕜 (fun i => (a i).linear)) :
+    ∃ w : ι → 𝕜, (∑ i, w i) = 0 ∧ (∃ i, w i ≠ 0) ∧
       ∀ x, ∑ i, w i * a i x ≤ 0 := by
   rw [affineIndependent_iff_of_fintype] at ha
   push Not at ha
@@ -49,7 +50,7 @@ private theorem exists_relation_of_not_affineIndependent [Fintype ι]
   have hlin' : ∑ i, w i • (a i).linear = 0 := by
     simpa [Finset.weightedVSub_eq_linear_combination _ hw] using hlin
   have heval (x : E) : ∑ i, w i * a i x = ∑ i, w i * a i 0 := by
-    have hx := congrArg (fun f : E →ₗ[ℝ] ℝ => f x) hlin'
+    have hx := congrArg (fun f : E →ₗ[𝕜] 𝕜 => f x) hlin'
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
       LinearMap.zero_apply] at hx
     have had (i : ι) : a i x = (a i).linear x + a i 0 :=
@@ -61,13 +62,13 @@ private theorem exists_relation_of_not_affineIndependent [Fintype ι]
   · refine ⟨-w, by simpa using hw, ⟨i, by simpa using hi⟩, fun x => ?_⟩
     simp only [Pi.neg_apply, neg_mul, sum_neg_distrib]
     rw [heval]
-    linarith
+    exact neg_nonpos.mpr (le_of_not_ge h)
 
 /-- If the linear parts of a finite family are affinely dependent, some nonempty proper
 subfamily can never lie strictly above its complement. The subfamily is independent of the
 point where the affine functions are evaluated. -/
-theorem exists_partition_forall_exists_affine_le [Fintype ι]
-    (a : ι → E →ᵃ[ℝ] ℝ) (ha : ¬ AffineIndependent ℝ (fun i => (a i).linear)) :
+theorem exists_subset_ne_univ_forall_exists_affine_le [Fintype ι]
+    (a : ι → E →ᵃ[𝕜] 𝕜) (ha : ¬ AffineIndependent 𝕜 (fun i => (a i).linear)) :
     ∃ U : Finset ι, U.Nonempty ∧ U ≠ univ ∧
       ∀ x, ∃ i ∈ U, ∃ j ∉ U, a i x ≤ a j x := by
   classical
@@ -98,20 +99,20 @@ theorem exists_partition_forall_exists_affine_le [Fintype ι]
 
 /-- A family with more than dimension plus one members has a fixed nonempty proper
 subfamily which never lies strictly above its complement. -/
-theorem _root_.Finset.exists_subset_forall_exists_affine_le [FiniteDimensional ℝ E] [DecidableEq ι]
-    (s : Finset ι) (a : ι → E →ᵃ[ℝ] ℝ) (hs : Module.finrank ℝ E + 1 < s.card) :
+theorem _root_.Finset.exists_subset_forall_exists_affine_le [FiniteDimensional 𝕜 E] [DecidableEq ι]
+    (s : Finset ι) (a : ι → E →ᵃ[𝕜] 𝕜) (hs : Module.finrank 𝕜 E + 1 < s.card) :
     ∃ U ⊆ s, U.Nonempty ∧ (s \ U).Nonempty ∧
       ∀ x, ∃ i ∈ U, ∃ j ∈ s \ U, a i x ≤ a j x := by
   classical
-  have hdep : ¬ AffineIndependent ℝ (fun i : s => (a i).linear) := by
+  have hdep : ¬ AffineIndependent 𝕜 (fun i : s => (a i).linear) := by
     intro h
     have hc := h.card_le_finrank_succ
-    have hd := Submodule.finrank_le (vectorSpan ℝ (Set.range fun i : s => (a i).linear))
+    have hd := Submodule.finrank_le (vectorSpan 𝕜 (Set.range fun i : s => (a i).linear))
     rw [Subspace.dual_finrank_eq] at hd
     simp only [Fintype.card_coe] at hc
     omega
   obtain ⟨U, hU, hUne, hval⟩ :=
-    exists_partition_forall_exists_affine_le (fun i : s => a i) hdep
+    exists_subset_ne_univ_forall_exists_affine_le (fun i : s => a i) hdep
   have hcomp : ∃ j : s, j ∉ U := by
     by_contra! h
     exact hUne (eq_univ_iff_forall.2 h)
@@ -127,16 +128,18 @@ theorem _root_.Finset.exists_subset_forall_exists_affine_le [FiniteDimensional �
 
 /-- The maximum of a subfamily, extended by zero for the empty subfamily. This is only used
 internally to keep the powerset sums independent of nonemptiness proofs. -/
-private noncomputable def subfamilyMax (a : ι → E →ᵃ[ℝ] ℝ) (s : Finset ι) (x : E) : ℝ :=
+private noncomputable def subfamilyMax (a : ι → E →ᵃ[𝕜] 𝕜) (s : Finset ι) (x : E) : 𝕜 :=
   if hs : s.Nonempty then s.sup' hs (fun i => a i x) else 0
 
-private theorem subfamilyMax_of_nonempty (a : ι → E →ᵃ[ℝ] ℝ) {s : Finset ι}
+omit [IsStrictOrderedRing 𝕜] in
+private theorem subfamilyMax_of_nonempty (a : ι → E →ᵃ[𝕜] 𝕜) {s : Finset ι}
     (hs : s.Nonempty) (x : E) : subfamilyMax a s x = s.sup' hs (fun i => a i x) := by
   simp [subfamilyMax, hs]
 
+omit [IsStrictOrderedRing 𝕜] in
 /-- Pairing the subsets which differ by one member cancels the alternating sum. -/
 private theorem sum_subfamilyMax_sdiff_eq_zero [DecidableEq ι]
-    (a : ι → E →ᵃ[ℝ] ℝ) {s U : Finset ι}
+    (a : ι → E →ᵃ[𝕜] 𝕜) {s U : Finset ι}
     (hval : ∀ x, ∃ i ∈ U, ∃ j ∈ s \ U, a i x ≤ a j x) :
     ∑ W ∈ U.powerset, (-1 : ℤ) ^ W.card • subfamilyMax a (s \ W) = 0 := by
   ext x
@@ -167,20 +170,20 @@ private theorem sum_subfamilyMax_sdiff_eq_zero [DecidableEq ι]
   rw [hpair W (mem_powerset.1 hW), card_insert_of_notMem hWi, pow_succ]
   simp
 
-private theorem subfamilyMax_mem_span [FiniteDimensional ℝ E]
-    (a : ι → E →ᵃ[ℝ] ℝ) (s : Finset ι) :
+private theorem subfamilyMax_mem_span [FiniteDimensional 𝕜 E]
+    (a : ι → E →ᵃ[𝕜] 𝕜) (s : Finset ι) :
     subfamilyMax a s ∈ Submodule.span ℤ
       ((fun t => subfamilyMax a t) ''
-        {t : Finset ι | t ⊆ s ∧ t.Nonempty ∧ t.card ≤ Module.finrank ℝ E + 1}) := by
+        {t : Finset ι | t ⊆ s ∧ t.Nonempty ∧ t.card ≤ Module.finrank 𝕜 E + 1}) := by
   classical
   induction s using Finset.strongInduction with | H s ih => ?_
   by_cases hs : s.Nonempty
-  · by_cases hc : s.card ≤ Module.finrank ℝ E + 1
+  · by_cases hc : s.card ≤ Module.finrank 𝕜 E + 1
     · exact Submodule.subset_span ⟨s, ⟨Subset.rfl, hs, hc⟩, rfl⟩
     · obtain ⟨U, hU, _, _, hval⟩ :=
         exists_subset_forall_exists_affine_le s a (by omega)
       let M := Submodule.span ℤ ((fun t => subfamilyMax a t) ''
-        {t : Finset ι | t ⊆ s ∧ t.Nonempty ∧ t.card ≤ Module.finrank ℝ E + 1})
+        {t : Finset ι | t ⊆ s ∧ t.Nonempty ∧ t.card ≤ Module.finrank 𝕜 E + 1})
       have hmem (W : Finset ι) (hW : W ∈ U.powerset.erase ∅) :
           (-1 : ℤ) ^ W.card • subfamilyMax a (s \ W) ∈ M := by
         have hWsub : W ⊆ s := (mem_powerset.1 (mem_erase.1 hW).2).trans hU
@@ -203,7 +206,7 @@ private theorem subfamilyMax_mem_span [FiniteDimensional ℝ E]
       simp [subfamilyMax]
     rw [he]
     exact (Submodule.zero_mem (Submodule.span ℤ ((fun t => subfamilyMax a t) ''
-        {t : Finset ι | t ⊆ ∅ ∧ t.Nonempty ∧ t.card ≤ Module.finrank ℝ E + 1})))
+        {t : Finset ι | t ⊆ ∅ ∧ t.Nonempty ∧ t.card ≤ Module.finrank 𝕜 E + 1})))
 
 /-- A finite maximum of affine functions is an integer linear combination of maxima of
 nonempty subfamilies with at most dimension plus one members. The coefficients are independent
@@ -212,16 +215,16 @@ Hertrich, Basu, Di Summa and Skutella, Theorem 4.1.
 
 The coefficients are indexed by the nonempty subsets of `s` satisfying the cardinality bound;
 thus no coefficient on an empty or oversized subfamily is needed. -/
-theorem _root_.Finset.exists_int_combination_sup'_card_le [FiniteDimensional ℝ E]
-    (s : Finset ι) (hs : s.Nonempty) (a : ι → E →ᵃ[ℝ] ℝ) :
+theorem _root_.Finset.exists_sup'_affineMap_eq_sum_intCast_mul_sup'
+    [FiniteDimensional 𝕜 E] (s : Finset ι) (hs : s.Nonempty) (a : ι → E →ᵃ[𝕜] 𝕜) :
     ∃ c : (s.powerset.filter fun t => t.Nonempty ∧
-        t.card ≤ Module.finrank ℝ E + 1) → ℤ,
+        t.card ≤ Module.finrank 𝕜 E + 1) → ℤ,
       ∀ x, s.sup' hs (fun i => a i x) =
         ∑ t : (s.powerset.filter fun t => t.Nonempty ∧
-            t.card ≤ Module.finrank ℝ E + 1),
-          (c t : ℝ) * t.val.sup' (mem_filter.1 t.property).2.1 (fun i => a i x) := by
+            t.card ≤ Module.finrank 𝕜 E + 1),
+          (c t : 𝕜) * t.val.sup' (mem_filter.1 t.property).2.1 (fun i => a i x) := by
   classical
-  let B := s.powerset.filter fun t => t.Nonempty ∧ t.card ≤ Module.finrank ℝ E + 1
+  let B := s.powerset.filter fun t => t.Nonempty ∧ t.card ≤ Module.finrank 𝕜 E + 1
   have hspan : subfamilyMax a s ∈ Submodule.span ℤ ((subfamilyMax a) '' (B : Set (Finset ι))) := by
     convert subfamilyMax_mem_span a s using 2
     ext t
