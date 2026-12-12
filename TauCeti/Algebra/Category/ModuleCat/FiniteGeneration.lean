@@ -19,15 +19,35 @@ It suffices to test systems with zero colimit. The detecting system consists of 
 of `M` by spans of finite subsets. Its colimit is zero, but a quotient projection represents
 zero in the colimit of Hom groups only if a finite subset spans all of `M`.
 
+`CategoryTheory.Limits.IsColimit.exists_comp_map_eq_zero_of_finite` shows that a map from
+a finitely generated module that vanishes in a filtered colimit vanishes at a later stage.
+
 This is the degree-zero criterion of K. S. Brown, *Homological criteria for finiteness*
 (1975), Lemma 1(a) and Theorem 2.
 -/
 
 public section
 
-universe u
+universe u v w
 
 open CategoryTheory Limits Opposite
+
+namespace CategoryTheory.Limits.IsColimit
+
+/-- A map from a finitely generated module that vanishes in a filtered colimit
+already vanishes at a later stage. -/
+theorem exists_comp_map_eq_zero_of_finite {R : Type*} [Ring R]
+    {J : Type v} [Category.{w} J] [IsFiltered J] {F : J ⥤ ModuleCat.{u} R}
+    [PreservesColimit F (forget (ModuleCat.{u} R))] {c : Cocone F} (hc : IsColimit c)
+    {M : ModuleCat.{u} R} [Module.Finite R M] {j : J} {f : M ⟶ F.obj j}
+    (hf : f ≫ c.ι.app j = 0) : ∃ (k : J) (t : j ⟶ k), f ≫ F.map t = 0 := by
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := M)
+  obtain ⟨k, t, ht⟩ := Concrete.isColimit_exists_of_rep_eq_fin F hc
+    (x := fun a ↦ f (s a)) (y := fun _ ↦ 0) (fun a ↦ by
+      simpa using ConcreteCategory.congr_hom hf (s a))
+  exact ⟨k, t, ModuleCat.hom_ext (LinearMap.ext_on_range hs fun a ↦ by simpa using ht a)⟩
+
+end CategoryTheory.Limits.IsColimit
 
 namespace ModuleCat
 
@@ -45,12 +65,7 @@ theorem mono_colimit_post_preadditiveCoyoneda_of_finite [Module.Finite R M]
   obtain ⟨j, (f : M ⟶ F.obj j), rfl⟩ := Concrete.colimit_exists_rep (F ⋙ H) z
   have hf : f ≫ colimit.ι F j = 0 :=
     (ConcreteCategory.congr_hom (colimit.ι_post F H j) f).symm.trans hz
-  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := M)
-  obtain ⟨k, t, ht⟩ := Concrete.isColimit_exists_of_rep_eq_fin F (colimit.isColimit F)
-    (x := fun a ↦ f (s a)) (y := fun _ ↦ 0) (fun a ↦ by
-      simpa using ConcreteCategory.congr_hom hf (s a))
-  have hft : f ≫ F.map t = 0 :=
-    hom_ext (LinearMap.ext_on_range hs fun a ↦ by simpa using ht a)
+  obtain ⟨k, t, hft⟩ := (colimit.isColimit F).exists_comp_map_eq_zero_of_finite hf
   rw [← colimit.w (F ⋙ H) t]
   exact (congrArg (fun g : M ⟶ F.obj k ↦ colimit.ι (F ⋙ H) k g) hft).trans (map_zero _)
 
