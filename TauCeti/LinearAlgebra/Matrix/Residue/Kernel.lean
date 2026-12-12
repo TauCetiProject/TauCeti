@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
+import TauCeti.LinearAlgebra.Matrix.Determinant.KernelDivisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
@@ -37,8 +37,6 @@ its determinant:
   reduction of any square matrix over a local ring to every subspace of the same dimension.
 * `Matrix.residueKer_eq_bot_iff_isUnit_det`: over a local ring, `Ā` is injective exactly when
   `det A` is a unit.
-* `Matrix.pow_finrank_ker_map_dvd_det`: for a ring homomorphism `f : R →+* K` into a field with
-  `ker f ⊆ (d)` and surjective induced map on `GL_n`, `d ^ dim ker (A.map f)` divides `det A`.
 
 In lattice terms, `A * B = ϖ • 1` says `ϖ Rⁿ ⊆ A Rⁿ ⊆ Rⁿ`, the lattice `A⁻¹ Rⁿ` lies between `Rⁿ`
 and `ϖ⁻¹ Rⁿ`, and `ker Ā` is its image in `ϖ⁻¹ Rⁿ / Rⁿ ≅ kⁿ`. These are the facts behind the
@@ -73,54 +71,6 @@ open scoped Pointwise
 namespace Matrix
 
 variable {ι : Type*} [Fintype ι] {R : Type*} [CommRing R]
-
-section RingHom
-
-variable [DecidableEq ι]
-
-/-- If a ring homomorphism `f : R →+* K` into a field has kernel contained in `(d)` and induces a
-surjection on `GL_n`, then `d ^ dim ker (A.map f)` divides `det A`. -/
-theorem pow_finrank_ker_map_dvd_det {K : Type*} [Field K] {f : R →+* K} {d : R}
-    (hker : RingHom.ker f ≤ Ideal.span {d})
-    (hGL : Function.Surjective (GeneralLinearGroup.map (n := ι) f))
-    (A : Matrix ι ι R) :
-    d ^ finrank K (LinearMap.ker (A.map f).mulVecLin) ∣ A.det := by
-  set V := LinearMap.ker (A.map f).mulVecLin
-  have hle : finrank K V ≤ (Finset.univ : Finset ι).card := by
-    have := Submodule.finrank_le V
-    rwa [finrank_fintype_fun_eq_card, ← Finset.card_univ] at this
-  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq hle
-  have he := (Pi.basisFun K ι).linearIndependent.comp ((↑) : s → ι) Subtype.val_injective
-  have hW : finrank K (Submodule.span K (Set.range (Pi.basisFun K ι ∘ ((↑) : s → ι)))) =
-      finrank K V := by
-    rw [finrank_span_eq_card he, Fintype.card_coe, hs]
-  obtain ⟨P, hP⟩ := GeneralLinearGroup.exists_smul_eq_of_finrank_eq hW
-  obtain ⟨U, hU⟩ := hGL P
-  have hcol (j : ι) (hj : j ∈ s) (i : ι) : d ∣ (A * (U : Matrix ι ι R)) i j := by
-    have hmem : Pi.single j (1 : K) ∈
-        Submodule.span K (Set.range (Pi.basisFun K ι ∘ ((↑) : s → ι))) := by
-      rw [← Pi.basisFun_apply]
-      exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
-    have hker_mem : P • Pi.single j (1 : K) ∈ V := by
-      rw [← hP]
-      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨Pi.single j 1, hmem, rfl⟩
-    have hmul : (A * (U : Matrix ι ι R)).map f *ᵥ Pi.single j (1 : K) = 0 := by
-      rw [Matrix.map_mul, ← mulVec_mulVec, ← GeneralLinearGroup.val_map_apply, hU,
-        ← GeneralLinearGroup.smul_eq_mulVec]
-      exact LinearMap.mem_ker.mp hker_mem
-    have hi : f ((A * (U : Matrix ι ι R)) i j) = 0 := by
-      simpa [-Matrix.map_mul, mulVec_single] using congrFun hmul i
-    exact Ideal.mem_span_singleton.mp (hker (RingHom.mem_ker.mpr hi))
-  have hdvd := prod_dvd_det_of_dvd_row (A * (U : Matrix ι ι R))ᵀ
-    (fun j ↦ if j ∈ s then d else 1) fun j i ↦ by
-      split_ifs with hj
-      · exact hcol j hj i
-      · exact one_dvd _
-  simp only [det_transpose, Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const, hs,
-    det_mul, ← GeneralLinearGroup.val_det_apply] at hdvd
-  exact (Units.dvd_mul_right).mp hdvd
-
-end RingHom
 
 section LocalRing
 
@@ -208,9 +158,9 @@ theorem exists_residueKer_mul_eq (A : Matrix ι ι R)
 
 /-- If `ϖ` generates the maximal ideal, then `ϖ ^ dim ker Ā` divides `det A`. -/
 theorem pow_finrank_residueKer_dvd_det {ϖ : R} (hϖ : maximalIdeal R = Ideal.span {ϖ})
-    (A : Matrix ι ι R) : ϖ ^ finrank (ResidueField R) A.residueKer ∣ A.det :=
-  pow_finrank_ker_map_dvd_det (IsLocalRing.ker_residue.trans hϖ).le
-    (GeneralLinearGroup.map_surjective (residue R) residue_surjective) A
+    (A : Matrix ι ι R) : ϖ ^ finrank (ResidueField R) A.residueKer ∣ A.det := by
+  rw [residueKer_def]
+  exact pow_finrank_ker_map_dvd_det (IsLocalRing.ker_residue.trans hϖ).le residue_surjective A
 
 end LocalRing
 
