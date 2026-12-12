@@ -395,4 +395,176 @@ theorem ncard_isWeakNodalDomain_pathCosVec_one {n : ℕ} (hn : 2 ≤ n) :
   simp only [Set.mem_setOf_eq] at h0
   omega
 
+/-- The path Laplacian values `2 - 2 cos (π j / n)` are strictly increasing in
+`j < n`, since `cos` is strictly antitone on `[0, π]`. -/
+private lemma lapPathValue_strictMono {n : ℕ} {a b : ℕ} (ha : a < n) (hb : b < n)
+    (hab : a < b) :
+    2 - 2 * cos (π * a / n) < 2 - 2 * cos (π * b / n) := by
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.zero_lt_of_lt ha
+  have hI : ∀ k : ℕ, k < n → π * k / n ∈ Set.Icc 0 π := by
+    intro k hk
+    refine ⟨by positivity, ?_⟩
+    rw [div_le_iff₀ hn0]
+    have : (k : ℝ) ≤ n := by exact_mod_cast hk.le
+    nlinarith [pi_pos]
+  have hangle : π * a / n < π * b / n := by
+    rw [div_lt_div_right hn0]
+    have : (a : ℝ) < b := by exact_mod_cast hab
+    nlinarith [pi_pos]
+  have hcos := Real.strictAntiOn_cos (hI a ha) (hI b hb) hangle
+  linarith
+
+/-- Only the index `0` has path Laplacian value strictly below the value at
+index `1`. -/
+private lemma filter_range_lapPathValue_lt_one {n : ℕ} (hn : 2 ≤ n) :
+    (Multiset.range n).filter
+        ((· < 2 - 2 * cos (π / n)) ∘ fun j ↦ 2 - 2 * cos (π * j / n)) = {0} := by
+  have hg1 : (2 - 2 * cos (π * (1 : ℕ) / n) : ℝ) = 2 - 2 * cos (π / n) := by simp
+  apply Multiset.eq_of_le_of_card_le
+  · rw [Multiset.le_iff_subset ((Multiset.nodup_range n).filter _)]
+    intro j hj
+    simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply] at hj
+    have hj1 : j < 1 := by
+      by_contra hc
+      push_neg at hc
+      rcases eq_or_lt_of_le hc with rfl | h
+      · exact absurd hj.2 (by rw [hg1]; exact lt_irrefl _)
+      · have hlt := lapPathValue_strictMono (n := n) (by omega) hj.1 h
+        rw [hg1] at hlt
+        exact absurd hlt (not_lt.2 hj.2.le)
+    simp [Nat.lt_one_iff.1 hj1]
+  · simp only [Multiset.card_singleton]
+    exact Multiset.one_le_card_iff_nonempty.2 ⟨0, by
+      simp only [Multiset.mem_filter, Multiset.mem_range, Function.comp_apply]
+      refine ⟨by omega, ?_⟩
+      have hlt := lapPathValue_strictMono (n := n) (by omega) (by omega) (by norm_num)
+      rw [hg1] at hlt
+      simpa using hlt⟩
+
+/-- Counting eigenvalues below a threshold as a `Finset.filter` agrees with
+counting them in the mapped multiset of eigenvalues. -/
+private lemma card_filter_lapEigenvalues_eq_card_filter_map {n : ℕ} (c : ℝ) :
+    #{i | (pathGraph n).lapEigenvalues i < c}
+      = ((Finset.univ.val.map (pathGraph n).lapEigenvalues).filter (· < c)).card := by
+  show ((Finset.univ.filter (fun i ↦ (pathGraph n).lapEigenvalues i < c)).val).card = _
+  rw [Finset.filter_val, Multiset.filter_map, Multiset.card_map]
+  congr 2
+  funext i
+  rfl
+
+private lemma card_filter_lapEigenvalues_pathGraph_lt {n : ℕ} (hn : 2 ≤ n) :
+    #{i | (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π / n)} = 1 := by
+  have hcount : ((Multiset.range n).map fun j ↦ 2 - 2 * cos (π * j / n)).filter
+      (· < 2 - 2 * cos (π / n)) = {2 - 2 * cos (π * (0 : ℕ) / n)} := by
+    rw [Multiset.filter_map, filter_range_lapPathValue_lt_one hn, Multiset.map_singleton]
+  calc #{i | (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π / n)}
+      = ((Finset.univ.val.map (pathGraph n).lapEigenvalues).filter
+          (· < 2 - 2 * cos (π / n))).card :=
+        card_filter_lapEigenvalues_eq_card_filter_map _
+    _ = (((Multiset.range n).map fun j ↦ 2 - 2 * cos (π * j / n)).filter
+          (· < 2 - 2 * cos (π / n))).card := by
+        rw [← lapSpectrum_eq_map_lapEigenvalues, lapSpectrum_pathGraph]
+    _ = 1 := by rw [hcount, Multiset.card_singleton]
+
+/-- The penultimate sorted eigenvalue is not below `2 - 2 cos (π / n)`: that
+would put two eigenvalues below the threshold, contradicting the count `1`. -/
+private lemma not_lapEigenvalues_penultimate_lt {n : ℕ} (hn : 2 ≤ n)
+    (hfilter : #{i | (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π / n)} = 1) :
+    ¬ (pathGraph n).lapEigenvalues ⟨n - 2, by omega⟩ < 2 - 2 * cos (π / n) := by
+  intro h
+  have hab : (pathGraph n).lapEigenvalues ⟨n - 1, by omega⟩
+      ≤ (pathGraph n).lapEigenvalues ⟨n - 2, by omega⟩ :=
+    (pathGraph n).lapEigenvalues_antitone (by omega)
+  have hsub : ({⟨n - 2, by omega⟩, ⟨n - 1, by omega⟩} : Finset (Fin n))
+      ⊆ Finset.univ.filter
+        (fun i ↦ (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π / n)) := by
+    intro i hi
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hi
+    rw [Finset.mem_filter]
+    refine ⟨Finset.mem_univ i, ?_⟩
+    rcases hi with rfl | rfl
+    · exact h
+    · exact lt_of_le_of_lt hab h
+  have hcard2 := Finset.card_le_card hsub
+  rw [hfilter] at hcard2
+  have hne : (⟨n - 2, by omega⟩ : Fin n) ≠ ⟨n - 1, by omega⟩ := by
+    intro hc
+    simp only [Fin.mk.injEq] at hc
+    omega
+  rw [Finset.card_pair hne] at hcard2
+  omega
+
+/-- The penultimate sorted eigenvalue is not above `2 - 2 cos (π / n)`: the
+threshold is itself an eigenvalue, and sortedness would then leave no
+eigenvalue below it, contradicting the count `1`. -/
+private lemma not_lt_lapEigenvalues_penultimate {n : ℕ} (hn : 2 ≤ n)
+    (hfilter : #{i | (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π / n)} = 1) :
+    ¬ 2 - 2 * cos (π / n) < (pathGraph n).lapEigenvalues ⟨n - 2, by omega⟩ := by
+  intro h
+  obtain ⟨k, hk⟩ : ∃ k : Fin n,
+      (pathGraph n).lapEigenvalues k = 2 - 2 * cos (π / n) := by
+    have hmem : 2 - 2 * cos (π / n) ∈ (pathGraph n).lapSpectrum := by
+      rw [lapSpectrum_pathGraph]
+      exact Multiset.mem_map.2 ⟨1, Multiset.mem_range.2 (by omega), by simp⟩
+    rw [lapSpectrum_eq_map_lapEigenvalues] at hmem
+    obtain ⟨k, -, hk⟩ := Multiset.mem_map.1 hmem
+    exact ⟨k, hk⟩
+  rcases (by omega : (k : ℕ) ≤ n - 2 ∨ (k : ℕ) = n - 1) with hk2 | hk2
+  · have hle : (pathGraph n).lapEigenvalues ⟨n - 2, by omega⟩
+        ≤ (pathGraph n).lapEigenvalues k :=
+      (pathGraph n).lapEigenvalues_antitone (by omega)
+    rw [hk] at hle
+    linarith
+  · have hbk : (pathGraph n).lapEigenvalues ⟨n - 1, by omega⟩
+        = 2 - 2 * cos (π / n) := by
+      have hfin : (⟨n - 1, by omega⟩ : Fin n) = k := Fin.ext (by simp [hk2])
+      rw [hfin]
+      exact hk
+    have hempty : Finset.univ.filter
+        (fun i ↦ (pathGraph n).lapEigenvalues i < 2 - 2 * cos (π / n)) = ∅ := by
+      rw [Finset.filter_false_of_mem]
+      intro i _
+      by_cases hi : (i : ℕ) ≤ n - 2
+      · have hle : (pathGraph n).lapEigenvalues ⟨n - 2, by omega⟩
+            ≤ (pathGraph n).lapEigenvalues i :=
+          (pathGraph n).lapEigenvalues_antitone (by omega)
+        exact not_lt.2 (le_trans h.le hle)
+      · have hfin : i = ⟨n - 1, by omega⟩ := by
+          apply Fin.ext
+          have := i.isLt
+          simp only [Fin.val_mk]
+          omega
+        rw [hfin, hbk]
+        exact lt_irrefl _
+    rw [hempty] at hfilter
+    simp at hfilter
+
+/-- **The algebraic connectivity of the path** (Fiedler): for `n ≥ 2`,
+`a(Pₙ) = 2 - 2 cos (π / n)`, the second smallest Laplacian eigenvalue. The check
+`a(P₃) = 1` of LaplacianEigenvaluesOfGraphs 1.1 is the case `n = 3`. -/
+theorem algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
+    (pathGraph n).algebraicConnectivity = 2 - 2 * cos (π / n) := by
+  have hcard : Fintype.card (Fin n) = n := Fintype.card_fin n
+  rw [algebraicConnectivity_of_two_le (by rw [hcard]; exact hn), hcard]
+  have hfilter := card_filter_lapEigenvalues_pathGraph_lt hn
+  exact le_antisymm (not_lt.1 (not_lt_lapEigenvalues_penultimate hn hfilter))
+    (not_lt.1 (not_lapEigenvalues_penultimate_lt hn hfilter))
+
+/-- Exactly one Laplacian eigenvalue of `Pₙ` lies strictly below its algebraic connectivity,
+so the two weak nodal domains of `pathCosVec n 1` attain the bound
+`#{i | νᵢ < a(Pₙ)} + 1 = 2` of LaplacianEigenvaluesOfGraphs 6.3. -/
+theorem card_filter_lapEigenvalues_lt_algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
+    #{i | (pathGraph n).lapEigenvalues i < (pathGraph n).algebraicConnectivity} = 1 := by
+  rw [algebraicConnectivity_pathGraph hn]
+  exact card_filter_lapEigenvalues_pathGraph_lt hn
+
+/-- **The Fiedler vector of the path**: `pathCosVec n 1` is an eigenvector of `L(Pₙ)` for the
+algebraic connectivity `a(Pₙ)`. -/
+theorem lapMatrix_pathGraph_mulVec_pathCosVec_one {n : ℕ} (hn : 2 ≤ n) :
+    (pathGraph n).lapMatrix ℝ *ᵥ pathCosVec n 1 =
+      (pathGraph n).algebraicConnectivity • pathCosVec n 1 := by
+  rw [lapMatrix_pathGraph_mulVec_pathCosVec, algebraicConnectivity_pathGraph hn]
+  congr 1
+  simp
+
 end SimpleGraph
