@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Decomposition
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Topology
 
 /-!
@@ -18,8 +19,8 @@ an embedding, and `A = e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` the place of `Ω` it induce
 isomorphism `TauCeti.PadicAlgCl.decompositionSubgroupEquiv K e` identifies the decomposition group
 of `A` in `Gal(Ω/K)` with the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `e(K)`, via `j(g)(e x) = e(g x)`.
 
-Using the closedness of `{x | ‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1}` in ultrametric normed rings
-(`IsUltrametricDist.isClosed_setOf_norm_le_one_imp_norm_sub_pow_lt_one`) and density of `e(Ω)` in
+Using the closedness of `{x | ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1}` in ultrametric normed groups
+(`IsUltrametricDist.isClosed_setOf_norm_le_imp_norm_lt`) and density of `e(Ω)` in
 `ℚ_pᵃˡᵍ`, `j(g)` is a `q`-Frobenius element (`ValuationSubring.IsFrob`) for `𝒪_{ℚ_pᵃˡᵍ}` iff `g`
 acts as `x ↦ x ^ q` on the residue field of `A`
 (`TauCeti.PadicAlgCl.isFrob_decompositionSubgroupEquiv_iff`). Taking `q = 1` gives inertia
@@ -27,7 +28,7 @@ compatibility (`TauCeti.PadicAlgCl.decompositionSubgroupEquiv_mem_inertiaGroup_i
 
 ## Main results
 
-* `TauCeti.PadicAlgCl.isFrob_integerValuationSubring_iff`: `σ` is a `q`-Frobenius element for
+* `AlgEquiv.isFrob_integerValuationSubring_iff`: `σ` is a `q`-Frobenius element for
   `PadicAlgCl.integerValuationSubring p` iff `‖σ x - x ^ q‖ < 1` for all `‖x‖ ≤ 1`.
 * `TauCeti.PadicAlgCl.residue_smul_eq_pow_iff_norm_lt_one`: the `q`-Frobenius residue congruence
   for `g` on `e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` equals `‖j(g)(e x) - (e x) ^ q‖ < 1`.
@@ -52,21 +53,24 @@ public section
 open PadicAlgCl ValuationSubring
 open scoped Pointwise
 
-namespace TauCeti.PadicAlgCl
+section
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- An automorphism `σ` of `PadicAlgCl p` over `ℚ_[p]` is a `q`-Frobenius element for
 `integerValuationSubring p` if and only if `‖σ x - x ^ q‖ < 1` whenever `‖x‖ ≤ 1`. -/
-theorem isFrob_integerValuationSubring_iff
+theorem AlgEquiv.isFrob_integerValuationSubring_iff
     (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (q : ℕ) :
     (integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) q σ ↔
       ∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1 := by
-  simp only [ValuationSubring.isFrob_iff, mem_decompositionGroup, true_and,
+  simp only [ValuationSubring.isFrob_iff, TauCeti.PadicAlgCl.mem_decompositionGroup, true_and,
     mem_integerValuationSubring, mem_nonunits_integerValuationSubring, AlgEquiv.smul_def]
 
-section Compatibility
+end
 
+namespace TauCeti.PadicAlgCl
+
+variable {p : ℕ} [Fact p.Prime]
 variable (K : Type*) {Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Normal K Ω]
   [IsAlgClosed Ω] (e : Ω →+* PadicAlgCl p)
 
@@ -93,9 +97,9 @@ theorem isFrob_decompositionSubgroupEquiv_iff
         IsLocalRing.residue _ (g • x) = IsLocalRing.residue _ x ^ q := by
   let σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p := decompositionSubgroupEquiv K e g
   have hclosed : IsClosed {x : PadicAlgCl p | ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1} :=
-    IsUltrametricDist.isClosed_setOf_norm_le_one_imp_norm_sub_pow_lt_one
-      (AlgEquiv.continuous_padicAlgCl σ) q
-  rw [isFrob_integerValuationSubring_iff]
+    IsUltrametricDist.isClosed_setOf_norm_le_imp_norm_lt
+      ((AlgEquiv.continuous_padicAlgCl σ).sub (continuous_pow q)) one_ne_zero 1
+  rw [AlgEquiv.isFrob_integerValuationSubring_iff]
   calc
     (∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖σ x - x ^ q‖ < 1)
       ↔ ∀ x : Ω, ‖e x‖ ≤ 1 → ‖σ (e x) - e x ^ q‖ < 1 :=
@@ -116,7 +120,5 @@ theorem decompositionSubgroupEquiv_mem_inertiaGroup_iff
       g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K := by
   simpa [ValuationSubring.mem_inertiaGroup_iff, mem_inertiaSubgroup_iff] using
     isFrob_decompositionSubgroupEquiv_iff K e g 1
-
-end Compatibility
 
 end TauCeti.PadicAlgCl

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.Complex
-import Mathlib.Topology.MetricSpace.Ultra.Basic
 import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -19,8 +18,6 @@ embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.
 
 ## Main results
 
-* `IsUltrametricDist.isClosed_setOf_norm_le_one_imp_norm_sub_pow_lt_one`: in an ultrametric normed
-  ring, `{x | ‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1}` is closed for every continuous `f`.
 * `AlgEquiv.continuous_padicAlgCl`: an automorphism of `ℚ_pᵃˡᵍ` over `ℚ_p` is continuous.
 * `RingHom.denseRange_padicAlgCl`: an embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has
   dense image.
@@ -34,24 +31,6 @@ embedding of an algebraically closed field in `ℚ_pᵃˡᵍ` has dense image.
 -/
 
 public section
-
-/-- For a continuous map `f : R → R` on an ultrametric normed ring and `q : ℕ`, the set of
-elements `x` satisfying `‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1` is closed. -/
-theorem IsUltrametricDist.isClosed_setOf_norm_le_one_imp_norm_sub_pow_lt_one {R : Type*}
-    [NormedRing R] [IsUltrametricDist R] {f : R → R} (hf : Continuous f) (q : ℕ) :
-    IsClosed {x : R | ‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1} := by
-  have h1 : IsClosed (Metric.closedBall (0 : R) 1)ᶜ :=
-    (IsUltrametricDist.isOpen_closedBall (x := (0 : R)) (r := 1) one_ne_zero).isClosed_compl
-  have h2 : IsClosed ((fun x ↦ f x - x ^ q) ⁻¹' Metric.ball (0 : R) 1) :=
-    (IsUltrametricDist.isClosed_ball (x := (0 : R)) (r := 1)).preimage
-      (hf.sub (continuous_pow q))
-  have heq : {x : R | ‖x‖ ≤ 1 → ‖f x - x ^ q‖ < 1} =
-      (Metric.closedBall (0 : R) 1)ᶜ ∪
-        ((fun x ↦ f x - x ^ q) ⁻¹' Metric.ball (0 : R) 1) := by
-    ext x
-    simp [Metric.closedBall, Metric.ball, dist_zero_right, imp_iff_not_or]
-  rw [heq]
-  exact h1.union h2
 
 variable {p : ℕ} [Fact p.Prime]
 
