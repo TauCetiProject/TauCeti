@@ -11,11 +11,11 @@ public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # Steinhaus moments and Rademacher bounds for families of operators
@@ -41,11 +41,12 @@ composition rules.
 
 ## Main declarations
 
-* `TauCeti.steinhausMoment`: the `Lᵖ` moment of a finite sum with independent uniform
-  unit-circle phases.
+* `TauCeti.steinhausMoment`, `TauCeti.steinhausMoment_def`: the `Lᵖ` moment of a finite sum with
+  independent uniform unit-circle phases and its defining equation.
 * `TauCeti.steinhausMoment_mul_unit_eq`: invariance under coordinatewise unimodular scalings.
 * `TauCeti.steinhausMoment_smul_le`: complex phase contraction for `1 ≤ p` and `‖c j‖ ≤ 1`.
-* `TauCeti.RadBound`: finite Rademacher `p`-bound for a family of bounded complex linear maps.
+* `TauCeti.RadBound`, `TauCeti.radBound_iff`: finite Rademacher `p`-bound for a family of bounded
+  complex linear maps and its defining characterization.
 * `TauCeti.radBound_singleton`: a singleton `{T}` has Rademacher `p`-bound `‖T‖₊`.
 * `TauCeti.RadBound.add` and `TauCeti.RadBound.comp`: sum and composition rules for `RadBound`.
 * `TauCeti.radBound_of_closedAbsConvexHull_image`: pointwise closed absolutely convex hulls
@@ -72,6 +73,14 @@ def steinhausMoment {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (p : 
   (eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
     ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume).toReal
 
+/-- The defining formula of `TauCeti.steinhausMoment`. -/
+theorem steinhausMoment_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] (p : ℝ)
+    {n : ℕ} (x : Fin n → E) :
+    steinhausMoment p x =
+      (eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
+        ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume).toReal := by
+  rw [steinhausMoment]
+
 /-- Finite Rademacher `p`-bound for a family of complex continuous linear maps, tested with
 independent uniform unit-circle phases. -/
 def RadBound (p : ℝ) {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
@@ -79,23 +88,17 @@ def RadBound (p : ℝ) {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   ∀ (n : ℕ) (T : Fin n → X →L[ℂ] Y) (x : Fin n → X), (∀ j, T j ∈ S) →
     steinhausMoment p (fun j => T j (x j)) ≤ C * steinhausMoment p x
 
+/-- Characterization of `TauCeti.RadBound` by its defining finite-family inequality. -/
+theorem radBound_iff {p : ℝ} {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
+    [NormedAddCommGroup Y] [NormedSpace ℂ Y] {S : Set (X →L[ℂ] Y)} {C : ℝ≥0} :
+    RadBound p S C ↔
+      ∀ (n : ℕ) (T : Fin n → X →L[ℂ] Y) (x : Fin n → X), (∀ j, T j ∈ S) →
+        steinhausMoment p (fun j => T j (x j)) ≤ C * steinhausMoment p x :=
+  Iff.rfl
+
 section SteinhausMoment
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-
-private lemma volume_addCircle_one_univ :
-    (volume : Measure (AddCircle (1 : ℝ))) Set.univ = 1 := by
-  simp [AddCircle.measure_univ]
-
-private lemma isProbabilityMeasure_addCircle_one :
-    IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
-  ⟨volume_addCircle_one_univ⟩
-
-private lemma isProbabilityMeasure_pi_addCircle_one (n : ℕ) :
-    IsProbabilityMeasure (volume : Measure (Fin n → AddCircle (1 : ℝ))) := by
-  have : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
-    isProbabilityMeasure_addCircle_one
-  infer_instance
 
 private lemma continuous_steinhausSum {n : ℕ} (x : Fin n → E) :
     Continuous (fun ω : Fin n → AddCircle (1 : ℝ) =>
@@ -112,8 +115,8 @@ private lemma eLpNorm_steinhausSum_le {p : ℝ} {n : ℕ} (x : Fin n → E) :
     eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume ≤
         ENNReal.ofReal (∑ j, ‖x j‖) := by
-  have : IsProbabilityMeasure (volume : Measure (Fin n → AddCircle (1 : ℝ))) :=
-    isProbabilityMeasure_pi_addCircle_one n
+  have : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
+    ⟨UnitAddCircle.measure_univ⟩
   have h1 : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
         ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume ≤
       eLpNorm (fun _ : Fin n → AddCircle (1 : ℝ) =>
@@ -158,9 +161,7 @@ theorem steinhausMoment_smul (p : ℝ) {n : ℕ} (c : ℂ) (x : Fin n → E) :
   have hfun : (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (c • x j)) = c • f := by
     ext ω
-    change ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (c • x j) = c • f ω
-    dsimp only [f]
-    rw [Finset.smul_sum]
+    simp only [Pi.smul_apply, f, Finset.smul_sum]
     exact Finset.sum_congr rfl fun j _ => smul_comm _ _ _
   unfold steinhausMoment
   rw [hfun, eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm]
@@ -176,8 +177,7 @@ theorem steinhausMoment_add_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x y : Fin n �
   have hfun : (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x + y) j) = f + g := by
     ext ω
-    change ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (x j + y j) = f ω + g ω
-    simp [f, g, Finset.sum_add_distrib, smul_add]
+    simp only [Pi.add_apply, f, g, smul_add, Finset.sum_add_distrib]
   have hle : eLpNorm (f + g) (ENNReal.ofReal p) volume ≤
       eLpNorm f (ENNReal.ofReal p) volume + eLpNorm g (ENNReal.ofReal p) volume :=
     eLpNorm_add_le hp1
@@ -232,26 +232,16 @@ theorem continuous_steinhausMoment {p : ℝ} (hp : 1 ≤ p) (n : ℕ) :
     nlinarith
   exact (h1.trans h2).trans_lt h3
 
-private lemma exists_fourier_one_eq {u : ℂ} (hu : ‖u‖ = 1) :
-    ∃ θ : AddCircle (1 : ℝ), AddCircle.fourier (1 : ℤ) θ = u := by
-  refine ⟨((Complex.arg u / (2 * Real.pi) : ℝ) : AddCircle (1 : ℝ)), ?_⟩
-  rw [AddCircle.fourier_coe_apply]
-  have hpi : (2 * Real.pi : ℂ) ≠ 0 := by
-    exact_mod_cast mul_ne_zero two_ne_zero Real.pi_ne_zero
-  have hexp :
-      2 * Real.pi * Complex.I * (1 : ℤ) * (Complex.arg u / (2 * Real.pi) : ℝ) / (1 : ℝ) =
-      (Complex.arg u : ℂ) * Complex.I := by
-    push_cast
-    field_simp [hpi]
-  rw [hexp]
-  simpa [hu] using Complex.norm_mul_exp_arg_mul_I u
-
 /-- Multiplying each coordinate by a unimodular complex number leaves the Steinhaus moment
 invariant. -/
 theorem steinhausMoment_mul_unit_eq (p : ℝ) {n : ℕ} (u : Fin n → ℂ)
     (hu : ∀ j, ‖u j‖ = 1) (x : Fin n → E) :
     steinhausMoment p (fun j => u j • x j) = steinhausMoment p x := by
-  choose θ hθ using fun j => exists_fourier_one_eq (hu j)
+  let θ : Fin n → AddCircle (1 : ℝ) := fun j =>
+    (AddCircle.homeomorphCircle one_ne_zero).symm ⟨u j, mem_sphere_zero_iff_norm.2 (hu j)⟩
+  have hθ (j : Fin n) : AddCircle.fourier (1 : ℤ) (θ j) = u j := by
+    rw [AddCircle.fourier_one, ← AddCircle.homeomorphCircle_apply one_ne_zero]
+    exact congrArg Subtype.val ((AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply _)
   have hmp : MeasurePreserving (fun ω : Fin n → AddCircle (1 : ℝ) => ω + θ) volume volume :=
     measurePreserving_add_right volume θ
   have hfun : (fun ω : Fin n → AddCircle (1 : ℝ) =>
@@ -266,65 +256,27 @@ theorem steinhausMoment_mul_unit_eq (p : ℝ) {n : ℕ} (u : Fin n → ℂ)
   unfold steinhausMoment
   rw [hfun, eLpNorm_comp_measurePreserving (continuous_steinhausSum x).aestronglyMeasurable hmp]
 
-private lemma exists_unit_midpoint {c : ℂ} (hc : ‖c‖ ≤ 1) :
-    ∃ u₁ u₂ : ℂ, ‖u₁‖ = 1 ∧ ‖u₂‖ = 1 ∧
-      c = (2⁻¹ : ℂ) * u₁ + (2⁻¹ : ℂ) * u₂ := by
-  let r : ℝ := ‖c‖
-  let s : ℝ := Real.sqrt (1 - r ^ 2)
-  let v : ℂ := if c = 0 then 1 else ((r⁻¹ : ℝ) : ℂ) * c
-  have hv_norm : ‖v‖ = 1 := by
-    by_cases h0 : c = 0
-    · simp [v, h0]
-    · simp only [v, r, h0, ↓reduceIte, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv,
-        abs_norm]
-      exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr h0)
-  have hrv : (r : ℂ) * v = c := by
-    by_cases h0 : c = 0
-    · simp [r, v, h0]
-    · simp only [v, h0, ↓reduceIte]
-      rw [← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ (norm_ne_zero_iff.mpr h0),
-        Complex.ofReal_one, one_mul]
-  have hs : r ^ 2 + s ^ 2 = 1 := by
-    have hnonneg : 0 ≤ 1 - r ^ 2 := by nlinarith [norm_nonneg c]
-    dsimp [s]
-    rw [Real.sq_sqrt hnonneg]
-    ring
-  have hplus : ‖(r : ℂ) + (s : ℂ) * Complex.I‖ = 1 := by
-    rw [Complex.norm_def, Complex.normSq_apply]
-    simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-      Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero, Complex.add_im,
-      Complex.mul_im, zero_add]
-    rw [← sq, ← sq, hs, Real.sqrt_one]
-  have hminus : ‖(r : ℂ) - (s : ℂ) * Complex.I‖ = 1 := by
-    rw [Complex.norm_def, Complex.normSq_apply]
-    simp only [Complex.sub_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re, mul_zero,
-      Complex.ofReal_im, Complex.I_im, mul_one, sub_self, sub_zero, Complex.sub_im,
-      Complex.mul_im, add_zero, zero_sub, neg_mul_neg]
-    rw [← sq, ← sq, hs, Real.sqrt_one]
-  refine ⟨((r : ℂ) + (s : ℂ) * Complex.I) * v, ((r : ℂ) - (s : ℂ) * Complex.I) * v,
-    by rw [norm_mul, hplus, hv_norm, mul_one],
-    by rw [norm_mul, hminus, hv_norm, mul_one], ?_⟩
-  rw [← hrv]
-  ring
-
 /-- Single-coordinate phase contraction: scaling one coordinate by a complex scalar of norm at
 most `1` does not increase the Steinhaus `p`-th moment for `1 ≤ p`. -/
 theorem steinhausMoment_update_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n → E)
     (j : Fin n) {c : ℂ} (hc : ‖c‖ ≤ 1) :
     steinhausMoment p (Function.update x j (c • x j)) ≤ steinhausMoment p x := by
-  obtain ⟨u₁, u₂, hu₁, hu₂, hmid⟩ := exists_unit_midpoint hc
-  let y₁ : Fin n → E := Function.update x j (u₁ • x j)
-  let y₂ : Fin n → E := Function.update x j (u₂ • x j)
+  obtain ⟨u₁, u₂, hmid⟩ := Complex.exists_circle_eq_add_div_two hc
+  have hmid' : c = (2⁻¹ : ℂ) * (u₁ : ℂ) + (2⁻¹ : ℂ) * (u₂ : ℂ) := by
+    rw [hmid, div_eq_mul_inv, add_mul, mul_comm (u₁ : ℂ), mul_comm (u₂ : ℂ)]
+  let y₁ : Fin n → E := Function.update x j ((u₁ : ℂ) • x j)
+  let y₂ : Fin n → E := Function.update x j ((u₂ : ℂ) • x j)
   have hdecomp : Function.update x j (c • x j) =
       (fun i => (2⁻¹ : ℂ) • y₁ i) + (fun i => (2⁻¹ : ℂ) • y₂ i) := by
     ext i
     by_cases hi : i = j
     · subst hi
-      simp only [y₁, y₂, Pi.add_apply, Function.update_self, hmid, add_smul, mul_smul]
+      simp only [y₁, y₂, Pi.add_apply, Function.update_self, hmid', add_smul, mul_smul]
     · simp only [y₁, y₂, Pi.add_apply, Function.update_of_ne hi, ← add_smul]
       norm_num
   have h1 : steinhausMoment p y₁ = steinhausMoment p x := by
-    have hy₁ : y₁ = fun i => (Function.update (fun _ => (1 : ℂ)) j u₁ i) • x i := by
+    have hy₁ : y₁ =
+        fun i => (Function.update (fun _ => (1 : ℂ)) j (u₁ : ℂ) i) • x i := by
       ext i
       by_cases hi : i = j
       · subst hi; simp [y₁]
@@ -332,10 +284,11 @@ theorem steinhausMoment_update_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : F
     rw [hy₁, steinhausMoment_mul_unit_eq]
     intro i
     by_cases hi : i = j
-    · subst hi; simp [hu₁]
+    · subst hi; simp [Circle.norm_coe]
     · simp [Function.update_of_ne hi]
   have h2 : steinhausMoment p y₂ = steinhausMoment p x := by
-    have hy₂ : y₂ = fun i => (Function.update (fun _ => (1 : ℂ)) j u₂ i) • x i := by
+    have hy₂ : y₂ =
+        fun i => (Function.update (fun _ => (1 : ℂ)) j (u₂ : ℂ) i) • x i := by
       ext i
       by_cases hi : i = j
       · subst hi; simp [y₂]
@@ -343,7 +296,7 @@ theorem steinhausMoment_update_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : F
     rw [hy₂, steinhausMoment_mul_unit_eq]
     intro i
     by_cases hi : i = j
-    · subst hi; simp [hu₂]
+    · subst hi; simp [Circle.norm_coe]
     · simp [Function.update_of_ne hi]
   have hnorm : ‖(2⁻¹ : ℂ)‖ = (2 : ℝ)⁻¹ := by norm_num
   calc
@@ -417,9 +370,8 @@ theorem radBound_singleton (p : ℝ) (T : X →L[ℂ] Y) :
         eLpNorm (‖T‖ • f) (ENNReal.ofReal p) volume :=
       eLpNorm_mono_eNorm (T.continuous.comp (continuous_steinhausSum x)).aestronglyMeasurable
         fun ω => by
-          rw [eNorm_le_iff_norm_le]
-          change ‖T (f ω)‖ ≤ ‖‖T‖ • f ω‖
-          rw [norm_smul, Real.norm_of_nonneg (norm_nonneg T)]
+          rw [eNorm_le_iff_norm_le, Pi.smul_apply, norm_smul,
+            Real.norm_of_nonneg (norm_nonneg T)]
           exact T.le_opNorm _
     rwa [eLpNorm_const_smul, Real.eNorm_eq_ofReal (norm_nonneg T)] at h1
   unfold steinhausMoment
