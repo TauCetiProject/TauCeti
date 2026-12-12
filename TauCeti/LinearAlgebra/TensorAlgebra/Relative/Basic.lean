@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- The opposite lift is adapted from The Tau Ceti contributors' unpublished
+DGAInfinity-11.1-remaining-milestones formalisation, stage 12 (12-native-quiver-dual.patch). -/
 module
 
 public import TauCeti.Algebra.Homology.DG.Bimodule.AlgebraMonoid
@@ -10,6 +12,7 @@ public import TauCeti.Algebra.Homology.DG.Bimodule.DegreeZero
 public import TauCeti.Algebra.Homology.DG.Bimodule.Monoid
 public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Coproducts
 public import TauCeti.CategoryTheory.Monoidal.TensorAlgebra.Lift
+import Mathlib.Algebra.Algebra.Opposite
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.FreeRing
 
@@ -28,6 +31,9 @@ base actions over `j` extends uniquely to a `k`-algebra homomorphism (`lift`, `e
 Evaluate it with `lift_base` and `lift_ι_apply`. The map `ιLength` includes any tensor length,
 and `ιLength_concat` computes multiplication of two length summands. Use `ι₂` directly on
 the ordinary balanced square of the generating bimodule.
+
+Over a commutative base algebra, `flipLift` extends a generator map that exchanges the two
+base actions to an algebra map into the opposite tensor algebra.
 -/
 
 public section
@@ -73,11 +79,22 @@ namespace RelativeTensorAlgebra
 local notation "X" => ofBimodule k S′ S′ V′
 local notation "T" => tensorAlgebraObj X
 
-instance : Ring (RelativeTensorAlgebra k S V) := monObjRing T
+-- Derive the group operations from the ground algebra so its integer action agrees with
+-- the canonical one. The categorical bridges below use their original structures before
+-- forgetting to semiring or additive-monoid maps.
+instance : Ring (RelativeTensorAlgebra k S V) :=
+  letI : Ring (RelativeTensorAlgebra k S V) := monObjRing T
+  letI : Algebra k (RelativeTensorAlgebra k S V) := monObjAlgebra T
+  Algebra.semiringToRing k
+
+instance : AddCommGroup (RelativeTensorAlgebra k S V) :=
+  (instRing k S V).toAddCommGroup
+
 instance : Algebra k (RelativeTensorAlgebra k S V) := monObjAlgebra T
 
 /-- The structural algebra map from the base into tensor length zero. -/
 def base : S →ₐ[k] RelativeTensorAlgebra k S V :=
+  letI : Ring (RelativeTensorAlgebra k S V) := monObjRing T
   (monObjBaseHom T).toGradedAlgHom.toAlgHom.comp ULift.algEquiv.symm.toAlgHom
 
 /-- On elements the structural map is the base map of the DG monoid realization. -/
@@ -85,6 +102,7 @@ theorem base_apply (s : S) : base k S V s = monObjBaseHom T (ULift.up s) := (rfl
 
 /-- The inclusion of the generating bimodule into tensor length one. -/
 def ι : V →ₗ[k] RelativeTensorAlgebra k S V :=
+  letI : AddCommGroup (RelativeTensorAlgebra k S V) := (T).addCommGroup
   ((tensorAlgebraι X).val.toLinearMap.restrictScalars k).comp ULift.moduleEquiv.symm.toLinearMap
 
 /-- The ordinary generator evaluates by the categorical length-one inclusion. -/
@@ -116,6 +134,7 @@ abbrev Length (n : ℕ) := (tensorPow X n).carrier
 
 /-- Include one tensor-length summand in the relative tensor algebra. -/
 def ιLength (n : ℕ) : Length k S V n →ₗ[k] RelativeTensorAlgebra k S V :=
+  letI : AddCommGroup (RelativeTensorAlgebra k S V) := (T).addCommGroup
   (ιTotal (tensorPow X) n).val.toLinearMap.restrictScalars k
 
 /-- The length-zero word associated to a base element. -/
@@ -234,6 +253,7 @@ private local instance : GradedAlgebra (Y).grading := monObjGradedAlgebra Y
 private local instance : GradedAlgebra (T).grading := monObjGradedAlgebra T
 
 private def liftSmall : RelativeTensorAlgebra k S V →ₐ[k] A :=
+  letI : Ring (RelativeTensorAlgebra k S V) := monObjRing T
   (J).toTriviallyGradedDGAlgHom.algebraBimoduleVal.comp
     (monObjMap (M := T) (N := Y) (liftedMonHom j f hl hr).hom).toGradedAlgHom.toAlgHom
 
@@ -262,6 +282,7 @@ private theorem liftSmall_base (s : S) : liftSmall j f hl hr (base k S V s) = j 
 private theorem hom_ext_small {g g' : RelativeTensorAlgebra k S V →ₐ[k] A}
     (hb : ∀ s, g (base k S V s) = g' (base k S V s))
     (hv : ∀ x, g (ι k S V x) = g' (ι k S V x)) : g = g' := by
+  let : Ring (RelativeTensorAlgebra k S V) := monObjRing T
   let j' := g'.comp (monObjBaseHom T).toGradedAlgHom.toAlgHom
   let hT := isConcentratedInDegreeZero k S V
   let a := monHomOfAlgHom j' T hT g (fun s ↦ hb s.down)
@@ -390,6 +411,38 @@ theorem existsUnique_lift :
   intro g hg
   exact hom_ext (AlgHom.ext fun s ↦ (hg.1 s).trans (lift_base j f hl hr s).symm)
     (LinearMap.ext fun x ↦ (hg.2 x).trans (lift_ι_apply j f hl hr x).symm)
+
+section OppositeLift
+
+universe uR uW uW'
+
+variable {R : Type uR} {W : Type uW} {W' : Type uW'} [CommRing R] [Algebra k R]
+  [AddCommGroup W] [Module k W] [Module R W] [Module Rᵐᵒᵖ W]
+  [IsScalarTower k R W] [IsScalarTower k Rᵐᵒᵖ W] [SMulCommClass R Rᵐᵒᵖ W]
+  [AddCommGroup W'] [Module k W'] [Module R W'] [Module Rᵐᵒᵖ W']
+  [IsScalarTower k R W'] [IsScalarTower k Rᵐᵒᵖ W'] [SMulCommClass R Rᵐᵒᵖ W']
+  (g : W →ₗ[k] W') (hleft : ∀ (r : R) x, g (r • x) = op r • g x)
+  (hright : ∀ (r : R) x, g (op r • x) = r • g x)
+
+/-- Extend an action-swapping generator map to the opposite tensor algebra, sending each base
+element to the opposite of its structural image. The base map is multiplicative by commutativity. -/
+def flipLift : RelativeTensorAlgebra k R W →ₐ[k] (RelativeTensorAlgebra k R W')ᵐᵒᵖ := by
+  let b := (base k R W').op.comp (AlgEquiv.toOpposite k R).toAlgHom
+  let i := (opLinearEquiv k).toLinearMap ∘ₗ ι k R W' ∘ₗ g
+  exact lift b i (fun r x ↦ by simp [b, i, hleft, op_mul])
+    (fun r x ↦ by simp [b, i, hright, op_mul])
+
+/-- On the coefficients, the opposite lift gives the opposite of the structural map. -/
+@[simp]
+theorem flipLift_base (r : R) : flipLift g hleft hright (base k R W r) = op (base k R W' r) := by
+  simp [flipLift]
+
+/-- On the generators, the opposite lift gives the opposite of the mapped generator. -/
+@[simp]
+theorem flipLift_ι (x : W) : flipLift g hleft hright (ι k R W x) = op (ι k R W' (g x)) := by
+  simp [flipLift]
+
+end OppositeLift
 
 end RelativeTensorAlgebra
 
