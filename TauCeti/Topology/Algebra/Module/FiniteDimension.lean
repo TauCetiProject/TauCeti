@@ -881,7 +881,7 @@ range into a topological `K`-algebra, and `J` an ideal of `B` with `B ⧸ J` Hau
 theorem Ideal.quotientMapₐ_bijective_of_denseRange {K A B : Type*} [NontriviallyNormedField K]
     [CompleteSpace K] [CommRing A] [Algebra K A] [CommRing B] [Algebra K B] [TopologicalSpace B]
     [IsTopologicalRing B] [ContinuousSMul K B] {f : A →ₐ[K] B} (hf : DenseRange f) (J : Ideal B)
-    [T2Space (B ⧸ J)] [Module.Finite K (A ⧸ J.comap f)] :
+    [T2Space (B ⧸ J)] [Module.Finite K (A ⧸ J.comap (f : A →+* B))] :
     Function.Bijective (Ideal.quotientMapₐ J f le_rfl) := by
   have : ContinuousSMul K (B ⧸ J) := continuousSMul_of_algebraMap K (B ⧸ J) <| by
     rw [IsScalarTower.algebraMap_eq K B (B ⧸ J), RingHom.coe_comp, Ideal.Quotient.algebraMap_eq]

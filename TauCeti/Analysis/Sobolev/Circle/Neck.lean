@@ -612,7 +612,7 @@ theorem toContinuousMap_eq_diskFunction_sub_of_mem_neckGraph (hs : 1 / 2 < s)
         toContinuousMap T hs (indicator (Set.Ici 0) p.1 - neckTransfer a p.2) x :=
       congrArg (fun u ↦ toContinuousMap T hs u x) he
     _ = _ := by
-      rw [map_sub, ContinuousMap.sub_apply,
+      rw [map_sub, sub_apply,
         toContinuousMap_apply_eq_diskFunction T hs (indicator_mem_supported _ _),
         diskFunction_indicator_Ici, toContinuousMap_neckTransfer hs ha]
       abel
