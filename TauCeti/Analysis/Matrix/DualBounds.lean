@@ -49,10 +49,10 @@ theorem re_star_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotPro
     exact (Real.sqrt_le_iff.mp hroot).2
   · exact (le_of_not_gt hs).trans (sq_nonneg _)
 
-/-- Test a conjugated quadratic form using conjugates of the original bilinear pairings.
-The rational matrix `P` of the pairing is fixed by `σ`, so the test vector `v` at `σ z`
-is reached by testing `z` against `σ⁻¹ ∘ v`. The factorization `P = H * A` represents the
-pairing in the test metric and `G = Aᴴ * H * A` is the induced metric on the values. -/
+/-- For a ring automorphism `σ` of `ℂ`, suppose the image under `σ` of each bilinear pairing
+of `z` with a test vector `v` via `P` has norm at most `K` times the square root of the real
+`H`-quadratic value at `σ ∘ v`. Then the real `G`-quadratic value at `σ ∘ z` is at most `K ^ 2`,
+where `P` is represented over `ℂ` by `H * A` and `G = Aᴴ * H * A`. -/
 theorem re_star_dotProduct_mulVec_comp_le_of_forall_norm_map_dotProduct_le {m n : Type*}
     [Fintype m] [Fintype n] (P : Matrix m n ℚ) {G : Matrix n n ℂ} {H : Matrix m m ℂ}
     {A : Matrix m n ℂ}

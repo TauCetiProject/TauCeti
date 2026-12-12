@@ -17,10 +17,11 @@ by the automorphism, which need not preserve complex conjugation or norms. A rat
 `q` in the period factorization is bounded in absolute value jointly with the period cost.
 In a theta-lift application the tested vector represents the value of the lift.
 
-This is the archimedean estimate of `New.Data.exists_lowerChain_integral_and_weylNormSq_le`
-and `New.Data.exists_span_short_lifts_eq_top`, using the dual-pairing argument of
-`New.Data.weylNormSq_le_of_dualPairing`, in
-[`New/Determinant/AuxiliaryForms/SpanningForms.lean` of grh-lean][short-proof].
+This abstracts the archimedean step of `New.Data.exists_lowerChain_integral_and_weylNormSq_le`
+and `New.Data.exists_span_short_lifts_eq_top`, taking the pairing factorization and the scalar
+and period bounds as hypotheses. The dual-pairing argument is from
+`New.Data.weylNormSq_le_of_dualPairing`. All three results are in
+[grh-lean's `New/Determinant/AuxiliaryForms/SpanningForms.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean
 -/
