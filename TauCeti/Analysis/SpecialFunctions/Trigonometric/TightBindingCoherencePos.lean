@@ -78,7 +78,7 @@ theorem coherenceConstantSq_four_eq : coherenceConstantSq 4 = (99 - 42 * √5) /
   rw [hcos2, hsin2]
   ring_nf; field_simp; ring_nf; simp [hs5]; ring
 
-theorem one_lt_coherenceConstantSq_four : 1 < coherenceConstantSq 4 := by
+private theorem one_lt_coherenceConstantSq_four : 1 < coherenceConstantSq 4 := by
   rw [coherenceConstantSq_four_eq]
   have h5 : (0 : ℝ) < 5 := by norm_num
   rw [one_lt_div h5]
@@ -93,7 +93,7 @@ theorem coherenceConstantSq_five : coherenceConstantSq 5 = (28 : ℝ)/27 := by
   rw [sq_cos_pi_div_six, sin_pi_div_six]
   norm_num
 
-theorem one_lt_coherenceConstantSq_five : 1 < coherenceConstantSq 5 := by
+private theorem one_lt_coherenceConstantSq_five : 1 < coherenceConstantSq 5 := by
   rw [coherenceConstantSq_five]; norm_num
 
 /-- The threshold `(d - 1) ((d + 1)² - 4) / ((d - 1) ((d + 1)² + 2) + 3 (d + 1))` for
@@ -356,7 +356,8 @@ theorem sq_sinLowerBound_gt_one_sub_thr (d : ℕ) (hd : 6 ≤ d) :
     nlinarith [hweak, hlo, hden_pos]
   exact (div_lt_iff₀ hden_pos).mpr hmul
 
-theorem one_lt_coherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) : 1 < coherenceConstantSq d := by
+private theorem one_lt_coherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
+    1 < coherenceConstantSq d := by
   have hd2 : 2 ≤ d := by omega
   set N := (d : ℝ) + 1
   have hN : (7 : ℝ) ≤ N := by
