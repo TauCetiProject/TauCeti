@@ -249,25 +249,26 @@ compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent po
 meets every bounded set in finitely many points. -/
 theorem finite_inter_spectrum_domainOperator [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) {s : Set 𝕜}
-    (hs : Bornology.IsBounded s) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty)
+    {s : Set 𝕜} (hs : Bornology.IsBounded s) :
     (s ∩ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum).Finite := by
   obtain ⟨c₀, hc₀⟩ := h₀
   refine (finite_inter_setOf_not_isInvertible_smul_sub hcpt
-    (mem_resolventSet_domainOperator_iff.1 hc₀) hs).subset fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
-  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_resolventSet_domainOperator_iff.2 h)
+    (mem_continuousResolventSet_domainOperator_iff.1 hc₀) hs).subset
+      fun c ⟨hcs, hc⟩ ↦ ⟨hcs, fun h ↦ ?_⟩
+  exact (LinearPMap.mem_spectrum_iff _ c).1 hc (mem_continuousResolventSet_domainOperator_iff.2 h)
 
 /-- **The spectrum of an operator on a compactly embedded domain consists of eigenvalues.** If `ι`
 is compact and injective and `LinearMap.domainOperator ι A hι` has a resolvent point, then `c` lies
 in its spectrum exactly when it is an eigenvalue: the kernel of the shift by `c` is nonzero. -/
 theorem mem_spectrum_domainOperator_iff [CompleteSpace D] [CompleteSpace H]
     (hcpt : IsCompactOperator ι) {hι : Injective ι}
-    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).resolventSet.Nonempty) :
+    (h₀ : (ι.toLinearMap.domainOperator A.toLinearMap hι).continuousResolventSet.Nonempty) :
     c ∈ (ι.toLinearMap.domainOperator A.toLinearMap hι).spectrum ↔
       ((ι.toLinearMap.domainOperator A.toLinearMap hι).subScalar c).ker ≠ ⊥ := by
   obtain ⟨c₀, hc₀⟩ := h₀
-  rw [LinearPMap.mem_spectrum_iff, mem_resolventSet_domainOperator_iff,
-    isInvertible_smul_sub_iff_injective hcpt (mem_resolventSet_domainOperator_iff.1 hc₀)]
+  rw [LinearPMap.mem_spectrum_iff, mem_continuousResolventSet_domainOperator_iff,
+    isInvertible_smul_sub_iff_injective hcpt (mem_continuousResolventSet_domainOperator_iff.1 hc₀)]
   refine not_congr ⟨fun hinj ↦ (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_, fun hker ↦ ?_⟩
   · -- An eigenvector `ι x` gives `(c • ι - A) x = 0`, so `x = 0`.
     obtain ⟨hy, hAy⟩ := LinearPMap.mem_ker_subScalar_iff.1 hy
