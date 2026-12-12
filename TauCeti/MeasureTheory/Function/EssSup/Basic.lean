@@ -41,7 +41,9 @@ function there, monotone in the radius, which is how oscillation decay estimates
 Finally, a function with values in a densely ordered conditionally complete linear order is almost
 everywhere at most the supremum of the levels that it exceeds on a set of positive measure, when
 these levels are bounded above (`TauCeti.ae_le_csSup_of_bddAbove`). In particular, it is almost
-everywhere at most every bound on these levels (`TauCeti.ae_le_of_forall_measure_setOf_lt_ne_zero`).
+everywhere at most every bound on these levels (`TauCeti.ae_le_of_forall_measure_setOf_lt_ne_zero`);
+for an `ℝ≥0∞`-valued function it suffices to test the finite levels
+(`TauCeti.ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero`).
 -/
 
 public section
@@ -145,6 +147,16 @@ theorem ae_le_of_forall_measure_setOf_lt_ne_zero {β : Type*} [LinearOrder β] [
   have hc : ν {x | c < f x} = 0 := by_contra fun hc ↦ (h c hc).not_gt hkc
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hc] with x hx
   exact (not_lt.1 hx).trans_lt hcb
+
+open scoped ENNReal in
+/-- An `ℝ≥0∞`-valued function is at most `k` almost everywhere if every finite level `c` that it
+exceeds on a set of positive measure is at most `k`. -/
+theorem ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero {g : α → ℝ≥0∞} {k : ℝ≥0∞}
+    (h : ∀ c : NNReal, ν {x | (c : ℝ≥0∞) < g x} ≠ 0 → (c : ℝ≥0∞) ≤ k) :
+    ∀ᵐ x ∂ν, g x ≤ k :=
+  ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ by
+    lift c to NNReal using fun hc' ↦ by simp [hc'] at hc
+    exact h c hc
 
 /-- Let `f` be a function with values in a densely ordered conditionally complete linear order
 with a first-countable order topology, such as `ℝ`. If `f` is not almost everywhere at most `k`

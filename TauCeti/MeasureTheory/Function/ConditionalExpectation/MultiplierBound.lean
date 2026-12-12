@@ -67,15 +67,6 @@ namespace MeasureTheory
 
 variable {Ω Y : Type*} {m m' m₀ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup Y]
 
-/-- An `ℝ≥0∞`-valued function is at most `k` almost everywhere if every finite level `c` that it
-exceeds on a set of positive measure is at most `k`. -/
-private theorem ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero {ν : Measure Ω} {g : Ω → ℝ≥0∞}
-    {k : ℝ≥0∞} (h : ∀ c : NNReal, ν {ω | (c : ℝ≥0∞) < g ω} ≠ 0 → (c : ℝ≥0∞) ≤ k) :
-    ∀ᵐ ω ∂ν, g ω ≤ k :=
-  ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ by
-    lift c to NNReal using fun hc' ↦ by simp [hc'] at hc
-    exact h c hc
-
 /-- **Tests on indicators bound a multiplier on the σ-finite part.** Let `m ≤ m₀`, and let `w` be
 strongly `m`-measurable. If `‖1_A w‖_{p, ∞} ≤ K μ(A) ^ (1 / p)` for
 every `m`-measurable set `A` of finite measure, where `0 < p < ∞`, then `‖w‖ ≤ K` almost

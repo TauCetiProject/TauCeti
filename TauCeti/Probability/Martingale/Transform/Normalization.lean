@@ -10,6 +10,7 @@ public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Martingale.Convergence.PurelyInfinite
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Normalized coefficients of martingale transforms
@@ -64,13 +65,6 @@ variable {Ω E Y : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] {ℱ : Filtration ℤ m₀}
 
-omit [CompleteSpace E] in
-/-- Applying the indicator of an operator-valued field to a vector gives the indicator of the
-applied field. -/
-private theorem indicator_apply_apply (s : Set Ω) (v : Ω → E →L[ℝ] Y) (ω : Ω) (x : E) :
-    s.indicator v ω x = s.indicator (fun ω ↦ v ω x) ω := by
-  by_cases hω : ω ∈ s <;> simp [hω]
-
 /-- **Normalized coefficients of a martingale transform.** Let `ℱ` be a σ-finite filtration indexed
 by `ℤ` and let `v j : Ω → E →L[ℝ] Y` be predictable coefficient fields: `ω ↦ v j ω x` is strongly
 `ℱ (j - 1)`-measurable for every `x`. There are predictable fields `v' j`, each equal pointwise to
@@ -113,7 +107,7 @@ theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ �
     · filter_upwards [ae_restrict_mem (hN₀ j)] with ω hω
       simp [hω]
     · filter_upwards [h, ae_restrict_mem (hN₀ j).compl] with ω hω hωN
-      rwa [indicator_apply_apply, indicator_of_mem hωN]
+      rwa [ContinuousLinearMap.indicator_apply, indicator_of_mem hωN]
   -- The tests for `v j` are tests for the multiplier `ω ↦ v j ω x`.
   have htest (j : ℤ) (x : E) {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d) (p : ℝ≥0∞) :
       (fun ω ↦ v j ω (d ω • x)) = (fun ω ↦ d ω • v j ω x) ∧
@@ -122,7 +116,7 @@ theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ �
       ((hd.mono (ℱ.le j)).aestronglyMeasurable).eLpNorm_smul_const x p⟩
   refine ⟨fun j ↦ (N j)ᶜ.indicator (v j), fun j x ↦ ?_, fun j ω ↦ ?_, fun j A hA hAs ↦ ?_,
     fun f hf j ↦ ?_, fun j x p K hp h ↦ hbound j x ?_, fun j x p K hp hptop h ↦ hbound j x ?_⟩
-  · simp_rw [indicator_apply_apply]
+  · simp_rw [ContinuousLinearMap.indicator_apply]
     exact (hv j x).indicator (hNm j).compl
   · by_cases hω : ω ∈ N j <;> simp [hω]
   · have hAN : ∀ᵐ ω ∂μ, ω ∉ A \ N j := measure_eq_zero_iff_ae_notMem.1 (hN j A hA hAs)
@@ -178,7 +172,7 @@ theorem exists_normalized_tail_coefficient [SigmaFiniteFiltration μ ℱ] (z : �
   have hS₀ : MeasurableSet S := hle S hS
   refine ⟨S.indicator z, fun x ↦ ?_, fun ω ↦ ?_, fun A hA hAfin ↦ ?_,
     fun f hf p n hp hptop hn a ha ↦ ?_, fun x p K hp0 hptop h ↦ ?_⟩
-  · simp_rw [indicator_apply_apply]
+  · simp_rw [ContinuousLinearMap.indicator_apply]
     exact (hz x).indicator hS
   · by_cases hω : ω ∈ S <;> simp [hω]
   · -- `A ∩ S` is null, since every tail event in `A` has measure `0` or `∞`.
@@ -204,7 +198,7 @@ theorem exists_normalized_tail_coefficient [SigmaFiniteFiltration μ ℱ] (z : �
       (hz x) hp0 hptop (K := K * ‖x‖ₑ) fun A hA hμA ↦ ?_
     · refine ae_of_ae_restrict_of_ae_restrict_compl S ?_ ?_
       · filter_upwards [hmul, ae_restrict_mem hS₀] with ω hω hωS
-        rwa [indicator_apply_apply, indicator_of_mem hωS]
+        rwa [ContinuousLinearMap.indicator_apply, indicator_of_mem hωS]
       · filter_upwards [ae_restrict_mem hS₀.compl] with ω hωS
         simp [indicator_of_notMem hωS]
     · have hzA : (fun ω ↦ z ω (A.indicator (fun _ ↦ x) ω)) = A.indicator fun ω ↦ z ω x :=
