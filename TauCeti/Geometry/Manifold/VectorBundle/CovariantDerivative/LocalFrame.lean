@@ -276,7 +276,7 @@ theorem frameCovariantDerivative_eq_symmL_comp {g : M → F}
     rw [heq.mvfderiv_eq, k.mvfderiv_comp_apply hg.mdifferentiableAt]
     -- The canonical identification of the tangent space at `g x` with `F` acts as the identity.
     have hd : mvfderiv I g x v = A v := by
-      rw [mvfderiv_apply_eq_mfderiv_apply, hg.mfderiv]
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hg.mfderiv]
       rfl
     rw [hd, LinearMap.coe_toContinuousLinearMap']
   simp only [hterm]

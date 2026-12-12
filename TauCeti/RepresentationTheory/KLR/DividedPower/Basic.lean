@@ -30,9 +30,16 @@ the sign coming from `ψᵣ ↦ -∂ᵣ`; on two strands `e(c^(2)) = -y₁ψ₁e
 
 The projective module `Rₙ e(c^(n))` is the divided-power projective `P(c^(n))`, up to a grading
 shift. Transporting the decomposition of the regular nilHecke module into `n!` copies of
-`NHₙ eₙ`, the left ideal `Rₙ e(cⁿ)` is isomorphic to `n!` copies of `Rₙ e(c^(n))`
-(`TauCeti.KLR.QuiverHeckeAlgebra.nonempty_linearEquiv_pi_span_dividedPowerIdempotent`). This is
-the ungraded statement `P(cⁿ) ≅ P(c^(n))^(⊕ n!)` behind divided powers in the categorification of
+`NHₙ eₙ` writes `e(cⁿ)` as a sum of `n!` orthogonal idempotents, each equivalent to `e(c^(n))`
+(`TauCeti.KLR.QuiverHeckeAlgebra.exists_mul_eq_ite_and_sum_mul_eq_e`). These elements transport
+along every ring homomorphism `φ` out of `Rₙ`, for instance onto the last `n` strands of a larger
+quiver Hecke algebra or of a cyclotomic quotient. Hence the left ideal `B φ(e(cⁿ))` is
+isomorphic to `n!` copies of `B φ(e(c^(n)))`
+(`TauCeti.KLR.QuiverHeckeAlgebra.exists_linearEquiv_pi_span_map_dividedPowerIdempotent`), and for
+every `B`-module `M` the piece `φ(e(cⁿ))M` is isomorphic to `n!` copies of `φ(e(c^(n)))M`
+(`TauCeti.KLR.QuiverHeckeAlgebra.exists_linearEquiv_pi_smul_top_map_dividedPowerIdempotent`),
+compatibly with everything commuting with the image of `φ`. For `φ` the identity the first is the
+ungraded statement `P(cⁿ) ≅ P(c^(n))^(⊕ n!)` behind divided powers in the categorification of
 quantum groups. Everything holds over every commutative ring, for all parameters.
 
 ## References
@@ -49,6 +56,7 @@ public section
 noncomputable section
 
 open MvPolynomial
+open scoped Pointwise
 
 namespace TauCeti.KLR.QuiverHeckeAlgebra
 
@@ -128,23 +136,25 @@ theorem dividedPowerIdempotent_two :
     val_cornerNilHeckeEquiv_symm_d]
   simp only [mul_neg, (hc.comm _).eq, mul_assoc, (isIdempotentElem_e P 2 _).eq]
 
-/-- **`P(cⁿ) ≅ P(c^(n))^(⊕ n!)`.** The left ideal `Rₙ e(cⁿ)` is a direct sum of `n!` copies of
-the divided-power projective `Rₙ e(c^(n))`, indexed by the Artin exponents. This holds over every
-commutative ring and for all parameters, as ungraded left `Rₙ`-modules. -/
-theorem nonempty_linearEquiv_pi_span_dividedPowerIdempotent :
-    Nonempty ((Ideal.span {e (P := P) fun _ : Fin n => c} : Ideal (QuiverHeckeAlgebra P n)) ≃ₗ[
-      QuiverHeckeAlgebra P n] (ArtinExponent n →
-        (Ideal.span {dividedPowerIdempotent P n c} : Ideal (QuiverHeckeAlgebra P n)))) := by
+/-- **The divided-power decomposition of `e(cⁿ)`.** There are elements `gₐ ∈ Rₙ e(c^(n))` and
+`tₐ ∈ Rₙ e(cⁿ)`, indexed by the `n!` Artin exponents, with `tₐ g_b = δ_(ab) e(c^(n))` and
+`∑ₐ gₐ tₐ = e(cⁿ)`. Thus `e(cⁿ)` is the sum of the `n!` orthogonal idempotents `gₐ tₐ`, each
+equivalent to `e(c^(n))`. These are the images of the elements splitting the regular nilHecke
+module into `n!` copies of `NHₙ eₙ`. -/
+theorem exists_mul_eq_ite_and_sum_mul_eq_e :
+    ∃ g t : ArtinExponent n → QuiverHeckeAlgebra P n,
+      (∀ a, g a * dividedPowerIdempotent P n c = g a) ∧ (∀ a, t a * e (fun _ => c) = t a) ∧
+      (∀ a b, t a * g b = if a = b then dividedPowerIdempotent P n c else 0) ∧
+      ∑ a, g a * t a = e fun _ => c := by
   -- The decomposition of the regular nilHecke module, read as elements of `NHₙ`.
   obtain ⟨g, t, hg, -, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_of_linearEquiv
     IsIdempotentElem.one (NilHeckeAlgebra.isIdempotentElem_dividedPowerIdempotent k n)
     (((LinearEquiv.ofEq _ _ Ideal.span_singleton_one).trans Submodule.topEquiv).trans
       (NilHeckeAlgebra.regularModuleEquivDividedPower k n))
   -- Transport them into the corner `e(cⁿ) Rₙ e(cⁿ)`.
-  refine ⟨piSpanSingletonLinearEquiv (g := fun a => ((cornerNilHeckeEquiv P n c).symm (g a)).val)
-    (t := fun a => ((cornerNilHeckeEquiv P n c).symm (t a)).val) (fun a => ?_) (fun a b => ?_) ?_
-    (fun a => IsIdempotentElem.corner_val_mul _ _)
-    (isIdempotentElem_dividedPowerIdempotent P n c)⟩
+  refine ⟨fun a => ((cornerNilHeckeEquiv P n c).symm (g a)).val,
+    fun a => ((cornerNilHeckeEquiv P n c).symm (t a)).val, fun a => ?_,
+    fun a => IsIdempotentElem.corner_val_mul _ _, fun a b => ?_, ?_⟩
   · rw [dividedPowerIdempotent_def, ← val_cornerNilHeckeEquiv_symm_mul, hg]
   · rw [← val_cornerNilHeckeEquiv_symm_mul, htg]
     split_ifs
@@ -154,5 +164,70 @@ theorem nonempty_linearEquiv_pi_span_dividedPowerIdempotent :
       ((cornerNilHeckeEquiv P n c).symm z)) hgt
     simpa only [map_sum, val_cornerNilHeckeEquiv_symm_mul,
       IsIdempotentElem.cornerValLinearMap_apply, map_one, IsIdempotentElem.Corner.val_one] using h
+
+section Map
+
+variable {B F : Type*} [Semiring B] [FunLike F (QuiverHeckeAlgebra P n) B]
+  [RingHomClass F (QuiverHeckeAlgebra P n) B] (φ : F)
+
+/-- The splitting elements of `exists_mul_eq_ite_and_sum_mul_eq_e` keep their relations under
+every ring homomorphism `φ : Rₙ → B`: `φ(gₐ) ∈ B φ(e(c^(n)))`, `φ(tₐ) ∈ B φ(e(cⁿ))`,
+`φ(tₐ) φ(g_b) = δ_(ab) φ(e(c^(n)))` and `∑ₐ φ(gₐ) φ(tₐ) = φ(e(cⁿ))`. -/
+theorem exists_map_mul_eq_ite_and_sum_mul_eq_e :
+    ∃ g t : ArtinExponent n → QuiverHeckeAlgebra P n,
+      (∀ a, φ (g a) * φ (dividedPowerIdempotent P n c) = φ (g a)) ∧
+      (∀ a, φ (t a) * φ (e fun _ => c) = φ (t a)) ∧
+      (∀ a b, φ (t a) * φ (g b) = if a = b then φ (dividedPowerIdempotent P n c) else 0) ∧
+      ∑ a, φ (g a) * φ (t a) = φ (e fun _ => c) := by
+  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_mul_eq_ite_and_sum_mul_eq_e P n c
+  exact ⟨g, t, fun a => by rw [← map_mul, hg], fun a => by rw [← map_mul, ht],
+    fun a b => by rw [← map_mul, htg, apply_ite φ, map_zero],
+    by simp only [← map_mul, ← map_sum, hgt]⟩
+
+/-- **`P(cⁿ) ≅ P(c^(n))^(⊕ n!)` along a ring homomorphism.** For every ring homomorphism
+`φ : Rₙ → B`, the left ideal `B φ(e(cⁿ))` is a direct sum of `n!` copies of `B φ(e(c^(n)))`,
+indexed by the Artin exponents. The isomorphism of left `B`-modules commutes with right
+multiplication by every element of `B` commuting with the image of `φ`. For `φ` the identity this
+is the ungraded statement `P(cⁿ) ≅ P(c^(n))^(⊕ n!)` in `Rₙ`, over every commutative ring and for
+all parameters. -/
+theorem exists_linearEquiv_pi_span_map_dividedPowerIdempotent :
+    ∃ Φ : (Ideal.span {φ (e fun _ => c)} : Ideal B) ≃ₗ[B]
+        (ArtinExponent n → (Ideal.span {φ (dividedPowerIdempotent P n c)} : Ideal B)),
+      ∀ b : B, (∀ z, Commute b (φ z)) → ∀ (x : (Ideal.span {φ (e fun _ => c)} : Ideal B))
+        (hx : (x : B) * b ∈ (Ideal.span {φ (e fun _ => c)} : Ideal B)) (a : ArtinExponent n),
+        (Φ ⟨(x : B) * b, hx⟩ a : B) = (Φ x a : B) * b := by
+  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
+  refine ⟨piSpanSingletonLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
+    hg htg hgt ht ((isIdempotentElem_dividedPowerIdempotent P n c).map φ), fun b hb x hx a => ?_⟩
+  simp only [coe_piSpanSingletonLinearEquiv_apply, mul_assoc, (hb (g a)).eq]
+
+/-- **`e(cⁿ)M ≅ (e(c^(n))M)^(n!)` along a ring homomorphism.** For every ring homomorphism
+`φ : Rₙ → B` and every left `B`-module `M`, the piece `φ(e(cⁿ)) M` is isomorphic to `n!` copies
+of the piece `φ(e(c^(n))) M`, indexed by the Artin exponents. The isomorphism is linear over every
+ring `S` acting on `M` compatibly with `B`, and it commutes with the action of every element of
+`B` commuting with the image of `φ`. The splitting elements are chosen once for all modules;
+the forward map is the action of `φ(tₐ)` and the inverse is the sum of the actions of
+`φ(gₐ)`. In particular these formulas commute with every `B`-linear map. -/
+theorem exists_linearEquiv_pi_smul_top_map_dividedPowerIdempotent :
+    ∃ g t : ArtinExponent n → QuiverHeckeAlgebra P n,
+      ∀ (S M : Type*) [Semiring S] [AddCommMonoid M] [Module B M] [Module S M]
+        [SMulCommClass B S M], ∃ Φ : ↥(φ (e fun _ => c) • (⊤ : Submodule S M)) ≃ₗ[S]
+        (ArtinExponent n → ↥(φ (dividedPowerIdempotent P n c) • (⊤ : Submodule S M))),
+      (∀ (x : ↥(φ (e fun _ => c) • (⊤ : Submodule S M))) (a : ArtinExponent n),
+        (Φ x a : M) = φ (t a) • (x : M)) ∧
+      (∀ x, (Φ.symm x : M) = ∑ a, φ (g a) • (x a : M)) ∧
+      ∀ b : B, (∀ z, Commute b (φ z)) → ∀ (x : ↥(φ (e fun _ => c) • (⊤ : Submodule S M)))
+        (hx : b • (x : M) ∈ φ (e fun _ => c) • (⊤ : Submodule S M)) (a : ArtinExponent n),
+        (Φ ⟨b • (x : M), hx⟩ a : M) = b • (Φ x a : M) := by
+  obtain ⟨g, t, hg, ht, htg, hgt⟩ := exists_map_mul_eq_ite_and_sum_mul_eq_e P n c φ
+  refine ⟨g, t, ?_⟩
+  intro S M _ _ _ _ _
+  refine ⟨smulTopPiLinearEquiv (g := fun a => φ (g a)) (t := fun a => φ (t a))
+    hg htg hgt ht ((isIdempotentElem_dividedPowerIdempotent P n c).map φ),
+    (fun x a => coe_smulTopPiLinearEquiv_apply ..),
+    (fun x => coe_smulTopPiLinearEquiv_symm_apply ..), fun b hb x hx a => ?_⟩
+  simp only [coe_smulTopPiLinearEquiv_apply, smul_smul, (hb (t a)).eq]
+
+end Map
 
 end TauCeti.KLR.QuiverHeckeAlgebra
