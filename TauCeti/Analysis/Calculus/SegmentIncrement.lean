@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 
 /-!
@@ -29,6 +30,8 @@ zero-length segment these hypotheses hold trivially.
 * `TauCeti.enorm_sub_le_lintegral_enorm_fderiv_apply`: the segment increment estimate.
 * `TauCeti.norm_sub_le_integral_norm_fderiv_along_segment`: the corresponding normalized
   real-integral estimate.
+* `TauCeti.enorm_sub_le_lintegral_fderiv_smul`: for a `C¹` function, the increment between two
+  points `a • ω` and `b • ω` of the line through a unit vector `ω`.
 
 ## References
 
@@ -132,5 +135,18 @@ theorem norm_sub_le_integral_norm_fderiv_along_segment (x y : E)
     (fun t ht => ((hd t ht).comp t (by fun_prop)).differentiableWithinAt) hfB hBi
   rw [norm_sub_rev]
   simpa [hω_def, smul_smul, hL.ne'] using hkey
+
+/-- Along a unit vector `ω`, the increment of a `C¹` function between `a • ω` and `b • ω` is at
+most the integral of the norm of its derivative over `(a, b]`. -/
+theorem enorm_sub_le_lintegral_fderiv_smul {ω : E} (hu : ContDiff ℝ 1 u) (hω : ‖ω‖ = 1)
+    {a b : ℝ} (hab : a ≤ b) :
+    ‖u (b • ω) - u (a • ω)‖ₑ ≤ ∫⁻ t in Ioc a b, ‖fderiv ℝ u (t • ω)‖ₑ := by
+  have hγ : ContDiff ℝ 1 fun t : ℝ ↦ u (t • ω) := hu.comp (contDiff_id.smul contDiff_const)
+  refine ((eNorm_sub_le_lintegral_deriv_of_contDiffOn_Icc hγ.contDiffOn hab).trans_eq
+    (by rw [restrict_Ioc_eq_restrict_Icc])).trans (lintegral_mono fun t ↦ ?_)
+  have hd : deriv (fun t : ℝ ↦ u (t • ω)) t = fderiv ℝ u (t • ω) ω := by
+    simpa only [zero_add] using (hu.differentiable one_ne_zero (0 + t • ω)).deriv_comp_add_smul
+  simpa only [hd, ← ofReal_norm, hω, ENNReal.ofReal_one, mul_one] using
+    (fderiv ℝ u (t • ω)).le_opENorm ω
 
 end TauCeti
