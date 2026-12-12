@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Germ
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
 # Morphisms of line bundles on integral schemes
@@ -26,6 +27,43 @@ do not require Noetherianity or regularity.
 public section
 
 open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace MonoidalCategory MonoidalClosed
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+/-- A morphism of modules over an open commutes with restriction to smaller opens. -/
+theorem over_hom_app_map {X : Scheme.{u}} {L N : X.Modules} {U W V : X.Opens}
+    (φ : L.over U ⟶ N.over U) (j : W ⟶ U) (i : V ⟶ W) (z : Γ(L, W)) :
+    φ.val.app (op (Over.mk (i ≫ j))) (L.presheaf.map i.op z) =
+      N.presheaf.map i.op (φ.val.app (op (Over.mk j)) z) :=
+  PresheafOfModules.naturality_apply φ.val
+    (Over.homMk i : Over.mk (i ≫ j) ⟶ Over.mk j).op z
+
+/-- On an integral scheme, two local morphisms into a line bundle agree on sections of their
+common open if they agree on a frame over a nonempty subopen. -/
+theorem hom_app_eq_of_frame_on_subopen {X : Scheme.{u}} [IsIntegral X]
+    {L N : X.Modules}
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L]
+    [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X N]
+    {U U' W Z : X.Opens} [Nonempty Z]
+    (φ : L.over U ⟶ N.over U) (ψ : L.over U' ⟶ N.over U')
+    (i : W ⟶ U) (j : W ⟶ U') (k : Z ⟶ W) {a : Γ(L, Z)}
+    (ha : L.nonvanishingLocus a = Z)
+    (hab : φ.val.app (op (Over.mk (k ≫ i))) a = ψ.val.app (op (Over.mk (k ≫ j))) a)
+    (m : Γ(L, W)) : φ.val.app (op (Over.mk i)) m = ψ.val.app (op (Over.mk j)) m := by
+  let N' : TauCeti.AlgebraicGeometry.InvertibleSheaf X := ⟨N, inferInstance⟩
+  apply N'.map_injective_of_isIntegral k
+  refine (over_hom_app_map φ i k m).symm.trans ((?_ : _ = _).trans
+    (over_hom_app_map ψ j k m))
+  obtain ⟨r, hr⟩ := surjective_smul_of_le_nonvanishingLocus ha.ge (L.presheaf.map k.op m)
+  beta_reduce at hr
+  rw [← hr]
+  have hsmul := congrArg (fun z : Γ(N, Z) ↦ r • z) hab
+  exact ((φ.val.app (op (Over.mk (k ≫ i)))).hom.map_smul r a).trans
+    (hsmul.trans ((ψ.val.app (op (Over.mk (k ≫ j)))).hom.map_smul r a).symm)
+
+end AlgebraicGeometry.Scheme.Modules
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 

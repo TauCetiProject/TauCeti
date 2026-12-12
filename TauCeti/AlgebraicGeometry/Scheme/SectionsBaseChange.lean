@@ -38,6 +38,8 @@ square of commutative rings and as `IsBaseChange` for the linear map above.
   map.
 * `TauCeti.AlgebraicGeometry.isBaseChange_sectionsBaseChange`: flat base change for sections of
   the structure sheaf, as `IsBaseChange`.
+* `TauCeti.AlgebraicGeometry.affineSectionsTensorEquiv`: the tensor-product equivalence
+  for sections over an affine open, with no flatness assumption.
 * `TauCeti.AlgebraicGeometry.exists_appTop_eq_mul_of_isPullback`: denominator clearing for global
   sections after base change to a localization.
 
@@ -51,6 +53,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry Opposite
+open scoped TensorProduct
 
 universe u
 
@@ -175,6 +178,36 @@ theorem isBaseChange_sectionsBaseChange [Module.Flat R R'] {W : X.Opens}
     (S' := Γ(Y, W'))).mp (isPushout_baseRingToStructurePresheaf_app_of_flat H hW hW' hW'eq)
   -- The `R`-module structure of the algebra `Γ(Y, W')` is the one restricted along `R → R'`.
   exact this.symm.out
+
+/-- The canonical algebra equivalence from the tensor product of sections over an affine
+open to sections over its preimage under base change. -/
+def affineSectionsTensorEquiv {U : X.Opens} (hU : IsAffineOpen U) :
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U
+    letI : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := (g.app U).hom.toAlgebra
+    Γ(X, U) ⊗[R] R' ≃ₐ[Γ(X, U)] Γ(Y, g ⁻¹ᵁ U) := by
+  let W := g ⁻¹ᵁ U
+  let : Algebra R Γ(X, U) := X.algebraOfOver R U
+  let : Algebra R' Γ(Y, W) := Y.algebraOfOver R' W
+  let : Algebra Γ(X, U) Γ(Y, W) := (g.app U).hom.toAlgebra
+  let : Algebra R Γ(Y, W) := ((g.app U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
+  have : IsScalarTower R Γ(X, U) Γ(Y, W) := .of_algebraMap_eq' rfl
+  have : IsScalarTower R R' Γ(Y, W) :=
+    Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
+  have : Algebra.IsPushout R Γ(X, U) R' Γ(Y, W) :=
+    (Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU).symm
+  exact Algebra.IsPushout.equiv R Γ(X, U) R' Γ(Y, W)
+
+/-- The affine base-change equivalence sends a simple tensor to the product of the
+images of its factors. -/
+@[simp]
+theorem affineSectionsTensorEquiv_tmul {U : X.Opens}
+    (hU : IsAffineOpen U) (a : Γ(X, U)) (b : R') :
+    letI : Algebra R Γ(X, U) := X.algebraOfOver R U
+    letI : Algebra Γ(X, U) Γ(Y, g ⁻¹ᵁ U) := (g.app U).hom.toAlgebra
+    affineSectionsTensorEquiv H hU (a ⊗ₜ[R] b) =
+      g.app U a * (Y.baseRingToStructurePresheaf R').app (op (g ⁻¹ᵁ U)) b := by
+  rw [affineSectionsTensorEquiv, Algebra.IsPushout.equiv_tmul,
+    Scheme.algebraMap_eq_baseRingToStructurePresheaf_app, RingHom.algebraMap_toAlgebra]
 
 end
 
