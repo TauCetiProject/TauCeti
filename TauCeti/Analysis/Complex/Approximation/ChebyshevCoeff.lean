@@ -29,8 +29,8 @@ these bounds control the error of Chebyshev projection and interpolation of anal
 
 ## Main results
 
-* `TauCeti.chebyshevCoeff_eq_circleLaurentCoeff_add`: `a_k = c_k + c_{-k}` for `k ≥ 1`, where
-  `c_n` are the Laurent coefficients of `w ↦ g (Re w)` on the unit circle.
+* `TauCeti.chebyshevCoeff_eq_circleLaurentCoeff_add`: `a_k = b_k + b_{-k}` for `k ≥ 1`, where
+  `b_n` are the Laurent coefficients of `w ↦ g (Re w)` on the unit circle.
 * `TauCeti.norm_chebyshevCoeff_le_of_differentiableOn_bernsteinEllipse`: Trefethen's bound
   `‖a_k‖ ≤ c_k M ρ⁻ᵏ`, with `c₀ = 1` and `c_k = 2` for `k ≥ 1`.
 
@@ -121,30 +121,26 @@ private theorem norm_circleLaurentCoeff_joukowski_le {f : ℂ → E} {ρ M R : �
     (hR₁ : ρ⁻¹ < R) (hR₂ : R < ρ) (n : ℤ) :
     ‖circleLaurentCoeff (fun w ↦ f ((w + w⁻¹) / 2)) 0 1 n‖ ≤ M * R ^ (-n) := by
   set F : ℂ → E := fun w ↦ f ((w + w⁻¹) / 2)
+  have hρ₀ : 0 < ρ := zero_lt_one.trans hρ
   have hρinv : ρ⁻¹ < 1 := inv_lt_one_of_one_lt₀ hρ
-  have hR₀ : 0 < R := (inv_pos.mpr (zero_lt_one.trans hρ)).trans hR₁
+  have hR₀ : 0 < R := (inv_pos.mpr hρ₀).trans hR₁
   have hmem (w : ℂ) (h₁ : ρ⁻¹ < ‖w‖) (h₂ : ‖w‖ < ρ) : DifferentiableAt ℂ F w ∧ ‖F w‖ ≤ M := by
-    have hw : w ≠ 0 := norm_pos_iff.mp ((inv_pos.mpr (zero_lt_one.trans hρ)).trans h₁)
+    have hw : w ≠ 0 := norm_pos_iff.mp ((inv_pos.mpr hρ₀).trans h₁)
     have hJ := (joukowski_mem_bernsteinEllipse_iff_of_ne_zero hρ.le hw).mpr ⟨h₁, h₂⟩
     exact ⟨(hf.differentiableAt ((isOpen_bernsteinEllipse ρ).mem_nhds hJ)).comp w
       ((differentiableAt_id.add (differentiableAt_inv hw)).div_const 2), hM _ hJ⟩
-  -- Move the circle of integration across an annulus inside `ρ⁻¹ < ‖w‖ < ρ`.
-  have hshift (r R' : ℝ) (hr : ρ⁻¹ < r) (hrR : r ≤ R') (hR' : R' < ρ) :
-      circleLaurentCoeff F 0 R' n = circleLaurentCoeff F 0 r n := by
-    have hA (w : ℂ) (hw : w ∈ closedBall 0 R' \ ball 0 r) : ρ⁻¹ < ‖w‖ ∧ ‖w‖ < ρ := by
-      simp only [Set.mem_sdiff, mem_closedBall_zero_iff, mem_ball_zero_iff, not_lt] at hw
-      exact ⟨hr.trans_le hw.2, hw.1.trans_lt hR'⟩
-    refine circleLaurentCoeff_eq_of_differentiable_on_annulus_off_countable
-      ((inv_pos.mpr (zero_lt_one.trans hρ)).trans hr) hrR countable_empty
+  -- Move the circle of integration within the annulus `ρ⁻¹ < ‖w‖ < ρ`.
+  have hA (w : ℂ) (hw : w ∈ eball (0 : ℂ) (ENNReal.ofReal ρ) \ closedBall 0 ρ⁻¹) :
+      ρ⁻¹ < ‖w‖ ∧ ‖w‖ < ρ := by
+    simp only [Set.mem_sdiff, mem_eball, edist_dist, dist_zero_right, mem_closedBall_zero_iff,
+      not_le, ENNReal.ofReal_lt_ofReal_iff hρ₀] at hw
+    exact hw.symm
+  have hcoeff : circleLaurentCoeff F 0 1 n = circleLaurentCoeff F 0 R n :=
+    circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
+      (inv_nonneg.2 hρ₀.le) hρinv hR₁ ((ENNReal.ofReal_lt_ofReal_iff hρ₀).2 hρ)
+      ((ENNReal.ofReal_lt_ofReal_iff hρ₀).2 hR₂) countable_empty
       (fun w hw ↦ (hmem w (hA w hw).1 (hA w hw).2).1.continuousAt.continuousWithinAt)
-      (fun w hw ↦ ?_) n
-    have hw' : w ∈ closedBall 0 R' \ ball 0 r :=
-      ⟨ball_subset_closedBall hw.1.1, fun h ↦ hw.1.2 (ball_subset_closedBall h)⟩
-    exact (hmem w (hA w hw').1 (hA w hw').2).1
-  have hcoeff : circleLaurentCoeff F 0 1 n = circleLaurentCoeff F 0 R n := by
-    rcases le_total 1 R with h | h
-    · exact (hshift 1 R hρinv h hR₂).symm
-    · exact hshift R 1 hR₁ h hρ
+      (fun w hw ↦ (hmem w (hA w hw.1).1 (hA w hw.1).2).1) n
   rw [hcoeff]
   exact norm_circleLaurentCoeff_le hR₀.le (fun w hw ↦ (hmem w
     (by rwa [mem_sphere_zero_iff_norm.mp hw]) (by rwa [mem_sphere_zero_iff_norm.mp hw])).2) n
