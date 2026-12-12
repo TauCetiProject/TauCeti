@@ -148,9 +148,8 @@ noncomputable def cornerBallFacesCollar (δ : ℝ) :
     refine Prod.ext (Subtype.ext (Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl))) (Subtype.ext ?_)
     · simp only [minCoord_add, h0, zero_add, add_sub_cancel_right]
     · simp only [minCoord_add, maxCoord_add, h0, zero_add]
-      rw [show δ - (maxCoord a + t * (δ - maxCoord a)) + t * (δ - maxCoord a) = δ - maxCoord a by
-        ring]
-      exact mul_div_cancel_right₀ _ hg
+      rw [div_eq_iff (by convert hg using 1; ring)]
+      ring
   right_inv s := by
     obtain ⟨⟨a, v⟩, hs⟩ := s
     have hd := depth_denom_pos ⟨(a, v), hs⟩
