@@ -28,6 +28,8 @@ power of a positive real number.
 ## Main results
 
 * `TauCeti.SU11.boostMatrixElement_eq_jacobiFunction`: the identity above.
+* `Complex.jacobiFunction_zero_zero_eq_boostMatrixElement`: the zonal case `m = n = 0`,
+  `φ_λ^{(0,0)}(t) = 𝔓^{−1/2+iλ/2}_{00}(cosh 2t)`.
 
 ## Implementation notes
 
@@ -41,6 +43,9 @@ at radius `t/2` is `−sinh²(t/2) / (−sinh²(t/2) − 1) = tanh²(t/2)`. The 
 
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
   Kluwer, 1993, §11.4.1, (4)–(5), pp. 332–333.
+
+The zonal case adapts `SFVK.RankOne.jacobiFunction_zero_zero_eq_boostMatrixElement` of B. Braams,
+`lean-SFVK` (`SFVK/RankOne/JacobiIdentities.lean`), <https://github.com/bjbraams/lean-SFVK>.
 -/
 
 public section
@@ -113,3 +118,19 @@ theorem boostMatrixElement_eq_jacobiFunction (τ : ℂ) (n : ℝ) (k : ℕ) (t :
   field_simp
 
 end TauCeti.SU11
+
+namespace Complex
+
+/-- **The zonal `SU(1,1)` case**: `φ_λ^{(0,0)}(t) = 𝔓^{−1/2+iλ/2}_{00}(cosh 2t)`. -/
+theorem jacobiFunction_zero_zero_eq_boostMatrixElement (lam : ℂ) (t : ℝ) :
+    jacobiFunction 0 0 lam t =
+      TauCeti.SU11.boostMatrixElement (-1 / 2 + I * lam / 2) 0 0 (2 * t) := by
+  have h := TauCeti.SU11.boostMatrixElement_eq_jacobiFunction (-1 / 2 + I * lam / 2) 0 0 (2 * t)
+  have hlam : I * (2 * (-1 / 2 + I * lam / 2) + 1) = -lam := by
+    linear_combination lam * I_mul_I
+  simp only [CharP.cast_eq_zero, add_zero, mul_zero, ofReal_zero, neg_zero, cpow_zero,
+    pow_zero, Nat.factorial_zero, Nat.cast_one, div_one, ascPochhammer_zero, Polynomial.eval_one,
+    mul_one, one_mul, hlam, jacobiFunction_neg_spectral] at h
+  rw [h, mul_div_cancel_left₀ t two_ne_zero]
+
+end Complex
