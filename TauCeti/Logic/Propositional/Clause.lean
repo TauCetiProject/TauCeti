@@ -543,8 +543,9 @@ theorem cnfOfLists_map [DecidableEq V] [DecidableEq W] (f : V → W)
   simp [Clause.relabel_eq_image, Set.mem_image, List.toFinset_map]
 
 /-- Injective relabelling preserves satisfiability, since every assignment on the original
-variables extends to the new alphabet. -/
-@[simp]
+variables extends to the new alphabet. Simplify before `Set.image_insert_eq` distributes
+the image over individual clauses. -/
+@[simp↓]
 theorem satisfiable_image_relabel [DecidableEq W] {f : V → W} (hf : Function.Injective f) :
     Satisfiable (Clause.relabel f '' S) ↔ Satisfiable S := by
   simp only [satisfiable_iff, models_image_relabel]
