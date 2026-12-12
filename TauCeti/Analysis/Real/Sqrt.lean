@@ -21,9 +21,10 @@ absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
 for `x ≤ 0`. Taking square roots in a bound `Z ≤ (K² / r) (T + T')` gives
-`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. Powers of `(√a)⁻¹` absorb
-integer powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the
-normalisation that leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
+`√Z ≤ (K / √r) (√T + √T')`, with no sign condition on `T` or `T'`. For `0 ≤ a`, a power of `a`
+is an even power of `√a`: `a ^ p = √a ^ (2p)`. Powers of `(√a)⁻¹` absorb integer powers of `a`:
+`(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for `a > 0` and `2p ≤ n`, the normalisation that
+leaves a factor `(√N)⁻¹ ^ (n - 2p)` in a central limit theorem.
 
 The rational square-root map `k ↦ 2√k / (1 + k)` has complementary square
 `((1 - k) / (1 + k))²` and inverts `k ↦ (1 - √(1 - k²)) / (1 + √(1 - k²))` up to sign.
@@ -329,13 +330,16 @@ theorem sqrt_le_div_sqrt_mul_add_sqrt {Z T T' K r : ℝ} (hr : 0 ≤ r) (hK : 0 
   calc Z ≤ K ^ 2 / r * (T + T') := hZ
     _ ≤ K ^ 2 / r * (√T + √T') ^ 2 := by gcongr
 
+/-- A power of a nonnegative `a` is an even power of its square root: `a ^ m = √a ^ (2m)`. -/
+theorem pow_eq_sqrt_pow_two_mul {a : ℝ} (ha : 0 ≤ a) (m : ℕ) : a ^ m = √a ^ (2 * m) := by
+  rw [pow_mul, sq_sqrt ha]
+
 /-- Powers of `(√a)⁻¹` absorb powers of `a`: `(√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2p)` for
 `0 < a` and `2p ≤ n`. -/
 theorem inv_sqrt_pow_mul_pow {a : ℝ} (ha : 0 < a) {n p : ℕ} (h : 2 * p ≤ n) :
     (√a)⁻¹ ^ n * a ^ p = (√a)⁻¹ ^ (n - 2 * p) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le h
-  have ha' : a ^ p = √a ^ (2 * p) := by rw [pow_mul, sq_sqrt ha.le]
-  rw [Nat.add_sub_cancel_left, ha', pow_add, mul_right_comm, ← mul_pow,
+  rw [Nat.add_sub_cancel_left, pow_eq_sqrt_pow_two_mul ha.le, pow_add, mul_right_comm, ← mul_pow,
     inv_mul_cancel₀ (sqrt_pos.2 ha).ne', one_pow, one_mul]
 
 /-- The power `√n ^ n` (the constant `n^{n/2}`) is positive; it is `1` for `n = 0`. -/

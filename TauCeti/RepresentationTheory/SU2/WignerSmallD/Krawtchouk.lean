@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Pochhammer
 public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Basic
+import TauCeti.Algebra.Field.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Krawtchouk polynomials and Wigner's small `d`-functions
@@ -138,10 +140,9 @@ theorem choose_mul_krawtchouk (N s x : ℕ) (hs : s ≤ N) (p : ℝ) :
     have hmul : (N.choose x * x.choose j : ℝ) = N.choose j * (N - j).choose (x - j) := by
       exact_mod_cast Nat.choose_mul (n := N) (k := x) hjx
     rw [ascPochhammer_eval_neg_natCast, ascPochhammer_eval_neg_natCast,
-      ascPochhammer_eval_neg_natCast]
+      ascPochhammer_eval_neg_natCast, neg_pow p⁻¹]
     field_simp
-    rw [neg_pow, one_pow, mul_one]
-    linear_combination (-1 : ℝ) ^ j * (s.choose j : ℝ) * (1 / p) ^ j * hmul
+    linear_combination (s.choose j : ℝ) * p⁻¹ ^ j * hmul
   · rw [ascPochhammer_eval_neg_natCast_of_lt (n := j) (k := x) (by omega)]
     simp
 
@@ -210,11 +211,12 @@ private theorem wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le {d i k : ℕ} (hki 
   · by_cases hte : t + n ≤ e
     · obtain ⟨a, rfl⟩ := Nat.exists_eq_add_of_le htk
       obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hte
+      -- With `(-1)^(t + a) = (-1)^t ((-1)^a)⁻¹`, `field_simp` cancels the `(-1)^a` of `hu`.
       rw [show t + a + (t + n + b) - n - 2 * t = a + b by omega, show t + a - t = a by omega,
         show 2 * (t + a + (t + n + b)) - (t + a + n) - (t + a) = 2 * t + n + 2 * b by omega, hu,
-        neg_pow (c ^ 2 / s ^ 2), div_pow, ← pow_mul, ← pow_mul, pow_add (-1 : ℝ) t a]
+        pow_add (-1 : ℝ) t a, ← inv_neg_one_pow a, neg_pow (c ^ 2 / s ^ 2), div_pow,
+        ← pow_mul, ← pow_mul]
       field_simp
-      rw [← pow_mul (-1 : ℝ), pow_mul' (-1 : ℝ), neg_one_sq, one_pow]
       ring
     · rw [Nat.choose_eq_zero_of_lt (n := e) (by omega)]
       simp
@@ -244,22 +246,20 @@ theorem wignerSmallD_mul_cos_pow_eq_krawtchouk (d i k : ℕ) {β : ℝ}
   rw [wignerSmallD_swap, mul_assoc, wignerSmallD_mul_cos_pow_eq_krawtchouk_of_le hik hk hs,
     krawtchouk_comm d i, show 2 * d - k - i = 2 * d - i - k by omega, add_comm k i,
     mul_comm (d.choose k : ℝ), pow_add]
-  have hsign : (-1 : ℝ) ^ i * (-1) ^ i = 1 := by rw [← mul_pow]; simp
+  have hsign : (-1 : ℝ) ^ i * (-1) ^ i = 1 := pow_mul_pow_eq_one i (by norm_num)
   grind only
 
-/-- **Matrix elements as Krawtchouk polynomials of the column index.** For `0 < β < π` and
-`i, k ≤ d`, with `s = sin(β/2)`, `c = cos(β/2)`:
+/-- **Matrix elements as Krawtchouk polynomials of the column index.** For `i, k ≤ d` and
+`s = sin(β/2) ≠ 0` (for instance `0 < β < π`), with `c = cos(β/2)`:
 `d_{ik}(β) c^d = (-1)^k d! / √(i! k! (d-i)! (d-k)!) s^{i+k} c^{2d-i-k} K_i(k; s², d)`. -/
 theorem wignerSmallD_eq_krawtchouk (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) {β : ℝ}
-    (hβ : β ∈ Set.Ioo 0 π) :
+    (hs : Real.sin (β / 2) ≠ 0) :
     wignerSmallD d i k β * Real.cos (β / 2) ^ d =
       (-1) ^ k * d.factorial /
           Real.sqrt (i.factorial * k.factorial * (d - i).factorial * (d - k).factorial) *
         Real.sin (β / 2) ^ (i + k) * Real.cos (β / 2) ^ (2 * d - i - k) *
         krawtchouk d i (Real.sin (β / 2) ^ 2) k := by
-  have hs : 0 < Real.sin (β / 2) := Real.sin_pos_of_pos_of_lt_pi (by linarith [hβ.1])
-    (by linarith [hβ.2, Real.pi_pos])
-  rw [wignerSmallD_mul_cos_pow_eq_krawtchouk d i k hs.ne', mul_div_assoc]
+  rw [wignerSmallD_mul_cos_pow_eq_krawtchouk d i k hs, mul_div_assoc]
   congr 4
   have hF : (0 : ℝ) < i ! * k ! * (d - i)! * (d - k)! := by positivity
   have h1 : ((d.choose i * i ! * (d - i)! : ℕ) : ℝ) = d ! := by
@@ -274,18 +274,20 @@ theorem wignerSmallD_eq_krawtchouk (d i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) {
 
 /-- Convert a weighted Krawtchouk product into a product of small `d`-matrix entries. -/
 private theorem krawtchouk_weight_mul_eq_wignerSmallD_mul (N s q x : ℕ)
-    (hs : s ≤ N) (hq : q ≤ N) (hx : x ≤ N) {p β : ℝ} (hp : p ∈ Set.Ioo 0 1)
+    (hs : s ≤ N) (hq : q ≤ N) {p β : ℝ} (hp : p ∈ Set.Ioo 0 1)
     (hsin : Real.sin (β / 2) = √p) (hcos : Real.cos (β / 2) = √(1 - p)) :
     (N.choose x : ℝ) * p ^ x * (1 - p) ^ (N - x) *
         krawtchouk N s p x * krawtchouk N q p x =
       ((-1) ^ (s + q) * √(1 - p) ^ (2 * N) /
         (√((N.choose s : ℝ) * N.choose q) * √p ^ (s + q) * √(1 - p) ^ (2 * N - s - q))) *
           (wignerSmallD N x s β * wignerSmallD N x q β) := by
+  rcases lt_or_ge N x with hx | hx
+  · simp [Nat.choose_eq_zero_of_lt hx, wignerSmallD_eq_zero_of_lt_left hx]
   have hs0 : 0 < √p := Real.sqrt_pos.2 hp.1
   have hc0 : 0 < √(1 - p) := Real.sqrt_pos.2 (by linarith [hp.2])
   have h1p : 1 - p ≠ 0 := by linarith [hp.2]
-  have hpow (y : ℝ) (hy : 0 ≤ y) (m : ℕ) : y ^ m = √y ^ (2 * m) := by
-    rw [pow_mul, Real.sq_sqrt hy]
+  -- `(-1)^(s + q) = ((-1)^s)⁻¹ ((-1)^q)⁻¹`, so that `field_simp` cancels the signs below.
+  rw [pow_add (-1 : ℝ) s q, ← inv_neg_one_pow s, ← inv_neg_one_pow q]
   have h₁ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x s (hsin ▸ hs0.ne')
   have h₂ := wignerSmallD_mul_cos_pow_eq_krawtchouk N x q (hsin ▸ hs0.ne')
   rw [hsin, hcos, Real.sq_sqrt hp.1.le, krawtchouk_comm N x] at h₁ h₂
@@ -293,15 +295,13 @@ private theorem krawtchouk_weight_mul_eq_wignerSmallD_mul (N s q x : ℕ)
   have hCx := Real.mul_self_sqrt (Nat.cast_nonneg (N.choose x) : (0 : ℝ) ≤ N.choose x)
   simp only [h₁, h₂, Real.sqrt_mul (Nat.cast_nonneg _), Nat.sub_sub]
   rw [pow_sub₀ _ hc0.ne' (by omega : x + s ≤ 2 * N), pow_sub₀ _ hc0.ne' (by omega : x + q ≤ 2 * N),
-    pow_sub₀ _ hc0.ne' (by omega : s + q ≤ 2 * N), pow_sub₀ _ h1p hx, hpow p hp.1.le,
-    hpow (1 - p) (by linarith [hp.2]), hpow (1 - p) (by linarith [hp.2]) x]
+    pow_sub₀ _ hc0.ne' (by omega : s + q ≤ 2 * N), pow_sub₀ _ h1p hx,
+    Real.pow_eq_sqrt_pow_two_mul hp.1.le, Real.pow_eq_sqrt_pow_two_mul (sub_nonneg.2 hp.2.le),
+    Real.pow_eq_sqrt_pow_two_mul (sub_nonneg.2 hp.2.le) x]
   conv_lhs => rw [← hCx]
   have hCs : √(N.choose s : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.choose_pos hs))
   have hCq : √(N.choose q : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.choose_pos hq))
-  rw [pow_add (-1 : ℝ) s q]
   field_simp
-  rw [← pow_mul (-1 : ℝ), pow_mul' (-1 : ℝ), neg_one_sq, one_pow,
-    ← pow_mul (-1 : ℝ), pow_mul' (-1 : ℝ), neg_one_sq, one_pow]
   ring
 
 /-- **Krawtchouk orthogonality, from unitarity.** For `0 < p < 1` and `s, q ≤ N`,
@@ -320,15 +320,12 @@ theorem krawtchouk_orthogonal (N s q : ℕ) (hs : s ≤ N) (hq : q ≤ N) {p : �
   have hcos : Real.cos (β / 2) = √(1 - p) := by
     rw [show β / 2 = Real.arcsin √p by ring, Real.cos_arcsin, Real.sq_sqrt hp.1.le]
   have hc0 : 0 < √(1 - p) := Real.sqrt_pos.2 (by linarith [hp.2])
-  have hpow (y : ℝ) (hy : 0 ≤ y) (m : ℕ) : y ^ m = √y ^ (2 * m) := by
-    rw [pow_mul, Real.sq_sqrt hy]
   set R : ℝ := (-1) ^ (s + q) * √(1 - p) ^ (2 * N) /
     (√((N.choose s : ℝ) * N.choose q) * √p ^ (s + q) * √(1 - p) ^ (2 * N - s - q))
   have hterm : ∀ x ∈ range (N + 1), (N.choose x : ℝ) * p ^ x * (1 - p) ^ (N - x) *
       krawtchouk N s p x * krawtchouk N q p x =
-        R * (wignerSmallD N x s β * wignerSmallD N x q β) := fun x hx ↦
-    krawtchouk_weight_mul_eq_wignerSmallD_mul N s q x hs hq
-      (Nat.lt_succ_iff.1 (mem_range.1 hx)) hp hsin hcos
+        R * (wignerSmallD N x s β * wignerSmallD N x q β) := fun x _ ↦
+    krawtchouk_weight_mul_eq_wignerSmallD_mul N s q x hs hq hp hsin hcos
   rw [sum_congr rfl hterm, ← mul_sum, sum_wignerSmallD_mul_wignerSmallD N s q hs hq]
   split_ifs with hsq
   · subst hsq
@@ -336,7 +333,8 @@ theorem krawtchouk_orthogonal (N s q : ℕ) (hs : s ≤ N) (hq : q ≤ N) {p : �
     simp only [R, mul_one]
     rw [Real.sqrt_mul_self (Nat.cast_nonneg _), Nat.sub_sub,
       pow_sub₀ _ hc0.ne' (by omega : s + s ≤ 2 * N), ← two_mul, pow_mul, neg_one_sq, one_pow,
-      div_pow, hpow p hp.1.le, hpow (1 - p) (by linarith [hp.2])]
+      div_pow, Real.pow_eq_sqrt_pow_two_mul hp.1.le,
+      Real.pow_eq_sqrt_pow_two_mul (sub_nonneg.2 hp.2.le)]
     field_simp
   · rw [mul_zero]
 
