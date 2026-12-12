@@ -90,6 +90,8 @@ generize to a maximal one, of codimension one.
 * `Scheme.Hom.etale_iff_formallyUnramified_stalk_codimOne`: a dominant, locally finite type,
   locally quasi-finite morphism from a normal integral scheme to a regular scheme, unramified at
   the generic point, is étale iff it is unramified at every point of codimension one.
+* `Scheme.Hom.etale_of_etaleAt_codimOne`: the same criterion for a morphism étale on a
+  neighbourhood of the generic point of `X`, for instance a finite generically étale cover.
 
 ## References
 
@@ -355,6 +357,24 @@ theorem etale_iff_formallyUnramified_stalk_codimOne
     mem_ramificationLocus_iff.mp (hR ▸ Set.mem_univ (genericPoint X)) hgen
   exact mem_ramificationLocus_iff.mp hz (h z
     (f.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus hR hz hzmax (f.quasiFiniteAt z)))
+
+/-- **Purity for generically étale covers.** Let `f : X ⟶ Y` be a dominant morphism, locally of
+finite type and locally quasi-finite (for instance finite), from a normal integral scheme to a
+regular scheme, which is étale on an open neighbourhood of the generic point of `X`; by
+`etaleAt_genericPoint_iff_isSeparable_functionField` this says that the extension of function
+fields is separable. Then `f` is étale iff its stalk map is formally unramified at every point of
+`X` whose local ring has dimension one. Generic étaleness cannot be dropped: for the purely
+inseparable extension `Spec 𝔽_p(t^{1/p}) ⟶ Spec 𝔽_p(t)` the right-hand side holds vacuously and
+`f` is not étale. -/
+theorem etale_of_etaleAt_codimOne
+    [IsIntegral X] [IsDominant f] [LocallyOfFiniteType f] [LocallyQuasiFinite f]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] [TauCeti.AlgebraicGeometry.IsRegular Y]
+    (hgen : ∃ U : X.Opens, genericPoint X ∈ U ∧ Etale (U.ι ≫ f)) :
+    Etale f ↔ ∀ x : X, ringKrullDim (X.presheaf.stalk x) = 1 →
+      (f.stalkMap x).hom.FormallyUnramified :=
+  let ⟨U, hU, _⟩ := hgen
+  f.etale_iff_formallyUnramified_stalk_codimOne
+    (f.formallyUnramified_stalkMap_of_isOpenImmersion_comp U.ι ⟨genericPoint X, hU⟩)
 
 end AlgebraicGeometry.Scheme.Hom
 
