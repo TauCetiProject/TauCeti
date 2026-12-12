@@ -34,6 +34,9 @@ exhaust the spectrum.
   `A(Pₙ)` has spectrum `{2 cos (π (j + 1) / (n + 1)) | j < n}`.
 - `SimpleGraph.largestEigenvalue_pathGraph` : the largest eigenvalue of `Pₙ` is
   `2 cos (π / (n + 1))`.
+- `SimpleGraph.strictAntiOn_pathSpectrum` : the eigenvalue parametrization is strictly
+  antitone on its index range.
+- `SimpleGraph.le_two_mul_cos_two_pi_div_of_mem_adjSpectrum` : the second eigenvalue bound.
 - `SimpleGraph.largestEigenvalue_pathGraph_four` : the largest eigenvalue of `P₄` is the golden
   ratio.
 
@@ -142,6 +145,31 @@ theorem adjSpectrum_pathGraph (n : ℕ) :
   obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hθ
   exact hmem (Multiset.mem_range.1 hj)
 
+/-- The eigenvalue parametrization of the path is strictly antitone on its index range:
+`j ↦ 2 cos (π (j + 1) / (n + 1))` decreases strictly for `j ≤ n`, since the angles
+`π (j + 1) / (n + 1)` lie in `[0, π]` where `cos` is strictly antitone
+(`Real.strictAntiOn_cos`). This is the ordering step behind
+`largestEigenvalue_pathGraph` and `le_two_mul_cos_two_pi_div_of_mem_adjSpectrum`. -/
+theorem strictAntiOn_pathSpectrum (n : ℕ) :
+    StrictAntiOn (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (n + 1))) {j | j ≤ n} := by
+  intro a ha b hb hab
+  simp only [Set.mem_setOf_eq] at ha hb
+  have hn : (0 : ℝ) < n + 1 := by positivity
+  have hangle : π * ((a : ℝ) + 1) / (n + 1) < π * ((b : ℝ) + 1) / (n + 1) := by
+    rw [div_lt_div_right hn]
+    have : (a : ℝ) < b := by exact_mod_cast hab
+    nlinarith [pi_pos]
+  have hmem : ∀ j : ℕ, j ≤ n → π * ((j : ℝ) + 1) / (n + 1) ∈ Set.Icc (0 : ℝ) π := by
+    intro j hj
+    constructor
+    · positivity
+    · rw [div_le_iff₀ hn]
+      have : (j : ℝ) + 1 ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hj
+      nlinarith [pi_pos]
+  have hcos := Real.strictAntiOn_cos (hmem a ha) (hmem b hb) hangle
+  dsimp only
+  linarith
+
 /-- **The largest eigenvalue of the path** is `2 cos (π / (n + 1))`, the eigenvalue at `j = 1`. -/
 theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
     (pathGraph n).largestEigenvalue = 2 * cos (π / (n + 1)) := by
@@ -153,16 +181,42 @@ theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
     obtain ⟨j, hj, hj_eq⟩ := Multiset.mem_map.1 hmem
     rw [← hj_eq]
     have hj_lt : j < n := Multiset.mem_range.1 hj
-    have : (1 : ℝ) ≤ (j : ℝ) + 1 := by exact_mod_cast Nat.succ_pos j
-    have hjn : (j : ℝ) + 1 ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hj_lt.le
-    have hle : π / (n + 1) ≤ π * ((j : ℝ) + 1) / (n + 1) :=
-      div_le_div_of_nonneg_right (by nlinarith [pi_pos]) hn.le
-    have hπ : π * ((j : ℝ) + 1) / (n + 1) ≤ π := by
-      rw [div_le_iff₀ hn]; nlinarith [pi_pos]
-    linarith [cos_le_cos_of_nonneg_of_le_pi (by positivity) hπ hle]
+    have hanti := (strictAntiOn_pathSpectrum n).antitoneOn
+      (show (0 : ℕ) ≤ n by omega) (show j ≤ n by omega) (Nat.zero_le j)
+    have h0 : (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (n + 1))) 0 =
+        2 * cos (π / (n + 1)) := by
+      congr 2
+      push_cast
+      ring
+    rw [h0] at hanti
+    exact hanti
   · apply le_largestEigenvalue_of_mem_adjSpectrum
     rw [adjSpectrum_pathGraph]
     exact Multiset.mem_map.2 ⟨0, Multiset.mem_range.2 h0, by simp⟩
+
+/-- For `2 ≤ N`, `2 cos (2π / (N + 1))` is the greatest eigenvalue of `A(P_N)` strictly below
+`λ₁(P_N)`: every eigenvalue `μ < λ₁(P_N)` satisfies `μ ≤ 2 cos (2π / (N + 1))`. The
+eigenvalue list is `adjSpectrum_pathGraph` and the ordering is
+`strictAntiOn_pathSpectrum`. -/
+theorem le_two_mul_cos_two_pi_div_of_mem_adjSpectrum {N : ℕ} [Nonempty (Fin N)] {μ : ℝ}
+    (hμ : μ ∈ (SimpleGraph.pathGraph N).adjSpectrum)
+    (hlt : μ < (SimpleGraph.pathGraph N).largestEigenvalue) :
+    μ ≤ 2 * cos (2 * π / (N + 1)) := by
+  rw [adjSpectrum_pathGraph] at hμ
+  obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hμ
+  have hj_lt : j < N := Multiset.mem_range.1 hj
+  rcases Nat.eq_zero_or_pos j with rfl | hj0
+  · rw [largestEigenvalue_pathGraph] at hlt
+    simp at hlt
+  · have hanti := (strictAntiOn_pathSpectrum N).antitoneOn
+      (show (1 : ℕ) ≤ N by omega) (show j ≤ N by omega) hj0
+    have h1 : (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (N + 1))) 1 =
+        2 * cos (2 * π / (N + 1)) := by
+      congr 2
+      push_cast
+      ring
+    rw [h1] at hanti
+    exact hanti
 
 /-- **The largest eigenvalue of `P₄` is the golden ratio**: `2 cos (π / 5) = (1 + √5) / 2`. -/
 theorem largestEigenvalue_pathGraph_four : (pathGraph 4).largestEigenvalue = Real.goldenRatio := by
