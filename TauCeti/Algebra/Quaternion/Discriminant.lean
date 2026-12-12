@@ -52,6 +52,8 @@ once `2` is regular.
 
 * J. Voight, *Quaternion Algebras*, Graduate Texts in Mathematics 288 (2021), §15.2, in particular
   15.2.2 for the definition and 15.2.10 for the basis `1, i, j, k`.
+* The change of family formula follows Tau Ceti's `Algebra.regularDiscr_of_matrix_vecMul` and
+  Mathlib's `Algebra.discr_of_matrix_vecMul`.
 -/
 
 public section
@@ -111,13 +113,10 @@ theorem discr_sum_smul {S : Type*} [CommRing S] [Algebra S R] (b : ι → ℍ[R,
 the family. -/
 theorem discr_smul {S : Type*} [CommRing S] [Algebra S R] (s : S) (b : ι → ℍ[R,c₁,c₂,c₃]) :
     discr (s • b) = algebraMap S R s ^ (2 * Fintype.card ι) * discr b := by
-  have hgram : (Matrix.of fun i j => reducedTraceForm c₁ c₂ c₃ ((s • b) i) ((s • b) j)) =
-      algebraMap S R s ^ 2 • Matrix.of fun i j => reducedTraceForm c₁ c₂ c₃ (b i) (b j) := by
-    refine Matrix.ext fun i j => ?_
-    simp only [Pi.smul_apply, ← algebraMap_smul R s, map_smul, LinearMap.smul_apply, smul_eq_mul,
-      of_apply, Matrix.smul_apply]
-    ring
-  rw [discr, hgram, det_smul, discr, ← pow_mul]
+  have hb : s • b = fun j => ∑ i, diagonal (fun _ => s) i j • b i :=
+    funext fun j => by simp [diagonal_apply]
+  rw [hb, discr_sum_smul, det_diagonal, Finset.prod_const, Finset.card_univ, map_pow, ← pow_mul,
+    mul_comm (Fintype.card ι)]
 
 /-- **The discriminant of the basis `1, i, j, k`** is `-(c₃ (c₂² + 4 c₁))²`. -/
 theorem discr_basisOneIJK :
