@@ -93,7 +93,6 @@ theorem negPointTwistInclusion_injective {n : ℕ∞ω} (x : X) :
   exact ContMDiffSection.ext (congrFun (hσ.symm.trans hτ))
 
 /-- An analytic section of `E` lies in the image of `E(-x)` exactly when it vanishes at `x`. -/
-@[simp]
 theorem mem_range_negPointTwistInclusion {x : X} {s : Cₛ^ω⟮𝓘(ℂ); F, E⟯} :
     s ∈ LinearMap.range (negPointTwistInclusion F E x) ↔ s x = 0 := by
   constructor
