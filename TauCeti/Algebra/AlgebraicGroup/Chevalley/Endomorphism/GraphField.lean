@@ -66,7 +66,9 @@ the nodes of each cycle of `σ` are pairwise non-adjacent
 symmetry except the chain reversal of type `A₂ₙ`, so the root group of a fixed root is `x_α(𝔽_q)`.
 
 The remaining classes are those of type `A₂`, for the chain reversal of type `A₂ₙ`: a root `α`
-whose sum with `ρ α` is a root `γ`. Their root subgroups do not commute. By
+whose sum with `ρ α` is a root `γ`. The root subgroup of `γ` commutes with those of `α` and
+`ρ α`, while `⁅x_α(u), x_{ρ α}(v)⁆ = x_γ(N u v)` with `N = N_{α, ρ α} = ±1`, so over a nonzero
+ring the root subgroups of `α` and `ρ α` do not commute. By
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.TwistedRoot.Heisenberg` the twisted root
 group is parametrized by the unitary subgroup of the Heisenberg group
 (`TauCeti.HeisenbergGroup.unitarySubgroup`), as for the root groups of `SU₃`:
