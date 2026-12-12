@@ -30,7 +30,7 @@ regrouping the vertices by component puts `B` into block-diagonal form with conn
 * `Matrix.IsSkewSymmetrizer.apply_eq_zero_of_not_reachable` and
   `Matrix.IsSkewSymmetrizer.apply_eq_zero_of_connectedComponentMk_ne`: entries between distinct
   connected components vanish.
-* `Matrix.IsSkewSymmetrizer.submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'`:
+* `Matrix.IsSkewSymmetrizer.submatrix_verticesEquivSigmaConnectedComponent_symm_eq_blockDiagonal'`:
   `B` is simultaneously permutation-equivalent to `Matrix.blockDiagonal'` of its connected
   component blocks.
 * `TauCeti.connected_diagramGraph_cartanCompanion_component`: each of those blocks has a connected
@@ -76,7 +76,7 @@ theorem apply_eq_zero_of_connectedComponentMk_ne (h : B.IsSkewSymmetrizer s) {i 
 
 /-- Partitioning `K` along `SimpleGraph.verticesEquivSigmaConnectedComponent` puts `B` into
 block-diagonal form `Matrix.blockDiagonal'` with connected blocks. -/
-theorem submatrix_verticesEquivSigmaConnectedComponent_eq_blockDiagonal'
+theorem submatrix_verticesEquivSigmaConnectedComponent_symm_eq_blockDiagonal'
     [DecidableEq (diagramGraph B.cartanCompanion).ConnectedComponent]
     (h : B.IsSkewSymmetrizer s) :
     B.submatrix (diagramGraph B.cartanCompanion).verticesEquivSigmaConnectedComponent.symm
