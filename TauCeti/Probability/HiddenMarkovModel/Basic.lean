@@ -90,6 +90,28 @@ attribute [fun_prop] measurable_dens
 
 variable {S Y : Type*} [MeasurableSpace Y]
 
+/-- States reachable in exactly `n` transitions from the support of the initial law. This set
+depends only on the model and can be used uniformly for all observation sequences. -/
+def reachableStates (M : HMM S Y) : ℕ → Set S
+  | 0 => M.init.support
+  | n + 1 => ⋃ s ∈ reachableStates M n, (M.trans s).support
+
+/-- The reachable states at time zero are the support of the initial law. -/
+@[simp] theorem reachableStates_zero (M : HMM S Y) : M.reachableStates 0 = M.init.support := by
+  rw [reachableStates]
+
+/-- A state is reachable at the next time exactly when a reachable predecessor can enter it. -/
+@[simp] theorem mem_reachableStates_succ (M : HMM S Y) {n : ℕ} {s : S} :
+    s ∈ M.reachableStates (n + 1) ↔ ∃ r ∈ M.reachableStates n, s ∈ (M.trans r).support := by
+  rw [reachableStates, Set.mem_iUnion₂]
+  simp
+
+/-- At each finite time only countably many hidden states are reachable. -/
+theorem countable_reachableStates (M : HMM S Y) (n : ℕ) : (M.reachableStates n).Countable := by
+  induction n with
+  | zero => exact M.init.support_countable
+  | succ n ih => exact ih.biUnion fun s _ ↦ (M.trans s).support_countable
+
 /-! ### Discrete observations -/
 
 section OfPMF

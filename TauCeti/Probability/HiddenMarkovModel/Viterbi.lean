@@ -100,26 +100,34 @@ theorem viterbi_le_forward (n : ℕ) (s : S) : M.viterbi y n s ≤ M.forward y n
     exact iSup_le fun r ↦ (mul_le_mul_left (ih r) _).trans 
       (le_tsum (fun a ↦ M.forward y n a * M.trans a s) r)
 
-/-- At fixed horizon and terminal state the score is measurable in the observations. The
-supremum in the recursion can be restricted to the countably many reachable predecessors. -/
+/-- The Viterbi score vanishes outside the reachable hidden states. -/
+theorem viterbi_eq_zero_of_notMem_reachableStates {n : ℕ} {s : S}
+    (hs : s ∉ M.reachableStates n) : M.viterbi y n s = 0 :=
+  nonpos_iff_eq_zero.mp ((M.viterbi_le_forward y n s).trans_eq
+    (M.forward_eq_zero_of_notMem_reachableStates y hs))
+
+/-- The Viterbi recursion as a supremum over reachable predecessor states. -/
+theorem viterbi_succ_eq_iSup_reachableStates (n : ℕ) (s : S) :
+    M.viterbi y (n + 1) s =
+      (⨆ r : M.reachableStates n, M.viterbi y n r * M.trans r s) * M.dens s (y (n + 1)) := by
+  rw [viterbi_succ]
+  congr 1
+  apply le_antisymm
+  · refine iSup_le fun r ↦ ?_
+    by_cases hr : r ∈ M.reachableStates n
+    · exact le_iSup (fun u : M.reachableStates n ↦ M.viterbi y n u * M.trans u s) ⟨r, hr⟩
+    · simp [M.viterbi_eq_zero_of_notMem_reachableStates y hr]
+  · exact iSup_le fun r ↦ le_iSup (fun u ↦ M.viterbi y n u * M.trans u s) r.val
+
+/-- At fixed horizon and terminal state the score is measurable on any hidden state type
+as a function of the observations. -/
 @[fun_prop] theorem measurable_viterbi (n : ℕ) (s : S) :
     Measurable fun z : ℕ → Y ↦ M.viterbi z n s := by
   induction n generalizing s with
   | zero => simp only [viterbi_zero]; fun_prop
   | succ n ih =>
     have : Countable (M.reachableStates n) := (M.countable_reachableStates n).to_subtype
-    have hsup (z : ℕ → Y) : (⨆ r, M.viterbi z n r * M.trans r s) =
-        ⨆ r : M.reachableStates n, M.viterbi z n r * M.trans r s := by
-      apply le_antisymm
-      · refine iSup_le fun r ↦ ?_
-        by_cases hr : r ∈ M.reachableStates n
-        · exact le_iSup (fun u : M.reachableStates n ↦ M.viterbi z n u * M.trans u s) ⟨r, hr⟩
-        · have hv : M.viterbi z n r = 0 := nonpos_iff_eq_zero.mp
-            ((M.viterbi_le_forward z n r).trans_eq
-              (M.forward_eq_zero_of_notMem_reachableStates z hr))
-          simp [hv]
-      · exact iSup_le fun r ↦ le_iSup (fun u ↦ M.viterbi z n u * M.trans u s) r.val
-    simp only [viterbi_succ, hsup]
+    simp only [viterbi_succ_eq_iSup_reachableStates]
     exact (Measurable.iSup fun r : M.reachableStates n ↦ (ih r).mul_const _).mul (by fun_prop)
 
 /-- With at most one nonzero terminal path weight, summation agrees with the supremum. -/
@@ -199,7 +207,7 @@ private theorem exists_jointDensity_of_predecessor (n : ℕ) (s : S)
       rw [jointDensity_update_succ, hx, hscore, viterbi_succ, hr]⟩
 
 /-- Bounded emission densities before the terminal time ensure attainment even on infinite state
-spaces. Only finitely many predecessor weights exceed any positive threshold. -/
+spaces. -/
 theorem exists_jointDensity_eq_viterbi_of_bddAbove {n : ℕ} (s : S)
     (h : ∀ t < n, BddAbove (Set.range fun r ↦ M.dens r (y t))) :
     ∃ x : ℕ → S, x n = s ∧ M.jointDensity x y n = M.viterbi y n s := by
