@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.RingTheory.MvPolynomial.Basic
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.MvPolynomial.Degrees
@@ -55,7 +54,7 @@ vector calculus: the curl of a gradient and the divergence of a curl vanish.
   homogeneous of degree `k`.
 * `TauCeti.map_xDot_pi_homogeneousSubmodule`: `x ·` maps the homogeneous fields of degree `n`
   onto the homogeneous polynomials of degree `n + 1`.
-* `TauCeti.polyCurl_polyGradient`, `TauCeti.polyDivergence_polyCurl`: `curl ∘ grad = 0` and
+* `MvPolynomial.polyCurl_polyGradient`, `TauCeti.polyDivergence_polyCurl`: `curl ∘ grad = 0` and
   `div ∘ curl = 0`.
 * `TauCeti.restrictTotalDegree_inf_ker_polyGradient`: the polynomials with vanishing gradient
   are the constants, over a ring without additive torsion.
@@ -189,20 +188,19 @@ noncomputable def polyGradient : MvPolynomial σ R →ₗ[R] (σ → MvPolynomia
   LinearMap.pi fun i ↦ (pderiv i).toLinearMap
 
 /-- The `i`-th component of the gradient of `p` is the partial derivative `pderiv i p`. -/
-@[simp] theorem polyGradient_apply (p : MvPolynomial σ R) (i : σ) :
+@[simp] theorem _root_.MvPolynomial.polyGradient_apply (p : MvPolynomial σ R) (i : σ) :
     polyGradient p i = pderiv i p := by
   rw [polyGradient, LinearMap.pi_apply, Derivation.coeFn_coe]
 
 /-- The product `x · v = ∑ i, X i * v i` of a polynomial vector field `v` with the coordinate
 field. -/
 noncomputable def xDot [Fintype σ] : (σ → MvPolynomial σ R) →ₗ[R] MvPolynomial σ R :=
-  ∑ i : σ, LinearMap.mulLeft R (X i) ∘ₗ LinearMap.proj i
+  dotProductBilin R R X
 
 /-- `xDot v` is the sum of the products `X i * v i`. -/
 @[simp] theorem xDot_apply [Fintype σ] (v : σ → MvPolynomial σ R) :
-    xDot v = ∑ i : σ, X i * v i := by
-  rw [xDot, LinearMap.sum_apply]
-  simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.mulLeft_apply]
+    xDot v = ∑ i : σ, X i * v i :=
+  (rfl)
 
 /-- **Euler's identity**: `x · ∇q = k q` for `q` homogeneous of degree `k`. -/
 theorem _root_.MvPolynomial.IsHomogeneous.xDot_polyGradient [Fintype σ] {q : MvPolynomial σ R}
@@ -226,37 +224,19 @@ theorem map_xDot_pi_homogeneousSubmodule [Fintype σ] (n : ℕ) :
     (Submodule.pi Set.univ fun _ : σ ↦ homogeneousSubmodule σ R n).map xDot =
       homogeneousSubmodule σ R (n + 1) := by
   classical
-  refine le_antisymm ?_ fun q hq ↦ ?_
+  refine le_antisymm ?_ ?_
   · rintro _ ⟨v, hv, rfl⟩
     rw [xDot_apply]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     rw [mem_homogeneousSubmodule, add_comm]
     exact (isHomogeneous_X R i).mul ((mem_homogeneousSubmodule _ _).1 (hv i (Set.mem_univ i)))
-  · rw [← support_sum_monomial_coeff q]
-    refine Submodule.sum_mem _ fun m hm ↦ ?_
-    have hdeg : m.degree = n + 1 := by
-      rw [Finsupp.degree_eq_weight_one]
-      exact hq (mem_support_iff.1 hm)
-    -- A monomial of positive degree is `X i` times a monomial, for some `i`.
-    obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := by
-      by_contra! h
-      have hm0 : m = 0 := Finsupp.ext h
-      rw [hm0, map_zero] at hdeg
-      omega
-    have hm' : Finsupp.single i 1 + (m - Finsupp.single i 1) = m :=
-      add_tsub_cancel_of_le (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))
-    have hdeg' : (m - Finsupp.single i 1).degree = n := by
-      rw [← hm', map_add, Finsupp.degree_single] at hdeg
-      omega
-    refine ⟨Pi.single i (monomial (m - Finsupp.single i 1) (q.coeff m)), fun j _ ↦ ?_, ?_⟩
-    · rcases eq_or_ne j i with rfl | hj
-      · rw [Pi.single_eq_same]
-        exact isHomogeneous_monomial _ hdeg'
-      · rw [Pi.single_eq_of_ne hj]
-        exact zero_mem _
-    · rw [xDot_apply, Finset.sum_eq_single i (fun j _ hj ↦ by rw [Pi.single_eq_of_ne hj, mul_zero])
-        (fun h ↦ (h (Finset.mem_univ i)).elim), Pi.single_eq_same, ← pow_one (X i),
-        ← monomial_single_add, hm']
+  · rw [← homogeneousSubmodule_one_pow, pow_succ', homogeneousSubmodule_one_pow,
+      homogeneousSubmodule_one_eq_span_X]
+    nth_rw 1 [← Submodule.span_eq (homogeneousSubmodule σ R n)]
+    rw [Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨i, rfl⟩, p, hp, rfl⟩
+    refine ⟨Pi.single i p, Submodule.le_comap_single_pi _ hp, ?_⟩
+    exact dotProduct_single _ _ _
 
 end Semiring
 
@@ -293,7 +273,7 @@ theorem polyCurl_eq_zero_iff {v : Fin 3 → MvPolynomial (Fin 3) R} :
     exact h _ _
 
 /-- The curl of a gradient vanishes. -/
-@[simp] theorem polyCurl_polyGradient (p : MvPolynomial (Fin 3) R) :
+@[simp] theorem _root_.MvPolynomial.polyCurl_polyGradient (p : MvPolynomial (Fin 3) R) :
     polyCurl (polyGradient p) = 0 :=
   polyCurl_eq_zero_iff.2 fun i j ↦ by
     simp only [polyGradient_apply]

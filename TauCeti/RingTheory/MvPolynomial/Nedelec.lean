@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.RaviartThomas
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -98,6 +97,13 @@ noncomputable def nedelec [Fintype σ] (k : ℕ) : Submodule R (σ → MvPolynom
 
 variable {σ R} [Fintype σ]
 
+/-- The homogeneous Nédélec summand is the intersection of the homogeneous fields with the
+kernel of the product with the coordinate field. -/
+theorem nedelecHomogeneous_def (n : ℕ) :
+    nedelecHomogeneous σ R n =
+      Submodule.pi Set.univ (fun _ ↦ homogeneousSubmodule σ R n) ⊓ LinearMap.ker xDot :=
+  (rfl)
+
 /-- A field lies in `S_n` if and only if its components are homogeneous of degree `n` and its
 product with the coordinate field vanishes. -/
 @[simp] theorem mem_nedelecHomogeneous {n : ℕ} {v : σ → MvPolynomial σ R} :
@@ -161,19 +167,25 @@ theorem homogeneousComponent_add_of_mem_nedelecHomogeneous {k : ℕ} {p q : σ �
 
 end Space
 
-section Field
+section NoetherianRing
 
-variable {σ K : Type*} [Fintype σ] [Field K]
+variable {σ R : Type*} [Fintype σ] [CommRing R] [IsNoetherianRing R]
 
-/-- With finitely many variables over a field, `S_n` is finite-dimensional. -/
-instance (n : ℕ) : Module.Finite K (nedelecHomogeneous σ K n) :=
+/-- With finitely many variables over a Noetherian ring, `S_n` is a finite module. -/
+instance (n : ℕ) : Module.Finite R (nedelecHomogeneous σ R n) :=
   Module.Finite.of_injective (Submodule.inclusion
     (nedelecHomogeneous_le_polyFieldsTotalDegreeLE n)) (Submodule.inclusion_injective _)
 
-/-- With finitely many variables over a field, the Nédélec space is finite-dimensional. -/
-instance (k : ℕ) : Module.Finite K (nedelec σ K k) :=
+/-- With finitely many variables over a Noetherian ring, the Nédélec space is a finite module. -/
+instance (k : ℕ) : Module.Finite R (nedelec σ R k) :=
   Module.Finite.of_injective (Submodule.inclusion
     (nedelec_le_polyFieldsTotalDegreeLE_succ k)) (Submodule.inclusion_injective _)
+
+end NoetherianRing
+
+section Field
+
+variable {σ K : Type*} [Fintype σ] [Field K]
 
 /-- The dimensions of `S_n` and of the homogeneous polynomials of degree `n + 1` add up to the
 dimension of the homogeneous fields of degree `n`. -/
@@ -187,7 +199,7 @@ theorem finrank_nedelecHomogeneous_add (n : ℕ) :
   rw [map_xDot_pi_homogeneousSubmodule, Submodule.finrank_pi_univ, Finset.sum_const,
     Finset.card_univ, smul_eq_mul, finrank_homogeneousSubmodule_eq_multichoose,
     finrank_homogeneousSubmodule_eq_multichoose] at h
-  rw [nedelecHomogeneous, ← h, add_comm]
+  rw [nedelecHomogeneous_def, ← h, add_comm]
 
 /-- **Dimension of the Nédélec space**, with `d` variables over a field:
 `dim N_k + dim H_{k+2} = dim P_k^d + d dim H_{k+1}`. -/
