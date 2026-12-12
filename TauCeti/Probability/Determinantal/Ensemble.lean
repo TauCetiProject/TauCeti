@@ -98,9 +98,12 @@ theorem determinantalDensity_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq �
     determinantalDensity φ (x ∘ e) =
       RCLike.re ((Matrix.of (finiteRankKernel φ)).submatrix x x).det /
         (Fintype.card ι).factorial := by
-  rw [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial,
-    ← Matrix.det_submatrix_equiv_self e ((Matrix.of (finiteRankKernel φ)).submatrix x x)]
-  congr 3
+  have hM : (Matrix.of fun i j ↦ finiteRankKernel φ ((x ∘ e) i) ((x ∘ e) j)) =
+      ((Matrix.of (finiteRankKernel φ)).submatrix x x).submatrix e e :=
+    Matrix.ext fun i j ↦ by
+      simp only [Matrix.of_apply, Matrix.submatrix_apply, Function.comp_apply]
+  rw [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial, hM,
+    Matrix.det_submatrix_equiv_self]
 
 section Measure
 
