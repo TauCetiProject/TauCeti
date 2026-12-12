@@ -51,6 +51,8 @@ that of `Hh` and by `(R / t)^d ⨍_{B(c, R)} ‖Hw‖^γ`.
 * `TauCeti.setLAverage_enorm_sub_const_eq_top`, `TauCeti.setLAverage_enorm_add_const_sub` and
   `TauCeti.setLAverage_enorm_add_sub_le`: the mean oscillation is infinite off integrability on a
   set of finite measure, ignores constants and is subadditive.
+  `TauCeti.setLAverage_enorm_sub_const_rpow_eq_top` is the infinite case for the `p`-th order
+  oscillation, `1 ≤ p`.
 * `TauCeti.setLAverage_enorm_sub_setAverage_le_add_two_mul`: the mean oscillation on a set is
   Lipschitz for the `L¹` distance on that set.
 * `TauCeti.setLAverage_enorm_sub_setAverage_congr_ae`,
@@ -183,6 +185,17 @@ theorem setLAverage_enorm_sub_const_eq_top (hf : AEStronglyMeasurable f (μ.rest
     simp_rw [sub_eq_add_neg] at hsub
     exact hfs (integrable_add_const_iff.1 hsub)
   rw [setLAverage_eq, hint, ENNReal.top_div_of_ne_top hs]
+
+omit [NormedSpace ℝ F] [CompleteSpace F] in
+/-- For `1 ≤ p`, on a set of finite measure, the average of `‖f - b‖ₑ ^ p` is infinite for an `f`
+that is a.e. strongly measurable but not integrable there, whatever the constant `b`: by Jensen's
+inequality it dominates the `p`-th power of the average of `‖f - b‖ₑ`, which is infinite. -/
+theorem setLAverage_enorm_sub_const_rpow_eq_top {p : ℝ} (hp : 1 ≤ p)
+    (hf : AEStronglyMeasurable f (μ.restrict s)) (hs : μ s ≠ ∞) (hfs : ¬IntegrableOn f s μ)
+    (b : F) : ⨍⁻ y in s, ‖f y - b‖ₑ ^ p ∂μ = ∞ := by
+  have h := rpow_laverage_le_laverage_rpow (μ := μ.restrict s) (u := fun y => ‖f y - b‖ₑ) hp
+  rwa [setLAverage_enorm_sub_const_eq_top hf hs hfs, ENNReal.top_rpow_of_pos (by linarith),
+    top_le_iff] at h
 
 /-- The mean oscillation of `f + b` on a set is that of `f`, for a constant `b`. -/
 theorem setLAverage_enorm_add_const_sub (hf : AEStronglyMeasurable f (μ.restrict s)) (b : F) :
