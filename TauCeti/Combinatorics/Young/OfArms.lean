@@ -217,8 +217,8 @@ theorem exists_ofArms_eq (μ : YoungDiagram) (hμ : μ.transpose = μ) : ∃ T, 
 
 /-! ### The Frobenius coordinates of `ofArms T` -/
 
-/-- The arm coordinates of `ofArms T` are the elements of `T`. -/
-@[simp]
+/-- The arm coordinates of `ofArms T` are the elements of `T`. Not `@[simp]`: the simp lemma
+`frobeniusCoordinates_ofArms` already rewrites its left-hand side. -/
 theorem toFinset_map_fst_frobeniusCoordinates_ofArms (T : Finset ℕ) :
     ((ofArms T).frobeniusCoordinates.map Prod.fst).toFinset = T :=
   ofArms_injective (ofArms_toFinset_map_fst_frobeniusCoordinates (transpose_ofArms T))
