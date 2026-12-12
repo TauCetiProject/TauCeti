@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Filter.AtTopBot.Finset
 public import Mathlib.Order.Northcott
@@ -16,6 +17,7 @@ public import Mathlib.Topology.Algebra.Order.Floor
 public import Mathlib.Topology.UniformSpace.Real
 import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 import Mathlib.Data.Int.Interval
+import Mathlib.Topology.Algebra.Order.Field
 
 /-!
 # Finite real-cutoff carriers for Northcott functions
@@ -224,6 +226,14 @@ theorem summatory_le_summatory {w₁ w₂ : ι → ℝ} (h : ∀ i, w₁ i ≤ w
     summatory N w₁ x ≤ summatory N w₂ x :=
   Finset.sum_le_sum fun i _ ↦ h i
 
+/-- A coefficientwise majorant bounds the difference of the corresponding summatory functions.
+The majorant is real-valued; the two weights may take values in any seminormed additive group. -/
+theorem norm_summatory_sub_le {ι E : Type*} [SeminormedAddCommGroup E] (N : ι → ℕ) [Northcott N]
+    {c d : ι → E} {b : ι → ℝ} (h : ∀ i, ‖d i - c i‖ ≤ b i) (X : ℝ) :
+    ‖summatory N d X - summatory N c X‖ ≤ summatory N b X := by
+  rw [← summatory_sub, summatory_apply, summatory_apply]
+  exact norm_sum_le_of_le _ fun i _ ↦ h i
+
 /-- A summatory function with nonnegative real weight is monotone in the cutoff. -/
 theorem summatory_mono {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) : Monotone (summatory N w) :=
   fun _ _ hxy ↦ Finset.sum_le_sum_of_subset_of_nonneg (normLE_mono N hxy) fun i _ _ ↦ hw i
@@ -247,6 +257,27 @@ theorem eventually_summatory_sub_eq {M : Type*} [AddCommGroup M] (w₁ w₂ : ι
     mem_normLE N |>.mpr <| le_trans (by exact_mod_cast Finset.le_sup (f := N) hi) hx
   rw [summatory, summatory, ← Finset.sum_sub_distrib]
   exact (Finset.sum_subset hsub fun i _ hi ↦ by rw [h i hi, sub_self]).symm
+
+/-- Finitely many weight changes preserve the normalized summatory limit when the denominator
+tends to infinity. The change in the numerator is eventually constant by
+`eventually_summatory_sub_eq`. -/
+theorem tendsto_summatory_div_of_eventuallyEq {c d : ι → ℝ} {D : ℝ → ℝ} {C : ℝ}
+    (hD : Tendsto D atTop atTop) (hcd : c =ᶠ[cofinite] d)
+    (hc : Tendsto (fun X ↦ summatory N c X / D X) atTop (𝓝 C)) :
+    Tendsto (fun X ↦ summatory N d X / D X) atTop (𝓝 C) := by
+  classical
+  have hfinite : {i | c i ≠ d i}.Finite := mem_cofinite.mp hcd
+  let u := hfinite.toFinset
+  let K := ∑ i ∈ u, (d i - c i)
+  have he : ∀ᶠ X in atTop, summatory N d X - summatory N c X = K :=
+    eventually_summatory_sub_eq N d c u fun i hi ↦
+      (not_not.mp fun h ↦ hi (hfinite.mem_toFinset.mpr h)).symm
+  have hK : Tendsto (fun X ↦ K / D X) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hD
+  have hlim : Tendsto (fun X ↦ summatory N c X / D X + K / D X) atTop (𝓝 C) := by
+    simpa only [add_zero] using hc.add hK
+  apply hlim.congr'
+  filter_upwards [he] with X hX
+  rw [← add_div, ← hX, add_comm, sub_add_cancel]
 
 /-- A weight vanishing outside a finite set has eventually constant summatory function, equal to
 its total sum. -/

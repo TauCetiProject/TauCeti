@@ -60,7 +60,9 @@ For an injective map `f` from a finite type into a linear order, the number of i
 lies below `f a` determines `a` (`Set.injective_ncard_setOf_lt`): it is the rank of `f a` among
 the values of `f`. Each `j < Nat.card ι` is the rank of exactly one index
 (`Set.encard_setOf_ncard_setOf_lt_eq`). For a strictly monotone map on `Fin n`, the rank of `f k`
-is `k` (`Set.ncard_setOf_lt_of_strictMono`).
+is `k` (`Set.ncard_setOf_lt_of_strictMono`). The elements of `Fin n` whose value satisfies a
+predicate on `ℕ` are counted by the natural numbers below `n` that satisfy it
+(`Fin.ncard_setOf_val`), a count that `decide` can evaluate on `Finset.range n`.
 
 The same count works for a set `s`, provided only finitely many of its points lie below each one.
 For `f` injective on `s`, the number of points of `s` below `f a` determines `a ∈ s`
@@ -540,6 +542,14 @@ theorem ncard_setOf_lt_of_strictMono {n : ℕ} {α : Type*} [Preorder α] {f : F
     (hf : StrictMono f) (k : Fin n) : {i | f i < f k}.ncard = k := by
   simp_rw [hf.lt_iff_lt]
   rw [show {i : Fin n | i < k} = ↑(Finset.Iio k) by ext; simp, ncard_coe_finset, Fin.card_Iio]
+
+/-- The elements of `Fin n` whose value satisfies a predicate `p` on `ℕ` are as many as the
+natural numbers below `n` that satisfy `p`. -/
+theorem _root_.Fin.ncard_setOf_val (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
+    {i : Fin n | p i}.ncard = ((Finset.range n).filter p).card := by
+  rw [← ncard_coe_finset, ← ncard_preimage_of_injective_subset_range Fin.val_injective
+    fun j hj ↦ ⟨⟨j, Finset.mem_range.mp (Finset.mem_filter.mp hj).1⟩, rfl⟩]
+  exact congrArg Set.ncard (Set.ext fun i ↦ by simp)
 
 /-- A property of the doubled index set `ι ⊕ ι`, read off the same function on both copies of `ι`,
 holds on twice as many indices as on `ι`. Both sides are `0` when the set on `ι` is infinite. -/

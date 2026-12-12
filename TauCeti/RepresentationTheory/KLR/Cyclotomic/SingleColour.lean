@@ -176,12 +176,17 @@ theorem toNilHecke_surjective : Function.Surjective (toNilHecke P n Λ c) :=
 level `Λ c` is the quotient of the cyclotomic quiver Hecke algebra of weight `Λ` by the
 complementary central idempotent. -/
 theorem ker_toNilHecke :
-    RingHom.ker (toNilHecke P n Λ c) = Ideal.span {1 - mkAlgHom (e fun _ => c)} := by
+    RingHom.ker (toNilHecke P n Λ c :
+        CyclotomicQuiverHeckeAlgebra P n Λ →+* CyclotomicNilHeckeAlgebra k n (Λ c)) =
+      Ideal.span {1 - mkAlgHom (e fun _ => c)} := by
   calc
     _ = RingHom.ker (restrictColors (n := n) (Λ := Λ) (Λ' := fun _ => Λ c)
         (Function.Embedding.punit c : Unit ↪ I)
         (fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm)
-        (fun j => congrArg Λ (Function.Embedding.punit_apply c j))) :=
+        (fun j => congrArg Λ (Function.Embedding.punit_apply c j)) :
+          CyclotomicQuiverHeckeAlgebra P n Λ →+*
+            CyclotomicQuiverHeckeAlgebra (P.restrict (Function.Embedding.punit c : Unit ↪ I)) n
+              (fun _ => Λ c)) :=
       RingHom.ker_comp_of_injective _ (nilHeckeEquiv
         (P.restrict (Function.Embedding.punit c : Unit ↪ I)) n (fun _ => Λ c)).injective
     _ = _ := by
