@@ -18,6 +18,8 @@ A finite family of functions with values in a ring with an involution defines it
 kernel by summing their outer products. The kernel is Hermitian, its evaluation matrices
 factor through the evaluation matrix of the family and are positive semidefinite over a star
 ordered ring, and its sections inherit any `Lᵖ` bound of the family in a normed star ring.
+For real or complex functions the diagonal is nonnegative and Cauchy–Schwarz bounds the kernel by
+the diagonal, `‖K x y‖² ≤ K x x K y y`.
 
 For an orthonormal family of real or complex functions, integration against this kernel is a
 projection: it fixes the generating functions and reproduces the kernel itself. Its integrated
@@ -114,6 +116,20 @@ theorem re_finiteRankKernel_self (φ : ι → E → 𝕜) (x : E) :
 theorem im_finiteRankKernel_self (φ : ι → E → 𝕜) (x : E) :
     RCLike.im (finiteRankKernel φ x x) = 0 := by
   simp [finiteRankKernel, RCLike.mul_conj]
+
+/-- The real diagonal of a Gram kernel is nonnegative. -/
+theorem re_finiteRankKernel_self_nonneg (φ : ι → E → 𝕜) (x : E) :
+    0 ≤ RCLike.re (finiteRankKernel φ x x) := by
+  rw [re_finiteRankKernel_self]
+  positivity
+
+open scoped ComplexOrder in
+/-- **Cauchy–Schwarz for a Gram kernel**: `‖K x y‖² ≤ K x x K y y`. -/
+theorem norm_finiteRankKernel_sq_le (φ : ι → E → 𝕜) (x y : E) :
+    ‖finiteRankKernel φ x y‖ ^ 2 ≤
+      RCLike.re (finiteRankKernel φ x x) * RCLike.re (finiteRankKernel φ y y) := by
+  simpa only [Matrix.of_apply, RCLike.normSq_eq_def'] using
+    (posSemidef_finiteRankKernel φ fun z : E ↦ z).normSq_le x y
 
 /-- A full-size kernel determinant is the squared norm of the evaluation determinant.
 This identifies the joint density expressed using the functions with the density expressed
