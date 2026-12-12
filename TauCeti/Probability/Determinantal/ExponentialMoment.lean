@@ -72,7 +72,7 @@ variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpac
 
 /-- Any function of the count of a measurable window is a measurable function on the sample
 space. -/
-private theorem measurable_comp_toNat_count {β : Type*} [MeasurableSpace β]
+theorem measurable_comp_toNat_count {β : Type*} [MeasurableSpace β]
     (h : IsDeterminantal P N K μ) (hW : MeasurableSet W) (f : ℕ → β) :
     Measurable fun ω ↦ f ((N ω).count W).toNat :=
   (Measurable.of_discrete (f := fun a : ℕ∞ ↦ f a.toNat)).comp
