@@ -79,9 +79,8 @@ theorem quotientSpanPowerBasisOfMonic_repr_mk (f : MvPolynomial σ R)
 theorem finrank_quotient_span_singleton_of_monic [StrongRankCondition R] (f : MvPolynomial σ R)
     (hf : (uniqueAlgEquiv R σ f).Monic) :
     Module.finrank R (MvPolynomial σ R ⧸ Ideal.span {f}) = (uniqueAlgEquiv R σ f).natDegree := by
-  rw [(quotientSpanAlgEquivAdjoinRoot f).toLinearEquiv.finrank_eq]
-  unfold AdjoinRoot
-  exact finrank_quotient_span_eq_natDegree' hf
+  exact (f.quotientSpanPowerBasisOfMonic hf).finrank.trans
+    (quotientSpanPowerBasisOfMonic_dim f hf)
 
 /-- A monic generator is the minimal polynomial of the variable class. -/
 theorem minpoly_mk_X_span_singleton_of_monic (f : MvPolynomial σ R)
@@ -177,6 +176,8 @@ For `f = 0` the quotient is infinite-dimensional and
 theorem finrank_quotient_span_singleton (f : MvPolynomial σ K) :
     Module.finrank K (MvPolynomial σ K ⧸ Ideal.span {f}) = (uniqueAlgEquiv K σ f).natDegree := by
   rw [(quotientSpanAlgEquivAdjoinRoot f).toLinearEquiv.finrank_eq]
+  -- AdjoinRoot is the polynomial quotient by the generator; exposing that definition lets
+  -- the quotient finrank theorem apply uniformly, including when the generator is zero.
   unfold AdjoinRoot
   exact finrank_quotient_span_eq_natDegree
 
@@ -227,6 +228,12 @@ theorem quotientSpanXSubCAlgEquiv_mk (b : R) (g : MvPolynomial σ R) :
   rw [quotientSpanXSubCAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientEquivAlg_mk,
     Polynomial.quotientSpanXSubCAlgEquiv_mk]
   exact eval_uniqueAlgEquiv (fun _ ↦ b) g
+
+/-- The inverse evaluation equivalence sends a scalar to its class in the quotient. -/
+@[simp]
+theorem quotientSpanXSubCAlgEquiv_symm_apply (b y : R) :
+    (quotientSpanXSubCAlgEquiv (σ := σ) b).symm y = algebraMap R _ y :=
+  (quotientSpanXSubCAlgEquiv (σ := σ) b).symm.commutes y
 
 /-- The quotient by `(x - b)` is a finite module over the base ring. -/
 instance (b : R) : Module.Finite R (MvPolynomial σ R ⧸ Ideal.span {X default - C b}) :=

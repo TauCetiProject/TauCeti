@@ -157,19 +157,18 @@ theorem basisQuotientSpanXSqMulXSubOne_apply (i : Fin 3) :
         (Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit ℝ)}) (X ())) ^ (i : ℕ) := by
   rw [basisQuotientSpanXSqMulXSubOne, Module.Basis.reindex_apply, PowerBasis.basis_eq_pow,
     quotientSpanPowerBasisOfMonic_gen]
-  rfl
+  simp only [finCongr_symm_apply, Fin.val_cast]
 
 private theorem trace_pow_mk_X_span_X_sq_mul_X_sub_one (n : ℕ) :
     Algebra.trace ℝ
       (MvPolynomial Unit ℝ ⧸ Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit ℝ)})
       ((Ideal.Quotient.mk _ (X ())) ^ n) = if n = 0 then 3 else 1 := by
-  let I := Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit ℝ)}
-  let x := Ideal.Quotient.mk I (X ())
+  set I := Ideal.span {(X () ^ 2 * (X () - 1) : MvPolynomial Unit ℝ)}
+  set x := Ideal.Quotient.mk I (X ()) with hx_def
   have hx : x ^ 3 = x ^ 2 := by
     have hz : Ideal.Quotient.mk I (X () ^ 2 * (X () - 1)) = 0 :=
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
-    rw [map_mul, map_pow, map_sub, map_one] at hz
-    change x ^ 2 * (x - 1) = 0 at hz
+    rw [map_mul, map_pow, map_sub, map_one, ← hx_def] at hz
     linear_combination hz
   have htrace : Algebra.trace ℝ _ (x ^ 2) = 1 := by
     have hn : (x ^ 2 - x) ^ 2 = 0 := by
@@ -181,7 +180,6 @@ private theorem trace_pow_mk_X_span_X_sq_mul_X_sub_one (n : ℕ) :
     induction m with
     | zero => rfl
     | succ m ih => rw [show m.succ + 2 = (m + 2) + 1 by omega, pow_succ, ih, ← pow_succ, hx]
-  change Algebra.trace ℝ _ (x ^ n) = _
   rcases n with _ | _ | n
   · rw [pow_zero, ← map_one (algebraMap ℝ _), Algebra.trace_algebraMap,
       finrank_quotient_span_X_sq_mul_X_sub_one]
