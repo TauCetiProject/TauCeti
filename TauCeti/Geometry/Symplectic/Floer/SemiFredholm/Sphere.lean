@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Linearization.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Sobolev.Poincare.Infinity
 import TauCeti.Analysis.Sobolev.Poincare.Slab
