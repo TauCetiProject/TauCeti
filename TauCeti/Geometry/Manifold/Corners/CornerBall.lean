@@ -14,7 +14,8 @@ public import TauCeti.Topology.Order.MinCoord
 /-!
 # Corner-ball charts and local collars at corners
 
-Let `F` be a normed group and `ι` a nonempty finite type. The *corner ball* of radius `δ` is
+Let `F` be a pseudometric space with a point `0` (a metric space for the chart theorem) and `ι`
+a finite type. The *corner ball* of radius `δ` is
 `[0, δ)^ι × B(0, δ) ⊆ (ι → ℝ) × F` (`TauCeti.cornerBall`), and its points with some vanishing
 coordinate in `ι` form its *faces* (`TauCeti.cornerBallFaces`). It is the local model of a space
 with corners of codimension `|ι|` along a stratum modelled on `F`, such as a compactified space of
@@ -150,6 +151,7 @@ noncomputable def cornerBallFacesCollar (δ : ℝ) :
     refine Prod.ext (Subtype.ext (Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl))) (Subtype.ext ?_)
     · simp only [minCoord_add, h0, zero_add, add_sub_cancel_right]
     · simp only [minCoord_add, maxCoord_add, h0, zero_add]
+      -- The denominator is `δ - maxCoord a` up to `ring`, nonzero by `hg`.
       rw [div_eq_iff (by convert hg using 1; ring)]
       ring
   right_inv s := by
@@ -207,8 +209,7 @@ omit [Fintype ι] [Nonempty ι] in
 /-- **A local collar from a corner-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the corner ball `[0, δ)^ι × B(0, δ)` that carries the points of `B` in `O` onto its faces,
 the points with some vanishing coordinate in `ι`. Then the points of `B` in `O` have a collar in
-`L` whose points of positive depth lie outside `B`. The proof pulls back the diagonal collar
-`TauCeti.cornerBallFacesCollar` along `χ`. -/
+`L` whose points of positive depth lie outside `B`. -/
 theorem _root_.IsOpen.exists_isCollar_of_homeomorph_cornerBall [Finite ι] {B O : Set L}
     (hO : IsOpen O) {δ : ℝ}
     (χ : O ≃ₜ cornerBall ι F δ) (hB : ∀ ρ : O, (ρ : L) ∈ B ↔ ∃ i, (χ ρ : (ι → ℝ) × F).1 i = 0) :

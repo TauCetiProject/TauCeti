@@ -10,8 +10,9 @@ public import TauCeti.Geometry.Manifold.Corners.CornerBall
 /-!
 # Half-ball charts and local collars
 
-Let `F` be a normed group. The *half-ball* of radius `δ` is `[0, δ) × B(0, δ) ⊆ ℝ × F`, and its
-points of first coordinate `0` form its *face* `{0} × B(0, δ)`. It is the corner ball of
+Let `F` be a pseudometric space with a point `0` (a metric space for the chart theorem). The
+*half-ball* of radius `δ` is `[0, δ) × B(0, δ) ⊆ ℝ × F`, and its points of first coordinate `0`
+form its *face* `{0} × B(0, δ)`. It is the corner ball of
 `TauCeti.Geometry.Manifold.Corners.CornerBall` with a single depth coordinate, and this
 file states the two facts proved there in this case, the one that once-broken trajectories use.
 
@@ -58,8 +59,8 @@ variable {L F : Type*} [TopologicalSpace L] [PseudoMetricSpace F] [Zero F]
 /-- **A local collar from a half-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the half-ball `[0, δ) × B(0, δ)` that carries the points of `B` in `O` onto its face
 `{0} × B(0, δ)`. Then the points of `B` in `O` have a collar in `L` whose points of positive depth
-lie outside `B`. The proof reads the half-ball as the corner ball with a single depth coordinate
-and pulls back its diagonal collar, the push along the first coordinate. -/
+lie outside `B`. This is `IsOpen.exists_isCollar_of_homeomorph_cornerBall` for a single depth
+coordinate. -/
 theorem _root_.IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball {B O : Set L} (hO : IsOpen O)
     {δ : ℝ}
     (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)))
