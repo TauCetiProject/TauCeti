@@ -5,6 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.Sort
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Fin
@@ -24,6 +29,13 @@ the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter
 
 Every function on a finite type to a linear order is antitone along some listing of the type
 (`Fintype.exists_equiv_fin_antitone_comp_symm`), by Mathlib's `Tuple.sortDesc`.
+
+An injective word `w : Fin k → α` in a finite linear order is the increasing enumeration of its
+image followed by a unique permutation of `Fin k`. So a sum over all words of a function that
+vanishes on the non-injective ones is a double sum over the `k`-element subsets `s` of `α` and the
+permutations `σ` of `Fin k`, at the words `s.orderEmbOfFin _ ∘ σ`
+(`Fintype.sum_eq_sum_orderEmbOfFin_comp_perm`). This is how alternating sums over words collect
+into sums over subsets, as in the expansion of a product of linear forms in an exterior algebra.
 -/
 
 public section
@@ -80,5 +92,40 @@ theorem exists_equiv_fin_antitone_comp_symm {α β : Type*} [Fintype α] [Linear
   refine ⟨((Tuple.sortDesc (w ∘ (equivFin α).symm)).trans (equivFin α).symm).symm, ?_⟩
   rw [Equiv.symm_symm, Equiv.coe_trans, ← Function.comp_assoc]
   exact Tuple.antitone_sortDesc _
+
+/-- **Products over injective words.** If `F` is `1` at every non-injective word
+`w : Fin k → α` in a finite linear order `α`, then its product over all words is the product, over
+the `k`-element subsets `s` of `α` and the permutations `σ` of `Fin k`, of `F` at the word
+`s.orderEmbOfFin _ ∘ σ` listing `s` in the order given by `σ`. -/
+@[to_additive /-- **Sums over injective words.** If `F` vanishes at every non-injective word
+`w : Fin k → α` in a finite linear order `α`, then its sum over all words is the sum, over the
+`k`-element subsets `s` of `α` and the permutations `σ` of `Fin k`, of `F` at the word
+`s.orderEmbOfFin _ ∘ σ` listing `s` in the order given by `σ`. -/]
+theorem prod_eq_prod_orderEmbOfFin_comp_perm {α M : Type*} [Fintype α] [LinearOrder α]
+    [CommMonoid M] {k : ℕ} (F : (Fin k → α) → M)
+    (hF : ∀ w, ¬ Function.Injective w → F w = 1) :
+    ∏ w, F w =
+      ∏ s : {s : Finset α // s.card = k}, ∏ σ : Equiv.Perm (Fin k),
+        F (s.val.orderEmbOfFin s.prop ∘ σ) := by
+  classical
+  rw [← prod_prod_type']
+  refine (prod_of_injective (fun p : {s : Finset α // s.card = k} × Equiv.Perm (Fin k) =>
+    p.fst.val.orderEmbOfFin p.fst.prop ∘ p.snd) ?_ _ _ ?_ fun _ => rfl).symm
+  · -- The word `s.orderEmbOfFin _ ∘ σ` has image `s`, and determines `σ`.
+    rintro ⟨⟨s, hs⟩, σ⟩ ⟨⟨t, ht⟩, τ⟩ h
+    obtain rfl : s = t := by
+      simpa [← Finset.image_image] using congrArg (Finset.univ.image ·) h
+    simp only [Prod.mk.injEq, true_and]
+    exact Equiv.ext fun i => (s.orderEmbOfFin hs).injective (congrFun h i)
+  · -- An injective word, sorted by a permutation `p`, is the enumeration of its image.
+    intro w hw
+    refine hF w fun hinj => hw ?_
+    have hs : (Finset.univ.image w).card = k := by
+      rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, card_fin]
+    obtain ⟨p, hp, -⟩ := Equiv.Perm.existsUnique_strictMono_comp hinj
+    have hwp := Finset.orderEmbOfFin_unique hs
+      (fun i => Finset.mem_image_of_mem w (Finset.mem_univ (p i))) hp
+    refine ⟨(⟨_, hs⟩, p⁻¹), funext fun i => ?_⟩
+    simp [← hwp]
 
 end Fintype
