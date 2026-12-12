@@ -18,9 +18,8 @@ The formal Borel transform of level `k > 0` sends the series `∑ aₙ xⁿ` to 
 Gevrey order of a series by `1 / k`, so that a series is Gevrey of order `1 / k` exactly when its
 Borel transform of level `k` has a positive radius of convergence.
 
-The comparison of `Γ(1 + n / k)` with `(n!)^(1 / k)` uses the bounds
-`(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` and `(n / e) ^ n ≤ n! ≤ n ^ n`: the two sequences
-agree up to geometric factors.
+The proofs use that `Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to geometric factors
+(`TauCeti.Analysis.SpecialFunctions.Gamma.Growth`).
 
 The statements are for `k ≥ 0`, where the junk value `n / 0 = 0` makes the transform of level `0`
 the identity; the levels of the theory are the `k > 0`.
@@ -32,9 +31,6 @@ the identity; the levels of the theory are the `k > 0`.
 
 ## Main results
 
-* `Real.Gamma_one_add_natCast_div_le`,
-  `Real.pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div`: `Γ(1 + n / k)` lies between
-  geometric multiples of `(n!)^(1 / k)`.
 * `TauCeti.isGevrey_Gamma_one_add_div`, `TauCeti.isGevrey_inv_Gamma_one_add_div`: the sequence
   `Γ(1 + n / k)` is Gevrey of order `1 / k`, and its inverse of order `-(1 / k)`.
 * `TauCeti.IsGevrey.borelTransform`, `TauCeti.isGevrey_borelTransform_iff`: the Borel transform
@@ -126,8 +122,7 @@ theorem isGevrey_Gamma_one_add_div {k : ℝ} (hk : 0 ≤ k) :
     rw [Real.norm_of_nonneg (Gamma_pos_of_pos (by positivity)).le]
     exact Gamma_one_add_natCast_div_le hk n⟩
 
-/-- For every real `k`, the sequence `1 / Γ(1 + n / k)` is Gevrey of order `-(1 / k)`. For
-negative `k` this is the reflection formula. -/
+/-- For every real `k`, the sequence `1 / Γ(1 + n / k)` is Gevrey of order `-(1 / k)`. -/
 theorem isGevrey_inv_Gamma_one_add_div (k : ℝ) :
     IsGevrey (-(1 / k)) fun n : ℕ ↦ (Real.Gamma (1 + n / k))⁻¹ := by
   rcases lt_or_ge k 0 with hk | hk

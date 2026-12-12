@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 
 /-!
-# Elementary Gamma upper bounds on the positive real axis
+# Elementary Gamma bounds on the positive real axis
 
 Monotonicity and the factorial values bound Gamma by `exp (O(x log x))`.
 The recurrence extends this to every half-line with positive lower endpoint.
@@ -22,9 +22,18 @@ are bounded by `exp (C (1+R) log (2+R))` uniformly for `R ≥ 0`.
 These estimates suffice for order-one growth of split Mellin integrals.
 They require no sectorial asymptotic expansion.
 
-The Gamma integral also gives the two-sided bound
-`(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`, without the monotonicity argument.
-Consequently, `Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to explicit geometric factors for `k ≥ 0`.
+The two-sided bound `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` holds for `x ≥ 0`, and
+`Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to explicit geometric factors for `k ≥ 0`.
+
+## Main results
+
+* `Real.Gamma_le_exp_mul_log_add`: `Γ(x) ≤ exp ((x + 3) log (x + 3) + (a (a + 1))⁻¹)` for
+  `0 < a ≤ x`.
+* `Real.rpow_mul_exp_neg_le_Gamma_add_one`, `Real.Gamma_add_one_le_two_mul_rpow_mul_exp_neg`:
+  `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`.
+* `Real.Gamma_one_add_natCast_div_le`,
+  `Real.pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div`: `Γ(1 + n / k)` lies between
+  geometric multiples of `(n!)^(1 / k)` for `k ≥ 0`.
 
 ## References
 
@@ -146,7 +155,7 @@ section Stirling
 open MeasureTheory
 
 /-- A Stirling-type lower bound: `(x / e) ^ x ≤ Γ(x + 1)` for `x ≥ 0`, written without the
-division. It bounds the integral of `e⁻ᵗ tˣ` over `t > x` from below. -/
+division. -/
 theorem rpow_mul_exp_neg_le_Gamma_add_one {x : ℝ} (hx : 0 ≤ x) :
     x ^ x * exp (-x) ≤ Gamma (x + 1) := by
   have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by
@@ -162,7 +171,7 @@ theorem rpow_mul_exp_neg_le_Gamma_add_one {x : ℝ} (hx : 0 ≤ x) :
       mul_nonneg (exp_pos _).le (rpow_nonneg (mem_Ioi.1 ht).le _)
 
 /-- A Stirling-type upper bound: `Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`, written without the
-division. It uses `tˣ e^(-t/2) ≤ (2 x / e) ^ x` in the integral of `e⁻ᵗ tˣ`. -/
+division. -/
 theorem Gamma_add_one_le_two_mul_rpow_mul_exp_neg {x : ℝ} (hx : 0 ≤ x) :
     Gamma (x + 1) ≤ 2 * ((2 * x) ^ x * exp (-x)) := by
   have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by

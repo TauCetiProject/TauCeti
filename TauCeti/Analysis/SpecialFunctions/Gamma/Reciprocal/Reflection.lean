@@ -78,8 +78,7 @@ theorem Int.inv_Gamma_one_half_sub (k : ℤ) :
 
 namespace Real
 
-/-- For `x > 0`, the inverse of `Γ(1 - x)` is at most `Γ(x)` in absolute value, by the
-reflection formula. -/
+/-- For `x > 0`, the inverse of `Γ(1 - x)` is at most `Γ(x)` in absolute value. -/
 theorem abs_inv_Gamma_one_sub_le {x : ℝ} (hx : 0 < x) : |(Gamma (1 - x))⁻¹| ≤ Gamma x := by
   have hΓ := Gamma_pos_of_pos hx
   by_cases h0 : Gamma (1 - x) = 0

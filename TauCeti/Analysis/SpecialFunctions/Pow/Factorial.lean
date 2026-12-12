@@ -22,9 +22,8 @@ open scoped Nat
 
 namespace Real
 
-/-- The product of the powers `s` of `i !` and `(n - i)!` is at most `(2 ^ |s|) ^ n` times the
-power `s` of `n !`: the two factorials differ from `n !` by a binomial coefficient, which lies
-between `1` and `2 ^ n`. -/
+/-- For `i ≤ n`, the product of the powers `s` of `i !` and `(n - i)!` is at most
+`(2 ^ |s|) ^ n` times the power `s` of `n !`. -/
 theorem factorial_rpow_mul_factorial_rpow_le {i n : ℕ} (hi : i ≤ n) (s : ℝ) :
     (i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s ≤ ((2 : ℝ) ^ |s|) ^ n * (n ! : ℝ) ^ s := by
   have hc₁ : (1 : ℝ) ≤ n.choose i := by exact_mod_cast Nat.choose_pos hi
