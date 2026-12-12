@@ -8,12 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.LinearAlgebra.Dimension.DivisionRing
 public import Mathlib.Topology.MetricSpace.Lipschitz
-public import TauCeti.Analysis.Calculus.ContDiff.Puncture
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!
-# The mean value inequality across a puncture
+# Mean value inequalities and derivative recovery across a puncture
 
 Let `s` be a convex open subset of a real normed space `E` of dimension greater than one, and let
 `p` be a point. If `f` is differentiable on `s ∖ {p}` with `‖Df‖ ≤ C` there, then
@@ -24,19 +23,20 @@ When the segment `[x, y]` avoids `p`, this is the mean value inequality. Otherwi
 parallel to `p - x`; moving `y` to `y + t v`, with `v` not parallel to `p - x`, gives segments
 `[x, y + t v]` that avoid `p` for `t ≠ 0`, and the inequality for `y` follows by letting `t → 0`.
 
-In dimension one the statement fails: the sign function on `ℝ ∖ {0}` has
+In dimension one this mean value inequality fails: the sign function on `ℝ ∖ {0}` has
 zero derivative but is not continuous across `0`.
+
+In any dimension, a map continuous at `p`, differentiable on a punctured neighbourhood of `p`,
+and whose derivatives tend to `L` there has derivative `L` at `p`. This recovers differentiability
+at the puncture from continuity and convergence of the nearby derivatives.
 
 ## Main results
 
 * `Convex.norm_image_sub_le_of_norm_fderiv_le_sdiff_singleton`: the mean value inequality on
   `s ∖ {p}`.
 * `Convex.lipschitzOnWith_sdiff_singleton_of_nnNorm_fderiv_le`: the Lipschitz form.
-
 * `TauCeti.hasFDerivAt_of_tendsto_fderiv_nhdsNE`: a continuous filling has the limiting
   derivative at the puncture.
-* `TauCeti.contDiffAt_one_of_continuousAt_of_tendsto_fderiv_nhdsNE`: the corresponding
-  continuous differentiability statement.
 
 ## References
 
@@ -137,26 +137,14 @@ theorem hasFDerivAt_of_tendsto_fderiv_nhdsNE {L : E →L[ℝ] F} (hc : Continuou
   have hγp (t : ℝ) (ht : t ∈ Ico 0 1) : γ t ≠ p :=
     fun h ↦ (AffineMap.lineMap_eq_right_iff.1 h).elim hyp ht.2.ne
   have hγd (t : ℝ) (ht : t ∈ Ico 0 1) := hg (γ t) (hγ ⟨ht.1, ht.2.le⟩) (hγp t ht)
-  have hcγ : Continuous γ := continuous_iff_continuousAt.2 fun _ ↦
-    AffineMap.hasDerivAt_lineMap.continuousAt
   have hLip := norm_image_sub_le_of_norm_deriv_right_le_segment
-    (hcont.comp hcγ.continuousOn hγ)
+    (hcont.comp AffineMap.lineMap_continuous.continuousOn hγ)
     (fun t ht ↦ ((hγd t ht).1.comp_hasDerivAt t AffineMap.hasDerivAt_lineMap).hasDerivWithinAt)
     (fun t ht ↦ ((fderiv ℝ f (γ t) - L).le_opNorm (p - y)).trans
       (mul_le_mul_of_nonneg_right (hγd t ht).2 (norm_nonneg _)))
     1 (right_mem_Icc.2 zero_le_one)
-  change ‖f y - f p - L (y - p)‖ ≤ ε * ‖y - p‖
-  simpa only [Function.comp_apply, γ, AffineMap.lineMap_apply_one, AffineMap.lineMap_apply_zero,
-    sub_zero, mul_one, norm_sub_rev (g p), norm_sub_rev p, g, map_sub,
-    show f y - f p - (L y - L p) = (f y - L y) - (f p - L p) by abel] using hLip
-
-/-- A continuous filling of a punctured `C¹` map whose derivatives converge is `C¹` across
-the puncture. -/
-theorem contDiffAt_one_of_continuousAt_of_tendsto_fderiv_nhdsNE {L : E →L[ℝ] F}
-    (hc : ContinuousAt f p) (hd : ∀ᶠ z in 𝓝[≠] p, ContDiffAt ℝ 1 f z)
-    (hlim : Tendsto (fderiv ℝ f) (𝓝[≠] p) (𝓝 L)) : ContDiffAt ℝ 1 f p :=
-  contDiffAt_one_of_tendsto_fderiv hd
-    (hasFDerivAt_of_tendsto_fderiv_nhdsNE hc (hd.mono fun _ h ↦ h.differentiableAt one_ne_zero)
-      hlim) hlim
+  have h : ‖g p - g y‖ ≤ ε * ‖p - y‖ := by simpa [γ] using hLip
+  rw [norm_sub_rev (g p), norm_sub_rev p] at h
+  simpa [g, map_sub, sub_sub_sub_comm] using h
 
 end TauCeti
