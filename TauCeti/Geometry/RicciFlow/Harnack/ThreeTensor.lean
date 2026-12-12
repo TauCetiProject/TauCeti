@@ -44,6 +44,31 @@ theorem harnackP_def (x : M) (u v w : TangentSpace I x) :
     cov.harnackP x u v w =
       cov.derivRicciTensor x v w u - cov.derivRicciTensor x u w v := (rfl)
 
+/-- Hamilton's three-tensor as a curried trilinear map at a point. -/
+def harnackPTrilin (x : M) :
+    TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
+  -- Subtraction on the outer linear map needs the additive group on its nested hom
+  -- codomain. Instance search does not synthesize this group through the tangent-space
+  -- hom type, so supply the pointwise linear-map group explicitly.
+  letI : AddCommGroup (TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ) :=
+    LinearMap.addCommGroup
+  let D := (cov.derivRicciTensor x).toLinearMap₁₂.compr₂ (ContinuousLinearMap.coeLM ℝ)
+  let D' := LinearMap.lflip.toLinearMap.comp D
+  D'.flip - D'
+
+/-- The bundled trilinear map evaluates to Hamilton's three-tensor. -/
+@[simp]
+theorem harnackPTrilin_apply (x : M) (u v w : TangentSpace I x) :
+    cov.harnackPTrilin x u v w = cov.harnackP x u v w := by
+  -- Use the pointwise group in the definition so the first subtraction rewrites.
+  let : AddCommGroup (TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ) :=
+    LinearMap.addCommGroup
+  rw [harnackPTrilin, harnackP_def, LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.sub_apply]
+  simp only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.lflip_apply, LinearMap.compr₂_apply,
+    ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    ContinuousLinearMap.coe_coe]
+
 /-- Hamilton's three-tensor is antisymmetric in its first two arguments. -/
 theorem harnackP_antisymm (x : M) (u v w : TangentSpace I x) :
     cov.harnackP x u v w = -cov.harnackP x v u w := by

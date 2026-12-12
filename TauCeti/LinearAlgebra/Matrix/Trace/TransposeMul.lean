@@ -28,6 +28,9 @@ Mathlib's `Matrix.trace_transpose_mul` applied to `A` and `Bᵀ`.
 
 * `Matrix.trace_transpose_mul_eq_sum`: the trace pairing is the sum of entrywise products.
 * `Matrix.trace_transpose_mul_comm`: the trace pairing is symmetric.
+* `Matrix.sum_mul_transpose_eq_neg_of_skew`: transposition negates the pairing with a skew matrix.
+* `Matrix.sum_mul_antisymmetrize_eq_of_skew`: the pairing with a skew matrix depends only on the
+  skew part of the other matrix.
 * `Matrix.IsSymm.trace_transpose_mul_eq_zero`: symmetric and skew-symmetric matrices are
   orthogonal for the trace pairing.
 * `Matrix.trace_transpose_mul_self_nonneg`, `Matrix.trace_transpose_mul_self_eq_zero_iff`: over a
@@ -54,6 +57,27 @@ theorem trace_transpose_mul_eq_sum [AddCommMonoid R] [Mul R] (A B : Matrix m n R
 theorem trace_transpose_mul_comm [AddCommMonoid R] [CommMagma R] (A B : Matrix m n R) :
     (Aᵀ * B).trace = (Bᵀ * A).trace := by
   rw [← trace_transpose, transpose_mul, transpose_transpose]
+
+/-- Swapping the indices of the second array negates its contraction against a skew array. -/
+theorem sum_mul_transpose_eq_neg_of_skew [NonUnitalRing R]
+    (A U : n → n → R) (hA : ∀ i j, A i j = -A j i) :
+    (∑ i, ∑ j, A i j * U j i) = -(∑ i, ∑ j, A i j * U i j) := by
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+    rw [hA j i, neg_mul]
+
+/-- Contracting a skew array against a test array is unchanged by antisymmetrizing the test. -/
+theorem sum_mul_antisymmetrize_eq_of_skew [Field R] [NeZero (2 : R)]
+    (A U : n → n → R) (hA : ∀ i j, A i j = -A j i) :
+    (∑ i, ∑ j, A i j * ((U i j - U j i) / 2)) = ∑ i, ∑ j, A i j * U i j := by
+  calc
+    _ = (∑ i, ∑ j, (A i j * U i j - A i j * U j i)) * (2 : R)⁻¹ := by
+      simp only [div_eq_mul_inv, ← mul_assoc, mul_sub, Finset.sum_mul]
+    _ = _ := by
+      simp only [Finset.sum_sub_distrib, sum_mul_transpose_eq_neg_of_skew A U hA,
+        sub_neg_eq_add, ← two_mul]
+      rw [mul_comm (2 : R), mul_assoc, mul_inv_cancel₀ (NeZero.ne _), mul_one]
 
 /-- A symmetric and a skew-symmetric matrix are orthogonal for the trace pairing. -/
 theorem IsSymm.trace_transpose_mul_eq_zero [CommRing R] [NoZeroDivisors R] [CharZero R]

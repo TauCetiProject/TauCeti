@@ -161,14 +161,32 @@ section Reaction
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
+/-- The curvature reaction on an array of components in an orthonormal frame. -/
+def reactionComponentOfArray {ι : Type*} [Fintype ι] (R : ι → ι → ι → ι → ℝ)
+    (i j k l : ι) : ℝ :=
+  (∑ p, ∑ q, R i j p q * R k l p q) +
+    2 * (∑ p, ∑ q, R i p k q * R j p l q) -
+    2 * (∑ p, ∑ q, R i p l q * R j p k q)
+
+/-- The array reaction is the sum of the square and the two crossed contractions. -/
+theorem reactionComponentOfArray_def {ι : Type*} [Fintype ι] (R : ι → ι → ι → ι → ℝ)
+    (i j k l : ι) : reactionComponentOfArray R i j k l =
+      (∑ p, ∑ q, R i j p q * R k l p q) +
+        2 * (∑ p, ∑ q, R i p k q * R j p l q) -
+        2 * (∑ p, ∑ q, R i p l q * R j p k q) := (rfl)
+
 /-- The components of the reaction tensor `Q(r)` in an orthonormal basis `b`, with
 `r_ijpq = r(b i, b j, b p, b q)`:
 `Q(r)_ijkl = ∑_pq r_ijpq r_klpq + 2 ∑_pq r_ipkq r_jplq - 2 ∑_pq r_iplq r_jpkq`. -/
 def reactionComponent {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
     (r : FourTensor V) (i j k l : ι) : ℝ :=
-  (∑ p, ∑ q, r ![b i, b j, b p, b q] * r ![b k, b l, b p, b q]) +
-  2 * (∑ p, ∑ q, r ![b i, b p, b k, b q] * r ![b j, b p, b l, b q]) -
-  2 * (∑ p, ∑ q, r ![b i, b p, b l, b q] * r ![b j, b p, b k, b q])
+  reactionComponentOfArray (fun a b' c d ↦ r ![b a, b b', b c, b d]) i j k l
+
+/-- In an orthonormal frame the tensor reaction uses the array of curvature components. -/
+theorem reactionComponent_eq_reactionComponentOfArray {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ V) (r : FourTensor V) (i j k l : ι) :
+    reactionComponent b r i j k l =
+      reactionComponentOfArray (fun a b' c d ↦ r ![b a, b b', b c, b d]) i j k l := (rfl)
 
 /-- Explicit sum formula for `reactionComponent b r i j k l`. -/
 theorem reactionComponent_def {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
@@ -232,7 +250,7 @@ private theorem reactionTensor_eq_contraction (r : FourTensor V) :
     reactionTensor r = reactionBilinearContraction (stdOrthonormalBasis ℝ V) r r := by
   rw [← sum_coordFourTensor_eq (stdOrthonormalBasis ℝ V)
     (reactionBilinearContraction (stdOrthonormalBasis ℝ V) r r)]
-  simp only [reactionTensor, reactionBilinearContraction_apply, reactionComponent]
+  simp only [reactionTensor, reactionBilinearContraction_apply, reactionComponent_def]
 
 private theorem reactionBilinearContraction_apply_orthonormalBasis {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ V) (r s : FourTensor V) (u v z w : V) :
