@@ -8,43 +8,41 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.Normed.Group.Basic
+public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.RepresentationTheory.DiscreteSeries.CircleMean
 import TauCeti.MeasureTheory.Integral.Bochner.VanishingIntegral
 
 /-!
 # The isolation estimate
 
-Let `F : X → ℂ` be a bounded function on a space `X` on which a measure space `(G, μ)` acts on
-the right by `act`, and let `K₀` be a function on `G`. Suppose that at every peak `y` of `F`
-(`TauCeti.IsPeak`: `‖F y‖` exceeds half of `sup ‖F‖`) some kernel `K` of a class `P`, within
-`δ w` of `K₀`, is orthogonal to the translate of `F`: `∫ conj (F (y h)) K(h) m'(h) dh = 0`.
-If the weighted integral of `m'` is controlled by the squared norm of `m`,
-`∫ ‖m'‖ w ≤ B ∫ ‖m‖²`, and `w e = 1`, then `‖K₀ e‖ ≤ (4 B + 1) δ`.
+Let `G = U(ε)^Φ` be the real points of a product of unitary groups, with a left-invariant
+measure `μ`, and let `F` be a function on a monoid `X` (the adelic group, with an embedding
+`ι : G →* X`) such that `h ↦ F (y ι(h))` is holomorphic of weight `u`
+(`TauCeti.DiscreteSeries.IsHolOfWeight`) for every `y`, and `F` has a peak (`TauCeti.IsPeak`:
+`‖F y‖` exceeds half of `sup ‖F‖`). Let `K₀` be a bounded function on `G`. Suppose that at
+every peak `y` of `F` some `K`, holomorphic of weight `u - u'`, with `‖K - K₀‖ ≤ δ w`, satisfies
+`∫ conj (F (y ι(h))) K(h) m_{u'}(h) dh = 0`, where `m_u = TauCeti.DiscreteSeries.holMinorsPi ε u`
+is the basic holomorphic function. If `∫ ‖m_u‖² > 0`, `‖m_{u'}‖ w` is integrable with
+`∫ ‖m_{u'}‖ w ≤ B ∫ ‖m_u‖²`, `1 ≤ w` and `w 1 = 1`, then `‖K₀ 1‖ ≤ (4 B + 1) δ`.
 
-This abstracts the isolation estimate for theta kernels on the real points `G` of a unitary
-group: `F` is holomorphic of weight `u` in the archimedean variable, `e = 1`, `m = m_u` and
-`m' = m_{u'}` are the basic holomorphic functions, `P` is holomorphy of weight `u - u'`,
-`w h = ‖h‖ ^ (6 n_*)`, and `B = b ^ n_*` comes from the integral bound for `m_{u'}`. The input
-from holomorphy enters through three hypotheses:
+This is part (b) of the isolation estimate, with the conclusion of part (a) (the bound for
+`w h = ‖h‖ ^ (6 n_*)` and `B = b ^ n_*`) taken as the hypotheses on `w` and `B`.
 
-* the peak `z` has a family `x θ` of rotated points, with `‖F z‖ ≤ ‖F (x θ)‖` (so each is a
-  peak), phases `‖a θ‖ ≤ 1`, and mean `∫ conj (F (x θ h) a θ) dν(θ) = conj (m(h) F z)`
-  over a probability space `(Θ, ν)`;
-* the reproducing formula `∫ K m' conj m = (∫ ‖m‖²) K(e)` for kernels `K` of class `P`
-  (this includes the normalization `m'(e) = 1`);
-* the integrability of the integrands for the kernels of class `P` within `δ w` of `K₀`, jointly
-  in `(θ, h)` for the averaged one. When `F` and the kernels are continuous, `K₀` is bounded and
-  `1 ≤ w`, this follows from the integrability of `‖m'‖ w`.
-
-The proof averages the orthogonality relations over `θ`: replacing the kernel at `x θ` by the
-kernel at `z` costs at most `2 δ (2 ‖F z‖) B ∫ ‖m‖²`
-(`TauCeti.norm_integral_le_of_norm_sub_le_of_integral_eq_zero`), as `‖F‖ ≤ 2 ‖F z‖` at a peak;
-the mean over `θ` and the reproducing formula turn the averaged integral into
-`(∫ ‖m‖²) K(e) conj (F z)`, and `F z ≠ 0`.
+The proof averages the orthogonality relations over the rotated peaks `x θ = z ι(diag (θ ^ o))`,
+`θ` in the circle: replacing the kernel at `x θ` by the kernel at `z` costs at most
+`2 δ (2 ‖F z‖) B ∫ ‖m_u‖²` (`TauCeti.norm_integral_le_of_norm_sub_le_of_integral_eq_zero`), as
+`‖F‖ ≤ 2 ‖F z‖` at a peak. The circle mean
+(`TauCeti.DiscreteSeries.IsHolOfWeight.integral_haarAddCircle_eq_holMinorsPi_mul`) and the
+reproducing formula (`TauCeti.DiscreteSeries.IsHolOfWeight.integral_mul_conj_holMinorsPi`, applied
+to `K m_{u'}`, holomorphic of weight `u`) turn the averaged integral into
+`(∫ ‖m_u‖²) K(1) conj (F z)`, and `F z ≠ 0`. The averaging step is a private lemma for an
+abstract family of rotated points and phases.
 
 ## Main results
 
-* `TauCeti.ThetaLift.norm_apply_le_of_forall_isPeak`: the isolation estimate
-  `‖K₀ e‖ ≤ (4 B + 1) δ`.
+* `TauCeti.ThetaLift.norm_apply_one_le_of_forall_isPeak`: the isolation estimate
+  `‖K₀ 1‖ ≤ (4 B + 1) δ`.
 
 ## References
 
@@ -52,7 +50,7 @@ the mean over `θ` and the reproducing formula turn the averaged integral into
   Copyright 2026 Anthropic, PBC),
   `grh/src/New/OneLift/ComparisonOperator/ThetaKernelEstimates.lean`:
   `New.Data.norm_apply_one_le_of_forall_isPeak` and
-  `New.Data.integral_mul_norm_apply_one_mul_le`, with the holomorphic input made explicit.
+  `New.Data.integral_mul_norm_apply_one_mul_le`, with the averaging step made abstract.
 
 Adapted from Tau Ceti PR #48150 by suii00.
 -/
@@ -64,13 +62,14 @@ open scoped ComplexConjugate
 
 namespace TauCeti.ThetaLift
 
-/-- **The isolation estimate.** Suppose that at every peak `y` of `F` some kernel `K` of class
-`P` with `‖K - K₀‖ ≤ δ w` satisfies `∫ conj (F (act y h)) K(h) m'(h) dh = 0`. If the peak `z`
-has rotated points `x θ` whose phase-corrected translates average to `conj (m(h) F z)`, the
-kernels of class `P` satisfy the reproducing formula `∫ K m' conj m = (∫ ‖m‖²) K(e)`, the
-integrands are integrable for the kernels of class `P` within `δ w` of `K₀`,
-`∫ ‖m'‖ w ≤ B ∫ ‖m‖²` and `w e = 1`, then `‖K₀ e‖ ≤ (4 B + 1) δ`. -/
-theorem norm_apply_le_of_forall_isPeak {X G Θ : Type*} [MeasurableSpace G] [MeasurableSpace Θ]
+/-- The isolation estimate for an abstract averaging family. Suppose that at every peak `y` of
+`F` some kernel `K` of class `P` with `‖K - K₀‖ ≤ δ w` satisfies
+`∫ conj (F (act y h)) K(h) m'(h) dh = 0`. If the peak `z` has rotated points `x θ` whose
+phase-corrected translates average to `conj (m(h) F z)`, the kernels of class `P` satisfy the
+reproducing formula `∫ K m' conj m = (∫ ‖m‖²) K(e)`, the integrands are integrable for the
+kernels of class `P` within `δ w` of `K₀`, `∫ ‖m'‖ w ≤ B ∫ ‖m‖²` and `w e = 1`, then
+`‖K₀ e‖ ≤ (4 B + 1) δ`. -/
+private theorem norm_apply_le_of_mean {X G Θ : Type*} [MeasurableSpace G] [MeasurableSpace Θ]
     {μ : Measure G} {ν : Measure Θ} [SFinite μ] [IsProbabilityMeasure ν]
     {act : X → G → X} {F : X → ℂ} {z : X} {x : Θ → X} {a : Θ → ℂ} {P : (G → ℂ) → Prop}
     {K₀ m m' : G → ℂ} {w : G → ℝ} {e : G} {B δ : ℝ}
@@ -136,5 +135,81 @@ theorem norm_apply_le_of_forall_isPeak {X G Θ : Type*} [MeasurableSpace G] [Mea
     refine le_of_mul_le_mul_right ?_ (mul_pos hm (norm_pos_iff.2 hz.ne_zero))
     linarith
   linarith [norm_le_insert (K e) (K₀ e)]
+
+open DiscreteSeries in
+/-- **The isolation estimate.** Let `F` be a function on a monoid `X` (the adelic group, with
+`ι` the embedding of the real group `G = U(ε)^Φ`) that is holomorphic of weight `u` in the
+archimedean variable and has a peak, let `K₀` be bounded, and let `μ` be a left-invariant
+measure on `G`. Suppose that at every peak `y` of `F` some `K`, holomorphic of weight `u - u'`
+with `‖K - K₀‖ ≤ δ w`, satisfies `∫ conj (F (y ι(h))) K(h) m_{u'}(h) dh = 0`. If
+`∫ ‖m_{u'}‖ w ≤ B ∫ ‖m_u‖²` with `∫ ‖m_u‖² > 0`, `1 ≤ w` and `w 1 = 1`, then
+`‖K₀ 1‖ ≤ (4 B + 1) δ`. Here `m_u = holMinorsPi ε u`. -/
+theorem norm_apply_one_le_of_forall_isPeak {n Φ X : Type*} [Fintype n] [DecidableEq n]
+    [Fintype Φ] [Monoid X] {ε : n → ℤˣ} {o : n → ℤ} {u u' : Φ → n → ℤ}
+    [MeasurableSpace (Φ → Fock.unitaryGroup ε)] [BorelSpace (Φ → Fock.unitaryGroup ε)]
+    {μ : Measure (Φ → Fock.unitaryGroup ε)} [SFinite μ] [μ.IsMulLeftInvariant]
+    {ι : (Φ → Fock.unitaryGroup ε) →* X} {F : X → ℂ} {K₀ : (Φ → Fock.unitaryGroup ε) → ℂ}
+    {w : (Φ → Fock.unitaryGroup ε) → ℝ} {B C δ : ℝ}
+    (ho : IsPosFirstOrder ε o) (hu : ∀ τ, IsKDominant ε o (u τ))
+    (hu' : ∀ τ, IsKDominant ε o (u' τ)) (hF : ∀ y, IsHolOfWeight ε o u fun h ↦ F (y * ι h))
+    (hpeak : ∃ z, IsPeak F z) (hK₀ : ∀ h, ‖K₀ h‖ ≤ C)
+    (hm : 0 < ∫ h, ‖holMinorsPi ε u h‖ ^ 2 ∂μ)
+    (hmw : Integrable (fun h ↦ ‖holMinorsPi ε u' h‖ * w h) μ)
+    (hB : ∫ h, ‖holMinorsPi ε u' h‖ * w h ∂μ ≤ B * ∫ h, ‖holMinorsPi ε u h‖ ^ 2 ∂μ)
+    (hw : ∀ h, 1 ≤ w h) (hw1 : w 1 = 1)
+    (horth : ∀ y, IsPeak F y → ∃ K, IsHolOfWeight ε o (u - u') K ∧
+      (∀ h, ‖K h - K₀ h‖ ≤ δ * w h) ∧
+      ∫ h, conj (F (y * ι h)) * K h * holMinorsPi ε u' h ∂μ = 0) :
+    ‖K₀ 1‖ ≤ (4 * B + 1) * δ := by
+  obtain ⟨z, hz⟩ := hpeak
+  have hm' : IsHolOfWeight ε o u' (holMinorsPi ε u') := isHolOfWeight_holMinorsPi ho hu'
+  -- The rotations `r θ = diag (θ ^ o)` and the phases `a θ = χ_u(θ)⁻¹`, of modulus one.
+  let r (θ : UnitAddCircle) : Φ → Fock.unitaryGroup ε :=
+    fun _ ↦ Fock.diagTorus ε fun i ↦ θ.toCircle ^ o i
+  let a (θ : UnitAddCircle) : Circle := (∏ τ, ∏ i, (θ.toCircle ^ o i) ^ u τ i)⁻¹
+  have hr : Continuous r := continuous_pi fun _ ↦ by fun_prop
+  have ha : Continuous fun θ ↦ (a θ : ℂ) := by fun_prop
+  have hFr (θ : UnitAddCircle) (h) : F (z * ι (r θ) * ι h) = F (z * ι (r θ * h)) := by
+    rw [mul_assoc, map_mul]
+  obtain ⟨K₁, -, hK₁, -⟩ := horth z hz
+  have hδ : 0 ≤ δ := by simpa [hw1] using (norm_nonneg _).trans (hK₁ 1)
+  -- The integrands are bounded by `2 ‖F z‖ (C + δ) ‖m_{u'}‖ w`.
+  have hbd {K : (Φ → Fock.unitaryGroup ε) → ℂ} (hK : ∀ h, ‖K h - K₀ h‖ ≤ δ * w h) (y : X) (h) :
+      ‖conj (F y) * K h * holMinorsPi ε u' h‖ ≤
+        2 * ‖F z‖ * (C + δ) * (‖holMinorsPi ε u' h‖ * w h) := by
+    have hKh : ‖K h‖ ≤ (C + δ) * w h := by
+      nlinarith [norm_le_insert' (K h) (K₀ h), hK h, hK₀ h, hw h, norm_nonneg (K₀ h), hδ]
+    rw [norm_mul, norm_mul, Complex.norm_conj]
+    have := hz.norm_le y
+    have := norm_nonneg (holMinorsPi ε u' h)
+    calc _ ≤ 2 * ‖F z‖ * ((C + δ) * w h) * ‖holMinorsPi ε u' h‖ := by gcongr
+      _ = _ := by ring
+  refine norm_apply_le_of_mean (ν := AddCircle.haarAddCircle) (act := fun y h ↦ y * ι h)
+    (x := fun θ ↦ z * ι (r θ)) (a := fun θ ↦ a θ) (P := IsHolOfWeight ε o (u - u')) (e := 1)
+    (m := holMinorsPi ε u) hz (fun θ ↦ ?_) (fun θ ↦ by simp) (fun h ↦ ?_) hm
+    (fun K hK hint ↦ ?_) (fun K hK hKδ ↦ ?_) (fun K hK hKδ θ ↦ ?_) hmw hB hw1 horth
+  · have := (hF z).apply_mul_diagTorus (h := 1) (by simp) fun _ i ↦ θ.toCircle ^ o i
+    simp only [one_mul, map_one, mul_one] at this
+    rw [this, norm_mul]
+    simp
+  · rw [integral_conj]
+    congr 1
+    simpa [a, r, mul_assoc, Circle.coe_prod, Circle.coe_zpow, Circle.coe_inv] using
+      (hF z).integral_haarAddCircle_eq_holMinorsPi_mul ho hu h
+  · have hKm := hK.mul (isPosFirstOrder_iff.1 ho).1 hm'
+    rw [sub_add_cancel] at hKm
+    simpa using hKm.integral_mul_conj_holMinorsPi ho hu hint
+  · refine ((integrable_const (1 : ℝ)).mul_prod (hmw.const_mul (2 * ‖F z‖ * (C + δ)))).mono'
+      (Continuous.aestronglyMeasurable ?_) (.of_forall fun p ↦ ?_)
+    · have hFc : Continuous fun p : UnitAddCircle × _ ↦ F (z * ι (r p.1) * ι p.2) :=
+        ((hF z).continuous.comp ((hr.comp continuous_fst).mul continuous_snd)).congr
+          fun p ↦ (hFr p.1 p.2).symm
+      exact ((Complex.continuous_conj.comp (hFc.mul (ha.comp continuous_fst))).mul
+        (hK.continuous.comp continuous_snd)).mul (hm'.continuous.comp continuous_snd)
+    · simpa [Function.uncurry, map_mul, mul_assoc] using hbd hKδ _ p.2
+  · refine (hmw.const_mul (2 * ‖F z‖ * (C + δ))).mono' (Continuous.aestronglyMeasurable ?_)
+      (.of_forall fun h ↦ hbd hKδ _ h)
+    exact ((Complex.continuous_conj.comp (hF _).continuous).mul hK.continuous).mul
+      hm'.continuous
 
 end TauCeti.ThetaLift
