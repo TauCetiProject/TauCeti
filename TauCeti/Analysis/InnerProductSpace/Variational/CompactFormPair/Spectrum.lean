@@ -54,9 +54,11 @@ sine coefficients by multiplication by `(k+1)²`, that its domain consists of th
 has a weak solution `u ∈ H¹₀` exactly when `g` is orthogonal to `sin ((k+1) x)`.
 
 No divergence hypothesis `λ k → ∞` is needed: it follows from the compactness of `j`. The
-coordinate formulas `⟪b k, f⟫ = λ k ⟪b k, j w⟫` and `⟪b k, A x⟫ = λ k ⟪b k, x⟫`
-(`TauCeti.CompactFormPair.inner_closedFormOperator_apply`) hold without completeness of `V`; the
-results that describe the whole domain or the spectrum of `A` assume `V` complete.
+coordinate formulas hold without completeness of `V`, and against any single variational
+eigenvector `u` of eigenvalue `λ`: `⟪j u, f⟫ = λ ⟪j u, j w⟫`
+(`TauCeti.CompactFormPair.inner_inclusion_eq_mul_inner_of_forall_form_apply_eq`) and
+`⟪j u, A x⟫ = λ ⟪j u, x⟫` (`TauCeti.CompactFormPair.inner_closedFormOperator_apply`). The results
+that describe the whole domain or the spectrum of `A` assume `V` complete.
 
 ## References
 
@@ -77,7 +79,32 @@ namespace CompactFormPair
 
 variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {P : CompactFormPair 𝕜 V H}
-  {ι : Type*} {b : HilbertBasis ι 𝕜 H} {u : ι → V} {lam : ι → ℝ}
+
+/-! ### Testing against a single eigenvector -/
+
+/-- **The representative against an eigenvector.** If `u` is a variational eigenvector with
+eigenvalue `λ` and `a(w, v) = ⟪f, j v⟫` for every `v`, then `⟪j u, f⟫ = λ ⟪j u, j w⟫`. -/
+theorem inner_inclusion_eq_mul_inner_of_forall_form_apply_eq {u w : V} {lam : ℝ} {f : H}
+    (hu : u ∈ P.formEigenspace lam) (hf : ∀ v, P.form w v = ⟪f, P.inclusion v⟫_𝕜) :
+    ⟪P.inclusion u, f⟫_𝕜 = (lam : 𝕜) * ⟪P.inclusion u, P.inclusion w⟫_𝕜 := by
+  rw [← inner_conj_symm, ← hf, P.hermitian, mem_formEigenspace.1 hu, star_def, RCLike.conj_conj]
+
+/-- **The represented operator against an eigenvector.** If `u` is a variational eigenvector with
+eigenvalue `λ`, then the operator `A` represented by the pair satisfies
+`⟪j u, A x⟫ = λ ⟪j u, x⟫` for every `x` in its domain. -/
+theorem inner_closedFormOperator_apply {u : V} {lam : ℝ} (hu : u ∈ P.formEigenspace lam)
+    (x : (ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
+      P.form).domain) :
+    ⟪P.inclusion u,
+        ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange P.form x⟫_𝕜 =
+      (lam : 𝕜) * ⟪P.inclusion u, (x : H)⟫_𝕜 :=
+  (ContinuousLinearMap.isFormalAdjoint_closedFormOperator _ _ _ _
+    P.hermitian).inner_apply_eq_mul_inner
+    (v := ⟨_, inclusion_mem_domain_closedFormOperator_iff.2
+      (formEigenspace_le_operatorDomainV _ hu)⟩)
+    ((closedFormOperator_apply_eq_smul_iff _).2 ⟨u, hu, rfl⟩) x
+
+variable {ι : Type*} {b : HilbertBasis ι 𝕜 H} {u : ι → V} {lam : ι → ℝ}
   (hb : ∀ k, P.inclusion (u k) = b k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
 include hb heq
 
@@ -89,8 +116,8 @@ then `⟪b k, f⟫ = λ k ⟪b k, j w⟫`. -/
 theorem inner_eq_mul_inner_of_forall_form_apply_eq {w : V} {f : H}
     (hf : ∀ v, P.form w v = ⟪f, P.inclusion v⟫_𝕜) (k : ι) :
     ⟪b k, f⟫_𝕜 = (lam k : 𝕜) * ⟪b k, P.inclusion w⟫_𝕜 := by
-  rw [← inner_conj_symm, ← hb, ← hf, P.hermitian, mem_formEigenspace.1 (heq k), star_def,
-    RCLike.conj_conj]
+  rw [← hb]
+  exact inner_inclusion_eq_mul_inner_of_forall_form_apply_eq (heq k) hf
 
 /-- **Expansion of the representative.** If the images `j (u k)` of variational eigenvectors form
 a Hilbert basis `b` of `H`, with eigenvalues `λ k`, and `a(w, v) = ⟪f, j v⟫` for every `v`, then
@@ -111,19 +138,6 @@ theorem hasSum_norm_sq_of_forall_form_apply_eq {w : V} {f : H}
     mul_pow, sq_abs] using b.hasSum_norm_inner_sq f
 
 /-! ### The represented operator is diagonal -/
-
-/-- **The represented operator in coordinates.** If the images `j (u k)` of variational
-eigenvectors form a Hilbert basis `b` of `H`, with eigenvalues `λ k`, then the operator `A`
-represented by the pair multiplies the `k`-th coordinate by `λ k`: `⟪b k, A x⟫ = λ k ⟪b k, x⟫`. -/
-theorem inner_closedFormOperator_apply
-    (x : (ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange
-      P.form).domain) (k : ι) :
-    ⟪b k, ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange P.form x⟫_𝕜 =
-      (lam k : 𝕜) * ⟪b k, (x : H)⟫_𝕜 := by
-  obtain ⟨w, hw, -⟩ := (ContinuousLinearMap.mem_domain_closedFormOperator_iff _ _ _ _).1 x.property
-  rw [← hw]
-  exact inner_eq_mul_inner_of_forall_form_apply_eq hb heq
-    (fun v ↦ (ContinuousLinearMap.inner_closedFormOperator _ _ _ _ hw v).symm) k
 
 /-- The basis vector `b k = j (u k)` lies in the domain of the represented operator, which sends it
 to `λ k • b k`. -/
@@ -162,9 +176,9 @@ theorem closedFormOperator_eq_diagonalPMap :
     ContinuousLinearMap.closedFormOperator P.inclusion P.injective P.denseRange P.form =
       b.diagonalPMap fun k ↦ (lam k : 𝕜) := by
   obtain ⟨α, hunit⟩ := P.exists_isUnit_continuousLinearMapOfBilin_shiftedForm
-  exact le_antisymm ((b.le_diagonalPMap_iff _).2 (inner_closedFormOperator_apply hb heq))
-    ((ContinuousLinearMap.isClosed_closedFormOperator _ _ _ _ hunit).diagonalPMap_le
-      (exists_closedFormOperator_apply_eq_smul hb heq))
+  exact (ContinuousLinearMap.isFormalAdjoint_closedFormOperator _ _ _ _ P.hermitian).eq_diagonalPMap
+    (ContinuousLinearMap.isClosed_closedFormOperator _ _ _ _ hunit)
+    (exists_closedFormOperator_apply_eq_smul hb heq)
 
 /-- **The operator domain in coordinates.** If `V` is complete and the images `j (u k)` of
 variational eigenvectors form a Hilbert basis `b` of `H`, with eigenvalues `λ k`, then `x : H` lies
@@ -232,10 +246,11 @@ theorem exists_forall_form_apply_sub_eq_iff (μ : ℝ) (g : H) :
   constructor
   · -- Testing the equation against an eigenvector `u k` with `λ k = μ` gives `⟪g, b k⟫ = 0`.
     rintro ⟨w, hw⟩ k hk
-    have h := hw (u k)
-    rw [P.hermitian, mem_formEigenspace.1 (heq k), hb, hk, star_def, map_mul, conj_ofReal,
-      inner_conj_symm, sub_self] at h
-    rw [← inner_conj_symm, ← h, map_zero]
+    have h := inner_eq_mul_inner_of_forall_form_apply_eq hb heq (w := w)
+      (f := g + (μ : 𝕜) • P.inclusion w) (fun v ↦ by
+        rw [inner_add_left, inner_smul_left, conj_ofReal, ← hw, sub_add_cancel]) k
+    rw [inner_add_right, inner_smul_right, hk] at h
+    exact add_eq_right.1 h
   · -- Divide the coordinates of `g` by `λ k - μ` off the eigenvalue `μ`: this gives `x` with
     -- `(x, g + μ x)` on the graph of the represented operator.
     intro hg
