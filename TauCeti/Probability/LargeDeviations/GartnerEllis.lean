@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 public import TauCeti.Probability.LargeDeviations.Weak
+import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.Data.EReal.Operations
@@ -24,18 +26,17 @@ Let `μₙ` be probability measures on a finite-dimensional real inner product s
 upper bound `limsup (a n)⁻¹ log μₙ(F) ≤ -inf_F legendreRate Λ`.
 
 The proof follows Dembo–Zeitouni. Convexity of each `Λₙ` (Hölder's inequality, in the form of
-`MeasureTheory.Measure.convex_epigraph_logMGF`) passes to the pointwise limit; `Λ 0 = 0` and
-convexity with `0` interior give `Λ > ⊥`. The upper bound on compact sets is the exponential
+`MeasureTheory.Measure.convex_epigraph_logMGF`) passes to the pointwise limit
+(`TauCeti.convex_epigraph_of_tendsto`); `Λ 0 = 0` and convexity with `0` interior give `Λ > ⊥`
+(`TauCeti.bot_lt_of_convex_epigraph`). The upper bound on compact sets is the exponential
 Chebyshev bound with the linear test functions `⟪t, ·⟫`. Exponential tightness follows from the
 one-set Chebyshev bound along the `2 d` vectors `± δ bᵢ` of an orthonormal basis scaled into the
 interior of the domain of `Λ`, and it extends the bound from compact to closed sets.
 
 ## Main results
 
-* `TauCeti.Probability.convex_epigraph_of_tendsto`: a pointwise limit of functions with convex
-  real epigraphs has a convex real epigraph.
-* `TauCeti.Probability.bot_lt_of_convex_epigraph`: a function with a convex real epigraph which
-  is finite in a neighbourhood of `0` and not `⊥` at `0` is nowhere `⊥`.
+* `TauCeti.Probability.convex_epigraph_inv_mul_log_lintegral_exp`: each normalized logarithmic
+  moment generating function has a convex real epigraph.
 * `TauCeti.Probability.isExponentiallyTight_of_limsup_lintegral_exp_inner_le`: exponential
   moments of finite rate near `0` give exponential tightness in finite dimension.
 * `TauCeti.Probability.limsup_coe_mul_log_measure_le_legendreRate_of_isClosed`: the closed-set
@@ -59,92 +60,17 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti.Probability
 
-/-! ### Convexity of the limit -/
-
-section Convex
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E]
-
-/-- A pointwise limit of functions `E → EReal` with convex real epigraphs has a convex real
-epigraph: if eventually along a nontrivial filter `f i` has a convex real epigraph and
-`f i t → g t` for every `t`, then `g` has a convex real epigraph. -/
-theorem convex_epigraph_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {f : ι → E → EReal}
-    {g : E → EReal} (hf : ∀ᶠ i in l, Convex ℝ {p : E × ℝ | f i p.1 ≤ p.2})
-    (hg : ∀ t, Tendsto (fun i ↦ f i t) l (𝓝 (g t))) :
-    Convex ℝ {p : E × ℝ | g p.1 ≤ p.2} := by
-  rintro ⟨t, r⟩ ht ⟨s, u⟩ hs α β hα hβ hab
-  simp only [mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul] at ht hs ⊢
-  -- It suffices to bound `g (α t + β s)` by every real `c > α r + β u`.
-  refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
-  rw [EReal.coe_lt_coe_iff] at hc
-  set δ := c - (α * r + β * u)
-  have hlt (v : E) (w : ℝ) (hv : g v ≤ w) : ∀ᶠ i in l, f i v ≤ ((w + δ : ℝ) : EReal) :=
-    ((hg v).eventually (gt_mem_nhds (hv.trans_lt (EReal.coe_lt_coe_iff.2 (by linarith))))).mono
-      fun _ h ↦ h.le
-  refine le_of_tendsto (hg _) ?_
-  filter_upwards [hf, hlt t r ht, hlt s u hs] with i hi hit his
-  have := hi (x := (t, r + δ)) hit (y := (s, u + δ)) his hα hβ hab
-  simp only [mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul] at this
-  refine this.trans_eq (congrArg _ ?_)
-  linear_combination δ * hab
-
-end Convex
-
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- A function `Λ : E → EReal` with a convex real epigraph which is finite on a neighbourhood
-of `0` and not `⊥` at `0` is nowhere `⊥`: a value `⊥` at `t` would force the value `⊥` at `0`,
-which is a convex combination of `t` and a point `-(c • t)` of the domain. -/
-theorem bot_lt_of_convex_epigraph {Λ : E → EReal} (hΛ : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2})
-    (h0 : (0 : E) ∈ interior {t | Λ t < ⊤}) (hΛ0 : Λ 0 ≠ ⊥) (t : E) : ⊥ < Λ t := by
-  rw [bot_lt_iff_ne_bot]
-  intro ht
-  rcases eq_or_ne t 0 with rfl | ht0
-  · exact hΛ0 ht
-  obtain ⟨ρ, hρ, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 h0)
-  have htn : 0 < ‖t‖ := norm_pos_iff.2 ht0
-  set c := ρ / (2 * ‖t‖)
-  have hc : 0 < c := by positivity
-  -- The point `-(c • t)` lies in the ball, so `Λ` is bounded there by a real `u`.
-  have hs : Λ (-(c • t)) ≠ ⊤ := by
-    refine (hball (mem_ball_zero_iff.2 ?_)).ne
-    rw [norm_neg, norm_smul, Real.norm_of_nonneg hc.le, div_mul_eq_mul_div,
-      mul_div_mul_right _ _ htn.ne', div_lt_iff₀ two_pos]
-    linarith
-  set u := (Λ (-(c • t))).toReal
-  -- `0 = α t + β (-(c • t))` with `α = c / (1 + c)` and `β = 1 / (1 + c)`.
-  set α := c / (1 + c)
-  set β := 1 / (1 + c)
-  have hα : 0 ≤ α := by positivity
-  have hβ : 0 ≤ β := by positivity
-  have hab : α + β = 1 := by
-    rw [← add_div, add_comm, div_self (by positivity)]
-  have hzero : α • t + β • -(c • t) = 0 := by
-    rw [smul_neg, smul_smul, ← sub_eq_add_neg, ← sub_smul]
-    simp only [α, β]
-    field_simp
-    simp
-  -- For every real `y`, the combination with `r = (y - 1 - β u) / α` gives `Λ 0 ≤ y - 1`.
-  refine hΛ0 ((EReal.eq_bot_iff_forall_lt _).2 fun y ↦ ?_)
-  have hmem := hΛ (x := (t, (y - 1 - β * u) / α)) (by simp [ht]) (y := (-(c • t), u))
-    (by simpa using EReal.le_coe_toReal hs) hα hβ hab
-  simp only [mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul, hzero] at hmem
-  refine hmem.trans_lt (EReal.coe_lt_coe_iff.2 ?_)
-  rw [mul_div_cancel₀ _ (by positivity)]
-  linarith
-
 /-- For `c > 0`, the normalized logarithmic moment generating function
-`t ↦ c⁻¹ log ∫ exp (c ⟪t, x⟫) dν(x)` of any measure `ν` has a convex real epigraph: it is the
-preimage of the epigraph of `ν.logMGF` under the scaling by `c`. -/
+`t ↦ c⁻¹ log ∫ exp (c ⟪t, x⟫) dν(x)` of any measure `ν` has a convex real epigraph. -/
 theorem convex_epigraph_inv_mul_log_lintegral_exp [MeasurableSpace E] [OpensMeasurableSpace E]
     {c : ℝ} (hc : 0 < c) (ν : Measure E) :
     Convex ℝ {p : E × ℝ | ((c⁻¹ : ℝ) : EReal) *
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (c * ⟪p.1, x⟫)) ∂ν) ≤ p.2} := by
+  -- The epigraph is the preimage of the epigraph of `ν.logMGF` under the scaling by `c`.
   convert (ν.convex_epigraph_logMGF).linear_preimage (c • LinearMap.id : E × ℝ →ₗ[ℝ] E × ℝ)
     using 1
   ext ⟨t, r⟩
@@ -163,15 +89,15 @@ private theorem compl_closedBall_subset_iUnion {κ : Type*} [Fintype κ]
   by_contra hnot
   simp only [mem_iUnion, mem_ofPred_eq, not_exists, not_le] at hnot
   apply hx
-  rw [mem_closedBall_zero_iff, ← b.sum_repr' x]
-  have hi (i) : ‖⟪b i, x⟫ • b i‖ ≤ R := by
+  rw [mem_closedBall_zero_iff]
+  have hi (i) : ‖⟪b i, x⟫‖ ≤ R := by
     have h1 := hnot (i, true)
     have h2 := hnot (i, false)
     simp only [ite_true, Bool.false_eq_true, ite_false, real_inner_smul_left,
       inner_neg_left] at h1 h2
-    rw [norm_smul, b.orthonormal.1 i, mul_one, Real.norm_eq_abs, abs_le]
+    rw [Real.norm_eq_abs, abs_le]
     constructor <;> nlinarith
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hi i).trans_eq ?_)
+  refine (b.norm_le_sum_norm_inner x).trans ((Finset.sum_le_sum fun i _ ↦ hi i).trans_eq ?_)
   simp
 
 /-! ### Exponential tightness and the closed-set upper bound -/
@@ -182,8 +108,7 @@ variable [MeasurableSpace E] [OpensMeasurableSpace E] [FiniteDimensional ℝ E]
 /-- **Exponential tightness from exponential moments.** In finite dimension, at an eventually
 positive inverse speed `ε → 0`, if the exponential moments of `⟪t, ·⟫` have rates
 `limsup ε log ∫ exp (⟪t, x⟫ / ε) dμ ≤ Λ t`, where `Λ` is finite on a neighbourhood of `0`, then the
-family is exponentially tight: outside a large ball, some coordinate `± ⟪bᵢ, x⟫` of an orthonormal
-basis is large, and the one-set exponential Chebyshev bound applies along `± δ bᵢ`. -/
+family is exponentially tight. -/
 theorem isExponentiallyTight_of_limsup_lintegral_exp_inner_le (hε : Tendsto ε l (𝓝 0))
     (hpos : ∀ᶠ i in l, 0 < ε i)
     (hΛ : ∀ t, limsup (fun i ↦ ((ε i : ℝ) : EReal) *
@@ -276,7 +201,6 @@ theorem gartnerEllis_upperBound {μ : ℕ → Measure E}
       ∀ F : Set E, IsClosed F →
         limsup (fun n ↦ ((a n)⁻¹ : ℝ) * ENNReal.log (μ n F)) atTop ≤
           -(⨅ x ∈ F, (legendreRate Λ x : EReal)) := by
-  have hapos : ∀ᶠ n in atTop, 0 < a n := ha.eventually_gt_atTop 0
   -- `Λ 0 = 0`, since every normalized log-moment vanishes at `0`.
   have hΛ0 : Λ 0 = 0 := by
     have h := hΛ 0
@@ -285,18 +209,12 @@ theorem gartnerEllis_upperBound {μ : ℕ → Measure E}
     exact tendsto_nhds_unique h tendsto_const_nhds
   have hconv : Convex ℝ {p : E × ℝ | Λ p.1 ≤ p.2} :=
     convex_epigraph_of_tendsto
-      (hapos.mono fun n hn ↦ convex_epigraph_inv_mul_log_lintegral_exp hn (μ n)) hΛ
+      ((ha.eventually_gt_atTop 0).mono fun n hn ↦
+        convex_epigraph_inv_mul_log_lintegral_exp hn (μ n)) hΛ
   refine ⟨hconv, bot_lt_of_convex_epigraph hconv h0 (by simp [hΛ0]),
     isGoodRateFunction_legendreRate h0, fun F hF ↦ ?_⟩
-  -- Pass to the inverse speed `ε n = (a n)⁻¹`, which agrees with it once `a n > 0`.
-  set ε : ℕ → ℝ≥0 := fun n ↦ ((a n)⁻¹).toNNReal
-  have hεa : ∀ᶠ n in atTop, ((ε n : ℝ)) = (a n)⁻¹ :=
-    hapos.mono fun n hn ↦ Real.coe_toNNReal _ (inv_nonneg.2 hn.le)
-  have hε : Tendsto ε atTop (𝓝 0) := by
-    have h := (continuous_real_toNNReal.tendsto 0).comp (tendsto_inv_atTop_zero.comp ha)
-    rwa [Real.toNNReal_zero] at h
-  have hpos : ∀ᶠ n in atTop, 0 < ε n :=
-    hapos.mono fun n hn ↦ Real.toNNReal_pos.2 (inv_pos.2 hn)
+  -- Pass to an inverse speed `ε n`, which agrees with `(a n)⁻¹` eventually.
+  obtain ⟨ε, hε, hpos, hεa⟩ := exists_inverseSpeed_of_tendsto_atTop ha
   have hΛε (t : E) : limsup (fun n ↦ ((ε n : ℝ) : EReal) *
       ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (⟪t, x⟫ / ε n)) ∂μ n)) atTop ≤ Λ t := by
     refine (le_of_eq (limsup_congr ?_)).trans (hΛ t).limsup_eq.le

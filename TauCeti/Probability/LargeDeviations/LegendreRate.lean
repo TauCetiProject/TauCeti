@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Convex.Conjugate
 public import TauCeti.Probability.LargeDeviations.Basic
+import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -203,10 +205,9 @@ theorem isGoodRateFunction_legendreRate {E : Type*} [NormedAddCommGroup E]
       nlinarith [le_abs_self (r i), le_abs_self (r' i), abs_nonneg (r i), abs_nonneg (r' i)]
   refine (isCompact_closedBall 0 (∑ i, (|r i| + |r' i| + α.toReal) / δ)).of_isClosed_subset
     ((lowerSemicontinuous_legendreRate Λ).isClosed_preimage α) fun x hx ↦ ?_
-  rw [mem_closedBall_zero_iff, ← b.sum_repr' x]
-  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [norm_smul, b.orthonormal.1 i, mul_one, Real.norm_eq_abs]
-  exact hcoord x hx i
+  rw [mem_closedBall_zero_iff]
+  exact (b.norm_le_sum_norm_inner x).trans
+    (Finset.sum_le_sum fun i _ ↦ (Real.norm_eq_abs _).trans_le (hcoord x hx i))
 
 end TauCeti.Probability
 
@@ -300,11 +301,8 @@ variable (ν) in
 `{p : E × ℝ | ν.logMGF p.1 ≤ p.2}` for any measure `ν`. -/
 theorem convex_epigraph_logMGF :
     Convex ℝ {p : E × ℝ | ν.logMGF p.1 ≤ p.2} := by
-  rintro ⟨t, r⟩ ht ⟨s, u⟩ hs a b ha hb hab
-  simp only [mem_ofPred_eq, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd,
-    smul_eq_mul, EReal.coe_add, EReal.coe_mul] at ht hs ⊢
-  rw [logMGF_le_coe_iff] at ht hs
-  rw [← EReal.coe_mul, ← EReal.coe_mul, ← EReal.coe_add, logMGF_le_coe_iff]
+  refine TauCeti.convex_epigraph_iff.2 fun t s r u ht hs a b ha hb hab ↦ ?_
+  rw [logMGF_le_coe_iff] at ht hs ⊢
   have hpow (c : ℝ) {a : ℝ} (ha : 0 ≤ a) :
       ENNReal.ofReal (Real.exp c) ^ a = ENNReal.ofReal (Real.exp (a * c)) := by
     rw [ENNReal.ofReal_rpow_of_nonneg (Real.exp_pos c).le ha, ← Real.exp_mul, mul_comm]
