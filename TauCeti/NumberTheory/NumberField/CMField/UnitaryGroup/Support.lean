@@ -62,6 +62,8 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
   `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
+* `TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq`: a function on `G(s)` right invariant under
+  the finite points supported on `S` is left invariant under them, since `G(s)` normalizes them.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -129,6 +131,12 @@ leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from grh-lean), which keeps the components on `S ∪ conj S`; here it is the composite of
 `finitePart`, the cut of `G_f` and `ofFinite`, for `S` stable under conjugation.
+
+`TauCeti.adelicUnitaryGroup.apply_ofFinite_mul_eq` is adapted from the step `h_agree` of
+`New.Exchange.IsAutFunction.apply_eq_apply_one` in
+`src/Lib/SiegelWeil/Formula/StrongApproximation.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -638,5 +646,18 @@ theorem finitePart_cut (s : ι → ℤˣ) {S : Set (HeightOneSpectrum (𝓞 E))}
     finitePart E s (cut E s S hS g) =
       finiteAdelicUnitaryGroup.cut E ι S hS (finitePart E s g) := by
   rw [cut_apply, finitePart_ofFinite]
+
+/-- **Right invariance under `G_f^S` gives left invariance.** If right translation by the finite
+points supported on `S` fixes a function `f` on `G(s)`, so does left translation by them. -/
+theorem apply_ofFinite_mul_eq {s : ι → ℤˣ} {S : Set (HeightOneSpectrum (𝓞 E))} {X : Type*}
+    {f : adelicUnitaryGroup E s → X}
+    (hf : ∀ h ∈ finiteAdelicUnitaryGroup.supportedOn E ι S, ∀ g, f (g * ofFinite E s h) = f g)
+    {h : finiteAdelicUnitaryGroup E ι} (hh : h ∈ finiteAdelicUnitaryGroup.supportedOn E ι S)
+    (g : adelicUnitaryGroup E s) : f (ofFinite E s h * g) = f g := by
+  -- `(1, h) g = g (1, g_f⁻¹ h g_f)`, and `g_f⁻¹ h g_f` is supported on `S`.
+  have hconj : ofFinite E s h * g =
+      g * ofFinite E s ((finitePart E s g)⁻¹ * h * finitePart E s g) := by
+    refine Subtype.ext (Prod.ext ?_ ?_) <;> simp [mul_assoc]
+  rw [hconj, hf _ ((MonoidHom.kerOn_normal _ _).conj_mem' h hh _) g]
 
 end TauCeti.adelicUnitaryGroup
