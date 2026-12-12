@@ -880,6 +880,20 @@ end MeasureTheory
 
 end SkewProduct
 
+namespace MeasureTheory
+
+variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+  [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β} {f : α × β → E}
+
+/-- Almost-everywhere equality on a product gives almost-everywhere equality of slice
+integrals. -/
+theorem _root_.Filter.EventuallyEq.integral_prod_left [SFinite ν] [NormedSpace ℝ E]
+    {g : α × β → E} (h : f =ᵐ[μ.prod ν] g) :
+    (fun x ↦ ∫ y, f (x, y) ∂ν) =ᵐ[μ] fun x ↦ ∫ y, g (x, y) ∂ν :=
+  (Measure.ae_ae_eq_curry_of_prod h).mono fun _ h' ↦ integral_congr_ae h'
+
+end MeasureTheory
+
 section WeightedProduct
 
 namespace MeasureTheory
