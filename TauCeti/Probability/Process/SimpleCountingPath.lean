@@ -100,8 +100,8 @@ private lemma exists_Ico_le_add_one {f : ℝ≥0 → ℕ} (hf : IsSimpleCounting
 /-- At a finite hitting time of `Set.Ici c`, a simple counting path takes the exact value `c`. -/
 theorem apply_untopA_hittingAfter_Ici {Ω : Type*} {M : ℝ≥0 → Ω → ℕ} {ω : Ω}
     (hf : IsSimpleCountingPath (M · ω)) {c : ℕ}
-    (hfin : hittingAfter M (Ici c) 0 ω ≠ ⊤) :
-    M (hittingAfter M (Ici c) 0 ω).untopA ω = c :=
+    (hfin : Function.hittingAfter (M · ω) (Ici c) 0 ≠ ⊤) :
+    M (Function.hittingAfter (M · ω) (Ici c) 0).untopA ω = c :=
   hf.isRightContinuous.apply_untopA_hittingAfter_Ici_of_le_add_one
     (by simp [hf.apply_zero]) hf.exists_Ico_le_add_one hfin
 
@@ -109,8 +109,8 @@ theorem apply_untopA_hittingAfter_Ici {Ω : Type*} {M : ℝ≥0 → Ω → ℕ} 
 hitting time of `Set.Ici (c + 1)`. -/
 theorem hittingAfter_Ici_lt_hittingAfter_Ici_add_one {Ω : Type*} {M : ℝ≥0 → Ω → ℕ} {ω : Ω}
     (hf : IsSimpleCountingPath (M · ω)) {c : ℕ}
-    (hfin : hittingAfter M (Ici c) 0 ω ≠ ⊤) :
-    hittingAfter M (Ici c) 0 ω < hittingAfter M (Ici (c + 1)) 0 ω :=
+    (hfin : Function.hittingAfter (M · ω) (Ici c) 0 ≠ ⊤) :
+    Function.hittingAfter (M · ω) (Ici c) 0 < Function.hittingAfter (M · ω) (Ici (c + 1)) 0 :=
   hf.isRightContinuous.hittingAfter_Ici_lt_hittingAfter_Ici_add_one_of_le_add_one
     (by simp [hf.apply_zero]) hf.exists_Ico_le_add_one hfin
 
@@ -118,10 +118,10 @@ theorem hittingAfter_Ici_lt_hittingAfter_Ici_add_one {Ω : Type*} {M : ℝ≥0 �
 hitting time of `Set.Ici c₂` whenever `c₁ < c₂`. -/
 theorem hittingAfter_Ici_lt_of_lt {Ω : Type*} {M : ℝ≥0 → Ω → ℕ} {ω : Ω}
     (hf : IsSimpleCountingPath (M · ω)) {c₁ c₂ : ℕ} (hc : c₁ < c₂)
-    (hfin : hittingAfter M (Ici c₁) 0 ω ≠ ⊤) :
-    hittingAfter M (Ici c₁) 0 ω < hittingAfter M (Ici c₂) 0 ω :=
+    (hfin : Function.hittingAfter (M · ω) (Ici c₁) 0 ≠ ⊤) :
+    Function.hittingAfter (M · ω) (Ici c₁) 0 < Function.hittingAfter (M · ω) (Ici c₂) 0 :=
   (hf.hittingAfter_Ici_lt_hittingAfter_Ici_add_one hfin).trans_le
-    (hittingAfter_apply_anti M 0 ω (Ici_subset_Ici.mpr hc))
+    (Function.hittingAfter_set_antitone (M · ω) 0 (Ici_subset_Ici.mpr hc))
 
 end IsSimpleCountingPath
 
