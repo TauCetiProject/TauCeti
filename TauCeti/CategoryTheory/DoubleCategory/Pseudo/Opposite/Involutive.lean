@@ -142,16 +142,9 @@ theorem opOp_mapCell {a b c d : D}
 def unopUnopIso : PseudoDoubleIso Dᵒᵖᵒᵖ D where
   hom := unopUnop D
   inv := opOp D
-  hom_inv_id := by
-    apply StrictPseudoDoubleFunctor.ext_toPrelax
-    rw [StrictPseudoDoubleFunctor.comp_toPrelaxDoubleFunctor,
-      StrictPseudoDoubleFunctor.id_toPrelaxDoubleFunctor]
-    exact PrelaxDoubleFunctor.hext rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
-  inv_hom_id := by
-    apply StrictPseudoDoubleFunctor.ext_toPrelax
-    rw [StrictPseudoDoubleFunctor.comp_toPrelaxDoubleFunctor,
-      StrictPseudoDoubleFunctor.id_toPrelaxDoubleFunctor]
-    exact PrelaxDoubleFunctor.hext rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  -- Opposite constructor/projection pairs reduce by eta; cell casts reduce to rfl.
+  hom_inv_id := StrictPseudoDoubleFunctor.comp_eq_id rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  inv_hom_id := StrictPseudoDoubleFunctor.comp_eq_id rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 @[simp]
 theorem unopUnopIso_hom : (unopUnopIso D).hom = unopUnop D := (rfl)
@@ -167,25 +160,32 @@ namespace LooseOp
 -- The endpoint and loose maps must compute in dependent cell formulas.
 @[expose]
 def unlopUnlop : StrictPseudoDoubleFunctor (LooseOp (LooseOp D)) D where
-  obj a := a.unlop.unlop
-  map f := f.hom.hom
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  toFunctor := LooseOp.unlopFunctor ⋙ LooseOp.unlopFunctor
+  -- Normalize these tight maps before using cell lemmas with dependent boundary types.
   mapLoose m := m.unlop.unlop
   mapCell α := α.unlop.unlop
-  mapCell_id m := by simp
+  mapCell_id m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
-  mapUnit_naturality f := by simp
-  mapComp_naturality α β := by simp
+  mapUnit_naturality f := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    simp
+  mapComp_naturality α β := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor]
+    simp
   mapComp_assoc m n p := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor]
     simp [Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
       PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_left m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor]
     simp [Globular.comp_def, Globular.whiskerRight_def,
       PrelaxDoubleFunctor.mapGlobular_def]
   mapUnit_right m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor]
     simp [Globular.comp_def, Globular.whiskerLeft_def,
       PrelaxDoubleFunctor.mapGlobular_def]
   mapLoose_id _ := rfl
@@ -214,31 +214,30 @@ theorem unlopUnlop_mapCell {a b c d : LooseOp (LooseOp D)}
 -- The endpoint and loose maps must compute in dependent cell formulas.
 @[expose]
 def lopLop : StrictPseudoDoubleFunctor D (LooseOp (LooseOp D)) where
-  obj a := lop (lop a)
-  map f := lopHom (lopHom f)
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  toFunctor := LooseOp.lopFunctor ⋙ LooseOp.lopFunctor
+  -- Normalize these tight maps before using cell lemmas with dependent boundary types.
   mapLoose m := ⟨⟨m⟩⟩
   mapCell α := ⟨⟨α⟩⟩
   mapCell_id m := by
+    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
     apply LooseOp.cell_ext
     apply LooseOp.cell_ext
-    simp only [unlop_cast, unlop_cellId]
-    exact (PseudoDoubleCategoryStruct.Cell.cast_rfl _).symm
+    simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
+    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
     apply LooseOp.cell_ext
     apply LooseOp.cell_ext
     simp
-    rfl
   mapComp_naturality α β := by
+    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
     apply LooseOp.cell_ext
     apply LooseOp.cell_ext
     simp
-    rfl
   mapComp_assoc m n p := by
+    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
     apply LooseOp.cell_ext
     apply LooseOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
@@ -246,6 +245,7 @@ def lopLop : StrictPseudoDoubleFunctor D (LooseOp (LooseOp D)) where
       vcomp_id, LooseOp.unlop_cast, LooseOp.unlop_associator, LooseOp.unlop_associatorInv]
     exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
   mapUnit_left m := by
+    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
     apply LooseOp.cell_ext
     apply LooseOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerRight_def,
@@ -253,6 +253,7 @@ def lopLop : StrictPseudoDoubleFunctor D (LooseOp (LooseOp D)) where
       LooseOp.unlop_leftUnitor, LooseOp.unlop_rightUnitor]
     exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
   mapUnit_right m := by
+    dsimp [Functor.comp, LooseOp.lopFunctor, LooseOp.lopHom, InducedCategory.homMk]
     apply LooseOp.cell_ext
     apply LooseOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
@@ -285,16 +286,9 @@ theorem lopLop_mapCell {a b c d : D}
 def unlopUnlopIso : PseudoDoubleIso (LooseOp (LooseOp D)) D where
   hom := unlopUnlop D
   inv := lopLop D
-  hom_inv_id := by
-    apply StrictPseudoDoubleFunctor.ext_toPrelax
-    rw [StrictPseudoDoubleFunctor.comp_toPrelaxDoubleFunctor,
-      StrictPseudoDoubleFunctor.id_toPrelaxDoubleFunctor]
-    exact PrelaxDoubleFunctor.hext rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
-  inv_hom_id := by
-    apply StrictPseudoDoubleFunctor.ext_toPrelax
-    rw [StrictPseudoDoubleFunctor.comp_toPrelaxDoubleFunctor,
-      StrictPseudoDoubleFunctor.id_toPrelaxDoubleFunctor]
-    exact PrelaxDoubleFunctor.hext rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  -- LooseOp constructor/projection pairs reduce by eta; cell casts reduce to rfl.
+  hom_inv_id := StrictPseudoDoubleFunctor.comp_eq_id rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  inv_hom_id := StrictPseudoDoubleFunctor.comp_eq_id rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 @[simp]
 theorem unlopUnlopIso_hom : (unlopUnlopIso D).hom = unlopUnlop D := (rfl)
@@ -308,32 +302,34 @@ end LooseOp
 -- The endpoint and loose maps must compute in dependent cell formulas.
 @[expose]
 def tightLooseToLooseTight : StrictPseudoDoubleFunctor (LooseOp D)ᵒᵖ (LooseOp Dᵒᵖ) where
-  obj a := LooseOp.lop (op a.unop.unlop)
-  map f := LooseOp.lopHom f.unop.hom.op
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  toFunctor := (LooseOp.unlopFunctor (D := D)).op ⋙ LooseOp.lopFunctor
+  -- Normalize these tight maps before using cell lemmas with dependent boundary types.
   mapLoose m := ⟨⟨m.unop.unlop⟩⟩
   mapCell α := ⟨⟨α.unop.unlop⟩⟩
   mapCell_id m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply LooseOp.cell_ext
     apply TightOp.cell_ext
-    simp only [LooseOp.unlop_cast, TightOp.unop_cast, LooseOp.unlop_cellId,
-      TightOp.unop_cellId]
-    exact (PseudoDoubleCategoryStruct.Cell.cast_rfl _).symm
+    simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply LooseOp.cell_ext
     apply TightOp.cell_ext
     simp
-    rfl
   mapComp_naturality α β := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply LooseOp.cell_ext
     apply TightOp.cell_ext
     simp
-    rfl
   mapComp_assoc m n p := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply LooseOp.cell_ext
     apply TightOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
@@ -343,6 +339,8 @@ def tightLooseToLooseTight : StrictPseudoDoubleFunctor (LooseOp D)ᵒᵖ (LooseO
       TightOp.unop_associatorInv]
     exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
   mapUnit_left m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply LooseOp.cell_ext
     apply TightOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerRight_def,
@@ -351,6 +349,8 @@ def tightLooseToLooseTight : StrictPseudoDoubleFunctor (LooseOp D)ᵒᵖ (LooseO
       TightOp.unop_leftUnitor, TightOp.unop_rightUnitor]
     exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
   mapUnit_right m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply LooseOp.cell_ext
     apply TightOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
@@ -386,32 +386,34 @@ theorem tightLooseToLooseTight_mapCell {a b c d : (LooseOp D)ᵒᵖ}
 -- The endpoint and loose maps must compute in dependent cell formulas.
 @[expose]
 def looseTightToTightLoose : StrictPseudoDoubleFunctor (LooseOp Dᵒᵖ) (LooseOp D)ᵒᵖ where
-  obj a := op (LooseOp.lop a.unlop.unop)
-  map f := (LooseOp.lopHom f.hom.unop).op
-  map_id _ := rfl
-  map_comp _ _ := rfl
+  toFunctor := LooseOp.unlopFunctor ⋙ (LooseOp.lopFunctor (D := D)).op
+  -- Normalize these tight maps before using cell lemmas with dependent boundary types.
   mapLoose m := ⟨⟨m.unlop.unop⟩⟩
   mapCell α := ⟨⟨α.unlop.unop⟩⟩
   mapCell_id m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply TightOp.cell_ext
     apply LooseOp.cell_ext
-    simp only [LooseOp.unlop_cast, TightOp.unop_cast, LooseOp.unlop_cellId,
-      TightOp.unop_cellId]
-    exact (PseudoDoubleCategoryStruct.Cell.cast_rfl _).symm
+    simp
   mapCell_vcomp α β hf hg := rfl
   mapUnit a := CellIso.refl _
   mapComp m n := CellIso.refl _
   mapUnit_naturality f := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply TightOp.cell_ext
     apply LooseOp.cell_ext
     simp
-    rfl
   mapComp_naturality α β := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply TightOp.cell_ext
     apply LooseOp.cell_ext
     simp
-    rfl
   mapComp_assoc m n p := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply TightOp.cell_ext
     apply LooseOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
@@ -421,6 +423,8 @@ def looseTightToTightLoose : StrictPseudoDoubleFunctor (LooseOp Dᵒᵖ) (LooseO
       TightOp.unop_associatorInv]
     exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
   mapUnit_left m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply TightOp.cell_ext
     apply LooseOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerRight_def,
@@ -429,6 +433,8 @@ def looseTightToTightLoose : StrictPseudoDoubleFunctor (LooseOp Dᵒᵖ) (LooseO
       TightOp.unop_cast, TightOp.unop_leftUnitor, TightOp.unop_rightUnitor]
     exact PseudoDoubleCategoryStruct.Cell.cast_rfl _
   mapUnit_right m := by
+    dsimp [Functor.comp, LooseOp.unlopFunctor, LooseOp.lopFunctor, LooseOp.lopHom,
+      InducedCategory.homMk, Functor.op]
     apply TightOp.cell_ext
     apply LooseOp.cell_ext
     simp only [CellIso.refl_hom, Globular.comp_def, Globular.whiskerLeft_def,
@@ -464,16 +470,9 @@ theorem looseTightToTightLoose_mapCell {a b c d : LooseOp Dᵒᵖ}
 def tightLooseIso : PseudoDoubleIso (LooseOp D)ᵒᵖ (LooseOp Dᵒᵖ) where
   hom := tightLooseToLooseTight D
   inv := looseTightToTightLoose D
-  hom_inv_id := by
-    apply StrictPseudoDoubleFunctor.ext_toPrelax
-    rw [StrictPseudoDoubleFunctor.comp_toPrelaxDoubleFunctor,
-      StrictPseudoDoubleFunctor.id_toPrelaxDoubleFunctor]
-    exact PrelaxDoubleFunctor.hext rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
-  inv_hom_id := by
-    apply StrictPseudoDoubleFunctor.ext_toPrelax
-    rw [StrictPseudoDoubleFunctor.comp_toPrelaxDoubleFunctor,
-      StrictPseudoDoubleFunctor.id_toPrelaxDoubleFunctor]
-    exact PrelaxDoubleFunctor.hext rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  -- Opposite and LooseOp constructor/projection pairs reduce by eta; cell casts reduce to rfl.
+  hom_inv_id := StrictPseudoDoubleFunctor.comp_eq_id rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  inv_hom_id := StrictPseudoDoubleFunctor.comp_eq_id rfl (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 @[simp]
 theorem tightLooseIso_hom : (tightLooseIso D).hom = tightLooseToLooseTight D := (rfl)
