@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.ApproximateResolvent
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.Basic
+import TauCeti.Analysis.Normed.Operator.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower
 import TauCeti.Topology.VectorBundle.Riemannian.Induced
@@ -237,19 +238,6 @@ theorem sectionChartSobolevResolventParametrix_toSectionChartSobolevSpace
   rw [sectionChartSobolevResolventParametrix, dite_eq_left hz]
   exact LinearMap.rangeClosureExtension_toRangeClosure hest u
 
-/-- **Continuity from bounds on differences.** A family of operators `F z` with
-`‖F z - F z₀‖ ≤ g z z₀` on a set `Λ`, where `g z₀ z₀ = 0` and `g · z₀` is continuous within `Λ`
-at `z₀`, is continuous on `Λ`. The spaces are variables because unifying the topologies of the
-spaces of operators between Sobolev spaces of sections is slow. -/
-private theorem continuousOn_of_norm_sub_le {X Y : Type*} [SeminormedAddCommGroup X]
-    [NormedSpace ℂ X] [SeminormedAddCommGroup Y] [NormedSpace ℂ Y] {F : ℂ → X →L[ℂ] Y}
-    {Λ : Set ℂ} {g : ℂ → ℂ → ℝ} (hg : ∀ z₀ ∈ Λ, ContinuousWithinAt (g · z₀) Λ z₀)
-    (hg₀ : ∀ z₀ ∈ Λ, g z₀ z₀ = 0) (hF : ∀ z ∈ Λ, ∀ z₀ ∈ Λ, ‖F z - F z₀‖ ≤ g z z₀) :
-    ContinuousOn F Λ := fun z₀ hz₀ ↦
-  tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
-    (eventually_nhdsWithin_of_forall fun z hz ↦ hF z hz z₀ hz₀)
-    (by simpa [hg₀ z₀ hz₀] using (hg z₀ hz₀).tendsto))
-
 variable {Φ ρ₀} in
 /-- **Differences of two parametrices.** Suppose that on smooth sections, the resolvent
 parametrices at the spectral parameters `z ∈ Λ`, followed by the inclusion into `H^ρ(M; E)`, are
@@ -346,8 +334,11 @@ theorem continuousOn_sectionChartSobolevInclusion_comp_sectionChartSobolevResolv
         sectionChartSobolevResolventParametrix_toSectionChartSobolevSpace hc s₀ hρ₀ b₀ he hE φ ψ₁
           θ hp N hΦ hρΦ hz.2, neg_smul, ← hG]
       simp
-  exact continuousOn_of_norm_sub_le (fun z₀ hz₀ ↦ continuousOn_finsetSum _ (fun i _ ↦
-    continuousOn_const.mul ((hQ i).sub continuousOn_const).norm) z₀ hz₀) (fun z₀ _ ↦ by simp) hC
+  refine fun z₀ hz₀ ↦ ContinuousLinearMap.tendsto_of_norm_sub_le
+    (eventually_nhdsWithin_of_forall fun z hz ↦ hC z hz z₀ hz₀) ?_
+  simpa using (continuousOn_finsetSum Finset.univ (fun i _ ↦ (continuousOn_const (c := C i)).mul
+    ((hQ i).sub (continuousOn_const (c := (T z₀ i).quantizeSobolev (hT z₀ i) 0))).norm)
+      z₀ hz₀).tendsto
 
 end Parametrix
 
