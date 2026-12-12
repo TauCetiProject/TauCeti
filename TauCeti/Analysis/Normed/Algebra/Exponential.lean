@@ -23,7 +23,8 @@ In a complete normed algebra, the exponential agrees with this quadratic truncat
 order at the origin; this file records that estimate in `Asymptotics.IsBigO` form. The exponential
 is also multiplicative on scalar multiples of a fixed element (`NormedSpace.exp_add_smul`).
 The file also bounds the norm of the exponential by a scalar exponential, comparing the exponential
-series termwise with the series of `Real.exp`.
+series termwise with the series of `Real.exp`, and bounds the tails of the exponential series and
+of products of exponentials in the same way.
 
 The exponential is analytic at `0` with power series `NormedSpace.expSeries`, so the statement is
 the Taylor formula `HasFPowerSeriesAt.isBigO_sub_partialSum_pow` at `n = 3`, once the third partial
@@ -57,6 +58,12 @@ Baker--Campbell--Hausdorff expansion.
   `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), and
   power-bounded elements satisfy `‖exp (s • b)‖ ≤ M * Real.exp ‖s‖`
   (`TauCeti.norm_exp_smul_le_mul_exp_of_norm_pow_le`).
+* `TauCeti.norm_exp_sub_sum_le_exp_norm_sub_sum`: in a complete normed `ℚ`-algebra with no bound
+  on `‖1‖`, the tail of the exponential series after `n ≥ 1` terms is bounded by the same tail of
+  the real exponential series at `‖x‖`. At `n = 1` this is `TauCeti.norm_exp_sub_one_le`, and at
+  `n = 2` it is `‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖` (`TauCeti.norm_exp_sub_one_sub_le`).
+* `TauCeti.norm_list_prod_map_exp_sub_one_le`, `TauCeti.norm_list_prod_map_exp_sub_one_sub_sum_le`:
+  the same bounds for a product `exp x₁ ⋯ exp xₘ`, with `‖x‖` replaced by `∑ ‖xᵢ‖`.
 * `TauCeti.norm_exp_smul_le_mul_exp_norm_of_norm_exp_pow_le`: if the powers of `exp x` are
   bounded by `C`, then `‖exp (t • x)‖ ≤ C * Real.exp ‖x‖` uniformly in `t ≥ 0`.
 * `TauCeti.norm_exp_smul_one_le`: `‖exp (c • 1)‖ ≤ Real.exp c` for real `c` when `‖1‖ ≤ 1`.
@@ -268,6 +275,75 @@ theorem norm_exp_sub_one_le [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸] (x : �
   gcongr
   · simp
   · exact norm_pow_le' x n.succ_pos
+
+/-! ### Tails of the exponential series, with no bound on `‖1‖` -/
+
+section Tail
+
+variable [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
+
+/-- In a complete normed `ℚ`-algebra, the exponential series with its first `n ≥ 1` terms removed
+is bounded by the same tail of the real exponential series at `‖x‖`:
+`‖exp x - ∑ m < n, x ^ m / m!‖ ≤ Real.exp ‖x‖ - ∑ m < n, ‖x‖ ^ m / m!`. No bound on `‖1‖` is
+needed, since every remaining term is a power of `x` of positive degree; this covers the
+Frobenius norm on matrices, for which `‖1‖` is the square root of the dimension. -/
+theorem norm_exp_sub_sum_le_exp_norm_sub_sum (x : 𝔸) {n : ℕ} (hn : 0 < n) :
+    ‖exp x - ∑ m ∈ Finset.range n, (m !⁻¹ : ℚ) • x ^ m‖ ≤
+      Real.exp ‖x‖ - ∑ m ∈ Finset.range n, ‖x‖ ^ m / m ! := by
+  have hx := (hasSum_nat_add_iff' n).mpr (exp_series_hasSum_exp' (𝕂 := ℚ) x)
+  have hr := (hasSum_nat_add_iff' n).mpr (expSeries_div_hasSum_exp ‖x‖)
+  rw [← Real.exp_eq_exp_ℝ] at hr
+  refine hx.norm_le_of_bounded hr fun m ↦ ?_
+  rw [norm_smul, norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, RCLike.norm_natCast,
+    div_eq_inv_mul]
+  gcongr
+  exact norm_pow_le' x (by omega)
+
+/-- The exponential to first order: `‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖`, with no bound
+on `‖1‖`. -/
+theorem norm_exp_sub_one_sub_le (x : 𝔸) :
+    ‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖ := by
+  have h := norm_exp_sub_sum_le_exp_norm_sub_sum x (n := 2) two_pos
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.factorial_zero,
+    Nat.factorial_one, Nat.cast_one, inv_one, pow_zero, pow_one, one_smul, div_one] at h
+  rwa [sub_sub, sub_sub]
+
+/-- A product of exponentials to zeroth order: for a list `L = [x₁, …, xₘ]`,
+`‖exp x₁ ⋯ exp xₘ - 1‖ ≤ Real.exp (∑ ‖xᵢ‖) - 1`, with no bound on `‖1‖`. -/
+theorem norm_list_prod_map_exp_sub_one_le (L : List 𝔸) :
+    ‖(L.map exp).prod - 1‖ ≤ Real.exp (L.map (‖·‖)).sum - 1 := by
+  induction L with
+  | nil => simp
+  | cons x L ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, Real.exp_add]
+    set M := (L.map exp).prod
+    have e1 := norm_exp_sub_one_le x
+    have hp := mul_le_mul e1 ih (norm_nonneg _) ((norm_nonneg _).trans e1)
+    rw [show exp x * M - 1 = (exp x - 1) + (M - 1) + (exp x - 1) * (M - 1) by noncomm_ring]
+    calc _ ≤ ‖exp x - 1‖ + ‖M - 1‖ + ‖exp x - 1‖ * ‖M - 1‖ :=
+          (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) (norm_mul_le _ _))
+      _ ≤ _ := by linarith
+
+/-- A product of exponentials to first order: for a list `L = [x₁, …, xₘ]`,
+`‖exp x₁ ⋯ exp xₘ - 1 - ∑ xᵢ‖ ≤ Real.exp (∑ ‖xᵢ‖) - 1 - ∑ ‖xᵢ‖`, with no bound on `‖1‖`. -/
+theorem norm_list_prod_map_exp_sub_one_sub_sum_le (L : List 𝔸) :
+    ‖(L.map exp).prod - 1 - L.sum‖ ≤ Real.exp (L.map (‖·‖)).sum - 1 - (L.map (‖·‖)).sum := by
+  induction L with
+  | nil => simp
+  | cons x L ih =>
+    have h1 := norm_list_prod_map_exp_sub_one_le L
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, Real.exp_add]
+    set M := (L.map exp).prod
+    have e1 := norm_exp_sub_one_le x
+    have e2 := norm_exp_sub_one_sub_le x
+    have hp := mul_le_mul e1 h1 (norm_nonneg _) ((norm_nonneg _).trans e1)
+    rw [show exp x * M - 1 - (x + L.sum) =
+      (exp x - 1 - x) + (M - 1 - L.sum) + (exp x - 1) * (M - 1) by noncomm_ring]
+    calc _ ≤ ‖exp x - 1 - x‖ + ‖M - 1 - L.sum‖ + ‖exp x - 1‖ * ‖M - 1‖ :=
+          (norm_add_le _ _).trans (add_le_add (norm_add_le _ _) (norm_mul_le _ _))
+      _ ≤ _ := by linarith
+
+end Tail
 
 section RCLike
 
