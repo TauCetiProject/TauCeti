@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Nebentypus
+public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
@@ -23,7 +24,9 @@ The eta product `f = η(z) η(23z)` is a cusp form of weight one on `Γ₁(23)`.
 Multiplying by `Δ = q - 24q² + 252q³ + ⋯` gives the form `f Δ = q² - 25q³ + ⋯` of weight `13`.
 Multiplying back by `Δ⁻¹ = q⁻¹ (1 + 24q + ⋯)` recovers `a₁ = b₂ = 1` and
 `a₂ = b₃ + 24 b₂ = -1` from the coefficients `bₙ` of `f Δ`: integral combinations, so the
-denominator stays `1`.
+denominator stays `1`. The pentagonal series and the integer-valued character also show that
+every coefficient of every diamond translate of `f` is integral. Since its first coefficient is
+`1`, this gives a nonzero element of the Deligne–Serre lattice in weight one.
 -/
 
 public section
@@ -122,5 +125,39 @@ example :
   obtain ⟨-, h2', h3'⟩ := qExpansion_etaTwentyThreeMulDiscriminant_coeff
   rw [h1, h2, h2', h3']
   norm_num
+
+/-- Every diamond translate of `η(z) η(23z)` has integral coefficients at infinity. -/
+theorem etaTwentyThree_mem_diamondIntegral :
+    etaTwentyThree ∈ CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1 := by
+  have hf := etaQuotientCuspForm_mem_cuspFormCharSpace 23 (fun _ ↦ 1) 1 sum_exponents
+    dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
+  refine (CuspForm.mem_diamondIntegral_iff_of_mem_cuspFormCharSpace (R := (Int.castRingHom ℂ).range)
+    (f := etaTwentyThree) hf (Submodule.subset_span ⟨1, qExpansion_etaTwentyThree_coeff.2.1⟩)).mpr
+      ⟨?_, ?_⟩
+  · intro d
+    rw [etaQuotientChar_apply _ _ _ d (d := (d.val.val : ℤ)) (by simp)]
+    simp only [zpow_one]
+    exact Subring.mul_mem _ (intCast_mem _ _)
+      (Subring.prod_mem _ fun i _ ↦ intCast_mem _ _)
+  · intro n
+    let P := pentagonalSeries ℤ
+    refine RingHom.mem_range.mpr ⟨coeff n (X * (P * expand 23 (by decide) P)), ?_⟩
+    rw [← coeff_map, qExpansion_etaTwentyThree]
+    simp only [P, map_mul, map_X, map_expand, map_pentagonalSeries]
+
+/-- In contrast to level one, the weight-one Deligne–Serre lattice has positive rank at
+level `23`. The first coefficient witnesses nonvanishing. -/
+example : 0 < Module.finrank ℤ (CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1) := by
+  let f : CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1 :=
+    ⟨etaTwentyThree, etaTwentyThree_mem_diamondIntegral⟩
+  have hf : f ≠ 0 := by
+    intro h
+    have he : etaTwentyThree = 0 := congrArg Subtype.val h
+    have h₁ := qExpansion_etaTwentyThree_coeff.2.1
+    rw [he, ← CuspForm.qExpansionCoeffₗ_apply one_pos
+      (one_mem_strictPeriods_Gamma1_map 23), map_zero] at h₁
+    exact zero_ne_one h₁
+  have := nontrivial_of_ne f 0 hf
+  exact Module.finrank_pos
 
 end TauCeti.Examples.EtaTwentyThree

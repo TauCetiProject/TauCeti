@@ -57,6 +57,8 @@ Hecke operators `Tₚ`.
 
 ## Main results
 
+* `TauCeti.CuspForm.mem_diamondIntegral_iff_of_mem_cuspFormCharSpace`: for a form whose ordinary
+  coefficients span one, test those coefficients and the values of the character.
 * `TauCeti.CuspForm.diamondOpCusp_mem_diamondIntegral`,
   `TauCeti.CuspForm.diamondOpCuspNat_mem_diamondIntegral`: stability under the diamond operators.
 * `TauCeti.CuspForm.heckeTCuspNat_mem_diamondIntegral`: stability under `Tₚ` at every prime, in
@@ -122,6 +124,37 @@ theorem mem_diamondIntegral_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
 theorem qExpansion_coeff_mem_of_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hf : f ∈ diamondIntegral R N k) (n : ℕ) : (qExpansion 1 f).coeff n ∈ R := by
   simpa using hf 1 n
+
+/-- When the ordinary coefficients span one over `R`, a form of character `χ` is diamond
+integral over `R` exactly when its ordinary coefficients and the values of `χ` lie in `R`.
+In particular this applies if any one coefficient equals one. -/
+theorem mem_diamondIntegral_iff_of_mem_cuspFormCharSpace
+    {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
+    (hf : f ∈ cuspFormCharSpace k χ)
+    (h₁ : (1 : ℂ) ∈ Submodule.span R (Set.range fun n ↦ (qExpansion 1 f).coeff n)) :
+    f ∈ diamondIntegral R N k ↔ (∀ d, (χ d : ℂ) ∈ R) ∧ ∀ n, (qExpansion 1 f).coeff n ∈ R := by
+  have hd (d : (ZMod N)ˣ) (n : ℕ) : (qExpansion 1 (diamondOpCusp k d f)).coeff n =
+      (χ d : ℂ) * (qExpansion 1 f).coeff n := by
+    rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace _ _ d hf,
+      ← CuspForm.qExpansionCoeffₗ_apply one_pos (one_mem_strictPeriods_Gamma1_map N),
+      map_smul, CuspForm.qExpansionCoeffₗ_apply, smul_eq_mul]
+  refine ⟨fun h ↦ ⟨fun d ↦ ?_, qExpansion_coeff_mem_of_mem_diamondIntegral h⟩,
+    fun ⟨hχ, h⟩ ↦ mem_diamondIntegral_iff.mpr fun d n ↦ ?_⟩
+  · have hm (z : ℂ) (hz : z ∈ Submodule.span R (Set.range fun n ↦ (qExpansion 1 f).coeff n)) :
+        (χ d : ℂ) * z ∈ R := by
+      induction hz using Submodule.span_induction with
+      | mem x hx =>
+        obtain ⟨n, rfl⟩ := hx
+        rw [← hd]
+        exact mem_diamondIntegral_iff.mp h d n
+      | zero => simp
+      | add x y _ _ hx hy => rw [mul_add]; exact R.add_mem hx hy
+      | smul a x _ hx =>
+        rw [mul_smul_comm]
+        exact R.mul_mem a.property hx
+    simpa using hm 1 h₁
+  · rw [hd]
+    exact R.mul_mem (hχ d) (h n)
 
 /-- `diamondIntegral` is monotone in the coefficient ring. -/
 theorem diamondIntegral_mono {S : Subring ℂ} (h : R ≤ S) :
