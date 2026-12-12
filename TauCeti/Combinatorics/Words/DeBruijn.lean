@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.Basic
+public import TauCeti.Combinatorics.Words.CyclicFactor
 import Mathlib.Data.Fintype.BigOperators
 
 /-!
@@ -21,6 +21,9 @@ length `n` occurs exactly once as a cyclic factor.
 
 ## Main results
 
+* `TauCeti.isDeBruijn_iff_bijective_cyclicFactor`: `s` is a de Bruijn sequence of order `n`
+  exactly when its cyclic factors of length `n` (`TauCeti.cyclicFactor`) are the words of length
+  `n`, each once.
 * `TauCeti.isDeBruijn_of_forall_exists`: it suffices that every word of length `n` occurs at
   least once as a cyclic factor, since there are as many cyclic factors as words.
 -/
@@ -39,6 +42,13 @@ theorem isDeBruijn_iff {k n : ℕ} {s : Fin (k ^ n) → Fin k} :
     IsDeBruijn k n s ↔ ∀ u : Fin n → Fin k, ∃! i : Fin (k ^ n),
       ∀ j : Fin n, s ⟨((i : ℕ) + j) % k ^ n, Nat.mod_lt _ i.pos⟩ = u j :=
   (Iff.rfl)
+
+/-- A word `s` of length `kⁿ` is a de Bruijn sequence of order `n` exactly when the map sending a
+position to the cyclic factor of length `n` of `s` there is a bijection onto the words of
+length `n`. -/
+theorem isDeBruijn_iff_bijective_cyclicFactor {k n : ℕ} {s : Fin (k ^ n) → Fin k} :
+    IsDeBruijn k n s ↔ Function.Bijective (cyclicFactor s n) := by
+  simp only [isDeBruijn_iff, Function.bijective_iff_existsUnique, funext_iff, cyclicFactor_apply]
 
 /-- In a de Bruijn sequence every word of length `n` occurs exactly once as a cyclic factor. -/
 theorem IsDeBruijn.existsUnique {k n : ℕ} {s : Fin (k ^ n) → Fin k} (hs : IsDeBruijn k n s)
