@@ -8,6 +8,7 @@ module
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Analysis.Sobolev.Wkp.FiniteCover
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Module.OfLE
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
@@ -133,12 +134,12 @@ theorem mem_range_ofContMDiffSection_comp_ofLE_iff {w : SobolevSection A μ p k}
 
 variable (A μ p k) in
 /-- Distinct `C^∞` sections give distinct elements of `W^{k,p}(V)`: the inclusion of `C^∞`
-sections as `Cᵏ` sections is injective, and so is `TauCeti.SobolevSection.ofContMDiffSection`. -/
+sections as `Cᵏ` sections is injective (`ContMDiffSection.ofLE_injective`), and so is
+`TauCeti.SobolevSection.ofContMDiffSection`. -/
 theorem ofContMDiffSection_comp_ofLE_injective :
     Function.Injective ((ofContMDiffSection A μ p k).comp
       (ContMDiffSection.ofLE (I := 𝓘(ℝ, E)) (F := F) (V := V) ENat.LEInfty.out)) :=
-  (ofContMDiffSection_injective A μ p k).comp fun _ _ h ↦
-    ContMDiffSection.ext fun x ↦ by simpa using DFunLike.congr_fun h x
+  (ofContMDiffSection_injective A μ p k).comp (ContMDiffSection.ofLE_injective _)
 
 end General
 
