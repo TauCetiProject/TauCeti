@@ -1148,9 +1148,6 @@ theorem baseChangeFDRepTensorIso_hom_hom_hom
   rw [baseChangeFDRepTensorIso, LinearEquiv.toFDRepIso_hom_hom_hom]
   exact AlgebraTensorModule.distribBaseChange_tmul ..
 
-set_option allowUnsafeReducibility true in
-attribute [local reducible] baseChangeFDRep
-
 /-- Morphisms from a scalar extension are determined on tensors whose first factor is one. -/
 theorem baseChangeFDRep_hom_ext {X : FDRep k G} {Y : FDRep k' G}
     {f g : (baseChangeFDRep k').obj X ⟶ Y}
