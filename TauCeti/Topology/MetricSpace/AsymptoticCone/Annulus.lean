@@ -86,6 +86,54 @@ theorem annulusConeRelation_radius (hcomparison : RayComparison p)
   rw [asymptoticConeRadius_rayProjection]
   exact Real.coe_toNNReal _ (div_nonneg dist_nonneg hL.le)
 
+/-- The limit of normalized source radii is the radius of the limit cone point. -/
+theorem tendsto_normalized_radius_of_annulusConeRelation (hcomparison : RayComparison p)
+    {ι : Type*} {l : Filter ι} {L τ : ι → ℝ} {x : ι → X}
+    {z : ι → AsymptoticCone p hcomparison} {z₀ : AsymptoticCone p hcomparison}
+    (hL : ∀ᶠ k in l, 0 < L k)
+    (hrel : ∀ᶠ k in l, annulusConeRelation hcomparison (L k) (τ k) (x k) (z k))
+    (hz : Tendsto z l (𝓝 z₀)) :
+    Tendsto (fun k ↦ dist p (x k) / L k) l
+      (𝓝 (asymptoticConeRadius hcomparison z₀ : ℝ)) := by
+  have hcont : Continuous (fun w : AsymptoticCone p hcomparison ↦
+      (asymptoticConeRadius hcomparison w : ℝ)) :=
+    NNReal.continuous_coe.comp (lipschitzWith_asymptoticConeRadius hcomparison).continuous
+  apply ((hcont.tendsto z₀).comp hz).congr'
+  filter_upwards [hL, hrel] with k hk hr
+  exact annulusConeRelation_radius hcomparison hk hr
+
+/-- The approximation error at a point on a ray bounds the cone distance to that
+ray's unit point. -/
+theorem dist_asymptoticConeRayProjection_one_lt_of_annulusConeRelation
+    (hcomparison : RayComparison p)
+    (η : basedMinimizingRays p) {L τ : ℝ} (hL : 0 < L) {z : AsymptoticCone p hcomparison}
+    (hrel : annulusConeRelation hcomparison L τ (rayExtension η L) z) :
+    dist z (asymptoticConeRayProjection hcomparison (1, η)) < τ := by
+  have hradial : dist p (rayExtension η L) = L := dist_rayExtension_base η hL.le
+  obtain ⟨γ, hγ, hnear⟩ := (annulusConeRelation_iff hcomparison).mp hrel
+  rw [hradial, div_self hL.ne', Real.toNNReal_one] at hγ
+  rw [hradial] at hnear
+  rw [← hγ]
+  have hbound := dist_asymptoticConeRayProjection_le hcomparison γ η 1 1 hL
+  simp only [NNReal.coe_one, one_mul] at hbound
+  exact hbound.trans_lt (by simpa only [dist_comm] using hnear)
+
+/-- Cone images of centers on a prescribed ray approach its unit point as the
+annular approximation error tends to zero. -/
+theorem tendsto_asymptoticConeRayProjection_one_of_annulusConeRelation
+    (hcomparison : RayComparison p)
+    (η : basedMinimizingRays p) {ι : Type*} {l : Filter ι} {L τ : ι → ℝ}
+    {z : ι → AsymptoticCone p hcomparison}
+    (hL : ∀ᶠ k in l, 0 < L k) (hτ : Tendsto τ l (𝓝 0))
+    (hrel : ∀ᶠ k in l,
+      annulusConeRelation hcomparison (L k) (τ k) (rayExtension η (L k)) (z k)) :
+    Tendsto z l (𝓝 (asymptoticConeRayProjection hcomparison (1, η))) := by
+  apply Metric.tendsto_nhds.mpr
+  intro ε hε
+  filter_upwards [hL, hrel, hτ.eventually_lt_const hε] with k hk hr hsmall
+  exact (dist_asymptoticConeRayProjection_one_lt_of_annulusConeRelation hcomparison η hk hr).trans
+    hsmall
+
 /-- Evaluation of ray representatives covers every point of the
 closed cone annulus, with no error in radius. -/
 theorem exists_annulusConeRelation (hcomparison : RayComparison p)
