@@ -77,13 +77,9 @@ theorem fiedlerValue_eq_algebraicConnectivity_div {W : Matrix V V ℝ} {k : ℝ}
     calc (x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x)) * k ≤ G.algebraicConnectivity * (x ⬝ᵥ x) * k :=
           mul_le_mul_of_nonneg_right hxle hk.le
       _ = G.algebraicConnectivity * (k * (x ⬝ᵥ x)) := by ring
-  -- On at most one vertex no nonzero `g` has `∑ g = 0`, and both sides are `0`.
-  have : Subsingleton V := Fintype.card_le_one_iff_subsingleton.1 (by omega)
-  have : IsEmpty {g : V → ℝ // g ≠ 0 ∧ ∑ i, TauCeti.WeightedGraph.degree W i * g i = 0} :=
-    ⟨fun g ↦ g.property.1 (funext fun i ↦ by
-      rw [← Fintype.sum_subsingleton g.val i, (hadm g.val).1 g.property.2, Pi.zero_apply])⟩
-  rw [G.algebraicConnectivity_of_lt_two (by omega), zero_div, fiedlerValue_def,
-    Real.iInf_of_isEmpty]
+  -- On at most one vertex both sides are `0`.
+  rw [fiedlerValue_eq_zero_of_card_lt_two (by omega), G.algebraicConnectivity_of_lt_two (by omega),
+    zero_div]
 
 variable {G} in
 /-- For a `d`-regular graph `G`, the spectral gap of the adjacency matrix is the algebraic
