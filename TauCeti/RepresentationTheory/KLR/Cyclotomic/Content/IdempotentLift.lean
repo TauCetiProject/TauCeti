@@ -5,21 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.GradedFinite
+public import TauCeti.RepresentationTheory.KLR.Content.GradedFinite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.IdempotentLift
+public import TauCeti.RingTheory.Idempotents.Lifting.Grading
 
 /-!
 # Lifting degree-zero idempotents from cyclotomic quotients
 
-For homogeneous parameters over an Artinian commutative coefficient ring `k`, for example a
-field, every idempotent of degree zero of a fixed-content cyclotomic quotient `R^Λ(ν)` is the
-image of an idempotent of degree zero of `R(ν)`. The same holds for the cyclotomic quotient
-`R^Λₙ` of the quiver Hecke algebra `Rₙ` on `n` strands.
+Let `k` be an Artinian commutative coefficient ring, for example a field, and suppose the
+degree-zero part `R(ν)₀` of the fixed-content quiver Hecke algebra is integral over `k`, as it is
+for homogeneous parameters. Then every idempotent of degree zero of a fixed-content cyclotomic
+quotient `R^Λ(ν)` is the image of an idempotent of degree zero of `R(ν)`. The analogous statement
+for the cyclotomic quotient `R^Λₙ` of the quiver Hecke algebra `Rₙ` on `n` strands is
+`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.exists_isIdempotentElem_mem_gradedPiece_zero_mkAlgHom_eq`.
 
 The quotient map `R(ν) → R^Λ(ν)` maps the degree-`d` piece onto the degree-`d` piece
 (`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.contentGradedPiece_eq_map`), for all parameters.
-The degree-zero piece `R(ν)₀` is a finite `k`-module, so idempotents lift along the surjection
+For homogeneous parameters the degree-zero piece `R(ν)₀` is a finite `k`-module
+(`TauCeti.KLR.QuiverHeckeAlgebra.instFiniteContentGradedPiece`). Whenever `R(ν)₀` is integral
+over `k`, idempotents lift along the surjection
 `R(ν)₀ → R^Λ(ν)₀` (`SetLike.GradeZero.exists_isIdempotentElem_map_eq`). This needs no condition
 on the kernel of the degree-zero restriction, the intersection of the full cyclotomic ideal
 with `R(ν)₀`.
@@ -32,8 +36,6 @@ graded projective modules.
 
 ## Main results
 
-* `exists_isIdempotentElem_mem_gradedPiece_zero_mkAlgHom_eq`:
-  degree-zero idempotents of `R^Λₙ` lift to degree-zero idempotents of `Rₙ`.
 * `exists_isIdempotentElem_mem_contentGradedPiece_zero_contentMkAlgHom_eq`:
   degree-zero idempotents of `R^Λ(ν)` lift to degree-zero idempotents of `R(ν)`.
 
@@ -56,19 +58,21 @@ open QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
 
-variable [IsArtinianRing k] [Fact P.IsHomogeneous]
+variable [IsArtinianRing k]
 
-/-- **Degree-zero idempotents lift from fixed-content cyclotomic quotients.** For homogeneous
-parameters over an Artinian commutative ring, every idempotent of degree zero of `R^Λ(ν)` is the
-image of an idempotent of degree zero of `R(ν)`. -/
+/-- **Degree-zero idempotents lift from fixed-content cyclotomic quotients.** If the degree-zero
+part of `R(ν)` is integral over an Artinian commutative ring, for example for homogeneous
+parameters, every idempotent of degree zero of `R^Λ(ν)` is the image of an idempotent of degree
+zero of `R(ν)`. -/
 theorem exists_isIdempotentElem_mem_contentGradedPiece_zero_contentMkAlgHom_eq
     (ν : I →₀ ℕ)
+    [Algebra.IsIntegral k (QuiverHeckeAlgebra.contentGradedPiece P (n := n) ν 0)]
     {x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Corner}
     (hx : x ∈ contentGradedPiece P Λ ν 0) (hxe : IsIdempotentElem x) :
     ∃ a ∈ QuiverHeckeAlgebra.contentGradedPiece P ν 0, IsIdempotentElem a ∧
       contentMkAlgHom ν a = x := by
   rw [contentGradedPiece_eq_map] at hx
   obtain ⟨b, hb, rfl⟩ := Submodule.mem_map.mp hx
-  exact SetLike.GradeZero.exists_isIdempotentElem_map_eq _ (contentMkAlgHom ν).toRingHom hb hxe
+  exact SetLike.GradeZero.exists_isIdempotentElem_map_eq _ (contentMkAlgHom ν) hb hxe
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

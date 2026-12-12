@@ -71,15 +71,16 @@ theorem grading_map {B : Type*} [Semiring B] [Algebra R B] [SetLike.GradedMonoid
       (he.grading 𝒜 i).map (he.cornerAlgHom (he.map f) f rfl).toLinearMap := by
   apply le_antisymm
   · intro x hx
-    obtain ⟨b, hb, hbx⟩ := Submodule.mem_map.mp hx
+    rw [mem_grading_iff, Submodule.mem_map] at hx
+    obtain ⟨b, hb, hbx⟩ := hx
+    rw [AlgHom.toLinearMap_apply] at hbx
     refine Submodule.mem_map.mpr ⟨he.compress b, he.compress_mem_grading 𝒜 he₀ hb, ?_⟩
-    change he.cornerAlgHom (he.map f) f rfl (he.compress b) = x
-    change f b = x.val at hbx
-    rw [he.cornerAlgHom_compress, hbx, (he.map f).compress_val]
+    rw [AlgHom.toLinearMap_apply, he.cornerAlgHom_compress, hbx, (he.map f).compress_val]
   · intro x hx
     obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.mp hx
-    exact Submodule.mem_map.mpr ⟨a.val, ha,
-      (he.val_cornerAlgHom_apply (he.map f) f rfl a).symm⟩
+    rw [mem_grading_iff] at ha
+    rw [mem_grading_iff, AlgHom.toLinearMap_apply, val_cornerAlgHom_apply]
+    exact Submodule.mem_map_of_mem ha
 
 variable [DecidableEq ι] [GradedAlgebra 𝒜]
 
