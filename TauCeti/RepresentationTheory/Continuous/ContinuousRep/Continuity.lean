@@ -42,6 +42,12 @@ representation on a discrete module to a `ContinuousRep` (`TauCeti.ContinuousRep
 * `TauCeti.ContinuousRep.ofOrbitOfSpanEqTop`, `TauCeti.ContinuousRep.ofOrbit`,
   `TauCeti.ContinuousRep.ofMatrixCoeff`, `TauCeti.ContinuousRep.ofToMatrix`: constructors for
   `ContinuousRep` on modules carrying their module topology.
+* `TauCeti.ContinuousRep.continuous_uncurry_of_apply_mul`,
+  `TauCeti.ContinuousRep.continuous_of_apply_mul`: continuity of functions equivariant under an
+  open subgroup.
+* `TauCeti.ContinuousRep.ofEqOnOpenSubgroup`: promotes an algebraic representation on a module
+  carrying its `A`-module topology to a `ContinuousRep` when its restriction to an open subgroup
+  agrees with a `ContinuousRep`.
 * `TauCeti.ContinuousRep.ofIsSmooth`: constructor for `ContinuousRep` on a discrete carrier from a
   smooth representation of a group with continuous right translations.
 
@@ -246,5 +252,82 @@ theorem toRepresentation_ofIsSmooth [ContinuousConstSMul Gᵐᵒᵖ G] (ρ : Rep
   (rfl)
 
 end Discrete
+
+section OpenSubgroup
+
+variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [Semiring A]
+  [AddCommMonoid U] [Module A U] [TopologicalSpace U] {H : Subgroup Γ}
+
+/-- **Equivariant functions are continuous.** Let `H` be an open subgroup of `Γ` and `σ` a jointly
+continuous representation of `H`. A family `F p : Γ → U` with `F p (h * x) = σ h (F p x)`,
+continuous in `p` at each point of `Γ`, is jointly continuous: near `(p₀, x)` it is
+`(p, y) ↦ σ (y * x⁻¹) (F p x)`. -/
+theorem continuous_uncurry_of_apply_mul {P : Type*} [TopologicalSpace P]
+    (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ)) {F : P → Γ → U}
+    (hF : ∀ p (h : H) x, F p (h * x) = σ h (F p x))
+    (hc : ∀ x, Continuous fun p => F p x) : Continuous fun q : P × Γ => F q.1 q.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨p₀, x⟩ => ?_
+  -- on `P × H`, the translate `(p, y) ↦ F p (y * x)` is `σ y (F p x)`
+  have hk : ContinuousOn (fun q : P × Γ => F q.1 (q.2 * x)) (Set.univ ×ˢ (H : Set Γ)) := by
+    have e : (Set.univ ×ˢ (H : Set Γ)).domRestrict (fun q : P × Γ => F q.1 (q.2 * x)) =
+        fun q => σ ⟨q.val.2, q.property.2⟩ (F q.val.1 x) :=
+      funext fun q => hF q.val.1 ⟨q.val.2, q.property.2⟩ x
+    rw [continuousOn_iff_continuous_domRestrict, e]
+    exact Continuous.continuousRep_apply σ
+      ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+      ((hc x).comp (continuous_fst.comp continuous_subtypeVal))
+  have h1 : ContinuousAt (fun q : P × Γ => F q.1 (q.2 * x)) (p₀, 1) :=
+    hk.continuousAt (prod_mem_nhds Filter.univ_mem (hH.mem_nhds H.one_mem))
+  have h2 : ContinuousAt (fun q : P × Γ => (q.1, q.2 * x⁻¹)) (p₀, x) := by fun_prop
+  have := ContinuousAt.comp_of_eq h1 h2 (by simp)
+  simpa [Function.comp_def] using this
+
+/-- **Equivariant functions are continuous.** For an open subgroup `H` of `Γ`, every function
+`f : Γ → U` with `f (h * x) = σ h (f x)` is continuous. -/
+theorem continuous_of_apply_mul (σ : ContinuousRep H A U) (hH : IsOpen (H : Set Γ))
+    {f : Γ → U} (hf : ∀ (h : H) x, f (h * x) = σ h (f x)) : Continuous f :=
+  (continuous_uncurry_of_apply_mul (P := Unit) σ hH (F := fun _ => f) (fun _ => hf)
+    fun _ => continuous_const).comp
+    (continuous_const.prodMk continuous_id : Continuous fun x : Γ => ((), x))
+
+end OpenSubgroup
+
+section OpenSubgroupModuleTopology
+
+variable {Γ A U : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+  [Ring A] [TopologicalSpace A]
+  [AddCommGroup U] [Module A U] [TopologicalSpace U] [IsModuleTopology A U]
+
+/-- Constructs a `ContinuousRep` from an algebraic representation `ρ` on a module carrying its
+`A`-module topology (`IsModuleTopology A U`) whose restriction to an open subgroup `H` agrees with
+a continuous representation `σ`. -/
+def ofEqOnOpenSubgroup (ρ : Representation A Γ U)
+    {H : Subgroup Γ} (hH : IsOpen (H : Set Γ)) (σ : ContinuousRep H A U)
+    (h_eq : ρ.comp H.subtype = σ.toRepresentation) : ContinuousRep Γ A U where
+  toRepresentation := ρ
+  continuous_action := by
+    have : ContinuousAdd U := IsModuleTopology.toContinuousAdd A U
+    exact (continuous_uncurry_of_apply_mul (P := U) σ hH (F := fun u g => ρ g u)
+      (fun u h g => by
+        rw [map_mul, mul_apply_eq_comp]
+        simpa only [MonoidHom.comp_apply, Subgroup.coe_subtype, ContinuousRep.coe_toRepresentation]
+          using congrArg (fun f : Module.End A U => f (ρ g u)) (DFunLike.congr_fun h_eq h))
+      fun g => IsModuleTopology.continuous_of_linearMap (ρ g)).comp continuous_swap
+
+@[simp]
+theorem coe_ofEqOnOpenSubgroup (ρ : Representation A Γ U)
+    {H : Subgroup Γ} (hH : IsOpen (H : Set Γ)) (σ : ContinuousRep H A U)
+    (h_eq : ρ.comp H.subtype = σ.toRepresentation) :
+    ⇑(ofEqOnOpenSubgroup ρ hH σ h_eq) = ρ :=
+  (rfl)
+
+@[simp]
+theorem toRepresentation_ofEqOnOpenSubgroup (ρ : Representation A Γ U)
+    {H : Subgroup Γ} (hH : IsOpen (H : Set Γ)) (σ : ContinuousRep H A U)
+    (h_eq : ρ.comp H.subtype = σ.toRepresentation) :
+    (ofEqOnOpenSubgroup ρ hH σ h_eq).toRepresentation = ρ :=
+  (rfl)
+
+end OpenSubgroupModuleTopology
 
 end TauCeti.ContinuousRep
