@@ -130,7 +130,7 @@ private lemma convex_epigraph_localization {f : E → EReal}
           ContinuousLinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtypeL,
           Submodule.coe_subtype, Submodule.coe_add]
         abel }
-  exact hf.affine_preimage (A.prodMap (AffineMap.id ℝ ℝ))
+  exact convex_epigraph_comp_affineMap hf A
 
 variable [FiniteDimensional ℝ E]
 

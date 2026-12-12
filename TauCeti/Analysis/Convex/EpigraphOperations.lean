@@ -14,13 +14,15 @@ import TauCeti.Data.EReal.Operations
 
 A function `f : E → EReal` is convex when its real epigraph `{p : E × ℝ | f p.1 ≤ p.2}` is convex.
 This file shows that this convexity is preserved by sums in which one summand is never `⊥`, by
-precomposition with a linear map, and by partial minimization `y ↦ ⨅ x, h (x, y)`.
+precomposition with an affine or linear map, and by partial minimization `y ↦ ⨅ x, h (x, y)`.
 
 ## Main results
 
 * `TauCeti.convex_epigraph_add`: the sum of two convex functions, one of which is never `⊥`, is
   convex.
 * `TauCeti.convex_epigraph_comp_linearMap`: precomposition with a linear map preserves
+  convexity.
+* `TauCeti.convex_epigraph_comp_affineMap`: precomposition with an affine map preserves
   convexity.
 * `TauCeti.convex_epigraph_iInf_prod`: partial minimization of a jointly convex function is
   convex.
@@ -85,6 +87,13 @@ theorem convex_epigraph_add [AddCommGroup E] [Module ℝ E] {f g : E → EReal}
     _ ≤ ((a * r₁ + b * r₂ : ℝ) : EReal) := by
       norm_cast
       nlinarith
+
+/-- Precomposing a function with convex real epigraph with an affine map gives a function with
+convex real epigraph. -/
+theorem convex_epigraph_comp_affineMap [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
+    {g : F → EReal} (hg : Convex ℝ {p : F × ℝ | g p.1 ≤ p.2}) (A : E →ᵃ[ℝ] F) :
+    Convex ℝ {p : E × ℝ | g (A p.1) ≤ p.2} :=
+  hg.affine_preimage (A.prodMap (AffineMap.id ℝ ℝ))
 
 variable [AddCommMonoid E] [Module ℝ E] [AddCommMonoid F] [Module ℝ F]
 
