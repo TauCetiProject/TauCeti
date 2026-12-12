@@ -552,9 +552,13 @@ theorem cornerMap_surjective (f : A →ₙ+* B) (h : f e = e') (hf : Function.Su
 /-- Injectivity on the ambient corner is equivalent to injectivity of the corner map. -/
 theorem injOn_corner_iff_injective_cornerMap {f : A →ₙ+* B} (h : f e = e') :
     Set.InjOn f (Subsemigroup.corner e) ↔ Function.Injective (he.cornerMap he' f h) := by
-  rw [Set.injOn_iff_injective]
-  exact ⟨fun hf x y hxy => hf (congrArg Subtype.val hxy),
-    fun hf x y hxy => hf (Subtype.ext hxy)⟩
+  refine ⟨fun hf x y hxy => Subtype.ext (hf x.property y.property ?_),
+    fun hf x hx y hy hxy => ?_⟩
+  · rw [← val_cornerMap he he' f h, ← val_cornerMap he he' f h, hxy]
+  · let x' : he.Corner := ⟨x, hx⟩
+    let y' : he.Corner := ⟨y, hy⟩
+    refine congrArg Subtype.val (@hf x' y' (Subtype.ext ?_))
+    rwa [val_cornerMap, val_cornerMap]
 
 /-- An injective homomorphism is injective on every idempotent corner. -/
 theorem cornerMap_injective {f : A →ₙ+* B} (h : f e = e') (hf : Function.Injective f) :

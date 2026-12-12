@@ -107,20 +107,22 @@ theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
   rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+/-- Composing a colour sequence with a map of colours pushes its content forward. -/
+theorem content_comp (g : I → J) (i : Fin n → I) :
+    content (g ∘ i) = (content i).mapDomain g := by
+  apply Multiset.toFinsupp.symm.injective
+  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
+    Multiset.toFinsupp_toMultiset, Multiset.map_map]
+
 /-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
 theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
     content (f ∘ i) = (content i).embDomain f := by
-  rw [Finsupp.embDomain_eq_mapDomain]
-  apply Multiset.toFinsupp.symm.injective
-  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
-    Multiset.toFinsupp_toMultiset,
-    Multiset.map_map]
+  rw [Finsupp.embDomain_eq_mapDomain, content_comp]
 
 /-- Relabelling the colours of a sequence relabels its content. -/
 theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
     content (σ ∘ i) = (content i).equivMapDomain σ := by
-  simpa only [Equiv.coe_toEmbedding, Finsupp.embDomain_eq_mapDomain,
-    Finsupp.equivMapDomain_eq_mapDomain] using content_comp_embedding σ.toEmbedding i
+  rw [Finsupp.equivMapDomain_eq_mapDomain, content_comp]
 
 /-- A sequence whose content is pushed forward along an embedding of colours factors through the
 embedding, by a sequence of the original content. -/
