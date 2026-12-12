@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+
+/-!
+# Pulling charts back along a local diffeomorphism, for normed-space models
+
+For manifolds modelled on a normed space `E` with the trivial model `𝓘(𝕜, E)`, extended charts are
+the charts themselves. So a chart `c` of the maximal atlas at `f x` pulls back along a local
+diffeomorphism `f` at `x` to a chart `e` of the maximal atlas at `x` with `e x = c (f x)`, in which
+`f` reads as the identity: near `e x`, `f ∘ e.symm` agrees with `c.symm`. Composing with a function
+`F` on the target (`Filter.EventuallyEq.fun_comp`), `F ∘ f` reads in `e` as `F` reads in `c`, so
+local notions defined through charts of the maximal atlas pass from `F` to `F ∘ f`.
+
+## Main results
+
+* `IsLocalDiffeomorphAt.exists_mem_maximalAtlas_comp_symm_eventuallyEq`: the pullback of a chart of
+  the maximal atlas at `f x`.
+* `IsLocalDiffeomorphAt.exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt`: the pullback of
+  the preferred chart at `f x`.
+-/
+
+public section
+
+open scoped ContDiff Manifold Topology
+
+namespace IsLocalDiffeomorphAt
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {N : Type*}
+  [TopologicalSpace N] [ChartedSpace E N] {n : ℕ∞ω} [IsManifold 𝓘(𝕜, E) n M] {f : M → N} {x : M}
+
+/-- A chart `c` of the maximal `C^n` atlas of `N` at `f x` pulls back along a `C^n` local
+diffeomorphism `f` at `x` to a chart `e` of the maximal `C^n` atlas of `M` at `x` with
+`e x = c (f x)`, in which `f` reads as the identity: near `e x`, `f ∘ e.symm` agrees with
+`c.symm`. -/
+theorem exists_mem_maximalAtlas_comp_symm_eventuallyEq
+    (hf : IsLocalDiffeomorphAt 𝓘(𝕜, E) 𝓘(𝕜, E) n f x) {c : OpenPartialHomeomorph N E}
+    (hc : c ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n N) (hfx : f x ∈ c.source) :
+    ∃ e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M, x ∈ e.source ∧ e x = c (f x) ∧
+      f ∘ e.symm =ᶠ[𝓝 (e x)] c.symm := by
+  simpa only [OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
+    modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.comp_id,
+    Function.comp_apply, id_eq] using hf.exists_mem_maximalAtlas_extend_eventuallyEq hc hfx
+
+/-- The preferred chart at `f x` pulls back along a `C^n` local diffeomorphism `f` at `x` to a chart
+`e` of the maximal `C^n` atlas of `M` at `x` with `e x = chartAt E (f x) (f x)`, in which `f` reads
+as the identity: near `e x`, `f ∘ e.symm` agrees with `(chartAt E (f x)).symm`. -/
+theorem exists_mem_maximalAtlas_comp_symm_eventuallyEq_chartAt [IsManifold 𝓘(𝕜, E) n N]
+    (hf : IsLocalDiffeomorphAt 𝓘(𝕜, E) 𝓘(𝕜, E) n f x) :
+    ∃ e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M, x ∈ e.source ∧ e x = chartAt E (f x) (f x) ∧
+      f ∘ e.symm =ᶠ[𝓝 (e x)] (chartAt E (f x)).symm :=
+  hf.exists_mem_maximalAtlas_comp_symm_eventuallyEq (IsManifold.chart_mem_maximalAtlas (f x))
+    (mem_chart_source E (f x))
+
+end IsLocalDiffeomorphAt

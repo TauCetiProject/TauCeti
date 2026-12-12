@@ -27,7 +27,9 @@ on the units of `R`.
 The affine comparison uses Mathlib's `Spec.homEquivAlgHom`, rather than another
 algebraic dictionary between affine-scheme points and algebra homomorphisms. Morphisms
 over the base act on points by composition; the chart injectivity and range criteria
-follow from those for this general action.
+follow from those for this general action. At the chart point of an affine open `W` given by an
+algebra homomorphism `a`, a regular function takes the value of `a` at its restriction to `W`
+(`TauCeti.SchemePointTopology.sectionValue_chartPoint`).
 
 The points are also the morphisms from `Spec R` to `X` in the category of schemes over `Spec k`
 (`TauCeti.SchemePointTopology.overHomEquiv`); under this identification both actions on points,
@@ -197,6 +199,29 @@ theorem overHomEquiv_specOverMap_comp {X : Over (Spec (.of k))} (ψ : R →ₐ[k
     rw [mapAlgHom_val, overHomEquiv_apply_val, overHomEquiv_apply_val, Over.comp_left,
       AlgebraicGeometry.specOverMap_left])
 
+/-- A point `x` with values in `R'`, as a morphism over `Spec k` from `Spec R'` whose structure
+morphism is written through `Spec R` along a homomorphism `ψ : R →ₐ[k] R'`. This is the form in
+which a point with values in `R'` is read over a point `Spec R ⟶ Spec k`, for instance in the
+definition of Lie charts (`TauCeti.GroupScheme.IsLieChart`). -/
+noncomputable def overHomOfAlgHom {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (x : Points (R := R') X.hom) :
+    Over.mk (Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ Spec.algebraMap k R) ⟶ X :=
+  Over.homMk x.val (x.property.trans (Spec.map_algHom_comp_map_algebraMap ψ).symm)
+
+/-- The underlying morphism of `overHomOfAlgHom ψ x` is that of `x`. -/
+@[simp]
+theorem overHomOfAlgHom_left {X : Over (Spec (.of k))} (ψ : R →ₐ[k] R')
+    (x : Points (R := R') X.hom) : (overHomOfAlgHom ψ x).left = x.val :=
+  (rfl)
+
+/-- The action of a morphism over `Spec k` on points is composition with it, in the form
+`overHomOfAlgHom`. -/
+theorem overHomOfAlgHom_map {X Y : Over (Spec (.of k))} (ψ : R →ₐ[k] R') (g : X ⟶ Y)
+    (x : Points (R := R') X.hom) :
+    overHomOfAlgHom ψ (map g.left (Over.w g) x) = overHomOfAlgHom ψ x ≫ g :=
+  Over.OverMorphism.ext (by
+    rw [Over.comp_left, overHomOfAlgHom_left, overHomOfAlgHom_left, map_val])
+
 end OverHom
 
 /-- The value at a point over `k` of the pull-back of a function on the base `Spec k` is its
@@ -223,6 +248,29 @@ theorem chartPoint_val (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
     (hi : i ≫ f = Spec.algebraMap k A) (x : A →ₐ[k] R) :
     (chartPoint f A i hi x).val = Spec.map (CommRingCat.ofHom x.toRingHom) ≫ i :=
   (rfl)
+
+/-- Changing the coefficient algebra of a chart point along `ψ` composes its algebra homomorphism
+with `ψ`. -/
+@[simp]
+theorem mapAlgHom_chartPoint (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
+    (hi : i ≫ f = Spec.algebraMap k A) {R' : Type u} [CommRing R'] [Algebra k R']
+    (ψ : R →ₐ[k] R') (x : A →ₐ[k] R) :
+    mapAlgHom ψ (chartPoint f A i hi x) = chartPoint f A i hi (ψ.comp x) :=
+  Subtype.ext <| by
+    simp only [mapAlgHom_val, chartPoint_val, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom,
+      CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]
+
+/-- At the chart point of an affine open `W` given by an algebra homomorphism `a`, a regular
+function `t` on an open `U ⊇ W` takes the value of `a` at the restriction of `t` to `W`. -/
+theorem sectionValue_chartPoint {W U : X.Opens} (hW : IsAffineOpen W) (hWU : W ≤ U)
+    [Algebra k Γ(X, W)] (hi : hW.fromSpec ≫ f = Spec.algebraMap k (CommAlgCat.of k Γ(X, W)))
+    (a : Γ(X, W) →ₐ[k] R) (t : Γ(X, U)) :
+    (chartPoint f (.of k Γ(X, W)) hW.fromSpec hi a).val.sectionValue t =
+      a (X.presheaf.map (homOfLE hWU).op t) := by
+  rw [chartPoint_val, ← Scheme.Hom.sectionValue_res _ (homOfLE hWU) (by
+      rw [Scheme.Hom.comp_preimage, hW.fromSpec_preimage_self, Scheme.Hom.preimage_top]) t,
+    Scheme.Hom.sectionValue_specMap_comp_fromSpec]
+  simp only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- A chart precomposed with a map of affine schemes is the chart applied to composed points. -/
 theorem chartPoint_spec_map_comp {A C : CommAlgCat.{u} k} (i : Spec (.of C) ⟶ X)
