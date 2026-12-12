@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Real.SqrtUnit
+public import TauCeti.Analysis.Real.Sqrt
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Regular.JucysMurphy
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
@@ -247,7 +247,7 @@ private theorem regularPathProjector_sqrt {Q : ℝ} (hQ : 0 < Q)
     regularPathProjector Q t =
       Algebra.leftMulMatrix (basisTw (Real.sqrtUnit hQ) (permCoxeterSystem (n + 1)))
         (seminormalPathIdempotent (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ)) t) := by
-  simpa only [Real.sqrtUnit_sq hQ] using
+  simpa only [Real.sq_sqrtUnit hQ] using
     regularPathProjector_eq_leftMulMatrix (Real.sqrtUnit hQ) (Real.sqrtUnit_pos hQ) _ t
 
 /-- The regular path matrices form a complete orthogonal family of idempotents. -/
@@ -372,7 +372,7 @@ theorem commute_regularYoungProjector_heckeLeftMatrix {Q : ℝ} (hQ : 0 < Q)
   have h := commute_regularYoungProjector_leftMulMatrix (Real.sqrtUnit hQ)
     (Real.sqrtUnit_pos hQ) μ ((Real.sqrtUnit hQ : ℝ) • T (n := n + 1) (Real.sqrtUnit hQ) i)
   rw [← CoxeterSystem.heckeLeftMatrix_eq_leftMulMatrix] at h
-  rw [Real.sqrtUnit_sq hQ, Real.coe_sqrtUnit] at h
+  rw [Real.sq_sqrtUnit hQ, Real.val_sqrtUnit] at h
   exact h
 
 end TauCeti.TypeAHeckeAlgebra

@@ -215,7 +215,7 @@ theorem regularShuffleYoungProjector_sq (q : ℝˣ) (hq : 0 < (q : ℝ))
       regularShuffleRep q k n
         (∑ t, seminormalPathIdempotent (additiveContent_sq_ne_zero hq) ⟨Λ, t⟩) := by
   have hQ : 0 < (q : ℝ) ^ 2 := sq_pos_of_pos hq
-  have hu : Real.sqrtUnit hQ = q := Real.sqrtUnit_sq_eq hq
+  have hu : Real.sqrtUnit hQ = q := Real.sqrtUnit_sq hq
   have key : ∀ (q' : ℝˣ) (_ : q' = q)
       (hn' : ∀ d : ℕ, 0 < d → d ≤ k + (n + 1) → additiveContent ((q' : ℝ) ^ 2) d ≠ 0),
       regularShuffleRep q' k n (∑ t, seminormalPathIdempotent hn' ⟨Λ, t⟩) =
@@ -293,7 +293,7 @@ theorem commute_regularShuffleYoungProjector_regularShuffleRightProjector (k : �
     have h := commute_regularShuffleRightProjector_regularShuffleRep (Real.sqrtUnit hQ)
       (Real.sqrtUnit_pos hQ) t
       (∑ t, seminormalPathIdempotent (additiveContent_sq_ne_zero (Real.sqrtUnit_pos hQ)) ⟨Λ, t⟩)
-    rw [Real.sqrtUnit_sq hQ] at h
+    rw [Real.sq_sqrtUnit hQ] at h
     exact h.symm
   · rw [regularShuffleYoungProjector_eq_zero_of_nonpos _ (le_of_not_gt hQ)]
     exact Commute.zero_left _
@@ -316,7 +316,7 @@ private theorem regularShuffleYoungProjector_eq_sum (k : ℕ) {Q : ℝ} (hQ : 0 
       regularYoungProjector (n := k + n) Q Λ w 1 = (basisTw q cs).repr z w := by
     have h (t) := regularPathProjector_eq_leftMulMatrix (n := k + n) q
       (Real.sqrtUnit_pos hQ) hn ⟨Λ, t⟩
-    simp only [q, Real.sqrtUnit_sq hQ] at h
+    simp only [q, Real.sq_sqrtUnit hQ] at h
     rw [regularYoungProjector_def]
     simp only [h, ← map_sum]
     rw [Algebra.leftMulMatrix_eq_repr_mul, coe_basisTw, Tw_one, mul_one]
@@ -330,7 +330,7 @@ private theorem regularShuffleYoungProjector_eq_sum (k : ℕ) {Q : ℝ} (hQ : 0 
     congr 1
     refine List.map_congr_left fun i _ => ?_
     rw [Function.comp_apply, regularShuffleRep_T]
-    simp [q, Real.coe_sqrtUnit]
+    simp [q, Real.val_sqrtUnit]
   have hz : z = ∑ w, (basisTw q cs).repr z w • Tw q cs w := by
     conv_lhs => rw [← (basisTw q cs).sum_repr z]
     simp only [coe_basisTw]

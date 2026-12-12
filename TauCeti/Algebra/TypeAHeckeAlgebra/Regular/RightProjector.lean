@@ -198,7 +198,7 @@ theorem rank_regularRightPathProjector {Q : ℝ} (hQ : 0 < Q)
   let q := Real.sqrtUnit hQ
   have hq : 0 < (q : ℝ) := Real.sqrtUnit_pos hQ
   have hn := additiveContent_sq_ne_zero (m := n + 1) hq
-  have he : Q = (q : ℝ) ^ 2 := (Real.sqrtUnit_sq hQ).symm
+  have he : Q = (q : ℝ) ^ 2 := (Real.sq_sqrtUnit hQ).symm
   rw [he, ← Matrix.finrank_range_mulVecLin,
     ← (regularRightPathProjectorRangeEquiv q hq hn t).finrank_eq,
     finrank_span_singleton_seminormalPathIdempotent]
