@@ -184,8 +184,9 @@ indices and zero elsewhere. -/
 theorem coprimeMoebiusTerm_def (q d : ℕ) :
     coprimeMoebiusTerm q d = if d.Coprime q then (μ d : ℝ) * (1 / (d : ℝ) ^ 2) else 0 := (rfl)
 
--- `simp` indexes a local `Nat.Coprime` hypothesis by its unfolded gcd equality.
-@[simp] private theorem coprimeMoebiusTerm_of_gcd_eq_one {q d : ℕ} (h : d.gcd q = 1) :
+/-- When the index and modulus have gcd one, the term is the Möbius coefficient divided by the
+square of the index. The gcd hypothesis matches the normal form used by `simp`. -/
+@[simp] theorem coprimeMoebiusTerm_of_gcd_eq_one {q d : ℕ} (h : d.gcd q = 1) :
     coprimeMoebiusTerm q d = (μ d : ℝ) * (1 / (d : ℝ) ^ 2) := by
   rw [coprimeMoebiusTerm_def, ite_eq_left (Nat.coprime_iff_gcd_eq_one.mpr h)]
 
