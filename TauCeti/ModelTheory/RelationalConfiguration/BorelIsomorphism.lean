@@ -12,9 +12,10 @@ import TauCeti.GroupTheory.Perm.Basic
 /-!
 # Borel isomorphism on classes of relational configurations
 
-Let `L` be a relational language with countably many relation symbols of each arity and `V` a
-countable carrier, so that the configurations on `V` form a Polish space. For a set `K` of
-configurations, isomorphism restricted to `K` is the set of pairs
+For the positive results, let `L` be a relational language with countably many relation symbols
+of each arity and `V` a countable carrier, so that the configurations on `V` form a Polish space;
+the last part of this file shows that the countability of the language cannot be dropped. For a
+set `K` of configurations, isomorphism restricted to `K` is the set of pairs
 `{p | isoSetoid L V p.1 p.2} ∩ K ×ˢ K`, or the set of pairs of `K × K` related by
 `(isoSetoid L V).comap Subtype.val`, measurable for the induced structure. This file says when it
 is Borel.
@@ -42,9 +43,11 @@ is Borel.
   two non-isomorphic configurations, so with uncountably many relation symbols, on a nonempty
   carrier, no isomorphism class is Borel and isomorphism itself is not Borel. On a countable
   nonempty carrier an isomorphism class is therefore Borel exactly when there are countably many
-  relation symbols of each arity. In a language of uncountably many unary predicates, isomorphism on
-  a countable carrier is back-and-forth equivalence at level `ω`, because every Scott height is at
-  most `ω`, and yet it is not Borel: the characterisation by one countable level fails. The strata
+  relation symbols of each arity. The module
+  `TauCeti.Examples.ModelTheory.RelationalConfiguration.BorelIsomorphism` applies this to a
+  language of uncountably many unary predicates, where isomorphism on a countable carrier is
+  back-and-forth equivalence at level `ω`, because every Scott height is at most `ω`, and yet it is
+  not Borel: the characterisation by one countable level fails without countability. The strata
   need the countability too: with uncountably many binary relation symbols, on a carrier with two
   distinct elements, the configurations whose decoded structure stabilizes internally at `0` do not
   form a Borel set. Adding one edge of an unmentioned symbol to the empty configuration destroys
@@ -56,8 +59,9 @@ is Borel.
   isomorphism on any set of configurations whose Scott heights are at most `β < ω₁` is Borel for
   the induced measurable structure. The variants ending in `_of_selfStabilizationOrdinal_le` and
   `_of_internalScottRank_le` bound the internal stabilization ordinals or internal Scott ranks.
-* `TauCeti.RelationalConfiguration.measurableSet_setOf_isoSetoid_left`: every isomorphism class
-  of configurations is Borel.
+* `TauCeti.RelationalConfiguration.measurableSet_setOf_isoSetoid_left`: with countably many
+  relation symbols of each arity and a countable carrier, every isomorphism class of configurations
+  is Borel.
 * `TauCeti.RelationalConfiguration.measurableSet_iso_inter_of_scottHeight_le` and
   `TauCeti.RelationalConfiguration.measurableSet_iso_inter_of_selfStabilizationOrdinal_le`: the
   same in the ambient square, for a Borel class.
@@ -66,13 +70,16 @@ is Borel.
 * `TauCeti.RelationalConfiguration.measurableSet_setOf_selfStabilizesCompletely` and
   `TauCeti.RelationalConfiguration.measurableSet_setOf_selfStabilizationOrdinal_le`: the strata
   of the internal stabilization ordinal below `ω₁` are Borel.
-* `TauCeti.RelationalConfiguration.not_measurableSet_setOf_isoSetoid_left`,
-  `TauCeti.RelationalConfiguration.measurableSet_setOf_isoSetoid_left_iff` and
+* `TauCeti.RelationalConfiguration.not_measurableSet_setOf_isoSetoid_left` and
   `TauCeti.RelationalConfiguration.not_measurableSet_setOf_isoSetoid`: with uncountably many
-  relation symbols neither the isomorphism classes nor isomorphism are Borel.
+  relation symbols, on a nonempty carrier, neither the isomorphism classes nor isomorphism are
+  Borel.
+* `TauCeti.RelationalConfiguration.measurableSet_setOf_isoSetoid_left_iff`: on a countable
+  nonempty carrier, an isomorphism class is Borel exactly when every `L.Relations n` is countable.
 * `TauCeti.RelationalConfiguration.not_measurableSet_setOf_selfStabilizesCompletely_zero` and
   `TauCeti.RelationalConfiguration.not_measurableSet_setOf_selfStabilizationOrdinal_le_zero`: with
-  uncountably many binary relation symbols the stratum at `0` is not Borel.
+  uncountably many binary relation symbols, on a carrier with two distinct elements, the stratum at
+  `0` is not Borel.
 
 ## References
 

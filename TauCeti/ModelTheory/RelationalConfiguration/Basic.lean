@@ -337,8 +337,8 @@ theorem exists_countable_mem_iff_of_measurableSet {S : Set (RelationalConfigurat
       ∀ ⦃c d : RelationalConfiguration L V⦄, Set.EqOn c.eval d.eval I → (c ∈ S ↔ d ∈ S) := by
   obtain ⟨I, t, hI, hSt⟩ := (hS.preimage measurable_mk).eq_preimage_restrict_countable
   have hmem (c : RelationalConfiguration L V) : c ∈ S ↔ I.domRestrict c.eval ∈ t := by
-    rw [← Set.mem_preimage, ← hSt, Set.mem_preimage, ← equivFun_apply, ← equivFun_symm_apply,
-      Equiv.symm_apply_apply]
+    conv_lhs => rw [← equivFun.symm_apply_apply c]
+    exact Set.ext_iff.1 hSt _
   refine ⟨I, hI, fun c d hcd => ?_⟩
   rw [hmem, hmem,
     show I.domRestrict c.eval = I.domRestrict d.eval from funext fun a => hcd a.property]
