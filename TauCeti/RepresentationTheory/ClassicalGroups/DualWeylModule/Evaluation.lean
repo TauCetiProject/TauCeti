@@ -31,9 +31,8 @@ be used to test linear maps on the Weyl module.
 ## Main results
 
 * `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
-* `TauCeti.DualWeylModule.evalVector_mvPolynomialX` and
-  `TauCeti.DualWeylModule.eq_of_mulVec_evalVector_mvPolynomialX_eq`: evaluation on the generic
-  matrix recovers the standard bideterminants and determines a matrix acting on Weyl coordinates.
+* `TauCeti.DualWeylModule.evalVector_mvPolynomialX`: evaluation on the generic matrix recovers the
+  standard bideterminants.
 * `TauCeti.DualWeylModule.evalVector_submatrix_castLE`: an evaluation vector only depends on the
   first `μ.colLen 0` columns of the matrix.
 * `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_blockTriangular`,
@@ -61,7 +60,6 @@ The evaluation criterion is the field case of `New.GL.ext_weylEval` in
 public section
 
 open MvPolynomial Set
-open scoped Matrix
 
 namespace TauCeti.DualWeylModule
 
@@ -112,17 +110,6 @@ theorem evalVector_mvPolynomialX (hμ : μ.colLen 0 ≤ n) (U : BoundedSSYT N μ
   simp only [Matrix.mvPolynomialX_apply, Prod.mk.eta, eval₂_eta]
 
 end EvalVector
-
-/-- Two matrices on Weyl coordinates that agree on the generic evaluation vector are equal. -/
-theorem eq_of_mulVec_evalVector_mvPolynomialX_eq {R : Type*} [CommRing R] {ι : Type*}
-    {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
-    {M M' : Matrix ι (BoundedSSYT N μ) R}
-    (h : M.map C *ᵥ evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R) =
-      M'.map C *ᵥ evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R)) : M = M' := by
-  apply matrix_eq_of_sum_smul_bideterminant_eq hμ
-  intro i
-  simpa only [Matrix.mulVec_apply_eq_sum, Matrix.map_apply, evalVector_mvPolynomialX,
-    smul_eq_C_mul] using congrFun h i
 
 /-- Evaluation vectors of the matrices in a box with infinite sides span the Weyl module in dual
 basis coordinates. The matrices can be restricted to the complement of

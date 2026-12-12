@@ -9,7 +9,8 @@ public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import TauCeti.LinearAlgebra.Matrix.Determinant.Block.LeadingRows
+import TauCeti.Data.Fin.Cast
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Leading-row fillings of a Young diagram and the Levi-summand lift
@@ -276,19 +277,24 @@ theorem eval_bideterminant_fromBlocksOne_eq_zero (hμ : μ.colLen 0 ≤ q + n)
     ⟨i₀, YoungDiagram.mem_iff_lt_colLen.mp hi₀, hi₀q, hne⟩
   let a₀ := Nat.find hex
   rcases Nat.find_spec hex with ⟨ha₀, ha₀q, ha₀ne⟩
-  refine det_submatrix_fromBlocksOne_eq_zero y _ _ ⟨a₀, ha₀⟩ ha₀q fun r ↦ ?_
+  refine Matrix.det_eq_zero_of_column_eq_zero ⟨a₀, ha₀⟩ fun r ↦ ?_
+  rw [submatrix_apply,
+    Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨a₀, ha₀q⟩ ha₀]
   have hmono : StrictMono fun a : Fin (μ.colLen j) ↦
       (S.filling a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt)).val :=
     fun a b hab ↦ S.filling_col_strict _ _ hab
-  by_cases hlt : r.val < a₀
-  · have hmin := Nat.find_min hex hlt
-    push Not at hmin
-    rw [hmin r.isLt (lt_trans hlt ha₀q)]
-    exact hlt.ne
-  · have ha₀lt := lt_of_le_of_ne
-      (S.le_val_filling (YoungDiagram.mem_iff_lt_colLen.mpr ha₀)) ha₀ne.symm
-    have hle := hmono.monotone (a := ⟨a₀, ha₀⟩) (b := r) (Fin.mk_le_mk.mpr (Nat.le_of_not_lt hlt))
-    exact ne_of_gt (lt_of_lt_of_le ha₀lt hle)
+  have hrne : (S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)).val ≠ a₀ := by
+    by_cases hlt : r.val < a₀
+    · have hmin := Nat.find_min hex hlt
+      push Not at hmin; have := hmin r.isLt (lt_trans hlt ha₀q); omega
+    · have ha₀lt := lt_of_le_of_ne
+        (S.le_val_filling (YoungDiagram.mem_iff_lt_colLen.mpr ha₀)) ha₀ne.symm
+      have hle := hmono.monotone (a := ⟨a₀, ha₀⟩) (b := r) (Fin.mk_le_mk.mpr (Nat.le_of_not_lt hlt))
+      exact ne_of_gt (lt_of_lt_of_le ha₀lt hle)
+  have hne : S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) ≠
+      Fin.castAdd M ⟨a₀, ha₀q⟩ := fun heq ↦ hrne (congrArg Fin.val heq)
+  rw [fromBlocksOne_apply_castAdd]
+  simp only [hne, ↓reduceIte]
 
 /-- **Evaluation compatibility of `leadingWedgeMatrix`:** for every commutative ring `R` and every
 `M × n` matrix `y`,
@@ -332,21 +338,20 @@ theorem tensorEmbedding_mul_submatrix_leadingWedgeMatrix
     rw [YoungDiagram.colLen_dropRows]
     omega
   -- Test on the generic matrix over `R`; no density or change of coefficient ring is needed.
-  apply eq_of_mulVec_evalVector_mvPolynomialX_eq (μ := ν) le_rfl
   have hP : P.map φ *ᵥ v = A.map φ *ᵥ evalVector μ hμ (fromBlocksOne q Y) := by
     simpa only [P, A, v, Matrix.map_mul, leadingWedgeMatrix_map, tensorEmbedding_map,
       Matrix.mulVec_mulVec] using leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector hμ Y
-  have hrows := congrArg (fun u ↦ u ∘ ofBoundedSSYT) hP
   have hv : (P.submatrix ofBoundedSSYT id).map φ *ᵥ v =
       evalVector μ hμ (fromBlocksOne q Y) := by
-    have hl := submatrix_mulVec_equiv (P.map φ) v ofBoundedSSYT (Equiv.refl _)
-    have hr := submatrix_mulVec_equiv (A.map φ) (evalVector μ hμ (fromBlocksOne q Y))
-      ofBoundedSSYT (Equiv.refl _)
-    simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id] at hl hr
-    rw [← submatrix_map, hl, hrows, ← hr]
-    dsimp only [A]
-    rw [tensorEmbedding_map, submatrix_tensorEmbedding_ofBoundedSSYT, one_mulVec]
-  rw [Matrix.map_mul, ← Matrix.mulVec_mulVec, hv, hP]
+    funext U
+    rw [← submatrix_map, submatrix_mulVec_apply, submatrix_id_id]
+    simpa only [A, tensorEmbedding_map, tensorEmbedding_mulVec_ofBoundedSSYT] using
+      congrFun hP (ofBoundedSSYT U)
+  have h : (A * P.submatrix ofBoundedSSYT id).map φ *ᵥ v = P.map φ *ᵥ v := by
+    rw [Matrix.map_mul, ← Matrix.mulVec_mulVec, hv, hP]
+  refine matrix_eq_of_sum_smul_bideterminant_eq (μ := ν) le_rfl fun S ↦ ?_
+  simpa only [Matrix.mulVec_apply_eq_sum, Matrix.map_apply, v, Y, φ,
+    evalVector_mvPolynomialX, smul_eq_C_mul] using congrFun h S
 
 /-- **Tensor-image preservation:** over every commutative ring `R`, `leadingWedgeMatrix R q M μ`
 maps the image of `tensorEmbedding R M (μ.dropRows q)` into the image of
