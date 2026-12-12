@@ -153,7 +153,8 @@ theorem oddSupport_subset_iff_mk_mem_selmerGroup {S : Set (HeightOneSpectrum R)}
         selmerGroup (R := R) (K := K) (S := S) (n := 2) := by
   refine forall_congr' fun v ↦ ?_
   rw [← not_imp_not, HeightOneSpectrum.valuationOfNeZeroMod_mk_eq_one_iff, mem_oddSupport,
-    Int.not_odd_iff_even, even_iff_two_dvd, Nat.cast_ofNat]
+    Int.not_odd_iff_even, even_iff_two_dvd, Nat.cast_ofNat,
+    HeightOneSpectrum.toAdd_valuationOfNeZero_eq_log]
 
 /-- A unit has empty odd support exactly when its class in `Kˣ ⧸ (Kˣ)²` lies in the Selmer group
 `K(∅, 2)`, the classes whose valuations are all even. -/

@@ -314,7 +314,8 @@ private theorem exists_simpleFunc_smul_incr {n : ℕ} {p : ℝ≥0∞} (hp' : p 
     · -- `v j` is bounded by its essential supremum almost everywhere.
       have hvR : ∀ᵐ ω ∂μ, ‖v j ω‖ ≤ (eLpNorm (v j) ∞ μ).toReal := by
         rw [toReal_eLpNorm]
-        exact ae_le_lpNorm_exponent_top (memLp_iff.2 (lt_top_iff_ne_top.2 (hB j hj)))
+        exact ae_le_lpNorm_exponent_top
+          ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (lt_top_iff_ne_top.2 (hB j hj)))
       obtain ⟨ψ, hψR, hψ⟩ := (hv j hj).exists_simpleFunc_norm_le_eLpNorm_smul_sub_lt
         (ℱ.le _) ENNReal.toReal_nonneg hvR (memLp_incr hL hj) hp' hδ
       exact ⟨ψ, hψR, fun _ ↦ hψ⟩
@@ -420,7 +421,8 @@ theorem exists_simple_martingale_eLpNorm_sub_lt_and_eLpNorm_smul_increment_sub_l
     (f := fun i : Bool × ℕ ↦ if i.1 then v i.2 • incr f i.2 else f i.2) (fun i hi ↦ by
       have hj : i.2 ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 (Finset.mem_product.1 hi).2)
       split_ifs
-      · exact (memLp_iff.2 (lt_top_iff_ne_top.2 (hB _ hj))).smul (memLp_incr hL hj)
+      · exact ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+          (lt_top_iff_ne_top.2 (hB _ hj))).smul (memLp_incr hL hj)
       · exact hL _ hj) hδ0
   have hsm : MeasurableSet s := ℱ.le 0 _ hs
   have hmem (b : Bool) {j : ℕ} (hj : j ≤ n) : (b, j) ∈ Finset.univ ×ˢ Finset.range (n + 1) :=

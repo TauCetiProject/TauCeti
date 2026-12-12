@@ -101,7 +101,7 @@ private theorem exists_affine_coordinates :
     by_contra! hc
     have := IntermediateField.isAlgebraic_adjoin (K := k) (S := {x, y}) (by
       rintro _ (rfl | rfl)
-      exacts [(not_not.mp hc.1).isIntegral, (not_not.mp hc.2).isIntegral])
+      exacts [hc.1.isIntegral, hc.2.isIntegral])
     rw [hgen] at this
     have : Algebra.IsAlgebraic k (projectivePlaneCurve hG).functionField :=
       IntermediateField.topEquiv.isAlgebraic

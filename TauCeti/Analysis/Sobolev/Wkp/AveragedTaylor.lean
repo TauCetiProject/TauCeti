@@ -562,18 +562,12 @@ theorem ofExponentLEL_averagedTaylorPolynomialL {q : ℝ≥0∞} [Fact (1 ≤ q)
     (u : Wkp μ Ω q k) :
     ofExponentLEL hpq k (averagedTaylorPolynomialL hΩ k m φ hφ hsupp u) =
       averagedTaylorPolynomialL hΩ k m φ hφ hsupp (ofExponentLEL hpq k u) := by
-  have hP : averagedTaylorPolynomialLp (μ.restrict Ω) p m φ hφ hsupp
-      (value k (ofExponentLEL hpq k u)) =
-        averagedTaylorPolynomialLp (μ.restrict Ω) q m φ hφ hsupp (value k u) := by
-    ext x
-    simp only [averagedTaylorPolynomialLp_apply]
-    exact integral_congr_ae ((value_ofExponentLEL_ae hpq k u).mono fun y hy ↦ by simp only [hy])
   refine ext k (Lp.ext ?_)
   filter_upwards [value_ofExponentLEL_ae hpq k (averagedTaylorPolynomialL hΩ k m φ hφ hsupp u),
     value_averagedTaylorPolynomialL_ae hΩ k m φ hφ hsupp u,
     value_averagedTaylorPolynomialL_ae hΩ k m φ hφ hsupp (ofExponentLEL hpq k u)]
     with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, hP]
+  rw [h₁, h₂, h₃, value_ofExponentLEL, averagedTaylorPolynomialLp_ofExponentLEL]
 
 /-- **Directional derivatives of the averaged Taylor polynomial** (Brenner–Scott,
 Proposition 4.1.17). If the `C^{m+1}` cutoff `φ` is supported in `Ω`, the weak derivative in the

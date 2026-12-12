@@ -137,7 +137,8 @@ private theorem irrelevant_le_map_baseChangeGradedHom :
       (HomogeneousIdeal.irrelevant W.toProjective.grading).map (W.baseChangeGradedHom f) := by
   rw [← toIdeal_le_toIdeal_iff, HomogeneousIdeal.toIdeal_map]
   refine (W.map f).toProjective.irrelevant_le_span_range_coord.trans ?_
-  rw [← funext (W.baseChangeGradedHom_coord f), Set.range_comp', ← Ideal.map_span]
+  rw [← funext (W.baseChangeGradedHom_coord f), Set.range_comp',
+    ← RingHom.coe_coe (W.baseChangeGradedHom f), ← Ideal.map_span]
   exact Ideal.map_mono <| Ideal.span_le.mpr <| Set.range_subset_iff.mpr fun i ↦
     HomogeneousIdeal.mem_irrelevant_of_mem _ one_pos (W.toProjective.coord_mem_grading i)
 

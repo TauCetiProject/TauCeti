@@ -6,6 +6,7 @@ Authors: Cameron Freer, The Tau Ceti contributors
 module
 
 import TauCeti.SetTheory.Forcing.FinitePartialFunction
+import TauCeti.SetTheory.Forcing.RegularCompletion.Filter
 
 /-!
 # Regression examples: Cohen conditions
@@ -16,6 +17,9 @@ compatibility on singleton conditions.
 * `{0 ↦ false}` and `{1 ↦ true}` agree, since they decide different coordinates, so they have a
   common strengthening.
 * `{0 ↦ false}` and `{0 ↦ true}` conflict at `0`, so they have none.
+* No filter of Cohen conditions, for instance the finite restrictions of a real, generates an
+  ultrafilter of the regular-open completion: there are countably many conditions, and each has
+  two incompatible strengthenings.
 
 ## References
 
@@ -43,3 +47,9 @@ example :
   rw [exists_le_le_iff_agree, agree_iff]
   intro h
   exact Bool.false_ne_true (h (lookup_insert_self (i := 0)) lookup_insert_self)
+
+-- No filter of Cohen conditions generates an ultrafilter of the regular-open completion.
+example (G : Order.PFilter (FinitePartialFunction fun _ : ℕ => Bool)) :
+    ¬(regularCompletionMap.generatedFilter G).IsPrime :=
+  regularCompletionMap.not_isPrime_generatedFilter (isAtomless_iff.2 <|
+    Set.infinite_univ.mono fun _ _ ↦ inferInstanceAs (Nontrivial Bool)) G

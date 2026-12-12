@@ -15,6 +15,7 @@ import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Sums of extended nonnegative series
@@ -96,6 +97,8 @@ plus the sum of its increments.
   weights `Mᵏ`, with `q M < 1`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
   up to time `n`, together with its limit `L` at `-∞`, add up to `a n`.
+* `ENNReal.sum_range_add_one_le_tsum_subtype_int_le`: the terms of `x : ℤ → ℝ≥0∞` at the times
+  `1, …, n` sum to at most its sum over all integers up to `n`.
 
 ## Provenance
 
@@ -515,12 +518,6 @@ finite. -/
 theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monotone a) {L : ℝ≥0∞}
     (hL : Tendsto a atBot (𝓝 L)) (n : ℤ) :
     L + ∑' j : {k : ℤ // k ≤ n}, (a j - a (j - 1)) = a n := by
-  -- Count backwards from `n`: `k ↦ n - k` identifies `ℕ` with the integers up to `n`.
-  let e : ℕ ≃ {k : ℤ // k ≤ n} :=
-    { toFun k := ⟨n - k, by omega⟩
-      invFun j := (n - j).toNat
-      left_inv k := by simp
-      right_inv j := Subtype.ext (by have := j.property; simp; omega) }
   set b : ℕ → ℝ≥0∞ := fun k ↦ a (n - k) with hb
   have hb_anti : Antitone b := fun k l hkl ↦ ha (by omega)
   have hsum (N : ℕ) : ∑ k ∈ Finset.range N, (b k - b (k + 1)) = b 0 - b N := by
@@ -533,12 +530,24 @@ theorem ENNReal.add_tsum_sub_eq_of_monotone {a : ℤ → ℝ≥0∞} (ha : Monot
     tendsto_nhds_unique (tendsto_atTop_iInf hb_anti)
       (hL.comp (tendsto_atBot.2 fun c ↦ (eventually_ge_atTop (n - c).toNat).mono
         fun k hk ↦ by omega))
-  rw [← e.tsum_eq]
-  have hterm (k : ℕ) : a (e k) - a (e k - 1) = b k - b (k + 1) := by
-    simp only [e, Equiv.coe_fn_mk, hb]
+  -- Count backwards from `n`.
+  rw [TauCeti.tsum_subtype_int_le fun j ↦ a j - a (j - 1)]
+  have hterm (k : ℕ) : a (n - k) - a (n - k - 1) = b k - b (k + 1) := by
+    simp only [hb]
     congr 2
     push_cast
     ring
   simp_rw [hterm, ENNReal.tsum_eq_iSup_nat, hsum, ← ENNReal.sub_iInf, hinf]
   rw [add_tsub_cancel_of_le (hinf ▸ iInf_le b 0)]
   simp [hb]
+
+/-- The terms of `x : ℤ → ℝ≥0∞` at the times `1, …, n` sum to at most the sum of its terms at all
+integers up to `n`. -/
+theorem ENNReal.sum_range_add_one_le_tsum_subtype_int_le (x : ℤ → ℝ≥0∞) (n : ℕ) :
+    ∑ k ∈ Finset.range n, x (k + 1) ≤ ∑' j : {k : ℤ // k ≤ n}, x j :=
+  calc ∑ k ∈ Finset.range n, x (k + 1) = ∑' k : Fin n, x ((k : ℕ) + 1) := by
+        rw [tsum_fintype, Fin.sum_univ_eq_sum_range (fun k ↦ x ((k : ℤ) + 1))]
+    _ ≤ ∑' j : {k : ℤ // k ≤ n}, x j :=
+        tsum_comp_le_tsum_of_injective
+          (f := fun k : Fin n ↦ (⟨(k : ℕ) + 1, by omega⟩ : {k : ℤ // k ≤ n}))
+          (fun i j hij ↦ Fin.ext (by simpa using congrArg Subtype.val hij)) fun j ↦ x j

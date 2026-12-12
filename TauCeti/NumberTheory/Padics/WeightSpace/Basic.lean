@@ -343,7 +343,7 @@ theorem coord_ofAddChar (η : (ZMod (p ^ padicUnitsDepth p))ˣ →* Rˣ) (ψ : A
 /-- The coordinates of weights multiply after adding one: `1 + T_{κκ'} = (1 + T_κ)(1 + T_κ')`. -/
 theorem coord_mul (κ κ' : WeightSpace p R) :
     (κ * κ').coord = κ.coord * κ'.coord + κ.coord + κ'.coord := by
-  simp only [coord_def, ContinuousMonoidHom.mul_apply, Units.val_mul]
+  simp only [coord_def, mul_apply, Units.val_mul]
   ring
 
 end CommRing

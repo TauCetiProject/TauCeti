@@ -102,8 +102,9 @@ private theorem HasRNPWith.exists_apply_eq_integral_smul_trim [CompleteSpace X]
   set G := hE.mk _
   have hG : StronglyMeasurable[m] G := hE.stronglyMeasurable_mk
   have hGm : MemLp G ⊤ (μ.trim hm) := by
-    rw [memLp_iff, eLpNorm_trim hm hG, ← eLpNorm_congr_ae hE.ae_eq_mk]
-    exact Lp.memLp _
+    rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_trim hm hG,
+      ← eLpNorm_congr_ae hE.ae_eq_mk]
+    exact (Lp.memLp _).eLpNorm_lt_top
   refine ⟨G, hGm, fun ψ => ?_⟩
   -- An `m`-measurable representative `ψ'` of `ψ`, and its class `Ψ` in `L¹(μ)`, with `P Ψ = ψ`.
   set ψ' := (Lp.aestronglyMeasurable ψ).mk ψ

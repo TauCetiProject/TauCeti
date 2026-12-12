@@ -35,8 +35,8 @@ then `A[1/ϕ g]` has a presentation over `R` with one more generator than `R[V]`
 relation than `k`. -/
 theorem nonempty_presentation_localizationAway {V τ : Type*}
     {ϕ : MvPolynomial V R →ₐ[R] A} (hϕ : Function.Surjective ϕ) {k : τ → MvPolynomial V R}
-    (hk : ∀ l, k l ∈ RingHom.ker ϕ) {g : MvPolynomial V R}
-    (hg : ∀ x ∈ RingHom.ker ϕ, g * x ∈ Ideal.span (Set.range k)) :
+    (hk : ∀ l, k l ∈ RingHom.ker (ϕ : MvPolynomial V R →+* A)) {g : MvPolynomial V R}
+    (hg : ∀ x ∈ RingHom.ker (ϕ : MvPolynomial V R →+* A), g * x ∈ Ideal.span (Set.range k)) :
     Nonempty (Presentation R (Localization.Away (ϕ g)) (Unit ⊕ V) (Unit ⊕ τ)) := by
   let J := Ideal.span (Set.range k)
   let π : (MvPolynomial V R ⧸ J) →ₐ[R] A :=

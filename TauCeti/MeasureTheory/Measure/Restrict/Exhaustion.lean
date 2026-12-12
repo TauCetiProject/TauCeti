@@ -21,12 +21,15 @@ region on which a variable keeps positive variance.
 
 Similarly, the spanning sets of a σ-finite trimmed measure localize a set that is not measurable
 modulo null sets for a sub-σ-algebra to a measurable set of finite measure
-(`TauCeti.exists_subset_measure_ne_top_not_eventuallyMeasurableSet_inter`).
+(`TauCeti.exists_subset_measure_ne_top_not_eventuallyMeasurableSet_inter`), and extend a bound
+`μ (A ∩ B) ≤ c μ(A)` from the `m`-measurable sets `A` of finite measure to all `m`-measurable sets
+(`TauCeti.measure_inter_le_mul_of_forall_measure_lt_top`).
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -74,5 +77,24 @@ theorem exists_subset_measure_ne_top_not_eventuallyMeasurableSet_inter {Ω : Typ
   have hGT : G = ⋃ n, G ∩ T n := by
     rw [← inter_iUnion, ← inter_iUnion, iUnion_spanningSets, inter_univ, inter_eq_left.2 hGF]
   exact hG (hGT ▸ EventuallyMeasurableSet.iUnion hT)
+
+/-- **Extending a relative bound from sets of finite measure.** Let `m ≤ mΩ` with `μ.trim m`
+σ-finite. If `μ (A ∩ B) ≤ c μ(A)` for every `m`-measurable set `A` of finite measure, then the same
+bound holds for every `m`-measurable set `A`. -/
+theorem measure_inter_le_mul_of_forall_measure_lt_top {Ω : Type*} {m mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {B : Set Ω} {c : ℝ≥0∞}
+    (h : ∀ A, MeasurableSet[m] A → μ A < ∞ → μ (A ∩ B) ≤ c * μ A) {A : Set Ω}
+    (hA : MeasurableSet[m] A) : μ (A ∩ B) ≤ c * μ A := by
+  -- Exhaust `A` by the sets `A ∩ Sₙ` of finite measure, where `Sₙ` are the spanning sets of
+  -- `μ.trim hm`.
+  set T : ℕ → Set Ω := fun n ↦ A ∩ spanningSets (μ.trim hm) n
+  have hmono : Monotone T := fun _ _ hmn ↦ inter_subset_inter_right A (monotone_spanningSets _ hmn)
+  have hunion : ⋃ n, T n = A := by rw [← inter_iUnion, iUnion_spanningSets, inter_univ]
+  calc μ (A ∩ B)
+      = ⨆ n, μ (T n ∩ B) := by
+        rw [← (hmono.inter monotone_const).measure_iUnion, ← iUnion_inter, hunion]
+    _ ≤ ⨆ n, c * μ (T n) := iSup_mono fun n ↦ h _ (hA.inter (measurableSet_spanningSets _ n))
+        ((measure_mono inter_subset_right).trans_lt (measure_spanningSets_trim_lt_top hm μ n))
+    _ = c * μ A := by rw [← ENNReal.mul_iSup, ← hmono.measure_iUnion, hunion]
 
 end TauCeti

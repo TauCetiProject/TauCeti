@@ -334,7 +334,7 @@ theorem fourierFun_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
     (toBesselPotentialSpaceCLM s 2 u).fourierFun =ᵐ[volume] ⇑(𝓕 u : 𝓢(E, F)) := by
   have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   filter_upwards [(smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))
-    (𝓕 u)).coeFn_toLp 2 volume] with ξ hξ
+    (𝓕 u)).coeFn_toLp two_ne_zero volume] with ξ hξ
   rw [fourierFun_apply, fourier_toLp_toBesselPotentialSpaceCLM, hξ,
     smulLeftCLM_apply_apply hw, smul_smul, ← Complex.ofReal_mul,
     TauCeti.one_add_norm_sq_rpow_neg_mul_rpow, Complex.ofReal_one, one_smul]

@@ -45,7 +45,7 @@ example :
     letI : Module (k × k) k := Module.compHom k (RingHom.fst k k)
     (∀ h : k × k, h • (1 : k) = AlgHom.fst k k k h • (1 : k)) ∧
       ((0, 1) : k × k) ∈ Module.annihilator (k × k) k ∧
-      ((0, 1) : k × k) ∉ RingHom.ker (AlgHom.snd k k k) := by
+      ((0, 1) : k × k) ∉ RingHom.ker (AlgHom.snd k k k : k × k →+* k) := by
   let : Module (k × k) k := Module.compHom k (RingHom.fst k k)
   refine ⟨fun h ↦ rfl, Module.mem_annihilator.2 fun v ↦ zero_smul k v, by simp⟩
 

@@ -67,7 +67,7 @@ theorem definingIdeal_eq_specialLinearDefiningHopfIdeal :
       exact (SpecialLinear.coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap
         ℤ K (r + 1) 1 f).trans (hzero.trans (map_zero _).symm)
     exact (CommHopfAlgCat.mem_baseChangeHopfIdeal_iff _ _).2 <| by
-      simpa only [Algebra.TensorProduct.includeRight_apply] using
+      simpa only [RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply] using
         (CommHopfAlgCat.baseChangeMap_apply_tmul (K := K)
           (SpecialLinear.coordinateMap ℤ (r + 1)) 1 f).trans ht
   · exact specialLinearDefiningHopfIdeal_le_kostantToralDefiningIdeal r

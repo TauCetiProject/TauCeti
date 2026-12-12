@@ -640,7 +640,7 @@ theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two_of_finite {S : Type
     [a : MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {F : Filtration ℕ a}
     {f : ℕ → S → H} (hf : Martingale f F ν) (n : ℕ) :
     eLpNorm (jumpNorm f n 2) 2 ν = eLpNorm (f n) 2 ν :=
-  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff.2 <|
+  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
     eLpNorm_lt_top_of_finite ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable
 
 variable (H) in

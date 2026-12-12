@@ -76,7 +76,7 @@ theorem mdifferentiableAt_section_fiberEquiv (J : ContinuousComplexStructure F V
     (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, G)) (fun b ↦ TotalSpace.mk' G b (σ b)) b₀) :
     MDifferentiableAt IB (IB.prod 𝓘(ℝ, F)) (fun b ↦ TotalSpace.mk' F b (J.fiberEquiv b (σ b)))
       b₀ := by
-  rw [mdifferentiableAt_section] at hσ ⊢
+  rw [mdifferentiableAt_section_iff] at hσ ⊢
   have hc : MDiffAt (J.coord b₀) b₀ := by
     rw [funext (J.coord_eq_inCoordinates b₀)]
     exact ((mdifferentiableAt_hom_bundle _).1 hJ).2

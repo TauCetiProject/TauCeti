@@ -426,8 +426,15 @@ theorem eLpNorm_toAEEqFun_le [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
 theorem memLp_toAEEqFun [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
-    MemLp (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ :=
-  memLp_iff.2 ((eLpNorm_toAEEqFun_le hθ hp u).trans_lt ENNReal.ofReal_lt_top)
+    MemLp (L1AddLinfty.toAEEqFun ℂ ((lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed (toSum u))) p μ := by
+  have hp0 : p ≠ 0 := by
+    have h₀ : p₀⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le Fact.out).ne'
+    have h₁ : p₁⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le Fact.out).ne'
+    rw [← ENNReal.inv_ne_top, hp]
+    exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top h₀,
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top h₁⟩
+  exact (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    ((eLpNorm_toAEEqFun_le hθ hp u).trans_lt ENNReal.ofReal_lt_top)
 
 variable [SigmaFinite μ] (hθ : θ ∈ Icc (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)

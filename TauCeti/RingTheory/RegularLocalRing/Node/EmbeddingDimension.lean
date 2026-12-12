@@ -44,17 +44,18 @@ since the equation has no linear term. -/
 theorem spanFinrank_maximalIdeal_localization_quotient_X_mul_X_sub_C
     (a : R) (ha : a ∈ maximalIdeal R ^ 2)
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     (maximalIdeal (Localization.AtPrime
       (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-        (NodeAlgebra.mk a)))).spanFinrank =
+        (NodeAlgebra.mk a :
+          MvPolynomial (Fin 2) R →+* NodeAlgebra R a)))).spanFinrank =
       ringKrullDim R + 2 := by
   let B := Localization.AtPrime ((maximalIdeal R).comap
     (constantCoeff : MvPolynomial (Fin 2) R →+* R))
   let f := algebraMap (MvPolynomial (Fin 2) R) B (X 0 * X 1 - C a)
   let A := Localization.AtPrime
     (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a))
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a))
   let e : A ≃+* (B ⧸ span {f}) := localizationQuotientXMulXSubCEquiv a
   have : IsLocalRing (B ⧸ span {f}) := e.isLocalRing
   have hspan := TauCeti.IsLocalRing.spanFinrank_map_maximalIdeal_quotient_of_le_sq
@@ -83,10 +84,11 @@ instance a node `xy = πⁿ` of thickness `n ≥ 2`, needs exactly three generat
 theorem spanFinrank_maximalIdeal_localization_quotient_X_mul_X_sub_C_of_isDiscreteValuationRing
     (a : R) (ha : a ∈ maximalIdeal R ^ 2)
     [(((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-      (NodeAlgebra.mk a)).IsPrime] :
+      (NodeAlgebra.mk a : MvPolynomial (Fin 2) R →+* NodeAlgebra R a)).IsPrime] :
     (maximalIdeal (Localization.AtPrime
       (((maximalIdeal R).comap (constantCoeff : MvPolynomial (Fin 2) R →+* R)).map
-        (NodeAlgebra.mk a)))).spanFinrank = 3 := by
+        (NodeAlgebra.mk a :
+          MvPolynomial (Fin 2) R →+* NodeAlgebra R a)))).spanFinrank = 3 := by
   have h := spanFinrank_maximalIdeal_localization_quotient_X_mul_X_sub_C a ha
   rw [IsDiscreteValuationRing.ringKrullDim_eq_one] at h
   exact_mod_cast h

@@ -135,8 +135,9 @@ theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
     (N := p ^ k + 1) (Nat.le_succ _)
   simp only [coe_muPD, dividedPowers_dpow_algebraMap_mu, ← cyclotomicLogarithm_eq_logOneAdd] at ht
   have ht' := hpow _ (by
-    simpa only [map_sub, Ideal.map_pow, Ideal.map_span, Set.image_singleton, map_natCast] using
-      Ideal.mem_map_of_mem (toAMax p ε) ht)
+    simpa only [map_sub, Ideal.map_pow, Ideal.map_span, Set.image_singleton, map_natCast,
+      RingHom.coe_coe] using
+      Ideal.mem_map_of_mem (toAMax p ε : periodPDEnvelopeCompletion p W (xi p ε) →+* AMax p ε) ht)
   have hw := hpow _ (hI.tsum_natCast_factorial_mul_sub_sum_mem hp0
     (Ideal.mem_span_singleton_self _) _ hs (N := p ^ k) le_rfl)
   -- the partial sums agree by `toAMax_cyclotomicLogarithm_partialSum`

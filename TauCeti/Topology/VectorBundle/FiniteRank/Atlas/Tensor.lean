@@ -66,7 +66,7 @@ section Construction
 @[expose, implicit_reducible]
 noncomputable def tensor (A D : FiniteRankAtlas 𝕜 X) : FiniteRankAtlas 𝕜 X where
   rank := A.rank * D.rank
-  charts := combineStratumCore (LocallyConstant.mul_apply A.rank D.rank)
+  charts := combineStratumCore (mul_apply A.rank D.rank)
     FiniteRankBundleCore.tensor FiniteRankBundleCore.rank_tensor
   indexAt_eq := indexAt_combineStratumCore _ _ _
 
@@ -79,7 +79,7 @@ factors. -/
 @[simp] theorem chartBaseSet_tensor (A D : FiniteRankAtlas 𝕜 X) (z : X) :
     (tensor A D).chartBaseSet z = A.chartBaseSet z ∩ D.chartBaseSet z :=
   (chartBaseSet_def _ z).trans (image_baseSet_combineStratumCore
-    (LocallyConstant.mul_apply A.rank D.rank) FiniteRankBundleCore.tensor
+    (mul_apply A.rank D.rank) FiniteRankBundleCore.tensor
     FiniteRankBundleCore.rank_tensor (fun _ _ _ ↦ rfl) z)
 
 /-- Over points where both factors have the ranks they have at `z`, the transitions of the tensor
@@ -92,7 +92,7 @@ private theorem coordChange_tensor_charts (A D : FiniteRankAtlas 𝕜 X) {z i j 
         ⟨j, congrArg₂ (· * ·) hj.1 hj.2⟩ ⟨y, congrArg₂ (· * ·) hy.1 hy.2⟩ =
       ((A.charts (A.rank z)).coordChange ⟨i, hi.1⟩ ⟨j, hj.1⟩ ⟨y, hy.1⟩).kronecker
         ((D.charts (D.rank z)).coordChange ⟨i, hi.2⟩ ⟨j, hj.2⟩ ⟨y, hy.2⟩) := by
-  have hr := LocallyConstant.mul_apply A.rank D.rank
+  have hr := mul_apply A.rank D.rank
   have hw {w : X} (h : A.rank w = A.rank z ∧ D.rank w = D.rank z) :
       rankSplit hr ((tensor A D).rank z) ⟨w, congrArg₂ (· * ·) h.1 h.2⟩ =
         ⟨(A.rank z, D.rank z), rfl⟩ :=

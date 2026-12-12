@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.StrictConvexBetween
 public import Mathlib.Analysis.InnerProductSpace.Convex
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Geometry.Euclidean.Triangle
 public import TauCeti.Analysis.Convex.Midpoint.Basic
 public import TauCeti.Topology.MetricSpace.Length

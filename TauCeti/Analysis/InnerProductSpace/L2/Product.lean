@@ -289,7 +289,7 @@ theorem orthogonal_span_range_prodMul_eq_bot [SigmaFinite μ] [SigmaFinite ν] {
     rw [inner_eq_zero_symm]
     exact hh _ (Submodule.subset_span ⟨(i, j), rfl⟩)
   -- Vanishing integrals over finite-measure sets force the representative to vanish a.e.
-  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num) (by norm_num)
+  have hae := Lp.ae_eq_zero_of_forall_setIntegral_eq_zero h (by norm_num)
     (fun s _ hs' => integrableOn_Lp_of_measure_ne_top h one_le_two hs'.ne)
     (fun s hs hs' => setIntegral_eq_zero_of_forall_inner hz s hs hs')
   rw [Lp.ext_iff]

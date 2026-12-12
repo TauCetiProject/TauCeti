@@ -404,7 +404,9 @@ theorem restrictColors_surjective : Function.Surjective (restrictColors (n := n)
 quiver Hecke algebra of `P'` is the quotient of that of `P` by the complementary central
 idempotent. -/
 theorem ker_restrictColors :
-    RingHom.ker (restrictColors (n := n) f hQ) = Ideal.span {1 - rangeIdempotent P f} :=
+    RingHom.ker (restrictColors (n := n) f hQ :
+      QuiverHeckeAlgebra P n →+* QuiverHeckeAlgebra P' n) =
+      Ideal.span {1 - rangeIdempotent P f} :=
   (isIdempotentElem_rangeIdempotent P f).ker_eq_span_one_sub_of_injective_restrictCorner k
     (isMulCentral_rangeIdempotent P f) _ (restrictColors_rangeIdempotent f hQ)
     (rangeCornerEquiv f hQ).injective

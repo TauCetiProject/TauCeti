@@ -248,7 +248,7 @@ theorem card_cliqueFinset_two [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
   refine Finset.card_bij (fun e _ ↦ e.toFinset) (fun e he ↦ ?_)
     (fun e₁ _ e₂ _ h ↦ Sym2.ext fun a ↦ by rw [← Sym2.mem_toFinset, h, Sym2.mem_toFinset])
     (fun s hs ↦ ?_)
-  · induction e using Sym2.ind with | h x y =>
+  · induction e using Sym2.ind with | mk x y =>
     rw [mem_edgeFinset, mem_edgeSet] at he
     rw [Sym2.toFinset_mk_eq, mem_cliqueFinset_iff, isNClique_iff, Finset.coe_pair, isClique_pair,
       Finset.card_pair he.ne]

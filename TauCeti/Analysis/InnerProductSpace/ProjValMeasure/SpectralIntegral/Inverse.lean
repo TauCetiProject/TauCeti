@@ -271,9 +271,7 @@ theorem spectralIntegral_inv_eq_inverse (P : ProjValMeasure X H)
   refine LinearPMap.ext hdomain ?_
   intro y hy hyInv
   have hx := P.spectralIntegral_inv_apply_mem_spectralIntegral_domain hf ⟨y, hy⟩
-  exact (LinearPMap.inverse_apply_eq hker
-    (x := ⟨P.spectralIntegral f⁻¹ hf.inv ⟨y, hy⟩, hx⟩)
-    (y := ⟨y, hyInv⟩)
+  exact (LinearPMap.inverse_apply_eq hker hyInv hx
     (P.spectralIntegral_apply_spectralIntegral_inv_apply hf hzero ⟨y, hy⟩)).symm
 
 

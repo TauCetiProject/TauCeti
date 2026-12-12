@@ -35,7 +35,8 @@ the value is the image of the germ of `s` under Mathlib's
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_res`: the value does not change under restriction to
   a smaller open through which the point factors.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_comp`: the value of `s` at `x ≫ g` is the value at `x`
-  of the pull-back of `s` along `g`.
+  of the pull-back of `s` along `g`; `sectionValue_appLE` is the same for the pull-back
+  `g.appLE V U h s` to an open `U` through which `x` factors.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_comp_ι`: at a point `w` of the open subscheme `U`,
   the value of a regular function on `U` is the pull-back along `w` of the corresponding global
   function of `U`.
@@ -156,6 +157,12 @@ theorem sectionValue_comp (g : X ⟶ Y) {V : Y.Opens} (s : Γ(Y, V)) :
   · rw [sectionValue_of_preimage_eq_top x h, sectionValue_of_preimage_eq_top (x ≫ g) h]
     exact congrArg (fun ψ ↦ (ψ ≫ (ΓSpecIso R).hom).hom s) (Scheme.Hom.comp_appLE x g V ⊤ h.ge)
   · rw [sectionValue_of_preimage_ne_top x h, sectionValue_of_preimage_ne_top (x ≫ g) h]
+
+/-- At a point that factors through `U`, the value of the pull-back `g.appLE V U h s` of a regular
+function `s` on `V` is the value of `s` at the image point `x ≫ g`. -/
+theorem sectionValue_appLE (g : X ⟶ Y) {V : Y.Opens} (h : U ≤ g ⁻¹ᵁ V) (hx : x ⁻¹ᵁ U = ⊤)
+    (s : Γ(Y, V)) : x.sectionValue (g.appLE V U h s) = (x ≫ g).sectionValue s := by
+  rw [Scheme.Hom.appLE, CommRingCat.comp_apply, sectionValue_res x _ hx, sectionValue_comp]
 
 /-- The value of a global function is its pull-back to `Γ(Spec R, ⊤) ≅ R`. -/
 theorem sectionValue_top (s : Γ(X, ⊤)) : x.sectionValue s = (ΓSpecIso R).hom (x.appTop s) := by
