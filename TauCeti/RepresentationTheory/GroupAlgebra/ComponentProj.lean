@@ -82,7 +82,7 @@ theorem charIdempotent_mul_eq_mul_mapDomain_componentProj [Fintype H] (hPH : P.I
 complementary idempotent of `χ`. -/
 theorem ker_componentProj [Fintype H] (hPH : P.IsComplement' H)
     (hH : IsUnit (Nat.card H : O)) (χ : H →* Oˣ) :
-    RingHom.ker (componentProj hPH χ) =
+    RingHom.ker (componentProj hPH χ : MonoidAlgebra O G →+* MonoidAlgebra O P) =
       Ideal.span {(1 - mapDomainAlgHom O O H.subtype (TauCeti.charIdempotent χ))} :=
   (TauCeti.isIdempotentElem_mapDomainAlgHom_charIdempotent H
     χ).ker_eq_span_one_sub_of_iff_mul_eq_zero (fun _ ↦ Commute.all _ _)

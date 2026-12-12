@@ -91,11 +91,11 @@ theorem AlgHom.isLocalizedModule_id_of_isTorsionBySet_ker
     {O A X : Type*} [CommRing O] [CommRing A] [Algebra O A]
     (φ : A →ₐ[O] O) (S : Submonoid A) (hS : ∀ s : S, IsUnit (φ s))
     [AddCommGroup X] [Module O X] [Module A X] [IsScalarTower O A X]
-    (hX : Module.IsTorsionBySet A X (RingHom.ker φ)) :
+    (hX : Module.IsTorsionBySet A X (RingHom.ker (φ : A →+* O))) :
     IsLocalizedModule S (LinearMap.id : X →ₗ[A] X) := by
   apply TauCeti.isLocalizedModule_id_of_bijective_smul
   intro s hs
-  have hker : s - algebraMap O A (φ s) ∈ RingHom.ker φ := by simp
+  have hker : s - algebraMap O A (φ s) ∈ RingHom.ker (φ : A →+* O) := by simp
   have heq (x : X) : s • x = φ s • x := by
     have h := hX (x := x) (a := ⟨_, hker⟩)
     rwa [sub_smul, algebraMap_smul, sub_eq_zero] at h

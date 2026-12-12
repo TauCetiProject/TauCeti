@@ -124,6 +124,19 @@ theorem valuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : E) :
     w.conjPlace.valuation E (complexConj E x) = w.valuation E x :=
   RingEquiv.valuation_equivOfRingEquiv _ w x
 
+/-- Conjugation carries integer valuations to the conjugate place: `v_{conj w}(conj x) = v_w(x)`. -/
+@[simp]
+theorem intValuation_conjPlace (w : HeightOneSpectrum (𝓞 E)) (x : 𝓞 E) :
+    w.conjPlace.intValuation (ringOfIntegersComplexConj E x) = w.intValuation x := by
+  simpa only [← coe_ringOfIntegersComplexConj, valuation_of_algebraMap] using
+    valuation_conjPlace w (x : E)
+
+/-- Conjugation preserves integer valuations of natural numbers: `v_{conj w}(M) = v_w(M)`. -/
+@[simp]
+theorem intValuation_conjPlace_natCast (w : HeightOneSpectrum (𝓞 E)) (M : ℕ) :
+    w.conjPlace.intValuation (M : 𝓞 E) = w.intValuation (M : 𝓞 E) := by
+  simpa using intValuation_conjPlace w (M : 𝓞 E)
+
 /-- **The conjugate place is characterised by its valuation**: `w'` is the conjugate of `w`
 exactly when `|conj x|_{w'} = |x|_w` for all `x ∈ E`. -/
 theorem eq_conjPlace_iff {w w' : HeightOneSpectrum (𝓞 E)} :
@@ -228,13 +241,9 @@ place: every residue class is the class of an integer, which conjugation fixes. 
 theorem sub_ringOfIntegersComplexConj_mem_of_prime_absNorm (w : HeightOneSpectrum (𝓞 E))
     (hprime : (Ideal.absNorm w.asIdeal).Prime) (hw : w.conjPlace = w) (y : 𝓞 E) :
     y - ringOfIntegersComplexConj E y ∈ w.asIdeal := by
-  have : Fact (Ideal.absNorm w.asIdeal).Prime := ⟨hprime⟩
-  have hcard : Nat.card (𝓞 E ⧸ w.asIdeal) = Ideal.absNorm w.asIdeal := by
-    rw [Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
-    mem_zmultiples_of_prime_card hcard one_ne_zero
-  have hmem : y - (n : 𝓞 E) ∈ w.asIdeal :=
-    Ideal.Quotient.eq.mp (by simpa [zsmul_eq_mul] using hn.symm)
+  obtain ⟨n, hn⟩ :=
+    Ideal.exists_sub_intCast_mul_mem_of_prime_absNorm hprime w.isPrime.one_notMem y
+  have hmem : y - (n : 𝓞 E) ∈ w.asIdeal := by simpa using hn
   have hconj_mem : ringOfIntegersComplexConj E (y - (n : 𝓞 E)) ∈ w.asIdeal :=
     (w.ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq hw _).mpr hmem
   have hdiff : y - ringOfIntegersComplexConj E y =

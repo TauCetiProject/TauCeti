@@ -106,11 +106,11 @@ theorem coeff_mem_unipotenceIdeal (n : ℕ) :
 /-- A point annihilates the unipotence ideal exactly when its action on the scalar extension has
 characteristic polynomial `(X - 1) ^ rank M`. No hypothesis on the value ring is needed. -/
 theorem unipotenceIdeal_le_ker_iff {B : Type x} [CommRing B] [Algebra R B] (g : H →ₐ[R] B) :
-    unipotenceIdeal R H M ≤ RingHom.ker g ↔
+    unipotenceIdeal R H M ≤ RingHom.ker (g : H →+* B) ↔
       (endOfPoint M g).charpoly = (X - 1) ^ finrank R M := by
   have hpow : ((X - 1 : B[X]) ^ finrank R M) = ((X - 1 : H[X]) ^ finrank R M).map g := by
     simp
-  rw [unipotenceIdeal_def, ← RingHom.ker_coe_toRingHom, ← Ideal.map_eq_bot_iff_le_ker,
+  rw [unipotenceIdeal_def, ← Ideal.map_eq_bot_iff_le_ker,
     ← contentIdeal_map_eq_map_contentIdeal,
     contentIdeal_eq_bot_iff, Polynomial.map_sub, map_charpoly, hpow, sub_eq_zero]
 
@@ -120,7 +120,7 @@ values in any commutative algebra, possibly nonreduced, annihilates the unipoten
 the Cayley–Hamilton theorem (`LinearMap.sub_smul_pow_eq_zero_of_charpoly_eq`). -/
 theorem _root_.AlgHom.endOfPoint_sub_one_pow_finrank_eq_zero_of_unipotenceIdeal_le_ker
     {B : Type x} [CommRing B] [Algebra R B] (g : H →ₐ[R] B)
-    (hg : unipotenceIdeal R H M ≤ RingHom.ker g) :
+    (hg : unipotenceIdeal R H M ≤ RingHom.ker (g : H →+* B)) :
     (endOfPoint M g - 1) ^ finrank R M = 0 := by
   simpa using LinearMap.sub_smul_pow_eq_zero_of_charpoly_eq (f := endOfPoint M g) (μ := 1)
     (by simpa using (unipotenceIdeal_le_ker_iff g).mp hg)
@@ -145,7 +145,7 @@ variable {B : Type x} [CommRing B] [Algebra R B]
 /-- A point annihilating the unipotence ideal acts unipotently on the scalar extension, for any
 commutative value ring. -/
 theorem isUnipotent_pointsAction_of_unipotenceIdeal_le_ker (g : WithConv (H →ₐ[R] B))
-    (hg : unipotenceIdeal R H M ≤ RingHom.ker g.ofConv) :
+    (hg : unipotenceIdeal R H M ≤ RingHom.ker (g.ofConv : H →+* B)) :
     LinearMap.GeneralLinearGroup.IsUnipotent
       (LinearMap.GeneralLinearGroup.ofLinearEquiv (pointsAction M g)) := by
   rw [LinearMap.GeneralLinearGroup.isUnipotent_def, LinearMap.GeneralLinearGroup.val_ofLinearEquiv,
@@ -157,7 +157,7 @@ unipotently on the scalar extension. Reducedness is needed: over `B = k[ε] / (�
 `t ↦ 1 + ε` of the multiplicative group acts unipotently on the character `t`, but its
 characteristic polynomial there is `X - 1 - ε` rather than `X - 1`. -/
 theorem unipotenceIdeal_le_ker_iff_isUnipotent [IsReduced B] (g : WithConv (H →ₐ[R] B)) :
-    unipotenceIdeal R H M ≤ RingHom.ker g.ofConv ↔
+    unipotenceIdeal R H M ≤ RingHom.ker (g.ofConv : H →+* B) ↔
       LinearMap.GeneralLinearGroup.IsUnipotent
         (LinearMap.GeneralLinearGroup.ofLinearEquiv (pointsAction M g)) := by
   refine ⟨isUnipotent_pointsAction_of_unipotenceIdeal_le_ker g, fun h ↦ ?_⟩
@@ -185,7 +185,7 @@ field is deduced, by passing to an algebraic closure. -/
 private theorem unipotenceIdeal_le_ker_iff_isUnipotentPoint_of_perfectField [Field K]
     [Algebra k K] [PerfectField K] (M : FGComoduleCat.{u, u, u} k H)
     (hM : IsFaithful (k := k) (H := H) (V := M)) (g : WithConv (H →ₐ[k] K)) :
-    unipotenceIdeal k H M ≤ RingHom.ker g.ofConv ↔ HopfAlgebra.IsUnipotentPoint g := by
+    unipotenceIdeal k H M ≤ RingHom.ker (g.ofConv : H →+* K) ↔ HopfAlgebra.IsUnipotentPoint g := by
   rw [HopfAlgebra.isUnipotentPoint_iff_isUnipotent_pointsAction_of_isFaithful M hM,
     unipotenceIdeal_le_ker_iff_isUnipotent]
 
@@ -194,24 +194,26 @@ in a field are exactly the unipotent points of the group. -/
 theorem radical_unipotenceIdeal_le_ker_iff_isUnipotentPoint [Field K] [Algebra k K]
     (M : FGComoduleCat.{u, u, u} k H)
     (hM : IsFaithful (k := k) (H := H) (V := M)) (g : WithConv (H →ₐ[k] K)) :
-    (unipotenceIdeal k H M).radical ≤ RingHom.ker g.ofConv ↔ HopfAlgebra.IsUnipotentPoint g := by
+    (unipotenceIdeal k H M).radical ≤ RingHom.ker (g.ofConv : H →+* K) ↔
+      HopfAlgebra.IsUnipotentPoint g := by
   -- Pass to an algebraic closure, which is perfect, without changing the kernel of the point.
   let φ : K →ₐ[k] AlgebraicClosure K := IsScalarTower.toAlgHom k K (AlgebraicClosure K)
-  have hker : RingHom.ker (φ.comp g.ofConv) = RingHom.ker g.ofConv :=
+  have hker : RingHom.ker (φ.comp g.ofConv : H →+* AlgebraicClosure K) =
+      RingHom.ker (g.ofConv : H →+* K) :=
     RingHom.ker_comp_of_injective g.ofConv.toRingHom φ.injective
   rw [← HopfAlgebra.isUnipotentPoint_toConv_comp_iff g φ,
     ← unipotenceIdeal_le_ker_iff_isUnipotentPoint_of_perfectField M hM
       (WithConv.toConv (φ.comp g.ofConv)),
-    WithConv.ofConv_toConv, hker, (RingHom.ker_isPrime g.ofConv).radical_le_iff]
+    WithConv.ofConv_toConv, hker, (RingHom.ker_isPrime (g.ofConv : H →+* K)).radical_le_iff]
 
 /-- For a faithful representation, a point with values in a field annihilates the unipotence ideal
 exactly when it is a unipotent point of the group. -/
 theorem unipotenceIdeal_le_ker_iff_isUnipotentPoint [Field K] [Algebra k K]
     (M : FGComoduleCat.{u, u, u} k H) (hM : IsFaithful (k := k) (H := H) (V := M))
     (g : WithConv (H →ₐ[k] K)) :
-    unipotenceIdeal k H M ≤ RingHom.ker g.ofConv ↔ HopfAlgebra.IsUnipotentPoint g := by
+    unipotenceIdeal k H M ≤ RingHom.ker (g.ofConv : H →+* K) ↔ HopfAlgebra.IsUnipotentPoint g := by
   rw [← radical_unipotenceIdeal_le_ker_iff_isUnipotentPoint M hM g,
-    (RingHom.ker_isPrime g.ofConv).radical_le_iff]
+    (RingHom.ker_isPrime (g.ofConv : H →+* K)).radical_le_iff]
 
 variable [Algebra.FiniteType k H]
 
@@ -241,7 +243,7 @@ theorem radical_unipotenceIdeal_eq (M N : FGComoduleCat.{u, u, u} k H)
     let K := AlgebraicClosure P.ResidueField
     let g : H →ₐ[k] K := (IsScalarTower.toAlgHom k P.ResidueField K).comp
       (IsScalarTower.toAlgHom k H P.ResidueField)
-    have hker : RingHom.ker g = P := by
+    have hker : RingHom.ker (g : H →+* K) = P := by
       -- `g` unfolds to the composite of the two residue-field `algebraMap`s, so the kernel of the
       -- underlying ring homomorphism can be computed with `RingHom.ker_comp_of_injective`.
       change RingHom.ker ((algebraMap P.ResidueField K).comp (algebraMap H P.ResidueField)) = P

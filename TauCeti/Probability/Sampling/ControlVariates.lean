@@ -7,9 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Probability.Moments.Covariance.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
-import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Statistics.Spatial.Kriging.Simple
 
 /-!
 # Optimal linear control variates
@@ -23,184 +21,100 @@ Chapter 8, equations (8.31) and (8.32).
 
 public section
 
-open MeasureTheory Matrix
-open scoped Matrix RealInnerProductSpace
+open MeasureTheory Matrix TauCeti
+open scoped Matrix
 
 namespace ProbabilityTheory
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {Y : Ω → ℝ} {Z : ι → Ω → ℝ}
 
-/-- The covariance matrix of a family of controls on a common sample space. -/
-noncomputable def controlCovMatrix (P : Measure Ω) (Z : ι → Ω → ℝ) : Matrix ι ι ℝ :=
-  fun i j ↦ covariance (Z i) (Z j) P
+variable [Fintype ι] [IsFiniteMeasure P]
 
-/-- The entries of the control covariance matrix. -/
-@[simp] theorem controlCovMatrix_apply (P : Measure Ω) (Z : ι → Ω → ℝ) (i j : ι) :
-    controlCovMatrix P Z i j = covariance (Z i) (Z j) P := by
-  rfl
-
-/-- Interchanging the two controls preserves their covariance. -/
-theorem controlCovMatrix_apply_comm (P : Measure Ω) (Z : ι → Ω → ℝ) (i j : ι) :
-    controlCovMatrix P Z i j = controlCovMatrix P Z j i := by
-  simpa only [controlCovMatrix_apply] using covariance_comm (μ := P) (Z i) (Z j)
-
-/-- The covariance matrix is Hermitian over the reals. -/
-theorem isHermitian_controlCovMatrix (P : Measure Ω) (Z : ι → Ω → ℝ) :
-    (controlCovMatrix P Z).IsHermitian := by
-  rw [Matrix.isHermitian_iff_isSymm, Matrix.IsSymm.ext_iff]
-  exact fun i j ↦ controlCovMatrix_apply_comm P Z j i
-
-/-- For coordinatewise almost-everywhere measurable controls, this matrix agrees with the
-covariance matrix of their joint law on Euclidean space. -/
-theorem controlCovMatrix_eq_covMatrix_map [Finite ι] (hZ : ∀ i, AEMeasurable (Z i) P) :
-    controlCovMatrix P Z = TauCeti.covMatrix (P.map (fun ω ↦ WithLp.toLp 2 (fun i ↦ Z i ω))) := by
-  let := Fintype.ofFinite ι
-  have hm : AEMeasurable (fun ω ↦ WithLp.toLp 2 (fun i ↦ Z i ω)) P :=
-    (WithLp.measurable_toLp 2 _).comp_aemeasurable (AEMeasurable.of_eval hZ)
-  ext i j
-  rw [controlCovMatrix_apply, TauCeti.covMatrix_apply,
-    covariance_map_fun (by fun_prop) (by fun_prop) hm]
-
-/-- The covariance matrix of square-integrable controls is positive semidefinite. -/
-theorem posSemidef_controlCovMatrix [Finite ι] [IsFiniteMeasure P] (hZ : ∀ i, MemLp (Z i) 2 P) :
-    (controlCovMatrix P Z).PosSemidef := by
-  let := Fintype.ofFinite ι
-  rw [controlCovMatrix_eq_covMatrix_map (fun i ↦ (hZ i).aemeasurable)]
-  exact TauCeti.posSemidef_covMatrix_map (MemLp.of_eval_piLp hZ)
-
-variable [Fintype ι]
-
-private noncomputable def linControl (Z : ι → Ω → ℝ) (b : ι → ℝ) : Ω → ℝ :=
-  ∑ i, fun ω ↦ b i * Z i ω
-
-omit [MeasurableSpace Ω] in
-private theorem linControl_def (Z : ι → Ω → ℝ) (b : ι → ℝ) :
-    linControl Z b = ∑ i, fun ω ↦ b i * Z i ω := rfl
-
-private theorem linControl_memLp (hZ : ∀ i, MemLp (Z i) 2 P) (b : ι → ℝ) :
-    MemLp (linControl Z b) 2 P := memLp_finsetSum' _ fun i _ ↦ (hZ i).const_mul _
-
-private theorem covariance_linControl [IsFiniteMeasure P] (hY : MemLp Y 2 P)
-    (hZ : ∀ i, MemLp (Z i) 2 P) (b : ι → ℝ) :
-    covariance Y (linControl Z b) P = b ⬝ᵥ (fun i ↦ covariance Y (Z i) P) := by
-  rw [linControl, covariance_sum_right (fun i ↦ (hZ i).const_mul (b i)) hY]
-  simp only [covariance_const_mul_right, dotProduct]
-
-private theorem covariance_sub_linControl [IsFiniteMeasure P] (hY : MemLp Y 2 P)
-    (hZ : ∀ i, MemLp (Z i) 2 P) (b : ι → ℝ) (i : ι) :
-    covariance (Y - linControl Z b) (Z i) P =
-      covariance Y (Z i) P - (controlCovMatrix P Z *ᵥ b) i := by
-  rw [covariance_sub_left hY (linControl_memLp hZ b) (hZ i)]
-  rw [covariance_comm (linControl Z b), covariance_linControl (hZ i) hZ]
-  simp [Matrix.mulVec, dotProduct, mul_comm]
-
-/-- The covariance normal equations admit a solution even for dependent controls. -/
-theorem exists_mulVec_controlCovMatrix_eq_covariance [IsFiniteMeasure P]
-    (hY : MemLp Y 2 P) (hZ : ∀ i, MemLp (Z i) 2 P) :
-    ∃ b : ι → ℝ, controlCovMatrix P Z *ᵥ b = fun i ↦ covariance Y (Z i) P := by
-  classical
-  let centered (g : Ω → ℝ) (hg : MemLp g 2 P) : Lp ℝ 2 P :=
-    (hg.sub (memLp_const (∫ x, g x ∂P))).toLp _
-  have inner_centered (g k : Ω → ℝ) (hg : MemLp g 2 P) (hk : MemLp k 2 P) :
-      ⟪centered g hg, centered k hk⟫ = covariance g k P :=
-    TauCeti.inner_toLp_sub_integral hg hk
-  let z := fun i ↦ centered (Z i) (hZ i)
-  let V := Submodule.span ℝ (Set.range z)
-  have : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range z)
-  let p := V.orthogonalProjectionOnto (centered Y hY)
-  obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp p.property
-  refine ⟨b, funext fun i ↦ ?_⟩
-  have hi : z i ∈ V := Submodule.subset_span ⟨i, rfl⟩
-  have hproj := V.inner_orthogonalProjectionOnto_eq_of_mem_right ⟨z i, hi⟩ (centered Y hY)
-  have he : ⟪∑ j, b j • z j, z i⟫ = ⟪centered Y hY, z i⟫ := by
-    rw [hb]
-    exact hproj
-  rw [sum_inner] at he
-  simpa only [real_inner_smul_left, z, inner_centered,
-    Matrix.mulVec, dotProduct,
-    controlCovMatrix_apply, covariance_comm (Z i), mul_comm] using he
+/-- Completing the residual-variance square for any finite measure. The error for a
+coefficient other than a solution is the covariance quadratic form of the difference. -/
+private theorem variance_sub_controls_eq {b : ι → ℝ} (hY : MemLp Y 2 P)
+    (hZ : ∀ i, MemLp (Z i) 2 P)
+    (hb : obsCov P Z id *ᵥ b = fun i ↦ covariance Y (Z i) P) (a : ι → ℝ) :
+    variance (Y - ∑ i, fun ω ↦ a i * Z i ω) P =
+      variance Y P - b ⬝ᵥ (fun i ↦ covariance Y (Z i) P) +
+        (a - b) ⬝ᵥ (obsCov P Z id *ᵥ (a - b)) := by
+  have he : (∑ i, fun ω ↦ a i * Z i ω) = (fun ω ↦ ∑ i, a i * Z i ω) := by
+    funext ω
+    simp only [Finset.sum_apply]
+  have hvar := (dotProduct_obsCov_mulVec (isSecondOrderField_iff.2 hZ) id a).symm
+  simp only [id_eq] at hvar
+  have hcross : b ⬝ᵥ (obsCov P Z id *ᵥ a) = a ⬝ᵥ (fun i ↦ covariance Y (Z i) P) := by
+    rw [dotProduct_mulVec, ← mulVec_transpose, obsCov_transpose, hb, dotProduct_comm]
+  rw [variance_sub hY (memLp_finsetSum' _ fun i _ ↦ (hZ i).const_mul _),
+    covariance_sum_right (fun i ↦ (hZ i).const_mul (a i)) hY, he]
+  simp only [covariance_const_mul_right]
+  rw [hvar, mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hcross, hb]
+  simp only [dotProduct]
+  ring
 
 /-- Every solution of the covariance normal equations minimizes residual variance, including for
 singular covariance matrices. The minimum equals the response variance minus the gain from the
 controls. -/
-theorem isLeast_variance_sub_controls_of_mulVec [IsFiniteMeasure P] (hY : MemLp Y 2 P)
+theorem isLeast_variance_sub_controls_of_mulVec (hY : MemLp Y 2 P)
     (hZ : ∀ i, MemLp (Z i) 2 P) {b : ι → ℝ}
-    (hb : controlCovMatrix P Z *ᵥ b = fun i ↦ covariance Y (Z i) P) :
+    (hb : obsCov P Z id *ᵥ b = fun i ↦ covariance Y (Z i) P) :
     IsLeast (Set.range fun a : ι → ℝ ↦ variance (Y - ∑ i, fun ω ↦ a i * Z i ω) P)
       (variance Y P - b ⬝ᵥ fun i ↦ covariance Y (Z i) P) ∧
       variance (Y - ∑ i, fun ω ↦ b i * Z i ω) P =
         variance Y P - b ⬝ᵥ fun i ↦ covariance Y (Z i) P := by
-  set R := Y - linControl Z b with hR
-  have hm : MemLp R 2 P := hY.sub (linControl_memLp hZ b)
-  have hc (i) : covariance R (Z i) P = 0 := by
-    rw [hR, covariance_sub_linControl hY hZ, hb, sub_self]
-  have hcov (a : ι → ℝ) : covariance R (linControl Z a) P = 0 := by
-    rw [covariance_linControl hm hZ, show (fun i ↦ covariance R (Z i) P) = 0 from funext hc]
-    simp
-  have hv : variance R P = variance Y P - b ⬝ᵥ (fun i ↦ covariance Y (Z i) P) := by
-    have e := hcov b
-    rw [hR, covariance_sub_left hY (linControl_memLp hZ b)
-      (linControl_memLp hZ b), covariance_self (linControl_memLp hZ b).aemeasurable] at e
-    rw [hR, variance_sub hY (linControl_memLp hZ b),
-      ← covariance_linControl hY hZ b]
-    linarith
-  refine ⟨?_, hv⟩
-  rw [← hv]
-  refine ⟨⟨b, rfl⟩, ?_⟩
+  have hv := variance_sub_controls_eq hY hZ hb b
+  simp only [sub_self, mulVec_zero, dotProduct_zero, add_zero] at hv
+  refine ⟨⟨⟨b, hv⟩, ?_⟩, hv⟩
   rintro _ ⟨a, rfl⟩
-  have he : Y - linControl Z a = R - linControl Z (a - b) := by
-    ext ω
-    simp only [R, linControl, Pi.sub_apply, Finset.sum_apply, sub_mul, Finset.sum_sub_distrib]
-    ring
   dsimp only
-  rw [← linControl_def Z a, he, variance_sub hm (linControl_memLp hZ _), hcov]
-  linarith [variance_nonneg (linControl Z (a - b)) P]
+  rw [variance_sub_controls_eq hY hZ hb a]
+  apply le_add_of_nonneg_right
+  simpa using (posSemidef_obsCov (isSecondOrderField_iff.2 hZ) id).dotProduct_mulVec_nonneg (a-b)
 
 /-- With invertible covariance, the optimal coefficient is the inverse covariance matrix
 applied to the vector of response-control covariances. -/
-theorem isLeast_variance_sub_controls [DecidableEq ι] [IsFiniteMeasure P] (hY : MemLp Y 2 P)
-    (hZ : ∀ i, MemLp (Z i) 2 P) (hdet : IsUnit (controlCovMatrix P Z).det) :
+theorem isLeast_variance_sub_controls [DecidableEq ι] (hY : MemLp Y 2 P)
+    (hZ : ∀ i, MemLp (Z i) 2 P) (hdet : IsUnit (obsCov P Z id).det) :
     IsLeast (Set.range fun a : ι → ℝ ↦ variance (Y - ∑ i, fun ω ↦ a i * Z i ω) P)
-      (variance Y P - ((controlCovMatrix P Z)⁻¹ *ᵥ fun i ↦ covariance Y (Z i) P) ⬝ᵥ
+      (variance Y P - ((obsCov P Z id)⁻¹ *ᵥ fun i ↦ covariance Y (Z i) P) ⬝ᵥ
           fun i ↦ covariance Y (Z i) P) ∧
       variance (Y - ∑ i, fun ω ↦
-        ((controlCovMatrix P Z)⁻¹ *ᵥ fun i ↦ covariance Y (Z i) P) i * Z i ω) P =
-        variance Y P - ((controlCovMatrix P Z)⁻¹ *ᵥ fun i ↦ covariance Y (Z i) P) ⬝ᵥ
+        ((obsCov P Z id)⁻¹ *ᵥ fun i ↦ covariance Y (Z i) P) i * Z i ω) P =
+        variance Y P - ((obsCov P Z id)⁻¹ *ᵥ fun i ↦ covariance Y (Z i) P) ⬝ᵥ
           fun i ↦ covariance Y (Z i) P := by
   apply isLeast_variance_sub_controls_of_mulVec hY hZ
   rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hdet, Matrix.one_mulVec]
 
 /-- A coefficient minimizes the residual variance exactly when it solves the normal equations. -/
-theorem isLeast_variance_sub_controls_iff [IsFiniteMeasure P] (hY : MemLp Y 2 P)
+theorem isLeast_variance_sub_controls_iff (hY : MemLp Y 2 P)
     (hZ : ∀ i, MemLp (Z i) 2 P) (b : ι → ℝ) :
     IsLeast (Set.range fun a : ι → ℝ ↦ variance (Y - ∑ i, fun ω ↦ a i * Z i ω) P)
       (variance (Y - ∑ i, fun ω ↦ b i * Z i ω) P) ↔
-      controlCovMatrix P Z *ᵥ b = fun i ↦ covariance Y (Z i) P := by
-  classical
+      obsCov P Z id *ᵥ b = fun i ↦ covariance Y (Z i) P := by
   constructor
   · intro h
-    set R := Y - linControl Z b with hR
-    have hm : MemLp R 2 P := hY.sub (linControl_memLp hZ b)
-    funext j
-    have aux (t : ℝ) : variance R P ≤ variance (R - fun ω ↦ t * Z j ω) P := by
-      apply h.2
-      refine ⟨fun i ↦ b i + if i = j then t else 0, ?_⟩
-      apply congrArg (fun F : Ω → ℝ ↦ variance F P)
-      funext ω
-      simp [R, linControl, add_mul, Finset.sum_add_distrib, ite_mul]
-      ring
-    have quad (t : ℝ) : 0 ≤ variance (Z j) P * (t * t) + (-2 * covariance R (Z j) P) * t + 0 := by
-      have ht := aux t
-      rw [variance_sub hm ((hZ j).const_mul t), covariance_const_mul_right,
-        variance_const_mul] at ht
-      nlinarith only [ht]
-    have hv := discrim_le_zero (a := variance (Z j) P)
-      (b := -2 * covariance R (Z j) P) (c := 0) quad
-    simp only [discrim, mul_zero, sub_zero] at hv
-    have hc : covariance R (Z j) P = 0 := by nlinarith
-    rw [hR, covariance_sub_linControl hY hZ] at hc
-    exact (sub_eq_zero.mp hc).symm
+    obtain ⟨v, hv⟩ := exists_obsCov_mulVec_eq_crossCov Sum.inl (Sum.inr ())
+      ((isSecondOrderField_iff.2 hZ).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hY))
+    have hmat : obsCov P (Sum.elim Z (fun _ : Unit ↦ Y)) Sum.inl = obsCov P Z id := by
+      ext i j
+      simp
+    rw [hmat] at hv
+    have hv' : obsCov P Z id *ᵥ v = fun i ↦ covariance Y (Z i) P := by
+      funext i
+      simpa [covariance_comm (Z i) Y] using congrFun hv i
+    have hle := h.2 (Set.mem_range_self v)
+    rw [variance_sub_controls_eq hY hZ hv' b, variance_sub_controls_eq hY hZ hv' v] at hle
+    simp only [sub_self, mulVec_zero, dotProduct_zero, add_zero] at hle
+    have hpos := posSemidef_obsCov (isSecondOrderField_iff.2 hZ) id
+    have hz : (b - v) ⬝ᵥ (obsCov P Z id *ᵥ (b - v)) = 0 := by
+      have hnon : 0 ≤ (b - v) ⬝ᵥ (obsCov P Z id *ᵥ (b - v)) := by
+        simpa using hpos.dotProduct_mulVec_nonneg (b - v)
+      linarith
+    have hker : obsCov P Z id *ᵥ (b - v) = 0 :=
+      hpos.dotProduct_mulVec_zero_iff.mp (by simpa using hz)
+    rw [mulVec_sub, sub_eq_zero] at hker
+    exact hker.trans hv'
   · intro hb
     obtain ⟨h, e⟩ := isLeast_variance_sub_controls_of_mulVec hY hZ hb
     exact e.symm ▸ h

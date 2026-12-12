@@ -124,8 +124,7 @@ private theorem hasFDerivAt_firstJetContactFormFun_apply (v : Fin 1 → E × (�
     funext q
     simp [firstJetContactFormFun_apply]
   rw [h]
-  exact ((hasFDerivAt_const _ p).sub (ContinuousLinearMap.hasFDerivAt _)).congr_fderiv
-    (zero_sub _)
+  exact (ContinuousLinearMap.hasFDerivAt _).const_sub _
 
 /-- The flat exterior derivative of the first-jet contact form. -/
 private theorem extDeriv_firstJetContactFormFun_apply (p : E × (ℝ × (E →L[ℝ] ℝ)))

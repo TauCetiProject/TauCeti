@@ -37,7 +37,8 @@ private theorem exp_neg_mul_sq (rate s : ℝ) :
 theorem lpNorm_exp_neg_mul_Ioi {rate : ℝ} (hrate : 0 < rate) (a : ℝ) :
     lpNorm (fun s : ℝ ↦ Real.exp (-rate * s)) 2 (volume.restrict (Ioi a)) =
       Real.exp (-rate * a) / Real.sqrt (2 * rate) := by
-  rw [lpNorm_two_eq_sqrt_integral_norm_sq (memLp_exp_neg_mul_Ioi hrate a 2).aestronglyMeasurable]
+  rw [lpNorm_two_eq_sqrt_integral_norm_sq
+    (memLp_exp_neg_mul_Ioi hrate a 2 two_ne_zero).aestronglyMeasurable]
   simp_rw [Real.norm_of_nonneg (Real.exp_pos _).le, exp_neg_mul_sq]
   rw [integral_exp_mul_Ioi (by linarith : -(2 * rate) < 0)]
   have hexp : Real.exp (-(2 * rate) * a) = Real.exp (-rate * a) ^ 2 :=
@@ -53,7 +54,7 @@ theorem norm_setIntegral_le_exp_div_sqrt_mul_lpNorm_Ioi {E F : Type*} [NormedAdd
     (hdom : ∀ᵐ s ∂volume.restrict S, ‖g s‖ ≤ Real.exp (-rate * s) * ‖f s‖) :
     ‖∫ s in S, g s‖ ≤
       (Real.exp (-rate * a) / Real.sqrt (2 * rate)) * lpNorm f 2 (volume.restrict (Ioi a)) := by
-  have hw := memLp_exp_neg_mul_Ioi hrate a 2
+  have hw := memLp_exp_neg_mul_Ioi hrate a 2 two_ne_zero
   have hh := hw.integrable_mul hf.norm
   have hsub : volume.restrict S ≤ volume.restrict (Ioi a) := Measure.restrict_mono hS le_rfl
   calc

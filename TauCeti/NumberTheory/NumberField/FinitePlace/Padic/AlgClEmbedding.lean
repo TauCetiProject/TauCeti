@@ -66,9 +66,6 @@ theorem exists_algEquiv_smul_padicPrime_asIdeal_eq {N : Type*} [Field N] [Algebr
     [NumberField N] [IsGalois ℚ N] (ι₀ : N →ₐ[ℚ] PadicAlgCl p)
     {P₁ : Ideal (𝓞 N)} [P₁.IsPrime] (hP₁ : (p : 𝓞 N) ∈ P₁) :
     ∃ γ : N ≃ₐ[ℚ] N, γ • (ι₀.toRingHom.padicPrime p).asIdeal = P₁ := by
-  have hP₀over : (ι₀.toRingHom.padicPrime p).asIdeal.LiesOver (Ideal.span {(p : ℤ)}) :=
-    (TauCeti.NumberField.liesOver_span_natCast_iff Ideal.IsPrime.ne_top').mpr
-      (RingHom.natCast_p_mem_padicPrime ι₀.toRingHom p)
   have hP₁over : P₁.LiesOver (Ideal.span {(p : ℤ)}) :=
     (TauCeti.NumberField.liesOver_span_natCast_iff Ideal.IsPrime.ne_top').mpr hP₁
   have hgal : IsGaloisGroup (N ≃ₐ[ℚ] N) ℤ (𝓞 N) :=

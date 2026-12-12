@@ -166,7 +166,8 @@ theorem eLpNorm_logLogCutoffLp_top_eq_top : eLpNorm logLogCutoffLp ∞ volume = 
     eLpNorm_congr_norm_ae (g := logLogCutoff) (by fun_prop) (by fun_prop)
       (ae_of_all _ fun z ↦ Complex.norm_real _)]
   by_contra h
-  exact not_memLp_top_logLogCutoff (memLp_iff.2 (lt_top_iff_ne_top.2 h))
+  exact not_memLp_top_logLogCutoff
+    ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 (lt_top_iff_ne_top.2 h))
 
 /-- **`χ(z) log log (4 / ‖z‖)` has finite `\dot H^1(ℝ²)` seminorm**
 `|f|_{\dot H^1} = ‖ ‖2πξ‖ 𝓕 f ‖_{L²}`. -/

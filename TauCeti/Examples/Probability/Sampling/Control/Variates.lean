@@ -27,7 +27,7 @@ theorem isLeast_variance_duplicate_controls {Ω : Type*} [MeasurableSpace Ω] {P
     IsLeast (Set.range fun a : Bool → ℝ ↦ variance (Y - ∑ i, fun ω ↦ a i * Y ω) P) 0 ∧
       variance (Y - ∑ i : Bool, fun ω ↦ (if i then (1 : ℝ) else 0) * Y ω) P = 0 := by
   let b := fun i : Bool ↦ if i then (1 : ℝ) else 0
-  have he : controlCovMatrix P (fun _ : Bool ↦ Y) *ᵥ b = fun _ ↦ covariance Y Y P := by
+  have he : obsCov P (fun _ : Bool ↦ Y) id *ᵥ b = fun _ ↦ covariance Y Y P := by
     funext i
     simp [Matrix.mulVec, dotProduct, b]
   simpa [dotProduct, Fintype.sum_bool, b, covariance_self hY.aemeasurable] using

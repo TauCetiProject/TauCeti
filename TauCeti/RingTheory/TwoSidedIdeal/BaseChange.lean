@@ -38,14 +38,14 @@ local notation "J" =>
   TwoSidedIdeal.asIdeal (span ((fun x : F ↦ (1 : K) ⊗ₜ[k] x) '' s))
 local notation "q" => Algebra.TensorProduct.lTensor (S := K) K (Ideal.Quotient.mkₐ k I)
 
-private theorem ker_baseChangeQuotient : RingHom.ker q = J := by
+private theorem ker_baseChangeQuotient : RingHom.ker (q : K ⊗[k] F →+* K ⊗[k] (F ⧸ I)) = J := by
   apply le_antisymm
   · -- The underlying ring map of `lTensor` does not depend on whether the left factor map
     -- is regarded as a `k`-algebra map or a `K`-algebra map.
     change RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k K)
-      (Ideal.Quotient.mkₐ k I)) ≤ J
+      (Ideal.Quotient.mkₐ k I) : K ⊗[k] F →+* K ⊗[k] (F ⧸ I)) ≤ J
     rw [Algebra.TensorProduct.lTensor_ker _ (Ideal.Quotient.mkₐ_surjective k I),
-      AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker]
+      Ideal.Quotient.mkₐ_ker]
     apply Ideal.map_le_iff_le_comap.mpr
     intro x hx
     exact apply_mem_span_image_of_mem_span
@@ -74,8 +74,7 @@ two-sided relations. -/
 theorem baseChangeQuotientEquiv_symm_mk (c : K) (x : F) :
     (baseChangeQuotientEquiv k K s).symm (Ideal.Quotient.mk J (c ⊗ₜ[k] x)) =
       c ⊗ₜ[k] Ideal.Quotient.mk I x := by
-  simp [baseChangeQuotientEquiv, Algebra.TensorProduct.lTensor,
-    Ideal.Quotient.mkₐ_eq_mk]
+  simp [baseChangeQuotientEquiv, Algebra.TensorProduct.lTensor]
 
 /-- The base-change comparison sends the tensor of a scalar and a residue class to the
 residue class of their tensor. -/

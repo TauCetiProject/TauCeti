@@ -245,8 +245,12 @@ private theorem memLp_starProjection_and_eLpNorm_le_of_laplacianW1qRegular (hfin
   obtain ⟨v, htest, hPv⟩ := exists_forall_energyFormH1_eq_and_starProjection_eq hfin f
   rw [hPv]
   have hle := hlap.eLpNorm_gradient_le v.property htest hf
-  exact ⟨memLp_iff.2 (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)),
-    hle⟩
+  refine ⟨?_, hle⟩
+  rcases eq_or_ne q 0 with rfl | hq0
+  · have : IsFiniteMeasure (mu.restrict Omega) := isFiniteMeasure_restrict.2 hfin
+    exact memLp_zero_iff.2 ⟨Lp.aestronglyMeasurable _, measure_lt_top _ _⟩
+  exact (memLp_iff_eLpNorm_of_ne_zero hq0).2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top))
 
 /-- **Interpolation.** If the Laplacian is `W^{1,q}`-regular on `Ω` with constant `K`, then for
 `1 / p = (1 - θ) / 2 + θ / q`, `0 < θ < 1`, the projection onto gradients is bounded by
@@ -449,7 +453,8 @@ private theorem eLpNorm_starProjection_perturbedDatum_le (hfin : mu Omega ≠ �
   have hc : 0 ≤ c := by have := h.pos; positivity
   have hpd := eLpNorm_perturbedDatum_le h ha hG (one_le_two.trans hp2) f
   have hmem : MemLp (perturbedDatum h ha hG f) p (mu.restrict Omega) :=
-    memLp_iff.2 (hpd.trans_lt (ENNReal.add_lt_top.2
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans_le hp2).ne').2
+      (hpd.trans_lt (ENNReal.add_lt_top.2
       ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hf.trans_lt (ENNReal.mul_lt_top
         ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top)),
        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top⟩))
@@ -537,8 +542,8 @@ theorem memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular (hfin : mu
     | succ n ih =>
       rw [Set.mem_preimage, Set.mem_Iic, Function.iterate_succ_apply']
       exact eLpNorm_starProjection_perturbedDatum_le hfin hq hlap h ha hθ hp hp2 hsmall hG hG2 ih
-  exact ⟨memLp_iff.2 (hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top)),
-    hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans_le hp2).ne').2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top)), hle⟩
 
 /-- **Meyers' estimate below `2` on a domain where the Laplacian is `W^{1,q}`-regular.** In the
 setting of `TauCeti.PDE.memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular`, let `p'`

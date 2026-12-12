@@ -136,7 +136,8 @@ theorem eLpNorm_sliceAverage_le (hf : AEStronglyMeasurable f stripMeasure) :
 /-- The slice average of a square integrable section on the strip is square integrable. -/
 theorem memLp_sliceAverage (hf : MemLp f 2 stripMeasure) :
     MemLp (sliceAverage f) 2 stripMeasure :=
-  memLp_iff.2 ((eLpNorm_sliceAverage_le hf.aestronglyMeasurable).trans_lt (memLp_iff.1 hf))
+  (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+    ((eLpNorm_sliceAverage_le hf.aestronglyMeasurable).trans_lt hf.eLpNorm_lt_top)
 
 /-- Sections that agree almost everywhere on the strip have slice averages that agree almost
 everywhere on the strip. -/

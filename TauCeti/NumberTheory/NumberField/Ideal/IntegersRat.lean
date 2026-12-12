@@ -221,8 +221,9 @@ theorem prime_absNorm_asIdeal (v : HeightOneSpectrum (𝓞 ℚ)) :
 theorem natCast_mem_iff_absNorm_asIdeal_dvd (v : HeightOneSpectrum (𝓞 ℚ)) {n : ℕ} :
     (n : 𝓞 ℚ) ∈ v.asIdeal ↔ Ideal.absNorm v.asIdeal ∣ n := by
   rw [absNorm_asIdeal, natGenerator_dvd_iff, ← map_natCast (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)),
-    ← Ideal.mem_comap,
-    Ideal.comap_map_of_bijective _ (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).bijective]
+    ← RingHom.coe_coe, ← Ideal.mem_comap, Ideal.comap_map_of_bijective
+      (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ) : 𝓞 ℚ →+* ℤ)
+      (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).bijective]
 
 /-- A rational prime ideal whose norm `ℓ` does not divide `n` does not contain `n`. -/
 theorem natCast_notMem_asIdeal_of_absNorm_eq (n : ℕ) {v : HeightOneSpectrum (𝓞 ℚ)} {ℓ : ℕ}
@@ -294,9 +295,10 @@ theorem ideal_span_absNorm_eq_self (J : Ideal (𝓞 ℚ)) :
     Ideal.span {(Ideal.absNorm J : 𝓞 ℚ)} = J := by
   have h := Int.ideal_span_absNorm_eq_self (J.map Rat.ringOfIntegersEquiv)
   rw [Ideal.absNorm_map_of_ringEquiv] at h
-  have h' := congrArg (Ideal.comap Rat.ringOfIntegersEquiv) h
+  have h' := congrArg (Ideal.comap (Rat.ringOfIntegersEquiv : 𝓞 ℚ →+* ℤ)) h
   rwa [← Ideal.map_symm, Ideal.map_span, Set.image_singleton, map_natCast,
-    Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective] at h'
+    Ideal.comap_map_of_bijective (Rat.ringOfIntegersEquiv : 𝓞 ℚ →+* ℤ)
+      Rat.ringOfIntegersEquiv.bijective] at h'
 
 end Rat.RingOfIntegers
 

@@ -34,9 +34,7 @@ open CategoryTheory Opposite Set TauCeti.CompletedGroup
 
 namespace TauCeti.DirectedDiagram
 
-universe u
-
-variable {Γ : Type} {Λ R V ι κ : Type*} {L L' L'' : Type u}
+variable {Γ Λ R V ι κ L L' L'' : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ] [CommRing R] [Algebra ℚ R]
   [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']

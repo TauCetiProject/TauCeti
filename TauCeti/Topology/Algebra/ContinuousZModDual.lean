@@ -104,7 +104,7 @@ def _root_.ContinuousMonoidHom.continuousZModDualMap (f : G →ₜ* H) :
     { toFun χ := Additive.ofMul (χ.toMul.comp f)
       map_zero' := congrArg Additive.ofMul (ContinuousMonoidHom.ext fun _ ↦ rfl)
       map_add' := fun χ ψ ↦ congrArg Additive.ofMul (ContinuousMonoidHom.ext fun g ↦ by
-        simp [toMul_add, ContinuousMonoidHom.mul_apply]) }
+        simp [toMul_add, mul_apply]) }
 
 /-- The transpose of `f` precomposes a character of `H` with `f`. -/
 theorem _root_.ContinuousMonoidHom.toMul_continuousZModDualMap (f : G →ₜ* H)
@@ -241,7 +241,7 @@ private theorem continuousZModDualTensorPure_add (x : continuousZModDual n G) (a
     continuousZModDualTensorPure x (a + b) =
       continuousZModDualTensorPure x a + continuousZModDualTensorPure x b :=
   Additive.toMul.injective <| ContinuousMonoidHom.ext fun _ ↦ by
-    simp [toMul_add, ContinuousMonoidHom.mul_apply, smul_add, ofAdd_add]
+    simp [toMul_add, mul_apply, smul_add, ofAdd_add]
 
 @[simp]
 private theorem continuousZModDualTensorPure_add_left
@@ -249,7 +249,7 @@ private theorem continuousZModDualTensorPure_add_left
     continuousZModDualTensorPure (x + y) a =
       continuousZModDualTensorPure x a + continuousZModDualTensorPure y a :=
   Additive.toMul.injective <| ContinuousMonoidHom.ext fun _ ↦ by
-    simp [toMul_add, ContinuousMonoidHom.mul_apply, add_smul, ofAdd_add]
+    simp [toMul_add, mul_apply, add_smul, ofAdd_add]
 
 private def continuousZModDualTensorBilinear :
     continuousZModDual n G →ₗ[ZMod n] A →ₗ[ZMod n] Additive (G →ₜ* Multiplicative A) :=
@@ -311,7 +311,7 @@ private theorem continuousZModHomCoord_add (b : Module.Basis ι (ZMod n) A)
     continuousZModHomCoord b (f + h) i =
       continuousZModHomCoord b f i + continuousZModHomCoord b h i :=
   Additive.toMul.injective <| ContinuousMonoidHom.ext fun _ ↦ by
-    simp [toMul_add, ContinuousMonoidHom.mul_apply, ofAdd_add]
+    simp [toMul_add, mul_apply, ofAdd_add]
 
 /-- Taking a coordinate after evaluating a pure tensor scales the original character by that
 coordinate of the tensor's second factor. -/

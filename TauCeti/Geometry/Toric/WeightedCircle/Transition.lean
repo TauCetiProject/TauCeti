@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
-public import TauCeti.Geometry.Toric.WeightedCircle.Slice
+public import TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
@@ -20,7 +20,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry
 Let `a, b` be positive integers and `ε > 0`. The circle acts on `ℂ²` by the weighted rotations
 `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)` (`TauCeti.Toric.weightedRotation`) and preserves the
 ellipsoid `E : a |z₁|² + b |z₂|² = 2 ε`. The orbit space `E / S¹` has two slice charts
-(`TauCeti.Geometry.Toric.WeightedCircle.Slice`): the discs `b |w|² < 2 ε` over `z₁ ≠ 0` and
+(`TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic`): the discs `b |w|² < 2 ε` over `z₁ ≠ 0` and
 `a |u|² < 2 ε` over `z₂ ≠ 0`, with residual groups `ℤ / a` and `ℤ / b`, on which the standard
 symplectic form of `ℂ²` restricts to the area forms `d(Re w) ∧ d(Im w)` and `d(Re u) ∧ d(Im u)`.
 The change from the first slice to the second sends the orbit through the slice point over a
@@ -37,7 +37,7 @@ For a nonzero `w₀`, the **branch near `w₀`** (`TauCeti.Toric.weightedSliceTr
 replaces `arg(w)` by `arg(w / w₀) + arg(w₀)`, an argument of `w` which is smooth off the ray
 where `w / w₀` is a nonpositive real, in particular near `w₀`. The branch is again a change of
 slices, and differs from `weightedSliceTransition` by the residual group `ℤ / b`
-(`TauCeti.Geometry.Toric.WeightedCircle.Slice`).
+(`TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic`).
 
 **Branches are local symplectomorphisms.** Off that ray, on the open disc `b |w|² < 2 ε`, the
 branch is smooth (`TauCeti.Toric.contDiffAt_weightedSliceTransitionBranch`), its differential
