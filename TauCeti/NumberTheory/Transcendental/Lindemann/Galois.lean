@@ -10,22 +10,21 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.NumberTheory.Transcendental.Lindemann.ExpSum
 
 import Mathlib.NumberTheory.NumberField.House
-import Mathlib.NumberTheory.Transcendental.Lindemann.Basic
 import TauCeti.NumberTheory.Transcendental.Lindemann.AuxValue
 
 /-!
-# The Lindemann–Weierstrass theorem for formal exponential sums
+# The weak Lindemann–Weierstrass theorem over a Galois number field
 
-Let `K` be a field with an embedding into `ℂ` (an `Algebra K ℂ` structure). A formal exponential
-sum `x = ∑ δ_γ [γ] ∈ K[K]` evaluates to the complex number `expEval K x = ∑ δ_γ exp γ`.
+Let `K` be a number field, Galois over `ℚ`, together with an embedding of `K` into `ℂ` (an
+`Algebra K ℂ` structure). A formal exponential sum `x = ∑ δ_γ [γ] ∈ K[K]` evaluates to the complex
+number `expEval K x = ∑ δ_γ exp γ`.
 
-* `expEval_ne_zero_of_forall_galConj_eq`: the weak Lindemann–Weierstrass theorem for a number
-  field `K`, Galois over `ℚ`. A nonzero formal sum fixed by the conjugations `galConj τ`,
-  `τ ∈ Gal(K/ℚ)`, does not evaluate to `0`.
-* `linearIndependent_exp_algebraMap`: when `K` is algebraic over `ℚ`, the exponentials of the
-  elements of `K` are linearly independent over `K`. This is the special case of Mathlib's
-  `Complex.linearIndependent_exp` with exponents and coefficients in `K`.
-* `expEval_injective`: the same statement as injectivity of `expEval K : K[K] →ₐ[K] ℂ`.
+* `expEval_ne_zero_of_forall_galConj_eq`: the weak Lindemann–Weierstrass theorem. A nonzero
+  formal sum fixed by the conjugations `galConj τ`, `τ ∈ Gal(K/ℚ)`, does not evaluate to `0`.
+
+The injectivity of `expEval K` for every field `K` algebraic over `ℚ`, derived from Mathlib's
+`Complex.linearIndependent_exp`, is in
+`TauCeti.NumberTheory.Transcendental.Lindemann.LinearIndependent`.
 
 The weak theorem follows Hermite's argument. After clearing denominators, the coefficients `δ_γ`
 are algebraic integers and `l γ` is an algebraic integer for a positive integer `l` and every
@@ -47,8 +46,6 @@ public section
 open AddMonoidAlgebra Filter Finset NumberField
 
 namespace TauCeti.LindemannWeierstrass
-
-section Galois
 
 variable {K : Type*} [Field K] [NumberField K] [IsGalois ℚ K] [Algebra K ℂ]
 
@@ -117,37 +114,5 @@ theorem expEval_ne_zero_of_forall_galConj_eq {x : K[K]} (hx : x ≠ 0)
     (fun τ ↦ by rw [map_zsmul, hfix]) (fun γ ↦ by simpa only [coeff_smul_apply] using hint γ)
   rw [map_zsmul] at h
   exact right_ne_zero_of_smul h
-
-end Galois
-
-section Algebraic
-
-variable {K : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K] [Algebra K ℂ]
-
-/-- **The Lindemann–Weierstrass theorem over a field of algebraic numbers**, linear independence
-form. Let `K` be an algebraic extension of `ℚ` embedded in `ℂ`. Then the exponentials of the
-elements of `K` are linearly independent over `K`. This is the special case of Mathlib's
-`Complex.linearIndependent_exp` with exponents and coefficients in `K`. -/
-theorem linearIndependent_exp_algebraMap :
-    LinearIndependent K fun γ : K ↦ Complex.exp (algebraMap K ℂ γ) := by
-  have hint (c : K) : IsIntegral ℚ (algebraMap K ℂ c) :=
-    (Algebra.IsAlgebraic.isAlgebraic (R := ℚ) c).algebraMap.isIntegral
-  have h := Complex.linearIndependent_exp (fun γ : K ↦ algebraMap K ℂ γ)
-    (fun γ ↦ (hint γ).isAlgebraic) (algebraMap K ℂ).injective
-  -- A `K`-linear relation is a relation over the algebraic numbers `integralClosure ℚ ℂ`.
-  refine linearIndependent_iff'.2 fun s g hg i hi ↦ ?_
-  have := linearIndependent_iff'.1 h s (fun γ ↦ ⟨algebraMap K ℂ (g γ), hint (g γ)⟩)
-    (by simpa [Algebra.smul_def] using hg) i hi
-  simpa [Subtype.ext_iff] using this
-
-/-- **The Lindemann–Weierstrass theorem over a field of algebraic numbers.** Let `K` be an
-algebraic extension of `ℚ` embedded in `ℂ`. Then the exponential evaluation
-`∑ δ_γ [γ] ↦ ∑ δ_γ exp γ` of formal sums in `K[K]` is injective. -/
-theorem expEval_injective : Function.Injective (expEval K) := by
-  intro x y hxy
-  refine coeff_injective (linearIndependent_exp_algebraMap (K := K) ?_)
-  simpa [expEval_apply, Finsupp.linearCombination_apply, Finsupp.sum, Algebra.smul_def] using hxy
-
-end Algebraic
 
 end TauCeti.LindemannWeierstrass
