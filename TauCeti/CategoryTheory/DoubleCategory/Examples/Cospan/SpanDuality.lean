@@ -19,7 +19,8 @@ of the span double category. The mutually inverse prelax double functors below i
 the tight categories, loose arrows and all framed cells, independently of the choices
 of pushouts and pullbacks. Their induced isomorphism of
 categories of loose arrows commutes strictly with the source–target functors.
-They do not yet compare loose composition.
+These are prelax double functors; compatibility with loose units and composition is not
+addressed here.
 
 ## References
 
@@ -37,9 +38,10 @@ universe u v
 
 variable {C : Type u} [Category.{v} C] [Limits.HasPushouts C]
 
-/-- Regard a cospan double category as the tight opposite of the span double category
-over the opposite category, retaining all framed cells. The body computes because the
-object and loose-arrow maps determine dependent cell boundaries. -/
+/-- The prelax double functor from cospans to the tight opposite of spans over the opposite
+category. It sends each underlying object to its opposite, applies `op` to tight arrows
+and cell apex maps, and sends loose arrows by `Cospan.toSpanOp`. -/
+-- The body computes because the object and loose-arrow maps determine dependent cell boundaries.
 @[expose]
 def toSpanOpPrelax : PrelaxDoubleFunctor (CospanDbl C) (SpanDbl Cᵒᵖ)ᵒᵖ where
   obj a := op ⟨op a.obj⟩
@@ -60,8 +62,10 @@ def toSpanOpPrelax : PrelaxDoubleFunctor (CospanDbl C) (SpanDbl Cᵒᵖ)ᵒᵖ w
     apply Span.FramedHom.ext
     rfl
 
-/-- Recover a cospan and its framed cells from spans in the opposite category.
-The body computes because its object and loose-arrow maps determine dependent boundaries. -/
+/-- The inverse prelax double functor from the tight opposite of spans over the opposite
+category to cospans. It recovers each underlying object with `unop`, applies `unop` to tight
+arrows and cell apex maps, and sends loose arrows by `Cospan.ofSpanOp`. -/
+-- The body computes because the object and loose-arrow maps determine dependent cell boundaries.
 @[expose]
 def ofSpanOpPrelax : PrelaxDoubleFunctor (SpanDbl Cᵒᵖ)ᵒᵖ (CospanDbl C) where
   obj a := ⟨a.unop.of.unop⟩
@@ -160,20 +164,5 @@ theorem looseArrowIsoSpanOp_functor :
 @[simp]
 theorem looseArrowIsoSpanOp_inverse :
     (looseArrowIsoSpanOp (C := C)).inverse = ofSpanOpPrelax.mapLooseArrow := (rfl)
-
-/-- The forward loose-arrow isomorphism lies over the product of its tight functor with itself. -/
-theorem looseArrowIsoSpanOp_functor_comp_srcTgt :
-    (looseArrowIsoSpanOp (C := C)).functor ⋙
-        PseudoDoubleCategory.srcTgt (SpanDbl Cᵒᵖ)ᵒᵖ =
-      PseudoDoubleCategory.srcTgt (CospanDbl C) ⋙
-        toSpanOpPrelax.toFunctor.prod toSpanOpPrelax.toFunctor :=
-  toSpanOpPrelax.mapLooseArrow_comp_srcTgt
-
-/-- The inverse loose-arrow isomorphism lies over the product of its tight functor with itself. -/
-theorem looseArrowIsoSpanOp_inverse_comp_srcTgt :
-    (looseArrowIsoSpanOp (C := C)).inverse ⋙ PseudoDoubleCategory.srcTgt (CospanDbl C) =
-      PseudoDoubleCategory.srcTgt (SpanDbl Cᵒᵖ)ᵒᵖ ⋙
-        ofSpanOpPrelax.toFunctor.prod ofSpanOpPrelax.toFunctor :=
-  ofSpanOpPrelax.mapLooseArrow_comp_srcTgt
 
 end TauCeti.CospanDbl
