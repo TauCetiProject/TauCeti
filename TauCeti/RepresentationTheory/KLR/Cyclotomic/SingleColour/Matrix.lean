@@ -91,6 +91,16 @@ def contentGrassmannianMatrixEquiv (h : n ≤ Λ c) :
   (contentNilHeckeEquiv P n Λ c).trans
     (CyclotomicNilHeckeAlgebra.grassmannianMatrixAlgEquiv k n (Λ c) h)
 
+/-- The matrix comparison applies the nilHecke matrix model to the single-colour projection. -/
+-- Not a simp lemma: expanding arbitrary inputs interferes with the basis-image normal form.
+theorem contentGrassmannianMatrixEquiv_apply (h : n ≤ Λ c)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+      (Finsupp.single c n)).Corner) :
+    contentGrassmannianMatrixEquiv P n Λ c h x =
+      CyclotomicNilHeckeAlgebra.grassmannianMatrixAlgEquiv k n (Λ c) h
+        (toNilHecke P n Λ c x.val) := by
+  simp [contentGrassmannianMatrixEquiv]
+
 /-- Matrix entries of a lifted element are its nilHecke Artin matrix entries modulo the
 Grassmannian ideal. -/
 @[simp]
@@ -101,7 +111,7 @@ theorem contentGrassmannianMatrixEquiv_contentMkAlgHom (h : n ≤ Λ c)
         (contentMkAlgHom (Finsupp.single c n) x) a b =
       Ideal.Quotient.mk (grassmannianIdeal n (Λ c - n) k)
         (NilHeckeAlgebra.matrixAlgEquiv k n (QuiverHeckeAlgebra.toNilHecke P n c x.val) a b) := by
-  simp [contentGrassmannianMatrixEquiv]
+  simp [contentGrassmannianMatrixEquiv_apply]
 
 /-- A basis of `R^Λ(nα_c)` indexed by two Artin exponents and a Young diagram in the
 `n × (Λ(c) - n)` rectangle. -/
