@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.DiscreteOrthogonality
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Integral
 import TauCeti.NumericalAnalysis.Quadrature.Steklov
 
 /-!
@@ -28,10 +28,11 @@ Chebyshev polynomials at the nodes gives, for `n ≠ 0`, the explicit weights
 
 `w_j = c_j / (2n) · ∑_{k=0}^{n} c_k T_k(x_j) ∫_{-1}^{1} T_k`,
 
-where `∫_{-1}^{1} T_k = 2/(1 − k²)` for even `k` and `0` for odd `k`. Since
-`∑_{k even, 2 ≤ k ≤ n} 4/(k² − 1) < 2`, the term `k = 0` dominates and every weight is positive
-(Imhof's theorem). The weights are symmetric, and for even `n ≥ 2` the rule is also exact on the
-odd polynomial `x^{n+1}`, hence on every polynomial of degree at most `n + 1`. Positivity and
+where `∫_{-1}^{1} T_k = 2/(1 − k²)` for even `k` and `0` for odd `k`
+(`TauCeti.integral_chebyshevT`). Since `∑_{k even, 2 ≤ k ≤ n} 4/(k² − 1) < 2`, the term `k = 0`
+dominates and every weight is positive (Imhof's theorem). The weights are symmetric, so the rule
+vanishes on every odd monomial; for even `n ≥ 2` it is therefore also exact on `x^{n+1}`, hence
+on every polynomial of degree at most `n + 1`. Positivity and
 exactness give, through Steklov's theorem, the convergence of the rules for every continuous
 function on `[-1, 1]`.
 
@@ -46,10 +47,10 @@ only, so the explicit weights and the exactness in degree `n + 1` assume `n ≠ 
 
 ## Main results
 
-* `TauCeti.integral_chebyshevT`: `∫_{-1}^{1} T_k = 2/(1 − k²)` for even `k` and `0` for odd `k`.
 * `TauCeti.integral_eq_sum_ccWeight_mul`: the rule is exact on polynomials of degree at most `n`.
 * `TauCeti.ccWeight_eq_sum`: the explicit weights.
 * `TauCeti.ccWeight_pos`, `TauCeti.ccWeight_rev`: the weights are positive and symmetric.
+* `TauCeti.sum_ccWeight_mul_pow_of_odd`: for `n ≠ 0` the rule vanishes on odd monomials.
 * `TauCeti.integral_eq_sum_ccWeight_mul_of_even`: for even `n ≠ 0` the rule is exact on
   polynomials of degree at most `n + 1`.
 * `TauCeti.ccWeight_pos_and_exact`: the four properties together, for `n ≥ 1`.
@@ -95,49 +96,6 @@ theorem integral_legendreMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace
   rw [legendreMeasure_def, intervalIntegral.integral_of_le (by norm_num),
     integral_Icc_eq_integral_Ioc]
 
-/-! ### Integrals of the Chebyshev polynomials -/
-
-/-- **Integrals of the Chebyshev polynomials** (Trefethen, *ATAP*, (19.6)):
-`∫_{-1}^{1} T_k = 2/(1 − k²)` for even `k` and `0` for odd `k`. -/
-theorem integral_chebyshevT (k : ℕ) :
-    ∫ x in (-1 : ℝ)..1, (Chebyshev.T ℝ k).eval x =
-      if Even k then 2 / (1 - (k : ℝ) ^ 2) else 0 := by
-  have hneg (j : ℕ) : (Chebyshev.T ℝ j).eval (-1) = (-1) ^ j := by
-    have h := Chebyshev.T_real_cos π j
-    rwa [cos_pi, Int.cast_natCast, cos_nat_mul_pi] at h
-  match k with
-  | 0 => norm_num
-  | 1 => norm_num [integral_id]
-  | m + 2 =>
-    -- An antiderivative of `T_{m+2}` is `T_{m+3}/(2(m+3)) − T_{m+1}/(2(m+1))`.
-    have hderiv (x : ℝ) : HasDerivAt (fun x ↦ (Chebyshev.T ℝ (m + 3 : ℕ)).eval x / (2 * (m + 3)) -
-        (Chebyshev.T ℝ (m + 1 : ℕ)).eval x / (2 * (m + 1)))
-        ((Chebyshev.T ℝ (m + 2 : ℕ)).eval x) x := by
-      convert ((Polynomial.hasDerivAt (Chebyshev.T ℝ (m + 3 : ℕ)) x).div_const
-        (2 * (m + 3 : ℝ))).sub ((Polynomial.hasDerivAt (Chebyshev.T ℝ (m + 1 : ℕ)) x).div_const
-        (2 * (m + 1 : ℝ))) using 1
-      have h := congrArg (eval x) (Chebyshev.two_mul_T_eq_U_sub_U ℝ (m : ℤ))
-      rw [Chebyshev.T_derivative_eq_U, Chebyshev.T_derivative_eq_U]
-      push_cast at h ⊢
-      rw [show (m : ℤ) + 3 - 1 = m + 2 by ring, show (m : ℤ) + 1 - 1 = m by ring]
-      simp only [eval_mul, eval_ofNat, eval_sub, eval_add, eval_natCast, eval_one] at h ⊢
-      field_simp
-      linarith
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hderiv x)
-      ((Polynomial.continuous _).intervalIntegrable _ _), hneg, hneg]
-    simp only [Chebyshev.T_eval_one]
-    rcases Nat.even_or_odd m with hm | hm
-    · have hm2 : Even (m + 2) := hm.add even_two
-      rw [ite_eq_left hm2, (hm.add_odd (by decide : Odd 3)).neg_one_pow, (hm.add_one).neg_one_pow]
-      have h1 : (1 : ℝ) - (m + 2) ^ 2 ≠ 0 := by nlinarith [(m.cast_nonneg : (0 : ℝ) ≤ m)]
-      push_cast
-      field_simp
-      ring
-    · have hm2 : ¬Even (m + 2) := by simpa [Nat.even_add] using Nat.not_even_iff_odd.mpr hm
-      rw [ite_eq_right hm2, (hm.add_odd (by decide : Odd 3)).neg_one_pow,
-        (hm.add_odd odd_one).neg_one_pow]
-      ring
-
 /-! ### Nodes and weights -/
 
 /-- The `n + 1` Clenshaw–Curtis nodes, the Chebyshev points `cos (jπ/n)`, `j = 0, …, n`. For
@@ -164,7 +122,8 @@ theorem ccNode_injective (n : ℕ) : Function.Injective (ccNode n) := fun i j h 
 
 /-- For `n ≠ 0` the Clenshaw–Curtis nodes are symmetric about `0`. -/
 theorem ccNode_rev {n : ℕ} (hn : n ≠ 0) (j : Fin (n + 1)) : ccNode n j.rev = -ccNode n j := by
-  rw [ccNode_def, ccNode_def, Fin.val_rev, show n + 1 - (j + 1) = n - j by omega]
+  have hj : n + 1 - (j + 1) = n - j := by omega
+  rw [ccNode_def, ccNode_def, Fin.val_rev, hj]
   exact Chebyshev.node_sub hn (by omega)
 
 /-- The Clenshaw–Curtis weights: `w_j = ∫ ℓ_j` against `legendreMeasure`, where `ℓ_j` is the
@@ -220,23 +179,6 @@ theorem ccWeight_eq_sum {n : ℕ} (hn : n ≠ 0) (j : Fin (n + 1)) :
   have hnR : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   split_ifs <;> field_simp
 
-/-- The integrals of the Chebyshev polynomials telescope: `2 |∫_{-1}^{1} T_{k+1}| = f k − f (k + 1)`
-with `f k = 2/(2⌊k/2⌋ + 1)`. -/
-private theorem two_mul_abs_integral_chebyshevT_succ (k : ℕ) :
-    2 * |∫ x in (-1 : ℝ)..1, (Chebyshev.T ℝ (k + 1 : ℕ)).eval x| =
-      2 / (2 * (k / 2 : ℕ) + 1) - 2 / (2 * ((k + 1) / 2 : ℕ) + 1) := by
-  rw [integral_chebyshevT]
-  obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' k
-  · rw [ite_eq_right (by simp), show (2 * m + 1) / 2 = 2 * m / 2 by omega]
-    simp
-  · rw [ite_eq_left (by simp [Nat.even_add_one]), show (2 * m + 1) / 2 = m by omega,
-      show (2 * m + 1 + 1) / 2 = m + 1 by omega]
-    push_cast
-    rw [show (1 : ℝ) - (2 * m + 1 + 1) ^ 2 = -((2 * m + 1) * (2 * m + 3)) by ring, div_neg,
-      abs_neg, abs_of_pos (by positivity)]
-    field_simp
-    ring
-
 /-- **Imhof's theorem** (Brass–Petras, Theorem 5.4.1): the Clenshaw–Curtis weights are positive.
 For `n = 0` the single weight is `2`. -/
 theorem ccWeight_pos (n : ℕ) (j : Fin (n + 1)) : 0 < ccWeight n j := by
@@ -288,12 +230,13 @@ theorem ccWeight_rev (n : ℕ) (j : Fin (n + 1)) : ccWeight n j.rev = ccWeight n
         one_mul]
     · simp only [ite_eq_right hk, mul_zero]
 
-/-- For `n ≠ 0` and even `n`, the Clenshaw–Curtis rule gives `0` on the odd monomial `x^{n+1}`. -/
-theorem sum_ccWeight_mul_pow_succ {n : ℕ} (hn : n ≠ 0) (he : Even n) :
-    ∑ j, ccWeight n j * ccNode n j ^ (n + 1) = 0 := by
-  have h := Fintype.sum_equiv Fin.revPerm (fun j ↦ ccWeight n j * ccNode n j ^ (n + 1))
-    (fun j ↦ ccWeight n j.rev * ccNode n j.rev ^ (n + 1)) fun j ↦ by simp
-  simp only [ccWeight_rev, ccNode_rev hn, (he.add_one).neg_pow, mul_neg, sum_neg_distrib] at h
+/-- For `n ≠ 0` the Clenshaw–Curtis rule gives `0` on every odd monomial `x^m`, since the nodes
+and weights are symmetric. -/
+theorem sum_ccWeight_mul_pow_of_odd {n m : ℕ} (hn : n ≠ 0) (hm : Odd m) :
+    ∑ j, ccWeight n j * ccNode n j ^ m = 0 := by
+  have h := Fintype.sum_equiv Fin.revPerm (fun j ↦ ccWeight n j * ccNode n j ^ m)
+    (fun j ↦ ccWeight n j.rev * ccNode n j.rev ^ m) fun j ↦ by simp
+  simp only [ccWeight_rev, ccNode_rev hn, hm.neg_pow, mul_neg, sum_neg_distrib] at h
   linarith
 
 /-- For even `n ≠ 0` the Clenshaw–Curtis rule with `n + 1` points integrates every polynomial of
@@ -319,7 +262,7 @@ theorem integral_eq_sum_ccWeight_mul_of_even {n : ℕ} (hn : n ≠ 0) (he : Even
   rw [intervalIntegral.integral_add ((Polynomial.continuous r).intervalIntegrable _ _)
     (((continuous_pow _).const_mul a).intervalIntegrable _ _), intervalIntegral.integral_const_mul,
     hX, integral_eq_sum_ccWeight_mul hrdeg]
-  simp only [mul_left_comm _ a, ← mul_sum, sum_ccWeight_mul_pow_succ hn he]
+  simp only [mul_left_comm _ a, ← mul_sum, sum_ccWeight_mul_pow_of_odd hn he.add_one]
 
 /-- **Clenshaw–Curtis weights.** For `n ≥ 1` the Clenshaw–Curtis weights are positive
 (Brass–Petras, Theorem 5.4.1) and symmetric, and the rule is exact for every polynomial of degree
