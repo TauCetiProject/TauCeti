@@ -22,12 +22,11 @@ is small against a convection coefficient `a ≥ α > 0`.
   equation `L u = f` has a solution on all of `ℝ`, of class `C²`, with any prescribed value and
   derivative at `0`. It is the first component of the solution of the first-order system
   `(u, u')' = M(t) (u, u') + (0, f/ε)`, given by the propagator `TauCeti.dysonSeriesLeft`.
-* `TauCeti.eqOn_of_bvpOperator_eq_of_small`: for `0 ≤ ε ≤ α² / (2 (B + 1)²)`, `a ≥ α > 0` and
+* `TauCeti.eqOn_of_bvpOperator_eq_of_small`: for `0 < ε ≤ α² / (2 (B + 1)²)`, `a ≥ α > 0` and
   `b ≤ B` on `(l, r)`, two functions continuous on `[l, r]` and `C²` on `(l, r)` with the same
-  image under `L` on `(l, r)` and the same boundary values agree on `[l, r]`. For `ε > 0` this
-  is the stability estimate `TauCeti.abs_le_of_convection_of_small` (or, when `B < 0`,
-  `TauCeti.abs_le_of_convection`) with zero residual; for `ε = 0`, where the equation is
-  `a u' + b u = 0`, it follows from the monotonicity of `e^{2 K x} u²` for `K = max B 0 / α`.
+  image under `L` on `(l, r)` and the same boundary values agree on `[l, r]`. This is the
+  stability estimate `TauCeti.abs_le_of_convection_of_small` (or, when `B < 0`,
+  `TauCeti.abs_le_of_convection`) with zero residual.
 * `TauCeti.exists_bvp_solution_and_unique`: existence and uniqueness of a `C²` solution of the
   boundary value problem on `[0, 1]`, for `0 < ε ≤ α² / (2 (B + 1)²)`, continuous `a`, `b`,
   `f`, `a ≥ α > 0` and `b ≤ B` on `[0, 1]`. Existence is by shooting: with `p` the solution of
@@ -98,7 +97,8 @@ theorem exists_contDiff_bvpOperator_eq (hε : ε ≠ 0) (ha : Continuous a) (hb 
   have hd2 : Continuous fun t ↦ (f t - a t * (y t).2 - b t * (y t).1) / ε :=
     ((hf.sub (ha.mul hc2)).sub (hb.mul hc1)).div_const ε
   refine ⟨fun t ↦ (y t).1, ?_, fun x ↦ ?_, by simp [hy0], by rw [(h1 0).deriv, hy0]⟩
-  · -- the orders `2` and `1` are written as `1 + 1` and `0 + 1` to peel off one derivative
+  · -- `2` is written as `1 + 1` for `contDiff_succ_iff_deriv`; `contDiff_one_iff_deriv` then
+    -- handles order `1`
     rw [show (2 : WithTop ℕ∞) = 1 + 1 by norm_num, contDiff_succ_iff_deriv]
     refine ⟨fun t ↦ (h1 t).differentiableAt, by simp, ?_⟩
     rw [show deriv (fun t ↦ (y t).1) = fun t ↦ (y t).2 from funext fun t ↦ (h1 t).deriv,
@@ -108,60 +108,14 @@ theorem exists_contDiff_bvpOperator_eq (hε : ε ≠ 0) (ha : Continuous a) (hb 
     field_simp
     ring
 
-/-- For `ε = 0`: a solution of `a w' + b w = 0` on `(l, r)`, with `a ≥ α > 0` and `b ≤ B`
-there, continuous on `[l, r]` and vanishing at `r`, vanishes on `[l, r]`, since
-`e^{2 K x} w²` with `K = max B 0 / α` is nondecreasing. -/
-private lemma eqOn_zero_of_bvpOperator_zero_eq_zero {l r α B : ℝ} {w : ℝ → ℝ} (hα : 0 < α)
-    (haα : ∀ x ∈ Ioo l r, α ≤ a x) (hbB : ∀ x ∈ Ioo l r, b x ≤ B)
-    (hw : ContinuousOn w (Icc l r)) (hw' : ∀ x ∈ Ioo l r, DifferentiableAt ℝ w x)
-    (hL : ∀ x ∈ Ioo l r, bvpOperator 0 a b w x = 0) (hr : w r = 0) :
-    ∀ x ∈ Icc l r, w x = 0 := by
-  set K := max B 0 / α
-  set g : ℝ → ℝ := fun x ↦ Real.exp (2 * K * x) * w x ^ 2
-  have hd (x : ℝ) (hx : x ∈ Ioo l r) : HasDerivAt g
-      (Real.exp (2 * K * x) * (2 * K) * w x ^ 2 + Real.exp (2 * K * x) *
-        (2 * w x * deriv w x)) x := by
-    have h := ((hasDerivAt_id x).const_mul (2 * K)).exp.mul ((hw' x hx).hasDerivAt.pow 2)
-    exact h.congr_deriv (by simp)
-  have hK : 0 ≤ K := div_nonneg (le_max_right _ _) hα.le
-  have hmono : MonotoneOn g (Icc l r) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Icc l r)
-      ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn.mul
-        (hw.pow 2)) (fun x hx ↦ ?_) fun x hx ↦ ?_ <;> rw [interior_Icc] at hx
-    · exact (hd x hx).differentiableAt.differentiableWithinAt
-    rw [(hd x hx).deriv]
-    have hax := haα x hx
-    have hb := (hbB x hx).trans (le_max_left B 0)
-    have hKa : max B 0 ≤ K * a x := by
-      calc max B 0 = K * α := (div_mul_cancel₀ _ hα.ne').symm
-        _ ≤ K * a x := mul_le_mul_of_nonneg_left hax hK
-    have h0 := hL x hx
-    rw [bvpOperator_def, zero_mul, zero_add] at h0
-    have hpos : 0 < a x := hα.trans_le hax
-    have key : 0 ≤ a x * (K * w x ^ 2 + w x * deriv w x) := by
-      rw [show a x * (K * w x ^ 2 + w x * deriv w x) = w x ^ 2 * (K * a x - b x) by
-        linear_combination w x * h0]
-      exact mul_nonneg (sq_nonneg _) (by linarith)
-    rw [show Real.exp (2 * K * x) * (2 * K) * w x ^ 2 + Real.exp (2 * K * x) *
-      (2 * w x * deriv w x) = 2 * Real.exp (2 * K * x) * (K * w x ^ 2 + w x * deriv w x) by ring]
-    exact mul_nonneg (by positivity) (nonneg_of_mul_nonneg_right key hpos)
-  intro x hx
-  have hgx := hmono hx (right_mem_Icc.2 (hx.1.trans hx.2)) hx.2
-  simp only [g, hr, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero] at hgx
-  have h2 : w x ^ 2 ≤ 0 := nonpos_of_mul_nonpos_right hgx (Real.exp_pos _)
-  exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h2 (sq_nonneg _))
-
 /-- A function continuous on `[l, r]`, `C²` on `(l, r)`, annihilated by `bvpOperator ε a b` on
 `(l, r)` and vanishing at `l` and `r`, vanishes on `[l, r]`, under the hypotheses of
 `TauCeti.eqOn_of_bvpOperator_eq_of_small`. -/
-private lemma eqOn_zero_of_bvpOperator_eq_zero {l r α B : ℝ} {w : ℝ → ℝ} (hε : 0 ≤ ε)
+private lemma eqOn_zero_of_bvpOperator_eq_zero {l r α B : ℝ} {w : ℝ → ℝ} (hε : 0 < ε)
     (hα : 0 < α) (haα : ∀ x ∈ Ioo l r, α ≤ a x) (hbB : ∀ x ∈ Ioo l r, b x ≤ B)
     (hsmall : ε ≤ α ^ 2 / (2 * (B + 1) ^ 2)) (hw : ContinuousOn w (Icc l r))
     (hw' : ∀ x ∈ Ioo l r, ContDiffAt ℝ 2 w x) (hL : ∀ x ∈ Ioo l r, bvpOperator ε a b w x = 0)
     (hl : w l = 0) (hr : w r = 0) : ∀ x ∈ Icc l r, w x = 0 := by
-  rcases hε.eq_or_lt with rfl | hε
-  · exact eqOn_zero_of_bvpOperator_zero_eq_zero hα haα hbB hw
-      (fun x hx ↦ (hw' x hx).differentiableAt (by norm_num)) hL hr
   have hR : ∀ x ∈ Ioo l r, |bvpOperator ε a b w x| ≤ 0 := fun x hx ↦ by simp [hL x hx]
   intro x hx
   rw [← abs_nonpos_iff]
@@ -173,11 +127,11 @@ private lemma eqOn_zero_of_bvpOperator_eq_zero {l r α B : ℝ} {w : ℝ → ℝ
     rw [show x = l from le_antisymm hx.2 hx.1, hl, abs_zero]
   simpa [hl, hr] using abs_le_of_convection_of_small hlr hε hα haα hB hbB hsmall hw hw' hR x hx
 
-/-- **Uniqueness for the boundary value problem.** Let `0 ≤ ε ≤ α² / (2 (B + 1)²)`, with
+/-- **Uniqueness for the boundary value problem.** Let `0 < ε ≤ α² / (2 (B + 1)²)`, with
 `α > 0`, `a ≥ α` and `b ≤ B` on `(l, r)`. Two functions continuous on `[l, r]` and `C²` on
 `(l, r)`, with the same image under `bvpOperator ε a b` on `(l, r)` and the same values at `l`
 and `r`, agree on `[l, r]`. No continuity of `a` or `b` is needed. -/
-theorem eqOn_of_bvpOperator_eq_of_small {l r α B : ℝ} {u₁ u₂ : ℝ → ℝ} (hε : 0 ≤ ε) (hα : 0 < α)
+theorem eqOn_of_bvpOperator_eq_of_small {l r α B : ℝ} {u₁ u₂ : ℝ → ℝ} (hε : 0 < ε) (hα : 0 < α)
     (haα : ∀ x ∈ Ioo l r, α ≤ a x) (hbB : ∀ x ∈ Ioo l r, b x ≤ B)
     (hsmall : ε ≤ α ^ 2 / (2 * (B + 1) ^ 2)) (hu₁ : ContinuousOn u₁ (Icc l r))
     (hu₁' : ∀ x ∈ Ioo l r, ContDiffAt ℝ 2 u₁ x) (hu₂ : ContinuousOn u₂ (Icc l r))
@@ -206,7 +160,7 @@ theorem exists_bvp_solution_and_unique {ε α B A₀ A₁ : ℝ} {a b f : ℝ �
   have huniq {u₁ u₂ : ℝ → ℝ} (h₁ : ContDiff ℝ 2 u₁) (h₂ : ContDiff ℝ 2 u₂)
       (heq : ∀ x ∈ Ioo (0 : ℝ) 1, bvpOperator ε a b u₁ x = bvpOperator ε a b u₂ x)
       (h0 : u₁ 0 = u₂ 0) (h1 : u₁ 1 = u₂ 1) : EqOn u₁ u₂ (Icc 0 1) :=
-    eqOn_of_bvpOperator_eq_of_small hε.le hα (fun x hx ↦ haα x (Ioo_subset_Icc_self hx))
+    eqOn_of_bvpOperator_eq_of_small hε hα (fun x hx ↦ haα x (Ioo_subset_Icc_self hx))
       (fun x hx ↦ hbB x (Ioo_subset_Icc_self hx)) hsmall h₁.continuous.continuousOn
       (fun _ _ ↦ h₁.contDiffAt) h₂.continuous.continuousOn (fun _ _ ↦ h₂.contDiffAt) heq h0 h1
   refine ⟨?_, fun u₁ u₂ h₁ h₂ e₁ e₂ h0 h1 x hx ↦ huniq h₁ h₂ (fun y hy ↦ by
