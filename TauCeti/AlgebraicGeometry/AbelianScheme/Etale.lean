@@ -75,6 +75,7 @@ private lemma etale_baseChange_fromSpecResidueField_mulBy_left (s : S)
       rw [relativeDimension_baseChange, S.fromSpecResidueField_apply, h], Over.id_left]
     infer_instance
 
+variable {A} in
 /-- **Multiplication by `n` is étale away from the residue characteristics dividing `n`.** If at
 every point `s` of `S` either `n` is nonzero in the residue field `κ(s)` or the fibre of `A` over
 `s` has dimension zero, then `[n]` is étale. -/
@@ -91,7 +92,7 @@ theorem etale_mulBy_left
 `κ(s)` or the fibre of `A` over `s` has dimension zero. -/
 theorem etale_mulBy_left_iff :
     Etale (A.mulBy n).left ↔ ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0 := by
-  refine ⟨fun h s ↦ ?_, A.etale_mulBy_left⟩
+  refine ⟨fun h s ↦ ?_, etale_mulBy_left⟩
   -- The fibre of `[n]` over `s` is multiplication by `n` on an abelian variety over `κ(s)`.
   let B := (A.baseChange (S.fromSpecResidueField s)).toAbelianVariety (K := S.residueField s)
   have hB : Etale (AbelianVariety.Hom.toSchemeHom (AbelianVariety.mulBy B n)) := by
@@ -112,7 +113,7 @@ theorem etale_mulBy_left_iff :
 
 /-- **Multiplication by an integer invertible on the base is étale.** -/
 theorem etale_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Etale (A.mulBy n).left :=
-  A.etale_mulBy_left fun s ↦ Or.inl <| by
+  etale_mulBy_left fun s ↦ Or.inl <| by
     rw [← map_intCast (S.evaluation ⊤ s trivial).hom]
     exact (hn.map (S.evaluation ⊤ s trivial).hom).ne_zero
 
@@ -120,7 +121,7 @@ theorem etale_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Etale (A.mul
 the open subscheme of `S` where `n` is invertible, multiplication by `n` is étale. -/
 theorem etale_baseChange_basicOpen_mulBy_left :
     Etale ((A.baseChange (S.basicOpen (n : Γ(S, ⊤))).ι).mulBy n).left :=
-  (A.baseChange _).etale_mulBy_left fun t ↦ Or.inl <| by
+  etale_mulBy_left fun t ↦ Or.inl <| by
     -- `n` is nonzero in `κ(ι t)` because `ι t` lies in the basic open, and the residue field map
     -- `κ(ι t) → κ(t)` is a homomorphism of fields.
     have h : (n : S.residueField ((S.basicOpen (n : Γ(S, ⊤))).ι t)) ≠ 0 := by
@@ -131,6 +132,7 @@ theorem etale_baseChange_basicOpen_mulBy_left :
 
 /-! ### The `n`-torsion -/
 
+variable {A} in
 /-- **The `n`-torsion is finite away from the residue characteristics dividing `n`.** If at every
 point `s` of `S` either `n` is nonzero in `κ(s)` or the fibre of `A` over `s` has dimension zero,
 then the scheme-theoretic `n`-torsion `A[n]`, the fibre product of `[n]` with the zero section,
@@ -141,6 +143,7 @@ theorem isFinite_pullback_snd_mulBy_left_zeroSection
   have := isFinite_mulBy_left hn
   inferInstance
 
+variable {A} in
 /-- **The `n`-torsion is étale away from the residue characteristics dividing `n`.** If at every
 point `s` of `S` either `n` is nonzero in `κ(s)` or the fibre of `A` over `s` has dimension zero,
 then the scheme-theoretic `n`-torsion `A[n]`, the fibre product of `[n]` with the zero section,
@@ -148,7 +151,7 @@ is étale over `S`. -/
 theorem etale_pullback_snd_mulBy_left_zeroSection
     (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.relativeDimension s = 0) :
     Etale (pullback.snd (A.mulBy n).left A.zeroSection) :=
-  have := A.etale_mulBy_left hn
+  have := etale_mulBy_left hn
   inferInstance
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
