@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
 public import TauCeti.RingTheory.Trace.EmbeddingsMatrix
+import TauCeti.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Pairing inverse powers of a root of unity with trace-dual vectors
