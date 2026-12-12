@@ -32,6 +32,8 @@ In statistics this is the system of generalized least squares and of universal k
   nonsingular if and only if `F` has full column rank and `ker K ∩ ker Fᵀ = 0`;
   `Matrix.PosDef.det_borderedMatrix_ne_zero`: this holds for positive definite `K` and `F` of
   full column rank.
+* `Matrix.PosDef.isUnit_det_transpose_mul_inv_mul`: `Fᵀ K⁻¹ F` is nonsingular for positive
+  definite `K` and `F` of full column rank.
 
 The proofs are adapted from `isBLUP_iff`, `exists_krigingSystem`,
 `det_borderedMatrix_ne_zero_iff` and `det_borderedMatrix_ne_zero_of_posDef` in
@@ -179,5 +181,14 @@ theorem PosDef.det_borderedMatrix_ne_zero [DecidableEq ι] [DecidableEq κ] {K :
     (fromBlocks K F Fᵀ 0).det ≠ 0 :=
   (hK.posSemidef.det_borderedMatrix_ne_zero_iff F).2
     ⟨hF, fun _ hv _ ↦ hK.mulVec_injective (hv.trans (mulVec_zero _).symm)⟩
+
+/-- `Fᵀ K⁻¹ F` is nonsingular for a real positive definite `K` and a matrix `F` of full column
+rank. -/
+theorem PosDef.isUnit_det_transpose_mul_inv_mul [DecidableEq ι] [DecidableEq κ]
+    {K : Matrix ι ι ℝ} (hK : K.PosDef) {F : Matrix ι κ ℝ} (hF : Function.Injective F.mulVec) :
+    IsUnit (Fᵀ * K⁻¹ * F).det :=
+  (isUnit_iff_isUnit_det _).1 (by
+    simpa only [conjTranspose_eq_transpose_of_trivial] using
+      (hK.inv.conjTranspose_mul_mul_same hF).isUnit)
 
 end Matrix

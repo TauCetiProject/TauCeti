@@ -69,6 +69,7 @@ preserves the star-bilinear pairing: `(J *ᵥ v) ⬝ᵥ G *ᵥ star (J *ᵥ v) =
 
 * `Matrix.isSymm_vecMulVec_self`: the outer product `v vᵀ` of a vector with itself is symmetric.
 * `Matrix.IsSymm.mul_mul_transpose`: a congruence `P A Pᵀ` of a symmetric matrix is symmetric.
+* `Matrix.IsSymm.inv_transpose_mul_mul`: if `A` is symmetric, then so is `(Fᵀ A F)⁻¹`.
 * `Matrix.isSymm_mul_nonsing_inv_of_transpose_mul_eq`: `N M⁻¹` is symmetric when `Mᵀ N` is.
 * `Matrix.IsSymm.add_dotProduct_mulVec_add` and `Matrix.IsSymm.sub_dotProduct_mulVec_sub`: the
   polarization identities for a symmetric matrix.
@@ -118,6 +119,12 @@ theorem isSymm_vecMulVec_self {n α : Type*} [CommMagma α] (v : n → α) :
 theorem IsSymm.mul_mul_transpose {m n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
     {A : Matrix n n R} (hA : A.IsSymm) (P : Matrix m n R) : (P * A * Pᵀ).IsSymm := by
   rw [IsSymm, transpose_mul, transpose_mul, transpose_transpose, hA.eq, Matrix.mul_assoc]
+
+/-- If `A` is symmetric, then so is `(Fᵀ A F)⁻¹`. -/
+theorem IsSymm.inv_transpose_mul_mul {m n R : Type*} [Fintype n] [Fintype m] [DecidableEq m]
+    [CommRing R] {A : Matrix n n R} (hA : A.IsSymm) (F : Matrix n m R) :
+    ((Fᵀ * A * F)⁻¹).IsSymm := by
+  simpa only [transpose_transpose] using (hA.mul_mul_transpose Fᵀ).inv
 
 /-- If `Mᵀ N` is symmetric, then so is `N M⁻¹`. For a frame `M + i N` of a Lagrangian subspace
 of `ℂⁿ` with invertible `M`, this is the symmetric matrix whose graph is the Lagrangian. When `M`
