@@ -11,11 +11,11 @@ import TauCeti.RingTheory.Polynomial.Resultant.Remainder
 # Examples: the simultaneous remainder matrix and its determinant
 
 Explicit simultaneous remainder matrices of two monic polynomials, and their determinants, writing
-`q` for `X`. The column `k` holds the coefficients of the remainders of `q ^ k`: for `(1, q - 1)`
-it is `[1]`, for `(q - 1, q + 1)` it has rows `[1, 1]` and `[1, -1]`, and for `(q - 1, q² + q + 1)`
-it has rows `[1, 1, 1]`, `[1, 0, -1]` and `[0, 1, -1]`. Over `ℤ` the absolute value of its
-determinant is that of the resultant, and for the cyclotomic factors `q - 1` and `q + 1` of
-`q² - 1` it is `2`.
+`q` for `X`. The column `k` of such a matrix holds the coefficients of the remainders of `q ^ k`.
+For `(1, q - 1)` the matrix is `[1]`, for `(q - 1, q + 1)` it has rows `[1, 1]` and `[1, -1]`, and
+for `(q - 1, q² + q + 1)` it has rows `[1, 1, 1]`, `[1, 0, -1]` and `[0, 1, -1]`. Over `ℤ` the
+absolute value of the determinant is that of the resultant, and for the cyclotomic factors `q - 1`
+and `q + 1` of `q² - 1` it is `2`.
 -/
 
 open Polynomial
@@ -67,17 +67,17 @@ example :
 the resultant of `f` and `g`. -/
 example {f g : ℤ[X]} (hf : f.Monic) (hg : g.Monic) :
     (remainderMatrix f g f.natDegree g.natDegree).det.natAbs = (f.resultant g).natAbs := by
-  rw [det_remainderMatrix hf hg, resultant_comm, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_neg,
-    Int.natAbs_one, one_pow, one_mul]
+  rw [det_remainderMatrix hf hg, resultant_comm]
+  simp [Int.natAbs_mul]
 
 /-- The remainder matrix for the cyclotomic factors `q - 1` and `q + 1` of `q² - 1` has
 determinant `-2`, the resultant of `q + 1` and `q - 1`. -/
 example : (remainderMatrix (X - 1 : ℤ[X]) (X + 1) 1 1).det = -2 := by
   have h := det_remainderMatrix (monic_X_sub_C (1 : ℤ)) (monic_X_add_C 1)
   rw [natDegree_X_sub_C, natDegree_X_add_C, map_one] at h
-  -- `q + 1` is `q - (-1)`, so its resultant against `q - 1` is the value of `q - 1` at `-1`.
-  have hX : (X + 1 : ℤ[X]) = X - C (-1) := by simp
-  rw [h, hX, resultant_X_sub_C_left _ _ _ (by compute_degree!)]
+  -- The resultant of `q + 1` against `q - 1` is the value of `q - 1` at `-1`.
+  have hX : (X + 1 : ℤ[X]) = X + C 1 := by simp
+  rw [h, hX, resultant_X_add_C_left _ _ _ (by compute_degree!)]
   simp
 
 end TauCeti.Examples

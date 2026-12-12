@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # The simultaneous remainder map and the resultant
@@ -28,12 +29,14 @@ matrix in the monomial bases, with the product basis of the target reindexed by 
 ## Main definitions
 
 * `Polynomial.remainderMap` — the simultaneous remainder map `p ↦ (p %ₘ f, p %ₘ g)`.
-* `Polynomial.remainderMatrix` — its matrix in the monomial bases: the column `k` holds the
-  coefficients of `X ^ k %ₘ f`, followed by those of `X ^ k %ₘ g`.
+* `Polynomial.remainderMatrix` — the coefficient matrix of the remainders of the powers of `X`,
+  over any ring: the column `k` holds the coefficients of `X ^ k %ₘ f`, followed by those of
+  `X ^ k %ₘ g`.
 
 ## Main results
 
-* `Polynomial.toMatrix_remainderMap` — `remainderMatrix` is the matrix of `remainderMap`.
+* `Polynomial.toMatrix_remainderMap` — over a commutative ring, for monic `f` and `g`,
+  `remainderMatrix` is the matrix of `remainderMap` in the monomial bases.
 * `Polynomial.det_remainderMatrix` — for monic `f` and `g`, the determinant of the remainder
   matrix is `g.resultant f`.
 -/
@@ -50,13 +53,14 @@ section Ring
 
 variable {R : Type*} [Ring R]
 
-/-- The matrix of the simultaneous remainder map in the monomial bases, at the degree bounds `m`
-and `n`: the column `k` holds the coefficients of `X ^ k %ₘ f` below `m`, followed by those of
-`X ^ k %ₘ g` below `n`. For monic `f` and `g` of degrees `m` and `n` it is the matrix of
-`remainderMap` (`Polynomial.toMatrix_remainderMap`). -/
+/-- The coefficient matrix of the simultaneous remainders modulo `f` and `g` at the degree bounds
+`m` and `n`, over any ring: the column `k` holds the coefficients of `X ^ k %ₘ f` below `m`,
+followed by those of `X ^ k %ₘ g` below `n`. Over a commutative ring, for monic `f` and `g` of
+degrees `m` and `n`, it is the matrix of `remainderMap` (`Polynomial.toMatrix_remainderMap`). -/
 def remainderMatrix (f g : R[X]) (m n : ℕ) : Matrix (Fin (m + n)) (Fin (m + n)) R :=
-  .of fun i k ↦ Fin.addCases (motive := fun _ ↦ R) (fun j ↦ (X ^ (k : ℕ) %ₘ f).coeff j)
-    (fun j ↦ (X ^ (k : ℕ) %ₘ g).coeff j) i
+  Matrix.reindex finSumFinEquiv (.refl _) <| fromRows
+    (.of fun (j : Fin m) (k : Fin (m + n)) ↦ (X ^ (k : ℕ) %ₘ f).coeff j)
+    (.of fun (j : Fin n) (k : Fin (m + n)) ↦ (X ^ (k : ℕ) %ₘ g).coeff j)
 
 @[simp]
 theorem remainderMatrix_castAdd (f g : R[X]) {m n : ℕ} (j : Fin m) (k : Fin (m + n)) :
@@ -99,11 +103,10 @@ theorem coe_remainderMap_apply_snd (hf : f.Monic) (hg : g.Monic)
 modulo `f` first. -/
 theorem toMatrix_remainderMap (hf : f.Monic) (hg : g.Monic) :
     toMatrix (degreeLT.basis R (f.natDegree + g.natDegree))
-        (((degreeLT.basis R f.natDegree).prod (degreeLT.basis R g.natDegree)).reindex
-          finSumFinEquiv) (remainderMap hf hg) =
+        (degreeLT.basisProd R f.natDegree g.natDegree) (remainderMap hf hg) =
       remainderMatrix f g f.natDegree g.natDegree := by
   ext i k
-  induction i using Fin.addCases <;> simp [toMatrix_apply]
+  induction i using Fin.addCases <;> simp [toMatrix_apply, degreeLT.basisProd]
 
 /-- **The determinant of the simultaneous remainder map is a resultant.** For monic `f` and `g`,
 the matrix of `p ↦ (p %ₘ f, p %ₘ g)` in the monomial bases has determinant the resultant of `g`
@@ -111,46 +114,35 @@ and `f`. By `Polynomial.resultant_comm` this is the resultant of `f` and `g` up 
 `(-1) ^ (f.natDegree * g.natDegree)`. -/
 theorem det_remainderMatrix (hf : f.Monic) (hg : g.Monic) :
     (remainderMatrix f g f.natDegree g.natDegree).det = g.resultant f := by
+  -- This adapts the block-triangular argument of `Polynomial.det_sylvesterBlock` and
+  -- `AdjoinRoot.norm_mk_eq_resultant`, which are ported from Michael Stoll's `EllipticCurves`
+  -- (see the provenance note of `TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot`).
   -- Precompose with `S (u, v) = f * v + u`, whose matrix is the Sylvester matrix of `f` and `1`,
-  -- of determinant `1`. The composite `T (u, v) = (u, (f * v + u) %ₘ g)` is block lower
-  -- triangular with diagonal blocks `1` and `mulModByMonic hg f`, and the determinant of the
-  -- latter is the norm of `f` modulo `g`, that is, the resultant of `g` and `f`.
+  -- of determinant `1`. The composite `T (u, v) = (u, (f * v + u) %ₘ g)` fixes the first
+  -- coordinate, so its determinant is that of `v ↦ f * v %ₘ g`, the norm of `f` modulo `g`.
   nontriviality R
-  set bm := degreeLT.basis R f.natDegree
-  set bn := degreeLT.basis R g.natDegree
-  have hS : (toMatrix (bm.prod bn |>.reindex finSumFinEquiv)
+  have hS : (toMatrix (degreeLT.basisProd R f.natDegree g.natDegree)
       (degreeLT.basis R (f.natDegree + g.natDegree))
         (sylvesterEquivOne hf g.natDegree).toLinearMap).det = 1 := by
-    rw [coe_sylvesterEquivOne, toMatrix_sylvesterMap', ← resultant, resultant_one_right,
-      hf.coeff_natDegree, one_pow]
+    rw [degreeLT.basisProd, coe_sylvesterEquivOne, toMatrix_sylvesterMap', ← resultant]
+    simp [hf.coeff_natDegree]
   have hT (w : degreeLT R f.natDegree × degreeLT R g.natDegree) :
-      remainderMap hf hg (sylvesterEquivOne hf g.natDegree w) =
-        (w.1, ⟨(f * w.2 + w.1 : R[X]) %ₘ g, modByMonic_mem_degreeLT hg _⟩) := by
-    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-    · rw [coe_remainderMap_apply_fst, coe_sylvesterEquivOne_apply, hf.modByMonic_mul_add,
-        (modByMonic_eq_self_iff hf).2 ((mem_degreeLT_natDegree_iff hf.ne_zero).1 w.1.property)]
-    · rw [coe_remainderMap_apply_snd, coe_sylvesterEquivOne_apply]
-  have h₁₁ : fst R _ _ ∘ₗ (remainderMap hf hg ∘ₗ (sylvesterEquivOne hf g.natDegree).toLinearMap)
-      ∘ₗ inl R _ _ = LinearMap.id := by
-    ext u : 1
-    simp only [LinearMap.comp_apply, inl_apply, LinearEquiv.coe_toLinearMap, hT, fst_apply,
-      id_coe, id_eq]
-  have h₁₂ : fst R _ _ ∘ₗ (remainderMap hf hg ∘ₗ (sylvesterEquivOne hf g.natDegree).toLinearMap)
-      ∘ₗ inr R _ _ = 0 := by
-    ext v : 1
-    simp only [LinearMap.comp_apply, inr_apply, LinearEquiv.coe_toLinearMap, hT, fst_apply,
-      LinearMap.zero_apply]
+      ((remainderMap hf hg ∘ₗ (sylvesterEquivOne hf g.natDegree).toLinearMap) w).1 = w.1 := by
+    refine Subtype.ext ?_
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_remainderMap_apply_fst,
+      ← coe_sylvesterEquivOne_symm_fst hf g.natDegree (sylvesterEquivOne hf g.natDegree w),
+      LinearEquiv.symm_apply_apply]
   have h₂₂ : snd R _ _ ∘ₗ (remainderMap hf hg ∘ₗ (sylvesterEquivOne hf g.natDegree).toLinearMap)
       ∘ₗ inr R _ _ = mulModByMonic hg f := by
     ext v : 1
-    simp only [LinearMap.comp_apply, inr_apply, LinearEquiv.coe_toLinearMap, hT, snd_apply]
     exact Subtype.ext (by simp)
-  have hdet : LinearMap.det (remainderMap hf hg ∘ₗ (sylvesterEquivOne hf g.natDegree).toLinearMap)
-      = LinearMap.det (mulModByMonic hg f) := by
-    rw [← det_toMatrix (bm.prod bn), toMatrix_prod_eq_fromBlocks, h₁₁, h₁₂, h₂₂, toMatrix_id,
-      map_zero, det_fromBlocks_zero₁₂, det_one, one_mul, det_toMatrix]
-  rw [← toMatrix_remainderMap hf hg, ← mul_one (det _), ← hS, ← det_mul, ← toMatrix_comp,
-    det_toMatrix, hdet, ← AdjoinRoot.norm_mk_eq_det_mulModByMonic,
-    AdjoinRoot.norm_mk_eq_resultant hg]
+  calc (remainderMatrix f g f.natDegree g.natDegree).det
+      = LinearMap.det (remainderMap hf hg ∘ₗ (sylvesterEquivOne hf g.natDegree).toLinearMap) := by
+        rw [← toMatrix_remainderMap hf hg, ← mul_one (det _), ← hS, ← det_mul, ← toMatrix_comp,
+          det_toMatrix]
+    _ = LinearMap.det (mulModByMonic hg f) := by
+        rw [det_eq_det_snd_comp_comp_inr hT, h₂₂]
+    _ = g.resultant f := by
+        rw [← AdjoinRoot.norm_mk_eq_det_mulModByMonic, AdjoinRoot.norm_mk_eq_resultant hg]
 
 end Polynomial
