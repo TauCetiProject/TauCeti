@@ -196,11 +196,13 @@ binomial law `binomial M p` itself. With the rates of `stationary_iff_eq_engsetL
 `λ / μ` is `p / (1 - p)` for `p = λ / (λ + μ)`. -/
 theorem engsetLaw_eq_binomial_real {p : I} (hp : (p : ℝ) ≠ 1) (hc : M ≤ c) (n : ℕ) :
     engsetLaw M c (p / (1 - p)) n = (binomial M p).real {n} := by
-  have hc' : binomial M p (Set.Iic c)ᶜ = 0 := ae_iff.mp
-    ((ae_le_of_hasLaw_binomial HasLaw.id).mono fun k hk ↦ show k ∈ Set.Iic c from hk.trans hc)
-  rw [engsetLaw_eq_cond_binomial_real hp, cond_real_apply .of_discrete, Set.inter_comm,
-    measureReal_def, measureReal_def, measure_inter_conull hc',
-    (prob_compl_eq_zero_iff .of_discrete).1 hc', ENNReal.toReal_one, div_one, measureReal_def]
+  -- `binomial M p` is carried by `{0, …, M} ⊆ {0, …, c}`
+  have hc' : binomial M p (Set.Iic c)ᶜ = 0 := by
+    rw [← mem_ae_iff]
+    filter_upwards [ae_le_of_hasLaw_binomial HasLaw.id] with k hk
+    exact Set.mem_Iic.2 (hk.trans hc)
+  rw [engsetLaw_eq_cond_binomial_real hp, cond_real_apply .of_discrete, Set.inter_comm]
+  simp [measureReal_def, measure_inter_conull hc', (prob_compl_eq_zero_iff .of_discrete).1 hc']
 
 /-- **Many servers, in the rates of the system.** For `c ≥ M`, an idle-source calling rate
 `λ ≥ 0` and a service rate `μ > 0`, the Engset law with load `λ / μ` is the binomial law
@@ -211,8 +213,7 @@ theorem engsetLaw_div_eq_binomial_real {l μ : ℝ} (hl : 0 ≤ l) (hμ : 0 < μ
   have hlμ : 0 < l + μ := by positivity
   rw [← engsetLaw_eq_binomial_real (by simpa [div_eq_one_iff_eq hlμ.ne'] using hμ.ne') hc]
   congr 1
-  simp only
-  rw [one_sub_div hlμ.ne', add_sub_cancel_left, div_div_div_cancel_right₀ hlμ.ne']
+  rw [Subtype.coe_mk, one_sub_div hlμ.ne', add_sub_cancel_left, div_div_div_cancel_right₀ hlμ.ne']
 
 /-! ### The law seen by the calling sources -/
 
