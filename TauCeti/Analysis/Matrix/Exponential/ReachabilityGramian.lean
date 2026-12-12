@@ -63,7 +63,7 @@ definite if and only if `(A, B)` is controllable.
 
 public section
 
-open MeasureTheory NormedSpace Set Filter Topology
+open MeasureTheory NormedSpace Set
 open scoped Matrix ComplexOrder
 
 namespace Matrix
@@ -83,6 +83,7 @@ theorem exp_smul_mulVec_mem_unobservableSubspace {A : Matrix n n 𝕜} {C : Matr
   rw [smul_mulVec]
   exact Submodule.smul_of_tower_mem _ t (mulVec_mem_unobservableSubspace_of_mem hy)
 
+open scoped Matrix.Norms.Operator in
 /-- **Unobservability through the exponential.** Let `U` be a nonempty open set of real times,
 for instance `(0, ε)` with `ε > 0`. A state `x` lies in the unobservable subspace of `(A, C)`,
 that is, `(C * A ^ k) *ᵥ x = 0` for every `k`, if and only if the free output
@@ -95,28 +96,28 @@ theorem mem_unobservableSubspace_iff_forall_mul_exp_smul_mulVec_eq_zero {A : Mat
     exact mulVec_eq_zero_of_mem_unobservableSubspace
       (exp_smul_mulVec_mem_unobservableSubspace t hx)
   obtain ⟨t₀, ht₀⟩ := hne
-  -- The states whose free output vanishes on `U - t₀`, an open set containing `0`, form an
-  -- `A`-invariant submodule in `ker C` containing `exp (t₀ • A) *ᵥ x`.
-  let W : Submodule 𝕜 (n → 𝕜) :=
-    { carrier := {y | ∀ s, s + t₀ ∈ U → (C * exp (s • A)) *ᵥ y = 0}
-      add_mem' := fun ha hb s hs ↦ by rw [mulVec_add, ha s hs, hb s hs, add_zero]
-      zero_mem' := fun s _ ↦ mulVec_zero _
-      smul_mem' := fun c y hy s hs ↦ by rw [mulVec_smul, hy s hs, smul_zero] }
-  have hW : W ≤ unobservableSubspace A C := by
-    refine le_unobservableSubspace (fun y hy ↦ ?_) (fun y hy s hs ↦ ?_)
-    · simpa only [zero_smul, exp_zero, Matrix.mul_one] using hy 0 (by rwa [zero_add])
-    -- the output vanishes near `s`, so its derivative there vanishes
-    funext i
-    have hev : (fun u : ℝ ↦ ((C * exp (u • A)) *ᵥ y) i) =ᶠ[𝓝 s] fun _ ↦ 0 :=
-      Filter.eventually_of_mem ((hU.preimage (continuous_id.add continuous_const)).mem_nhds hs)
-        fun u hu ↦ congrFun (hy u hu) i
-    exact (hasDerivAt_mul_exp_smul_mulVec_apply C A y i s).unique
-      ((hasDerivAt_const s (0 : 𝕜)).congr_of_eventuallyEq hev)
+  -- On the open set `U - t₀`, which contains `0`, the free output of `exp (t₀ • A) *ᵥ x`
+  -- vanishes; each of its entries is a continuous linear functional of `exp (s • A)`, for the
+  -- scoped operator norm.
   have hy : exp (t₀ • A) *ᵥ x ∈ unobservableSubspace A C := by
-    refine hW fun s hs ↦ ?_
-    rw [mulVec_mulVec, Matrix.mul_assoc, ← Matrix.exp_add_of_commute _ _
-      (((Commute.refl A).smul_left s).smul_right t₀), ← add_smul]
-    exact h _ hs
+    refine mem_unobservableSubspace.2 fun k ↦ funext fun i ↦ ?_
+    have hU' : IsOpen ((· + t₀) ⁻¹' U) := hU.preimage (continuous_id.add continuous_const)
+    have h0 : (0 : ℝ) ∈ closure ((· + t₀) ⁻¹' U) :=
+      subset_closure (by simpa only [mem_preimage, zero_add] using ht₀)
+    have key := ContinuousLinearMap.forall_map_exp_smul_eq_zero_iff (𝕂 := ℝ) (F := 𝕜) (a := A)
+      ⟨⟨⟨fun N ↦ ((C * N) *ᵥ (exp (t₀ • A) *ᵥ x)) i, fun N N' ↦ ?_⟩, fun c N ↦ ?_⟩, ?_⟩ hU' h0
+    -- linearity and continuity of the entry functional `N ↦ ((C * N) *ᵥ v) i`
+    rotate_left
+    · rw [Matrix.mul_add, add_mulVec, Pi.add_apply]
+    · simp only [Matrix.mul_smul, smul_mulVec, Pi.smul_apply, RingHom.id_apply]
+    · fun_prop
+    refine (key.1 fun s hs ↦ ?_) k
+    have hs' : ((C * exp (s • A)) *ᵥ (exp (t₀ • A) *ᵥ x)) i = 0 := by
+      rw [mulVec_mulVec, Matrix.mul_assoc, ← Matrix.exp_add_of_commute _ _
+        (((Commute.refl A).smul_left s).smul_right t₀), ← add_smul, h _ hs, Pi.zero_apply]
+    -- `key` elaborates `exp (s • A)` with the scoped operator-norm instances, which agree
+    -- definitionally with the default topology and module structure on matrices
+    exact hs'
   have hx := exp_smul_mulVec_mem_unobservableSubspace (-t₀) hy
   rwa [mulVec_mulVec, neg_smul, Matrix.exp_neg_mul_exp, one_mulVec] at hx
 

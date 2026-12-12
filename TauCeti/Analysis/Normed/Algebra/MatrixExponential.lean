@@ -105,11 +105,6 @@ exponential of its eigenvalue.
   with continuous rational scalar multiplication.
 * `Matrix.apply_eq_zero_of_forall_exp_smul_apply_eq_zero`: an entry of `X` vanishes if that entry
   of `exp (t • X)` vanishes for every scalar `t`.
-* `Matrix.hasDerivAt_mul_exp_smul_apply_of_mem_ball`: the left-multiplied entry derivative
-  inside the convergence ball.
-* `Matrix.hasDerivAt_mul_exp_smul_apply`, `Matrix.hasDerivAt_mul_exp_smul_mulVec_apply`: the
-  entrywise derivatives of `C * exp (t • X)` and of the free output `(C * exp (t • X)) *ᵥ x`, and
-  `Matrix.continuous_exp_smul`: the exponential line is continuous.
 * `Matrix.exp_mulVec_mem_of_forall_mulVec_mem`: the exponential of a matrix over a topological
   field with closed points maps every invariant submodule into itself.
 * `Matrix.exp_mul_exp_neg`, `Matrix.exp_neg_mul_exp`, `Matrix.exp_mul_exp_neg_mul`,
@@ -418,42 +413,6 @@ theorem apply_eq_zero_of_forall_exp_smul_apply_eq_zero [ContinuousSMul ℚ 𝕂]
   simp only [h] at hX
   exact hX.unique (hasDerivAt_const 0 0)
 
-/-- Inside the convergence ball, the derivative of an entry of the exponential line multiplied
-on the left by a rectangular matrix is the corresponding entry of `C * exp (t • X) * X`. -/
-theorem hasDerivAt_mul_exp_smul_apply_of_mem_ball {p : Type*} (C : Matrix p m A)
-    (X : Matrix m m A) (i : p) (j : m) (t : 𝕂)
-    (ht : t • X ∈ Metric.eball (0 : Matrix m m A) (expSeries 𝕂 (Matrix m m A)).radius) :
-    HasDerivAt (fun u : 𝕂 ↦ (C * exp (u • X)) i j) ((C * exp (t • X) * X) i j) t := by
-  simp only [Matrix.mul_apply]
-  convert HasDerivAt.fun_sum fun k _ ↦
-    (hasDerivAt_exp_smul_apply_of_mem_ball X k j t ht).const_mul (C i k) using 1
-  simp only [← Matrix.mul_apply, Matrix.mul_assoc]
-
-/-- Over a field with continuous rational scalar multiplication, the derivative of an entry of
-`C * exp (u • X)` at `t` is the corresponding entry of `C * exp (t • X) * X`. -/
-theorem hasDerivAt_mul_exp_smul_apply [ContinuousSMul ℚ 𝕂] {p : Type*} (C : Matrix p m A)
-    (X : Matrix m m A) (i : p) (j : m) (t : 𝕂) :
-    HasDerivAt (fun u : 𝕂 ↦ (C * exp (u • X)) i j) ((C * exp (t • X) * X) i j) t :=
-  hasDerivAt_mul_exp_smul_apply_of_mem_ball C X i j t
-    ((expSeries_radius_eq_top 𝕂 (Matrix m m A)).symm ▸ edist_lt_top _ _)
-
-/-- The derivative of an entry of the free output `(C * exp (u • X)) *ᵥ x`: at `t` it is the
-corresponding entry of `(C * exp (t • X)) *ᵥ (X *ᵥ x)`. -/
-theorem hasDerivAt_mul_exp_smul_mulVec_apply [ContinuousSMul ℚ 𝕂] {p : Type*}
-    (C : Matrix p m A) (X : Matrix m m A) (x : m → A) (i : p) (t : 𝕂) :
-    HasDerivAt (fun u : 𝕂 ↦ ((C * exp (u • X)) *ᵥ x) i)
-      (((C * exp (t • X)) *ᵥ (X *ᵥ x)) i) t := by
-  rw [mulVec_mulVec]
-  simp only [mulVec, dotProduct]
-  exact HasDerivAt.fun_sum fun j _ ↦ (hasDerivAt_mul_exp_smul_apply C X i j t).mul_const (x j)
-
-/-- Over a field with continuous rational scalar multiplication, the exponential line
-`t ↦ exp (t • X)` of a matrix is continuous. -/
-theorem continuous_exp_smul [ContinuousSMul ℚ 𝕂] (X : Matrix m m A) :
-    Continuous fun t : 𝕂 ↦ exp (t • X) :=
-  continuous_matrix fun i j ↦ continuous_iff_continuousAt.2 fun t ↦
-    (hasDerivAt_exp_smul_apply X i j t).continuousAt
-
 end EntryDerivative
 
 section IntertwiningDerivative
@@ -478,9 +437,8 @@ theorem hasDerivAt_mul_exp_smul_apply_zero
     (X : Matrix m n R) (B : Matrix n n R) (i : m) (j : n)
     (hr : 0 < (expSeries 𝕜 (Matrix n n R)).radius) :
     HasDerivAt (fun t : 𝕜 ↦ (X * exp (t • B)) i j) ((X * B) i j) 0 := by
-  simpa only [zero_smul, exp_zero, Matrix.mul_one] using
-    hasDerivAt_mul_exp_smul_apply_of_mem_ball X B i j (0 : 𝕜)
-      (by simpa only [zero_smul, Metric.mem_eball, edist_self] using hr)
+  simp only [Matrix.mul_apply]
+  exact HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_exp_smul_apply_zero B k j hr).const_mul (X i k)
 
 /-- An intertwining identity on a germ of the two exponential lines determines the
 intertwiner of the generators when both exponential series have positive radius. -/
