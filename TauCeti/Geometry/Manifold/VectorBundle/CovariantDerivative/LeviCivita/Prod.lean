@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
@@ -41,10 +42,15 @@ derivative of `f` vanishes.
 * `TauCeti.Manifold.leviCivitaConnection_prodVectorField_mk_zero`,
   `TauCeti.Manifold.leviCivitaConnection_prodVectorField_zero_mk`: the same along a tangent vector
   of one factor.
+* `TauCeti.Manifold.alongMap_leviCivitaConnection_prodMk_const`: a slice preserves the
+  covariant derivative of fields on the first factor.
 * `TauCeti.Manifold.christoffelMap_leviCivitaConnection_prod`: the componentwise Christoffel map
   in the canonical tangent trivialization.
 
 ## References
+
+The slice pullback formula is adapted from Giada Franz's formalization in
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/tree/06591152bd92304f5abc49c038bd1eeee1b46e0a).
 
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018), Chapter 5
   (the Koszul formula, Theorem 5.10).
@@ -140,6 +146,28 @@ theorem leviCivitaConnection_prodVectorField_zero_mk (hY₁ : MDiffAt (T% Y₁) 
         (map_zero (leviCivitaConnection I M Y₁ p.1))
   · exact congrArg (leviCivitaConnection J N Y₂ p.2)
       (congrArg Prod.snd (tangentSpaceProdEquiv_apply p _))
+
+/-- The pullback of the product Levi-Civita connection along a slice preserves the
+covariant derivative of every differentiable vector field on the first factor. -/
+theorem alongMap_leviCivitaConnection_prodMk_const (q : N) {x : M}
+    {Y : Π y : M, TangentSpace I y} (hY : MDiffAt (T% Y) x) (v : TangentSpace I x) :
+    (leviCivitaConnection (I.prod J) (M × N)).alongMap I (fun y : M ↦ (y, q))
+        (fun y ↦ mfderiv I (I.prod J) (fun z : M ↦ (z, q)) y (Y y)) x v =
+      mfderiv I (I.prod J) (fun y : M ↦ (y, q)) x (leviCivitaConnection I M Y x v) := by
+  have h0 : MDiffAt (T% (0 : Π y : N, TangentSpace J y)) q := mdifferentiableAt_zeroSection ..
+  have hfield : (fun y ↦ mfderiv I (I.prod J) (fun z : M ↦ (z, q)) y (Y y)) =
+      fun y ↦ prodVectorField Y (0 : Π y : N, TangentSpace J y) (y, q) := by
+    funext y
+    apply (tangentSpaceProdEquiv (I := I) (J := J) (y, q)).injective
+    rw [tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_apply, mfderiv_prod_left]
+    -- In the product of the model fibres, the linear inclusion evaluates as `(Y y, 0)`.
+    rfl
+  have hι : MDifferentiableAt I (I.prod J) (fun y : M ↦ (y, q)) x :=
+    mdifferentiableAt_id.prodMk mdifferentiableAt_const
+  rw [hfield, alongMap_pullback (J := I) (leviCivitaConnection (I.prod J) (M × N))
+    (fun y : M ↦ (y, q)) hι (mdifferentiableAt_prodVectorField hY h0),
+    ContinuousLinearMap.comp_apply, mfderiv_prod_left]
+  exact leviCivitaConnection_prodVectorField_mk_zero hY h0 v
 
 /-- In the canonical tangent trivialization at `p`, the Christoffel map of the product
 Levi-Civita connection acts componentwise. -/
