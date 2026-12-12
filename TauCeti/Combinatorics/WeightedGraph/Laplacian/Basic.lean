@@ -227,23 +227,6 @@ theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f
     f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
   simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
 
-/-- For symmetric weights, `∑ᵢⱼ Wᵢⱼ (gᵢ + gⱼ)² = 4 ∑ᵢ dᵢ gᵢ² - 2 gᵀ L g`. -/
-theorem sum_sum_mul_add_sq {W : Matrix V V ℝ} (hW : W.IsSymm) (g : V → ℝ) :
-    ∑ i, ∑ j, W i j * (g i + g j) ^ 2 =
-      4 * ∑ i, degree W i * g i ^ 2 - 2 * (g ⬝ᵥ (laplacian W *ᵥ g)) := by
-  have h1 : ∑ i, ∑ j, W i j * g i ^ 2 = ∑ i, degree W i * g i ^ 2 :=
-    sum_congr rfl fun i _ ↦ by rw [← sum_mul, degree_def]
-  have h2 : ∑ i, ∑ j, W i j * g j ^ 2 = ∑ i, degree W i * g i ^ 2 := by
-    rw [sum_comm]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [← sum_mul, degree_def]
-    exact congrArg (· * g j ^ 2) (sum_congr rfl fun i _ ↦ hW.apply j i)
-  have h3 (i j : V) : W i j * (g i + g j) ^ 2 =
-      2 * (W i j * g i ^ 2) + 2 * (W i j * g j ^ 2) - W i j * (g i - g j) ^ 2 := by ring
-  simp only [h3, sum_sub_distrib, sum_add_distrib, ← mul_sum, h1, h2,
-    dotProduct_laplacian_mulVec_self hW]
-  ring
-
 /-- For symmetric weights with nonnegative off-diagonal entries, the Laplacian quadratic forms of
 the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f` about a level `c` sum to at most that
 of `f`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.WeightedGraph.SpectralGap
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Algebra.Order.BigOperators.Sum.Filter
+import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 
 /-!
 # Conductance and the Cheeger inequality for weighted graphs
