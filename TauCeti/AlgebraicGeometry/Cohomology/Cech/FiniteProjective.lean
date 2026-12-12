@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Flat
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.HomotopyEquiv
 import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
+import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
@@ -55,6 +56,9 @@ every base change.
 
 * `TauCeti.AlgebraicGeometry.orderedCechComplex`: the ordered Čech complex `Čₒ(U, M)` of
   `R`-modules, extended to `ℤ`.
+* `TauCeti.AlgebraicGeometry.orderedCechComplexToExtend`: the homotopy equivalence
+  (`TauCeti.AlgebraicGeometry.homotopyEquivalences_orderedCechComplexToExtend`) from `Čₒ(U, M)` to
+  the Čech complex `Č(U, M)` extended to `ℤ`.
 
 ## Main results
 
@@ -99,6 +103,35 @@ in negative degrees. -/
 abbrev orderedCechComplex [LinearOrder ι] : CochainComplex (ModuleCat.{u} R) ℤ :=
   ((strictMonoCechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).extend
     embeddingUpNat
+
+variable (R) in
+/-- The comparison from the ordered Čech complex `Čₒ(U, M)` to the Čech complex `Č(U, M)`, both
+extended from `ℕ` to `ℤ`: the extension of the inverse of
+`TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`. -/
+def orderedCechComplexToExtend [LinearOrder ι] :
+    orderedCechComplex R U M ⟶
+      ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).extend
+        embeddingUpNat :=
+  HomologicalComplex.extendMap
+    (strictMonoCechComplexHomotopyEquiv U ((sectionsBasePresheafFunctor R).obj M)).inv
+    embeddingUpNat
+
+variable (R) in
+/-- `orderedCechComplexToExtend` is the extension from `ℕ` to `ℤ` of the inverse of
+`TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`. -/
+lemma orderedCechComplexToExtend_def [LinearOrder ι] :
+    orderedCechComplexToExtend R U M = HomologicalComplex.extendMap
+      (strictMonoCechComplexHomotopyEquiv U ((sectionsBasePresheafFunctor R).obj M)).inv
+      embeddingUpNat :=
+  (rfl)
+
+variable (R) in
+/-- The comparison from the ordered to the full Čech complex is a homotopy equivalence. -/
+lemma homotopyEquivalences_orderedCechComplexToExtend [LinearOrder ι] :
+    HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ)
+      (orderedCechComplexToExtend R U M) :=
+  (HomologicalComplex.homotopyEquivalences_extendMap_iff _ embeddingUpNat).2
+    ⟨(strictMonoCechComplexHomotopyEquiv U _).symm, rfl⟩
 
 /-- The ordered Čech complex of a sheaf whose stalks are flat over `R`, for a finite family of
 opens with affine nonempty finite intersections, consists of flat `R`-modules: its terms are direct
@@ -273,11 +306,8 @@ theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
   let S := (sectionsBasePresheafFunctor R).obj M
   let C := (cechComplexFunctor U).obj S
   let C' := C.extend embeddingUpNat
-  let E := strictMonoCechComplexHomotopyEquiv U S
-  let θ : orderedCechComplex R U M ⟶ C' := HomologicalComplex.extendMap E.inv embeddingUpNat
-  have hθ : HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ) θ :=
-    (HomologicalComplex.homotopyEquivalences_extendMap_iff E.inv embeddingUpNat).2
-      ⟨E.symm, rfl⟩
+  let θ : orderedCechComplex R U M ⟶ C' := orderedCechComplexToExtend R U M
+  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
   have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
   have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
     homotopyEquivalences_le_quasiIso _ _ _
@@ -285,10 +315,8 @@ theorem isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered
   have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F θ
   let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
   let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
-  have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 := by
-    have hd : C'.d 0 1 = e₀.hom ≫ C.d 0 1 ≫ e₁.inv :=
-      HomologicalComplex.extend_d_eq C _ (embeddingUpNat_f 0) (embeddingUpNat_f 1)
-    rw [hd, Category.assoc, Category.assoc, e₁.inv_hom_id, Category.comp_id]
+  have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 :=
+    C.extend_d_comp_extendXIso_hom embeddingUpNat (embeddingUpNat_f 0) (embeddingUpNat_f 1)
   have he' : F.map (C'.d 0 1) ≫ (F.mapIso e₁).hom = (F.mapIso e₀).hom ≫ F.map (C.d 0 1) := by
     simpa only [Functor.mapIso_hom, ← F.map_comp] using F.congr_map he
   have : IsIso (kernel.map _ _ _ _ he) := (kernel.mapIso _ _ e₀ e₁ he).isIso_hom

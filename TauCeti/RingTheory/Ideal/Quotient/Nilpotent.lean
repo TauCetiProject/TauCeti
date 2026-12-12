@@ -17,7 +17,8 @@ This allows a representation kernel to be refined by taking powers without losin
 its operators.
 The ring need not be commutative.
 
-For commutative rings, the quotient by the nilradical is reduced.
+For commutative rings, the quotient by the nilradical is reduced, and the image of an ideal `I`
+in `R ⧸ I ^ n` consists of nilpotent elements.
 -/
 
 public section
@@ -66,5 +67,17 @@ theorem _root_.Ideal.isNilpotent_quotient_pow_iff
 theorem _root_.Ideal.Quotient.isNilpotent_mk_pow_of_mem {I : Ideal A} [I.IsTwoSided] {a : A}
     (ha : a ∈ I) (n : ℕ) : IsNilpotent (Ideal.Quotient.mk (I ^ n) a) :=
   ⟨n, Ideal.Quotient.mk_pow_eq_zero_of_mem ha n⟩
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- The image of an ideal `I` in `R ⧸ I ^ n` consists of nilpotent elements. -/
+theorem _root_.Ideal.map_mk_pow_le_nilradical (I : Ideal R) (n : ℕ) :
+    I.map (Ideal.Quotient.mk (I ^ n)) ≤ nilradical (R ⧸ I ^ n) :=
+  Ideal.map_le_iff_le_comap.2 fun _ ha ↦
+    mem_nilradical.2 (Ideal.Quotient.isNilpotent_mk_pow_of_mem ha n)
+
+end CommRing
 
 end TauCeti
