@@ -11,8 +11,9 @@ public import TauCeti.Probability.Martingale.OnCover.OneSplitApproximation
 # Transferring finite one-split transform bounds
 
 A uniform scalar-transform estimate on finite one-split martingales extends, with the same
-constant, to martingales on a cover whose initial conditioning level is σ-finite. The finite
-tests use arbitrary atom masses and multipliers that are constant after the initial step.
+constant, to martingales on a cover with terminal value in `Lᵖ`, for `1 ≤ p < ∞`, whose initial
+conditioning level is σ-finite. The finite tests use arbitrary atom masses and multipliers
+that are constant after the initial step.
 Their initial multiplier may be constant separately on each initial atom.
 
 `TauCeti.MartingaleOnCover.eLpNorm_scalarTransform_le_of_oneSplit` performs this passage for
@@ -38,10 +39,11 @@ variable {Ω E 𝕜 : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedField 𝕜] [NormedSpace 𝕜 E]
 
 /-- A common terminal `Lᵖ` bound for finite one-split martingales, with arbitrary atom masses,
-passes to every martingale on a cover and every predictable multiplier bounded by `B`.
+passes to every martingale on a cover whose terminal value `f n` lies in `Lᵖ`, for `1 ≤ p < ∞`,
+and every predictable multiplier bounded by `B`.
 The finite paths are extended by zero off a measurable set of finite measure; constancy and
 the terminal integral identities express their martingale property on each partition atom.
-Only the initial conditioning level of the original filtration needs to be σ-finite. -/
+In addition, the initial conditioning level of the original filtration must be σ-finite. -/
 theorem eLpNorm_scalarTransform_le_of_oneSplit
     {ℱ : Filtration ℕ m} {f : ℕ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
     [SigmaFinite (μ.trim (ℱ.le 0))] {n : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
