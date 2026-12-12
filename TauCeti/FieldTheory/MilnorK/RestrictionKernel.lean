@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.MilnorK.AlgebraicExtension
+public import TauCeti.FieldTheory.PExtension.Basic
 public import TauCeti.RingTheory.MilnorK.Grading
 
 import TauCeti.RingTheory.MilnorK.Transfer
@@ -26,10 +27,16 @@ them kills `x`.
 For an algebraic extension `L / F`, a class of `K_nᴹ(F)` that vanishes in `K_nᴹ(L)` already
 vanishes in `K_nᴹ(E)` for an intermediate field `E` of finite degree over `F`
 (`TauCeti.MilnorK.exists_finiteDimensional_map_algebraMap_eq_zero`), so it is killed by
-`[E : F]`. Suppose now that every intermediate field of finite degree over `F` has degree prime
-to `p`, as for a prime-to-`p` closure of `F`. Then every element of the kernel of
-`K_nᴹ(F) → K_nᴹ(L)` is killed by an integer prime to `p`. For a prime `p`, the kernel therefore
-has no `p`-primary torsion, by Bézout.
+`[E : F]`. Suppose now that `L / F` is a `P`-extension (`TauCeti.IsPExtension`), so that these
+degrees are `P`-numbers. Then every element of the kernel of `K_nᴹ(F) → K_nᴹ(L)` is killed by a
+`P`-number, and the kernel has no `q`-primary torsion for a prime `q ∉ P`, by Bézout.
+
+For a prime `p`, a prime-to-`p` closure of `F` is a maximal `{p}ᶜ`-extension of `F` inside an
+algebraic closure. These exist by Zorn's lemma (`TauCeti.exists_maximal_isPExtension`), and every
+finite extension of one has `p`-power degree
+(`TauCeti.exists_finrank_eq_pow_of_maximal_isPExtension_of_isAlgClosure`). For such a closure
+`F^(p)`, every element of the kernel of `K_nᴹ(F) → K_nᴹ(F^(p))` is killed by an integer prime to
+`p`, and restriction to `F^(p)` is injective on `p`-primary torsion.
 
 ## Main results
 
@@ -39,10 +46,10 @@ has no `p`-primary torsion, by Bézout.
 * `TauCeti.MilnorK.exists_finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`: for an algebraic
   extension `L / F`, each element of the kernel of `K_nᴹ(F) → K_nᴹ(L)` is killed by the degree of
   some intermediate field of finite degree over `F`.
-* `TauCeti.MilnorK.exists_not_dvd_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`: if all these
-  degrees are prime to `p`, each element of the kernel is killed by an integer prime to `p`.
-* `TauCeti.MilnorK.eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`: for a prime `p`,
-  the kernel then has no `p`-primary torsion.
+* `TauCeti.MilnorK.exists_isPNumber_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`: for a
+  `P`-extension `L / F`, each element of the kernel is killed by a `P`-number.
+* `TauCeti.MilnorK.eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero`: for a
+  `P`-extension `L / F` and a prime `q ∉ P`, the kernel has no `q`-primary torsion.
 
 ## References
 
@@ -171,38 +178,42 @@ theorem finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {F : Type u} {E : 
 
 /-! ### Algebraic extensions -/
 
-variable {F L : Type*} [Field F] [Field L] [Algebra F L] [Algebra.IsAlgebraic F L]
+variable {F L : Type*} [Field F] [Field L] [Algebra F L]
 
 /-- For an algebraic extension `L / F`, every element of the kernel of `K_nᴹ(F) → K_nᴹ(L)` is
 killed by the degree `[E : F]` of some intermediate field `E` of finite degree over `F`. -/
-theorem exists_finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {n : ℕ} {x : degree F n}
-    (hx : degreeMap (algebraMap F L) n x = 0) :
+theorem exists_finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero [Algebra.IsAlgebraic F L]
+    {n : ℕ} {x : degree F n} (hx : degreeMap (algebraMap F L) n x = 0) :
     ∃ E : IntermediateField F L, FiniteDimensional F E ∧ finrank F E • x = 0 := by
   obtain ⟨E, hE, hxE⟩ := exists_finiteDimensional_map_algebraMap_eq_zero (L := L)
     (x := (x : MilnorK F)) (by rw [← coe_degreeMap, hx, ZeroMemClass.coe_zero])
   refine ⟨E, hE, finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero ?_⟩
   exact Subtype.ext (by rw [coe_degreeMap, hxE, ZeroMemClass.coe_zero])
 
-/-- **Prime-to-`p` detection.** Let `L / F` be an algebraic extension whose intermediate fields of
-finite degree over `F` all have degree prime to `p`, as for a prime-to-`p` closure of `F`. Then
-every element of the kernel of `K_nᴹ(F) → K_nᴹ(L)` is killed by an integer prime to `p`. -/
-theorem exists_not_dvd_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {p : ℕ}
-    (hL : ∀ E : IntermediateField F L, FiniteDimensional F E → ¬p ∣ finrank F E) {n : ℕ}
-    {x : degree F n} (hx : degreeMap (algebraMap F L) n x = 0) :
-    ∃ m : ℕ, ¬p ∣ m ∧ m • x = 0 := by
+/-- **Detection along a `P`-extension.** Let `L / F` be a `P`-extension
+(`TauCeti.IsPExtension`): it is algebraic, and its finite subextensions have `P`-numbers as
+degrees. Then every element of the kernel of `K_nᴹ(F) → K_nᴹ(L)` is killed by a `P`-number. For a
+prime `p` and `P = {p}ᶜ`, as for a prime-to-`p` closure of `F`, the `P`-numbers are the positive
+integers prime to `p` (`TauCeti.isPNumber_compl_singleton_iff`). -/
+theorem exists_isPNumber_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {P : Set ℕ}
+    (hL : IsPExtension P F L) {n : ℕ} {x : degree F n}
+    (hx : degreeMap (algebraMap F L) n x = 0) : ∃ m : ℕ, IsPNumber P m ∧ m • x = 0 := by
+  have := hL.isAlgebraic
   obtain ⟨E, hE, hxE⟩ := exists_finrank_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero hx
-  exact ⟨_, hL E hE, hxE⟩
+  exact ⟨_, hL.isPNumber_finrank E, hxE⟩
 
-/-- **The kernel has no `p`-primary torsion.** Let `p` be a prime and let `L / F` be an algebraic
-extension whose intermediate fields of finite degree over `F` all have degree prime to `p`. If
-`x ∈ K_nᴹ(F)` is killed by a power of `p` and vanishes in `K_nᴹ(L)`, then `x = 0`. -/
-theorem eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {p : ℕ} (hp : p.Prime)
-    (hL : ∀ E : IntermediateField F L, FiniteDimensional F E → ¬p ∣ finrank F E) {n k : ℕ}
-    {x : degree F n} (hpx : p ^ k • x = 0) (hx : degreeMap (algebraMap F L) n x = 0) : x = 0 := by
-  obtain ⟨m, hm, hmx⟩ := exists_not_dvd_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero hL hx
-  -- The order of `x` divides both `p ^ k` and `m`, which are coprime.
-  have h := Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero hpx) (addOrderOf_dvd_of_nsmul_eq_zero hmx)
-  rwa [((hp.coprime_iff_not_dvd.2 hm).pow_left k).gcd_eq_one, Nat.dvd_one,
+/-- **The kernel has no `q`-primary torsion for primes `q ∉ P`.** Let `L / F` be a `P`-extension
+and `q` a prime not in `P`. If `x ∈ K_nᴹ(F)` is killed by a power of `q` and vanishes in
+`K_nᴹ(L)`, then `x = 0`. For a prime-to-`p` closure `L` of `F`, a `{p}ᶜ`-extension, this says that
+restriction to `L` is injective on `p`-primary torsion. -/
+theorem eq_zero_of_pow_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero {P : Set ℕ} {q : ℕ}
+    (hq : q.Prime) (hqP : q ∉ P) (hL : IsPExtension P F L) {n k : ℕ} {x : degree F n}
+    (hqx : q ^ k • x = 0) (hx : degreeMap (algebraMap F L) n x = 0) : x = 0 := by
+  obtain ⟨m, hm, hmx⟩ := exists_isPNumber_nsmul_eq_zero_of_degreeMap_algebraMap_eq_zero hL hx
+  -- The order of `x` divides both `q ^ k` and `m`, which are coprime since `q ∤ m`.
+  have hqm : ¬q ∣ m := fun h ↦ hqP (hm.mem_of_prime_of_dvd hq h)
+  have h := Nat.dvd_gcd (addOrderOf_dvd_of_nsmul_eq_zero hqx) (addOrderOf_dvd_of_nsmul_eq_zero hmx)
+  rwa [((hq.coprime_iff_not_dvd.2 hqm).pow_left k).gcd_eq_one, Nat.dvd_one,
     AddMonoid.addOrderOf_eq_one_iff] at h
 
 end TauCeti.MilnorK
