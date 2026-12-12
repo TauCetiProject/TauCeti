@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MonoidAlgebra.ToMultiplicative
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PrincipalSpecialization
@@ -60,33 +61,6 @@ the standard substitutions that consist of monomials.
 
 public section
 
-namespace MvPolynomial
-
-variable {R A σ : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-
-/-- Read in the monoid algebra of the monomials, the variable `xᵢ` is the letter `[xᵢ]`. -/
-theorem toMultiplicativeAlgEquiv_X (i : σ) :
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv R A (σ →₀ ℕ) (X i) =
-      MonoidAlgebra.of A (Multiplicative (σ →₀ ℕ)) (.ofAdd (Finsupp.single i 1)) := by
-  rw [X, ← single_eq_monomial, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single,
-    MonoidAlgebra.of_apply]
-
-end MvPolynomial
-
-namespace Polynomial
-
-variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-
-/-- Read in the monoid algebra of the powers of one letter, the variable `X` is the letter
-`[X]`. -/
-theorem toMultiplicativeAlgEquiv_X :
-    AddMonoidAlgebra.toMultiplicativeAlgEquiv R A ℕ (X : A[X]) =
-      MonoidAlgebra.of A (Multiplicative ℕ) (.ofAdd 1) := by
-  rw [X, ← single_eq_monomial, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single,
-    MonoidAlgebra.of_apply]
-
-end Polynomial
-
 open Finset MonoidAlgebra MvPolynomial
 
 namespace TauCeti
@@ -105,7 +79,7 @@ theorem toMultiplicativeAlgEquiv_rename_specialization {σ : Type*} {d : ℕ} (g
         (AddMonoidAlgebra.toMultiplicativeAlgEquiv ℤ ℤ (σ →₀ ℕ) (∑ i, X (g i))) f := by
   rw [← aeval_X_left_apply (rename g _), aeval_rename, ← AlgEquiv.coe_toAlgHom, comp_aeval_apply,
     map_sum]
-  simp only [Function.comp_apply, AlgEquiv.coe_toAlgHom, toMultiplicativeAlgEquiv_X]
+  simp only [Function.comp_apply, AlgEquiv.coe_toAlgHom, toMultiplicativeAlgEquiv_X, ← of_apply]
   rw [plethysmMonoidAlgebra_sum_of, eval_apply]
 
 /-- **The specialization to `d` variables is plethysm**: the specialization of `f` to `d`
@@ -153,7 +127,7 @@ theorem coeff_plethysmMonoidAlgebra_geom_sum (f : SymmetricFunction A) {j k : �
         (.ofAdd j) =
       PowerSeries.coeff j (stablePrincipalSpecialization A f) := by
   rw [coeff_stablePrincipalSpecialization f h, plethysmMonoidAlgebra_geom_sum, eval_apply]
-  simp_rw [← Polynomial.toMultiplicativeAlgEquiv_X (R := A), ← map_pow]
+  simp_rw [of_apply, ← Polynomial.toMultiplicativeAlgEquiv_X (R := A), ← map_pow]
   rw [← AlgEquiv.coe_toAlgHom, ← comp_aeval_apply]
   simp only [AlgEquiv.coe_toAlgHom, AddMonoidAlgebra.coeff_toMultiplicativeAlgEquiv_apply,
     Finsupp.mapDomain_equiv_apply, Multiplicative.ofAdd_symm_eq, toAdd_ofAdd]
