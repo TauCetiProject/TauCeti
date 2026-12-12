@@ -37,9 +37,9 @@ measure on `G(s)`).
   translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`, for the cutoff measure
   `Γ_V.cutoffMeasure μ` of a right invariant, left `Γ_V`-invariant `μ` with an orbit cutoff, when
   the cutoff measure is finite.
-* `TauCeti.FramedHermitianSpace.petersson_comp_mul_right`: for bounded automorphic `F`, `F'` and
-  `x ∈ G(s)`, `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for the same cutoff measure: right translation by
-  `x` is adjoint to right translation by `x⁻¹`.
+* `TauCeti.FramedHermitianSpace.petersson_comp_mul_right`: for measurable `F`, `F'` invariant under
+  left multiplication by `Γ_V` and `x ∈ G(s)`, `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for the same cutoff
+  measure: right translation by `x` is adjoint to right translation by `x⁻¹`.
 
 ## Attribution
 
@@ -201,13 +201,17 @@ theorem peterssonForm_boundedAutomorphicRepresentation [MeasurableMul₂ (adelic
     F'.rationalPoint_mul γ.property]
 
 /-- Right translation by `x` is adjoint to right translation by `x⁻¹` for the Petersson product
-over `Γ_V \ G(s)`: `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for bounded automorphic `F`, `F'`, the product
-taken against `Γ_V.cutoffMeasure μ` for a right invariant `μ` on `G(s)`. -/
+over `Γ_V \ G(s)`: `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` for measurable `F`, `F'` invariant under left
+multiplication by `Γ_V`, the product taken against `Γ_V.cutoffMeasure μ` for a right invariant `μ`
+on `G(s)`. No integrability is assumed: the Petersson product is a Bochner integral, and the two
+integrands have the same law. -/
 theorem petersson_comp_mul_right [MeasurableMul₂ (adelicUnitaryGroup E s)]
     [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
     [μ.IsMulRightInvariant] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
     [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
-    (F F' : V.BoundedAutomorphicFunction) (x : adelicUnitaryGroup E s) :
+    {F F' : adelicUnitaryGroup E s → ℂ} (hF : Measurable F) (hF' : Measurable F')
+    (hF_inv : ∀ γ ∈ V.rationalPoints, ∀ g, F (γ * g) = F g)
+    (hF'_inv : ∀ γ ∈ V.rationalPoints, ∀ g, F' (γ * g) = F' g) (x : adelicUnitaryGroup E s) :
     adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure μ) (fun g ↦ F (g * x)) F' =
       adelicUnitaryGroup.petersson (V.rationalPoints.cutoffMeasure μ) F
         (fun g ↦ F' (g * x⁻¹)) := by
@@ -215,8 +219,8 @@ theorem petersson_comp_mul_right [MeasurableMul₂ (adelicUnitaryGroup E s)]
     ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
   have hinv (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) :
       conj (F (γ • g)) * F' (γ • g * x⁻¹) = conj (F g) * F' (g * x⁻¹) := by
-    simp only [Subgroup.smul_def, smul_eq_mul, mul_assoc, F.rationalPoint_mul γ.property,
-      F'.rationalPoint_mul γ.property]
+    simp only [Subgroup.smul_def, smul_eq_mul, mul_assoc, hF_inv _ γ.property,
+      hF'_inv _ γ.property]
   simpa only [adelicUnitaryGroup.petersson_def, mul_inv_cancel_right] using
     (identDistrib_cutoffMeasure_mul_right x
       (by fun_prop : Measurable fun g ↦ conj (F g) * F' (g * x⁻¹)) hinv).integral_eq

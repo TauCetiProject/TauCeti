@@ -20,6 +20,8 @@ adjointness of right translations, `TauCeti.FramedHermitianSpace.petersson_comp_
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.petersson_comp_mul_right`: for bounded
+  automorphic `F`, `F'`, `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩` over `Γ_V \ G(s)`.
 * `TauCeti.adelicUnitaryGroup.petersson_infiniteConv_right`: for a finite measure `ν`, integrable
   `k` and bounded continuous `F`, `F'`, `⟨F', R(k)F⟩ = ∫ k(z) ⟨F', F(· (z, 1))⟩ dz` (Fubini).
 * `TauCeti.FramedHermitianSpace.petersson_infiniteConv_comm`,
@@ -37,6 +39,9 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.integral_mul_realConv`, `New.Space.petersson_realConv_right` and
 `New.Space.petersson_realConv_comm`. Here the measures are parameters, and self-adjointness is
 stated for every integrable `k` with `k(y⁻¹) = conj k(y)`, not only for idempotent kernels.
+`TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.petersson_comp_mul_right` corresponds to
+`New.Space.IsAutomorphic.petersson_comp_mul_right` of the same file; it specializes the general
+identity of `AutomorphicFunction/Petersson.lean`, which carries the credit.
 -/
 
 public section
@@ -94,6 +99,17 @@ variable {V : FramedHermitianSpace E s} [MeasurableMul₂ (adelicUnitaryGroup E 
   [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
   [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
 
+/-- Right translation by `x` is adjoint to right translation by `x⁻¹` for the Petersson product
+over `Γ_V \ G(s)` on bounded automorphic functions: `⟨F(· x), F'⟩ = ⟨F, F'(· x⁻¹)⟩`. This is
+`TauCeti.FramedHermitianSpace.petersson_comp_mul_right` for continuous `Γ_V`-invariant functions. -/
+theorem BoundedAutomorphicFunction.petersson_comp_mul_right
+    [OpensMeasurableSpace (adelicUnitaryGroup E s)] (F F' : V.BoundedAutomorphicFunction)
+    (x : adelicUnitaryGroup E s) :
+    petersson (V.rationalPoints.cutoffMeasure μ) (fun g ↦ F (g * x)) F' =
+      petersson (V.rationalPoints.cutoffMeasure μ) F (fun g ↦ F' (g * x⁻¹)) :=
+  FramedHermitianSpace.petersson_comp_mul_right F.continuous.measurable F'.continuous.measurable
+    (fun _ hγ ↦ F.rationalPoint_mul hγ) (fun _ hγ ↦ F'.rationalPoint_mul hγ) x
+
 variable [BorelSpace (adelicUnitaryGroup E s)] [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
   [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
@@ -114,7 +130,7 @@ theorem petersson_infiniteConv_comm (hk : Integrable k μ') (hk_inv : ∀ y, k y
         petersson_infiniteConv_right hk F'.val F.val
     _ = ∫ y, k y * petersson ν (fun g ↦ F (g * ofInfinite E s y⁻¹)) F' ∂μ' := by
         refine integral_congr_ae (.of_forall fun y ↦ ?_)
-        simp only [hν, petersson_comp_mul_right, map_inv, inv_inv]
+        simp only [hν, BoundedAutomorphicFunction.petersson_comp_mul_right, map_inv, inv_inv]
     _ = conj (∫ y, k y⁻¹ * petersson ν F' (fun g ↦ F (g * ofInfinite E s y⁻¹)) ∂μ') := by
         rw [← integral_conj]
         refine integral_congr_ae (.of_forall fun y ↦ ?_)
