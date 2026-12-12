@@ -15,8 +15,9 @@ import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 Let `k` be a field and `K` a commutative `k`-algebra. A sequence `a : ℕ → K` is *P-recursive* over
 `k` if it satisfies a linear recurrence `∑ i ≤ r, qᵢ(n) a(n + i) = 0`, for every `n`, with
 polynomial coefficients `qᵢ ∈ k[X]` evaluated at `(n : k)` and nonzero leading coefficient `q_r`.
-A power series is D-finite over `k` exactly when its coefficient sequence is P-recursive
-(`PowerSeries.isDFinite_iff_pRecursive`, here in bundled form).
+The predicate `TauCeti.IsPRecursive` is defined in `TauCeti.RingTheory.PowerSeries.DFinite.Basic`,
+where a power series is shown to be D-finite over `k` exactly when its coefficient sequence is
+P-recursive (`PowerSeries.isDFinite_iff_isPRecursive`).
 
 P-recursive sequences are closed under shifts in both directions, under changes of finitely many
 terms, under partial sums and under termwise products. In characteristic `p` every sequence is
@@ -27,13 +28,9 @@ Termwise products use Stanley's germ argument, in module form: let `k[X]` act on
 lie in the `k[X]`-span of its first `r` shifts; so nonzero multiples of all shifts of `a b` lie in
 the span of finitely many products, and infinitely many of these shifts are linearly dependent.
 
-## Main definitions
-
-* `TauCeti.IsPRecursive k a`: the sequence `a` is P-recursive over `k`.
-
 ## Main results
 
-* `PowerSeries.isDFinite_iff_isPRecursive`: a series is D-finite iff its coefficients are
+* `PowerSeries.isDFinite_mk_iff_isPRecursive`: the series `∑ aₙ Xⁿ` is D-finite iff `a` is
   P-recursive.
 * `TauCeti.IsPRecursive.mul`: termwise products of P-recursive sequences are P-recursive.
 * `TauCeti.isPRecursive_shift_iff`: a sequence is P-recursive iff its shift is.
@@ -48,8 +45,8 @@ the rest is written for the Tau Ceti API, with AI assistance (Claude).
 
 ## References
 
-* R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press, 1999,
-  (6.34), Propositions 6.4.3 and 6.4.5, pp. 204–205, and Theorem 6.4.12, p. 210.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, second edition, Cambridge University
+  Press, 2024, (6.34), Propositions 6.4.3 and 6.4.5, pp. 204–205, and Theorem 6.4.12, p. 210.
 -/
 
 public section
@@ -61,21 +58,7 @@ namespace TauCeti
 
 section PRecursive
 
-variable (k : Type*) {K : Type*} [Field k] [CommRing K] [Algebra k K]
-
-/-- A sequence `a : ℕ → K` is P-recursive over `k` if `∑ i ≤ r, qᵢ(n) a(n + i) = 0` for every `n`,
-with `qᵢ ∈ k[X]` and `q_r ≠ 0`, the polynomials evaluated at `(n : k)`. -/
-def IsPRecursive (a : ℕ → K) : Prop :=
-  ∃ (r : ℕ) (q : Fin (r + 1) → k[X]), q (Fin.last r) ≠ 0 ∧
-    ∀ n : ℕ, ∑ i, (q i).eval (n : k) • a (n + i) = 0
-
-variable {k}
-
-/-- The defining property of `TauCeti.IsPRecursive`. -/
-theorem isPRecursive_iff {a : ℕ → K} :
-    IsPRecursive k a ↔ ∃ (r : ℕ) (q : Fin (r + 1) → k[X]), q (Fin.last r) ≠ 0 ∧
-      ∀ n : ℕ, ∑ i, (q i).eval (n : k) • a (n + i) = 0 :=
-  Iff.rfl
+variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 
 /-- Over a field of characteristic `p`, every sequence is P-recursive, by the recurrence
 `(nᵖ - n) a(n) = 0`. -/
@@ -115,12 +98,6 @@ namespace PowerSeries
 
 variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 
-/-- **D-finite iff P-recursive**: a power series is D-finite over `k` exactly when its coefficient
-sequence is P-recursive over `k`. -/
-theorem isDFinite_iff_isPRecursive {f : K⟦X⟧} :
-    IsDFinite k f ↔ TauCeti.IsPRecursive k (fun n ↦ coeff n f) :=
-  isDFinite_iff_pRecursive
-
 /-- The series `∑ aₙ Xⁿ` is D-finite over `k` exactly when `a` is P-recursive over `k`. -/
 theorem isDFinite_mk_iff_isPRecursive {a : ℕ → K} :
     IsDFinite k (mk a) ↔ TauCeti.IsPRecursive k a := by
@@ -133,6 +110,7 @@ namespace TauCeti
 variable {k K : Type*} [Field k] [CommRing K] [Algebra k K]
 
 /-- **Shifts**: a sequence is P-recursive exactly when its shift `n ↦ a(n + 1)` is. -/
+@[simp]
 theorem isPRecursive_shift_iff {a : ℕ → K} :
     IsPRecursive k (fun n ↦ a (n + 1)) ↔ IsPRecursive k a := by
   rw [← PowerSeries.isDFinite_mk_iff_isPRecursive, ← PowerSeries.isDFinite_mk_iff_isPRecursive]
@@ -163,8 +141,8 @@ attribute [local instance] seqAlgebra
 
 private theorem seq_smul_apply (p : k[X]) (u : ℕ → K) (n : ℕ) :
     (p • u) n = p.eval (n : k) • u n := by
-  rw [Algebra.smul_def (p.eval (n : k))]
-  rfl
+  rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, Pi.mul_apply, RingHom.pi_apply,
+    RingHom.comp_apply, coe_evalRingHom, ← Algebra.smul_def]
 
 /-- Shifting a sequence turns multiplication by `p(n)` into multiplication by `p(n + 1)`. -/
 private theorem shift_smul (p : k[X]) (u : ℕ → K) :
@@ -249,8 +227,7 @@ theorem IsPRecursive.mul {a b : ℕ → K} (ha : IsPRecursive k a) (hb : IsPRecu
   have e : (ρ * ρ') • (fun n ↦ (a * b) (n + m)) =
       (ρ • fun n ↦ a (n + m)) * (ρ' • fun n ↦ b (n + m)) := by
     funext n
-    rw [Pi.mul_apply, seq_smul_apply, seq_smul_apply, seq_smul_apply, Pi.mul_apply, eval_mul,
-      smul_mul_smul_comm]
+    simp only [Pi.mul_apply, seq_smul_apply, eval_mul, smul_mul_smul_comm]
   have := Submodule.mul_mem_mul hm hm'
   rwa [Submodule.span_mul_span, ← e, ← Set.image2_mul, ← coe_image₂] at this
 

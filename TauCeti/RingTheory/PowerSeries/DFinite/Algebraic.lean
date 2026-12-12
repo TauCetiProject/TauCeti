@@ -62,7 +62,7 @@ theorem IsDFinite.exists_finiteDimensional_intermediateField
   classical
   have hnat : Function.Injective (Nat.cast : ℕ → k) := fun a b hab ↦
     Nat.cast_injective (R := K) (by simpa using congrArg (algebraMap k K) hab)
-  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_pRecursive.mp hf
+  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_isPRecursive.mp hf
   have hfin : ((Nat.cast : ℕ → k) ⁻¹' ((q (Fin.last r)).roots.toFinset : Set k)).Finite :=
     Set.Finite.preimage hnat.injOn (Finset.finite_toSet _)
   obtain ⟨N₀, hN₀⟩ := hfin.bddAbove

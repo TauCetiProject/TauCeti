@@ -42,7 +42,8 @@ D-finite exactly when its derivatives are linearly dependent over `k[X]`
 
 On coefficients, D-finiteness is a polynomial recurrence: `f = ∑ aₙ Xⁿ` is D-finite over `k`
 exactly when `∑ i ≤ r, qᵢ(n) aₙ₊ᵢ = 0` for all `n`, for some polynomials `qᵢ ∈ k[X]` with
-`q_r ≠ 0` (`PowerSeries.isDFinite_iff_pRecursive`). Comparing coefficients of `Xⁿ⁺ᵈ` in a
+`q_r ≠ 0`: its coefficient sequence is P-recursive (`TauCeti.IsPRecursive`,
+`PowerSeries.isDFinite_iff_isPRecursive`). Comparing coefficients of `Xⁿ⁺ᵈ` in a
 differential equation whose coefficients have degree at most `d` gives the recurrence, since
 `Xʲ f⁽ⁱ⁾` contributes `(n + d - j + i) (n + d - j + i - 1) ⋯ (n + d - j + 1) aₙ₊d₋ⱼ₊ᵢ`.
 Conversely, writing each `qᵢ(m - i)` in the basis of falling factorials
@@ -54,6 +55,8 @@ than `r`; differentiating it `r` more times gives a differential equation.
 
 * `PowerSeries.IsDFinite k f`: the series `f` satisfies a nonzero linear differential equation
   with coefficients in `k[X]`.
+* `TauCeti.IsPRecursive k a`: the sequence `a` satisfies a linear recurrence with coefficients in
+  `k[X]` and nonzero leading coefficient.
 
 ## Main results
 
@@ -61,7 +64,7 @@ than `r`; differentiating it `r` more times gives a differential equation.
   linearly dependent over `k[X]`.
 * `PowerSeries.isDFinite_iff_exists_smul_iterate_mem_span`: `f` is D-finite iff nonzero
   multiples of all its derivatives lie in a finitely generated `k[X]`-submodule.
-* `PowerSeries.isDFinite_iff_pRecursive`: `f` is D-finite iff its coefficient sequence is
+* `PowerSeries.isDFinite_iff_isPRecursive`: `f` is D-finite iff its coefficient sequence is
   P-recursive, that is, satisfies a linear recurrence with coefficients in `k[X]`.
 * `PowerSeries.IsDFinite.add`, `PowerSeries.IsDFinite.mul`, `PowerSeries.IsDFinite.derivative`,
   `PowerSeries.IsDFinite.smul`: closure under sums, products, differentiation and scalar
@@ -572,12 +575,25 @@ private theorem exists_recurrence_of_isDFinite (hf : IsDFinite k f) :
   refine ⟨_, recurrencePoly p _, recurrencePoly_ne_zero hp (hle _), fun N ↦ ?_⟩
   rw [sum_eval_recurrencePoly_smul hle, h, map_zero]
 
+variable (k) in
+/-- A sequence `a : ℕ → K` is P-recursive over `k` if `∑ i ≤ r, qᵢ(n) a(n + i) = 0` for every `n`,
+with `qᵢ ∈ k[X]` and `q_r ≠ 0`, the polynomials evaluated at `(n : k)`. -/
+@[expose] def _root_.TauCeti.IsPRecursive (a : ℕ → K) : Prop :=
+  ∃ (r : ℕ) (q : Fin (r + 1) → k[X]), q (Fin.last r) ≠ 0 ∧
+    ∀ n : ℕ, ∑ i, (q i).eval (n : k) • a (n + i) = 0
+
+/-- The defining property of `TauCeti.IsPRecursive`. -/
+theorem _root_.TauCeti.isPRecursive_iff {a : ℕ → K} :
+    TauCeti.IsPRecursive k a ↔ ∃ (r : ℕ) (q : Fin (r + 1) → k[X]), q (Fin.last r) ≠ 0 ∧
+      ∀ n : ℕ, ∑ i, (q i).eval (n : k) • a (n + i) = 0 :=
+  Iff.rfl
+
 /-- **D-finite series are P-recursive.** A power series `f = ∑ aₙ Xⁿ` is D-finite over `k` exactly
-when its coefficients satisfy a linear recurrence `∑ i ≤ r, qᵢ(n) aₙ₊ᵢ = 0` for every `n`, with
-polynomial coefficients `qᵢ ∈ k[X]` and nonzero leading coefficient `q_r`. -/
-theorem isDFinite_iff_pRecursive :
-    IsDFinite k f ↔ ∃ (r : ℕ) (q : Fin (r + 1) → k[X]), q (Fin.last r) ≠ 0 ∧
-      ∀ n : ℕ, ∑ i, (q i).eval (n : k) • coeff (n + i) f = 0 := by
+when its coefficient sequence is P-recursive over `k`: it satisfies a linear recurrence
+`∑ i ≤ r, qᵢ(n) aₙ₊ᵢ = 0` for every `n`, with polynomial coefficients `qᵢ ∈ k[X]` and nonzero
+leading coefficient `q_r`. -/
+theorem isDFinite_iff_isPRecursive :
+    IsDFinite k f ↔ TauCeti.IsPRecursive k (fun n ↦ coeff n f) := by
   refine ⟨fun hf ↦ ?_, fun ⟨_, _, hq, h⟩ ↦ isDFinite_of_recurrence hq h⟩
   obtain ⟨r, q, hq, h⟩ := exists_recurrence_of_isDFinite hf
   -- A nontrivial recurrence can be shortened to one with nonzero leading coefficient.
@@ -592,7 +608,7 @@ variable (k) in
 satisfy the recurrence `aₙ₊₁ - a aₙ = 0`. -/
 @[simp]
 theorem isDFinite_mk_pow (a : k) : IsDFinite k (mk fun n ↦ algebraMap k K a ^ n) :=
-  isDFinite_iff_pRecursive.mpr ⟨1, ![Polynomial.C (-a), 1], by simp, fun n ↦ by
+  isDFinite_iff_isPRecursive.mpr ⟨1, ![Polynomial.C (-a), 1], by simp, fun n ↦ by
     simp only [Nat.reduceAdd, map_neg, coeff_mk, Algebra.smul_def, Fin.sum_univ_two, Fin.isValue,
       Matrix.cons_val_zero, Polynomial.eval_neg, Polynomial.eval_C, Fin.coe_ofNat_eq_mod,
       Nat.zero_mod, add_zero, neg_mul, Matrix.cons_val_one, Matrix.cons_val_fin_one,
@@ -615,9 +631,11 @@ theorem isDFinite_mk_coeff_add_one_iff {f : K⟦X⟧} :
   refine ⟨fun hg ↦ ?_, fun hf ↦ ?_⟩
   · rw [eq_X_mul_shift_add_const f, ← Polynomial.coe_X, ← Polynomial.coe_C]
     exact ((isDFinite_polynomial k _).mul hg).add (isDFinite_polynomial k _)
-  · obtain ⟨r, q, hq, h⟩ := isDFinite_iff_pRecursive.mp hf
-    refine isDFinite_iff_pRecursive.mpr
+  · obtain ⟨r, q, hq, h⟩ := isDFinite_iff_isPRecursive.mp hf
+    refine isDFinite_iff_isPRecursive.mpr
       ⟨r, fun i ↦ Polynomial.taylor 1 (q i), (Polynomial.taylor_eq_zero 1 _).not.mpr hq, fun n ↦ ?_⟩
+    -- unfolding `IsPRecursive` leaves the coefficient sequences as unreduced lambdas
+    beta_reduce at h ⊢
     have hn := h (n + 1)
     convert hn using 1
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -647,8 +665,8 @@ protected theorem IsDFinite.mk_coeff_add {f : K⟦X⟧} (hf : IsDFinite k f) (m 
 /-- Rescaling the variable by an element `c ∈ k` preserves D-finiteness over `k`. -/
 protected theorem IsDFinite.rescale {f : K⟦X⟧} (hf : IsDFinite k f) (c : k) :
     IsDFinite k (rescale (algebraMap k K c) f) := by
-  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_pRecursive.mp hf
-  refine isDFinite_iff_pRecursive.mpr
+  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_isPRecursive.mp hf
+  refine isDFinite_iff_isPRecursive.mpr
     ⟨r, fun i ↦ Polynomial.C (c ^ (r - (i : ℕ))) * q i, ?_, fun n ↦ ?_⟩
   · simpa using hq
   · calc ∑ i : Fin (r + 1), (Polynomial.C (c ^ (r - (i : ℕ))) * q i).eval (n : k) •
@@ -670,9 +688,11 @@ protected theorem IsDFinite.map {k' K' : Type*} [Field k'] [CommRing K'] [Algebr
     {f : K⟦X⟧} (hf : IsDFinite k f) (σ₀ : k →+* k') (σ : K →+* K')
     (hσ : ∀ x, σ (algebraMap k K x) = algebraMap k' K' (σ₀ x)) :
     IsDFinite k' (map σ f) := by
-  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_pRecursive.mp hf
-  refine isDFinite_iff_pRecursive.mpr ⟨r, fun i ↦ (q i).map σ₀,
+  obtain ⟨r, q, hq, h⟩ := isDFinite_iff_isPRecursive.mp hf
+  refine isDFinite_iff_isPRecursive.mpr ⟨r, fun i ↦ (q i).map σ₀,
     (Polynomial.map_ne_zero_iff σ₀.injective).mpr hq, fun n ↦ ?_⟩
+  -- unfolding `IsPRecursive` leaves the coefficient sequences as unreduced lambdas
+  beta_reduce at h ⊢
   have hn := congrArg σ (h n)
   rw [_root_.map_zero, map_sum] at hn
   rw [← hn]
