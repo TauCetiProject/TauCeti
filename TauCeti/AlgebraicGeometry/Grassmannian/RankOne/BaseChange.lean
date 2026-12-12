@@ -99,10 +99,10 @@ private theorem comp_evalUniversal_eq (B : Type u) [CommRing B] [Algebra R' B] [
     rw [RingHom.comp_apply, RingHom.comp_apply, GradedRingHom.coe_toRingHom, h3]
     simp [ψ', ← IsScalarTower.algebraMap_apply]
   | ι n =>
-    have hy : (hf.cancelBaseChange B ∘ fun _ : Fin 1 ↦ (1 : B) ⊗ₜ[R'] f m) =
+    have hy : (hf.cancelBaseChange B B ∘ fun _ : Fin 1 ↦ (1 : B) ⊗ₜ[R'] f m) =
         fun _ ↦ (1 : B) ⊗ₜ[R] m :=
       funext fun _ ↦ hf.cancelBaseChange_tmul B 1 m
-    have := chartEquiv_apply_eq_of_grassmannianCongr (hf.cancelBaseChange B) hy hge.symm hN hN'
+    have := chartEquiv_apply_eq_of_grassmannianCongr (hf.cancelBaseChange B B) hy hge.symm hN hN'
       ((1 : B) ⊗ₜ[R'] f n)
     rw [hf.cancelBaseChange_tmul] at this
     have h0 := congrFun this 0
@@ -122,13 +122,13 @@ private theorem toSchemeHom_grassmannianEquiv_comp_toProj (B : Type u) [CommRing
     toSchemeHom (hf.grassmannianEquiv B N) ≫ toProj R = toSchemeHom N ≫ toProj R' ≫ Proj.map φ hφ
       := by
   have hge := hf.grassmannianEquiv_apply N
-  have he : (hf.cancelBaseChange B).symm.grassmannianCongr (hf.grassmannianEquiv B N) = N := by
+  have he : (hf.cancelBaseChange B B).symm.grassmannianCongr (hf.grassmannianEquiv B N) = N := by
     rw [hge, ← LinearEquiv.grassmannianCongr_symm, Equiv.symm_apply_apply]
-  have hx : ((hf.cancelBaseChange B).symm ∘ fun _ : Fin 1 ↦ (1 : B) ⊗ₜ[R] m) =
+  have hx : ((hf.cancelBaseChange B B).symm ∘ fun _ : Fin 1 ↦ (1 : B) ⊗ₜ[R] m) =
       fun _ ↦ (1 : B) ⊗ₜ[R'] f m :=
     funext fun _ ↦ hf.cancelBaseChange_symm_tmul B 1 m
   have hN : N ∈ chart B (fun _ : Fin 1 ↦ (1 : B) ⊗ₜ[R'] f m) := by
-    simpa only [he, hx] using grassmannianCongr_mem_chart (hf.cancelBaseChange B).symm hN'
+    simpa only [he, hx] using grassmannianCongr_mem_chart (hf.cancelBaseChange B B).symm hN'
   set g := (chartHomEquiv R (fun _ : Fin 1 ↦ m) B).symm ⟨_, hN'⟩
   set g' := (chartHomEquiv R' (fun _ : Fin 1 ↦ f m) B).symm ⟨N, hN⟩
   have hL : toSchemeHom (hf.grassmannianEquiv B N) =

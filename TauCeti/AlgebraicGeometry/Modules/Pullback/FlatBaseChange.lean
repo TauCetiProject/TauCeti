@@ -74,7 +74,7 @@ private lemma span_range_pullbackSections_and_injective [Module.Flat R S] {U : X
   have hφ := g.isBaseChange_pullbackSections_of_isQuasiSeparated M H hU hU'
   rw [← funext (g.pullbackSectionsBaseLinear_apply M U H.toCommSq)]
   exact ⟨hφ.span_range_eq_top, fun _ ↦
-    hφ.injective_of_tensorProduct_mk_injective
+    (LinearMap.injective_iff_tensorProduct_mk_injective hφ.liftBaseChange_injective).mpr
       (Module.FaithfullyFlat.tensorProduct_mk_injective Γ(M, U))⟩
 
 include H in
