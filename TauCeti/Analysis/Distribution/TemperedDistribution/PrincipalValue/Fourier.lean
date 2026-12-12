@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.PrincipalValue.
 public import TauCeti.MeasureTheory.Measure.TemperateGrowth
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 
 /-!
 # The Fourier transforms of `1 / (x ± i0)` and `PV(1/x)`
@@ -33,11 +34,12 @@ invariant under this rescaling, so the same formulas hold for `F_p` with `ξ` re
 
 The proof regularizes. For `ε > 0`,
 
-`1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ`,
+`1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ`
 
-so by Fubini and Fourier inversion, `∫ 𝓕 g(x) / (x - iε) dx = 2πi ∫_{ξ < 0} e^{2πεξ} g(ξ) dξ`
-for every Schwartz function `g` (`TemperedDistribution.integral_fourier_mul_inv_sub_mul_I`): the
-Fourier transform of `1 / (x - iε)` is `2πi e^{2πεξ} 1_{ξ < 0}`. As `ε → 0⁺` the left side tends to
+(`TauCeti.inv_ofReal_sub_ofReal_mul_I_eq_integral`), so by Fubini and Fourier inversion,
+`∫ 𝓕 g(x) / (x - iε) dx = 2πi ∫_{ξ < 0} e^{2πεξ} g(ξ) dξ` for every Schwartz function `g`
+(`TemperedDistribution.integral_fourier_mul_inv_sub_mul_I`): the Fourier transform of
+`1 / (x - iε)` is `2πi e^{2πεξ} 1_{ξ < 0}`. As `ε → 0⁺` the left side tends to
 `(1 / (x - i0)) (𝓕 g)` by the Sokhotski–Plemelj formula
 (`TemperedDistribution.tendsto_integral_mul_inv_sub_mul_I`) and the right side to
 `2πi ∫_{ξ < 0} g(ξ) dξ` by dominated convergence. The transform of `1 / (x + i0)` then follows from
@@ -58,25 +60,6 @@ open scoped SchwartzMap Real FourierTransform
 
 namespace TemperedDistribution
 
-/-- `1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ` for `ε > 0`. -/
-private theorem inv_ofReal_sub_ofReal_mul_I_eq_integral {ε : ℝ} (hε : 0 < ε) (x : ℝ) :
-    ((x : ℂ) - ε * I)⁻¹ = 2 * π * I * ∫ ξ in Iio (0 : ℝ), cexp (2 * π * (ε + x * I) * ξ) := by
-  have hre : 0 < (2 * π * (ε + x * I) : ℂ).re := by
-    simp only [mul_re, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im]
-    norm_num
-    positivity
-  have hne : (x : ℂ) - ε * I ≠ 0 := fun h ↦ by
-    have := congrArg im h
-    simp at this
-    linarith
-  rw [← integral_Iic_eq_integral_Iio, integral_exp_mul_complex_Iic hre]
-  have hfac : (2 * π * (ε + x * I) : ℂ) = 2 * π * I * ((x : ℂ) - ε * I) := by
-    ring_nf
-    rw [I_sq]
-    ring
-  rw [hfac, ofReal_zero, mul_zero, Complex.exp_zero]
-  field_simp [hne, Real.pi_ne_zero, I_ne_zero]
-
 /-- The kernel `𝓕 g(x) e^{2π (ε + i x) ξ}` is integrable on `ℝ × (-∞, 0)` for `ε > 0`. -/
 private theorem integrable_fourier_mul_cexp (g : 𝓢(ℝ, ℂ)) {ε : ℝ} (hε : 0 < ε) :
     Integrable (Function.uncurry fun (x ξ : ℝ) ↦ 𝓕 g x * cexp (2 * π * (ε + x * I) * ξ))
@@ -86,6 +69,21 @@ private theorem integrable_fourier_mul_cexp (g : 𝓢(ℝ, ℂ)) {ε : ℝ} (hε
   refine ((𝓕 g).integrable.norm.mul_prod hexp).mono' (by fun_prop) (.of_forall fun p ↦ ?_)
   obtain ⟨x, ξ⟩ := p
   simp [Complex.norm_exp]
+
+/-- Fourier inversion against a damped exponential:
+`∫ 𝓕 g(x) e^{2π (ε + i x) ξ} dx = e^{2πεξ} g(ξ)`. -/
+private theorem integral_fourier_mul_cexp_eq (g : 𝓢(ℝ, ℂ)) (ε ξ : ℝ) :
+    ∫ x : ℝ, 𝓕 g x * cexp (2 * π * (ε + x * I) * ξ) = (Real.exp (2 * π * ε * ξ) : ℂ) * g ξ := by
+  have hinv : 𝓕⁻ (𝓕 (g : ℝ → ℂ)) ξ = g ξ := by
+    rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
+      FourierTransform.fourierInv_fourier_eq]
+  rw [← hinv, Real.fourierInv_eq', ← SchwartzMap.fourier_coe, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [smul_eq_mul, Real.inner_apply, ofReal_exp]
+  rw [← mul_assoc, ← Complex.exp_add, mul_comm]
+  congr 2
+  push_cast
+  ring
 
 /-- **The Fourier transform of `1 / (x - iε)`, pairing form.** For `ε > 0` and a Schwartz
 function `g`, `∫ 𝓕 g(x) / (x - iε) dx = 2πi ∫_{ξ < 0} e^{2πεξ} g(ξ) dξ`: the Fourier transform
@@ -98,26 +96,13 @@ theorem integral_fourier_mul_inv_sub_mul_I (g : 𝓢(ℝ, ℂ)) {ε : ℝ} (hε 
       = 2 * π * I * ∫ x : ℝ, ∫ ξ in Iio (0 : ℝ), 𝓕 g x * cexp (2 * π * (ε + x * I) * ξ) := by
         rw [← integral_const_mul]
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        simp only [inv_ofReal_sub_ofReal_mul_I_eq_integral hε, integral_const_mul]
+        simp only [TauCeti.inv_ofReal_sub_ofReal_mul_I_eq_integral hε, integral_const_mul]
         ring
     _ = 2 * π * I * ∫ ξ in Iio (0 : ℝ), ∫ x : ℝ, 𝓕 g x * cexp (2 * π * (ε + x * I) * ξ) := by
         rw [integral_integral_swap (integrable_fourier_mul_cexp g hε)]
     _ = 2 * π * I * ∫ ξ in Iio (0 : ℝ), (Real.exp (2 * π * ε * ξ) : ℂ) * g ξ := by
         congr 1
-        refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-        -- The inner integral is the inverse Fourier transform of `𝓕 g`, which is `g`.
-        have hinv : 𝓕⁻ (𝓕 (g : ℝ → ℂ)) ξ = g ξ := by
-          rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
-            FourierTransform.fourierInv_fourier_eq]
-        beta_reduce
-        rw [← hinv, Real.fourierInv_eq', ← SchwartzMap.fourier_coe, ← integral_const_mul]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        beta_reduce
-        rw [smul_eq_mul, ofReal_exp, ← mul_assoc, mul_comm _ (cexp _), ← Complex.exp_add]
-        congr 2
-        rw [Real.inner_apply]
-        push_cast
-        ring
+        exact integral_congr_ae (.of_forall fun ξ ↦ integral_fourier_mul_cexp_eq g ε ξ)
 
 /-- As `ε → 0⁺`, `∫_{ξ < 0} e^{2πεξ} g(ξ) dξ → ∫_{ξ < 0} g(ξ) dξ`, by dominated convergence. -/
 private theorem tendsto_setIntegral_Iio_exp_mul (g : 𝓢(ℝ, ℂ)) :

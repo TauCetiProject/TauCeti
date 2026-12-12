@@ -193,4 +193,29 @@ theorem intervalIntegral_ofReal_cpow_neg_sub_one {u v : ℝ} (hu : 0 < u) (hv : 
     Real.log_exp, Complex.ofReal_exp, ← Complex.exp_add]
   ring_nf
 
+section HalfLine
+
+open Complex
+open scoped Real
+
+/-- **`1 / (x - iε)` as a half-line exponential integral.** For `ε > 0` and real `x`,
+`1 / (x - iε) = 2πi ∫_{ξ < 0} e^{2π (ε + i x) ξ} dξ`. -/
+theorem inv_ofReal_sub_ofReal_mul_I_eq_integral {ε : ℝ} (hε : 0 < ε) (x : ℝ) :
+    ((x : ℂ) - ε * I)⁻¹ = 2 * π * I * ∫ ξ in Iio (0 : ℝ), cexp (2 * π * (ε + x * I) * ξ) := by
+  have hre : 0 < (2 * π * (ε + x * I) : ℂ).re := by
+    simp only [mul_re, add_re, add_im, ofReal_re, ofReal_im, I_re, I_im]
+    norm_num
+    positivity
+  have hne : (x : ℂ) - ε * I ≠ 0 := fun h ↦ by
+    have := congrArg im h
+    simp at this
+    linarith
+  rw [← integral_Iic_eq_integral_Iio, integral_exp_mul_complex_Iic hre]
+  have hfac : (2 * π * (ε + x * I) : ℂ) = 2 * π * I * ((x : ℂ) - ε * I) := by
+    linear_combination (2 * π * ε : ℂ) * I_sq
+  rw [hfac, ofReal_zero, mul_zero, Complex.exp_zero]
+  field_simp [hne, Real.pi_ne_zero, I_ne_zero]
+
+end HalfLine
+
 end TauCeti
