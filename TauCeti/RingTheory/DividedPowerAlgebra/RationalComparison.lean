@@ -35,7 +35,7 @@ namespace DividedPowerAlgebra
 
 variable {R M : Type*} [CommRing R] [Algebra ℚ R] [AddCommMonoid M] [Module R M]
 
-private noncomputable def toSymmetricAlgebra :
+private noncomputable def toSymmetricAlgebraAux :
     DividedPowerAlgebra R M →ₐ[R] SymmetricAlgebra R M := by
   classical
   letI : Algebra ℚ (SymmetricAlgebra R M) :=
@@ -43,26 +43,30 @@ private noncomputable def toSymmetricAlgebra :
   exact lift (DividedPowers.RatAlgebra.dividedPowers ⊤) (SymmetricAlgebra.ι R M)
     (fun _ ↦ Submodule.mem_top)
 
-private theorem toSymmetricAlgebra_dp (n : ℕ) (m : M) :
-    toSymmetricAlgebra (dp R n m) =
+private theorem toSymmetricAlgebraAux_dp (n : ℕ) (m : M) :
+    toSymmetricAlgebraAux (dp R n m) =
       Ring.inverse (n.factorial : R) • SymmetricAlgebra.ι R M m ^ n := by
   classical
-  simp only [toSymmetricAlgebra, lift_apply_dp, DividedPowers.RatAlgebra.dpow_apply,
+  simp only [toSymmetricAlgebraAux, lift_apply_dp, DividedPowers.RatAlgebra.dpow_apply,
     Submodule.mem_top, ite_true]
   rw [Algebra.smul_def, (IsUnit.natCast_factorial_of_algebra ℚ (A := R) n).map_ringInverse,
     map_natCast]
 
+private theorem inverse_factorial_smul_factorial_nsmul (n : ℕ) (x : M) :
+    Ring.inverse (n.factorial : R) • (n.factorial • x) = x := by
+  rw [← Nat.cast_smul_eq_nsmul R, smul_smul,
+    Ring.inverse_mul_cancel _ (IsUnit.natCast_factorial_of_algebra ℚ (A := R) n), one_smul]
+
 /-- Over a rational algebra, the divided-power algebra is the symmetric algebra, with
 `dp R n m` corresponding to `ι(m)^n / n!`. -/
 noncomputable def symmetricAlgebraEquiv : DividedPowerAlgebra R M ≃ₐ[R] SymmetricAlgebra R M :=
-  AlgEquiv.ofAlgHom toSymmetricAlgebra (SymmetricAlgebra.lift (embed R M))
+  AlgEquiv.ofAlgHom toSymmetricAlgebraAux (SymmetricAlgebra.lift (embed R M))
     (SymmetricAlgebra.algHom_ext (LinearMap.ext fun m ↦ by
-      simp [embed_def, toSymmetricAlgebra_dp]))
+      simp [embed_def, toSymmetricAlgebraAux_dp]))
     (algHom_ext fun n m ↦ by
-      simp only [AlgHom.comp_apply, toSymmetricAlgebra_dp, map_smul, map_pow,
+      simp only [AlgHom.comp_apply, toSymmetricAlgebraAux_dp, map_smul, map_pow,
         SymmetricAlgebra.lift_ι_apply, embed_def, AlgHom.id_apply]
-      rw [← natFactorial_mul_dp_eq, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul R, smul_smul,
-        Ring.inverse_mul_cancel _ (IsUnit.natCast_factorial_of_algebra ℚ (A := R) n), one_smul])
+      rw [← natFactorial_mul_dp_eq, ← nsmul_eq_mul, inverse_factorial_smul_factorial_nsmul])
 
 /-- The rational algebra comparison sends a divided power to the corresponding power
 divided by its factorial. -/
@@ -70,7 +74,7 @@ divided by its factorial. -/
 theorem symmetricAlgebraEquiv_dp (n : ℕ) (m : M) :
     symmetricAlgebraEquiv (dp R n m) =
       Ring.inverse (n.factorial : R) • SymmetricAlgebra.ι R M m ^ n :=
-  toSymmetricAlgebra_dp n m
+  toSymmetricAlgebraAux_dp n m
 
 /-- The inverse rational comparison takes a power of a generator to the corresponding divided
 power multiplied by its factorial. -/
@@ -83,13 +87,16 @@ theorem symmetricAlgebraEquiv_symm_ι_pow (n : ℕ) (m : M) :
     Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
 
 /-- The rational algebra comparison commutes with maps of the generating module. -/
-theorem symmetricAlgebraEquiv_comp_map {N : Type*} [AddCommMonoid N] [Module R N]
-    (f : M →ₗ[R] N) :
-    symmetricAlgebraEquiv.toAlgHom.comp (map R f) =
+@[simp]
+theorem symmetricAlgebraEquiv_map {N : Type*} [AddCommMonoid N] [Module R N]
+    (f : M →ₗ[R] N) (x : DividedPowerAlgebra R M) :
+    symmetricAlgebraEquiv (map R f x) = SymmetricAlgebra.map R f (symmetricAlgebraEquiv x) := by
+  have h : symmetricAlgebraEquiv.toAlgHom.comp (map R f) =
       (SymmetricAlgebra.map R f).comp symmetricAlgebraEquiv.toAlgHom := by
-  apply algHom_ext
-  intro n m
-  simp
+    apply algHom_ext
+    intro n m
+    simp
+  exact AlgHom.congr_fun h x
 
 /-- The inverse comparison identifies the degree-one generators. -/
 @[simp]
@@ -109,12 +116,7 @@ theorem baseChangeEquiv_comp_tensorMap_symmetricAlgebraEquiv_symm
   apply Algebra.TensorProduct.ext_ring
   apply SymmetricAlgebra.algHom_ext
   refine LinearMap.ext fun m ↦ ?_
-  simp only [LinearMap.coe_comp, LinearMap.coe_ofClass, AlgHom.coe_comp,
-    AlgHom.coe_restrictScalars',
-    AlgEquiv.coe_toAlgHom, Function.comp_apply, Algebra.TensorProduct.includeRight_apply,
-    Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, symmetricAlgebraEquiv_symm_ι,
-    BialgEquiv.coe_toAlgEquiv, SymmetricAlgebra.scalarTensorBialgEquiv_tmul_ι]
-  exact baseChangeEquiv_one_tmul_dp R M S 1 m
+  simp
 
 open TauCeti.SymmetricAlgebra in
 /-- The rational algebra comparison carries each homogeneous divided-power submodule
@@ -153,12 +155,22 @@ noncomputable def symmetricPowerEquiv (n : ℕ) :
 /-- Embedding the degreewise comparison in the symmetric algebra recovers the algebra
 comparison on the same homogeneous element. -/
 @[simp]
-theorem toSymmetricAlgebra_symmetricPowerEquiv (n : ℕ)
+theorem symmetricPowerToSymmetricAlgebra_symmetricPowerEquiv (n : ℕ)
     (x : homogeneousSubmodule (R := R) (M := M) n) :
     SymmetricPower.toSymmetricAlgebra R M n (symmetricPowerEquiv n x) =
       symmetricAlgebraEquiv (x : DividedPowerAlgebra R M) := by
   rw [← SymmetricPower.coe_equivHomogeneous_apply, symmetricPowerEquiv]
   simp
+
+/-- The inverse degreewise comparison agrees with the inverse algebra comparison after
+embedding the symmetric power in the symmetric algebra. -/
+@[simp]
+theorem coe_symmetricPowerEquiv_symm_apply (n : ℕ) (y : Sym[R]^n M) :
+    ((symmetricPowerEquiv n).symm y : DividedPowerAlgebra R M) =
+      symmetricAlgebraEquiv.symm (SymmetricPower.toSymmetricAlgebra R M n y) := by
+  apply symmetricAlgebraEquiv.injective
+  rw [AlgEquiv.apply_symm_apply, ← symmetricPowerToSymmetricAlgebra_symmetricPowerEquiv,
+    LinearEquiv.apply_symm_apply]
 
 /-- The degreewise rational comparison commutes with maps of the generating module. -/
 theorem symmetricPowerEquiv_mapHomogeneousSubmodule {N : Type*} [AddCommMonoid N] [Module R N]
@@ -166,7 +178,7 @@ theorem symmetricPowerEquiv_mapHomogeneousSubmodule {N : Type*} [AddCommMonoid N
     symmetricPowerEquiv n (mapHomogeneousSubmodule f n x) =
       SymmetricPower.map f (symmetricPowerEquiv n x) := by
   apply SymmetricPower.toSymmetricAlgebra_injective n
-  simpa using AlgHom.congr_fun (symmetricAlgebraEquiv_comp_map f) (x : DividedPowerAlgebra R M)
+  simp
 
 /-- In the symmetric quotient, the class of a constant word is divided by the degree factorial
 when it comes from a divided-power generator. -/
@@ -175,6 +187,15 @@ theorem symmetricPowerEquiv_dp (n : ℕ) (m : M) :
     symmetricPowerEquiv n ⟨dp R n m, dp_mem_homogeneousSubmodule n m⟩ =
       Ring.inverse (n.factorial : R) • (⨂ₛ[R] _ : Fin n, m) := by
   apply SymmetricPower.toSymmetricAlgebra_injective n
+  simp
+
+/-- The inverse degreewise comparison sends a constant symmetric tensor to its divided
+power multiplied by the degree factorial. -/
+@[simp]
+theorem symmetricPowerEquiv_symm_tprod_const (n : ℕ) (m : M) :
+    (symmetricPowerEquiv n).symm (⨂ₛ[R] _ : Fin n, m) =
+      (n.factorial : R) • ⟨dp R n m, dp_mem_homogeneousSubmodule n m⟩ := by
+  apply Subtype.ext
   simp
 
 /-- Over a rational algebra, the degree-`n` part is spanned by the individual divided powers
@@ -194,7 +215,7 @@ theorem span_range_dp (n : ℕ) :
 
 /-- The Roby comparison is the rational symmetric-power comparison followed by full
 symmetrization, with each permutation counted once. -/
-theorem toTensorPower_comp_symmetricPowerEquiv (n : ℕ) :
+theorem symmetricPowerToTensorPower_comp_symmetricPowerEquiv (n : ℕ) :
     SymmetricPower.toTensorPower R (Fin n) M ∘ₗ (symmetricPowerEquiv n).toLinearMap =
       (toTensorPower (R := R) (M := M) n) := by
   let p := homogeneousSubmodule (R := R) (M := M) n
@@ -205,11 +226,10 @@ theorem toTensorPower_comp_symmetricPowerEquiv (n : ℕ) :
     exact span_range_dp n
   apply LinearMap.ext_on_range hspan
   intro m
-  have hn := IsUnit.natCast_factorial_of_algebra ℚ (A := R) n
   simp only [generator, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [symmetricPowerEquiv_dp, map_smul, SymmetricPower.toTensorPower_tprod, Finset.sum_const,
     Finset.card_univ, Fintype.card_perm, Fintype.card_fin, toTensorPower_dp]
-  rw [← Nat.cast_smul_eq_nsmul R, smul_smul, Ring.inverse_mul_cancel _ hn, one_smul]
+  exact inverse_factorial_smul_factorial_nsmul n _
 
 /-- The rational comparison in the symmetric quotient is the canonical quotient of the
 underlying Roby tensor divided by the degree factorial. -/
@@ -219,10 +239,10 @@ theorem symmetricPowerEquiv_eq_inverse_factorial_smul_mk (n : ℕ)
       Ring.inverse (n.factorial : R) •
         SymmetricPower.mk R (Fin n) M (symmetricTensorMap R M n x : ⨂[R]^n M) := by
   rw [coe_symmetricTensorMap_apply,
-    ← LinearMap.congr_fun (toTensorPower_comp_symmetricPowerEquiv n) x, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply, SymmetricPower.mk_comp_toTensorPower]
-  simp only [LinearMap.smul_apply, LinearMap.id_apply, Fintype.card_fin,
-    ← Nat.cast_smul_eq_nsmul R, smul_smul,
-    Ring.inverse_mul_cancel _ (IsUnit.natCast_factorial_of_algebra ℚ (A := R) n), one_smul]
+    ← LinearMap.congr_fun (symmetricPowerToTensorPower_comp_symmetricPowerEquiv n) x,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply,
+    SymmetricPower.mk_comp_toTensorPower]
+  rw [LinearMap.smul_apply, LinearMap.id_apply, Fintype.card_fin,
+    inverse_factorial_smul_factorial_nsmul]
 
 end DividedPowerAlgebra
