@@ -17,7 +17,8 @@ The middle term is obtained by pushing out the given presentation.
 
 A pair of maps on the endpoints of two short exact sequences extends to a map of
 sequences exactly when it respects their extension classes. In particular, equal
-extension classes give isomorphic sequences with the identity on both endpoints.
+extension classes give isomorphic sequences with the identity on both endpoints, and a short
+exact sequence has zero extension class exactly when its epimorphism has a section.
 
 This uses `TauCeti.homBoundary_surjective` to express a class as a boundary,
 and `ShortComplex.ShortExact.extClass_naturality` to identify the pushout class. In
@@ -114,5 +115,25 @@ theorem exists_iso_iff_extClass_comp_eq {T : ShortComplex C}
     have : IsIso φ.τ₂ := ShortComplex.isIso₂_of_shortExact_of_isIso₁₃ φ hS hT
     have : IsIso φ := ShortComplex.isIso_of_isIso φ
     exact ⟨asIso φ, h₁, h₃⟩
+
+/-- A short exact sequence has zero extension class if and only if its epimorphism has a section,
+that is, if and only if it splits. -/
+theorem extClass_eq_zero_iff_exists_section (hS : S.ShortExact) :
+    hS.extClass = 0 ↔ ∃ s : S.X₃ ⟶ S.X₂, s ≫ S.g = 𝟙 S.X₃ := by
+  constructor
+  · intro h
+    obtain ⟨x₂, hx₂⟩ := Ext.covariant_sequence_exact₃ S.X₃ hS (Ext.mk₀ (𝟙 S.X₃)) (zero_add 1)
+      (by rw [Ext.mk₀_id_comp, h])
+    obtain ⟨s, rfl⟩ := (Ext.mk₀_bijective S.X₃ S.X₂).2 x₂
+    rw [Ext.mk₀_comp_mk₀] at hx₂
+    exact ⟨s, (Ext.mk₀_bijective S.X₃ S.X₃).1 hx₂⟩
+  · rintro ⟨s, hs⟩
+    calc hS.extClass = (Ext.mk₀ (𝟙 S.X₃)).comp hS.extClass (zero_add 1) :=
+          (Ext.mk₀_id_comp hS.extClass).symm
+      _ = ((Ext.mk₀ s).comp (Ext.mk₀ S.g) (add_zero 0)).comp hS.extClass (zero_add 1) := by
+          rw [Ext.mk₀_comp_mk₀, hs]
+      _ = (Ext.mk₀ s).comp ((Ext.mk₀ S.g).comp hS.extClass (zero_add 1)) (zero_add 1) :=
+          Ext.comp_assoc_of_second_deg_zero _ _ _ (zero_add 1)
+      _ = 0 := by rw [hS.comp_extClass, Ext.comp_zero]
 
 end CategoryTheory.ShortComplex.ShortExact
