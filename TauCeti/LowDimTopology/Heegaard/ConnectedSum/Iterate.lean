@@ -45,14 +45,17 @@ single connected sum in `TauCeti.LowDimTopology.Heegaard.ConnectedSum.Flavor` to
   `(x, ε) ↦ gr(x) - ∑ᵢ ε i` (`TauCeti.HeegaardRegionSystem.iterateSumCircleTimesSphereGrading`)
   for the Maslov gradings `gr` of `Y`
   (`TauCeti.HeegaardRegionSystem.isMaslovGrading_iterateSumCircleTimesSphere_iff_exists`). So the
-  copy of `HF°(Y)` at `ε` is shifted down by the number of `i` with `ε i = 1`
+  chain splittings have degree zero when the copy of `CF°(Y)` at `ε` is shifted down by the
+  number of `i` with `ε i = 1`
   (`isHomogeneous_iterateSumCircleTimesSphereChainPiEquiv_minusGrading`,
   `isHomogeneous_iterateSumCircleTimesSphereChainPiEquiv_infinityGrading`,
   `TauCeti.HeegaardRegionSystem.isHomogeneous_iterateSumCircleTimesSpherePlusChainPiEquiv`). For
-  the genus-one diagram of `S³`, this gives `HF°(#ᵏ (S¹ × S²))` as `2 ^ k` copies of `HF°(S³)`,
-  the copy at `ε` lying `∑ᵢ ε i` degrees below the copy at `0`
+  the genus-one diagram of `S³` (`p = 1`), the Maslov gradings of the generators `(x, ε)` of
+  `#ᵏ (S¹ × S²)` place `(x, ε)` exactly `∑ᵢ ε i` degrees below `(x, 0)`
   (`TauCeti.HeegaardRegionSystem.isMaslovGrading_iterateSumCircleTimesSphere_lensSpace_iff`): the
-  relative degrees of the exterior algebra `Λ^* H¹(#ᵏ (S¹ × S²))` on `k` generators.
+  relative degrees of the exterior algebra `Λ^* H¹(#ᵏ (S¹ × S²))` on `k` generators. The
+  homology `HF°(#ᵏ (S¹ × S²))` is then given by the homology equivalences above at the diagram
+  `lensSpace 1 q r`.
 
 As in `TauCeti.LowDimTopology.Heegaard.MinusDifferential`, these are counts of domains rather than
 of holomorphic disks.
