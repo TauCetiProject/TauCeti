@@ -36,6 +36,8 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
   neighbours.
 * `SimpleGraph.card_filter_adj_add_card_filter_compl_adj`: the neighbours in `s` of a vertex
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
+* `SimpleGraph.IsRegularOfDegree.succ_le_card`: a `k`-regular graph with a vertex has at
+  least `k + 1` vertices.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
   `2 e = n d` edges, so for `d ≥ 2` it has at least as many edges as vertices
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
@@ -123,6 +125,12 @@ theorem card_filter_adj_add_card_filter_compl_adj {V : Type*} {G : SimpleGraph V
   congr 2
   refine filter_congr fun w hw ↦ ?_
   simp [compl_adj, show v ≠ w from fun hvw ↦ hv (hvw ▸ hw)]
+
+/-- A `k`-regular graph with a vertex has at least `k + 1` vertices. -/
+theorem IsRegularOfDegree.succ_le_card {V : Type*} {G : SimpleGraph V} [Fintype V]
+    [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (v : V) :
+    k + 1 ≤ Fintype.card V :=
+  h.degree_eq v ▸ G.degree_lt_card_verts v
 
 open Finset in
 /-- **The handshake lemma for a regular graph**: a `d`-regular graph on `n` vertices has `e` edges

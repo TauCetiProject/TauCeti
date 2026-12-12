@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Complement
 
 /-!
@@ -57,7 +58,7 @@ theorem IsRegularOfDegree.adjEigenvalues_compl {k : ℕ} (hG : G.IsRegularOfDegr
     {p q : Fin (Fintype.card V)} (h : (p : ℕ) + q = Fintype.card V) :
     Gᶜ.adjEigenvalues p = -1 - G.adjEigenvalues q := by
   obtain ⟨v⟩ := Fintype.card_pos_iff.1 (p.pos)
-  have hk : k + 1 ≤ Fintype.card V := hG.degree_eq v ▸ G.degree_lt_card_verts v
+  have hk := hG.succ_le_card v
   have hij : (p.rev : ℕ) + q.rev + 2 = Fintype.card V := by simp only [Fin.val_rev]; omega
   have hc := (hG.compl.lapEigenvalues_eq _ p.rev).1
   rw [Fin.rev_rev, G.lapEigenvalues_compl hij, (hG.lapEigenvalues_eq _ q.rev).1, Fin.rev_rev,
@@ -76,7 +77,7 @@ theorem IsRegularOfDegree.adjSpectrum_compl [Nonempty V] {k : ℕ} (hG : G.IsReg
       H.adjSpectrum = H.adjEigenvalues z ::ₘ (univ.erase z).val.map H.adjEigenvalues := by
     rw [adjSpectrum_def, ← Multiset.map_cons, Finset.erase_val, Multiset.cons_erase (mem_univ z)]
   obtain ⟨v⟩ := ‹Nonempty V›
-  have hk : k + 1 ≤ Fintype.card V := hG.degree_eq v ▸ G.degree_lt_card_verts v
+  have hk := hG.succ_le_card v
   have hz : Gᶜ.adjEigenvalues z = Fintype.card V - k - 1 := by
     rw [← largestEigenvalue_def, hG.compl.largestEigenvalue_eq, Nat.cast_sub (by omega),
       Nat.cast_sub (by omega)]
@@ -86,8 +87,7 @@ theorem IsRegularOfDegree.adjSpectrum_compl [Nonempty V] {k : ℕ} (hG : G.IsReg
     Multiset.erase_cons_head, Multiset.map_map]
   congr 1
   have hmem (p : Fin (Fintype.card V)) : p ∈ (univ.erase z).val ↔ (p : ℕ) ≠ 0 := by
-    simp only [Finset.mem_val, Finset.mem_erase, mem_univ, and_true, ne_eq, Fin.ext_iff]
-    rfl
+    simp only [Finset.mem_val, Finset.mem_erase, mem_univ, and_true, ne_eq, Fin.ext_iff, z]
   -- the remaining indices `p ≠ 0` of `Gᶜ` and `n - p ≠ 0` of `G` are paired by
   -- `IsRegularOfDegree.adjEigenvalues_compl`
   refine Multiset.map_eq_map_of_bij_of_nodup _ _ (univ.erase z).nodup (univ.erase z).nodup
