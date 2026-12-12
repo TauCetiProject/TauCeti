@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Preorder.Chain
+public import Mathlib.Order.Directed
 public import Mathlib.RingTheory.Ideal.Prime
 
 import Mathlib.LinearAlgebra.Span.Defs
@@ -13,11 +13,12 @@ import Mathlib.LinearAlgebra.Span.Defs
 /-!
 # Chains of prime ideals
 
-The union of a nonempty chain of prime ideals is a prime ideal
-(`Ideal.isPrime_sSup_of_isChain`). This complements Mathlib's `Ideal.sInf_isPrime_of_isChain`,
-for the intersection of such a chain. Together they show that every chain of primes has a least
-upper bound and a greatest lower bound among the primes, which makes the prime spectrum of a ring
-whose primes are totally ordered, such as a valuation domain, a complete linear order.
+The union of a nonempty directed family of prime ideals, in particular of a nonempty chain, is a
+prime ideal (`Ideal.isPrime_sSup_of_directedOn`). This complements Mathlib's
+`Ideal.sInf_isPrime_of_isChain`, for the intersection of a nonempty chain. Together they show that
+every nonempty chain of primes has a least upper bound and a greatest lower bound among the
+primes, which makes the prime spectrum of a ring whose primes are totally ordered, such as a
+valuation domain, a complete linear order.
 -/
 
 public section
@@ -26,12 +27,11 @@ namespace Ideal
 
 variable {α : Type*} [Semiring α]
 
-/-- The supremum of a nonempty chain of prime ideals is prime: it is their union, so a product
-lying in it lies in one of the primes of the chain. -/
-theorem isPrime_sSup_of_isChain {s : Set (Ideal α)} (hs : s.Nonempty) (hs' : IsChain (· ≤ ·) s)
-    (H : ∀ p ∈ s, p.IsPrime) : (sSup s).IsPrime := by
+/-- The supremum of a nonempty directed set of prime ideals is prime; it is their union. -/
+theorem isPrime_sSup_of_directedOn {s : Set (Ideal α)} (hs : s.Nonempty)
+    (hs' : DirectedOn (· ≤ ·) s) (H : ∀ p ∈ s, p.IsPrime) : (sSup s).IsPrime := by
   have hmem {x : α} : x ∈ sSup s ↔ ∃ p ∈ s, x ∈ p :=
-    Submodule.mem_sSup_of_directed hs hs'.directedOn
+    Submodule.mem_sSup_of_directed hs hs'
   refine ⟨fun h ↦ ?_, fun {x y} hxy ↦ ?_⟩
   · obtain ⟨p, hp, h1⟩ := hmem.1 (h ▸ Submodule.mem_top (x := (1 : α)))
     exact (H p hp).ne_top ((eq_top_iff_one p).2 h1)

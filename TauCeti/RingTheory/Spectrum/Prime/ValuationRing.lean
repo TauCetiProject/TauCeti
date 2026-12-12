@@ -76,17 +76,13 @@ noncomputable instance instLinearOrder : LinearOrder (PrimeSpectrum V) where
 
 /-- The larger of two primes of a valuation ring is their sum. -/
 @[simp]
-theorem asIdeal_sup (p q : PrimeSpectrum V) : (p ⊔ q).asIdeal = p.asIdeal ⊔ q.asIdeal := by
-  rcases le_total p q with h | h
-  · rw [sup_of_le_right h, sup_of_le_right ((asIdeal_le_asIdeal _ _).2 h)]
-  · rw [sup_of_le_left h, sup_of_le_left ((asIdeal_le_asIdeal _ _).2 h)]
+theorem asIdeal_sup (p q : PrimeSpectrum V) : (p ⊔ q).asIdeal = p.asIdeal ⊔ q.asIdeal :=
+  Monotone.map_sup (fun _ _ h ↦ (asIdeal_le_asIdeal _ _).2 h) p q
 
 /-- The smaller of two primes of a valuation ring is their intersection. -/
 @[simp]
-theorem asIdeal_inf (p q : PrimeSpectrum V) : (p ⊓ q).asIdeal = p.asIdeal ⊓ q.asIdeal := by
-  rcases le_total p q with h | h
-  · rw [inf_of_le_left h, inf_of_le_left ((asIdeal_le_asIdeal _ _).2 h)]
-  · rw [inf_of_le_right h, inf_of_le_right ((asIdeal_le_asIdeal _ _).2 h)]
+theorem asIdeal_inf (p q : PrimeSpectrum V) : (p ⊓ q).asIdeal = p.asIdeal ⊓ q.asIdeal :=
+  Monotone.map_inf (fun _ _ h ↦ (asIdeal_le_asIdeal _ _).2 h) p q
 
 end PreValuationRing
 
@@ -105,8 +101,8 @@ noncomputable instance instCompleteLinearOrder : CompleteLinearOrder (PrimeSpect
   sSup s := ⟨sSup (asIdeal '' s), by
     rcases s.eq_empty_or_nonempty with rfl | hs
     · simpa using Ideal.isPrime_bot
-    · exact Ideal.isPrime_sSup_of_isChain (hs.image _) (isChain_of_trichotomous _)
-        fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.isPrime⟩
+    · exact Ideal.isPrime_sSup_of_directedOn (hs.image _)
+        (isChain_of_trichotomous _).directedOn fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.isPrime⟩
   sInf s := ⟨sInf (insert (IsLocalRing.maximalIdeal V) (asIdeal '' s)),
     Ideal.sInf_isPrime_of_isChain (Set.insert_nonempty _ _) (isChain_of_trichotomous _) <| by
       rintro _ (rfl | ⟨q, _, rfl⟩)
@@ -129,24 +125,23 @@ theorem asIdeal_sSup (s : Set (PrimeSpectrum V)) : (sSup s).asIdeal = sSup (asId
 infimum of the empty set is the maximal ideal instead. -/
 theorem asIdeal_sInf {s : Set (PrimeSpectrum V)} (hs : s.Nonempty) :
     (sInf s).asIdeal = sInf (asIdeal '' s) := by
-  let P : PrimeSpectrum V := ⟨sInf (asIdeal '' s), Ideal.sInf_isPrime_of_isChain (hs.image _)
-    (isChain_of_trichotomous _) fun _ ⟨q, _, hq⟩ ↦ hq ▸ q.isPrime⟩
-  have hP : IsGLB s P :=
-    ⟨fun p hp ↦ (asIdeal_le_asIdeal _ _).1 (sInf_le (Set.mem_image_of_mem asIdeal hp)),
-      fun q hq ↦ (asIdeal_le_asIdeal _ _).1 (le_sInf (Set.forall_mem_image.2 hq))⟩
-  rw [(isGLB_sInf s).unique hP]
+  obtain ⟨p, hp⟩ := hs
+  refine (sInf_insert (s := asIdeal '' s)).trans (inf_eq_right.2 ?_)
+  exact (sInf_le (Set.mem_image_of_mem asIdeal hp)).trans
+    (IsLocalRing.le_maximalIdeal p.isPrime.ne_top)
 
 /-- The supremum of a family of primes of a valuation domain, as an ideal. -/
 @[simp]
 theorem asIdeal_iSup {ι : Sort*} (f : ι → PrimeSpectrum V) :
     (⨆ i, f i).asIdeal = ⨆ i, (f i).asIdeal := by
-  rw [iSup, asIdeal_sSup, ← Set.range_comp, sSup_range, Function.comp_def]
+  rw [← sSup_range, asIdeal_sSup, ← Set.range_comp, sSup_range, Function.comp_def]
 
 /-- The infimum of a nonempty family of primes of a valuation domain, as an ideal. -/
 @[simp]
 theorem asIdeal_iInf {ι : Sort*} [Nonempty ι] (f : ι → PrimeSpectrum V) :
     (⨅ i, f i).asIdeal = ⨅ i, (f i).asIdeal := by
-  rw [iInf, asIdeal_sInf (Set.range_nonempty f), ← Set.range_comp, sInf_range, Function.comp_def]
+  rw [← sInf_range, asIdeal_sInf (Set.range_nonempty f), ← Set.range_comp, sInf_range,
+    Function.comp_def]
 
 end ValuationRing
 
