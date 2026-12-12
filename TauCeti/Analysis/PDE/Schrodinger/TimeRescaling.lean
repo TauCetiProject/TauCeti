@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Schrodinger.MixedNorm
+import TauCeti.Analysis.PDE.Schrodinger.Gaussian
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 
 /-!
@@ -27,7 +28,17 @@ along this time rescaling.
   (`TauCeti.eLpNorm_phasePropagator_smul_laplacianSymbol_le`). For Tao's `c = 1/2` the constant is
   `(2π|t|)^{-n/2}` (`TauCeti.eLpNorm_phasePropagator_half_laplacianSymbol_le`), and `exp(itΔ/2)` is
   convolution with Tao's kernel `(2πit)^{-n/2} exp(i‖x‖²/(2t))`
-  (`TauCeti.phasePropagator_half_laplacianSymbol_ae_eq_integral`).
+  (`TauCeti.phasePropagator_half_laplacianSymbol_ae_eq_integral`). At each time the constant
+  `(4π|ct|)^{-n/2}` cannot be lowered
+  (`TauCeti.ofReal_four_mul_pi_mul_abs_rpow_le_of_eLpNorm_phasePropagator_smul_laplacianSymbol_le`).
+* **The normalization without `4π²`.** The phase `(4π²)⁻¹ Δ` has the symbol `exp(-it‖ξ‖²)`
+  (`TauCeti.phaseSymbol_inv_four_mul_pi_sq_smul_laplacianSymbol`), which is what the Schrödinger
+  symbol becomes if the factor `4π²` of Mathlib's normalization of the Fourier transform is
+  dropped. Its kernel is `(it/π)^{-n/2} exp(iπ²‖x‖²/t)`, not `(4πit)^{-n/2} exp(i‖x‖²/(4t))`
+  (`TauCeti.phasePropagator_inv_four_mul_pi_sq_smul_laplacianSymbol_ae_eq_integral`), and its
+  dispersive constant is `(π/|t|)^{n/2}`: in positive dimension the estimate with the constant
+  `(4π|t|)^{-n/2}` of `S(t)` fails
+  (`TauCeti.not_forall_eLpNorm_phasePropagator_inv_four_mul_pi_sq_smul_laplacianSymbol_le`).
 * **The homogeneous Strichartz estimate.** The mixed norms of `exp(itcΔ) f` are those of
   `S(t) f` divided by `|c|^{1/q}` (`TauCeti.eLpNorm_eLpNorm_phasePropagator_smul`), so for every
   admissible pair `(q, r)` there is `C` with `‖exp(itcΔ) f‖_{L^q_t L^r_x} ≤ C ‖f‖₂`
@@ -111,6 +122,91 @@ theorem eLpNorm_phasePropagator_half_laplacianSymbol_le {t : ℝ} (ht : t ≠ 0)
   simpa only [h] using
     eLpNorm_phasePropagator_smul_laplacianSymbol_le (mul_ne_zero (by norm_num : (2⁻¹ : ℝ) ≠ 0) ht)
       f hf
+
+/-- **The dispersive constant of `exp(itcΔ)` is sharp at every time.** If
+`‖exp(itcΔ) f‖_∞ ≤ B ‖f‖₁` for every integrable `f ∈ L²`, then `B ≥ (4π|ct|)^{-n/2}`, the
+constant of `TauCeti.eLpNorm_phasePropagator_smul_laplacianSymbol_le` for `ct ≠ 0`. -/
+theorem ofReal_four_mul_pi_mul_abs_rpow_le_of_eLpNorm_phasePropagator_smul_laplacianSymbol_le
+    {c t : ℝ} {B : ℝ≥0∞}
+    (h : ∀ f : Lp ℂ 2 (volume : Measure E), Integrable f volume →
+      eLpNorm (phasePropagator ℂ (c • laplacianSymbol) t f) ∞ volume ≤ B * eLpNorm f 1 volume) :
+    ENNReal.ofReal ((4 * π * |c * t|) ^ (-(Module.finrank ℝ E : ℝ) / 2)) ≤ B := by
+  simp only [phasePropagator_smul] at h
+  exact ofReal_four_mul_pi_mul_abs_rpow_le_of_eLpNorm_schrodingerPropagator_le h
+
+/-! ### The normalization without `4π²` -/
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The phase `(4π²)⁻¹ Δ` has the symbol `exp(-it‖ξ‖²)`: it is the Schrödinger group written
+without the factor `4π²` that Mathlib's normalization of the Fourier transform puts into the
+symbol of the Laplacian. -/
+theorem phaseSymbol_inv_four_mul_pi_sq_smul_laplacianSymbol (t : ℝ) (ξ : E) :
+    phaseSymbol ((4 * π ^ 2)⁻¹ • laplacianSymbol) t ξ = cexp (((-(t * ‖ξ‖ ^ 2) : ℝ) : ℂ) * I) := by
+  rw [phaseSymbol_apply, ContinuousMap.smul_apply, laplacianSymbol_apply, smul_eq_mul]
+  congr 3
+  field_simp
+
+/-- **The kernel of `exp(-it‖ξ‖²)`.** For `t ≠ 0` and integrable `f ∈ L²`, the Fourier multiplier
+with symbol `exp(-it‖ξ‖²)` (`TauCeti.phaseSymbol_inv_four_mul_pi_sq_smul_laplacianSymbol`) is
+convolution with `(it/π)^{-n/2} exp(iπ²‖x‖²/t)`:
+
+`exp(it(4π²)⁻¹Δ) f (x) = ∫ (it/π)^{-n/2} exp(iπ²‖x - y‖²/t) f(y) dy`
+
+for almost every `x`. This is `S(t/(4π²))`, convolution with
+`TauCeti.schrodingerKernel (t/(4π²))`, of modulus `(π/|t|)^{n/2}` rather than the modulus
+`(4π|t|)^{-n/2}` of the kernel of `S(t)`. -/
+theorem phasePropagator_inv_four_mul_pi_sq_smul_laplacianSymbol_ae_eq_integral {t : ℝ}
+    (ht : t ≠ 0) (f : Lp F 2 (volume : Measure E)) (hf : Integrable f) :
+    phasePropagator F ((4 * π ^ 2)⁻¹ • laplacianSymbol) t f =ᵐ[volume] fun x ↦
+      ∫ y, (((t / π * I) ^ ((Module.finrank ℝ E : ℂ) / 2))⁻¹ *
+        cexp (((π ^ 2 * ‖x - y‖ ^ 2 / t : ℝ) : ℂ) * I)) • f y := by
+  rw [phasePropagator_smul]
+  have h₁ : 4 * (π : ℂ) * ((4 * (π : ℂ) ^ 2)⁻¹ * t) * I = t / π * I := by
+    field_simp
+  have h₂ (y : ℝ) : y / (4 * ((4 * π ^ 2)⁻¹ * t)) = π ^ 2 * y / t := by
+    field_simp
+  have hct : (4 * π ^ 2)⁻¹ * t ≠ 0 := mul_ne_zero (inv_ne_zero (by positivity)) ht
+  filter_upwards [schrodingerPropagator_ae_eq_integral hct f hf] with x hx
+  rw [hx]
+  simp only [schrodingerKernel_apply, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_pow,
+    Complex.ofReal_ofNat, h₁, h₂]
+
+/-- **The normalization without `4π²` fails the dispersive constant `(4π|t|)^{-n/2}`.** In
+positive dimension, the Fourier multiplier with symbol `exp(-it‖ξ‖²)` does not satisfy
+`‖exp(it(4π²)⁻¹Δ) f‖_∞ ≤ (4π|t|)^{-n/2} ‖f‖₁` for every integrable `f ∈ L²`. For `t ≠ 0` its
+sharp constant is `(π/|t|)^{n/2}`
+(`TauCeti.eLpNorm_phasePropagator_smul_laplacianSymbol_le` and
+`TauCeti.ofReal_four_mul_pi_mul_abs_rpow_le_of_eLpNorm_phasePropagator_smul_laplacianSymbol_le`),
+which exceeds `(4π|t|)^{-n/2}` because `4π² > 1`. At `t = 0` the propagator is the identity and
+the constant `0 ^ (-n/2) = 0` fails too. -/
+theorem not_forall_eLpNorm_phasePropagator_inv_four_mul_pi_sq_smul_laplacianSymbol_le
+    [Nontrivial E] (t : ℝ) :
+    ¬ ∀ f : Lp ℂ 2 (volume : Measure E), Integrable f volume →
+      eLpNorm (phasePropagator ℂ ((4 * π ^ 2)⁻¹ • laplacianSymbol) t f) ∞ volume ≤
+        ENNReal.ofReal ((4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2)) *
+          eLpNorm f 1 volume := by
+  intro h
+  have hn : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- At `t = 0` the bound reads `‖g‖_∞ ≤ 0` for the Gaussian `g(x) = exp(-‖x‖²)`.
+    set g : SchwartzMap E ℂ := SchwartzMap.gaussian (b := 1) (by simp)
+    have hg : Integrable (g.toLp 2 (μ := volume)) volume :=
+      (g.integrable (μ := volume)).congr (g.coeFn_toLp 2 volume).symm
+    have h0 := h _ hg
+    rw [phasePropagator_zero, ContinuousLinearMap.id_apply, abs_zero, mul_zero,
+      Real.zero_rpow (by linarith), ENNReal.ofReal_zero, zero_mul, nonpos_iff_eq_zero,
+      eLpNorm_congr_ae (g.coeFn_toLp 2 volume), SchwartzMap.eLpNorm_gaussian_top] at h0
+    exact one_ne_zero h0
+  have hle :=
+    ofReal_four_mul_pi_mul_abs_rpow_le_of_eLpNorm_phasePropagator_smul_laplacianSymbol_le h
+  rw [ENNReal.ofReal_le_ofReal_iff (by positivity)] at hle
+  refine hle.not_gt (Real.rpow_lt_rpow_of_neg (by positivity) ?_ ?_)
+  · -- `4π |t / (4π²)| = |t| / π < 4π |t|`, since `1 < 4π²`.
+    have hπ : 1 < 4 * π ^ 2 := by nlinarith [Real.two_le_pi]
+    rw [abs_mul, abs_inv, abs_of_pos (by positivity : (0 : ℝ) < 4 * π ^ 2)]
+    calc 4 * π * ((4 * π ^ 2)⁻¹ * |t|) = 4 * π * |t| / (4 * π ^ 2) := by ring
+      _ < 4 * π * |t| := div_lt_self (by positivity) hπ
+  · linarith
 
 /-! ### Strichartz estimates -/
 
