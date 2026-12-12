@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.Algebra.MonoidAlgebra.LeftCoset
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
@@ -29,10 +30,12 @@ at chosen representatives (`Representation.heckeOperator`). On `W^K`, for `f` ri
 and supported on finitely many cosets, it does not depend on the representatives
 (`Representation.heckeOperator_apply_eq_sum`). On `W^K`, an element `a` of the group algebra acts
 as the Hecke operator of its coset function `g ↦ ∑_{b ∈ g K} a(b)`
-(`Representation.asAlgebraHom_apply_eq_heckeOperator`). Reindexing along a coset equivalence and an
-endomorphism matching scalar values and action on representatives transfers the operator
-unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), in particular the operator
-of a left translate of `f` is the translate of the operator
+(`Representation.asAlgebraHom_apply_eq_heckeOperator`); in particular the elements of the left
+ideal `𝔍_K` of coset function `0` act by `0`
+(`Representation.asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer`). Reindexing along a coset
+equivalence and an endomorphism matching scalar values and action on representatives transfers the
+operator unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), in particular the
+operator of a left translate of `f` is the translate of the operator
 (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
 convolution of the functions (`Representation.heckeOperator_heckeOperator`), Hecke operators pulled
 back along homomorphisms with commuting images on supports commute
@@ -224,6 +227,15 @@ theorem asAlgebraHom_apply_eq_heckeOperator (a : MonoidAlgebra A G)
     _ = ρ.heckeOperator K f v := by
       rw [heckeOperator_eq_sum h_fin]
       simp
+
+/-- **Elements of `𝔍_K` act by `0` on `W^K`.** If the coset function of `a ∈ A[G]` on `G ⧸ K`
+vanishes, then `ρ(a) v = 0` for every `K`-fixed vector `v`; so two elements of the group algebra
+with the same coset function act in the same way on `W^K`. -/
+theorem asAlgebraHom_apply_eq_zero_of_mem_cosetFunctionKer {a : MonoidAlgebra A G}
+    (ha : a ∈ K.cosetFunctionKer A) (v : weightSpace (ρ.comp K.subtype) 1) :
+    ρ.asAlgebraHom a v = 0 := by
+  rw [asAlgebraHom_apply_eq_heckeOperator ρ K a v, Subgroup.mem_cosetFunctionKer.mp ha]
+  simp [heckeOperator_def]
 
 /-- **Composition of Hecke operators.** For right `K`-invariant `f` and `f'` supported on finitely
 many cosets and a `K`-invariant `v`, `ρ(f') (ρ(f) v) = ρ(f' * f) v`, where
