@@ -5,12 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.StableLattice
-public import TauCeti.RepresentationTheory.Subrepresentation
-
-import Mathlib.RingTheory.Flat.Equalizer
+public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Basic
 
 /-!
 # Brauer's decomposition homomorphism
