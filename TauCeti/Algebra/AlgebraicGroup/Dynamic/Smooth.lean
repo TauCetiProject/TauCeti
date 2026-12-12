@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Coordinate
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -38,6 +39,9 @@ of `F(x)`. That coefficient vanishes for `n < 0`.
   `BialgHom.smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal`: the dynamic parabolic,
   unipotent and Levi subgroups of a smooth affine group of finite type over a Noetherian ring
   are smooth.
+* `BialgHom.smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal`: the dynamic
+  unipotent subgroup of a smooth affine group of finite type over a field is smooth, with
+  unipotent geometric points.
 
 ## References
 
@@ -235,5 +239,18 @@ theorem smoothCommHopfAlgProperty_quotient_leviDefiningHopfIdeal
   exact ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
 
 end FiniteType
+
+/-- **The dynamic unipotent subgroup of a smooth affine group of finite type over a field is
+smooth, with unipotent geometric points.** -/
+theorem smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal
+    {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k) :
+    smoothUnipotentCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient H l.unipotentDefiningHopfIdeal) := by
+  rw [smoothUnipotentCommHopfAlgProperty_iff]
+  refine ⟨?_, fun g ↦ isUnipotentPoint_quotient_of_le_unipotent _ _ l (AlgebraicClosure k) ?_ g⟩
+  · exact (smoothCommHopfAlgProperty_iff _).mp
+      (smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
+  · rw [quotientPointsSubgroup_unipotentDefiningHopfIdeal]
 
 end BialgHom
