@@ -380,9 +380,9 @@ theorem polynomialFiltration_succ (n d : ℕ) :
               _ = U ^ (m + 1) * V := by rw [← mul_assoc, ← pow_succ]
   refine (polynomialFiltration_eq_pow _ _).trans ?_
   rw [span_degreeLEUnits_succ, polynomialFiltration_eq_pow, hgen]
-  refine le_antisymm (key n) (sup_le (pow_le_pow_left' le_sup_left _) ?_)
+  refine le_antisymm (key n) (sup_le (pow_le_pow_left le_sup_left _) ?_)
   rw [pow_succ]
-  exact mul_le_mul' (pow_le_pow_left' le_sup_left _) le_sup_right
+  exact mul_le_mul' (pow_le_pow_left le_sup_left _) le_sup_right
 
 end MilnorK
 
