@@ -247,8 +247,8 @@ theorem exists_algebraMap_eq_trace_asAlgebraHom_and_sub_mem
   | single k a =>
     obtain ⟨t, ht, htI⟩ := h.exists_algebraMap_eq_trace_and_sub_mem (f k)
     refine ⟨algebraMap A R a * t, ?_, ?_⟩
-    · rw [MonoidAlgebra.mapRingHom_single, asAlgebraHom_single, map_smul, smul_eq_mul, map_mul,
-        ht, MonoidHom.comp_apply, RingHom.comp_apply]
+    · simp [MonoidAlgebra.mapRingHom_single, asAlgebraHom_single, ht,
+        Algebra.smul_def (A := S)]
     · convert I.mul_mem_left (algebraMap A R a) htI using 1
       simp only [MonoidAlgebra.lift_single, asAlgebraHom_single, MonoidHom.comp_apply,
         Units.coeHom_apply, map_smul, smul_eq_mul, map_add, map_mul]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.SkinnerUrbanDatum.Basic
+import TauCeti.Algebra.Polynomial.Degree.Map
 import TauCeti.LinearAlgebra.Charpoly.Trace
 
 /-!
@@ -153,26 +154,6 @@ private theorem monic_charpoly_mul_X_sub_C {W : Type*} [AddCommGroup W] [Module 
     (f.charpoly * (X - C a)).Monic :=
   (LinearMap.charpoly_monic f).mul (monic_X_sub_C a)
 
-/-- Monic polynomials over `R` and over `A` that agree modulo the proper ideal `I` have the same
-degree. -/
-private theorem natDegree_eq_of_map_eq (hI : I ≠ ⊤) {P : R[X]} {Q : A[X]} (hP : P.Monic)
-    (hQ : Q.Monic) (h : P.map (Ideal.Quotient.mk I) = Q.map (algebraMap A (R ⧸ I))) :
-    P.natDegree = Q.natDegree := by
-  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.2 hI
-  rw [← hP.natDegree_map (Ideal.Quotient.mk I), h, hQ.natDegree_map]
-
-/-- Monic polynomials over `R` and over `A` that agree modulo `I` have next-to-leading coefficients
-congruent modulo `I`. -/
-private theorem nextCoeff_sub_mem_of_map_eq {P : R[X]} {Q : A[X]} (hP : P.Monic) (hQ : Q.Monic)
-    (h : P.map (Ideal.Quotient.mk I) = Q.map (algebraMap A (R ⧸ I))) :
-    P.nextCoeff - algebraMap A R Q.nextCoeff ∈ I := by
-  rcases eq_or_ne I ⊤ with rfl | hI
-  · exact Submodule.mem_top
-  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.2 hI
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, Ideal.Quotient.mk_algebraMap,
-    ← nextCoeff_map_eq_of_isUnit_leadingCoeff _ (hP.leadingCoeff ▸ isUnit_one), h,
-    nextCoeff_map_eq_of_isUnit_leadingCoeff _ (hQ.leadingCoeff ▸ isUnit_one)]
-
 /-- **The rank of `M⁺` is one more than that of `V⁺`.** The monic polynomials `Ch(M⁺, x)` and
 `Ch(V⁺, x) · (X - χ(x))` are congruent modulo the proper ideal `I`, so they have the same degree. -/
 theorem finrank_eq_add_one (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
@@ -183,7 +164,7 @@ theorem finrank_eq_add_one (hl : IsSkinnerUrbanLocalDatum χ I Vp Mp)
   have : Nontrivial R := (Ideal.Quotient.mk I).domain_nontrivial
   have : Nontrivial S := hRS.nontrivial
   obtain ⟨P, hP, hPS, hPI⟩ := hl.exists_monic_map_eq_charpoly hRS 0
-  have hdeg := natDegree_eq_of_map_eq hI hP (monic_charpoly_mul_X_sub_C _ _) hPI
+  have hdeg := hP.natDegree_eq_of_map_eq (monic_charpoly_mul_X_sub_C _ _) hPI
   have hPdeg := congrArg natDegree hPS
   simp only [natDegree_map_eq_of_injective hRS, LinearMap.charpoly_natDegree] at hPdeg
   simpa only [hPdeg, (LinearMap.charpoly_monic _).natDegree_mul (monic_X_sub_C _),
@@ -200,7 +181,8 @@ theorem exists_algebraMap_eq_trace_and_sub_mem (hl : IsSkinnerUrbanLocalDatum χ
   obtain ⟨P, hP, hPS, hPI⟩ := hl.exists_monic_map_eq_charpoly hRS x
   refine ⟨-P.nextCoeff, ?_, ?_⟩
   · rw [LinearMap.trace_eq_neg_charpoly_nextCoeff, ← hPS, nextCoeff_map hRS, map_neg]
-  convert I.neg_mem (nextCoeff_sub_mem_of_map_eq hP (monic_charpoly_mul_X_sub_C _ _) hPI) using 1
+  convert I.neg_mem (Ideal.Quotient.eq.1 <| (hP.map_nextCoeff_eq_of_map_eq
+    (monic_charpoly_mul_X_sub_C _ _) hPI).trans (Ideal.Quotient.mk_algebraMap _ _ _).symm) using 1
   simp only [LinearMap.trace_eq_neg_charpoly_nextCoeff,
     (LinearMap.charpoly_monic _).nextCoeff_mul (monic_X_sub_C _), nextCoeff_X_sub_C, map_add,
     map_neg]
