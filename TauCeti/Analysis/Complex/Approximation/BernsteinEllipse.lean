@@ -19,10 +19,10 @@ import TauCeti.Algebra.Order.Field.Basic
 We define `bernsteinEllipse` by the sum of distances to its foci. Its openness, nesting,
 real interval inclusion and Joukowski membership are given by `isOpen_bernsteinEllipse`,
 `bernsteinEllipse_mono`, `ofReal_mem_bernsteinEllipse_of_mem_Icc` and
-`joukowski_mem_bernsteinEllipse_iff`; by `joukowski_mem_bernsteinEllipse_iff_of_ne_zero`, the
-nonzero points with Joukowski image in the ellipse form the annulus `ρ⁻¹ < ‖w‖ < ρ`. The
-parameter can be inverted by `bernsteinEllipse_inv`, and the nesting and Joukowski criteria use
-`strictMonoOn_add_inv` for the focal-distance threshold. For `1 ≤ ρ`,
+`joukowski_mem_bernsteinEllipse_iff`; by `joukowski_mem_bernsteinEllipse_iff_of_ne_zero`, for
+`1 ≤ ρ` the nonzero points with Joukowski image in the ellipse form the annulus
+`ρ⁻¹ < ‖w‖ < ρ`. The parameter can be inverted by `bernsteinEllipse_inv`, and the nesting and
+Joukowski criteria use `strictMonoOn_add_inv` for the focal-distance threshold. For `1 ≤ ρ`,
 `ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
 membership criteria for real points `α` with `1 ≤ α` and imaginary points `β * Complex.I` with
 `0 ≤ β`, respectively. Analyticity on Bernstein ellipses controls the decay of Chebyshev
