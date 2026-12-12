@@ -27,7 +27,7 @@ variable {V A : Type*} [Fintype V] [LinearOrder V] [Fintype A] [DecidableEq A]
 theorem defect_ofLt_complete_movedNorm (f : V → V → Perm A) :
     (ofLt (complete V) f).defect (movedNorm A) =
       (↑(∑ p ∈ univ.filter (fun p : V × V × V => p.1 < p.2.1 ∧ p.2.1 < p.2.2),
-        (f p.1 p.2.1 * f p.2.1 p.2.2 * (f p.1 p.2.2)⁻¹).support.card) : ℝ) := by
+        (f p.1 p.2.1 * f p.2.1 p.2.2 * (f p.1 p.2.2)⁻¹).supportFinset.card) : ℝ) := by
   rw [defect_ofLt_complete]
   simp only [movedNorm_apply, Nat.cast_sum]
 
@@ -35,7 +35,7 @@ theorem defect_ofLt_complete_movedNorm (f : V → V → Perm A) :
 theorem cost_ofLt_complete_movedNorm (f : V → V → Perm A) (β : V → Perm A) :
     (ofLt (complete V) f).cost (movedNorm A) β =
       (↑(∑ p ∈ univ.filter (fun p : V × V => p.1 < p.2),
-        ((β p.1)⁻¹ * f p.1 p.2 * β p.2).support.card) : ℝ) := by
+        ((β p.1)⁻¹ * f p.1 p.2 * β p.2).supportFinset.card) : ℝ) := by
   rw [cost_ofLt_complete]
   simp only [movedNorm_apply, Nat.cast_sum]
 

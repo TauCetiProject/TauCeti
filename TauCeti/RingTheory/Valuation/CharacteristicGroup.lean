@@ -117,7 +117,7 @@ theorem exists_pow_lt_of_forall_cofinalValue {v : Valuation A Γ₀} (S : Finset
     exact not_lt.mp fun h ↦ absurd hn (not_lt.mpr (one_le_pow₀ h.le))
   choose! f hf using fun a (ha : a ∈ S) ↦ hcof a ha γ hγ
   exact ⟨S.sup f, fun a ha ↦
-    (pow_le_pow_right_of_le_one' (hle a ha) (Finset.le_sup ha)).trans_lt (hf a ha)⟩
+    (pow_le_pow_right_of_le_one (hle a ha) (Finset.le_sup ha)).trans_lt (hf a ha)⟩
 
 /-- Cofinality transports along an equivalence of valuations, through the ordered
 isomorphism of their value groups. -/
@@ -368,7 +368,7 @@ theorem hasFullCharacteristicGroup_iff_characteristicSubgroup_eq_top {v : Valuat
     have h1g : (1 : v.valueGroup) ≤ valueGroup.mk (v : A →*₀ Γ₀) 1 a (by simp) h0 := by
       rcases le_total 1 (valueGroup.mk (v : A →*₀ Γ₀) 1 a (by simp) h0) with h | h
       · exact h
-      · exact (one_le_inv'.mpr h).trans (hinv.trans hle)
+      · exact (one_le_inv.mpr h).trans (hinv.trans hle)
     have hmem := mem_characteristicSubgroup_of_restrict h1g hga
     exact (characteristicSubgroup v).convex (inv_mem hmem) hmem hinv hle
   · intro hv γ hγ
