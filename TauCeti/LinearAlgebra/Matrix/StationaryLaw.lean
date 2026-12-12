@@ -8,8 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Communication
 
 import Mathlib.LinearAlgebra.Matrix.Notation
-import TauCeti.Combinatorics.WeightedDigraph.MatrixTree
-import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
+import TauCeti.Combinatorics.WeightedDigraph.MarkovChainTree
 
 /-!
 # The stationary law of an irreducible Q-matrix
@@ -28,11 +27,13 @@ vector with strictly positive entries. Hence a stationary vector whose entries s
 sign a priori, is the stationary law, and so it is strictly positive.
 
 Existence comes from the arborescence sums of the rates, which give a strictly positive stationary
-vector (`TauCeti.arborescenceSum_vecMul_of_sum_eq_zero`). Uniqueness is the Perron–Frobenius
-theorem applied to the transpose of the uniformized matrix `1 + r⁻¹ • Q`, for a rate `r > 0`
-at least every total jump rate: that matrix is irreducible
+vector (`TauCeti.arborescenceSum_vecMul_of_sum_eq_zero`). Uniqueness passes to the uniformized
+matrix `Matrix.uniformized Q r = 1 + r⁻¹ • Q`, for a rate `r > 0` at least every total jump rate:
+that matrix is stochastic (`Matrix.uniformized_mem_rowStochastic_iff`) and irreducible
 (`Matrix.IsQMatrix.isIrreducible_one_add_inv_smul_iff`), and `π ᵥ* Q = 0` says exactly that `π`
-is fixed by it. All statements hold over any linearly ordered field.
+is fixed by it. The Markov chain tree theorem
+(`TauCeti.eq_arborescenceSum_div_of_vecMul_eq`) and the Perron–Frobenius theorem then apply. All
+statements hold over any linearly ordered field.
 
 ## Main results
 
@@ -66,23 +67,22 @@ namespace Matrix
 variable {n R : Type*} [Fintype n] [Field R] [LinearOrder R]
   [IsStrictOrderedRing R] {Q : Matrix n n R}
 
-/-- A rate at least every total jump rate of a Q-matrix makes its uniformized matrix irreducible
-and the stationary vectors of `Q` its fixed vectors; this packages the transposed form used with
-the Perron–Frobenius theorem. -/
-private theorem IsQMatrix.exists_isIrreducible_transpose (hQ : Q.IsQMatrix)
+/-- A rate at least every total jump rate of a Q-matrix makes its uniformized matrix stochastic
+and irreducible, and the stationary vectors of `Q` its fixed vectors. -/
+private theorem IsQMatrix.exists_uniformized [DecidableEq n] (hQ : Q.IsQMatrix)
     (hirr : Q.IsIrreducibleGenerator) :
-    ∃ K : Matrix n n R, Kᵀ.IsIrreducible ∧
-      ∀ v : n → R, v ᵥ* Q = 0 → Kᵀ *ᵥ v = (1 : R) • v := by
-  classical
+    ∃ P : Matrix n n R, P ∈ rowStochastic R n ∧ P.IsIrreducible ∧
+      ∀ v : n → R, v ᵥ* Q = 0 → v ᵥ* P = v := by
   -- Any `r > 0` at least every `-Q i i` will do; take one more than their sum.
   set r : R := 1 + ∑ i, -Q i i
   have hneg (i : n) : 0 ≤ -Q i i := neg_nonneg.mpr (hQ.apply_self_nonpos i)
   have hr : 0 < r := add_pos_of_pos_of_nonneg one_pos (sum_nonneg fun i _ ↦ hneg i)
   have hdiag (i : n) : -Q i i ≤ r :=
     (single_le_sum (fun j _ ↦ hneg j) (mem_univ i)).trans (le_add_of_nonneg_left zero_le_one)
-  refine ⟨1 + r⁻¹ • Q, ((hQ.isIrreducible_one_add_inv_smul_iff hr hdiag).mpr hirr).transpose,
+  refine ⟨Q.uniformized r, (uniformized_mem_rowStochastic_iff hr).mpr ⟨hQ, hdiag⟩,
+    uniformized_def Q r ▸ (hQ.isIrreducible_one_add_inv_smul_iff hr hdiag).mpr hirr,
     fun v hv ↦ ?_⟩
-  rw [mulVec_transpose, vecMul_add, vecMul_one, vecMul_smul, hv, smul_zero, add_zero, one_smul]
+  rw [uniformized_def, vecMul_add, vecMul_one, vecMul_smul, hv, smul_zero, add_zero]
 
 /-- **Existence of a stationary law.** An irreducible Q-matrix on a nonempty set of states has a
 stationary vector `π`, `π ᵥ* Q = 0`, whose entries are strictly positive and sum to one. -/
@@ -108,13 +108,16 @@ theorem IsQMatrix.exists_stationary [Nonempty n] (hQ : Q.IsQMatrix)
 theorem IsQMatrix.exists_eq_smul_of_vecMul_eq_zero (hQ : Q.IsQMatrix)
     (hirr : Q.IsIrreducibleGenerator) {v w : n → R} (hv0 : v ≠ 0) (hv : v ᵥ* Q = 0)
     (hw : w ᵥ* Q = 0) : ∃ c : R, w = c • v := by
+  classical
   obtain ⟨i₀, -⟩ := Function.ne_iff.mp hv0
   have : Nonempty n := ⟨i₀⟩
   obtain ⟨π, hπ, -, hπQ⟩ := hQ.exists_stationary hirr
-  obtain ⟨K, hK, hfix⟩ := hQ.exists_isIrreducible_transpose hirr
+  obtain ⟨P, -, hP, hfix⟩ := hQ.exists_uniformized hirr
+  have hfix' (u : n → R) (hu : u ᵥ* Q = 0) : Pᵀ *ᵥ u = (1 : R) • u := by
+    rw [mulVec_transpose, one_smul, hfix u hu]
   -- Both `v` and `w` are multiples of the positive stationary vector `π`, and `v` a nonzero one.
-  obtain ⟨a, rfl⟩ := hK.exists_eq_smul_of_mulVec_eq_smul hπ (hfix π hπQ) (hfix _ hv)
-  obtain ⟨b, rfl⟩ := hK.exists_eq_smul_of_mulVec_eq_smul hπ (hfix π hπQ) (hfix _ hw)
+  obtain ⟨a, rfl⟩ := hP.transpose.exists_eq_smul_of_mulVec_eq_smul hπ (hfix' π hπQ) (hfix' _ hv)
+  obtain ⟨b, rfl⟩ := hP.transpose.exists_eq_smul_of_mulVec_eq_smul hπ (hfix' π hπQ) (hfix' _ hw)
   have ha : a ≠ 0 := by rintro rfl; exact hv0 (zero_smul R π)
   exact ⟨b / a, by rw [smul_smul, div_mul_cancel₀ b ha]⟩
 
@@ -123,19 +126,22 @@ whose entries sum to one are equal; no sign condition is needed. -/
 theorem IsQMatrix.eq_of_vecMul_eq_zero (hQ : Q.IsQMatrix) (hirr : Q.IsIrreducibleGenerator)
     {π ν : n → R} (hπ : ∑ i, π i = 1) (hπQ : π ᵥ* Q = 0) (hν : ∑ i, ν i = 1)
     (hνQ : ν ᵥ* Q = 0) : π = ν := by
-  have hπ0 : π ≠ 0 := by rintro rfl; simp at hπ
-  obtain ⟨c, rfl⟩ := hQ.exists_eq_smul_of_vecMul_eq_zero hirr hπ0 hπQ hνQ
-  have hc : c = 1 := by simpa [← mul_sum, hπ] using hν
-  rw [hc, one_smul]
+  classical
+  obtain ⟨P, hP, hPirr, hfix⟩ := hQ.exists_uniformized hirr
+  -- Both are the normalized arborescence sums of the uniformized matrix.
+  exact funext fun i ↦
+    (TauCeti.eq_arborescenceSum_div_of_vecMul_eq hP hPirr hπ (hfix π hπQ) i).trans
+      (TauCeti.eq_arborescenceSum_div_of_vecMul_eq hP hPirr hν (hfix ν hνQ) i).symm
 
 /-- **Positivity of the stationary law.** For an irreducible Q-matrix, a stationary vector whose
 entries sum to one has strictly positive entries. -/
 theorem IsQMatrix.pos_of_vecMul_eq_zero (hQ : Q.IsQMatrix) (hirr : Q.IsIrreducibleGenerator)
     {π : n → R} (hπ : ∑ i, π i = 1) (hπQ : π ᵥ* Q = 0) (i : n) : 0 < π i := by
-  have : Nonempty n := ⟨i⟩
-  obtain ⟨ν, hν, hνsum, hνQ⟩ := hQ.exists_stationary hirr
-  rw [hQ.eq_of_vecMul_eq_zero hirr hπ hπQ hνsum hνQ]
-  exact hν i
+  classical
+  obtain ⟨P, hP, hPirr, hfix⟩ := hQ.exists_uniformized hirr
+  rw [TauCeti.eq_arborescenceSum_div_of_vecMul_eq hP hPirr hπ (hfix π hπQ) i]
+  exact div_pos (hPirr.arborescenceSum_pos i)
+    (sum_pos (fun j _ ↦ hPirr.arborescenceSum_pos j) ⟨i, mem_univ i⟩)
 
 /-- **The stationary law of an irreducible Q-matrix.** An irreducible Q-matrix on a nonempty set
 of states has exactly one stationary law: one vector `π` with nonnegative entries summing to one
