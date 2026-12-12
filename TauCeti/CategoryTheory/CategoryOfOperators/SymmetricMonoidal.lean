@@ -332,10 +332,6 @@ private noncomputable def pushforwardDesc {n : FinPointed.{w}} (f : X.base ⟶ n
     (listTensorPermIso X.obj ((FinPointed.perm_fiber_comp f g l).symm.trans
       (.of_eq (congrArg (FinPointed.Hom.fiber · l) hφ.symm)))).hom ≫ φ.app l⟩ : Hom _ _)
 
-private lemma pushforwardDesc_base {n : FinPointed.{w}} (f : X.base ⟶ n) (g : n ⟶ Y.base)
-    (φ : X ⟶ Y) (hφ : φ.base = f ≫ g) : (pushforwardDesc f g φ hφ).base = g :=
-  (rfl)
-
 private lemma toPushforward_comp_pushforwardDesc {n : FinPointed.{w}} (f : X.base ⟶ n)
     (g : n ⟶ Y.base) (φ : X ⟶ Y) (hφ : φ.base = f ≫ g) :
     X.toPushforward f ≫ pushforwardDesc f g φ hφ = φ := by

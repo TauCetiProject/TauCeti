@@ -63,6 +63,15 @@ theorem cMatrix_col_append_singleton_self (w : List K) (k : K) :
   simp only [col_apply, Pi.neg_apply, cMatrix_apply, mutationWord_append, mutationWord_cons,
     mutationWord_nil, mutation_matrix, matrixMutation_apply_col]
 
+/-- The first mutation in direction `k` turns the `k`-th c-vector into `-e_k`. -/
+theorem cMatrix_col_singleton_self (k : K) :
+    (B.cMatrix [k]).col k = -Pi.single k 1 := by
+  have h := B.cMatrix_col_append_singleton_self [] k
+  rw [List.nil_append, cMatrix_nil] at h
+  rw [h]
+  ext i
+  simp [Matrix.one_apply, Pi.single_apply]
+
 /-- Every other c-vector changes by the matrix mutation correction from the mutated column
 and the selected mutable row. -/
 theorem cMatrix_col_append_singleton_of_ne (w : List K) {j k : K} (h : j ≠ k) :
