@@ -82,6 +82,7 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
+* `TauCeti.descPochhammer_eval_neg`: `(−r)^(n↓) = (−1)ⁿ r^(n↑)`.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
   `TauCeti.ascPochhammer_eval_neg_natCast_ne_zero`: in characteristic zero, it does not vanish
   for `k ≤ n`.
@@ -544,6 +545,15 @@ theorem ascPochhammer_eval_two_mul {K : Type*} [Semifield K] (x : K) (k : ℕ) :
     mul_comm k 2, eq_div_iff (pow_ne_zero _ h2)] at h
   rw [← h, pow_mul, show (2 : K) ^ 2 = 4 by norm_num]
   ring
+
+/-- The falling factorial at `-r` is the signed rising factorial at `r`:
+`(-r)^(n↓) = (-1)ⁿ r^(n↑)`, the companion of Mathlib's
+`ascPochhammer_eval_neg_eq_descPochhammer`. -/
+theorem descPochhammer_eval_neg [Ring R] (r : R) (n : ℕ) :
+    (descPochhammer R n).eval (-r) = (-1) ^ n * (ascPochhammer R n).eval r := by
+  have h := ascPochhammer_eval_neg_eq_descPochhammer (R := R) (-r) n
+  rw [neg_neg] at h
+  rw [h, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_mul]
 
 /-- `(−n)ₖ = (−1)ᵏ k! C(n, k)`. -/
 theorem ascPochhammer_eval_neg_natCast [Ring R] (n k : ℕ) :
