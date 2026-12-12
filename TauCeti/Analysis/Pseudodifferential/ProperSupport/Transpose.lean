@@ -171,7 +171,7 @@ theorem waveFrontSet_subset_of_forall_apply_eq_complexPairing_mul (φ ψ : 𝓓(
     ext χ
     -- The test function `ψ χ` on the whole space.
     let g : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM
-      (TestFunction.smulLeftCLM ψ.contDiff (TestFunction.monoCLM ℝ χ))
+      (TestFunction.smulLeftCLM' ψ.contDiff (TestFunction.monoCLM ℝ χ))
     have hg (y : CoordinateSpace n) : g y = ((ψ y * χ y : ℝ) : ℂ) := by
       simp [g, TestFunction.monoCLM_apply, show Ω ≤ ⊤ from le_top]
     simp only [restrictCLM_apply, smulLeftCLM_apply, transposeDistribution_apply, D',

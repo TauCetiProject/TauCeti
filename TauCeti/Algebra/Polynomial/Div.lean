@@ -30,6 +30,8 @@ representative, in degrees `< n`.
 
 ## Main results
 
+* `Polynomial.Monic.exists_leftInverse_mul`: multiplication by a monic polynomial commuting
+  with constants has a coefficient-linear left inverse, also over noncommutative rings.
 * `Polynomial.eq_of_dvd_of_natDegree_le_of_coeff_eq`: a polynomial `q` divisible by `p` with
   invertible leading coefficient, `q.natDegree ≤ p.natDegree`, and agreeing with `p` at a
   left-regular coefficient equals `p`.
@@ -79,6 +81,25 @@ end Semiring
 section Ring
 
 variable {R : Type*} [Ring R]
+
+/-- Multiplication by a monic polynomial commuting with constants has an `R`-linear left
+inverse, even when `R` is noncommutative. -/
+theorem Monic.exists_leftInverse_mul {p : R[X]} (hp : p.Monic)
+    (hc : ∀ a : R, Commute p (C a)) :
+    ∃ l : R[X] →ₗ[R] R[X], ∀ f : R[X], l (p * f) = f := by
+  nontriviality R
+  let l : R[X] →ₗ[R] R[X] :=
+    { toFun := fun f => f /ₘ p
+      map_add' := fun f g => (div_modByMonic_unique (f /ₘ p + g /ₘ p)
+        (f %ₘ p + g %ₘ p) hp ⟨by
+          rw [mul_add, add_add_add_comm, modByMonic_add_div, modByMonic_add_div],
+          (degree_add_le _ _).trans_lt (max_lt
+            (degree_modByMonic_lt f hp) (degree_modByMonic_lt g hp))⟩).1
+      map_smul' := fun a f => (div_modByMonic_unique (a • (f /ₘ p))
+        (a • (f %ₘ p)) hp ⟨by
+          simp only [smul_eq_C_mul, (hc a).left_comm, ← mul_add, modByMonic_add_div],
+          (degree_smul_le _ _).trans_lt (degree_modByMonic_lt f hp)⟩).1 }
+  exact ⟨l, fun f => mul_divByMonic_cancel_left f hp⟩
 
 /-- Dividing a polynomial of degree less than `deg Φ + N` by the monic `Φ` leaves a quotient of
 degree less than `N`. -/

@@ -64,7 +64,7 @@ theorem norm_hostEmbedding_pow_sub_conj_ramified_partner_le (P : Parameters) (s 
       (P.val_placeOfInt_of_isUnit s hu) hζ.pow_eq_one
   have hyint : IsIntegral ℤ ((c : E) * a.symm u x) := by
     simpa only [RingHom.toIntAlgHom_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, map_mul, map_natCast] using
+      RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, map_mul, map_natCast] using
       hx.map (a.symm u).toRingEquiv.toRingHom.toIntAlgHom
   have ht : algebraMap (𝓞 E) E (algebraMap (𝓞 P.baseField) (𝓞 E) P.baseRootInt) =
       algebraMap P.baseField E P.baseRoot := by

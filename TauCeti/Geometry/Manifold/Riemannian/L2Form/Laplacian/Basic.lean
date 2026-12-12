@@ -41,7 +41,18 @@ On an oriented boundaryless manifold:
 On a compact manifold every smooth form is compactly supported, so `Δ` extends the Hodge Laplacian
 of all smooth `(k + 1)`-forms. That its domain consists of the forms of Sobolev class `H²`, and
 that its resolvent is compact, are statements of elliptic regularity which are not proved here.
-As for the harmonic space, degrees `0` and `m` are not covered.
+As for the harmonic space, degrees `0` and `m` are not covered by `TauCeti.L2Form.hodgeLaplacian`;
+degree `0` is treated below.
+
+In degree `0`, in positive dimension `m = l + 1`, the Hodge Laplacian of smooth functions is
+`Δ = d* d`. Its `L²` realization is `(d_w)† d_w`, for the weak exterior derivative `d_w` of
+functions, whose adjoint is the closure of `d*`. On an oriented boundaryless manifold it is
+self-adjoint (`TauCeti.L2Form.isSelfAdjoint_adjointComp_weakExtDeriv`), its kernel consists of the
+weakly closed forms (`TauCeti.L2Form.ker_adjointComp_weakExtDeriv`), and it extends `d* d` on
+compactly supported smooth forms (`TauCeti.L2Form.toL2Form_mem_graph_adjointComp_weakExtDeriv`).
+These statements hold in every degree, for the operator `(d_w)† d_w`; in degree `0` the last one
+says that it extends the Hodge Laplacian of compactly supported smooth functions
+(`TauCeti.L2Form.toL2Form_mem_graph_adjointComp_weakExtDeriv_zero`).
 
 ## Main definitions
 
@@ -187,6 +198,46 @@ theorem hodgeLaplacian_toL2Form (o : Manifold.Orientation I M (Fin m)) (hkl : k 
       toL2Form I M (k + 1)
         (compactlySupportedForms.hodgeLaplacian o (by omega : k + 1 + (l + 1) = m) α) :=
   ((LinearPMap.image_iff h).2 (toL2Form_mem_graph_hodgeLaplacian o hkl _ α)).symm
+
+/-! ### Degree zero -/
+
+/-- **`(d_w)† d_w` is self-adjoint** on an oriented boundaryless Riemannian manifold, for the weak
+exterior derivative `d_w` of `k`-forms. In degree `0` it is the Hodge Laplacian `d* d` on `L²`
+functions. -/
+theorem isSelfAdjoint_adjointComp_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) : IsSelfAdjoint (weakExtDeriv o hkl).adjointComp :=
+  LinearPMap.isSelfAdjoint_adjointComp _ (isClosed_weakExtDeriv o hkl)
+    (dense_domain_weakExtDeriv o hkl)
+
+/-- **The kernel of `(d_w)† d_w` consists of the weakly closed forms**, on an oriented boundaryless
+Riemannian manifold. In degree `0` these are the `L²` harmonic functions. -/
+theorem ker_adjointComp_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) : (weakExtDeriv o hkl).adjointComp.ker = (weakExtDeriv o hkl).ker :=
+  LinearPMap.ker_adjointComp (dense_domain_weakExtDeriv o hkl)
+
+/-- On an oriented boundaryless Riemannian manifold, `(d_w)† d_w` extends `d* d` on compactly
+supported smooth `k`-forms: `(α, d*dα)` lies on its graph. -/
+theorem toL2Form_mem_graph_adjointComp_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (α : compactlySupportedForms I M k) :
+    (toL2Form I M k α,
+      toL2Form I M k (codifferential o hkl (compactlySupportedForms.mextDerivₗ I M k α))) ∈
+      (weakExtDeriv o hkl).adjointComp.graph := by
+  rw [weakExtDeriv_def]
+  exact toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm α
+
+/-- On an oriented boundaryless Riemannian manifold of dimension `m = l + 1`, the Hodge Laplacian
+`(d_w)† d_w` on `L²` functions extends the Hodge Laplacian `d* d` of compactly supported smooth
+functions: `(f, Δf)` lies on its graph. -/
+theorem toL2Form_mem_graph_adjointComp_weakExtDeriv_zero (o : Manifold.Orientation I M (Fin m))
+    (hl : 0 + 1 + l = m) (hl' : 0 + (l + 1) = m) (f : compactlySupportedForms I M 0) :
+    (toL2Form I M 0 f, toL2Form I M 0 (compactlySupportedForms.hodgeLaplacian o hl' f)) ∈
+      (weakExtDeriv o hl).adjointComp.graph := by
+  have h : compactlySupportedForms.hodgeLaplacian o hl' f =
+      codifferential o hl (compactlySupportedForms.mextDerivₗ I M 0 f) :=
+    Subtype.ext (by simp [SmoothForm.hodgeLaplacian_zero_add_one o hl' hl])
+  rw [h]
+  exact toL2Form_mem_graph_adjointComp_weakExtDeriv o hl f
 
 end L2Form
 

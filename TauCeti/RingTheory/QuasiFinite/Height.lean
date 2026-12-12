@@ -149,10 +149,10 @@ theorem height_eq_height_of_quasiFiniteAt [Algebra.FiniteType R S]
       (Q := Localization.Away (S'.val.toRingHom r))
       (Submonoid.powers_le.mpr (Submonoid.mem_powers _)) x
   -- Contracting `Q` along either side of `hcomp` gives the same ideal of `S'`.
-  have hQS : (Q.comap e).under S' = (Q.under S).under S' := by
-    simp only [under_def, ← comap_coe e, comap_comap, hcomp]
+  have hQS : (Q.comap (RingHomClass.toRingHom e)).under S' = (Q.under S).under S' := by
+    simp only [under_def, comap_comap, hcomp]
     rfl
-  have hQ' : (Q.comap e).under S' = q.under S' := by
+  have hQ' : (Q.comap (RingHomClass.toRingHom e)).under S' = q.under S' := by
     rw [hQS, IsLocalization.under_map_of_isPrime_disjoint _ _ ‹_› hdisj]
   rw [← hQ', IsLocalization.height_under (Submonoid.powers r), RingEquiv.height_comap,
     IsLocalization.height_map_of_disjoint _ q hdisj]

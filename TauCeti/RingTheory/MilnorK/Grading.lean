@@ -182,6 +182,14 @@ theorem degreeMap_comp {S : Type v} {T : Type w} [CommRing S] [CommRing T]
     degreeMap (g.comp f) n = (degreeMap g n).comp (degreeMap f n) :=
   LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
+/-- In degree one, `MilnorK.degreeMap f` sends the symbol `{u}` to `{f u}`. -/
+@[simp]
+theorem degreeMap_degreeOneEquiv {S : Type w} [CommRing S] (f : R →+* S) (u : Rˣ) :
+    degreeMap f 1 (degreeOneEquiv (Additive.ofMul u)) =
+      degreeOneEquiv (Additive.ofMul (Units.map (f : R →* S) u)) :=
+  Subtype.ext (by rw [coe_degreeMap, coe_degreeOneEquiv, coe_degreeOneEquiv, toMul_ofMul,
+    toMul_ofMul, map_ofUnit])
+
 /-! ### Degree-two identification `K₂ᴹ ≃ SymbolGroup R` -/
 
 /-- Normalizing `Additive.ofMul` on a two-entry vector of units inside a tensor square. -/

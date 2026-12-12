@@ -248,15 +248,15 @@ theorem eq_one_or_isSwap_of_mem_fiberSubgroup [Finite α] [DecidableEq α] {f : 
   rcases eq_or_ne σ 1 with rfl | hne
   · exact Or.inl rfl
   right
-  have hgt : 1 < σ.support.card := Equiv.Perm.one_lt_card_support_of_ne_one hne
+  have hgt : 1 < σ.supportFinset.card := Equiv.Perm.one_lt_card_supportFinset_of_ne_one hne
   obtain ⟨a, ha⟩ := Finset.card_pos.mp (Nat.zero_lt_of_lt hgt)
-  have ha_ne : σ a ≠ a := Equiv.Perm.mem_support.mp ha
-  have hsub : σ.support ⊆ {a, σ a} := fun c hc => by
-    have hc_ne : σ c ≠ c := Equiv.Perm.mem_support.mp hc
+  have ha_ne : σ a ≠ a := Equiv.Perm.mem_supportFinset_iff.mp ha
+  have hsub : σ.supportFinset ⊆ {a, σ a} := fun c hc => by
+    have hc_ne : σ c ≠ c := Equiv.Perm.mem_supportFinset_iff.mp hc
     rcases huniq a (σ a) c (σ c) ha_ne.symm hc_ne.symm (hσ a).symm (hσ c).symm with rfl | rfl <;>
       simp
-  have hle : σ.support.card ≤ 2 := (Finset.card_le_card hsub).trans Finset.card_le_two
-  exact Equiv.Perm.card_support_eq_two.mp (by omega)
+  have hle : σ.supportFinset.card ≤ 2 := (Finset.card_le_card hsub).trans Finset.card_le_two
+  exact Equiv.Perm.card_supportFinset_eq_two.mp (by omega)
 
 /-- The permutations preserving the fibers of `f` are the stabilizer of `f` for the domain action
 of `Equiv.Perm α` on `α → ι`, read as a subgroup of `Equiv.Perm α` itself: the `ᵈᵐᵃ` and `ᵐᵒᵖ`
@@ -293,6 +293,13 @@ theorem fiberSubgroupMulEquivStabilizer_symm_apply_coe (f : α → ι)
       DomMulAct.mk.symm (g.unop : (Equiv.Perm α)ᵈᵐᵃ) := by
   conv_rhs => rw [← (fiberSubgroupMulEquivStabilizer f).apply_symm_apply g]
   rw [fiberSubgroupMulEquivStabilizer_apply_unop_coe, Equiv.symm_apply_apply]
+
+/-- The orbit of `f` under the domain action of `Equiv.Perm α` on `α → ι` consists of the
+precompositions `f ∘ σ`. -/
+theorem mem_orbit_domMulAct_iff {f g : α → ι} :
+    g ∈ MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f ↔ ∃ σ : Equiv.Perm α, f ∘ ⇑σ = g := by
+  simp only [MulAction.mem_orbit_iff, DomMulAct.mk.surjective.exists, funext_iff,
+    DomMulAct.smul_apply, Equiv.symm_apply_apply, Equiv.Perm.smul_def, Function.comp_apply]
 
 /-- Restricting a fiber-preserving permutation of `α` to each fiber of `f` is an isomorphism onto
 the product of the permutation groups of the fibers.

@@ -177,7 +177,7 @@ theorem mem_minimalPrimes_map_of_liesOver {R S : Type*} [CommRing R] [CommRing S
   refine ⟨⟨‹_›, map_le_of_le_comap hP.1.2⟩, fun Q' hQ' hQ'Q ↦ ?_⟩
   have : Q'.IsPrime := hQ'.1
   have hle : Q.under R ≤ Q'.under R :=
-    hP.2 ⟨comap_isPrime _ Q', le_comap_of_map_le hQ'.2⟩ (comap_mono hQ'Q)
+    hP.2 ⟨comap_isPrime Q' _, le_comap_of_map_le hQ'.2⟩ (comap_mono hQ'Q)
   exact (IsIntegral.mem_minimalPrimes_map_under Q).2 ⟨this, map_le_of_le_comap hle⟩ hQ'Q
 
 /-- An integral algebra `S` over a domain `R` with injective structure map has a prime `q` lying
@@ -219,5 +219,5 @@ theorem AlgHom.injective_of_isIntegral {R₀ R S : Type*} [CommRing R₀] [CommR
     [Algebra R₀ R] [Algebra.IsIntegral R₀ R] [Ring S] [Algebra R₀ S] [FaithfulSMul R₀ S]
     (φ : R →ₐ[R₀] S) : Function.Injective φ := by
   have : Nontrivial R₀ := RingHom.domain_nontrivial (algebraMap R₀ R)
-  exact (RingHom.injective_iff_ker_eq_bot φ).mpr <|
-    (RingHom.ker_eq_comap_bot φ).trans (Ideal.eq_bot_of_liesOver_bot R₀ _)
+  exact (RingHom.injective_iff_ker_eq_bot (φ : R →+* S)).mpr <|
+    (RingHom.ker_eq_comap_bot (φ : R →+* S)).trans (Ideal.eq_bot_of_liesOver_bot R₀ _)

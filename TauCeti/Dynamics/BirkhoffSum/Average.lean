@@ -7,14 +7,16 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Dynamics.BirkhoffSum.Average
+public import Mathlib.Dynamics.PeriodicPts.Defs
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Dynamics.BirkhoffSum.Basic
 
 /-!
 # Function-level identities and a limit for Birkhoff averages
 
 Complements `Mathlib.Dynamics.BirkhoffSum.Average` with function-level expressions for
-`birkhoffAverage` and a reindexed form of its pointwise limit, requiring no normed structure or
-measure theory.
+`birkhoffAverage`, its value at periodic points and a reindexed form of its pointwise limit,
+requiring no normed structure or measure theory.
 
 ## Main results
 
@@ -22,6 +24,8 @@ measure theory.
   `(n : R)⁻¹ • ∑ k ∈ Finset.range n, f ∘ T^[k]`.
 * `TauCeti.tendsto_inv_add_smul_birkhoffSum` — if the Birkhoff averages at `x` converge, so do
   the Birkhoff sums `birkhoffSum T f M x` divided by `M + N` instead of `M`.
+* `Function.IsPeriodicPt.birkhoffAverage_mul` — at a point of period `m`, the Birkhoff averages
+  of length `m * n` are all the average over one period.
 -/
 
 public section
@@ -52,5 +56,14 @@ theorem tendsto_inv_add_smul_birkhoffSum {Ω M : Type*} [AddCommMonoid M] [Modul
   rw [birkhoffAverage, smul_smul, Nat.cast_add]
   congr 1
   field_simp
+
+/-- At a point of period `m`, the Birkhoff average of length `m * n`, for `n ≠ 0`, is the
+Birkhoff average over one period. -/
+theorem _root_.Function.IsPeriodicPt.birkhoffAverage_mul {R α M : Type*} [DivisionSemiring R]
+    [AddCommMonoid M] [Module R M] {f : α → α} {m : ℕ} {x : α} (hx : Function.IsPeriodicPt f m x)
+    (g : α → M) {n : ℕ} (hn : (n : R) ≠ 0) :
+    birkhoffAverage R f g (m * n) x = birkhoffAverage R f g m x := by
+  rw [birkhoffAverage, ← birkhoffSum_iterate_birkhoffSum, hx.birkhoffSum_eq, Nat.mul_comm m n]
+  simp [birkhoffAverage, ← Nat.cast_smul_eq_nsmul R, mul_smul, hn]
 
 end TauCeti

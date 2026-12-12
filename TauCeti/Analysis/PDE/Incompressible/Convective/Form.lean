@@ -306,9 +306,10 @@ theorem memLp_convectiveForm_comp (hu : AEStronglyMeasurable u ν) (hv : AEStron
     (hv2 : MemLp (fun t ↦ WeakDerivStep.prev _ (v t)) ∞ ν)
     (hV : MemLp (fun t ↦ WeakDerivStep.weakFDeriv _ (v t)) 2 ν) :
     MemLp (fun t ↦ convectiveForm F hd (u t) (v t)) (4 / finrank ℝ E) ν :=
-  memLp_iff.2 ((eLpNorm_convectiveForm_comp_le hd hu hv hdiv).trans_lt (ENNReal.mul_lt_top
-    (WeakDerivStep.memLp_toLpFourL_comp hd hu hu2 hU).eLpNorm_lt_top
-    (WeakDerivStep.memLp_toLpFourL_comp hd hv hv2 hV).eLpNorm_lt_top))
+  (memLp_iff_eLpNorm_of_ne_zero (ENNReal.div_pos (by norm_num) (ENNReal.natCast_ne_top _)).ne').2
+    ((eLpNorm_convectiveForm_comp_le hd hu hv hdiv).trans_lt (ENNReal.mul_lt_top
+      (WeakDerivStep.memLp_toLpFourL_comp hd hu hu2 hU).eLpNorm_lt_top
+      (WeakDerivStep.memLp_toLpFourL_comp hd hv hv2 hV).eLpNorm_lt_top))
 
 /-! ### The convective term on `H¹_σ` -/
 

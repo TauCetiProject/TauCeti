@@ -164,9 +164,10 @@ theorem quotient_coarsen_eq_iff (hf : ∀ p : ι, (-1 : ℤˣ) ^ f p = (-1 : ℤ
 /-- **The Koszul relation ideal in `TensorAlgebra R V` is invariant under sign-preserving
 coarsening.** -/
 theorem ker_quotient_coarsen (hf : ∀ p : ι, (-1 : ℤˣ) ^ f p = (-1 : ℤˣ) ^ p) :
-    RingHom.ker (quotient (G.coarsen f)) = RingHom.ker (quotient G) := by
+    RingHom.ker (quotient (G.coarsen f) : TensorAlgebra R V →+* SignedSym (G.coarsen f)) =
+      RingHom.ker (quotient G : TensorAlgebra R V →+* SignedSym G) := by
   ext x
-  simp only [RingHom.mem_ker, ← coarsenEquiv_quotient G hf,
+  simp only [RingHom.mem_ker, RingHom.coe_coe, ← coarsenEquiv_quotient G hf,
     map_eq_zero_iff _ (coarsenEquiv G hf).injective]
 
 /-- `coarsenEquiv` preserves the canonical augmentation. -/

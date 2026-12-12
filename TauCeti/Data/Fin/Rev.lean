@@ -64,6 +64,12 @@ theorem natCast_val_rev {R : Type*} [AddCommGroupWithOne R] {n : ℕ} (i : Fin n
   push_cast
   abel
 
+/-- An index is at most its reversal exactly when it lies in the first `(n + 1) / 2` indices,
+including the middle index when `n` is odd. -/
+theorem le_rev_iff_val_lt {n : ℕ} (i : Fin n) : i ≤ i.rev ↔ (i : ℕ) < (n + 1) / 2 := by
+  simp only [le_iff_val_le_val, val_rev]
+  omega
+
 /-- The transposition of `a` and `rev a` commutes with `rev`. -/
 theorem rev_swap_rev_apply {n : ℕ} (a i : Fin n) :
     (Equiv.swap a a.rev i).rev = Equiv.swap a a.rev i.rev := by
@@ -108,6 +114,13 @@ theorem rev_natAdd_eq_cast_castAdd {p q : ℕ} (j : Fin q) :
 theorem eq_of_eq_rev_of_eq_rev {n : ℕ} {a b : Fin n} (ha : a = a.rev) (hb : b = b.rev) :
     a = b :=
   Fin.ext (by grind)
+
+/-- On an even-sized index set, reversal exchanges even and odd indices. -/
+theorem even_val_rev_iff_of_even {n : ℕ} (i : Fin n) (hn : Even n) :
+    Even i.rev.val ↔ ¬ Even i.val := by
+  have hi := i.isLt
+  simp only [Nat.even_iff, val_rev] at hn ⊢
+  omega
 
 /-- When `n` is even, reversal fixes no index of `Fin n`. -/
 theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by

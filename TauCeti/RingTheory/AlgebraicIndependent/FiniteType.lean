@@ -20,6 +20,6 @@ finite index type. The algebra itself need not be a domain. -/
 theorem AlgebraicIndependent.finite_of_finiteType {R A ι : Type*} [CommRing R] [IsDomain R]
     [CommRing A] [Algebra R A] [Algebra.FiniteType R A] {x : ι → A}
     (hx : AlgebraicIndependent R x) : Finite ι := by
-  refine Cardinal.lt_aleph0_iff_finite.1 <| Cardinal.lift_lt_aleph0.1 <|
+  refine Cardinal.mk_lt_aleph0_iff.1 <| Cardinal.lift_lt_aleph0.1 <|
     hx.lift_cardinalMk_le_trdeg.trans_lt <| Cardinal.lift_lt_aleph0.2 ?_
   exact trdeg_lt_aleph0_of_finiteType

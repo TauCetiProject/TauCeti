@@ -27,6 +27,10 @@ cardinality `|k'| ^ (m / d) = |k| ^ lcm(m, l)` (`Irreducible.card_pow_natDegree_
 
 ## Main results
 
+* `Irreducible.natDegree_dvd_iff_of_aeval_eq_zero`,
+  `Irreducible.natDegree_eq_div_gcd_of_aeval_eq_zero`:
+  any irreducible `Q ∈ k'[X]` with a root in common with `P` in a nontrivial ring has
+  `deg Q ∣ n ↔ m ∣ l * n` and `deg Q = m / gcd(m, l)`.
 * `Irreducible.natDegree_minpoly_baseChange`: `(minpoly k' x).natDegree = P.natDegree / gcd(m, l)`.
 * `Irreducible.minpoly_pow_card_pow_injective`: `i ↦ minpoly k' (x ^ |k| ^ i)` is injective on
   `Fin (gcd(m, l))`.
@@ -36,11 +40,25 @@ cardinality `|k'| ^ (m / d) = |k| ^ lcm(m, l)` (`Irreducible.card_pow_natDegree_
 * `Irreducible.card_pow_natDegree_minpoly`: `|k'| ^ deg(minpoly k' x) = |k| ^ lcm(m, l)`.
 * `Irreducible.card_pow_natDegree_minpoly_eq_of_dvd`: `|k'| ^ deg(minpoly k' x) = |k| ^ m`
   when `Module.finrank k k' ∣ P.natDegree`.
+* `Irreducible.surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots`,
+  `Irreducible.bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots`: if every root of `P` is
+  conjugate over `k'` to some `x ^ |k| ^ a j` by an exponent `|k'| ^ v` with `v < f`, and
+  `l * f = m * s`, the powers `F ^ (a j + m * i)` (`i < s`) of the Frobenius `F` of `k'/k`
+  exhaust `Gal(k'/k)`, once each when `g * f = m`. They are used to compare the irreducible
+  factors of `P` over `k'` with the cosets of `⟨F ^ m⟩` in `Gal(k'/k)`.
 
 ## References
 
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Cambridge University Press (1997),
   Theorem 3.46.
+* The common-root degree lemmas and the Frobenius coset lemmas are adapted from
+  `New.natDegree_eq_div_gcd_of_common_root` in
+  `grh/src/Lib/General/NumberTheory/FrobeniusOrbits.lean`, and from
+  `New.natDegree_dvd_iff_of_common_root` and the Frobenius lemmas of
+  `New.exists_isChar_descendsTo_labelChar` in
+  `grh/src/Lib/LocalGL/Shintani/LiftingGreenCharacters.lean`, of lsernau/grh-lean (`72fead1`,
+  Apache 2.0, Copyright 2026 Anthropic PBC). There the degree `[k'(x) : k']` appears in the root
+  hypothesis; here it is any `f`.
 -/
 
 public section
@@ -50,6 +68,36 @@ open scoped BigOperators
 
 namespace Irreducible
 
+section CommonRoot
+
+variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k k']
+  [Ring K] [Nontrivial K] [Algebra k K] [Algebra k' K]
+
+/-- For irreducible `P` over `k` and `Q` over `k'` with a common root,
+`deg Q ∣ n ↔ deg P ∣ [k' : k] * n`: both say that the root is fixed by `y ↦ y ^ |k'| ^ n`. -/
+theorem natDegree_dvd_iff_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {Q : k'[X]}
+    (hQ : Irreducible Q) {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) (n : ℕ) :
+    Q.natDegree ∣ n ↔ P.natDegree ∣ Module.finrank k k' * n := by
+  have := Fintype.ofFinite k
+  have := Fintype.ofFinite k'
+  rw [← pow_card_pow_eq_self_iff hQ hxQ, Module.card_eq_pow_finrank (K := k) (V := k'),
+    ← pow_mul, pow_card_pow_eq_self_iff hP hxP]
+
+/-- Irreducible `P` over `k` and `Q` over `k'` with a common root have
+`deg Q = deg P / gcd (deg P) [k' : k]`. -/
+theorem natDegree_eq_div_gcd_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {Q : k'[X]}
+    (hQ : Irreducible Q) {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) :
+    Q.natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') := by
+  have hiff (n : ℕ) :
+      Q.natDegree ∣ n ↔ P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') ∣ n := by
+    rw [hP.natDegree_dvd_iff_of_aeval_eq_zero hQ hxP hxQ,
+      Nat.dvd_mul_left_iff_div_gcd_dvd hP.natDegree_pos.ne']
+  exact Nat.dvd_antisymm ((hiff _).mpr dvd_rfl) ((hiff _).mp dvd_rfl)
+
+end CommonRoot
+
+section MinimalPolynomial
+
 variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k k']
   [Field K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
 
@@ -57,18 +105,9 @@ variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k
 has `k'`-minimal polynomial of degree `P.natDegree / gcd(P.natDegree, [k' : k])`. -/
 theorem natDegree_minpoly_baseChange {P : k[X]} (hP : Irreducible P) {x : K}
     (hx : aeval x P = 0) :
-    (minpoly k' x).natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') := by
-  have := Fintype.ofFinite k
-  have := Fintype.ofFinite k'
-  have : Module.Finite k k' := Module.Finite.of_finite
-  have hQ_irr : Irreducible (minpoly k' x) :=
-    irreducible_minpoly_of_aeval_eq_zero hP.ne_zero hx
-  have hiff (n : ℕ) : (minpoly k' x).natDegree ∣ n ↔
-      P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') ∣ n := by
-    rw [← pow_card_pow_eq_self_iff hQ_irr (minpoly.aeval k' x),
-      Module.card_eq_pow_finrank (K := k) (V := k'), ← pow_mul, pow_card_pow_eq_self_iff hP hx,
-      Nat.dvd_mul_left_iff_div_gcd_dvd hP.natDegree_pos.ne']
-  exact Nat.dvd_antisymm ((hiff _).mpr dvd_rfl) ((hiff _).mp dvd_rfl)
+    (minpoly k' x).natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') :=
+  hP.natDegree_eq_div_gcd_of_aeval_eq_zero (irreducible_minpoly_of_aeval_eq_zero hP.ne_zero hx) hx
+    (minpoly.aeval k' x)
 
 /-- For an irreducible polynomial `P ∈ k[X]` with root `x ∈ K`, the map
 `i ↦ minpoly k' (x ^ |k| ^ i)` is injective on `Fin (gcd(deg P, [k' : k]))`. -/
@@ -167,5 +206,67 @@ theorem card_pow_natDegree_minpoly_eq_of_dvd {P : k[X]} (hP : Irreducible P)
     (hdvd : Module.finrank k k' ∣ P.natDegree) {x : K} (hx : aeval x P = 0) :
     Nat.card k' ^ (minpoly k' x).natDegree = Nat.card k ^ P.natDegree := by
   rw [hP.card_pow_natDegree_minpoly hx, Nat.lcm_eq_left hdvd]
+
+end MinimalPolynomial
+
+section FrobeniusCoset
+
+variable {k k' K : Type*} [Field k] [Fintype k] [Field k'] [Fintype k'] [Algebra k k']
+  [CommRing K] [Nontrivial K] [Algebra k K]
+
+/-- Let `x` be a root of the irreducible `P` over `k`, and let every root of `P` be conjugate
+over `k'` to some `x ^ |k| ^ a j` (`a j < deg P`) by an exponent `|k'| ^ v` with `v < f`. If
+`[k' : k] * f = deg P * s`, the powers `F ^ (a j + deg P * i)`, `i < s`, of the Frobenius `F` of
+`k'` over `k` exhaust `Gal(k'/k)`. -/
+theorem surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Irreducible P)
+    {x : K} (hx : aeval x P = 0) {g s f : ℕ} {a : Fin g → ℕ}
+    (roots : ∀ z : K, aeval z P = 0 →
+      ∃ j : Fin g, ∃ v < f, a j < P.natDegree ∧ z ^ Fintype.card k' ^ v = x ^ Fintype.card k ^ a j)
+    (hs : Module.finrank k k' * f = P.natDegree * s) :
+    Function.Surjective fun i : Fin g × Fin s ↦
+      FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + P.natDegree * i.2) := by
+  refine (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k k').2.forall.mpr fun u ↦ ?_
+  -- The root `x ^ q ^ u` of `P` is conjugate over `k'` to some `x ^ q ^ a j`.
+  have h_root : aeval (x ^ Fintype.card k ^ (u : ℕ)) P = 0 := by
+    simpa only [Nat.card_eq_fintype_card] using aeval_pow_card_pow_eq_zero hx (u : ℕ)
+  obtain ⟨j, v, hv, a_lt, h_conj⟩ := roots _ h_root
+  have h_mod : ((u : ℕ) + Module.finrank k k' * v) % P.natDegree = a j := by
+    rw [Module.card_eq_pow_finrank (K := k) (V := k'), ← pow_mul, ← pow_mul, ← pow_add,
+      pow_card_pow_eq_pow_card_pow_iff hP hx] at h_conj
+    exact Nat.mod_eq_of_modEq h_conj a_lt
+  have h_bound : (u : ℕ) + Module.finrank k k' * v < P.natDegree * s := by
+    have := u.isLt
+    nlinarith
+  have h_exp : a j + P.natDegree * (((u : ℕ) + Module.finrank k k' * v) / P.natDegree) =
+      u + Module.finrank k k' * v := by
+    rw [← h_mod, Nat.mod_add_div]
+  refine ⟨(j, ⟨_, Nat.div_lt_of_lt_mul h_bound⟩), ?_⟩
+  -- `F ^ [k' : k] = 1`, so `F ^ (u + [k' : k] * v) = F ^ u`
+  have hF : FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ Module.finrank k k' = 1 := by
+    rw [← FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic]
+    exact pow_orderOf_eq_one _
+  dsimp only
+  rw [h_exp, pow_add, pow_mul, hF, one_pow, mul_one]
+
+/-- Under the hypotheses of `Irreducible.surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots`,
+if moreover `g * f = deg P`, the powers `F ^ (a j + deg P * i)` run through `Gal(k'/k)` exactly
+once. -/
+theorem bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Irreducible P)
+    {x : K} (hx : aeval x P = 0) {g s f : ℕ} {a : Fin g → ℕ}
+    (roots : ∀ z : K, aeval z P = 0 →
+      ∃ j : Fin g, ∃ v < f, a j < P.natDegree ∧ z ^ Fintype.card k' ^ v = x ^ Fintype.card k ^ a j)
+    (hg : g * f = P.natDegree) (hs : Module.finrank k k' * f = P.natDegree * s) :
+    Function.Bijective fun i : Fin g × Fin s ↦
+      FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + P.natDegree * i.2) := by
+  refine (hP.surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots hx roots
+    hs).bijective_of_nat_card_le ?_
+  rw [IsGalois.card_aut_eq_finrank, Nat.card_prod, Nat.card_fin, Nat.card_fin]
+  have hf : 0 < f := Nat.pos_of_ne_zero fun h ↦ hP.natDegree_pos.ne' (by simp [← hg, h])
+  -- `[k' : k] * f = deg P * s = g * s * f`, and `f > 0` cancels
+  refine (Nat.eq_of_mul_eq_mul_right hf ?_).le
+  rw [hs, ← hg]
+  ring
+
+end FrobeniusCoset
 
 end Irreducible

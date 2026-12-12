@@ -122,11 +122,14 @@ private theorem existsUnique_affinoidPushout (hA : IsAffinoidAlgebra K A) {φ : 
     (hγψ : ∀ a, γ (algebraMap A _ a) = ψ a)
     {E : Type u} [CommRing E] [Algebra K E] (hE : IsAffinoidAlgebra K E) (b : B →ₐ[K] E)
     (c : C →ₐ[K] E) (hbc : b.comp φ = c.comp ψ) :
-    ∃! δ : AffinoidPushout (RingHom.ker β) (RingHom.ker γ) →ₐ[K] E,
-      δ.comp (((AffinoidPushout.inl (RingHom.ker β) (RingHom.ker γ)).restrictScalars K).comp
-          (Ideal.quotientKerAlgEquivOfSurjective hβ).symm.toAlgHom) = b ∧
-      δ.comp (((AffinoidPushout.inr (RingHom.ker β) (RingHom.ker γ)).restrictScalars K).comp
-          (Ideal.quotientKerAlgEquivOfSurjective hγ).symm.toAlgHom) = c := by
+    ∃! δ : AffinoidPushout (RingHom.ker (RingHomClass.toRingHom β))
+        (RingHom.ker (RingHomClass.toRingHom γ)) →ₐ[K] E,
+      δ.comp (((AffinoidPushout.inl (RingHom.ker (RingHomClass.toRingHom β))
+          (RingHom.ker (RingHomClass.toRingHom γ))).restrictScalars K).comp
+            (Ideal.quotientKerAlgEquivOfSurjective hβ).symm.toAlgHom) = b ∧
+      δ.comp (((AffinoidPushout.inr (RingHom.ker (RingHomClass.toRingHom β))
+          (RingHom.ker (RingHomClass.toRingHom γ))).restrictScalars K).comp
+            (Ideal.quotientKerAlgEquivOfSurjective hγ).symm.toAlgHom) = c := by
   let eB := Ideal.quotientKerAlgEquivOfSurjective hβ
   let eC := Ideal.quotientKerAlgEquivOfSurjective hγ
   obtain ⟨δ, ⟨hl, hr⟩, huniq⟩ := AffinoidPushout.existsUnique_algHom hA hE

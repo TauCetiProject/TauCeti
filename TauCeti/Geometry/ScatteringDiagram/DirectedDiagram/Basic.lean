@@ -21,6 +21,8 @@ the earlier factors are on the right, so the products act on the left.
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The label mask comes from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Uniqueness.lean`
+at the same commit (original copyright 2026 Mei contributors).
 -/
 
 public section
@@ -31,9 +33,7 @@ open CategoryTheory Opposite Set TauCeti.CompletedGroup
 
 namespace TauCeti
 
-universe u
-
-variable {Γ : Type} {Λ R V : Type*} {L : Type u}
+variable {Γ Λ R V L : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -53,7 +53,55 @@ structure DirectedDiagram (ι : Type*) where
 
 namespace DirectedDiagram
 
-variable {h H} {ι : Type*} (D : DirectedDiagram (d := d) h H ι)
+variable {h H} {ι : Type*}
+
+private def projectedLabel (F : ι → DirectedWall (d := d) h H) (k : ℕ) (j : ι) :
+    BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
+  projection k (F j).label
+
+/-- Project the labels of a directed wall family to order `k`, using the identity outside
+the selected indices. -/
+def subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) (k : ℕ) :
+    ι → BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) :=
+  s.mulIndicator (projectedLabel F k)
+
+/-- A selected wall contributes its projected label. -/
+theorem subsetLabel_of_mem (F : ι → DirectedWall (d := d) h H) {s : Set ι} (k : ℕ) {j : ι}
+    (hj : j ∈ s) : subsetLabel F s k j = projection k (F j).label :=
+  mulIndicator_of_mem hj (projectedLabel F k)
+
+/-- An omitted wall contributes the identity label. -/
+theorem subsetLabel_of_notMem (F : ι → DirectedWall (d := d) h H) {s : Set ι} (k : ℕ) {j : ι}
+    (hj : j ∉ s) : subsetLabel F s k j = 1 :=
+  mulIndicator_of_notMem hj (projectedLabel F k)
+
+/-- Truncating a masked label gives the label of the same mask at the lower order. -/
+@[simp]
+theorem truncationMap_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι)
+    {k l : ℕ} (hkl : k ≤ l) (j : ι) :
+    BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (subsetLabel F s l j) =
+      subsetLabel F s k j := by
+  rw [subsetLabel, map_mulIndicator, subsetLabel]
+  congr 1
+  funext a
+  simpa only [Function.comp_apply, projectedLabel] using
+    BCHGroup.truncationMap_projection d (fun n => (ℒ n).restrictScalars ℚ) hkl (F a).label
+
+/-- Masking a projected label family preserves commutation on equal affine spans. -/
+theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) (k : ℕ)
+    (j j' : ι) (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
+    Commute (subsetLabel F s k j) (subsetLabel F s k j') := by
+  by_cases hj : j ∈ s
+  · by_cases hj' : j' ∈ s
+    · simp only [subsetLabel_of_mem _ _ hj, subsetLabel_of_mem _ _ hj']
+      exact ((F j).commute_label_of_direction_eq (F j') (congrArg AffineSubspace.direction he)).map
+        (projection k)
+    · rw [subsetLabel_of_notMem _ _ hj']
+      exact Commute.one_right _
+  · rw [subsetLabel_of_notMem _ _ hj]
+    exact Commute.one_left _
+
+variable (D : DirectedDiagram (d := d) h H ι)
 
 /-- Any finite indexed family of directed walls defines a directed diagram. -/
 def ofFinite [Finite ι] (wall : ι → DirectedWall (d := d) h H) :
@@ -128,6 +176,10 @@ theorem active_mono : Monotone D.active := by
 /-- The active walls' supports at order `k`, retaining their original indices. -/
 abbrev levelSupport (k : ℕ) (j : D.active k) : Set V := (D.wall j).support
 
+/-- The real conormal of an active wall at a given cutoff. -/
+abbrev levelNormal (k : ℕ) (j : D.active k) : V →ₗ[ℝ] ℝ :=
+  h.realCharacter (D.wall j).normal
+
 /-- At each cutoff, equal affine spans force the projected labels to commute. -/
 theorem commute_projection_of_affineSpan_eq (k : ℕ) (a b : D.active k)
     (hab : affineSpan ℝ (D.levelSupport k a) = affineSpan ℝ (D.levelSupport k b)) :
@@ -198,11 +250,8 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
       (by simpa only [hproj] using hne)
     exact hj ⟨⟨j.val, ha⟩, Subtype.ext rfl⟩
   rw [levelPathProduct_def, levelPathProduct_def, Quiver.Path.map_wallPathProduct]
-  refine (p.wallPathProduct_restrict (fun j : D.active l => h.realCharacter (D.wall j).normal)
-    (fun j => F (projection l (D.wall j).label))
-    (fun a b hab => (D.commute_projection_of_affineSpan_eq l a b hab).map F)
-    f (Set.inclusion_injective _) hone).symm.trans ?_
-  exact Quiver.Path.wallPathProduct_congr _ rfl (funext fun j => hproj j)
+  exact (p.wallPathProduct_restrict_congr (Set.inclusion_injective (D.active_mono hkl)) rfl
+    (funext fun j => (hproj j).symm) hone).symm
 
 /-- A directed diagram is consistent at order `k` if transport depends only on the endpoints. -/
 def IsLevelConsistent (k : ℕ) : Prop :=

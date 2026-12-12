@@ -18,7 +18,7 @@ import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Canonical
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RingTheory.Semisimple.HomDimension
+import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 
 /-!
 # Branching rule and intertwiner lines for Schur-matrix Weyl representations
@@ -29,6 +29,8 @@ from `GL (N + 1) ℂ` to `GL N ℂ` (`TauCeti.nonempty_equiv_rationalWeylRep_com
 
 ## Main results
 
+* `TauCeti.DualWeylModule.nonempty_equiv_ofGL_schurRep_comp_glBlockSucc`: the restriction to
+  `GL (Fin N) ℂ` is a direct sum of Schur-matrix representations, one per interlacing weight.
 * `TauCeti.DualWeylModule.schurRep_glBlockSucc_equivariant_iff_unitary`: a complex matrix
   intertwines `schurRep μ e ∘ glBlockSucc` with `schurRep μ₀ e₀` on `GL (Fin N) ℂ` if and only
   if it intertwines them on `unitaryGroup (Fin N) ℂ`.
@@ -37,6 +39,8 @@ from `GL (N + 1) ℂ` to `GL N ℂ` (`TauCeti.nonempty_equiv_rationalWeylRep_com
   `(ofGL (schurRep μ e)).comp (glBlockSucc ℂ N)` to `ofGL (schurRep μ₀ e₀)` has dimension `1`
   when `(weightOfShape N μ₀).shift e₀` interlaces `(weightOfShape (N + 1) μ).shift e`, and `0`
   otherwise.
+* `TauCeti.DualWeylModule.finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc_comp_toUnits`
+  gives the same dimension for the unitary block action.
 * `TauCeti.DualWeylModule.exists_ne_zero_schurRep_glBlockSucc_equivariant`: when
   `μ.colLen 0 ≤ N + 1`, `μ₀.colLen 0 ≤ N`, and `(weightOfShape N μ₀).shift e₀` interlaces
   `(weightOfShape (N + 1) μ).shift e`, there is a nonzero `GL (Fin N) ℂ`-equivariant matrix
@@ -75,6 +79,29 @@ section SinglePlace
 
 variable {N : ℕ} {μ μ₀ : YoungDiagram} {e e₀ : ℤ}
 variable [DecidableEq (BoundedSSYT (N + 1) μ)] [DecidableEq (BoundedSSYT N μ₀)]
+
+attribute [local instance] Classical.decEq in
+/-- The restriction of the determinant-twisted Schur action to the upper-left block is a direct
+sum of Schur actions, one for each interlacing weight. The summands use their determinant-shifted
+shapes. -/
+theorem nonempty_equiv_ofGL_schurRep_comp_glBlockSucc (hμ : μ.colLen 0 ≤ N + 1) (e : ℤ) :
+    let l := (weightOfShape (N + 1) μ).shift e
+    Nonempty (Representation.Equiv ((ofGL (schurRep (R := ℂ) μ e)).comp (glBlockSucc ℂ N))
+      (directSum fun m : interlacingWeights l ↦
+        ofGL (schurRep (m : DominantWeight N).detShiftShape (m : DominantWeight N).detShift))) := by
+  intro l
+  let _ (m : interlacingWeights l) :
+      AddCommGroup (weylModuleOfShape ℂ N (m : DominantWeight N).detShiftShape).toSubmodule :=
+    inferInstance
+  obtain ⟨eqμ⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep (N + 1) μ hμ e
+  obtain ⟨br⟩ := nonempty_equiv_rationalWeylRep_comp_glBlockSucc N l
+  have h (m : DominantWeight N) : Nonempty
+      ((ofGL (schurRep (R := ℂ) m.detShiftShape m.detShift)).Equiv (rationalWeylRep ℂ N m)) := by
+    have hw := nonempty_equiv_ofGL_schurRep_rationalWeylRep
+      N m.detShiftShape m.colLen_zero_detShiftShape_le m.detShift
+    rwa [m.shift_weightOfShape_detShiftShape] at hw
+  exact ⟨((eqμ.res (glBlockSucc ℂ N)).trans br).trans
+    (directSumEquivCongr fun m ↦ (h m).some.symm)⟩
 
 private theorem isIntertwiningMap_schurRep_glBlockSucc_iff
     (T : Matrix (BoundedSSYT N μ₀) (BoundedSSYT (N + 1) μ) ℂ) :
@@ -130,31 +157,24 @@ theorem finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc
         (Representation.ofGL (schurRep (R := ℂ) (N := N) μ₀ e₀))) =
       if (weightOfShape N μ₀).shift e₀ ∈ interlacingWeights ((weightOfShape (N + 1) μ).shift e)
       then 1 else 0 := by
-  set l : DominantWeight (N + 1) := (weightOfShape (N + 1) μ).shift e
-  set m : DominantWeight N := (weightOfShape N μ₀).shift e₀
   obtain ⟨e₁⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep (N + 1) μ hμ e
   obtain ⟨e₂⟩ := nonempty_equiv_ofGL_schurRep_rationalWeylRep N μ₀ hμ₀ e₀
-  -- Fix the additive groups of the two submodule carriers before inferring the additive
-  -- group structure on their spaces of intertwining maps and `MonoidAlgebra`-modules.
-  let _ : AddCommGroup (weylModuleOfShape ℂ (N + 1) l.detShiftShape).toSubmodule := inferInstance
-  let _ : AddCommGroup (weylModuleOfShape ℂ N m.detShiftShape).toSubmodule := inferInstance
-  let ρ : Representation ℂ (GL (Fin N) ℂ)
-      ↥(weylModuleOfShape ℂ (N + 1) l.detShiftShape).toSubmodule :=
-    (rationalWeylRep ℂ (N + 1) l).comp (glBlockSucc ℂ N)
-  let σ : Representation ℂ (GL (Fin N) ℂ) ↥(weylModuleOfShape ℂ N m.detShiftShape).toSubmodule :=
-    rationalWeylRep ℂ N m
-  have : IsSemisimpleModule (MonoidAlgebra ℂ (GL (Fin N) ℂ)) ρ.asModule :=
-    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp
-      (IsRationalRep.isSemisimpleRepresentation (ρ := ρ)
-        (isRationalRep_rationalWeylRep_comp_glBlockSucc N l))
-  have : IsSemisimpleModule (MonoidAlgebra ℂ (GL (Fin N) ℂ)) σ.asModule :=
-    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp
-      (IsRationalRep.isSemisimpleRepresentation (ρ := σ) (isRationalRep_rationalWeylRep N m))
-  rw [((e₁.res (glBlockSucc ℂ N)).intertwiningMapCongr e₂).finrank_eq,
-    (IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
-    TauCeti.finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule,
-    ← (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
-  exact finrank_intertwiningMap_rationalWeylRep_comp_glBlockSucc l m
+  exact ((e₁.res (glBlockSucc ℂ N)).intertwiningMapCongr e₂).finrank_eq.trans
+    (finrank_intertwiningMap_from_rationalWeylRep_comp_glBlockSucc _ _)
+
+/-- The space of maps from the larger Schur representation to the smaller one intertwining the
+unitary block action has dimension one for interlacing weights and zero otherwise. -/
+theorem finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc_comp_toUnits
+    (hμ : μ.colLen 0 ≤ N + 1) (hμ₀ : μ₀.colLen 0 ≤ N) :
+    finrank ℂ (IntertwiningMap
+        (((ofGL (schurRep (R := ℂ) μ e)).comp (glBlockSucc ℂ N)).comp Unitary.toUnits)
+        ((ofGL (schurRep (R := ℂ) μ₀ e₀)).comp Unitary.toUnits)) =
+      if (weightOfShape N μ₀).shift e₀ ∈ interlacingWeights ((weightOfShape (N + 1) μ).shift e)
+      then 1 else 0 := by
+  have hρ := (isRationalRep_ofGL_schurRep (N + 1) μ e).comp_glBlockSucc
+  have hσ := isRationalRep_ofGL_schurRep N μ₀ e₀
+  exact (hρ.intertwiningMapEquiv hσ).finrank_eq.trans
+    (finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc hμ hμ₀)
 
 /-- **Existence and uniqueness of a single-place branching intertwiner.** When `μ.colLen 0 ≤ N + 1`,
 `μ₀.colLen 0 ≤ N`, and `(weightOfShape N μ₀).shift e₀` interlaces

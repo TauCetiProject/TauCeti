@@ -128,7 +128,7 @@ theorem condExpL2_mul_ae_eq (φ : Lp 𝕜 ∞ μ) {k : α → 𝕜} (hk : MemLp 
     (condExpL2 𝕜 𝕜 hm (((Lp.memLp φ).mul hk).toLp (⇑φ * k)) : α → 𝕜) =ᵐ[μ]
       fun x ↦ condExpLinftyCLM 𝕜 𝕜 hm μ φ x * k x := by
   have hEk : MemLp (⇑(condExpLinftyCLM 𝕜 𝕜 hm μ φ) * k) 2 μ := (Lp.memLp _).mul hk
-  refine (Lp.ae_eq_of_forall_setIntegral_eq' 𝕜 hm _ (hEk.toLp _) two_ne_zero
+  refine (Lp.ae_eq_of_forall_setIntegral_eq' 𝕜 hm _ (hEk.toLp _)
     ENNReal.ofNat_ne_top (fun s _ hs ↦ integrableOn_condExpL2_of_measure_ne_top hm hs.ne _)
     (fun s _ hs ↦ integrableOn_Lp_of_measure_ne_top _ one_le_two hs.ne)
     (fun s hs hμs ↦ ?_) (aestronglyMeasurable_condExpL2 hm _) ?_).trans hEk.coeFn_toLp

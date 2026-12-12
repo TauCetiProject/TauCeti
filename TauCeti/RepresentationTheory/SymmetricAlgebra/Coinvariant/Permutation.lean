@@ -34,7 +34,8 @@ dual permutation representation, expressed in polynomial coordinates. -/
 theorem symmetricAugmentationIdeal_eq_map_symmetricAlgebraHilbertIdeal [Finite σ]
     [DecidableEq σ] :
     symmetricAugmentationIdeal R σ =
-      Ideal.map (SymmetricAlgebra.equivMvPolynomial (MonoidAlgebra.basis σ R).dualBasis)
+      Ideal.map (SymmetricAlgebra.equivMvPolynomial (MonoidAlgebra.basis σ R).dualBasis :
+          _ →+* MvPolynomial σ R)
         (Representation.ofMulAction R (Equiv.Perm σ) σ).dual.symmetricAlgebraHilbertIdeal := by
   let e := SymmetricAlgebra.equivMvPolynomial (MonoidAlgebra.basis σ R).dualBasis
   apply le_antisymm
@@ -47,7 +48,8 @@ theorem symmetricAugmentationIdeal_eq_map_symmetricAlgebraHilbertIdeal [Finite �
         (TauCeti.SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mpr
           (((MonoidAlgebra.basis σ R).dualBasis.algebraMapInv_equivMvPolynomial_symm p).trans
             hzero))
-    simpa only [e, AlgEquiv.apply_symm_apply] using Ideal.mem_map_of_mem e hmem
+    simpa only [e, RingHom.coe_coe, AlgEquiv.apply_symm_apply] using
+      Ideal.mem_map_of_mem (e : _ →+* MvPolynomial σ R) hmem
   · rw [Ideal.map_le_iff_le_comap, Representation.symmetricAlgebraHilbertIdeal_le_iff]
     intro p hp hzero
     have hsym : (e p).IsSymmetric :=
@@ -56,6 +58,7 @@ theorem symmetricAugmentationIdeal_eq_map_symmetricAlgebraHilbertIdeal [Finite �
       rw [← (MonoidAlgebra.basis σ R).dualBasis.algebraMapInv_equivMvPolynomial_symm]
       simpa only [e, AlgEquiv.symm_apply_apply] using
         TauCeti.SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp hzero
-    simpa only [Ideal.mem_comap, hc, map_zero, sub_zero] using hsym.sub_C_constantCoeff_mem
+    simpa only [Ideal.mem_comap, RingHom.coe_coe, hc, map_zero, sub_zero] using
+      hsym.sub_C_constantCoeff_mem
 
 end TauCeti

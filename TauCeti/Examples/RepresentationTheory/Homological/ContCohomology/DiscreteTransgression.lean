@@ -234,7 +234,7 @@ theorem charFirstFactor_apply (n : firstFactor) : charFirstFactor n = (n : Klein
 
 theorem charFirstFactor_ne_one : charFirstFactor ≠ 1 := fun h ↦ by
   have h1 := DFunLike.congr_fun h ⟨MonoidHom.inl _ _ (ofAdd 1), ofAdd 1, rfl⟩
-  simp only [charFirstFactor_apply, ContinuousMonoidHom.coe_one, Pi.one_apply,
+  simp only [charFirstFactor_apply, FunLike.coe_one, Pi.one_apply,
     MonoidHom.inl_apply] at h1
   exact absurd h1 (by decide)
 

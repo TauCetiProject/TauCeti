@@ -122,6 +122,8 @@ theorem finrank_weylModuleOfShape (μ : YoungDiagram) :
   have key := char_weylRepOfShape_ofPartition_diagonal k n (shapePartition μ) 1
   rw [map_one] at key
   simp only [Pi.one_apply, Units.val_one] at key
+  let _ : AddCommGroup (weylModuleOfShape k n (ofPartition (shapePartition μ))).toSubmodule :=
+    inferInstance
   rw [Representation.char_one, eval_one_schurPoly_eq_card_boundedSSYT, Fintype.card_fin,
     ofPartition_shapePartition] at key
   exact Nat.cast_injective key
