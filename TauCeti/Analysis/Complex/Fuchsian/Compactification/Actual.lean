@@ -45,7 +45,7 @@ theorem effectiveGroup_isCofinite (G : Subgroup SL(2, ℤ)) [G.FiniteIndex] :
   exact ⟨TauCeti.ModularGroup.isCofinite_psl2zToPSL2RRange, inferInstance⟩
 
 /-- The actual compactified coarse quotient and its two canonical strata. -/
-abbrev actualCompactification (G : Subgroup SL(2, ℤ)) [G.FiniteIndex] :=
+abbrev actualCompactification (G : Subgroup SL(2, ℤ)) :=
   (effectiveGroup G).CompactifiedQuotient
 
 instance (G : Subgroup SL(2, ℤ)) [G.FiniteIndex] :
@@ -57,21 +57,21 @@ instance (G : Subgroup SL(2, ℤ)) [G.FiniteIndex] :
   (effectiveGroup_isCofinite G).finite_cuspOrbit
 
 /-- The open coarse quotient and the finite cusp stratum cover the actual compactification. -/
-theorem actualCompactification_cover (G : Subgroup SL(2, ℤ)) [G.FiniteIndex] :
+theorem actualCompactification_cover (G : Subgroup SL(2, ℤ)) :
     range (ofQuotient : orbitRel.Quotient (effectiveGroup G) ℍ → actualCompactification G) ∪
         range (ofCusp : (effectiveGroup G).CuspOrbit → actualCompactification G) = univ := by
   ext x
   cases x <;> simp
 
 /-- The ordinary coarse quotient is the open stratum of the actual compactification. -/
-theorem actualCompactification_interior_open (G : Subgroup SL(2, ℤ)) [G.FiniteIndex] :
+theorem actualCompactification_interior_open (G : Subgroup SL(2, ℤ)) :
     IsOpen (range (ofQuotient : orbitRel.Quotient (effectiveGroup G) ℍ →
       actualCompactification G)) :=
   isOpen_range_ofQuotient
 
 /-- Every actual cusp has a public analytic chart centred at that cusp and excluding all other
 cusps.  The chart is the native `cuspChart` on a sufficiently high cusp neighbourhood. -/
-theorem exists_actual_cusp_chart (G : Subgroup SL(2, ℤ)) [G.FiniteIndex]
+theorem exists_actual_cusp_chart (G : Subgroup SL(2, ℤ))
     (C : (effectiveGroup G).CuspOrbit) :
     ∃ (D : (effectiveGroup G).CuspDatum) (A : ℝ), D.cuspOrbit = C ∧ D.width ≤ A ∧
       IsOpen (cuspNhd D A) ∧ ofCusp C ∈ cuspNhd D A ∧

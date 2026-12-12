@@ -29,7 +29,6 @@ public noncomputable section
 eigenvalue. -/
 theorem orthonormal_eigenbasis_repr_map
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    [FiniteDimensional ℂ V]
     (U : V ≃ₗᵢ[ℂ] V)
     (b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V)
     (μ : Fin (Module.finrank ℂ V) → ℂ)
@@ -46,7 +45,6 @@ theorem orthonormal_eigenbasis_repr_map
 holomorphic. -/
 theorem mdifferentiable_orthonormalBasis_repr
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    [FiniteDimensional ℂ V]
     (b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V)
     (H : UpperHalfPlane → V)
     (hH : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H)
@@ -62,7 +60,6 @@ theorem mdifferentiable_orthonormalBasis_repr
 orthonormal basis. -/
 theorem isBoundedAtImInfty_orthonormalBasis_repr
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    [FiniteDimensional ℂ V]
     (b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V)
     (H : UpperHalfPlane → V) (hH : IsBoundedAtImInfty H)
     (i : Fin (Module.finrank ℂ V)) :
