@@ -82,9 +82,12 @@ measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, 
 `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of grh-lean,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
+A product with an s-finite left measure is s-finite (`Measure.sFinite_prod_of_sFinite_left`),
+including when the right measure is not s-finite and the product is zero.
+
 The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
-`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` for s-finite factors
-(`MeasureTheory.measurePreserving_prodProdProdComm`).
+`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` when the two exchanged
+factors are s-finite (`MeasureTheory.measurePreserving_prodProdProdComm`).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
@@ -655,23 +658,44 @@ end MeasureTheory.Measure
 
 namespace MeasureTheory
 
+/-- A product with an s-finite left measure is s-finite. If the right measure is not s-finite,
+Mathlib's product is the zero measure. -/
+theorem Measure.sFinite_prod_of_sFinite_left {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SFinite μ] : SFinite (μ.prod ν) := by
+  by_cases hν : SFinite ν
+  · infer_instance
+  · rw [Measure.prod_eq_zero_of_not_sfinite hν]
+    infer_instance
+
 /-- **Four-way commutativity of products of measures.** The map
 `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
 `(μa.prod μc).prod (μb.prod μd)`. This is the measure-theoretic counterpart of
-`Equiv.prodProdProdComm`. -/
+`Equiv.prodProdProdComm`. Only the two exchanged measures need to be s-finite. -/
 theorem measurePreserving_prodProdProdComm {α β γ δ : Type*} [MeasurableSpace α]
     [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSpace δ] (μa : Measure α) (μb : Measure β)
-    (μc : Measure γ) (μd : Measure δ) [SFinite μa] [SFinite μb] [SFinite μc] [SFinite μd] :
+    (μc : Measure γ) (μd : Measure δ) [SFinite μb] [SFinite μc] :
     MeasurePreserving (Equiv.prodProdProdComm α β γ δ) ((μa.prod μb).prod (μc.prod μd))
       ((μa.prod μc).prod (μb.prod μd)) := by
+  by_cases hd : SFinite μd
+  swap
+  · have hm : Measurable (Equiv.prodProdProdComm α β γ δ) := by
+      rw [show (⇑(Equiv.prodProdProdComm α β γ δ)) =
+        (fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2))) from
+          funext (Equiv.prodProdProdComm_apply α β γ δ)]
+      exact (measurable_fst.fst.prodMk measurable_snd.fst).prodMk
+        (measurable_fst.snd.prodMk measurable_snd.snd)
+    exact ⟨hm, by simp [Measure.prod_eq_zero_of_not_sfinite hd]⟩
   -- Reassociate to `α × (β × (γ × δ))`, exchange `β` and `γ` inside, and reassociate back.
   have hβγ : MeasurePreserving (fun p : β × γ × δ ↦ (p.2.1, p.1, p.2.2))
       (μb.prod (μc.prod μd)) (μc.prod (μb.prod μd)) :=
     (measurePreserving_prodAssoc μc μb μd).comp <|
       (Measure.measurePreserving_swap.prod (.id μd)).comp
         (measurePreserving_prodAssoc μb μc μd).symm
+  -- On `((a, b), (c, d))` the composite reduces to `((a, c), (b, d))`,
+  -- the defining action of `Equiv.prodProdProdComm`.
   exact (measurePreserving_prodAssoc μa μc (μb.prod μd)).symm.comp <|
-    ((MeasurePreserving.id μa).prod hβγ).comp (measurePreserving_prodAssoc μa μb (μc.prod μd))
+    ((MeasurePreserving.id μa).prodMap_of_sfinite_imp hβγ (fun _ ↦ inferInstance)).comp
+      (measurePreserving_prodAssoc μa μb (μc.prod μd))
 
 /-- A coupling `π` that moves almost every point by less than `r` and is carried in its second
 marginal by a set `s` has no first-marginal mass at a point `a` lying at distance at least `r`
