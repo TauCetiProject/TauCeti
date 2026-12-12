@@ -13,6 +13,8 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 import TauCeti.Analysis.Matrix.Frobenius
 
+import TauCeti.Analysis.InnerProductSpace.Complex
+
 /-!
 # The Frobenius seminorm
 
@@ -57,6 +59,8 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq`:
   `‖A‖_F² = ∑ᵢ ∑ⱼ ‖⟪cⱼ, A bᵢ⟫‖²` in orthonormal bases `(bᵢ)` of the source and `(cⱼ)` of the
   target.
+* `LinearMap.sq_frobenius_adjoint_comp_comp_inv_sqrt_smul`: the squared Frobenius seminorm of a
+  normalized compression is the sum of the squared unscaled pairings divided by `c²`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_sqrt_sum_sq_singularValues`:
   `‖A‖_F = √(∑ᵢ σᵢ(A)²)`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_adjoint`: `‖A†‖_F = ‖A‖_F`.
@@ -206,6 +210,30 @@ end TauCeti.UnitarilyInvariantSeminorm
 namespace LinearMap
 
 open scoped InnerProductSpace Matrix.Norms.Frobenius
+
+/-- For `0 ≤ c`, the squared Frobenius seminorm of the compression of `U` by `(√c)⁻¹ • P`
+is the sum of the squared unscaled pairings in the orthonormal basis `e`, divided by `c²`.
+The pairing is written with the translated column before the row, and `U` need not be unitary.
+
+This generalizes the coefficient-to-moment calculation in
+`New.Filling.HasAmplitudeBlocks.hilbertSchmidtNorm_sq_eq_secondMoment` in
+[lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean` at `72fead1`][moments]. See also
+`New.Data.hasAmplitudeBlocks_scaledPoincare` and
+`New.Data.sum_hilbertSchmidtNorm_scaledPoincare_sq_le` for the application to Poincaré maps in
+[`New/Spanning/SecondMoment/SpanningTheorem.lean`][short-proof].
+
+[moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/SecondMoment/SpanningTheorem.lean
+-/
+theorem sq_frobenius_adjoint_comp_comp_inv_sqrt_smul [FiniteDimensional 𝕜 F] (P : E →ₗ[𝕜] F)
+    (U : F →ₗ[𝕜] F) (e : OrthonormalBasis ι 𝕜 E) {c : ℝ} (hc : 0 ≤ c) :
+    TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E E
+        (((↑((√c)⁻¹) : 𝕜) • P).adjoint ∘ₗ U ∘ₗ ((↑((√c)⁻¹) : 𝕜) • P)) ^ 2 =
+      (∑ j, ∑ i, ‖⟪U (P (e j)), P (e i)⟫_𝕜‖ ^ 2) / c ^ 2 := by
+  rw [TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq e e]
+  simp_rw [norm_inner_symm (e _), LinearMap.comp_apply, LinearMap.adjoint_inner_left,
+    P.inner_inv_sqrt_smul_apply_eq_div U _ _ hc, norm_div, RCLike.norm_ofReal, div_pow, sq_abs,
+    ← Finset.sum_div]
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 

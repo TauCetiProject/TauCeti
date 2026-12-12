@@ -691,10 +691,10 @@ stated. -/
 private theorem coe_mk_smul_stablePsum (c : ℕ → R) :
     (mk (fun k => if hk : k = 0 then 0 else c k • stablePsum R hk) :
         PowerSeries (SymmetricFunction R)) =
-      PowerSeries.mk fun k => if hk : k = 0 then 0 else c k • of _ k (stablePsum R hk) :=
+      PowerSeries.mk fun k => c k • SymmetricFunction.psumOrZero R k :=
   PowerSeries.ext fun k => by
     rw [coeff_mk, PowerSeries.coeff_mk]
-    split_ifs <;> simp [DirectSum.of_smul]
+    rcases eq_or_ne k 0 with rfl | hk <;> simp [*, DirectSum.of_smul]
 
 /-- Change of coefficients keeps an element substitutable. -/
 theorem hasSubst_map {S : Type*} [CommRing S] (f : R →+* S) {g : CompletedSymmetricFunction R}
