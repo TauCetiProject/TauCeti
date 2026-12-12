@@ -25,7 +25,8 @@ the nonpositive modulus `-C`, and this file works with that predicate: the modul
 Hamilton–Jacobi equations with convex Hamiltonians propagate: the Hopf–Lax value is semiconcave
 in space, and semiconcavity singles out the right solution among the Lipschitz functions solving
 the equation almost everywhere. Algebraic closure properties (sums, nonnegative multiples, pointwise
-infima) and the second-order criterion for `C²` functions are in `TauCeti.Analysis.Convex.Strong`.
+infima) and the second-order criterion for twice differentiable functions are in
+`TauCeti.Analysis.Convex.Strong`.
 
 The classical definition of semiconcavity is the second-difference inequality
 `u (x + z) - 2 * u x + u (x - z) ≤ C * ‖z‖ ^ 2`. It follows from semiconcavity on any convex set,
@@ -36,16 +37,16 @@ midpoint-concave functions.
 
 * `StrongConcaveOn.map_add_sub_two_mul_add_map_sub_le`: the second-difference inequality of a
   function that is strongly concave with a signed modulus.
-* `strongConcaveOn_iff_map_add_sub_two_mul_add_map_sub_le`: for a lower semicontinuous function on
-  a convex set, the second-difference inequality characterizes semiconcavity.
-* `strongConcaveOn_univ_norm_sub_sq`: `x ↦ ‖x - a‖ ^ 2` is semiconcave with constant `2`.
-* `strongConcaveOn_univ_infDist_sq`: the squared distance to a nonempty set is semiconcave with
-  constant `2`.
-* `not_strongConcaveOn_norm`: the norm is semiconcave on no neighbourhood of the origin.
-* `strongConcaveOn_univ_norm_sq_iff`: `‖x‖ ^ 2` is semiconcave with constant `C` exactly when
-  `2 ≤ C`.
-* `strongConcaveOn_univ_min_neg_add_sq` and `not_differentiableAt_min_neg_add_sq`: on `ℝ`,
-  `min x (-x) + x ^ 2` is semiconcave with constant `2` and not differentiable at `0`.
+* `TauCeti.strongConcaveOn_iff_map_add_sub_two_mul_add_map_sub_le`: for a lower semicontinuous
+  function on a convex set, the second-difference inequality characterizes semiconcavity.
+* `TauCeti.strongConcaveOn_univ_norm_sub_sq`: `x ↦ ‖x - a‖ ^ 2` is semiconcave with constant `2`.
+* `TauCeti.strongConcaveOn_univ_infDist_sq`: the squared distance to a nonempty set is semiconcave
+  with constant `2`.
+* `TauCeti.not_strongConcaveOn_norm`: the norm is semiconcave on no neighbourhood of the origin.
+* `TauCeti.strongConcaveOn_univ_norm_sq_iff`: `‖x‖ ^ 2` is semiconcave with constant `C` exactly
+  when `2 ≤ C`.
+* `TauCeti.strongConcaveOn_univ_min_neg_add_sq` and `TauCeti.not_differentiableAt_min_neg_add_sq`:
+  on `ℝ`, `min x (-x) + x ^ 2` is semiconcave with constant `2` and not differentiable at `0`.
 
 ## References
 
@@ -60,6 +61,8 @@ public section
 open Filter Metric Set
 open scoped Topology
 
+namespace TauCeti
+
 section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {m : ℝ} {f : E → ℝ}
@@ -67,8 +70,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set E} {m :
 /-- **The second-difference inequality.** If `f` is strongly concave on `s` with the signed
 modulus `m`, then `f (x + z) - 2 * f x + f (x - z) ≤ -m * ‖z‖ ^ 2` whenever `x ± z ∈ s`. For
 `m = -C` this is the classical form of semiconcavity with constant `C`. -/
-theorem StrongConcaveOn.map_add_sub_two_mul_add_map_sub_le (hf : StrongConcaveOn s m f) {x z : E}
-    (h₁ : x + z ∈ s) (h₂ : x - z ∈ s) : f (x + z) - 2 * f x + f (x - z) ≤ -m * ‖z‖ ^ 2 := by
+theorem _root_.StrongConcaveOn.map_add_sub_two_mul_add_map_sub_le (hf : StrongConcaveOn s m f)
+    {x z : E} (h₁ : x + z ∈ s) (h₂ : x - z ∈ s) :
+    f (x + z) - 2 * f x + f (x - z) ≤ -m * ‖z‖ ^ 2 := by
   have h := hf.2 h₁ h₂ (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
   have hx : (1 / 2 : ℝ) • (x + z) + (1 / 2 : ℝ) • (x - z) = x := by module
@@ -177,7 +181,7 @@ end InnerProductSpace
 
 /-- On `ℝ`, `min x (-x) + x ^ 2` is semiconcave with constant `2`: it is the sum of the concave
 function `-|x|` and of `x ^ 2`. It is not differentiable at `0`
-(`not_differentiableAt_min_neg_add_sq`). -/
+(`TauCeti.not_differentiableAt_min_neg_add_sq`). -/
 theorem strongConcaveOn_univ_min_neg_add_sq :
     StrongConcaveOn univ (-2) fun x : ℝ ↦ min x (-x) + x ^ 2 := by
   have h₁ : StrongConcaveOn univ 0 fun x : ℝ ↦ min x (-x) :=
@@ -199,3 +203,5 @@ theorem not_differentiableAt_min_neg_add_sq :
   intro x
   simp only [add_sub_cancel_right, min_def]
   split_ifs <;> simp only [abs_eq_max_neg, max_def] <;> split_ifs <;> linarith
+
+end TauCeti

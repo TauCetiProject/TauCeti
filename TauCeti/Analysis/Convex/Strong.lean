@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Strong
@@ -38,16 +37,18 @@ subgradient of its potential energy on the Wasserstein space.
 
 Adding a convex function preserves strong convexity; more generally the signed moduli of a sum
 add, a nonnegative multiple scales the modulus, and the pointwise infimum of a family of uniformly
-concave functions with a common modulus keeps that modulus wherever it is finite. With a
+concave functions with a common modulus keeps that modulus, provided the infimum is finite at
+every point of the set. With a
 nonpositive modulus `-C` these are the closure properties of functions that are semiconcave with
 constant `C`. Uniform concavity is preserved by
 translation. Restriction to an affine line rescales a signed strong modulus by the squared
 direction norm. At a point where the derivative is differentiable,
 strong concavity and convexity bound the diagonal second derivative, so that a convex function has
 nonnegative second derivative in every direction; differentiability of the original function is
-needed only in a neighbourhood, not continuity of its second derivative. Conversely, a `C²`
-function on an open convex set whose second derivative satisfies these bounds is strongly concave
-or convex there, by the one-dimensional second-derivative test along each segment.
+needed only in a neighbourhood, not continuity of its second derivative. Conversely, a function
+that is twice differentiable on an open convex set and whose second derivative satisfies these
+bounds is strongly concave or convex there, by the one-dimensional second-derivative test along
+each segment.
 
 ## References
 
@@ -71,9 +72,9 @@ or convex there, by the one-dimensional second-derivative test along each segmen
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative
   multiple scales the modulus.
 * `UniformConcaveOn.ciInf`: a pointwise infimum of uniformly concave functions with a common
-  modulus, where finite, is uniformly concave with that modulus.
-* `strongConcaveOn_iff_fderiv_fderiv_self_le`: a `C²` function on an open convex set is
-  `m`-strongly concave exactly when `D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` everywhere.
+  modulus, finite at every point of the set, is uniformly concave with that modulus.
+* `TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le`: a function twice differentiable on an open
+  convex set is `m`-strongly concave exactly when `D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` everywhere.
 * `ConvexOn.add_le_of_hasFDerivWithinAt`: a convex function lies above its tangent hyperplanes.
 * `ConcaveOn.le_add_of_hasFDerivWithinAt`: a concave function lies below its tangent hyperplanes.
 * `ConcaveOn.le_apply_of_hasFDerivAt_of_homogeneous`: for a concave function that is positively
@@ -145,7 +146,8 @@ theorem StrongConvexOn.smul {c : ℝ} (hc : 0 ≤ c) (hf : StrongConvexOn s m f)
   linarith
 
 /-- The pointwise infimum of a nonempty family of uniformly concave functions with a common
-modulus is uniformly concave with that modulus, wherever the infimum is finite. -/
+modulus is uniformly concave with that modulus, provided the infimum is finite at every point
+of `s`. -/
 theorem UniformConcaveOn.ciInf {ι : Sort*} [Nonempty ι] {φ : ℝ → ℝ} {f : ι → E → ℝ}
     (hf : ∀ i, UniformConcaveOn s φ (f i)) (hbdd : ∀ x ∈ s, BddBelow (range fun i ↦ f i x)) :
     UniformConcaveOn s φ fun x ↦ ⨅ i, f i x := by
@@ -157,7 +159,8 @@ theorem UniformConcaveOn.ciInf {ι : Sort*} [Nonempty ι] {φ : ℝ → ℝ} {f 
   linarith
 
 /-- The pointwise supremum of a nonempty family of uniformly convex functions with a common
-modulus is uniformly convex with that modulus, wherever the supremum is finite. -/
+modulus is uniformly convex with that modulus, provided the supremum is finite at every point
+of `s`. -/
 theorem UniformConvexOn.ciSup {ι : Sort*} [Nonempty ι] {φ : ℝ → ℝ} {f : ι → E → ℝ}
     (hf : ∀ i, UniformConvexOn s φ (f i)) (hbdd : ∀ x ∈ s, BddAbove (range fun i ↦ f i x)) :
     UniformConvexOn s φ fun x ↦ ⨆ i, f i x := by
@@ -390,17 +393,20 @@ theorem ConvexOn.fderiv_fderiv_self_nonneg {f : E → ℝ} {U : Set E} (hconv : 
   · simpa using (strongConvexOn_zero.2 hconv).le_fderiv_fderiv_self hx hf hf' v
   · simp [fderiv_zero_of_not_differentiableAt hf']
 
-/-- **The second-order condition for signed strong concavity.** A `C²` function on an open convex
-set is `m`-strongly concave there exactly when its second derivative satisfies
-`D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` at every point `x` of the set and in every direction `v`. -/
-theorem strongConcaveOn_iff_fderiv_fderiv_self_le {f : E → ℝ} {U : Set E} {m : ℝ}
-    (hU : IsOpen U) (hconv : Convex ℝ U) (hf : ContDiffOn ℝ 2 f U) :
+/-- **The second-order condition for signed strong concavity.** A function that is twice
+differentiable on an open convex set is `m`-strongly concave there exactly when its second
+derivative satisfies `D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` at every point `x` of the
+set and in every direction `v`. -/
+theorem TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le {f : E → ℝ} {U : Set E} {m : ℝ}
+    (hU : IsOpen U) (hconv : Convex ℝ U) (hf : DifferentiableOn ℝ f U)
+    (hf' : DifferentiableOn ℝ (fderiv ℝ f) U) :
     StrongConcaveOn U m f ↔ ∀ x ∈ U, ∀ v, fderiv ℝ (fderiv ℝ f) x v v ≤ -m * ‖v‖ ^ 2 := by
-  have hfx (x : E) (hx : x ∈ U) : ContDiffAt ℝ 2 f x := hf.contDiffAt (hU.mem_nhds hx)
+  have hfx (x : E) (hx : x ∈ U) : DifferentiableAt ℝ f x :=
+    hf.differentiableAt (hU.mem_nhds hx)
   have hd (x : E) (hx : x ∈ U) : ∀ᶠ z in 𝓝 x, DifferentiableAt ℝ f z :=
-    (hfx x hx).eventually (by simp) |>.mono fun _ hz ↦ hz.differentiableAt two_ne_zero
+    (hU.eventually_mem hx).mono hfx
   have hd' (x : E) (hx : x ∈ U) : DifferentiableAt ℝ (fderiv ℝ f) x :=
-    ((hfx x hx).fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero
+    hf'.differentiableAt (hU.mem_nhds hx)
   refine ⟨fun h x hx v ↦ h.fderiv_fderiv_self_le (hU.mem_nhds hx) (hd x hx) (hd' x hx) v,
     fun h ↦ ⟨hconv, fun x hx y hy a b ha hb hab ↦ ?_⟩⟩
   -- Along the line `t ↦ x + t • (y - x)`, the function `f` plus `m * ‖y - x‖ ^ 2 / 2 * t ^ 2`
@@ -417,7 +423,7 @@ theorem strongConcaveOn_iff_fderiv_fderiv_self_le {f : E → ℝ} {U : Set E} {m
   have hg' (t : ℝ) (ht : t ∈ D) :
       HasDerivAt g (deriv (fun s : ℝ ↦ f (x + s • v)) t + c * t) t := by
     have hl : DifferentiableAt ℝ (fun s : ℝ ↦ f (x + s • v)) t :=
-      ((hfx _ ht).differentiableAt two_ne_zero).comp t (by fun_prop)
+      (hfx _ ht).comp t (by fun_prop)
     convert hl.hasDerivAt.add ((hasDerivAt_pow 2 t).const_mul (c / 2)) using 1
     ring
   have hg'' (t : ℝ) (ht : t ∈ D) :
@@ -445,13 +451,17 @@ theorem strongConcaveOn_iff_fderiv_fderiv_self_le {f : E → ℝ} {U : Set E} {m
   rw [norm_sub_rev, smul_eq_mul, smul_eq_mul]
   linear_combination key + (m * ‖y - x‖ ^ 2 * b / 2) * hab
 
-/-- **The second-order condition for signed strong convexity.** A `C²` function on an open convex
-set is `m`-strongly convex there exactly when its second derivative satisfies
-`m * ‖v‖ ^ 2 ≤ D²f(x)(v, v)` at every point `x` of the set and in every direction `v`. -/
-theorem strongConvexOn_iff_le_fderiv_fderiv_self {f : E → ℝ} {U : Set E} {m : ℝ}
-    (hU : IsOpen U) (hconv : Convex ℝ U) (hf : ContDiffOn ℝ 2 f U) :
+/-- **The second-order condition for signed strong convexity.** A function that is twice
+differentiable on an open convex set is `m`-strongly convex there exactly when its second
+derivative satisfies `m * ‖v‖ ^ 2 ≤ D²f(x)(v, v)` at every point `x` of the
+set and in every direction `v`. -/
+theorem TauCeti.strongConvexOn_iff_le_fderiv_fderiv_self {f : E → ℝ} {U : Set E}
+    {m : ℝ} (hU : IsOpen U) (hconv : Convex ℝ U) (hf : DifferentiableOn ℝ f U)
+    (hf' : DifferentiableOn ℝ (fderiv ℝ f) U) :
     StrongConvexOn U m f ↔ ∀ x ∈ U, ∀ v, m * ‖v‖ ^ 2 ≤ fderiv ℝ (fderiv ℝ f) x v v := by
-  have h := strongConcaveOn_iff_fderiv_fderiv_self_le (f := -f) (m := m) hU hconv hf.neg
+  have hn : fderiv ℝ (-f) = -fderiv ℝ f := funext fun _ ↦ fderiv_neg
+  have h := TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le (f := -f) (m := m) hU hconv hf.neg
+    (hn ▸ hf'.neg)
   simp only [TauCeti.fderiv_fderiv_neg, neg_apply, neg_mul, neg_le_neg_iff] at h
   rw [← h]
   exact ⟨StrongConvexOn.neg, fun h' ↦ by simpa only [neg_neg] using h'.neg⟩
