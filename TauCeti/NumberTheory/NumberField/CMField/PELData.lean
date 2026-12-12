@@ -322,14 +322,11 @@ theorem smul_mem_dualTorsion (c : 𝓞 E) {s : n → AdeleQuotient (𝓞 E) E} (
   obtain ⟨y, rfl⟩ := (Submodule.Quotient.mk_surjective _).comp_left s
   have hc : c • (Submodule.Quotient.mk ∘ y : n → AdeleQuotient (𝓞 E) E) =
       Submodule.Quotient.mk ∘ (c • y) :=
-    funext fun k ↦ by rw [Pi.smul_apply, Function.comp_apply, Function.comp_apply, Pi.smul_apply,
-      ← Submodule.mkQ_apply, ← Submodule.mkQ_apply, map_smul]
+    (((integralAdeles (𝓞 E) E).toSubmodule.mkQ.compLeft n).map_smul c y).symm
   refine hc ▸ (D.mem_dualTorsion_iff (c • y)).2 fun z hz ↦ ?_
   have h := (D.mem_dualTorsion_iff y).1 hs (star (algebraMap (𝓞 E) E c) • z) fun k ↦ by
-    rw [Pi.smul_apply, IsCMField.star_eq_complexConj, ← RingOfIntegers.coe_eq_algebraMap,
-      ← IsCMField.coe_ringOfIntegersComplexConj, RingOfIntegers.coe_eq_algebraMap,
-      algebraMap_smul E]
-    exact Subalgebra.smul_mem _ (hz k) _
+    rw [Pi.smul_apply, ← star_mem_integralAdeles_iff, star_smul, star_star, algebraMap_smul E]
+    exact Subalgebra.smul_mem _ (star_mem_integralAdeles_iff.2 (hz k)) c
   rwa [star_smul, star_star, smul_dotProduct, ← dotProduct_smul, algebraMap_smul E] at h
 
 instance instSMulDualTorsion : SMul (𝓞 E) D.dualTorsion :=
