@@ -51,9 +51,7 @@ theorem CNF.mem_ofStd {C : Clause V} {f : Std.Sat.CNF V} :
 /-- Lean's satisfaction predicate agrees with the finite-set model predicate. -/
 theorem sat_iff_models_ofStd {τ : V → Bool} {f : Std.Sat.CNF V} :
     Std.Sat.CNF.Sat τ f ↔ Models τ (CNF.ofStd f) := by
-  simp [Std.Sat.CNF.sat_iff_all_mem_sat, CNF.ofStd, models_cnfOfLists_iff,
-    Std.Sat.CNF.Internal.mem_iff, Std.Sat.CNF.Clause.sat_iff_exists_mem_eq,
-    Std.Sat.CNF.Clause.mem_literals_iff]
+  simp [Std.Sat.CNF.sat_iff_all_mem_sat, models_iff, sat_iff_satisfies_ofStd]
 
 /-- Lean's unsatisfiability predicate agrees with absence of a finite-set model. -/
 theorem unsat_iff_not_satisfiable_ofStd {f : Std.Sat.CNF V} :
