@@ -56,7 +56,7 @@ theorem toTemperedDistribution_apply_eq_toDual_apply [SigmaFinite μ] (h : Lp �
     (h : 𝓢'(E, ℂ)) g = toDual ℂ μ q p h (g.toLp p μ) := by
   rw [toTemperedDistribution_apply, toDual_apply]
   refine integral_congr_ae ?_
-  filter_upwards [g.coeFn_toLp p μ] with x hx
+  filter_upwards [g.coeFn_toLp (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' μ] with x hx
   rw [hx, smul_eq_mul, mul_comm]
 
 /-- **Nearly norming Schwartz functions.** For `p < ∞`, `q` Hölder conjugate to `p` and

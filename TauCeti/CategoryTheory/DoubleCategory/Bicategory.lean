@@ -242,6 +242,12 @@ theorem mapHorizontalBicategory_map_edge (F : StrictDoubleFunctor D₁ D₂)
     (F.mapHorizontalBicategory.map f).edge = F.hMap f.edge :=
   (rfl)
 
+/-- The induced 2-cell map is the existing functor on horizontal globular hom-categories. -/
+theorem mapHorizontalBicategory_map₂ (F : StrictDoubleFunctor D₁ D₂)
+    {a b : D₁.HorizontalBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
+    F.mapHorizontalBicategory.map₂ α = (F.horizontalGlobularFunctor a.obj b.obj).map α :=
+  (rfl)
+
 @[simp]
 theorem mapHorizontalBicategory_map₂_cell (F : StrictDoubleFunctor D₁ D₂)
     {a b : D₁.HorizontalBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
