@@ -139,16 +139,24 @@ theorem grassmannianDegreeBasis_apply (d : M)
         grassmannianSchurBasis n m R μ.val := by
   simp [grassmannianDegreeBasis]
 
-/-- The degree-`d` projection of a class keeps exactly its Schur coordinates of degree `d`. -/
+/-- The coordinates of an element of a degree piece in the degree basis are its Schur
+coordinates. -/
 @[simp]
+theorem grassmannianDegreeBasis_repr_apply (d : M) (y : grassmannianGrading n m R c d)
+    (μ : {μ : Set.Iic (YoungDiagram.rect n m) // μ.val.card • c = d}) :
+    (grassmannianDegreeBasis n m R c d).repr y μ =
+      (grassmannianSchurBasis n m R).repr (y : symmetricSubalgebra (Fin n) R ⧸
+        grassmannianIdeal n m R) μ.val := by
+  simp [grassmannianDegreeBasis]
+
+/-- The degree-`d` projection of a class keeps exactly its Schur coordinates of degree `d`. -/
 theorem grassmannianDegreeBasis_repr_decompose [DecidableEq M] (d : M)
     (x : symmetricSubalgebra (Fin n) R ⧸ grassmannianIdeal n m R)
     (μ : {μ : Set.Iic (YoungDiagram.rect n m) // μ.val.card • c = d}) :
     (grassmannianDegreeBasis n m R c d).repr
         (DirectSum.decompose (grassmannianGrading n m R c) x d) μ =
       (grassmannianSchurBasis n m R).repr x μ.val := by
-  simp [grassmannianDegreeBasis,
-    (grassmannianSchurBasis n m R).repr_decompose_apply (grassmannianSchurBasis_mem n m R c),
+  simp [(grassmannianSchurBasis n m R).repr_decompose_apply (grassmannianSchurBasis_mem n m R c),
     μ.property]
 
 /-- Every degree piece of the Grassmannian quotient is free over the coefficients. -/
