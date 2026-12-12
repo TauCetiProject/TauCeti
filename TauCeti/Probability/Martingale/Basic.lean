@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import TauCeti.Probability.Moments.CondVar
@@ -423,6 +424,24 @@ theorem _root_.ContinuousLinearMap.martingale_comp {F : Type*} [NormedAddCommGro
   ⟨fun t ↦ T.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t), fun s t hst ↦
     (T.comp_condExp_comm (hX.integrable t)).symm.trans
       ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Function.comp_apply, hω])⟩
+
+/-- A martingale whose joint range spans a finite-dimensional subspace is a martingale in
+that subspace, with exactly the same values after inclusion. In particular, this applies to
+finite time and sample types, without any restriction on the measure.
+
+This is the finite-dimensional reduction used in Hytönen–van Neerven–Veraar–Weis,
+*Analysis in Banach Spaces I*, §4.3, pp. 307–309. -/
+theorem Martingale.exists_finiteDimensional_martingale {𝕜 : Type*} [RCLike 𝕜]
+    [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] (hX : Martingale X ℱ μ)
+    [FiniteDimensional 𝕜 (Submodule.span 𝕜 (Set.range fun z : ι × Ω ↦ X z.1 z.2))] :
+    ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ι → Ω → S),
+      Martingale g ℱ μ ∧ ∀ i ω, (g i ω : E) = X i ω := by
+  let S := Submodule.span 𝕜 (Set.range fun z : ι × Ω ↦ X z.1 z.2)
+  have hmem (i : ι) (ω : Ω) : X i ω ∈ S := Submodule.subset_span ⟨(i, ω), rfl⟩
+  obtain ⟨P, hP⟩ := Submodule.ClosedComplemented.of_finiteDimensional S
+  refine ⟨S, inferInstance, fun i ω ↦ P (X i ω),
+    (P.restrictScalars ℝ).martingale_comp hX, fun i ω ↦ ?_⟩
+  exact congrArg Subtype.val (hP ⟨X i ω, hmem i ω⟩)
 
 /-- A martingale value inherits Lᵖ integrability from a later value for `p ≥ 1`. -/
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
