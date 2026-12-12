@@ -63,12 +63,12 @@ fill a neighbourhood of the piece `ι (ball p₀ δ)` of the curve
   for a family of structures `J p` centred at the points `ι p`, the tube map
   `(p, w) ↦ ι p + u_{p, ξ₀}(w)` built from rotation-equivariant families of `J p`-holomorphic
   discs is antilipschitz and Lipschitz on a tube of uniform size, and `C¹` on the open tube when
-  the structures are `C³` and the base is finite dimensional.
+  the structures are `C³`, the base is finite dimensional and `‖ξ₀‖ < 1`.
 * `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image`: for a
   structure `J` on `F`, standard along the image of `ι`, the tube is foliated by `J`-holomorphic
   discs through the points `ι p`, the tube map is a topological embedding, and its image is open
-  when `E × ℂ` and `F` have the same real dimension; for a `C³` structure and a finite-dimensional
-  `E` the tube map is `C¹` on the open tube.
+  when `E × ℂ` and `F` have the same real dimension; for a `C³` structure, a finite-dimensional
+  `E` and `‖ξ₀‖ < 1` the tube map is `C¹` on the open tube.
 
 ## References
 
@@ -237,9 +237,9 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschit
         fun q hq ↦ ⟨⟨hq.1, mem_ball_zero_iff.2 hξ₁⟩, hε'ε hq.2⟩
 
 /-- **A tube foliated by `J`-holomorphic discs through a flat curve.** Let `J : F → (F →L[ℝ] F)` be
-a field of real endomorphisms of a complex normed space, of class `C²` near `ι p₀`, with
-`J(x)² = -1` near `ι p₀`, and standard along the image of the real-linear map `ι : E →L[ℝ] F`:
-`J (ι p) v = i v` for `p` near `p₀`. Let `ξ₀ ∈ F` with `‖ξ₀‖ ≤ 1` be such that
+a field of real endomorphisms of a complex normed space, of class `C^(n+2)` near `ι p₀` for some
+`n : ℕ`, with `J(x)² = -1` near `ι p₀`, and standard along the image of the real-linear map
+`ι : E →L[ℝ] F`: `J (ι p) v = i v` for `p` near `p₀`. Let `ξ₀ ∈ F` with `‖ξ₀‖ ≤ 1` be such that
 `L (p, w) = ι p + w ξ₀` is `K`-antilipschitz. Then there are `δ, ε > 0` and a map `Φ : E → ℂ → F`
 such that, for `‖p - p₀‖ ≤ δ`, the slice `w ↦ Φ p w` is a `C¹` `J`-holomorphic disc on the disc of
 radius `ε`, `∂ₛΦ p + J(Φ p) ∂ₜΦ p = 0`, through `Φ p 0 = ι p` with first jet `∂ₛΦ p 0 = ξ₀`, and

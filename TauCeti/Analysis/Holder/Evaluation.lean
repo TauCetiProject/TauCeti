@@ -23,7 +23,8 @@ point in the operator norm (`TauCeti.HolderSpace.holderWith_evalCLM`), and this 
 to the differentiability statements beyond the regularity of `Ψ` and of the slices `u p`.
 
 * **Continuity.** If `Ψ` is continuous on `t`, then `(p, w) ↦ u p w` is continuous on `t ×ˢ s`
-  (`TauCeti.HolderSpace.continuousOn_uncurry_of_apply_eq`), for any exponent.
+  (`TauCeti.HolderSpace.continuousOn_uncurry_of_apply_eq`), for any exponent; this needs only a
+  topology on the parameter space and a metric on `V`.
 * **Differentiability.** If `Ψ` has derivative `Ψ'` at `p` and the slice `u p` has derivative `D`
   at a point `w` of the interior of `s`, then `(p, w) ↦ u p w` has derivative
   `(h, k) ↦ (Ψ' h)(w) + D k` at `(p, w)`
@@ -56,16 +57,13 @@ namespace TauCeti
 
 namespace HolderSpace
 
-variable {α : ℝ≥0} {P V Y : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-  {s : Set V} {u : P → V → Y}
-
-omit [NormedSpace ℝ P] [NormedSpace ℝ V] in
 /-- **Joint continuity of a continuous family of Hölder functions.** If `Ψ` is continuous on `t`
 and `u p w = Ψ p w` for `p ∈ t` and `w ∈ s`, then `(p, w) ↦ u p w` is continuous on `t ×ˢ s`.
 This needs no positivity of the exponent: it is the joint continuity of evaluation on bounded
 continuous functions. -/
-theorem continuousOn_uncurry_of_apply_eq {Ψ : P → HolderSpace α s Y} {t : Set P}
+theorem continuousOn_uncurry_of_apply_eq {α : ℝ≥0} {P V Y : Type*} [TopologicalSpace P]
+    [MetricSpace V] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {s : Set V} {u : P → V → Y}
+    {Ψ : P → HolderSpace α s Y} {t : Set P}
     (hΨ : ContinuousOn Ψ t) (hu : ∀ p ∈ t, ∀ w (hw : w ∈ s), u p w = Ψ p ⟨w, hw⟩) :
     ContinuousOn (uncurry u) (t ×ˢ s) := by
   rw [continuousOn_iff_continuous_domRestrict]
@@ -78,6 +76,10 @@ theorem continuousOn_uncurry_of_apply_eq {Ψ : P → HolderSpace α s Y} {t : Se
     (hΨ.comp_continuous (continuous_fst.comp continuous_subtypeVal)
       fun x : ↥(t ×ˢ s) ↦ x.property.1)).eval
     ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+
+variable {α : ℝ≥0} {P V Y : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+  {s : Set V} {u : P → V → Y}
 
 /-- **Joint differentiability of a differentiable family of Hölder functions.** Let `Ψ` have
 derivative `Ψ'` at `p`, let `u q w = Ψ q w` for `q` near `p` and `w ∈ s`, and let the slice `u p`
