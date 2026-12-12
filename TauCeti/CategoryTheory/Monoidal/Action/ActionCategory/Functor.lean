@@ -35,7 +35,8 @@ relating `S⁻¹S` to `S`.
 
 * `TauCeti.MonoidalActionCategory.locInclusion`: the inclusion `S ⥤ S⁻¹S`, `s ↦ (s, 𝟙_ S)`.
 * `TauCeti.MonoidalActionCategory.locSwap`: the coordinate swap of `S⁻¹S`.
-* `TauCeti.MonoidalActionCategory.toTensorLocSwap`: the morphism `𝟙_ ⟶ x ⊗ swap x`.
+* `TauCeti.MonoidalActionCategory.toTensorLocSwap`: the morphism `𝟙_ ⟶ x ⊗ swap x`, with its
+  representative `TauCeti.MonoidalActionCategory.toTensorLocSwap_eq_homMk`.
 * `CategoryTheory.Functor.mapLoc`: the functor `S⁻¹F : S⁻¹S ⥤ T⁻¹T` induced by `F`.
 * `CategoryTheory.Functor.mapLocIdIso` and `CategoryTheory.Functor.mapLocCompIso`: the
   isomorphisms `S⁻¹(𝟭 S) ≅ 𝟭 (S⁻¹S)` and `S⁻¹(F ⋙ G) ≅ S⁻¹F ⋙ S⁻¹G`.
@@ -176,6 +177,13 @@ the connected component of the unit. These morphisms are chosen object by object
 def toTensorLocSwap (x : Loc S S) : 𝟙_ (Loc S S) ⟶ x ⊗ (locSwap S).obj x :=
   homMk (x.of.1 ⊗ x.of.2) (Prod.mkHom (ρ_ _).hom ((ρ_ _).hom ≫ (β_ x.of.1 x.of.2).hom))
 
+/-- `toTensorLocSwap x` is represented by `x.of.1 ⊗ x.of.2`, with the right unitor in the first
+factor and the right unitor followed by the braiding in the second. -/
+lemma toTensorLocSwap_eq_homMk (x : Loc S S) :
+    toTensorLocSwap x =
+      homMk (x.of.1 ⊗ x.of.2) (Prod.mkHom (ρ_ _).hom ((ρ_ _).hom ≫ (β_ x.of.1 x.of.2).hom)) :=
+  (rfl)
+
 end Swap
 
 end TauCeti.MonoidalActionCategory
@@ -278,18 +286,6 @@ end Functoriality
 section Braided
 
 variable [BraidedCategory S] [BraidedCategory T]
-
-/-- The identity in each factor behind the naturality of the tensorator of `S⁻¹F`: for a lax
-braided functor `F` and morphisms `φ : t ⊗ a ⟶ a'` and `ψ : t' ⊗ b ⟶ b'`, moving the tensorators
-of `F` past `tensorμ` and past `φ ⊗ ψ`. -/
-private lemma whiskerRight_μ_comp_whiskerLeft_μ_comp_μ_comp_map_tensorμ (F : S ⥤ T)
-    [F.LaxBraided] {t t' a b a' b' : S} (φ : t ⊗ a ⟶ a') (ψ : t' ⊗ b ⟶ b') :
-    μ F t t' ▷ (F.obj a ⊗ F.obj b) ≫ F.obj (t ⊗ t') ◁ μ F a b ≫ μ F (t ⊗ t') (a ⊗ b) ≫
-        F.map (tensorμ t t' a b) ≫ F.map (φ ⊗ₘ ψ) =
-      tensorμ (F.obj t) (F.obj t') (F.obj a) (F.obj b) ≫
-        ((μ F t a ≫ F.map φ) ⊗ₘ (μ F t' b ≫ F.map ψ)) ≫ μ F a' b' := by
-  rw [← tensorHom_def_assoc, ← tensorμ_comp_μ_tensorHom_μ_comp_μ_assoc, ← μ_natural,
-    tensorHom_comp_tensorHom_assoc]
 
 variable (F : S ⥤ T) [F.Braided]
 
