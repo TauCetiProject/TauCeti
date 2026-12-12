@@ -149,7 +149,8 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
   `TauCeti.integrable_rpow_iff_integrableAtFilter_weighted_tail` — the weighted-tail
   integrability criteria for positive real-power moments.
 * `MeasureTheory.Integrable.integral_max_sub_zero_eq_integral_measureReal_Ioi` — the stop-loss
-  formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable;
+  formula `∫ (x - t)⁺ dρ = ∫ s in Ioi 0, ρ.real (Ioi (t + s))` when `(x - t)⁺` is integrable, and
+  `TauCeti.lintegral_max_sub_zero_eq_lintegral_measure_Ioi` its `ℝ≥0∞` form for every measure;
 * `TauCeti.lintegral_le_mul_lintegral_add_of_forall_measure_le` — affine domination of measures
   extends from sets to functions with values at most `1`;
 * `TauCeti.lintegral_div_rpow_le_of_measure_lt_le` — a distributional domination
@@ -1259,6 +1260,16 @@ theorem setOf_lt_max_sub_zero {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
   simp only [mem_ofPred_eq, lt_max_iff, mem_Ioi]
   exact ⟨fun h ↦ h.elim (by intro; linarith) fun h ↦ absurd h (not_lt.2 hs),
     fun h ↦ Or.inl (by linarith)⟩
+
+/-- **Layer-cake formula for the stop-loss transform**, in `ℝ≥0∞`:
+`∫⁻ (x - t)⁺ dρ = ∫⁻ s in (0, ∞), ρ (Ioi (t + s))`, for every measure `ρ` on `ℝ`. -/
+theorem lintegral_max_sub_zero_eq_lintegral_measure_Ioi (ρ : Measure ℝ) (t : ℝ) :
+    ∫⁻ x, ENNReal.ofReal (max (x - t) 0) ∂ρ = ∫⁻ s in Ioi 0, ρ (Ioi (t + s)) := by
+  rw [lintegral_eq_lintegral_meas_lt (f := fun x ↦ max (x - t) 0) ρ
+    (ae_of_all _ fun _ ↦ le_max_right _ _)
+    ((measurable_id.sub_const t).max measurable_const).aemeasurable]
+  exact setLIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) ↦ by
+    rw [setOf_lt_max_sub_zero hs.le]
 
 end TauCeti
 
