@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
 import TauCeti.Analysis.Fourier.HessianMultiplier
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
@@ -40,7 +41,7 @@ operators there are of the form treated here.
 
 * **Fourier side.** The weak equation is an identity of tempered distributions,
   `∑ⱼ ∂_{cⱼ} ∂ⱼu = ∑ⱼ ∂ⱼ Gⱼ` with `cⱼ` the columns of `A`. On the Fourier side, with
-  `𝓕 (∂ⱼu) = 2πi ξⱼ 𝓕 u` (`MeasureTheory.Lp.coeFn_fourier_of_lineDerivOp_eq`), it becomes
+  `𝓕 (∂ⱼu) = 2πi ξⱼ 𝓕 u` (`MeasureTheory.Lp.fourier_ae_eq_of_lineDerivOp_eq`), it becomes
   `2πi (ξᵀ A ξ) 𝓕 u = ∑ⱼ ξⱼ 𝓕 Gⱼ` (`MeasureTheory.Lp.sum_smul_coeFn_fourier_of_sum_lineDerivOp_eq`).
   Hence `𝓕 (∂ᵢu) = ∑ⱼ mᵢⱼ 𝓕 Gⱼ` with the symbols `mᵢⱼ(ξ) = ξᵢ ξⱼ / ξᵀ A ξ`, that is
   `∂ᵢu = ∑ⱼ T_{mᵢⱼ} Gⱼ` for the `L²` Fourier multipliers `T_{mᵢⱼ}`.
@@ -321,7 +322,8 @@ private theorem coeFn_fourier_gradient_ae_eq [Nonempty ι] {A : Matrix ι ι ℝ
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) =ᵐ[volume] fun ξ =>
         (2 * Real.pi * Complex.I * ⟪ξ, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) •
           𝓕 (Complex.ofRealCLM.compLp U) ξ := fun j => by
-    refine Lp.coeFn_fourier_of_lineDerivOp_eq
+    refine Lp.fourier_ae_eq_of_lineDerivOp_eq
+      (Lp.fourier_toTemperedDistribution_eq (Complex.ofRealCLM.compLp U))
       ((hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq U (D j) _).1 ?_)
     refine (((W1p.hasWeakFDerivOn u).hasWeakLineDerivOn _).congr_ae
       (ae_restrict_of_ae hU.symm)).congr_ae_deriv (ae_restrict_of_ae ?_)

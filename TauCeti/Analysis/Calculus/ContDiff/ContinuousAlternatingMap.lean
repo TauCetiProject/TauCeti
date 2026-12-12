@@ -94,7 +94,7 @@ theorem ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM (n : WithTo
   | ω =>
     let : NeZero ((Fintype.card ι).factorial : 𝕜) := ⟨hn rfl⟩
     let A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ E) G →L[𝕜] E [⋀^ι]→L[𝕜] G :=
-      ((Fintype.card ι).factorial : 𝕜)⁻¹ • ContinuousMultilinearMap.alternatizationCLM
+      ((Fintype.card ι).factorial : 𝕜)⁻¹ • ContinuousMultilinearMap.alternatizationL
     let J : (F [⋀^ι]→L[𝕜] G) →L[𝕜] ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G :=
       ContinuousAlternatingMap.toContinuousMultilinearMapCLM 𝕜
     let P := ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear
@@ -111,5 +111,5 @@ theorem ContinuousAlternatingMap.contDiff_compContinuousLinearMapCLM (n : WithTo
       ContinuousAlternatingMap.toContinuousMultilinearMapCLM_apply,
       ContinuousMultilinearMap.compContinuousLinearMapContinuousMultilinear_apply_apply,
       ← ContinuousAlternatingMap.toContinuousMultilinearMap_compContinuousLinearMap,
-      ContinuousAlternatingMap.inv_factorial_smul_alternatizationCLM]
+      ContinuousAlternatingMap.inv_factorial_smul_alternatizationL]
   | (n : ℕ∞) => exact contDiff_compContinuousLinearMapCLM_coe n

@@ -31,32 +31,6 @@ namespace ContinuousLinearMap
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-/-- Sandwiching an operator by linear isometric equivalences does not increase
-its approximation numbers. -/
-private theorem singularValue_linearIsometryEquiv_sandwich_le {X Y X' Y' : Type*}
-    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-    [SeminormedAddCommGroup X'] [NormedSpace 𝕜 X']
-    [SeminormedAddCommGroup Y'] [NormedSpace 𝕜 Y']
-    (S : X →L[𝕜] Y) (a : X' ≃ₗᵢ[𝕜] X) (b : Y ≃ₗᵢ[𝕜] Y') (n : ℕ) :
-    (b.toLinearIsometry.toContinuousLinearMap ∘L S ∘L
-        a.toLinearIsometry.toContinuousLinearMap).singularValue n
-      ≤ S.singularValue n := by
-  calc
-    _ ≤ ‖b.toLinearIsometry.toContinuousLinearMap‖₊ * S.singularValue n *
-        ‖a.toLinearIsometry.toContinuousLinearMap‖₊ :=
-      singularValue_comp_comp_le _ _ _ n
-    _ ≤ 1 * S.singularValue n * 1 := by
-      gcongr <;>
-        first
-          | apply NNReal.coe_le_coe.mp
-            simpa only [coe_nnNorm, NNReal.coe_one] using
-              b.toLinearIsometry.norm_toContinuousLinearMap_le
-          | apply NNReal.coe_le_coe.mp
-            simpa only [coe_nnNorm, NNReal.coe_one] using
-              a.toLinearIsometry.norm_toContinuousLinearMap_le
-    _ = _ := by simp
-
 variable {E F E' F' : Type*}
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -70,10 +44,14 @@ nonnegative approximation numbers, even across different universes. -/
     (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
         e.toLinearIsometry.toContinuousLinearMap).singularValue n =
       T.singularValue n := by
-  refine le_antisymm (singularValue_linearIsometryEquiv_sandwich_le T e f n) ?_
-  have h := singularValue_linearIsometryEquiv_sandwich_le
+  refine le_antisymm (singularValue_comp_comp_le_of_norm_le_one
+    f.toLinearIsometry.norm_toContinuousLinearMap_le
+    e.toLinearIsometry.norm_toContinuousLinearMap_le T n) ?_
+  have h := singularValue_comp_comp_le_of_norm_le_one
+    f.symm.toLinearIsometry.norm_toContinuousLinearMap_le
+    e.symm.toLinearIsometry.norm_toContinuousLinearMap_le
     (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
-      e.toLinearIsometry.toContinuousLinearMap) e.symm f.symm n
+      e.toLinearIsometry.toContinuousLinearMap) n
   have heq : f.symm.toLinearIsometry.toContinuousLinearMap ∘L
       (f.toLinearIsometry.toContinuousLinearMap ∘L T ∘L
         e.toLinearIsometry.toContinuousLinearMap) ∘L

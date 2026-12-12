@@ -23,10 +23,10 @@ Reading an alternating map in the trivializations commutes with forgetting that 
 continuous linear on the model fibres, a differentiable or `C^n` alternating section is a
 differentiable or `C^n` multilinear section (`MDifferentiableAt.toContinuousMultilinearMap_bundle`,
 `ContMDiffAt.toContinuousMultilinearMap_bundle`). Conversely, the alternatization of a continuous
-multilinear map (`ContinuousMultilinearMap.alternatizationCLM`) multiplies an alternating map by
+multilinear map (`ContinuousMultilinearMap.alternatizationL`) multiplies an alternating map by
 `(card ι)!`, so when `(card ι)!` is invertible in `𝕜`, as in characteristic zero, dividing it by
 `(card ι)!` recovers the alternating map
-(`ContinuousAlternatingMap.inv_factorial_smul_alternatizationCLM`).
+(`ContinuousAlternatingMap.inv_factorial_smul_alternatizationL`).
 The coordinates of the alternating section are then recovered linearly from those of the
 multilinear one, and the two are differentiable and `C^n` at the same points
 (`TauCeti.mdifferentiableAt_toContinuousMultilinearMap_bundle_iff`,
@@ -121,11 +121,11 @@ theorem mdifferentiableAt_toContinuousMultilinearMap_bundle_iff
   refine ⟨h.1, ?_⟩
   simp only [ContinuousMultilinearMap.inCoordinates_toContinuousMultilinearMap] at h
   refine ((((Fintype.card ι).factorial : 𝕜)⁻¹ •
-    ContinuousMultilinearMap.alternatizationCLM (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
+    ContinuousMultilinearMap.alternatizationL (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
       |>.mdifferentiable one_ne_zero _ |>.comp x h.2).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
-  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationCLM _).symm
+  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationL _).symm
 
 /-- When `(card ι)!` is invertible in `𝕜`, a section of the bundle of continuous alternating maps
 is `C^n` at a point exactly when it is `C^n` there as a section of the bundle of continuous
@@ -147,9 +147,9 @@ theorem contMDiffAt_toContinuousMultilinearMap_bundle_iff
   refine ⟨h.1, ?_⟩
   simp only [ContinuousMultilinearMap.inCoordinates_toContinuousMultilinearMap] at h
   refine ((((Fintype.card ι).factorial : 𝕜)⁻¹ •
-    ContinuousMultilinearMap.alternatizationCLM (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
+    ContinuousMultilinearMap.alternatizationL (𝕜 := 𝕜) (E := F) (F := G) (ι := ι)).contMDiff
       |>.contMDiffAt.comp x h.2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, FunLike.coe_smul, Pi.smul_apply]
-  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationCLM _).symm
+  exact (ContinuousAlternatingMap.inv_factorial_smul_alternatizationL _).symm
 
 end TauCeti
