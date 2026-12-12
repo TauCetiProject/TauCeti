@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Finran
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.FDRep.Dual
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
-import TauCeti.RepresentationTheory.Tensor.External
 
 /-!
 # Contragredient duality on the Grothendieck ring of a group algebra

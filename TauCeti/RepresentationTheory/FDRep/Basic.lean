@@ -678,4 +678,16 @@ noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type 
   e.toLinearEquiv.toFDRepIso fun g x ↦
     _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
 
+/-- The isomorphism `Representation.Equiv.toFDRepIso e` evaluates as `e` on underlying
+vectors. -/
+@[simp]
+theorem _root_.Representation.Equiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v}
+    [Field R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [FiniteDimensional R V]
+    [AddCommGroup W] [Module R W] [FiniteDimensional R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) (x : V) :
+    e.toFDRepIso.hom.hom.hom x = e x :=
+  _root_.LinearEquiv.toFDRepIso_hom_hom_hom _ _ _
+
 end TauCeti
