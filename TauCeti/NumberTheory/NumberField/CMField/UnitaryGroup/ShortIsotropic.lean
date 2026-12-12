@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
@@ -18,12 +18,28 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 The Hermitian pairing of lattice vectors is integral at the finite places. At each infinite
 place its norm is bounded by the product of their Euclidean lengths, even for indefinite
-signs. Thus two sufficiently short lattice vectors are orthogonal. Applied to initial segments
-of a short basis, this produces an isotropic subspace and a short spanning family of its
-orthogonal complement, as needed to estimate unipotent radicals in the cusp.
+signs. Thus two sufficiently short lattice vectors are orthogonal
+(`star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one`). Applied to initial segments
+of a short basis, this orthogonality criterion produces an isotropic subspace and a short spanning
+family of its orthogonal complement, as needed to estimate unipotent radicals in the cusp.
+
+Applied to a single vector, the criterion shows that a shortest nonzero lattice vector is
+isotropic whenever the first minimum is below one
+(`exists_isotropic_vectorLength_eq_firstMinimum`). At a point `g` of height greater than one,
+this gives an isotropic vector of length `(height g)⁻¹` in the moved lattice
+(`exists_isotropic_vectorLength_eq_inv_height`).
 
 The short-frame step is that of `New.Space.exists_cuspFrame` in
 [`Lib/Adelic/AutomorphicForms/Cuspidality.lean` of lsernau/grh-lean][short-proof].
+
+The short isotropic vector at a point of large height is `New.Space.exists_short_isotropic` in
+`src/Lib/Weil/DualPair/ShortIsotropicVectors.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache-2.0,
+descended from lsernau/grh-lean), where the bound is `2 / height g` for heights above `2`. Its
+isotropy step, the orthogonality of two short lattice vectors, is
+`New.Space.form_eq_zero_of_norm_mul_lt_one` in
+`src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of the same repository, the counterpart of
+`star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one`.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/AutomorphicForms/Cuspidality.lean
 -/
@@ -52,6 +68,26 @@ theorem star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one {x y : ι
   · rw [AdeleRing.algebraMap_snd_def, ← V.finiteForm_algebraMap]
     exact V.finiteForm_mem_integralAdeles 1 ((V.mem_finiteLattice_one_iff x).2 hx)
       ((V.mem_finiteLattice_one_iff y).2 hy)
+
+/-- If the first minimum of `V` is below one, the lattice of `V` contains a nonzero isotropic
+vector whose length is exactly the first minimum. -/
+theorem exists_isotropic_vectorLength_eq_firstMinimum (h : V.firstMinimum < 1) :
+    ∃ x ∈ V.lattice, x ≠ 0 ∧ star x ⬝ᵥ (V.gram *ᵥ x) = 0 ∧
+      V.vectorLength x = V.firstMinimum := by
+  obtain ⟨x, hx, hx_ne, hlen⟩ := V.exists_vectorLength_eq_firstMinimum h
+  refine ⟨x, hx, hx_ne, V.star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one hx hx ?_,
+    hlen⟩
+  simpa only [hlen, pow_two] using (sq_lt_one_iff₀ V.firstMinimum_pos.le).2 h
+
+/-- If the height of `g` is greater than one, the lattice of `V` moved by `g` contains a nonzero
+vector that is isotropic for the hermitian form of `V` and has length exactly `(height g)⁻¹`. -/
+theorem exists_isotropic_vectorLength_eq_inv_height {g : adelicUnitaryGroup E s}
+    (hg : 1 < V.height g) :
+    ∃ x ∈ (MulOpposite.op g • V).lattice, x ≠ 0 ∧ star x ⬝ᵥ (V.gram *ᵥ x) = 0 ∧
+      (MulOpposite.op g • V).vectorLength x = (V.height g)⁻¹ := by
+  rw [V.inv_height, ← V.gram_smul (MulOpposite.op g)]
+  exact (MulOpposite.op g • V).exists_isotropic_vectorLength_eq_firstMinimum
+    (V.inv_height g ▸ inv_lt_one_of_one_lt₀ hg)
 
 /-- The second span is the orthogonal complement of the first if the two independent families of
 lattice vectors have complementary sizes and all cross-products of lengths are less than one.
