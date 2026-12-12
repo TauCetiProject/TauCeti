@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 public import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 
 /-!
 # Truncation and the local topology
@@ -89,8 +89,6 @@ theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) :=
 theorem countable_range_setOf_truncate_eq :
     (Set.range fun p : ℕ × PlaneTree Unit ↦
       {T : LocallyFiniteTree | T.truncate p.1 = p.2}).Countable := by
-  let _ : Countable (PlaneTree Unit) :=
-    Function.Injective.countable PlaneTree.degrees_injective
   exact Set.countable_range _
 
 /-- The truncation cylinders form a topological basis for the local topology. -/
