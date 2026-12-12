@@ -280,7 +280,7 @@ theorem contMDiff_globalDepth : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) ∞ c.glob
       fun ⟨p, _, hp⟩ ↦ hx (c.mem_opensRange.2 ⟨p, hp⟩)
     refine (contMDiffAt_const (c := (1 / 2 : ℝ))).congr_of_eventuallyEq ?_
     filter_upwards [hK.isOpen_compl.mem_nhds hxK] with y hy
-    exact c.globalDepth_eq_half fun ⟨p, hp, hpy⟩ ↦ hy ⟨p, (show _ < _ from hp).le, hpy⟩
+    exact c.globalDepth_eq_half fun ⟨p, hp, hpy⟩ ↦ hy ⟨p, le_of_lt (α := ℝ) hp, hpy⟩
 
 /-- **The global depth is a global boundary defining function.** Along the collar line
 `t ↦ c (y, t)` through a boundary point `y` the global depth is the normal coordinate `t`
