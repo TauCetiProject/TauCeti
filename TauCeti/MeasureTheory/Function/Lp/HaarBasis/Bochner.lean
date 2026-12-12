@@ -85,17 +85,21 @@ theorem haarCoeff_congr_ae {f g : I → E} (h : f =ᵐ[volume] g) (n : ℕ) :
 variable {f : I → E}
 
 /-- A cancellative coefficient is the Bochner integral against the Haar function,
-divided by the measure of its support. -/
-theorem haarCoeff_eq_integral (hf : Integrable f) {n : ℕ} (hn : 0 < n) :
+divided by the measure of its support. Integrability is required only on that support. -/
+theorem haarCoeff_eq_integral {n : ℕ} (hf : IntegrableOn f (dyadicCell n)) (hn : 0 < n) :
     haarCoeff f n = (volume.real (dyadicCell n))⁻¹ • ∫ x, haarFun n x • f x := by
+  rw [dyadicCell_eq_union hn] at hf
+  have hleft := (hf.mono_set Set.subset_union_left).integrable_indicator
+    (measurableSet_dyadicCell _)
+  have hright := (hf.mono_set Set.subset_union_right).integrable_indicator
+    (measurableSet_dyadicCell _)
   have hfun : (fun x ↦ haarFun n x • f x) =
       fun x ↦ (dyadicCell (2 * n)).indicator f x -
         (dyadicCell (2 * n + 1)).indicator f x := by
     ext x
     simp only [haarFun_of_ne_zero hn.ne', Pi.sub_apply, sub_smul,
       ← Set.indicator_smul_apply_left, Pi.one_apply, one_smul]
-  rw [hfun, integral_sub (hf.indicator (measurableSet_dyadicCell _))
-    (hf.indicator (measurableSet_dyadicCell _)),
+  rw [hfun, integral_sub hleft hright,
     integral_indicator (measurableSet_dyadicCell _),
     integral_indicator (measurableSet_dyadicCell _), haarCoeff_of_pos f hn]
   have hleft := volume_real_dyadicCell_two_mul_add (e := 0) hn two_pos
@@ -114,7 +118,7 @@ theorem haarCoeff_haarFun_smul [CompleteSpace E] (n m : ℕ) (z : E) :
     rcases Nat.eq_zero_or_pos m with rfl | hm
     · simp
     · simp [integral_haarFun hm, hm.ne]
-  · rw [haarCoeff_eq_integral hint hn]
+  · rw [haarCoeff_eq_integral hint.integrableOn hn]
     simp_rw [smul_smul]
     rw [integral_smul_const]
     by_cases hnm : n = m
@@ -126,10 +130,11 @@ theorem haarCoeff_haarFun_smul [CompleteSpace E] (n m : ℕ) (z : E) :
       simp [hnm]
 
 /-- On each point, adding the next Haar component refines one dyadic average. -/
-private theorem average_dyadicAtom_succ (hf : Integrable f) {N : ℕ} (hN : 0 < N) (x : I) :
+private theorem average_dyadicAtom_succ {N : ℕ} (hf : IntegrableOn f (dyadicCell N))
+    (hN : 0 < N) (x : I) :
     (⨍ y in dyadicCell (dyadicAtom (N + 1) x), f y) =
       (⨍ y in dyadicCell (dyadicAtom N x), f y) + haarFun N x • haarCoeff f N := by
-  have hmid := setAverage_dyadicCell_eq_half_smul_add hf.integrableOn hN
+  have hmid := setAverage_dyadicCell_eq_half_smul_add hf hN
   rw [haarCoeff_of_pos f hN]
   by_cases hx : dyadicAtom (N + 1) x < 2 * N
   · rw [dyadicAtom_eq_of_lt_two_mul hx]
@@ -165,7 +170,7 @@ theorem sum_range_haarFun_smul_haarCoeff (hf : Integrable f) {N : ℕ} (hN : 0 <
       omega
     simp [h, dyadicCell_one, average_eq_integral]
   | succ N hN ih =>
-    rw [Finset.sum_range_succ, ih, average_dyadicAtom_succ hf hN]
+    rw [Finset.sum_range_succ, ih, average_dyadicAtom_succ hf.integrableOn hN]
 
 /-- Ordered Banach-valued Haar sums are dyadic conditional expectations. -/
 theorem sum_range_haarFun_smul_haarCoeff_ae_eq_condExp [CompleteSpace E]
