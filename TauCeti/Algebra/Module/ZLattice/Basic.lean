@@ -426,9 +426,8 @@ theorem _root_.IsZLattice.linearIndependent_of_le_span {K : Type*} [NormedField 
     exact fun x hx ↦ Submodule.span_le_restrictScalars ℤ K _ (hv hx)
   exact linearIndependent_of_top_le_span_of_card_le_finrank hspan hcard
 
-/-- **A full lattice is finite exactly when the space is zero.** Over a field of characteristic
-zero a nonzero vector has infinite additive order, so a finite lattice is zero, and a full lattice
-spans the space. -/
+/-- **A full lattice over a field of characteristic zero is finite exactly when the space is
+zero.** -/
 theorem _root_.IsZLattice.finite_iff_subsingleton {K : Type*} [NormedField K] [CharZero K]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace K E] (L : Submodule ℤ E) [DiscreteTopology L]
     [IsZLattice K L] : Finite L ↔ Subsingleton E := by

@@ -351,10 +351,11 @@ theorem finite_torusProdDerivedCover_preimage (x : G) :
 a real vector space (`IsZLattice.finite_iff_subsingleton`). -/
 theorem finite_deckLattice_iff : Finite (deckLattice I G) ↔ Subsingleton (centerFactor I G) := by
   rw [← IsZLattice.finite_iff_subsingleton (K := ℝ) (deckLattice I G).toAddSubgroup'.toIntSubmodule]
-  exact (Equiv.subtypeEquiv Multiplicative.toAdd fun _ ↦ Iff.rfl).finite_iff
+  refine (Equiv.subtypeEquiv Multiplicative.toAdd fun z ↦ ?_).finite_iff
+  rw [← SetLike.mem_coe (p := AddSubgroup.toIntSubmodule _), AddSubgroup.coe_toIntSubmodule,
+    SetLike.mem_coe, Subgroup.mem_toAddSubgroup', ofAdd_toAdd]
 
-/-- **The kernel `Γ` of `𝔷 × K → G` is finite exactly when the centre `𝔷` is zero.** It contains
-the deck lattice, and its image in `K` is finite. -/
+/-- **The kernel `Γ` of `𝔷 × K → G` is finite exactly when the centre `𝔷` is zero.** -/
 theorem finite_ker_centerProdDerivedProjHom_iff :
     Finite (centerProdDerivedProjHom I G).ker ↔ Subsingleton (centerFactor I G) := by
   rw [← finite_deckLattice_iff]
@@ -369,14 +370,15 @@ theorem finite_ker_centerProdDerivedProjHom_iff :
     f.mem_ker.mp γ.property
   refine f.finite_iff_finite_ker_range.mpr ⟨Finite.of_injective (fun γ : f.ker ↦
     (⟨γ.val.val.1, ?_⟩ : deckLattice I G)) fun γ δ h ↦ ?_, ?_⟩
-  · simp [deckLattice, ← hf γ]
+  · have hγ : MonoidHom.inl _ _ γ.val.val.1 = γ.val.val := Prod.ext rfl (hf γ).symm
+    exact Subgroup.mem_comap.mpr (hγ ▸ γ.val.property)
   · exact Subtype.ext (Subtype.ext (Prod.ext (congrArg Subtype.val h) ((hf γ).trans (hf δ).symm)))
   · rw [MonoidHom.range_comp, Subgroup.range_subtype]
     infer_instance
 
-/-- **The fibres of `𝔷 × K → G` are finite exactly when the centre `𝔷` is zero**: each is a coset
-of the kernel. So when `𝔷 ≠ 0`, for instance for a nontrivial torus, the covering `𝔷 × K → G` is
-not finite, and passing to the torus `𝔷 ⧸ Λ` is needed. -/
+/-- **The fibres of `𝔷 × K → G` are finite exactly when the centre `𝔷` is zero.** So when `𝔷 ≠ 0`,
+for instance for a nontrivial torus, the covering `𝔷 × K → G` is not finite, and passing to the
+torus `𝔷 ⧸ Λ` is needed. -/
 theorem finite_centerProdDerivedProjHom_preimage_iff (x : G) :
     Finite (centerProdDerivedProjHom I G ⁻¹' {x}) ↔ Subsingleton (centerFactor I G) := by
   obtain ⟨p, rfl⟩ := surjective_centerProdDerivedProjHom I G x
@@ -385,11 +387,10 @@ theorem finite_centerProdDerivedProjHom_preimage_iff (x : G) :
 
 omit [T2Space G] in
 attribute [local instance] Lie.ImmersedLieSubgroupData.t2Space in
-/-- **For a commutative group `G`, the group `K` is trivial.** The Lie algebra of the universal
-covering group is that of `G`, which is abelian, so the Lie algebra of `K` is abelian and `K` is
-commutative. As `K` has finite centre, it is finite, and being connected and Hausdorff it is a
-point. -/
+/-- **For a commutative group `G`, the group `K` is trivial.** -/
 instance subsingleton_derivedFactor [IsMulCommutative G] : Subsingleton (derivedFactor I G) := by
+  -- The Lie algebras of the universal covering group and of `K` are abelian, so `K` is
+  -- commutative; it then equals its finite centre, and is a point, being connected and Hausdorff.
   have : IsLieAbelian (LeftInvariantDerivation I (UniversalCover (1 : G))) :=
     (lieEquivProjHom I G).injective.isLieAbelian inferInstance
   let D := (derivedSeries ℝ (LeftInvariantDerivation I (UniversalCover (1 : G))) 1 :
@@ -406,16 +407,14 @@ instance subsingleton_derivedFactor [IsMulCommutative G] : Subsingleton (derived
   exact subsingleton_of_preconnected_totallyDisconnected
 
 /-- **The group `K` is trivial exactly when `G` is commutative**, that is, for a compact connected
-Lie group, exactly when `G` is a torus. Conversely to `subsingleton_derivedFactor`, when `K` is
-trivial `G` is the image of the commutative group `𝔷`. -/
+Lie group, exactly when `G` is a torus. -/
 theorem subsingleton_derivedFactor_iff : Subsingleton (derivedFactor I G) ↔ IsMulCommutative G := by
   refine ⟨fun _ ↦ ⟨⟨fun a b ↦ ?_⟩⟩, fun _ ↦ inferInstance⟩
   obtain ⟨p, rfl⟩ := surjective_centerProdDerivedProjHom I G a
   obtain ⟨q, rfl⟩ := surjective_centerProdDerivedProjHom I G b
   rw [← map_mul, ← map_mul, show p * q = q * p from Prod.ext (mul_comm _ _) (Subsingleton.elim _ _)]
 
-/-- **For a commutative `G`, the cover `(𝔷 ⧸ Λ) × K → G` is injective**: `K` is trivial, and an
-element `z` of `𝔷` maps to `1` exactly when it lies in `Λ`. -/
+/-- **For a commutative `G`, the cover `(𝔷 ⧸ Λ) × K → G` is injective.** -/
 theorem injective_torusProdDerivedCover [IsMulCommutative G] :
     Injective (torusProdDerivedCover I G) := by
   refine (injective_iff_map_eq_one _).mpr fun ⟨t, k⟩ h ↦ ?_
