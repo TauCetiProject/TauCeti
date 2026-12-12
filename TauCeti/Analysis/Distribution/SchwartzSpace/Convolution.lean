@@ -185,7 +185,8 @@ theorem integrable_sub_smul {𝕜 V G : Type*} [NormedField 𝕜] [NormedSpace �
     Integrable (fun y ↦ f (x - y) • u y) μ := by
   have := ENNReal.HolderConjugate.conjExponent hp
   have hf : MemLp (fun y ↦ f (x - y)) p.conjExponent μ :=
-    (f.memLp _ μ).comp_measurePreserving (μ.measurePreserving_sub_left x)
+    (f.memLp _ (by simp [ENNReal.conjExponent]) μ).comp_measurePreserving
+      (μ.measurePreserving_sub_left x)
   exact memLp_one_iff_integrable.1 (hf.smul hu)
 
 section Bilinear
@@ -245,9 +246,9 @@ theorem norm_fourierInv_bilin_fourier_apply_le [CompleteSpace F₁] (B : F₁ �
   have h : (fun ξ ↦ B (σ ξ) (𝓕 f ξ)) = ⇑(𝓕 (convolution B (𝓕⁻ σ) f) : 𝓢(E, F₃)) :=
     funext fun ξ ↦ (fourier_convolution_fourierInv_apply B σ f ξ).symm
   have hM : ‖f.toLp ⊤‖ ≤ M := Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hf 0))
-    ((f.coeFn_toLp ⊤ volume).mono fun y hy ↦ by rw [hy]; exact hf y)
+    ((f.coeFn_toLp ENNReal.top_ne_zero volume).mono fun y hy ↦ by rw [hy]; exact hf y)
   rw [h, ← fourierInv_coe, fourierInv_fourier_eq, convolution_apply,
-    convolution_congr B (.refl _ _) (f.coeFn_toLp ⊤ volume).symm]
+    convolution_congr B (.refl _ _) (f.coeFn_toLp ENNReal.top_ne_zero volume).symm]
   refine (norm_convolution_le_integral_norm_mul_norm B (𝓕⁻ σ).integrable (f.toLp ⊤) x).trans ?_
   gcongr
 

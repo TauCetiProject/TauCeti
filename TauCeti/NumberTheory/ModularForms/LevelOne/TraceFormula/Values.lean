@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 public import TauCeti.NumberTheory.ModularForms.LevelOne.DiscriminantEigenform
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.EichlerSelberg
+import TauCeti.NumberTheory.ModularForms.LevelOne.SingleCoset
 import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.Scalar
 
 /-!
@@ -32,7 +33,9 @@ independently known data, and uses it to compute a characteristic polynomial.
   `Δ` (`TauCeti.heckeTCuspLevelOne_twelve_eq_coeff_discriminant_smul_one`), so the formula computes
   `τ`. The trace of `T₂` is `-24`, the eigenvalue `τ(2)` of `T₂` on
   `Δ` found from the `q`-expansion of `Δ` in `TauCeti.heckeTCuspNat_discriminant_two`, and the
-  trace of the composite `T₄` is `-1472 = τ(2)² - 2¹¹`.
+  trace of the composite `T₄` is `-1472 = τ(2)² - 2¹¹`. The single double coset of `diag(1, 4)`
+  has trace `-1472 - 2¹⁰ = -2496` (`TauCeti.trace_heckeTCuspNat_one_prime_sq`), so using it as `T₄`
+  would contradict the recurrence `τ(4) = τ(2)² - 2¹¹`.
 * On the two-dimensional space `S₂₄(SL(2, ℤ))` the traces of `T₂` and `T₄ = T₂² - 2²³` are
   `1080` and `25326656`. The trace of `T₂` and that of its square determine its characteristic
   polynomial in dimension two (`LinearMap.charpoly_of_finrank_eq_two`,
@@ -44,6 +47,8 @@ independently known data, and uses it to compute a characteristic polynomial.
   formula at `n = 1` is `⌊k / 12⌋ - 1` if `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise.
 * `TauCeti.trace_heckeTCuspLevelOne_twelve_two`: `tr(T₂ | S₁₂) = -24`.
 * `TauCeti.trace_heckeTCuspLevelOne_twelve_four`: `tr(T₄ | S₁₂) = -1472`.
+* `TauCeti.trace_heckeTCuspNat_one_twelve_four`: the single double coset of `diag(1, 4)` has trace
+  `-2496` on `S₁₂(SL(2, ℤ))`.
 * `TauCeti.trace_heckeTCuspLevelOne_twentyFour_two`: `tr(T₂ | S₂₄) = 1080`.
 * `TauCeti.trace_heckeTCuspLevelOne_twentyFour_four`: `tr(T₄ | S₂₄) = 25326656`.
 * `TauCeti.charpoly_heckeTCuspLevelOne_twentyFour_two`: the characteristic polynomial of `T₂` on
@@ -249,6 +254,26 @@ example : (qExpansion 1 ModularForm.discriminant).coeff 4 =
   rw [← trace_heckeTCuspLevelOne_twelve_eq_coeff_discriminant 4,
     trace_heckeTCuspLevelOne_twelve_four, ModularForm.discriminant_qExpansion_coeff_two,
     ModularForm.discriminant_qExpansion_coeff_one]
+  norm_num
+
+open HeckeRing.GL2 in
+/-- **The single double coset of `diag(1, 4)` has trace `-2496` on `S₁₂(SL(2, ℤ))`**: the trace
+`-1472` of the composite `T₄` (`trace_heckeTCuspLevelOne_twelve_four`) minus the scalar-coset
+correction `2¹⁰ = 1024` on the line `S₁₂(SL(2, ℤ))` (`trace_heckeTCuspNat_one_prime_sq`). -/
+theorem trace_heckeTCuspNat_one_twelve_four :
+    LinearMap.trace ℂ _ (heckeTCuspNat (N := 1) 12 4) = -2496 := by
+  have h := trace_heckeTCuspNat_one_prime_sq 12 2
+  norm_num [trace_heckeTCuspLevelOne_twelve_four,
+    rank_eq_one_iff_finrank_eq_one.mp CuspForm.rank_eq_one_of_weight_eq_twelve] at h
+  exact h
+
+open HeckeRing.GL2 in
+/-- **The single coset is not `T₄`.** Using the single double coset of `diag(1, 4)` as `T₄` would
+contradict the recurrence `τ(4) = τ(2)² - 2¹¹`: on the line `S₁₂(SL(2, ℤ)) = ℂ Δ` its trace `-2496`
+is not `(-24)² - 2¹¹ = -1472`. -/
+example : LinearMap.trace ℂ _ (heckeTCuspNat (N := 1) 12 4) ≠
+    LinearMap.trace ℂ _ (heckeTCuspLevelOne 12 2) ^ 2 - 2 ^ 11 := by
+  rw [trace_heckeTCuspNat_one_twelve_four, trace_heckeTCuspLevelOne_twelve_two]
   norm_num
 
 /-! ### The characteristic polynomial of `T₂` on `S₂₄` -/

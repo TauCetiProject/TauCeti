@@ -194,7 +194,7 @@ theorem norm_sub_interpolate_le_mul_norm_sub {v : ι → Icc a b}
         (Icc a b) := by
     ext x
     rw [hI]
-    simp only [g, ContinuousMap.sub_apply, toContinuousMapOn_apply, toContinuousMap_apply,
+    simp only [g, sub_apply, toContinuousMapOn_apply, toContinuousMap_apply,
       eval_add]
     ring
   have hIg := norm_interpolate_toContinuousMapOn_le (s := s) (v := v) g
