@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Chains
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Tower
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Colimit
-import TauCeti.Topology.CWComplex.Classical.CompactSupport
 
 /-!
 # Cochains of a CW complex with values in a local system as a limit over its skeleta
@@ -22,9 +21,10 @@ its skeleta with values in the restrictions of `L`
 (`TauCeti.isLimitSkeletonCochainComplexCone`), and the cohomology of `C` with values in `L` sits
 in the Milnor sequence
 
-`0 → lim¹ₙ Hᵏ(Xⁿ; L) → Hᵏ⁺¹(C; L) → limₙ Hᵏ⁺¹(Xⁿ; L) → 0`
+`0 → lim¹ₙ Hᵏ(Cⁿ; L) → Hᵏ⁺¹(C; L) → limₙ Hᵏ⁺¹(Cⁿ; L) → 0`
 
-of `TauCeti.LocalCoefficientSystem.limOneToCohomology` and
+where `Cⁿ` is the skeleton `skeletonLT C n`. Its maps are
+`TauCeti.LocalCoefficientSystem.limOneToCohomology` and
 `TauCeti.LocalCoefficientSystem.cohomologyToLim`, applied with the hypotheses
 `TauCeti.isEmbedding_skeletonCocone_ι_app` and `TauCeti.exists_subset_range_skeletonCocone_ι_app`.
 The restriction of `L` to the `n`-th stage of the tower is `TauCeti.skeletonSystem C L n`
@@ -51,18 +51,6 @@ universe u v w
 namespace TauCeti
 
 variable {X : Type w} [TopologicalSpace X] [T2Space X] {D : Set X} (C : Set X) [RelCWComplex C D]
-
-/-- The inclusions of the skeleta into a relative CW complex are embeddings. -/
-lemma isEmbedding_skeletonCocone_ι_app (n : ℕ) : IsEmbedding ((skeletonCocone C).ι.app n) :=
-  IsEmbedding.inclusion (skeletonLT C (n : ℕ∞)).subset_complex
-
-/-- **The skeleta of a relative CW complex absorb compact sets**: every compact subset of the
-complex lies in one of its skeleta. -/
-lemma exists_subset_range_skeletonCocone_ι_app {K : Set (skeletonCocone C).pt}
-    (hK : IsCompact K) : ∃ n, K ⊆ Set.range ((skeletonCocone C).ι.app n) := by
-  obtain ⟨n, hn⟩ := exists_subset_skeletonLT_of_isCompact (C := C)
-    (hK.image continuous_subtypeVal) (by rintro _ ⟨x, -, rfl⟩; exact x.property)
-  exact ⟨n, fun x hx ↦ ⟨⟨x.val, hn ⟨x, hx, rfl⟩⟩, rfl⟩⟩
 
 variable {R : Type u} [Ring R] (L : LocalCoefficientSystem.{u, w, max w v} R (TopCat.of C))
 

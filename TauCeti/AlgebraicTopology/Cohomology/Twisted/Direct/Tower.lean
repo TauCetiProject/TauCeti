@@ -41,7 +41,10 @@ is exact (`TauCeti.LocalCoefficientSystem.limOneToCohomology_injective`,
 `TauCeti.LocalCoefficientSystem.exact_limOneToCohomology_cohomologyToLim` and
 `TauCeti.LocalCoefficientSystem.cohomologyToLim_surjective`), and `H⁰(X; L) → limₙ H⁰(F n; L)` is
 bijective (`TauCeti.LocalCoefficientSystem.cohomologyToLim_zero_bijective`). The map to the limit
-is induced by the restrictions (`TauCeti.LocalCoefficientSystem.limπ_cohomologyToLim`).
+is induced by the restrictions (`TauCeti.LocalCoefficientSystem.limπ_cohomologyToLim`) and is
+defined for every cocone. Both maps are those of the Milnor sequence of a limit cone over a tower
+of complexes (`TauCeti.ComplexTower.coneHomologyToLim` and
+`TauCeti.ComplexTower.limOneToConeHomology`).
 
 ## Main declarations
 
@@ -71,18 +74,6 @@ universe u v w
 namespace TauCeti.LocalCoefficientSystem
 
 variable {R : Type u} [Ring R]
-
-/-- Restricting cochains along `g` and then along `f` is restricting them along `f ≫ g`, read in
-the coefficients pulled back along the composite. -/
-private lemma cochainComplexPullback_comp_eqToHom {X Y Z : TopCat.{v}} {f : Y ⟶ Z} {g : Z ⟶ X}
-    {h : Y ⟶ X} (hfg : f ≫ g = h) (L : LocalCoefficientSystem.{u, v, w} R X)
-    (e : (pullback f.hom).obj ((pullback g.hom).obj L) = (pullback h.hom).obj L) :
-    cochainComplexPullback g L ≫ cochainComplexPullback f _ ≫
-        cochainComplexCoefficientMap (eqToHom e) = cochainComplexPullback h L := by
-  subst hfg
-  rw [← cochainComplexPullback_comp_assoc, pullbackCompIso_hom_app_eq_eqToHom,
-    ← cochainComplexCoefficientMap_comp, eqToHom_trans, eqToHom_refl,
-    cochainComplexCoefficientMap_id, Category.comp_id]
 
 section Tower
 
@@ -121,32 +112,12 @@ lemma cochainComplexTower_map_succ (n : ℕ) :
   Functor.ofOpSequence_map_homOfLE_succ _ n
 
 /-- Restricting cochains from `X` to `F (n + 1)` and then to `F n` is restricting them to `F n`. -/
-private lemma cochainComplexPullback_comp_cochainComplexTower_map_succ (n : ℕ) :
+lemma cochainComplexPullback_comp_cochainComplexTower_map_succ (n : ℕ) :
     cochainComplexPullback (c.ι.app (n + 1)) L ≫
         (cochainComplexTower c L).map (homOfLE (Nat.le_succ n)).op =
       cochainComplexPullback (c.ι.app n) L :=
   (congrArg (_ ≫ ·) (cochainComplexTower_map_succ c L n)).trans
     (cochainComplexPullback_comp_eqToHom (c.w _) L _)
-
-/-- Restricting cochains from `X` to a stage and then along a map of the tower is restricting them
-to the target stage. -/
-@[reassoc, simp]
-lemma cochainComplexPullback_comp_cochainComplexTower_map {m n : ℕ} (f : op m ⟶ op n) :
-    cochainComplexPullback (c.ι.app m) L ≫ (cochainComplexTower c L).map f =
-      cochainComplexPullback (c.ι.app n) L := by
-  have hnm : n ≤ m := leOfHom f.unop
-  induction m, hnm using Nat.le_induction with
-  | base =>
-    obtain rfl : f = 𝟙 _ := Subsingleton.elim _ _
-    exact (congrArg (_ ≫ ·) ((cochainComplexTower c L).map_id _)).trans (Category.comp_id _)
-  | succ m hnm ih =>
-    obtain rfl : f = (homOfLE (Nat.le_succ m)).op ≫ (homOfLE hnm).op := Subsingleton.elim _ _
-    -- The terms of the tower are cochain complexes only up to unfolding `Functor.ofOpSequence`,
-    -- so the composites are reassociated by unification rather than by rewriting.
-    exact (congrArg (_ ≫ ·) ((cochainComplexTower c L).map_comp _ _)).trans <|
-      (Category.assoc _ _ _).symm.trans <|
-        (congrArg (· ≫ _) (cochainComplexPullback_comp_cochainComplexTower_map_succ c L m)).trans
-          (ih _)
 
 /-- The restrictions of cochains from `X` to the stages, as a cone over the tower. -/
 -- The body is exposed so that the point and legs of the cone are visible to its consumers.
@@ -154,8 +125,7 @@ lemma cochainComplexPullback_comp_cochainComplexTower_map {m n : ℕ} (f : op m 
 def cochainComplexCone : Cone (cochainComplexTower c L) where
   pt := cochainComplex L
   π := NatTrans.ofOpSequence (fun n ↦ cochainComplexPullback (c.ι.app n) L) fun n ↦
-    (Category.id_comp _).trans
-      (cochainComplexPullback_comp_cochainComplexTower_map c L (homOfLE (Nat.le_succ n)).op).symm
+    (Category.id_comp _).trans (cochainComplexPullback_comp_cochainComplexTower_map_succ c L n).symm
 
 /-- The point of the cone of restrictions is the cochain complex of `X`. -/
 @[simp]
@@ -167,6 +137,14 @@ lemma cochainComplexCone_pt : (cochainComplexCone c L).pt = cochainComplex L :=
 lemma cochainComplexCone_π_app (n : ℕ) :
     (cochainComplexCone c L).π.app (op n) = cochainComplexPullback (c.ι.app n) L :=
   (rfl)
+
+/-- Restricting cochains from `X` to a stage and then along a map of the tower is restricting them
+to the target stage. -/
+@[reassoc, simp]
+lemma cochainComplexPullback_comp_cochainComplexTower_map {m n : ℕ} (f : op m ⟶ op n) :
+    cochainComplexPullback (c.ι.app m) L ≫ (cochainComplexTower c L).map f =
+      cochainComplexPullback (c.ι.app n) L :=
+  (cochainComplexCone c L).w f
 
 end Tower
 
@@ -198,14 +176,6 @@ lemma cochainComplexTower_shift_surjective (hc : ∀ n, Function.Injective (c.ι
 variable (hc : ∀ n, IsEmbedding (c.ι.app n))
   (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
 
-include hc hK in
-/-- Every singular simplex of `X` comes from some stage, since the singular simplicial set of `X` is
-the colimit of those of the stages (`TauCeti.isColimitMapCoconeToSSet`). -/
-private lemma exists_toSSet_map_app_eq {k : ℕ} (σ : (TopCat.toSSet.obj c.pt) _⦋k⦌) :
-    ∃ n, ∃ τ, (TopCat.toSSet.map (c.ι.app n)).app _ τ = σ :=
-  Types.jointly_surjective_of_isColimit
-    (isColimitOfPreserves ((evaluation _ _).obj _) (isColimitMapCoconeToSSet c hc hK)) σ
-
 /-- The degree-`k` component of the map from the cochains of `X` to the limit of the tower. -/
 private abbrev toLim (k : ℕ) : (cochainComplex L).X k ⟶ (cochainComplexTower c L).limComplex.X k :=
   ((cochainComplexTower c L).isLimitLimComplexCone.lift (cochainComplexCone c L)).f k
@@ -228,7 +198,7 @@ include hc hK in
 private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := by
   refine ⟨fun x y h ↦ cochainComplex_ext L fun σ ↦ ?_, fun z ↦ ?_⟩
   · -- Two cochains with the same restrictions agree on every simplex, since it comes from a stage.
-    obtain ⟨n, τ, rfl⟩ := exists_toSSet_map_app_eq hc hK σ
+    obtain ⟨n, τ, rfl⟩ := exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing) hK σ
     have h' := congrArg (fun y ↦ cochainComplexEval _ k τ
       (((cochainComplexTower c L).term k).limπ n y)) h
     simp only [limπ_toLim_apply, cochainComplexPullback_eval] at h'
@@ -242,17 +212,26 @@ private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := 
       cochainComplexEval L k ((TopCat.toSSet.map (c.ι.app n)).app _ τ) (a m) =
         cochainComplexEval L k ((TopCat.toSSet.map (c.ι.app n)).app _ τ) (a n) := by
     have hm : ((cochainComplexPullback (c.ι.app n) L).f k).hom (a m) =
-        ((cochainComplexPullback (c.ι.app n) L).f k).hom (a n) :=
-      (congrArg (fun φ ↦ (φ.f k).hom (a m))
-        (cochainComplexPullback_comp_cochainComplexTower_map c L (homOfLE hnm).op)).symm.trans <|
-          (congrArg (((cochainComplexTower c L).map (homOfLE hnm).op).f k).hom
-            ((ha m).trans (ModuleTower.limπ_apply _ m z))).trans <|
-            (ModuleTower.map_apply_of_mem_lim _ z.property _).trans
-              ((ModuleTower.limπ_apply _ n z).symm.trans (ha n).symm)
+        ((cochainComplexPullback (c.ι.app n) L).f k).hom (a n) := by
+      -- Both sides are the `n`-th component of `z`: the restriction to `F n` factors through the
+      -- restriction to `F m`, and the components of `z` are compatible. The terms of the tower are
+      -- cochain complexes only up to unfolding, so the steps are chained rather than rewritten.
+      have h := congrArg (fun φ ↦ (φ.f k).hom (a m))
+        (cochainComplexPullback_comp_cochainComplexTower_map c L (homOfLE hnm).op)
+      have hz : (((cochainComplexTower c L).term k).map (homOfLE hnm).op).hom
+          (((cochainComplexTower c L).term k).limπ m z) =
+            ((cochainComplexTower c L).term k).limπ n z := by
+        rw [← ModuleTower.transitionOfLE_def]
+        exact LinearMap.congr_fun
+          (((cochainComplexTower c L).term k).transitionOfLE_comp_limπ hnm) z
+      exact h.symm.trans <|
+        (congrArg (((cochainComplexTower c L).map (homOfLE hnm).op).f k).hom (ha m)).trans <|
+          hz.trans (ha n).symm
     have h' := congrArg (cochainComplexEval _ k τ) hm
     rwa [cochainComplexPullback_eval, cochainComplexPullback_eval] at h'
   -- Glue: on a simplex `σ`, use the lift at a stage through which `σ` factors.
-  choose N τ hτ using fun σ : (TopCat.toSSet.obj c.pt) _⦋k⦌ ↦ exists_toSSet_map_app_eq hc hK σ
+  choose N τ hτ using fun σ : (TopCat.toSSet.obj c.pt) _⦋k⦌ ↦
+    exists_toSSet_map_app_eq c (fun n ↦ (hc n).isInducing) hK σ
   let b : (cochainComplex L).X k :=
     (cochainComplexXIso L k).inv fun σ ↦ cochainComplexEval L k σ (a (N σ))
   refine ⟨b, ModuleTower.lim_ext _ fun n ↦ ?_⟩
@@ -283,128 +262,91 @@ def isLimitCochainComplexCone : IsLimit (cochainComplexCone c L) :=
   have := isIso_isLimitLimComplexCone_lift_cochainComplexCone L hc hK
   IsLimit.ofPointIso (cochainComplexTower c L).isLimitLimComplexCone
 
-/-- The isomorphism from the cochain complex of `X` to the limit complex of the tower, whose
-components are the restrictions to the stages
-(`TauCeti.LocalCoefficientSystem.cochainComplexIsoLimComplex_hom_comp_limComplexπ`). -/
-def cochainComplexIsoLimComplex : cochainComplex L ≅ (cochainComplexTower c L).limComplex :=
-  (isLimitCochainComplexCone L hc hK).conePointUniqueUpToIso
-    (cochainComplexTower c L).isLimitLimComplexCone
-
-/-- The components of the isomorphism to the limit complex are the restrictions to the stages. -/
-@[reassoc (attr := simp)]
-lemma cochainComplexIsoLimComplex_hom_comp_limComplexπ (n : ℕ) :
-    (cochainComplexIsoLimComplex L hc hK).hom ≫ (cochainComplexTower c L).limComplexπ n =
-      cochainComplexPullback (c.ι.app n) L :=
-  IsLimit.conePointUniqueUpToIso_hom_comp _ _ (op n)
-
 end Limit
 
 section Milnor
 
 variable {F : ℕ ⥤ TopCat.{v}} {c : Cocone F} (L : LocalCoefficientSystem.{u, v, w} R c.pt)
-  (hc : ∀ n, IsEmbedding (c.ι.app n))
-  (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
 
 /-- The map from the cohomology of `X` with values in `L` to the limit of the cohomology modules
 of the stages, whose components are induced by the restrictions
 (`TauCeti.LocalCoefficientSystem.limπ_cohomologyToLim`). -/
 def cohomologyToLim (k : ℕ) :
     cohomology L k →ₗ[R] ((cochainComplexTower c L).homology k).lim :=
-  (cochainComplexTower c L).homologyToLim k ∘ₗ
-    (HomologicalComplex.homologyMap (cochainComplexIsoLimComplex L hc hK).hom k).hom
+  (cochainComplexTower c L).coneHomologyToLim (cochainComplexCone c L) k
 
-/-- The map from cohomology to the limit of the cohomology of the stages is the map of the tower of
-complexes to the limit of its cohomology, after identifying the cochains of `X` with the limit
-complex. -/
+/-- The map from cohomology to the limit of the cohomology of the stages is the map induced by the
+cone of restrictions. -/
 lemma cohomologyToLim_def (k : ℕ) :
-    cohomologyToLim L hc hK k = (cochainComplexTower c L).homologyToLim k ∘ₗ
-      (HomologicalComplex.homologyMap (cochainComplexIsoLimComplex L hc hK).hom k).hom :=
+    cohomologyToLim L k = (cochainComplexTower c L).coneHomologyToLim (cochainComplexCone c L) k :=
   (rfl)
 
 /-- The components of the map from cohomology to the limit of the cohomology of the stages are the
 pullbacks to the stages. -/
 lemma limπ_cohomologyToLim (k n : ℕ) (x : cohomology L k) :
-    ((cochainComplexTower c L).homology k).limπ n (cohomologyToLim L hc hK k x) =
+    ((cochainComplexTower c L).homology k).limπ n (cohomologyToLim L k x) =
       (cohomologyPullback (c.ι.app n) L k).hom x := by
-  rw [ModuleTower.limπ_apply, cohomologyToLim_def, LinearMap.comp_apply,
-    ComplexTower.coe_homologyToLim_apply, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
-    ← HomologicalComplex.homologyMap_comp, cochainComplexIsoLimComplex_hom_comp_limComplexπ,
-    cohomologyPullback_eq]
-  -- The two sides differ only in the carrier of `x`, `cohomology L k` against the homology of the
-  -- point of the cone, which agree by unfolding the abbreviation `cohomology`.
-  rfl
+  rw [cohomologyToLim_def, cohomologyPullback_eq]
+  -- The leg of the cone at `n` is the restriction to `F n`.
+  exact ComplexTower.limπ_coneHomologyToLim (cochainComplexCone c L) k n x
+
+variable (hc : ∀ n, IsEmbedding (c.ι.app n))
+  (hK : ∀ K : Set c.pt, IsCompact K → ∃ n, K ⊆ Set.range (c.ι.app n))
 
 /-- The map from `lim¹` of the cohomology modules `Hᵏ(F n; L)` of the stages to the cohomology
 `Hᵏ⁺¹(X; L)`: the connecting map of the Milnor sequence. -/
 def limOneToCohomology (k : ℕ) :
     ((cochainComplexTower c L).homology k).limOne →ₗ[R] cohomology L (k + 1) :=
-  (HomologicalComplex.homologyMap (cochainComplexIsoLimComplex L hc hK).inv (k + 1)).hom ∘ₗ
-    (cochainComplexTower c L).limOneToHomology
-      (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
-      (ComplexShape.up_mk k (k + 1) rfl)
+  (cochainComplexTower c L).limOneToConeHomology (isLimitCochainComplexCone L hc hK)
+    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
+    (ComplexShape.up_mk k (k + 1) rfl)
 
-/-- The connecting map of the Milnor sequence of cohomology is the connecting map of the tower of
-complexes, after identifying the limit complex with the cochains of `X`. -/
+/-- The connecting map of the Milnor sequence of cohomology is the connecting map of the Milnor
+sequence of the limit cone of restrictions. -/
 lemma limOneToCohomology_def (k : ℕ) :
     limOneToCohomology L hc hK k =
-      (HomologicalComplex.homologyMap (cochainComplexIsoLimComplex L hc hK).inv (k + 1)).hom ∘ₗ
-        (cochainComplexTower c L).limOneToHomology
-          (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
-          (ComplexShape.up_mk k (k + 1) rfl) :=
+      (cochainComplexTower c L).limOneToConeHomology (isLimitCochainComplexCone L hc hK)
+        (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
+        (ComplexShape.up_mk k (k + 1) rfl) :=
   (rfl)
 
 /-- The connecting map of the Milnor sequence of cohomology is injective. -/
 theorem limOneToCohomology_injective (k : ℕ) :
-    Function.Injective (limOneToCohomology L hc hK k) := by
-  let e := (HomologicalComplex.homologyMapIso (cochainComplexIsoLimComplex L hc hK)
-    (k + 1)).toLinearEquiv
-  rw [limOneToCohomology_def, LinearMap.coe_comp]
-  exact e.symm.injective.comp (ComplexTower.limOneToHomology_injective _ _)
+    Function.Injective (limOneToCohomology L hc hK k) :=
+  ComplexTower.limOneToConeHomology_injective _ _ _
 
 /-- **The Milnor sequence of cohomology with values in a local system** is exact in the middle: the
 image of `lim¹ₙ Hᵏ(F n; L)` is the kernel of the map `Hᵏ⁺¹(X; L) → limₙ Hᵏ⁺¹(F n; L)`. -/
 theorem exact_limOneToCohomology_cohomologyToLim (k : ℕ) :
-    Function.Exact (limOneToCohomology L hc hK k) (cohomologyToLim L hc hK (k + 1)) := by
-  let e := (HomologicalComplex.homologyMapIso (cochainComplexIsoLimComplex L hc hK)
-    (k + 1)).toLinearEquiv
-  have hexact := ComplexTower.exact_limOneToHomology_homologyToLim
-    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
-    (ComplexShape.up_mk k (k + 1) rfl)
-  refine Function.Exact.of_ladder_linearEquiv_of_exact (e₁ := LinearEquiv.refl R _)
-    (e₂ := e.symm) (e₃ := LinearEquiv.refl R _) ?_ ?_ hexact
-  · rw [limOneToCohomology_def]
-    rfl
-  · rw [cohomologyToLim_def]
-    exact LinearMap.ext fun x ↦
-      congrArg ((cochainComplexTower c L).homologyToLim (k + 1)) (e.apply_symm_apply x)
+    Function.Exact (limOneToCohomology L hc hK k) (cohomologyToLim L (k + 1)) :=
+  ComplexTower.exact_limOneToConeHomology_coneHomologyToLim _ _ _
 
+include hc hK in
 /-- The map from cohomology with values in `L` to the limit of the cohomology of the stages is
 surjective. -/
-theorem cohomologyToLim_surjective (k : ℕ) : Function.Surjective (cohomologyToLim L hc hK k) := by
-  let e := (HomologicalComplex.homologyMapIso (cochainComplexIsoLimComplex L hc hK) k).toLinearEquiv
-  rw [cohomologyToLim_def, LinearMap.coe_comp]
-  exact (ComplexTower.homologyToLim_surjective
-    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective) k).comp e.surjective
+theorem cohomologyToLim_surjective (k : ℕ) : Function.Surjective (cohomologyToLim L k) :=
+  ComplexTower.coneHomologyToLim_surjective (isLimitCochainComplexCone L hc hK)
+    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective) k
 
+include hc hK in
 /-- The map from `Hᵏ⁺¹(X; L)` to the limit of the cohomology of the stages is bijective when `lim¹`
 of the cohomology modules of the stages in degree `k` vanishes. -/
 theorem cohomologyToLim_bijective (k : ℕ)
     [Subsingleton ((cochainComplexTower c L).homology k).limOne] :
-    Function.Bijective (cohomologyToLim L hc hK (k + 1)) := by
-  let e := (HomologicalComplex.homologyMapIso (cochainComplexIsoLimComplex L hc hK)
-    (k + 1)).toLinearEquiv
-  rw [cohomologyToLim_def, LinearMap.coe_comp]
-  exact (ComplexTower.homologyToLim_bijective
-    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective)
-    (ComplexShape.up_mk k (k + 1) rfl)).comp e.bijective
+    Function.Bijective (cohomologyToLim L (k + 1)) :=
+  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+    (isLimitCochainComplexCone L hc hK)
+    (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective) (k + 1) fun i hi ↦ by
+      obtain rfl : i = k := by simpa using hi
+      infer_instance
 
+include hc hK in
 /-- In degree zero there is no `lim¹` term: `H⁰(X; L)` is the limit of the `H⁰(F n; L)`. -/
-theorem cohomologyToLim_zero_bijective : Function.Bijective (cohomologyToLim L hc hK 0) := by
-  let e := (HomologicalComplex.homologyMapIso (cochainComplexIsoLimComplex L hc hK) 0).toLinearEquiv
-  rw [cohomologyToLim_def, LinearMap.coe_comp]
-  exact (ComplexTower.homologyToLim_bijective_of_subsingleton_limOne
+theorem cohomologyToLim_zero_bijective : Function.Bijective (cohomologyToLim L 0) :=
+  ComplexTower.coneHomologyToLim_bijective_of_subsingleton_limOne
+    (isLimitCochainComplexCone L hc hK)
     (cochainComplexTower_shift_surjective L fun n ↦ (hc n).injective) 0
-    fun i hi ↦ absurd hi (by simp)).comp e.bijective
+    fun i hi ↦ absurd hi (by simp)
 
 end Milnor
 
