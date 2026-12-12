@@ -356,7 +356,7 @@ namespace Ideal
 /-- A ring isomorphism preserves the index of an ideal. -/
 @[simp]
 theorem cardQuot_map_of_ringEquiv {R S : Type*} [CommRing R] [CommRing S] (e : R ≃+* S)
-    (I : Ideal R) : (I.map e).cardQuot = I.cardQuot := by
+    (I : Ideal R) : (I.map (e : R →+* S)).cardQuot = I.cardQuot := by
   rw [Submodule.cardQuot_apply, Submodule.cardQuot_apply]
   exact (Nat.card_congr (Ideal.quotientEquiv I _ e rfl).toEquiv).symm
 
@@ -371,10 +371,10 @@ Dedekind domains.  Use this to move a norm computation to whichever of two ident
 easier to carry out in. -/
 @[simp]
 theorem absNorm_comap_of_ringEquiv (e : R ≃+* R') (I : Ideal R') :
-    absNorm (Ideal.comap e I) = absNorm I := by
+    absNorm (Ideal.comap (e : R →+* R') I) = absNorm I := by
   obtain rfl | hI := eq_or_ne I ⊥
-  · simp [Ideal.comap_bot_of_injective _ e.injective]
-  have hI' : Ideal.comap e I ≠ ⊥ :=
+  · simp [Ideal.comap_bot_of_injective (e : R →+* R') e.injective]
+  have hI' : Ideal.comap (e : R →+* R') I ≠ ⊥ :=
     fun h ↦ hI (Ideal.eq_bot_of_comap_eq_bot' (f := e.toRingHom) e.surjective h)
   rw [absNorm_of_ne_bot hI', absNorm_of_ne_bot hI,
     Submodule.cardQuot_apply, Submodule.cardQuot_apply]
@@ -384,7 +384,7 @@ theorem absNorm_comap_of_ringEquiv (e : R ≃+* R') (I : Ideal R') :
 Dedekind domains.  This is the form to use when the ideal is given on the source side. -/
 @[simp]
 theorem absNorm_map_of_ringEquiv (e : R ≃+* R') (I : Ideal R) :
-    absNorm (I.map e) = absNorm I := by
+    absNorm (I.map (e : R →+* R')) = absNorm I := by
   rw [← Ideal.comap_symm]
   exact absNorm_comap_of_ringEquiv e.symm I
 
@@ -403,7 +403,7 @@ norm of an ideal in coordinates where the absolute norm itself is not available,
 concrete model of a ring of integers that is not known to be a Dedekind domain. -/
 theorem absNorm_map_of_ringEquiv_eq_natCard {A : Type*} [CommRing A] [Infinite R']
     {F : Type*} [EquivLike F A R'] [RingEquivClass F A R'] (e : F) (I : Ideal A) :
-    absNorm (I.map e) = Nat.card (A ⧸ I) := by
+    absNorm (I.map (e : A →+* R')) = Nat.card (A ⧸ I) := by
   rw [absNorm_eq_natCard]
   exact Nat.card_congr (Ideal.quotientEquiv I _ (RingEquiv.ofClass e) rfl).toEquiv.symm
 
