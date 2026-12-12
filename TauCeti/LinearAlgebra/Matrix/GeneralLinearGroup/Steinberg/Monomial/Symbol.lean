@@ -69,7 +69,7 @@ towards generation of `K₂` by symbols.
   `TauCeti.IndexedSteinbergGroup.symbol_inv`, `TauCeti.IndexedSteinbergGroup.symbol_neg_self`,
   `TauCeti.IndexedSteinbergGroup.symbol_of_add_eq_one`: bimultiplicativity, skew-symmetry
   `{u, v}_n⁻¹ = {v, u}_n`, `{u, -u}_n = 1` and the Steinberg relation.
-* `TauCeti.IndexedSteinbergGroup.isSteinbergPairing_symbol`: over a commutative ring the
+* `TauCeti.IndexedSteinbergGroup.isSteinbergPairing_symbol`: when the units of `R` commute, the
   finite-rank symbol is a Steinberg pairing.
 * `TauCeti.IndexedSteinbergGroup.map_symbol`,
   `TauCeti.IndexedSteinbergGroup.stabilize_symbol`,
@@ -375,24 +375,40 @@ theorem symbol_neg_one_neg_one (hn : 3 ≤ n) {i j : Fin n} (hij : i ≠ j) :
   rw [← commutatorElement_h_h_eq_symbol hn hki.symm hij hkj,
     commutatorElement_h_neg_one_h_neg_one hki.symm hij hkj]
 
-/-- `{-1, -1}_n` squares to `1` when the units of `R` commute, by multiplicativity of the symbol
-in its first argument. -/
-theorem symbol_neg_one_neg_one_sq (hn : 3 ≤ n) : symbol (R := R) hn (-1) (-1) ^ 2 = 1 := by
-  rw [sq, ← symbol_mul_left, neg_one_mul, neg_neg, symbol_one_left]
-
 end Symbol
 
-/-- **The Steinberg relation for the finite-rank symbol** (Milnor, Lemma 9.8): over a commutative
-ring, `{u, v}_n = 1` when `u + v = 1`. -/
-theorem symbol_of_add_eq_one {R : Type*} [CommRing R] {n : ℕ} (hn : 3 ≤ n) {u v : Rˣ}
-    (huv : (u : R) + v = 1) : symbol hn u v = 1 := by
-  rw [symbol_def]
-  exact commutatorElement_h_h_of_add_eq_one _ _ (by simp) huv
+/-- `{-1, -1}_n` squares to `1`. Over `ℤ` this is multiplicativity of the symbol in its first
+argument, and the ring homomorphism `ℤ → R` carries it to `R`. -/
+theorem symbol_neg_one_neg_one_sq {n : ℕ} (hn : 3 ≤ n) :
+    symbol (R := R) hn (-1) (-1) ^ 2 = 1 := by
+  have h : symbol (R := ℤ) hn (-1) (-1) ^ 2 = 1 := by
+    rw [sq, ← symbol_mul_left, neg_one_mul, neg_neg, symbol_one_left]
+  have hneg : Units.map (Int.castRingHom R : ℤ →* R) (-1) = -1 := Units.ext (by simp)
+  simpa [hneg] using congrArg (map (Int.castRingHom R)) h
 
-/-- **The finite-rank symbol is a Steinberg pairing** (Milnor, Lemmas 9.7 and 9.8): over a
-commutative ring, `(u, v) ↦ {u, v}_n` is bimultiplicative, trivial when either argument is `1`,
-and trivial when `u + v = 1`. -/
-theorem isSteinbergPairing_symbol {R : Type*} [CommRing R] {n : ℕ} (hn : 3 ≤ n) :
+open scoped IsMulCommutative in
+/-- **The Steinberg relation for the finite-rank symbol** (Milnor, Lemma 9.8): when the units of
+`R` commute, `{u, v}_n = 1` for units with `u + v = 1`. The units generate a commutative subring
+`S` of `R`; the relation holds in `St_n(S)`, and the inclusion of `S` carries it to `St_n(R)`. -/
+theorem symbol_of_add_eq_one [IsMulCommutative Rˣ] {n : ℕ} (hn : 3 ≤ n) {u v : Rˣ}
+    (huv : (u : R) + v = 1) : symbol hn u v = 1 := by
+  let S := Subring.closure (Set.range ((↑) : Rˣ → R))
+  have : IsMulCommutative S := Subring.isMulCommutative_closure <| by
+    rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ -
+    exact Commute.units_val (mul_comm' a b)
+  -- A unit of `R` as a unit of `S`.
+  let φ (a : Rˣ) : Sˣ := ⟨⟨a, Subring.subset_closure ⟨a, rfl⟩⟩,
+    ⟨↑a⁻¹, Subring.subset_closure ⟨a⁻¹, rfl⟩⟩, Subtype.ext a.mul_inv, Subtype.ext a.inv_mul⟩
+  have hφ (a : Rˣ) : Units.map (S.subtype : S →* R) (φ a) = a := Units.ext rfl
+  have h₁ : symbol hn (φ u) (φ v) = 1 := by
+    rw [symbol_def]
+    exact commutatorElement_h_h_of_add_eq_one _ _ (by simp) (Subtype.ext huv)
+  rw [← hφ u, ← hφ v, ← map_symbol, h₁, map_one]
+
+/-- **The finite-rank symbol is a Steinberg pairing** (Milnor, Lemmas 9.7 and 9.8): when the units
+of `R` commute, `(u, v) ↦ {u, v}_n` is bimultiplicative, trivial when either argument is `1`, and
+trivial when `u + v = 1`. -/
+theorem isSteinbergPairing_symbol [IsMulCommutative Rˣ] {n : ℕ} (hn : 3 ≤ n) :
     IsSteinbergPairing fun u v : Rˣ ↦ Additive.ofMul (symbol hn u v) where
   map_mul_left _ _ _ := by rw [symbol_mul_left, ofMul_mul]
   map_mul_right _ _ _ := by rw [symbol_mul_right, ofMul_mul]

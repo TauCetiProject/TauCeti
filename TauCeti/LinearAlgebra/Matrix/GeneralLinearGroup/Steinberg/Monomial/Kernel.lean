@@ -184,20 +184,19 @@ theorem adjacentDiagonalProd_mem_diagonalSubgroup (c : Fin (n - 1) → Rˣ) :
   obtain ⟨i, rfl⟩ := (List.mem_ofFn' _ _).1 hx
   exact h_mem_diagonalSubgroup _ _
 
+/-- The image of `h_{0,1}(c₀) ⋯ h_{n-2,n-1}(c_{n-2})` in `GL_n(R)` is the diagonal matrix of the
+ordered product of the families with `c_i` at `i`, `c_i⁻¹` at `i + 1` and `1` elsewhere. -/
+theorem toGL_adjacentDiagonalProd (c : Fin (n - 1) → Rˣ) :
+    toGL (adjacentDiagonalProd c) = diagGL (List.ofFn fun i ↦
+      Pi.mulSingle (strand i) (c i) * Pi.mulSingle (strandSucc i) (c i)⁻¹).prod := by
+  rw [adjacentDiagonalProd_def, map_list_prod, List.map_ofFn, map_list_prod, List.map_ofFn]
+  simp only [Function.comp_def, toGL_h]
+
 end AdjacentProduct
 
 section Torus
 
 variable {R : Type*} [CommRing R] {n : ℕ}
-
-/-- The image of `h_{0,1}(c₀) ⋯ h_{n-2,n-1}(c_{n-2})` in `GL_n(R)` is the product of the diagonal
-matrices with `c_i` at `i` and `c_i⁻¹` at `i + 1`. -/
-theorem toGL_adjacentDiagonalProd (c : Fin (n - 1) → Rˣ) :
-    toGL (adjacentDiagonalProd c) =
-      diagGL (∏ i, Pi.mulSingle (strand i) (c i) * Pi.mulSingle (strandSucc i) (c i)⁻¹) := by
-  rw [adjacentDiagonalProd_def, map_list_prod, List.map_ofFn, ← List.prod_ofFn, map_list_prod,
-    List.map_ofFn]
-  simp only [Function.comp_def, toGL_h]
 
 /-- A family that is trivial at the last index is the product of its values at the lower strands. -/
 private theorem prod_mulSingle_strand {G : Type*} [CommGroup G] (a : Fin n → G)
@@ -250,7 +249,7 @@ private theorem toGL_adjacentDiagonalProd_partialProd
       diagGL (d : Fin n → Rˣ) := by
   have hd := MonoidHom.mem_ker.1 d.property
   rw [MonoidHom.comp_apply, det_diagGL] at hd
-  rw [toGL_adjacentDiagonalProd, prod_mulSingle_partialProd hd]
+  rw [toGL_adjacentDiagonalProd, List.prod_ofFn, prod_mulSingle_partialProd hd]
 
 /-- The diagonal entries of the image in `GL_n(R)` of an element of `H_n(R)`. -/
 private noncomputable def diagonalSubgroupDiag : diagonalSubgroup (Fin n) R →* (Fin n → Rˣ) :=
