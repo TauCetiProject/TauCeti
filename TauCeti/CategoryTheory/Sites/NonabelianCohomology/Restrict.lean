@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Pullback
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Automorphisms
 
 /-!
 # Restriction of classes of torsors along a cocontinuous functor
@@ -26,6 +27,10 @@ finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), and to an equivalen
 
 ## Main declarations
 
+* `CategoryTheory.Sheaf.Torsor.restrictTrivialIso J u G`: the restriction of the trivial torsor is
+  trivial, by the identity on sections (`restrictTrivialIso_hom_hom_app`).
+* `CategoryTheory.Sheaf.Torsor.restrictMap_translationHom`: the restriction of a translation is the
+  translation by the restricted section.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict J u`: the induced map `H¹(G) → H¹(u_* G)`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrictEquiv J u G`: for `u` moreover representably flat, the
   bijection `H¹(G) ≃ H¹(u_* G)`, inverse to `NonabelianH1.pullback (𝟙 (u_* G))`.
@@ -47,6 +52,61 @@ namespace CategoryTheory.Sheaf
 variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
   (u : C ⥤ D) [u.IsContinuous J K] [u.IsCocontinuous J K] {G : Sheaf K GrpCat.{w}}
+
+/-- The restriction of a sheaf of commutative groups has commutative groups of sections. -/
+instance isMulCommutative_sheafPushforwardContinuous_obj
+    [∀ U, IsMulCommutative (G.obj.obj U)] (U : Cᵒᵖ) :
+    IsMulCommutative (((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G).obj.obj U) :=
+  inferInstanceAs (IsMulCommutative (G.obj.obj (u.op.obj U)))
+
+namespace Torsor
+
+variable (G) in
+/-- The restriction of the trivial torsor is the trivial torsor of the restricted sheaf of
+groups.
+
+Both torsors have, by definition, the sheaf underlying the restriction of `G` with the action of
+`G` on itself by left multiplication, so the identity of that sheaf is equivariant by `rfl`. Use
+`restrictTrivialIso_hom_hom_app` and `restrictTrivialIso_inv_hom_hom_app` rather than unfolding
+it. -/
+def restrictTrivialIso : (trivial G).restrict J u ≅
+    trivial ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G) :=
+  asIso ⟨𝟙 _, fun _ _ _ ↦ rfl⟩
+
+/-- On sections, the trivialization of the restricted trivial torsor is the identity. -/
+lemma restrictTrivialIso_hom_hom_app (U : Cᵒᵖ) (g : G.obj.obj (u.op.obj U)) :
+    (restrictTrivialIso J u G).hom.hom.hom.app U g = g :=
+  (rfl)
+
+/-- On sections, the inverse of the trivialization of the restricted trivial torsor is the
+identity. -/
+lemma restrictTrivialIso_inv_hom_hom_app (U : Cᵒᵖ) (g : G.obj.obj (u.op.obj U)) :
+    (restrictTrivialIso J u G).inv.hom.hom.app U g = g :=
+  -- The forward isomorphism is the identity on sections, so this is `hom_inv_id` at `g`.
+  congrArg (fun k ↦ k.hom.hom.app U g) (restrictTrivialIso J u G).hom_inv_id
+
+section Translation
+
+variable [∀ U, IsMulCommutative (G.obj.obj U)]
+
+/-- The restriction of the translation by a compatible global section is the translation by the
+restricted section. -/
+@[simp]
+lemma restrictMap_translationHom (Q : Torsor G) (s : (G.obj ⋙ forget GrpCat).sections) :
+    Torsor.restrictMap J u (Q.translationHom s) =
+      (Q.restrict J u).translationHom (GrpCat.sectionsPrecomp u.op s) := by
+  ext U p
+  rw [restrictMap_hom]
+  -- Both sides act on `p` by the value of `s` at `u.op.obj U`. The two translations live on
+  -- different (definitionally equal) sheaves, so `simp` cannot rewrite under the restriction.
+  refine (Q.translationHom_hom_app s (u.op.obj U) p).trans (Eq.trans ?_
+    ((Q.restrict J u).translationHom_hom_app (GrpCat.sectionsPrecomp u.op s) U p).symm)
+  exact congrArg (fun g : G.obj.obj (u.op.obj U) ↦ (Q.mulAction (u.op.obj U)).smul g p)
+    (GrpCat.sectionsPrecomp_apply u.op s U).symm
+
+end Translation
+
+end Torsor
 
 namespace NonabelianH1
 
