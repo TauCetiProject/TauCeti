@@ -49,7 +49,13 @@ theorem bddc_averaging_spectral_bounds (E : W →L[ℝ] H) (J : H →ₗᵢ[ℝ]
     E.opNorm_le_bound (abs_nonneg c) fun w ↦
       (hE w).trans (mul_le_mul_of_nonneg_right (le_abs_self c) (norm_nonneg w))
   have hadjoint : ‖E.adjoint‖ ≤ |c| := (adjoint.norm_map E).trans_le hnorm
-  refine ⟨pow_le_pow_left₀ (norm_nonneg _) (J.norm_le_norm_adjoint_apply_of_leftInverse hJ u) 2, ?_⟩
+  have hlower : ‖u‖ ≤ ‖E.adjoint u‖ := calc
+    ‖u‖ ≤ ‖J.toContinuousLinearMap‖ * ‖E.adjoint u‖ :=
+      J.toContinuousLinearMap.norm_le_mul_norm_adjoint_apply_of_leftInverse hJ u
+    _ ≤ 1 * ‖E.adjoint u‖ :=
+      mul_le_mul_of_nonneg_right J.norm_toContinuousLinearMap_le (norm_nonneg _)
+    _ = ‖E.adjoint u‖ := one_mul _
+  refine ⟨pow_le_pow_left₀ (norm_nonneg _) hlower 2, ?_⟩
   simpa only [mul_pow, sq_abs] using
     pow_le_pow_left₀ (norm_nonneg _) (E.adjoint.le_of_opNorm_le hadjoint u) 2
 
