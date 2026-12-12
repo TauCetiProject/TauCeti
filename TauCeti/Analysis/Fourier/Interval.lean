@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.Analysis.Fourier.Mollifier
 import TauCeti.Analysis.Fourier.PeriodicSinc
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Fourier transforms of interval cutoffs
@@ -109,25 +109,19 @@ theorem Real.le_norm_fourier_indicator_Ioc {r t : ℝ}
   by_cases hr : 0 ≤ r
   swap
   · exact (le_of_not_ge hr).trans (norm_nonneg _)
-  let g : ℝ → ℂ := (Set.Ioc (-r) r).indicator (fun _ ↦ 1)
-  have hs : Function.support g ⊆ Metric.closedBall 0 r := by
-    intro x hx
-    have hx' : x ∈ Set.Ioc (-r) r := by
-      by_contra hn
-      exact hx (indicator_of_notMem hn _)
-    simpa [Metric.mem_closedBall, Real.dist_eq, abs_le] using And.intro hx'.1.le hx'.2
-  have hnorm : (fun x ↦ ‖g x‖) = (Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℝ)) := by
-    ext x; by_cases hx : x ∈ Set.Ioc (-r) r <;> simp [g, hx]
-  have hvol : volume.real (Set.Ioc (-r) r) = 2 * r := by
-    rw [Real.volume_real_Ioc_of_le (by linarith)]
-    ring
-  have h₀ : ∫ x, g x = ((2 * r : ℝ) : ℂ) := by
-    simp [g, integral_indicator measurableSet_Ioc, hvol, Complex.real_smul]
-  have h₁ : ∫ x, ‖g x‖ = 2 * r := by
-    simp [hnorm, integral_indicator measurableSet_Ioc, hvol]
-  have h := Real.norm_fourier_sub_integral_le hs t
-  rw [h₀, h₁, Real.norm_eq_abs] at h
-  have h₂ := norm_le_norm_add_norm_sub (𝓕 g t) ((2 * r : ℝ) : ℂ)
-  rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)] at h₂
+  have hind : (Set.Ioc (-r) r).indicator (fun _ ↦ (1 : ℂ)) =ᵐ[volume]
+      (Set.Icc (-r) r).indicator (1 : ℝ → ℂ) :=
+    indicator_ae_eq_of_ae_eq_set Ioc_ae_eq_Icc
+  rw [Real.fourier_congr_ae hind, TauCeti.fourier_indicator_Icc_one (by linarith),
+    ← ofReal_sub, sub_neg_eq_add, ← two_mul]
   have hlen : 0 ≤ 2 * r := by positivity
-  nlinarith only [h, h₂, mul_le_mul_of_nonneg_right ht hlen]
+  simp only [neg_add_cancel, mul_zero, zero_mul, ofReal_zero, neg_zero, Complex.exp_zero, one_mul,
+    norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr,
+    abs_of_nonneg (zero_le_two : (0 : ℝ) ≤ 2)]
+  have hband : |π * (2 * r) * t| ≤ 1 / 2 := by
+    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ π * (2 * r))]
+    calc
+      π * (2 * r) * |t| = 2 * π * |t| * r := by ring
+      _ ≤ 1 / 2 := ht
+  have hs := (TauCeti.le_sinc_of_abs_le_half hband).trans (le_abs_self _)
+  nlinarith only [mul_le_mul_of_nonneg_left hs hlen, hlen]

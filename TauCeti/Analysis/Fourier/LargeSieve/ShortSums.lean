@@ -32,7 +32,7 @@ applied to a sum of translates of an interval indicator.
 public section
 
 open MeasureTheory Set
-open scoped ENNReal FourierTransform RealInnerProductSpace
+open scoped FourierTransform RealInnerProductSpace
 
 namespace Finset
 
@@ -49,43 +49,39 @@ theorem mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_filter_sq {
   let g : ℝ → ℂ := (Set.Ioc (-r) r).indicator (fun _ ↦ 1)
   let F : ι → ℝ → ℂ := fun j ↦ (Set.Ioc (freq j - r) (freq j + r)).indicator (fun _ ↦ a j)
   let f : ℝ → ℂ := ∑ j ∈ s, F j
-  have hmem (p : ℝ≥0∞) (j : ι) : MemLp (F j) p volume :=
-    memLp_indicator_const p measurableSet_Ioc.nullMeasurableSet _
-      (Or.inr (measure_Ioc_lt_top.ne))
-  have h₁ (j : ι) : Integrable (F j) := memLp_one_iff_integrable.mp (hmem 1 j)
-  have h₂ : MemLp f 2 := memLp_finsetSum' s fun j _ ↦ hmem 2 j
-  have hi : Integrable f := integrable_finsetSum' s fun j _ ↦ h₁ j
+  have hshort (x : ℝ) : f x = ∑ j ∈ s with freq j ∈ Set.Ico (x - r) (x + r), a j := by
+    simpa only [f, F, Finset.sum_apply] using
+      (s.sum_filter_mem_Ico_eq_sum_indicator a freq r x).symm
+  have hf := funext hshort
+  have h₂ : MemLp f 2 := hf.symm ▸ s.memLp_sum_filter_mem_Ico a freq r 2
+  have hi : Integrable f :=
+    memLp_one_iff_integrable.mp (hf.symm ▸ s.memLp_sum_filter_mem_Ico a freq r 1)
   have htransform (t : ℝ) : 𝓕 f t = (𝓕 g t) *
       ∑ j ∈ s, a j * (Real.fourierChar (-(freq j * t)) : ℂ) := by
     have heq (j : ι) : F j = fun x ↦ a j • g (x - freq j) := by
-      ext x
-      simp [F, g, Set.indicator_apply, Set.mem_Ioc, sub_lt_iff_lt_add', lt_sub_iff_add_lt',
-        add_comm]
+      funext x
+      dsimp only [F, g]
+      rw [← Set.indicator_comp_right (fun y ↦ y - freq j) (x := x),
+        Set.preimage_sub_const_Ioc, ← Set.indicator_const_smul_apply]
+      simp only [Function.comp_apply, smul_eq_mul, mul_one, neg_add_eq_sub, add_comm r]
     have hg : Integrable g := memLp_one_iff_integrable.mp (memLp_indicator_const 1
       measurableSet_Ioc.nullMeasurableSet _ (Or.inr measure_Ioc_lt_top.ne))
     simpa only [f, heq, smul_eq_mul, Real.inner_apply, mul_comm (𝓕 g t)] using
       s.fourier_sum_smul_comp_sub_const a freq hg t
-  have hshort (x : ℝ) : f x = ∑ j ∈ s with freq j ∈ Set.Ico (x - r) (x + r), a j := by
-    simpa only [f, F, Finset.sum_apply] using
-      (s.sum_filter_mem_Ico_eq_sum_indicator a freq r x).symm
   have hfourier₂ := hi.memLp_fourier_two h₂
   have hint := hfourier₂.integrable_norm_pow two_ne_zero
   simp_rw [← hshort]
   rw [← integral_const_mul, integral_norm_sq_eq_toReal_eLpNorm_sq h₂.aestronglyMeasurable,
     ← hi.eLpNorm_fourier_two_eq h₂,
     ← integral_norm_sq_eq_toReal_eLpNorm_sq hfourier₂.aestronglyMeasurable]
-  refine (setIntegral_mono_on ?_ hint.integrableOn measurableSet_Icc ?_).trans
+  refine (setIntegral_mono_of_nonneg (fun _ _ ↦ by positivity) ?_ hint.integrableOn).trans
     (setIntegral_le_integral hint (.of_forall fun _ ↦ sq_nonneg _))
-  · refine Continuous.continuousOn (f := fun t : ℝ ↦ r ^ 2 *
-      ‖∑ j ∈ s, a j * (Real.fourierChar (-(freq j * t)) : ℂ)‖ ^ 2) ?_ |>.integrableOn_Icc
-    simp_rw [Real.fourierChar_apply]
-    fun_prop
-  · intro t ht
-    rw [htransform, norm_mul, mul_pow]
-    gcongr
-    have hband := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left (abs_le.mpr ht) (by positivity : 0 ≤ 2 * Real.pi)) hr
-    exact Real.le_norm_fourier_indicator_Ioc (hband.trans hT)
+  intro t ht
+  rw [htransform, norm_mul, mul_pow]
+  gcongr
+  have hband := mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (abs_le.mpr ht) (by positivity : 0 ≤ 2 * Real.pi)) hr
+  exact Real.le_norm_fourier_indicator_Ioc (hband.trans hT)
 
 /-- Gallagher's inequality for a Dirichlet polynomial. The short sums range over integers in
 multiplicative intervals with endpoint ratio `exp (4πr)`. An index `0` in the input contributes
@@ -124,7 +120,7 @@ theorem mul_setIntegral_norm_sum_cpow_sq_le_integral_norm_sum_filter_sq
     have heq : Real.log (n : ℝ) / (2 * Real.pi) ∈ Set.Ico (x - r) (x + r) ↔
         (n : ℝ) ∈ Set.Ico (Real.exp (2 * Real.pi * (x - r)))
           (Real.exp (2 * Real.pi * (x + r))) := by
-      rw [Set.mem_Ico, Set.mem_Ico, le_div_iff₀ hpi, div_lt_iff₀ hpi,
+      simp only [Set.mem_Ico, le_div_iff₀ hpi, div_lt_iff₀ hpi,
         Real.le_log_iff_exp_le hn₀, Real.log_lt_iff_lt_exp hn₀, mul_comm (x - r), mul_comm (x + r)]
     exact ite_congr (propext heq) (fun _ ↦ rfl) (fun _ ↦ rfl)
   have hbound := (s.erase 0).mul_setIntegral_norm_sum_fourierChar_sq_le_integral_norm_sum_filter_sq

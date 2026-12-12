@@ -64,12 +64,15 @@ theorem fourier_sum_smul_comp_sub_const {ι D F : Type*} [NormedAddCommGroup D]
     {g : D → F} (hg : Integrable g) (t : D) :
     𝓕 (∑ j ∈ s, fun x ↦ a j • g (x - freq j)) t =
       (∑ j ∈ s, a j * (Real.fourierChar (-⟪freq j, t⟫) : ℂ)) • 𝓕 g t := by
-  have hsum : 𝓕 (∑ j ∈ s, fun x ↦ a j • g (x - freq j)) =
-      ∑ j ∈ s, 𝓕 (fun x ↦ a j • g (x - freq j)) := by
-    exact VectorFourier.fourierIntegral_finsetSum Real.continuous_fourierChar
+  have hsum : 𝓕 (∑ j ∈ s, fun x ↦ a j • g (x - freq j)) t =
+      ∑ j ∈ s, 𝓕 (fun x ↦ a j • g (x - freq j)) t := by
+    have h := VectorFourier.fourierIntegral_finsetSum (μ := volume) (L := innerₗ D)
+      Real.continuous_fourierChar
       (by simpa only [innerₗ_apply_apply] using continuous_inner (𝕜 := ℝ)) s
       fun j _ ↦ (hg.smul (a j)).comp_sub_right (freq j)
-  rw [hsum, Finset.sum_apply, Finset.sum_smul]
+    simpa only [Finset.sum_apply, Real.fourier_eq, VectorFourier.fourierIntegral,
+      innerₗ_apply_apply, Pi.smul_apply] using congrFun h t
+  rw [hsum, Finset.sum_smul]
   refine sum_congr rfl fun j _ ↦ ?_
   calc
     _ = Real.fourierChar (-⟪freq j, t⟫) • 𝓕 (a j • g) t :=
