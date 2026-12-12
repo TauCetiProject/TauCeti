@@ -837,15 +837,12 @@ private theorem tightBicatOfCat_map₂_whiskerLeft {C D E : Cat.{u, u}} (F : C �
       (tightMapCat F ◁
         ((unitBoundaryCellEquiv (tightMapCat H).hom (tightMapCat G).hom).symm η.toNatTrans :
           tightMapCat G ⟶ tightMapCat H)) := by
-  apply cell_ext
-  intro X Y f
-  erw [unitBoundaryCellEquiv_symm_apply_app_app_apply, TightBicat.whiskerLeft_def, vcomp_eq,
-    Profunctor.framedVComp_app_app_apply, cast_eq, unitCell_eq,
-    Functor.profunctorUnitMap_app_app_apply, unitBoundaryCellEquiv_symm_apply_app_app_apply,
-    Cat.whiskerLeft_app]
-  -- `tightMapCat` inserts only the TightBicat and induced-category hom constructors.
-  -- Their projections on the functor and natural transformation components are definitional.
-  rfl
+  apply (unitBoundaryCellEquiv _ _).injective
+  -- Specify the tight arrows so rewriting crosses `tightMapCat`'s composition wrappers.
+  erw [Equiv.apply_symm_apply,
+    unitBoundaryCellEquiv_whiskerLeft (tightMapCat F) (G := tightMapCat G) (H := tightMapCat H),
+    Equiv.apply_symm_apply]
+  exact Cat.whiskerLeft_toNatTrans F η
 
 open scoped Bicategory in
 private theorem tightBicatOfCat_map₂_whiskerRight {C D E : Cat.{u, u}} {F G : C ⟶ D}
@@ -854,16 +851,12 @@ private theorem tightBicatOfCat_map₂_whiskerRight {C D E : Cat.{u, u}} {F G : 
         (η ▷ H).toNatTrans : tightMapCat (F ≫ H) ⟶ tightMapCat (G ≫ H)) =
       (((unitBoundaryCellEquiv (tightMapCat G).hom (tightMapCat F).hom).symm η.toNatTrans :
           tightMapCat F ⟶ tightMapCat G) ▷ tightMapCat H) := by
-  apply cell_ext
-  intro X Y f
-  erw [unitBoundaryCellEquiv_symm_apply_app_app_apply, TightBicat.whiskerRight_def, vcomp_eq,
-    Profunctor.framedVComp_app_app_apply, cast_eq, unitCell_eq,
-    Functor.profunctorUnitMap_app_app_apply, unitBoundaryCellEquiv_symm_apply_app_app_apply,
-    Cat.whiskerRight_app]
-  -- `tightMapCat` inserts only the TightBicat and induced-category hom constructors.
-  -- Project their functor and natural transformation components before comparing composition.
-  simp only [Functor.map_comp]
-  rfl
+  apply (unitBoundaryCellEquiv _ _).injective
+  -- Specify the tight arrows so rewriting crosses `tightMapCat`'s composition wrappers.
+  erw [Equiv.apply_symm_apply,
+    unitBoundaryCellEquiv_whiskerRight (F := tightMapCat F) (G := tightMapCat G) _ (tightMapCat H),
+    Equiv.apply_symm_apply]
+  exact Cat.whiskerRight_toNatTrans H η
 
 /-- The strict comparison from `Cat.{u, u}` to `TightBicat ProfDbl.{u}`. -/
 -- Exposed so `obj`, `map`, and `map₂` reduce in round-trip checks.
