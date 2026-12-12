@@ -12,10 +12,12 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The Gagliardo–Nirenberg inequality in dimension one
@@ -86,21 +88,6 @@ section InnerProductSpace
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] {u u' v : ℝ → G}
 
-/-- The fundamental theorem of calculus for `‖v‖²`, where `v` is a continuous representative of
-a function with weak derivative `u'`. -/
-private theorem HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_integral
-    (h : HasWeakLineDerivOn volume ⊤ u u' 1) (hv : Continuous v) (hae : u =ᵐ[volume] v)
-    {a b : ℝ} (hab : a ≤ b) :
-    ‖v b‖ ^ 2 - ‖v a‖ ^ 2 = ∫ t in a..b, 2 * ⟪v t, u' t⟫_ℝ := by
-  have hu' : IntegrableOn u' (Ioo a b) :=
-    (h.locallyIntegrableOn_deriv.integrableOn_compact_subset (fun _ _ ↦ trivial)
-      isCompact_Icc).mono_set Ioo_subset_Icc_self
-  have hac := (h.mono (Ω' := ⟨Ioo a b, isOpen_Ioo⟩) le_top).absolutelyContinuousOnInterval hu'
-    hv.continuousOn (ae_restrict_of_ae hae) hab
-  have := hac.integral_fderiv_apply_eq_sub ((h.ae_hasDerivAt_top hv hae).mono fun t ht _ ↦ ht)
-    (contDiff_norm_sq ℝ)
-  simpa [fderiv_norm_sq_apply] using this.symm
-
 /-- The pointwise bound `‖v x‖² ≤ ∫ ‖v‖ ‖u'‖` for a continuous representative `v ∈ L²` of a
 function with weak derivative `u'`. -/
 private theorem HasWeakLineDerivOn.norm_sq_le_integral_norm_mul_norm
@@ -127,8 +114,13 @@ private theorem HasWeakLineDerivOn.norm_sq_le_integral_norm_mul_norm
     rw [intervalIntegral.integral_add_adjacent_intervals (hgi a x) (hgi x b),
       intervalIntegral.integral_of_le ((mem_Iio.1 ha).le.trans (mem_Ioi.1 hb).le)]
     exact setIntegral_le_integral hg (ae_of_all _ fun t ↦ by positivity)
-  have h₁ := h.norm_sq_sub_norm_sq_eq_integral hv hae (mem_Iio.1 ha).le
-  have h₂ := h.norm_sq_sub_norm_sq_eq_integral hv hae (mem_Ioi.1 hb).le
+  have energy {c d : ℝ} (hcd : c ≤ d) :=
+    (h.mono (Ω' := ⟨Ioo c d, isOpen_Ioo⟩) le_top).norm_sq_sub_norm_sq_eq_integral
+      ((intervalIntegrable_iff_integrableOn_Ioo_of_le hcd).1
+        (h.locallyIntegrableOn_deriv.intervalIntegrable fun _ _ ↦ trivial))
+      hv.continuousOn (ae_restrict_of_ae hae) hcd
+  have h₁ := energy (mem_Iio.1 ha).le
+  have h₂ := energy (mem_Ioi.1 hb).le
   have h₃ := abs_le.1 (hle (mem_Iio.1 ha).le)
   have h₄ := abs_le.1 (hle (mem_Ioi.1 hb).le)
   linarith [h₃.2, h₄.1, (Real.lt_sqrt (norm_nonneg _)).1 hva,
@@ -193,8 +185,7 @@ theorem HasWeakLineDerivOn.eLpNorm_top_le_eLpNorm_rpow_mul_eLpNorm_rpow
   have := h.completeSpace
   obtain ⟨c, hc⟩ := h.exists_ae_eq_add_intervalIntegral_top 0
   have hint (a b : ℝ) : IntervalIntegrable u' volume a b :=
-    (h.locallyIntegrableOn_deriv.integrableOn_compact_subset (fun _ _ ↦ trivial)
-      isCompact_uIcc).intervalIntegrable
+    h.locallyIntegrableOn_deriv.intervalIntegrable fun _ _ ↦ trivial
   have hv : Continuous fun t ↦ c + ∫ s in 0..t, u' s :=
     continuous_const.add (intervalIntegral.continuous_primitive hint 0)
   rw [eLpNorm_congr_ae hc, eLpNorm_exponent_top hv.aestronglyMeasurable]
@@ -221,9 +212,9 @@ theorem HasWeakLineDerivOn.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow
     ⟨by linarith, by linarith [inv_nonneg.2 p.toReal_nonneg]⟩
   have hpθ : p⁻¹ = ENNReal.ofReal (1 - (1 - 2 * p.toReal⁻¹)) * 2⁻¹ +
       ENNReal.ofReal (1 - 2 * p.toReal⁻¹) * ∞⁻¹ := by
-    simpa only [ENNReal.inv_top, mul_zero, add_zero, sub_sub_cancel, ENNReal.toReal_ofNat] using
-      (ENNReal.ofReal_mul_toReal_inv_mul_inv (a := 2) (p := p) two_ne_zero ENNReal.ofNat_ne_top
-        (two_pos.trans_le hp).ne').symm
+    apply inv_eq_of_inv_toReal_eq (two_pos.trans_le hp).ne' two_ne_zero ENNReal.top_ne_zero hθ
+    norm_num
+    ring
   calc eLpNorm u p volume
       ≤ eLpNorm u 2 volume ^ (1 - (1 - 2 * p.toReal⁻¹)) *
           eLpNorm u ∞ volume ^ (1 - 2 * p.toReal⁻¹) :=

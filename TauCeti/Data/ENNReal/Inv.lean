@@ -196,13 +196,6 @@ theorem toReal_inv_le_of_two_le {r : ℝ≥0∞} (hr : 2 ≤ r) : (r⁻¹).toRea
   rw [← ENNReal.toReal_ofNat, ← ENNReal.toReal_inv]
   exact ENNReal.toReal_mono (by simp) (ENNReal.inv_le_inv.2 hr)
 
-/-- The reciprocal interpolation weight `a / p` times `1 / a` recovers `1 / p`, including
-the endpoint `p = ∞` (where the weight is zero). -/
-theorem ofReal_mul_toReal_inv_mul_inv {a p : ℝ≥0∞} (ha₀ : a ≠ 0) (ha : a ≠ ∞) (hp : p ≠ 0) :
-    ENNReal.ofReal (a.toReal * p.toReal⁻¹) * a⁻¹ = p⁻¹ := by
-  rw [ofReal_mul toReal_nonneg, ofReal_toReal ha, ← toReal_inv, ofReal_toReal (inv_ne_top.2 hp),
-    mul_right_comm, ENNReal.mul_inv_cancel ha₀ ha, one_mul]
-
 /-- The reciprocals `1 / t`, read in `ℝ` (with `1 / ∞` read as `0`), of the exponents `2 ≤ t` are
 exactly the reals in `[0, 1/2]`. -/
 theorem image_toReal_inv_Ici_two :
