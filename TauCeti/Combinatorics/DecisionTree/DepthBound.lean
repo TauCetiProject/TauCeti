@@ -30,8 +30,8 @@ raise `C^(b)`, so induction on the largest block sensitivity at an input where t
 * `TauCeti.blockSensitivityAt_piecewise_lt`: fixing the variables of a certificate at `x` to
   values on which `f` differs from `f x` lowers the block sensitivity.
 * `TauCeti.decisionTreeDepth_le_certComplexityOn_mul_of_forall_blockSensitivityAt_le`: `D(f)` is
-  at most `C^(b)(f)` times the block sensitivity at any input where `f` does not take the value
-  `b`.
+  at most `C^(b)(f)` times any bound on the block sensitivity at the inputs where `f` does not
+  take the value `b`.
 * `TauCeti.decisionTreeDepth_le_certComplexityOn_mul_blockSensitivity`:
   `D(f) ≤ C^(b)(f) · bs(f)`.
 * `TauCeti.decisionTreeDepth_le_sensitivity_mul_blockSensitivity_sq`: `D(f) ≤ s(f) · bs(f)²`.
