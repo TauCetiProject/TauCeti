@@ -671,10 +671,7 @@ theorem IsRestricted.evalAt_mul_of_norm_algebraMap_le (hf : f.IsRestricted c)
       (hg.hasSum_evalAt_of_norm_algebraMap_le hφ hb).summable
       (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
         (tendsto_mul_cofinite_nhds_zero hf₀ hg₀))]
-  refine tsum_congr fun n ↦ ?_
-  rw [coeff_mul, Finset.sum_smul]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [← Finset.mem_antidiagonal.mp hp, pow_add, smul_mul_smul_comm]
+  exact tsum_congr (coeff_mul_smul_pow f g b)
 
 variable [IsUltrametricDist R]
 
