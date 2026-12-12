@@ -405,6 +405,36 @@ theorem extendGL_apply_of_notMem (g : GL ι (CompletionsAt E S)) (i j : ι)
   · simp only [Matrix.one_apply_ne h, FiniteAdeleRing.Away.zero_apply,
       FiniteAdeleRing.zero_apply]
 
+/-- An entry of `g` agrees with the identity entry exactly when its extension does. -/
+@[simp]
+theorem extendGL_apply_eq_one_apply_iff (g : GL ι (CompletionsAt E S)) (i j : ι) :
+    (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j = (1 : Matrix ι ι 𝔸ᶠ[E]) i j ↔
+      (g : Matrix ι ι (CompletionsAt E S)) i j = (1 : Matrix ι ι (CompletionsAt E S)) i j := by
+  have hone : (extendGL S ι (1 : GL ι (CompletionsAt E S)) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
+    rw [map_one, Units.val_one]
+  -- The second coordinate of each extended entry is the same identity entry.
+  simp only [← hone, val_extendGL, Matrix.of_apply, EquivLike.apply_eq_iff_eq,
+    Prod.mk.injEq, eq_self, and_true, Units.val_one]
+
+/-- Restricting an invertible matrix extended by the identity recovers the original matrix. -/
+@[simp]
+theorem map_restrict_extendGL (g : GL ι (CompletionsAt E S)) :
+    GeneralLinearGroup.map (restrict S) (extendGL S ι g) = g := by
+  refine Units.ext <| Matrix.ext fun i j ↦ ext fun w ↦ ?_
+  rw [GeneralLinearGroup.map_apply, restrict_apply, extendGL_apply_of_mem g i j w.property]
+
+/-- The extension of an invertible matrix projects to the identity outside `T`. -/
+@[simp]
+theorem map_proj_extendGL_eq_one_of_notMem (g : GL ι (CompletionsAt E S))
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E)
+      (extendGL S ι g) = 1 := by
+  rw [← GeneralLinearGroup.map_one (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)]
+  refine Units.ext <| Matrix.ext fun i j ↦ ?_
+  simpa only [GeneralLinearGroup.map_apply, Units.val_one,
+    RingHom.coe_coe, FiniteAdeleRing.proj_apply] using
+    extendGL_apply_of_notMem g i j hw
+
 variable (S ι) in
 /-- The extension by the identity `GL_n(E_T) → GL_n(𝔸_f)` is continuous. -/
 @[fun_prop]
