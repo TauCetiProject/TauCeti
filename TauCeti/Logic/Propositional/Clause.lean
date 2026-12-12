@@ -453,6 +453,27 @@ theorem models_image_relabel [DecidableEq W] {f : V → W} {τ : W → Bool} :
     Models τ (Clause.relabel f '' S) ↔ Models (τ ∘ f) S := by
   simp [models_iff]
 
+/-- A pointwise infimum is true exactly when every assignment in the set is true. -/
+@[simp]
+theorem sInf_apply_eq_true_iff (T : Set (V → Bool)) (v : V) :
+    sInf T v = true ↔ ∀ τ ∈ T, τ v = true := by
+  rw [sInf_apply]
+  change (⨅ τ : T, τ.val v) = ⊤ ↔ _
+  rw [iInf_eq_top]
+  constructor
+  · intro h τ hτ
+    exact h ⟨τ, hτ⟩
+  · intro h τ
+    exact h τ.val τ.property
+
+/-- A pointwise infimum is false exactly when some assignment in the set is false. -/
+@[simp]
+theorem sInf_apply_eq_false_iff (T : Set (V → Bool)) (v : V) :
+    sInf T v = false ↔ ∃ τ ∈ T, τ v = false := by
+  rw [← Bool.eq_false_eq_not_eq_true, sInf_apply_eq_true_iff]
+  push Not
+  simp only [Bool.eq_false_eq_not_eq_true]
+
 /-- The pointwise infimum of all models of a clause set. -/
 noncomputable def infModels (S : Set (Clause V)) : V → Bool :=
   sInf {τ : V → Bool | Models τ S}
@@ -464,24 +485,15 @@ theorem infModels_def : infModels S = sInf {τ : V → Bool | Models τ S} := by
 @[simp]
 theorem infModels_eq_true_iff (v : V) :
     infModels S v = true ↔ ∀ τ, Models τ S → τ v = true := by
-  rw [infModels_def, sInf_apply]
-  constructor
-  · intro h τ hτ
-    have hle := iInf_le (fun σ : {σ : V → Bool | Models σ S} ↦ σ.val v) ⟨τ, hτ⟩
-    rw [h] at hle
-    cases hτv : τ v <;> simp_all [Bool.le_iff_imp]
-  · intro h
-    have hle : true ≤ ⨅ τ : {τ : V → Bool | Models τ S}, τ.val v :=
-      le_iInf fun τ ↦ by simp [h τ.val τ.property]
-    cases hinf : (⨅ τ : {τ : V → Bool | Models τ S}, τ.val v) <;>
-      simp_all [Bool.le_iff_imp]
+  rw [infModels_def, sInf_apply_eq_true_iff]
+  rfl
 
 /-- A variable is false in the infimum exactly when some model makes it false. -/
+@[simp]
 theorem infModels_eq_false_iff (v : V) :
     infModels S v = false ↔ ∃ τ, Models τ S ∧ τ v = false := by
-  rw [← Bool.eq_false_eq_not_eq_true, infModels_eq_true_iff]
-  push Not
-  simp only [Bool.eq_false_eq_not_eq_true]
+  rw [infModels_def, sInf_apply_eq_false_iff]
+  rfl
 
 /-- Every model lies above the pointwise infimum of all models. -/
 theorem infModels_le (hτ : Models τ S) : infModels S ≤ τ :=
@@ -490,7 +502,7 @@ theorem infModels_le (hτ : Models τ S) : infModels S ≤ τ :=
 /-- A lower bound of all models lies below their pointwise infimum. -/
 theorem le_infModels_iff {ρ : V → Bool} :
     ρ ≤ infModels S ↔ ∀ τ, Models τ S → ρ ≤ τ := by
-  change ρ ≤ sInf {τ : V → Bool | Models τ S} ↔ _
+  rw [infModels_def]
   exact le_sInf_iff
 
 end TauCeti.Propositional

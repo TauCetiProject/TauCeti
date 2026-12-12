@@ -78,10 +78,7 @@ theorem IsHorn.satisfies_sInf (h : C.IsHorn) {T : Set (V → Bool)}
   by_cases hneg : ∃ v : V, (v, false) ∈ C ∧ ∃ τ ∈ T, τ v = false
   · obtain ⟨v, hv, τ, hτ, hτv⟩ := hneg
     apply satisfies_of_mem hv
-    cases hinf : sInf T v
-    · rfl
-    · have := (sInf_le hτ) v
-      simp [hinf, hτv, Bool.le_iff_imp] at this
+    exact (sInf_apply_eq_false_iff T v).2 ⟨τ, hτ, hτv⟩
   · obtain ⟨τ, hτ⟩ := hT
     obtain ⟨⟨v, b⟩, hv, hτv⟩ := satisfies_iff.mp (hmodels τ hτ)
     cases b
@@ -93,10 +90,7 @@ theorem IsHorn.satisfies_sInf (h : C.IsHorn) {T : Set (V → Bool)}
         · exact (hneg ⟨w, hw, σ, hσ, hσw⟩).elim
         · simpa only [h.eq_of_mem hv hw] using hσw
       apply satisfies_of_mem hv
-      have hle : true ≤ sInf T v := by
-        rw [sInf_apply]
-        exact le_iInf fun σ ↦ by simp [hall σ.val σ.property]
-      cases hinf : sInf T v <;> simp_all [Bool.le_iff_imp]
+      exact (sInf_apply_eq_true_iff T v).2 hall
 
 end Clause
 
@@ -114,21 +108,15 @@ theorem Models.iInf {ι : Sort*} [Nonempty ι] (f : ι → V → Bool)
     (hmodels : ∀ i, Models (f i) S) (hHorn : ∀ C ∈ S, C.IsHorn) :
     Models (⨅ i, f i) S := by
   classical
-  have hT : (Set.range f).Nonempty := ⟨f (Classical.arbitrary ι), ⟨_, rfl⟩⟩
-  simpa only [sInf_range] using Models.sInf hHorn hT (by
-    rintro _ ⟨i, rfl⟩
-    exact hmodels i)
+  simpa only [sInf_range] using
+    Models.sInf hHorn (Set.range_nonempty f) (Set.forall_mem_range.mpr hmodels)
 
 /-- Pointwise intersection preserves models of a Horn clause set. -/
 theorem Models.inf (hτ : Models τ S) (hσ : Models σ S)
     (hHorn : ∀ C ∈ S, C.IsHorn) : Models (τ ⊓ σ) S := by
-  have hT : ({τ, σ} : Set (V → Bool)).Nonempty := ⟨τ, by simp⟩
-  simpa only [sInf_pair] using Models.sInf hHorn hT (by
-    intro ρ hρ
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hρ
-    rcases hρ with rfl | rfl
-    · exact hτ
-    · exact hσ)
+  simpa only [sInf_pair] using
+    Models.sInf (T := {τ, σ}) hHorn (Set.insert_nonempty τ {σ}) (by
+      simpa only [Set.forall_mem_insert, Set.forall_mem_singleton] using And.intro hτ hσ)
 
 /-- A satisfiable Horn clause set has its infimum of models as its least model. -/
 theorem infModels_models (hHorn : ∀ C ∈ S, C.IsHorn) (hSat : Satisfiable S) :
