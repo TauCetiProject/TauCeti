@@ -32,8 +32,9 @@ translated end `vₖ` solves the cylindrical Floer equation for these data, with
 of `uₖ` over every band of angular width one
 (`contMDiff_and_isComplexLinearMap_and_integral_le_comp_realChart_positive_add`). So `vₖ` solves
 it on the half-cylinder `s ≥ σₖ` with `σₖ = max T₀ 2 - Rₖ + 1 → -∞`, with energy at most `E` over
-the half-strip `[σₖ, ∞) × [0, 1)`. Compactness, `C¹` convergence and energy accounting for Floer
-solutions on half-cylinders exhausting the cylinder
+the half-strip `[σₖ, ∞) × [0, 1)`
+(`isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add`). Compactness, `C¹`
+convergence and energy accounting for Floer solutions on half-cylinders exhausting the cylinder
 (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Ici`)
 then give the limit and bound its energy, and the limit orbit theorems for Floer cylinders
 (`exists_mem_periodicSolutions_tendstoUniformly_atBot_of_floer_off_translates` and its
@@ -89,7 +90,7 @@ most `E`, for structures `J` with `J(ℓ(s, t), x) = J_∞(t, x)` for `s ≥ T�
 translated end `v(z) = u(ℓ(z + (R, 0)))` solves the Floer equation for `H(t) dt` and `J_∞` on the
 half-cylinder `s ≥ max T₀ 2 - R + 1`, and its energy density is integrable over the half-strip
 `[max T₀ 2 - R + 1, ∞) × [0, 1)`, with integral at most `E`. -/
-private theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add
+theorem isComplexLinearMap_and_integrableOn_Ici_comp_realChart_positive_add
     (hω : ω.IsNondegenerate) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H)) {T₀ : ℝ}
     {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
