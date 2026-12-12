@@ -18,8 +18,8 @@ countable clopen topological basis. No topology instance is installed on finite 
 
 ## Main statements
 
-* `TauCeti.LocallyFiniteTree.truncate_eq_of_val_eq_on_isVertex`: agreement of degrees on the
-  reached vertices of depth below a cutoff determines the truncation at that cutoff.
+* `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_val`: convergence along an arbitrary filter is
+  coordinatewise eventual agreement of the degree functions.
 * `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_truncate`: convergence along an arbitrary filter is
   eventual agreement of the truncations at every fixed height. Specializing the filter to `atTop`
   gives the sequence formulation.
@@ -47,38 +47,18 @@ namespace TauCeti.LocallyFiniteTree
 open Filter Topology
 open scoped Topology
 
-/-- If `T` and `S` assign the same degree to every vertex of `S` of depth less than `h`, then
-their truncations at height `h` agree. Thus only values at reached addresses of depth below the
-cutoff matter; values at unreached addresses are irrelevant. -/
-theorem truncate_eq_of_val_eq_on_isVertex {T S : LocallyFiniteTree} {h : ℕ}
-    (heq : ∀ u, S.IsVertex u → u.length < h → T.val u = S.val u) :
-    T.truncate h = S.truncate h := by
-  rw [truncate_eq_truncate_iff]
-  have hvertex : ∀ u : List ℕ, u.length < h → (T.IsVertex u ↔ S.IsVertex u) := by
-    intro u
-    induction u using List.reverseRecOn with
-    | nil => intro _; simp
-    | append_singleton v j ih =>
-        intro hu
-        have hv : v.length < h := by
-          simp only [List.length_append, List.length_singleton] at hu
-          omega
-        rw [isVertex_append_singleton, isVertex_append_singleton, ih hv]
-        by_cases hSv : S.IsVertex v
-        · rw [heq v hSv hv]
-        · simp [hSv]
-  intro u hu
-  by_cases hSu : S.IsVertex u
-  · exact heq u hSu hu
-  · rw [val_eq_zero_of_not_isVertex hSu,
-      val_eq_zero_of_not_isVertex (fun hTu ↦ hSu ((hvertex u hu).1 hTu))]
+/-- Convergence for the local topology is coordinatewise eventual agreement of the degree
+functions. -/
+theorem tendsto_nhds_iff_val {ι : Type*} {l : Filter ι} {T : ι → LocallyFiniteTree}
+    {S : LocallyFiniteTree} :
+    Tendsto T l (𝓝 S) ↔ ∀ u, ∀ᶠ i in l, (T i).val u = S.val u := by
+  simp only [tendsto_subtype_rng, tendsto_pi_nhds, nhds_discrete, tendsto_pure]
 
 private theorem eventually_truncate_eq_of_tendsto {ι : Type*} {l : Filter ι}
     {T : ι → LocallyFiniteTree} {S : LocallyFiniteTree} (hT : Tendsto T l (𝓝 S)) (h : ℕ) :
     ∀ᶠ i in l, (T i).truncate h = S.truncate h := by
-  have hval (u : List ℕ) : ∀ᶠ i in l, (T i).val u = S.val u := by
-    have hu := tendsto_pi_nhds.1 (tendsto_subtype_rng.1 hT) u
-    simpa only [nhds_discrete, tendsto_pure] using hu
+  have hval (u : List ℕ) : ∀ᶠ i in l, (T i).val u = S.val u :=
+    tendsto_nhds_iff_val.1 hT u
   filter_upwards [(S.truncate h).vertices.toFinset.eventually_all.2 fun u _ ↦ hval u] with i hi
   apply truncate_eq_of_val_eq_on_isVertex
   intro u hu hlen
@@ -92,9 +72,8 @@ theorem tendsto_nhds_iff_truncate {ι : Type*} {l : Filter ι} {T : ι → Local
   constructor
   · exact fun hT h ↦ eventually_truncate_eq_of_tendsto hT h
   · intro htr
-    rw [tendsto_subtype_rng, tendsto_pi_nhds]
+    rw [tendsto_nhds_iff_val]
     intro u
-    rw [nhds_discrete, tendsto_pure]
     filter_upwards [htr (u.length + 1)] with i hi
     exact truncate_eq_truncate_iff.1 hi u (Nat.lt_succ_self _)
 
