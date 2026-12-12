@@ -373,14 +373,14 @@ variable [T2Space E]
 theorem compactIntegral_add (f g : C(K, E)) :
     (f + g).compactIntegral μ = f.compactIntegral μ + g.compactIntegral μ :=
   compactIntegral_eq_of_tendsto <| ((tendsto_riemannSum f).add (tendsto_riemannSum g)).congr
-    fun P ↦ by rw [coe_add, riemannSum_add]
+    fun P ↦ by rw [FunLike.coe_add, riemannSum_add]
 
 @[simp]
 theorem compactIntegral_smul {R : Type*} [Monoid R] [DistribMulAction R E] [SMulCommClass ℝ R E]
     [ContinuousConstSMul R E] (c : R) (f : C(K, E)) :
     (c • f).compactIntegral μ = c • f.compactIntegral μ :=
   compactIntegral_eq_of_tendsto <| ((tendsto_riemannSum f).const_smul c).congr
-    fun P ↦ by rw [coe_smul, riemannSum_smul]
+    fun P ↦ by rw [FunLike.coe_smul, riemannSum_smul]
 
 variable (μ) in
 /-- The integral against `μ`, as an `R`-linear map on continuous maps `K → E`. -/

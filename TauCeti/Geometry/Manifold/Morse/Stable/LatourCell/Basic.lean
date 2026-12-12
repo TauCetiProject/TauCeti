@@ -59,7 +59,9 @@ composition maps of the trajectory spaces
 cell of `x` is in the image of the composition map at its first break
 (`exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in `IsAdaptedPseudoGradient`), so
 when the levels are dense between the critical values, the boundary is exactly the union of their
-images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). These are the
+images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). Every critical
+point `x` carries the **trivial half-trajectory** `(x, (x)ᵢ)`, which stays at `x`, as a point of
+its Latour cell (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). These are the
 spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain system
 (`TauCeti.CellChainSystem`), and the decomposition of the boundary of `U x` into the faces
 `L(x, y) × U y` along which its gluing condition is checked. How these faces fit together is
@@ -76,6 +78,8 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   boundaries.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp`: the composition maps of the Latour cells,
   indexed by the critical points.
+* `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`: the trivial half-trajectory at a
+  critical point, as a point of its Latour cell.
 
 ## Main results
 
@@ -89,8 +93,11 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   unbroken.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenUnstableRecords_eq_union`: a broken half-trajectory
   is unbroken or a concatenation at its first breaking point.
-* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`: the Latour cells of a
-  Morse–Smale pseudo-gradient are compact.
+* `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`,
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseLatourCell`: the Latour cells of
+  a Morse–Smale pseudo-gradient are compact.
+* `TauCeti.IsAdaptedPseudoGradient.mk_self_mem_morseLatourCell`: the constant half-trajectory at a
+  critical point lies in its Latour cell.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp_assoc`: the composition maps are
   associative.
 * `exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in
@@ -456,6 +463,12 @@ theorem mem_morseLatourCell {x : M} {yw : M × (c ⁻¹' Iio (f x) → M)} :
       yw ∈ hX.morseBrokenUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) :=
   Iff.rfl
 
+variable (hX c) in
+/-- **The constant half-trajectory at a critical point lies in its Latour cell.** -/
+theorem mk_self_mem_morseLatourCell {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) :
+    (p, fun _ ↦ p) ∈ hX.morseLatourCell c p :=
+  mem_morseLatourCell.2 <| hX.mk_self_mem_morseBrokenUnstableRecords hp fun i ↦ le_of_lt i.property
+
 /-- Membership in the boundary of a Latour cell. -/
 @[simp]
 theorem mem_morseLatourCellBoundary {x : M} {yw : hX.morseLatourCell c x} :
@@ -477,6 +490,13 @@ theorem IsMorseSmale.isCompact_morseLatourCell [Countable ι] (h : hX.IsMorseSma
     (hf : IsMorse 𝓘(ℝ, E) f) (hreg : ∀ i y, f y = c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (x : M) :
     IsCompact (hX.morseLatourCell c x) :=
   h.isCompact_morseBrokenUnstableRecords hf (fun i y hy ↦ hreg i y hy) fun i ↦ i.property
+
+/-- **The Latour cells are compact spaces**, the `CompactSpace` form of
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`. -/
+theorem IsMorseSmale.compactSpace_morseLatourCell [Countable ι] (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f) (hreg : ∀ i y, f y = c i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (x : M) :
+    CompactSpace (hX.morseLatourCell c x) :=
+  isCompact_iff_compactSpace.1 (h.isCompact_morseLatourCell hf hreg x)
 
 end Cells
 
@@ -564,6 +584,28 @@ theorem morseLatourCellBoundary_eq_iUnion_range (x : criticalPoints 𝓘(ℝ, E)
   exact mem_iUnion.2 ⟨z, (a, b), h⟩
 
 end Comp
+
+/-! ### The trivial half-trajectory -/
+
+section Base
+
+variable (c : ι → ℝ)
+
+/-- **The trivial half-trajectory at a critical point** `x`, which stays at `x`: the end `x` with
+every record equal to `x`, as an unbroken point of the Latour cell of `x`. -/
+def morseLatourCellBase (x : criticalPoints 𝓘(ℝ, E) f) : hX.morseLatourCell c x :=
+  ⟨((x : M), fun _ ↦ (x : M)),
+    hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property)
+      (hX.mem_morseUnstableRecords.2 ⟨hX.mem_unstableSet_self x.property,
+        fun i ↦ (hX.upperLevelPoint_of_le i.property.le).symm⟩)⟩
+
+/-- The trivial half-trajectory at `x` ends at `x`, with every record equal to `x`. -/
+@[simp]
+theorem coe_morseLatourCellBase (x : criticalPoints 𝓘(ℝ, E) f) :
+    (hX.morseLatourCellBase c x : M × (c ⁻¹' Iio (f x) → M)) = ((x : M), fun _ ↦ (x : M)) :=
+  (rfl)
+
+end Base
 
 end IsAdaptedPseudoGradient
 

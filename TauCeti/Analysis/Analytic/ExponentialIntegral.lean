@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -21,6 +22,8 @@ An exponential envelope permits termwise integration of the exponential series. 
 a real weight in the integral so that the same series applies to the partition function and
 its directional derivatives. The proof uses Mathlib's `NormedSpace.expSeries` for each
 integrand and `hasSum_integral_of_dominated_convergence` to integrate its coefficients.
+For a complex scalar parameter and complex weight, the coefficients are the complex
+moments of the exponent divided by factorials.
 
 ## References
 
@@ -179,5 +182,50 @@ theorem fderiv_exponentialIntegral_apply
       ∫ x, exp ⟪η, T x⟫ * w x * ⟪v, T x⟫ ∂ν := by
   rw [(hasFPowerSeriesOnBall_exponentialIntegral hT hw hr h).hasFPowerSeriesAt.hasFDerivAt.fderiv]
   simp [exponentialIntegralSeries_apply hT hw hr h, real_inner_comm v]
+
+/-- An exponential moment of order `r > 0` gives the Taylor expansion of the exponential
+integral on the complex ball of radius `r`. -/
+theorem hasFPowerSeriesOnBall_integral_cexp_mul {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {L f : α → ℂ} (hL : AEStronglyMeasurable L μ) {r : ℝ≥0} (hr : 0 < r)
+    (hf : Integrable (fun x ↦ (Real.exp ((r : ℝ) * ‖L x‖) : ℂ) * f x) μ) :
+    HasFPowerSeriesOnBall (fun z : ℂ ↦ ∫ x, Complex.exp (z * L x) * f x ∂μ)
+      (.ofScalars ℂ fun n ↦ ∫ x, L x ^ n / n.factorial * f x ∂μ) 0 r := by
+  let B (n : ℕ) (x : α) : ℝ := ((r : ℝ) * ‖L x‖) ^ n / n.factorial * ‖f x‖
+  have hB (x : α) : HasSum (B · x) (Real.exp ((r : ℝ) * ‖L x‖) * ‖f x‖) := by
+    simpa only [B, ← Real.exp_eq_exp_ℝ] using
+      (NormedSpace.expSeries_div_hasSum_exp ((r : ℝ) * ‖L x‖)).mul_right ‖f x‖
+  have hBint : Integrable (fun x ↦ ∑' n, B n x) μ := hf.norm.congr <| .of_forall fun x ↦ by
+    simpa only [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
+      using (hB x).tsum_eq.symm
+  have hfmeas : AEStronglyMeasurable f μ := by
+    have hc : Continuous fun t : ℝ ↦ (Real.exp (-((r : ℝ) * t)) : ℂ) := by fun_prop
+    have he := hc.comp_aestronglyMeasurable hL.norm
+    exact (he.mul hf.aestronglyMeasurable).congr <| .of_forall fun x ↦ by
+      simp [Pi.mul_apply, ← mul_assoc, ← Complex.exp_add]
+  have hs (z : ℂ) (hz : ‖z‖ ≤ r) :
+      HasSum (fun n : ℕ ↦ (∫ x, L x ^ n / n.factorial * f x ∂μ) * z ^ n)
+        (∫ x, Complex.exp (z * L x) * f x ∂μ) := by
+    have heq (n : ℕ) (x : α) : (z * L x) ^ n / n.factorial * f x =
+        (L x ^ n / n.factorial * f x) * z ^ n := by rw [mul_pow]; ring
+    simp_rw [← integral_mul_const, ← heq]
+    refine hasSum_integral_of_dominated_convergence B
+      (fun n ↦ by
+        simp only [div_eq_mul_inv]
+        exact (((aestronglyMeasurable_const.mul hL).pow n).mul
+          aestronglyMeasurable_const).mul hfmeas)
+      (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ (hB x).summable) hBint
+      (.of_forall fun x ↦ ?_)
+    · simp only [B, norm_mul, norm_div, norm_pow, Complex.norm_natCast]
+      gcongr
+    · simpa only [← Complex.exp_eq_exp_ℂ] using
+        (NormedSpace.expSeries_div_hasSum_exp (z * L x)).mul_right (f x)
+  refine ⟨?_, by exact_mod_cast hr, ?_⟩
+  · apply FormalMultilinearSeries.le_radius_of_tendsto
+    simpa only [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow, Complex.norm_real,
+      Real.norm_of_nonneg r.coe_nonneg] using
+        (hs (r : ℝ) (by simp)).summable.norm.tendsto_atTop_zero
+  · intro z hz
+    simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add]
+    exact hs z (le_of_lt (by simpa [edist_zero_right] using hz))
 
 end TauCeti

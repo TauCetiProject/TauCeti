@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.SpecialFunctions.Log.SumExp
+public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Normed.Module.Convex
@@ -23,6 +23,12 @@ covariance Hessian (`TauCeti.iteratedFDeriv_two_softMaximum_apply`). Its coordin
 give a nonnegative contraction under the entry condition in
 `TauCeti.sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg`. The finite
 log-sum-exp shift identities bound its error as an approximation to the coordinate maximum.
+The normalized exponential weights `TauCeti.softWeight` are the softmax of the scaled coordinates
+(`TauCeti.softWeight_eq_softmax`).
+
+The file also gives the gradient of `z ↦ log (∑ j ∈ s, exp (z j))` on `ι → ℝ` for a finite set
+`s`, with no finiteness assumption on `ι` (`Finset.hasFDerivAt_log_sum_exp`); for `s = univ` its
+weights are `TauCeti.softmax z`.
 -/
 
 public section
@@ -63,7 +69,7 @@ lemma softMaximum_def (β : ℝ) (x : EuclideanSpace ℝ ι) :
 /-- The partition is positive when there is at least one coordinate. -/
 lemma expPartition_pos [Nonempty ι] (β : ℝ) (x : EuclideanSpace ℝ ι) : 0 < expPartition β x := by
   rw [expPartition_def]
-  exact Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty
+  exact Finset.univ.sum_exp_pos Finset.univ_nonempty _
 
 /-- Every normalized exponential weight is nonnegative. -/
 lemma softWeight_nonneg (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) : 0 ≤ softWeight β x i := by
@@ -77,6 +83,13 @@ lemma softWeight_nonneg (β : ℝ) (x : EuclideanSpace ℝ ι) (i : ι) : 0 ≤ 
   rw [← Finset.sum_div]
   rw [← expPartition_def]
   exact div_self (expPartition_pos β x).ne'
+
+/-- The normalized exponential weights of the soft maximum are the softmax of the scaled
+coordinates. -/
+theorem softWeight_eq_softmax (β : ℝ) (x : EuclideanSpace ℝ ι) :
+    softWeight β x = softmax (β • WithLp.ofLp x) := by
+  funext i
+  simp [softWeight_def, expPartition_def, softmax_apply]
 
 /-- The soft maximum on the empty coordinate space is the zero function. -/
 @[simp] lemma softMaximum_eq_zero_of_isEmpty [IsEmpty ι] (β : ℝ) : softMaximum (ι := ι) β = 0 := by
@@ -344,3 +357,37 @@ lemma sum_sum_mul_iteratedFDeriv_two_softMaximum_single_nonneg {A : Matrix ι ι
     ite_true]
   linarith only [hh]
 end TauCeti
+
+/-! ### Log-sum-exp on `ι → ℝ` -/
+
+namespace Finset
+
+open TauCeti
+
+variable {ι : Type*}
+
+/-- **The gradient of log-sum-exp.** The derivative of `z ↦ log (∑ j ∈ s, exp (z j))` on
+`ι → ℝ` weights the coordinate projection of each `i ∈ s` by `exp (z i) / ∑ j ∈ s, exp (z j)`;
+for `s = univ` these weights are `TauCeti.softmax z`. For empty `s` the sum is `0`, so under
+Lean's convention `Real.log 0 = 0` the function is constantly zero and so is its derivative. -/
+theorem hasFDerivAt_log_sum_exp (s : Finset ι) (z : ι → ℝ) :
+    HasFDerivAt (fun z : ι → ℝ ↦ Real.log (∑ j ∈ s, Real.exp (z j)))
+      (∑ i ∈ s, (Real.exp (z i) / ∑ j ∈ s, Real.exp (z j)) •
+        (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ)) z := by
+  -- `TauCeti.hasFDerivAt_softMaximum` at scale one, read through the restriction `L` of
+  -- `ι → ℝ` to the coordinates in `s`.
+  let L : (ι → ℝ) →L[ℝ] EuclideanSpace ℝ s :=
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : s ↦ ℝ)).symm.toContinuousLinearMap.comp
+      (Pi.compRightL ℝ (fun _ : ι ↦ ℝ) (Subtype.val : s → ι))
+  have hL (w : ι → ℝ) (i : s) : L w i = w i := by
+    simp [L]
+  refine (((hasFDerivAt_softMaximum one_ne_zero (L z)).comp_continuousLinearMap L z).congr_fderiv
+    (ContinuousLinearMap.ext fun v ↦ ?_)).congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
+  · simp only [ContinuousLinearMap.comp_apply, sum_apply, smul_apply, PiLp.proj_apply, hL,
+      ContinuousLinearMap.proj_apply, smul_eq_mul, softWeight_def, expPartition_def, one_mul]
+    rw [Finset.sum_coe_sort s fun i ↦ Real.exp (z i), Finset.sum_coe_sort s
+      fun i ↦ Real.exp (z i) / (∑ j ∈ s, Real.exp (z j)) * v i]
+  · simp only [softMaximum_def, expPartition_def, Function.comp_apply, hL, one_mul, div_one]
+    rw [Finset.sum_coe_sort s fun i ↦ Real.exp (w i)]
+
+end Finset

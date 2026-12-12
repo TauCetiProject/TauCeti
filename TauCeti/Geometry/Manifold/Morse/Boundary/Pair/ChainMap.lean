@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Pair
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Commutation
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
@@ -61,6 +62,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `pairRecord`: the record of a point of the intersection.
 * `sourceBrokenRecords`, `targetBrokenRecords`: the records of the configurations broken at the
   source and at the target.
+* `disjoint_pairRecords_brokenRecords`: no record of a point of the intersection is the record of a
+  broken configuration.
 
 ## Main results
 
@@ -74,6 +77,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
   intersection, with the records of broken configurations as its endpoints. The oriented count of
   these endpoints, which gives the integral chain map, is in
   `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
+* `isCollared_closure_diff_pairRecords`: the records of broken configurations are a collared
+  boundary of the compactified intersection.
 * `even_ncard_morseSourceBrokenPairSet_add_ncard_morseTargetBrokenPairSet`: between any two
   critical points, the configurations broken at the source and at the target are evenly many in
   total.
@@ -172,6 +177,21 @@ theorem mem_targetBrokenRecords_iff {w : M × M × M} :
         w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
         w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁ :=
   Iff.rfl
+
+/-- No record of a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` is the record of a broken configuration. -/
+theorem disjoint_pairRecords_brokenRecords :
+    Disjoint (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))
+      (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁) := by
+  refine disjoint_left.2 ?_
+  rintro _ ⟨y, hy, rfl⟩ (hs | ht)
+  · rw [hX₀.mem_sourceBrokenRecords_iff hX₁, pairRecord_apply] at hs
+    obtain ⟨a, hpa, -, -, -, hya, -⟩ := hs
+    exact (Flow.disjoint_unstableSet (x := p) (y := a) (by rintro rfl; omega)).notMem_of_mem_left
+      hy.1 hya.1
+  · rw [hX₀.mem_targetBrokenRecords_iff hX₁, pairRecord_apply] at ht
+    obtain ⟨b, -, hbr, hyb, -⟩ := ht
+    exact (Flow.disjoint_stableSet (x := r) (y := b) (by rintro rfl; omega)).notMem_of_mem_left
+      hy.2 hyb.2
 
 /-- The records of the configurations broken at the source are the images of the configurations
 of `morseSourceBrokenPairSet`, moving the point of the trajectory from `p` to the level `c₀`. -/
@@ -464,6 +484,34 @@ theorem exists_homeomorph_Ico_of_mem_targetBrokenRecords {w : M × M × M}
   refine ⟨(hcl _).1 hb', Φ '' N, hΦ ▸ Φ.isOpenMap.image_mem_nhds hN, δ, hδ, e.trans (Φ.image N),
     ?_⟩
   rw [Homeomorph.trans_apply, Homeomorph.image_apply_coe, he, hΦ]
+
+/-- **The boundary of the compactified one-dimensional intersection is collared.** For a
+Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, with
+`ind p = ind r + 1` and levels `c₀` just below `f₀ p` and `c₁` just above `f₁ r`, the points of the
+closure of the records of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` that are not such records, the records of
+the broken configurations, have a collar: an open embedding of their set times `[0, 1)` into the
+closure which is the inclusion at depth `0`. The closure is a compact space modelled on the
+half-line whose boundary is that set, so this boundary is collared
+(`TauCeti.isCollared_of_forall_exists_homeomorph_Ico`). -/
+theorem isCollared_closure_diff_pairRecords :
+    IsCollared (Subtype.val : {x : closure (hX₀.pairRecord hX₁ c₀ c₁ ''
+        (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) | (x : M × M × M) ∉
+          hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)} →
+      closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))) := by
+  have : CompactSpace (closure (hX₀.pairRecord hX₁ c₀ c₁ ''
+      (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r))) :=
+    isCompact_iff_compactSpace.1 isClosed_closure.isCompact
+  refine isCollared_of_forall_exists_homeomorph_Ico (F := ℝ) (Module.finrank_self ℝ)
+    (fun x hx ↦ ?_) fun x hx ↦ h.exists_nhds_homeomorph_of_mem_pairRecords h₀ h₁ hf₀ hf₁ hind hc₀
+      hgap₀ hc₁ hgap₁ x.property (not_not.1 hx)
+  rcases (h.closure_pairRecords_subset h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
+    x.property).resolve_left hx with hs | ht
+  · obtain ⟨_, N, hN, δ, hδ, e, he⟩ := h.exists_homeomorph_Ico_of_mem_sourceBrokenRecords h₀ h₁ hf₀
+      hf₁ hind hc₀ hgap₀ hc₁ hgap₁ hs
+    exact ⟨N, hN, δ, hδ, e, he⟩
+  · obtain ⟨_, N, hN, δ, hδ, e, he⟩ := h.exists_homeomorph_Ico_of_mem_targetBrokenRecords h₀ h₁ hf₀
+      hf₁ hind hc₀ hgap₀ hc₁ hgap₁ ht
+    exact ⟨N, hN, δ, hδ, e, he⟩
 
 end IsMorseSmalePair
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
@@ -33,11 +34,13 @@ compact Lie algebra and an `Ad`-invariant inner product satisfy all of them. Wed
 
 * **Covariant derivatives and curvature.** These are developed in
   `TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Curvature`: the covariant derivatives
-  `d_A ξ = dξ + [A, ξ]` (`TauCeti.gaugeCovariantDeriv`) and `d_A b = db + [A ∧ b]`
-  (`TauCeti.gaugeCovariantExtDeriv`), the curvature `F_A = dA + ½ [A ∧ A]`
-  (`TauCeti.gaugeCurvature`), its expansion `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`
-  along a line of connections (`TauCeti.gaugeCurvature_add_smul`), and
-  `d_A (d_A η) = [F_A, η]` (`TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`).
+  `d_A ξ = dξ + [A, ξ]` (`TauCeti.gaugeCovariantDeriv`) and `d_A α = dα + [A ∧ α]` in every
+  degree (`TauCeti.gaugeCovariantExtDeriv`), used here on `1`-forms, the curvature
+  `F_A = dA + ½ [A ∧ A]` (`TauCeti.gaugeCurvature`), and its expansion
+  `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]` along a line of connections
+  (`TauCeti.gaugeCurvature_add_smul`). The square `d_A (d_A η) = [F_A, η]`
+  (`TauCeti.gaugeCovariantExtDeriv_gaugeCovariantDeriv`) is in
+  `TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi`.
 * **The symplectic form.** `Ω(a, b) = ∫_M B(a ∧ b)` (`TauCeti.atiyahBottFormWith`) is a bilinear
   form on `Ω¹(M; 𝔨)`, alternating for a symmetric `B` (`TauCeti.atiyahBottFormWith_isAlt`) and
   weakly nondegenerate for a symmetric nondegenerate `B`

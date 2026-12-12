@@ -26,8 +26,8 @@ the sign
 where `k` and `c` are the dimensions of the kernels and cokernels
 (`LinearMap.detLineCompEquiv_detLineDualMapEquiv`). This is the case of algebraic dual maps; the
 continuous transpose and the Hilbert adjoint of Fredholm operators
-(`ContinuousLinearMap.detLinePrecompEquiv`, `ContinuousLinearMap.detLineAdjointEquiv`) are not
-treated here.
+(`ContinuousLinearMap.detLinePrecompEquiv`, `ContinuousLinearMap.detLineAdjointEquiv`) are
+deduced from it in `TauCeti.Analysis.Fredholm.DeterminantLine.Comp.Transpose`.
 
 The kernel–cokernel sequence `0 → ker g^* → ker (f^* ∘ g^*) → ker f^* → coker g^* →
 coker (f^* ∘ g^*) → coker f^* → 0` of `f^* ∘ g^*` is the dual of the kernel–cokernel sequence of

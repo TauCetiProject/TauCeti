@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Vortex.Divisor.Basic
 public import TauCeti.Analysis.PDE.Vortex.EndFraming
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Analysis.Complex.Polynomial.ProdSub
 
 /-!
 # Every framed plane vortex is a reconstructed amplitude field
@@ -104,9 +104,7 @@ theorem exists_contDiff_sectionValue_eq_mul_prod_sub {x : ℂ → EuclideanSpace
     ∃ h : ℂ → ℂ, ContDiff ℝ k h ∧ (∀ z, h z ≠ 0) ∧
       ∀ z, sectionValue x z = h z * (D.map fun a ↦ z - a).prod := by
   set f : ℂ → ℂ := fun w ↦ (D.map fun a ↦ w - a).prod
-  have hfd : Differentiable ℂ f := by
-    have hPf : (D.map fun a ↦ X - C a).prod.eval = f := funext (eval_multiset_prod_X_sub_C D)
-    exact hPf ▸ Polynomial.differentiable _
+  have hfd : Differentiable ℂ f := differentiable_prod_sub D
   -- Compare `x` with the field reconstructed from `f` and the zero amplitude.
   set y := amplitudeField (fun _ ↦ 0) f
   have hy : ContDiff ℝ ∞ y :=
@@ -141,7 +139,7 @@ theorem exists_framedGaugeGroup_smul_amplitudeField_eq {x : ℂ → EuclideanSpa
   have hPm : P.Monic := monic_multisetProd_X_sub_C D
   have hPdeg : P.natDegree = m :=
     (natDegree_multiset_prod_X_sub_C_eq_card D).trans (hD.card_eq_of_tendsto_mul_inv_pow hframe)
-  have hfd : Differentiable ℂ f := hPf ▸ P.differentiable
+  have hfd : Differentiable ℂ f := differentiable_prod_sub D
   have hfs : ContDiff ℝ ∞ f := (hfd.contDiff (n := ∞)).restrict_scalars ℝ
   have hxi (i : Fin 4) : ContDiff ℝ ∞ fun w ↦ x w i := (contDiff_piLp 2).1 hx i
   have hd {g : ℂ → ℝ} (hg : ContDiff ℝ ∞ g) : Differentiable ℝ g := hg.differentiable (by simp)
@@ -212,7 +210,7 @@ theorem exists_equation_eq_zero_iff_exists_laplacian_eq (D : Multiset ℂ) :
     have hPf : P.eval = fun w ↦ (D.map fun a ↦ w - a).prod :=
       funext fun w ↦ by simp [P, eval_multiset_prod, Multiset.map_map]
     have hPdeg : P.natDegree = Multiset.card D := natDegree_multiset_prod_X_sub_C_eq_card D
-    have hfd : Differentiable ℂ fun w ↦ (D.map fun a ↦ w - a).prod := hPf ▸ P.differentiable
+    have hfd : Differentiable ℂ fun w ↦ (D.map fun a ↦ w - a).prod := differentiable_prod_sub D
     refine ⟨amplitudeField u fun w ↦ (D.map fun a ↦ w - a).prod,
       contDiff_amplitudeField hu ((hfd.contDiff (n := ∞)).restrict_scalars ℝ),
       fun z ↦ (equation_amplitudeField_eq_zero_iff ((hu.contDiffAt).of_le (by simp)) (hfd z)).2

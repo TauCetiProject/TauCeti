@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Data.Fin.Tuple.Sort
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 public import TauCeti.Analysis.Matrix.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.Spectrum
@@ -49,7 +49,9 @@ Hermitian matrices with the same decreasing eigenvalue list are unitarily conjug
 (`Matrix.IsHermitian.exists_unitary_conj_of_eigenvalues₀_eq`). An antitone `μ` with
 `A.charpoly = ∏ k, (X - μ k)` is the decreasing eigenvalue list of `A`
 (`Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq`); in particular a decreasing list is the
-eigenvalue list of its real diagonal matrix (`Matrix.IsHermitian.eigenvalues₀_diagonal`). For
+eigenvalue list of its real diagonal matrix (`Matrix.IsHermitian.eigenvalues₀_diagonal`), and a
+real symmetric matrix has the same eigenvalue list over `ℝ` as over `𝕜`
+(`Matrix.IsHermitian.eigenvalues₀_map_algebraMap`). For
 `2 × 2` matrices, `Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq_two` reads off the sorted
 eigenvalues `(a, b)` from the factorisation `(X - a)(X - b)`, and
 `Matrix.IsHermitian.eigenvalues₀_diagonal_two` and
@@ -82,14 +84,15 @@ since its sorted eigenvalues are `c - λ` in reverse order
 Arbitrary finite index types, including empty ones, are allowed.
 
 The perturbation estimate combines the operator Weyl inequality in
-`TauCeti.Analysis.InnerProductSpace.CourantFischer` with the entrywise operator bound in
+`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic` with the entrywise operator bound in
 `TauCeti.Analysis.Matrix.EntrywiseOpNorm`. The rank count reindexes Mathlib's
 `Matrix.IsHermitian.rank_eq_card_non_zero_eigs` to the sorted enumeration, using
 `Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq` from `TauCeti.Analysis.Matrix.Spectrum`.
 
 Weyl's additive inequalities `λₖ(A + B) ≤ λᵢ(A) + λⱼ(B)` for `i + j ≤ k`, and their lower
 counterpart, are the matrix forms of the operator inequalities in
-`TauCeti.Analysis.InnerProductSpace.CourantFischer`. A Hermitian matrix of rank at most `r` has
+`TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`. A Hermitian matrix of rank at most `r`
+has
 at most `r` positive eigenvalues, so a perturbation `A - B` of rank at most `r` gives the rank
 interlacing `λ_{i+r}(A) ≤ λᵢ(B)`. Consequently the numbers of eigenvalues of `A` and `B` in
 `(-∞, t]`, counted with multiplicity, differ by at most `rank (A - B)` for every `t`. Divided by
@@ -344,6 +347,15 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
     A.charpoly = ∏ k, (X - C (hA.eigenvalues₀ k : 𝕜)) := by
   rw [hA.charpoly_eq]
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
+
+open Polynomial in
+/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`: the
+characteristic polynomial of `S.map (algebraMap ℝ 𝕜)` is that of `S` mapped to `𝕜`. -/
+theorem IsHermitian.eigenvalues₀_map_algebraMap {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
+    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ := by
+  refine hS'.eigenvalues₀_eq_of_charpoly_eq hS.eigenvalues₀_antitone ?_
+  rw [charpoly_map, hS.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
+  simp [RCLike.algebraMap_eq_ofReal]
 
 /-- Every Hermitian matrix on `Fin N` is unitarily conjugate to the diagonal matrix of its
 sorted eigenvalues `hA.eigenvalues₀`. -/

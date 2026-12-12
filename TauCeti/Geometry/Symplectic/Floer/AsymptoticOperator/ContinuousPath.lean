@@ -607,8 +607,6 @@ private theorem index_familyDomainTrajectoryOperator_eq_segmentIndex (hSc : Cont
       segmentIndex hTc 0 0 1 0 := by
   have hsymm {μ : ℝ} {T' : C(AddCircle (1 : ℝ), F →L[ℝ] F)} (hμ : T μ = T') :=
     by simpa [hμ] using inner_I_smul_loopOperator_sub_smul_comm (hTs μ) 0
-  obtain ⟨c, hc⟩ :=
-    CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le 1 hSc hbot htop Sp
   obtain ⟨C, hC⟩ := exists_forall_norm_segmentFamily_sub_apply_le hTc 0 0 1 0
   have hbot' := tendsto_segmentFamily_atBot (S := T) 0 0 1 0
   have htop' := tendsto_segmentFamily_atTop (S := T) 0 0 1 0
@@ -617,8 +615,7 @@ private theorem index_familyDomainTrajectoryOperator_eq_segmentIndex (hSc : Cont
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one) (hsymm hT0) hm (hsymm hT1) hp hAL
     (CircleSobolev.tendsto_I_smul_loopOperator 1 hbot)
     (CircleSobolev.tendsto_I_smul_loopOperator 1 htop)
-    (fun _ ↦ ⟨c, ae_of_all _ fun s _ x ↦ by
-      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc s x⟩)
+    (CircleSobolev.forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le 1 hSc hbot htop Sp)
     (memLp_segmentFamily hTc 0 0 1 0).coeFn_toLp hbot' htop'
     (fun _ ↦ ⟨C, ae_of_all _ fun s _ x ↦ hC s x⟩)
 

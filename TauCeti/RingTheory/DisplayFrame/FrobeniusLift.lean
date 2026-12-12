@@ -21,7 +21,8 @@ Let `S` be a commutative ring in which `p` is a non-zero-divisor and lies in the
 and let `φ` be a ring endomorphism of `S` lifting the `p`-th power map modulo `p`. Then
 `(S, p S, φ, φ₁)` with `φ₁ (p a) = φ a` is a `p`-frame (`TauCeti.DisplayFrame.ofFrobeniusLift`):
 `φ₁` is well defined because `p` is a non-zero-divisor, so that `a ↦ p a` identifies `S` with
-`p S` (`LinearEquiv.toSpanSingletonOfInjective`), and `φ₁ p = 1` generates `S`.
+`p S` (`LinearEquiv.toSpanSingletonOfInjective`, giving `φ₁ = RingHom.divSpanSingleton`), and
+`φ₁ p = 1` generates `S`.
 
 A ring homomorphism intertwining two such Frobenius lifts is a strict homomorphism of the frames
 (`TauCeti.DisplayFrame.Hom.ofFrobeniusLift`). Two instances are the coefficient frames of
@@ -85,15 +86,11 @@ non-zero-divisor lying in the Jacobson radical and a Frobenius lift `φ` of `S`.
 noncomputable def ofFrobeniusLift (hp : IsRegular (p : S)) (hjac : (p : S) ∈ Ring.jacobson S)
     (φ : S →+* S) (hφ : DeltaRing.IsFrobeniusLift p φ) : DisplayFrame p (Ideal.span {(p : S)}) where
   frobenius := φ
-  divFrobenius :=
-    φ.toSemilinearMap ∘ₛₗ (LinearEquiv.toSpanSingletonOfInjective (p : S) hp.right).symm.toLinearMap
+  divFrobenius := φ.divSpanSingleton hp.right
   isFrobeniusLift := hφ
   sup_span_le_jacobson := by
     rwa [sup_idem, Ideal.span_le, Set.singleton_subset_iff]
-  span_range_divFrobenius := by
-    refine Ideal.eq_top_of_isUnit_mem _
-      (Ideal.subset_span ⟨LinearEquiv.toSpanSingletonOfInjective (p : S) hp.right 1, ?_⟩) isUnit_one
-    simp
+  span_range_divFrobenius := φ.span_range_divSpanSingleton hp.right
 
 variable (hp : IsRegular (p : S)) (hjac : (p : S) ∈ Ring.jacobson S) (φ : S →+* S)
   (hφ : DeltaRing.IsFrobeniusLift p φ)
@@ -106,27 +103,19 @@ theorem ofFrobeniusLift_frobenius : (ofFrobeniusLift hp hjac φ hφ).frobenius =
 theorem ofFrobeniusLift_divFrobenius_apply (x : Ideal.span {(p : S)}) :
     (ofFrobeniusLift hp hjac φ hφ).divFrobenius x =
       φ ((LinearEquiv.toSpanSingletonOfInjective (p : S) hp.right).symm x) :=
-  (rfl)
+  φ.divSpanSingleton_apply hp.right x
 
 /-- The divided Frobenius of `ofFrobeniusLift` sends `p a` to `φ a`. -/
 @[simp]
 theorem ofFrobeniusLift_divFrobenius_natCast_mul (a : S) :
     (ofFrobeniusLift hp hjac φ hφ).divFrobenius
-      ⟨p * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ = φ a := by
-  have : (⟨p * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ :
-      Ideal.span {(p : S)}) =
-        ⟨a • (p : S), Submodule.smul_mem _ a (Submodule.mem_span_singleton_self _)⟩ :=
-    Subtype.ext (mul_comm _ _)
-  rw [this, ofFrobeniusLift_divFrobenius_apply,
-    LinearEquiv.toSpanSingletonOfInjective_symm_mk_smul]
+      ⟨p * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ = φ a :=
+  φ.divSpanSingleton_mul hp.right a
 
 /-- The divided Frobenius of `ofFrobeniusLift` is determined by `p φ₁ x = φ x`. -/
 theorem natCast_mul_ofFrobeniusLift_divFrobenius (x : Ideal.span {(p : S)}) :
-    p * (ofFrobeniusLift hp hjac φ hφ).divFrobenius x = φ x := by
-  have h := congrArg φ
-    (LinearEquiv.toSpanSingletonOfInjective_symm_apply_smul (p : S) hp.right x)
-  rw [smul_eq_mul, map_mul, map_natCast] at h
-  rw [ofFrobeniusLift_divFrobenius_apply, mul_comm, h]
+    p * (ofFrobeniusLift hp hjac φ hφ).divFrobenius x = φ x :=
+  (congrArg (· * _) (map_natCast φ p).symm).trans (φ.mul_divSpanSingleton hp.right x)
 
 /-- `ofFrobeniusLift` is a `p`-frame. -/
 theorem isPFrame_ofFrobeniusLift : (ofFrobeniusLift hp hjac φ hφ).IsPFrame := by

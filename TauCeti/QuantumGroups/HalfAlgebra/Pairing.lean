@@ -48,14 +48,14 @@ ring, it also proves that the common kernel of the `Lᵢ` modulo `J` consists of
 * `TauCeti.freePairing_freeRemove_left`: `B(Lᵢ x, y) = B(x, θᵢ y)` when `χ i j = χ j i` for all
   `j`.
 * `TauCeti.isSymm_freePairing`: `B` is symmetric when `χ` is.
-* `TauCeti.freePairing_freeHalfScale_left`: every diagonal scaling is self-adjoint for `B`.
+* `TauCeti.freePairing_diagScale_left`: every diagonal scaling is self-adjoint for `B`.
 * `TauCeti.freePairing_star_star`: `B` is invariant under word reversal when `χ` is symmetric.
 * `TauCeti.freePairing_ι_pow_ι_pow`: in rank one,
   `B(θᵢⁿ, θᵢⁿ) = ∏_(k < n) (1 + χ i i + ⋯ + χ i iᵏ)`.
 * `TauCeti.mul_mem_halfRadical_left`, `TauCeti.mul_mem_halfRadical_right`: `J` is a left
   ideal, and a two-sided ideal when `χ` is symmetric.
 * `TauCeti.freeRemove_mem_halfRadical`, `TauCeti.freeRemoveRight_mem_halfRadical`,
-  `TauCeti.freeHalfScale_mem_halfRadical`, `TauCeti.star_mem_halfRadical_iff`: stability of `J`,
+  `TauCeti.diagScale_mem_halfRadical`, `TauCeti.star_mem_halfRadical_iff`: stability of `J`,
   under `Lᵢ` and word reversal only for symmetric `χ`.
 * `TauCeti.forall_freeRemove_mem_halfRadical_iff`: for symmetric `χ` over a commutative ring, all
   `Lᵢ x` lie in `J` exactly when `x` is congruent modulo `J` to its constant term.
@@ -154,6 +154,22 @@ theorem freePairing_ι_ι (i j : I) :
   simp only [freePairing_ι_left, freeRemove_ι]
   split_ifs <;> simp
 
+/-- Pairing a generator with a product headed by a generator gives their Kronecker delta
+times the constant term of the remaining factor. -/
+@[simp high]
+theorem freePairing_ι_ι_mul (i j : I) (a : FreeAlgebra R I) :
+    freePairing χ (ι R i) (ι R j * a) = (if i = j then 1 else 0 : R) * algebraMapInv a := by
+  rw [freePairing_ι_left, freeRemove_ι_mul]
+  by_cases hij : i = j <;> simp [hij]
+
+/-- Pairing a generator with a product ending in a generator gives their Kronecker delta
+times the constant term of the preceding factor. -/
+@[simp high]
+theorem freePairing_ι_mul_ι (i j : I) (a : FreeAlgebra R I) :
+    freePairing χ (ι R i) (a * ι R j) = (if i = j then 1 else 0 : R) * algebraMapInv a := by
+  rw [freePairing_ι_left, ← algebraMapInv_freeRemoveRight, freeRemoveRight_mul_ι]
+  by_cases hij : i = j <;> simp [hij]
+
 /-- **Adjunction of the left skew derivative and left multiplication**:
 `B(Lᵢ x, y) = B(x, θᵢ y)`, when `χ i j = χ j i` for every `j`. -/
 theorem freePairing_freeRemove_left {i : I} (hχ : ∀ j, χ i j = χ j i) (x y : FreeAlgebra R I) :
@@ -195,14 +211,22 @@ theorem isSymm_freePairing (hχ : ∀ i j, χ i j = χ j i) : (freePairing χ).I
 
 /-- Every diagonal scaling is self-adjoint for the form: `B(c · x, z) = B(x, c · z)`. Both sides
 vanish unless `x` and `z` have the same multidegree `β`, where they are multiplied by `c^β`. -/
-theorem freePairing_freeHalfScale_left (c : I → R) (x z : FreeAlgebra R I) :
-    freePairing χ (freeHalfScale c x) z = freePairing χ x (freeHalfScale c z) := by
+theorem freePairing_diagScale_left (c : I → R) (x z : FreeAlgebra R I) :
+    freePairing χ (diagScale c x) z = freePairing χ x (diagScale c z) := by
   induction x using FreeAlgebra.induction_ι_mul generalizing z with
   | one => simp
   | smul r a ha => simp [ha]
   | add a b ha hb => simp [ha, hb]
   | ι_mul i a ha =>
-    simp [ha, freeRemove_freeHalfScale]
+    simp [ha, freeRemove_diagScale]
+
+/-- Rescaling the second argument of a generator's pairing scales its value by that
+generator's diagonal coefficient. -/
+@[simp high]
+theorem freePairing_ι_diagScale (c : I → R) (i : I) (z : FreeAlgebra R I) :
+    freePairing χ (ι R i) (diagScale c z) = c i * freePairing χ (ι R i) z := by
+  rw [← freePairing_diagScale_left, diagScale_ι, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
 
 /-- **Adjunction of the right skew derivative and right multiplication**:
 `B(Rᵢ x, y) = B(x, y θᵢ)`. -/
@@ -214,7 +238,7 @@ theorem freePairing_freeRemoveRight_left (i : I) (x y : FreeAlgebra R I) :
   | add a b ha hb => simp [ha, hb]
   | ι_mul j a ha =>
     rcases eq_or_ne i j with rfl | h
-    · simp [freeRemoveRight_mul, SigmaDerivation.leibniz, ha, freePairing_freeHalfScale_left,
+    · simp [freeRemoveRight_mul, SigmaDerivation.leibniz, ha, freePairing_diagScale_left,
         add_comm]
     · simp [freeRemoveRight_mul, SigmaDerivation.leibniz, ha, h, h.symm]
 
@@ -248,11 +272,20 @@ the free algebra by it. -/
 def halfRadical : Submodule R (FreeAlgebra R I) :=
   LinearMap.ker (freePairing χ)
 
+/-- The kernel of the free pairing is the radical defining the half algebra. -/
+@[simp]
+theorem ker_freePairing : LinearMap.ker (freePairing χ) = halfRadical χ := (rfl)
+
 variable {χ}
 
 theorem mem_halfRadical {x : FreeAlgebra R I} :
     x ∈ halfRadical χ ↔ ∀ z, freePairing χ x z = 0 := by
-  simp [halfRadical, LinearMap.ext_iff]
+  simp only [halfRadical, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
+
+/-- The constant term vanishes on the radical of the free pairing. -/
+theorem algebraMapInv_eq_zero_of_mem_halfRadical {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) :
+    algebraMapInv x = 0 := by
+  simpa using (mem_halfRadical.mp hx) 1
 
 /-- For symmetric `χ`, the left radical of the form is also its right radical. -/
 theorem mem_halfRadical_iff_right (hχ : ∀ i j, χ i j = χ j i) {x : FreeAlgebra R I} :
@@ -296,11 +329,11 @@ theorem freeRemoveRight_mem_halfRadical {i : I} {x : FreeAlgebra R I} (hx : x �
   rw [freePairing_freeRemoveRight_left, hx]
 
 /-- The radical is stable under every diagonal scaling, so the torus acts on the quotient. -/
-theorem freeHalfScale_mem_halfRadical (c : I → R) {x : FreeAlgebra R I}
-    (hx : x ∈ halfRadical χ) : freeHalfScale c x ∈ halfRadical χ := by
+theorem diagScale_mem_halfRadical (c : I → R) {x : FreeAlgebra R I}
+    (hx : x ∈ halfRadical χ) : diagScale c x ∈ halfRadical χ := by
   rw [mem_halfRadical] at hx ⊢
   intro z
-  rw [freePairing_freeHalfScale_left, hx]
+  rw [freePairing_diagScale_left, hx]
 
 /-- The radical is stable under word reversal, when `χ` is symmetric. -/
 theorem star_mem_halfRadical_iff (hχ : ∀ i j, χ i j = χ j i) {x : FreeAlgebra R I} :

@@ -10,6 +10,7 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Order.Filter.Extr
+public import TauCeti.Data.Bool.Sign
 public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Group.CompleteLattice
@@ -17,6 +18,7 @@ import Mathlib.Data.Finset.Powerset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Finset.Basic
+import TauCeti.Data.Set.BoolIndicator
 import TauCeti.Order.Filter.Extr
 
 /-!
@@ -82,15 +84,44 @@ def bit (x : ι → Bool) (i : ι) : ℝ :=
   if x i then 1 else 0
 
 /-- The `{±1}` spin value of variable `i` in configuration `x`: `-1` when `x i` is `true` and `1`
-when `x i` is `false`. -/
+when `x i` is `false`, that is, the sign `boolSign (x i)` of the bit `x i`. -/
 def spin (x : ι → Bool) (i : ι) : ℝ :=
-  if x i then -1 else 1
+  boolSign (x i)
 
 theorem bit_def (x : ι → Bool) (i : ι) : bit x i = if x i then 1 else 0 :=
   (rfl)
 
-theorem spin_def (x : ι → Bool) (i : ι) : spin x i = if x i then -1 else 1 :=
+theorem spin_eq_boolSign (x : ι → Bool) (i : ι) : spin x i = boolSign (x i) :=
   (rfl)
+
+theorem spin_def (x : ι → Bool) (i : ι) : spin x i = if x i then -1 else 1 :=
+  boolSign_def (x i)
+
+/-- The spin at a site is a decreasing function of the configuration, for the order of `Bool`. -/
+theorem antitone_spin (i : ι) : Antitone fun x : ι → Bool ↦ spin x i := by
+  have key (a b : Bool) (hab : a ≤ b) : (if b then -1 else 1 : ℝ) ≤ if a then -1 else 1 := by
+    revert hab
+    cases a <;> cases b <;> simp
+  exact fun x y hxy ↦ by simpa only [spin_def] using key (x i) (y i) (hxy i)
+
+/-- The spin at a site is a modular function of the configuration. -/
+theorem spin_sup_add_spin_inf (x y : ι → Bool) (i : ι) :
+    spin (x ⊔ y) i + spin (x ⊓ y) i = spin x i + spin y i := by
+  have key (a b : Bool) : ((if a ⊔ b then -1 else 1 : ℝ) + if a ⊓ b then -1 else 1) =
+      (if a then -1 else 1) + if b then -1 else 1 := by
+    cases a <;> cases b <;> norm_num
+  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (y i)
+
+/-- The product of the spins at two sites is a supermodular function of the configuration. -/
+theorem spin_mul_spin_add_le (x y : ι → Bool) (i j : ι) :
+    spin x i * spin x j + spin y i * spin y j ≤
+      spin (x ⊔ y) i * spin (x ⊔ y) j + spin (x ⊓ y) i * spin (x ⊓ y) j := by
+  have key (a b c d : Bool) :
+      ((if a then -1 else 1 : ℝ) * if b then -1 else 1) + (if c then -1 else 1) *
+        (if d then -1 else 1) ≤ (if a ⊔ c then -1 else 1) * (if b ⊔ d then -1 else 1) +
+          (if a ⊓ c then -1 else 1) * if b ⊓ d then -1 else 1 := by
+    cases a <;> cases b <;> cases c <;> cases d <;> norm_num
+  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (x j) (y i) (y j)
 
 @[simp]
 theorem bit_of_true {x : ι → Bool} {i : ι} (h : x i = true) : bit x i = 1 := by
@@ -102,11 +133,11 @@ theorem bit_of_false {x : ι → Bool} {i : ι} (h : x i = false) : bit x i = 0 
 
 @[simp]
 theorem spin_of_true {x : ι → Bool} {i : ι} (h : x i = true) : spin x i = -1 := by
-  simp [spin_def, h]
+  rw [spin_eq_boolSign, h, boolSign_true]
 
 @[simp]
 theorem spin_of_false {x : ι → Bool} {i : ι} (h : x i = false) : spin x i = 1 := by
-  simp [spin_def, h]
+  rw [spin_eq_boolSign, h, boolSign_false]
 
 @[simp]
 theorem bit_eq_one_iff {x : ι → Bool} {i : ι} : bit x i = 1 ↔ x i = true := by
@@ -139,21 +170,27 @@ theorem bit_sq (x : ι → Bool) (i : ι) : bit x i ^ 2 = bit x i := by
   rw [sq, bit_mul_bit]
 
 @[simp]
-theorem spin_mul_spin (x : ι → Bool) (i : ι) : spin x i * spin x i = 1 := by
-  cases h : x i <;> simp [h]
+theorem spin_mul_spin (x : ι → Bool) (i : ι) : spin x i * spin x i = 1 :=
+  boolSign_mul_self (x i)
 
 @[simp]
 theorem spin_sq (x : ι → Bool) (i : ι) : spin x i ^ 2 = 1 := by
   rw [sq, spin_mul_spin]
 
-theorem abs_spin (x : ι → Bool) (i : ι) : |spin x i| = 1 := by
-  cases h : x i <;> simp [h]
+theorem abs_spin (x : ι → Bool) (i : ι) : |spin x i| = 1 :=
+  abs_boolSign (x i)
 
 theorem spin_eq_one_sub_two_mul_bit (x : ι → Bool) (i : ι) : spin x i = 1 - 2 * bit x i := by
   cases h : x i <;> norm_num [h]
 
 theorem bit_eq_one_sub_spin_div_two (x : ι → Bool) (i : ι) : bit x i = (1 - spin x i) / 2 := by
   cases h : x i <;> norm_num [h]
+
+/-- Summing the bits of `x` over `s` counts the elements of `s` where `x` is `true`. -/
+@[simp]
+theorem sum_bit_eq_card_filter (s : Finset ι) (x : ι → Bool) :
+    ∑ i ∈ s, bit x i = #{i ∈ s | x i} := by
+  simp [bit_def, sum_boole]
 
 /-- The total spin of a configuration is the number of sites minus twice the number of spins
 `-1`, that is, of the sites where the configuration is `true`. -/
@@ -181,13 +218,13 @@ theorem bit_not (x : ι → Bool) (i : ι) : bit (fun j ↦ !x j) i = 1 - bit x 
   cases h : x i <;> norm_num [h]
 
 @[simp]
-theorem spin_not (x : ι → Bool) (i : ι) : spin (fun j ↦ !x j) i = -spin x i := by
-  cases h : x i <;> norm_num [h]
+theorem spin_not (x : ι → Bool) (i : ι) : spin (fun j ↦ !x j) i = -spin x i :=
+  boolSign_not (x i)
 
 @[simp]
 theorem spin_xor (x y : ι → Bool) (i : ι) :
-    spin (fun j ↦ xor (x j) (y j)) i = spin x i * spin y i := by
-  cases hx : x i <;> cases hy : y i <;> norm_num [hx, hy]
+    spin (fun j ↦ xor (x j) (y j)) i = spin x i * spin y i :=
+  boolSign_xor (x i) (y i)
 
 @[simp]
 theorem spin_bitFlip_self [DecidableEq ι] (i : ι) (x : ι → Bool) :
@@ -198,6 +235,17 @@ theorem spin_bitFlip_self [DecidableEq ι] (i : ι) (x : ι → Bool) :
 theorem spin_bitFlip_of_ne [DecidableEq ι] {i j : ι} (h : j ≠ i) (x : ι → Bool) :
     spin (bitFlip i x) j = spin x j := by
   simp [spin_def, h]
+
+/-- Flipping bit `i` multiplies the product of the spins over `S` by `-1` if `i ∈ S`, and leaves
+it unchanged otherwise. -/
+theorem prod_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → Bool) :
+    ∏ j ∈ S, spin (bitFlip i x) j = (if i ∈ S then -1 else 1) * ∏ j ∈ S, spin x j := by
+  by_cases hi : i ∈ S
+  · rw [← mul_prod_erase S _ hi, ← mul_prod_erase S _ hi, spin_bitFlip_self,
+      prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_erase hj)]]
+    simp [hi]
+  · simp only [hi, ↓reduceIte, one_mul]
+    exact prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_of_not_mem hj hi)]
 
 end BitSpin
 
@@ -678,10 +726,7 @@ theorem pseudoBoolCoeff_sum_mul_prod_bit [Fintype ι] [DecidableEq ι] (c : Fins
     (T : Finset ι) :
     pseudoBoolCoeff (fun x ↦ ∑ S : Finset ι, c S * ∏ i ∈ S, bit x i) T = c T := by
   simp_rw [pseudoBoolCoeff_def, sum_mul_prod_bit]
-  have hfilt (R : Finset ι) : (Finset.univ.filter fun i ↦ decide (i ∈ R) = true) = R := by
-    ext i
-    simp
-  simp_rw [hfilt, Finset.mul_sum]
+  simp_rw [TauCeti.filter_decide_mem_eq, Finset.mul_sum]
   rw [Finset.sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc]
   simp_rw [← Finset.sum_mul, Finset.sum_Icc_neg_one_pow_card_sub_card_right]
   simp

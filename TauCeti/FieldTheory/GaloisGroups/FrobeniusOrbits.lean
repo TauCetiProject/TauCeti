@@ -7,7 +7,9 @@ module
 
 public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 public import TauCeti.FieldTheory.GaloisGroups.Orbits
+public import TauCeti.GroupTheory.Perm.EqualPartMerging
 public import TauCeti.GroupTheory.Perm.Partition
+public import TauCeti.RingTheory.UniqueFactorizationDomain.MaxFactorMultiplicity
 
 /-!
 # Factor degrees over a finite field are Frobenius orbit sizes
@@ -25,6 +27,14 @@ orbit.  This is the form in which the factorization of a polynomial over a finit
 compared with the cycle type of a permutation of the roots; for a squarefree polynomial the
 comparison is an equality between the full cycle type and the multiset of factor degrees.
 
+Repeated factors are allowed when the roots are replaced by a finite set `Ω` mapping to `E`,
+with the `q`-th power map lifted to a permutation of `Ω` and the fibre over a root of `g` as
+large as its multiplicity. Over the roots of a factor of multiplicity `m` the lifted permutation
+has cycles whose lengths are the degree of the factor times numbers `0 < mᵢ ≤ m` adding up to
+`m`, so its full cycle type is an equal-part merging (`TauCeti.EqualPartMerging`) of the factor
+degrees with bound the largest multiplicity of a factor. Reduction of the roots of an integer
+polynomial modulo a prime of a number field has this shape.
+
 ## Main results
 
 * `TauCeti.FiniteField.image_val_orbit_gal_eq_orbit`: over a finite base field the Galois orbit
@@ -37,10 +47,16 @@ comparison is an equality between the full cycle type and the multiset of factor
 * `TauCeti.FiniteField.fullCycleType_eq_map_natDegree_normalizedFactors`: for squarefree `g`, a
   permutation of the roots acting as the `q`-th power map has full cycle type the multiset of
   degrees of the monic irreducible factors of `g`.
+* `TauCeti.FiniteField.equalPartMerging_map_natDegree_normalizedFactors_fullCycleType`: for any
+  `g`, a permutation lying over the `q`-th power map, with fibres counted by root multiplicities,
+  has full cycle type a merging of the degrees of the monic irreducible factors of `g`, with bound
+  their largest multiplicity.
 
 ## References
 
 * [S. Lang, *Algebra*][serge_lang_algebra], Chapter V, §5.
+* L. Bary-Soroker, D. Koukoulopoulos, G. Kozma, *Irreducibility of random polynomials: general
+  measures*, Invent. Math. 233 (2023), Claim 11.4 (arXiv:2007.14567v3, p. 57).
 -/
 
 public section
@@ -136,6 +152,98 @@ theorem fullCycleType_eq_map_natDegree_normalizedFactors (hg : Squarefree g)
   rw [← hx, ← TauCeti.natCard_orbit_eq_natDegree_minpoly E x hsep, ← Fintype.card_subtype,
     ← Nat.card_eq_fintype_card]
   exact Nat.card_congr (Equiv.subtypeEquivRight fun y => (TauCeti.mem_orbit_iff_minpoly_eq E).symm)
+
+open scoped Classical in
+open UniqueFactorizationMonoid in
+/-- Above the roots of one monic irreducible factor `p`, a permutation intertwined with the
+`q`-th power map by a map with `m`-element fibres has full cycle type an `m`-merging of `m`
+copies of the degree of `p`. -/
+private theorem equalPartMerging_replicate_natDegree_fullCycleType {p : F[X]}
+    (hp : Irreducible p) (hpm : p.Monic) (hs : (p.map (algebraMap F E)).Splits)
+    {α : Type*} [Fintype α] [DecidableEq α] (τ : Equiv.Perm α) (r : α → E)
+    (hr : ∀ x, r (τ x) = r x ^ Fintype.card F) (hrp : ∀ x, aeval (r x) p = 0) {m : ℕ}
+    (hfib : ∀ z, aeval z p = 0 → Fintype.card {x // r x = z} = m) :
+    EqualPartMerging m (Multiset.replicate m p.natDegree) τ.fullCycleType := by
+  classical
+  have : Fact ((p.map (algebraMap F E)).Splits) := ⟨hs⟩
+  -- The Frobenius of `E`, restricted to the roots of `p`, is a single cycle of length `deg p`.
+  let φ := _root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E
+  have hφ (z : E) : φ z ∈ p.rootSet E ↔ z ∈ p.rootSet E := by
+    simp [mem_rootSet, hp.ne_zero, aeval_algEquiv]
+  let ψ : Equiv.Perm (p.rootSet E) := Equiv.Perm.subtypePerm φ.toEquiv hφ
+  have hψ : ψ.fullCycleType = {p.natDegree} := by
+    rw [fullCycleType_eq_map_natDegree_normalizedFactors E hp.squarefree ψ fun x => by
+      simp [ψ, φ],
+      normalizedFactors_irreducible hp, hpm.normalize_eq_self,
+      Multiset.map_singleton]
+  refine Function.Semiconj.equalPartMerging_replicate_fullCycleType
+    (r := fun x => (⟨r x, mem_rootSet.2 ⟨hp.ne_zero, hrp x⟩⟩ : p.rootSet E)) (ψ := ψ)
+    (fun x => Subtype.ext ?_) hψ fun z => ?_
+  · simp [ψ, φ, hr]
+  · rw [← hfib z (mem_rootSet.1 z.property).2]
+    exact Fintype.card_congr (Equiv.subtypeEquivRight fun x => Subtype.ext_iff)
+
+open scoped Classical in
+open UniqueFactorizationMonoid in
+/-- **Frobenius cycles over the roots of a polynomial with repeated factors.** Let `g` be a
+polynomial over a finite field `F` with `q` elements, split in an algebraic extension `E`. Let
+`r : Ω → E` carry a permutation `σ` of a finite set to the `q`-th power map, so that
+`r (σ x) = r x ^ q`, and let the fibre of `r` over each `z : E` have as many points as the
+multiplicity of `z` as a root of `g`. Then the full cycle type of `σ` is a
+`maxFactorMultiplicity g`-merging of the degrees of the monic irreducible factors of `g`, counted
+with multiplicity: the points over the roots of a factor `p` of multiplicity `m` form cycles of
+lengths `deg p * mᵢ` with `0 < mᵢ ≤ m` and `∑ mᵢ = m`. -/
+theorem equalPartMerging_map_natDegree_normalizedFactors_fullCycleType {Ω : Type*} [Fintype Ω]
+    [DecidableEq Ω] (σ : Equiv.Perm Ω) (r : Ω → E) (hr : ∀ x, r (σ x) = r x ^ Fintype.card F)
+    (hfib : ∀ z, Fintype.card {x // r x = z} = (g.map (algebraMap F E)).rootMultiplicity z) :
+    EqualPartMerging (maxFactorMultiplicity g) ((normalizedFactors g).map natDegree)
+      σ.fullCycleType := by
+  set nf := normalizedFactors g
+  -- Every `r x` is a root of `g`, so its minimal polynomial is a normalized factor of `g`.
+  have hroot (x : Ω) : g.map (algebraMap F E) ≠ 0 ∧ (g.map (algebraMap F E)).IsRoot (r x) := by
+    rw [← rootMultiplicity_pos', ← hfib]
+    exact Fintype.card_pos_iff.2 ⟨⟨x, rfl⟩⟩
+  have hint (x : Ω) : IsIntegral F (r x) := (Algebra.IsAlgebraic.isAlgebraic (r x)).isIntegral
+  have hmem (x : Ω) : minpoly F (r x) ∈ nf := by
+    have hg : g ≠ 0 := fun h => (hroot x).1 (by simp [h])
+    rw [Polynomial.mem_normalizedFactors_iff hg]
+    refine ⟨minpoly.irreducible (hint x), minpoly.monic (hint x), minpoly.dvd F _ ?_⟩
+    rw [aeval_def, eval₂_eq_eval_map]
+    exact (hroot x).2
+  -- Sort the points of `Ω` by the factor of `g` that vanishes at their image.
+  let π : Ω → nf.toFinset := fun x => ⟨minpoly F (r x), Multiset.mem_toFinset.2 (hmem x)⟩
+  have hπ (x : Ω) : π (σ x) = π x := Subtype.ext <| by
+    simpa [π, hr, _root_.FiniteField.coe_frobeniusAlgEquivOfAlgebraic] using
+      minpoly.algHom_eq (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E).toAlgHom
+        (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic F E).injective (r x)
+  have hdeg : nf.map natDegree =
+      ∑ p : nf.toFinset, Multiset.replicate (nf.count p.val) (p : F[X]).natDegree := by
+    rw [Finset.sum_coe_sort nf.toFinset fun p => Multiset.replicate (nf.count p) p.natDegree]
+    conv_lhs => rw [← Multiset.toFinset_sum_count_nsmul_eq nf]
+    simp only [← Multiset.coe_mapAddMonoidHom, map_sum]
+    simp [Multiset.nsmul_singleton]
+  rw [Equiv.Perm.fullCycleType_eq_sum_subtypePerm σ π hπ, hdeg]
+  refine equalPartMerging_sum _ fun p _ => ?_
+  have hp : (p : F[X]) ∈ nf := Multiset.mem_toFinset.1 p.property
+  have hg : g ≠ 0 := by rintro rfl; simp [nf] at hp
+  obtain ⟨hpi, hpm, hpg⟩ := (Polynomial.mem_normalizedFactors_iff hg).1 hp
+  have hπp (x : {x // π x = p}) : minpoly F (r x) = p := congrArg Subtype.val x.property
+  -- `fullCycleType_eq_sum_subtypePerm` gives the fibres classical `Fintype` instances.
+  convert (equalPartMerging_replicate_natDegree_fullCycleType E hpi hpm
+    ((Fact.out : (g.map (algebraMap F E)).Splits).of_dvd
+      ((Polynomial.map_ne_zero_iff (algebraMap F E).injective).2 hg) (Polynomial.map_dvd _ hpg))
+    (σ.subtypePerm (p := fun x => π x = p) fun x => by rw [hπ]) (fun x => r x) (fun x => hr x)
+    (fun x => hπp x ▸ minpoly.aeval F (r x)) fun z hz => ?_).mono
+    (Nat.cast_le.2 (count_normalizedFactors_le_maxFactorMultiplicity g p)) using 2
+  -- The points over a root `z` of `p` are all sorted to `p`, since `p` is the minimal polynomial
+  -- of `z`; their number is the multiplicity of `z`, which is that of `p` in `g`.
+  have hz' : minpoly F z = p := (minpoly.eq_of_irreducible_of_monic hpi hz hpm).symm
+  rw [Fintype.card_congr ((Equiv.subtypeSubtypeEquivSubtypeInter (fun x => π x = p)
+      (fun x => r x = z)).trans (Equiv.subtypeEquivRight fun x =>
+        ⟨And.right, fun h => ⟨Subtype.ext (by simp [π, h, hz']), h⟩⟩)),
+    hfib, ← count_roots, ← aroots_def,
+    count_normalizedFactors_eq_count_aroots g hpi hpm
+      (PerfectField.separable_of_irreducible hpi) hz]
 
 end FiniteField
 

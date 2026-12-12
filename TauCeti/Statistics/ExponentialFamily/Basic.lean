@@ -29,7 +29,8 @@ natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequali
 (`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
 Cauchy–Schwarz inequality. For a real statistic, integrals under the law are reference integrals
 divided by the moment-generating function, and off the interior of the natural parameter space the
-family vanishes at parameters arbitrarily close by.
+family vanishes at parameters arbitrarily close by. Changing the natural parameter is an
+exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`).
 
 ## References
 
@@ -78,6 +79,17 @@ def exponentialFamilyMeasure (ν : Measure X) (T : X → E) (η : E) : Measure X
 
 theorem exponentialFamilyMeasure_def (ν : Measure X) (T : X → E) (η : E) :
     exponentialFamilyMeasure ν T η = ν.tilted (fun x ↦ ⟪η, T x⟫) := (rfl)
+
+/-- **Change of natural parameter.** The exponential family at any parameter `p` is the family at
+a parameter `p₁` of the natural parameter space tilted by `⟪p - p₁, T ·⟫`. -/
+theorem exponentialFamilyMeasure_eq_tilted {p₁ : E}
+    (hp₁ : p₁ ∈ naturalParameterSpace ν T) (p : E) :
+    exponentialFamilyMeasure ν T p =
+      (exponentialFamilyMeasure ν T p₁).tilted fun x ↦ ⟪p - p₁, T x⟫ := by
+  rw [exponentialFamilyMeasure_def, exponentialFamilyMeasure_def,
+    tilted_tilted (mem_naturalParameterSpace.1 hp₁)]
+  congr 1 with x
+  rw [Pi.add_apply, inner_sub_left, add_sub_cancel]
 
 /-- The integral of a real observable under an exponential-family measure is its weighted
 reference integral divided by the normalizing integral. -/

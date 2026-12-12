@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.HeatKernel.Fourier
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.MeanInequalities
@@ -22,6 +22,11 @@ file proves, for every `s ≥ 0`:
 * the energy identity `∫₀^∞ |e^{νtΔ} f|²_{\dot H^{s+1}} dt = |f|²_{\dot H^s} / (2ν)`
   (`TauCeti.lintegral_eHomogeneousSobolevNorm_heatSemigroup_sq_eq`, in dimension at least one;
   the inequality `≤` holds in every dimension);
+* the Fourier formula for `|e^{tΔ} f|²_{\dot H^s}`
+  (`TauCeti.eHomogeneousSobolevNorm_heatSemigroup_sq`), and at `s = 0` the `L²` identities
+  `‖e^{tΔ} f‖² = ∫ exp(-4π² t ‖ξ‖²)² ‖f̂(ξ)‖²` and
+  `‖f‖² - ‖e^{tΔ} f‖² = ∫ (1 - exp(-4π² t ‖ξ‖²)²) ‖f̂(ξ)‖²` (`TauCeti.enorm_heatSemigroup_sq`,
+  `TauCeti.ofReal_norm_sq_sub_norm_heatSemigroup_sq`);
 * the smoothing estimate `|e^{tΔ} f|_{\dot H^{s+r}} ≤ (r / (2et))^{r/2} |f|_{\dot H^s}` for
   `r ≥ 0` (`TauCeti.eHomogeneousSobolevNorm_heatSemigroup_add_le`);
 * the `L⁴`-in-time estimate `∫₀^∞ |e^{νtΔ} f|⁴_{\dot H^{s+1/2}} dt ≤ |f|⁴_{\dot H^s} / (4ν)`
@@ -80,6 +85,39 @@ theorem eHomogeneousSobolevNorm_heatSemigroup_sq {s : ℝ} (hs : 0 ≤ s) (t : �
   congr 4
   push_cast
   ring
+
+/-- The `L²` norm of a heat flow on the Fourier side:
+`‖e^{tΔ} f‖² = ∫ exp(-4π² t ‖ξ‖²)² ‖f̂(ξ)‖²`. -/
+theorem enorm_heatSemigroup_sq (t : ℝ≥0) (f : Lp F 2 (volume : Measure E)) :
+    ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f‖ₑ ^ 2 =
+      ∫⁻ ξ, ENNReal.ofReal (exp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) ^ 2) *
+        ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  rw [← Lp.eHomogeneousSobolevNorm_zero, eHomogeneousSobolevNorm_heatSemigroup_sq le_rfl]
+  refine lintegral_congr fun ξ ↦ ?_
+  rw [mul_zero, ENNReal.rpow_zero, one_mul, ← exp_natCast_mul]
+  congr 3
+  push_cast
+  ring
+
+/-- The energy lost by a heat flow on the Fourier side:
+`‖f‖² - ‖e^{tΔ} f‖² = ∫ (1 - exp(-4π² t ‖ξ‖²)²) ‖f̂(ξ)‖²`. -/
+theorem ofReal_norm_sq_sub_norm_heatSemigroup_sq (t : ℝ≥0) (f : Lp F 2 (volume : Measure E)) :
+    ENNReal.ofReal (‖f‖ ^ 2 - ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f‖ ^ 2) =
+      ∫⁻ ξ, ENNReal.ofReal (1 - exp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) ^ 2) *
+        ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  have hsplit : ‖f‖ₑ ^ 2 = (∫⁻ ξ, ENNReal.ofReal (1 - exp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) ^ 2) *
+      ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2) +
+        ‖heatSemigroup (p := 2) ENNReal.ofNat_ne_top t f‖ₑ ^ 2 := by
+    rw [enorm_heatSemigroup_sq, Lp.enorm_sq_eq_lintegral_fourier,
+      ← lintegral_add_left' (by fun_prop)]
+    refine lintegral_congr fun ξ ↦ ?_
+    have he : exp (-(4 * π ^ 2 * t * ‖ξ‖ ^ 2)) ^ 2 ≤ 1 :=
+      pow_le_one₀ (exp_pos _).le (exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+    rw [← add_mul, ← ENNReal.ofReal_add (sub_nonneg.2 he) (by positivity), sub_add_cancel,
+      ENNReal.ofReal_one, one_mul]
+  rw [ENNReal.ofReal_sub _ (by positivity), ENNReal.ofReal_pow (norm_nonneg _),
+    ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, ofReal_norm, hsplit,
+    ENNReal.add_sub_cancel_right (ENNReal.pow_ne_top eNorm_ne_top)]
 
 /-- The heat flow does not increase the homogeneous seminorms:
 `|e^{tΔ} f|_{\dot H^s} ≤ |f|_{\dot H^s}`. -/

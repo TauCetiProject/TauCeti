@@ -16,6 +16,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
@@ -141,6 +142,11 @@ for a bounded `S`.
 * `LinearPMap.commute_negPow` and `LinearPMap.posPow_apply_of_commute`: a bounded operator
   commuting with `A`, such as the unitary action of a symmetry group, commutes with every power
   and preserves its domain.
+* `LinearPMap.Intertwines.comp_negPow` and `LinearPMap.Intertwines.posPow`: a bounded operator
+  `X : H → K` intertwining two strictly positive operators, `X A ⊆ B X`, intertwines their powers,
+  `X A^{-s} = B^{-s} X` and `X A^s ⊆ B^s X`. The negative powers are the same continuous
+  function of the two Green operators, which `X` intertwines, so this follows from
+  `ContinuousLinearMap.comp_cfc_eq_cfc_comp`.
 
 ## References
 
@@ -1245,16 +1251,70 @@ theorem commute_negPow (hker : A.ker = ⊥) (s : ℝ≥0) : Commute (A.negPow hA
   rw [negPow_def, CFC.rpow_def]
   exact Commute.cfc_nnreal (A.commute_greenOperator hA h hUdom hUA hker) _
 
+end Commute
+
+/-! ### Intertwining operators -/
+
+section Intertwines
+
+variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+  {hA h} {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B} {h' : B.HasCompactResolvent} {X : H →L[ℂ] K}
+
+variable (hposA : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ) (hkerA : A.ker = ⊥)
+  (hposB : ∀ u : B.domain, 0 ≤ RCLike.re ⟪B u, (u : K)⟫_ℂ) (hkerB : B.ker = ⊥)
+include hposA hkerA hposB hkerB
+
+/-- **Intertwiners of the spectral powers.** If a bounded operator `X : H → K` intertwines two
+strictly positive self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
+intertwines their negative powers: `X A^{-s} = B^{-s} X` for every real `s ≥ 0`. For a unitary `X`
+this says that unitarily equivalent operators have unitarily equivalent powers; `X` need not be
+invertible, and `H` and `K` may differ. -/
+theorem Intertwines.comp_negPow (hX : A.Intertwines B X) (s : ℝ≥0) :
+    X ∘L A.negPow hA h s = B.negPow hB h' s ∘L X := by
+  -- `A^{-s}` and `B^{-s}` are the same continuous function of the self-adjoint Green operators,
+  -- which `X` intertwines.
+  have hGA := greenOperator_nonneg hA h hposA
+  have hGB := greenOperator_nonneg hB h' hposB
+  have hXG : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X :=
+    hX.comp_greenOperator hkerA hkerB
+  rw [negPow_def, negPow_def, CFC.rpow_eq_cfc_real hGA, CFC.rpow_eq_cfc_real hGB,
+    cfc_real_eq_complex _ hGA.isSelfAdjoint, cfc_real_eq_complex _ hGB.isSelfAdjoint]
+  exact X.comp_cfc_eq_cfc_comp hXG
+    (by rwa [hGA.isSelfAdjoint.star_eq, hGB.isSelfAdjoint.star_eq]) _
+
+/-- **Intertwiners of the positive powers.** If a bounded operator `X : H → K` intertwines two
+strictly positive self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
+intertwines their positive powers: it maps the domain of `A^s` into that of `B^s`, and
+`X A^s u = B^s X u` there, for every real `s ≥ 0`. -/
+theorem Intertwines.posPow (hX : A.Intertwines B X) (s : ℝ≥0) :
+    (A.posPow hA h s).Intertwines (B.posPow hB h' s) X := by
+  -- `u = A^{-s} (A^s u)`, so `X u = X A^{-s} (A^s u) = B^{-s} (X (A^s u))`.
+  have hneg (u : (A.posPow hA h s).domain) :
+      B.negPow hB h' s (X (A.posPow hA h s u)) = X u := by
+    rw [← ContinuousLinearMap.comp_apply, ← hX.comp_negPow hposA hkerA hposB hkerB s,
+      ContinuousLinearMap.comp_apply, negPow_posPow hposA hkerA]
+  exact ⟨fun u ↦ (posPow_apply_of_negPow_apply_eq hposB hkerB (hneg u)).1,
+    fun u ↦ (posPow_apply_of_negPow_apply_eq hposB hkerB (hneg u)).2.symm⟩
+
+end Intertwines
+
+section Commute
+
+variable {hA h} {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
+  (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u))
+include hUA
+
 /-- **Equivariance of the positive powers.** A bounded operator `U` commuting with a strictly
-positive operator `A` preserves the domain of every positive power `A^s` and commutes with it. -/
+positive operator `A` preserves the domain of every positive power `A^s` and commutes with it.
+This is the case `B = A` of `LinearPMap.Intertwines.posPow`. -/
 theorem posPow_apply_of_commute (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
     (hker : A.ker = ⊥) (s : ℝ≥0) (u : (A.posPow hA h s).domain) :
     ∃ hu : U u ∈ (A.posPow hA h s).domain,
       A.posPow hA h s ⟨U u, hu⟩ = U (A.posPow hA h s u) := by
-  have hneg : A.negPow hA h s (U (A.posPow hA h s u)) = U u := by
-    simpa [negPow_posPow hpos hker] using
-      congr($((commute_negPow (hA := hA) (h := h) hUdom hUA hker s).eq) (A.posPow hA h s u))
-  exact posPow_apply_of_negPow_apply_eq hpos hker hneg
+  have hX : (A.posPow hA h s).Intertwines (A.posPow hA h s) U :=
+    Intertwines.posPow hpos hker hpos hker
+      ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩ s
+  exact ⟨hX.mem_domain u, (hX.apply_eq u).symm⟩
 
 end Commute
 

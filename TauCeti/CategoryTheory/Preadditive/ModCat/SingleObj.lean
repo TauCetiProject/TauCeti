@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.Logic.Small.Opposite
 
@@ -53,6 +54,9 @@ copies of `Hom(-, ∗)`. In particular `A` is left Noetherian exactly when the r
 * `TauCeti.moduleCatEquivModCat A : ModuleCat.{v} A ≌ ModCat.{v} (SingleObj Aᵐᵒᵖ)`.
 * `TauCeti.moduleCatMulOppositeEquivModCatOp A :
   ModuleCat.{v} Aᵐᵒᵖ ≌ ModCat.{v} (SingleObj Aᵐᵒᵖ)ᵒᵖ`.
+* `TauCeti.moduleCatEquivModCatSmallModel A` and
+  `TauCeti.moduleCatMulOppositeEquivModCatSmallModelOp A`: for `A` small in the universe `v`, the
+  same equivalences with `SingleObj Aᵐᵒᵖ` replaced by its small model in `v`.
 * `TauCeti.ModCat.singleObjToEnd A F : A →+* End (F(∗))`: the action of `A` on the
   value at `∗` of a module over `SingleObj Aᵐᵒᵖ`.
 * `TauCeti.moduleCatEquivModCatFreeIso A J`: for finite `J`, the free module `J → A` corresponds
@@ -276,6 +280,21 @@ theorem moduleCatEquivModCatSelfIso_inv_hom_app_hom_apply (X : (SingleObj Aᵐ�
       MulOpposite.unop a :=
   (rfl)
 
+/-- Under `moduleCatEquivModCatSelfIso A`, right multiplication by `b` on `A` becomes
+postcomposition with `op b` on the representable module `Hom(-, ∗)`. -/
+@[reassoc]
+theorem moduleCatEquivModCat_functor_map_toSpanSingleton_comp_moduleCatEquivModCatSelfIso_hom
+    (b : A) :
+    (moduleCatEquivModCat.{u} A).functor.map (ModuleCat.ofHom (LinearMap.toSpanSingleton A A b)) ≫
+        (moduleCatEquivModCatSelfIso A).hom =
+      (moduleCatEquivModCatSelfIso A).hom ≫
+        (ModCat.yoneda (SingleObj Aᵐᵒᵖ)).map (MulOpposite.op b : Aᵐᵒᵖ) := by
+  -- On elements, `moduleCatEquivModCatSelfIso A` is `MulOpposite.op` by definition, so the left
+  -- side sends `x` to `op (x * b)` and the right side to the composite `op x ≫ op b`, which is
+  -- `op b * op x` in `SingleObj Aᵐᵒᵖ`.
+  ext X x
+  exact MulOpposite.op_mul (α := A) x b
+
 /-- **Right `A`-modules are covariant additive functors on `SingleObj Aᵐᵒᵖ`**: a right
 `A`-module, that is, a left `Aᵐᵒᵖ`-module, is a module over `SingleObj Aᵐᵒᵖᵐᵒᵖ` by
 `moduleCatEquivModCat Aᵐᵒᵖ`, and `SingleObj Aᵐᵒᵖᵐᵒᵖ ≌ (SingleObj Aᵐᵒᵖ)ᵒᵖ`. -/
@@ -379,6 +398,30 @@ theorem moduleCatMulOppositeEquivModCatOpSelfIso_inv_hom_app_hom_apply
   (rfl)
 
 end OneObject
+
+section SmallModel
+
+open scoped SmallModel
+
+variable (A : Type u) [Ring A] [Small.{v} A]
+
+/-- Left `A`-modules in a universe `v` in which `A` is small are modules over the small model in
+`v` of the one-object category `SingleObj Aᵐᵒᵖ`. -/
+noncomputable abbrev moduleCatEquivModCatSmallModel :
+    ModuleCat.{v} A ≌ ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) :=
+  (moduleCatEquivModCat.{v} A).trans (ModCat.restrictSmallModel.{v} (SingleObj Aᵐᵒᵖ))
+
+/-- Right `A`-modules in a universe `v` in which `A` is small are right modules over the small
+model in `v` of the one-object category `SingleObj Aᵐᵒᵖ`. -/
+noncomputable abbrev moduleCatMulOppositeEquivModCatSmallModelOp :
+    ModuleCat.{v} Aᵐᵒᵖ ≌ ModCat.{v} (SmallModel.{v} (SingleObj Aᵐᵒᵖ))ᵒᵖ :=
+  (moduleCatMulOppositeEquivModCatOp.{v} A).trans
+    (equivSmallModel.{v} (SingleObj Aᵐᵒᵖ)).symm.op.restrictModCat
+
+instance : (moduleCatEquivModCatSmallModel.{v} A).functor.Additive :=
+  inferInstanceAs ((moduleCatEquivModCat.{v} A).functor ⋙ _).Additive
+
+end SmallModel
 
 section FreeIso
 

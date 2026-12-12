@@ -30,9 +30,10 @@ of its argument it is the singular integral operator with kernel
 absolutely (`TauCeti.integrable_rieszKernel_sub_smul_of_notMem`). The kernel satisfies the
 standard size and smoothness estimates `|K_v(z)| ≤ c_n ‖v‖ ‖z‖⁻ⁿ` and
 `|K_v(a) - K_v(b)| ≤ C ‖v‖ ‖a - b‖ ‖b‖⁻ⁿ⁻¹` for `2 ‖a - b‖ < ‖b‖`, so `R_v` is a
-Calderón–Zygmund operator (`TauCeti.hasStandardKernel_rieszTransform`) and in particular of weak
-type `(1, 1)` (`TauCeti.HasStandardKernel.exists_mul_volume_lt_enorm_le`). In dimension one,
-`K_1(z) = 1 / (π z)` is the kernel of the Hilbert transform.
+Calderón–Zygmund operator (`TauCeti.hasStandardKernel_rieszTransform`), in particular of weak
+type `(1, 1)` (`TauCeti.HasStandardKernel.exists_mul_volume_lt_enorm_le`) and bounded from `L^∞`
+into the functions of bounded mean oscillation (`TauCeti.HasStandardKernel.bmoSeminorm_le`). In
+dimension one, `K_1(z) = 1 / (π z)` is the kernel of the Hilbert transform.
 
 ## The argument
 
@@ -527,7 +528,7 @@ private theorem integral_fourier_rieszGaussian_mul_eq (v : E) {t : ℝ} (ht : 0 
       inner ℂ g (Lp.fourierMultiplierCLM F (σ.toLp ∞) f) := by
     rw [Lp.inner_fourierMultiplierCLM_apply]
     refine integral_congr_ae ?_
-    filter_upwards [SchwartzMap.coeFn_toLp σ ∞ volume] with ξ hξ
+    filter_upwards [SchwartzMap.coeFn_toLp σ ENNReal.top_ne_zero volume] with ξ hξ
     rw [hξ]
   have h₂ : inner ℂ g (Lp.fourierMultiplierCLM F (σ.toLp ∞) f) =
       ∫ x, inner ℂ (g' x) (∫ y, rieszGaussian v ht (x - y) • f' y) := by

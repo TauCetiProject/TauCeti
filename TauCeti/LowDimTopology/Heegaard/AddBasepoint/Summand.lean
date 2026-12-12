@@ -19,17 +19,18 @@ it does not change the group `TauCeti.HeegaardRegionSystem.CurveHomology` in whi
 themselves.
 
 **Curve homology.** Extending a `1`-chain on `α ∪ β` by zero on the four new arcs
-(`TauCeti.HeegaardRegionSystem.addBasepointChain`) keeps its boundary, so it carries cycles to
-cycles. It carries relations to relations and reflects them: a domain of the new diagram restricts
-to a domain of the old one with the old boundary on the old arcs, and a domain of the old diagram
+(`TauCeti.HeegaardRegionSystem.inlChain`) keeps its boundary, so it carries cycles to cycles.
+It carries relations to relations and reflects them: a domain of the new diagram restricts to a
+domain of the old one with the old boundary on the old arcs, and a domain of the old diagram
 extends to the new one by filling the disc enclosed by the new circles with the multiplicity of
-`r₀` (`TauCeti.HeegaardRegionSystem.addBasepointChain_mem_arcRelations_iff`). Every cycle of the new
-diagram is homologous to the extension of its restriction to the old arcs: the difference lies on
-the new circles, and a multiple of the boundary of the `α`-crescent, the region inside the new
-`α`-circle only, makes it constant on each of them, a combination of whole curves
-(`TauCeti.HeegaardRegionSystem.sub_addBasepointChain_mem_arcRelations`). So extension by zero
+`r₀` (`TauCeti.HeegaardRegionSystem.inlChain_mem_arcRelations_addBasepoint_iff`). Every cycle of
+the new diagram is homologous to the extension of its restriction to the old arcs: the difference
+lies on the new circles, and a multiple of the boundary of the `α`-crescent, the region inside
+the new `α`-circle only, makes it constant on each of them, a combination of whole curves
+(`TauCeti.HeegaardRegionSystem.sub_inlChain_mem_arcRelations_addBasepoint`). So extension by zero
 identifies the two curve homology groups
-(`TauCeti.HeegaardRegionSystem.addBasepointCurveHomologyEquiv`).
+(`TauCeti.HeegaardRegionSystem.addBasepointCurveHomologyEquiv`, an instance of
+`TauCeti.HeegaardRegionSystem.CurveHomology.inlEquiv`).
 
 **The classes `ε`.** A chain connecting `x` to `y` extends to a chain connecting `(x, k)` to
 `(y, k)`, and `(y, i)` and `(y, j)` are joined by a domain, so `ε((x, i), (y, j))` is the image of
@@ -46,8 +47,6 @@ structures represented by generators, and these statements are their incidence-l
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.addBasepointChain`: old `1`-chains, extended by zero on the new
-  circles.
 * `TauCeti.HeegaardRegionSystem.addBasepointCurveHomologyEquiv`: the identification of the curve
   homology groups of a diagram and of the diagram with an added basepoint.
 * `TauCeti.HeegaardRegionSystem.addBasepointEpsilonClassEquiv`: the identification of the
@@ -55,9 +54,9 @@ structures represented by generators, and these statements are their incidence-l
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.addBasepointChain_mem_arcRelations_iff`: an old chain is a
+* `TauCeti.HeegaardRegionSystem.inlChain_mem_arcRelations_addBasepoint_iff`: an old chain is a
   relation of the new diagram exactly when it is one of the old diagram.
-* `TauCeti.HeegaardRegionSystem.sub_addBasepointChain_mem_arcRelations`: every cycle of the new
+* `TauCeti.HeegaardRegionSystem.sub_inlChain_mem_arcRelations_addBasepoint`: every cycle of the new
   diagram is homologous to an old one.
 * `TauCeti.HeegaardRegionSystem.epsilon_addBasepointGenerator`: `ε((x, i), (y, j))` is the image
   of `ε(x, y)`.
@@ -91,40 +90,18 @@ section Chain
 
 variable (r₀ : Region)
 
-/-- **Old `1`-chains in the diagram with an added basepoint.** A `1`-chain on `α ∪ β`, given by
-its coefficients on the `α`-arcs and on the `β`-arcs indexed by their starting points, becomes the
-chain with the same coefficients on the old arcs and zero on the four new arcs of the two new
-circles, whatever the region in which the basepoint is added. -/
-def addBasepointChain :
-    (Point → ℤ) × (Point → ℤ) →+ (Point ⊕ Fin 2 → ℤ) × (Point ⊕ Fin 2 → ℤ) where
-  toFun c := (Sum.elim c.1 0, Sum.elim c.2 0)
-  map_zero' := by
-    ext (q | k) <;> rfl
-  map_add' c d := by
-    ext (q | k) <;> simp
-
-@[simp]
-theorem addBasepointChain_fst (c : (Point → ℤ) × (Point → ℤ)) :
-    (addBasepointChain c).1 = Sum.elim c.1 0 :=
-  (rfl)
-
-@[simp]
-theorem addBasepointChain_snd (c : (Point → ℤ) × (Point → ℤ)) :
-    (addBasepointChain c).2 = Sum.elim c.2 0 :=
-  (rfl)
-
 /-- The boundary of an old chain in the diagram with an added basepoint is its old boundary, with
 no coefficient at the new points. -/
-theorem arcBoundary_addBasepoint_addBasepointChain (c : (Point → ℤ) × (Point → ℤ)) :
-    (H.addBasepoint r₀).arcBoundary (addBasepointChain c) =
+theorem arcBoundary_addBasepoint_inlChain (c : (Point → ℤ) × (Point → ℤ)) :
+    (H.addBasepoint r₀).arcBoundary (inlChain c) =
       Sum.elim (H.arcBoundary c) 0 := by
   ext (q | k) <;> simp
 
 variable {r₀} in
 /-- An old chain is a cycle of the diagram with an added basepoint exactly when it is a cycle of
 the old diagram. -/
-theorem addBasepointChain_mem_arcCycles_iff {c : (Point → ℤ) × (Point → ℤ)} :
-    addBasepointChain c ∈ (H.addBasepoint r₀).arcCycles ↔ c ∈ H.arcCycles := by
+theorem inlChain_mem_arcCycles_addBasepoint_iff {c : (Point → ℤ) × (Point → ℤ)} :
+    inlChain c ∈ (H.addBasepoint r₀).arcCycles ↔ c ∈ H.arcCycles := by
   simp [funext_iff, Sum.forall]
 
 variable {r₀} in
@@ -141,9 +118,10 @@ variable {r₀} in
 /-- An old chain is a combination of whole curves of the diagram with an added basepoint exactly
 when it is a combination of whole old curves, the new circles being taken with coefficient
 zero. -/
-theorem addBasepointChain_mem_curveCycles_iff {c : (Point → ℤ) × (Point → ℤ)} :
-    addBasepointChain c ∈ (H.addBasepoint r₀).curveCycles ↔ c ∈ H.curveCycles := by
-  refine ⟨fun h => H.comp_inl_mem_curveCycles_of_mem_curveCycles_addBasepoint h, fun h => ?_⟩
+theorem inlChain_mem_curveCycles_addBasepoint_iff {c : (Point → ℤ) × (Point → ℤ)} :
+    inlChain c ∈ (H.addBasepoint r₀).curveCycles ↔ c ∈ H.curveCycles := by
+  refine ⟨fun h => by simpa using H.comp_inl_mem_curveCycles_of_mem_curveCycles_addBasepoint h,
+    fun h => ?_⟩
   obtain ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ := mem_curveCycles_iff_exists.mp h
   refine mem_curveCycles_iff_exists.mpr ⟨⟨Fin.lastCases 0 a, ?_⟩, ⟨Fin.lastCases 0 b, ?_⟩⟩ <;>
     rintro (p | k) <;> simp [ha, hb]
@@ -153,7 +131,7 @@ domain `D` of the old diagram to one of the diagram with an added basepoint, who
 the old boundary of `D`. -/
 theorem domainBoundary_addBasepoint_sumElim (D : Region → ℤ) :
     (H.addBasepoint r₀).domainBoundary (Sum.elim D fun _ => D r₀) =
-      addBasepointChain (H.domainBoundary D) := by
+      inlChain (H.domainBoundary D) := by
   refine Prod.ext ?_ ?_ <;> ext (q | k)
   · simp
   · fin_cases k <;> simp
@@ -166,21 +144,21 @@ relation of the old diagram. A domain of the new diagram restricts to a domain o
 and a domain of the old diagram extends to the new one by filling the enclosed disc with the
 multiplicity of `r₀`. -/
 @[simp]
-theorem addBasepointChain_mem_arcRelations_iff {c : (Point → ℤ) × (Point → ℤ)} :
-    addBasepointChain c ∈ (H.addBasepoint r₀).arcRelations ↔ c ∈ H.arcRelations := by
+theorem inlChain_mem_arcRelations_addBasepoint_iff {c : (Point → ℤ) × (Point → ℤ)} :
+    inlChain c ∈ (H.addBasepoint r₀).arcRelations ↔ c ∈ H.arcRelations := by
   simp only [mem_arcRelations_iff]
   constructor
   · rintro ⟨D, hD⟩
     refine ⟨D ∘ Sum.inl, ?_⟩
     -- The restriction to the old arcs of the boundary of `D` is the boundary of its restriction.
-    have hres : ((addBasepointChain c - (H.addBasepoint r₀).domainBoundary D).1 ∘ Sum.inl,
-        (addBasepointChain c - (H.addBasepoint r₀).domainBoundary D).2 ∘ Sum.inl) =
+    have hres : ((inlChain c - (H.addBasepoint r₀).domainBoundary D).1 ∘ Sum.inl,
+        (inlChain c - (H.addBasepoint r₀).domainBoundary D).2 ∘ Sum.inl) =
         c - H.domainBoundary (D ∘ Sum.inl) :=
       Prod.ext (funext fun _ => by simp) (funext fun _ => by simp)
     exact hres ▸ H.comp_inl_mem_curveCycles_of_mem_curveCycles_addBasepoint hD
   · rintro ⟨D, hD⟩
     refine ⟨Sum.elim D fun _ => D r₀, ?_⟩
-    rwa [domainBoundary_addBasepoint_sumElim, ← map_sub, addBasepointChain_mem_curveCycles_iff]
+    rwa [domainBoundary_addBasepoint_sumElim, ← map_sub, inlChain_mem_curveCycles_addBasepoint_iff]
 
 variable {r₀} in
 /-- A cycle of the diagram with an added basepoint restricts on the old arcs to a cycle of the old
@@ -197,9 +175,9 @@ variable {r₀} in
 from the old chain of its restriction to the old arcs by a relation. That difference lies on the
 two new circles; removing a multiple of the boundary of the `α`-crescent leaves it constant on
 each new circle, a combination of whole curves. -/
-theorem sub_addBasepointChain_mem_arcRelations
+theorem sub_inlChain_mem_arcRelations_addBasepoint
     {e : (Point ⊕ Fin 2 → ℤ) × (Point ⊕ Fin 2 → ℤ)} (he : e ∈ (H.addBasepoint r₀).arcCycles) :
-    e - addBasepointChain (e.1 ∘ Sum.inl, e.2 ∘ Sum.inl) ∈
+    e - inlChain (e.1 ∘ Sum.inl, e.2 ∘ Sum.inl) ∈
       (H.addBasepoint r₀).arcRelations := by
   rw [mem_arcCycles_iff] at he
   -- The cycle condition at the new point `Sum.inr 0`.
@@ -223,30 +201,23 @@ section CurveHomology
 variable (r₀ : Region)
 
 /-- **Adding a basepoint does not change curve homology.** Extending old cycles by zero on the two
-new circles (`TauCeti.HeegaardRegionSystem.addBasepointChain`) identifies the group of the old
+new circles (`TauCeti.HeegaardRegionSystem.inlChain`) identifies the group of the old
 diagram in which the classes `ε` live with that of the diagram with an added basepoint. -/
 noncomputable def addBasepointCurveHomologyEquiv :
     H.CurveHomology ≃+ (H.addBasepoint r₀).CurveHomology :=
-  AddEquiv.ofBijective
-    (CurveHomology.map H (H.addBasepoint r₀) addBasepointChain
-      (fun _ hc => (H.addBasepointChain_mem_arcCycles_iff).mpr hc)
-      (fun _ hc => (H.addBasepointChain_mem_arcRelations_iff).mpr hc))
-    ⟨CurveHomology.map_injective _ _ _ _ _ fun _ _ h =>
-      (H.addBasepointChain_mem_arcRelations_iff).mp h,
-    fun a => by
-      obtain ⟨e, rfl⟩ := CurveHomology.mk_surjective _ a
-      refine ⟨CurveHomology.mk H ⟨_, H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint
-        e.property⟩, ?_⟩
-      rw [CurveHomology.map_mk, CurveHomology.mk_eq_mk_iff]
-      simpa using neg_mem (H.sub_addBasepointChain_mem_arcRelations e.property)⟩
+  CurveHomology.inlEquiv H (H.addBasepoint r₀)
+    (fun _ hc => (H.inlChain_mem_arcCycles_addBasepoint_iff).mpr hc)
+    (fun _ => H.inlChain_mem_arcRelations_addBasepoint_iff)
+    (fun _ he => H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint he)
+    (fun _ he => H.sub_inlChain_mem_arcRelations_addBasepoint he)
 
 /-- The identification sends the class of a cycle to the class of its extension by zero. -/
 @[simp]
 theorem addBasepointCurveHomologyEquiv_mk (c : H.arcCycles) :
     H.addBasepointCurveHomologyEquiv r₀ (CurveHomology.mk H c) =
       CurveHomology.mk (H.addBasepoint r₀)
-        ⟨addBasepointChain c, (H.addBasepointChain_mem_arcCycles_iff).mpr c.property⟩ :=
-  CurveHomology.map_mk _ _ _ _ _ c
+        ⟨inlChain c, (H.inlChain_mem_arcCycles_addBasepoint_iff).mpr c.property⟩ :=
+  CurveHomology.inlEquiv_mk _ _ _ _ _ _ c
 
 /-- The inverse identification sends the class of a cycle of the diagram with an added basepoint
 to the class of its restriction to the old arcs. -/
@@ -255,9 +226,8 @@ theorem addBasepointCurveHomologyEquiv_symm_mk (e : (H.addBasepoint r₀).arcCyc
     (H.addBasepointCurveHomologyEquiv r₀).symm (CurveHomology.mk _ e) =
       CurveHomology.mk H
         ⟨(e.val.1 ∘ Sum.inl, e.val.2 ∘ Sum.inl),
-          H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint e.property⟩ := by
-  rw [AddEquiv.symm_apply_eq, addBasepointCurveHomologyEquiv_mk, CurveHomology.mk_eq_mk_iff]
-  exact H.sub_addBasepointChain_mem_arcRelations e.property
+          H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint e.property⟩ :=
+  CurveHomology.inlEquiv_symm_mk _ _ _ _ _ _ e
 
 variable {H r₀} in
 /-- A chain connecting two old generators, extended by zero on the new circles, connects them in
@@ -265,7 +235,7 @@ the diagram with an added basepoint, with the same new point. -/
 theorem IsConnectingChain.addBasepoint {x y : H.Generator} {c : (Point → ℤ) × (Point → ℤ)}
     (hc : H.IsConnectingChain x y c) (k : Fin 2) :
     (H.addBasepoint r₀).IsConnectingChain (H.addBasepointGenerator r₀ x k)
-      (H.addBasepointGenerator r₀ y k) (addBasepointChain c) := by
+      (H.addBasepointGenerator r₀ y k) (inlChain c) := by
   obtain ⟨hα, hβ⟩ := isConnectingChain_iff.mp hc
   rw [isConnectingChain_iff]
   constructor <;> ext (q | m)
@@ -339,11 +309,9 @@ homology groups. -/
 theorem EpsilonClass.epsilon_addBasepointEpsilonClassEquiv (c d : H.EpsilonClass) :
     EpsilonClass.epsilon (H.addBasepoint r₀) (H.addBasepointEpsilonClassEquiv r₀ c)
         (H.addBasepointEpsilonClassEquiv r₀ d) =
-      H.addBasepointCurveHomologyEquiv r₀ (EpsilonClass.epsilon H c d) := by
-  induction c using EpsilonClass.ind with
-  | h x =>
-    induction d using EpsilonClass.ind with
-    | h y => simp
+      H.addBasepointCurveHomologyEquiv r₀ (EpsilonClass.epsilon H c d) :=
+  EpsilonClass.epsilon_equivOfSurjective _ _
+    (fun x y => H.epsilon_addBasepointGenerator r₀ x y 0 0) c d
 
 end AddBasepoint
 

@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.Connected
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # Embedded pseudoholomorphic curves, their classes and their configurations
@@ -44,7 +46,8 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   hence orientation preserving, and not merely a diffeomorphism.
 * An **embedded pseudoholomorphic image** (`TauCeti.IsEmbeddedPseudoholomorphicImage J S`) is a
   subset `S ⊆ X` which is the image of an embedded pseudoholomorphic curve. It is nonempty,
-  compact and connected, and closed when `X` is Hausdorff. Its class
+  infinite (`TauCeti.IsEmbeddedPseudoholomorphicImage.infinite`), compact and connected, and
+  closed when `X` is Hausdorff. Its class
   `TauCeti.embeddedCurveClass J S` is the class of any of its parametrizations
   (`TauCeti.embeddedCurveClass_range`).
 * **Classes are carried by images.** Since `u` factors through its image, `u_*[Σ]` is the image
@@ -127,6 +130,10 @@ variable {J} (C C' : EmbeddedPseudoholomorphicCurve J)
 /-- The parametrization of an embedded pseudoholomorphic curve is continuous. -/
 theorem continuous : Continuous C.toFun :=
   C.isImmersion.contMDiff.continuous
+
+/-- The differential of an embedded pseudoholomorphic curve vanishes nowhere. -/
+theorem mfderiv_ne_zero (x : C.carrier) : mfderiv 𝓘(ℝ, ℂ) I C.toFun x ≠ 0 :=
+  mfderiv_ne_zero_of_injective (C.isImmersion.mfderiv_injective one_ne_zero x)
 
 /-- The parametrization as a continuous map. -/
 def toContinuousMap : C(C.carrier, X) :=
@@ -337,6 +344,13 @@ theorem isConnected (hS : IsEmbeddedPseudoholomorphicImage J S) : IsConnected S 
 /-- An embedded pseudoholomorphic image is nonempty. -/
 theorem nonempty (hS : IsEmbeddedPseudoholomorphicImage J S) : S.Nonempty :=
   hS.isConnected.nonempty
+
+/-- An embedded pseudoholomorphic image is infinite: it is the injective image of a nonempty
+Riemann surface, which has infinitely many points. -/
+theorem infinite (hS : IsEmbeddedPseudoholomorphicImage J S) : S.Infinite := by
+  obtain ⟨C, rfl⟩ := hS
+  have := infinite_of_nontrivial_model (E := ℂ) (X := C.carrier)
+  exact Set.infinite_range_of_injective C.injective
 
 /-- An embedded pseudoholomorphic image in a Hausdorff manifold is closed. -/
 theorem isClosed [T2Space X] (hS : IsEmbeddedPseudoholomorphicImage J S) : IsClosed S :=

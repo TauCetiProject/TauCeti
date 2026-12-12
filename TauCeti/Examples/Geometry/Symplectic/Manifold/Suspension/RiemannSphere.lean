@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Tangent.Chern
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Refl
+public import TauCeti.Geometry.Symplectic.Floer.Seamed.ConleyZehnder
 
 /-!
-# Example: the Chern transgression of the identity of the two-sphere
+# Example: the Chern transgression and the index shift of the identity of the two-sphere
 
 The mapping torus of the identity of the Riemann sphere `S² = OnePoint ℂ`, with its Fubini–Study
 form, is `S² × S¹`. A loop of free loops of `S²` whose swept torus `T² → S²` has degree one
@@ -19,10 +19,14 @@ checks this on the loop `t ↦ (s ↦ p (s, t))` traced by the standard sphere `
 sphere, the based sphere `TauCeti.riemannSphereSquare` of degree one with the complex orientation
 (`TauCeti.Examples.RiemannSphereTransgression.chernTransgression_sphereLoop_riemannSphereSquare`).
 
-In the Floer theory of the identity of `S²` the index of a reference cylinder changes under
-recapping by `A` by the spectral flow `ψ(A) = 2 ψ_c(A) = 4`, the index shift of a cap change by a
-sphere in capped Floer theory. The computation here is the Chern part `ψ_c(A) = 2`; the index
-shift `2 ψ_c(A) = 4` is not formalised here.
+In the Floer theory of the identity of `S²` the Conley–Zehnder index on the universal cover of the
+component of the constant loop at `∞` changes under recapping by `A` by twice the Chern number,
+`2 ψ_c(A) = 4`, the index shift of a cap change by a sphere in capped Floer theory
+(`universalCoverConleyZehnderIndex_sphereLoopClass_riemannSphereSquare_smul` in
+`TauCeti.Examples.RiemannSphereTransgression`).
+This holds for every reference cylinder, seamed frame along the constant loop and family `Φ` of
+symplectic maps along the generator. The index shift is even: it is not the Chern number `2`
+itself, but twice it.
 
 ## References
 
@@ -56,5 +60,61 @@ theorem chernTransgression_sphereLoop_riemannSphereSquare (G : Type*) [NormedAdd
       2 := by
   rw [SmoothMappingTorus.chernTransgression_refl_sphereLoop,
     OnePoint.firstChernHom_fubiniStudyForm_apply_mk_riemannSphereSquare]
+
+/-- **The index shift of a cap change by the sphere on `S²` is `4`.** For the identity of the
+Riemann sphere with its Fubini–Study form and the constant reference loop at `∞`, recapping a point
+`e` of the universal cover of its path component by the loop of free loops traced by the standard
+sphere `p` raises the Conley–Zehnder index by `2 c₁(TS²)[S²] = 4`, for every reference cylinder,
+seamed symplectic frame along the constant loop and family `Φ` of symplectic maps along the
+generator `γ`. -/
+theorem universalCoverConleyZehnderIndex_sphereLoopClass_riemannSphereSquare_smul
+    (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ (Fin (finrank ℝ ℂ) → ℝ) = 2 * finrank ℂ G)]
+    {γ : SeamedPath (Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞).toHomeomorph.symm}
+    {u : ℝ × ℝ → OnePoint ℂ}
+    (hu : Floer.IsSmoothReferenceCylinder 𝓘(ℝ, ℂ)
+      (Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞).toHomeomorph.symm γ
+      (SeamedPath.const OnePoint.infty (SmoothMappingTorus.isFixedPt_refl_symm _)) u)
+    {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+    {ω₀ : SymplecticForm W}
+    {D : ∀ x : OnePoint ℂ, TangentSpace 𝓘(ℝ, ℂ) x ≃L[ℝ]
+      TangentSpace 𝓘(ℝ, ℂ) ((Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞).symm x)}
+    (hD : Continuous fun v : TangentBundle 𝓘(ℝ, ℂ) (OnePoint ℂ) ↦
+      (⟨(Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞).symm v.proj, D v.proj v.snd⟩ :
+        TangentBundle 𝓘(ℝ, ℂ) (OnePoint ℂ)))
+    (hDσ : ∀ x v w, OnePoint.fubiniStudyForm.eval₂
+      ((Diffeomorph.refl 𝓘(ℝ, ℂ) (OnePoint ℂ) ∞).symm x) (D x v) (D x w) =
+        OnePoint.fubiniStudyForm.eval₂ x v w)
+    {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace 𝓘(ℝ, ℂ)
+      ((SeamedPath.const OnePoint.infty
+        (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)).val t)}
+    (hφ₀ : SmoothTwoForm.IsSymplecticFrame OnePoint.fubiniStudyForm ω₀
+      (fun t : unitInterval ↦ (SeamedPath.const OnePoint.infty
+        (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)).val t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 1 v = D ((SeamedPath.const OnePoint.infty
+      (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)).val 0) (φ₀ 0 v))
+    {Φ : ∀ t : unitInterval, TangentSpace 𝓘(ℝ, ℂ) (γ.val 0) ≃L[ℝ]
+      TangentSpace 𝓘(ℝ, ℂ) (γ.val t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace 𝓘(ℝ, ℂ) (γ.val 0) ↦
+      (⟨γ.val q.1, Φ q.1 q.2⟩ : TangentBundle 𝓘(ℝ, ℂ) (OnePoint ℂ)))
+    (hΦσ : ∀ (t : unitInterval) a b, OnePoint.fubiniStudyForm.eval₂ (γ.val t) (Φ t a) (Φ t b) =
+      OnePoint.fubiniStudyForm.eval₂ (γ.val 0) a b)
+    (e : (UniversalCover.proj : UniversalCover (pathComponentSelf (SeamedPath.const OnePoint.infty
+      (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty))) →
+        pathComponent _) ⁻¹' {⟨γ, hu.mem_pathComponent⟩}) :
+    hu.universalCoverConleyZehnderIndex (SmoothForm.mpullback_refl OnePoint.fubiniStudyForm)
+        OnePoint.isSymplectic_fubiniStudyForm.isNondegenerate G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ
+        ⟨SeamedPath.sphereLoopClass
+            (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)
+            riemannSphereSquare •
+          (e : UniversalCover (pathComponentSelf (SeamedPath.const OnePoint.infty
+            (SmoothMappingTorus.isFixedPt_refl_symm (I := 𝓘(ℝ, ℂ)) OnePoint.infty)))), by
+          rw [Set.mem_preimage, UniversalCover.proj_smul]
+          exact e.property⟩ =
+      hu.universalCoverConleyZehnderIndex (SmoothForm.mpullback_refl OnePoint.fubiniStudyForm)
+        OnePoint.isSymplectic_fubiniStudyForm.isNondegenerate G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ e + 4 := by
+  rw [Floer.IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_sphereLoopClass_smul,
+    OnePoint.firstChernHom_fubiniStudyForm_apply_mk_riemannSphereSquare]
+  norm_num
 
 end TauCeti.Examples.RiemannSphereTransgression

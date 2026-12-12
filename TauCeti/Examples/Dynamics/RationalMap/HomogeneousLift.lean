@@ -20,6 +20,11 @@ public import TauCeti.Dynamics.RationalMap.HomogeneousLift
 * `(X₀² + 2 X₁², X₀ X₁)` is a homogeneous lift over `ℚ` of `z ↦ (z² + 2) / z`, with resultant `2`
   (`TauCeti.Examples.HomogeneousLift.binaryResultant_X_sq_add_two_X_mul_X`), and it sends
   `(1, 1)` to `(3, 1)` (`TauCeti.Examples.HomogeneousLift.eval_sqAddTwoDiv_one_one`).
+* `(X₀², X₁²) ∘ (X₀², X₁²) = (X₀⁴, X₁⁴)` (`TauCeti.Examples.HomogeneousLift.forms_sq_comp_sq`).
+* Over `ℚ`, `(X₀², X₁²) ∘ (X₀ + X₁, X₁) ≠ (X₀ + X₁, X₁) ∘ (X₀², X₁²)`
+  (`TauCeti.Examples.HomogeneousLift.forms_sq_comp_translate_ne`), while in characteristic `2`
+  both composites are `(X₀² + X₁², X₁²)`
+  (`TauCeti.Examples.HomogeneousLift.forms_sq_comp_translate_of_charP_two`).
 -/
 
 open MvPolynomial
@@ -94,5 +99,43 @@ noncomputable def sqAddTwoDiv : TauCeti.HomogeneousLift ℚ 2 where
 theorem eval_sqAddTwoDiv_one_one : sqAddTwoDiv.eval ![1, 1] = ![3, 1] := by
   ext i
   fin_cases i <;> norm_num [sqAddTwoDiv]
+
+/-! ### Composition -/
+
+/-- `(X₀², X₁²) ∘ (X₀², X₁²) = (X₀⁴, X₁⁴)`: the lift of `z ↦ z⁴`. -/
+theorem forms_sq_comp_sq : ((sq K).comp (sq K)).forms = ![X 0 ^ 4, X 1 ^ 4] := by
+  ext1 i
+  fin_cases i <;> simp [sq, ← pow_mul]
+
+variable (K) in
+/-- The lift `(X₀ + X₁, X₁)` of the translation `z ↦ z + 1`, of degree `1` and resultant `1`. -/
+noncomputable def translate : TauCeti.HomogeneousLift K 1 where
+  forms := ![X 0 + X 1, X 1]
+  isHomogeneous_forms i := by
+    fin_cases i
+    · exact (isHomogeneous_X K 0).add (isHomogeneous_X K 1)
+    · exact isHomogeneous_X K 1
+  forms_ne_zero h := X_ne_zero (1 : Fin 2) (congrFun h 1)
+  binaryResultant_forms_ne_zero := by
+    have h := binaryResultant_C_mul_X_add_C_mul_X (R := K) 1 1 0 1
+    simp only [map_one, one_mul, map_zero, zero_mul, zero_add, mul_one, sub_zero] at h
+    simp [h]
+
+/-- Composition of lifts is not commutative: over `ℚ`, `(X₀², X₁²) ∘ (X₀ + X₁, X₁)`, a lift of
+`z ↦ (z + 1)²`, and `(X₀ + X₁, X₁) ∘ (X₀², X₁²)`, a lift of `z ↦ z² + 1`, have different forms;
+at `(1, 1)` their first forms take the values `4` and `2`. -/
+theorem forms_sq_comp_translate_ne :
+    ((sq ℚ).comp (translate ℚ)).forms ≠ ((translate ℚ).comp (sq ℚ)).forms := by
+  intro h
+  have h₀ := congrArg (fun P ↦ MvPolynomial.eval ![(1 : ℚ), 1] (P 0)) h
+  simp only [← eval_apply, eval_comp] at h₀
+  norm_num [sq, translate] at h₀
+
+/-- In characteristic `2` the two composites `(X₀², X₁²) ∘ (X₀ + X₁, X₁)` and
+`(X₀ + X₁, X₁) ∘ (X₀², X₁²)` are equal, both being `(X₀² + X₁², X₁²)`. -/
+theorem forms_sq_comp_translate_of_charP_two [CharP K 2] :
+    ((sq K).comp (translate K)).forms = ((translate K).comp (sq K)).forms := by
+  ext1 i
+  fin_cases i <;> simp [sq, translate, add_pow_char]
 
 end TauCeti.Examples.HomogeneousLift

@@ -49,7 +49,8 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
 * `MvPolynomial.map_aeval_restrictTotalDegree_eq_span`: the values at a point of the polynomials of
   total degree at most `m` are spanned by the values of these monomials.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
-  at most `m`, whose coordinates are the coefficients.
+  at most `m`, whose coordinates are the coefficients
+  (`MvPolynomial.coeff_basisRestrictTotalDegree_equivFun_symm`).
 * `MvPolynomial.aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree`: the value at a point of
   a polynomial of total degree at most `m` is the combination of the monomial values with its
   coefficients.
@@ -186,6 +187,15 @@ theorem coe_basisRestrictTotalDegree (m : ℕ) (s : {s : σ →₀ ℕ // s.degr
   -- As in `basisRestrictTotalDegree`, the index `s` is read as an element of the set
   -- `{t | t.degree ≤ m}` that indexes `basisRestrictSupport`; the two subtypes agree by definition.
   exact basisRestrictSupport_apply_coe (s := {t : σ →₀ ℕ | t.degree ≤ m}) s
+
+/-- The polynomial of total degree at most `m` with prescribed coordinates `y` in the monomial
+basis has coefficient `y s` at each exponent `s` of degree at most `m`. -/
+theorem coeff_basisRestrictTotalDegree_equivFun_symm [Finite σ] (m : ℕ)
+    (y : {s : σ →₀ ℕ // s.degree ≤ m} → R) (s : {s : σ →₀ ℕ // s.degree ≤ m}) :
+    (((basisRestrictTotalDegree σ R m).equivFun.symm y : restrictTotalDegree σ R m) :
+      MvPolynomial σ R).coeff s = y s := by
+  rw [← basisRestrictTotalDegree_repr_apply, ← Module.Basis.equivFun_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The value at `x` of a polynomial `p` of total degree at most `m` is the combination of the
 values `∏ⱼ xⱼ ^ sⱼ` of the monomials of degree at most `m` with the coefficients of `p`. -/

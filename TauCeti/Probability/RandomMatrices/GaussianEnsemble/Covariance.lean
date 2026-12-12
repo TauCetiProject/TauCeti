@@ -56,6 +56,12 @@ for real orthogonal vectors.
   `TauCeti.Probability.sum_gaussianEnsemble_one_single_apply_mul_apply`: entry covariances.
 * `TauCeti.Probability.sum_trace_mul_gaussianEnsemble_single_mul_trace_mul_of_ne_one` and
   `TauCeti.Probability.sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul`: trace identities.
+* `TauCeti.Probability.sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one` and
+  `TauCeti.Probability.sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul`: the same
+  sums for the real parts `Re tr (X E ab)`, the coefficients of the real linear functionals
+  `Re tr (X H)`, in closed form for all complex `X` and `Y`; their corollaries
+  `..._of_ne_one_of_isHermitian` and `..._one_single_mul_re_trace_mul_of_isHermitian_of_isSymm`
+  give `n⁻¹ Re tr (X Y)` for Hermitian `Y` and `(2 / n) Re tr (X Y)` for real symmetric `Y`.
 * `TauCeti.Probability.sum_dotProduct_mulVec_gaussianEnsemble_single_mul_of_ne_one` and
   `TauCeti.Probability.sum_dotProduct_mulVec_gaussianEnsemble_one_single_mul`: bilinear forms.
 * `TauCeti.Probability.sum_norm_star_dotProduct_mulVec_gaussianEnsemble_single_sq_of_ne_one`,
@@ -178,6 +184,88 @@ theorem sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul (X Y : Matrix (F
   · rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
   · exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+
+/-- For Hermitian directions, the sum of the products of the real parts of `tr (X E ab)` and
+`tr (Y E ab)` is half the real part of the two complex sums with `Y` and with `Yᴴ`. -/
+private theorem sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul (β n : ℕ)
+    (X Y : Matrix (Fin n) (Fin n) ℂ) :
+    ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace.re *
+        (Y * gaussianEnsemble β n (Pi.single ab 1)).trace.re =
+      (2 : ℝ)⁻¹ * (∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace *
+          (Y * gaussianEnsemble β n (Pi.single ab 1)).trace +
+        ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace *
+          (Yᴴ * gaussianEnsemble β n (Pi.single ab 1)).trace).re := by
+  rw [← Finset.sum_add_distrib, Complex.re_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ab _ ↦ ?_
+  -- Since the direction is Hermitian, `tr (Yᴴ E) = tr ((E Y)ᴴ)` is the conjugate of `tr (Y E)`.
+  have hconj : (Yᴴ * gaussianEnsemble β n (Pi.single ab 1)).trace =
+      star (Y * gaussianEnsemble β n (Pi.single ab 1)).trace := by
+    rw [← trace_conjTranspose, conjTranspose_mul,
+      (isHermitian_gaussianEnsemble β n (Pi.single ab 1)).eq, trace_mul_comm]
+  rw [hconj, Complex.add_re, Complex.mul_re, Complex.mul_re, Complex.star_def, Complex.conj_re,
+    Complex.conj_im]
+  ring
+
+/-- **Real trace covariances of the complex Hermitian ensemble.** For `β ≠ 1` and all complex
+matrices `X` and `Y`, the sum over the directions `E ab = gaussianEnsemble β n (Pi.single ab 1)`
+of `Re tr (X E ab) * Re tr (Y E ab)` is `(2 n)⁻¹ Re (tr (X Y) + tr (X Yᴴ))`. This is the
+covariance of the real linear functionals `Re tr (X H)` and `Re tr (Y H)` of the GUE `H`; it is
+`n⁻¹ Re tr (X Y)` for Hermitian `Y`. -/
+theorem sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one (hβ : β ≠ 1)
+    (X Y : Matrix (Fin n) (Fin n) ℂ) :
+    ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace.re *
+        (Y * gaussianEnsemble β n (Pi.single ab 1)).trace.re =
+      (2 * n : ℝ)⁻¹ * ((X * Y).trace + (X * Yᴴ).trace).re := by
+  rw [sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul,
+    sum_trace_mul_gaussianEnsemble_single_mul_trace_mul_of_ne_one hβ,
+    sum_trace_mul_gaussianEnsemble_single_mul_trace_mul_of_ne_one hβ]
+  simp only [Complex.add_re, inv_mul_eq_div, Complex.div_natCast_re]
+  ring
+
+/-- **Real trace covariances of the complex Hermitian ensemble**, with one matrix Hermitian. For
+`β ≠ 1`, a complex matrix `X` and a Hermitian matrix `Y`, the sum over the directions
+`E ab = gaussianEnsemble β n (Pi.single ab 1)` of `Re tr (X E ab) * Re tr (Y E ab)` is
+`n⁻¹ Re tr (X Y)`, which is `(2 / (β n)) Re tr (X Y)` at `β = 2`. -/
+theorem sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one_of_isHermitian
+    (hβ : β ≠ 1) (X : Matrix (Fin n) (Fin n) ℂ) {Y : Matrix (Fin n) (Fin n) ℂ}
+    (hY : Y.IsHermitian) :
+    ∑ ab, (X * gaussianEnsemble β n (Pi.single ab 1)).trace.re *
+        (Y * gaussianEnsemble β n (Pi.single ab 1)).trace.re = (n : ℝ)⁻¹ * (X * Y).trace.re := by
+  rw [sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul_of_ne_one hβ, hY.eq,
+    Complex.add_re]
+  ring
+
+/-- **Real trace covariances of the real symmetric ensemble.** For `β = 1` and all complex
+matrices `X` and `Y`, the sum over the directions `E ab = gaussianEnsemble 1 n (Pi.single ab 1)`
+of `Re tr (X E ab) * Re tr (Y E ab)` is
+`(2 n)⁻¹ Re (tr (X Y) + tr (X Yᵀ) + tr (X Yᴴ) + tr (X Yᴴᵀ))`. This is the covariance of the real
+linear functionals `Re tr (X H)` and `Re tr (Y H)` of the GOE `H`; it is `(2 / n) Re tr (X Y)` for
+real symmetric `Y`. -/
+theorem sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul
+    (X Y : Matrix (Fin n) (Fin n) ℂ) :
+    ∑ ab, (X * gaussianEnsemble 1 n (Pi.single ab 1)).trace.re *
+        (Y * gaussianEnsemble 1 n (Pi.single ab 1)).trace.re =
+      (2 * n : ℝ)⁻¹ *
+        ((X * Y).trace + (X * Yᵀ).trace + (X * Yᴴ).trace + (X * Yᴴᵀ).trace).re := by
+  rw [sum_re_trace_mul_gaussianEnsemble_single_mul_re_trace_mul,
+    sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul,
+    sum_trace_mul_gaussianEnsemble_one_single_mul_trace_mul]
+  simp only [Complex.add_re, inv_mul_eq_div, Complex.div_natCast_re]
+  ring
+
+/-- **Real trace covariances of the real symmetric ensemble**, with one matrix real symmetric.
+For `β = 1`, a complex matrix `X` and a matrix `Y` that is Hermitian and symmetric, that is real
+symmetric, the sum over the directions `E ab = gaussianEnsemble 1 n (Pi.single ab 1)` of
+`Re tr (X E ab) * Re tr (Y E ab)` is `(2 / n) Re tr (X Y)`. -/
+theorem sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul_of_isHermitian_of_isSymm
+    (X : Matrix (Fin n) (Fin n) ℂ) {Y : Matrix (Fin n) (Fin n) ℂ} (hY : Y.IsHermitian)
+    (hYt : Y.IsSymm) :
+    ∑ ab, (X * gaussianEnsemble 1 n (Pi.single ab 1)).trace.re *
+        (Y * gaussianEnsemble 1 n (Pi.single ab 1)).trace.re =
+      (2 / n : ℝ) * (X * Y).trace.re := by
+  rw [sum_re_trace_mul_gaussianEnsemble_one_single_mul_re_trace_mul, hY.eq, hYt.eq]
+  simp only [Complex.add_re]
+  ring
 
 /-- **Bilinear forms of the complex Hermitian directions.** For `β ≠ 1` and all vectors, the sum
 over the directions `E ab = gaussianEnsemble β n (Pi.single ab 1)` of

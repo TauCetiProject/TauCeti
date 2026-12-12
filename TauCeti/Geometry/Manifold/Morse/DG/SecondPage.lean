@@ -46,7 +46,7 @@ fundamental group (`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`).
 * **The homology.** Twisting these identifications by the signs `(-1)^{k q}` makes them commute
   with the differentials, so the homology of `indexCohomologyComplex` in degree `q` is the Morse
   homology with coefficients in `θ^* L` in degree `q`, the cohomology of
-  `TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex` in degree `-q`
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex` in degree `-q`
   (`IsMorseSmale.indexCohomologyComplexHomologyIso`).
 * **The second page.** The object at `(a, b)` of the second page is therefore the Morse homology
   in degree `b + 1` with coefficients in `θ^* L`, for `L` with fibre `H^{a + 2b + 1}(𝓕)`
@@ -258,10 +258,10 @@ include h in
 `(-1)^{k q}`, as an isomorphism of the terms of the classical complex and of the Morse complex. -/
 noncomputable def indexCohomologyComplexXIso (q : ℤ) :
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex 𝓕.isDGRightModule k).X q ≅
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).X (-q) :=
+      (h.twistedMorseComplex hf 𝔬
+        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).X (-q) :=
   (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q ≪≫ₗ
-    (twistedMorseComplexXEquiv hf _ (-q)).symm ≪≫ₗ
+    (h.twistedMorseComplexXEquiv hf 𝔬 _ (-q)).symm ≪≫ₗ
       DistribMulAction.toLinearEquiv R _ (k * q).negOnePow).toModuleIso
 
 /-- On families, the sign-twisted identification of the terms in degree `q` is `(-1)^{k q}` times
@@ -269,7 +269,7 @@ noncomputable def indexCohomologyComplexXIso (q : ℤ) :
 theorem coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom (q : ℤ)
     (c : {x : criticalPoints 𝓘(ℝ, E) f // (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) = q} →
       𝓕.isDGRightModule.cohomologyGrading k) :
-    (twistedMorseComplexXEquiv hf _ (-q)
+    (h.twistedMorseComplexXEquiv hf 𝔬 _ (-q)
         ((indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 q).hom c) :
           (p : criticalPoints 𝓘(ℝ, E) f) →
             ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
@@ -281,7 +281,7 @@ theorem coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom (q : ℤ)
   -- The component of the isomorphism is, by definition, the sign times the inverse of
   -- `twistedMorseComplexXEquiv` applied to `indexCohomologyEquivTwistedMorseGrading`.
   have hiso : (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 q).hom c =
-      (k * q).negOnePow • (twistedMorseComplexXEquiv hf _ (-q)).symm
+      (k * q).negOnePow • (h.twistedMorseComplexXEquiv hf 𝔬 _ (-q)).symm
         (indexCohomologyEquivTwistedMorseGrading hθ 𝓕 L e q c) := by
     rw [indexCohomologyComplexXIso, LinearEquiv.toModuleIso_hom]
     -- The terms are `ModuleCat.of` of the modules only after unfolding, so `ModuleCat.ofHom_apply`
@@ -295,18 +295,18 @@ include h hS in
 /-- The sign-twisted identifications of the terms commute with the differentials. -/
 theorem indexCohomologyComplexXIso_hom_comp_d (i j : ℤ) (hij : i = j + 1) :
     (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 i).hom ≫
-        (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-          (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).d (-i) (-j) =
+        (h.twistedMorseComplex hf 𝔬
+          ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).d (-i) (-j) =
       ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex
           𝓕.isDGRightModule k).d i j ≫
         (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 j).hom := by
   subst hij
-  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ (twistedMorseComplexXEquiv hf _ (-j)).injective
-    (Subtype.ext ?_))
+  refine ModuleCat.hom_ext (LinearMap.ext fun c ↦
+    (h.twistedMorseComplexXEquiv hf 𝔬 _ (-j)).injective (Subtype.ext ?_))
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [(hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex_d_hom_apply
       𝓕.isDGRightModule k j c,
-    twistedMorseComplexXEquiv_d_of_add_one_eq hf _ (by ring),
+    h.twistedMorseComplexXEquiv_d_of_add_one_eq hf (by ring),
     coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom hθ 𝓕 L e h hf hdense hc S 𝔬
       (j + 1) c,
     coe_twistedMorseComplexXEquiv_indexCohomologyComplexXIso_hom,
@@ -326,8 +326,8 @@ fundamental group. -/
 noncomputable def indexCohomologyComplexHomologyIso (q : ℤ) :
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex
         𝓕.isDGRightModule k).homology q ≅
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).homology (-q) :=
+      (h.twistedMorseComplex hf 𝔬
+        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).homology (-q) :=
   HomologicalComplex.homologyIsoOfScMap _ _ (ChainComplex.prev ℤ q) (ChainComplex.next ℤ q)
     (by rw [CochainComplex.prev]; ring) (by rw [CochainComplex.next]; ring)
     (ShortComplex.isoMk
@@ -345,16 +345,16 @@ theorem homologyπ_indexCohomologyComplexHomologyIso_hom (q : ℤ) :
     ((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex
         𝓕.isDGRightModule k).homologyπ q ≫
         (indexCohomologyComplexHomologyIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS q).hom =
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).liftCycles
+      (h.twistedMorseComplex hf 𝔬
+        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).liftCycles
         (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexCohomologyComplex
           𝓕.isDGRightModule k).iCycles q ≫
             (indexCohomologyComplexXIso hθ 𝓕 L e h hf hdense hc S 𝔬 q).hom)
         (-(q - 1)) (by rw [CochainComplex.next]; ring)
         (by rw [Category.assoc, indexCohomologyComplexXIso_hom_comp_d hθ 𝓕 L e h hf hdense hc S 𝔬 hS
           q (q - 1) (by ring), HomologicalComplex.iCycles_d_assoc, Limits.zero_comp]) ≫
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).homologyπ (-q) :=
+      (h.twistedMorseComplex hf 𝔬
+        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).homologyπ (-q) :=
   HomologicalComplex.homologyπ_comp_homologyIsoOfScMap_hom _ _ _ _ _ _ _
 
 include h hS in
@@ -370,8 +370,8 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIso [DecidableEq (criticalPo
       (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1))) :
     (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence 𝓕.differential
         𝓕.isDGRightModule).page 3).X (a, b) ≅
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).homology (-(b + 1)) :=
+      (h.twistedMorseComplex hf 𝔬
+        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).homology (-(b + 1)) :=
   (hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequenceSecondPageXIsoCohomology
       𝓕.isDGRightModule a b ≪≫
     indexCohomologyComplexHomologyIso hθ 𝓕 L e h hf hdense hc S 𝔬 hS (b + 1)
@@ -399,9 +399,8 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoOfRepresentation [PathCon
     [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] (a b : ℤ) :
     (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence 𝓕.differential
         𝓕.isDGRightModule).page 3).X (a, b) ≅
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj
-        (𝓕.cohomologyLocalSystem (a + 2 * b + 1))) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).homology (-(b + 1)) :=
+      (h.twistedMorseComplex hf 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj
+        (𝓕.cohomologyLocalSystem (a + 2 * b + 1)))).homology (-(b + 1)) :=
   dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 _ h hf hdense hc S 𝔬 hS
     (𝓕.cohomologyLocalSystemMonodromyEquiv (a + 2 * b + 1))
 
@@ -468,10 +467,9 @@ noncomputable def dgMorseSpectralSequenceSecondPageXIsoOfHomotopy {a b : ℤ}
       (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1))) :
     (((hX.barraudCorneaCocycle hf hdense hθ hc S).indexSpectralSequence 𝓕.differential
         𝓕.isDGRightModule).page 3).X (a, b) ≅
-      (hX.twistedMorseComplex 𝔬 L hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 L)).homology (-(b + 1)) :=
+      (h.twistedMorseComplex hf 𝔬 L).homology (-(b + 1)) :=
   dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 L h hf hdense hc S 𝔬 hS e ≪≫
-    HomologicalComplex.homologyMapIso (h.twistedMorseComplexIso hf _ _
+    HomologicalComplex.homologyMapIso (h.twistedMorseComplexIso hf 𝔬
       ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
         (LocalCoefficientSystem.pullbackIdIso _).app L)) _
 
@@ -484,7 +482,7 @@ theorem dgMorseSpectralSequenceSecondPageXIsoOfHomotopy_eq {a b : ℤ}
       (𝓕.isDGRightModule.cohomologyGradingRepresentation (a + 2 * b + 1))) :
     dgMorseSpectralSequenceSecondPageXIsoOfHomotopy h hf hdense hθ hc S 𝔬 hS H 𝓕 L e =
       dgMorseSpectralSequenceSecondPageXIso hθ 𝓕 L h hf hdense hc S 𝔬 hS e ≪≫
-        HomologicalComplex.homologyMapIso (h.twistedMorseComplexIso hf _ _
+        HomologicalComplex.homologyMapIso (h.twistedMorseComplexIso hf 𝔬
           ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
             (LocalCoefficientSystem.pullbackIdIso _).app L)) _ :=
   (rfl)

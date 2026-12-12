@@ -524,6 +524,17 @@ theorem innerSL_toDual_symm_comp_inverse_mvfderiv {e : OpenPartialHomeomorph M E
   ext v
   simp [InnerProductSpace.toDual_symm_apply, (isInvertible_mvfderiv_chart he hx).inverse_apply_self]
 
+/-- The frequency dual to `ξ ∘ (de_x)⁻¹` for the covector `ξ = ⟪η, ·⟫ ∘ de_x` is `η`: the converse
+of `TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`, and the one-chart case of
+`TauCeti.toDual_symm_comp_inverse_mvfderiv`. -/
+theorem toDual_symm_innerSL_comp_mvfderiv_comp_inverse {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {x : M} (hx : x ∈ e.source) (η : E) :
+    (InnerProductSpace.toDual ℝ E).symm
+      (((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, E) e x)).comp (mvfderiv 𝓘(ℝ, E) e x).inverse) = η := by
+  rw [ContinuousLinearMap.comp_assoc, (isInvertible_mvfderiv_chart he hx).self_comp_inverse,
+    ContinuousLinearMap.comp_id]
+  exact (InnerProductSpace.toDual ℝ E).symm_apply_apply η
+
 /-- The frequency `η` dual to `ξ ∘ (de_x)⁻¹` of a nonzero covector `ξ ∈ T*ₓM` is nonzero. -/
 theorem toDual_symm_comp_inverse_mvfderiv_ne_zero {e : OpenPartialHomeomorph M E}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {x : M} (hx : x ∈ e.source)
