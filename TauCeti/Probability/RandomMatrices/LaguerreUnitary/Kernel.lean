@@ -188,10 +188,8 @@ theorem integral_laguerreKernel_mul_laguerreEnsembleFunction (hα : -1 < α) {k 
 theorem integral_laguerreKernel_self (hα : -1 < α) (n : ℕ) :
     ∫ x in Ioi 0, laguerreKernel α n x x = n := by
   simp_rw [laguerreKernel_def]
-  simpa using integral_finiteRankKernel_self
-    (fun k : Fin n ↦ memLp_two_laguerreEnsembleFunction hα k)
-    fun i ↦ by
-      simpa using integral_laguerreEnsembleFunction_mul_star_laguerreEnsembleFunction hα i i
+  simpa using integral_finiteRankKernel_self (ι := Fin n) fun i ↦ by
+    simpa using integral_laguerreEnsembleFunction_mul_star_laguerreEnsembleFunction hα i i
 
 /-- The Laguerre kernel of size `n + 1` is the Christoffel–Darboux kernel of the Laguerre
 polynomials for the Laguerre measure, times the square roots `x ^ (α / 2) e^{-x / 2}` of the
