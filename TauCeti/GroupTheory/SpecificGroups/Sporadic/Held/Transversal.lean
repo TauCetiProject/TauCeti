@@ -35,9 +35,10 @@ The words were found by a computer search in the Cayley graph of the model. They
 computation data: only the kernel-checked evaluations of the words at the seven points enter the
 proofs, so nothing depends on how the words were found.
 
-That the model has at most `4030387200` elements is not shown here. The lower bound is the half
-of the comparison with the presented group that concerns the model: a surjection from a finite
-group with at most `4030387200` elements onto the model is injective, so a proof of
+That the model has at most `4030387200` elements, and hence exactly that many, is shown in
+`TauCeti.GroupTheory.SpecificGroups.Sporadic.Held.Order`. The lower bound is the half of the
+comparison with the presented group that concerns the model: a surjection from a finite group
+with at most `4030387200` elements onto the model is injective, so a proof of
 `Finite SporadicName.He.Group` together with a bound `Nat.card SporadicName.He.Group ≤ 4030387200`
 would identify the presented group with the model and give the exact order of both. The
 finiteness is needed separately, because `Nat.card` of an infinite group is `0`.

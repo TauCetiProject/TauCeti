@@ -80,6 +80,8 @@ the base.
 * `LineBundleClass.isAmple_pow_iff`: a positive power is ample exactly when the class is.
 * `LineBundleClass.IsAmple.mul_mk_of_isGloballyGenerated` and `LineBundleClass.IsAmple.mul`:
   tensoring with a globally generated line bundle, or another ample class, preserves ampleness.
+* `LineBundleClass.IsAmple.pow_mul_pow`: a product `aᵐ bⁿ` of powers of two ample classes, not
+  both exponents zero, is ample.
 * `LineBundleClass.IsAmple.mul_pullback`: an ample class tensored with the pullback of an ample
   class along any morphism is ample.
 * `LineBundleClass.IsAmple.pullback` and `LineBundleClass.isAmple_pullback_iff_of_isIso`:
@@ -232,6 +234,15 @@ theorem IsAmple.mul {a b : LineBundleClass X} (ha : a.IsAmple) (hb : b.IsAmple) 
   ha.mul_of_forall_exists_nonvanishingLocus fun x ↦ by
     obtain ⟨m, hm, M, hM, t, hxt, -⟩ := hb.exists_isAffineOpen_nonvanishingLocus x
     exact ⟨m, hm, M, hM, t, hxt⟩
+
+/-- A product `aᵐ bⁿ` of powers of two ample classes is ample unless both exponents vanish. -/
+theorem IsAmple.pow_mul_pow {a b : LineBundleClass X} (ha : a.IsAmple) (hb : b.IsAmple)
+    {m n : ℕ} (hmn : 0 < m + n) : (a ^ m * b ^ n).IsAmple := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simpa using hb.pow (k := n) (by omega)
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa using ha.pow hm
+  exact (ha.pow hm).mul (hb.pow hn)
 
 /-- **An ample class times the pullback of an ample class is ample.** -/
 theorem IsAmple.mul_pullback {Y : Scheme.{u}} {f : X ⟶ Y} {a : LineBundleClass X}
