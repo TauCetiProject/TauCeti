@@ -56,6 +56,8 @@ divisors, for all `a` and `b`.
 `Nat.coe_divisors_subset_setOf_pos` states that the divisors of `n` are positive, as an inclusion
 of sets.
 
+`Nat.mul_add_one_eq_iff` solves `m (k + 1) = N` for `N ≠ 0`: `m` divides `N` and `k = N / m - 1`.
+
 `Nat.le_div_two_of_mem_properDivisors` bounds a proper divisor of `n` by `n / 2`. Hence
 `Nat.pow_sub_two_mul_pow_div_two_le_of_le_sum_divisors`: if `q ^ n ≤ 1 + ∑_{d ∣ n} f d` and
 `f d ≤ q ^ d` for the proper divisors `d`, then `q ^ n - 2 q ^ (n / 2) ≤ f n` with the subtraction
@@ -214,6 +216,17 @@ theorem divisorsAntidiagonal_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
 /-- The divisors of `n` are positive. -/
 theorem coe_divisors_subset_setOf_pos (n : ℕ) : (n.divisors : Set ℕ) ⊆ {d | 0 < d} :=
   fun _ hd ↦ pos_of_mem_divisors hd
+
+/-- For `N ≠ 0`, `m (k + 1) = N` exactly when `m` divides `N` and `k = N / m - 1`. -/
+theorem mul_add_one_eq_iff {m k N : ℕ} (hN : N ≠ 0) :
+    m * (k + 1) = N ↔ m ∣ N ∧ k = N / m - 1 := by
+  refine ⟨?_, ?_⟩
+  · rintro rfl
+    rw [Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero (left_ne_zero_of_mul hN)), Nat.add_sub_cancel]
+    exact ⟨dvd_mul_right _ _, rfl⟩
+  · rintro ⟨⟨c, rfl⟩, rfl⟩
+    rw [Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero (left_ne_zero_of_mul hN)),
+      Nat.sub_add_cancel (Nat.pos_of_ne_zero (right_ne_zero_of_mul hN))]
 
 /-- A proper divisor of `n` is at most `n / 2`. -/
 theorem le_div_two_of_mem_properDivisors {n d : ℕ} (hd : d ∈ n.properDivisors) :

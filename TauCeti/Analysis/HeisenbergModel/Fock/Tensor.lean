@@ -38,7 +38,8 @@ unitary group, Mathlib's `Matrix.blockDiagonal` reindexed from `ι × T` to `T �
 * `TauCeti.Fock.blockSplitEquiv`: the splitting `S × ι₁ ⊔ S × ι₂ ≃ S × ι` of the block
   coordinates induced by a splitting of the coordinates.
 * `TauCeti.Fock.piTensor`: the external product `⊗_τ v_τ` of a finite family.
-* `TauCeti.Fock.blockDiagonalHom`: the block diagonal embedding `U(ε)^T → U(ε ∘ pr₂)`.
+* `TauCeti.Fock.blockDiagonalHom`, `continuous_blockDiagonalHom`: the block diagonal embedding
+  `U(ε)^T → U(ε ∘ pr₂)`, continuous.
 
 ## Main results
 
@@ -390,6 +391,15 @@ theorem val_blockDiagonalHom (u : T → unitaryGroup ε) :
       reindex (Equiv.prodComm ι T) (Equiv.prodComm ι T)
         (blockDiagonal fun τ ↦ ((u τ : GL ι ℂ) : Matrix ι ι ℂ)) :=
   unitaryGroupOf.val_ofMatrix _ _ _
+
+variable (T) in
+/-- The block diagonal embedding is continuous. -/
+@[fun_prop]
+theorem continuous_blockDiagonalHom : Continuous (blockDiagonalHom (ε := ε) T) := by
+  refine (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).continuous_iff.mpr ?_
+  simp only [Function.comp_def, val_blockDiagonalHom]
+  exact (continuous_pi fun τ ↦ (Units.continuous_val.comp continuous_subtypeVal).comp
+    (continuous_apply τ)).matrix_blockDiagonal.matrix_reindex _ _
 
 /-- A block diagonal element acts block by block. -/
 theorem blockDiagonalHom_smul_apply (u : T → unitaryGroup ε) (y : T × ι → ℂ) (τ : T) :

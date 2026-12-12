@@ -454,6 +454,14 @@ noncomputable def knotMinusHomologyAlexanderGrading (h : H.IsKnotGrading χ w z 
   (H.knotMinusAlexanderGrading A).homology
     (knotMinusAlexanderGrading_piece ▸ h.isHomogeneous_knotMinusDifferential_alexander) hd
 
+variable (hd) in
+/-- The Alexander grading of `HFK⁻` is the grading induced on homology by the Alexander grading
+`TauCeti.HeegaardRegionSystem.knotMinusAlexanderGrading` of `CFK⁻`. -/
+theorem knotMinusHomologyAlexanderGrading_def (h : H.IsKnotGrading χ w z M A) :
+    h.knotMinusHomologyAlexanderGrading hd = (H.knotMinusAlexanderGrading A).homology
+      (knotMinusAlexanderGrading_piece ▸ h.isHomogeneous_knotMinusDifferential_alexander) hd :=
+  (rfl)
+
 /-- A class of `HFK⁻` has Alexander degree `a` exactly when it is the class of a cycle all of whose
 terms `U ^ k x` have `A(x) - k = a`. -/
 theorem mem_knotMinusHomologyAlexanderGrading_piece_iff (h : H.IsKnotGrading χ w z M A) {a : ℤ}

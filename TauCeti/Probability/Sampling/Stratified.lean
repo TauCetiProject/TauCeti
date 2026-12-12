@@ -161,12 +161,11 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
   · rw [Fintype.sum_sigma]
     apply Finset.sum_congr rfl
     intro h _
-    have hv (j : Fin (n h)) : variance (fun ω ↦ c h * f (X ⟨h, j⟩ ω)) P =
+    have hv (j : Fin (n h)) :
+        variance (fun ω ↦ (Q.real (s ⁻¹' {h}) / n h) * f (X ⟨h, j⟩ ω)) P =
         c h ^ 2 * variance f (cond Q (s ⁻¹' {h})) := by
       rw [variance_const_mul]
       exact congrArg (c h ^ 2 * ·) ((hX ⟨h, j⟩).variance_comp hf.cond.aemeasurable)
-    -- Fold the per-stratum coefficient before applying the draw-wise variance formula.
-    change ∑ j : Fin (n h), variance (fun ω ↦ c h * f (X ⟨h, j⟩ ω)) P = _
     simp only [hv, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     by_cases hz : n h = 0
     · simp [c, hz]
@@ -211,9 +210,9 @@ theorem variance_div_sub_variance_stratifiedEstimator_of_proportional [IsFiniteM
     ring
   rw [variance_stratifiedEstimator hf hX hind]
   simp_rw [he]
-  rw [← Finset.sum_div, ← sub_div, variance_eq_integral hf.aemeasurable]
-  -- Express the population variance as the integral of the same centered observable.
-  change ((∫ x, g x ^ 2 ∂Q) - _) / _ = _
+  have hcenter : variance f Q = ∫ x, g x ^ 2 ∂Q := by
+    simpa only [g, m] using variance_eq_integral hf.aemeasurable
+  rw [← Finset.sum_div, ← sub_div, hcenter]
   rw [← sum_measureReal_smul_integral_cond_fiber hs hi, ← Finset.sum_sub_distrib]
   simp only [smul_eq_mul]
   exact congrArg (· / (N : ℝ)) (Finset.sum_congr rfl fun h _ ↦ hv h)
@@ -235,7 +234,7 @@ noncomputable def neymanWeight (Q : Measure α) (s : α → ι) (f : α → ℝ)
   Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
 
 omit [Fintype ι] in
-@[simp] theorem neymanWeight_apply (Q : Measure α) (s : α → ι) (f : α → ℝ) (h : ι) :
+theorem neymanWeight_def (Q : Measure α) (s : α → ι) (f : α → ℝ) (h : ι) :
     neymanWeight Q s f h = Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) := by
   rw [neymanWeight]
 
@@ -266,7 +265,7 @@ theorem variance_stratifiedEstimator_sub_neyman
     extend (fun h ↦ a h ^ 2 / n h) (fun h hz ↦ by simp [hz]),
     extend (fun h ↦ (a h - (A / N) * n h) ^ 2 / n h) (fun h hz ↦ by simp [hz])] at excess
   rw [variance_stratifiedEstimator hf hX hind]
-  simpa only [A, N, a, neymanWeight_apply, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using excess
+  simpa only [A, N, a, neymanWeight_def, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using excess
 
 /-- Neyman's lower bound for the variance at a given total sample size. -/
 theorem sq_sum_div_le_variance_stratifiedEstimator
@@ -292,7 +291,7 @@ theorem variance_stratifiedEstimator_of_neyman_allocation (hf : MemLp f 2 Q)
   have he (h) : Q.real (s ⁻¹' {h}) ^ 2 * variance f (cond Q (s ⁻¹' {h})) / n h =
       r ^ 2 * n h := by
     rw [← Real.sq_sqrt (variance_nonneg f (cond Q (s ⁻¹' {h}))), ← mul_pow,
-      ← neymanWeight_apply, hr]
+      ← neymanWeight_def, hr]
     by_cases hz : n h = 0
     · simp [hz]
     · field_simp
