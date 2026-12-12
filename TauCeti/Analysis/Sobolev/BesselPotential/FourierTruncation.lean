@@ -34,7 +34,8 @@ distribution have truncations that are the same distribution
 lies in every `Hʳ`, with `‖P_N u‖_{Hʳ} ≤ ⟨N⟩ ^ (r - s) ‖u‖_{Hˢ}` for `r ≥ s`
 (`BesselPotentialSpace.norm_truncationCLM_apply_le`). For `r ≤ s` the frequencies `‖ξ‖ > N` of
 `u ∈ Hˢ` have `Hʳ` norm at most `⟨N⟩ ^ (r - s) ‖u‖_{Hˢ}`
-(`BesselPotentialSpace.norm_inclusion_sub_truncationCLM_le`), and `P_N u → u` in `Hˢ`
+(`BesselPotentialSpace.norm_inclusion_sub_truncationCLM_le`), the frequencies `‖ξ‖ > N` of nearby
+elements are close (`BesselPotentialSpace.norm_sub_truncationCLM_le`), and `P_N u → u` in `Hˢ`
 (`BesselPotentialSpace.tendsto_truncationCLM_self`). Above the Sobolev threshold the lift
 `P_N u ∈ Hʳ` of a band-limited `u` has the continuous representative of `u`
 (`BesselPotentialSpace.toZeroAtInfty_truncationCLM_of_eq`). On `Hˢ`, `P_N` is an orthogonal
@@ -171,6 +172,18 @@ theorem fourierMultiplierLinftyCLM_conjPostcomp {m : Lp ℂ ∞ (volume : Measur
 /-- The weight `⟨ξ⟩ ^ a = (1 + ‖ξ‖²) ^ (a / 2)` cut off to the closed ball `‖ξ‖ ≤ N`. -/
 def truncationSymbol (N a : ℝ) (ξ : E) : ℂ :=
   (Metric.closedBall (0 : E) N).indicator (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ)) ξ
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The truncation symbol inside the ball `‖ξ‖ ≤ N`. -/
+theorem truncationSymbol_of_mem {N : ℝ} {ξ : E} (hξ : ξ ∈ Metric.closedBall (0 : E) N) (a : ℝ) :
+    truncationSymbol N a ξ = (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ) :=
+  Set.indicator_of_mem hξ _
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The truncation symbol vanishes outside the ball `‖ξ‖ ≤ N`. -/
+theorem truncationSymbol_of_notMem {N : ℝ} {ξ : E} (hξ : ξ ∉ Metric.closedBall (0 : E) N)
+    (a : ℝ) : truncationSymbol N a ξ = 0 :=
+  Set.indicator_of_notMem hξ _
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 theorem measurable_truncationSymbol (N a : ℝ) : Measurable (truncationSymbol (E := E) N a) :=
@@ -358,6 +371,18 @@ theorem norm_inclusion_sub_truncationCLM_le (h : r ≤ s) {N : ℝ} (hN : 0 ≤ 
     exact Real.rpow_le_rpow_of_nonpos (by positivity)
       (by nlinarith [pow_le_pow_left₀ hN hξN 2]) (by linarith)
 
+/-- The high frequencies of nearby elements are close:
+`‖u' - P_N u'‖_{Hˢ} ≤ ‖u - P_N u‖_{Hˢ} + 2 ‖u' - u‖_{Hˢ}`. -/
+theorem norm_sub_truncationCLM_le (N : ℝ) (u u' : H^{s}(E, F)) :
+    ‖u' - truncationCLM N s s u'‖ ≤ ‖u - truncationCLM N s s u‖ + 2 * ‖u' - u‖ := by
+  have h : u' - truncationCLM N s s u' =
+      (u - truncationCLM N s s u) + ((u' - u) - truncationCLM N s s (u' - u)) := by
+    rw [map_sub]
+    abel
+  rw [h]
+  refine (norm_add_le _ _).trans (add_le_add le_rfl ((norm_sub_le _ _).trans ?_))
+  linarith [norm_truncationCLM_apply_le_of_le (le_refl s) N (u' - u)]
+
 /-- **The truncation converges to the identity** on `Hˢ` as `N → ∞` along the integers. -/
 theorem tendsto_truncationCLM_self (u : H^{s}(E, F)) :
     Tendsto (fun n : ℕ ↦ truncationCLM n s s u) atTop (𝓝 u) := by
@@ -419,6 +444,19 @@ theorem truncationCLM_conjPostcomp (N : ℝ) (L : F →L⋆[ℂ] G) (u : H^{s}(E
 /-- The symbol `2π ‖ξ‖` of `(-Δ) ^ (1 / 2)`, cut off to the closed ball `‖ξ‖ ≤ N`. -/
 def sqrtNegLaplacianTruncationSymbol (N : ℝ) (ξ : E) : ℂ :=
   (Metric.closedBall (0 : E) N).indicator (fun ξ ↦ ((2 * π * ‖ξ‖ : ℝ) : ℂ)) ξ
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The symbol of `(-Δ_N) ^ (1 / 2)` inside the ball `‖ξ‖ ≤ N`. -/
+theorem sqrtNegLaplacianTruncationSymbol_of_mem {N : ℝ} {ξ : E}
+    (hξ : ξ ∈ Metric.closedBall (0 : E) N) :
+    sqrtNegLaplacianTruncationSymbol N ξ = ((2 * π * ‖ξ‖ : ℝ) : ℂ) :=
+  Set.indicator_of_mem hξ _
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The symbol of `(-Δ_N) ^ (1 / 2)` vanishes outside the ball `‖ξ‖ ≤ N`. -/
+theorem sqrtNegLaplacianTruncationSymbol_of_notMem {N : ℝ} {ξ : E}
+    (hξ : ξ ∉ Metric.closedBall (0 : E) N) : sqrtNegLaplacianTruncationSymbol N ξ = 0 :=
+  Set.indicator_of_notMem hξ _
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The symbol of `(-Δ_N) ^ (1 / 2)` is even. -/

@@ -44,7 +44,8 @@ subset of `H^s` whose image in `H^r` has no convergent subsequence
 ## Main results
 
 * `BesselPotentialSpace.norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow`: the logarithmic
-  convexity of the Bessel-potential norms in the order.
+  convexity of the Bessel-potential norms in the order, and its case
+  `BesselPotentialSpace.norm_inclusion_sub_one_le` for `H^{s-1}` between `L²` and `Hˢ`.
 * `BesselPotentialSpace.exists_norm_inclusion_le_mul_norm_add_mul_norm`: Ehrling's inequality.
 
 ## References
@@ -91,6 +92,18 @@ theorem norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow (hrt : r ≤ t) (hts
   congr 2
   rw [ht]
   ring
+
+/-- **Interpolation of `H^{s-1}` between `L²` and `Hˢ`.** For `s ≥ 1` the `H^{s-1}` norm of
+`u ∈ Hˢ` is at most `‖u‖_{L²} ^ (1 / s) ‖u‖_{Hˢ} ^ ((s - 1) / s)`. -/
+theorem norm_inclusion_sub_one_le (hs : 1 ≤ s) (u : H^{s}(E, F)) :
+    ‖inclusion (by linarith : s - 1 ≤ s) u‖ ≤
+      ‖inclusion (by linarith : (0 : ℝ) ≤ s) u‖ ^ (1 / s) * ‖u‖ ^ ((s - 1) / s) := by
+  have hs0 : 0 < s := by linarith
+  have hθ : 1 - (s - 1) / s = 1 / s := by field_simp; ring
+  have h := norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow (r := 0) (t := s - 1)
+    (θ := (s - 1) / s) (by linarith) (by linarith)
+    ⟨div_nonneg (by linarith) hs0.le, (div_le_one hs0).2 (by linarith)⟩ (by field_simp; ring) u
+  rwa [hθ] at h
 
 /-- **Ehrling's inequality on the Bessel-potential scale.** For `r ≤ t < s` and `ε > 0` there is
 `C` such that `‖u‖_{H^t} ≤ ε ‖u‖_{H^s} + C ‖u‖_{H^r}` for every `u ∈ H^s(E, F)`. No support

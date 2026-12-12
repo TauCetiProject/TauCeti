@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 public import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
@@ -38,6 +39,10 @@ that is, for `BesselPotentialSpace.toZeroAtInfty` to send `w` to the complexific
   integrable;
 * `BesselPotentialSpace.inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal`:
   the `L²` function of `w` is the complexification of the `L²` class of `U`;
+* `BesselPotentialSpace.toDistr_eq_toLp_of_toZeroAtInfty_eq_complexificationOfReal`,
+  `BesselPotentialSpace.toDistr_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal`: the
+  distribution of `w` is the `Lᵖ` class of the complexification of `U`, for every `p ≥ 1` with
+  `U ∈ Lᵖ`;
 * `BesselPotentialSpace.norm_le_of_toZeroAtInfty_eq_complexificationOfReal`: `U` is bounded by
   the sup norm of the continuous representative of `w`;
 * `BesselPotentialSpace.inner_inclusionLp_eq_integral_inner`: the complex `L²` inner product of
@@ -64,7 +69,9 @@ real inner product `Re ⟪·, ·⟫` (`BesselPotentialSpace.re_inner_complexReal
 complex-linear map commuting with conjugation commutes with it
 (`BesselPotentialSpace.map_complexRealPartCLM`). Above the Sobolev threshold a field fixed by
 conjugation has a real continuous representative
-(`BesselPotentialSpace.toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq`).
+(`BesselPotentialSpace.toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq`), and
+conversely a field with a real continuous representative is fixed by conjugation
+(`BesselPotentialSpace.complexConjCLM_eq_self_of_toZeroAtInfty_eq`).
 -/
 
 public section
@@ -156,6 +163,36 @@ theorem inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal
     (complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLp
       ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hw).toLp U),
     (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hw).coeFn_toLp] with x h₁ h₂ h₃
+  rw [h₁, h₂, h₃, LinearIsometry.coe_toContinuousLinearMap]
+
+/-- The distribution of `w ∈ Hˢ` is the `Lᵖ` class of the complexification of a real field `U`
+whose complexification is the continuous representative of `w`, for every `p ≥ 1` for which that
+complexification is in `Lᵖ`. -/
+theorem toDistr_eq_toLp_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hU : MemLp (fun x ↦ complexificationOfRealₗᵢ X (U x)) p volume) :
+    w.toDistr = (hU.toLp _ : Lp (WithLp 2 (Complexification X)) p (volume : Measure E)) := by
+  rw [← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hs),
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
+  filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw, hU.coeFn_toLp]
+    with x h₁ h₂
+  rw [h₁, h₂]
+
+/-- The distribution of `w ∈ Hˢ` is the complexification of the `Lᵖ` class of a real field `U`
+whose complexification is the continuous representative of `w`, for every `p ≥ 1` with
+`U ∈ Lᵖ`. -/
+theorem toDistr_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal
+    (hs : (finrank ℝ E : ℝ) < 2 * s)
+    (hw : ∀ x, toZeroAtInfty hs w x = complexificationOfRealₗᵢ X (U x)) {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hU : MemLp U p volume) :
+    w.toDistr = ((complexificationOfRealₗᵢ X).toContinuousLinearMap.compLp (hU.toLp U) :
+      Lp (WithLp 2 (Complexification X)) p (volume : Measure E)) := by
+  rw [← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hs),
+    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
+  filter_upwards [coeFn_inclusionLp_ae_eq_complexificationOfReal hs hw,
+    (complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLp (hU.toLp U),
+    hU.coeFn_toLp] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃, LinearIsometry.coe_toContinuousLinearMap]
 
 /-- A real field whose complexification is the continuous representative of `w ∈ Hˢ` is bounded by
@@ -441,6 +478,16 @@ theorem toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq (hs : finra
       complexificationOfRealₗᵢ X (complexificationReCLM X (toZeroAtInfty hs u x)) :=
   (complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq
     (by rw [← toZeroAtInfty_complexConjCLM, hu])).symm
+
+/-- **A real field is fixed by conjugation**: if the continuous representative of `u ∈ Hˢ`,
+`s > d / 2`, is the complexification of a real field, then `ū = u`. This is the converse of
+`BesselPotentialSpace.toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq`. -/
+theorem complexConjCLM_eq_self_of_toZeroAtInfty_eq (hs : finrank ℝ E < 2 * s)
+    {u : H^{s}(E, X_ℂ)} (hu : ∀ x, toZeroAtInfty hs u x = complexificationOfRealₗᵢ X (U x)) :
+    complexConjCLM X s u = u := by
+  refine toZeroAtInfty_injective (hs := hs) (ZeroAtInftyContinuousMap.ext fun x ↦ ?_)
+  rw [toZeroAtInfty_complexConjCLM, hu, complexificationOfRealₗᵢ_apply]
+  exact complexificationConj_toLp_ofReal (U x)
 
 end Conj
 
