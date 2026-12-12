@@ -23,8 +23,9 @@ The action determines the coaction. At the generic matrix, with values in the co
 itself, the action sends `1 ⊗ m` to the coaction of `m` with its two factors exchanged, so two
 comodule structures on `M` with the same action of the generic matrix coincide
 (`TauCeti.MatrixMonoid.comodule_ext_of_matrixRepresentation_genericMatrix`). Matrices with values
-in `R`, or in fields, do not suffice: over `𝔽₂` the one-dimensional comodules `x ↦ x ⊗ X₁₁` and
-`x ↦ x ⊗ X₁₁²` of `Mat₁` agree on every `𝔽₂`-valued matrix.
+in the base ring `R` alone need not suffice: over `𝔽₂` the one-dimensional comodules
+`x ↦ x ⊗ X₁₁` and `x ↦ x ⊗ X₁₁²` of `Mat₁` agree on every `𝔽₂`-valued matrix, although they are
+told apart by matrices with values in `𝔽₄`.
 
 ## Main declarations
 
