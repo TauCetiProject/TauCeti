@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
+public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Hypergeometric
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.EulerTransformation
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
-import TauCeti.RingTheory.Binomial
 
 /-!
 # Transposition and reflection of the degree for `𝔓^τ_{mn}(cosh t)`
@@ -30,16 +29,14 @@ reciprocal Gamma functions so that they hold at the poles too (Vilenkin–Klimyk
 * `TauCeti.SU11.boostMatrixElement_swap`: transposition of the weights.
 * `TauCeti.SU11.boostMatrixElement_reflect_swap`: reflection with exchanged weights.
 * `TauCeti.SU11.boostMatrixElement_reflect`: reflection `τ ↦ −τ − 1` of the degree.
-* `TauCeti.SU11.conj_boostMatrixElement_of_degree_re_eq_neg_half`: on the principal line
-  `Re τ = −1/2`, `conj 𝔓^τ_{n+k,n} = (−1)^k 𝔓^τ_{n,n+k}`.
 * `TauCeti.SU11.boostMatrixElement_diagonal_im_eq_zero_of_degree_re_eq_neg_half`:
   on the principal line `Re τ = −1/2`, the diagonal matrix elements `𝔓^τ_{mm}` are real.
 
 ## Implementation notes
 
 For a natural shift `k`, both sides are read off the `tanh²` form
-`𝔓^τ_{n+k,n} = cosh(t/2)^{2τ} (−(τ − n))^{(k)} / k! · (−tanh(t/2))^k ₂F₁(−τ + n + k, −τ − n; k + 1;
-tanh²(t/2))` (`TauCeti.SU11.boostMatrixElement_add_natCast_eq_ordinaryHypergeometric`), where the
+`𝔓^τ_{n+k,n} = (τ − n − k + 1)_k / k! · cosh(t/2)^{2τ} tanh(t/2)^k ₂F₁(−τ − n, −τ + n + k; k + 1;
+tanh²(t/2))` (`TauCeti.SU11.boostMatrixElement_eq_hypergeometric`), where the
 Pochhammer factor combines with the reciprocal Gamma functions. Transposition then follows from the
 symmetry of `₂F₁` in its upper parameters, after sign reversal `𝔓^τ_{n,n+k} = 𝔓^τ_{−n,−n−k}`;
 reflection follows from Euler's transformation
@@ -79,22 +76,16 @@ private theorem boostMatrixElement_mul_inv_Gamma_sub (τ : ℂ) (n t : ℝ) (k :
       (Real.cosh (t / 2) : ℂ) ^ (2 * τ) * ((Real.tanh (t / 2) : ℂ) ^ k * (k ! : ℂ)⁻¹ *
         (Gamma (τ - (n + k : ℝ) + 1))⁻¹ *
           ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2)) := by
-  -- `(−a)^{(k)} (−1)^k / Γ(a + 1) = 1 / Γ(a − k + 1)` with `a = τ − n`
-  have hΓ := inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (τ - n - k + 1) k
-  have harg : τ - n - k + 1 + k = τ - n + 1 := by ring
+  have hΓ := inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast
+    (τ - (n + k : ℝ) + 1) k
+  have harg : τ - ((n + k : ℝ) : ℂ) + 1 + k = τ - n + 1 := by push_cast; ring
   rw [harg] at hΓ
-  have hshift : τ - ((n + k : ℝ) : ℂ) + 1 = τ - n - k + 1 := by push_cast; ring
-  rw [hshift]
-  have hpoch : (ascPochhammer ℂ k).eval (-(τ - n)) =
-      (-1) ^ k * (ascPochhammer ℂ k).eval (τ - n - k + 1) := by
-    rw [ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer]
-  have hsign : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
-  rw [boostMatrixElement_add_natCast_eq_ordinaryHypergeometric,
-    TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, hpoch, hΓ, neg_pow]
-  linear_combination ((Real.cosh (t / 2) : ℂ) ^ (2 * τ) * (k ! : ℂ)⁻¹ *
-    (ascPochhammer ℂ k).eval (τ - n - k + 1) * (Gamma (τ - n + 1))⁻¹ *
-      (Real.tanh (t / 2) : ℂ) ^ k *
-        ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2)) * hsign
+  have hparams : -τ - n = -(τ + n) ∧ -τ + (n + k : ℝ) = -(τ - n) + k := by
+    push_cast
+    constructor <;> ring
+  rw [boostMatrixElement_eq_hypergeometric, ordinaryHypergeometric_symm,
+    hparams.1, hparams.2, hΓ]
+  ring
 
 /-! ### Transposition -/
 
@@ -235,24 +226,18 @@ theorem boostMatrixElement_reflect (τ : ℂ) (n : ℝ) (k : ℤ) (t : ℝ) :
   have h := boostMatrixElement_swap τ n k t
   linear_combination -(-1 : ℂ) ^ k * h
 
-/-- On the principal line `Re τ = −1/2`, conjugation transposes the weights up to a sign:
-`conj 𝔓^τ_{n+k,n}(cosh t) = (−1)^k 𝔓^τ_{n,n+k}(cosh t)` for real `n` and `k ∈ ℤ`, since there
-`conj τ = −τ − 1`. -/
-theorem conj_boostMatrixElement_of_degree_re_eq_neg_half {τ : ℂ} (hτ : τ.re = -1 / 2) (n : ℝ)
-    (k : ℤ) (t : ℝ) :
-    conj (boostMatrixElement τ (n + k) n t) = (-1 : ℂ) ^ k * boostMatrixElement τ n (n + k) t := by
-  have hconj : conj τ = -τ - 1 := Complex.ext
-    (by simp only [conj_re, sub_re, neg_re, one_re]; linarith)
-    (by simp only [conj_im, sub_im, neg_im, one_im, sub_zero])
-  rw [conj_boostMatrixElement, hconj, boostMatrixElement_reflect_swap]
-
 /-- On the principal line `Re τ = −1/2`, the diagonal matrix elements `𝔓^τ_{nn}(cosh t)`
 are real. -/
 @[simp]
 theorem boostMatrixElement_diagonal_im_eq_zero_of_degree_re_eq_neg_half {τ : ℂ}
     (hτ : τ.re = -1 / 2) (n t : ℝ) : (boostMatrixElement τ n n t).im = 0 := by
+  have hconj : conj τ = -τ - 1 := Complex.ext
+    (by simp only [conj_re, sub_re, neg_re, one_re]; linarith)
+    (by simp only [conj_im, sub_im, neg_im, one_im, sub_zero])
+  have heq := boostMatrixElement_reflect_swap τ n 0 t
+  simp only [Int.cast_zero, add_zero, zpow_zero, one_mul] at heq
   apply Complex.conj_eq_iff_im.mp
-  simpa only [Int.cast_zero, add_zero, zpow_zero, one_mul] using
-    conj_boostMatrixElement_of_degree_re_eq_neg_half hτ n 0 t
+  have h := conj_boostMatrixElement τ n 0 t
+  simpa only [Int.cast_zero, add_zero, hconj, heq] using h
 
 end TauCeti.SU11

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import TauCeti.Analysis.Complex.Poisson.InverseSquare
-import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Symmetry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -21,11 +20,7 @@ Parseval's identity computes the row sums of squares for every degree:
 principal series the right side is `𝔓^{-1}_{00}(cosh t) = 1`, the mean over the circle of the
 Poisson kernel `1 / |A_t(θ)|² = 1 / (cosh t + sinh t cos θ)`. This gives the unitarity relation of
 the rows of the principal series, and the bound `|𝔓^τ_{n+k,n}(cosh t)| ≤ 1` on `Re τ = -1/2`;
-at `n = k = 0` that is the bound `|P_{-1/2+iρ}(cosh t)| ≤ 1` of the conical functions. On that
-line `conj τ = -τ - 1`, and conjugation followed by the reflection `τ ↦ -τ - 1` of the degree
-transposes the weights up to a sign
-(`TauCeti.SU11.conj_boostMatrixElement_of_degree_re_eq_neg_half`), so
-`|𝔓^τ_{n,n+k}(cosh t)| = |𝔓^τ_{n+k,n}(cosh t)|` and the column sums equal the row sums. The weight
+at `n = k = 0` that is the bound `|P_{-1/2+iρ}(cosh t)| ≤ 1` of the conical functions. The weight
 `n` is any real number, not only a weight `n ∈ -e/2 + ℤ` of the principal series.
 
 ## Main declarations
@@ -36,8 +31,6 @@ transposes the weights up to a sign
 * `TauCeti.SU11.hasSum_norm_sq_boostMatrixElement_row`: `Σ_k |𝔓^τ_{n+k,n}(cosh t)|² = 1` for
   `Re τ = -1/2`.
 * `TauCeti.SU11.norm_boostMatrixElement_le_one`: `|𝔓^τ_{n+k,n}(cosh t)| ≤ 1` for `Re τ = -1/2`.
-* `TauCeti.SU11.hasSum_norm_sq_boostMatrixElement_column`: `Σ_k |𝔓^τ_{n,n+k}(cosh t)|² = 1` for
-  `Re τ = -1/2`.
 
 ## References
 
@@ -132,14 +125,5 @@ theorem norm_boostMatrixElement_le_one {τ : ℂ} (hτ : τ.re = -1 / 2) (n : �
     ‖boostMatrixElement τ (n + k) n t‖ ≤ 1 :=
   (sq_le_one_iff₀ (norm_nonneg _)).mp <|
     le_hasSum (hasSum_norm_sq_boostMatrixElement_row hτ n t) k fun _ _ => by positivity
-
-/-- **Unitarity relation of the columns of the principal series.** For `Re τ = -1/2` and real
-`n`, `Σ_{k ∈ ℤ} |𝔓^τ_{n,n+k}(cosh t)|² = 1`. -/
-theorem hasSum_norm_sq_boostMatrixElement_column {τ : ℂ} (hτ : τ.re = -1 / 2) (n t : ℝ) :
-    HasSum (fun k : ℤ => ‖boostMatrixElement τ n (n + k) t‖ ^ 2) 1 := by
-  refine (hasSum_norm_sq_boostMatrixElement_row hτ n t).congr_fun fun k => ?_
-  rw [← RCLike.norm_conj (boostMatrixElement τ (n + k) n t),
-    conj_boostMatrixElement_of_degree_re_eq_neg_half hτ, norm_mul,
-    norm_zpow, norm_neg, norm_one, one_zpow, one_mul]
 
 end TauCeti.SU11
