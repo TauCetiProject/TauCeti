@@ -172,6 +172,24 @@ theorem spectralProjector_apply (A : Matrix n n (WithBot R)) (j l : n) :
       (univ.filter A.IsCriticalNode).sup fun i ↦ kleenePlus A j i + kleenePlus A i l :=
   (rfl)
 
+/-- The sum of the two Kleene-plus entries through a critical node is bounded by the
+corresponding spectral-projector entry. -/
+theorem kleenePlus_add_kleenePlus_le_spectralProjector {s : n}
+    (hs : A.IsCriticalNode s) (i j : n) :
+    A.kleenePlus i s + A.kleenePlus s j ≤ A.spectralProjector i j := by
+  classical
+  rw [spectralProjector_apply]
+  exact le_sup (f := fun s ↦ A.kleenePlus i s + A.kleenePlus s j)
+    (mem_filter.mpr ⟨mem_univ _, hs⟩)
+
+/-- A value bounds a spectral-projector entry if and only if it bounds the sum of the two
+Kleene-plus entries through each critical node. -/
+theorem spectralProjector_apply_le_iff (A : Matrix n n (WithBot R)) (i j : n) (b : WithBot R) :
+    A.spectralProjector i j ≤ b ↔
+      ∀ s, A.IsCriticalNode s → A.kleenePlus i s + A.kleenePlus s j ≤ b := by
+  classical
+  simp only [spectralProjector_apply, Finset.sup_le_iff, mem_filter, mem_univ, true_and]
+
 /-- A spectral-projector entry is finite exactly when both Kleene-plus entries through some
 critical node are finite. -/
 theorem spectralProjector_apply_ne_bot_iff (A : Matrix n n (WithBot R)) (i j : n) :
@@ -185,10 +203,8 @@ theorem spectralProjector_apply_ne_bot_iff (A : Matrix n n (WithBot R)) (i j : n
 plus. -/
 theorem spectralProjector_le_kleenePlus [IsOrderedAddMonoid R]
     (hA : ∀ k i, mpPow A (k + 1) i i ≤ 0) (j l : n) :
-    spectralProjector A j l ≤ kleenePlus A j l := by
-  classical
-  rw [spectralProjector_apply]
-  exact Finset.sup_le fun i _ ↦ A.kleenePlus_add_kleenePlus_le hA j i l
+    spectralProjector A j l ≤ kleenePlus A j l :=
+  (A.spectralProjector_apply_le_iff j l _).mpr fun i _ ↦ A.kleenePlus_add_kleenePlus_le hA j i l
 
 end Projector
 

@@ -113,8 +113,7 @@ theorem mpPow_le_kleenePlus (A : Matrix n n (WithBot R))
   by_cases h : mpPow A k i j = ⊥
   · simp [h]
   let := toQuiver A.mpPattern
-  obtain ⟨p, hp, hw⟩ := A.exists_path_length_eq_addWeight_eq_mpPow
-    (fun x y hxy ↦ ⟨PLift.up ((A.mpPattern_apply_pos_iff x y).mpr hxy)⟩) h
+  obtain ⟨p, hp, hw⟩ := A.exists_mpPattern_path_length_eq_addWeight_eq_mpPow h
   have hclosed (i : n) (q : Quiver.Path i i) : q.addWeight (fun {i j} _ ↦ A i j) ≤ 0 := by
     cases hlen : q.length with
     | zero =>

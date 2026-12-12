@@ -19,10 +19,10 @@ cycle mean zero eventually equal the spectral projector if and only if the criti
 is one (`Matrix.eventually_eq_spectralProjector_iff`).
 
 Over the same fields, if every cycle mean of a matrix is strictly negative, each power entry
-eventually lies below any prescribed finite threshold
-(`Matrix.eventually_mpPow_apply_le_of_forall_cycleMeans_neg`). For an irreducible matrix with
-maximum cycle mean zero, each power entry is eventually bounded above by the corresponding
-spectral-projector entry (`Matrix.eventually_mpPow_apply_le_spectralProjector`).
+is eventually at most any prescribed finite threshold
+(`Matrix.eventually_mpPow_apply_le_of_forall_cycleMeans_neg`). If the maximum cycle mean is
+zero, each finite spectral-projector entry eventually bounds the corresponding power entry
+(`Matrix.eventually_mpPow_apply_le_spectralProjector`).
 
 ## References
 
@@ -45,7 +45,21 @@ open Classical in
 avoids the critical nodes. -/
 private noncomputable def eraseCriticalRows [AddCommMonoid R] [LE R]
     (A : Matrix n n (WithBot R)) : Matrix n n (WithBot R) :=
-  of fun i j ↦ if A.IsCriticalNode i then ⊥ else A i j
+  of (({i | A.IsCriticalNode i} : Set n).piecewise (fun _ _ ↦ ⊥) (fun i j ↦ A i j))
+
+private theorem eraseCriticalRows_apply_of_isCriticalNode [AddCommMonoid R] [LE R]
+    {A : Matrix n n (WithBot R)} {i j : n} (hi : A.IsCriticalNode i) :
+    eraseCriticalRows A i j = ⊥ := by
+  classical
+  have hi' : i ∈ ({s | A.IsCriticalNode s} : Set n) := hi
+  rw [eraseCriticalRows, of_apply, Set.piecewise_eq_of_mem _ _ _ hi']
+
+private theorem eraseCriticalRows_apply_of_not_isCriticalNode [AddCommMonoid R] [LE R]
+    {A : Matrix n n (WithBot R)} {i j : n} (hi : ¬A.IsCriticalNode i) :
+    eraseCriticalRows A i j = A i j := by
+  classical
+  have hi' : i ∉ ({s | A.IsCriticalNode s} : Set n) := hi
+  rw [eraseCriticalRows, of_apply, Set.piecewise_eq_of_notMem _ _ _ hi']
 
 section LowerBound
 
@@ -114,9 +128,12 @@ private theorem cycleMeans_eraseCriticalRows_neg (h0 : 0 ∈ upperBounds A.cycle
   have hfin : (eraseCriticalRows A).cycleWeight c ≠ ⊥ := hc.trans_ne WithBot.coe_ne_bot
   have havoid (t : Fin (k + 1)) : ¬A.IsCriticalNode (c t) := by
     intro ht
-    simpa [eraseCriticalRows, ht] using (cycleWeight_ne_bot_iff _ _).mp hfin t
+    exact (cycleWeight_ne_bot_iff _ _).mp hfin t (eraseCriticalRows_apply_of_isCriticalNode ht)
   have hweight : A.cycleWeight c = ↑((k + 1) • μ) := by
-    simpa [cycleWeight_def, eraseCriticalRows, havoid] using hc
+    rw [← hc]
+    simp only [cycleWeight_def]
+    exact Finset.sum_congr rfl fun t _ ↦
+      (eraseCriticalRows_apply_of_not_isCriticalNode (havoid t)).symm
   have hμA : μ ∈ A.cycleMeans := (A.mem_cycleMeans_iff μ).mpr ⟨k, c, hweight⟩
   refine lt_of_le_of_ne (h0 hμA) ?_
   rintro rfl
@@ -131,33 +148,29 @@ private theorem mpPow_apply_le_sup_spectralProjector_eraseCriticalRows
   by_cases h : A.mpPow k i j = ⊥
   · simp [h]
   let := toQuiver A.mpPattern
-  obtain ⟨p, hp, hw⟩ := A.exists_path_length_eq_addWeight_eq_mpPow
-    (fun x y hxy ↦ ⟨PLift.up ((A.mpPattern_apply_pos_iff x y).mpr hxy)⟩) h
+  obtain ⟨p, hp, hw⟩ := A.exists_mpPattern_path_length_eq_addWeight_eq_mpPow h
   by_cases hvisit : ∃ s ∈ p.vertices, A.IsCriticalNode s
   · obtain ⟨s, hs, hcrit⟩ := hvisit
     obtain ⟨q, r, rfl⟩ := p.exists_eq_comp_of_mem_vertices hs
     apply le_sup_of_le_left
-    rw [← hw, Quiver.Path.addWeight_comp, spectralProjector_apply]
-    exact le_sup_of_le (mem_filter.mpr ⟨mem_univ s, hcrit⟩)
-      (add_le_add (addWeight_le_kleenePlus_of_isCriticalEndpoint h0 q (.inr hcrit))
-        (addWeight_le_kleenePlus_of_isCriticalEndpoint h0 r (.inl hcrit)))
+    rw [← hw, Quiver.Path.addWeight_comp]
+    exact (add_le_add (addWeight_le_kleenePlus_of_isCriticalEndpoint h0 q (.inr hcrit))
+      (addWeight_le_kleenePlus_of_isCriticalEndpoint h0 r (.inl hcrit))).trans
+        (kleenePlus_add_kleenePlus_le_spectralProjector hcrit i j)
   · have hweight : p.addWeight (fun {i j} _ ↦ eraseCriticalRows A i j) =
         p.addWeight (fun {i j} _ ↦ A i j) :=
-      p.addWeight_congr_of_mem_vertices fun {x _} _ hx _ ↦ by
-        have hnot : ¬A.IsCriticalNode x := fun hc ↦ hvisit ⟨x, hx, hc⟩
-        simp [eraseCriticalRows, hnot]
+      p.addWeight_congr_of_mem_vertices fun {x _} _ hx _ ↦
+        eraseCriticalRows_apply_of_not_isCriticalNode fun hc ↦ hvisit ⟨x, hx, hc⟩
     apply le_sup_of_le_right
     rw [← hw, ← hweight, ← hp]
     exact (eraseCriticalRows A).addWeight_le_mpPow p
 
-/-- Over an Archimedean ordered field, each power entry of an irreducible max-plus matrix with
-maximum cycle mean zero is eventually bounded above by the corresponding spectral projector
-entry. -/
+/-- Over an Archimedean ordered field, if the maximum cycle mean is zero, a finite
+spectral-projector entry eventually bounds the corresponding max-plus power entry. -/
 theorem eventually_mpPow_apply_le_spectralProjector [Archimedean R]
-    (h0 : IsGreatest A.cycleMeans 0) (hA : A.mpPattern.IsIrreducible) (i j : n) :
+    (h0 : IsGreatest A.cycleMeans 0) (i j : n) (hfin : A.spectralProjector i j ≠ ⊥) :
     ∀ᶠ k in atTop, A.mpPow k i j ≤ A.spectralProjector i j := by
-  obtain ⟨b, hb⟩ := WithBot.ne_bot_iff_exists.mp (A.spectralProjector_apply_ne_bot_of_isIrreducible
-    hA i j)
+  obtain ⟨b, hb⟩ := WithBot.ne_bot_iff_exists.mp hfin
   filter_upwards [eventually_mpPow_apply_le_of_forall_cycleMeans_neg
     (cycleMeans_eraseCriticalRows_neg h0.2) i j b] with k hk
   have hk' : (eraseCriticalRows A).mpPow k i j ≤ A.spectralProjector i j := hb ▸ hk
@@ -188,11 +201,10 @@ theorem eventually_eq_spectralProjector_iff [Archimedean R]
           simp only [hperiod, one_mul] at hdiag
           exact eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_nonneg
             (hdiag.mono fun _ hk ↦ hk.ge) i j
-      filter_upwards [eventually_mpPow_apply_le_spectralProjector h0 hA i j, hlower]
+      have hfin := A.spectralProjector_apply_ne_bot_of_isIrreducible hA i j
+      filter_upwards [eventually_mpPow_apply_le_spectralProjector h0 i j hfin, hlower]
         with k hu hl
-      refine le_antisymm hu ?_
-      rw [spectralProjector_apply]
-      exact Finset.sup_le fun s hs ↦ hl ⟨s, (mem_filter.mp hs).2⟩
+      exact le_antisymm hu ((A.spectralProjector_apply_le_iff i j _).mpr fun s hs ↦ hl ⟨s, hs⟩)
     exact (eventually_all.mpr fun i ↦ eventually_all.mpr (hpoint i)).mono
       fun _ h ↦ Matrix.ext h
 

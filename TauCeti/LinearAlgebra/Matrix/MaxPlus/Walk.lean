@@ -241,4 +241,15 @@ theorem isIrreducible_mpPattern_iff (A : Matrix n n (WithBot R)) :
 
 end Pattern
 
+/-- A finite max-plus power entry is attained by a path of the same length in the quiver
+of the matrix's finite entries. -/
+theorem exists_mpPattern_path_length_eq_addWeight_eq_mpPow
+    [Fintype n] [DecidableEq n] [AddCommMonoid R] [LinearOrder R]
+    (A : Matrix n n (WithBot R)) {k : ℕ} {i j : n} (h : A.mpPow k i j ≠ ⊥) :
+    let := toQuiver A.mpPattern
+    ∃ p : Quiver.Path i j, p.length = k ∧ p.addWeight (fun {i j} _ ↦ A i j) = A.mpPow k i j := by
+  let := toQuiver A.mpPattern
+  exact A.exists_path_length_eq_addWeight_eq_mpPow
+    (fun x y hxy ↦ ⟨PLift.up ((A.mpPattern_apply_pos_iff x y).mpr hxy)⟩) h
+
 end Matrix
