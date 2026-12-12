@@ -89,7 +89,8 @@ when read in such a trivialization
 a continuous linear map reading a bijective linear map of fibres in such frames is invertible, and
 its inverse reads the inverse of the fibre map
 (`Bundle.Trivialization.isInvertible_of_bijective_conj`,
-`Bundle.Trivialization.inverse_apply_of_bijective_conj`).
+`Bundle.Trivialization.inverse_apply_of_bijective_conj`); conversely, a fibre map read by an
+invertible map is bijective (`Bundle.Trivialization.bijective_of_isInvertible_conj`).
 
 Transport through a preferred fibre equivalence also shows that a family spanning a fibre with
 nontrivial model has a nonzero member (`VectorBundle.exists_ne_zero_of_span_range_eq_top`).
@@ -120,7 +121,11 @@ Reconstruction at equal base points agrees with the equality cast between fibres
 vector is the combination of the frame vectors `e⁻¹ bⱼ` with the coordinates of its reading in a
 basis `(bⱼ)` of the model fibre (`Bundle.Trivialization.sum_repr_smul_symmL`). Likewise a linear
 map between the fibres of two vector bundles is reassembled from its matrix entries in two
-trivializations (`Bundle.Trivialization.sum_sum_coord_smul_symm`).
+trivializations (`Bundle.Trivialization.sum_sum_coord_smul_symm`). In finite dimension, the reading
+`e'_b ∘ L ∘ e_b⁻¹` of such a linear map `L` in two linear trivializations is a continuous linear
+map of model fibres, linear in `L` (`Bundle.Trivialization.frameReading`), and changing the
+trivializations conjugates it by the coordinate changes
+(`Bundle.Trivialization.frameReading_apply_eq_coordChangeL`).
 
 A vector bundle whose model fibre `F` has dimension one (`hF : finrank 𝕜 F = 1`) is a line bundle.
 In a fibre `E b` a nonzero vector `v` is a basis, and `TauCeti.VectorBundle.lineCoord hF hv :
@@ -463,6 +468,17 @@ variable {𝕜} [CompleteSpace F] {F' : Type*} [NormedAddCommGroup F'] [NormedSp
   [FiberBundle F' E'] {e' : Trivialization F' (π F' E')} [e'.IsLinear 𝕜] {b : B}
   {S : E b →ₗ[𝕜] E' b} {A : F →L[𝕜] F'}
 
+omit [CompleteSpace F] [CompleteSpace F'] in
+/-- In frames over `b`, a map `A` reading a fibre map `S` is `S` conjugated by the fibre
+equivalences at `b`. -/
+private theorem coe_eq_comp_comp_of_conj (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet)
+    (hA : ∀ v, A v = e'.continuousLinearMapAt 𝕜 b (S (e.symm b v))) :
+    ⇑A = ⇑(e'.continuousLinearEquivAt 𝕜 b hb') ∘ S ∘
+      ⇑(e.continuousLinearEquivAt 𝕜 b hb).symm := by
+  ext v
+  rw [hA, Function.comp_apply, Function.comp_apply, continuousLinearEquivAt_symm_apply,
+    e'.coe_continuousLinearEquivAt_eq (R := 𝕜) hb']
+
 /-- **A map reading a bijection in frames is invertible.** For linear trivializations `e` of `E`
 and `e'` of `E'` whose base sets contain `b`, with Banach model fibres, a continuous linear map
 `A : F → F'` reading a bijective linear map `S : E_b → E'_b` in these frames,
@@ -470,16 +486,23 @@ and `e'` of `E'` whose base sets contain `b`, with Banach model fibres, a contin
 theorem isInvertible_of_bijective_conj (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet)
     (hS : Function.Bijective S) (hA : ∀ v, A v = e'.continuousLinearMapAt 𝕜 b (S (e.symm b v))) :
     A.IsInvertible := by
-  -- In these frames `A` is `S` conjugated by the fibre equivalences at `b`.
-  have hAeq : ⇑A = ⇑(e'.continuousLinearEquivAt 𝕜 b hb') ∘ S ∘
-      ⇑(e.continuousLinearEquivAt 𝕜 b hb).symm := by
-    ext v
-    rw [hA, Function.comp_apply, Function.comp_apply, continuousLinearEquivAt_symm_apply,
-      e'.coe_continuousLinearEquivAt_eq (R := 𝕜) hb']
   refine ContinuousLinearMap.isInvertible_iff_bijective.2 ?_
-  rw [hAeq]
+  rw [e.coe_eq_comp_comp_of_conj hb hb' hA]
   exact (e'.continuousLinearEquivAt 𝕜 b hb').bijective.comp
     (hS.comp (e.continuousLinearEquivAt 𝕜 b hb).symm.bijective)
+
+omit [CompleteSpace F] [CompleteSpace F'] in
+/-- **A fibre map read by an invertible map in frames is bijective.** For linear trivializations
+`e` of `E` and `e'` of `E'` whose base sets contain `b`, a linear map `S : E_b → E'_b` read in
+these frames by an invertible continuous linear map `A : F → F'`, `A v = e'_b (S (e_b⁻¹ v))`, is
+bijective: the converse of `Bundle.Trivialization.isInvertible_of_bijective_conj`. -/
+theorem bijective_of_isInvertible_conj (hb : b ∈ e.baseSet) (hb' : b ∈ e'.baseSet)
+    (hA' : A.IsInvertible) (hA : ∀ v, A v = e'.continuousLinearMapAt 𝕜 b (S (e.symm b v))) :
+    Function.Bijective S := by
+  have h := hA'.bijective
+  rwa [e.coe_eq_comp_comp_of_conj hb hb' hA,
+    (e'.continuousLinearEquivAt 𝕜 b hb').bijective.of_comp_iff',
+    Function.Bijective.of_comp_iff _ (e.continuousLinearEquivAt 𝕜 b hb).symm.bijective] at h
 
 /-- **The inverse of a map reading a bijection in frames.** For linear trivializations `e` of `E`
 and `e'` of `E'` whose base sets contain `b`, with Banach model fibres, let a continuous linear map
@@ -551,6 +574,43 @@ theorem coordChangeL_apply_snd {p : TotalSpace F E} (hb : p.proj ∈ e.baseSet)
   exact e.coordChange_apply_snd e' hb
 
 end CoordChangeL
+
+section FrameReading
+
+variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F] [∀ b, TopologicalSpace (E b)] [FiberBundle F E]
+  (e : Trivialization F (π F E)) [e.IsLinear 𝕜] {F' : Type*} [NormedAddCommGroup F']
+  [NormedSpace 𝕜 F'] {E' : B → Type*} [TopologicalSpace (TotalSpace F' E')]
+  [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)] [∀ b, TopologicalSpace (E' b)]
+  [FiberBundle F' E'] (e' : Trivialization F' (π F' E')) [e'.IsLinear 𝕜]
+
+/-- The reading `e'_b ∘ L ∘ e_b⁻¹ : F → F'` of a linear map `L : E_b → E'_b` in the frames of
+linear trivializations `e` of `E` and `e'` of `E'`, as a linear function of `L`. -/
+def frameReading (b : B) : (E b →ₗ[𝕜] E' b) →ₗ[𝕜] F →L[𝕜] F' where
+  toFun L := LinearMap.toContinuousLinearMap
+    ((e'.continuousLinearMapAt 𝕜 b).toLinearMap ∘ₗ L ∘ₗ (e.symmL 𝕜 b).toLinearMap)
+  map_add' L L' := by ext; simp
+  map_smul' a L := by ext; simp
+
+/-- The reading of `L` in frames sends `v` to `e'_b (L (e_b⁻¹ v))`. -/
+@[simp]
+theorem frameReading_apply (b : B) (L : E b →ₗ[𝕜] E' b) (v : F) :
+    e.frameReading 𝕜 e' b L v = e'.continuousLinearMapAt 𝕜 b (L (e.symmL 𝕜 b v)) :=
+  (rfl)
+
+/-- **Change of frames.** Over the base sets of linear trivializations `e`, `e₀` of `E` and `e'`,
+`e₀'` of `E'`, the reading of a linear map in `e₀`, `e₀'` is its reading in `e`, `e'` between the
+coordinate changes. -/
+theorem frameReading_apply_eq_coordChangeL (e₀ : Trivialization F (π F E)) [e₀.IsLinear 𝕜]
+    (e₀' : Trivialization F' (π F' E')) [e₀'.IsLinear 𝕜] {b : B}
+    (hb : b ∈ e₀.baseSet ∩ e.baseSet) (hb' : b ∈ e'.baseSet ∩ e₀'.baseSet) (L : E b →ₗ[𝕜] E' b)
+    (v : F) :
+    e₀.frameReading 𝕜 e₀' b L v =
+      e'.coordChangeL 𝕜 e₀' b (e.frameReading 𝕜 e' b L (e₀.coordChangeL 𝕜 e b v)) := by
+  rw [frameReading_apply, frameReading_apply, e.symmL_coordChangeL 𝕜 e₀ hb]
+  conv_lhs => rw [← e'.symmL_continuousLinearMapAt (R := 𝕜) hb'.1 (L (e₀.symmL 𝕜 b v)),
+    ← e₀'.symmL_coordChangeL 𝕜 e' hb', e₀'.continuousLinearMapAt_symmL hb'.2]
+
+end FrameReading
 
 end Bundle.Trivialization
 
