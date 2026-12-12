@@ -20,6 +20,9 @@ every linear map out of `M` is a finite sum of rank-one maps `φ.smulRight n`; t
 the rank-one forms is `dualTensorHom_tmul_eq_smulRight`. This gives an induction principle,
 `LinearMap.induction_on_smulRight`, for properties of such maps that are closed under addition.
 
+Contracting a vector with the dual factor of a dual tensor evaluates its associated linear map,
+as recorded by `TensorProduct.lid_contractRight_rTensor_assoc_symm`.
+
 The file also records how evaluating dual factors interacts with rearranging a fourfold tensor
 product: `TensorProduct.map_lTensor_eval_tensorTensorTensorComm_tmul` evaluates the dual factors
 of `tensorTensorTensorComm ((a ⊗ b) ⊗ ψ)` at `x` and `y`, giving `dualDistrib ψ (x ⊗ y) • (a ⊗ b)`.
@@ -98,5 +101,15 @@ theorem map_lTensor_eval_tensorTensorTensorComm_tmul {A B X Y : Type*} [AddCommM
   | tmul φ φ' =>
     simp only [tensorTensorTensorComm_tmul, map_tmul, LinearMap.comp_apply, LinearMap.lTensor_tmul,
       Dual.eval_apply, LinearEquiv.coe_toLinearMap, rid_tmul, dualDistrib_apply, smul_tmul_smul]
+
+/-- Contraction after reassociation evaluates the linear map associated to a dual tensor. -/
+@[simp]
+theorem lid_contractRight_rTensor_assoc_symm (t : Module.Dual R M ⊗[R] N) (x : M) :
+    TensorProduct.lid R N ((contractRight R M).rTensor N
+      ((TensorProduct.assoc R M (Module.Dual R M) N).symm (x ⊗ₜ[R] t))) =
+      dualTensorHom R M N t x := by
+  induction t using TensorProduct.inductionOn with
+  | tmul ℓ y => simp
+  | add t t' ht ht' => simp_all [tmul_add]
 
 end TensorProduct
