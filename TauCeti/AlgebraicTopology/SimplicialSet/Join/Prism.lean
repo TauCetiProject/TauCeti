@@ -521,7 +521,7 @@ lemma inr_piece_last (X Y : SSet.{u}) (m : ℕ) :
     rw [Category.assoc, inr_piece_snd X Y m 0, h]
     simp
 
-@[reassoc (attr := simp)]
+@[reassoc]
 lemma map_last_piece_last (X Y : SSet.{u}) (m : ℕ) :
     map (lift (𝟙 X) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))))
       (lift (𝟙 Y) (stdSimplex.isTerminalObj₀.from _)) ≫ piece X Y m 0 =
