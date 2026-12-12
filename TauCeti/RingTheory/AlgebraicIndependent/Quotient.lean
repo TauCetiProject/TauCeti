@@ -56,12 +56,13 @@ theorem AlgebraicIndependent.of_comp_quotientMk_span_natCast {ι : Type*} {x : �
     intro f hf
     have hmap : MvPolynomial.map (algebraMap ℤ (ZMod p)) f = 0 := by
       refine hx ?_
-      rw [map_zero, aeval_map_algebraMap, Function.comp_def, ← Ideal.Quotient.mkₐ_eq_mk ℤ,
-        ← comp_aeval_apply, hf, map_zero]
+      rw [aeval_map_algebraMap]
+      simpa [Function.comp_def, comp_aeval_apply] using
+        congrArg (Ideal.Quotient.mkₐ ℤ (Ideal.span {(p : A)})) hf
     obtain ⟨g, rfl⟩ := (C_dvd_iff_map_hom_eq_zero _ _ (fun r ↦ by
       rw [eq_intCast]; exact CharP.intCast_eq_zero_iff (ZMod p) p r) f).2 hmap
     refine ⟨g, rfl, ?_⟩
-    rw [map_mul, aeval_C, algebraMap_int_eq, eq_intCast, Int.cast_natCast] at hf
+    simp only [map_mul, map_natCast] at hf
     exact (mul_right_mem_nonZeroDivisors_eq_zero_iff hpA).1 (by rwa [mul_comm])
   -- Hence every coefficient of a relation is divisible by every power of `p`.
   have hdvd : ∀ n : ℕ, ∀ f : MvPolynomial ι ℤ, aeval x f = 0 → ∀ m, (p : ℤ) ^ n ∣ f.coeff m := by
@@ -75,7 +76,7 @@ theorem AlgebraicIndependent.of_comp_quotientMk_span_natCast {ι : Type*} {x : �
       exact mul_dvd_mul_left _ (ih g hg m)
   refine algebraicIndependent_iff.2 fun f hf ↦ ?_
   ext m
-  rw [AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  suffices f.coeff m = 0 by simpa
   refine Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (hdvd (f.coeff m).natAbs f hf m) ?_
   rw [Int.natAbs_pow, Int.natAbs_natCast]
   exact Nat.lt_pow_self hp
