@@ -52,6 +52,8 @@ the exponentials above preserve an integral lattice. The application to the Kost
 * `TauCeti.exp_zsmul_smul_mem`: `exp (t • x)` preserves an additive subgroup that the divided
   powers of `x` preserve.
 * `TauCeti.nilpotentExpUnit`: the exponential of a nilpotent element as a unit.
+* `Commute.isNilpotent_exp_right`, `Commute.isNilpotent_exp_left`: commuting with an element passes
+  to its nilpotent exponential.
 * `TauCeti.expSMulHom`: the homomorphism from the additive monoid of a commutative scalar semiring
   to the units, `t ↦ exp (t • x)`; the one-parameter group when the scalars form a ring.
 * `TauCeti.expZSMulAddAut`: the induced action by additive automorphisms on an additive subgroup
@@ -113,6 +115,23 @@ theorem exp_mulRight_apply {x : A} (hx : IsNilpotent x) (a : A) :
   simp [exp_eq_sum hk_right, exp_eq_sum hk, mul_sum, mul_smul_comm]
 
 end IsNilpotent
+
+section Commute
+
+variable {A : Type*} [Ring A] [Module ℚ A]
+
+/-- An element commuting with `a` commutes with `IsNilpotent.exp a`. -/
+theorem Commute.isNilpotent_exp_right {a b : A} (h : Commute b a) :
+    Commute b (IsNilpotent.exp a) := by
+  rw [IsNilpotent.exp]
+  exact Commute.sum_right _ _ _ fun i _ ↦ (h.pow_right i).smul_right _
+
+/-- An element commuting with `a` commutes with `IsNilpotent.exp a` on the left. -/
+theorem Commute.isNilpotent_exp_left {a b : A} (h : Commute a b) :
+    Commute (IsNilpotent.exp a) b :=
+  h.symm.isNilpotent_exp_right.symm
+
+end Commute
 
 namespace TauCeti
 

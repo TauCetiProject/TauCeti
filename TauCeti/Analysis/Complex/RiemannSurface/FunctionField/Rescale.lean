@@ -24,6 +24,8 @@ of its meromorphic function field. The action extends rescaling on rational func
 The fixed functions are precisely those constant on the multiplicative orbits of the
 shift, the invariance condition for descent to the elliptic quotient when `‖q‖ < 1`.
 Inverting the punctured-plane coordinate conjugates rescaling by `q` to rescaling by `q⁻¹`.
+The file also relates meromorphy at points of `ℂˣ` to meromorphy of the underlying function
+on `ℂ` (`TauCeti.RiemannSurface.meromorphicAt_units_iff`).
 -/
 
 public noncomputable section

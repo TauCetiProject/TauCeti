@@ -57,18 +57,8 @@ def multThetaMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) : MeromorphicFun
 
 /-- For `‖q‖ < 1`, `multThetaMeromorphic q hq ≠ 0`. -/
 theorem multThetaMeromorphic_ne_zero (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
-    multThetaMeromorphic q hq ≠ 0 := by
-  have h1 : multTheta (q : ℂ) 1 ≠ 0 := multTheta_ne_zero hq fun k hk ↦ by
-    have hn : ‖(1 : ℂ)‖ = ‖(-(q : ℂ) ^ k)‖ := congrArg norm hk
-    rw [norm_one, norm_neg, norm_zpow] at hn
-    rcases lt_trichotomy k 0 with hk0 | rfl | hk0
-    · have hlt := zpow_lt_one₀ (norm_pos_iff.mpr q.ne_zero) hq (Int.neg_pos.mpr hk0)
-      have hmul : ‖(q : ℂ)‖ ^ k * ‖(q : ℂ)‖ ^ (-k) = 1 := by
-        rw [← zpow_add₀ (norm_ne_zero_iff.mpr q.ne_zero), add_neg_cancel, zpow_zero]
-      rw [← hn, one_mul] at hmul; linarith
-    · norm_num at hk
-    · linarith [zpow_lt_one₀ (norm_pos_iff.mpr q.ne_zero) hq hk0]
-  exact fun h0 ↦ h1 <| OnePoint.coe_injective <| by
+    multThetaMeromorphic q hq ≠ 0 :=
+  fun h0 ↦ multTheta_one_ne_zero hq <| OnePoint.coe_injective <| by
     simpa only [multThetaMeromorphic_apply, Units.val_one, coe_zero] using
       congrFun (congrArg DFunLike.coe h0) (1 : ℂˣ)
 
@@ -84,22 +74,28 @@ def qCharMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) : (Merom
     div_ne_zero (multThetaMeromorphic_ne_zero q hq) <|
       (map_ne_zero_iff (rescale c) (rescale c).injective).mpr (multThetaMeromorphic_ne_zero q hq)
 
+/-- Underlying meromorphic function of `qCharMeromorphic q hq c`. -/
+@[simp] theorem coe_qCharMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) :
+    (qCharMeromorphic q hq c : MeromorphicFunction ℂˣ) =
+      multThetaMeromorphic q hq / rescale c (multThetaMeromorphic q hq) :=
+  Units.val_mk0 _
+
 /-- Away from the zeros of `Θ_q(c z)`, `qCharMeromorphic q hq c` evaluates to `qChar q c z`. -/
 theorem qCharMeromorphic_apply_of_ne_zero (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (c z : ℂˣ)
     (hcz : multTheta (q : ℂ) ((c : ℂ) * (z : ℂ)) ≠ 0) :
     (qCharMeromorphic q hq c : MeromorphicFunction ℂˣ) z =
       ((qChar (q : ℂ) (c : ℂ) (z : ℂ) : ℂ) : OnePoint ℂ) := by
-  change (multThetaMeromorphic q hq * (rescale c (multThetaMeromorphic q hq))⁻¹) z = _
-  rw [mul_apply_of_eq_coe (multThetaMeromorphic_apply q hq z)
-    (inv_apply_of_eq_coe (by rw [rescale_apply, multThetaMeromorphic_apply, Units.val_mul]) hcz),
+  rw [coe_qCharMeromorphic, div_eq_mul_inv,
+    mul_apply_of_eq_coe (multThetaMeromorphic_apply q hq z)
+      (inv_apply_of_eq_coe (by rw [rescale_apply, multThetaMeromorphic_apply, Units.val_mul]) hcz),
     ← div_eq_mul_inv, qChar_def]
 
 /-- At `c = 1`, `qCharMeromorphic q hq 1 = 1`. -/
 @[simp] theorem qCharMeromorphic_one (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) :
     qCharMeromorphic q hq 1 = 1 :=
   Units.ext <| by
-    change multThetaMeromorphic q hq / rescale 1 (multThetaMeromorphic q hq) = 1
-    rw [map_one, AlgEquiv.one_apply, div_self (multThetaMeromorphic_ne_zero q hq)]
+    rw [coe_qCharMeromorphic, Units.val_one, map_one, AlgEquiv.one_apply,
+      div_self (multThetaMeromorphic_ne_zero q hq)]
 
 /-- Shift equation in `MeromorphicFunction ℂˣ`: `rescale q e_c = c * e_c`. -/
 theorem rescale_qCharMeromorphic (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (c : ℂˣ) :
@@ -150,15 +146,6 @@ local instance : CharZero (MeromorphicFunction ℂˣ) :=
 
 variable {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem toAlgHom_toRingHom (e : MeromorphicFunction ℂˣ ≃ₐ[ℂ] MeromorphicFunction ℂˣ) :
-    e.toAlgHom.toRingHom = e.toRingHom := RingHom.ext fun _ ↦ rfl
-
-private theorem rescale_comapQuotientZPowers (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)]
-    (f : MeromorphicFunction (ℂˣ ⧸ Subgroup.zpowers q)) :
-    rescale q (comapQuotientZPowers q f) = comapQuotientZPowers q f := by
-  ext x; rw [rescale_apply, comapQuotientZPowers_apply, comapQuotientZPowers_apply]
-  congr 1; simpa only [mul_comm q x] using QuotientGroup.mk_mul_of_mem x (Subgroup.mem_zpowers q)
-
 /-- Canonical fundamental solution `E_C ∈ GL ι (MeromorphicFunction ℂˣ)` of `σ_q Y = C Y`. -/
 def qFundamentalSolution (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) :
     GL ι (MeromorphicFunction ℂˣ) :=
@@ -168,13 +155,16 @@ def qFundamentalSolution (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) 
 theorem map_rescale_qFundamentalSolution (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom (qFundamentalSolution q hq C) =
       Matrix.GeneralLinearGroup.map (algebraMap ℂ (MeromorphicFunction ℂˣ)) C *
-        qFundamentalSolution q hq C :=
-  (toAlgHom_toRingHom (rescale q)) ▸ TauCeti.map_constantFundamental (rescale q).toAlgHom
-    (rescale_qCharMeromorphic q hq) (rescale_qLogMeromorphic q hq) C
+        qFundamentalSolution q hq C := by
+  simpa only [qFundamentalSolution, AlgHom.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+    AlgEquiv.toRingHom_toAlgHom] using TauCeti.map_constantFundamental (rescale q).toAlgHom
+      (fun c _ ↦ rescale_qCharMeromorphic q hq c) (fun _ ↦ rescale_qLogMeromorphic q hq)
 
-/-- On a `c`-eigenvector of `Cₛ`, the semisimple factor of `qFundamentalSolution` acts by `e_c`. -/
-theorem qFundamentalSolution_mulVec_of_mem_eigenspace (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ)
-    (c : ℂˣ) {v : ι → ℂ} (hv : v ∈ Module.End.eigenspace
+/-- On a `c`-eigenvector of `C.semisimplePart`,
+`TauCeti.semisimpleFundamental (qCharMeromorphic q hq) C` acts by `e_c`. -/
+theorem semisimpleFundamental_qCharMeromorphic_mulVec_of_mem_eigenspace
+    (q : ℂˣ) (hq : ‖(q : ℂ)‖ < 1) (C : GL ι ℂ) (c : ℂˣ) {v : ι → ℂ}
+    (hv : v ∈ Module.End.eigenspace
       (Matrix.GeneralLinearGroup.toLin C.semisimplePart : Module.End ℂ (ι → ℂ)) (c : ℂ)) :
     (TauCeti.semisimpleFundamental (qCharMeromorphic q hq) C :
         Matrix ι ι (MeromorphicFunction ℂˣ)) *ᵥ (algebraMap ℂ (MeromorphicFunction ℂˣ) ∘ v) =
@@ -214,8 +204,8 @@ theorem qFundamentalSolution_fromBlocksGL [Fintype κ] [DecidableEq κ] (q : ℂ
       TauCeti.fromBlocksGL (qFundamentalSolution q hq C, qFundamentalSolution q hq D) :=
   TauCeti.constantFundamental_fromBlocksGL (qCharMeromorphic q hq) (qLogMeromorphic q hq) C D
 
-/-- Any meromorphic solution of `σ_q Y = C Y` equals `E_C U` for a unique invertible matrix `U`
-on `ℂˣ ⧸ q^ℤ`. -/
+/-- An invertible meromorphic matrix `Y` is a fundamental solution of `σ_q Y = C Y` if and only
+if `Y = E_C U` for a unique invertible matrix `U` on `ℂˣ ⧸ q^ℤ`. -/
 theorem existsUnique_eq_qFundamentalSolution_mul_comapQuotientZPowers
     (q : ℂˣ) [Fact (‖(q : ℂ)‖ < 1)] (C : GL ι ℂ) (Y : GL ι (MeromorphicFunction ℂˣ)) :
     Matrix.GeneralLinearGroup.map (rescale q).toRingHom Y =
@@ -225,15 +215,20 @@ theorem existsUnique_eq_qFundamentalSolution_mul_comapQuotientZPowers
           Matrix.GeneralLinearGroup.map (comapQuotientZPowers q).toRingHom U := by
   refine ⟨fun hY ↦ ?_, fun ⟨U, hU, _⟩ ↦ ?_⟩
   · have hinv := TauCeti.map_inv_mul_eq_self_of_map_eq_mul (rescale q).toAlgHom
-      (by rw [toAlgHom_toRingHom]; exact map_rescale_qFundamentalSolution q Fact.out C)
-      (by rw [toAlgHom_toRingHom]; exact hY)
-    rw [toAlgHom_toRingHom] at hinv
-    obtain ⟨U, hU⟩ := Matrix.GeneralLinearGroup.mem_range_map_iff.mpr fun i j ↦ by
+      (by simpa only [AlgHom.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+        AlgEquiv.toRingHom_toAlgHom] using map_rescale_qFundamentalSolution q Fact.out C)
+      (by simpa only [AlgHom.toRingHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+        AlgEquiv.toRingHom_toAlgHom] using hY)
+    simp only [AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom] at hinv
+    obtain ⟨U, hU⟩ := Matrix.GeneralLinearGroup.mem_range_map_iff
+        (f := (comapQuotientZPowers q).toRingHom)
+        (g := (qFundamentalSolution q Fact.out C)⁻¹ * Y).mpr fun i j ↦ by
       have h := congrArg (fun M : GL ι (MeromorphicFunction ℂˣ) ↦
         (M : Matrix ι ι (MeromorphicFunction ℂˣ)) i j) hinv
       rw [Matrix.GeneralLinearGroup.map_apply] at h
-      change _ ∈ (comapQuotientZPowers q).fieldRange
-      rw [fieldRange_comapQuotientZPowers, IntermediateField.mem_fixedField_zpowers_iff]
+      simp only [RingHom.mem_range, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+        ← AlgHom.mem_fieldRange, fieldRange_comapQuotientZPowers,
+        IntermediateField.mem_fixedField_zpowers_iff]
       exact h
     refine ⟨U, eq_mul_of_inv_mul_eq hU.symm, fun V hV ↦ ?_⟩; subst hV
     exact (Matrix.GeneralLinearGroup.map_injective (comapQuotientZPowers q).injective
