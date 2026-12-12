@@ -286,12 +286,12 @@ theorem multiColumnOperation_prodMvPolynomialMulLeft (z : ∀ τ, Matrix (Fin (N
         exact congrArg Polynomial.mapAlgHom
           (AlgHom.ext fun g ↦ by
             rw [AlgHom.comp_apply, AlgHom.comp_apply, Matrix.prodMvPolynomialMulLeft_rename])
-      rw [AlgHom.comp_apply, AlgHom.comp_apply,
-        ← rename_X (R := R) (Sigma.mk (β := fun i ↦ Fin (N' i) × Fin (n i)) τ') (b, i),
-        Matrix.prodMvPolynomialMulLeft_rename, multiColumnOperation_rename_same,
+      have hX := (rename_X (R := R) (Sigma.mk (β := fun i ↦ Fin (N' i) × Fin (n i)) τ') (b, i)).symm
+      rw [hX]
+      simp only [AlgHom.comp_apply, Matrix.prodMvPolynomialMulLeft_rename,
         multiColumnOperation_rename_same, columnOperation_mvPolynomialMulLeft]
-      rw [AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, ← Polynomial.coe_mapAlgHom,
-        ← Polynomial.coe_mapAlgHom, ← AlgHom.comp_apply, hc, AlgHom.comp_apply]
+      simpa only [AlgHom.comp_apply, Polynomial.coe_mapAlgHom, AlgHom.toRingHom_eq_coe] using
+        DFunLike.congr_fun hc (columnOperation R s t (X (b, i)))
     · simp [hτ]
   exact congr($h f)
 
