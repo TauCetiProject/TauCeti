@@ -57,6 +57,15 @@ theorem mk_mem_edgeFinset (D : PerfectMatching α) (a b : α) :
   · intro h
     exact ⟨a, Or.inl ⟨rfl, h⟩⟩
 
+/-- The edge of a perfect matching through a vertex is the pair of that vertex and its
+partner. -/
+theorem eq_mk_of_mem_edgeFinset (D : PerfectMatching α) {e : Sym2 α} (he : e ∈ D.edgeFinset)
+    {a : α} (ha : a ∈ e) : e = s(a, D.val a) := by
+  obtain ⟨c, rfl⟩ := (D.mem_edgeFinset e).mp he
+  rcases Sym2.mem_iff.mp ha with rfl | rfl
+  · rfl
+  · rw [D.apply_apply, Sym2.eq_swap]
+
 /-- No edge of a perfect matching is diagonal. -/
 theorem not_isDiag_of_mem_edgeFinset (D : PerfectMatching α) {e : Sym2 α}
     (he : e ∈ D.edgeFinset) : ¬e.IsDiag := by
