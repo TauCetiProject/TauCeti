@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.SingleColour.Basic
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
+public import TauCeti.Algebra.NilHecke.Cyclotomic.Grassmannian
+
+/-!
+# Grassmannian matrix models of single-colour cyclotomic KLR blocks
+
+The fixed-content cyclotomic algebra `R^Λ(nα_c)` is a matrix algebra of size `n!` over
+`Λₙ / (h_(Λ(c)-n+1), …, h_(Λ(c)))` when `n ≤ Λ(c)`. Its basis consists of matrix units
+decorated by Schur classes in the `n × (Λ(c) - n)` rectangle. The block is free over the
+coefficient ring, and its rank over a nonzero ring is `(n!)² * choose (Λ(c)) n`.
+Over a nonzero coefficient ring it vanishes precisely when `Λ(c) < n`.
+
+The model uses the fixed-content corner, rather than requiring the entire colour set to
+have one element. Thus it applies inside any finite-colour KLR algebra, with arbitrary
+parameters and over any commutative coefficient ring. Zero strands are included.
+
+The construction transports `CyclotomicNilHeckeAlgebra.grassmannianMatrixAlgEquiv`
+through the single-colour comparison and pulls back the matrix basis of
+`grassmannianSchurBasis`. The
+comparison sends dots to dots and crossings to negative divided differences.
+
+## References
+
+* A. D. Lauda, *An introduction to diagrammatic algebra and categorified quantum sl₂*,
+  §5.4, for the cyclotomic nilHecke Grassmannian model.
+* S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
+  Khovanov–Lauda–Rouquier algebras*, §4, for cyclotomic quiver Hecke algebras.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
+
+open QuiverHeckeAlgebra _root_.MvPolynomial
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ) (Λ : I → ℕ) (c : I)
+
+/-- The fixed-content quotient `R^Λ(nα_c)` is the level `Λ(c)` cyclotomic nilHecke algebra.
+The comparison sends dots to dots and crossings to negative divided differences. -/
+def contentNilHeckeEquiv :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+      (Finsupp.single c n)).Corner ≃ₐ[k] CyclotomicNilHeckeAlgebra k n (Λ c) :=
+  ((isIdempotentElem_mkAlgHom_contentIdempotent (Finsupp.single c n)).cornerAlgEquiv
+    (isIdempotentElem_mkAlgHom_e P n Λ (fun _ => c)) (AlgEquiv.refl)
+    (by simp)).trans (cornerNilHeckeEquiv P n Λ c)
+
+/-- The content comparison is the single-colour projection on the underlying element. -/
+@[simp]
+theorem contentNilHeckeEquiv_apply
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+      (Finsupp.single c n)).Corner) :
+    contentNilHeckeEquiv P n Λ c x = toNilHecke P n Λ c x.val := by
+  simp [contentNilHeckeEquiv, cornerNilHeckeEquiv_apply,
+    IsIdempotentElem.val_cornerAlgEquiv_apply]
+
+/-- The Grassmannian matrix model of `R^Λ(nα_c)`, with rows and columns indexed by
+Artin exponents. -/
+def contentGrassmannianMatrixEquiv (h : n ≤ Λ c) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+      (Finsupp.single c n)).Corner ≃ₐ[k]
+      Matrix (ArtinExponent n) (ArtinExponent n)
+        (symmetricSubalgebra (Fin n) k ⧸ grassmannianIdeal n (Λ c - n) k) :=
+  (contentNilHeckeEquiv P n Λ c).trans
+    (CyclotomicNilHeckeAlgebra.grassmannianMatrixAlgEquiv k n (Λ c) h)
+
+/-- Matrix entries of a lifted element are its nilHecke Artin matrix entries modulo the
+Grassmannian ideal. -/
+@[simp]
+theorem contentGrassmannianMatrixEquiv_contentMkAlgHom (h : n ≤ Λ c)
+    (x : (isIdempotentElem_contentIdempotent (P := P) (n := n)
+      (Finsupp.single c n)).Corner) (a b : ArtinExponent n) :
+    contentGrassmannianMatrixEquiv P n Λ c h
+        (contentMkAlgHom (Finsupp.single c n) x) a b =
+      Ideal.Quotient.mk (grassmannianIdeal n (Λ c - n) k)
+        (NilHeckeAlgebra.matrixAlgEquiv k n (QuiverHeckeAlgebra.toNilHecke P n c x.val) a b) := by
+  simp [contentGrassmannianMatrixEquiv]
+
+/-- A basis of `R^Λ(nα_c)` indexed by two Artin exponents and a Young diagram in the
+`n × (Λ(c) - n)` rectangle. -/
+def contentGrassmannianBasis (h : n ≤ Λ c) :
+    Module.Basis
+      (ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n))) k
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+        (Finsupp.single c n)).Corner :=
+  ((grassmannianSchurBasis n (Λ c - n) k).matrix (ArtinExponent n) (ArtinExponent n)).map
+    (contentGrassmannianMatrixEquiv P n Λ c h).symm.toLinearEquiv
+
+/-- The basis vectors are matrix units decorated by rectangular Schur classes. -/
+@[simp]
+theorem contentGrassmannianMatrixEquiv_contentGrassmannianBasis (h : n ≤ Λ c)
+    (a b : ArtinExponent n) (μ : Set.Iic (YoungDiagram.rect n (Λ c - n))) :
+    contentGrassmannianMatrixEquiv P n Λ c h
+        (contentGrassmannianBasis P n Λ c h (a, b, μ)) =
+      Matrix.single a b (Ideal.Quotient.mk (grassmannianIdeal n (Λ c - n) k)
+        (symmetricDiagramSchurPoly n k μ)) := by
+  simp [contentGrassmannianBasis]
+
+/-- The coordinates of a single-colour block element are the Schur coordinates of its
+Grassmannian matrix entries. -/
+@[simp]
+theorem contentGrassmannianBasis_repr (h : n ≤ Λ c)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+      (Finsupp.single c n)).Corner) :
+    (contentGrassmannianBasis P n Λ c h).repr x =
+      ((grassmannianSchurBasis n (Λ c - n) k).matrix (ArtinExponent n) (ArtinExponent n)).repr
+        (contentGrassmannianMatrixEquiv P n Λ c h x) := by
+  simp [contentGrassmannianBasis]
+
+/-- Single-colour cyclotomic blocks are free over every commutative coefficient ring,
+including the vanishing blocks above the level. -/
+instance contentSingleModuleFree : Module.Free k
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+      (Finsupp.single c n)).Corner :=
+  Module.Free.of_equiv (contentNilHeckeEquiv P n Λ c).symm.toLinearEquiv
+
+/-- The single-colour cyclotomic block has rank `(n!)² * choose (Λ(c)) n`, independently
+of all KLR parameters and of the nonzero commutative coefficient ring. -/
+theorem finrank_content_single [Nontrivial k] :
+    Module.finrank k
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+        (Finsupp.single c n)).Corner = n.factorial ^ 2 * (Λ c).choose n := by
+  rw [(contentNilHeckeEquiv P n Λ c).toLinearEquiv.finrank_eq,
+    CyclotomicNilHeckeAlgebra.finrank]
+
+/-- Over a nonzero coefficient ring the single-colour cyclotomic block vanishes exactly
+above its level. In particular, the block on zero strands never vanishes. -/
+theorem subsingleton_content_single_iff [Nontrivial k] :
+    Subsingleton
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+        (Finsupp.single c n)).Corner ↔ Λ c < n := by
+  constructor
+  · intro h
+    let := h
+    have hz := Module.finrank_zero_of_subsingleton (R := k) (M :=
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+        (Finsupp.single c n)).Corner)
+    rw [finrank_content_single] at hz
+    exact Nat.choose_eq_zero_iff.mp
+      ((mul_eq_zero.mp hz).resolve_left (pow_ne_zero _ (Nat.factorial_ne_zero n)))
+  · intro h
+    exact (contentNilHeckeEquiv P n Λ c).toEquiv.subsingleton_congr.mpr
+      (CyclotomicNilHeckeAlgebra.subsingleton_of_lt h)
+
+end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

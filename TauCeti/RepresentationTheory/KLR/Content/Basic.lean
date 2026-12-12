@@ -61,6 +61,34 @@ theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} :
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
 
+/-- The constant sequence has content `nα_c`. -/
+@[simp]
+theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c n := by
+  ext d
+  by_cases h : c = d
+  · subst d
+    simp [content_apply]
+  · simp [content_apply, h, Ne.symm h]
+
+/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
+there are no strands. -/
+@[simp]
+theorem content_eq_single_iff (i : Fin n → I) (c : I) :
+    content i = Finsupp.single c n ↔ i = fun _ => c := by
+  constructor
+  · intro h
+    have hc := congrArg (fun ν : I →₀ ℕ => ν c) h
+    rw [content_apply, Finsupp.single_eq_same] at hc
+    have hall : ∀ r : Fin n, i r = c := by
+      have hf : Finset.univ.filter (fun r => i r = c) = Finset.univ :=
+        Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _) (by simpa using hc.ge)
+      intro r
+      have := Finset.mem_filter.mp (hf ▸ Finset.mem_univ r)
+      exact this.2
+    exact funext hall
+  · rintro rfl
+    exact content_const c
+
 /-- The colours occurring in a sequence form the support of its content. -/
 @[simp]
 theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
@@ -134,6 +162,14 @@ def contentIdempotent (ν : I →₀ ℕ) : QuiverHeckeAlgebra P n :=
 
 theorem contentIdempotent_def (ν : I →₀ ℕ) :
     contentIdempotent (P := P) (n := n) ν = ∑ i with content i = ν, e i := (rfl)
+
+/-- The content idempotent at `nα_c` is the idempotent of the constant sequence. -/
+@[simp]
+theorem contentIdempotent_single (c : I) :
+    contentIdempotent (P := P) (n := n) (Finsupp.single c n) = e (fun _ => c) := by
+  classical
+  simp only [contentIdempotent_def, content_eq_single_iff]
+  rw [Finset.sum_eq_single (fun _ => c)] <;> simp_all
 
 /-- `e(ν) e(i)` is `e(i)` when `i` has content `ν`, and zero otherwise. -/
 @[simp]
