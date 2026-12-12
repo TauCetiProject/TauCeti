@@ -189,6 +189,15 @@ theorem _root_.Complex.integrableOn_cexp_neg_cube_div_three_add_mul (z : ℂ) :
   simpa only [pow_zero, one_mul] using
     Nat.integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul 0 z
 
+/-- `t ↦ exp(−t³/3 + a t)` is integrable on `(0, ∞)`. -/
+theorem _root_.Real.integrableOn_exp_neg_cube_div_three_add_mul (a : ℝ) :
+    IntegrableOn (fun t : ℝ => Real.exp (-t ^ 3 / 3 + a * t)) (Ioi 0) := by
+  refine IntegrableOn.congr_fun (Complex.integrableOn_cexp_neg_cube_div_three_add_mul a).norm
+    (fun t _ => ?_) measurableSet_Ioi
+  rw [norm_exp]
+  congr 1
+  simp [pow_succ]
+
 /-- The derivative of `w ↦ ∫₀^∞ tⁿ exp(−t³/3 + w t) dt` is obtained by multiplying the integrand
 by `t`. -/
 theorem _root_.Nat.hasDerivAt_integral_pow_mul_cexp_neg_cube_div_three_add_mul (n : ℕ) (z : ℂ) :

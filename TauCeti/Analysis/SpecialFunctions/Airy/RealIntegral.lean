@@ -206,15 +206,6 @@ private theorem norm_integral_arc_le (x : ℝ) {R : ℝ} (hR0 : 0 < R) (hRx : 6 
         nlinarith [mul_pos (one_div_pos.2 ha0) (Real.exp_pos (-(R ^ 3 / π) * (π / 6)))]
     _ = π / R ^ 2 := by field_simp
 
-/-- `t ↦ exp(−t³/3 + a t)` is integrable on `(0, ∞)`. -/
-private theorem integrableOn_exp_neg_cube_div_three_add_mul (a : ℝ) :
-    IntegrableOn (fun t : ℝ => Real.exp (-t ^ 3 / 3 + a * t)) (Ioi 0) := by
-  refine IntegrableOn.congr_fun (Complex.integrableOn_cexp_neg_cube_div_three_add_mul a).norm
-    (fun t _ => ?_) measurableSet_Ioi
-  rw [norm_exp]
-  congr 1
-  simp [pow_succ]
-
 /-- For all large `R` and all `|x| ≤ M`, the distance of `∫₀^R exp(i(t³/3 + x t)) dt` from
 its limit is at most the tail `∫_R^∞ exp(−t³/3 + M t) dt` plus the arc bound `π/R²`. -/
 private theorem eventually_norm_integral_sub_le (M : ℝ) : ∀ᶠ R in atTop, ∀ x : ℝ, |x| ≤ M →
@@ -226,7 +217,7 @@ private theorem eventually_norm_integral_sub_le (M : ℝ) : ∀ᶠ R in atTop, �
   have hR : 1 ≤ R := by linarith [(abs_nonneg x).trans hx]
   set φ : ℝ → ℂ := fun r => cexp (π * I / 6) * cexp (I * (((r : ℂ) * cexp (π * I / 6)) ^ 3 / 3 +
     x * ((r : ℂ) * cexp (π * I / 6))))
-  have hg := integrableOn_exp_neg_cube_div_three_add_mul M
+  have hg := Real.integrableOn_exp_neg_cube_div_three_add_mul M
   have hφ : IntegrableOn φ (Ioi 0) := by
     simp only [φ, ray_integrand_eq]
     exact ((integrableOn_cexp_cube_div_three_sub_mul exp_neg_pi_mul_I_div_three_pow_three
@@ -272,7 +263,7 @@ theorem tendstoLocallyUniformly_integral_cexp_I_mul_cube_div_three_add_mul :
       (fun x : ℝ => π * (airyAi x + I * scorerGi x)) atTop := by
   refine tendstoLocallyUniformly_iff_forall_isCompact.mpr fun K hK => ?_
   obtain ⟨M, hM⟩ := hK.isBounded.exists_norm_le
-  have hg := integrableOn_exp_neg_cube_div_three_add_mul M
+  have hg := Real.integrableOn_exp_neg_cube_div_three_add_mul M
   have htail := (intervalIntegral_tendsto_integral_Ioi 0 hg tendsto_id).const_sub
     (∫ t in Ioi (0 : ℝ), Real.exp (-t ^ 3 / 3 + M * t))
   rw [sub_self] at htail
@@ -349,7 +340,7 @@ theorem airyBi_real_integral (x : ℝ) :
       Tendsto (fun R : ℝ => ∫ t in (0 : ℝ)..R,
         (Real.exp (-t ^ 3 / 3 + x * t) + Real.sin (t ^ 3 / 3 + x * t))) atTop
         (𝓝 (π * Real.airyBi x)) := by
-  have hg := integrableOn_exp_neg_cube_div_three_add_mul x
+  have hg := Real.integrableOn_exp_neg_cube_div_three_add_mul x
   refine ⟨hg, ?_⟩
   have hBi : π * Real.airyBi x =
       (∫ t in Ioi (0 : ℝ), Real.exp (-t ^ 3 / 3 + x * t)) + π * Real.scorerGi x := by
