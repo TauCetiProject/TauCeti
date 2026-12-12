@@ -89,6 +89,7 @@ instance : AddAction G (PointMeasure G) where
 
 /-- The translate `x +ᵥ ξ` counts in `A` the points of `ξ` in `A + x = (· + x) '' A`; no
 measurability of `A` is needed. -/
+@[simp]
 theorem count_vadd (x : G) (ξ : PointMeasure G) (A : Set G) :
     (x +ᵥ ξ).count A = ξ.count ((· + x) '' A) := by
   rw [count_def, count_def, ← toMeasure_toLocallyFinite, toLocallyFinite_vadd,
