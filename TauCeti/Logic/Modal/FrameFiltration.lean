@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Logic.Modal.Filtration
 public import Mathlib.Logic.Relation
+public import Mathlib.Order.Antisymmetrization
 
 /-!
 # Filtrations preserving frame conditions
@@ -15,8 +16,8 @@ The finest filtration is `Relation.Map` along the quotient map. In particular it
 symmetry by `Std.Symm.map`. The coarsest filtration allows all arrows compatible with the
 boxed formulas. A relation is a filtration precisely when it lies between these two.
 
-For a symmetric frame, requiring compatibility in both directions gives a symmetric
-filtration. For a transitive frame, Lemmon's construction also requires boxed formulas
+On a symmetric frame, `AntisymmRel` applied to the coarsest filtration enforces the box
+condition in both directions. For a transitive frame, Lemmon's construction requires boxes
 to persist across each arrow, making the quotient relation transitive. Every filtration
 preserves reflexivity and universality.
 
@@ -55,6 +56,12 @@ def coarsestFiltration (a b : Quotient (agreeSetoid R V Φ)) : Prop :=
   ∀ ⦃x y φ⦄, Quotient.mk _ x = a → Quotient.mk _ y = b →
     box φ ∈ Φ → Sat R V x (box φ) → Sat R V y φ
 
+/-- The coarsest condition on arbitrary classes, without any closure assumption on `Φ`. -/
+theorem coarsestFiltration_iff {a b : Quotient (agreeSetoid R V Φ)} :
+    coarsestFiltration R V Φ a b ↔
+      ∀ ⦃x y φ⦄, Quotient.mk _ x = a → Quotient.mk _ y = b →
+        box φ ∈ Φ → Sat R V x (box φ) → Sat R V y φ := (Iff.rfl)
+
 /-- The two filtration conditions give lower and upper bounds on the quotient relation. -/
 theorem isFiltration_iff :
     IsFiltration R V Φ S ↔
@@ -72,6 +79,7 @@ suffices to test an arrow. -/
 @[simp] theorem coarsestFiltration_mk_iff (hΦ : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ) {x y : W} :
     coarsestFiltration R V Φ (Quotient.mk _ x) (Quotient.mk _ y) ↔
       ∀ φ, box φ ∈ Φ → Sat R V x (box φ) → Sat R V y φ := by
+  rw [coarsestFiltration_iff]
   refine ⟨fun h _ => h rfl rfl, ?_⟩
   intro h x' y' φ hx hy hφ hx'
   have hx₁ := (agreeSetoid_mk_eq_iff.mp hx _ hφ).mp hx'
@@ -90,24 +98,11 @@ theorem isFiltration_map (hΦ : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ) :
     IsFiltration R V Φ (Relation.Map R (Quotient.mk _) (Quotient.mk _)) :=
   isFiltration_iff.mpr ⟨le_rfl, (isFiltration_iff.mp (isFiltration_coarsestFiltration hΦ)).1⟩
 
-variable (R V Φ) in
-/-- The symmetric filtration imposes the box condition in both directions. -/
-def symmetricFiltration (a b : Quotient (agreeSetoid R V Φ)) : Prop :=
-  coarsestFiltration R V Φ a b ∧ coarsestFiltration R V Φ b a
-
-/-- The symmetric filtration relates two classes when each satisfies the other's
-box requirements. -/
-@[simp] theorem symmetricFiltration_iff {a b : Quotient (agreeSetoid R V Φ)} :
-    symmetricFiltration R V Φ a b ↔
-      coarsestFiltration R V Φ a b ∧ coarsestFiltration R V Φ b a := (Iff.rfl)
-
-instance : Std.Symm (symmetricFiltration R V Φ) where
-  symm _ _ h := h.symm
-
-/-- On a symmetric frame, every original arrow satisfies both box conditions. -/
-theorem isFiltration_symmetricFiltration (hΦ : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ)
+/-- On a symmetric frame, the symmetric part of the coarsest relation is a filtration
+whenever `Φ` contains the argument of each of its boxes. -/
+theorem isFiltration_antisymmRel (hΦ : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ)
     (hr : ∀ x y, R x y → R y x) :
-    IsFiltration R V Φ (symmetricFiltration R V Φ) where
+    IsFiltration R V Φ (AntisymmRel (coarsestFiltration R V Φ)) where
   map_rel hxy :=
     ⟨(isFiltration_coarsestFiltration hΦ).map_rel hxy,
       (isFiltration_coarsestFiltration hΦ).map_rel (hr _ _ hxy)⟩
@@ -120,10 +115,18 @@ def lemmonFiltration (a b : Quotient (agreeSetoid R V Φ)) : Prop :=
   ∀ ⦃x y φ⦄, Quotient.mk _ x = a → Quotient.mk _ y = b →
     box φ ∈ Φ → Sat R V x (box φ) → Sat R V y φ ∧ Sat R V y (box φ)
 
-/-- Lemmon's condition on representatives of the two classes. -/
+/-- Lemmon's condition on arbitrary classes, without any closure assumption on `Φ`. -/
+theorem lemmonFiltration_iff {a b : Quotient (agreeSetoid R V Φ)} :
+    lemmonFiltration R V Φ a b ↔
+      ∀ ⦃x y φ⦄, Quotient.mk _ x = a → Quotient.mk _ y = b →
+        box φ ∈ Φ → Sat R V x (box φ) → Sat R V y φ ∧ Sat R V y (box φ) := (Iff.rfl)
+
+/-- One pair of representatives suffices for Lemmon's condition if the set contains
+the argument of each box. -/
 @[simp] theorem lemmonFiltration_mk_iff (hΦ : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ) {x y : W} :
     lemmonFiltration R V Φ (Quotient.mk _ x) (Quotient.mk _ y) ↔
       ∀ φ, box φ ∈ Φ → Sat R V x (box φ) → Sat R V y φ ∧ Sat R V y (box φ) := by
+  rw [lemmonFiltration_iff]
   refine ⟨fun h _ => h rfl rfl, ?_⟩
   intro h x' y' φ hx hy hφ hx'
   have hy₁ := h _ hφ ((agreeSetoid_mk_eq_iff.mp hx _ hφ).mp hx')
@@ -136,7 +139,8 @@ instance : IsTrans _ (lemmonFiltration R V Φ) where
     intro x z φ hx hz hφ h
     exact hbc rfl hz hφ (hab hx rfl hφ h).2
 
-/-- On a transitive frame, truth of a boxed formula propagates along every arrow. -/
+/-- On a transitive frame, Lemmon's relation is a filtration whenever `Φ` contains
+the argument of each of its boxes. -/
 theorem isFiltration_lemmonFiltration (hΦ : ∀ {φ}, box φ ∈ Φ → φ ∈ Φ)
     (hr : ∀ x y z, R x y → R y z → R x z) :
     IsFiltration R V Φ (lemmonFiltration R V Φ) where
