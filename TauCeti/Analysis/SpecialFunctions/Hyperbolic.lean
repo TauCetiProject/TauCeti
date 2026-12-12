@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
-public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -32,9 +31,8 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 `sinh x ≤ x * exp (x ^ 2 / 6)` for `0 ≤ x`, the odd companion of Mathlib's
 `Real.cosh_le_exp_half_sq`, with the bound it gives on `(1 - exp (-l)) / l`.
 
-The file also places `cosh⁻² s` in the complex unit disc for real `s ≠ 0` and gives derivatives
-of `cosh⁻² s`, `(2 cosh s)^σ`, and `(2 cosh s)^σ K w(cosh⁻² s)` for `w` analytic on that disc.
-These formulas support changes of variable in hypergeometric differential equations.
+The file also places `cosh⁻² s` in the complex unit disc for real `s ≠ 0` and gives its
+derivative. These facts support changes of variable in hypergeometric differential equations.
 
 ## Main declarations
 
@@ -77,12 +75,9 @@ These formulas support changes of variable in hypergeometric differential equati
   smooth version of `|x|`.
 * `Real.tendsto_cosh_sub_div_cosh_add_atTop` — `cosh (x - a) / cosh (x + a) → exp (-(2 * a))` as
   `x → ∞`.
-* `Complex.norm_inv_ofReal_cosh_sq_lt_one`, `Complex.hasDerivAt_inv_ofReal_cosh_sq`,
-  `Complex.hasDerivAt_two_mul_cosh_cpow`,
-  `Complex.hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq` and
-  `Complex.deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq` — `cosh⁻² s` lies in the unit disc
-  for real `s ≠ 0`; derivatives of `cosh⁻² s` and `(2 cosh s)^σ`; and first and second
-  derivatives of `(2 cosh s)^σ K w(cosh⁻² s)` for `w` analytic on the unit disc, at `s ≠ 0`.
+* `Complex.norm_inv_ofReal_cosh_sq_lt_one` and `Complex.hasDerivAt_inv_ofReal_cosh_sq` —
+  `cosh⁻² s` lies in the complex unit disc for real `s ≠ 0`, and its derivative is
+  `-2 cosh⁻² s tanh s`.
 * `Complex.one_add_exp_two_mul`, `Complex.cosh_sub_div_eq_one_sub_tanh_mul_tanh_div_two`,
   `Complex.sinh_add_pi_mul_I_div_two`, `Complex.cosh_add_pi_mul_I_div_two`,
   `Complex.cosh_add_pi_mul_I_div_two_ne_zero`, `Complex.tanh_add_pi_mul_I_div_two`,
@@ -547,69 +542,6 @@ theorem hasDerivAt_inv_ofReal_cosh_sq (s : ℝ) :
   · simp only [Pi.pow_apply]
     push_cast
     rw [inv_pow]
-
-/-- The derivative of the complex power `(2 cosh s)^σ` along the real axis: its logarithmic
-derivative is `σ tanh s`. -/
-theorem hasDerivAt_two_mul_cosh_cpow (σ : ℂ) (s : ℝ) :
-    HasDerivAt (fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ)
-      (((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (σ * Real.tanh s)) s := by
-  have hc : Complex.cosh s ≠ 0 := by
-    rw [← ofReal_cosh]
-    exact ofReal_ne_zero.mpr (Real.cosh_pos s).ne'
-  have hslit : (2 : ℂ) * Complex.cosh s ∈ slitPlane := by
-    rw [← ofReal_cosh, ← ofReal_ofNat, ← ofReal_mul]
-    exact ofReal_mem_slitPlane.mpr (mul_pos two_pos (Real.cosh_pos s))
-  have h := (((Complex.hasDerivAt_cosh s).const_mul (2 : ℂ)).cpow_const (c := σ) hslit).comp_ofReal
-  push_cast
-  refine h.congr_deriv ?_
-  rw [sub_eq_add_neg σ, cpow_add _ _ (mul_ne_zero two_ne_zero hc), cpow_neg_one,
-    tanh_eq_sinh_div_cosh]
-  field_simp
-
-/-- The first derivative of `s ↦ (2 cosh s)^σ K w(cosh⁻² s)` at `s ≠ 0`, for `w` analytic on the
-unit disc, by the chain rule through `cosh⁻² s`. -/
-theorem hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq (σ K : ℂ) {w : ℂ → ℂ}
-    (hw : AnalyticOnNhd ℂ w (Metric.ball 0 1)) {s : ℝ} (hs : s ≠ 0) :
-    HasDerivAt (fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (K * w ((Real.cosh s : ℂ) ^ 2)⁻¹))
-      (K * (((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (σ * Real.tanh s * w ((Real.cosh s : ℂ) ^ 2)⁻¹ -
-        2 * ((Real.cosh s : ℂ) ^ 2)⁻¹ * Real.tanh s * deriv w ((Real.cosh s : ℂ) ^ 2)⁻¹))) s :=
-  ((hasDerivAt_two_mul_cosh_cpow σ s).mul
-    (((hw _ (mem_ball_zero_iff.2 (norm_inv_ofReal_cosh_sq_lt_one hs))).differentiableAt
-      |>.hasDerivAt.comp s (hasDerivAt_inv_ofReal_cosh_sq s)).const_mul K)).congr_deriv
-    (by simp only [Function.comp_apply]; ring)
-
-/-- The second derivative of `s ↦ (2 cosh s)^σ K w(cosh⁻² s)` at `t ≠ 0`, for `w` analytic on the
-unit disc, in terms of `q = cosh⁻² t`, `T = tanh t` and `w`, `w'`, `w''` at `q`. -/
-theorem deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq (σ K : ℂ) {w : ℂ → ℂ}
-    (hw : AnalyticOnNhd ℂ w (Metric.ball 0 1)) {t : ℝ} (ht : t ≠ 0) :
-    let q : ℂ := ((Real.cosh t : ℂ) ^ 2)⁻¹
-    let T : ℂ := Real.tanh t
-    deriv (deriv fun s : ℝ => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ * (K * w ((Real.cosh s : ℂ) ^ 2)⁻¹))
-      t = K * (((2 * Real.cosh t : ℝ) : ℂ) ^ σ * (σ * T * (σ * T * w q - 2 * q * T * deriv w q) +
-        σ * q * w q - 2 * σ * q * T ^ 2 * deriv w q + 4 * q * T ^ 2 * deriv w q -
-        2 * q ^ 2 * deriv w q + 4 * q ^ 2 * T ^ 2 * deriv^[2] w q)) := by
-  intro q T
-  set p : ℝ → ℂ := fun s => ((2 * Real.cosh s : ℝ) : ℂ) ^ σ
-  set Q : ℝ → ℂ := fun s => ((Real.cosh s : ℂ) ^ 2)⁻¹
-  set R : ℝ → ℂ := fun s => (Real.tanh s : ℂ)
-  have hq (s : ℝ) : HasDerivAt Q (-2 * Q s * R s) s := hasDerivAt_inv_ofReal_cosh_sq s
-  have hT : HasDerivAt R (Q t) t :=
-    (Real.hasDerivAt_tanh t).ofReal_comp.congr_deriv (by simp only [Q]; push_cast; rw [one_div])
-  have hqt : q ∈ Metric.ball 0 1 := mem_ball_zero_iff.2 (norm_inv_ofReal_cosh_sq_lt_one ht)
-  have hwq : HasDerivAt (fun s => w (Q s)) (deriv w q * (-2 * q * T)) t :=
-    (hw _ hqt).differentiableAt.hasDerivAt.comp t (hq t)
-  have hw'q : HasDerivAt (fun s => deriv w (Q s)) (deriv^[2] w q * (-2 * q * T)) t := by
-    rw [Function.iterate_succ_apply', Function.iterate_one]
-    exact (hw.deriv _ hqt).differentiableAt.hasDerivAt.comp t (hq t)
-  -- Near `t` the first derivative is `K p V` with `V = σ T w(Q) - 2 Q T w'(Q)`.
-  have hd1 : deriv (fun s : ℝ => p s * (K * w (Q s))) =ᶠ[𝓝 t]
-      fun s => K * (p s * (σ * R s * w (Q s) - 2 * Q s * R s * deriv w (Q s))) :=
-    Filter.eventually_of_mem (isOpen_ne.mem_nhds ht) fun s hs =>
-      (hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq σ K hw hs).deriv
-  rw [hd1.deriv_eq]
-  exact (((hasDerivAt_two_mul_cosh_cpow σ t).mul ((((hT.const_mul σ).mul hwq).sub
-    ((((hq t).const_mul 2).mul hT).mul hw'q)))).const_mul K).deriv.trans
-    (by simp only [Pi.mul_apply, Pi.sub_apply, Q, R, q, T]; ring)
 
 /-- `1 + exp (2 * z) = 2 * cosh z * exp z`. -/
 theorem one_add_exp_two_mul (z : ℂ) : 1 + exp (2 * z) = 2 * cosh z * exp z := by

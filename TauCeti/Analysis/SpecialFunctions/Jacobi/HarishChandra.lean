@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Equation
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Pow
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
@@ -113,8 +114,9 @@ theorem jacobiOperator_harishChandraSeries (α β lam : ℂ) {t : ℝ} (ht : t �
   have hC : (Real.coth t : ℂ) * Real.tanh t = 1 := by
     rw [← ofReal_mul, Real.coth_eq_cosh_div_sinh, Real.tanh_eq_sinh_div_cosh,
       div_mul_div_cancel₀ (Real.sinh_ne_zero.mpr ht), div_self (Real.cosh_pos t).ne', ofReal_one]
-  rw [jacobiOperator_def, hΦ, deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq _ _ hF ht,
-    (hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq _ _ hF ht).deriv]
+  have hFt := hF _ (mem_ball_zero_iff.2 (norm_inv_ofReal_cosh_sq_lt_one ht))
+  rw [jacobiOperator_def, hΦ, deriv_deriv_cpow_mul_comp_inv_ofReal_cosh_sq _ _ hFt,
+    (hasDerivAt_cpow_mul_comp_inv_ofReal_cosh_sq _ _ hFt.differentiableAt).deriv]
   set p := ((2 * Real.cosh t : ℝ) : ℂ) ^ (I * lam - (α + β + 1))
   set q := ((Real.cosh t : ℂ) ^ 2)⁻¹
   set T := (Real.tanh t : ℂ)
