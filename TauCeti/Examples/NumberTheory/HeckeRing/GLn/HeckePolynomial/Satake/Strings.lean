@@ -22,8 +22,9 @@ open TauCeti
 example (e : Fin 2 ≃ Σ _ : Unit, Fin 2) :
     (glnHeckePolynomial 2 ((4 : ℝ) : ℂ) (satakeBlockEigenvalues
       (lengths := fun _ : Unit ↦ 2) 4 (fun _ ↦ 1) (fun _ ↦ 0) e)).roots = {4, 1} := by
+  have hpositions : (Finset.univ : Finset (Σ _ : Unit, Fin 2)) = {⟨(), 0⟩, ⟨(), 1⟩} := by decide
   rw [roots_glnHeckePolynomial_satakeBlockEigenvalues _ _ _ (by norm_num),
-    show (Finset.univ : Finset (Σ _ : Unit, Fin 2)) = {⟨(), 0⟩, ⟨(), 1⟩} by decide]
+    Finset.map_univ_equiv, hpositions]
   norm_num [satakeStringTop_def]
 
 variable (e : Fin 2 ≃ Σ _ : Fin 2, Fin 1)
@@ -31,7 +32,7 @@ variable (e : Fin 2 ≃ Σ _ : Fin 2, Fin 1)
 -- The two positions survive as two occurrences of the root 2.
 example : (glnHeckePolynomial 2 ((4 : ℝ) : ℂ) (satakeBlockEigenvalues
     (lengths := fun _ : Fin 2 ↦ 1) 4 (fun _ ↦ 1) (fun _ ↦ 0) e)).roots = {2, 2} := by
-  rw [roots_glnHeckePolynomial_satakeBlockEigenvalues _ _ _ (by norm_num)]
+  rw [roots_glnHeckePolynomial_satakeBlockEigenvalues _ _ _ (by norm_num), Finset.map_univ_equiv]
   have h : satakeStringTop 4 2 1 1 0 = 2 := by
     norm_num [satakeStringTop_def, ← Real.sqrt_eq_rpow]
   simp [h, Fintype.card_sigma]
@@ -45,9 +46,10 @@ example :
       c.arg = c'.arg ∧ ‖c‖ ^ 2 * ‖c'‖ ^ 2 = 16 := by
   dsimp only
   refine ⟨?_, ?_, ?_⟩
-  · rw [roots_glnHeckePolynomial_satakeBlockEigenvalues _ _ _ (by norm_num),
-      show (Finset.univ : Finset (Σ _ : Fin 2, Fin 1)) = {⟨0, 0⟩, ⟨1, 0⟩} by decide]
+  · have hpositions : (Finset.univ : Finset (Σ _ : Fin 2, Fin 1)) = {⟨0, 0⟩, ⟨1, 0⟩} := by decide
+    rw [roots_glnHeckePolynomial_satakeBlockEigenvalues _ _ _ (by norm_num),
+      Finset.map_univ_equiv, hpositions]
     simp
   · simp [arg_satakeStringTop (by norm_num : (0 : ℝ) < 4)]
-  · rw [norm_sq_satakeStringTop_mul_neg (by norm_num) (by simp)]
+  · rw [norm_sq_satakeStringTop_mul_norm_sq_satakeStringTop_neg (by norm_num)]
     norm_num
