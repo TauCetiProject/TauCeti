@@ -6,53 +6,54 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import Mathlib.Topology.ContinuousMap.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Products of cocompact subgroups
 
-Let `N₁ ≤ G₁` and `N₂ ≤ G₂` be subgroups with compact coset spaces, and let `f : G₁ × G₂ →* H` be a
-continuous surjective homomorphism. Then `H ⧸ (N₁.prod N₂).map f` is compact: it is the image of
-`(G₁ ⧸ N₁) × (G₂ ⧸ N₂)` under the map induced by `f`. That map is continuous because the product of
-the two projections is an open, hence quotient, map; this needs only separately continuous
-multiplication on `G₁` and `G₂`.
+Let `G₁` and `G₂` be groups with separately continuous multiplication, let `N₁ ≤ G₁` and
+`N₂ ≤ G₂` be subgroups with compact coset spaces, and let `f : G₁ × G₂ →* H` be a continuous
+surjective homomorphism. Then `H ⧸ (N₁.prod N₂).map f` is compact. Indeed `(G₁ × G₂) ⧸ N₁.prod N₂`
+is the image of `(G₁ ⧸ N₁) × (G₂ ⧸ N₂)` under the inverse of `QuotientGroup.prodEquiv`, which is
+continuous because the product of the two projections is an open, hence quotient, map; this needs
+only separately continuous multiplication. Then `Subgroup.compactSpace_quotient_map` passes to
+the image under `f`.
 
 ## Main results
 
-* `Subgroup.compactSpace_quotient_map_prod`: if `G₁ ⧸ N₁` and `G₂ ⧸ N₂` are compact, so is
-  `H ⧸ (N₁.prod N₂).map f`, with its additive version `AddSubgroup.compactSpace_quotient_map_prod`.
+* `Subgroup.compactSpace_quotient_map_prod`: for groups `G₁`, `G₂` with separately continuous
+  multiplication and a continuous surjective homomorphism `f : G₁ × G₂ →* H`, if `G₁ ⧸ N₁` and
+  `G₂ ⧸ N₂` are compact, so is `H ⧸ (N₁.prod N₂).map f`, with its additive version
+  `AddSubgroup.compactSpace_quotient_map_prod`.
 -/
 
 public section
 
 namespace Subgroup
 
-/-- **The image of a product of cocompact subgroups is cocompact.** If `G₁ ⧸ N₁` and `G₂ ⧸ N₂` are
-compact and `f : G₁ × G₂ →* H` is a continuous surjective homomorphism, then
-`H ⧸ (N₁.prod N₂).map f` is compact, as the image of `(G₁ ⧸ N₁) × (G₂ ⧸ N₂)` under the map induced
-by `f`. -/
+/-- **The image of a product of cocompact subgroups is cocompact.** Let `G₁` and `G₂` have
+separately continuous multiplication. If `G₁ ⧸ N₁` and `G₂ ⧸ N₂` are compact and
+`f : G₁ × G₂ →* H` is a continuous surjective homomorphism, then `H ⧸ (N₁.prod N₂).map f` is
+compact. -/
 @[to_additive compactSpace_quotient_map_prod /-- **The image of a product of cocompact additive
-subgroups is cocompact.** If `G₁ ⧸ N₁` and `G₂ ⧸ N₂` are compact and `f : G₁ × G₂ →+ H` is a
-continuous surjective homomorphism, then `H ⧸ (N₁.prod N₂).map f` is compact. -/]
+subgroups is cocompact.** Let `G₁` and `G₂` have separately continuous addition. If `G₁ ⧸ N₁` and
+`G₂ ⧸ N₂` are compact and `f : G₁ × G₂ →+ H` is a continuous surjective homomorphism, then
+`H ⧸ (N₁.prod N₂).map f` is compact. -/]
 theorem compactSpace_quotient_map_prod {G₁ G₂ H : Type*} [Group G₁] [Group G₂] [Group H]
     [TopologicalSpace G₁] [TopologicalSpace G₂] [TopologicalSpace H] [SeparatelyContinuousMul G₁]
     [SeparatelyContinuousMul G₂] (N₁ : Subgroup G₁) (N₂ : Subgroup G₂) [CompactSpace (G₁ ⧸ N₁)]
     [CompactSpace (G₂ ⧸ N₂)] {f : G₁ × G₂ →* H} (hf : Continuous f)
     (hs : Function.Surjective f) : CompactSpace (H ⧸ (N₁.prod N₂).map f) := by
-  -- The map `x ↦ f x` modulo `(N₁.prod N₂).map f` descends along the product of the projections.
-  let q : C(G₁ × G₂, (G₁ ⧸ N₁) × (G₂ ⧸ N₂)) := ⟨Prod.map (↑) (↑), by fun_prop⟩
-  have hq : Topology.IsQuotientMap q :=
+  -- `(G₁ × G₂) ⧸ N₁.prod N₂` is compact: the inverse of `QuotientGroup.prodEquiv` is a continuous
+  -- surjection onto it, continuous because the product of the projections is a quotient map.
+  have hq : Topology.IsQuotientMap (Prod.map ((↑) : G₁ → G₁ ⧸ N₁) ((↑) : G₂ → G₂ ⧸ N₂)) :=
     (QuotientGroup.isOpenQuotientMap_mk.prodMap QuotientGroup.isOpenQuotientMap_mk).isQuotientMap
-  let g : C(G₁ × G₂, H ⧸ (N₁.prod N₂).map f) :=
-    ⟨fun x ↦ (f x : H ⧸ (N₁.prod N₂).map f), by fun_prop⟩
-  have hg : Function.FactorsThrough g q := by
-    rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ h
-    obtain ⟨h₁, h₂⟩ : a₁⁻¹ * b₁ ∈ N₁ ∧ a₂⁻¹ * b₂ ∈ N₂ := by
-      simpa [q, QuotientGroup.eq] using h
-    refine QuotientGroup.eq.2 ⟨(a₁⁻¹ * b₁, a₂⁻¹ * b₂), mem_prod.2 ⟨h₁, h₂⟩, ?_⟩
-    simp [← map_inv, ← map_mul]
-  refine Function.Surjective.compactSpace (hq.lift g hg).continuous (.of_comp (g := q) ?_)
-  rw [← ContinuousMap.coe_comp, hq.lift_comp]
-  exact (QuotientGroup.mk_surjective).comp hs
+  have hcomp : (QuotientGroup.prodEquiv N₁ N₂).symm ∘ Prod.map (↑) (↑) =
+      ((↑) : G₁ × G₂ → (G₁ × G₂) ⧸ N₁.prod N₂) :=
+    funext fun x ↦ (QuotientGroup.prodEquiv N₁ N₂).symm_apply_eq.2 (by simp [Prod.ext_iff])
+  have : CompactSpace ((G₁ × G₂) ⧸ N₁.prod N₂) :=
+    (QuotientGroup.prodEquiv N₁ N₂).symm.surjective.compactSpace
+      (hq.continuous_iff.2 (hcomp ▸ QuotientGroup.continuous_mk))
+  exact (N₁.prod N₂).compactSpace_quotient_map hf hs
 
 end Subgroup

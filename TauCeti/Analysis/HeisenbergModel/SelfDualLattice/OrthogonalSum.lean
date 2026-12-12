@@ -15,12 +15,13 @@ import TauCeti.Topology.Algebra.Group.Quotient.CompactProd
 Let `φ : W₁ × W₂ ≃ W` be an orthogonal sum of Heisenberg data with vacua
 (`TauCeti.HeisenbergDatum.OrthogonalSum`), and let `φ₁ : I₁ →+ W₁`, `φ₂ : I₂ →+ W₂` be lattices of
 the two summands. Their *product lattice* is the lattice `(γ₁, γ₂) ↦ φ (φ₁ γ₁, φ₂ γ₂)` of `W`. It
-is self-dual when `φ₁` and `φ₂` are, and the quotient of `W` by it is compact when those of `W₁`
-and `W₂` are.
+is self-dual when `φ₁` and `φ₂` are, and, when `W₁` and `W₂` have separately continuous addition,
+the quotient of `W` by it is compact when those of `W₁` and `W₂` are.
 
-These are the two hypotheses of `TauCeti.ReproducingModel.exists_isThetaFunctional`, so that
-theorem applies to the product lattice of self-dual lattices with compact quotients and gives the
-orthogonal sum a theta functional for it.
+Self-duality and compactness of the quotient are the hypotheses on the lattice in
+`TauCeti.ReproducingModel.exists_isThetaFunctional`. So once that theorem's other hypotheses, on
+`W`, the reproducing model and the measure on the quotient, are in place, it applies to the product
+lattice of self-dual lattices with compact quotients.
 
 ## Main definitions
 
@@ -30,8 +31,9 @@ orthogonal sum a theta functional for it.
 
 * `TauCeti.HeisenbergDatum.OrthogonalSum.isSelfDualLattice_prodLattice`: the product of self-dual
   lattices is self-dual.
-* `TauCeti.HeisenbergDatum.OrthogonalSum.compactSpace_quotient_prodLattice`: the quotient by the
-  product lattice is compact when those of the summands are.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.compactSpace_quotient_prodLattice`: if the summands have
+  separately continuous addition, the quotient by the product lattice is compact when those of the
+  summands are.
 
 ## Attribution
 
@@ -88,7 +90,7 @@ theorem isSelfDualLattice_prodLattice (hφ₁ : β₁.IsSelfDualLattice φ₁)
       simpa [S.apply_equiv_equiv, β₂.zero_apply] using hx (γ, 0)
     obtain ⟨b, rfl⟩ := hφ₂.mem_range_of_forall y₂ fun γ ↦ by
       simpa [S.apply_equiv_equiv, β₁.zero_apply] using hx (0, γ)
-    exact ⟨(a, b), rfl⟩
+    exact AddMonoidHom.mem_range.2 ⟨(a, b), S.prodLattice_apply φ₁ φ₂ (a, b)⟩
   eq_zero_of_forall γ hγ := Prod.ext
     (hφ₁.eq_zero_of_forall γ.1 fun x ↦ by
       simpa [S.apply_equiv_equiv, β₂.apply_zero] using hγ (S.equiv (x, 0)))
@@ -100,17 +102,20 @@ theorem isSelfDualLattice_prodLattice (hφ₁ : β₁.IsSelfDualLattice φ₁)
     refine ((hφ₁.finite_preimage _ (hK'.image continuous_fst)).prod
       (hφ₂.finite_preimage _ (hK'.image continuous_snd))).subset ?_
     rintro ⟨a, b⟩ h
-    have h' : (φ₁ a, φ₂ b) ∈ S.equiv.symm '' K :=
-      ⟨_, h, S.equiv.symm_apply_apply (φ₁ a, φ₂ b)⟩
+    rw [Set.mem_preimage, prodLattice_apply] at h
+    have h' : (φ₁ a, φ₂ b) ∈ S.equiv.symm '' K := ⟨_, h, S.equiv.symm_apply_apply (φ₁ a, φ₂ b)⟩
     exact ⟨⟨_, h', rfl⟩, ⟨_, h', rfl⟩⟩
 
-/-- **The quotient by the product lattice is compact** when the quotients of the summands by their
-lattices are. -/
+/-- **The quotient by the product lattice is compact** when the summands have separately continuous
+addition and their quotients by their lattices are compact. -/
 theorem compactSpace_quotient_prodLattice [SeparatelyContinuousAdd W₁]
     [SeparatelyContinuousAdd W₂] [CompactSpace (W₁ ⧸ φ₁.range)] [CompactSpace (W₂ ⧸ φ₂.range)] :
     CompactSpace (W ⧸ (S.prodLattice φ₁ φ₂).range) := by
   rw [prodLattice, AddMonoidHom.range_comp, AddMonoidHom.range_prodMap]
-  exact AddSubgroup.compactSpace_quotient_map_prod _ _ S.equiv.continuous S.equiv.surjective
+  have hc : ⇑S.equiv.toAddEquiv.toAddMonoidHom = ⇑S.equiv := by
+    rw [AddEquiv.coe_toAddMonoidHom, ContinuousAddEquiv.toAddEquiv_eq_coe, AddEquiv.coe_toAddEquiv]
+  exact AddSubgroup.compactSpace_quotient_map_prod _ _ (hc ▸ S.equiv.continuous)
+    (hc ▸ S.equiv.surjective)
 
 end OrthogonalSum
 
