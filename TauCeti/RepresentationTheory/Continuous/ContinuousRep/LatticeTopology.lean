@@ -15,10 +15,10 @@ public import TauCeti.Topology.Algebra.Module.LatticeTopology
 Let `ρ` be a jointly continuous representation of a compact monoid `G` on an `R`-module `M` with a
 group topology, and `f : M → V` a localization of `M` at a submonoid `S` of `R`. Then `G` acts on
 `V` by the localized operators, and this action is jointly continuous for the lattice topology
-`TauCeti.latticeTopology S f` (`TauCeti.ContinuousRep.continuous_latticeTopology`). No Hausdorff or
-finiteness hypothesis is needed on `M`. The motivating case is a Galois group `G` acting
-continuously on an `ℓ`-adic cohomology group `M` with its inverse-limit topology, and its action on
-the rational cohomology `ℚ_ℓ ⊗[ℤ_ℓ] M` (`TauCeti.ContinuousRep.latticeBaseChange`).
+`TauCeti.latticeTopology S f` (`TauCeti.ContinuousRep.continuous_map_action_latticeTopology`).
+No Hausdorff or finiteness hypothesis is needed on `M`. The motivating case is a Galois group `G`
+acting continuously on an `ℓ`-adic cohomology group `M` with its inverse-limit topology, and its
+action on the rational cohomology `ℚ_ℓ ⊗[ℤ_ℓ] M` (`TauCeti.ContinuousRep.latticeBaseChange`).
 
 Compactness enters twice. Every open lattice `Ω` contains the `G`-stable lattice
 `⋂_g g⁻¹ Ω` (`TauCeti.ContinuousRep.isOpenLattice_iInf_comap`): each orbit `G • m` is compact, so
@@ -36,7 +36,8 @@ continuity at `(g₀, v₀)` then follows from the continuity of the orbit map o
 
 * `TauCeti.ContinuousRep.isOpenLattice_iInf_comap`: the `G`-stable part of an open lattice is an
   open lattice.
-* `TauCeti.ContinuousRep.continuous_latticeTopology`: the localized action is jointly continuous.
+* `TauCeti.ContinuousRep.continuous_map_action_latticeTopology`: the localized action is jointly
+  continuous.
 -/
 
 public section
@@ -76,12 +77,7 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
   isOpen_setOf_mk'_mem s := by
     -- the `m` whose orbit stays in the open subgroup `{m | f m / s ∈ Ω}` contain a neighbourhood
     -- of zero, by the tube lemma
-    let H : AddSubgroup M :=
-      { carrier := {m | ∀ g, IsLocalizedModule.mk' f (ρ g m) s ∈ Ω}
-        add_mem' := fun ha hb g ↦ by
-          simpa [IsLocalizedModule.mk'_add] using Ω.add_mem (ha g) (hb g)
-        zero_mem' := fun g ↦ by simp [IsLocalizedModule.mk'_zero]
-        neg_mem' := fun ha g ↦ by simpa [IsLocalizedModule.mk'_neg] using Ω.neg_mem (ha g) }
+    let H := ⨅ g, Ω.comap (IsLocalizedModule.mk'LinearMap f s ∘ₗ ρ g)
     have hset : {m | IsLocalizedModule.mk' f m s ∈
         ⨅ g, Ω.comap (IsLocalizedModule.map S f f (ρ g))} = H := by
       ext m
@@ -91,13 +87,13 @@ theorem isOpenLattice_iInf_comap (ρ : ContinuousRep G R M) {Ω : Submodule R V}
       ((hΩ.isOpen_setOf_mk'_mem s).preimage ρ.continuous_action)
       (by rintro ⟨g, m⟩ ⟨-, rfl⟩; simp [IsLocalizedModule.mk'_zero])
     rw [hset]
-    exact H.isOpen_of_mem_nhds (mem_of_superset (hW.mem_nhds (hW0 rfl)) fun m hm g ↦
-      hWn (Set.mk_mem_prod (hu (Set.mem_univ g)) hm))
+    exact H.toAddSubgroup.isOpen_of_mem_nhds (mem_of_superset (hW.mem_nhds (hW0 rfl))
+      fun m hm ↦ Submodule.mem_iInf _ |>.2 fun g ↦ hWn (Set.mk_mem_prod (hu (Set.mem_univ g)) hm))
 
 /-- **The localized action of a compact monoid is jointly continuous.** For a jointly continuous
 representation `ρ` of a compact monoid `G` on `M`, the action map `G × V → V` of the localized
 operators `IsLocalizedModule.map S f f (ρ g)` is continuous for the lattice topology on `V`. -/
-theorem continuous_latticeTopology (ρ : ContinuousRep G R M) :
+theorem continuous_map_action_latticeTopology (ρ : ContinuousRep G R M) :
     letI := latticeTopology S f
     Continuous fun p : G × V ↦ IsLocalizedModule.map S f f (ρ p.1) p.2 := by
   set σ : G → V →ₗ[R] V := fun g ↦ IsLocalizedModule.map S f f (ρ g)
@@ -137,7 +133,8 @@ noncomputable def latticeBaseChange (ρ : ContinuousRep G R M) :
     (Representation.baseChange K ρ.toRepresentation)
     (by
       let _ := latticeTopology S (TensorProduct.mk R K M 1)
-      refine (continuous_latticeTopology S (TensorProduct.mk R K M 1) ρ).congr fun p ↦ ?_
+      refine (continuous_map_action_latticeTopology S (TensorProduct.mk R K M 1) ρ).congr
+        fun p ↦ ?_
       -- the base-changed operators are the localized ones
       have h : IsLocalizedModule.map S (TensorProduct.mk R K M 1) (TensorProduct.mk R K M 1)
           (ρ p.1) = (Representation.baseChange K ρ.toRepresentation p.1).restrictScalars R :=

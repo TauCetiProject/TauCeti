@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.Localization.Module
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
+public import TauCeti.Algebra.Module.LocalizedModule.Mk
 
 import Mathlib.Topology.Algebra.OpenSubgroup
 
@@ -32,9 +32,11 @@ of a group topology on `V`, the *lattice topology* `TauCeti.latticeTopology S f`
   `ℤ_ℓ ⊆ ℚ_ℓ`), `V` is a topological `K`-module (`TauCeti.continuousSMul_latticeTopology`);
 * every continuous `R`-linear map from `M` to a topological `K`-module with an `R`-linear topology
   extends uniquely to a continuous `K`-linear map from `V`, provided `0` is a limit of elements of
-  `S` in `K` (`TauCeti.existsUnique_continuous_comp_eq_latticeTopology`). Hence the lattice
-  topology is the finest `R`-linear topological `K`-module topology on `V` making `f` continuous
-  (`TauCeti.latticeTopology_le`).
+  `S` in `K` (`TauCeti.existsUnique_continuous_comp_eq_latticeTopology`). Hence, under the same
+  hypothesis, the lattice topology is coarser than every `R`-linear topological `K`-module topology
+  on `V` making `f` continuous (`TauCeti.latticeTopology_le`). When moreover `K` is a topological
+  ring in which `R` is a neighbourhood of zero (as for `ℤ_ℓ ⊆ ℚ_ℓ`), the lattice topology is itself
+  such a topology, hence the finest one.
 
 The image of `M` need not be open in `V`, and `V` need not be Hausdorff. For `M = ∏ ℤ_ℓ` with the
 product topology, for instance, `f M` is not open: an open lattice must contain an `ℓ`-power
@@ -57,7 +59,7 @@ multiple of each vector, and every open subgroup of `M` contains a coordinate ve
 * `TauCeti.continuous_of_continuous_comp_latticeTopology`: a `K`-linear map out of `V` is
   continuous when its composite with `f` is.
 * `TauCeti.existsUnique_continuous_comp_eq_latticeTopology`: the universal property.
-* `TauCeti.latticeTopology_le`: the lattice topology is the finest such topology.
+* `TauCeti.latticeTopology_le`: the lattice topology is coarser than every such topology.
 
 ## References
 
@@ -86,26 +88,6 @@ structure IsOpenLattice (Ω : Submodule R V) : Prop where
   isOpen_setOf_mk'_mem (s : S) : IsOpen {m : M | IsLocalizedModule.mk' f m s ∈ Ω}
 
 variable {S f}
-
-omit [TopologicalSpace M] in
-/-- The `R`-submodule of the `m ∈ M` with `f m / s ∈ Ω`. -/
-private def mk'Preimage (Ω : Submodule R V) (s : S) : Submodule R M where
-  carrier := {m | IsLocalizedModule.mk' f m s ∈ Ω}
-  add_mem' {a b} ha hb := by
-    simpa only [Set.mem_ofPred_eq, IsLocalizedModule.mk'_add] using Ω.add_mem ha hb
-  zero_mem' := by simp [IsLocalizedModule.mk'_zero]
-  smul_mem' r m hm := by
-    simpa only [Set.mem_ofPred_eq, IsLocalizedModule.mk'_smul] using Ω.smul_mem r hm
-
-omit [TopologicalSpace M] in
-/-- Membership in `t • Ω`, for `t ∈ S`, is membership in `Ω` after division by `t`. -/
-private theorem mk'_mem_smul_iff (Ω : Submodule R V) (m : M) (s t : S) :
-    IsLocalizedModule.mk' f m s ∈ (t : R) • Ω ↔ IsLocalizedModule.mk' f m (s * t) ∈ Ω := by
-  have key : (t : R) • IsLocalizedModule.mk' f m (s * t) = IsLocalizedModule.mk' f m s := by
-    rw [← IsLocalizedModule.mk'_smul, ← Submonoid.smul_def, IsLocalizedModule.mk'_cancel_right]
-  rw [← key, Submodule.mem_smul_pointwise_iff_exists]
-  refine ⟨fun ⟨w, hw, h⟩ ↦ ?_, fun h ↦ ⟨_, h, rfl⟩⟩
-  exact (IsLocalizedModule.smul_inj f t w _).1 h ▸ hw
 
 /-- The whole module is an open lattice. -/
 theorem isOpenLattice_top : IsOpenLattice S f ⊤ where
@@ -143,14 +125,15 @@ theorem smul (h : IsOpenLattice S f Ω) (t : S) : IsOpenLattice S f ((t : R) •
     rw [mul_smul, Submonoid.smul_def t]
     exact Submodule.smul_mem_pointwise_smul _ _ _ hs
   isOpen_setOf_mk'_mem s := by
-    simpa only [mk'_mem_smul_iff] using h.isOpen_setOf_mk'_mem (s * t)
+    simpa only [IsLocalizedModule.mk'_mem_smul_submodule_iff] using h.isOpen_setOf_mk'_mem (s * t)
 
 /-- An `R`-submodule containing an open lattice is an open lattice. -/
 theorem mono [IsTopologicalAddGroup M] (h : IsOpenLattice S f Ω) (hle : Ω ≤ Ω') :
     IsOpenLattice S f Ω' where
   exists_smul_mem v := (h.exists_smul_mem v).imp fun _ hs ↦ hle hs
   isOpen_setOf_mk'_mem s :=
-    Submodule.isOpen_mono (U := mk'Preimage Ω s) (P := mk'Preimage Ω' s) (fun _ hm ↦ hle hm)
+    Submodule.isOpen_mono (U := Ω.comap (IsLocalizedModule.mk'LinearMap f s))
+      (P := Ω'.comap (IsLocalizedModule.mk'LinearMap f s)) (fun _ hm ↦ hle hm)
       (h.isOpen_setOf_mk'_mem s)
 
 end IsOpenLattice
@@ -199,11 +182,7 @@ theorem continuous_mk'_latticeTopology [IsTopologicalAddGroup M] (s : S) :
     Continuous[_, latticeTopology S f] fun m ↦ IsLocalizedModule.mk' f m s := by
   let _ := latticeTopology S f
   have := isTopologicalAddGroup_latticeTopology S f
-  let φ : M →+ V :=
-    { toFun m := IsLocalizedModule.mk' f m s
-      map_zero' := IsLocalizedModule.mk'_zero f s
-      map_add' a b := IsLocalizedModule.mk'_add f a b s }
-  refine continuous_of_continuousAt_zero φ ?_
+  refine continuous_of_continuousAt_zero (IsLocalizedModule.mk'LinearMap f s).toAddMonoidHom ?_
   rw [ContinuousAt, map_zero, (hasBasis_nhds_zero_latticeTopology S f).tendsto_right_iff]
   exact fun Ω hΩ ↦ (hΩ.isOpen_setOf_mk'_mem s).mem_nhds (by simp [IsLocalizedModule.mk'_zero])
 
@@ -265,8 +244,7 @@ variable [TopologicalSpace K] [TopologicalSpace W] [IsTopologicalAddGroup W] [Co
 
 /-- **Continuity criterion for the lattice topology.** A `K`-linear map from `V`, with the lattice
 topology, to a topological `K`-module with an `R`-linear topology is continuous as soon as its
-composite with `f` is continuous, provided `0` is a limit of elements of `S` in `K`. In particular
-the construction is functorial for continuous `R`-linear maps. -/
+composite with `f` is continuous, provided `0` is a limit of elements of `S` in `K`. -/
 theorem continuous_of_continuous_comp_latticeTopology (hS : (0 : K) ∈ closure (algebraMap R K '' S))
     (g : V →ₗ[K] W) (hg : Continuous (g ∘ f)) : Continuous[latticeTopology S f, _] g := by
   let _ := latticeTopology S f
@@ -309,10 +287,12 @@ theorem existsUnique_continuous_comp_eq_latticeTopology
     exact LinearMap.restrictScalars_injective R
       (IsLocalizedModule.ext S f hW (hg'.trans (IsLocalizedModule.lift_comp S f g hW).symm))
 
-/-- **The lattice topology is the finest** `R`-linear topology on `V` that makes `V` a topological
-`K`-module and `f` continuous, when `0` is a limit of elements of `S` in `K`. The lattice topology
-has these properties itself (`TauCeti.isLinearTopology_latticeTopology`,
-`TauCeti.continuousSMul_latticeTopology`, `TauCeti.continuous_latticeTopology`). -/
+/-- **The lattice topology is coarser** than every `R`-linear topology `t` on `V` that makes `V` a
+topological `K`-module and `f` continuous, when `0` is a limit of elements of `S` in `K`. If
+moreover `K` is a topological ring in which the image of `R` is a neighbourhood of zero, then the
+lattice topology has these properties itself (`TauCeti.isLinearTopology_latticeTopology`,
+`TauCeti.continuousSMul_latticeTopology`, `TauCeti.continuous_latticeTopology`), so it is the finest
+such topology. -/
 theorem latticeTopology_le (hS : (0 : K) ∈ closure (algebraMap R K '' S)) (t : TopologicalSpace V)
     [@IsTopologicalAddGroup V t _] [@ContinuousSMul K V _ _ t] [@IsLinearTopology R V _ _ _ t]
     (hf : Continuous[_, t] f) : latticeTopology S f ≤ t := by
