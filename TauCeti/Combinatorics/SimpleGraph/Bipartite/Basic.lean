@@ -417,7 +417,8 @@ theorem exists_ne_zero_forall_adj_add_eq_zero_iff (G : SimpleGraph V) {R : Type*
 
 /-- Adjacency in the complete bipartite graph `completeBipartiteGraph V W` is decidable: two
 vertices are adjacent when one lies in `V` and the other in `W`. -/
-instance {W : Type*} : DecidableRel (completeBipartiteGraph V W).Adj := fun v w ↦
+instance instDecidableRelCompleteBipartiteGraphAdj {W : Type*} :
+    DecidableRel (completeBipartiteGraph V W).Adj := fun v w ↦
   inferInstanceAs (Decidable (v.isLeft ∧ w.isRight ∨ v.isRight ∧ w.isLeft))
 
 end SimpleGraph
