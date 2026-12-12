@@ -252,7 +252,7 @@ theorem continuous_riemannThetaChar (a b : ι → ℝ) {Ω : Matrix ι ι ℂ}
   refine continuous_iff_continuousAt.2 fun z₀ ↦ ?_
   set S := 1 + ∑ i, |(z₀ i).im|
   have hU : IsOpen {z : ι → ℂ | ∀ i, |(z i).im| < S} := by
-    rw [show {z : ι → ℂ | ∀ i, |(z i).im| < S} = ⋂ i, {z | |(z i).im| < S} by ext; simp]
+    rw [Set.ofPred_forall]
     exact isOpen_iInter_of_finite fun i ↦ isOpen_lt (by fun_prop) continuous_const
   exact (continuousOn_tsum (fun n ↦ (differentiable_riemannThetaCharTerm a b Ω n).continuous
     |>.continuousOn) (summable_majorant hc S a) (fun n z hz ↦
@@ -387,8 +387,10 @@ theorem riemannThetaChar_unique_half_half_eq (z τ : ℂ) :
           push_cast
           ring
       _ = _ := by rw [exp_add, exp_pi_div_two_mul_I]
-  rw [he, show z + ((1 / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * τ = z + 1 / 2 + τ / 2 by
-    push_cast; ring]
+  have harg : z + ((1 / 2 : ℝ) : ℂ) + ((1 / 2 : ℝ) : ℂ) * τ = z + 1 / 2 + τ / 2 := by
+    push_cast
+    ring
+  rw [he, harg]
   ring
 
 end TauCeti
