@@ -15,11 +15,12 @@ import TauCeti.Topology.Constructions.Pi
 # Percolation of the Boolean model
 
 The Boolean model of a configuration `γ` of points in a metric space places a closed ball of
-radius `r` around every point of `γ`. It *percolates* if the union of the balls has an unbounded
-connected component. For a locally finite configuration in a proper space this happens exactly
-when there is an infinite sequence of distinct atoms of `γ` with consecutive distances at most
-`2r` (König's lemma for the locally finite intersection graph); this chain form is the definition
-used here, `TauCeti.Percolates r γ`.
+radius `r` around every point of `γ`. Here it *percolates*, `TauCeti.Percolates r γ`, if there
+is an infinite sequence of distinct atoms of `γ` with consecutive distances at most `2r`: an
+infinite path in the intersection graph of the balls. In `ℝ^d`, for a locally finite
+configuration, this happens exactly when the union of the balls has an unbounded connected
+component (König's lemma for the locally finite intersection graph). In a general metric space,
+whose closed balls need not be connected, the chain form is the definition.
 
 The percolation threshold `criticalIntensityAt d r` of the Poisson Boolean model in `ℝ^d` is the
 infimum, in `ℝ≥0∞`, of the intensities `z` at which a Poisson point process with intensity
@@ -51,7 +52,7 @@ infimum, in `ℝ≥0∞`, of the intensities `z` at which a Poisson point proces
   infimum.
 * `TauCeti.criticalIntensityAt_antitone`: the threshold is antitone in the radius;
   it is `∞` when nothing percolates (`criticalIntensityAt_eq_top_of_forall_not_percolates`), so
-  for `r ≤ 0` (`criticalIntensityAt_of_nonpos`) and in dimension `0`
+  for `r ≤ 0` (`criticalIntensityAt_eq_top_of_nonpos`) and in dimension `0`
   (`criticalIntensityAt_zero_left`, `criticalIntensity_zero`).
 
 ## References
@@ -80,8 +81,8 @@ section Percolates
 variable {S : Type*} [PseudoMetricSpace S] [MeasurableSpace S] {r r' : ℝ} {γ η : PointMeasure S}
 
 /-- The Boolean model of `γ` with radius `r` *percolates*: there is an infinite sequence of
-distinct atoms of `γ` with consecutive distances at most `2r`. For a locally finite configuration
-in a proper space this says that the union of the closed balls of radius `r` about the points of
+distinct atoms of `γ` with consecutive distances at most `2r`. In `ℝ^d`, for a locally finite
+configuration, this says that the union of the closed balls of radius `r` about the points of
 `γ` has an unbounded connected component. -/
 def Percolates (r : ℝ) (γ : PointMeasure S) : Prop :=
   ∃ s : ℕ → S, Injective s ∧ (∀ n, (γ : Measure S) {s n} ≠ 0) ∧
@@ -152,6 +153,25 @@ private def IsStepChain (r : ℝ) (x₀ : S) (R₀ : ℝ) {m : ℕ} (c : Fin (m 
     ∀ k (hk : k < m), dist (c ⟨k, by omega⟩) (c ⟨k + 1, by omega⟩) ≤ 2 * r
 
 omit [MeasurableSpace S] in
+/-- The points of a chain are distinct. -/
+private theorem IsStepChain.injective {x₀ : S} {R₀ : ℝ} {m : ℕ} {c : Fin (m + 1) → S}
+    (hc : IsStepChain r x₀ R₀ c) : Injective c :=
+  hc.1
+
+omit [MeasurableSpace S] in
+/-- A chain starts within distance `R₀` of `x₀`. -/
+private theorem IsStepChain.dist_start {x₀ : S} {R₀ : ℝ} {m : ℕ} {c : Fin (m + 1) → S}
+    (hc : IsStepChain r x₀ R₀ c) : dist (c 0) x₀ ≤ R₀ :=
+  hc.2.1
+
+omit [MeasurableSpace S] in
+/-- Consecutive points of a chain are at distance at most `2r`. -/
+private theorem IsStepChain.dist_step {x₀ : S} {R₀ : ℝ} {m : ℕ} {c : Fin (m + 1) → S}
+    (hc : IsStepChain r x₀ R₀ c) (k : ℕ) (hk : k < m) :
+    dist (c ⟨k, by omega⟩) (c ⟨k + 1, by omega⟩) ≤ 2 * r :=
+  hc.2.2 k hk
+
+omit [MeasurableSpace S] in
 /-- A chain stays within distance `R₀ + m ⌈2r⌉` of `x₀`. -/
 private theorem IsStepChain.dist_le {x₀ : S} {R₀ : ℝ} {m : ℕ} {c : Fin (m + 1) → S}
     (hc : IsStepChain r x₀ R₀ c) (i : Fin (m + 1)) :
@@ -160,10 +180,10 @@ private theorem IsStepChain.dist_le {x₀ : S} {R₀ : ℝ} {m : ℕ} {c : Fin (
   have key : ∀ k (hk : k < m + 1), dist (c ⟨k, hk⟩) x₀ ≤ R₀ + k * ⌈2 * r⌉₊ := by
     intro k hk
     induction k with
-    | zero => simpa using hc.2.1
+    | zero => simpa using hc.dist_start
     | succ k ih =>
       have h1 := dist_triangle (c ⟨k + 1, hk⟩) (c ⟨k, by omega⟩) x₀
-      have h2 := hc.2.2 k (by omega)
+      have h2 := hc.dist_step k (by omega)
       rw [dist_comm] at h2
       push_cast
       linarith [ih (by omega)]
@@ -188,8 +208,9 @@ private theorem percolates_iff_forall_exists_isStepChain (x₀ : S) :
   let α : ℕ → Type _ := fun m ↦
     {c : Fin (m + 1) → S // IsStepChain r x₀ R₀ c ∧ ∀ i, (γ : Measure S) {c i} ≠ 0}
   let π : {i j : ℕ} → i ≤ j → α j → α i := fun hij c ↦
-    ⟨c.val ∘ Fin.castLE (by omega), ⟨c.property.1.1.comp (Fin.castLE_injective _),
-      c.property.1.2.1, fun k hk ↦ c.property.1.2.2 k (by omega)⟩, fun i ↦ c.property.2 _⟩
+    ⟨c.val ∘ Fin.castLE (by omega), ⟨c.property.1.injective.comp (Fin.castLE_injective _),
+      c.property.1.dist_start, fun k hk ↦ c.property.1.dist_step k (by omega)⟩,
+      fun i ↦ c.property.2 _⟩
   have hfin : ∀ m, Finite (α m) := fun m ↦ by
     let F := Metric.closedBall x₀ (R₀ + m * ⌈2 * r⌉₊) ∩ (γ : Measure S).positiveSingletons
     have hF : (Set.pi univ fun _ : Fin (m + 1) ↦ F).Finite :=
@@ -203,19 +224,24 @@ private theorem percolates_iff_forall_exists_isStepChain (x₀ : S) :
   have : ∀ m, Nonempty (α m) := fun m ↦
     let ⟨c, hc⟩ := hR₀ m
     ⟨⟨c, hc⟩⟩
+  -- `π` restricts a chain to an initial segment. Restricting to all of it, or in two steps, is
+  -- `rfl`: `Fin.castLE` only changes the bound proof, so the composites reduce to `c.val` by
+  -- unfolding and the structure eta rules of `Fin` and of the subtype.
   obtain ⟨f, hf⟩ := exists_seq_forall_proj_of_forall_finite π (fun _ _ ↦ rfl)
     (fun _ _ _ _ _ _ ↦ rfl) fun i _ ↦ Set.toFinite _
   -- Each entry of the limit is the corresponding entry of every later chain.
-  have hval : ∀ k m (hk : k < m + 1), (f m).val ⟨k, hk⟩ = (f k).val (Fin.last k) :=
-    fun k m hk ↦ congrArg (fun c : α k ↦ c.val (Fin.last k)) (hf (Nat.lt_succ_iff.1 hk))
+  have hval : ∀ k m (hk : k < m + 1), (f m).val ⟨k, hk⟩ = (f k).val (Fin.last k) := by
+    intro k m hk
+    have h := congrArg (fun c : α k ↦ c.val (Fin.last k)) (hf (Nat.lt_succ_iff.1 hk))
+    simpa [π, Fin.castLE, Fin.last] using h
   refine ⟨fun n ↦ (f n).val (Fin.last n), fun a b hab ↦ ?_, fun n ↦ (f n).property.2 _,
     fun n ↦ ?_⟩
   · simp only at hab
     rw [← hval a (a + b) (by omega), ← hval b (a + b) (by omega)] at hab
-    simpa using (f (a + b)).property.1.1 hab
+    simpa using (f (a + b)).property.1.injective hab
   · simp only
     rw [← hval n (n + 1) (by omega), ← hval (n + 1) (n + 1) (by omega)]
-    exact (f (n + 1)).property.1.2.2 n (by omega)
+    exact (f (n + 1)).property.1.dist_step n (by omega)
 
 /-- The chains of `m + 1` points of a finite configuration form a measurable set of
 configurations. -/
@@ -333,7 +359,7 @@ theorem criticalIntensityAt_eq_top_of_forall_not_percolates
       eq_empty_iff_forall_notMem.2 h] at hpos
 
 /-- For a radius `r ≤ 0` the Boolean model never percolates, so the threshold is `∞`. -/
-theorem criticalIntensityAt_of_nonpos (hr : r ≤ 0) : criticalIntensityAt d r = ∞ :=
+theorem criticalIntensityAt_eq_top_of_nonpos (hr : r ≤ 0) : criticalIntensityAt d r = ∞ :=
   criticalIntensityAt_eq_top_of_forall_not_percolates fun _ ↦ not_percolates_of_nonpos hr
 
 /-- In dimension `0` the space is a point and nothing percolates, so the threshold is `∞`. -/
