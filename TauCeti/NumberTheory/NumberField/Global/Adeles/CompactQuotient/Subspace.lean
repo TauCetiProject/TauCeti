@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -34,8 +35,8 @@ compactness holds for all subspaces of `K^ι`.
 
 * `Submodule.adelicPoints_le_iff`: `Z(𝔸)` lies in an `𝔸[K]`-submodule exactly when the images
   of the vectors of `Z` do.
-* `Submodule.mem_adelicPoints_pi_bot_iff`: the adelic points of the subspace of vectors
-  vanishing on `S ⊆ ι` are the adelic vectors vanishing on `S`, for `ι` finite.
+* `Submodule.adelicPoints_pi_bot`: the adelic points of the subspace of vectors vanishing on
+  `S ⊆ ι` are the adelic vectors vanishing on `S`, for `ι` finite.
 * `Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`: the sesquilinear pairing of a matrix
   over `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of
   `Z(𝔸)` under a ring homomorphism `F : 𝔸[K] →+* R` whose composite
@@ -94,24 +95,16 @@ theorem adelicPoints_mono {Z W : Submodule K (ι → K)} (h : Z ≤ W) :
 
 /-- For `ι` finite, the adelic points of the subspace of the vectors vanishing on `S ⊆ ι` are
 the adelic vectors vanishing on `S`. -/
+theorem adelicPoints_pi_bot [Finite ι] (S : Set ι) :
+    (pi S fun _ ↦ ⊥ : Submodule K (ι → K)).adelicPoints = pi S fun _ ↦ ⊥ := by
+  rw [adelicPoints, map_coe]
+  exact span_image_map_pi_bot (algebraMap K 𝔸[K]) S
+
+/-- For `ι` finite, an adelic vector is an adelic point of the subspace of the vectors vanishing
+on `S ⊆ ι` if and only if it vanishes on `S`. -/
 theorem mem_adelicPoints_pi_bot_iff [Finite ι] {S : Set ι} {a : ι → 𝔸[K]} :
     a ∈ (pi S fun _ ↦ (⊥ : Submodule K K)).adelicPoints ↔ ∀ r ∈ S, a r = 0 := by
-  classical
-  cases nonempty_fintype ι
-  refine ⟨fun ha ↦ ?_, fun h ↦ ?_⟩
-  · have hle := (adelicPoints_le_iff (Z := pi S fun _ ↦ ⊥)
-      (N := pi S fun _ ↦ (⊥ : Submodule 𝔸[K] 𝔸[K]))).2 fun z hz ↦ (mem_pi ..).2 fun i hi ↦ by
-        simp [(mem_bot K).1 ((mem_pi ..).1 hz i hi)]
-    simpa [mem_pi] using hle ha
-  · have ha : a = ∑ r, a r • fun i ↦ algebraMap K 𝔸[K] ((Pi.single r 1 : ι → K) i) := by
-      funext i
-      simp [Finset.sum_apply, Pi.single_apply]
-    rw [ha]
-    refine sum_mem fun r _ ↦ ?_
-    by_cases hr : r ∈ S
-    · rw [h r hr, zero_smul]; exact zero_mem _
-    · refine smul_mem _ _ (algebraMap_comp_mem_adelicPoints ((mem_pi ..).2 fun i hi ↦ ?_))
-      exact (mem_bot K).2 (Pi.single_eq_of_ne (by rintro rfl; exact hr hi) _)
+  simp [adelicPoints_pi_bot, mem_pi]
 
 open Matrix in
 /-- If the pairing `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a matrix `J` over `K` vanishes on `Z`, and the
