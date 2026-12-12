@@ -617,13 +617,6 @@ theorem mk_rename_castSucc_surjective :
     obtain ⟨b, hb⟩ := hX i
     exact ⟨a * b, by simp only [map_mul, ha, hb]⟩
 
-private theorem aeval_snoc_rename_castSucc (p : MvPolynomial (Fin n) R) :
-    aeval (Fin.snoc (fun i : Fin n => mk R (Fin n) (X i)) 0)
-      (rename Fin.castSucc p) = mk R (Fin n) p := by
-  simp only [aeval_rename, Function.comp_def, Fin.snoc_castSucc]
-  simpa only [Function.comp_def] using
-    AlgHom.congr_fun (aeval_unique (mk R (Fin n))).symm p
-
 /-- Setting the last variable to zero sends a positive elementary symmetric polynomial
 to zero in the smaller coinvariant algebra. -/
 private theorem aeval_snoc_mk_X_zero_esymm (r : ℕ) :
@@ -663,7 +656,9 @@ theorem _root_.MvPolynomial.eraseLast_mk (p : MvPolynomial (Fin (n + 1)) R) :
 theorem _root_.MvPolynomial.eraseLast_mk_rename (p : MvPolynomial (Fin n) R) :
     eraseLast R n (mk R (Fin (n + 1)) (rename Fin.castSucc p)) = mk R (Fin n) p := by
   rw [eraseLast_mk]
-  exact aeval_snoc_rename_castSucc p
+  simp only [aeval_rename, Function.comp_def, Fin.snoc_castSucc]
+  simpa only [Function.comp_def] using
+    AlgHom.congr_fun (aeval_unique (mk R (Fin n))).symm p
 
 /-- Deleting the last variable is surjective. -/
 theorem eraseLast_surjective : Function.Surjective (eraseLast R n) := by
