@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Edge.Pairing
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Edge.Pairing.Basic
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.HalfwayLattice
 
 /-!
