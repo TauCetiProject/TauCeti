@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 import TauCeti.Analysis.Calculus.LogDeriv.Translate
 import Mathlib.Analysis.Calculus.MeanValue
@@ -13,7 +14,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Module.ZLattice.Basic
-import TauCeti.Analysis.Complex.AppellHumbert.Positive
+import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 
 /-!
 # Nowhere-vanishing theta functions and factors of automorphy
@@ -31,6 +32,16 @@ classification results for nowhere-vanishing holomorphic functions on `V`:
 
 Along the way, the theta functions of the zero datum are the constants
 (`TauCeti.AppellHumbertData.eq_const_of_mem_thetaSpace_zero`).
+
+The lemma along complex lines also gives a criterion for the positivity of the Riemann form
+(`TauCeti.AppellHumbertData.isPositive_of_forall_sub_mem`): theta functions `θ i` of type `D` such
+that the vector `θ z` is a nonzero multiple of `θ a` only for `z ∈ a + L` exist only when the
+Riemann form of `D` is positive. The hypothesis holds for theta functions that give a projective
+embedding of the complex torus `V ⧸ L`, so such an embedding has a positive Riemann form; this
+file proves only the criterion. Its proof applies
+`TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos` to the twisted translates by `a`: if
+`E (I • u, u) ≤ 0`, then `θ (t • u + a)` is a nonzero multiple of `θ a`, so `t • u ∈ L` for every
+`t : ℂ`, and `u = 0` as `L` is discrete.
 
 Geometrically, a nowhere-vanishing holomorphic function `f` on `V` trivializes a holomorphic line
 bundle on the complex torus `V ⧸ L`, whose factor of automorphy is `f (z + l) / f z`. The first
@@ -58,6 +69,11 @@ extends the additive map `l ↦ a_l` of logarithmic derivatives from `L` to `V` 
 `src/Lib/Shimura/ComplexTheta/AppellHumbertData.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 The statements are adapted to `TauCeti.AppellHumbertData` with Riemann form `E = Im H`.
+
+## References
+
+* D. Mumford, *Abelian Varieties*, §§1–2 (line bundles on complex tori and the Appell–Humbert
+  theorem).
 -/
 
 @[expose] public section
@@ -221,6 +237,31 @@ theorem eq_exp_of_ne_zero {D : AppellHumbertData L} {f : V → ℂ} (hf : f ∈ 
   have hcoe : (D.semichar l : ℂ) = 1 :=
     mul_right_cancel₀ (mul_ne_zero (exp_ne_zero _) (hf_ne 0)) (by linear_combination -h_auto)
   exact Subtype.ext hcoe
+
+/-- **Theta functions that separate the points modulo the lattice have a positive Riemann form.**
+Let `θ i` be theta functions of type `D` for a full lattice `L`, and let `a : V`. Suppose that the
+vector `θ z` is a nonzero multiple of the vector `θ a` only for `z ∈ a + L`. Then the Riemann form
+of `D` is positive. -/
+theorem isPositive_of_forall_sub_mem {D : AppellHumbertData L} {ι : Type*} {θ : V → ι → ℂ}
+    (hθ : ∀ i, (fun z ↦ θ z i) ∈ D.thetaSpace) (a : V)
+    (h : ∀ (z : V) (c : ℂ), c ≠ 0 → (∀ i, θ z i = c * θ a i) → z - a ∈ L) : D.IsPositive := by
+  refine D.isPositive_iff.2 fun u hu ↦ lt_of_not_ge fun hle ↦ hu ?_
+  -- the lattice `L` is discrete, so it contains no complex line through the origin
+  refine L.toAddSubgroup.eq_zero_of_forall_smul_mem (𝕜 := ℂ) fun t ↦ L.mem_toAddSubgroup.2 ?_
+  have ht := h (t • u + a) (exp (t * t * D.form u u / 2 + D.form a (t • u))) (exp_ne_zero _)
+  rw [add_sub_cancel_right] at ht
+  refine ht fun i ↦ ?_
+  -- the twisted translate by `a` of `θ i` is a theta function with the same Riemann form
+  have hi := apply_smul_of_riemannForm_nonpos (twistedTranslate_mem_thetaSpace (hθ i) a) u
+    (by rwa [riemannForm_eq_of_form_eq _ (form_add_ofAddChar D _)]) t
+  simp only [twistedTranslate_apply, form_add_ofAddChar, map_zero, zero_add] at hi
+  have hexp : exp (t * t * D.form u u / 2 + D.form a (t • u)) *
+      exp (-(D.form a (t • u) + D.form a a / 2)) =
+      exp (t * t * D.form u u / 2) * exp (-(D.form a a / 2)) := by
+    rw [← Complex.exp_add, ← Complex.exp_add]
+    ring_nf
+  refine mul_left_cancel₀ (exp_ne_zero (-(D.form a (t • u) + D.form a a / 2))) ?_
+  linear_combination hi - θ a i * hexp
 
 end FullLattice
 
