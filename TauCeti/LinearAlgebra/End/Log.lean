@@ -39,10 +39,10 @@ affine group acting on its coordinate ring, which is not finite-dimensional.
 * `Module.End.locallyUnipotentLog_apply_eq_sum`: at a vector killed by `(u - 1) ^ k`, the
   logarithm is the logarithm series truncated at length `k`.
 * `Module.End.locallyUnipotentLog_eq_log`: for unipotent `u` the logarithm is `IsNilpotent.log u`.
-* `Module.End.locallyUnipotentLog_apply_eq_log_restrict`: on a `u`-stable subspace where `u - 1`
-  is nilpotent, the logarithm is `IsNilpotent.log` of the restriction.
 * `Module.End.map_locallyUnipotentLog`: an additive map intertwining two locally unipotent
   endomorphisms intertwines their logarithms.
+* `Module.End.locallyUnipotentLog_apply_eq_log_restrict`: on a `u`-stable subspace where `u - 1`
+  is nilpotent, the logarithm is `IsNilpotent.log` of the restriction.
 * `Module.End.exists_pow_locallyUnipotentLog_apply_eq_zero`: the logarithm is locally nilpotent.
 * `Module.End.locallyNilpotentExp_locallyUnipotentLog` and
   `Module.End.locallyUnipotentLog_locallyNilpotentExp`: exponential and logarithm are inverse to
@@ -104,27 +104,6 @@ theorem locallyUnipotentLog_eq_log (hnil : IsNilpotent (u - 1)) :
     IsNilpotent.log_eq_sum hk, LinearMap.sum_apply]
   simp only [LinearMap.smul_apply]
 
-/-- **The logarithm on a unipotent piece.** On a `u`-stable `ℚ`-subspace `V` on which `u - 1` is
-nilpotent, the logarithm of `u` at a vector of `V` is `IsNilpotent.log` of the restriction of `u`
-to `V`. -/
-theorem locallyUnipotentLog_apply_eq_log_restrict {V : Submodule ℚ M}
-    (hV : ∀ v ∈ V, u.toAddMonoidHom.toRatLinearMap v ∈ V) {n : ℕ}
-    (hn : (u.toAddMonoidHom.toRatLinearMap.restrict hV - 1) ^ n = 0) (v : V) :
-    locallyUnipotentLog u hu v =
-      (IsNilpotent.log (u.toAddMonoidHom.toRatLinearMap.restrict hV) v : M) := by
-  have hpow (i : ℕ) (w : V) :
-      (((u.toAddMonoidHom.toRatLinearMap.restrict hV - 1) ^ i) w : M) = ((u - 1) ^ i) w := by
-    induction i generalizing w with
-    | zero => simp
-    | succ i ih =>
-      rw [pow_succ, pow_succ, _root_.mul_apply_eq_comp, _root_.mul_apply_eq_comp, ih]
-      simp
-  have hv : ((u - 1) ^ n) v = 0 := by
-    rw [← hpow, hn, LinearMap.zero_apply, Submodule.coe_zero]
-  rw [IsNilpotent.log_eq_sum hn, locallyUnipotentLog_apply_eq_sum u hu hv, LinearMap.sum_apply,
-    Submodule.coe_sum]
-  exact sum_congr rfl fun i _ ↦ by rw [LinearMap.smul_apply, Submodule.coe_smul, hpow]
-
 /-- **Naturality of the logarithm.** An additive map `g` with `g ∘ u = u' ∘ g` carries the
 logarithm of `u` to that of `u'`. The two endomorphisms may be linear over different semirings. -/
 theorem map_locallyUnipotentLog {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N]
@@ -136,6 +115,18 @@ theorem map_locallyUnipotentLog {S N F : Type*} [Semiring S] [AddCommGroup N] [M
     (by rw [← map_pow_sub_one_apply g hg, hk, map_zero]), map_sum]
   exact sum_congr rfl fun i _ ↦ by rw [← map_pow_sub_one_apply g hg, map_rat_smul]
 
+/-- **The logarithm on a unipotent piece.** On a `u`-stable `ℚ`-subspace `V` on which `u - 1` is
+nilpotent, the logarithm of `u` at a vector of `V` is `IsNilpotent.log` of the restriction of `u`
+to `V`: the inclusion of `V` intertwines the restriction with `u`, hence their logarithms. -/
+theorem locallyUnipotentLog_apply_eq_log_restrict {V : Submodule ℚ M}
+    (hV : ∀ v ∈ V, u.toAddMonoidHom.toRatLinearMap v ∈ V) {n : ℕ}
+    (hn : (u.toAddMonoidHom.toRatLinearMap.restrict hV - 1) ^ n = 0) (v : V) :
+    locallyUnipotentLog u hu v =
+      (IsNilpotent.log (u.toAddMonoidHom.toRatLinearMap.restrict hV) v : M) := by
+  have hnil : IsNilpotent (u.toAddMonoidHom.toRatLinearMap.restrict hV - 1) := ⟨n, hn⟩
+  rw [← locallyUnipotentLog_eq_log _ hnil]
+  exact (map_locallyUnipotentLog _ hnil.exists_pow_apply_eq_zero hu V.subtype (fun _ ↦ rfl) v).symm
+
 /-- The logarithm of a locally unipotent endomorphism `u` is nilpotent at each vector with the
 same order as `u - 1`. -/
 theorem pow_locallyUnipotentLog_apply_eq_zero {x : M} {n : ℕ} (hn : ((u - 1) ^ n) x = 0) :
@@ -146,13 +137,6 @@ theorem pow_locallyUnipotentLog_apply_eq_zero {x : M} {n : ℕ} (hn : ((u - 1) ^
 theorem exists_pow_locallyUnipotentLog_apply_eq_zero (x : M) :
     ∃ n, (locallyUnipotentLog u hu ^ n) x = 0 :=
   (hu x).imp fun _ ↦ pow_locallyUnipotentLog_apply_eq_zero u hu
-
-/-- Each natural multiple of the logarithm of a locally unipotent endomorphism is locally
-nilpotent. -/
-theorem exists_pow_nsmul_locallyUnipotentLog_apply_eq_zero (m : ℕ) (x : M) :
-    ∃ n, ((m • locallyUnipotentLog u hu) ^ n) x = 0 :=
-  (exists_pow_locallyUnipotentLog_apply_eq_zero u hu x).imp fun _ hn ↦
-    pow_smul_apply_eq_zero hn m
 
 /-- **The exponential of the logarithm.** The exponential of the logarithm of a locally unipotent
 endomorphism `u` is `u`. -/
@@ -196,7 +180,7 @@ theorem locallyNilpotentExp_nsmul_locallyUnipotentLog (m : ℕ)
       (zero_nsmul _)) x]
     simp
   | succ m ih =>
-    have hm := exists_pow_nsmul_locallyUnipotentLog_apply_eq_zero u hu m
+    have hm := exists_pow_smul_apply_eq_zero hL m
     have hc : Commute (m • locallyUnipotentLog u hu) (locallyUnipotentLog u hu) :=
       (Commute.refl _).smul_left m
     rw [LinearEquiv.congr_fun (locallyNilpotentExp_congr _ h
@@ -211,7 +195,7 @@ theorem pow_apply_eq_sum_range_locallyUnipotentLog (m : ℕ) {x : M} {n : ℕ}
     (hn : (locallyUnipotentLog u hu ^ n) x = 0) :
     (u ^ m) x = ∑ k ∈ range n,
       (k.factorial : ℚ)⁻¹ • m ^ k • (locallyUnipotentLog u hu ^ k) x := by
-  have hm := exists_pow_nsmul_locallyUnipotentLog_apply_eq_zero u hu m
+  have hm := exists_pow_smul_apply_eq_zero (exists_pow_locallyUnipotentLog_apply_eq_zero u hu) m
   rw [← locallyNilpotentExp_nsmul_locallyUnipotentLog u hu m hm,
     locallyNilpotentExp_apply_eq_sum _ hm (pow_smul_apply_eq_zero hn m)]
   exact sum_congr rfl fun k _ ↦ by rw [smul_pow, LinearMap.smul_apply]

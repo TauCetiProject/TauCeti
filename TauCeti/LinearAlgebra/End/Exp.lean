@@ -58,8 +58,6 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   `f`-stable `ℚ`-subspace on which `f ^ n` vanishes.
 * `Module.End.map_pow_sub_one_apply`: an additive map intertwining `u` and `u'` intertwines the
   powers of `u - 1` and `u' - 1`.
-* `Module.End.pow_smul_apply_eq_zero`: scaling an endomorphism preserves its order of nilpotence
-  at each vector.
 * `Module.End.pow_locallyNilpotentSeries_apply_eq_zero`: a rational power series in `f` without
   constant term is killed, at a vector killed by `f ^ n`, by its own `n`-th power.
 * `Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero`: the exponential of a locally
@@ -307,17 +305,6 @@ theorem map_exp {S N F : Type*} [Semiring S] [AddCommGroup N] [Module S N] [Modu
     ← LinearMap.congr_fun (locallyNilpotentExp_eq_exp f' hnil') (g x), LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_toLinearMap]
   exact map_locallyNilpotentExp f _ _ g hg x
-
-/-- Scaling an endomorphism preserves its order of nilpotence at each vector: if `f ^ n` kills
-`x`, so does `(t • f) ^ n`. The scalar `t` may come from any monoid whose action commutes with
-the linear maps, such as the natural numbers or a commutative coefficient semiring. -/
-theorem pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    [Monoid S] [DistribMulAction S M] [SMulCommClass R S M] [LinearMap.CompatibleSMul M M S R]
-    {f : Module.End R M} {x : M} {n : ℕ} (hn : (f ^ n) x = 0) (t : S) :
-    ((t • f) ^ n) x = 0 := by
-  have h : Commute (t • (1 : Module.End R M)) f := LinearMap.ext fun y ↦ by
-    simp [LinearMap.map_smul_of_tower]
-  rw [← smul_one_mul t f, h.mul_pow, _root_.mul_apply_eq_comp, hn, map_zero]
 
 section Series
 
