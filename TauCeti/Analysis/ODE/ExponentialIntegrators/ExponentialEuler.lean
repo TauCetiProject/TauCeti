@@ -176,7 +176,7 @@ theorem oneStepDefect_expEulerIncrement_const {w : E} (hU : IsEvolutionFamily U)
 
 /-- The variation-of-constants integrand of a frozen vector `w` is interval integrable on every
 step `[t, t + h]` inside `[a, c]`. -/
-private theorem intervalIntegrable_smul_apply_frozen (hU : IsEvolutionFamily U)
+theorem intervalIntegrable_smul_apply_frozen (hU : IsEvolutionFamily U)
     (hb : IntervalIntegrable b volume a c) (hat : a ≤ t) (hh : 0 ≤ h) (hc : t + h ≤ c) (w : E) :
     IntervalIntegrable (fun r ↦ b r • U (t + h) r w) volume t (t + h) := by
   have hth : t ≤ t + h := le_add_of_nonneg_right hh
@@ -187,7 +187,7 @@ private theorem intervalIntegrable_smul_apply_frozen (hU : IsEvolutionFamily U)
 /-- Along a mild solution, the variation-of-constants integrand of the change of the
 nonlinearity from a frozen value `F t u` is interval integrable on every step `[t, t + h]` inside
 `[a, c]`. -/
-private theorem intervalIntegrable_smul_apply_sub (hU : IsEvolutionFamily U)
+theorem intervalIntegrable_smul_apply_sub (hU : IsEvolutionFamily U)
     (hx : IsMildSolutionOn U b F x a c) (hb : IntervalIntegrable b volume a c) (hat : a ≤ t)
     (hh : 0 ≤ h) (hc : t + h ≤ c) (u : E) :
     IntervalIntegrable (fun r ↦ b r • U (t + h) r (F r (x r) - F t u)) volume t (t + h) := by

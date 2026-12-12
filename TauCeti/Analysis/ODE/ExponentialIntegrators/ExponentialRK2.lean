@@ -186,13 +186,8 @@ is interval integrable on every step `[t, t + h]` inside `[a, c]`. -/
 private theorem intervalIntegrable_smul_apply_div_smul (hU : IsEvolutionFamily U)
     (hb : IntervalIntegrable b volume a c) (hat : a ≤ t) (hh : 0 ≤ h) (hc : t + h ≤ c) (w : E) :
     IntervalIntegrable (fun r ↦ b r • U (t + h) r (((r - t) / h) • w)) volume t (t + h) := by
-  have hth : t ≤ t + h := le_add_of_nonneg_right hh
-  have hb' : IntervalIntegrable b volume t (t + h) := hb.mono_set (by
-    rw [uIcc_of_le (hat.trans (hth.trans hc)), uIcc_of_le hth]
-    exact Icc_subset_Icc hat hc)
-  simp_rw [map_smul, smul_smul]
-  exact hU.intervalIntegrable_smul_apply_const
-    (hb'.mul_continuousOn (by fun_prop)) hth w
+  simpa only [map_smul, smul_smul] using intervalIntegrable_smul_apply_frozen
+    (b := fun r ↦ b r * ((r - t) / h)) hU (hb.mul_continuousOn (by fun_prop)) hat hh hc w
 
 /-- **The error of one step.** Along a mild solution `x` on `[a, c]` with an integrable weight,
 the error of the second-order exponential Runge–Kutta step from an arbitrary state `u` at time `t`
@@ -207,16 +202,9 @@ theorem sub_expRK2Step_eq (hU : IsEvolutionFamily U) (hx : IsMildSolutionOn U b 
     x (t + h) - expRK2Step U b F t u h =
       U (t + h) t (x t - u) + ∫ r in t..t + h, b r • U (t + h) r
         (F r (x r) - F t u - ((r - t) / h) • (F (t + h) (expEulerStep U b F t u h) - F t u)) := by
-  have hth : t ≤ t + h := le_add_of_nonneg_right hh
-  have hb' : IntervalIntegrable b volume t (t + h) := hb.mono_set (by
-    rw [uIcc_of_le (hat.trans (hth.trans hc)), uIcc_of_le hth]
-    exact Icc_subset_Icc hat hc)
-  have hint : IntervalIntegrable (fun r ↦ b r • U (t + h) r (F r (x r) - F t u)) volume t
-      (t + h) := by
-    simpa only [map_sub, smul_sub] using (hx.intervalIntegrable hat hth hc).sub
-      (hU.intervalIntegrable_smul_apply_const hb' hth (F t u))
   simp_rw [map_sub (U (t + h) _) (F _ (x _) - F t u), smul_sub (b _)]
-  rw [integral_sub hint (intervalIntegrable_smul_apply_div_smul hU hb hat hh hc _), ← add_sub_assoc,
+  rw [integral_sub (intervalIntegrable_smul_apply_sub hU hx hb hat hh hc u)
+      (intervalIntegrable_smul_apply_div_smul hU hb hat hh hc _), ← add_sub_assoc,
     ← hx.sub_expEulerStep_eq hU hb hat hh hc u, expRK2Step_def]
   simp only [map_sub, smul_sub]
   abel

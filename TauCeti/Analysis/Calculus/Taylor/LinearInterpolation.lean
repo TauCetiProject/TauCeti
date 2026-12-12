@@ -78,4 +78,21 @@ theorem norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith
         · linarith
     _ = M * (q * h) * (h - q * h) / 2 := by ring
 
+/-- **The midpoint interpolation residual.** If `w` has derivative `w' r` within `[a, b]` at every
+`r ∈ [a, b]` and `w'` is `M`-Lipschitz on `[a, b]`, then for `a ≤ t`, `0 ≤ h` and `t + h ≤ b`,
+`‖w (t + h / 2) - (1 / 2) • (w t + w (t + h))‖ ≤ M h ^ 2 / 8`. -/
+theorem norm_sub_half_smul_add_le_of_lipschitzOnWith
+    (hw : ∀ r ∈ Icc a b, HasDerivWithinAt w (w' r) (Icc a b) r)
+    (hM : LipschitzOnWith M w' (Icc a b)) (ht : a ≤ t) (hh : 0 ≤ h) (hth : t + h ≤ b) :
+    ‖w (t + h / 2) - (1 / 2 : ℝ) • (w t + w (t + h))‖ ≤ M * h ^ 2 / 8 := by
+  rcases hh.eq_or_lt with rfl | hpos
+  · simp only [zero_div, add_zero, ← two_smul ℝ (w t), smul_smul]
+    norm_num
+  convert norm_sub_sub_div_smul_sub_le_of_lipschitzOnWith hw hM ht (s := h / 2) (by positivity)
+    (by linarith) hth using 1
+  · rw [div_div_cancel_left₀ hpos.ne']
+    congr 1
+    module
+  · ring
+
 end TauCeti
