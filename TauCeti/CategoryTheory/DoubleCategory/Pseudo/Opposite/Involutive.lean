@@ -130,13 +130,18 @@ theorem opOp_map {a b : D} (f : a ⟶ b) :
 
 @[simp]
 theorem opOp_mapLoose {a b : D} (m : PseudoDoubleCategoryStruct.Loose a b) :
-    (opOp D).mapLoose m = ⟨⟨m⟩⟩ := (rfl)
+    (opOp D).mapLoose m = opLoose (opLoose m) := (rfl)
 
 @[simp]
 theorem opOp_mapCell {a b c d : D}
     {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : PseudoDoubleCategoryStruct.Cell m n f g) :
-    (opOp D).mapCell α = ⟨⟨α⟩⟩ := (rfl)
+    (opOp D).mapCell α = opCell (opCell α) := by
+  apply TightOp.cell_ext
+  apply TightOp.cell_ext
+  simp only [TightOp.unop_opCell]
+  -- The functor stores raw constructor pairs, so their projections compute directly.
+  rfl
 
 /-- The strict double isomorphism removing two tight opposites. -/
 def unopUnopIso : PseudoDoubleIso Dᵒᵖᵒᵖ D where
@@ -266,13 +271,18 @@ theorem lopLop_map {a b : D} (f : a ⟶ b) :
 
 @[simp]
 theorem lopLop_mapLoose {a b : D} (m : PseudoDoubleCategoryStruct.Loose a b) :
-    (lopLop D).mapLoose m = ⟨⟨m⟩⟩ := (rfl)
+    (lopLop D).mapLoose m = lopLoose (lopLoose m) := (rfl)
 
 @[simp]
 theorem lopLop_mapCell {a b c d : D}
     {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : PseudoDoubleCategoryStruct.Cell m n f g) :
-    (lopLop D).mapCell α = ⟨⟨α⟩⟩ := (rfl)
+    (lopLop D).mapCell α = lopCell (lopCell α) := by
+  apply LooseOp.cell_ext
+  apply LooseOp.cell_ext
+  simp only [LooseOp.unlop_lopCell]
+  -- The functor stores raw constructor pairs, so their projections compute directly.
+  rfl
 
 /-- The strict double isomorphism removing two loose opposites. -/
 def unlopUnlopIso : PseudoDoubleIso (LooseOp (LooseOp D)) D where
@@ -338,13 +348,18 @@ theorem tightLooseToLooseTight_map {a b : (LooseOp D)ᵒᵖ} (f : a ⟶ b) :
 @[simp]
 theorem tightLooseToLooseTight_mapLoose {a b : (LooseOp D)ᵒᵖ}
     (m : PseudoDoubleCategoryStruct.Loose a b) :
-    (tightLooseToLooseTight D).mapLoose m = ⟨⟨m.unop.unlop⟩⟩ := (rfl)
+    (tightLooseToLooseTight D).mapLoose m = LooseOp.lopLoose (TightOp.opLoose m.unop.unlop) := (rfl)
 
 @[simp]
 theorem tightLooseToLooseTight_mapCell {a b c d : (LooseOp D)ᵒᵖ}
     {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : PseudoDoubleCategoryStruct.Cell m n f g) :
-    (tightLooseToLooseTight D).mapCell α = ⟨⟨α.unop.unlop⟩⟩ := (rfl)
+    (tightLooseToLooseTight D).mapCell α = LooseOp.lopCell (TightOp.opCell α.unop.unlop) := by
+  apply LooseOp.cell_ext
+  apply TightOp.cell_ext
+  simp only [LooseOp.unlop_lopCell, TightOp.unop_opCell]
+  -- The functor stores raw constructor pairs, so their projections compute directly.
+  rfl
 
 /-- Exchange a loose opposite of a tight opposite for a tight opposite of a loose opposite. -/
 -- The endpoint and loose maps must compute in dependent cell formulas.
@@ -394,13 +409,18 @@ theorem looseTightToTightLoose_map {a b : LooseOp Dᵒᵖ} (f : a ⟶ b) :
 @[simp]
 theorem looseTightToTightLoose_mapLoose {a b : LooseOp Dᵒᵖ}
     (m : PseudoDoubleCategoryStruct.Loose a b) :
-    (looseTightToTightLoose D).mapLoose m = ⟨⟨m.unlop.unop⟩⟩ := (rfl)
+    (looseTightToTightLoose D).mapLoose m = TightOp.opLoose (LooseOp.lopLoose m.unlop.unop) := (rfl)
 
 @[simp]
 theorem looseTightToTightLoose_mapCell {a b c d : LooseOp Dᵒᵖ}
     {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : PseudoDoubleCategoryStruct.Cell m n f g) :
-    (looseTightToTightLoose D).mapCell α = ⟨⟨α.unlop.unop⟩⟩ := (rfl)
+    (looseTightToTightLoose D).mapCell α = TightOp.opCell (LooseOp.lopCell α.unlop.unop) := by
+  apply TightOp.cell_ext
+  apply LooseOp.cell_ext
+  simp only [TightOp.unop_opCell, LooseOp.unlop_lopCell]
+  -- The functor stores raw constructor pairs, so their projections compute directly.
+  rfl
 
 /-- The tight and loose duals commute by a strict double isomorphism. -/
 def tightLooseIso : PseudoDoubleIso (LooseOp D)ᵒᵖ (LooseOp Dᵒᵖ) where
