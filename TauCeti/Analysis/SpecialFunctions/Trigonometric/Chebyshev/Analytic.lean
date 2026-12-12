@@ -18,7 +18,7 @@ If `f` is analytic on the open Bernstein ellipse `E_ρ` and bounded there by `M`
 coefficients decay geometrically: `‖a₀‖ ≤ M` and `‖a_k‖ ≤ 2 M ρ⁻ᵏ` for `k ≥ 1`
 (`TauCeti.norm_chebyshevCoeff_le_of_analyticOnEllipse`). The function `θ ↦ f (cos θ)` extends
 to the strip `|Im θ| < log ρ`, which the cosine maps into `E_ρ`
-(`Complex.cos_mem_bernsteinEllipse`), and the Chebyshev coefficients of `f` are, up to the factor
+(`TauCeti.cos_mem_bernsteinEllipse`), and the Chebyshev coefficients of `f` are, up to the factor
 `c_k`, the Fourier coefficients of this `2π`-periodic function, which decay like `e^{-k δ}` for
 every `δ < log ρ` (`TauCeti.norm_fourierCoeff_le_of_differentiableOn_strip`); letting `δ` tend to
 `log ρ` gives the bound.
@@ -119,7 +119,7 @@ theorem norm_chebyshevCoeff_le_of_analyticOnEllipse {f : ℂ → ℂ} {ρ M : �
       ‖chebyshevCoeff (fun x : ℝ ↦ f x) k‖ ≤
         (if k = 0 then 1 else 2) * (M * Real.exp (-(k * δ))) := by
     have hmem (z : ℂ) (hz : |z.im| ≤ δ) : Complex.cos z ∈ bernsteinEllipse ρ :=
-      Complex.cos_mem_bernsteinEllipse hρ0 (hz.trans_lt hδ.2)
+      cos_mem_bernsteinEllipse hρ0 (hz.trans_lt hδ.2)
     exact norm_chebyshevCoeff_le_of_differentiableOn_strip hδ.1
       (hf.differentiableOn.comp Complex.differentiable_cos.differentiableOn fun z hz ↦
         hmem z hz) (fun z hz ↦ hM _ (hmem z hz)) k
