@@ -85,6 +85,7 @@ variable {μ₁ : Measure (EuclideanSpace ℝ ι)}
 
 /-- For a point mass `δ_{x₀}` and `β t ≠ 0` the denoiser is `x₀`, and the exact velocity is the
 affine field `(β' / β) x + (α' - α β' / β) x₀`. -/
+@[simp]
 theorem exactVelocity_dirac (x₀ : EuclideanSpace ℝ ι) {α β : ℝ → ℝ} {t : ℝ} (hβt : β t ≠ 0)
     (x : EuclideanSpace ℝ ι) :
     exactVelocity (Measure.dirac x₀) α β t x =
@@ -127,9 +128,8 @@ theorem lipschitzWith_exactVelocity {R : ℝ} (hR : ∀ᵐ x ∂μ₁, ‖x‖ �
     -- A measure of infinite mass in a ball has zero smoothed density: the denoiser vanishes.
     have h0 := smoothedDensity_eq_zero_of_not_isFiniteMeasure (c := α t) (s := β t) hR hμ
     have hv : exactVelocity μ₁ α β t = fun x ↦ a • x := funext fun x ↦ by
-      simp [exactVelocity_def, denoiser_def, h0, a]
-    have hcov : posteriorCov μ₁ (α t) (β t) x = 0 := by simp [posteriorCov_def, h0]
-    rw [hv, hcov]
+      simp [exactVelocity_def, denoiser_eq_zero_of_smoothedDensity_eq_zero (h0 x), a]
+    rw [hv, posteriorCov_eq_zero_of_smoothedDensity_eq_zero (h0 x)]
     exact ((hasFDerivAt_id x).const_smul a).congr_fderiv (by ext; simp)
   have hK : 0 ≤ max |a| |a + (deriv α t - α t * deriv β t / β t) * α t * R ^ 2 / β t ^ 2| :=
     le_max_of_le_left (abs_nonneg a)

@@ -625,6 +625,16 @@ theorem posteriorCov_dirac (x₀ : EuclideanSpace ℝ ι) (c s : ℝ) (y : Eucli
 
 /-! ### The derivative of the denoiser -/
 
+/-- Where the smoothed density vanishes, the totalized denoiser is `0`. -/
+theorem denoiser_eq_zero_of_smoothedDensity_eq_zero {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    {y : EuclideanSpace ℝ ι} (h : smoothedDensity μ₀ c s y = 0) : denoiser μ₀ c s y = 0 := by
+  simp [denoiser_def, h]
+
+/-- Where the smoothed density vanishes, the totalized posterior covariance is `0`. -/
+theorem posteriorCov_eq_zero_of_smoothedDensity_eq_zero {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    {y : EuclideanSpace ℝ ι} (h : smoothedDensity μ₀ c s y = 0) : posteriorCov μ₀ c s y = 0 := by
+  simp [posteriorCov_def, h]
+
 /-- At signal level `0` and noise level `s ≠ 0` the observation carries no information on the data,
 and the denoiser is the mean `μ₀(univ)⁻¹ ∫ x dμ₀` of the normalized data measure, whatever the
 observation. With totalized conventions both sides vanish when `μ₀` is zero or of infinite mass. -/
@@ -634,7 +644,9 @@ theorem denoiser_zero_signal (μ₀ : Measure (EuclideanSpace ℝ ι)) (hs : s �
     (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne'
   simp only [denoiser_def, smoothedDensity_apply, zero_smul, sub_zero, integral_const,
     smul_eq_mul]
-  rw [integral_smul, smul_smul, mul_inv, mul_assoc, inv_mul_cancel₀ hφ, mul_one]
+  rw [integral_smul, smul_smul]
+  congr 1
+  field_simp
 
 /-- At noise level `0` the totalized denoiser does not depend on the observation: the Gaussian
 weight at zero covariance is constant. -/
@@ -657,11 +669,10 @@ theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanS
   · rw [funext (denoiser_zero_noise μ₀ c), zero_pow two_ne_zero, div_zero]
     exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
   rcases eq_zero_or_neZero μ₀ with rfl | _
-  · have h0 : denoiser (0 : Measure (EuclideanSpace ℝ ι)) c s = fun _ ↦ 0 :=
-      funext fun _ ↦ by simp [denoiser_def]
-    have hcov : posteriorCov (0 : Measure (EuclideanSpace ℝ ι)) c s y = 0 := by
-      simp [posteriorCov_def]
-    rw [h0, hcov]
+  · have h0 (y : EuclideanSpace ℝ ι) : smoothedDensity (0 : Measure _) c s y = 0 := by simp
+    have hd : denoiser (0 : Measure (EuclideanSpace ℝ ι)) c s = fun _ ↦ 0 :=
+      funext fun y ↦ denoiser_eq_zero_of_smoothedDensity_eq_zero (h0 y)
+    rw [hd, posteriorCov_eq_zero_of_smoothedDensity_eq_zero (h0 y)]
     exact (hasFDerivAt_const _ _).congr_fderiv (by ext; simp)
   rcases eq_or_ne c 0 with rfl | hc
   · rw [funext (denoiser_zero_signal μ₀ hs), zero_div]
@@ -675,7 +686,7 @@ theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanS
         inv_smul_smul₀ hc]
   rw [hfun]
   refine h.congr_fderiv ?_
-  rw [smul_inv_smul₀ (pow_ne_zero 2 hs), sub_add_cancel, smul_smul]
+  simp [hs, smul_smul]
   congr 1
   field_simp
 
