@@ -267,13 +267,9 @@ is `0`. -/
 theorem isCriticalCycle_iff_cycleWeight_eq_zero (h0 : IsGreatest A.cycleMeans 0) {k : ℕ}
     (c : Fin (k + 1) → n) : A.IsCriticalCycle c ↔ A.cycleWeight c = 0 := by
   constructor
-  · rintro ⟨-, hmax⟩
-    have hle : A.cycleWeight c ≤ 0 := by
-      simpa using (A.mem_upperBounds_cycleMeans_iff 0).mp h0.2 k c
-    obtain ⟨k₀, c₀, hc₀⟩ := (A.mem_cycleMeans_iff 0).mp h0.1
-    have h := hmax k₀ c₀
-    simp only [hc₀, nsmul_zero, WithBot.coe_zero] at h
-    exact le_antisymm hle ((nsmul_nonneg_iff (Nat.succ_ne_zero k₀)).mp h)
+  · intro hc
+    obtain ⟨μ, hμ, hw⟩ := hc.exists_isGreatest_cycleMeans
+    simpa only [hμ.unique h0, nsmul_zero, WithBot.coe_zero] using hw
   · intro hw
     exact isCriticalCycle_of_cycleWeight_eq_nsmul h0.2 (by simpa using hw)
 

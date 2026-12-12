@@ -13,15 +13,15 @@ import TauCeti.Combinatorics.Quiver.Path.Weight
 /-!
 # Eventual convergence of max-plus powers
 
-For an irreducible max-plus matrix with maximum cycle mean zero, the powers eventually equal the
-spectral projector if and only if the critical cyclicity is one
-(`Matrix.eventually_eq_spectralProjector_iff`).
+Over an Archimedean ordered field, the powers of an irreducible max-plus matrix with maximum
+cycle mean zero eventually equal the spectral projector if and only if the critical cyclicity
+is one (`Matrix.eventually_eq_spectralProjector_iff`).
 
 Closed walks of weight zero at a critical node can lengthen walks through that node without
 changing their weight. Walks avoiding the critical nodes are controlled by a matrix whose cycle
-means are strictly negative. After subtracting a negative upper bound on those means, its powers
-are bounded by its Kleene plus. Undoing the shift forces the original powers below every finite
-threshold.
+means are strictly negative. After subtracting a negative upper bound on those means, its positive
+powers are bounded by its Kleene plus. Undoing the shift forces the original powers below every
+finite threshold.
 
 ## References
 
@@ -81,8 +81,9 @@ end LowerBound
 variable [Fintype n] [DecidableEq n] [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 variable {A : Matrix n n (WithBot R)}
 
-/-- Above any finite threshold, a max-plus power entry can occur only at bounded exponents
-if every cycle mean is strictly negative. This includes matrices with no finite closed walk. -/
+/-- Over an Archimedean ordered field, if every cycle mean is strictly negative, each max-plus
+power entry is eventually at most any prescribed finite threshold. This includes matrices with
+no finite closed walk. -/
 theorem eventually_mpPow_apply_le_of_forall_cycleMeans_neg [Archimedean R]
     (hA : ∀ μ ∈ A.cycleMeans, μ < 0) (i j : n) (b : R) :
     ∀ᶠ k in atTop, A.mpPow k i j ≤ (b : WithBot R) := by
@@ -172,7 +173,10 @@ private theorem mpPow_apply_le_sup_spectralProjector_eraseCriticalRows
     rw [← hw, ← hweight, ← hp]
     exact (eraseCriticalRows A).addWeight_le_mpPow p
 
-private theorem eventually_mpPow_apply_le_spectralProjector [Archimedean R]
+/-- Over an Archimedean ordered field, each power entry of an irreducible max-plus matrix with
+maximum cycle mean zero is eventually bounded above by the corresponding spectral projector
+entry. -/
+theorem eventually_mpPow_apply_le_spectralProjector [Archimedean R]
     (h0 : IsGreatest A.cycleMeans 0) (hA : A.mpPattern.IsIrreducible) (i j : n) :
     ∀ᶠ k in atTop, A.mpPow k i j ≤ A.spectralProjector i j := by
   obtain ⟨b, hb⟩ := WithBot.ne_bot_iff_exists.mp (A.spectralProjector_apply_ne_bot_of_isIrreducible
@@ -183,8 +187,9 @@ private theorem eventually_mpPow_apply_le_spectralProjector [Archimedean R]
   exact (mpPow_apply_le_sup_spectralProjector_eraseCriticalRows h0 k i j).trans
     (sup_le le_rfl hk')
 
-/-- For an irreducible max-plus matrix with maximum cycle mean zero, its powers eventually equal
-the spectral projector exactly when its critical cyclicity is one. -/
+/-- Over an Archimedean ordered field, the powers of an irreducible max-plus matrix with maximum
+cycle mean zero eventually equal the spectral projector exactly when its critical cyclicity is
+one. -/
 theorem eventually_eq_spectralProjector_iff [Archimedean R]
     (h0 : IsGreatest A.cycleMeans 0) (hA : A.mpPattern.IsIrreducible) :
     (∀ᶠ k in atTop, A.mpPow k = A.spectralProjector) ↔ A.criticalCyclicity = 1 := by
