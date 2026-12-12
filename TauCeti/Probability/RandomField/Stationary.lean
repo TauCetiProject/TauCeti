@@ -35,6 +35,8 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   coincide.
 * `TauCeti.IsIntrinsicallyStationary.variance_sub`: the increments of an intrinsically stationary
   field have variance `Var(Z (s + h) - Z s) = 2 γ(h)`.
+* `TauCeti.IsSecondOrderStationary.covariance_sub_sub`: over a finite measure, the covariance of
+  two increments of a second-order stationary field is a second difference of `C`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
@@ -279,6 +281,19 @@ theorem variance_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (s h
     ← covariance_self (hL s).aestronglyMeasurable.aemeasurable, hZ.covariance_eq,
     hZ.covariance_eq, hZ.covariance_eq]
   simp only [sub_self, add_sub_cancel_left]
+  ring
+
+/-- Over a finite measure, the covariance of two increments of a second-order stationary field
+with the same lag `h` is a second difference of the stationary covariance:
+`cov(Z (s + h) - Z s, Z (t + h) - Z t) = 2 C(s - t) - C(s - t + h) - C(s - t - h)`. -/
+theorem covariance_sub_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (s t h : G) :
+    cov[fun ω ↦ Z (s + h) ω - Z s ω, fun ω ↦ Z (t + h) ω - Z t ω; P] =
+      2 * stationaryCov Z P (s - t) - stationaryCov Z P (s - t + h) -
+        stationaryCov Z P (s - t - h) := by
+  have hL := hZ.isSecondOrderField.memLp
+  rw [covariance_fun_sub_fun_sub (hL _) (hL _) (hL _) (hL _), hZ.covariance_eq,
+    hZ.covariance_eq, hZ.covariance_eq, hZ.covariance_eq, add_sub_add_right_eq_sub,
+    add_sub_right_comm, sub_add_eq_sub_sub]
   ring
 
 /-- **Stationary implies intrinsic**: over a finite measure, a second-order stationary field is
