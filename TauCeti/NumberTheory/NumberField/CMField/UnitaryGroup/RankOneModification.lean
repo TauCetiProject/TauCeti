@@ -91,19 +91,15 @@ theorem neighborMatrix_mulVec [Fintype ι] (S : Set (HeightOneSpectrum (𝓞 E))
   rw [neighborMatrix_eq_unitaryTransvection, unitaryTransvection_mulVec, one_mulVec,
     starRingEnd_comp_eq_star, smul_smul]
 
-private theorem indicatorOne_mul_star_eq_zero {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hS : Disjoint S (conjPlace ⁻¹' S)) :
-    FiniteAdeleRing.indicatorOne (K := E) S * star (FiniteAdeleRing.indicatorOne S) = 0 := by
-  simp only [FiniteAdeleRing.star_indicatorOne, FiniteAdeleRing.indicatorOne_mul_indicatorOne,
-    Set.disjoint_iff_inter_eq_empty.mp hS, FiniteAdeleRing.indicatorOne_empty]
-
 /-- The supported scale, after adding one, is unitary for conjugate-disjoint support. -/
 theorem one_add_neighborScale_mem_unitary {S : Set (HeightOneSpectrum (𝓞 E))}
     (hS : Disjoint S (conjPlace ⁻¹' S)) (π : (𝔸ᶠ[E])ˣ) :
     1 + neighborScale S π ∈ unitary (𝔸ᶠ[E]) := by
   let j := FiniteAdeleRing.indicatorOne (K := E) S
   let x := Units.map (FiniteAdeleRing.mulIndicator S) π
-  have hd : j * star j = 0 := indicatorOne_mul_star_eq_zero hS
+  have hd : j * star j = 0 := by
+    simpa only [j, FiniteAdeleRing.star_indicatorOne] using
+      FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint (K := E) hS
   have hcut (z : 𝔸ᶠ[E]) : FiniteAdeleRing.mulIndicator S z = 1 + j * (z - 1) := by
     ext w
     by_cases hw : w ∈ S <;> simp [j, hw, FiniteAdeleRing.add_apply,
@@ -125,7 +121,9 @@ theorem neighborMatrix_mem_unitary [Fintype ι] {S : Set (HeightOneSpectrum (�
   let v := star (η * j)
   let u := neighborAxis S η e e'
   let a := neighborScale S π
-  have hd : j * star j = 0 := indicatorOne_mul_star_eq_zero hS
+  have hd : j * star j = 0 := by
+    simpa only [j, FiniteAdeleRing.star_indicatorOne] using
+      FiniteAdeleRing.indicatorOne_mul_indicatorOne_of_disjoint (K := E) hS
   have hv : star v * v = 0 := by
     dsimp [v]
     rw [star_star]
