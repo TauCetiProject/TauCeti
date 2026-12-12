@@ -61,6 +61,13 @@ theorem intValuation_πN_eq_and_intValuation_conjPlace_πN_eq_one_of_mem {w : He
   exact h.resolve_right fun hn ↦ (HeightOneSpectrum.intValuation_eq_one_iff.mp hn.1)
     (D.mem_levelPrimePlaces_iff.mp hw)
 
+/-- The conjugate of a selected place does not divide the level factor. -/
+theorem conjPlace_notMem_levelPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.levelPrimePlaces) : w.conjPlace ∉ D.levelPrimePlaces := fun hc ↦
+  HeightOneSpectrum.intValuation_eq_one_iff.mp
+    (D.intValuation_πN_eq_and_intValuation_conjPlace_πN_eq_one_of_mem hw).2
+    (D.mem_levelPrimePlaces_iff.mp hc)
+
 /-- The principal ideal of the level factor is the squarefree product over its selected
 places. This is the decomposition used to index its residue-field congruences. -/
 theorem prod_asIdeal_eq_span_πN :
