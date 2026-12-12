@@ -317,7 +317,7 @@ def generatedFilterOrderIso :
       (e.bot_notMem_of_forall_exists_apply_mem_le U.property.1) U.property.2).toPFilter, fun q ↦
     -- The pair test of `q` and `q` is the single test of `q`.
     let ⟨r, hr, h⟩ := U.property.2 q q
-    ⟨r, (IsPFilter.mem_toPFilter _).2 hr, h.imp And.left (Or.elim · id id)⟩⟩
+    ⟨r, (IsPFilter.mem_toPFilter _).2 hr, by simpa only [and_self, or_self] using h⟩⟩
   left_inv G := Subtype.ext <| SetLike.ext fun _ ↦
     (IsPFilter.mem_toPFilter _).trans (e.apply_mem_generatedFilter_iff_of_forall_exists G.property)
   right_inv U := Subtype.ext <|
