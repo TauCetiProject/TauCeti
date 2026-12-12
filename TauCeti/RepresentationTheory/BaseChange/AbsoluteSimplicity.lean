@@ -100,7 +100,8 @@ theorem eq_zero_or_eq_one_of_mul_self_of_finrank_end_eq_one [Nontrivial W]
   obtain ⟨c, hc⟩ := hv e
   have hdeq : e = (c * c₀⁻¹) • (1 : Module.End A W) := by
     rw [← hc, ← hc₀, smul_smul_end, mul_assoc, inv_mul_cancel₀ hc₀0, mul_one]
-  have hinj : ∀ d d' : K, d • (1 : Module.End A W) = d' • (1 : Module.End A W) → d = d' := by
+  have hinj : ∀ d d' : K, d • (1 : Module.End A W) = d' • (1 : Module.End A W) →
+      d = d' := by
     intro d d' hdd'
     by_contra hne
     obtain ⟨x, y, hxy⟩ := exists_pair_ne W
@@ -119,7 +120,8 @@ theorem eq_zero_or_eq_one_of_mul_self_of_finrank_end_eq_one [Nontrivial W]
     calc ((c * c₀⁻¹) * (c * c₀⁻¹)) • (1 : Module.End A W)
         = (c * c₀⁻¹) • ((c * c₀⁻¹) • (1 : Module.End A W)) := (smul_smul_end _ _ _).symm
       _ = (c * c₀⁻¹) • e := by rw [hdeq]
-      _ = ((c * c₀⁻¹) • (1 : Module.End A W)) * e := (smul_one_mul_end _ _).symm
+      _ = ((c * c₀⁻¹) • (1 : Module.End A W)) * e :=
+        (smul_one_mul_end _ _).symm
       _ = e * e := by rw [hdeq]
       _ = e := he
       _ = (c * c₀⁻¹) • (1 : Module.End A W) := hdeq
