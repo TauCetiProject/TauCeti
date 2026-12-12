@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.SetTheory.Descriptive.Antichain
+import TauCeti.Data.Setoid.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.MeasurableSpace.Quotient
 
@@ -406,32 +407,31 @@ theorem isSmooth_iff_borelReducible_bot [StandardBorelSpace Y] (hY : ¬ Countabl
   exact ⟨fun h => h.trans h₁, fun h => h.trans h₂⟩
 
 /-- The universal relation is smooth, by a constant reduction. -/
+@[simp]
 theorem isSmooth_top : (⊤ : Setoid X).IsSmooth :=
   isSmooth_iff.2 ⟨fun _ _ => false, measurable_const, fun _ _ => by simp [top_def]⟩
 
-/-- **Countable intersections of smooth relations are smooth.** The reductions of the `F i` combine
-into one reduction to equality on the countably separated space `ι → ℕ → Bool`. -/
+/-- The kernel of a measurable map into a countably separated space, such as Cantor space, is
+smooth: the map reduces it to equality on that space. -/
+theorem isSmooth_ker [CountablySeparated Y] {ψ : X → Y} (hψ : Measurable ψ) :
+    (ker ψ).IsSmooth :=
+  BorelReducible.isSmooth (borelReducible_iff.2 ⟨ψ, hψ, fun _ _ => by rw [ker_def, bot_def]⟩)
+    (isSmooth_bot_iff.2 inferInstance)
+
+/-- **Countable intersections of smooth relations are smooth.** With reductions `f i` of the
+`F i` to Cantor space, the intersection is the kernel of `x ↦ (i ↦ f i x)`, a measurable map into
+the countably separated space `ι → ℕ → Bool`. -/
 theorem isSmooth_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} (hF : ∀ i, (F i).IsSmooth) :
     (⨅ i, F i).IsSmooth := by
   choose f hf hfF using fun i => isSmooth_iff.1 (hF i)
-  obtain ⟨g, hg, hinj⟩ := measurable_injection_nat_bool_of_countablySeparated (ι → ℕ → Bool)
-  refine isSmooth_iff.2 ⟨fun x => g fun i => f i x, hg.comp (measurable_pi_iff.2 hf),
-    fun x y => ?_⟩
-  rw [hinj.eq_iff, funext_iff, iInf, sInf_def]
-  simpa using forall_congr' fun i => hfF i x y
+  have h : ⨅ i, F i = ker fun x i => f i x :=
+    Setoid.ext fun x y => by rw [iInf_iff, ker_def, funext_iff]; exact forall_congr' (hfF · x y)
+  exact h ▸ isSmooth_ker (measurable_pi_iff.2 hf)
 
 /-- The intersection of two smooth relations is smooth. -/
 theorem IsSmooth.inf {F G : Setoid X} (hF : F.IsSmooth) (hG : G.IsSmooth) : (F ⊓ G).IsSmooth := by
   rw [inf_eq_iInf]
   exact isSmooth_iInf fun b => by cases b <;> assumption
-
-/-- The kernel of a measurable map into a countably separated space, such as Cantor space, is
-smooth. -/
-theorem isSmooth_ker [CountablySeparated Y] {ψ : X → Y} (hψ : Measurable ψ) :
-    (ker ψ).IsSmooth := by
-  obtain ⟨g, hg, hinj⟩ := measurable_injection_nat_bool_of_countablySeparated Y
-  exact isSmooth_iff.2 ⟨g ∘ ψ, hg.comp hψ, fun x y => by
-    rw [ker_def, Function.comp_apply, Function.comp_apply, hinj.eq_iff]⟩
 
 /-- Refining a smooth relation by the kernel of a measurable map into a countably separated space
 keeps it smooth. -/
