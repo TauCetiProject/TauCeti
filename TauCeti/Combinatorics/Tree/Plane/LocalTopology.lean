@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
+public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
 # Truncation and the local topology
 
 This module characterizes convergence of locally finite plane trees by their finite truncations,
-proves that every truncation is locally constant, and exhibits the truncation cylinders as a clopen
-topological basis. No topology instance is installed on finite plane trees.
+proves that every truncation is locally constant and every truncation cylinder is clopen, and
+exhibits the range of the truncation cylinders as a countable topological basis. No topology
+instance is installed on finite plane trees.
 
 ## Main statements
 
@@ -22,9 +24,12 @@ topological basis. No topology instance is installed on finite plane trees.
   gives the sequence formulation.
 * `TauCeti.LocallyFiniteTree.isLocallyConstant_truncate`: truncation is locally constant. Hence
   `IsLocallyConstant.continuous` makes it continuous into `PlaneTree Unit` with any topology,
-  including the discrete one, and `IsLocallyConstant.isClopen_fiber` makes every cylinder clopen.
-* `TauCeti.LocallyFiniteTree.isTopologicalBasis_range_setOf_truncate_eq`: the truncation cylinders
-  form a clopen topological basis.
+  including the discrete one.
+* `TauCeti.LocallyFiniteTree.isClopen_setOf_truncate_eq`: every truncation cylinder
+  `{T | T.truncate h = t}` is clopen.
+* `TauCeti.LocallyFiniteTree.countable_and_isTopologicalBasis_range_setOf_truncate_eq`: the range
+  of the truncation cylinders `{T | T.truncate p.1 = p.2}` over `p : ℕ × PlaneTree Unit` is
+  countable and forms a topological basis.
 
 ## References
 
@@ -72,13 +77,23 @@ theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) :=
   intro S
   exact tendsto_nhds_iff_truncate.1 tendsto_id h
 
-/-- The truncation cylinders form a topological basis for the local topology. -/
-theorem isTopologicalBasis_range_setOf_truncate_eq :
+/-- For every `h : ℕ` and `t : PlaneTree Unit`, the cylinder
+`{T : LocallyFiniteTree | T.truncate h = t}` is clopen for the local topology. -/
+theorem isClopen_setOf_truncate_eq (h : ℕ) (t : PlaneTree Unit) :
+    IsClopen {T : LocallyFiniteTree | T.truncate h = t} :=
+  (isLocallyConstant_truncate h).isClopen_fiber t
+
+/-- The range of the cylinders `{T : LocallyFiniteTree | T.truncate p.1 = p.2}`, indexed by
+`p : ℕ × PlaneTree Unit`, is countable and forms a topological basis for the local topology. -/
+theorem countable_and_isTopologicalBasis_range_setOf_truncate_eq :
+    (Set.range fun p : ℕ × PlaneTree Unit ↦
+      {T : LocallyFiniteTree | T.truncate p.1 = p.2}).Countable ∧
     TopologicalSpace.IsTopologicalBasis (Set.range fun p : ℕ × PlaneTree Unit ↦
       {T : LocallyFiniteTree | T.truncate p.1 = p.2}) := by
+  refine ⟨Set.countable_range _, ?_⟩
   apply TopologicalSpace.isTopologicalBasis_of_isOpen_of_nhds
   · rintro _ ⟨⟨h, t⟩, rfl⟩
-    exact (isLocallyConstant_truncate h).isOpen_fiber t
+    exact (isClopen_setOf_truncate_eq h t).isOpen
   · intro S U hSU hU
     by_contra! hno
     have hcyl (h : ℕ) : ∃ T : LocallyFiniteTree, T.truncate h = S.truncate h ∧ T ∉ U := by
