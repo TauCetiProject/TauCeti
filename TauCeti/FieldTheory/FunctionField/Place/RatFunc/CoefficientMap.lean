@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
-import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Algebra.Polynomial.Map.Multiplicity
-import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.RingTheory.Polynomial.Factors
 
@@ -62,26 +60,6 @@ namespace TauCeti.Place
 variable {K L : Type*} [Field K] [Field L]
 
 /-- A field embedding `f : K →+* L` applied to the coefficients does not change the order of a
-rational function at the place `X = 0`. -/
-@[simp]
-theorem ord_adicOfIrreducible_X_mapRingHom (f : K →+* L)
-    (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
-    (adicOfIrreducible (irreducible_X (R := L))).ord
-        (RatFunc.mapRingHom (Polynomial.mapRingHom f) hf x) =
-      (adicOfIrreducible (irreducible_X (R := K))).ord x := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  -- both sides are the multiplicity of `X` in the numerator of `x` minus that in its denominator,
-  -- and the coefficient map preserves both multiplicities
-  have hnum : x.num.map f ≠ 0 := (Polynomial.map_ne_zero_iff f.injective).mpr (x.num_ne_zero hx)
-  have hden : x.denom.map f ≠ 0 := (Polynomial.map_ne_zero_iff f.injective).mpr x.denom_ne_zero
-  conv_lhs => rw [← RatFunc.num_div_denom x]
-  rw [ord_adicOfIrreducible (f := x), map_div₀, TauCeti.RatFunc.mapRingHom_algebraMap,
-    TauCeti.RatFunc.mapRingHom_algebraMap, coe_mapRingHom,
-    ord_div _ (RatFunc.algebraMap_ne_zero hnum) (RatFunc.algebraMap_ne_zero hden)]
-  simp [ord_adicOfIrreducible_algebraMap, multiplicity_X_map f.injective]
-
-/-- A field embedding `f : K →+* L` applied to the coefficients does not change the order of a
 rational function at infinity: it preserves the degrees of the normalized numerator and
 denominator. -/
 theorem ord_infty_mapRingHom (f : K →+* L)
@@ -106,6 +84,19 @@ theorem ord_adicOfIrreducible_mapRingHom_of_dvd_map (f : K →+* L)
     multiplicity_map_of_dvd_map f hp hq.prime hqp x.denom]
   push_cast
   ring
+
+/-- A field embedding `f : K →+* L` applied to the coefficients does not change the order of a
+rational function at the place `X = 0`. This is the case `p = q = X` of
+`ord_adicOfIrreducible_mapRingHom_of_dvd_map`, since `X` maps to `X`. -/
+@[simp]
+theorem ord_adicOfIrreducible_X_mapRingHom (f : K →+* L)
+    (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
+    (adicOfIrreducible (irreducible_X (R := L))).ord
+        (RatFunc.mapRingHom (Polynomial.mapRingHom f) hf x) =
+      (adicOfIrreducible (irreducible_X (R := K))).ord x := by
+  rw [ord_adicOfIrreducible_mapRingHom_of_dvd_map f hf irreducible_X irreducible_X (by simp),
+    Polynomial.map_X, multiplicity_self (.of_not_isUnit not_isUnit_X X_ne_zero), Nat.cast_one,
+    one_mul]
 
 /-- **Orders at a place trivial on the constant extension.** Let `f : K →+* L` be a field embedding
 and `q` an irreducible polynomial over `L` dividing the image of no irreducible polynomial over
