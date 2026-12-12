@@ -65,6 +65,8 @@ coset of `H`.
 * `TauCeti.ContinuousRep.Hom.ind_indSingle`: naturality of `e_u`, `f.ind e_u = e_{f u}`.
 * `TauCeti.ContinuousRep.finsum_ind_indSingle`: every element of the induced module is the sum of
   its pieces on the cosets of `H`.
+* `TauCeti.ContinuousRep.ker_toRepresentation_ind`: for `U` nonzero, the kernel of `ind H σ` is the
+  normal core of the image of the kernel of `σ`.
 * `TauCeti.ContinuousRep.indTrivialEquiv_ind`: `Ind 1` is the permutation representation on
   `H\Γ`, with `g` acting by `Hx ↦ Hxg`; `TauCeti.ContinuousRep.finrank_indV_trivial`: for `H` of
   finite index it has rank `[Γ : H]`.
@@ -378,6 +380,38 @@ theorem Hom.ind_indSingle {V : Type*} [AddCommGroup V] [Module A V] [Topological
   by_cases hx : x ∈ H
   · rw [indSingle_apply_of_mem σ hH u hx, indSingle_apply_of_mem τ hH _ hx, f.isIntertwining]
   · rw [indSingle_apply_of_notMem σ hH u hx, indSingle_apply_of_notMem τ hH _ hx, map_zero]
+
+include hH in
+/-- **The kernel of an induced representation.** For `U` nonzero, an element of `Γ` acts trivially
+on `ind H σ` exactly when all its conjugates lie in the image in `Γ` of the kernel of `σ`. So the
+kernel of `ind H σ` is the normal core in `Γ` of that image, the largest normal subgroup of `Γ`
+contained in it. For `U = 0` the induced module is zero and the kernel is all of `Γ`. -/
+theorem ker_toRepresentation_ind [Nontrivial U] :
+    (ind H σ).toRepresentation.ker = (σ.toRepresentation.ker.map H.subtype).normalCore := by
+  ext g
+  -- Membership in the normal core is, by definition, membership of every conjugate.
+  change _ ↔ ∀ x, x * g * x⁻¹ ∈ σ.toRepresentation.ker.map H.subtype
+  rw [MonoidHom.mem_ker]
+  refine ⟨fun hg x ↦ ?_, fun hg ↦ ?_⟩
+  · -- Test `g` on the translates `x⁻¹ • e_u`: the value at `x` of `g • x⁻¹ • e_u = x⁻¹ • e_u`
+    -- is `e_u (x * g * x⁻¹) = e_u 1 = u`.
+    have hval (u : U) : (indSingle σ hH u : C(Γ, U)) (x * g * x⁻¹) = u := by
+      have := congr_arg (fun φ : indV H σ ↦ (φ : C(Γ, U)) x)
+        (LinearMap.congr_fun hg (ind H σ x⁻¹ (indSingle σ hH u)))
+      simpa [mul_assoc, indSingle_apply_of_mem σ hH u (one_mem H),
+        (Subgroup.mk_eq_one (H := H) (h := one_mem H)).2 rfl] using this
+    obtain ⟨u, hu⟩ := exists_ne (0 : U)
+    have hmem : x * g * x⁻¹ ∈ H := by
+      by_contra h
+      exact hu ((hval u).symm.trans (indSingle_apply_of_notMem σ hH u h))
+    refine ⟨⟨_, hmem⟩, MonoidHom.mem_ker.2 (LinearMap.ext fun u ↦ ?_), rfl⟩
+    simpa [indSingle_apply_of_mem σ hH u hmem] using hval u
+  · refine LinearMap.ext fun f ↦ Subtype.ext (ContinuousMap.ext fun x ↦ ?_)
+    obtain ⟨y, hy, hxy⟩ := hg x
+    have hf := (mem_indV _).1 f.property y x
+    rw [Subgroup.subtype_apply] at hxy
+    rw [hxy, inv_mul_cancel_right, ← coe_toRepresentation, MonoidHom.mem_ker.1 hy] at hf
+    simpa using hf
 
 /-- **Decomposition along the cosets.** For `H` open of finite index, every element `φ` of the
 induced module is the sum over `x H ∈ Γ / H` of the translates `x • e_{φ x⁻¹}`, the piece of `φ`

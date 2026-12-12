@@ -24,7 +24,9 @@ follows from the corresponding stabilizer conjugacy theorem. The finer statement
 `TauCeti.exists_galoisSubgroupEquiv_eq_conj` says that the two identifications of the absolute
 Galois group of `L` with these subgroups differ by conjugation by a single element of `G_K`;
 `TauCeti.exists_galoisSubgroupComparison_eq_conj` is the same fact read on the comparison
-`TauCeti.galoisSubgroupComparison` of the two subgroups through `G_L`.
+`TauCeti.galoisSubgroupComparison` of the two subgroups through `G_L`, and
+`TauCeti.exists_absoluteGaloisGroupExtend_eq_conj_absoluteGaloisGroupExtend` reads it on the
+embeddings `TauCeti.absoluteGaloisGroupExtend` of Mathlib's absolute Galois groups.
 
 The same holds for any other way of realizing `G_L` inside `G_K`: if a ring isomorphism
 `e : AlgebraicClosure L ≃+* AlgebraicClosure K` of algebraic closures extends the embedding `σ`,
@@ -77,6 +79,22 @@ theorem exists_galoisSubgroupEquiv_eq_conj [FiniteDimensional K L]
   rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, hγ',
     galoisSubgroupEquiv_apply_separableClosureRingEquiv,
     galoisSubgroupEquiv_apply_separableClosureRingEquiv, hγ]
+
+/-- **The embeddings of `G_L` in `G_K` along two embeddings of `L` differ by an inner automorphism
+of `G_K`**: for `K`-embeddings `σ τ : L →ₐ[K] Kˢ` there is `γ` in Mathlib's absolute Galois group
+of `K` with `absoluteGaloisGroupExtend K L τ x = γ * absoluteGaloisGroupExtend K L σ x * γ⁻¹` for
+every `x : G_L`. This is `TauCeti.exists_galoisSubgroupEquiv_eq_conj` read through
+`absoluteGaloisGroupRestrictEquiv K`. -/
+theorem exists_absoluteGaloisGroupExtend_eq_conj_absoluteGaloisGroupExtend
+    [FiniteDimensional K L] (σ τ : L →ₐ[K] SeparableClosure K) :
+    ∃ γ : Field.absoluteGaloisGroup K, ∀ x : Field.absoluteGaloisGroup L,
+      absoluteGaloisGroupExtend K L τ x = γ * absoluteGaloisGroupExtend K L σ x * γ⁻¹ := by
+  obtain ⟨γ, hγ⟩ := exists_galoisSubgroupEquiv_eq_conj K L σ τ
+  refine ⟨(absoluteGaloisGroupRestrictEquiv K).symm γ, fun x ↦
+    (absoluteGaloisGroupRestrictEquiv K).injective ?_⟩
+  rw [map_mul, map_mul, map_inv, ContinuousMulEquiv.apply_symm_apply,
+    absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupExtend,
+    absoluteGaloisGroupRestrictEquiv_absoluteGaloisGroupExtend, hγ]
 
 /-- **The comparison of the subgroups cut out by two embeddings**: for `K`-embeddings
 `σ τ : L →ₐ[K] Kˢ`, the isomorphism `galoisSubgroup K L τ ≃ₜ* galoisSubgroup K L σ` through `G_L`,
