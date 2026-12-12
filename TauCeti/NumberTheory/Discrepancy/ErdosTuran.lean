@@ -112,7 +112,7 @@ private theorem local_mass {K : ℝ → ℝ} (hc : Continuous K) {n : ℕ} (hn :
     (2 / 3 : ℝ) ≤ ∫ u in (-(2 / (3 * (n : ℝ))))..(2 / (3 * (n : ℝ))), K u := by
   let a := 2 / (3 * (n : ℝ))
   have hp : (0 : ℝ) < n := Nat.cast_pos.mpr hn
-  have ha : 0 ≤ a := by dsimp [a]; positivity
+  have ha : 0 ≤ a := (div_pos (by norm_num) (mul_pos (by norm_num) hp)).le
   have h₂ : Continuous (fun u : ℝ ↦ (10 / 3 : ℝ) * n ^ 3 * u ^ 2) := by fun_prop
   have hpoly : Continuous (fun u : ℝ ↦ (n : ℝ) - (10 / 3 : ℝ) * n ^ 3 * u ^ 2) :=
     continuous_const.sub h₂
@@ -256,7 +256,7 @@ private theorem kernel_scaled {n : ℕ} (hn : 0 < n) (u : ℝ) :
   have he (i : ℕ) : (n : ℝ) * ((1 - (i : ℝ) / n) * cos (2 * π * i * u)) =
       ((n : ℝ) - i) * cos (i * (2 * π * u)) := by
     rw [show 2 * π * i * u = i * (2 * π * u) by ring]
-    field_simp
+    field_simp [h.ne']
   simp_rw [he]
   ring
 
@@ -421,7 +421,7 @@ private theorem kernel_integral {n : ℕ} (hn : 0 < n) :
     first
     | exact continuous_const.intervalIntegrable _ _
     | apply Continuous.intervalIntegrable; fun_prop
-    | intro i hi; apply Continuous.intervalIntegrable; fun_prop
+    | intro i _; apply Continuous.intervalIntegrable; fun_prop
 
 end
 
