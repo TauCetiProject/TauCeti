@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Wirtinger.Basic
+public import TauCeti.Analysis.Complex.Wirtinger.Coefficients
 public import TauCeti.Analysis.InnerProductSpace.LinearDistortion
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -63,7 +63,7 @@ For any orientation `o` of `ℂ` used on both sides, these give the outer distor
 
 A real-linear map `L : ℂ →ₗ[ℝ] ℂ` is `L z = a z + b conj z`, with `a = LinearMap.complexCoeff L`
 and `b = LinearMap.conjCoeff L` (`LinearMap.eq_wirtingerPartsCLM`, in
-`TauCeti.Analysis.Complex.Wirtinger.Basic`). The map `z ↦ a z + b conj z` has positive
+`TauCeti.Analysis.Complex.Wirtinger.Coefficients`). The map `z ↦ a z + b conj z` has positive
 determinant exactly when `|b| < |a|` (`TauCeti.det_wirtingerPartsCLM_pos_iff`). So if `det L > 0`
 then `|b| < |a|` (`LinearMap.norm_conjCoeff_lt_norm_complexCoeff`), `a ≠ 0`, and the Beltrami
 coefficient `μ = LinearMap.beltramiCoeff L = b / a` lies in the open unit disc

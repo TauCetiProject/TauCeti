@@ -11,7 +11,6 @@ public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -51,8 +50,6 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
 * `TauCeti.wirtingerPartsCLM a b`: the real-linear map `v ↦ v • a + conj v • b` of the plane with
   Wirtinger parts `a` and `b`.
 * `TauCeti.wirtingerPartsL`: the continuous real-linear map `(a, b) ↦ wirtingerPartsCLM a b`.
-* `LinearMap.complexCoeff L`, `LinearMap.conjCoeff L`: the coefficients
-  `a = (L 1 - i L i) / 2` and `b = (L 1 + i L i) / 2` of a real-linear map `L : ℂ →ₗ[ℝ] ℂ`.
 
 ## Main results
 
@@ -141,14 +138,6 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   Wirtinger parts of `wirtingerPartsCLM a b` are `a` and `b`
   (`TauCeti.wirtingerDeriv_wirtingerPartsCLM_apply_one`,
   `TauCeti.conjWirtingerDeriv_wirtingerPartsCLM_apply_one`).
-* `LinearMap.eq_wirtingerPartsCLM`: every real-linear map `L : ℂ →ₗ[ℝ] ℂ` is
-  `z ↦ a z + b conj z` with `a = LinearMap.complexCoeff L` and `b = LinearMap.conjCoeff L`, the
-  values at `1` of its complex-linear and complex-antilinear parts
-  (`LinearMap.complexCoeff_eq_complexLinearPart`, `LinearMap.conjCoeff_eq_complexAntilinearPart`);
-  the coefficients of `z ↦ a z + b conj z` are `a` and `b`
-  (`LinearMap.complexCoeff_wirtingerPartsCLM`, `LinearMap.conjCoeff_wirtingerPartsCLM`).
-  `z ↦ a (z + μ conj z)` is `z ↦ a z + a μ conj z` (`LinearMap.mul_mul_wirtingerPartsCLM_one`), so
-  its complex coefficient is `a` (`LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one`).
 * `ContDiffAt.hasFDerivAt_wirtingerDeriv_apply`, `ContDiffAt.hasFDerivAt_conjWirtingerDeriv_apply`:
   the derivatives of `y ↦ ∂g(y) u` and `y ↦ \bar∂g(y) u` for a `C²` map `g`, in terms of the
   second derivative of `g`.
@@ -1161,90 +1150,6 @@ theorem conjWirtingerDeriv_wirtingerPartsCLM_apply_one (a b : W) (x : ℂ) :
   have h := fderiv_eq_wirtingerPartsCLM (wirtingerPartsCLM a b) x
   rw [ContinuousLinearMap.fderiv] at h
   exact (wirtingerPartsCLM_inj.1 h).2.symm
-
-/-! ### The coefficients of a real-linear map of the plane -/
-
-/-- The coefficient `a` of `L z = a z + b conj z`: the complex-linear part of `L`, evaluated at
-`1`. -/
-noncomputable def _root_.LinearMap.complexCoeff (L : ℂ →ₗ[ℝ] ℂ) : ℂ :=
-  (L 1 - I * L I) / 2
-
-theorem _root_.LinearMap.complexCoeff_def (L : ℂ →ₗ[ℝ] ℂ) :
-    L.complexCoeff = (L 1 - I * L I) / 2 :=
-  (rfl)
-
-/-- `complexCoeff L` is the value at `1` of the complex-linear part of `L`. -/
-theorem _root_.LinearMap.complexCoeff_eq_complexLinearPart (L : ℂ →ₗ[ℝ] ℂ) :
-    L.complexCoeff = (LinearMap.toContinuousLinearMap L).complexLinearPart 1 := by
-  simp only [LinearMap.complexCoeff_def, ContinuousLinearMap.complexLinearPart_apply,
-    LinearMap.coe_toContinuousLinearMap', smul_eq_mul, mul_one, Complex.real_smul]
-  push_cast
-  ring
-
-/-- The coefficient `b` of `L z = a z + b conj z`: the complex-antilinear part of `L`, evaluated
-at `1`. -/
-noncomputable def _root_.LinearMap.conjCoeff (L : ℂ →ₗ[ℝ] ℂ) : ℂ :=
-  (L 1 + I * L I) / 2
-
-theorem _root_.LinearMap.conjCoeff_def (L : ℂ →ₗ[ℝ] ℂ) :
-    L.conjCoeff = (L 1 + I * L I) / 2 :=
-  (rfl)
-
-/-- `conjCoeff L` is the value at `1` of the complex-antilinear part of `L`. -/
-theorem _root_.LinearMap.conjCoeff_eq_complexAntilinearPart (L : ℂ →ₗ[ℝ] ℂ) :
-    L.conjCoeff = (LinearMap.toContinuousLinearMap L).complexAntilinearPart 1 := by
-  simp only [LinearMap.conjCoeff_def, ContinuousLinearMap.complexAntilinearPart_apply,
-    LinearMap.coe_toContinuousLinearMap', smul_eq_mul, mul_one, Complex.real_smul]
-  push_cast
-  ring
-
-/-- Every real-linear map of the plane is `z ↦ a z + b conj z`, with `a = complexCoeff L` and
-`b = conjCoeff L`. -/
-theorem _root_.LinearMap.eq_wirtingerPartsCLM (L : ℂ →ₗ[ℝ] ℂ) :
-    L = wirtingerPartsCLM L.complexCoeff L.conjCoeff := by
-  obtain ⟨a, b, h⟩ := exists_eq_wirtingerPartsCLM (LinearMap.toContinuousLinearMap L)
-  rw [← LinearMap.coe_toContinuousLinearMap L, h, LinearMap.complexCoeff_def,
-    LinearMap.conjCoeff_def]
-  congr 2
-  · simp only [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, smul_eq_mul, one_mul, map_one,
-      conj_I, neg_mul]
-    linear_combination ((a - b) / 2) * I_sq
-  · simp only [ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply, smul_eq_mul, one_mul, map_one,
-      conj_I, neg_mul]
-    linear_combination (-(a - b) / 2) * I_sq
-
-/-- The coefficients of `z ↦ a z + b conj z` are `a` and `b`. -/
-@[simp]
-theorem _root_.LinearMap.complexCoeff_wirtingerPartsCLM (a b : ℂ) :
-    (wirtingerPartsCLM a b : ℂ →ₗ[ℝ] ℂ).complexCoeff = a :=
-  (wirtingerPartsCLM_inj.1
-    (ContinuousLinearMap.coe_injective (LinearMap.eq_wirtingerPartsCLM _))).1.symm
-
-@[simp]
-theorem _root_.LinearMap.conjCoeff_wirtingerPartsCLM (a b : ℂ) :
-    (wirtingerPartsCLM a b : ℂ →ₗ[ℝ] ℂ).conjCoeff = b :=
-  (wirtingerPartsCLM_inj.1
-    (ContinuousLinearMap.coe_injective (LinearMap.eq_wirtingerPartsCLM _))).2.symm
-
-/-- `z ↦ c (a z + b conj z)` is `z ↦ c a z + c b conj z`. -/
-theorem _root_.LinearMap.mul_mul_wirtingerPartsCLM (c a b : ℂ) :
-    LinearMap.mul ℝ ℂ c * wirtingerPartsCLM a b =
-      (wirtingerPartsCLM (c * a) (c * b) : ℂ →ₗ[ℝ] ℂ) := by
-  refine LinearMap.ext fun z ↦ ?_
-  simp only [mul_apply_eq_comp, ContinuousLinearMap.coe_coe, wirtingerPartsCLM_apply,
-    LinearMap.mul_apply', smul_eq_mul]
-  ring
-
-/-- `z ↦ a (z + μ conj z)` is `z ↦ a z + a μ conj z`. -/
-theorem _root_.LinearMap.mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
-    LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ = (wirtingerPartsCLM a (a * μ) : ℂ →ₗ[ℝ] ℂ) := by
-  rw [LinearMap.mul_mul_wirtingerPartsCLM, mul_one]
-
-/-- The complex coefficient of `z ↦ a (z + μ conj z)` is `a`. -/
-@[simp]
-theorem _root_.LinearMap.complexCoeff_mul_mul_wirtingerPartsCLM_one (a μ : ℂ) :
-    (LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ).complexCoeff = a := by
-  rw [LinearMap.mul_mul_wirtingerPartsCLM_one, LinearMap.complexCoeff_wirtingerPartsCLM]
 
 /-! ### Second Wirtinger derivatives -/
 
