@@ -36,13 +36,29 @@ def graphRestrictionL (hk : 1 ≤ k) (u : HolderSpace α X V) :
   let q := p + HolderSpace.compLeftL j u
   exact if h : ∀ x, q x ∈ Ω then compHolderFieldL hΩ q h hk else 0
 
+/-- On a graph contained in the coordinate domain, the graph restriction is the fixed-field
+restriction operator. -/
+@[simp] theorem graphRestrictionL_of_forall_mem (hk : 1 ≤ k) (u : HolderSpace α X V)
+    (hu : ∀ x, p x + j (u x) ∈ Ω) :
+    graphRestrictionL (β := β) (F := F) hΩ p j hk u =
+      compHolderFieldL hΩ (p + HolderSpace.compLeftL j u) (fun x ↦ by simpa using hu x) hk := by
+  have h : ∀ x, (p + HolderSpace.compLeftL j u) x ∈ Ω := fun x ↦ by simpa using hu x
+  rw [graphRestrictionL, dite_eq_left h]
+
+/-- The graph restriction is zero when the graph is not contained in the coordinate domain. -/
+@[simp] theorem graphRestrictionL_of_not_forall_mem (hk : 1 ≤ k) (u : HolderSpace α X V)
+    (hu : ¬ ∀ x, p x + j (u x) ∈ Ω) :
+    graphRestrictionL (β := β) (F := F) hΩ p j hk u = 0 := by
+  have h : ¬ ∀ x, (p + HolderSpace.compLeftL j u) x ∈ Ω := by simpa using hu
+  rw [graphRestrictionL, dite_eq_right h]
+
 /-- On graphs contained in the coordinate domain, restriction is pointwise evaluation along
 the graph. -/
 theorem graphRestrictionL_apply (hk : 1 ≤ k) (u : HolderSpace α X V)
     (hu : ∀ x, p x + j (u x) ∈ Ω) (a : CkHolderSpaceOn k β Ω F) (x : X) :
     graphRestrictionL hΩ p j hk u a x = a.extend (p x + j (u x)) := by
-  have h : ∀ x, (p + HolderSpace.compLeftL j u) x ∈ Ω := fun x ↦ by simpa using hu x
-  rw [graphRestrictionL, dite_eq_left h, compHolderFieldL_apply, extend_apply_of_mem _ (hu x)]
+  rw [graphRestrictionL_of_forall_mem hΩ p j hk u hu, compHolderFieldL_apply,
+    extend_apply_of_mem _ (hu x)]
   simp
 
 /-- On a directional tube, moving the graph changes the restriction operator by a quantity
@@ -70,11 +86,13 @@ theorem norm_graphRestrictionL_sub_le (hk : 2 ≤ k) {r : ℝ}
   have hnorm : ‖w‖ ≤ ‖j‖ * ‖v - u‖ :=
     (J.le_opNorm _).trans (mul_le_mul_of_nonneg_right (HolderSpace.norm_compLeftL_le j)
       (norm_nonneg _))
-  change ‖(if h : ∀ x, (p + J v) x ∈ Ω then compHolderFieldL hΩ (p + J v) h _ else 0) -
-    (if h : ∀ x, q x ∈ Ω then compHolderFieldL hΩ q h _ else 0)‖ ≤ _
-  rw [heq, dite_eq_left hv, dite_eq_left hu, mul_assoc]
-  exact (norm_compHolderFieldL_add_sub_le hΩ q hu hk w hm).trans
-    (mul_le_mul_of_nonneg_left hnorm (by positivity))
+  have hv' : ∀ x, p x + j (v x) ∈ Ω := fun x ↦ by
+    simpa only [← heq, J, HolderSpace.add_apply, HolderSpace.compLeftL_apply] using hv x
+  rw [graphRestrictionL_of_forall_mem hΩ p j _ v hv',
+    graphRestrictionL_of_forall_mem hΩ p j _ u (fun x ↦ (he x) ▸ hu x)]
+  simpa only [← heq, mul_assoc] using
+    (norm_compHolderFieldL_add_sub_compHolderFieldL_le hΩ q hu hk w hm).trans
+      (mul_le_mul_of_nonneg_left hnorm (by positivity))
 
 /-- The family of restriction operators is continuous in the moving graph on a directional tube
 of a convex open coordinate domain. -/
