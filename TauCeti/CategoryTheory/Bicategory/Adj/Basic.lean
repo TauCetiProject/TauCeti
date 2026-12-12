@@ -12,7 +12,8 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
 
 An arrow of `Bicategory.Adj` retains both adjoints and its specified unit and counit.
 Equality of all four pieces therefore determines the arrow, even when the adjoints
-are given only up to equality. The triangle identities are proof fields. We also record
+are given only up to equality. The triangle identities are proof fields. Conjugate pairs
+with identified endpoints are determined by their left components. We also record
 the left and right components of equality 2-cells `eqToHom` in `Bicategory.Adj`.
 -/
 
@@ -35,6 +36,14 @@ theorem Hom.ext {a b : B} {f g : Hom a b}
       cases hr
       congr 1
       exact Adjunction.ext (eq_of_heq hu) (eq_of_heq hc)
+
+/-- Conjugate pairs with identified source and target adjunctions are determined by
+heterogeneous equality of their left components. -/
+theorem hom₂_hext {a b : Adj B} {f g f' g' : a ⟶ b}
+    (hf : f = f') (hg : g = g') {α : f ⟶ g} {β : f' ⟶ g'}
+    (hl : HEq α.τl β.τl) : HEq α β := by
+  subst hf hg
+  exact heq_of_eq (hom₂_ext (eq_of_heq hl))
 
 /-- The left component of an equality 2-cell in `Adj B` is the equality 2-cell on left
 adjoints. -/

@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Adj.Basic
+import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
+import TauCeti.CategoryTheory.Iso.HEq
 
 /-!
 # Pseudofunctors on specified adjunctions
@@ -15,6 +19,7 @@ adjunctions. It maps both adjoints, the unit and counit, and both members of eac
 conjugate pair. Its identity and composition comparisons are the original comparisons
 on left adjoints and their inverses on right adjoints. This allows evaluation of path
 adjunctions to retain its bicategorical coherence, rather than only its local action.
+Lifting commutes with composition of pseudofunctors as an equality on all this data.
 
 The construction uses Mathlib's `Pseudofunctor.mapAdjunction` and Joël Riou's
 bicategory `Bicategory.Adj`.
@@ -27,7 +32,7 @@ bicategory `Bicategory.Adj`.
 
 public section
 
-universe w₁ w₂ v₁ v₂ u₁ u₂
+universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -96,6 +101,30 @@ theorem mapAdj_mapId (a : Adj B) :
 @[simp]
 theorem mapAdj_mapComp (f : a ⟶ b) (g : b ⟶ c) :
     F.mapAdj.mapComp f g = F.mapAdjunctionCompIso f.adj g.adj := (rfl)
+
+/-- Lifting a composite pseudofunctor to specified adjunctions agrees with composing
+the lifts, including the conjugate pairs and both comparison isomorphisms. -/
+@[simp]
+theorem comp_mapAdj {D : Type u₃} [Bicategory.{w₃, v₃} D] (G : C ⥤ᵖ D) :
+    (F.comp G).mapAdj = F.mapAdj.comp G.mapAdj := by
+  have hm {a b : Adj B} (f : a ⟶ b) :
+      (F.comp G).mapAdj.map f = (F.mapAdj.comp G.mapAdj).map f :=
+    congrArg Adj.Hom.mk (F.comp_mapAdjunction G f.adj)
+  refine Pseudofunctor.hext (PrelaxFunctor.hext (fun _ ↦ rfl)
+    (fun f ↦ heq_of_eq (hm f)) (fun {a b f g} α ↦ ?_)) (fun a ↦ ?_)
+    (fun f g ↦ ?_)
+  · exact Adj.hom₂_hext (hm f) (hm g) HEq.rfl
+  · refine Iso.hext _ _ (hm (𝟙 a)) rfl ?_
+    apply Adj.hom₂_hext
+      (hm (𝟙 a)) rfl
+    simp only [mapAdj_mapId, mapAdjunctionIdIso_hom_τl, comp_mapId_hom,
+      Adj.comp_τl, mapAdj_map₂_τl]
+    exact HEq.rfl
+  · refine Iso.hext _ _ (hm (f ≫ g)) (congrArg₂ (· ≫ ·) (hm f) (hm g)) ?_
+    apply Adj.hom₂_hext (hm (f ≫ g)) (congrArg₂ (· ≫ ·) (hm f) (hm g))
+    simp only [mapAdj_mapComp, mapAdjunctionCompIso_hom_τl, comp_mapComp_hom,
+      Adj.comp_τl, mapAdj_map₂_τl]
+    exact HEq.rfl
 
 /-- Taking left adjoints commutes with the lifted pseudofunctor, including its
 identity and composition comparisons. -/
