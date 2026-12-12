@@ -358,7 +358,8 @@ instance instLocallyCompactSpaceNormOneIdeles : LocallyCompactSpace (normOneIdel
 
 /-- The relative norm-one ideles, as the kernel of the idele norm map: the identity on underlying
 ideles. -/
-def normOneIdelesToKer : normOneIdeles K L →ₜ* (ideleNormMap K L).toMonoidHom.ker where
+def normOneIdelesToKer :
+    normOneIdeles K L →ₜ* (ideleNormMap K L : IdeleGroup (𝓞 L) L →* IdeleGroup (𝓞 K) K).ker where
   toFun x := ⟨x.val, x.prop⟩
   map_one' := rfl
   map_mul' _ _ := rfl

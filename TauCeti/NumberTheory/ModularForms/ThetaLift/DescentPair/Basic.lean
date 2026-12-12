@@ -71,7 +71,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 local notation "E⁺" => maximalRealSubfield E
 local notation "U" => MonoidHom.ker
-  (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E))
+  (ideleNormMap (maximalRealSubfield E) E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 E⁺) E⁺)
 
 /-- The units of the residue field of `E` at a finite place `w`. -/
 local notation "𝔽ˣ" w => (IsLocalRing.ResidueField (HeightOneSpectrum.adicCompletionIntegers E w))ˣ
