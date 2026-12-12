@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import Mathlib.Algebra.Star.Rat
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -370,6 +372,14 @@ theorem RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span {m n K R : Type*}
   have h_star : star (f ∘ γ) = f ∘ star γ := funext fun i ↦ by
     simpa only [Pi.star_apply, Function.comp_apply] using (hf (γ i)).symm
   rw [h_star, ← f.map_dotProduct_mulVec, hst γ hγ η hη, map_zero]
+
+/-- The pairing `(v, w) ↦ star v ⬝ᵥ G *ᵥ w` of rational vectors in a rational matrix, computed
+in a division ring of characteristic zero, is the cast of the rational pairing. -/
+theorem Matrix.star_ratCast_dotProduct_mulVec {m n K : Type*} [Fintype n] [Fintype m]
+    [DivisionRing K] [CharZero K] [StarRing K] (G : Matrix m n ℚ) (v : m → ℚ) (w : n → ℚ) :
+    star (fun i ↦ (v i : K)) ⬝ᵥ (G.map (algebraMap ℚ K) *ᵥ fun i ↦ (w i : K)) =
+      ((v ⬝ᵥ (G *ᵥ w) : ℚ) : K) := by
+  simp [dotProduct, mulVec]
 
 /-- Over a field in which `2 ≠ 0`, **every unit vector in a space of dimension at least two has an
 orthogonal unit vector**: the reflection exchanging a suitable signed standard basis vector `±eᵢ`

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Covolume bounds for complex families in rational coordinates
@@ -107,22 +108,6 @@ theorem CovolumeLE.norm_map_det_conjTranspose_mul_mul_le (hA : A.CovolumeLE G c)
         (norm_nonneg _) (Real.exp_nonneg _)
     _ = (Real.exp c) ^ 2 := (sq _).symm
 
-omit [Fintype n] [DecidableEq n] in
-/-- The Gram matrix of rational columns in a rational metric, computed over `ℂ`. -/
-theorem map_conjTranspose_mul_mul_map (Y : Matrix m n ℚ) :
-    (Y.map (algebraMap ℚ ℂ))ᴴ * G.map (algebraMap ℚ ℂ) * Y.map (algebraMap ℚ ℂ) =
-      (Yᵀ * G * Y).map (algebraMap ℚ ℂ) := by
-  rw [Matrix.map_mul, Matrix.map_mul]
-  congr 2
-  ext i j
-  simp [conjTranspose_apply]
-
-/-- The rational pairing of two rational vectors, computed over `ℂ`. -/
-theorem star_ratCast_dotProduct_mulVec (v w : m → ℚ) :
-    star (fun i ↦ (v i : ℂ)) ⬝ᵥ (G.map (algebraMap ℚ ℂ) *ᵥ fun i ↦ (w i : ℂ)) =
-      ((v ⬝ᵥ (G *ᵥ w) : ℚ) : ℂ) := by
-  simp [dotProduct, mulVec]
-
 /-- Rational columns have covolume at most `c` exactly when their rational Gram determinant has
 absolute value at most `exp c`: field automorphisms of `ℂ` fix rational numbers. -/
 theorem covolumeLE_map_algebraMap_iff (Y : Matrix m n ℚ) :
@@ -131,8 +116,9 @@ theorem covolumeLE_map_algebraMap_iff (Y : Matrix m n ℚ) :
   have hσ (σ : ℂ ≃+* ℂ) : (Y.map (algebraMap ℚ ℂ)).map σ = Y.map (algebraMap ℚ ℂ) := by
     ext i j
     simp
-  simp only [covolumeLE_iff, hσ, map_conjTranspose_mul_mul_map, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det, eq_ratCast, Complex.norm_ratCast]
+  simp only [covolumeLE_iff, hσ, conjTranspose_map_mul_mul (f := algebraMap ℚ ℂ) (by simp),
+    conjTranspose_eq_transpose_of_trivial, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+    eq_ratCast, Complex.norm_ratCast]
   exact ⟨fun h ↦ h (RingEquiv.refl ℂ), fun h _ ↦ h⟩
 
 /-- In a positive semidefinite rational metric, the Gram determinant of rational columns is
@@ -140,8 +126,9 @@ nonnegative. -/
 theorem det_transpose_mul_mul_nonneg (hG : (G.map (algebraMap ℚ ℂ)).PosSemidef)
     (Y : Matrix m n ℚ) : 0 ≤ (Yᵀ * G * Y).det := by
   have h := (hG.conjTranspose_mul_mul_same (Y.map (algebraMap ℚ ℂ))).det_nonneg
-  rw [map_conjTranspose_mul_mul_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, eq_ratCast,
-    ← Complex.ofReal_ratCast, Complex.zero_le_real] at h
+  rw [conjTranspose_map_mul_mul (f := algebraMap ℚ ℂ) (by simp),
+    conjTranspose_eq_transpose_of_trivial, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
+    eq_ratCast, ← Complex.ofReal_ratCast, Complex.zero_le_real] at h
   exact_mod_cast h
 
 end Matrix

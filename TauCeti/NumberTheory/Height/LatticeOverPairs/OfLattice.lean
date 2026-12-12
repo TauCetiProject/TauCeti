@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Basic
 import Mathlib.LinearAlgebra.Basis.Submodule
-import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The twisted lattice of an integral lattice
