@@ -11,7 +11,9 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Scalar formal multilinear series
@@ -24,9 +26,12 @@ normed field, at any point of its ball of convergence, as the termwise different
 zero they recover the coefficients. Termwise differentiation of a scalar series represents the
 derivative on the same ball, and, besides `f y = ∑ c n * y ^ n`, gives the Euler operator
 `y * f' y` as `∑ n * c n * y ^ n` and `y ^ 2 * f'' y` as `∑ n * (n - 1) * c n * y ^ n`. Inside
-the disc of convergence, both `∑ c n * y ^ n` and `∑ n * c n * y ^ n` converge absolutely;
-correspondingly, a real series
-summable on `[0, R)` remains summable inside `R` when multiplied by the index `n`
+the disc of convergence, both `∑ c n * y ^ n` and `∑ n * c n * y ^ n` converge absolutely. The
+real majorant series `∑ (n + 1) ‖c (n + 1)‖ r ^ n` also converges for every radius `r ≥ 0` below
+the convergence radius. In a possibly noncommutative normed algebra,
+`FormalMultilinearSeries.derivSeries_ofScalars_apply` identifies each derivative-series term
+with the derivative of the corresponding power. A real series summable on `[0, R)` remains
+summable inside `R` when multiplied by the index `n`
 (`TauCeti.summable_nat_mul_of_forall_lt`). It also computes the scalar series
 of `z ↦ f (z ^ m)` on a ball of radius at most `1` from that of `f`, in any normed algebra with
 `‖1‖ = 1`. Over a densely normed field, a scalar series that
@@ -73,7 +78,7 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 
 public section
 
-open scoped BigOperators ENNReal
+open scoped BigOperators ENNReal NNReal
 
 namespace FormalMultilinearSeries
 
@@ -140,6 +145,34 @@ theorem ofScalars_comp_ofScalars (c d : ℕ → 𝕜) :
   simp only [compAlongComposition_apply, ofScalars, _root_.smul_apply,
     ContinuousMultilinearMap.mkPiAlgebraFin_apply]
   rw [hprod, smul_smul]
+
+/-- Each term of the derivative series of a scalar power series in a normed algebra is the
+scalar coefficient times the derivative of the corresponding power. The algebra need not be
+commutative or complete. -/
+theorem derivSeries_ofScalars_apply {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing A] [NormedAlgebra 𝕜 A] (a : ℕ → 𝕜) (x : A) (n : ℕ) :
+    (ofScalars A a).derivSeries n (fun _ ↦ x) =
+      a (n + 1) • fderiv 𝕜 (fun y : A ↦ y ^ (n + 1)) x := by
+  have h := (HasFDerivAt.multilinear_comp (f := ofScalars A a (1 + n))
+    (fun _ ↦ hasFDerivAt_id x))
+  have hf := (differentiableAt_pow (n + 1) (x := x) (𝕜 := 𝕜)).hasFDerivAt.const_smul (a (n + 1))
+  have heq : (fun y : A ↦ ofScalars A a (1 + n) (fun _ ↦ y)) =
+      (fun y : A ↦ a (n + 1) • y ^ (n + 1)) := by
+    funext y
+    simp only [ofScalars_apply_eq, Nat.add_comm]
+  simp only [id_eq] at h
+  rw [heq] at h
+  rw [← h.unique hf]
+  ext v
+  -- The change-of-origin subsets omit one position, the index in `multilinear_comp`.
+  simp only [derivSeries, ContinuousLinearMap.compFormalMultilinearSeries_apply,
+    ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
+    changeOriginSeries, _root_.sum_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_coe]
+  rw [continuousMultilinearCurryFin1_apply, _root_.sum_apply, Fin.snoc_zero]
+  simp_rw [changeOriginSeriesTerm_apply]
+  rw [TauCeti.sum_piecewise_eq_sum_update_of_card_eq_succ (by rw [Fintype.card_fin]; omega)]
+  simp
 
 /-- Evaluating a term of the change-of-origin series of a scalar series at two constant vectors
 produces the corresponding binomial coefficient. -/
@@ -476,6 +509,48 @@ theorem summable_nat_mul_of_forall_lt {f : ℕ → ℝ} {R : ℝ}
     refine lt_of_lt_of_le ?_ hrad
     rwa [← ofReal_norm, Real.norm_of_nonneg hr0, ENNReal.ofReal_lt_ofReal_iff hR_pos]
   exact (FormalMultilinearSeries.summable_norm_natCast_mul_ofScalars f hnorm).of_norm
+
+end TauCeti
+
+namespace FormalMultilinearSeries
+
+/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the series
+`∑ₖ (k + 1) ‖aₖ₊₁‖ rᵏ` of the termwise derivative converges. -/
+theorem summable_succ_mul_norm_mul_pow_of_lt_radius {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (a : ℕ → 𝕜) {r : ℝ≥0}
+    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
+    Summable fun k : ℕ ↦ ((k + 1 : ℕ) : ℝ) * ‖a (k + 1)‖ * (r : ℝ) ^ k := by
+  by_cases hr0 : r = 0
+  · subst r
+    simp only [NNReal.coe_zero]
+    exact summable_of_ne_finset_zero (s := {0}) fun k hk ↦ by
+      simp only [Finset.mem_singleton] at hk
+      simp [zero_pow hk]
+  obtain ⟨R, hrR, hR⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp hr
+  have hs := TauCeti.summable_nat_mul_of_forall_lt (R := (R : ℝ))
+    (f := fun n ↦ ‖a n‖) (fun t ht htR ↦ by
+      have htR' : (NNReal.mk t ht) < R := by exact_mod_cast htR
+      have hsum := (ofScalars 𝕜 a).summable_norm_mul_pow
+        ((ENNReal.coe_lt_coe.mpr htR').trans hR)
+      simpa only [ofScalars_norm, NNReal.coe_mk] using hsum)
+    r.coe_nonneg (by exact_mod_cast hrR)
+  have hs' := (summable_nat_add_iff 1).mpr (hs.div_const (r : ℝ))
+  refine hs'.congr fun k ↦ ?_
+  simp only [pow_succ]
+  rw [mul_div_assoc, mul_div_cancel_right₀ _ (by exact_mod_cast hr0)]
+
+/-- Below the radius of convergence of the scalar series `∑ₖ aₖ zᵏ`, the majorant series
+`∑ₙ n ‖aₙ‖ rⁿ⁻¹` of the termwise derivative, indexed from `n = 0`, converges. -/
+theorem summable_natCast_mul_norm_mul_pow_pred {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (a : ℕ → 𝕜) {r : ℝ≥0}
+    (hr : (r : ℝ≥0∞) < (ofScalars 𝕜 a).radius) :
+    Summable fun n : ℕ ↦ (n : ℝ) * ‖a n‖ * (r : ℝ) ^ (n - 1) := by
+  refine (summable_nat_add_iff 1).mp ?_
+  simpa only [add_tsub_cancel_right] using summable_succ_mul_norm_mul_pow_of_lt_radius a hr
+
+end FormalMultilinearSeries
+
+namespace TauCeti
 
 /-- Shifting a scalar power series `FormalMultilinearSeries.ofScalarsSum c` by `z₀` gives a
 `HasFPowerSeriesOnBall` expansion around `z₀`, provided its convergence radius is positive. -/
