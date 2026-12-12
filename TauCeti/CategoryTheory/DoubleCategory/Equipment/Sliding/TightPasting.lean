@@ -85,14 +85,17 @@ theorem slideExtensionEquiv_vcomp {a b c d e e' : D}
       ((Conjoint.tightOpEquivCompanion k).symm K)
       ((Conjoint.tightOpEquivCompanion g).symm G)
       ((Conjoint.tightOpEquivCompanion (g ≫ k)).symm GK)
-      (TightOp.Cell.op β) (TightOp.Cell.op α))
+      (TightOp.opCell β) (TightOp.opCell α))
+  rw [← TightOp.opCell_vcomp α β rfl rfl] at hpaste
   simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerLeft,
-    TightOp.unop_globular_whiskerRight] at hpaste
-  -- Reduce the dual companion/conjoint loose projections when transporting the comparison.
-  erw [← Extension.compOfConjointCompanionIso_hom_eq_unop FH H F GK K G m,
-    ← slideExtensionEquiv_eq_unop_slideRestrictionEquiv FH GK,
-    ← slideExtensionEquiv_eq_unop_slideRestrictionEquiv F G,
-    ← slideExtensionEquiv_eq_unop_slideRestrictionEquiv H K] at hpaste
+    TightOp.unop_globular_whiskerRight,
+    ← Extension.compOfConjointCompanionIso_hom_eq_unop,
+    TightOp.opCell_unop (TightOp.Cell.op (vcomp α β rfl rfl)),
+    TightOp.opCell_unop (TightOp.Cell.op α),
+    TightOp.opCell_unop (TightOp.Cell.op β)] at hpaste
+  rw [slideExtensionEquiv_eq_unop_slideRestrictionEquiv FH GK,
+    slideExtensionEquiv_eq_unop_slideRestrictionEquiv F G,
+    slideExtensionEquiv_eq_unop_slideRestrictionEquiv H K]
   exact hpaste.trans (Globular.comp_assoc _ _ _)
 
 end TauCeti

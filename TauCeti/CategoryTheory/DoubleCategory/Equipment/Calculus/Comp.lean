@@ -567,7 +567,7 @@ theorem Extension.cell_vcomp_compOfConjointCompanionIso_hom {a c e b d e' : D} {
   let K' := (Conjoint.tightOpEquivCompanion k).symm K
   let G' := (Conjoint.tightOpEquivCompanion g).symm G
   let GK' := (Conjoint.tightOpEquivCompanion (g ≫ k)).symm GK
-  let eIso := compReassocIso (FH'.compIso H' F') (GK'.compIso K' G') (TightOp.opLoose m)
+  let eIso := Restriction.compOfCompanionConjointIso FH' H' F' GK' K' G' (TightOp.opLoose m)
   have h1 := TightOp.unop_vcomp_unop_inv_of_hom_vcomp_eq eIso
     (vcomp
       (Restriction.ofCompanionConjoint H' ((F'.loose ⊙ TightOp.opLoose m) ⊙ G'.loose) K').cell
