@@ -68,6 +68,11 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   [HasSheafify J AddCommGrpCat.{w}] [HasExt.{w'} (Sheaf J AddCommGrpCat.{w})]
   {S : ShortComplex (Sheaf J AddCommGrpCat.{w})} (hS : S.ShortExact)
 
+/-- The coefficient connecting map postcomposes with the extension class. -/
+lemma δ_apply (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (x : H S.X₃ n₀) :
+    δ hS n₀ n₁ h x = x.comp hS.extClass h :=
+  (rfl)
+
 /-- Cohomology takes the identity sheaf map to the identity morphism of abelian groups. -/
 @[simp]
 lemma ofHom_map_id (F : Sheaf J AddCommGrpCat.{w}) (n : ℕ) :

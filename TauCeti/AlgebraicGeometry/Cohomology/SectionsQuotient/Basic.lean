@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.MayerVietoris
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.SectionsQuotient
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.SectionsQuotient.Basic
 
 /-!
 # First cohomology as a quotient of sections on a two-open cover
