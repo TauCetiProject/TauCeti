@@ -13,7 +13,9 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 The Newton map `TauCeti.newtonMap` uses `fderiv` and `ContinuousLinearMap.inverse`
 to correct a point. It fixes zeros of the function and points with noninvertible derivative.
-The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point.
+The sequence `TauCeti.newtonSeq` iterates this map from a specified starting point, and
+`TauCeti.newtonDir` is the correction itself, the Newton direction, along which damped Newton
+methods take shortened steps.
 -/
 
 public section
@@ -33,6 +35,31 @@ noncomputable def newtonMap (f : E → F) (x : E) : E :=
 /-- The formula for one Newton step at `x` in terms of the inverse derivative. -/
 theorem newtonMap_def (f : E → F) (x : E) : newtonMap f x = x - (fderiv ℝ f x).inverse (f x) :=
   newtonMap.eq_def f x
+
+/-- The Newton direction `Df(x)⁻¹ f(x)`. It is `0` where `Df(x)` is not invertible. -/
+noncomputable def newtonDir (f : E → F) (x : E) : E :=
+  (fderiv ℝ f x).inverse (f x)
+
+theorem newtonDir_def (f : E → F) (x : E) : newtonDir f x = (fderiv ℝ f x).inverse (f x) :=
+  newtonDir.eq_def f x
+
+/-- A full step along the Newton direction is a Newton step. -/
+@[simp] theorem sub_newtonDir (f : E → F) (x : E) : x - newtonDir f x = newtonMap f x :=
+  (newtonMap_def f x).symm
+
+/-- The Newton direction solves the Newton equation `Df(x) d = f(x)`. -/
+theorem fderiv_apply_newtonDir {f : E → F} {x : E} (hinv : (fderiv ℝ f x).IsInvertible) :
+    fderiv ℝ f x (newtonDir f x) = f x := by
+  rw [newtonDir_def, hinv.self_apply_inverse]
+
+theorem newtonDir_of_not_isInvertible {f : E → F} {x : E}
+    (hinv : ¬ (fderiv ℝ f x).IsInvertible) : newtonDir f x = 0 := by
+  simp [newtonDir_def, hinv]
+
+/-- Where the derivative is invertible, the Newton direction vanishes exactly at zeros of `f`. -/
+theorem newtonDir_eq_zero_iff {f : E → F} {x : E} (hinv : (fderiv ℝ f x).IsInvertible) :
+    newtonDir f x = 0 ↔ f x = 0 := by
+  rw [newtonDir_def, hinv.inverse_apply_eq, map_zero, eq_comm]
 
 /-- The Newton sequence from `x₀` evaluates the `n`-th iterate of `newtonMap f` at `x₀`. -/
 noncomputable def newtonSeq (f : E → F) (x₀ : E) (n : ℕ) : E :=
