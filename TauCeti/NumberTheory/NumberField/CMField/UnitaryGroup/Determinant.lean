@@ -8,8 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
-import TauCeti.Topology.Algebra.Star.Unitary
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Scalar
 
 /-!
 # The determinant of the finite adelic unitary group as a norm-one idele
@@ -67,8 +68,9 @@ section RankOne
 
 /-- The finite adelic unitary group of rank one is commutative. -/
 instance : IsMulCommutative (finiteAdelicUnitaryGroup E Unit) :=
-  ⟨⟨fun g h ↦ Subtype.ext <| Units.ext <| Matrix.ext fun i j ↦ by
-    rcases i; rcases j; simp [Matrix.mul_apply, mul_comm]⟩⟩
+  ⟨⟨fun g h ↦ Subtype.ext <| by
+    rw [Subgroup.coe_mul, Subgroup.coe_mul, GeneralLinearGroup.eq_scalar_det (g : GL Unit 𝔸ᶠ[E])]
+    exact GeneralLinearGroup.scalar_commute _ _⟩⟩
 
 variable (E) in
 /-- The finite part `u ↦ u_f` of a norm-one idele, as a point of `U(1)(𝔸_f)`. -/
@@ -108,21 +110,14 @@ theorem ofNormOne_detNormOneIdele (g : finiteAdelicUnitaryGroup E Unit) :
     ofNormOne E (detNormOneIdele E g) = g := by
   refine Subtype.ext ?_
   rw [coe_ofNormOne, coe_detNormOneIdele, coe_detNormOne, IdeleGroup.toFiniteIdele_ofFiniteIdele]
-  refine Units.ext <| Matrix.ext fun i j ↦ ?_
-  rcases i; rcases j
-  simp [GeneralLinearGroup.coe_scalar, Matrix.det_unique]
+  exact (GeneralLinearGroup.eq_scalar_det _).symm
 
 /-- The finite part `u ↦ u_f` of a norm-one idele is continuous. -/
 theorem continuous_ofNormOne : Continuous (ofNormOne E) := by
   have hf : Continuous fun x : normOneIdeles (maximalRealSubfield E) E ↦
       IdeleGroup.toFiniteIdele (𝓞 E) E x.val :=
     (IdeleGroup.continuous_toFiniteIdele (𝓞 E) E).comp continuous_subtypeVal
-  refine Continuous.subtype_mk (Units.continuous_iff.2 ⟨?_, ?_⟩) _ <;>
-    refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_ <;> rcases i <;> rcases j
-  · simpa [Function.comp_def, GeneralLinearGroup.coe_scalar] using
-      Units.continuous_val.comp hf
-  · simpa [Function.comp_def, GeneralLinearGroup.coe_scalar, ← map_inv] using
-      Units.continuous_coe_inv.comp hf
+  exact Continuous.subtype_mk (GeneralLinearGroup.continuous_scalar.comp hf) _
 
 end RankOne
 
