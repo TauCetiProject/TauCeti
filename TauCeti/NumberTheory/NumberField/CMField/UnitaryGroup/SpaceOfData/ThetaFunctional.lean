@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.RationalVectors
 public import TauCeti.Analysis.HeisenbergModel.ThetaFunctional
 import TauCeti.Analysis.HeisenbergModel.ThetaFunctional.OrthogonalSum
 
@@ -38,15 +39,13 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 `𝔸^n` (only this inclusion is assumed), then for theta functionals `θ`, `θ₁`, `θ₂` of `Λ`,
 `Λ_{V₁}`, `Λ_{V₂}` there is `c ≠ 0` with `θ(f₁ ⊠ f₂) = c · θ₁(f₁) · θ₂(f₂)`, by the abstract
 `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_tmul`. For the orthogonal sum
-`V₁ ⊕ V₂` (`TauCeti.FramedHermitianSpace.sum`), whose rational vectors are `Λ_{V₁} × Λ_{V₂}`,
-moreover `‖c‖ = 1`.
+`V₁ ⊕ V₂` (`TauCeti.FramedHermitianSpace.sum`), whose rational vectors are `Λ_{V₁} × Λ_{V₂}`
+(`TauCeti.FramedHermitianSpace.rationalVectors_sum`), moreover `‖c‖ = 1`.
 
 ## Main results
 
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
   Heisenberg datum of the space of data.
-* `TauCeti.FramedHermitianSpace.rationalVectors_sum`: the rational vectors of `V₁ ⊕ V₂` split as
-  those of `V₁` and `V₂`.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
   functionals factor over products of data.
@@ -80,18 +79,6 @@ theorem isSelfDualLattice_rationalVectors :
   V.isSelfDualLattice_rationalVectors _ _ (div_ne_zero W.j_ne_zero two_ne_zero)
 
 end TauCeti.WeilData
-
-/-- **The rational vectors of an orthogonal sum split**: the rational vector of `Sum.elim γ₁ γ₂`
-for `V₁ ⊕ V₂` joins the rational vectors of `γ₁` for `V₁` and of `γ₂` for `V₂` along the
-splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^{n₁ ⊕ n₂}`. -/
-theorem TauCeti.FramedHermitianSpace.rationalVectors_sum {E : Type*} [Field E] [NumberField E]
-    [IsCMField E] {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
-    {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} (V₁ : FramedHermitianSpace E s₁)
-    (V₂ : FramedHermitianSpace E s₂) (γ₁ : n₁ → E) (γ₂ : n₂ → E) :
-    (V₁.sum V₂).rationalVectors (Sum.elim γ₁ γ₂) =
-      adelicSplitEquiv E (Equiv.refl _) (V₁.rationalVectors γ₁, V₂.rationalVectors γ₂) := by
-  ext (i | i) <;> simp [rationalVectors_apply, ← map_inv, coe_fromBlocksGL,
-    Matrix.fromBlocks_mulVec, Function.comp_def]
 
 namespace TauCeti.ReproducingModel.IsThetaFunctional
 

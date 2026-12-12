@@ -28,8 +28,6 @@ vanish, against the normalisation of `ℓ`.
 
 ## Main results
 
-* `TauCeti.HeisenbergDatum.OrthogonalSum.isSelfDualLattice`: if `Λ = S.equiv (Λ₁ × Λ₂)` with
-  `Λ₁`, `Λ₂` self-dual, then `Λ` is self-dual.
 * `TauCeti.ReproducingModel.IsLatticeInvariant.exists_apply_tmul`: invariant forms factor over the
   tensor product.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_tmul`: theta functionals factor over
@@ -61,41 +59,6 @@ variable {W W₁ W₂ : Type*} [AddCommGroup W] [TopologicalSpace W] [AddCommGro
   {β : HeisenbergDatum W} {β₁ : HeisenbergDatum W₁} {β₂ : HeisenbergDatum W₂}
   {e : W → ℂ} {e₁ : W₁ → ℂ} {e₂ : W₂ → ℂ} {I I₁ I₂ : Type*} [AddCommGroup I] [AddCommGroup I₁]
   [AddCommGroup I₂] {φ : I →+ W} {φ₁ : I₁ →+ W₁} {φ₂ : I₂ →+ W₂}
-
-/-- **Orthogonal sums of self-dual lattices are self-dual.** If `ψ : I₁ × I₂ ≃ I` reads the
-lattice `Λ = φ(I)` as `S.equiv (Λ₁ × Λ₂)`, and `Λ₁`, `Λ₂` are self-dual, then so is `Λ`. -/
-theorem HeisenbergDatum.OrthogonalSum.isSelfDualLattice (S : β.OrthogonalSum β₁ β₂ e e₁ e₂)
-    (hφ₁ : β₁.IsSelfDualLattice φ₁) (hφ₂ : β₂.IsSelfDualLattice φ₂) (ψ : I₁ × I₂ ≃ I)
-    (hψ : ∀ p, φ (ψ p) = S.equiv (φ₁ p.1, φ₂ p.2)) : β.IsSelfDualLattice φ := by
-  have hψ₀ : ψ 0 = 0 := by
-    obtain ⟨q, hq⟩ := ψ.surjective 0
-    have h : S.equiv (φ₁ q.1, φ₂ q.2) = S.equiv 0 := by rw [← hψ, hq, map_zero, map_zero]
-    obtain ⟨h₁, h₂⟩ := Prod.mk_eq_zero.1 (S.equiv.injective h)
-    rwa [show q = 0 from Prod.ext (hφ₁.eq_zero_of_forall _ fun _ ↦ by simp [h₁])
-      (hφ₂.eq_zero_of_forall _ fun _ ↦ by simp [h₂])] at hq
-  refine ⟨fun a b ↦ ?_, fun x hx ↦ ?_, fun γ hγ ↦ ?_, fun K hK ↦ ?_⟩
-  · rw [← ψ.apply_symm_apply a, ← ψ.apply_symm_apply b, hψ, hψ, S.apply_equiv_equiv,
-      hφ₁.apply_eq_one, hφ₂.apply_eq_one, one_mul]
-  · obtain ⟨⟨x₁, x₂⟩, rfl⟩ := S.equiv.surjective x
-    obtain ⟨a, rfl⟩ := hφ₁.mem_range_of_forall x₁ fun γ ↦ by
-      simpa [hψ, S.apply_equiv_equiv] using hx (ψ (γ, 0))
-    obtain ⟨b, rfl⟩ := hφ₂.mem_range_of_forall x₂ fun γ ↦ by
-      simpa [hψ, S.apply_equiv_equiv] using hx (ψ (0, γ))
-    exact ⟨ψ (a, b), hψ _⟩
-  · obtain ⟨⟨a, b⟩, rfl⟩ := ψ.surjective γ
-    have ha := hφ₁.eq_zero_of_forall a fun x ↦ by
-      simpa [hψ, S.apply_equiv_equiv] using hγ (S.equiv (x, 0))
-    have hb := hφ₂.eq_zero_of_forall b fun x ↦ by
-      simpa [hψ, S.apply_equiv_equiv] using hγ (S.equiv (0, x))
-    rw [ha, hb, ← hψ₀, Prod.mk_zero_zero]
-  · -- `φ⁻¹(K)` lies in the image under `ψ` of the product of the preimages of the projections.
-    have hK' := hK.image S.equiv.symm.continuous
-    refine (((hφ₁.finite_preimage _ (hK'.image continuous_fst)).prod
-      (hφ₂.finite_preimage _ (hK'.image continuous_snd))).image ψ).subset fun γ hγ ↦ ?_
-    have h := hψ (ψ.symm γ)
-    rw [ψ.apply_symm_apply] at h
-    exact ⟨ψ.symm γ, ⟨⟨_, ⟨_, hγ, rfl⟩, by simp [h]⟩, ⟨_, ⟨_, hγ, rfl⟩, by simp [h]⟩⟩,
-      ψ.apply_symm_apply γ⟩
 
 namespace ReproducingModel
 
