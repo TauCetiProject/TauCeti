@@ -220,6 +220,7 @@ private theorem coeff_gegenbauer_eq_zero_of_forall (lam : R) {n m : ℕ}
 
 /-- **Derivative** of a Gegenbauer polynomial: `d/dX C_{n+1}^{(λ)} = 2λ C_n^{(λ+1)}`
 (DLMF 18.9.19). -/
+@[simp]
 theorem derivative_gegenbauer (lam : R) (n : ℕ) :
     derivative (gegenbauer lam (n + 1)) = C (2 * lam) * gegenbauer (lam + 1) n := by
   ext m
@@ -232,13 +233,13 @@ theorem derivative_gegenbauer (lam : R) (n : ℕ) :
     simp only [Algebra.smul_def]
     have hq : algebraMap ℚ R ((2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!)) * ((m : R) + 1) =
         2 * algebraMap ℚ R ((2 : ℚ) ^ m / (k ! * m !)) := by
-      rw [← map_natCast (algebraMap ℚ R) m, ← map_one (algebraMap ℚ R), ← map_add,
-        ← map_ofNat (algebraMap ℚ R) 2, ← map_mul, ← map_mul]
-      congr 1
-      rw [Nat.factorial_succ]
-      push_cast
-      field_simp
-      ring
+      have h : (2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!) * ((m : ℚ) + 1) =
+          2 * ((2 : ℚ) ^ m / (k ! * m !)) := by
+        rw [Nat.factorial_succ]
+        push_cast
+        field_simp
+        ring
+      simpa [map_ofNat] using congrArg (algebraMap ℚ R) h
     linear_combination ((-1 : R) ^ k * (lam * (ascPochhammer R (m + k)).eval (lam + 1))) * hq
   · push Not at h
     rw [coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h k (by omega)),
@@ -263,14 +264,13 @@ private theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
       simp only [Algebra.smul_def]
       have hq : (2 * (k : R) + 2) * algebraMap ℚ R ((2 : ℚ) ^ m / ((k + 1)! * m !)) =
           ((m : R) + 1) * algebraMap ℚ R ((2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!)) := by
-        rw [← map_natCast (algebraMap ℚ R) m, ← map_natCast (algebraMap ℚ R) k,
-          ← map_one (algebraMap ℚ R), ← map_ofNat (algebraMap ℚ R) 2, ← map_mul, ← map_add,
-          ← map_add, ← map_mul, ← map_mul]
-        congr 1
-        rw [Nat.factorial_succ, Nat.factorial_succ]
-        push_cast
-        field_simp
-        ring
+        have h : (2 * (k : ℚ) + 2) * ((2 : ℚ) ^ m / ((k + 1)! * m !)) =
+            ((m : ℚ) + 1) * ((2 : ℚ) ^ (m + 1) / (k ! * (m + 1)!)) := by
+          rw [Nat.factorial_succ, Nat.factorial_succ]
+          push_cast
+          field_simp
+          ring
+        simpa [map_ofNat] using congrArg (algebraMap ℚ R) h
       push_cast
       linear_combination (-1 : R) ^ k * (ascPochhammer R (m + (k + 1))).eval lam * hq
   · push Not at h
@@ -295,8 +295,8 @@ theorem eval_one_gegenbauer (lam : R) (n : ℕ) :
     push_cast
     field_simp
   have hinv (m : ℕ) : algebraMap ℚ R (1 / (m + 1)) * ((m : R) + 1) = 1 := by
-    rw [← map_natCast (algebraMap ℚ R) m, ← map_one (algebraMap ℚ R), ← map_add, ← map_mul,
-      div_mul_cancel₀ _ (by positivity), map_one]
+    have h : (1 / ((m : ℚ) + 1)) * ((m : ℚ) + 1) = 1 := div_mul_cancel₀ _ (by positivity)
+    simpa using congrArg (algebraMap ℚ R) h
   -- `(n + 2) C_{n+2}(1) = C_{n+2}'(1) - C_{n+1}'(1) = 2λ (C_{n+1}^{(λ+1)}(1) - C_n^{(λ+1)}(1))`
   have hE := congrArg (eval 1) (X_mul_derivative_gegenbauer lam (n + 1))
   simp only [eval_mul, eval_X, one_mul, eval_add, eval_C, derivative_gegenbauer] at hE

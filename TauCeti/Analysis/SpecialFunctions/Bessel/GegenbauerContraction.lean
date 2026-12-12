@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.SpecialFunctions.Bessel.J
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -73,6 +73,12 @@ private noncomputable def contractionTerm (p : ℂ) (r : ℝ) (l k : ℕ) : ℂ 
     ((l.descFactorial k : ℂ) * (ascPochhammer ℂ k).eval (2 * p + l) *
       (Real.sin (r / l / 2) : ℂ) ^ (2 * k))
 
+/-- The contraction terms of index `k > l` vanish with the falling factorial
+`l(l - 1)⋯(l - k + 1)`. -/
+private theorem contractionTerm_of_lt (p : ℂ) (r : ℝ) {l k : ℕ} (h : l < k) :
+    contractionTerm p r l k = 0 := by
+  simp [contractionTerm, Nat.descFactorial_eq_zero_iff_lt.2 h]
+
 /-- The normalized Gegenbauer polynomial at `cos (r / l)` is the finite sum of the contraction
 terms. -/
 private theorem sum_contractionTerm {p : ℂ} (hp : 0 < p.re) (r : ℝ) (l : ℕ) :
@@ -112,26 +118,15 @@ private theorem sum_contractionTerm {p : ℂ} (hp : 0 < p.re) (r : ℝ) (l : ℕ
   have hlk! : ((l - k)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (l - k).factorial_ne_zero
   rw [contractionTerm, hPE, hfact, show (4 : ℂ) = 2 * 2 by norm_num, mul_pow]
   push_cast
+  rw [mul_pow, neg_pow (2 : ℂ) k, ← pow_mul]
   field_simp
-  rw [neg_pow, mul_pow, ← pow_mul]
-  ring
 
 /-- The limit of one contraction term: `(-1)ᵏ (r/2)^{2k} / (Γ(2p) k! (p + 1/2)_k)`. -/
 private theorem tendsto_contractionTerm (p : ℂ) (r : ℝ) (k : ℕ) :
     Tendsto (fun l ↦ contractionTerm p r l k) atTop
       (𝓝 ((-1) ^ k / (Complex.Gamma (2 * p) * k ! * (ascPochhammer ℂ k).eval (p + 1 / 2)) *
         ((r / 2 : ℝ) : ℂ) ^ (2 * k))) := by
-  have hθ : Tendsto (fun l : ℕ ↦ r / l / 2) atTop (𝓝 0) := by
-    simpa using (tendsto_const_div_atTop_nhds_zero_nat r).div_const 2
-  -- `l sin (r / (2 l)) → r / 2`, through `θ sinc θ = sin θ`.
-  have hsin : Tendsto (fun l : ℕ ↦ (l : ℝ) * Real.sin (r / l / 2)) atTop (𝓝 (r / 2)) := by
-    have h := ((Real.continuous_sinc.tendsto 0).comp hθ).const_mul (r / 2)
-    rw [Real.sinc_zero, mul_one] at h
-    refine h.congr' ?_
-    filter_upwards [eventually_ne_atTop 0] with l hl
-    rw [Function.comp_apply, ← Real.mul_sinc, ← mul_assoc]
-    congr 1
-    field_simp
+  have hsin := Real.tendsto_natCast_mul_sin_div_two r
   have h := (((TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow (-((k : ℂ) - 1)) k).mul
     (TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow (2 * p) k)).mul
       (((Complex.continuous_ofReal.tendsto _).comp hsin).pow (2 * k))).const_mul
@@ -154,8 +149,7 @@ private theorem norm_contractionTerm_le {p : ℂ} (hp : 0 < p.re) (r : ℝ) {l :
     (k : ℕ) : ‖contractionTerm p r l k‖ ≤
       (2 * (‖2 * p‖ + 2) * (r / 2) ^ 2) ^ k / (‖Complex.Gamma (2 * p)‖ * k !) := by
   rcases lt_or_ge l k with hlk | hkl
-  · rw [contractionTerm, Nat.descFactorial_eq_zero_iff_lt.2 hlk, Nat.cast_zero, zero_mul,
-      zero_mul, mul_zero, norm_zero]
+  · rw [contractionTerm_of_lt p r hlk, norm_zero]
     positivity
   have hl1 : (1 : ℝ) ≤ l := Nat.one_le_cast.2 (Nat.pos_of_ne_zero hl)
   have hG : 0 < ‖Complex.Gamma (2 * p)‖ :=
@@ -180,12 +174,13 @@ private theorem norm_contractionTerm_le {p : ℂ} (hp : 0 < p.re) (r : ℝ) {l :
     rw [norm_pow, Complex.norm_real, Real.norm_eq_abs]
     gcongr
     exact Real.abs_sin_le_abs.trans_eq (by rw [abs_div, abs_div, Nat.abs_cast, abs_two])
-  rw [contractionTerm, norm_mul, norm_div, norm_mul, norm_mul, norm_mul, norm_mul, norm_pow,
-    norm_neg, norm_one, one_pow, Complex.norm_natCast]
-  calc 1 / (‖Complex.Gamma (2 * p)‖ * k ! * ‖(ascPochhammer ℂ k).eval (p + 1 / 2)‖) *
+  calc ‖contractionTerm p r l k‖
+      = 1 / (‖Complex.Gamma (2 * p)‖ * k ! * ‖(ascPochhammer ℂ k).eval (p + 1 / 2)‖) *
         (‖(l.descFactorial k : ℂ)‖ * ‖(ascPochhammer ℂ k).eval (2 * p + l)‖ *
-          ‖(Real.sin (r / l / 2) : ℂ) ^ (2 * k)‖)
-      ≤ 1 / (‖Complex.Gamma (2 * p)‖ * k ! * (1 / 2) ^ k) *
+          ‖(Real.sin (r / l / 2) : ℂ) ^ (2 * k)‖) := by
+        simp only [contractionTerm, norm_mul, norm_div, norm_pow, norm_neg, norm_one, one_pow,
+          Complex.norm_natCast]
+    _ ≤ 1 / (‖Complex.Gamma (2 * p)‖ * k ! * (1 / 2) ^ k) *
         ((l : ℝ) ^ k * ((‖2 * p‖ + 2) * l) ^ k * (|r| / l / 2) ^ (2 * k)) := by
         gcongr
     _ = (2 * (‖2 * p‖ + 2) * (r / 2) ^ 2) ^ k / (‖Complex.Gamma (2 * p)‖ * k !) := by
@@ -195,10 +190,9 @@ private theorem norm_contractionTerm_le {p : ℂ} (hp : 0 < p.re) (r : ℝ) {l :
         rw [pow_mul, ← mul_pow, ← mul_pow, ← sq_abs (r / 2), abs_div, abs_two]
         congr 1
         field_simp
-      rw [e, mul_assoc, mul_pow]
+      rw [e, show (2 * (‖2 * p‖ + 2) * (r / 2) ^ 2) ^ k =
+        2 ^ k * ((‖2 * p‖ + 2) * (r / 2) ^ 2) ^ k by rw [mul_assoc, mul_pow], one_div_pow]
       field_simp
-      rw [← mul_pow, ← mul_pow]
-      ring
 
 /-- The limit series is the Bessel function: `∑_k (-1)ᵏ (r/2)^{2k} / (Γ(2p) k! (p + 1/2)_k)`
 equals `√π / ((2r)^{p - 1/2} Γ(p)) J_{p-1/2}(r)`, by Legendre's duplication formula. -/
@@ -266,10 +260,8 @@ private theorem tendsto_gegenbauer_tsum {p : ℂ} (hp : 0 < p.re) (r : ℝ) :
   refine (tendsto_tsum_of_dominated_convergence hsum (tendsto_contractionTerm p r) (by
     filter_upwards [eventually_ne_atTop 0] with l hl k
     exact norm_contractionTerm_le hp r hl k)).congr fun l ↦ ?_
-  -- the terms of index `k > l` vanish with the falling factorial `l(l - 1)⋯(l - k + 1)`
-  rw [sum_contractionTerm hp r l, tsum_eq_sum (s := range (l + 1)) fun k hk ↦ by
-    rw [contractionTerm, Nat.descFactorial_eq_zero_iff_lt.2 (by simpa using hk), Nat.cast_zero,
-      zero_mul, zero_mul, mul_zero]]
+  rw [sum_contractionTerm hp r l, tsum_eq_sum (s := range (l + 1)) fun k hk ↦
+    contractionTerm_of_lt p r (by simpa using hk)]
 
 /-- **Contraction of Gegenbauer polynomials to Bessel functions** (Vilenkin–Klimyk, Vol. 2,
 §9.3.4 (3)): for `Re p > 0` and real `r ≠ 0`, as `l → ∞`,
@@ -319,8 +311,7 @@ theorem tendsto_gegenbauer_div_eval_one_besselZonal {n : ℕ} (hn : 2 ≤ n) (r 
     generalize p + 1 / 2 = q at hQ hG' ⊢
     generalize Complex.Gamma (2 * p) = G at hG2 ⊢
     push_cast
+    rw [show (-1 ^ 2 * (r : ℂ) ^ 2 / 4) = -1 * ((r : ℂ) / 2) ^ 2 by ring, mul_pow]
     field_simp
-    rw [neg_pow]
-    norm_num
 
 end Polynomial
