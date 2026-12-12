@@ -34,18 +34,19 @@ than the bound of `A'`.
 
 ## Main results
 
-* `TauCeti.MetricallyRegularAt.exists_dist_lt`: metric regularity as removal of residuals by
-  moving the point less than `k` times the residual, for any `k > κ`.
 * `TauCeti.MetricallyRegularAt.add_lipschitzOnWith`: the Lyusternik–Graves perturbation theorem.
-* `TauCeti.ContinuousLinearMap.NonlinearRightInverse.metricallyRegularAt`: a continuous linear
-  map with a nonlinear right inverse is metrically regular.
+* `ContinuousLinearMap.NonlinearRightInverse.metricallyRegularAt`: a continuous linear map with
+  a nonlinear right inverse is metrically regular.
 * `TauCeti.metricallyRegularAt_of_hasStrictFDerivAt`: the Lyusternik–Graves theorem for maps with
   surjective strict derivative.
 
 ## References
 
 * A. L. Dontchev and R. T. Rockafellar, *Implicit Functions and Solution Mappings: A View from
-  Variational Analysis*, Springer, 2009, Theorem 5E.1, p. 280, and Theorem 5D.5, p. 279.
+  Variational Analysis*, Springer, 2009, Theorem 5E.1, p. 280 (the perturbation theorem), and
+  Theorem 5D.2, p. 276 (maps with surjective strict derivative).
+* A. D. Ioffe, *Variational Analysis of Regular Mappings: Theory and Applications*, Springer,
+  2017, Theorem 1.20, p. 11.
 -/
 
 public section
@@ -57,30 +58,6 @@ namespace TauCeti
 
 variable {X G : Type*} [PseudoMetricSpace X] [SeminormedAddCommGroup G]
 
-/-- A metrically regular map with modulus `κ` admits, for every `k > κ`, a radius `b` such that
-near `(x₀, y₀)` any residual `dist v w < t` with `w ∈ F u` is removed by moving `u` less than
-`k t`. -/
-theorem MetricallyRegularAt.exists_dist_lt {Y : Type*} [PseudoMetricSpace Y] {F : X → Set Y}
-    {x₀ : X} {y₀ : Y} {κ : ℝ≥0} (hF : MetricallyRegularAt F x₀ y₀ κ) {k : ℝ} (hk : κ < k) :
-    ∃ b > 0, ∀ u ∈ ball x₀ b, ∀ v ∈ ball y₀ b, ∀ t > 0, (∃ w ∈ F u, dist v w < t) →
-      ∃ u', v ∈ F u' ∧ dist u u' < k * t := by
-  obtain ⟨b, hb, hreg⟩ := Metric.eventually_nhds_iff.1 hF.eventually_infEDist_le
-  refine ⟨b, hb, fun u hu v hv t ht ⟨w, hw, hvw⟩ ↦ ?_⟩
-  have hD : infEDist v (F u) < ENNReal.ofReal t :=
-    infEDist_lt_iff.2 ⟨w, hw, edist_lt_ofReal.2 hvw⟩
-  have huv := hreg (y := (u, v)) (by
-    rw [Prod.dist_eq, max_lt_iff]
-    exact ⟨mem_ball.1 hu, mem_ball.1 hv⟩)
-  have hlt : infEDist u {x | v ∈ F x} < ENNReal.ofReal (k * t) := calc
-    _ ≤ κ * infEDist v (F u) := huv
-    _ ≤ κ * ENNReal.ofReal t := by gcongr
-    _ = ENNReal.ofReal (κ * t) := by
-      rw [ENNReal.ofReal_mul κ.coe_nonneg, ENNReal.ofReal_coe_nnreal]
-    _ < ENNReal.ofReal (k * t) := (ENNReal.ofReal_lt_ofReal_iff
-      (mul_pos (κ.coe_nonneg.trans_lt hk) ht)).2 (mul_lt_mul_of_pos_right hk ht)
-  obtain ⟨u', hu', huu'⟩ := infEDist_lt_iff.1 hlt
-  exact ⟨u', hu', edist_lt_ofReal.1 huu'⟩
-
 /-- The sequence of the Lyusternik–Graves iteration. On the closed ball `closedBall x₀ a`, suppose
 that every residual `dist v w < t` of `v ∈ V` against `F u` can be removed by moving `u` less than
 `k t`, that `g` is `μ`-Lipschitz, and that `y - g u ∈ V`. If `μ k < q < 1` and the residual of
@@ -91,11 +68,15 @@ private theorem exists_seq_of_iterate {F : X → Set G} {g : X → G}
     (hreg : ∀ u ∈ closedBall x₀ a, ∀ v ∈ V, ∀ t > 0, (∃ w ∈ F u, dist v w < t) →
       ∃ u', v ∈ F u' ∧ dist u u' < k * t)
     (hg : LipschitzOnWith μ g (closedBall x₀ a)) (hyV : ∀ u ∈ closedBall x₀ a, y - g u ∈ V)
-    (hk : 0 ≤ k) (hμq : μ * k < q) (hq0 : 0 < q) (hq1 : q < 1) (ht₀ : 0 < t₀)
+    (hk : 0 ≤ k) (hμq : μ * k < q) (hq1 : q < 1)
     (hx : ∃ w ∈ F x, dist (y - g x) w < t₀) (hroom : dist x x₀ + k * t₀ / (1 - q) ≤ a) :
     ∃ s : ℕ → X, s 0 = x ∧ ∀ n, s n ∈ closedBall x₀ a ∧ y - g (s n) ∈ F (s (n + 1)) ∧
       dist (s n) (s (n + 1)) ≤ k * t₀ * q ^ n := by
   have h1q : 0 < 1 - q := sub_pos.2 hq1
+  have hq0 : 0 < q := (mul_nonneg μ.coe_nonneg hk).trans_lt hμq
+  have ht₀ : 0 < t₀ := by
+    obtain ⟨w, -, hw⟩ := hx
+    exact dist_nonneg.trans_lt hw
   -- One step of the iteration, as a function of the current point and the residual bound.
   have step : ∀ (u : X) (t : ℝ),
       u ∈ closedBall x₀ a ∧ 0 < t ∧ (∃ w ∈ F u, dist (y - g u) w < t) →
@@ -150,10 +131,10 @@ private theorem exists_solution_of_iterate [CompleteSpace X] {F : X → Set G} {
       ∃ u', v ∈ F u' ∧ dist u u' < k * t)
     (hg : LipschitzOnWith μ g (closedBall x₀ a)) (hyV : ∀ u ∈ closedBall x₀ a, y - g u ∈ V)
     (hcl : IsClosed ({p : X × G | p.2 ∈ F p.1} ∩ T)) (hT : closedBall x₀ a ×ˢ V ⊆ T)
-    (hk : 0 ≤ k) (hμq : μ * k < q) (hq0 : 0 < q) (hq1 : q < 1) (ht₀ : 0 < t₀)
+    (hk : 0 ≤ k) (hμq : μ * k < q) (hq1 : q < 1)
     (hx : ∃ w ∈ F x, dist (y - g x) w < t₀) (hroom : dist x x₀ + k * t₀ / (1 - q) ≤ a) :
     ∃ x', y - g x' ∈ F x' ∧ dist x x' ≤ k * t₀ / (1 - q) := by
-  obtain ⟨s, hs0, hs⟩ := exists_seq_of_iterate hreg hg hyV hk hμq hq0 hq1 ht₀ hx hroom
+  obtain ⟨s, hs0, hs⟩ := exists_seq_of_iterate hreg hg hyV hk hμq hq1 hx hroom
   -- The sequence converges, within `k t₀ / (1 - q)` of `x`, to a point of the ball.
   obtain ⟨x', hx'⟩ := cauchySeq_tendsto_of_complete
     (cauchySeq_of_le_geometric q (k * t₀) hq1 fun n ↦ (hs n).2.2)
@@ -180,7 +161,7 @@ handled by the iteration from `x`, a large one by the iteration from `x₀`. -/
 private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x : X} {y₀ y : G}
     {a L : ℝ} {κ' : ℝ≥0} (ha : 0 < a) (hL : 0 < L) (hLκ : L < κ') (hy₀ : y₀ ∈ F x₀)
     (hx : dist x x₀ < a / 4) (hy : dist y (g x₀ + y₀) < a / (4 * L))
-    (hit : ∀ x₁ t₀, 0 < t₀ → (∃ w ∈ F x₁, dist (y - g x₁) w < t₀) → dist x₁ x₀ + L * t₀ ≤ a →
+    (hit : ∀ x₁ t₀, (∃ w ∈ F x₁, dist (y - g x₁) w < t₀) → dist x₁ x₀ + L * t₀ ≤ a →
       ∃ x', y - g x' ∈ F x' ∧ dist x₁ x' ≤ L * t₀) :
     infEDist x {x' | y - g x' ∈ F x'} ≤ κ' * infEDist y {y' | y' - g x ∈ F x} := by
   set D := infEDist y {y' | y' - g x ∈ F x}
@@ -191,11 +172,10 @@ private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x :
       infEDist x S ≤ ENNReal.ofReal (L * t) := by
     intro t hDt hta
     obtain ⟨w', hw', hyw'⟩ := infEDist_lt_iff.1 hDt
-    have ht : 0 < t := ENNReal.ofReal_pos.1 (pos_of_gt hyw')
     have hLt : L * t ≤ a / 2 := calc
       L * t ≤ L * (a / (2 * L)) := mul_le_mul_of_nonneg_left hta hL.le
       _ = a / 2 := by field_simp
-    obtain ⟨x', hx', hxx'⟩ := hit x t ht ⟨w' - g x, hw', by
+    obtain ⟨x', hx', hxx'⟩ := hit x t ⟨w' - g x, hw', by
       rw [dist_sub_right]; exact edist_lt_ofReal.1 hyw'⟩ (by linarith)
     exact (infEDist_le_edist_of_mem (s := S) hx').trans
       (by rw [edist_dist]; exact ENNReal.ofReal_le_ofReal hxx')
@@ -220,7 +200,7 @@ private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x :
           rw [ENNReal.ofReal_mul hκ', ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hDtop]
   · -- A large residual: iterate from `x₀`, whose residual is `dist y (g x₀ + y₀)`.
     have hLa : L * (a / (4 * L)) = a / 4 := by field_simp
-    obtain ⟨x', hx', hxx'⟩ := hit x₀ (a / (4 * L)) (by positivity) ⟨y₀, hy₀, by
+    obtain ⟨x', hx', hxx'⟩ := hit x₀ (a / (4 * L)) ⟨y₀, hy₀, by
       rwa [dist_eq_norm, sub_sub, ← dist_eq_norm]⟩ (by rw [dist_self, zero_add, hLa]; linarith)
     have hxx'' : dist x x' ≤ a / 2 := by linarith [dist_triangle x x₀ x']
     calc infEDist x S ≤ ENNReal.ofReal (a / 2) := (infEDist_le_edist_of_mem (s := S) hx').trans
@@ -231,6 +211,14 @@ private theorem infEDist_le_of_iterate {F : X → Set G} {g : X → G} {x₀ x :
           rw [mul_div_assoc', le_div_iff₀ (by positivity)]
           nlinarith
       _ ≤ κ' * D := by gcongr
+
+/-- The constant `κ / (1 - κ μ)` of the Lyusternik–Graves theorem, compared in `ℝ≥0` and in
+`ℝ`. -/
+private theorem div_one_sub_mul_lt_iff {κ μ κ' : ℝ≥0} (h : κ * μ < 1) :
+    κ / (1 - κ * μ) < κ' ↔ (κ : ℝ) / (1 - κ * μ) < κ' := by
+  rw [← NNReal.coe_lt_coe]
+  push_cast [NNReal.coe_sub h.le]
+  rfl
 
 /-- Slack in the Lyusternik–Graves constants: if `κ μ < 1` and `κ / (1 - κ μ) < κ'`, then some
 `k > κ` and `q < 1` with `μ k < q` still satisfy `k / (1 - q) < κ'`. -/
@@ -263,10 +251,8 @@ theorem MetricallyRegularAt.add_lipschitzOnWith [CompleteSpace X] {F : X → Set
     MetricallyRegularAt (fun x => {y | y - g x ∈ F x}) x₀ (g x₀ + y₀) κ' := by
   obtain ⟨r, hr, hcl⟩ := hcl
   obtain ⟨k, q, hκk, hμq, hq1, hkq⟩ := exists_lt_constants
-    (by exact_mod_cast hκμ) (by rwa [← NNReal.coe_lt_coe, NNReal.coe_div,
-      NNReal.coe_sub hκμ.le, NNReal.coe_one, NNReal.coe_mul] at hκ')
+    (by exact_mod_cast hκμ) ((div_one_sub_mul_lt_iff hκμ).1 hκ')
   have hk : 0 < k := lt_of_le_of_lt κ.coe_nonneg hκk
-  have hq0 : 0 < q := lt_of_le_of_lt (mul_nonneg μ.coe_nonneg hk.le) hμq
   set L := k / (1 - q)
   have hL : 0 < L := div_pos hk (sub_pos.2 hq1)
   -- Radii: `b` for the regularity of `F` and the closed graph, then `a` for the iteration.
@@ -290,11 +276,11 @@ theorem MetricallyRegularAt.add_lipschitzOnWith [CompleteSpace X] {F : X → Set
   refine (metricallyRegularAt_def).2 ⟨by simpa using hF.mem, Metric.eventually_nhds_iff.2
     ⟨min (a / 4) (a / (4 * L)), by positivity, fun {p} hp ↦ ?_⟩⟩
   rw [Prod.dist_eq, max_lt_iff, lt_min_iff, lt_min_iff] at hp
-  refine infEDist_le_of_iterate ha hL hkq hF.mem hp.1.1 hp.2.2 fun x₁ t₀ ht₀ hres hroom ↦ ?_
+  refine infEDist_le_of_iterate ha hL hkq hF.mem hp.1.1 hp.2.2 fun x₁ t₀ hres hroom ↦ ?_
   have hLt : L * t₀ = k * t₀ / (1 - q) := div_mul_eq_mul_div _ _ _
   rw [hLt] at hroom ⊢
-  refine exists_solution_of_iterate (V := ball y₀ b) ?_ (hg.mono haρ) ?_ hcl ?_ hk.le hμq hq0 hq1
-    ht₀ hres hroom
+  refine exists_solution_of_iterate (V := ball y₀ b) ?_ (hg.mono haρ) ?_ hcl ?_ hk.le hμq hq1
+    hres hroom
   · exact fun u hu v hv ↦ hreg u (closedBall_subset_ball (hab.trans_le (min_le_left _ _)) hu) v
       (ball_subset_ball (min_le_left _ _) hv)
   · -- The targets `y - g u` stay in the ball around `y₀`.
@@ -311,17 +297,19 @@ theorem MetricallyRegularAt.add_lipschitzOnWith [CompleteSpace X] {F : X → Set
     exact ⟨(mem_closedBall.1 hu).trans (hab.le.trans (min_le_right _ _)),
       (mem_ball.1 hv).le.trans (min_le_right _ _)⟩
 
+end TauCeti
+
 section StrictFDeriv
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- A continuous linear map with a nonlinear right inverse `A'` is metrically regular at every
 point, with modulus the bound of `A'`: the point `x + A' (y - A x)` solves `A x' = y`. -/
-theorem ContinuousLinearMap.NonlinearRightInverse.metricallyRegularAt {A : E →L[ℝ] F}
+theorem ContinuousLinearMap.NonlinearRightInverse.metricallyRegularAt {A : E →L[𝕜] F}
     (A' : A.NonlinearRightInverse) (x₀ : E) :
-    MetricallyRegularAt (fun x => ({A x} : Set F)) x₀ (A x₀) A'.nnNorm := by
-  refine (metricallyRegularAt_def).2 ⟨rfl, Eventually.of_forall fun p ↦ ?_⟩
+    TauCeti.MetricallyRegularAt (fun x => ({A x} : Set F)) x₀ (A x₀) A'.nnNorm := by
+  refine TauCeti.metricallyRegularAt_def.2 ⟨rfl, Eventually.of_forall fun p ↦ ?_⟩
   have hmem : p.1 + A' (p.2 - A p.1) ∈ {x | p.2 ∈ ({A x} : Set F)} := by simp
   rw [infEDist_singleton]
   refine (infEDist_le_edist_of_mem hmem).trans ?_
@@ -329,11 +317,13 @@ theorem ContinuousLinearMap.NonlinearRightInverse.metricallyRegularAt {A : E →
     ← ENNReal.ofReal_mul A'.nnNorm.coe_nonneg, dist_eq_norm]
   exact ENNReal.ofReal_le_ofReal (A'.bound _)
 
+namespace TauCeti
+
 /-- **Lyusternik–Graves theorem.** A map with surjective strict derivative `A` at `x₀`, given
 through a nonlinear right inverse `A'`, is metrically regular at `x₀` with every modulus larger
 than the bound of `A'`. -/
 theorem metricallyRegularAt_of_hasStrictFDerivAt [CompleteSpace E] {f : E → F}
-    {A : E →L[ℝ] F} {x₀ : E} (hf : HasStrictFDerivAt f A x₀) (A' : A.NonlinearRightInverse)
+    {A : E →L[𝕜] F} {x₀ : E} (hf : HasStrictFDerivAt f A x₀) (A' : A.NonlinearRightInverse)
     {κ : ℝ≥0} (hκ : A'.nnNorm < κ) :
     MetricallyRegularAt (fun x => ({f x} : Set F)) x₀ (f x₀) κ := by
   set c : ℝ≥0 := A'.nnNorm
@@ -348,20 +338,18 @@ theorem metricallyRegularAt_of_hasStrictFDerivAt [CompleteSpace E] {f : E → F}
     (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))).exists
   lift μ to ℝ≥0 using le_of_lt hμ
   have hcμ' : c * μ < 1 := by exact_mod_cast hcμ
-  obtain ⟨s, hs, hfs⟩ := hf.approximates_deriv_on_nhds (Or.inr (show 0 < μ from hμ))
+  obtain ⟨s, hs, hfs⟩ := hf.approximates_deriv_on_nhds (Or.inr (NNReal.coe_pos.1 (mem_Ioi.1 hμ)))
   have hcl : ∃ r > 0,
       IsClosed ({p : E × F | p.2 ∈ ({A p.1} : Set F)} ∩ closedBall (x₀, A x₀) r) :=
     ⟨1, one_pos, (isClosed_eq continuous_snd (A.continuous.comp continuous_fst)).inter
       isClosed_closedBall⟩
-  have h := MetricallyRegularAt.add_lipschitzOnWith
-    (ContinuousLinearMap.NonlinearRightInverse.metricallyRegularAt A' x₀)
-    hcl hs hfs.lipschitzOnWith hcμ' (κ' := κ) (by rwa [← NNReal.coe_lt_coe, NNReal.coe_div,
-      NNReal.coe_sub hcμ'.le, NNReal.coe_one, NNReal.coe_mul])
+  have h := (A'.metricallyRegularAt x₀).add_lipschitzOnWith hcl hs hfs.lipschitzOnWith hcμ'
+    (κ' := κ) ((div_one_sub_mul_lt_iff hcμ').2 hcμκ)
   convert h using 2
   · ext y
     simp [sub_eq_iff_eq_add]
   · simp
 
-end StrictFDeriv
-
 end TauCeti
+
+end StrictFDeriv
