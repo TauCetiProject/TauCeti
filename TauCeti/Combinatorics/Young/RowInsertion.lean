@@ -135,6 +135,21 @@ theorem lt_of_rowBump_snd_eq_some {x y : α} {row : List α}
     (rowBump_eq_some_iff x y row (rowBump x row).1).mp (Prod.ext rfl h)
   exact hxy
 
+/-- **Bumping commutes with relabelling** by a map `f` that compares the inserted letter with
+every entry of the row as the original order does. -/
+theorem rowBump_map {β : Type*} [LinearOrder β] {f : α → β} {x : α} {row : List α}
+    (h : ∀ z ∈ row, x < z ↔ f x < f z) :
+    rowBump (f x) (row.map f) = ((rowBump x row).1.map f, (rowBump x row).2.map f) := by
+  induction row with
+  | nil => simp
+  | cons y row ih =>
+    have hy := h y List.mem_cons_self
+    by_cases hxy : x < y
+    · simp [rowBump_cons_of_lt row hxy, rowBump_cons_of_lt _ (hy.mp hxy)]
+    · rw [List.map_cons, rowBump_cons_of_le _ (not_lt.mp (mt hy.mpr hxy)),
+        ih fun z hz => h z (List.mem_cons_of_mem _ hz), rowBump_cons_of_le row (not_lt.mp hxy)]
+      simp
+
 /-- Index form of a bump: it replaces the entry at some position `j` by `x`, where every earlier
 entry is at most `x` and the replaced entry is strictly greater. -/
 theorem exists_set_of_rowBump_snd_eq_some {x y : α} {row : List α}
