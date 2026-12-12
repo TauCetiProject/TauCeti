@@ -18,6 +18,8 @@ import Mathlib.Data.Rat.Cast.Order
 
 * `Finset.card_div_fintype_card_mem_Icc`: the normalized cardinality of a finset is in
   the unit interval, by the density bounds in `Mathlib.Data.Finset.Density`.
+* `Finset.card_compl_of_card_eq`: the complement of an `m`-element set of positions in
+  `Fin (m + n)` has `n` elements.
 
 * `Finset.two_le_card_filter_eq_of_no_singleton_fiber_on` and
   `TauCeti.two_le_card_filter_eq_of_no_singleton_fiber`: if every element of a finset (or finite
@@ -67,6 +69,10 @@ theorem card_div_fintype_card_mem_Icc {α K : Type*} [Fintype α]
     (s.card : K) / Fintype.card α ∈ Set.Icc 0 1 := by
   rw [← nnratCast_dens]
   exact ⟨NNRat.cast_nonneg _, NNRat.cast_le_one.mpr s.dens_le_one⟩
+
+/-- The complement of an `m`-element set of positions in `Fin (m + n)` has `n` elements. -/
+theorem card_compl_of_card_eq {m n : ℕ} {s : Finset (Fin (m + n))} (h : #s = m) : #sᶜ = n := by
+  rw [card_compl, Fintype.card_fin, h, Nat.add_sub_cancel_left]
 
 /-- If every element of `s` shares its value under `f` with another element of `s`, then
 every fiber of `f` on `s` over `s.image f` has at least two elements. -/

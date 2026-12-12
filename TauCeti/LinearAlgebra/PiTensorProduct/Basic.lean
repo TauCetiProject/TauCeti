@@ -66,7 +66,7 @@ theorem reindex_sumCongr_tmulEquiv {ι₂ κ κ₂ N : Type*} [AddCommMonoid N] 
         reindex_tprod]
       congr 3
       funext k
-      rcases k with i | j <;> rfl
+      rcases k with i | j <;> simp
     | add y y' hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
   | add x x' hx hx' => simp only [TensorProduct.add_tmul, map_add, hx, hx']
 

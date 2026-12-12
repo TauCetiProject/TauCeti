@@ -22,6 +22,9 @@ Similarly, if `e : α ≃ β ⊕ γ`, the elements of `α` outside the image of 
 `β` together with new elements indexed by `γ`, as for the cells of a CW complex built from a
 subcomplex by attaching cells.
 
+Dually, for `e : α ⊕ β ≃ γ` the right block `e ∘ Sum.inr` occupies the complement of the left
+block (`Equiv.range_comp_inr`).
+
 The constructor equations for `Equiv.subtypeSum` compute the equivalence between a subtype of
 a sum and the sum of the two restricted subtypes, in both directions.
 
@@ -106,6 +109,11 @@ theorem inr_complRangeSymmInl_apply {α β γ : Type*} (e : α ≃ β ⊕ γ)
 theorem coe_complRangeSymmInl_symm_apply {α β γ : Type*} (e : α ≃ β ⊕ γ) (c : γ) :
     (e.complRangeSymmInl.symm c : α) = e.symm (Sum.inr c) :=
   (e.symm_apply_eq.2 (by rw [← inr_complRangeSymmInl_apply, apply_symm_apply])).symm
+
+/-- The right block of a bijection from a sum occupies the complement of the left block. -/
+theorem range_comp_inr {α β γ : Type*} (e : α ⊕ β ≃ γ) :
+    Set.range (e ∘ Sum.inr) = (Set.range (e ∘ Sum.inl))ᶜ := by
+  rw [Set.range_comp, Set.range_comp, ← Set.compl_range_inl, e.image_compl]
 
 /-- `Equiv.sumSigmaDistrib` sends the part of a disjoint union indexed by `α` to the first
 summand. -/

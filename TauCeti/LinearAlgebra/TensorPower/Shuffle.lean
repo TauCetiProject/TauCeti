@@ -41,6 +41,8 @@ although `v^[2]` does not; the concatenation product of the tensor algebra would
   v^[m + n]` of diagonal tensors.
 * `TensorPower.shuffle_mem_symmetricTensors`: symmetric tensors are closed under the shuffle
   product, and `TensorPower.shuffleSymmetricTensors` is the restricted bilinear map.
+* `TensorPower.map_shuffle`, `TensorPower.mapSymmetricTensors_shuffleSymmetricTensors`: the shuffle
+  product commutes with the maps induced by a linear map `M →ₗ[R] N`.
 * `TensorPower.symmetricTensors.gCommSemiring`, `TensorPower.symmetricTensors.gAlgebra`: the
   symmetric tensors of all degrees form a commutative graded `R`-algebra, so that
   `⨁ n, TensorPower.symmetricTensors R M n` is a commutative `R`-algebra.
@@ -89,8 +91,7 @@ keep the order of the letters within each word. -/
 theorem shuffle_tprod_tprod (a : Fin m → M) (b : Fin n → M) :
     shuffle (tprod R a) (tprod R b) =
       ∑ e ∈ finShuffles m n, tprod R (Sum.elim a b ∘ e.symm) := by
-  simp only [shuffle_apply, tmulEquiv_apply, reindex_tprod]
-  rfl
+  simp only [shuffle_apply, tmulEquiv_apply, reindex_tprod, Function.comp_def]
 
 /-- The shuffle product is commutative, up to the cast identifying `⨂[R]^(n + m) M` with
 `⨂[R]^(m + n) M`. -/
@@ -106,7 +107,7 @@ theorem shuffle_comm (x : ⨂[R]^m M) (y : ⨂[R]^n M) :
   refine sum_congr rfl fun e _ ↦ congrArg (tprod R) (funext fun i ↦ ?_)
   simp only [Function.comp_apply, Equiv.symm_trans_apply, finCongr_symm, finCongr_apply,
     Fin.cast_cast, Fin.cast_eq_self, Equiv.sumComm_symm, Equiv.sumComm_apply]
-  rcases e.symm i with j | j <;> rfl
+  rcases e.symm i with j | j <;> simp
 
 /-- The empty tensor is a left unit for the shuffle product. -/
 theorem one_shuffle (x : ⨂[R]^n M) :
@@ -156,12 +157,12 @@ theorem shuffle_assoc (x : ⨂[R]^m M) (y : ⨂[R]^n M) (z : ⨂[R]^p M) :
       Equiv.sumCongr_symm, Equiv.sumCongr_apply, Equiv.refl_symm, Equiv.symm_symm]
     rcases e.symm (Fin.cast _ i) with j | k
     · simp only [Sum.map_inl, Sum.elim_inl, Function.comp_apply]
-      rcases f.symm j with j | j <;> rfl
-    · rfl
+      rcases f.symm j with j | j <;> simp
+    · simp
   · refine congrArg (tprod R) (funext fun i ↦ ?_)
     simp only [Function.comp_apply, Equiv.symm_trans_apply, Equiv.sumCongr_symm,
       Equiv.sumCongr_apply, Equiv.refl_symm]
-    rcases e.symm i with j | j <;> rfl
+    rcases e.symm i with j | j <;> simp
 
 /-- Shuffling the scalar `r` in degree zero into a tensor multiplies it by `r`. -/
 theorem algebraMap₀_shuffle (r : R) (x : ⨂[R]^n M) :
@@ -176,7 +177,7 @@ theorem shuffle_tprod_const (v : M) :
   rw [shuffle_tprod_tprod, ← card_finShuffles, ← sum_const]
   refine sum_congr rfl fun e _ ↦ congrArg (tprod R) (funext fun i ↦ ?_)
   rw [Function.comp_apply]
-  rcases e.symm i with j | j <;> rfl
+  cases e.symm i <;> simp
 
 /-- Symmetric tensors are closed under the shuffle product. -/
 theorem shuffle_mem_symmetricTensors {x : ⨂[R]^m M} {y : ⨂[R]^n M}
@@ -212,6 +213,37 @@ theorem coe_shuffleSymmetricTensors_apply (x : symmetricTensors R M m)
     (y : symmetricTensors R M n) :
     (shuffleSymmetricTensors x y : ⨂[R]^(m + n) M) = shuffle (x : ⨂[R]^m M) y := by
   rw [shuffleSymmetricTensors, LinearMap.mk₂_apply]
+
+section map
+
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- Applying a linear map to every tensor factor commutes with the shuffle product. -/
+@[simp]
+theorem map_shuffle (f : M →ₗ[R] N) (x : ⨂[R]^m M) (y : ⨂[R]^n M) :
+    PiTensorProduct.map (fun _ ↦ f) (shuffle x y) =
+      shuffle (PiTensorProduct.map (fun _ ↦ f) x) (PiTensorProduct.map (fun _ ↦ f) y) := by
+  suffices h : (shuffle (R := R) (M := M) (m := m) (n := n)).compr₂
+      (PiTensorProduct.map fun _ ↦ f) =
+      shuffle.compl₁₂ (PiTensorProduct.map fun _ ↦ f) (PiTensorProduct.map fun _ ↦ f) from
+    LinearMap.congr_fun₂ h x y
+  ext a b
+  simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂_apply, LinearMap.compl₁₂_apply,
+    shuffle_tprod_tprod, map_sum, map_tprod]
+  refine sum_congr rfl fun e _ ↦ congrArg (tprod R) (funext fun i ↦ ?_)
+  simp only [Function.comp_apply]
+  cases e.symm i <;> simp
+
+/-- The map on symmetric tensors induced by a linear map commutes with the shuffle product. -/
+@[simp]
+theorem mapSymmetricTensors_shuffleSymmetricTensors (f : M →ₗ[R] N)
+    (x : symmetricTensors R M m) (y : symmetricTensors R M n) :
+    mapSymmetricTensors f (m + n) (shuffleSymmetricTensors x y) =
+      shuffleSymmetricTensors (mapSymmetricTensors f m x) (mapSymmetricTensors f n y) :=
+  Subtype.ext (by simp only [coe_mapSymmetricTensors_apply, coe_shuffleSymmetricTensors_apply,
+    map_shuffle])
+
+end map
 
 /-! ### The algebra of symmetric tensors -/
 
@@ -321,9 +353,8 @@ theorem of_tprod_const_pow (v : M) (k : ℕ) :
   | succ k ih =>
     rw [pow_succ, ih, DirectSum.of_mul_of]
     refine congrArg _ (Subtype.ext ?_)
-    rw [symmetricTensors.coe_gMul, Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower,
-      ← Nat.cast_smul_eq_nsmul R, map_smul, LinearMap.smul_apply, shuffle_tprod_const,
-      ← Nat.cast_smul_eq_nsmul R ((k + 1).choose k), smul_smul, ← Nat.cast_mul,
-      Nat.cast_smul_eq_nsmul, Nat.choose_succ_self_right, Nat.factorial_succ, mul_comm]
+    rw [symmetricTensors.coe_gMul, Submodule.coe_smul_of_tower, ← Nat.cast_smul_eq_nsmul R,
+      LinearMap.map_smul₂, shuffle_tprod_const]
+    simp [Nat.cast_smul_eq_nsmul, smul_smul, Nat.factorial_succ, mul_comm]
 
 end TensorPower

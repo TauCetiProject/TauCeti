@@ -14,6 +14,9 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.GroupTheory.Perm.Finite
+import Mathlib.Order.Fin.Basic
+import TauCeti.Data.Finset.Card
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Shuffles
@@ -56,11 +59,6 @@ namespace Equiv
 
 variable {m n : ℕ}
 
-/-- The right block of a bijection from a sum occupies the complement of the left block. -/
-theorem range_comp_inr {α β γ : Type*} (e : α ⊕ β ≃ γ) :
-    Set.range (e ∘ Sum.inr) = (Set.range (e ∘ Sum.inl))ᶜ := by
-  rw [Set.range_comp, Set.range_comp, ← Set.compl_range_inl, e.image_compl]
-
 /-- The left block of a bijection `Fin m ⊕ Fin n ≃ Fin (m + n)` occupies `m` positions. -/
 theorem card_image_comp_inl (e : Fin m ⊕ Fin n ≃ Fin (m + n)) :
     #(univ.image (e ∘ Sum.inl)) = m := by
@@ -102,10 +100,6 @@ theorem eq_of_range_inr_eq {e e' : Fin m ⊕ Fin n ≃ Fin (m + n)} (he : e ∈ 
     (he' : e' ∈ finShuffles m n) (h : Set.range (e ∘ Sum.inr) = Set.range (e' ∘ Sum.inr)) :
     e = e' :=
   eq_of_range_inl_eq he he' (by rw [range_comp_inr, range_comp_inr, compl_inj_iff] at h; exact h)
-
-/-- The complement of an `m`-element set of positions in `Fin (m + n)` has `n` elements. -/
-theorem card_compl_of_card_eq {s : Finset (Fin (m + n))} (h : #s = m) : #sᶜ = n := by
-  rw [card_compl, Fintype.card_fin, h, Nat.add_sub_cancel_left]
 
 end TauCeti
 
@@ -221,8 +215,7 @@ theorem sum_finShuffles_trans (G : (Fin m ⊕ Fin n ≃ Fin (m + n)) → β)
   have hτ : ∀ e : Fin m ⊕ Fin n ≃ Fin (m + n),
       univ.image ((e.trans τ) ∘ Sum.inl) = (univ.image (e ∘ Sum.inl)).map τ.toEmbedding := by
     intro e
-    rw [map_eq_image, image_image]
-    rfl
+    rw [map_eq_image, image_image, Equiv.coe_toEmbedding, Equiv.coe_trans, Function.comp_assoc]
   simp only [hF, hτ]
   rw [sum_finShuffles_image_comp_inl (fun s ↦ F (s.map τ.toEmbedding)),
     sum_finShuffles_image_comp_inl F]
@@ -233,16 +226,16 @@ theorem sum_finShuffles_trans (G : (Fin m ⊕ Fin n ≃ Fin (m + n)) → β)
 theorem sum_finShuffles_comm (F : (Fin n ⊕ Fin m ≃ Fin (n + m)) → β) :
     ∑ e ∈ finShuffles n m, F e =
       ∑ e ∈ finShuffles m n, F ((sumComm _ _).trans (e.trans (finCongr (add_comm m n)))) := by
-  have hcast : ∀ {a b : ℕ} (h : a = b), StrictMono (finCongr h) := fun h _ _ hab ↦
-    (Fin.cast_lt_cast h).mpr hab
   refine sum_nbij' (fun e ↦ (sumComm _ _).trans (e.trans (finCongr (add_comm n m))))
     (fun e ↦ (sumComm _ _).trans (e.trans (finCongr (add_comm m n)))) ?_ ?_ ?_ ?_ ?_
   · intro e he
     rw [mem_finShuffles] at he ⊢
-    exact ⟨(hcast (add_comm n m)).comp he.2, (hcast (add_comm n m)).comp he.1⟩
+    exact ⟨(Fin.cast_strictMono (add_comm n m)).comp he.2,
+      (Fin.cast_strictMono (add_comm n m)).comp he.1⟩
   · intro e he
     rw [mem_finShuffles] at he ⊢
-    exact ⟨(hcast (add_comm m n)).comp he.2, (hcast (add_comm m n)).comp he.1⟩
+    exact ⟨(Fin.cast_strictMono (add_comm m n)).comp he.2,
+      (Fin.cast_strictMono (add_comm m n)).comp he.1⟩
   · intro e _
     ext x
     cases x <;> simp
@@ -258,10 +251,35 @@ theorem sum_finShuffles_comm (F : (Fin n ⊕ Fin m ≃ Fin (n + m)) → β) :
 `Fin n = Fin (0 + n)`. -/
 theorem finShuffles_zero_left_inr {e : Fin 0 ⊕ Fin n ≃ Fin (0 + n)} (he : e ∈ finShuffles 0 n)
     (j : Fin n) : e (Sum.inr j) = Fin.cast (zero_add n).symm j := by
-  have hcast : StrictMono (Fin.cast (zero_add n).symm) := fun _ _ h ↦ (Fin.cast_lt_cast _).mpr h
-  refine congrFun ((((mem_finShuffles.mp he).2).range_inj_of_wellFoundedLT hcast).1 ?_) j
+  refine congrFun ((((mem_finShuffles.mp he).2).range_inj_of_wellFoundedLT
+    (Fin.cast_strictMono _)).1 ?_) j
   rw [range_comp_inr, Set.range_eq_empty, Set.compl_empty, eq_comm, Set.range_eq_univ]
   exact (finCongr (zero_add n).symm).surjective
+
+/-- Every bijection `Fin m ⊕ Fin n ≃ Fin (m + n)` is a permutation of each block followed by a
+shuffle. -/
+private theorem exists_finShuffles_sumCongr (ρ : Fin m ⊕ Fin n ≃ Fin (m + n)) :
+    ∃ e ∈ finShuffles m n, ∃ (α : Perm (Fin m)) (γ : Perm (Fin n)),
+      ∀ x, ρ x = e (sumCongr α γ x) := by
+  obtain ⟨α, γ, hfac⟩ := ρ.exists_sumCongr_trans_finSumEquivOfFinset (card_image_comp_inl ρ)
+    (card_compl_of_card_eq (card_image_comp_inl ρ))
+  exact ⟨_, finSumEquivOfFinset_mem_finShuffles _ _, α, γ, fun x ↦ by rw [hfac, trans_apply]⟩
+
+/-- If a bijection that is increasing on the left block factors as a permutation `α ⊕ γ` of the
+blocks followed by a shuffle, then `α` is the identity. -/
+private theorem eq_refl_of_strictMono_comp_inl {ρ e : Fin m ⊕ Fin n ≃ Fin (m + n)}
+    {α : Perm (Fin m)} {γ : Perm (Fin n)} (he : e ∈ finShuffles m n)
+    (hρ : ∀ x, ρ x = e (sumCongr α γ x)) (h : StrictMono (ρ ∘ Sum.inl)) : α = Equiv.refl _ :=
+  Equiv.ext <| congrFun <| StrictMono.eq_id fun i j hij ↦
+    (mem_finShuffles.mp he).1.lt_iff_lt.mp <| by simpa [hρ] using h hij
+
+/-- If a bijection that is increasing on the right block factors as a permutation `α ⊕ γ` of the
+blocks followed by a shuffle, then `γ` is the identity. -/
+private theorem eq_refl_of_strictMono_comp_inr {ρ e : Fin m ⊕ Fin n ≃ Fin (m + n)}
+    {α : Perm (Fin m)} {γ : Perm (Fin n)} (he : e ∈ finShuffles m n)
+    (hρ : ∀ x, ρ x = e (sumCongr α γ x)) (h : StrictMono (ρ ∘ Sum.inr)) : γ = Equiv.refl _ :=
+  Equiv.ext <| congrFun <| StrictMono.eq_id fun i j hij ↦
+    (mem_finShuffles.mp he).2.lt_iff_lt.mp <| by simpa [hρ] using h hij
 
 open scoped Classical in
 /-- The bijections `Fin m ⊕ (Fin n ⊕ Fin p) ≃ Fin (m + (n + p))` strictly increasing on each of the
@@ -284,22 +302,14 @@ private theorem exists_finShuffles_sumCongr_refl_trans
       (sumCongr (Equiv.refl _) f).trans e = ρ := by
   obtain ⟨h₁, h₂, h₃⟩ := mem_finShuffles₃.mp hρ
   set ρ' := (sumCongr (Equiv.refl _) finSumFinEquiv.symm).trans ρ
-  obtain ⟨α, γ, hfac⟩ := ρ'.exists_sumCongr_trans_finSumEquivOfFinset (card_image_comp_inl ρ')
-    (card_compl_of_card_eq (card_image_comp_inl ρ'))
-  set e := finSumEquivOfFinset (card_image_comp_inl ρ')
-    (card_compl_of_card_eq (card_image_comp_inl ρ'))
-  have he : e ∈ finShuffles m (n + p) := finSumEquivOfFinset_mem_finShuffles _ _
-  have hfac' : ∀ x, ρ' x = e (sumCongr α γ x) := fun x ↦ by
-    rw [hfac]
-    rfl
+  obtain ⟨e, he, α, γ, hfac'⟩ := exists_finShuffles_sumCongr ρ'
   have k₁ : ∀ i, ρ (Sum.inl i) = e (Sum.inl (α i)) := fun i ↦ by
     simpa [ρ'] using hfac' (Sum.inl i)
   have k₂ : ∀ j, ρ (Sum.inr j) = e (Sum.inr (γ (finSumFinEquiv j))) := fun j ↦ by
     simpa [ρ'] using hfac' (Sum.inr (finSumFinEquiv j))
-  have hl : StrictMono (e ∘ Sum.inl) := (mem_finShuffles.mp he).1
   have hr : StrictMono (e ∘ Sum.inr) := (mem_finShuffles.mp he).2
-  obtain rfl : α = Equiv.refl _ := Equiv.ext <| congrFun <| StrictMono.eq_id fun i j hij ↦
-    hl.lt_iff_lt.mp <| by simpa [k₁] using h₁ hij
+  obtain rfl : α = Equiv.refl _ :=
+    eq_refl_of_strictMono_comp_inl he hfac' fun i j hij ↦ by simpa [ρ'] using h₁ hij
   refine ⟨e, he, finSumFinEquiv.trans γ, mem_finShuffles.mpr
     ⟨fun i j hij ↦ hr.lt_iff_lt.mp ?_, fun i j hij ↦ hr.lt_iff_lt.mp ?_⟩, ?_⟩
   · simpa [k₂] using h₂ hij
@@ -343,14 +353,7 @@ private theorem exists_finShuffles_sumAssoc_symm_trans
   obtain ⟨h₁, h₂, h₃⟩ := mem_finShuffles₃.mp hρ
   set ρ' := (sumCongr finSumFinEquiv.symm (Equiv.refl _)).trans
     ((sumAssoc _ _ _).trans (ρ.trans (finCongr (add_assoc m n p).symm)))
-  obtain ⟨α, γ, hfac⟩ := ρ'.exists_sumCongr_trans_finSumEquivOfFinset (card_image_comp_inl ρ')
-    (card_compl_of_card_eq (card_image_comp_inl ρ'))
-  set e := finSumEquivOfFinset (card_image_comp_inl ρ')
-    (card_compl_of_card_eq (card_image_comp_inl ρ'))
-  have he : e ∈ finShuffles (m + n) p := finSumEquivOfFinset_mem_finShuffles _ _
-  have hfac' : ∀ x, ρ' x = e (sumCongr α γ x) := fun x ↦ by
-    rw [hfac]
-    rfl
+  obtain ⟨e, he, α, γ, hfac'⟩ := exists_finShuffles_sumCongr ρ'
   have k₁ : ∀ x, ρ (sumAssoc _ _ _ (Sum.inl x)) =
       Fin.cast (add_assoc m n p) (e (Sum.inl (α (finSumFinEquiv x)))) := fun x ↦ by
     have h := hfac' (Sum.inl (finSumFinEquiv x))
@@ -366,9 +369,8 @@ private theorem exists_finShuffles_sumAssoc_symm_trans
       rw [← h]
       simp
   have hl : StrictMono (e ∘ Sum.inl) := (mem_finShuffles.mp he).1
-  have hr : StrictMono (e ∘ Sum.inr) := (mem_finShuffles.mp he).2
-  obtain rfl : γ = Equiv.refl _ := Equiv.ext <| congrFun <| StrictMono.eq_id fun i j hij ↦
-    hr.lt_iff_lt.mp <| by simpa [k₃] using h₃ hij
+  obtain rfl : γ = Equiv.refl _ :=
+    eq_refl_of_strictMono_comp_inr he hfac' fun i j hij ↦ by simpa [ρ'] using h₃ hij
   refine ⟨e, he, finSumFinEquiv.trans α, mem_finShuffles.mpr
     ⟨fun i j hij ↦ hl.lt_iff_lt.mp ?_, fun i j hij ↦ hl.lt_iff_lt.mp ?_⟩, ?_⟩
   · simpa using (k₁ (Sum.inl i)).symm.trans_lt ((h₁ hij).trans_eq (k₁ (Sum.inl j)))
@@ -387,8 +389,7 @@ private theorem sum_finShuffles_finShuffles_eq_sum_finShuffles₃'
         F ((sumAssoc _ _ _).symm.trans
           ((sumCongr f (Equiv.refl _)).trans (e.trans (finCongr (add_assoc m n p))))) =
       ∑ ρ ∈ finShuffles₃ m n p, F ρ := by
-  have hcast : StrictMono (finCongr (add_assoc m n p)) := fun _ _ h ↦
-    (Fin.cast_lt_cast (add_assoc m n p)).mpr h
+  have hcast : StrictMono (finCongr (add_assoc m n p)) := Fin.cast_strictMono (add_assoc m n p)
   rw [← sum_product']
   refine sum_bij (fun x _ ↦ (sumAssoc _ _ _).symm.trans
     ((sumCongr x.2 (Equiv.refl _)).trans (x.1.trans (finCongr (add_assoc m n p))))) ?_ ?_ ?_
