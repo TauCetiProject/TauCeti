@@ -14,7 +14,7 @@ import TauCeti.Analysis.Normed.Ring.Basic
 # The derivative of a power in a normed algebra
 
 In a normed algebra `𝔸` over a nontrivially normed field `𝕜`, the derivative of `w ↦ wⁿ` at `x`
-is `v ↦ ∑_{j < n} xʲ v xⁿ⁻¹⁻ʲ` (`TauCeti.fderiv_pow_apply`), so its operator norm is at most
+is `v ↦ ∑_{j < n} xʲ v xⁿ⁻¹⁻ʲ` (`TauCeti.fderiv_pow_ring_apply`), so its operator norm is at most
 `n ‖x‖ⁿ⁻¹` (`TauCeti.norm_fderiv_pow_le`). The algebra need not be commutative or complete, and
 the bound does not need `‖1‖ = 1`. With `𝕜 = ℝ` and `𝔸 = ℂ` this bounds the real derivative of a
 complex power.
@@ -29,7 +29,7 @@ namespace TauCeti
 variable {𝕜 𝔸 : Type*} [NontriviallyNormedField 𝕜] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
 
 /-- The derivative of `w ↦ wⁿ` at `x` in a normed algebra is `v ↦ ∑_{j < n} xʲ v xⁿ⁻¹⁻ʲ`. -/
-theorem fderiv_pow_apply (n : ℕ) (x v : 𝔸) :
+theorem fderiv_pow_ring_apply (n : ℕ) (x v : 𝔸) :
     fderiv 𝕜 (fun w : 𝔸 ↦ w ^ n) x v = ∑ j ∈ range n, x ^ j * v * x ^ (n - 1 - j) := by
   rw [fderiv_pow_ring', ← sum_range_reflect]
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
@@ -44,7 +44,7 @@ when `‖1‖ ≠ 1`. -/
 theorem norm_fderiv_pow_le (n : ℕ) (z : 𝔸) :
     ‖fderiv 𝕜 (fun w : 𝔸 ↦ w ^ n) z‖ ≤ n * ‖z‖ ^ (n - 1) := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [fderiv_pow_apply]
+  rw [fderiv_pow_ring_apply]
   have hterm : ∀ j ∈ range n, ‖z ^ j * v * z ^ (n - 1 - j)‖ ≤ ‖z‖ ^ (n - 1) * ‖v‖ := by
     intro j hj
     rw [mem_range] at hj

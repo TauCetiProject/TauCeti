@@ -137,7 +137,7 @@ theorem fderiv_tsum_smul_pow_apply (a : ℕ → 𝕜) {x : 𝔸}
     simpa only [ContinuousLinearMap.apply_apply] using
       (ContinuousLinearMap.apply 𝕜 𝔸 v).summable hs
   rw [(hasFDerivAt_tsum_smul_pow_of_lt_radius a hx).fderiv, happ, hsv.tsum_eq_zero_add]
-  simp only [_root_.smul_apply, fderiv_pow_apply, range_zero, sum_empty, smul_zero, zero_add,
+  simp only [_root_.smul_apply, fderiv_pow_ring_apply, range_zero, sum_empty, smul_zero, zero_add,
     add_tsub_cancel_right]
 
 /-- **The norm of the derivative of a power series** in a Banach algebra over a nontrivially

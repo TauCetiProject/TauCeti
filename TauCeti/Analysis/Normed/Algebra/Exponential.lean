@@ -85,7 +85,7 @@ namespace NormedSpace
 /-- The scalar series with inverse factorial coefficients has infinite radius in every normed
 algebra over a characteristic-zero normed field with continuous rational scalar action. -/
 @[simp]
-theorem _root_.FormalMultilinearSeries.radius_ofScalars_factorial_inv
+theorem _root_.FormalMultilinearSeries.ofScalars_factorial_inv_radius_eq_top
     (𝕂 A : Type*) [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂]
     [NormedRing A] [NormedAlgebra 𝕂 A] :
     (FormalMultilinearSeries.ofScalars A fun n ↦ (n.factorial⁻¹ : 𝕂)).radius = ⊤ := by
