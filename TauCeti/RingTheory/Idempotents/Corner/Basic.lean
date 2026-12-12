@@ -255,22 +255,24 @@ theorem val_add (b c : he.Corner) : (b + c).val = b.val + c.val := (rfl)
 theorem nontrivial (he : IsIdempotentElem e) (hne : e ≠ 0) : Nontrivial he.Corner :=
   ⟨1, 0, fun h ↦ hne <| by simpa only [val_one, val_zero] using congrArg Subtype.val h⟩
 
+/-- Scalars commute with multiplication in the corner, as in the ambient algebra. Stated directly
+so that corners of corners are again algebras. -/
+instance instSMulCommClass {R : Type v} [SMul R A] [SMulCommClass R A A] [IsScalarTower R A A] :
+    SMulCommClass R he.Corner he.Corner :=
+  ⟨fun r b c ↦ Subtype.ext (mul_smul_comm r b.val c.val).symm⟩
+
+/-- Scalars associate with multiplication in the corner, as in the ambient algebra. Stated
+directly so that corners of corners are again algebras. -/
+instance instIsScalarTower {R : Type v} [SMul R A] [SMulCommClass R A A] [IsScalarTower R A A] :
+    IsScalarTower R he.Corner he.Corner :=
+  ⟨fun r b c ↦ Subtype.ext (smul_mul_assoc r b.val c.val)⟩
+
 variable {R : Type v} [Semiring R] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
 
 /-- The corner inherits the module structure of the ambient nonunital algebra. -/
 instance instModule : Module R he.Corner :=
   Function.Injective.module R ⟨⟨fun b : he.Corner ↦ b.val, rfl⟩, fun _ _ ↦ rfl⟩
     Subtype.val_injective fun _ _ ↦ rfl
-
-/-- Scalars commute with multiplication in the corner, as in the ambient algebra. Stated directly
-so that corners of corners are again algebras. -/
-instance instSMulCommClass : SMulCommClass R he.Corner he.Corner :=
-  ⟨fun r b c ↦ Subtype.ext (mul_smul_comm r b.val c.val).symm⟩
-
-/-- Scalars associate with multiplication in the corner, as in the ambient algebra. Stated
-directly so that corners of corners are again algebras. -/
-instance instIsScalarTower : IsScalarTower R he.Corner he.Corner :=
-  ⟨fun r b c ↦ Subtype.ext (smul_mul_assoc r b.val c.val)⟩
 
 end NonUnitalSemiring
 
