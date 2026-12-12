@@ -168,20 +168,8 @@ private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : O
   cases a with
   | none => exact ⟨0, hn, by simp [singerFactor]⟩
   | some a =>
-    obtain ⟨hint, hdeg⟩ :=
-      FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ
-    have hint_add : IsIntegral k (θ + algebraMap k L a) := hint.add isIntegral_algebraMap
-    have hdeg_add : (minpoly k (θ + algebraMap k L a)).natDegree = 3 := by
-      simp [minpoly.add_algebraMap, natDegree_comp, hdeg]
-    have hy0 : θ + algebraMap k L a ≠ 0 := by
-      intro hz
-      simp [hz, minpoly.zero] at hdeg_add
-    have hp : (θ + algebraMap k L a) ^ n = 1 := by
-      simpa only [hdeg_add] using
-        (minpoly.irreducible hint_add).pow_card_pow_natDegree_sub_one_eq_one
-          (minpoly.aeval k _) (minpoly.coeff_zero_ne_zero hint_add hy0)
-    have : NeZero n := ⟨hn.ne'⟩
-    obtain ⟨i, hi, he⟩ := (IsPrimitiveRoot.iff_orderOf.2 hθ).eq_pow_of_pow_eq_one hp
+    obtain ⟨i, hi, he⟩ :=
+      FiniteField.exists_pow_eq_add_algebraMap_of_orderOf_eq (by decide : 1 < 3) hθ a
     exact ⟨i, hi, by simpa [singerFactor] using he⟩
 
 /-- The residue of the exponent of the representative indexed by `a`. -/
