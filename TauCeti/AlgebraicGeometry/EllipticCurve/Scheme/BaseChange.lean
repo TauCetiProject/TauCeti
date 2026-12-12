@@ -59,6 +59,8 @@ Along a ring isomorphism `φ : R ≃+* R'` the base change morphism is an isomor
   change is compatible with the identity and with composition of ring homomorphisms.
 * `WeierstrassCurve.projModelVariableChangeIso_hom_projModelBaseChange`: base change is compatible
   with the isomorphisms induced by changes of variables.
+* `WeierstrassCurve.exists_eq_comp_projModelVariableChangeIso_map_hom`: a relation by a change of
+  variables between morphisms into projective models passes to base changes.
 * `WeierstrassCurve.isIso_projModelBaseChange`: base change along a ring isomorphism is an
   isomorphism.
 * `WeierstrassCurve.inv_projModelBaseChange_projModelOver` and
@@ -390,6 +392,27 @@ theorem projModelVariableChangeIso_hom_projModelBaseChange (C : VariableChange R
     (fun p ↦ linearSubst (C.map f).toMatrix (MvPolynomial.map f p))
     (fun p ↦ by simp [variableChangeGradedHom_apply, baseChangeGradedHom_mk])
     (fun p ↦ by simp [variableChangeGradedHom_apply, baseChangeGradedHom_mk, map_linearSubst]) _ _
+
+/-- A relation by a change of variables between morphisms into projective models passes to base
+change. The equations `U` and `U'` over the new base may be identified with the base changes by
+equalities, as happens for iterated extensions of coefficients. -/
+theorem exists_eq_comp_projModelVariableChangeIso_map_hom {V V' : WeierstrassCurve R}
+    {U U' : WeierstrassCurve R'} {Z Z' : Scheme.{u}} {j : Z ⟶ V.projModel} {j' : Z ⟶ V'.projModel}
+    {k : Z' ⟶ U.projModel} {k' : Z' ⟶ U'.projModel} {n : Z' ⟶ Z}
+    {C : VariableChange R} (h : C • V' = V)
+    (hC : j' = j ≫ eqToHom (congrArg projModel h.symm) ≫ (V'.projModelVariableChangeIso C).hom)
+    (hU : U = V.map f) (hU' : U' = V'.map f)
+    (hk : k ≫ eqToHom (congrArg projModel hU) ≫ V.projModelBaseChange f = n ≫ j)
+    (hk' : k' ≫ eqToHom (congrArg projModel hU') ≫ V'.projModelBaseChange f = n ≫ j')
+    (hover : k ≫ U.projModelOver = k' ≫ U'.projModelOver) :
+    ∃ h' : C.map f • U' = U, k' = k ≫ eqToHom (congrArg projModel h'.symm) ≫
+      (U'.projModelVariableChangeIso (C.map f)).hom := by
+  subst U U' V
+  simp only [eqToHom_refl, Category.id_comp] at hk hk'
+  refine ⟨map_variableChange V' C f, (V'.isPullback_projModelBaseChange f).hom_ext ?_ ?_⟩
+  · rw [hk', hC]
+    simp [projModelVariableChangeIso_hom_projModelBaseChange, reassoc_of% hk]
+  · simp [hover, eqToHom_projModelOver (map_variableChange V' C f).symm]
 
 /-! ### Base change along a ring isomorphism -/
 
