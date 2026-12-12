@@ -58,6 +58,8 @@ analogue of the power-rule integral identity for tails.
 * `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
   family by eventually nonnegative values keeps it summable, and the positive parts of
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
+* `Antitone.tendsto_zero_of_summable_mul`: an antitone sequence `b` with `∑ a n * b n`
+  convergent and `∑ a n` divergent tends to zero.
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
   families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
@@ -214,6 +216,27 @@ theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summ
   rcases le_total (f i) (c i) with h | h
   · rw [max_eq_right (sub_nonpos.mpr h), min_eq_left h, sub_self]
   · rw [max_eq_left (sub_nonneg.mpr h), min_eq_right h]
+
+/-- If `b` is antitone and `∑ n, a n * b n` converges while `∑ n, a n` diverges, then `b n → 0`:
+otherwise `|b n|` stays above a positive constant, which makes `∑ n, |a n|` converge. Adapted,
+with the sign hypotheses dropped, from `tendsto_zero_of_antitone_of_not_summable` in B. Braams,
+`lean-NASC`, `NASC/Optimization/FirstOrderAndNewton.lean`, <https://github.com/bjbraams/lean-NASC>.
+-/
+theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone b)
+    (hab : Summable fun n ↦ a n * b n) (ha : ¬ Summable a) : Tendsto b atTop (𝓝 0) := by
+  by_contra h
+  obtain ⟨c, hc, hev⟩ : ∃ c > 0, ∀ᶠ n in atTop, c ≤ |b n| := by
+    rcases tendsto_atTop_of_antitone hb with h' | ⟨l, hl⟩
+    · exact ⟨1, one_pos, (tendsto_abs_atBot_atTop.comp h').eventually_ge_atTop 1⟩
+    · have hl0 : l ≠ 0 := by
+        rintro rfl
+        exact h hl
+      exact ⟨|l| / 2, by positivity, hl.abs.eventually_const_le (half_lt_self (abs_pos.2 hl0))⟩
+  refine ha ((hab.abs.mul_left c⁻¹).of_norm_bounded_eventually ?_)
+  rw [Nat.cofinite_eq_atTop]
+  filter_upwards [hev] with n hn
+  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hc, mul_comm]
+  exact mul_le_mul_of_nonneg_left hn (abs_nonneg _)
 
 /-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative summable weights
 `a i` gives a summable family `a i * ν i m` on the product. -/

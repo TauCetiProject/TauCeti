@@ -107,7 +107,6 @@ def gysinδ {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
 
 /-- The Thom map sends the Gysin connecting map to the connecting morphism of the pair `(E, E₀)`:
 `π^*(gysinδ y) ⌣ u = δ y`. -/
-@[simp]
 theorem thomMap_gysinδ {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
@@ -186,7 +185,6 @@ theorem exact_gysinδ_singularCup_eulerClass {n q l m : ℕ} (hl : l + 1 = m) (h
 variable {F E M}
 
 /-- The cup product with the Euler class followed by the pullback along `π₀ : E₀ → B` is zero. -/
-@[simp]
 theorem singularCohomologyMap_zeroSectionComplProjHom_singularCup_eulerClass {n p m : ℕ}
     (h : p + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
@@ -199,7 +197,6 @@ theorem singularCohomologyMap_zeroSectionComplProjHom_singularCup_eulerClass {n 
     m).apply_apply_eq_zero _
 
 /-- The pullback along `π₀ : E₀ → B` followed by the Gysin connecting map is zero. -/
-@[simp]
 theorem gysinδ_singularCohomologyMap_zeroSectionComplProjHom {n q l m : ℕ} (hl : l + 1 = m)
     (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
@@ -209,7 +206,6 @@ theorem gysinδ_singularCohomologyMap_zeroSectionComplProjHom {n q l m : ℕ} (h
   (exact_singularCohomologyMap_gysinδ F E M hl h u hu).apply_apply_eq_zero x
 
 /-- The Gysin connecting map followed by the cup product with the Euler class is zero. -/
-@[simp]
 theorem singularCup_gysinδ_eulerClass {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
@@ -268,7 +264,6 @@ theorem sphereGysinδ_eq_iff {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
 
 /-- The Gysin connecting map of the sphere bundle on the restriction of a class of `E₀` is the
 Gysin connecting map of `E₀`. -/
-@[simp]
 theorem sphereGysinδ_singularCohomologyMap {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))

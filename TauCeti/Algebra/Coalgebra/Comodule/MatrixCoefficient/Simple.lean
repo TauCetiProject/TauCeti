@@ -7,12 +7,12 @@ module
 
 import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.TensorProduct.Basis
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trace
+import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.LinearAlgebra.Trace.Nondegenerate
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Balanced
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Subcoalgebra
-public import TauCeti.Algebra.Coalgebra.Subcomodule.Convolution
 
 /-!
 # The coefficient space of a simple comodule
@@ -23,10 +23,13 @@ that subcoalgebra has dimension `(dim M)²`, and the entries of the coefficient 
 simple comodule in any basis are linearly independent
 (`TauCeti.Comodule.linearIndependent_coefficientMatrix`).
 
-The convolution dual exhausts all endomorphisms of `M` by Burnside's theorem, and the
-trace pairing detects the kernel of the coefficient map. No linear reductivity assumption
-on the coalgebra is needed. For an affine group this identifies the individual blocks
-in the algebraic Peter--Weyl decomposition, including in positive characteristic.
+The relations among the matrix coefficients of a simple comodule over any field are the
+balancing relations `φ ⊗ f m - (φ ∘ f) ⊗ m` for its comodule endomorphisms `f`
+(`TauCeti.Comodule.ker_matrixCoefficientTensor`). Over an algebraically closed field the
+endomorphisms are scalars by Schur's lemma, so there are no relations
+(`TauCeti.Comodule.balancingSubmodule_eq_bot`). No linear reductivity assumption on the coalgebra
+is needed. For an affine group this identifies the individual blocks in the algebraic Peter--Weyl
+decomposition, including in positive characteristic.
 
 ## References
 
@@ -47,18 +50,29 @@ variable {k C M : Type*} [Field k] [IsAlgClosed k]
   [AddCommGroup M] [Module k M] [Comodule k C M]
   [Module.Finite k M] [IsSimpleOrder (Subcomodule k C M)]
 
-/-- The matrix coefficient tensor map of a finite-dimensional simple comodule over an
-algebraically closed field is injective. -/
+omit [Module.Finite k M] in
+variable (k C M) in
+/-- Over an algebraically closed field, a simple comodule has no balancing relations, since its
+endomorphisms are scalars. -/
+@[simp]
+theorem balancingSubmodule_eq_bot : balancingSubmodule k C M = ⊥ := by
+  rw [eq_bot_iff, balancingSubmodule_le_iff]
+  intro f φ m
+  obtain ⟨c, rfl⟩ := f.exists_eq_smul_id
+  simp only [Hom.smul_apply, Hom.id_apply, Hom.smul_toLinearMap, Hom.id_toLinearMap,
+    LinearMap.comp_smul, LinearMap.comp_id, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
+    sub_self, Submodule.zero_mem]
+
+omit [Module.Finite k M] in
+/-- The matrix coefficient tensor map of a simple comodule over an algebraically closed field is
+injective. -/
 theorem matrixCoefficientTensor_injective :
     Function.Injective (matrixCoefficientTensor (R := k) (C := C) (M := M)) := by
-  apply (injective_iff_map_eq_zero _).mpr
-  intro z hz
-  apply (dualTensorHom_bijective (R := k) (M := M) (N := M)).1
-  rw [map_zero]
-  apply LinearMap.forall_trace_mul_eq_zero_iff.mp
-  intro T
-  obtain ⟨f, rfl⟩ := convolutionAction_surjective (C := C) T
-  rw [LinearMap.trace_mul_comm, ← WithConv.apply_matrixCoefficientTensor_eq_trace, hz, map_zero]
+  have : Module.Finite k M := finite_of_isSimpleOrder (C := C)
+  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
+  have hmem : z ∈ balancingSubmodule k C M :=
+    (ker_matrixCoefficientTensor isCompletelyReducible_of_isSimpleOrder).le hz
+  rwa [balancingSubmodule_eq_bot, Submodule.mem_bot] at hmem
 
 /-- The coefficient tensor identifies a simple comodule's tensor product `M* ⊗ M` with the
 underlying module of its coefficient subcoalgebra. -/

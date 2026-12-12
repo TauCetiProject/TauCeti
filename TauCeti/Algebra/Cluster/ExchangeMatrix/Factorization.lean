@@ -178,6 +178,13 @@ theorem matrixMutationLeft_mulVec_apply (v : I → ℤ) (i : I) :
   simp only [Matrix.replicateCol_apply]
 
 omit [DecidableEq K] [Fintype K] in
+/-- The left mutation factor fixes vectors whose selected entry is zero. -/
+theorem matrixMutationLeft_mulVec_of_zero {v : I → ℤ} (hv : v (row k) = 0) :
+    matrixMutationLeft row B k ε *ᵥ v = v := by
+  funext i
+  by_cases hi : i = row k <;> simp [matrixMutationLeft_mulVec_apply, hi, hv]
+
+omit [DecidableEq K] [Fintype K] in
 /-- The left mutation factor is its own inverse, for every integer parameter. -/
 @[simp]
 theorem matrixMutationLeft_mul_self :
