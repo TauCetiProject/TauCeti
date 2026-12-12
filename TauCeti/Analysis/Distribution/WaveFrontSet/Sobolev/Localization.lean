@@ -391,7 +391,7 @@ theorem IsMicrolocallySobolevAt.smulLeftCLM {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ
   refine isMicrolocallySobolevAt_iff.2 ⟨φ, hφx, Γ', hΓ'o, hξ', hcone', ?_⟩
   simp only [localFourier_smulLeftCLM]
   exact memLp_one_add_norm_sq_rpow_smul_localFourier_of_eq_mul
-    (ofRealCLM.contDiff.comp hg).contDiffOn (fun y ↦ by simp [mul_comm]) hΓ.measurableSet
+    (ofRealCLM.contDiff.comp hg).contDiffOn (fun y ↦ by simp [hg, mul_comm]) hΓ.measurableSet
     hΓ'o.measurableSet hc hΓ' hL
 
 /-- Where `g` does not vanish, a smooth multiple `g T` is microlocally `H^s` exactly where `T`
@@ -403,7 +403,7 @@ theorem isMicrolocallySobolevAt_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   refine isMicrolocallySobolevAt_iff.2
-    ⟨TestFunction.smulLeftCLM' hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
+    ⟨TestFunction.smulLeftCLM _ _ _ g φ, by simp [hg, hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
   simpa using hL
 
 /-- **Smooth multiplication.** The `H^s` wave front set of a smooth multiple `g T` lies in the
