@@ -87,10 +87,9 @@ theorem frameSection_neg [AddCommGroup C] [Mul C] [LeftDistribClass C]
     (AddMonoidHom.mk' (a * ·) (mul_add a)).map_neg b
   simp only [frameSection_def, Pi.neg_apply, h, finsum_neg_distrib]
 
-variable [Semiring C]
-
 /-- The section of a covariant datum is independent of the representatives. -/
-theorem frameSection_congr_representatives (X : Matrix m n R) {H : Subgroup (GL n R)}
+theorem frameSection_congr_representatives [AddCommMonoid C] [Monoid C]
+    (X : Matrix m n R) {H : Subgroup (GL n R)}
     (χ : GL n R →* C) (Ψ : Matrix m n R → C)
     (hΨ : ∀ (Y : Matrix m n R) (h : H), χ h * Ψ (Y * (h.val : Matrix n n R)) = Ψ Y)
     {r r' : GL n R ⧸ H → GL n R} (hr : ∀ q, (r q : GL n R ⧸ H) = q)
@@ -102,6 +101,8 @@ theorem frameSection_congr_representatives (X : Matrix m n R) {H : Subgroup (GL 
   let h : H := ⟨(r q)⁻¹ * r' q, QuotientGroup.eq.mp ((hr q).trans (hr' q).symm)⟩
   have he : r q * h.val = r' q := mul_inv_cancel_left (r q) (r' q)
   rw [← he, map_mul, Units.val_mul, ← Matrix.mul_assoc, mul_assoc, hΨ]
+
+variable [Semiring C]
 
 /-- Changing the basis of the frame transforms its section by the inverse character. -/
 theorem mul_frameSection_mul (X : Matrix m n R) {H : Subgroup (GL n R)}

@@ -8,7 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -155,10 +155,10 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
   have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 :=
     submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g)
   refine ⟨u, ⟨hcol, ?_⟩, fun v hv ↦ Units.ext ?_⟩
-  · -- The row change is the identity, so the common last rows complete the first rows of `g⁻¹`.
-    have hd := det_fromRows_toRows₂_inv_mul_det g⁻¹.val.toRows₁ k
-    rw [← h, fromRows_toRows, hcol, ← Matrix.mul_assoc, hleft, Matrix.one_mul] at hd
-    rw [← hd, ← mul_assoc, ← det_mul, Units.mul_inv, det_one, one_mul]
+  · have hrow : k⁻¹.val.toRows₂ = (1 : Matrix a a R) * g⁻¹.val.toRows₂ := by
+      simpa only [Matrix.one_mul] using h.symm
+    simpa only [det_one, one_mul] using
+      k.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul g u.val 1 hcol hrow
   · exact Matrix.mul_right_injective_of_inv _ _ hleft (hv.1.symm.trans hcol)
 
 end CommRing
