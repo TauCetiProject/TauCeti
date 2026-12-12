@@ -45,8 +45,10 @@ On the unit section `x ↦ (x, 1)` it restricts to the pullback `σ^* A`
 
 When a compact Lie group acts locally freely on a σ-compact manifold, such a form `A` exists, the
 connection form of an invariant metric, so the bundle of every smooth family of slices carries a
-principal connection invariant under the arrows
-(`TauCeti.exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`). This applies to
+principal connection
+(`TauCeti.exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`), which is
+invariant under the arrows when the slice map `(h, y) ↦ h • σ y` is a local diffeomorphism
+(`TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`). This applies to
 a torus acting on a locally free level of a moment map, where `A` is supplied by
 `exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg` in the namespace
 `TauCeti.SmoothTwoForm.IsMomentMap` and is moreover invariant, since the adjoint action of a torus
@@ -68,8 +70,8 @@ is trivial.
 * `TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`: when the slice map is a local
   diffeomorphism, every arrow acts through a local bisection preserving `π^* A`.
 * `TauCeti.exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`: for a locally
-  free action of a compact Lie group, the bundle of every family of slices carries such a
-  connection.
+  free action of a compact Lie group, the bundle of every family of slices carries a principal
+  connection `π^* A`.
 
 ## References
 
@@ -105,8 +107,9 @@ variable (I G σ) in
 `𝔤`-valued one-form `A` on `M`, the pullback `π^* A` to the principal bundle `X × G` along
 `π(x, t) = t⁻¹ • σ x` (`TauCeti.sliceBundleMap`). When `A(ξ_M) = -ξ` and
 `(a • ·)^* A = Ad(a) ∘ A`, it is a principal connection
-(`TauCeti.isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`) invariant under the
-arrows (`TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`). -/
+(`TauCeti.isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm`). Independently of these
+conditions on `A`, it is invariant under the arrows when the slice map `(h, y) ↦ h • σ y` is a
+local diffeomorphism (`TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`). -/
 def sliceConnectionForm (hσ : ContMDiff J I' ∞ σ) (A : SmoothForm I' M E 1) :
     SmoothForm (J.prod I) (X × G) E 1 :=
   SmoothForm.mpullback (sliceBundleMap σ) (contMDiff_sliceBundleMap hσ) A
@@ -136,23 +139,16 @@ theorem mpullback_prodMk_one_sliceConnectionForm :
 
 /-- **Invariance under maps commuting with `π`.** If `ψ` is differentiable at `q` and
 `π ∘ ψ = π` near `q`, then the slice connection at `ψ q`, evaluated on the image of `v` under
-`dψ`, is its value at `q` on `v`. -/
+`dψ`, is its value at `q` on `v`. This is
+`TauCeti.SmoothForm.mpullback_apply_mfderiv_of_eventuallyEq` for the pullback along `π`. -/
 theorem sliceConnectionForm_apply_mfderiv_of_eventuallyEq {ψ : X × G → X × G} {q : X × G}
     (hψ : MDifferentiableAt (J.prod I) (J.prod I) ψ q)
     (hψπ : sliceBundleMap σ ∘ ψ =ᶠ[𝓝 q] sliceBundleMap σ) (v : TangentSpace (J.prod I) q) :
     (sliceConnectionForm I G σ hσ A).val (ψ q) ![mfderiv (J.prod I) (J.prod I) ψ q v] =
       (sliceConnectionForm I G σ hσ A).val q ![v] := by
-  have hπ (p : X × G) : MDifferentiableAt (J.prod I) I' (sliceBundleMap σ) p :=
-    (contMDiff_sliceBundleMap hσ p).mdifferentiableAt (by simp)
-  have hq : sliceBundleMap σ (ψ q) = sliceBundleMap σ q := hψπ.self_of_nhds
-  -- The differential of `π ∘ ψ` at `q` is that of `π`, by the chain rule on one side and the local
-  -- equality on the other.
-  have hd : HasMFDerivAt (J.prod I) I' (sliceBundleMap σ) q
-      ((mfderiv (J.prod I) I' (sliceBundleMap σ) (ψ q)).comp
-        (mfderiv (J.prod I) (J.prod I) ψ q)) :=
-    ((hπ (ψ q)).hasMFDerivAt.comp q hψ.hasMFDerivAt).congr_of_eventuallyEq hψπ.symm
-  rw [sliceConnectionForm_apply, sliceConnectionForm_apply, hd.mfderiv, hq]
-  rfl
+  rw [sliceConnectionForm_def, ← SmoothForm.mpullback_apply_mfderiv_of_eventuallyEq _
+    (contMDiff_sliceBundleMap hσ) A hψ hψπ ![v], Matrix.vec_single_eq_const,
+    Matrix.vec_single_eq_const]
 
 /-- **Invariance under local bisections.** Let `τ : X → X` and `b : X → G` be differentiable at
 `x` with `b x' • σ x' = σ (τ x')` near `x`, a local bisection of the arrows of the slice
@@ -236,7 +232,8 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 /-- **Slice presentations of locally free actions carry principal connections.** If a compact Lie
 group `G` acts smoothly on a σ-compact Hausdorff manifold `M` with trivial isotropy algebras, then
 `M` carries a `𝔤`-valued one-form `A` with `(a • ·)^* A = Ad(a) ∘ A`, whose slice connection is a
-principal connection on the trivial bundle `X × G` of every smooth family of slices `σ : X → M`,
+principal connection on the trivial bundle `X × G` of every smooth family of slices `σ : X → M`.
+When moreover the slice map `(h, y) ↦ h • σ y` is a local diffeomorphism, this connection is
 invariant under the arrows by `TauCeti.exists_sliceConnectionForm_act_apply_mfderiv`. -/
 theorem exists_isConnectionForm_mpullback_diffeomorphProd_sliceConnectionForm
     [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [CompactSpace G] [T2Space M]

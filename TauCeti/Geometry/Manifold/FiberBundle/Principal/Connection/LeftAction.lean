@@ -125,17 +125,14 @@ theorem isConnectionForm_mpullback_of_apply_op_smul_eq_inv_smul {A : SmoothForm 
     have hsmul : MDifferentiableAt I I (fun y : M ↦ g⁻¹ • y) (f x) :=
       (ContMDiffSMul.contMDiff_const_smul (I := IG) (n := ∞) g⁻¹ (f x)).mdifferentiableAt
         (by simp)
-    have hcomp : HasMFDerivAt (IB.prod IG) I (f ∘ fun y ↦ op g • y) x
-        ((mfderiv I I (fun y : M ↦ g⁻¹ • y) (f x)).comp (mfderiv (IB.prod IG) I f x)) :=
-      (hsmul.hasMFDerivAt.comp x ((hf x).mdifferentiableAt (by simp)).hasMFDerivAt
-        ).congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦ hfg y g)
+    have hfun : (f ∘ fun y ↦ op g • y) = (fun y : M ↦ g⁻¹ • y) ∘ f := funext fun y ↦ hfg y g
     have hv : mfderiv (IB.prod IG) I f (op g • x)
         (mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x v) =
           mfderiv I I (fun y : M ↦ g⁻¹ • y) (f x) (mfderiv (IB.prod IG) I f x v) := by
       rw [← mfderiv_comp_apply_of_eq x ((hf _).mdifferentiableAt (by simp))
         ((contMDiff_const_smul (I := IB.prod IG) (n := ∞) (op g) x).mdifferentiableAt (by simp))
-        rfl, hcomp.mfderiv]
-      rfl
+        rfl, mfderiv_congr hfun]
+      exact mfderiv_comp_apply x hsmul ((hf x).mdifferentiableAt (by simp)) v
     -- The equivariance of `A` under `g⁻¹`, read at `f x`.
     have hA : A.val (g⁻¹ • f x) ![mfderiv I I (fun y : M ↦ g⁻¹ • y) (f x)
         (mfderiv (IB.prod IG) I f x v)] =
