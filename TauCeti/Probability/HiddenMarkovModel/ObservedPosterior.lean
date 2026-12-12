@@ -70,5 +70,42 @@ theorem condDistrib_state_apply_singleton_ae_eq_rnDeriv [Nonempty S] (n : ℕ) :
   exact condDistrib_apply_ae_eq_rnDeriv _ (by fun_prop)
     (Measurable.aemeasurable (by fun_prop)) (measurableSet_singleton s)
 
+/-- An observation leaves the probability of one hidden state unchanged precisely when that
+state has zero prior mass or its emission law equals the marginal observation law. -/
+theorem condDistrib_state_ae_eq_prior_iff [Nonempty S] (n : ℕ) (s : S) :
+    let obs := M.jointLaw.map (fun p ↦ (p n).2)
+    let w := ((M.transKernel ^ n) ∘ₘ M.init.toMeasure) {s}
+    (∀ᵐ y ∂obs, condDistrib (fun p : ℕ → S × Y ↦ (p n).1) (fun p ↦ (p n).2)
+      M.jointLaw y {s} = w) ↔ w = 0 ∨ M.emitKernel s = obs := by
+  intro obs w
+  have hw : w ≠ ⊤ := by
+    dsimp [w]
+    rw [← M.jointLaw_map_state_eval n]
+    exact measure_ne_top _ _
+  have hobs : IsFiniteMeasure obs := by dsimp [obs]; infer_instance
+  have hrow : w • M.emitKernel s ≪ obs := by
+    rw [← M.map_restrict_state_eq_smul_emitKernel n s]
+    exact (Measure.map_mono Measure.restrict_le_self (by fun_prop)).absolutelyContinuous
+  have hpost : (fun y ↦ condDistrib (fun p : ℕ → S × Y ↦ (p n).1) (fun p ↦ (p n).2)
+      M.jointLaw y {s}) =ᵐ[obs] (w • M.emitKernel s).rnDeriv obs :=
+    (M.condDistrib_state_apply_singleton_ae_eq_rnDeriv n).mono
+      (fun _ h ↦ h s)
+  have hc : (w • obs).rnDeriv obs =ᵐ[obs] fun _ ↦ w := by
+    rw [← withDensity_const]
+    exact Measure.rnDeriv_withDensity _ measurable_const
+  constructor
+  · intro h
+    by_cases hz : w = 0
+    · exact Or.inl hz
+    right
+    have hh := withDensity_congr_ae (hpost.symm.trans h)
+    rw [Measure.withDensity_rnDeriv_eq _ _ hrow, withDensity_const] at hh
+    simpa only [smul_smul, ENNReal.inv_mul_cancel hz hw, one_smul] using
+      congrArg (fun μ : Measure Y ↦ w⁻¹ • μ) hh
+  · rintro (hz | he)
+    · apply hpost.trans
+      simpa only [hz, zero_smul] using hc
+    · apply hpost.trans
+      simpa only [he] using hc
 end TauCeti.HMM
 
