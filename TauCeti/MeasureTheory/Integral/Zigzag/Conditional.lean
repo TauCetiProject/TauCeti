@@ -17,8 +17,9 @@ concavity bounds the integral after the increment on each such event. In particu
 its conditional expectation is bounded by the value at the starting state.
 
 The conditioning measure may be σ-finite, and no continuity of the zigzag-concave
-function is required. The conditional expectation and whole-space integral results
-assume integrability of the two scalar observables; the local result needs neither.
+function is required. The conditional expectation result assumes integrability only
+of the observable after the increment; the whole-space integral result assumes it
+for both observables. The local result needs neither.
 These are the one-step inequalities for simple martingale transforms on general
 filtrations, including spaces of infinite measure.
 
@@ -48,9 +49,8 @@ private theorem integral_state_le [IsFiniteMeasure μ] (hU : ZigzagConcave 𝕂 
   classical
   let f := (q.pair d).map (fun a ↦ U (a.1.1.1 + a.2) (a.1.1.2 + a.1.2 • a.2))
   have hcover : ⋃ a ∈ q.range, q ⁻¹' {a} = univ := by
-    ext ω
-    simp only [mem_iUnion, mem_preimage, mem_singleton_iff, mem_univ, iff_true]
-    exact ⟨q ω, q.mem_range_self ω, rfl⟩
+    simpa only [← SimpleFunc.coe_range, Finset.mem_coe] using
+      Set.biUnion_range_preimage_singleton q
   have hsplit := integral_biUnion_finset (f := fun ω ↦ f ω) q.range
     (fun a _ ↦ q.measurableSet_fiber a)
     ((pairwise_disjoint_fiber q).set_pairwise _)
@@ -99,13 +99,13 @@ theorem ZigzagConcave.setIntegral_simpleFunc_le (hU : ZigzagConcave 𝕂 U)
     integral_state_le (μ := μ.restrict A) hU q₀ d (fun a _ ↦ hzero a) hphase
 
 /-- A simple mean-zero increment decreases a zigzag-concave observable in conditional
-expectation. The past σ-algebra is only required to have σ-finite measure. -/
+expectation. The past σ-algebra is only required to have σ-finite measure, and only
+the observable after the increment needs to be globally integrable. -/
 theorem ZigzagConcave.condExp_simpleFunc_le (hU : ZigzagConcave 𝕂 U)
     {m : MeasurableSpace Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)]
     (x y : @SimpleFunc Ω m E) (c : @SimpleFunc Ω m 𝕂) (d : @SimpleFunc Ω m₀ E)
     (hd : ∀ A, MeasurableSet[m] A → μ A < ∞ → ∫ ω in A, d ω ∂μ = 0)
     (hc : ∀ᵐ ω ∂μ, ‖c ω‖ = 1)
-    (hbefore : Integrable (fun ω ↦ U (x ω) (y ω)) μ)
     (hafter : Integrable (fun ω ↦ U (x ω + d ω) (y ω + c ω • d ω)) μ) :
     μ[(fun ω ↦ U (x ω + d ω) (y ω + c ω • d ω)) | m] ≤ᵐ[μ]
       (fun ω ↦ U (x ω) (y ω)) := by
@@ -114,9 +114,20 @@ theorem ZigzagConcave.condExp_simpleFunc_le (hU : ZigzagConcave 𝕂 U)
     ext ω
     simp [SimpleFunc.pair_apply]
   apply ae_le_of_ae_le_trim (hm := hm)
-  apply ae_le_of_forall_setIntegral_le
-    (integrable_condExp.trim hm stronglyMeasurable_condExp) (hbefore.trim hm hmeas)
+  rw [← Filter.eventually_sub_nonneg]
+  have hbefore (A : Set Ω) (hμA : μ.trim hm A < ∞) :
+      IntegrableOn (fun ω ↦ U (x ω) (y ω)) A (μ.trim hm) := by
+    have : IsFiniteMeasure ((μ.trim hm).restrict A) := ⟨by simpa using hμA⟩
+    simpa only [SimpleFunc.coe_map, Function.comp_def, SimpleFunc.pair_apply, IntegrableOn] using
+      ((x.pair y).map (fun a ↦ U a.1 a.2)).integrable_of_isFiniteMeasure
+        (μ := (μ.trim hm).restrict A)
+  have hcond : Integrable
+      (μ[(fun ω ↦ U (x ω + d ω) (y ω + c ω • d ω)) | m]) (μ.trim hm) :=
+    integrable_condExp.trim hm stronglyMeasurable_condExp
+  refine ae_nonneg_of_forall_setIntegral_nonneg_of_sigmaFinite
+    (fun A _ hμA ↦ (hbefore A hμA).sub hcond.integrableOn) ?_
   intro A hA hμA
+  rw [integral_sub' (hbefore A hμA) hcond.integrableOn, sub_nonneg]
   rw [← setIntegral_trim hm stronglyMeasurable_condExp hA, ← setIntegral_trim hm hmeas hA,
     setIntegral_condExp hm hafter hA]
   exact hU.setIntegral_simpleFunc_le hm x y c d hd hc hA
@@ -134,6 +145,6 @@ theorem ZigzagConcave.integral_simpleFunc_cond_le (hU : ZigzagConcave 𝕂 U)
     ∫ ω, U (x ω + d ω) (y ω + c ω • d ω) ∂μ ≤ ∫ ω, U (x ω) (y ω) ∂μ := by
   rw [← integral_condExp hm (f := fun ω ↦ U (x ω + d ω) (y ω + c ω • d ω))]
   exact integral_mono_ae integrable_condExp hbefore
-    (hU.condExp_simpleFunc_le hm x y c d hd hc hbefore hafter)
+    (hU.condExp_simpleFunc_le hm x y c d hd hc hafter)
 
 end TauCeti
