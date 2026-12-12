@@ -12,6 +12,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
@@ -106,11 +107,9 @@ theorem antilipschitzWith_cellMap :
     AntilipschitzWith
       ‖(K.cellJacobian.symm : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖₊
       K.cellMap := by
-  apply AntilipschitzWith.of_le_mul_dist
-  intro x y
-  simpa only [cellMap_eq_cellJacobian_add, dist_add_right,
-    ContinuousLinearEquiv.symm_apply_apply] using
-    K.cellJacobian.symm.lipschitzWith.dist_le_mul (K.cellJacobian x) (K.cellJacobian y)
+  rw [K.coe_cellMap_eq_comp]
+  simpa only [mul_one] using
+    (isometry_add_right (K.points 0)).antilipschitzWith.comp K.cellJacobian.antilipschitzWith
 
 /-- A function is `Cᵏ` iff its composition with the cell map is. -/
 theorem contDiff_comp_cellMap_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -194,7 +193,9 @@ theorem measureReal_euclideanHausdorffMeasure_closedInterior_map_cellMap_le {m :
   have h := K.lipschitzWith_cellMap.lipschitzOnWith.euclideanHausdorffMeasure_image_le
     (s := F.closedInterior) m
   have hle := ENNReal.toReal_mono (ENNReal.mul_ne_top
-    (ENNReal.pow_ne_top ENNReal.coe_ne_top) F.euclideanHausdorffMeasure_closedInterior_lt_top.ne) h
+    (ENNReal.pow_ne_top ENNReal.coe_ne_top)
+    (Measure.euclideanHausdorffMeasure_lt_top_iff.mpr
+      (F.hausdorffMeasure_closedInterior_lt_top le_rfl)).ne) h
   simp only [Measure.real, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal, coe_nnNorm]
     at hle ⊢
   exact hle.trans (by gcongr; apply K.norm_cellJacobian_le)

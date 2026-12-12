@@ -39,6 +39,13 @@ namespace Affine.Simplex
 
 variable {ι : Type*} [Fintype ι] {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+private theorem facetTrace_measure_eq
+    (K : Simplex ℝ (EuclideanSpace ℝ ι) (n + 1))
+    (hF : finrank ℝ (EuclideanSpace ℝ ι) = n + 1) (i : Fin (n + 2)) :
+    (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι)).restrict
+        (K.faceOpposite i).closedInterior = μHE[n].restrict (K.faceOpposite i).closedInterior := by
+  simp only [hF, Nat.add_sub_cancel]
+
 /-- For finite exponent p ≥ 1 and a full-dimensional simplex, evaluation at a point of a
 closed facet
 on polynomials of degree at most k extends to a continuous linear functional of first-order
@@ -66,8 +73,7 @@ theorem exists_polynomial_facet_moment_functional
   let T := K.facetTrace (μ := volume) hF hp i
   let μF := (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] :
     Measure (EuclideanSpace ℝ ι)).restrict F.closedInterior
-  have hμF : μF = μHE[n].restrict F.closedInterior := by
-    simp [μF, hF]
+  have hμF : μF = μHE[n].restrict F.closedInterior := K.facetTrace_measure_eq hF i
   let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hm := F.exists_polynomial_moment_functional k ha _
       (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p p.conjExponent
@@ -82,43 +88,54 @@ theorem exists_polynomial_facet_moment_functional
   · simp only [ContinuousLinearMap.comp_apply, T,
       K.facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule hF hp i hK hface hu, map_zero]
 
-/-- If a Sobolev facet moment with finite exponent reproduces evaluation of
-degree-bounded polynomials at a point, its weight also reproduces evaluation
-when integrated against the polynomials themselves on the facet. -/
-theorem integral_facet_moment_eq_eval
+/-- A Sobolev facet moment given by integration of the trace against a weight reproduces
+polynomial evaluation exactly when the weight reproduces evaluation on the polynomials. -/
+theorem integral_facet_moment_eq_eval_iff
     (K : Simplex ℝ (EuclideanSpace ℝ ι) (n + 1)) {k : ℕ}
     (hF : finrank ℝ (EuclideanSpace ℝ ι) = n + 1) {hp : p ≠ ⊤}
-    (j : Fin (n + 2)) (a : EuclideanSpace ℝ ι)
-    (g : polynomialsDegLE ι k)
-    (T : StrongDual ℝ (W1p volume K.cellOpen p))
+    (j : Fin (n + 2)) (a : EuclideanSpace ℝ ι) (g : EuclideanSpace ℝ ι → ℝ)
+    (T : W1p volume K.cellOpen p → ℝ)
     (hT : ∀ u, T u = ∫ x in (K.faceOpposite j).closedInterior,
-      g.val x * K.facetTrace hF hp j u x ∂μHE[n])
-    (hrep : ∀ (f : polynomialsDegLE ι k) (u : W1p volume K.cellOpen p),
-      W1p.value u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → T u = f.val a)
-    (f : polynomialsDegLE ι k) :
-    (∫ x in (K.faceOpposite j).closedInterior, g.val x * f.val x ∂μHE[n]) = f.val a := by
+      g x * K.facetTrace hF hp j u x ∂μHE[n]) :
+    (∀ f ∈ polynomialsDegLE ι k,
+      (∫ x in (K.faceOpposite j).closedInterior, g x * f x ∂μHE[n]) = f a) ↔
+      ∀ f ∈ polynomialsDegLE ι k, ∀ u : W1p volume K.cellOpen p,
+        W1p.value u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → T u = f a := by
+  have hmoment (f : EuclideanSpace ℝ ι → ℝ) (hf : f ∈ polynomialsDegLE ι k)
+      (u : W1p volume K.cellOpen p)
+      (hu : W1p.value u =ᵐ[volume.restrict (K.cellOpen : Set _)] f) :
+      T u = ∫ x in (K.faceOpposite j).closedInterior, g x * f x ∂μHE[n] := by
+    have htrace := K.facetTrace_ae_eq_of_continuousOn hF hp j
+      (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn hu
+    have htrace' : K.facetTrace hF hp j u =ᵐ[
+        μHE[n].restrict (K.faceOpposite j).closedInterior] f := by
+      simpa only [K.facetTrace_measure_eq hF j] using htrace
+    rw [hT]
+    exact integral_congr_ae (htrace'.mono fun x hx ↦ congrArg (g x * ·) hx)
+  refine ⟨fun h f hf u hu ↦ (hmoment f hf u hu).trans (h f hf), fun h f hf ↦ ?_⟩
   have hB : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ ι)) := by
     rw [K.coe_cellOpen]
     exact K.isBounded_interior_closedInterior
-  let v : W1p volume K.cellOpen p := Wkp.polynomialL hB 1 k f
+  let v : W1p volume K.cellOpen p := Wkp.polynomialL hB 1 k ⟨f, hf⟩
   have hv : W1p.value v =ᵐ[volume.restrict (K.cellOpen : Set _)] f := by
-    simpa only [v, Wkp.value_one] using Wkp.value_polynomialL_ae (mu := volume) (p := p) hB 1 k f
-  have htrace := K.facetTrace_ae_eq_of_continuousOn hF hp j
-    (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn hv
-  have htrace' : K.facetTrace hF hp j v =ᵐ[
-      μHE[n].restrict (K.faceOpposite j).closedInterior] f := by
-    simpa only [hF, Nat.add_sub_cancel] using htrace
-  calc
-    _ = T v := by
-      rw [hT]
-      exact integral_congr_ae (htrace'.symm.mono fun x hx ↦ congrArg (g.val x * ·) hx)
-    _ = f.val a := hrep f v hv
+    simpa only [v, Wkp.value_one] using
+      Wkp.value_polynomialL_ae (mu := volume) (p := p) hB 1 k ⟨f, hf⟩
+  exact (hmoment f hf v hv).symm.trans (h f hf v hv)
+
+end Affine.Simplex
+
+namespace TauCeti
+
+open Affine
+
+variable {n : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- For `1 ≤ p < ∞`, the trace moment on a facet of a shape-regular cell is
 bounded by `C h^(-(n + 1)/p) (‖u‖_{Lᵖ(K)} + h ‖∇u‖_{Lᵖ(K)})` when its polynomial
 weight, of degree at most `k`, represents evaluation at a point of the facet.
 Here `h` is the diameter of the `(n + 1)`-dimensional cell, and `C` depends only
-on dimension, degree, exponent and the shape bound. -/
+on dimension, degree, exponent and the shape bound. The factor `h^(-1/p)` in the trace
+step comes from `TauCeti.exists_norm_facetTrace_le` (#58421). -/
 theorem exists_norm_integral_facet_moment_le (hp : p ≠ ⊤) (k : ℕ) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (K : Simplex ℝ (EuclideanSpace ℝ (Fin (n + 1))) (n + 1)),
       K.cellDiam ≤ σ * K.cellInball → ∀ (i : Fin (n + 2)),
@@ -137,12 +154,13 @@ theorem exists_norm_integral_facet_moment_le (hp : p ≠ ⊤) (k : ℕ) (σ : �
   refine ⟨B * D, mul_nonneg hB hD, fun K hσ i a ha g hg hrep u ↦ ?_⟩
   let w := K.facetTrace finrank_euclideanSpace_fin hp i u
   have h := hmoment i K hσ
-  simp only [← faceOpposite_map, K.refSimplex_map_cellMap] at h
+  simp only [← Simplex.faceOpposite_map, K.refSimplex_map_cellMap] at h
+  have hμ := K.facetTrace_measure_eq finrank_euclideanSpace_fin i
   have hw : MemLp w p (μHE[n].restrict (K.faceOpposite i).closedInterior) := by
-    simpa only [finrank_euclideanSpace_fin, Nat.add_sub_cancel] using Lp.memLp w
+    simpa only [hμ] using Lp.memLp w
   calc
     _ ≤ C i * K.cellDiam ^ (-(n : ℝ) * p⁻¹.toReal) * ‖w‖ := by
-      simpa only [Lp.norm_def, finrank_euclideanSpace_fin, Nat.add_sub_cancel] using
+      simpa only [Lp.norm_def, hμ, Nat.add_sub_cancel] using
         h a ha g hg hrep w hw
     _ ≤ (B * K.cellDiam ^ (-(n : ℝ) * p⁻¹.toReal)) *
         (D * K.cellDiam ^ (-p⁻¹.toReal) * (‖W1p.value u‖ + K.cellDiam * ‖W1p.gradient u‖)) := by
@@ -154,4 +172,4 @@ theorem exists_norm_integral_facet_moment_le (hp : p ≠ ⊤) (k : ℕ) (σ : �
       rw [he, Real.rpow_add K.cellDiam_pos]
       ring
 
-end Affine.Simplex
+end TauCeti

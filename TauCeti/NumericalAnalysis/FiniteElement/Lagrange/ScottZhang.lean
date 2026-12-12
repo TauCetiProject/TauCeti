@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.FacetMoments
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Facet
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Moments.Bounds
 
 /-!
@@ -232,14 +232,15 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
     exact ⟨hzero, by simpa only [LinearEquiv.apply_symm_apply] using
       M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp ((M.lagrangeEquivW1p k p).symm (I u)) hzero⟩
 
-/-- For a finite Sobolev exponent, every Scott–Zhang nodal functional on a shape-regular
-mesh is bounded by `C h^(-d/p) (‖u‖_{Lᵖ(K)} + h ‖∇u‖_{Lᵖ(K)})` on a supporting
-cell `K` containing the node. The constant depends only on the dimension, polynomial
-degree, exponent and shape bound. -/
+/-- For a finite Sobolev exponent, every Scott–Zhang nodal functional is bounded by
+`C h^(-d/p) (‖u‖_{Lᵖ(K)} + h ‖∇u‖_{Lᵖ(K)})` on a supporting cell `K` containing the node,
+provided the cells containing that node satisfy the shape bound. The constant depends
+only on the dimension, polynomial degree, exponent and shape bound. -/
 theorem exists_norm_scottZhangNodeFunctional_apply_le (hp : p ≠ ⊤) (σ : ℝ) (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (M : SimplicialMesh (n + 1)),
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
-      ∀ (a : M.globalNodes k) (L : StrongDual ℝ (W1p volume M.domainOpens p)),
+      ∀ (a : M.globalNodes k),
+      (∀ i, a.val ∈ (M.cell i).closedInterior → (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ (L : StrongDual ℝ (W1p volume M.domainOpens p)),
       M.IsScottZhangNodeFunctional hp a L →
       ∃ i : Fin M.numCells, a.val ∈ (M.cell i).closedInterior ∧
         ∀ u : W1p volume M.domainOpens p,
@@ -247,16 +248,17 @@ theorem exists_norm_scottZhangNodeFunctional_apply_le (hp : p ≠ ⊤) (σ : ℝ
           let h := (M.cell i).cellDiam
           ‖L u‖ ≤ C * h ^ (-(n + 1 : ℝ) * p⁻¹.toReal) *
             (‖W1p.value v‖ + h * ‖W1p.gradient v‖) := by
-  obtain ⟨A, hA, hcell⟩ := Affine.Simplex.exists_norm_integral_cell_moment_le (n + 1) k σ p
-  obtain ⟨B, _, hfacet⟩ := Affine.Simplex.exists_norm_integral_facet_moment_le (n := n) hp k σ
-  refine ⟨max A B, hA.trans (le_max_left _ _), fun M hσ a L hL ↦ ?_⟩
+  obtain ⟨A, hA, hcell⟩ := exists_norm_integral_cell_moment_le (n + 1) k σ p
+  obtain ⟨B, _, hfacet⟩ := exists_norm_integral_facet_moment_le (n := n) hp k σ
+  refine ⟨max A B, hA.trans (le_max_left _ _), fun M a hσ L hL ↦ ?_⟩
   cases hL with
   | cell i ha _ g T hT hrep =>
     refine ⟨i, ha, fun u ↦ ?_⟩
     let K := M.cell i
     let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
-    have hbound := hcell K (hσ i) a ha g.val g.property
-      (fun f hf ↦ K.integral_cell_moment_eq_eval a g T hT hrep ⟨f, hf⟩) (W1p.value v)
+    have hweight := (K.integral_cell_moment_eq_eval_iff (k := k) a g T hT).mpr
+      (fun f hf u hu ↦ hrep ⟨f, hf⟩ u hu)
+    have hbound := hcell K (hσ i ha) a ha g.val g.property hweight (W1p.value v)
     rw [Nat.cast_add, Nat.cast_one] at hbound
     simp only [ContinuousLinearMap.comp_apply, hT]
     have hdiam := Real.rpow_nonneg K.cellDiam_nonneg (-(n + 1 : ℝ) * p⁻¹.toReal)
@@ -265,15 +267,16 @@ theorem exists_norm_scottZhangNodeFunctional_apply_le (hp : p ≠ ⊤) (σ : ℝ
       (le_add_of_nonneg_right (mul_nonneg K.cellDiam_nonneg (norm_nonneg _))) (norm_nonneg _)
       (mul_nonneg (hA.trans (le_max_left _ _)) hdiam)
   | facet i j ha _ g T hT hrep =>
-    refine ⟨i, (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha, fun u ↦ ?_⟩
+    have haK := (M.cell i).closedInterior_faceOpposite_subset_closedInterior j ha
+    refine ⟨i, haK, fun u ↦ ?_⟩
     let K := M.cell i
     let v := W1p.restrictL (M.cellOpen_le_domainOpens i) u
     simp only [ContinuousLinearMap.comp_apply, hT]
-    refine (hfacet K (hσ i) j a ha g.val g.property ?_ v).trans ?_
-    · exact fun f hf ↦ K.integral_facet_moment_eq_eval finrank_euclideanSpace_fin
-        j a g T hT hrep ⟨f, hf⟩
-    · exact mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg K.cellDiam_nonneg _))
-        (add_nonneg (norm_nonneg _) (mul_nonneg K.cellDiam_nonneg (norm_nonneg _)))
+    have hweight := (K.integral_facet_moment_eq_eval_iff (k := k) finrank_euclideanSpace_fin
+      (hp := hp) j a g T hT).mpr (fun f hf u hu ↦ hrep ⟨f, hf⟩ u hu)
+    refine (hfacet K (hσ i haK) j a ha g.val g.property hweight v).trans ?_
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.rpow_nonneg K.cellDiam_nonneg _))
+      (add_nonneg (norm_nonneg _) (mul_nonneg K.cellDiam_nonneg (norm_nonneg _)))
 
 end TauCeti.SimplicialMesh

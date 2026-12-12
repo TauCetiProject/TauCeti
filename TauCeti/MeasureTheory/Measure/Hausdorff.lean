@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.Topology.MetricSpace.Antilipschitz
 
 /-!
@@ -139,15 +140,16 @@ theorem map_restrict_hausdorffMeasure_le (hi : AntilipschitzWith L (s.domRestric
 
 /-- For a finite nonnegative multiple of Hausdorff measure of dimension `d ≥ 0`,
 the `Lᵖ` seminorm of a pullback along an `L`-inverse-Lipschitz map is at most
-`(L ^ d) ^ (1 / p)` times the seminorm on the image. -/
+`(L ^ d) ^ (1 / p)` times the seminorm on the image. The map must be a.e. measurable
+for the raw Hausdorff measure restricted to its source set. -/
 theorem eLpNorm_comp_restrict_smul_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
     [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ} {c : ℝ≥0}
     (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) {g : Y → ε}
-    (hg : AEStronglyMeasurable g (((c • μH[d]).restrict s).map f)) (p : ℝ≥0∞) :
+    (p : ℝ≥0∞) :
     eLpNorm (g ∘ f) p ((c • μH[d]).restrict s) ≤
       ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p ((c • μH[d]).restrict (f '' s)) := by
-  rw [← eLpNorm_map_measure hg (Measure.restrict_smul c _ _ ▸ hfm.smul_measure c)]
-  apply eLpNorm_le_of_measure_le_smul
+  refine eLpNorm_comp_le_of_map_le_smul
+    (Measure.restrict_smul c _ _ ▸ hfm.smul_measure c) ?_ p
   simpa only [Measure.restrict_smul, Measure.map_smul _ hfm, smul_comm c] using
     smul_le_smul_left c (hi.map_restrict_hausdorffMeasure_le hfm hd)
 

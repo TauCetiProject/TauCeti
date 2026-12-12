@@ -10,12 +10,11 @@ public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
 public import Mathlib.Geometry.Euclidean.Volume.Measure
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
@@ -466,15 +465,14 @@ theorem hausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpa
   rw [cellMap_image_fullSimplex, finrank_euclideanSpace_fin] at hlt
   exact (hausdorffMeasure_mono hs _).trans_lt hlt
 
-/-- A closed `n`-simplex in a real normed affine space has finite `n`-dimensional
-Euclidean Hausdorff measure. -/
-theorem euclideanHausdorffMeasure_closedInterior_lt_top
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
-    [MeasurableSpace P] [BorelSpace P] (K : Simplex ℝ P n) :
-    μHE[n] K.closedInterior < ∞ := by
-  rw [Measure.euclideanHausdorffMeasure_def, smul_apply, ENNReal.smul_def, smul_eq_mul]
-  exact (ENNReal.mul_ne_top ENNReal.coe_ne_top
-    (K.hausdorffMeasure_closedInterior_lt_top le_rfl).ne).lt_top
+/-- On a full-dimensional Euclidean cell, intrinsic Hausdorff measure on the closed
+simplex equals volume restricted to the open cell. -/
+theorem restrict_euclideanHausdorffMeasure_closedInterior_eq_volume_cellOpen
+    (K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n) :
+    (μHE[n] : Measure (EuclideanSpace ℝ (Fin n))).restrict K.closedInterior =
+      volume.restrict (K.cellOpen : Set _) := by
+  rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume, K.coe_cellOpen]
+  exact K.convex_closedInterior.restrict_eq_restrict_interior volume
 
 /-- Functions continuous on a closed simplex that agree almost everywhere for Hausdorff
 measure of the dimension of the simplex agree everywhere on the closed simplex. -/
