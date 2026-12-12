@@ -262,7 +262,7 @@ theorem exists_parahoric_invariant_and_swap_sum {R A n V W : Type*} [CommRing R]
       g.property m r (by simp [hr, WithBot.bot_lt_coe]))
   · rw [map_sum, sum_congr rfl fun c _ ↦ apply_extendParahoricCol ρ φ m x hx hφ c]
     simpa [Nat.card_eq_fintype_card, k] using
-      Fintype.sum_by_last_nonzero_coord (k := k) m ∅
+      Fintype.sum_by_last_nonzero_coord (k := k) (m ≤ ·) ∅
         fun j ↦ φ (ρ (TauCeti.permutationGL (Equiv.swap m j)) x)
   · let s : parahoricMin A m := ⟨TauCeti.permutationGL (Equiv.swap m i),
       TauCeti.permutationGL_swap_mem_parahoricSubgroup_min _ hi⟩
@@ -275,7 +275,7 @@ theorem exists_parahoric_invariant_and_swap_sum {R A n V W : Type*} [CommRing R]
           φ (ρ (TauCeti.permutationGL (Equiv.swap m j)) x) := by
       rw [map_sum, sum_congr rfl fun c _ ↦ apply_extendParahoricCol ρ φ m x hx hφ c]
       simpa only [mem_singleton, forall_eq] using
-        Fintype.sum_by_last_nonzero_coord (k := k) m {i}
+        Fintype.sum_by_last_nonzero_coord (k := k) (m ≤ ·) {i}
           fun j ↦ φ (ρ (TauCeti.permutationGL (Equiv.swap m j)) x)
     have hind : (univ.filter fun j : n ↦ m ≤ j ∧ i ≤ j) =
         insert i (univ.filter fun j : n ↦ i < j) := by
