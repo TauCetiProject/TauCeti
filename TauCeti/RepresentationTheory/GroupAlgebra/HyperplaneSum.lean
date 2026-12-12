@@ -174,9 +174,9 @@ theorem forall_asAlgebraHom_piHyperplaneSum_apply_eq_zero_iff
     have hsingle : (fun j ↦ hyperplaneSum (ψ j) (rows j)) =
         Pi.mulSingle i (hyperplaneSum (ψ i) l) := by
       funext j
-      obtain rfl | hj := eq_or_ne j i
-      · simp [rows]
-      · simp [rows, Pi.single_eq_of_ne hj, Pi.mulSingle_eq_of_ne hj]
+      simpa only [rows, Pi.single, Pi.mulSingle, Pi.zero_apply, hyperplaneSum_zero,
+        Pi.one_def] using (Function.apply_update (fun k (t : r → K k) ↦ hyperplaneSum (ψ k) t)
+          (0 : ∀ k, r → K k) i l j)
     have h' := h i rows (by simpa [rows] using hl)
     rwa [piHyperplaneSum_def, hsingle, asAlgebraHom_piTensor_mulSingle, hlocal] at h'
   · intro h i l hl
