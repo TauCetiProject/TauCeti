@@ -230,7 +230,8 @@ private theorem memLp_one_add_norm_sq_rpow_smul_of_hasSum_of_countable {ι : Typ
     · gcongr
       exact (eLpNorm_mono_measure _ Measure.restrict_le_self).trans hKle
   have hgL (i : ι) : MemLp (g i) 2 (volume.restrict Γ') :=
-    (hgle i).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hM.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+      (hgle i).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hM.lt_top)
   -- The series of weighted translates converges absolutely in `L²(Γ')`, to `⟨η⟩ ^ s G η`.
   set f : ι → Lp ℂ 2 (volume.restrict Γ') := fun i ↦ (hgL i).toLp (g i)
   have hsum : ∑' i, ‖f i‖ₑ ≠ ⊤ := by
@@ -402,7 +403,7 @@ theorem isMicrolocallySobolevAt_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hL⟩ := isMicrolocallySobolevAt_iff.1 h
   refine isMicrolocallySobolevAt_iff.2
-    ⟨TestFunction.smulLeftCLM hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
+    ⟨TestFunction.smulLeftCLM' hg φ, by simp [hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
   simpa using hL
 
 /-- **Smooth multiplication.** The `H^s` wave front set of a smooth multiple `g T` lies in the

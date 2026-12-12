@@ -446,8 +446,8 @@ theorem quantizeDistribution_properAdjoint_eq_smulLeftCLM [FiniteDimensional ℂ
     (ha' : a'.HasNearDiagonalKernel R) (hR : R < R') (hc : c.HasNearDiagonalKernel ε)
     (hεr : ε < r) {φ₁ ψ₁ : CoordinateSpace n → ℝ} (hφ₁ : ContDiff ℝ ∞ φ₁)
     (hψ₁ : ContDiff ℝ ∞ ψ₁)
-    (htest : ∀ g, quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM hφ₁
-      (quantizeTestFunctionCLM (hc.properAdjoint hεr) (TestFunction.smulLeftCLM hψ₁ g)))
+    (htest : ∀ g, quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM' hφ₁
+      (quantizeTestFunctionCLM (hc.properAdjoint hεr) (TestFunction.smulLeftCLM' hψ₁ g)))
     (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), W)) :
     quantizeDistribution (ha'.properAdjoint hR) U = Distribution.smulLeftCLM hψ₁
       (quantizeDistribution hc (Distribution.smulLeftCLM hφ₁ U)) := by
@@ -458,7 +458,7 @@ theorem quantizeDistribution_properAdjoint_eq_smulLeftCLM [FiniteDimensional ℂ
     ← quantizeTestFunctionCLM_properAdjoint hc hεr, Distribution.innerPairing_smulLeftCLM]
   congr 3
   refine TestFunction.ext fun y ↦ ?_
-  simp [TestFunction.smulLeftCLM_apply, smul_smul]
+  simp [TestFunction.smulLeftCLM'_apply, smul_smul]
 
 end Transpose
 

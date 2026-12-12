@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ConnectedSum.Congr
-public import TauCeti.Geometry.Manifold.ConnectedSum.Sphere
+public import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Basic
+import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Reduction
 
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 
@@ -60,6 +61,11 @@ orientable `3`-manifolds have exactly one, up to order and diffeomorphism of the
   under diffeomorphisms of the manifold and of the summands.
 * `TauCeti.isConnectedSumOf_sphere`: every nonempty `n`-manifold `M` is a connected sum of `M` and
   `Sⁿ`.
+* `TauCeti.IsConnectedSumOf.nonempty_diffeomorph_left_of_sphere` and
+  `TauCeti.IsConnectedSumOf.nonempty_diffeomorph_right_of_sphere`: in positive dimension, a
+  connected sum with a spherical summand is diffeomorphic to the other summand.
+* `TauCeti.IsIteratedConnectedSum.nonempty_diffeomorph_sphere`: a finite connected sum of
+  manifolds diffeomorphic to the round sphere is diffeomorphic to the round sphere.
 * `TauCeti.not_isPrimeManifold_sphere`, `TauCeti.IsConnectedSumOf.not_isPrimeManifold`: the sphere,
   and a connected sum of two closed manifolds neither of which is a sphere, are not prime.
 * `Diffeomorph.isPrimeManifold_iff`: being prime is invariant under diffeomorphism.
@@ -204,6 +210,38 @@ theorem isConnectedSumOf_sphere [Nonempty M] :
 
 end Sphere
 
+section RemoveSphere
+
+variable {n : ℕ} {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [Fact (Module.finrank ℝ F = n + 1)]
+  {M N N' : Type*} [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin n)) M]
+  [TopologicalSpace N] [T2Space N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N]
+  [IsManifold (𝓡 n) ∞ N]
+  [TopologicalSpace N'] [T2Space N'] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N']
+  [IsManifold (𝓡 n) ∞ N']
+
+/-- A smooth connected sum with a right summand diffeomorphic to the round sphere is
+diffeomorphic to its left summand. -/
+theorem IsConnectedSumOf.nonempty_diffeomorph_left_of_sphere
+    (h : IsConnectedSumOf (𝓡 n) ⊤ M N N') (hn : 0 < n)
+    (φ : N' ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : F) 1) :
+    Nonempty (M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ N) := by
+  have h' := h.congr (Diffeomorph.refl (𝓡 n) M ∞) (Diffeomorph.refl (𝓡 n) N ∞) φ
+  obtain ⟨e, s, he, hs, de, ds, ⟨ψ⟩⟩ := h'
+  let := ConnectedSum.chartedSpace (H := EuclideanSpace ℝ (Fin n)) he hs
+  obtain ⟨χ⟩ := ConnectedSum.nonempty_diffeomorph_sphere (F := F) hn he hs de ds
+  exact ⟨ψ.symm.trans χ⟩
+
+/-- A smooth connected sum with a left summand diffeomorphic to the round sphere is
+diffeomorphic to its right summand. -/
+theorem IsConnectedSumOf.nonempty_diffeomorph_right_of_sphere
+    (h : IsConnectedSumOf (𝓡 n) ⊤ M N N') (hn : 0 < n)
+    (φ : N ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : F) 1) :
+    Nonempty (M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ N') :=
+  h.symm.nonempty_diffeomorph_left_of_sphere hn φ
+
+end RemoveSphere
+
 /-! ### Prime manifolds -/
 
 section Prime
@@ -320,6 +358,22 @@ theorem IsIteratedConnectedSum.trans_diffeomorph {k : ℕ} {P : Fin k → Type u
   | succ k =>
     obtain ⟨N, _, _, _, _, _, hN, hM⟩ := h
     exact ⟨N, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hN, hM.trans_diffeomorph φ⟩
+
+/-- A finite connected sum of manifolds diffeomorphic to the round sphere is diffeomorphic
+to the sphere. The empty presentation already has this property by definition. -/
+theorem IsIteratedConnectedSum.nonempty_diffeomorph_sphere {k : ℕ} {P : Fin k → Type u}
+    [∀ i, TopologicalSpace (P i)] [∀ i, T2Space (P i)]
+    [∀ i, ChartedSpace (EuclideanSpace ℝ (Fin n)) (P i)] [∀ i, IsManifold (𝓡 n) ∞ (P i)]
+    (h : IsIteratedConnectedSum n P M) (hn : 0 < n)
+    (hP : ∀ i, Nonempty (P i ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) :
+    Nonempty (M ≃ₘ^∞⟮𝓡 n, 𝓡 n⟯ sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) := by
+  induction k generalizing M with
+  | zero => exact (isIteratedConnectedSum_zero_iff P).mp h
+  | succ k ih =>
+    obtain ⟨N, _, _, _, _, _, hN, hsum⟩ := (isIteratedConnectedSum_succ_iff P).mp h
+    obtain ⟨φ⟩ := ih hN (fun i ↦ hP i.succ)
+    obtain ⟨ψ⟩ := hsum.nonempty_diffeomorph_left_of_sphere hn φ
+    exact ⟨ψ.trans (hP 0).some⟩
 
 end Iterated
 

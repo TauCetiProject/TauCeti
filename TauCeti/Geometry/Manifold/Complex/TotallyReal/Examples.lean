@@ -107,8 +107,8 @@ theorem isTotallyRealEmbedding_circle (n : ℕ∞ω) :
         (mfderiv (𝓡 1) 𝓘(ℝ, ℂ) (fun z : Metric.sphere (0 : ℂ) 1 ↦ (z : ℂ)) x) := by
       intro v w h
       apply injective_mvfderiv_subtypeVal_sphere x
-      rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
-      exact h
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+        mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, h]
     have hd : finrank ℝ
         (LinearMap.range (mfderiv (𝓡 1) 𝓘(ℝ, ℂ)
           (fun z : Metric.sphere (0 : ℂ) 1 ↦ (z : ℂ)) x).toLinearMap) = 1 := by
