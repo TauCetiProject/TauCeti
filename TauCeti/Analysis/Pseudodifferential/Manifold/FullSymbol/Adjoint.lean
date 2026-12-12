@@ -46,10 +46,10 @@ on its target, which lies in a compact subset `K` of the target of `e₁`, as fo
 `TauCeti.exists_hasChartFullSymbol`. Then the weight exists, so the full symbol of a formal adjoint
 is given by the weighted adjoint expansion with no further hypothesis
 (`TauCeti.exists_forall_hasChartFullSymbol_of_forall_integral_inner_eq`). The density `ρ` of `μ` in
-`e₁` is also its density in `e`, since `e₁⁻¹ y` lies in the source of `e` only for `y` in the
-target of `e`. For a cutoff `χ` with values in `[0, 1]`, equal to `1` near `K` and supported in
-the target of `e₁`, the function `χ ρ + 1 - χ` is smooth on `ℝⁿ`, positive, and equal to `ρ` on
-`K`, and multiplication by it is the weight.
+`e₁` is also its density in `e` (`TauCeti.integral_eq_setIntegral_target_of_eqOn_symm`), since
+`e₁⁻¹ y` lies in the source of `e` only for `y` in the target of `e`. For a cutoff `χ` with values
+in `[0, 1]`, equal to `1` near `K` and supported in the target of `e₁`, the function `χ ρ + 1 - χ`
+is smooth on `ℝⁿ`, positive, and equal to `ρ` on `K`, and multiplication by it is the weight.
 
 ## Proof outline
 
@@ -322,40 +322,15 @@ theorem HasChartFullSymbol.weightedAdjoint_of_forall_integral_inner_eq
     mulLeft_comp_comp_mulLeft_sub_chartQuantization_weightedAdjoint_mem hμ hρ0 hμe hg hgi hgρ hPQ
       ha hθ hθc φ ψ fun y hy ↦ hθ1 y (ψ.tsupport_subset hy)
 
-omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [BorelSpace M] in
-/-- In a chart `e` with the same inverse as a chart `e₁` on its target, contained in the target of
-`e₁`, integration against `μ` reads with the density `ρ` of `μ` in `e₁`. -/
-private theorem integral_eq_setIntegral_target_of_eqOn_symm
-    {e₁ : OpenPartialHomeomorph M (CoordinateSpace n)} (hee₁ : EqOn e.symm e₁.symm e.target)
-    (het : e.target ⊆ e₁.target) {ρ : CoordinateSpace n → ℝ}
-    (hint : ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e₁.source →
-      ∫ x, f x ∂μ = ∫ y in e₁.target, (ρ y : ℂ) * f (e₁.symm y))
-    (f : M → ℂ) (hf : Continuous f) (hfc : HasCompactSupport f) (hfe : tsupport f ⊆ e.source) :
-    ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) := by
-  -- A point of `e.source` is `e⁻¹ (e x) = e₁⁻¹ (e x)`, so it lies in `e₁.source`.
-  have hsrc : e.source ⊆ e₁.source := fun x hx ↦ by
-    rw [← e.left_inv hx, hee₁ (e.map_source hx)]
-    exact e₁.map_target (het (e.map_source hx))
-  rw [hint f hf hfc (hfe.trans hsrc), setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
-    e₁.open_target.measurableSet het fun y hy ↦ ?_]
-  · exact setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ by rw [hee₁ hy]
-  -- Off `e.target`, the point `x = e₁⁻¹ y` is not in `e.source`: otherwise `y = e x`.
-  refine mul_eq_zero_of_right _ (image_eq_zero_of_notMem_tsupport fun h ↦ hy.2 ?_)
-  have hx := e.map_source (hfe h)
-  have h1 : e₁.symm (e (e₁.symm y)) = e₁.symm y := by rw [← hee₁ hx, e.left_inv (hfe h)]
-  have h2 := e₁.right_inv (het hx)
-  rw [h1, e₁.right_inv hy.1] at h2
-  exact h2 ▸ hx
-
 /-- **The full symbol of a formal adjoint in a relatively compact chart.** Let `μ` be a measure on
 `M` with a smooth positive density, finite on compact sets, and let `e` be a chart of the maximal
 atlas with the same inverse as a chart `e₁` of the maximal atlas on its target, which lies in a
 compact subset `K` of the target of `e₁`. Then `μ` reads in `e` as `ρ(y) dy` for a function `ρ`
 positive on the chart target, and multiplication by `ρ` there extends to a smooth weight `g` on
-`ℝⁿ` with invertible values, such that for every operator `P` with a full symbol `a` in `e` and
-every formal adjoint `Q` of `P` for `μ`, every classical symbol `c ∼ ∑ⱼ weightedAdjointTerm a j`
-of the weighted adjoint expansion of `a` for the weight `g` is a full symbol of `Q` in `e`. -/
+`ℝⁿ` with invertible values, such that for every order `m`, every operator `P` with a full symbol
+`a` of order `m` in `e` and every formal adjoint `Q` of `P` for `μ`, every classical symbol
+`c ∼ ∑ⱼ weightedAdjointTerm a j` of the weighted adjoint expansion of `a` for the weight `g` is a
+full symbol of `Q` in `e`. -/
 theorem exists_forall_hasChartFullSymbol_of_forall_integral_inner_eq [IsFiniteMeasureOnCompacts μ]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) {e₁ : OpenPartialHomeomorph M
       (CoordinateSpace n)} (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -366,8 +341,8 @@ theorem exists_forall_hasChartFullSymbol_of_forall_integral_inner_eq [IsFiniteMe
       (μ.restrict e.source).map e =
         (volume.restrict e.target).withDensity (fun y ↦ ENNReal.ofReal (ρ y)) ∧
       (∀ y ∈ e.target, g y = (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ) ∧
-      ∀ P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      ∀ (m : ℝ) (P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
         (∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
           HasCompactSupport v → ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ) →
         ∀ a c : ClassicalSymbol n ℂ ℂ m, HasChartFullSymbol P he a →
@@ -402,7 +377,7 @@ theorem exists_forall_hasChartFullSymbol_of_forall_integral_inner_eq [IsFiniteMe
       (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ := fun y hy ↦ by
     simp [w, hχ.self_of_nhdsSet y (heK hy)]
   exact ⟨ρ, _, (Complex.ofRealCLM.contDiff.comp hw).smul contDiff_const, hgi,
-    fun y hy ↦ hρ0 y (het hy), hμe, hgρ, fun P Q hPQ a c ha hc ↦
+    fun y hy ↦ hρ0 y (het hy), hμe, hgρ, fun _ P Q hPQ a c ha hc ↦
       HasChartFullSymbol.of_forall_integral_inner_eq hμ (fun y hy ↦ hρ0 y (het hy)) hμe _ hgi hgρ
         hPQ ha hc⟩
 
