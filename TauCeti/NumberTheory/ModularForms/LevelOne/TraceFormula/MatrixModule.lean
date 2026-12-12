@@ -763,7 +763,7 @@ theorem ofWeight_eq_sum (hn : n ≠ 0)
       exact (smul_eq_zero.mp h₁).resolve_left two_ne_zero
     rw [← C.property, h₀]
     simp
-  rw [coeff_ofWeight_mk, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [coeff_ofWeight_mk, MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_add C (-C) hC]
   · simp
   · intro A _ hA
@@ -799,7 +799,7 @@ theorem mapDomain_orbitRel_mk_coeff_ofWeight (hn : n ≠ 0)
         y ∈ orbit PSL(2, ℤ)ᵐᵒᵖ x :=
     Quotient.eq.trans orbitRel_apply
   rw [hcoeff, Finsupp.mapDomain_finsetSum]
-  simp only [Finsupp.mapDomain_single, Finsupp.finsetSum_apply, Finsupp.single_apply, hq]
+  simp only [Finsupp.mapDomain_single, sum_apply, Finsupp.single_apply, hq]
   rw [← Finset.sum_filter]
   refine (finsum_mem_eq_sum_of_subset _ (fun A hA ↦ ?_) fun A hA ↦ ?_).symm
   · exact Finset.mem_filter.mpr ⟨hF A hA.2, hA.1⟩

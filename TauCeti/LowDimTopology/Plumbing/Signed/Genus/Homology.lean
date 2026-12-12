@@ -379,11 +379,11 @@ private theorem 𝒟_apply_vtx (c : PlumbingCube (Fin 1) →₀ R[X]) (m : ℤ) 
   classical
   induction c using Finsupp.induction_linear with
   | zero => simp
-  | add c c' hc hc' => simp only [map_add, Finsupp.add_apply, hc, hc']; ring
+  | add c c' hc hc' => simp only [map_add, add_apply, hc, hc']; ring
   | single C a =>
     obtain ⟨n, rfl | rfl⟩ := cube_eq C
     · simp [𝒟_single_vtx, vtx_ne_edge]
-    · rw [𝒟_single_edge, Finsupp.sub_apply]
+    · rw [𝒟_single_edge, sub_apply]
       rcases eq_or_ne m (n + 1) with rfl | h1
       · simp [vtx_injective.eq_iff, edge_injective.eq_iff]
       rcases eq_or_ne m n with rfl | h2
@@ -544,7 +544,7 @@ private theorem reduce_eq (c : PlumbingCube (Fin 1) →₀ R[X]) :
       Finsupp.single (vtx 1) (reduce R c (vtx 1)) := by
   classical
   refine Finsupp.ext fun D => ?_
-  simp only [Finsupp.add_apply, Finsupp.single_apply]
+  simp only [add_apply, Finsupp.single_apply]
   by_cases h0 : vtx 0 = D
   · subst h0
     simp [vtx_zero_ne_one.symm]
@@ -559,13 +559,13 @@ private theorem reduce_eq (c : PlumbingCube (Fin 1) →₀ R[X]) :
 private noncomputable def read :
     (PlumbingCube (Fin 1) →₀ R[X]) →ₗ[R[X]] R[X] × (R[X] ⧸ Ideal.span {(X : R[X])}) :=
   (Finsupp.linearCombination R[X] fun C => (X : R[X]) ^ (χ (C.base 0)).toNat).prod
-    ((Submodule.mkQ _).comp (Finsupp.lapply (vtx 1)))
+    ((Submodule.mkQ _).comp (FunLike.evalLinearMap _ _ (vtx 1)))
 
 private theorem read_apply (c : PlumbingCube (Fin 1) →₀ R[X]) :
     read R c = (Finsupp.linearCombination R[X] (fun C => (X : R[X]) ^ (χ (C.base 0)).toNat) c,
       Submodule.Quotient.mk (c (vtx 1))) := by
   rw [read, LinearMap.prod_apply, Function.prod_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-    Finsupp.lapply_apply]
+    FunLike.evalLinearMap_apply]
 
 private theorem read_single (C : PlumbingCube (Fin 1)) (a : R[X]) :
     read R (Finsupp.single C a) =

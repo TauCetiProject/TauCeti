@@ -364,7 +364,7 @@ private theorem false_of_not_dvd {M : ℕ} [NeZero M] (f : Newform N k) (g : New
     refine Dvd.dvd.mul_right ((Nat.factorization_le_iff_dvd (mul_ne_zero hq.ne_zero hN0)
       hlcm0).mp fun p ↦ ?_) P
     rw [Nat.factorization_mul hq.ne_zero hN0, Nat.factorization_lcm hN0 hM0, hq.factorization]
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, Finsupp.sup_apply]
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, Finsupp.sup_apply]
     split_ifs with hqp
     · subst hqp; omega
     · omega
@@ -373,7 +373,7 @@ private theorem false_of_not_dvd {M : ℕ} [NeZero M] (f : Newform N k) (g : New
       (mul_ne_zero hlcm0 hP0)).mpr hdvd q
     rw [Nat.factorization_mul hq.ne_zero hM0, Nat.factorization_mul hlcm0 hP0,
       Nat.factorization_lcm hN0 hM0, hq.factorization] at this
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, Finsupp.sup_apply,
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same, Finsupp.sup_apply,
       Nat.factorization_eq_zero_of_not_dvd hqP] at this
     omega
   have hML : M ∣ L := (Nat.dvd_lcm_right N M).mul_right P

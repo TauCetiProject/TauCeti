@@ -78,7 +78,7 @@ private theorem bracket_toral_coefficient (k : Fin 2) (a : Fin 26)
       f4Modular_lie_simpleCoroot_rootVector, f4SimplyConnectedRootDatum_pairing,
       f4Coroot_castAdd, dotProduct_single_one, hwα]
   simp only [f4ShortRootBracketMatrix_apply, heq, map_smul,
-    Finsupp.smul_apply, ← f4ShortRootLieIdealBasis_repr_apply,
+    smul_apply, ← f4ShortRootLieIdealBasis_repr_apply,
     Module.Basis.repr_self, Finsupp.single_eq_same, smul_eq_mul, mul_one]
 
 -- This finite collection is a spanning set of the root-addition equations for the

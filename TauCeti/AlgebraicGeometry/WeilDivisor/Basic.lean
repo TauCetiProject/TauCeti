@@ -162,7 +162,7 @@ lemma single_eq_zsmul_ofPoint (a : X) (b : ℤ) :
 @[simp]
 lemma coeff_sum_ofPoint [DecidableEq X] (s : Finset X) (x : X) :
     coeff (∑ y ∈ s, ofPoint y) x = if x ∈ s then 1 else 0 := by
-  simp [coeff, ofPoint, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [coeff, ofPoint, sum_apply, Finsupp.single_apply]
 
 /-- A divisor is effective when it is nonnegative in the coefficientwise order, `0 ≤ D`, that is,
 when every coefficient is nonnegative. Effective divisors form the submonoid

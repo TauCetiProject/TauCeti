@@ -64,7 +64,7 @@ theorem characterPairing_inductionProduct_spechtCharacter_trivial {n : ℕ}
     stableFrobeniusCharacteristic_spechtCharacter, stableFrobeniusCharacteristic_trivial,
     stableSymmetricMul_stableSchur_stableHsymm]
   simp only [map_sum, ← stableSchurBasis_apply, Module.Basis.repr_self]
-  simp only [Finset.sum_apply', Finsupp.single_apply]
+  simp only [sum_apply, Finsupp.single_apply]
   simp
 
 end Nat.Partition

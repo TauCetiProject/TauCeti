@@ -93,7 +93,7 @@ theorem exists_basis_addMonoidHom :
     inferInstanceAs (Finite (Π₀ i, ZMod (p i ^ k i)))
   -- The free coordinates `q i` of `H` and the elements `c i` of the free part they are dual to.
   let q : Fin n → H →+ ℤ := fun i ↦
-    (Finsupp.applyAddHom i).comp ((AddMonoidHom.fst _ _).comp e.toAddMonoidHom)
+    (FunLike.evalAddMonoidHom _ i).comp ((AddMonoidHom.fst _ _).comp e.toAddMonoidHom)
   let c : Fin n → H := fun i ↦ e.symm (Finsupp.single i 1, 0)
   have hqc (i j : Fin n) : q i (c j) = if j = i then 1 else 0 := by
     simp [q, c, Finsupp.single_apply]

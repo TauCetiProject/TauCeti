@@ -300,7 +300,7 @@ private theorem repr_shearEchelonVec_update {p' : Fin r → Fin n} (hp' : Strict
     exacts [((hp' h).trans huv).ne, huv.ne, (hgt c h).ne']
   have hyi₀ (w : Fin n) : (b.baseChange L).repr (y' i₀) w =
       if w = v then 1 else t⁻¹ * (b.baseChange L).repr (baseChangeEchelon b jKL p' N i₀) w := by
-    simp only [y', shearEchelonVec, ↓reduceIte, LinearEquiv.map_smul, Finsupp.smul_apply,
+    simp only [y', shearEchelonVec, ↓reduceIte, LinearEquiv.map_smul, smul_apply,
       smul_eq_mul, repr_shearLin]
     split_ifs with hwv
     · subst w; simp [repr_baseChangeEchelon_eq_zero_of_lt b jKL N i₀ huv,

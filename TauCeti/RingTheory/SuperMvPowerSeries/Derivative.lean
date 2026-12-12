@@ -102,7 +102,7 @@ private theorem koszulExponent_single_add_koszulExponent_single (γ : Γ) (L : �
   induction L using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg =>
-    simp only [map_add, AddMonoidHom.add_apply, Finsupp.add_apply, mul_add, ← hf, ← hg]
+    simp only [map_add, AddMonoidHom.add_apply, add_apply, mul_add, ← hf, ← hg]
     omega
   | single η n =>
     simp only [koszulExponent_single_single, oddDegree_single, single_apply]
@@ -174,7 +174,7 @@ theorem pderiv_monomial_of_eq_zero {γ : Γ} {J : Γ →₀ ℕ} (hJ : J γ = 0)
 @[simp]
 theorem pderiv_C (γ : Γ) (a : Q) : pderiv par σ γ (C par σ a) = 0 := by
   rw [C_apply]
-  exact pderiv_monomial_of_eq_zero Finsupp.zero_apply a
+  exact pderiv_monomial_of_eq_zero zero_apply a
 
 @[simp]
 theorem pderiv_one (γ : Γ) : pderiv par σ γ (1 : SuperMvPowerSeries par σ) = 0 := by
@@ -330,7 +330,7 @@ theorem pderiv_pderiv_comm (γ η : Γ) (x : SuperMvPowerSeries par σ) :
     · simp [hγ]
     · simp [pderiv_pderiv_self_of_odd hγ]
   ext J
-  simp only [coeff_pderiv, coeff_smul, Finsupp.add_apply, Finsupp.single_eq_of_ne' hne,
+  simp only [coeff_pderiv, coeff_smul, add_apply, Finsupp.single_eq_of_ne' hne,
     Finsupp.single_eq_of_ne' hne.symm, add_zero, add_right_comm J (single γ 1), mul_smul_comm,
     smul_smul, ← mul_assoc]
   have hcast : ((J γ : Q) + 1) * ((J η : Q) + 1) = ((J η : Q) + 1) * ((J γ : Q) + 1) := by

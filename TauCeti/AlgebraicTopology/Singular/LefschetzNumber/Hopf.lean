@@ -391,7 +391,7 @@ theorem intCast_hopfSimplexIndex_realizationMap [Finite ι] {R : Type*} [Ring R]
     obtain ⟨π, hπ⟩ := hπ
     have hfp : (f ∘ c.vertexEmbedding : Fin (q + 1) → ι) = c.vertexEmbedding ∘ π := funext hπ
     rw [localDegree_chartReading_of_perm f hσ o hW (fun _ ↦ rfl) hπ, hfp,
-      TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp, Finsupp.smul_apply,
+      TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_comp, smul_apply,
       Finsupp.single_eq_same, Units.smul_def, zsmul_one]
     simp
   · -- Otherwise both sides vanish.

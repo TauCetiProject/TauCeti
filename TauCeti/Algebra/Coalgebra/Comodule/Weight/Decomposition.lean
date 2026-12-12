@@ -119,7 +119,7 @@ theorem iSup_groupLikeWeightSpace_eq_top
   have he (t : M ⊗[k] C) (g : GroupLike k C) :
       e t g = _root_.LinearMap.tensorComponent (R := k) (M := M) (b.coord g) t := by
     induction t using TensorProduct.inductionOn with
-    | add x y hx hy => rw [map_add, Finsupp.add_apply, hx, hy, map_add]
+    | add x y hx hy => rw [map_add, add_apply, hx, hy, map_add]
     | tmul x c =>
       rw [TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply,
         _root_.LinearMap.tensorComponent_tmul, Module.Basis.coord_apply]

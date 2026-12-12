@@ -95,7 +95,7 @@ theorem coeff_bigradedExtPoincareSeries (h : IsGradedExtInternallyFinite.{w} k e
     (bigradedExtPoincareSeries.{w} k e h b).coeff ((n : ℤ), j) =
       if n < b then Module.finrank k (GradedExt.{w} e X Y n j) else 0 := by
   classical
-  simp only [bigradedExtPoincareSeries_def, coeff_sum, Finsupp.finsetSum_apply, coeff_single,
+  simp only [bigradedExtPoincareSeries_def, coeff_sum, sum_apply, coeff_single,
     Finsupp.single_apply, Prod.mk.injEq, Nat.cast_inj, ite_and, Finset.sum_ite_irrel,
     Finset.sum_const_zero, Finset.sum_ite_eq', Finset.mem_range, Set.Finite.mem_toFinset,
     Function.mem_support]
@@ -175,7 +175,7 @@ theorem invert_gradedExtEuler_eq_euler_bigradedExtPoincareSeries
   rw [LaurentPolynomial.invert_apply, gradedExtEuler_eq k e h hb, coeff_truncatedGradedExtEuler,
     neg_neg, bigradedExtPoincareSeries_def]
   simp only [map_sum, Bigraded.euler_single, AddMonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, AddMonoidAlgebra.natCast_def, single_mul_single, zero_add,
+    sum_apply, AddMonoidAlgebra.natCast_def, single_mul_single, zero_add,
     coeff_single, Finsupp.single_apply, Finset.sum_ite_eq', Set.Finite.mem_toFinset,
     Function.mem_support, ne_eq, Int.coe_negOnePow_natCast]
   refine Finset.sum_congr rfl fun n _ ↦ ?_

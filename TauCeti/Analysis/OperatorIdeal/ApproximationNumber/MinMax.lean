@@ -435,8 +435,8 @@ theorem hasMinMaxLowerBound_iff_forall_isLUB :
     exact_mod_cast T.le_singularValue_of_linearIndependent hv hs
   · -- A bound `b < aₙ(T)` is beaten by the coercivity constant the property supplies.
     by_contra! hlt
-    obtain ⟨s, hbs, v, hv, hs⟩ := h T n b.property (by exact_mod_cast hlt)
-    have hs0 : 0 ≤ s := b.property.trans hbs.le
+    obtain ⟨s, hbs, v, hv, hs⟩ := h T n b.val_nonneg (by exact_mod_cast hlt)
+    have hs0 : 0 ≤ s := b.val_nonneg.trans hbs.le
     exact hbs.not_ge (by exact_mod_cast hb (show (⟨s, hs0⟩ : ℝ≥0) ∈ _ from ⟨v, hv, hs⟩))
   · -- `r` lies below the least upper bound, so some member of the set exceeds it.
     lift r to ℝ≥0 using hr0

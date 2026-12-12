@@ -210,7 +210,7 @@ theorem leftDualBasis_flip_leftDualBasis (e : Basis ι R N) :
 /-- Pairing against the left dual basis vector `e^i` reads off the `i`-th coordinate in `e`. -/
 theorem apply_leftDualBasis_eq_repr (e : Basis ι R N) (i : ι) (y : N) :
     p (p.leftDualBasis e i) y = e.repr y i := by
-  have h : p (p.leftDualBasis e i) = Finsupp.lapply i ∘ₗ e.repr.toLinearMap :=
+  have h : p (p.leftDualBasis e i) = FunLike.evalLinearMap _ _ i ∘ₗ e.repr.toLinearMap :=
     e.ext fun j ↦ by simp [Finsupp.single_apply]
   exact LinearMap.congr_fun h y
 

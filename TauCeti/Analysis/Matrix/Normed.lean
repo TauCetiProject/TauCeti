@@ -175,7 +175,7 @@ entrywise absolute value of a real matrix. -/
 theorem linfty_opNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
     [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
     (hf : ∀ a, ‖f a‖ = ‖a‖) : ‖A.map f‖ = ‖A‖ :=
-  congr($(linfty_opNNNorm_map_eq A f fun a ↦ Subtype.ext <| hf a))
+  congr($(linfty_opNNNorm_map_eq A f fun a ↦ NNReal.eq <| hf a))
 
 /-- The `L∞` operator norm of a real matrix is the maximum norm of the vector of absolute row
 sums, `‖A‖ = ‖|A| *ᵥ 1‖`. -/

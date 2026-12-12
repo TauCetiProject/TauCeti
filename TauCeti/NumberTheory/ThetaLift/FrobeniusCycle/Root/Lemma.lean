@@ -364,7 +364,7 @@ private theorem eq_of_mapDomain_merge_eq {α β : Fin k × ZMod N →₀ ℕ}
         γ + single (D.varX D.letter) (γ (D.varY D.letter)) := by
     induction γ using induction_linear with
     | zero => simp
-    | add γ γ' hγ hγ' => grind [mapDomain_add, Finsupp.add_apply, Finsupp.single_add]
+    | add γ γ' hγ hγ' => grind [mapDomain_add, add_apply, Finsupp.single_add]
     | single z n => by_cases hz : z = D.varY D.letter <;> simp [merge_def, hz, Ne.symm, add_comm]
   have h_pole_merge (γ : Fin k × ZMod N →₀ ℕ) : weight D.poleOrder (mapDomain D.merge γ) =
       weight D.poleOrder γ + γ (D.varY D.letter) * T.q := by

@@ -344,7 +344,7 @@ theorem existsUnique_flagEchelon (i : Fin n) :
       exact hji Fin.castSucc_lt_succ
   · rw [← sub_eq_zero]
     refine b.eq_zero_of_repr_flagPivots_eq_zero (W.sub_mem hx.1.1 hy.1.1) fun j hj ↦ ?_
-    rw [map_sub, Finsupp.sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
+    rw [map_sub, sub_apply, hx.2 j hj, hy.2 j hj, sub_self]
 
 /-- The span of a family indexed by `S`, whose `s`-th member lies in `b.flag s.succ` and has the
 coordinates of `b s` at the indices in `S`, has pivot set `S`. -/

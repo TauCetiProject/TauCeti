@@ -716,7 +716,7 @@ theorem degreeOneBasis_repr_gradedBracket_inl (x y : gradedPiece p (freeProP p X
           (gradedMkZero p (freeProP p X) (of b)) = degreeOneBasis p X (Sum.inr ⟨(a, b), hab⟩) := by
         rw [degreeOneBasis_apply, degreeOneFamily_inr]
       rw [h, Module.Basis.repr_self, Finsupp.single_eq_of_ne (by simp)]
-    · rw [gradedBracket_self, map_zero, Finsupp.zero_apply]
+    · rw [gradedBracket_self, map_zero, zero_apply]
     · have h : gradedBracket p (freeProP p X) 0 0 (gradedMkZero p (freeProP p X) (of a))
           (gradedMkZero p (freeProP p X) (of b)) =
           -degreeOneBasis p X (Sum.inr ⟨(b, a), hba⟩) := by
@@ -772,10 +772,10 @@ theorem degreeOneBasis_repr_gradedPow_gradedMkZero_inl (g : freeProP p X) (k : X
   let f : gradedPiece p (freeProP p X) 0 →ₗ[ZMod p] ZMod p :=
     AddMonoidHom.toZModLinearMap p
       { toFun x := (degreeOneBasis p X).repr (gradedPow p (freeProP p X) 0 x) (Sum.inl k)
-        map_zero' := by rw [gradedPow_zero, map_zero, Finsupp.zero_apply]
+        map_zero' := by rw [gradedPow_zero, map_zero, zero_apply]
         map_add' := fun x y ↦ by
-          rw [gradedPow_add_zero, map_add, map_add, Finsupp.add_apply, Finsupp.add_apply, map_nsmul,
-            Finsupp.smul_apply, degreeOneBasis_repr_gradedBracket_inl, smul_zero, add_zero] }
+          rw [gradedPow_add_zero, map_add, map_add, add_apply, add_apply, map_nsmul,
+            smul_apply, degreeOneBasis_repr_gradedBracket_inl, smul_zero, add_zero] }
   have hf : f = characterFunctional (dualBasis p X k) := by
     refine LinearMap.ext_on (span_gradedMkZero_image_range_of_eq_top p X) ?_
     rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
@@ -795,7 +795,7 @@ theorem degreeOneBasis_repr_gradedMk_of_pow_mul_inl (i : X) (n : ℕ) (k : X) :
     (degreeOneBasis p X).repr (gradedMk p (freeProP p X) 1
       ⟨of i ^ (p * n), pow_mul_mem_pLowerCentralSeries_one p (of i) n⟩) (Sum.inl k) =
       if i = k then n else 0 := by
-  rw [gradedMk_pow_mul, map_nsmul, Finsupp.smul_apply,
+  rw [gradedMk_pow_mul, map_nsmul, smul_apply,
     degreeOneBasis_repr_gradedPow_gradedMkZero_inl, toMul_dualBasis_of, toAdd_ofAdd,
     Pi.single_apply]
   split_ifs <;> simp
@@ -860,7 +860,7 @@ theorem degreeOneBasis_repr_gradedMk_inl (y : pLowerCentralSeries p (freeProP p 
   have hrepr : (degreeOneBasis p X).repr (gradedMk p (freeProP p X) 1 y) (Sum.inl k) =
       (degreeOneBasis p X).repr (gradedMk p (freeProP p X) 1 z) (Sum.inl k) +
         PadicInt.toZMod c := by
-    rw [hyz, gradedMk_mul, map_add, Finsupp.add_apply, degreeOneBasis_repr_gradedMk_of_pow_mul_inl,
+    rw [hyz, gradedMk_mul, map_add, add_apply, degreeOneBasis_repr_gradedMk_of_pow_mul_inl,
       ite_eq_left rfl, hc', ZMod.natCast_zmod_val]
   -- The `k`-th exponent sum of `y` is that of `z` plus `p * c'`.
   have hexp : (exponentSum p X (z : freeProP p X)).toAdd k = p * (c - c') := by

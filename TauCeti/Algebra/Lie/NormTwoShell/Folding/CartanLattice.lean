@@ -110,7 +110,7 @@ theorem mem_foldedCartanLattice_iff (x : ShellLieAlgebra B) :
         (⟨x, hfixed⟩ : fixedCartanLattice B σ) := by
       apply (fixedCartanBasis (B := B) σ).repr.injective
       ext O
-      simp [Finset.sum_apply', Finsupp.single_apply, hf, mul_comm]
+      simp [sum_apply, Finsupp.single_apply, hf, mul_comm]
     simpa only [Submodule.coe_sum, SetLike.val_smul,
       ← foldedH_eq_smul_fixedCartanBasis] using congrArg Subtype.val heq
 

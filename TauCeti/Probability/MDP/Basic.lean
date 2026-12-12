@@ -159,7 +159,7 @@ theorem expect_add_smul_one (v : BoundedFn S) (c : ℝ) (s : S) (a : A) :
 /-- A transition law cannot increase the sup-norm distance between bounded values. -/
 theorem abs_expect_sub_le (v w : BoundedFn S) (s : S) (a : A) :
     |M.expect v s a - M.expect w s a| ≤ ‖v - w‖ := by
-  rw [← M.expect_sub (M.integrable_trans v s a) (M.integrable_trans w s a), ← lp.coeFn_sub]
+  rw [← M.expect_sub (M.integrable_trans v s a) (M.integrable_trans w s a), ← FunLike.coe_sub]
   exact M.abs_expect_le (v - w) s a
 
 /-- The expected next value is `1`-Lipschitz in the bounded value function. -/

@@ -160,7 +160,7 @@ private lemma sum_single_apply (s : Finset (HeckeCoset Δ ⊥ H)) (v : R)
     (x : HeckeCoset Δ ⊥ H) :
     (∑ i ∈ s, Finsupp.single i v : LeftCosetModule Δ H R) x = if x ∈ s then v else 0 := by
   classical
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   simp only [Finsupp.single_apply]
   rw [Finset.sum_ite_eq' s x fun _ ↦ v]
 
@@ -171,7 +171,7 @@ private lemma sum_sum_single_apply (g₁ g₂ β : Δ) (c : R) (x : HeckeCoset �
     (∑ i ∈ smulOrbit H g₁ β, ∑ j ∈ smulOrbit H g₂ i.rep,
         Finsupp.single j c : LeftCosetModule Δ H R) x =
       ((smulOrbit H g₁ β).filter fun i ↦ x ∈ smulOrbit H g₂ i.rep).card • c := by
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   calc ∑ i ∈ smulOrbit H g₁ β, (∑ j ∈ smulOrbit H g₂ i.rep, Finsupp.single j c) x
       = ∑ i ∈ smulOrbit H g₁ β, if x ∈ smulOrbit H g₂ i.rep then c else 0 :=
         Finset.sum_congr rfl fun i _ ↦ sum_single_apply _ c x

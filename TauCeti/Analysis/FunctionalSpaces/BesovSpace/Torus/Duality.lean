@@ -496,7 +496,7 @@ private theorem exists_norm_sub_truncation_le :
     ∑ i ∈ Finset.range N, lp.single q i (lp.normSeq u.weightedBlocks i)
   have hb (i : ℕ) : b i =
       if N ≤ i then 2 ^ (s * i) * ‖littlewoodPaleyBlockLp φ p i u.coeff‖ else 0 := by
-    simp only [b, lp.coeFn_sub, lp.coeFn_sum, Pi.sub_apply, Finset.sum_apply, lp.single_apply,
+    simp only [b, FunLike.coe_sub, FunLike.coe_sum, Pi.sub_apply, Finset.sum_apply, lp.single_apply,
       Pi.single_apply, Finset.sum_ite_eq, Finset.mem_range, lp.normSeq_apply,
       norm_weightedBlocks_apply]
     split_ifs <;> first | omega | ring

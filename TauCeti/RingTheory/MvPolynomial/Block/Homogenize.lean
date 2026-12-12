@@ -153,7 +153,7 @@ theorem blockHomogenize_add (f g : MvPolynomial S R) :
   ext u
   obtain ⟨a, e, rfl⟩ : ∃ a e, u = Finsupp.sumElim a e :=
     ⟨_, _, (comapDomain_sumElim_comapDomain u).symm⟩
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_sumElim_blockHomogenize]
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_sumElim_blockHomogenize]
   split_ifs <;> simp
 
 @[simp]

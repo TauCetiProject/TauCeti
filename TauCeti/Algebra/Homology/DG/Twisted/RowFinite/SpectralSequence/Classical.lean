@@ -202,7 +202,7 @@ theorem indexCohomologyD_single_apply (q : ℤ) (x : {x : P // ind x = q + 1})
     indexCohomologyD hM hm k q (Finsupp.single x c) y =
       indexCohomologyEntry hM hm k (x := x.val) (y := y.val)
         (by rw [x.property, y.property]) c := by
-  rw [indexCohomologyD_single, Finset.sum_apply']
+  rw [indexCohomologyD_single, sum_apply]
   by_cases hy : y ∈ m.indexRowSupport q x
   · rw [Finset.sum_eq_single_of_mem y hy fun z _ hz ↦ Finsupp.single_eq_of_ne hz.symm,
       Finsupp.single_eq_same]
@@ -222,7 +222,7 @@ theorem indexCohomologyD_apply (q : ℤ) (c : {x : P // ind x = q + 1} →₀ hM
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add c c' hc hc' =>
-    rw [map_add, Finsupp.add_apply, hc, hc', Finsupp.sum_add_index' (fun _ ↦ map_zero _)
+    rw [map_add, add_apply, hc, hc', Finsupp.sum_add_index' (fun _ ↦ map_zero _)
       fun _ ↦ map_add _]
   | single x a => rw [indexCohomologyD_single_apply, Finsupp.sum_single_index]; exact map_zero _
 

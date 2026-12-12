@@ -101,7 +101,7 @@ private theorem equivFinsuppOfBasisRight_map_apply
       simp only [Algebra.TensorProduct.map_tmul,
         TensorProduct.equivFinsuppOfBasisRight_apply_tmul_apply, AlgHom.id_apply, map_smul]
   | add x y hx hy =>
-      simpa only [map_add, LinearEquiv.map_add, Finsupp.add_apply] using
+      simpa only [map_add, LinearEquiv.map_add, add_apply] using
         congrArg₂ (· + ·) hx hy
 
 private theorem tensorMap_eq_zero_iff_coefficients

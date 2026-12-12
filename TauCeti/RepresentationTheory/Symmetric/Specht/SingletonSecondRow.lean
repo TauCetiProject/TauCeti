@@ -307,7 +307,7 @@ theorem polytabloid_eq_single_sub_single (h1 : μ.rowLen 1 = 1) (h2 : μ.rowLen 
   have hne := swap_smul_tabloid_ne h1 h2 t
   rw [← MonoidAlgebra.coeff_inj]
   ext X
-  rw [MonoidAlgebra.coeff_sub, Finsupp.sub_apply, MonoidAlgebra.coeff_single,
+  rw [MonoidAlgebra.coeff_sub, sub_apply, MonoidAlgebra.coeff_single,
     MonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
   rcases eq_or_ne X (tabloid t) with rfl | hX
   · rw [polytabloid_coeff_tabloid]

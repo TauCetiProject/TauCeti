@@ -113,7 +113,7 @@ theorem eq_add_smul_edgeBasis_of_mem_facetFace (hx : IsSmoothVertex i u c x)
   rw [← sub_eq_iff_eq_add']
   refine (hx.edgeBasis hi).repr.injective (Finsupp.ext fun k ↦ ?_)
   have hxk : x (i (u k)) = c k := mem_activeSet_facetPairing.1 k.property
-  rw [hx.edgeBasis_repr, map_smul, Module.Basis.repr_self, Finsupp.smul_apply,
+  rw [hx.edgeBasis_repr, map_smul, Module.Basis.repr_self, smul_apply,
     Finsupp.single_apply, sub_apply, hxk]
   by_cases hjk : j = k
   · subst hjk

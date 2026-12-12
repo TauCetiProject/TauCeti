@@ -94,7 +94,7 @@ theorem ofLpMultiplication_generator_apply_apply (hp : p ≠ ∞) (m : ι → �
         (shiftedMultiplier m a hm)).toStronglyContinuousSemigroup.generator a := by
     rw [ofLpMultiplication, generator_expShift]
   rw [LinearPMap.congr_fun hgen x.property (hgen ▸ x.property), LinearPMap.subScalar_apply]
-  simp only [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
     ContractionSemigroup.ofLpMultiplication_generator_apply_apply, shiftedMultiplier_coe]
   ring
 

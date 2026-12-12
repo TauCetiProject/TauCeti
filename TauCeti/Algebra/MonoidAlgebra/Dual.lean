@@ -92,7 +92,8 @@ variable {R G M : Type*} [CommSemiring R] [Group G]
 private noncomputable def dualLinearMap :
     Module.Dual (MonoidAlgebra R G) M →ₗ[(MonoidAlgebra R G)ᵐᵒᵖ] Module.Dual R M where
   toFun φ :=
-    Finsupp.lapply 1 ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ φ.restrictScalars R
+    FunLike.evalLinearMap R (G →₀ R) 1 ∘ₗ (MonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
+      φ.restrictScalars R
   map_add' φ ψ := by ext m; rfl
   map_smul' a φ := by
     ext m

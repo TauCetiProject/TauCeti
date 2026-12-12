@@ -552,13 +552,14 @@ theorem basisModificationDelta_eq_gradedPow_add_sum [Fintype X] (hm : 1 ≤ m)
   -- Both sides are linear in `ρ`; compare them on the standard basis of `gr_1(F)`.
   have key : (basisModificationDelta p X hm).flip v =
       (gradedPowAddMonoidHom p (freeProP p X) hm).toZModLinearMap p ∘ₗ
-          (∑ i, (Finsupp.lapply (Sum.inl i) ∘ₗ (degreeOneBasis p X).repr.toLinearMap).smulRight
+          (∑ i, (FunLike.evalLinearMap _ _ (Sum.inl i) ∘ₗ (degreeOneBasis p
+              X).repr.toLinearMap).smulRight
             (v i)) +
         ∑ i, gradedBracketLinear p (freeProP p X) m 0 (v i) ∘ₗ degreeOneDeriv p X i := by
     refine (degreeOneBasis p X).ext fun b ↦ ?_
     simp only [LinearMap.flip_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
       LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_self,
-          Finsupp.lapply_apply,
+          FunLike.evalLinearMap_apply,
       AddMonoidHom.coe_toZModLinearMap, gradedPowAddMonoidHom_apply, gradedBracketLinear_apply,
       Finsupp.single_apply]
     rcases b with j | jk
@@ -580,7 +581,7 @@ theorem basisModificationDelta_eq_gradedPow_add_sum [Fintype X] (hm : 1 ≤ m)
           (fun h ↦ (h (Finset.mem_univ _)).elim), ite_eq_left rfl]
   have h := LinearMap.congr_fun key ρ
   simpa only [LinearMap.flip_apply, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
     AddMonoidHom.coe_toZModLinearMap, gradedPowAddMonoidHom_apply, gradedBracketLinear_apply]
     using h
 
@@ -741,9 +742,9 @@ theorem span_range_degreeOneDeriv_eq_top_iff_nondegenerate_degreeOneForm
     rw [Function.comp_apply, LinearEquiv.apply_symm_apply]
     ext k
     rw [Module.Basis.equivFun_apply, Fintype.linearCombination_apply, map_sum,
-      Finsupp.finsetSum_apply, Matrix.vecMul, dotProduct]
+      sum_apply, Matrix.vecMul, dotProduct]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul, degreeZeroBasis_repr_degreeOneDeriv, hM,
+    rw [map_smul, smul_apply, smul_eq_mul, degreeZeroBasis_repr_degreeOneDeriv, hM,
       LinearMap.BilinForm.toMatrix_apply]
   rw [← Fintype.range_linearCombination, LinearMap.range_eq_top, hD,
     Function.Surjective.of_comp_iff' (degreeZeroBasis p X).equivFun.symm.bijective,

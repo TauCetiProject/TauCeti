@@ -222,7 +222,7 @@ theorem rootLE_iff_sub_mem_hull_of_eq_sum_int {x y : M} (z : b.support → ℤ)
   have he := Fintype.linearIndependent_iffₛ.mp
     (b.linearIndepOn_root.restrict_scalars' ℚ) _ _ heq
   have hnonneg (i : b.support) : 0 ≤ z i := by
-    have hi : (0 : ℚ) ≤ z i := (he i).symm ▸ (q i).property
+    have hi : (0 : ℚ) ≤ z i := (he i).symm ▸ (q i).val_nonneg
     exact_mod_cast hi
   have hc := (P.rootLE_sum_int_iff b 0 z).mpr hnonneg
   simpa only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, rootLE, sub_zero, ← hz] using hc

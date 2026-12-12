@@ -153,7 +153,7 @@ private theorem covectorDifferentialOnGenerator_oddCovector_singleton_apply (j m
       (if j = m then Polynomial.X ^ (-m).toNat else 0) +
         (if j = m + 1 then Polynomial.X ^ (m + 1).toNat else 0) := by
   classical
-  rw [covectorDifferentialOnGenerator_oddCovector_singleton, Finsupp.add_apply,
+  rw [covectorDifferentialOnGenerator_oddCovector_singleton, add_apply,
     Finsupp.single_apply, Finsupp.single_apply]
   simp only [PlumbingGraph.CovectorCube.mk.injEq, oddCovector_injective.eq_iff, and_true]
   congr 1

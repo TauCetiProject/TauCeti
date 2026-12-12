@@ -131,8 +131,8 @@ theorem moduleProjective_of_sumOfConjugates_eq_id [Module.Projective k V]
 /-- On the free `k[G]`-module `ι →₀ k[G]`, the identity is the sum of conjugates `∑_g g⁻¹ φ₀(g ·)`
 of the coordinatewise projection `φ₀` to the coefficient at `1 ∈ G`, `a ↦ single 1 (a 1)`. -/
 theorem sumOfConjugates_mapRange_single_one_eq_id (ι : Type*) :
-    (Finsupp.mapRange.linearMap (MonoidAlgebra.lsingle (R := k) (1 : G) ∘ₗ Finsupp.lapply 1 ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) :
+    (Finsupp.mapRange.linearMap (MonoidAlgebra.lsingle (R := k) (1 : G) ∘ₗ
+      FunLike.evalLinearMap k (G →₀ k) 1 ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) :
         (ι →₀ MonoidAlgebra k G) →ₗ[k] ι →₀ MonoidAlgebra k G).sumOfConjugates G =
       LinearMap.id := by
   classical

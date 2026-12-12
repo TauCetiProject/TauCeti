@@ -307,9 +307,9 @@ theorem circleBasis_repr_deleteCircle [Finite σ] (b : Bool) (z : CircleTensor R
   obtain ⟨w, rfl⟩ := (tmulEquiv R R[ε]).surjective z
   induction w using TensorProduct.inductionOn with
   | tmul x y =>
-    rw [deleteCircle_tmulEquiv, circleBasis_repr_tmulEquiv, map_smul, Finsupp.smul_apply,
+    rw [deleteCircle_tmulEquiv, circleBasis_repr_tmulEquiv, map_smul, smul_apply,
       smul_eq_mul, Sum.elim_comp_inl, Sum.elim_comp_inr, mul_comm]
-  | add w w' hw hw' => simp only [map_add, Finsupp.add_apply, hw, hw']
+  | add w w' hw hw' => simp only [map_add, add_apply, hw, hw']
 
 section X
 
@@ -353,7 +353,7 @@ theorem deleteCircle_circleX_inr (b : Bool) (z : CircleTensor R (σ ⊕ Unit)) :
       simp
     conv_lhs => rw [← circleBasis_repr_unit_smul_add R y]
     simp only [map_add, map_smul, circleX_circleBasis, Bool.false_eq_true, ite_false, ite_true,
-      smul_zero, add_zero, hu, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply]
+      smul_zero, add_zero, hu, Module.Basis.repr_self, smul_apply, Finsupp.single_apply]
     cases b <;> simp [funext_iff]
   | add w w' hw hw' => cases b <;> simp_all
 

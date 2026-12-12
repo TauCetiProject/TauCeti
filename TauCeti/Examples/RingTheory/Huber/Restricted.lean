@@ -77,7 +77,7 @@ theorem coeff_reduction_quadratic_mod_p_sq :
     dsimp only [red, f]
     rw [coeff_quotientSpanPowIsRestrictedEquivMvPolynomialZMod_mk, coe_polynomialToRestricted,
       MvPolynomial.coeff_coe]
-    simp only [q, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_C_mul]
+    simp only [q, AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_C_mul]
   refine ⟨by simp [hred, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow],
     by simp [hred, MvPolynomial.coeff_one, MvPolynomial.coeff_X, MvPolynomial.coeff_X_pow,
       eq_comm (a := (0 : Fin 1 →₀ ℕ)), Finsupp.single_eq_zero], ?_⟩

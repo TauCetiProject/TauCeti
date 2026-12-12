@@ -133,7 +133,7 @@ theorem dedekindZetaData_hasFunctionalEquation : (dedekindZetaData K).HasFunctio
     have h0 : (0 : ℂ) = 1 - s ↔ 1 = s := by rw [eq_comm, sub_eq_zero]
     have h1 : (1 : ℂ) = 1 - s ↔ 0 = s := by rw [eq_comm, sub_eq_self, eq_comm]
     rw [← map_one (starRingEnd ℂ), ← map_sub, hconj]
-    simp only [dedekindZetaData_polarOrder, Finsupp.add_apply, Finsupp.single_apply,
+    simp only [dedekindZetaData_polarOrder, add_apply, Finsupp.single_apply,
       h0, h1, add_comm]
   completed_eq s _ _ := by
     simp [completedDedekindZeta_one_sub]

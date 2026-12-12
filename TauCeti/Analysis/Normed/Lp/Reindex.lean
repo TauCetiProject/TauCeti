@@ -196,7 +196,7 @@ theorem lp.norm_le_of_forall_eq_sum_Ico_sub_add [Fact (1 ≤ p)] {f f' : lp (fun
     lp.norm_le_of_forall_eq_indicator_comp (hg d) fun _ ↦ rfl
   have hf' : f' = ∑ d ∈ Finset.range (2 * L), T d := by
     ext j
-    rw [h, Finset.sum_Ico_sub_add_eq_sum_range_indicator, lp.coeFn_sum, Finset.sum_apply]
+    rw [h, Finset.sum_Ico_sub_add_eq_sum_range_indicator, FunLike.coe_sum, Finset.sum_apply]
   calc ‖f'‖ ≤ ∑ d ∈ Finset.range (2 * L), ‖T d‖ := hf' ▸ norm_sum_le _ _
     _ ≤ ∑ _d ∈ Finset.range (2 * L), ‖f‖ := Finset.sum_le_sum fun d _ ↦ hT d
     _ = 2 * L * ‖f‖ := by simp
@@ -508,7 +508,7 @@ theorem lp.exists_eq_sum_add_and_norm_le {α : Type*} [AddGroup α] [Fact (1 ≤
     (f : lp (fun _ : α ↦ G) p) (S : Finset α) : ∃ f' : lp (fun _ : α ↦ G) p,
       (∀ j, f' j = ∑ i ∈ S, f (j + i)) ∧ ‖f'‖ ≤ S.card * ‖f‖ := by
   refine ⟨∑ i ∈ S, AddEquiv.lpCongrLeft p G (Equiv.subRight i) f, fun j ↦ ?_, ?_⟩
-  · rw [lp.coeFn_sum, Finset.sum_apply]
+  · rw [FunLike.coe_sum, Finset.sum_apply]
     simp
   · calc ‖∑ i ∈ S, AddEquiv.lpCongrLeft p G (Equiv.subRight i) f‖
           ≤ ∑ i ∈ S, ‖AddEquiv.lpCongrLeft p G (Equiv.subRight i) f‖ := norm_sum_le _ _

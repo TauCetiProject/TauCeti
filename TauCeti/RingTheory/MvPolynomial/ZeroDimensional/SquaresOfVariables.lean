@@ -159,7 +159,7 @@ theorem iInf_ker_lmul_quotient_mk_X_span_range_X_sq [Fintype σ] :
     -- An exponent `d ≠ e` of `p` has some coordinate at least `2`: otherwise, since every
     -- `X j * p` lies in `I`, each coordinate of `d` is `1`.
     intro d hd
-    simp only [mem_support_iff, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+    simp only [mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply,
       coeff_monomial] at hd
     split_ifs at hd with hed
     · subst d
@@ -170,7 +170,7 @@ theorem iInf_ker_lmul_quotient_mk_X_span_range_X_sq [Fintype σ] :
     obtain ⟨l, hl⟩ := mem_span_range_X_sq_iff.1 (hmem j) (Finsupp.single j 1 + d)
       (by simpa only [mem_support_iff, coeff_X_mul] using hd')
     rw [he]
-    rw [Finsupp.add_apply, Finsupp.single_apply] at hl
+    rw [add_apply, Finsupp.single_apply] at hl
     have := hlt j
     have := hlt l
     split_ifs at hl with hjl

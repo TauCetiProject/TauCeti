@@ -49,9 +49,9 @@ theorem basis_repr_mkQ (b : Basis ι ℤ G) (v : G) (i : ι) :
     (basis b).repr (mkQ n v) i = (b.repr v i : ZMod n) := by
   -- Both sides are additive in `v` and agree on the vectors of `b`, by `basis_apply_eq_mkQ`.
   let f : G →+ ZMod n :=
-    (Finsupp.applyAddHom i).comp ((basis b).repr.toAddMonoidHom.comp (mkQ n))
+    (FunLike.evalAddMonoidHom _ i).comp ((basis b).repr.toAddMonoidHom.comp (mkQ n))
   let g : G →+ ZMod n :=
-    (Int.castAddHom _).comp ((Finsupp.applyAddHom i).comp b.repr.toAddMonoidHom)
+    (Int.castAddHom _).comp ((FunLike.evalAddMonoidHom _ i).comp b.repr.toAddMonoidHom)
   refine DFunLike.congr_fun (AddMonoidHom.toIntLinearMap_injective
     (b.ext (f₁ := f.toIntLinearMap) (f₂ := g.toIntLinearMap) fun j ↦ ?_)) v
   obtain rfl | hji := eq_or_ne j i <;> simp [f, g, ← basis_apply_eq_mkQ, *]

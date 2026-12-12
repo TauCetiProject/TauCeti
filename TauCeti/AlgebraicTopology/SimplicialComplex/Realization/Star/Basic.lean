@@ -500,7 +500,7 @@ theorem continuous_starRay
       (continuous_subtypeVal.comp continuous_fst))
   have ht : Continuous (fun p : geometricLink K v × Ico (0 : ℝ) 1 => (p.2 : ℝ)) :=
     continuous_subtypeVal.comp continuous_snd
-  simp only [Function.comp_apply, Finsupp.add_apply, Finsupp.smul_apply,
+  simp only [Function.comp_apply, add_apply, smul_apply,
     Finsupp.single_apply, smul_eq_mul]
   by_cases h : v = w
   · simp only [h, ↓reduceIte]

@@ -146,7 +146,7 @@ theorem exists_mul_pMonomial_eq_pow_mul_pMonomial_add (b : ι → M) (e f : ι �
     Finsupp.prod_of_support_subset _ Finsupp.support_add _ fun _ _ ↦ pow_zero _
   have hexp : ∀ i, p * (((e i : ℕ) + (f i : ℕ)) / p) + ((e + f) i : ℕ) = (e i : ℕ) + (f i : ℕ) := by
     intro i
-    rw [Finsupp.add_apply, Fin.val_add, Nat.div_add_mod]
+    rw [add_apply, Fin.val_add, Nat.div_add_mod]
   rw [he, hf, hef, ← Finset.prod_pow, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [← pow_mul, mul_comm _ p, ← pow_add, ← pow_add, hexp i]

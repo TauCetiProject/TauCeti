@@ -156,7 +156,7 @@ private theorem tensorCoact_coevaluation_apply_one (M : FGComoduleCat.{u, v, u} 
     rw [← Module.Basis.ofVectorSpace_apply_self k M i]
     exact Module.Basis.repr_self_apply (Module.Basis.ofVectorSpace k M) i j
   simpa only [Module.Basis.coe_ofVectorSpace, map_sum,
-    TensorProduct.equivFinsuppOfBasisLeft_apply_tmul, Finsupp.coe_finsetSum,
+    TensorProduct.equivFinsuppOfBasisLeft_apply_tmul, FunLike.coe_sum,
     Finset.sum_apply, Finsupp.mapRange_apply, Module.Basis.tensorProduct_repr_tmul_apply,
     Module.Basis.dualBasis_repr, Module.Basis.coord_apply, hrepr, smul_eq_mul,
     mul_ite, mul_one, mul_zero, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq',

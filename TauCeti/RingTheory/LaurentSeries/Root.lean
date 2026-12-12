@@ -32,7 +32,7 @@ to prime degree `p`:
 * `LaurentSeries.exists_pow_eq_expand_of_exists_pow_eq_constantCoeff_powerSeriesPart`: over a field
   `K` with `(d : K) ≠ 0`, `expand K d f` has a `d`-th root whenever
   `constantCoeff f.powerSeriesPart` is a `d`-th power in `K`.
-* `LaurentSeries.exists_pow_eq_expand`: over a field `K` with `[RootableBy Kˣ ℕ]`, every expanded
+* `LaurentSeries.exists_pow_eq_expand`: over a field `K` with `[IsRootableBy Kˣ ℕ]`, every expanded
   Laurent series `expand K d f` is a `d`-th power in `K⸨X⸩`.
 -/
 
@@ -87,7 +87,7 @@ theorem exists_pow_eq_expand_of_exists_pow_eq_constantCoeff_powerSeriesPart {d :
 
 /-- Over a field `K` whose unit group `Kˣ` is `ℕ`-rootable, every expanded Laurent series
 `expand K d f` has a `d`-th root in `K⸨X⸩`, in arbitrary characteristic. -/
-theorem exists_pow_eq_expand [RootableBy Kˣ ℕ] (d : ℕ+) (f : K⸨X⸩) :
+theorem exists_pow_eq_expand [IsRootableBy Kˣ ℕ] (d : ℕ+) (f : K⸨X⸩) :
     ∃ g : K⸨X⸩, g ^ (d : ℕ) = expand K d f := by
   induction hd : (d : ℕ) using Nat.strong_induction_on generalizing d f with
   | ind n ih =>
@@ -111,12 +111,12 @@ theorem exists_pow_eq_expand [RootableBy Kˣ ℕ] (d : ℕ+) (f : K⸨X⸩) :
           refine exists_pow_eq_expand_of_surjective_frobenius p (fun a ↦ ?_) h
           rcases eq_or_ne a 0 with rfl | ha
           · exact ⟨0, map_zero _⟩
-          · obtain ⟨c, hc⟩ := RootableBy.surjective_pow Kˣ ℕ p.ne_zero (Units.mk0 a ha)
+          · obtain ⟨c, hc⟩ := IsRootableBy.surjective_pow Kˣ ℕ p.ne_zero (Units.mk0 a ha)
             exact ⟨c, congrArg Units.val hc⟩
         · refine exists_pow_eq_expand_of_exists_pow_eq_constantCoeff_powerSeriesPart hp0 ?_
           rcases eq_or_ne (PowerSeries.constantCoeff h.powerSeriesPart) 0 with hc0 | hc0
           · exact ⟨0, by rw [hc0, zero_pow p.ne_zero]⟩
-          · obtain ⟨c, hc⟩ := RootableBy.surjective_pow Kˣ ℕ p.ne_zero (Units.mk0 _ hc0)
+          · obtain ⟨c, hc⟩ := IsRootableBy.surjective_pow Kˣ ℕ p.ne_zero (Units.mk0 _ hc0)
             exact ⟨c, congrArg Units.val hc⟩
       obtain ⟨g, hg⟩ := hprime
       refine ⟨g, ?_⟩

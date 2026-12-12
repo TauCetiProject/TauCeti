@@ -369,7 +369,7 @@ private theorem exists_replacementMultiplier (h : p.IsMutation k q)
   let φ := (g ^ N)⁻¹ * (r • (p.chart.monomial δ : D))
   have base := replacement_exponents h hp (l := 0) (Nat.zero_le _)
   have hδk : δ (row k) = -(N : ℤ) := by
-    simp only [δ, Finsupp.sub_apply, latticeMutation_apply_row, base.1, base.2,
+    simp only [δ, sub_apply, latticeMutation_apply_row, base.1, base.2,
       zero_mul, Nat.cast_zero, Nat.sub_zero, sub_zero, N, b]
   have hδj : δ (row j) = 0 := by
     simpa only [δ, h.state_eq] using

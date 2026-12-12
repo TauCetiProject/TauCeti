@@ -304,7 +304,7 @@ private lemma exists_reduction_of_balance_pos {n L p : ℕ} {A : Multiset ℕ}
     · exact hA₀ b hb₀
   have hfac (q : ℕ) : a.factorization q = (a / p).factorization q + (if p = q then 1 else 0) := by
     conv_lhs => rw [← Nat.mul_div_cancel' hpa]
-    rw [factorization_mul hp_prime.ne_zero (by omega), Finsupp.add_apply, hp_prime.factorization,
+    rw [factorization_mul hp_prime.ne_zero (by omega), add_apply, hp_prime.factorization,
       Finsupp.single_apply, add_comm]
   have hbal_p : factorialFactorizationBalance n A' p = factorialFactorizationBalance n A p - 1 := by
     rw [hA_eq, factorialFactorizationBalance_cons n p (by omega) hA₀0,

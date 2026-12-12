@@ -320,7 +320,7 @@ theorem basisCoordinates_cauchyProduct [CommSemiring R] [AddCommMonoid V] [Modul
     exact ⟨rfl, ((Set.Finite.mem_toFinset _).1 hp).1⟩
   rw [NovikovModule.kernelProduct_apply_val_eq_sum (s := S) (hs := ?_), basisCoordinates_apply_val,
     coeff_cauchyProduct_eq_sum_of_injOn (F := S) (f := fun q => (q.1.2, q.2.2))
-      (fun q hq => (hS hq).2) ?_ ?_, map_sum, Finset.sum_apply']
+      (fun q hq => (hS hq).2) ?_ ?_, map_sum, sum_apply]
   · refine Finset.sum_congr rfl fun q hq => ?_
     rw [(hS hq).1]
     simp [cauchyKernel_apply, (hS hq).2, mul_comm]

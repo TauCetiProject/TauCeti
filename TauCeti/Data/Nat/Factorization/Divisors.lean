@@ -57,7 +57,7 @@ private theorem factorization_divisorOfExponents (m : ℕ) (hm : m ≠ 0)
     (divisorOfExponents m hm f).val.factorization p =
         ∑ q : m.primeFactors, if q = p then (f q).val else 0 := by
       rw [divisorOfExponents, factorization_prod (fun q _ ↦ hne q)]
-      simp only [Finsupp.finsetSum_apply]
+      simp only [sum_apply]
       apply sum_congr rfl
       intro q _
       rw [(prime_of_mem_primeFactors q.property).factorization_pow, Finsupp.single_apply]

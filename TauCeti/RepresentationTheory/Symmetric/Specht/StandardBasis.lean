@@ -245,9 +245,9 @@ theorem linearIndependent_polytabloid {R : Type*} [CommRing R] (μ : YoungDiagra
     0 := by
     rw [hsum]
     simp
-  rw [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  rw [MonoidAlgebra.coeff_sum, sum_apply,
     Finset.sum_eq_single_of_mem T₀ hT₀s hzero] at hcoeff
-  simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, polytabloid_coeff_tabloid,
+  simp only [MonoidAlgebra.coeff_smul, smul_apply, polytabloid_coeff_tabloid,
     smul_eq_mul, mul_one] at hcoeff
   exact hg₀ hcoeff
 

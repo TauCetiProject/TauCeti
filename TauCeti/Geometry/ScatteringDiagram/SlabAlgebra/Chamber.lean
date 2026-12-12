@@ -207,7 +207,7 @@ theorem rightChamberMap_binomial {S : Type*} [CommRing S] (t : S) (a : ℕ) (b :
 private def coeffLiftLinearMap (q : B) (k : ℤ) (z : NodeAlgebra B q) :
     AddMonoidAlgebra.grade B k →ₗ[B] NodeAlgebra B q :=
   ((LinearMap.smulRight (1 : B →ₗ[B] B) z).comp
-    ((Finsupp.lapply k).comp (AddMonoidAlgebra.coeffLinearEquiv B).toLinearMap)).comp
+    ((FunLike.evalLinearMap _ _ k).comp (AddMonoidAlgebra.coeffLinearEquiv B).toLinearMap)).comp
     (AddMonoidAlgebra.grade B k).subtype
 
 @[simp] private theorem coeffLiftLinearMap_apply (q : B) (k : ℤ) (z : NodeAlgebra B q)
@@ -499,7 +499,7 @@ private def tangentialLiftLinearMap (q : AddMonoidAlgebra S Λ) (p : ℤ × Λ)
     AddMonoidAlgebra.grade S p →ₗ[S] NodeAlgebra (AddMonoidAlgebra S Λ) q :=
   ((LinearMap.smulRight LinearMap.id
       (algebraMap (AddMonoidAlgebra S Λ) _ (AddMonoidAlgebra.single p.2 1) * z)).comp
-    ((Finsupp.lapply p).comp (AddMonoidAlgebra.coeffLinearEquiv S).toLinearMap)).comp
+    ((FunLike.evalLinearMap _ _ p).comp (AddMonoidAlgebra.coeffLinearEquiv S).toLinearMap)).comp
     (AddMonoidAlgebra.grade S p).subtype
 
 private theorem tangentialLiftLinearMap_apply (q : AddMonoidAlgebra S Λ) (p : ℤ × Λ)
@@ -507,7 +507,8 @@ private theorem tangentialLiftLinearMap_apply (q : AddMonoidAlgebra S Λ) (p : �
     tangentialLiftLinearMap q p z a = algebraMap (AddMonoidAlgebra S Λ) _
       (AddMonoidAlgebra.single p.2 ((a : AddMonoidAlgebra S (ℤ × Λ)).coeff p)) * z := by
   simp only [tangentialLiftLinearMap, LinearMap.comp_apply, Submodule.subtype_apply,
-    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply, Finsupp.lapply_apply,
+    LinearEquiv.coe_toLinearMap, AddMonoidAlgebra.coeffLinearEquiv_apply,
+        FunLike.evalLinearMap_apply,
     LinearMap.smulRight_apply, LinearMap.id_apply]
   rw [← smul_mul_assoc]; congr 1
   rw [Algebra.smul_def, IsScalarTower.algebraMap_apply S (AddMonoidAlgebra S Λ),

@@ -272,13 +272,13 @@ private theorem toLex_sum_single_lt {r : ι → m} {c : ι → n} (hr : StrictMo
     · simp [Prod.Lex.toLex_le_toLex, hr hi]
   rw [Finsupp.Lex.lt_iff]
   refine ⟨toLex (r j₀, c j₀), fun w hw ↦ ?_, ?_⟩
-  · simp only [ofLex_toLex, Finset.sum_apply']
+  · simp only [ofLex_toLex, sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     by_cases hi : i < j₀
     · rw [hfix i hi]
     · obtain ⟨h₁, h₂⟩ := hge i (not_lt.1 hi)
       rw [Finsupp.single_eq_of_ne (hw.trans_le h₁).ne, Finsupp.single_eq_of_ne (hw.trans_le h₂).ne]
-  · simp only [ofLex_toLex, Finset.sum_apply']
+  · simp only [ofLex_toLex, sum_apply]
     -- The variable `(r j₀, c j₀)` occurs on the diagonal but not in the term of `σ`.
     rw [Finset.sum_eq_zero fun i _ ↦ Finsupp.single_eq_of_ne fun h ↦ ?_]
     · exact (Finset.single_le_sum (f := fun i ↦ Finsupp.single (toLex (r i, c i)) 1 _)

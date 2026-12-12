@@ -73,10 +73,10 @@ private theorem stabilized_diagonal (q : Rˣ) (b : BraidGroup (n + 1))
   rcases lt_trichotomy (w (Fin.last n)) c with h | h | h
   · simp only [h.ne, h, ↓reduceIte, hswap, hswap₂,
       jimbo_strandIncl_single_snoc_apply_snoc, single_apply, hpair, mul_zero]
-  · simp only [h, ↓reduceIte, map_smul, Finsupp.smul_apply, smul_eq_mul,
+  · simp only [h, ↓reduceIte, map_smul, smul_apply, smul_eq_mul,
       jimbo_strandIncl_single_snoc_apply_snoc, single_eq_same, mul_one, mul_comm]
   · simp only [h.ne.symm, h.not_gt, ↓reduceIte, hswap, hswap₂, map_add, map_smul,
-      Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, jimbo_strandIncl_single_snoc_apply_snoc,
+      add_apply, smul_apply, smul_eq_mul, jimbo_strandIncl_single_snoc_apply_snoc,
       single_apply, hpair, zero_add, mul_one, mul_comm]
 
 /-- Positive Markov stabilization multiplies the weighted trace by `q ^ N`. -/

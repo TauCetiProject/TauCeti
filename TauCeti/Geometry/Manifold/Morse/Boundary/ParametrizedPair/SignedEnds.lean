@@ -1004,7 +1004,7 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_parametrizedEdgeMap_s
       hX₀.parametrizedEdgeMap hX₁ 𝔬₀ 𝔬₁ Φ 0 hf₁ R - hX₀.parametrizedEdgeMap hX₁ 𝔬₀ 𝔬₁ Φ 1 hf₁ R :=
   (h.signedMorseBoundary_comp_signedDegreeOneMap_add_eq_iff hf₁ h₀ hf₀ h₁ hΦ.continuous
     fun _ _ _ z _ ↦ hΦ.mdifferentiable (by simp) z).2 fun p q ↦ by
-      rw [LinearMap.sub_apply, Finsupp.sub_apply, parametrizedEdgeMap_single_apply,
+      rw [LinearMap.sub_apply, sub_apply, parametrizedEdgeMap_single_apply,
         parametrizedEdgeMap_single_apply, one_mul, one_mul, ← Int.cast_add, ← Int.cast_sub,
         finsum_mem_brokenDegreeOneSign_eq_parametrizedEdgeCoeff_sub h h₀ h₁ hf₀ hf₁ hΦ hΨ hΨΦ hΦΨ
           hedge 𝔬₀ 𝔬₁ p q]

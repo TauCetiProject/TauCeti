@@ -115,7 +115,7 @@ private theorem radicalLayerMap_bijective (h : IsAdmissibleIdeal I) :
     apply (pathAlgebraBasis k Q).repr.injective
     apply Finsupp.ext
     intro p
-    simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply]
     by_contra hp
     have := mem_grade_iff.1 x.property p (Finsupp.mem_support_iff.2 hp)
     have := hlong p hp

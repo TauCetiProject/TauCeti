@@ -134,7 +134,7 @@ theorem cocharEquiv_apply (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicati
 /-- The coordinate evaluation cocharacter corresponds to the standard coordinate vector. -/
 @[simp]
 theorem cocharEquiv_applyAddHom [DecidableEq σ] (i : σ) :
-    cocharEquiv (Finsupp.applyAddHom i).toMultiplicative = (Pi.single i 1 : σ → ℤ) := by
+    cocharEquiv (FunLike.evalAddMonoidHom _ i).toMultiplicative = (Pi.single i 1 : σ → ℤ) := by
   ext j
   simp [cocharEquiv_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
 
@@ -278,7 +278,7 @@ theorem eq_zero_of_forall_pairing_eq_zero {m : σ →₀ ℤ}
     m = 0 := by
   ext j
   -- Pair against the coordinate cocharacter `m ↦ ofAdd (m j)`.
-  have hj := h (AddMonoidHom.toMultiplicative (Finsupp.applyAddHom j))
+  have hj := h (AddMonoidHom.toMultiplicative (FunLike.evalAddMonoidHom _ j))
   rw [DiagonalizableGroup.pairing_def] at hj
   simpa [AddMonoidHom.coe_toMultiplicative] using hj
 

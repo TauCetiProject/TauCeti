@@ -93,7 +93,7 @@ theorem weight_characterWeight (d : σ →₀ ℕ) :
     Finsupp.weight (characterWeight σ n) d = QuotientAddGroup.mk fun i ↦ (d i : ZMod n) := by
   induction d using Finsupp.induction_linear with
   | zero =>
-    simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply, Nat.cast_zero]
+    simp only [map_zero, FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero]
     exact (QuotientAddGroup.mk_zero _).symm
   | add d e hd he =>
     rw [map_add, hd, he, ← QuotientAddGroup.mk_add]

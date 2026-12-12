@@ -515,7 +515,7 @@ theorem eq_algebraMap_of_forall_commute_cubicSite (hN : Even N) {z : CubicTorus 
     z = algebraMap ℂ (CubicTorus N) (cubicScalarCoefficient N z) := by
   set c := basis ℂ (Multiplicative (Fin N → ZMod 3)) (cubicFactor N)
   refine c.repr.injective (Finsupp.ext fun g ↦ ?_)
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, repr_one, Finsupp.smul_apply, Finsupp.single_apply,
+  rw [Algebra.algebraMap_eq_smul_one, map_smul, repr_one, smul_apply, Finsupp.single_apply,
     cubicScalarCoefficient_eq_repr_one, smul_eq_mul]
   split_ifs with hg
   · rw [← hg, mul_one]

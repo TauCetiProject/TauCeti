@@ -208,9 +208,9 @@ theorem fst_eq_snd_of_mem_support_zigzagBacktrackCoefficients
     ∀ w ∈ (zigzagBacktrackCoefficients P a).support, ∀ i, (w i).fst = (w (i + 1)).snd := by
   classical
   intro w hw i
-  rw [Finsupp.mem_support_iff, zigzagBacktrackCoefficients, Finsupp.finsetSum_apply] at hw
+  rw [Finsupp.mem_support_iff, zigzagBacktrackCoefficients, sum_apply] at hw
   obtain ⟨p, hp, hpw⟩ := Finset.exists_ne_zero_of_sum_ne_zero hw
-  rw [Finsupp.add_apply, Finsupp.single_apply, Finsupp.single_apply] at hpw
+  rw [add_apply, Finsupp.single_apply, Finsupp.single_apply] at hpw
   by_cases h₁ : zigzagBacktrackWalk G p.1 p.2 = w
   · subst h₁
     simpa using zigzagBacktrackWalk_fst_eq_snd (hP p hp) 0 i

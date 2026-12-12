@@ -231,7 +231,7 @@ theorem exists_mul_toLaurent_monomial (f : LaurentRing R K) :
       rw [toLaurent_monomial, toLaurent_monomial, single_mul_single, mul_one]
       congr 1
       ext i
-      simp only [k, Finsupp.add_apply, Finsupp.mapRange_apply, Finsupp.neg_apply]
+      simp only [k, add_apply, Finsupp.mapRange_apply, neg_apply]
       omega
     refine ⟨k + n, q * monomial n 1 + p * monomial k 1, ?_, ?_⟩
     · have hkn : (monomial (k + n) 1 : MvPolynomial K R) =
@@ -240,7 +240,7 @@ theorem exists_mul_toLaurent_monomial (f : LaurentRing R K) :
       ring
     · intro i hi
       have hk : k i = 0 := by
-        simp only [k, Finsupp.mapRange_apply, Finsupp.neg_apply]
+        simp only [k, Finsupp.mapRange_apply, neg_apply]
         exact Int.toNat_eq_zero.mpr (neg_nonpos.mpr (hi m (Finset.mem_insert_self _ _)))
       simp [hk, hn i (fun a ha ↦ hi a (Finset.mem_insert_of_mem ha))]
 

@@ -41,7 +41,7 @@ theorem classSum_eq_sum {k : Type*} [Semiring k] (C : ConjClasses G) :
 @[simp]
 theorem classSum_coeff {k : Type*} [Semiring k] (C : ConjClasses G) (g : G) :
     (classSum k C).coeff g = if ConjClasses.mk g = C then 1 else 0 := by
-  rw [classSum_eq_sum, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [classSum_eq_sum, MonoidAlgebra.coeff_sum, sum_apply]
   simp only [MonoidAlgebra.of_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply]
   by_cases hg : ConjClasses.mk g = C
   · rw [ite_eq_left hg,

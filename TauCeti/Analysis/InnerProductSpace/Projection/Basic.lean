@@ -688,7 +688,7 @@ theorem span_range_starProjection_orthogonal_basis_succ
   set t := b.repr w 0 / b.repr v 0
   -- `w - t • v` has zeroth coordinate zero, so it is a combination of the other basis vectors.
   have h0 : b.repr (w - t • v) 0 = 0 := by
-    simp only [map_sub, map_smul, Finsupp.coe_sub, Finsupp.coe_smul, Pi.sub_apply,
+    simp only [map_sub, map_smul, FunLike.coe_sub, FunLike.coe_smul, Pi.sub_apply,
       Pi.smul_apply, smul_eq_mul, t]
     field_simp
     ring

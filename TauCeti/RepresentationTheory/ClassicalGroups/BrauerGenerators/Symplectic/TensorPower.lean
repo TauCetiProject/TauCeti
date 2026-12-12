@@ -333,8 +333,8 @@ theorem piTensorProduct_repr_symplecticCupCapAt_piTensorProduct {i j : Fin d} (h
       · rw [Function.update_of_ne htj, Function.update_self, hx]
       · rw [Function.update_of_ne htj, Function.update_of_ne hti, h t hti htj]
   rw [hb, symplecticCupCapAt_tprod_single hij]
-  simp only [← hb, map_neg, map_smul, map_sum, Finsupp.neg_apply, Finsupp.smul_apply,
-    Finsupp.finsetSum_apply, Module.Basis.repr_self, Finsupp.single_apply, key, smul_eq_mul,
+  simp only [← hb, map_neg, map_smul, map_sum, neg_apply, smul_apply,
+    sum_apply, Module.Basis.repr_self, Finsupp.single_apply, key, smul_eq_mul,
     mul_ite, mul_one, mul_zero, ite_and]
   split_ifs <;> simp
 
@@ -375,7 +375,7 @@ theorem piTensorProduct_repr_symplecticCupCapAt_self_piTensorProduct (i : Fin d)
       fun h t ht ↦ (h t ht).symm⟩)
   rw [hb u, symplecticCupCapAt_self_tprod]
   simp only [hplug, hform, ← Finset.sum_smul, Matrix.sum_J_apply, map_smul, map_neg, map_sum,
-    Finsupp.smul_apply, Finsupp.neg_apply, Finsupp.finsetSum_apply, Module.Basis.repr_self,
+    smul_apply, neg_apply, sum_apply, Module.Basis.repr_self,
     Finsupp.single_apply, key, smul_eq_mul, mul_ite, mul_one, mul_zero, ite_and]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   split_ifs <;> simp

@@ -103,13 +103,13 @@ theorem twistedHatDifferential_addBasepoint_lensSpace_eq_zero_iff
   constructor
   · intro h x
     have := twistedHatDifferential_addBasepoint_lensSpace_apply r c x 1
-    simp only [h, Finsupp.zero_apply, ite_true] at this
+    simp only [h, zero_apply, ite_true] at this
     exact (mul_eq_zero.mp this.symm).resolve_right (one_add_single_ne_zero (by simp) _)
   · intro h
     ext g
     obtain ⟨⟨y, k⟩, rfl⟩ := ((lensSpace p q s).addBasepointGeneratorEquiv s).surjective g
     rw [addBasepointGeneratorEquiv_apply, twistedHatDifferential_addBasepoint_lensSpace_apply,
-      h, zero_mul, ite_self, Finsupp.zero_apply]
+      h, zero_mul, ite_self, zero_apply]
 
 /-- The twisted hat differential of the genus-one diagram of `L(p, q)` vanishes: no domain is
 counted. -/

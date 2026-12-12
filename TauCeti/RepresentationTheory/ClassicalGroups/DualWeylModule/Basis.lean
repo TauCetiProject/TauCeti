@@ -308,7 +308,7 @@ theorem sum_borderExponent (h : μ.InterlacedBy ν) (hμ : μ.colLen 0 ≤ n) :
       have h₃ := hA.mp hμ'
       have h₄ : ¬ (s : ℕ) < ν.colLen j := fun h' => absurd (hB.mpr h') (not_lt.mpr hν)
       exact ⟨hμ'.trans_le hμs, by omega, by omega⟩
-  simp only [Finsupp.finsetSum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
+  simp only [sum_apply, h_apply, Finset.sum_boole, h_filter, Nat.card_Ico,
     YoungDiagram.rowLenDiff_apply, Nat.cast_id]
 
 /-- **Bordering a bideterminant.** Let `T` be a tableau of shape `ν` in `N` letters, `ν`

@@ -95,7 +95,7 @@ the double-counted constant term. -/
     (trunc p).toLaurent + invert ((trunc (invert p)).toLaurent) - C (p.coeff 0) = p := by
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply]
     linear_combination hp + hq
   | C_mul_T n r =>
     have hc : (C r * T n).coeff 0 = if n = 0 then r else 0 := by

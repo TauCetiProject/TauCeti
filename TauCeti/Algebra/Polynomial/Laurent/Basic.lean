@@ -631,7 +631,7 @@ theorem rescale_one : rescale A 1 = AlgHom.id A A[T;T⁻¹] :=
 theorem coeff_rescale (c : Aˣ) (p : A[T;T⁻¹]) (n : ℤ) :
     (rescale A c p).coeff n = ((c ^ n : Aˣ) : A) * p.coeff n := by
   induction p using LaurentPolynomial.induction_on' with
-  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hr,
+  | add p r hp hr => simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hr,
       mul_add]
   | C_mul_T m a =>
     rw [map_mul, rescale_C, rescale_T, ← mul_assoc, ← map_mul]

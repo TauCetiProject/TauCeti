@@ -79,7 +79,7 @@ private noncomputable def fiberMap :
   map_smul' r a := by
     rw [RingHom.id_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [← algebraMap_smul L r a, map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul,
+    rw [← algebraMap_smul L r a, map_smul, smul_apply, smul_eq_mul, map_mul,
       ← IsScalarTower.algebraMap_apply, mul_smul, algebraMap_smul]
 
 variable {f hf c}

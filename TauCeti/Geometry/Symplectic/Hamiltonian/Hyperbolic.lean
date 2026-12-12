@@ -70,7 +70,7 @@ theorem hyperbolic_apply (b : Basis (Fin n × Fin 2) ℝ V) (k : Fin n) (x : V) 
 theorem polar_hyperbolic (b : Basis (Fin n × Fin 2) ℝ V) (k : Fin n) (u v : V) :
     QuadraticMap.polar (hyperbolic b k) u v =
       b.repr u (k, 0) * b.repr v (k, 1) + b.repr u (k, 1) * b.repr v (k, 0) := by
-  simp only [QuadraticMap.polar, hyperbolic_apply, map_add, Finsupp.add_apply]
+  simp only [QuadraticMap.polar, hyperbolic_apply, map_add, add_apply]
   ring
 
 /-- **Forms vanishing on a basis of a plane.** If a quadratic form `Q` vanishes at both vectors

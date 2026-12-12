@@ -359,7 +359,7 @@ theorem coeff_single_add_single_lazardCocycle {n i : ℕ} (hi : 0 < i) (hin : i 
     (lazardCocycle n R).coeff (Finsupp.single 0 i + Finsupp.single 1 (n - i)) =
       ((n.choose i / lazardGcd n : ℕ) : R) := by
   rw [coeff_lazardCocycle]
-  simp only [Finsupp.add_apply, Finsupp.single_apply]
+  simp only [add_apply, Finsupp.single_apply]
   rw [ite_eq_left ⟨by simp; omega, by simp; omega, by simp; omega⟩]
   simp
 

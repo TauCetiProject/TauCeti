@@ -177,7 +177,7 @@ theorem tupleChain_vertexEmbedding_comp (c : RealizationCell K n)
 theorem tupleChain_eq_zero_of_not_injective {g : Fin (n + 1) → ι} (hg : ¬Function.Injective g) :
     tupleChain (K := K) R g = 0 := by
   ext c
-  rw [tupleChain_apply, Finsupp.zero_apply]
+  rw [tupleChain_apply, zero_apply]
   by_contra h
   exact hg (injective_of_det_incidence_ne_zero fun h' ↦ h (by rw [h', Int.cast_zero]))
 
@@ -186,7 +186,7 @@ theorem tupleChain_eq_zero_of_not_injective {g : Fin (n + 1) → ι} (hg : ¬Fun
 theorem tupleChain_eq_zero_of_image_notMem {g : Fin (n + 1) → ι} (hg : Finset.univ.image g ∉ K) :
     tupleChain (K := K) R g = 0 := by
   ext c
-  rw [tupleChain_apply, Finsupp.zero_apply]
+  rw [tupleChain_apply, zero_apply]
   by_contra h
   exact hg ((image_eq_of_det_incidence_ne_zero fun h' ↦ h (by rw [h',
       Int.cast_zero])) ▸ c.val.property)
@@ -250,7 +250,7 @@ private theorem sum_tupleChain_comp_succAbove_apply (g : Fin (n + 2) → ι)
     (d : RealizationCell K n) :
     (∑ j : Fin (n + 2), (-1 : R) ^ (j : ℕ) • tupleChain R (g ∘ j.succAbove)) d =
       ((boundaryIncidence g d).det : R) := by
-  simp [det_boundaryIncidence, Finset.sum_apply', tupleChain_apply]
+  simp [det_boundaryIncidence, sum_apply, tupleChain_apply]
 
 /-- **The boundary of the chain of a vertex tuple.** For a tuple of vertices spanning a face,
 the boundary of its chain is the alternating sum of the chains of the tuples obtained by
@@ -268,13 +268,13 @@ theorem boundary_tupleChain {g : Fin (n + 2) → ι} (hg : Finset.univ.image g �
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [← RealizationCell.vertexEmbedding_face, tupleChain_vertexEmbedding]
     ext d
-    rw [tupleChain_vertexEmbedding_comp, Units.smul_def, map_zsmul, hc, Finsupp.smul_apply,
+    rw [tupleChain_vertexEmbedding_comp, Units.smul_def, map_zsmul, hc, smul_apply,
       sum_tupleChain_comp_succAbove_apply, sum_tupleChain_comp_succAbove_apply,
       det_boundaryIncidence_comp_perm]
     simp
   · ext d
-    simp [tupleChain_eq_zero_of_not_injective hinj, sum_tupleChain_comp_succAbove_apply,
-      det_boundaryIncidence_of_not_injective hinj]
+    rw [sum_tupleChain_comp_succAbove_apply]
+    simp [tupleChain_eq_zero_of_not_injective hinj, det_boundaryIncidence_of_not_injective hinj]
 
 end Tuple
 

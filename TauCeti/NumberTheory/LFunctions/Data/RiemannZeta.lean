@@ -148,7 +148,7 @@ theorem riemannZetaData_hasFunctionalEquation : riemannZetaData.HasFunctionalEqu
     have e0 : (0 : ℂ) = 1 - s ↔ 1 = s := by rw [eq_comm, sub_eq_zero]
     have e1 : (1 : ℂ) = 1 - s ↔ 0 = s := by rw [eq_comm, sub_eq_self, eq_comm]
     rw [← map_one (starRingEnd ℂ), ← map_sub, hconj]
-    simp only [riemannZetaData_polarOrder, Finsupp.add_apply, Finsupp.single_apply, e0, e1]
+    simp only [riemannZetaData_polarOrder, add_apply, Finsupp.single_apply, e0, e1]
     rw [add_comm]
   completed_eq s _ _ := by
     rw [riemannZetaData_dual, riemannZetaData_rootNumber, one_mul, riemannZetaData_completed,

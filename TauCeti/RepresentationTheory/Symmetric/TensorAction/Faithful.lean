@@ -76,7 +76,7 @@ theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
         (permTensorActionAlgHom R n d a (tensorPowerBasis R n d f))
         (fun i => f (ρ.symm i)) = a.coeff ρ := by
   classical
-  rw [permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, Finset.sum_apply']
+  rw [permTensorActionAlgHom_apply_tensorPowerBasis, map_sum, sum_apply]
   have hterm : ∀ σ ∈ a.coeff.support,
       ((tensorPowerBasis R n d).repr
           (a.coeff σ • tensorPowerBasis R n d fun i => f (σ.symm i))) (fun i => f (ρ.symm i)) =
@@ -154,7 +154,7 @@ theorem permTensorActionAlgHom_not_injective_of_lt [Nontrivial R] (h : n < d) :
     refine hinj ?_
     rw [permTensorActionAlgHom_sum_sign_eq_zero h, map_zero]
   have hone := congrArg (fun x : MonoidAlgebra R (Equiv.Perm (Fin d)) => x.coeff 1) hzero
-  simp [MonoidAlgebra.coeff_sum, Finset.sum_apply', Finsupp.single_apply] at hone
+  simp [MonoidAlgebra.coeff_sum, sum_apply, Finsupp.single_apply] at hone
 
 /-- **The faithfulness threshold.**  The algebra map `R[S_d] → End((Rⁿ)^{⊗d})` is injective
 exactly when the tensor degree does not exceed the dimension. -/

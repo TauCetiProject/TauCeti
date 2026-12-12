@@ -262,7 +262,7 @@ theorem youngSymmetrizer_coeff_one (t : YoungTableau μ) :
   rw [youngSymmetrizer_def, rowSymmetrizer_def, columnAntisymmetrizer_def,
     Finset.sum_mul]
   simp only [Finset.mul_sum, MonoidAlgebra.coeff_sum, MonoidAlgebra.of_apply]
-  simp only [Finsupp.finsetSum_apply, MonoidAlgebra.coeff_single_mul_apply,
+  simp only [sum_apply, MonoidAlgebra.coeff_single_mul_apply,
     MonoidAlgebra.coeff_smul_apply, MonoidAlgebra.coeff_single,
     Finsupp.single_apply, one_mul]
   have heq (p : rowSubgroup t) (q : colSubgroup t) :

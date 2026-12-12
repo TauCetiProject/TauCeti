@@ -159,7 +159,7 @@ theorem exists_finsupp_sum_eq_of_aeval_eq_zero_of_mem_weightFiltration
     refine ⟨h₁ + h₂, ?_, fun j x hx ↦ ?_⟩
     · rw [Finsupp.sum_add_index' (fun _ ↦ zero_mul _) fun _ _ _ ↦ add_mul _ _ _, hsum₂,
         add_sub_cancel]
-    · rw [Finsupp.add_apply] at hx
+    · rw [add_apply] at hx
       rcases Finset.mem_union.1 (support_add hx) with hx | hx
       · exact (hdeg₁ j x hx).le
       · exact (hdeg₂ j x hx).trans n.le_succ

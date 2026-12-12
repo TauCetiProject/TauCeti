@@ -39,7 +39,7 @@ namespace NNReal
 @[fun_prop]
 theorem continuous_inv_add {c : ℝ≥0} (hc : 0 < c) :
     Continuous (fun t : ℝ≥0 ↦ (c + t)⁻¹) :=
-  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.property).ne'
+  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.val_nonneg).ne'
 
 /-- For a positive `c : ℝ≥0`, the bounded rational map `t ↦ t * (c + t)⁻¹` is continuous on
 `ℝ≥0`. -/

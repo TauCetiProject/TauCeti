@@ -107,8 +107,8 @@ theorem charpoly_lmapDomain_of_forall_sameCycle (π : Perm α) {x : α}
     · have := congrArg (fun f ↦ f (π^[j] x)) h0
       simp only [aeval_eq_sum_range' hq, LinearMap.sum_apply, LinearMap.smul_apply,
         Finsupp.lmapDomain_pow, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
-        Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
-        mul_zero, Finsupp.coe_zero, Pi.zero_apply] at this
+        sum_apply, smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
+        mul_zero, FunLike.coe_zero, Pi.zero_apply] at this
       rw [Finset.sum_eq_single_of_mem j (Finset.mem_range.mpr hj)] at this
       · simpa using this
       · intro i hi hij

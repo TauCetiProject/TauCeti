@@ -183,7 +183,7 @@ private theorem proj_comp_conj_covectorDifferential_comp_single_eq_zero {S T : F
   refine Finsupp.lhom_ext fun K a ↦ Finsupp.ext fun K' ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.coe_single, LinearMap.coe_proj,
     Function.eval, conj_covectorDifferential_single_apply, LinearMap.zero_apply,
-    Finsupp.zero_apply]
+    zero_apply]
   by_cases hd : P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ = 0
   · rw [hd, mul_zero]
   · exact absurd (P.covBy_of_covectorDifferentialOnGenerator_ne_zero hd) h
@@ -262,7 +262,7 @@ theorem arrow_covectorHypercube_insert_single {S : Finset V} {v : V} (hv : v ∉
   ext K'
   rw [arrow_covectorHypercube_single_apply, Finset.compl_insert,
     covectorDifferentialOnGenerator_mk_apply_mk_erase P (Finset.mem_compl.2 hv)]
-  simp only [Finsupp.add_apply, Finsupp.single_apply]
+  simp only [add_apply, Finsupp.single_apply]
   split_ifs <;> simp [mul_add]
 
 /-- **The edge maps commute**: around the square face of the cube from `S` to `S ∪ {a, b}`, for
@@ -441,7 +441,7 @@ theorem arrow_completedCovectorHypercube_insert_apply {S : Finset V} {v : V} (hv
       rw [addTwoMulVec_addTwoMulVec, neg_add_cancel, addTwoMulVec_zero]
   classical
   rw [arrow_completedCovectorHypercube_apply, Finset.compl_insert]
-  simp only [covectorDifferentialOnGenerator_mk_apply_mk_erase P hv', Finsupp.add_apply,
+  simp only [covectorDifferentialOnGenerator_mk_apply_mk_erase P hv', add_apply,
     Finsupp.single_apply, hshift, Polynomial.coe_add, add_mul,
     apply_ite (fun p : PlumbingCoefficient ↦ (p : PowerSeries (ZMod 2))), Polynomial.coe_pow,
     Polynomial.coe_X, Polynomial.coe_zero]

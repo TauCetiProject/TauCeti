@@ -321,7 +321,7 @@ private theorem count_eq_padicValNat {I : Ideal (𝓞 F)} {P : Ideal (𝓞 F)}
   rw [Nat.padicValNat_def, eq_comm, ← Nat.factorization_def _ hpp]
   simp only [encodeIdeal]
   rw [Nat.factorization_prod hfact]
-  rw [Finset.sum_apply']
+  rw [sum_apply]
   rw [Finset.sum_eq_single P]
   · rw [hpp.factorization_pow, Finsupp.single_apply]
     simp

@@ -94,7 +94,7 @@ def sdRealizationHomotopy (n : ℕ) :
     rw [(StdSimplex.isEmbedding_toFun_comp_weights ℝ _).continuous_iff]
     refine continuous_pi fun i => ?_
     simp only [Function.comp_apply, StdSimplex.weights_convexCombPair,
-      unitInterval.coe_symm_eq, Finsupp.coe_add, Finsupp.coe_smul,
+      unitInterval.coe_symm_eq, FunLike.coe_add, FunLike.coe_smul,
       Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     fun_prop
   map_zero_left x := by simp

@@ -129,7 +129,7 @@ theorem fullyBlockedDifferentialOnGenerator_unknot_one_eq_zero {x : GridState 3}
     (hx : x ≠ GridState.subdiagonal 3) :
     (unknot 1).fullyBlockedDifferentialOnGenerator x = 0 := by
   ext y
-  rw [fullyBlockedDifferentialOnGenerator_apply, Finsupp.coe_zero, Pi.zero_apply,
+  rw [fullyBlockedDifferentialOnGenerator_apply, FunLike.coe_zero, Pi.zero_apply,
     fullyBlockedRectangleCount_def, fullyBlockedRectangles_unknot_one_eq_empty
       fun h => hx h.1]
   simp

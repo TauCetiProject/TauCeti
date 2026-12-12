@@ -250,7 +250,7 @@ private def coeffs : RealWeilRepRing →+ (Irr → ℤ) :=
     have hx := two_dvd_coeff_zero_add x
     have hy := two_dvd_coeff_zero_add y
     cases i <;> simp only [coeffFun, map_add, Prod.fst_add, Prod.snd_add,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Pi.add_apply] <;> omega
+      AddMonoidAlgebra.coeff_add, add_apply, Pi.add_apply] <;> omega
 
 private theorem coeffs_basisFun (j : Irr) : coeffs (basisFun j) = Pi.single j 1 := by
   funext i
@@ -449,7 +449,7 @@ theorem ind_mul_self_notMem_filtration {w : ℕ} (hw : 0 < w) :
   obtain ⟨u, hu⟩ : ∃ u : ℕ+, (u : ℕ) = 2 * w := ⟨(2 * w).toPNat (by omega), rfl⟩
   have := h (.ind u) (by
     rw [basis_repr_ind, hu]
-    simp only [map_add, character_ind, Prod.fst_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+    simp only [map_add, character_ind, Prod.fst_add, AddMonoidAlgebra.coeff_add, add_apply,
       T_apply]
     split_ifs <;> omega)
   rw [Irr.motivicWeight_ind, hu] at this

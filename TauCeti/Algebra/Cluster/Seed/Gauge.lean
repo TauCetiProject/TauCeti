@@ -175,7 +175,7 @@ private theorem character_exchangeExponent (χ : Multiplicative (I →₀ ℤ) �
     ext i
     by_cases hi : i = row k
     · simp [hi, Finsupp.coe_equivFunOnFinite_symm]
-    · simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.coe_equivFunOnFinite_symm,
+    · simp only [add_apply, smul_apply, Finsupp.coe_equivFunOnFinite_symm,
         ExchangeData.exchangeExponent_apply_of_ne _ _ _ hi, Nat.cast_sub hl, Nat.sub_zero,
         Nat.cast_zero, zero_mul, zero_add, nsmul_eq_mul]
       have h := posPart_sub_negPart (s.state.dividedColumn k i)

@@ -184,7 +184,7 @@ theorem sum_primitiveCentralIdempotent :
   refine MonoidAlgebra.ext (Finsupp.ext fun y => ?_)
   have hcoeff : (∑ i, primitiveCentralIdempotent (ρ i)).coeff y =
       (Nat.card G : k)⁻¹ * ∑ i, (ρ i).character 1 * (ρ i).character y⁻¹ := by
-    rw [MonoidAlgebra.coeff_sum, Finset.sum_apply', Finset.mul_sum]
+    rw [MonoidAlgebra.coeff_sum, sum_apply, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by
       rw [primitiveCentralIdempotent_coeff, mul_assoc]
   simp_rw [hcoeff, _root_.Representation.char_one]

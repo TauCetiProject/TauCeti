@@ -154,7 +154,7 @@ theorem exists_toMvPolynomial_eq_of_totalDegree_le_one {p : MvPolynomial σ R}
     AffineMap.const R (σ → R) (p.coeff 0), ?_⟩
   ext m
   simp only [toMvPolynomial_add, toMvPolynomial_sum, toMvPolynomial_smul, toMvPolynomial_proj,
-    toMvPolynomial_const, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_sum, coeff_C_mul,
+    toMvPolynomial_const, AddMonoidAlgebra.coeff_add, add_apply, coeff_sum, coeff_C_mul,
     coeff_X, coeff_C, mul_ite, mul_one, mul_zero]
   by_cases hdeg : m.degree ≤ 1
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hdeg with h0 | h1

@@ -417,7 +417,7 @@ theorem mvPolynomialMinor_mem_restrictSupport {k : ℕ} (hk : k ≤ n) (r : Fin 
     simp [monomial_sum_one, X]
   rw [h_prod, monomial_mem_restrictSupport]
   refine Or.inl fun s => ?_
-  simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Prod.mk.injEq]
+  simp only [sum_apply, Finsupp.single_apply, Prod.mk.injEq]
   rw [Finset.sum_comm]
   have h_inner (i : Fin k) : (∑ a, if r (σ i) = a ∧ Fin.castLE hk i = s then 1 else 0) =
       if Fin.castLE hk i = s then 1 else 0 := by

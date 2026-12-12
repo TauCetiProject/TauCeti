@@ -186,7 +186,7 @@ theorem det_eq_prod_of_sub_smul_mem_span_image_apply_lt [Preorder α] (b : Basis
     have h0 : b.repr (v i - c i • b i) j = 0 := by
       by_contra h
       exact hij (b.mem_span_image.1 (hv i) (Finsupp.mem_support_iff.2 h))
-    rwa [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, repr_self, smul_eq_mul,
+    rwa [map_sub, map_smul, sub_apply, smul_apply, repr_self, smul_eq_mul,
       sub_eq_zero] at h0
   -- The matrix of `v` in `b` is block triangular for an injective ranking refining `f`.
   obtain ⟨g, hg_inj, hlt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
@@ -223,7 +223,7 @@ private theorem linearMap_toMatrix_apply_of_sub_smul_mem_flag
     LinearMap.toMatrix b b f i j = c j * Finsupp.single j 1 i := by
   have h0 := b.mem_flag_iff_repr_eq_zero.1 (h j) i (Fin.castSucc_le_castSucc_iff.2 hji)
   rw [LinearMap.toMatrix_apply]
-  rwa [map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, repr_self, smul_eq_mul,
+  rwa [map_sub, map_smul, sub_apply, smul_apply, repr_self, smul_eq_mul,
     sub_eq_zero] at h0
 
 /-- The matrix of an endomorphism `f` in a basis `b` is upper triangular when each `f (b j)` is a

@@ -113,7 +113,7 @@ theorem equivFinsuppOfBasisLeft_apply_eq_lid_rTensor [DecidableEq ι] [Finite ι
     (u : N ⊗[R] M) (i : ι) :
     equivFinsuppOfBasisLeft e u i =
       TensorProduct.lid R M ((p (p.leftDualBasis e i)).rTensor M u) := by
-  have : Finsupp.lapply i ∘ₗ (equivFinsuppOfBasisLeft e).toLinearMap =
+  have : FunLike.evalLinearMap _ _ i ∘ₗ (equivFinsuppOfBasisLeft e).toLinearMap =
       (TensorProduct.lid R M).toLinearMap ∘ₗ (p (p.leftDualBasis e i)).rTensor M :=
     TensorProduct.ext' fun y m ↦ by simp [apply_leftDualBasis_eq_repr]
   exact LinearMap.congr_fun this u

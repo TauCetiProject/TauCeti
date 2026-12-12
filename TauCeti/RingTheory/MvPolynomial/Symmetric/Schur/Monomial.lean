@@ -499,7 +499,7 @@ theorem msymm_eq_zero_iff [Nontrivial R] (ν : n.Partition) :
   by_contra! hν
   have hcoeff : (msymm σ R ν).coeff (partWeight σ ν) = 1 := by
     rw [coeff_msymm_partWeight R ν ν hν, ite_eq_left rfl]
-  rw [hzero, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+  rw [hzero, AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
   exact zero_ne_one hcoeff
 
 omit [Fintype σ] [DecidableEq σ] in

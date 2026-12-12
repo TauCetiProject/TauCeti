@@ -395,7 +395,7 @@ private theorem repr_realIsotropicPower (d : ℕ) {a b : Fin n} (hab : a ≠ b) 
         tensorPowerBasis k n d (fun j => bif g j then b else a) :=
     fun g => (tensorPowerBasis_apply k n d _).symm
   simp only [realIsotropicPower, key, map_sum, map_smul, Module.Basis.repr_self,
-    Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply]
+    sum_apply, smul_apply, Finsupp.single_apply]
   rw [Finset.sum_eq_single (fun _ => false) (fun g _ hg => ?_) (by simp)]
   · simp [isotropicCoeff, QuadraticAlgebra.re_one]
   · obtain ⟨j, hj⟩ : ∃ j, g j = true := by

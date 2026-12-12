@@ -105,7 +105,7 @@ private theorem pushforward_eq_coeff_prod {M : Type*} [AddCommGroup M] [Module K
   induction c using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add x y hx hy =>
-    simp only [map_add, coeff_add, Finsupp.add_apply, Int.cast_add, ← hx, ← hy]
+    simp only [map_add, coeff_add, add_apply, Int.cast_add, ← hx, ← hy]
     exact Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by split_ifs <;> simp
   | single q r => simp [mapDomain_single, coeff_single, Finsupp.single_apply]
 

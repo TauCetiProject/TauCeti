@@ -196,7 +196,7 @@ coefficient differential: the attaching rows only reach the old generators. -/
 theorem attach_differential_apply_inr (v : P ⊕ Q →₀ A) (q : Q) :
     rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := d) (m.attach a ha hca).m v (Sum.inr q) =
       d (v (Sum.inr q)) := by
-  rw [rowFiniteTwistedDifferential_apply, Finsupp.add_apply, Finsupp.sum_apply]
+  rw [rowFiniteTwistedDifferential_apply, add_apply, Finsupp.sum_apply]
   simp
 
 /-! ### The short exact sequence of the attachment -/

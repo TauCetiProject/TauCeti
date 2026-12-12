@@ -341,7 +341,7 @@ private theorem projectiveMomentCellChart_apply_complexRealIndexEquiv (m : Fin (
       √|((m.succAbove j : ℕ) : ℝ) - m| * Complex.basisOneI.repr (affineChart m x j) a /
         √(1 + ∑ k, ‖affineChart m x k‖ ^ 2) := by
   rw [projectiveMomentCellChart_apply_coordChart, coordChart_apply, realCoords_apply,
-    PiLp.smul_apply, PiLp.toLp_apply, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    PiLp.smul_apply, PiLp.toLp_apply, map_smul, smul_apply, smul_eq_mul,
     EuclideanSpace.norm_sq_eq]
   simp only [gap]
   ring

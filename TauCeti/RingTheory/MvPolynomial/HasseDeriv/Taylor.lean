@@ -91,7 +91,7 @@ theorem hasseDeriv_add_single_mul_toMvPolynomial {d : σ →₀ ℕ} {i : σ} (h
     · push Not at hb
       refine absurd (Prod.ext (Finsupp.ext fun j ↦ ?_) (Finsupp.ext fun j ↦ ?_)) hne <;>
       · have h := DFunLike.congr_fun hab j
-        simp only [Finsupp.add_apply, Finsupp.single_apply] at h ⊢
+        simp only [add_apply, Finsupp.single_apply] at h ⊢
         rcases eq_or_ne j i with rfl | hj
         · simp only [ite_true] at h ⊢
           omega

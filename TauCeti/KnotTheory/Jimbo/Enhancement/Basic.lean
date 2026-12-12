@@ -299,7 +299,7 @@ theorem sum_jimboUnit_inv_coeff_mul_weight (q : Rˣ) (a b : Fin N) :
   classical
   rw [jimboUnit_inv_val]
   simp only [LinearMap.add_apply, LinearMap.smul_apply, one_apply_eq_self,
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, add_mul]
+    add_apply, smul_apply, smul_eq_mul, add_mul]
   rw [Finset.sum_add_distrib]
   have hstrand : BraidGroup.strand (0 : Fin (2 - 1)) = 0 := by ext; simp
   have hsucc : BraidGroup.strandSucc (0 : Fin (2 - 1)) = 1 := by ext; simp

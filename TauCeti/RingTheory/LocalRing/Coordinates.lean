@@ -302,7 +302,7 @@ theorem exists_coordinates [Algebra.FormallyEtale K (ResidueField Q)]
     refine hbij.1 ?_
     rw [kerCotangentToTensor_toCotangent, map_zero]
     refine bκ.repr.injective (Finsupp.ext fun i ↦ ?_)
-    rw [hrepr, map_zero, Finsupp.coe_zero, Pi.zero_apply, map_sub, map_sub, Finsupp.sub_apply,
+    rw [hrepr, map_zero, FunLike.coe_zero, Pi.zero_apply, map_sub, map_sub, sub_apply,
       map_sub]
     simp [Derivation.leibniz, (residue_eq_zero_iff _).2 (hx𝔪 _), hδ, hc, hrepr]
   replace hzero : a - ∑ i, c i * x i ∈ maximalIdeal Q ^ 2 := by

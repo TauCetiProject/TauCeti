@@ -197,7 +197,7 @@ private def augmentedRestrictionIso :
       simp only [degreeEquiv, Equiv.subtypeEquivRight_apply_coe,
         Equiv.subtypeEquivRight_symm_apply_coe, morseBoundaryAt_single_apply, one_mul,
         Equiv.apply_symm_apply, Finsupp.smul_single_one]
-      rw [Finsupp.finsetSum_apply, Finset.sum_eq_single_of_mem q (Finset.mem_univ q)
+      rw [sum_apply, Finset.sum_eq_single_of_mem q (Finset.mem_univ q)
         fun r _ hr ↦ Finsupp.single_eq_of_ne hr.symm, Finsupp.single_eq_same]
 
 include hS in

@@ -616,13 +616,13 @@ theorem coeff_decompose_alexanderChainMinusGrading (R : Type*) [CommRing R]
   | zero => simp
   | add c d hc hd =>
     simp only [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
-      Finsupp.add_apply, AddMonoidAlgebra.coeff_add, hc, hd]
+      add_apply, AddMonoidAlgebra.coeff_add, hc, hd]
     split_ifs <;> simp
   | single y p =>
     induction p using MvPolynomial.induction_on' with
     | add p q hp hq =>
       simp only [Finsupp.single_add, DirectSum.decompose_add, DirectSum.add_apply,
-        Submodule.coe_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add, hp, hq]
+        Submodule.coe_add, add_apply, AddMonoidAlgebra.coeff_add, hp, hq]
       split_ifs <;> simp
     | monomial d r =>
       have hm : Finsupp.single y (monomial d r) ∈

@@ -107,7 +107,7 @@ theorem weightIdempotent_eq_basis {α : ι →₀ ℕ} (hα : α.degree = d) :
 theorem weightIdempotent_eq_zero {α : ι →₀ ℕ} (hα : α.degree ≠ d) :
     weightIdempotent R ι d α = 0 := by
   refine (basis R ι d).ext_elem fun s ↦ ?_
-  rw [basis_repr_apply, weightIdempotent_apply_basis, map_zero, Finsupp.zero_apply,
+  rw [basis_repr_apply, weightIdempotent_apply_basis, map_zero, zero_apply,
     ite_eq_right_iff]
   intro h
   exact absurd (by simpa [h] using s.property) hα
@@ -129,7 +129,7 @@ theorem weightIdempotent_mul_weightIdempotent (α β : ι →₀ ℕ) :
 theorem sum_weightIdempotent :
     ∑ α ∈ Finset.univ.finsuppAntidiag d, weightIdempotent R ι d α = 1 := by
   refine (basis R ι d).ext_elem fun s ↦ ?_
-  rw [map_sum, Finsupp.finsetSum_apply]
+  rw [map_sum, sum_apply]
   simp only [basis_repr_apply, weightIdempotent_apply_basis, Finsupp.eq_mapDomain_diag_iff]
   have hone (x : (homogeneousSubcoalgebra R ι d).toSubmodule) :
       (1 : SchurAlgebra R ι d) x = Coalgebra.counit (R := R) (diagonalBialgHom R ι x) := by

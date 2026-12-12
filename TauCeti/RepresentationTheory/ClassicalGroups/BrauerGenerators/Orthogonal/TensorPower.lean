@@ -299,7 +299,7 @@ theorem tensorPowerBasis_repr_orthogonalCupCapAt_tensorPowerBasis {i j : Fin d}
       · rw [Function.update_of_ne htj, Function.update_of_ne hti, h t hti htj]
   rw [orthogonalCupCapAt_tensorPowerBasis]
   by_cases hu : u i = u j
-  · simp only [hu, ↓reduceIte, true_and, map_sum, Finsupp.finsetSum_apply,
+  · simp only [hu, ↓reduceIte, true_and, map_sum, sum_apply,
       Module.Basis.repr_self, Finsupp.single_apply, key, ite_and, Finset.sum_ite_eq',
       Finset.mem_univ]
   · simp [hu]

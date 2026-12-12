@@ -271,7 +271,7 @@ private theorem continuousLinearMapAt_apply_eq_sum_coordinateCoeff {ι κ : Type
     (fun s x hs ↦ differentialOperators_section_apply_eq_zero_of_eventuallyEq hP hs) bF hx hθ
     (bF'.coord i).toContinuousLinearMap s
   rw [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply] at hℓ
-  simp only [hℓ, hentry, map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, hcoeff]
+  simp only [hℓ, hentry, map_sum, FunLike.coe_sum, Finset.sum_apply, hcoeff]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Finset.sum_comm]

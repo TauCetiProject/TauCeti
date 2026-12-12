@@ -184,7 +184,7 @@ theorem _root_.MvPolynomial.cartier_expand_mul {r : σ →₀ ℕ} (hr : ∀ i, 
     (expand n : MvPolynomial σ R →ₐ[R] _).toRingHom.toAlgebra.toModule
   have h := DFunLike.congr_fun ((basisExpand σ R n).repr.map_smul g f) β
   -- Along `expand n`, `g` acts on `f` as `expand n g * f`, and on coordinates by multiplication.
-  rw [RingHom.smul_toAlgebra, Finsupp.smul_apply, smul_eq_mul] at h
+  rw [RingHom.smul_toAlgebra, smul_apply, smul_eq_mul] at h
   rwa [← basisExpand_repr_apply, ← basisExpand_repr_apply]
 
 /-- **Decomposition into Cartier components.** In finitely many variables, a polynomial is the

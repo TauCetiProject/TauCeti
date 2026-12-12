@@ -213,7 +213,7 @@ theorem forall_canonicalTrace_mul_eq_zero_iff (x : TypeAHeckeAlgebra R q n) :
   · intro hx
     apply (basisTw q cs).repr.injective
     ext w
-    simpa only [map_zero, Finsupp.zero_apply, ← canonicalTrace_Tw_inv_mul,
+    simpa only [map_zero, zero_apply, ← canonicalTrace_Tw_inv_mul,
       canonicalTrace_mul_comm cs (Tw q cs w⁻¹)] using hx (Tw q cs w⁻¹)
   · rintro rfl
     simp

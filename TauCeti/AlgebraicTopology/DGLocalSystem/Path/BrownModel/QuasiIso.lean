@@ -103,7 +103,7 @@ private theorem sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration (n : ℕ)
       rowFiniteIndexFiltration (R := R) (fun x : Σ n, cell C n ↦ (x.1 : ℤ)) ((n : ℤ) - 1) := by
   rw [mem_rowFiniteIndexFiltration_iff] at hu ⊢
   rintro ⟨k, j⟩ hk
-  rw [Finsupp.sub_apply, sub_eq_zero]
+  rw [sub_apply, sub_eq_zero]
   rcases eq_or_lt_of_le (show n ≤ k by simp only at hk; omega) with rfl | hnk
   · rw [mapDomain_apply_of_injective sigma_mk_injective, comapDomain_apply]
   · rw [hu _ (by simpa using hnk), mapDomain_of_notMem_range]
@@ -138,7 +138,7 @@ private theorem mapRange_comapDomain_eq_zero (n : ℕ)
   rw [mapRange.linearMap_apply, mapRange_apply, comapDomain_apply,
     ← (brownModel H R τ hC).cocycle.coefficientDifferential_apply_of_eq
       (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R)
-      (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le) hu rfl, Finsupp.coe_zero,
+      (fun _ _ ↦ (brownModel _ _ τ hC).cocycle_m_eq_zero_of_le) hu rfl, FunLike.coe_zero,
     Pi.zero_apply]
   exact (mem_rowFiniteIndexFiltration_iff _).1 hDu ⟨n, j⟩ (by simp)
 

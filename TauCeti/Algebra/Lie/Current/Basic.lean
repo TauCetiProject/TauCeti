@@ -278,7 +278,7 @@ theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :
   have ht : trunc R L N u = 0 :=
     (TensorProduct.equivFinsuppOfBasisLeft (AddMonoidAlgebra.basis ℤ R)).injective <| by
       ext n
-      rw [equivFinsuppOfBasisLeft_trunc, map_zero, Finsupp.zero_apply, ite_eq_right_iff]
+      rw [equivFinsuppOfBasisLeft_trunc, map_zero, zero_apply, ite_eq_right_iff]
       exact hu n
   simpa [ht] using (orderSubmodule R L N).neg_mem
     (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule R L N u)
@@ -424,7 +424,7 @@ theorem coeff_ofLoop (n : ℤ) (u : LieAlgebra.loopAlgebra R ℤ L) :
   obtain ⟨v, rfl⟩ := (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).symm.surjective u
   induction v using Finsupp.induction_linear with
   | zero => simp
-  | add v w hv hw => simpa only [map_add, Finsupp.add_apply] using congrArg₂ (· + ·) hv hw
+  | add v w hv hw => simpa only [map_add, add_apply] using congrArg₂ (· + ·) hv hw
   | single k x =>
     rw [LieAlgebra.LoopAlgebra.toFinsupp_symm_single]
     simp only [ofLoop_tmul, coeff_tmul, LaurentPolynomial.coeff_toLaurentSeries,
@@ -490,7 +490,7 @@ theorem trunc_eq_zero_of_mem_orderSubmodule {N : ℤ} {u : currentAlgebra R L}
     (hu : u ∈ orderSubmodule R L N) : trunc R L N u = 0 :=
   (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).injective <| by
     ext n
-    rw [toFinsupp_trunc, map_zero, Finsupp.zero_apply, ite_eq_right_iff]
+    rw [toFinsupp_trunc, map_zero, zero_apply, ite_eq_right_iff]
     exact coeff_eq_zero_of_mem_orderSubmodule R L hu
 
 /-- Truncation below `N` lands in the polynomial currents of order below `N`. -/

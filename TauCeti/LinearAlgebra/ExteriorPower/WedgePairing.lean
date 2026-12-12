@@ -239,7 +239,7 @@ theorem sign_mul_sign_compl {I : Type*} [LinearOrder I] [Fintype I] {k l : ℕ}
   rw [hmul h' s t hst, hmul h t s hst.symm, smul_smul] at hcomm
   -- Comparing the coefficients of `e_univ` gives `sign s = (-1) ^ (l * k) * sign t`.
   have hcoef := congrArg (fun x ↦ b.ExteriorAlgebra.repr x Finset.univ) hcomm
-  simp only [Units.smul_def, map_zsmul, Finsupp.smul_apply, Module.Basis.repr_self,
+  simp only [Units.smul_def, map_zsmul, smul_apply, Module.Basis.repr_self,
     Finsupp.single_eq_same, smul_eq_mul, mul_one] at hcoef
   rw [Units.ext hcoef, mul_assoc, Int.units_mul_self, mul_one, mul_comm]
 

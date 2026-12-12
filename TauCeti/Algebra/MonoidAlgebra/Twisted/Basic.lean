@@ -438,7 +438,7 @@ theorem repr_mul_apply_of_uniqueMul {f g : twistedMonoidAlgebra k G α} {a b : G
       (basis k G α).repr f a * (basis k G α).repr g b * (α a b : k) := by
   classical
   rw [repr_mul]
-  simp only [Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp only [Finsupp.sum, sum_apply, Finsupp.single_apply]
   rw [← Finset.sum_product']
   refine (Finset.sum_eq_single (a, b) ?_ ?_).trans (ite_eq_left rfl)
   · intro p hp hpne

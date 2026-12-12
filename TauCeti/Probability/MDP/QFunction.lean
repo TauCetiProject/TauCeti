@@ -144,13 +144,13 @@ private theorem maxQ_sub_le (q q' : BoundedFn (S × A)) (s : S) :
     maxQ q s - maxQ q' s ≤ ‖q - q'‖ := by
   refine sub_le_iff_le_add.2 ((maxQ_le_iff q s _).2 fun a ↦ ?_)
   have h := lp.norm_apply_le_norm ENNReal.top_ne_zero (q - q') (s, a)
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs] at h
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs] at h
   linarith [le_abs_self (q (s, a) - q' (s, a)), le_maxQ q' s a]
 
 /-- The supremum over the actions does not increase sup-norm distances. -/
 theorem norm_maxQ_sub_le (q q' : BoundedFn (S × A)) : ‖maxQ q - maxQ q'‖ ≤ ‖q - q'‖ := by
   refine lp.norm_le_of_forall_le (norm_nonneg _) fun s ↦ ?_
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨maxQ_sub_le q q' s, norm_sub_rev q q' ▸ maxQ_sub_le q' q s⟩
 
 /-- The supremum over the actions is `1`-Lipschitz for the sup norms. -/

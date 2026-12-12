@@ -206,7 +206,7 @@ theorem coeff_genFun {R : Type*} [Ring R] (n : ℕ) :
 crank `m`. -/
 theorem coeff_coeff_genFun {R : Type*} [Ring R] (n : ℕ) (m : ℤ) :
     (coeff n (genFun R)).coeff m = ∑ p : VectorPartition n with p.crank = m, (p.weight : R) := by
-  simp only [coeff_genFun, AddMonoidAlgebra.coeff_sum, ← single_eq_C_mul_T, Finset.sum_apply',
+  simp only [coeff_genFun, AddMonoidAlgebra.coeff_sum, ← single_eq_C_mul_T, sum_apply,
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply, sum_filter]
 
 /-- The unique empty triple contributes the constant polynomial one. -/

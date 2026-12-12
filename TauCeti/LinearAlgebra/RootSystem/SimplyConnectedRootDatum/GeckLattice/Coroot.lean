@@ -64,13 +64,13 @@ variable (t : DynkinType) (ht : t.Valid)
 def geckCorootCocharacter (i : Fin t.rank) :
     t.geckCoordinateHopfAlgebra ht →ₐc[ℤ] LaurentPolynomial ℤ :=
   (t.geckWeightTorusIntegralCoordinateMap ht).hom.cocharacter
-    (Finsupp.applyAddHom i).toMultiplicative
+    (FunLike.evalAddMonoidHom _ i).toMultiplicative
 
 /-- The cocharacter evaluates the corresponding fundamental-weight coordinate. -/
 theorem geckCorootCocharacter_def (i : Fin t.rank) :
     t.geckCorootCocharacter ht i =
       (t.geckWeightTorusIntegralCoordinateMap ht).hom.cocharacter
-        (Finsupp.applyAddHom i).toMultiplicative :=
+        (FunLike.evalAddMonoidHom _ i).toMultiplicative :=
   (rfl)
 
 /-- The coordinate cocharacter is the named simple coroot of the simply connected root datum. -/

@@ -255,7 +255,7 @@ private lemma coordProd_pow_mul_symmetricAlgebra {S S' : Finset κ} {e : κ → 
   congr 2
   ext i
   refine Nat.cast_injective (R := ℤ) ?_
-  simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+  simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
     Nat.cast_add, Nat.cast_mul, indicatorExponent_apply,
     coe_numeratorExponent (mem_chartExponents.mp he).2 hj,
     coe_numeratorExponent (mem_chartExponents.mp he').2 hj']

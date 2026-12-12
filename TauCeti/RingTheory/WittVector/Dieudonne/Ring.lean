@@ -112,11 +112,11 @@ def subring : Subring (SkewLaurent p k) where
       simp
     · exact dvd_zero _
   add_mem' hf hg a := by
-    rw [SkewMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [SkewMonoidAlgebra.coeff_add, add_apply]
     exact dvd_add (hf a) (hg a)
   zero_mem' a := by simp
   neg_mem' hf a := by
-    rw [SkewMonoidAlgebra.coeff_neg, Finsupp.neg_apply]
+    rw [SkewMonoidAlgebra.coeff_neg, neg_apply]
     exact (hf a).neg_right
 
 /-- Membership in `TauCeti.DieudonneRing.subring`: the coefficient of `F⁻ⁿ` is divisible by `pⁿ`
@@ -427,7 +427,7 @@ private lemma linearIndependent_word :
   intro l hl
   refine Finsupp.ext fun n ↦ ?_
   have h := coeff_val_linearCombination l n
-  rw [hl, map_zero, SkewMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at h
+  rw [hl, map_zero, SkewMonoidAlgebra.coeff_zero, zero_apply] at h
   have hp : IsRightRegular (p : 𝕎 k) :=
     isRightRegular_iff_left_eq_zero_of_mul.2 (eq_zero_of_p_mul_eq_zero (p := p))
   exact isRightRegular_iff_left_eq_zero_of_mul.1 (hp.pow _) _ h.symm

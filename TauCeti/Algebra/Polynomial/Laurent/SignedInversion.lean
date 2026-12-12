@@ -96,8 +96,8 @@ theorem toLaurent_trunc_add_signedInvert {p : R[T;T⁻¹]} (hp : signedInvert p 
   ext n
   have hc := congrArg (fun q : R[T;T⁻¹] => q.coeff n) hp
   rw [coeff_signedInvert] at hc
-  simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_add, Finsupp.sub_apply,
-    Finsupp.add_apply, coeff_signedInvert, hcoeff]
+  simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_add, sub_apply,
+    add_apply, coeff_signedInvert, hcoeff]
   rcases lt_trichotomy n 0 with hn | rfl | hn
   · simp [hn.not_ge, hn.le, hc, hn.ne]
   · simp

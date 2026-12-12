@@ -374,8 +374,8 @@ theorem repr_differential_apply [Fintype (StrandDiagram α)] (x : StrandsAlgebra
     (basis R α).repr (differential R α x) χ = ∑ φ, ∑ q : α × α,
       if q ∈ φ.resolvableInversions ∧ φ.resolve q = χ then (basis R α).repr x φ else 0 := by
   conv_lhs => rw [← (basis R α).sum_repr x]
-  simp only [map_sum, map_smul, basis_apply, differential_of, Finset.sum_apply',
-    Finsupp.smul_apply, smul_eq_mul, mul_sum]
+  simp only [map_sum, map_smul, basis_apply, differential_of, sum_apply,
+    smul_apply, smul_eq_mul, mul_sum]
   refine sum_congr rfl fun φ _ ↦ ?_
   simp only [ite_and]
   rw [Fintype.sum_ite_mem]

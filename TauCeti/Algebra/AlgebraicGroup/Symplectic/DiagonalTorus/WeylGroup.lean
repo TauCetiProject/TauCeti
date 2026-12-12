@@ -306,8 +306,8 @@ theorem diagonalWreathProductMulEquivWeylGroup_smul_apply
   induction x using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy =>
-    rw [smul_add, Finsupp.add_apply, hx, hy]
-    split_ifs <;> simp only [Finsupp.add_apply, neg_add]
+    rw [smul_add, add_apply, hx, hy]
+    split_ifs <;> simp only [add_apply, neg_add]
   | single c n =>
     obtain ⟨c⟩ := c
     rw [diagonalWreathProductMulEquivWeylGroup_smul_single]

@@ -252,16 +252,18 @@ theorem basisModificationDeltaZero_eq_sum_gradedPow_add_sum_add_sum [Fintype X]
           gradedBracket p (freeProP p X) 0 0 (ω ij.val.1) (ω ij.val.2) := by
   -- Both sides are linear in `ρ`; compare them on the standard basis of `gr_1(F)`.
   have key : basisModificationDeltaZero p X ω =
-      ∑ i, (Finsupp.lapply (Sum.inl i) ∘ₗ (degreeOneBasis p X).repr.toLinearMap).smulRight
+      ∑ i, (FunLike.evalLinearMap _ _ (Sum.inl i) ∘ₗ (degreeOneBasis p
+          X).repr.toLinearMap).smulRight
           (gradedPow p (freeProP p X) 0 (ω i)) +
         ∑ i, gradedBracketLinear p (freeProP p X) 0 0 (ω i) ∘ₗ degreeOneDeriv p X i +
         ∑ ij : {ij : X × X // ij.1 < ij.2},
-          (Finsupp.lapply (Sum.inr ij) ∘ₗ (degreeOneBasis p X).repr.toLinearMap).smulRight
+          (FunLike.evalLinearMap _ _ (Sum.inr ij) ∘ₗ (degreeOneBasis p
+              X).repr.toLinearMap).smulRight
             (gradedBracket p (freeProP p X) 0 0 (ω ij.val.1) (ω ij.val.2)) := by
     refine (degreeOneBasis p X).ext fun b ↦ ?_
     simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
       LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Module.Basis.repr_self,
-          Finsupp.lapply_apply,
+          FunLike.evalLinearMap_apply,
       gradedBracketLinear_apply, Finsupp.single_apply]
     rcases b with j | jk
     · rw [basisModificationDeltaZero_degreeOneBasis_inl]
@@ -284,7 +286,7 @@ theorem basisModificationDeltaZero_eq_sum_gradedPow_add_sum_add_sum [Fintype X]
           (fun h ↦ (h (Finset.mem_univ _)).elim), ite_eq_left rfl]
   have h := LinearMap.congr_fun key ρ
   simpa only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.sum_apply,
-    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+    LinearMap.smulRight_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
     gradedBracketLinear_apply] using h
 
 /-! ### The polarization identity -/

@@ -127,7 +127,7 @@ theorem _root_.Module.Basis.forall_mem_and_det_hessian_notMem_of_formallyUnramif
   let bκ := Algebra.TensorProduct.basis κ b
   have hf : (1 : κ) ⊗ₜ[W] D A W f = 0 := by
     refine bκ.repr.injective (Finsupp.ext fun i ↦ ?_)
-    simp only [bκ, Algebra.TensorProduct.basis_repr_tmul, map_zero, Finsupp.coe_zero,
+    simp only [bκ, Algebra.TensorProduct.basis_repr_tmul, map_zero, FunLike.coe_zero,
       Pi.zero_apply, Finsupp.mapRange_apply, one_smul]
     exact Ideal.algebraMap_residueField_eq_zero.2 (by simpa [d] using hd i)
   -- So the `|ι|` elements `1 ⊗ d(∂ⱼ f)` span, hence form a basis; their determinant is the

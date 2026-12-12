@@ -98,7 +98,7 @@ theorem circleDuality_apply_eq_repr_mul (x y : CircleTensor R ι) :
   have := LinearMap.ext_basis (circleBasis R ι) (circleBasis R ι)
     (B := (circleDuality R ι).toLinearMap)
     (B' := (Algebra.lmul R (CircleTensor R ι)).toLinearMap.compr₂
-      ((Finsupp.lapply fun _ ↦ true) ∘ₗ (circleBasis R ι).repr.toLinearMap)) fun l k ↦ by
+      ((FunLike.evalLinearMap _ _ fun _ ↦ true) ∘ₗ (circleBasis R ι).repr.toLinearMap)) fun l k ↦ by
     rw [LinearEquiv.coe_toLinearMap, circleDuality_circleBasis]
     simp [tprod_mul_tprod]
   exact DFunLike.congr_fun (DFunLike.congr_fun this x) y
@@ -358,7 +358,7 @@ theorem fiberwiseSplit_circleBasis_of_eq_iff [DecidableEq σ] {f : σ → τ}
   rw [circleBasis_repr_fiberwiseSplit]
   simp only [hcount, Module.Basis.repr_self, Finsupp.single_apply, hlabel, hk, hupd p (.inl rfl),
     hupd q (.inr rfl), apply_ite (circleBasis R σ).repr,
-    apply_ite (fun x : (σ → Bool) →₀ R ↦ x k), map_add, Finsupp.add_apply,
+    apply_ite (fun x : (σ → Bool) →₀ R ↦ x k), map_add, add_apply,
     Function.update_self, Function.update_of_ne hpq, Function.update_of_ne hpq.symm, hfq]
   -- What remains depends only on the agreement away from `p` and `q` and on three labels.
   by_cases hagree : ∀ i, i ≠ p → i ≠ q → l (f i) = k i

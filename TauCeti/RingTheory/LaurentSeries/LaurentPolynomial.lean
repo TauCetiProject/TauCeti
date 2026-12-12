@@ -299,7 +299,7 @@ theorem trunc_eq_sum_Ico (N : ℤ) (f : R⸨X⸩) :
     trunc N f = ∑ j ∈ Finset.Ico f.order N, AddMonoidAlgebra.single j (f.coeff j) := by
   classical
   ext n
-  rw [coeff_trunc, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+  rw [coeff_trunc, AddMonoidAlgebra.coeff_sum, sum_apply]
   simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq',
     Finset.mem_Ico]
   by_cases hn : n < N

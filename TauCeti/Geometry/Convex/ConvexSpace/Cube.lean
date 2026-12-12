@@ -370,7 +370,7 @@ private lemma splitLast_weights (c : StdSimplex ℝ (Fin (n + 1))) (w : StdSimpl
       ∑ i : Fin n, if Fin.castAdd (m + 1) i = k then c.weights i.castSucc else 0 := by
   rw [splitLast, iConvexComb, weights_sConvexComb, weights_map,
     Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul]),
-    Finsupp.sum_fintype _ _ (by simp), Finset.sum_apply', Fin.sum_univ_castSucc, add_comm]
+    Finsupp.sum_fintype _ _ (by simp), sum_apply, Fin.sum_univ_castSucc, add_comm]
   simp [Finsupp.single_apply]
 
 @[simp]

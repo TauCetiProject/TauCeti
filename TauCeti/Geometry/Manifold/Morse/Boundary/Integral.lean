@@ -371,7 +371,7 @@ theorem signedMorseBoundary_single_eq_zero_of_morseIndex_eq_zero {p : criticalPo
     hX.signedMorseBoundary 𝔬 hf R (Finsupp.single p a) = 0 := by
   ext q
   rw [signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one
-    (by omega), Int.cast_zero, mul_zero, Finsupp.coe_zero, Pi.zero_apply]
+    (by omega), Int.cast_zero, mul_zero, FunLike.coe_zero, Pi.zero_apply]
 
 /-- **Change of coefficients.** An additive map `g : R → R'`, for instance a ring homomorphism,
 applied to the coefficients of the chains, intertwines the Morse boundaries with coefficients in `R`
@@ -407,7 +407,7 @@ theorem signedMorseBoundary_comp_signEquiv :
           hX.signedMorseBoundary 𝔬 hf R) := by
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.neg_apply,
-    Finsupp.signEquiv_single, Finsupp.coe_neg, Pi.neg_apply, Finsupp.signEquiv_apply,
+    Finsupp.signEquiv_single, FunLike.coe_neg, Pi.neg_apply, Finsupp.signEquiv_apply,
     signedMorseBoundary_single_apply]
   by_cases hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1
   · simp [hpq, pow_succ, mul_assoc]

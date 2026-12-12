@@ -409,7 +409,7 @@ theorem coe_mapDomain_sum_single {S : Type*} [AddCommMonoid S] [One S] {K L : Su
   -- the classes `reps i L` are distinct and fill the image of `KgL`
   obtain ⟨hinj, hrange⟩ := isCosetSystem_iff_injective_and_range_eq.mp h
   funext q
-  simp only [Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, Finsupp.finsetSum_apply,
+  simp only [Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, sum_apply,
     Finsupp.single_apply, ← hrange]
   by_cases hq : q ∈ Set.range fun i ↦ (reps i : G ⧸ L)
   · obtain ⟨i, rfl⟩ := hq

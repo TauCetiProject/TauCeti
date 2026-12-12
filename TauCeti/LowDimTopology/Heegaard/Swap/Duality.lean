@@ -197,7 +197,7 @@ theorem swapPlusMinusPairing_X_smul (v : (H.swap.Generator →₀ R[T;T⁻¹]) �
   induction v using Submodule.Quotient.induction_on with | H a => ?_
   rw [← Submodule.Quotient.mk_smul, swapPlusMinusPairing_mk, swapPlusMinusPairing_mk]
   refine Finset.sum_congr rfl fun x _ => ?_
-  simp only [Finsupp.smul_apply, Algebra.smul_def, map_mul, algebraMap_eq_toLaurent,
+  simp only [smul_apply, Algebra.smul_def, map_mul, algebraMap_eq_toLaurent,
     Algebra.algebraMap_self, RingHom.id_apply]
   rw [mul_left_comm, mul_assoc]
 
@@ -287,7 +287,7 @@ theorem swapPlusMinusPairing_plusDifferential (χ : Region → ℤ)
   simp only [infinityDifferential_apply, minusDifferential_apply, minusCoefficient_swap_eq,
     Equiv.symm_apply_apply]
   simp only [Finsupp.sum_fintype, zero_mul, implies_true, map_sum, map_mul, Finset.sum_mul,
-    Finset.mul_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+    Finset.mul_sum, AddMonoidAlgebra.coeff_sum, sum_apply]
   -- Index the generators of the diagram of `-Y` by those of `Y`, and exchange the two sums.
   refine (Finset.sum_congr rfl fun x _ => (Equiv.sum_comp H.swapGeneratorEquiv _).symm).trans ?_
   simp only [Equiv.symm_apply_apply]

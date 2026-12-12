@@ -340,7 +340,7 @@ noncomputable def finSeminorm (n : ℕ) : Seminorm ℝ (Fin n → ℝ) where
   add_le' x y := by
     rw [← NNReal.coe_add, NNReal.coe_le_coe]
     refine (Φ.mono fun k => ?_).trans (Φ.map_add_le _ _)
-    simp only [Finsupp.indicator_apply, Finsupp.coe_add, Pi.add_apply]
+    simp only [Finsupp.indicator_apply, FunLike.coe_add, Pi.add_apply]
     split_ifs
     · exact nnNorm_add_le _ _
     · simp
@@ -349,7 +349,7 @@ noncomputable def finSeminorm (n : ℕ) : Seminorm ℝ (Fin n → ℝ) where
     have : (Finsupp.indicator (range n) fun k hk => ‖(c • x) ⟨k, mem_range.1 hk⟩‖₊) =
         ‖c‖₊ • Finsupp.indicator (range n) fun k hk => ‖x ⟨k, mem_range.1 hk⟩‖₊ := by
       ext k
-      simp only [Finsupp.indicator_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
+      simp only [Finsupp.indicator_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       split_ifs <;> simp
     rw [this, map_smul, NNReal.coe_mul, coe_nnNorm]
 

@@ -309,7 +309,7 @@ variable [Fintype G]
 @[simp]
 theorem coeff_norm_ofMulAction (v : k[X]) (x : X) :
     ((ofMulAction k G X).norm v).coeff x = ∑ g : G, v.coeff (g • x) := by
-  simp only [Representation.norm, LinearMap.sum_apply, coeff_sum, Finsupp.finsetSum_apply,
+  simp only [Representation.norm, LinearMap.sum_apply, coeff_sum, sum_apply,
     coeff_ofMulAction]
   exact Fintype.sum_equiv (Equiv.inv G) _ _ fun _ ↦ rfl
 
@@ -446,7 +446,7 @@ theorem invariantFiniteOrbitSumBasis_mk_eq_sum (x : X) (hx : (orbit I x).Finite)
   classical
   ext y
   simp [coeff_invariantFiniteOrbitSumBasis, Set.indicator_apply, coeff_sum,
-    Finsupp.finsetSum_apply, coeff_single, Finsupp.single_apply]
+    sum_apply, coeff_single, Finsupp.single_apply]
 
 variable (k I X) [Finite X]
 

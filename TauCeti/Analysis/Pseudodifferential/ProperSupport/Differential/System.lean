@@ -189,7 +189,7 @@ theorem quantizeDistribution_ofDifferentialSymbol_smul (hg : ∀ i, ContDiff ℝ
   rw [Finset.sum_comm, ← innerSL_apply_apply, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [hX, ← Complex.coe_smul, map_smul]
-  simp only [Finsupp.smul_apply, smul_eq_mul, Module.Basis.coord_apply,
+  simp only [smul_apply, smul_eq_mul, Module.Basis.coord_apply,
     LinearMap.coe_toContinuousLinearMap']
   push_cast
   exact Finset.sum_congr rfl fun j _ ↦ by rw [Complex.real_smul]; push_cast; ring

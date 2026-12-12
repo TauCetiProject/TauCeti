@@ -124,7 +124,7 @@ algebra when `R` is nontrivial and `α` is nonempty. -/
 def strandSummand (k : ℕ) : NonUnitalSubalgebra R (StrandsAlgebra R α) where
   carrier := {x | ∀ φ, (basis R α).repr x φ ≠ 0 → #φ.source = k}
   add_mem' {x y} hx hy φ h := by
-    rw [map_add, Finsupp.add_apply] at h
+    rw [map_add, add_apply] at h
     by_cases hxφ : (basis R α).repr x φ = 0
     · exact hy φ (by simpa [hxφ] using h)
     · exact hx φ hxφ
@@ -261,7 +261,7 @@ theorem mul_eq_zero_of_mem_strandSummand (hx : x ∈ strandSummand R α k)
   have := Fintype.ofFinite (StrandDiagram α)
   refine (basis R α).repr.injective (Finsupp.ext fun χ ↦ ?_)
   by_contra hχ
-  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply] at hχ
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply] at hχ
   exact hkl ((mul_mem_strandSummand_left hx y χ hχ).symm.trans
     (mul_mem_strandSummand_right x hy χ hχ))
 

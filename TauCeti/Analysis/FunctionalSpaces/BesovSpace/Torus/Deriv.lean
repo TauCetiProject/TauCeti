@@ -361,7 +361,7 @@ theorem exists_norm_le_norm_littlewoodPaleyBlockLp_zero_add_mul_sum :
         rw [lp.norm_normSeq, norm_weightedBlocks]
   rw [norm_weightedBlocks_apply]
   refine le_trans ?_ (Real.le_norm_self _)
-  simp only [B, e, lp.coeFn_add, lp.coeFn_smul, lp.coeFn_sum, Pi.add_apply, Pi.smul_apply,
+  simp only [B, e, lp.coeFn_add, lp.coeFn_smul, FunLike.coe_sum, Pi.add_apply, Pi.smul_apply,
     Finset.sum_apply, smul_eq_mul, lp.single_apply, Pi.single_apply, lp.normSeq_apply,
     norm_weightedBlocks_apply, coeff_partialDerivCLM, mul_ite, mul_one, mul_zero]
   exact h s p j u.coeff

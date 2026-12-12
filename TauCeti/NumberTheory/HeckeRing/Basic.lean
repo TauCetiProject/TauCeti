@@ -80,7 +80,7 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   restatements are what makes those facts usable tactically.
 
   In particular these do not compete with their `Finsupp` originals: at this type
-  `simp [Finsupp.mem_support_iff]` reports the argument as unused and `simp [Finsupp.add_apply]`
+  `simp [Finsupp.mem_support_iff]` reports the argument as unused and `simp [add_apply]`
   makes no progress, because neither left-hand side matches through the wrapper. The wrapper
   restatement is the only form `simp` can apply.
 * `HeckeCoset.degree`: the number of left cosets in the decomposition of a double coset,
@@ -1206,7 +1206,7 @@ target coefficients are independent of the source's. -/
     (f : HeckeCosetModule Δ H₁ H₂ R)
     (F : HeckeCoset Δ H₁ H₂ → R → HeckeCosetModule Δ H₃ H₄ S) (D : HeckeCoset Δ H₃ H₄) :
     (f.sum F) D = f.sum fun E c ↦ F E c D :=
-  Finsupp.sum_apply
+  Finsupp.sum_apply (F := HeckeCoset Δ H₃ H₄ →₀ S) f F D
 
 end EvalSupport
 
@@ -1214,17 +1214,17 @@ section EvalZero
 
 variable {R : Type*} [AddCommMonoid R]
 
-/-- `Finsupp.zero_apply`, at the wrapper type. Not `@[grind =]`: unlike Mathlib's
-`Finsupp.zero_apply`, where `M` is recoverable from `(0 : α →₀ M)`, the wrapper's coercion
+/-- `zero_apply`, at the wrapper type. Not `@[grind =]`: unlike Mathlib's
+`zero_apply`, where `M` is recoverable from `(0 : α →₀ M)`, the wrapper's coercion
 leaves `R` and its `AddCommMonoid` uninstantiable, and `grind` rejects the pattern. -/
 @[simp] lemma zero_apply (D : HeckeCoset Δ H₁ H₂) :
     (0 : HeckeCosetModule Δ H₁ H₂ R) D = 0 :=
-  Finsupp.zero_apply
+  _root_.zero_apply (F := HeckeCoset Δ H₁ H₂ →₀ R) D
 
-/-- `Finsupp.add_apply`, at the wrapper type. -/
+/-- `add_apply`, at the wrapper type. -/
 @[simp, grind =] lemma add_apply (f g : HeckeCosetModule Δ H₁ H₂ R) (D : HeckeCoset Δ H₁ H₂) :
     (f + g) D = f D + g D :=
-  Finsupp.add_apply f g D
+  _root_.add_apply (F := HeckeCoset Δ H₁ H₂ →₀ R) f g D
 
 end EvalZero
 
@@ -1232,10 +1232,10 @@ section EvalSMul
 
 variable {R : Type*} [Semiring R]
 
-/-- `Finsupp.smul_apply`, at the wrapper type. -/
+/-- `smul_apply`, at the wrapper type. -/
 @[simp, grind =] lemma smul_apply (a : R) (f : HeckeCosetModule Δ H₁ H₂ R)
     (D : HeckeCoset Δ H₁ H₂) : (a • f) D = a * f D :=
-  (Finsupp.smul_apply a f D).trans (smul_eq_mul _ _)
+  (_root_.smul_apply (F := HeckeCoset Δ H₁ H₂ →₀ R) f a D).trans (smul_eq_mul _ _)
 
 /-- `Finsupp.sum_smul_index`, at the wrapper type: a scalar pushes into a `Finsupp.sum`. -/
 @[grind =] lemma sum_smul_index {N : Type*} [AddCommMonoid N] (a : R)

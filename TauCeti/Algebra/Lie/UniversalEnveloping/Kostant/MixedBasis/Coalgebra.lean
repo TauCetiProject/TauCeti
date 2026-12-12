@@ -197,7 +197,7 @@ theorem pbwKostantLatticeBasis_tensorProduct_repr_comul
     ((B).tensorProduct (B)).repr (Coalgebra.comul (R := ℤ) (B a)) (u, v) =
       if u + v = a then 1 else 0 := by
   classical
-  rw [comul_pbwKostantLatticeBasis, map_sum, Finset.sum_apply']
+  rw [comul_pbwKostantLatticeBasis, map_sum, sum_apply]
   have hsplit (p : Fin n → ℕ × ℕ) :
       (fun i => (p i).1, fun i => (p i).2) = (u, v) ↔ p = fun i => (u i, v i) := by
     simp only [funext_iff, Prod.ext_iff, forall_and]

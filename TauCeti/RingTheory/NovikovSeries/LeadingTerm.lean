@@ -110,7 +110,7 @@ theorem leadingTerm_eq_zero_iff : a.leadingTerm = 0 ↔ a = 0 := by
     obtain ⟨h, hh, hN⟩ := exists_coeff_ne_zero_and_period_eq_order ha'
     have := congrArg (fun x => x.coeff h) ha
     simp only [coeff_leadingTerm, ite_eq_left hN, AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply] at this
+      FunLike.coe_zero, Pi.zero_apply] at this
     exact hh this
   · subst ha
     ext h
@@ -138,7 +138,7 @@ end LeadingTerm
 theorem leadingTerm_neg [AddZeroClass H] {N : H →+ ℝ} [Ring R] (a : NovikovSeries R H N) :
     (-a).leadingTerm = -a.leadingTerm := by
   ext h
-  rw [AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, coeff_leadingTerm, coeff_leadingTerm,
+  rw [AddMonoidAlgebra.coeff_neg, neg_apply, coeff_leadingTerm, coeff_leadingTerm,
     order_neg, coeff_neg]
   split_ifs <;> simp
 

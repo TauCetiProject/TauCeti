@@ -98,7 +98,7 @@ variable (k : Type*) [CommSemiring k] (X : Type*)
 is orthonormal.  On a pair of elements it is the sum of the products of matching coefficients. -/
 noncomputable def permutationForm : BilinForm k (MonoidAlgebra k X) :=
   Finsupp.lsum k (fun x : X => LinearMap.toSpanSingleton k (MonoidAlgebra k X →ₗ[k] k)
-      (Finsupp.lapply x ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)) ∘ₗ
+      (FunLike.evalLinearMap k (X →₀ k) x ∘ₗ (MonoidAlgebra.coeffLinearEquiv k).toLinearMap)) ∘ₗ
     (MonoidAlgebra.coeffLinearEquiv k).toLinearMap
 
 variable {k X}

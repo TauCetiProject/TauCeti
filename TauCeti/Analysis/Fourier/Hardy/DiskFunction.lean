@@ -285,7 +285,7 @@ private theorem tendsto_radial : Tendsto x.radial (𝓝[<] 1) (𝓝 x) := by
       rw [h]
       congr 1
       funext n
-      rw [Real.rpow_two, map_sub, lp.coeFn_sub, Pi.sub_apply, x.hardyBasis_repr_radial hr',
+      rw [Real.rpow_two, map_sub, FunLike.coe_sub, Pi.sub_apply, x.hardyBasis_repr_radial hr',
         hardyBasis_repr, radialCoeff, sub_one_mul]
     · simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
         (lp.memℓp (hardyBasis.repr x)).summable (by norm_num)

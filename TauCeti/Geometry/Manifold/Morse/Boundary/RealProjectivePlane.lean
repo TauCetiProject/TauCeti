@@ -742,7 +742,7 @@ theorem injective_signedMorseBoundaryAt_one_projectiveMomentFunction_real
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro c hc0
   have h0 := congrArg (· q) hc0
-  simp only [Finsupp.coe_zero, Pi.zero_apply] at h0
+  simp only [FunLike.coe_zero, Pi.zero_apply] at h0
   rw [eq_single_of_forall_eq_projectiveMomentFunction_real hp c, signedMorseBoundaryAt_single_apply,
     Int.cast_id] at h0
   rw [eq_single_of_forall_eq_projectiveMomentFunction_real hp c,
@@ -778,7 +778,7 @@ theorem nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFun
   let ψ : ({q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) //
       manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q = 1} →₀ ℤ) →ₗ[ℤ]
       ZMod 2 :=
-    (Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ Finsupp.lapply q
+    (Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ FunLike.evalLinearMap _ _ q
   have hψ_apply (c) : ψ c = (c q : ZMod 2) := by simp [ψ]
   have hψ : Surjective ψ := fun a ↦ ⟨Finsupp.single q (a.cast : ℤ), by
     rw [hψ_apply, Finsupp.single_eq_same, ZMod.intCast_zmod_cast]⟩
@@ -942,11 +942,11 @@ theorem mem_range_lcomp_signedMorseBoundaryAt_one_iff_projectiveMomentFunction_r
   · -- A value `2k` at the maximum is the coboundary of `±k` times the value at the saddle.
     rintro ⟨k, hk⟩
     rcases hcoeff with h | h <;>
-      [refine ⟨k • Finsupp.lapply q, Finsupp.lhom_ext_of_forall_eq hp ?_⟩;
-        refine ⟨(-k) • Finsupp.lapply q, Finsupp.lhom_ext_of_forall_eq hp ?_⟩] <;>
+      [refine ⟨k • FunLike.evalLinearMap _ _ q, Finsupp.lhom_ext_of_forall_eq hp ?_⟩;
+        refine ⟨(-k) • FunLike.evalLinearMap _ _ q, Finsupp.lhom_ext_of_forall_eq hp ?_⟩] <;>
     · rw [LinearMap.lcomp_apply',
         signedMorseBoundaryAt_one_comp_projectiveMomentFunction_real hX hf 𝔬 _ p q, h, hk]
-      simp only [LinearMap.smul_apply, Finsupp.lapply_apply, Finsupp.single_eq_same]
+      simp only [LinearMap.smul_apply, FunLike.evalLinearMap_apply, Finsupp.single_eq_same]
       ring
 
 include hX hXε in
@@ -977,8 +977,9 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
       →ₗ[ℤ] ZMod 2 :=
     (Int.castAddHom (ZMod 2)).toIntLinearMap ∘ₗ LinearMap.applyₗ (Finsupp.single p 1)
   have hψ_apply (a) : ψ a = (a (Finsupp.single p 1) : ZMod 2) := rfl
-  have hψ : Function.Surjective ψ := fun x ↦ ⟨(x.cast : ℤ) • Finsupp.lapply p, by
-    rw [hψ_apply, LinearMap.smul_apply, Finsupp.lapply_apply, Finsupp.single_eq_same, smul_eq_mul,
+  have hψ : Function.Surjective ψ := fun x ↦ ⟨(x.cast : ℤ) • FunLike.evalLinearMap _ _ p, by
+    rw [hψ_apply, LinearMap.smul_apply, FunLike.evalLinearMap_apply, Finsupp.single_eq_same,
+        smul_eq_mul,
       mul_one, ZMod.intCast_zmod_cast]⟩
   have hexact : Function.Exact (LinearMap.lcomp ℤ ℤ (hX.signedMorseBoundaryAt 𝔬 hf ℤ 1)) ψ :=
     fun a ↦ by

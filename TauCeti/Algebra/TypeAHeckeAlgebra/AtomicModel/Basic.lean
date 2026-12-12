@@ -216,15 +216,15 @@ private theorem signedChecked_strandIncl_mul_T_last_single_snoc_apply
   simp only [map_mul, mul_apply_eq_comp, signedChecked_T, hj, hk, LinearMap.smul_apply,
     signedCheckedR_single_one, Fin.snoc_castSucc, Fin.snoc_last, hswap]
   rcases lt_trichotomy (w (Fin.last n)) c with h | h | h
-  · simp only [h.ne, h, ↓reduceIte, map_sub, map_smul, Finsupp.smul_apply, Finsupp.sub_apply,
+  · simp only [h.ne, h, ↓reduceIte, map_sub, map_smul, smul_apply, sub_apply,
       smul_eq_mul, signedChecked_strandIncl_single_snoc_apply_snoc]
     ring
   · subst h
-    simp only [↓reduceIte, map_smul, Finsupp.smul_apply, smul_eq_mul,
+    simp only [↓reduceIte, map_smul, smul_apply, smul_eq_mul,
       signedChecked_strandIncl_single_snoc_apply_snoc]
     ring
-  · simp only [h.ne.symm, h.not_gt, ↓reduceIte, map_neg, map_smul, Finsupp.smul_apply,
-      Finsupp.neg_apply, smul_eq_mul, signedChecked_strandIncl_single_snoc_apply_snoc]
+  · simp only [h.ne.symm, h.not_gt, ↓reduceIte, map_neg, map_smul, smul_apply,
+      neg_apply, smul_eq_mul, signedChecked_strandIncl_single_snoc_apply_snoc]
     ring
 
 section Trace

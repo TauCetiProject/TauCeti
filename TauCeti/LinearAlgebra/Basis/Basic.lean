@@ -138,8 +138,8 @@ theorem repr_comp_apply_apply {κ W : Type*} [Fintype κ] [AddCommMonoid W] [Mod
     b.repr ((g ∘ₗ f) (b i)) k =
       ∑ j, c.repr (f (b i)) j * b.repr (g (c j)) k := by
   conv_lhs => rw [LinearMap.comp_apply, ← c.sum_repr (f (b i))]
-  simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, smul_eq_mul]
 
 /-- Expanding a vector `x` in a finite basis `b'` and reading its `i`-th coordinate in a basis `b`
 writes `b.repr x i` as `∑ j, b'.repr x j * b.repr (b' j) i`, in the multiplication order valid over
@@ -148,14 +148,14 @@ theorem sum_repr_mul_repr' {κ : Type*} [Fintype κ] (b : Basis ι K V) (b' : Ba
     (x : V) (i : ι) :
     ∑ j, b'.repr x j * b.repr (b' j) i = b.repr x i := by
   have h := congrArg (fun y ↦ b.repr y i) (b'.sum_repr x)
-  simpa only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul] using h
+  simpa only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul] using h
 
 /-- The `i`-th coordinate of a combination `∑ j ∈ S, f j • b j` of basis vectors is `f i`, when
 `f` vanishes at `i` outside `S`: a `Finset` counterpart of `Module.Basis.repr_sum_self`. -/
 theorem repr_finsetSum_smul_self_apply (b : Basis ι K V) (S : Finset ι) (f : ι → K) {i : ι}
     (hf : i ∉ S → f i = 0) : b.repr (∑ j ∈ S, f j • b j) i = f i := by
   classical
-  simp only [map_sum, map_smul, repr_self, Finsupp.finsetSum_apply, Finsupp.smul_apply,
+  simp only [map_sum, map_smul, repr_self, sum_apply, smul_apply,
     Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq']
   split_ifs with hi
   · rfl
@@ -358,7 +358,7 @@ hypothesis is needed: when `2 = 0`, every vector is its own negative. -/
 theorem ne_neg (b : Basis ι R M) (h2 : (2 : R) ≠ 0) (i j : ι) : b i ≠ -b j := by
   intro h
   have h' := congrArg (fun x ↦ b.repr x i) h
-  simp only [repr_self, map_neg, Finsupp.coe_neg, Pi.neg_apply, Finsupp.single_eq_same] at h'
+  simp only [repr_self, map_neg, FunLike.coe_neg, Pi.neg_apply, Finsupp.single_eq_same] at h'
   by_cases hji : j = i
   · subst hji
     rw [Finsupp.single_eq_same] at h'
@@ -467,7 +467,7 @@ theorem algebraMap_mul_constr_eq_algebraMap_sum
 theorem repr_mul_algebraMap {R A ι : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (b : Basis ι R A) (i : ι) (x : A) (r : R) :
     b.repr (x * algebraMap R A r) i = r * b.repr x i := by
-  rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_apply, smul_eq_mul]
 
 end Algebra
 

@@ -120,7 +120,7 @@ theorem prod_pow_mem_valuationOrders (a : Δ.primeFactors → ℕ) :
     ∏ p : Δ.primeFactors, (p : ℕ) ^ a p ∈ valuationOrders Δ a := by
   have hp (p : Δ.primeFactors) : (p : ℕ).Prime := Nat.prime_of_mem_primeFactors p.property
   refine ⟨Finset.prod_pos fun p _ ↦ pow_pos (hp p).pos _, fun q ↦ ?_⟩
-  rw [Nat.factorization_prod fun p _ ↦ pow_ne_zero _ (hp p).ne_zero, Finsupp.finsetSum_apply,
+  rw [Nat.factorization_prod fun p _ ↦ pow_ne_zero _ (hp p).ne_zero, sum_apply,
     Finset.sum_eq_single q (fun p _ hpq ↦ ?_) (by simp), (hp q).factorization_pow,
     Finsupp.single_eq_same]
   rw [(hp p).factorization_pow, Finsupp.single_eq_of_ne (Subtype.val_injective.ne hpq.symm)]

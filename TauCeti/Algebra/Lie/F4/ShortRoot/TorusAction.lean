@@ -60,7 +60,7 @@ private theorem f4ModularChevalleyBasis_repr_smul_rootVector_inr_eq_zero
     f4ModularChevalleyBasis.repr (c • f4ModularRootVector α) (Sum.inr r) = 0 := by
   classical
   rw [map_smul, f4ModularRootVector_eq_basis,
-    f4ModularChevalleyBasis.repr_self, Finsupp.smul_apply,
+    f4ModularChevalleyBasis.repr_self, smul_apply,
     Finsupp.single_apply]
   simp
 
@@ -126,7 +126,7 @@ private theorem f4Root_eq_of_repr_smul_rootVector_inl_ne_zero
   have hlabel : f4KillingRootLabel α ≠ f4KillingRootLabel γ := fun hlabel =>
     hroot (congrArg f4Root (f4KillingRootLabel_injective hlabel).symm)
   rw [map_smul, f4ModularRootVector_eq_basis,
-    f4ModularChevalleyBasis.repr_self, Finsupp.smul_apply,
+    f4ModularChevalleyBasis.repr_self, smul_apply,
     Finsupp.single_apply] at hne
   simp only [Sum.inl.injEq, hlabel, ↓reduceIte, smul_zero] at hne
   exact hne rfl

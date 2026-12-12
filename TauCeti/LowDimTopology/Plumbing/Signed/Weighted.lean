@@ -390,7 +390,7 @@ theorem signedWeightedBoundary_comp_dimensionSign (w : PlumbingCube V → ℤ) :
   rw [hdim', hdim]
   classical
   refine Finsupp.ext fun D => ?_
-  simp only [Finsupp.smul_apply, Finsupp.sub_apply, Finsupp.neg_apply, Finsupp.single_apply,
+  simp only [smul_apply, sub_apply, neg_apply, Finsupp.single_apply,
     smul_eq_mul]
   split_ifs <;> ring
 
@@ -410,7 +410,7 @@ theorem mapRange_signedWeightedBoundaryOnGenerator (w : PlumbingCube V → ℤ) 
   classical
   refine Finsupp.ext fun D => ?_
   simp only [Finsupp.mapRange_apply, signedWeightedBoundaryOnGenerator_def,
-    Finsupp.finsetSum_apply, Polynomial.map_sum, Finsupp.smul_apply, Finsupp.sub_apply,
+    sum_apply, Polynomial.map_sum, smul_apply, sub_apply,
     smul_eq_mul, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_neg,
     Polynomial.map_one, Finsupp.single_apply, apply_ite (Polynomial.map f), Polynomial.map_X,
     Polynomial.map_zero]

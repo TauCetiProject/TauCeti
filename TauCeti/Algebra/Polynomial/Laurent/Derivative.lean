@@ -164,7 +164,7 @@ commutative. -/
 theorem coeff_neg_one_mul_derivative (f g : R[T;T⁻¹]) :
     (f * derivative g).coeff (-1) = -(derivative f * g).coeff (-1) := by
   have h := coeff_neg_one_derivative (f * g)
-  rw [derivative_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at h
+  rw [derivative_mul, AddMonoidAlgebra.coeff_add, add_apply] at h
   exact eq_neg_of_add_eq_zero_right h
 
 end Ring

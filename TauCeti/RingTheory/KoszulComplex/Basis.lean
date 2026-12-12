@@ -108,7 +108,7 @@ theorem exteriorPower_basis_repr_koszulDifferential_coord (z : ⋀[R]^(n + 1) M)
     Module.Basis.repr_self, Finsupp.single_apply]
   by_cases hit : i ∈ t.val
   · rw [koszulDifferential_coord_exteriorPower_basis_of_mem b hit, map_zsmul_unit,
-      Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply]
+      Module.Basis.repr_self, smul_apply, Finsupp.single_apply]
     -- Erasing `i` is injective on the index sets containing `i`.
     have heq : (Set.powersetCard.ofCard (s := t.val.erase i)
         (by simp [Finset.card_erase_of_mem hit, Set.powersetCard.card_eq]) = t') ↔ t = s := by

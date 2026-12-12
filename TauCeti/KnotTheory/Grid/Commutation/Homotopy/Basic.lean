@@ -175,7 +175,7 @@ theorem unblockedDifferential_commutationHomotopy_add_eq_iff :
   simp_rw [Finset.sum_add_distrib, ← unblockedDifferential_commutationHomotopy_single_apply,
     ← commutationHomotopy_unblockedDifferential_single_apply,
     ← reverse_commutationMap_commutationMap_single_apply, ← Finsupp.single_apply,
-    ← Finsupp.add_apply, ← Finsupp.ext_iff]
+    ← add_apply, ← Finsupp.ext_iff]
   refine ⟨fun h x => h _, fun h c => ?_⟩
   induction c using Finsupp.induction_linear with
   | zero => simp only [map_zero, add_zero]

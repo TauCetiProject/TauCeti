@@ -168,9 +168,9 @@ private theorem subdivision_succ_single_apply (hb : Function.Injective b) {n : �
     exact d.val.property
   have hd : (d.face (Fin.last (n + 1))).cone (b c.val) hlt hL = d :=
     RealizationCell.ext (by rw [RealizationCell.cone_val, hbc, RealizationCell.insert_face_last])
-  rw [subdivision_succ_single, ← hd, Finsupp.smul_apply, cone_apply_cone, boundary_single_one,
+  rw [subdivision_succ_single, ← hd, smul_apply, cone_apply_cone, boundary_single_one,
     boundaryCell_def]
-  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
   rw [Finset.sum_eq_single j₀]
   · rw [mul_assoc, RealizationCell.face_cone_last]
   · intro j _ hj
@@ -361,7 +361,7 @@ private theorem linearCombination_apply_eq_sum_vertexEmbedding {β : Type*}
   rw [Finsupp.linearCombination_apply,
     Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul ℝ _),
     ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
-    Finsupp.finsetSum_apply]
+    sum_apply]
   simp
 
 /-- If all the vertices of a cell `d` of the barycentric subdivision are faces of a cell `e`,
@@ -613,7 +613,7 @@ theorem iteratedSubdivision_single_eq_sum (r : ℕ) {n : ℕ}
           (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
             (vertex _ (d.vertexEmbedding i)) : α →₀ ℝ) (c.vertexEmbedding j)).det : R) := by
   ext d
-  rw [Finsupp.finsetSum_apply, Finset.sum_filter, Finset.sum_eq_single d
+  rw [sum_apply, Finset.sum_filter, Finset.sum_eq_single d
     (fun d' _ hd' ↦ by simp [Ne.symm hd']) (by simp)]
   by_cases hd : ∀ i, (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r
       (vertex _ (d.vertexEmbedding i)) : α →₀ ℝ).support ⊆ c.val.val

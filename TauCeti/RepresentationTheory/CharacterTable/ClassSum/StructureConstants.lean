@@ -87,7 +87,7 @@ theorem classSum_mul (k : Type*) [Semiring k] (Cᵢ Cⱼ : ConjClasses G) :
   ext g
   rw [classSum_eq_sum, classSum_eq_sum, Finset.sum_mul]
   simp_rw [Finset.mul_sum]
-  simp only [classSum_coeff, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [classSum_coeff, MonoidAlgebra.coeff_sum, sum_apply,
     MonoidAlgebra.coeff_smul_apply, smul_eq_mul, MonoidAlgebra.of_apply,
     MonoidAlgebra.single_mul_single, mul_one, MonoidAlgebra.coeff_single,
     Finsupp.single_apply]
@@ -116,7 +116,7 @@ conjugacy class of `g`. This is the pointwise form of `TauCeti.classSum_mul`. -/
 theorem coeff_classSum_mul (k : Type*) [Semiring k] (Cᵢ Cⱼ : ConjClasses G) (g : G) :
     (classSum k Cᵢ * classSum k Cⱼ).coeff g = (structureConstant Cᵢ Cⱼ (ConjClasses.mk g) : k) := by
   rw [classSum_mul]
-  simp only [MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, MonoidAlgebra.coeff_smul_apply,
+  simp only [MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_smul_apply,
     smul_eq_mul, classSum_coeff]
   rw [Finset.sum_eq_single (ConjClasses.mk g)]
   · rw [ite_eq_left rfl, mul_one]

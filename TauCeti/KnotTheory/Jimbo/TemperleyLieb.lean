@@ -80,7 +80,7 @@ private theorem jimboGenerator_spinBasis (a : Rˣ) (j k : Fin n) :
   rw [LinearMap.toMatrixAlgEquiv_apply, spinBasis_apply, jimboGenerator_single_one,
     spinBasis_repr]
   simp only [apply_ite (fun v : (Fin n → Fin 2) →₀ R => v (spinWord s)),
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
+    add_apply, smul_apply, smul_eq_mul,
     Finsupp.single_apply, ← spinWord_comp_swap, Equiv.apply_eq_iff_eq,
     Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, spinGenerator_apply]
   by_cases h : ∀ l ∉ ({j, k} : Finset (Fin n)), s l = t l

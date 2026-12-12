@@ -94,7 +94,7 @@ theorem repr_signlessPreprojectiveRelator_eq_zero (v : V)
       x ≠ ⟨vertex G v, vertex G v, backtrackPath G h⟩) :
     (pathAlgebraBasis k (DoubledQuiver G)).repr
       (signlessPreprojectiveRelator k (vertex G v)) x = 0 := by
-  rw [signlessPreprojectiveRelator_vertex, map_sum, Finsupp.finsetSum_apply]
+  rw [signlessPreprojectiveRelator_vertex, map_sum, sum_apply]
   refine Finset.sum_eq_zero fun w _ => ?_
   rw [backtrackElem_eq_ofPath, ofPath_eq_single, pathAlgebraBasis_repr_single]
   exact Finsupp.single_eq_of_ne fun hpath =>
@@ -134,7 +134,7 @@ theorem repr_signlessPreprojectiveRelator_backtrackPath_self (v : V) {j : V} (h 
       (signlessPreprojectiveRelator k (vertex G v))
       ⟨vertex G v, vertex G v, backtrackPath G h⟩ = 1 := by
   classical
-  rw [signlessPreprojectiveRelator_vertex, map_sum, Finsupp.finsetSum_apply,
+  rw [signlessPreprojectiveRelator_vertex, map_sum, sum_apply,
     Finset.sum_eq_single (⟨j, (G.mem_neighborSet v j).2 h⟩ : G.neighborSet v)]
   · rw [backtrackElem_eq_ofPath, ofPath_eq_single, pathAlgebraBasis_repr_single,
       Finsupp.single_eq_same]
@@ -317,8 +317,8 @@ private theorem mem_span_signlessPreprojectiveRelator_of_mem_quadraticOrthogonal
   have hfeq : f = ∑ v : V, c v • signlessPreprojectiveRelator k (vertex G v) := by
     refine (Module.Basis.ext_elem_iff (pathAlgebraBasis k (DoubledQuiver G))).2 fun x => ?_
     obtain ⟨a, b, p⟩ := x
-    rw [map_sum, Finsupp.finsetSum_apply]
-    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [map_sum, sum_apply]
+    simp only [map_smul, smul_apply, smul_eq_mul]
     obtain ⟨a₀, rfl⟩ := exists_eq_vertex G a
     obtain ⟨b₀, rfl⟩ := exists_eq_vertex G b
     by_cases hlen : p.length = 2

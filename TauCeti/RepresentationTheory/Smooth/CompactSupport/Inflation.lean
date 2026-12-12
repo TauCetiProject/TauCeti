@@ -38,7 +38,7 @@ theorem convIndicator_mapDomain_subtype_apply {G Q R : Type*} [Group G] [Topolog
     | zero => simp
     | add a b ha hb =>
       simp only [mapDomain_add, map_add, Submodule.coe_add, add_apply, coeff_add,
-        Finsupp.add_apply, ha, hb]
+        add_apply, ha, hb]
     | single k c =>
       have hmem : (K.subtype k)⁻¹ * g ∈ U ↔ q k = q y := by
         have hk := SetLike.ext_iff.mp

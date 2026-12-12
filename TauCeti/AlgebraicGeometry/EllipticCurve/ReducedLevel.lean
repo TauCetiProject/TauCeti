@@ -188,7 +188,7 @@ private theorem factorization_prod_levelLoweringPrimes (q : ℕ) :
     (∏ p ∈ levelLoweringPrimes M Δ ℓ, p).factorization q =
       if q ∈ levelLoweringPrimes M Δ ℓ then 1 else 0 := by
   rw [Nat.factorization_prod fun p hp ↦ (prime_of_mem_levelLoweringPrimes hp).ne_zero,
-    Finset.sum_apply']
+    sum_apply]
   calc ∑ p ∈ levelLoweringPrimes M Δ ℓ, p.factorization q
       = ∑ p ∈ levelLoweringPrimes M Δ ℓ, if p = q then 1 else 0 :=
         Finset.sum_congr rfl fun p hp ↦ by

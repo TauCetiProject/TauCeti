@@ -291,10 +291,10 @@ theorem toCotangent_eq_smul_cotangentBasis_iff_coeff_hurewicz {n : ℕ+} {y : La
   have hd : (lazardGcd ((n : ℕ) + 1) : ℤ) ≠ 0 :=
     Nat.cast_ne_zero.2 (lazardGcd_succ_ne_zero n.ne_zero)
   refine ⟨fun h ↦ ?_, fun h ↦ cotangentBasis.ext_elem fun m ↦ ?_⟩
-  · rw [coeff_single_hurewicz n hyI, h, map_zsmul, Module.Basis.repr_self, Finsupp.smul_apply,
+  · rw [coeff_single_hurewicz n hyI, h, map_zsmul, Module.Basis.repr_self, smul_apply,
       Finsupp.single_eq_same, smul_eq_mul, mul_one, mul_comm]
   · have hm := coeff_single_hurewicz m hyI
-    rw [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul]
+    rw [map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_apply, smul_eq_mul]
     by_cases hmn : n = m
     · subst hmn
       rw [h, mul_comm] at hm
