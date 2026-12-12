@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Transpose
