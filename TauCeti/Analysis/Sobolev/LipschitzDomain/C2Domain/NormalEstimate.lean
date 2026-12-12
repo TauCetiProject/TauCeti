@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain
+public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Normed.Module.Normalize
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 
@@ -54,38 +55,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 namespace Set.IsC2Domain
 
 omit [InnerProductSpace ℝ E] in
-/-- The direction `(-1, v)` of the normal in a chart has norm `√(1 + ‖v‖²)`. -/
-private theorem norm_toLp_neg_one (v : E) :
-    ‖WithLp.toLp 2 ((-1 : ℝ), v)‖ = √(1 + ‖v‖ ^ 2) := by
-  simp [WithLp.prod_norm_eq_of_L2]
-
-omit [InnerProductSpace ℝ E] in
 /-- The direction `(-1, v)` of the normal in a chart has norm at least `1`. -/
 private theorem one_le_norm_toLp_neg_one (v : E) : 1 ≤ ‖WithLp.toLp 2 ((-1 : ℝ), v)‖ := by
   simpa using WithLp.norm_fst_le (x := WithLp.toLp 2 ((-1 : ℝ), v))
-
-omit [InnerProductSpace ℝ E] in
-/-- In a boundary chart `e` with graph `φ`, a frontier point of `Ω` inside the cylinder lies on the
-graph. -/
-private theorem fst_eq_of_mem_frontier [NormedSpace ℝ E] {Ω : Set (WithLp 2 (ℝ × E))}
-    {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ} (hφ : Continuous φ)
-    (hgraph : ∀ z ∈ normalCylinder a b, (e.symm z ∈ Ω ↔ φ z.snd < z.fst))
-    {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) (hxC : e x ∈ normalCylinder a b) :
-    (e x).fst = φ (e x).snd := by
-  have hC := isOpen_normalCylinder (E := E) a b
-  have hinter : e.symm ⁻¹' Ω ∩ normalCylinder a b =
-      {z | φ z.snd < z.fst} ∩ normalCylinder a b := by
-    ext z
-    exact and_congr_left (hgraph z)
-  -- `e x` is a frontier point of the image `e.symm ⁻¹' Ω` of `Ω` in chart coordinates.
-  have hx' : e x ∈ frontier (e.symm ⁻¹' Ω) ∩ normalCylinder a b := by
-    refine ⟨?_, hxC⟩
-    rw [← e.symm.coe_toHomeomorph, ← Homeomorph.preimage_frontier, mem_preimage,
-      AffineIsometryEquiv.coe_toHomeomorph, AffineIsometryEquiv.symm_apply_apply]
-    exact hx
-  rw [← frontier_inter_open_inter hC, hinter, frontier_inter_open_inter hC,
-    frontier_setOf_lt_fst hφ] at hx'
-  exact hx'.1
 
 section Complete
 
@@ -101,14 +73,13 @@ private theorem abs_inner_normalize_sub_le {φ : E → ℝ} {s : Set E} (hs : Co
     |⟪normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ p.snd)), p - q⟫| ≤ K * ‖p - q‖ ^ 2 := by
   set u := WithLp.toLp 2 ((-1 : ℝ), ∇ φ p.snd)
   set d := q.snd - p.snd
-  have htaylor : ‖φ q.snd - φ p.snd - fderiv ℝ φ p.snd d‖ ≤ K * ‖d‖ * ‖d‖ := by
-    refine Convex.norm_image_sub_le_of_norm_fderiv_le' (s := s ∩ closedBall p.snd ‖d‖)
-      (fun w hw ↦ hφ w hw.1)
-      (fun w hw ↦ ?_) (hs.inter (convex_closedBall _ _))
-      ⟨hp, mem_closedBall_self (norm_nonneg _)⟩ ⟨hq, by rw [mem_closedBall, dist_eq_norm]⟩
-    refine (hK.norm_sub_le hw.1 hp).trans (mul_le_mul_of_nonneg_left ?_ K.coe_nonneg)
-    rw [← dist_eq_norm]
-    exact hw.2
+  have htaylor : |φ q.snd - φ p.snd - fderiv ℝ φ p.snd d| ≤ K * ‖d‖ * ‖d‖ := by
+    have h := hK.holderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt
+      (fun w hw ↦ (hφ w hw).hasFDerivAt.hasFDerivWithinAt) (x := p.snd) (w := d)
+      (hs.segment_subset hp (by simpa [d] using hq))
+    rw [NNReal.coe_one, one_add_one_eq_two, Real.rpow_two, sq, ← mul_assoc, add_sub_cancel,
+      Real.norm_eq_abs] at h
+    exact h
   have hinner : ⟪u, p - q⟫ = φ q.snd - φ p.snd - fderiv ℝ φ p.snd d := by
     simp only [u, d, WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, WithLp.sub_fst,
       WithLp.sub_snd]
@@ -117,10 +88,9 @@ private theorem abs_inner_normalize_sub_le {φ : E → ℝ} {s : Set E} (hs : Co
   have hd : ‖d‖ ≤ ‖p - q‖ := by
     rw [norm_sub_rev, ← WithLp.sub_snd]
     exact WithLp.norm_snd_le (x := p - q)
-  rw [NormedSpace.normalize, real_inner_smul_left, hinner, abs_mul, abs_inv, abs_norm,
-    ← Real.norm_eq_abs]
-  calc ‖u‖⁻¹ * ‖φ q.snd - φ p.snd - fderiv ℝ φ p.snd d‖ ≤ 1 * (K * ‖d‖ * ‖d‖) :=
-        mul_le_mul (inv_le_one_of_one_le₀ (one_le_norm_toLp_neg_one _)) htaylor (norm_nonneg _)
+  simp only [NormedSpace.normalize, real_inner_smul_left, hinner, abs_mul, abs_inv, abs_norm]
+  calc ‖u‖⁻¹ * |φ q.snd - φ p.snd - fderiv ℝ φ p.snd d| ≤ 1 * (K * ‖d‖ * ‖d‖) :=
+        mul_le_mul (inv_le_one_of_one_le₀ (one_le_norm_toLp_neg_one _)) htaylor (abs_nonneg _)
           zero_le_one
     _ ≤ K * ‖p - q‖ ^ 2 := by
         rw [one_mul, mul_assoc, ← sq]
@@ -190,8 +160,8 @@ theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le {Ω : Set (WithLp 2 
   have hnormal {x : WithLp 2 (ℝ × E)} (hx : x ∈ frontier Ω) (hxC : e x ∈ normalCylinder a b) :
       Ω.outerUnitNormal x =
         e.linearIsometryEquiv.symm (normalize (WithLp.toLp 2 ((-1 : ℝ), ∇ φ (e x).snd))) := by
-    rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx (hφd _),
-      NormedSpace.normalize, norm_toLp_neg_one]
+    rw [outerUnitNormal_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx (hφd _)]
+    simp [NormedSpace.normalize, norm_toLp_neg_one]
   intro x hx y hy
   obtain ⟨hxC, hwx⟩ := hnear hx.2
   obtain ⟨hyC, hwy⟩ := hnear hy.2
@@ -202,8 +172,8 @@ theorem exists_forall_mem_ball_abs_inner_outerUnitNormal_le {Ω : Set (WithLp 2 
   constructor
   · rw [hnormal hx.1 hxC, ← hnxy, hxy, LinearIsometryEquiv.inner_map_map]
     refine (abs_inner_normalize_sub_le (convex_ball 0 ρ) (fun w _ ↦ hφd w) hK hwx hwy
-      (fst_eq_of_mem_frontier hφ.continuous hgraph hx.1 hxC)
-      (fst_eq_of_mem_frontier hφ.continuous hgraph hy.1 hyC)).trans ?_
+      (apply_fst_eq_of_symm_mem_iff hφ.continuous hgraph hxC hx.1)
+      (apply_fst_eq_of_symm_mem_iff hφ.continuous hgraph hyC hy.1)).trans ?_
     exact mul_le_mul_of_nonneg_right (by linarith [K.coe_nonneg]) (sq_nonneg _)
   · rw [hnormal hx.1 hxC, hnormal hy.1 hyC, ← map_sub, LinearIsometryEquiv.norm_map, ← hnxy]
     refine (norm_normalize_sub_normalize_le hK hwx hwy).trans ?_
