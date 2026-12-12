@@ -33,6 +33,8 @@ The isometries of `Λ` fixing the frame class are determined in
 * `TauCeti.leechFrameClass`: their common class in `Λ / 2Λ`.
 * `TauCeti.mem_vectorsOfNorm_and_mk_eq_leechFrameClass_iff`: the vectors of norm `8` in the frame
   class are exactly the vectors `±4 eᵢ`.
+* `TauCeti.exists_eq_leechFrameVector_or_eq_neg_of_forall_apply_eq_zero`: a vector of norm `8`
+  with at most two nonzero coordinates is some `±4 eᵢ`.
 * `TauCeti.mk_eq_zero_or_eq_leechFrameClass_iff`: the vectors pairing evenly with the Golay
   Construction B lattice are those representing the zero class or the frame class.
 
@@ -155,6 +157,53 @@ theorem mem_vectorsOfNorm_and_mk_eq_leechFrameClass_iff {x : leechLattice} :
 theorem intCast_integralForm_leechFrameVector (i : Fin 24) (y : leechLattice) :
     ((leechLattice.integralForm (leechFrameVector i) y : ℤ) : ℚ) = 2 * (y : Fin 24 → ℚ) i := by
   rw [integralForm_cast, ← leechLattice.isSymm.eq, leechLattice_form_leechFrameVector_right]
+
+/-- **A vector of norm `8` with at most two nonzero coordinates is a frame vector up to sign.**
+Twice a coordinate of a vector of the Leech lattice is an integer, and `64` is a sum of two
+integer squares only as `8² + 0²`. -/
+theorem exists_eq_leechFrameVector_or_eq_neg_of_forall_apply_eq_zero {x : leechLattice}
+    (hx : x ∈ leechLattice.vectorsOfNorm 8) {i j : Fin 24}
+    (h : ∀ k, k ≠ i → k ≠ j → (x : Fin 24 → ℚ) k = 0) :
+    ∃ m, x = leechFrameVector m ∨ x = -leechFrameVector m := by
+  wlog hij : i ≠ j generalizing j
+  · obtain ⟨j', hj'⟩ := exists_ne i
+    exact this (fun k hki _ ↦ h k hki (not_not.mp hij ▸ hki)) hj'.symm
+  -- A vector with one coordinate `±4` and the others zero is a frame vector up to sign.
+  have aux {m l : Fin 24} (hl : ∀ k, k ≠ m → k ≠ l → (x : Fin 24 → ℚ) k = 0)
+      (hm : (x : Fin 24 → ℚ) m = 4 ∨ (x : Fin 24 → ℚ) m = -4)
+      (hl0 : (x : Fin 24 → ℚ) l = 0) : ∃ m, x = leechFrameVector m ∨ x = -leechFrameVector m := by
+    refine ⟨m, hm.imp (fun hm ↦ ?_) fun hm ↦ ?_⟩ <;> refine Subtype.ext (funext fun k ↦ ?_)
+    all_goals
+      rcases eq_or_ne k m with rfl | hkm
+      · simp [coe_leechFrameVector, hm]
+      · rcases eq_or_ne k l with rfl | hkl
+        · simp [coe_leechFrameVector, hkm, hl0]
+        · simp [coe_leechFrameVector, hkm, hl k hkm hkl]
+  have hnorm : (x : Fin 24 → ℚ) i * (x : Fin 24 → ℚ) i +
+      (x : Fin 24 → ℚ) j * (x : Fin 24 → ℚ) j = 16 := by
+    have h8 := mem_vectorsOfNorm.mp hx
+    rw [norm_apply, leechLattice_form, ConstructionA.form_apply, dotProduct,
+      ← Finset.sum_subset (Finset.subset_univ {i, j}) (fun k _ hk ↦ by
+        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hk
+        rw [h k hk.1 hk.2, mul_zero]), Finset.sum_pair hij] at h8
+    linarith
+  -- Twice the two coordinates are integers `a` and `b` with `a² + b² = 64`.
+  have ha := intCast_integralForm_leechFrameVector i x
+  have hb := intCast_integralForm_leechFrameVector j x
+  generalize leechLattice.integralForm (leechFrameVector i) x = a at ha
+  generalize leechLattice.integralForm (leechFrameVector j) x = b at hb
+  have hab : a * a + b * b = 64 := by
+    have : (a : ℚ) * a + b * b = 64 := by rw [ha, hb]; linarith
+    exact_mod_cast this
+  have key : ∀ a ∈ Finset.Icc (-8 : ℤ) 8, ∀ b ∈ Finset.Icc (-8 : ℤ) 8, a * a + b * b = 64 →
+      (a = 8 ∨ a = -8) ∧ b = 0 ∨ a = 0 ∧ (b = 8 ∨ b = -8) := by decide
+  rcases key a (Finset.mem_Icc.mpr ⟨by nlinarith, by nlinarith⟩) b
+    (Finset.mem_Icc.mpr ⟨by nlinarith, by nlinarith⟩) hab with ⟨ha', rfl⟩ | ⟨rfl, hb'⟩
+  · refine aux h (ha'.imp (fun h8 ↦ ?_) fun h8 ↦ ?_) (by simpa using hb.symm) <;>
+      rw [h8] at ha <;> push_cast at ha <;> linarith
+  · refine aux (fun k hkj hki ↦ h k hki hkj) (hb'.imp (fun h8 ↦ ?_) fun h8 ↦ ?_)
+      (by simpa using ha.symm) <;>
+      rw [h8] at hb <;> push_cast at hb <;> linarith
 
 /-- The frame vectors pair evenly with the vectors of the Golay Construction B lattice, which are
 integer vectors. -/
