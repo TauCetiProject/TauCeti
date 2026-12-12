@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -18,7 +20,8 @@ quotient topology. This needs no continuity assumption: the two orbit relations 
 If the original group acts by continuous maps, so does the quotient group. If every orbit map
 `g ↦ g • x` is continuous and points are closed, the kernel of the action is a closed subgroup
 (`TauCeti.isClosed_ker_toPermHom`), so that for a topological group the faithful quotient is the
-quotient by a closed normal subgroup.
+quotient by a closed normal subgroup. A proper action of a group with separately continuous
+multiplication has a proper faithful quotient (`TauCeti.properSMul_quotientKerToPermHom`).
 
 ## References
 
@@ -45,6 +48,20 @@ theorem isClosed_ker_toPermHom [TopologicalSpace G] [T1Space X]
     (h : ∀ x : X, Continuous fun g : G ↦ g • x) : IsClosed ((toPermHom G X).ker : Set G) := by
   rw [ker_toPermHom_eq_iInf_stabilizer, Subgroup.coe_iInf]
   exact isClosed_iInter fun x ↦ isClosed_stabilizer (h x)
+
+/-- **The faithful quotient of a proper action is proper.** If `G` has separately continuous
+multiplication and acts properly on `X`, then `G ⧸ ker` acts properly on `X` by `[g] • x = g • x`:
+the map `([g], x) ↦ (g • x, x)` becomes the proper map `(g, x) ↦ (g • x, x)` after composing with
+the continuous surjection `(g, x) ↦ ([g], x)`, which is an open quotient map. -/
+instance properSMul_quotientKerToPermHom [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [ProperSMul G X] : ProperSMul (G ⧸ (toPermHom G X).ker) X where
+  isProperMap_smul_pair := by
+    have hq : IsOpenQuotientMap
+        (Prod.map (QuotientGroup.mk : G → G ⧸ (toPermHom G X).ker) (id : X → X)) :=
+      QuotientGroup.isOpenQuotientMap_mk.prodMap .id
+    have hP := ProperSMul.isProperMap_smul_pair (G := G) (X := X)
+    refine isProperMap_of_comp_of_surj hq.continuous (hq.continuous_comp_iff.1 hP.continuous) hP
+      hq.surjective
 
 /-- Effective reduction of a connected finite smooth action chart preserves its coarse topology.
 More generally, every action has the same orbit topology as its faithful quotient. -/
