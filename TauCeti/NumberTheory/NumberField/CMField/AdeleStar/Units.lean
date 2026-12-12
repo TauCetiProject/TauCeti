@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Unitary
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import TauCeti.Logic.Function.Involutive
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 import TauCeti.Topology.Algebra.Star.Unitary
 
@@ -77,7 +78,8 @@ theorem exists_unitary_mul_unit {S : Set (HeightOneSpectrum (𝓞 E))}
     (hb : ∀ w, Valued.v ((b * star b) w) = 1) :
     ∃ (u : unitary 𝔸ᶠ[E]) (a : (integralAdeles (𝓞 E) E)ˣ),
       b = u * (a : 𝔸ᶠ[E]) ∧ indicatorOne S * (a : 𝔸ᶠ[E]) = indicatorOne S := by
-  obtain ⟨T, hST, hT, hfix⟩ := HeightOneSpectrum.exists_superset_disjoint_preimage_conjPlace hS
+  obtain ⟨T, hST, hT, hfix⟩ :=
+    Function.Involutive.exists_superset_disjoint_preimage HeightOneSpectrum.conjPlace_conjPlace hS
   -- `e`, `conj e` and `d = 1 - e - conj e` are the indicators of `T`, `conj T` and the rest.
   set e : 𝔸ᶠ[E] := indicatorOne T
   have he : e * e = e := (isIdempotentElem_indicatorOne T).eq
