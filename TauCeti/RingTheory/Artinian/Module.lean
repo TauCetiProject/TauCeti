@@ -16,10 +16,11 @@ two-module form of Mathlib's `IsArtinian.bijective_of_injective_endomorphism`, a
 injective linear endomorphism preserving an Artinian submodule `N` stays injective on the quotient
 by `N` (`Submodule.injective_mapQ_of_injective`).
 
-If the linear maps from an Artinian module `M` to a module `E` separate the points of `M`, then
-finitely many of them already do: `M` embeds into a finite power `Eⁿ`. The descending chain
-condition provides a family of maps whose common kernel is minimal among the common kernels of
-finite families, and a nonzero element of that kernel would be detected by one more map.
+If a family of linear maps detects every nonzero element of an Artinian module, then a finite
+subfamily has trivial joint kernel (`LinearMap.exists_finset_ker_pi_eq_bot`). The descending
+chain condition ensures that a finite intersection realizes the infimum of all the kernels.
+In particular, if the maps from `M` to `E` separate points, then `M` embeds into a finite power
+`Eⁿ` (`IsArtinian.exists_injective_linearMap_pi`).
 
 For an injective cogenerator `E`, for instance the injective hull of the residue field of a local
 ring, this embedding of an Artinian module into a finite sum of copies of `E` is the first step of
@@ -33,32 +34,42 @@ Matlis duality for Artinian modules.
 
 public section
 
-section
+namespace LinearMap
 
-variable {R : Type*} [Ring R] {M E : Type*} [AddCommGroup M] [Module R M]
-  [AddCommGroup E] [Module R E]
+/-- If every nonzero vector in an Artinian module has nonzero image under some `f i`, then
+finitely many of the maps have trivial joint kernel. The codomains may vary with `i`. -/
+theorem exists_finset_ker_pi_eq_bot {R H ι : Type*} [Semiring R] [AddCommMonoid H]
+    [Module R H] [IsArtinian R H] {M : ι → Type*} [∀ i, AddCommMonoid (M i)]
+    [∀ i, Module R (M i)] (f : ∀ i, H →ₗ[R] M i) (h : ∀ x ≠ 0, ∃ i, f i x ≠ 0) :
+    ∃ t : Finset ι, ker (pi fun i : t ↦ f i) = ⊥ := by
+  have hker : ⨅ i, ker (f i) = ⊥ := by
+    refine (Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_
+    by_contra hx₀
+    obtain ⟨i, hi⟩ := h x hx₀
+    exact hi (mem_ker.mp ((Submodule.mem_iInf _).mp hx i))
+  obtain ⟨t, ht⟩ := Finset.exists_inf_eq_iInf fun i ↦ ker (f i)
+  refine ⟨t, ?_⟩
+  rw [ker_pi]
+  simpa only [Finset.inf_eq_iInf, iInf_subtype] using ht.trans hker
+
+end LinearMap
 
 /-- **An Artinian module embeds into a finite power of a module separating its points.** If every
 nonzero element of an Artinian module `M` is detected by a linear map to `E`, then there is an
 injective linear map `M → Eⁿ` for some `n`. -/
-theorem IsArtinian.exists_injective_linearMap_pi [IsArtinian R M]
+theorem IsArtinian.exists_injective_linearMap_pi {R : Type*} [Semiring R] {M E : Type*}
+    [AddCommGroup M] [Module R M] [AddCommMonoid E] [Module R E] [IsArtinian R M]
     (h : ∀ m : M, m ≠ 0 → ∃ f : M →ₗ[R] E, f m ≠ 0) :
     ∃ (n : ℕ) (g : M →ₗ[R] Fin n → E), Function.Injective g := by
-  -- A finite family of maps whose common kernel is minimal.
-  obtain ⟨_, ⟨⟨n, f⟩, rfl⟩, hmin⟩ := IsArtinian.set_has_minimal
-    (Set.range fun f : Σ n, Fin n → M →ₗ[R] E ↦ LinearMap.ker (LinearMap.pi f.2))
-    ⟨_, ⟨⟨0, Fin.elim0⟩, rfl⟩⟩
-  refine ⟨n, LinearMap.pi f, LinearMap.ker_eq_bot.mp ?_⟩
-  by_contra hne
-  obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  obtain ⟨φ, hφ⟩ := h m hm0
-  -- Adjoining a map detecting `m` would shrink the common kernel.
-  refine hmin _ ⟨⟨n + 1, Fin.cons φ f⟩, rfl⟩ (lt_of_le_of_ne (fun x hx ↦ ?_) fun heq ↦ hφ ?_)
-  · ext i
-    simpa using congr_fun (LinearMap.mem_ker.mp hx) i.succ
-  · beta_reduce at heq
-    rw [← heq] at hm
-    simpa using congr_fun (LinearMap.mem_ker.mp hm) 0
+  obtain ⟨t, ht⟩ := LinearMap.exists_finset_ker_pi_eq_bot (fun f : M →ₗ[R] E ↦ f) h
+  let e := LinearEquiv.funCongrLeft R E (Fintype.equivFin t).symm
+  exact ⟨_, e.toLinearMap.comp (LinearMap.pi fun f : t ↦ f.val),
+    e.injective.comp ((injective_iff_map_eq_zero _).mpr (LinearMap.ker_eq_bot'.mp ht))⟩
+
+section
+
+variable {R : Type*} [Ring R] {M E : Type*} [AddCommGroup M] [Module R M]
+  [AddCommGroup E] [Module R E]
 
 /-- **An injective linear map between isomorphic Artinian modules is bijective.** If `M` is
 Artinian and `e : M ≃ N`, then every injective linear map `f : M → N` is bijective: `e⁻¹ ∘ f` is an

@@ -82,7 +82,7 @@ section SmulLeft
 /-- Multiplication by a smooth function preserves locally finite mass. -/
 theorem HasLocallyFiniteMass.comp_smulLeftCLM {T : 𝓓^{n}(Ω, F) → V}
     (hT : HasLocallyFiniteMass T) (hf : ContDiff ℝ n f) :
-    HasLocallyFiniteMass (T ∘ smulLeftCLM hf) :=
+    HasLocallyFiniteMass (T ∘ smulLeftCLM' hf) :=
   hT.comp_of_norm_apply_le
     (continuous_norm.comp hf.continuous) fun ψ x => by simp [norm_smul]
 
@@ -93,14 +93,14 @@ variable [NormedSpace ℝ V] {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) V]
 `fT = T ∘ (f ·)` on `U` is at most `c` times the local mass of `T` on `U`. -/
 theorem localMass_comp_smulLeftCLM_le (T : 𝓕) (hf : ContDiff ℝ n f)
     (hfc : ∀ x ∈ U ∩ Ω, ‖f x‖ₑ ≤ c) :
-    localMass (T ∘ smulLeftCLM hf) U ≤ c * localMass T U :=
+    localMass (T ∘ smulLeftCLM' hf) U ≤ c * localMass T U :=
   localMass_comp_le_of_enorm_apply_le T
     (fun ψ => (tsupport_smulLeftCLM_subset hf ψ).trans inter_subset_right)
     (fun ψ x => by simp [eNorm_smul]) hfc
 
 /-- **Mass of a smooth multiple.** If `|f| ≤ c` on `Ω`, then `M(fT) ≤ c M(T)`. -/
 theorem mass_comp_smulLeftCLM_le (T : 𝓕) (hf : ContDiff ℝ n f) (hfc : ∀ x ∈ Ω, ‖f x‖ₑ ≤ c) :
-    mass (T ∘ smulLeftCLM hf) ≤ c * mass T := by
+    mass (T ∘ smulLeftCLM' hf) ≤ c * mass T := by
   simpa using localMass_comp_smulLeftCLM_le (U := univ) T hf fun x hx => hfc x hx.2
 
 end SmulLeft
@@ -172,7 +172,7 @@ variable [NormedSpace ℝ V] (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[
 `c * localMass (∂T) U + (k + 1) c' * localMass T U`. -/
 theorem localMass_comp_smulLeftCLM_comp_extDerivCLM_le (hfc : ∀ x ∈ U ∩ Ω, ‖f x‖ₑ ≤ c)
     (hdfc : ∀ x ∈ U ∩ Ω, ‖fderiv ℝ f x‖ₑ ≤ c') :
-    localMass ((T ∘L smulLeftCLM hf) ∘L extDerivCLM) U ≤
+    localMass ((T ∘L smulLeftCLM' hf) ∘L extDerivCLM) U ≤
       c * localMass (T ∘L extDerivCLM) U + (k + 1) * c' * localMass T U := by
   rw [ContinuousLinearMap.comp_smulLeftCLM_comp_extDerivCLM, FunLike.coe_sub]
   refine localMass_sub_le.trans (add_le_add ?_ ?_)
@@ -183,7 +183,7 @@ theorem localMass_comp_smulLeftCLM_comp_extDerivCLM_le (hfc : ∀ x ∈ U ∩ Ω
 `M(∂(fT)) ≤ c M(∂T) + (k + 1) c' M(T)`. -/
 theorem mass_comp_smulLeftCLM_comp_extDerivCLM_le (hfc : ∀ x ∈ Ω, ‖f x‖ₑ ≤ c)
     (hdfc : ∀ x ∈ Ω, ‖fderiv ℝ f x‖ₑ ≤ c') :
-    mass ((T ∘L smulLeftCLM hf) ∘L extDerivCLM) ≤
+    mass ((T ∘L smulLeftCLM' hf) ∘L extDerivCLM) ≤
       c * mass (T ∘L extDerivCLM) + (k + 1) * c' * mass T := by
   simpa using localMass_comp_smulLeftCLM_comp_extDerivCLM_le (U := univ) T hf
     (fun x hx => hfc x hx.2) fun x hx => hdfc x hx.2
@@ -193,7 +193,7 @@ variable {T} in
 `∂(fT)` of any smooth multiple of `T`. -/
 theorem HasLocallyFiniteMass.comp_smulLeftCLM_comp_extDerivCLM (hT : HasLocallyFiniteMass T)
     (hdT : HasLocallyFiniteMass (T ∘L extDerivCLM)) :
-    HasLocallyFiniteMass ((T ∘L smulLeftCLM hf) ∘L extDerivCLM) := by
+    HasLocallyFiniteMass ((T ∘L smulLeftCLM' hf) ∘L extDerivCLM) := by
   rw [ContinuousLinearMap.comp_smulLeftCLM_comp_extDerivCLM, FunLike.coe_sub]
   exact (hdT.comp_smulLeftCLM hf).sub (hT.comp_oneFormWedgeCLM _)
 
@@ -215,12 +215,12 @@ theorem HasLocallyFiniteMass.comp_oneFormWedgeCLM_eq_zero (hT : HasLocallyFinite
   -- `f ω` vanishes on the support of every functional supported in that of `T`.
   have hfω {m : ℕ} {S : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F) → ℝ} (hS : dsupport S ⊆ dsupport T)
       (ω : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F)) :
-      EqOn (smulLeftCLM hf ω) (0 : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F)) ((Ω : Set E) ∩ dsupport S) :=
+      EqOn (smulLeftCLM' hf ω) (0 : 𝓓(Ω, E [⋀^Fin m]→L[ℝ] F)) ((Ω : Set E) ∩ dsupport S) :=
     fun x hx ↦ by simp [hf0 ⟨hx.1, hS hx.2⟩]
-  have hfT : T ∘L smulLeftCLM hf = 0 := by
+  have hfT : T ∘L smulLeftCLM' hf = 0 := by
     ext ω
     simpa using hT.map_eq_map_of_eqOn_dsupport (hfω subset_rfl ω)
-  have hfdT : (T ∘L extDerivCLM) ∘L smulLeftCLM hf = 0 := by
+  have hfdT : (T ∘L extDerivCLM) ∘L smulLeftCLM' hf = 0 := by
     ext ω
     simpa using hdT.map_eq_map_of_eqOn_dsupport
       (hfω (dsupport_comp_extDerivCLM_subset (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) → ℝ)) ω)

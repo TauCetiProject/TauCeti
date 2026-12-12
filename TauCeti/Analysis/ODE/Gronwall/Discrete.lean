@@ -27,7 +27,9 @@ one-step methods for ordinary differential equations, and the discrete stability
 
 The file also gives the product form of the inequality for a recursion
 `u (k + 1) ≤ c k u k + b k` that holds only for the first `N` steps, as for the errors of a method
-run for `N` steps on a bounded interval.
+run for `N` steps on a bounded interval, and the sum form
+`η k ≤ C + K ∑ j < k, h j η j ⟹ η n ≤ C exp (K ∑ k < n, h k)`, which bounds errors written as a
+propagated initial error plus a sum of propagated local errors.
 
 ## Main results
 
@@ -41,6 +43,9 @@ run for `N` steps on a bounded interval.
   small positive forcing rates.
 * `TauCeti.discrete_gronwall_prod_of_le`: the discrete Grönwall inequality in product form for a
   recursion holding for the first `N` steps.
+* `TauCeti.discrete_gronwall_prod_mul_add_sum_range`: the product form with errors normalized by
+  the product of the constants so far.
+* `TauCeti.le_mul_exp_of_le_add_mul_sum`: the discrete Grönwall inequality in sum form.
 -/
 
 public section
@@ -148,5 +153,48 @@ theorem discrete_gronwall_prod_of_le {R : Type*} [CommSemiring R] [PartialOrder 
     have hkn := Finset.mem_range.1 hk
     rw [show b' k = b k from ite_eq_left (hkn.trans_le hn),
       prod_congr rfl fun j hj ↦ hcc j (Finset.mem_Ico.1 hj).2]
+
+/-- **Discrete Grönwall inequality with normalized errors.** If
+`u (i + 1) ≤ c i * (u i + (∏ j < i, c j) * ε i)` with `0 ≤ c i` for every `i < n`, then
+`u n ≤ (∏ j < n, c j) * (u 0 + ∑ j < n, ε j)`: each error, measured in units of the product of
+the constants so far, is added once to the initial value. -/
+theorem discrete_gronwall_prod_mul_add_sum_range {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {u c ε : ℕ → R} {n : ℕ} (hc : ∀ i < n, 0 ≤ c i)
+    (hu : ∀ i < n, u (i + 1) ≤ c i * (u i + (∏ j ∈ range i, c j) * ε i)) :
+    u n ≤ (∏ j ∈ range n, c j) * (u 0 + ∑ j ∈ range n, ε j) := by
+  refine (discrete_gronwall_prod_of_le (b := fun k ↦ c k * ((∏ j ∈ range k, c j) * ε k))
+    (by simpa [mul_add] using hu) hc le_rfl).trans_eq ?_
+  have hsum : ∀ k ∈ range n, c k * ((∏ j ∈ range k, c j) * ε k) * ∏ j ∈ Ico (k + 1) n, c j =
+      (∏ j ∈ range n, c j) * ε k := fun k hk ↦ by
+    rw [← prod_range_mul_prod_Ico c (mem_range.1 hk), prod_range_succ]
+    ring
+  rw [sum_congr rfl hsum, ← mul_sum]
+  ring
+
+/-- **Discrete Grönwall inequality in sum form.** Let `C, K ≥ 0` and let the first `n` steps
+`h k` be nonnegative. If `η k ≤ C + K ∑ j < k, h j η j` for every `k ≤ n`, then
+`η n ≤ C exp (K ∑ k < n, h k)`. -/
+theorem le_mul_exp_of_le_add_mul_sum {η h : ℕ → ℝ} {C K : ℝ} {n : ℕ} (hC : 0 ≤ C)
+    (hK : 0 ≤ K) (hh : ∀ k < n, 0 ≤ h k)
+    (hη : ∀ k ≤ n, η k ≤ C + K * ∑ j ∈ range k, h j * η j) :
+    η n ≤ C * exp (K * ∑ k ∈ range n, h k) := by
+  -- The right sides `w k` of the hypothesis satisfy `w (k + 1) ≤ (1 + K h k) w k`.
+  let w : ℕ → ℝ := fun k ↦ C + K * ∑ j ∈ range k, h j * η j
+  have hw : ∀ k < n, w (k + 1) ≤ (1 + K * h k) * w k + 0 := by
+    intro k hk
+    have hKh : 0 ≤ K * h k := mul_nonneg hK (hh k hk)
+    have := mul_le_mul_of_nonneg_left (hη k hk.le) hKh
+    simp only [w, sum_range_succ]
+    linarith
+  have hprod := discrete_gronwall_prod_of_le hw
+    (fun k hk ↦ by nlinarith [mul_nonneg hK (hh k hk)]) le_rfl
+  simp only [zero_mul, sum_const_zero, add_zero, w, range_zero, sum_empty, mul_zero] at hprod
+  calc η n ≤ w n := hη n le_rfl
+    _ ≤ C * ∏ k ∈ range n, (1 + K * h k) := hprod
+    _ ≤ C * exp (K * ∑ k ∈ range n, h k) := by
+      rw [mul_sum, exp_sum]
+      refine mul_le_mul_of_nonneg_left (prod_le_prod₀ (fun k hk ↦ ?_) fun k _ ↦ ?_) hC
+      · nlinarith [mul_nonneg hK (hh k (mem_range.1 hk))]
+      · linarith [add_one_le_exp (K * h k)]
 
 end TauCeti

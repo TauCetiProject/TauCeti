@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Center.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
-import TauCeti.Algebra.AlgebraicGroup.Reductive.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Injective
@@ -99,7 +100,7 @@ theorem semisimple_of_kernel_eq_center
     rw [← CommHopfAlgCat.baseChangeHopfIdeal_kernelHopfIdeal, hker,
       CommHopfAlgCat.baseChangeHopfIdeal_centerDefiningIdeal]
   exact semisimpleCommHopfAlgProperty.of_baseChange
-    (semisimple_of_kernel_eq_center_of_isAlgClosed hG.algebraicClosureBaseChange fK hfK hkerK)
+    (semisimple_of_kernel_eq_center_of_isAlgClosed (hG.baseChange (K := K)) fK hfK hkerK)
 
 /-- The quotient of a reductive group by its center, represented by the Hopf algebra of
 center-coinvariant functions, is semisimple in characteristic zero. -/

@@ -43,6 +43,10 @@ frequencies, so no such symbol exists.
   a chart `eₓ` of the maximal atlas, inside the base sets of the trivializations of `E` and `F` at
   `x`, in which every classical pseudodifferential operator has a full symbol
   (`OpenPartialHomeomorph.exists_mem_maximalAtlas_target_subset_isCompact`).
+* `exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasSectionChartFullSymbol`,
+  in the namespace `TauCeti`: on a σ-compact manifold, a locally finite family of such charts
+  carries cutoffs `φᵢ` whose pullbacks add up to `1` and cutoffs `ψᵢ` equal to `1` near the
+  supports of the `φᵢ` (`TauCeti.exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source`).
 * `sub_mem_sectionSmoothingPseudodifferentialOperators_iff_forall_hasSectionChartFullSymbol`:
   two classical pseudodifferential operators of order `m` differ by an operator of order `-∞`
   exactly when every full symbol of the first, in every chart and pair of frames, is a full symbol
@@ -66,7 +70,9 @@ open scoped ContDiff Distributions Manifold Topology
 
 namespace TauCeti
 
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
+universe u
+
+variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
@@ -149,6 +155,39 @@ theorem exists_forall_hasSectionChartFullSymbol :
   exact ⟨e, he, hE, hF, hx, fun m P hP x ↦ exists_hasSectionChartFullSymbol hP (he₁ x)
     ((he₁U x).trans inter_subset_left) ((he₁U x).trans inter_subset_right) (hK x) (hKe₁ x) (he x)
     (heK x) (hsymm x) (hE x) (hF x)⟩
+
+/-- On a σ-compact manifold there are charts `eᵢ`, each source lying in the base sets of the
+trivializations of `E` and `F` at a point `cᵢ`, with cutoffs `φᵢ` in the charts whose pullbacks add
+up to `1` and cutoffs `ψᵢ` equal to `1` near the supports of the `φᵢ`, with locally finite chart
+preimages, in which every classical pseudodifferential operator `Γ(E) → Γ(F)` of every order has a
+full symbol. -/
+theorem exists_locallyFinite_finsum_complexCutoffPullback_eq_one_forall_hasSectionChartFullSymbol
+    [SigmaCompactSpace M] :
+    ∃ (κ : Type u) (c : κ → M) (e : κ → OpenPartialHomeomorph M (CoordinateSpace n))
+      (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (hE : ∀ i, (e i).source ⊆ (trivializationAt V E (c i)).baseSet)
+      (hF : ∀ i, (e i).source ⊆ (trivializationAt W F (c i)).baseSet)
+      (φ ψ : (i : κ) → 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
+      (LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i))) ∧
+        (∀ x, ∑ᶠ i, (e i).complexCutoffPullback (he i) (φ i) 1 x = 1) ∧
+        (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1) ∧
+        ∀ (m : ℝ) (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯),
+          P ∈ sectionClassicalPseudodifferentialOperators m → ∀ i,
+            ∃ a : ClassicalSymbol n V W m, HasSectionChartFullSymbol P (he i)
+              (trivializationAt V E (c i)) (hE i) (trivializationAt W F (c i)) (hF i) a := by
+  obtain ⟨e₀, he₀, hE₀, hF₀, hx, hfull⟩ := exists_forall_hasSectionChartFullSymbol (n := n)
+    (M := M) (V := V) (E := E) (W := W) (F := F)
+  obtain ⟨κ, c, ρ, O, hO, hOf, hρ⟩ :=
+    exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e₀ he₀ hx
+  -- Cutoffs `χᵢ` equal to `1` near the supports of the `ρᵢ`, supported in the `Oᵢ`.
+  choose χ _ hχ hχO using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e₀ (c i)).target, (e₀ (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact
+    (hO i).1 (hO i).2.1 (hO i).2.2
+  refine ⟨κ, c, fun i ↦ e₀ (c i), fun i ↦ he₀ (c i), fun i ↦ hE₀ (c i), fun i ↦ hF₀ (c i), ρ, χ,
+    hOf.subset fun i ↦ image_mono (union_subset (hO i).2.1 (hχO i)), fun x ↦ ?_, hχ,
+    fun m P hP i ↦ hfull m P hP (c i)⟩
+  rw [finsum_complexCutoffPullback_one_apply (fun i ↦ he₀ (c i)), hρ x, Complex.ofReal_one]
 
 /-- **Operators are determined by their full symbols.** Two classical pseudodifferential operators
 `P`, `P' : Γ(E) → Γ(F)` of order `m` differ by an operator of order `-∞` exactly when every full

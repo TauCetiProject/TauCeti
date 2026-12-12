@@ -68,8 +68,11 @@ followed by fibre" up to the sign `(-1)^(r * q)`
 (`TauCeti.IsFramedTube.singularHomologyToLocalHomology_eq_neg_one_pow_smul`), and the shriek map
 sends a class of `M` to `(-1)^(r * q)` times the class of the core related to it in the convention
 "core followed by fibre"
-(`TauCeti.IsFramedTube.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq`). In this
-convention the cap formula reads `[M] ⌢ c^* u = (-1)^(r * q) ⟨u, o⟩ • f_*[S]` for a core of
+(`TauCeti.IsFramedTube.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq`). So a
+class of `M` determines at most one class of the core in the convention "core followed by fibre"
+when `S` is a compact manifold
+(`TauCeti.IsFramedTube.eq_of_singularHomologyToLocalHomology_eq`). In this convention the cap
+formula reads `[M] ⌢ c^* u = (-1)^(r * q) ⟨u, o⟩ • f_*[S]` for a core of
 dimension `q` and a fibre of dimension `r`: for every class satisfying the convention when `S` is
 a compact manifold
 (`TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq`),
@@ -98,6 +101,8 @@ and for a fundamental class of `S` that satisfies it, which always exists
   local class of `z` is `(-1)^(r * q)` times the image under the tube of `x × o`, core first.
 * `TauCeti.IsFramedTube.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq`: the
   shriek map sends `z` to `(-1)^(r * q) • y` for `y` related to `z` by "core followed by fibre".
+* `TauCeti.IsFramedTube.eq_of_singularHomologyToLocalHomology_eq`: a class of `M` is related by
+  "core followed by fibre" to at most one class of a compact manifold `S`.
 * `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse_of_singularHomologyToLocalHomology_eq`,
   `IsFramedTube.exists_isFundamentalClass_singularHomologyToLocalHomology_eq_and_singularCap`:
   `[M] ⌢ c^* u = (-1)^(r * q) ⟨u, o⟩ • f_*[S]` for `S` oriented by "core followed by fibre".
@@ -624,6 +629,32 @@ theorem shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq [Compac
     ((hy s).trans ((localCross_tmul_eq_neg_one_pow_smul L h s (by omega) o _).trans ?_))
   rw [LinearMap.comp_apply, TensorProduct.mk_apply, hy', TensorProduct.tmul_smul, map_smul,
     neg_one_pow_zsmul_eq_smul k, mul_comm]
+
+/-- **The class of the core is determined by the convention "core followed by fibre".** Let
+`τ : S × V → M` be a framed tube around `f`, with `S` a compact manifold of dimension `q`, `M`
+Hausdorff and `V` of dimension `p + 1`, and let `o` generate `H_{p+1}(V, V ∖ 0; k)`. If `y` and `y'`
+in `H_q(S; L)` are both related to `z ∈ H_{p+q+1}(M; k ⊗ L)` by the convention "core followed by
+fibre", then `y = y'`: both are determined by the shriek map of `z`. -/
+theorem eq_of_singularHomologyToLocalHomology_eq [CompactSpace S] [T2Space M] {E : Type w}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E S]
+    (h : IsFramedTube f τ) {p q : ℕ} (hr : finrank ℝ V = p + 1) (hS : finrank ℝ E = q)
+    {o : (TopPair.ofSubset (X := TopCat.of V) {(0 : V)}ᶜ).singularHomology
+      (C := ModuleCat.{w} k) (𝟙_ _) (p + 1)} (ho : Submodule.span k {o} = ⊤)
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) (p + q + 1)).obj
+      (𝟙_ (ModuleCat.{w} k) ⊗ L)).obj (TopCat.of M)}
+    {y y' : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).obj (TopCat.of S)}
+    (hy : ∀ s : S, singularHomologyToLocalHomology (𝟙_ (ModuleCat.{w} k) ⊗ L) (f s) (p + q + 1) z =
+      (h.localCross L s q (p + 1) (p + q + 1) (by omega)).hom
+          (singularHomologyToLocalHomology L s q y ⊗ₜ o))
+    (hy' : ∀ s : S, singularHomologyToLocalHomology (𝟙_ (ModuleCat.{w} k) ⊗ L) (f s) (p + q + 1) z =
+      (h.localCross L s q (p + 1) (p + q + 1) (by omega)).hom
+          (singularHomologyToLocalHomology L s q y' ⊗ₜ o)) :
+    y = y' := by
+  have hyy' := (h.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq L hr hS ho
+    hy).symm.trans (h.shriek_eq_neg_one_pow_smul_of_singularHomologyToLocalHomology_eq L hr hS ho
+      hy')
+  -- Cancel the sign `(-1)^((p + 1) * q)`, which squares to `1`.
+  simpa [smul_smul, ← mul_pow] using congrArg (((-1 : k) ^ ((p + 1) * q)) • ·) hyy'
 
 /-- **The Pontryagin–Thom cap formula in the orientation convention "core followed by fibre".** Let
 `τ : S × V → M` be a framed tube around `f`, with `S` a compact manifold of dimension `q`, `M`

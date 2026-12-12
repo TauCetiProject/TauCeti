@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
+public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Plumbing.Differential
 import Mathlib.Algebra.Module.ULift
 import Mathlib.LinearAlgebra.Finsupp.Pi
@@ -37,6 +38,9 @@ its whole chain module.
   in both positions.
 * `TauCeti.PlumbingGraph.latticeShortComplex_exact_iff_range_eq_ker`: that short complex is exact
   exactly when the boundaries of the lattice differential are all of its cycles.
+* `TauCeti.PlumbingGraph.latticeShortComplex_eq_shortComplex`: it is the short complex
+  `LinearMap.shortComplex` of the lattice differential, so `LinearMap.homologyIso` identifies its
+  homology with the concrete homology `ker ∂ ⧸ im ∂`.
 * `TauCeti.PlumbingGraph.latticeHomology`: its canonical `𝔽₂[U]`-module homology.
 * `TauCeti.PlumbingGraph.latticeHomologyCycleMap`: the map taking a coefficient to the homology
   class of its multiple of a fixed cycle.
@@ -117,6 +121,14 @@ theorem latticeShortComplex_exact_iff_range_eq_ker (P : PlumbingGraph V)
     (P.latticeShortComplex k).Exact ↔
       LinearMap.range (P.latticeDifferential k) = LinearMap.ker (P.latticeDifferential k) :=
   ShortComplex.moduleCat_exact_iff_range_eq_ker _
+
+/-- The lattice short complex is the short complex `LinearMap.shortComplex` of the square-zero
+lattice differential. So `LinearMap.homologyIso` identifies lattice homology with the concrete
+homology `ker ∂ ⧸ im ∂` (`LinearMap.homology`) of the differential. -/
+theorem latticeShortComplex_eq_shortComplex (P : PlumbingGraph V) (k : P.characteristicVectors) :
+    P.latticeShortComplex k =
+      (P.latticeDifferential k).shortComplex (P.latticeDifferential_comp_self k) :=
+  (rfl)
 
 /-- The characteristic-two lattice homology module: the homology of the weighted
 plumbing-lattice short complex.

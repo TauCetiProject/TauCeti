@@ -55,7 +55,7 @@ bounds those of `Φ` (`TauCeti.HasWeakLineDerivOn.norm_sub_le_rpow_mul_eLpNorm`)
 
 `|a w'(t) - a w'(s)| ≤ ‖f‖_q |t - s|^{1-1/q} + K_F |t - s|^α`.
 
-On an interval of length `L` both exponents can be lowered to `β` (`HolderOnWith.of_le`), so the
+On an interval of length `L` both exponents can be lowered to `β` (`HolderOnWith.of_le_Icc`), so the
 flux is `β`-Hölder whatever the regularity of `a`
 (`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv`). By the
 mean value theorem `w'(c) = (ū x₁ - ū x₀) / L` at some `c`, so the flux is bounded by
@@ -69,6 +69,11 @@ bounded Hölder functions (`HolderOnWith.inv₀`, `HolderOnWith.smul_of_norm_le`
   `a ū'` is `β`-Hölder and bounded, for a merely continuous coefficient.
 * `TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv`: the scaled
   `C^{1,β}` estimate for an `α`-Hölder coefficient.
+* `TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_pos`: the
+  qualitative `C^{1,β}` regularity for a positive `α`-Hölder coefficient.
+* `TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_ne_zero`: the
+  qualitative `C^{1,β}` regularity for an `α`-Hölder coefficient that does not vanish on
+  `[x₀, x₁]`, of either sign.
 
 ## References
 
@@ -163,14 +168,12 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_mul_deriv (h
       sub_sub, sub_sub, dist_sub_left, dist_comm]
   refine ⟨?_, fun t ht => ?_⟩
   · -- Lower both exponents to `β` on the interval of length `L`.
-    have hA : ∀ y ∈ Icc x₀ x₁, ∀ z ∈ Icc x₀ x₁, edist y z ≤ (x₁ - x₀).toNNReal :=
-      fun y hy z hz => (Metric.edist_le_ediam_of_mem hy hz).trans_eq (Real.ediam_Icc x₀ x₁)
     have hΦH : HolderOnWith (eLpNorm f q (volume.restrict (Ioo x₀ x₁))).toNNReal
         (1 - 1 / q.toReal).toNNReal (fun t => ∫ r in x₀..t, f r) (Icc x₀ x₁) :=
       HolderOnWith.of_dist_le fun t ht s hs => by
         simpa only [ENNReal.coe_toNNReal_eq_toReal, Real.coe_toNNReal _ hγ0, mul_comm]
           using hΦ s hs t ht
-    have h := (hΦH.of_le hA ((Real.le_toNNReal_iff_coe_le hγ0).2 hβq)).add (hFH.of_le hA hβα)
+    have h := (hΦH.of_le_Icc ((Real.le_toNNReal_iff_coe_le hγ0).2 hβq)).add (hFH.of_le_Icc hβα)
     refine HolderOnWith.of_dist_le fun t ht s hs => ?_
     rw [hdG s hs t ht]
     simpa only [Pi.add_apply, Real.coe_toNNReal _ hγ0] using h.dist_le ht hs
@@ -306,9 +309,7 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv {lam L
   have hS0 : 0 ≤ S := (abs_nonneg _).trans (hGS x₀ (left_mem_Icc.2 hx.le))
   refine ⟨?_, fun t ht => ?_⟩
   · -- `w' = a⁻¹ (a w')` is a product of two bounded Hölder functions.
-    have hA : ∀ y ∈ Icc x₀ x₁, ∀ z ∈ Icc x₀ x₁, edist y z ≤ (x₁ - x₀).toNNReal :=
-      fun y hy z hz => (Metric.edist_le_ediam_of_mem hy hz).trans_eq (Real.ediam_Icc x₀ x₁)
-    have hinv := (haH.of_le hA hβα).inv₀ (Real.toNNReal_pos.2 hlam) fun t ht => by
+    have hinv := (haH.of_le_Icc hβα).inv₀ (Real.toNNReal_pos.2 hlam) fun t ht => by
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hlam.le,
         Real.norm_of_nonneg (ha0 t ht).le]
       exact (ha t ht).1
@@ -334,5 +335,71 @@ theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv {lam L
           rw [le_div_iff₀ hlam]
           nlinarith
       _ ≤ _ := hsup
+
+/-- **Schauder regularity on an interval for a positive coefficient.** Let `x₀ < x₁`, `0 < α`,
+`1 ≤ q ≤ ∞` and `β ≤ α` with `β ≤ 1 - 1 / q`, where `1 / ∞ = 0`. Let `a` and `F` be `α`-Hölder on
+`[x₀, x₁]`, with `a` positive there, let `f ∈ L^q(x₀, x₁)`, and let `u ∈ W^{1,p}(x₀, x₁)` solve
+`-(a u')' = f + F'` in the sense of distributions. Then the continuous representative `ū` of `u`
+agrees on `[x₀, x₁]` with a `C¹` function whose derivative is `β`-Hölder on `[x₀, x₁]`.
+
+The extreme values of `a` on `[x₀, x₁]` serve as `λ` and `Λ` in
+`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv`. -/
+theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_pos
+    (hx : x₀ < x₁) {α β Ka KF : ℝ≥0} {q : ℝ≥0∞} {a f F : ℝ → ℝ} (hα : 0 < α) (hβα : β ≤ α)
+    (hq : 1 ≤ q) (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) (haH : HolderOnWith Ka α a (Icc x₀ x₁))
+    (ha : ∀ t ∈ Icc x₀ x₁, 0 < a t) (hFH : HolderOnWith KF α F (Icc x₀ x₁))
+    (hf : MemLp f q (volume.restrict (Ioo x₀ x₁))) {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ p}
+    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+      ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t =
+        (∫ t in Ioo x₀ x₁, f t * φ t) - ∫ t in Ioo x₀ x₁, F t * deriv φ t) :
+    ∃ w : ℝ → ℝ, ContDiff ℝ 1 w ∧
+      (∀ t : Icc x₀ x₁, W1p.intervalRepresentativeL hx u t = w t) ∧
+      ∃ C, HolderOnWith C β (deriv w) (Icc x₀ x₁) := by
+  obtain ⟨t₀, ht₀, hmin⟩ :=
+    isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hx.le) (haH.continuousOn hα)
+  obtain ⟨t₁, -, hmax⟩ :=
+    isCompact_Icc.exists_isMaxOn (nonempty_Icc.2 hx.le) (haH.continuousOn hα)
+  obtain ⟨C, -, hC⟩ := exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv
+    (Lam := a t₁) (M := Ka * (x₁ - x₀) ^ (α : ℝ)) (ha t₀ ht₀)
+  obtain ⟨w, hw, hwu, hH, -⟩ := hC hx hα hβα hq hβq (fun t ht => ⟨hmin ht, hmax ht⟩) haH le_rfl
+    hFH hf hu
+  exact ⟨w, hw, hwu, _, hH⟩
+
+/-- **Schauder regularity on an interval for a nonvanishing coefficient.** Let `x₀ < x₁`,
+`0 < α`, `1 ≤ q ≤ ∞` and `β ≤ α` with `β ≤ 1 - 1 / q`, where `1 / ∞ = 0`. Let `a` and `F` be
+`α`-Hölder on `[x₀, x₁]`, with `a` nonvanishing there, let `f ∈ L^q(x₀, x₁)`, and let
+`u ∈ W^{1,p}(x₀, x₁)` solve `-(a u')' = f + F'` in the sense of distributions. Then the continuous
+representative `ū` of `u` agrees on `[x₀, x₁]` with a `C¹` function whose derivative is
+`β`-Hölder on `[x₀, x₁]`.
+
+No sign or bound of `a` is assumed. A continuous coefficient that does not vanish on `[x₀, x₁]` has
+a constant sign there, and changing the signs of `a`, `f` and `F` together does not change the
+equation, so this reduces to
+`TauCeti.PDE.exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_pos`. -/
+theorem exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_ne_zero
+    (hx : x₀ < x₁) {α β Ka KF : ℝ≥0} {q : ℝ≥0∞} {a f F : ℝ → ℝ} (hα : 0 < α) (hβα : β ≤ α)
+    (hq : 1 ≤ q) (hβq : (β : ℝ) ≤ 1 - 1 / q.toReal) (haH : HolderOnWith Ka α a (Icc x₀ x₁))
+    (ha0 : ∀ t ∈ Icc x₀ x₁, a t ≠ 0) (hFH : HolderOnWith KF α F (Icc x₀ x₁))
+    (hf : MemLp f q (volume.restrict (Ioo x₀ x₁))) {u : W1p volume ⟨Ioo x₀ x₁, isOpen_Ioo⟩ p}
+    (hu : ∀ φ : 𝓓(⟨Ioo x₀ x₁, isOpen_Ioo⟩, ℝ),
+      ∫ t in Ioo x₀ x₁, a t * W1p.gradient u t * deriv φ t =
+        (∫ t in Ioo x₀ x₁, f t * φ t) - ∫ t in Ioo x₀ x₁, F t * deriv φ t) :
+    ∃ w : ℝ → ℝ, ContDiff ℝ 1 w ∧
+      (∀ t : Icc x₀ x₁, W1p.intervalRepresentativeL hx u t = w t) ∧
+      ∃ C, HolderOnWith C β (deriv w) (Icc x₀ x₁) := by
+  -- By the intermediate value theorem, `a` has a constant sign on `[x₀, x₁]`.
+  have hsign : (∀ t ∈ Icc x₀ x₁, 0 < a t) ∨ ∀ t ∈ Icc x₀ x₁, 0 < -a t := by
+    by_contra! h
+    obtain ⟨⟨t₁, ht₁, h₁⟩, t₂, ht₂, h₂⟩ := h
+    obtain ⟨t, ht, h0⟩ :=
+      isPreconnected_Icc.intermediate_value ht₁ ht₂ (haH.continuousOn hα) ⟨h₁, by linarith⟩
+    exact ha0 t ht h0
+  rcases hsign with ha | ha
+  · exact exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_pos hx hα hβα hq
+      hβq haH ha hFH hf hu
+  · refine exists_contDiff_eq_intervalRepresentativeL_and_holderOnWith_deriv_of_pos hx hα hβα hq
+      hβq haH.neg ha hFH.neg hf.neg fun φ => ?_
+    simp only [Pi.neg_apply, neg_mul, integral_neg, hu φ]
+    ring
 
 end TauCeti.PDE

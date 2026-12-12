@@ -121,7 +121,7 @@ private theorem false_of_mk_comp_ne (hσ : ∀ x : K, 0 ≤ Algebra.trace ℚ K 
   classical
   let e : K ≃+* K := RingEquiv.ofBijective σ (Algebra.IsAlgebraic.algHom_bijective σ.toRatAlgHom)
   have heσ : (e : K →+* K) = σ :=
-    RingHom.ext fun x => by rw [RingEquiv.coe_toRingHom]; exact RingEquiv.ofBijective_apply _ _ x
+    RingHom.ext fun x => RingEquiv.ofBijective_apply _ _ x
   have he (w : InfinitePlace K) : equivOfRingEquiv e.symm w = w.comap σ := by
     rw [equivOfRingEquiv_eq_comap, RingEquiv.symm_symm, heσ]
   let a : InfinitePlace K → K := fun v => if v = mk φ then 1 else if v = mk (φ.comp σ) then -1

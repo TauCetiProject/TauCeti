@@ -37,8 +37,10 @@ boundary.
   `β ≤ 1 - (n + 1) / q`
   (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWith`).
 * Every weak solution is Hölder continuous up to the boundary as soon as its boundary values are
-  Lipschitz, with an exponent `α₀ > 0` that depends only on `Ω`, `λ`, `Λ` and `q`
-  (`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`). So `∇u` agrees almost
+  Lipschitz, at one exponent `α₀ ∈ (0, 1]` that depends only on `Ω`, `λ`, `Λ` and `q`
+  (`Set.IsLipschitzDomain.exists_le_and_ae_eq_and_holderOnWith_quasilinear`, an instance of the
+  estimate `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`, which holds at every
+  exponent below a De Giorgi bound and the Morrey gains). So `∇u` agrees almost
   everywhere with a function that is `β`-Hölder on `closure Ω` for every such `β` with `β ≤ α₀`
   (`TauCeti.PDE.exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear`). This applies in
   particular to the weak solutions constructed by Schauder's fixed-point theorem, in

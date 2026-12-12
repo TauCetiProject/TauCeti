@@ -1,0 +1,237 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.CartanInvolution
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
+public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
+
+/-!
+# Pure Shimura data
+
+A pure Shimura datum consists of a connected reductive rational group and a full real
+conjugacy class of algebraic homomorphisms from the Deligne torus satisfying SV1–SV3.
+We use the represented quotient by the scheme-theoretic center to test the Cartan and
+rational nontriviality conditions. Morphisms are rational group homomorphisms preserving
+the marked conjugacy class, and their maps on points are given by composition.
+
+See J. S. Milne, *Introduction to Shimura Varieties*, Definitions 5.5 and 5.15.
+-/
+
+public section
+
+open CategoryTheory TensorProduct
+
+namespace TauCeti.Shimura
+
+noncomputable section
+
+local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
+
+variable {A : CommHopfAlgCat.{0} ℚ}
+
+/-- The conjugation action on homomorphisms into a real scalar extension. This local instance
+lets instance search find the existing action when the point type reduces to a tensor product. -/
+noncomputable local instance {B : CommHopfAlgCat ℝ} :
+    MulAction (HopfAlgebra.points (R := ℝ) (H := ℝ ⊗[ℚ] A) (CommAlgCat.of ℝ ℝ))
+      (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
+  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
+
+/-- The rational nontriviality condition for a map from the Deligne torus to the real extension
+of a rational group. A map must remain nontrivial on every nontrivial rational algebraic
+quotient. For an adjoint semisimple group this is SV3, since its rational quotients are products
+of subsets of its rational simple factors. Faithful flatness encodes the quotient projection
+and a nonzero augmentation ideal encodes a nontrivial quotient. -/
+@[mk_iff]
+structure IsNontrivialOnRationalQuotients
+    (h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀) : Prop where
+  /-- The composite with a nontrivial rational quotient is nontrivial. -/
+  comp_ne ⦃Q : FiniteTypeCommHopfAlgCat.{0, 0} ℚ⦄ (f : Q.obj ⟶ A) :
+    f.hom.toAlgHom.toRingHom.FaithfullyFlat →
+    HopfIdeal.augmentation ℚ Q.obj ≠ ⊥ →
+    CommHopfAlgCat.baseChangeMap f ≫ h ≠
+      CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℝ S₀).comp
+        (Bialgebra.counitBialgHom ℝ (CommHopfAlgCat.baseChange (K := ℝ) Q.obj)))
+
+/-- The rational nontriviality condition is invariant under real conjugation. -/
+@[simp]
+theorem IsNontrivialOnRationalQuotients.innerConjugationIso_iff
+    (g : HopfAlgebra.points (H := CommHopfAlgCat.baseChange (K := ℝ) A) (CommAlgCat.of ℝ ℝ))
+    (h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀) :
+    IsNontrivialOnRationalQuotients
+      (((CommHopfAlgCat.baseChange (K := ℝ) A).innerConjugationIso g).hom ≫ h) ↔
+      IsNontrivialOnRationalQuotients h := by
+  rw [← CommHopfAlgCat.smul_hom_def g h]
+  simp only [isNontrivialOnRationalQuotients_iff]
+  refine forall_congr' fun Q ↦ forall_congr' fun f ↦ imp_congr_right fun _ ↦
+    imp_congr_right fun _ ↦ ?_
+  rw [CommHopfAlgCat.Hom.comp_smul]
+  let p : HopfAlgebra.points (H := CommHopfAlgCat.baseChange (K := ℝ) Q.obj)
+      (CommAlgCat.of ℝ ℝ) := BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f).hom g
+  let t : CommHopfAlgCat.baseChange (K := ℝ) Q.obj ⟶ S₀ :=
+    CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℝ S₀).comp
+      (Bialgebra.counitBialgHom ℝ (CommHopfAlgCat.baseChange (K := ℝ) Q.obj)))
+  have ht : p • t = t := CommHopfAlgCat.smul_hom_unit_comp_counit p
+  simpa only [ht] using ((MulAction.injective p).ne_iff :
+    p • (CommHopfAlgCat.baseChangeMap f ≫ h) ≠ p • t ↔ _)
+
+/-- SV3 holds for a map to a trivial rational group, which has no nontrivial quotients. -/
+theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
+    {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
+    (hA : HopfIdeal.augmentation ℚ A = ⊥) : IsNontrivialOnRationalQuotients h := by
+  constructor
+  intro Q f hf hQ
+  exfalso
+  apply hQ
+  have hker : CommHopfAlgCat.kernelHopfIdeal f = ⊥ :=
+    bot_unique (hA ▸ HopfIdeal.le_augmentation ℚ A (CommHopfAlgCat.kernelHopfIdeal f))
+  exact CommHopfAlgCat.augmentation_eq_bot_of_kernelHopfIdeal_eq_bot f hf hker
+
+/-- A pure Shimura datum in Hopf coordinates. The quotient by the full scheme-theoretic
+center is determined by the rational reductive group. Axioms SV2 and SV3 refer to the
+Deligne torus map projected to this quotient. -/
+structure PureDatum where
+  /-- The coordinate Hopf algebra of the rational reductive group. -/
+  G : ReductiveCommHopfAlgCat.{0} ℚ
+  /-- The full real conjugacy class of Deligne torus homomorphisms. -/
+  X : ShimuraData.ConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj)
+  /-- SV1 is the adjoint Hodge type condition. -/
+  sv1 (h : X.orbit) : DeligneTorus.HasShimuraAdjointHodgeTypes h.val
+  /-- SV2 is the Cartan condition on the adjoint group. -/
+  sv2 (h : X.orbit) : DeligneTorus.IsCartanInvolutionAtI
+    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h.val)
+  /-- SV3 excludes a trivial projection to a rational simple adjoint factor. -/
+  sv3 (h : X.orbit) : IsNontrivialOnRationalQuotients
+    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h.val)
+
+namespace PureDatum
+
+/-- The actual algebraic homomorphisms in the class of a pure Shimura datum. -/
+abbrev Point (D : PureDatum) := D.X.orbit
+
+/-- A full conjugacy class always contains a representative. -/
+instance (D : PureDatum) : Nonempty D.Point :=
+  D.X.nonempty_orbit.to_subtype
+
+/-- To construct a datum from a Deligne torus homomorphism, it suffices to check the three
+Shimura axioms on that representative. -/
+-- The output class lies over the input group, so expose the constructor for this dependent
+-- definitional equality. The projection lemmas give its formulas to the simplifier.
+@[expose, simps G X]
+def ofHom (G : ReductiveCommHopfAlgCat.{0} ℚ)
+    (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj ⟶ S₀)
+    (h₁ : DeligneTorus.HasShimuraAdjointHodgeTypes h)
+    (h₂ : DeligneTorus.IsCartanInvolutionAtI
+      (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+    (h₃ : IsNontrivialOnRationalQuotients
+      (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h)) : PureDatum := by
+  let X := ShimuraData.ConjugacyClass.ofHom h
+  have axioms (x : X.orbit) :
+      DeligneTorus.HasShimuraAdjointHodgeTypes x.val ∧
+      DeligneTorus.IsCartanInvolutionAtI
+        (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ x.val) ∧
+      IsNontrivialOnRationalQuotients
+        (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ x.val) := by
+    have hx := (Set.ext_iff.mp (ShimuraData.ConjugacyClass.orbit_ofHom h) x.val).mp x.property
+    obtain ⟨g, hg⟩ := MulAction.mem_orbit_iff.mp hx
+    rw [← hg, CommHopfAlgCat.Hom.comp_smul]
+    exact ⟨(DeligneTorus.HasShimuraAdjointHodgeTypes.innerConjugationIso_iff g).mpr h₁,
+      DeligneTorus.IsCartanInvolutionAtI.innerConjugationIso_iff.mpr h₂,
+      (IsNontrivialOnRationalQuotients.innerConjugationIso_iff _ _).mpr h₃⟩
+  exact ⟨G, X, fun x ↦ (axioms x).1, fun x ↦ (axioms x).2.1, fun x ↦ (axioms x).2.2⟩
+
+section
+
+variable (G : ReductiveCommHopfAlgCat.{0} ℚ)
+  (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj ⟶ S₀)
+  (h₁ : DeligneTorus.HasShimuraAdjointHodgeTypes h)
+  (h₂ : DeligneTorus.IsCartanInvolutionAtI
+    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+  (h₃ : IsNontrivialOnRationalQuotients
+    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+
+/-- The representative used to construct a pure Shimura datum is a point of that datum. -/
+def ofHom.point : (ofHom G h h₁ h₂ h₃).Point :=
+  ⟨h, ShimuraData.ConjugacyClass.mem_orbit_iff.mpr (ofHom_X G h h₁ h₂ h₃).symm⟩
+
+/-- The defining point has the given Deligne torus homomorphism as its value. -/
+@[simp]
+theorem ofHom.coe_point : (ofHom.point G h h₁ h₂ h₃).val = h :=
+  (rfl)
+
+end
+
+local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
+
+/-- A morphism of pure Shimura data is a rational homomorphism carrying the marked source
+class into the marked target class. Coordinate morphisms run in the opposite direction. -/
+@[ext]
+structure Hom (D E : PureDatum) where
+  /-- The comorphism of the rational group homomorphism. -/
+  comap : E.G.obj.obj ⟶ D.G.obj.obj
+  /-- The full target class generated by the composites is the marked class. -/
+  map_X : D.X.map ((Fℝ).map comap) = E.X
+
+instance : Category PureDatum where
+  Hom := Hom
+  id D := ⟨𝟙 _, by rw [(Fℝ).map_id, ShimuraData.ConjugacyClass.map_id]⟩
+  comp f g := ⟨g.comap ≫ f.comap, by
+    rw [(Fℝ).map_comp, ShimuraData.ConjugacyClass.map_comp, f.map_X, g.map_X]⟩
+  id_comp f := Hom.ext (Category.comp_id _)
+  comp_id f := Hom.ext (Category.id_comp _)
+  assoc f g h := Hom.ext (Category.assoc _ _ _).symm
+
+variable {D E F : PureDatum}
+
+/-- Two morphisms of pure Shimura data agree if their coordinate morphisms agree. -/
+@[ext]
+theorem hom_ext {f g : D ⟶ E} (h : f.comap = g.comap) : f = g :=
+  Hom.ext h
+
+/-- The coordinate morphism of the identity datum morphism. -/
+@[simp]
+theorem id_comap (D : PureDatum) : (𝟙 D : D ⟶ D).comap = 𝟙 _ :=
+  (rfl)
+
+/-- The coordinate morphism of a composite composes in reverse order. -/
+@[simp]
+theorem comp_comap (f : D ⟶ E) (g : E ⟶ F) : (f ≫ g).comap = g.comap ≫ f.comap :=
+  (rfl)
+
+/-- A datum morphism acts on actual members of the marked conjugacy classes. -/
+def Hom.mapPoint (f : D ⟶ E) : D.Point → E.Point :=
+  fun h ↦ ⟨(Fℝ).map f.comap ≫ h.val,
+    (ShimuraData.ConjugacyClass.map_eq_iff_mem_orbit ((Fℝ).map f.comap) h).mp f.map_X⟩
+
+/-- The map on points is composition with the real extension of the rational homomorphism. -/
+@[simp]
+theorem Hom.coe_mapPoint (f : D ⟶ E) (h : D.Point) :
+    (f.mapPoint h).val = (Fℝ).map f.comap ≫ h.val :=
+  (rfl)
+
+/-- The identity datum morphism fixes each point. -/
+@[simp]
+theorem id_mapPoint (h : D.Point) : Hom.mapPoint (𝟙 D) h = h := by
+  apply Subtype.ext
+  rw [Hom.coe_mapPoint, id_comap, (Fℝ).map_id, Category.id_comp]
+
+/-- The map on points respects composition of datum morphisms. -/
+@[simp]
+theorem comp_mapPoint (f : D ⟶ E) (g : E ⟶ F) (h : D.Point) :
+    Hom.mapPoint (f ≫ g) h = g.mapPoint (f.mapPoint h) := by
+  apply Subtype.ext
+  rw [Hom.coe_mapPoint, Hom.coe_mapPoint, Hom.coe_mapPoint, comp_comap,
+    (Fℝ).map_comp, Category.assoc]
+
+end PureDatum
+
+end
+
+end TauCeti.Shimura

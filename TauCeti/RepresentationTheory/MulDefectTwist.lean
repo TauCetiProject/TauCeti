@@ -6,19 +6,29 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Module
-public import TauCeti.RepresentationTheory.Smooth.Basic
+public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Twists by maps that are multiplicative only modulo an ideal
 
 Let `G` be a monoid, `R` a commutative ring, `A` an `R`-algebra, `ρ : G →* A` and `ψ : G → R` a
-map that need not be multiplicative. The *twist* `g ↦ ψ(g) ρ(g)` is then not a homomorphism. Its
-failure is measured by the *multiplicativity defect ideal* `𝔡 = (ψ(g)ψ(h) - ψ(gh) : g, h ∈ G)`
+map that need not be multiplicative. The *twist* `g ↦ ψ(g) ρ(g)` then need not be a
+homomorphism. The failure of `ψ` to preserve multiplication is measured by the
+*multiplicativity defect ideal* `𝔡 = (ψ(g)ψ(h) - ψ(gh) : g, h ∈ G)`
 (`TauCeti.mulDefectIdeal ψ`). On an `A`-module killed by `𝔡`, and on `Bⁿ` for the submodule `B`
 of an `R`-module `M` killed by `𝔡`, the twist is a representation of `G` when `ψ(1) = 1`
 (`TauCeti.twistRepresentation`, `TauCeti.twistRepresentationPi`). For `M = R/J`, `B` is all of
 `M` exactly when `ψ` is multiplicative modulo `J`
-(`TauCeti.torsionBySet_quotient_mulDefectIdeal_eq_top_iff`).
+(`TauCeti.torsionBySet_quotient_mulDefectIdeal_eq_top_iff`). For a topological group `G`, the
+representation on `Bⁿ` is smooth when an open subgroup acts trivially: this is the general
+`Representation.isSmooth_of_isOpen_of_forall_apply_eq`.
+
+When `G` is a group, a map `z : G → V` to an `A`-module with `z(gh) = z(g) + ψ(g)ρ(g) z(h)` takes
+values killed by `𝔡`: computing `z(ghk)` as `z((gh)k)` and as `z(g(hk))` gives
+`(ψ(g)ψ(h) - ψ(gh)) ρ(gh) z(k) = 0`, and `ρ(gh)` is a unit
+(`TauCeti.apply_mem_torsionBySet_mulDefectIdeal`). So the cocycles for the twist with values in
+`Mⁿ` are those with values in `Bⁿ`, where the twist is a representation when `ψ(1) = 1`.
 
 ## Main definitions
 
@@ -36,8 +46,9 @@ of an `R`-module `M` killed by `𝔡`, the twist is a representation of `G` when
   `ψ(g)ψ(h) x = ψ(gh) x` for all `g, h`.
 * `TauCeti.torsionBySet_quotient_mulDefectIdeal_eq_top_iff`: the defect ideal kills `R/J` exactly
   when `ψ` is multiplicative modulo `J`.
-* `TauCeti.isSmooth_twistRepresentationPi`: for a topological group `G`, the representation on
-  `Bⁿ` is smooth when an open subgroup acts trivially.
+* `TauCeti.apply_mem_torsionBySet_mulDefectIdeal`: the values of a cocycle for the twist are killed
+  by the defect ideal.
+* `TauCeti.apply_apply_mem_torsionBySet_mulDefectIdeal`: the same for matrices, coordinatewise.
 -/
 
 public section
@@ -128,6 +139,29 @@ theorem twistRepresentation_apply (ψ : G → R) (ρ : G →* A) (h1 : ψ 1 = 1)
 
 end Twist
 
+section Cocycle
+
+variable {G R A : Type*} [CommRing R] [Semiring A] [Algebra R A] [Group G]
+
+/-- **Cocycles for a twist take values killed by the defect ideal.** Let `ρ : G →* A` and
+`ψ : G → R`. If `z : G → V` satisfies `z(gh) = z(g) + ψ(g)ρ(g) z(h)` for all `g, h`, then every
+value `z(k)` is killed by the defect ideal of `ψ`. -/
+theorem apply_mem_torsionBySet_mulDefectIdeal {V : Type*} [AddCommGroup V] [Module A V]
+    [Module R V] [IsScalarTower R A V] {ψ : G → R} {ρ : G →* A} {z : G → V}
+    (hz : ∀ g h, z (g * h) = z g + (ψ g • ρ g) • z h) (k : G) :
+    z k ∈ torsionBySet R V (mulDefectIdeal ψ) := by
+  refine mem_torsionBySet_mulDefectIdeal_iff.2 fun g h ↦ ?_
+  -- `z(ghk)` computed as `z((gh)k)` and as `z(g(hk))`, both expanded by the cocycle equation.
+  have key := hz (g * h) k
+  rw [mul_assoc, hz g (h * k)] at key
+  simp only [hz g h, hz h k, smul_add, add_assoc, add_right_inj] at key
+  -- `key : ψ(g)ρ(g) (ψ(h)ρ(h) z(k)) = ψ(gh)ρ(gh) z(k)`; cancel the unit `ρ(gh)`.
+  refine (((Group.isUnit (g * h)).map ρ).smul_left_cancel).1 ?_
+  rw [smul_comm (ρ (g * h)) (ψ g * ψ h), smul_comm (ρ (g * h)) (ψ (g * h))]
+  simpa only [smul_assoc, mul_smul, map_mul, smul_comm (ρ g) (ψ h)] using key
+
+end Cocycle
+
 section Matrix
 
 variable {G R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
@@ -154,15 +188,15 @@ theorem twistRepresentationPi_apply (ψ : G → R) (ρ : G →* Matrix n n R) (h
 
 end Monoid
 
-/-- **The twist on `Bⁿ` is smooth when an open subgroup acts trivially.** Let `G` be a group with
-a topology in which multiplication is separately continuous, and `N` an open subgroup of `G` that
-acts trivially on `Bⁿ` under `TauCeti.twistRepresentationPi`. Then every stabiliser is open; this
-is `Representation.isSmooth_of_isOpen_of_forall_apply_eq` for this representation. -/
-theorem isSmooth_twistRepresentationPi [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-    {ψ : G → R} {ρ : G →* Matrix n n R} (h1 : ψ 1 = 1) {N : Subgroup G}
-    (hN : IsOpen (N : Set G)) (hc : ∀ m ∈ N, ∀ v, twistRepresentationPi (M := M) ψ ρ h1 m v = v) :
-    (twistRepresentationPi (M := M) ψ ρ h1).IsSmooth :=
-  Representation.isSmooth_of_isOpen_of_forall_apply_eq hN hc
+/-- **Maps satisfying the matrix twist cocycle equation take values in `Bⁿ`.** For
+`ρ : G →* Mₙ(R)` and `ψ : G → R`, if `z : G → Mⁿ` satisfies `z(gh) = z(g) + ψ(g)ρ(g) z(h)`, then
+every coordinate of every value of `z` is killed by the defect ideal of `ψ`. -/
+theorem apply_apply_mem_torsionBySet_mulDefectIdeal [Group G] {ψ : G → R}
+    {ρ : G →* Matrix n n R} {z : G → n → M} (hz : ∀ g h, z (g * h) = z g + (ψ g • ρ g) • z h)
+    (k : G) (p : n) : z k p ∈ torsionBySet R M (mulDefectIdeal ψ) := by
+  have hk := apply_mem_torsionBySet_mulDefectIdeal hz k
+  rw [Submodule.torsionBySet_pi] at hk
+  exact Submodule.mem_pi.1 hk p (Set.mem_univ p)
 
 end Matrix
 

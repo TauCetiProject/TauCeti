@@ -20,6 +20,7 @@ This file records elementary consequences of the quadratic-map axioms.
 
 ## Main results
 
+* `QuadraticMap.comp_id`: pulling a quadratic map back along the identity does not change it.
 * `QuadraticMap.Anisotropic.comp`: injective pullback preserves anisotropy.
 * `QuadraticMap.anisotropic_smul_iff`: scaling by a unit preserves anisotropy.
 * `QuadraticMap.nontrivial_of_ne_zero`: the source of a nonzero quadratic map is nontrivial.
@@ -114,6 +115,13 @@ theorem exists_basis_apply_smul_eq_mul_sq_of_finrank_eq_one {K V : Type*} [Field
     exact b.ne_zero 0 (anisotropic_of_finrank_eq_one hV hQ _ h)
   · rw [Q.map_smul, smul_eq_mul, pow_two, mul_comm]
 
+/-- Pulling a quadratic map back along the identity does not change it. -/
+@[simp]
+theorem comp_id {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (Q : QuadraticMap R M N) : Q.comp LinearMap.id = Q := by
+  ext x
+  rw [comp_apply, LinearMap.id_apply]
+
 /-- An injective pullback of an anisotropic quadratic map is anisotropic. -/
 theorem Anisotropic.comp {R M N P : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
@@ -143,7 +151,7 @@ theorem map_sum_of_pairwise_isOrtho {R M P ι : Type*} [CommRing R] [AddCommGrou
   have hcross : ∑ ij ∈ s.sym2 with ¬ij.IsDiag, polarSym2 Q (ij.map u) = 0 := by
     refine Finset.sum_eq_zero fun ij hij ↦ ?_
     induction ij using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       have hij_mem := Finset.mem_sym2_iff.mp (Finset.mem_filter.mp hij).1
       have hij_ne : i ≠ j := by simpa using (Finset.mem_filter.mp hij).2
       exact (hu (hij_mem i (Sym2.mem_mk_left i j)) (hij_mem j (Sym2.mem_mk_right i j))
