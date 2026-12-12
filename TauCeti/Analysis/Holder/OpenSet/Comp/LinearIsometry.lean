@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Closure
-import Mathlib.Analysis.Calculus.ContDiff.Basic
-import TauCeti.Analysis.Holder.CompLinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
 # Linear isometric changes of variables for Hölder spaces on open sets
@@ -28,38 +27,18 @@ variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {k : ℕ} {α : ℝ≥0} {Ω : Opens E} {Ω' : Opens E'} (e : E' ≃ₗᵢ[ℝ] E)
 
-private def precompJet (j : ℕ) : (E [×j]→L[ℝ] F) →ₗᵢ[ℝ] (E' [×j]→L[ℝ] F) where
-  toLinearMap := (ContinuousMultilinearMap.compContinuousLinearMapL (F := F)
-    (fun _ : Fin j ↦ (e : E' →L[ℝ] E))).toLinearMap
-  norm_map' A := A.norm_compContinuous_linearIsometryEquiv fun _ ↦ e
-
-private theorem iteratedFDeriv_comp_isometry (j : ℕ) (g : E → F) (x : E') :
-    _root_.iteratedFDeriv ℝ j (g ∘ e) x = precompJet e j (_root_.iteratedFDeriv ℝ j g (e x)) := by
-  have H (A : E [×j]→L[ℝ] F) :
-      precompJet e j A = A.compContinuousLinearMap (fun _ ↦ (e : E' →L[ℝ] E)) :=
-    ContinuousMultilinearMap.compContinuousLinearMapL_apply _ _
-  rw [H]
-  simpa only [preimage_univ, iteratedFDerivWithin_univ,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
-    e.toContinuousLinearEquiv.iteratedFDerivWithin_comp_right g uniqueDiffOn_univ
-      (mem_univ (e x)) j
-
 variable (hmap : MapsTo e Ω' Ω)
-
-include hmap in
-private theorem holder_comp_isometry {g : E → F} {C : ℝ≥0}
-    (h : HolderOnWith C α (_root_.iteratedFDeriv ℝ k g) Ω) :
-    HolderOnWith C α (_root_.iteratedFDeriv ℝ k (g ∘ e)) Ω' := by
-  intro x hx y hy
-  rw [iteratedFDeriv_comp_isometry, iteratedFDeriv_comp_isometry, LinearIsometry.edist_map]
-  simpa only [e.edist_map] using h (e x) (hmap hx) (e y) (hmap hy)
 
 private def compIsometry (f : CkHolderSpaceOn k α Ω F) : CkHolderSpaceOn k α Ω' F :=
   ofContDiffOn (f.extend ∘ e) (f.contDiffOn_extend.comp e.contDiff.contDiffOn hmap)
     (fun j hj ↦ ⟨‖f‖, fun x ↦ by
       rw [e.norm_iteratedFDeriv_comp_right]
       exact f.norm_iteratedFDeriv_extend_le hj ⟨_, hmap x.property⟩⟩)
-    (holder_comp_isometry e hmap f.holderOnWith_iteratedFDeriv_extend).holderWith.memHolder
+    (by
+      have H := e.holderOnWith_iteratedFDeriv_comp (.refl ℝ F) f.extend k
+        f.holderOnWith_iteratedFDeriv_extend
+      exact HolderWith.memHolder fun x y ↦ by
+        simpa [Subtype.edist_eq] using H x (hmap x.property) y (hmap y.property))
 
 private theorem compIsometry_apply (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
     compIsometry e hmap f x = f ⟨e x, hmap x.property⟩ := by
@@ -68,51 +47,62 @@ private theorem compIsometry_apply (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
 
 private theorem norm_compIsometry_le (f : CkHolderSpaceOn k α Ω F) :
     ‖compIsometry e hmap f‖ ≤ ‖f‖ := by
-  let g := compIsometry e hmap f
+  set g := compIsometry e hmap f
   have hg (x : Ω') : (f.extend ∘ e) x = g x := by
     rw [compIsometry_apply, Function.comp_apply, f.extend_apply_of_mem (hmap x.property)]
   rw [f.norm_eq]
-  change ‖g‖ ≤ _
   apply norm_le_sum_add_of_norm_iteratedFDeriv_le_of_holderWith
     (f := g) (M := fun j ↦ ‖f.iteratedFDeriv j‖) (fun j ↦ norm_nonneg (f.iteratedFDeriv j))
   · intro j x
     rw [← g.iteratedFDeriv_eq hg, e.norm_iteratedFDeriv_comp_right]
     exact f.norm_iteratedFDeriv_apply_le_norm_iteratedFDeriv f.extend_apply j ⟨_, hmap x.property⟩
-  · have H := (holder_comp_isometry e hmap f.holderOnWith_iteratedFDeriv_extend).holderWith
+  · have H : HolderOnWith
+        (nnHolderNorm α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F)) α
+        (_root_.iteratedFDeriv ℝ k (f.extend ∘ e)) Ω' := by
+      simpa using (e.holderOnWith_iteratedFDeriv_comp (.refl ℝ F) f.extend k
+        f.holderOnWith_iteratedFDeriv_extend).mono hmap.subset_preimage
     intro x y
     rw [← g.iteratedFDeriv_eq hg _ x, ← g.iteratedFDeriv_eq hg _ y]
-    exact H x y
+    exact H.holderWith x y
+
+private theorem compIsometry_symm_compIsometry (hinv : MapsTo e.symm Ω Ω')
+    (f : CkHolderSpaceOn k α Ω F) :
+    compIsometry e.symm hinv (compIsometry e hmap f) = f :=
+  ext fun x ↦ by simp [compIsometry_apply]
 
 /-- Precomposition by a linear isometry between open domains preserves the full bounded
 `C^{k,α}` norm. Both domains and the range may be infinite-dimensional. -/
-def compLinearIsometryEquiv (hinv : MapsTo e.symm Ω Ω') :
-    CkHolderSpaceOn k α Ω F ≃ₗᵢ[ℝ] CkHolderSpaceOn k α Ω' F where
-  toFun := compIsometry e hmap
-  invFun := compIsometry e.symm hinv
-  left_inv f := ext fun x ↦ by simp [compIsometry_apply]
-  right_inv f := ext fun x ↦ by simp [compIsometry_apply]
-  map_add' f g := ext fun x ↦ by simp [compIsometry_apply, coe_add]
-  map_smul' c f := ext fun x ↦ by simp [compIsometry_apply, coe_smul]
-  norm_map' f := by
-    refine le_antisymm (norm_compIsometry_le e hmap f) ?_
-    have he : compIsometry e.symm hinv (compIsometry e hmap f) = f :=
-      ext fun x ↦ by simp [compIsometry_apply]
-    have H := norm_compIsometry_le e.symm hinv (compIsometry e hmap f)
-    rwa [he] at H
+def compLinearLIE (hinv : MapsTo e.symm Ω Ω') :
+    CkHolderSpaceOn k α Ω F ≃ₗᵢ[ℝ] CkHolderSpaceOn k α Ω' F :=
+  LinearIsometryEquiv.ofBounds
+    { toFun := compIsometry e hmap
+      invFun := compIsometry e.symm hinv
+      left_inv := compIsometry_symm_compIsometry e hmap hinv
+      right_inv := compIsometry_symm_compIsometry e.symm hinv hmap
+      map_add' f g := ext fun x ↦ by simp [compIsometry_apply, coe_add]
+      map_smul' c f := ext fun x ↦ by simp [compIsometry_apply, coe_smul] }
+    (norm_compIsometry_le e hmap) (norm_compIsometry_le e.symm hinv)
 
 /-- The isometric equivalence is pointwise precomposition by the original isometry. -/
-@[simp] theorem compLinearIsometryEquiv_apply (hinv : MapsTo e.symm Ω Ω')
+@[simp] theorem compLinearLIE_apply (hinv : MapsTo e.symm Ω Ω')
     (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
-    compLinearIsometryEquiv e hmap hinv f x = f ⟨e x, hmap x.property⟩ :=
+    compLinearLIE e hmap hinv f x = f ⟨e x, hmap x.property⟩ :=
   compIsometry_apply e hmap f x
 
+/-- The inverse change of variables is precomposition by the inverse isometry. -/
+@[simp] theorem compLinearLIE_symm (hinv : MapsTo e.symm Ω Ω') :
+    (compLinearLIE (k := k) (α := α) (F := F) e hmap hinv).symm =
+      compLinearLIE e.symm hinv hmap := by
+  ext f x
+  rfl
+
 /-- The continuous extensions to the closures transform by the same change of variables. -/
-theorem closureExtend_compLinearIsometryEquiv [CompleteSpace F] (hinv : MapsTo e.symm Ω Ω')
+theorem closureExtend_compLinearLIE [CompleteSpace F] (hinv : MapsTo e.symm Ω Ω')
     (hΩ : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn (k + 1) α Ω F)
     {x : E'} (hx : x ∈ closure (Ω' : Set E')) :
-    (compLinearIsometryEquiv e hmap hinv f).closureExtend x = f.closureExtend (e x) := by
+    (compLinearLIE e hmap hinv f).closureExtend x = f.closureExtend (e x) := by
   refine closureExtend_eq_of_continuousWithinAt _ (g := f.closureExtend ∘ e) (fun y ↦ ?_) hx ?_
-  · rw [compLinearIsometryEquiv_apply, Function.comp_apply,
+  · rw [compLinearLIE_apply, Function.comp_apply,
       ← closureExtend_apply f ⟨e y, hmap y.property⟩]
   · have H := (f.continuousOn_closureExtend hΩ).comp e.continuous.continuousOn
       (hmap.closure e.continuous)
