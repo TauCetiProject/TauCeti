@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.GradedDimension
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
+public import TauCeti.LinearAlgebra.Dual.RightAction
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Module.GradedModule.Dual.Pairing
 
 /-!
 # Graded duals twisted by an anti-homomorphism
@@ -137,18 +139,13 @@ theorem toDual_symm_apply (φ : Module.Dual k M) (m : M) : (toDual ω M).symm φ
 variable [Module A M] [IsScalarTower k A M]
 
 instance : Module A (TwistedDual ω M) :=
-  letI : Module Aᵈᵐᵃ (TwistedDual ω M) := inferInstanceAs (Module Aᵈᵐᵃ (Module.Dual k M))
-  Module.compHom (TwistedDual ω M)
-    { toFun a := DomMulAct.mk (unop (ω a))
-      map_one' := by rw [map_one, unop_one, DomMulAct.mk_one]
-      map_mul' a b := by rw [map_mul, unop_mul, DomMulAct.mk_mul]
-      map_zero' := by rw [map_zero, unop_zero]; rfl
-      map_add' a b := by rw [map_add, MulOpposite.unop_add]; rfl : A →+* Aᵈᵐᵃ }
+  letI := Module.compHom (Module.Dual k M) ((linearMapOpAction k M k).comp ω.toRingHom)
+  inferInstanceAs (Module A (Module.Dual k M))
 
 /-- `A` acts on the twisted dual through `ω`: `(a • f)(m) = f(ω(a) • m)`. -/
 @[simp]
 theorem smul_apply (a : A) (φ : TwistedDual ω M) (m : M) : (a • φ) m = φ (unop (ω a) • m) :=
-  (rfl)
+  linearMapOpAction_apply_apply k M k (ω a) φ m
 
 instance : IsScalarTower k A (TwistedDual ω M) :=
   ⟨fun c a φ ↦ ext fun m ↦ by
@@ -211,7 +208,7 @@ theorem twistedDual_ext {φ ψ : twistedDual ω hω M} (h : ∀ m, φ m = ψ m) 
 @[simp]
 theorem twistedDual_smul_apply (a : A) (φ : twistedDual ω hω M) (m : M) :
     (a • φ) m = φ (unop (ω a) • m) :=
-  (rfl)
+  TwistedDual.smul_apply (ω := AlgHom.ofClass ω) a φ m
 
 /-- The base ring acts on the twisted dual pointwise. -/
 @[simp]
@@ -270,9 +267,8 @@ variable {M} {N P : GradedModuleCat.{v} 𝒜} [Module.Finite k N] [Module.Finite
 /-- The transpose `N^⊛ ⟶ M^⊛` of a morphism `f : M ⟶ N`, precomposition with `f`. -/
 def twistedDualMap (f : M ⟶ N) : twistedDual ω hω N ⟶ twistedDual ω hω M :=
   ofHom
-    { toFun φ := (twistedDualEquiv ω hω M).symm
-        (twistedDualEquiv ω hω N φ ∘ₗ f.hom.restrictScalars k)
-      map_add' φ ψ := twistedDual_ext fun m ↦ by simp
+    { ((twistedDualEquiv ω hω M).symm.toLinearMap ∘ₗ (f.hom.restrictScalars k).dualMap ∘ₗ
+        (twistedDualEquiv ω hω N).toLinearMap).toAddHom with
       map_smul' a φ := twistedDual_ext fun m ↦ by simp }
     (LinearMap.isHomogeneous_def.2 fun p φ hφ ↦ by
       rw [add_zero, mem_twistedDual_piece_iff]
@@ -303,16 +299,8 @@ variable (M) in
 The underlying map is the identity of `Hom_k(M, k)`. -/
 def twistedDualShiftIso (s : ℤ) :
     twistedDual ω hω (M.shiftObj s) ≅ (twistedDual ω hω M).shiftObj (-s) :=
-  isoMk
-    { toFun φ := (twistedDualEquiv ω hω M).symm (twistedDualEquiv ω hω (M.shiftObj s) φ)
-      invFun φ := (twistedDualEquiv ω hω (M.shiftObj s)).symm (twistedDualEquiv ω hω M φ)
-      map_add' φ ψ := twistedDual_ext fun m ↦ by simp
-      map_smul' a φ := twistedDual_ext fun m ↦ by simp
-      left_inv φ := twistedDual_ext fun m ↦ by simp
-      right_inv φ := twistedDual_ext fun m ↦ by simp } fun p φ ↦ by
+  isoMk (LinearEquiv.refl A (twistedDual ω hω M)) fun p φ ↦ by
     rw [mem_shiftObj_piece_iff, mem_twistedDual_piece_iff, mem_twistedDual_piece_iff]
-    simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, twistedDualEquiv_symm_apply,
-      twistedDualEquiv_apply]
     constructor
     · intro h q m hm hq
       exact h (q + s) m (by simpa using hm) (by omega)
@@ -342,41 +330,10 @@ section DoubleDual
 variable (hωω : ∀ a, unop (ω (unop (ω a))) = a) (M : GradedModuleCat.{max v uk} 𝒜)
   [Module.Finite k M] [Module.Projective k M]
 
-/-- A homogeneous element of `M^⊛⊛` evaluated at the functionals of `M^⊛`: evaluation at `x` has
-degree `p` exactly when `x` has degree `p`. Functionals of degree `-r` detect the degree-`r`
-component of `x`, since `M` is projective. -/
-private theorem mem_piece_iff_eval {p : ℤ} {x : M} :
-    x ∈ M.grading.piece p ↔
-      ∀ q (φ : twistedDual ω hω M), φ ∈ (twistedDual ω hω M).grading.piece q → q ≠ -p →
-        φ x = 0 := by
-  refine ⟨fun hx q φ hφ hq ↦ (mem_twistedDual_piece_iff ω hω M q φ).1 hφ p x hx (by omega),
-    fun h ↦ ?_⟩
-  -- Every component of `x` of degree `r ≠ p` is killed by all functionals, hence vanishes.
-  have hcomp (r : ℤ) (hr : r ≠ p) : (DirectSum.decompose M.grading.piece x r : M) = 0 := by
-    refine (Module.forall_dual_apply_eq_zero_iff k _).1 fun ψ ↦ ?_
-    let φ := (M.grading.dualPieceEquiv (-r)).symm
-      (ψ ∘ₗ (M.grading.piece (- -r)).subtype)
-    have hφ : (twistedDualEquiv ω hω M).symm φ ∈
-        (twistedDual ω hω M).grading.piece (-r) :=
-      (mem_twistedDual_piece_iff ω hω M (-r) _).2
-        ((M.grading.mem_dualPiece_iff (-r) _).1 φ.property)
-    have heval := h (-r) _ hφ (by omega)
-    rw [twistedDualEquiv_symm_apply, InternalGrading.dualPieceEquiv_symm_apply,
-      LinearMap.comp_apply, Submodule.subtype_apply] at heval
-    exact (congrArg (fun t : ℤ ↦ ψ (DirectSum.decompose M.grading.piece x t : M))
-      (neg_neg r)).symm.trans heval
-  classical
-  rw [← DirectSum.sum_support_decompose M.grading.piece x]
-  refine Submodule.sum_mem _ fun r _ ↦ ?_
-  by_cases hr : r = p
-  · exact hr ▸ (DirectSum.decompose M.grading.piece x r).property
-  · rw [hcomp r hr]
-    exact zero_mem _
-
 /-- **The twisted double dual.** For an involutive `ω`, a graded module finite and projective
 over `k` is isomorphic to its twisted double dual `M^⊛⊛` by evaluation, `x ↦ (φ ↦ φ x)`. -/
 def twistedDualTwistedDualIso : M ≅ twistedDual ω hω (twistedDual ω hω M) :=
-  isoMk
+  let e : M ≃ₗ[A] twistedDual ω hω (twistedDual ω hω M) :=
     { toFun x := (twistedDualEquiv ω hω (twistedDual ω hω M)).symm
         ((Module.Dual.eval k M x) ∘ₗ (twistedDualEquiv ω hω M).toLinearMap)
       invFun χ := (Module.evalEquiv k M).symm
@@ -389,9 +346,16 @@ def twistedDualTwistedDualIso : M ≅ twistedDual ω hω (twistedDual ω hω M) 
         ext φ
         simp
       right_inv χ := twistedDual_ext fun φ ↦ by simp }
-    fun p x ↦ by
-      rw [mem_twistedDual_piece_iff, mem_piece_iff_eval ω hω M]
-      simp
+  -- Evaluation at an element of degree `p` kills the functionals of degree `q ≠ -p`.
+  have he : LinearMap.IsHomogeneous e.toLinearMap M.grading.piece
+      (twistedDual ω hω (twistedDual ω hω M)).grading.piece 0 :=
+    LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
+      rw [add_zero, mem_twistedDual_piece_iff]
+      intro q φ hφ hq
+      simpa [e] using (mem_twistedDual_piece_iff ω hω M q φ).1 hφ p x hx (by omega)
+  isoMk e fun p x ↦
+    ⟨fun hx ↦ by simpa using he.map_mem hx,
+      fun hx ↦ he.mem_of_injective e.injective (by simpa using hx)⟩
 
 @[simp]
 theorem twistedDualTwistedDualIso_hom_apply (x : M) (φ : twistedDual ω hω M) :
@@ -417,47 +381,32 @@ transpose of `m ↦ e • m_(-d)`, whose range is `e • M_(-d)`. -/
 theorem finrank_smul_twistedDual_piece {e : A} (he₀ : e ∈ 𝒜 0) (hωe : unop (ω e) = e) (d : ℤ) :
     Module.finrank K ↥(e • (twistedDual ω hω M).grading.piece d) =
       Module.finrank K ↥(e • M.grading.piece (-d)) := by
-  -- `E m = e • m_(-d)`, through the projection onto the degree-`(-d)` piece.
-  let E : M →ₗ[K] M := DistribSMul.toLinearMap K M e ∘ₗ
-    (M.grading.piece (-d)).subtype ∘ₗ M.grading.projection (-d)
-  have he : LinearMap.IsHomogeneous (DistribSMul.toLinearMap K M e) M.grading.piece
-      M.grading.piece 0 :=
+  have hhom (N : GradedModuleCat.{v} 𝒜) :
+      LinearMap.IsHomogeneous (DistribSMul.toLinearMap K N e) N.grading.piece
+        N.grading.piece 0 :=
     LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
-      simpa using SetLike.GradedSMul.smul_mem (B := M.grading.piece) he₀ hx
-  -- `E` commutes the action of `e` with the projection.
-  have hE (m : M) : E m = DirectSum.decompose M.grading.piece (e • m) (-d) := by
-    have h := he.map_decompose (-d) m
-    rw [add_zero] at h
-    simpa [E] using h
-  have hrange : LinearMap.range E = e • M.grading.piece (-d) := by
-    ext x
-    simp only [LinearMap.mem_range, Submodule.mem_smul_pointwise_iff_exists]
-    constructor
-    · rintro ⟨m, rfl⟩
-      exact ⟨_, (DirectSum.decompose M.grading.piece m (-d)).property, by simp [E]⟩
-    · rintro ⟨y, hy, rfl⟩
-      exact ⟨y, by simp [E, DirectSum.decompose_of_mem_same _ hy]⟩
-  have hdual : (e • (twistedDual ω hω M).grading.piece d).map
-      (twistedDualEquiv ω hω M).toLinearMap = LinearMap.range E.dualMap := by
-    ext ψ
-    simp only [Submodule.mem_map, Submodule.mem_smul_pointwise_iff_exists, LinearMap.mem_range,
-      LinearEquiv.coe_toLinearMap]
-    constructor
-    · rintro ⟨_, ⟨φ, hφ, rfl⟩, rfl⟩
-      refine ⟨twistedDualEquiv ω hω M φ, LinearMap.ext fun m ↦ ?_⟩
-      rw [LinearMap.dualMap_apply, twistedDualEquiv_apply, twistedDualEquiv_apply,
-        twistedDual_smul_apply, hωe, hE, ← twistedDual_apply_eq_apply_decompose ω hω M hφ]
-    · rintro ⟨χ, rfl⟩
-      let φ := (M.grading.dualPieceEquiv d).symm (χ ∘ₗ (M.grading.piece (-d)).subtype)
-      have hφ : (twistedDualEquiv ω hω M).symm φ ∈
-          (twistedDual ω hω M).grading.piece d :=
-        (mem_twistedDual_piece_iff ω hω M d _).2
-          ((M.grading.mem_dualPiece_iff d _).1 φ.property)
-      refine ⟨e • (twistedDualEquiv ω hω M).symm φ, ⟨_, hφ, rfl⟩,
-        LinearMap.ext fun m ↦ ?_⟩
-      simp [φ, InternalGrading.dualPieceEquiv_symm_apply, hωe, ← hE, E]
-  rw [← LinearEquiv.finrank_map_eq (twistedDualEquiv ω hω M), hdual,
-    LinearMap.finrank_range_dualMap_eq_finrank_range, hrange]
+      simpa using SetLike.GradedSMul.smul_mem (B := N.grading.piece) he₀ hx
+  have hhom' : LinearMap.IsHomogeneous (DistribSMul.toLinearMap K (twistedDual ω hω M) e)
+      (twistedDual ω hω M).grading.piece (twistedDual ω hω M).grading.piece 0 :=
+    LinearMap.isHomogeneous_def.2 fun p x hx ↦ by
+      simpa using SetLike.GradedSMul.smul_mem (B := (twistedDual ω hω M).grading.piece) he₀ hx
+  -- Evaluation pairs `(M^⊛)_d` perfectly with `M_(-d)`, and the two actions of `e` are adjoint.
+  have h := InternalGrading.finrank_map_piece_eq_of_pairing
+    (G := (twistedDual ω hω M).grading) (G' := M.grading)
+    (B := (twistedDualEquiv ω hω M).toLinearMap) (c := 0)
+    (fun p φ hφ h ↦ twistedDual_ext fun m ↦ by
+      rw [twistedDual_apply_eq_apply_decompose ω hω M hφ, twistedDual_zero_apply]
+      simpa using h _ (by simp))
+    (fun p m hm h ↦ (Module.forall_dual_apply_eq_zero_iff K m).1 fun ψ ↦ by
+      rw [zero_sub] at hm
+      let φ := (M.grading.dualPieceEquiv p).symm (ψ ∘ₗ (M.grading.piece (-p)).subtype)
+      have hφ : (twistedDualEquiv ω hω M).symm φ ∈ (twistedDual ω hω M).grading.piece p :=
+        (mem_twistedDual_piece_iff ω hω M p _).2 ((M.grading.mem_dualPiece_iff p _).1 φ.property)
+      have h' := h _ hφ
+      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] at h'
+      exact (M.grading.dualPieceEquiv_symm_apply_coe p _ ⟨m, hm⟩).symm.trans h')
+    (fun q ↦ inferInstance) hhom' (hhom M) (fun φ m ↦ by simp [hωe]) d
+  rwa [zero_sub, add_zero] at h
 
 /-- **The twisted dual inverts graded dimensions.** For `e` of degree zero fixed by `ω`, the
 graded dimension of `e • M^⊛` is that of `e • M` with `q` replaced by `q⁻¹`. -/

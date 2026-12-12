@@ -111,15 +111,14 @@ theorem homPiece_apply_eq_zero_of_mem_piece_of_add_ne_zero (G : InternalGrading 
   (mem_homPiece_iff G V p φ).mp hφ q x hx (by omega)
 
 /-- The homogeneous component of degree `p`, as a linear map to that piece. -/
-noncomputable def projection (G : InternalGrading R M ℤ) (p : ℤ) : M →ₗ[R] G.piece p :=
+private noncomputable def projection (G : InternalGrading R M ℤ) (p : ℤ) : M →ₗ[R] G.piece p :=
   DirectSum.component R ℤ (fun q ↦ G.piece q) p ∘ₗ
     (DirectSum.decomposeLinearEquiv G.piece).toLinearMap
 
-/-- The projection onto a homogeneous piece is the corresponding component of the decomposition. -/
 @[simp]
-theorem projection_apply (G : InternalGrading R M ℤ) (p : ℤ) (x : M) :
+private theorem projection_apply (G : InternalGrading R M ℤ) (p : ℤ) (x : M) :
     projection G p x = DirectSum.decompose G.piece x p :=
-  (rfl)
+  rfl
 
 /-- A linear map of `homPiece` degree `p` sees only the degree-`-p` homogeneous component of its
 argument: it annihilates every other component of the decomposition. -/
