@@ -93,13 +93,12 @@ theorem denseOnCompacts_span_exp_inner :
     refine ⟨fun ⟨a, ha⟩ => ⟨a.toAdd, ?_⟩, fun ⟨a, ha⟩ => ⟨.ofAdd a, ?_⟩⟩ <;>
       rw [← ha] <;> ext x <;> simp
   have hmap := Submodule.mem_map_of_mem (f := ContinuousMap.coeFnLinearMap ℝ) hgA
-  rw [Submodule.map_span, himg, ← Submodule.map_span] at hmap
+  rw [Submodule.map_span, himg, Submodule.span_image] at hmap
   obtain ⟨G, hG, hGg⟩ := Submodule.mem_map.mp hmap
   refine ⟨G, hG, fun x hx => ?_⟩
-  have hGx : G x = (g : C(K, ℝ)) ⟨x, hx⟩ := by
-    simpa only [LinearMap.funLeft_apply, ContinuousMap.coeFnLinearMap_apply,
-      AddMonoidHom.toFun_eq_coe, ContinuousMap.coeFnAddMonoidHom_apply] using
-      congrFun hGg ⟨x, hx⟩
+  -- `funLeft` is definitionally precomposition by the inclusion `K → E`, and
+  -- `coeFnLinearMap` is definitionally the coercion of a continuous map to a function.
+  have hGx : G x = (g : C(K, ℝ)) ⟨x, hx⟩ := congrFun hGg ⟨x, hx⟩
   rw [Real.dist_eq, abs_sub_comm, hGx]
   exact hg ⟨x, hx⟩
 
