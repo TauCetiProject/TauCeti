@@ -191,9 +191,10 @@ private theorem exists_coordinate_shear (A : GL ι 𝒪) (q : ℂˣ) (i : ι) (a
     rw [hsA, Multiset.mem_cons, not_or] at hs₀
     simpa [hsB, Multiset.mem_cons, mul_eq_zero, q.ne_zero, eq_comm] using hs₀
   obtain ⟨U, hU⟩ := exists_gl_of_zero_notMem_eval_roots B hzero
-  refine ⟨diagGL (shearDiagonal i), U, S.charpoly.roots, ?_, hsA, hU ▸ hsB⟩
+  refine ⟨GeneralLinearGroup.diagonal (shearDiagonal i), U, S.charpoly.roots, ?_, hsA, hU ▸ hsB⟩
   apply Units.ext
-  simp only [Units.val_mul, val_map_apply, hU, diagGL_coe, diagonal_map (map_zero (σ₀ q))]
+  simp only [Units.val_mul, val_map_apply, hU, GeneralLinearGroup.coe_diagonal_apply,
+      diagonal_map (map_zero (σ₀ q))]
   ext j k : 1
   simpa only [diagonal_mul, mul_diagonal, Matrix.map_apply] using
     coordinateShearMatrix_entry A.val q i v hv j k

@@ -56,9 +56,6 @@ namespace FrobeniusCycle
 
 variable {W : Type*} [CommRing W] [IsLocalRing W] {R : Type*} [CommRing R] {N k : ℕ}
 
-private theorem cast_q_pos (T : FrobeniusCycle W R N) : (0 : ℝ) < T.q :=
-  Nat.cast_pos.2 (zero_lt_one.trans T.one_lt_q)
-
 /-! ### A root and a letter -/
 
 /-- A root `(a, a')` of `GL_k` and a letter `i`, the data at which a defect is measured. -/
@@ -218,12 +215,11 @@ theorem defectWeight_eq (z : Fin k × ZMod N) :
     T.defectWeight D.fst D.snd D.letter z =
       (D.zeroOrder z - D.poleOrder z / T.q) / (T.q - 1) := by
   have := T.neZero
-  have h_q' : (T.q : ℝ) = (T.P : ℝ) ^ N := by exact_mod_cast T.q_def
   have h_q0 : (T.q : ℝ) ≠ 0 := T.cast_q_pos.ne'
   rcases D.var_cases z with rfl | rfl | ⟨s, hs, rfl | rfl⟩ | hz
   · rw [zeroOrder_varY, poleOrder_varY, varY_def, T.defectWeight_posIndex, sub_right_comm,
       ZMod.one_add_val_sub_one]
-    simp [h_q']
+    simp [T.natCast_q]
   · rw [zeroOrder_varX, poleOrder_varX, varX_def, T.defectWeight_negIndex D.ne]
     simp [frobPower_def, neg_div, h_q0]
   · rw [zeroOrder_varY, poleOrder_varY, varY_def, T.defectWeight_posIndex, sub_right_comm,
@@ -247,7 +243,8 @@ with `-1` at `a`. It relates the point at infinity of the projective line to the
 the affine coordinate `ι i r`. -/
 def swapTransvection (r : W) : GL (Fin k) W :=
   permutationGL (Equiv.swap D.fst D.snd) *
-    transvectionUnit D.ne (if T.isEven D.letter then -r else r) * diagGL D.signAt
+    transvectionUnit D.ne (if T.isEven D.letter then -r else r) *
+        GeneralLinearGroup.diagonal D.signAt
 
 /-- The sign `-1` at the variables with index `a`, and `1` at the other variables. -/
 def moveSign (z : Fin k × ZMod N) : ℤ := if z.1 = D.fst then -1 else 1
@@ -269,13 +266,13 @@ theorem swapTransvection_mem_rootSL (r : W) : D.swapTransvection r ∈ rootSL W 
   have h_tr (x : W) : transvectionUnit D.ne x ∈ columnRowFixingSubgroup W P P := by
     refine mem_columnRowFixingSubgroup_iff.2 ⟨fun j hj i ↦ ?_, fun i hi j ↦ ?_⟩ <;>
       simp only [hP] at * <;> simp [transvection, Matrix.single_apply] <;> grind
-  have h_sign : diagGL D.signAt ∈ columnRowFixingSubgroup W P P := by
+  have h_sign : GeneralLinearGroup.diagonal D.signAt ∈ columnRowFixingSubgroup W P P := by
     refine mem_columnRowFixingSubgroup_iff.2 ⟨fun j hj i ↦ ?_, fun i hi j ↦ ?_⟩ <;>
       simp only [hP] at * <;> by_cases h : i = j <;> simp_all [signAt, Matrix.one_apply]
   rw [rootSL_def]
   refine Subgroup.mem_inf.2 ⟨mul_mem (mul_mem h_perm (h_tr _)) h_sign, ?_⟩
   -- The three factors have determinants `-1`, `1` and `-1`.
-  have h_diag : GeneralLinearGroup.det (diagGL D.signAt) = -1 := by
+  have h_diag : GeneralLinearGroup.det (GeneralLinearGroup.diagonal D.signAt) = -1 := by
     ext
     simp [signAt, Finset.prod_update_of_mem]
   have h_perm : GeneralLinearGroup.det (permutationGL (k := W) (Equiv.swap D.fst D.snd)) = -1 := by
@@ -288,9 +285,10 @@ theorem swapTransvection_mem_rootSL (r : W) : D.swapTransvection r ∈ rootSL W 
 /-- The diagonal factor of `D.swapTransvection r` is its own inverse transpose, and multiplies the
 variables with index `a` by `-1`. -/
 theorem twistedAction_signAt_X (z : Fin k × ZMod N) :
-    T.twistedAction (diagGL D.signAt) (X z) = D.moveSign z • X z := by
-  have h_even : (if T.isEven z.2 then diagGL D.signAt
-      else GeneralLinearGroup.inverseTranspose (diagGL D.signAt)) = diagGL D.signAt := by
+    T.twistedAction (GeneralLinearGroup.diagonal D.signAt) (X z) = D.moveSign z • X z := by
+  have h_even : (if T.isEven z.2 then GeneralLinearGroup.diagonal D.signAt
+      else GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.diagonal D.signAt)) =
+          GeneralLinearGroup.diagonal D.signAt := by
     split_ifs <;> simp [← Pi.inv_def, signAt_inv]
   rw [twistedAction_X_eq_sum_C_mul, h_even,
     Finset.sum_eq_single z.1 (fun b _ hb ↦ by simp [hb]) (by simp)]
@@ -371,7 +369,7 @@ theorem HasBoundedIncrements.sub_mem_Icc (hc : D.HasBoundedIncrements c) (s : ZM
   hc s
 
 theorem q_mul_slope : T.q * D.slope c = c (D.varY D.letter) - c (D.varX D.letter) := by
-  rw [slope_def, mul_div_cancel₀ _ T.cast_q_pos.ne']
+  rw [slope_def, mul_div_cancel₀ _ (T.cast_q_pos (S := ℝ)).ne']
 
 theorem HasBoundedIncrements.slope_pos (hc : D.HasBoundedIncrements c) : 0 < D.slope c := by
   rw [slope_def]
