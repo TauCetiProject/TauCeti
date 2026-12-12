@@ -134,11 +134,11 @@ theorem intertwiner_of_generator_witness
     exact hP x hx
   · intro u
     simp
-  · intro x y hx hy hix hiy u
+  · intro x y _hx _hy hix hiy u
     simp only [map_mul]
     change P (ρ x (ρ y u)) = σ x (σ y (P u))
     rw [hix, hiy]
-  · intro x hx hix u
+  · intro x _hx hix u
     have h := congrArg (fun w => σ x⁻¹ w) (hix (ρ x⁻¹ u))
     simpa using h.symm
 
@@ -171,15 +171,16 @@ theorem invariant_form_of_generator_witness
 /-- Formal monomial sign control, following from the coefficient rule for a single
 monomial. Actual exponent transport remains separately source-owned. -/
 theorem reindex_exponent_lifts
-    {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    {ι κ : Type*} [Fintype ι]
     (P : κ → ι → ℂ) (m : κ → ι → ℤ)
     (h : ι → LaurentSeries ℂ) (h' : κ → LaurentSeries ℂ)
     (htransport : ∀ l, h' l = ∑ j, P l j • ((HahnSeries.single (m l j) 1) * h j)) :
     ∀ l n, (h' l).coeff n = ∑ j, P l j * (h j).coeff (n - m l j) := by
+  classical
   intro l n
   rw [htransport l, HahnSeries.coeff_sum]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   rw [HahnSeries.coeff_smul, HahnSeries.coeff_single_mul]
   simp
 
