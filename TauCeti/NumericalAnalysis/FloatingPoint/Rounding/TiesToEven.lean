@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Basic
 import Mathlib.Data.Set.Finite.Lemmas
-import TauCeti.Basic.Real.Nearest
+import TauCeti.Basic.Order.Nearest
 import TauCeti.NumericalAnalysis.FloatingPoint.Spacing
 
 /-!
@@ -90,7 +90,7 @@ theorem IsTiesToEven.unique {r₁ r₂ : ℝ → ℝ} (h₁ : F.IsTiesToEven r�
   have he₂ := h₂.even_integralSignificand x ⟨r₁ x, h₁.isRoundToNearest.mem_numbers x, hne, heq.symm⟩
   exact (even_integralSignificand_iff_of_adjacent (h₁.isRoundToNearest.mem_numbers x)
     (h₂.isRoundToNearest.mem_numbers x) hne
-    (forall_notMem_between_of_abs_sub_eq
+    (forall_notMem_uIoo_of_abs_sub_eq
       (fun t ht ↦ h₁.isRoundToNearest.abs_sub_le x ht) heq)).1 he₁ he₂
 
 variable (F) in
@@ -113,7 +113,7 @@ theorem existsUnique_isTiesToEven : ∃! rnd : ℝ → ℝ, F.IsTiesToEven rnd :
     refine isTiesToEven_iff.2
       ⟨F.isRoundToNearest_iff.2 fun x ↦ hrnd x, fun x ⟨t, ht, hne, heq⟩ ↦ ?_⟩
     have hpar := even_integralSignificand_iff_of_adjacent (hrnd x).1 ht hne.symm
-      (forall_notMem_between_of_abs_sub_eq (hrnd x).2 heq)
+      (forall_notMem_uIoo_of_abs_sub_eq (hrnd x).2 heq)
     by_contra he
     exact he (hev x ⟨t, ⟨ht, fun s hs ↦ heq ▸ (hrnd x).2 s hs⟩, not_not.1 (mt hpar.2 he)⟩)
   exact ⟨rnd, hte, fun r hr ↦ hr.unique hte⟩

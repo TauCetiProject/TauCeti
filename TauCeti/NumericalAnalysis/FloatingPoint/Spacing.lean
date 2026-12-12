@@ -395,7 +395,7 @@ private theorem even_integralSignificand_iff_of_adjacent_of_nonneg {l r : ℝ}
 /-- **Parity of adjacent numbers.** Two distinct numbers of the format with no number strictly
 between them have integral significands of opposite parity. -/
 theorem even_integralSignificand_iff_of_adjacent {a b : ℝ} (ha : a ∈ F.numbers)
-    (hb : b ∈ F.numbers) (hab : a ≠ b) (hadj : ∀ z ∈ F.numbers, ¬ (min a b < z ∧ z < max a b)) :
+    (hb : b ∈ F.numbers) (hab : a ≠ b) (hadj : ∀ z ∈ F.numbers, z ∉ Set.uIoo a b) :
     Even (F.integralSignificand a) ↔ ¬ Even (F.integralSignificand b) := by
   -- The ordered case, reduced to `0 ≤ l` by negation.
   have key {l r : ℝ} (hl : l ∈ F.numbers) (hr : r ∈ F.numbers) (hlr : l < r)
@@ -411,8 +411,8 @@ theorem even_integralSignificand_iff_of_adjacent {a b : ℝ} (ha : a ∈ F.numbe
       even_neg] at h
     tauto
   rcases hab.lt_or_gt with h | h
-  · exact key ha hb h (by simpa only [min_eq_left h.le, max_eq_right h.le] using hadj)
-  · have := key hb ha h (by simpa only [min_eq_right h.le, max_eq_left h.le] using hadj)
+  · exact key ha hb h (by simpa only [Set.uIoo_of_lt h, Set.mem_Ioo] using hadj)
+  · have := key hb ha h (by simpa only [Set.uIoo_of_gt h, Set.mem_Ioo] using hadj)
     tauto
 
 end FloatingPointFormat
