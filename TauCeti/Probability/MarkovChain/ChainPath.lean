@@ -210,4 +210,24 @@ theorem chainPath_const (κ : Kernel E E) [IsMarkovKernel κ] (T : ℕ) :
       (markovChainLaw μ κ).map (Preorder.frestrictLe (π := fun _ ↦ E) T) := by
   rw [chainPath_eq_map_trajMeasure, Measure.markovChainLaw_eq_trajMeasure]
 
+/-- Changing each transition on a null set of its current marginal leaves the finite path law
+unchanged. Only transitions strictly before the horizon are relevant. -/
+theorem chainPath_congr {R : ℕ → Kernel E E} [∀ n, IsMarkovKernel (R n)] {T : ℕ}
+    (h : ∀ n < T, P n =ᵐ[chainMarginal μ P n] R n) :
+    chainPath μ P T = chainPath μ R T := by
+  induction T with
+  | zero => simp
+  | succ T ih =>
+    rw [chainPath_succ, chainPath_succ, ← ih (fun n hn ↦ h n (Nat.lt_succ_of_lt hn))]
+    apply Measure.comp_congr
+    have hn := h T T.lt_succ_self
+    rw [← chainPath_map_pathEval μ P (le_refl T)] at hn
+    have hp := ae_of_ae_map (measurable_pathEval T le_rfl).aemeasurable hn
+    filter_upwards [hp] with x hx
+    simp only [Kernel.partialTraj_succ_self,
+      Kernel.map_apply _ (measurable_IicProdIoc (X := fun _ ↦ E)),
+      Kernel.prod_apply,
+      Kernel.map_apply _ (MeasurableEquiv.piSingleton (X := fun _ ↦ E) T).measurable,
+      chainStep_apply, hx]
+
 end TauCeti.Probability
