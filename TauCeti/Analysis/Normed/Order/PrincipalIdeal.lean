@@ -35,9 +35,6 @@ section Ordered
 
 variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
-private theorem abs_le_iff_neg_le_and_le {v w : E} : |v| ≤ w ↔ -w ≤ v ∧ v ≤ w := by
-  rw [abs_le', and_comm, neg_le]
-
 variable [Module ℝ E] [PosSMulMono ℝ E]
 
 variable (u : E)
@@ -83,7 +80,17 @@ theorem mem_principalOrderIdealSubmodule_of_abs_le {x v : E} (h : |x| ≤ |v|)
   obtain ⟨r, hr⟩ := (mem_principalOrderIdealSubmodule u).1 hv
   exact (mem_principalOrderIdealSubmodule u).2 ⟨r, h.trans hr⟩
 
-theorem self_mem_principalOrderIdealSubmodule : u ∈ principalOrderIdealSubmodule u :=
+variable {u} in
+/-- The ideal contains vectors whose absolute values are bounded by two members. -/
+theorem mem_principalOrderIdealSubmodule_of_abs_le_add_abs {x v w : E} (h : |x| ≤ |v| + |w|)
+    (hv : v ∈ principalOrderIdealSubmodule u) (hw : w ∈ principalOrderIdealSubmodule u) :
+    x ∈ principalOrderIdealSubmodule u := by
+  obtain ⟨α, hα⟩ := (mem_principalOrderIdealSubmodule u).1 hv
+  obtain ⟨β, hβ⟩ := (mem_principalOrderIdealSubmodule u).1 hw
+  exact (mem_principalOrderIdealSubmodule u).2
+    ⟨α + β, h.trans (by rw [add_smul]; exact add_le_add hα hβ)⟩
+
+@[simp] theorem self_mem_principalOrderIdealSubmodule : u ∈ principalOrderIdealSubmodule u :=
   (mem_principalOrderIdealSubmodule u).2 ⟨1, by rw [abs_of_nonneg hu.out, one_smul]⟩
 
 -- Exposing the type synonym lets Lean compile its inherited algebraic instances.
@@ -131,19 +138,10 @@ theorem val_injective : Function.Injective (val : PrincipalOrderIdeal u → E) :
 @[simp] theorem val_smul (c : ℝ) (v : PrincipalOrderIdeal u) : (c • v).val = c • v.val := (rfl)
 @[simp] theorem val_zero : (0 : PrincipalOrderIdeal u).val = 0 := (rfl)
 
-/-- The ideal contains vectors whose absolute values are bounded by two members. -/
-theorem mem_of_abs_le_add_abs {x v w : E} (h : |x| ≤ |v| + |w|)
-    (hv : v ∈ principalOrderIdealSubmodule u) (hw : w ∈ principalOrderIdealSubmodule u) :
-    x ∈ principalOrderIdealSubmodule u := by
-  obtain ⟨α, hα⟩ := (mem_principalOrderIdealSubmodule u).1 hv
-  obtain ⟨β, hβ⟩ := (mem_principalOrderIdealSubmodule u).1 hw
-  exact (mem_principalOrderIdealSubmodule u).2
-    ⟨α + β, h.trans (by rw [add_smul]; exact add_le_add hα hβ)⟩
-
 instance : Lattice (PrincipalOrderIdeal u) := by
   exact Subtype.lattice (P := fun x => x ∈ principalOrderIdealSubmodule u)
-    (fun v w => mem_of_abs_le_add_abs (abs_sup_le_add v w))
-    (fun v w => mem_of_abs_le_add_abs (abs_inf_le_add v w))
+    (fun v w => mem_principalOrderIdealSubmodule_of_abs_le_add_abs (abs_sup_le_add v w))
+    (fun v w => mem_principalOrderIdealSubmodule_of_abs_le_add_abs (abs_inf_le_add v w))
 
 @[simp] theorem val_sup (v w : PrincipalOrderIdeal u) : (v ⊔ w).val = v.val ⊔ w.val := (rfl)
 @[simp] theorem val_inf (v w : PrincipalOrderIdeal u) : (v ⊓ w).val = v.val ⊓ w.val := (rfl)
@@ -229,15 +227,19 @@ theorem norm_le_iff (v : PrincipalOrderIdeal u) {r : ℝ} (hr : 0 ≤ r) :
     PrincipalOrderIdeal.val_smul, PrincipalOrderIdeal.val_unit]
   exact abs_le_iff_neg_le_and_le.symm
 
+/-- The order-unit norm bounds the absolute value of the ambient vector. -/
+theorem abs_val_le_norm_smul (v : PrincipalOrderIdeal u) : |v.val| ≤ ‖v‖ • u :=
+  (v.norm_le_iff (norm_nonneg v)).1 le_rfl
+
 instance : HasSolidNorm (PrincipalOrderIdeal u) where
   solid v w h := by
     have h' : |v.val| ≤ |w.val| := by
       simpa only [PrincipalOrderIdeal.val_abs] using PrincipalOrderIdeal.val_le_val.2 h
-    exact (v.norm_le_iff (norm_nonneg w)).2 (h'.trans ((w.norm_le_iff (norm_nonneg w)).1 le_rfl))
+    exact (v.norm_le_iff (norm_nonneg w)).2 (h'.trans w.abs_val_le_norm_smul)
 
 /-- The inclusion's norm is bounded by the ambient norm of the generator. -/
 theorem norm_val_le (v : PrincipalOrderIdeal u) : ‖v.val‖ ≤ ‖v‖ * ‖u‖ := by
-  have h := (v.norm_le_iff (norm_nonneg v)).1 le_rfl
+  have h := v.abs_val_le_norm_smul
   calc ‖v.val‖ = ‖|v.val|‖ := (norm_abs_eq_norm _).symm
     _ ≤ ‖‖v‖ • u‖ := norm_le_norm_of_abs_le_abs (by
       rwa [abs_of_nonneg (abs_nonneg v.val), abs_of_nonneg (smul_nonneg (norm_nonneg v) Fact.out)])
@@ -272,7 +274,7 @@ noncomputable def inclusion : PrincipalOrderIdeal u →L[ℝ] E :=
 @[simp] theorem inclusion_apply (v : PrincipalOrderIdeal u) :
     (inclusion : PrincipalOrderIdeal u →L[ℝ] E) v = v.val := by
   rw [inclusion, LinearMap.mkContinuous_apply]
-  rfl
+  simp only [LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- The inclusion maps each positive order interval onto the corresponding ambient interval. -/
 theorem image_inclusion_Icc (v : PrincipalOrderIdeal u) :
@@ -307,9 +309,9 @@ instance [CompleteSpace E] : CompleteSpace (PrincipalOrderIdeal u) := by
       rw [dist_eq_norm, dist_eq_norm, mul_comm, ← val_sub]
       exact (x - y).norm_val_le
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete (hLip.uniformContinuous.comp_cauchySeq hv)
-  have hc : Continuous (fun z : E ↦ |z|) := by
-    simpa only [abs, id_eq] using (continuous_id.sup continuous_neg :
-      Continuous (fun z : E ↦ z ⊔ -z))
+  have hc : Continuous (fun z : E ↦ |z|) :=
+    (LipschitzWith.of_dist_le_mul (K := 1) fun a b ↦ by
+      simpa only [dist_eq_norm, NNReal.coe_one, one_mul] using norm_abs_sub_abs a b).continuous
   have hclose : ∀ ε : ℝ, 0 < ε → ∃ N, ∀ n ≥ N, |(v n).val - x| ≤ ε • u := by
     intro ε hε
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hv ε hε
@@ -328,7 +330,7 @@ instance [CompleteSpace E] : CompleteSpace (PrincipalOrderIdeal u) := by
       _ ≤ |(v N).val| + |(v N).val - x| := by
         simpa only [sub_eq_add_neg, abs_neg] using abs_add_le (v N).val (-((v N).val - x))
       _ ≤ ‖v N‖ • u + (1 : ℝ) • u :=
-        add_le_add (((v N).norm_le_iff (norm_nonneg _)).1 le_rfl) (hN N le_rfl)
+        add_le_add (v N).abs_val_le_norm_smul (hN N le_rfl)
       _ = (‖v N‖ + 1) • u := (add_smul _ _ _).symm
   refine ⟨mk x hxmem, Metric.tendsto_atTop.2 fun ε hε ↦ ?_⟩
   obtain ⟨M, hM⟩ := hclose (ε / 2) (half_pos hε)
