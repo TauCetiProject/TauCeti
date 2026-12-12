@@ -81,16 +81,10 @@ kernel and `K` the sine kernel. -/
 theorem norm_two_pi_div_mul_cueKernel_sub_le (hn : n ≠ 0) (x y : ℝ) :
     ‖(2 * Real.pi / n : ℂ) * cueKernel n (2 * Real.pi * x / n) (2 * Real.pi * y / n) -
         exp ((Real.pi * (x - y) : ℝ) * I) * sineKernel x y‖ ≤ 2 * Real.pi * |x - y| / n := by
-  -- the phase `t ↦ e^{ict}`, `c = 2π (x - y)`, is `|c|`-Lipschitz since `Circle.exp` is
-  -- `1`-Lipschitz
+  -- the phase `t ↦ e^{ict}`, `c = 2π (x - y)`, is `|c|`-Lipschitz
   set c := 2 * Real.pi * (x - y)
-  have hf : LipschitzWith ‖c‖₊ fun t : ℝ ↦ exp ((c * t : ℝ) * I) := by
-    refine LipschitzWith.of_dist_le_mul fun s t ↦ ?_
-    have h := lipschitzWith_one_circleExp.dist_le_mul (c * s) (c * t)
-    rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
-      Real.dist_eq, ← mul_sub, abs_mul, ← Real.dist_eq] at h
-    rwa [coe_nnNorm, Real.norm_eq_abs, dist_eq_norm]
-  have h := (hf.lipschitzOnWith (s := Set.Icc 0 1)).norm_smul_sum_sub_integral_le zero_le_one hn
+  have h := ((lipschitzWith_exp_ofReal_mul_mul_I c).lipschitzOnWith
+    (s := Set.Icc 0 1)).norm_smul_sum_sub_integral_le zero_le_one hn
   -- `∫₀¹ e^{2πit(x - y)} dt = e^{iπ(x - y)} sinc (π (x - y))`
   have hI : ∫ t in (0 : ℝ)..1, exp ((c * t : ℝ) * I) =
       exp ((Real.pi * (x - y) : ℝ) * I) * sineKernel x y := by
