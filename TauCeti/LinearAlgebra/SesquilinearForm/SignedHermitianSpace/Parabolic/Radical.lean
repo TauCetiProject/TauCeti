@@ -87,7 +87,9 @@ The Lean code here is ported from the closed Tau Ceti pull request #47971 by dga
 matrices and the shears `n(β)`, the isometry criterion, the characterization of the radical, the
 conjugation by Levi elements and the Levi decomposition, with the congruence lemma generalized to
 rectangular matrices. The radical elements of a splitting are defined here by direct conjugation,
-as `IsometryEquiv.levi` is, rather than through #47971's `isometryGroupCongr`.
+as `IsometryEquiv.levi` is, rather than through #47971's `isometryGroupCongr`; #47971's
+`exists_eq_radical_mul_levi_of_apply_inl`, which recovers `a` from the action on the Lagrangian,
+is not ported.
 
 ## References
 
@@ -307,11 +309,10 @@ theorem exists_eq_hyperbolicRadical_mul_hyperbolicLevi_iff [DecidableEq ι]
     have hn : g * (hyperbolicLevi σ a)⁻¹ ∈ (hyperbolic R σ ε ι).form.isometryGroup :=
       Subgroup.mul_mem _ hg (Subgroup.inv_mem _ (hyperbolicLevi_mem_isometryGroup a))
     have hx (x : ι → R) : (g * (hyperbolicLevi σ a)⁻¹) (x, 0) = (x, 0) := by
-      set w := (hyperbolicLevi σ a)⁻¹ (x, 0) with hw_def
-      have hw : w = (w.1, 0) :=
-        Prod.ext rfl (by rw [hw_def, ← map_inv, hyperbolicLevi_apply, mulVec_zero])
-      rw [mul_apply_eq_comp, ← hw_def, hw, ha₁, ← hw, hw_def, LinearEquiv.coe_inv,
-        LinearEquiv.apply_symm_apply]
+      obtain ⟨w, hw⟩ : ∃ w, (hyperbolicLevi σ a)⁻¹ (x, 0) = (w, 0) :=
+        ⟨_, by rw [← map_inv, hyperbolicLevi_apply, mulVec_zero]⟩
+      rw [mul_apply_eq_comp, hw, ha₁, ← hw]
+      exact LinearEquiv.apply_symm_apply _ _
     have hy (y : ι → R) : ((g * (hyperbolicLevi σ a)⁻¹) (0, y)).2 = y := by
       rw [mul_apply_eq_comp, ← map_inv, hyperbolicLevi_apply, mulVec_zero, ha₂, mulVec_mulVec,
         Units.mul_inv, one_mulVec]
@@ -366,33 +367,9 @@ theorem radical_apply_image (e : IsometryEquiv (hyperbolic R σ ε ι) H)
 theorem radical_injective (e : IsometryEquiv (hyperbolic R σ ε ι) H) :
     Function.Injective e.radical := by
   intro β β' h
-  have h₀ (x : (ι → R) × (ι → R)) : hyperbolicRadical (ofAdd (toAdd β).val) x =
-      hyperbolicRadical (ofAdd (toAdd β').val) x := by
-    apply e.toLinearEquiv.injective
-    simp only [coe_toLinearEquiv]
-    rw [← radical_apply_image, ← radical_apply_image, h]
-  exact toAdd.injective (Subtype.ext
-    (toAdd.symm.injective (hyperbolicRadical_injective (LinearEquiv.ext h₀))))
-
-/-- The isometry of the hyperbolic space that `g` induces through the splitting. -/
-private theorem conj_mem_isometryGroup (e : IsometryEquiv (hyperbolic R σ ε ι) H)
-    (g : H.form.isometryGroup) :
-    e.toLinearEquiv.trans ((g : V ≃ₗ[R] V).trans e.toLinearEquiv.symm) ∈
-      (hyperbolic R σ ε ι).form.isometryGroup := by
-  rw [LinearMap.mem_isometryGroup_iff]
-  intro x y
-  simp only [LinearEquiv.trans_apply, coe_toLinearEquiv, coe_symm_toLinearEquiv, e.symm.map_app]
-  rw [LinearMap.isometryGroup_map_app, e.map_app]
-
-/-- An isometry of `H` is determined by the isometry it induces through the splitting. -/
-private theorem eq_of_conj_eq (e : IsometryEquiv (hyperbolic R σ ε ι) H)
-    {g g' : H.form.isometryGroup}
-    (h : e.toLinearEquiv.trans ((g : V ≃ₗ[R] V).trans e.toLinearEquiv.symm) =
-      e.toLinearEquiv.trans ((g' : V ≃ₗ[R] V).trans e.toLinearEquiv.symm)) : g = g' := by
-  apply Subtype.ext
-  apply LinearEquiv.ext
-  intro v
-  simpa using congrArg e (DFunLike.congr_fun h (e.symm v))
+  refine toAdd.injective (Subtype.ext (toAdd.symm.injective (hyperbolicRadical_injective ?_)))
+  refine LinearEquiv.ext fun x ↦ e.toLinearEquiv.injective ?_
+  simpa using DFunLike.congr_fun (congrArg Subtype.val h) (e x)
 
 /-- The radical elements of a complete splitting are exactly the isometries fixing its
 Lagrangian pointwise and acting trivially modulo that Lagrangian. -/
