@@ -42,10 +42,22 @@ measures.
 
 ## Main results
 
-* `TauCeti.polygonalInterpolation_eq_of_mem_Icc`: the affine formula on each cell.
+* `TauCeti.exists_lt_mem_Icc_add_natCast_mul`: the cells `[a + k * h, a + (k + 1) * h]`, `k < N`,
+  cover `[a, a + N * h]`.
+* `TauCeti.polygonalInterpolation_eq_of_mem_Icc`: the affine formula on each cell, and
+  `TauCeti.polygonalInterpolation_eq_of_le`, `TauCeti.polygonalInterpolation_eq_of_add_mul_le`:
+  before `a` and after `a + N * h` only the hat function of `x 0`, respectively `x N`, remains.
 * `TauCeti.polygonalInterpolation_apply_grid`: the interpolation passes through `x k` at time
   `a + k * h`.
+* `TauCeti.map_polygonalInterpolation`, `TauCeti.polygonalInterpolation_zero`,
+  `TauCeti.polygonalInterpolation_add`, `TauCeti.polygonalInterpolation_neg`,
+  `TauCeti.polygonalInterpolation_sub`, `TauCeti.polygonalInterpolation_smul`: linearity in the
+  points.
 * `TauCeti.continuous_polygonalInterpolation`: joint continuity in the points and the time.
+* `TauCeti.norm_max_zero_one_sub_abs_div_smul_le`: the hat weights do not increase norms.
+* `TauCeti.norm_polygonalInterpolation_le`, `TauCeti.norm_polygonalInterpolation_sub_le`: a bound
+  on the points bounds the interpolation everywhere, and a bound `L` on consecutive differences
+  makes it Lipschitz with constant `L / h` on `[a, a + N * h]`.
 * `TauCeti.exists_continuousMap_IccExtend_eqOn_polygonalInterpolation`: the polygonal paths
   through sequences are the values of a continuous map into `C(Icc a b, E)`.
 * `TauCeti.isPolygonalOnInterval_of_eqOn_polygonalInterpolation`: the interpolation is polygonal
@@ -87,6 +99,48 @@ theorem polygonalInterpolation_def (a h : ℝ) (N : ℕ) (x : ℕ → E) (t : �
     polygonalInterpolation a h N x t =
       ∑ k ∈ Finset.range (N + 1), max 0 (1 - |t - (a + k * h)| / h) • x k :=
   (rfl)
+
+/-- The polygonal interpolation commutes with linear maps applied to the points. -/
+@[simp]
+theorem map_polygonalInterpolation {F : Type*} [AddCommGroup F] [Module ℝ F] (L : E →ₗ[ℝ] F)
+    (a h : ℝ) (N : ℕ) (x : ℕ → E) (t : ℝ) :
+    L (polygonalInterpolation a h N x t) = polygonalInterpolation a h N (fun k ↦ L (x k)) t := by
+  simp only [polygonalInterpolation_def, map_sum, map_smul]
+
+/-- The polygonal interpolation of a difference of point sequences is the difference of their
+interpolations. -/
+@[simp]
+theorem polygonalInterpolation_sub (a h : ℝ) (N : ℕ) (x y : ℕ → E) (t : ℝ) :
+    polygonalInterpolation a h N (x - y) t =
+      polygonalInterpolation a h N x t - polygonalInterpolation a h N y t := by
+  simp only [polygonalInterpolation_def, Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
+
+/-- The polygonal interpolation of the zero sequence is zero. -/
+@[simp]
+theorem polygonalInterpolation_zero (a h : ℝ) (N : ℕ) (t : ℝ) :
+    polygonalInterpolation a h N (0 : ℕ → E) t = 0 := by
+  simp only [polygonalInterpolation_def, Pi.zero_apply, smul_zero, Finset.sum_const_zero]
+
+/-- The polygonal interpolation of a sum of point sequences is the sum of their
+interpolations. -/
+@[simp]
+theorem polygonalInterpolation_add (a h : ℝ) (N : ℕ) (x y : ℕ → E) (t : ℝ) :
+    polygonalInterpolation a h N (x + y) t =
+      polygonalInterpolation a h N x t + polygonalInterpolation a h N y t := by
+  simp only [polygonalInterpolation_def, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+
+/-- The polygonal interpolation of the negated points is the negated interpolation. -/
+@[simp]
+theorem polygonalInterpolation_neg (a h : ℝ) (N : ℕ) (x : ℕ → E) (t : ℝ) :
+    polygonalInterpolation a h N (-x) t = -polygonalInterpolation a h N x t := by
+  simp only [polygonalInterpolation_def, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
+
+/-- The polygonal interpolation of the points scaled by `c` is the interpolation scaled by
+`c`. -/
+@[simp]
+theorem polygonalInterpolation_smul (a h : ℝ) (N : ℕ) (c : ℝ) (x : ℕ → E) (t : ℝ) :
+    polygonalInterpolation a h N (c • x) t = c • polygonalInterpolation a h N x t := by
+  simp only [polygonalInterpolation_def, Pi.smul_apply, Finset.smul_sum, smul_comm c]
 
 /-- **The affine formula on a cell.** On `[a + k * h, a + (k + 1) * h]`, for `k < N`, the
 polygonal interpolation is the affine segment from `x k` to `x (k + 1)`. -/
@@ -188,11 +242,150 @@ theorem exists_continuousMap_IccExtend_eqOn_polygonalInterpolation [TopologicalS
   rw [hNh] at ht
   rw [IccExtend_of_mem hab _ ht, ContinuousMap.curry_apply, ContinuousMap.coe_mk]
 
+/-- **The cells cover the interval.** For `N ≠ 0`, every time of `[a, a + N * h]` lies in one of
+the `N` cells `[a + k * h, a + (k + 1) * h]`, `k < N`. For `h < 0` the interval is empty, and for
+`h = 0` it is the single cell `{a}`. -/
+theorem exists_lt_mem_Icc_add_natCast_mul (hN : N ≠ 0) (ht : t ∈ Icc a (a + N * h)) :
+    ∃ k < N, t ∈ Icc (a + k * h) (a + (k + 1) * h) := by
+  rcases le_or_gt h 0 with hh | hh
+  · have : (1 : ℝ) ≤ N := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN
+    refine ⟨0, Nat.pos_of_ne_zero hN, by simpa using ht.1, ?_⟩
+    push_cast
+    nlinarith [ht.2, mul_nonneg (sub_nonneg.2 this) (neg_nonneg.2 hh)]
+  have h0 : 0 ≤ (t - a) / h := div_nonneg (by linarith [ht.1]) hh.le
+  have hfl := (le_div_iff₀ hh).1 (Nat.floor_le h0)
+  have hfl' := (div_lt_iff₀ hh).1 (Nat.lt_floor_add_one ((t - a) / h))
+  refine ⟨min ⌊(t - a) / h⌋₊ (N - 1), by omega, ?_, ?_⟩
+  · have : ((min ⌊(t - a) / h⌋₊ (N - 1) : ℕ) : ℝ) ≤ ⌊(t - a) / h⌋₊ := by
+      exact_mod_cast min_le_left _ _
+    nlinarith
+  · rcases le_total ⌊(t - a) / h⌋₊ (N - 1) with hle | hle
+    · rw [min_eq_left hle]
+      linarith
+    · rw [min_eq_right hle, Nat.cast_sub (by omega), Nat.cast_one, sub_add_cancel]
+      exact ht.2
+
+/-- **Before the first grid time.** For `t ≤ a` only the hat function of the first point is
+nonzero: the interpolation is `x 0` scaled by `max 0 (1 - |t - a| / h)`, which decreases from `1`
+at `a` to `0` at `a - h`. -/
+theorem polygonalInterpolation_eq_of_le (x : ℕ → E) (hh : 0 < h) (ht : t ≤ a) :
+    polygonalInterpolation a h N x t = max 0 (1 - |t - a| / h) • x 0 := by
+  rw [polygonalInterpolation_def, Finset.sum_eq_single 0 (fun k _ hk ↦ ?_) (by simp)]
+  · simp
+  · have : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
+    rw [max_zero_one_sub_abs_div_eq_zero_of_le hh (le_abs.2 (Or.inr (by nlinarith))), zero_smul]
+
+/-- **After the last grid time.** For `t ≥ a + N * h` only the hat function of the last point is
+nonzero: the interpolation is `x N` scaled by `max 0 (1 - |t - (a + N * h)| / h)`, which decreases
+from `1` at `a + N * h` to `0` at `a + (N + 1) * h`. -/
+theorem polygonalInterpolation_eq_of_add_mul_le (x : ℕ → E) (hh : 0 < h)
+    (ht : a + N * h ≤ t) :
+    polygonalInterpolation a h N x t = max 0 (1 - |t - (a + N * h)| / h) • x N := by
+  rw [polygonalInterpolation_def, Finset.sum_eq_single N (fun k hk hkN ↦ ?_) (by simp)]
+  have : (k : ℝ) + 1 ≤ N := by
+    exact_mod_cast (by have := Finset.mem_range.1 hk; omega : k + 1 ≤ N)
+  rw [max_zero_one_sub_abs_div_eq_zero_of_le hh (le_abs.2 (Or.inl (by nlinarith))), zero_smul]
+
 end Module
 
 section Seminormed
 
-variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : ℕ → E}
+variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] {x : ℕ → E} {s C L : ℝ}
+
+/-- **Hat weights do not increase norms.** For `h ≥ 0` the hat weight `max 0 (1 - |s| / h)` of
+the interpolation lies in `[0, 1]`, so scaling by it does not increase the norm. -/
+theorem norm_max_zero_one_sub_abs_div_smul_le (hh : 0 ≤ h) (s : ℝ) (y : E) :
+    ‖max 0 (1 - |s| / h) • y‖ ≤ ‖y‖ := by
+  rw [norm_smul, Real.norm_of_nonneg (le_max_left _ _)]
+  exact mul_le_of_le_one_left (norm_nonneg y)
+    (max_le zero_le_one (by linarith [div_nonneg (abs_nonneg s) hh]))
+
+/-- **A bound on the points bounds the interpolation.** For a step `h > 0`, the polygonal
+interpolation is at every time a combination of the points with nonnegative weights of sum at
+most one, so a bound on `‖x k‖` for `k ≤ N` bounds it everywhere. -/
+theorem norm_polygonalInterpolation_le (hh : 0 < h) (hx : ∀ k ≤ N, ‖x k‖ ≤ C) (t : ℝ) :
+    ‖polygonalInterpolation a h N x t‖ ≤ C := by
+  rcases lt_or_ge t a with hta | hta
+  · rw [polygonalInterpolation_eq_of_le x hh hta.le]
+    exact (norm_max_zero_one_sub_abs_div_smul_le hh.le _ _).trans (hx 0 N.zero_le)
+  rcases le_or_gt (a + N * h) t with htb | htb
+  · rw [polygonalInterpolation_eq_of_add_mul_le x hh htb]
+    exact (norm_max_zero_one_sub_abs_div_smul_le hh.le _ _).trans (hx N le_rfl)
+  obtain ⟨k, hk, hkt⟩ := exists_lt_mem_Icc_add_natCast_mul (by rintro rfl; simp at htb; linarith)
+    ⟨hta, htb.le⟩
+  have hθ : 0 ≤ (t - (a + k * h)) / h := div_nonneg (by linarith [hkt.1]) hh.le
+  have hθ' : (t - (a + k * h)) / h ≤ 1 := (div_le_one hh).2 (by linarith [hkt.2])
+  have hconv (u v : E) (θ : ℝ) : u + θ • (v - u) = (1 - θ) • u + θ • v := by module
+  rw [polygonalInterpolation_eq_of_mem_Icc x hh hk hkt, hconv]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg hθ]
+  nlinarith [mul_le_mul_of_nonneg_left (hx k hk.le) (by linarith : (0 : ℝ) ≤ 1 - _),
+    mul_le_mul_of_nonneg_left (hx (k + 1) hk) hθ]
+
+/-- On a single cell the interpolation is affine with slope `(x (k + 1) - x k) / h`. -/
+private lemma norm_polygonalInterpolation_sub_le_of_mem_Icc (hh : 0 < h) (hk : k < N)
+    (hL : ‖x (k + 1) - x k‖ ≤ L) (hs : s ∈ Icc (a + k * h) (a + (k + 1) * h))
+    (ht : t ∈ Icc (a + k * h) (a + (k + 1) * h)) :
+    ‖polygonalInterpolation a h N x t - polygonalInterpolation a h N x s‖ ≤ L / h * |t - s| := by
+  have hdiff : x k + ((t - (a + k * h)) / h) • (x (k + 1) - x k) -
+      (x k + ((s - (a + k * h)) / h) • (x (k + 1) - x k)) = ((t - s) / h) • (x (k + 1) - x k) := by
+    module
+  rw [polygonalInterpolation_eq_of_mem_Icc x hh hk ht,
+    polygonalInterpolation_eq_of_mem_Icc x hh hk hs, hdiff, norm_smul, Real.norm_eq_abs,
+    abs_div, abs_of_pos hh, div_mul_comm]
+  gcongr
+
+/-- The Lipschitz bound between a time of the cell `k` and a later time of the cell `k + d`, by
+induction on `d` through the grid times in between. -/
+private lemma norm_polygonalInterpolation_sub_le_of_le (hh : 0 < h)
+    (hx : ∀ k < N, ‖x (k + 1) - x k‖ ≤ L) (d : ℕ) :
+    ∀ k, k + d < N → ∀ s ∈ Icc (a + k * h) (a + (k + 1) * h),
+      ∀ t ∈ Icc (a + (k + d : ℕ) * h) (a + ((k + d : ℕ) + 1) * h),
+      ‖polygonalInterpolation a h N x t - polygonalInterpolation a h N x s‖ ≤ L / h * |t - s| := by
+  induction d with
+  | zero => exact fun k hk s hs t ht ↦
+      norm_polygonalInterpolation_sub_le_of_mem_Icc hh (by omega) (hx k (by omega)) hs ht
+  | succ d ih =>
+    intro k hk s hs t ht
+    have hp : a + ((k + 1 : ℕ) : ℝ) * h ∈
+        Icc (a + ((k + 1 : ℕ) : ℝ) * h) (a + ((k + 1 : ℕ) + 1) * h) :=
+      ⟨le_rfl, by linarith⟩
+    have hidx : k + 1 + d = k + (d + 1) := by omega
+    have h1 := ih (k + 1) (by omega) _ hp t (by rwa [hidx])
+    have h2 := norm_polygonalInterpolation_sub_le_of_mem_Icc (N := N) hh (by omega)
+      (hx k (by omega)) hs
+      (t := a + ((k + 1 : ℕ) : ℝ) * h) ⟨by push_cast; linarith, by push_cast; linarith⟩
+    have hkd : ((k + 1 : ℕ) : ℝ) ≤ (k + (d + 1) : ℕ) := by exact_mod_cast (by omega : k + 1 ≤ _)
+    have hps : s ≤ a + ((k + 1 : ℕ) : ℝ) * h := by push_cast; linarith [hs.2]
+    have hpt : a + ((k + 1 : ℕ) : ℝ) * h ≤ t := by nlinarith [ht.1]
+    rw [abs_of_nonneg (by linarith)] at h1 h2 ⊢
+    calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ (polygonalInterpolation a h N x
+          (a + ((k + 1 : ℕ) : ℝ) * h)) _
+      _ ≤ _ := add_le_add h1 h2
+      _ = L / h * (t - s) := by ring
+
+/-- **Lipschitz bound.** If consecutive points differ by at most `L`, then on `[a, a + N * h]`
+the polygonal interpolation is Lipschitz with constant `L / h`. -/
+theorem norm_polygonalInterpolation_sub_le (hx : ∀ k < N, ‖x (k + 1) - x k‖ ≤ L) {s : ℝ}
+    (hs : s ∈ Icc a (a + N * h)) (ht : t ∈ Icc a (a + N * h)) :
+    ‖polygonalInterpolation a h N x t - polygonalInterpolation a h N x s‖ ≤ L / h * |t - s| := by
+  wlog hst : s ≤ t generalizing s t
+  · rw [norm_sub_rev, abs_sub_comm]
+    exact this ht hs (le_of_not_ge hst)
+  rcases le_or_gt h 0 with hh | hh
+  · have : s = t := by nlinarith [hs.1, hs.2, ht.1, ht.2, (Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
+    simp [this]
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp only [CharP.cast_eq_zero, zero_mul, add_zero, Icc_self, mem_singleton_iff] at hs ht
+    simp [hs, ht]
+  obtain ⟨k, -, hks⟩ := exists_lt_mem_Icc_add_natCast_mul hN hs
+  obtain ⟨k', hk', hkt⟩ := exists_lt_mem_Icc_add_natCast_mul hN ht
+  rcases lt_or_ge k' k with hlt | hle
+  · have : ((k' : ℝ) + 1) ≤ k := by exact_mod_cast hlt
+    have : s = t := by nlinarith [hks.1, hkt.2]
+    simp [this]
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hle
+  exact norm_polygonalInterpolation_sub_le_of_le hh hx d k hk' s hks t (by exact_mod_cast hkt)
 
 /-- On the interior of a cell, a curve agreeing with a polygonal interpolation moves at the
 constant speed `‖x (k + 1) - x k‖ / h`. -/
