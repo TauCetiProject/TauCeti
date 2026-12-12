@@ -36,6 +36,8 @@ commutes with complex conjugation.
 * `TauCeti.GlobalNumberFields.infiniteAdeleNorm_infiniteAdeleBaseChangeAlgEquiv`: the same for
   the infinite adeles.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleBaseChangeAlgEquiv`: the same for the adeles.
+* `TauCeti.GlobalNumberFields.adeleNorm_eq_algebraNorm`: the adele norm is the algebra norm of
+  `𝔸_L` over `𝔸_K`.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleEquiv`: `N_{L/K}(f a) = e (N_{L/K} a)` for ring
   automorphisms `e` of `K` and `f` of `L` compatible with `K → L`.
 
@@ -119,16 +121,21 @@ theorem adeleNorm_adeleBaseChangeAlgEquiv (s : AdeleRing (𝓞 K) K ⊗[K] L) :
       Algebra.TensorProduct.prodLeft_apply_snd, Algebra.norm_rTensor]
     exact AlgHom.snd_apply (R := K) _
 
+/-- **The adele norm is an algebra norm.** The adele norm `𝔸_L → 𝔸_K` is the algebra norm of `𝔸_L`
+over `𝔸_K` for the algebra structure given by the extension of adeles. -/
+theorem adeleNorm_eq_algebraNorm (a : AdeleRing (𝓞 L) L) :
+    adeleNorm K L a = Algebra.norm (AdeleRing (𝓞 K) K) a := by
+  rw [← Algebra.norm_eq_of_algEquiv (adeleBaseChangeAlgEquiv K L).symm,
+    ← adeleNorm_adeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
+
 /-- **The adele norm commutes with compatible automorphisms.** If ring automorphisms `e` of `K` and
 `f` of `L` are compatible with `K → L`, then `N_{L/K}(f a) = e (N_{L/K} a)` for every adele `a` of
 `L`, where `e` and `f` act on adeles by transport (`TauCeti.GlobalNumberFields.adeleEquiv`). -/
 theorem adeleNorm_adeleEquiv {e : K ≃+* K} {f : L ≃+* L}
     (hef : ∀ x, f (algebraMap K L x) = algebraMap K L (e x)) (a : AdeleRing (𝓞 L) L) :
     adeleNorm K L (adeleEquiv L L f a) = adeleEquiv K K e (adeleNorm K L a) := by
-  have hN (b : AdeleRing (𝓞 L) L) : adeleNorm K L b = Algebra.norm (AdeleRing (𝓞 K) K) b := by
-    rw [← Algebra.norm_eq_of_algEquiv (adeleBaseChangeAlgEquiv K L).symm,
-      ← adeleNorm_adeleBaseChangeAlgEquiv, AlgEquiv.apply_symm_apply]
-  rw [hN, hN, Algebra.norm_eq_of_equiv_equiv (adeleEquiv K K e) (adeleEquiv L L f) ?_ a,
+  rw [adeleNorm_eq_algebraNorm, adeleNorm_eq_algebraNorm,
+    Algebra.norm_eq_of_equiv_equiv (adeleEquiv K K e) (adeleEquiv L L f) ?_ a,
     RingEquiv.apply_symm_apply]
   ext b
   simp only [RingHom.comp_apply, algebraMap_adeleExtensionAlgebra, RingHom.coe_coe,
