@@ -198,6 +198,17 @@ theorem memLp_of_ae_sum_mul_inner_eq {Omega : Opens (EuclideanSpace ℝ (Fin n))
   filter_upwards [heq] with x hx
   rw [Matrix.contraction_apply, hx]
 
+/-- Bounds `‖b‖ ≤ β` and `|c| ≤ γ` on the lower-order coefficients that hold almost everywhere on
+a ball `B(x₀, R)` with `0 < R` force `0 ≤ β` and `0 ≤ γ`. -/
+theorem nonneg_and_nonneg_of_ae_norm_le_of_ae_abs_le {x₀ : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    (hR : 0 < R) {b : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {c : EuclideanSpace ℝ (Fin n) → ℝ} {β γ : ℝ} (hbβ : ∀ᵐ x, x ∈ ball x₀ R → ‖b x‖ ≤ β)
+    (hcγ : ∀ᵐ x, x ∈ ball x₀ R → |c x| ≤ γ) : 0 ≤ β ∧ 0 ≤ γ := by
+  have hpos := (measure_ball_pos volume x₀ hR).ne'
+  exact ⟨nonneg_of_ae_restrict_abs_le (g := fun x => ‖b x‖) hpos
+      ((ae_restrict_iff' measurableSet_ball).2 (by simpa only [abs_norm] using hbβ)),
+    nonneg_of_ae_restrict_abs_le hpos ((ae_restrict_iff' measurableSet_ball).2 hcγ)⟩
+
 /-- **Moving the lower-order terms to the right side.** Let `B_R ⊆ Ω`, let `a` be measurable with
 `|aᵢⱼ| ≤ Λ`, and let `b`, `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ`, almost everywhere on
 `B_R`. If `u ∈ W^{2,p}(Ω)` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R`,
@@ -253,7 +264,7 @@ theorem ae_sum_mul_inner_eq_sub_and_memLp_and_lpNorm_le_of_sum_mul_inner_add_inn
   refine ⟨heq', hgm, fun {t} htR => ?_⟩
   rcases le_or_gt R 0 with hR0 | hR0
   · simp [ball_eq_empty.2 hR0, ball_eq_empty.2 (htR.trans hR0)]
-  have hγ : 0 ≤ γ := nonneg_of_ae_restrict_abs_le (measure_ball_pos volume x₀ hR0).ne' (hsub hcγ)
+  have hγ : 0 ≤ γ := (nonneg_and_nonneg_of_ae_norm_le_of_ae_abs_le hR0 hbβ hcγ).2
   have hres : volume.restrict (ball x₀ t) ≤ volume.restrict (ball x₀ R) :=
     Measure.restrict_mono (ball_subset_ball htR) le_rfl
   obtain ⟨-, hLt⟩ := memLp_inner_add_mul_and_lpNorm_le Fact.out (hb.mono_measure hres)
@@ -350,9 +361,7 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_ad
     (ae_restrict_iff' measurableSet_ball).2 hP
   have hΛ : 0 ≤ Λ := nonneg_of_ae_restrict_abs_le hpos
     (hsub (haΛ.mono fun x hx hxB => hx hxB ⟨0, hn⟩ ⟨0, hn⟩))
-  have hβ : 0 ≤ β := nonneg_of_ae_restrict_abs_le (g := fun x => ‖b x‖) hpos
-    (hsub (by simpa only [abs_norm] using hbβ))
-  have hγ : 0 ≤ γ := nonneg_of_ae_restrict_abs_le hpos (hsub hcγ)
+  obtain ⟨hβ, hγ⟩ := nonneg_and_nonneg_of_ae_norm_le_of_ae_abs_le hR0 hbβ hcγ
   -- Moving the lower-order terms `L = ⟪b, ∇u⟫ + c u` to the right gives an equation
   -- `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = g` with `g = f - L`; on `B_t`, `g` is bounded by `f`, `β ∇u` and `γ u`.
   set G := Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)

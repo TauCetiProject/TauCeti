@@ -453,11 +453,7 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt_of_sum_mul_inner_ad
   refine ⟨C, δ, hδ, cA, hcA, fun {a b c x₀ R β γ} hloc hell hη hb hbβ hc hcγ {Omega} hR u f heq
     {s t} hs hst htR => ?_⟩
   have hR0 : 0 < R := hs.trans (hst.trans_le htR)
-  have hpos := (measure_ball_pos volume x₀ hR0).ne'
-  have hβ : 0 ≤ β := nonneg_of_ae_restrict_abs_le (g := fun x => ‖b x‖) hpos
-    ((ae_restrict_iff' measurableSet_ball).2 (by simpa only [abs_norm] using hbβ))
-  have hγ : 0 ≤ γ :=
-    nonneg_of_ae_restrict_abs_le hpos ((ae_restrict_iff' measurableSet_ball).2 hcγ)
+  obtain ⟨hβ, hγ⟩ := nonneg_and_nonneg_of_ae_norm_le_of_ae_abs_le hR0 hbβ hcγ
   -- Moving the lower-order terms `L = ⟪b, ∇u⟫ + c u` to the right side gives
   -- `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f - L`, with `‖f - L‖_{B_t} ≤ ‖f‖_{B_R} + β ‖∇u‖_{B_t} + γ ‖u‖_{B_R}`.
   obtain ⟨heq', hgm, hgt⟩ :=
@@ -525,6 +521,7 @@ theorem
       hp_top lam Lam
   obtain ⟨cB, hcB, hinterp⟩ :=
     Wkp.exists_lpNorm_gradient_ball_le (E := EuclideanSpace ℝ (Fin (n + 1))) (mu := volume) hp_top
+  -- The constants: `C`, `cA` from the step between concentric balls, `cB` from interpolation.
   set N : ℝ := ((n + 1 : ℕ) : ℝ) ^ 2 with hN
   set K : ℝ := C * N * max Lam 0 + 1 with hK
   set C₂ : ℝ := 8 * (cA + 1) + 256 * (cA + 1) ^ 2 * N + 16 * (cA + 1) * N * (4 * cB + 1)
@@ -532,26 +529,22 @@ theorem
   refine ⟨Real.toNNReal (2 * C + C₂ * (K + C) ^ 2), δ, hδ,
     fun {a b c x₀ R β γ} hloc hell hη hb hbβ hc hcγ {Omega} hR u f heq {r} hrR => ?_⟩
   have hK1 : 1 ≤ K := le_add_of_nonneg_left (by rw [hN]; positivity)
-  have hC₂ : 0 ≤ C₂ := by
-    rw [hC₂def, hN]
-    positivity
+  have hC₂ : 0 ≤ C₂ := by rw [hC₂def, hN]; positivity
   have hKΛ : C * N * Lam + 1 = K := by rw [hK, max_eq_left hell.upper_nonneg]
   have hCfin : ((2 * C + C₂ * (K + C) ^ 2).toNNReal : ℝ) = 2 * C + C₂ * (K + C) ^ 2 :=
     Real.coe_toNNReal _ (add_nonneg (by positivity) (mul_nonneg hC₂ (sq_nonneg _)))
   have hF0 : 0 ≤ lpNorm f p (volume.restrict (ball x₀ R)) := lpNorm_nonneg
   have hz0 : 0 ≤ lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R)) := lpNorm_nonneg
+  -- For `r ≤ 0` the ball `B_r` is empty and the left side vanishes.
   rcases le_or_gt r 0 with hr | hr
   · rw [ball_eq_empty.2 hr, Measure.restrict_empty, lpNorm_measure_zero, mul_zero, hCfin]
     exact mul_nonneg (add_nonneg (by positivity) (mul_nonneg hC₂ (sq_nonneg _)))
       (add_nonneg (mul_nonneg (sq_nonneg R) hF0) (mul_nonneg (sq_nonneg _) hz0))
   have hR0 : 0 < R := hr.trans hrR
-  have hw : 0 ≤ β * R + γ * R ^ 2 := by
-    have hpos := (measure_ball_pos volume x₀ hR0).ne'
-    have := nonneg_of_ae_restrict_abs_le (g := fun x => ‖b x‖) hpos
-      ((ae_restrict_iff' measurableSet_ball).2 (by simpa only [abs_norm] using hbβ))
-    have := nonneg_of_ae_restrict_abs_le hpos ((ae_restrict_iff' measurableSet_ball).2 hcγ)
-    positivity
-  -- The weighted interior seminorms of `D²u`, `∇u` and `u` (`TauCeti.sq_mul_le_of_forall_le`).
+  obtain ⟨hβ, hγ⟩ := nonneg_and_nonneg_of_ae_norm_le_of_ae_abs_le hR0 hbβ hcγ
+  have hw : 0 ≤ β * R + γ * R ^ 2 := by positivity
+  -- Absorption: the weighted interior seminorms of `D²u`, `∇u` and `u`
+  -- (`TauCeti.sq_mul_le_of_forall_le`) bound `(R - r)² ‖D²u‖_{B_r}`.
   have hmono : ∀ {E' : Type} [NormedAddCommGroup E']
       (w : Lp E' p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) {σ : ℝ},
       σ ≤ R → lpNorm w p (volume.restrict (ball x₀ σ)) ≤ lpNorm w p (volume.restrict (ball x₀ R)) :=
@@ -574,6 +567,7 @@ theorem
       simpa only [finrank_euclideanSpace_fin] using
         hinterp u hs hst ((ball_subset_ball htR).trans hR) hε)
     hr hrR
+  -- Bookkeeping: the coefficient `K + C (β R + γ R²)` is at most `(K + C) (1 + β R + γ R²)`.
   rw [hCfin, show 1 + β * R + γ * R ^ 2 = 1 + (β * R + γ * R ^ 2) by ring]
   exact le_mul_add_mul_sq_of_le C.property hC₂ (by linarith) hw hF0 hz0 hΦ
 
