@@ -59,6 +59,10 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   space into the Tate module is surjective when each of its components is.
 * `TauCeti.TateModule.proj_surjective`: if the transition maps are surjective, so is every
   projection.
+* `TauCeti.TateModule.tateModuleTransition_surjective_of_surjective`: if multiplication by `p` is
+  surjective on `A`, so are the transition maps.
+* `TauCeti.TateModule.exists_forall_proj_mem`: when the levels are finite, compatible nonempty
+  conditions on the levels are met by the components of a single Tate-module point.
 * `TauCeti.TateModule.nonempty_linearEquiv_of_natCard`: if `A[p^n]` has `(p^n)^r` elements for
   every `n`, then `T_p A ≃ ℤ_p^r`; hence `T_p A` is free of rank `r`
   (`TauCeti.TateModule.free_of_natCard`, `TauCeti.TateModule.finrank_eq_of_natCard`).
@@ -582,6 +586,35 @@ theorem proj_surjective (h : ∀ n, Function.Surjective (tateModuleTransition p 
     simp [smul_comm p (p ^ n), ht]
   · ext
     simpa using hx n
+
+/-- If multiplication by `p` is surjective on `A`, then so is every transition map
+`A[p ^ (n + 1)] → A[p ^ n]`. -/
+theorem tateModuleTransition_surjective_of_surjective (h : Function.Surjective fun x : A ↦ p • x)
+    (n : ℕ) : Function.Surjective (tateModuleTransition p A n) := by
+  rintro ⟨x, hx⟩
+  obtain ⟨y, rfl⟩ := h x
+  refine ⟨⟨y, AddSubgroup.torsionBy.nsmul_iff.mpr ?_⟩, rfl⟩
+  rw [pow_succ, mul_smul]
+  exact AddSubgroup.torsionBy.nsmul_iff.mp hx
+
+/-- **Compactness of the Tate module.** Let all levels `A[p ^ n]` be finite, and let
+`s n ⊆ A[p ^ n]` be sets carried into each other by the transition maps, each containing the
+`n`-th component of some Tate-module point. Then the components of a single Tate-module point
+lie in all of them. -/
+theorem exists_forall_proj_mem [∀ n, Finite (TateModuleLevel p A n)]
+    (s : ∀ n, Set (TateModuleLevel p A n))
+    (hs : ∀ n x, x ∈ s (n + 1) → tateModuleTransition p A n x ∈ s n)
+    (hne : ∀ n, ∃ x : TateModule p A, proj n x ∈ s n) :
+    ∃ x : TateModule p A, ∀ n, proj n x ∈ s n := by
+  set t : ℕ → Set (TateModule p A) := fun n ↦ proj n ⁻¹' s n
+  have hanti : Antitone t := antitone_nat_of_succ_le fun n x (hx : proj (n + 1) x ∈ s (n + 1)) ↦
+    show proj n x ∈ s n by rw [← proj_succ]; exact hs n _ hx
+  have hclosed (n : ℕ) : IsClosed (t n) := by
+    rw [← isOpen_compl_iff, ← Set.preimage_compl]
+    exact isLocallyConstant_proj n _
+  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed t
+    hanti.directed_ge hne (fun n ↦ (hclosed n).isCompact) hclosed
+  exact ⟨x, Set.mem_iInter.1 hx⟩
 
 /-- If the `p ^ n`-torsion has `(p ^ n) ^ r` elements for every `n`, then multiplication by `p`
 maps `A[p ^ (n + 1)]` onto `A[p ^ n]`. -/
