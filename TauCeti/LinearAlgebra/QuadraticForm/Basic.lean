@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
@@ -37,6 +38,8 @@ This file records elementary consequences of the quadratic-map axioms.
 * `QuadraticMap.polarBilin_smul`: the polar bilinear map commutes with scaling.
 * `QuadraticMap.polar_eq_two_nsmul_associated`: when `2` is invertible, the polar form is twice
   the associated bilinear map.
+* `QuadraticMap.orthogonal_associated_eq_orthogonal_polarBilin`: when `2` is invertible, the
+  associated and polar bilinear forms have the same orthogonal complements.
 * `QuadraticMap.ext_of_span_range_eq_top`: agreement on a spanning linear image determines a
   quadratic map, giving uniqueness of scalar extensions.
 * `QuadraticMap.comp_mem_span_range_comp`, `QuadraticMap.comp_mem_span_range_comp_iff`:
@@ -188,6 +191,16 @@ theorem polar_eq_two_nsmul_associated {R M N : Type*} [CommRing R] [AddCommGroup
     (x y : M) : polar Q x y = 2 • associated Q x y := by
   rw [← polarBilin_apply_apply, ← two_nsmul_associated R Q, LinearMap.smul_apply,
     LinearMap.smul_apply]
+
+/-- When `2` is invertible, the associated bilinear form `associated Q` and the polar form
+`polar Q = 2 • associated Q` have the same orthogonal complements: both mean `Q`-orthogonality. -/
+theorem orthogonal_associated_eq_orthogonal_polarBilin {R M : Type*} [CommRing R]
+    [Invertible (2 : R)] [AddCommGroup M] [Module R M] (Q : QuadraticForm R M)
+    (P : Submodule R M) :
+    LinearMap.BilinForm.orthogonal (associated Q) P =
+      LinearMap.BilinForm.orthogonal Q.polarBilin P := by
+  ext x
+  simp only [LinearMap.BilinForm.mem_orthogonal_iff, associated_isOrtho, isOrtho_polarBilin]
 
 section SpanningImage
 

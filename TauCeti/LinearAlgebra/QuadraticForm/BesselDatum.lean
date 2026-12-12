@@ -256,14 +256,6 @@ theorem nondegenerate_restrict_middleSpace (hQ : Q.Nondegenerate) :
   exact LinearMap.BilinForm.nondegenerate_restrict_orthogonal_of_isCompl
     (QuadraticForm.associated_isSymm R Q).isRefl hQ D.isCompl_span_middleSpace
 
-/-- Since `2` is invertible, the associated bilinear form `B` and the polar form `polar Q = 2 B`
-have the same orthogonal complements: both mean `Q`-orthogonality. -/
-private theorem orthogonal_associated_eq_orthogonal_polarBilin (P : Submodule R M) :
-    LinearMap.BilinForm.orthogonal (associated Q) P =
-      LinearMap.BilinForm.orthogonal Q.polarBilin P := by
-  ext x
-  simp only [LinearMap.BilinForm.mem_orthogonal_iff, associated_isOrtho, isOrtho_polarBilin]
-
 /-- The middle space is also the orthogonal complement of the `e±ᵢ` for the polar form
 `polar Q = 2 B`, since `2` is invertible. -/
 theorem middleSpace_eq_orthogonal_polarBilin :

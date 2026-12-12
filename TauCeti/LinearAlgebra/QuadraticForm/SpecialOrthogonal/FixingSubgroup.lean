@@ -51,18 +51,6 @@ open TauCeti.QuadraticMap
 
 noncomputable section
 
-/-- The inverse of the polar-orthogonal splitting isometry is the inverse of the
-complementary-subspace equivalence, which splits a vector into its two components. -/
-@[simp]
-theorem IsometryEquiv.prodRestrictOfIsCompl_symm_apply {R V : Type*} [CommRing R]
-    [AddCommGroup V] [Module R V] (Q : QuadraticForm R V) {W W' : Submodule R V}
-    (hWW' : IsCompl W W') (horth : ∀ a ∈ W, ∀ c ∈ W', polar Q a c = 0) (v : V) :
-    (IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth).symm v =
-      (W.prodEquivOfIsCompl W' hWW').symm v :=
-  (IsometryEquiv.prodRestrictOfIsCompl Q hWW' horth).symm_apply_eq.mpr (by
-    rw [IsometryEquiv.prodRestrictOfIsCompl_apply, ← Submodule.coe_prodEquivOfIsCompl' W W' hWW',
-      LinearEquiv.apply_symm_apply])
-
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
   {U C : Submodule R M} [Module.Free R U] [Module.Finite R U] [Module.Free R C] [Module.Finite R C]
 
