@@ -185,7 +185,7 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
     · rw [hblock, map_mul, hS, map_mul, polyTaylor_one_sub_X_pow_mul]
       ring
     · rw [mul_coeff_zero, mul_coeff_zero, hS0, coeff_zero_polyTaylor, map_prod,
-        leadingTaylorFactor_succ _ L.succ_ne_zero]
+        leadingTaylorFactor_succ _ L.add_one_ne_zero]
       -- The other factors of the block have constant coefficients `1 - z_m ^ (i + 1)`.
       have h : ∏ i ∈ range M, AdjoinRoot.mk (cyclotomic (M + 1) R)
           (1 - X ^ ((M + 1) * (L + 1) + (i + 1))) = (M + 1 : ℕ) := by
@@ -193,40 +193,46 @@ private theorem exists_polyTaylor_factorialPoly_eq_X_pow_mul (M L : ℕ) :
         refine prod_congr rfl fun i _ ↦ ?_
         rw [map_sub, map_one, map_pow, AdjoinRoot.mk_X, pow_add, pow_mul,
           root_adjoinRoot_cyclotomic_pow_eq_one, one_pow, one_mul]
-      rw [h]
-      simp only [Nat.cast_add, Nat.cast_one, AddMonoidAlgebra.coeff_sum, Finsupp.coe_finsetSum,
-        Finset.sum_apply, coeff_zero_eq_eval_zero, eval_pow, eval_sub, eval_one, eval_X, sub_zero,
-        one_pow, sum_const, card_range, nsmul_eq_mul, Nat.cast_mul, mul_one, Nat.succ_eq_add_one,
-        Nat.cast_pow]
+      -- The factor `∑_{i < m (L + 1)} (1 - u) ^ i` has constant coefficient `m (L + 1)`.
+      have hgeom : (∑ i ∈ range ((M + 1) * (L + 1)),
+          (1 - X : (AdjoinRoot (cyclotomic (M + 1) R))[X]) ^ i).coeff 0 =
+            ((M + 1) * (L + 1) : ℕ) := by
+        simp [coeff_zero_eq_eval_zero]
+      rw [h, hgeom]
+      push_cast
       ring
+
+/-- `P_{m l - 1}(z_m (1 - u))` is `u ^ (l - 1)` times a polynomial with constant coefficient
+`D_{m,l}`. For `m = 0` the algebra `A_0(R)` is zero, and for `l = 0` both sides are `1`. -/
+private theorem exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (m l : ℕ) :
+    ∃ S : (AdjoinRoot (cyclotomic m R))[X],
+      polyTaylor R m (factorialPoly R (m * l - 1)) = X ^ (l - 1) * S ∧
+        S.coeff 0 = leadingTaylorFactor m l := by
+  rcases m with _ | M
+  · have := subsingleton_adjoinRoot_cyclotomic_zero R
+    exact ⟨0, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
+  rcases l with _ | L
+  · exact ⟨1, by simp, by simp⟩
+  rw [show (M + 1) * (L + 1) - 1 = (M + 1) * L + M by ring_nf; omega, Nat.add_sub_cancel]
+  exact exists_polyTaylor_factorialPoly_eq_X_pow_mul M L
 
 /-- **The leading factorial Taylor coefficient.** The coefficient of `u ^ (l - 1)` in
 `P_{m l - 1}(z_m (1 - u))` is `D_{m,l} = m ^ (2 l - 1) (l - 1)!`. The lower coefficients vanish by
 `coeff_polyTaylor_factorialPoly_of_lt`, since `⌊(m l - 1) / m⌋ = l - 1` for `m ≥ 1`. -/
 theorem coeff_polyTaylor_factorialPoly_mul_sub_one (m l : ℕ) :
     (polyTaylor R m (factorialPoly R (m * l - 1))).coeff (l - 1) = leadingTaylorFactor m l := by
-  rcases m with _ | M
-  · have := subsingleton_adjoinRoot_cyclotomic_zero R
-    exact Subsingleton.elim _ _
-  rcases l with _ | L
-  · simp
-  obtain ⟨S, hS, hS0⟩ := exists_polyTaylor_factorialPoly_eq_X_pow_mul (R := R) M L
-  rw [show (M + 1) * (L + 1) - 1 = (M + 1) * L + M by ring_nf; omega, hS, Nat.add_sub_cancel,
-    coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, hS0]
+  obtain ⟨S, hS, hS0⟩ := exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (R := R) m l
+  rw [hS, coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self, hS0]
 
 /-- **The leading factorial Taylor coefficient, as a congruence.**
 `P_{m l - 1}(z_m (1 - u)) ≡ D_{m,l} u ^ (l - 1) (mod u ^ l)`. -/
 theorem X_pow_dvd_polyTaylor_factorialPoly_sub_leadingTaylorFactor_mul (m l : ℕ) :
     X ^ l ∣ polyTaylor R m (factorialPoly R (m * l - 1)) -
       (leadingTaylorFactor m l : (AdjoinRoot (cyclotomic m R))[X]) * X ^ (l - 1) := by
-  rcases m with _ | M
-  · have := subsingleton_adjoinRoot_cyclotomic_zero R
-    exact X_pow_dvd_iff.2 fun _ _ ↦ Subsingleton.elim _ _
-  rcases l with _ | L
-  · simp
-  obtain ⟨S, hS, hS0⟩ := exists_polyTaylor_factorialPoly_eq_X_pow_mul (R := R) M L
-  rw [show (M + 1) * (L + 1) - 1 = (M + 1) * L + M by ring_nf; omega, hS, Nat.add_sub_cancel,
-    mul_comm _ (X ^ L), ← mul_sub, pow_succ]
+  obtain ⟨S, hS, hS0⟩ := exists_polyTaylor_factorialPoly_mul_sub_one_eq_X_pow_mul (R := R) m l
+  rw [hS, mul_comm _ (X ^ (l - 1)), ← mul_sub]
+  refine (pow_dvd_pow X (by omega : l ≤ l - 1 + 1)).trans ?_
+  rw [pow_succ]
   exact mul_dvd_mul_left _ (X_dvd_iff.2 (by simp [hS0]))
 
 end LeadingCoefficient
