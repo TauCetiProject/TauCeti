@@ -447,7 +447,8 @@ a locally surjective projection. -/
     Subtype.ext (Prod.ext (Commute.one_left p.val.1).eq (W.commute_inl V m p.val.2).eq)
   isLocallySurjective_rightHom := ⟨fun {V} b ↦ by
     refine (J.over U).superset_covering ?_ (W.imageSieve_mem (b ≫ f))
-    rintro V' g ⟨u, hu⟩
+    intro V' g hg
+    obtain ⟨u, hu⟩ := W.exists_rightHom_eq hg
     exact ⟨⟨(g.left ≫ b, u), (Category.assoc _ _ _).trans hu.symm⟩, rfl⟩⟩
   commutatorElement_eq V p q := by
     refine Subtype.ext (Prod.ext ?_ ?_)
