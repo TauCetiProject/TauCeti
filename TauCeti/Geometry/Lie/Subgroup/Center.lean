@@ -80,6 +80,8 @@ nontrivial monodromy.
   the connected component. On the tangent space at the identity, the identity component acts
   trivially on `𝔷(𝔤)` by
   `TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne`.
+* `TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`: for connected `G`, every central
+  vector is fixed by `Ad ∘ ρ` for any homomorphism `ρ : Γ → G`.
 * `TauCeti.Lie.centerSubrepresentation` and `TauCeti.Lie.componentGroupCenterRepresentation`: the
   centre as a subrepresentation of the adjoint representation, and the induced representation of
   the component group `G ⧸ G⁰` on it.

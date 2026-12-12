@@ -41,7 +41,9 @@ centre contributes:
 
 (`finrank_cocycles₁_adjointRepresentation_comp_add_finrank_of_inf_derivedSeries_eq_bot`,
 `finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_of_inf_derivedSeries_eq_bot`), which
-for connected `G` are `(2g - 1) dim 𝔤 + dim 𝔷` and `(2g - 2) dim 𝔤 + 2 dim 𝔷`.
+for connected `G` are `(2g - 1) dim 𝔤 + dim 𝔷` and `(2g - 2) dim 𝔤 + 2 dim 𝔷`
+(`finrank_cocycles₁_adjointRepresentation_comp_add_finrank_center_of_inf_derivedSeries_eq_bot`,
+`finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_center_of_inf_derivedSeries_eq_bot`).
 For `G = U(1)` the derived algebra vanishes, every `ρ` is regular, and `dim H¹ = 2g`. These are
 the group-cohomological forms of the dimension `(2g - 2) dim 𝔤 + 2 dim 𝔷` of the moduli space of
 flat `G`-connections near a connection whose holonomy has no infinitesimal centralizer in
@@ -60,6 +62,9 @@ All declarations are in the namespace `TauCeti.Lie`.
 * `finrank_cocycles₁_adjointRepresentation_comp_add_finrank_of_inf_derivedSeries_eq_bot`,
   `finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_of_inf_derivedSeries_eq_bot`: the
   dimensions on the regular semisimple locus.
+* `finrank_cocycles₁_adjointRepresentation_comp_add_finrank_center_of_inf_derivedSeries_eq_bot`,
+  `finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_center_of_inf_derivedSeries_eq_bot`:
+  the same for a connected group, `(2g - 1) dim 𝔤 + dim 𝔷` and `(2g - 2) dim 𝔤 + 2 dim 𝔷`.
 
 ## References
 
@@ -146,7 +151,9 @@ theorem finrank_cocycles₁_adjointRepresentation_comp_add_finrank_of_inf_derive
 nonzero vector of `[𝔤, 𝔤]`, then `dim H¹(π, 𝔤_(Ad ρ)) = (2g - 2) dim 𝔤 + 2 dim 𝔷^π`, written
 without subtraction. For connected `G`, `𝔷^π = 𝔷`
 (`TauCeti.Lie.center_le_invariants_adjointRepresentation_comp`), and this is
-`(2g - 2) dim 𝔤 + 2 dim 𝔷`. -/
+`(2g - 2) dim 𝔤 + 2 dim 𝔷`
+(`finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_center_of_inf_derivedSeries_eq_bot`).
+-/
 theorem finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_of_inf_derivedSeries_eq_bot
     (h : Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) ⊓
       (derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule = ⊥) :
@@ -188,6 +195,34 @@ theorem finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_of_preconnecte
   have : T2Space G := I.t2Space_of_lieGroup ∞
   rw [finrank_H1_adjointRepresentation_comp_add_two_mul_finrank,
     inf_eq_right.2 (center_le_invariants_adjointRepresentation_comp ρ)]
+
+/-- **The dimension of the one-cocycles on the regular semisimple locus of a connected compact
+group**: if `ρ` fixes no nonzero vector of `[𝔤, 𝔤]`, then
+`dim Z¹(π, 𝔤_(Ad ρ)) = (2g - 1) dim 𝔤 + dim 𝔷`, written without subtraction. -/
+theorem
+    finrank_cocycles₁_adjointRepresentation_comp_add_finrank_center_of_inf_derivedSeries_eq_bot
+    (h : Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) ⊓
+      (derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule = ⊥) :
+    finrank ℝ (cocycles₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ))) +
+        finrank ℝ (GroupLieAlgebra I G) =
+      2 * g * finrank ℝ (GroupLieAlgebra I G) +
+        finrank ℝ (center ℝ (GroupLieAlgebra I G)).toSubmodule := by
+  rw [finrank_cocycles₁_adjointRepresentation_comp_add_finrank_of_preconnectedSpace, h,
+    finrank_bot, add_zero]
+
+/-- **The dimension of the first cohomology on the regular semisimple locus of a connected compact
+group**: if `ρ` fixes no nonzero vector of `[𝔤, 𝔤]`, then
+`dim H¹(π, 𝔤_(Ad ρ)) = (2g - 2) dim 𝔤 + 2 dim 𝔷`, written without subtraction. -/
+theorem
+    finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_center_of_inf_derivedSeries_eq_bot
+    (h : Representation.invariants ((adjointRepresentation ℝ I G).comp ρ) ⊓
+      (derivedSeries ℝ (GroupLieAlgebra I G) 1).toSubmodule = ⊥) :
+    finrank ℝ (H1 (Rep.of ((adjointRepresentation ℝ I G).comp ρ))) +
+        2 * finrank ℝ (GroupLieAlgebra I G) =
+      2 * g * finrank ℝ (GroupLieAlgebra I G) +
+        2 * finrank ℝ (center ℝ (GroupLieAlgebra I G)).toSubmodule := by
+  rw [finrank_H1_adjointRepresentation_comp_add_two_mul_finrank_of_preconnectedSpace, h,
+    finrank_bot, mul_zero, add_zero]
 
 end Connected
 
