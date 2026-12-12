@@ -40,7 +40,10 @@ a nontrivial ring.
 * `TauCeti.TaylorProduct.weightCoeff_apply`: the definition unfolded.
 * `TauCeti.TaylorProduct.mem_weightIdeal_add_one_iff`: a collection of `P_{R,N}` lies in
   `P_{R,N+1}` exactly when its coefficients of weight `N` vanish.
-* `TauCeti.TaylorProduct.exists_mem_weightIdeal_weightCoeff_eq`: every family of coefficients of
+* `TauCeti.TaylorProduct.single_monomial_mem_weightIdeal`: a single monomial of weight at least
+  `N` lies in `P_{R,N}`.
+* `TauCeti.TaylorProduct.exists_mem_weightIdeal_weightCoeff_eq`,
+  `TauCeti.TaylorProduct.weightCoeff_comp_subtype_surjective`: every family of coefficients of
   weight `N` is that of a collection of `P_{R,N}`.
 * `TauCeti.TaylorProduct.gradedEquiv_mk`, `TauCeti.TaylorProduct.gradedEquiv_symm_weightCoeff`:
   the equivalence sends the class of a collection to its coefficients of weight `N`.
@@ -61,6 +64,18 @@ open Polynomial (cyclotomic)
 namespace TauCeti.TaylorProduct
 
 variable {R : Type*} [CommRing R]
+
+/-- The collection whose only nonzero component is the monomial `c u ^ k` in order `m` lies in
+`P_{R,N}` when its weight `m (k + 1)` is at least `N`. -/
+theorem single_monomial_mem_weightIdeal {N : ℕ} {m : ℕ+} {k : ℕ} (hk : N ≤ (m : ℕ) * (k + 1))
+    (c : AdjoinRoot (cyclotomic (m : ℕ) R)) :
+    Pi.single m (PowerSeries.monomial k c) ∈ weightIdeal R N := by
+  refine mem_weightIdeal_iff_coeff_eq_zero.2 fun m' j hj ↦ ?_
+  rcases eq_or_ne m' m with rfl | hm
+  · rw [Pi.single_eq_same, PowerSeries.coeff_monomial, ite_eq_right]
+    rintro rfl
+    omega
+  · rw [Pi.single_eq_of_ne hm, map_zero]
 
 /-- The coefficients of weight `N`: the coefficient of `u ^ (N / m - 1)` in each order `m`
 dividing `N`. -/
@@ -85,10 +100,19 @@ theorem exists_mem_weightIdeal_weightCoeff_eq {N : ℕ}
   refine ⟨fun m ↦ if h : (m : ℕ) ∣ N then PowerSeries.monomial (N / m - 1) (v ⟨m, h⟩) else 0,
     mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ ?_, funext fun m ↦ by simp [m.property]⟩
   split_ifs with hm
-  · rw [PowerSeries.coeff_monomial, ite_eq_right_iff]
-    rintro rfl
-    exact absurd ((Nat.mul_add_one_eq_iff (Nat.zero_lt_of_lt hk).ne').2 ⟨hm, rfl⟩) hk.ne
+  · -- The order-`m` component is a monomial of weight `m (N / m) = N`.
+    have hN : N ≤ (m : ℕ) * (N / m - 1 + 1) :=
+      (Nat.mul_div_cancel' hm).symm.le.trans (Nat.mul_le_mul_left _ (by omega))
+    simpa using mem_weightIdeal_iff_coeff_eq_zero.1
+      (single_monomial_mem_weightIdeal hN (v ⟨m, hm⟩)) m k hk
   · exact map_zero _
+
+/-- Reading off the coefficients of weight `N` maps `P_{R,N}` onto `∏_{m ∣ N} A_m(R)`. -/
+theorem weightCoeff_comp_subtype_surjective (N : ℕ) :
+    Function.Surjective
+      ((weightCoeff (R := R) N).comp ((weightIdeal R N).subtype.restrictScalars R)) := fun v ↦ by
+  obtain ⟨x, hx, rfl⟩ := exists_mem_weightIdeal_weightCoeff_eq v
+  exact ⟨⟨x, hx⟩, rfl⟩
 
 section NeZero
 
@@ -117,11 +141,7 @@ noncomputable def gradedEquiv :
     Submodule.quotEquivOfEq _ _ (by
       ext x
       simpa using mem_weightIdeal_add_one_iff x.property) ≪≫ₗ
-    LinearMap.quotKerEquivOfSurjective
-      ((weightCoeff (R := R) N).comp ((weightIdeal R N).subtype.restrictScalars R))
-      (show Function.Surjective _ from fun v ↦ by
-        obtain ⟨x, hx, rfl⟩ := exists_mem_weightIdeal_weightCoeff_eq v
-        exact ⟨⟨x, hx⟩, rfl⟩)
+    LinearMap.quotKerEquivOfSurjective _ (weightCoeff_comp_subtype_surjective N)
 
 /-- The Taylor graded equivalence sends the class of a collection of `P_{R,N}` to its
 coefficients of weight `N`. -/

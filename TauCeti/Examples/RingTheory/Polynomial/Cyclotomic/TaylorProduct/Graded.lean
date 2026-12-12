@@ -30,34 +30,30 @@ namespace TauCeti.Examples
 
 /-- The weight-one constant `7` in order one maps to `7`. -/
 example : gradedEquiv ℤ 1 (Submodule.Quotient.mk
-    ⟨fun m ↦ if m = 1 then PowerSeries.C 7 else 0, by simp⟩) ⟨1, one_dvd 1⟩ = 7 := by
+    ⟨Pi.single 1 (PowerSeries.monomial 0 7), single_monomial_mem_weightIdeal (by simp) _⟩)
+      ⟨1, one_dvd 1⟩ = 7 := by
   rw [gradedEquiv_mk, weightCoeff_apply]
-  change PowerSeries.coeff 0 (PowerSeries.C (7 : AdjoinRoot (cyclotomic 1 ℤ))) = 7
-  rw [PowerSeries.coeff_zero_C]
+  -- Reduce the order `↑⟨1, _⟩` to `1`, so that `Pi.single_eq_same` applies.
+  dsimp only
+  rw [Pi.single_eq_same, PowerSeries.coeff_monomial, ite_eq_left]
+  norm_num
 
 /-- The weight-two constant `-3` in order two maps to `-3`. -/
-example : gradedEquiv ℤ 2 (Submodule.Quotient.mk ⟨fun m ↦ if m = 2 then PowerSeries.C (-3) else 0,
-    mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by
-      have hm : m ≠ 2 := by
-        rintro rfl
-        simp at hk
-        omega
-      simp [hm]⟩) ⟨2, dvd_refl 2⟩ = -3 := by
+example : gradedEquiv ℤ 2 (Submodule.Quotient.mk
+    ⟨Pi.single 2 (PowerSeries.monomial 0 (-3)), single_monomial_mem_weightIdeal (by simp) _⟩)
+      ⟨2, dvd_refl 2⟩ = -3 := by
   rw [gradedEquiv_mk, weightCoeff_apply]
-  change PowerSeries.coeff 0 (PowerSeries.C (-3 : AdjoinRoot (cyclotomic 2 ℤ))) = -3
-  rw [PowerSeries.coeff_zero_C]
+  dsimp only
+  rw [Pi.single_eq_same, PowerSeries.coeff_monomial, ite_eq_left]
+  norm_num
 
 /-- The weight-four coefficient `5` of `u` in order two maps to `5`. -/
 example : gradedEquiv ℤ 4 (Submodule.Quotient.mk
-    ⟨fun m ↦ if m = 2 then PowerSeries.monomial 1 5 else 0,
-      mem_weightIdeal_iff_coeff_eq_zero.2 fun m k hk ↦ by
-        rcases eq_or_ne m 2 with rfl | hm
-        · obtain rfl : k = 0 := by simp at hk; omega
-          change PowerSeries.coeff 0 (PowerSeries.monomial 1 (5 : AdjoinRoot (cyclotomic 2 ℤ))) = 0
-          rw [PowerSeries.coeff_monomial, ite_eq_right zero_ne_one]
-        · simp [hm]⟩) ⟨2, by norm_num⟩ = 5 := by
+    ⟨Pi.single 2 (PowerSeries.monomial 1 5), single_monomial_mem_weightIdeal (by simp) _⟩)
+      ⟨2, by norm_num⟩ = 5 := by
   rw [gradedEquiv_mk, weightCoeff_apply]
-  change PowerSeries.coeff 1 (PowerSeries.monomial 1 (5 : AdjoinRoot (cyclotomic 2 ℤ))) = 5
-  rw [PowerSeries.coeff_monomial_same]
+  dsimp only
+  rw [Pi.single_eq_same, PowerSeries.coeff_monomial, ite_eq_left]
+  norm_num
 
 end TauCeti.Examples
