@@ -122,7 +122,8 @@ theorem TauCeti.integral_eq_zero_of_tendsto_eLpNorm_fourierInv_sub {ι : Type*}
   have hint : ∀ᶠ i in l, Integrable (𝓕⁻ (ψ i)) := by
     filter_upwards [h.eventually (gt_mem_nhds zero_lt_one)] with i hi
     have hsub : Integrable (𝓕⁻ (ψ i) - f) :=
-      memLp_one_iff_integrable.1 (memLp_iff.2 (hi.trans ENNReal.one_lt_top))
+      memLp_one_iff_integrable.1
+        ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (hi.trans ENNReal.one_lt_top))
     simpa using hsub.add hf
   have hlim := tendsto_integral_of_L1' f hint h
   simp only [(hc _).integral_fourierInv_eq_zero (h0 _)] at hlim

@@ -108,12 +108,13 @@ private theorem iteratedDeriv_borelRemainder (χ : FrequencyCutoff (CoordinateSp
     iteratedDeriv i (borelRemainder χ t a N p) r =
       ∑ k ∈ range J, χ ((t k)⁻¹ • p.2) • iteratedDeriv i ((a k).coefficient p) r -
         ∑ k ∈ range N, iteratedDeriv i ((a k).coefficient p) r := by
-  rw [borelRemainder_eq_sum χ ht a N hp,
-    iteratedDeriv_fun_sub
-      (ContDiffAt.sum fun k _ => ((a k).contDiffAt_coefficient p hr).const_smul _)
-      (ContDiffAt.sum fun k _ => (a k).contDiffAt_coefficient p hr),
-    iteratedDeriv_fun_sum fun k _ => ((a k).contDiffAt_coefficient p hr).const_smul _,
-    iteratedDeriv_fun_sum fun k _ => (a k).contDiffAt_coefficient p hr]
+  have hc : ∀ k ∈ range J,
+      ContDiffAt ℂ i (fun r : ℂ => χ ((t k)⁻¹ • p.2) • (a k).coefficient p r) r :=
+    fun k _ => ((a k).contDiffAt_coefficient p hr).const_smul _
+  have hd : ∀ k ∈ range N, ContDiffAt ℂ i ((a k).coefficient p) r :=
+    fun k _ => (a k).contDiffAt_coefficient p hr
+  rw [borelRemainder_eq_sum χ ht a N hp, iteratedDeriv_fun_sub (ContDiffAt.sum hc)
+    (ContDiffAt.sum hd), iteratedDeriv_fun_sum hc, iteratedDeriv_fun_sum hd]
   congr 1
   exact Finset.sum_congr rfl fun k _ =>
     iteratedDeriv_fun_const_smul ((a k).contDiffAt_coefficient p hr) _
@@ -139,8 +140,9 @@ private theorem contDiffOn_borelRemainder (χ : FrequencyCutoff (CoordinateSpace
     ContDiffOn ℂ ∞ (borelRemainder χ t a N p) R := by
   obtain ⟨J, hJ⟩ := exists_nat_gt ‖p.2‖
   rw [borelRemainder_eq_sum χ ht a N hJ]
-  exact (ContDiffOn.sum fun k _ => ((a k).contDiffOn_coefficient p).const_smul _).sub
-    (ContDiffOn.sum fun k _ => (a k).contDiffOn_coefficient p)
+  exact (ContDiffOn.sum fun k _ =>
+    ((a k).contDiffOn_coefficient p).const_smul (χ ((t k)⁻¹ • p.2))).sub
+      (ContDiffOn.sum fun k _ => (a k).contDiffOn_coefficient p)
 
 /-- The Borel remainder vanishes for parameters outside `R`. -/
 private theorem borelRemainder_of_notMem (χ : FrequencyCutoff (CoordinateSpace n)) (t : ℕ → ℝ)

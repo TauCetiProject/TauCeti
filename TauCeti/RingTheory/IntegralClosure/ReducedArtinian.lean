@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.IntegralClosure.Pi
 import TauCeti.RingTheory.Localization.Integral
 
@@ -73,10 +74,8 @@ private theorem eq_of_under_le [IsArtinianRing E] (Q : Ideal R) [Q.IsPrime] (P�
   have he₁ : e ∈ P₁ := hall P₁ inferInstance hne
   have : Nontrivial R := nontrivial_of_ne 0 1 fun h ↦
     ‹Q.IsPrime›.ne_top ((Ideal.eq_top_iff_one Q).mpr (h ▸ Q.zero_mem))
-  have hint : IsIntegral R e := by
-    refine ⟨Polynomial.X ^ 2 - Polynomial.X, ?_, ?_⟩
-    · exact Polynomial.monic_X_pow_sub (by rw [Polynomial.degree_X]; decide)
-    · simp [pow_two, hidem.eq]
+  have hint : IsIntegral R e :=
+    TauCeti.isIntegral_of_pow_eq_self (n := 2) (by norm_num) (by rw [sq, hidem.eq])
   obtain ⟨s, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hint
   -- Both `s` and `1 - s` lie in `Q`, since `s (1 - s) = 0` and `s ∉ P₂`.
   have hzero : algebraMap R E s * algebraMap R E (1 - s) = 0 := by
