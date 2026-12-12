@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.Parabolic.DiscontinuousTimeStep
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.RingTheory.Polynomial.DegreeLT
 import TauCeti.RingTheory.PowerSeries.Exp.Trunc
@@ -16,10 +17,11 @@ import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 # The discrete adjoint of a scalar discontinuous Galerkin step
 
 For polynomial degree at most m, the discrete adjoint represents evaluation at the
-right endpoint in the upwind form. When a reaction load is orthogonal to degrees
-less than m, the squared outgoing value is bounded by the squared incoming value
-plus a constant times z^(2m+1) times the squared integral norm of the load.
-Here 0 < z ≤ 1 is the scaled reaction parameter.
+right endpoint in the upwind form. For a load profile d with reaction term z ∫ d p,
+orthogonality of d to degrees less than m gives an outgoing squared value bounded by
+the incoming squared value plus 8 z^(2m+1) ∫ d². This holds for every m and z ≥ 0.
+The adjoint argument treats m > 0 and 0 < z ≤ 1, and the energy estimate covers the
+remaining cases.
 
 ## References
 
@@ -39,6 +41,18 @@ open PowerSeries (trunc rescale)
 
 namespace TauCeti
 
+/-- A uniform bound on the absolute value of a function on the unit interval bounds
+its squared integral norm by the square of that bound. -/
+private theorem integral_sq_le_of_abs_le_on_unitInterval {f : ℝ → ℝ} {C : ℝ}
+    (h : ∀ t ∈ Ioc (0 : ℝ) 1, |f t| ≤ C) : (∫ t in (0 : ℝ)..1, f t ^ 2) ≤ C ^ 2 := by
+  have hnorm := intervalIntegral.norm_integral_le_of_norm_le_const
+    (f := fun t ↦ f t ^ 2) (a := 0) (b := 1) (C := C ^ 2) fun t ht ↦ by
+      rw [uIoc_of_le zero_le_one] at ht
+      rw [Real.norm_eq_abs, abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) (h t ht) 2
+  simpa [Real.norm_of_nonneg (intervalIntegral.integral_nonneg zero_le_one
+    (f := fun t ↦ f t ^ 2) fun t _ ↦ sq_nonneg (f t))] using hnorm
+
 /-- For 0 ≤ z ≤ 1 and degree bound m + 1 with m > 0, the adjoint polynomial representing
 right endpoint evaluation has squared left endpoint value at most 1 - z / 2. -/
 theorem sq_eval_zero_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ} (hm : 0 < m)
@@ -51,20 +65,18 @@ theorem sq_eval_zero_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ} (hm : 0 < m)
   have hone := hQ Xq
   simp only [Xq, dgHeatForm_apply, derivative_X, eval_one, eval_X, zero_mul, add_zero] at hone
   have hc : Continuous (fun t : ℝ ↦ 1 + z * t) := by fun_prop
-  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1) zero_le_one
-    (hc.memLp_restrict_Ioc (p := 2)) ((Q : ℝ[X]).continuous.memLp_restrict_Ioc (p := 2))
+  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1)
+    (f := fun t ↦ 1 + z * t) (g := (Q : ℝ[X]).eval)
+    (by simpa only [uIoc_of_le zero_le_one] using hc.memLp_restrict_Ioc (p := 2))
+    (by simpa only [uIoc_of_le zero_le_one] using
+      (Q : ℝ[X]).continuous.memLp_restrict_Ioc (p := 2))
   rw [hone, one_pow] at hCS
   have hfour : (∫ t in (0 : ℝ)..1, (1 + z * t) ^ 2) ≤ 4 := by
     calc
-      _ ≤ ∫ _ in (0 : ℝ)..1, (4 : ℝ) :=
-        intervalIntegral.integral_mono_on zero_le_one ((hc.pow 2).intervalIntegrable 0 1)
-          intervalIntegrable_const fun t ht ↦ by
-          have ht' := mul_le_of_le_one_right hz ht.2
-          have hpt : 1 + z * t ≤ 2 := by linarith
-          have hnon : 0 ≤ 1 + z * t := by linarith [mul_nonneg hz ht.1]
-          simpa only [Pi.pow_apply] using
-            (pow_le_pow_left₀ hnon hpt 2).trans_eq (by norm_num : (2 : ℝ) ^ 2 = 4)
-      _ = _ := by simp
+      _ ≤ (2 : ℝ) ^ 2 := integral_sq_le_of_abs_le_on_unitInterval fun t ht ↦ by
+        rw [abs_of_nonneg (by linarith [mul_nonneg hz ht.1.le])]
+        linarith [mul_le_of_le_one_right hz ht.2]
+      _ = 4 := by norm_num
   have hnon := intervalIntegral.integral_nonneg (μ := volume) zero_le_one
     (f := fun t ↦ (Q : ℝ[X]).eval t ^ 2) fun _ _ ↦ sq_nonneg _
   have hmass := hCS.trans (mul_le_mul_of_nonneg_right hfour hnon)
@@ -73,88 +85,27 @@ theorem sq_eval_zero_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ} (hm : 0 < m)
   nlinarith only [henergy, sq_nonneg ((Q : ℝ[X]).eval 1 - 1),
     mul_le_mul_of_nonneg_left hmass hz]
 
-/-- In the upwind form, the scaled difference between the discrete adjoint and any
-test polynomial has self-pairing equal to the integral of that difference times the
-adjoint residual of the test polynomial. -/
-theorem dgHeatForm_self_scaled_adjoint_sub {q : ℕ} {z : ℝ} (Q : degreeLT ℝ q)
-    (hQ : ∀ p : degreeLT ℝ q, dgHeatForm z p Q = (p : ℝ[X]).eval 1)
-    (T : degreeLT ℝ q) :
-    let E : ℝ[X] := (T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T
-    dgHeatForm z E E =
-      ∫ t in (0 : ℝ)..1, E.eval t * ((T : ℝ[X]).derivative.eval t - z * (T : ℝ[X]).eval t) := by
-  dsimp only
-  let E : degreeLT ℝ q := (T : ℝ[X]).eval 1 • Q - T
-  have h := hQ E
-  rw [Submodule.coe_sub, Submodule.coe_smul] at h
-  have hparts := dgHeatForm_eq_eval_one_sub_integral z (E : ℝ[X]) (T : ℝ[X])
-  simp only [E, Submodule.coe_sub, Submodule.coe_smul] at hparts
-  let B := dgHeatForm z (E : ℝ[X])
-  have hlin : B ((T : ℝ[X]).eval 1 • (Q : ℝ[X]) - T) =
-      (T : ℝ[X]).eval 1 * B Q - B T := by
-    simp only [map_sub, map_smul, smul_eq_mul]
-  calc
-    _ = (T : ℝ[X]).eval 1 * B Q - B T := by
-      simpa only [B, E, Submodule.coe_sub, Submodule.coe_smul] using hlin
-    _ = _ := by
-      simp only [B, E, Submodule.coe_sub, Submodule.coe_smul]
-      rw [h, hparts]
-      ring
-
-/-- The scaled difference between the discrete adjoint and the exponential Taylor polynomial
-has squared integral norm at most z^(2m) for positive z and degree bound m + 1. -/
+/-- For positive z, the squared integral norm of `T(1)Q - T` is at most z^(2m),
+where Q is the discrete adjoint and T is the degree-at-most-m truncation of exp(zX). -/
 private theorem integral_sq_adjoint_taylor_error_le {m : ℕ} {z : ℝ} (hz : 0 < z)
     (Q : degreeLT ℝ (m + 1))
     (hQ : ∀ p : degreeLT ℝ (m + 1), dgHeatForm z p Q = (p : ℝ[X]).eval 1) :
     let T := trunc (m + 1) (rescale z (PowerSeries.exp ℝ))
     (∫ t in (0 : ℝ)..1, (T.eval 1 * (Q : ℝ[X]).eval t - T.eval t) ^ 2) ≤ z ^ (2 * m) := by
-  dsimp only
-  let T := trunc (m + 1) (rescale z (PowerSeries.exp ℝ))
-  let E := T.eval 1 • (Q : ℝ[X]) - T
+  intro T
   let R := fun t ↦ (T.derivative.eval t - z * T.eval t) / z
   have hT : T ∈ degreeLT ℝ (m + 1) :=
-    (mem_degreeLT_iff_natDegree_lt (Nat.succ_ne_zero m)).2 (PowerSeries.natDegree_trunc_lt _ _)
-  have hB := dgHeatForm_self_scaled_adjoint_sub Q hQ ⟨T, hT⟩
-  have hscale : z * (∫ t in (0 : ℝ)..1, E.eval t * R t) =
-      ∫ t in (0 : ℝ)..1, E.eval t * (T.derivative.eval t - z * T.eval t) := by
-    rw [← intervalIntegral.integral_const_mul]
-    apply intervalIntegral.integral_congr
-    intro t _
-    dsimp only [R]
-    field_simp
-  have hBE : dgHeatForm z E E = z * ∫ t in (0 : ℝ)..1, E.eval t * R t := by
-    rw [hscale]
-    simpa only [E] using hB
-  have hR : Continuous R := by dsimp only [R]; fun_prop
-  have hRbound (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : |R t| ≤ z ^ m := by
+    Polynomial.mem_degreeLT.2 (PowerSeries.degree_trunc_lt _ _)
+  have hres := integral_sq_scaled_adjoint_sub_le hz Q hQ ⟨T, hT⟩
+  have hRbound (t : ℝ) (ht : t ∈ Ioc (0 : ℝ) 1) : |R t| ≤ z ^ m := by
     simp only [R, abs_div, abs_of_pos hz]
     rw [div_le_iff₀ hz, ← pow_succ]
     simpa only [T, abs_of_pos hz] using
       abs_eval_derivative_sub_mul_eval_trunc_rescale_exp_le z
-        ((abs_of_nonneg ht.1).trans_le ht.2) m
-  have hR₂ : (∫ t in (0 : ℝ)..1, R t ^ 2) ≤ z ^ (2 * m) := by
-    calc
-      _ ≤ ∫ _ in (0 : ℝ)..1, (z ^ m) ^ 2 :=
-        intervalIntegral.integral_mono_on zero_le_one ((hR.pow 2).intervalIntegrable 0 1)
-          intervalIntegrable_const fun t ht ↦
-            (sq_abs (R t)).symm.trans_le
-              (pow_le_pow_left₀ (abs_nonneg _) (hRbound t ht) 2)
-      _ = _ := by simp [← pow_mul, Nat.mul_comm m]
-  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1) zero_le_one
-    (E.continuous.memLp_restrict_Ioc (p := 2)) (hR.memLp_restrict_Ioc (p := 2))
-  rw [dgHeatForm_self] at hBE
-  set I := (∫ t in (0 : ℝ)..1, E.eval t ^ 2)
-  have hlin : I ≤ ∫ t in (0 : ℝ)..1, E.eval t * R t := by
-    apply le_of_mul_le_mul_left _ hz
-    linarith only [hBE, sq_nonneg (E.eval 0), sq_nonneg (E.eval 1)]
-  have hbound : I ≤ z ^ (2 * m) := by
-    by_cases hI : 0 < I
-    · apply le_of_mul_le_mul_left _ hI
-      calc
-        I * I = I ^ 2 := (pow_two _).symm
-        _ ≤ _ := (pow_le_pow_left₀ hI.le hlin 2).trans
-          (hCS.trans (mul_le_mul_of_nonneg_left hR₂ hI.le))
-    · exact (le_of_not_gt hI).trans (by positivity)
-  simpa only [I, E, eval_sub, eval_smul, smul_eq_mul] using hbound
+        ((abs_of_nonneg ht.1.le).trans_le ht.2) m
+  have hR₂ := integral_sq_le_of_abs_le_on_unitInterval hRbound
+  rw [← pow_mul, Nat.mul_comm m] at hR₂
+  simpa only [eval_sub, eval_smul, smul_eq_mul] using hres.trans hR₂
 
 /-- For positive z, the squared integral distance from the scaled discrete adjoint
 to the exponential Taylor polynomial of degree less than m is at most 4 z^(2m). -/
@@ -167,28 +118,22 @@ private theorem integral_sq_adjoint_sub_trunc_le {m : ℕ} {z : ℝ} (hz : 0 < z
       4 * z ^ (2 * m) := by
   intro F T
   let L := trunc m F
+  let u := fun t ↦ T.eval 1 * (Q : ℝ[X]).eval t - T.eval t
   let e := fun t ↦ T.eval 1 * (Q : ℝ[X]).eval t - L.eval t
-  have hT := integral_sq_adjoint_taylor_error_le hz Q hQ
-  have he : Continuous e := by dsimp only [e]; fun_prop
-  have hpoint (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      e t ^ 2 ≤ 2 * ((T.eval 1 * (Q : ℝ[X]).eval t - T.eval t) ^ 2 + z ^ (2 * m)) := by
-    have h := pow_le_pow_left₀ (abs_nonneg _) (abs_eval_trunc_succ_sub_trunc_rescale_exp_le z m
-      ((abs_of_nonneg ht.1).trans_le ht.2)) 2
-    rw [sq_abs, abs_of_pos hz, ← pow_mul, Nat.mul_comm m] at h
-    calc
-      e t ^ 2 = ((T.eval 1 * (Q : ℝ[X]).eval t - T.eval t) + (T.eval t - L.eval t)) ^ 2 := by
-        dsimp only [e]
-        ring
-      _ ≤ _ := add_sq_le
-      _ ≤ _ := by gcongr
-  have h := intervalIntegral.integral_mono_on (μ := volume) zero_le_one
-    ((he.pow 2).intervalIntegrable 0 1)
-    (Continuous.intervalIntegrable (by fun_prop) 0 1) hpoint
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add
-    (Continuous.intervalIntegrable (by fun_prop) 0 1) intervalIntegrable_const] at h
-  simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, one_mul, Pi.pow_apply] at h
-  dsimp only [F, T] at h
-  dsimp only at hT
+  have hT : (∫ t in (0 : ℝ)..1, u t ^ 2) ≤ z ^ (2 * m) :=
+    integral_sq_adjoint_taylor_error_le hz Q hQ
+  have hu : Continuous u := by dsimp only [u]; fun_prop
+  have hdiff : ∀ᵐ t ∂volume.restrict (Ioc (0 : ℝ) 1), |u t - e t| ≤ z ^ m := by
+    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (0 : ℝ) 1) measurableSet_Ioc] with t ht
+    have heq : u t - e t = -(T.eval t - L.eval t) := by dsimp only [u, e]; ring
+    rw [heq, abs_neg]
+    simpa only [T, L, F, abs_of_pos hz] using
+      abs_eval_trunc_succ_sub_trunc_rescale_exp_le z m ((abs_of_nonneg ht.1.le).trans_le ht.2)
+  have h := MeasureTheory.integral_sq_le_two_mul_integral_sq_add
+    ((hu.pow 2).intervalIntegrable (μ := volume) 0 1).1 hdiff
+  simp only [measureReal_restrict_apply_univ, Real.volume_real_Ioc_of_le zero_le_one,
+    sub_zero, mul_one, ← intervalIntegral.integral_of_le zero_le_one, ← pow_mul,
+    Nat.mul_comm m] at h
   linarith only [h, hT]
 
 /-- Against a square-integrable load orthogonal to all degrees less than m, the adjoint
@@ -205,12 +150,7 @@ theorem sq_integral_mul_eval_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ}
   let T := trunc (m + 1) F
   let L := trunc m F
   let e := fun t ↦ T.eval 1 * (Q : ℝ[X]).eval t - L.eval t
-  have hL : L ∈ degreeLT ℝ m := by
-    cases m with
-    | zero => simp [L]
-    | succ n =>
-      exact (mem_degreeLT_iff_natDegree_lt (Nat.succ_ne_zero n)).2
-        (PowerSeries.natDegree_trunc_lt _ _)
+  have hL : L ∈ degreeLT ℝ m := Polynomial.mem_degreeLT.2 (PowerSeries.degree_trunc_lt _ _)
   have he : Continuous e := by dsimp only [e]; fun_prop
   have hsplit : (∫ t in (0 : ℝ)..1, e t ^ 2) ≤ 4 * z ^ (2 * m) :=
     integral_sq_adjoint_sub_trunc_le hz Q hQ
@@ -225,8 +165,9 @@ theorem sq_integral_mul_eval_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ}
       intervalIntegral.integral_sub ((hInt Q).const_mul _) (hInt L)]
     simp only [intervalIntegral.integral_const_mul, horth L hL, sub_zero]
   have hp : 1 ≤ T.eval 1 := one_le_eval_trunc_rescale_exp (by simpa using hz.le) m
-  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1) zero_le_one
-    hd (he.memLp_restrict_Ioc (p := 2))
+  have hCS := sq_intervalIntegral_mul_le (μ := volume) (a := 0) (b := 1) (f := d) (g := e)
+    (by simpa only [uIoc_of_le zero_le_one] using hd)
+    (by simpa only [uIoc_of_le zero_le_one] using he.memLp_restrict_Ioc (p := 2))
   calc
     _ ≤ (T.eval 1 * ∫ t in (0 : ℝ)..1, d t * (Q : ℝ[X]).eval t) ^ 2 := by
       rw [mul_pow]
@@ -240,11 +181,7 @@ theorem sq_integral_mul_eval_le_of_forall_dgHeatForm_eq_eval_one {m : ℕ}
           exact mul_le_mul_of_nonneg_left hsplit
             (intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _)
 
-/-- For degree at most m with m > 0, scaled reaction parameter 0 < z ≤ 1, and a
-square-integrable reaction load orthogonal to polynomials of degree less than m, the squared
-outgoing value is at most the squared incoming value plus 8 z^(2m+1) times the squared
-integral norm of the load. -/
-theorem sq_eval_one_le_of_dgHeatForm_eq_orthogonal {m : ℕ} (hm : 0 < m)
+private theorem sq_eval_one_le_of_orthogonal_load_of_dgHeatForm_eq_of_le_one {m : ℕ} (hm : 0 < m)
     {z x : ℝ} (hz : 0 < z) (hz₁ : z ≤ 1) (W : degreeLT ℝ (m + 1))
     {d : ℝ → ℝ} (hd : MemLp d 2 (volume.restrict (Ioc (0 : ℝ) 1)))
     (horth : ∀ p ∈ degreeLT ℝ m, ∫ t in (0 : ℝ)..1, d t * p.eval t = 0)
@@ -265,5 +202,31 @@ theorem sq_eval_one_le_of_dgHeatForm_eq_orthogonal {m : ℕ} (hm : 0 < m)
   nlinarith only [mul_le_mul_of_nonneg_left hload (by positivity : 0 ≤ 2 * z),
     mul_nonneg hz.le (sq_nonneg (x - 2 * r * J)),
     mul_nonneg (sub_nonneg.2 hgap) (by positivity : 0 ≤ x ^ 2 + 2 * z * J ^ 2)]
+
+/-- For degree at most m and scaled reaction parameter z ≥ 0, let d be a square-integrable
+load profile orthogonal to polynomials of degree less than m. If the variational right-hand
+side is x p(0) + z ∫ d p, then the squared outgoing value is at most x² + 8 z^(2m+1) ∫ d². -/
+theorem sq_eval_one_le_of_orthogonal_load_of_dgHeatForm_eq {m : ℕ}
+    {z x : ℝ} (hz : 0 ≤ z) (W : degreeLT ℝ (m + 1))
+    {d : ℝ → ℝ} (hd : MemLp d 2 (volume.restrict (Ioc (0 : ℝ) 1)))
+    (horth : ∀ p ∈ degreeLT ℝ m, ∫ t in (0 : ℝ)..1, d t * p.eval t = 0)
+    (hW : ∀ p : degreeLT ℝ (m + 1),
+      dgHeatForm z W p = x * (p : ℝ[X]).eval 0 + z * ∫ t in (0 : ℝ)..1, d t * (p : ℝ[X]).eval t) :
+    (W : ℝ[X]).eval 1 ^ 2 ≤ x ^ 2 + 8 * z ^ (2 * m + 1) * ∫ t in (0 : ℝ)..1, d t ^ 2 := by
+  by_cases hsmall : 0 < m ∧ 0 < z ∧ z ≤ 1
+  · exact sq_eval_one_le_of_orthogonal_load_of_dgHeatForm_eq_of_le_one hsmall.1 hsmall.2.1
+      hsmall.2.2 W hd horth hW
+  have hweight : z ≤ 8 * z ^ (2 * m + 1) := by
+    rcases hz.eq_or_lt with rfl | hz'
+    · positivity
+    rw [pow_succ, ← mul_assoc]
+    apply le_mul_of_one_le_left hz
+    apply one_le_mul_of_one_le_of_one_le (by norm_num)
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · simp
+    · exact one_le_pow₀ (le_of_not_ge fun hz₁ ↦ hsmall ⟨hm, hz', hz₁⟩)
+  exact (sq_eval_one_le_of_dgHeatForm_self_eq hz W hd (hW W)).trans (by
+    gcongr
+    exact intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _)
 
 end TauCeti

@@ -93,36 +93,18 @@ theorem sq_eval_one_sub_le_of_dgHeatForm {m : ℕ} {z x : ℝ} (hz : 0 ≤ z)
       dgHeatForm z P p = (∫ t in (0 : ℝ)..1, (deriv u t + z * u t) * p.eval t) + x * p.eval 0) :
     ((P : ℝ[X]).eval 1 - u 1) ^ 2 ≤ (x - u 0) ^ 2 +
       z * ∫ t in (0 : ℝ)..1, (u t - (rightRadauProjection m u : ℝ[X]).eval t) ^ 2 := by
-  let R : degreeLT ℝ (m + 1) := rightRadauProjection m u
-  let W : ℝ[X] := (P : ℝ[X]) - R
-  have hW : W ∈ degreeLT ℝ (m + 1) := Submodule.sub_mem _ P.property R.property
-  have heq : dgHeatForm z W W =
-      (x - u 0) * W.eval 0 + z * ∫ t in (0 : ℝ)..1, (u t - (R : ℝ[X]).eval t) * W.eval t := by
-    simpa only [W, R] using dgHeatForm_sub_rightRadauProjection hu P h hW
-  rw [dgHeatForm_self] at heq
-  have hI : 2 * (∫ t in (0 : ℝ)..1, (u t - (R : ℝ[X]).eval t) * W.eval t) ≤
-      (∫ t in (0 : ℝ)..1, (u t - (R : ℝ[X]).eval t) ^ 2) +
-        ∫ t in (0 : ℝ)..1, W.eval t ^ 2 := by
-    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_add
-      (by apply Continuous.intervalIntegrable; fun_prop)
-      (by apply Continuous.intervalIntegrable; fun_prop)]
-    apply intervalIntegral.integral_mono_on zero_le_one
-      (by apply Continuous.intervalIntegrable; fun_prop)
-      (by apply Continuous.intervalIntegrable; fun_prop)
-    intro t _
-    nlinarith [sq_nonneg (u t - (R : ℝ[X]).eval t - W.eval t)]
-  have hI' := mul_le_mul_of_nonneg_left hI hz
-  have hbound : W.eval 1 ^ 2 ≤ (x - u 0) ^ 2 +
-      z * ∫ t in (0 : ℝ)..1, (u t - (R : ℝ[X]).eval t) ^ 2 := by
-    have hpos := mul_nonneg hz (intervalIntegral.integral_nonneg (μ := volume) zero_le_one
-      (f := fun t ↦ W.eval t ^ 2) fun t _ ↦ sq_nonneg _)
-    nlinarith only [heq, hI', hpos, sq_nonneg (W.eval 0 - (x - u 0))]
-  simpa [W, R] using hbound
+  have hstep := sq_eval_one_le_of_dgHeatForm_self_eq hz
+    ((P : ℝ[X]) - rightRadauProjection m u)
+    ((hu.continuous.sub (rightRadauProjection m u : ℝ[X]).continuous).memLp_restrict_Ioc
+      (p := 2))
+    (dgHeatForm_sub_rightRadauProjection hu P h
+      (Submodule.sub_mem _ P.property (rightRadauProjection m u).property))
+  simpa only [eval_sub, eval_one_rightRadauProjection, Pi.sub_apply] using hstep
 
 /-- For a continuously differentiable exact scalar profile and nonnegative scaled reaction
-coefficient, one dG step of degree at most m, where m is positive, bounds the squared outgoing
-error by the squared incoming error plus 8 z^(2m+1) times the squared integral Radau defect. -/
-theorem sq_eval_one_sub_le_of_dgHeatForm_superconvergence {m : ℕ} (hm : 0 < m)
+coefficient, one dG step of degree at most m bounds the squared outgoing error by the
+squared incoming error plus 8 z^(2m+1) times the squared integral Radau defect. -/
+theorem sq_eval_one_sub_le_of_dgHeatForm_superconvergence {m : ℕ}
     {z x : ℝ} (hz : 0 ≤ z)
     {u : ℝ → ℝ} (hu : ContDiff ℝ 1 u) (P : degreeLT ℝ (m + 1))
     (h : ∀ p ∈ degreeLT ℝ (m + 1),
@@ -130,27 +112,16 @@ theorem sq_eval_one_sub_le_of_dgHeatForm_superconvergence {m : ℕ} (hm : 0 < m)
     ((P : ℝ[X]).eval 1 - u 1) ^ 2 ≤ (x - u 0) ^ 2 +
       8 * z ^ (2 * m + 1) * ∫ t in (0 : ℝ)..1, (u t - (rightRadauProjection m u : ℝ[X]).eval t) ^ 2
       := by
-  rcases eq_or_lt_of_le hz with rfl | hz'
-  · simpa using sq_eval_one_sub_le_of_dgHeatForm hz hu P h
-  by_cases hz₁ : z ≤ 1
-  · have hstep := sq_eval_one_le_of_dgHeatForm_eq_orthogonal hm hz' hz₁
-      (P - rightRadauProjection m u)
-      ((hu.continuous.sub (rightRadauProjection m u : ℝ[X]).continuous).memLp_restrict_Ioc
-        (p := 2))
-      (fun p hp ↦ integral_sub_rightRadauProjection_mul_eval_eq_zero m
-        (hu.continuous.intervalIntegrable 0 1) hp)
-      (fun p ↦ by
-        simpa only [Submodule.coe_sub, Pi.sub_apply] using
-          dgHeatForm_sub_rightRadauProjection hu P h p.property)
-    simpa only [Submodule.coe_sub, eval_sub, eval_one_rightRadauProjection, Pi.sub_apply]
-      using hstep
-  · have hweight : z ≤ 8 * z ^ (2 * m + 1) := by
-      rw [pow_succ, ← mul_assoc]
-      exact le_mul_of_one_le_left hz
-        (one_le_mul_of_one_le_of_one_le (by norm_num) (one_le_pow₀ (le_of_not_ge hz₁)))
-    exact (sq_eval_one_sub_le_of_dgHeatForm hz hu P h).trans (by
-      gcongr
-      exact intervalIntegral.integral_nonneg zero_le_one fun _ _ ↦ sq_nonneg _)
+  have hstep := sq_eval_one_le_of_orthogonal_load_of_dgHeatForm_eq hz
+    (P - rightRadauProjection m u)
+    ((hu.continuous.sub (rightRadauProjection m u : ℝ[X]).continuous).memLp_restrict_Ioc
+      (p := 2))
+    (fun p hp ↦ integral_sub_rightRadauProjection_mul_eval_eq_zero m
+      (hu.continuous.intervalIntegrable 0 1) hp)
+    (fun p ↦ by
+      simpa only [Submodule.coe_sub, Pi.sub_apply] using
+        dgHeatForm_sub_rightRadauProjection hu P h p.property)
+  simpa only [Submodule.coe_sub, eval_sub, eval_one_rightRadauProjection, Pi.sub_apply] using hstep
 
 /-- A scalar reference step increases the squared error by at most the specified
 multiple of the squared integral Radau defect. -/
@@ -435,7 +406,7 @@ theorem exists_dg_nodal_superconvergence (q : ℕ) (hq : 2 ≤ q) :
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : q ≠ 0)
   have href : IsDGReferenceErrorBound m (2 * m) 8 := by
     intro z x hz u hu P h
-    exact sq_eval_one_sub_le_of_dgHeatForm_superconvergence (by omega) hz hu P h
+    exact sq_eval_one_sub_le_of_dgHeatForm_superconvergence hz hu P h
   have htime : 4 * (m + 1) - 2 = 2 * (m + 1) + 2 * m := by omega
   have hspace : 2 * (m + 1) - 1 = 2 * m + 1 := by omega
   simpa only [htime, hspace] using exists_dg_error_sq_le_of_reference m (2 * m) (by norm_num) href
