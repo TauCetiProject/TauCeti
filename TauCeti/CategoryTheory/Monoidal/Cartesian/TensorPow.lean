@@ -5,8 +5,10 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Tensor powers in cartesian monoidal categories
@@ -14,6 +16,8 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
 The native tensor power is the finite product of copies of its object in a cartesian monoidal
 category. We give its coordinate projections, tuple lift, and universal property. We also describe
 how coordinates behave under tensor-power maps and under the isomorphism appending a coordinate.
+The block product formula computes the product of a weight over two concatenated tuples.
+The sum isomorphism and its component equation describe the block swap followed by concatenation.
 -/
 
 public section
@@ -163,3 +167,51 @@ theorem lift_comp_tensorPowSuccIso_inv {T X : C} (n : ℕ)
   rw [← lift_comp_tensorPowSuccIso_hom n x, Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 end TauCeti.tensorPow
+
+namespace TauCeti
+
+variable {C : Type*} [Category* C] [CartesianMonoidalCategory C]
+
+/-- The product of a weight over a concatenated tuple is the product over the two blocks. -/
+theorem prod_lift_tensorPowAddIso {M : Type*} [CommMonoid M] {T A : C}
+    (w : (T ⟶ A) → M) (m n : ℕ) (x : T ⟶ tensorPow A m) (y : T ⟶ tensorPow A n) :
+    (∏ i, w (lift x y ≫ (tensorPowAddIso A m n).hom ≫ tensorPow.π A (n + m) i)) =
+      (∏ i, w (x ≫ tensorPow.π A m i)) * ∏ i, w (y ≫ tensorPow.π A n i) := by
+  induction m with
+  | zero =>
+    simp [tensorPowAddIso_zero, lift_leftUnitor_hom_assoc]
+  | succ m ih =>
+    let x₀ := x ≫ fst A (tensorPow A m)
+    let x' := x ≫ snd A (tensorPow A m)
+    have h : lift x y ≫ (tensorPowAddIso A (m + 1) n).hom =
+        lift x₀ (lift x' y ≫ (tensorPowAddIso A m n).hom) := by
+      calc
+        _ = lift (lift x₀ x') y ≫ (tensorPowAddIso A (m + 1) n).hom := by
+          simp [x₀, x']
+        _ = _ := by
+          rw [tensorPowAddIso_succ_hom, lift_lift_associator_hom_assoc, lift_whiskerLeft]
+    simp only [← Category.assoc (lift x y), h]
+    simp only [Nat.add_succ]
+    rw [Fin.prod_univ_succ, Fin.prod_univ_succ]
+    simp only [tensorPow.π_zero, tensorPow.π_succ, lift_fst, lift_snd_assoc, Category.assoc]
+    rw [ih x', mul_assoc]
+    simp only [x₀, x', Category.assoc]
+
+/-- Swap two blocks of a cartesian tensor power and concatenate them. -/
+def tensorPowSumIso [BraidedCategory C] (A : C) (m n : ℕ) :
+    tensorPow A m ⊗ tensorPow A n ≅ tensorPow A (m + n) :=
+  (β_ (tensorPow A m) (tensorPow A n)) ≪≫ tensorPowAddIso A n m
+
+/-- The sum isomorphism pairs the two projections in swapped order before concatenation. -/
+theorem tensorPowSumIso_hom [BraidedCategory C] (A : C) (m n : ℕ) :
+    (tensorPowSumIso A m n).hom =
+      lift (snd (tensorPow A m) (tensorPow A n)) (fst (tensorPow A m) (tensorPow A n)) ≫
+        (tensorPowAddIso A n m).hom := by
+  have h : (β_ (tensorPow A m) (tensorPow A n)).hom =
+      lift (snd (tensorPow A m) (tensorPow A n)) (fst (tensorPow A m) (tensorPow A n)) := by
+    apply CartesianMonoidalCategory.hom_ext
+    · rw [braiding_hom_fst, lift_fst]
+    · rw [braiding_hom_snd, lift_snd]
+  simp only [tensorPowSumIso, Iso.trans_hom, h]
+
+end TauCeti
