@@ -32,6 +32,8 @@ when it has power one for every `f i` (`Finset.pow_gcd_eq_one`), the finite form
   `∑ i ∈ s, f i * c i = 1` for some `c : ι → ℤ`.
 * `Finset.natCast_gcd`: the gcd in `ℕ` of natural numbers, cast to `ℤ`, is their gcd in `ℤ`.
 * `Finset.pow_gcd_eq_one`: `a ^ s.gcd f = 1` if and only if `a ^ f i = 1` for every `i ∈ s`.
+* `Finset.gcd_update_sub`: subtracting `f i` from `f j` (`i ∈ s`, `i ≠ j`, `f i ≤ f j`)
+  leaves `s.gcd f` unchanged.
 -/
 
 public section
@@ -67,5 +69,25 @@ theorem natCast_gcd {ι : Type*} {s : Finset ι} {f : ι → ℕ} :
 theorem pow_gcd_eq_one {M ι : Type*} [Monoid M] (a : M) {s : Finset ι} {f : ι → ℕ} :
     a ^ s.gcd f = 1 ↔ ∀ i ∈ s, a ^ f i = 1 := by
   simp only [← orderOf_dvd_iff_pow_eq_one, Finset.dvd_gcd_iff]
+
+/-- Subtracting `f i` from `f j` (`i ∈ s`, `i ≠ j`, `f i ≤ f j`) leaves the greatest common
+divisor of a finite family of natural numbers over `s` unchanged. -/
+theorem gcd_update_sub {ι : Type*} [DecidableEq ι] (s : Finset ι) (f : ι → ℕ) {i j : ι}
+    (hi : i ∈ s) (hij : i ≠ j) (hle : f i ≤ f j) :
+    s.gcd (Function.update f j (f j - f i)) = s.gcd f := by
+  refine Nat.dvd_antisymm (Finset.dvd_gcd fun k hk ↦ ?_) (Finset.dvd_gcd fun k hk ↦ ?_)
+  · by_cases hkj : k = j
+    · subst hkj
+      have hk' := Finset.gcd_dvd hk (f := Function.update f k (f k - f i))
+      have hi' := Finset.gcd_dvd hi (f := Function.update f k (f k - f i))
+      rw [Function.update_self] at hk'
+      rw [Function.update_of_ne hij] at hi'
+      simpa [Nat.sub_add_cancel hle] using Nat.dvd_add hk' hi'
+    · simpa [hkj] using Finset.gcd_dvd hk (f := Function.update f j (f j - f i))
+  · by_cases hkj : k = j
+    · subst hkj
+      rw [Function.update_self]
+      exact Nat.dvd_sub (Finset.gcd_dvd hk) (Finset.gcd_dvd hi)
+    · simpa [hkj] using Finset.gcd_dvd hk (f := f)
 
 end Finset

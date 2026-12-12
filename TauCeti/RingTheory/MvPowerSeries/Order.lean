@@ -81,7 +81,12 @@ The degree-zero component of a series is its constant term
 (`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), over a nontrivial semiring every coordinate
 variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring without zero
 divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
-(`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`).
+(`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`); over any semiring, the zero
+weight assigns `0` to every nonzero series (`MvPowerSeries.weightedOrder_zero_weight`), scaling
+weights by `m ≠ 0` scales `weightedOrder` by `m` (`MvPowerSeries.weightedOrder_smul`), and
+`weightedOrder` transforms naturally under variable renaming
+(`MvPowerSeries.weightedOrder_renameEquiv`) and splitting off zero-weight variables
+(`MvPowerSeries.weightedOrder_sumAlgEquiv`).
 
 For two-variable series with linear coefficients one, the degree-one component is `X + Y`.
 Over a ring, vanishing of the constant coefficient then puts the remainder after subtracting
@@ -248,6 +253,78 @@ theorem homogeneousComponent_pow_of_constantCoeff_eq_zero (hf : constantCoeff f 
     (by simpa using one_le_order_iff_constCoeff_eq_zero.mpr hf) n
 
 end Powers
+
+section WeightedOrder
+
+variable {σ τ R : Type*}
+
+open scoped Classical in
+/-- A nonzero power series has weighted order `0` with respect to the zero weight. -/
+theorem weightedOrder_zero_weight [Semiring R] (f : MvPowerSeries σ R) :
+    f.weightedOrder 0 = if f = 0 then (⊤ : ℕ∞) else 0 := by
+  by_cases hf : f = 0; · subst hf; simp
+  obtain ⟨d, hd, _⟩ :=
+    exists_coeff_ne_zero_and_weightedOrder 0 ((ne_zero_iff_weightedOrder_finite 0).mp hf)
+  rw [ite_eq_right hf]
+  exact le_antisymm ((weightedOrder_le 0 hd).trans_eq (by simp [Finsupp.weight_apply])) bot_le
+
+/-- Scaling a weight vector by `m ≠ 0` multiplies `weightedOrder` by `m`. -/
+theorem weightedOrder_smul [Semiring R] (f : MvPowerSeries σ R) {m : ℕ} (hm : m ≠ 0) (w : σ → ℕ) :
+    f.weightedOrder (m • w) = m • f.weightedOrder w := by
+  by_cases hf : f = 0; · subst hf; simp [hm]
+  have hf_fin := (ne_zero_iff_weightedOrder_finite w).mp hf
+  obtain ⟨d, hfd, hd⟩ := exists_coeff_ne_zero_and_weightedOrder w hf_fin
+  have hwt (e : σ →₀ ℕ) : Finsupp.weight (m • w) e = m * Finsupp.weight w e := by
+    simp [Finsupp.weight_apply, Finsupp.sum, Finset.mul_sum, mul_left_comm]
+  refine le_antisymm ((weightedOrder_le (m • w) hfd).trans_eq (by
+      rw [hwt, Nat.cast_mul, ← nsmul_eq_mul, hd]))
+    (le_weightedOrder (m • w) fun e he ↦ coeff_eq_zero_of_lt_weightedOrder w ?_)
+  rw [hwt, Nat.cast_mul, nsmul_eq_mul] at he; rw [← hf_fin, ENat.natCast_lt_natCast]
+  exact lt_of_mul_lt_mul_left (by
+    rw [← ENat.natCast_lt_natCast, Nat.cast_mul, Nat.cast_mul, hf_fin]; exact he) (Nat.zero_le m)
+
+private theorem weightedOrder_rename_le [CommSemiring R] (e : σ ≃ τ) (w : τ → ℕ)
+    (f : MvPowerSeries σ R) : f.weightedOrder (w ∘ e) ≤ (renameEquiv R e f).weightedOrder w := by
+  refine le_weightedOrder w fun d hd ↦ ?_
+  let x := d.embDomain e.symm.toEmbedding
+  have hx : x.embDomain e.toEmbedding = d := by
+    ext t
+    conv_lhs => rw [← e.apply_symm_apply t]
+    rw [← Equiv.coe_toEmbedding e, Finsupp.embDomain_apply_self,
+      ← Equiv.coe_toEmbedding e.symm, Finsupp.embDomain_apply_self]
+  have hcoeff : coeff d (renameEquiv R e f) = coeff x f := by
+    simpa [hx, renameEquiv_apply] using coeff_embDomain_rename e.toEmbedding f x
+  rw [hcoeff]
+  exact coeff_eq_zero_of_lt_weightedOrder (w ∘ e) (by
+    simpa [x, Finsupp.weight_apply, Finsupp.sum_embDomain] using hd)
+
+/-- Variable renaming pulls back `weightedOrder` along precomposition of weights. -/
+theorem weightedOrder_renameEquiv [CommSemiring R] (e : σ ≃ τ) (w : τ → ℕ)
+    (f : MvPowerSeries σ R) : (renameEquiv R e f).weightedOrder w = f.weightedOrder (w ∘ e) :=
+  le_antisymm (by simpa [Function.comp_assoc] using
+    weightedOrder_rename_le (R := R) e.symm (w ∘ e) (renameEquiv R e f))
+    (weightedOrder_rename_le e w f)
+
+/-- Variables with weight zero are absorbed into the coefficient ring via `sumAlgEquiv`. -/
+theorem weightedOrder_sumAlgEquiv [Semiring R] {w : σ ⊕ τ → ℕ} (hw : ∀ j, w (.inr j) = 0)
+    (f : MvPowerSeries (σ ⊕ τ) R) :
+    (sumAlgEquiv ℕ R σ τ f).weightedOrder (w ∘ .inl) = f.weightedOrder w := by
+  have hwt (a : σ →₀ ℕ) (b : τ →₀ ℕ) :
+      Finsupp.weight w (a.sumElim b) = Finsupp.weight (w ∘ .inl) a := by
+    simp only [Finsupp.weight_apply, Finsupp.sum_sumElim, smul_eq_mul]
+    dsimp only [Function.comp_def]; simp [hw]
+  refine le_antisymm (le_weightedOrder w fun d hd ↦ ?_) (le_weightedOrder (w ∘ .inl) fun a ha ↦ ?_)
+  · rw [← Finsupp.comapDomain_sumElim_comapDomain d]
+    have hd' : (Finsupp.weight (w ∘ .inl) (d.comapDomain Sum.inl Sum.inl_injective.injOn) : ℕ∞) <
+        (sumAlgEquiv ℕ R σ τ f).weightedOrder (w ∘ .inl) := by
+      rwa [← hwt (d.comapDomain Sum.inl Sum.inl_injective.injOn)
+        (d.comapDomain Sum.inr Sum.inr_injective.injOn), Finsupp.comapDomain_sumElim_comapDomain]
+    rw [← coeff_coeff_sumAlgEquiv (R := ℕ), coeff_eq_zero_of_lt_weightedOrder (w ∘ .inl) hd',
+      coeff_zero]
+  · ext b; rw [coeff_coeff_sumAlgEquiv, coeff_zero]
+    exact coeff_eq_zero_of_lt_weightedOrder w (by simpa [hwt] using ha)
+
+end WeightedOrder
 
 section Components
 
