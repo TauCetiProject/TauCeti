@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Div
+public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.RingDivision
 import Mathlib.RingTheory.Ideal.Quotient.Basic
@@ -22,6 +23,11 @@ Over a ring, division by a monic `Φ` of degree `k` sends polynomials of degree 
 to quotients of degree less than `N`, and a polynomial that is a multiple of `Φ` modulo an element
 `t` has remainder divisible by `t`. If moreover that polynomial is monic, then `t` is a unit or `Φ`
 has degree at most its degree.
+
+Over a commutative ring, a divisor `f` of a monic polynomial, for instance a monic `f`, can be
+cancelled against constants that are not zero divisors: if `f` divides `c p`, it divides `p`. So if
+the ideal `(f, g)` contains such a constant, `f` and `g` behave like coprime polynomials: `f * g`
+divides every common multiple of `f` and `g`.
 
 Over a ring, the remainder of `p` modulo `X ^ n` is its truncation below degree `n`: it keeps the
 coefficients of `p` in degrees `< n` and has no others. Over a commutative ring this reads the
@@ -42,6 +48,11 @@ representative, in degrees `< n`.
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
   coefficients of the remainder of `p` modulo `X ^ n`.
+* `Polynomial.Monic.dvd_of_dvd_C_mul`: a divisor `f` of a monic polynomial dividing `c p`, for
+  `c` not a zero divisor, divides `p`.
+* `Polynomial.Monic.mul_dvd_of_C_mem_span_pair`: if `(f, g)` contains a constant that is not a
+  zero divisor and `f` divides a monic polynomial, then `f * g` divides every common multiple of
+  `f` and `g`.
 -/
 
 public section
@@ -163,6 +174,34 @@ theorem Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul {f Φ a : R[X]} {t : R} (h
   have := congrArg natDegree hmap
   rw [hf.natDegree_map, (hΦ.map φ).natDegree_mul' ha, hΦ.natDegree_map] at this
   omega
+
+/-- A divisor `f` of a monic polynomial `F`, for instance `F` itself, cancels constants that are
+not zero divisors: if `f` divides `C c * p`, then `f` divides `p`. -/
+theorem Monic.dvd_of_dvd_C_mul {F f p : R[X]} (hF : F.Monic) (hf : f ∣ F) {c : R}
+    (hc : IsLeftRegular c) (h : f ∣ C c * p) : f ∣ p := by
+  -- Writing `F = f k`, the monic `F` divides `C c * (p * k)`, hence `p * k`, and the cofactor `k`
+  -- cancels as it is not a zero divisor, since `F` is not.
+  obtain ⟨k, rfl⟩ := hf
+  have hpk : f * k ∣ C c * (p * k) := by
+    rw [← mul_assoc]
+    exact mul_dvd_mul_right h k
+  rw [← modByMonic_eq_zero_iff_dvd hF, ← smul_eq_C_mul, smul_modByMonic] at hpk
+  have := (modByMonic_eq_zero_iff_dvd hF).1
+    (hc.isSMulRegular.polynomial (hpk.trans (smul_zero c).symm))
+  rw [mul_comm f, mul_comm p] at this
+  exact hF.isRegular.left.of_mul.dvd_cancel_left.1 this
+
+/-- If `f` divides a monic polynomial `F` and the ideal `(f, g)` contains a constant `c` that is
+not a zero divisor, then `f * g` divides every common multiple of `f` and `g`. -/
+theorem Monic.mul_dvd_of_C_mem_span_pair {F f g x : R[X]} (hF : F.Monic) (hf : f ∣ F) {c : R}
+    (hc : IsLeftRegular c) (hfg : C c ∈ Ideal.span {f, g}) (hfx : f ∣ x) (hgx : g ∣ x) :
+    f * g ∣ x := by
+  obtain ⟨a, b, hab⟩ := Ideal.mem_span_pair.1 hfg
+  obtain ⟨h, rfl⟩ := hgx
+  rw [mul_comm g]
+  refine mul_dvd_mul_right (hF.dvd_of_dvd_C_mul hf hc ?_) g
+  rw [← hab, add_mul, mul_assoc b]
+  exact dvd_add ((dvd_mul_left f a).mul_right h) (hfx.mul_left b)
 
 end CommRing
 
