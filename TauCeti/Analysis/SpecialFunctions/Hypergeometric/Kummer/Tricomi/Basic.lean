@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.PartialDslope
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.IntegerCompl
 
 /-!
 # Tricomi's function on the logarithmic plane
@@ -247,5 +248,28 @@ theorem kummerULog_zero_left (b w : ℂ) : kummerULog 0 b w = 1 := by
 @[simp]
 theorem kummerU_zero_left (b z : ℂ) : kummerU 0 b z = 1 := by
   rw [kummerU_def, kummerULog_zero_left]
+
+/-- The elementary case `U(a, a + 1, exp w) = exp (-a w)` on the logarithmic plane, at every
+parameter (DLMF 13.6.4). -/
+@[simp]
+theorem kummerULog_add_one (a w : ℂ) : kummerULog a (a + 1) w = exp (-(a * w)) := by
+  refine congrFun (eq_of_forall_ne_intCast
+    (f := fun a ↦ kummerULog a (a + 1) w) (g := fun a ↦ exp (-(a * w)))
+    (by fun_prop) (by fun_prop) fun a hb ↦ ?_) a
+  -- off the integers: the bracket identity `kummerUBracket_add_one`; both sides are continuous
+  have hb1 (n : ℤ) : a + 1 ≠ n := fun h ↦ hb (n - 1) (by
+    push_cast
+    linear_combination h)
+  have hs : sin (π * a) ≠ 0 := sin_pi_mul_ne_zero
+    (mem_integerComplement_iff.mpr (not_exists.mpr fun n hn ↦ hb n hn.symm))
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [kummerULog_eq_div_sin a hb1, kummerUBracket_add_one, mul_add, mul_one, sin_add_pi]
+  field_simp
+
+/-- **DLMF 13.6.4**: `U(a, a + 1, z) = z ^ (-a)` on the principal branch, for `z ≠ 0` and every
+`a`. -/
+@[simp]
+theorem kummerU_add_one (a : ℂ) {z : ℂ} (hz : z ≠ 0) : kummerU a (a + 1) z = z ^ (-a) := by
+  rw [kummerU_def, kummerULog_add_one, cpow_def_of_ne_zero hz, mul_neg, mul_comm]
 
 end Complex
