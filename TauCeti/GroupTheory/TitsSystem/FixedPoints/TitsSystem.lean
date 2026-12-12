@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.Subgroup.ZPowers
 public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
 public import TauCeti.GroupTheory.TitsSystem.FixedPoints.Basic
@@ -44,8 +43,8 @@ instance for the trivial endomorphism.
 
 ## Main declarations
 
-* `TauCeti.TitsSystem.range_subgroupWeylHom_fixedSubgroup`: the classes of the fixed elements of
-  `N` are the Weyl elements fixed by the induced endomorphism.
+* `TauCeti.TitsSystem.range_comapWeylGroupHom_subtype_fixedSubgroup`: the classes of the fixed
+  elements of `N` are the Weyl elements fixed by the induced endomorphism.
 * `TauCeti.TitsSystem.doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset`: the multiplication
   axiom for the double cosets of `B^F`.
 * `TauCeti.TitsSystem.fixedPoints`: the Tits system `(B^F, N^F)` on the fixed points.
@@ -53,9 +52,10 @@ instance for the trivial endomorphism.
 * `TauCeti.TitsSystem.fixedPoints_simple` and `TauCeti.TitsSystem.fixedPoints_bruhatCell`: its
   simple reflections are the elements of `R`, and its Bruhat cells are the fixed points of the
   Bruhat cells of `G`.
-* `TauCeti.TitsSystem.closure_simple_eq_fixedSubgroup_weylMap` and
-  `TauCeti.TitsSystem.exists_mem_closure_and_forall_eq_one_or_eq`: the hypotheses on `R = S` when
-  every simple reflection has a fixed representative.
+* `TauCeti.TitsSystem.closure_simple_eq_fixedSubgroup_weylMap`: the simple reflections generate
+  the fixed Weyl elements when every simple reflection has a fixed representative. With
+  `TauCeti.TitsSystem.exists_mem_closure_and_forall_eq_one_or_eq`, this gives the hypotheses on
+  `R = S`.
 * `TauCeti.TitsSystem.isIrreducible_fixedPoints_simple_iff`: in that case the Tits system on the
   fixed points is irreducible exactly when the original one is.
 
@@ -79,21 +79,25 @@ variable {G : Type*} [Group G] (T : TitsSystem G) (F : G →* G)
 
 /-- The class of a fixed element of `N` in the Weyl group is fixed by the induced endomorphism of
 the Weyl group. -/
-theorem range_subgroupWeylHom_fixedSubgroup_le :
-    (T.subgroupWeylHom (fixedSubgroup F)).range ≤ fixedSubgroup (T.weylMap T F hB hN) := by
+theorem range_comapWeylGroupHom_subtype_fixedSubgroup_le :
+    (T.comapWeylGroupHom (fixedSubgroup F).subtype).range ≤
+      fixedSubgroup (T.weylMap T F hB hN) := by
   intro w hw
-  obtain ⟨n, hn, rfl⟩ := (T.mem_range_subgroupWeylHom_iff _).mp hw
+  rw [T.mem_range_comapWeylGroupHom_iff, Subgroup.range_subtype] at hw
+  obtain ⟨n, hn, rfl⟩ := hw
   exact T.weylMap_mk_of_map_eq F hB hN hn
 
 /-- If every Weyl element fixed by the induced endomorphism has a fixed representative in `N`, then
 the classes of the fixed elements of `N` are exactly the fixed Weyl elements. -/
-theorem range_subgroupWeylHom_fixedSubgroup
+theorem range_comapWeylGroupHom_subtype_fixedSubgroup
     (hrep : ∀ w ∈ fixedSubgroup (T.weylMap T F hB hN), ∃ n : T.subgroupN,
       QuotientGroup.mk n = w ∧ F n = n) :
-    (T.subgroupWeylHom (fixedSubgroup F)).range = fixedSubgroup (T.weylMap T F hB hN) := by
-  refine le_antisymm (T.range_subgroupWeylHom_fixedSubgroup_le F hB hN) fun w hw ↦ ?_
+    (T.comapWeylGroupHom (fixedSubgroup F).subtype).range =
+      fixedSubgroup (T.weylMap T F hB hN) := by
+  refine le_antisymm (T.range_comapWeylGroupHom_subtype_fixedSubgroup_le F hB hN) fun w hw ↦ ?_
   obtain ⟨n, rfl, hn⟩ := hrep w hw
-  exact (T.mem_range_subgroupWeylHom_iff _).mpr ⟨n, hn, rfl⟩
+  rw [T.mem_range_comapWeylGroupHom_iff, Subgroup.range_subtype]
+  exact ⟨n, hn, rfl⟩
 
 /-! ### The multiplication axiom -/
 
@@ -148,9 +152,9 @@ theorem doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset {J : Set T.simple}
 /-- If the fixed part of every cell with fixed index is one double coset of the fixed points of
 `B`, represented by a fixed element of `N`, then the classes of the fixed elements of `N` are
 exactly the fixed Weyl elements. -/
-theorem range_subgroupWeylHom_fixedSubgroup_of_forall :
-    (T.subgroupWeylHom (fixedSubgroup F)).range = fixedSubgroup (T.weylMap T F hB hN) :=
-  T.range_subgroupWeylHom_fixedSubgroup F hB hN fun w hw ↦
+theorem range_comapWeylGroupHom_subtype_fixedSubgroup_of_forall :
+    (T.comapWeylGroupHom (fixedSubgroup F).subtype).range = fixedSubgroup (T.weylMap T F hB hN) :=
+  T.range_comapWeylGroupHom_subtype_fixedSubgroup F hB hN fun w hw ↦
     let ⟨n, hn, hFn, _⟩ := hcell w hw
     ⟨n, hn, hFn⟩
 
@@ -186,10 +190,10 @@ private theorem mul_self_eq_one_of_mem {r : T.WeylGroup} (hr : r ∈ R) : r * r 
 include hcell hR in
 /-- The classes of the fixed elements of `N` whose image in the Weyl group lies in the generating
 set `R` generate the Weyl quotient of the fixed points. -/
-private theorem closure_preimage_subgroupWeylHom :
-    Subgroup.closure (T.subgroupWeylHom (fixedSubgroup F) ⁻¹' R) = ⊤ := by
-  have hrange := T.range_subgroupWeylHom_fixedSubgroup_of_forall F hB hN hcell
-  rw [MonoidHom.closure_preimage_eq_of_injective _ (T.subgroupWeylHom_injective _)
+private theorem closure_preimage_comapWeylGroupHom_subtype :
+    Subgroup.closure (T.comapWeylGroupHom (fixedSubgroup F).subtype ⁻¹' R) = ⊤ := by
+  have hrange := T.range_comapWeylGroupHom_subtype_fixedSubgroup_of_forall F hB hN hcell
+  rw [MonoidHom.closure_preimage_eq_of_injective _ (T.comapWeylGroupHom_injective _)
     ((Subgroup.closure_le _).mp (hR.trans hrange.symm).le), hR, ← hrange]
   exact eq_top_iff.mpr fun x _ ↦ ⟨x, rfl⟩
 
@@ -203,8 +207,11 @@ fixed points of `B`. Then the fixed points of `B` and of `N` form a Tits system 
 points of `F`, whose simple reflections are the classes of the fixed elements of `N` whose class
 in the Weyl group lies in `R`. -/
 noncomputable def fixedPoints : TitsSystem (fixedSubgroup F) where
-  subgroupB := T.subgroupB.subgroupOf (fixedSubgroup F)
-  subgroupN := T.subgroupN.subgroupOf (fixedSubgroup F)
+  -- These are `T.subgroupB.subgroupOf (fixedSubgroup F)` and
+  -- `T.subgroupN.subgroupOf (fixedSubgroup F)`, written as preimages so that the Weyl quotient
+  -- is the domain of `T.comapWeylGroupHom (fixedSubgroup F).subtype`.
+  subgroupB := T.subgroupB.comap (fixedSubgroup F).subtype
+  subgroupN := T.subgroupN.comap (fixedSubgroup F).subtype
   closure_subgroupB_union_subgroupN := by
     refine eq_top_iff.mpr fun z _ ↦ ?_
     obtain ⟨n, hn, hz⟩ := T.exists_mem_doubleCoset_of_mem_fixedSubgroup F hB hN hcell z.property
@@ -214,20 +221,21 @@ noncomputable def fixedPoints : TitsSystem (fixedSubgroup F) where
     exact mul_mem (mul_mem (Subgroup.subset_closure (Or.inl hb.1))
       (Subgroup.subset_closure (Or.inr n.property))) (Subgroup.subset_closure (Or.inl hb'.1))
   intersection_normal := inferInstance
-  simple := T.subgroupWeylHom (fixedSubgroup F) ⁻¹' R
-  closure_simple := T.closure_preimage_subgroupWeylHom F hB hN R hcell hR
+  simple := T.comapWeylGroupHom (fixedSubgroup F).subtype ⁻¹' R
+  closure_simple := T.closure_preimage_comapWeylGroupHom_subtype F hB hN R hcell hR
   exists_simpleRep_mul_self_mem s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, (QuotientGroup.eq_one_iff (r * r)).mp ?_⟩
-    apply T.subgroupWeylHom_injective (fixedSubgroup F)
+    apply T.comapWeylGroupHom_injective (fixedSubgroup F).subtype
     rw [QuotientGroup.mk_mul, map_mul, map_one]
     exact T.mul_self_eq_one_of_mem F hB hN R hR hpar hs
   mul_doubleCoset_subset s hs := by
     obtain ⟨r, rfl⟩ := QuotientGroup.mk_surjective s
     refine ⟨r, rfl, fun w ↦ ?_⟩
     obtain ⟨J, hrJ, hJ⟩ := hpar _ hs
-    rw [subgroupWeylHom_mk] at hrJ hJ
+    rw [comapWeylGroupHom_mk] at hrJ hJ
     rintro _ ⟨a, ha, b, hb, rfl⟩
+    simp only [Subgroup.comap_subtype] at ha hb ⊢
     rw [mem_doubleCoset_subgroupOf_iff] at ha hb
     have h := T.doubleCoset_mul_doubleCoset_inf_fixedSubgroup_subset F hB hN hcell
       (n := (fixedSubgroup F).subtype.subgroupComap T.subgroupN r)
@@ -237,9 +245,9 @@ noncomputable def fixedPoints : TitsSystem (fixedSubgroup F) where
     exact h
   exists_conj_not_mem s hs := by
     obtain ⟨n, hn, hFn, b, hb, hnb⟩ := hconj _ hs
-    refine ⟨⟨⟨n, hFn⟩, n.property⟩, T.subgroupWeylHom_injective (fixedSubgroup F) ?_,
+    refine ⟨⟨⟨n, hFn⟩, n.property⟩, T.comapWeylGroupHom_injective (fixedSubgroup F).subtype ?_,
       ⟨⟨b, hb.2⟩, hb.1⟩, hnb⟩
-    exact (T.subgroupWeylHom_mk _ _).trans hn
+    exact (T.comapWeylGroupHom_mk _ _).trans hn
 
 /-- The subgroup `B` of the Tits system on the fixed points consists of the fixed points of
 `B`. -/
@@ -262,8 +270,23 @@ the induced endomorphism of the Weyl group. -/
 noncomputable def fixedPointsWeylGroupMulEquiv :
     (T.fixedPoints F hB hN R hcell hR hpar hconj).WeylGroup ≃*
       fixedSubgroup (T.weylMap T F hB hN) :=
-  (MonoidHom.ofInjective (T.subgroupWeylHom_injective (fixedSubgroup F))).trans
-    (MulEquiv.subgroupCongr (T.range_subgroupWeylHom_fixedSubgroup_of_forall F hB hN hcell))
+  (MonoidHom.ofInjective (T.comapWeylGroupHom_injective (fixedSubgroup F).subtype)).trans
+    (MulEquiv.subgroupCongr
+      (T.range_comapWeylGroupHom_subtype_fixedSubgroup_of_forall F hB hN hcell))
+
+/-- The identification of the Weyl group of the fixed points with the fixed Weyl elements is the
+homomorphism of Weyl quotients induced by the inclusion of the fixed points, followed by the
+inclusion of the fixed Weyl elements in the Weyl group. -/
+private theorem coe_fixedPointsWeylGroupMulEquiv
+    (w : (T.fixedPoints F hB hN R hcell hR hpar hconj).WeylGroup) :
+    (T.fixedPointsWeylGroupMulEquiv F hB hN R hcell hR hpar hconj w : T.WeylGroup) =
+      T.comapWeylGroupHom (fixedSubgroup F).subtype w := by
+  rw [fixedPointsWeylGroupMulEquiv]
+  -- The Weyl group of `T.fixedPoints` is the domain of
+  -- `T.comapWeylGroupHom (fixedSubgroup F).subtype`.
+  exact (MulEquiv.subgroupCongr_apply
+    (T.range_comapWeylGroupHom_subtype_fixedSubgroup_of_forall F hB hN hcell) _).trans
+    (MonoidHom.ofInjective_apply _)
 
 /-- The identification of the Weyl group of the fixed points with the fixed Weyl elements sends
 the class of a fixed element of `N` to its class in the Weyl group. -/
@@ -274,16 +297,22 @@ theorem coe_fixedPointsWeylGroupMulEquiv_mk
         T.WeylGroup) =
       QuotientGroup.mk (⟨((n : fixedSubgroup F) : G), by
         simpa only [fixedPoints_subgroupN, Subgroup.mem_subgroupOf] using n.property⟩ :
-        T.subgroupN) :=
-  T.subgroupWeylHom_mk (fixedSubgroup F) n
+        T.subgroupN) := by
+  rw [coe_fixedPointsWeylGroupMulEquiv]
+  -- The subgroup `N` of `T.fixedPoints` is `T.subgroupN.comap (fixedSubgroup F).subtype`.
+  exact T.comapWeylGroupHom_mk (fixedSubgroup F).subtype n
 
 /-- The simple reflections of the Tits system on the fixed points correspond to the chosen
 generators `R` of the fixed Weyl elements. -/
 theorem fixedPoints_simple :
     (T.fixedPoints F hB hN R hcell hR hpar hconj).simple =
       (fun w ↦ (T.fixedPointsWeylGroupMulEquiv F hB hN R hcell hR hpar hconj w : T.WeylGroup)) ⁻¹'
-        R :=
-  (rfl)
+        R := by
+  ext w
+  rw [Set.mem_preimage, coe_fixedPointsWeylGroupMulEquiv]
+  -- The simple reflections of `T.fixedPoints` are defined as the preimage of `R` under
+  -- `T.comapWeylGroupHom (fixedSubgroup F).subtype`.
+  exact Iff.rfl
 
 /-- The Bruhat cells of the Tits system on the fixed points are the fixed points of the Bruhat
 cells of the ambient group whose index is fixed by the induced endomorphism. -/
@@ -314,18 +343,6 @@ theorem closure_simple_eq_fixedSubgroup_weylMap
   rw [T.weylMap_eq_id F hB hN (T.exists_mk_eq_and_map_eq F hS), fixedSubgroup_eq_top_iff.mpr rfl]
   exact T.closure_simple
 
-/-- A simple reflection is the only nontrivial element of the parabolic subgroup of the Weyl
-group that it generates. -/
-theorem exists_mem_closure_and_forall_eq_one_or_eq {s : T.WeylGroup} (hs : s ∈ T.simple) :
-    ∃ J : Set T.simple, s ∈ Subgroup.closure (Subtype.val '' J) ∧
-      ∀ v ∈ Subgroup.closure (Subtype.val '' J), v = 1 ∨ v = s := by
-  refine ⟨{⟨s, hs⟩}, ?_, fun v hv ↦ ?_⟩
-  · rw [Set.image_singleton]
-    exact Subgroup.subset_closure rfl
-  · rw [Set.image_singleton, ← Subgroup.zpowers_eq_closure] at hv
-    exact (Subgroup.mem_zpowers_iff_of_sq_eq_one
-      ((sq s).trans (T.simple_mul_simple_self hs))).mp hv
-
 variable
   (hcell : ∀ w ∈ fixedSubgroup (T.weylMap T F hB hN), ∃ n : T.subgroupN,
     QuotientGroup.mk n = w ∧ F n = n ∧ T.bruhatCell w ∩ (fixedSubgroup F : Set G) ⊆
@@ -342,15 +359,17 @@ the fixed points of an endomorphism, then the Tits system on the fixed points is
 exactly when the original one is. -/
 theorem isIrreducible_fixedPoints_simple_iff :
     (T.fixedPoints F hB hN T.simple hcell hR hpar hconj).IsIrreducible ↔ T.IsIrreducible := by
-  have hsurj : Function.Surjective (T.subgroupWeylHom (fixedSubgroup F)) := by
-    rw [← MonoidHom.range_eq_top, T.range_subgroupWeylHom_fixedSubgroup_of_forall F hB hN hcell,
-      ← hR, T.closure_simple]
+  -- Every Weyl element is fixed, so the Weyl group of the fixed points is the whole Weyl group.
+  have htop : fixedSubgroup (T.weylMap T F hB hN) = ⊤ := by rw [← hR, T.closure_simple]
   let e : (T.fixedPoints F hB hN T.simple hcell hR hpar hconj).WeylGroup ≃* T.WeylGroup :=
-    MulEquiv.ofBijective (T.subgroupWeylHom (fixedSubgroup F))
-      ⟨T.subgroupWeylHom_injective _, hsurj⟩
-  refine ⟨fun h ↦ h.of_mulEquiv e.symm ?_, fun h ↦ h.of_mulEquiv e rfl⟩
-  ext w
-  exact Iff.of_eq (congrArg (· ∈ T.simple) (e.apply_symm_apply w))
+    (T.fixedPointsWeylGroupMulEquiv F hB hN T.simple hcell hR hpar hconj).trans
+      ((MulEquiv.subgroupCongr htop).trans Subgroup.topEquiv)
+  have he : e ⁻¹' T.simple = (T.fixedPoints F hB hN T.simple hcell hR hpar hconj).simple := by
+    ext w
+    rw [fixedPoints_simple, Set.mem_preimage, Set.mem_preimage, MulEquiv.trans_apply,
+      MulEquiv.trans_apply, Subgroup.topEquiv_apply, MulEquiv.subgroupCongr_apply]
+  refine ⟨fun h ↦ h.of_mulEquiv e.symm ?_, fun h ↦ h.of_mulEquiv e he⟩
+  rw [← he, ← Set.preimage_comp, MulEquiv.self_comp_symm, Set.preimage_id]
 
 end Simple
 

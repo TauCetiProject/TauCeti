@@ -36,7 +36,7 @@ representative of the longest Weyl element does.
 * `TauCeti.SplitTitsSystem.fixedPoints`: the split Tits system `(B^F, N^F, U^F)` on the fixed
   points.
 * `TauCeti.SplitTitsSystem.normalCore_fixedPoints_subgroupB_inf_subgroupU_eq_bot`: the subgroup
-  `U^F` meets the conjugates of `B^F` trivially.
+  `U^F` meets the intersection of the conjugates of `B^F` trivially.
 
 ## References
 

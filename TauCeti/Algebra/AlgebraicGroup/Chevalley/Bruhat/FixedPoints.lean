@@ -42,6 +42,8 @@ finiteness or surjectivity hypothesis is used.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_mk_eq_and_extendedElementaryMap_eq` and
   `TauCeti.DynkinType.ChevalleyDatum.weylMap_extendedElementaryMap`: fixed representatives of all
   Weyl elements, and triviality of the induced map of the Weyl group.
+* `TauCeti.DynkinType.ChevalleyDatum.closure_titsSystem_simple_eq_fixedSubgroup_weylMap`: hence
+  the simple reflections generate the group of fixed Weyl elements.
 * `TauCeti.DynkinType.ChevalleyDatum.titsSystem_bruhatCell_inter_fixedSubgroup_eq_mul` and
   `TauCeti.DynkinType.ChevalleyDatum.titsSystem_bruhatCell_inter_fixedSubgroup_eq_doubleCoset`:
   the fixed points of one cell.
@@ -95,6 +97,17 @@ theorem weylMap_extendedElementaryMap :
       MonoidHom.id (D.titsSystem K).WeylGroup :=
   (D.titsSystem K).weylMap_eq_id _ _ _ (D.exists_mk_eq_and_extendedElementaryMap_eq σ)
 
+/-- The simple reflections of the Tits system of a Chevalley datum generate the group of Weyl
+elements fixed by the endomorphism induced by an endomorphism of the field, which is the whole
+Weyl group. -/
+theorem closure_titsSystem_simple_eq_fixedSubgroup_weylMap :
+    Subgroup.closure (D.titsSystem K).simple =
+      fixedSubgroup ((D.titsSystem K).weylMap (D.titsSystem K) (D.extendedElementaryMap σ)
+        (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
+        (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)) := by
+  rw [D.weylMap_extendedElementaryMap σ, fixedSubgroup_eq_top_iff.mpr rfl]
+  exact (D.titsSystem K).closure_simple
+
 /-! ### The fixed points of a Bruhat cell -/
 
 section Cell
@@ -147,7 +160,7 @@ end Cell
 
 /-- Every Weyl element has a fixed representative whose double coset for the fixed points of the
 Borel subgroup contains the fixed points of its cell. -/
-theorem exists_mk_eq_and_bruhatCell_inter_fixedSubgroup_subset
+theorem exists_mk_eq_and_extendedElementaryMap_eq_and_bruhatCell_inter_fixedSubgroup_subset
     (w : (D.titsSystem K).WeylGroup) :
     ∃ n : (D.titsSystem K).subgroupN, QuotientGroup.mk n = w ∧
       D.extendedElementaryMap σ n = n ∧
@@ -177,7 +190,8 @@ theorem exists_mem_doubleCoset_of_extendedElementaryMap_eq
   (D.titsSystem K).exists_mem_doubleCoset_of_mem_fixedSubgroup _
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)
-    (fun w _ ↦ D.exists_mk_eq_and_bruhatCell_inter_fixedSubgroup_subset σ w)
+    (fun w _ ↦
+      D.exists_mk_eq_and_extendedElementaryMap_eq_and_bruhatCell_inter_fixedSubgroup_subset σ w)
     (mem_fixedSubgroup.mpr hg)
 
 /-- The fixed points of the extended elementary subgroup under the endomorphism induced by an
@@ -190,7 +204,8 @@ theorem fixedSubgroup_extendedElementaryMap_eq_sup :
   (D.titsSystem K).fixedSubgroup_eq_subgroupB_inf_fixedSubgroup_sup_subgroupN_inf_fixedSubgroup _
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupB σ)
     (fun _ ↦ D.extendedElementaryMap_mem_subgroupN σ)
-    (fun w _ ↦ D.exists_mk_eq_and_bruhatCell_inter_fixedSubgroup_subset σ w)
+    (fun w _ ↦
+      D.exists_mk_eq_and_extendedElementaryMap_eq_and_bruhatCell_inter_fixedSubgroup_subset σ w)
 
 /-- **Bruhat decomposition of the fixed points of a field endomorphism**, in the point group: a
 point `g` of the extended elementary subgroup fixed by the induced endomorphism is a product
