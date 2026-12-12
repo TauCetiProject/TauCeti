@@ -15,11 +15,14 @@ algebra homomorphisms, to the inclusion along the composite inequality
 (`IntermediateField.inclusion_comp_inclusion`). This is the morphism-level form of Mathlib's
 pointwise `IntermediateField.inclusion_inclusion`, as `Set.inclusion_comp_inclusion` and
 `Submodule.inclusion_comp_inclusion` are for sets and submodules.
+Membership in the underlying subfield simplifies to membership in the intermediate field.
 -/
 
 public section
 
 namespace IntermediateField
+
+attribute [simp] mem_toSubfield
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
