@@ -372,7 +372,7 @@ theorem garnirShuffleTerm_mk (t : YoungTableau μ) (X : Finset (Fin μ.card))
     garnirShuffleTerm (R := R) t X (QuotientGroup.mk g) =
       ((Equiv.Perm.sign g.val : ℤ) : R) • polytabloid (R := R) (relabel g.val t) := by
   obtain ⟨h, hout⟩ := QuotientGroup.mk_out_eq_mul ((colSubgroup t).subgroupOf _) g
-  have hcol : h.val.val ∈ colSubgroup t := h.property
+  have hcol : h.val.val ∈ colSubgroup t := Subgroup.mem_subgroupOf.mp h.property
   rw [garnirShuffleTerm, hout, Subgroup.coe_mul, ← relabel_relabel]
   simp only [map_mul, Units.val_mul, Int.cast_mul, mul_smul]
   rw [polytabloid_relabel g.val (relabel h.val.val t),
