@@ -391,27 +391,6 @@ namespace IsParametrizedMorseSmaleMap
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
 
-/-- The subspace of the vectors of `ℝ × T_y W^u_{X₀}(a)` that the derivative of
-`(λ, y) ↦ Ψ λ y` carries into the tangent space of `W^s_{X₁}(b)` has dimension
-`ind a - ind b + 1` at a point where `Ψ` is transverse: it is the kernel of the onto map from
-`ℝ × T_y W^u_{X₀}(a)`, of dimension `ind a + 1`, to the quotient by the tangent space of
-`W^s_{X₁}(b)`, of dimension `ind b`. -/
-private theorem finrank_inf_comap_add_manifoldMorseIndex (h : IsParametrizedMorseSmaleMap hX₀ hX₁ Ψ)
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hz : z ∈ Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b) :
-    Module.finrank ℝ ↥((⊤ : Submodule ℝ ℝ).prod
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2)) ⊓
-        (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (uncurry Ψ z))).comap
-          ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z).toLinearMap :
-            ℝ × E →ₗ[ℝ] E')) +
-      manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
-  have hrn := Submodule.finrank_inf_comap_add_finrank_quotient_of_map_sup_eq_top
-    (W := (⊤ : Submodule ℝ ℝ).prod
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))) (h hz)
-  rw [hX₁.finrank_quotient_span_mtangentConeAt_stableSet (y := Ψ z.1 z.2) hz.2,
-    hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.1.2] at hrn
-  exact hrn.trans (add_comm _ _)
-
 /-- **The index rises by at most one along a Morse–Smale homotopy.** If some `(λ, y)` with
 `0 < λ < 1` and `y ∈ W^u_{X₀}(a)` has `Ψ λ y ∈ W^s_{X₁}(b)`, then the index of `b` for `f₁` is at
 most one more than the index of `a` for `f₀`. -/
@@ -420,7 +399,7 @@ theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmaleMap hX₀ hX�
     (hne : (Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b).Nonempty) :
     manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
   obtain ⟨z, hz⟩ := hne
-  have := h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz
+  have := hX₀.finrank_prod_inf_comap_add_manifoldMorseIndex_of_map_sup_eq_top hf₀ hz.1.2 hz.2 (h hz)
   omega
 
 /-- For a Morse–Smale homotopy `Ψ`, no `(λ, y)` with `0 < λ < 1` and `y ∈ W^u_{X₀}(a)` has
@@ -448,34 +427,9 @@ theorem exists_Ioo_prod_unstableSet_inter_preimage_stableSet_isManifold
         IsManifold 𝓘(ℝ, L) 1
           ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b) ∧
         ContMDiff 𝓘(ℝ, L) (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (Subtype.val :
-          ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b) → ℝ × M) := by
-  obtain ⟨z₀, hz₀⟩ := hne
-  refine ⟨_, h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz₀,
-    exists_isManifold_of_finrankSubspaceCharts fun z hz ↦ ?_⟩
-  -- Restrict a slice chart of the unrestricted parametrized set to the open slab `0 < λ < 1`.
-  obtain ⟨q, hzq, hq, hs⟩ :=
-    hX₀.exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet_of_map_sup_eq_top hf₀
-      hΨ hz.1.2 hz.2 (h hz)
-  have hO : IsOpen (Ioo (0 : ℝ) 1 ×ˢ (univ : Set M)) := isOpen_Ioo.prod isOpen_univ
-  have hq' := restr_mem_maximalAtlas (contDiffGroupoid 1 (𝓘(ℝ).prod 𝓘(ℝ, E))) hq hO
-  refine ⟨q.restr (Ioo 0 1 ×ˢ univ), (⊤ : Submodule ℝ ℝ).prod
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2)) ⊓
-      (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (uncurry Ψ z))).comap
-        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Ψ) z).toLinearMap : ℝ × E →ₗ[ℝ] E'),
-    ?_, fun w hw ↦ ?_, fun w hw ↦ ?_, fun w hw ↦ ?_, ?_⟩
-  · rw [q.restr_source' _ hO]
-    exact ⟨hzq, hz.1.1, mem_univ _⟩
-  · have := contMDiffAt_of_mem_maximalAtlas hq' hw
-    rwa [← modelWithCornersSelf_prod] at this
-  · have := contMDiffAt_symm_of_mem_maximalAtlas hq' hw
-    rwa [← modelWithCornersSelf_prod] at this
-  · rw [q.restr_source' _ hO] at hw
-    rw [OpenPartialHomeomorph.restr_apply, ← SetLike.mem_coe, ← hs.mem_iff hw.1]
-    simp only [mem_inter_iff, mem_prod, mem_univ, true_and, mem_preimage]
-    exact ⟨fun hw' ↦ ⟨hw'.1.2, hw'.2⟩, fun hw' ↦ ⟨⟨hw.2.1, hw'.1⟩, hw'.2⟩⟩
-  · have h₀ := h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz₀
-    have h₁ := h.finrank_inf_comap_add_manifoldMorseIndex hf₀ hz
-    omega
+          ↥(Ioo 0 1 ×ˢ hX₀.flow.unstableSet a ∩ uncurry Ψ ⁻¹' hX₁.flow.stableSet b) → ℝ × M) :=
+  hX₀.exists_Ioo_prod_unstableSet_inter_preimage_stableSet_isManifold_of_map_sup_eq_top hf₀ hΨ
+    (fun _ hz ↦ h hz) hne
 
 /-- **The unbroken parametrized trajectories along a Morse–Smale homotopy form a manifold.** Let
 `Φ : [0, 1] × M → M'` be a homotopy that agrees on `[0, 1] × M` with a Morse–Smale homotopy `Ψ`
