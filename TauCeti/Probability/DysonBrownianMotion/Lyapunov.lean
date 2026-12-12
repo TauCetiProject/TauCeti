@@ -15,7 +15,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Calculus.FDeriv.DiagonalQuadratic
 import TauCeti.Topology.Constructions.Pi
 
@@ -246,8 +246,9 @@ theorem dysonGenerator_logVandermonde {x : Fin n → ℝ} (hx : Function.Injecti
     (Filter.mem_of_superset (TauCeti.isOpen_setOf_injective.mem_nhds hx)
       fun _ hy ↦ hasFDerivAt_logVandermonde hy)
     fun i ↦ (hasFDerivAt_dysonDrift_apply hx i).const_mul (n : ℝ)]
-  simp_rw [smul_fderiv_dysonDrift_apply_single, Finset.sum_neg_distrib,
-    Finset.sum_sum_erase_sub_inv_sq]
+  simp_rw [smul_fderiv_dysonDrift_apply_single, Finset.sum_neg_distrib]
+  rw [Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi (fun i j ↦ (x i - x j)⁻¹ ^ 2)
+      fun i j ↦ by rw [← neg_sub (x j), inv_neg, neg_sq], nsmul_eq_mul, Nat.cast_ofNat]
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have hn₀ : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'

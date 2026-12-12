@@ -367,7 +367,8 @@ theorem sum_dysonDrift_sq {n : ℕ} {x : Fin n → ℝ} (hx : Function.Injective
       sub_self, inv_zero, zero_pow two_ne_zero, zero_add]
   simp_rw [dysonDrift_eq_inv_mul_sum, mul_pow, ← Finset.mul_sum, hexpand, Finset.sum_add_distrib]
   rw [Finset.sum_sum_sum_erase_sub_inv_mul_sub_inv_eq_zero Finset.univ hx.injOn, add_zero,
-    Finset.sum_sum_erase_sub_inv_sq]
+    Finset.sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi (fun i j ↦ (x i - x j)⁻¹ ^ 2)
+      fun i j ↦ by rw [← neg_sub (x j), inv_neg, neg_sq], nsmul_eq_mul, Nat.cast_ofNat]
   ring
 
 /-! ### Globally Lipschitz chamber truncations -/
