@@ -75,6 +75,9 @@ Permutation-sign rules and general repeated-entry torsion live in
 * `TauCeti.MilnorK.degree_eq_span`, `TauCeti.MilnorK.mem_degree_iff`,
   `TauCeti.MilnorK.degree_eq_map_range_pow`: the degree-`n` group is spanned by the symbols of
   length `n`, and is the image of the degree-`n` tensors.
+* `TauCeti.MilnorK.span_range_ofUnit_mul_span_pow_eq`: the products of a degree-one class with `n`
+  classes of units in `H` span the same subgroup as the symbols `{y, h₁, …, hₙ}` with every `hᵢ`
+  in `H`.
 * `TauCeti.MilnorK.iSup_degree_eq_top`, `TauCeti.MilnorK.span_range_symbol`: the degree
   submodules exhaust `MilnorK R`, and the symbols span it.
 * `TauCeti.MilnorK.induction_on_symbol`: induction on Milnor symbols.
@@ -601,6 +604,23 @@ theorem degree_eq_span_pow (n : ℕ) :
     degree R n = Submodule.span ℤ (Set.range (ofUnit (R := R))) ^ n := by
   rw [← Set.image_univ, ← span_symbol_eq_pow, degree]
   simp
+
+/-- The products of a degree-one class with `n` classes of units in `H` span the same subgroup as
+the symbols `{y, h₁, …, hₙ}` of length `n + 1` with every `hᵢ` in `H`. -/
+theorem span_range_ofUnit_mul_span_pow_eq (H : Set Rˣ) (n : ℕ) :
+    Submodule.span ℤ (Set.range (ofUnit (R := R))) * Submodule.span ℤ (ofUnit '' H) ^ n =
+      Submodule.span ℤ (Set.image2 (fun y l ↦ symbol (y :: l)) Set.univ
+        {l : List Rˣ | l.length = n ∧ ∀ u ∈ l, u ∈ H}) := by
+  rw [← span_symbol_eq_pow, Submodule.span_mul_span]
+  congr 1
+  ext x
+  simp only [Set.mem_mul, Set.mem_range, Set.mem_image, Set.mem_image2, Set.mem_univ, true_and,
+    symbol_cons]
+  constructor
+  · rintro ⟨_, ⟨y, rfl⟩, _, ⟨l, hl, rfl⟩, rfl⟩
+    exact ⟨y, l, hl, rfl⟩
+  · rintro ⟨y, l, hl, rfl⟩
+    exact ⟨_, ⟨y, rfl⟩, _, ⟨l, hl, rfl⟩, rfl⟩
 
 /-! ### Graded maps -/
 
