@@ -50,8 +50,8 @@ theorem tendsto_two_cpow_mul_sub {f : ℕ → ℂ} (hf : LSeries.abscissaOfAbsCo
   norm_num [LSeries.term_def] at hlim
   refine hlim.congr' ?_
   filter_upwards [h s, h t] with y hy hy'
-  rw [LSeries_sub hy hy', LSeries_congr (hterm s), LSeries_congr (hterm t),
-    LSeries_mul_natCast_cpow_neg, LSeries_mul_natCast_cpow_neg, add_comm (y : ℂ) s,
-    add_comm (y : ℂ) t]
+  have shift (z : ℂ) : LSeries (LSeries.term f z) y = LSeries f (z + y) := by
+    rw [LSeries_congr (hterm z), LSeries_mul_natCast_cpow_neg, add_comm (y : ℂ)]
+  rw [LSeries_sub hy hy', shift s, shift t]
 
 end TauCeti.LSeries

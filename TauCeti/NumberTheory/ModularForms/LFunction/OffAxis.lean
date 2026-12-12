@@ -44,7 +44,9 @@ theorem CuspForm.tendsto_two_cpow_mul_L_conj_sub {N : ℕ} [NeZero N] {k : ℤ} 
     rw [TauCeti.LSeries.abscissaOfAbsConv_star]
     simpa [a] using (CuspForm.abscissaOfAbsConv_qExpansion_coeff_le f).trans_lt
       (EReal.coe_lt_top _)
-  refine (TauCeti.LSeries.tendsto_two_cpow_mul_sub ha s (conj s)).congr' ?_
+  have hlim := TauCeti.LSeries.tendsto_two_cpow_mul_sub ha s (conj s)
+  simp only [Pi.star_apply, Complex.star_def, a] at hlim
+  refine hlim.congr' ?_
   filter_upwards [eventually_gt_atTop ((k : ℝ) / 2 + 1 - s.re)] with x hx
   have hx' : (k : ℝ) / 2 + 1 < (s + x).re := by
     rw [Complex.add_re, Complex.ofReal_re]

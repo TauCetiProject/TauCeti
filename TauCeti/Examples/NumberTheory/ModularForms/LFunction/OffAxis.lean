@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Reciprocal
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.ModularForms.LFunction.OffAxis
 import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 
@@ -32,16 +34,14 @@ example {N : ℕ} [NeZero N] {k : ℤ} (hk : 0 < k) (f : Newform N k) :
   by_cases ha : (qExpansion 1 f.toCuspForm).coeff 2 = 0
   · simp only [ha, norm_zero]
     exact Eventually.of_forall fun _ ↦ norm_nonneg _
-  have hlog : log 2 ≠ 0 := by
-    intro h
-    have := exp_log (by norm_num : (2 : ℂ) ≠ 0)
-    norm_num [h] at this
+  have hlog : log 2 ≠ 0 := Complex.log_ne_zero.mpr ⟨by norm_num, by norm_num⟩
   have hs : (2 : ℂ) ^ s = I := by
     unfold s
     rw [cpow_def_of_ne_zero (by norm_num : (2 : ℂ) ≠ 0), mul_div_cancel₀ _ hlog,
       exp_pi_div_two_mul_I]
   have hs' : (2 : ℂ) ^ conj s = -I := by
-    rw [cpow_conj _ _ (by simp [Real.pi_ne_zero.symm]), map_ofNat, hs, conj_I]
+    simpa only [Complex.ofReal_ofNat, hs, conj_I] using
+      TauCeti.ofReal_cpow_conj (r := 2) (by norm_num) s
   have h := CuspForm.tendsto_two_cpow_mul_L_conj_sub hk f.toCuspForm s
   rw [← f.toCuspForm_conj, hs, hs', div_neg, sub_neg_eq_add, ← two_mul] at h
   refine h.norm.eventually (le_mem_nhds ?_)
