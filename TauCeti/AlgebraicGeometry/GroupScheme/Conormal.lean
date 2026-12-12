@@ -77,16 +77,21 @@ def conormalDiagonalIsoPullbackPullbackRelativeDifferentials (R : Type u) [CommR
       (Scheme.Modules.pullback (X ↘ Spec (.of R))).obj
         ((Scheme.Modules.pullback η[X.asOver (Spec (.of R))].left).obj
           (X.relativeDifferentials R)) :=
-  have : Flat (X.asOver (Spec (.of R))).hom := ‹Flat (X ↘ Spec (.of R))›
+  -- `(X.asOver S).hom` is `X ↘ S` only up to unfolding the category instance of `Over S`, so
+  -- `OverClass.asOver_hom` does not rewrite it and instance search does not see through it.
+  have : Flat (X.asOver (Spec (.of R))).hom := inferInstanceAs (Flat (X ↘ Spec (.of R)))
   -- The identity section is a section: its composite with the structure morphism is the
   -- structure morphism of the terminal object `𝟙_ (Over (Spec R))`, the identity.
   have hη : IsIso (η[X.asOver (Spec (.of R))].left ≫ X ↘ Spec (.of R)) := by
     rw [← OverClass.asOver_hom, Over.w]
     exact inferInstanceAs (IsIso (𝟙 (Spec (.of R))))
+  have : IsIso (η[X.asOver (Spec (.of R))].left.conormalMap R) :=
+    η[X.asOver (Spec (.of R))].left.isIso_conormalMap R hη
+  -- `(asIso _ :)` is elaborated, like the instance above, in the category of sheaves of modules
+  -- containing the source of `conormalMap`, rather than in the `Scheme.Modules` expected here.
   conormalDiagonalIsoPullbackOne (X.asOver (Spec (.of R))) ≪≫
     (Scheme.Modules.pullback (X ↘ Spec (.of R))).mapIso
-      (@asIso _ _ _ _ (η[X.asOver (Spec (.of R))].left.conormalMap R)
-        (@Scheme.Hom.isIso_conormalMap R _ _ _ _ _ _ hη))
+      (asIso (η[X.asOver (Spec (.of R))].left.conormalMap R) :)
 
 /-- The isomorphism `C_Δ ≅ π^* e^* Ω_{X/R}` is the conormal comparison of the diagonal with the
 identity section, followed by the pullback of the conormal map of the identity section. -/
@@ -94,9 +99,9 @@ theorem conormalDiagonalIsoPullbackPullbackRelativeDifferentials_hom (R : Type u
     (X : Scheme.{u}) [X.Over (Spec (.of R))] [GrpObj (X.asOver (Spec (.of R)))]
     [Flat (X ↘ Spec (.of R))] [IsClosedImmersion η[X.asOver (Spec (.of R))].left] :
     (conormalDiagonalIsoPullbackPullbackRelativeDifferentials R X).hom =
-      -- `(X.asOver (Spec R)).hom` unfolds to `X ↘ Spec R`, whose flatness we pass explicitly.
-      (@conormalDiagonalIsoPullbackOne _ (X.asOver (Spec (.of R))) _
-        ‹Flat (X ↘ Spec (.of R))›).hom ≫
+      -- Flatness of `X ↘ Spec R` is transported to `(X.asOver (Spec R)).hom` as in the definition.
+      haveI : Flat (X.asOver (Spec (.of R))).hom := inferInstanceAs (Flat (X ↘ Spec (.of R)))
+      (conormalDiagonalIsoPullbackOne (X.asOver (Spec (.of R)))).hom ≫
         (Scheme.Modules.pullback (X ↘ Spec (.of R))).map
           (η[X.asOver (Spec (.of R))].left.conormalMap R) :=
   (rfl)
