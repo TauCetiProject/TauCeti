@@ -193,7 +193,7 @@ theorem contentInitialBlockMap_mem_concatGradedPiece (β ν : I →₀ ℕ) {d :
       (P := P) (n := n) (Λ := Λ) β).Corner}
     (hx : x ∈ contentGradedPiece P Λ β d) :
     contentInitialBlockMap P Λ n m β ν x ∈ concatGradedPiece P Λ β ν d := by
-  rw [mem_concatGradedPiece_iff, val_contentInitialBlockMap_apply]
+  rw [mem_concatGradedPiece_iff, val_contentInitialBlockMap_apply, finalBlockMap_apply]
   simpa only [add_zero] using SetLike.mul_mem_graded
     (initialBlockMap_mem_gradedPiece (by omega) ((mem_contentGradedPiece_iff P Λ β d x).mp hx))
     (mkAlgHom_mem_gradedPiece
@@ -218,7 +218,7 @@ theorem val_contentInitialBlockMapGraded_apply [Fact P.IsHomogeneous] (β ν : I
       (P := P) (n := n) (Λ := Λ) β).Corner) :
     (contentInitialBlockMapGraded P Λ (m := m) β ν x).val =
       initialBlockMap P Λ n (n + m) (by omega) x.val *
-        mkAlgHom (blockMap P n m (n + m) le_rfl (contentIdempotent ν)) :=
+        finalBlockMap P Λ n m (contentIdempotent ν) :=
   val_contentInitialBlockMap_apply P Λ n m β ν x
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
