@@ -50,8 +50,6 @@ quotient of the normalizer of the diagonal torus of `SL_{r+1}` by the torus itse
 
 public section
 
-open WithConv
-
 namespace TauCeti.SpecialLinear
 
 universe u w
@@ -78,31 +76,11 @@ subgroup schemes over an arbitrary commutative ring. In coordinates, the central
 diagonal-torus coordinate morphism equals the diagonal-torus defining ideal. -/
 theorem centralizerHopfIdeal_diagonalTorusCoordinateMap :
     BialgHom.centralizerHopfIdeal (diagonalTorusCoordinateMap r R).hom =
-      diagonalTorusDefiningIdeal r R := by
-  -- The centralizer contains the torus; conversely, the quotient by the centralizer ideal is a
-  -- centralizing point, hence diagonal, so it kills the diagonal-torus ideal.
-  refine le_antisymm ?_ fun x hx ↦ ?_
-  · rw [diagonalTorusDefiningIdeal_eq_ker]
-    exact BialgHom.centralizerHopfIdeal_le_kerOfSurjective _
-      (diagonalTorusCoordinateMap_surjective r R)
-  let C := BialgHom.centralizerHopfIdeal (diagonalTorusCoordinateMap r R).hom
-  let A := coordinateHopfAlgebra R (r + 1) ⧸ C.toIdeal
-  let g : WithConv (coordinateHopfAlgebra R (r + 1) →ₐ[R] A) :=
-    toConv (Ideal.Quotient.mkₐ R C.toIdeal)
-  have hg : g ∈ BialgHom.centralizerPointsSubgroup (diagonalTorusCoordinateMap r R).hom
-      (CommAlgCat.of R A) := by
-    rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    intro y hy
-    rw [ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-    exact hy
-  have hmem : g ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R (r + 1))
-      (diagonalTorusDefiningIdeal r R) (CommAlgCat.of R A) :=
-    (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff r R A g).mpr
-      ((mem_centralizerPointsSubgroup_diagonalTorusCoordinateMap_iff r R A g).mp hg)
-  have hx0 :=
-    (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ (CommAlgCat.of R A) g).mp hmem x hx
-  rw [ofConv_toConv, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hx0
-  exact HopfIdeal.mem_toIdeal.mp hx0
+      diagonalTorusDefiningIdeal r R :=
+  -- On every value algebra, both ideals cut out the points whose matrix is diagonal.
+  HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun g ↦
+    (mem_centralizerPointsSubgroup_diagonalTorusCoordinateMap_iff r R A g).trans
+      (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff r R A g).symm
 
 /-- **The points of the centralizer of the diagonal torus of `SL_{r+1}` are the points of the
 torus**, over every value algebra. -/
