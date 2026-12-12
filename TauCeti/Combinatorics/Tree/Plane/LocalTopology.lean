@@ -7,28 +7,24 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 public import Mathlib.Topology.LocallyConstant.Basic
-public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 
 /-!
 # Truncation and the local topology
 
 This module characterizes convergence of locally finite plane trees by their finite truncations,
-proves that every truncation is locally constant, and exhibits the truncation cylinders as a
-countable clopen topological basis. No topology instance is installed on finite plane trees.
+proves that every truncation is locally constant, and exhibits the truncation cylinders as a clopen
+topological basis. No topology instance is installed on finite plane trees.
 
 ## Main statements
 
-* `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_val`: convergence along an arbitrary filter is
-  coordinatewise eventual agreement of the degree functions.
 * `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_truncate`: convergence along an arbitrary filter is
   eventual agreement of the truncations at every fixed height. Specializing the filter to `atTop`
   gives the sequence formulation.
 * `TauCeti.LocallyFiniteTree.isLocallyConstant_truncate`: truncation is locally constant. Hence
   `IsLocallyConstant.continuous` makes it continuous into `PlaneTree Unit` with any topology,
   including the discrete one, and `IsLocallyConstant.isClopen_fiber` makes every cylinder clopen.
-* `TauCeti.LocallyFiniteTree.countable_range_setOf_truncate_eq` and
-  `TauCeti.LocallyFiniteTree.isTopologicalBasis_range_setOf_truncate_eq`: the truncation cylinders
-  form a countable topological basis.
+* `TauCeti.LocallyFiniteTree.isTopologicalBasis_range_setOf_truncate_eq`: the truncation cylinders
+  form a clopen topological basis.
 
 ## References
 
@@ -36,8 +32,6 @@ countable clopen topological basis. No topology instance is installed on finite 
   condensation*, Probab. Surveys 9 (2012), Lemma 6.2, p. 19.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571, §2.1, (8)–(9) and the following convergence paragraph, p. 5.
-* I. Kortchemski, *random-trees-lean* v1.0.1, `BGW/LocallyFinite/Topology.lean`, for the reduction
-  of convergence in the subtype topology to coordinatewise convergence.
 -/
 
 public section
@@ -46,13 +40,6 @@ namespace TauCeti.LocallyFiniteTree
 
 open Filter Topology
 open scoped Topology
-
-/-- Convergence for the local topology is coordinatewise eventual agreement of the degree
-functions. -/
-theorem tendsto_nhds_iff_val {ι : Type*} {l : Filter ι} {T : ι → LocallyFiniteTree}
-    {S : LocallyFiniteTree} :
-    Tendsto T l (𝓝 S) ↔ ∀ u, ∀ᶠ i in l, (T i).val u = S.val u := by
-  simp only [tendsto_subtype_rng, tendsto_pi_nhds, nhds_discrete, tendsto_pure]
 
 private theorem eventually_truncate_eq_of_tendsto {ι : Type*} {l : Filter ι}
     {T : ι → LocallyFiniteTree} {S : LocallyFiniteTree} (hT : Tendsto T l (𝓝 S)) (h : ℕ) :
@@ -84,12 +71,6 @@ theorem isLocallyConstant_truncate (h : ℕ) : IsLocallyConstant (truncate h) :=
   rw [IsLocallyConstant.iff_eventually_eq]
   intro S
   exact tendsto_nhds_iff_truncate.1 tendsto_id h
-
-/-- The family of all truncation cylinders is countable. -/
-theorem countable_range_setOf_truncate_eq :
-    (Set.range fun p : ℕ × PlaneTree Unit ↦
-      {T : LocallyFiniteTree | T.truncate p.1 = p.2}).Countable := by
-  exact Set.countable_range _
 
 /-- The truncation cylinders form a topological basis for the local topology. -/
 theorem isTopologicalBasis_range_setOf_truncate_eq :
