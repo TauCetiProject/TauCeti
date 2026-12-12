@@ -19,16 +19,17 @@ adjacency index of `m` and `n` (`TauCeti.cycloAdjIndex`) raised to the totient o
 
 `|Res(Φ_m, Φ_n)| = cycloAdjIndex m n ^ φ(gcd(m, n))`.
 
-So for `m > n ≥ 1` it is `p ^ φ(n)` when `m / n` is a positive power of the prime `p`, and `1`
-otherwise, while equal positive orders have resultant `0`.
+So for `n ≥ 1` and `m = n * p ^ a`, with `p` prime and `a > 0`, it is `p ^ φ(n)`. For distinct
+orders neither of which is the other times a positive power of a prime it is `1`, while equal
+positive orders have resultant `0`.
 
 For a monic `g`, the resultant of `g` and `p` is the norm of the class of `p` in `ℤ[X] / (g)`
 (`AdjoinRoot.norm_mk_eq_resultant`), so up to sign it depends only on the ideal `(g, p)`
 (`Polynomial.Monic.resultant_dvd_resultant_of_mem_span`). For a prime `p` and `e ≠ 0` the ideal
 `(Φ_n, Φ_{n p ^ e})` is `(p, Φ_n)` (`TauCeti.span_cyclotomic_mul_prime_pow_eq`), and the resultant
-of `Φ_n` and the constant `p` is `p ^ φ(n)`. Distinct orders whose ratio is not a prime power have
-coprime cyclotomic polynomials (`TauCeti.isCoprime_cyclotomic_of_cycloAdjIndex_eq_one`), so their
-resultant is a unit.
+of `Φ_n` and the constant `p` is `p ^ φ(n)`. Distinct orders neither of which is the other times a
+positive power of a prime have coprime cyclotomic polynomials
+(`TauCeti.isCoprime_cyclotomic_of_cycloAdjIndex_eq_one`), so their resultant is a unit.
 
 The resultant is not the smallest positive integer in the ideal `(Φ_m, Φ_n)`: for the orders `12`
 and `3` the resultant is `± 4 = ± 2 ^ φ(3)`, while the ideal contains `2`.
@@ -73,8 +74,9 @@ theorem natAbs_resultant_cyclotomic_mul_prime_pow (n : ℕ) {p e : ℕ} (hp : p.
   simp
 
 /-- **Resultants of cyclotomic polynomials.** Over `ℤ`, `|Res(Φ_m, Φ_n)|` is the adjacency index of
-`m` and `n` raised to the totient of `gcd(m, n)`. For `m > n ≥ 1` it is `p ^ φ(n)` when `m / n` is a
-positive power of the prime `p`, and `1` otherwise. Equal positive orders give `0`. -/
+`m` and `n` raised to the totient of `gcd(m, n)`. For `n ≥ 1` and `m = n * p ^ a`, with `p` prime
+and `a > 0`, it is `p ^ φ(n)`. For distinct orders neither of which is the other times a positive
+power of a prime it is `1`. Equal positive orders give `0`. -/
 theorem natAbs_resultant_cyclotomic (m n : ℕ) :
     ((cyclotomic m ℤ).resultant (cyclotomic n ℤ)).natAbs =
       cycloAdjIndex m n ^ (m.gcd n).totient := by
