@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.RiemannSum
+import TauCeti.MeasureTheory.Integral.Tent
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
@@ -396,10 +397,6 @@ private theorem tent_zero {r : ℝ} (hr : r ≤ 1) : tent r (0 : mixedSpace K) =
   simp [tent, hr]
 
 open scoped Classical in
-private theorem lipschitzWith_tent (r : ℝ) : LipschitzWith 1 (tent (K := K) r) :=
-  ((LipschitzWith.const r).sub (LipschitzWith.dist_left 1)).max_const 0 |>.weaken (by simp)
-
-open scoped Classical in
 private theorem support_tent (r : ℝ) : support (tent (K := K) r) = ball 1 r := by
   ext y
   simp [tent, mem_ball]
@@ -589,7 +586,7 @@ theorem exists_abs_sub_thetaSum_le_mul_rpow (d : 𝔸ᶠ[K]ˣ) {r : ℝ} (hr : r
     rw [thetaSum_eq_tsum_tent d (by linarith) b hγ₀, thetaSum_eq_tsum_tent d hr b hγ₀, ← hb,
       ← covolume_thetaLattice, abs_sub_comm, hb]
     refine (ZLattice.abs_tsum_sub_integral_div_covolume_le volume (thetaLattice d b) hFd hFs
-      (lipschitzWith_tent (r / 3)) (hasCompactSupport_tent (r / 3)) _).trans ?_
+      (lipschitzWith_max_sub_dist 1 (r / 3)) (hasCompactSupport_tent (r / 3)) _).trans ?_
     calc ((1 : ℝ≥0) : ℝ) * h * _ ≤ h * (3 / r * _) := by
           rw [NNReal.coe_one, one_mul]
           exact mul_le_mul_of_nonneg_left (ncard_le_tsum_tent _ hh0 hh _) hh0
