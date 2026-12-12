@@ -35,7 +35,7 @@ vertex of `c` along the edge of `η.app c`.
   identity morphism induces the identity.
 * `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_comp`: composite pairs induce composite
   homomorphisms.
-* `CategoryTheory.Functor.classifyingSpaceHomotopyGroupHom_app_comp`: a natural transformation
+* `CategoryTheory.NatTrans.classifyingSpaceHomotopyGroupHom_app_comp`: a natural transformation
   `η : F ⟶ F'` identifies the homomorphisms of `(F, η.app c ≫ f)` and `(F', f)`.
 -/
 
@@ -100,6 +100,15 @@ theorem classifyingSpaceHomotopyGroupHom_comp (F : C ⥤ D) (G : D ⥤ E) {c : C
       (by rw [Functor.classifyingSpaceMap_comp, TopCat.hom_comp])
       ((F ⋙ G).classifyingSpaceMap_vertex c)]
 
+end CategoryTheory.Functor
+
+namespace CategoryTheory.NatTrans
+
+open TauCeti TauCeti.CategoryTheory TauCeti.CategoryTheory.classifyingSpace
+
+variable {C D : Type u} [Category.{v} C] [Category.{v} D]
+  {N : Type*} [Fintype N] [DecidableEq N] [Nonempty N]
+
 /-- **Naturality.** A natural transformation `η : F ⟶ F'` identifies the homomorphisms of the
 pairs `(F, η.app c ≫ f)` and `(F', f)`: the homotopy from `BF` to `BF'` induced by `η` moves the
 vertex of `c` along the edge of `η.app c`. -/
@@ -112,10 +121,11 @@ theorem classifyingSpaceHomotopyGroupHom_app_comp {F F' : C ⥤ D} (η : F ⟶ F
       (F.classifyingSpaceMap_vertex c).symm (F'.classifyingSpaceMap_vertex c).symm =
         edge (η.app c) :=
     Path.ext <| funext fun t => η.classifyingSpaceHomotopy_apply_vertex t c
-  rw [classifyingSpaceHomotopyGroupHom_apply, classifyingSpaceHomotopyGroupHom_apply,
+  rw [Functor.classifyingSpaceHomotopyGroupHom_apply,
+    Functor.classifyingSpaceHomotopyGroupHom_apply,
     ← homotopyGroupTransport_map η.classifyingSpaceHomotopy (F.classifyingSpaceMap_vertex c)
       (F'.classifyingSpaceMap_vertex c) a, hη,
     ← homotopyGroupTransport_congr (edge_trans_homotopic (η.app c) f),
     homotopyGroupTransport_trans, Function.comp_apply]
 
-end CategoryTheory.Functor
+end CategoryTheory.NatTrans

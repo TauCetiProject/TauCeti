@@ -224,7 +224,7 @@ private theorem classifyingSpaceHomotopyGroupHom_eq_of_natTrans
     (f : Φ.obj (QConstruction.mk E 0) ⟶ QConstruction.mk E' 0)
     (g : Ψ.obj (QConstruction.mk E 0) ⟶ QConstruction.mk E' 0) :
     Φ.classifyingSpaceHomotopyGroupHom (N := N) f = Ψ.classifyingSpaceHomotopyGroupHom g := by
-  rw [← Functor.classifyingSpaceHomotopyGroupHom_app_comp η g]
+  rw [← η.classifyingSpaceHomotopyGroupHom_app_comp g]
   congr 1
   exact (QConstruction.subsingleton_hom_of_isZero (Φ.obj (QConstruction.mk E 0)).obj
     (isZero_zero D)).elim _ _
