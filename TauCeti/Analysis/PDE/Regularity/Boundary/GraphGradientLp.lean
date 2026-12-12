@@ -401,7 +401,8 @@ theorem exists_memLp_gradient_inter_ball_and_eLpNorm_le_of_norm_sub_le_of_graph 
     hv_grad p
   -- `∇u ∈ Lᵖ` since `∇v ∈ Lᵖ` on the flat side; the norms carried back through the shear.
   have hc₄1 : 1 ≤ c₄ := one_le_mul_of_one_le_of_one_le (by norm_num) le_self_add
-  refine ⟨memLp_iff.2 (hX.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_iff.1 hmem))),
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+      (hX.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hmem.eLpNorm_lt_top)),
     Internal.le_mul_add_mul_of_le_ball_div hc₄1 hρ x₀ y₀ hX hmain hG' hgv₂⟩
 
 end Local
@@ -585,8 +586,9 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_g
     UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule
       (hell.mono_set subset_closure) ha hΩ.measure_lt_top.ne hu0 hu hp.le hGp
   -- The bound implies `∇u ∈ Lᵖ(Ω)`, since `G ∈ Lᵖ(Ω)`.
-  refine (and_iff_right_of_imp fun hle =>
-    memLp_iff.2 (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hGp.eLpNorm_lt_top))).2 ?_
+  have hp0 : p ≠ 0 := (zero_lt_two.trans hp).ne'
+  refine (and_iff_right_of_imp fun hle => (memLp_iff_eLpNorm_of_ne_zero hp0).2
+    (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hGp.eLpNorm_lt_top))).2 ?_
   calc eLpNorm (W1p.gradient u) p (volume.restrict Ω)
       ≤ C₀ * (eLpNorm G p (volume.restrict Ω) + eLpNorm (W1p.gradient u) 2 (volume.restrict Ω)) :=
         h u G hu0 hu hGp

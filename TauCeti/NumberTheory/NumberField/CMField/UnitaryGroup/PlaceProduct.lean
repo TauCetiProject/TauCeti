@@ -41,6 +41,9 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
 * `TauCeti.infiniteAdelicUnitaryGroup.proj s w`: the component `G_∞(s) → U(diag s)(ℂ)` at `w`, and
   `TauCeti.infiniteAdelicUnitaryGroup.ofPlaces s`: the element with prescribed components.
 * `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv E s`: `G_∞(s) ≃ ∏_w U(diag s)(ℂ)`.
+* `TauCeti.CMType.unitaryAt Φ w s`: the component `G_∞(s) → U(diag s)(ℂ)` at `w` read through the
+  embedding `Φ_w` of a CM type `Φ` above `w` (`TauCeti.CMType.infiniteAdeleToComplex`), which is
+  continuous (`TauCeti.CMType.continuous_unitaryAt`).
 * `TauCeti.adelicUnitaryGroup.prodEquiv E s`: `G(s) ≃ G_∞(s) × G_f`.
 * `TauCeti.infiniteAdelicUnitaryGroup.size`: the size `∏_w ‖x_w‖` of `x ∈ G_∞(s)`, the product
   over the infinite places of the operator norms of the components.
@@ -88,26 +91,47 @@ variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMFiel
   [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
 
 variable (s) in
+/-- The base change `G_∞(s) → U(diag s)(ℂ)` along a ring homomorphism `ψ : E_∞ → ℂ` commuting
+with the conjugations: `unitaryGroupOf.map` along `ψ`, whose target `U((diag s).map ψ)(ℂ)` is
+`U(diag s)(ℂ)`. Both `proj s w` and `TauCeti.CMType.unitaryAt Φ w s` are of this form. -/
+private def projAlong (ψ : InfiniteAdeleRing E →+* ℂ) (hψ : ∀ a, ψ (star a) = star (ψ a)) :
+    infiniteAdelicUnitaryGroup E s →* unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) :=
+  (MulEquiv.subgroupCongr (by simp only [diagonal_map (map_zero _), map_intCast])).toMonoidHom.comp
+    (unitaryGroupOf.map hψ)
+
+/-- The matrix of the base change along `ψ` is the matrix of `g` with the entries read through
+`ψ`. -/
+private theorem coe_projAlong (ψ : InfiniteAdeleRing E →+* ℂ)
+    (hψ : ∀ a, ψ (star a) = star (ψ a)) (g : infiniteAdelicUnitaryGroup E s) :
+    ((projAlong s ψ hψ g : GL ι ℂ) : Matrix ι ι ℂ) =
+      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map ψ := by
+  simp [projAlong]
+
+/-- The base change along a continuous `ψ` is continuous. -/
+private theorem continuous_projAlong {ψ : InfiniteAdeleRing E →+* ℂ}
+    (hψ : ∀ a, ψ (star a) = star (ψ a)) (hc : Continuous ψ) :
+    Continuous (projAlong (ι := ι) s ψ hψ) :=
+  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).continuous_iff.2 <| by
+    simpa only [Function.comp_def, coe_projAlong] using unitaryGroupOf.continuous_val.matrix_map hc
+
+variable (s) in
 /-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place `w`, read in `ℂ` through the
 embedding of `w`: the base change `unitaryGroupOf.map` along `infiniteAdeleToComplex E w`, whose
 target `U((diag s).map _)(ℂ)` is `U(diag s)(ℂ)`. -/
 def proj (w : InfinitePlace E) :
     infiniteAdelicUnitaryGroup E s →* unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) :=
-  (MulEquiv.subgroupCongr (by simp only [diagonal_map (map_zero _), map_intCast])).toMonoidHom.comp
-    (unitaryGroupOf.map (infiniteAdeleToComplex_star w))
+  projAlong s _ (infiniteAdeleToComplex_star w)
 
 /-- The matrix of the component of `g ∈ G_∞(s)` at `w` is the matrix of `g` read in `ℂ` at `w`. -/
 @[simp]
 theorem coe_proj (w : InfinitePlace E) (g : infiniteAdelicUnitaryGroup E s) :
     ((proj s w g : GL ι ℂ) : Matrix ι ι ℂ) =
-      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (infiniteAdeleToComplex E w) := by
-  simp [proj]
+      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (infiniteAdeleToComplex E w) :=
+  coe_projAlong _ _ g
 
 /-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place is continuous. -/
 theorem continuous_proj (w : InfinitePlace E) : Continuous (proj (E := E) s w) :=
-  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).continuous_iff.2 <| by
-    simpa only [Function.comp_def, coe_proj] using
-      unitaryGroupOf.continuous_val.matrix_map (continuous_infiniteAdeleToComplex w)
+  continuous_projAlong _ (continuous_infiniteAdeleToComplex w)
 
 open scoped Matrix.Norms.L2Operator in
 /-- For `ι` nonempty, the component at `w` of `g ∈ G_∞(s)` has operator norm at least one,
@@ -187,6 +211,36 @@ theorem placeEquiv_symm_apply
   (rfl)
 
 end infiniteAdelicUnitaryGroup
+
+/-! ### The components of `G_∞(s)` read through a CM type -/
+
+namespace CMType
+
+variable {E : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] {ι : Type*}
+  [Fintype ι] [DecidableEq ι] (Φ : CMType E)
+
+/-- The component `G_∞(s) → U(diag s)(ℂ)` at an infinite place `w`, read in `ℂ` through the
+embedding `Φ_w` of the CM type `Φ` above `w`: the base change `unitaryGroupOf.map` along
+`Φ.infiniteAdeleToComplex w`. It differs from `TauCeti.infiniteAdelicUnitaryGroup.proj s w`, which
+reads the component through the embedding attached to `w`, by complex conjugation of the entries
+when that embedding is not in `Φ`. -/
+def unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) :
+    infiniteAdelicUnitaryGroup E s →* unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)) :=
+  infiniteAdelicUnitaryGroup.projAlong s _ (Φ.infiniteAdeleToComplex_star w)
+
+/-- The matrix of `Φ.unitaryAt w s g` is that of `g` with the entries read through `Φ_w`. -/
+@[simp]
+theorem coe_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) (g : infiniteAdelicUnitaryGroup E s) :
+    ((Φ.unitaryAt w s g : GL ι ℂ) : Matrix ι ι ℂ) =
+      ((g : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _).map (Φ.infiniteAdeleToComplex w) :=
+  infiniteAdelicUnitaryGroup.coe_projAlong _ _ g
+
+/-- The component `G_∞(s) → U(diag s)(ℂ)` at `w` read through `Φ_w` is continuous. -/
+theorem continuous_unitaryAt (w : InfinitePlace E) (s : ι → ℤˣ) :
+    Continuous (Φ.unitaryAt w s) :=
+  infiniteAdelicUnitaryGroup.continuous_projAlong _ (Φ.continuous_infiniteAdeleToComplex w)
+
+end CMType
 
 /-! ### The size of an element of `G_∞(s)` -/
 
