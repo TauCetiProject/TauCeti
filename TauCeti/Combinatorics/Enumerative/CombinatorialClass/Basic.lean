@@ -52,7 +52,7 @@ public section
 
 open Finset PowerSeries
 
-universe u
+universe u v
 
 namespace TauCeti
 
@@ -141,6 +141,31 @@ theorem size_seq (l : List A.Carrier) : A.seq.size l = (l.map A.size).sum :=
   rfl
 
 variable {A B}
+
+section Congr
+
+variable {B : CombinatorialClass.{v}}
+
+/-- A size-preserving equivalence preserves the counting sequence, even for infinite size
+classes. -/
+theorem count_congr (e : A.Carrier ≃ B.Carrier) (he : ∀ a, B.size (e a) = A.size a) :
+    A.count = B.count := by
+  funext n
+  exact Nat.card_congr (e.subtypeEquiv fun a => by rw [he a])
+
+/-- A size-preserving equivalence transports finiteness of every size class. -/
+theorem FiniteSizes.congr (hA : A.FiniteSizes) (e : A.Carrier ≃ B.Carrier)
+    (he : ∀ a, B.size (e a) = A.size a) : B.FiniteSizes := by
+  intro n
+  have := hA n
+  exact Finite.of_equiv _ (e.subtypeEquiv fun a => by rw [he a])
+
+/-- A size-preserving equivalence preserves ordinary generating functions over any semiring. -/
+theorem ogf_congr (e : A.Carrier ≃ B.Carrier) (he : ∀ a, B.size (e a) = A.size a)
+    (R : Type*) [Semiring R] : A.ogf R = B.ogf R := by
+  simp only [ogf_def, count_congr e he]
+
+end Congr
 
 /-- In a class with finite sizes, `count 0 = 0` means that no object has size `0`. -/
 theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : A.Carrier) :
