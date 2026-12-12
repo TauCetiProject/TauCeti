@@ -23,9 +23,9 @@ and the topological border rank is at most the tensor rank.
 
 The algebraic border rank `TauCeti.CoordTensor.borderRank` counts the terms of an approximate
 decomposition `∑ i, ∏ p, A p (x p) i = Xʰ T x + O(Xʰ⁺¹)` with polynomial factors. Over a
-topological field in which `0` is not isolated, evaluating the factors at `ε ≠ 0` and dividing the
-factors of one party by `εʰ` gives tensors of rank at most `r` that tend to `T` as `ε → 0`. Hence,
-with at least one party, the topological border rank is at most the algebraic one.
+topological semifield in which `0` is not isolated, evaluating the factors at `ε ≠ 0` and dividing
+the factors of one party by `εʰ` gives tensors of rank at most `r` that tend to `T` as `ε → 0`.
+Hence, with at least one party, the topological border rank is at most the algebraic one.
 
 ## Main definitions
 
@@ -98,12 +98,12 @@ theorem topBorderRank_le_tensorRank [Nonempty ι] (T : (∀ p, Fin (n p)) → F)
 
 end Topological
 
-section Field
+section Semifield
 
-variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalSemiring F]
+variable {F : Type*} [Semifield F] [TopologicalSpace F] [IsTopologicalSemiring F]
   [(𝓝[≠] (0 : F)).NeBot]
 
-/-- An approximate decomposition makes a limit: over a topological field in which `0` is not
+/-- An approximate decomposition makes a limit: over a topological semifield in which `0` is not
 isolated, a tensor `T` with an approximate decomposition of degree `h` with `r` terms lies in the
 closure of the tensors of rank at most `r`. -/
 theorem CoordTensor.HasBorderDecomposition.mem_closure_setOf_isRankLE
@@ -147,14 +147,14 @@ theorem CoordTensor.HasBorderDecomposition.mem_closure_setOf_isRankLE
   simp only [prod_mul_distrib, prod_ite_eq' univ p₀, ite_eq_left (mem_univ p₀), ← mul_sum, hev,
     inv_mul_cancel_left₀ hε']
 
-/-- **Topological and algebraic border rank.** Over a topological field in which `0` is not
-isolated, such as `ℝ` or `ℂ`, and with at least one party, the topological border rank of a
-tensor is at most its algebraic border rank. -/
+/-- **Topological and algebraic border rank.** Over a topological semifield in which `0` is not
+isolated, such as `ℝ`, `ℂ` or `ℝ≥0`, and with at least one party, the topological border rank of
+a tensor is at most its algebraic border rank. -/
 theorem topBorderRank_le_borderRank [Nonempty ι] (T : (∀ p, Fin (n p)) → F) :
     topBorderRank T ≤ (⟨n, T⟩ : CoordTensor F ι).borderRank := by
   obtain ⟨h, hT⟩ := (CoordTensor.borderRank_le_iff (t := (⟨n, T⟩ : CoordTensor F ι))).1 le_rfl
   exact topBorderRank_le_iff.2 hT.mem_closure_setOf_isRankLE
 
-end Field
+end Semifield
 
 end TauCeti
