@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.Seesaw
 import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Translation-invariant classes over an algebraically closed field
@@ -62,27 +63,6 @@ universe u
 
 namespace TauCeti.GroupScheme
 
-/-- The restriction of the Mumford class of `c` to the fibre `{z} × G` of the first projection
-`G ×_S G ⟶ G` over an `S`-point `z` is trivial when `z` lies in the kernel of the pairing of `c`. -/
-private lemma pullback_pullback_fst_mumfordClass_eq_one {S : Scheme.{u}} {G : Over S} [GrpObj G]
-    {c : LineBundleClass G.left} {z : 𝟙_ (Over S) ⟶ G} (hz : z ∈ pairingKernel c (𝟙_ _)) :
-    pullback (pullback.fst (pullback.fst G.hom G.hom) z.left) (mumfordClass G c) = 1 := by
-  set π := pullback.fst G.hom G.hom
-  -- The fibre `{z} × G`, as a scheme over `S` through its projection to `{z} = S`.
-  let T : Over S := Over.mk (pullback.snd π z.left)
-  -- Its inclusion into `G` through the second factor.
-  let y : T ⟶ G := Over.homMk (pullback.fst π z.left ≫ pullback.snd G.hom G.hom) <| by
-    simp only [T, Over.mk_hom, Category.assoc, ← pullback.condition, π]
-    rw [pullback.condition_assoc, Over.w z, Over.tensorUnit_hom]
-    exact Category.comp_id _
-  -- The point `(z, y)` of `G ×_S G` is the inclusion of the fibre.
-  have hl : (lift (toUnit T ≫ z) y).left = pullback.fst π z.left := by
-    ext
-    · simp [T, π, pullback.condition]
-    · simp [y]
-  rw [mumfordClass_eq_pairing, ← hl, pullback_pairing, lift_fst, lift_snd]
-  exact mem_pairingKernel_iff_forall.mp hz (toUnit T) y
-
 variable {K : Type u} [Field K] [IsAlgClosed K] {G : Over (Spec (.of K))} [GrpObj G]
   [IsProper G.hom] [GeometricallyIntegral G.hom]
 
@@ -103,7 +83,8 @@ theorem mumfordClass_eq_one_iff_forall_mem_pairingKernel {c : LineBundleClass G.
     let z : 𝟙_ (Over (Spec (.of K))) ⟶ G :=
       Over.homMk (pointOfClosedPoint G.hom s hs) (pointOfClosedPoint_comp G.hom s hs)
     have key := (M.pullback_eq_one_iff_pullback_fiberι_eq_one π
-      (IsPullback.of_hasPullback π z.left)).mp (pullback_pullback_fst_mumfordClass_eq_one (h z))
+      (Over.isPullback_whiskerRight z G).flip).mp
+      (mem_pairingKernel_iff_pullback_mumfordClass.mp (h z))
     have hp : z.left (IsLocalRing.closedPoint K) = s := pointOfClosedPoint_apply G.hom s hs _
     rw [Set.mem_ofPred_eq, ← hp]
     exact key
