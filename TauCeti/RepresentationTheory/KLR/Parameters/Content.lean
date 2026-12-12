@@ -105,6 +105,8 @@ theorem leadingCoeff_prod_eval₂_Q_seq :
       MvPolynomial.eval₂ (C.comp f) ![X, C (v r)] (P.Q c (i r))).leadingCoeff =
         f (P.parameterProductLeadingUnit ν c) := by
   classical
+  -- Align the supplied filter instance with the negated classical equality instance used by
+  -- Finset.prod_dite below; proof irrelevance identifies these decidability instances.
   obtain rfl : ‹DecidablePred fun r : Fin ν.degree => c ≠ i r› = fun _ => instDecidableNot :=
     Subsingleton.elim _ _
   rw [P.leadingCoeff_prod_eval₂_Q _ (fun _ => c) i (fun r hr => (Finset.mem_filter.1 hr).2),
