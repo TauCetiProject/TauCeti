@@ -297,20 +297,10 @@ theorem card_defClauses_add_card_defClauses_le (φ : PropForm V) :
     rw [defClauses_true_neg, defClauses_false_neg, size_neg]
     refine (Nat.add_le_add (Finset.card_insert_le _ _) (Finset.card_insert_le _ _)).trans ?_
     omega
-  | and φ ψ ihφ ihψ =>
-    have ht := Finset.card_union_le (φ.defClauses true) (ψ.defClauses true)
-    have hf := Finset.card_union_le (φ.defClauses false) (ψ.defClauses false)
-    rw [defClauses_true_and, defClauses_false_and, size_and]
-    refine (Nat.add_le_add (Finset.card_insert_le _ _) (Finset.card_insert_le _ _)).trans ?_
-    refine (Nat.add_le_add_right (Nat.add_le_add_right (Finset.card_insert_le _ _) 1) _).trans ?_
-    omega
-  | or φ ψ ihφ ihψ =>
-    have ht := Finset.card_union_le (φ.defClauses true) (ψ.defClauses true)
-    have hf := Finset.card_union_le (φ.defClauses false) (ψ.defClauses false)
-    rw [defClauses_true_or, defClauses_false_or, size_or]
-    refine (Nat.add_le_add (Finset.card_insert_le _ _) (Finset.card_insert_le _ _)).trans ?_
-    refine (Nat.add_le_add_left (Nat.add_le_add_right (Finset.card_insert_le _ _) 1) _).trans ?_
-    omega
+  | and φ ψ ihφ ihψ | or φ ψ ihφ ihψ =>
+    simp only [defClauses_true_and, defClauses_false_and, defClauses_true_or,
+      defClauses_false_or, size_and, size_or]
+    grind only [Finset.card_insert_le, Finset.card_union_le]
 
 /-- The Tseitin encoding uses at most three clauses per connective or constant
 and one root assertion. -/
@@ -337,8 +327,9 @@ private theorem defClauses_shape (φ : PropForm V) (b : Bool) :
       defClauses_false_or, Finset.forall_mem_insert, Finset.forall_mem_union,
       hpair, Finset.card_le_three, true_and]
     all_goals
-      simp_all [Clause.isTautology_iff, Std.Sat.Literal.negate_mk]
-      grind [and_ne_left, and_ne_right, or_ne_left, or_ne_right]
+      simp_all [Clause.isTautology_iff, Std.Sat.Literal.negate_mk,
+        (and_ne_left φ ψ).symm, (and_ne_right φ ψ).symm,
+        (or_ne_left φ ψ).symm, (or_ne_right φ ψ).symm]
 
 /-- Every defining clause has at most three literals. -/
 theorem card_le_three_of_mem_defClauses (hC : C ∈ φ.defClauses b) : C.card ≤ 3 :=
