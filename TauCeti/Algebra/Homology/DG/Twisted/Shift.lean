@@ -400,10 +400,13 @@ noncomputable def twistedCochainComplexRegradeIso :
           (by ring),
         twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv,
         twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv,
-        twistedCochainComplexXEquiv_d, Units.smul_def, Units.smul_def, map_zsmul, smul_smul,
-        ← Units.val_mul, ← Int.negOnePow_add, mul_add, mul_one, add_comm (c * i)]
+        twistedCochainComplexXEquiv_d]
+      -- The sign `(-1)^c` of the shifted differential and the sign in degree `i` combine into the
+      -- sign in degree `i + 1`.
+      have hsign : (c * (i + 1)).negOnePow = c.negOnePow * (c * i).negOnePow := by
+        rw [mul_add, mul_one, Int.negOnePow_add, mul_comm]
       -- The regraded cocycle has the same matrix, so the same twisted differential.
-      simp only [regrade_m]
+      simp [hsign, mul_smul, Units.smul_def]
 
 /-- The regrading isomorphism is the identity of the underlying elements of `P → M`, times the sign
 `(-1)^(c k)` in degree `k`. -/
@@ -414,6 +417,21 @@ theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply 
       (c * k).negOnePow • (twistedCochainComplexXEquiv (m.regrade c hc).mem_graded
         (m.regrade c hc).twisting M.isDGRightModule k g : P → M) :=
   m.twistedCochainComplexXEquiv_twistedCochainComplexRegradeXEquiv M c hc k g
+
+/-- The inverse of the regrading isomorphism is again the identity of the underlying elements of
+`P → M`, times the sign `(-1)^(c k)` in degree `k`. -/
+theorem twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_inv_f_apply (k : ℤ)
+    (g : ((m.twistedCochainComplex M.differential M.isDGRightModule)⟦c⟧).X k) :
+    (twistedCochainComplexXEquiv (m.regrade c hc).mem_graded (m.regrade c hc).twisting
+        M.isDGRightModule k (((m.twistedCochainComplexRegradeIso M c hc).inv.f k).hom g) :
+          P → M) =
+      (c * k).negOnePow • (twistedCochainComplexXEquiv m.mem_graded m.twisting M.isDGRightModule
+        (k + c) g : P → M) := by
+  have h := m.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply M c hc k
+    (((m.twistedCochainComplexRegradeIso M c hc).inv.f k).hom g)
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
+    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
 
 end Regrade
 

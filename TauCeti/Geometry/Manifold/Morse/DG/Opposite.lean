@@ -72,11 +72,11 @@ of `-f`. That complex is the twisted complex of the cocycle of `negTwistingChain
   trajectory read backwards is the reversed loop.
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negTwistingChainSystem_m`: the
   Barraud–Cornea cocycle of `-f` is the transposed cocycle of `f`, read through loop reversal.
-* `TauCeti.IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank`: the Morse index of `-f` is
-  the dimension minus the Morse index of `f`.
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negMorseTwistingChainSystem`: the
   Barraud–Cornea cocycle of `negMorseTwistingChainSystem` is the regraded cocycle of
   `negTwistingChainSystem`.
+* `TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexXEquiv_dgMorseComplexNegIso_hom_f_apply`:
+  in degree `k`, `dgMorseComplexNegIso` is the identity of the coefficients times `(-1)^(n k)`.
 
 ## References
 
@@ -208,26 +208,6 @@ theorem barraudCorneaCocycle_negTwistingChainSystem_m
 
 section MorseIndex
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [Fintype (criticalPoints 𝓘(ℝ, E) f)] [Fintype (criticalPoints 𝓘(ℝ, E) (-f))] in
-/-- **The Morse index of `-f` is the dimension minus the Morse index of `f`**, at every critical
-point of the Morse function `f`. Read on the critical points of `-f`, through the identification
-`Set.equivOfEq criticalPoints_neg` with those of `f`, this says that minus the Morse index of `f`,
-the grading of `negTwistingChainSystem`, moved by the dimension `n` of `M`, is the Morse index of
-`-f`. -/
-theorem _root_.TauCeti.IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank
-    (hf : IsMorse 𝓘(ℝ, E) f) (x : criticalPoints 𝓘(ℝ, E) (-f)) :
-    (manifoldMorseIndex 𝓘(ℝ, E) (-f) x : ℤ) =
-      -(manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg x) : ℤ) +
-        Module.finrank ℝ E := by
-  -- `Set.equivOfEq` does not move the critical point.
-  have hx := hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (x := (x : M))
-    (Set.equivOfEq criticalPoints_neg x).property
-  have h := hx.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
-  change (manifoldMorseIndex 𝓘(ℝ, E) (-f) x : ℤ) =
-    -(manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) + Module.finrank ℝ E
-  omega
-
 /-- **The twisting chain system of `-X` graded by the Morse index of `-f`.** For a twisting chain
 system `S` on the trajectory spaces of `X` graded by the Morse index of `f`, the backward reading
 `negTwistingChainSystem` is graded by minus the Morse index of `f`. At every critical point the
@@ -285,8 +265,9 @@ Morse complex of `-f` of `negMorseTwistingChainSystem`, with coefficients in a D
 is the twisted complex of the Barraud–Cornea cocycle of `negTwistingChainSystem`, graded by minus
 the Morse index of `f`, shifted by the dimension `n` of `M`. In degree `k` the isomorphism is the
 identity of the coefficients times `(-1)^(n k)`
-(`TauCeti.TwistingCocycle.twistedCochainComplexRegradeIso`). The entries of that cocycle are the
-transposed entries of the Barraud–Cornea cocycle of `S`, read through the reversal of loops
+(`TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexXEquiv_dgMorseComplexNegIso_hom_f_apply`).
+The entries of that cocycle are the transposed entries of the Barraud–Cornea cocycle of `S`, read
+through the reversal of loops
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negTwistingChainSystem_m`). -/
 noncomputable def dgMorseComplexNegIso
     (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
@@ -310,6 +291,60 @@ noncomputable def dgMorseComplexNegIso
     (hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S)) ≪≫
     TwistingCocycle.twistedCochainComplexRegradeIso _ 𝓕 _
       hf.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank
+
+open CategoryTheory in
+/-- **The components of `dgMorseComplexNegIso`**: in degree `k` it is the identity of the
+coefficients times `(-1)^(n k)`, for `n` the dimension of `M`. -/
+theorem twistedCochainComplexXEquiv_dgMorseComplexNegIso_hom_f_apply
+    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+    (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ)
+    (g : ((hX.neg hf).dgMorseComplex hf.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)
+        𝓕).X k) :
+    (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule (k + Module.finrank ℝ E)
+        (((hX.dgMorseComplexNegIso hf hdense hθ hc S 𝓕).hom.f k).hom g) :
+          criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) =
+      ((Module.finrank ℝ E : ℤ) * k).negOnePow •
+        (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k g :
+          criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) := by
+  simp only [dgMorseComplexNegIso, Iso.trans_hom, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRegradeIso_hom_f_apply]
+  -- The first factor is the cast along the equality of the two cocycles.
+  exact congrArg _ (TwistingCocycle.twistedCochainComplexXEquiv_eqToHom_f 𝓕.differential
+    (hX.barraudCorneaCocycle_negMorseTwistingChainSystem hf hdense hθ hc S) 𝓕.isDGRightModule k g)
+
+open CategoryTheory in
+/-- The inverse of `dgMorseComplexNegIso` is again the identity of the coefficients times
+`(-1)^(n k)` in degree `k`, for `n` the dimension of `M`. -/
+theorem twistedCochainComplexXEquiv_dgMorseComplexNegIso_inv_f_apply
+    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+    (𝓕 : DGLocalSystem Y y₀ R) (k : ℤ)
+    (g : ((((hX.neg hf).barraudCorneaCocycle hf.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (hX.negTwistingChainSystem hf hc S)).twistedCochainComplex 𝓕.differential
+        𝓕.isDGRightModule)⟦(Module.finrank ℝ E : ℤ)⟧).X k) :
+    (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k
+        (((hX.dgMorseComplexNegIso hf hdense hθ hc S 𝓕).inv.f k).hom g) :
+          criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) =
+      ((Module.finrank ℝ E : ℤ) * k).negOnePow •
+        (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule (k + Module.finrank ℝ E) g :
+          criticalPoints 𝓘(ℝ, E) (-f) → 𝓕) := by
+  have h := hX.twistedCochainComplexXEquiv_dgMorseComplexNegIso_hom_f_apply hf hdense hθ hc S 𝓕 k
+    (((hX.dgMorseComplexNegIso hf hdense hθ hc S 𝓕).inv.f k).hom g)
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
+    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
 
 end MorseIndex
 
