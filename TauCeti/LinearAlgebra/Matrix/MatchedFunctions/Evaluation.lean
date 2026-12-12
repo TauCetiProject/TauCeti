@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ThetaLift.StandardData.Basic
+public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 
 /-!
@@ -33,7 +34,7 @@ namespace Subring.AreMatrixPartners
 and column values of matched data differ by the ambient determinant character. The changes
 act on the left of the row frame and on the right of the column frame. -/
 theorem mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
-    {A C b a : Type*} [CommRing A] [CommGroupWithZero C]
+    {A C b a : Type*} [CommRing A] [CommMonoidWithZero C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
     {O : Subring A} {χ : MulChar A C} {Φ : Matrix a (b ⊕ a) A → C}
     {Ψ : Matrix (b ⊕ a) b A → C} (h : O.AreMatrixPartners (χ.domRestrict O) Φ Ψ)
@@ -54,14 +55,13 @@ theorem mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
     simp [Matrix.map_apply]
   obtain ⟨g, hgY, hgX⟩ := Y.exists_toCols₁_eq_and_toRows₂_inv_eq X hL hB hXY
   let gA := GeneralLinearGroup.map O.subtype g
+  -- `toCols₁` is definitionally `submatrix id Sum.inl`; `toRows₂` is `submatrix Sum.inr id`.
   have hgAY : (gA : Matrix (b ⊕ a) (b ⊕ a) A).toCols₁ = Y.map O.subtype := by
-    ext i j
-    simpa only [gA, GeneralLinearGroup.map_apply, toCols₁_apply, Matrix.map_apply] using
-      congrArg (fun M ↦ O.subtype (M i j)) hgY
+    rw [← hgY, GeneralLinearGroup.val_map_apply]
+    exact Matrix.submatrix_map O.subtype id Sum.inl g.val
   have hgAX : (↑gA⁻¹ : Matrix (b ⊕ a) (b ⊕ a) A).toRows₂ = X.map O.subtype := by
-    ext i j
-    simpa only [gA, ← map_inv, GeneralLinearGroup.map_apply, toRows₂_apply, Matrix.map_apply] using
-      congrArg (fun M ↦ O.subtype (M i j)) hgX
+    rw [← hgX, ← map_inv (GeneralLinearGroup.map O.subtype), GeneralLinearGroup.val_map_apply]
+    exact Matrix.submatrix_map O.subtype Sum.inr id g⁻¹.val
   have hdet := gA.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul k u v
     (hgAY.trans hY) (hgAX.trans hX)
   have hχ := congrArg χ hdet
