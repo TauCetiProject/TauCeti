@@ -15,6 +15,7 @@ This file complements the `Subalgebra.matrix` API of `Mathlib.Algebra.Algebra.Su
 ## Main results
 
 * `Subalgebra.mem_matrix`: membership in the matrix subalgebra `S.matrix` is entrywise membership.
+* `Subring.mem_matrix`: the same for the matrix subring `S.matrix` of a subring `S`.
 -/
 
 public section
@@ -28,3 +29,13 @@ theorem mem_matrix {n R A : Type*} [Fintype n] [DecidableEq n] [CommSemiring R] 
   .rfl
 
 end Subalgebra
+
+namespace Subring
+
+/-- A matrix lies in the matrix subring `S.matrix` exactly when all its entries lie in `S`. -/
+@[simp]
+theorem mem_matrix {n R : Type*} [Fintype n] [DecidableEq n] [NonAssocRing R] {S : Subring R}
+    {M : Matrix n n R} : M ∈ S.matrix ↔ ∀ i j, M i j ∈ S :=
+  .rfl
+
+end Subring

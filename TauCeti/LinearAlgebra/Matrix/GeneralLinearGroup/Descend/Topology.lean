@@ -15,6 +15,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
@@ -69,8 +70,11 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
   let H (E : S) : Subgroup Γ := E.val.toSubfield.toSubring.matrix.toSubmonoid.units.comap ρ
   have hmem {E : S} {g : Γ} : g ∈ H E ↔
       ∀ i j, (ρ g : Matrix ι ι L) i j ∈ E.val ∧ (((ρ g)⁻¹ : GL ι L) : Matrix ι ι L) i j ∈ E.val :=
-    Subgroup.mem_comap.trans <| (Submonoid.mem_units_iff _ _).trans
-      ⟨fun h i j ↦ ⟨h.1 i j, h.2 i j⟩, fun h ↦ ⟨fun i j ↦ (h i j).1, fun i j ↦ (h i j).2⟩⟩
+    Subgroup.mem_comap.trans <| (Submonoid.mem_units_iff _ _).trans <| by
+      rw [Subring.mem_toSubmonoid, Subring.mem_toSubmonoid, Subring.mem_matrix,
+        Subring.mem_matrix]
+      simp only [Subring.mem_mk, Subalgebra.mem_toSubsemiring, IntermediateField.mem_toSubalgebra,
+        coe_units_inv, forall_and]
   have hHclosed (E : S) : IsClosed (H E : Set Γ) := by
     have hE := hclosed E.val E.property
     rw [show (H E : Set Γ) = {g | ∀ i j, _} from Set.ext fun _ ↦ hmem]
