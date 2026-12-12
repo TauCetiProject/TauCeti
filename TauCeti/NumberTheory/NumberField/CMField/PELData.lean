@@ -68,6 +68,7 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 * `TauCeti.eventually_hasPadding`: every large enough natural number is a padded norm of `c`.
 * `TauCeti.PELData.one_lt_paddedNorm`, `TauCeti.PELData.paddedNorm_ne_zero`: `1 < r` and `r ≠ 0`.
 * `TauCeti.PELData.lagrangian_le_dualTorsion`: `Λ ⊆ T`.
+* `TauCeti.PELData.smul_mem_dualTorsion`: `T` is stable under `𝓞_E`.
 * `TauCeti.PELData.dualTorsion_le_levelTorsion`: `𝔑` kills `T`.
 * `TauCeti.PELData.rTorsion_le_lagrangian`: `T[r] ⊆ Λ`.
 * `TauCeti.PELData.conj_rescaledBeta`: `conj β₁ = 1 - β₁`.
@@ -288,6 +289,19 @@ theorem lagrangian_le_dualTorsion : D.lagrangian ≤ D.dualTorsion := by
   have hz0 : (Submodule.Quotient.mk ∘ z : n → AdeleQuotient (𝓞 E) E) = 0 :=
     funext fun k ↦ (Submodule.Quotient.mk_eq_zero _).2 (hz k)
   exact hz0 ▸ D.lagrangian.zero_mem
+
+/-- **`T` is stable under `𝓞_E`.** -/
+theorem smul_mem_dualTorsion (c : 𝓞 E) {s : n → AdeleQuotient (𝓞 E) E} (hs : s ∈ D.dualTorsion) :
+    c • s ∈ D.dualTorsion := by
+  -- `ψ_f(ξ zᴴ (c y)) = ψ_f(ξ (conj c z)ᴴ y)`, and `conj c z` is integral with `z`
+  obtain ⟨y, rfl⟩ := (Submodule.Quotient.mk_surjective _).comp_left s
+  refine (D.mem_dualTorsion_iff (c • y)).2 fun z hz ↦ ?_
+  have h := (D.mem_dualTorsion_iff y).1 hs (star (algebraMap (𝓞 E) E c) • z) fun k ↦ by
+    rw [Pi.smul_apply, IsCMField.star_eq_complexConj, ← RingOfIntegers.coe_eq_algebraMap,
+      ← IsCMField.coe_ringOfIntegersComplexConj, RingOfIntegers.coe_eq_algebraMap,
+      algebraMap_smul E]
+    exact Subalgebra.smul_mem _ (hz k) _
+  rwa [star_smul, star_star, smul_dotProduct, ← dotProduct_smul, algebraMap_smul E] at h
 
 instance : Finite D.dualTorsion :=
   Nat.finite_of_card_ne_zero D.odd_natCard_dualTorsion.pos.ne'

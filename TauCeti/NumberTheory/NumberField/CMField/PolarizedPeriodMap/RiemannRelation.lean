@@ -13,15 +13,15 @@ import TauCeti.Analysis.Complex.Circle.BigOperators
 # Riemann's theta relation for theta tori
 
 For a theta torus `x` with `T = D.dualTorsion` and theta products
-`P(a, b, μ; w, z) = Π_k θ_{μ_k} (a_k z + b_k w)`, translating the factors by `a_k u`, `u` over
-`s ∈ T`, shifts the indices by `a_k s` up to roots of unity, which cancel between `s` and `-s`. So
-Riemann's relation for products along Riemann tuples becomes Riemann's theta relation.
+`P(a, b, μ; w, z) = Π_k θ_{μ_k} (a_k z + b_k w)`, translating the factors by `a_k u`, with `u = a_s`
+a point over `s ∈ T`, shifts the indices by `a_k s` up to roots of unity, which cancel between `s`
+and `-s`, so Riemann's theta relation follows from Riemann's relation for products along Riemann
+tuples, `AppellHumbertData.IsPositive.finrank_mul_sum_prod_twistedTranslate_mul_prod`.
 
 ## Main results
 
-* `TauCeti.PolarizedPeriodMap.smul_mem_dualTorsion`: `T` is stable under `𝓞_E`.
-* `TauCeti.PolarizedPeriodMap.IsThetaTorus.prod_twistedTranslate_thetaCoord`: translating the
-  factors of a theta product shifts its indices.
+* `TauCeti.PolarizedPeriodMap.prod_twistedTranslate_thetaCoord`: translating the factors of a
+  theta product shifts its indices.
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.sqrt_relIndex_mul_sum_thetaProduct_mul_thetaProduct`:
   Riemann's theta relation.
 
@@ -44,28 +44,13 @@ namespace TauCeti.PolarizedPeriodMap
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
   {n : Type*} [Fintype n] [DecidableEq n] {D : PELData E Φ φ₀ n} {g : GL n 𝔸ᶠ[E]}
   {ℓ : Matrix n n ℂ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-  (x : PolarizedPeriodMap D g ℓ V) {K : Type*} [Fintype K]
-
-include x in
-/-- **`T` is stable under `𝓞_E`**, as `Λ_T` is the dual of `Λ_0` and `conj c Λ_0 ⊆ Λ_0`. -/
-theorem smul_mem_dualTorsion (c : 𝓞 E) {s : n → AdeleQuotient (𝓞 E) E}
-    (hs : s ∈ D.dualTorsion) : c • s ∈ D.dualTorsion := by
-  obtain ⟨y, rfl, -⟩ := x.exists_periodPoint_eq_liftPoint s
-  rw [← map_smul, ← periodPoint_mem_latticeOver (x := x), ← algebraMap_smul E,
-    ← scalarAction_periodPoint, ← x.dualSubmodule_periodLattice]
-  rw [← periodPoint_mem_latticeOver (x := x), ← x.dualSubmodule_periodLattice] at hs
-  intro l hl
-  rw [riemannForm_scalarAction_left, IsCMField.star_eq_complexConj,
-    ← RingOfIntegers.coe_eq_algebraMap, ← IsCMField.coe_ringOfIntegersComplexConj]
-  exact hs _ (x.scalarAction_mem_periodLattice _ hl)
-
-variable {x} {ϑ : V → ℂ}
+  {x : PolarizedPeriodMap D g ℓ V} {K : Type*} [Fintype K] {ϑ : V → ℂ}
 
 /-- **Translating the factors of a theta product.** Let `ϑ` be a theta function of `(B, χ_D)` for
-`Λ_0`, `Σ conj (a) a = r`, `Σ conj (a) μ = t`, and `u = Q y` with `[y]_g = s ∈ T`. Translating the
-factors by the `a_k u` gives `exp (πi E_B (u, β₁ u)) ^ r exp (2πi E_B (a_t, β₁ u))` times the theta
-product for the indices `a_k s + μ_k`. -/
-theorem IsThetaTorus.prod_twistedTranslate_thetaCoord (hx : x.IsThetaTorus)
+`Λ_0`, `Σ_k conj (a_k) a_k = r`, `Σ_k conj (a_k) μ_k = t`, and `u = Q y` with `[y]_g = s ∈ T`.
+Translating the factors by the `a_k u` gives `exp (πi E_B (u, β₁ u)) ^ r exp (2πi E_B (a_t, β₁ u))`
+times the theta product for the indices `a_k s + μ_k`. -/
+theorem prod_twistedTranslate_thetaCoord
     (hϑ : ϑ ∈ (x.appellHumbertData x.periodLattice (x.latticeOver_mono bot_le)).thetaSpace)
     {a : K → 𝓞 E} (ha : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) * a k = D.paddedNorm)
     (b : K → 𝓞 E) {μ : K → D.dualTorsion} {t : n → AdeleQuotient (𝓞 E) E}
@@ -80,11 +65,11 @@ theorem IsThetaTorus.prod_twistedTranslate_thetaCoord (hx : x.IsThetaTorus)
         Circle.exp (2 * π * x.form.riemannForm (x.liftPoint t)
           (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) (x.periodPoint y))) : Circle) : ℂ) *
         x.thetaProduct ϑ a b
-          (fun k ↦ ⟨a k • (s : n → AdeleQuotient (𝓞 E) E), x.smul_mem_dualTorsion _ s.property⟩ +
+          (fun k ↦ ⟨a k • (s : n → AdeleQuotient (𝓞 E) E), D.smul_mem_dualTorsion _ s.property⟩ +
             μ k) w z := by
   -- the theta law for each factor, at the point `a_k Q y = Q (a_k y)` over `a_k s`
   have hk (k : K) := twistedTranslate_thetaCoord hϑ
-    (y := algebraMap (𝓞 E) E (a k) • y) (s := ⟨_, x.smul_mem_dualTorsion (a k) s.property⟩)
+    (y := algebraMap (𝓞 E) E (a k) • y) (s := ⟨_, D.smul_mem_dualTorsion (a k) s.property⟩)
     (by rw [algebraMap_smul, map_smul, hy]) (μ k)
   simp only [← scalarAction_periodPoint, bicharacter_apply] at hk
   set β := x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta)
@@ -97,12 +82,14 @@ theorem IsThetaTorus.prod_twistedTranslate_thetaCoord (hx : x.IsThetaTorus)
   have h₁ : ∏ k, Circle.exp (π * x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E (a k)) u)
       (β (x.scalarAction (algebraMap (𝓞 E) E (a k)) u))) =
         Circle.exp (π * x.form.riemannForm u (β u)) ^ D.paddedNorm := by
-    have h := (hx.isRiemannTuple (b := 0) ha (by simp) 0).riemannForm_eq_sum u (β u)
-    simp only [ContinuousLinearMap.riemannForm_nsmul, LinearMap.smul_apply, nsmul_eq_mul, ← hβ] at h
-    rw [← Circle.exp_natCast_mul, ← Circle.exp_sum, ← Finset.mul_sum, ← h]
-    ring_nf
-  -- `Σ_k E_B (a_{μ_k}, a_k β₁ u) = E_B (Σ_k conj (a_k) a_{μ_k}, β₁ u)`, and that sum is `a_t`
-  -- modulo `Λ_0`, which is dual to `β₁ u ∈ Λ_T`
+    have hr : ∑ k, star (algebraMap (𝓞 E) E (a k)) * algebraMap (𝓞 E) E (a k) = D.paddedNorm := by
+      simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha
+    simp only [hβ, riemannForm_scalarAction_left,
+      ← mul_apply_eq_comp (x.scalarAction _) (x.scalarAction _), ← map_mul]
+    rw [← Circle.exp_natCast_mul, ← Circle.exp_sum, ← Finset.mul_sum,
+      ← map_sum (x.form.riemannForm u), ← sum_apply, ← map_sum x.scalarAction, hr, map_natCast,
+      ContinuousLinearMap.natCast_apply, map_nsmul, nsmul_eq_mul, mul_left_comm]
+  -- `Σ_k E_B (a_{μ_k}, a_k β₁ u) = E_B (a_t, β₁ u)`, as `β₁ u ∈ Λ_T` is dual to `Λ_0`
   have h₂ : ∏ k, Circle.exp (2 * π * x.form.riemannForm (x.liftPoint (μ k))
       (β (x.scalarAction (algebraMap (𝓞 E) E (a k)) u))) =
         Circle.exp (2 * π * x.form.riemannForm (x.liftPoint t) (β u)) := by
@@ -119,9 +106,10 @@ theorem IsThetaTorus.prod_twistedTranslate_thetaCoord (hx : x.IsThetaTorus)
     Circle.coe_mul]
 
 /-- **Riemann's theta relation.** Let `ϑ` be a theta function of `(B, χ_D)` for `Λ_{T[r]}`,
-`Σ conj (a) a = Σ conj (a') a' = r`, `Σ conj (a) b = Σ conj (a') b' = 0` and
-`Σ conj (a) μ = Σ conj (a') μ' = t`. Then `√[T : T[r]] Σ_{s ∈ T} P(a', b', a' (-s) + μ'; w', z)`
-`P(a, b, a s + μ; w, z')` is `|T| P(a, b, μ; w, z) P(a', b', μ'; w', z')`. -/
+`Σ_k conj (a_k) a_k = Σ_j conj (a'_j) a'_j = r`, `Σ_k conj (a_k) b_k = Σ_j conj (a'_j) b'_j = 0`
+and `Σ_k conj (a_k) μ_k = Σ_j conj (a'_j) μ'_j = t`. Then
+`√[T : T[r]] Σ_{s ∈ T} P(a', b', a' (-s) + μ'; w', z) P(a, b, a s + μ; w, z')` is
+`|T| P(a, b, μ; w, z) P(a', b', μ'; w', z')`. -/
 theorem IsThetaTorus.sqrt_relIndex_mul_sum_thetaProduct_mul_thetaProduct (hx : x.IsThetaTorus)
     [Fintype D.dualTorsion] (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.rTorsion)
       (x.latticeOver_mono D.rTorsion_le_lagrangian)).thetaSpace)
@@ -136,9 +124,9 @@ theorem IsThetaTorus.sqrt_relIndex_mul_sum_thetaProduct_mul_thetaProduct (hx : x
       (μ' j : n → AdeleQuotient (𝓞 E) E) = t) (w w' z z' : V) :
     ((D.rTorsion.relIndex D.dualTorsion).sqrt : ℂ) * ∑ s : D.dualTorsion,
         x.thetaProduct ϑ a' b' (fun j ↦ ⟨a' j • ((-s : D.dualTorsion) : n → AdeleQuotient (𝓞 E) E),
-          x.smul_mem_dualTorsion _ (-s).property⟩ + μ' j) w' z *
+          D.smul_mem_dualTorsion _ (-s).property⟩ + μ' j) w' z *
         x.thetaProduct ϑ a b (fun k ↦ ⟨a k • (s : n → AdeleQuotient (𝓞 E) E),
-          x.smul_mem_dualTorsion _ s.property⟩ + μ k) w z' =
+          D.smul_mem_dualTorsion _ s.property⟩ + μ k) w z' =
       Fintype.card D.dualTorsion * x.thetaProduct ϑ a b μ w z *
         x.thetaProduct ϑ a' b' μ' w' z' := by
   have := x.finiteDimensional
@@ -174,15 +162,13 @@ theorem IsThetaTorus.sqrt_relIndex_mul_sum_thetaProduct_mul_thetaProduct (hx : x
     (by simpa [D'] using hx.isRiemannTuple ha' hb' w')
     (by simpa only [thetaProduct_def] using hx.thetaProduct_mem_thetaSpace hϑ ha hb ht w)
     (by simpa only [thetaProduct_def] using hx.thetaProduct_mem_thetaSpace hϑ ha' hb' ht' w') z z'
-  have hn : (D.rTorsion.relIndex D.dualTorsion).sqrt = finrank ℂ D'.thetaSpace := by
-    rw [← x.finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq ψ, Nat.sqrt_eq']
   simp only [thetaProduct_def] at hrel ⊢
-  rw [hn, ← hrel]
+  rw [← x.finrank_thetaSpace_paddedAppellHumbertData_add_ofAddChar_sq ψ, Nat.sqrt_eq', ← hrel]
   refine congrArg _ (Finset.sum_congr rfl fun s _ ↦ ?_)
   -- translation by `a_s = Q y` and by `-a_s = Q (-y)` shifts the indices
   obtain ⟨y, hy, hya⟩ := x.exists_periodPoint_eq_liftPoint s
-  have h₁ := hx.prod_twistedTranslate_thetaCoord hϑ₀ ha b ht hy w z'
-  have h₂ := hx.prod_twistedTranslate_thetaCoord hϑ₀ ha' b' ht' (y := -y) (s := -s)
+  have h₁ := prod_twistedTranslate_thetaCoord hϑ₀ ha b ht hy w z'
+  have h₂ := prod_twistedTranslate_thetaCoord hϑ₀ ha' b' ht' (y := -y) (s := -s)
     (by rw [map_neg, hy, AddSubgroup.coe_neg]) w' z
   simp only [thetaProduct_def] at h₁ h₂
   simp only [pt, ← hya, ← map_neg, h₁, h₂]
