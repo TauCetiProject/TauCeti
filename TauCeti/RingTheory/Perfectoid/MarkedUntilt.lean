@@ -54,10 +54,10 @@ through `TauCeti.Perfectoid.untilt.tiltEquiv` (`TauCeti.Perfectoid.MarkedUntilt.
 
 * `TauCeti.Perfectoid.MarkedUntilt.ofHom_tilt_hom`: the tilt of a morphism of marked untilts is
   `ι'⁻¹ ∘ ι`.
-* `TauCeti.Perfectoid.MarkedUntilt.instSubsingletonHom`: there is at most one morphism between two
-  marked untilts.
-* `TauCeti.Perfectoid.MarkedUntilt.instSubsingletonIso`: isomorphic marked untilts are uniquely
-  isomorphic; in particular every automorphism of a marked untilt is the identity.
+* `TauCeti.Perfectoid.MarkedUntilt.subsingleton_hom`: there is at most one morphism between two
+  marked untilts. So `MarkedUntilt p P` is a thin category, and `CategoryTheory.subsingleton_iso`
+  shows that isomorphic marked untilts are uniquely isomorphic; in particular every automorphism
+  of a marked untilt is the identity.
 
 ## References
 
@@ -197,16 +197,12 @@ theorem ofHom_tilt_hom (f : X ⟶ Y) :
 
 /-- **Marked untilts are rigid**: there is at most one morphism between two marked untilts. Its
 tilt is determined by the markings (`ofHom_tilt_hom`), and a morphism out of a perfectoid Huber
-pair is determined by its tilt (`TauCeti.Huber.Pair.Hom.tilt_injective`). -/
-instance instSubsingletonHom (X Y : MarkedUntilt p P) : Subsingleton (X ⟶ Y) where
+pair is determined by its tilt (`TauCeti.Huber.Pair.Hom.tilt_injective`). Hence isomorphic marked
+untilts are uniquely isomorphic, by `CategoryTheory.subsingleton_iso`. -/
+instance subsingleton_hom (X Y : MarkedUntilt p P) : Subsingleton (X ⟶ Y) where
   allEq f g := hom_ext <| Pair.Hom.tilt_injective
     (X.pair.isRingOfIntegralElements.exists_natCast_dvd_sub_pow (p := p)) <|
     HuberPairCat.ofHom_inj.mp <| (ofHom_tilt_hom f).trans (ofHom_tilt_hom g).symm
-
-/-- **Isomorphic marked untilts are uniquely isomorphic.** In particular every automorphism of a
-marked untilt is the identity. -/
-instance instSubsingletonIso (X Y : MarkedUntilt p P) : Subsingleton (X ≅ Y) where
-  allEq _ _ := Iso.ext (Subsingleton.elim _ _)
 
 end MarkedUntilt
 
@@ -238,13 +234,12 @@ noncomputable abbrev self (P : Pair R) : MarkedUntilt p P :=
     marking :=
       { hom := HuberPairCat.ofHom (Pair.tiltPairHomOfCharP P)
         inv := HuberPairCat.ofHom (Pair.tiltPairHomOfCharPSymm P)
-        -- `HuberPairCat.ofHom (Pair.Hom.id _)` is the identity `𝟙 _` by definition
         hom_inv_id := by
-          rw [← HuberPairCat.ofHom_comp, Pair.tiltPairHomOfCharPSymm_comp]
-          rfl
+          rw [← HuberPairCat.ofHom_comp, Pair.tiltPairHomOfCharPSymm_comp,
+            HuberPairCat.ofHom_id]
         inv_hom_id := by
-          rw [← HuberPairCat.ofHom_comp, Pair.tiltPairHomOfCharP_comp_symm]
-          rfl } }
+          rw [← HuberPairCat.ofHom_comp, Pair.tiltPairHomOfCharP_comp_symm,
+            HuberPairCat.ofHom_id] } }
 
 /-- The marking of `self p P` is the identification `R♭ ≅ R` of
 `TauCeti.Perfectoid.uniformTilt.equivOfCharP`, which is the zeroth coordinate
@@ -279,13 +274,12 @@ noncomputable abbrev ofPrimitive (ξ : WittVector p P.plus) [hξ : Fact ξ.IsPri
     marking :=
       { hom := HuberPairCat.ofHom untilt.tiltPairHom
         inv := HuberPairCat.ofHom untilt.tiltPairHomSymm
-        -- `HuberPairCat.ofHom (Pair.Hom.id _)` is the identity `𝟙 _` by definition
         hom_inv_id := by
-          rw [← HuberPairCat.ofHom_comp, untilt.tiltPairHomSymm_comp_tiltPairHom]
-          rfl
+          rw [← HuberPairCat.ofHom_comp, untilt.tiltPairHomSymm_comp_tiltPairHom,
+            HuberPairCat.ofHom_id]
         inv_hom_id := by
-          rw [← HuberPairCat.ofHom_comp, untilt.tiltPairHom_comp_tiltPairHomSymm]
-          rfl } }
+          rw [← HuberPairCat.ofHom_comp, untilt.tiltPairHom_comp_tiltPairHomSymm,
+            HuberPairCat.ofHom_id] } }
 
 variable (ξ : WittVector p P.plus) [Fact ξ.IsPrimitive]
 
