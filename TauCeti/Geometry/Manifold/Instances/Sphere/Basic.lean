@@ -113,6 +113,7 @@ the chord distance induced by the ambient norm.
   from `v` and `4 ‖y‖² / (‖y‖² + 4)` from `-v`.
 * `TauCeti.compl_singleton_sup_compl_singleton_neg_eq_top`: the complements of two antipodal
   points cover the sphere.
+* `TauCeti.sphereWithoutPoles`: the open complement of a point and its antipode.
 * `TauCeti.stereographicDiffeomorph`, `TauCeti.stereographicPuncturedDiffeomorph`: stereographic
   projection from `v` as a diffeomorphism from the sphere minus `v` onto `ℝⁿ`, and from the sphere
   minus `v` and `-v` onto `ℝⁿ \ {0}`.
@@ -462,25 +463,39 @@ theorem coe_stereographicDiffeomorph_symm_apply (v : sphere (0 : E) 1)
     ((stereographicDiffeomorph v).symm y : sphere (0 : E) 1) = (stereographic' n v).symm y :=
   (rfl)
 
+/-- The open complement of a point and its antipode in the unit sphere. -/
+@[expose]
+def sphereWithoutPoles {F : Type*} [NormedAddCommGroup F] (v : sphere (0 : F) 1) :
+    Opens (sphere (0 : F) 1) :=
+  ⟨{v}ᶜ ∩ {-v}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩
+
+/-- A point of the unit sphere belongs to the complement of the poles precisely when it is
+different from the pole and its antipode. -/
+@[simp]
+theorem mem_sphereWithoutPoles {F : Type*} [NormedAddCommGroup F] {v x : sphere (0 : F) 1} :
+    x ∈ sphereWithoutPoles v ↔ x ≠ v ∧ x ≠ -v :=
+  Iff.rfl
+
 /-- Stereographic projection from `v`, as a smooth diffeomorphism from the sphere minus `v` and `-v`
 onto the punctured model space `ℝⁿ \ {0}`. -/
 def stereographicPuncturedDiffeomorph (v : sphere (0 : E) 1) :
-    (⟨{v}ᶜ ∩ {-v}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩ :
-        Opens (sphere (0 : E) 1)) ≃ₘ⟮𝓡 n, 𝓘(ℝ, EuclideanSpace ℝ (Fin n))⟯
+    sphereWithoutPoles v ≃ₘ⟮𝓡 n, 𝓘(ℝ, EuclideanSpace ℝ (Fin n))⟯
       puncturedSpace (EuclideanSpace ℝ (Fin n)) where
-  toFun x := ⟨stereographic' n v x, mem_puncturedSpace.mpr fun h ↦ x.property.2
-      ((stereographic'_eq_zero_iff x.property.1).mp h)⟩
+  toFun x := ⟨stereographic' n v x, mem_puncturedSpace.mpr fun h ↦
+    let hx := mem_sphereWithoutPoles.mp x.property
+    hx.2 ((stereographic'_eq_zero_iff hx.1).mp h)⟩
   invFun y := ⟨(stereographic' n v).symm y, by
     have hv : (stereographic' n v).symm y ≠ v := by
       simpa using (stereographic' n v).map_target (x := y) (by simp)
-    refine ⟨hv, fun h ↦ mem_puncturedSpace.mp y.property ?_⟩
-    have := (stereographic'_eq_zero_iff (n := n) hv).mpr (mem_singleton_iff.mp h)
+    refine mem_sphereWithoutPoles.mpr ⟨hv, fun h ↦ mem_puncturedSpace.mp y.property ?_⟩
+    have := (stereographic'_eq_zero_iff (n := n) hv).mpr h
     rwa [(stereographic' n v).right_inv (by simp)] at this⟩
-  left_inv x := Subtype.ext ((stereographic' n v).left_inv (by simpa using x.property.1))
+  left_inv x := Subtype.ext ((stereographic' n v).left_inv
+    (by simpa using (mem_sphereWithoutPoles.mp x.property).1))
   right_inv y := Subtype.ext ((stereographic' n v).right_inv (by simp))
   contMDiff_toFun := (ContMDiff.subtypeVal_comp_iff _ _).mp <|
     (contMDiffOn_of_mem_maximalAtlas (stereographic'_mem_maximalAtlas v)).comp_contMDiff
-      contMDiff_subtypeVal fun x ↦ by simpa using x.property.1
+      contMDiff_subtypeVal fun x ↦ by simpa using (mem_sphereWithoutPoles.mp x.property).1
   contMDiff_invFun := (ContMDiff.subtypeVal_comp_iff _ _).mp
     ((isSmoothEmbedding_stereographic'_symm v).contMDiff.comp contMDiff_subtypeVal)
 
@@ -488,8 +503,7 @@ def stereographicPuncturedDiffeomorph (v : sphere (0 : E) 1) :
 from `v`. -/
 @[simp]
 theorem coe_stereographicPuncturedDiffeomorph_apply (v : sphere (0 : E) 1)
-    (x : (⟨{v}ᶜ ∩ {-v}ᶜ, isOpen_compl_singleton.inter isOpen_compl_singleton⟩ :
-        Opens (sphere (0 : E) 1))) :
+    (x : sphereWithoutPoles v) :
     (stereographicPuncturedDiffeomorph (n := n) v x : EuclideanSpace ℝ (Fin n)) =
       stereographic' n v x :=
   (rfl)

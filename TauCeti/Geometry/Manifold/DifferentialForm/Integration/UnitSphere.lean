@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
-public import TauCeti.Geometry.Manifold.Instances.Sphere
-public import TauCeti.Geometry.Manifold.Orientation.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
+public import TauCeti.Geometry.Manifold.Orientation.Sphere.Basic
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Parametrization

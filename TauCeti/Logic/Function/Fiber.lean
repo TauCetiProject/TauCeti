@@ -17,6 +17,8 @@ For `p : E → X`, the fibre of `p` over `x` is the set `p ⁻¹' {x}`. This fil
 fibre constructions used in covering-space development and finite-preimage criteria used for
 finite-branch fibres. These results are stated for bare functions and equivalences. A
 `ContinuousMap` or a `Homeomorph` is applied through its underlying function or equivalence.
+The file also gives descent through a surjection for maps constant on its fibres. Two
+surjections with identical fibres induce a bijection of their codomains.
 
 * `Function.fiberMap`: a map `f : E → F` commuting with the projections to `X` restricts to the
   fibres over each point. It is `Set.MapsTo.restrict` for the fibre inclusion, so its application,
@@ -30,6 +32,8 @@ finite-branch fibres. These results are stated for bare functions and equivalenc
 
 ## Main declarations
 
+* `Function.sameFibres_comp`: composing the descended map with the surjection recovers the map.
+* `Function.sameFibres_bijective`: surjections with identical fibres induce a bijective map.
 * `Function.mapsTo_fiber`: a map over `X` sends each fibre into the corresponding fibre.
 * `Function.fiberMap`: the restriction of a map over `X` to the fibre over `x`.
 * `Function.bijective_fiberMap_of_comp_eq`: a map of double covers, intertwining the involutions
@@ -43,6 +47,26 @@ finite-branch fibres. These results are stated for bare functions and equivalenc
 public section
 
 namespace Function
+
+/-- If `p` is surjective and `q` is constant on its fibres, composing the map induced by `q`
+with `p` recovers `q`. -/
+theorem sameFibres_comp {A X Y : Type*} {p : A → X} {q : A → Y} (hp : Surjective p)
+    (h : ∀ a b, p a = p b → q a = q b) : (q ∘ surjInv hp) ∘ p = q :=
+  funext fun a ↦ h _ a (surjInv_eq hp (p a))
+
+/-- Surjections with identical fibres induce a bijection between their codomains. -/
+theorem sameFibres_bijective {A X Y : Type*} {p : A → X} {q : A → Y}
+    (hp : Surjective p) (hq : Surjective q) (h : ∀ a b, q a = q b ↔ p a = p b) :
+    Bijective (q ∘ surjInv hp) := by
+  have hcomp := sameFibres_comp hp fun a b ↦ (h a b).2
+  constructor
+  · intro x y hxy
+    obtain ⟨a, rfl⟩ := hp x
+    obtain ⟨b, rfl⟩ := hp y
+    exact (h a b).1 ((congrFun hcomp a).symm.trans (hxy.trans (congrFun hcomp b)))
+  · intro y
+    obtain ⟨a, rfl⟩ := hq y
+    exact ⟨p a, congrFun hcomp a⟩
 
 variable {E F G X : Type*} {p : E → X} {q : F → X} {r : G → X}
 

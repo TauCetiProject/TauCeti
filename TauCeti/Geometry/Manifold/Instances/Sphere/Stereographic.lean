@@ -16,6 +16,8 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
 Scaling the coordinate of inverse stereographic projection by two gives a chart whose
 antipodal partner is related to it by inversion in the unit sphere of the model space.
+In the original stereographic coordinates, the antipodal map is negative inversion in
+the sphere of radius two.
 -/
 
 public section
@@ -71,6 +73,27 @@ theorem sphereBall_inversion (v : sphere (0 : F) 1) {w : EuclideanSpace ℝ (Fin
   congr 2
   · field_simp; ring
   · field_simp; ring
+
+/-- In stereographic coordinates, the antipode of a point with nonzero coordinate `y`
+has coordinate `-(4 / ‖y‖ ^ 2) • y`. -/
+theorem stereographic'_symm_neg_inversion (v : sphere (0 : F) 1)
+    {y : EuclideanSpace ℝ (Fin n)} (hy : y ≠ 0) :
+    (stereographic' n v).symm (-(4 / ‖y‖ ^ 2) • y) = -(stereographic' n v).symm y := by
+  set w := (-(2 : ℝ)⁻¹) • y with hw
+  have hw0 : w ≠ 0 := smul_ne_zero (by norm_num) hy
+  have hnorm : ‖w‖ = ‖y‖ / 2 := by
+    norm_num [hw, norm_smul, Real.norm_eq_abs, div_eq_mul_inv, mul_comm]
+  have hinv : (2 : ℝ) • inversion 0 1 w = -(4 / ‖y‖ ^ 2) • y := by
+    simp only [inversion, dist_zero_right, vsub_eq_sub, sub_zero, vadd_eq_add, add_zero]
+    rw [hnorm, hw, smul_smul, smul_smul]
+    congr 1
+    field_simp [norm_ne_zero_iff.mpr hy]
+    ring
+  have hneg : (2 : ℝ) • -w = y := by
+    have hn : -w = (2 : ℝ)⁻¹ • y := by simp [hw]
+    rw [hn, smul_smul]
+    norm_num
+  simpa only [sphereBall, hinv, hneg] using sphereBall_inversion v hw0
 
 /-- The ball `sphereBall v` covers the sphere except the point `v`. -/
 @[simp]

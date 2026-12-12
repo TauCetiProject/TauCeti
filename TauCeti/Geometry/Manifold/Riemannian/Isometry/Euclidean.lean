@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.MazurUlam
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Analysis.Normed.Affine.Isometry.SemidirectProduct
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 
 /-!
 # The isometry group of Euclidean space
@@ -45,6 +46,8 @@ geometry `(𝔼³, Isom(𝔼³))`, one of Thurston's eight three-dimensional geo
 
 * `TauCeti.RiemannianIsometry.isPretransitive_innerProductSpace`: the isometry group of a real
   inner product space acts transitively on it.
+* `TauCeti.RiemannianIsometry.real_involutive_eq_id_or_reflection`: an involutive isometry of the
+  real line is the identity or a reflection.
 
 ## References
 
@@ -56,7 +59,7 @@ geometry `(𝔼³, Isom(𝔼³))`, one of Thurston's eight three-dimensional geo
 
 public section
 
-open Bundle Manifold
+open Bundle Function Manifold
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -105,6 +108,28 @@ def toAffineIsometryEquiv (Φ : RiemannianIsometry 𝓘(ℝ, F) 𝓘(ℝ, G) F G
 theorem coe_toAffineIsometryEquiv (Φ : RiemannianIsometry 𝓘(ℝ, F) 𝓘(ℝ, G) F G) :
     ⇑Φ.toAffineIsometryEquiv = Φ := by
   simp [toAffineIsometryEquiv]
+
+/-- An involutive Riemannian isometry of the Euclidean line is the identity or reflection
+about a point. -/
+theorem real_involutive_eq_id_or_reflection (B : Isom 𝓘(ℝ) ℝ)
+    (hinv : Involutive B) : (∀ z, B z = z) ∨ ∃ a : ℝ, ∀ z, B z = 2 * a - z := by
+  let b := B.toAffineIsometryEquiv
+  have h (z : ℝ) : b.linearIsometryEquiv z = B z - B 0 := by
+    simpa only [vsub_eq_sub, sub_zero, b, coe_toAffineIsometryEquiv] using b.map_vsub z 0
+  rcases b.linearIsometryEquiv.eq_refl_or_eq_neg (by simp) with hlin | hlin
+  · have hform (z : ℝ) : B z = z + B 0 := by
+      have hz := h z
+      rw [hlin, LinearIsometryEquiv.coe_refl, id_eq] at hz
+      linarith
+    have hzero := hinv 0
+    rw [hform (B 0), hform 0] at hzero
+    left
+    intro z
+    linarith [hform z]
+  · refine Or.inr ⟨B 0 / 2, fun z ↦ ?_⟩
+    have hz := h z
+    rw [hlin, LinearIsometryEquiv.coe_neg] at hz
+    linarith
 
 /-- Viewing an affine isometry as a Riemannian isometry and back gives the original map. -/
 @[simp]
