@@ -282,6 +282,30 @@ theorem coe_restrictAct_apply {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Fi
     (restrictAct act C hC I g x : T I) = act I g x :=
   (rfl)
 
+section Act
+
+variable {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Finset A → Type*} [∀ I, TopologicalSpace (T I)]
+  {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)} {I : Finset A}
+
+/-- If `g` sends `x` to `x'` and `g'` sends `x'` to `x''`, then `g' g` sends `x` to `x''`. -/
+theorem act_mul_apply_eq {g g' : (α : I) → Γ α} {x x' x'' : T I} (hg : act I g x = x')
+    (hg' : act I g' x' = x'') : act I (g' * g) x = x'' := by
+  rw [map_mul, Homeomorph.mul_apply, hg, hg']
+
+/-- If `g` sends `x` to `x'`, then `g⁻¹` sends `x'` to `x`. -/
+theorem act_inv_eq_of_act_eq {g : (α : I) → Γ α} {x x' : T I} (hg : act I g x = x') :
+    act I g⁻¹ x' = x := by
+  rw [← hg, map_inv, Homeomorph.inv_apply, Homeomorph.symm_apply_apply]
+
+/-- An element of `Γ_I` sending `x` to `y` sends no other point of `X_I` to `y`, so it induces a
+map from the local homology of `X_I` at `x` to that at `y`; for `y = x`, a map of the local
+homology at a fixed point to itself. -/
+theorem act_preimage_singleton_subset {g : (α : I) → Γ α} {x y : T I}
+    (hg : act I g x = y) : ⇑(act I g).toContinuousMap ⁻¹' {y} ⊆ {x} :=
+  fun _ hy ↦ (act I g).injective (hy.trans hg.symm)
+
+end Act
+
 variable [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
   {E : A → Type*} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}

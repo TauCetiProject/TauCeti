@@ -58,14 +58,6 @@ variable {A : Type*} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] 
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] {d : ℤ}
 
-omit [DecidableEq A] [∀ α, Finite (Γ α)] [∀ I, T2Space (T I)] in
-/-- An element of `Γ_I` sending `x` to `y` sends no other point of `X_I` to `y`, so it induces a
-map from the local homology of `X_I` at `x` to that at `y`; for `y = x`, a map of the local
-homology at a fixed point to itself. -/
-theorem act_preimage_singleton_subset {I : Finset A} {g : (α : I) → Γ α} {x y : T I}
-    (hg : act I g x = y) : ⇑(act I g).toContinuousMap ⁻¹' {y} ⊆ {x} :=
-  fun _ hy ↦ (act I g).injective (hy.trans hg.symm)
-
 /-- An implicit atlas is **locally orientable** (Pardon, Definition 4.1.2) when at every regular
 zero `x ∈ X_I^reg ∩ s_I⁻¹(0)` the stabilizer of `x` in `Γ_I` acts trivially on
 `o_x ⊗ o_(E_I)^∨`, where `o_x = Hₙ(X_I, X_I ∖ {x}; ℤ)` is the local orientation line of the

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Basic
-import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Representation
 
 /-!
 # Transport of orientation lines between the lifts of a point of a footprint
@@ -120,14 +120,9 @@ theorem orientationTransport_one {x : T I} (h : act I 1 x = x) (k : ℕ) :
   rw [orientationTransport_def, hs, one_smul]
   exact localHomologyMap_eq_id _ (ContinuousMap.ext fun z ↦ by simp) _ k
 
-/-- If `g` sends `x` to `x'` and `g'` sends `x'` to `x''`, then `g' g` sends `x` to `x''`. -/
-theorem act_mul_apply_eq {g g' : (α : I) → Γ α} {x x' x'' : T I} (hg : act I g x = x')
-    (hg' : act I g' x' = x'') : act I (g' * g) x = x'' := by
-  rw [map_mul, Homeomorph.mul_apply, hg, hg']
-
 /-- **Orientation transports compose**: transporting along `g` and then along `g'` is
 transporting along `g' g`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem orientationTransport_comp {g g' : (α : I) → Γ α} {x x' x'' : T I}
     (hg : act I g x = x') (hg' : act I g' x' = x'') (k : ℕ) :
     orientationTransport ρ g hg k ≫ orientationTransport ρ g' hg' k =
@@ -135,19 +130,10 @@ theorem orientationTransport_comp {g g' : (α : I) → Γ α} {x x' x'' : T I}
   simp only [orientationTransport_def, Preadditive.zsmul_comp, Preadditive.comp_zsmul, smul_smul,
     localHomologyMap_comp]
   -- The signs multiply, and the maps compose to the map of the product.
-  have hsign : (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g')) :
-        ℤ) * SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) =
-      SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) (g' * g))) := by
-    rw [map_mul, map_mul, sign_mul, SignType.coe_mul]
   have hcomp : (act I g').toContinuousMap.comp (act I g).toContinuousMap =
       (act I (g' * g)).toContinuousMap :=
     ContinuousMap.ext fun z ↦ (DFunLike.congr_fun (map_mul (act I) g' g) z).symm
-  rw [hsign, localHomologyMap_congr _ hcomp]
-
-/-- If `g` sends `x` to `x'`, then `g⁻¹` sends `x'` to `x`. -/
-theorem act_inv_eq_of_act_eq {g : (α : I) → Γ α} {x x' : T I} (hg : act I g x = x') :
-    act I g⁻¹ x' = x := by
-  rw [← hg, map_inv, Homeomorph.inv_apply, Homeomorph.symm_apply_apply]
+  rw [← Representation.sign_det_mul, localHomologyMap_congr _ hcomp]
 
 /-- The orientation transport along `g` from `x` to `x' = g x` is an isomorphism, with inverse
 the transport along `g⁻¹`. -/
@@ -186,13 +172,7 @@ theorem orientationTransport_eq_id_iff {g : (α : I) → Γ α} {x : T I} (hg : 
         (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ) •
           𝟙 _ := by
   set s : ℤ := (SignType.sign (LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g)) : ℤ)
-  -- The determinant of `ρ_I(g)` is a unit, so its sign `s` satisfies `s * s = 1`.
-  have hs : s * s = 1 := by
-    have hdet : LinearMap.det (Representation.externalPi (fun α : I ↦ ρ α) g) ≠ 0 :=
-      (Representation.isUnit_det_apply (Representation.externalPi (fun α : I ↦ ρ α)) g).ne_zero
-    rcases hdet.lt_or_gt with h | h
-    · simp [s, sign_neg h]
-    · simp [s, sign_pos h]
+  have hs : s * s = 1 := Representation.sign_det_mul_self _ g
   rw [orientationTransport_def]
   constructor
   · intro h
@@ -240,8 +220,7 @@ theorem orientationTransport_eq (h : 𝒜.IsLocallyOrientable) {x x' : T I}
     (hn : (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ)) :
     orientationTransport ρ g hg n = orientationTransport ρ g' hg' n := by
   -- `g'⁻¹ g` fixes `x`, so its transport is the identity, and `g = g' (g'⁻¹ g)`.
-  have hfix : act I (g'⁻¹ * g) x = x := by
-    rw [map_mul, Homeomorph.mul_apply, hg, act_inv_eq_of_act_eq hg']
+  have hfix : act I (g'⁻¹ * g) x = x := act_mul_apply_eq hg (act_inv_eq_of_act_eq hg')
   rw [orientationTransport_congr ρ (mul_inv_cancel_left g' g).symm hg,
     ← orientationTransport_comp ρ hfix hg', h.orientationTransport_eq_id hx hx₀ hfix hn,
     Category.id_comp]
@@ -266,6 +245,14 @@ noncomputable def liftTransport {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ I}
   orientationTransport ρ ((𝒜.footprintMap_eq_footprintMap_iff _ x x').1 h).choose
     ((𝒜.footprintMap_eq_footprintMap_iff _ x x').1 h).choose_spec.2 k
 
+/-- The lift transport from `x` to `x'` is the orientation transport along some element
+`g ∈ Γ_I` with `g x = x'`, in every degree. -/
+theorem exists_liftTransport_eq {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ I}
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset I) x')
+    (k : ℕ) : ∃ (g : (α : I) → Γ α) (hg : act I g x = x'),
+      𝒜.liftTransport h k = orientationTransport ρ g hg k :=
+  ⟨_, _, rfl⟩
+
 namespace IsLocallyOrientable
 
 variable {𝒜} {n : ℕ}
@@ -288,7 +275,7 @@ theorem liftTransport_self (h𝒜 : 𝒜.IsLocallyOrientable)
     {x : kuranishiZeroSet 𝒜.kuranishi ∅ I} (hx : x.val ∈ 𝒜.regLocus I)
     (hn : (n : ℤ) = d + ∑ α ∈ I, (Module.finrank ℝ (E α) : ℤ)) :
     𝒜.liftTransport (rfl : 𝒜.footprintMap (Finset.empty_subset I) x = _) n = 𝟙 _ := by
-  rw [h𝒜.liftTransport_eq_orientationTransport hx rfl (by rw [map_one]; rfl) hn,
+  rw [h𝒜.liftTransport_eq_orientationTransport hx rfl (by rw [map_one, Homeomorph.one_apply]) hn,
     orientationTransport_one]
 
 /-- **Lift transports compose.** In a locally orientable atlas, transporting from a regular lift

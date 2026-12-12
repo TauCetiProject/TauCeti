@@ -20,7 +20,8 @@ in any object of an abelian category by the sign of the determinant
 coefficients, `Representation.orientation ρ` acts on `orientationModule E = H_dim E(E, E ∖ {0}; ℤ)`
 by these induced maps of pairs. This intrinsic
 relative-homology module is free of rank one, including when `E` has dimension zero. Its action
-is multiplication by the sign of the determinant.
+is multiplication by the sign of the determinant, which is multiplicative
+(`Representation.sign_det_mul`) and squares to `1` (`Representation.sign_det_mul_self`).
 
 Scalar extension and the dual use `Representation.baseChange` and `Representation.dual`.
 Thus the coefficient denoted `o_E^∨` in Pardon, Definition 4.1.1, is
@@ -137,6 +138,26 @@ theorem orientation_apply (ρ : Representation ℝ G E) (g : G)
     exact (toContinuousLinearEquiv_apply ρ g x).trans
       (DFunLike.congr_fun he x).symm
   rw [orientation_def, h]
+
+section SignDet
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- The sign of the determinant of a real representation is multiplicative. -/
+theorem sign_det_mul (ρ : Representation ℝ G V) (g h : G) :
+    (SignType.sign (LinearMap.det (ρ (g * h))) : ℤ) =
+      SignType.sign (LinearMap.det (ρ g)) * SignType.sign (LinearMap.det (ρ h)) := by
+  rw [map_mul, map_mul, sign_mul, SignType.coe_mul]
+
+/-- The sign of the determinant of `ρ g` is `±1`, so it squares to `1`: `ρ g` is invertible, so
+its determinant is nonzero. -/
+theorem sign_det_mul_self (ρ : Representation ℝ G V) (g : G) :
+    (SignType.sign (LinearMap.det (ρ g)) : ℤ) * SignType.sign (LinearMap.det (ρ g)) = 1 := by
+  have hdet : LinearMap.det (ρ g) ≠ 0 :=
+    (LinearMap.isUnit_det _ ((Group.isUnit g).map ρ)).ne_zero
+  rw [← SignType.coe_mul, ← sign_mul, sign_pos (mul_self_pos.2 hdet), SignType.coe_one]
+
+end SignDet
 
 /-- The action on integral local homology is the sign of the determinant of the original
 representation. -/
