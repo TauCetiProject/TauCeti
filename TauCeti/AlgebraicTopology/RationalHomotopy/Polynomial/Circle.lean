@@ -60,6 +60,7 @@ section Period
 variable (K : Type*) [Field K]
 
 /-- Integration of a polynomial one-form over the identified interval. -/
+@[expose]
 noncomputable def period : K[X] →ₗ[K] K where
   toFun q := PolynomialInterval.integral 0 1 (inr q)
   map_add' p q := by rw [inr_add, map_add]
@@ -67,9 +68,13 @@ noncomputable def period : K[X] →ₗ[K] K where
 
 variable {K}
 
+/-- Period is integration of the corresponding one-form over the polynomial interval. -/
+theorem period_apply (q : K[X]) :
+    period K q = PolynomialInterval.integral 0 1 (inr q) := rfl
+
 @[simp]
 theorem period_one : period K 1 = 1 := by
-  change PolynomialInterval.integral 0 1 (inr (1 : K[X])) = 1
+  rw [period_apply]
   rw [← monomial_zero_one, PolynomialInterval.integral_inr_monomial]
   simp
 
@@ -86,7 +91,7 @@ variable [CharZero K]
 /-- Exact one-forms on the circle have period zero. -/
 @[simp]
 theorem period_derivative (p : functions K) : period K (derivative (p : K[X])) = 0 := by
-  change PolynomialInterval.integral 0 1 (inr (derivative (p : K[X]))) = 0
+  rw [period_apply]
   rw [PolynomialInterval.integral_inr_derivative, ← (mem_functions _).mp p.property, sub_self]
 
 /-- A polynomial one-form has a periodic primitive exactly when its period vanishes. -/
@@ -128,9 +133,18 @@ theorem differential_eq_zero_iff (p : functions K) :
 
 /-- Period is the canonical coordinate on the one-dimensional cokernel of the derivative. -/
 noncomputable def cohomologyOneEquiv :
-    (K[X] ⧸ LinearMap.range (differential K)) ≃ₗ[K] K := by
-  rw [range_differential_eq_ker_period]
-  exact (period K).quotKerEquivOfSurjective period_surjective
+    (K[X] ⧸ LinearMap.range (differential K)) ≃ₗ[K] K :=
+  (Submodule.quotEquivOfEq
+      (LinearMap.range (differential K))
+      (LinearMap.ker (period K))
+      range_differential_eq_ker_period).trans
+    ((period K).quotKerEquivOfSurjective period_surjective)
+
+/-- The cokernel coordinate of a one-form is its period. -/
+@[simp]
+theorem cohomologyOneEquiv_mk (q : K[X]) :
+    cohomologyOneEquiv (K := K) (Submodule.Quotient.mk q) = period K q := by
+  simp [cohomologyOneEquiv]
 
 end Period
 
