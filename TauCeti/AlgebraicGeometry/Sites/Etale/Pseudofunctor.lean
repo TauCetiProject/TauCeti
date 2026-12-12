@@ -510,12 +510,12 @@ noncomputable def smallEtalePseudofunctor :
     (fun f ↦ f.unop.smallEtaleBaseChange)
     (fun X ↦ Scheme.Hom.smallEtaleBaseChangeId X.unop)
     (fun f g fg hfg ↦ g.unop.smallEtaleBaseChangeComp f.unop fg.unop (Quiver.Hom.op_inj hfg).symm)
-    (fun _ _ _ _ _ _ hfg hgh hfgh hfgh' V ↦
+    (fun _ _ _ _ _ _ hfg hgh hfgh V ↦
       Scheme.Hom.smallEtaleBaseChangeComp_associativity _ _ _ _ _ _
         (Quiver.Hom.op_inj hgh).symm (Quiver.Hom.op_inj hfg).symm
-        (Quiver.Hom.op_inj hfgh').symm (Quiver.Hom.op_inj hfgh).symm V)
-    (fun _ hf V ↦ Scheme.Hom.smallEtaleBaseChangeComp_comp_id _ (Quiver.Hom.op_inj hf).symm V)
-    (fun _ hf V ↦ Scheme.Hom.smallEtaleBaseChangeComp_id_comp _ (Quiver.Hom.op_inj hf).symm V)
+        (by rw [← hfgh, ← hfg, ← hgh, Category.assoc]; rfl) (Quiver.Hom.op_inj hfgh).symm V)
+    (fun _ V ↦ Scheme.Hom.smallEtaleBaseChangeComp_comp_id _ (by simp) V)
+    (fun _ V ↦ Scheme.Hom.smallEtaleBaseChangeComp_id_comp _ (by simp) V)
 
 /-- `smallEtalePseudofunctor` evaluates on `X` to `Cat.of X.as.unop.Etale`. -/
 @[simp]

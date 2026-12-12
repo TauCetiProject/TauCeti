@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
-public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import Mathlib.CategoryTheory.SingleObj
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.Strict.Pseudofunctor
+
+import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Equivariant groupoid lifts of categorical group actions
@@ -81,21 +84,6 @@ public section
 
 universe w v u₂ v₁ u₁
 
-namespace CategoryTheory.Pseudofunctor
-
-open Bicategory
-
-variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
-
-/-- The restriction of a pseudofunctor `F` out of `LocallyDiscrete (Γ × SingleObj H)` to the
-fiber `{p} × SingleObj H`, that is, its composite with `Prod.sectR p (SingleObj H)`. Its value
-at the unique object is `F.obj ⟨(p, ⋆)⟩` and its value at `a : H` is `F.map (𝟙 p, a)`. -/
-abbrev restrictFiber {B : Type*} [Bicategory B] (F : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ B)
-    (p : Γ) : LocallyDiscrete (SingleObj H) ⥤ᵖ B :=
-  (Prod.sectR p (SingleObj H)).toPseudofunctor.comp F
-
-end CategoryTheory.Pseudofunctor
-
 namespace TauCeti
 
 open CategoryTheory Bicategory CategoryTheory.Prod
@@ -118,15 +106,109 @@ structure EquivariantGroupoidLift (actions : Γ → LocallyDiscrete (SingleObj H
 
 namespace EquivariantGroupoidLift
 
+section PrescribedAction
+
+variable {Γ : Type u₁} {H : Type u₂} [Monoid H]
+
+/-- The prescribed fiber category at `p`, the value of `actions p` at the unique object. -/
+abbrev fiber (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ) : Cat.{v, w} :=
+  (actions p).obj ⟨SingleObj.star H⟩
+
+/-- The action functor `T_a : C p ⥤ C p` of `a : H` on the prescribed fiber. -/
+abbrev act (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ)
+    (a : SingleObj.star H ⟶ SingleObj.star H) : fiber actions p ⥤ fiber actions p :=
+  ((actions p).map a.toLoc).toFunctor
+
+/-- The composition comparison `T_ab ≅ T_a ⋙ T_b` of the prescribed action at `p`, for
+`a ≫ b = ab` in `SingleObj H`. -/
+noncomputable def actComp (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ)
+    (a b ab : SingleObj.star H ⟶ SingleObj.star H) (hab : a ≫ b = ab := by cat_disch) :
+    act actions p ab ≅ act actions p a ⋙ act actions p b :=
+  Cat.Hom.toNatIso ((actions p).mapComp' a.toLoc b.toLoc ab.toLoc
+    (by rw [← Quiver.Hom.comp_toLoc, hab]))
+
+/-- The unit comparison `T_1 ≅ 𝟭` of the prescribed action at `p`. -/
+noncomputable def actId (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ) :
+    act actions p (𝟙 (SingleObj.star H)) ≅ 𝟭 (fiber actions p) :=
+  Cat.Hom.toNatIso ((actions p).mapId' (𝟙 (SingleObj.star H)).toLoc)
+
+variable {actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
+
+lemma actComp_hom_app (p : Γ) (a b ab : SingleObj.star H ⟶ SingleObj.star H)
+    (hab : a ≫ b = ab) (X : fiber actions p) :
+    (actComp actions p a b ab hab).hom.app X =
+      ((actions p).mapComp' a.toLoc b.toLoc ab.toLoc
+        (by rw [← Quiver.Hom.comp_toLoc, hab])).hom.toNatTrans.app X :=
+  (rfl)
+
+lemma actComp_inv_app (p : Γ) (a b ab : SingleObj.star H ⟶ SingleObj.star H)
+    (hab : a ≫ b = ab) (X : fiber actions p) :
+    (actComp actions p a b ab hab).inv.app X =
+      ((actions p).mapComp' a.toLoc b.toLoc ab.toLoc
+        (by rw [← Quiver.Hom.comp_toLoc, hab])).inv.toNatTrans.app X :=
+  (rfl)
+
+/-- At the composite `f ≫ g`, the forward component of `actComp` at `X` agrees with the forward
+component of `mapComp` of the pseudofunctor `actions p` at `X`. -/
+lemma actComp_hom_app_eq_mapComp (p : Γ)
+    (f g : (⟨SingleObj.star H⟩ : LocallyDiscrete (SingleObj H)) ⟶ ⟨SingleObj.star H⟩)
+    (X : fiber actions p) :
+    (actComp actions p f.as g.as (f ≫ g).as rfl).hom.app X =
+      ((actions p).mapComp f g).hom.toNatTrans.app X := by
+  rw [actComp_hom_app]
+  exact congrArg (fun e ↦ e.hom.toNatTrans.app X) ((actions p).mapComp'_eq_mapComp f g)
+
+lemma actId_hom_app (p : Γ) (X : fiber actions p) :
+    (actId actions p).hom.app X =
+      ((actions p).mapId' (𝟙 (SingleObj.star H)).toLoc).hom.toNatTrans.app X :=
+  (rfl)
+
+lemma actId_inv_app (p : Γ) (X : fiber actions p) :
+    (actId actions p).inv.app X =
+      ((actions p).mapId' (𝟙 (SingleObj.star H)).toLoc).inv.toNatTrans.app X :=
+  (rfl)
+
+/-- Associativity of the composition comparisons of the prescribed action at `p`. -/
+@[reassoc]
+lemma actComp_associativity (p : Γ) (a b c ab bc abc : SingleObj.star H ⟶ SingleObj.star H)
+    (hab : a ≫ b = ab) (hbc : b ≫ c = bc) (habc : ab ≫ c = abc)
+    (X : fiber actions p) :
+    (actComp actions p ab c abc habc).hom.app X ≫
+        (act actions p c).map ((actComp actions p a b ab hab).hom.app X) =
+      (actComp actions p a bc abc (by rw [← hbc, ← Category.assoc, hab, habc])).hom.app X ≫
+        (actComp actions p b c bc hbc).hom.app ((act actions p a).obj X) := by
+  have := (actions p).mapComp'₀₂₃_hom_comp_mapComp'_hom_whiskerRight_app a.toLoc b.toLoc c.toLoc
+    ab.toLoc bc.toLoc abc.toLoc (by rw [← Quiver.Hom.comp_toLoc, hab])
+    (by rw [← Quiver.Hom.comp_toLoc, hbc]) (by rw [← Quiver.Hom.comp_toLoc, habc]) X
+  simpa [actComp_hom_app] using this
+
+/-- Left unitality of the composition comparisons of the prescribed action at `p`. -/
+@[reassoc]
+lemma actComp_left_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H)
+    (X : fiber actions p) :
+    (actComp actions p (𝟙 _) a a).hom.app X ≫
+        (act actions p a).map ((actId actions p).hom.app X) = 𝟙 _ := by
+  have := (actions p).mapComp'_hom_app_comp_map_mapId'_hom_app
+    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc (by simp) X
+  simpa [actComp_hom_app, actId_hom_app, act] using this
+
+/-- Right unitality of the composition comparisons of the prescribed action at `p`. -/
+@[reassoc]
+lemma actComp_right_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H)
+    (X : fiber actions p) :
+    (actComp actions p a (𝟙 _) a).hom.app X ≫
+        (actId actions p).hom.app ((act actions p a).obj X) = 𝟙 _ := by
+  have := (actions p).mapComp'_hom_app_comp_mapId'_hom_app
+    (𝟙 (SingleObj.star H)).toLoc rfl a.toLoc (by simp) X
+  simpa [actComp_hom_app, actId_hom_app, act] using this
+
+end PrescribedAction
+
 section Transport
 
 variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
   {actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
   (L : EquivariantGroupoidLift Γ actions)
-
-/-- The prescribed fiber category at `p`, the value of `actions p` at the unique object. -/
-abbrev fiber (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ) : Cat.{v, w} :=
-  (actions p).obj ⟨SingleObj.star H⟩
 
 /-- The value `F (p, ⋆)` of the joint pseudofunctor over `p`. -/
 abbrev jointFiber (p : Γ) : Cat.{v, w} :=
@@ -142,13 +224,11 @@ abbrev jointAct (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H) :
     L.jointFiber p ⥤ L.jointFiber p :=
   (L.joint.map (𝟙 p ×ₘ a).toLoc).toFunctor
 
-/-- The action functor `T_a : C p ⥤ C p` of `a : H` on the prescribed fiber. -/
-abbrev act (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ)
-    (a : SingleObj.star H ⟶ SingleObj.star H) : fiber actions p ⥤ fiber actions p :=
-  ((actions p).map a.toLoc).toFunctor
-
 /-- The equivalence `e_p : F (p, ⋆) ≌ C p` given by the fiber comparison at `p`. -/
-@[expose] noncomputable def fiberEquivalence (p : Γ) : L.jointFiber p ≌ fiber actions p :=
+-- The body is exposed so that `(L.fiberEquivalence p).functor` is definitionally the fiber
+-- comparison component and pullbacks share the same fiber equivalences by `rfl`.
+@[expose] noncomputable def fiberEquivalence (p : Γ) :
+    CategoryTheory.Equivalence (L.jointFiber p) (fiber actions p) :=
   letI := L.isEquivalence_comparison p
   ((L.comparison p).app ⟨SingleObj.star H⟩).toFunctor.asEquivalence
 
@@ -162,13 +242,13 @@ noncomputable def jointMapId (p : Γ) : L.jointMap (𝟙 p) ≅ 𝟭 (L.jointFib
 
 lemma jointMapId_hom_app (p : Γ) (Y : L.jointFiber p) :
     (L.jointMapId p).hom.app Y =
-      (L.joint.mapId' (𝟙 p ×ₘ 𝟙 (SingleObj.star H)).toLoc).hom.toNatTrans.app Y := by
-  rfl
+      (L.joint.mapId' (𝟙 p ×ₘ 𝟙 (SingleObj.star H)).toLoc).hom.toNatTrans.app Y :=
+  (rfl)
 
 lemma jointMapId_inv_app (p : Γ) (Y : L.jointFiber p) :
     (L.jointMapId p).inv.app Y =
-      (L.joint.mapId' (𝟙 p ×ₘ 𝟙 (SingleObj.star H)).toLoc).inv.toNatTrans.app Y := by
-  rfl
+      (L.joint.mapId' (𝟙 p ×ₘ 𝟙 (SingleObj.star H)).toLoc).inv.toNatTrans.app Y :=
+  (rfl)
 
 /-- The composition comparison `F (gh, 1) ≅ F (g, 1) ⋙ F (h, 1)` of the joint pseudofunctor,
 for `g ≫ h = gh`. -/
@@ -183,16 +263,16 @@ lemma jointMapComp_hom_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ 
     (L.jointMapComp g h gh hgh).hom.app Y =
       (L.joint.mapComp' (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (h ×ₘ 𝟙 (SingleObj.star H)).toLoc
         (gh ×ₘ 𝟙 (SingleObj.star H)).toLoc
-        (by simp [← Quiver.Hom.comp_toLoc, hgh])).hom.toNatTrans.app Y := by
-  rfl
+        (by simp [← Quiver.Hom.comp_toLoc, hgh])).hom.toNatTrans.app Y :=
+  (rfl)
 
 lemma jointMapComp_inv_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r) (hgh : g ≫ h = gh)
     (Y : L.jointFiber p) :
     (L.jointMapComp g h gh hgh).inv.app Y =
       (L.joint.mapComp' (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (h ×ₘ 𝟙 (SingleObj.star H)).toLoc
         (gh ×ₘ 𝟙 (SingleObj.star H)).toLoc
-        (by simp [← Quiver.Hom.comp_toLoc, hgh])).inv.toNatTrans.app Y := by
-  rfl
+        (by simp [← Quiver.Hom.comp_toLoc, hgh])).inv.toNatTrans.app Y :=
+  (rfl)
 
 /-- The naturality isomorphism `F (𝟙 p, a) ⋙ e_p ≅ e_p ⋙ T_a` of the fiber comparison at
 `a : H`. -/
@@ -204,14 +284,14 @@ noncomputable def comparisonNaturality (p : Γ) (a : SingleObj.star H ⟶ Single
 lemma comparisonNaturality_hom_app (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H)
     (Y : L.jointFiber p) :
     (L.comparisonNaturality p a).hom.app Y =
-      ((L.comparison p).naturality a.toLoc).hom.toNatTrans.app Y := by
-  rfl
+      ((L.comparison p).naturality a.toLoc).hom.toNatTrans.app Y :=
+  (rfl)
 
 lemma comparisonNaturality_inv_app (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H)
     (Y : L.jointFiber p) :
     (L.comparisonNaturality p a).inv.app Y =
-      ((L.comparison p).naturality a.toLoc).inv.toNatTrans.app Y := by
-  rfl
+      ((L.comparison p).naturality a.toLoc).inv.toNatTrans.app Y :=
+  (rfl)
 
 /-- The joint functors `F (𝟙 p, a)` and `F (g, 1)` commute up to the isomorphism comparing the
 two factorizations `(𝟙 p, a) ≫ (g, 1) = (g, a) = (g, 1) ≫ (𝟙 q, a)` of `(g, a)`. -/
@@ -266,6 +346,8 @@ lemma mapComp'_inv_comp_mapComp'_hom_app {p q : Γ} (g : p ⟶ q) (x : p ⟶ p)
 
 /-- The transport functor `E_g = e_p⁻¹ ⋙ F (g, 1) ⋙ e_q : C p ⥤ C q` of an arrow `g : p ⟶ q`,
 expressed on the prescribed fibers. -/
+-- The body is exposed so that transport functors of pullbacks agree with those of the original
+-- lift by `rfl`.
 @[expose] noncomputable def transport {p q : Γ} (g : p ⟶ q) : fiber actions p ⥤ fiber actions q :=
   (L.fiberEquivalence p).inverse ⋙ L.jointMap g ⋙ (L.fiberEquivalence q).functor
 
@@ -341,24 +423,25 @@ lemma transportComp_inv_app {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶
   simp [transportComp, transport]
 
 /-- Left unitality of the composition comparisons of the joint pseudofunctor along `Γ`. -/
-lemma jointMapComp_id_comp_inv_app {p q : Γ} (g : p ⟶ q) (hg : 𝟙 p ≫ g = g)
-    (Y : L.jointFiber p) :
-    (L.jointMapComp (𝟙 p) g g hg).inv.app Y = (L.jointMap g).map ((L.jointMapId p).hom.app Y) := by
+@[reassoc]
+lemma jointMapComp_id_comp_inv_app {p q : Γ} (g : p ⟶ q) (Y : L.jointFiber p) :
+    (L.jointMapComp (𝟙 p) g g).inv.app Y = (L.jointMap g).map ((L.jointMapId p).hom.app Y) := by
   have := L.joint.mapComp'_id_comp_inv_app (g ×ₘ 𝟙 (SingleObj.star H)).toLoc Y
   simp only [jointMapComp, jointMapId, ← prod_id, Quiver.Hom.id_toLoc,
     Pseudofunctor.mapId'_eq_mapId] at this ⊢
   exact this
 
 /-- Right unitality of the composition comparisons of the joint pseudofunctor along `Γ`. -/
-lemma jointMapComp_comp_id_inv_app {p q : Γ} (g : p ⟶ q) (hg : g ≫ 𝟙 q = g)
-    (Y : L.jointFiber p) :
-    (L.jointMapComp g (𝟙 q) g hg).inv.app Y = (L.jointMapId q).hom.app ((L.jointMap g).obj Y) := by
+@[reassoc]
+lemma jointMapComp_comp_id_inv_app {p q : Γ} (g : p ⟶ q) (Y : L.jointFiber p) :
+    (L.jointMapComp g (𝟙 q) g).inv.app Y = (L.jointMapId q).hom.app ((L.jointMap g).obj Y) := by
   have := L.joint.mapComp'_comp_id_inv_app (g ×ₘ 𝟙 (SingleObj.star H)).toLoc Y
   simp only [jointMapComp, jointMapId, ← prod_id, Quiver.Hom.id_toLoc,
     Pseudofunctor.mapId'_eq_mapId] at this ⊢
   exact this
 
 /-- Associativity of the composition comparisons of the joint pseudofunctor along `Γ`. -/
+@[reassoc]
 lemma jointMapComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h : r ⟶ s)
     (fg : p ⟶ r) (gh : q ⟶ s) (fgh : p ⟶ s) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
     (hfgh : fg ≫ h = fgh) (Y : L.jointFiber p) :
@@ -377,6 +460,7 @@ lemma jointMapComp_inv_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) 
 
 /-- Associativity of the composition isomorphisms of transport: the two ways of comparing
 `E_f ⋙ E_g ⋙ E_h` with `E_fgh` agree. -/
+@[reassoc]
 lemma transportComp_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h : r ⟶ s)
     (fg : p ⟶ r) (gh : q ⟶ s) (fgh : p ⟶ s) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
     (hfgh : fg ≫ h = fgh) (X : fiber actions p) :
@@ -399,9 +483,9 @@ lemma transportComp_associativity {p q r s : Γ} (f : p ⟶ q) (g : q ⟶ r) (h 
 
 /-- Left unitality of the composition isomorphisms of transport: the compositor
 `E_(𝟙 p) ⋙ E_g ≅ E_g` is `E_g` applied to the unit isomorphism `E_(𝟙 p) ≅ 𝟭`. -/
-lemma transportComp_left_unitality {p q : Γ} (g : p ⟶ q) (hg : 𝟙 p ≫ g = g)
-    (X : fiber actions p) :
-    (L.transportComp (𝟙 p) g g hg).hom.app X =
+@[reassoc]
+lemma transportComp_left_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
+    (L.transportComp (𝟙 p) g g).hom.app X =
       (L.transport g).map ((L.transportId p).hom.app X) := by
   simp only [transportComp_hom_app, transportId_hom_app, jointMapComp_id_comp_inv_app, transport,
     Functor.comp_map, ← Functor.map_comp]
@@ -411,36 +495,13 @@ lemma transportComp_left_unitality {p q : Γ} (g : p ⟶ q) (hg : 𝟙 p ≫ g =
 
 /-- Right unitality of the composition isomorphisms of transport: the compositor
 `E_g ⋙ E_(𝟙 q) ≅ E_g` is the unit isomorphism `E_(𝟙 q) ≅ 𝟭` at `E_g`. -/
-lemma transportComp_right_unitality {p q : Γ} (g : p ⟶ q) (hg : g ≫ 𝟙 q = g)
-    (X : fiber actions p) :
-    (L.transportComp g (𝟙 q) g hg).hom.app X =
+@[reassoc]
+lemma transportComp_right_unitality {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
+    (L.transportComp g (𝟙 q) g).hom.app X =
       (L.transportId q).hom.app ((L.transport g).obj X) := by
   simp only [transportComp_hom_app, transportId_hom_app, jointMapComp_comp_id_inv_app, transport,
     Functor.comp_obj]
   simp [Equivalence.counit_app_functor]
-
-/-- For an isomorphism `g : p ≅ q` of `Γ`, the transport functor `E_g` is an equivalence
-`C p ≌ C q` with inverse `E_(g⁻¹)`; its unit and counit are built from `transportId` and
-`transportComp`. -/
-@[expose, simps] noncomputable def transportEquivalence {p q : Γ} (g : p ≅ q) :
-    fiber actions p ≌ fiber actions q where
-  functor := L.transport g.hom
-  inverse := L.transport g.inv
-  unitIso := (L.transportId p).symm ≪≫ (L.transportComp g.hom g.inv (𝟙 p)).symm
-  counitIso := L.transportComp g.inv g.hom (𝟙 q) ≪≫ L.transportId q
-  functor_unitIso_comp X := by
-    -- The triangle identity follows from the associativity and unitality of `transportComp`.
-    have h := L.transportComp_associativity g.hom g.inv g.hom (𝟙 p) (𝟙 q) g.hom
-      (by simp) (by simp) (by simp) X
-    rw [L.transportComp_left_unitality, L.transportComp_right_unitality] at h
-    simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Category.assoc, ← h,
-      ← Functor.map_comp, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app]
-    exact (L.transport g.hom).map_id X
-
-/-- The transport functor along an isomorphism of `Γ` is an equivalence. In particular, when
-`Γ` is a groupoid every transport functor is an equivalence. -/
-instance isEquivalence_transport {p q : Γ} (g : p ⟶ q) [IsIso g] : (L.transport g).IsEquivalence :=
-  (L.transportEquivalence (asIso g)).isEquivalence_functor
 
 /-- The inverse `e_p⁻¹` of the fiber comparison commutes with the actions:
 `T_a ⋙ e_p⁻¹ ≅ e_p⁻¹ ⋙ F (𝟙 p, a)`. It is the naturality isomorphism of the comparison at `a`,
@@ -527,103 +588,17 @@ lemma jointActComp_hom_app (p : Γ) (a b ab : SingleObj.star H ⟶ SingleObj.sta
     (hab : a ≫ b = ab) (Y : L.jointFiber p) :
     (L.jointActComp p a b ab hab).hom.app Y =
       (L.joint.mapComp' (𝟙 p ×ₘ a).toLoc (𝟙 p ×ₘ b).toLoc (𝟙 p ×ₘ ab).toLoc
-        (by simp [← Quiver.Hom.comp_toLoc, hab])).hom.toNatTrans.app Y := by
-  rfl
+        (by simp [← Quiver.Hom.comp_toLoc, hab])).hom.toNatTrans.app Y :=
+  (rfl)
 
 lemma jointActComp_inv_app (p : Γ) (a b ab : SingleObj.star H ⟶ SingleObj.star H)
     (hab : a ≫ b = ab) (Y : L.jointFiber p) :
     (L.jointActComp p a b ab hab).inv.app Y =
       (L.joint.mapComp' (𝟙 p ×ₘ a).toLoc (𝟙 p ×ₘ b).toLoc (𝟙 p ×ₘ ab).toLoc
-        (by simp [← Quiver.Hom.comp_toLoc, hab])).inv.toNatTrans.app Y := by
-  rfl
+        (by simp [← Quiver.Hom.comp_toLoc, hab])).inv.toNatTrans.app Y :=
+  (rfl)
 
 end Transport
-
-section PrescribedAction
-
-variable {Γ : Type u₁} {H : Type u₂} [Monoid H]
-  {actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}}
-
-/-- The composition comparison `T_ab ≅ T_a ⋙ T_b` of the prescribed action at `p`, for
-`a ≫ b = ab` in `SingleObj H`. -/
-noncomputable def actComp (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ)
-    (a b ab : SingleObj.star H ⟶ SingleObj.star H) (hab : a ≫ b = ab := by cat_disch) :
-    act actions p ab ≅ act actions p a ⋙ act actions p b :=
-  Cat.Hom.toNatIso ((actions p).mapComp' a.toLoc b.toLoc ab.toLoc
-    (by rw [← Quiver.Hom.comp_toLoc, hab]))
-
-lemma actComp_hom_app (p : Γ) (a b ab : SingleObj.star H ⟶ SingleObj.star H)
-    (hab : a ≫ b = ab) (X : fiber actions p) :
-    (actComp actions p a b ab hab).hom.app X =
-      ((actions p).mapComp' a.toLoc b.toLoc ab.toLoc
-        (by rw [← Quiver.Hom.comp_toLoc, hab])).hom.toNatTrans.app X := by
-  rfl
-
-lemma actComp_inv_app (p : Γ) (a b ab : SingleObj.star H ⟶ SingleObj.star H)
-    (hab : a ≫ b = ab) (X : fiber actions p) :
-    (actComp actions p a b ab hab).inv.app X =
-      ((actions p).mapComp' a.toLoc b.toLoc ab.toLoc
-        (by rw [← Quiver.Hom.comp_toLoc, hab])).inv.toNatTrans.app X := by
-  rfl
-
-/-- At the composite `f ≫ g` itself, the composition comparison `actComp` of the action is the
-composition comparison `mapComp` of the pseudofunctor `actions p`. -/
-lemma actComp_hom_app_eq_mapComp (p : Γ)
-    (f g : (⟨SingleObj.star H⟩ : LocallyDiscrete (SingleObj H)) ⟶ ⟨SingleObj.star H⟩)
-    (X : fiber actions p) :
-    (actComp actions p f.as g.as (f ≫ g).as rfl).hom.app X =
-      ((actions p).mapComp f g).hom.toNatTrans.app X := by
-  rw [actComp_hom_app]
-  exact congrArg (fun e ↦ e.hom.toNatTrans.app X) ((actions p).mapComp'_eq_mapComp f g)
-
-/-- The unit comparison `T_1 ≅ 𝟭` of the prescribed action at `p`. -/
-noncomputable def actId (actions : Γ → LocallyDiscrete (SingleObj H) ⥤ᵖ Cat.{v, w}) (p : Γ) :
-    act actions p (𝟙 (SingleObj.star H)) ≅ 𝟭 (fiber actions p) :=
-  Cat.Hom.toNatIso ((actions p).mapId' (𝟙 (SingleObj.star H)).toLoc)
-
-lemma actId_hom_app (p : Γ) (X : fiber actions p) :
-    (actId actions p).hom.app X =
-      ((actions p).mapId' (𝟙 (SingleObj.star H)).toLoc).hom.toNatTrans.app X := by
-  rfl
-
-lemma actId_inv_app (p : Γ) (X : fiber actions p) :
-    (actId actions p).inv.app X =
-      ((actions p).mapId' (𝟙 (SingleObj.star H)).toLoc).inv.toNatTrans.app X := by
-  rfl
-
-/-- Associativity of the composition comparisons of the prescribed action at `p`. -/
-@[reassoc]
-lemma actComp_associativity (p : Γ) (a b c ab bc abc : SingleObj.star H ⟶ SingleObj.star H)
-    (hab : a ≫ b = ab) (hbc : b ≫ c = bc) (habc : ab ≫ c = abc) (habc' : a ≫ bc = abc)
-    (X : fiber actions p) :
-    (actComp actions p ab c abc habc).hom.app X ≫
-        (act actions p c).map ((actComp actions p a b ab hab).hom.app X) =
-      (actComp actions p a bc abc habc').hom.app X ≫
-        (actComp actions p b c bc hbc).hom.app ((act actions p a).obj X) := by
-  have := (actions p).mapComp'₀₂₃_hom_comp_mapComp'_hom_whiskerRight_app a.toLoc b.toLoc c.toLoc
-    ab.toLoc bc.toLoc abc.toLoc (by rw [← Quiver.Hom.comp_toLoc, hab])
-    (by rw [← Quiver.Hom.comp_toLoc, hbc]) (by rw [← Quiver.Hom.comp_toLoc, habc]) X
-  simpa [actComp_hom_app] using this
-
-/-- Left unitality of the composition comparisons of the prescribed action at `p`. -/
-@[reassoc]
-lemma actComp_left_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H)
-    (ha : 𝟙 _ ≫ a = a) (X : fiber actions p) :
-    (actComp actions p (𝟙 _) a a ha).hom.app X ≫
-        (act actions p a).map ((actId actions p).hom.app X) = 𝟙 _ := by
-  simp [actComp_hom_app, actId_hom_app, Pseudofunctor.mapComp'_id_comp_hom_app,
-    Pseudofunctor.mapId'_eq_mapId, act, ← Functor.map_comp]
-
-/-- Right unitality of the composition comparisons of the prescribed action at `p`. -/
-@[reassoc]
-lemma actComp_right_unitality (p : Γ) (a : SingleObj.star H ⟶ SingleObj.star H)
-    (ha : a ≫ 𝟙 _ = a) (X : fiber actions p) :
-    (actComp actions p a (𝟙 _) a ha).hom.app X ≫
-        (actId actions p).hom.app ((act actions p a).obj X) = 𝟙 _ := by
-  simp [actComp_hom_app, actId_hom_app, Pseudofunctor.mapComp'_comp_id_hom_app,
-    Pseudofunctor.mapId'_eq_mapId, act]
-
-end PrescribedAction
 
 section Coherence
 
@@ -652,11 +627,10 @@ lemma jointActCommIso_comp {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r)
       (by simp [← Quiver.Hom.comp_toLoc, hgh]) (by simp [← Quiver.Hom.comp_toLoc, hgh]) Y
   rw [← cancel_mono ((L.jointAct r a).map ((L.jointMapComp g h gh hgh).hom.app Y)),
     ← cancel_epi ((L.jointMapComp g h gh hgh).hom.app ((L.jointAct p a).obj Y))]
-  simp only [Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app, Iso.hom_inv_id_app_assoc]
-  -- `erw` is needed to see the identity as the image of an identity under `jointAct r a`: the
-  -- object `(jointMap g ⋙ jointMap h).obj Y` only unfolds definitionally.
-  erw [(L.jointAct r a).map_id, Category.comp_id]
-  simp only [jointActCommIso, jointMapComp_hom_app, jointMap, jointAct]
+  simp only [Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app, Iso.hom_inv_id_app_assoc,
+    Functor.comp_obj]
+  simp only [CategoryTheory.Functor.map_id, Category.comp_id, jointActCommIso,
+    jointMapComp_hom_app, jointMap, jointAct]
   exact this.symm
 
 /-- Compatibility of the commuting isomorphisms of the joint functors with the composition
@@ -717,15 +691,13 @@ lemma comparisonNaturality_actComp (p : Γ) (a b ab : SingleObj.star H ⟶ Singl
   have e₁ : (actions p).mapComp' a.toLoc b.toLoc (a ≫ b).toLoc =
       (actions p).mapComp a.toLoc b.toLoc :=
     Pseudofunctor.mapComp'_eq_mapComp _ _ _
-  -- The composition comparison of the restriction of the joint pseudofunctor is, by definition,
-  -- the one appearing in `jointActComp`.
   have e₂ : L.joint.mapComp' (𝟙 p ×ₘ a).toLoc (𝟙 p ×ₘ b).toLoc (𝟙 p ×ₘ (a ≫ b)).toLoc
       (by simp [← Quiver.Hom.comp_toLoc]) = (L.joint.restrictFiber p).mapComp a.toLoc b.toLoc :=
-    rfl
+    (L.joint.restrictFiber_mapComp p a.toLoc b.toLoc).symm
   simp only [comparisonNaturality_hom_app, actComp_hom_app, jointActComp_hom_app, e₁, e₂]
   -- Mathlib's component form of the composition axiom, with the composition comparison of
   -- `actions p` cancelled; it matches the goal since `(a ≫ b).toLoc = a.toLoc ≫ b.toLoc` and
-  -- `L.jointFiber p = (L.joint.restrictFiber p).obj ⟨SingleObj.star H⟩` by definition.
+  -- `L.jointFiber p = (L.joint.restrictFiber p).obj ⟨SingleObj.star H⟩` by `restrictFiber_obj`.
   have key := congrArg (· ≫ ((actions p).mapComp a.toLoc b.toLoc).hom.toNatTrans.app _)
     (Pseudofunctor.StrongTrans.naturality_comp_hom_app (L.comparison p) a.toLoc b.toLoc Y)
   simp only [Category.assoc, Cat.Hom.inv_hom_id_toNatTrans_app, Cat.Hom.comp_toFunctor,
@@ -740,14 +712,10 @@ lemma comparisonNaturality_actId (p : Γ) (Y : L.jointFiber p) :
     (L.comparisonNaturality p (𝟙 (SingleObj.star H))).hom.app Y ≫
         (actId actions p).hom.app ((L.fiberEquivalence p).functor.obj Y) =
       (L.fiberEquivalence p).functor.map ((L.jointMapId p).hom.app Y) := by
-  -- The unit comparisons of `actions p` and of the restriction of the joint pseudofunctor are,
-  -- by definition, the ones appearing in `actId` and `jointMapId`.
   have e₁ : (actions p).mapId' (𝟙 (SingleObj.star H)).toLoc =
       (actions p).mapId ⟨SingleObj.star H⟩ :=
     Pseudofunctor.mapId'_eq_mapId _ _
-  have e₂ : L.joint.mapId' (𝟙 p ×ₘ 𝟙 (SingleObj.star H)).toLoc =
-      (L.joint.restrictFiber p).mapId ⟨SingleObj.star H⟩ :=
-    rfl
+  have e₂ := (L.joint.restrictFiber_mapId p ⟨SingleObj.star H⟩).symm
   simp only [comparisonNaturality_hom_app, actId_hom_app, jointMapId_hom_app, e₁, e₂]
   -- Mathlib's component form of the unit axiom, with the unit comparison of `actions p`
   -- cancelled; it matches the goal since `(𝟙 (SingleObj.star H)).toLoc = 𝟙 ⟨SingleObj.star H⟩`
@@ -976,7 +944,7 @@ at `g ≫ h` is the inverse of `transportComp`, so that `E_(g ≫ h) ≅ E_g ⋙
 @[expose] noncomputable def transportPseudofunctor : LocallyDiscrete Γ ⥤ᵖ Cat.{v, w} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun p ↦ fiber actions p) L.transport L.transportId
     (fun g h gh hgh ↦ (L.transportComp g h gh hgh).symm)
-    (fun f g h fg gh fgh hfg hgh hfgh hfgh' X ↦ by
+    (fun f g h fg gh fgh hfg hgh hfgh X ↦ by
       -- Proved against the stated goal rather than as a bare term of type `... .inv ...`, so
       -- that the proof has the type of the constructor's hypothesis on the nose. Unification
       -- compares proof arguments by proof irrelevance without assigning metavariables, so this
@@ -984,13 +952,11 @@ at `g ≫ h` is the inverse of `transportComp`, so that `E_(g ≫ h) ≅ E_g ⋙
       simp only [Iso.symm_hom]
       exact LocallyDiscrete.inv_associativity_of_hom_associativity
         (fun g h gh hgh ↦ L.transportComp g h gh hgh)
-        (fun f g h fg gh fgh hfg hgh hfgh _ X ↦
-          L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
-        f g h fg gh fgh hfg hgh hfgh hfgh' X)
-    (fun g hg X ↦ by
-      rw [Iso.symm_hom, ← L.transportComp_left_unitality g hg X, Iso.inv_hom_id_app])
-    (fun g hg X ↦ by
-      rw [Iso.symm_hom, ← L.transportComp_right_unitality g hg X, Iso.inv_hom_id_app])
+        L.transportComp_associativity f g h fg gh fgh hfg hgh hfgh X)
+    (fun g X ↦ by
+      rw [Iso.symm_hom, ← L.transportComp_left_unitality g X, Iso.inv_hom_id_app])
+    (fun g X ↦ by
+      rw [Iso.symm_hom, ← L.transportComp_right_unitality g X, Iso.inv_hom_id_app])
 
 @[simp]
 lemma transportPseudofunctor_obj (b : LocallyDiscrete Γ) :
@@ -1027,6 +993,94 @@ lemma transportPseudofunctor_mapComp_inv_toNatTrans_app {b₀ b₁ b₂ : Locall
     (L.transportPseudofunctor.mapComp g h).inv.toNatTrans.app X =
       (L.transportComp g.as h.as (g.as ≫ h.as) rfl).hom.app X :=
   LocallyDiscrete.mkCatPseudofunctor_mapComp_inv_toNatTrans_app ..
+
+/-- At any factorization `g ≫ h = gh`, the flexible comparison is the inverse of the
+composition isomorphism of transport. -/
+lemma transportPseudofunctor_mapComp' {p q r : Γ} (g : p ⟶ q) (h : q ⟶ r) (gh : p ⟶ r)
+    (hgh : g ≫ h = gh) :
+    L.transportPseudofunctor.mapComp' g.toLoc h.toLoc gh.toLoc (Discrete.ext hgh) =
+      Cat.Hom.isoMk (L.transportComp g h gh hgh).symm :=
+  L.transportPseudofunctor.mapComp'_eq_of_mapComp g.toLoc h.toLoc
+    (fun k hk ↦ Cat.Hom.isoMk (L.transportComp g h k.as (congrArg Discrete.as hk)).symm)
+    (by
+      ext X
+      exact L.transportPseudofunctor_mapComp_hom_toNatTrans_app g.toLoc h.toLoc X)
+    gh.toLoc (Discrete.ext hgh)
+
+/-- For an isomorphism `g : p ≅ q` of `Γ`, the transport functor `E_g` is an equivalence
+`C p ≌ C q` with inverse `E_(g⁻¹)`; its unit and counit are built from `transportId` and
+`transportComp`, and its triangle identity is inherited from
+`(L.transportPseudofunctor.mapEquivalence g.toLocEquivalence).toEquivalence`. -/
+-- The unit and counit formulas require the two functors to reduce to the specified
+-- transports in their types, so that the components can be stated without casts.
+@[expose] noncomputable def transportEquivalence {p q : Γ} (g : p ≅ q) :
+    CategoryTheory.Equivalence (fiber actions p) (fiber actions q) :=
+  (L.transportPseudofunctor.mapEquivalence g.toLocEquivalence).toEquivalence
+
+@[simp]
+lemma transportEquivalence_functor {p q : Γ} (g : p ≅ q) :
+    (L.transportEquivalence g).functor = L.transport g.hom :=
+  rfl
+
+@[simp]
+lemma transportEquivalence_inverse {p q : Γ} (g : p ≅ q) :
+    (L.transportEquivalence g).inverse = L.transport g.inv :=
+  rfl
+
+lemma transportEquivalence_unitIso {p q : Γ} (g : p ≅ q) :
+    (L.transportEquivalence g).unitIso =
+      (L.transportId p).symm ≪≫ (L.transportComp g.hom g.inv (𝟙 p)).symm := by
+  unfold transportEquivalence
+  rw [Bicategory.Equivalence.toEquivalence_unitIso,
+    Pseudofunctor.mapEquivalence_toLocEquivalence_unit,
+    L.transportPseudofunctor_mapComp' g.hom g.inv (𝟙 p) g.hom_inv_id]
+  -- The comparison at an identity is `transportId` by construction.
+  rfl
+
+lemma transportEquivalence_counitIso {p q : Γ} (g : p ≅ q) :
+    (L.transportEquivalence g).counitIso =
+      L.transportComp g.inv g.hom (𝟙 q) ≪≫ L.transportId q := by
+  unfold transportEquivalence
+  rw [Bicategory.Equivalence.toEquivalence_counitIso,
+    Pseudofunctor.mapEquivalence_toLocEquivalence_counit,
+    L.transportPseudofunctor_mapComp' g.inv g.hom (𝟙 q) g.inv_hom_id]
+  -- The comparison at an identity is `transportId` by construction.
+  rfl
+
+@[simp]
+lemma transportEquivalence_unitIso_hom_app {p q : Γ} (g : p ≅ q) (X : fiber actions p) :
+    (L.transportEquivalence g).unitIso.hom.app X =
+      (L.transportId p).inv.app X ≫ (L.transportComp g.hom g.inv (𝟙 p)).inv.app X := by
+  rw [transportEquivalence_unitIso]
+  rfl
+
+@[simp]
+lemma transportEquivalence_unitIso_inv_app {p q : Γ} (g : p ≅ q) (X : fiber actions p) :
+    (L.transportEquivalence g).unitIso.inv.app X =
+      (L.transportComp g.hom g.inv (𝟙 p)).hom.app X ≫ (L.transportId p).hom.app X := by
+  rw [transportEquivalence_unitIso]
+  rfl
+
+@[simp]
+lemma transportEquivalence_counitIso_hom_app {p q : Γ} (g : p ≅ q) (X : fiber actions q) :
+    (L.transportEquivalence g).counitIso.hom.app X =
+      (L.transportComp g.inv g.hom (𝟙 q)).hom.app X ≫ (L.transportId q).hom.app X := by
+  rw [transportEquivalence_counitIso]
+  rfl
+
+@[simp]
+lemma transportEquivalence_counitIso_inv_app {p q : Γ} (g : p ≅ q) (X : fiber actions q) :
+    (L.transportEquivalence g).counitIso.inv.app X =
+      (L.transportId q).inv.app X ≫ (L.transportComp g.inv g.hom (𝟙 q)).inv.app X := by
+  rw [transportEquivalence_counitIso]
+  rfl
+
+/-- The transport functor along an isomorphism of `Γ` is an equivalence. In particular, when
+`Γ` is a groupoid every transport functor is an equivalence. -/
+instance isEquivalence_transport {p q : Γ} (g : p ⟶ q) [IsIso g] :
+    (L.transport g).IsEquivalence := by
+  rw [← asIso_hom g, ← L.transportEquivalence_functor (asIso g)]
+  exact (L.transportEquivalence (asIso g)).isEquivalence_functor
 
 /-- The action of the endomorphism monoid `End p` on the prescribed fiber `C p` by transport,
 as a pseudofunctor `LocallyDiscrete (SingleObj (End p)) ⥤ᵖ Cat` with value `C p`: the

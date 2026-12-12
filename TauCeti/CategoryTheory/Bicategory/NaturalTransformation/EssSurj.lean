@@ -175,9 +175,11 @@ end ofStrict
 
 private lemma associativity {b₀ b₁ b₂ b₃ : B} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (y : D.obj b₀) :
+    (hfgh : fg ≫ h = fgh) (y : D.obj b₀) :
     (D.mapComp fg h fgh hfgh).hom.app y ≫ (D.map h).map ((D.mapComp f g fg hfg).hom.app y) =
-      (D.mapComp f gh fgh hfgh').hom.app y ≫ (D.mapComp g h gh hgh).hom.app ((D.map f).obj y) := by
+      (D.mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app y ≫
+        (D.mapComp g h gh hgh).hom.app ((D.map f).obj y) := by
+  have hfgh' : f ≫ gh = fgh := by rw [← hgh, ← Category.assoc, hfg, hfgh]
   refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj _)
     (α := (D.mapComp fg h fgh hfgh).hom ≫ Functor.whiskerRight (D.mapComp f g fg hfg).hom (D.map h))
     (β := (D.mapComp f gh fgh hfgh').hom ≫ Functor.whiskerLeft (D.map f) (D.mapComp g h gh hgh).hom)
@@ -200,8 +202,10 @@ private lemma associativity {b₀ b₁ b₂ b₃ : B} (f : b₀ ⟶ b₁) (g : b
   rw [← reassoc_of% hh]
   rw [reassoc_of% hF]
 
-private lemma left_unitality {b c : B} (f : b ⟶ c) (hf : 𝟙 b ≫ f = f) (y : D.obj b) :
-    (D.mapComp (𝟙 b) f f hf).hom.app y ≫ (D.map f).map ((D.mapId b).hom.app y) = 𝟙 _ := by
+private lemma left_unitality {b c : B} (f : b ⟶ c) (y : D.obj b) :
+    (D.mapComp (𝟙 b) f f (Category.id_comp f)).hom.app y ≫
+      (D.map f).map ((D.mapId b).hom.app y) = 𝟙 _ := by
+  have hf := Category.id_comp f
   refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj _)
     (α := (D.mapComp (𝟙 b) f f hf).hom ≫ Functor.whiskerRight (D.mapId b).hom (D.map f))
     (β := 𝟙 (D.map f)) fun x ↦ ?_) y
@@ -218,8 +222,10 @@ private lemma left_unitality {b c : B} (f : b ⟶ c) (hf : 𝟙 b ≫ f = f) (y 
   rw [reassoc_of% hF]
   exact (Category.comp_id _).symm
 
-private lemma right_unitality {b c : B} (f : b ⟶ c) (hf : f ≫ 𝟙 c = f) (y : D.obj b) :
-    (D.mapComp f (𝟙 c) f hf).hom.app y ≫ (D.mapId c).hom.app ((D.map f).obj y) = 𝟙 _ := by
+private lemma right_unitality {b c : B} (f : b ⟶ c) (y : D.obj b) :
+    (D.mapComp f (𝟙 c) f (Category.comp_id f)).hom.app y ≫
+      (D.mapId c).hom.app ((D.map f).obj y) = 𝟙 _ := by
+  have hf := Category.comp_id f
   refine NatTrans.congr_app (NatTrans.ext_of_essSurj (D.toObj _)
     (α := (D.mapComp f (𝟙 c) f hf).hom ≫ Functor.whiskerLeft (D.map f) (D.mapId c).hom)
     (β := 𝟙 (D.map f)) fun x ↦ ?_) y

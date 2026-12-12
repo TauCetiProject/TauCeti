@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Basic
-public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
+public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
 
 /-!
 # Pulling back equivariant groupoid lifts along functors
@@ -16,15 +16,16 @@ categorical actions of a monoid `H` along a category `Γ`, and let `ψ : Λ ⥤ 
 file constructs the pulled-back lift `L.pullback ψ`, a lift along `Λ` of the actions
 `actions (ψ l)`. Its joint pseudofunctor is the composite of `L.joint` with
 `ψ × 𝟭 : Λ × SingleObj H ⥤ Γ × SingleObj H`, and its fiber comparison at `l` is the fiber
-comparison of `L` at `ψ l`. So the pulled-back lift has the prescribed fibers and actions of `L`
-at the points of the image of `ψ`, with the same fiber comparisons.
+comparison of `L` at `ψ l`, precomposed with `Pseudofunctor.restrictFiberPullback`. So the
+pulled-back lift has the prescribed fibers and actions of `L` at the points of the image of `ψ`,
+with the same component fiber equivalences.
 
 The restriction of the composite pseudofunctor to the fiber `{l} × SingleObj H` sends `a : H` to
 the value of `L.joint` at `(ψ.map (𝟙 l), a)`. This is equal, but not definitionally equal, to the
 value at `(𝟙 (ψ l), a)` of the restriction of `L.joint` to the fiber `{ψ l} × SingleObj H`. The
 strong transformation `Pseudofunctor.restrictFiberPullback` compares the two restrictions; its
-components are identities and its naturality isomorphisms are the identities given by
-`ψ.map_id`.
+components are identities and its naturality isomorphisms are induced by `ψ.map_id` and the
+unitors.
 
 The normalized transport data of `L.pullback ψ` on the prescribed fibers are those of `L` along
 the image of `ψ`: the transport functor along `g` is `L.transport (ψ.map g)`, the composition
@@ -37,12 +38,10 @@ groupoid of opers to the groupoid of local systems.
 
 ## Main declarations
 
-* `CategoryTheory.Pseudofunctor.restrictFiberPullback`: the comparison of the fiber restrictions
-  of the composite of `F` with `ψ × 𝟭` and of `F`;
 * `TauCeti.EquivariantGroupoidLift.pullback`: the pullback of a lift along a functor;
 * `TauCeti.EquivariantGroupoidLift.pullback_fiberEquivalence`,
   `TauCeti.EquivariantGroupoidLift.pullback_transport`: the pullback has the same fiber
-  comparisons, and its transport functors are those of `L` along `ψ`;
+  equivalences, and its transport functors are those of `L` along `ψ`;
 * `TauCeti.EquivariantGroupoidLift.pullback_transportComp`,
   `TauCeti.EquivariantGroupoidLift.pullback_transportId_hom_app`,
   `TauCeti.EquivariantGroupoidLift.pullback_transportCommIso`: its composition and unit
@@ -61,122 +60,6 @@ public section
 
 universe w v u₃ v₃ u₂ v₁ u₁
 
-namespace CategoryTheory.Pseudofunctor
-
-open Bicategory
-
-variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
-  {Λ : Type u₃} [Category.{v₃} Λ]
-
-/-! ### Comparing fiber restrictions -/
-
-/-- The restriction to the fiber `{l} × SingleObj H` of the composite of `F` with `ψ × 𝟭` has the
-same values on objects as the restriction of `F` to the fiber `{ψ l} × SingleObj H`. -/
--- The two sides agree only after unfolding `Pseudofunctor.comp`. Naming the equality gives
--- `eqToHom` of it the expected type at reducible transparency, as `simp` and `rw` require.
-lemma restrictFiber_comp_prod_obj (F : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w})
-    (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
-    (((ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.comp F).restrictFiber l).obj a =
-      (F.restrictFiber (ψ.obj l)).obj a :=
-  rfl
-
-/-- The restriction to the fiber `{l} × SingleObj H` of the composite of `F` with `ψ × 𝟭` has the
-same values on arrows as the restriction of `F` to the fiber `{ψ l} × SingleObj H`. -/
-lemma restrictFiber_comp_prod_map (F : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w})
-    (ψ : Λ ⥤ Γ) (l : Λ) {a b : LocallyDiscrete (SingleObj H)} (f : a ⟶ b) :
-    (((ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.comp F).restrictFiber l).map f =
-      (F.restrictFiber (ψ.obj l)).map f := by
-  obtain ⟨f⟩ := f
-  exact congrArg F.map (congrArg Quiver.Hom.toLoc (Prod.hom_ext (ψ.map_id l) rfl))
-
-/-- The comparison of the restriction to the fiber `{l} × SingleObj H` of the composite of `F`
-with `ψ × 𝟭 : Λ × SingleObj H ⥤ Γ × SingleObj H` with the restriction of `F` to the fiber
-`{ψ l} × SingleObj H`. The two restrictions have the same value `F (ψ l, ⋆)` at the unique
-object, and their values `F (ψ.map (𝟙 l), a)` and `F (𝟙 (ψ l), a)` at `a : H` are equal by
-`ψ.map_id`. The component is the identity, and the naturality isomorphisms are the identities
-given by these equalities. -/
--- The body is exposed so that the component of a composite with this transformation is
--- definitionally the component of the other factor, as used by `EquivariantGroupoidLift.pullback`.
-@[expose] noncomputable def restrictFiberPullback
-    (F : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w}) (ψ : Λ ⥤ Γ) (l : Λ) :
-    StrongTrans (((ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.comp F).restrictFiber l)
-      (F.restrictFiber (ψ.obj l)) :=
-  -- `hmap` identifies the arrows of `LocallyDiscrete (Γ × SingleObj H)` underlying the values of
-  -- the two restrictions at `f`.
-  have hmap {a b : LocallyDiscrete (SingleObj H)} (f : a ⟶ b) :
-      (ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.map
-          ((Prod.sectR l (SingleObj H)).toPseudofunctor.map f) =
-        (Prod.sectR (ψ.obj l) (SingleObj H)).toPseudofunctor.map f := by
-    obtain ⟨f⟩ := f
-    exact congrArg Quiver.Hom.toLoc (Prod.hom_ext (ψ.map_id l) rfl)
-  { app a := eqToHom (restrictFiber_comp_prod_obj F ψ l a)
-    naturality {a b} f := eqToIso (by
-      have h : (((ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.comp F).restrictFiber l).map f ≫
-            eqToHom (restrictFiber_comp_prod_obj F ψ l b) =
-          eqToHom (restrictFiber_comp_prod_obj F ψ l a) ≫ (F.restrictFiber (ψ.obj l)).map f :=
-        (Category.comp_id _).trans ((congrArg F.map (hmap f)).trans (Category.id_comp _).symm)
-      exact h)
-    naturality_naturality η := by
-      obtain rfl := LocallyDiscrete.eq_of_hom η
-      rw [Subsingleton.elim η (𝟙 _)]
-      simp
-    -- The unit and composition conditions are first proved for arbitrary arrows of
-    -- `LocallyDiscrete (Γ × SingleObj H)` and `2`-cells between them, and for a component `t`
-    -- equal to the identity; in the goal these arrows are equal but not definitionally equal.
-    -- The arrows and `2`-cells are then found by unification with the unfolded goal.
-    naturality_id _ := by
-      have h {o : LocallyDiscrete (Γ × SingleObj H)} {u₁ u₂ u₃ : o ⟶ o}
-          (t : F.obj o ⟶ F.obj o) (ht : t = 𝟙 _) (e : F.map u₁ ≫ t = t ≫ F.map u₂)
-          (η₁ : u₂ ⟶ 𝟙 o) (η₂ : u₁ ⟶ u₃) (η₃ : u₃ ⟶ 𝟙 o) :
-          (eqToIso e).hom ≫ t ◁ (F.map₂ η₁ ≫ (F.mapId o).hom) =
-            (F.map₂ η₂ ≫ F.map₂ η₃ ≫ (F.mapId o).hom) ▷ t ≫ (λ_ t).hom ≫ (ρ_ t).inv := by
-        subst ht
-        obtain rfl := obj_ext_of_isDiscrete η₂
-        obtain rfl := obj_ext_of_isDiscrete η₃
-        obtain rfl := obj_ext_of_isDiscrete η₁
-        obtain rfl := Subsingleton.elim η₂ (𝟙 _)
-        obtain rfl := Subsingleton.elim η₃ η₁
-        ext X
-        simp
-      exact h _ rfl _ _ _ _
-    naturality_comp f g := by
-      have h {o : LocallyDiscrete (Γ × SingleObj H)} {u₁ u₂ u₃ f₁ f₂ g₁ g₂ : o ⟶ o}
-          (t : F.obj o ⟶ F.obj o) (ht : t = 𝟙 _)
-          (e₁ : F.map u₁ ≫ t = t ≫ F.map u₂) (e₂ : F.map f₁ ≫ t = t ≫ F.map f₂)
-          (e₃ : F.map g₁ ≫ t = t ≫ F.map g₂) (η₁ : u₂ ⟶ f₂ ≫ g₂) (η₂ : u₁ ⟶ u₃)
-          (η₃ : u₃ ⟶ f₁ ≫ g₁) (hf : f₁ = f₂) (hg : g₁ = g₂) :
-          (eqToIso e₁).hom ≫ t ◁ (F.map₂ η₁ ≫ (F.mapComp f₂ g₂).hom) =
-            (F.map₂ η₂ ≫ F.map₂ η₃ ≫ (F.mapComp f₁ g₁).hom) ▷ t ≫ (α_ _ _ _).hom ≫
-              F.map f₁ ◁ (eqToIso e₃).hom ≫ (α_ _ _ _).inv ≫ (eqToIso e₂).hom ▷ F.map g₂ ≫
-                (α_ _ _ _).hom := by
-        subst ht hf hg
-        obtain rfl := obj_ext_of_isDiscrete η₂
-        obtain rfl := obj_ext_of_isDiscrete η₃
-        obtain rfl := obj_ext_of_isDiscrete η₁
-        obtain rfl := Subsingleton.elim η₂ (𝟙 _)
-        obtain rfl := Subsingleton.elim η₃ η₁
-        ext X
-        simp
-      exact h _ rfl _ _ _ _ _ _ (hmap f) (hmap g) }
-
-/-- The components of `restrictFiberPullback` are identities. -/
-@[simp]
-lemma restrictFiberPullback_app (F : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w})
-    (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete (SingleObj H)) :
-    (restrictFiberPullback F ψ l).app a = eqToHom (restrictFiber_comp_prod_obj F ψ l a) :=
-  rfl
-
-/-- The naturality isomorphisms of `restrictFiberPullback` are the identities given by
-`restrictFiber_comp_prod_map`. -/
-@[simp]
-lemma restrictFiberPullback_naturality (F : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w})
-    (ψ : Λ ⥤ Γ) (l : Λ) {a b : LocallyDiscrete (SingleObj H)} (f : a ⟶ b) :
-    (restrictFiberPullback F ψ l).naturality f = eqToIso ((Category.comp_id _).trans
-      ((restrictFiber_comp_prod_map F ψ l f).trans (Category.id_comp _).symm)) :=
-  rfl
-
-end CategoryTheory.Pseudofunctor
-
 namespace TauCeti.EquivariantGroupoidLift
 
 open CategoryTheory Bicategory CategoryTheory.Prod
@@ -190,7 +73,7 @@ variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
 of the actions `actions (ψ l)`. Its joint pseudofunctor is the composite of `L.joint` with
 `ψ × 𝟭 : Λ × SingleObj H ⥤ Γ × SingleObj H`, and its fiber comparison at `l` is the fiber
 comparison of `L` at `ψ l`, precomposed with `Pseudofunctor.restrictFiberPullback`. -/
--- The body is exposed so that the fiber comparisons and transport functors of the pullback are
+-- The body is exposed so that the fiber equivalences and transport functors of the pullback are
 -- definitionally those of `L`, as stated by `pullback_fiberEquivalence` and `pullback_transport`.
 @[expose] noncomputable def pullback : EquivariantGroupoidLift Λ (fun l ↦ actions (ψ.obj l)) where
   joint := (ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.comp L.joint
@@ -211,7 +94,7 @@ lemma pullback_comparison (l : Λ) :
       (Pseudofunctor.restrictFiberPullback L.joint ψ l).vcomp (L.comparison (ψ.obj l)) :=
   rfl
 
-/-- The fiber comparisons of the pullback along `ψ` are those of `L` at the image of `ψ`. -/
+/-- The fiber equivalences of the pullback along `ψ` are those of `L` at the image of `ψ`. -/
 @[simp]
 lemma pullback_fiberEquivalence (l : Λ) :
     (L.pullback ψ).fiberEquivalence l = L.fiberEquivalence (ψ.obj l) :=
@@ -227,9 +110,7 @@ lemma pullback_jointMap {l l' : Λ} (g : l ⟶ l') :
 equal, but not definitionally equal, since `ψ.map (𝟙 l)` is not definitionally `𝟙 (ψ l)`. -/
 lemma pullback_jointAct (l : Λ) (a : SingleObj.star H ⟶ SingleObj.star H) :
     (L.pullback ψ).jointAct l a = L.jointAct (ψ.obj l) a :=
-  congrArg (fun u ↦ (L.joint.map u).toFunctor)
-    (congrArg Quiver.Hom.toLoc (Prod.hom_ext (ψ.map_id l) rfl) :
-      (ψ.map (𝟙 l) ×ₘ a).toLoc = (𝟙 (ψ.obj l) ×ₘ a).toLoc)
+  congrArg Cat.Hom.toFunctor (Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l a.toLoc)
 
 /-- The transport functors of the pullback along `ψ` are those of `L` along the image of `ψ`. -/
 @[simp]
@@ -307,23 +188,16 @@ lemma pullback_comparisonNaturality_hom_app (l : Λ) (a : SingleObj.star H ⟶ S
           (L.joint.map (ψ.map (𝟙 l) ×ₘ a).toLoc).toFunctor.obj Y =
             (L.jointAct (ψ.obj l) a).obj Y)) ≫
         (L.comparisonNaturality (ψ.obj l) a).hom.app Y := by
-  -- The components of the naturality isomorphisms of a composite of strong transformations into
-  -- `Cat` whose first factor has identity components and naturality isomorphisms `eqToIso e`.
-  have h {A B : Cat.{v, w}} {F₁ F₂ : A ⟶ A} {T : B ⟶ B}
-      (e : F₁ ≫ 𝟙 A = 𝟙 A ≫ F₂) (s : A ⟶ B) (ν : F₂ ≫ s ⟶ s ≫ T) (Z : A)
-      (hZ : F₁.toFunctor.obj Z = F₂.toFunctor.obj Z) :
-      ((α_ F₁ (𝟙 A) s).inv ≫ (eqToIso e).hom ▷ s ≫ (α_ (𝟙 A) F₂ s).hom ≫ 𝟙 A ◁ ν ≫
-          (α_ (𝟙 A) s T).inv).toNatTrans.app Z =
-        s.toFunctor.map (eqToHom hZ) ≫ ν.toNatTrans.app Z := by
-    simp [eqToHom_map]
-  refine ((L.pullback ψ).comparisonNaturality_hom_app l a Y).trans
-    ((h (F₁ := L.joint.map (ψ.map (𝟙 l) ×ₘ a).toLoc)
-      (F₂ := L.joint.map (𝟙 (ψ.obj l) ×ₘ a).toLoc) (by simp)
-      ((L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
-      ((L.comparison (ψ.obj l)).naturality a.toLoc).hom Y (by rw [ψ.map_id])).trans ?_)
-  rw [comparisonNaturality_hom_app]
-  -- `(L.fiberEquivalence _).functor` is definitionally the component of the fiber comparison.
-  rfl
+  refine ((L.pullback ψ).comparisonNaturality_hom_app l a Y).trans ?_
+  refine (Pseudofunctor.StrongTrans.comp_naturality_hom_app
+    (Pseudofunctor.restrictFiberPullback L.joint ψ l) (L.comparison (ψ.obj l)) a.toLoc Y).trans ?_
+  rw [Pseudofunctor.restrictFiberPullback_naturality]
+  have h := Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l a.toLoc
+  exact congrArg₂ (· ≫ ·)
+    (congrArg ((L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩).toFunctor.map
+      ((Cat.rightUnitor_trans_leftUnitor_symm_hom_app (eqToIso h) Y).trans
+        (Cat.eqToHom_app _ _ h Y)))
+    (L.comparisonNaturality_hom_app (ψ.obj l) a Y).symm
 
 /-- The inverses of the naturality isomorphisms of the fiber comparisons of the pullback along
 `ψ` are those of `L` at `ψ l`, after identifying `ψ.map (𝟙 l)` with `𝟙 (ψ l)`. -/
@@ -334,22 +208,16 @@ lemma pullback_comparisonNaturality_inv_app (l : Λ) (a : SingleObj.star H ⟶ S
         (L.fiberEquivalence (ψ.obj l)).functor.map (eqToHom (by rw [ψ.map_id] :
           (L.jointAct (ψ.obj l) a).obj Y =
             (L.joint.map (ψ.map (𝟙 l) ×ₘ a).toLoc).toFunctor.obj Y)) := by
-  -- The inverse form of the computation in `pullback_comparisonNaturality_hom_app`.
-  have h {A B : Cat.{v, w}} {F₁ F₂ : A ⟶ A} {T : B ⟶ B}
-      (e : F₁ ≫ 𝟙 A = 𝟙 A ≫ F₂) (s : A ⟶ B) (ν : s ≫ T ⟶ F₂ ≫ s) (Z : A)
-      (hZ : F₂.toFunctor.obj Z = F₁.toFunctor.obj Z) :
-      (((((α_ (𝟙 A) s T).hom ≫ 𝟙 A ◁ ν) ≫ (α_ (𝟙 A) F₂ s).inv) ≫ (eqToIso e).inv ▷ s) ≫
-          (α_ F₁ (𝟙 A) s).hom).toNatTrans.app Z =
-        ν.toNatTrans.app Z ≫ s.toFunctor.map (eqToHom hZ) := by
-    simp [eqToHom_map]
-  refine ((L.pullback ψ).comparisonNaturality_inv_app l a Y).trans
-    ((h (F₁ := L.joint.map (ψ.map (𝟙 l) ×ₘ a).toLoc)
-      (F₂ := L.joint.map (𝟙 (ψ.obj l) ×ₘ a).toLoc) (by simp)
-      ((L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
-      ((L.comparison (ψ.obj l)).naturality a.toLoc).inv Y (by rw [ψ.map_id])).trans ?_)
-  rw [comparisonNaturality_inv_app]
-  -- As in `pullback_comparisonNaturality_hom_app`.
-  rfl
+  refine ((L.pullback ψ).comparisonNaturality_inv_app l a Y).trans ?_
+  refine (Pseudofunctor.StrongTrans.comp_naturality_inv_app
+    (Pseudofunctor.restrictFiberPullback L.joint ψ l) (L.comparison (ψ.obj l)) a.toLoc Y).trans ?_
+  rw [Pseudofunctor.restrictFiberPullback_naturality]
+  have h := Pseudofunctor.restrictFiber_comp_prod_map L.joint ψ l a.toLoc
+  exact congrArg₂ (· ≫ ·)
+    (L.comparisonNaturality_inv_app (ψ.obj l) a Y).symm
+    (congrArg ((L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩).toFunctor.map
+      ((Cat.rightUnitor_trans_leftUnitor_symm_inv_app (eqToIso h) Y).trans
+        (Cat.eqToHom_app _ _ h.symm Y)))
 
 /-- The commuting isomorphisms of the joint functors of the pullback along `ψ` are those of `L`
 along the image of `ψ`, after identifying `ψ.map (𝟙 l)` with `𝟙 (ψ l)`. -/

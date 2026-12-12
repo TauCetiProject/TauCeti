@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Aut.Conjugation
 public import TauCeti.CategoryTheory.Endomorphism
 
 import Mathlib.CategoryTheory.Bicategory.Functor.Cat
+import TauCeti.CategoryTheory.Products.Basic
 
 /-!
 # Prelax functors and locally discrete bicategories
@@ -29,7 +30,9 @@ bicategory are determined by equalities of `1`-morphisms. So the comparisons of 
 Consequently, pulling `F : LocallyDiscrete Λ ⥤ᵖ C` back along the identity functor, or along a
 composite `f ⋙ g` instead of first along `g` and then along `f`, does not change its unit and
 composition comparisons. The restriction `F.over U` of `F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat` to the
-slice `Over U` is the instance `P = (Over.forget U).op.toPseudofunctor` of such a composite.
+slice `Over U` is the instance `P = (Over.forget U).op.toPseudofunctor` of such a composite, and
+the restriction `F.restrictFiber p` of `F : LocallyDiscrete (Γ × D) ⥤ᵖ B` to the strict fiber of
+the first projection at `p` is the instance `P = (Prod.sectR p D).toPseudofunctor`.
 The constant pseudofunctor `CategoryTheory.Pseudofunctor.constant C D` on `C` with fibre a
 category `D` is Mathlib's `Functor.toPseudofunctor'` of the constant functor at `D`: its pullback
 functors and its unit and composition isomorphisms are identities.
@@ -182,6 +185,65 @@ abbrev over : LocallyDiscrete (Over U)ᵒᵖ ⥤ᵖ Cat.{v', u'} :=
 
 end Over
 
+/-! ### Restriction to a strict fiber of a product -/
+
+section RestrictFiber
+
+open CategoryTheory.Prod
+
+variable {Γ : Type*} [Category* Γ] {D : Type*} [Category* D] {B : Type*} [Bicategory B]
+
+/-- The restriction of a pseudofunctor `F` out of `LocallyDiscrete (Γ × D)` to the strict fiber
+of the first projection at `p`, that is, its composite with `Prod.sectR p D`. Its value at `d : D`
+is `F.obj ⟨(p, d)⟩` and its value at `f : d₁ ⟶ d₂` is `F.map (𝟙 p ×ₘ f.as).toLoc`. -/
+abbrev restrictFiber (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) : LocallyDiscrete D ⥤ᵖ B :=
+  (Prod.sectR p D).toPseudofunctor.comp F
+
+@[simp]
+lemma restrictFiber_obj (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) (d : LocallyDiscrete D) :
+    (F.restrictFiber p).obj d = F.obj ⟨(p, d.as)⟩ :=
+  rfl
+
+@[simp]
+lemma restrictFiber_map (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ)
+    {d₁ d₂ : LocallyDiscrete D} (f : d₁ ⟶ d₂) :
+    (F.restrictFiber p).map f = F.map (𝟙 p ×ₘ f.as).toLoc :=
+  rfl
+
+-- Not `@[simp]`: since `restrictFiber` is an `abbrev` for `Pseudofunctor.comp`, the `simpNF`
+-- linter rejects `@[simp]` here because `Pseudofunctor.comp_mapId` and
+-- `Functor.toPseudofunctor_mapId` (resp. `comp_mapComp` and `toPseudofunctor_mapComp`) already
+-- simplify the left-hand side; making `restrictFiber` a `def` breaks implicit-transparency
+-- matching with `whiskerLeft` on `(Prod.sectR p _).toPseudofunctor.comp F`.
+lemma restrictFiber_mapId (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) (d : LocallyDiscrete D) :
+    (F.restrictFiber p).mapId d = F.mapId' (𝟙 p ×ₘ 𝟙 d.as).toLoc :=
+  comp_mapId_eq_mapId' ..
+
+lemma restrictFiber_mapComp (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ)
+    {d₁ d₂ d₃ : LocallyDiscrete D} (f : d₁ ⟶ d₂) (g : d₂ ⟶ d₃) :
+    (F.restrictFiber p).mapComp f g =
+      F.mapComp' (𝟙 p ×ₘ f.as).toLoc (𝟙 p ×ₘ g.as).toLoc (𝟙 p ×ₘ (f.as ≫ g.as)).toLoc
+        (by simp [← Quiver.Hom.comp_toLoc]) :=
+  comp_mapComp_eq_mapComp' ..
+
+/-- The restriction to the strict fiber at `l` of the composite of `F` with `ψ × 𝟭` has the same
+values on objects as the restriction of `F` to the strict fiber at `ψ l`. -/
+lemma restrictFiber_comp_prod_obj {Λ : Type*} [Category* Λ] (F : LocallyDiscrete (Γ × D) ⥤ᵖ B)
+    (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).obj a =
+      (F.restrictFiber (ψ.obj l)).obj a :=
+  rfl
+
+/-- The restriction to the strict fiber at `l` of the composite of `F` with `ψ × 𝟭` has the same
+values on arrows as the restriction of `F` to the strict fiber at `ψ l`. -/
+lemma restrictFiber_comp_prod_map {Λ : Type*} [Category* Λ] (F : LocallyDiscrete (Γ × D) ⥤ᵖ B)
+    (ψ : Λ ⥤ Γ) (l : Λ) {a b : LocallyDiscrete D} (f : a ⟶ b) :
+    (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).map f =
+      (F.restrictFiber (ψ.obj l)).map f :=
+  congrArg F.map (congrArg Quiver.Hom.toLoc (Prod.sectR_comp_prod_id_map ψ l f.as))
+
+end RestrictFiber
+
 /-! ### The constant pseudofunctor -/
 
 section Constant
@@ -242,17 +304,20 @@ lemma inv_associativity_of_hom_associativity
       (map f ⋙ map g ≅ map fg))
     (associativity : ∀ {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
       (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-      (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : obj b₀),
+      (hfgh : fg ≫ h = fgh) (x : obj b₀),
       (map h).map ((mapComp f g fg hfg).hom.app x) ≫ (mapComp fg h fgh hfgh).hom.app x =
-        (mapComp g h gh hgh).hom.app ((map f).obj x) ≫ (mapComp f gh fgh hfgh').hom.app x)
+        (mapComp g h gh hgh).hom.app ((map f).obj x) ≫
+          (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x)
     {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : obj b₀) :
+    (hfgh : fg ≫ h = fgh) (x : obj b₀) :
     (mapComp fg h fgh hfgh).inv.app x ≫ (map h).map ((mapComp f g fg hfg).inv.app x) =
-      (mapComp f gh fgh hfgh').inv.app x ≫ (mapComp g h gh hgh).inv.app ((map f).obj x) := by
-  have := congrArg Iso.inv (Iso.ext (associativity f g h fg gh fgh hfg hgh hfgh hfgh' x) :
+      (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).inv.app x ≫
+        (mapComp g h gh hgh).inv.app ((map f).obj x) := by
+  have := congrArg Iso.inv (Iso.ext (associativity f g h fg gh fgh hfg hgh hfgh x) :
     (map h).mapIso ((mapComp f g fg hfg).app x) ≪≫ (mapComp fg h fgh hfgh).app x =
-      (mapComp g h gh hgh).app ((map f).obj x) ≪≫ (mapComp f gh fgh hfgh').app x)
+      (mapComp g h gh hgh).app ((map f).obj x) ≪≫
+        (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).app x)
   simpa using this
 
 variable (map) (mapId : ∀ b : B₀, map (𝟙 b) ≅ 𝟭 (obj b))
@@ -271,39 +336,41 @@ composites `fgh` and `fgh'` of `f`, `g` and `h` are related by `eqToHom`. -/
 lemma mapComp_associativity_eqToHom
     (associativity : ∀ {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
       (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-      (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : obj b₀),
+      (hfgh : fg ≫ h = fgh) (x : obj b₀),
       (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) =
-        (mapComp f gh fgh hfgh').hom.app x ≫ (mapComp g h gh hgh).hom.app ((map f).obj x))
+        (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
+          (mapComp g h gh hgh).hom.app ((map f).obj x))
     {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃) (fg : b₀ ⟶ b₂)
     (gh : b₁ ⟶ b₃) (fgh fgh' : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh') (x : obj b₀)
-    (hx : (map fgh).obj x = (map fgh').obj x) :
+    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh') (x : obj b₀) :
     (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) ≫
         (mapComp g h gh hgh).inv.app ((map f).obj x) ≫ (mapComp f gh fgh' hfgh').inv.app x =
-      eqToHom hx := by
+      eqToHom (by rw [← hfgh, ← hfgh', ← hfg, ← hgh, Category.assoc]) := by
   obtain rfl : fgh' = fgh := by rw [← hfgh', ← hfgh, ← hfg, ← hgh, Category.assoc]
-  rw [← Category.assoc, associativity f g h fg gh fgh' hfg hgh hfgh hfgh' x]
+  rw [← Category.assoc, associativity f g h fg gh fgh' hfg hgh hfgh x]
   simp only [Category.assoc, Iso.hom_inv_id_app_assoc, Iso.hom_inv_id_app, eqToHom_refl]
 
 /-- Left unitality of composition isomorphisms `map fg ≅ map f ⋙ map g`, in the form of the left
 unitality condition of a pseudofunctor, for a composite `k` of `𝟙 b₀` and `f`. -/
 lemma mapComp_left_unitality_eqToHom
-    (left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (hf : 𝟙 b₀ ≫ f = f) (x : obj b₀),
-      (mapComp (𝟙 b₀) f f hf).hom.app x ≫ (map f).map ((mapId b₀).hom.app x) = 𝟙 _)
-    {b₀ b₁ : B₀} (f k : b₀ ⟶ b₁) (hk : 𝟙 b₀ ≫ f = k) (x : obj b₀)
-    (hx : (map k).obj x = (map f).obj x) :
-    (mapComp (𝟙 b₀) f k hk).hom.app x ≫ (map f).map ((mapId b₀).hom.app x) = eqToHom hx := by
+    (left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
+      (mapComp (𝟙 b₀) f f (Category.id_comp f)).hom.app x ≫
+        (map f).map ((mapId b₀).hom.app x) = 𝟙 _)
+    {b₀ b₁ : B₀} (f k : b₀ ⟶ b₁) (hk : 𝟙 b₀ ≫ f = k) (x : obj b₀) :
+    (mapComp (𝟙 b₀) f k hk).hom.app x ≫ (map f).map ((mapId b₀).hom.app x) =
+      eqToHom (by simp [← hk]) := by
   obtain rfl : k = f := hk.symm.trans (Category.id_comp f)
   rw [left_unitality, eqToHom_refl]
 
 /-- Right unitality of composition isomorphisms `map fg ≅ map f ⋙ map g`, in the form of the
 right unitality condition of a pseudofunctor, for a composite `k` of `f` and `𝟙 b₁`. -/
 lemma mapComp_right_unitality_eqToHom
-    (right_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (hf : f ≫ 𝟙 b₁ = f) (x : obj b₀),
-      (mapComp f (𝟙 b₁) f hf).hom.app x ≫ (mapId b₁).hom.app ((map f).obj x) = 𝟙 _)
-    {b₀ b₁ : B₀} (f k : b₀ ⟶ b₁) (hk : f ≫ 𝟙 b₁ = k) (x : obj b₀)
-    (hx : (map k).obj x = (map f).obj x) :
-    (mapComp f (𝟙 b₁) k hk).hom.app x ≫ (mapId b₁).hom.app ((map f).obj x) = eqToHom hx := by
+    (right_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
+      (mapComp f (𝟙 b₁) f (Category.comp_id f)).hom.app x ≫
+        (mapId b₁).hom.app ((map f).obj x) = 𝟙 _)
+    {b₀ b₁ : B₀} (f k : b₀ ⟶ b₁) (hk : f ≫ 𝟙 b₁ = k) (x : obj b₀) :
+    (mapComp f (𝟙 b₁) k hk).hom.app x ≫ (mapId b₁).hom.app ((map f).obj x) =
+      eqToHom (by simp [← hk]) := by
   obtain rfl : k = f := hk.symm.trans (Category.comp_id f)
   rw [right_unitality, eqToHom_refl]
 
@@ -315,13 +382,16 @@ conditions are required at arbitrary factorizations, they are stated componentwi
 def mkCatPseudofunctor
     (associativity : ∀ {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
       (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-      (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : obj b₀),
+      (hfgh : fg ≫ h = fgh) (x : obj b₀),
       (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) =
-        (mapComp f gh fgh hfgh').hom.app x ≫ (mapComp g h gh hgh).hom.app ((map f).obj x))
-    (left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (hf : 𝟙 b₀ ≫ f = f) (x : obj b₀),
-      (mapComp (𝟙 b₀) f f hf).hom.app x ≫ (map f).map ((mapId b₀).hom.app x) = 𝟙 _)
-    (right_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (hf : f ≫ 𝟙 b₁ = f) (x : obj b₀),
-      (mapComp f (𝟙 b₁) f hf).hom.app x ≫ (mapId b₁).hom.app ((map f).obj x) = 𝟙 _) :
+        (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
+          (mapComp g h gh hgh).hom.app ((map f).obj x))
+    (left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
+      (mapComp (𝟙 b₀) f f (Category.id_comp f)).hom.app x ≫
+        (map f).map ((mapId b₀).hom.app x) = 𝟙 _)
+    (right_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
+      (mapComp f (𝟙 b₁) f (Category.comp_id f)).hom.app x ≫
+        (mapId b₁).hom.app ((map f).obj x) = 𝟙 _) :
     LocallyDiscrete B₀ ⥤ᵖ Cat.{v, u} :=
   mkPseudofunctor obj (fun f ↦ (map f).toCatHom) (fun b ↦ Cat.Hom.isoMk (mapId b))
     (fun f g ↦ Cat.Hom.isoMk (mapComp f g (f ≫ g) rfl))
@@ -333,7 +403,7 @@ def mkCatPseudofunctor
         Functor.whiskerLeft_app, Functor.associator_hom_app, Category.id_comp,
         Cat.Hom₂.eqToHom_toNatTrans, eqToHom_app, NatTrans.toCatHom₂_toNatTrans,
         Functor.toCatHom_toFunctor, Cat.Hom.comp_toFunctor, Functor.comp_obj]
-      exact mapComp_associativity_eqToHom map mapComp associativity _ _ _ _ _ _ _ _ _ _ _ _ _)
+      exact mapComp_associativity_eqToHom map mapComp associativity _ _ _ _ _ _ _ _ _ _ _ _)
     (fun f ↦ by
       ext x
       simp only [Cat.Hom.isoMk_hom, Cat.Hom.toNatTrans_comp,
@@ -344,7 +414,7 @@ def mkCatPseudofunctor
       -- The left unitor of `Cat` contributes an identity whose object is only definitionally
       -- that of the goal, so it is removed through `congrArg` rather than by `rw`.
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
-        (mapComp_left_unitality_eqToHom map mapId mapComp left_unitality _ _ _ _ _))
+        (mapComp_left_unitality_eqToHom map mapId mapComp left_unitality _ _ _ _))
     (fun f ↦ by
       ext x
       simp only [Cat.Hom.isoMk_hom, Cat.Hom.toNatTrans_comp,
@@ -354,20 +424,23 @@ def mkCatPseudofunctor
         Cat.Hom.comp_toFunctor, Functor.comp_obj, Cat.Hom.id_toFunctor]
       -- As for the left unitor.
       exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans
-        (mapComp_right_unitality_eqToHom map mapId mapComp right_unitality _ _ _ _ _))
+        (mapComp_right_unitality_eqToHom map mapId mapComp right_unitality _ _ _ _))
 
 section
 
 variable {mapId mapComp}
   {associativity : ∀ {b₀ b₁ b₂ b₃ : B₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂) (h : b₂ ⟶ b₃)
     (fg : b₀ ⟶ b₂) (gh : b₁ ⟶ b₃) (fgh : b₀ ⟶ b₃) (hfg : f ≫ g = fg) (hgh : g ≫ h = gh)
-    (hfgh : fg ≫ h = fgh) (hfgh' : f ≫ gh = fgh) (x : obj b₀),
+    (hfgh : fg ≫ h = fgh) (x : obj b₀),
     (mapComp fg h fgh hfgh).hom.app x ≫ (map h).map ((mapComp f g fg hfg).hom.app x) =
-      (mapComp f gh fgh hfgh').hom.app x ≫ (mapComp g h gh hgh).hom.app ((map f).obj x)}
-  {left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (hf : 𝟙 b₀ ≫ f = f) (x : obj b₀),
-    (mapComp (𝟙 b₀) f f hf).hom.app x ≫ (map f).map ((mapId b₀).hom.app x) = 𝟙 _}
-  {right_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (hf : f ≫ 𝟙 b₁ = f) (x : obj b₀),
-    (mapComp f (𝟙 b₁) f hf).hom.app x ≫ (mapId b₁).hom.app ((map f).obj x) = 𝟙 _}
+      (mapComp f gh fgh (by rw [← hgh, ← Category.assoc, hfg, hfgh])).hom.app x ≫
+          (mapComp g h gh hgh).hom.app ((map f).obj x)}
+  {left_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
+    (mapComp (𝟙 b₀) f f (Category.id_comp f)).hom.app x ≫
+        (map f).map ((mapId b₀).hom.app x) = 𝟙 _}
+  {right_unitality : ∀ {b₀ b₁ : B₀} (f : b₀ ⟶ b₁) (x : obj b₀),
+    (mapComp f (𝟙 b₁) f (Category.comp_id f)).hom.app x ≫
+        (mapId b₁).hom.app ((map f).obj x) = 𝟙 _}
 
 @[simp]
 lemma mkCatPseudofunctor_obj (b : LocallyDiscrete B₀) :
