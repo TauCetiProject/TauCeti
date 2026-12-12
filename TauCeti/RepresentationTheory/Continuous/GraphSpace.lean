@@ -350,11 +350,13 @@ theorem coe_kerRepresentationGraphSndEquiv_apply
   simp [kerRepresentationGraphSndEquiv]
 
 /-- The restriction of a strongly continuous representation to a finite-dimensional kernel is
-continuous for the operator norm. -/
+continuous for the operator norm. This is
+`ContRepresentation.continuous_subrepresentation_of_finiteDimensional`, stated for
+`LinearPMap.IsEquivariant.kerRepresentation`, whose body is not exposed to other modules. -/
 theorem IsEquivariant.continuous_kerRepresentation [CompleteSpace 𝕜] [TopologicalSpace G]
     (hπ : ∀ v, Continuous fun g ↦ π g v) [FiniteDimensional 𝕜 f.ker] :
     Continuous hf.kerRepresentation :=
-  continuous_clm_apply.mpr fun v ↦ continuous_subrepresentation_apply hπ v
+  continuous_subrepresentation_of_finiteDimensional hπ
 
 end LinearPMap
 

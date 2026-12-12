@@ -129,28 +129,7 @@ theorem gradedTensorSumKerEvenEquivOfHermitianDilation_externalTensor_prod_apply
     (g := _ ∘ₗ (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc).toLinearMap)
     (LinearMap.prod_ext (TensorProduct.ext' fun x y ↦ Subtype.ext ?_)
     (TensorProduct.ext' fun x y ↦ Subtype.ext ?_)) p
-  · have h0 : (0 : A†.ker ⊗[𝕜] B†.ker) = 0 ⊗ₜ[𝕜] 0 := (zero_tmul _ _).symm
-    simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearEquiv.coe_toLinearMap]
-    rw [h0]
-    simp only [ContinuousLinearMap.coe_coe, ContRepresentation.prod_apply,
-      ContinuousLinearMap.coe_prodMap', Prod.map_apply, externalTensor_apply,
-      TensorProduct.mapL_tmul, _root_.map_zero,
-      coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul,
-      coe_kerInfEigenspaceRepresentation_apply, _root_.map_add,
-      externalTensorCompletion_apply_coe_tmul, ContRepresentation.withLpProd_apply,
-      IsEquivariant.coe_kerRepresentation_apply, ZeroMemClass.coe_zero, WithLp.toLp_fst,
-      WithLp.toLp_snd]
-  · have h0 : (0 : A.ker ⊗[𝕜] B.ker) = 0 ⊗ₜ[𝕜] 0 := (zero_tmul _ _).symm
-    simp only [LinearMap.comp_apply, LinearMap.inr_apply, LinearEquiv.coe_toLinearMap]
-    rw [h0]
-    simp only [ContinuousLinearMap.coe_coe, ContRepresentation.prod_apply,
-      ContinuousLinearMap.coe_prodMap', Prod.map_apply, externalTensor_apply,
-      TensorProduct.mapL_tmul, _root_.map_zero,
-      coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul,
-      coe_kerInfEigenspaceRepresentation_apply, _root_.map_add,
-      externalTensorCompletion_apply_coe_tmul, ContRepresentation.withLpProd_apply,
-      IsEquivariant.coe_kerRepresentation_apply, ZeroMemClass.coe_zero, WithLp.toLp_fst,
-      WithLp.toLp_snd]
+  all_goals simp
 
 include hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u in
 /-- **The odd part of the kernel of `D`, equivariantly.** The identification of the vectors of
@@ -177,28 +156,7 @@ theorem gradedTensorSumKerOddEquivOfHermitianDilation_externalTensor_prod_apply 
     (g := _ ∘ₗ (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc).toLinearMap)
     (LinearMap.prod_ext (TensorProduct.ext' fun x y ↦ Subtype.ext ?_)
     (TensorProduct.ext' fun x y ↦ Subtype.ext ?_)) p
-  · have h0 : (0 : A.ker ⊗[𝕜] B†.ker) = 0 ⊗ₜ[𝕜] 0 := (zero_tmul _ _).symm
-    simp only [LinearMap.comp_apply, LinearMap.inl_apply, LinearEquiv.coe_toLinearMap]
-    rw [h0]
-    simp only [ContinuousLinearMap.coe_coe, ContRepresentation.prod_apply,
-      ContinuousLinearMap.coe_prodMap', Prod.map_apply, externalTensor_apply,
-      TensorProduct.mapL_tmul, _root_.map_zero,
-      coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul,
-      coe_kerInfEigenspaceRepresentation_apply, _root_.map_add,
-      externalTensorCompletion_apply_coe_tmul, ContRepresentation.withLpProd_apply,
-      IsEquivariant.coe_kerRepresentation_apply, ZeroMemClass.coe_zero, WithLp.toLp_fst,
-      WithLp.toLp_snd]
-  · have h0 : (0 : A†.ker ⊗[𝕜] B.ker) = 0 ⊗ₜ[𝕜] 0 := (zero_tmul _ _).symm
-    simp only [LinearMap.comp_apply, LinearMap.inr_apply, LinearEquiv.coe_toLinearMap]
-    rw [h0]
-    simp only [ContinuousLinearMap.coe_coe, ContRepresentation.prod_apply,
-      ContinuousLinearMap.coe_prodMap', Prod.map_apply, externalTensor_apply,
-      TensorProduct.mapL_tmul, _root_.map_zero,
-      coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul,
-      coe_kerInfEigenspaceRepresentation_apply, _root_.map_add,
-      externalTensorCompletion_apply_coe_tmul, ContRepresentation.withLpProd_apply,
-      IsEquivariant.coe_kerRepresentation_apply, ZeroMemClass.coe_zero, WithLp.toLp_fst,
-      WithLp.toLp_snd]
+  all_goals simp
 
 include hA hAd hB hBd hb hc hAπ hBρ hπ₀u hπ₁u hρ₀u hρ₁u in
 /-- **The equivariant index of the graded tensor sum is multiplicative.** Let `A : V₀ → V₁` and

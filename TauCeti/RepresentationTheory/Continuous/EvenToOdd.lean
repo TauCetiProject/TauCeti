@@ -160,11 +160,13 @@ theorem coe_kerInfEigenspaceRepresentation_apply (c : 𝕜) (g : G)
   coe_subrepresentation_apply g x
 
 /-- The restriction of a strongly continuous representation to a finite-dimensional part of the
-kernel is continuous for the operator norm. -/
+kernel is continuous for the operator norm. This is
+`ContRepresentation.continuous_subrepresentation_of_finiteDimensional`, stated for
+`LinearPMap.kerInfEigenspaceRepresentation`, whose body is not exposed to other modules. -/
 theorem continuous_kerInfEigenspaceRepresentation [CompleteSpace 𝕜] [TopologicalSpace G]
     (c : 𝕜) (hπ : ∀ v, Continuous fun g ↦ π g v)
     [FiniteDimensional 𝕜 ↥(D.ker ⊓ eigenspace (Γ : End 𝕜 E) c)] :
     Continuous (kerInfEigenspaceRepresentation hD hΓπ c) :=
-  continuous_clm_apply.mpr fun v ↦ continuous_subrepresentation_apply hπ v
+  continuous_subrepresentation_of_finiteDimensional hπ
 
 end LinearPMap
