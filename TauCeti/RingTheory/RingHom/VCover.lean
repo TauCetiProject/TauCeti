@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.RingTheory.RingHom.Pure
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Ideal.GoingDown
@@ -64,6 +65,7 @@ integral ring maps have going up, so are integral ring homomorphisms surjective 
 * `RingHom.IsVCover.of_faithfullyFlat`: faithfully flat ring homomorphisms are v-covers.
 * `RingHom.IsVCover.of_injective_of_isLocalHom`: injective local homomorphisms from a valuation
   domain to a local domain are v-covers.
+* `RingHom.IsVCover.isPure`: a v-cover out of a valuation domain is pure.
 * `RingHom.IsVCover.of_isIntegral_of_comap_surjective`: integral ring homomorphisms that are
   surjective on prime spectra are v-covers, the affine case of proper surjections.
 
@@ -278,6 +280,13 @@ faithfully flat. In particular every extension of valuation domains is a v-cover
 theorem of_injective_of_isLocalHom [IsDomain A] [ValuationRing A] [IsDomain B] [IsLocalRing B]
     {f : A →+* B} (hf : Function.Injective f) [IsLocalHom f] : f.IsVCover :=
   of_faithfullyFlat (.of_injective_of_isLocalHom hf)
+
+/-- A v-cover out of a valuation domain is pure: lifting the identity factors an extension of
+valuation domains, which is faithfully flat and hence pure, through it. -/
+theorem isPure [IsDomain A] [ValuationRing A] {f : A →+* B} (hf : f.IsVCover) : f.IsPure := by
+  obtain ⟨W, _, _, _, e, ψ, he, _, hψ⟩ := hf A (RingHom.id A)
+  rw [RingHom.comp_id] at hψ
+  exact IsPure.of_comp (g := ψ) (hψ ▸ (FaithfullyFlat.of_injective_of_isLocalHom he).isPure)
 
 /-- An integral ring homomorphism which is surjective on prime spectra is a v-cover. On spectra,
 this is the affine case of the fact that proper surjections are v-covers. -/
