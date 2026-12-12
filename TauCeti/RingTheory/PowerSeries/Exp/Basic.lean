@@ -39,6 +39,7 @@ the coefficients (the augmentation), and the higher coefficients are the moments
   `e^{aX} e^{-aX} = 1` and `e^{aX} e^{aX} = e^{2aX}`.
 * `PowerSeries.coeff_exp_eq_inv_factorial`: over a division ring, the coefficients `(n!)⁻¹` of
   `exp`.
+* `PowerSeries.coeff_coe_mul_exp`: the coefficients of `q · exp` for a polynomial `q`.
 * `PowerSeries.isUnit_rescale_exp_add_rescale_neg_exp`: `e^{aX} + e^{-aX}` is a unit.
 * `PowerSeries.exists_isUnit_exp_sub_one_eq_X_mul`: `exp X - 1` is `X` times a unit.
 * `AddMonoidAlgebra.expAlgHom_single`: `e^m ↦ e^{φ(m) X}`.
@@ -100,6 +101,16 @@ theorem expMonoidHom_ofAdd (a : R) :
 theorem coeff_exp_eq_inv_factorial {k : Type*} [DivisionRing k] [Algebra ℚ k] (n : ℕ) :
     coeff n (exp k) = (n.factorial : k)⁻¹ := by
   simp [coeff_exp]
+
+/-- Over a division ring, the coefficient of `q · exp` in degree `n`, for a polynomial `q`, is
+`∑_{j ≤ n} q_j / (n - j)!`. -/
+theorem coeff_coe_mul_exp {k : Type*} [DivisionRing k] [Algebra ℚ k] (q : Polynomial k) (n : ℕ) :
+    coeff n ((q : k⟦X⟧) * exp k) =
+      ∑ j ∈ Finset.range (n + 1), q.coeff j / (n - j).factorial := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun a b ↦ coeff a (q : k⟦X⟧) * coeff b (exp k))]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Polynomial.coeff_coe, coeff_exp_eq_inv_factorial, div_eq_mul_inv]
 
 end PowerSeries
 

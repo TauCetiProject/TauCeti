@@ -43,6 +43,8 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
   fibres of a map prescribed.
 * `Finset.sum_filter_antidiagonal_choose`: Vandermonde's identity summed over pairs in
   `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`.
+* `Nat.sum_range_neg_one_pow_mul_choose_mul_choose`: the alternating convolution
+  `∑_j (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for `n ≤ k + m`, in any ring.
 -/
 
 public section
@@ -189,3 +191,35 @@ theorem sum_filter_antidiagonal_choose (m n a b : ℕ) (hab : a + b = m + n) :
     exact ⟨⟨hp, by omega⟩, by omega, by omega⟩
 
 end Finset
+
+namespace Nat
+
+open Polynomial in
+/-- The alternating convolution `∑_{j ≤ n} (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for
+`n ≤ k + m`, in any ring. -/
+theorem sum_range_neg_one_pow_mul_choose_mul_choose {R : Type*} [Ring R] {k m n : ℕ}
+    (hn : n ≤ k + m) :
+    ∑ j ∈ Finset.range (n + 1), ((-1) ^ j * n.choose j * (k + m - j).choose k : R) =
+      (k + m - n).choose m := by
+  have hpoly : ∑ j ∈ Finset.range (n + 1),
+      C ((-1) ^ j * n.choose j : ℤ) * (X + 1) ^ (k + m - j) = X ^ n * (X + 1) ^ (k + m - n) := by
+    have h := add_pow (-1 : ℤ[X]) (X + 1) n
+    rw [show (-1 : ℤ[X]) + (X + 1) = X by ring] at h
+    rw [h, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hj : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    rw [show k + m - j = (k + m - n) + (n - j) by omega, pow_add]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
+    ring
+  -- compare the coefficients of `Xᵏ` over `ℤ`, then cast to `R`
+  have hc := congrArg (fun f : ℤ[X] ↦ f.coeff k) hpoly
+  simp only [finsetSum_coeff, coeff_C_mul, coeff_X_add_one_pow, coeff_X_pow_mul'] at hc
+  have hZ : ∑ j ∈ Finset.range (n + 1), ((-1) ^ j * n.choose j * (k + m - j).choose k : ℤ) =
+      (k + m - n).choose m := by
+    rw [hc]
+    split_ifs with hnk
+    · rw [Nat.choose_symm_of_eq_add (by omega : k + m - n = (k - n) + m)]
+    · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - n < m), Nat.cast_zero]
+  exact_mod_cast congrArg (Int.cast : ℤ → R) hZ
+
+end Nat
