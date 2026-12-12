@@ -23,9 +23,10 @@ The strict three-term progression triples `progressionTriples k` index the tripl
 such triple of terms gives a Frey curve.
 
 The equal-sum quadruples `equalSumQuadruples k` index the outer pairs `(j₁, j₂)` and inner pairs
-`(i₁, i₂)`, `j₁ < i₁ ≤ i₂ < j₂`, with `i₁ + i₂ = j₁ + j₂`. The products of the corresponding terms
-then differ by `κ d²`, where `κ = j₁ j₂ - i₁ i₂` (`quadrupleKappa`) is negative and less than `k²`
-in absolute value; each such quadruple gives a second Frey curve.
+`(i₁, i₂)`, `j₁ < i₁ ≤ i₂ < j₂`, with `i₁ + i₂ = j₁ + j₂`. The products of the corresponding terms,
+`quadrupleOuterProduct` and `quadrupleInnerProduct`, then differ by `κ d²`, where
+`κ = j₁ j₂ - i₁ i₂` (`quadrupleKappa`) is negative and less than `k²` in absolute value; each such
+quadruple gives a second Frey curve.
 
 The predicates `PrimitiveSolution.H` and `PrimitiveSolution.HPlus` impose a
 `Real.exp` lower bound on the exponent and successive lower bounds on the length.
@@ -168,6 +169,11 @@ theorem mem_equalSumQuadruples :
       j₁ < k ∧ i₁ < k ∧ i₂ < k ∧ j₂ < k ∧ j₁ < i₁ ∧ i₁ ≤ i₂ ∧ i₂ < j₂ ∧ i₁ + i₂ = j₁ + j₂ := by
   simp [equalSumQuadruples, and_assoc]
 
+/-- The inner and outer index pairs of an equal-sum quadruple have equal sums. -/
+theorem add_eq_of_mem_equalSumQuadruples (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
+    i₁ + i₂ = j₁ + j₂ :=
+  ((mem_equalSumQuadruples ..).mp hm).2.2.2.2.2.2.2
+
 theorem equalSumQuadruples_mono : Monotone equalSumQuadruples := by
   intro k K hk ⟨j₁, i₁, i₂, j₂⟩
   simp only [mem_equalSumQuadruples]
@@ -203,21 +209,50 @@ theorem quadrupleKappa_eq_neg_mul_of_add_eq (hs : i₁ + i₂ = j₁ + j₂) :
   rw [quadrupleKappa_def]
   linear_combination -(j₁ : ℤ) * hs'
 
-/-- **The product relation of index pairs with equal sums.** The products of the outer and inner
-terms differ by `κ d²`: `t_{j₁} t_{j₂} - t_{i₁} t_{i₂} = κ d²`. -/
-theorem progressionTerm_mul_sub_progressionTerm_mul_eq_quadrupleKappa_mul_sq
-    (hs : i₁ + i₂ = j₁ + j₂) :
-    n.progressionTerm d j₁ * n.progressionTerm d j₂ -
-        n.progressionTerm d i₁ * n.progressionTerm d i₂ =
+variable (n d) in
+/-- The outer product `A = t_{j₁} t_{j₂}` of the terms at the outer indices of a quadruple. -/
+def quadrupleOuterProduct (j₁ j₂ : ℕ) : ℤ := n.progressionTerm d j₁ * n.progressionTerm d j₂
+
+theorem quadrupleOuterProduct_def :
+    quadrupleOuterProduct n d j₁ j₂ = n.progressionTerm d j₁ * n.progressionTerm d j₂ :=
+  (rfl)
+
+variable (n d) in
+/-- The inner product `B = t_{i₁} t_{i₂}` of the terms at the inner indices of a quadruple. -/
+def quadrupleInnerProduct (i₁ i₂ : ℕ) : ℤ := n.progressionTerm d i₁ * n.progressionTerm d i₂
+
+theorem quadrupleInnerProduct_def :
+    quadrupleInnerProduct n d i₁ i₂ = n.progressionTerm d i₁ * n.progressionTerm d i₂ :=
+  (rfl)
+
+/-- **The product relation of index pairs with equal sums.** The outer and inner products differ
+by `κ d²`: `A - B = t_{j₁} t_{j₂} - t_{i₁} t_{i₂} = κ d²`. -/
+theorem quadrupleOuterProduct_sub_quadrupleInnerProduct (hs : i₁ + i₂ = j₁ + j₂) :
+    quadrupleOuterProduct n d j₁ j₂ - quadrupleInnerProduct n d i₁ i₂ =
       quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 := by
-  rw [n.progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq d
-    hs.symm, quadrupleKappa_def]
+  rw [quadrupleOuterProduct_def, quadrupleInnerProduct_def,
+    n.progressionTerm_mul_progressionTerm_sub_progressionTerm_mul_progressionTerm_of_add_eq d
+      hs.symm, quadrupleKappa_def]
+
+/-- The outer product of an equal-sum quadruple of a primitive solution is nonzero. -/
+theorem PrimitiveSolution.quadrupleOuterProduct_ne_zero (hS : PrimitiveSolution n d k y ℓ)
+    (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) : quadrupleOuterProduct n d j₁ j₂ ≠ 0 := by
+  obtain ⟨hj₁, -, -, hj₂, -⟩ := (mem_equalSumQuadruples ..).mp hm
+  rw [quadrupleOuterProduct_def]
+  exact _root_.mul_ne_zero (hS.progressionTerm_ne_zero hj₁) (hS.progressionTerm_ne_zero hj₂)
+
+/-- The inner product of an equal-sum quadruple of a primitive solution is nonzero. -/
+theorem PrimitiveSolution.quadrupleInnerProduct_ne_zero (hS : PrimitiveSolution n d k y ℓ)
+    (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) : quadrupleInnerProduct n d i₁ i₂ ≠ 0 := by
+  obtain ⟨-, hi₁, hi₂, -⟩ := (mem_equalSumQuadruples ..).mp hm
+  rw [quadrupleInnerProduct_def]
+  exact _root_.mul_ne_zero (hS.progressionTerm_ne_zero hi₁) (hS.progressionTerm_ne_zero hi₂)
 
 /-- The signed product difference of an equal-sum quadruple is negative. -/
 theorem quadrupleKappa_neg (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
     quadrupleKappa j₁ i₁ i₂ j₂ < 0 := by
-  rw [mem_equalSumQuadruples] at hm
-  rw [quadrupleKappa_eq_neg_mul_of_add_eq hm.2.2.2.2.2.2.2, neg_neg_iff_pos]
+  obtain ⟨-, -, -, -, hj, hi, -, hs⟩ := (mem_equalSumQuadruples ..).mp hm
+  rw [quadrupleKappa_eq_neg_mul_of_add_eq hs, neg_neg_iff_pos]
   exact mul_pos (by omega) (by omega)
 
 /-- The signed product difference of an equal-sum quadruple is nonzero. -/
@@ -230,9 +265,9 @@ absolute value. -/
 theorem abs_quadrupleKappa_lt (hm : (j₁, i₁, i₂, j₂) ∈ equalSumQuadruples k) :
     |quadrupleKappa j₁ i₁ i₂ j₂| < (k : ℤ) ^ 2 := by
   rw [abs_of_neg (quadrupleKappa_neg hm), quadrupleKappa_def]
-  rw [mem_equalSumQuadruples] at hm
-  have h1 : (i₁ : ℤ) < k := by exact_mod_cast hm.2.1
-  have h2 : (i₂ : ℤ) < k := by exact_mod_cast hm.2.2.1
+  obtain ⟨-, hi₁, hi₂, -⟩ := (mem_equalSumQuadruples ..).mp hm
+  have h1 : (i₁ : ℤ) < k := by exact_mod_cast hi₁
+  have h2 : (i₂ : ℤ) < k := by exact_mod_cast hi₂
   have hlt : (i₁ : ℤ) * i₂ < k ^ 2 := by
     rw [sq]
     exact mul_lt_mul'' h1 h2 (by positivity) (by positivity)
