@@ -23,6 +23,9 @@ along a monotone prefix in a partially ordered ring, bounding the sum of their s
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
 
+`Finset.one_add_sum_le_prod` and `Finset.one_sub_sum_le_prod` are the product inequalities
+`1 + ∑ a i ≤ ∏ (1 + a i)` for nonnegative `a i` and `1 - ∑ a i ≤ ∏ (1 - a i)` for `a i ∈ [0, 1]`.
+
 `Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
 ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
 `i ∈ s` with `1 ≤ g i` have total weight `∑ c i` at most `∑ i ∈ s, c i * g i`. It bounds the cost
@@ -98,6 +101,25 @@ theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [Is
         exact add_le_add_right (le_add_of_nonneg_right (mul_nonneg hi₀ (sum_nonneg ht))) _
       _ = (1 + a i) * (1 + ∑ k ∈ t, a k) := by rw [mul_add, mul_one]
       _ ≤ _ := mul_le_mul_of_nonneg_left (ih ht) (add_nonneg zero_le_one hi₀)
+
+/-- The product of `1 - a i` bounds one minus the sum of the terms `a i ∈ [0, 1]`. -/
+theorem one_sub_sum_le_prod {ι R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    (t : Finset ι) (a : ι → R) (ha₀ : ∀ i ∈ t, 0 ≤ a i) (ha₁ : ∀ i ∈ t, a i ≤ 1) :
+    1 - ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 - a i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert i t hi ih =>
+    have hi₀ := ha₀ i (mem_insert_self i t)
+    have hi₁ := sub_nonneg.2 (ha₁ i (mem_insert_self i t))
+    have hs := sum_nonneg fun k hk ↦ ha₀ k (mem_insert_of_mem hk)
+    have ih := ih (fun k hk ↦ ha₀ k (mem_insert_of_mem hk)) fun k hk ↦ ha₁ k (mem_insert_of_mem hk)
+    rw [prod_insert hi, sum_insert hi]
+    calc
+      _ ≤ 1 - (a i + ∑ k ∈ t, a k) + a i * ∑ k ∈ t, a k :=
+        le_add_of_nonneg_right (mul_nonneg hi₀ hs)
+      _ = (1 - a i) * (1 - ∑ k ∈ t, a k) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left ih hi₁
 
 /-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
 `w i * c i` vanishes. -/
