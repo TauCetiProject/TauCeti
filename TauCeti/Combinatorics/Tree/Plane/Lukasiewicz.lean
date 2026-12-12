@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Address
 public import Mathlib.Data.List.Rotate
+public import Mathlib.Basic.Countable.Defs
 import Mathlib.Data.List.GetD
 import TauCeti.Combinatorics.Enumerative.CycleLemma
 
@@ -490,6 +491,10 @@ theorem degrees_injective : Function.Injective (degrees : PlaneTree Unit → Lis
   intro s t h
   simpa using PlaneForest.degrees_injective
     (by simpa using h : PlaneForest.degrees [s] = PlaneForest.degrees [t])
+
+/-- Unlabelled plane trees form a countable type via their injective Łukasiewicz coding. -/
+instance : Countable (PlaneTree Unit) :=
+  Function.Injective.countable PlaneTree.degrees_injective
 
 /-- The words of unlabelled plane trees are exactly the forest codes for `1`. -/
 theorem range_degrees : Set.range (degrees : PlaneTree Unit → List ℕ) = {w | w.IsForestCode 1} := by
