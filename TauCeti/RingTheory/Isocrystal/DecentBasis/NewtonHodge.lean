@@ -39,10 +39,11 @@ cocharacter of `G` over a finite extension `K'` of `L`. Then `K` is `ℚ_{p^s}`,
 way are the vectors through which Chen's criterion describes the crystalline monodromy group of
 an admissible pair `(b, μ)`, as the common stabilizer of the lines they span.
 
-The zero vector satisfies the Newton equation for every `k` but has no jump, so it is excluded.
-The sets are not subspaces: for `b = diag(p, 1)` in `GL₂`, `s = 1` and the filtration with
-`Fil¹ = K e₁`, the vectors `e₁` and `e₂` lie in `V^{1,1}` and `V^{1,0}`, while `e₁ + e₂` lies in no
-`V^{1,k}` (see the examples at the end of the file).
+The zero vector satisfies the Newton equation for every `k` but has no jump, so it is excluded,
+and the sets are therefore not subspaces. Their union over `k` is not closed under addition either:
+for `b = diag(p, 1)` in `GL₂`, `s = 1` and the filtration with `Fil¹ = K e₁`, the vectors `e₁` and
+`e₂` lie in `V^{1,1}` and `V^{1,0}`, while `e₁ + e₂` lies in no `V^{1,k}` (see the examples at the
+end of the file).
 
 ## Main definitions
 
@@ -124,8 +125,7 @@ theorem mem_newtonHodgeVectors_comap_iff {L W : Type*} [Semiring L] [AddCommMono
     v ∈ Φ.newtonHodgeVectors (fun i ↦ (G i).comap ι) π s k ↔
       v ≠ 0 ∧ Φ^[s] v = π ^ k • v ∧
         ∑ i ∈ Finset.range s, filtrationJump G (ι (Φ^[i] v)) = k := by
-  rw [mem_newtonHodgeVectors, filtrationJump_comap_eq_comp]
-  rfl
+  simp only [mem_newtonHodgeVectors, birkhoffSum, filtrationJump_comap]
 
 /-- Multiplying a vector by a nonzero scalar does not change its degree sums: the `i`-th iterate
 is multiplied by the nonzero scalar `σ ^ i c`. -/
@@ -231,8 +231,8 @@ example {K : Type*} [Field K] (σ : K →+* K) {π : K} {s : ℕ} (hs : 0 < s) :
   omega
 
 /-- For `b = diag(p, 1)` in `GL₂`, `s = 1` and the filtration with `Fil¹ = K e₁`, the vectors `e₁`
-and `e₂` lie in `V^{1,1}` and `V^{1,0}`, while `e₁ + e₂` lies in no `V^{1,k}`: the sets
-`V^{s,k}` are not closed under addition. -/
+and `e₂` lie in `V^{1,1}` and `V^{1,0}`, while `e₁ + e₂` lies in no `V^{1,k}`: the union of the
+sets `V^{1,k}` over `k` is not closed under addition. -/
 example {K : Type*} [Field K] {π : K} (hπ : π ≠ 1) :
     let Φ : K × K →ₗ[K] K × K := (π • LinearMap.id).prodMap LinearMap.id
     let F : ℤ → Submodule K (K × K) := fun i ↦
