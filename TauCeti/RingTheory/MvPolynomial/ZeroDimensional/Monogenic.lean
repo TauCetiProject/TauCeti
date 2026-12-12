@@ -91,9 +91,10 @@ private theorem exists_shape_of_aeval_mk_surjective (I : Ideal (MvPolynomial σ 
         (Set.range fun i : {i // i ≠ j} ↦ X (i : σ) - Polynomial.aeval (X j) (g i))) := by
   classical
   choose g hg using fun i : {i // i ≠ j} ↦ hsurj (Ideal.Quotient.mk I (X (i : σ)))
-  set r := Submodule.IsPrincipal.generator
-    (RingHom.ker (Polynomial.aeval (R := k) (Ideal.Quotient.mk I (X j))))
-  have hr : Ideal.span {r} = RingHom.ker (Polynomial.aeval (Ideal.Quotient.mk I (X j))) :=
+  let ρ : Polynomial k →+* MvPolynomial σ k ⧸ I :=
+    Polynomial.aeval (R := k) (Ideal.Quotient.mk I (X j))
+  set r := Submodule.IsPrincipal.generator (RingHom.ker ρ)
+  have hr : Ideal.span {r} = RingHom.ker ρ :=
     Ideal.span_singleton_generator _
   refine ⟨r, g, ?_⟩
   set J : Ideal (MvPolynomial σ k) := Ideal.span (insert (Polynomial.aeval (X j) r)
@@ -105,10 +106,12 @@ private theorem exists_shape_of_aeval_mk_surjective (I : Ideal (MvPolynomial σ 
     have hΦ (i : {i // i ≠ j}) :
         ψ (rename Sum.inr (Polynomial.aeval (X ⟨j, not_not.2 rfl⟩) (g i))) = ψ (X (Sum.inl i)) := by
       simp [ψ, e, ← Polynomial.aeval_algHom_apply, hg]
-    have hp' : rename e.symm p ∈ RingHom.ker ψ := by
+    have hp' : rename e.symm p ∈ RingHom.ker (ψ : _ →+* MvPolynomial σ k ⧸ I) := by
       simpa [ψ, rename_rename, Ideal.Quotient.eq_zero_iff_mem] using hp
     rw [ker_eq_map_ker_comp_rename_inr_sup _ hΦ] at hp'
-    suffices h : _ ≤ J.comap (rename e) by simpa [rename_rename] using h hp'
+    suffices h : _ ≤ J.comap (rename (R := k) e :
+        MvPolynomial ({a // a ≠ j} ⊕ {a // ¬a ≠ j}) k →+* MvPolynomial σ k) by
+      simpa [rename_rename] using Ideal.mem_comap.1 (h hp')
     refine sup_le (map_le_iff_le_comap.mpr fun q hq ↦ ?_) (span_le.mpr ?_)
     · -- `q` is a polynomial `q'(X j)` with `q'(x_j) = 0`, so it is a multiple of `r(X j)`.
       have he : (rename (R := k) e).comp (rename Sum.inr) =
@@ -118,17 +121,17 @@ private theorem exists_shape_of_aeval_mk_surjective (I : Ideal (MvPolynomial σ 
       simp only [AlgHom.comp_apply] at h
       have hq' : aeval (fun _ ↦ Polynomial.X (R := k)) q ∈ Ideal.span {r} := by
         rw [hr, RingHom.mem_ker]
+        change Polynomial.aeval (Ideal.Quotient.mk I (X j)) _ = 0
         simpa [ψ, h, quotient_mk_aeval] using hq
       obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp hq'
-      rw [Ideal.mem_comap, Ideal.mem_comap, h, hc, map_mul]
+      rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, RingHom.coe_coe, h, hc, map_mul]
       exact J.mul_mem_right _ (subset_span (Set.mem_insert _ _))
     · rintro _ ⟨i, rfl⟩
       simpa [e, ← Polynomial.aeval_algHom_apply] using
         (subset_span (Set.mem_insert_of_mem _ ⟨i, rfl⟩) : _ ∈ J)
   · rintro _ (rfl | ⟨i, rfl⟩)
-    · rw [SetLike.mem_coe, ← Ideal.Quotient.eq_zero_iff_mem, quotient_mk_aeval, ← RingHom.mem_ker,
-        ← hr]
-      exact mem_span_singleton_self r
+    · rw [SetLike.mem_coe, ← Ideal.Quotient.eq_zero_iff_mem, quotient_mk_aeval]
+      exact RingHom.mem_ker.1 (hr ▸ mem_span_singleton_self r)
     · rw [SetLike.mem_coe, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, quotient_mk_aeval, hg,
         sub_self]
 
@@ -161,12 +164,13 @@ theorem pointMultiplicity_eq_rootMultiplicity_of_aeval_mk_surjective
     (hsurj : Function.Surjective (Polynomial.aeval (R := K) (Ideal.Quotient.mk I (X j))))
     {a : σ → K} (ha : a ∈ zeroLocus K I) :
     pointMultiplicity I a = (minpoly K (Ideal.Quotient.mk I (X j))).rootMultiplicity (a j) := by
-  let P := RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha))
+  let P := RingHom.ker
+    (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha) : MvPolynomial σ K ⧸ I →+* K)
   have : P.IsPrime := RingHom.ker_isPrime _
   rw [pointMultiplicity_eq_finrank_localization P (comap_ker_liftₐ_aeval ha)]
   refine TauCeti.Algebra.finrank_localization_eq_rootMultiplicity_minpoly hsurj P ?_
-  rw [RingHom.mem_ker, map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply,
-    sub_eq_zero]
+  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
+    RingHom.id_apply, sub_eq_zero]
   simp [Ideal.Quotient.liftₐ_apply]
 
 variable [IsAlgClosed K]
@@ -273,7 +277,7 @@ theorem subsingleton_iff_forall_exists_shape_iff :
   obtain ⟨i, j, hij⟩ := exists_pair_ne σ
   -- The kernel `I` of `X i ↦ (0, 1)`, `X l ↦ 0` for `l ≠ i`, with quotient `K × K`.
   let φ : MvPolynomial σ K →ₐ[K] K × K := aeval (Pi.single i (0, 1))
-  set I := RingHom.ker φ
+  set I := RingHom.ker (φ : MvPolynomial σ K →+* K × K)
   have : Module.Finite K (MvPolynomial σ K ⧸ I) :=
     .of_injective (kerLiftAlg φ).toLinearMap (kerLiftAlg_injective φ)
   have hx (l : σ) (hl : l ≠ i) : Ideal.Quotient.mk I (X l) = 0 := by
@@ -344,13 +348,13 @@ theorem isAlgClosed_iff_forall_exists_shape_iff [Nontrivial σ] :
   obtain ⟨i, j, hij⟩ := exists_pair_ne σ
   -- The kernel `I` of `X i ↦ root p`, `X l ↦ 0` for `l ≠ i`, with quotient `K[T] ⧸ (p)`.
   let φ : MvPolynomial σ K →ₐ[K] AdjoinRoot p := aeval (Pi.single i (AdjoinRoot.root p))
-  set I := RingHom.ker φ
+  set I := RingHom.ker (φ : MvPolynomial σ K →+* AdjoinRoot p)
   have : Module.Finite K (MvPolynomial σ K ⧸ I) :=
     .of_injective (kerLiftAlg φ).toLinearMap (kerLiftAlg_injective φ)
   have hroot : Polynomial.aeval (AdjoinRoot.root p) p = 0 :=
     AdjoinRoot.aeval_algHom_eq_zero p (AlgHom.id K _)
   have hpI : Polynomial.aeval (X i) p ∈ I := by
-    rw [RingHom.mem_ker, ← Polynomial.aeval_algHom_apply]
+    rw [RingHom.mem_ker, RingHom.coe_coe, ← Polynomial.aeval_algHom_apply]
     simp only [φ, aeval_X, Pi.single_eq_same, hroot]
   -- The `i`-th coordinate of a point of `I` is a root of `p`.
   by_cases hZ : (zeroLocus K I).Nonempty

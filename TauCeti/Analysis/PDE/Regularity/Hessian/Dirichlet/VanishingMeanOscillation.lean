@@ -767,7 +767,8 @@ private theorem ae_traceCLM_comp_add_mul_eq_zero_of_tendsto (hp : 1 < p) (hp_top
       traceCLM ℝ E (A₀ x ∘L iteratedGradient 1 u₀ x) + c₀ x * value 2 u₀ x = 0 := by
   -- The zero-order terms `cₖ uₖ` lie in `Lᵖ(Ω)` and converge weakly to `c₀ u₀`.
   have hM (k : ℕ) : MemLp (c k * ⇑(value 2 (u k))) p (volume.restrict (Omega : Set E)) :=
-    MemLp.mul (memLp_iff.2 ((hcC k).trans_lt ENNReal.coe_lt_top) : MemLp (c k) ∞ _) (Lp.memLp _)
+    MemLp.mul ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+      ((hcC k).trans_lt ENNReal.coe_lt_top) : MemLp (c k) ∞ _) (Lp.memLp _)
   have hM₀ : MemLp (c₀ * ⇑(value 2 u₀)) p (volume.restrict (Omega : Set E)) :=
     hc₀.mul (Lp.memLp _)
   have hMlim := Lp.tendsto_toWeakSpace_of_ae_eq_mul hp_top hcC hclim hval
@@ -837,7 +838,7 @@ private theorem exists_strictMono_tendsto_value_zero (hp : 1 < p) (hp_top : p �
         (isCompactOperator_valueL_of_hasC11GraphBoundary hΩ hbdry).isDunfordPettis hu₃
   -- The weak-* limit `H` keeps the bounds `-κ ≤ c ≤ 0`.
   have hcM (j : ℕ) : MemLp (c (φ₁ (φ₂ (φ₃ j)))) ∞ (volume.restrict (Omega : Set E)) :=
-    memLp_iff.2 ((hcC _).trans_lt ENNReal.coe_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 ((hcC _).trans_lt ENNReal.coe_lt_top)
   have hH0 := Lp.ae_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH (b := 0) fun _ => hc0 _
   have hHκ := Lp.ae_abs_le_of_tendsto_integral_mul hcM (Lp.memLp H) hH fun _ => hcκ _
   -- The weak limit solves the homogeneous problem with the limit coefficients, so it vanishes.
