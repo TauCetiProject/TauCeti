@@ -83,7 +83,7 @@ private theorem ofReal_gaussianIsoperimetricProfile_lt_tsum_frontier_Ioo {a b : 
     (gaussianPDFReal_pos _ _ _ one_ne_zero))).2 ?_
   simpa using gaussianIsoperimetricProfile_cdf_sub_cdf_lt a b
 
-/-- A nonempty open interval `C ⊆ ℝ` has `I(γ(C)) ≤ Σ_{t ∈ ∂C} φ(t)`, strictly if `C` is
+/-- A nonempty open interval `W ⊆ ℝ` has `I(γ(W)) ≤ Σ_{t ∈ ∂W} φ(t)`, strictly if `W` is
 bounded. -/
 private theorem ofReal_gaussianIsoperimetricProfile_le_tsum_frontier_of_isPreconnected
     (ho : IsOpen W) (hc : IsPreconnected W) (hne : W.Nonempty) :
