@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.VectorMeasure.RiemannSums
-import TauCeti.Topology.Instances.NNReal
 
 /-!
 # Tagged sums for the interval integral
@@ -19,6 +18,11 @@ as tag are allowed. This specializes
 `MeasureTheory.VectorMeasure.tendsto_sum_tagged_Ioc` to the signed measure associated to
 restricted Lebesgue measure. In stochastic change-of-variables arguments it identifies the ordinary
 time term after centering the quadratic increments.
+
+For an operator-valued function `φ` continuous on `[a, b]` and an interval integrable `g`, the
+tagged sums `∑ᵢ φ (ξᵢ) (∫_{τᵢ}^{τᵢ₊₁} g)` converge to `∫_a^b φ (g)`
+(`ContinuousOn.tendsto_sum_apply_integral`). These are the drift sums in Itô's formula for a
+process with an absolutely continuous drift.
 -/
 
 public section
@@ -109,40 +113,30 @@ theorem ContinuousOn.tendsto_sum_tagged_sub_smul_toNNReal
 /-- **Tagged sums against the increments of an indefinite integral.** For an operator-valued
 function `φ` continuous on `[a, b]` and an interval integrable `g`, the sums
 `∑ᵢ φ (ξᵢ) (∫_{τᵢ}^{τᵢ₊₁} g)` with tags `ξᵢ ∈ [τᵢ, τᵢ₊₁]` converge to `∫_a^b φ (g)` along
-vanishing-mesh partitions of `[a, b]` in nonnegative time. Only the portion of each grid through
-its final endpoint needs to be ordered. -/
-theorem ContinuousOn.tendsto_sum_apply_integral_toNNReal
+vanishing-mesh partitions of `[a, b]`. Only the portion of each grid through its final endpoint
+needs to be ordered. -/
+theorem ContinuousOn.tendsto_sum_apply_integral
     {E F ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {φ : ℝ≥0 → E →L[ℝ] F} {g : ℝ≥0 → E} {a b : ℝ≥0} (hφ : ContinuousOn φ (Icc a b))
-    (hg : IntervalIntegrable (fun r : ℝ ↦ g r.toNNReal) volume a b)
-    {l : Filter ι} {n : ι → ℕ} {τ ξ : ι → ℕ → ℝ≥0}
+    {μ : Measure ℝ} {φ : ℝ → E →L[ℝ] F} {g : ℝ → E} {a b : ℝ} (hφ : ContinuousOn φ (Icc a b))
+    (hg : IntervalIntegrable g μ a b)
+    {l : Filter ι} {n : ι → ℕ} {τ ξ : ι → ℕ → ℝ}
     (hτ : ∀ k, MonotoneOn (τ k) (Iic (n k)))
     (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
     (hξ : ∀ k i, i < n k → ξ k i ∈ Icc (τ k i) (τ k (i + 1)))
-    {δ : ι → ℝ} (hmesh : ∀ k i, i < n k → (τ k (i + 1) : ℝ) - τ k i ≤ δ k)
+    {δ : ι → ℝ} (hmesh : ∀ k i, i < n k → τ k (i + 1) - τ k i ≤ δ k)
     (hδ : Tendsto δ l (𝓝 0)) :
-    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k),
-      φ (ξ k i) (∫ r in (τ k i : ℝ)..τ k (i + 1), g r.toNNReal)) l
-      (𝓝 (∫ r in (a : ℝ)..b, φ r.toNNReal (g r.toNNReal))) := by
-  by_cases hab : a ≤ b
-  swap
-  · have : IsEmpty ι := ⟨fun k ↦ hab (by
-      simpa [h₀ k, hn k] using
-        hτ k (mem_Iic.mpr (Nat.zero_le _)) self_mem_Iic (Nat.zero_le _))⟩
-    have hl : l = ⊥ := Subsingleton.elim _ _
-    simp [hl]
+    Tendsto (fun k ↦ ∑ i ∈ Finset.range (n k), φ (ξ k i) (∫ r in τ k i..τ k (i + 1), g r ∂μ)) l
+      (𝓝 (∫ r in a..b, φ r (g r) ∂μ)) := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨k₀⟩⟩
+  · exact tendsto_of_isEmpty
   -- Grid points lie in `[a, b]`, so every cell inherits the integrability of `g`.
-  have hmemN k i (hi : i ≤ n k) : τ k i ∈ Icc a b :=
-    ⟨by simpa [h₀ k] using hτ k (mem_Iic.mpr (Nat.zero_le _)) (mem_Iic.mpr hi) (Nat.zero_le i),
-      by simpa [hn k] using hτ k (mem_Iic.mpr hi) self_mem_Iic hi⟩
-  have hmem k i (hi : i ≤ n k) : (τ k i : ℝ) ∈ uIcc (a : ℝ) b := by
-    rw [uIcc_of_le (by exact_mod_cast hab)]
-    exact ⟨by exact_mod_cast (hmemN k i hi).1, by exact_mod_cast (hmemN k i hi).2⟩
-  have hG := hg.continuousOn_clm_apply (TauCeti.continuousOn_toNNReal_uIcc hab hφ)
-  set V := ∫ r in (a : ℝ)..b, ‖g r.toNNReal‖
-  have hV : 0 ≤ V :=
-    intervalIntegral.integral_nonneg (by exact_mod_cast hab) fun _ _ ↦ norm_nonneg _
+  have hmem k i (hi : i ≤ n k) : τ k i ∈ Icc a b := by
+    simpa only [h₀ k, hn k] using ((hτ k).mono Icc_subset_Iic_self).mapsTo_Icc ⟨i.zero_le, hi⟩
+  have hab : a ≤ b := (hmem k₀ 0 (Nat.zero_le _)).1.trans (hmem k₀ 0 (Nat.zero_le _)).2
+  have hG := hg.continuousOn_clm_apply (by rwa [uIcc_of_le hab])
+  set V := ∫ r in a..b, ‖g r‖ ∂μ
+  have hV : 0 ≤ V := intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   have hε' : 0 < ε / (V + 1) := by positivity
   obtain ⟨η, hη, hosc⟩ := Metric.uniformContinuousOn_iff.1
@@ -150,25 +144,21 @@ theorem ContinuousOn.tendsto_sum_apply_integral_toNNReal
   filter_upwards [(tendsto_order.1 hδ).2 η hη] with k hk
   -- On each cell the tag is within the mesh of every time, so the error is `ε' ∫ ‖g‖`.
   have hstep i (hi : i < n k) :
-      ‖φ (ξ k i) (∫ r in (τ k i : ℝ)..τ k (i + 1), g r.toNNReal) -
-        ∫ r in (τ k i : ℝ)..τ k (i + 1), φ r.toNNReal (g r.toNNReal)‖ ≤
-        ε / (V + 1) * ∫ r in (τ k i : ℝ)..τ k (i + 1), ‖g r.toNNReal‖ := by
+      ‖φ (ξ k i) (∫ r in τ k i..τ k (i + 1), g r ∂μ) - ∫ r in τ k i..τ k (i + 1), φ r (g r) ∂μ‖ ≤
+        ε / (V + 1) * ∫ r in τ k i..τ k (i + 1), ‖g r‖ ∂μ := by
     have hsub : Icc (τ k i) (τ k (i + 1)) ⊆ Icc a b := fun x hx ↦
-      ⟨(hmemN k i hi.le).1.trans hx.1, hx.2.trans (hmemN k (i + 1) hi).2⟩
+      ⟨(hmem k i hi.le).1.trans hx.1, hx.2.trans (hmem k (i + 1) hi).2⟩
     refine TauCeti.intervalIntegral.norm_apply_integral_sub_integral_apply_le
       (hτ k (mem_Iic.mpr hi.le) (mem_Iic.mpr hi) (Nat.le_succ i)) (hφ.mono hsub)
-      (hg.mono_set (uIcc_subset_uIcc (hmem k i hi.le) (hmem k (i + 1) hi)))
+      (hg.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc (hmem k i hi.le))
+        (Icc_subset_uIcc (hmem k (i + 1) hi))))
       fun s hs ↦ ?_
     rw [← dist_eq_norm]
-    refine (hosc _ (hsub (hξ k i hi)) _ (hsub hs) ?_).le
-    rw [NNReal.dist_eq, ← Real.dist_eq]
-    exact ((Real.dist_le_of_mem_Icc
-      ⟨by exact_mod_cast (hξ k i hi).1, by exact_mod_cast (hξ k i hi).2⟩
-      ⟨by exact_mod_cast hs.1, by exact_mod_cast hs.2⟩).trans (hmesh k i hi)).trans_lt hk
+    exact (hosc _ (hsub (hξ k i hi)) _ (hsub hs)
+      (((Real.dist_le_of_mem_Icc (hξ k i hi) hs).trans (hmesh k i hi)).trans_lt hk)).le
   rw [dist_eq_norm, ← TauCeti.intervalIntegral.sum_integral_adjacent_intervals_of_monotoneOn hG
     (hτ k) (h₀ k) (hn k), ← Finset.sum_sub_distrib]
-  calc _ ≤ ∑ i ∈ Finset.range (n k),
-        ε / (V + 1) * ∫ r in (τ k i : ℝ)..τ k (i + 1), ‖g r.toNNReal‖ :=
+  calc _ ≤ ∑ i ∈ Finset.range (n k), ε / (V + 1) * ∫ r in τ k i..τ k (i + 1), ‖g r‖ ∂μ :=
       norm_sum_le_of_le _ fun i hi ↦ hstep i (Finset.mem_range.mp hi)
     _ = ε / (V + 1) * V := by
       rw [← Finset.mul_sum, TauCeti.intervalIntegral.sum_integral_adjacent_intervals_of_monotoneOn
@@ -176,24 +166,3 @@ theorem ContinuousOn.tendsto_sum_apply_integral_toNNReal
     _ < ε := by
       rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
       nlinarith
-
-namespace TauCeti
-
-/-- The uniform grids `j / (k + 1) * t`, `j ≤ k + 1`, of `[0, t]` in nonnegative time are
-monotone partitions of `[0, t]` whose mesh `t / (k + 1)` tends to zero. -/
-theorem exists_uniform_grids (t : ℝ≥0) : ∃ (grid : ℕ → ℕ → ℝ≥0) (δ : ℕ → ℝ),
-    (∀ k, MonotoneOn (grid k) (Iic (k + 1))) ∧ (∀ k, grid k 0 = 0) ∧
-    (∀ k, grid k (k + 1) = t) ∧ (∀ k j, j < k + 1 → (grid k (j + 1) : ℝ) - grid k j ≤ δ k) ∧
-    Tendsto δ atTop (𝓝 0) := by
-  refine ⟨fun k j ↦ j / (k + 1) * t, fun k ↦ t * (1 / ((k : ℝ) + 1)), fun k i _ j _ hij ↦ ?_,
-    fun k ↦ by simp, fun k ↦ ?_, fun k j _ ↦ ?_, ?_⟩
-  · dsimp only
-    gcongr
-  · simp only [Nat.cast_add, Nat.cast_one]
-    rw [div_self (by positivity), one_mul]
-  · simp only [NNReal.coe_mul, NNReal.coe_div, NNReal.coe_natCast, NNReal.coe_add,
-      NNReal.coe_one, Nat.cast_add, Nat.cast_one]
-    exact le_of_eq (by field_simp; ring)
-  · simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (t : ℝ)
-
-end TauCeti

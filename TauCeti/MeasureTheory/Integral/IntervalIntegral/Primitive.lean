@@ -72,8 +72,8 @@ used to identify weak derivatives on an interval with ordinary primitives.
   `v` in `L¹(a, b)`, is bounded by `‖c‖ + ∫ B` when `‖d v‖ ≤ B`, and then has relatively compact
   range (Arzelà–Ascoli).
 * `TauCeti.intervalIntegral.continuous_primitive_toNNReal`: the primitive of a locally integrable
-  function of nonnegative time is continuous in its horizon;
-  `TauCeti.intervalIntegral.continuousOn_and_sub_eq_of_eq_add_integral`: a path
+  function of nonnegative time is continuous in its horizon.
+* `TauCeti.intervalIntegral.continuousOn_and_sub_eq_of_eq_add_integral`: a path
   `x s = x a + σ (w s - w a) + ∫_a^s v` with a continuous driver and an integrable drift is
   continuous, and its increments split into driver and drift increments.
 * `ContDiff.contDiff_add_one_integral`: the primitive of a `C^k` function on `ℝ` is `C^(k+1)`.
@@ -307,6 +307,25 @@ theorem eLpNorm_primitive_le_mul_eLpNorm {p : ENNReal} (hp : 1 ≤ p) {t₀ : �
         rw [← hpow]
         ring
 
+/-- A path `x s = x a + σ (w s - w a) + ∫_a^s v` on `[a, b]`, with a continuous driver `w` and an
+interval integrable drift `v`, is continuous, and its increments split into driver and drift
+increments. -/
+theorem continuousOn_and_sub_eq_of_eq_add_integral {x w v : ℝ → E} {σ : ℝ}
+    (hw : ContinuousOn w (Icc a b)) (hv : IntervalIntegrable v volume a b)
+    (hx : ∀ s ∈ Icc a b, x s = x a + σ • (w s - w a) + ∫ r in a..s, v r) :
+    ContinuousOn x (Icc a b) ∧ ∀ c ∈ Icc a b, ∀ d ∈ Icc a b,
+      x d - x c = σ • (w d - w c) + ∫ r in c..d, v r := by
+  have hint {c d : ℝ} (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) : IntervalIntegrable v volume c d :=
+    hv.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hc) (Icc_subset_uIcc hd))
+  refine ⟨ContinuousOn.congr ?_ hx, fun c hc d hd ↦ ?_⟩
+  · exact (continuousOn_const.add (continuousOn_const.smul (hw.sub continuousOn_const))).add
+      ((_root_.intervalIntegral.continuousOn_primitive_interval' hv left_mem_uIcc).mono
+        Icc_subset_uIcc)
+  · have ha : a ∈ Icc a b := left_mem_Icc.2 (hc.1.trans hc.2)
+    have hsub := _root_.intervalIntegral.integral_interval_sub_left (hint ha hd) (hint ha hc)
+    rw [hx _ hd, hx _ hc, ← hsub]
+    module
+
 section NNRealTime
 
 open scoped NNReal
@@ -322,30 +341,6 @@ theorem continuous_primitive_toNNReal {g : ℝ≥0 → E}
       rw [uIcc_of_le (by positivity)]
       exact ⟨s.coe_nonneg, by exact_mod_cast hs⟩
   exact h.continuousAt (Iic_mem_nhds (lt_add_one t))
-
-/-- A path `x s = x a + σ (w s - w a) + ∫_a^s v` on `[a, b]` in nonnegative time, with a continuous
-driver `w` and an interval integrable drift `v`, is continuous, and its increments split into
-driver and drift increments. -/
-theorem continuousOn_and_sub_eq_of_eq_add_integral {x w v : ℝ≥0 → E}
-    {σ : ℝ} {a b : ℝ≥0} (hab : a ≤ b) (hw : ContinuousOn w (Icc a b))
-    (hv : IntervalIntegrable (fun r : ℝ ↦ v r.toNNReal) volume a b)
-    (hx : ∀ s ∈ Icc a b, x s = x a + σ • (w s - w a) + ∫ r in (a : ℝ)..s, v r.toNNReal) :
-    ContinuousOn x (Icc a b) ∧ ∀ c ∈ Icc a b, ∀ d ∈ Icc a b,
-      x d - x c = σ • (w d - w c) + ∫ r in (c : ℝ)..d, v r.toNNReal := by
-  have huIcc {s : ℝ≥0} (hs : s ∈ Icc a b) : (s : ℝ) ∈ uIcc (a : ℝ) b := by
-    rw [uIcc_of_le (by exact_mod_cast hab)]
-    exact ⟨by exact_mod_cast hs.1, by exact_mod_cast hs.2⟩
-  have hint {c d : ℝ≥0} (hc : c ∈ Icc a b) (hd : d ∈ Icc a b) :
-      IntervalIntegrable (fun r : ℝ ↦ v r.toNNReal) volume c d :=
-    hv.mono_set (uIcc_subset_uIcc (huIcc hc) (huIcc hd))
-  refine ⟨ContinuousOn.congr ?_ hx, fun c hc d hd ↦ ?_⟩
-  · exact (continuousOn_const.add (continuousOn_const.smul (hw.sub continuousOn_const))).add
-      ((_root_.intervalIntegral.continuousOn_primitive_interval' hv left_mem_uIcc).comp
-        NNReal.continuous_coe.continuousOn fun s hs ↦ huIcc hs)
-  · have hsub := _root_.intervalIntegral.integral_interval_sub_left
-      (hint (left_mem_Icc.2 hab) hd) (hint (left_mem_Icc.2 hab) hc)
-    rw [hx _ hd, hx _ hc, ← hsub]
-    module
 
 end NNRealTime
 

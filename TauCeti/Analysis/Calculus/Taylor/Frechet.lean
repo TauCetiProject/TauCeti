@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.Calculus.SecondOrderExpansion
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Normed.Group.FiniteSum
 import TauCeti.Analysis.Normed.Group.UniformContinuity
+import TauCeti.Analysis.Normed.Operator.Bilinear
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
@@ -50,7 +51,7 @@ versions, without drift, are in `TauCeti.Analysis.Calculus.Taylor.Partitions`.
 public section
 
 open Set Filter Finset MeasureTheory
-open scoped Topology NNReal
+open scoped Topology
 
 namespace TauCeti
 
@@ -204,47 +205,20 @@ private theorem tendsto_sum_cross_terms {ι : Type*} {l : Filter ι} {n : ι →
     (hx : Tendsto (fun k ↦ ‖fun i : Fin (n k) ↦ x k (i + 1) - x k i‖) l (𝓝 0)) :
     Tendsto (fun k ↦ ∑ i ∈ range (n k), (2⁻¹ : ℝ) • (D k i (σ • (w k (i + 1) - w k i)) (v k i) +
       D k i (v k i) (x k (i + 1) - x k i))) l (𝓝 0) := by
-  set DW := fun k ↦ ‖fun i : Fin (n k) ↦ w k (i + 1) - w k i‖
-  set DX := fun k ↦ ‖fun i : Fin (n k) ↦ x k (i + 1) - x k i‖
-  refine squeeze_zero_norm (a := fun k ↦ 2⁻¹ * max C 0 * (|σ| * DW k + DX k) * max V 0)
-    (fun k ↦ ?_) ?_
-  · have hterm (i : ℕ) (hi : i ∈ range (n k)) :
-        ‖(2⁻¹ : ℝ) • (D k i (σ • (w k (i + 1) - w k i)) (v k i) +
-          D k i (v k i) (x k (i + 1) - x k i))‖ ≤
-          2⁻¹ * max C 0 * (|σ| * DW k + DX k) * ‖v k i‖ := by
-      have hi := mem_range.1 hi
-      have hW : ‖w k (i + 1) - w k i‖ ≤ DW k :=
-        norm_le_pi_norm (fun j : Fin (n k) ↦ w k (j + 1) - w k j) ⟨i, hi⟩
-      have hX : ‖x k (i + 1) - x k i‖ ≤ DX k :=
-        norm_le_pi_norm (fun j : Fin (n k) ↦ x k (j + 1) - x k j) ⟨i, hi⟩
-      have hDi : ‖D k i‖ ≤ max C 0 := (hD k i hi).trans (le_max_left _ _)
-      have h1 := (D k i).le_opNorm₂ (σ • (w k (i + 1) - w k i)) (v k i)
-      have h2 := (D k i).le_opNorm₂ (v k i) (x k (i + 1) - x k i)
-      rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
-      refine (mul_le_mul_of_nonneg_left (norm_add_le _ _) (by norm_num)).trans ?_
-      have hv := norm_nonneg (v k i)
-      have hD0 := norm_nonneg (D k i)
-      have hσ := abs_nonneg σ
-      have hw0 := norm_nonneg (w k (i + 1) - w k i)
-      have hx0 := norm_nonneg (x k (i + 1) - x k i)
-      calc 2⁻¹ * (‖D k i (σ • (w k (i + 1) - w k i)) (v k i)‖ +
-            ‖D k i (v k i) (x k (i + 1) - x k i)‖)
-          ≤ 2⁻¹ * (‖D k i‖ * (|σ| * ‖w k (i + 1) - w k i‖) * ‖v k i‖ +
-            ‖D k i‖ * ‖v k i‖ * ‖x k (i + 1) - x k i‖) := by
-            rw [norm_smul, Real.norm_eq_abs] at h1
-            gcongr
-        _ ≤ 2⁻¹ * (max C 0 * (|σ| * DW k) * ‖v k i‖ + max C 0 * ‖v k i‖ * DX k) := by
-            gcongr
-        _ = _ := by ring
-    calc _ ≤ ∑ i ∈ range (n k), 2⁻¹ * max C 0 * (|σ| * DW k + DX k) * ‖v k i‖ :=
-          norm_sum_le_of_le _ hterm
-      _ = 2⁻¹ * max C 0 * (|σ| * DW k + DX k) * ∑ i ∈ range (n k), ‖v k i‖ := by
-          rw [mul_sum]
-      _ ≤ _ := by
-          have : 0 ≤ |σ| * DW k + DX k := by positivity
-          gcongr
-          exact (hV k).trans (le_max_left _ _)
-  · simpa using (((hw.const_mul |σ|).add hx).const_mul (2⁻¹ * max C 0)).mul_const (max V 0)
+  have h1 := ContinuousLinearMap.tendsto_sum_apply_apply_of_tendsto_norm
+    (D := fun k i ↦ σ • D k i) (u := fun k i ↦ w k (i + 1) - w k i) (C := |σ| * C)
+    (fun k i hi ↦ ((D k i).opNorm_smul_le σ).trans (by
+      rw [Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left (hD k i hi) (abs_nonneg σ))) hV hw
+  have h2 := ContinuousLinearMap.tendsto_sum_apply_apply_of_tendsto_norm
+    (D := fun k i ↦ (D k i).flip) (u := fun k i ↦ x k (i + 1) - x k i)
+    (fun k i hi ↦ by rw [ContinuousLinearMap.opNorm_flip]; exact hD k i hi) hV hx
+  have h := (h1.add h2).const_smul (2⁻¹ : ℝ)
+  rw [add_zero, smul_zero] at h
+  refine h.congr fun k ↦ ?_
+  rw [← sum_add_distrib, smul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  simp only [smul_apply, ContinuousLinearMap.flip_apply, map_smul]
 
 /-- Quadratic sums of the increments `Δx = σ Δw + Δv` are bounded by those of `Δw` and the
 total norm of `Δv`. -/
@@ -252,23 +226,13 @@ private theorem sum_norm_sq_le_of_eq_smul_add {n : ℕ} {Δx Δw Δv : ℕ → E
     (h : ∀ i < n, Δx i = σ • Δw i + Δv i) (hK : ∑ i ∈ range n, ‖Δw i‖ ^ 2 ≤ K)
     (hV : ∑ i ∈ range n, ‖Δv i‖ ≤ V) :
     ∑ i ∈ range n, ‖Δx i‖ ^ 2 ≤ 2 * σ ^ 2 * K + 2 * V ^ 2 := by
-  have hV0 : 0 ≤ V := (sum_nonneg fun i _ ↦ norm_nonneg (Δv i)).trans hV
-  calc ∑ i ∈ range n, ‖Δx i‖ ^ 2
-      ≤ ∑ i ∈ range n, (2 * σ ^ 2 * ‖Δw i‖ ^ 2 + 2 * V * ‖Δv i‖) :=
-        sum_le_sum fun i hi ↦ by
-          have h1 := norm_add_le (σ • Δw i) (Δv i)
-          have h2 : ‖Δv i‖ ≤ V := (single_le_sum (fun j _ ↦ norm_nonneg (Δv j)) hi).trans hV
-          rw [norm_smul, Real.norm_eq_abs] at h1
-          rw [h i (mem_range.1 hi)]
-          have h3 := norm_nonneg (σ • Δw i + Δv i)
-          nlinarith [sq_abs σ, norm_nonneg (Δv i), abs_nonneg σ, norm_nonneg (Δw i),
-            sq_nonneg (|σ| * ‖Δw i‖ - ‖Δv i‖)]
-    _ = 2 * σ ^ 2 * ∑ i ∈ range n, ‖Δw i‖ ^ 2 + 2 * V * ∑ i ∈ range n, ‖Δv i‖ := by
-        rw [sum_add_distrib, mul_sum, mul_sum]
-    _ ≤ 2 * σ ^ 2 * K + 2 * V ^ 2 := by
-        have h1 := mul_le_mul_of_nonneg_left hK (by positivity : (0 : ℝ) ≤ 2 * σ ^ 2)
-        have h2 := mul_le_mul_of_nonneg_left hV (by positivity : 0 ≤ 2 * V)
-        nlinarith
+  calc ∑ i ∈ range n, ‖Δx i‖ ^ 2 = ∑ i ∈ range n, ‖σ • Δw i + Δv i‖ ^ 2 :=
+        sum_congr rfl fun i hi ↦ by rw [h i (mem_range.1 hi)]
+    _ ≤ 2 * ∑ i ∈ range n, ‖σ • Δw i‖ ^ 2 + 2 * (∑ i ∈ range n, ‖Δv i‖) ^ 2 :=
+        sum_norm_add_sq_le _ _ _
+    _ = 2 * σ ^ 2 * ∑ i ∈ range n, ‖Δw i‖ ^ 2 + 2 * (∑ i ∈ range n, ‖Δv i‖) ^ 2 := by
+        simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, ← mul_sum, mul_assoc]
+    _ ≤ 2 * σ ^ 2 * K + 2 * V ^ 2 := by gcongr
 
 /-- **Second-order Taylor sums along a path with an absolutely continuous drift.** Let
 `x s = x a + σ (w s - w a) + ∫_a^s v` on `[a, b]`, where the driver `w` is continuous and the drift
@@ -280,36 +244,30 @@ the expansion of `f` with respect to the driver increments alone,
 
 converges to the drift term `∫_a^b Df(x r) (v r) dr`. -/
 theorem tendsto_sub_sum_fderiv_sub_sum_fderiv_fderiv_of_eq_add_integral
-    [CompleteSpace E] [CompleteSpace F] {f : E → F} {x w v : ℝ≥0 → E} {σ : ℝ} {a b : ℝ≥0}
+    [CompleteSpace E] [CompleteSpace F] {f : E → F} {x w v : ℝ → E} {σ a b : ℝ}
     (hf : ∀ s ∈ Icc a b, ContDiffAt ℝ 2 f (x s)) (hw : ContinuousOn w (Icc a b))
-    (hv : IntervalIntegrable (fun r : ℝ ↦ v r.toNNReal) volume a b)
-    (hx : ∀ s ∈ Icc a b, x s = x a + σ • (w s - w a) + ∫ r in (a : ℝ)..s, v r.toNNReal)
-    {ι : Type*} {l : Filter ι} {n : ι → ℕ} {t : ι → ℕ → ℝ≥0}
+    (hv : IntervalIntegrable v volume a b)
+    (hx : ∀ s ∈ Icc a b, x s = x a + σ • (w s - w a) + ∫ r in a..s, v r)
+    {ι : Type*} {l : Filter ι} {n : ι → ℕ} {t : ι → ℕ → ℝ}
     (ht : ∀ k, MonotoneOn (t k) (Set.Iic (n k))) (ha : ∀ k, t k 0 = a) (hb : ∀ k, t k (n k) = b)
-    {δ : ι → ℝ} (hmesh : ∀ k, ∀ i < n k, (t k (i + 1) : ℝ) - t k i ≤ δ k)
+    {δ : ι → ℝ} (hmesh : ∀ k, ∀ i < n k, t k (i + 1) - t k i ≤ δ k)
     (hδ : Tendsto δ l (𝓝 0)) {K : ℝ}
     (hQ : ∀ᶠ k in l, ∑ i ∈ range (n k), ‖w (t k (i + 1)) - w (t k i)‖ ^ 2 ≤ K) :
     Tendsto (fun k ↦ f (x b) - f (x a) -
       σ • ∑ i ∈ range (n k), fderiv ℝ f (x (t k i)) (w (t k (i + 1)) - w (t k i)) -
       (σ ^ 2 / 2) • ∑ i ∈ range (n k), fderiv ℝ (fderiv ℝ f) (x (t k i))
         (w (t k (i + 1)) - w (t k i)) (w (t k (i + 1)) - w (t k i))) l
-      (𝓝 (∫ r in (a : ℝ)..b, fderiv ℝ f (x r.toNNReal) (v r.toNNReal))) := by
-  by_cases hab : a ≤ b
-  swap
-  · have : IsEmpty ι := ⟨fun k ↦ hab (by
-      simpa [ha k, hb k] using ht k (mem_Iic.mpr (Nat.zero_le _)) self_mem_Iic (Nat.zero_le _))⟩
-    simp [Subsingleton.elim l ⊥]
-  have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b :=
-    ⟨by simpa [ha k] using ht k (mem_Iic.mpr (Nat.zero_le _)) (mem_Iic.mpr hi) (Nat.zero_le i),
-      by simpa [hb k] using ht k (mem_Iic.mpr hi) self_mem_Iic hi⟩
+      (𝓝 (∫ r in a..b, fderiv ℝ f (x r) (v r))) := by
+  have hmem k i (hi : i ≤ n k) : t k i ∈ Icc a b := by
+    simpa only [ha k, hb k] using ((ht k).mono Icc_subset_Iic_self).mapsTo_Icc ⟨i.zero_le, hi⟩
   -- The path is continuous, and its increments split into driver and drift increments.
-  obtain ⟨hxc, hsplit⟩ := intervalIntegral.continuousOn_and_sub_eq_of_eq_add_integral hab hw hv hx
-  set ΔV : ι → ℕ → E := fun k i ↦ ∫ r in (t k i : ℝ)..t k (i + 1), v r.toNNReal
+  obtain ⟨hxc, hsplit⟩ := intervalIntegral.continuousOn_and_sub_eq_of_eq_add_integral hw hv hx
+  set ΔV : ι → ℕ → E := fun k i ↦ ∫ r in t k i..t k (i + 1), v r
   have hΔ k i (hi : i < n k) :
       x (t k (i + 1)) - x (t k i) = σ • (w (t k (i + 1)) - w (t k i)) + ΔV k i :=
     hsplit _ (hmem k i hi.le) _ (hmem k (i + 1) hi)
   -- The drift increments have total norm at most `V = ∫_a^b ‖v‖`.
-  set V := ∫ r in (a : ℝ)..b, ‖v r.toNNReal‖
+  set V := ∫ r in a..b, ‖v r‖
   have hVsum k : ∑ i ∈ range (n k), ‖ΔV k i‖ ≤ V :=
     intervalIntegral.sum_norm_integral_le_integral_norm_of_monotoneOn hv (ht k) (ha k) (hb k)
   -- The second-order Taylor remainders with respect to the full increments vanish.
@@ -322,7 +280,7 @@ theorem tendsto_sub_sum_fderiv_sub_sum_fderiv_fderiv_of_eq_add_integral
     (hxc.tendsto_norm_sub_of_monotoneOn ht hmem hmesh hδ)
     (hQ.mono fun k hk ↦ sum_norm_sq_le_of_eq_smul_add (hΔ k) hk (hVsum k))
   -- The first-order drift sums are Riemann sums for the drift term.
-  have hR := ContinuousOn.tendsto_sum_apply_integral_toNNReal (φ := fun s ↦ fderiv ℝ f (x s))
+  have hR := ContinuousOn.tendsto_sum_apply_integral (φ := fun s ↦ fderiv ℝ f (x s))
     (fun s hs ↦ ((hf s hs).continuousAt_fderiv (by norm_num)).comp_continuousWithinAt (hxc s hs))
     hv ht ha hb (ξ := t)
     (fun k i hi ↦ ⟨le_rfl, ht k (Set.mem_Iic.2 hi.le) (Set.mem_Iic.2 hi) (Nat.le_succ i)⟩)

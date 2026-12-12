@@ -15,6 +15,9 @@ Let `Q` be an additive map between seminormed groups that does not increase norm
 `f i` is at most the sum of the `g i` plus `n C`, where `n` is the number of terms
 (`TauCeti.norm_sum_le_norm_sum_add_card_mul`). Typical contractions are orthogonal projections
 and their complements, which compare a sum with its component in a subspace.
+
+Perturbing the terms of a finite family by `bᵢ` changes its sum of squared norms by a controlled
+amount: `∑ᵢ ‖aᵢ + bᵢ‖² ≤ 2 ∑ᵢ ‖aᵢ‖² + 2 (∑ᵢ ‖bᵢ‖)²` (`TauCeti.sum_norm_add_sq_le`).
 -/
 
 public section
@@ -33,5 +36,19 @@ theorem norm_sum_le_norm_sum_add_card_mul {ι E F 𝓕 : Type*} [SeminormedAddCo
         simp only [add_sub_cancel]
     _ ≤ ‖∑ i ∈ s, g i‖ + s.card * C :=
       (norm_add_le _ _).trans (add_le_add (hQ _) (norm_sum_le_of_le s h |>.trans_eq (by simp)))
+
+/-- Perturbing the terms of a finite family by `b i` changes its sum of squared norms by a
+controlled amount: `∑ᵢ ‖aᵢ + bᵢ‖² ≤ 2 ∑ᵢ ‖aᵢ‖² + 2 (∑ᵢ ‖bᵢ‖)²`. -/
+theorem sum_norm_add_sq_le {ι E : Type*} [SeminormedAddCommGroup E] (s : Finset ι)
+    (a b : ι → E) :
+    ∑ i ∈ s, ‖a i + b i‖ ^ 2 ≤ 2 * ∑ i ∈ s, ‖a i‖ ^ 2 + 2 * (∑ i ∈ s, ‖b i‖) ^ 2 := by
+  calc ∑ i ∈ s, ‖a i + b i‖ ^ 2 ≤ ∑ i ∈ s, (2 * ‖a i‖ ^ 2 + 2 * ‖b i‖ ^ 2) :=
+        Finset.sum_le_sum fun i _ ↦ by
+          nlinarith [norm_add_le (a i) (b i), norm_nonneg (a i + b i), sq_nonneg (‖a i‖ - ‖b i‖)]
+    _ = 2 * ∑ i ∈ s, ‖a i‖ ^ 2 + 2 * ∑ i ∈ s, ‖b i‖ ^ 2 := by
+        rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
+    _ ≤ _ := by
+        gcongr
+        exact Finset.sum_sq_le_sq_sum_of_nonneg fun i _ ↦ norm_nonneg (b i)
 
 end TauCeti

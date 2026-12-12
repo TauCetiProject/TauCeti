@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Topology.MetricSpace.Equicontinuity
 import TauCeti.Analysis.Convex.Segment
-import TauCeti.Topology.Instances.NNReal
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Additional lemmas for interval integrals
@@ -98,8 +98,8 @@ not belong to any particular application.
   `[a, b]` to an interval integrable function keeps it interval integrable.
 * `TauCeti.intervalIntegral.sum_integral_adjacent_intervals_of_monotoneOn` and
   `TauCeti.intervalIntegral.sum_norm_integral_le_integral_norm_of_monotoneOn`: over a grid of
-  `[a, b]` in nonnegative time, monotone through its final endpoint, the integrals over the cells
-  add up to the integral over `[a, b]`, and their norms add up to at most `∫ₐᵇ ‖f‖`.
+  `[a, b]` monotone through its final endpoint, the integrals over the cells add up to the
+  integral over `[a, b]`, and their norms add up to at most `∫ₐᵇ ‖f‖`.
 * `TauCeti.intervalIntegral.norm_apply_integral_sub_integral_apply_le`: freezing a continuous
   operator field at a point of a cell changes the integral of its values along `g` by at most
   the oscillation of the field on the cell times `∫ ‖g‖`.
@@ -154,13 +154,8 @@ theorem IntervalIntegrable.continuousOn_clm_apply {E F : Type*} [NormedAddCommGr
     (hφ : ContinuousOn φ (uIcc a b)) :
     IntervalIntegrable (fun r ↦ φ r (g r)) μ a b := by
   rw [intervalIntegrable_iff] at hg ⊢
-  obtain ⟨C, hC⟩ := isCompact_uIcc.exists_bound_of_continuousOn hφ
-  refine (hg.norm.const_mul C).mono' ?_ ?_
-  · exact (ContinuousLinearMap.id ℝ (E →L[ℝ] F)).aestronglyMeasurable_comp₂
-      ((hφ.mono uIoc_subset_uIcc).aestronglyMeasurable measurableSet_uIoc) hg.aestronglyMeasurable
-  · filter_upwards [ae_restrict_mem measurableSet_uIoc] with r hr
-    calc ‖φ r (g r)‖ ≤ ‖φ r‖ * ‖g r‖ := (φ r).le_opNorm _
-      _ ≤ C * ‖g r‖ := by gcongr; exact hC r (uIoc_subset_uIcc hr)
+  exact hg.continuousOn_clm_apply_of_ae_mem hφ isCompact_uIcc
+    ((ae_restrict_mem measurableSet_uIoc).mono fun _ hr ↦ uIoc_subset_uIcc hr)
 
 namespace TauCeti
 
@@ -231,62 +226,53 @@ theorem sum_integral_adjacent_intervals_Ico_int {E : Type*} [NormedAddCommGroup 
       simpa [Nat.cast_add, add_assoc] using hint (a + k) (Finset.mem_Ico.mpr (by omega))
   simpa [Nat.cast_add, add_assoc, hm] using hsum
 
-section NNRealGrid
+section Grid
 
-open scoped NNReal
-
-/-- The integrals of an interval integrable function over the cells of a grid of `[a, b]` in
-nonnegative time, monotone through its final endpoint, add up to its integral over `[a, b]`. -/
+/-- The integrals of an interval integrable function over the cells of a grid of `[a, b]`,
+monotone through its final endpoint, add up to its integral over `[a, b]`. -/
 theorem sum_integral_adjacent_intervals_of_monotoneOn {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ → F} {a b : ℝ≥0} (hf : IntervalIntegrable f volume a b) {n : ℕ}
-    {τ : ℕ → ℝ≥0} (hτ : MonotoneOn τ (Iic n)) (h₀ : τ 0 = a) (hn : τ n = b) :
-    ∑ i ∈ Finset.range n, ∫ r in (τ i : ℝ)..τ (i + 1), f r = ∫ r in (a : ℝ)..b, f r := by
-  have hmem i (hi : i ≤ n) : (τ i : ℝ) ∈ uIcc (a : ℝ) b := by
-    have h1 : a ≤ τ i := h₀ ▸ hτ (mem_Iic.2 (Nat.zero_le n)) (mem_Iic.2 hi) (Nat.zero_le i)
-    have h2 : τ i ≤ b := hn ▸ hτ (mem_Iic.2 hi) (mem_Iic.2 le_rfl) hi
-    rw [uIcc_of_le (by exact_mod_cast h1.trans h2)]
-    exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
-  rw [_root_.intervalIntegral.sum_integral_adjacent_intervals (a := fun i ↦ (τ i : ℝ)) fun i hi ↦
-    hf.mono_set (uIcc_subset_uIcc (hmem i hi.le) (hmem (i + 1) hi)), h₀, hn]
+    [NormedSpace ℝ F] {μ : Measure ℝ} {f : ℝ → F} {a b : ℝ} (hf : IntervalIntegrable f μ a b)
+    {n : ℕ} {τ : ℕ → ℝ} (hτ : MonotoneOn τ (Iic n)) (h₀ : τ 0 = a) (hn : τ n = b) :
+    ∑ i ∈ Finset.range n, ∫ r in τ i..τ (i + 1), f r ∂μ = ∫ r in a..b, f r ∂μ := by
+  subst h₀ hn
+  have hmem i (hi : i ≤ n) : τ i ∈ uIcc (τ 0) (τ n) :=
+    Icc_subset_uIcc ((hτ.mono Icc_subset_Iic_self).mapsTo_Icc ⟨i.zero_le, hi⟩)
+  exact _root_.intervalIntegral.sum_integral_adjacent_intervals fun i hi ↦
+    hf.mono_set (uIcc_subset_uIcc (hmem i hi.le) (hmem (i + 1) hi))
 
-/-- The integrals of an interval integrable function over the cells of a grid of `[a, b]` in
-nonnegative time, monotone through its final endpoint, have total norm at most the integral of
-its norm over `[a, b]`. -/
+/-- The integrals of an interval integrable function over the cells of a grid of `[a, b]`,
+monotone through its final endpoint, have total norm at most the integral of its norm over
+`[a, b]`. -/
 theorem sum_norm_integral_le_integral_norm_of_monotoneOn {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ≥0} (hf : IntervalIntegrable f volume a b) {n : ℕ}
-    {τ : ℕ → ℝ≥0} (hτ : MonotoneOn τ (Iic n)) (h₀ : τ 0 = a) (hn : τ n = b) :
-    ∑ i ∈ Finset.range n, ‖∫ r in (τ i : ℝ)..τ (i + 1), f r‖ ≤ ∫ r in (a : ℝ)..b, ‖f r‖ := by
-  calc _ ≤ ∑ i ∈ Finset.range n, ∫ r in (τ i : ℝ)..τ (i + 1), ‖f r‖ :=
-        Finset.sum_le_sum fun i hi ↦ by
-          have hle : τ i ≤ τ (i + 1) := hτ (mem_Iic.2 (Finset.mem_range.1 hi).le)
-            (mem_Iic.2 (Finset.mem_range.1 hi)) (Nat.le_succ i)
-          exact _root_.intervalIntegral.norm_integral_le_integral_norm (by exact_mod_cast hle)
+    [NormedSpace ℝ E] {μ : Measure ℝ} {f : ℝ → E} {a b : ℝ} (hf : IntervalIntegrable f μ a b)
+    {n : ℕ} {τ : ℕ → ℝ} (hτ : MonotoneOn τ (Iic n)) (h₀ : τ 0 = a) (hn : τ n = b) :
+    ∑ i ∈ Finset.range n, ‖∫ r in τ i..τ (i + 1), f r ∂μ‖ ≤ ∫ r in a..b, ‖f r‖ ∂μ := by
+  calc _ ≤ ∑ i ∈ Finset.range n, ∫ r in τ i..τ (i + 1), ‖f r‖ ∂μ :=
+        Finset.sum_le_sum fun i hi ↦ _root_.intervalIntegral.norm_integral_le_integral_norm
+          (hτ (mem_Iic.2 (Finset.mem_range.1 hi).le) (mem_Iic.2 (Finset.mem_range.1 hi))
+            (Nat.le_succ i))
     _ = _ := sum_integral_adjacent_intervals_of_monotoneOn hf.norm hτ h₀ hn
 
-/-- On one cell `[c, d]` of nonnegative time, freezing an operator-valued function at `ξ` changes
-the integral of its values along `g` by at most `ε ∫_c^d ‖g‖`, where `ε` bounds the distance from
-`φ ξ` to the values of `φ` on the cell. -/
+/-- On one cell `[c, d]`, freezing an operator-valued function at `ξ` changes the integral of its
+values along `g` by at most `ε ∫_c^d ‖g‖`, where `ε` bounds the distance from `φ ξ` to the values of
+`φ` on the cell. -/
 theorem norm_apply_integral_sub_integral_apply_le {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] {φ : ℝ≥0 → E →L[ℝ] F} {g : ℝ≥0 → E} {c d ξ : ℝ≥0} {ε : ℝ} (hcd : c ≤ d)
-    (hφ : ContinuousOn φ (Icc c d)) (hg : IntervalIntegrable (fun r : ℝ ↦ g r.toNNReal) volume c d)
+    [CompleteSpace F] {μ : Measure ℝ} {φ : ℝ → E →L[ℝ] F} {g : ℝ → E} {c d ξ ε : ℝ}
+    (hcd : c ≤ d) (hφ : ContinuousOn φ (Icc c d)) (hg : IntervalIntegrable g μ c d)
     (hε : ∀ s ∈ Icc c d, ‖φ ξ - φ s‖ ≤ ε) :
-    ‖φ ξ (∫ r in (c : ℝ)..d, g r.toNNReal) - ∫ r in (c : ℝ)..d, φ r.toNNReal (g r.toNNReal)‖ ≤
-      ε * ∫ r in (c : ℝ)..d, ‖g r.toNNReal‖ := by
+    ‖φ ξ (∫ r in c..d, g r ∂μ) - ∫ r in c..d, φ r (g r) ∂μ‖ ≤ ε * ∫ r in c..d, ‖g r‖ ∂μ := by
   rw [← (φ ξ).intervalIntegral_comp_comm hg, ← _root_.intervalIntegral.integral_sub
       (hg.continuousOn_clm_apply continuousOn_const)
-      (hg.continuousOn_clm_apply (continuousOn_toNNReal_uIcc hcd hφ)),
+      (hg.continuousOn_clm_apply (by rwa [uIcc_of_le hcd])),
     ← _root_.intervalIntegral.integral_const_mul]
-  refine _root_.intervalIntegral.norm_integral_le_of_norm_le (by exact_mod_cast hcd)
+  refine _root_.intervalIntegral.norm_integral_le_of_norm_le hcd
     (ae_of_all _ fun r hr ↦ ?_) (hg.norm.const_mul _)
-  have hr' : r.toNNReal ∈ Icc c d := ⟨by simpa using Real.toNNReal_le_toNNReal hr.1.le,
-    by simpa using Real.toNNReal_le_toNNReal hr.2⟩
-  calc ‖φ ξ (g r.toNNReal) - φ r.toNNReal (g r.toNNReal)‖
-      = ‖(φ ξ - φ r.toNNReal) (g r.toNNReal)‖ := by rw [_root_.sub_apply]
-    _ ≤ ‖φ ξ - φ r.toNNReal‖ * ‖g r.toNNReal‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ε * ‖g r.toNNReal‖ := by gcongr; exact hε _ hr'
+  calc ‖φ ξ (g r) - φ r (g r)‖ = ‖(φ ξ - φ r) (g r)‖ := by rw [_root_.sub_apply]
+    _ ≤ ‖φ ξ - φ r‖ * ‖g r‖ := ContinuousLinearMap.le_opNorm _ _
+    _ ≤ ε * ‖g r‖ := by gcongr; exact hε _ (Ioc_subset_Icc_self hr)
 
-end NNRealGrid
+end Grid
 
 /-- The primitive `t ↦ ∫ x in a..t, f x ∂μ` of a function that is almost everywhere nonnegative and
 interval integrable on `[a, b]` is nondecreasing on `[a, b]`. -/

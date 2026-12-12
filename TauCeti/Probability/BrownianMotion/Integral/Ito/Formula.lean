@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
 import TauCeti.Probability.BrownianMotion.Taylor.Basic
 import TauCeti.Probability.BrownianMotion.WeightedQuadraticVariation.Limit
 import TauCeti.Probability.Process.ContinuousAE
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 
 /-!
 # Itô's formula for Brownian motion

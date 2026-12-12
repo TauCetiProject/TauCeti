@@ -9,13 +9,14 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 public import TauCeti.Probability.BrownianMotion.Vector.Filtered
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Calculus.Taylor.Frechet
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
 import TauCeti.Probability.BrownianMotion.Vector.CrossVariation
 import TauCeti.Probability.Process.ContinuousAE
+import TauCeti.Topology.Instances.NNReal.UniformGrid
 
 /-!
 # Itô's formula for vector Brownian motion with drift
@@ -71,18 +72,22 @@ namespace IsFilteredPreBrownianVector
 variable [Fintype ι] [DecidableEq ι] {X v : ℝ≥0 → Ω → ι → ℝ} {f : (ι → ℝ) → ℝ}
   {I : ι → ℝ≥0 → Ω → ℝ}
 
-/-- The integrand of the time integral in Itô's formula is locally integrable along a continuous
-path with locally integrable drift. -/
-private theorem intervalIntegrable_ito_integrand (hf : ContDiff ℝ 2 f) {σ : ℝ}
-    {x y : ℝ≥0 → ι → ℝ} (hx : Continuous x) {t : ℝ}
-    (hy : IntervalIntegrable (fun r : ℝ ↦ y r.toNNReal) volume 0 t) :
-    IntervalIntegrable (fun r : ℝ ↦ fderiv ℝ f (x r.toNNReal) (y r.toNNReal) + σ ^ 2 / 2 *
-      ∑ i, fderiv ℝ (fderiv ℝ f) (x r.toNNReal) (Pi.single i 1) (Pi.single i 1)) volume 0 t :=
-  (hy.continuousOn_clm_apply ((hf.continuous_fderiv two_ne_zero).comp
-    (hx.comp continuous_real_toNNReal)).continuousOn).add
-    ((continuous_const.mul (continuous_finsetSum _ fun _ _ ↦
-      (hf.continuous_fderiv_fderiv_apply le_rfl _ _).comp
-        (hx.comp continuous_real_toNNReal))).intervalIntegrable _ _)
+omit [DecidableEq ι] in
+/-- The drift term `Df(x r) (y r)` of Itô's formula is locally integrable along a continuous path
+with locally integrable drift. -/
+private theorem intervalIntegrable_fderiv_apply (hf : ContDiff ℝ 2 f) {x y : ℝ≥0 → ι → ℝ}
+    (hx : Continuous x) {t : ℝ} (hy : IntervalIntegrable (fun r : ℝ ↦ y r.toNNReal) volume 0 t) :
+    IntervalIntegrable (fun r : ℝ ↦ fderiv ℝ f (x r.toNNReal) (y r.toNNReal)) volume 0 t :=
+  hy.continuousOn_clm_apply ((hf.continuous_fderiv two_ne_zero).comp
+    (hx.comp continuous_real_toNNReal)).continuousOn
+
+/-- The Laplacian term `σ² / 2 ∑ᵢ ∂ᵢ² f (x r)` of Itô's formula is continuous along a continuous
+path. -/
+private theorem continuous_laplacian_term (hf : ContDiff ℝ 2 f) (σ : ℝ) {x : ℝ≥0 → ι → ℝ}
+    (hx : Continuous x) : Continuous fun r : ℝ ↦
+      σ ^ 2 / 2 * ∑ i, fderiv ℝ (fderiv ℝ f) (x r.toNNReal) (Pi.single i 1) (Pi.single i 1) :=
+  continuous_const.mul (continuous_finsetSum _ fun _ _ ↦
+    (hf.continuous_fderiv_fderiv_apply le_rfl _ _).comp (hx.comp continuous_real_toNNReal))
 
 /-- The first-order sums of Itô's formula converge to the sum of the Itô integrals. -/
 private theorem tendstoInMeasure_sum_fderiv (hB : IsFilteredPreBrownianVector ℱ B P)
@@ -176,37 +181,36 @@ private theorem ito_formula_ae_eq (hB : IsFilteredPreBrownianVector ℱ B P)
     rw [NNReal.coe_zero, intervalIntegral.integral_same, add_zero] at h0
     calc σ • (fun i ↦ B i 0 ω) = X 0 ω + σ • (fun i ↦ B i 0 ω) - X 0 ω := by abel
       _ = 0 := by rw [← h0, sub_self]
-  -- The pathwise second-order expansion with respect to the driver increments.
+  -- The quadratic sums of the driver are at most the sums over its coordinates.
+  have hQ (j : ℕ) : ∑ m ∈ range (φ j + 1),
+      ‖(fun i ↦ B i (grid (φ j) (m + 1)) ω) - fun i ↦ B i (grid (φ j) m) ω‖ ^ 2 ≤
+      ∑ i, ∑ m ∈ range (φ j + 1), 1 * ((B i (grid (φ j) (m + 1)) ω - B i (grid (φ j) m) ω) *
+        (B i (grid (φ j) (m + 1)) ω - B i (grid (φ j) m) ω)) := by
+    rw [Finset.sum_comm]
+    refine sum_le_sum fun m _ ↦ (Pi.norm_pow_le_sum_norm_pow _ two_ne_zero).trans_eq ?_
+    simp only [Pi.sub_apply, Real.norm_eq_abs, sq, abs_mul_abs_self, one_mul]
+  -- The pathwise second-order expansion with respect to the driver increments, in real time.
   have hdet := TauCeti.tendsto_sub_sum_fderiv_sub_sum_fderiv_fderiv_of_eq_add_integral
-    (f := f) (x := fun s ↦ X s ω) (w := fun s i ↦ B i s ω) (v := fun s ↦ v s ω) (σ := σ)
-    (a := 0) (b := t) (fun s _ ↦ hf.contDiffAt) (continuous_pi hBω).continuousOn
-    (by simpa using hvω t)
-    (fun s _ ↦ by rw [smul_sub, hσ0, sub_zero, NNReal.coe_zero]; exact hpω s)
-    (l := atTop) (n := fun j ↦ φ j + 1) (t := fun j ↦ grid (φ j)) (fun j ↦ hgrid _)
-    (fun j ↦ hzero _) (fun j ↦ hlast _) (δ := fun j ↦ δ (φ j)) (fun j m hm ↦ hmesh _ m hm)
-    (hδ.comp hφ.tendsto_atTop) (hK.mono fun j hj ↦ le_of_lt (lt_of_le_of_lt ?_ hj))
-  swap
-  · calc _ ≤ ∑ m ∈ range (φ j + 1), ∑ i,
-          (B i (grid (φ j) (m + 1)) ω - B i (grid (φ j) m) ω) ^ 2 :=
-          sum_le_sum fun m _ ↦ (pow_le_pow_left₀ (norm_nonneg _) ((pi_norm_le_iff_of_nonneg
-            (norm_nonneg _)).2 fun i ↦ PiLp.norm_apply_le (WithLp.toLp 2 _) i) 2).trans_eq
-            (by simp [EuclideanSpace.norm_sq_eq])
-      _ = _ := by
-        rw [Finset.sum_comm]
-        simp only [one_mul, sq]
+    (f := f) (x := fun s : ℝ ↦ X s.toNNReal ω) (w := fun s : ℝ ↦ fun i ↦ B i s.toNNReal ω)
+    (v := fun s : ℝ ↦ v s.toNNReal ω) (σ := σ) (a := 0) (b := t) (fun s _ ↦ hf.contDiffAt)
+    (continuous_pi fun i ↦ (hBω i).comp continuous_real_toNNReal).continuousOn (hvω t)
+    (fun s hs ↦ by
+      rw [Real.toNNReal_zero, smul_sub, hσ0, sub_zero]
+      simpa only [Real.coe_toNNReal s hs.1] using hpω s.toNNReal)
+    (l := atTop) (n := fun j ↦ φ j + 1) (t := fun j m ↦ grid (φ j) m)
+    (fun j ↦ NNReal.coe_mono.comp_monotoneOn (hgrid _)) (fun j ↦ by simp [hzero])
+    (fun j ↦ congrArg NNReal.toReal (hlast _)) (δ := fun j ↦ δ (φ j))
+    (fun j m hm ↦ hmesh _ m hm) (hδ.comp hφ.tendsto_atTop)
+    (hK.mono fun j hj ↦ by simpa only [Real.toNNReal_coe] using (hQ j).trans hj.le)
+  simp only [Real.toNNReal_coe, Real.toNNReal_zero] at hdet
   have hlim := (tendsto_const_nhds (x := f (X t ω) - f (X 0 ω))).sub
     (hae.fst_nhds.fst_nhds.const_smul σ) |>.sub (hae.fst_nhds.snd_nhds.const_smul (σ ^ 2 / 2))
   have huniq := tendsto_nhds_unique hdet hlim
   simp only [smul_eq_mul, NNReal.coe_zero] at huniq
-  have hi1 : IntervalIntegrable (fun r : ℝ ↦ fderiv ℝ f (X r.toNNReal ω) (v r.toNNReal ω))
-      volume 0 t := (hvω t).continuousOn_clm_apply
-    ((hf.continuous_fderiv two_ne_zero).comp (hXω.comp continuous_real_toNNReal)).continuousOn
-  have hi2 : IntervalIntegrable (fun r : ℝ ↦ σ ^ 2 / 2 *
-      ∑ i, fderiv ℝ (fderiv ℝ f) (X r.toNNReal ω) (Pi.single i 1) (Pi.single i 1)) volume 0 t :=
-    (continuous_const.mul (continuous_finsetSum _ fun i _ ↦
-      (hf.continuous_fderiv_fderiv_apply le_rfl _ _).comp
-        (hXω.comp continuous_real_toNNReal))).intervalIntegrable _ _
-  rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul]
+  rw [intervalIntegral.integral_add
+    (intervalIntegrable_fderiv_apply (x := fun s ↦ X s ω) (y := fun s ↦ v s ω) hf hXω (hvω t))
+    ((continuous_laplacian_term (x := fun s ↦ X s ω) hf σ hXω).intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul]
   linarith
 
 /-- **Itô's formula for vector Brownian motion with drift.** Let `B` be a coordinate vector
@@ -240,7 +244,9 @@ theorem ito_formula (hB : IsFilteredPreBrownianVector ℱ B P)
   exact (continuous_const.add (continuous_const.mul (continuous_finsetSum _ fun i _ ↦ hIω i))).add
     (intervalIntegral.continuous_primitive_toNNReal (g := fun s ↦ fderiv ℝ f (X s ω) (v s ω) +
       σ ^ 2 / 2 * ∑ i, fderiv ℝ (fderiv ℝ f) (X s ω) (Pi.single i 1) (Pi.single i 1)) fun s ↦
-        intervalIntegrable_ito_integrand (x := fun s ↦ X s ω) (y := fun s ↦ v s ω) hf hXω (hvω s))
+        (intervalIntegrable_fderiv_apply (x := fun s ↦ X s ω) (y := fun s ↦ v s ω) hf hXω
+          (hvω s)).add
+          ((continuous_laplacian_term (x := fun s ↦ X s ω) hf σ hXω).intervalIntegrable _ _))
 
 end IsFilteredPreBrownianVector
 

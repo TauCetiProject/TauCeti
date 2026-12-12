@@ -15,9 +15,7 @@ For `0 < c`, the maps `t ↦ (c + t)⁻¹` and `t ↦ t * (c + t)⁻¹` are cont
 
 The truncation `Real.toNNReal` maps `𝓝[>] 0` into `𝓝[≠] 0`
 (`Real.tendsto_toNNReal_nhdsGT_zero_nhdsNE`), so a limit as a nonnegative scale `γ → 0` with
-`γ ≠ 0` can be read off along a real parameter `y → 0⁺`. Read through `Real.toNNReal`, a
-function of nonnegative time continuous on `[c, d]` is continuous on `[c, d]` in real time
-(`TauCeti.continuousOn_toNNReal_uIcc`).
+`γ ≠ 0` can be read off along a real parameter `y → 0⁺`.
 
 A homomorphism from a group to `ℝ≥0` that is bounded on a subgroup is trivial there
 (`MonoidHom.eq_one_of_mem_of_forall_le`); in particular a continuous homomorphism from a
@@ -57,16 +55,6 @@ theorem Real.tendsto_toNNReal_nhdsGT_zero_nhdsNE :
     Tendsto Real.toNNReal (𝓝[>] 0) (𝓝[≠] 0) :=
   tendsto_nhdsWithin_iff.2 ⟨(continuous_real_toNNReal.tendsto' 0 0 (by simp)).mono_left
     nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun _ hy ↦ (Real.toNNReal_pos.2 hy).ne'⟩
-
-/-- A function of nonnegative time that is continuous on `[c, d]` is continuous on `[c, d]` in real
-time, read through `Real.toNNReal`. -/
-theorem TauCeti.continuousOn_toNNReal_uIcc {X : Type*} [TopologicalSpace X] {φ : ℝ≥0 → X}
-    {c d : ℝ≥0} (hcd : c ≤ d) (hφ : ContinuousOn φ (Set.Icc c d)) :
-    ContinuousOn (fun r : ℝ ↦ φ r.toNNReal) (Set.uIcc (c : ℝ) d) := by
-  refine hφ.comp continuous_real_toNNReal.continuousOn fun r hr ↦ ?_
-  rw [Set.uIcc_of_le (by exact_mod_cast hcd)] at hr
-  exact ⟨by simpa using Real.toNNReal_le_toNNReal hr.1,
-    by simpa using Real.toNNReal_le_toNNReal hr.2⟩
 
 /-- A homomorphism `f : H →* ℝ≥0` that is bounded on a subgroup `K` is `1` on `K`: a value
 `f k > 1` would have the unbounded powers `f (k ^ n)`, and `f k * f k⁻¹ = 1`. -/
