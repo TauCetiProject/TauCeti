@@ -62,7 +62,7 @@ In degree two the corresponding product formula for the tame symbol and the fiel
 
 public section
 
-open Polynomial TauCeti.Place
+open Polynomial TauCeti.Place IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti.MilnorK
 
@@ -86,21 +86,26 @@ theorem ratFuncTransferResidue_infty (n : ℕ) :
   simp [ratFuncTransferResidue]
 
 /-- The term of Weil reciprocity at the finite place indexed by a monic irreducible polynomial `π`
-is `N_π ∂_π`. This is not a simp lemma: the simp lemma
-`TauCeti.Place.ratFuncEquivMonicIrreducible_some` rewrites its left-hand side first. -/
+is `N_π ∂_π`. It is a `simp↓` lemma, tried before `TauCeti.Place.ratFuncEquivMonicIrreducible_some`
+rewrites the place, so that it keeps the index `π`. -/
+@[simp↓]
 theorem ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some {n : ℕ}
     (π : {π : F[X] // π.Monic ∧ Irreducible π}) (y : degree (RatFunc F) (n + 1)) :
     ratFuncTransferResidue F n (ratFuncEquivMonicIrreducible F (some π)) y =
       ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π) := by
   simp [ratFuncTransferResidue, DirectSum.apply_eq_component ℤ]
 
-/-- The term of Weil reciprocity at the place of a monic irreducible polynomial `π` is `N_π ∂_π`. -/
+/-- The term of Weil reciprocity at the place of an irreducible polynomial `π` is `N_π ∂_π`,
+indexed by the monic irreducible polynomial generating the same prime ideal as `π`. -/
 @[simp]
-theorem ratFuncTransferResidue_adicOfIrreducible {n : ℕ} {π : F[X]} (hm : π.Monic)
-    (hπ : Irreducible π) (y : degree (RatFunc F) (n + 1)) :
+theorem ratFuncTransferResidue_adicOfIrreducible {n : ℕ} {π : F[X]} (hπ : Irreducible π)
+    (y : degree (RatFunc F) (n + 1)) :
     ratFuncTransferResidue F n (adicOfIrreducible hπ) y =
-      ratFuncPlaceTransfer F n ⟨π, hm, hπ⟩ (ratFuncTotalResidue F n y ⟨π, hm, hπ⟩) := by
-  rw [← ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some, ratFuncEquivMonicIrreducible_some]
+      ratFuncPlaceTransfer F n (monicIrreducibleEquiv.symm (ofIrreducible hπ))
+        (ratFuncTotalResidue F n y (monicIrreducibleEquiv.symm (ofIrreducible hπ))) := by
+  rw [← ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some, ratFuncEquivMonicIrreducible_some,
+    adicOfIrreducible_def, adicOfIrreducible_def, ← monicIrreducibleEquiv_apply,
+    Equiv.apply_symm_apply]
 
 /-- **The term of Weil reciprocity on `x {f}`**: for `x ∈ K_nᴹ(F)` and a unit `f` of `F(t)`, the
 term at a place `v` of the class `x {f}` of `K_{n+1}ᴹ(F(t))` is `ord_v(f) deg(v) x`. Here `y` is
@@ -112,22 +117,17 @@ theorem ratFuncTransferResidue_map_C_mul_ofUnit {n : ℕ} (v : Place F (RatFunc 
   obtain ⟨_ | π, rfl⟩ := (ratFuncEquivMonicIrreducible F).surjective v
   · -- At infinity `∂_∞(x {f}) = x ∂_∞{f} = -deg(f) x`, with `ord_∞ f = -deg f` and `deg ∞ = 1`.
     apply Subtype.ext
-    simp only [ratFuncEquivMonicIrreducible_none, ratFuncTransferResidue_infty,
-      coe_degreeRatFuncInftyResidue_apply, hy, ratFuncInftyResidue_map_C_mul,
-      ratFuncInftyResidue_ofUnit, ord_infty, degree_infty, Nat.cast_one, mul_one,
-      NegMemClass.coe_neg, SetLike.val_smul, neg_smul, mul_neg, zsmul_eq_mul']
+    simp [hy, ratFuncInftyResidue_map_C_mul, Int.cast_comm]
   · -- At `π` the residue is `ord_π(f) res_π(x)`, and `N_π(res_π x) = deg(π) x`.
     have h : ratFuncTotalResidue F n y π =
         (adicOfIrreducible π.property.2).ord (f : RatFunc F) • degreeMap (algebraMap F _) n x :=
-      Subtype.ext (by
-        rw [coe_ratFuncTotalResidue_apply, hy, ratFuncResidue_map_C_mul, ratFuncResidue_ofUnit,
-          SetLike.val_smul, coe_degreeMap, zsmul_eq_mul'])
-    rw [ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some, h,
-      ratFuncEquivMonicIrreducible_some, map_zsmul, ratFuncPlaceTransfer_degreeMap_algebraMap,
-      degree_adicOfIrreducible, mul_smul, natCast_zsmul]
+      Subtype.ext (by simp [hy, ratFuncResidue_map_C_mul, coe_degreeMap, Int.cast_comm])
+    simp [h, ratFuncPlaceTransfer_degreeMap_algebraMap, mul_smul]
 
 /-- **The terms in degree one**: for a unit `f` of `F(t)`, the term at a place `v` of the class
-`{f}` of `K_1ᴹ(F(t))` is `ord_v(f) deg(v)` in `K_0ᴹ(F) = ℤ`. -/
+`{f}` of `K_1ᴹ(F(t))` is `ord_v(f) deg(v)` in `K_0ᴹ(F) = ℤ`. It is a `simp↓` lemma, so that it
+applies before the place-specific simp lemmas rewrite the term. -/
+@[simp↓]
 theorem ratFuncTransferResidue_degreeOneEquiv (v : Place F (RatFunc F)) (f : (RatFunc F)ˣ) :
     ratFuncTransferResidue F 0 v (degreeOneEquiv (Additive.ofMul f)) =
       degreeZeroEquiv (v.ord (f : RatFunc F) * v.degree) := by

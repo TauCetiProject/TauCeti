@@ -189,19 +189,13 @@ theorem coe_ratFuncPlaceTransfer_eq_neg_ratFuncInftyResidue {n : ℕ}
     simp [hπ]
   · rw [hp p h, DirectSum.of_eq_of_ne _ _ _ h, ZeroMemClass.coe_zero]
 
-/-- The terms `N_π(∂_π y)` of Weil's formula vanish wherever `∂_π y` does. -/
-private theorem support_ratFuncPlaceTransfer_ratFuncTotalResidue_subset {n : ℕ}
-    (y : degree (RatFunc F) (n + 1)) :
-    (Function.support fun π ↦ ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π)) ⊆
-      {π | ratFuncTotalResidue F n y π ≠ 0} :=
-  fun _ hπ h ↦ Function.mem_support.1 hπ (by rw [h, map_zero])
-
-/-- Only finitely many terms `N_π(∂_π y)` of Weil's formula are nonzero. -/
+/-- Only finitely many terms `N_π(∂_π y)` of Weil's formula are nonzero: they are the
+coefficients of the image of `∂ y` under the transfers, applied coefficientwise. -/
 theorem hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue {n : ℕ}
     (y : degree (RatFunc F) (n + 1)) :
-    Function.HasFiniteSupport fun π ↦ ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π) :=
-  (ratFuncTotalResidue F n y).finite_support.subset
-    (support_ratFuncPlaceTransfer_ratFuncTotalResidue_subset y)
+    Function.HasFiniteSupport fun π ↦ ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π) := by
+  simpa [Function.HasFiniteSupport, Function.support] using DFinsupp.finite_support
+    (DFinsupp.mapRange.linearMap (ratFuncPlaceTransfer F n) (ratFuncTotalResidue F n y))
 
 /-- **Weil's formula**: `-∂_∞(y) = Σ_π N_π(∂_π y)` for `y ∈ K_{n+1}ᴹ(F(t))`, the sum over the monic
 irreducible polynomials `π`, all but finitely many of whose terms vanish. -/
@@ -213,9 +207,11 @@ theorem neg_ratFuncInftyResidue_eq_finsum {n : ℕ} (y : degree (RatFunc F) (n +
     finsum_eq_sum_of_support_subset _ (s := (ratFuncTotalResidue F n y).support) ?_]
   · conv_lhs => rw [← DirectSum.sum_support_of (ratFuncTotalResidue F n y)]
     simp only [map_sum, Submodule.coe_sum, ratFuncTransfer_of]
-  · exact fun π hπ ↦ DFinsupp.mem_support_iff.2 <|
-      support_ratFuncPlaceTransfer_ratFuncTotalResidue_subset y
-        (Function.support_comp_subset (ZeroMemClass.coe_zero _) _ hπ)
+  · -- A term is nonzero only where the transfers of `∂ y`, applied coefficientwise, are.
+    refine fun π hπ ↦ DFinsupp.support_mapRange (f := fun π ↦ ratFuncPlaceTransfer F n π)
+      (hf := fun π ↦ map_zero _) ?_
+    rw [DFinsupp.mem_support_iff, DFinsupp.mapRange_apply]
+    exact Function.support_comp_subset (ZeroMemClass.coe_zero _) _ hπ
 
 /-- The class `x {π}` of `F(t)`, for `x ∈ K_nᴹ(F)` and a monic irreducible polynomial `π`, has
 residue `res_π x` at `π`, the image of `x` in `K_nᴹ(F[t]/(π))`. -/
