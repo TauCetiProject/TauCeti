@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.RingTheory.PolynomialLaw.Homogeneous
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.RingTheory.DividedPowerAlgebra.BaseChange
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -103,17 +104,41 @@ def gamma (d : ℕ) : M →ₚₗ[R] homogeneousSubmodule (R := R) (M := M) d wh
   toFun' _ _ _ := gammaFun d
   isCompat' φ := funext fun x ↦ gammaFun_rTensor d φ x
 
-private theorem gamma_toFun (d : ℕ) (S : Type*) [CommSemiring S] [Algebra R S]
-    (x : S ⊗[R] M) : (gamma R M d).toFun S x = gammaFun d x := by
+/-- The universal law is the degree projection of a coefficient of the divided-power exponential. -/
+theorem gamma_toFun_eq_lTensor_coeff_exp (d : ℕ) (S : Type*) [CommSemiring S] [Algebra R S]
+    (x : S ⊗[R] M) :
+    (gamma R M d).toFun S x =
+      (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).lTensor S
+        (coeff d (exp x)) := by
   obtain ⟨n, ψ, p, rfl⟩ := PolynomialLaw.exists_lift x
   rw [← PolynomialLaw.isCompat_apply, ← PolynomialLaw.toFun'_eq_toFun]
   exact gammaFun_rTensor d ψ p
 
+/-- After scalar extension, including the degree-`d` value of the universal law into the
+divided-power algebra gives the `X ^ d` coefficient of the divided-power exponential. -/
+theorem coeff_exp_eq_baseChange_subtype_gamma (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S]
+    (x : S ⊗[R] M) :
+    coeff d (exp x) =
+      (homogeneousSubmodule (R := R) (M := M) d).subtype.baseChange S
+        ((gamma R M d).toFun S x) := by
+  let G := homogeneousSubmodule (R := R) (M := M)
+  let y : homogeneousSubmodule (R := S) (M := S ⊗[R] M) d :=
+    ⟨dp S d x, dp_mem_homogeneousSubmodule d x⟩
+  have hy : coeff d (exp x) = (G d).subtype.baseChange S
+      ((baseChangeHomogeneousEquiv R M S d).symm y) := by
+    apply (baseChangeEquiv R M S).injective
+    rw [← baseChangeEquiv_symm_dp, AlgEquiv.apply_symm_apply,
+      ← coe_baseChangeHomogeneousEquiv_apply, LinearEquiv.apply_symm_apply]
+  rw [gamma_toFun_eq_lTensor_coeff_exp, hy, ← LinearMap.baseChange_eq_lTensor]
+  rw [← LinearMap.comp_apply ((TauCeti.homogeneousProj G d).baseChange S)
+      ((G d).subtype.baseChange S), ← LinearMap.baseChange_comp,
+    TauCeti.homogeneousProj_comp_subtype, LinearMap.baseChange_id, LinearMap.id_apply]
+
 /-- The universal law `γ_d` is homogeneous of degree `d`. -/
 theorem isHomogeneousOfDegree_gamma (d : ℕ) : (gamma R M d).IsHomogeneousOfDegree d :=
   PolynomialLaw.isHomogeneousOfDegree_iff.mpr fun S _ _ s x ↦ by
-    rw [PolynomialLaw.toFun'_eq_toFun, gamma_toFun, gamma_toFun]
-    rw [gammaFun, gammaFun, exp_smul, coeff_rescale (R := S ⊗[R] DividedPowerAlgebra R M),
+    simp only [PolynomialLaw.toFun'_eq_toFun, gamma_toFun_eq_lTensor_coeff_exp]
+    rw [exp_smul, coeff_rescale (R := S ⊗[R] DividedPowerAlgebra R M),
       LinearMap.smul_lTensor]
     congr 1
     simpa using (Algebra.smul_def (s ^ d) (coeff d (exp x))).symm
@@ -127,7 +152,8 @@ theorem gamma_toFun_sum_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S
       ∑ l ∈ t.finsuppAntidiag d, (∏ j ∈ t, s j ^ l j) ⊗ₜ[R]
         DirectSum.decompose (homogeneousSubmodule (R := R) (M := M))
           (∏ j ∈ t, dp R (l j) (m j)) d := by
-  rw [gamma_toFun, gammaFun, exp_sum_tmul, coeff_prod (R := S ⊗[R] DividedPowerAlgebra R M),
+  rw [gamma_toFun_eq_lTensor_coeff_exp, exp_sum_tmul,
+    coeff_prod (R := S ⊗[R] DividedPowerAlgebra R M),
     map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   simp_rw [coeff_exp_tmul]
@@ -138,7 +164,7 @@ theorem gamma_toFun_sum_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S
 theorem gamma_toFun_tmul (d : ℕ) {S : Type*} [CommSemiring S] [Algebra R S] (s : S) (m : M) :
     (gamma R M d).toFun S (s ⊗ₜ[R] m) =
       (s ^ d) ⊗ₜ[R] ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩ := by
-  rw [gamma_toFun, gammaFun, coeff_exp_tmul, LinearMap.lTensor_tmul,
+  rw [gamma_toFun_eq_lTensor_coeff_exp, coeff_exp_tmul, LinearMap.lTensor_tmul,
     TauCeti.homogeneousProj_apply, decompose_dp, DirectSum.of_eq_same]
 
 /-- For an `R`-algebra `A`, the value of `γ_d` at the unit of `S ⊗[R] A` is `1 ⊗ dp R d 1`. -/

@@ -96,6 +96,11 @@ theorem homogeneousProj_comp_subtype (η : ι) :
   ext x
   simp [DirectSum.decompose_coe]
 
+/-- Projection to degree `j` annihilates the included piece of any different degree `i`. -/
+theorem homogeneousProj_comp_subtype_of_ne {i j : ι} (hij : i ≠ j) :
+    homogeneousProj ℳ j ∘ₗ (ℳ i).subtype = 0 :=
+  LinearMap.ext fun x ↦ homogeneousProj_apply_of_mem_ne ℳ x.property hij
+
 /-- Selection of a whole homogeneous piece as an endomorphism of the ambient
 module: the `η`-component of the direct-sum decomposition, included back into
 `M`. -/
