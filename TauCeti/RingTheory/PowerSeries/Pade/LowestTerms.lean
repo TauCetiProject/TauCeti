@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.RatFunc.Defect
-public import TauCeti.RingTheory.PowerSeries.Pade
+public import TauCeti.RingTheory.PowerSeries.Pade.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.FieldTheory.RatFunc.NumDenom
 
