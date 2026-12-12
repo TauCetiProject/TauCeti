@@ -119,10 +119,8 @@ theorem exists_isProjectiveRep_schroedinger (hψ : ψ ≠ 1) :
     (isAlt_polarizedForm_sub_flip B) (isUnit_of_invertible (2 : k)).ne_zero hsep hψ
     ((B.schroedinger ψ K).comp eH.toMonoidHom) fun t f ↦ by
       have he : eH (FactorSet.inl _ (ofAdd t)) = FactorSet.inl _ (ofAdd t) := by ext <;> simp [eH]
-      change B.schroedinger ψ K (eH (FactorSet.inl _ (ofAdd t))) f = ψ t • f
-      rw [he]
-      simpa only [LinearMap.smul_apply, LinearMap.id_apply] using
-        congrArg (fun T : Module.End K (X → K) ↦ T f) (schroedinger_inl B ψ K t)
+      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, he]
+      exact LinearMap.congr_fun (schroedinger_inl B ψ K t) f
   refine ⟨A, α, hA, fun g p f ↦ ?_⟩
   simpa [eH] using hcov g (eH.symm p) f
 
