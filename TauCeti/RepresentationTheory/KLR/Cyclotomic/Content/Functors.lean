@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Grading
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Corner
 public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
@@ -27,7 +28,7 @@ the block piece. Thus modules supported on other contents never enter the constr
 The same construction on graded modules, for the grading of the cyclotomic quotient, is
 `gradedRestriction`: the idempotent `e(β,ν)` has degree zero, so `e(β,ν)M` is a graded
 submodule, with degree-`p` piece `e(β,ν)Mₚ`. Forgetting the grading gives `restriction`, and
-graded restriction is exact. The graded functor `Eᵢ`, `gradedColourRestriction`, is graded
+graded restriction is exact. The graded functor `Eᵢ`, `gradedColorRestriction`, is graded
 restriction by one strand of colour `i` followed by the shift `⟨dᵢ(1 - ⟨hᵢ, Λ - β⟩)⟩`, where
 `⟨hᵢ, Λ - β⟩ = Λᵢ - ∑ⱼ aᵢⱼ βⱼ` (`TauCeti.SymmetrizableDatum.corootPairing`). This is the
 normalization of Kang–Kashiwara §6, chosen so that on Grothendieck groups the classes of `Eᵢ`
@@ -39,15 +40,15 @@ and of cyclotomic induction `Fᵢ` satisfy the commutation relation of the quant
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.restriction`: ungraded restriction to the initial
   content block.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestriction`: graded restriction.
-* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColourRestriction`: the graded functor `Eᵢ`.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestriction`: the graded functor `Eᵢ`.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestrictionCompToModuleCatIso` and
-  `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColourRestrictionCompToModuleCatIso`:
+  `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestrictionCompToModuleCatIso`:
   forgetting the grading recovers ungraded restriction.
 
 ## Main results
 
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestriction_map_exact` and
-  `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColourRestriction_map_exact`: graded
+  `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestriction_map_exact`: graded
   restriction and `Eᵢ` are exact, over every commutative coefficient ring and for all parameters.
 
 ## References
@@ -62,41 +63,6 @@ public section
 noncomputable section
 
 open CategoryTheory
-
-namespace TauCeti.SymmetrizableDatum
-
-variable {I : Type*} (A : SymmetrizableDatum I)
-
-/-- The value `⟨hᵢ, Λ - β⟩ = Λᵢ - ∑ⱼ aᵢⱼ βⱼ` of the coroot `hᵢ` on the weight `Λ - β`, for a
-dominant weight `Λ : I → ℕ` and `β` in the positive root lattice. -/
-def corootPairing (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) : ℤ :=
-  Λ i - β.sum fun j b ↦ A.cartan i j * b
-
-/-- Unfold `⟨hᵢ, Λ - β⟩`. -/
-theorem corootPairing_def (Λ : I → ℕ) (β : I →₀ ℕ) (i : I) :
-    A.corootPairing Λ β i = Λ i - β.sum fun j b ↦ A.cartan i j * b :=
-  (rfl)
-
-/-- On the highest weight, `⟨hᵢ, Λ⟩ = Λᵢ`. -/
-@[simp]
-theorem corootPairing_zero (Λ : I → ℕ) (i : I) : A.corootPairing Λ 0 i = Λ i := by
-  simp [corootPairing_def]
-
-/-- Removing `β'` from the weight lowers `⟨hᵢ, Λ - β⟩` by `⟨hᵢ, β'⟩`. -/
-theorem corootPairing_add (Λ : I → ℕ) (β β' : I →₀ ℕ) (i : I) :
-    A.corootPairing Λ (β + β') i =
-      A.corootPairing Λ β i - β'.sum fun j b ↦ A.cartan i j * b := by
-  rw [corootPairing_def, corootPairing_def,
-    Finsupp.sum_add_index' (fun _ ↦ by simp) fun _ _ _ ↦ by push_cast; ring]
-  ring
-
-/-- Adding a strand of colour `j` lowers `⟨hᵢ, Λ - β⟩` by `aᵢⱼ`. -/
-@[simp]
-theorem corootPairing_add_single (Λ : I → ℕ) (β : I →₀ ℕ) (i j : I) :
-    A.corootPairing Λ (β + Finsupp.single j 1) i = A.corootPairing Λ β i - A.cartan i j := by
-  simp [corootPairing_add]
-
-end TauCeti.SymmetrizableDatum
 
 namespace TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
@@ -238,7 +204,7 @@ open GradedModuleCat
 
 /-- The graded counterpart of `restriction`: restrict a graded fixed-content cyclotomic module to
 its initial content block, keeping the grading. Its degree-`p` piece is `e(β,ν)Mₚ`. The grading of
-the cyclotomic quotient is used for all parameters; it is a grading of the algebra exactly when
+the cyclotomic quotient is used for all parameters; it is a grading of the algebra when
 the parameters are homogeneous. -/
 def gradedRestriction :
     GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + ν.degree) (β + ν)) ⥤
@@ -296,8 +262,10 @@ theorem gradedRestrictionInclusion_smul
         (P := P) (n := β.degree + ν.degree) (Λ := Λ) (β + ν)).compressAlgHom k
         (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
         (contentInitialBlockMap P Λ β.degree ν.degree β ν a).val •
-          gradedRestrictionInclusion P Λ β ν M x :=
-  (rfl)
+          gradedRestrictionInclusion P Λ β ν M x := by
+  -- Both restrictScalars actions apply their algebra maps; corner smul applies the
+  -- underlying corner element, and inclusion takes the subtype value.
+  rfl
 
 /-- Graded restriction acts on a morphism by restricting the same underlying map. -/
 @[simp]
@@ -319,6 +287,9 @@ def gradedRestrictionObjLinearEquiv :
   invFun y := ⟨restrictionInclusion P Λ β ν _ y,
     (isIdempotentElem_concatIdempotent P Λ β.degree ν.degree β ν).mem_smul_top_iff_smul_eq_self.2
       (concatIdempotent_smul_restrictionInclusion P Λ β ν _ y)⟩
+  -- Scalar restriction preserves carriers and defines smul through the same algebra maps
+  -- in the graded and ungraded functors. Both corners act through the ambient element.
+  -- The maps preserve subtype values, so the inverse laws reduce by proof irrelevance.
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -375,19 +346,15 @@ theorem gradedRestriction_map_exact {S : ShortComplex (GradedModuleCat.{v}
     (S.map (gradedRestriction P Λ β ν)).Exact :=
   map_exact_of_compToModuleCatIso (gradedRestrictionCompToModuleCatIso P Λ β ν) hS
 
-private theorem gradedRestriction_preservesFiniteLimitsAndColimits :
-    Limits.PreservesFiniteLimits (gradedRestriction.{v} P Λ β ν) ∧
-      Limits.PreservesFiniteColimits (gradedRestriction.{v} P Λ β ν) :=
-  ((Functor.exact_tfae (gradedRestriction.{v} P Λ β ν)).out 2 4).mp
-    fun _ hS ↦ gradedRestriction_map_exact P Λ β ν hS
-
 /-- Graded restriction is left exact. -/
 instance : Limits.PreservesFiniteLimits (gradedRestriction.{v} P Λ β ν) :=
-  (gradedRestriction_preservesFiniteLimitsAndColimits P Λ β ν).1
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (gradedRestrictionCompToModuleCatIso P Λ β ν)).1
 
 /-- Graded restriction is right exact. -/
 instance : Limits.PreservesFiniteColimits (gradedRestriction.{v} P Λ β ν) :=
-  (gradedRestriction_preservesFiniteLimitsAndColimits P Λ β ν).2
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (gradedRestrictionCompToModuleCatIso P Λ β ν)).2
 
 /-! ### The graded functor `Eᵢ` -/
 
@@ -397,60 +364,98 @@ variable (i : I)
 `R^Λ(β)`-modules: graded restriction `M ↦ e(β,i)M` followed by the shift
 `⟨dᵢ(1 - ⟨hᵢ, Λ - β⟩)⟩`. On classes it multiplies restriction by `qᵢ^(1 - ⟨hᵢ, Λ - β⟩)`; this is
 the normalization of Kang–Kashiwara §6. -/
-def gradedColourRestriction :
+@[expose]
+def gradedColorRestriction :
     GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i 1).degree)
       (β + Finsupp.single i 1)) ⥤ GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree) β) :=
   gradedRestriction P Λ β (Finsupp.single i 1) ⋙
     shiftFunctor (A.symmetrizer i * (1 - A.corootPairing Λ β i))
 
 /-- `Eᵢ` is graded restriction followed by the shift `⟨dᵢ(1 - ⟨hᵢ, Λ - β⟩)⟩`. -/
-theorem gradedColourRestriction_def :
-    gradedColourRestriction.{v} P Λ β i = gradedRestriction P Λ β (Finsupp.single i 1) ⋙
+theorem gradedColorRestriction_def :
+    gradedColorRestriction.{v} P Λ β i = gradedRestriction P Λ β (Finsupp.single i 1) ⋙
       shiftFunctor (A.symmetrizer i * (1 - A.corootPairing Λ β i)) :=
   (rfl)
 
 /-- `Eᵢ M` is the graded restriction `e(β,i)M`, shifted by `dᵢ(1 - ⟨hᵢ, Λ - β⟩)`. -/
-theorem gradedColourRestriction_obj
+theorem gradedColorRestriction_obj
     (M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i 1).degree)
       (β + Finsupp.single i 1))) :
-    (gradedColourRestriction P Λ β i).obj M =
+    (gradedColorRestriction P Λ β i).obj M =
       ((gradedRestriction P Λ β (Finsupp.single i 1)).obj M).shiftObj
         (A.symmetrizer i * (1 - A.corootPairing Λ β i)) :=
   (rfl)
 
 /-- Forgetting the grading, `Eᵢ` is the ungraded restriction by the colour `i`: the shift does
 not change underlying modules. -/
-def gradedColourRestrictionCompToModuleCatIso :
-    gradedColourRestriction P Λ β i ⋙ toModuleCat.{v} ≅
+def gradedColorRestrictionCompToModuleCatIso :
+    gradedColorRestriction P Λ β i ⋙ toModuleCat.{v} ≅
       toModuleCat.{v} ⋙ restriction P Λ β (Finsupp.single i 1) :=
   Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _ (shiftFunctorCompToModuleCatIso _) ≪≫
       gradedRestrictionCompToModuleCatIso P Λ β (Finsupp.single i 1)
 
-instance : (gradedColourRestriction.{v} P Λ β i).Additive := by
-  unfold gradedColourRestriction
+/-- The degree-`p` piece of `Eᵢ M` is the idempotent piece of `M` in the shifted degree. -/
+@[simp]
+theorem mem_gradedColorRestriction_obj_piece_iff
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ
+      (n := β.degree + (Finsupp.single i 1).degree) (β + Finsupp.single i 1)))
+    {p : ℤ} (x : (gradedColorRestriction P Λ β i).obj M) :
+    x ∈ ((gradedColorRestriction P Λ β i).obj M).grading.piece p ↔
+      gradedRestrictionInclusion P Λ β (Finsupp.single i 1) M x ∈
+        M.grading.piece (p - A.symmetrizer i * (1 - A.corootPairing Λ β i)) := by
+  exact (mem_shiftObj_piece_iff _ _ _ _).trans
+    (mem_gradedRestriction_obj_piece_iff P Λ β (Finsupp.single i 1) M x)
+
+/-- The comparison for `Eᵢ` first forgets the shift, then compares graded and ungraded
+restriction. -/
+@[simp]
+theorem gradedColorRestrictionCompToModuleCatIso_hom_app
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ
+      (n := β.degree + (Finsupp.single i 1).degree) (β + Finsupp.single i 1))) :
+    (gradedColorRestrictionCompToModuleCatIso P Λ β i).hom.app M =
+      (shiftFunctorCompToModuleCatIso
+        (A.symmetrizer i * (1 - A.corootPairing Λ β i))).hom.app
+          ((gradedRestriction P Λ β (Finsupp.single i 1)).obj M) ≫
+        (gradedRestrictionObjLinearEquiv P Λ β (Finsupp.single i 1) M).toModuleIso.hom := by
+  -- The associator and shift comparison are identities on underlying vectors.
+  ext x
+  rfl
+
+/-- The inverse comparison for `Eᵢ` compares the restrictions, then restores the shift. -/
+@[simp]
+theorem gradedColorRestrictionCompToModuleCatIso_inv_app
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ
+      (n := β.degree + (Finsupp.single i 1).degree) (β + Finsupp.single i 1))) :
+    (gradedColorRestrictionCompToModuleCatIso P Λ β i).inv.app M =
+      (gradedRestrictionObjLinearEquiv P Λ β (Finsupp.single i 1) M).toModuleIso.inv ≫
+        (shiftFunctorCompToModuleCatIso
+          (A.symmetrizer i * (1 - A.corootPairing Λ β i))).inv.app
+            ((gradedRestriction P Λ β (Finsupp.single i 1)).obj M) := by
+  -- The inverse associator and shift comparison are identities on underlying vectors.
+  ext x
+  rfl
+
+instance : (gradedColorRestriction.{v} P Λ β i).Additive := by
+  unfold gradedColorRestriction
   infer_instance
 
 /-- `Eᵢ` preserves exact sequences over every commutative coefficient ring. -/
-theorem gradedColourRestriction_map_exact {S : ShortComplex (GradedModuleCat.{v}
+theorem gradedColorRestriction_map_exact {S : ShortComplex (GradedModuleCat.{v}
     (contentGradedPiece P Λ (n := β.degree + (Finsupp.single i 1).degree)
       (β + Finsupp.single i 1)))} (hS : S.Exact) :
-    (S.map (gradedColourRestriction P Λ β i)).Exact :=
-  map_exact_of_compToModuleCatIso (gradedColourRestrictionCompToModuleCatIso P Λ β i) hS
-
-private theorem gradedColourRestriction_preservesFiniteLimitsAndColimits :
-    Limits.PreservesFiniteLimits (gradedColourRestriction.{v} P Λ β i) ∧
-      Limits.PreservesFiniteColimits (gradedColourRestriction.{v} P Λ β i) :=
-  ((Functor.exact_tfae (gradedColourRestriction.{v} P Λ β i)).out 2 4).mp
-    fun _ hS ↦ gradedColourRestriction_map_exact P Λ β i hS
+    (S.map (gradedColorRestriction P Λ β i)).Exact :=
+  map_exact_of_compToModuleCatIso (gradedColorRestrictionCompToModuleCatIso P Λ β i) hS
 
 /-- `Eᵢ` is left exact. -/
-instance : Limits.PreservesFiniteLimits (gradedColourRestriction.{v} P Λ β i) :=
-  (gradedColourRestriction_preservesFiniteLimitsAndColimits P Λ β i).1
+instance : Limits.PreservesFiniteLimits (gradedColorRestriction.{v} P Λ β i) :=
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (gradedColorRestrictionCompToModuleCatIso P Λ β i)).1
 
 /-- `Eᵢ` is right exact. -/
-instance : Limits.PreservesFiniteColimits (gradedColourRestriction.{v} P Λ β i) :=
-  (gradedColourRestriction_preservesFiniteLimitsAndColimits P Λ β i).2
+instance : Limits.PreservesFiniteColimits (gradedColorRestriction.{v} P Λ β i) :=
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (gradedColorRestrictionCompToModuleCatIso P Λ β i)).2
 
 end Graded
 

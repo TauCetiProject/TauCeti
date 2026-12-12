@@ -147,6 +147,9 @@ def gradedCornerObjLinearEquiv (M : GradedModuleCat.{v} 𝒜) :
     ((he.mem_smul_top_iff_smul_eq_self (S := k) (M := M)).1 x.property)⟩
   invFun x := ⟨x.val, he.mem_smul_top_iff_smul_eq_self.2
     ((he.mem_smul_top_iff_smul_eq_self (S := ℤ) (M := M)).1 x.property)⟩
+  -- Both corner actions apply the same ambient scalar to the subtype value.
+  -- Changing the coefficient ring of the submodule only changes the membership proof,
+  -- so the inverse laws reduce by proof irrelevance.
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -194,18 +197,14 @@ theorem gradedCornerFunctor_map_exact (S : ShortComplex (GradedModuleCat.{v} �
     (S.map (he.gradedCornerFunctor he₀)).Exact :=
   map_exact_of_compToModuleCatIso (he.gradedCornerFunctorCompToModuleCatIso he₀) hS
 
-private theorem gradedCornerFunctor_preservesFiniteLimitsAndColimits :
-    Limits.PreservesFiniteLimits (he.gradedCornerFunctor.{v} he₀) ∧
-      Limits.PreservesFiniteColimits (he.gradedCornerFunctor.{v} he₀) :=
-  ((Functor.exact_tfae (he.gradedCornerFunctor.{v} he₀)).out 2 4).mp
-    (he.gradedCornerFunctor_map_exact he₀)
-
 /-- The graded corner functor is left exact. -/
 instance : Limits.PreservesFiniteLimits (he.gradedCornerFunctor.{v} he₀) :=
-  (he.gradedCornerFunctor_preservesFiniteLimitsAndColimits he₀).1
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (he.gradedCornerFunctorCompToModuleCatIso he₀)).1
 
 /-- The graded corner functor is right exact. -/
 instance : Limits.PreservesFiniteColimits (he.gradedCornerFunctor.{v} he₀) :=
-  (he.gradedCornerFunctor_preservesFiniteLimitsAndColimits he₀).2
+  (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    (he.gradedCornerFunctorCompToModuleCatIso he₀)).2
 
 end IsIdempotentElem

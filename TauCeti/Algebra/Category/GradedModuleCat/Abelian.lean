@@ -388,4 +388,15 @@ theorem map_exact_of_compToModuleCatIso {B : Type*} [Ring B] [Algebra k B]
   rw [← (S.map F).exact_map_iff_of_faithful toModuleCat]
   exact (ShortComplex.exact_iff_of_iso (S.mapNatIso e)).2 ((hS.map toModuleCat).map G)
 
+/-- A graded additive functor preserves finite limits and colimits if, after forgetting
+gradings, it agrees with an exact functor of module categories. -/
+theorem preservesFiniteLimitsAndColimits_of_compToModuleCatIso
+    {B : Type*} [Ring B] [Algebra k B]
+    {ℬ : ℤ → Submodule k B} {F : GradedModuleCat.{v} 𝒜 ⥤ GradedModuleCat.{w} ℬ}
+    [F.Additive] {G : ModuleCat.{v} A ⥤ ModuleCat.{w} B}
+    [G.PreservesZeroMorphisms] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+    (e : F ⋙ toModuleCat ≅ toModuleCat ⋙ G) :
+    PreservesFiniteLimits F ∧ PreservesFiniteColimits F :=
+  ((Functor.exact_tfae F).out 2 4).mp fun _ hS ↦ map_exact_of_compToModuleCatIso e hS
+
 end TauCeti.GradedModuleCat
