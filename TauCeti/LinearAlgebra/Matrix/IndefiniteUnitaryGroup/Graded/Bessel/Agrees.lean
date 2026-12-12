@@ -28,6 +28,9 @@ elements of the Bessel group of the target, provided `c` is a unit when `s` is o
 
 ## Main results
 
+* `TauCeti.gradedGrade_inr_castSucc`, `TauCeti.isUnit_stringMapCoeff_castSucc`: the source basis
+  vector `e_b` lies one grade above the target one `e'_b`, and for `e'_b` of nonnegative grade the
+  string map sends `e_b` to a unit multiple of `e'_b`.
 * `TauCeti.AgreesWithStringMap.mul_mul_apply`: for `D` and `G` raising the grade by at least `0`,
   `D w G` agrees with `D T G` at those entries.
 * `TauCeti.AgreesWithStringMap.mul_mul`: twisting by elements of the two Bessel groups preserves
@@ -41,12 +44,13 @@ elements of the Bessel group of the target, provided `c` is a unit when `s` is o
 * Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `grh/src/Lib/Weil/Periods/BesselIntegral.lean`, declarations
-  `New.Grading.agreesWithStringMap_mul_iff` and `New.Grading.exists_gradeOf_succ_isUnit_stringMap`,
-  and file `grh/src/Lib/Weil/Periods/Grading.lean`, declaration
-  `New.Grading.AgreesWithStringMap`. The statements follow these declarations, for matrices over a
-  commutative ring with involution in place of adelic matrices in rational coordinates of a
-  grading; the unit hypothesis on `c`, needed only for odd `s`, replaces the invertibility of the
-  constants of a grading.
+  `New.Grading.agreesWithStringMap_mul_iff` and `New.Grading.exists_gradeOf_succ_isUnit_stringMap`
+  (the grade and unit facts of the latter are `TauCeti.gradedGrade_inr_castSucc` and
+  `TauCeti.isUnit_stringMapCoeff_castSucc` here), and file
+  `grh/src/Lib/Weil/Periods/Grading.lean`, declaration `New.Grading.AgreesWithStringMap`. The
+  statements follow these declarations, for matrices over a commutative ring with involution in
+  place of adelic matrices in rational coordinates of a grading; the unit hypothesis on `c`, needed
+  only for odd `s`, replaces the invertibility of the constants of a grading.
 -/
 
 public section
@@ -78,6 +82,24 @@ theorem agreesWithStringMap_iff {w : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) R
 theorem agreesWithStringMap_stringMap :
     AgreesWithStringMap X X' s N c (stringMap X X' s N c) :=
   fun _ _ _ _ ↦ rfl
+
+variable (X X') in
+/-- The source basis vector `e_b` of `X ⊕ Fin (s + 1)` lies one grade above the target basis
+vector `e'_b` of `X' ⊕ Fin s`. -/
+theorem gradedGrade_inr_castSucc (b : Fin s) :
+    gradedGrade X (s + 1) (.inr b.castSucc) = gradedGrade X' s (.inr b) + 1 := by
+  simp only [gradedGrade_inr, Fin.val_castSucc]
+  omega
+
+/-- If `c` is a unit when `s` is odd, the string map sends the source basis vector `e_b`, one grade
+above a target basis vector `e'_b` of nonnegative grade, to a unit multiple of `e'_b`. -/
+theorem isUnit_stringMapCoeff_castSucc (hc : Odd s → IsUnit c) {b : Fin s}
+    (hb : 0 ≤ gradedGrade X' s (.inr b)) : IsUnit (stringMapCoeff s N c (b.castSucc : ℕ)) := by
+  -- In nonnegative target grade, `2 b < s`, where the coefficient is `1` or, for odd `s`, `c`.
+  have : 2 * (b : ℕ) < s := by simp only [gradedGrade_inr] at hb; omega
+  rcases Nat.even_or_odd s with hs | hs
+  · simp [stringMapCoeff_def, hs, this]
+  · simp [stringMapCoeff_def, Nat.not_even_iff_odd.mpr hs, this, hc hs]
 
 variable [Fintype X] [Fintype X']
 
@@ -149,27 +171,19 @@ theorem agreesWithStringMap_mul_mul_iff (hc : Odd s → IsUnit c)
   | _ b ih =>
   intro hb hib
   rw [← sub_eq_zero, ← Matrix.sub_apply]
-  -- The column `e_b` of the source, one grade higher, is sent by `T` to `1` or `c` times `e_b`.
-  have ha : 0 < gradedGrade X (s + 1) (.inr b.castSucc) := by
-    simp only [gradedGrade_inr, Fin.val_castSucc] at hb ⊢
-    omega
-  have hu : IsUnit (stringMapCoeff s N c (b.castSucc : ℕ)) := by
-    have : 2 * (b : ℕ) < s := by simp only [gradedGrade_inr] at hb; omega
-    rcases Nat.even_or_odd s with hs | hs
-    · simp [stringMapCoeff_def, hs, this]
-    · simp [stringMapCoeff_def, Nat.not_even_iff_odd.mpr hs, this, hc hs]
+  -- The column `e_b` of the source, one grade higher, is sent by `T` to a unit times `e_b`.
+  have hgr := gradedGrade_inr_castSucc X X' b
+  have ha : 0 < gradedGrade X (s + 1) (.inr b.castSucc) := by omega
   have key : ((((δ : GL (X' ⊕ Fin s) R) : Matrix (X' ⊕ Fin s) (X' ⊕ Fin s) R) - 1) *
       (w * ((γ : GL (X ⊕ Fin (s + 1)) R) : Matrix (X ⊕ Fin (s + 1)) (X ⊕ Fin (s + 1)) R)) :
         Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) R) i (.inr b.castSucc) = 0 := by
-    have hia : gradedGrade X' s i < gradedGrade X (s + 1) (.inr b.castSucc) := by
-      simp only [gradedGrade_inr, Fin.val_castSucc] at hib ⊢
-      omega
+    have hia : gradedGrade X' s i < gradedGrade X (s + 1) (.inr b.castSucc) := by omega
     rw [Matrix.sub_mul, Matrix.one_mul, Matrix.sub_apply, ← Matrix.mul_assoc, hδ i _ ha hia,
       h1 i _ ha hia, sub_self]
   rw [Matrix.mul_apply, Fintype.sum_eq_single (.inr b)] at key
-  · rw [h1 _ _ ha (by simp only [gradedGrade_inr, Fin.val_castSucc]; omega)] at key
+  · rw [h1 _ _ ha (by omega)] at key
     simp only [stringMap_inr_inr, ↓reduceIte] at key
-    exact hu.mul_left_eq_zero.mp key
+    exact (isUnit_stringMapCoeff_castSucc hc hb).mul_left_eq_zero.mp key
   -- The rows of higher grade vanish by induction; in the others `w γ` agrees with `T`, which
   -- has a single entry in the column `e_b`.
   intro l hl
@@ -179,7 +193,7 @@ theorem agreesWithStringMap_mul_mul_iff (hc : Odd s → IsUnit c)
       omega
     rw [Matrix.sub_apply, ih b' (gradedGrade_inr_lt_iff.mp hlt) i (by omega) (by omega), sub_self,
       zero_mul]
-  · rw [h1 l _ ha (by simp only [gradedGrade_inr, Fin.val_castSucc] at hle ha ⊢; omega)]
+  · rw [h1 l _ ha (by omega)]
     obtain x | b' := l
     · rw [stringMap_inl, mul_zero]
     rw [stringMap_apply_eq_zero_of_ne N c, mul_zero]
