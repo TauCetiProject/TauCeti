@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
 import TauCeti.NumberTheory.NumberField.Global.Ideles.WeakApproximation
 
@@ -16,6 +17,16 @@ approximation at infinity. In particular a character with a nonzero complex angu
 has infinite order even after restriction to the finite ideles. This detects nontriviality of
 powers of the character in finite Euler products.
 
+On finite ideles the norm character is read through the generalised index `[x] = |x|⁻¹`
+(`NumberField.FiniteAdeleRing.genIndex`): at the idele with finite part `x` and infinite part
+`1`, `|x|^s = [x]^{−s}`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_normPow_apply`), `|χ(x)| = [x]^{−σ}` for
+a Hecke character `χ` of shift `σ`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.norm_finitePart_apply`), `χ |·|^s = χ` on `Ô^×`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_of_mem_integralUnits`), and
+`(χ |·|^{−1/2})(x) = χ(x) [x]^{1/2}`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_neg_half_apply`).
+
 The angular nontriviality application is that of `New.IsHeckeOfType.ne_one` and
 `New.IsHeckeOfType.pow` in `Lib/ClassField/HeckeL/ContinuationAtOne.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`); here it follows
@@ -26,7 +37,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain NumberField
-open scoped NumberField
+open scoped NumberField NumberField.AdeleRing
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
@@ -78,5 +89,49 @@ theorem finitePart_pow_ne_one_of_complexAngularFrequency_ne_zero (χ : HeckeChar
     {n : ℕ} (hn : n ≠ 0) : χ.finitePart ^ n ≠ 1 := fun h ↦
   χ.not_isOfFinOrder_finitePart_of_complexAngularFrequency_ne_zero hw
     (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, h⟩)
+
+/-! ### The norm twists `χ |·|^s` on finite ideles -/
+
+section NormPow
+
+open NumberField.FiniteAdeleRing
+
+/-- **`|·|^s` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
+`|x|^s = [x]^{−s}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
+theorem finitePart_normPow_apply (s : ℂ) (x : 𝔸ᶠ[K]ˣ) :
+    ((normPow K s).finitePart x : ℂ) = ((genIndex K (x : 𝔸ᶠ[K]) : ℝ) : ℂ) ^ (-s) := by
+  have h_arg : ((genIndex K (x : 𝔸ᶠ[K]) : ℝ) : ℂ).arg ≠ Real.pi := by
+    rw [Complex.arg_ofReal_of_nonneg (by exact_mod_cast genIndex_nonneg _)]
+    exact Real.pi_pos.ne
+  rw [finitePart_apply, normPow_apply, coe_ideleClassNorm_ofFiniteIdele, Complex.ofReal_inv,
+    Complex.inv_cpow _ _ h_arg, Complex.cpow_neg]
+
+/-- **The modulus of a Hecke character on finite ideles.** At the idele with finite part `x` and
+infinite part `1`, `|χ(x)| = [x]^{−σ}`, where `σ` is the shift of `χ` and `[x] = |x|⁻¹` is the
+generalised index of `x`. -/
+theorem norm_finitePart_apply (χ : HeckeCharacter K) (x : 𝔸ᶠ[K]ˣ) :
+    ‖(χ.finitePart x : ℂ)‖ = (genIndex K (x : 𝔸ᶠ[K]) : ℝ) ^ (-χ.shift) := by
+  have h_nonneg : (0 : ℝ) ≤ genIndex K (x : 𝔸ᶠ[K]) := by exact_mod_cast genIndex_nonneg _
+  rw [finitePart_apply, norm_apply_eq_rpow_shift, coe_ideleClassNorm_ofFiniteIdele,
+    Real.inv_rpow h_nonneg, Real.rpow_neg h_nonneg]
+
+/-- **A norm twist on integral units.** For every Hecke character `χ` and every `s`, `χ |·|^s`
+agrees with `χ` at the ideles with finite part a unit of `Ô` and infinite part `1`. -/
+theorem finitePart_mul_normPow_of_mem_integralUnits (χ : HeckeCharacter K) (s : ℂ)
+    {u : 𝔸ᶠ[K]ˣ} (hu : u ∈ FiniteAdeleRing.integralUnits (𝓞 K) K) :
+    (χ * normPow K s).finitePart u = χ.finitePart u := by
+  ext
+  simp [finitePart_apply, ideleClassNorm_mk, ideleNorm_ofFiniteIdele_eq_one_of_mem_integralUnits hu]
+
+/-- **`υ |·|^{−1/2}` on finite ideles.** At the idele with finite part `x` and infinite part `1`,
+`(υ |·|^{−1/2})(x) = υ(x) [x]^{1/2}`, where `[x] = |x|⁻¹` is the generalised index of `x`. -/
+theorem finitePart_mul_normPow_neg_half_apply (υ : HeckeCharacter K) (x : 𝔸ᶠ[K]ˣ) :
+    ((υ * normPow K (-(2⁻¹ : ℂ))).finitePart x : ℂ) =
+      υ.finitePart x * ((genIndex K (x : 𝔸ᶠ[K]) : ℝ) ^ (2⁻¹ : ℝ) : ℝ) := by
+  rw [map_mul, ContinuousMonoidHom.mul_apply, Units.val_mul, finitePart_normPow_apply, neg_neg,
+    Complex.ofReal_cpow (by exact_mod_cast genIndex_nonneg _)]
+  norm_num
+
+end NormPow
 
 end TauCeti.GlobalNumberFields.HeckeCharacter

@@ -66,6 +66,18 @@ theorem sumAlgEquiv_single (m : K ⊕ J →₀ ℤ) (r : R) :
         (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
   simp [sumAlgEquiv]
 
+/-- A monomial whose exponent vanishes on every left variable regroups to a constant. -/
+theorem sumAlgEquiv_single_of_forall_inl_eq_zero {m : K ⊕ J →₀ ℤ}
+    (hm : ∀ k, m (Sum.inl k) = 0) (r : R) :
+    sumAlgEquiv R K J (single m r) =
+      algebraMap (LaurentRing R J) (LaurentRing (LaurentRing R J) K)
+        (single (Finsupp.sumFinsuppAddEquivProdFinsupp m).2 r) := by
+  have h : (Finsupp.sumFinsuppAddEquivProdFinsupp m).1 = 0 := by
+    ext k
+    rw [Finsupp.fst_sumFinsuppAddEquivProdFinsupp, hm, Finsupp.zero_apply]
+  rw [sumAlgEquiv_single, h, AddMonoidAlgebra.coe_algebraMap, Function.comp_apply,
+    Algebra.algebraMap_self, RingHom.id_apply]
+
 /-- The variables from the left summand remain variables after regrouping. -/
 @[simp]
 theorem sumAlgEquiv_X_inl (i : K) :
@@ -296,6 +308,33 @@ theorem mapAlgHom_polynomialLaurentSumAlgEquiv
   rw [polynomialLaurentSumAlgEquiv_apply, ← AlgHom.comp_apply, ← mapRangeAlgHom_comp, h,
     mapAlgHom_partiallyLaurentSumAlgEquiv]
   simp only [Subalgebra.equivOfEq_apply]
+
+/-- Evaluating the left variables at units commutes with reading polynomial coefficients as
+Laurent polynomials. -/
+@[simp]
+theorem toLaurent_aeval (x : K → (MvPolynomial J R)ˣ) (q : LaurentRing (MvPolynomial J R) K) :
+    MvPolynomial.toLaurent (aeval x q) =
+      aeval (fun k ↦ Units.map
+          ((MvPolynomial.toLaurent : MvPolynomial J R →ₐ[R] LaurentRing R J) :
+            MvPolynomial J R →* LaurentRing R J) (x k))
+        (mapAlgHom (K →₀ ℤ) MvPolynomial.toLaurent q) := by
+  induction q using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp [hx, hy]
+  | single a p => simp [mapAlgHom_single, aeval_single, Finsupp.prod, ← map_zpow]
+
+/-- Evaluating the regrouped left variables at units `x` evaluates a Laurent polynomial in
+`K ⊕ J` at `x` on `K` and at the variables on `J`. -/
+@[simp]
+theorem aeval_sumAlgEquiv (x : K → (LaurentRing R J)ˣ) (p : LaurentRing R (K ⊕ J)) :
+    aeval x (sumAlgEquiv R K J p) = aeval (Sum.elim x unitX) p := by
+  have h : ((aeval (R := LaurentRing R J) x).restrictScalars R).comp (sumAlgEquiv R K J).toAlgHom =
+      aeval (Sum.elim x unitX) := by
+    apply algHom_ext
+    rintro (i | j)
+    · simp
+    · simp [sumAlgEquiv_X_inr]
+  exact AlgHom.congr_fun h p
 
 /-- The coefficient at a nonnegative right exponent is the corresponding coefficient of
 the original polynomial, with the right exponent read in integers. -/

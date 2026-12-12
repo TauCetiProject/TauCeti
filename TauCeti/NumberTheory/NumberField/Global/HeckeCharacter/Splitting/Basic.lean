@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
@@ -61,6 +64,13 @@ phase on the ideles whose finite part is a unit of `Ô`, and `IsSplitting` state
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_mul_conj`: `υ(x conj x) = 1`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_ofFiniteIdele`: `υ` is trivial on
   the finite ideles in `Ô^×`.
+* `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finitePart_star`: on finite ideles,
+  `υ(conj x) = conj υ(x)`.
+* `IsSplitting.integralUnits_le_ker_finitePart_mul_normPow`,
+  `IsSplitting.norm_finitePart_mul_normPow_neg_half_sq` and
+  `IsSplitting.finitePart_mul_normPow_star`: on finite ideles, `υ |·|^s` is trivial on `Ô^×`,
+  `|(υ |·|^{−1/2})(x)|² = [x]` for the generalised index `[x] = |x|⁻¹`, and
+  `(υ |·|^s)(conj x) = conj ((υ |·|^{conj s})(x))`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.finiteComponent_apply_eq_one`: `υ` is
   unramified, its component at a finite place `v` being trivial on `𝓞_v^×`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.infiniteComponent_apply`: the component
@@ -88,6 +98,8 @@ The normalization and exponent convention follow `New.WeilData.chiFinAlgebraic` 
 The phase `TauCeti.CMType.idelePhase` is the character `S` built in `New.nonempty_splittingChar`
 in `src/Lib/ClassField/Global/CMSplittingCharacters.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
+The conjugation law `IsSplitting.finitePart_mul_normPow_star` generalises `New.chiFin_star` in
+`src/Lib/Weil/Construction/FiniteMultiplier.lean` of the same repository and commit.
 -/
 
 public section
@@ -204,6 +216,54 @@ theorem apply_ofFiniteIdele (hυ : υ.IsSplitting Φ) {u : (FiniteAdeleRing (�
   refine Units.ext ?_
   rw [hυ.apply_of_mem_integralUnits _ (by rwa [IdeleGroup.toFiniteIdele_ofFiniteIdele])]
   simp
+
+open scoped ComplexConjugate in
+/-- **A splitting character on conjugate finite ideles.** At the idele with finite part `conj x`
+and infinite part `1`, `υ(conj x) = conj υ(x)`, as `υ` is unitary and inverted by conjugation. -/
+theorem finitePart_star (hυ : υ.IsSplitting Φ) (x : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (υ.finitePart (star x) : ℂ) = conj (υ.finitePart x : ℂ) := by
+  have h_conj : IdeleGroup.ofFiniteIdele (𝓞 E) E (star x) =
+      complexConj E • IdeleGroup.ofFiniteIdele (𝓞 E) E x := by
+    rw [← units_map_finiteAdeleGaloisAction_complexConj, ofFiniteIdele_map_finiteAdeleGaloisAction]
+  simp only [finitePart_apply]
+  rw [h_conj, ← ideleClass_smul_mk, hυ.apply_conj, Units.val_inv_eq_inv_val,
+    Complex.inv_eq_conj (hυ.norm_apply _)]
+
+section NormPow
+
+open NumberField.FiniteAdeleRing
+open scoped NumberField.AdeleRing ComplexConjugate
+
+/-- For a splitting character `υ` and every `s`, `υ |·|^s` is trivial at the ideles with finite
+part a unit of `Ô` and infinite part `1`. -/
+theorem integralUnits_le_ker_finitePart_mul_normPow (hυ : υ.IsSplitting Φ) (s : ℂ) :
+    FiniteAdeleRing.integralUnits (𝓞 E) E ≤ (υ * normPow E s).finitePart.toMonoidHom.ker := by
+  intro u hu
+  rw [MonoidHom.mem_ker, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    finitePart_mul_normPow_of_mem_integralUnits _ _ hu]
+  ext
+  simp [finitePart_apply, hυ.apply_ofFiniteIdele hu]
+
+/-- `|(υ |·|^{−1/2})(x)|² = [x]` on finite ideles, for a splitting character `υ`. -/
+theorem norm_finitePart_mul_normPow_neg_half_sq (hυ : υ.IsSplitting Φ) (x : 𝔸ᶠ[E]ˣ) :
+    ‖((υ * normPow E (-(2⁻¹ : ℂ))).finitePart x : ℂ)‖ ^ 2 = genIndex E (x : 𝔸ᶠ[E]) := by
+  rw [norm_finitePart_apply, shift_mul, (shift_eq_zero_iff υ).2 hυ.norm_apply, shift_normPow,
+    ← Real.rpow_mul_natCast (by exact_mod_cast genIndex_nonneg _)]
+  norm_num
+
+/-- `(υ |·|^s)(conj x) = conj ((υ |·|^{conj s})(x))` on finite ideles, for a splitting
+character `υ`. -/
+theorem finitePart_mul_normPow_star (hυ : υ.IsSplitting Φ) (s : ℂ) (x : 𝔸ᶠ[E]ˣ) :
+    ((υ * normPow E s).finitePart (star x) : ℂ) =
+      conj ((υ * normPow E (conj s)).finitePart x : ℂ) := by
+  have h_arg : ((genIndex E (x : 𝔸ᶠ[E]) : ℝ) : ℂ).arg ≠ Real.pi := by
+    rw [Complex.arg_ofReal_of_nonneg (by exact_mod_cast genIndex_nonneg _)]
+    exact Real.pi_pos.ne
+  simp only [map_mul, ContinuousMonoidHom.mul_apply, Units.val_mul, finitePart_normPow_apply,
+    Units.coe_star, IsCMField.genIndex_star, hυ.finitePart_star]
+  rw [← map_neg, Complex.cpow_conj _ _ h_arg, Complex.conj_ofReal, Complex.conj_conj]
+
+end NormPow
 
 /-- **A splitting character is unramified**: its component at a finite place `v` is trivial on
 the units of `𝓞_v`, the `u ∈ E_v^×` with `|u|_v = 1`. -/
