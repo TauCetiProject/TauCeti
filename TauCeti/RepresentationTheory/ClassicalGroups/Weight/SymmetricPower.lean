@@ -107,15 +107,17 @@ variable {k : Type} [CommRing k] {n d : ℕ}
 eigenvalue the product of the entries it lists, repetitions included.
 
 This is deliberately not a `simp` lemma: `Representation.symmetricPower_apply` already rewrites
-the left-hand side to `SymmetricPower.map (stdRep k n (diagGL t))`, so it is not in `simp` normal
+the left-hand side to `SymmetricPower.map (stdRep k n (GeneralLinearGroup.diagonal t))`, so it is
+not in `simp` normal
 form. -/
 theorem symPowerRep_diagGL_apply_basis (t : Fin n → kˣ) (s : Sym (Fin n) d) :
-    symPowerRep k n d (diagGL t) ((Pi.basisFun k (Fin n)).symmetricPower d s) =
+    symPowerRep k n d (GeneralLinearGroup.diagonal t) ((Pi.basisFun k (Fin n)).symmetricPower d s) =
       ((s : Multiset (Fin n)).map fun i => (t i : k)).prod •
         (Pi.basisFun k (Fin n)).symmetricPower d s := by
   rw [Representation.symmetricPower_apply,
     Module.Basis.map_symmetricPower_of_apply (Pi.basisFun k (Fin n))
-      (stdRep k n (diagGL t)) (fun i => (t i : k)) (stdRep_diagGL_apply_basisFun t) s]
+      (stdRep k n (GeneralLinearGroup.diagonal t)) (fun i =>
+          (t i : k)) (stdRep_diagGL_apply_basisFun t) s]
 
 /-- The product of the standard basis vectors listed by `s` has weight the multiplicity vector of
 `s`. -/

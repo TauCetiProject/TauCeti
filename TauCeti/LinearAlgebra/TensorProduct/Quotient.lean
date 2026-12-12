@@ -543,7 +543,7 @@ theorem ker_rTensor_mkQ_smul_top (y : S) :
     have h : ⇑(AlgebraTensorModule.rTensor R M (lsmul S N y)) = (y • ·) :=
       funext fun w ↦ (AlgebraTensorModule.smul_eq_lsmul_rTensor y w).symm
     ext w
-    simp [Submodule.mem_smul_pointwise_iff_exists, LinearMap.mem_range, h]
+    simp [Submodule.mem_smul_pointwise_iff_exists, h]
   rw [← hN, ker_rTensor_mkQ, hNM]
 
 /-- If `I S ≤ J`, the image of `N ⊗[R] I M` in `N ⊗[R] M` lies in `J (N ⊗[R] M)`. -/

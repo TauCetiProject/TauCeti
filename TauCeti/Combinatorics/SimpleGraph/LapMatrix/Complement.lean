@@ -48,10 +48,8 @@ private theorem lapEigenvalues_compl_castSucc {m : ℕ} (hm : Fintype.card V = m
   have hC := Gᶜ.isHermitian_lapMatrix ℝ
   have hdiff : A - Gᶜ.lapMatrix ℝ = Matrix.of 1 := by
     dsimp only [A, n]
-    rw [G.lapMatrix_compl ℝ]
-    abel_nf
-    -- the constant function `1 : V → V → ℝ` is `fun _ _ ↦ 1` by definition
-    rfl
+    rw [G.lapMatrix_compl ℝ, neg_add_eq_sub, sub_right_comm _ (Matrix.of _), sub_sub_cancel]
+    simp only [Pi.one_def]
   have hrank : (A - Gᶜ.lapMatrix ℝ).rank ≤ 1 := by
     have h := Matrix.rank_vecMulVec_le (1 : V → ℝ) (1 : V → ℝ)
     rw [vecMulVec_one] at h
