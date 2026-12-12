@@ -391,6 +391,20 @@ theorem binaryFormRep_adjugate_linearFormPow (M : Matrix (Fin 2) (Fin 2) ℤ) (v
   simp only [map_add, map_mul, map_neg]
   ring
 
+/-- Scaling the zero `(x, y)` of `(xY - yX)ʷ` by `t` multiplies the form by `tʷ`. -/
+theorem linearFormPow_mul_mul (t x y : R) :
+    linearFormPow R w (t * x) (t * y) = t ^ w • linearFormPow R w x y := by
+  apply Subtype.ext
+  simp only [coe_linearFormPow, Submodule.coe_smul, smul_eq_C_mul, map_mul, map_pow]
+  rw [← mul_pow]
+  ring
+
+/-- Changing coefficients sends `(xY - yX)ʷ` to `(f(x)Y - f(y)X)ʷ`. -/
+@[simp]
+theorem mapHomogeneousSubmodule_linearFormPow {S : Type*} [CommRing S] (f : S →+* R) (x y : S) :
+    mapHomogeneousSubmodule f w (linearFormPow S w x y) = linearFormPow R w (f x) (f y) :=
+  Subtype.ext <| by simp
+
 variable (R w) in
 /-- **The binary form attached to a functional.** A linear functional `φ` on the binary forms of
 degree `w` determines the binary form `D φ` whose value at `(x, y)` is `φ ((xY - yX)ʷ)`
