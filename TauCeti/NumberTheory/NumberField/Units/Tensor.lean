@@ -16,8 +16,8 @@ import Mathlib.RingTheory.Flat.TorsionFree
 # Integral units with extended coefficients
 
 For a field `K`, write `𝓞 K` for its ring of integers and `E = (𝓞 K)ˣ`. The quotient `Kˣ / E` is
-torsion-free: if `x ^ n` is an integral unit for some `n ≠ 0`, then `x` and `x⁻¹` are integral
-over `ℤ`, so `x` is itself an integral unit. A torsion-free abelian group is flat over `ℤ`, so for
+torsion-free: if `x ^ n` is an integral unit for some `n ≠ 0`, then `x` is integral over `ℤ`,
+and an integer with a unit power is a unit. A torsion-free abelian group is flat over `ℤ`, so for
 every ring `O` the map
 
 `O ⊗ E → O ⊗ Kˣ`
@@ -53,18 +53,17 @@ theorem mem_range_unitsMap_of_pow_mem {x : Kˣ} {n : ℕ} (hn : n ≠ 0)
     (hx : x ^ n ∈ (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K)).range) :
     x ∈ (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K)).range := by
   obtain ⟨u, hu⟩ := hx
-  have hpos := Nat.pos_of_ne_zero hn
-  -- `x ^ n` and `x⁻¹ ^ n` are the values of the integral units `u` and `u⁻¹`
-  have h₁ : IsIntegral ℤ (x : K) := IsIntegral.of_pow hpos <| by
+  -- `x` is integral, since its power `x ^ n` is the value of the integral unit `u`
+  have h₁ : IsIntegral ℤ (x : K) := IsIntegral.of_pow (Nat.pos_of_ne_zero hn) <| by
     rw [← Units.val_pow_eq_pow_val, ← hu]
     exact (u : 𝓞 K).isIntegral_coe
-  have h₂ : IsIntegral ℤ ((x⁻¹ : Kˣ) : K) := IsIntegral.of_pow hpos <| by
-    rw [← Units.val_pow_eq_pow_val, inv_pow, ← hu, ← map_inv]
-    exact ((u⁻¹ : (𝓞 K)ˣ) : 𝓞 K).isIntegral_coe
-  -- so `x` and `x⁻¹` are the values of mutually inverse integers
-  obtain ⟨a, ha⟩ : ∃ a : 𝓞 K, (a : K) = x := ⟨⟨x, h₁⟩, rfl⟩
-  obtain ⟨b, hb⟩ : ∃ b : 𝓞 K, (b : K) = ((x⁻¹ : Kˣ) : K) := ⟨⟨_, h₂⟩, rfl⟩
-  refine ⟨⟨a, b, ?_, ?_⟩, Units.ext ha⟩ <;> ext <;> simp [ha, hb]
+  -- so `x` is an integer `a` whose power `a ^ n` is the unit `u`, and hence a unit itself
+  obtain ⟨a, hax⟩ : ∃ a : 𝓞 K, algebraMap (𝓞 K) K a = x := ⟨⟨x, h₁⟩, rfl⟩
+  have ha : a ^ n = u := coe_injective <| by
+    rw [map_pow, hax, ← Units.val_pow_eq_pow_val, ← hu]
+    rfl
+  obtain ⟨w, hw⟩ := (isUnit_pow_iff hn).1 (ha ▸ u.isUnit)
+  exact ⟨w, Units.ext <| by simp [hw, hax]⟩
 
 /-- **Extending coefficients preserves the integral units.** For every ring `O`, the
 map `O ⊗ (𝓞 K)ˣ → O ⊗ Kˣ` induced by the inclusion of units is injective, because `Kˣ / (𝓞 K)ˣ`

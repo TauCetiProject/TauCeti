@@ -8,16 +8,18 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.FieldTheory.Galois.NormCharSum
+public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.NumberTheory.NumberField.Norm
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import Mathlib.RingTheory.RootsOfUnity.Minpoly
 import TauCeti.NumberTheory.NumberField.Units.Tensor
+import TauCeti.RingTheory.Norm.Equiv
 
 /-!
 # The character sums of cyclotomic numbers are units
 
-Let `F ⊆ L ⊆ M` be fields with `L/F` finite and both `L/F` and `M/F` normal, let `O` be a domain
+Let `F ⊆ L ⊆ M` be fields with `L/F` finite and `M/F` normal, let `O` be a domain
 and `χ : Gal(L/F) →* Oˣ` a nontrivial linear character. For a unit `z` of `M`, the character sum
 of its relative norm is `ξ_χ(z) = S_χ(1 ⊗ N_{M/L} z) ∈ O ⊗ Lˣ` (`TauCeti.charSumNorm`).
 
@@ -37,12 +39,15 @@ is Rubin's statement that `ξ_{L,χ}` lies in `E_L^χ`; over the layers `F = ℚ
 `ℤ_p`-extension, with `L = L_n` and `M = ℚ(μ_{f p^{n+1}})`, it gives `ξ_{n,χ} ∈ E_n^χ`.
 
 The Galois action on `(𝓞 L)ˣ` is the action of `Gal(L/F)` on `𝓞 L` restricted to its units
-(`Units.mulDistribMulActionRight`).
+(`NumberField.RingOfIntegers.unitsMulDistribMulAction`), and the inclusion `(𝓞 L)ˣ → Lˣ` is
+Galois-equivariant (`NumberField.RingOfIntegers.unitsIntertwiningMap`).
 
 ## Main results
 
 * `IsPrimitiveRoot.exists_unit_mul_one_sub_eq`: the conjugates of `1 - ζ` differ from it by
   units of the ring of integers.
+* `NumberField.RingOfIntegers.unitsIntertwiningMap`: the inclusion `(𝓞 L)ˣ → Lˣ` as a map of
+  representations of `Gal(L/F)`.
 * `TauCeti.exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm`: if the conjugates of
   `z` differ from `z` by integral units, then `ξ_χ(z)` is the image of an element of
   `(O ⊗ (𝓞 L)ˣ)^χ`.
@@ -90,25 +95,45 @@ theorem exists_unit_mul_one_sub_eq {E : Type*} [FunLike E M M] [RingHomClass E M
 
 end IsPrimitiveRoot
 
+namespace NumberField.RingOfIntegers
+
+variable (F L : Type*) [Field F] [Field L] [Algebra F L]
+
+/-- **The inclusion of the integral units is Galois-equivariant.** The map `(𝓞 L)ˣ → Lˣ`, written
+additively, as an intertwining map of the representations of `Gal(L/F)` on `(𝓞 L)ˣ` and `Lˣ`. -/
+noncomputable def unitsIntertwiningMap :
+    IntertwiningMap (ofMulDistribMulAction (L ≃ₐ[F] L) (𝓞 L)ˣ)
+      (ofMulDistribMulAction (L ≃ₐ[F] L) Lˣ) :=
+  (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap
+    |>.intertwiningMap_of_isIntertwiningMap _ _ fun τ v ↦ by
+      apply Additive.toMul.injective
+      ext
+      simp [← coe_eq_algebraMap, AlgEquiv.smul_units_def]
+
+/-- The underlying linear map of `unitsIntertwiningMap` is the inclusion of units. -/
+@[simp]
+theorem toLinearMap_unitsIntertwiningMap :
+    (unitsIntertwiningMap F L).toLinearMap =
+      (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap :=
+  (rfl)
+
+end NumberField.RingOfIntegers
+
 namespace TauCeti
 
 variable {O F L M : Type*} [CommRing O] [IsDomain O] [Field F] [Field L] [Field M] [Algebra F L]
   [FiniteDimensional F L] [Algebra L M] [Algebra F M] [IsScalarTower F L M]
   [Normal F M] (χ : (L ≃ₐ[F] L) →* Oˣ)
 
-attribute [local instance] Units.mulDistribMulActionRight
-
 /-- **`ξ_χ(z)` lies in the `χ`-part of the integral units** when every conjugate of `z` differs
 from `z` by a unit of the ring of integers: for a nontrivial character `χ` with values in a
 domain, `ξ_χ(z) = S_χ(1 ⊗ N_{M/L} z)` is the image of an element of `(O ⊗ (𝓞 L)ˣ)^χ` under the
-map `O ⊗ (𝓞 L)ˣ → O ⊗ Lˣ`. This element is unique, since that map is injective
-(`NumberField.RingOfIntegers.baseChange_unitsMap_injective`). -/
+map `O ⊗ (𝓞 L)ˣ → O ⊗ Lˣ` induced by the inclusion of units. This element is unique, since that
+map is injective (`NumberField.RingOfIntegers.baseChange_unitsMap_injective`). -/
 theorem exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm (hχ : χ ≠ 1) {z : Mˣ}
     (hz : ∀ σ : M ≃ₐ[F] M, ∃ u : (𝓞 M)ˣ, ((u : 𝓞 M) : M) * z = σ z) :
     ∃ e ∈ ((ofMulDistribMulAction (L ≃ₐ[F] L) (𝓞 L)ˣ).baseChange O).charEigenspace χ,
-      (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap.baseChange O e =
-        charSumNorm χ z := by
-  set j := (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap
+      (RingOfIntegers.unitsIntertwiningMap F L).baseChange O e = charSumNorm χ z := by
   -- the ratio of a conjugate of `N_{M/L} z` to `N_{M/L} z` is the norm of an integral unit
   obtain ⟨e, he⟩ := charSumNorm_mem_range_baseChange χ hχ
       (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)) (z := z) fun τ ↦ by
@@ -119,23 +144,15 @@ theorem exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm (hχ : χ �
     simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.smul_units_def,
       ← RingOfIntegers.coe_eq_algebraMap, NumberField.RingOfIntegers.coe_norm]
     -- `τ` extends to the automorphism `τ.liftNormal M` of `M`, and the norm intertwines them
-    have h : τ (Algebra.norm L (z : M)) = Algebra.norm L (τ.liftNormal M z) := by
-      rw [Algebra.norm_eq_of_equiv_equiv τ.toRingEquiv (τ.liftNormal M).toRingEquiv
-        (RingHom.ext fun x ↦ (τ.liftNormal_commutes M x).symm) (z : M)]
-      simp
-    rw [h, ← hu, map_mul]
-  -- the inclusion of integral units is Galois-equivariant, and so is its base change
-  obtain ⟨f, hf⟩ : ∃ f : IntertwiningMap (ofMulDistribMulAction (L ≃ₐ[F] L) (𝓞 L)ˣ)
-      (ofMulDistribMulAction (L ≃ₐ[F] L) Lˣ), f.toLinearMap = j :=
-    ⟨j.intertwiningMap_of_isIntertwiningMap _ _ fun τ v ↦ by
-      apply Additive.toMul.injective
-      ext
-      simp [j, ← RingOfIntegers.coe_eq_algebraMap, AlgEquiv.smul_units_def], rfl⟩
-  have hfO : ⇑(f.baseChange O) = ⇑(j.baseChange O) := by
-    rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange, hf]
-  have hinj : Function.Injective (f.baseChange O) :=
+    rw [AlgEquiv.liftNormal_norm, ← hu, map_mul]
+  -- the base change of the equivariant inclusion of integral units is injective
+  have hfO : ⇑((RingOfIntegers.unitsIntertwiningMap F L).baseChange O) =
+      ⇑((Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap.baseChange O) := by
+    rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_baseChange,
+      RingOfIntegers.toLinearMap_unitsIntertwiningMap]
+  have hinj : Function.Injective ((RingOfIntegers.unitsIntertwiningMap F L).baseChange O) :=
     hfO ▸ RingOfIntegers.baseChange_unitsMap_injective O
-  refine ⟨e, (IntertwiningMap.apply_mem_charEigenspace_iff χ hinj).1 ?_, he⟩
+  refine ⟨e, (IntertwiningMap.apply_mem_charEigenspace_iff χ hinj).1 ?_, hfO ▸ he⟩
   rw [hfO, he]
   exact charSumNorm_mem_charEigenspace χ z
 
@@ -146,8 +163,7 @@ theorem exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm (hχ : χ �
 theorem exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm_one_sub (hχ : χ ≠ 1)
     {g : ℕ} [NeZero g] {ζ : M} (hζ : IsPrimitiveRoot ζ g) {z : Mˣ} (hz : (z : M) = 1 - ζ) :
     ∃ e ∈ ((ofMulDistribMulAction (L ≃ₐ[F] L) (𝓞 L)ˣ).baseChange O).charEigenspace χ,
-      (Units.map (algebraMap (𝓞 L) L : 𝓞 L →* L)).toAdditive.toIntLinearMap.baseChange O e =
-        charSumNorm χ z :=
+      (RingOfIntegers.unitsIntertwiningMap F L).baseChange O e = charSumNorm χ z :=
   exists_mem_charEigenspace_baseChange_unitsMap_eq_charSumNorm χ hχ fun σ ↦ hz ▸
     hζ.exists_unit_mul_one_sub_eq σ
 

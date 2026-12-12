@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.FieldTheory.Normal.Defs
+public import Mathlib.FieldTheory.Normal.Basic
 import Mathlib.LinearAlgebra.Trace
 import Mathlib.RingTheory.Norm.Basic
 
@@ -25,7 +25,9 @@ finite extension of an algebraically closed field, since their algebra maps are 
 
 For a tower `L/F/K` with `F/K` normal, the norm `N_{L/F}` is equivariant for `Aut(L/K)`: the
 norm of `σ x` is the restriction of `σ` to `F` applied to the norm of `x`, on elements and on
-units. The proof uses Mathlib's `Algebra.norm_eq_of_equiv_equiv`.
+units. The proof uses Mathlib's `Algebra.norm_eq_of_equiv_equiv`. Dually, for a tower `L/F/K` with
+`L/K` normal, an automorphism `σ` of `F/K` carries `N_{L/F}(x)` to `N_{L/F}` of the image of `x`
+under the extension `σ.liftNormal L` of `σ` to `L`.
 -/
 
 public section
@@ -96,6 +98,18 @@ theorem _root_.AlgEquiv.restrictNormal_norm {K F L : Type*} [Field K] [Field F] 
   rw [Algebra.norm_eq_of_equiv_equiv (σ.restrictNormal F).toRingEquiv σ.toRingEquiv
     (RingHom.ext (σ.restrictNormal_commutes F)) x]
   exact (σ.restrictNormal F).toRingEquiv.apply_symm_apply _
+
+/-- **The norm is equivariant for lifted automorphisms.** For a tower `L/F/K` with `L/K` normal
+and an automorphism `σ` of `F/K`, `σ` carries the norm `N_{L/F}(x)` to `N_{L/F}` of the image of
+`x` under the extension `σ.liftNormal L` of `σ` to `L`. -/
+@[simp]
+theorem _root_.AlgEquiv.liftNormal_norm {K F L : Type*} [Field K] [Field F] [Field L]
+    [Algebra K F] [Algebra K L] [Algebra F L] [IsScalarTower K F L] [Normal K L]
+    (σ : F ≃ₐ[K] F) (x : L) :
+    σ (Algebra.norm F x) = Algebra.norm F (σ.liftNormal L x) := by
+  rw [Algebra.norm_eq_of_equiv_equiv σ.toRingEquiv (σ.liftNormal L).toRingEquiv
+    (RingHom.ext fun y ↦ (σ.liftNormal_commutes L y).symm) x]
+  exact σ.toRingEquiv.apply_symm_apply _
 
 /-- **The norm on units is Galois-equivariant.** For a tower `L/F/K` with `F/K` normal and an
 automorphism `σ` of `L/K`, the restriction of `σ` to `F` carries `N_{L/F}(z)` to `N_{L/F}(σ z)`
