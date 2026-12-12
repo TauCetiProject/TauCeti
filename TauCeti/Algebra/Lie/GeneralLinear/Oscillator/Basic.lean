@@ -363,6 +363,14 @@ theorem oscillatorHom_single (i j : ι) (c : K) :
     oscillatorHom K p (Matrix.single i j c) = c • (oscRaise K p i * oscLower K p j) :=
   oscillatorLinearMap_single i j c
 
+variable (K) in
+/-- The oscillator representation depends only on the parity predicate, not on its decidability
+instance. -/
+theorem oscillatorHom_congr {q q' : ι → Prop} [DecidablePred q] [DecidablePred q']
+    (h : ∀ i, q i ↔ q' i) : oscillatorHom K q = oscillatorHom K q' := by
+  obtain rfl : q = q' := funext fun i ↦ propext (h i)
+  congr
+
 /-- The commutator of `A` with `R j` in the oscillator representation:
 `A · R j = R j · A + ∑ i, A i j • R i`. -/
 theorem oscillatorHom_mul_oscRaise (A : Matrix ι ι K) (j : ι) :
