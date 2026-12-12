@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Interval.Set.Defs
 public import TauCeti.Order.PFilter
 public import TauCeti.Order.PFilter.Generic
+public import TauCeti.Order.PFilter.Map
 
 /-!
 # Filters and genericity below a condition
@@ -91,61 +92,37 @@ end Set.Iic
 
 namespace Order.PFilter
 
-/-- The members below `p` of a filter containing `p` form a filter of `Set.Iic p`. -/
-private theorem isPFilter_preimage_val {F : PFilter P} (hp : p ∈ F) :
-    IsPFilter (Subtype.val ⁻¹' (F : Set P) : Set (Iic p)) := by
-  refine isPFilter_iff.2 ⟨⟨⟨p, le_rfl⟩, hp⟩, fun a ha b hb ↦ ?_,
-    fun a b hab ha ↦ F.mem_of_le (Subtype.coe_le_coe.2 hab) ha⟩
-  obtain ⟨c, hc, hca, hcb⟩ := F.directed _ ha _ hb
-  exact ⟨⟨c, hca.trans a.property⟩, hc, Subtype.coe_le_coe.1 hca, Subtype.coe_le_coe.1 hcb⟩
-
-/-- The upward closure in `P` of a filter of `Set.Iic p` is a filter of `P`. -/
-private theorem isPFilter_upperClosure_image_val (G : PFilter (Iic p)) :
-    IsPFilter {q : P | ∃ r ∈ G, (r : P) ≤ q} := by
-  obtain ⟨r, hr⟩ := G.nonempty
-  refine isPFilter_iff.2 ⟨⟨r, r, hr, le_rfl⟩, ?_,
-    fun a b hab ⟨r, hr, hra⟩ ↦ ⟨r, hr, hra.trans hab⟩⟩
-  rintro a ⟨r, hr, hra⟩ b ⟨s, hs, hsb⟩
-  obtain ⟨t, ht, htr, hts⟩ := G.directed r hr s hs
-  exact ⟨(t : P), ⟨t, ht, le_rfl⟩, (Subtype.coe_le_coe.2 htr).trans hra,
-    (Subtype.coe_le_coe.2 hts).trans hsb⟩
+/-- Each member of a filter containing `p` lies above a member of the filter below `p`: the local
+range condition for the inclusion of `Set.Iic p` into `P`. -/
+private theorem exists_val_mem_and_le {F : PFilter P} (hp : p ∈ F) (q : P) (hq : q ∈ F) :
+    ∃ r : Iic p, (r : P) ∈ F ∧ (r : P) ≤ q :=
+  let ⟨c, hc, hcq, hcp⟩ := F.directed q hq p hp
+  ⟨⟨c, hcp⟩, hc, hcq⟩
 
 /-- **Restriction below a condition.** The filters of `P` containing `p` correspond to the filters
-of `Set.Iic p`: a filter `F` containing `p` goes to its members below `p`, and a filter `G` of
-`Set.Iic p` goes to its upward closure in `P`. -/
+of `Set.Iic p`: a filter `F` containing `p` goes to its members below `p` (its pullback
+`Order.PFilter.comap` along the inclusion), and a filter `G` of `Set.Iic p` goes to its upward
+closure in `P` (its transport `Order.PFilter.map` along the inclusion). -/
 def orderIsoIic (p : P) : {F : PFilter P // p ∈ F} ≃o PFilter (Iic p) where
-  toFun F := (isPFilter_preimage_val F.property).toPFilter
-  invFun G := ⟨(isPFilter_upperClosure_image_val G).toPFilter, ⊤, G.top_mem,
-    (Set.Iic.coe_top p).le⟩
-  left_inv F := Subtype.ext <| SetLike.ext fun q ↦ by
-    simp only [IsPFilter.mem_toPFilter, mem_ofPred_eq, mem_preimage, SetLike.mem_coe]
-    refine ⟨fun ⟨r, hr, hrq⟩ ↦ F.val.mem_of_le hrq hr, fun hq ↦ ?_⟩
-    obtain ⟨c, hc, hcq, hcp⟩ := F.val.directed q hq p F.property
-    exact ⟨⟨c, hcp⟩, hc, hcq⟩
-  right_inv G := SetLike.ext fun q ↦ by
-    simp only [IsPFilter.mem_toPFilter, mem_ofPred_eq, mem_preimage, SetLike.mem_coe]
-    exact ⟨fun ⟨r, hr, hrq⟩ ↦ G.mem_of_le (Subtype.coe_le_coe.1 hrq) hr,
-      fun hq ↦ ⟨q, hq, le_rfl⟩⟩
-  map_rel_iff' {F F'} := by
-    simp only [Equiv.coe_fn_mk, ← SetLike.coe_subset_coe,
-      IsPFilter.coe_toPFilter, ← Subtype.coe_le_coe]
-    refine ⟨fun h q hq ↦ ?_, fun h q hq ↦ h hq⟩
-    -- A member `q` of `F` lies above a member `c` of `F` below `p`, which the hypothesis puts
-    -- into `F'`.
-    obtain ⟨c, hc, hcq, hcp⟩ := F.val.directed q hq p F.property
-    exact F'.val.mem_of_le hcq (@h ⟨c, hcp⟩ hc)
+  toFun F := F.val.comap (OrderHom.Subtype.val _) (fun _ _ ↦ Subtype.coe_le_coe.1)
+    (exists_val_mem_and_le F.property)
+  invFun G := ⟨G.map (OrderHom.Subtype.val _),
+    (mem_map _).2 ⟨⊤, G.top_mem, (Set.Iic.coe_top p).le⟩⟩
+  left_inv _ := Subtype.ext map_comap
+  right_inv _ := comap_map
+  map_rel_iff' := comap_le_comap_iff.trans Subtype.coe_le_coe
 
 variable {F : {F : PFilter P // p ∈ F}} {G : PFilter (Iic p)}
 
 /-- The restriction of a filter containing `p` consists of its members below `p`. -/
 @[simp]
 theorem mem_orderIsoIic {q : Iic p} : q ∈ orderIsoIic p F ↔ (q : P) ∈ F.val :=
-  Iff.rfl
+  mem_comap
 
 /-- The filter of `P` corresponding to a filter of `Set.Iic p` is its upward closure. -/
 @[simp]
 theorem mem_orderIsoIic_symm {q : P} : q ∈ ((orderIsoIic p).symm G).val ↔ ∃ r ∈ G, (r : P) ≤ q :=
-  Iff.rfl
+  mem_map _
 
 /-- The restriction below `p` of a filter containing `p` is generic for a family of tests below
 `p` exactly when the filter is generic for the same tests, viewed as sets of conditions of `P`. -/
