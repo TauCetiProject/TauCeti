@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.EvenColumns
+public import TauCeti.Combinatorics.Young.Partitions
+public import TauCeti.Combinatorics.Young.VerticalStrip
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 
@@ -35,19 +36,21 @@ two identities above relate the first to the other two, since `Ω` and `Σₙ e�
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableHsymm_mul`,
-  `TauCeti.SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableEsymm_mul`: in degree `n`,
+* `TauCeti.SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableHsymm_mul_sum_forall_even_colLen`,
+  `TauCeti.SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableEsymm_mul_sum_forall_even_rowLen`:
+  in degree `n`,
   `Σ_(λ ⊢ n) s_λ = Σ_(r + m = n) h_r · Σ_(μ ⊢ m, columns even) s_μ` and
   `Σ_(λ ⊢ n) s_λ = Σ_(r + m = n) e_r · Σ_(μ ⊢ m, rows even) s_μ`.
-* `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_hsymmSum_mul`,
-  `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_esymmSum_mul`: in the completion,
+* `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_hsymmSum_mul_mk_sum_forall_even_colLen`,
+  `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_esymmSum_mul_mk_sum_forall_even_rowLen`:
+  in the completion,
   `Σ_λ s_λ = Ω · Σ_(μ, columns even) s_μ` and `Σ_λ s_λ = (Σₙ eₙ) · Σ_(μ, rows even) s_μ`.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 5, Example 27: the identities of Littlewood, and their derivation from one another by
-  the Pieri rule.
+  Section 5, Examples 4 and 5(a)–(b): the identities of Littlewood, Example 5 deriving the
+  last two from the first by the Pieri rule.
 -/
 
 public section
@@ -59,27 +62,6 @@ open Finset _root_.DirectSum YoungDiagram
 namespace SymmetricFunction
 
 variable {R : Type*} [CommSemiring R]
-
-/-- If a property `Q` of Young diagrams has exactly one witness, with at most `n` cells, then
-exactly one partition `ν` of a summand `m` of `n = r + m` has a diagram with that property. -/
-private theorem sum_antidiagonal_card_filter_eq_one {n : ℕ} (Q : YoungDiagram → Prop)
-    [DecidablePred Q] (hQ : ∃! ν, Q ν) (hcard : ∀ ν, Q ν → ν.card ≤ n) :
-    ∑ p ∈ antidiagonal n, #{ν : p.2.Partition | Q (ofPartition ν)} = 1 := by
-  obtain ⟨ν₀, hν₀, huniq⟩ := hQ
-  have hle := hcard ν₀ hν₀
-  rw [sum_eq_single_of_mem (n - ν₀.card, ν₀.card) (mem_antidiagonal.mpr (by omega))]
-  · refine card_eq_one.mpr ⟨ν₀.toPartition rfl, eq_singleton_iff_unique_mem.mpr ⟨?_, ?_⟩⟩
-    · rw [mem_filter, ofPartition_toPartition]
-      exact ⟨mem_univ _, hν₀⟩
-    · intro ν hν
-      refine ofPartition_injective ?_
-      rw [ofPartition_toPartition]
-      exact huniq _ (mem_filter.mp hν).2
-  · rintro ⟨r, m⟩ hp hne
-    refine card_eq_zero.mpr (filter_eq_empty_iff.mpr fun ν _ hν => hne ?_)
-    have hm : m = ν₀.card := by rw [← huniq _ hν, card_ofPartition]
-    rw [mem_antidiagonal] at hp
-    exact Prod.ext (by dsimp only; omega) hm
 
 open scoped Classical in
 /-- **A Pieri-type rule with unique witnesses splits off the sum of all Schur functions.** Suppose
@@ -126,7 +108,7 @@ open scoped Classical in
 `Σ_(λ ⊢ n) s_λ = Σ_(r + m = n) h_r · Σ_(μ ⊢ m) s_μ`, the inner sum running over the partitions `μ`
 of `m` whose diagram has all its columns of even length. This is the degree-`n` part of
 `Σ_λ s_λ = Ω · Σ_(μ, columns even) s_μ`. -/
-theorem sum_of_stableSchur_eq_sum_of_stableHsymm_mul (n : ℕ) :
+theorem sum_of_stableSchur_eq_sum_of_stableHsymm_mul_sum_forall_even_colLen (n : ℕ) :
     ∑ μ : n.Partition, (of _ n (stableSchur R μ) : SymmetricFunction R) =
       ∑ p ∈ antidiagonal n, of _ p.1 (stableHsymm R p.1) *
         ∑ ν : p.2.Partition with ∀ j, Even ((ofPartition ν).colLen j),
@@ -140,7 +122,7 @@ open scoped Classical in
 `Σ_(λ ⊢ n) s_λ = Σ_(r + m = n) e_r · Σ_(μ ⊢ m) s_μ`, the inner sum running over the partitions `μ`
 of `m` whose diagram has all its rows of even length, that is, whose parts are all even. This is
 the degree-`n` part of `Σ_λ s_λ = (Σₙ eₙ) · Σ_(μ, rows even) s_μ`. -/
-theorem sum_of_stableSchur_eq_sum_of_stableEsymm_mul (n : ℕ) :
+theorem sum_of_stableSchur_eq_sum_of_stableEsymm_mul_sum_forall_even_rowLen (n : ℕ) :
     ∑ μ : n.Partition, (of _ n (stableSchur R μ) : SymmetricFunction R) =
       ∑ p ∈ antidiagonal n, of _ p.1 (stableEsymm R p.1) *
         ∑ ν : p.2.Partition with ∀ i, Even ((ofPartition ν).rowLen i),
@@ -159,27 +141,27 @@ open scoped Classical in
 /-- **The sum of all Schur functions is `Ω` times the sum over the diagrams with even columns**:
 `Σ_λ s_λ = Ω · Σ_μ s_μ` in the completion, with `Ω = Σₙ hₙ` and the second sum running over the
 partitions `μ` whose diagram has all its columns of even length. -/
-theorem mk_sum_stableSchur_eq_hsymmSum_mul :
+theorem mk_sum_stableSchur_eq_hsymmSum_mul_mk_sum_forall_even_colLen :
     mk (fun n => ∑ μ : n.Partition, stableSchur R μ) =
       hsymmSum R * mk (fun n =>
-        ∑ ν : n.Partition with ∀ j, Even ((ofPartition ν).colLen j), stableSchur R ν) :=
-  ext fun n => by
-    rw [coeff_mk, Subalgebra.coe_mul, PowerSeries.coeff_mul, map_sum,
-      SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableHsymm_mul]
-    exact sum_congr rfl fun p _ => by rw [coeff_hsymmSum, coeff_mk, map_sum]
+        ∑ ν : n.Partition with ∀ j, Even ((ofPartition ν).colLen j), stableSchur R ν) := by
+  rw [hsymmSum_def]
+  refine mk_eq_mk_mul_mk fun n => ?_
+  simpa only [map_sum] using
+    SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableHsymm_mul_sum_forall_even_colLen n
 
 open scoped Classical in
 /-- **The sum of all Schur functions is `Σₙ eₙ` times the sum over the diagrams with even rows**:
 `Σ_λ s_λ = (Σₙ eₙ) · Σ_μ s_μ` in the completion, the second sum running over the partitions `μ`
 whose diagram has all its rows of even length, that is, whose parts are all even. -/
-theorem mk_sum_stableSchur_eq_esymmSum_mul :
+theorem mk_sum_stableSchur_eq_esymmSum_mul_mk_sum_forall_even_rowLen :
     mk (fun n => ∑ μ : n.Partition, stableSchur R μ) =
       esymmSum R * mk (fun n =>
-        ∑ ν : n.Partition with ∀ i, Even ((ofPartition ν).rowLen i), stableSchur R ν) :=
-  ext fun n => by
-    rw [coeff_mk, Subalgebra.coe_mul, PowerSeries.coeff_mul, map_sum,
-      SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableEsymm_mul]
-    exact sum_congr rfl fun p _ => by rw [coeff_esymmSum, coeff_mk, map_sum]
+        ∑ ν : n.Partition with ∀ i, Even ((ofPartition ν).rowLen i), stableSchur R ν) := by
+  rw [esymmSum_def]
+  refine mk_eq_mk_mul_mk fun n => ?_
+  simpa only [map_sum] using
+    SymmetricFunction.sum_of_stableSchur_eq_sum_of_stableEsymm_mul_sum_forall_even_rowLen n
 
 end CompletedSymmetricFunction
 

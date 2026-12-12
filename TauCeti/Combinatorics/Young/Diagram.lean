@@ -49,7 +49,9 @@ locally finite order.  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
-(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`).
+(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`); in particular its columns all have even length
+exactly when its rows come in equal pairs, `μ_(2i+1) = μ_(2i)`
+(`YoungDiagram.forall_even_colLen_iff`).
 
 Rows also describe prepending full columns.  If `μ` and `ν` have at most `N` rows and
 `ν.rowLen i = μ.rowLen i + d` for every `i < N`, then `ν` is `μ` with `d` columns of the full
@@ -370,6 +372,35 @@ theorem card_filter_colLen_eq_rowLen_sub (μ : YoungDiagram) (m : ℕ) :
     rw [mem_iff_lt_colLen] at h1' h2'
     have hc : μ.colLen c = m + 1 := by omega
     simpa only [Fin.val_mk] using hc
+
+open Finset in
+/-- **The columns of a Young diagram all have even length exactly when its rows come in equal
+pairs**: `μ_(2i+1) = μ_(2i)` for every `i`. Indeed `μ_(2i) - μ_(2i+1)` counts the columns of the
+odd height `2i + 1` (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`). -/
+theorem forall_even_colLen_iff {μ : YoungDiagram} :
+    (∀ j, Even (μ.colLen j)) ↔ ∀ i, μ.rowLen (2 * i + 1) = μ.rowLen (2 * i) := by
+  -- Rows `2i` and `2i + 1` are equal exactly when no column has height `2i + 1`.
+  have hodd : ∀ i, μ.rowLen (2 * i + 1) = μ.rowLen (2 * i) ↔
+      ∀ j : Fin (μ.rowLen 0), μ.colLen j ≠ 2 * i + 1 := fun i => by
+    have hcard := card_filter_colLen_eq_rowLen_sub μ (2 * i)
+    have hanti : μ.rowLen (2 * i + 1) ≤ μ.rowLen (2 * i) := μ.rowLen_anti _ _ (Nat.le_succ _)
+    constructor
+    · intro he j hj
+      have hpos : 0 < #{j : Fin (μ.rowLen 0) | μ.colLen j = 2 * i + 1} :=
+        card_pos.mpr ⟨j, mem_filter.mpr ⟨mem_univ j, hj⟩⟩
+      omega
+    · intro hne
+      have hzero : #{j : Fin (μ.rowLen 0) | μ.colLen j = 2 * i + 1} = 0 :=
+        card_eq_zero.mpr (filter_eq_empty_iff.mpr fun j _ => hne j)
+      omega
+  constructor
+  · exact fun h i => (hodd i).mpr fun j hj => Nat.not_even_two_mul_add_one i (hj ▸ h j)
+  · intro h j
+    rcases Nat.even_or_odd (μ.colLen j) with he | ⟨i, hi⟩
+    · exact he
+    -- A column of positive height starts in the first row.
+    have hj : j < μ.rowLen 0 := mem_iff_lt_rowLen.mp (mem_iff_lt_colLen.mpr (by omega))
+    exact absurd hi ((hodd i).mp (h i) ⟨j, hj⟩)
 
 /-- A Young diagram has finitely many sub-diagrams, each being determined by its set of cells. -/
 theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by
