@@ -140,7 +140,7 @@ private theorem HasWeakLineDerivOn.enorm_sq_le_eLpNorm_mul_eLpNorm_of_inner
     simp [hv0]
   by_cases hu'top : eLpNorm u' 2 volume = ∞
   · simp [hu'top, ENNReal.mul_top hu0]
-  have hu' : MemLp u' 2 := lt_top_iff_ne_top.2 hu'top
+  have hu' : MemLp u' 2 := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 hu'top)
   have hg : Integrable fun t ↦ ‖v t‖ * ‖u' t‖ := hv2.norm.integrable_mul hu'.norm
   -- Hölder's inequality bounds `∫ ‖v‖ ‖u'‖` by `‖u‖₂ ‖u'‖₂`.
   have hH := enorm_integral_mul_le (μ := volume) (p := 2) (q := 2) (u := fun t ↦ ‖v t‖)
