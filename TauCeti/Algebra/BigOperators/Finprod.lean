@@ -115,6 +115,8 @@ multiplication by a left-regular element commutes with `finsum` even when the su
 * `Set.Finite.finprod_mem_comp_eq_multiset_prod_map` and
   `Set.Finite.finsum_mem_comp_eq_multiset_sum_map`: a product or sum of `g (f x)` over a finite
   set `s` factors through the multiset `hs.toFinset.val.map f`.
+* `Set.Finite.finsum_mem_insert_sdiff_singleton_add`: exchanging one element of a finite set
+  changes its sum by the difference of the exchanged weights, expressed without subtraction.
 * `Set.exists_finprod_mem_comp_eq_multiset_prod_map` and
   `Set.exists_finsum_mem_comp_eq_multiset_sum_map`: for any set `s`, `∏ᶠ x ∈ s, g (f x)` (or
   `∑ᶠ x ∈ s, g (f x)`) equals `(m.map g).prod` (or `(m.map g).sum`) for some multiset `m`.
@@ -618,6 +620,15 @@ theorem Multiset.finsum_count_eq_card {α R : Type*} [DecidableEq α] [AddCommMo
     Multiset.sum_replicate]
 
 namespace Set.Finite
+
+/-- Exchanging `f ∈ B` for `e ∉ B` preserves the sum after adding back the removed weight
+on the left and the inserted weight on the right. No cancellation is needed. -/
+theorem finsum_mem_insert_sdiff_singleton_add {α R : Type*} [AddCommMonoid R]
+    {B : Set α} {w : α → R} {e f : α} (hB : B.Finite) (he : e ∉ B) (hf : f ∈ B) :
+    (∑ᶠ x ∈ insert e (B \ {f}), w x) + w f = (∑ᶠ x ∈ B, w x) + w e := by
+  rw [finsum_mem_insert _ (notMem_subset sdiff_subset he) (hB.subset sdiff_subset),
+    ← finsum_mem_add_sdiff (singleton_subset_iff.2 hf) hB, finsum_mem_singleton]
+  ac_rfl
 
 /-- Taking the product of `g (f x)` over a finite set `s` factors through the multiset
 `hs.toFinset.val.map f` of values of `f` on `s`. -/
