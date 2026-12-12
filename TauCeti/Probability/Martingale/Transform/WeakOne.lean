@@ -157,9 +157,11 @@ private theorem mul_measure_lt_eNorm_transform_le_of_bounded {q : ℝ} (hq : 1 �
       ENNReal.toReal_ofReal hq0.le, ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hq0,
       eLpNorm_one_eq_lintegral_eNorm hgm]
     simpa only [ENNReal.rpow_one] using h
-  have hgmem : MemLp (g n) (ENNReal.ofReal q) μ := memLp_iff.2 <|
-    (ENNReal.rpow_lt_top_iff_of_pos hq0).1 <| hgq.trans_lt <|
-      ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by linarith) ENNReal.coe_ne_top) hg1.lt_top
+  -- `g n ∈ L¹ ∩ L^∞ ⊆ Lᵠ`.
+  have hgmem : MemLp (g n) (ENNReal.ofReal q) μ :=
+    (memLp_one_iff_integrable.2 ⟨hgm, (hasFiniteIntegral_def _ _).2 <| by
+        rw [← eLpNorm_one_eq_lintegral_eNorm hgm]; exact hg1.lt_top⟩).of_le_of_le
+      (memLp_top_of_bound hgm c hgle) one_ne_zero (ENNReal.one_le_ofReal.2 hq) le_top
   have hW : eLorentzNorm (transform z v n g) (ENNReal.ofReal q) ∞ μ ^ q ≤
       (K : ℝ≥0∞) ^ q * ((c : ℝ≥0∞) ^ (q - 1) * eLpNorm (g n) 1 μ) := by
     calc _ ≤ ((K : ℝ≥0∞) * eLpNorm (g n) (ENNReal.ofReal q) μ) ^ q :=
