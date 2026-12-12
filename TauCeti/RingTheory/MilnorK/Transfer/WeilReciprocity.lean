@@ -43,6 +43,8 @@ In degree two the corresponding product formula for the tame symbol and the fiel
 * `TauCeti.MilnorK.ratFuncTransferResidue_infty`,
   `TauCeti.MilnorK.ratFuncTransferResidue_adicOfIrreducible`: the term at infinity is `∂_∞`, and the
   term at `P_π` is `N_π ∂_π`.
+* `TauCeti.MilnorK.ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some`: the term at the
+  finite place indexed by `π` is `N_π ∂_π`.
 * `TauCeti.MilnorK.ratFuncTransferResidue_map_C_mul_ofUnit`,
   `TauCeti.MilnorK.ratFuncTransferResidue_degreeOneEquiv`: the term of `x {f}` at `v` is
   `ord_v(f) deg(v) x`, and the term of `{f}` is `ord_v(f) deg(v)` in `K_0ᴹ(F) = ℤ`.
@@ -83,10 +85,12 @@ theorem ratFuncTransferResidue_infty (n : ℕ) :
     ratFuncTransferResidue F n (infty F) = degreeRatFuncInftyResidue F n := by
   simp [ratFuncTransferResidue]
 
-/-- The term at the place of `π`, for `π` given as an index of the finite places. -/
-private theorem ratFuncTransferResidue_adicOfIrreducible_property {n : ℕ}
+/-- The term of Weil reciprocity at the finite place indexed by a monic irreducible polynomial `π`
+is `N_π ∂_π`. This is not a simp lemma: main's simp lemma
+`TauCeti.Place.ratFuncEquivMonicIrreducible_some` rewrites its left-hand side first. -/
+theorem ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some {n : ℕ}
     (π : {π : F[X] // π.Monic ∧ Irreducible π}) (y : degree (RatFunc F) (n + 1)) :
-    ratFuncTransferResidue F n (adicOfIrreducible π.property.2) y =
+    ratFuncTransferResidue F n (ratFuncEquivMonicIrreducible F (some π)) y =
       ratFuncPlaceTransfer F n π (ratFuncTotalResidue F n y π) := by
   simp [ratFuncTransferResidue, DirectSum.apply_eq_component ℤ]
 
@@ -95,8 +99,8 @@ private theorem ratFuncTransferResidue_adicOfIrreducible_property {n : ℕ}
 theorem ratFuncTransferResidue_adicOfIrreducible {n : ℕ} {π : F[X]} (hm : π.Monic)
     (hπ : Irreducible π) (y : degree (RatFunc F) (n + 1)) :
     ratFuncTransferResidue F n (adicOfIrreducible hπ) y =
-      ratFuncPlaceTransfer F n ⟨π, hm, hπ⟩ (ratFuncTotalResidue F n y ⟨π, hm, hπ⟩) :=
-  ratFuncTransferResidue_adicOfIrreducible_property ⟨π, hm, hπ⟩ y
+      ratFuncPlaceTransfer F n ⟨π, hm, hπ⟩ (ratFuncTotalResidue F n y ⟨π, hm, hπ⟩) := by
+  rw [← ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some, ratFuncEquivMonicIrreducible_some]
 
 /-- **The term of Weil reciprocity on `x {f}`**: for `x ∈ K_nᴹ(F)` and a unit `f` of `F(t)`, the
 term at a place `v` of the class `x {f}` of `K_{n+1}ᴹ(F(t))` is `ord_v(f) deg(v) x`. Here `y` is
@@ -118,9 +122,9 @@ theorem ratFuncTransferResidue_map_C_mul_ofUnit {n : ℕ} (v : Place F (RatFunc 
       Subtype.ext (by
         rw [coe_ratFuncTotalResidue_apply, hy, ratFuncResidue_map_C_mul, ratFuncResidue_ofUnit,
           SetLike.val_smul, coe_degreeMap, zsmul_eq_mul'])
-    rw [ratFuncEquivMonicIrreducible_some, ratFuncTransferResidue_adicOfIrreducible_property, h,
-      map_zsmul, ratFuncPlaceTransfer_degreeMap_algebraMap, degree_adicOfIrreducible, mul_smul,
-      natCast_zsmul]
+    rw [ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some, h,
+      ratFuncEquivMonicIrreducible_some, map_zsmul, ratFuncPlaceTransfer_degreeMap_algebraMap,
+      degree_adicOfIrreducible, mul_smul, natCast_zsmul]
 
 /-- **The terms in degree one**: for a unit `f` of `F(t)`, the term at a place `v` of the class
 `{f}` of `K_1ᴹ(F(t))` is `ord_v(f) deg(v)` in `K_0ᴹ(F) = ℤ`. -/
@@ -130,18 +134,24 @@ theorem ratFuncTransferResidue_degreeOneEquiv (v : Place F (RatFunc F)) (f : (Ra
   rw [ratFuncTransferResidue_map_C_mul_ofUnit v (degreeZeroEquiv 1) f _
     (by simp [coe_degreeZeroEquiv]), ← map_zsmul, smul_eq_mul, mul_one]
 
+/-- The terms of Weil reciprocity at the finite places, indexed by the monic irreducible
+polynomials, are those of Weil's formula, so only finitely many of them are nonzero. -/
+private theorem hasFiniteSupport_ratFuncTransferResidue_some {n : ℕ}
+    (y : degree (RatFunc F) (n + 1)) :
+    Function.HasFiniteSupport fun π ↦
+      ratFuncTransferResidue F n (ratFuncEquivMonicIrreducible F (some π)) y := by
+  simpa only [ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some] using
+    hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue y
+
 /-- For fixed `y`, the term `N_v ∂_v(y)` of Weil reciprocity vanishes at all but finitely many
 places `v`. -/
 theorem hasFiniteSupport_ratFuncTransferResidue {n : ℕ} (y : degree (RatFunc F) (n + 1)) :
     Function.HasFiniteSupport fun v ↦ ratFuncTransferResidue F n v y := by
-  -- Indexed by `Option` of the monic irreducible polynomials, the terms at the finite places are
-  -- those of Weil's formula.
+  -- Indexed by `Option` of the monic irreducible polynomials, the support is that of the finite
+  -- places together with possibly the place at infinity.
   have h : Function.HasFiniteSupport fun o ↦
-      ratFuncTransferResidue F n (ratFuncEquivMonicIrreducible F o) y := by
-    refine Set.finite_option.2 ?_
-    simpa [Function.HasFiniteSupport, Function.support,
-      ratFuncTransferResidue_adicOfIrreducible_property] using
-      hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue y
+      ratFuncTransferResidue F n (ratFuncEquivMonicIrreducible F o) y :=
+    Set.finite_option.2 (hasFiniteSupport_ratFuncTransferResidue_some y)
   simpa using h.fun_comp_of_injective (ratFuncEquivMonicIrreducible F).symm.injective
 
 /-- **Weil reciprocity on the projective line**: for `y ∈ K_{n+1}ᴹ(F(t))`,
@@ -153,14 +163,13 @@ theorem finsum_ratFuncTransferResidue {n : ℕ} (y : degree (RatFunc F) (n + 1))
   have hfin := hasFiniteSupport_ratFuncPlaceTransfer_ratFuncTotalResidue y
   -- Split the sum into the place at infinity and the finite places, then use Weil's formula.
   rw [← finsum_comp_equiv (ratFuncEquivMonicIrreducible F),
-    finsum_option (by simpa [Function.comp_def, ratFuncTransferResidue_adicOfIrreducible_property]
-      using hfin)]
+    finsum_option (hasFiniteSupport_ratFuncTransferResidue_some y)]
   have hcoe := (degree F n).subtype.toAddMonoidHom.map_finsum hfin
   simp only [LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype] at hcoe
   apply Subtype.ext
   simp only [ratFuncEquivMonicIrreducible_none, ratFuncTransferResidue_infty,
-    ratFuncEquivMonicIrreducible_some, ratFuncTransferResidue_adicOfIrreducible_property,
-    Submodule.coe_add, coe_degreeRatFuncInftyResidue_apply, hcoe, ZeroMemClass.coe_zero]
+    ratFuncTransferResidue_ratFuncEquivMonicIrreducible_some, Submodule.coe_add,
+    coe_degreeRatFuncInftyResidue_apply, hcoe, ZeroMemClass.coe_zero]
   rw [← neg_ratFuncInftyResidue_eq_finsum, add_neg_cancel]
 
 end TauCeti.MilnorK
