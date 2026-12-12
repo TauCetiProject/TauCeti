@@ -60,7 +60,7 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_diag_of_eq_subtractedResolventKernel
   have hF (z : ℂ) (hz : z ∈ UpperHalfPlane.upperHalfPlaneSet) :
       -⟪v, A.resolvent z v⟫_ℂ = resolventTransform μ z :=
     hA.neg_inner_resolvent_apply_eq_resolventTransform
-      (hA.mem_resolventSet_of_im_ne_zero (ne_of_gt hz)) v
+      (hA.mem_continuousResolventSet_of_im_ne_zero (ne_of_gt hz)) v
   have hbound : ∀ᶠ y : ℝ in atTop, y * ‖-⟪v, A.resolvent (y * I) v⟫_ℂ‖ ≤ μ.real Set.univ := by
     filter_upwards [eventually_gt_atTop 0] with y hy
     rw [hF _ (by simpa using hy)]
