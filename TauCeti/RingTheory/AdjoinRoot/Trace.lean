@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.RingTheory.Polynomial.Basic
+import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -44,11 +48,17 @@ for `g` running through the monic polynomials of a fixed large degree, vanish wh
 * `AdjoinRoot.trace_mk_eq_trace_aeval_companion` computes the trace using the companion matrix.
 * `AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits` sums the values at the roots in a splitting
   domain, with multiplicity.
+* `AdjoinRoot.algebraMap_trace_mk_eq_sum_aroots_of_splits`: the same over a field, for a modulus
+  that need not be monic.
 * `AdjoinRoot.trace_algebraMap`: `Tr_g(x) = deg g · x` for a scalar `x`.
 * `AdjoinRoot.trace_mk_eq_sum`: `Tr_g(f) = ∑ f_i p_i`.
 * `AdjoinRoot.trace_root_pow_mul`, `AdjoinRoot.trace_mk_mul`: additivity along products of monic
   polynomials.
 * `AdjoinRoot.trace_mk_X_sub_C`: `Tr_{X - c}(f) = f(c)`.
+* `AdjoinRoot.trace_mk_multiset_prod_X_sub_C`: `Tr_g(f) = ∑ f(a)` for `g = ∏ (X - a)`, over a
+  multiset of roots.
+* `AdjoinRoot.traceForm_toMatrix_rootPowBasis`: the Gram matrix of the trace form in the basis
+  `1, root, …, root ^ (n - 1)` is the matrix of traces `Tr(root ^ (i + j))`.
 * `AdjoinRoot.trace_root_pow_sub_trace_root_pow`, `AdjoinRoot.trace_mk_sub_trace_mk`: the change
   of the traces under a change of the coefficient of `X ^ (e - r)`.
 
@@ -85,6 +95,39 @@ theorem map_trace_mk_eq_sum_roots_of_splits {S : Type*} [CommRing S] [IsDomain S
     rw [Matrix.charpoly_map, Polynomial.charpoly_companion hg]
   rw [trace_mk_eq_trace_aeval_companion hg, AddMonoidHom.map_trace, ← Matrix.aeval_map,
     Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits (hc ▸ hs), hc]
+
+/-- Over a field `K`, the trace of `f` in `AdjoinRoot g` is, in any domain `L` over `K` in which
+`g` splits, the sum of the values of `f` at the roots of `g` in `L`, counted with multiplicity.
+Unlike `AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits`, the modulus need not be monic: a nonzero
+`g` generates the same ideal as the monic `g / lc(g)`. For `g = 0` both sides vanish, as
+`AdjoinRoot 0` is `K[X]`, which is not finite over `K`. -/
+theorem algebraMap_trace_mk_eq_sum_aroots_of_splits {K L : Type*} [Field K] [CommRing L]
+    [IsDomain L] [Algebra K L] {g : K[X]} (hs : (g.map (algebraMap K L)).Splits) (f : K[X]) :
+    algebraMap K L (Algebra.trace K (AdjoinRoot g) (mk g f)) =
+      ((g.aroots L).map fun α ↦ aeval α f).sum := by
+  rcases eq_or_ne g 0 with rfl | hg
+  · -- `AdjoinRoot 0` maps onto `K[X]`, which is not finite over `K`, so it has no finite basis.
+    have h0 : Algebra.trace K (AdjoinRoot (0 : K[X])) = 0 := by
+      refine Algebra.trace_eq_zero_of_not_exists_basis K ?_
+      rintro ⟨s, ⟨b⟩⟩
+      have := Module.Finite.of_basis b
+      let φ := liftAlgHom (0 : K[X]) (Algebra.ofId K K[X]) X (by simp)
+      refine Polynomial.not_finite (R := K) (Module.Finite.of_surjective φ.toLinearMap ?_)
+      exact fun p ↦ ⟨mk 0 p, by simp [φ, liftAlgHom_mk]⟩
+    simp [h0]
+  -- `g` and the monic `g * C lc(g)⁻¹` are associated, so their quotients are isomorphic.
+  have hu : IsUnit (C g.leadingCoeff⁻¹) := isUnit_C.2 (by simpa using hg)
+  let e := algEquivOfAssociated K g (g * C g.leadingCoeff⁻¹) (associated_mul_unit_right g _ hu)
+  have he : e (mk g f) = mk (g * C g.leadingCoeff⁻¹) f := by
+    rw [← aeval_eq, ← aeval_algHom_apply, algEquivOfAssociated_root, aeval_eq]
+  have hmap : (g * C g.leadingCoeff⁻¹).map (algebraMap K L) =
+      C (algebraMap K L g.leadingCoeff⁻¹) * g.map (algebraMap K L) := by
+    rw [Polynomial.map_mul, map_C, mul_comm]
+  have hc : algebraMap K L g.leadingCoeff⁻¹ ≠ 0 := by simpa using hg
+  rw [← Algebra.trace_eq_of_algEquiv e, he,
+    map_trace_mk_eq_sum_roots_of_splits _ (monic_mul_leadingCoeff_inv hg) (hmap ▸ hs.C_mul _),
+    hmap, roots_C_mul _ hc]
+  simp [aroots_def, eval_map_algebraMap]
 
 /-- For monic `g`, the trace of a scalar `x` in `AdjoinRoot g` is `deg g · x`, since `AdjoinRoot g`
 is free of rank `deg g`. -/
@@ -144,6 +187,30 @@ theorem trace_mk_X_sub_C (c : R) (f : R[X]) :
     rw [algebraMap_eq, ← mk_C, mk_eq_mk]
     exact X_sub_C_dvd_sub_C_eval
   rw [hmk, trace_algebraMap (monic_X_sub_C c), natDegree_X_sub_C, one_smul]
+
+/-- The trace of `f` modulo a product `∏ (X - a)` of linear factors, over a multiset `s` of roots,
+is the sum `∑ f(a)` of the values of `f` at the roots, counted with multiplicity. -/
+theorem trace_mk_multiset_prod_X_sub_C (s : Multiset R) (f : R[X]) :
+    Algebra.trace R (AdjoinRoot (s.map fun a ↦ X - C a).prod)
+        (mk (s.map fun a ↦ X - C a).prod f) = (s.map f.eval).sum := by
+  induction s using Multiset.induction_on with
+  | empty =>
+    -- Rewrite the modulus first to transport the quotient's algebra instances together.
+    rw [Multiset.map_zero, Multiset.prod_zero]
+    simp [mk_eq_zero.mpr (one_dvd f)]
+  | cons a s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons,
+      trace_mk_mul (monic_X_sub_C a) (monic_multiset_prod_of_monic _ _ fun b _ ↦ monic_X_sub_C b),
+      trace_mk_X_sub_C, ih, Multiset.map_cons, Multiset.sum_cons]
+
+/-- The Gram matrix of the trace form of `AdjoinRoot g` in the basis `1, root, …, root ^ (n - 1)`
+of `AdjoinRoot.rootPowBasis` is the matrix of traces `Tr (root ^ (i + j))`. -/
+theorem traceForm_toMatrix_rootPowBasis {g : R[X]} (hg : g.Monic) {n : ℕ}
+    (hn : g.natDegree = n) (i j : Fin n) :
+    (Algebra.traceForm R (AdjoinRoot g)).toMatrix (rootPowBasis hg hn) i j =
+      Algebra.trace R (AdjoinRoot g) (mk g (X ^ ((i : ℕ) + j))) := by
+  rw [LinearMap.BilinForm.toMatrix_apply, rootPowBasis_apply, rootPowBasis_apply,
+    Algebra.traceForm_apply, ← pow_add, map_pow (mk g), mk_X]
 
 /-- **Newton's identities** for the traces `p_j = Tr(α ^ j)` in `AdjoinRoot g`, `g` monic of degree
 `e`: for `0 < r ≤ e`, the coefficients of `X ^ (e - i)` in `g` satisfy

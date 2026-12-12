@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 public import TauCeti.Analysis.Complex.AppellHumbert.Proportional
+public import TauCeti.Analysis.Complex.AppellHumbert.Pullback
 
 /-!
 # Theta coordinates along a family of complex points
@@ -23,7 +24,11 @@ For a line bundle `M`, the function `θ_i` vanishes at `z` exactly when the sect
 at the point `φ z`, and theta coordinates of sections without common zero have no common zero.
 Two systems of theta coordinates along the same family, of any types, differ by a nowhere
 vanishing function. The product of a system of theta coordinates of type `D` with a nowhere
-vanishing theta function of type `D'` is a system of theta coordinates of type `D' + D`.
+vanishing theta function of type `D'` is a system of theta coordinates of type `D' + D`. The
+twisted translates by `a` of theta coordinates are theta coordinates along `z ↦ φ (z + a)`. Theta
+coordinates pass to pull-backs: along a continuous linear map `A` of the parameter spaces that maps
+the subgroup of the source into `L`, with the pulled-back type, and along a morphism of schemes
+with a lift to the sections.
 
 ## Main definitions
 
@@ -41,8 +46,14 @@ vanishing theta function of type `D'` is a system of theta coordinates of type `
   `φ z` lies in the locus where `s i` does not vanish exactly when `θ z i ≠ 0`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_eq_mul`: two systems of theta coordinates
   along the same family differ by a nowhere vanishing function.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.of_forall_eq_mul`: theta functions that are
+  nowhere vanishing multiples of theta coordinates along `φ`, evaluated at `g w`, are theta
+  coordinates along `φ ∘ g`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.mul`: the product with a nowhere vanishing theta
   function of type `D'` is a system of theta coordinates of type `D' + D`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.twistedTranslate`: the twisted translates by `a`
+  of theta coordinates of type `D` are theta coordinates along the translated family
+  `z ↦ φ (z + a)`, of the type whose semicharacter is that of `D` times `exp (2πi E (a, ·))`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_mem_thetaSpace_sub_forall_eq_mul`: if the
   `θ_i` have no common zero, the function by which a second system `θ'` of type `D'` differs from
   `θ` is a theta function of type `D' - D`.
@@ -56,6 +67,21 @@ vanishing theta function of type `D'` is a system of theta coordinates of type `
   `TauCeti.AlgebraicGeometry.HasThetaCoordinates.comp_sections`: compatibility with a lift of a
   morphism of schemes, and with a reindexing of the sections, in particular with the choice of a
   subfamily.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.tensorObj`,
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.tensorPow`: the products `θ_i * θ'_j` of theta
+  coordinates of types `D` and `D'` for sections of `M` and of `N` are theta coordinates of type
+  `D + D'` for the products of the sections, which are sections of `M ⊗ N`; the powers `θ_i ^ n`
+  are theta coordinates of type `n • D` for the tensor powers of the sections.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.hasThetaCoordinates_comp_iff`, with
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.comp_isSectionLift`: for a lift `Φ` of a morphism
+  `g : X' ⟶ X`, theta coordinates along a family of points of `X'` for the sections `Φ (s i)` are
+  the same as theta coordinates along the image family of points of `X` for the sections `s i`.
+* `TauCeti.AlgebraicGeometry.HasThetaCoordinates.pullback`,
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.pullback_of_isSectionLift`: for a continuous
+  linear map `A : W →L[ℂ] V` that maps a subgroup `K` of `W` into `L`, the functions `θ_i ∘ A` are
+  theta coordinates of type `D.pullback A hA` along `φ ∘ A` for the same sections, and along a
+  family of points of `X'` that a morphism `g : X' ⟶ X` maps to `φ ∘ A`, for the images of the
+  sections under a lift of `g`.
 
 ## References
 
@@ -132,6 +158,30 @@ theorem comp_sections (h : HasThetaCoordinates M s φ D θ) (e : ι' → ι) :
   mem_thetaSpace i := h.mem_thetaSpace (e i)
   isHomogeneousCoordinates z := (h.isHomogeneousCoordinates z).comp_sections e
 
+open MonoidalCategory in
+/-- **Theta coordinates of a tensor product.** If `θ` and `θ'` are systems of theta coordinates
+along the same family, of types `D` and `D'`, for sections `s i` of `M` and `t j` of `N`, then the
+products `θ_i * θ'_j` are theta coordinates of type `D + D'` for the products `s i ⊗ t j`, which
+are sections of `M ⊗ N`. -/
+theorem tensorObj {κ : Type*} {N : X.Modules} {t : κ → Γ(N, ⊤)} {θ' : V → κ → ℂ}
+    (h : HasThetaCoordinates M s φ D θ) (h' : HasThetaCoordinates N t φ D' θ') :
+    HasThetaCoordinates (M ⊗ N) (fun p : ι × κ ↦ Scheme.Modules.tmulRight M (t p.2) (s p.1)) φ
+      (D + D') fun z p ↦ θ z p.1 * θ' z p.2 where
+  mem_thetaSpace p := D.mul_mem_thetaSpace_add (h.mem_thetaSpace p.1) (h'.mem_thetaSpace p.2)
+  isHomogeneousCoordinates z := by
+    simpa only [map_mul] using
+      (h.isHomogeneousCoordinates z).tensorObj (h'.isHomogeneousCoordinates z)
+
+/-- **Theta coordinates of a tensor power.** If `θ` is a system of theta coordinates of type `D`
+for sections `s i` of `M`, then the powers `θ_i ^ n` are theta coordinates of type `n • D` for the
+tensor powers `(s i)ⁿ`, which are sections of the tensor power `TauCeti.tensorPow M n`. -/
+theorem tensorPow (h : HasThetaCoordinates M s φ D θ) (n : ℕ) :
+    HasThetaCoordinates (TauCeti.tensorPow M n) (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) φ
+      (n • D) fun z i ↦ θ z i ^ n where
+  mem_thetaSpace i := D.pow_mem_thetaSpace_nsmul (h.mem_thetaSpace i) n
+  isHomogeneousCoordinates z := by
+    simpa only [map_pow] using (h.isHomogeneousCoordinates z).tensorPow n
+
 /-- For a lift `Φ` of a morphism `g : X' ⟶ X`, theta coordinates along a family `φ'` of points of
 `X'` for the sections `Φ (s i)` are theta coordinates along the image family of points of `X` for
 the sections `s i`. -/
@@ -142,15 +192,87 @@ theorem of_isSectionLift {g : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → �
   mem_thetaSpace := h.mem_thetaSpace
   isHomogeneousCoordinates z := (h.isHomogeneousCoordinates z).of_isSectionLift hΦ
 
+/-- For a lift `Φ` of a morphism `g : X' ⟶ X`, theta coordinates along the image in `X` of a
+family `φ'` of points of `X'`, for the sections `s i`, are theta coordinates along `φ'` for the
+sections `Φ (s i)`. -/
+theorem comp_isSectionLift {g : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)}
+    {φ' : V → (Spec (.of ℂ) ⟶ X')} (hΦ : g.IsSectionLift M M' Φ)
+    (h : HasThetaCoordinates M s (fun z ↦ φ' z ≫ g) D θ) :
+    HasThetaCoordinates M' (Φ ∘ s) φ' D θ where
+  mem_thetaSpace := h.mem_thetaSpace
+  isHomogeneousCoordinates z := (h.isHomogeneousCoordinates z).comp_isSectionLift hΦ
+
+/-- **Theta coordinates and lifts of morphisms.** For a lift `Φ` of a morphism `g : X' ⟶ X` and a
+family `φ'` of points of `X'`, theta coordinates along `φ'` for the sections `Φ (s i)` are the
+same as theta coordinates along the image family of points of `X` for the sections `s i`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.IsSectionLift.hasThetaCoordinates_comp_iff
+    {g : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)} {φ' : V → (Spec (.of ℂ) ⟶ X')}
+    (hΦ : g.IsSectionLift M M' Φ) :
+    HasThetaCoordinates M' (Φ ∘ s) φ' D θ ↔ HasThetaCoordinates M s (fun z ↦ φ' z ≫ g) D θ :=
+  ⟨of_isSectionLift hΦ, comp_isSectionLift hΦ⟩
+
+/-- **Reparametrisation and rescaling of theta coordinates.** Let `θ` be a system of theta
+coordinates along a family `φ` parametrized by `V`, let `g : W → V` be any map from a second
+complex normed space, and let `θ₁ : W → ι → ℂ` be theta functions of a type `D₁`, for a subgroup of
+`W`, with `θ₁ w i = u w * θ (g w) i` for a nowhere vanishing function `u`. Then `θ₁` is a system of
+theta coordinates of type `D₁` along `φ ∘ g`, for the same sections. -/
+theorem of_forall_eq_mul {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] {K : Submodule ℤ W}
+    {D₁ : AppellHumbertData K} {θ₁ : W → ι → ℂ} (h : HasThetaCoordinates M s φ D θ) (g : W → V)
+    {u : W → ℂ} (hu0 : ∀ w, u w ≠ 0) (hθ₁ : ∀ i, (fun w ↦ θ₁ w i) ∈ D₁.thetaSpace)
+    (hθ₁u : ∀ w i, θ₁ w i = u w * θ (g w) i) : HasThetaCoordinates M s (φ ∘ g) D₁ θ₁ where
+  mem_thetaSpace := hθ₁
+  isHomogeneousCoordinates w := by
+    -- A unit multiple of the coordinates `θ (g w)` of the point `φ (g w)`.
+    simpa only [hθ₁u, Function.comp_apply, IsUnit.unit_spec, map_mul] using
+      (h.isHomogeneousCoordinates (g w)).units_mul
+        ((IsUnit.mk0 (u w) (hu0 w)).map (Scheme.ΓSpecIso (.of ℂ)).inv.hom).unit
+
+/-- **Theta coordinates pass to pull-backs along linear maps.** Let `A : W →L[ℂ] V` be a
+continuous linear map that maps a subgroup `K` of `W` into `L`. If `θ` is a system of theta
+coordinates of type `D` along `φ`, then `θ ∘ A` is a system of theta coordinates along `φ ∘ A`, of
+the type `D.pullback A hA` for `K`, for the same sections. -/
+theorem pullback {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] {K : Submodule ℤ W}
+    (h : HasThetaCoordinates M s φ D θ) (A : W →L[ℂ] V) (hA : Set.MapsTo A K L) :
+    HasThetaCoordinates M s (φ ∘ A) (D.pullback A hA) fun w ↦ θ (A w) where
+  mem_thetaSpace i := AppellHumbertData.comp_mem_thetaSpace_pullback (h.mem_thetaSpace i) A hA
+  isHomogeneousCoordinates w := h.isHomogeneousCoordinates (A w)
+
+/-- **Theta coordinates of a pulled-back linear system.** Let `g : X' ⟶ X` be a morphism with a
+lift `Φ` from `M` to `M'`, and let `A : W →L[ℂ] V` be a continuous linear map that maps a subgroup
+`K` of `W` into `L`. Let `φ'` be a family of points of `X'` parametrized by `W` that `g` maps to
+the family `φ ∘ A`. If `θ` is a system of theta coordinates of type `D` along `φ` for the sections
+`s i`, then `θ ∘ A` is a system of theta coordinates of type `D.pullback A hA` along `φ'` for the
+sections `Φ (s i)`. -/
+theorem pullback_of_isSectionLift {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    {K : Submodule ℤ W} {g : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)}
+    {φ' : W → (Spec (.of ℂ) ⟶ X')} (h : HasThetaCoordinates M s φ D θ)
+    (hΦ : g.IsSectionLift M M' Φ) (A : W →L[ℂ] V) (hA : Set.MapsTo A K L)
+    (hφ : ∀ w, φ' w ≫ g = φ (A w)) :
+    HasThetaCoordinates M' (Φ ∘ s) φ' (D.pullback A hA) fun w ↦ θ (A w) := by
+  have hφ' : (fun w ↦ φ' w ≫ g) = φ ∘ A := funext hφ
+  exact comp_isSectionLift hΦ (by rw [hφ']; exact h.pullback A hA)
+
 /-- **Theta coordinates times a nowhere vanishing theta function.** The product of a system of
 theta coordinates of type `D` with a nowhere vanishing theta function of type `D'` is a system of
 theta coordinates of type `D' + D`. -/
 theorem mul (h : HasThetaCoordinates M s φ D θ) {u : V → ℂ} (hu : u ∈ D'.thetaSpace)
-    (hu0 : ∀ z, u z ≠ 0) : HasThetaCoordinates M s φ (D' + D) fun z i ↦ u z * θ z i where
-  mem_thetaSpace i := D'.mul_mem_thetaSpace_add hu (h.mem_thetaSpace i)
-  isHomogeneousCoordinates z := by
-    simpa only [IsUnit.unit_spec, map_mul] using (h.isHomogeneousCoordinates z).units_mul
-      ((IsUnit.mk0 (u z) (hu0 z)).map (Scheme.ΓSpecIso (.of ℂ)).inv.hom).unit
+    (hu0 : ∀ z, u z ≠ 0) : HasThetaCoordinates M s φ (D' + D) fun z i ↦ u z * θ z i :=
+  h.of_forall_eq_mul id hu0 (fun i ↦ D'.mul_mem_thetaSpace_add hu (h.mem_thetaSpace i))
+    fun _ _ ↦ rfl
+
+/-- **Theta coordinates of a translate.** Let `θ` be a system of theta coordinates of type `D`
+along `φ`, and let `a : V`. The twisted translates
+`z ↦ exp (-(B (a, z) + B (a, a) / 2)) * θ (z + a) i` of the coordinates are a system of theta
+coordinates, for the same sections, along the translated family `z ↦ φ (z + a)`. Their type is
+`D + ofAddChar (D.riemannChar a)`: the form `B` of `D` is unchanged and the semicharacter is
+multiplied by `exp (2πi E (a, ·))`, for the Riemann form `E` of `D`. -/
+theorem twistedTranslate (h : HasThetaCoordinates M s φ D θ) (a : V) :
+    HasThetaCoordinates M s (fun z ↦ φ (z + a))
+      (D + AppellHumbertData.ofAddChar (D.riemannChar a))
+      fun z i ↦ D.twistedTranslate a (fun w ↦ θ w i) z :=
+  h.of_forall_eq_mul (· + a) (fun _ ↦ Complex.exp_ne_zero _)
+    (fun i ↦ AppellHumbertData.twistedTranslate_mem_thetaSpace (h.mem_thetaSpace i) a)
+    fun z _ ↦ D.twistedTranslate_apply a _ z
 
 /-- **Theta coordinates are unique up to a nowhere vanishing function.** Two systems of theta
 coordinates along the same family for the same sections, of any types, differ by a nowhere
@@ -217,11 +339,8 @@ variable [SheafOfModules.isInvertible X M]
 /-- The point `φ z` lies in the locus where the section `s i` does not vanish exactly when the
 theta coordinate `θ_i` does not vanish at `z`. -/
 theorem preimage_nonvanishingLocus_eq_top_iff (h : HasThetaCoordinates M s φ D θ) (z : V) (i : ι) :
-    φ z ⁻¹ᵁ M.nonvanishingLocus (s i) = ⊤ ↔ θ z i ≠ 0 := by
-  rw [(h.isHomogeneousCoordinates z).preimage_nonvanishingLocus i]
-  refine ⟨fun h1 h0 ↦ ?_, fun h0 ↦ Scheme.basicOpen_of_isUnit _ ((IsUnit.mk0 _ h0).map _)⟩
-  rw [h0, map_zero, Scheme.basicOpen_zero] at h1
-  exact bot_ne_top h1
+    φ z ⁻¹ᵁ M.nonvanishingLocus (s i) = ⊤ ↔ θ z i ≠ 0 :=
+  (h.isHomogeneousCoordinates z).preimage_nonvanishingLocus_eq_top_iff i
 
 /-- **Theta coordinates of sections without common zero have no common zero.** -/
 theorem exists_ne_zero (h : HasThetaCoordinates M s φ D θ)

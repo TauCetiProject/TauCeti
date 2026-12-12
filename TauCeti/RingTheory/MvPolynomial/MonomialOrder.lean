@@ -584,6 +584,40 @@ theorem monic_toMvPolynomial_iff {p : Polynomial R} {i : σ} :
 
 end ToMvPolynomial
 
+section XPowSubC
+
+variable [CommRing R]
+
+/-- For every monomial order and a nontrivial coefficient ring, the leading exponent of
+`Xᵢ ^ n - a` is that of `Xᵢ ^ n`. -/
+@[simp]
+theorem degree_X_pow_sub_C [Nontrivial R] (n : ℕ) (i : σ) (a : R) :
+    m.degree (X i ^ n - C a) = Finsupp.single i n := by
+  have h := m.degree_toMvPolynomial (Polynomial.X ^ n - Polynomial.C a) i
+  rwa [map_sub, map_pow, Polynomial.toMvPolynomial_X, Polynomial.toMvPolynomial_C,
+    Polynomial.natDegree_X_pow_sub_C] at h
+
+/-- For every monomial order and `n ≠ 0`, the polynomial `Xᵢ ^ n - a` is monic. -/
+@[simp]
+theorem monic_X_pow_sub_C {n : ℕ} (hn : n ≠ 0) (i : σ) (a : R) : m.Monic (X i ^ n - C a) := by
+  have h := (m.monic_toMvPolynomial_iff (i := i)).2 (Polynomial.monic_X_pow_sub_C a hn)
+  rwa [map_sub, map_pow, Polynomial.toMvPolynomial_X, Polynomial.toMvPolynomial_C] at h
+
+/-- For every monomial order and a nontrivial coefficient ring, the leading exponent of
+`Xᵢ ^ n - 1` is that of `Xᵢ ^ n`. -/
+@[simp]
+theorem degree_X_pow_sub_one [Nontrivial R] (n : ℕ) (i : σ) :
+    m.degree (X i ^ n - 1 : MvPolynomial σ R) = Finsupp.single i n := by
+  simpa using m.degree_X_pow_sub_C n i (1 : R)
+
+/-- For every monomial order and `n ≠ 0`, the polynomial `Xᵢ ^ n - 1` is monic. -/
+@[simp]
+theorem monic_X_pow_sub_one {n : ℕ} (hn : n ≠ 0) (i : σ) :
+    m.Monic (X i ^ n - 1 : MvPolynomial σ R) := by
+  simpa using m.monic_X_pow_sub_C hn i (1 : R)
+
+end XPowSubC
+
 section Lex
 
 /-- For the lexicographic order, the monomials supported in an upper set of variables form a

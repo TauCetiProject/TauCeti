@@ -49,6 +49,9 @@ are compatible with composition of points and with lifts of morphisms.
   vectors of homogeneous coordinates are exactly the unit multiples of one of them.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus`: the preimage
   of the nonvanishing locus of `s i` is the basic open of the coordinate `v i`.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus_eq_top_iff`:
+  a point with values in a field maps into the nonvanishing locus of `s i` exactly when its
+  coordinate `v i` is not zero.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.span_range_eq_top`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_isUnit`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_isUnit_of_isLocalRing`: for
@@ -60,6 +63,18 @@ are compatible with composition of points and with lifts of morphisms.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp_sections`: compatibility with
   composition of points, with a lift of a morphism `f : X' ⟶ X`, and with the choice of a
   subfamily of the sections.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.apply_eq_appLE_mul`: if the point maps
+  into an open `U` on which `s j = r • s i` for a function `r` on `U`, then `v j` is `v i` times
+  the pull-back of `r`; so quotients of homogeneous coordinates are values of functions.
+* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.tensorObj`,
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.tensorPow`: the products `v i * w j` of
+  homogeneous coordinates for sections of `M` and of `N` are homogeneous coordinates for the
+  products `s i ⊗ t j` of the sections, which are sections of `M ⊗ N`, and the powers `v i ^ n`
+  are homogeneous coordinates for the tensor powers of the sections.
+* `AlgebraicGeometry.Scheme.Hom.IsSectionLift.isHomogeneousCoordinates_comp_iff`, with
+  `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.comp_isSectionLift`: for a lift `Φ` of
+  `f : X' ⟶ X`, the homogeneous coordinates of a point `x'` of `X'` for the sections `Φ (s i)` are
+  the homogeneous coordinates of the point `x' ≫ f` of `X` for the sections `s i`.
 
 ## References
 
@@ -173,12 +188,74 @@ theorem of_isSectionLift {f : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → �
   obtain ⟨Ψ, hΨ, hv⟩ := h
   exact ⟨Ψ ∘ Φ, hΦ.comp hΨ, hv⟩
 
+/-- For a lift `Φ` of a morphism `f : X' ⟶ X`, homogeneous coordinates of the point `x' ≫ f` of
+`X` for the sections `s i` are homogeneous coordinates of the point `x'` of `X'` for the sections
+`Φ (s i)`. -/
+theorem comp_isSectionLift {f : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)}
+    (hΦ : f.IsSectionLift M M' Φ) {x' : T ⟶ X'}
+    (h : (x' ≫ f).IsHomogeneousCoordinates M s v) :
+    x'.IsHomogeneousCoordinates M' (Φ ∘ s) v := by
+  obtain ⟨Θ, hΘ, hv⟩ := h
+  obtain ⟨Ψ, hΨ, hΨΦ⟩ := hΦ.exists_isSectionLift_comp_eq hΘ
+  exact ⟨Ψ, hΨ, fun i ↦ (hΨΦ (s i)).trans (hv i)⟩
+
+/-- **Homogeneous coordinates and lifts of morphisms.** For a lift `Φ` of a morphism
+`f : X' ⟶ X`, a vector is a vector of homogeneous coordinates of a point `x'` of `X'` for the
+sections `Φ (s i)` exactly when it is one of the point `x' ≫ f` of `X` for the sections `s i`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.IsSectionLift.isHomogeneousCoordinates_comp_iff
+    {f : X' ⟶ X} {M' : X'.Modules} {Φ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ)
+    {x' : T ⟶ X'} :
+    x'.IsHomogeneousCoordinates M' (Φ ∘ s) v ↔ (x' ≫ f).IsHomogeneousCoordinates M s v :=
+  ⟨of_isSectionLift hΦ, comp_isSectionLift hΦ⟩
+
 /-- Homogeneous coordinates of a point for a family of sections restrict to homogeneous
 coordinates for each of its subfamilies, and more generally for each reindexing of the family. -/
 theorem comp_sections {ι' : Type*} (h : x.IsHomogeneousCoordinates M s v) (e : ι' → ι) :
     x.IsHomogeneousCoordinates M (s ∘ e) (v ∘ e) := by
   obtain ⟨Φ, hΦ, hv⟩ := h
   exact ⟨Φ, hΦ, fun i ↦ hv (e i)⟩
+
+/-- **Quotients of homogeneous coordinates are values of functions.** Let `v` be a vector of
+homogeneous coordinates of a point `x` that maps into an open `U` of `X`. If `s j = r • s i` on
+`U` for a function `r` on `U`, then `v j` is `v i` multiplied by the pull-back of `r` along `x`. -/
+theorem apply_eq_appLE_mul (h : x.IsHomogeneousCoordinates M s v) {U : X.Opens}
+    (hU : ⊤ ≤ x ⁻¹ᵁ U) {r : Γ(X, U)} {i j : ι}
+    (hr : M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (s j) =
+      r • M.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op (s i)) :
+    v j = x.appLE U ⊤ hU r * v i := by
+  obtain ⟨Φ, hΦ, hv⟩ := h
+  rw [← hv, ← hv, hΦ.apply_eq_appLE_smul hU hr, Scheme.Modules.unit_smul_eq_mul]
+
+/-- **Homogeneous coordinates of products of sections.** If `v` and `w` are vectors of homogeneous
+coordinates of a point `x` for sections `s i` of `M` and `t j` of `N`, then the products
+`v i * w j` are homogeneous coordinates of `x` for the products `s i ⊗ t j`, which are sections of
+`M ⊗ N`. -/
+theorem tensorObj {κ : Type*} {N : X.Modules} {t : κ → Γ(N, ⊤)} {w : κ → Γ(T, ⊤)}
+    (h : x.IsHomogeneousCoordinates M s v) (h' : x.IsHomogeneousCoordinates N t w) :
+    x.IsHomogeneousCoordinates (M ⊗ N)
+      (fun p : ι × κ ↦ Scheme.Modules.tmulRight M (t p.2) (s p.1)) fun p ↦ v p.1 * w p.2 := by
+  obtain ⟨Φ, hΦ, hv⟩ := h
+  obtain ⟨Ψ, hΨ, hw⟩ := h'
+  obtain ⟨Θ, hΘ, hΘst⟩ := hΦ.exists_isSectionLift_tensorObj_unit hΨ
+  exact ⟨Θ, hΘ, fun p ↦ by rw [hΘst, hv, hw]⟩
+
+/-- **Homogeneous coordinates of tensor powers of sections.** If `v` is a vector of homogeneous
+coordinates of a point `x` for sections `s i` of `M`, then the powers `v i ^ n` are homogeneous
+coordinates of `x` for the tensor powers `(s i)ⁿ`, which are sections of the tensor power
+`TauCeti.tensorPow M n`. -/
+theorem tensorPow (h : x.IsHomogeneousCoordinates M s v) (n : ℕ) :
+    x.IsHomogeneousCoordinates (TauCeti.tensorPow M n)
+      (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) fun i ↦ v i ^ n := by
+  induction n with
+  | zero =>
+    -- The zeroth power of a section is the function `1`, whose pull-back along `x` is `1`.
+    simpa only [pow_zero, Scheme.Modules.tensorPowSection_zero, map_one] using
+      isHomogeneousCoordinates_appTop x fun _ : ι ↦ (1 : Γ(X, ⊤))
+  | succ n ih =>
+    -- `(s i)ⁿ⁺¹ = s i ⊗ (s i)ⁿ` is one of the products of the sections `s i` and `(s j)ⁿ`;
+    -- `tensorPow M (n + 1)` is reducibly `M ⊗ tensorPow M n`.
+    simpa only [pow_succ', Scheme.Modules.tensorPowSection_succ, Function.comp_def] using
+      (h.tensorObj ih).comp_sections fun i ↦ (i, i)
 
 section Invertible
 
@@ -191,6 +268,16 @@ theorem preimage_nonvanishingLocus (h : x.IsHomogeneousCoordinates M s v) (i : �
   obtain ⟨Φ, hΦ, hv⟩ := h
   rw [← hΦ.nonvanishingLocus_apply, hv]
   exact Scheme.Modules.nonvanishingLocus_unit (v i)
+
+/-- A point with values in a field maps into the locus where `s i` does not vanish exactly when
+its homogeneous coordinate `v i` is not zero. -/
+theorem preimage_nonvanishingLocus_eq_top_iff {K : Type u} [Field K] {x : Spec (.of K) ⟶ X}
+    {v : ι → K} (h : x.IsHomogeneousCoordinates M s fun i ↦ (Scheme.ΓSpecIso (.of K)).inv (v i))
+    (i : ι) : x ⁻¹ᵁ M.nonvanishingLocus (s i) = ⊤ ↔ v i ≠ 0 := by
+  rw [h.preimage_nonvanishingLocus i]
+  refine ⟨fun h1 h0 ↦ ?_, fun h0 ↦ Scheme.basicOpen_of_isUnit _ ((IsUnit.mk0 _ h0).map _)⟩
+  rw [h0, map_zero, Scheme.basicOpen_zero] at h1
+  exact bot_ne_top h1
 
 /-- If the sections have no common zero, the loci where the homogeneous coordinates of a point
 `x : T ⟶ X` are invertible cover `T`. -/
