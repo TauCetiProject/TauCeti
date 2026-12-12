@@ -89,6 +89,11 @@ The inverse equivalence agrees with the original map on `1 ⊗ m`
 (`ModuleCat.extendScalarsHomEquivSemilinearMap_symm_apply_one_tmul`), and commutation of
 linearized squares is equivalent to pointwise intertwining
 (`ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff`).
+
+For ring endomorphisms `σ` of `R` and `σ'` of `S` with `σ' ∘ f = f ∘ σ`, a `σ`-semilinear map
+`g : M → N` extends to the `σ'`-semilinear map `S ⊗_{R,f} M → S ⊗_{R,f} N`,
+`s ⊗ m ↦ σ' s ⊗ g m` (`ModuleCat.ExtendScalars.mapSemilinear`); this is how a Frobenius on `M`
+extends along a homomorphism of rings with Frobenius lifts.
 -/
 
 public section
@@ -684,6 +689,44 @@ theorem extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff
   refine ((extendRestrictScalarsAdj f).homEquiv_naturality_right_square_iff a
     (semilinearMapAddEquiv f N Q G) (semilinearMapAddEquiv f M P F) b).trans ?_
   exact (ModuleCat.hom_ext_iff.trans LinearMap.ext_iff).trans (forall_congr' fun _ ↦ eq_comm)
+
+variable {σ : R →+* R} {σ' : S →+* S}
+
+/-- For ring endomorphisms `σ` of `R` and `σ'` of `S` with `σ' ∘ f = f ∘ σ`, the extension of
+scalars of a `σ`-semilinear map `g : M → N`: the `σ'`-semilinear map
+`S ⊗_{R,f} M → S ⊗_{R,f} N`, `s ⊗ m ↦ σ' s ⊗ g m`. -/
+noncomputable def ExtendScalars.mapSemilinear {M N : ModuleCat.{w} R}
+    (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N) :
+    (extendScalars f).obj M →ₛₗ[σ'] (extendScalars f).obj N :=
+  -- With `S` an `R`-algebra through `f`, `S ⊗_{R,f} M` is `S ⊗[R] M`, and `σ'` is
+  -- `σ`-semilinear over `R`, so Mathlib's semilinear `TensorProduct.map` applies.
+  letI := f.toAlgebra
+  let σR : S →ₛₗ[σ] S :=
+    { toFun := σ'
+      map_add' := map_add σ'
+      map_smul' r s := by
+        simp only [Algebra.smul_def, RingHom.algebraMap_toAlgebra, map_mul]
+        rw [← RingHom.comp_apply, h, RingHom.comp_apply] }
+  let φ : TensorProduct R S M →ₛₗ[σ'] TensorProduct R S N :=
+    { TensorProduct.map σR g with
+      map_smul' s x := by
+        induction x using TensorProduct.inductionOn with
+        | tmul t m => simp [σR, TensorProduct.smul_tmul']
+        | add x y hx hy => simp_all }
+  φ
+
+variable {f} {M N : ModuleCat.{w} R} (h : σ'.comp f = f.comp σ) (g : M →ₛₗ[σ] N)
+
+@[simp]
+theorem ExtendScalars.mapSemilinear_tmul (s : S) (m : M) :
+    ExtendScalars.mapSemilinear f h g (s ⊗ₜ[R,f] m) = σ' s ⊗ₜ[R,f] g m :=
+  (rfl)
+
+@[simp]
+theorem ExtendScalars.mapSemilinear_oneTmul (m : M) :
+    ExtendScalars.mapSemilinear f h g (ExtendScalars.oneTmul f M m) =
+      ExtendScalars.oneTmul f N (g m) :=
+  (ExtendScalars.mapSemilinear_tmul h g 1 m).trans (congrArg (· ⊗ₜ[R,f] g m) (map_one σ'))
 
 end Semilinear
 
