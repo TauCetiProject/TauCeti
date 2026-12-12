@@ -62,7 +62,7 @@ theorem memLp_trace_pow {A : Ω → Matrix ι ι 𝕜} {p : ℝ≥0∞} {k : ℕ
 
 end TauCeti
 
-open scoped MatrixOrder Matrix.Norms.L2Operator
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
 namespace MeasureTheory.AEStronglyMeasurable
 

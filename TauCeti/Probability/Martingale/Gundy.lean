@@ -102,8 +102,8 @@ private def compensator (n : ℕ) : Ω → ℝ :=
   fun ω ↦ ∑ k ∈ range n, μ[fun x ↦ ‖crossingJump f a k x‖ | ℱ k] ω
 
 /-- The first time `n` at which `‖f n‖ ≥ a` or the compensator at time `n + 1` is at least `a`. -/
-private def stopTime : Ω → WithTop ℕ :=
-  hittingAfter (fun k ω ↦ max ‖f k ω‖ (compensator μ ℱ f a (k + 1) ω)) (Ici (a : ℝ)) 0
+private def stopTime : Ω → WithTop ℕ := fun ω ↦
+  Function.hittingAfter (fun k ↦ max ‖f k ω‖ (compensator μ ℱ f a (k + 1) ω)) (Ici (a : ℝ)) 0
 
 /-- The predictable event `{k < σ}`. -/
 private def runSet (k : ℕ) : Set Ω :=
@@ -139,7 +139,7 @@ private theorem isStoppingTime_stopTime (hf : StronglyAdapted ℱ f) :
 private theorem mem_runSet_iff {k : ℕ} {ω : Ω} :
     ω ∈ runSet μ ℱ f a k ↔ ∀ j ≤ k, ‖f j ω‖ < a ∧ compensator μ ℱ f a (j + 1) ω < a := by
   rw [runSet, mem_ofPred_eq, ← not_le, stopTime]
-  refine (not_congr hittingAfter_le_iff).trans ?_
+  refine (not_congr Function.hittingAfter_le_iff).trans ?_
   simp only [Set.mem_Icc, Set.mem_Ici, zero_le, true_and, not_exists, not_and, not_le,
     max_lt_iff, Nat.cast_id]
 
