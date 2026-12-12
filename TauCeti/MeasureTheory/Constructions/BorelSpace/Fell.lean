@@ -28,6 +28,9 @@ instance, to be used as a local instance.
 
 * `TauCeti.measurable_fell_iff`: a map into the closed sets is a random closed set exactly when the
   events of missing compact sets are measurable.
+* `TauCeti.measurableSet_setOf_inter_eq_empty_of_isCompact`,
+  `TauCeti.measurableSet_setOf_inter_nonempty_of_isCompact`: for a random closed set, the events
+  of missing and of hitting a compact set are measurable.
 * `TauCeti.measurableSet_fell_setOf_inter_nonempty`: in a locally compact, second-countable space,
   the closed sets that hit an open set form a measurable set; an open set is the union of the
   countably many members of the family of `TauCeti.exists_countable_compact_between` inside it.
@@ -85,6 +88,20 @@ theorem measurable_fell_iff {Ω : Type*} [MeasurableSpace Ω] {Z : Ω → Closed
   refine measurable_generateFrom ?_
   rintro _ ⟨C, hC, rfl⟩
   exact h C hC
+
+/-- For a random closed set, missing a compact set is a measurable event. -/
+theorem measurableSet_setOf_inter_eq_empty_of_isCompact {Ω : Type*} [MeasurableSpace Ω]
+    {Z : Ω → Closeds X} (hZ : @Measurable _ _ _ (fellMeasurableSpace X) Z) {C : Set X}
+    (hC : IsCompact C) : MeasurableSet {ω | (Z ω : Set X) ∩ C = ∅} := by
+  simpa only [preimage_ofPred_eq, disjoint_iff_inter_eq_empty] using
+    hZ (measurableSet_fell_setOf_disjoint hC)
+
+/-- For a random closed set, hitting a compact set is a measurable event. -/
+theorem measurableSet_setOf_inter_nonempty_of_isCompact {Ω : Type*} [MeasurableSpace Ω]
+    {Z : Ω → Closeds X} (hZ : @Measurable _ _ _ (fellMeasurableSpace X) Z) {C : Set X}
+    (hC : IsCompact C) : MeasurableSet {ω | ((Z ω : Set X) ∩ C).Nonempty} := by
+  simpa only [← not_nonempty_iff_eq_empty, compl_ofPred, not_not] using
+    (measurableSet_setOf_inter_eq_empty_of_isCompact hZ hC).compl
 
 /-- In a locally compact, second-countable space, the closed sets that hit an open set form a
 measurable set of the Fell σ-algebra. -/

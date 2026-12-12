@@ -107,18 +107,6 @@ theorem succDiff_one (T : Set E → ℝ) (C₀ : Set E) (C : Fin 1 → Set E) :
   simp only [succDiff_succ, succDiff_zero, Fin.last_zero]
   ring
 
-/-- For a random closed set, missing a compact set is a measurable event. -/
-theorem measurableSet_setOf_inter_eq_empty_of_isCompact {Z : Ω → Closeds E} (hZ : Measurable Z)
-    {C : Set E} (hC : IsCompact C) : MeasurableSet {ω | (Z ω : Set E) ∩ C = ∅} := by
-  simpa only [preimage_ofPred_eq, disjoint_iff_inter_eq_empty] using
-    hZ (measurableSet_fell_setOf_disjoint hC)
-
-/-- For a random closed set, hitting a compact set is a measurable event. -/
-theorem measurableSet_setOf_inter_nonempty_of_isCompact {Z : Ω → Closeds E} (hZ : Measurable Z)
-    {C : Set E} (hC : IsCompact C) : MeasurableSet {ω | ((Z ω : Set E) ∩ C).Nonempty} := by
-  simpa only [← not_nonempty_iff_eq_empty, compl_ofPred, not_not] using
-    (measurableSet_setOf_inter_eq_empty_of_isCompact hZ hC).compl
-
 /-- For a random closed set and a compact set `C`, the probability of missing `C` is
 `1 − T(C)`. -/
 theorem measureReal_setOf_inter_eq_empty_eq_one_sub_capacity {P : Measure Ω}
