@@ -454,8 +454,8 @@ theorem polynomialChartι_preimage_basicOpen_rev (i : Fin 2) :
   rw [Proj.awayι_preimage_basicOpen 𝒜 (coord_mem R i) one_pos (coord_mem R i.rev) one_pos,
     SpecMap_preimage_basicOpen]
   congr 1
-  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom,
-    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, Away.isLocalizationElem, pow_one,
+  simp only [RingEquiv.toCommRingCatIso_hom, CommRingCat.hom_ofHom, RingHom.coe_coe,
+    AlgEquiv.coe_toRingEquiv, Away.isLocalizationElem, pow_one,
     awayEquivPolynomial_mk, dehomogenize_coord_rev]
 
 /-- A point of one polynomial chart lies in the other chart exactly off its zero locus. -/
@@ -902,6 +902,20 @@ theorem isPullback_baseChangeProjection :
       Proj.symmetricAlgebraMapIso_hom_projToSpec]
 
 end BaseChange
+
+/-- A morphism of affine spectra induces the projective-line base-change square for its
+associated algebra structure. -/
+theorem isPullback_baseChangeProjection_of_spec {S : Type u} [CommRing S]
+    (φ : Spec (.of S) ⟶ Spec (.of R)) :
+    IsPullback (projectiveLine S ↘ Spec (.of S))
+      (@baseChangeProjection R _ S _ (Spec.preimage φ).hom.toAlgebra)
+      φ (projectiveLine R ↘ Spec (.of R)) := by
+  let : Algebra R S := (Spec.preimage φ).hom.toAlgebra
+  have hφ : Spec.map (CommRingCat.ofHom (algebraMap R S)) = φ := Spec.map_preimage φ
+  have h : IsPullback (projectiveLine S ↘ Spec (.of S)) (baseChangeProjection R S)
+      φ (projectiveLine R ↘ Spec (.of R)) :=
+    hφ ▸ (isPullback_baseChangeProjection R S).flip
+  exact h
 
 /-! ### The function field -/
 
