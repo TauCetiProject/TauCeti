@@ -15,7 +15,7 @@ reality, finite-order, or distinct-eigenvalue hypothesis is imposed.
 
 noncomputable section
 
-public section
+@[expose] public section
 
 open scoped BigOperators
 open scoped UpperHalfPlane
@@ -129,9 +129,9 @@ protected def add (f g : LaurentGerm) : LaurentGerm where
     obtain ⟨hsf, hfq⟩ := hf q hq (hqR.trans_le (min_le_left _ _))
     obtain ⟨hsg, hgq⟩ := hg q hq (hqR.trans_le (min_le_right _ _))
     constructor
-    · simpa using hsf.add hsg
+    · simpa only [HahnSeries.coeff_add, add_mul] using hsf.add hsg
     · rw [hfq, hgq]
-      simpa using (hsf.tsum_add hsg).symm
+      simpa only [HahnSeries.coeff_add, add_mul] using (hsf.tsum_add hsg).symm
 
 instance : Add LaurentGerm := ⟨LaurentGerm.add⟩
 
@@ -181,9 +181,9 @@ protected def smul (c : ℂ) (f : LaurentGerm) : LaurentGerm where
     refine ⟨R, hR, fun q hq hqR => ?_⟩
     obtain ⟨hs, hfq⟩ := hf q hq hqR
     constructor
-    · simpa [smul_eq_mul] using hs.mul_left c
+    · simpa [smul_eq_mul, mul_assoc] using hs.mul_left c
     · rw [hfq]
-      simpa [smul_eq_mul] using (hs.tsum_mul_left c).symm
+      simpa [smul_eq_mul, mul_assoc] using (hs.tsum_mul_left c).symm
 
 instance : SMul ℂ LaurentGerm := ⟨LaurentGerm.smul⟩
 
@@ -204,17 +204,23 @@ def shift (d : ℤ) (f : LaurentGerm) : LaurentGerm where
     have heb (n : ℤ) : b (e n) = q ^ d * a n := by
       simp [a, b, e, zpow_add₀ hq0]
       ring
-    have hsb : Summable b := e.summable_iff.mp (by
-      simpa only [Function.comp_apply, heb] using hsa.mul_left (q ^ d))
+    have hcomp : Summable (b ∘ e) := by
+      rw [show b ∘ e = fun n => q ^ d * a n by
+        funext n
+        exact heb n]
+      exact hsa.mul_left (q ^ d)
+    have hsb : Summable b := e.summable_iff.mp hcomp
     constructor
-    · simpa [shift, b, HahnSeries.coeff_single_mul] using hsb
+    · simpa only [b, HahnSeries.coeff_single_mul, one_mul] using hsb
     · rw [hfq]
-      change q ^ d * ∑' n, a n = _
-      calc
-        q ^ d * ∑' n, a n = ∑' n, q ^ d * a n := (hsa.tsum_mul_left (q ^ d)).symm
-        _ = ∑' n, b (e n) := tsum_congr fun n => (heb n).symm
-        _ = ∑' n, b n := e.tsum_eq b
-        _ = ∑' n, (HahnSeries.single d 1 * f.series).coeff n * q ^ n := by
+      change q ^ d * (∑' n : ℤ, a n) =
+        ∑' n : ℤ, (HahnSeries.single d 1 * f.series).coeff n * q ^ n
+      exact calc
+        q ^ d * (∑' n : ℤ, a n) = ∑' n : ℤ, q ^ d * a n :=
+          (hsa.tsum_mul_left (q ^ d)).symm
+        _ = ∑' n : ℤ, b (e n) := tsum_congr fun n => (heb n).symm
+        _ = ∑' n : ℤ, b n := e.tsum_eq b
+        _ = ∑' n : ℤ, (HahnSeries.single d 1 * f.series).coeff n * q ^ n := by
           apply tsum_congr
           intro n
           simp [b, HahnSeries.coeff_single_mul]
@@ -345,8 +351,7 @@ theorem gauge_mapComponents_eq_transportGerm_value {J L : Type*} [Fintype J] (w 
     (hP : Intertwines P r s) (l : L) (tau : ℍ) :
     gauge w s (mapComponents P (component w r h)) l tau =
       (transportGerm P r s hP h l).value w tau := by
-  rw [gauge_mapComponents]
-  simp [LaurentGerm.value]
+  simpa [LaurentGerm.value] using gauge_mapComponents w P r s h hP l tau
 
 /-- Laurent coefficients transform by the entrywise integer shifts. -/
 theorem transportSeries_coeff {J L : Type*} [Fintype J] (P : Matrix L J ℂ)
