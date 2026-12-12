@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Cyclicity
+import Mathlib.Order.Bounds.Image
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import TauCeti.Combinatorics.Quiver.Path.Weight
 
@@ -17,11 +18,11 @@ Over an Archimedean ordered field, the powers of an irreducible max-plus matrix 
 cycle mean zero eventually equal the spectral projector if and only if the critical cyclicity
 is one (`Matrix.eventually_eq_spectralProjector_iff`).
 
-Closed walks of weight zero at a critical node can lengthen walks through that node without
-changing their weight. Walks avoiding the critical nodes are controlled by a matrix whose cycle
-means are strictly negative. After subtracting a negative upper bound on those means, its positive
-powers are bounded by its Kleene plus. Undoing the shift forces the original powers below every
-finite threshold.
+Over the same fields, if every cycle mean of a matrix is strictly negative, each power entry
+eventually lies below any prescribed finite threshold
+(`Matrix.eventually_mpPow_apply_le_of_forall_cycleMeans_neg`). For an irreducible matrix with
+maximum cycle mean zero, each power entry is eventually bounded above by the corresponding
+spectral-projector entry (`Matrix.eventually_mpPow_apply_le_spectralProjector`).
 
 ## References
 
@@ -59,18 +60,12 @@ theorem eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_n
     ∀ᶠ k in atTop, A.kleenePlus i s + A.kleenePlus s j ≤ A.mpPow k i j := by
   obtain ⟨a, -, -, ha⟩ := A.exists_mpPow_eq_kleenePlus i s
   obtain ⟨b, -, -, hb⟩ := A.exists_mpPow_eq_kleenePlus s j
-  obtain ⟨N, hN⟩ := eventually_atTop.mp hs
-  filter_upwards [eventually_ge_atTop (a + N + b)] with k hk
-  let m := k - (a + b)
-  have hm : N ≤ m := by
-    dsimp [m]
-    omega
-  have hlen : k = a + m + b := by
-    dsimp [m]
-    omega
-  have hloop : A.mpPow a i s ≤ A.mpPow a i s + A.mpPow m s s :=
-    le_add_of_nonneg_right (hN m hm)
-  have hprefix : A.kleenePlus i s ≤ A.mpPow (a + m) i s := by
+  filter_upwards [eventually_ge_atTop (a + b), (tendsto_sub_atTop_nat (a + b)).eventually hs]
+    with k hk hnonneg
+  have hlen : k = a + (k - (a + b)) + b := by omega
+  have hloop : A.mpPow a i s ≤ A.mpPow a i s + A.mpPow (k - (a + b)) s s :=
+    le_add_of_nonneg_right hnonneg
+  have hprefix : A.kleenePlus i s ≤ A.mpPow (a + (k - (a + b))) i s := by
     rw [mpPow_add, mpMul_apply]
     exact ha.symm.le.trans (le_sup_of_le (mem_univ s) hloop)
   rw [hlen, mpPow_add, mpMul_apply]
@@ -96,8 +91,8 @@ theorem eventually_mpPow_apply_le_of_forall_cycleMeans_neg [Archimedean R]
   have hB : 0 ∈ upperBounds B.cycleMeans := by
     dsimp [B]
     rw [cycleMeans_map_add]
-    rintro _ ⟨μ, hμ, rfl⟩
-    simpa only [sub_eq_add_neg] using (sub_nonpos.mpr (hbound hμ))
+    have hmono : Monotone (fun μ : R ↦ μ + -δ) := monotone_id.add_const (-δ)
+    simpa only [add_neg_cancel] using hmono.mem_upperBounds_image hbound
   let c := (B.kleenePlus i j).unbotD 0
   have hc : B.kleenePlus i j ≤ (c : WithBot R) := WithBot.le_coe_unbotD _ _
   have hgrow : Tendsto (fun k : ℕ ↦ k • (-δ)) atTop atTop :=
@@ -129,33 +124,15 @@ private theorem cycleMeans_eraseCriticalRows_neg (h0 : 0 ∈ upperBounds A.cycle
     (isCriticalCycle_iff_cycleWeight_eq_zero ⟨hμA, h0⟩ c).mpr (by simpa using hweight)
   exact havoid 0 (isCriticalNode_iff_exists_isCriticalCycle.mpr ⟨k, c, hcrit, 0, rfl⟩)
 
-section Path
-
-variable [Quiver n]
-
-private theorem addWeight_le_kleenePlus_of_isCriticalEndpoint
-    (h0 : IsGreatest A.cycleMeans 0) {i j : n} (p : Quiver.Path i j)
-    (hp : A.IsCriticalNode i ∨ A.IsCriticalNode j) :
-    p.addWeight (fun {i j} _ ↦ A i j) ≤ A.kleenePlus i j := by
-  cases p with
-  | nil =>
-    have hi := (kleenePlus_apply_self_eq_zero_iff h0 i).mpr (hp.elim id id)
-    simp [hi]
-  | cons p e =>
-    exact (A.addWeight_le_mpPow (p.cons e)).trans
-      (A.mpPow_le_kleenePlus (mpPow_succ_apply_self_nonpos h0.2) (by simp) _ _)
-
-end Path
-
 private theorem mpPow_apply_le_sup_spectralProjector_eraseCriticalRows
     (h0 : IsGreatest A.cycleMeans 0) (k : ℕ) (i j : n) :
     A.mpPow k i j ≤ A.spectralProjector i j ⊔ (eraseCriticalRows A).mpPow k i j := by
   classical
   by_cases h : A.mpPow k i j = ⊥
   · simp [h]
-  let : Quiver.{0} n := ⟨fun _ _ ↦ PUnit⟩
+  let := toQuiver A.mpPattern
   obtain ⟨p, hp, hw⟩ := A.exists_path_length_eq_addWeight_eq_mpPow
-    (fun _ _ _ ↦ ⟨PUnit.unit⟩) h
+    (fun x y hxy ↦ ⟨PLift.up ((A.mpPattern_apply_pos_iff x y).mpr hxy)⟩) h
   by_cases hvisit : ∃ s ∈ p.vertices, A.IsCriticalNode s
   · obtain ⟨s, hs, hcrit⟩ := hvisit
     obtain ⟨q, r, rfl⟩ := p.exists_eq_comp_of_mem_vertices hs

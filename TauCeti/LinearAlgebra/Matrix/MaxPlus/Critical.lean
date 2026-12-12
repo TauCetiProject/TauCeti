@@ -172,6 +172,15 @@ theorem spectralProjector_apply (A : Matrix n n (WithBot R)) (j l : n) :
       (univ.filter A.IsCriticalNode).sup fun i ↦ kleenePlus A j i + kleenePlus A i l :=
   (rfl)
 
+/-- A spectral-projector entry is finite exactly when both Kleene-plus entries through some
+critical node are finite. -/
+theorem spectralProjector_apply_ne_bot_iff (A : Matrix n n (WithBot R)) (i j : n) :
+    A.spectralProjector i j ≠ ⊥ ↔
+      ∃ s, A.IsCriticalNode s ∧ A.kleenePlus i s ≠ ⊥ ∧ A.kleenePlus s j ≠ ⊥ := by
+  classical
+  simp only [spectralProjector_apply, Ne, Finset.sup_eq_bot_iff, not_forall, exists_prop,
+    mem_filter, mem_univ, true_and, WithBot.add_eq_bot, not_or]
+
 /-- If every closed walk has nonpositive weight, the spectral projector is bounded by the Kleene
 plus. -/
 theorem spectralProjector_le_kleenePlus [IsOrderedAddMonoid R]
@@ -253,12 +262,9 @@ theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq
   have hcrit : A.IsCriticalNode (c 0) :=
     isCriticalNode_iff_exists_isCriticalCycle.mpr
       ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩
-  rw [spectralProjector_apply]
-  exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr
-    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
-      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩)
-    (le_sup (f := fun s ↦ A.kleenePlus i s + A.kleenePlus s j)
-      (mem_filter.mpr ⟨mem_univ _, hcrit⟩))
+  exact (A.spectralProjector_apply_ne_bot_iff i j).mpr
+    ⟨c 0, hcrit, A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
+      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩
 
 section Normalized
 
@@ -295,6 +301,20 @@ theorem kleenePlus_apply_self_eq_zero_iff (h0 : IsGreatest A.cycleMeans 0) (i : 
       at hrot
     simp only [zero_add] at hrot
     exact hrot.trans (A.mpPow_le_kleenePlus hA (Nat.succ_pos k) _ _)
+
+/-- When the maximum cycle mean is zero, the weight of a path with a critical endpoint is
+bounded by the corresponding Kleene-plus entry, including for a path of length zero. -/
+theorem addWeight_le_kleenePlus_of_isCriticalEndpoint [Quiver n]
+    (h0 : IsGreatest A.cycleMeans 0) {i j : n} (p : Quiver.Path i j)
+    (hp : A.IsCriticalNode i ∨ A.IsCriticalNode j) :
+    p.addWeight (fun {i j} _ ↦ A i j) ≤ A.kleenePlus i j := by
+  cases p with
+  | nil =>
+    have hi := (kleenePlus_apply_self_eq_zero_iff h0 i).mpr (hp.elim id id)
+    simp [hi]
+  | cons p e =>
+    exact (A.addWeight_le_mpPow (p.cons e)).trans
+      (A.mpPow_le_kleenePlus (mpPow_succ_apply_self_nonpos h0.2) (by simp) _ _)
 
 /-! ### Potentials
 
