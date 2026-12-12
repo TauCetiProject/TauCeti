@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.NumberTheory.UnitEquation.CoordinateValues
 
 /-!
 # Finiteness of nondegenerate unit equation solutions from subspace covers
@@ -92,32 +93,19 @@ private theorem exists_finite_forall_exists_apply_mem_of_mem_submodule
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hc
   let b (j : ι) := a j - (a i / c i) * c j
   have hbi : b i = 0 := sub_eq_zero.mpr (div_mul_cancel₀ _ hi).symm
-  let P (I : {I : Finset ι // i ∈ I}) (j : ↥(I.valᶜ)) : Set (ι × Kˣ) :=
-    (fun z : ↥(I.valᶜ) → Kˣ ↦ (j.val, z j)) ''
-      {z | (∀ k, z k ∈ Γ) ∧ IsNondegenerateSolution (fun k ↦ b k.val) (fun k ↦ (z k : K))}
-  have hP (I : {I : Finset ι // i ∈ I}) (j : ↥(I.valᶜ)) : (P I j).Finite := by
-    have hcard : Fintype.card ↥(I.valᶜ) < Fintype.card ι := by
-      rw [Fintype.card_coe, ← card_univ]
-      exact card_lt_card (ssubset_univ_iff.mpr fun h ↦ (mem_compl.mp (h ▸ mem_univ i)) I.property)
-    exact (hsmall ↥(I.valᶜ) hcard fun k ↦ b k.val).image _
-  refine ⟨⋃ I, ⋃ j, P I j, Set.finite_iUnion fun I ↦ Set.finite_iUnion (hP I),
-    fun x hxΓ hxa hxW ↦ ?_⟩
+  obtain ⟨P, hP, hmem⟩ := exists_finite_forall_exists_apply_mem_of_finite_restrict (Γ := Γ)
+    (a := b) {i} (by simpa) fun I hI ↦ by
+      have hiI : i ∉ I := disjoint_singleton_right.mp hI
+      have hcard : Fintype.card I < Fintype.card ι := by
+        rw [Fintype.card_coe, ← card_univ]
+        exact card_lt_card (ssubset_univ_iff.mpr fun h ↦ hiI (h ▸ mem_univ i))
+      exact hsmall I hcard fun k ↦ b k
+  refine ⟨P, hP, fun x hxΓ hxa hxW ↦ ?_⟩
   have hxc : ∑ j, c j * (x j : K) = 0 := by
     simpa only [dotProductEquiv_apply_apply, dotProduct] using LinearMap.mem_ker.mp (hker hxW)
   have hxb : ∑ j, b j * (x j : K) = 1 := by
     simp only [b, sub_mul, sum_sub_distrib, mul_assoc, ← mul_sum, hxa, hxc, mul_zero, sub_zero]
-  obtain ⟨I, -, hxI⟩ := exists_sum_eq_zero_and_isNondegenerateSolution_compl hxb
-  have hiI : i ∈ I := by
-    by_contra hnot
-    let j : ↥(Iᶜ) := ⟨i, mem_compl.mpr hnot⟩
-    exact hxI.ne_zero j (by simp [j, hbi])
-  have hI : Nonempty ↥(Iᶜ) := by
-    by_contra h
-    have : IsEmpty ↥(Iᶜ) := not_nonempty_iff.mp h
-    exact (zero_ne_one (α := K)) (by simpa using hxI.sum_eq_one)
-  obtain ⟨j⟩ := hI
-  exact ⟨j, Set.mem_iUnion_of_mem ⟨I, hiI⟩ (Set.mem_iUnion_of_mem j
-    ⟨fun k ↦ x k, ⟨fun k ↦ hxΓ k, hxI⟩, rfl⟩)⟩
+  exact hmem x hxΓ hxb
 
 /-- **Qualitative reduction from subspace covers to finiteness.** Fix a set `Γ` of units of `K`.
 Suppose that in each dimension at least two, the nondegenerate solutions of every linear unit
