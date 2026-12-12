@@ -195,6 +195,29 @@ theorem onesBelow_succ (x : Fin n → Bool) (k : Fin n) :
   rw [onesBelow, onesBelow, card_filter_val_lt_add_one]
   cases hk : x k <;> simp [hk]
 
+/-- No wire lies below the wire `0`, so there are no ones below it. -/
+@[simp]
+theorem onesBelow_zero (x : Fin n → Bool) : onesBelow x 0 = 0 := by
+  simp [onesBelow]
+
+/-- At most `j` ones lie below the wire `j`. -/
+theorem onesBelow_le (x : Fin n → Bool) (j : ℕ) : onesBelow x j ≤ j :=
+  card_filter_val_lt_le _ j
+
+/-- The number of ones below a wire grows with the wire. -/
+theorem onesBelow_mono (x : Fin n → Bool) : Monotone (onesBelow x) :=
+  card_filter_val_lt_mono _
+
+/-- From the wire `j` to the wire `m` the number of ones below grows by at most `m - j`. -/
+theorem onesBelow_le_add (x : Fin n → Bool) (j m : ℕ) :
+    onesBelow x m ≤ onesBelow x j + (m - j) :=
+  card_filter_val_lt_le_add _ j m
+
+/-- Below every bound `j ≥ n` lie as many ones as below `n`. -/
+theorem onesBelow_of_le (x : Fin n → Bool) {j : ℕ} (hj : n ≤ j) :
+    onesBelow x j = onesBelow x n :=
+  (card_filter_val_lt_of_le _ hj).trans (card_filter_val_lt_of_le _ le_rfl).symm
+
 /-- A comparator `(i, i')` with `i ⋖ i'` keeps the number of ones below every `j ≠ i'`. -/
 theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool)
     {j : ℕ} (hj : j ≠ i') : onesBelow (comparator (i, i') x) j = onesBelow x j := by
@@ -226,6 +249,7 @@ theorem onesBelow_self (x : Fin n → Bool) :
   card_filter_val_lt_of_le _ le_rfl
 
 /-- A network keeps the number of ones, since it permutes its input. -/
+@[simp]
 theorem onesBelow_apply (c : ComparatorNetwork n) (x : Fin n → Bool) :
     onesBelow (c.apply x) n = onesBelow x n := by
   obtain ⟨π, hπ⟩ := c.exists_perm_apply x

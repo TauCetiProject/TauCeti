@@ -12,7 +12,6 @@ import Mathlib.Data.List.FinRange
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Fin.Basic
-import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # The odd-even transposition network
@@ -54,8 +53,6 @@ for every `w`, so all ones lie on the last `k` wires and the output is monotone.
 -/
 
 public section
-
-open Finset
 
 namespace TauCeti
 
@@ -126,16 +123,16 @@ theorem length_transpositionRound (n r : ℕ) :
   cases n with
   | zero => simp [transpositionRound]
   | succ m =>
-    -- The comparators of the round are the `(i, i + 1)` with `i < m` of the parity of `r`.
-    have hc := Nat.count_modEq_card (b := m) two_pos r
-    rw [Nat.count, ← List.map_coe_finRange_eq_range, List.countP_map, Function.comp_def] at hc
-    rw [transpositionRound, List.length_filterMap_eq_countP, List.finRange_succ_last,
-      List.countP_append, List.countP_map, List.countP_singleton, ite_eq_right (by simp),
-      Nat.add_zero, List.countP_congr (q := fun i : Fin m => decide ((i : ℕ) ≡ r [MOD 2])), hc]
-    · split_ifs <;> omega
-    · intro i _
-      simp only [Function.comp_apply, Option.isSome_dite, Fin.val_castSucc, Nat.ModEq]
-      exact ⟨fun h => decide_eq_true h.2, fun h => ⟨by omega, of_decide_eq_true h⟩⟩
+    -- The comparators of the round are the `(i, i + 1)` with `i < m` of the parity of `r`; the
+    -- last wire starts none.
+    have h : (transpositionRound (m + 1) r).length = m.count (· ≡ r [MOD 2]) := by
+      simp [transpositionRound_def, List.length_filterMap_eq_countP, List.finRange_succ_last,
+        Nat.count, ← List.map_coe_finRange_eq_range, Function.comp_def, apply_dite Option.isSome,
+        Nat.ModEq]
+      -- The two sides differ only in the `Decidable` instance of the parity test.
+      rfl
+    rw [h, Nat.count_modEq_card _ two_pos]
+    split_ifs <;> omega
 
 /-- **The size of the odd-even transposition network.** It has `n.choose 2` comparators, the
 least number of comparators of a primitive network on `n` wires that sorts. -/
@@ -262,13 +259,12 @@ private theorem bounded_apply_transpositionRound {k t : ℕ} {x : Fin n → Bool
     refine h₂ w ?_
     rcases Nat.eq_zero_or_pos w with rfl | hw₀
     · refine Or.inl ?_
-      simpa [onesBelow_def] using bound_le_self n k (t + 2) 0
+      simpa using bound_le_self n k (t + 2) 0
     rcases lt_or_ge w n with hwn | hwn
     · refine Or.inr ⟨(⟨w - 1, by omega⟩, ⟨w, hwn⟩), mem_transpositionRound.2 ⟨?_, ?_⟩, rfl⟩ <;>
         simp <;> omega
     · refine Or.inl ?_
-      rw [bound_of_le hwn, Nat.add_zero, ← hk, onesBelow_def, onesBelow_def,
-        card_filter_val_lt_of_le _ hwn, card_filter_val_lt_of_le _ le_rfl]
+      rw [bound_of_le hwn, Nat.add_zero, ← hk, onesBelow_of_le x hwn]
   · have := h₁ w
     simp only [show w % 2 = t % 2 by omega, ↓reduceIte] at this
     simpa only [hw, ↓reduceIte] using this
@@ -279,10 +275,11 @@ private theorem bounded_apply_rounds (x : Fin n → Bool) (N : ℕ) :
   induction N with
   | zero =>
     intro w
-    have h₁ : onesBelow x w ≤ w := onesBelow_def x w ▸ card_filter_val_lt_le _ w
+    have h₁ := onesBelow_le x w
     have h₂ : onesBelow x w ≤ onesBelow x n := by
-      rw [onesBelow_def, onesBelow_self]
-      exact card_filter_le _ _
+      rcases le_total w n with h | h
+      · exact onesBelow_mono x h
+      · exact (onesBelow_of_le x h).le
     have h₃ := bound_one_le n (onesBelow x n) w
     have h₄ := bound_mono (n := n) (k := onesBelow x n) w (Nat.zero_le 1)
     simp only [List.range_zero, List.flatMap_nil, apply_nil, Nat.zero_add]
@@ -299,18 +296,14 @@ private theorem monotone_of_bounded {y : Fin n → Bool} (hy : Bounded (onesBelo
   refine Bool.le_iff_imp.2 fun ha => ?_
   by_contra hb
   rw [Bool.not_eq_true] at hb
-  have hk : onesBelow y n ≤ n := onesBelow_def y n ▸ card_filter_val_lt_le _ n
+  have hk := onesBelow_le y n
   have h₁ := hy b
   have h₂ := bound_mono (n := n) (k := onesBelow y n) (b : ℕ) (Nat.le_add_right n 1)
   have h₃ := min_le_bound_self hk b
   have h₄ := onesBelow_succ y a
   have h₅ := onesBelow_succ y b
-  have h₆ : onesBelow y (a + 1) ≤ onesBelow y (b + 1) := by
-    rw [onesBelow_def, onesBelow_def]
-    exact card_filter_val_lt_mono _ (by simpa using hab)
-  have h₇ : onesBelow y n ≤ onesBelow y (b + 1) + (n - (b + 1)) := by
-    rw [onesBelow_def, onesBelow_def]
-    exact card_filter_val_lt_le_add _ _ _
+  have h₆ := onesBelow_mono y (Nat.add_le_add_right (Fin.le_iff_val_le_val.1 hab) 1)
+  have h₇ := onesBelow_le_add y (b + 1) n
   rw [ha] at h₄
   rw [hb] at h₅
   have := b.isLt
