@@ -66,8 +66,12 @@ private theorem lintegral_norm_sq_steinerSymmetrization_le_and_eq_iff
       ae_nullMeasurableSet_lineSection e he hS, hfinite] with y hy hyS hymoment
     rw [hsection s y hy] at hymoment
     rw [hsection s y hy, hsection S y hyS, lineSection_steinerSymmetrization]
-    exact ⟨lintegral_eball_add_sq_le hy _ (sq_nonneg _),
-      lintegral_eball_add_sq_eq_iff hy _ (sq_nonneg _) hymoment.ne⟩
+    have hyfin : volume {t : ℝ | (y : E) + t • e ∈ s} ≠ ∞ :=
+      measure_ne_top_of_lintegral_norm_pow_ne_top (n := 2) <|
+        ne_top_of_le_ne_top hymoment.ne <| lintegral_mono fun t ↦
+          ENNReal.ofReal_le_ofReal (by simp [sq_abs])
+    exact ⟨lintegral_eball_add_sq_le _ _,
+      lintegral_eball_add_sq_eq_iff hy hyfin _ (sq_nonneg _)⟩
   have hle := lintegral_mono_ae (hcomp.mono fun _ h ↦ h.1)
   rw [hformula S hS, hformula s hs]
   refine ⟨hle, ⟨fun heq ↦ ?_, fun heq ↦ ?_⟩⟩
