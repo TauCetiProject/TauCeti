@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Equivalence
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 
@@ -118,5 +119,43 @@ noncomputable def extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.co
     (fun a ↦ ObjectProperty.hom_ext _ (e.hom.naturality a.hom))
 
 end Square
+
+section RingEquiv
+
+variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
+
+/-- Scalar extension along an intertwining ring isomorphism restricts to an equivalence on the
+finite projective subcategories. -/
+noncomputable def extendScalarsFiniteProjectiveEquivalence (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (isFiniteProjective σ).FullSubcategory ≌ (isFiniteProjective τ).FullSubcategory :=
+  let eqv := extendScalarsEquivalence e h
+  let h' := (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm
+  eqv.congrFullSubcategory (P := isFiniteProjective σ) (Q := isFiniteProjective τ) <|
+    le_antisymm
+      (fun M hM ↦ (isFiniteProjective σ).prop_of_iso (eqv.unitIso.app M).symm
+        (isFiniteProjective_extendScalars e.symm.toRingHom h' _ hM))
+      (isFiniteProjective_extendScalars e.toRingHom h)
+
+/-- The forward functor of `extendScalarsFiniteProjectiveEquivalence` is restricted scalar
+extension along `e`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveEquivalence_functor (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsFiniteProjectiveEquivalence e h).functor =
+      extendScalarsFiniteProjective e.toRingHom h :=
+  (rfl)
+
+/-- The inverse functor of `extendScalarsFiniteProjectiveEquivalence` is restricted scalar
+extension along `e.symm`. -/
+@[simp]
+theorem extendScalarsFiniteProjectiveEquivalence_inverse (e : R ≃+* S)
+    (h : e.toRingHom.comp σ = τ.comp e.toRingHom) :
+    (extendScalarsFiniteProjectiveEquivalence e h).inverse =
+      extendScalarsFiniteProjective e.symm.toRingHom
+        (RingHom.comp_symm_eq_symm_comp (f := σ) (g := τ) (σ := e) (τ := e) h.symm).symm :=
+  (rfl)
+
+end RingEquiv
 
 end TauCeti.FrobeniusModuleCat

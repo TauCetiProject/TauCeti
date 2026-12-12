@@ -911,6 +911,27 @@ theorem isBaseChange_pullbackSectionsLE {U : X.Opens} (hU : IsAffineOpen U) {V :
   convert h using 1
   exact LinearMap.ext hφ
 
+/-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
+map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/
+theorem pullbackSectionsLE_injective_of_tensorProduct_mk_injective
+    {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    (hinj : Function.Injective (TensorProduct.mk Γ(X, U) Γ(Y, V) Γ(M, U) 1)) :
+    Function.Injective (g.pullbackSectionsLE M U V hVU) := by
+  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
+  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
+    IsScalarTower.of_compHom _ _ _
+  let φ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
+    { toFun := g.pullbackSectionsLE M U V hVU
+      map_add' := map_add _
+      map_smul' r s := by
+        change g.pullbackSectionsLE M U V hVU (r • s) =
+          algebraMap Γ(X, U) Γ(Y, V) r • g.pullbackSectionsLE M U V hVU s
+        rw [hA r]
+        exact (g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s }
+  exact (g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ (fun _ ↦ rfl))
+    |>.injective_of_tensorProduct_mk_injective hinj
+
 -- Adapted from roed-math/TauCeti-w2-fresh, lookahead/StableReduction/relative-ampleness,
 -- commit efa6fc8f3735.
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective when the
@@ -920,17 +941,21 @@ theorem pullbackSectionsLE_injective {U : X.Opens} (hU : IsAffineOpen U) {V : Y.
     (h : (g.appLE U V hVU).hom.FaithfullyFlat) :
     Function.Injective (g.pullbackSectionsLE M U V hVU) := by
   let := (g.appLE U V hVU).hom.toAlgebra
-  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
-  have : IsScalarTower Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V) :=
-    IsScalarTower.of_compHom _ _ _
   have : Module.FaithfullyFlat Γ(X, U) Γ(Y, V) := h
-  let φ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' := fun r s ↦ (g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s }
-  exact (g.isBaseChange_pullbackSectionsLE M hU hV hVU (fun _ ↦ rfl) φ (fun _ ↦ rfl))
-    |>.injective_of_tensorProduct_mk_injective
-      (Module.FaithfullyFlat.tensorProduct_mk_injective Γ(M, U))
+  exact g.pullbackSectionsLE_injective_of_tensorProduct_mk_injective M hU hV hVU (fun _ ↦ rfl)
+    (Module.FaithfullyFlat.tensorProduct_mk_injective Γ(M, U))
+
+/-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective when `Γ(M, U)` is flat
+over `Γ(X, U)` and the coordinate-ring map `g.appLE U V hVU` is injective. -/
+theorem pullbackSectionsLE_injective_of_flat {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens}
+    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) [Module.Flat Γ(X, U) Γ(M, U)]
+    (hinj : Function.Injective (g.appLE U V hVU)) :
+    Function.Injective (g.pullbackSectionsLE M U V hVU) := by
+  let := (g.appLE U V hVU).hom.toAlgebra
+  have : FaithfulSMul Γ(X, U) Γ(Y, V) :=
+    (faithfulSMul_iff_algebraMap_injective _ _).2 hinj
+  exact g.pullbackSectionsLE_injective_of_tensorProduct_mk_injective M hU hV hVU (fun _ ↦ rfl)
+    (Module.Flat.tensorProduct_mk_injective Γ(X, U) Γ(M, U) Γ(Y, V))
 
 /-- Over affine opens with faithfully flat coordinate-ring map, pulling back sections of a
 quasi-coherent module is injective. -/
