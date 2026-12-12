@@ -83,6 +83,15 @@ theorem isKHighest_iff :
       ∀ a b, ε a = ε b → l b < l a → ρ (single a b 1) x = 0 :=
   Iff.rfl
 
+/-- A weight vector of the diagonal matrix units is a weight vector of the diagonal matrices: if
+each `E a a` acts on `x` by `ν a`, then `diagonal y` acts on `x` by `∑ a, y a * ν a`. -/
+theorem map_diagonal_apply_of_map_single_self (hx : ∀ a, ρ (single a a 1) x = ν a • x)
+    (y : ι → R) : ρ (diagonal y) x = (∑ a, y a * ν a) • x := by
+  rw [← sum_single_eq_diagonal, map_sum, LinearMap.sum_apply, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [show single a a (y a) = y a • single a a 1 by simp [smul_single], map_smul,
+    LinearMap.smul_apply, hx, smul_smul]
+
 namespace IsKHighest
 
 /-- The diagonal matrix unit `E a a` acts on a `K`-highest vector by the `a`-th entry of its
