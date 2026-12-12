@@ -77,7 +77,7 @@ instance : IsFiniteMeasure T.sincMeasure := by
 /-- The atom at zero records exactly one sixth of the Gaussian variance. -/
 @[simp]
 theorem sincMeasure_singleton_zero :
-    T.sincMeasure {0} = ↑(T.gaussVar / 6 : ℝ≥0) := by
+    T.sincMeasure {0} = (T.gaussVar : ℝ≥0∞) / 6 := by
   simp [sincMeasure_def, withDensity_apply, T.measure_zero, Measure.restrict_eq_zero.mpr]
 
 /-- Weighting by the real reciprocal of `1 - sinc x` discards the Gaussian atom
@@ -91,15 +91,16 @@ theorem withDensity_inv_sincMeasure :
     zero_add]
   have hpos : ∀ᵐ x ∂T.levyMeasure, 0 < 1 - Real.sinc x := by
     filter_upwards [compl_mem_ae_iff.mpr T.measure_zero] with x hx
-    have hx' : x ≠ 0 := by simpa using hx
-    refine sub_pos.mpr ((le_abs_self _).trans_lt ?_)
-    rw [Real.sinc_of_ne_zero hx', abs_div, div_lt_one (abs_pos.mpr hx')]
-    exact Real.abs_sin_lt_abs hx'
+    exact sub_pos.mpr (Real.sinc_lt_one hx)
   refine Eq.trans (withDensity_congr_ae ?_) (withDensity_inv_same (by fun_prop)
     (hpos.mono fun _ hx ↦ (ENNReal.ofReal_pos.mpr hx).ne')
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_ne_top))
   filter_upwards [(withDensity_absolutelyContinuous _ _).ae_le hpos] with x hx
   exact ENNReal.ofReal_inv_of_pos hx
+
+instance : SigmaFinite T.levyMeasure := by
+  rw [← T.withDensity_inv_sincMeasure]
+  infer_instance
 
 /-- The normalized symmetric second difference cancels the drift and the truncation term.
 For fixed `h`, the remaining jump integrand is `O(x²)` at the origin. -/
@@ -141,9 +142,6 @@ private theorem integrable_secondDifference (t : ℝ) :
 theorem charFun_sincMeasure (t : ℝ) :
     charFun T.sincMeasure t =
       ∫ h in (0 : ℝ)..1, T.exponent t - (T.exponent (t + h) + T.exponent (t - h)) / 2 := by
-  have : SigmaFinite T.levyMeasure := by
-    rw [← T.withDensity_inv_sincMeasure]
-    infer_instance
   -- The quadratic bound permits Fubini even when the jump measure has infinite mass.
   have hint := T.integrable_secondDifference t
   have hpart := T.isFiniteMeasure_sinc_part
@@ -182,8 +180,9 @@ theorem exponent_injective : Function.Injective exponent := by
     rw [T.charFun_sincMeasure, S.charFun_sincMeasure, h]
   have hv : T.gaussVar = S.gaussVar := by
     have h0 := congrArg (fun μ : Measure ℝ ↦ μ {0}) hm
-    simp only [sincMeasure_singleton_zero, ENNReal.coe_inj] at h0
-    exact (div_left_inj₀ (by norm_num : (6 : ℝ≥0) ≠ 0)).mp h0
+    simp only [sincMeasure_singleton_zero] at h0
+    apply (div_left_inj₀ (by norm_num : (6 : ℝ≥0) ≠ 0)).mp
+    exact_mod_cast h0
   have hν : T.levyMeasure = S.levyMeasure := by
     rw [← T.withDensity_inv_sincMeasure, ← S.withDensity_inv_sincMeasure, hm]
   refine LevyTriplet.ext ?_ hv hν
