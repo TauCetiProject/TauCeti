@@ -114,6 +114,23 @@ theorem mem_frechetSuperdifferential_iff :
       ∀ ε > 0, ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖y - x‖ :=
   Iff.rfl
 
+/-- A Fréchet supergradient gives a one-sided first-order bound in any continuously linearly
+equivalent coordinates. -/
+theorem eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    (hp : p ∈ frechetSuperdifferential u x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 x, u y ≤ u x + p (y - x) + ε * ‖e (y - x)‖ := by
+  let C := ‖(e.symm : W →L[ℝ] V)‖ + 1
+  have hC : 0 < C := by positivity
+  filter_upwards [mem_frechetSuperdifferential_iff.1 hp (ε / C) (by positivity)] with y hy
+  have hn : ‖y - x‖ ≤ C * ‖e (y - x)‖ :=
+    calc ‖y - x‖ = ‖e.symm (e (y - x))‖ := by rw [e.symm_apply_apply]
+      _ ≤ ‖(e.symm : W →L[ℝ] V)‖ * ‖e (y - x)‖ := (e.symm : W →L[ℝ] V).le_opNorm _
+      _ ≤ C * ‖e (y - x)‖ := by gcongr; exact le_add_of_nonneg_right zero_le_one
+  refine hy.trans (add_le_add_right ?_ _)
+  calc ε / C * ‖y - x‖ ≤ ε / C * (C * ‖e (y - x)‖) := by gcongr
+    _ = ε * ‖e (y - x)‖ := by rw [← mul_assoc, div_mul_cancel₀ _ hC.ne']
+
 /-- Membership in the subdifferential, unfolded. -/
 theorem mem_frechetSubdifferential_iff :
     p ∈ frechetSubdifferential u x ↔

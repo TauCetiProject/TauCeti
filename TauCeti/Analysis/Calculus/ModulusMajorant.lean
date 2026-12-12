@@ -37,7 +37,7 @@ private theorem intervalIntegral_two_mul_eq_zero {f : ℝ → ℝ} (hf : ∀ t �
   rcases Set.mem_uIcc.1 hs with h | h <;> linarith [h.1, h.2]
 
 /-- On `[0, ∞)`, a monotone modulus tending to zero at zero lies below a continuous majorant.
-The majorant vanishes on `(-∞, 0]` and equals the average `r⁻¹ ∫_r^{2r} ρ` for `r > 0`. -/
+The majorant vanishes on `(-∞, 0]`. -/
 theorem exists_continuous_majorant_of_monotone {ρ : ℝ → ℝ} (hρ : Monotone ρ)
     (hρt : Tendsto ρ (𝓝 0) (𝓝 0)) :
     ∃ ρ₁ : ℝ → ℝ, Continuous ρ₁ ∧ (∀ t ≤ 0, ρ₁ t = 0) ∧ ∀ t, 0 ≤ t → ρ t ≤ ρ₁ t := by

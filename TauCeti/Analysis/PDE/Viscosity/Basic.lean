@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.FrechetSubdifferential.ContDiff
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # Viscosity solutions of first-order equations
