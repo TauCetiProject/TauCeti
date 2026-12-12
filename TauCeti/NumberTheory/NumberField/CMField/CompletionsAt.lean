@@ -399,21 +399,11 @@ theorem extendGL_apply_of_notMem (g : GL ι (CompletionsAt E S)) (i j : ι)
 theorem extendGL_apply_eq_one_apply_iff (g : GL ι (CompletionsAt E S)) (i j : ι) :
     (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j = (1 : Matrix ι ι 𝔸ᶠ[E]) i j ↔
       (g : Matrix ι ι (CompletionsAt E S)) i j = (1 : Matrix ι ι (CompletionsAt E S)) i j := by
-  have h (w : ↥(conjClosure S)) :
-      toFun S ((1 : Matrix ι ι (CompletionsAt E S)) i j) w = (1 : Matrix ι ι 𝔸ᶠ[E]) i j w.val := by
-    by_cases hij : i = j
-    · subst j
-      simp only [Matrix.one_apply_eq, FiniteAdeleRing.one_apply]
-      exact CompletionsAt.one_apply w
-    · simp only [Matrix.one_apply_ne hij, FiniteAdeleRing.zero_apply]
-      exact CompletionsAt.zero_apply w
-  refine ⟨fun he ↦ ext fun w ↦ ?_, fun he ↦ FiniteAdeleRing.ext E fun w ↦ ?_⟩
-  · simpa only [extendGL_apply_of_mem g i j w.property, ← h w, Subtype.coe_eta] using
-      congrArg (fun a : 𝔸ᶠ[E] ↦ a w.val) he
-  · by_cases hw : w ∈ conjClosure S
-    · simpa only [h ⟨w, hw⟩, extendGL_apply_of_mem g i j hw] using
-        congrArg (fun a : CompletionsAt E S ↦ toFun S a ⟨w, hw⟩) he
-    · exact extendGL_apply_of_notMem g i j hw
+  have hone : (extendGL S ι (1 : GL ι (CompletionsAt E S)) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
+    rw [map_one, Units.val_one]
+  -- The second coordinate of each extended entry is the same identity entry.
+  simp only [← hone, val_extendGL, Matrix.of_apply, EquivLike.apply_eq_iff_eq,
+    Prod.mk.injEq, eq_self, and_true, Units.val_one]
 
 /-- Restricting an invertible matrix extended by the identity recovers the original matrix. -/
 @[simp]
