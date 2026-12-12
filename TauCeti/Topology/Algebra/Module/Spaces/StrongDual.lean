@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.TransferInstance
+public import Mathlib.LinearAlgebra.Dual.Basis
 
 /-!
 # Strong-bidual reflexivity from dual identifications
@@ -30,6 +31,8 @@ equivalence on `F` (`ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`).
   evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` when `b x (a ℓ) = ℓ x`.
 * `ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`: compatibility of `a` composed with
   `bidualEquivOfDualEquiv b.symm a.symm` against `b.arrowCongr (.refl 𝕜 𝕜)`.
+* `Module.DualBases.exists_basis_coe_eq_of_sum`: finite dual families `Rᵢ ∈ E`,
+  `Dⱼ ∈ StrongDual 𝕜 E` that expand every vector and every continuous covector are bases.
 -/
 
 public section
@@ -87,3 +90,29 @@ theorem trans_bidualEquivOfDualEquiv
 end DualReflexivity
 
 end ContinuousLinearEquiv
+
+namespace Module.DualBases
+
+variable {𝕜 E ι : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [Fintype ι] [DecidableEq ι]
+
+/-- Finite families `Rᵢ ∈ E` and `Dⱼ ∈ StrongDual 𝕜 E` with `Dⱼ (Rᵢ) = δᵢⱼ` that expand every
+vector, `x = ∑ᵢ Dᵢ(x) Rᵢ`, and every continuous covector, `y = ∑ⱼ y(Rⱼ) Dⱼ`, are bases of `E`
+and of `StrongDual 𝕜 E`. -/
+theorem exists_basis_coe_eq_of_sum {R : ι → E} {D : ι → StrongDual 𝕜 E}
+    (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0) (hsum : ∀ x : E, ∑ i, D i x • R i = x)
+    (hdual : ∀ y : StrongDual 𝕜 E, ∑ j, y (R j) • D j = y) :
+    ∃ (bR : Basis ι 𝕜 E) (bD : Basis ι 𝕜 (StrongDual 𝕜 E)), ⇑bR = R ∧ ⇑bD = D := by
+  -- `D` is dual to `R`, and the evaluations at `R` are dual to `D`, in the sense of
+  -- `Module.DualBases`; each family spans since it expands every vector.
+  have hR : DualBases R fun i ↦ (D i : E →ₗ[𝕜] 𝕜) :=
+    { eval_same := fun i ↦ by simp [hRD]
+      eval_of_ne := fun i j hij ↦ by simp [hRD, Ne.symm hij]
+      total := fun {m₁ m₂} h ↦ by rw [← hsum m₁, ← hsum m₂]; simp_all }
+  have hD : DualBases D fun j ↦ (LinearMap.applyₗ (R j)).comp (ContinuousLinearMap.coeLM 𝕜) :=
+    { eval_same := fun i ↦ by simp [hRD]
+      eval_of_ne := fun i j hij ↦ by simp [hRD, hij]
+      total := fun {y₁ y₂} h ↦ by rw [← hdual y₁, ← hdual y₂]; simp_all }
+  exact ⟨hR.basis, hD.basis, hR.coe_basis, hD.coe_basis⟩
+
+end Module.DualBases

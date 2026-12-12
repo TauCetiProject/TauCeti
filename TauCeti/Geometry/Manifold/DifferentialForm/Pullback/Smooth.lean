@@ -643,10 +643,8 @@ the rough pullback of the form along `f` itself at `x`. -/
 theorem coe_mpullback_comp_subtypeVal_apply {U : TopologicalSpace.Opens M} {f : M → M'}
     (hf : ContMDiff I I' ∞ (f ∘ (Subtype.val : U → M))) (φ : SmoothForm I' M' F k) (x : U) :
     (mpullback _ hf φ).val x = TauCeti.mpullback (F := F) I I' f φ.val x := by
-  ext v
-  rw [mpullback_comp_subtypeVal_apply]
-  -- `v` reads as a family of tangent vectors of `M` at `x`: the two tangent spaces are the same.
-  exact (TauCeti.mpullback_apply (I := I) (I' := I') (F := F) f φ.val (x : M) v).symm
+  rw [coe_mpullback]
+  exact TauCeti.mpullback_comp_subtype_val_apply (I := I) (V := F) f φ.val x
 
 /-- Pullback along a smooth map with a smooth right inverse is injective. -/
 theorem mpullback_injective_of_rightInverse {f : M → M'} {g : M' → M}

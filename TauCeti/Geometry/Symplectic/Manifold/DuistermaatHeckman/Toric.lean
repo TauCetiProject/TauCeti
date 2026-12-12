@@ -29,6 +29,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.AbsolutelyContinuous
 import Mathlib.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.Topology.Algebra.Module.Spaces.StrongDual
 
 /-!
 # The Duistermaat–Heckman measure of a symplectic toric manifold
@@ -266,24 +267,6 @@ private theorem addHaar_stdBasis : (stdBasis n).addHaar = volume := by
   rw [stdBasis, Basis.addHaar_reindex, Basis.prod_addHaar, Basis.addHaar_basisFun,
     Measure.volume_eq_prod]
 
-omit [FiniteDimensional ℝ E] in
-/-- Dual families `Rᵢ ∈ 𝔤`, `Dⱼ ∈ 𝔤*` that expand every vector and covector are bases. -/
-private theorem exists_basis_coe_eq (hRD : ∀ i j, D j (R i) = if i = j then 1 else 0)
-    (hsum : ∀ ξ : E, ∑ i, D i ξ • R i = ξ) (hdual : ∀ y : StrongDual ℝ E, ∑ j, y (R j) • D j = y) :
-    ∃ (bR : Basis (Fin n) ℝ E) (bD : Basis (Fin n) ℝ (StrongDual ℝ E)), ⇑bR = R ∧ ⇑bD = D := by
-  -- `D` is dual to `R`, and the evaluations at `R` are dual to `D`, in the sense of
-  -- `Module.DualBases`; each family spans since it expands every vector.
-  have hR : Module.DualBases R fun i ↦ (D i : E →ₗ[ℝ] ℝ) :=
-    { eval_same := fun i ↦ by simp [hRD]
-      eval_of_ne := fun i j hij ↦ by simp [hRD, Ne.symm hij]
-      total := fun {m₁ m₂} h ↦ by rw [← hsum m₁, ← hsum m₂]; simp_all }
-  have hD : Module.DualBases D fun j ↦
-      (ContinuousLinearMap.apply ℝ ℝ (R j) : StrongDual ℝ E →ₗ[ℝ] ℝ) :=
-    { eval_same := fun i ↦ by simp [hRD]
-      eval_of_ne := fun i j hij ↦ by simp [hRD, hij]
-      total := fun {y₁ y₂} h ↦ by rw [← hdual y₁, ← hdual y₂]; simp_all }
-  exact ⟨hR.basis, hD.basis, hR.coe_basis, hD.coe_basis⟩
-
 /-- **Angle coordinates as angle–slice coordinates with a trivial slice.** For bases `R` of `𝔤`
 and `D` of `𝔤*`, the linear coordinates `(θ, a) ↦ (∑ᵢ θᵢ Rᵢ, (∑ⱼ aⱼ Dⱼ, 0))` of `𝔤 × 𝔤* × ℝ⁰`
 carry Lebesgue measure to the Haar measure of the angle–slice basis with no slice pairs. -/
@@ -334,7 +317,7 @@ private theorem map_volume_restrict_angleMap [T2Space M] [MeasurableSpace M] [Bo
     (hWo : IsOpen W) (hW : ∀ w ∈ W, ∑ j, w.2 j • D j ∈ U) (hinj : InjOn (angleMap I G R D s) W) :
     (volume.restrict W).map (angleMap I G R D s) =
       (σ.liouvilleMeasure n).restrict (angleMap I G R D s '' W) := by
-  obtain ⟨R, D, rfl, rfl⟩ := exists_basis_coe_eq hRD hsum hdual
+  obtain ⟨R, D, rfl, rfl⟩ := Module.DualBases.exists_basis_coe_eq_of_sum hRD hsum hdual
   -- The trivial slice: the section `s` on `𝔤* × ℝ⁰`.
   let s' : StrongDual ℝ E × (Fin 0 → ℝ) → M := fun q ↦ s q.1
   let _ : MeasurableSpace (E × (StrongDual ℝ E × (Fin 0 → ℝ))) := borel _
