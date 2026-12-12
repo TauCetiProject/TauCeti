@@ -111,35 +111,30 @@ theorem ofPointSubgroup_pairingKernel_arrow_mem_pairingKernel :
   refine eq_one_of_dense_setOf_pullback_fiberι_eq_one (S := Z.left) (X := G.left) hη _ ?_ ?_
   · -- The points of `Z` lying over `K(c)(K)` are dense, and the pairing is trivial on their
     -- fibres, which are copies of `G`.
-    refine Dense.mono (s₁ := Over.pointValue '' {q : 𝟙_ _ ⟶ Z | q ≫ i ∈ H}) ?_ ?_
-    · rintro _ ⟨q, hq, rfl⟩
-      let g : G.left ⟶ Limits.pullback (Z.left ↘ Spec (.of K))
-          (G.left ↘ Spec (.of K)) := (lift (toUnit G ≫ q) (𝟙 G)).left
-      have hgsnd : g ≫ Limits.pullback.snd _ _ = 𝟙 _ :=
-        congrArg (fun f : G ⟶ G ↦ f.left) (lift_snd (toUnit G ≫ q) (𝟙 _))
-      have hgfst : g ≫ Limits.pullback.fst _ _ = G.hom ≫ q.left :=
-        congrArg (fun f : G ⟶ Z ↦ f.left) (lift_fst (toUnit G ≫ q) (𝟙 _))
-      have hqK : q.left ≫ (Z.left ↘ Spec (.of K)) = 𝟙 _ := Over.w q
-      have hsq : IsPullback g (G.left ↘ Spec (.of K))
-          (Limits.pullback.fst (Z.left ↘ Spec (.of K)) (G.left ↘ Spec (.of K))) q.left := by
-        refine IsPullback.of_right ?_ hgfst (IsPullback.of_hasPullback _ _).flip
-        rw [hgsnd, hqK]
-        exact IsPullback.id_horiz _
-      refine (LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one _ _ hsq).1 ?_
-      refine (pullback_pairing c (lift (toUnit G ≫ q) (𝟙 G)) (fst Z G ≫ i) (snd Z G)).trans ?_
-      rw [lift_fst_assoc, lift_snd, Category.assoc]
-      exact mem_pairingKernel_tensorUnit_iff.mp hq
-    · exact dense_pointValue_ofPointSubgroup (G := Grp.mk G) H
+    refine Dense.mono ?_ (dense_pointValue_ofPointSubgroup (G := Grp.mk G) H)
+    rintro _ ⟨q, hq, rfl⟩
+    -- `(Z ⊗ G).left` is `pullback Z.hom G.hom` (`Over.tensorObj_left`), and `Z.hom`, `G.hom` are
+    -- the structure morphisms `Z.left ↘ Spec K`, `G.left ↘ Spec K` by the instances above.
+    let g : G.left ⟶ Limits.pullback (Z.left ↘ Spec (.of K)) (G.left ↘ Spec (.of K)) :=
+      (lift (toUnit G ≫ q) (𝟙 G)).left
+    have hgsnd : g ≫ Limits.pullback.snd _ _ = 𝟙 _ := by
+      simp only [g, Over.lift_left, Over.id_left]; exact Limits.pullback.lift_snd _ _ _
+    have hgfst : g ≫ Limits.pullback.fst _ _ = G.hom ≫ q.left := by
+      simp only [g, Over.lift_left, Over.comp_left, Over.toUnit_left]
+      exact Limits.pullback.lift_fst _ _ _
+    have hsq : IsPullback g (G.left ↘ Spec (.of K))
+        (Limits.pullback.fst (Z.left ↘ Spec (.of K)) (G.left ↘ Spec (.of K))) q.left := by
+      refine IsPullback.of_right ?_ hgfst (IsPullback.of_hasPullback _ _).flip
+      rw [hgsnd, show q.left ≫ (Z.left ↘ Spec (.of K)) = 𝟙 _ from Over.w q]
+      exact IsPullback.id_horiz _
+    refine (LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one _ _ hsq).1 ?_
+    refine (pullback_pairing c (lift (toUnit G ≫ q) (𝟙 G)) (fst Z G ≫ i) (snd Z G)).trans ?_
+    rw [lift_fst_assoc, lift_snd, Category.assoc]
+    exact mem_pairingKernel_tensorUnit_iff.mp hq
   · -- Along the unit section `⟨𝟙, 1⟩` of `Z ⊗ G`, the pairing is the pairing with the unit point.
-    have hlift : Limits.pullback.lift (f := Z.left ↘ Spec (.of K)) (g := G.left ↘ Spec (.of K))
-        (𝟙 Z.left) ((Z.left ↘ Spec (.of K)) ≫ η[G].left)
-        (by rw [Category.assoc, hη, Category.comp_id, Category.id_comp]) =
-          (lift (𝟙 Z) (1 : Z ⟶ G)).left := by
-      refine Limits.pullback.hom_ext ?_ ?_
-      · rw [Limits.pullback.lift_fst]
-        exact (congrArg (fun f : Z ⟶ Z ↦ f.left) (lift_fst (𝟙 Z) (1 : Z ⟶ G))).symm
-      · rw [Limits.pullback.lift_snd]
-        exact (congrArg (fun f : Z ⟶ G ↦ f.left) (lift_snd (𝟙 Z) (1 : Z ⟶ G))).symm
+    have hlift : Limits.pullback.lift (f := Z.hom) (g := G.hom) (𝟙 Z.left) (Z.hom ≫ η[G].left)
+        (by simp) = (lift (𝟙 Z) (1 : Z ⟶ G)).left :=
+      Limits.pullback.hom_ext (by simp) (by simp [Hom.one_def])
     refine (congrArg (fun f ↦ LineBundleClass.pullback f (pairing c (fst Z G ≫ i) (snd Z G)))
       hlift).trans ((pullback_pairing c _ _ _).trans ?_)
     rw [lift_fst_assoc, Category.id_comp, lift_snd]
@@ -180,8 +175,7 @@ open scoped CategoryTheory.Obj in
 /-- **`K(L)` is finite for ample `L`, over any field.** For an ample class `c` on a proper
 geometrically integral group scheme `G` over a field `K` and a perfect field `L` over `K`, for
 instance an algebraic closure of `K`, the group of `L`-points `a` of `G` with `t_a^*c = c` is
-finite. The proof applies `TauCeti.GroupScheme.finite_pairingKernel_of_isAmple` to the base change
-of `G` to `L`. -/
+finite. -/
 theorem finite_pairingKernel_of_isAmple_of_perfectField {K : Type u} [Field K]
     (G : Over (Spec (.of K))) [GrpObj G] [IsProper G.hom] [GeometricallyIntegral G.hom]
     {c : LineBundleClass G.left} (hc : c.IsAmple) (L : Type u) [Field L] [Algebra K L]

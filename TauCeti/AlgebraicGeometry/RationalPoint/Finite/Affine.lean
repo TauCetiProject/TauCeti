@@ -34,13 +34,15 @@ namespace AlgebraicGeometry
 
 variable {X : Scheme.{u}}
 
-/-- **A finite scheme over a field has finitely many rational points.** Its coordinate ring is a
-finite-dimensional algebra, and the characters of such an algebra are linearly independent. -/
+/-- **A finite scheme over a field has finitely many rational points.** For a finite morphism
+`f : X ⟶ Spec K` to the spectrum of a field, there are finitely many `K`-points of `X` over
+`Spec K`. -/
 theorem Scheme.Hom.finite_points_of_isFinite {K : Type u} [Field K] (f : X ⟶ Spec (.of K))
     [IsFinite f] : Finite (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk f) := by
   have : IsAffine X := isAffine_of_isAffineHom f
   let := ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom.toAlgebra
-  have hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom := rfl
+  have hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom :=
+    RingHom.algebraMap_toAlgebra _
   have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop hf
   exact .of_equiv _ (f.pointsEquivAlgHom hf).symm
 

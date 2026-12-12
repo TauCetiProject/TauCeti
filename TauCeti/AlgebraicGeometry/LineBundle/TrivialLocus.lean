@@ -226,8 +226,7 @@ variable {K : Type u} [Field K] {S X : Scheme.{u}} [S.Over (Spec (.of K))]
 /-- **The seesaw principle from a dense trivial locus.** Let `X` be a proper geometrically integral
 scheme over a field `K` with a rational point `x₀`, and `S` a reduced locally Noetherian scheme
 over `K`. A line-bundle class on `S ×_K X` which is trivial along the section `s ↦ (s, x₀)` and on
-the fibres over a dense set of points of `S` is trivial. The trivial locus is closed, so it is all
-of `S`, and the seesaw principle applies. -/
+the fibres over a dense set of points of `S` is trivial. -/
 theorem eq_one_of_dense_setOf_pullback_fiberι_eq_one {x₀ : Spec (.of K) ⟶ X}
     (hx₀ : x₀ ≫ (X ↘ Spec (.of K)) = 𝟙 _)
     (c : LineBundleClass (Limits.pullback (S ↘ Spec (.of K)) (X ↘ Spec (.of K))))
