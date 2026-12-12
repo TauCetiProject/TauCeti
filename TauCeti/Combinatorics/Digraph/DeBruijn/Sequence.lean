@@ -22,14 +22,15 @@ length `N`, its arrows are the cyclic factors of length `n + 1` of `w`, in order
 So the closed walk is an Eulerian circuit exactly when `i ↦ cyclicFactor w (n + 1) i` is a
 bijection onto the words of length `n + 1`, that is, when every word of length `n + 1` occurs
 exactly once as a cyclic factor of `w`. These are the de Bruijn sequences of order `n + 1`.
-Reading letters therefore matches the Eulerian circuits of the de Bruijn graph, with their base
-vertex, with these words (`eulerianCircuitEquiv`), and the circuit count of
+Over a nonempty alphabet, reading letters therefore matches the Eulerian circuits of the de Bruijn
+graph, with their base vertex, with these words (`eulerianCircuitEquiv`), and the circuit count of
 `TauCeti.Combinatorics.Digraph.DeBruijn.Enumeration` gives `(k!) ^ (k ^ n)` of them on `k` letters
-(`card_bijective_cyclicFactor`). Positions are counted from the start of `w`, so a word and its
-rotations are counted separately. On the alphabet `Fin k` these words are the de Bruijn
-sequences `TauCeti.IsDeBruijn`, so for every order `n ≥ 1` there are `(k!) ^ (k ^ (n - 1))` de
-Bruijn sequences of order `n` on `k` letters (`TauCeti.card_isDeBruijn`), including the empty
-word when `k = 0`.
+(`card_bijective_cyclicFactor`). The count also holds for the empty alphabet, where it is checked
+directly: the only such word is the empty word, and `0! ^ 0 ^ n = 1`. Positions are counted from
+the start of `w`, so a word and its rotations are counted separately. On the alphabet `Fin k`
+these words are the de Bruijn sequences `TauCeti.IsDeBruijn`, so for every order `n ≥ 1` there
+are `(k!) ^ (k ^ (n - 1))` de Bruijn sequences of order `n` on `k` letters
+(`TauCeti.card_isDeBruijn`), including the empty word when `k = 0`.
 
 ## References
 
