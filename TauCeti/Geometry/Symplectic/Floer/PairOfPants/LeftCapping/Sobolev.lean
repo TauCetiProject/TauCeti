@@ -148,6 +148,14 @@ theorem cappedCylindricalWeight_eq_cylindricalWeight {z : ℝ × ℝ}
   rw [Complex.normSq_eq_norm_sq]
   nlinarith
 
+/-- Away from `0`, the cylindrical weight of the capped surface is at most the cylindrical weight
+of the pair of pants. -/
+theorem cappedCylindricalWeight_le_cylindricalWeight {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ 0) :
+    cappedCylindricalWeight z ≤ cylindricalWeight z := by
+  rw [cappedCylindricalWeight_apply, cylindricalWeight_apply]
+  exact add_le_add_left (inv_anti₀ (Complex.normSq_pos.2 hz) (le_max_left _ _)) _
+
 /-! ### The ends of the capped surface -/
 
 /-- Beyond the height `0` of the input end at `1` or of the output end, the cylindrical weight of
