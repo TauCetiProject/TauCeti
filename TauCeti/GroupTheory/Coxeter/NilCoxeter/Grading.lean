@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.NilCoxeter.Skew
 public import TauCeti.LinearAlgebra.DirectSum.Basis
+public import TauCeti.Algebra.DirectSum.RestrictScalars
 
 /-!
 # The length grading of a skew nilCoxeter algebra
@@ -15,7 +16,8 @@ The skew nilCoxeter algebra of an action on a commutative coefficient algebra is
 by Coxeter length. Coefficients have degree zero and `T_w` has degree `length w`.
 Each homogeneous piece is free over the coefficient algebra, with basis the elements
 of that length. The coefficient action need not be central: the grading is a graded
-ring and an internal decomposition of the left coefficient module.
+ring and an internal decomposition of the left coefficient module. Restricting scalars
+to the central base semiring also gives a graded algebra.
 
 This is the grading on the polynomial–nilCoxeter model corresponding to the crossing
 filtration of quiver Hecke algebras.
@@ -49,17 +51,23 @@ theorem mem_skewNilCoxeterLengthPiece_iff (d : ℕ) (x : cs.skewNilCoxeterAlgebr
 
 /-- A standard element is homogeneous of its Coxeter length. -/
 -- Membership already simplifies to the coordinate criterion.
-theorem skewNilCoxeterT_mem_lengthPiece (w : W) :
+theorem skewNilCoxeterT_mem_skewNilCoxeterLengthPiece (w : W) :
     cs.skewNilCoxeterT ρ w ∈ cs.skewNilCoxeterLengthPiece ρ (cs.length w) := by
   rw [← skewNilCoxeterBasis_apply]
   exact Submodule.subset_span ⟨w, rfl, rfl⟩
 
+/-- A coefficient multiple of a standard element has the same Coxeter length. -/
+theorem smul_skewNilCoxeterT_mem_skewNilCoxeterLengthPiece (a : A) (w : W) :
+    a • cs.skewNilCoxeterT ρ w ∈ cs.skewNilCoxeterLengthPiece ρ (cs.length w) :=
+  Submodule.smul_mem _ a (cs.skewNilCoxeterT_mem_skewNilCoxeterLengthPiece ρ w)
+
 /-- The embedded coefficient algebra is concentrated in degree zero. -/
 -- Membership already simplifies to the coordinate criterion.
-theorem skewNilCoxeterCoeff_mem_lengthPiece (a : A) :
+theorem skewNilCoxeterCoeff_mem_skewNilCoxeterLengthPiece (a : A) :
     cs.skewNilCoxeterCoeff ρ a ∈ cs.skewNilCoxeterLengthPiece ρ 0 := by
   rw [← mul_one (cs.skewNilCoxeterCoeff ρ a), skewNilCoxeterCoeff_mul]
-  exact Submodule.smul_mem _ a (by simpa using cs.skewNilCoxeterT_mem_lengthPiece ρ (1 : W))
+  exact Submodule.smul_mem _ a
+    (by simpa using cs.skewNilCoxeterT_mem_skewNilCoxeterLengthPiece ρ (1 : W))
 
 /-- The length pieces form an internal direct sum over the moving coefficient algebra. -/
 theorem isInternal_skewNilCoxeterLengthPiece :
@@ -68,7 +76,7 @@ theorem isInternal_skewNilCoxeterLengthPiece :
 
 /-- Multiplication adds lengths whenever it is nonzero, including moving coefficients. -/
 instance : SetLike.GradedMonoid (cs.skewNilCoxeterLengthPiece ρ) where
-  one_mem := by simpa using cs.skewNilCoxeterT_mem_lengthPiece ρ (1 : W)
+  one_mem := by simpa using cs.skewNilCoxeterT_mem_skewNilCoxeterLengthPiece ρ (1 : W)
   mul_mem {i j} x y hx hy := by
     classical
     induction hx using Submodule.span_induction with
@@ -82,7 +90,7 @@ instance : SetLike.GradedMonoid (cs.skewNilCoxeterLengthPiece ρ) where
         simp only [skewNilCoxeterBasis_apply]
         rw [skewNilCoxeterT_mul]
         split_ifs with h
-        · simpa only [h, hu, hv] using cs.skewNilCoxeterT_mem_lengthPiece ρ (u * v)
+        · simpa only [h, hu, hv] using cs.skewNilCoxeterT_mem_skewNilCoxeterLengthPiece ρ (u * v)
         · exact zero_mem _
       | zero => simp
       | add y z _ _ hy hz => simpa [mul_add] using add_mem hy hz
@@ -99,6 +107,22 @@ instance : SetLike.GradedMonoid (cs.skewNilCoxeterLengthPiece ρ) where
 coefficient algebra acts centrally. -/
 instance : GradedRing (cs.skewNilCoxeterLengthPiece ρ) :=
   { (cs.isInternal_skewNilCoxeterLengthPiece ρ).chooseDecomposition with }
+
+/-- Restriction to the central base semiring preserves multiplication of length pieces. -/
+instance : SetLike.GradedMonoid
+    (fun d => (cs.skewNilCoxeterLengthPiece ρ d).restrictScalars R) where
+  one_mem := by
+    rw [Submodule.restrictScalars_mem]
+    exact SetLike.one_mem_graded (cs.skewNilCoxeterLengthPiece ρ)
+  mul_mem {_ _} _ _ hx hy := by
+    rw [Submodule.restrictScalars_mem] at hx hy ⊢
+    exact SetLike.mul_mem_graded hx hy
+
+/-- Over the central base semiring, the length grading is an algebra grading. -/
+instance : GradedAlgebra
+    (fun d => (cs.skewNilCoxeterLengthPiece ρ d).restrictScalars R) :=
+  { ((cs.isInternal_skewNilCoxeterLengthPiece ρ).restrictScalars (R := R)).chooseDecomposition
+    with }
 
 /-- The standard elements of length `d` form a basis of the degree-`d` piece. -/
 def skewNilCoxeterLengthBasis (d : ℕ) :
@@ -128,7 +152,7 @@ theorem skewNilCoxeterBasis_repr_decompose (x : cs.skewNilCoxeterAlgebra ρ) (d 
         (DirectSum.decompose (cs.skewNilCoxeterLengthPiece ρ) x d) w =
       if cs.length w = d then (cs.skewNilCoxeterBasis ρ).repr x w else 0 :=
   (cs.skewNilCoxeterBasis ρ).repr_decompose_apply
-    (fun w => by simpa using cs.skewNilCoxeterT_mem_lengthPiece ρ w) x d w
+    (fun w => by simpa using cs.skewNilCoxeterT_mem_skewNilCoxeterLengthPiece ρ w) x d w
 
 /-- Every length piece is free over the coefficient algebra. -/
 instance (d : ℕ) : Module.Free A (cs.skewNilCoxeterLengthPiece ρ d) :=
