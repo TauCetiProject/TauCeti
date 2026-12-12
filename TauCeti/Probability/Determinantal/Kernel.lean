@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Hypotheses on the kernels of determinantal point processes
@@ -21,6 +22,9 @@ the two standing hypotheses on such kernels:
 * `TauCeti.IsLocallyIntegrableDiagonal`: the positive part of the real part of the diagonal
   `x ↦ K x x` has finite lower Lebesgue integral over every bounded window, a measurable set
   with compact closure.
+
+Kernels that agree almost everywhere on the diagonal and `μ ⊗ μ`-almost everywhere have the same
+kernel matrices at almost every tuple (`TauCeti.ae_submatrix_eq_of_ae_eq`).
 
 ## References
 
@@ -50,6 +54,22 @@ theorem isAEPSDKernel_iff {K : S → S → 𝕜} {μ : Measure S} :
     IsAEPSDKernel K μ ↔
       ∀ n : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ), ((Matrix.of K).submatrix x x).PosSemidef :=
   (Iff.rfl)
+
+omit [RCLike 𝕜] in
+/-- Kernels that agree almost everywhere on the diagonal and `μ ⊗ μ`-almost everywhere have the
+same kernel matrices at almost every tuple. -/
+theorem ae_submatrix_eq_of_ae_eq {K K' : S → S → 𝕜} {μ : Measure S} [SigmaFinite μ]
+    (hdiag : ∀ᵐ x ∂μ, K x x = K' x x)
+    (hoff : ∀ᵐ p ∂μ.prod μ, K p.1 p.2 = K' p.1 p.2) {ι : Type*} [Fintype ι] :
+    ∀ᵐ x ∂(Measure.pi fun _ : ι ↦ μ),
+      (Matrix.of K).submatrix x x = (Matrix.of K').submatrix x x := by
+  have hentry (i j : ι) : ∀ᵐ x ∂(Measure.pi fun _ : ι ↦ μ), K (x i) (x j) = K' (x i) (x j) := by
+    rcases eq_or_ne i j with rfl | hij
+    · exact (Measure.quasiMeasurePreserving_eval (μ := fun _ : ι ↦ μ) i).ae hdiag
+    · exact (Measure.quasiMeasurePreserving_eval_pair (fun _ : ι ↦ μ) hij).ae hoff
+  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 (hentry i)] with x hx
+  ext i j
+  exact hx i j
 
 variable [TopologicalSpace S]
 

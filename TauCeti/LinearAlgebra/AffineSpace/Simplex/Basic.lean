@@ -5,14 +5,15 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
+public import Mathlib.Analysis.Convex.Combination
 
 /-!
-# Vertex sets of simplices
+# Vertex sets and faces of simplices
 
 Every nonempty subset of the vertex set of a simplex determines a face, and the vertex set
 determines the simplex up to reindexing. These facts permit identification of common faces
-of simplices even when their vertices have different orderings.
+of simplices even when their vertices have different orderings. The convex hull of all but one
+vertex is the closed interior of the opposite face.
 -/
 
 public section
@@ -55,5 +56,13 @@ theorem exists_reindex_eq_of_range_points_eq {k V P : Type*} [Ring k] [Nontrivia
   simp only [Function.comp_apply, e, Equiv.symm_trans_apply]
   rw [Equiv.apply_ofInjective_symm s.independent.injective]
   simp [et]
+
+/-- The convex hull of the vertices other than `i`, indexed by `i.succAbove`, is the
+closed interior of the face opposite vertex `i`. -/
+theorem convexHull_range_comp_succAbove {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsOrderedRing 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] {n : ℕ} [NeZero n] (s : Simplex 𝕜 V n) (i : Fin (n + 1)) :
+    convexHull 𝕜 (Set.range (s.points ∘ i.succAbove)) = (s.faceOpposite i).closedInterior := by
+  rw [← convexHull_eq_closedInterior, range_faceOpposite_points, Set.range_comp,
+    Fin.range_succAbove]
 
 end Affine.Simplex

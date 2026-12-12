@@ -15,25 +15,42 @@ public import Mathlib.Algebra.Quaternion
 -- `Mathlib.Basic.Real.Basic` is imported publicly because `ℝ` is the base field of every statement
 -- below: `Mathlib.Algebra.Quaternion` supplies `ℍ[·]` over an arbitrary base but not `ℝ` itself.
 public import Mathlib.Basic.Real.Basic
+-- `Mathlib.LinearAlgebra.Complex.Module` is imported publicly because `ℂ` with its real algebra
+-- structure occurs in the statement of the general classification.
+public import Mathlib.LinearAlgebra.Complex.Module
 -- Non-public: the maximal subfield supplying the degree bound
 -- (`TauCeti.Algebra.exists_subalgebra_isField_isSeparable_finrank_eq_deg`), the quaternion
 -- centrality used in the examples, the basis that builds the isomorphism
 -- (`QuaternionAlgebra.Basis`), and the classification of the algebraic extensions of `ℝ`
 -- are all used only inside proofs.
 import TauCeti.Algebra.CentralSimple.MaximalSubfield.Separable
+-- Proof-only: an integral domain algebra over an algebraically closed field is that field
+-- (`TauCeti.nonempty_algEquiv_self_of_isIntegral`), used in the case where the centre is `ℂ`.
+import TauCeti.RingTheory.Semisimple.Schur
+-- Proof-only: the field structure on the centre of a division algebra
+-- (`Subalgebra.instFieldCenter`), which identifies the centre with `ℝ` or `ℂ`.
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.Algebra.Central.Quaternion
 import Mathlib.Algebra.QuaternionBasis
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
-# Frobenius' theorem: the real central division algebras are `ℝ` and `ℍ[ℝ]`
+# Frobenius' theorem: the real division algebras are `ℝ`, `ℂ` and `ℍ[ℝ]`
 
 A finite-dimensional division algebra over `ℝ` whose centre is `ℝ` is `ℝ`-isomorphic either to `ℝ`
 itself or to the Hamilton quaternions `ℍ[ℝ]`. This is the classification the Brauer group of `ℝ`
 needs: it says that the two Brauer classes already known -- the identity and the class of `ℍ[ℝ]` --
 are all there are.
 
-The proof runs in three steps, and only the first uses anything about central simple algebras.
+Without the centrality hypothesis the list grows by exactly one entry, `ℂ`: every
+finite-dimensional real division algebra is `ℝ`, `ℂ` or `ℍ[ℝ]`. This general form is what the
+classification of finite-dimensional real algebras with a positive involution uses, where the
+simple factors have centre `ℝ` or `ℂ`. The centre of such an algebra is a finite extension of `ℝ`,
+so `ℝ` or `ℂ`. In the first case the central theorem applies. In the second the algebra is a
+finite-dimensional division algebra over the algebraically closed field `ℂ`, hence `ℂ` itself.
+
+The proof of the central theorem runs in three steps, and only the first uses anything about
+central simple algebras.
 
 *The degree is at most two.* A central division algebra has a subfield of degree `deg ℝ D`
 (`TauCeti.Algebra.exists_subalgebra_isField_isSeparable_finrank_eq_deg`), and a finite extension
@@ -72,6 +89,8 @@ needed; the rest is the elementary Frobenius argument.
   that is a domain is `ℍ[ℝ]`.
 * `TauCeti.nonempty_algEquiv_real_or_quaternion`: **Frobenius' theorem**, a real central division
   algebra is `ℝ` or `ℍ[ℝ]`.
+* `TauCeti.nonempty_algEquiv_real_or_complex_or_quaternion`: **Frobenius' theorem** without the
+  centrality hypothesis, a real division algebra is `ℝ`, `ℂ` or `ℍ[ℝ]`.
 
 ## Implementation notes
 
@@ -424,5 +443,36 @@ theorem nonempty_algEquiv_real_or_quaternion (D : Type*) [DivisionRing D] [Algeb
     right
     rw [hd] at hsq
     exact nonempty_algEquiv_quaternion_of_finrank_eq_four D (by omega)
+
+/-! ### The general classification -/
+
+/-- **Frobenius' theorem**, general form: every finite-dimensional associative division algebra
+over `ℝ` is `ℝ`-isomorphic to `ℝ`, to `ℂ` or to the Hamilton quaternions `ℍ[ℝ]`.
+
+No centrality is assumed; when the centre is known to be `ℝ`,
+`TauCeti.nonempty_algEquiv_real_or_quaternion` rules out `ℂ`. -/
+theorem nonempty_algEquiv_real_or_complex_or_quaternion (D : Type*) [DivisionRing D]
+    [Algebra ℝ D] [FiniteDimensional ℝ D] :
+    Nonempty (D ≃ₐ[ℝ] ℝ) ∨ Nonempty (D ≃ₐ[ℝ] ℂ) ∨ Nonempty (D ≃ₐ[ℝ] ℍ[ℝ]) := by
+  rcases _root_.Real.nonempty_algEquiv_or (Subalgebra.center ℝ D) with he | he
+  · -- The centre is `ℝ`: every central element `x` is the real scalar `e x`.
+    obtain ⟨e⟩ := he
+    have : Algebra.IsCentral ℝ D := ⟨fun x hx => Algebra.mem_bot.2 ⟨e ⟨x, hx⟩, by
+      simpa using congrArg Subtype.val (e.symm.commutes (e ⟨x, hx⟩)).symm⟩⟩
+    rcases nonempty_algEquiv_real_or_quaternion D with h | h
+    exacts [Or.inl h, Or.inr (Or.inr h)]
+  · -- The centre is `ℂ`: make `D` a `ℂ`-algebra whose structure map is, by construction, the
+    -- inclusion `f : ℂ ≅ Z → D`. Then `D` is integral over `ℂ`, which is algebraically closed, so
+    -- `D` is `ℂ`.
+    obtain ⟨e⟩ := he
+    refine Or.inr (Or.inl ?_)
+    let f : ℂ →ₐ[ℝ] D := (Subalgebra.center ℝ D).val.comp e.symm.toAlgHom
+    let _ : Algebra ℂ D := f.toRingHom.toAlgebra' fun c x =>
+      (Subalgebra.mem_center_iff.1 (e.symm c).property x).symm
+    have : IsScalarTower ℝ ℂ D := .of_algebraMap_eq' f.comp_algebraMap.symm
+    have : Algebra.IsIntegral ℂ D :=
+      ⟨fun x => (Algebra.IsIntegral.isIntegral (R := ℝ) x).tower_top⟩
+    obtain ⟨g⟩ := nonempty_algEquiv_self_of_isIntegral (k := ℂ) (D := D)
+    exact ⟨g.restrictScalars ℝ⟩
 
 end TauCeti

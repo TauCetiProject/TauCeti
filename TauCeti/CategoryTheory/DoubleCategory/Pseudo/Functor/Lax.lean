@@ -466,7 +466,7 @@ theorem mapUnitIso_inv_naturality (F : LaxDoubleFunctor D E) [F.IsNormal] {a c :
         (Category.comp_id _) (Category.comp_id _) =
       vcomp (F.mapUnitIso a).inv (unitCell (F.map f))
         (Category.id_comp _) (Category.id_comp _) :=
-  CellIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
+  GlobularIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
 
 end
 

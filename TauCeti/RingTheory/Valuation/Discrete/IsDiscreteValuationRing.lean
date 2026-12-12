@@ -46,6 +46,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
   cyclic, the valuation ring is a discrete valuation ring.
 * `ValuationSubring.ne_top_of_isDiscreteValuationRing_comap`: a valuation subring whose pullback
   along a ring homomorphism of fields is a discrete valuation ring is proper.
+* `Valuation.irreducible_iff_isUniformizer`: for a rank-one discrete valuation on a field, the
+  irreducible elements of its valuation ring are its uniformisers.
 -/
 
 public section
@@ -154,6 +156,14 @@ theorem valuationSubring_isDiscreteValuationRing_of_surjective [IsCyclic Γ₀ˣ
     _root_.IsDiscreteValuationRing v.valuationSubring :=
   have := v.nontrivial_valueGroup_of_surjective hv
   valuationSubring_isDiscreteValuationRing v
+
+/-- **Uniformisers are the irreducible elements.** For a rank-one discrete valuation `v` on a
+field, an element of the valuation ring of `v` is irreducible exactly when it is a uniformiser
+of `v`. -/
+theorem irreducible_iff_isUniformizer (v : Valuation K Γ₀) [v.IsRankOneDiscrete]
+    (π : v.valuationSubring) : Irreducible π ↔ v.IsUniformizer (π : K) :=
+  ⟨fun h ↦ isUniformizer_of_maximalIdeal_eq_span v h.maximalIdeal_eq,
+    fun h ↦ (IsDiscreteValuationRing.irreducible_iff_uniformizer π).2 h.is_generator⟩
 
 end Valuation
 
