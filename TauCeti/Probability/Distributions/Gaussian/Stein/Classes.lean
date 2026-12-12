@@ -90,6 +90,7 @@ def tvSteinClass (v : ℝ≥0) : Set (ℝ → ℝ) :=
   {f | ContDiff ℝ 1 f ∧ (∀ x, |f x| ≤ √(π / 2) / √(v : ℝ)) ∧ ∀ x, |deriv f x| ≤ 2 / (v : ℝ)}
 
 /-- Membership in the total variation Stein class, unfolded. -/
+@[simp]
 theorem mem_tvSteinClass {v : ℝ≥0} {f : ℝ → ℝ} :
     f ∈ tvSteinClass v ↔ ContDiff ℝ 1 f ∧ (∀ x, |f x| ≤ √(π / 2) / √(v : ℝ)) ∧
       ∀ x, |deriv f x| ≤ 2 / (v : ℝ) :=
@@ -102,6 +103,7 @@ def kolSteinClass (v : ℝ≥0) : Set (ℝ → ℝ) :=
     ∀ x, |deriv f x| ≤ 1 / (v : ℝ)}
 
 /-- Membership in the Kolmogorov Stein class, unfolded. -/
+@[simp]
 theorem mem_kolSteinClass {v : ℝ≥0} {f : ℝ → ℝ} :
     f ∈ kolSteinClass v ↔ ContDiff ℝ 1 f ∧ (∀ x, |f x| ≤ √(2 * π) / (4 * √(v : ℝ))) ∧
       ∀ x, |deriv f x| ≤ 1 / (v : ℝ) :=
