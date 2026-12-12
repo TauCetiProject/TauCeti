@@ -1,0 +1,237 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.DGNerve.ConeSquare.Basic
+public import TauCeti.AlgebraicTopology.DGNerve.Equivalence
+public import TauCeti.AlgebraicTopology.DGNerve.Zero
+public import TauCeti.Algebra.Homology.LinearHomComplex.MappingCocone.Basic
+public import TauCeti.Algebra.Homology.LinearHomComplex.MappingCocone.Precomp
+public import TauCeti.Algebra.Homology.LinearHomComplex.MappingCone
+public import TauCeti.Algebra.Homology.LinearHomComplex.MappingConePrecomp
+
+/-!
+# Hom complexes and the cone squares of the dg nerve
+
+Let `f : X ⟶ Y` be a map of cochain complexes. The Hom complexes into and out of its mapping cone
+and its mapping cocone are mapping cones and cocones of postcomposition and precomposition by `f`
+(`TauCeti.linearHomComplexMappingConeIso`, `TauCeti.linearHomComplexMappingConePrecompIso`,
+`TauCeti.linearHomComplexMappingCoconeIso`, `TauCeti.linearHomComplexMappingCoconePrecompIso`).
+This file identifies the components of these isomorphisms with composition, in the dg category of
+complexes, with the edges and the filling cochain of the triangles
+`TauCeti.dgNerve.mappingConeTriangle` and `TauCeti.dgNerve.mappingCoconeTriangle` of the dg nerve.
+These are the triangles with nonzero coherence in the cone square and the cocone square. The
+formulas express the comparisons of Hom complexes through composition with the edges and the filling
+cochains of the triangles. They are the input for comparing the universal properties of the two
+squares with mapping cones of Hom complexes, which is not done here.
+
+The objects of a simplex built by `TauCeti.DGNerve.Simplex.mk₂` agree with the given ones only
+propositionally from the outside. So the filling cochain enters the statements as a homogeneous
+morphism `γ` that is heterogeneously equal to the coherence of the triangle, and an edge as a closed
+morphism `e` whose edge is the given face. The composition `TauCeti.dgComp` carries a Koszul sign,
+which accounts for the signs in the formulas.
+
+Some special cases are checked. The mapping cone and the mapping cocone of an identity are zero
+vertices of the dg nerve. If `X` is zero, then the edge from `Y` to the mapping cone of `f` is an
+equivalence. For every `f`, the third map of the mapping cone triangle carries the filling cochain
+to minus the canonical degree `-1` cochain from `X` to `X⟦1⟧`; if `Y` is zero, then this map is an
+equivalence from the mapping cone of `f` to `X⟦1⟧`.
+
+## References
+
+* J. Lurie, *Higher Algebra*, Construction 1.3.1.6 and §1.3.2.
+-/
+
+public section
+
+noncomputable section
+
+universe v u
+
+open CategoryTheory Limits Simplicial CochainComplex HomComplex SSet HomologicalComplex
+
+namespace TauCeti.dgNerve
+
+variable (R : Type v) [CommRing R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
+  {X Y : CochainComplex C ℤ} (f : X ⟶ Y) [HasHomotopyCofiber f] {Z : CochainComplex C ℤ}
+
+variable {R f}
+
+/-! ### The Hom complex into the mapping cone -/
+
+/-- On the shifted `Hom(Z, X)` summand, the comparison for the Hom complex into the mapping cone is,
+up to the Koszul sign, composition with the filling cochain of the cone triangle. -/
+theorem linearHomComplexMappingConeIso_hom_f_inl_eq_dgComp {γ : DGHom R (-1) X (mappingCone f)}
+    (hγ : (mappingConeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ)
+    (n m : ℤ) (hm : m + -1 = n) (a : DGHom R m Z X) :
+    ((linearHomComplexMappingConeIso R f Z).hom.f n).hom
+        (((mappingCone.inl (linearHomComplexPostcomp R Z f)).v m n hm).hom a) =
+      m.negOnePow • dgComp R a γ hm := by
+  obtain rfl : m = n + 1 := by omega
+  rw [eq_inl_of_mappingConeTriangle_coh_heq hγ, dgComp_degree_neg_one_right, smul_smul,
+    Int.units_mul_self, one_smul]
+  exact linearHomComplexMappingConeIso_hom_f_inl R f Z n a
+
+/-- On the `Hom(Z, Y)` summand, the comparison for the Hom complex into the mapping cone is
+composition with the edge from `Y` to the mapping cone in the cone triangle. -/
+theorem linearHomComplexMappingConeIso_hom_f_inr_eq_dgComp {e : dgCycles R Y (mappingCone f)}
+    (he : (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingConeTriangle R f) =
+      DGNerve.Simplex.edge e) (n : ℤ) (b : DGHom R n Z Y) :
+    ((linearHomComplexMappingConeIso R f Z).hom.f n).hom
+        (((mappingCone.inr (linearHomComplexPostcomp R Z f)).f n).hom b) =
+      dgComp R b e.val (add_zero n) := by
+  rw [val_eq_ofHom_inr_of_δ_zero_mappingConeTriangle_eq he, dgComp_degree_zero_right]
+  exact (congrArg (fun g ↦ (g.f n).hom b) (linearHomComplexMappingConeIso_inr_hom R f Z)).trans
+    (linearHomComplexPostcomp_f_apply Z (mappingCone.inr f) n b)
+
+/-! ### The Hom complex out of the mapping cone -/
+
+/-- The first coordinate of a cochain out of the mapping cone is its composition with the edge from
+`Y` to the mapping cone in the cone triangle. -/
+theorem linearHomComplexMappingConePrecompIso_hom_f_fst_eq_dgComp
+    {e : dgCycles R Y (mappingCone f)}
+    (he : (dgNerve R (CochainComplex C ℤ)).δ 0 (mappingConeTriangle R f) =
+      DGNerve.Simplex.edge e) (n : ℤ) (z : DGHom R n (mappingCone f) Z) :
+    ((mappingCocone.fst (linearHomComplexPrecomp R f Z)).f n).hom
+        (((linearHomComplexMappingConePrecompIso R f Z).hom.f n).hom z) =
+      dgComp R e.val z (zero_add n) := by
+  rw [val_eq_ofHom_inr_of_δ_zero_mappingConeTriangle_eq he, dgComp_degree_zero_left]
+  exact linearHomComplexMappingConePrecompIso_hom_f_fst R f Z n z
+
+/-- The second coordinate of a cochain out of the mapping cone is minus its composition with the
+filling cochain of the cone triangle. -/
+theorem linearHomComplexMappingConePrecompIso_hom_f_snd_eq_neg_dgComp
+    {γ : DGHom R (-1) X (mappingCone f)}
+    (hγ : (mappingConeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ)
+    (n m : ℤ) (hm : n + -1 = m) (z : DGHom R n (mappingCone f) Z) :
+    ((mappingCocone.snd (linearHomComplexPrecomp R f Z)).v n m hm).hom
+        (((linearHomComplexMappingConePrecompIso R f Z).hom.f n).hom z) =
+      -dgComp R γ z (by omega) := by
+  rw [eq_inl_of_mappingConeTriangle_coh_heq hγ, dgComp_degree_neg_one_left]
+  exact (linearHomComplexMappingConePrecompIso_hom_f_snd R f Z n m hm z).trans
+    (by simp [Int.negOnePow_succ])
+
+/-! ### The Hom complex into the mapping cocone -/
+
+/-- The first coordinate of a cochain into the mapping cocone is its composition with the edge from
+the mapping cocone to `X` in the cocone triangle. -/
+theorem dgComp_linearHomComplexMappingCoconeIso_hom_f_edge {e : dgCycles R (mappingCocone f) X}
+    (he : (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeTriangle R f) =
+      DGNerve.Simplex.edge e) (n : ℤ)
+    (z : (mappingCocone (linearHomComplexPostcomp R Z f)).X n) :
+    dgComp R (((linearHomComplexMappingCoconeIso R f Z).hom.f n).hom z : DGHom R n Z _) e.val
+        (add_zero n) =
+      ((mappingCocone.fst (linearHomComplexPostcomp R Z f)).f n).hom z := by
+  rw [val_eq_ofHom_fst_of_δ_two_mappingCoconeTriangle_eq he, dgComp_degree_zero_right]
+  exact (linearHomComplexPostcomp_f_apply Z (mappingCocone.fst f) n _).symm.trans
+    (congrArg (fun g ↦ (g.f n).hom z) (linearHomComplexMappingCoconeIso_hom_fst R f Z))
+
+/-- The second coordinate of a cochain into the mapping cocone is, up to sign, its composition with
+the filling cochain of the cocone triangle. -/
+theorem dgComp_linearHomComplexMappingCoconeIso_hom_f_coh {γ : DGHom R (-1) (mappingCocone f) Y}
+    (hγ : (mappingCoconeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ)
+    (n m : ℤ) (hm : n + -1 = m) (z : (mappingCocone (linearHomComplexPostcomp R Z f)).X n) :
+    dgComp R (((linearHomComplexMappingCoconeIso R f Z).hom.f n).hom z : DGHom R n Z _) γ hm =
+      m.negOnePow • ((mappingCocone.snd (linearHomComplexPostcomp R Z f)).v n m hm).hom z := by
+  obtain rfl : n = m + 1 := by omega
+  rw [eq_neg_snd_of_mappingCoconeTriangle_coh_heq hγ, dgComp_degree_neg_one_right, Cochain.comp_neg,
+    linearHomComplexMappingCoconeIso_hom_f_comp_snd]
+  simp [Int.negOnePow_succ]
+
+/-! ### The Hom complex out of the mapping cocone -/
+
+/-- On the `Hom(X, Z)` summand, the inverse comparison for the Hom complex out of the mapping cocone
+is composition with the edge from the mapping cocone to `X` in the cocone triangle. -/
+theorem linearHomComplexMappingCoconePrecompIso_inv_f_inr_eq_dgComp
+    {e : dgCycles R (mappingCocone f) X}
+    (he : (dgNerve R (CochainComplex C ℤ)).δ 2 (mappingCoconeTriangle R f) =
+      DGNerve.Simplex.edge e) (n : ℤ) (a : DGHom R n X Z) :
+    ((linearHomComplexMappingCoconePrecompIso R f Z).inv.f n).hom
+        (((mappingCone.inr (linearHomComplexPrecomp R f Z)).f n).hom a) =
+      dgComp R e.val a (zero_add n) := by
+  rw [val_eq_ofHom_fst_of_δ_two_mappingCoconeTriangle_eq he, dgComp_degree_zero_left]
+  have h := (Iso.eq_comp_inv _).2
+    (linearHomComplexPrecomp_fst_comp_linearHomComplexMappingCoconePrecompIso_hom R f Z)
+  exact (congrArg (fun g ↦ (g.f n).hom a) h.symm).trans
+    (linearHomComplexPrecomp_f_apply (mappingCocone.fst f) Z n a)
+
+/-- On the shifted `Hom(Y, Z)` summand (the source of precomposition by `f`), the inverse comparison
+for the Hom complex out of the mapping cocone is composition with the filling cochain of the cocone
+triangle. -/
+theorem linearHomComplexMappingCoconePrecompIso_inv_f_inl_eq_dgComp
+    {γ : DGHom R (-1) (mappingCocone f) Y}
+    (hγ : (mappingCoconeTriangle R f).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ)
+    (n m : ℤ) (hm : m + -1 = n) (b : DGHom R m Y Z) :
+    ((linearHomComplexMappingCoconePrecompIso R f Z).inv.f n).hom
+        (((mappingCone.inl (linearHomComplexPrecomp R f Z)).v m n hm).hom b) =
+      dgComp R γ b (by omega) := by
+  obtain rfl : m = n + 1 := by omega
+  rw [eq_neg_snd_of_mappingCoconeTriangle_coh_heq hγ, dgComp_degree_neg_one_left]
+  exact (linearHomComplexMappingCoconePrecompIso_inv_f_inl R f Z n _ hm b).trans
+    (by simp [Int.negOnePow_succ])
+
+/-! ### The cone of an identity, and the cones of maps from and to a zero complex -/
+
+section Checks
+
+variable (R) in
+/-- The mapping cone of an identity is a zero vertex of the dg nerve of complexes. -/
+theorem isZeroVertex_mappingCone_id (K : CochainComplex C ℤ) [HasHomotopyCofiber (𝟙 K)] :
+    (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
+      ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCone (𝟙 K))) :=
+  isZeroVertex_cochainComplex_of_homotopy_id_zero R
+    (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩)
+
+variable (R) in
+/-- The mapping cocone of an identity is a zero vertex of the dg nerve of complexes. -/
+theorem isZeroVertex_mappingCocone_id (K : CochainComplex C ℤ) [HasHomotopyCofiber (𝟙 K)] :
+    (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
+      ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone (𝟙 K))) :=
+  -- The shifted homotopy is typed on the shifted cone `(mappingCone (𝟙 K))⟦-1⟧`, which is
+  -- `mappingCocone (𝟙 K)` only up to unfolding.
+  isZeroVertex_cochainComplex_of_homotopy_id_zero R
+    (((Homotopy.ofEq (CategoryTheory.Functor.map_id _ _).symm).trans
+      (Homotopy.shift (K := mappingCone (𝟙 K)) (L := mappingCone (𝟙 K))
+        (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩) (-1))).trans
+        (Homotopy.ofEq (Functor.map_zero _ _ _)))
+
+/-- If `K` is zero, the edge from `L` to the mapping cone of `g : K ⟶ L` in the cone triangle is an
+equivalence. -/
+theorem isEquivalence_edgeMk_inr_of_isZero {K L : CochainComplex C ℤ} (hK : IsZero K) (g : K ⟶ L)
+    [HasHomotopyCofiber g] :
+    (edgeMk R (CochainComplex C ℤ)
+      (cochainHomLinearEquivDGCycles R _ _ (mappingCone.inr g))).IsEquivalence := by
+  have := mappingCone.isIso_inr_of_isZero g hK
+  rw [isEquivalence_edgeMk_cochainComplex_iff]
+  infer_instance
+
+variable [HasBinaryBiproducts C]
+
+/-- If `L` is zero, the third morphism of the mapping cone triangle of `g : K ⟶ L` is an equivalence
+from the mapping cone to the cochain shift `K⟦1⟧`. -/
+theorem isEquivalence_edgeMk_triangle_mor₃_of_isZero {K L : CochainComplex C ℤ} (hL : IsZero L)
+    (g : K ⟶ L) :
+    (edgeMk R (CochainComplex C ℤ) (cochainHomLinearEquivDGCycles R _ _
+      (mappingCone.triangle g).mor₃)).IsEquivalence := by
+  have := mappingCone.isIso_triangle_mor₃_of_isZero g hL
+  rw [isEquivalence_edgeMk_cochainComplex_iff]
+  infer_instance
+
+/-- The third morphism of the mapping cone triangle carries the filling cochain of the cone triangle
+to minus the degree `-1` cochain from `K` to `K⟦1⟧` given by the identity. -/
+theorem dgComp_coh_triangle_mor₃ {K L : CochainComplex C ℤ} {g : K ⟶ L}
+    {γ : DGHom R (-1) K (mappingCone g)}
+    (hγ : (mappingConeTriangle R g).coh 0 2 {1} (-1) (by decide) (by decide) (by simp) ≍ γ) :
+    dgComp R γ (cochainHomLinearEquivDGCycles R _ _ (mappingCone.triangle g).mor₃).val
+        (add_zero (-1)) =
+      -(Cochain.ofHom (𝟙 K)).rightShift 1 (-1) (by omega) := by
+  rw [eq_inl_of_mappingConeTriangle_coh_heq hγ, cochainHomLinearEquivDGCycles_apply_coe,
+    dgComp_degree_zero_right]
+  exact mappingCone.inl_comp_triangle_mor₃ g
+
+end Checks
+
+end TauCeti.dgNerve

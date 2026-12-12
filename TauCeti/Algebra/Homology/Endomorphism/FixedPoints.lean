@@ -101,9 +101,9 @@ lemma fixedPointsComplexι_app (M : Endofunctor.Algebra (𝟭 (CochainComplex C 
 lemma fixedPointsComplexFunctor_map {M N : Endofunctor.Algebra (𝟭 (CochainComplex C ℤ))}
     (f : M ⟶ N) :
     fixedPointsComplexFunctor.map f =
-      (CochainComplex.mappingCone.map (id (α := M.a ⟶ M.a) M.str - 𝟙 M.a)
+      CochainComplex.mappingCocone.map (id (α := M.a ⟶ M.a) M.str - 𝟙 M.a)
         (id (α := N.a ⟶ N.a) N.str - 𝟙 N.a) f.f f.f
-        (fixedPointsDifference.naturality f).symm)⟦(-1 : ℤ)⟧' := (rfl)
+        (fixedPointsDifference.naturality f).symm := (rfl)
 
 end Preadditive
 

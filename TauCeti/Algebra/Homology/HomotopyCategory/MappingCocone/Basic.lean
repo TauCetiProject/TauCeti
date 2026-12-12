@@ -21,8 +21,8 @@ The mapping cocone `mappingCocone φ` of a morphism `φ : K ⟶ L` of cochain co
 `(mappingCone φ)⟦-1⟧`, and its projections `mappingCocone.fst φ : mappingCocone φ ⟶ K` and
 `mappingCocone.snd φ` are built from those of the mapping cone. This file records the components
 of these projections, the differential of the second projection and of the two inclusions, and
-the naturality of the projections with respect to the shifted mapping cone map induced by a
-commutative square.
+the naturality of the projections and the inclusions with respect to the map
+`mappingCocone.map` induced by a commutative square.
 
 For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of cochain complexes in an abelian category,
 the first map lifts to the mapping cocone of the second, and this lift `X₁ ⟶ mappingCocone S.g`
@@ -31,11 +31,23 @@ compares the mapping cone of the first map with the third term.
 
 ## Main results
 
+* `CochainComplex.mappingCocone.inl_v_fst_f_apply`, `inl_v_snd_v_apply`, `inr_v_fst_f_apply` and
+  `inr_v_snd_v_apply`: the composites of the inclusions and the projections, on elements.
 * `CochainComplex.mappingCocone.fst_f`, `CochainComplex.mappingCocone.snd_v`: the components of
   the projections of the mapping cocone are those of the mapping cone.
-* `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst` and
-  `CochainComplex.mappingCocone.shiftFunctor_map_mappingCone_map_f_snd_v`: the projections of
-  the mapping cocone are natural in commutative squares.
+* `CochainComplex.mappingCocone.map`: the map of mapping cocones induced by a commutative square,
+  with its functoriality `map_id` and `map_comp`.
+* `CochainComplex.mappingCocone.map_fst`, `CochainComplex.mappingCocone.map_f_snd_v` and
+  `CochainComplex.mappingCocone.ofHom_map_comp_snd`: the projections of the mapping cocone are
+  natural in commutative squares.
+* `CochainComplex.mappingCocone.fstCompHomotopy`: the standard null-homotopy of `fst φ ≫ φ`, given
+  by minus the second projection.
+* `CochainComplex.mappingCocone.ext_cochain_to_iff` and
+  `CochainComplex.mappingCocone.ext_cochain_from_iff`: a cochain to or from the mapping cocone is
+  determined by its composites with the two projections, or with the two inclusions.
+* `CochainComplex.mappingCocone.inl_comp_ofHom_map` and
+  `CochainComplex.mappingCocone.inr_comp_ofHom_map`: the inclusions in the mapping cocone are
+  natural in commutative squares.
 * `CochainComplex.mappingCocone.inl_v_d`, `CochainComplex.mappingCocone.inr_v_d`: the
   differential of the mapping cocone on the two inclusions; in particular `inr φ` sends cocycles
   to cocycles (`CochainComplex.mappingCocone.comp_inr_v_d_eq_zero`).
@@ -72,6 +84,9 @@ namespace CochainComplex.mappingCocone
 
 open HomComplex
 
+-- The composites of the inclusions and the projections, on elements of a concrete category.
+attribute [elementwise (attr := simp)] inl_v_fst_f inl_v_snd_v inr_v_fst_f inr_v_snd_v
+
 section
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasBinaryBiproducts C]
@@ -84,17 +99,45 @@ lemma fst_f {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] 
   simp [fst, Cochain.leftShift_v (n := 1) _ _ _ _ _ p _ (p + -1) (by lia)]
   rfl
 
-/-- The first projection of the mapping cocone is natural in commutative squares. -/
+/-- The map of mapping cocones induced by a commutative square: the shift by `-1` of the map
+`mappingCone.map` of mapping cones. -/
+@[expose]
+noncomputable def map {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂)
+    (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂) :
+    mappingCocone φ₁ ⟶ mappingCocone φ₂ :=
+  (mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧'
+
+/-- The identity square induces the identity of the mapping cocone. -/
+@[simp]
+lemma map_id {K L : CochainComplex C ℤ} (φ : K ⟶ L) :
+    map φ φ (𝟙 K) (𝟙 L) (by simp) = 𝟙 (mappingCocone φ) := by
+  rw [map, mappingCone.map_id]
+  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding; `exact` sees through
+  -- this to apply the functoriality of the shift.
+  exact CategoryTheory.Functor.map_id _ _
+
+/-- Maps of mapping cocones are compatible with the composition of commutative squares. -/
 @[reassoc]
-lemma shiftFunctor_map_mappingCone_map_comp_fst {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
+lemma map_comp {K₁ L₁ K₂ L₂ K₃ L₃ : CochainComplex C ℤ} (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂)
+    (φ₃ : K₃ ⟶ L₃) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂) (a' : K₂ ⟶ K₃)
+    (b' : L₂ ⟶ L₃) (comm' : φ₂ ≫ b' = a' ≫ φ₃) :
+    map φ₁ φ₃ (a ≫ a') (b ≫ b') (by rw [reassoc_of% comm, comm', Category.assoc]) =
+      map φ₁ φ₂ a b comm ≫ map φ₂ φ₃ a' b' comm' := by
+  rw [map, mappingCone.map_comp φ₁ φ₂ φ₃ a b comm a' b' comm']
+  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding; `exact` sees through
+  -- this to apply the functoriality of the shift.
+  exact Functor.map_comp _ _ _
+
+/-- The first projection of the mapping cocone is natural in commutative squares. -/
+@[reassoc (attr := simp)]
+lemma map_fst {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂) :
-    (mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧' ≫ fst φ₂ = fst φ₁ ≫ a := by
-  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding, so the components are
-  -- restated in matching types before rewriting.
+    map φ₁ φ₂ a b comm ≫ fst φ₂ = fst φ₁ ≫ a := by
   ext n : 1
-  change ((mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧').f n ≫ (fst φ₂).f n =
-    (fst φ₁).f n ≫ a.f n
-  rw [fst_f, fst_f, shiftFunctor_map_f']
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, fst_f, fst_f, map,
+    shiftFunctor_map_f']
+  -- `mappingCocone φ` is `(mappingCone φ)⟦-1⟧` only up to unfolding, so the components are
+  -- restated in matching types before applying the extensionality lemma.
   change (mappingCone.map φ₁ φ₂ a b comm).f (n + -1) ≫
       (mappingCone.fst φ₂).val.v (n + -1) n (by lia) =
     (mappingCone.fst φ₁).val.v (n + -1) n (by lia) ≫ a.f n
@@ -148,29 +191,192 @@ lemma δ_snd {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
   rw [d_snd_v f p]
   simp [sub_eq_add_neg]
 
+omit [HasBinaryBiproducts C] in
+/-- The standard null-homotopy of the composite `Cocone(f) → K → L`, whose components are minus
+those of the second projection. -/
+noncomputable def fstCompHomotopy {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
+    Homotopy (fst f ≫ f) 0 :=
+  (Cochain.equivHomotopy _ _).symm ⟨-snd f, by simp⟩
+
+omit [HasBinaryBiproducts C] in
+/-- As a cochain, the standard null-homotopy of `Cocone(f) → K → L` is minus the second
+projection. -/
+@[simp]
+lemma ofHomotopy_fstCompHomotopy {K L : CochainComplex C ℤ} (f : K ⟶ L) [HasHomotopyCofiber f] :
+    Cochain.ofHomotopy (fstCompHomotopy f) = -snd f :=
+  congrArg Subtype.val ((Cochain.equivHomotopy _ _).apply_symm_apply ⟨-snd f, by simp⟩)
+
 /-- The second projection of the mapping cocone is natural in commutative squares. -/
-@[reassoc]
-lemma shiftFunctor_map_mappingCone_map_f_snd_v {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
+@[reassoc (attr := simp)]
+lemma map_f_snd_v {K₁ L₁ K₂ L₂ : CochainComplex C ℤ}
     (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
     (p : ℤ) :
-    ((mappingCone.map φ₁ φ₂ a b comm)⟦(-1 : ℤ)⟧').f p ≫ (snd φ₂).v p (p + -1) rfl =
+    (map φ₁ φ₂ a b comm).f p ≫ (snd φ₂).v p (p + -1) rfl =
       (snd φ₁).v p (p + -1) rfl ≫ b.f (p + -1) := by
-  rw [snd_v, snd_v, shiftFunctor_map_f']
-  -- As in `shiftFunctor_map_mappingCone_map_comp_fst`, the components are restated in matching
+  rw [snd_v, snd_v, map, shiftFunctor_map_f']
+  -- As in `map_fst`, the components are restated in matching
   -- types before applying the extensionality lemma for maps out of the mapping cone.
   change (mappingCone.map φ₁ φ₂ a b comm).f (p + -1) ≫
       (mappingCone.snd φ₂).v (p + -1) (p + -1) (add_zero _) =
     (mappingCone.snd φ₁).v (p + -1) (p + -1) (add_zero _) ≫ b.f (p + -1)
   apply mappingCone.ext_from φ₁ p (p + -1) (by lia) <;> simp [mappingCone.map]
 
+omit [HasBinaryBiproducts C] in
 /-- Two morphisms to a term of the mapping cocone are equal if their compositions with both
 projections are. -/
-lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) (p q : ℤ) (hpq : p + -1 = q) {A : C}
+lemma ext_to {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] (p q : ℤ)
+    (hpq : p + -1 = q) {A : C}
     {f g : A ⟶ (mappingCocone φ).X p}
     (h₁ : f ≫ (fst φ).f p = g ≫ (fst φ).f p)
     (h₂ : f ≫ (snd φ).v p q hpq = g ≫ (snd φ).v p q hpq) : f = g := by
   rw [← Category.comp_id f, ← Category.comp_id g, ← id_X φ p q hpq, Preadditive.comp_add,
     Preadditive.comp_add, reassoc_of% h₁, reassoc_of% h₂]
+
+omit [HasBinaryBiproducts C] in
+/-- Two morphisms from a term of the mapping cocone are equal if their compositions with both
+inclusions are. -/
+lemma ext_from {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ] (p q : ℤ)
+    (hpq : p + 1 = q) {A : C} {f g : (mappingCocone φ).X q ⟶ A}
+    (h₁ : (inl φ).v q q (add_zero q) ≫ f = (inl φ).v q q (add_zero q) ≫ g)
+    (h₂ : (inr φ).val.v p q hpq ≫ f = (inr φ).val.v p q hpq ≫ g) : f = g := by
+  rw [← Category.id_comp f, ← Category.id_comp g, ← id_X φ q p (by omega), Preadditive.add_comp,
+    Preadditive.add_comp, Category.assoc, Category.assoc, Category.assoc, Category.assoc, h₁, h₂]
+
+omit [HasBinaryBiproducts C] in
+/-- Two cochains to the mapping cocone are equal exactly when their compositions with both
+projections are. -/
+lemma ext_cochain_to_iff {K L M : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
+    (n m : ℤ) (hnm : n + -1 = m) {z z' : Cochain M (mappingCocone φ) n} :
+    z = z' ↔
+      z.comp (Cochain.ofHom (fst φ)) (add_zero n) = z'.comp (Cochain.ofHom (fst φ)) (add_zero n) ∧
+        z.comp (snd φ) hnm = z'.comp (snd φ) hnm := by
+  refine ⟨by rintro rfl; exact ⟨rfl, rfl⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  ext p q hpq
+  apply ext_to φ q (q + -1) rfl
+  · simpa using Cochain.congr_v h₁ p q hpq
+  · simpa [Cochain.comp_v _ _ hnm p q (q + -1) hpq rfl] using
+      Cochain.congr_v h₂ p (q + -1) (by omega)
+
+omit [HasBinaryBiproducts C] in
+/-- Two cochains from the mapping cocone are equal exactly when their compositions with both
+inclusions are. -/
+lemma ext_cochain_from_iff {K L M : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
+    (n m : ℤ) (hnm : 1 + n = m) {z z' : Cochain (mappingCocone φ) M n} :
+    z = z' ↔
+      (inl φ).comp z (zero_add n) = (inl φ).comp z' (zero_add n) ∧
+        (inr φ).val.comp z hnm = (inr φ).val.comp z' hnm := by
+  refine ⟨by rintro rfl; exact ⟨rfl, rfl⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  ext p q hpq
+  apply ext_from φ (p + -1) p (by omega)
+  · simpa using Cochain.congr_v h₁ p q hpq
+  · simpa [Cochain.comp_v _ _ hnm (p + -1) p q (by omega) hpq] using
+      Cochain.congr_v h₂ (p + -1) q (by omega)
+
+section
+
+variable {K L : CochainComplex C ℤ} (φ : K ⟶ L) [HasHomotopyCofiber φ]
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `K` followed by the projection to `K` is the identity. -/
+@[simp]
+lemma inl_fst :
+    (inl φ).comp (Cochain.ofHom (fst φ)) (add_zero 0) = Cochain.ofHom (𝟙 K) := by
+  ext p
+  simp
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `K` followed by the projection to `L` is zero. -/
+@[simp]
+lemma inl_snd : (inl φ).comp (snd φ) (zero_add (-1)) = 0 := by
+  ext p q hpq
+  simp
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `L` followed by the projection to `K` is zero. -/
+@[simp]
+lemma inr_fst : (inr φ).val.comp (Cochain.ofHom (fst φ)) (add_zero 1) = 0 := by
+  ext p q hpq
+  simp
+
+omit [HasBinaryBiproducts C] in
+/-- The inclusion of `L` followed by the projection to `L` is the identity. -/
+@[simp]
+lemma inr_snd :
+    (inr φ).val.comp (snd φ) (add_neg_cancel 1) = Cochain.ofHom (𝟙 L) := by
+  ext p
+  simp [Cochain.comp_v _ _ (add_neg_cancel 1) p (p + 1) p rfl (by omega)]
+
+variable {M : CochainComplex C ℤ} {d e : ℤ}
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inl_fst` followed by a further cochain. -/
+@[simp]
+lemma inl_fst_assoc (γ : Cochain K M d) :
+    (inl φ).comp ((Cochain.ofHom (fst φ)).comp γ (zero_add d)) (zero_add d) = γ := by
+  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_fst, Cochain.id_comp]
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inl_snd` followed by a further cochain. -/
+@[simp]
+lemma inl_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
+    (inl φ).comp ((snd φ).comp γ he) (zero_add e) = 0 := by
+  rw [← Cochain.comp_assoc_of_first_is_zero_cochain, inl_snd, Cochain.zero_comp]
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inr_fst` followed by a further cochain. -/
+@[simp]
+lemma inr_fst_assoc (γ : Cochain K M d) (he : 1 + d = e) :
+    (inr φ).val.comp ((Cochain.ofHom (fst φ)).comp γ (zero_add d)) he = 0 := by
+  rw [← Cochain.comp_assoc_of_second_is_zero_cochain, inr_fst, Cochain.zero_comp]
+
+omit [HasBinaryBiproducts C] in
+/-- A variant of `inr_snd` followed by a further cochain. -/
+@[simp]
+lemma inr_snd_assoc (γ : Cochain L M d) (he : -1 + d = e) :
+    (inr φ).val.comp ((snd φ).comp γ he) (by omega) = γ := by
+  rw [← Cochain.comp_assoc _ _ _ (add_neg_cancel 1) he (by omega), inr_snd, Cochain.id_comp]
+
+end
+
+section
+
+variable {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} (φ₁ : K₁ ⟶ L₁) (φ₂ : K₂ ⟶ L₂) (a : K₁ ⟶ K₂)
+  (b : L₁ ⟶ L₂) (comm : φ₁ ≫ b = a ≫ φ₂)
+
+/-- The second projection of the mapping cocone is natural in commutative squares, as a cochain. -/
+@[simp]
+lemma ofHom_map_comp_snd :
+    (Cochain.ofHom (map φ₁ φ₂ a b comm)).comp (snd φ₂) (zero_add (-1)) =
+      (snd φ₁).comp (Cochain.ofHom b) (add_zero (-1)) := by
+  ext p q hpq
+  obtain rfl : q = p + -1 := by omega
+  simp
+
+/-- The inclusion of the source in the mapping cocone is natural in commutative squares. -/
+@[simp]
+lemma inl_comp_ofHom_map :
+    (inl φ₁).comp (Cochain.ofHom (map φ₁ φ₂ a b comm)) (add_zero 0) =
+      (Cochain.ofHom a).comp (inl φ₂) (zero_add 0) := by
+  apply (ext_cochain_to_iff φ₂ 0 (-1) (by omega)).2
+  constructor
+  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, map_fst]
+    simp
+  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, ofHom_map_comp_snd]
+    simp
+
+/-- The inclusion of the target in the mapping cocone is natural in commutative squares. -/
+@[simp]
+lemma inr_comp_ofHom_map :
+    (inr φ₁).val.comp (Cochain.ofHom (map φ₁ φ₂ a b comm)) (add_zero 1) =
+      (Cochain.ofHom b).comp (inr φ₂).val (zero_add 1) := by
+  apply (ext_cochain_to_iff φ₂ 1 0 (by omega)).2
+  constructor
+  · rw [Cochain.comp_assoc_of_third_is_zero_cochain, ← Cochain.ofHom_comp, map_fst]
+    simp
+  · rw [Cochain.comp_assoc_of_second_is_zero_cochain, ofHom_map_comp_snd]
+    simp [Cochain.comp_assoc_of_first_is_zero_cochain]
+
+end
 
 /-- The differential of the mapping cocone on the inclusion of `K`:
 `d (inl a) = inl (d a) - inr (φ a)`. -/
@@ -248,11 +454,11 @@ variable {K L : CochainComplex C ℤ} (φ : K ⟶ L)
 /-- The map `mappingCocone φ ⟶ mappingCocone (𝟙 L)` induced by the square from `φ` to `𝟙 L`;
 it is `φ` on the first component and the identity on the second. -/
 private noncomputable def toId : mappingCocone φ ⟶ mappingCocone (𝟙 L) :=
-  (mappingCone.map φ (𝟙 L) φ (𝟙 L) (by simp))⟦(-1 : ℤ)⟧'
+  map φ (𝟙 L) φ (𝟙 L) (by simp)
 
 @[reassoc]
 private lemma toId_comp_fst : toId φ ≫ fst (𝟙 L) = fst φ ≫ φ :=
-  shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+  map_fst _ _ _ _ _
 
 @[reassoc]
 private lemma toId_f_fst_f (p : ℤ) : (toId φ).f p ≫ (fst (𝟙 L)).f p = (fst φ).f p ≫ φ.f p :=
@@ -261,7 +467,7 @@ private lemma toId_f_fst_f (p : ℤ) : (toId φ).f p ≫ (fst (𝟙 L)).f p = (f
 @[reassoc]
 private lemma toId_f_snd_v (p : ℤ) :
     (toId φ).f p ≫ (snd (𝟙 L)).v p (p + -1) rfl = (snd φ).v p (p + -1) rfl :=
-  (shiftFunctor_map_mappingCone_map_f_snd_v _ _ _ _ _ p).trans (Category.comp_id _)
+  (map_f_snd_v _ _ _ _ _ p).trans (Category.comp_id _)
 
 /-- The map to the mapping cocone of `𝟙 L` is a degreewise epimorphism when `φ` is. -/
 private lemma epi_toId_f (p : ℤ) [Epi (φ.f p)] : Epi ((toId φ).f p) := by
@@ -375,8 +581,8 @@ theorem mappingCoconeFunctor_obj (X : D) :
 
 @[simp]
 theorem mappingCoconeFunctor_map {X Y : D} (f : X ⟶ Y) :
-    (mappingCoconeFunctor τ).map f = (mappingCone.map _ _ (F.map f) (G.map f)
-      (τ.naturality f).symm)⟦(-1 : ℤ)⟧' :=
+    (mappingCoconeFunctor τ).map f =
+      mappingCocone.map _ _ (F.map f) (G.map f) (τ.naturality f).symm :=
   (rfl)
 
 /-- The first projections `mappingCocone (τ.app X) ⟶ F.obj X`, as a natural transformation. -/
@@ -384,7 +590,7 @@ theorem mappingCoconeFunctor_map {X Y : D} (f : X ⟶ Y) :
 noncomputable def mappingCoconeFunctorFst : mappingCoconeFunctor τ ⟶ F where
   app X := mappingCocone.fst (τ.app X)
   naturality _ _ f :=
-    mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ (τ.naturality f).symm
+    mappingCocone.map_fst _ _ _ _ (τ.naturality f).symm
 
 @[simp]
 theorem mappingCoconeFunctorFst_app (X : D) :
@@ -424,7 +630,7 @@ instance : NatTrans.CommShift (mappingCoconeFunctorFst τ) ℤ := ⟨fun a ↦ b
   -- `(mappingCone (τ.app X))⟦-1⟧⟦a⟧` only up to unfolding, so it is reassociated by hand.
   exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
     (mappingCocone.shiftFunctor_map_shiftIso_inv_comp_fst _ _))).trans
-      (mappingCocone.shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _)⟩
+      (mappingCocone.map_fst _ _ _ _ _)⟩
 
 end CategoryTheory.NatTrans
 
