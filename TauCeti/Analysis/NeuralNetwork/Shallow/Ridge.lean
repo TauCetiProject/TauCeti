@@ -86,18 +86,18 @@ theorem denseOnCompacts_span_exp_inner :
     rw [← Submonoid.closure_eq (MonoidHom.mrange (expInnerHom K)), ← Algebra.adjoin_eq_span]
     exact g.property
   -- The coercion of the span of the restricted exponentials is the restriction of the span.
-  have himg : ContinuousMap.coeFnLinearMap ℝ '' (MonoidHom.mrange (expInnerHom K) : Set C(K, ℝ)) =
+  have himg : FunLike.coeLinearMap ℝ C(K, ℝ) '' (MonoidHom.mrange (expInnerHom K) : Set C(K, ℝ)) =
       LinearMap.funLeft ℝ ℝ ((↑) : K → E) '' Set.range fun (a : E) (x : E) => Real.exp ⟪a, x⟫ := by
     ext u
     simp only [Set.mem_image, MonoidHom.coe_mrange, Set.exists_range_iff]
     refine ⟨fun ⟨a, ha⟩ => ⟨a.toAdd, ?_⟩, fun ⟨a, ha⟩ => ⟨.ofAdd a, ?_⟩⟩ <;>
       rw [← ha] <;> ext x <;> simp
-  have hmap := Submodule.mem_map_of_mem (f := ContinuousMap.coeFnLinearMap ℝ) hgA
+  have hmap := Submodule.mem_map_of_mem (f := FunLike.coeLinearMap ℝ C(K, ℝ)) hgA
   rw [Submodule.map_span, himg, Submodule.span_image] at hmap
   obtain ⟨G, hG, hGg⟩ := Submodule.mem_map.mp hmap
   refine ⟨G, hG, fun x hx => ?_⟩
   -- `funLeft` is definitionally precomposition by the inclusion `K → E`, and
-  -- `coeFnLinearMap` is definitionally the coercion of a continuous map to a function.
+  -- `FunLike.coeLinearMap` is definitionally the coercion of a continuous map to a function.
   have hGx : G x = (g : C(K, ℝ)) ⟨x, hx⟩ := congrFun hGg ⟨x, hx⟩
   rw [Real.dist_eq, abs_sub_comm, hGx]
   exact hg ⟨x, hx⟩
