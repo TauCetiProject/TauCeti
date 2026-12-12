@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import TauCeti.Analysis.CStarAlgebra.Category.HilbertModule
+import TauCeti.Analysis.CStarAlgebra.Category.Order
+import TauCeti.Analysis.CStarAlgebra.SelfAdjointSpectrumInterval
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
 public import TauCeti.CategoryTheory.Dagger.Mat
 
@@ -59,9 +61,11 @@ biproducts, it has finite orthogonal sums
 The supremum defining the norm runs over every object `Z`, so that the action on columns is
 functorial in the matrix: composition is then contractive, and the C*-identity `‖f†f‖ = ‖f‖²`
 follows from the C*-identity of adjointable operators. Completeness follows from the comparison
-with the norms of the entries. Positivity of `f†f` in `End M` comes from the norm
-characterization of positivity in a unital C*-algebra: `‖t - f†f‖ ≤ t` for `t = ‖f†f‖` holds in
-each column representation, where `f†f` acts as the positive operator `T*T`.
+with the norms of the entries. Positivity of `f†f` in `End M`, which gives the C*-category
+structure through `TauCeti.CStarCategory.ofSpectrumNonneg`, comes from the norm characterization
+of positivity in a unital C*-algebra (`IsSelfAdjoint.nonneg_iff_norm_algebraMap_sub_le`):
+`‖t - f†f‖ ≤ t` for `t = ‖f†f‖` holds in each column representation, where `f†f` acts as the
+positive operator `T*T`.
 
 ## References
 
@@ -74,7 +78,7 @@ public section
 noncomputable section
 
 open TauCeti WithCStarModule
-open scoped WithCStarModule
+open scoped WithCStarModule ComplexOrder
 
 universe v u
 
@@ -93,12 +97,6 @@ attribute [local instance] CStarCategory.normedAddCommGroup CStarCategory.normed
 `End Z`-modules `Z ⟶ M.X i`, on which matrices `M ⟶ N` act by composition. -/
 abbrev Columns (Z : C) (M : Mat_ C) : Type v :=
   C⋆ᵐᵒᵈ((End Z)ᵐᵒᵖ, Π i : M.ι, Z ⟶ M.X i)
-
-/-- In the Hilbert module `Z ⟶ Y`, composing on the left of the second argument moves the
-dagger of the composed arrow into the first: `⟨v ≫ g, w⟩ = ⟨v, w ≫ dagger g⟩`. -/
-private theorem inner_comp_left {Z X Y : C} (v : Z ⟶ X) (g : X ⟶ Y) (w : Z ⟶ Y) :
-    inner (End Z)ᵐᵒᵖ (v ≫ g) w = inner (End Z)ᵐᵒᵖ v (w ≫ dagger g) := by
-  simp [CStarCategory.inner_def]
 
 /-- The action of a matrix `f : M ⟶ N` on columns, `v ↦ (j ↦ ∑ i, v i ≫ f i j)`. -/
 private def colLinearMap (Z : C) {M N : Mat_ C} (f : M ⟶ N) : Columns Z M →ₗ[ℂ] Columns Z N where
@@ -142,7 +140,8 @@ def columnRep (Z : C) {M N : Mat_ C} (f : M ⟶ N) :
   adjoint' := colCLM Z (dagger f)
   inner_map_eq' v w := by
     simp only [colCLM, LinearMap.mkContinuous_apply, pi_inner, colLinearMap_apply,
-      CStarModule.inner_sum_left, CStarModule.inner_sum_right, dagger_apply, inner_comp_left]
+      CStarModule.inner_sum_left, CStarModule.inner_sum_right, dagger_apply,
+      CStarCategory.inner_comp_left]
     exact Finset.sum_comm
 
 /-- The entries of the action of a matrix on a column. -/
@@ -326,13 +325,20 @@ of norm at most `t` has spectrum in `[0, t]`. -/
 private theorem norm_smul_id_sub_le {M : Mat_ C} {x : M ⟶ M} (hx : ∀ Z, 0 ≤ columnRep Z x) :
     ‖(‖x‖ : ℂ) • 𝟙 M - x‖ ≤ ‖x‖ := by
   refine norm_le_of_forall_norm_columnRep_le (norm_nonneg' x) fun Z => ?_
-  have key := (SpectrumRestricts.nnReal_iff_nnNorm (t := ‖x‖.toNNReal) (hx Z).isSelfAdjoint
-    ((Real.le_toNNReal_iff_coe_le (norm_nonneg' x)).2 (norm_columnRep_le_norm Z x))).1
-    (SpectrumRestricts.nnreal_of_nonneg (hx Z))
-  replace key := NNReal.coe_le_coe.2 key
-  rw [coe_nnNorm, Real.coe_toNNReal _ (norm_nonneg' x), Algebra.algebraMap_eq_smul_one,
-    ← Complex.coe_smul, AdjointableMap.one_def] at key
-  rwa [columnRep_sub, columnRep_smul, columnRep_id]
+  have key := ((hx Z).isSelfAdjoint.nonneg_iff_norm_algebraMap_sub_le
+    (norm_columnRep_le_norm Z x)).1 (hx Z)
+  rw [columnRep_sub, columnRep_smul, columnRep_id]
+  simpa [Algebra.algebraMap_eq_smul_one, AdjointableMap.one_def] using key
+
+/-- A square matrix acting as a self-adjoint operator on the columns over every object is
+self-adjoint. -/
+private theorem dagger_eq_self_of_forall_columnRep {M : Mat_ C} {x : M ⟶ M}
+    (hx : ∀ Z, IsSelfAdjoint (columnRep Z x)) : dagger x = x := by
+  refine sub_eq_zero.1 (((normedSpaceCore M M).norm_eq_zero_iff _).1
+    (le_antisymm ?_ (norm_nonneg' _)))
+  refine norm_le_of_forall_norm_columnRep_le le_rfl fun Z => ?_
+  rw [columnRep_sub, ← adjoint_columnRep, ← AdjointableMap.star_eq_adjoint, (hx Z).star_eq,
+    sub_self, norm_zero]
 
 /-- The action of `f†f` on columns is the positive operator `T*T` for the action `T` of `f`. -/
 private theorem columnRep_comp_dagger_nonneg (Z : C) {M N : Mat_ C} (f : M ⟶ N) :
@@ -340,45 +346,32 @@ private theorem columnRep_comp_dagger_nonneg (Z : C) {M N : Mat_ C} (f : M ⟶ N
   rw [columnRep_comp, ← adjoint_columnRep]
   exact AdjointableMap.adjoint_comp_self_nonneg _
 
-/-- Positivity of `f†f` in `End M`. In the C*-algebra `End M`, a self-adjoint `a` with
-`‖t - a‖ ≤ t` for `t = ‖a‖` is positive, and this inequality holds in every column
-representation (`norm_smul_id_sub_le`). -/
-private theorem exists_self_comp_dagger_eq {M N : Mat_ C} (f : M ⟶ N) :
-    ∃ g : M ⟶ M, f ≫ dagger f = g ≫ dagger g := by
+/-- A square matrix `x` acting as a positive operator on the columns over every object has
+nonnegative spectrum in `End M`: in the C*-algebra `End M`, the self-adjoint `x` satisfies
+`‖t - x‖ ≤ t` for `t = ‖x‖` (`norm_smul_id_sub_le`), so it is positive. -/
+private theorem spectrum_nonneg_of_forall_columnRep_nonneg {M : Mat_ C} {x : M ⟶ M}
+    (hx : ∀ Z, 0 ≤ columnRep Z x) {z : ℂ} (hz : z ∈ spectrum ℂ (End.of x)) : 0 ≤ z := by
   let _ : CStarAlgebra (End M) := End.cstarAlgebraOf (normedSpaceCore M M) (completeSpace M M)
     norm_comp_le norm_mul_self_le
   let _ : PartialOrder (End M) := CStarAlgebra.spectralOrder (End M)
   have _ : StarOrderedRing (End M) := CStarAlgebra.spectralOrderedRing (End M)
-  have hsa : IsSelfAdjoint (End.of (f ≫ dagger f)) := by
-    rw [isSelfAdjoint_iff]
+  have hsa : IsSelfAdjoint (End.of x) :=
+    End.ext (dagger_eq_self_of_forall_columnRep fun Z => (hx Z).isSelfAdjoint)
+  have hEq : algebraMap ℝ (End M) ‖End.of x‖ - End.of x = End.of ((‖x‖ : ℂ) • 𝟙 M - x) := by
     ext
-    simp
-  have hnorm : ‖algebraMap ℝ (End M) ‖End.of (f ≫ dagger f)‖₊ - End.of (f ≫ dagger f)‖₊ ≤
-      ‖End.of (f ≫ dagger f)‖₊ := by
-    have hEq : algebraMap ℝ (End M) ‖End.of (f ≫ dagger f)‖ - End.of (f ≫ dagger f) =
-        End.of ((‖f ≫ dagger f‖ : ℂ) • 𝟙 M - f ≫ dagger f) := by
-      ext
-      simp [Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul]
-    rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, hEq, End.norm_of, End.norm_of]
-    exact norm_smul_id_sub_le fun Z => columnRep_comp_dagger_nonneg Z f
-  have hpos : 0 ≤ End.of (f ≫ dagger f) := by
-    rw [StarOrderedRing.nonneg_iff_spectrum_nonneg (R := ℝ) _ hsa]
-    exact SpectrumRestricts.nnreal_iff.1 ((SpectrumRestricts.nnReal_iff_nnNorm hsa le_rfl).2 hnorm)
-  obtain ⟨b, hb⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hpos
-  have hmem := congrArg End.asHom hb
-  simp only [End.mul_asHom, End.star_asHom] at hmem
-  exact ⟨b.asHom, hmem⟩
+    simp [Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul, End.norm_of]
+  refine spectrum_nonneg_of_nonneg ((hsa.nonneg_iff_norm_algebraMap_sub_le le_rfl).2 ?_) hz
+  rw [hEq, End.norm_of, End.norm_of]
+  exact norm_smul_id_sub_le hx
 
 end Columns
 
 /-- The matrix category of a C*-category is a C*-category, with the conjugate-transpose dagger
 and the operator norms of matrices acting on columns. -/
-instance instCStarCategory : CStarCategory (Mat_ C) where
-  normedSpaceCore := normedSpaceCore
-  completeSpace := completeSpace
-  norm_comp_le := norm_comp_le
-  norm_mul_self_le := norm_mul_self_le
-  exists_self_comp_dagger_eq := exists_self_comp_dagger_eq
+instance instCStarCategory : CStarCategory (Mat_ C) :=
+  CStarCategory.ofSpectrumNonneg normedSpaceCore completeSpace norm_comp_le norm_mul_self_le
+    fun f _ hz => (Complex.nonneg_iff.1 (spectrum_nonneg_of_forall_columnRep_nonneg
+      (columnRep_comp_dagger_nonneg · f) hz)).1
 
 /-! ### Corners and positivity in linking algebras -/
 
@@ -395,9 +388,9 @@ Hom space `M.X i ⟶ N.X j`. -/
     (f : M.X i ⟶ N.X j) : ‖single i j f‖ = ‖f‖ := by
   refine le_antisymm ((norm_le_sum_norm_apply _).trans_eq ?_) ?_
   · refine (Finset.sum_eq_single i (fun k _ hk => Finset.sum_eq_zero fun l _ => by
-      rw [single_apply_of_ne_left hk, CStarCategory.norm_zero]) (by simp)).trans ?_
+      rw [single_apply_of_row_ne hk, CStarCategory.norm_zero]) (by simp)).trans ?_
     refine (Finset.sum_eq_single j (fun l _ hl => by
-      rw [single_apply_of_ne_right _ hl, CStarCategory.norm_zero]) (by simp)).trans ?_
+      rw [single_apply_of_col_ne _ hl, CStarCategory.norm_zero]) (by simp)).trans ?_
     simp
   · simpa using norm_apply_le_norm (single i j f) i j
 
@@ -425,20 +418,10 @@ theorem nonneg_iff_forall_columnRep_nonneg (a : End M) :
   refine ⟨fun ha Z => ?_, fun h => ?_⟩
   · obtain ⟨Y, g, rfl⟩ := End.nonneg_iff.1 ha
     exact columnRep_comp_dagger_nonneg Z g
-  have hsa : IsSelfAdjoint a := by
-    refine End.ext (sub_eq_zero.1 (CStarCategory.norm_eq_zero.1 (le_antisymm ?_
-      (CStarCategory.norm_nonneg _))))
-    refine norm_le_of_forall_norm_columnRep_le le_rfl fun Z => ?_
-    rw [End.star_asHom, columnRep_sub, ← adjoint_columnRep, ← AdjointableMap.star_eq_adjoint,
-      (h Z).isSelfAdjoint.star_eq, sub_self, norm_zero]
-  have hnorm : ‖algebraMap ℝ (End M) ‖a‖₊ - a‖₊ ≤ ‖a‖₊ := by
-    have hEq : algebraMap ℝ (End M) ‖a‖ - a = End.of ((‖a.asHom‖ : ℂ) • 𝟙 M - a.asHom) := by
-      ext
-      simp [Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul, End.norm_def]
-    rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, hEq, End.norm_of, End.norm_def]
-    exact norm_smul_id_sub_le h
-  rw [StarOrderedRing.nonneg_iff_spectrum_nonneg (R := ℝ) _ hsa]
-  exact SpectrumRestricts.nnreal_iff.1 ((SpectrumRestricts.nnReal_iff_nnNorm hsa le_rfl).2 hnorm)
+  have hsa : IsSelfAdjoint a :=
+    End.ext (dagger_eq_self_of_forall_columnRep fun Z => (h Z).isSelfAdjoint)
+  exact (StarOrderedRing.nonneg_iff_spectrum_nonneg (R := ℂ) a hsa.isStarNormal).2
+    fun _ => spectrum_nonneg_of_forall_columnRep_nonneg h
 
 end Corner
 

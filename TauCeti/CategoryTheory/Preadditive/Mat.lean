@@ -41,7 +41,9 @@ corresponding equivalence for contravariant additive functors.
   `R`; composition is matrix multiplication when `R` is commutative
   (`CategoryTheory.Mat_.singleObjHomEquiv_comp`).
 * `CategoryTheory.Mat_.single i j f`: the matrix unit whose only nonzero entry is
-  `f : M.X i ⟶ N.X j`, in position `(i, j)`. Matrix units compose like their entries
+  `f : M.X i ⟶ N.X j`, in position `(i, j)`; a matrix is a matrix unit exactly when its entries
+  outside row `i` and column `j` vanish (`CategoryTheory.Mat_.eq_single_iff`). Matrix units
+  compose like their entries
   (`CategoryTheory.Mat_.single_comp_single`), every matrix is the sum of the matrix units of its
   entries (`CategoryTheory.Mat_.sum_single`), and cutting `f : M ⟶ N` down by the diagonal matrix
   units with identity entries at `i` and `j` leaves `single i j (f i j)`
@@ -128,18 +130,39 @@ def single (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) : M ⟶ N :=
 
 /-- The nonzero entry of a matrix unit. -/
 @[simp]
-theorem single_apply_self (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) : single i j f i j = f := by
+theorem single_apply_same (i : M.ι) (j : N.ι) (f : M.X i ⟶ N.X j) : single i j f i j = f := by
   simp [single]
 
 /-- The entries of a matrix unit outside its row vanish. -/
-theorem single_apply_of_ne_left {i i' : M.ι} (h : i' ≠ i) (j : N.ι) (f : M.X i ⟶ N.X j)
+theorem single_apply_of_row_ne {i i' : M.ι} (h : i' ≠ i) (j : N.ι) (f : M.X i ⟶ N.X j)
     (j' : N.ι) : single i j f i' j' = 0 := by
   simp [single, Pi.single_eq_of_ne h]
 
 /-- The entries of a matrix unit outside its column vanish. -/
-theorem single_apply_of_ne_right (i : M.ι) {j j' : N.ι} (h : j' ≠ j) (f : M.X i ⟶ N.X j) :
-    single i j f i j' = 0 := by
-  simp [single, Pi.single_eq_of_ne h]
+theorem single_apply_of_col_ne {i : M.ι} (i' : M.ι) {j j' : N.ι} (h : j' ≠ j)
+    (f : M.X i ⟶ N.X j) : single i j f i' j' = 0 := by
+  by_cases hi : i' = i
+  · subst hi
+    simp [single, Pi.single_eq_of_ne h]
+  · exact single_apply_of_row_ne hi j f j'
+
+/-- A matrix is the matrix unit `single i j f` exactly when its `(i, j)` entry is `f` and its
+entries outside row `i` and outside column `j` vanish. -/
+theorem eq_single_iff {g : M ⟶ N} {i : M.ι} {j : N.ι} {f : M.X i ⟶ N.X j} :
+    g = single i j f ↔
+      g i j = f ∧ (∀ i' ≠ i, ∀ j', g i' j' = 0) ∧ ∀ i', ∀ j' ≠ j, g i' j' = 0 := by
+  refine ⟨?_, fun ⟨h, hrow, hcol⟩ => ?_⟩
+  · rintro rfl
+    exact ⟨single_apply_same i j f, fun i' hi j' => single_apply_of_row_ne hi j f j',
+      fun i' j' hj => single_apply_of_col_ne i' hj f⟩
+  ext i' j'
+  by_cases hi : i' = i
+  · subst hi
+    by_cases hj : j' = j
+    · subst hj
+      rw [h, single_apply_same]
+    · rw [hcol _ _ hj, single_apply_of_col_ne _ hj]
+  · rw [hrow _ hi, single_apply_of_row_ne hi]
 
 /-- The matrix unit with zero entry is zero. -/
 @[simp]
@@ -150,30 +173,20 @@ theorem single_zero (i : M.ι) (j : N.ι) : single i j (0 : M.X i ⟶ N.X j) = 0
 /-- Matrix units are additive in their entry. -/
 @[simp]
 theorem single_add (i : M.ι) (j : N.ι) (f g : M.X i ⟶ N.X j) :
-    single i j (f + g) = single i j f + single i j g := by
-  ext i' j'
-  by_cases hi : i' = i
-  · subst hi
-    by_cases hj : j' = j
-    · subst hj
-      simp
-    · simp [single_apply_of_ne_right _ hj]
-  · simp [single_apply_of_ne_left hi]
+    single i j (f + g) = single i j f + single i j g :=
+  (eq_single_iff.2 ⟨by simp, fun i' hi j' => by simp [single_apply_of_row_ne hi],
+    fun i' j' hj => by simp [single_apply_of_col_ne _ hj]⟩).symm
 
 /-- Matrix units compose like the entries they carry. -/
 @[simp]
 theorem single_comp_single (i : M.ι) (j : N.ι) (k : P.ι) (f : M.X i ⟶ N.X j)
     (g : N.X j ⟶ P.X k) : single i j f ≫ single j k g = single i k (f ≫ g) := by
-  ext i' k'
-  rw [comp_apply, Finset.sum_eq_single j (fun j' _ hj' => by
-    rw [single_apply_of_ne_left hj', Limits.comp_zero]) (by simp)]
-  by_cases hi : i' = i
-  · subst hi
-    by_cases hk : k' = k
-    · subst hk
-      simp
-    · rw [single_apply_of_ne_right _ hk, single_apply_of_ne_right _ hk, Limits.comp_zero]
-  · rw [single_apply_of_ne_left hi, single_apply_of_ne_left hi, Limits.zero_comp]
+  refine eq_single_iff.2 ⟨?_, fun i' hi k' => ?_, fun i' k' hk => ?_⟩
+  · rw [comp_apply, Finset.sum_eq_single j (fun j' _ hj' => by
+      rw [single_apply_of_col_ne _ hj', Limits.zero_comp]) (by simp)]
+    simp
+  · exact Finset.sum_eq_zero fun j' _ => by rw [single_apply_of_row_ne hi, Limits.zero_comp]
+  · exact Finset.sum_eq_zero fun j' _ => by rw [single_apply_of_col_ne _ hk, Limits.comp_zero]
 
 /-- Matrix units in mismatched positions compose to zero. -/
 theorem single_comp_single_of_ne (i : M.ι) {j j' : N.ι} (h : j ≠ j') (k : P.ι)
@@ -182,19 +195,16 @@ theorem single_comp_single_of_ne (i : M.ι) {j j' : N.ι} (h : j ≠ j') (k : P.
   refine Finset.sum_eq_zero fun j'' _ => ?_
   by_cases hj : j'' = j
   · subst hj
-    rw [single_apply_of_ne_left h, Limits.comp_zero]
-  · by_cases hi : i' = i
-    · subst hi
-      rw [single_apply_of_ne_right _ hj, Limits.zero_comp]
-    · rw [single_apply_of_ne_left hi, Limits.zero_comp]
+    rw [single_apply_of_row_ne h, Limits.comp_zero]
+  · rw [single_apply_of_col_ne _ hj, Limits.zero_comp]
 
 /-- A matrix is the sum of the matrix units carrying its entries. -/
 theorem sum_single (f : M ⟶ N) : ∑ i, ∑ j, single i j (f i j) = f := by
   ext i' j'
   simp only [sum_apply]
   refine (Finset.sum_eq_single i' (fun k _ hk => Finset.sum_eq_zero fun l _ =>
-    single_apply_of_ne_left (Ne.symm hk) _ _ _) (by simp)).trans ?_
-  refine (Finset.sum_eq_single j' (fun l _ hl => single_apply_of_ne_right _ (Ne.symm hl) _)
+    single_apply_of_row_ne (Ne.symm hk) _ _ _) (by simp)).trans ?_
+  refine (Finset.sum_eq_single j' (fun l _ hl => single_apply_of_col_ne _ (Ne.symm hl) _)
     (by simp)).trans ?_
   simp
 

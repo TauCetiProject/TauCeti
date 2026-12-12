@@ -69,15 +69,9 @@ theorem smul_apply {M N : Mat_ C} (r : R) (f : M ⟶ N) (i : M.ι) (j : N.ι) :
 /-- Matrix units are `R`-linear in their entry. -/
 @[simp]
 theorem single_smul {M N : Mat_ C} [DecidableEq M.ι] [DecidableEq N.ι] (i : M.ι) (j : N.ι) (r : R)
-    (f : M.X i ⟶ N.X j) : single i j (r • f) = r • single i j f := by
-  ext i' j'
-  by_cases hi : i' = i
-  · subst hi
-    by_cases hj : j' = j
-    · subst hj
-      simp
-    · simp [single_apply_of_ne_right _ hj]
-  · simp [single_apply_of_ne_left hi]
+    (f : M.X i ⟶ N.X j) : single i j (r • f) = r • single i j f :=
+  (eq_single_iff.2 ⟨by simp, fun i' hi j' => by simp [single_apply_of_row_ne hi],
+    fun i' j' hj => by simp [single_apply_of_col_ne _ hj]⟩).symm
 
 /-- The matrix category of an `R`-linear category is `R`-linear. -/
 instance : Linear R (Mat_ C) where

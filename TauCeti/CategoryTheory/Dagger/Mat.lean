@@ -66,20 +66,9 @@ instance instDaggerCategory : DaggerCategory (Mat_ C) where
 
 /-- The dagger of a matrix unit is the matrix unit of the dagger, in the transposed position. -/
 @[simp] theorem dagger_single {M N : Mat_ C} [DecidableEq M.ι] [DecidableEq N.ι] (i : M.ι)
-    (j : N.ι) (f : M.X i ⟶ N.X j) : dagger (single i j f) = single j i (dagger f) := by
-  ext j' i'
-  rw [dagger_apply]
-  by_cases hi : i' = i
-  · subst hi
-    by_cases hj : j' = j
-    · subst hj
-      simp
-    · rw [single_apply_of_ne_right _ hj, single_apply_of_ne_left hj, dagger_zero]
-  · rw [single_apply_of_ne_left hi, dagger_zero]
-    by_cases hj : j' = j
-    · subst hj
-      rw [single_apply_of_ne_right _ hi]
-    · rw [single_apply_of_ne_left hj]
+    (j : N.ι) (f : M.X i ⟶ N.X j) : dagger (single i j f) = single j i (dagger f) :=
+  eq_single_iff.2 ⟨by simp, fun j' hj i' => by rw [dagger_apply, single_apply_of_col_ne _ hj,
+    dagger_zero], fun j' i' hi => by rw [dagger_apply, single_apply_of_row_ne hi, dagger_zero]⟩
 
 /-- The dagger of `Mat_ C` is additive. -/
 instance : DaggerPreadditive (Mat_ C) where
