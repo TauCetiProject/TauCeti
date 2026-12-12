@@ -170,6 +170,9 @@ with algebraic multiplicity. At a nondegenerate fixed point it is `(-1) ^ i₊`
   space, `det (1 - df_x) ≠ 0` at a nondegenerate fixed point `x`.
 * `TauCeti.isNondegenerateFixedPt_iff_det_id_sub_ne_zero`: in finite dimensions, a fixed point at
   which `f` is differentiable is nondegenerate exactly when `det (1 - df_x) ≠ 0`.
+* `PartialDiffeomorph.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero`: the same criterion
+  read in a partial diffeomorphism `c` to the model space, with `df_x` replaced by the derivative
+  of `c ∘ f ∘ c⁻¹` at `c x`.
 * `TauCeti.IsNondegenerateUpToPeriod.det_id_sub_fixedPointDerivative_iterate_ne_zero`: so a map
   nondegenerate up to period `N` has `det (1 - d(f^[k])_x) ≠ 0` at every periodic point `x` of
   positive period `k ≤ N`.
@@ -804,6 +807,37 @@ theorem IsNondegenerateFixedPt.det_one_sub_fderiv_ne_zero [FiniteDimensional �
   rw [det_id_sub_fixedPointDerivative_modelSpace] at hdet
   -- `ContinuousLinearMap.det` is the determinant of the underlying linear map, and `1` is `id`.
   simpa [ContinuousLinearMap.det, Module.End.one_eq_id] using hdet
+
+/-- **Nondegeneracy read in a partial diffeomorphism, by determinants.** Let `c` be a partial
+diffeomorphism of nonzero regularity from `M` to its finite-dimensional model space `E`, and `x` a
+point of its source fixed by a map `f` continuous at `x`. If the expression `c ∘ f ∘ c⁻¹` of `f` is
+differentiable at `c x`, then `x` is a nondegenerate fixed point of `f` exactly when
+`det (1 - D(c ∘ f ∘ c⁻¹)(c x)) ≠ 0`. -/
+theorem _root_.PartialDiffeomorph.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero
+    [FiniteDimensional 𝕜 E] {n : ℕ∞ω} (c : PartialDiffeomorph I 𝓘(𝕜, E) M E n) (hn : n ≠ 0)
+    (hx : x ∈ c.source) (hf : ContinuousAt f x) (hfx : f x = x)
+    (hd : DifferentiableAt 𝕜 (c ∘ f ∘ c.symm) (c x)) :
+    IsNondegenerateFixedPt I f x ↔
+      (ContinuousLinearMap.id 𝕜 E - fderiv 𝕜 (c ∘ f ∘ c.symm) (c x)).det ≠ 0 := by
+  have hcx : c.symm (c x) = x := c.left_inv hx
+  have hfix : IsFixedPt (c ∘ f ∘ c.symm) (c x) := by
+    rw [IsFixedPt, comp_apply, comp_apply, hcx, hfx]
+  -- Read on the normed space `E`, nondegeneracy is the determinant condition.
+  have hdet : IsNondegenerateFixedPt 𝓘(𝕜, E) (c ∘ f ∘ c.symm) (c x) ↔
+      (ContinuousLinearMap.id 𝕜 E - fderiv 𝕜 (c ∘ f ∘ c.symm) (c x)).det ≠ 0 := by
+    rw [isNondegenerateFixedPt_iff_det_id_sub_ne_zero ⟨c x, hfix⟩ hd.mdifferentiableAt,
+      det_id_sub_fixedPointDerivative_modelSpace]
+    simp [ContinuousLinearMap.det]
+  rw [← hdet]
+  refine ⟨fun h ↦ c.symm.isNondegenerateFixedPt_of_eventuallyEq_symm_comp hn (c.map_source hx)
+    EventuallyEq.rfl (by rwa [hcx]), fun h ↦
+    c.isNondegenerateFixedPt_of_eventuallyEq_symm_comp hn hx ?_ h⟩
+  -- Near `x`, `f` is `c⁻¹ ∘ (c ∘ f ∘ c⁻¹) ∘ c`, since `x` and `f x` lie in the source of `c`.
+  filter_upwards [c.open_source.mem_nhds hx,
+    hf.eventually (c.open_source.mem_nhds (hfx.symm ▸ hx))] with y hy hfy
+  have hcy : c.symm (c y) = y := c.left_inv hy
+  have hcfy : c.symm (c (f y)) = f y := c.left_inv hfy
+  simp only [comp_apply, hcy, hcfy]
 
 /-- On a compact manifold over a complete field (whose model space is then finite-dimensional when
 the manifold is nonempty), a continuous map that is differentiable at its fixed points, with

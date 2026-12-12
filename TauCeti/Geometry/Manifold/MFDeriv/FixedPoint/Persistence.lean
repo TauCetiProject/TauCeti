@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Topology.Sequences
 import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Persistence of nondegenerate periodic points under perturbations in a chart
@@ -52,8 +53,8 @@ not move; a factor coming from `Φₘ`, read in the chart at an orbit point `y`,
 the source of `κ`. Hence `x` is fixed by `g^[k]`, and, in the chart at `x`, the derivatives of the
 iterates of `g ∘ Φₘ` at `xₘ`, which have the eigenvalue `1`, tend to that of `g^[k]` at `x`. The
 determinant of `1 - D` is continuous, so the limit has the eigenvalue `1` too, against the
-nondegeneracy of `x`. Nondegeneracy is read in a chart by
-`PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_comp`, in both directions.
+nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
+`PartialDiffeomorph.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero`.
 
 ## Main results
 
@@ -180,18 +181,6 @@ private structure IsChartPerturbationSeq (κ : PartialDiffeomorph I 𝓘(ℝ, V)
 
 variable {L : Set M} {Φ : ℕ → M → M} {ψ : ℕ → V → V}
 
-/-- A `C¹` map read in two partial diffeomorphisms into normed spaces is `C¹` there. -/
-private theorem contDiffAt_comp_symm {E₁ E₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
-    [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] (hn : 1 ≤ n)
-    (c₁ : PartialDiffeomorph I 𝓘(ℝ, E₁) M E₁ n) (c₂ : PartialDiffeomorph I 𝓘(ℝ, E₂) M E₂ n)
-    {g : M → M} {y : M} (hg : ContMDiffAt I I 1 g y) (hy : y ∈ c₁.source)
-    (hgy : g y ∈ c₂.source) : ContDiffAt ℝ 1 (c₂ ∘ g ∘ c₁.symm) (c₁ y) := by
-  rw [← c₁.symm_apply_apply hy] at hg hgy
-  exact contMDiffAt_iff_contDiffAt.1 <|
-    ((c₂.contMDiffOn.contMDiffAt (c₂.open_source.mem_nhds hgy)).of_le hn).comp (c₁ y) <|
-      hg.comp (c₁ y) ((c₁.symm.contMDiffOn.contMDiffAt
-        (c₁.open_target.mem_nhds (c₁.map_source hy))).of_le hn)
-
 namespace IsChartPerturbationSeq
 
 /-- The perturbations tend to the identity along sequences of points. -/
@@ -233,9 +222,11 @@ private theorem tendstoCOneAt_chart (hP : IsChartPerturbationSeq κ L Φ ψ) (hn
     have hT₁y : (κ ∘ κ'.symm) (κ' y) = κ y := by rw [comp_apply, κ'.symm_apply_apply hy]
     have hT₂ : ContDiffAt ℝ 1 (κ' ∘ κ.symm) (id ((κ ∘ κ'.symm) (κ' y))) := by
       rw [id, hT₁y]
-      exact contDiffAt_comp_symm hn κ κ' contMDiffAt_id hyκ hy
+      exact κ.contDiffAt_comp_symm hn hyκ
+        ((κ'.contMDiffOn.contMDiffAt (κ'.open_source.mem_nhds hy)).of_le hn)
     have hin := TendstoCOneAt.comp (f := κ ∘ κ'.symm) (z := κ' y) (hP.tendsto _)
-      (tendstoCOneAt_const (contDiffAt_comp_symm hn κ' κ contMDiffAt_id hy hyκ))
+      (tendstoCOneAt_const (κ'.contDiffAt_comp_symm hn hy
+        ((κ.contMDiffOn.contMDiffAt (κ.open_source.mem_nhds hyκ)).of_le hn)))
     refine (TendstoCOneAt.comp (f := id ∘ (κ ∘ κ'.symm)) (z := κ' y) (tendstoCOneAt_const hT₂)
       hin).congr_of_eqOn
       ((hopen κ.open_source).mem_nhds ⟨hκ'y, by rwa [mem_preimage, κ'.symm_apply_apply hy]⟩)
@@ -255,11 +246,6 @@ private theorem tendstoCOneAt_chart (hP : IsChartPerturbationSeq κ L Φ ψ) (hn
 
 variable [IsManifold I n M] [BoundarylessManifold I M]
 
-/-- Every point of a boundaryless manifold lies in the source of its extended chart, regarded as a
-partial diffeomorphism. -/
-private theorem mem_source (y : M) : y ∈ (extChartPartialDiffeomorph I n y).source :=
-  (mem_extChartPartialDiffeomorph_source I n y).2 BoundarylessManifold.isInteriorPoint
-
 /-- The inductive step of `IsChartPerturbationSeq.tendstoCOneAt_iterate_comp`: from the `j`-th
 iterates to the `(j + 1)`-th, through the chart at `g^[j] x`. -/
 private theorem tendstoCOneAt_iterate_comp_succ (hP : IsChartPerturbationSeq κ L Φ ψ)
@@ -277,15 +263,17 @@ private theorem tendstoCOneAt_iterate_comp_succ (hP : IsChartPerturbationSeq κ 
       (extChartPartialDiffeomorph I n x x) := by
   set c := extChartPartialDiffeomorph I n (M := M)
   set y := g^[j] x
-  have hx : x ∈ (c x).source := mem_source x
+  have hx : x ∈ (c x).source := mem_extChartPartialDiffeomorph_source_self I n x
   have hcx : c x x ∈ (c x).target := (c x).map_source hx
-  have hy : y ∈ (c y).source := mem_source y
+  have hy : y ∈ (c y).source := mem_extChartPartialDiffeomorph_source_self I n y
   have hgc := hg.continuous
   -- The fixed factor `c (g y) ∘ g ∘ (c y)⁻¹`, the perturbation factor and the `j`-th iterates.
   have hCx : (c y ∘ g^[j] ∘ (c x).symm) (c x x) = c y y := by
     rw [comp_apply, comp_apply, (c x).symm_apply_apply hx]
-  have hA := contDiffAt_comp_symm hn (c y) (c (g^[j + 1] x)) (hg y) hy
-    (by rw [iterate_succ_apply']; exact mem_source _)
+  have hgy : g y ∈ (c (g^[j + 1] x)).source := by
+    rw [iterate_succ_apply']; exact mem_extChartPartialDiffeomorph_source_self I n _
+  have hA := (c y).contDiffAt_comp_symm hn hy
+    ((((c _).contMDiffOn.contMDiffAt ((c _).open_source.mem_nhds hgy)).of_le hn).comp y (hg y))
   have hB := hP.tendstoCOneAt_chart hn (c y) hy
   rw [← hCx] at hB hA
   refine ((tendstoCOneAt_const hA).comp (hB.comp ih)).congr (fun u hu ↦ ?_) ?_
@@ -301,17 +289,14 @@ private theorem tendstoCOneAt_iterate_comp_succ (hP : IsChartPerturbationSeq κ 
     filter_upwards [hcont.eventually ((c y).open_source.mem_nhds hpm),
       ((hP.continuous m).continuousAt.comp hcont).eventually
         ((c y).open_source.mem_nhds hΦm)] with w hw hw'
-    replace hw : (g ∘ Φ m)^[j] ((c x).symm w) ∈ (c y).source := hw
-    replace hw' : Φ m ((g ∘ Φ m)^[j] ((c x).symm w)) ∈ (c y).source := hw'
-    simp only [comp_apply]
+    simp only [comp_apply] at hw hw' ⊢
     rw [(c y).symm_apply_apply hw, (c y).symm_apply_apply hw', ← comp_apply (f := g) (g := Φ m),
       ← iterate_succ_apply' (g ∘ Φ m)]
   · have hy' : g^[j] ((c x).symm (c x x)) ∈ (c y).source := by
       rwa [(c x).symm_apply_apply hx]
     filter_upwards [((hgc.iterate j).continuousAt.comp ((c x).symm.continuousAt hcx)).eventually
       ((c y).open_source.mem_nhds hy')] with w hw
-    replace hw : g^[j] ((c x).symm w) ∈ (c y).source := hw
-    simp only [comp_apply]
+    simp only [comp_apply] at hw ⊢
     rw [(c y).symm_apply_apply hw, ← iterate_succ_apply' g]
 
 /-- **The iterates in charts.** Read in the extended charts at `x` and at `g^[j] x`, the `j`-th
@@ -326,7 +311,8 @@ private theorem tendstoCOneAt_iterate_comp (hP : IsChartPerturbationSeq κ L Φ 
       (extChartPartialDiffeomorph I n x x) := by
   induction j with
   | zero =>
-    have hcx := (extChartPartialDiffeomorph I n x).map_source (mem_source x)
+    have hcx := (extChartPartialDiffeomorph I n x).map_source
+      (mem_extChartPartialDiffeomorph_source_self I n x)
     refine (tendstoCOneAt_const contDiffAt_id).congr_of_eqOn
       ((extChartPartialDiffeomorph I n x).open_target.mem_nhds hcx) (fun m w hw ↦ ?_)
       fun w hw ↦ ?_ <;>
@@ -335,30 +321,6 @@ private theorem tendstoCOneAt_iterate_comp (hP : IsChartPerturbationSeq κ L Φ 
   | succ j ih => exact hP.tendstoCOneAt_iterate_comp_succ hn hg x j ih
 
 end IsChartPerturbationSeq
-
-/-- **Nondegeneracy read in a chart, by determinants.** At a point `x` of the source of a partial
-diffeomorphism `c` into the finite-dimensional model space, fixed by a map `G` continuous at `x`
-whose expression `c ∘ G ∘ c⁻¹` is differentiable at `c x`, `x` is a nondegenerate fixed point of
-`G` exactly when `det (1 - D(c ∘ G ∘ c⁻¹)(c x)) ≠ 0`. -/
-private theorem isNondegenerateFixedPt_iff_det_ne_zero [FiniteDimensional ℝ E]
-    (c : PartialDiffeomorph I 𝓘(ℝ, E) M E n) (hn : n ≠ 0) {G : M → M} {x : M}
-    (hx : x ∈ c.source) (hG : ContinuousAt G x) (hGx : G x = x)
-    (hd : DifferentiableAt ℝ (c ∘ G ∘ c.symm) (c x)) :
-    IsNondegenerateFixedPt I G x ↔
-      (ContinuousLinearMap.id ℝ E - fderiv ℝ (c ∘ G ∘ c.symm) (c x)).det ≠ 0 := by
-  have hfix : IsFixedPt (c ∘ G ∘ c.symm) (c x) := by
-    change c (G (c.symm (c x))) = c x
-    rw [c.symm_apply_apply hx, hGx]
-  rw [ContinuousLinearMap.det, Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not,
-    LinearMap.ker_eq_bot, ContinuousLinearMap.coe_coe,
-    ← hd.hasFDerivAt.isNondegenerateFixedPt_iff_injective_id_sub hfix]
-  refine ⟨fun h ↦ c.symm.isNondegenerateFixedPt_of_eventuallyEq_symm_comp hn (c.map_source hx)
-    EventuallyEq.rfl (by rwa [c.symm_apply_apply hx]), fun h ↦
-    c.isNondegenerateFixedPt_of_eventuallyEq_symm_comp hn hx ?_ h⟩
-  filter_upwards [c.open_source.mem_nhds hx,
-    hG.eventually (c.open_source.mem_nhds (hGx.symm ▸ hx))] with y hy hGy
-  change G y = c.symm (c (G (c.symm (c y))))
-  rw [c.symm_apply_apply hy, c.symm_apply_apply hGy]
 
 /-- A sequence of counterexamples to persistence with closeness `ε m → 0`, with a convergent
 subsequence of degenerate points, is a sequence of perturbations in the sense of
@@ -403,6 +365,31 @@ private theorem closeness_lt_one (m : ℕ) : 1 / ((m : ℝ) + 1) / 2 < 1 := by
   rw [div_lt_one two_pos]
   exact (div_le_one (by positivity)).2 (by simp) |>.trans_lt one_lt_two
 
+/-- **The contradiction setup shared by the persistence theorems.** A property `P Φ x` of the
+perturbations `Φ` carried by `κ` and of the points `x ∈ K` holds for all perturbations small enough
+in `C¹` as soon as no sequence of perturbations `Φ m` in the sense of `IsChartPerturbationSeq` has
+points `x m` at which `P` fails, converging to a point of `K`. -/
+private theorem eventually_forall_of_isChartPerturbationSeq {K : Set M} (hK : IsCompact K)
+    {L : Set M} (hL : IsClosed L) (hLκ : L ⊆ κ.source) {P : (M → M) → M → Prop}
+    (h : ∀ (Φ : ℕ → M → M) (ψ : ℕ → V → V) (x : ℕ → M) (x₀ : M),
+      IsChartPerturbationSeq κ L Φ ψ → x₀ ∈ K → Tendsto x atTop (𝓝 x₀) →
+        (∀ m, ¬P (Φ m) (x m)) → False) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V), Continuous Φ → (∀ x ∉ L, Φ x = x) →
+      (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
+      (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) → ∀ x ∈ K, P Φ x := by
+  refine eventually_of_exists (fun ε ε' hεε' hε' Φ ψ hΦc hΦL hΦκ h₀ h₁ ↦
+    hε' Φ ψ hΦc hΦL hΦκ (fun z ↦ (h₀ z).trans hεε') fun z ↦ (h₁ z).trans hεε') ?_
+  by_contra hcon
+  push Not at hcon
+  choose Φ ψ hΦc hΦL hΦκ h₀ h₁ x hxK hx using
+    fun m : ℕ ↦ hcon (1 / ((m : ℝ) + 1) / 2) (by positivity)
+  have : FirstCountableTopology H := I.isClosedEmbedding.isInducing.firstCountableTopology
+  have := ChartedSpace.firstCountableTopology (H := H) (X := M)
+  obtain ⟨x₀, hx₀K, φ, hφ, hxφ⟩ := hK.tendsto_subseq hxK
+  exact h _ _ _ x₀ (isChartPerturbationSeq_comp (Φ := fun m ↦ Φ (φ m)) (ψ := fun m ↦ ψ (φ m)) hL
+    hLκ (tendsto_closeness.comp hφ.tendsto_atTop) (fun m ↦ closeness_lt_one _) (fun m ↦ hΦc _)
+    (fun m ↦ hΦL _) (fun m ↦ hΦκ _) (fun m ↦ h₀ _) (fun m ↦ h₁ _)) hx₀K hxφ fun m ↦ hx _
+
 variable [IsManifold I n M] [BoundarylessManifold I M]
 
 /-- **Nondegenerate periodic points persist under perturbations in a chart.** Let `g` be a `C¹`
@@ -414,8 +401,9 @@ chart, and `L` a closed subset of its source. For all small enough `ε > 0`, eve
 `‖ψ z - z‖ ≤ ε` and `‖Dψ(z) - 1‖ ≤ ε` for all `z` keeps the points of `K` of period `k`
 nondegenerate: every `x ∈ K` with `(g ∘ Φ)^[k] x = x` is a nondegenerate fixed point of
 `(g ∘ Φ)^[k]`. -/
-theorem IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp [FiniteDimensional ℝ E]
-    [T2Space M] {K : Set M} (hK : IsCompact K) {g : M → M} (hg : ContMDiff I I 1 g) {k : ℕ}
+theorem _root_.IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp
+    [FiniteDimensional ℝ E] [T2Space M] {K : Set M} (hK : IsCompact K) {g : M → M}
+    (hg : ContMDiff I I 1 g) {k : ℕ}
     (hnd : ∀ x ∈ K, IsFixedPt g^[k] x → IsNondegenerateFixedPt I g^[k] x) (hn : 1 ≤ n)
     (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) {L : Set M} (hL : IsClosed L)
     (hLκ : L ⊆ κ.source) :
@@ -423,52 +411,43 @@ theorem IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp [FiniteD
       (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
       (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) →
       ∀ x ∈ K, IsFixedPt (g ∘ Φ)^[k] x → IsNondegenerateFixedPt I (g ∘ Φ)^[k] x := by
-  refine eventually_of_exists (fun ε ε' hεε' h Φ ψ hΦc hΦL hΦκ h₀ h₁ ↦
-    h Φ ψ hΦc hΦL hΦκ (fun z ↦ (h₀ z).trans hεε') fun z ↦ (h₁ z).trans hεε') ?_
-  by_contra hcon
-  push Not at hcon
-  choose Φ ψ hΦc hΦL hΦκ h₀ h₁ x hxK hfix hdeg using
-    fun m : ℕ ↦ hcon (1 / ((m : ℝ) + 1) / 2) (by positivity)
-  have : FirstCountableTopology H := I.isClosedEmbedding.isInducing.firstCountableTopology
-  have := ChartedSpace.firstCountableTopology (H := H) (X := M)
-  obtain ⟨x₀, hx₀K, φ, hφ, hxφ⟩ := hK.tendsto_subseq hxK
-  have hP := isChartPerturbationSeq_comp (Φ := fun m ↦ Φ (φ m)) (ψ := fun m ↦ ψ (φ m)) hL hLκ
-    (tendsto_closeness.comp hφ.tendsto_atTop) (fun m ↦ closeness_lt_one _) (fun m ↦ hΦc _)
-    (fun m ↦ hΦL _) (fun m ↦ hΦκ _) (fun m ↦ h₀ _) (fun m ↦ h₁ _)
+  refine eventually_forall_of_isChartPerturbationSeq (P := fun Φ x ↦ IsFixedPt (g ∘ Φ)^[k] x →
+    IsNondegenerateFixedPt I (g ∘ Φ)^[k] x) hK hL hLκ fun Φ ψ x x₀ hP hx₀K hx hdeg ↦ ?_
+  have hfix (m : ℕ) : IsFixedPt (g ∘ Φ m)^[k] (x m) := (not_imp.1 (hdeg m)).1
   -- The limit `x₀` is a fixed point of `g^[k]`.
   have hfix₀ : g^[k] x₀ = x₀ := tendsto_nhds_unique
-    (hP.tendsto_iterate_comp hg.continuous k hxφ) (hxφ.congr fun m ↦ (hfix (φ m)).symm)
+    (hP.tendsto_iterate_comp hg.continuous k hx) (hx.congr fun m ↦ (hfix m).symm)
   -- Read in the extended chart `c` at `x₀`, the iterates converge in `C¹`.
   set c := extChartPartialDiffeomorph I n x₀
-  have hx₀ : x₀ ∈ c.source := IsChartPerturbationSeq.mem_source x₀
+  have hx₀ : x₀ ∈ c.source := mem_extChartPartialDiffeomorph_source_self I n x₀
   have hT := hP.tendstoCOneAt_iterate_comp hn hg x₀ k
   rw [hfix₀] at hT
-  set u : ℕ → E := fun m ↦ c (x (φ m))
-  have hu : Tendsto u atTop (𝓝 (c x₀)) :=
-    (c.continuousAt hx₀).tendsto.comp hxφ
+  set u : ℕ → E := fun m ↦ c (x m)
+  have hu : Tendsto u atTop (𝓝 (c x₀)) := (c.continuousAt hx₀).tendsto.comp hx
   obtain ⟨hd, -, hD⟩ := hT.2 u hu
   have hdet := ((ContinuousLinearMap.continuous_det (E := E)).tendsto _).comp
     ((tendsto_const_nhds (x := ContinuousLinearMap.id ℝ E)).sub hD)
-  -- Along the sequence `det (1 - D)` vanishes, since the points `x (φ m)` are degenerate.
+  -- Along the sequence `det (1 - D)` vanishes, since the points `x m` are degenerate.
   have hzero : ∀ᶠ m in atTop, (ContinuousLinearMap.id ℝ E -
-      fderiv ℝ (c ∘ (g ∘ Φ (φ m))^[k] ∘ c.symm) (u m)).det = 0 := by
-    filter_upwards [hd, hxφ.eventually (c.open_source.mem_nhds hx₀)] with m hdm hxm
-    exact not_not.1 fun h ↦ hdeg (φ m) ((isNondegenerateFixedPt_iff_det_ne_zero c
-      (by positivity) hxm ((hg.continuous.comp (hΦc _)).iterate k).continuousAt (hfix (φ m))
-      hdm).2 h)
+      fderiv ℝ (c ∘ (g ∘ Φ m)^[k] ∘ c.symm) (u m)).det = 0 := by
+    filter_upwards [hd, hx.eventually (c.open_source.mem_nhds hx₀)] with m hdm hxm
+    exact not_not.1 fun h ↦ (not_imp.1 (hdeg m)).2
+      ((c.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero (by positivity) hxm
+        ((hg.continuous.comp (hP.continuous m)).iterate k).continuousAt (hfix m) hdm).2 h)
   -- In the limit `det (1 - D) = 0` at `x₀`, against its nondegeneracy.
-  exact (isNondegenerateFixedPt_iff_det_ne_zero c (by positivity) hx₀
+  exact (c.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero (by positivity) hx₀
     (hg.continuous.iterate k).continuousAt hfix₀ hT.1).1 (hnd x₀ hx₀K hfix₀)
     (tendsto_nhds_unique hdet (tendsto_const_nhds.congr' (hzero.mono fun m h ↦ h.symm)))
 
 omit [IsManifold I n M] [BoundarylessManifold I M] in
 /-- **Absence of periodic points persists under perturbations in a chart.** Let `g` be a
-continuous map of a boundaryless manifold `M`, `K ⊆ M` compact and `k` a period such that no point
-of `K` is fixed by `g^[k]`. Let `κ` be a partial diffeomorphism from `M` to a normed space `V` and
-`L` a closed subset of its source. For all small enough `ε > 0`, no continuous `Φ : M → M` equal
-to the identity outside `L` and read through `κ` as a map `ψ` of `V` with `‖ψ z - z‖ ≤ ε` and
-`‖Dψ(z) - 1‖ ≤ ε` for all `z` creates a point of `K` fixed by `(g ∘ Φ)^[k]`. -/
-theorem IsCompact.eventually_forall_not_isFixedPt_iterate_comp [T2Space M] {K : Set M}
+continuous map of a Hausdorff charted space `M`, `K ⊆ M` compact and `k` a period such that no
+point of `K` is fixed by `g^[k]`. Let `κ` be a partial diffeomorphism from `M` to a normed space
+`V` and `L` a closed subset of its source. For all small enough `ε > 0`, no continuous
+`Φ : M → M` equal to the identity outside `L` and read through `κ` as a map `ψ` of `V` with
+`‖ψ z - z‖ ≤ ε` and `‖Dψ(z) - 1‖ ≤ ε` for all `z` creates a point of `K` fixed by
+`(g ∘ Φ)^[k]`. -/
+theorem _root_.IsCompact.eventually_forall_not_isFixedPt_iterate_comp [T2Space M] {K : Set M}
     (hK : IsCompact K) {g : M → M} (hg : Continuous g) {k : ℕ}
     (hK₀ : ∀ x ∈ K, ¬IsFixedPt g^[k] x) (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) {L : Set M}
     (hL : IsClosed L) (hLκ : L ⊆ κ.source) :
@@ -476,20 +455,10 @@ theorem IsCompact.eventually_forall_not_isFixedPt_iterate_comp [T2Space M] {K : 
       (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
       (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) →
       ∀ x ∈ K, ¬IsFixedPt (g ∘ Φ)^[k] x := by
-  refine eventually_of_exists (fun ε ε' hεε' h Φ ψ hΦc hΦL hΦκ h₀ h₁ ↦
-    h Φ ψ hΦc hΦL hΦκ (fun z ↦ (h₀ z).trans hεε') fun z ↦ (h₁ z).trans hεε') ?_
-  by_contra hcon
-  push Not at hcon
-  choose Φ ψ hΦc hΦL hΦκ h₀ h₁ x hxK hfix using
-    fun m : ℕ ↦ hcon (1 / ((m : ℝ) + 1) / 2) (by positivity)
-  have : FirstCountableTopology H := I.isClosedEmbedding.isInducing.firstCountableTopology
-  have := ChartedSpace.firstCountableTopology (H := H) (X := M)
-  obtain ⟨x₀, hx₀K, φ, hφ, hxφ⟩ := hK.tendsto_subseq hxK
-  have hP := isChartPerturbationSeq_comp (Φ := fun m ↦ Φ (φ m)) (ψ := fun m ↦ ψ (φ m)) hL hLκ
-    (tendsto_closeness.comp hφ.tendsto_atTop) (fun m ↦ closeness_lt_one _) (fun m ↦ hΦc _)
-    (fun m ↦ hΦL _) (fun m ↦ hΦκ _) (fun m ↦ h₀ _) (fun m ↦ h₁ _)
-  exact hK₀ x₀ hx₀K (tendsto_nhds_unique (hP.tendsto_iterate_comp hg k hxφ)
-    (hxφ.congr fun m ↦ (hfix (φ m)).symm))
+  refine eventually_forall_of_isChartPerturbationSeq (P := fun Φ x ↦ ¬IsFixedPt (g ∘ Φ)^[k] x)
+    hK hL hLκ fun Φ ψ x x₀ hP hx₀K hx hfix ↦ ?_
+  exact hK₀ x₀ hx₀K (tendsto_nhds_unique (hP.tendsto_iterate_comp hg k hx)
+    (hx.congr fun m ↦ (not_not.1 (hfix m)).symm))
 
 end Chart
 

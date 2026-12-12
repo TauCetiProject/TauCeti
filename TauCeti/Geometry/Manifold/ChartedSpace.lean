@@ -46,6 +46,8 @@ remaining points.
   it to take values in a homeomorphic model.
 * `ChartedSpace.perfectSpace`: a charted space over a space without isolated points has no
   isolated points.
+* `ChartedSpace.firstCountableTopology`: a charted space over a first countable model space is
+  first countable.
 * `ChartedSpace.isEmpty_of_discreteTopology`: so a nonempty discrete space has no atlas modelled on
   such a space.
 * `ChartedSpace.dense_compl_of_countable`: countable sets have dense complements in a charted
