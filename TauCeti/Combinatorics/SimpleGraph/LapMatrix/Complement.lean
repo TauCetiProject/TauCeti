@@ -47,17 +47,15 @@ private theorem lapEigenvalues_compl_castSucc {m : ℕ} (hm : Fintype.card V = m
   have hA : A.IsHermitian := hG.neg.add (isHermitian_one.smul (R := ℝ) (k := n) rfl)
   have hC := Gᶜ.isHermitian_lapMatrix ℝ
   have hdiff : A - Gᶜ.lapMatrix ℝ = Matrix.of 1 := by
-    have hsum := sub_eq_iff_eq_add.mp (G.lapMatrix_add_lapMatrix_compl ℝ).symm
-    dsimp [A, n]
-    rw [Nat.cast_smul_eq_nsmul, nsmul_one, hsum]
-    abel
+    dsimp only [A, n]
+    rw [G.lapMatrix_compl ℝ]
+    abel_nf
+    -- the constant function `1 : V → V → ℝ` is `fun _ _ ↦ 1` by definition
+    rfl
   have hrank : (A - Gᶜ.lapMatrix ℝ).rank ≤ 1 := by
-    rw [hdiff]
-    have hone : (Matrix.of 1 : Matrix V V ℝ) = vecMulVec (1 : V → ℝ) (1 : V → ℝ) := by
-      ext v w
-      simp [Matrix.of_apply, Matrix.vecMulVec]
-    rw [hone]
-    exact Matrix.rank_vecMulVec_le _ _
+    have h := Matrix.rank_vecMulVec_le (1 : V → ℝ) (1 : V → ℝ)
+    rw [vecMulVec_one] at h
+    simpa only [hdiff, replicateCol, Pi.one_def] using h
   have hreflect (i : Fin (Fintype.card V)) : hA.eigenvalues₀ i = n - G.lapEigenvalues i.rev := by
     rw [hG.neg.eigenvalues₀_add_smul_one n hA, Pi.add_apply, hG.eigenvalues₀_neg,
       lapEigenvalues_def]

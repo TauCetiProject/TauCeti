@@ -70,6 +70,7 @@ over `E` into linear factors.
   polynomial of `A` splits.
 * `Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits`: the characteristic polynomial of
   `p(A)` is `∏ (X - p(λ))`.
+* `Matrix.roots_charpoly_aeval_of_splits`: the characteristic roots of `p(A)` are the `p(λ)`.
 * `Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits`: `tr (p(A)) = ∑ p(λ)`; for `p = X ^ k` the
   trace of `A ^ k` is the `k`-th power sum of the characteristic roots.
 * `Matrix.charpolyRev_eq_prod_roots_charpoly_of_splits`: `det (1 - X A) = ∏ (1 - λ X)`.
@@ -201,18 +202,25 @@ theorem charpoly_aeval_eq_prod_roots_charpoly_of_splits (hA : A.charpoly.Splits)
     hm.leadingCoeff, one_pow, one_mul, hA.roots_map_of_injective C_injective]
   simp [Multiset.map_map, eval_map]
 
+/-- **Spectral mapping for characteristic roots.** If the characteristic polynomial of `A`
+splits, the characteristic roots of `p(A)` are the `p(λ)` for the characteristic roots `λ` of `A`,
+counted with algebraic multiplicity. -/
+theorem roots_charpoly_aeval_of_splits (hA : A.charpoly.Splits) (p : K[X]) :
+    (aeval A p).charpoly.roots = A.charpoly.roots.map p.eval := by
+  rw [charpoly_aeval_eq_prod_roots_charpoly_of_splits hA p]
+  simpa [Multiset.map_map, Function.comp_def] using
+    roots_multiset_prod_X_sub_C (A.charpoly.roots.map p.eval)
+
 /-- **Spectral mapping for traces.** If the characteristic polynomial of `A` splits, the trace of
 `p(A)` is the sum of `p(λ)` over the characteristic roots `λ` of `A`, counted with algebraic
 multiplicity. -/
 theorem trace_aeval_eq_sum_roots_charpoly_of_splits (hA : A.charpoly.Splits) (p : K[X]) :
     (aeval A p).trace = (A.charpoly.roots.map p.eval).sum := by
-  have hp := charpoly_aeval_eq_prod_roots_charpoly_of_splits hA p
-  have hs : (aeval A p).charpoly.Splits := hp ▸ Splits.multisetProd fun f hf ↦ by
-    obtain ⟨μ, -, rfl⟩ := Multiset.mem_map.1 hf
-    exact Splits.X_sub_C _
-  rw [trace_eq_sum_roots_charpoly_of_splits hs, hp]
-  simpa [Multiset.map_map, Function.comp_def] using
-    congrArg Multiset.sum (roots_multiset_prod_X_sub_C (A.charpoly.roots.map p.eval))
+  have hs : (aeval A p).charpoly.Splits :=
+    charpoly_aeval_eq_prod_roots_charpoly_of_splits hA p ▸ Splits.multisetProd fun f hf ↦ by
+      obtain ⟨μ, -, rfl⟩ := Multiset.mem_map.1 hf
+      exact Splits.X_sub_C _
+  rw [trace_eq_sum_roots_charpoly_of_splits hs, roots_charpoly_aeval_of_splits hA p]
 
 /-- If the characteristic polynomial of `A` splits, `det (1 - X A)` is the product of the linear
 factors `1 - λ X` over the characteristic roots `λ` of `A`, counted with algebraic

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import Mathlib.Tactic.Module
 
@@ -16,6 +19,14 @@ If `A u = c u`, adding `u vᵀ` replaces one factor `X - c` of the characteristi
 polynomial by `X - (c + vᵀu)`. The cross-multiplied identity holds over every commutative
 ring, even for a zero vector or an empty matrix. It supports spectral comparisons without
 the characteristic-zero assumption needed to recover characteristic polynomials from traces.
+
+Over a domain and for `u ≠ 0`, the identity becomes a statement about characteristic roots: one
+copy of the eigenvalue `c` is replaced by `c + vᵀu`.
+
+## Main results
+
+* `Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul`: the cross-multiplied identity.
+* `Matrix.roots_charpoly_add_vecMulVec_of_mulVec_eq_smul`: the characteristic roots of `A + u vᵀ`.
 -/
 
 public section
@@ -72,5 +83,18 @@ theorem charpoly_add_vecMulVec_of_mulVec_eq_smul {A : Matrix ι ι R} {u : ι �
     apply ((monic_X_sub_C (c + v ⬝ᵥ u)).isRegular.pow (Fintype.card ι - 1)).left
     simpa only [hn, Nat.succ_sub_one, pow_succ, a, charpoly, mul_assoc, mul_left_comm, mul_comm]
       using hd
+
+/-- Over a domain, adding `u vᵀ` along an eigenvector `u ≠ 0` of `A` with eigenvalue `c` replaces
+one copy of `c` among the characteristic roots by `c + v ⬝ᵥ u`. -/
+theorem roots_charpoly_add_vecMulVec_of_mulVec_eq_smul [IsDomain R] [DecidableEq R]
+    {A : Matrix ι ι R} {u : ι → R} {c : R} (hu : A *ᵥ u = c • u) (hu0 : u ≠ 0) (v : ι → R) :
+    (A + vecMulVec u v).charpoly.roots = (c + v ⬝ᵥ u) ::ₘ A.charpoly.roots.erase c := by
+  have hc : c ∈ A.charpoly.roots := (mem_roots (charpoly_monic A).ne_zero).2
+    (isRoot_charpoly_iff_exists_mulVec_eq_smul.2 ⟨u, hu0, hu⟩)
+  have h := congrArg roots (charpoly_add_vecMulVec_of_mulVec_eq_smul hu v)
+  simp only [roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (charpoly_monic _).ne_zero),
+    roots_X_sub_C, Multiset.singleton_add] at h
+  rw [← Multiset.cons_erase hc, Multiset.cons_swap] at h
+  exact (Multiset.cons_inj_right c).mp h
 
 end Matrix
