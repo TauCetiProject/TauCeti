@@ -193,17 +193,20 @@ under the map `R[X_0, …, X_n] → R[x]` sending `X_0` to `x` and the other var
 is `MvPolynomial.killCompl` for the renaming of the single variable `x` to `X_0`. -/
 theorem comap_killCompl_span_X_pow_sub_C (p : ℕ) (t : R) :
     (Ideal.span {(X () ^ p - C t : MvPolynomial Unit R)}).comap
-        (killCompl (Function.injective_of_subsingleton fun _ : Unit ↦ (0 : Fin (n + 1)))) =
+        (killCompl (R := R) (Function.injective_of_subsingleton fun _ : Unit ↦ (0 : Fin (n + 1))) :
+          MvPolynomial (Fin (n + 1)) R →+* MvPolynomial Unit R) =
       Ideal.span (insert (X 0 ^ p - C t) (X '' {i | i ≠ 0})) := by
   set f := fun _ : Unit ↦ (0 : Fin (n + 1))
   have hf : Function.Injective f := Function.injective_of_subsingleton f
   -- `(x ^ p - t)` is the image of `(X_0 ^ p - t)`, and the kernel is spanned by `X_1, …, X_n`.
   have hmap : Ideal.span {(X () ^ p - C t : MvPolynomial Unit R)} =
-      (Ideal.span {(X 0 ^ p - C t : MvPolynomial (Fin (n + 1)) R)}).map (killCompl hf) := by
-    rw [Ideal.map_span, Set.image_singleton, ← rename_X f (), map_sub, map_pow,
+      (Ideal.span {(X 0 ^ p - C t : MvPolynomial (Fin (n + 1)) R)}).map
+        (killCompl (R := R) hf) := by
+    rw [Ideal.map_span, Set.image_singleton, ← rename_X f (), RingHom.coe_coe, map_sub, map_pow,
       killCompl_rename_app, killCompl_C]
-  rw [hmap,
-    Ideal.comap_map_of_surjective (killCompl (R := R) hf) fun g ↦ ⟨_, killCompl_rename_app hf g⟩,
+  rw [hmap, Ideal.comap_map_of_surjective
+      (killCompl (R := R) hf : MvPolynomial (Fin (n + 1)) R →+* MvPolynomial Unit R)
+      fun g ↦ ⟨_, killCompl_rename_app hf g⟩,
     ← RingHom.ker_eq_comap_bot, ker_killCompl hf, Ideal.span_insert]
   congr 3
   ext i
@@ -219,7 +222,7 @@ private noncomputable def quotientSpanInsertXPowSubCAlgEquiv (p : ℕ) (t : R) :
   (Ideal.quotientEquivAlgOfEq R (by
     rw [← comap_killCompl_span_X_pow_sub_C]
     ext f
-    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.comp_apply,
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, AlgHom.comp_apply,
       Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem])).trans
   (Ideal.quotientKerAlgEquivOfSurjective (f := (Ideal.Quotient.mkₐ R _).comp (killCompl hf))
     ((Ideal.Quotient.mkₐ_surjective R _).comp fun g ↦ ⟨_, killCompl_rename_app hf g⟩))

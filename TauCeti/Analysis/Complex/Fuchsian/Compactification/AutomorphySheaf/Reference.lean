@@ -119,6 +119,29 @@ theorem meromorphicAt_pullbackCoeff {τ : ℍ}
   rw [OneForm.meromorphicAt_def] at h
   exact h.congr ((coeff_eventuallyEq_pullbackCoeff ω τ).symm.filter_mono nhdsWithin_le_nhds)
 
+/-- The coefficient of the pullback is holomorphic where `ω` is. -/
+theorem mdifferentiableAt_pullbackCoeff {τ : ℍ}
+    (hω : ω.HolomorphicAt (ofQuotient (Quotient.mk _ τ))) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (pullbackCoeff ω) τ := by
+  have h := OneForm.HolomorphicAt.pullback (f := fun σ : ℍ ↦ (ofQuotient (Quotient.mk _ σ) :
+    Γ.CompactifiedQuotient)) (x := τ) hω (.of_forall fun σ ↦ mdifferentiable_proj σ)
+  rw [OneForm.holomorphicAt_def] at h
+  rw [TauCeti.mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm]
+  simpa using (h.congr (coeff_eventuallyEq_pullbackCoeff ω τ).symm).differentiableAt
+
+/-- The coefficient of `π^* η` at `τ` depends only on the value of `η` at `π τ`: if
+`η (π τ) = c • ω (π τ)`, then the coefficient of `π^* η` at `τ` is `c` times that of `π^* ω`. -/
+theorem pullbackCoeff_eq_mul_of_apply_eq_smul {η : OneForm Γ.CompactifiedQuotient} {τ : ℍ}
+    {c : ℂ} (h : η (ofQuotient (Quotient.mk _ τ)) = c • ω (ofQuotient (Quotient.mk _ τ))) :
+    pullbackCoeff η τ = c * pullbackCoeff ω τ := by
+  have he : chartAt ℂ τ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 ℍ := chart_mem_maximalAtlas τ
+  have hω := (OneForm.coeff_eq_iff (ω.pullback fun σ : ℍ ↦
+    (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient)) he
+    (mem_chart_source ℂ τ) (c := pullbackCoeff ω τ)).mp rfl
+  rw [pullbackCoeff, OneForm.coeff_eq_iff _ he (mem_chart_source ℂ τ), mul_smul, hω]
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp [h]
+
 /-- **The order of the coefficient at an interior point.** If the stabilizer of `τ` has order
 `e`, then `ord_τ f = e · ord_{π τ} ω + e - 1`. -/
 theorem meromorphicOrderAt_pullbackCoeff {τ : ℍ}
