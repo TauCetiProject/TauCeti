@@ -38,10 +38,11 @@ open scoped ENNReal
 
 namespace TauCeti.UMD
 
-variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-/-- An upper (`true`) or lower (`false`) randomized bound, tested on all finite probability
-filtrations with arbitrary atom masses. Randomization uses independent fair real signs. -/
+/-- An upper (`true`) or lower (`false`) randomized bound on a Banach space, tested on all finite
+probability filtrations with arbitrary atom masses. Randomization uses independent fair real
+signs. -/
 def RandomBound (upper : Bool) (p C : ℝ≥0∞) : Prop :=
   ∀ (N : ℕ) (μ : Measure (Fin N)) [IsProbabilityMeasure μ]
     (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (n : ℕ)
@@ -69,7 +70,7 @@ theorem RandomBound.mono {upper : Bool} {p C D : ℝ≥0∞}
 
 /-- Each finite-probability randomized bound passes to real finitely representable spaces,
 with the same constant. This applies separately to the upper and lower bounds. -/
-theorem RandomBound.finitelyRepresentable [CompleteSpace E] {G : Type*} [NormedAddCommGroup G]
+theorem RandomBound.finitelyRepresentable {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] [CompleteSpace G] {upper : Bool} {p C : ℝ≥0∞}
     (hG : RandomBound G upper p C) (h : FinitelyRepresentable ℝ E G) :
     RandomBound E upper p C := by
