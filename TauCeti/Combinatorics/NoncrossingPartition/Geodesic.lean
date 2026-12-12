@@ -70,27 +70,6 @@ private theorem isNoncrossingPerm_one : IsNoncrossingPerm (1 : Perm α) := by
     simp
   · exact absurd (sameCycle_one.1 hac) (hab.trans hbc).ne
 
-/-- The permutation of a noncrossing partition has increasing, noncrossing cycles. -/
-private theorem IsNoncrossing.isNoncrossingPerm_formPerm {P : Finpartition s}
-    (hP : P.IsNoncrossing) : IsNoncrossingPerm P.formPerm := by
-  have hmem {x y : α} (hxy : x ≠ y) (h : P.formPerm.SameCycle x y) : x ∈ s := by
-    by_contra hx
-    exact hxy (h.eq_of_left (P.formPerm_apply_of_notMem hx))
-  refine ⟨fun x w hxw => ?_, fun a b c d hac hbd hab hbc hcd => ?_⟩
-  · by_cases hx : x ∈ s
-    · have hw := (P.sameCycle_formPerm_iff hx).1 hxw
-      obtain ⟨-, h₁, h₂⟩ := (P.formPerm_apply_eq_iff hx).1 rfl
-      exact ⟨fun h hlt => h₁ h w hw hlt, fun h => h₂ h w hw⟩
-    · have hfix := P.formPerm_apply_of_notMem hx
-      obtain rfl := hxw.eq_of_left hfix
-      simp [hfix]
-  · have has := hmem (hab.trans hbc).ne hac
-    have hbs := hmem (hbc.trans hcd).ne hbd
-    rw [P.sameCycle_formPerm_iff has] at hac ⊢
-    rw [P.sameCycle_formPerm_iff hbs] at hbd
-    rw [isNoncrossing_iff_part.1 hP a has b hbs c hac d hbd hab hbc hcd]
-    exact P.mem_part hbs
-
 /-- A permutation supported on `s` with increasing, noncrossing cycles is the permutation of the
 noncrossing partition of `s` into its cycles. -/
 private theorem exists_isNoncrossing_formPerm_eq_of_isNoncrossingPerm {σ : Perm α}
