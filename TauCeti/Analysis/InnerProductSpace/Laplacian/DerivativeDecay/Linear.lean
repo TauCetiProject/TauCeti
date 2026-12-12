@@ -156,6 +156,23 @@ private theorem isBigO_iteratedFDeriv_smulCommutator {V : W → ℝ} {g : W → 
     rw [smulCommutator_succ hV hg k]
     exact (isBigO_of_le _ fun y ↦ (hiso _ y).le).trans hsum
 
+/-- The forcing `Cₙ + Dⁿ Φ` of the equation for `Dⁿ g` has a derivative that is `O(ρ)`, as long
+as the derivatives of `g` of order at most `n` and that of `Φ` of order `n + 1` are `O(ρ)` and
+those of `V` of order at most `n + 1` are bounded. -/
+private theorem isBigO_iteratedFDeriv_one_smulCommutator_add {V : W → ℝ} {g Φ : W → G}
+    {l : Filter W} {ρ : W → ℝ} (hV : ContDiff ℝ ∞ V) (hg : ContDiff ℝ ∞ g)
+    (hΦ : ContDiff ℝ ∞ Φ) {n : ℕ} (hgn : ∀ i ≤ n, iteratedFDeriv ℝ i g =O[l] ρ)
+    (hVn : ∀ i ≤ n + 1, iteratedFDeriv ℝ i V =O[l] fun _ ↦ (1 : ℝ))
+    (hΦn : iteratedFDeriv ℝ (n + 1) Φ =O[l] ρ) :
+    iteratedFDeriv ℝ 1 (fun w ↦ smulCommutator V g n w + iteratedFDeriv ℝ n Φ w) =O[l] ρ := by
+  refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans
+    ((isBigO_iteratedFDeriv_smulCommutator hV hg hgn hVn (j := 1) (k := n) (by omega)).add
+      ((isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv Φ 1 n y).le).trans
+        (by rwa [Nat.add_comm 1 n])))
+  rw [fun_iteratedFDeriv_add_apply
+    ((contDiff_smulCommutator hV hg n).contDiffAt.of_le (by simp))
+    ((hΦ.iteratedFDeriv_right (m := ∞) (i := n) le_rfl).contDiffAt.of_le (by simp))]
+
 end Commutator
 
 section Family
@@ -217,14 +234,8 @@ private theorem isBigO_iteratedFDeriv_succ_of_laplacian_eq_smul_add_prod {g Φ :
   have hFc : ContDiff ℝ ∞ F :=
     (contDiff_smulCommutator hV hg n).add (hΦ.iteratedFDeriv_right (by simp))
   have hF1 : iteratedFDeriv ℝ 1 F =O[𝓟 (closedBall (0 : P) (s + δ)) ×ˢ cocompact E]
-      fun w ↦ Real.exp (-(c * ‖w.2‖)) := by
-    refine (isBigO_of_le _ fun y ↦ (le_of_eq ?_)).trans
-      ((isBigO_iteratedFDeriv_smulCommutator hV hg hgn hVn (j := 1) (k := n) (by omega)).add
-        ((isBigO_of_le _ fun y ↦ (norm_iteratedFDeriv_iteratedFDeriv Φ 1 n y).le).trans
-          (by rwa [Nat.add_comm 1 n])))
-    rw [fun_iteratedFDeriv_add_apply
-      ((contDiff_smulCommutator hV hg n).contDiffAt.of_le (by simp))
-      ((hΦ.iteratedFDeriv_right (m := ∞) (i := n) le_rfl).contDiffAt.of_le (by simp))]
+      fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
+    isBigO_iteratedFDeriv_one_smulCommutator_add hV hg hΦ hgn hVn hΦn
   -- Explicit bounds on the region `‖p‖ ≤ s + δ`, `‖z‖ ≥ R`.
   obtain ⟨Kg, hKg⟩ := (hgn n le_rfl).bound
   obtain ⟨L, hL⟩ := (hVn 1 (by omega)).bound
@@ -296,6 +307,55 @@ private theorem isBigO_iteratedFDeriv_of_laplacian_eq_smul_add_prod {g Φ : P ×
     · exact isBigO_iteratedFDeriv_succ_of_laplacian_eq_smul_add_prod hc hca hg hV hΦ heq hVa hδ
         hδ₁ hsδ (ih (s + δ) hsδ) (fun i _ ↦ hVb (s + δ) hsδ i) (hΦd (s + δ) hsδ (n + 1))
 
+omit [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
+/-- Families agreeing near `w` have the same Laplacian in `z` at `w`. -/
+private theorem laplacian_comp_prodMk_congr {g g' : P × E → G} {w : P × E}
+    (h : g' =ᶠ[𝓝 w] g) : Δ (fun y ↦ g' (w.1, y)) w.2 = Δ (fun y ↦ g (w.1, y)) w.2 := by
+  have ht : Tendsto (fun y : E ↦ (w.1, y)) (𝓝 w.2) (𝓝 w) := by
+    simpa using (continuous_const.prodMk continuous_id).tendsto w.2
+  have hnear : (fun y ↦ g' (w.1, y)) =ᶠ[𝓝 w.2] fun y ↦ g (w.1, y) := ht.eventually h
+  exact (laplacian_congr_nhds hnear).eq_of_nhds
+
+omit [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
+/-- Bounds on a region for `φ` give the same bounds, as `O(ρ)` along
+`𝓟 (closedBall 0 s) ×ˢ cocompact E`, for a function `φ'` agreeing with `φ` on a smaller region
+`‖p‖ < r₂`, `‖z‖ > R₁`, for `s < r₂`. -/
+private theorem isBigO_of_forall_eq_of_forall_norm_le {F' : Type*} [Norm F'] {φ φ' : P × E → F'}
+    {ρ : P × E → ℝ} (hρ : ∀ w, 0 ≤ ρ w) {s r₂ R₁ K : ℝ} (hs : s < r₂)
+    (heq : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → φ' w = φ w)
+    (hK : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → ‖φ w‖ ≤ K * ρ w) :
+    φ' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] ρ := by
+  refine IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
+    ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
+  have h₁ : ‖w.1‖ < r₂ := by linarith
+  have h₂ : R₁ < ‖w.2‖ := by linarith
+  rw [heq w h₁ h₂, Real.norm_of_nonneg (hρ w)]
+  exact hK w h₁ h₂
+
+omit [FiniteDimensional ℝ P] in
+/-- **One constant for finitely many orders.** If the derivatives of `g'` of order at most `n`
+are `O(exp (-c ‖z‖))` uniformly for `‖p‖ ≤ r`, and `g'` agrees with `g` near every point of the
+region `‖p‖ < r₂`, `‖z‖ > R₁`, with `r < r₂`, then one constant bounds the derivatives of `g` of
+order at most `n` for `‖p‖ ≤ r` and `‖z‖` large. -/
+private theorem exists_forall_norm_iteratedFDeriv_le_of_isBigO {g g' : P × E → G}
+    {c r r₂ R₁ : ℝ} {n : ℕ} (hr₂ : r < r₂)
+    (hagree : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → g' =ᶠ[𝓝 w] g)
+    (hO : ∀ i ≤ n, iteratedFDeriv ℝ i g' =O[𝓟 (closedBall (0 : P) r) ×ˢ cocompact E]
+      fun w ↦ Real.exp (-(c * ‖w.2‖))) :
+    ∃ C R, ∀ w : P × E, ‖w.1‖ ≤ r → R ≤ ‖w.2‖ → ∀ j ≤ n,
+      ‖iteratedFDeriv ℝ j g w‖ ≤ C * Real.exp (-(c * ‖w.2‖)) := by
+  obtain ⟨C, hC⟩ := (isBigO_pi (f := fun w (j : Fin (n + 1)) ↦ ‖iteratedFDeriv ℝ j g' w‖).2
+    fun j ↦ (hO j (Nat.lt_succ_iff.1 j.isLt)).norm_left).bound
+  obtain ⟨R, hR⟩ := eventually_principal_closedBall_prod_cocompact_iff.1 hC
+  refine ⟨C, max R (R₁ + 1), fun w hw₁ hw₂ j hj ↦ ?_⟩
+  have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
+    ⟨by linarith, by linarith [le_max_right R (R₁ + 1)]⟩
+  have h := (norm_le_pi_norm (fun j : Fin (n + 1) ↦ ‖iteratedFDeriv ℝ j g' w‖)
+    ⟨j, Nat.lt_succ_of_le hj⟩).trans (hR w hw₁ ((le_max_left _ _).trans hw₂))
+  rw [((hagree w hw.1 hw.2).iteratedFDeriv ℝ j).eq_of_nhds, norm_norm,
+    Real.norm_of_nonneg (Real.exp_pos _).le] at h
+  exact h
+
 /-- **Uniform exponential decay of all derivatives of a family of solutions of
 `Δ_z g = V • g + Φ`.** Let `g, Φ : P × E → G` and `V : P × E → ℝ` be families of functions of
 `z ∈ E` indexed by a parameter `p` in a finite-dimensional real normed space `P`. Suppose that on
@@ -343,60 +403,35 @@ theorem exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add
   -- The smoothed triple solves the equation on the smaller region.
   have heq' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ →
       Δ (fun y ↦ g' (w.1, y)) w.2 = V' w • g' w + Φ' w := fun w hw₁ hw₂ ↦ by
-    have ht : Tendsto (fun y : E ↦ (w.1, y)) (𝓝 w.2) (𝓝 w) := by
-      simpa using (continuous_const.prodMk continuous_id).tendsto w.2
-    have hnear : (fun y ↦ g' (w.1, y)) =ᶠ[𝓝 w.2] fun y ↦ g (w.1, y) :=
-      ht.eventually (hg' w hw₁ hw₂)
-    rw [(laplacian_congr_nhds hnear).eq_of_nhds, (hg' w hw₁ hw₂).eq_of_nhds,
+    rw [laplacian_comp_prodMk_congr (hg' w hw₁ hw₂), (hg' w hw₁ hw₂).eq_of_nhds,
       (hV' w hw₁ hw₂).eq_of_nhds, (hΦ' w hw₁ hw₂).eq_of_nhds]
     exact heq w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
   have hVa' : ∀ w : P × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → a ^ 2 ≤ V' w := fun w hw₁ hw₂ ↦ by
     rw [(hV' w hw₁ hw₂).eq_of_nhds]
     exact hVa w (hR₀ w hw₁ hw₂).1 (hR₀ w hw₁ hw₂).2
   -- Bounds on the region, read on the smoothed triple near each of its points.
-  have hreg : ∀ s < r₂, ∀ w : P × E, ‖w.1‖ ≤ s → R₁ + 1 ≤ ‖w.2‖ → ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
-    fun s hs w hw₁ hw₂ ↦ ⟨by linarith, by linarith⟩
-  have hρ (w : P × E) : ‖Real.exp (-(c * ‖w.2‖))‖ = Real.exp (-(c * ‖w.2‖)) :=
-    Real.norm_of_nonneg (Real.exp_pos _).le
   have hVb' : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i V'
       =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun _ ↦ (1 : ℝ) := fun s hs i ↦ by
     obtain ⟨B, hB⟩ := hVb i
-    refine IsBigO.of_bound B (eventually_principal_closedBall_prod_cocompact_iff.2
-      ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
-    obtain ⟨h₁, h₂⟩ := hreg s hs w hw₁ hw₂
-    rw [((hV' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds, norm_one, mul_one]
-    exact hB w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+    exact isBigO_of_forall_eq_of_forall_norm_le (fun _ ↦ zero_le_one) (K := B) hs
+      (fun w h₁ h₂ ↦ ((hV' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds)
+      fun w h₁ h₂ ↦ by rw [mul_one]; exact hB w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
   have hΦd' : ∀ s < r₂, ∀ i, iteratedFDeriv ℝ i Φ'
       =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E] fun w ↦ Real.exp (-(c * ‖w.2‖)) :=
     fun s hs i ↦ by
       obtain ⟨K, hK⟩ := hΦd i
-      refine IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
-        ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
-      obtain ⟨h₁, h₂⟩ := hreg s hs w hw₁ hw₂
-      rw [((hΦ' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds, hρ]
-      exact hK w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+      exact isBigO_of_forall_eq_of_forall_norm_le (fun _ ↦ (Real.exp_pos _).le) (K := K) hs
+        (fun w h₁ h₂ ↦ ((hΦ' w h₁ h₂).iteratedFDeriv ℝ i).eq_of_nhds)
+        fun w h₁ h₂ ↦ hK w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
   have hgd' : ∀ s < r₂, g' =O[𝓟 (closedBall (0 : P) s) ×ˢ cocompact E]
       fun w ↦ Real.exp (-(c * ‖w.2‖)) := fun s hs ↦ by
     obtain ⟨K, hK⟩ := hgd
-    refine IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
-      ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
-    obtain ⟨h₁, h₂⟩ := hreg s hs w hw₁ hw₂
-    rw [(hg' w h₁ h₂).eq_of_nhds, hρ]
-    exact hK w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
-  have hO := isBigO_iteratedFDeriv_of_laplacian_eq_smul_add_prod hc hca
-    (hT.comp contDiff_id).fst ((hT.comp contDiff_id).snd.fst) ((hT.comp contDiff_id).snd.snd)
-    heq' hVa' hVb' hΦd' hgd' n r hr₂
-  -- One constant for the finitely many orders `j ≤ n`.
-  obtain ⟨C, hC⟩ := (isBigO_pi (f := fun w (j : Fin (n + 1)) ↦ ‖iteratedFDeriv ℝ j g' w‖).2
-    fun j ↦ (hO j (Nat.lt_succ_iff.1 j.isLt)).norm_left).bound
-  obtain ⟨R, hR⟩ := eventually_principal_closedBall_prod_cocompact_iff.1 hC
-  refine ⟨C, max R (R₁ + 1), fun w hw₁ hw₂ j hj ↦ ?_⟩
-  have hw : ‖w.1‖ < r₂ ∧ R₁ < ‖w.2‖ :=
-    ⟨by linarith, by linarith [le_max_right R (R₁ + 1)]⟩
-  have h := (norm_le_pi_norm (fun j : Fin (n + 1) ↦ ‖iteratedFDeriv ℝ j g' w‖)
-    ⟨j, Nat.lt_succ_of_le hj⟩).trans (hR w hw₁ ((le_max_left _ _).trans hw₂))
-  rw [((hg' w hw.1 hw.2).iteratedFDeriv ℝ j).eq_of_nhds, norm_norm, hρ] at h
-  exact h
+    exact isBigO_of_forall_eq_of_forall_norm_le (fun _ ↦ (Real.exp_pos _).le) (K := K) hs
+      (fun w h₁ h₂ ↦ (hg' w h₁ h₂).eq_of_nhds) fun w h₁ h₂ ↦ hK w (hR₀ w h₁ h₂).1 (hR₀ w h₁ h₂).2
+  exact exists_forall_norm_iteratedFDeriv_le_of_isBigO hr₂ hg'
+    (isBigO_iteratedFDeriv_of_laplacian_eq_smul_add_prod hc hca (hT.comp contDiff_id).fst
+      ((hT.comp contDiff_id).snd.fst) ((hT.comp contDiff_id).snd.snd) heq' hVa' hVb' hΦd' hgd'
+      n r hr₂)
 
 end Family
 

@@ -486,6 +486,54 @@ private theorem exists_norm_gaugeVelocityField_le_mul_exp (hm : 0 < m) {s a c R 
   rw [exp_neg_mul_sub]
   ring
 
+/-- **The potential is screening outside a disc.** For `0 ≤ a < 1 / 2` there is a radius
+outside which the potential `|α|² / 4` of the normalized vortices exceeds `a²`, uniformly over
+`‖(c, v)‖ ≤ s`, since the roots of the monic polynomials have norm less than `s + 1`. -/
+private theorem exists_forall_sq_le_potentialField (hm : 0 < m) (s : ℝ) {a : ℝ} (ha₀ : 0 ≤ a)
+    (ha : a < 1 / 2) :
+    ∃ R, ∀ w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ, ‖w.1‖ ≤ s → R < ‖w.2‖ →
+      a ^ 2 ≤ potentialField m w := by
+  obtain ⟨R, hR⟩ := exists_forall_lt_normSq_of_forall_mem_norm_le m (s + 1) (θ := 4 * a ^ 2)
+    (by nlinarith)
+  refine ⟨R, fun w hw₁ hw₂ ↦ ?_⟩
+  obtain ⟨hx, hsol, hframe, hD⟩ := gaugeTransform_polynomialGauge_polynomialVortex_spec hm w.1.1
+  rw [← normalizedVortex_def] at hx hsol hframe hD
+  have h := hR _ _ hx hsol hframe hD (fun b hb ↦ ?_) w.2 hw₂
+  · simp only [potentialField]
+    linarith
+  have := norm_lt_of_isRoot_monicOfCoeff w.1.1 (_root_.Polynomial.isRoot_of_mem_roots hb)
+  linarith [norm_fst_le w.1]
+
+/-- **A bound outside a disc extends to the whole window.** If the `n`-th derivative of a smooth
+function is at most `C exp (-c |z|)` for `‖(c, v)‖ ≤ r` and `|z| ≥ R'`, then it is at most a
+constant times `exp (-c |z|)` for `‖(c, v)‖ ≤ r` and all `z`, since it is bounded on the compact
+rest of the window. -/
+private theorem exists_norm_iteratedFDeriv_le_mul_exp_of_le_norm {F' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] {f : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → F'}
+    (hf : ContDiff ℝ ∞ f) {n : ℕ} {r c C R' : ℝ} (hc : 0 ≤ c)
+    (h : ∀ w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ, ‖w.1‖ ≤ r → R' ≤ ‖w.2‖ →
+      ‖iteratedFDeriv ℝ n f w‖ ≤ C * Real.exp (-(c * ‖w.2‖))) :
+    ∃ K, ∀ w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ, ‖w.1‖ ≤ r →
+      ‖iteratedFDeriv ℝ n f w‖ ≤ K * Real.exp (-(c * ‖w.2‖)) := by
+  have hcpt : IsCompact (closedBall (0 : (Fin m → ℂ) × (Fin m → ℂ)) r ×ˢ closedBall (0 : ℂ) R') :=
+    (isCompact_closedBall _ _).prod (isCompact_closedBall _ _)
+  obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn
+    ((hf.continuous_iteratedFDeriv (m := n) (mod_cast le_top)).continuousOn)
+  refine ⟨max C 0 + max M 0 * Real.exp (c * R'), fun w hw ↦ ?_⟩
+  rcases le_or_gt R' ‖w.2‖ with hz | hz
+  · exact (h w hw hz).trans (mul_le_mul_of_nonneg_right
+      ((le_max_left C 0).trans (le_add_of_nonneg_right (by positivity))) (Real.exp_pos _).le)
+  · have hMz := hM w ⟨mem_closedBall_zero_iff.2 hw, mem_closedBall_zero_iff.2 hz.le⟩
+    have h1 : 1 ≤ Real.exp (c * R') * Real.exp (-(c * ‖w.2‖)) := by
+      rw [← Real.exp_add, Real.one_le_exp_iff]
+      nlinarith [hz.le]
+    calc ‖iteratedFDeriv ℝ n f w‖ ≤ max M 0 * 1 := by
+          rw [mul_one]; exact hMz.trans (le_max_left _ _)
+      _ ≤ max M 0 * (Real.exp (c * R') * Real.exp (-(c * ‖w.2‖))) := by gcongr
+      _ ≤ _ := by
+          rw [← mul_assoc, add_mul]
+          exact le_add_of_nonneg_left (by positivity)
+
 /-- **Uniform exponential decay of all joint derivatives of the gauge velocity.** Let `m ≥ 1`.
 For every radius `r`, order `n` and rate `c < 1 / 2` there is a constant `K` such that the joint
 derivative of order `n` in `(c, v, z)` of the gauge velocity `u_c(v)(z)` of the normalized plane
@@ -503,22 +551,12 @@ theorem exists_norm_iteratedFDeriv_gaugeVelocity_le_mul_exp (hm : 0 < m) (r : �
   set a := (c' + 1 / 2) / 2
   have hca : c' < a := by simp only [a]; linarith
   have ha : a < 1 / 2 := by simp only [a]; linarith
-  -- Outside the disc of radius `R₀` the potential exceeds `a²` over the window `‖(c, v)‖ ≤ r + 1`,
-  -- since the roots of the monic polynomials have norm less than `r + 2`.
-  obtain ⟨R, hR⟩ := exists_forall_lt_normSq_of_forall_mem_norm_le m (r + 2) (θ := 4 * a ^ 2)
-    (by nlinarith)
+  -- Outside the disc of radius `R₀` the potential exceeds `a²` over the window `‖(c, v)‖ ≤ r + 1`.
+  obtain ⟨R, hR⟩ := exists_forall_sq_le_potentialField hm (r + 1) (hc'₀.trans hca).le ha
   set R₀ := max R 1
   have hVa : ∀ w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ, ‖w.1‖ ≤ r + 1 → R₀ < ‖w.2‖ →
-      a ^ 2 ≤ potentialField m w := by
-    intro w hw₁ hw₂
-    obtain ⟨hx, hsol, hframe, hD⟩ := gaugeTransform_polynomialGauge_polynomialVortex_spec hm w.1.1
-    rw [← normalizedVortex_def] at hx hsol hframe hD
-    have h := hR _ _ hx hsol hframe hD (fun b hb ↦ ?_) w.2
-      (lt_of_le_of_lt (le_max_left R 1) hw₂)
-    · simp only [potentialField]
-      linarith
-    have := norm_lt_of_isRoot_monicOfCoeff w.1.1 (_root_.Polynomial.isRoot_of_mem_roots hb)
-    linarith [norm_fst_le w.1]
+      a ^ 2 ≤ potentialField m w := fun w hw₁ hw₂ ↦
+    hR w hw₁ (lt_of_le_of_lt (le_max_left R 1) hw₂)
   -- Explicit bounds on the window `‖(c, v)‖ ≤ r + 1`.
   have hbound {ρ : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ} {F' : Type} [NormedAddCommGroup F']
       {f : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → F'} (h : f =O[𝓟 {w | ‖w.1‖ ≤ r + 1}] ρ) :
@@ -549,30 +587,12 @@ theorem exists_norm_iteratedFDeriv_gaugeVelocity_le_mul_exp (hm : 0 < m) (r : �
       obtain ⟨K, hK⟩ := hbound (isBigO_iteratedFDeriv_forcingField hm (r + 1) hc'₀.le hc' i)
       exact ⟨K, fun w hw₁ _ ↦ by simpa [hρ] using hK w hw₁.le⟩)
     ⟨Kg, fun w hw₁ hw₂ ↦ hKg w hw₁.le hw₂.le⟩ n
-  -- The compact part of the window.
-  have hcpt : IsCompact (closedBall (0 : (Fin m → ℂ) × (Fin m → ℂ)) r ×ˢ closedBall (0 : ℂ) R') :=
-    (isCompact_closedBall _ _).prod (isCompact_closedBall _ _)
-  obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn
-    (((contDiff_gaugeVelocityField hm).continuous_iteratedFDeriv (m := n)
-      (mod_cast le_top)).continuousOn)
-  refine ⟨max C 0 + max M 0 * Real.exp (c' * R'), fun p hp z ↦ ?_⟩
-  have hexp : Real.exp (-(c' * ‖z‖)) ≤ Real.exp (-(c * ‖z‖)) :=
-    Real.exp_le_exp.2 (neg_le_neg (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
-  have hbd : ‖iteratedFDeriv ℝ n (gaugeVelocityField hm) (p, z)‖ ≤
-      (max C 0 + max M 0 * Real.exp (c' * R')) * Real.exp (-(c' * ‖z‖)) := by
-    rcases le_or_gt R' ‖z‖ with hz | hz
-    · exact (hCR (p, z) hp hz n le_rfl).trans (mul_le_mul_of_nonneg_right
-        ((le_max_left C 0).trans (le_add_of_nonneg_right (by positivity))) (Real.exp_pos _).le)
-    · have hMz := hM (p, z) ⟨mem_closedBall_zero_iff.2 hp, mem_closedBall_zero_iff.2 hz.le⟩
-      have h1 : 1 ≤ Real.exp (c' * R') * Real.exp (-(c' * ‖z‖)) := by
-        rw [← Real.exp_add, Real.one_le_exp_iff]
-        nlinarith [hz.le]
-      calc ‖iteratedFDeriv ℝ n (gaugeVelocityField hm) (p, z)‖ ≤ max M 0 * 1 := by
-            rw [mul_one]; exact hMz.trans (le_max_left _ _)
-        _ ≤ max M 0 * (Real.exp (c' * R') * Real.exp (-(c' * ‖z‖))) := by gcongr
-        _ ≤ _ := by
-            rw [← mul_assoc, add_mul]
-            exact le_add_of_nonneg_left (by positivity)
-  exact hbd.trans (mul_le_mul_of_nonneg_left hexp (by positivity))
+  -- The compact part of the window, and the rate `c ≤ c'`.
+  obtain ⟨K, hK⟩ := exists_norm_iteratedFDeriv_le_mul_exp_of_le_norm
+    (contDiff_gaugeVelocityField hm) hc'₀.le fun w hw₁ hw₂ ↦ hCR w hw₁ hw₂ n le_rfl
+  refine ⟨max K 0, fun p hp z ↦ (hK (p, z) hp).trans ?_⟩
+  exact mul_le_mul (le_max_left _ _) (Real.exp_le_exp.2 (neg_le_neg
+    (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))) (Real.exp_pos _).le
+    (le_max_right _ _)
 
 end TauCeti.Vortex
