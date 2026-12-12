@@ -48,7 +48,8 @@ theorem exists_isInjectiveEnvelope_idealOfVars_sq :
       Module.length B (MatlisDual k k B) = Fintype.card σ + 1 ∧
       (1 < Fintype.card σ → ¬ Nonempty (B ≃ₗ[B] MatlisDual k k B)) := by
   classical
-  have hker : RingHom.ker (jetAlgebra (0 : σ → k)) = idealOfVars σ k ^ 2 := by
+  have hker : RingHom.ker (jetAlgebra (0 : σ → k) :
+      MvPolynomial σ k →+* TrivSqZeroExt k (σ → k)) = idealOfVars σ k ^ 2 := by
     rw [ker_jetAlgebra, eval_zero, ker_constantCoeff]
   let e : B ≃ₐ[k] TrivSqZeroExt k (σ → k) :=
     (Ideal.quotientEquivAlgOfEq k hker.symm).trans
@@ -59,8 +60,10 @@ theorem exists_isInjectiveEnvelope_idealOfVars_sq :
     Module.Finite.equiv (MatlisDual.equivLinearMap k k B).symm
   let ε : B →ₐ[k] k := (TrivSqZeroExt.fstHom k k (σ → k)).comp e.toAlgHom
   have hε : Function.Surjective ε := fun a ↦ ⟨algebraMap k B a, by simp⟩
-  have hmax : RingHom.ker ε = maximalIdeal B := IsLocalRing.ker_eq_maximalIdeal ε.toRingHom hε
-  have hJ : RingHom.ker ε = Ring.jacobson B := hmax.trans (ringJacobson_eq_maximalIdeal B).symm
+  have hmax : RingHom.ker (ε : B →+* k) = maximalIdeal B :=
+    IsLocalRing.ker_eq_maximalIdeal (ε : B →+* k) hε
+  have hJ : RingHom.ker (ε : B →+* k) = Ring.jacobson B :=
+    hmax.trans (ringJacobson_eq_maximalIdeal B).symm
   let residueEquiv : ResidueField B ≃ₐ[k] k :=
     (Ideal.quotientEquivAlgOfEq k hmax.symm).trans (Ideal.quotientKerAlgEquivOfSurjective hε)
   have hres : Module.length (ResidueField k) (ResidueField B) = 1 := by

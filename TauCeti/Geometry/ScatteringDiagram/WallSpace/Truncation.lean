@@ -30,7 +30,7 @@ public section
 
 namespace TauCeti.DirectedWallSpaces
 
-variable {Γ : Type} {Λ R L : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
+variable {Γ Λ R L : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
   [CommRing R] [LieRing L] [LieAlgebra R L]
   {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L} (H : DirectedWallSpaces ρ ℒ)
   [DecidableEq Γ] [GradedLieAlgebra ℒ]
@@ -76,7 +76,7 @@ end TauCeti.DirectedWallSpaces
 
 namespace TauCeti.DirectedWallSpaces
 
-variable {Γ : Type} {Λ R L : Type*} [AddCommGroup Γ] [AddCommMonoid Λ]
+variable {Γ Λ R L : Type*} [AddCommGroup Γ] [AddCommMonoid Λ]
   [CommRing R] [LieRing L] [LieAlgebra R L]
   {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L} (H : DirectedWallSpaces ρ ℒ)
   [DecidableEq Γ] [GradedLieAlgebra ℒ]

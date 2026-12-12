@@ -196,6 +196,13 @@ theorem whiskerRight_tmul (f : M ⟶ M') (m : M) (n : N) :
     (f ▷ N).hom.hom (tmul k H m n) = tmul k H (f.hom.hom m) n :=
   tensorMap_tmul k H _ _ m n
 
+/-- An identity `f ▷ Z ≫ e = e'` of morphisms out of a tensor product, evaluated on a pure
+tensor. -/
+theorem whiskerRight_comp_tmul {A B C Z : FiniteHopfModuleCat k H} {f : A ⟶ B}
+    {e : B ⊗ Z ⟶ C} {e' : A ⊗ Z ⟶ C} (h : f ▷ Z ≫ e = e') (a : A) (z : Z) :
+    e.hom.hom (tmul k H (f.hom.hom a) z) = e'.hom.hom (tmul k H a z) := by
+  rw [← h, hom_hom_comp, LinearMap.comp_apply, whiskerRight_tmul]
+
 /-- The associator reassociates pure tensors. -/
 @[simp]
 theorem associator_hom_tmul (m : M) (n : N) (p : P) :

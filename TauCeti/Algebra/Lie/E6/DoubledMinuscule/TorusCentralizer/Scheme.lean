@@ -74,7 +74,8 @@ private theorem centralizer_iff_isDiag (A : CommAlgCat.{v} R)
   rw [torus_comp_coordinateMap,
     GeneralLinear.centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag _ hwt] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal,
+    RingHom.coe_coe] using h.symm
 
 -- The matrix formula uses the direct bialgebra presentation, allowing independent universes
 -- for the coefficient ring, value algebra and finite weight indices.
@@ -94,7 +95,8 @@ private theorem torus_matrix (A : CommAlgCat.{v} R)
     simp only [BialgHom.mapDomain_apply, BialgHom.comp_toAlgHom, AlgHom.comp_assoc]
   rw [he, torus_comp_coordinateMap]
   apply Units.ext
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe,
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply,
     GeneralLinear.pointsMulEquiv_apply, BialgHom.mapDomain_apply,
     GeneralLinear.weightTorusCoordinateBialgHom_def,
     DiagonalizableGroup.pointToGeneralLinear_comp_diagonalCoordinateMap]
@@ -135,7 +137,7 @@ theorem centralizerPointsSubgroup_eq_range_weightTorus (A : CommAlgCat.{v} R) :
     exact congrArg Subtype.val hs
   · rintro ⟨q, rfl⟩
     rw [torus_matrix, coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
-      diagGL_coe]
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
     exact Matrix.isDiag_diagonal _
 
 /-- The schematic centralizer of the doubled E₆ weight torus is cut out by the kernel of
@@ -143,7 +145,7 @@ restriction to the torus. This is equality of ideals, not merely equality of geo
 no reducedness, flatness or field hypothesis is required. -/
 theorem centralizerHopfIdeal_weightTorus_toIdeal_eq_ker :
     (BialgHom.centralizerHopfIdeal (weightTorusToBaseChangeCoordinateMap R).hom).toIdeal =
-      RingHom.ker (weightTorusToBaseChangeCoordinateMap R).hom := by
+      RingHom.ker (RingHomClass.toRingHom (weightTorusToBaseChangeCoordinateMap R).hom) := by
   let π := (weightTorusToBaseChangeCoordinateMap R).hom
   let I := BialgHom.centralizerHopfIdeal π
   apply le_antisymm

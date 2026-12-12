@@ -559,7 +559,7 @@ private theorem exists_sign_eq_and_mul_mul_star_mem_integralUnits {x : 𝓞 L}
   have hx₀ : complexConj L' (x₀ : L') = -x₀ := e.injective (by
     have h := complexConj_algebraMap L' L (x₀ : L')
     have hx₀e : e (x₀ : L') = x := by simp [x₀, RingOfIntegers.mapRingEquiv_apply]
-    rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       hx₀e] at h
     rw [← h, map_neg, hx₀e, hx])
   have hx₀p : Prime (Algebra.norm ℤ x₀) := by

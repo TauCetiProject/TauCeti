@@ -64,6 +64,7 @@ self-modules (`idealSubmodule_eq_top_iff`, `idealSubmodule_innerIdeal`, `idealSu
 public section
 
 open MulOpposite Filter Topology
+open scoped WithCStarModule
 
 namespace CStarModule
 
@@ -136,9 +137,9 @@ theorem coe_span_range_inner :
   ext z
   exact TwoSidedIdeal.mem_span_iff_mem_addSubgroup_closure_absorbing
     (s := Set.range fun p : E × E => inner A p.1 p.2)
-    (fun a _ ⟨⟨x, y⟩, hy⟩ => hy ▸ ⟨(x, a • y), inner_op_smul_right⟩)
+    (fun a _ ⟨⟨x, y⟩, hy⟩ => hy ▸ ⟨(x, a • y), CStarModule.inner_smul_right⟩)
     (fun _ a ⟨⟨x, y⟩, hy⟩ => hy ▸
-      ⟨(star a • x, y), by dsimp only; rw [inner_op_smul_left, star_star]⟩)
+      ⟨(star a • x, y), by dsimp only; rw [CStarModule.inner_smul_left, star_star]⟩)
 
 theorem mul_mem_innerSubmodule_left (a : A) {b : A} (hb : b ∈ innerSubmodule A E) :
     a * b ∈ innerSubmodule A E := by
@@ -236,7 +237,7 @@ every `A`-valued inner product `⟨x, y⟩_A`. -/
 theorem rightInnerIdeal_le_iff [Inner Aᵐᵒᵖ E] {J : TwoSidedIdeal A}
     [IsClosed (J : Set A)] :
     rightInnerIdeal A E ≤ J ↔ ∀ x y : E, unop (inner Aᵐᵒᵖ x y) ∈ J := by
-  rw [← TwoSidedIdeal.op_le_op_iff, op_rightInnerIdeal, innerIdeal_le_iff]
+  rw [← TwoSidedIdeal.op_le_op, op_rightInnerIdeal, innerIdeal_le_iff]
   simp [TwoSidedIdeal.mem_op_iff]
 
 theorem isFull_iff_innerIdeal_eq_top [Inner A E] : IsFull A E ↔ innerIdeal A E = ⊤ :=
@@ -410,7 +411,7 @@ noncomputable instance instCStarModuleInnerIdeal : CStarModule (innerIdeal A E) 
   inner_add_right := Subtype.ext inner_add_right
   inner_self_nonneg {x} := (inner_self_nonneg (A := A) (x := x) : (0 : A) ≤ inner A x x)
   inner_self {x} := by rw [Subtype.ext_iff]; exact inner_self (A := A)
-  inner_op_smul_right {a x y} := Subtype.ext (inner_op_smul_right (a := (a : A)))
+  inner_smul_right {a x y} := Subtype.ext (inner_smul_right (a := (a : A)))
   inner_smul_right_complex {c x y} := Subtype.ext inner_smul_right_complex
   star_inner x y := Subtype.ext (star_inner x y)
   norm_eq_sqrt_norm_inner_self x := norm_eq_sqrt_norm_inner_self (A := A) x
@@ -436,7 +437,7 @@ variable [AddCommGroup E] [Module ℂ E] [SMul Aᵐᵒᵖ E] [Norm E] [CStarModu
 every diagonal inner product `⟨x, x⟩_A = unop (inner Aᵐᵒᵖ x x)`. -/
 theorem rightInnerIdeal_le_iff_self {J : TwoSidedIdeal A} [IsClosed (J : Set A)] :
     rightInnerIdeal A E ≤ J ↔ ∀ x : E, unop (inner Aᵐᵒᵖ x x) ∈ J := by
-  rw [← TwoSidedIdeal.op_le_op_iff, op_rightInnerIdeal, innerIdeal_le_iff_self]
+  rw [← TwoSidedIdeal.op_le_op, op_rightInnerIdeal, innerIdeal_le_iff_self]
   simp [TwoSidedIdeal.mem_op_iff]
 
 /-- Every right Hilbert `A`-module `E` is canonically a right Hilbert `(rightInnerIdeal A E)`-module
@@ -452,7 +453,7 @@ noncomputable instance instCStarModuleRightInnerIdeal :
     rw [← unop_eq_zero_iff, Subtype.ext_iff, ZeroMemClass.coe_zero, coe_unop_inner_rightInnerIdeal,
       unop_eq_zero_iff]
     exact inner_self (A := Aᵐᵒᵖ)
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     obtain ⟨a, rfl⟩ := op_surjective a
     exact unop_injective <| Subtype.ext (by simp)
   inner_smul_right_complex {c x y} := unop_injective <| Subtype.ext (by simp)
@@ -564,7 +565,8 @@ private theorem mul_mem_innerIdeal_idealSubmodule {J : TwoSidedIdeal A} [IsClose
     have hEq : b * inner A x y * c =
         inner A (⟨star c • x, smul_mem_idealSubmodule (J.star_mem_of_isClosed hc) x⟩ :
           idealSubmodule J E) ⟨b • y, smul_mem_idealSubmodule hb y⟩ := by
-      rw [coe_inner_idealSubmodule, inner_op_smul_right, inner_op_smul_left, star_star, mul_assoc]
+      rw [coe_inner_idealSubmodule, CStarModule.inner_smul_right, CStarModule.inner_smul_left,
+          star_star, mul_assoc]
     exact hEq ▸ inner_mem_innerIdeal _ _
   exact closure_minimal hle hM (mem_innerIdeal_iff.mp ha)
 
@@ -656,7 +658,7 @@ variable [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ E] [CStarMo
 `rightInnerIdeal A E ≤ J`. -/
 theorem idealSubmodule_op_eq_top_iff {J : TwoSidedIdeal A} [IsClosed (J : Set A)] :
     idealSubmodule J.op E = ⊤ ↔ rightInnerIdeal A E ≤ J := by
-  rw [idealSubmodule_eq_top_iff, ← op_rightInnerIdeal, TwoSidedIdeal.op_le_op_iff]
+  rw [idealSubmodule_eq_top_iff, ← op_rightInnerIdeal, TwoSidedIdeal.op_le_op]
 
 /-- Right-module form: every right Hilbert `A`-module is nondegenerate over its own
 inner-product ideal, `idealSubmodule (rightInnerIdeal A E).op E = ⊤`. -/

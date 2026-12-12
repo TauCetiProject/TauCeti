@@ -376,9 +376,10 @@ theorem tendsto_eLpNorm_sum_apply_fderiv_convolution_sub {p : ℝ≥0∞} [Fact 
   have hg1 : LocallyIntegrable g μ := hg.locallyIntegrable Fact.out
   -- The terms `Gⱼ = (∂_{wⱼ} aⱼ) g` are in `Lᵖ`, since `∂_{wⱼ} aⱼ` is continuous and bounded.
   set G : ι' → E → F' := fun j y ↦ fderiv ℝ (a j) y (w j) (g y)
-  have hG (j : ι') (hj : j ∈ s) : MemLp (G j) p μ := memLp_iff.2 <|
+  have hG (j : ι') (hj : j ∈ s) : MemLp (G j) p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne').2 <|
     ((haK j hj).eLpNorm_fderiv_apply_apply_le (ha j hj) hg.aestronglyMeasurable (w j) p).trans_lt
-      (ENNReal.mul_lt_top (by finiteness) (memLp_iff.1 hg))
+      (ENNReal.mul_lt_top (by finiteness) hg.eLpNorm_lt_top)
   -- The weak equation, tested against `y ↦ ρ (x - y)`, identifies `∑ⱼ aⱼ ∂_{wⱼ} (ρ ⋆ g)` with
   -- `ρ ⋆ f + ∑ⱼ (ρ ⋆ Gⱼ - C_ρ g)`, where `C_ρ` is the commutator for `aⱼ` and `wⱼ`.
   have hid (i : ι) (x : E) := sum_apply_fderiv_convolution_eq

@@ -26,9 +26,12 @@ smaller domain. Interior derivative identities identify all its derivatives with
 weak derivative fields.
 
 The mollified fields `TauCeti.Wkp.smoothField` converge in `Lᵖ(Ω)` as the bump radii tend to
-zero (`TauCeti.Wkp.tendsto_eLpNorm_smoothField_sub`). For a `W^{2,p}(Ω)` function with a continuous
-representative `ū`, a single mollification is then a smooth function close to `ū` uniformly on a
-given compact subset `K` of `Ω` and with Hessian close to the weak Hessian in `Lᵖ(K)`
+zero (`TauCeti.Wkp.tendsto_eLpNorm_smoothField_sub`), so along a subsequence the gradients of the
+mollifications of a `W^{1,p}(Ω)` function converge to its weak gradient almost everywhere
+(`TauCeti.Wkp.exists_strictMono_ae_tendsto_gradient_smoothField`). For a `W^{2,p}(Ω)` function
+with a continuous representative `ū`, a single mollification is then a smooth function close to
+`ū` uniformly on a given compact subset `K` of `Ω` and with Hessian close to the weak Hessian in
+`Lᵖ(K)`
 (`TauCeti.Wkp.exists_contDiff_abs_sub_le_and_eLpNorm_fderiv_gradient_sub_le`). This is how
 estimates for classical solutions of second-order equations pass to strong solutions. For
 restrictions of test functions from a larger open set, `TauCeti.Wkp.restrictTestFunctionClosure`
@@ -125,6 +128,27 @@ theorem tendsto_eLpNorm_smoothField_sub {F : Type*} [NormedAddCommGroup F] [Norm
     Lp.coeFn_LpToLpOfMeasureLeSMul (μ := mu.restrict (Omega : Set E))
       (ν := mu.restrict (Omega : Set E)) (c := 1) (by simp) (by simp) f] with x h1 h2
   simp only [Pi.sub_apply, ← h1, h2, localAverage]
+
+/-- Along a subsequence, the gradients of the mollifications of `u ∈ W^{1,p}(Ω)`, `p < ∞`, with
+bump radii tending to zero converge to the weak gradient almost everywhere on `Ω`: near each point
+of `Ω` they are the mollified weak gradients, which converge to it in `Lᵖ(Ω)`. -/
+theorem exists_strictMono_ae_tendsto_gradient_smoothField (hp : p ≠ ∞) (u : Wkp mu Omega p 1)
+    {phi : ℕ → ContDiffBump (0 : E)} (hphi : Tendsto (fun k => (phi k).rOut) atTop (𝓝 0)) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∀ᵐ y ∂mu, y ∈ Omega →
+      Tendsto (fun j => ∇ (smoothField (phi (ψ j)) (value 1 u)) y) atTop
+        (𝓝 (iteratedGradient 0 u y)) := by
+  obtain ⟨ψ, hψm, hψ⟩ := (tendstoInMeasure_of_tendsto_eLpNorm
+    (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
+    (tendsto_eLpNorm_smoothField_sub hp hphi (iteratedGradient 0 u))).exists_seq_tendsto_ae
+  refine ⟨ψ, hψm, ?_⟩
+  filter_upwards [(ae_restrict_iff' Omega.isOpen.measurableSet).1 hψ] with y hy hyΩ
+  -- Near `y` the bump balls eventually lie in `Ω`, where the gradient of the mollified value is
+  -- the mollified weak gradient.
+  obtain ⟨ρ, hρ, hρΩ⟩ := Metric.isOpen_iff.1 Omega.isOpen y hyΩ
+  refine (hy hyΩ).congr' (((hphi.comp hψm.tendsto_atTop).eventually (gt_mem_nhds hρ)).mono
+    fun j hj => ?_)
+  exact (gradient_smoothField u (phi (ψ j)) y
+    ((Metric.closedBall_subset_ball hj).trans hρΩ)).symm
 
 /-- The restriction to `U` of the `W^{k,p}(Ω)` element of a test function is represented on `U`
 by that test function. -/

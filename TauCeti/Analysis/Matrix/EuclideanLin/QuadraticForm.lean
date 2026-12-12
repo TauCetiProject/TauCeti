@@ -1,0 +1,134 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+
+/-!
+# Quadratic forms of real matrices on Euclidean space
+
+`Matrix.euclideanQuadForm A x` is `⟪x, A x⟫`, the real-valued evaluation of the quadratic form
+of a real square matrix at a vector of Euclidean space (Mathlib's `Matrix.toQuadraticForm'` is the
+corresponding bundled `QuadraticForm` on coordinate vectors). This file provides its coordinate
+formula, its linearity in the matrix and homogeneity in the vector, continuity, measurability, and
+positivity properties. These formulas support centering identities
+for finite samples and Gaussian likelihood calculations.
+
+## References
+
+* T. W. Anderson, *An Introduction to Multivariate Statistical Analysis*, 3rd ed., Wiley, 2003,
+  Lemma 3.2.2, p. 69.
+
+Adapted from B. Braams, `lean-CKSD` (https://github.com/bjbraams/lean-CKSD).
+-/
+
+public section
+
+open InnerProductSpace
+open scoped RealInnerProductSpace
+
+namespace Matrix
+
+variable {d : Type*} [Fintype d] [DecidableEq d]
+
+/-- The quadratic form `x ↦ xᵀ A x` of a real square matrix on Euclidean space. -/
+noncomputable def euclideanQuadForm (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) : ℝ :=
+  ⟪x, toEuclideanCLM (𝕜 := ℝ) A x⟫
+
+/-- The quadratic form of a matrix is the inner product of a vector with its image. -/
+theorem euclideanQuadForm_def (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm A x = ⟪x, toEuclideanCLM (𝕜 := ℝ) A x⟫ :=
+  (rfl)
+
+/-- The quadratic form of a matrix on coordinates. -/
+theorem euclideanQuadForm_eq_dotProduct (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm A x = x.ofLp ⬝ᵥ A *ᵥ x.ofLp :=
+  inner_toEuclideanCLM A x x
+
+/-- The quadratic form of a matrix vanishes at zero. -/
+@[simp]
+theorem euclideanQuadForm_zero_right (A : Matrix d d ℝ) : euclideanQuadForm A 0 = 0 := by
+  simp [euclideanQuadForm_def]
+
+/-- The quadratic form of the identity matrix is the squared norm. -/
+@[simp]
+theorem euclideanQuadForm_one (x : EuclideanSpace ℝ d) : euclideanQuadForm 1 x = ‖x‖ ^ 2 := by
+  simp [euclideanQuadForm_def]
+
+/-- The quadratic form of the zero matrix vanishes. -/
+@[simp]
+theorem euclideanQuadForm_zero_left (x : EuclideanSpace ℝ d) : euclideanQuadForm 0 x = 0 := by
+  simp [euclideanQuadForm_eq_dotProduct]
+
+/-- The quadratic form is additive in the matrix. -/
+@[simp]
+theorem euclideanQuadForm_add (A B : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm (A + B) x = euclideanQuadForm A x + euclideanQuadForm B x := by
+  simp [euclideanQuadForm_eq_dotProduct, add_mulVec, dotProduct_add]
+
+/-- The quadratic form of the negated matrix is the negated quadratic form. -/
+@[simp]
+theorem euclideanQuadForm_neg (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm (-A) x = -euclideanQuadForm A x := by
+  simp [euclideanQuadForm_eq_dotProduct, neg_mulVec]
+
+/-- The quadratic form of a difference of matrices is the difference of the quadratic forms. -/
+@[simp]
+theorem euclideanQuadForm_sub (A B : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm (A - B) x = euclideanQuadForm A x - euclideanQuadForm B x := by
+  simp [euclideanQuadForm_eq_dotProduct, sub_mulVec, dotProduct_sub]
+
+/-- The quadratic form is homogeneous in the matrix. -/
+@[simp]
+theorem euclideanQuadForm_smul (c : ℝ) (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm (c • A) x = c * euclideanQuadForm A x := by
+  simp [euclideanQuadForm_def, real_inner_smul_right]
+
+/-- The quadratic form is homogeneous of degree two in the vector. -/
+@[simp]
+theorem euclideanQuadForm_smul_right (A : Matrix d d ℝ) (c : ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm A (c • x) = c ^ 2 * euclideanQuadForm A x := by
+  simp only [euclideanQuadForm_def, map_smul, real_inner_smul_left, real_inner_smul_right]
+  ring
+
+/-- The quadratic form is even in the vector. -/
+@[simp]
+theorem euclideanQuadForm_neg_right (A : Matrix d d ℝ) (x : EuclideanSpace ℝ d) :
+    euclideanQuadForm A (-x) = euclideanQuadForm A x := by
+  simp [euclideanQuadForm_def]
+
+/-- The quadratic form of a matrix is continuous. -/
+@[fun_prop]
+theorem continuous_euclideanQuadForm (A : Matrix d d ℝ) :
+    Continuous (euclideanQuadForm A) :=
+  continuous_id.inner (toEuclideanCLM (𝕜 := ℝ) A).continuous
+
+/-- The quadratic form of a matrix is measurable. -/
+@[fun_prop]
+theorem measurable_euclideanQuadForm (A : Matrix d d ℝ) :
+    Measurable (euclideanQuadForm A) :=
+  (continuous_euclideanQuadForm A).measurable
+
+/-- The quadratic form of a positive semidefinite matrix is nonnegative. -/
+theorem PosSemidef.euclideanQuadForm_nonneg {A : Matrix d d ℝ} (hA : A.PosSemidef)
+    (x : EuclideanSpace ℝ d) : 0 ≤ euclideanQuadForm A x := by
+  rw [euclideanQuadForm_eq_dotProduct]
+  simpa using hA.dotProduct_mulVec_nonneg x.ofLp
+
+/-- The quadratic form of a positive definite matrix is positive away from zero. -/
+theorem PosDef.euclideanQuadForm_pos {A : Matrix d d ℝ} (hA : A.PosDef) {x : EuclideanSpace ℝ d}
+    (hx : x ≠ 0) : 0 < euclideanQuadForm A x := by
+  rw [euclideanQuadForm_eq_dotProduct]
+  simpa using hA.dotProduct_mulVec_pos (x := x.ofLp) fun h ↦ hx (WithLp.ofLp_injective 2 h)
+
+/-- The quadratic form of a positive definite matrix vanishes only at zero. -/
+theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef)
+    {x : EuclideanSpace ℝ d} : euclideanQuadForm A x = 0 ↔ x = 0 :=
+  ⟨fun h ↦ by_contra fun hx ↦ (hA.euclideanQuadForm_pos hx).ne' h, by rintro rfl; simp⟩
+
+end Matrix

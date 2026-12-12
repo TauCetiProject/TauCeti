@@ -143,7 +143,7 @@ theorem mkₐ_surjective : Function.Surjective (mkₐ K g f) :=
   Ideal.Quotient.mkₐ_surjective K _
 
 /-- The kernel of the quotient map `A⟨X₁, …, Xₘ⟩† → A⟨f/g⟩†` is the ideal of the `g Xᵢ - fᵢ`. -/
-theorem ker_mkₐ : RingHom.ker (mkₐ K g f) = relIdeal K g f :=
+theorem ker_mkₐ : RingHom.ker (mkₐ K g f : P →+* RationalLocalization K g f) = relIdeal K g f :=
   Ideal.Quotient.mkₐ_ker K _
 
 /-- The defining relation `g Xᵢ = fᵢ` holds in the rational localisation. -/
@@ -178,11 +178,12 @@ theorem of_mul_ratio (i : Fin m) : of K g f g * ratio K g f i = of K g f (f i) :
 /-- **The denominator becomes a unit.** If `g, f₁, …, fₘ` generate the unit ideal of `A`, then `g`
 is a unit of `A⟨f/g⟩†`. -/
 theorem isUnit_of (h : Ideal.span (insert g (Set.range f)) = ⊤) : IsUnit (of K g f g) := by
-  rw [← Ideal.span_singleton_eq_top, eq_top_iff, ← Ideal.map_top (of K g f), ← h, Ideal.map_span,
+  rw [← Ideal.span_singleton_eq_top, eq_top_iff,
+    ← Ideal.map_top (of K g f : A →+* RationalLocalization K g f), ← h, Ideal.map_span,
     Ideal.span_le]
   rintro _ ⟨a, ha | ⟨i, rfl⟩, rfl⟩
   · exact ha ▸ Ideal.mem_span_singleton_self _
-  · rw [← of_mul_ratio]
+  · rw [RingHom.coe_coe, ← of_mul_ratio]
     exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
 
 /-- If `g, f₁, …, fₘ` generate the unit ideal of `A`, then `fᵢ/g` is `fᵢ` times the inverse of `g`
@@ -217,7 +218,7 @@ assumed. -/
 noncomputable def lift (φ : A →ₐ[K] C) {b : Fin m → C} (hb : ∀ i, supSeminorm K (b i) ≤ 1)
     (hφ : ∀ i, φ g * b i = φ (f i)) : RationalLocalization K g f →ₐ[K] C :=
   Ideal.Quotient.liftₐ _ (liftP φ hb) fun _ hx ↦ RingHom.mem_ker.mp <|
-    (Ideal.span_le (I := RingHom.ker (liftP φ hb)).mpr (by
+    (Ideal.span_le (I := RingHom.ker (liftP φ hb : P →+* C)).mpr (by
       rintro _ ⟨i, rfl⟩
       simp [liftP, hφ])) hx
 

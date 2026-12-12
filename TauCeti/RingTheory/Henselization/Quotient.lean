@@ -42,7 +42,7 @@ theorem quotient_pow_bijective (n : ℕ) :
   have : IsAdicComplete J (R ⧸ I ^ n) :=
     isAdicComplete_of_pow_smul_eq_bot (by rw [hJ, Submodule.bot_smul])
   let f : algebra I →ₐ[R] R ⧸ I ^ n := lift (J := J) le_rfl
-  have hf : (I ^ n).map (algebraMap R (algebra I)) ≤ RingHom.ker f := by
+  have hf : (I ^ n).map (algebraMap R (algebra I)) ≤ RingHom.ker (f : algebra I →+* R ⧸ I ^ n) := by
     rw [RingHom.ker_eq_comap_bot, ← Ideal.map_le_iff_le_comap, Ideal.map_pow, ← extended,
       Ideal.map_pow, map_extended, hJ]
   let g := Ideal.Quotient.liftₐ ((I ^ n).map (algebraMap R (algebra I))) f

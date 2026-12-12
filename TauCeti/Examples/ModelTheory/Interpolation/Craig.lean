@@ -390,7 +390,7 @@ theorem realize_evenCardSentence_iff (M : Type w) [Language.empty.Structure M] :
   constructor
   · rintro ⟨n, hle, hlt⟩
     have hfin : Finite M :=
-      Cardinal.lt_aleph0_iff_finite.1 (hlt.trans Cardinal.natCast_lt_aleph0)
+      Cardinal.mk_lt_aleph0_iff.1 (hlt.trans Cardinal.natCast_lt_aleph0)
     let : Fintype M := Fintype.ofFinite M
     rw [Cardinal.mk_fintype, ← Nat.card_eq_fintype_card, Nat.cast_le] at hle
     rw [Cardinal.mk_fintype, ← Nat.card_eq_fintype_card, Nat.cast_lt] at hlt

@@ -56,7 +56,7 @@ theorem exists_notMem_aeval_f_eq_mul_sub (P : StandardEtalePair R) {m : Ideal S}
     (hg : Polynomial.aeval y P.g ∉ m ∨ Polynomial.aeval x P.g ∉ m) :
     ∃ r ∉ m, Polynomial.aeval x P.f = r * (x - y) ∧
       r - Polynomial.aeval x P.f.derivative ∈ m := by
-  obtain ⟨k, hk⟩ := (P.f.map (algebraMap R S)).binomExpansion x (y - x)
+  obtain ⟨k, hk⟩ := (P.f.map (algebraMap R S)).binom_expansion x (y - x)
   rw [add_sub_cancel, Polynomial.eval_map_algebraMap, hy, Polynomial.eval_map_algebraMap,
     Polynomial.derivative_map, Polynomial.eval_map_algebraMap] at hk
   refine ⟨Polynomial.aeval x P.f.derivative - k * (x - y), fun hr ↦ ?_,

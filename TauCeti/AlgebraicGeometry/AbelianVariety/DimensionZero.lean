@@ -34,6 +34,8 @@ that `[n]` is an isogeny must assume `n ≠ 0` for positive-dimensional abelian 
 * `AbelianVariety.isIso_zeroSection_iff`, `AbelianVariety.isIso_toOver_hom_iff`: the zero section,
   equivalently the structure morphism `A ⟶ Spec K`, is an isomorphism if and only if `A` has
   dimension zero.
+* `AbelianVariety.isFinite_toOver_hom_iff`: the structure morphism `A ⟶ Spec K` is finite if and
+  only if `A` has dimension zero.
 * `AbelianVariety.isZero_iff_dim_eq_zero`: `A` is a zero object of the category of abelian
   varieties over `K` if and only if it has dimension zero.
 * `AbelianVariety.mulBy_eq_id_of_dim_eq_zero`: in dimension zero every `[n]` is the identity.
@@ -98,6 +100,17 @@ theorem isIso_toOver_hom_iff : IsIso A.toOver.hom ↔ A.dim = 0 := by
     infer_instance
   · intro _
     rw [← IsIso.inv_eq_of_hom_inv_id h]
+    infer_instance
+
+/-- The structure morphism `A ⟶ Spec K` of an abelian variety is finite if and only if the
+abelian variety has dimension zero. -/
+theorem isFinite_toOver_hom_iff : IsFinite A.toOver.hom ↔ A.dim = 0 := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
+  · -- A scheme finite over a field is locally Artinian, hence discrete.
+    have : IsLocallyArtinian A.toScheme := .of_locallyQuasiFinite A.toOver.hom
+    exact le_antisymm (topologicalKrullDim_zero_of_discreteTopology _)
+      (topologicalKrullDim_nonneg_iff.mpr inferInstance)
+  · have := (isIso_toOver_hom_iff A).mpr h
     infer_instance
 
 /-- An abelian variety is a zero object of the category of abelian varieties over `K`, that is,
