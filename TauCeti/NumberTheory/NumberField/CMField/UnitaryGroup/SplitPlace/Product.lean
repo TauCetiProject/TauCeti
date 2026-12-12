@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
-import Mathlib.GroupTheory.NoncommPiCoprod
 import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Algebra.Monoid
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # The finite adelic unitary group at finitely many split places
@@ -34,13 +33,16 @@ It is a continuous injective homomorphism onto the elements supported on `⋃ᵢ
 
 * `TauCeti.finiteAdelicUnitaryGroup.pairwise_commute_ofSplitPlace`: the embeddings `ι_{wᵢ}`
   pairwise commute.
+* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces_apply`: `ι_w(g) = ∏ᵢ ι_{wᵢ}(gᵢ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlaces`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitPlaces`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlaces_of_notMem`: the components of `ι_w(g)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlaces`: `ι_w` is injective and continuous.
 * `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlaces_eq_supportedOn`: the image of `ι_w` is
-  `supportedOn E ι (⋃ i, {w i, (w i).conjPlace})`.
+  `supportedOn E ι (⋃ i, {w i, (w i).conjPlace})`, and
+  `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces_proj_of_mem_supportedOn`: an element `x` of it is
+  the image of the tuple `(x_{wᵢ})ᵢ` of its components.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces_mem_integralAdelicUnitaryGroup_iff`:
   `ι_w(g) ∈ K₀` exactly when `gᵢ ∈ GL_n(𝒪_{wᵢ})` for every `i`.
 
@@ -89,6 +91,13 @@ def ofSplitPlaces : (∀ i, GL ι ((w i).adicCompletion E)) →* finiteAdelicUni
   MonoidHom.noncommPiCoprod (fun i ↦ ofSplitPlace E ι (w i) (hconj i i))
     (pairwise_commute_ofSplitPlace hw hconj)
 
+/-- `ι_w(g)` is the product of the commuting elements `ι_{wᵢ}(gᵢ)`. -/
+theorem ofSplitPlaces_apply (g : ∀ i, GL ι ((w i).adicCompletion E)) :
+    ofSplitPlaces E ι hw hconj g = Finset.univ.noncommProd
+      (fun i ↦ ofSplitPlace E ι (w i) (hconj i i) (g i))
+      (Pairwise.set_pairwise (fun _ _ hij ↦ pairwise_commute_ofSplitPlace hw hconj hij _ _) _) :=
+  MonoidHom.noncommPiCoprod_apply _ g
+
 /-- On a tuple with a single nontrivial entry `g` at `i`, `ι_w` is `ι_{wᵢ}(g)`. -/
 @[simp]
 theorem ofSplitPlaces_mulSingle [DecidableEq σ] (i : σ) (g : GL ι ((w i).adicCompletion E)) :
@@ -108,7 +117,7 @@ theorem proj_ofSplitPlaces (g : ∀ i, GL ι ((w i).adicCompletion E)) (i : σ) 
     · rw [proj_ofSplitPlace_self, Pi.mulSingle_eq_same]
     · rw [proj_ofSplitPlace_of_ne _ (fun e ↦ hji (hw e).symm) (hconj j i).symm,
         Pi.mulSingle_eq_of_ne hji.symm]
-  exact DFunLike.congr_fun h g
+  simpa only [MonoidHom.comp_apply, Pi.evalMonoidHom_apply] using DFunLike.congr_fun h g
 
 /-- The component of `ι_w(g)` at `conj wᵢ` is `(σ(gᵢ)⁻¹)ᵀ`, for the isomorphism
 `σ : E_{wᵢ} ≃ E_{conj wᵢ}` extending the conjugation of `E`. -/
@@ -122,6 +131,7 @@ theorem proj_conjPlace_ofSplitPlaces (g : ∀ i, GL ι ((w i).adicCompletion E))
   rw [proj_conjPlace, proj_ofSplitPlaces]
 
 /-- **`ι_w(g)` is supported on `⋃ᵢ {wᵢ, conj wᵢ}`.** -/
+@[simp]
 theorem ofSplitPlaces_mem_supportedOn (g : ∀ i, GL ι ((w i).adicCompletion E)) :
     ofSplitPlaces E ι hw hconj g ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) := by
   suffices h : (ofSplitPlaces E ι hw hconj).range ≤
@@ -144,30 +154,28 @@ theorem ofSplitPlaces_injective : Function.Injective (ofSplitPlaces E ι hw hcon
 
 /-- `ι_w` is continuous. -/
 @[fun_prop]
-theorem continuous_ofSplitPlaces : Continuous (ofSplitPlaces E ι hw hconj) := by
-  have h (g : ∀ i, GL ι ((w i).adicCompletion E)) : ofSplitPlaces E ι hw hconj g =
-      ((Finset.univ : Finset σ).toList.map
-        fun i ↦ ofSplitPlace E ι (w i) (hconj i i) (g i)).prod := by
-    rw [ofSplitPlaces, MonoidHom.noncommPiCoprod_apply, Finset.noncommProd]
-    simp only [← Finset.coe_toList, Multiset.map_coe, Multiset.noncommProd_coe]
-  rw [funext h]
-  exact continuous_list_prod _ fun i _ ↦
-    (continuous_ofSplitPlace (hconj i i)).comp (continuous_apply i)
+theorem continuous_ofSplitPlaces : Continuous (ofSplitPlaces E ι hw hconj) :=
+  MonoidHom.continuous_noncommPiCoprod _ fun i ↦ continuous_ofSplitPlace (hconj i i)
+
+/-- An element `x` supported on `⋃ᵢ {wᵢ, conj wᵢ}` is the image under `ι_w` of the tuple of its
+components at the `wᵢ`. -/
+theorem ofSplitPlaces_proj_of_mem_supportedOn {x : finiteAdelicUnitaryGroup E ι}
+    (hx : x ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace})) :
+    ofSplitPlaces E ι hw hconj (fun i ↦ proj E ι (w i) x) = x :=
+  ext_proj_of_mem_supportedOn_iUnion_pair (ofSplitPlaces_mem_supportedOn hw hconj _) hx
+    (proj_ofSplitPlaces hw hconj _)
 
 /-- **The image of `ι_w`** is `supportedOn E ι (⋃ i, {w i, (w i).conjPlace})`. -/
 theorem range_ofSplitPlaces_eq_supportedOn :
-    (ofSplitPlaces E ι hw hconj).range = supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) := by
-  refine le_antisymm ?_ fun x hx ↦ ⟨fun i ↦ proj E ι (w i) x,
-    eq_of_mem_supportedOn_iUnion_pair (ofSplitPlaces_mem_supportedOn hw hconj _) hx
-      (proj_ofSplitPlaces hw hconj _)⟩
-  rintro _ ⟨g, rfl⟩
-  exact ofSplitPlaces_mem_supportedOn hw hconj g
+    (ofSplitPlaces E ι hw hconj).range = supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) :=
+  le_antisymm (by rintro _ ⟨g, rfl⟩; exact ofSplitPlaces_mem_supportedOn hw hconj g)
+    fun _ hx ↦ ⟨_, ofSplitPlaces_proj_of_mem_supportedOn hw hconj hx⟩
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `gᵢ ∈ GL_n(𝒪_{wᵢ})` for every `i`.** -/
 theorem ofSplitPlaces_mem_integralAdelicUnitaryGroup_iff {g : ∀ i, GL ι ((w i).adicCompletion E)} :
     ofSplitPlaces E ι hw hconj g ∈ integralAdelicUnitaryGroup E ι ↔ ∀ i,
       g i ∈ (GeneralLinearGroup.map (n := ι) ((w i).adicCompletionIntegers E).subtype).range := by
-  simp only [mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion
+  simp only [mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair
     (ofSplitPlaces_mem_supportedOn hw hconj g), proj_ofSplitPlaces]
 
 end TauCeti.finiteAdelicUnitaryGroup

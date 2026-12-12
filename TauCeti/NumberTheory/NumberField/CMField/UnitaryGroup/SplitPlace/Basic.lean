@@ -213,32 +213,6 @@ theorem continuous_ofSplitPlace : Continuous (ofSplitPlace E ι w hw) := by
   exact continuous_induced_rng.2 <|
     (continuous_congr (coe_ofSplitPlace hw)).2 (hy.mul hy.star.inv)
 
-/-- **The image of `ι_w`** is `supportedOn E ι {w, w.conjPlace}`: the subgroup of elements of `G_f`
-whose component at every place other than `w` and `conj w` is `1`. -/
-theorem range_ofSplitPlace_eq_supportedOn :
-    (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
-  ext x
-  rw [MonoidHom.mem_range, mem_supportedOn_iff]
-  refine ⟨?_, fun hx ↦ ⟨proj E ι w x, ext_proj fun u ↦ ?_⟩⟩
-  · rintro ⟨g, rfl⟩ u hu
-    rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hu
-    exact proj_ofSplitPlace_of_ne hw hu.1 hu.2 g
-  rcases eq_or_ne u w with rfl | hu
-  · exact proj_ofSplitPlace_self hw _
-  rcases eq_or_ne u w.conjPlace with rfl | hu'
-  · rw [proj_conjPlace_ofSplitPlace, proj_conjPlace]
-  · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u (by simp [hu, hu'])]
-
-/-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
-theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :
-    ofSplitPlace E ι w hw g ∈ integralAdelicUnitaryGroup E ι ↔
-      g ∈ (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
-  have hg : ofSplitPlace E ι w hw g ∈ supportedOn E ι (⋃ _ : Unit, {w, w.conjPlace}) := by
-    rw [Set.iUnion_const, ← range_ofSplitPlace_eq_supportedOn hw]
-    exact ⟨g, rfl⟩
-  rw [mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion (w := fun _ ↦ w) hg,
-    forall_const, proj_ofSplitPlace_self]
-
 /-- **`ι_w(g)` is supported on `{w, w.conjPlace}`.** -/
 theorem ofSplitPlace_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
     (g : GL ι (w.adicCompletion E)) :
@@ -248,6 +222,26 @@ theorem ofSplitPlace_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)} (hw : w.co
   intro u hu
   obtain ⟨huw, huwc⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
   exact proj_ofSplitPlace_of_ne hw huw huwc g
+
+/-- **The image of `ι_w`** is `supportedOn E ι {w, w.conjPlace}`: the subgroup of elements of `G_f`
+whose component at every place other than `w` and `conj w` is `1`. -/
+theorem range_ofSplitPlace_eq_supportedOn :
+    (ofSplitPlace E ι w hw).range = supportedOn E ι {w, w.conjPlace} := by
+  refine le_antisymm ?_ fun x hx ↦ ⟨proj E ι w x, ?_⟩
+  · rintro _ ⟨g, rfl⟩
+    exact ofSplitPlace_mem_supportedOn hw g
+  refine ext_proj_of_mem_supportedOn_iUnion_pair (w := fun _ : Unit ↦ w) ?_ ?_
+    fun _ ↦ proj_ofSplitPlace_self hw _
+  all_goals rw [Set.iUnion_const]
+  exacts [ofSplitPlace_mem_supportedOn hw _, hx]
+
+/-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
+theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :
+    ofSplitPlace E ι w hw g ∈ integralAdelicUnitaryGroup E ι ↔
+      g ∈ (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+  rw [mem_integralAdelicUnitaryGroup_iff_of_mem_supportedOn_iUnion_pair (w := fun _ : Unit ↦ w)
+    (by rw [Set.iUnion_const]; exact ofSplitPlace_mem_supportedOn hw g), forall_const,
+    proj_ofSplitPlace_self]
 
 /-- The conjugate-place embedding recovers `ι_w(g)` from its component at `conj w`. -/
 theorem ofSplitPlace_proj_conjPlace_ofSplitPlace (g : GL ι (w.adicCompletion E)) :
@@ -296,13 +290,12 @@ theorem cut_pair_eq_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPl
     (g : finiteAdelicUnitaryGroup E ι) :
     cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) (preimage_conjPlace_pair w) g =
       ofSplitPlace E ι w hw (proj E ι w g) := by
-  refine ext_proj fun u ↦ ?_
-  rcases eq_or_ne u w with rfl | hu
-  · rw [proj_cut_of_mem _ g (Set.mem_insert u _), proj_ofSplitPlace_self]
-  rcases eq_or_ne u w.conjPlace with rfl | hu'
-  · rw [proj_cut_of_mem _ g (Set.mem_insert_of_mem _ rfl), proj_conjPlace_ofSplitPlace,
-      proj_conjPlace]
-  · rw [proj_cut_of_notMem _ g (by simp [hu, hu']), proj_ofSplitPlace_of_ne hw hu hu']
+  refine ext_proj_of_mem_supportedOn_iUnion_pair (w := fun _ : Unit ↦ w) ?_ ?_ fun _ ↦ ?_
+  · rw [Set.iUnion_const]
+    exact cut_mem_supportedOn _ g
+  · rw [Set.iUnion_const]
+    exact ofSplitPlace_mem_supportedOn hw _
+  · rw [proj_cut_of_mem _ g (Set.mem_insert w _), proj_ofSplitPlace_self]
 
 /-- Every element `g ∈ G_f` factors at a split place `w` as the product of its split-place
 component `ofSplitPlace E ι w hw (proj E ι w g)` and its cut off `{w, w.conjPlace}`. -/
