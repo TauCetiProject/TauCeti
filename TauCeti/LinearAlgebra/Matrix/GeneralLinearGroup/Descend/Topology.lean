@@ -112,9 +112,9 @@ theorem finiteDimensional_entryField_of_countable [TopologicalSpace Γ] [Compact
     (IntermediateField.inclusion_injective hle)
 
 /-- **Coefficient-field descent for compact image.** Let `L / K` be an algebraic extension of a
-Hausdorff topological field whose finite intermediate fields are countably many and closed in `L`.
+topological field whose finite intermediate fields are countably many and closed in `L`.
 The entries of a `ρ : Γ →* GL ι L` with compact image generate a finite extension of `K`. -/
-theorem finiteDimensional_entryField_of_isCompact [T2Space L] [IsTopologicalRing L]
+theorem finiteDimensional_entryField_of_isCompact [IsTopologicalRing L]
     (hcount : {E : IntermediateField K L | FiniteDimensional K E}.Countable)
     (hclosed : ∀ E : IntermediateField K L, FiniteDimensional K E → IsClosed (E : Set L))
     {ρ : Γ →* GL ι L} (hρ : IsCompact (Set.range ρ)) : FiniteDimensional K (entryField K ρ) := by
