@@ -441,11 +441,19 @@ frequency order `d - (j + k)`, the sum of the `σⱼₖ` with `j < N`, `k < K` a
 a weakly parameter-dependent symbol of frequency order `d - min N K`. The composition terms of the
 truncated parametrices add up to `1 + r` times it
 (`TauCeti.WeakParameterSymbol.sum_range_sum_range_eq_id_add_smul`). -/
-@[expose]
 def remainderTermSum (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ)))
     (N K : ℕ) : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)) :=
   ∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)),
     inclusion (sub_le_sub_left (Nat.cast_le.2 (by omega)) d) le_rfl (σ j (min N K - j + l))
+
+omit [CompleteSpace V] in
+/-- The remainder of the truncated parametrices is the sum of the `σⱼₖ` with `j < N`, `k < K` and
+`j + k ≥ min N K`, included into frequency order `d - min N K`. -/
+theorem remainderTermSum_eq
+    (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) (N K : ℕ) :
+    remainderTermSum σ N K = ∑ j ∈ range N, ∑ l ∈ range (K - (min N K - j)),
+      inclusion (sub_le_sub_left (Nat.cast_le.2 (by omega)) d) le_rfl (σ j (min N K - j + l)) :=
+  (rfl)
 
 omit [CompleteSpace V] in
 /-- The coefficient of the remainder of the truncated parametrices is the sum of those of the

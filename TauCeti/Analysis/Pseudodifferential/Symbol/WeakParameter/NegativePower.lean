@@ -181,7 +181,7 @@ theorem HasParameterDecay.remainderTermSum
     {σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))}
     (hσ : ∀ j k, (σ j k).HasParameterDecay) (N K : ℕ) :
     (remainderTermSum σ N K).HasParameterDecay := by
-  rw [WeakParameterSymbol.remainderTermSum]
+  rw [remainderTermSum_eq]
   exact HasParameterDecay.sum _ fun j _ ↦ HasParameterDecay.sum _ fun l _ ↦ (hσ _ _).inclusion _
 
 /-- **The terms of the left parametrix decay in the parameter.** Every term `qⱼ` of the formal left
