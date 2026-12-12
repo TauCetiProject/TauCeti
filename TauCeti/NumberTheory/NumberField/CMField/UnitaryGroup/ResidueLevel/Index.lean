@@ -32,9 +32,10 @@ namespace TauCeti
 /-- The weighted relative index of the last-level flag with one initial block `N`
 and `m` subsequent blocks `U`. At the chosen places the reduction is the identity;
 at the twist places it is block upper triangular. Multiplying the index by the diagonal
-block group orders and the count of free upper-block entries at the twist places gives the full
-simultaneous residue group order. No residue factor from the chosen places occurs in the
-multiplier, since the identity subgroup there has order one. -/
+block group orders and the number of choices for the free upper-block entries at the twist
+places gives the full simultaneous residue group order. The number of choices is the residue
+field size raised to the number of free entries. The chosen places contribute no factor to
+the multiplier, since the identity subgroup there has order one. -/
 theorem relIndex_residueLevel_principal_flag_mul_prod_natCard {E : Type*}
     [Field E] [NumberField E] [IsCMField E]
     {S T N U : Type*} [Fintype S] [Fintype T] [Fintype N] [DecidableEq N]

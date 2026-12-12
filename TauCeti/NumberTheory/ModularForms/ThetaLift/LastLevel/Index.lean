@@ -74,29 +74,32 @@ theorem relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor {E A B N T : T
   let gT (b : B) : ℚ := Nat.card (GL T (k (.inr b)))
   let e := r * m * t + m.choose 2 * t ^ 2
   let flagOrder (b : B) := g₀ (.inr b) * gT b ^ m * q (.inr b) ^ e
-  have hAdelic : I * (∏ b, flagOrder b) = ∏ i, g m i := by
-    simpa only [Nat.cast_mul, Nat.cast_prod, Nat.cast_pow, Nat.card_eq_fintype_card (α := N),
-      Nat.card_eq_fintype_card (α := T)] using congrArg (Nat.cast : ℕ → ℚ)
-        (relIndex_residueLevel_principal_flag_mul_prod_natCard (N := N) (U := T) hw hc m)
-  have hIndexRatio : I / (∏ i, g m i) = ∏ b : B, ((H (.inr b)).index : ℚ) / g m (.inr b) := by
+  -- Cancel the full residue group orders using the integral adelic identity.
+  have hIndexRatio : I / (∏ i, g m i) = ∏ b, (flagOrder b)⁻¹ := by
+    have hAdelic : I * (∏ b, flagOrder b) = ∏ i, g m i := by
+      simpa only [I, J, H, flagOrder, g₀, gT, q, e, r, t, g, Nat.cast_mul, Nat.cast_prod,
+        Nat.cast_pow, Nat.card_eq_fintype_card (α := N), Nat.card_eq_fintype_card (α := T)] using
+          congrArg (Nat.cast : ℕ → ℚ)
+            (relIndex_residueLevel_principal_flag_mul_prod_natCard (N := N) (U := T) hw hc m)
     have hI : I ≠ 0 := by
       apply left_ne_zero_of_mul (b := ∏ b, flagOrder b)
       rw [hAdelic]
       exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Nat.cast_ne_zero.mpr Nat.card_pos.ne'
     rw [← hAdelic, div_mul_cancel_left₀ hI, ← Finset.prod_inv_distrib]
-    refine Finset.prod_congr rfl fun b _ ↦ ?_
-    have hOrder : ((H (.inr b)).index : ℚ) * flagOrder b = g m (.inr b) := by
-      simpa only [Nat.cast_mul, Nat.cast_pow, Nat.card_eq_fintype_card (α := N),
-        Nat.card_eq_fintype_card (α := T)] using congrArg (Nat.cast : ℕ → ℚ)
-          (blockTriangularGroup_index_mul_natCard_GL N T m (k (.inr b)))
-    rw [← hOrder, div_mul_cancel_left₀ (Nat.cast_ne_zero.mpr (H (.inr b)).index_ne_zero_of_finite)]
-  have hB (b : B) : ((H (.inr b)).index : ℚ) * g₀ (.inr b) * g 1 (.inr b) ^ m /
-      g m (.inr b) / D (.inr b) ^ m =
+  have hB (b : B) : (flagOrder b)⁻¹ * g₀ (.inr b) * g 1 (.inr b) ^ m / D (.inr b) ^ m =
       (rallisResidueFactor r t (q (.inr b))) ^ m / q (.inr b) ^ e := by
+    -- Put the reciprocal flag order in the form used by the local normalization.
+    have hOrder : ((H (.inr b)).index : ℚ) * flagOrder b = g m (.inr b) := by
+      simpa only [H, flagOrder, g₀, gT, q, e, r, t, g, Nat.cast_mul, Nat.cast_pow,
+        Nat.card_eq_fintype_card (α := N), Nat.card_eq_fintype_card (α := T)] using
+          congrArg (Nat.cast : ℕ → ℚ) (blockTriangularGroup_index_mul_natCard_GL N T m (k (.inr b)))
+    have hIndex : ((H (.inr b)).index : ℚ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (H (.inr b)).index_ne_zero_of_finite
     have hD : D (.inr b) = q (.inr b) ^ (r * (r + t)) := by
       simp only [D, Matrix.card_matrix, Nat.cast_pow, q, Nat.card_eq_fintype_card,
         Fintype.card_sum, Fintype.card_prod, Fintype.card_fin, one_mul, r, t]
-    rw [hD]
+    rw [← div_mul_cancel_left₀ hIndex (flagOrder b), hOrder, div_mul_eq_mul_div₀,
+      div_mul_eq_mul_div₀, hD]
     refine (blockTriangularGroup_index_ratio_eq_qPochhammer N T (k (.inr b)) m).trans ?_
     have hq : q (.inr b) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
     simp only [rallisResidueFactor, mul_pow, ← pow_mul, Nat.mul_right_comm r t m, e, pow_add]
@@ -107,8 +110,7 @@ theorem relIndex_residueLevel_mul_div_eq_prod_rallisResidueFactor {E A B N T : T
       simp only [div_eq_mul_inv]
       ac_rfl
     _ = ((∏ a : A, g₀ (.inl a)) * (∏ a : A, g 1 (.inl a) / D (.inl a)) ^ m) *
-        ∏ b : B, ((H (.inr b)).index : ℚ) * g₀ (.inr b) * g 1 (.inr b) ^ m /
-          g m (.inr b) / D (.inr b) ^ m := by
+        ∏ b : B, (flagOrder b)⁻¹ * g₀ (.inr b) * g 1 (.inr b) ^ m / D (.inr b) ^ m := by
       rw [hIndexRatio, Fintype.prod_sum_type (f := g₀),
         Fintype.prod_sum_type (f := fun i ↦ g 1 i / D i), mul_pow]
       simp only [div_pow, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_pow]
