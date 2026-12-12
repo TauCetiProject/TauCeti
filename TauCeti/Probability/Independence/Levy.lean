@@ -40,7 +40,7 @@ theorem measureReal_exists_lt_norm_sum_Iic_le {n : ℕ} {Y : Fin n → Ω → E}
     (hs : ∀ i, P.map (fun ω ↦ -Y i ω) = P.map (Y i)) (t : ℝ) :
     P.real {ω | ∃ k : Fin n, t < ‖∑ j ∈ Iic k, Y j ω‖} ≤
       2 * P.real {ω | t < ‖∑ j, Y j ω‖} := by
-  apply measureReal_le_of_sign_count (c := 2) hY hind hs
+  apply measureReal_le_of_ncard_smul_mem_le (c := 2) hY hind hs
     (A := {x | ∃ k : Fin n, t < ‖∑ j ∈ Iic k, x j‖}) (B := {x | t < ‖∑ j, x j‖})
   · simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion
@@ -55,7 +55,7 @@ theorem measureReal_exists_lt_norm_le_two_mul_measureReal_lt_norm_sum
     (hX : ∀ i, AEMeasurable (X i) P)
     (hind : iIndepFun X P) (hs : ∀ i, P.map (fun ω ↦ -X i ω) = P.map (X i)) (t : ℝ) :
     P.real {ω | ∃ i, t < ‖X i ω‖} ≤ 2 * P.real {ω | t < ‖∑ i, X i ω‖} := by
-  apply measureReal_le_of_sign_count (c := 2) hX hind hs (A := {x | ∃ i, t < ‖x i‖})
+  apply measureReal_le_of_ncard_smul_mem_le (c := 2) hX hind hs (A := {x | ∃ i, t < ‖x i‖})
     (B := {x | t < ‖∑ i, x i‖})
   · simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion

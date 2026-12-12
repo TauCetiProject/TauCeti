@@ -137,7 +137,7 @@ private theorem ncard_le_two_mul_ncard_inter_of_signFlipCompl [NormedSpace ℝ E
 
 /-- Reflecting coordinates outside `s : Finset ι` bounds the upper tail of the sub-sum over `s` by
 twice the upper tail of the full signed sum. -/
-private theorem ncard_lt_norm_sum_finset_le [NormedSpace ℝ E] (x : ι → E) (s : Finset ι) (t : ℝ) :
+theorem ncard_lt_norm_sum_finset_le [NormedSpace ℝ E] (x : ι → E) (s : Finset ι) (t : ℝ) :
     {ε : ι → ℤˣ | t < ‖∑ j ∈ s, ε j • x j‖}.ncard ≤
       2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
   refine (ncard_le_two_mul_ncard_inter_of_signFlipCompl x s t (fun ε hε ↦ ?_) fun _ hε ↦ hε).trans

@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Independence.Map
+public import Mathlib.Probability.IdentDistribIndep
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import TauCeti.Probability.Concentration.SubsetSelection
 
 /-!
 # Sign averaging for independent symmetric variables
 
-For a measurable event in the product space, the expected number of sign choices producing that
+A countable independent family with symmetric marginal laws keeps its joint law under any
+fixed coordinatewise sign change. For a finite family and a measurable event
+ in the product space, the expected number of sign choices producing that
 event is the size of the sign cube times the event probability. Thus a pointwise comparison of
 two sign counts transfers to a comparison of event probabilities with the same factor.
 -/
@@ -21,14 +23,32 @@ public section
 
 open MeasureTheory ProbabilityTheory Finset
 
+namespace ProbabilityTheory
+
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+
+/-- A countable independent family with symmetric marginal laws has the same joint law after
+any deterministic choice of coordinatewise signs. -/
+theorem iIndepFun.identDistrib_sign_smul {ι E : Type*} [Countable ι] [AddGroup E]
+    [MeasurableSpace E] [MeasurableConstSMul ℤ E] {X : ι → Ω → E} (hind : iIndepFun X μ)
+    (hX : ∀ i, AEMeasurable (X i) μ) (hs : ∀ i, μ.map (fun ω ↦ -X i ω) = μ.map (X i))
+    (ε : ι → ℤˣ) : IdentDistrib (fun ω i ↦ ε i • X i ω) (fun ω i ↦ X i ω) μ μ := by
+  let F (i : ι) (x : E) := ε i • x
+  have hm (i : ι) : Measurable (F i) := measurable_const_smul (ε i : ℤ)
+  refine IdentDistrib.pi (X := fun i ↦ F i ∘ X i) (Y := X) (fun i ↦ ?_) (hind.comp F hm) hind
+  refine ⟨(hm i).comp_aemeasurable (hX i), hX i, ?_⟩
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [F, Function.comp_def, hi]
+  · simpa [F, Function.comp_def, hi, Units.smul_def] using hs i
+
+end ProbabilityTheory
+
 namespace TauCeti.Probability
 
 variable {ι Ω E : Type*} [Finite ι] [MeasurableSpace Ω] {P : Measure Ω}
   [AddGroup E] [MeasurableSpace E] [MeasurableConstSMul ℤ E] {X : ι → Ω → E}
 
-/-- Count all sign choices that place a given independent symmetric family in a measurable event.
-The expectation equals the number of signs times the probability of the unsigned event. -/
-theorem integral_sign_count (hX : ∀ i, AEMeasurable (X i) P) (hind : iIndepFun X P)
+private theorem ncard_smul_mem_aux (hX : ∀ i, AEMeasurable (X i) P) (hind : iIndepFun X P)
     (hs : ∀ i, P.map (fun ω ↦ -X i ω) = P.map (X i))
     (s : Set (ι → E)) (hm : MeasurableSet s) :
     Integrable (fun ω ↦ ({ε : ι → ℤˣ | (fun i ↦ ε i • X i ω) ∈ s}.ncard : ℝ)) P ∧
@@ -67,19 +87,34 @@ theorem integral_sign_count (hX : ∀ i, AEMeasurable (X i) P) (hind : iIndepFun
       ((hind.identDistrib_sign_smul hX hs ε).measure_mem_eq hm))
   simp [heq, nsmul_eq_mul, Nat.card_eq_fintype_card]
 
+/-- The number of sign choices sending the family into a measurable event is integrable. -/
+theorem integrable_ncard_smul_mem (hX : ∀ i, AEMeasurable (X i) P) (hind : iIndepFun X P)
+    (hs : ∀ i, P.map (fun ω ↦ -X i ω) = P.map (X i))
+    (s : Set (ι → E)) (hm : MeasurableSet s) :
+    Integrable (fun ω ↦ ({ε : ι → ℤˣ | (fun i ↦ ε i • X i ω) ∈ s}.ncard : ℝ)) P :=
+  (ncard_smul_mem_aux hX hind hs s hm).1
+
+/-- The expected number of admissible signs is the sign cube size times the event probability. -/
+theorem integral_ncard_smul_mem_eq (hX : ∀ i, AEMeasurable (X i) P) (hind : iIndepFun X P)
+    (hs : ∀ i, P.map (fun ω ↦ -X i ω) = P.map (X i))
+    (s : Set (ι → E)) (hm : MeasurableSet s) :
+    (∫ ω, ({ε : ι → ℤˣ | (fun i ↦ ε i • X i ω) ∈ s}.ncard : ℝ) ∂P) =
+      Nat.card (ι → ℤˣ) * P.real {ω | (fun i ↦ X i ω) ∈ s} :=
+  (ncard_smul_mem_aux hX hind hs s hm).2
+
 /-- A pointwise sign-count inequality for two measurable events gives the corresponding
 probability inequality for every finite independent symmetric family. -/
-theorem measureReal_le_of_sign_count (hX : ∀ i, AEMeasurable (X i) P) (hind : iIndepFun X P)
+theorem measureReal_le_of_ncard_smul_mem_le (hX : ∀ i, AEMeasurable (X i) P) (hind : iIndepFun X P)
     (hs : ∀ i, P.map (fun ω ↦ -X i ω) = P.map (X i))
     {A B : Set (ι → E)} (hA : MeasurableSet A) (hB : MeasurableSet B) {c : ℕ}
     (h : ∀ x : ι → E, {ε : ι → ℤˣ | (fun i ↦ ε i • x i) ∈ A}.ncard ≤
       c * {ε : ι → ℤˣ | (fun i ↦ ε i • x i) ∈ B}.ncard) :
     P.real {ω | (fun i ↦ X i ω) ∈ A} ≤ c * P.real {ω | (fun i ↦ X i ω) ∈ B} := by
-  obtain ⟨hiA, heA⟩ := integral_sign_count hX hind hs A hA
-  obtain ⟨hiB, heB⟩ := integral_sign_count hX hind hs B hB
-  have hh := integral_mono hiA (hiB.const_mul (c : ℝ)) (fun ω ↦ by
+  have hh := integral_mono (integrable_ncard_smul_mem hX hind hs A hA)
+    ((integrable_ncard_smul_mem hX hind hs B hB).const_mul (c : ℝ)) (fun ω ↦ by
     exact_mod_cast h (fun i ↦ X i ω))
-  rw [heA, integral_const_mul, heB, mul_left_comm (c : ℝ)] at hh
+  rw [integral_ncard_smul_mem_eq hX hind hs A hA, integral_const_mul,
+    integral_ncard_smul_mem_eq hX hind hs B hB, mul_left_comm (c : ℝ)] at hh
   have hc : (0 : ℝ) < Nat.card (ι → ℤˣ) := by exact_mod_cast Nat.card_pos
   exact (mul_le_mul_iff_right₀ hc).mp hh
 
