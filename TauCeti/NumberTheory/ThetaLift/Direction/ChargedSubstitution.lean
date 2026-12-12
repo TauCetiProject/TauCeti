@@ -24,7 +24,10 @@ control of the determinant cost of the direction changes.
 
 The charged congruence is the one in `New.dvd_subst_coupling_directionSubst_of_charges`, used
 in `New.Parameters.norm_jet_minorProd_le_of_isChargeExponent` in
-[grh-lean, `New/Derivatives/Divisibility/Count.lean`][count].
+[grh-lean, `New/Derivatives/Divisibility/Count.lean`][count]. Its proof writes the charged forms
+as a block linear substitution and applies `MvPowerSeries.C_dvd_subst_coupling_of_dvd_pairings`,
+following `New.directionSubst` and `New.dvd_subst_coupling_directionSubst` in the same file and
+TauCetiProject/TauCeti#48621 by sqrt-of-2.
 
 [count]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Derivatives/Divisibility/Count.lean
 -/
@@ -90,20 +93,24 @@ theorem C_dvd_subst_coupling_chargedDirectionSeries [CommRing R]
   refine C_dvd_subst_coupling_of_dvd_pairings hp hπ pr e A ?_
   rintro ⟨τ, r, i⟩ ⟨σ, s, j⟩
   have hq : p ^ e ≠ 0 := pow_ne_zero _ hp.ne_zero
-  simp only [A, Matrix.of_apply, Fintype.sum_prod_type, ite_and, ite_pow, zero_pow hq, ite_mul,
-    zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true]
-  by_cases h₁ : σ = pr e τ
+  -- Only the summands at place `τ` and row `r` survive, and only for partner place `σ = pr e τ`.
+  have hsum : ∑ x : Φ × (ρ × n), A x (τ, r, i) ^ p ^ e * A (pr e x.1, x.2) (σ, s, j) =
+      if σ = pr e τ ∧ r = s then ∑ k, ((p : R) ^ w τ s i * β τ i k) ^ p ^ e *
+        ((p : R) ^ w (pr e τ) s j * β (pr e τ) j k) else 0 := by
+    simp only [A, Matrix.of_apply, Fintype.sum_prod_type, ite_and, ite_pow, zero_pow hq,
+      ite_mul, mul_ite, zero_mul, mul_zero, Finset.sum_ite_irrel, Finset.sum_const_zero,
+      Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    -- Only the place `x = τ` contributes to the remaining sum over places.
+    rw [Finset.sum_eq_single τ (fun b _ hb ↦ by simp [Ne.symm hb]) (by simp)]
+    simp
+  rw [hsum]
+  split_ifs with h
   swap
-  · simp only [h₁, ite_false, mul_zero, Finset.sum_const_zero, dvd_zero]
-  by_cases h₂ : s = r
-  swap
-  · simp only [h₂, ite_false, ite_self, mul_zero, Finset.sum_const_zero, dvd_zero]
-  subst h₁ h₂
-  simp only [ite_true]
-  by_cases hi : w τ s i = 0
-  · by_cases hj : w (pr e τ) s j = 0
-    · simpa only [hi, hj, pow_zero, one_mul] using hpair τ s i j hi hj
+  · exact dvd_zero _
+  obtain ⟨rfl, rfl⟩ := h
+  by_cases hi : w τ r i = 0
+  · by_cases hj : w (pr e τ) r j = 0
+    · simpa only [hi, hj, pow_zero, one_mul] using hpair τ r i j hi hj
     exact Finset.dvd_sum fun k _ ↦
       ((hπ.trans (dvd_pow_self _ hj)).mul_right _).mul_left _
   exact Finset.dvd_sum fun k _ ↦

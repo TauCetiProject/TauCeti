@@ -19,9 +19,9 @@ Substitute the linear forms given by the rows of a matrix `A` into a coupling. I
 characteristic `p`, Frobenius expands the result into the monomials `X i ^ p ^ e * X j`, whose
 coefficients are the contractions of the Frobenius-powered column `i` of `A` with the partner
 column `j`. So if every such contraction is divisible by a divisor `π` of the prime `p`, the
-substituted coupling is divisible by `C π`, by reduction modulo `π`. This divisibility feeds the
-coefficient bounds for coupling substitutions in the normal-form and jet-pairing estimates, and
-the charged direction substitution `TauCeti.chargedDirectionSeries`.
+substituted coupling is divisible by `C π`, by reduction modulo `π`. Through the charged direction
+substitution `TauCeti.chargedDirectionSeries`, this divisibility feeds the normal-form coefficient
+bounds.
 
 ## Main results
 
