@@ -10,13 +10,15 @@ public import Mathlib.NumberTheory.NumberField.Units.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.NumberField.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Torsion order in quadratic cyclotomic composita
 
-A field embedded in the compositum of an even cyclotomic field and the quadratic field of
-an odd prime discriminant has the same torsion order as the cyclotomic field, provided it
-contains the cyclotomic generator. This follows from the root-of-unity classification.
+A field embedded in the compositum of a cyclotomic field and the quadratic field of an odd
+prime discriminant of absolute value greater than three has the same torsion order as the
+cyclotomic field, provided it contains the cyclotomic generator. This follows from the
+root-of-unity classification at even levels; at odd levels one negates the generator.
 -/
 
 public section
@@ -25,10 +27,8 @@ open IntermediateField NumberField NumberField.Units TauCeti.Multiquadratic
 
 namespace IsPrimitiveRoot
 
-/-- A field containing a primitive root of positive even order `n` has torsion order `n`
-if its complex image lies in the compositum of that cyclotomic field with the quadratic
-field of odd prime discriminant of absolute value `p > 3`. -/
-theorem torsionOrder_eq_of_range_subset_sup_adjoin {K : Type*} [Field K]
+/-- The torsion order computation at even cyclotomic levels. -/
+private theorem torsionOrder_eq_of_range_subset_sup_adjoin_of_even {K : Type*} [Field K]
     {n p : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n) (ι : K →+* ℂ)
     (hn : Even n) (hp : p.Prime) (hp3 : 3 < p) {x : ℂ}
     (hx : x ^ 2 = (oddPrimeDiscriminant p : ℂ))
@@ -50,5 +50,29 @@ theorem torsionOrder_eq_of_range_subset_sup_adjoin {K : Type*} [Field K]
     simpa only [hk, ← hz'.eq_orderOf, ← hζ'.eq_orderOf] using
       (orderOf_pow_dvd (x := ι ζ) k)
   exact Nat.dvd_antisymm hdvd (dvd_torsionOrder_of_isPrimitiveRoot hζ)
+
+/-- A field containing a primitive root of positive order `n` has torsion order `n` for even
+`n` and `2 * n` for odd `n` if its complex image lies in the compositum of that cyclotomic
+field with the quadratic field of odd prime discriminant of absolute value `p > 3`. -/
+theorem torsionOrder_eq_of_range_subset_sup_adjoin {K : Type*} [Field K]
+    {n p : ℕ} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n) (ι : K →+* ℂ)
+    (hp : p.Prime) (hp3 : 3 < p) {x : ℂ}
+    (hx : x ^ 2 = (oddPrimeDiscriminant p : ℂ))
+    (hι : Set.range ι ⊆ ↑(ℚ⟮ι ζ⟯ ⊔ ℚ⟮x⟯)) :
+    torsionOrder K = if Even n then n else 2 * n := by
+  rcases Nat.even_or_odd n with hn | hn
+  · rw [ite_eq_left hn]
+    exact torsionOrder_eq_of_range_subset_sup_adjoin_of_even hζ ι hn hp hp3 hx hι
+  · rw [ite_eq_right (Nat.not_even_iff_odd.mpr hn)]
+    let : CharZero K := ι.charZero
+    let : NeZero (2 * n) := ⟨Nat.mul_ne_zero two_ne_zero (NeZero.ne n)⟩
+    have hneg := hζ.neg_of_odd hn two_ne_zero
+    have hadjoin : ℚ⟮ι ζ⟯ = ℚ⟮ι (-ζ)⟯ := by
+      rw [map_neg]
+      apply le_antisymm <;> rw [adjoin_simple_le_iff]
+      · simpa only [neg_neg] using (ℚ⟮-ι ζ⟯).neg_mem (mem_adjoin_simple_self ℚ (-ι ζ))
+      · exact (ℚ⟮ι ζ⟯).neg_mem (mem_adjoin_simple_self ℚ (ι ζ))
+    exact torsionOrder_eq_of_range_subset_sup_adjoin_of_even hneg ι (even_two_mul n) hp hp3 hx
+      (by rwa [← hadjoin])
 
 end IsPrimitiveRoot

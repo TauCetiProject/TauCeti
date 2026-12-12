@@ -237,6 +237,11 @@ theorem d_mod_eight : P.d % 8 = 7 := by
     (by have := P.q₀_ne_zero; omega) (by norm_num)).2 (by omega)
   simp_all [Nat.ModEq]
 
+/-- `d ≡ 3 (mod 4)`. -/
+theorem d_mod_four : P.d % 4 = 3 := by
+  have := P.d_mod_eight
+  omega
+
 /-- `d` is odd. -/
 theorem odd_d : Odd P.d := Nat.odd_iff.2 (by have := P.d_mod_eight; omega)
 
@@ -245,6 +250,9 @@ theorem sixty_four_lt_d : 64 < P.d := by
   have h₁ := P.le_q₀
   have h₂ := Nat.le_of_dvd (by omega) P.q₀_dvd_two_mul_d_add_one
   omega
+
+/-- The parameter prime `d` is greater than three. -/
+theorem three_lt_d : 3 < P.d := (by decide : 3 < 64).trans P.sixty_four_lt_d
 
 /-- `2 ^ (s + 1) ∣ q₁ s`. -/
 theorem two_pow_succ_dvd_q₁ (s : ℕ) : 2 ^ (s + 1) ∣ P.q₁ s := by

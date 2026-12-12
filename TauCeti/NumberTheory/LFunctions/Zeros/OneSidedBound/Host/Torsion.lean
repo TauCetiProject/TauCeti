@@ -30,12 +30,14 @@ namespace TauCeti.OneSidedBound.Parameters
 /-- The group of torsion units of the cyclotomic host has cardinality `q₁(s)`. -/
 @[simp] theorem torsionOrder_hostField (P : Parameters) (s : ℕ) :
     torsionOrder (P.hostField s) = P.q₁ s := by
-  have hlarge : 3 < P.d := (by decide : 3 < 64).trans P.sixty_four_lt_d
-  refine (P.isPrimitiveRoot_hostRoot s).torsionOrder_eq_of_range_subset_sup_adjoin
-    (algebraMap (P.hostField s) ℂ) (P.even_q₁ s) P.prime_d hlarge
-    P.coe_baseRoot_sq_eq_oddPrimeDiscriminant ?_
-  rintro _ ⟨z, rfl⟩
-  rw [IntermediateField.algebraMap_apply, ← P.hostField_restrictScalars]
-  exact (IntermediateField.mem_restrictScalars ℚ).2 z.property
+  let ι := algebraMap (P.hostField s) ℂ
+  have hι : Set.range ι ⊆ ↑(ℚ⟮ι (P.hostRoot s)⟯ ⊔ ℚ⟮(P.baseRoot : ℂ)⟯) := by
+    rintro _ ⟨z, rfl⟩
+    simp only [ι, IntermediateField.algebraMap_apply]
+    rw [← P.hostField_restrictScalars]
+    exact (IntermediateField.mem_restrictScalars ℚ).2 z.property
+  simpa only [ite_eq_left (P.even_q₁ s)] using
+    (P.isPrimitiveRoot_hostRoot s).torsionOrder_eq_of_range_subset_sup_adjoin
+      ι P.prime_d P.three_lt_d P.coe_baseRoot_sq_eq_oddPrimeDiscriminant hι
 
 end TauCeti.OneSidedBound.Parameters
