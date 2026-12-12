@@ -390,8 +390,6 @@ theorem Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos {n : Type*} [
       rw [Pi.inv_apply, ← mul_inv, Real.mul_self_sqrt (hκ i).le])
   have hDt : Dᴴ = D := by
     rw [Matrix.diagonal_conjTranspose, star_trivial]
-  have hEt : Eᴴ = E := by
-    rw [Matrix.diagonal_conjTranspose, star_trivial]
   have hDE' : ∀ X, D * (E * X) = X := fun X ↦ by rw [← mul_assoc, hDE, one_mul]
   set Q := (Matrix.diagonal κ)⁻¹ * A with hQ
   have hA' : A = D * (D * Q * D) * E := by
@@ -404,13 +402,8 @@ theorem Matrix.posDef_diagonal_inv_mul_iff_forall_mem_spectrum_pos {n : Type*} [
   have hS : (D * Q * D).IsHermitian := by
     simpa only [hDt] using Matrix.isHermitian_conjTranspose_mul_mul D hA
   have hQS : Q.PosDef ↔ (D * Q * D).PosDef := by
-    constructor
-    · intro hP
-      simpa only [hDt] using hP.conjTranspose_mul_mul_same (B := D)
-        ((Matrix.mulVec_injective_iff_isUnit).2 u.isUnit)
-    · intro hP
-      have h := hP.conjTranspose_mul_mul_same (B := E)
-        ((Matrix.mulVec_injective_iff_isUnit).2 u⁻¹.isUnit)
-      rwa [hEt, ← mul_assoc, ← mul_assoc, hED, one_mul, mul_assoc, hDE, mul_one] at h
+    simpa only [Matrix.star_eq_conjTranspose, hDt] using
+      (Matrix.IsUnit.posDef_star_left_conjugate_iff (x := Q) (U := D)
+        u.isUnit).symm
   rw [hQS, hS.posDef_iff_eigenvalues_pos, hspec, hS.spectrum_real_eq_range_eigenvalues,
     Set.forall_mem_range]
