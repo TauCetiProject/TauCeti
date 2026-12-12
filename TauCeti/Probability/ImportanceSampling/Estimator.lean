@@ -28,19 +28,6 @@ namespace TauCeti
 
 variable {α Ω E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- An integrable target observable gives an integrable weighted proposal observable. -/
-theorem integrable_isWeight_smul {p q : Measure α}
-    {f : α → E} (hf : Integrable f p) : Integrable (fun x ↦ isWeight p q x • f x) q := by
-  have hm := (measurable_rnDeriv p q).ennreal_toNNReal
-  have hle : (fun x ↦ ((p.rnDeriv q x).toNNReal : ℝ≥0∞)) ≤ᵐ[q] p.rnDeriv q := by
-    filter_upwards with x
-    by_cases h : p.rnDeriv q x = ⊤
-    · simp [h]
-    · exact (ENNReal.coe_toNNReal h).le
-  simpa only [isWeight_def, ENNReal.coe_toNNReal_eq_toReal] using
-    (integrable_withDensity_iff_integrable_coe_smul hm).mp
-      (hf.mono_measure ((withDensity_mono hle).trans (withDensity_rnDeriv_le p q)))
-
 /-- The ordinary importance-sampling (IS) estimate of the target integral averages
 `isWeight p q (X i ω) • f (X i ω)` over the first `n` proposal draws. It is zero when `n = 0`. -/
 noncomputable def vectorIsEstimator (p q : Measure α) (f : α → E) (X : ℕ → Ω → α)

@@ -293,8 +293,8 @@ theorem integral_inv_smul_sum_comp {F : Type*} [NormedAddCommGroup F] [NormedSpa
     ∫ ω, (n : ℝ)⁻¹ • ∑ i ∈ range n, g (X i ω) ∂P = ((n : ℝ)⁻¹ * n) • ∫ x, g x ∂q := by
   have hi (i : ℕ) (h : i ∈ range n) : ∫ ω, g (X i ω) ∂P = ∫ x, g x ∂q :=
     (hX i h).integral_comp hg.aestronglyMeasurable
-  rw [integral_smul, integral_finsetSum _ fun i h ↦ (hX i h).integrable_fun_comp hg,
-    Finset.sum_congr rfl hi, sum_const, card_range, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
+  rw [integral_smul, integral_finsetSum _ fun i h ↦ (hX i h).integrable_fun_comp hg]
+  simp [Finset.sum_congr rfl hi, mul_smul, Nat.cast_smul_eq_nsmul]
 
 /-- The mean of the average `(1/n) ∑_{i<n} g(X i)` of an integrand `g` over `n` samples `X i` of
 law `q` is `(n⁻¹ n) ∫ g dq`: it is `∫ g dq` for `n ≠ 0` and `0` for `n = 0`. The samples need not

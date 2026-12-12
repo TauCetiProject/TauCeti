@@ -172,10 +172,10 @@ theorem addHaar_image_mulVec_smul_adeleRing (μ : Measure (ι → 𝔸[K])) [μ.
     μ ((fun v ↦ (g : Matrix ι ι 𝔸[K]) *ᵥ (b • v)) '' s) =
       (TauCeti.GlobalNumberFields.ideleNorm
         (b ^ Fintype.card ι * GeneralLinearGroup.det g) : ℝ≥0) * μ s := by
-  let h : GL ι 𝔸[K] := g * TauCeti.diagGL (fun _ : ι ↦ b)
+  let h : GL ι 𝔸[K] := g * GeneralLinearGroup.diagonal (fun _ : ι ↦ b)
   have hh (v : ι → 𝔸[K]) : (h : Matrix ι ι 𝔸[K]) *ᵥ v =
       (g : Matrix ι ι 𝔸[K]) *ᵥ (b • v) := by
-    rw [Units.val_mul, ← Matrix.mulVec_mulVec, TauCeti.diagGL_coe]
+    rw [Units.val_mul, ← Matrix.mulVec_mulVec, GeneralLinearGroup.coe_diagonal_apply]
     apply congrArg ((g : Matrix ι ι 𝔸[K]) *ᵥ ·)
     ext i
     simp only [Units.smul_def, Matrix.mulVec_diagonal, Pi.smul_apply, smul_eq_mul]

@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
@@ -689,6 +690,34 @@ theorem frobenius_norm_le_of_norm_le [SeminormedAddCommGroup E] {A B : Matrix m 
   gcongr
   exact h _ _
 
+/-- A matrix bounded entrywise by `c |A| |B|` has Frobenius norm at most `c ‖A‖ ‖B‖`.
+The constant need not be nonnegative when the matrix has no entries. -/
+theorem frobenius_norm_le_of_abs_le_mul_map_abs {m n p : Type*}
+    [Fintype m] [Fintype n] [Fintype p]
+    {M : Matrix m p ℝ} {A : Matrix m n ℝ} {B : Matrix n p ℝ} {c : ℝ}
+    (hc : Nonempty m → Nonempty p → 0 ≤ c)
+    (h : ∀ i j, |M i j| ≤ c * (A.map abs * B.map abs) i j) : ‖M‖ ≤ c * ‖A‖ * ‖B‖ := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · rw [Subsingleton.elim M 0, Subsingleton.elim A 0, norm_zero, norm_zero, mul_zero, zero_mul]
+  rcases isEmpty_or_nonempty p with hp | hp
+  · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
+  have hc := hc hm hp
+  have hprod := Matrix.mul_apply_nonneg (A := A.map abs) (B := B.map abs)
+    (fun _ _ ↦ abs_nonneg _) (fun _ _ ↦ abs_nonneg _)
+  calc ‖M‖ ≤ ‖c • (A.map abs * B.map abs)‖ :=
+        frobenius_norm_le_of_norm_le fun i j ↦ by
+          rw [Matrix.smul_apply, smul_eq_mul, Real.norm_eq_abs, Real.norm_of_nonneg
+            (mul_nonneg hc (hprod i j))]
+          exact h i j
+    _ = c * ‖A.map abs * B.map abs‖ := by
+        rw [norm_smul, Real.norm_of_nonneg hc]
+    _ ≤ c * (‖A.map abs‖ * ‖B.map abs‖) :=
+        mul_le_mul_of_nonneg_left (frobenius_norm_mul _ _) hc
+    _ = c * ‖A‖ * ‖B‖ := by
+        rw [frobenius_norm_map_eq A _ norm_abs_eq_norm,
+          frobenius_norm_map_eq B _ norm_abs_eq_norm,
+          mul_assoc]
+
 /-- The squared Frobenius norm is the sum of the squared Euclidean norms of the columns. -/
 theorem frobenius_norm_sq_eq_sum_norm_col_sq [SeminormedAddCommGroup E] (A : Matrix m n E) :
     ‖A‖ ^ 2 = ∑ j, ‖WithLp.toLp 2 (A.col j)‖ ^ 2 := by
@@ -752,31 +781,6 @@ theorem frobenius_norm_conjTranspose_mul_diagonal_mul_self_le {K : Type*} [Decid
     rw [frobenius_norm_conjTranspose, sq]
     gcongr
 
-/-- Left multiplication by a star projection does not increase the Frobenius norm. -/
-theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
-    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
-  classical
-  have h_two : (2 : ℝ) • (P * X) = (2 * P - 1) * X + X := by
-    rw [Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
-    rw [two_mul, Matrix.add_mul, two_smul]
-  have h_unitary : ‖(2 * P - 1) * X‖ = ‖X‖ :=
-    UnitaryGroup.frobenius_norm_mul_left ⟨2 * P - 1, hP.two_mul_sub_one_mem_unitary⟩ X
-  have h_sum : 2 * ‖P * X‖ ≤ ‖X‖ + ‖X‖ := by
-    calc 2 * ‖P * X‖ = ‖(2 : ℝ) • (P * X)‖ := (norm_smul_of_nonneg zero_le_two _).symm
-      _ = ‖(2 * P - 1) * X + X‖ := by rw [h_two]
-      _ ≤ ‖(2 * P - 1) * X‖ + ‖X‖ := norm_add_le _ _
-      _ = ‖X‖ + ‖X‖ := by rw [h_unitary]
-  linarith
-
-/-- Right multiplication by a star projection does not increase the Frobenius norm. -/
-theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜}
-    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ := by
-  have hP' : Pᴴ = P := hP.isSelfAdjoint
-  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (frobenius_norm_conjTranspose (X * P)).symm
-    _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
-    _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
-    _ = ‖X‖ := frobenius_norm_conjTranspose X
-
 /-- **Pythagoras for the Frobenius norm**: a star projection `P` splits a matrix `X` into the
 orthogonal parts `P * X` and `X - P * X`. -/
 theorem _root_.IsStarProjection.frobenius_norm_sq_eq_add {P : Matrix m m 𝕜}
@@ -790,6 +794,21 @@ theorem _root_.IsStarProjection.frobenius_norm_sq_eq_add {P : Matrix m m 𝕜}
     abel
   rw [← re_trace_conjTranspose_mul_self, ← re_trace_conjTranspose_mul_self,
     ← re_trace_conjTranspose_mul_self, ← map_add, ← trace_add, h]
+
+/-- Left multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖P * X‖ ≤ ‖X‖ := by
+  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), hP.frobenius_norm_sq_eq_add X]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- Right multiplication by a star projection does not increase the Frobenius norm. -/
+theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) : ‖X * P‖ ≤ ‖X‖ := by
+  have hP' : Pᴴ = P := hP.isSelfAdjoint
+  calc ‖X * P‖ = ‖(X * P)ᴴ‖ := (frobenius_norm_conjTranspose (X * P)).symm
+    _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
+    _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
+    _ = ‖X‖ := frobenius_norm_conjTranspose X
 
 /-- For a star projection `P`, the squared Frobenius distance from `A` to `P * B` is at most the
 squared distance from `A` to `P * A` plus the squared distance from `A` to `B`. -/
