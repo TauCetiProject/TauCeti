@@ -102,6 +102,7 @@ theorem lastStrandCoefficientMap_mk (p : Polynomial R) :
 
 /-- Evaluation on the first variables agrees with the last-strand scalar map on symmetric
 polynomials. This is the balancing identity for the tensor product. -/
+@[simp]
 theorem lastStrandCoefficientMap_lastStrandScalarHom (p : symmetricSubalgebra (Fin n) R) :
     lastStrandCoefficientMap R n (lastStrandScalarHom R n p) =
       mk R _ (rename Fin.castSucc (p : MvPolynomial (Fin n) R)) := by
