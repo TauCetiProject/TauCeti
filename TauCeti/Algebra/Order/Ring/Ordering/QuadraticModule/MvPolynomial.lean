@@ -10,7 +10,6 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Basic
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Topology.Algebra.MvPolynomial
-import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Real.Sqrt
 
 /-!
@@ -20,8 +19,9 @@ For generators `g : Fin k → MvPolynomial ι ℝ`, the quadratic module `Q(g)`
 (`TauCeti.quadraticModuleOf g`) consists of the polynomials `σ₀ + σ₁ g₁ + ⋯ + σ_k g_k` with sums of
 squares `σⱼ`, the preprime `P(g)` (`TauCeti.preprimeOf g`) of the nonnegative combinations of
 products `g₁^{n₁} ⋯ g_k^{n_k}`, and `K(g)` (`TauCeti.basicClosedSet g`) is the basic closed
-semi-algebraic set `{x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}`. Every element of `Q(g)` is nonnegative on
-`K(g)` (`TauCeti.eval_nonneg_of_mem_quadraticModuleOf`).
+semi-algebraic set `{x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}`. Every element of `Q(g)` or `P(g)` is
+nonnegative on `K(g)` (`TauCeti.eval_nonneg_of_mem_quadraticModuleOf` and
+`TauCeti.eval_nonneg_of_mem_preprimeOf`).
 
 A quadratic module `Q` of `ℝ[x₁, …, x_d]` is Archimedean exactly when it contains `N - ∑ xᵢ²` for
 some `N`, and exactly when it contains some `Nᵢ - xᵢ²` for each `i`
@@ -118,6 +118,7 @@ theorem isQuadraticModule_quadraticModuleOf (g : Fin k → MvPolynomial ι ℝ) 
       simp only [mul_add, Finset.mul_sum, mul_assoc]⟩
 
 /-- The generators lie in `Q(g)`. -/
+@[simp]
 theorem apply_mem_quadraticModuleOf (j : Fin k) : g j ∈ quadraticModuleOf g :=
   ⟨Pi.single j.succ 1, fun i => by
     rcases eq_or_ne i j.succ with rfl | hi
@@ -160,6 +161,7 @@ theorem isPreprime_preprimeOf (g : Fin k → MvPolynomial ι ℝ) : IsPreprime (
   isPreprime_iff.2 ⟨_, (preprimeOf_eq_adjoin g).symm⟩
 
 /-- The generators lie in `P(g)`. -/
+@[simp]
 theorem apply_mem_preprimeOf (j : Fin k) : g j ∈ preprimeOf g := by
   rw [preprimeOf_eq_adjoin]
   exact Algebra.subset_adjoin ⟨j, rfl⟩
@@ -175,6 +177,14 @@ theorem eval_nonneg_of_mem_quadraticModuleOf {x : ι → ℝ} (hx : x ∈ basicC
   have h (j) : 0 ≤ eval x (s j) := hss (hs j)
   simp only [map_add, map_sum, map_mul]
   exact add_nonneg (h 0) (Finset.sum_nonneg fun j _ => mul_nonneg (h _) (hx j))
+
+/-- Every element of `P(g)` is nonnegative on `K(g)`. -/
+theorem eval_nonneg_of_mem_preprimeOf {x : ι → ℝ} (hx : x ∈ basicClosedSet g)
+    {p : MvPolynomial ι ℝ} (hp : p ∈ preprimeOf g) : 0 ≤ eval x p := by
+  obtain ⟨c, hc, rfl⟩ := mem_preprimeOf.1 hp
+  simp only [Finsupp.sum, map_sum, map_mul, eval_C, map_prod, map_pow]
+  exact Finset.sum_nonneg fun n _ =>
+    mul_nonneg (hc n) (Finset.prod_nonneg fun j _ => pow_nonneg (hx j) _)
 
 /-- `K(g)` is closed. -/
 theorem isClosed_basicClosedSet (g : Fin k → MvPolynomial ι ℝ) : IsClosed (basicClosedSet g) := by
