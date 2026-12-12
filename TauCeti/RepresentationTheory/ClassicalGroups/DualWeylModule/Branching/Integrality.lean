@@ -208,10 +208,7 @@ theorem exists_gramPoly_eq_hookNumber_smul_mvPolynomialMulLeft_mul
     exists_gramPoly_eq_hookNumber_smul_gramPoly_mul hγκ hνN hνn hγN hγn hκN hκn σ
   -- The multiplication matrix splits off the permuted highest-weight vector of `β`.
   obtain ⟨b, hb⟩ := exists_mulMatrix_mulVec_eq_evalVector_permMatrix hν hβN σ hζw hw
-  have hP := gramPoly_schurMatrix_mulVec hγn (σ.permMatrix ℤ)
-    (Pi.single (BoundedSSYT.highestWeight γ hγN) 1)
-  rw [schurMatrix_mulVec_single_highestWeight, gramPoly_single_highestWeight] at hP
-  simpa only [hP, gramPoly_single_highestWeight] using
+  simpa only [gramPoly_evalVector hγN hγn (σ.permMatrix ℤ), gramPoly_single_highestWeight] using
     exists_gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hνN hνn hαN hαn hζ hb
       (gramPoly_eq_hookNumber_smul_of_mulMatrix_mulVec_eq hν hγ hνN hνn hγN hγn hβN hαn hγ'N
         hγ'n σ hζ hb)
