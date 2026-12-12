@@ -49,6 +49,10 @@ def LpDifferences [CompleteSpace E] (μ : Measure Ω) (F : Filtration ℕ m) (p 
 
 variable [CompleteSpace E]
 
+/-- A finite Lᵖ difference sequence has a σ-finite filtration. -/
+theorem LpDifferences.sigmaFiniteFiltration (hd : LpDifferences μ F p d) :
+    SigmaFiniteFiltration μ F := hd.1
+
 /-- The adaptedness, membership and local centering conditions for a finite difference sequence. -/
 theorem lpDifferences_iff [SigmaFiniteFiltration μ F] : LpDifferences μ F p d ↔
     ∀ i, AEStronglyMeasurable[F (i.val + 1)] (d i) μ ∧ MemLp (d i) p μ ∧
@@ -61,7 +65,7 @@ theorem lpDifferences_iff [SigmaFiniteFiltration μ F] : LpDifferences μ F p d 
 sequences at every exponent. -/
 theorem LpDifferences.map [CompleteSpace G] (hd : LpDifferences μ F p d)
     (T : E →L[ℝ] G) : LpDifferences μ F p (fun i ω ↦ T (d i ω)) := by
-  let : SigmaFiniteFiltration μ F := hd.1
+  let : SigmaFiniteFiltration μ F := hd.sigmaFiniteFiltration
   rw [lpDifferences_iff] at hd ⊢
   intro i
   refine ⟨T.continuous.comp_aestronglyMeasurable (hd i).1,
