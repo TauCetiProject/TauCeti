@@ -15,8 +15,6 @@ Companion and conjoint sliding respect tight and loose pasting of cells. Tight p
 horizontal pasting of squares in the loose bicategory; loose pasting becomes vertical pasting.
 For conjoints, the composite loose arrows appear in contravariant order. The tight-pasting laws
 include canonical comparisons with independently chosen companions or conjoints.
-`TauCeti.slideCompanionEquiv_globular` describes sliding along arbitrary identity companions,
-inserting the canonical comparisons `Companion.idIso`.
 
 These laws supply the sliding step when deriving pasting formulas for `TauCeti.framedMateEquiv`
 in `TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate`: conjoint sliding is the first
@@ -53,29 +51,6 @@ open scoped PseudoDoubleCategoryStruct
 -- projection is `Globular.comp`; the bicategory `toCategoryStruct.comp` projection is loose
 -- composition `⊙`. Unfolding these projections and the local arrow abbreviations aligns the
 -- dependent cell boundaries before applying the sliding lemmas and the named coherence bridges.
-
-/-- Sliding along arbitrary identity companions inserts their canonical comparisons. -/
-theorem slideCompanionEquiv_globular {a b : D} {m n : Loose a b}
-    (F₀ : Companion (𝟙 a)) (G₀ : Companion (𝟙 b)) (φ : Globular m n) :
-    let a' : LooseBicat D := ⟨a⟩
-    let b' : LooseBicat D := ⟨b⟩
-    let m' : a' ⟶ b' := m
-    let n' : a' ⟶ b' := n
-    let f₀ : a' ⟶ a' := F₀.loose
-    let g₀ : b' ⟶ b' := G₀.loose
-    (slideCompanionEquiv F₀ G₀ φ : m' ≫ g₀ ⟶ f₀ ≫ n') =
-      m' ◁ (Companion.idIso G₀).hom ≫ (ρ_ m').hom ≫ φ ≫ (λ_ n').inv ≫
-        (Companion.idIso F₀).inv ▷ n' := by
-  intro a' b' m' n'
-  have hs := slideCompanionEquiv_id_globular φ
-  rw [slideCompanionEquiv_congr (Companion.id a) F₀ (Companion.id b) G₀ φ, hs,
-    LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def]
-  dsimp only [Quiver.Hom, CategoryStruct.comp, Bicategory.homCategory, LooseHom.category,
-    a', b', m', n']
-  simp only [Companion.id_loose, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom,
-    Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def, Companion.idIso_hom,
-    Companion.idIso_inv, Companion.uniqueUpToIso_inv]
-  simp only [PseudoDoubleCategory.globular_vcomp_vcomp]
 
 private theorem slideCompanionEquiv_restriction_slide {a b c d : D}
     {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
@@ -398,8 +373,10 @@ theorem slideConjointEquiv_vcomp_comp {a b c d e e' : D}
     (hdualComp G G') (vcomp α β rfl rfl))).symm.trans
       (hs.trans ?_)
   congr 1
-  · exact eq_of_heq (unlop_slideCompanionEquiv_of_eq F G _ _ rfl rfl α)
-  · exact eq_of_heq (unlop_slideCompanionEquiv_of_eq F' G' _ _ rfl rfl β)
+  · rw [LooseOp.lopCell_unlop (LooseOp.Cell.lop α)]
+    exact (slideConjointEquiv_eq_unlop_slideCompanionEquiv F G α).symm
+  · rw [LooseOp.lopCell_unlop (LooseOp.Cell.lop β)]
+    exact (slideConjointEquiv_eq_unlop_slideCompanionEquiv F' G' β).symm
 
 /-- Sliding a tight composite along arbitrary conjoints inserts their canonical comparison
 isomorphisms on the left and right boundaries, after transporting the composite conjoints
@@ -458,11 +435,13 @@ theorem slideConjointEquiv_hcomp {a b c a' b' c' : D}
   rw [← LooseOp.lopCell_hcomp β α] at hs
   dsimp only [Companion.looseOpEquivConjoint_symm_loose, LooseOp.unlop_lopLoose] at hs
   simp only [LooseOp.unlop_leftAdjointSquare_vcomp] at hs
-  refine (eq_of_heq (unlop_slideCompanionEquiv_of_eq F H _ _ rfl rfl (hcomp α β))).symm.trans
-    (hs.trans ?_)
+  rw [LooseOp.lopCell_unlop (LooseOp.Cell.lop (hcomp α β))] at hs
+  refine (slideConjointEquiv_eq_unlop_slideCompanionEquiv F H (hcomp α β)).trans (hs.trans ?_)
   congr 1
-  · exact eq_of_heq (unlop_slideCompanionEquiv_of_eq F G _ _ rfl rfl α)
-  · exact eq_of_heq (unlop_slideCompanionEquiv_of_eq G H _ _ rfl rfl β)
+  · rw [LooseOp.lopCell_unlop (LooseOp.Cell.lop α)]
+    exact (slideConjointEquiv_eq_unlop_slideCompanionEquiv F G α).symm
+  · rw [LooseOp.lopCell_unlop (LooseOp.Cell.lop β)]
+    exact (slideConjointEquiv_eq_unlop_slideCompanionEquiv G H β).symm
 
 end Conjoint
 
