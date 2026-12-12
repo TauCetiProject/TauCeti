@@ -93,19 +93,33 @@ theorem locallyFinite_support_automorphicKernel {E : Type*} [Zero E] {f : G → 
   refine hproj.subset fun γ p hp ↦ ?_
   exact ⟨(p, ⟨_, subset_tsupport f hp⟩), by simp [t, mul_assoc], rfl⟩
 
+variable {E : Type*} [TopologicalSpace E] [AddCommMonoid E]
+
+/-- For a compactly supported function, the sum over the subgroup converges to the kernel
+evaluated on the classes of the two representatives. -/
+theorem hasSum_automorphicKernel {f : G → E} (hf : HasCompactSupport f) (x y : G) :
+    HasSum (fun γ : Γ ↦ f (x⁻¹ * γ * y)) (Γ.automorphicKernel f ⟦x⟧ ⟦y⟧) := by
+  rw [automorphicKernel_mk]
+  exact (summable_of_hasFiniteSupport
+    ((Γ.locallyFinite_support_automorphicKernel hf).point_finite (x, y))).hasSum
+
+/-- On representatives, the kernel of a compactly supported function is a finite sum. -/
+theorem automorphicKernel_mk_eq_finsum {f : G → E} (hf : HasCompactSupport f) (x y : G) :
+    Γ.automorphicKernel f ⟦x⟧ ⟦y⟧ = ∑ᶠ γ : Γ, f (x⁻¹ * γ * y) :=
+  (Γ.automorphicKernel_mk f x y).trans
+    (tsum_eq_finsum ((Γ.locallyFinite_support_automorphicKernel hf).point_finite (x, y)))
+
 /-- The automorphic kernel of a compactly supported continuous function is jointly continuous
 on the two quotient variables. -/
-theorem continuous_automorphicKernel {E : Type*} [TopologicalSpace E] [AddCommMonoid E]
-    [ContinuousAdd E] {f : G → E} (hf : Continuous f) (hc : HasCompactSupport f) :
+theorem continuous_automorphicKernel [ContinuousAdd E] {f : G → E} (hf : Continuous f)
+    (hc : HasCompactSupport f) :
     Continuous (Function.uncurry (Γ.automorphicKernel f)) := by
   have hq := isOpenQuotientMap_quotientMk (Γ := Γ) (T := G)
   apply (hq.prodMap hq).isQuotientMap.continuous_iff.mpr
-  have hloc := Γ.locallyFinite_support_automorphicKernel hc
-  have heq (p : G × G) : Γ.automorphicKernel f ⟦p.1⟧ ⟦p.2⟧ =
-      ∑ᶠ γ : Γ, f (p.1⁻¹ * γ * p.2) :=
-    (Γ.automorphicKernel_mk f _ _).trans (tsum_eq_finsum (hloc.point_finite p))
   exact (continuous_finsum (fun γ : Γ ↦ hf.comp
-    ((continuous_fst.inv.mul_const (γ : G)).mul continuous_snd)) hloc).congr fun p ↦ (heq p).symm
+    ((continuous_fst.inv.mul_const (γ : G)).mul continuous_snd))
+    (Γ.locallyFinite_support_automorphicKernel hc)).congr fun p ↦
+      (Γ.automorphicKernel_mk_eq_finsum hc p.1 p.2).symm
 
 end Topology
 

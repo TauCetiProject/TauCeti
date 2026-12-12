@@ -38,13 +38,10 @@ theorem hasSum_automorphicKernel {E : Type*} [TopologicalSpace E] [AddCommMonoid
     HasSum (fun γ : WithConv (H →ₐ[K] K) ↦
       f (x⁻¹ * ⟨diagonal (𝓞 K) K H γ, diagonal_mem_normOne γ⟩ * y))
       ((rationalSubgroupOfNormOne K H).automorphicKernel f ⟦x⟧ ⟦y⟧) := by
-  let Γ := rationalSubgroupOfNormOne K H
-  have hfin := (Γ.locallyFinite_support_automorphicKernel hf).point_finite (x, y)
-  rw [Subgroup.automorphicKernel_mk]
   simpa only [Function.comp_def, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
     coe_rationalSubgroupOfNormOneEquiv] using
     (rationalSubgroupOfNormOneEquiv K H).toEquiv.hasSum_iff.mpr
-      (summable_of_hasFiniteSupport hfin).hasSum
+      ((rationalSubgroupOfNormOne K H).hasSum_automorphicKernel hf x y)
 
 end Sum
 
