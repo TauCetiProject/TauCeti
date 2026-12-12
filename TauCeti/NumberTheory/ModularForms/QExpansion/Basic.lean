@@ -306,6 +306,16 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (hh : h ≤ 0) 
       (div_nonneg (neg_nonneg.2 hh) (by positivity)) hlog
   rw [cuspFunction_of_ne_zero hq, ofComplex_apply_of_im_nonpos him]
 
+/-- If `f` has a limit at infinity, its cusp function is continuous at zero at every real
+width, including widths that are not periods of `f`. -/
+theorem UpperHalfPlane.continuousAt_cuspFunction_zero_of_tendsto {c : ℂ}
+    (hf : Tendsto f atImInfty (𝓝 c)) : ContinuousAt (cuspFunction h f) 0 := by
+  rcases le_or_gt h 0 with hh | hh
+  · exact continuousAt_const.congr (cuspFunction_eventuallyEq_const_of_nonpos hh f).symm
+  have ht := (hf.comp tendsto_comap_im_ofComplex).comp (Function.Periodic.invQParam_tendsto hh)
+  simpa only [cuspFunction, Function.Periodic.cuspFunction, continuousAt_update_same,
+    ht.limUnder_eq] using ht
+
 /-- At nonpositive width `h`, the `q`-expansion of `f` is that of the constant function with
 value `f (ofComplex 0)`. -/
 theorem UpperHalfPlane.qExpansion_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :

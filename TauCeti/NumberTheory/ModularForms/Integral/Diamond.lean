@@ -57,8 +57,6 @@ Hecke operators `Tₚ`.
 
 ## Main results
 
-* `TauCeti.CuspForm.qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace`: each diamond operator
-  scales the full series of a character eigenform at any real width.
 * `TauCeti.CuspForm.mem_diamondIntegral_iff_of_mem_cuspFormCharSpace`: for a form whose ordinary
   coefficients span one, test those coefficients and the values of the character.
 * `TauCeti.CuspForm.diamondOpCusp_mem_diamondIntegral`,
@@ -126,32 +124,6 @@ theorem mem_diamondIntegral_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
 theorem qExpansion_coeff_mem_of_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hf : f ∈ diamondIntegral R N k) (n : ℕ) : (qExpansion 1 f).coeff n ∈ R := by
   simpa using hf 1 n
-
-open Filter Topology in
-/-- On a character space, a diamond operator scales the whole `q`-expansion by the
-character value. The width `h` need not be a period, since width one already gives
-the limit at infinity. -/
-theorem qExpansion_diamondOpCusp_of_mem_cuspFormCharSpace
-    {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
-    (hf : f ∈ cuspFormCharSpace k χ) (d : (ZMod N)ˣ) (h : ℝ) :
-    qExpansion h (diamondOpCusp k d f) = (χ d : ℂ) • qExpansion h f := by
-  have hc : ContinuousAt (cuspFunction h f) 0 := by
-    rcases le_or_gt h 0 with hh | hh
-    · exact continuousAt_const.congr
-        (UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos hh f).symm
-    have hlim := ModularFormClass.tendsto_atImInfty f one_pos (one_mem_strictPeriods_Gamma1_map N)
-    have ht : Tendsto (cuspFunction h f) (𝓝[≠] 0) (𝓝 ((qExpansion 1 f).coeff 0)) := by
-      refine ((hlim.comp tendsto_comap_im_ofComplex).comp
-        (Function.Periodic.invQParam_tendsto hh)).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with q hq
-      exact (UpperHalfPlane.cuspFunction_of_ne_zero (h := h) hq f).symm
-    have h0 : cuspFunction h f 0 = (qExpansion 1 f).coeff 0 :=
-      (Function.Periodic.cuspFunction_zero_eq_limUnder_nhds_ne h
-        (f ∘ ofComplex)).trans ht.limUnder_eq
-    rwa [continuousAt_iff_punctured_nhds, h0]
-  rw [diamondOpCusp_apply_of_mem_cuspFormCharSpace _ _ d hf, FunLike.coe_smul]
-  ext n
-  simp [qExpansion_coeff, cuspFunction_smul hc, mul_left_comm]
 
 /-- Coefficients and character values in `R` suffice for diamond integrality, without
 any normalization of the form. -/
