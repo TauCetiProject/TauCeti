@@ -35,9 +35,6 @@ everywhere. Evaluated at `X' (-s)` it gives
   of every `X' s` to `a • X s`.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.add_self_mul_inv_mul_eq_mul_inv`: the relation
   `U 1 (s + s) ∘ U (-1) 0 ∘ U 1 s = U 1 s ∘ U (-1) 0` between the lifts of a theta structure.
-* `TauCeti.AlgebraicGeometry.IsThetaStructure.apply_add_left_eq_mul` and
-  `TauCeti.AlgebraicGeometry.IsThetaStructure.apply_zero_left_eq_one`: the characters of a theta
-  structure form a bicharacter.
 
 ## References
 
@@ -70,17 +67,6 @@ variable {R : Type u} [CommRing R] {G G' : Over (Spec (.of R))} [GrpObj G] [GrpO
   {X : H → Γ(L.obj, ⊤)} {X' : H → Γ(L'.obj, ⊤)} {c c' : H → AddChar H R}
 
 namespace IsThetaStructure
-
-/-- The characters of a theta structure are multiplicative in the index as well:
-`c (s + t) = c s * c t`. -/
-theorem apply_add_left_eq_mul (h : IsThetaStructure Lg z L X c) (s t u : H) :
-    c (s + t) u = c s u * c t u := by
-  rw [← h.apply_neg_eq_swap u, neg_add, AddChar.map_add_eq_mul, h.apply_neg_eq_swap,
-    h.apply_neg_eq_swap]
-
-/-- The character of a theta structure indexed by `0` is trivial. -/
-theorem apply_zero_left_eq_one (h : IsThetaStructure Lg z L X c) (t : H) : c 0 t = 1 := by
-  rw [← neg_neg t, h.apply_neg_eq_swap, AddChar.map_zero_eq_one]
 
 /-- Let the coordinates of a theta structure span the global sections, and let `U m s` move
 `X t` to `c s t • X (m • (s + t))`, as the lift of `y ↦ z s · y ^ m` does. Then the lift
