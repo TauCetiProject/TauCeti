@@ -88,12 +88,23 @@ theorem toReal_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition μ ν
   filter_upwards [rnDeriv_pos hμν, hμν.ae_le (rnDeriv_lt_top μ ν)] with x h0 htop
   exact ENNReal.toReal_pos h0.ne' htop.ne
 
+/-- The square root of the real Radon–Nikodym derivative is measurable. -/
+theorem measurable_sqrt_toReal_rnDeriv (μ ν : Measure α) :
+    Measurable (fun x ↦ √(μ.rnDeriv ν x).toReal) :=
+  (μ.measurable_rnDeriv ν).ennreal_toReal.sqrt
+
+/-- The square root of the real Radon–Nikodym derivative is almost everywhere strongly
+measurable with respect to the reference measure. -/
+theorem aestronglyMeasurable_sqrt_toReal_rnDeriv (μ ν : Measure α) :
+    AEStronglyMeasurable (fun x ↦ √(μ.rnDeriv ν x).toReal) ν :=
+  (μ.measurable_sqrt_toReal_rnDeriv ν).aestronglyMeasurable
+
 /-- The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable,
 whatever the reference measure `ν`: its square integrates to at most the mass of `μ`. -/
 theorem memLp_two_sqrt_toReal_rnDeriv (μ ν : Measure α) [IsFiniteMeasure μ] :
     MemLp (fun x ↦ √(μ.rnDeriv ν x).toReal) 2 ν := by
   refine (memLp_two_iff_integrable_sq
-    (μ.measurable_rnDeriv _).ennreal_toReal.sqrt.aestronglyMeasurable).mpr ?_
+    (μ.aestronglyMeasurable_sqrt_toReal_rnDeriv ν)).mpr ?_
   simpa only [Real.sq_sqrt ENNReal.toReal_nonneg] using integrable_toReal_rnDeriv
 
 /-- The geometric mean `√(dμ/dκ · dν/dκ)` of the densities of finite measures `μ` and `ν` is
