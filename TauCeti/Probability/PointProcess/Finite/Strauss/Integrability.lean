@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.Strauss
+public import TauCeti.Probability.PointProcess.Finite.Strauss.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.SpecificLimits.Normed
@@ -15,7 +15,7 @@ import TauCeti.Probability.Independence.InfinitePi
 # Integrability of the Strauss function
 
 The Strauss function `h(x) = β ^ n(x) * γ ^ s_R(x)` of
-`TauCeti/Probability/PointProcess/Finite/Strauss.lean` has a finite integral against the
+`TauCeti/Probability/PointProcess/Finite/Strauss/Basic.lean` has a finite integral against the
 Poisson reference law for `γ ≤ 1`. This file treats the other cases.
 
 * **Non-integrability for `γ > 1`.** On a separable metric space, if `μ` gives no mass to points
@@ -26,9 +26,9 @@ Poisson reference law for `γ ≤ 1`. This file treats the other cases.
 * **A fixed number of points.** Against the tuple measure `(μ|W)ⁿ`, the function
   `x ↦ h(toConfig x)` has finite integral for every `γ` when `μ(W) < ∞`, since it is at most
   `max(1, β)ⁿ max(1, γ)^{n (n - 1) / 2}`; positive integral when `β, γ > 0` and `μ(W) > 0`, since
-  it is at least `min(1, β)ⁿ min(1, γ)^{n (n - 1) / 2}`; and for `γ = 0` and `β > 0` positive
-  integral exactly when the tuples whose entries are pairwise more than `R` apart have positive
-  measure.
+  it is at least `min(1, β)ⁿ min(1, γ)^{n (n - 1) / 2}`; and for `γ = 0`, `β > 0` and `μ`
+  giving no mass to points of the window, positive integral exactly when the tuples whose
+  entries are pairwise more than `R` apart have positive measure.
 
 ## Main results
 
@@ -45,6 +45,8 @@ Poisson reference law for `γ ≤ 1`. This file treats the other cases.
 
 ## References
 
+* F. P. Kelly, B. D. Ripley, *A note on Strauss' model for clustering*, Biometrika 63 (1976),
+  357–360.
 * J. Møller, R. P. Waagepetersen, *Statistical Inference and Simulation for Spatial Point
   Processes*, Chapman & Hall/CRC, 2004, Example 6.1 and (6.15).
 * M. N. M. van Lieshout, *Markov Point Processes and Their Applications*, Imperial College

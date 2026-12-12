@@ -55,6 +55,9 @@ shifted series `∑ₘ C d⁻⁽ᵐ⁺¹⁾` sums to `C / (d - 1)`, the bound be
 
 A quadratic exponent outgrows the factorial: `aⁿ γ^{n (n - 1) / 2} / n! → ∞` for `a > 0` and
 `γ > 1` (`TauCeti.tendsto_pow_mul_pow_choose_two_div_factorial_atTop`).
+This result is adapted from B. Braams, `lean-MSSS` (<https://github.com/bjbraams/lean-MSSS>),
+file `MSSS/GibbsPointProcesses/Finite.lean`,
+`tsum_ofReal_mul_pow_quadratic_div_factorial_eq_top`.
 
 Dirichlet's test `Filter.Tendsto.cauchySeq_series_smul_of_summable_norm_sub` is adapted from the
 lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
