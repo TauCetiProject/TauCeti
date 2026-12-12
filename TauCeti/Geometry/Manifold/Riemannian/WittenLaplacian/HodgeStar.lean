@@ -31,9 +31,10 @@ In the expansion `Δ_t = Δ + t K_f + t² |df|²` the Hodge Laplacian and the po
 `K_f(x) ∘ ⋆ = -⋆ ∘ K_f(x)` on the alternating forms of `TₓM`
 (`TauCeti.wittenHessianEnd_formHodgeStarCLM`).
 
-The operators `∑_{i,j} cᵢⱼ [eⁱ ∧ ·, ι_{eⱼ}]` with a symmetric matrix `c` anticommute with `⋆` as
-well (`Orientation.formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub`). Hence Witten's frame
-formula `K_f(x) = ∑_{i,j} Hess f(eᵢ, eⱼ) [eⁱ ∧ ·, ι_{eⱼ}]` holds in degree `m - j` as soon as it
+The operators `∑_{i,j} cᵢⱼ [ε_{eᵢ}, ι_{eⱼ}]`, where `ε_{eᵢ} = ⟪eᵢ, ·⟫ ∧ ·`, with a symmetric
+matrix `c` and any family of vectors `e` anticommute with `⋆` as well
+(`Orientation.formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub`). Hence Witten's frame
+formula `K_f(x) = ∑_{i,j} Hess f(eᵢ, eⱼ) [ε_{eᵢ}, ι_{eⱼ}]` holds in degree `m - j` as soon as it
 holds in degree `j`, for `0 < j < m` (`TauCeti.wittenHessianEnd_apply_of_forall`). From the
 formula on one-forms (`TauCeti.wittenHessianEnd_one_apply`) this gives it on forms of degree
 `m - 1` (`TauCeti.wittenHessianEnd_codegree_one_apply`). Together with degree `0` and the top
@@ -146,9 +147,10 @@ theorem wittenHessianEnd_formHodgeStarCLM (o : Manifold.Orientation I M (Fin m))
     Submodule.coe_neg, Pi.neg_apply, neg_neg]
 
 /-- **Witten's frame formula passes to the complementary degree**: if at `x` the Hessian term on
-`(k + 1)`-forms is `K_f(x) = ∑_{i,j} Hess f(bᵢ, bⱼ) [bⁱ ∧ ·, ι_{bⱼ}]` for a family of tangent
+`(k + 1)`-forms is `K_f(x) = ∑_{i,j} Hess f(bᵢ, bⱼ) [ε_{bᵢ}, ι_{bⱼ}]` for a family of tangent
 vectors `b`, then the same formula holds on forms of the complementary degree `l + 1`, where
-`k + 1 + l + 1 = m`. Here `[bⁱ ∧ ·, ι_{bⱼ}] a = bⁱ ∧ ι_{bⱼ} a - ι_{bⱼ} (bⁱ ∧ a)`. Both sides
+`k + 1 + l + 1 = m`. Here `[ε_{bᵢ}, ι_{bⱼ}] a = ε_{bᵢ} ι_{bⱼ} a - ι_{bⱼ} ε_{bᵢ} a`, with
+`ε_{bᵢ} = ⟪bᵢ, ·⟫ ∧ ·` (`TauCeti.wedgeCovector`) and `ι_{bⱼ} a = a.curryLeft bⱼ`. Both sides
 anticommute with the Hodge star (`TauCeti.wittenHessianEnd_formHodgeStarCLM` and
 `Orientation.formHodgeStar_sum_sum_smul_wedgeCovector_curryLeft_sub`, by the symmetry of the
 Hessian), which is onto. -/
