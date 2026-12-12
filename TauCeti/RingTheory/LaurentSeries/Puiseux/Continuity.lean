@@ -280,7 +280,7 @@ private theorem addVal_map_polynomial_nonneg_of_continuous_comp_algebraMap
     refine valuation_le_one_iff.mp ?_
     rw [map_mul, map_pow]
     exact (mul_le_of_le_one_right zero_le
-      (pow_le_one' (valuation_le_one_iff.mpr hρt_pos) j)).trans
+      (pow_le_one (valuation_le_one_iff.mpr hρt_pos) j)).trans
       (valuation_le_one_iff.mpr (hconst c))
 
 /-- If `ρ : puiseuxField K →+* puiseuxField L` is continuous on `K⸨X⸩`, then `ρ` sends `K⟦X⟧` into

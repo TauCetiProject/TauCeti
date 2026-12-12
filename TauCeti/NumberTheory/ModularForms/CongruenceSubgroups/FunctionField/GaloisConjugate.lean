@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Holomorphic
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Invariant
+import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Galois
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
@@ -129,7 +129,7 @@ on `Γ(N)`, the quotient `f / η ^ (2 k)` has weight zero and is invariant under
 exponential growth at every cusp. -/
 private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
     MeromorphicFunction ((Gamma (12 * N)).map sl2zToPSL2R).CompactifiedQuotient :=
-  meromorphicFunctionOfGammaInvariant (fun τ ↦ f τ / η τ ^ (2 * k))
+  (Gamma (12 * N)).meromorphicFunctionOfInvariant (fun τ ↦ f τ / η τ ^ (2 * k))
     (mdifferentiable_div_eta_zpow hf.mdifferentiable)
     (fun γ hγ τ ↦ by
       rw [ModularForm.div_eta_smul_zpow_two_mul,
@@ -140,7 +140,7 @@ private def divEtaZPow (hf : IsWeakForm (Gamma N) k f) :
 
 private theorem divEtaZPow_ofQuotient_mk (hf : IsWeakForm (Gamma N) k f) (τ : ℍ) :
     divEtaZPow k hf (ofQuotient (Quotient.mk _ τ)) = ((f τ / η τ ^ (2 * k) : ℂ) : OnePoint ℂ) :=
-  meromorphicFunctionOfGammaInvariant_ofQuotient_mk _ _ _ τ
+  Subgroup.meromorphicFunctionOfInvariant_ofQuotient_mk _ _ _ _ τ
 
 /-- **Fractional linear maps on `f / η ^ (2 k)`.** Composing `f / η ^ (2 k)` with `γ ∈ SL(2, ℤ)`
 gives `ε(γ) ^ (-2 k)` times the quotient `(f ∣[k] γ) / η ^ (2 k)`. -/
@@ -646,12 +646,12 @@ theorem qExpansion_slash_coeff_mem (f : ModularForm Γ k)
     simp only [SlashAction.slash_one] at h
     rw [h]
     ext i
-    simpa only [PowerSeries.coeff_map, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+    simpa only [PowerSeries.coeff_map, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
       coe_restrict] using hfix (hf i)
   have h := congrArg (fun F : PowerSeries ℂ ↦ F.coeff n)
     (hg γ γ (by simp only [Units.val_one, Matrix.diagonal_vec2, ← Matrix.one_fin_two,
       mul_one, one_mul]))
-  simpa only [hgf, coe_restrict, PowerSeries.coeff_map, RingEquiv.coe_toRingHom,
+  simpa only [hgf, coe_restrict, PowerSeries.coeff_map, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv] using h.symm
 
 /-- Algebraicity of the expansion at `∞` of a form on a group containing `Γ(N)` implies

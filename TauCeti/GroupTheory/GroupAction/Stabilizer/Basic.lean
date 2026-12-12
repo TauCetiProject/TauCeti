@@ -72,6 +72,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
+* `Subgroup.eq_top_of_stabilizer_le`: a subgroup that contains the stabilizer of a point and
+  moves that point to every point of its orbit is the whole group.
 
 * `TauCeti.stabilizer_smul_eq_conj_smul`: the stabilizer of a translated point `g • a` is the
   pointwise conjugate `MulAut.conj g • MulAction.stabilizer G a`.
@@ -173,6 +175,18 @@ theorem finite_stabilizer_of_le {G X : Type*} [Group G] [MulAction G X]
     apply Subtype.ext
     apply Subtype.ext
     exact congrArg (fun y : stabilizer Γ x => (y.val : Γ).val) hab)
+
+/-- A subgroup that contains the stabilizer of a point and moves that point to every point of its
+orbit is the whole group. -/
+@[to_additive /-- An additive subgroup that contains the stabilizer of a point and moves that
+point to every point of its orbit is the whole group. -/]
+theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G}
+    {x : X} (hH : stabilizer G x ≤ H) (h : ∀ g : G, ∃ k ∈ H, k • x = g • x) : H = ⊤ := by
+  refine (eq_top_iff' H).mpr fun g ↦ ?_
+  obtain ⟨k, hk, hkg⟩ := h g
+  have hfix : k⁻¹ * g ∈ stabilizer G x := by
+    rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
+  simpa using H.mul_mem hk (hH hfix)
 
 end Subgroup
 

@@ -60,6 +60,15 @@ variable {V : Type u} {G H : SimpleGraph V} {k l : ℕ∞} {s : Set V} {x : V}
 
 /-! ### Deleting vertices -/
 
+/-- Two vertices that are `k`-vertex-reachable in `G.induce t` remain reachable after deleting
+`s` from `G`, provided `s` contains fewer than `k` vertices of `t`. -/
+theorem IsVertexReachable.reachable_induce_compl {t : Set V} {a b : t}
+    (h : (G.induce t).IsVertexReachable k a b) (hs : (t ↓∩ s).encard < k)
+    (ha : a.val ∉ s) (hb : b.val ∉ s) :
+    (G.induce sᶜ).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
+  have hr := isVertexReachable_def.1 h hs ha hb
+  exact hr.map (induceHom (Embedding.induce t).toHom fun _ hy ↦ by simpa using hy)
+
 /-- Two vertices outside a finite vertex set `s` that are `(s.encard + l)`-vertex-reachable remain
 `l`-vertex-reachable after deleting `s`. -/
 theorem IsVertexReachable.induce_compl (hs : s.Finite) {u v : V} (hu : u ∉ s) (hv : v ∉ s)
@@ -111,11 +120,7 @@ theorem isVertexConnected_of_induce_compl_singleton (h : (G.induce {x}ᶜ).IsVer
   -- graph with `x` deleted.
   have key (a b : ↥sᶜ) (ha : a.val ≠ x) (hb : b.val ≠ x) : (G.induce sᶜ).Reachable a b := by
     have hs' : ({x}ᶜ ↓∩ s).encard < k := (Set.encard_preimage_val_le_encard_right _ _).trans_lt hs
-    have hreach := isVertexReachable_def.1 (h.isVertexReachable ⟨a, ha⟩ ⟨b, hb⟩) hs'
-      (by exact a.property) (by exact b.property)
-    let φ : (G.induce {x}ᶜ).induce ({x}ᶜ ↓∩ s)ᶜ →g G.induce sᶜ :=
-      induceHom (Embedding.induce {x}ᶜ).toHom fun _ hy ↦ by simpa using hy
-    exact hreach.map φ
+    exact (h.isVertexReachable ⟨a, ha⟩ ⟨b, hb⟩).reachable_induce_compl hs' a.property b.property
   -- If `x` remains, it has a remaining neighbour, since fewer than `k` vertices were deleted.
   have hx' (a : ↥sᶜ) : ∃ c : ↥sᶜ, c.val ≠ x ∧ (G.induce sᶜ).Reachable a c := by
     by_cases hax : a.val = x

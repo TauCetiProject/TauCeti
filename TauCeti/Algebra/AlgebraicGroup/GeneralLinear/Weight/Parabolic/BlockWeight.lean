@@ -33,6 +33,7 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `standardWeight`, `standardWeight_antitone`, and `standardWeight_lt_iff`: standard block
   weights and their decreasing-weight criterion.
+* `standardWeight_map_revPerm_lt_iff`: reversing the label reverses the order of the weights.
 * `standardWeight_castSucc_eq_succ_iff`: adjacent weights are equal exactly at the selected
   indices.
 * `standardWeightParabolicOrderEmbedding`: labels embed into the defining Hopf ideals with
@@ -112,6 +113,22 @@ theorem standardWeight_lt_iff (J : Finset (Fin n)) (i j : Fin (n + 1)) :
       rw [← heq] at ha
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
       omega
+
+/-- **Reversing a label reverses the standard weight.** The weights of the reversed label
+`J* = {n - 1 - j | j ∈ J}` compare at `i` and `j` as the weights of `J` compare at `n - j` and
+`n - i`. -/
+theorem standardWeight_map_revPerm_lt_iff (J : Finset (Fin n)) (i j : Fin (n + 1)) :
+    standardWeight (J.map Fin.revPerm.toEmbedding) i <
+        standardWeight (J.map Fin.revPerm.toEmbedding) j ↔
+      standardWeight J j.rev < standardWeight J i.rev := by
+  rw [standardWeight_lt_iff, standardWeight_lt_iff]
+  simp only [Finset.mem_map_equiv, Fin.revPerm_symm, Fin.revPerm_apply, Fin.val_rev]
+  constructor
+  · rintro ⟨a, hja, hai, haJ⟩
+    exact ⟨a.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, haJ⟩
+  · rintro ⟨b, hib, hbj, hbJ⟩
+    refine ⟨b.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, ?_⟩
+    rwa [Fin.rev_rev]
 
 /-- Equal weights on adjacent coordinates recover exactly the chosen label. -/
 @[simp]

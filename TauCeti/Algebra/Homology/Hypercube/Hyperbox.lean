@@ -168,6 +168,14 @@ theorem cubeVertex_insert_map_subtype {a : ι} (v : ι → ℕ) (S : Finset {b /
     simp
   · simp [hj]
 
+/-- Raising a vertex of the unit cube above `v` with its `a`-coordinate set to `j` in the
+direction `a` moves it to the cube above `v` with its `a`-coordinate set to `j + 1`. -/
+theorem cubeVertex_update_insert_map_subtype {a : ι} (v : ι → ℕ) (j : ℕ)
+    (S : Finset {b // b ≠ a}) :
+    cubeVertex (Function.update v a j) (insert a (S.map (Function.Embedding.subtype _))) =
+      cubeVertex (Function.update v a (j + 1)) (S.map (Function.Embedding.subtype _)) := by
+  rw [cubeVertex_insert_map_subtype, Function.update_self, Function.update_idem]
+
 /-- The vertex of the unit cube above `v` given by the empty set of directions is `v`. -/
 @[simp]
 theorem cubeVertex_empty (v : ι → ℕ) : cubeVertex v ∅ = v :=

@@ -59,6 +59,9 @@ segments. In particular, it applies to weight-space blocks of arbitrary dimensio
 A matrix on a finite index type is indecomposable exactly when its transpose is, because reversing
 a chain of nonzero entries of one gives a chain of nonzero entries of the other.
 
+The quadratic form `star x ⬝ᵥ (M *ᵥ x)` of a matrix whose entries vanish between distinct fibres
+of a map `b` splits as the sum of the quadratic forms of its square blocks on the fibres.
+
 The rectangular identity `Matrix.rectangularIdentity m n R` is the `m × n` matrix with ones on the
 diagonal `i = j` and zeros elsewhere. It is the leading `m × n` block of any square identity matrix
 of size at least `m` and `n`, and its square blocks along matching row and column indices are
@@ -71,6 +74,8 @@ identity matrices.
   as submatrix restriction.
 * `Matrix.toSquareBlockProp_eq_submatrix`: a square block is the submatrix along the subtype
   inclusion.
+* `Matrix.det_toSquareBlock_isLeft_true`: for the two blocks ranked by `Sum.isLeft`, the square
+  block at `true` has the determinant of the upper-left block.
 * `Matrix.eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a matrix with vanishing
   off-diagonal blocks is block diagonal.
 * `Matrix.IsHermitian.toBlocks₂₁_eq` and `Matrix.IsHermitian.fromBlocks_toBlocks`: a Hermitian
@@ -106,6 +111,8 @@ identity matrices.
 * `Matrix.forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff`: preservation of the test on
   every leading block.
 * `Matrix.isIndecomposable_transpose`: a matrix is indecomposable exactly when its transpose is.
+* `Matrix.star_dotProduct_mulVec_eq_sum_fiber`: the quadratic form of a matrix supported on the
+  diagonal blocks of the fibres of `b` is the sum of the quadratic forms of these blocks.
 * `Matrix.rectangularIdentity`: the `m × n` rectangular identity matrix.
 * `Matrix.submatrix_one_castLE_eq_rectangularIdentity`: the leading `m × n` block of a square
   identity matrix is the rectangular identity.
@@ -188,6 +195,15 @@ public theorem toBlocks₂₂_eq_submatrix {m n p q α : Type*} (M : Matrix (m �
 public theorem toSquareBlockProp_eq_submatrix {m α : Type*} (M : Matrix m m α) (p : m → Prop) :
     M.toBlock p p = M.submatrix (Subtype.val : {a // p a} → m) Subtype.val :=
   (rfl)
+
+/-- For the two blocks of `m ⊕ n` ranked by `Sum.isLeft`, the square block at `true` has the
+determinant of the upper-left block. -/
+public theorem det_toSquareBlock_isLeft_true {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [CommRing R] (M : Matrix (m ⊕ n) (m ⊕ n) R) :
+    (M.toSquareBlock Sum.isLeft true).det = M.toBlocks₁₁.det := by
+  rw [← det_submatrix_equiv_self Equiv.sumIsLeft.symm]
+  refine congrArg det (ext fun i j ↦ ?_)
+  simp [toSquareBlock_def, toBlocks₁₁, Equiv.sumIsLeft]
 
 /-- A matrix with vanishing off-diagonal blocks is the block-diagonal matrix of its diagonal
 blocks. -/
@@ -385,6 +401,30 @@ public theorem inv_apply_eq_zero_of_notMem_of_mem [Fintype m] [DecidableEq m] [C
     exact blockTriangular_inv_of_blockTriangular hb (by simp [b, Bool.lt_iff, hi, hj])
   · rw [nonsing_inv_apply_not_isUnit M h, Matrix.zero_apply]
 
+/-- **The quadratic form of a block diagonal matrix.** If `M i j = 0` whenever `b i ≠ b j`, then
+`star x ⬝ᵥ (M *ᵥ x)` is the sum, over the fibres `{i // b i = c}` of `b`, of the quadratic forms
+of the square blocks of `M` on these fibres. -/
+public theorem star_dotProduct_mulVec_eq_sum_fiber {n ι : Type*} [Fintype n] [Fintype ι]
+    [NonUnitalNonAssocSemiring R] [Star R] (b : n → ι) [∀ c, Fintype {i // b i = c}]
+    {M : Matrix n n R} (hM : ∀ i j, b i ≠ b j → M i j = 0) (x : n → R) :
+    star x ⬝ᵥ (M *ᵥ x) =
+      ∑ c, star (fun i : {i // b i = c} ↦ x i) ⬝ᵥ
+        (M.submatrix Subtype.val Subtype.val *ᵥ fun i : {i // b i = c} ↦ x i) := by
+  let e : (Σ c, {i // b i = c}) ≃ n := Equiv.sigmaFiberEquiv b
+  have he (c : ι) (y : {i // b i = c}) : e ⟨c, y⟩ = y.val := rfl
+  have hrow (c : ι) (y : {i // b i = c}) :
+      (M *ᵥ x) y.val =
+        (M.submatrix Subtype.val Subtype.val *ᵥ fun z : {i // b i = c} ↦ x z.val) y := by
+    simp only [mulVec, dotProduct, submatrix_apply]
+    rw [← e.sum_comp, Fintype.sum_sigma]
+    refine Finset.sum_eq_single c (fun c' _ hc' ↦ Finset.sum_eq_zero fun z _ ↦ ?_)
+      (fun hmem ↦ (hmem (Finset.mem_univ c)).elim)
+    rw [he, hM y.val z.val (by rw [y.property, z.property]; exact hc'.symm), zero_mul]
+  simp only [dotProduct, Pi.star_apply]
+  rw [← e.sum_comp, Fintype.sum_sigma]
+  refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
+  rw [he, hrow c y]
+
 end DiagonalBlocks
 
 /-! ### Leading blocks -/
@@ -504,6 +544,18 @@ public theorem forall_isUnit_det_toSquareBlockProp_le_mul_mul_iff
     fun _ _ hji hi => hji.trans hi
 
 end LeadingBlocks
+
+/-- Restricting the square block of `M` on `q` further to the indices satisfying `p` gives the
+square block on `p` up to reindexing, so the two determinants agree when `p` implies `q`. -/
+public theorem det_toBlock_toBlock_of_imp {m R : Type*} [Fintype m] [DecidableEq m] [CommRing R]
+    (M : Matrix m m R) {p q : m → Prop} [DecidablePred p] [DecidablePred q]
+    (h : ∀ ⦃i⦄, p i → q i) :
+    ((M.toBlock q q).toBlock (fun i ↦ p i.val) fun i ↦ p i.val).det = (M.toBlock p p).det := by
+  let e : {i : {i // q i} // p i.val} ≃ {i // p i} := Equiv.subtypeSubtypeEquivSubtype @h
+  have he : (Subtype.val : {i // p i} → m) ∘ e = Subtype.val ∘ Subtype.val :=
+    funext fun _ ↦ Equiv.subtypeSubtypeEquivSubtype_apply_coe ..
+  simpa only [toBlock_def, submatrix_submatrix, he] using
+    det_submatrix_equiv_self e (M.toBlock p p)
 
 /-- A matrix that is both block upper triangular and block lower triangular for an injective
 ranking `o` is diagonal. -/

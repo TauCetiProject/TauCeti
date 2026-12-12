@@ -969,7 +969,7 @@ theorem exists_sum_mul_eq_of_isUpperUnitriangular {ι T : Type*} [LinearOrder ι
       ∀ i ∈ S, ∑ l ∈ S, J i l * y l = u i := by
   -- On `S` the vector `y` solves a unitriangular system, a principal submatrix of `J`.
   let M : Matrix S S T := J.submatrix (↑) (↑)
-  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.strictMono_coe _)
+  have hM : M.IsUpperUnitriangular := hJ.submatrix (Subtype.val_strictMono _)
   -- The two `DecidableEq` instances on `S`, from `ι` and from the order of `S`, agree.
   have hN : IsNilpotent (M - 1) := by convert hM.isNilpotent_sub_one
   have hunit : IsUnit M := by simpa using hN.isUnit_one_add

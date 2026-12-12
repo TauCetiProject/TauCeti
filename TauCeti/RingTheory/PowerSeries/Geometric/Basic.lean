@@ -38,6 +38,8 @@ For the Lefschetz zeta function of a surface map of degree one, whose numerator
 
 * `TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one`:
   `(∑ aⁿ Xⁿ) * (1 - a X) = 1`.
+* `TauCeti.powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one`: an inverse of `(1 - a X) * (1 - b X)`
+  is `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)`.
 * `TauCeti.powerSeries_X_mul_derivative_mk_pow`: the logarithmic derivative of the geometric
   series, `X g' = g · a X g` for `g = ∑ aⁿ Xⁿ`.
 * `TauCeti.powerSeries_one_sub_C_mul_X_mul_mk_sum_smul_pow`,
@@ -69,6 +71,19 @@ theorem powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one {R : Type*} [Ring R] (a : 
   cases n with
   | zero => simp
   | succ n => simp [pow_succ]
+
+/-- **Inverting a product of two linear factors.** A power series `f` with
+`f * ((1 - a X) * (1 - b X)) = 1` is the product `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)` of the two geometric
+series; its `n`-th coefficient is therefore `∑_{i + j = n} aⁱ bʲ`. -/
+theorem powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one {R : Type*} [CommRing R]
+    {f : PowerSeries R} {a b : R}
+    (h : f * ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) = 1) :
+    f = PowerSeries.mk (fun n => a ^ n) * PowerSeries.mk (fun n => b ^ n) := by
+  have hab : PowerSeries.mk (fun n => a ^ n) * PowerSeries.mk (fun n => b ^ n) *
+      ((1 - PowerSeries.C a * PowerSeries.X) * (1 - PowerSeries.C b * PowerSeries.X)) = 1 := by
+    rw [mul_mul_mul_comm, powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one,
+      powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one, one_mul]
+  exact left_inv_eq_right_inv h ((mul_comm _ _).trans hab)
 
 /-- **The logarithmic derivative of the geometric series** `g = ∑ aⁿ Xⁿ = (1 - a X)⁻¹`:
 `X g' = g · a X g`, that is `X g' / g = a X / (1 - a X)`. -/

@@ -88,17 +88,17 @@ instance (k : ℕ) : CompleteSpace (firstOrderW1p0Submodule mu U p k) :=
   (isClosed_firstOrderW1p0Submodule mu U p k).completeSpace_coe
 
 /-- **The boundary condition passes to weak limits.** If `uₙ → u` weakly in `W^{k+1,p}(Ω)` and
-the first-order part of every `uₙ` lies in `W^{1,p}_0(Ω)`, then so does that of `u`:
+eventually the first-order part of `uₙ` lies in `W^{1,p}_0(Ω)`, then so does that of `u`:
 `W^{k+1,p}(Ω) ∩ W^{1,p}_0(Ω)` is closed and convex, hence weakly closed. -/
 theorem firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot]
     {k : ℕ} {u : ι → Wkp mu U p (k + 1)} {u₀ : Wkp mu U p (k + 1)}
     (hu : Tendsto (fun n ↦ toWeakSpace ℝ _ (u n)) l (𝓝 (toWeakSpace ℝ _ u₀)))
-    (hu0 : ∀ n, firstOrder k (u n) ∈ w1p0Submodule mu U p) :
+    (hu0 : ∀ᶠ n in l, firstOrder k (u n) ∈ w1p0Submodule mu U p) :
     firstOrder k u₀ ∈ w1p0Submodule mu U p := by
   have hclosed := (firstOrderW1p0Submodule mu U p k).convex.isClosed_toWeakSpace_image ℝ
     (isClosed_firstOrderW1p0Submodule mu U p k)
   obtain ⟨w, hw, hweq⟩ := hclosed.mem_of_tendsto hu
-    (Eventually.of_forall fun n ↦ ⟨u n, mem_firstOrderW1p0Submodule.2 (hu0 n), rfl⟩)
+    (hu0.mono fun n hn ↦ ⟨u n, mem_firstOrderW1p0Submodule.2 hn, rfl⟩)
   rw [(toWeakSpace ℝ _).injective hweq] at hw
   exact mem_firstOrderW1p0Submodule.1 hw
 

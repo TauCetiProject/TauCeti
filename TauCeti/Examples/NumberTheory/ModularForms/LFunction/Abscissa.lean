@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
+public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
+import Mathlib.NumberTheory.LSeries.Linearity
+import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Complex
+import TauCeti.NumberTheory.LSeries.Convergence
+import TauCeti.NumberTheory.LSeries.Divisor.PowerSum
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+
+/-!
+# Checks for the abscissa of convergence
+
+The `q`-expansion coefficients `240 σ₃(n)` of the Eisenstein series `E₄` give the L-series
+`240 ζ(s) ζ(s - 3)` on `Re s > 4`. It converges absolutely exactly there, so its abscissa of
+absolute convergence is `4`: the bound `k` of
+`TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` is attained in
+weight `4`. As real `x ↓ 4`, `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3`, where `L(E₄, x)` is
+Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its constant coefficient
+is `1`.
+-/
+
+public section
+
+open Complex Filter Topology UpperHalfPlane ModularForm EisensteinSeries
+open TauCeti.ArithmeticFunction TauCeti.LSeries
+open scoped LSeries.notation ArithmeticFunction.sigma Real MatrixGroups
+
+namespace TauCeti.Examples.EisensteinAbscissa
+
+private theorem coeff_E₄_eq {n : ℕ} (hn : n ≠ 0) :
+    (qExpansion 1 E₄).coeff n = ((240 : ℂ) • ↗(sigmaC 3)) n := by
+  rw [TauCeti.ModularForm.E₄_qExpansion_coeff_of_ne_zero hn, Pi.smul_apply, smul_eq_mul,
+    (Nat.cast_ofNat : ((3 : ℕ) : ℂ) = 3).symm, sigmaC_natCast]
+  simp
+
+/-- `L(E₄, s) = 240 ζ(s) ζ(s - 3)` for `Re s > 4`. -/
+theorem LSeries_E₄ {s : ℂ} (hs : 4 < s.re) :
+    LSeries (fun n ↦ (qExpansion 1 E₄).coeff n) s =
+      240 * (riemannZeta s * riemannZeta (s - 3)) := by
+  rw [LSeries_congr (fun hn ↦ coeff_E₄_eq hn) s, LSeries_smul,
+    LSeries_sigmaC (by norm_num; linarith)]
+
+/-- The L-series of `E₄` converges absolutely exactly on `Re s > 4`. -/
+theorem LSeriesSummable_E₄_iff {s : ℂ} :
+    LSeriesSummable (fun n ↦ (qExpansion 1 E₄).coeff n) s ↔ 4 < s.re := by
+  rw [LSeriesSummable_congr s (fun hn ↦ coeff_E₄_eq hn), LSeriesSummable.smul_iff (by norm_num),
+    LSeriesSummable_sigmaC_iff]
+  norm_num
+
+/-- The abscissa of absolute convergence of `L(E₄, s)` is `4`. -/
+theorem abscissaOfAbsConv_E₄ :
+    LSeries.abscissaOfAbsConv (fun n ↦ (qExpansion 1 E₄).coeff n) = 4 := by
+  have h := TauCeti.LSeries.abscissaOfAbsConv_eq_of_LSeriesSummable_iff
+    (f := fun n ↦ (qExpansion 1 E₄).coeff n) (a := 4) fun _ ↦ LSeriesSummable_E₄_iff
+  exact_mod_cast h
+
+/-- `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3` as real `x ↓ 4`, where `L(E₄, x)` is Mathlib's
+`LSeries` of the coefficients. -/
+theorem tendsto_sub_four_mul_LSeries_E₄ :
+    Tendsto (fun x : ℝ ↦ ((x : ℂ) - 4) * LSeries (fun n ↦ (qExpansion 1 E₄).coeff n) x)
+      (𝓝[>] 4) (𝓝 (8 * (π : ℂ) ^ 4 / 3)) := by
+  have hshift : Tendsto (fun x : ℝ ↦ x - 3) (𝓝[>] 4) (𝓝[>] 1) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
+      (((continuous_sub_right 3).tendsto' 4 1 (by norm_num)).mono_left nhdsWithin_le_nhds) ?_
+    filter_upwards [self_mem_nhdsWithin] with x (hx : 4 < x)
+    exact Set.mem_Ioi.mpr (by linarith)
+  have hres := TauCeti.tendsto_sub_one_mul_riemannZeta_nhdsGT.comp hshift
+  have hζ : Tendsto (fun x : ℝ ↦ riemannZeta x) (𝓝[>] 4) (𝓝 (riemannZeta 4)) := by
+    have := (differentiableAt_riemannZeta (by norm_num : (4 : ℂ) ≠ 1)).continuousAt.tendsto.comp
+      (Complex.continuous_ofReal.tendsto 4)
+    exact this.mono_left nhdsWithin_le_nhds
+  have hlim := (hζ.const_mul 240).mul hres
+  rw [riemannZeta_four, mul_one] at hlim
+  convert hlim.congr' ?_ using 2
+  · ring
+  · filter_upwards [self_mem_nhdsWithin] with x (hx : 4 < x)
+    rw [Function.comp_apply, LSeries_E₄ (by simpa using hx)]
+    push_cast
+    ring
+
+/-- `E₄` is not a cusp form: its constant coefficient is `1`. -/
+example (f : CuspForm 𝒮ℒ 4) : ⇑f ≠ ⇑E₄ := fun h ↦ by
+  have h0 := CuspFormClass.qExpansion_coeff_zero f one_pos one_mem_strictPeriods_SL
+  rw [h, E_qExpansion_coeff_zero _ (by decide)] at h0
+  exact one_ne_zero h0
+
+end TauCeti.Examples.EisensteinAbscissa

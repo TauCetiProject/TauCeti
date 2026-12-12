@@ -45,6 +45,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   `G ⧸ V`, `(G ⧸ V) ⧸ D ≃ₜ* G ⧸ D.comap (mk' V)`.
 * `Subgroup.quotientContinuousMulEquivOfEq`: quotients by equal normal subgroups are isomorphic
   topological groups.
+* `Subgroup.quotientHomeomorphOfEq`: quotients by equal subgroups, normal or not, are
+  homeomorphic, with its additive version `AddSubgroup.quotientHomeomorphOfEq`.
 
 ## Main results
 
@@ -190,6 +192,33 @@ compact and `H ≤ K`, then `G ⧸ K` is compact. -/]
 theorem compactSpace_quotient_of_le {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
     (h : H ≤ K) [CompactSpace (G ⧸ H)] : CompactSpace (G ⧸ K) :=
   (quotientMapOfLE_surjective h).compactSpace (continuous_quotientMapOfLE h)
+
+/-- Quotients by equal subgroups, normal or not, are homeomorphic: `Subgroup.quotientEquivOfEq` is
+a homeomorphism for the quotient topologies. -/
+@[to_additive /-- Quotients by equal additive subgroups are homeomorphic:
+`AddSubgroup.quotientEquivOfEq` is a homeomorphism for the quotient topologies. -/]
+def quotientHomeomorphOfEq {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
+    (h : H = K) : G ⧸ H ≃ₜ G ⧸ K where
+  toEquiv := quotientEquivOfEq h
+  continuous_toFun :=
+    (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 QuotientGroup.continuous_mk
+  continuous_invFun :=
+    (QuotientGroup.isQuotientMap_mk K).continuous_iff.2 QuotientGroup.continuous_mk
+
+/-- `Subgroup.quotientHomeomorphOfEq` sends the class of `g` to the class of `g`. -/
+@[to_additive (attr := simp) /-- `AddSubgroup.quotientHomeomorphOfEq` sends the class of `g` to the
+class of `g`. -/]
+theorem quotientHomeomorphOfEq_mk {G : Type*} [Group G] [TopologicalSpace G] {H K : Subgroup G}
+    (h : H = K) (g : G) : quotientHomeomorphOfEq h (g : G ⧸ H) = (g : G ⧸ K) :=
+  (rfl)
+
+/-- The inverse of `Subgroup.quotientHomeomorphOfEq` sends the class of `g` to the class of `g`. -/
+@[to_additive (attr := simp) /-- The inverse of `AddSubgroup.quotientHomeomorphOfEq` sends the
+class of `g` to the class of `g`. -/]
+theorem quotientHomeomorphOfEq_symm_mk {G : Type*} [Group G] [TopologicalSpace G]
+    {H K : Subgroup G} (h : H = K) (g : G) :
+    (quotientHomeomorphOfEq h).symm (g : G ⧸ K) = (g : G ⧸ H) :=
+  (rfl)
 
 open TauCeti
 

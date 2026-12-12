@@ -167,6 +167,16 @@ theorem continuous_iff_entryA_entryB {X : Type*} [TopologicalSpace X] {f : X →
     · exact hb.star
     · exact ha.star
 
+/-- The diagonal entry `a` is a continuous function on `SU(1,1)`. -/
+@[fun_prop]
+theorem continuous_entryA : Continuous entryA :=
+  (continuous_iff_entryA_entryB.1 continuous_id).1
+
+/-- The off-diagonal entry `b` is a continuous function on `SU(1,1)`. -/
+@[fun_prop]
+theorem continuous_entryB : Continuous entryB :=
+  (continuous_iff_entryA_entryB.1 continuous_id).2
+
 /-- The off-diagonal entry of an element of `SU(1,1)` is strictly smaller in norm than the
 diagonal entry, since `‖a‖ ^ 2 - ‖b‖ ^ 2 = 1`. -/
 theorem norm_entryB_lt_norm_entryA (g : SU11) : ‖g.entryB‖ < ‖g.entryA‖ := by

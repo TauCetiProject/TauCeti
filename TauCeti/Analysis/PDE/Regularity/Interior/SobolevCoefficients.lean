@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Normed.Module.Seminorm.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
@@ -18,6 +21,7 @@ import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Analysis.Sobolev.Wkp.InfinityMultiplication
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -96,6 +100,12 @@ restricted to an open set between `V` and `Ω` with compact closure in `Ω`
   `|G|_{m,2} ≤ |F|_{m,2} + n ^ m ∑_{l ≤ m} (m choose l) (n β l η (m - l + 1) + γ l η (m - l))`
   on the seminorms of the forcing for drift, mass and solution seminorms bounded by `β`, `γ`
   and `η`.
+* `TauCeti.PDE.exists_value_ae_eq_localizedForcing_and_norm_le`: for a fixed smooth compactly
+  supported cutoff `ψ`, the forcing `ψ F - ⟨∇u, a ∇ψ⟩ - ⟨∇ψ, a ∇u⟩ - u div(a ∇ψ)` of the equation
+  of `ψ u` lies in `W^{k,2}(Ω)` with norm at most `C (‖F‖ + A ‖U‖)`, where `A` bounds the
+  derivatives of order at most `k + 1` of the entries of `a` and `u` is the first-order part of
+  `U ∈ W^{k+1,2}(Ω)`. Its drift `a(eᵢ, ∇ψ) + a(∇ψ, eᵢ)` and mass `div(a ∇ψ)` lie in `W^{k,∞}(Ω)`,
+  so the forcing is bounded like that of the principal equation above.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_wkp_top`: interior
   `H^{k+2}` regularity for principal coefficients in `W^{k+1,∞}(Ω)`, lower-order coefficients in
   `W^{k,∞}(Ω)` and data in `W^{k,2}(Ω)`.
@@ -589,6 +599,316 @@ theorem exists_wkp_forcing_energyFormH1_principal_eq_of_wkp_top
   obtain ⟨G, hG, -⟩ := exists_wkp_forcing_energyFormH1_principal_eq_and_seminorm_le_of_wkp_top ha k
     B hB C hC w hw hu hβ (hγ ()) (hη ())
   exact ⟨G, hG⟩
+
+/-! ### The forcing of a localized equation -/
+
+section LocalizedForcing
+
+local notation "E" => EuclideanSpace ℝ ι
+
+/-- A smooth compactly supported function represents an element of `W^{k,∞}(Ω)` whose seminorms
+are bounded by a constant that depends only on the function. -/
+private theorem exists_wkp_top_of_hasCompactSupport (k : ℕ) {φ : E → ℝ} (hφ : ContDiff ℝ k φ)
+    (hφc : HasCompactSupport φ) :
+    ∃ N : ℝ, 0 ≤ N ∧ ∃ P : Wkp mu Omega ∞ k,
+      (Wkp.value k P : E → ℝ) =ᵐ[mu.restrict Omega] φ ∧
+        ∀ l (hl : l ≤ k), Wkp.seminorm k l hl P ≤ N := by
+  obtain ⟨N, hN0, hN⟩ := hφc.exists_bound_iteratedFDeriv_of_contDiff hφ
+  obtain ⟨P, hP, hPs⟩ := Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu)
+    (Omega := Omega) k hφ.contDiffOn (R := fun _ => N) (fun _ _ => hN0)
+    fun l hl x _ => hN l hl x
+  exact ⟨N, hN0, P, hP, hPs⟩
+
+/-- The first and second derivatives `∂ⱼψ` and `∂ᵢ∂ⱼψ` of a smooth compactly supported `ψ` are
+the values of elements of `W^{k,∞}(Ω)` whose seminorms have a common bound `N`. -/
+private theorem exists_wkp_top_fderiv_of_hasCompactSupport (k : ℕ) {ψ : E → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) :
+    ∃ N : ℝ, 0 ≤ N ∧ ∃ P : ι → Wkp mu Omega ∞ k, ∃ Q : ι → ι → Wkp mu Omega ∞ k,
+      (∀ j, (Wkp.value k (P j) : E → ℝ) =ᵐ[mu.restrict Omega]
+        fun x => fderiv ℝ ψ x (EuclideanSpace.basisFun ι ℝ j)) ∧
+      (∀ i j, (Wkp.value k (Q i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+        fderiv ℝ (fderiv ℝ ψ) x (EuclideanSpace.basisFun ι ℝ i) (EuclideanSpace.basisFun ι ℝ j)) ∧
+      (∀ j l (hl : l ≤ k), Wkp.seminorm k l hl (P j) ≤ N) ∧
+      ∀ i j l (hl : l ≤ k), Wkp.seminorm k l hl (Q i j) ≤ N := by
+  set e := EuclideanSpace.basisFun ι ℝ
+  choose N₁ hN₁ P hP hPs using fun j => exists_wkp_top_of_hasCompactSupport (mu := mu)
+    (Omega := Omega) k ((hψ.fderiv_right (m := k) (by exact_mod_cast le_top)).clm_apply
+      contDiff_const) ((hψc.fderiv (𝕜 := ℝ)).comp_left (g := fun L : E →L[ℝ] ℝ => L (e j)) rfl)
+  choose N₂ hN₂ Q hQ hQs using fun i j => exists_wkp_top_of_hasCompactSupport (mu := mu)
+    (Omega := Omega) k (((hψ.fderiv_right (m := ∞) (by exact_mod_cast le_top)).fderiv_right
+      (m := k) (by exact_mod_cast le_top)).clm_apply contDiff_const |>.clm_apply contDiff_const)
+    (((hψc.fderiv (𝕜 := ℝ)).fderiv (𝕜 := ℝ)).comp_left
+      (g := fun L : E →L[ℝ] E →L[ℝ] ℝ => L (e i) (e j)) rfl)
+  -- The sum of all the bounds bounds each of them.
+  have h₁ : 0 ≤ ∑ j, N₁ j := Finset.sum_nonneg fun j _ => hN₁ j
+  have h₂ : 0 ≤ ∑ i, ∑ j, N₂ i j :=
+    Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => hN₂ i j
+  refine ⟨∑ j, N₁ j + ∑ i, ∑ j, N₂ i j, add_nonneg h₁ h₂, P, Q, hP, hQ,
+    fun j l hl => (hPs j l hl).trans (le_add_of_le_of_nonneg
+      (Finset.single_le_sum (fun j _ => hN₁ j) (Finset.mem_univ j)) h₂),
+    fun i j l hl => (hQs i j l hl).trans (le_add_of_nonneg_of_le h₁
+      ((Finset.single_le_sum (fun j _ => hN₂ i j) (Finset.mem_univ j)).trans
+        (Finset.single_le_sum (f := fun i => ∑ j, N₂ i j)
+          (fun i _ => Finset.sum_nonneg fun j _ => hN₂ i j) (Finset.mem_univ i))))⟩
+
+/-- The drift coefficient of the localized equation: `a(eᵢ, ∇ψ) + a(∇ψ, eᵢ)` is
+`∑ⱼ (aᵢⱼ + aⱼᵢ) ∂ⱼψ`. -/
+private theorem matrixBilinearForm_basisFun_gradient_add_eq_sum (A : Matrix ι ι ℝ)
+    (ψ : E → ℝ) (x : E) (i : ι) :
+    matrixBilinearForm A (EuclideanSpace.basisFun ι ℝ i) (∇ ψ x) +
+        matrixBilinearForm A (∇ ψ x) (EuclideanSpace.basisFun ι ℝ i) =
+      ∑ j, (A i j + A j i) * fderiv ℝ ψ x (EuclideanSpace.basisFun ι ℝ j) := by
+  rw [← matrixBilinearForm_transpose_apply A (EuclideanSpace.basisFun ι ℝ i) (∇ ψ x),
+    matrixBilinearForm_basisFun_left, matrixBilinearForm_basisFun_left, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [inner_gradient_left, Matrix.transpose_apply]
+  ring
+
+/-- **The drift of the localized equation in `W^{k,∞}`.** If the entries of `a` and the first
+derivatives `∂ⱼψ` are the values of elements of `W^{k,∞}(Ω)` with seminorms at most `A` and `N`,
+then the drift coefficients `a(eᵢ, ∇ψ) + a(∇ψ, eᵢ)` are the values of elements of `W^{k,∞}(Ω)`
+with seminorms at most `2 n (n + 1) ^ k 2 ^ k N A`. -/
+private theorem exists_wkp_top_drift_localizedForcing {k : ℕ} {a : E → Matrix ι ι ℝ}
+    {ψ : E → ℝ} {A N : ℝ} (hA : 0 ≤ A) (hN : 0 ≤ N) (Aw : ι → ι → Wkp mu Omega ∞ k)
+    (hAw : ∀ i j, (Wkp.value k (Aw i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    (hAws : ∀ i j l (hl : l ≤ k), Wkp.seminorm k l hl (Aw i j) ≤ A) (P : ι → Wkp mu Omega ∞ k)
+    (hP : ∀ j, (Wkp.value k (P j) : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => fderiv ℝ ψ x (EuclideanSpace.basisFun ι ℝ j))
+    (hPs : ∀ j l (hl : l ≤ k), Wkp.seminorm k l hl (P j) ≤ N) :
+    ∃ B : ι → Wkp mu Omega ∞ k,
+      (∀ i, (Wkp.value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+        matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ x) +
+          matrixBilinearForm (a x) (∇ ψ x) (EuclideanSpace.basisFun ι ℝ i)) ∧
+      ∀ i l (hl : l ≤ k), Wkp.seminorm k l hl (B i) ≤
+        2 * Fintype.card ι * (((Fintype.card ι : ℝ) + 1) ^ k * 2 ^ k) * N * A := by
+  set c₁ : ℝ := ((Fintype.card ι : ℝ) + 1) ^ k * 2 ^ k
+  choose Z hZ using fun i j => Wkp.exists_value_ae_eq_mul_top k (Aw i j + Aw j i) (P j)
+  have hZs : ∀ i j l (hl : l ≤ k), Wkp.seminorm k l hl (Z i j) ≤ c₁ * N * (2 * A) :=
+    fun i j l hl => (Wkp.seminorm_le_of_value_ae_eq_mul hl (hZ i j) (X := N) (Y := 2 * A)
+      (fun r hr => hPs j r _) (fun r hr => (map_add_le_add _ _ _).trans
+        (by linarith [hAws i j r (hr.trans hl), hAws j i r (hr.trans hl)])) (by positivity)).trans
+      (by rw [abs_of_nonneg hN, finrank_euclideanSpace])
+  refine ⟨fun i => ∑ j, Z i j, fun i => ?_, fun i l hl => ?_⟩
+  · filter_upwards [Wkp.value_finsetSum_ae k Finset.univ (Z i), ae_all_iff.2 (hZ i),
+      ae_all_iff.2 fun j => Wkp.value_add_ae k (Aw i j) (Aw j i), ae_all_iff.2 hP,
+      ae_all_iff.2 (hAw i), ae_all_iff.2 fun j => hAw j i] with x h₁ h₂ h₃ h₄ h₅ h₆
+    rw [h₁, matrixBilinearForm_basisFun_gradient_add_eq_sum]
+    simp only [h₂, h₃, Pi.add_apply, h₄, h₅, h₆]
+  · calc Wkp.seminorm k l hl (∑ j, Z i j) ≤ ∑ j, Wkp.seminorm k l hl (Z i j) :=
+          Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _
+      _ ≤ ∑ _j : ι, c₁ * N * (2 * A) := Finset.sum_le_sum fun j _ => hZs i j l hl
+      _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+
+/-- **The mass of the localized equation in `W^{k,∞}`.** If the entries of `a` are of class
+`C^{k+1}` on `Ω` and the values of elements of `W^{k+1,∞}(Ω)` with seminorms at most `A`, and the
+derivatives `∂ⱼψ` and `∂ᵢ∂ⱼψ` are the values of elements of `W^{k,∞}(Ω)` with seminorms at most
+`N`, then `div(a ∇ψ) = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼψ + ∑ᵢⱼ (∂ᵢaᵢⱼ) ∂ⱼψ` is the value of an element of
+`W^{k,∞}(Ω)` with seminorms at most `2 n² (n + 1) ^ k 2 ^ k N A`. -/
+private theorem exists_wkp_top_mass_localizedForcing {k : ℕ} {a : E → Matrix ι ι ℝ}
+    {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ) {A N : ℝ} (hA : 0 ≤ A) (hN : 0 ≤ N)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (k + 1) (fun x => a x i j) Omega)
+    (Aw : ι → ι → Wkp mu Omega ∞ (k + 1))
+    (hAw : ∀ i j, (Wkp.value (k + 1) (Aw i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
+    (hAws : ∀ i j l (hl : l ≤ k + 1), Wkp.seminorm (k + 1) l hl (Aw i j) ≤ A)
+    (P : ι → Wkp mu Omega ∞ k) (Q : ι → ι → Wkp mu Omega ∞ k)
+    (hP : ∀ j, (Wkp.value k (P j) : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => fderiv ℝ ψ x (EuclideanSpace.basisFun ι ℝ j))
+    (hQ : ∀ i j, (Wkp.value k (Q i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      fderiv ℝ (fderiv ℝ ψ) x (EuclideanSpace.basisFun ι ℝ i) (EuclideanSpace.basisFun ι ℝ j))
+    (hPs : ∀ j l (hl : l ≤ k), Wkp.seminorm k l hl (P j) ≤ N)
+    (hQs : ∀ i j l (hl : l ≤ k), Wkp.seminorm k l hl (Q i j) ≤ N) :
+    ∃ C : Wkp mu Omega ∞ k, (Wkp.value k C : E → ℝ) =ᵐ[mu.restrict Omega] divMatrixGradient a ψ ∧
+      ∀ l (hl : l ≤ k), Wkp.seminorm k l hl C ≤
+        2 * (Fintype.card ι : ℝ) ^ 2 * (((Fintype.card ι : ℝ) + 1) ^ k * 2 ^ k) * N * A := by
+  set e := EuclideanSpace.basisFun ι ℝ
+  set c₁ : ℝ := ((Fintype.card ι : ℝ) + 1) ^ k * 2 ^ k
+  -- The factors `aᵢⱼ` and `∂ᵢaᵢⱼ`, in `W^{k,∞}(Ω)` with seminorms at most `A`.
+  have hlow : ∀ i j l (hl : l ≤ k), Wkp.seminorm k l hl (Wkp.lowerOrder k (Aw i j)) ≤ A :=
+    fun i j l hl => by rw [Wkp.seminorm_lowerOrder]; exact hAws i j l _
+  have hder : ∀ i j l (hl : l ≤ k), Wkp.seminorm k l hl (Wkp.lineDerivL (e i) k (Aw i j)) ≤ A :=
+    fun i j l hl => (Wkp.seminorm_lineDerivL_le (e i) hl (Aw i j)).trans (by
+      rw [e.norm_eq_one, one_mul]
+      exact hAws i j (l + 1) _)
+  choose Y hY using fun i j => Wkp.exists_value_ae_eq_mul_top k (Wkp.lowerOrder k (Aw i j)) (Q i j)
+  choose X hX using fun i j => Wkp.exists_value_ae_eq_mul_top k
+    (Wkp.lineDerivL (e i) k (Aw i j)) (P j)
+  refine ⟨∑ i, ∑ j, (Y i j + X i j), ?_, fun l hl => ?_⟩
+  · have hval : ∀ i j, (Wkp.value k (Wkp.lowerOrder k (Aw i j)) : E → ℝ) =ᵐ[mu.restrict Omega]
+        fun x => a x i j := fun i j => by rw [← Wkp.value_succ]; exact hAw i j
+    have hderv : ∀ i j, (Wkp.value k (Wkp.lineDerivL (e i) k (Aw i j)) : E → ℝ)
+        =ᵐ[mu.restrict Omega] fun x => fderiv ℝ (fun y => a y i j) x (e i) := fun i j =>
+      Wkp.value_lineDerivL_ae_eq_of_contDiffOn k (Aw i j) (e i)
+        ((hsmooth i j).of_le (by exact_mod_cast Nat.le_add_left 1 k)) (hAw i j)
+    filter_upwards [Wkp.value_finsetSum_ae k Finset.univ fun i => ∑ j, (Y i j + X i j),
+      ae_all_iff.2 fun i => Wkp.value_finsetSum_ae k Finset.univ fun j => Y i j + X i j,
+      ae_all_iff.2 fun i => ae_all_iff.2 fun j => Wkp.value_add_ae k (Y i j) (X i j),
+      ae_all_iff.2 fun i => ae_all_iff.2 (hY i), ae_all_iff.2 fun i => ae_all_iff.2 (hX i),
+      ae_all_iff.2 fun i => ae_all_iff.2 (hval i), ae_all_iff.2 fun i => ae_all_iff.2 (hQ i),
+      ae_all_iff.2 hP, ae_all_iff.2 fun i => ae_all_iff.2 (hderv i),
+      ae_restrict_mem Omega.isOpen.measurableSet] with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ hx
+    rw [divMatrixGradient_eq_sum_fderiv_fderiv_apply_add_sum_fderiv_mul
+      (fun i j => ((hsmooth i j).differentiableOn (by simp)).differentiableAt
+        (Omega.isOpen.mem_nhds hx))
+      ((hψ.fderiv_right (m := 1) (by simp)).differentiable (by simp)).differentiableAt,
+      ← Finset.sum_add_distrib]
+    simp only [h₁, h₂, ← Finset.sum_add_distrib, h₃, Pi.add_apply, h₄, h₅, h₆, h₇, h₈, h₉, e]
+  · have hYs : ∀ i j, Wkp.seminorm k l hl (Y i j) ≤ c₁ * N * A := fun i j =>
+      (Wkp.seminorm_le_of_value_ae_eq_mul hl (hY i j) (X := N) (Y := A)
+        (fun r hr => hQs i j r _) (fun r hr => hlow i j r _) hA).trans
+        (by rw [abs_of_nonneg hN, finrank_euclideanSpace])
+    have hXs : ∀ i j, Wkp.seminorm k l hl (X i j) ≤ c₁ * N * A := fun i j =>
+      (Wkp.seminorm_le_of_value_ae_eq_mul hl (hX i j) (X := N) (Y := A)
+        (fun r hr => hPs j r _) (fun r hr => hder i j r _) hA).trans
+        (by rw [abs_of_nonneg hN, finrank_euclideanSpace])
+    refine (Seminorm.apply_sum_sum_le _ _ (B := 2 * c₁ * N * A) fun i j =>
+      (map_add_le_add _ _ _).trans (by linarith [hYs i j, hXs i j])).trans_eq ?_
+    ring
+
+/-- **The multipliers of the localized equation in `W^{k,∞}`.** Let `ψ` be smooth with compact
+support. There is a constant `C₀` such that for every field `a` whose entries are of class
+`C^{k+1}` on `Ω` with derivatives of order at most `k + 1` bounded by `A` there, the drift
+coefficients `a(eᵢ, ∇ψ) + a(∇ψ, eᵢ)` and the mass `div(a ∇ψ)` of the equation of `ψ u` are the
+values of elements of `W^{k,∞}(Ω)` with seminorms at most `C₀ A`. -/
+private theorem exists_localizedForcing_multipliers (k : ℕ) {ψ : E → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    (hψc : HasCompactSupport ψ) :
+    ∃ C₀ : ℝ, 0 ≤ C₀ ∧ ∀ ⦃a : E → Matrix ι ι ℝ⦄ ⦃A : ℝ⦄, 0 ≤ A →
+      (∀ i j, ContDiffOn ℝ (k + 1) (fun x => a x i j) Omega) →
+      (∀ i j l, l ≤ k + 1 → ∀ x ∈ Omega, ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
+      ∃ B : ι → Wkp mu Omega ∞ k, ∃ C : Wkp mu Omega ∞ k,
+        (∀ i, (Wkp.value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+          matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ x) +
+            matrixBilinearForm (a x) (∇ ψ x) (EuclideanSpace.basisFun ι ℝ i)) ∧
+        ((Wkp.value k C : E → ℝ) =ᵐ[mu.restrict Omega] divMatrixGradient a ψ) ∧
+        (∀ i l (hl : l ≤ k), Wkp.seminorm k l hl (B i) ≤ C₀ * A) ∧
+        ∀ l (hl : l ≤ k), Wkp.seminorm k l hl C ≤ C₀ * A := by
+  set n : ℝ := (Fintype.card ι : ℝ)
+  obtain ⟨N, hN, P, Q, hP, hQ, hPs, hQs⟩ :=
+    exists_wkp_top_fderiv_of_hasCompactSupport (mu := mu) (Omega := Omega) k hψ hψc
+  set c₁ : ℝ := (n + 1) ^ k * 2 ^ k
+  refine ⟨2 * n ^ 2 * c₁ * N + 2 * n * c₁ * N, by positivity, ?_⟩
+  intro a A hA hsmooth hbd
+  -- The entries of `a`, in `W^{k+1,∞}(Ω)` with seminorms at most `A`.
+  choose Aw hAw hAws using fun i j =>
+    Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (mu := mu) (Omega := Omega) (k + 1)
+      (hsmooth i j) (R := fun _ => A) (fun _ _ => hA) fun l hl x hx => hbd i j l hl x hx
+  obtain ⟨B, hB, hBs⟩ := exists_wkp_top_drift_localizedForcing hA hN
+    (fun i j => Wkp.lowerOrder k (Aw i j)) (fun i j => by rw [← Wkp.value_succ]; exact hAw i j)
+    (fun i j l hl => by rw [Wkp.seminorm_lowerOrder]; exact hAws i j l _) P hP hPs
+  obtain ⟨C, hC, hCs⟩ :=
+    exists_wkp_top_mass_localizedForcing hψ hA hN hsmooth Aw hAw hAws P Q hP hQ hPs hQs
+  have h₁ : 0 ≤ 2 * n ^ 2 * c₁ * N * A := by positivity
+  have h₂ : 0 ≤ 2 * n * c₁ * N * A := by positivity
+  exact ⟨B, C, hB, hC, fun i l hl => (hBs i l hl).trans (by nlinarith),
+    fun l hl => (hCs l hl).trans (by nlinarith)⟩
+
+/-- The localized forcing, written through its multipliers: if `T`, `Mᵢ` and `N` have the values
+`F ψ`, `(∂ᵢu) bᵢ` and `u div(a ∇ψ)`, where `bᵢ = a(eᵢ, ∇ψ) + a(∇ψ, eᵢ)`, then `T - ∑ᵢ Mᵢ - N` has
+the value `ψ F - ⟨∇u, a ∇ψ⟩ - ⟨∇ψ, a ∇u⟩ - u div(a ∇ψ)`. -/
+private theorem value_sub_sum_sub_ae_eq_localizedForcing {k : ℕ} {a : E → Matrix ι ι ℝ}
+    {ψ : E → ℝ} {F : Wkp mu Omega 2 k} {U : Wkp mu Omega 2 (k + 1)} {Ψ Cm : Wkp mu Omega ∞ k}
+    {B : ι → Wkp mu Omega ∞ k} {T Nm : Wkp mu Omega 2 k} {M : ι → Wkp mu Omega 2 k}
+    (hΨ : (Wkp.value k Ψ : E → ℝ) =ᵐ[mu.restrict Omega] ψ)
+    (hB : ∀ i, (Wkp.value k (B i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      matrixBilinearForm (a x) (EuclideanSpace.basisFun ι ℝ i) (∇ ψ x) +
+        matrixBilinearForm (a x) (∇ ψ x) (EuclideanSpace.basisFun ι ℝ i))
+    (hC : (Wkp.value k Cm : E → ℝ) =ᵐ[mu.restrict Omega] divMatrixGradient a ψ)
+    (hT : (Wkp.value k T : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => Wkp.value k F x * Wkp.value k Ψ x)
+    (hM : ∀ i, (Wkp.value k (M i) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      Wkp.value k (Wkp.lineDerivL (EuclideanSpace.basisFun ι ℝ i) k U) x * Wkp.value k (B i) x)
+    (hNm : (Wkp.value k Nm : E → ℝ) =ᵐ[mu.restrict Omega]
+      fun x => Wkp.value k (Wkp.lowerOrder k U) x * Wkp.value k Cm x) :
+    Wkp.value k (T - ∑ i, M i - Nm) =ᵐ[mu.restrict Omega]
+      localizedForcing a ψ (Wkp.value k F) (Wkp.firstOrder k U) := by
+  set e := EuclideanSpace.basisFun ι ℝ
+  set u := Wkp.firstOrder k U
+  have hu : Wkp.value k (Wkp.lowerOrder k U) = W1p.value u := by
+    rw [← Wkp.value_succ, Wkp.value_firstOrder]
+  rw [Wkp.value_sub, Wkp.value_sub]
+  filter_upwards [Lp.coeFn_sub (Wkp.value k T - Wkp.value k (∑ i, M i)) (Wkp.value k Nm),
+    Lp.coeFn_sub (Wkp.value k T) (Wkp.value k (∑ i, M i)),
+    Wkp.value_finsetSum_ae k Finset.univ M, hT, hΨ, ae_all_iff.2 hM, ae_all_iff.2 hB, hNm, hC,
+    ae_all_iff.2 fun i => Wkp.value_lineDerivL_ae (e i) k U]
+    with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉ h₁₀
+  rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, h₄, h₅, h₈, h₉, hu, localizedForcing_def]
+  simp only [h₆, h₇, h₁₀]
+  -- Expand both bilinear terms along the basis in the slot of `∇u`.
+  have hB₁ := sum_inner_mul_matrixBilinearForm (A := a x) (W1p.gradient u x) (∇ ψ x)
+  have hB₂ : ∑ i, ⟪W1p.gradient u x, e i⟫_ℝ * matrixBilinearForm (a x) (∇ ψ x) (e i) =
+      matrixBilinearForm (a x) (∇ ψ x) (W1p.gradient u x) := by
+    simpa only [matrixBilinearForm_transpose_apply] using
+      sum_inner_mul_matrixBilinearForm (A := (a x).transpose) (W1p.gradient u x) (∇ ψ x)
+  rw [← hB₁, ← hB₂]
+  simp only [mul_add, Finset.sum_add_distrib]
+  ring
+
+/-- **The localized forcing, uniformly in the coefficients.** Let `ψ` be smooth with compact
+support and let `k ≥ 0`. There is a constant `C` with the following property. Let the entries of
+`a` be of class `C^{k+1}` on `Ω` with derivatives of order at most `k + 1` bounded by `A` there,
+let `F ∈ W^{k,2}(Ω)` and let `u` be the first-order part of `U ∈ W^{k+1,2}(Ω)`. Then the forcing
+`ψ F - ⟨∇u, a ∇ψ⟩ - ⟨∇ψ, a ∇u⟩ - u div(a ∇ψ)` of the equation of `ψ u`
+(`TauCeti.PDE.localizedForcing`) is the value of some `h ∈ W^{k,2}(Ω)` with
+`‖h‖ ≤ C (‖F‖ + A ‖U‖)`. The constant depends only on `ψ`, `k` and the dimension. This is the
+quantitative form of `TauCeti.PDE.exists_value_ae_eq_localizedForcing`. -/
+theorem exists_value_ae_eq_localizedForcing_and_norm_le (k : ℕ) {ψ : E → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ ⦃a : E → Matrix ι ι ℝ⦄ ⦃A : ℝ⦄, 0 ≤ A →
+      (∀ i j, ContDiffOn ℝ (k + 1) (fun x => a x i j) Omega) →
+      (∀ i j l, l ≤ k + 1 → ∀ x ∈ Omega, ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ A) →
+      ∀ (F : Wkp mu Omega 2 k) (U : Wkp mu Omega 2 (k + 1)),
+        ∃ h : Wkp mu Omega 2 k, Wkp.value k h =ᵐ[mu.restrict Omega]
+            localizedForcing a ψ (Wkp.value k F) (Wkp.firstOrder k U) ∧
+          ‖h‖ ≤ C * (‖F‖ + A * ‖U‖) := by
+  set e := EuclideanSpace.basisFun ι ℝ
+  set n : ℝ := (Fintype.card ι : ℝ)
+  obtain ⟨C₀, hC₀, hmult⟩ :=
+    exists_localizedForcing_multipliers (mu := mu) (Omega := Omega) k hψ hψc
+  obtain ⟨Nψ, hNψ, Ψ, hΨ, hΨs⟩ := exists_wkp_top_of_hasCompactSupport (mu := mu)
+    (Omega := Omega) k (hψ.of_le (by exact_mod_cast le_top)) hψc
+  set c₁ : ℝ := (n + 1) ^ k * 2 ^ k
+  refine ⟨(k + 1) * c₁ * (Nψ + (n + 1) * C₀), by positivity, ?_⟩
+  intro a A hA hsmooth hbd F U
+  obtain ⟨B, Cm, hB, hC, hBs, hCs⟩ := hmult hA hsmooth hbd
+  -- The forcing is `ψ F - ∑ᵢ (∂ᵢu) bᵢ - u div(a ∇ψ)`.
+  obtain ⟨T, hT⟩ := Wkp.exists_value_ae_eq_mul_top k F Ψ
+  choose M hM using fun i => Wkp.exists_value_ae_eq_mul_top k (Wkp.lineDerivL (e i) k U) (B i)
+  obtain ⟨Nm, hNm⟩ := Wkp.exists_value_ae_eq_mul_top k (Wkp.lowerOrder k U) Cm
+  refine ⟨T - ∑ i, M i - Nm,
+    value_sub_sum_sub_ae_eq_localizedForcing hΨ hB hC hT hM hNm, ?_⟩
+  -- Each seminorm is bounded by the Leibniz estimate.
+  have hs : ∀ m (hm : m ≤ k), Wkp.seminorm k m hm (T - ∑ i, M i - Nm) ≤
+      c₁ * (Nψ * ‖F‖ + (n + 1) * C₀ * A * ‖U‖) := by
+    intro m hm
+    have hTs : Wkp.seminorm k m hm T ≤ c₁ * Nψ * ‖F‖ :=
+      (Wkp.seminorm_le_of_value_ae_eq_mul hm hT (X := Nψ) (Y := ‖F‖) (fun r hr => hΨs r _)
+        (fun r hr => Wkp.seminorm_le_norm _ F) (norm_nonneg F)).trans
+          (by rw [abs_of_nonneg hNψ, finrank_euclideanSpace])
+    refine (seminorm_sub_sum_sub_le hm B Cm U M hM Nm hNm (β := fun _ => C₀ * A)
+      (γ := fun _ => C₀ * A) (η := fun _ => ‖U‖) (fun i l hl => hBs i l hl)
+      (fun l hl => hCs l hl) fun l hl => Wkp.seminorm_le_norm hl U).trans ?_
+    have hsum := pow_mul_sum_choose_mul_le (n := n) (X := (n + 1) * C₀ * A) (Y := ‖U‖)
+      (j := 0) (by positivity) (norm_nonneg U) hm
+    rw [add_zero, add_zero, abs_of_nonneg (by positivity)] at hsum
+    have hrw : (Fintype.card ι : ℝ) ^ m * ∑ l ∈ Finset.range (m + 1), (m.choose l : ℝ) *
+        ((Fintype.card ι : ℝ) * (C₀ * A) * ‖U‖ + C₀ * A * ‖U‖) =
+        n ^ m * ∑ l ∈ Finset.range (m + 1), (m.choose l : ℝ) * ((n + 1) * C₀ * A) * ‖U‖ :=
+      congrArg _ (Finset.sum_congr rfl fun l _ => by ring)
+    rw [hrw]
+    linarith
+  calc ‖T - ∑ i, M i - Nm‖ ≤ ∑ j : Fin (k + 1), Wkp.seminorm k j j.is_le (T - ∑ i, M i - Nm) :=
+        Wkp.norm_le_sum_seminorm k _
+    _ ≤ ∑ _j : Fin (k + 1), c₁ * (Nψ * ‖F‖ + (n + 1) * C₀ * A * ‖U‖) :=
+        Finset.sum_le_sum fun j _ => hs j j.is_le
+    _ = (k + 1) * c₁ * (Nψ * ‖F‖ + (n + 1) * C₀ * A * ‖U‖) := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        push_cast
+        ring
+    _ ≤ (k + 1) * c₁ * (Nψ + (n + 1) * C₀) * (‖F‖ + A * ‖U‖) := by
+        have h₁ : 0 ≤ (k + 1) * c₁ := by positivity
+        nlinarith [mul_nonneg h₁ (by positivity : 0 ≤ Nψ * (A * ‖U‖)),
+          mul_nonneg h₁ (by positivity : 0 ≤ (n + 1) * C₀ * ‖F‖)]
+
+end LocalizedForcing
 
 /-! ### Interior `H^{k+2}` regularity -/
 

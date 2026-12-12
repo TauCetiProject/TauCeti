@@ -329,7 +329,7 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
   -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
   have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
     (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
-  refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F)
+  refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F) (R₁ := 2)
     (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
     (fun _ _ ↦ rfl) (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl)
     (contDiff_uncurry_model bout) ha hsep hout (x := fun _ _ ↦ 0)

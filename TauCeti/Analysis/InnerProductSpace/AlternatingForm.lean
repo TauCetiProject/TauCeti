@@ -60,6 +60,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   multiplication, with its degree-zero and top-degree forms
   `TauCeti.curryLeftFlipL_wedgeCovector_zero` and
   `TauCeti.wedgeCovector_curryLeftFlipL_of_eq_finrank`.
+* `TauCeti.wedgeCovector_zero_apply`, `TauCeti.wedgeCovector_one_apply`: exterior multiplication
+  by `⟪u, ·⟫` evaluated on functions and on one-forms.
 * `TauCeti.alternatingFormEquiv_symm_alternatizeUncurryFin`: the alternation of a linear map to
   `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)` in an orthonormal frame.
 * `TauCeti.alternatingFormEquiv_ιMulti_twoVectorContraction`: on two-forms, the interior product
@@ -357,6 +359,27 @@ theorem curryLeftFlipL_wedgeCovector_zero (u w : V) (α : V [⋀^Fin 0]→L[ℝ]
   simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply,
     innerₗ_apply_apply] at h
   rw [wedgeCovector_alternatingFormEquiv, curryLeftFlipL_alternatingFormEquiv, h, map_smul]
+
+/-- Exterior multiplication by `⟪u, ·⟫` on a function: `(⟪u, ·⟫ ∧ c)(v) = ⟪v, u⟫ c`. -/
+@[simp]
+theorem wedgeCovector_zero_apply (u v : V) (c : V [⋀^Fin 0]→L[ℝ] ℝ) :
+    wedgeCovector u 0 c ![v] = ⟪v, u⟫ * c ![] := by
+  have h := congrArg (fun β ↦ β ![]) (curryLeftFlipL_wedgeCovector_zero v u c)
+  simp only [smul_apply, curryLeftFlipL_apply_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply, smul_eq_mul] at h
+  exact h
+
+/-- Exterior multiplication by `⟪u, ·⟫` on a one-form:
+`(⟪u, ·⟫ ∧ α)(a, b) = ⟪a, u⟫ α(b) - ⟪b, u⟫ α(a)`. -/
+@[simp]
+theorem wedgeCovector_one_apply (u : V) (α : V [⋀^Fin 1]→L[ℝ] ℝ) (a b : V) :
+    wedgeCovector u 1 α ![a, b] = ⟪a, u⟫ * α ![b] - ⟪b, u⟫ * α ![a] := by
+  have h := congrArg (fun β ↦ β ![b]) (curryLeftFlipL_wedgeCovector_add a u 0 α)
+  have h₀ := congrArg (fun β ↦ β ![]) (curryLeftFlipL_wedgeCovector_zero b u
+    (curryLeftFlipL (n := 0) a α))
+  simp only [add_apply, smul_apply, curryLeftFlipL_apply_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply, smul_eq_mul] at h h₀
+  linarith
 
 /-- **The anticommutation relation in the top degree**: `⟪w, ·⟫ ∧ ι_u α = ⟪u, w⟫ α` for forms of
 degree `k + 1 = dim V`, since there are no nonzero forms of degree above the dimension. -/

@@ -27,7 +27,8 @@ bilinear multiplication and convolution available with that module structure.
 The dual numbers are a finite module over their coefficient ring, so dual numbers over an
 Artinian ring are also Artinian, and dual numbers over a finite or free module are again finite
 or free.
-Multiplication by `ε` is exact over any semiring. Over any ring, each element
+Multiplication by `ε` is exact over any semiring, and the `ε`-part of `ε x` is the scalar part
+of `x` (`DualNumber.snd_eps_mul`). Over any ring, each element
 `1 + inr c` is a unit with inverse `1 - inr c`; these units multiply by adding the
 infinitesimal parts, so the `n`th power of `1 + inr c` is `1 + inr (n • c)`, and `1 + inr c`
 determines `c`.
@@ -194,6 +195,16 @@ theorem eq_snd_smul_eps_iff (x : R[ε]) : x = x.snd • ε ↔ x.fst = 0 := by
   refine ⟨fun h ↦ by rw [h, fst_smul, fst_eps, smul_zero], fun h ↦ ?_⟩
   conv_lhs => rw [← inl_fst_add_inr_snd_eq x]
   rw [h, inl_zero, zero_add, inr_eq_smul_eps]
+
+end DualNumber
+
+namespace DualNumber
+
+variable {R : Type*} [Semiring R]
+
+/-- Multiplying by `ε` moves the scalar part of a dual number to its `ε`-part. -/
+theorem snd_eps_mul (x : R[ε]) : (ε * x).snd = x.fst := by
+  rw [snd_mul, fst_eps, snd_eps, zero_mul, zero_add, one_mul]
 
 end DualNumber
 

@@ -51,21 +51,37 @@ finite vacuum.
   `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, for the self-dual character `ψ₀` of `𝔸_f`.
 * `TauCeti.WeilData.innerSL_finHeisenbergOp_dataVacuum`: `⟨ϱ_f(y) vac, vac⟩` is the indicator of
   `Ôⁿ` at `y`, and `ϱ_f(y) vac = vac` for `y ∈ Ôⁿ` (`TauCeti.WeilData.finHeisenbergOp_dataVacuum`).
+* `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp`: `ϱ_f(x) ϱ_f(y)` is a scalar multiple of
+  `ϱ_f(x + y)`, so `ϱ_f(z) vac` is a scalar multiple of `ϱ_f(z + w) vac` for `w ∈ Ôⁿ`
+  (`TauCeti.WeilData.finHeisenbergOp_dataVacuum_eq_smul_add`).
+* `TauCeti.WeilData.innerSL_finHeisenbergOp_rep_dataVacuum`,
+  `TauCeti.WeilData.span_finHeisenbergOp_rep_dataVacuum`: for representatives `r(q)` of
+  `𝔸_fⁿ / Ôⁿ`, the vectors `ϱ_f(r(q)) vac` are orthonormal and span the finite part `𝒮_f(V)`.
+* `TauCeti.WeilData.finHeisenbergOp_mem_finitePart`,
+  `TauCeti.WeilData.projReal_eq_self_of_mem_finitePart`: `𝒮_f(V)` is stable under every `ϱ_f(z)`,
+  and `pr_∞ f = f` for `f ∈ 𝒮_f(V)`.
+* `TauCeti.WeilData.projReal_apply_coordEquiv`: `(pr_∞ f)(κ y, α z) = e_∞(y) · f(0, α z)`.
 
 ## Attribution
 
 The space of data and its operators correspond to `New.𝒮`, `New.Space.ϱ`, `New.Space.vacElem`,
 `New.Space.integrated`, `New.Space.finHeisenbergOp` and `New.Space.projReal` in
-`src/Lib/Weil/Construction/AdelicRepresentation.lean` and to `New.Space.finitePart` in
-`src/Lib/Weil/Construction/VacuumProjections.lean` of grh-lean
+`grh/src/Lib/Weil/Construction/AdelicRepresentation.lean` and to `New.Space.finitePart` in
+`grh/src/Lib/Weil/Construction/VacuumProjections.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, revision 72fead102f663d5c7a407964a13dc0cf9d977207,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The statements and proofs here, through the
 identification of the adelic datum with the product of its infinite and finite parts, were
 written independently. The laws of the finite Heisenberg operators are ported from
-`New.Space.finHeisenbergOp_vacElem` and its neighbours in
+`New.Space.finHeisenbergOp_vacElem` and its neighbours, and the laws of the finite part from
+`New.Space.finHeisenbergOp_mem_finitePart`, `New.Space.integrated_finHeisenbergOp` and
+`New.Space.projReal_eq_self_of_mem_finitePart`, in
 `src/Lib/Weil/Construction/VacuumProjections.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
-descended from grh-lean).
+descended from grh-lean). The orthonormality and span of the translates of the vacuum by
+representatives are ported from `New.Space.dataInner_finHeisenbergOp_rep_vacElem` and
+`New.Space.span_finHeisenbergOp_rep_vacElem` in
+`grh/src/Lib/Weil/Construction/VacuumProjections.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision 72fead102f663d5c7a407964a13dc0cf9d977207).
 
 ## References
 
@@ -254,6 +270,14 @@ theorem finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.sp
     W.finHeisenbergOp s z f = (W.semichar z : ℂ) • W.dataHeisenbergRep s (W.finVec z) f := by
   simp [finHeisenbergOp]
 
+/-- The Heisenberg operator of a finite vector is the inverse semicharacter times the finite
+Heisenberg operator: `ϱ(finVec z) f = semi(z)⁻¹ · ϱ_f(z) f`. -/
+theorem dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E])
+    (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.finVec z) f =
+      (((W.semichar z)⁻¹ : Circle) : ℂ) • W.finHeisenbergOp s z f := by
+  rw [finHeisenbergOp_apply, ← Circle.smul_def, ← Circle.smul_def, inv_smul_smul]
+
 /-- A finite Heisenberg operator preserves norms: `‖ϱ_f(z) f‖ = ‖f‖`. -/
 theorem norm_finHeisenbergOp_apply (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
     ‖W.finHeisenbergOp s z f‖ = ‖f‖ := by
@@ -289,6 +313,19 @@ theorem finHeisenbergOp_finHeisenbergOp_of_mem (s : n → ℤˣ) {x y : n → �
     adelicHeisenbergDatum_finVec_finVec, finiteDatum_apply, smul_smul, finVec_add,
     W.semichar_add_of_forall_mem hx hy, Circle.coe_mul]
   ring_nf
+
+/-- **The composition law of the finite Heisenberg operators**: `ϱ_f(x) ϱ_f(y)` is
+`ϱ_f(x + y)` times the scalar `semi(x) semi(y) β_f(x, y) / semi(x + y)`. -/
+theorem finHeisenbergOp_finHeisenbergOp (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.finHeisenbergOp s x (W.finHeisenbergOp s y f) =
+      ((W.semichar x * W.semichar y / W.semichar (x + y) : Circle) * W.finiteDatum n x y : ℂ) •
+        W.finHeisenbergOp s (x + y) f := by
+  simp only [finHeisenbergOp_apply, map_smul, HeisenbergDatum.Representation.apply_apply,
+    adelicHeisenbergDatum_finVec_finVec, smul_smul, finVec_add]
+  congr 1
+  have h := Circle.coe_ne_zero (W.semichar (x + y))
+  rw [Circle.coe_div, Circle.coe_mul]
+  field_simp
 
 /-- **Twisted commutation of the finite Heisenberg operators**:
 `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, where `y* x = Σ_i conj y_i x_i`. -/
@@ -335,6 +372,15 @@ theorem finHeisenbergOp_dataVacuum (s : n → ℤˣ) {y : n → 𝔸ᶠ[E]}
   · rw [W.innerSL_finHeisenbergOp, hvac]
   · simpa [hy] using W.innerSL_finHeisenbergOp_dataVacuum s y
 
+/-- Translating by an integral vector moves a translate of the vacuum only by a scalar:
+`ϱ_f(z) vac = (semi(z) semi(w) β_f(z, w) / semi(z + w)) · ϱ_f(z + w) vac` for `w ∈ Ôⁿ`. -/
+theorem finHeisenbergOp_dataVacuum_eq_smul_add (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) {w : n → 𝔸ᶠ[E]}
+    (hw : w ∈ piIntegralAdeles (𝓞 E) E n) :
+    W.finHeisenbergOp s z (W.dataVacuum s) =
+      ((W.semichar z * W.semichar w / W.semichar (z + w) : Circle) * W.finiteDatum n z w : ℂ) •
+        W.finHeisenbergOp s (z + w) (W.dataVacuum s) := by
+  rw [← finHeisenbergOp_finHeisenbergOp, W.finHeisenbergOp_dataVacuum s hw]
+
 /-- The finite part is the span of the finite Heisenberg translates of the vacuum. -/
 theorem finitePart_def (s : n → ℤˣ) :
     W.finitePart s = Submodule.span ℂ
@@ -345,6 +391,84 @@ theorem finitePart_def (s : n → ℤˣ) :
 theorem finHeisenbergOp_vacuum_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) :
     W.finHeisenbergOp s z (W.dataVacuum s) ∈ W.finitePart s :=
   Submodule.subset_span ⟨z, rfl⟩
+
+/-- The vacuum lies in the finite part. -/
+theorem dataVacuum_mem_finitePart (s : n → ℤˣ) : W.dataVacuum s ∈ W.finitePart s := by
+  simpa [finHeisenbergOp_apply] using W.finHeisenbergOp_vacuum_mem_finitePart s 0
+
+/-- **The finite part is stable under the finite Heisenberg operators**: `ϱ_f(z) f ∈ 𝒮_f(V)` for
+`f ∈ 𝒮_f(V)`. -/
+theorem finHeisenbergOp_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) {f : W.spaceOfData s}
+    (hf : f ∈ W.finitePart s) : W.finHeisenbergOp s z f ∈ W.finitePart s := by
+  rw [finitePart_def] at hf
+  refine Submodule.span_le (p := (W.finitePart s).comap (W.finHeisenbergOp s z).toLinearMap)
+    |>.2 (Set.range_subset_iff.2 fun y ↦ ?_) hf
+  -- `ϱ_f(z) ϱ_f(y) vac` is a multiple of `ϱ_f(z + y) vac`
+  simpa only [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    finHeisenbergOp_finHeisenbergOp] using
+    Submodule.smul_mem _ _ (W.finHeisenbergOp_vacuum_mem_finitePart s (z + y))
+
+/-- The finite Heisenberg translates `ϱ_f(y) vac` and `ϱ_f(y') vac` of the vacuum are orthogonal
+if `y - y' ∉ Ôⁿ`. -/
+theorem innerSL_finHeisenbergOp_dataVacuum_eq_zero (s : n → ℤˣ) {y y' : n → 𝔸ᶠ[E]}
+    (h : y - y' ∉ piIntegralAdeles (𝓞 E) E n) :
+    ReproducingModel.innerSL (W.finHeisenbergOp s y (W.dataVacuum s))
+      (W.finHeisenbergOp s y' (W.dataVacuum s)) = 0 := by
+  -- apply the unitary `ϱ_f(-y')`: up to scalars the vectors become `ϱ_f(y - y') vac` and `vac`
+  rw [← W.innerSL_finHeisenbergOp s (-y'), finHeisenbergOp_finHeisenbergOp,
+    finHeisenbergOp_finHeisenbergOp, neg_add_cancel, neg_add_eq_sub,
+    W.finHeisenbergOp_dataVacuum s (zero_mem _)]
+  have h0 := W.innerSL_finHeisenbergOp_dataVacuum s (y - y')
+  rw [ite_eq_right h] at h0
+  simp only [map_smulₛₗ, FunLike.coe_smul, Pi.smul_apply, h0, smul_zero]
+
+open scoped Classical in
+/-- **The translates of the vacuum by representatives are orthonormal**: if `r` picks a
+representative of each class of `𝔸_fⁿ / Ôⁿ`, then `⟨ϱ_f(r q) vac, ϱ_f(r q') vac⟩` is `1` if
+`q = q'` and `0` otherwise. -/
+theorem innerSL_finHeisenbergOp_rep_dataVacuum (s : n → ℤˣ)
+    {r : (n → 𝔸ᶠ[E]) ⧸ piIntegralAdeles (𝓞 E) E n → n → 𝔸ᶠ[E]}
+    (hr : ∀ q, (r q : (n → 𝔸ᶠ[E]) ⧸ piIntegralAdeles (𝓞 E) E n) = q)
+    (q q' : (n → 𝔸ᶠ[E]) ⧸ piIntegralAdeles (𝓞 E) E n) :
+    ReproducingModel.innerSL (W.finHeisenbergOp s (r q) (W.dataVacuum s))
+      (W.finHeisenbergOp s (r q') (W.dataVacuum s)) = if q = q' then 1 else 0 := by
+  split_ifs with h
+  · rw [h, W.innerSL_finHeisenbergOp, dataVacuum_eq, ReproducingModel.innerSL_vacuum,
+      ReproducingModel.vacuum_apply_zero]
+  · refine W.innerSL_finHeisenbergOp_dataVacuum_eq_zero s fun hmem ↦ h ?_
+    rw [← hr q, ← hr q']
+    exact QuotientAddGroup.eq_iff_sub_mem.2 hmem
+
+/-- **The translates of the vacuum by representatives span the finite part**: if `r` picks a
+representative of each class of `𝔸_fⁿ / Ôⁿ`, the vectors `ϱ_f(r q) vac` span `𝒮_f(V)`. -/
+theorem span_finHeisenbergOp_rep_dataVacuum (s : n → ℤˣ)
+    {r : (n → 𝔸ᶠ[E]) ⧸ piIntegralAdeles (𝓞 E) E n → n → 𝔸ᶠ[E]}
+    (hr : ∀ q, (r q : (n → 𝔸ᶠ[E]) ⧸ piIntegralAdeles (𝓞 E) E n) = q) :
+    Submodule.span ℂ (Set.range fun q ↦ W.finHeisenbergOp s (r q) (W.dataVacuum s)) =
+      W.finitePart s := by
+  rw [finitePart_def]
+  refine le_antisymm (Submodule.span_le.2 (Set.range_subset_iff.2 fun q ↦
+    Submodule.subset_span ⟨r q, rfl⟩)) (Submodule.span_le.2 ?_)
+  -- `ϱ_f(z) vac` is a multiple of `ϱ_f(r z) vac`, since `r z - z ∈ Ôⁿ` fixes the vacuum
+  rintro _ ⟨z, rfl⟩
+  have hmem : r z - z ∈ piIntegralAdeles (𝓞 E) E n := QuotientAddGroup.eq_iff_sub_mem.1 (hr z)
+  have h := W.finHeisenbergOp_dataVacuum_eq_smul_add s z hmem
+  rw [add_sub_cancel] at h
+  rw [SetLike.mem_coe]
+  beta_reduce
+  rw [h]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨(z : _ ⧸ _), rfl⟩)
+
+/-- A Heisenberg translate split along the real and finite coordinates:
+`ϱ(κ y, α z) f = semi(z)⁻¹ · ϱ(realVec y) ϱ_f(z) f`. -/
+theorem dataHeisenbergRep_coordEquiv (s : n → ℤˣ) (y : InfinitePlace E × n → ℂ)
+    (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.coordEquiv (y, z)) f =
+      (((W.semichar z)⁻¹ : Circle) : ℂ) • W.dataHeisenbergRep s (W.realVec y)
+        (W.finHeisenbergOp s z f) := by
+  rw [← map_smul, ← dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
+    HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_realVec_finVec,
+    realVec_add_finVec, one_smul]
 
 /-! ### Real insertion -/
 
@@ -441,6 +565,68 @@ theorem projReal_apply (s : n → ℤˣ) [DecidableEq (InfinitePlace E)] (f : W.
   obtain rfl : ‹DecidableEq (InfinitePlace E)› = fun a b ↦ Classical.propDecidable (a = b) :=
     Subsingleton.elim _ _
   rfl
+
+/-- The real insertion commutes with the finite Heisenberg operators:
+`v ⊗ ϱ_f(z) f = ϱ_f(z) (v ⊗ f)`. -/
+theorem realIntegrated_finHeisenbergOp (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.realIntegrated s v (W.finHeisenbergOp s z f) =
+      W.finHeisenbergOp s z (W.realIntegrated s v f) := by
+  rw [realIntegrated_eq_restrictLeft_integrated, realIntegrated_eq_restrictLeft_integrated]
+  refine (HeisenbergDatum.Representation.map_integrated_of_intertwines _ _ v f
+    fun y f ↦ ?_).symm
+  simp only [W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply, finHeisenbergOp_apply,
+    map_smul, W.dataHeisenbergRep_realVec_finVec_comm]
+
+/-- The real insertion of a Fock translate `ϱ(y) v` is the real Heisenberg operator of `y`
+applied to the real insertion of `v`: `ϱ(y) v ⊗ f = ϱ(realVec y) (v ⊗ f)`. -/
+theorem realIntegrated_heisenbergRep (s : n → ℤˣ) [DecidableEq (InfinitePlace E)]
+    (y : InfinitePlace E × n → ℂ)
+    (v : ReproducingModel (Fock.heisenbergDatum (Fock.blockSign (InfinitePlace E) s))
+      (Fock.measure (InfinitePlace E × n)) (Fock.gaussian (InfinitePlace E × n)))
+    (f : W.spaceOfData s) :
+    W.realIntegrated s (ReproducingModel.heisenbergRep y v) f =
+      W.dataHeisenbergRep s (W.realVec y) (W.realIntegrated s v f) := by
+  rw [realIntegrated_eq_restrictLeft_integrated, realIntegrated_eq_restrictLeft_integrated,
+    HeisenbergDatum.Representation.integrated_heisenbergRep,
+    W.heisenbergRep_restrictLeft_adelicOrthogonalSum_apply]
+
+/-- **The values of the real projection**: `(pr_∞ f)(κ y, α z) = e_∞(y) · f(0, α z)`, for the
+Gaussian `e_∞` of the Fock model of the real coordinates. -/
+theorem projReal_apply_coordEquiv (s : n → ℤˣ) (f : W.spaceOfData s)
+    (y : InfinitePlace E × n → ℂ) (z : n → 𝔸ᶠ[E]) :
+    W.projReal s f (W.coordEquiv (y, z)) =
+      Fock.gaussian (InfinitePlace E × n) y * f (W.finVec z) := by
+  classical
+  rw [projReal_apply, realIntegrated_eq_restrictLeft_integrated,
+    (W.adelicOrthogonalSum s).integrated_eq_tmul_restriction
+      (μ₂ := finiteVectorMeasure (𝓞 E) E n),
+    ← W.adelicOrthogonalSum_equiv s,
+    HeisenbergDatum.OrthogonalSum.tmul_apply]
+  simp [finVec_eq_coordEquiv]
+
+/-- The real projection fixes the vacuum: `pr_∞ vac = vac`. -/
+@[simp]
+theorem projReal_dataVacuum (s : n → ℤˣ) : W.projReal s (W.dataVacuum s) = W.dataVacuum s := by
+  classical
+  refine ReproducingModel.ext fun x ↦ ?_
+  obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
+  rw [projReal_apply_coordEquiv, dataVacuum_apply, dataVacuum_apply, finVec_eq_coordEquiv,
+    adelicVacuum_coordEquiv, adelicVacuum_coordEquiv,
+    (Fock.isVacuum_gaussian (ε := Fock.blockSign (InfinitePlace E) s)).apply_zero, one_mul]
+
+/-- **The real projection fixes the finite part**: `pr_∞ f = f` for `f ∈ 𝒮_f(V)`. -/
+theorem projReal_eq_self_of_mem_finitePart (s : n → ℤˣ) {f : W.spaceOfData s}
+    (hf : f ∈ W.finitePart s) : W.projReal s f = f := by
+  classical
+  rw [finitePart_def] at hf
+  refine LinearMap.eqOn_span (f := (W.projReal s).toLinearMap) (g := LinearMap.id) ?_ hf
+  -- `pr_∞` commutes with `ϱ_f(z)` and fixes the vacuum
+  rintro _ ⟨z, rfl⟩
+  simp only [ContinuousLinearMap.coe_coe, LinearMap.id_apply]
+  rw [projReal_apply, realIntegrated_finHeisenbergOp, ← projReal_apply, projReal_dataVacuum]
 
 end WeilData
 

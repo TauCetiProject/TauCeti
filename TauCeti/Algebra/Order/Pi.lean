@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Notation.Pi.Basic
+public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.IsBotOne
+public import Mathlib.Algebra.Order.Pi
+public import Mathlib.Data.Set.Function
 
 /-!
 # Pointwise order and single-coordinate functions
@@ -14,6 +17,14 @@ public import Mathlib.Algebra.Order.IsBotOne
 When zero is the bottom element in each coordinate, a single-coordinate function is below
 another function precisely when its value at the selected coordinate is below the other
 function's value there.
+
+`MonotoneOn.abs_apply_sub_le` bounds the distance from a fixed constant for a monotone
+operator on families, using the images of their pointwise maximum and minimum. This is the
+order-theoretic step of the cell entropy argument of M. G. Crandall and A. Majda,
+*Monotone difference approximations for scalar conservation laws*, Mathematics of Computation
+34 (1980), 1–21, adapted from B. Braams, `lean-NASC`,
+`NASC/ConservationLaws/Basic.lean`, `monotoneUpdate_entropy_inequality`,
+<https://github.com/bjbraams/lean-NASC>.
 -/
 
 public section
@@ -30,3 +41,25 @@ theorem single_le_iff {ι : Type*} {α : ι → Type*} [DecidableEq ι]
   simp [Pi.single, update_le_iff]
 
 end Pi
+
+variable {ι κ G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+
+/-- **The Crandall–Majda inequality for a monotone operator.** Let `S` be monotone on the
+families with values in `I`, let `v` have values in `I` and let `k ∈ I` be a constant with
+`S k j = k`. Then `|S v j - k| ≤ S (v ⊔ k) j - S (v ⊓ k) j`. -/
+theorem MonotoneOn.abs_apply_sub_le {S : (ι → G) → κ → G} {I : Set G}
+    (hmono : MonotoneOn S (Set.univ.pi fun _ ↦ I)) {v : ι → G} (hv : ∀ i, v i ∈ I) {k : G}
+    (hk : k ∈ I) {j : κ} (hfix : S (fun _ ↦ k) j = k) :
+    |S v j - k| ≤ S (v ⊔ fun _ ↦ k) j - S (v ⊓ fun _ ↦ k) j := by
+  have hv' : v ∈ Set.univ.pi fun _ : ι ↦ I := fun i _ ↦ hv i
+  have hk' : (fun _ ↦ k) ∈ Set.univ.pi fun _ : ι ↦ I := fun _ _ ↦ hk
+  have hsup : (v ⊔ fun _ ↦ k) ∈ Set.univ.pi fun _ : ι ↦ I := fun i _ ↦
+    max_rec' (· ∈ I) (hv i) hk
+  have hinf : (v ⊓ fun _ ↦ k) ∈ Set.univ.pi fun _ : ι ↦ I := fun i _ ↦
+    min_rec' (· ∈ I) (hv i) hk
+  have h₁ := hmono hv' hsup le_sup_left j
+  have h₂ := hmono hk' hsup le_sup_right j
+  have h₃ := hmono hinf hv' inf_le_left j
+  have h₄ := hmono hinf hk' inf_le_right j
+  rw [hfix] at h₂ h₄
+  exact abs_sub_le_iff.2 ⟨sub_le_sub h₁ h₄, sub_le_sub h₂ h₃⟩

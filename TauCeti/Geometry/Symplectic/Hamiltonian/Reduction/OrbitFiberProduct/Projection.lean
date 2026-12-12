@@ -41,6 +41,8 @@ is embedded in `𝔤*`.
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isCoisotropicMap_fst_orbitFiberProduct`); their
   null directions are the stabilizer directions `𝔤_{μ(x)} · x`
   (`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_sup_orbitTangent_inf_orthogonal`).
+* **Closedness.** For a compact group, `μ⁻¹(O)` is closed in `M`
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isClosed_range_fst_orbitFiberProduct`).
 * **The embedding.** If `ι_O` is a topological embedding, then `pr_M` is a homeomorphism onto its
   image, by `Function.Pullback.isEmbedding_fst`, hence a smooth embedding of `W_O` onto `μ⁻¹(O)`
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isSmoothEmbedding_fst_orbitFiberProduct`). This
@@ -120,6 +122,24 @@ variable [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   (h : σ.IsEquivariantMomentMap μ)
   (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
   (b : Basis κ ℝ (GroupLieAlgebra I G))
+
+/-! ### Closedness of `μ⁻¹(O)` -/
+
+omit [Fintype κ] [I'.Boundaryless] in
+include h in
+/-- **For a compact group, the preimage of a coadjoint orbit is closed**: the image `μ⁻¹(O)` of the
+projection of the orbit fibre product `W_O` to `M` is the projection of the closed subset `W_O` of
+`M × O` along the compact factor `O`. -/
+theorem isClosed_range_fst_orbitFiberProduct [CompactSpace G] :
+    IsClosed (Set.range fun p : OrbitFiberProduct μ c b ↦ p.val.1) := by
+  have hW : IsClosed (Set.range (Subtype.val : OrbitFiberProduct μ c b → _)) := by
+    rw [Subtype.range_coe_subtype]
+    exact isClosed_eq
+      (continuous_pi fun i ↦ (h.toIsMomentMap.contMDiff (b i)).continuous.comp continuous_fst)
+      (continuous_pi fun i ↦
+        (c.contMDiff_orbitMap_coadjointRepresentation_apply (b i)).continuous.comp continuous_snd)
+  rw [Set.range_comp' Prod.fst Subtype.val]
+  exact isClosedMap_fst_of_compactSpace _ hW
 
 /-! ### Coisotropicness -/
 

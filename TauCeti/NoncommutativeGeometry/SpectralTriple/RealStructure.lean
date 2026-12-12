@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.ConjOperator
 public import TauCeti.NoncommutativeGeometry.SpectralTriple.Iso
 
 /-!
@@ -47,7 +48,9 @@ first-order conditions and the real products of spectral triples.
 * `TauCeti.EvenSpectralTriple.RealStructure`: a real structure of even KO-dimension `n` on an
   even triple, adding `Jγ = ε′′(n) γJ`.
 * `SpectralTriple.RealStructure.antiunitary_mem_domain_iff`: `J (Dom D) = Dom D`;
-  `SpectralTriple.RealStructure.antiunitary_symm_apply`: `J⁻¹ = ε(n) J`.
+  `SpectralTriple.RealStructure.antiunitary_symm_apply`: `J⁻¹ = ε(n) J`;
+  `SpectralTriple.RealStructure.operator_antiunitary_symm`: `D J⁻¹ = ε′(n) J⁻¹ D`;
+  `SpectralTriple.RealStructure.conjOperator_conjOperator`: `J (J T J⁻¹) J⁻¹ = T`.
 * `EvenSpectralTriple.RealStructure.alternative`: the alternative real structure `Jγ`, with
   `alternative_alternative`, `alternative_operator` and `alternative_grading`.
 * `RealStructure.map`, `RealStructure.comap`, `RealStructure.ofFiniteDimensional`: transport
@@ -184,6 +187,27 @@ theorem operator_antiunitary (x : S.operator.domain) :
     S.operator ⟨R.antiunitary x, R.antiunitary_mem_domain x.property⟩ =
       koSignOperator n • R.antiunitary (S.operator x) := by
   rw [R.antiunitary_operator, smul_smul, Int.units_mul_self, one_smul]
+
+/-- Conjugating an operator twice by the antiunitary of a real structure gives it back:
+`J (J T J⁻¹) J⁻¹ = T`, because `J² = ε(n)` is a sign. -/
+@[simp]
+theorem conjOperator_conjOperator (T : H →L[ℂ] H) :
+    R.antiunitary.conjOperator (R.antiunitary.conjOperator T) = T := by
+  ext x
+  simp [map_zsmul_unit, smul_smul]
+
+/-- The inverse `J⁻¹` of the antiunitary of a real structure preserves the domain of `D`. -/
+theorem antiunitary_symm_mem_domain {x : H} (hx : x ∈ S.operator.domain) :
+    R.antiunitary.symm x ∈ S.operator.domain :=
+  R.antiunitary_mem_domain_iff.1 <| by rwa [LinearIsometryEquiv.apply_symm_apply]
+
+/-- `D J⁻¹ = ε′(n) J⁻¹ D` on the domain of `D`. -/
+theorem operator_antiunitary_symm (x : S.operator.domain) :
+    S.operator ⟨R.antiunitary.symm x, R.antiunitary_symm_mem_domain x.property⟩ =
+      koSignOperator n • R.antiunitary.symm (S.operator x) := by
+  apply R.antiunitary.injective
+  rw [R.antiunitary_operator ⟨_, R.antiunitary_symm_mem_domain x.property⟩, map_zsmul_unit]
+  simp only [LinearIsometryEquiv.apply_symm_apply]
 
 /-! #### Pullback, transport along isomorphisms and finite-dimensional real structures -/
 

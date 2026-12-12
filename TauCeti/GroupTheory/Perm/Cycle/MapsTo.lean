@@ -37,7 +37,7 @@ variable {α : Type*} [Fintype α] [DecidableEq α] {f : α → α} {s : Set α}
 in `s`, then there is a cyclic permutation `c` whose support lies in `s` and which agrees with `f`
 on its support. -/
 theorem exists_isCycle (hs : MapsTo f s s) (hf : ∀ x ∈ s, f x ≠ x) (hne : s.Nonempty) :
-    ∃ c : Perm α, c.IsCycle ∧ ∀ x ∈ c.support, x ∈ s ∧ c x = f x := by
+    ∃ c : Perm α, c.IsCycle ∧ ∀ x ∈ c.supportFinset, x ∈ s ∧ c x = f x := by
   classical
   obtain ⟨x₀, hx₀⟩ := hne
   -- a point of `s` on a periodic orbit of `f`
@@ -51,11 +51,11 @@ theorem exists_isCycle (hs : MapsTo f s s) (hf : ∀ x ∈ s, f x ≠ x) (hne : 
   -- the periodic points of `f` in `s` form a `σ`-invariant set
   have hInv : MapsTo σ (periodicPts f ∩ s) (periodicPts f ∩ s) :=
     ((bijOn_periodicPts f).mapsTo.inter_inter hs).congr (fun _ hx ↦ (hσ hx.1).symm)
-  have hmem {x : α} (hx : x ∈ (σ.cycleOf y).support) : x ∈ periodicPts f ∩ s := by
-    obtain ⟨k, rfl⟩ := ((mem_support_cycleOf_iff.mp hx).1).exists_nat_pow_eq
+  have hmem {x : α} (hx : x ∈ (σ.cycleOf y).supportFinset) : x ∈ periodicPts f ∩ s := by
+    obtain ⟨k, rfl⟩ := ((mem_supportFinset_cycleOf_iff.mp hx).1).exists_nat_pow_eq
     exact hInv.perm_pow k ⟨hyp, hys⟩
   refine ⟨σ.cycleOf y, isCycle_cycleOf σ (by rw [hσ hyp]; exact hf y hys), fun x hx ↦
     ⟨(hmem hx).2, ?_⟩⟩
-  rw [((mem_support_cycleOf_iff.mp hx).1).cycleOf_apply, hσ (hmem hx).1]
+  rw [((mem_supportFinset_cycleOf_iff.mp hx).1).cycleOf_apply, hσ (hmem hx).1]
 
 end Set.MapsTo

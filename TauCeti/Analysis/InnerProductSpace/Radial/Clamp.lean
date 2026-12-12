@@ -32,7 +32,8 @@ radius `b`. In a real inner product space it is smooth away from `c`
 ## Main results
 
 * `TauCeti.contDiffAt_radialClamp`: the radial clamp is smooth away from its center.
-* `TauCeti.radialClamp_of_one_le`: beyond the threshold it is the identity.
+* `TauCeti.radialClamp_self`, `TauCeti.radialClamp_of_one_le`: it fixes its center, and beyond the
+  threshold it is the identity.
 * `TauCeti.norm_radialClamp_sub`: its distance from the center is the smooth lower truncation of
   the distance of the point; where that is positive, the clamp avoids the center
   (`TauCeti.radialClamp_ne_of_pos`).
@@ -66,6 +67,11 @@ noncomputable def radialClamp (c : E) (a b : ℝ) (x : E) : E :=
 theorem radialClamp_def (c : E) (a b : ℝ) (x : E) :
     radialClamp c a b x = c + radialRescale (fun r ↦ smoothLowerTruncation a b r / r) (x - c) :=
   (rfl)
+
+/-- The radial clamp fixes its center. -/
+@[simp]
+theorem radialClamp_self (c : E) (a b : ℝ) : radialClamp c a b c = c := by
+  simp [radialClamp]
 
 /-- Beyond the threshold `b`, on the side away from `a`, the radial clamp is the identity. -/
 theorem radialClamp_of_one_le (h : 1 ≤ (‖x - c‖ - a) / (b - a)) : radialClamp c a b x = x := by

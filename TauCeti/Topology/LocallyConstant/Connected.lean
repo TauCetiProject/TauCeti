@@ -20,6 +20,7 @@ equivalences whenever `Y` carries the corresponding algebraic structure.
 * `LocallyConstant.constEquiv`: `Y ≃ LocallyConstant X Y` on a connected space `X`.
 * `LocallyConstant.constMulEquiv` and `LocallyConstant.constAddEquiv`: the multiplicative and
   additive equivalences.
+* `LocallyConstant.constLinearEquiv`: `Y ≃ₗ[R] LocallyConstant X Y` for an `R`-module `Y`.
 * `LocallyConstant.constRingEquiv`: `Y ≃+* LocallyConstant X Y` for a type `Y` with addition
   and multiplication.
 -/
@@ -62,6 +63,22 @@ theorem constMulEquiv_apply [Mul Y] (y : Y) : constMulEquiv X Y y = const X y :=
 @[to_additive]
 theorem constMulEquiv_symm_apply [Mul Y] (f : LocallyConstant X Y) (x : X) :
     (constMulEquiv X Y).symm f = f x :=
+  constEquiv_symm_apply X Y f x
+
+/-- On a connected space, constant functions identify an `R`-module `Y` linearly with
+`LocallyConstant X Y`. -/
+noncomputable def constLinearEquiv (R : Type*) [Semiring R] [AddCommMonoid Y] [Module R Y] :
+    Y ≃ₗ[R] LocallyConstant X Y where
+  toAddEquiv := constAddEquiv X Y
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem constLinearEquiv_apply (R : Type*) [Semiring R] [AddCommMonoid Y] [Module R Y] (y : Y) :
+    constLinearEquiv X Y R y = const X y :=
+  (rfl)
+
+theorem constLinearEquiv_symm_apply (R : Type*) [Semiring R] [AddCommMonoid Y] [Module R Y]
+    (f : LocallyConstant X Y) (x : X) : (constLinearEquiv X Y R).symm f = f x :=
   constEquiv_symm_apply X Y f x
 
 /-- On a connected space, constant functions give a ring equivalence `Y ≃+* LocallyConstant X Y`. -/

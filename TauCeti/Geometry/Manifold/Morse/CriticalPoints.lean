@@ -34,7 +34,10 @@ critical points are nondegenerate.
 
 Interior local extrema are critical points, and a function has zero derivative where it is not
 differentiable, so every function on a nonempty compact boundaryless manifold has a critical point,
-and so does each nonempty compact sublevel of a continuous function. The critical set of a `C¹`
+and so does each nonempty compact sublevel of a continuous function. At a boundary point a local
+minimum need not be critical, but there is one tangent vector on which the differential at every
+regular local minimum is positive, so a nonnegative combination of functions with a regular local
+minimum there is regular there too. The critical set of a `C¹`
 function is closed, and a nondegenerate critical point is isolated in it, so a Morse function has
 finitely many critical points in every compact set; for a proper function bounded below, this
 applies to every sublevel set.
@@ -70,6 +73,10 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `IsLocalExtr.mem_criticalPoints`, `TauCeti.criticalPoints_nonempty` and
   `TauCeti.exists_mem_criticalPoints_of_isCompact_sublevel`: Fermat's theorem on a manifold and the
   existence of critical points on compact manifolds and in compact sublevels.
+* `TauCeti.exists_forall_isLocalMin_mvfderiv_pos`: at every point there is a tangent vector on
+  which the differential at every regular local minimum is positive.
+* `TauCeti.notMem_criticalPoints_smul_add_smul_of_isLocalMin`: a nonnegative combination of two
+  functions with a regular local minimum at `x` has no critical point at `x`.
 * `IsMinOn.eq_of_le_of_two_criticalPoints` and `IsMaxOn.eq_of_le_of_two_criticalPoints`: when a
   function has only two critical points with distinct values, its minimum and maximum are unique.
 * `TauCeti.finiteDimensional_of_isCompact_sublevel`: a nonempty compact sublevel of a regular
@@ -408,6 +415,68 @@ theorem _root_.IsMinOn.mem_criticalPoints {s : Set M} (h : IsMinOn f s x)
 theorem _root_.IsMaxOn.mem_criticalPoints {s : Set M} (h : IsMaxOn f s x)
     (hx : I.IsInteriorPoint x) (hs : s ∈ 𝓝 x := by simp) : x ∈ criticalPoints I f :=
   h.isExtrOn.mem_criticalPoints hx hs
+
+/-! ### Local minima at boundary points -/
+
+/-- **A common inward vector at local minima.** At every point `x` there is a tangent vector `v`
+on which the differential of every function with a local minimum at `x` and no critical point
+there is positive. At an interior point the statement is vacuous, a local minimum there being a
+critical point; it has content at boundary points. The model range need only be convex with
+nonempty interior, as it is for every real model with corners; for the half-space model,
+`TauCeti.exists_pos_mvfderiv_eq_smul_chartAt_of_isLocalMin` identifies the differential itself up
+to a positive factor. -/
+theorem exists_forall_isLocalMin_mvfderiv_pos (x : M) :
+    ∃ v : TangentSpace I x, ∀ f : M → ℝ, IsLocalMin f x → x ∉ criticalPoints I f →
+      0 < mvfderiv I f x v := by
+  obtain ⟨z, hz⟩ := I.nonempty_interior
+  set y := extChartAt I x x
+  have hy : y ∈ range I := extChartAt_target_subset_range x (mem_extChartAt_target x)
+  refine ⟨z - y, fun f hmin hcrit ↦ ?_⟩
+  have hf : MDifferentiableAt I 𝓘(ℝ) f x := by
+    by_contra h
+    exact hcrit (mem_criticalPoints_iff_mfderiv_eq_zero.2 (mfderiv_zero_of_not_mdifferentiableAt h))
+  -- In the chart, the differential is the derivative within the model range.
+  set L : E →L[ℝ] ℝ := fderivWithin ℝ (f ∘ (extChartAt I x).symm) (range I) y
+  have hL : mvfderiv I f x = L := mvfderiv_eq_fderivWithin_range hf
+  -- The zero map on the tangent space at `x` is the zero map on `E`.
+  have hL0 : L ≠ 0 := fun h ↦ hcrit (mem_criticalPoints.2 (hL.trans h))
+  -- The model range is convex, so a local minimum makes `L` nonnegative on its directions.
+  have hnonneg : ∀ w ∈ range I, 0 ≤ L (w - y) := fun w hw ↦
+    (hmin.comp_extChartAt_symm (I := I)).isLocalMinOn (range I) |>.fderivWithin_nonneg <|
+      mem_posTangentConeAt_of_segment_subset <| by
+        rw [add_sub_cancel]
+        exact I.convex_range.segment_subset hy hw
+  -- If `L` vanished on `z - y`, it would have a local minimum at the interior point `z`.
+  have hpos : 0 < L (z - y) := by
+    by_contra! hle
+    have hzmin : IsLocalMin (L : E → ℝ) z := by
+      filter_upwards [isOpen_interior.mem_nhds hz] with w hw
+      have := hnonneg w (interior_subset hw)
+      rw [L.map_sub] at this hle
+      linarith
+    exact hL0 (hzmin.hasFDerivAt_eq_zero L.hasFDerivAt)
+  rw [hL]
+  exact hpos
+
+/-- A nonnegative combination `a f + b g`, not both coefficients zero, of two functions with a
+local minimum at `x` and no critical point there has no critical point at `x`. -/
+theorem notMem_criticalPoints_smul_add_smul_of_isLocalMin {g : M → ℝ} {a b : ℝ}
+    (hf : IsLocalMin f x) (hg : IsLocalMin g x) (hfx : x ∉ criticalPoints I f)
+    (hgx : x ∉ criticalPoints I g) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b) :
+    x ∉ criticalPoints I (a • f + b • g) := by
+  obtain ⟨v, hv⟩ := exists_forall_isLocalMin_mvfderiv_pos (I := I) x
+  have hfv := hv f hf hfx
+  have hgv := hv g hg hgx
+  rw [mem_criticalPoints,
+    mvfderiv_add ((mdifferentiableAt_of_mvfderiv_apply_ne_zero hfv.ne').const_smul a)
+      ((mdifferentiableAt_of_mvfderiv_apply_ne_zero hgv.ne').const_smul b),
+    mvfderiv_const_smul_field, mvfderiv_const_smul_field]
+  intro h0
+  have h0v := congr($h0 v)
+  simp only [add_apply, smul_apply, smul_eq_mul, zero_apply] at h0v
+  rcases ha.eq_or_lt with rfl | ha
+  · nlinarith
+  · nlinarith [mul_nonneg hb hgv.le]
 
 section Boundaryless
 

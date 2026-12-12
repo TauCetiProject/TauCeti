@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+public import TauCeti.Topology.VectorBundle.Projectivization.Isomorphism
 public import TauCeti.Topology.VectorBundle.Projectivization.StiefelWhitney
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
@@ -19,12 +20,14 @@ tangent bundle has no inner products of its own, so its Stiefel–Whitney classe
 `wᵢ(TM) ∈ Hⁱ(M; 𝔽₂)` are read through a continuous Riemannian metric `g`: they are the classes
 `TauCeti.stiefelWhitneyClass` of the copy `TauCeti.WithFiberMetric g` of the tangent bundle on
 which `g` is the inner product, with the projectivization formed on the Euclidean space
-`ℝⁿ`, `n = dim M` (`TauCeti.tangentStiefelWhitneyClass`).
+`ℝⁿ`, `n = dim M` (`TauCeti.tangentStiefelWhitneyClass`). They do not depend on the metric
+(`TauCeti.tangentStiefelWhitneyClass_eq`): any two continuous Riemannian metrics give the same
+classes, so `wᵢ(TM)` involves no choice of metric.
 
 These are the classes entering the Viterbo isomorphism with DG coefficients for the cotangent
 bundle of `M`: the sign system `σ` of its degree-zero twist `η₀` is the pairing of `w₂(TM)` with
-the tori swept out by loops of free loops. This file records the properties of `wᵢ(TM)` that need
-no comparison of metrics:
+the tori swept out by loops of free loops. Besides the independence of the metric, this file
+records:
 
 * `w₀(TM) = 1` (`TauCeti.tangentStiefelWhitneyClass_zero`), and `wᵢ(TM) = 0` above the dimension
   of `M` (`TauCeti.tangentStiefelWhitneyClass_eq_zero_of_finrank_lt`); in particular `w₂(TM) = 0`
@@ -41,6 +44,7 @@ no comparison of metrics:
 
 ## Main results
 
+* `TauCeti.tangentStiefelWhitneyClass_eq`: `wᵢ(TM)` does not depend on the metric.
 * `TauCeti.tangentStiefelWhitneyClass_zero`: `w₀(TM) = 1`.
 * `TauCeti.tangentStiefelWhitneyClass_eq_zero_of_finrank_lt`: `wᵢ(TM) = 0` for `i > dim M`.
 * `TauCeti.tangentStiefelWhitneyClass_eq_zero_of_linearIsometryEquiv`: `wᵢ(TM) = 0` for `i > 0`
@@ -80,6 +84,13 @@ theorem tangentStiefelWhitneyClass_def (i : ℕ) :
     tangentStiefelWhitneyClass g i =
       stiefelWhitneyClass E (WithFiberMetric g) (EuclideanSpace ℝ (Fin (finrank ℝ E))) i :=
   (rfl)
+
+/-- **The Stiefel–Whitney classes of the tangent bundle do not depend on the metric.** Any two
+continuous Riemannian metrics `g` and `h` on `TM` give the same class `wᵢ(TM)`. -/
+theorem tangentStiefelWhitneyClass_eq
+    (h : ContinuousRiemannianMetric E (TangentSpace I : M → Type)) (i : ℕ) :
+    tangentStiefelWhitneyClass g i = tangentStiefelWhitneyClass h i :=
+  stiefelWhitneyClass_withFiberMetric_eq g h i
 
 /-- The Stiefel–Whitney class `w₀(TM)` is the unit `1 ∈ H⁰(M; 𝔽₂)`. -/
 @[simp]

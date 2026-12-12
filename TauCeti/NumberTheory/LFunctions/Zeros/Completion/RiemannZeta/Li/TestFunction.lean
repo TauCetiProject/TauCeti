@@ -16,6 +16,7 @@ import Mathlib.Analysis.Normed.Field.Lemmas
 
 We define `liTestFunction` and compute its values at index zero and input one, as well as
 its behavior under conjugation and under the reflection `s ↦ 1 - conj s` used in Li pairings.
+Its binomial expansion in powers of `1 / s` is `TauCeti.LFunctions.liTestFunction_eq_sum_range`.
 Both `liTestFunction n` and its reflection `s ↦ conj (liTestFunction k (1 - conj s))` decay like
 `1 / ‖s‖` at infinity (`TauCeti.LFunctions.isBigO_liTestFunction`,
 `TauCeti.LFunctions.isBigO_conj_liTestFunction_one_sub_conj`).
@@ -40,6 +41,21 @@ noncomputable def liTestFunction (n : ℕ) (s : ℂ) : ℂ :=
 /-- Evaluating the `n`-th Li test function at `s` gives `1 - (1 - 1 / s) ^ n`. -/
 theorem liTestFunction_def (n : ℕ) (s : ℂ) : liTestFunction n s = 1 - (1 - 1 / s) ^ n := by
   rfl
+
+/-- The binomial expansion `Gₙ(s) = ∑_{j < n} C(n, j + 1) (-1) ^ j / s ^ (j + 1)`, written with the
+values `(-1) ^ j j! / s ^ (j + 1)` of the Mellin integrals of `(log x) ^ j` over `(0, 1]`. -/
+theorem liTestFunction_eq_sum_range (n : ℕ) (s : ℂ) :
+    liTestFunction n s = ∑ j ∈ Finset.range n, (n.choose (j + 1) / j.factorial : ℂ) *
+      ((-1) ^ j * j.factorial / s ^ (j + 1)) := by
+  have h := add_pow (-(1 / s)) 1 n
+  simp only [one_pow, mul_one, Finset.sum_range_succ' _ n, pow_zero, Nat.choose_zero_right,
+    Nat.cast_one] at h
+  rw [liTestFunction_def, show (1 : ℂ) - 1 / s = -(1 / s) + 1 by ring, h,
+    show ∀ a : ℂ, 1 - (a + 1) = -a from fun a ↦ by ring, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hj : (j.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
+  field_simp
+  ring
 
 /-- The zeroth Li test function vanishes at every `s`. -/
 @[simp]

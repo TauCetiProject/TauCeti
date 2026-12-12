@@ -27,6 +27,9 @@ seminormed spaces. Every right scalar-multiplication map `toSpanSingleton R e` u
 scalar action of a seminormed ring (`ContinuousLinearMap.exists_norm_toSpanSingleton_apply_le`)
 admits a uniform linear norm bound.
 
+The squared norm lost under a continuous semilinear map is bounded below by
+`(1 - ‖L‖ ^ 2) * ‖x‖ ^ 2` (`ContinuousLinearMap.one_sub_opNorm_sq_mul_norm_sq_le`).
+
 This file also records a shared uniform-bound lemma for continuous semilinear maps between
 seminormed spaces, with respect to an isometric scalar homomorphism. It lets an evaluation
 `T i (g i)` pass to the limit when the operators `T i` are eventually uniformly bounded, their
@@ -118,7 +121,9 @@ normed field, then the block-diagonal operator `diag(J, J)` on `V × V` also squ
 A first-order estimate for continuous semilinear maps `B B' : F →SL[σ] E` over the same isometric
 scalar homomorphism `σ`: if `B` sends `y` to `v`, with `‖B‖ ≤ K`, and `u` is within `ε' ‖v‖` of
 `y`, where `0 ≤ ε'` and `K ε' ≤ 1 / 2`, then any `B'` close to `B` sends `u` close to `v`
-(`ContinuousLinearMap.norm_sub_apply_le_of_apply_eq`).
+(`ContinuousLinearMap.norm_sub_apply_le_of_apply_eq`). If a perturbation `(ΔA, Δb)` makes `y`
+an exact solution, `(A + ΔA) y = b + Δb`, then the residual satisfies
+`‖b - A y‖ ≤ ‖ΔA‖ ‖y‖ + ‖Δb‖` (`ContinuousLinearMap.norm_sub_apply_le_of_add_apply_eq`).
 
 If `a₀ ‖w‖² ≤ g w` and `‖S‖ ≤ m`, then `‖p‖² + ‖q‖² + ‖v‖²` is bounded by
 `(2 + 2 m²) / a₀ (g p + g (q - S v) + g v)`, comparing an energy density with a perturbed middle
@@ -242,6 +247,16 @@ noncomputable instance instContinuousENorm {𝕜 𝕜₂ E F : Type*}
     [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
     {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] : ContinuousENorm (E →SL[σ] F) :=
   (@SeminormedAddGroup.toESeminormedAddMonoid (E →SL[σ] F) inferInstance).toContinuousENorm
+
+/-- The squared norm decrease under an operator is bounded below in terms of its operator norm. -/
+theorem one_sub_opNorm_sq_mul_norm_sq_le {𝕜 𝕜₂ E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] (L : E →SL[σ] F) (x : E) :
+    (1 - ‖L‖ ^ 2) * ‖x‖ ^ 2 ≤ ‖x‖ ^ 2 - ‖L x‖ ^ 2 := by
+  have h := pow_le_pow_left₀ (norm_nonneg _) (L.le_opNorm x) 2
+  nlinarith [mul_pow ‖L‖ ‖x‖ 2]
 
 section Semilinear
 
@@ -992,6 +1007,17 @@ theorem norm_sub_apply_le_of_apply_eq (B : F →SL[σ] E) {B' : F →SL[σ] E} {
         gcongr
         exact hu.trans (by gcongr)
     _ = (2 * K ^ 2 * ε' + η) * ‖u‖ := by ring
+
+/-- If a perturbation `(ΔA, Δb)` makes `y` an exact solution, `(A + ΔA) y = b + Δb`, then the
+residual `b - A y` has norm at most `‖ΔA‖ ‖y‖ + ‖Δb‖`. -/
+theorem norm_sub_apply_le_of_add_apply_eq {A ΔA : F →SL[σ] E} {y : F} {b Δb : E}
+    (h : (A + ΔA) y = b + Δb) : ‖b - A y‖ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by
+  rw [add_apply] at h
+  have hr : b - A y = ΔA y - Δb :=
+    sub_eq_sub_iff_add_eq_add.2 (h.symm.trans (add_comm _ _))
+  calc ‖b - A y‖ = ‖ΔA y - Δb‖ := by rw [hr]
+    _ ≤ ‖ΔA y‖ + ‖Δb‖ := norm_sub_le _ _
+    _ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by gcongr; exact ΔA.le_opNorm y
 
 end FirstOrder
 

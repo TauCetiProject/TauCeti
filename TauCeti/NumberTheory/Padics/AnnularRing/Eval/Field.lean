@@ -349,7 +349,7 @@ theorem mem_span_iff_forall_eval_annulus (f : MvPowerSeries (Fin 2) ℤ_[p]) :
       ∀ t : K, (p : ℝ)⁻¹ < ‖t‖ → ‖t‖ < 1 →
         ∑' n : Fin 2 →₀ ℕ, algebraMap ℚ_[p] K (MvPowerSeries.coeff n f : ℤ_[p]) *
           t ^ n 0 * ((p : K) / t) ^ n 1 = 0 := by
-  rw [← ker_ofMvPowerSeries, RingHom.mem_ker]
+  rw [← ker_ofMvPowerSeries, RingHom.mem_ker, RingHom.coe_coe]
   refine ⟨fun hf t h₀ h₁ ↦ ?_, fun hf ↦ eq_zero_of_forall_eval_eq_zero (K := K) fun t h₀ h₁ ↦ ?_⟩
   · rw [(hasSum_eval_ofMvPowerSeries h₀ h₁ f).tsum_eq, hf, map_zero]
   · rw [← (hasSum_eval_ofMvPowerSeries h₀ h₁ f).tsum_eq]

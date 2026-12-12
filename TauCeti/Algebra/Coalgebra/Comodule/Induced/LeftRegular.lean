@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftRegular
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
@@ -43,7 +45,13 @@ The underlying submodule is `GroupLike.weightSpace` for the restricted comodule;
 quotient by a Hopf ideal `I` it is `TauCeti.HopfIdeal.weightSpace I H χ`. No surjectivity of `q` is
 assumed. Weights add under multiplication of functions
 (`GroupLike.mul_mem_rightWeightSubcomodule`), so a product of `n` functions of weight `χ` has
-weight `χ ^ n`.
+weight `χ ^ n`, and a homogeneous polynomial of degree `d` in functions of weight `χ` has weight
+`χ ^ d` (`GroupLike.aeval_mem_rightWeightSubcomodule`).
+
+On points with values in a commutative `R`-algebra `A`, a function `f` of right weight `χ`
+satisfies `f(g b) = f(g) χ(b)` for every `g : H →ₐ[R] A` and `b : K →ₐ[R] A`, the product being
+the convolution of `g` with `b ∘ q`
+(`GroupLike.ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule`).
 
 For `q` the identity the induced comodule is the line spanned by `χ⁻¹`, on which `H` coacts
 through `χ` (`GroupLike.mem_rightWeightSubcomodule_id_iff`,
@@ -56,6 +64,10 @@ character `t ↦ t³` this is the function `t ↦ t⁻³`, of weight `3` and not
   the left regular comodule.
 * `GroupLike.mul_mem_rightWeightSubcomodule` and `GroupLike.pow_mem_rightWeightSubcomodule`:
   weights add under multiplication of functions.
+* `GroupLike.aeval_mem_rightWeightSubcomodule`: a homogeneous polynomial of degree `d` in
+  functions of right weight `χ` has right weight `χ ^ d`.
+* `GroupLike.ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule`: the equation
+  `f(g b) = f(g) χ(b)` on points.
 * `GroupLike.antipode_mem_leftWeightSubcomodule_iff` and
   `GroupLike.antipode_mem_rightWeightSubcomodule_iff`: the antipode exchanges left and right weight
   functions of inverse characters.
@@ -256,6 +268,52 @@ theorem pow_mem_rightWeightSubcomodule {χ : GroupLike R K} {q : H →ₐc[R] K}
   | succ n ih =>
     rw [pow_succ, pow_succ]
     exact mul_mem_rightWeightSubcomodule ih ha
+
+/-- A product of powers `∏ i ∈ s, x i ^ m i` of functions of right weight `χ` has right weight
+`χ ^ ∑ i ∈ s, m i`. -/
+theorem prod_pow_mem_rightWeightSubcomodule {σ : Type*} {χ : GroupLike R K} {q : H →ₐc[R] K}
+    {x : σ → H} (hx : ∀ i, x i ∈ χ.rightWeightSubcomodule q) (m : σ → ℕ) (s : Finset σ) :
+    ∏ i ∈ s, x i ^ m i ∈ (χ ^ ∑ i ∈ s, m i).rightWeightSubcomodule q := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    rw [Finset.prod_empty, Finset.sum_empty, pow_zero]
+    exact one_mem_rightWeightSubcomodule q
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, pow_add]
+    exact mul_mem_rightWeightSubcomodule (pow_mem_rightWeightSubcomodule (hx a) _) ih
+
+/-- **Homogeneous polynomials in weight functions.** A homogeneous polynomial of degree `d`,
+evaluated at functions of right weight `χ`, has right weight `χ ^ d`. -/
+theorem aeval_mem_rightWeightSubcomodule {σ : Type*} {χ : GroupLike R K} {q : H →ₐc[R] K}
+    {x : σ → H} (hx : ∀ i, x i ∈ χ.rightWeightSubcomodule q) {p : MvPolynomial σ R} {d : ℕ}
+    (hp : p.IsHomogeneous d) :
+    MvPolynomial.aeval x p ∈ (χ ^ d).rightWeightSubcomodule q := by
+  let _ := leftRegular R H
+  rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq]
+  refine sum_mem fun m hm ↦ ?_
+  rw [← Algebra.smul_def, hp.degree_eq_sum_deg_support hm]
+  exact SMulMemClass.smul_mem _ (prod_pow_mem_rightWeightSubcomodule hx m m.support)
+
+/-- **Weight functions on points.** A function `f` of right weight `χ` satisfies
+`f(g b) = f(g) χ(b)` for all points `g : H →ₐ[R] A` and `b : K →ₐ[R] A` with values in a
+commutative `R`-algebra `A`; here `g b` is the convolution product of `g` with `b ∘ q`. -/
+theorem ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule {χ : GroupLike R K}
+    {q : H →ₐc[R] K} {f : H} (hf : f ∈ χ.rightWeightSubcomodule q) {A : Type*} [CommSemiring A]
+    [Algebra R A] (g : WithConv (H →ₐ[R] A)) (b : K →ₐ[R] A) :
+    (g * WithConv.toConv (b.comp (q : H →ₐ[R] K))).ofConv f = g.ofConv f * b χ := by
+  -- Evaluating the pair `(g, b ∘ q)` is evaluating `(g, b)` after `id ⊗ q`.
+  have hlift (t : H ⊗[R] H) :
+      Algebra.TensorProduct.lift g.ofConv (b.comp (q : H →ₐ[R] K)) (fun _ _ ↦ .all _ _) t =
+        Algebra.TensorProduct.lift g.ofConv b (fun _ _ ↦ .all _ _)
+          ((q.toCoalgHom : H →ₗ[R] K).lTensor H t) := by
+    induction t using TensorProduct.inductionOn with
+    | tmul a b => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h := AlgHom.convMul_apply g (WithConv.toConv (b.comp (q : H →ₐ[R] K))) f
+  rw [WithConv.ofConv_toConv, hlift, mem_rightWeightSubcomodule.mp hf,
+    Algebra.TensorProduct.lift_tmul] at h
+  exact h
 
 /-- For the identity morphism the functions of right weight `χ` are the multiples of `χ`. -/
 theorem mem_rightWeightSubcomodule_id_iff {χ : GroupLike R H} {f : H} :

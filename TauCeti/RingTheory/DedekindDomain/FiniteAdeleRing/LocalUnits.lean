@@ -315,6 +315,24 @@ theorem unitsOfAdicCompletion_mem_integralUnits_iff {v : HeightOneSpectrum R}
     · rwa [unitsProj_unitsOfAdicCompletion]
     · rw [unitsProj_unitsOfAdicCompletion_of_ne hw, Units.val_one, map_one]
 
+variable (K) in
+/-- Embed a local integral unit at `v` into the everywhere-integral finite ideles,
+with coordinate `1` away from `v`. -/
+noncomputable def integralUnitsOfAdicCompletion (v : HeightOneSpectrum R) :
+    (v.adicCompletionIntegers K).unitGroup →* integralUnits R K :=
+  ((unitsOfAdicCompletion K v).comp (v.adicCompletionIntegers K).unitGroup.subtype).codRestrict
+    (integralUnits R K) fun u ↦ unitsOfAdicCompletion_mem_integralUnits_iff.mpr
+      ((Valuation.mem_unitGroup_iff _ Valued.v _).mp u.property)
+
+variable (K) in
+/-- The underlying finite idele of the embedded local integral unit. -/
+@[simp]
+theorem coe_integralUnitsOfAdicCompletion (v : HeightOneSpectrum R)
+    (u : (v.adicCompletionIntegers K).unitGroup) :
+    (integralUnitsOfAdicCompletion K v u : (FiniteAdeleRing R K)ˣ) =
+      unitsOfAdicCompletion K v u := by
+  rfl
+
 /-- The everywhere-integral finite ideles project onto the local integral units at `v`. -/
 theorem image_unitsProj_integralUnits (v : HeightOneSpectrum R) :
     unitsProj K v '' (integralUnits R K : Set 𝔸ᶠ[R, K]ˣ) =

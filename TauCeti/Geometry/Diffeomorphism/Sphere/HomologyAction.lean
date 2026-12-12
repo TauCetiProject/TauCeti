@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Diffeomorphism.HomologyAction
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Topology.Compactification.OnePoint.Sphere
+import TauCeti.AlgebraicTopology.Sphere.Puncture
 
 /-!
 # The factor swap of `S² × S²` on integral homology
@@ -36,6 +37,18 @@ trivially on `Hₘ(S² × S²; ℤ)` exactly when it acts trivially on `Hₘ(S²
 `G₀` with the kernel of the action on real homology, where it can be computed with de Rham
 cohomology.
 
+For the weak Whitney topology, the action of the diffeomorphisms of `S² × S²` on homology is
+locally constant (`Diffeomorph.isLocallyConstant_singularHomologyAction_onePoint_prod`). Through the
+stereographic homeomorphism with the round sphere of `ℝ³`, a diffeomorphism `φ` close to `ψ` has
+both factors of `φ x` nowhere antipodal to those of `ψ x`, so the radial projection of the straight
+segment between them is a homotopy from `φ` to `ψ`
+(`ContinuousMap.homotopic_of_forall_ne_neg`). Hence the homologically trivial stabilizer of every
+form is open and closed in its stabilizer
+(`TauCeti.SmoothForm.isClopen_homologicallyTrivialStabilizer_onePoint_prod`), and it contains the
+connected component of the identity
+(`SmoothForm.coe_mem_homologicallyTrivialStabilizer_onePoint_prod_of_mem_connectedComponent`);
+for the equal-area form this places the identity component of the symplectomorphism group in `G₀`.
+
 ## Main results
 
 * `TauCeti.free_singularHomology_onePoint_prod`: the homology of the product of two Riemann
@@ -48,6 +61,12 @@ cohomology.
   `S² × S²` acts nontrivially on `H₂(S² × S²; ℤ)`.
 * `TauCeti.SmoothForm.prodComm_onePoint_notMem_homologicallyTrivialStabilizer`: the same for the
   product of two Riemann spheres.
+* `Diffeomorph.isLocallyConstant_singularHomologyAction_onePoint_prod`: the action of the
+  diffeomorphisms of `S² × S²` on homology is locally constant for the weak Whitney topology.
+* `TauCeti.SmoothForm.isClopen_homologicallyTrivialStabilizer_onePoint_prod`: on `S² × S²`, the
+  homologically trivial stabilizer of a form is open and closed in its stabilizer.
+* `SmoothForm.coe_mem_homologicallyTrivialStabilizer_onePoint_prod_of_mem_connectedComponent`:
+  on `S² × S²`, the identity component of the stabilizer acts trivially on homology.
 
 ## References
 
@@ -96,6 +115,61 @@ theorem singularHomologyAction_onePoint_prod_eq_iff_of_flat (S : Type) [CommRing
 
 end Homeomorph
 
+namespace Diffeomorph
+
+open scoped TauCeti.DiffeomorphWeakWhitney Topology
+
+/-- **Nearby diffeomorphisms of `S² × S²` act in the same way on homology.** For the weak Whitney
+topology on the `C^n` diffeomorphisms of the product `OnePoint ℂ × OnePoint ℂ` of two Riemann
+spheres, their action on `Hₘ(S² × S²; R)` is locally constant, for all coefficients `R` and every
+degree `m`. -/
+theorem isLocallyConstant_singularHomologyAction_onePoint_prod {k : Type} [Ring k]
+    (R : ModuleCat.{0} k) (m : ℕ) {n : ℕ∞ω} :
+    IsLocallyConstant fun φ : (OnePoint ℂ × OnePoint ℂ) ≃ₘ^n⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ),
+        𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯ (OnePoint ℂ × OnePoint ℂ) ↦
+      Homeomorph.singularHomologyAction R m (toHomeomorphHom φ) := by
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun ψ ↦ ?_
+  -- Through the stereographic homeomorphism `e` with the round sphere of `ℝ³`, the diffeomorphisms
+  -- `φ` near `ψ` are those whose factors are nowhere antipodal to those of `ψ`, by continuity of
+  -- evaluation and compactness of `S² × S²`. Such a `φ` is homotopic to `ψ`.
+  let e : OnePoint ℂ ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
+    onePointEquivSphereOfFinrankEq (by simp)
+  let P (φ : (OnePoint ℂ × OnePoint ℂ) ≃ₘ^n⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
+      (OnePoint ℂ × OnePoint ℂ)) (x : OnePoint ℂ × OnePoint ℂ) : Prop :=
+    (e (φ x).1 : EuclideanSpace ℝ (Fin 3)) ≠ -(e (ψ x).1 : EuclideanSpace ℝ (Fin 3)) ∧
+      (e (φ x).2 : EuclideanSpace ℝ (Fin 3)) ≠ -(e (ψ x).2 : EuclideanSpace ℝ (Fin 3))
+  have hopen : IsOpen {p : _ × _ | P p.1 p.2} := by
+    have hev : Continuous fun p : ((OnePoint ℂ × OnePoint ℂ) ≃ₘ^n⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ),
+        𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯ (OnePoint ℂ × OnePoint ℂ)) × (OnePoint ℂ × OnePoint ℂ) ↦
+          p.1 p.2 := continuous_eval
+    have he : Continuous fun y : OnePoint ℂ ↦ (e y : EuclideanSpace ℝ (Fin 3)) :=
+      continuous_subtypeVal.comp e.continuous
+    have hψ : Continuous fun p : ((OnePoint ℂ × OnePoint ℂ) ≃ₘ^n⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ),
+        𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯ (OnePoint ℂ × OnePoint ℂ)) × (OnePoint ℂ × OnePoint ℂ) ↦
+          ψ p.2 := ψ.continuous.comp continuous_snd
+    exact (isOpen_ne_fun (he.comp (continuous_fst.comp hev))
+        (he.comp (continuous_fst.comp hψ)).neg).inter
+      (isOpen_ne_fun (he.comp (continuous_snd.comp hev)) (he.comp (continuous_snd.comp hψ)).neg)
+  have hne (y : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+      (y : EuclideanSpace ℝ (Fin 3)) ≠ -(y : EuclideanSpace ℝ (Fin 3)) := fun h ↦
+    ne_neg_of_mem_unit_sphere ℝ y (Subtype.ext h)
+  have hnear : ∀ᶠ φ in 𝓝 ψ, ∀ x ∈ Set.univ, P φ x :=
+    isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦
+      hopen.mem_nhds (x := (ψ, x)) ⟨hne _, hne _⟩
+  filter_upwards [hnear] with φ hφ
+  refine Homeomorph.singularHomologyAction_eq_of_homotopic ?_
+  let E := e.prodCongr e
+  have h₁ := ContinuousMap.homotopic_of_forall_ne_neg
+    (f := ⟨fun x ↦ e (φ x).1, by fun_prop⟩) (g := ⟨fun x ↦ e (ψ x).1, by fun_prop⟩)
+    fun x ↦ (hφ x trivial).1
+  have h₂ := ContinuousMap.homotopic_of_forall_ne_neg
+    (f := ⟨fun x ↦ e (φ x).2, by fun_prop⟩) (g := ⟨fun x ↦ e (ψ x).2, by fun_prop⟩)
+    fun x ↦ (hφ x trivial).2
+  convert (ContinuousMap.Homotopic.refl E.symm.toContinuousMap).comp (h₁.prodMk h₂) using 1 <;>
+    ext x <;> simp [E]
+
+end Diffeomorph
+
 namespace TauCeti.SmoothForm
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {j : ℕ}
@@ -139,5 +213,34 @@ theorem homologicallyTrivialStabilizer_onePoint_prod_eq_of_flat (S : Type) [Comm
       σ.homologicallyTrivialStabilizer (ModuleCat.of S S) m :=
   homologicallyTrivialStabilizer_eq_of_forall_iff
     (Homeomorph.singularHomologyAction_onePoint_prod_eq_iff_of_flat S m)
+
+open scoped TauCeti.DiffeomorphWeakWhitney in
+/-- **The homologically trivial stabilizer is open and closed.** For every smooth form `σ` on the
+product `OnePoint ℂ × OnePoint ℂ` of two Riemann spheres, such as an equal-area split symplectic
+form, the diffeomorphisms preserving `σ` and acting trivially on `Hₘ(S² × S²; R)` form an open and
+closed subgroup of the stabilizer of `σ`, for the weak Whitney topology. For `H₂(S² × S²; ℤ)` and
+the equal-area form, this is Gromov's group `G₀` inside the symplectomorphism group. -/
+theorem isClopen_homologicallyTrivialStabilizer_onePoint_prod {k : Type} [Ring k]
+    (R : ModuleCat.{0} k) (m : ℕ)
+    (σ : SmoothForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) F j) :
+    IsClopen (((σ.homologicallyTrivialStabilizer R m).subgroupOf (diffeomorphStabilizer σ) :
+      Subgroup (diffeomorphStabilizer σ)) : Set (diffeomorphStabilizer σ)) :=
+  isClopen_homologicallyTrivialStabilizer_of_isLocallyConstant σ
+    (Diffeomorph.isLocallyConstant_singularHomologyAction_onePoint_prod R m)
+
+open scoped TauCeti.DiffeomorphWeakWhitney in
+/-- **The identity component of the stabilizer acts trivially on homology.** For every smooth form
+`σ` on `OnePoint ℂ × OnePoint ℂ`, a diffeomorphism in the connected component of the identity of
+the stabilizer of `σ`, for the weak Whitney topology, acts trivially on `Hₘ(S² × S²; R)`. For the
+equal-area form and `H₂(S² × S²; ℤ)`, the identity component of the symplectomorphism group lies
+in `G₀`. -/
+theorem coe_mem_homologicallyTrivialStabilizer_onePoint_prod_of_mem_connectedComponent
+    {k : Type} [Ring k] {R : ModuleCat.{0} k} {m : ℕ}
+    {σ : SmoothForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) F j}
+    {φ : diffeomorphStabilizer σ} (hφ : φ ∈ connectedComponent 1) :
+    (φ : (OnePoint ℂ × OnePoint ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
+      (OnePoint ℂ × OnePoint ℂ)) ∈ σ.homologicallyTrivialStabilizer R m :=
+  coe_mem_homologicallyTrivialStabilizer_of_mem_connectedComponent
+    (Diffeomorph.isLocallyConstant_singularHomologyAction_onePoint_prod R m) hφ
 
 end TauCeti.SmoothForm

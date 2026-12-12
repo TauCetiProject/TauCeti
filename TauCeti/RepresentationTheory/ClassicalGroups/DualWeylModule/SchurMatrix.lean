@@ -379,6 +379,21 @@ theorem schurMatrix_mulVec_evalVector_one_of_blockTriangular (hμ : μ.colLen 0 
       (∏ a : Fin N, B a a ^ μ.rowLen a) • evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) := by
   rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_of_blockTriangular hμ hB]
 
+/-- Right multiplication by an upper triangular matrix scales evaluation vectors by the
+character of their column degrees. -/
+theorem evalVector_mul_of_isUpperTriangular (hμ : μ.colLen 0 ≤ n)
+    (Y : Matrix (Fin N) (Fin n) R) {B : Matrix (Fin n) (Fin n) R}
+    (hB : B.IsUpperTriangular) :
+    evalVector μ hμ (Y * B) =
+      (∏ i : Fin n, B i i ^ μ.rowLen i) • evalVector μ hμ Y := by
+  calc
+    evalVector μ hμ (Y * B) =
+        schurMatrix μ Y *ᵥ (schurMatrix μ B *ᵥ evalVector μ hμ 1) := by
+      simp only [schurMatrix_mulVec_evalVector, Matrix.mul_one]
+    _ = (∏ i : Fin n, B i i ^ μ.rowLen i) • evalVector μ hμ Y := by
+      rw [schurMatrix_mulVec_evalVector_one_of_blockTriangular μ hμ hB, mulVec_smul,
+        schurMatrix_mulVec_evalVector, Matrix.mul_one]
+
 /-! ### Diagonal matrices and the character -/
 
 /-- **Diagonal matrices act diagonally.** The Schur matrix of `diagonal x` is diagonal, with entry

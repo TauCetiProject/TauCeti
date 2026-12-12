@@ -46,6 +46,8 @@ complete graph on `V` is injective, and its image is a `card V`-clique; each cli
 `(card V)!` such maps. For the edge `K₂` these maps are the darts of the host.
 
 * `SimpleGraph.card_bot_hom` counts the homomorphisms out of the edgeless graph.
+* `SimpleGraph.labelledCopyCount_bot` counts the labelled copies of the edgeless graph by the
+  falling factorial.
 * `SimpleGraph.card_injective_hom_top` counts the injective homomorphisms into the complete graph.
 * `SimpleGraph.card_injective_top_hom` identifies the injective homomorphisms out of the complete
   graph with all of them.
@@ -198,6 +200,15 @@ theorem card_injective_hom_eq_sum_map_le (F : SimpleGraph V) (G : SimpleGraph W)
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+
+/-- Every vertex embedding is a labelled copy of the edgeless graph, so a graph on `W` contains
+`(card W).descFactorial (card V)` labelled copies of the edgeless graph on `V`. -/
+@[simp]
+theorem labelledCopyCount_bot (G : SimpleGraph W) :
+    G.labelledCopyCount (⊥ : SimpleGraph V) = (Fintype.card W).descFactorial (Fintype.card V) := by
+  classical
+  rw [← card_injective_hom_eq_labelledCopyCount, card_injective_hom_eq_sum_map_le]
+  simp [map_le_iff_le_comap, Fintype.card_embedding_eq]
 
 /-! ### Complete patterns -/
 

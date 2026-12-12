@@ -228,6 +228,11 @@ Its values retain their defining ideal sheaf and finite locally free degree cond
 abbrev hilbertFunctor : (Over S)ᵒᵖ ⥤ Type u :=
   (hilbertSubfunctor f d).toFunctor
 
+/-- The closed subscheme of a Hilbert family is finite over the test scheme. -/
+theorem isFinite_hilbertFunctor_subschemeι_comp {T : (Over S)ᵒᵖ}
+    (I : (hilbertFunctor f d).obj T) : IsFinite (I.val.subschemeι ≫ pullback.fst T.unop.hom f) :=
+  ((mem_hilbertSubfunctor_obj_iff f d).mp I.property).isFinite
+
 /-- Restriction of a Hilbert family pulls back its defining ideal sheaf. -/
 @[simp↓]
 theorem hilbertFunctor_map_val {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')

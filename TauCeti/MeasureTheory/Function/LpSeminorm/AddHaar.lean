@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -25,12 +26,39 @@ The witnesses are the indicators of balls
 `0` or to `∞`, whichever makes the exponent negative. Since `μ (B(0, ε)) = εᵈ μ (B(0, 1))` with
 `d ≥ 1`, every value `m > 0` is the measure of a ball, and the ball of measure
 `m = (C + 1) ^ (1 / (1/r - 1/p))` has `m^{1/r} = (C + 1) m^{1/p}`.
+
+The class `Lᵖ(μ)` itself does not depend on which additive Haar measure `μ` is used
+(`MeasureTheory.MemLp.of_isAddHaarMeasure`, `MeasureTheory.memLp_iff_of_isAddHaarMeasure`): on a
+second countable locally compact group two of them differ by a finite factor
+(`MeasureTheory.Measure.isAddLeftInvariant_eq_smul`).
 -/
 
 public section
 
 open MeasureTheory Metric
 open scoped ENNReal NNReal
+
+namespace MeasureTheory
+
+variable {G ε : Type*} [AddGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  [LocallyCompactSpace G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+  [TopologicalSpace ε] [ENorm ε] {p : ℝ≥0∞} {f : G → ε}
+
+/-- **`Lᵖ` membership does not depend on the choice of Haar measure.** On a second countable
+locally compact group, a function in `Lᵖ` for one additive Haar measure is in `Lᵖ` for every other,
+since the two differ by a finite factor. -/
+theorem MemLp.of_isAddHaarMeasure {μ : Measure G} [μ.IsAddHaarMeasure] (ν : Measure G)
+    [ν.IsAddHaarMeasure] (hf : MemLp f p μ) : MemLp f p ν := by
+  rw [Measure.isAddLeftInvariant_eq_smul ν μ]
+  exact hf.smul_measure_nnreal
+
+/-- On a second countable locally compact group, all additive Haar measures define the same `Lᵖ`
+class. -/
+theorem memLp_iff_of_isAddHaarMeasure (μ ν : Measure G) [μ.IsAddHaarMeasure]
+    [ν.IsAddHaarMeasure] : MemLp f p μ ↔ MemLp f p ν :=
+  ⟨fun h => h.of_isAddHaarMeasure ν, fun h => h.of_isAddHaarMeasure μ⟩
+
+end MeasureTheory
 
 namespace MeasureTheory.Measure
 

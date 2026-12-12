@@ -21,9 +21,13 @@ nontrivially. Two distinct hyperplanes of a finite-dimensional space meet in a s
 codimension two (`Submodule.finrank_inf_add_two_eq_of_ne`). Dually, the preimage of a subspace
 `W` under a linear map out of an `m`-dimensional space has codimension at most the codimension
 of `W`; without finiteness, the codimension (the rank of the quotient) of a preimage is at most
-that of the submodule, and the codimension of an intersection is at most the sum of the
-codimensions. Hence an `(n + d)`-dimensional subspace meets a subspace of codimension at most `d`
-in a subspace containing an `n`-dimensional one (`Submodule.exists_le_inf_finrank_eq`). A
+that of the submodule. The kernel of a linear map has codimension at most the rank of its
+codomain (`LinearMap.lift_rank_quotient_ker_le`); over a division ring, every subspace whose
+codimension is at most the rank of a target is the kernel of a map into that target
+(`Submodule.exists_linearMap_ker_eq_of_lift_rank_quotient_le`). The codimension of an
+intersection is at most the sum of the codimensions. Hence an `(n + d)`-dimensional subspace
+meets a subspace of codimension at most `d` in a subspace containing an `n`-dimensional one
+(`Submodule.exists_le_inf_finrank_eq`). A
 subspace whose codimension is less than the number of factors of a finite product maps onto one
 of the factors under every surjection onto the product
 (`Submodule.exists_map_proj_comp_eq_top_of_rank_quotient_lt`). A set spans a subspace of
@@ -33,6 +37,8 @@ vector lies in a subspace of rank exactly `k`. Two disjoint subspaces of a
 finite-dimensional subspace `U` have dimensions adding to at most that of `U`, with equality
 when every element of `U` is a sum of elements of the two
 (`Submodule.finrank_inf_add_finrank_inf_eq`).
+A submodule of `finrank` at least two contains two linearly independent vectors
+(`Submodule.exists_linearIndependent_pair_of_two_le_finrank`).
 A subspace of dimension at least three contains `x` outside `𝕜 ∙ a` and `z` outside
 `span 𝕜 {a, x}`. A proper subspace of a proper finite-dimensional subspace `P` can be enlarged to a
 distinct subspace of the same dimension as `P`.
@@ -475,6 +481,27 @@ theorem lift_rank_le_of_disjoint_ker [Ring 𝕜] {M : Type u} {N : Type v}
   apply (f.rangeRestrict.domRestrict V).lift_rank_le_of_injective
   simpa only [LinearMap.injective_domRestrict_iff, LinearMap.ker_rangeRestrict] using h
 
+/-- The kernel of a linear map has codimension at most the rank of the codomain: the quotient by
+the kernel is isomorphic to the range. No finiteness is assumed. -/
+theorem _root_.LinearMap.lift_rank_quotient_ker_le {R : Type*} {M : Type u} {N : Type v} [Ring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
+    Cardinal.lift.{v} (Module.rank R (M ⧸ LinearMap.ker f)) ≤
+      Cardinal.lift.{u} (Module.rank R N) := by
+  rw [f.quotKerEquivRange.lift_rank_eq]
+  exact Cardinal.lift_le.mpr (Submodule.rank_le _)
+
+/-- Over a division ring, a subspace `p` of `M` whose codimension is at most the rank of `N` is
+the kernel of a linear map `M →ₗ[K] N`: the quotient `M ⧸ p` embeds into `N`. No finiteness is
+assumed. -/
+theorem exists_linearMap_ker_eq_of_lift_rank_quotient_le {K : Type*} {M : Type u}
+    {N : Type v} [DivisionRing K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    (p : Submodule K M)
+    (h : Cardinal.lift.{v} (Module.rank K (M ⧸ p)) ≤ Cardinal.lift.{u} (Module.rank K N)) :
+    ∃ f : M →ₗ[K] N, LinearMap.ker f = p := by
+  obtain ⟨g, hg⟩ := lift_rank_le_iff_exists_linearMap.mp h
+  exact ⟨g ∘ₗ p.mkQ,
+    by rw [LinearMap.ker_comp_of_ker_eq_bot _ (LinearMap.ker_eq_bot.mpr hg), p.ker_mkQ]⟩
+
 /-- The preimage of a submodule has codimension at most that of the submodule:
 `M ⧸ p.comap f` embeds into `N ⧸ p`. No finiteness is assumed. -/
 theorem lift_rank_quotient_comap_le [Ring 𝕜] {M : Type u} {N : Type v}
@@ -503,6 +530,16 @@ theorem exists_mem_ker_ne_zero_of_rank_lt [Ring 𝕜] {M : Type u} {N : Type v}
   have hle := (lift_rank_le_of_disjoint_ker (disjoint_def.mpr h)).trans (Cardinal.lift_le.mpr hf)
   rw [Cardinal.lift_natCast, Cardinal.lift_le_nat_iff] at hle
   exact hle.not_gt hV
+
+/-- A submodule of `finrank` at least two contains two linearly independent vectors. -/
+theorem exists_linearIndependent_pair_of_two_le_finrank [Semiring 𝕜] {M : Type*}
+    [AddCommMonoid M] [Module 𝕜 M] {W : Submodule 𝕜 M} (h : 2 ≤ finrank 𝕜 W) :
+    ∃ e ∈ W, ∃ e' ∈ W, LinearIndependent 𝕜 ![e, e'] := by
+  obtain ⟨f, hf⟩ := exists_linearIndependent_of_le_finrank h
+  refine ⟨f 0, (f 0).property, f 1, (f 1).property, ?_⟩
+  convert hf.map_injOn W.subtype W.injective_subtype.injOn using 1
+  ext i
+  fin_cases i <;> rfl
 
 /-- The rank of a product of free submodules is the sum of their ranks. -/
 theorem rank_prod [Semiring 𝕜] [StrongRankCondition 𝕜] {M : Type u} {N : Type v}

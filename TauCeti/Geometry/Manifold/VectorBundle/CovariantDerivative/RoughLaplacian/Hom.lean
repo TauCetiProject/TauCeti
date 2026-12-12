@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Composition
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Extension
@@ -28,7 +29,10 @@ with `V'` of finite rank, and give `Hom(V', V)` the induced connection
 `∇*∇(A s) = (∇*∇A) s - 2 ∑ᵢ (∇_{eᵢ} A)(∇'_{eᵢ} s) + A (∇'*∇' s)`
 
 for every orthonormal basis `eᵢ` of the tangent space
-(`CovariantDerivative.roughLaplacian_clm_apply`). So the commutator of the rough Laplacian with a
+(`CovariantDerivative.roughLaplacian_clm_apply`). The same rule for a composition of
+homomorphisms `C : V'' → V'` and `B : V' → V` reads
+`∇*∇(B ∘ C) = (∇*∇B) ∘ C - 2 ∑ᵢ (∇_{eᵢ} B) ∘ (∇_{eᵢ} C) + B ∘ (∇*∇C)`
+(`CovariantDerivative.roughLaplacian_clm_comp`). So the commutator of the rough Laplacian with a
 bundle map is a first-order operator whose coefficients are the first two covariant derivatives of
 the map. For normed fibres this bounds it pointwise
 (`CovariantDerivative.norm_roughLaplacian_clm_apply_sub_le`):
@@ -73,6 +77,7 @@ curvature (`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le`).
 ## Main results
 
 * `CovariantDerivative.roughLaplacian_clm_apply`: the Leibniz rule for `∇*∇(A s)`.
+* `CovariantDerivative.roughLaplacian_clm_comp`: the Leibniz rule for `∇*∇(B ∘ C)`.
 * `CovariantDerivative.IsMetricCompatible.laplaceBeltrami_inner_clm_apply_of_cov_eq_zero`:
   `Δ ⟪A s, s⟫` at a point where `s` is parallel.
 * `CovariantDerivative.IsMetricCompatible.inner_roughLaplacian_hom_apply_nonpos`:
@@ -147,6 +152,37 @@ theorem roughLaplacian_clm_apply
     neg_apply, sum_apply, map_neg, map_sum]
   module
 
+variable {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F''] [FiniteDimensional ℝ F'']
+  {V'' : M → Type*} [TopologicalSpace (TotalSpace F'' V'')]
+  [∀ x, AddCommGroup (V'' x)] [∀ x, Module ℝ (V'' x)]
+  [∀ x, TopologicalSpace (V'' x)] [∀ x, IsTopologicalAddGroup (V'' x)]
+  [∀ x, ContinuousSMul ℝ (V'' x)] [FiberBundle F'' V''] [VectorBundle ℝ F'' V'']
+  [ContMDiffVectorBundle ∞ F'' V'' I]
+  (cov'' : _root_.CovariantDerivative I F'' V'') [ContMDiffCovariantDerivative cov'' ∞]
+  {B : Π x : M, V' x →L[ℝ] V x} {C : Π x : M, V'' x →L[ℝ] V' x}
+
+/-- **Leibniz rule for the rough Laplacian of a composition of homomorphisms.** For smooth
+homomorphisms `C : V'' → V'` and `B : V' → V` and an orthonormal basis `eᵢ` of the tangent space
+at `x`, `∇*∇(B ∘ C) = (∇*∇B) ∘ C - 2 ∑ᵢ (∇_{eᵢ} B) ∘ (∇_{eᵢ} C) + B ∘ (∇*∇C)`, each rough
+Laplacian taken for the connection induced on the relevant `Hom` bundle. -/
+theorem roughLaplacian_clm_comp
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F' →L[ℝ] F) (E := fun z ↦ V' z →L[ℝ] V z) y (B y)))
+    (hC : ContMDiff I (I.prod 𝓘(ℝ, F'' →L[ℝ] F')) ∞
+      (fun y ↦ TotalSpace.mk' (F'' →L[ℝ] F') (E := fun z ↦ V'' z →L[ℝ] V' z) y (C y)))
+    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
+    (cov''.hom cov).roughLaplacian covT (fun y ↦ (B y).comp (C y)) x =
+      ((cov'.hom cov).roughLaplacian covT B x).comp (C x) -
+        (2 : ℝ) • ∑ i, (cov'.hom cov B x (b i)).comp (cov''.hom cov' C x (b i)) +
+          (B x).comp ((cov''.hom cov').roughLaplacian covT C x) := by
+  rw [roughLaplacian_eq_sum _ covT _ x b, (cov'.hom cov).roughLaplacian_eq_sum covT B x b,
+    (cov''.hom cov').roughLaplacian_eq_sum covT C x b]
+  simp only [secondCovariantDerivative_comp cov'' cov' cov covT hC hB x,
+    ContinuousLinearMap.neg_comp, ContinuousLinearMap.comp_neg,
+    ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum,
+    Finset.sum_add_distrib]
+  module
+
 end Algebraic
 
 section Normed
@@ -185,10 +221,8 @@ theorem norm_roughLaplacian_clm_apply_sub_le
           · exact ContinuousLinearMap.le_opNorm _ _
       _ = _ := by rw [b.orthonormal.1 i]; ring
   have hsum : ‖∑ i, cov'.hom cov A x (b i) (cov' s x (b i))‖ ≤
-      finrank ℝ E * (‖cov'.hom cov A x‖ * ‖cov' s x‖) := by
-    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hterm i).trans ?_)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      TauCeti.finrank_tangentSpace]
+      finrank ℝ E * (‖cov'.hom cov A x‖ * ‖cov' s x‖) :=
+    TauCeti.norm_sum_fin_finrank_tangentSpace_le x hterm
   calc _ ≤ ‖(cov'.hom cov).roughLaplacian covT A x (s x)‖ +
         ‖(2 : ℝ) • ∑ i, cov'.hom cov A x (b i) (cov' s x (b i))‖ := norm_sub_le _ _
     _ ≤ _ := by

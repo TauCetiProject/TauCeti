@@ -57,6 +57,10 @@ the same condition as `New.IsKDominant` of the source.
   `holMinors_diagonal_mul`, and `holMinorsPi_diagTorus_mul`.
 * `TauCeti.DiscreteSeries.IsHolOfWeight.sum`, `TauCeti.DiscreteSeries.IsHolOfWeight.mul`:
   closure of holomorphic functions of a weight under finite linear combinations and products.
+* `TauCeti.DiscreteSeries.IsHolOfWeight.continuousOn_blockDiagonalSubalgebra`,
+  `TauCeti.DiscreteSeries.IsHolOfWeight.continuous`,
+  `TauCeti.DiscreteSeries.IsHolOfWeight.apply_mul_diagTorus`: continuity on the `ε'`-block-diagonal
+  locus (and globally when `ε' = 1`) and right diagonal-torus equivariance.
 * `TauCeti.DiscreteSeries.isHolOfWeight_principalMinorProd`: for invertible `y`,
   `h ↦ ∏ τ, (y * h τ).principalMinorProd (u τ)` is holomorphic of weight `u`; the analyticity
   input is `Matrix.analyticAt_principalMinorProd`.
@@ -77,7 +81,10 @@ the same condition as `New.IsKDominant` of the source.
   `New.IsHolOfWeight`, `New.holMinors` and `New.holMinorsPi` in
   `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, the closure lemmas `IsHolOfWeight.sum` and
   `IsHolOfWeight.mul` follow `src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`,
-  `isHolOfWeight_principalMinorProd` follows `isHolOfWeight_weightMinors` in
+  `isHolOfWeight_principalMinorProd`, `IsHolOfWeight.continuous`,
+  `IsHolOfWeight.apply_mul_diagTorus`, and the generalization
+  `IsHolOfWeight.continuousOn_blockDiagonalSubalgebra` follow `isHolOfWeight_weightMinors`,
+  `New.IsHolOfWeight.continuous`, and `New.IsHolOfWeight.apply_mul_diagTorus` in
   `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, and
   the minor-quotient, shift and holomorphy lemmas follow `holMinorsPi_one`,
   `holMinorsPi_eq_div`, `holMinorsPi_diagTorus_mul`, `IsPosFirstOrder.isKDominant_shift` and
@@ -457,5 +464,96 @@ theorem isHolOfWeight_holMinorsPi {ε : n → ℤˣ} {o : n → ℤ} {u : Φ →
   simp only [h_char, Finset.prod_mul_distrib]
   simp only [c, Pi.add_def] at h_char_ne h_minors_ne ⊢
   field_simp
+
+/-- Evaluating an extension witness `F'` of `IsHolOfWeight ε o u F ε'` at the identity triangular
+factor `b = 1` gives analyticity at `h` and `F' h = F h`. -/
+private theorem IsHolOfWeight.analyticAt_and_eq_of_mem_blockDiagonalSubalgebra {ε ε' : n → ℤˣ}
+    {o : n → ℤ} {u : Φ → n → ℤ} {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ}
+    {F' : (Φ → Matrix n n ℂ) → ℂ}
+    (hF' : ∀ (h : Φ → TauCeti.Fock.unitaryGroup ε) (b : Φ → TauCeti.blockTriangularGroup ℂ o),
+      (∀ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
+        ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') →
+      let z : Φ → Matrix n n ℂ := fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) *
+        ((b τ : GL n ℂ) : Matrix n n ℂ)
+      AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ z τ i j) ∧
+        F' z = (∏ τ : Φ, Matrix.diagChar (u τ) (((b τ : GL n ℂ) : Matrix n n ℂ))) * F h)
+    {h : Φ → TauCeti.Fock.unitaryGroup ε}
+    (hh : ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') :
+    AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ))
+        (fun τ i j ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) i j) ∧
+      F' (fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ)) = F h := by
+  simpa [Matrix.diagChar_one] using hF' h 1 fun τ ↦ ⟨hh τ, one_mem _⟩
+
+/-- A function holomorphic of weight `u` (with block-diagonal restriction `ε'`) is continuous on the
+subset of `U(ε)^Φ` whose components lie in `TauCeti.Fock.blockDiagonalSubalgebra ε'`. -/
+theorem IsHolOfWeight.continuousOn_blockDiagonalSubalgebra {ε ε' : n → ℤˣ} {o : n → ℤ}
+    {u : Φ → n → ℤ} {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (hF : IsHolOfWeight ε o u F ε') :
+    ContinuousOn F {h | ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈
+      TauCeti.Fock.blockDiagonalSubalgebra ε'} := by
+  obtain ⟨F', hF'⟩ := isHolOfWeight_iff.1 hF
+  let φ : (Φ → TauCeti.Fock.unitaryGroup ε) → (Φ → n → n → ℂ) :=
+    fun h τ i j ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) i j
+  have hφ : Continuous φ :=
+    continuous_pi fun τ ↦ continuous_pi fun i ↦ continuous_pi fun j ↦
+      ((continuous_apply_apply i j).comp
+        ((Units.continuous_val : Continuous (Units.val : GL n ℂ → Matrix n n ℂ)).comp
+          continuous_subtypeVal)).comp (continuous_apply τ)
+  have h_eq (x : Φ → TauCeti.Fock.unitaryGroup ε)
+      (hx : ∀ τ, ((x τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') :
+      (F' ∘ fun w τ ↦ Matrix.of (w τ)) (φ x) = F x := by
+    have hof : (fun τ ↦ Matrix.of (φ x τ)) = fun τ ↦ ((x τ : GL n ℂ) : Matrix n n ℂ) :=
+      funext fun τ ↦ Matrix.of.apply_symm_apply _
+    rw [Function.comp_apply, hof]
+    exact (IsHolOfWeight.analyticAt_and_eq_of_mem_blockDiagonalSubalgebra hF' hx).2
+  intro h hh
+  have hcomp : ContinuousAt (fun x ↦ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (φ x)) h :=
+    (IsHolOfWeight.analyticAt_and_eq_of_mem_blockDiagonalSubalgebra hF' hh).1.continuousAt.comp
+      hφ.continuousAt
+  exact hcomp.continuousWithinAt.congr (fun x hx ↦ (h_eq x hx).symm) (h_eq h hh).symm
+
+/-- A function on `U(ε)^Φ` that is holomorphic of weight `u` (with `ε' = 1`) is continuous. -/
+theorem IsHolOfWeight.continuous {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (hF : IsHolOfWeight ε o u F) : Continuous F := by
+  have huniv : ({h : Φ → TauCeti.Fock.unitaryGroup ε |
+      ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra 1}) =
+      Set.univ := by
+    ext h
+    simp
+  rw [← continuousOn_univ, ← huniv]
+  exact hF.continuousOn_blockDiagonalSubalgebra
+
+/-- A function `F` holomorphic of weight `u` (with restriction `ε'`) transforms by the character
+`∏ τ, ∏ i, (t τ i : ℂ) ^ u τ i` under right translation by `diagTorus ε (t τ)` at every
+`ε'`-block-diagonal point `h`. -/
+theorem IsHolOfWeight.apply_mul_diagTorus {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (hF : IsHolOfWeight ε o u F ε')
+    {h : Φ → TauCeti.Fock.unitaryGroup ε}
+    (hh : ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
+    (t : Φ → n → Circle) :
+    F (h * fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) =
+      (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) * F h := by
+  obtain ⟨F', hF'⟩ := isHolOfWeight_iff.1 hF
+  let b (τ : Φ) : TauCeti.blockTriangularGroup ℂ o :=
+    ⟨(TauCeti.Fock.diagTorus ε (t τ) : GL n ℂ),
+      TauCeti.mem_blockTriangularGroup_iff.2 (by
+        rw [TauCeti.Fock.val_diagTorus]
+        exact Matrix.blockTriangular_diagonal _)⟩
+  have hb_mem (τ : Φ) :
+      ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
+    simp only [b, TauCeti.Fock.val_diagTorus]
+    exact TauCeti.Fock.diagonal_mem_blockDiagonalSubalgebra ε' _
+  have h1 := (hF' h b fun τ ↦ ⟨hh τ, hb_mem τ⟩).2
+  have h2 := (IsHolOfWeight.analyticAt_and_eq_of_mem_blockDiagonalSubalgebra hF'
+    (h := h * fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) fun τ ↦ by
+      simpa [b] using mul_mem (hh τ) (hb_mem τ)).2
+  have hz : (fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) =
+      fun τ ↦ (((h * fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) τ : GL n ℂ) : Matrix n n ℂ) := by
+    ext τ i j
+    simp [b]
+  have hchar (τ : Φ) :
+      Matrix.diagChar (u τ) ((b τ : GL n ℂ) : Matrix n n ℂ) = ∏ i : n, (t τ i : ℂ) ^ u τ i := by
+    simp [b, Matrix.diagChar_def]
+  rw [hz] at h1
+  simpa only [hchar] using h2.symm.trans h1
 
 end TauCeti.DiscreteSeries
