@@ -8,14 +8,17 @@ module
 public import TauCeti.ModelTheory.Graph.BoundedExtension
 public import TauCeti.ModelTheory.Graph.Random
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Extension
+public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.SentenceProbability
 
 /-!
 # The first-order zero–one law for binomial random graphs
 
 For a sentence `φ` of the first-order language of graphs, `TauCeti.sentenceProbability n p φ` is
 the probability `Pr(G(n, p) ⊨ φ)` that the binomial random graph on `Fin n` with edge probability
-`p` satisfies `φ`. This file proves the zero–one law of Glebskii–Kogan–Liogon'kii–Talanov and
-Fagin for these graphs: for fixed `0 < p < 1`,
+`p` satisfies `φ` (defined in
+`TauCeti.Probability.Combinatorics.BinomialRandomGraph.SentenceProbability`). This file proves
+the zero–one law of Glebskii–Kogan–Liogon'kii–Talanov and Fagin for these graphs: for fixed
+`0 < p < 1`,
 
     Pr(G(n, p) ⊨ φ) → 1 if the Rado graph satisfies φ, and → 0 otherwise.
 
@@ -33,10 +36,6 @@ The limits identify the almost-sure theory of `G(n, p)`, the sentences whose pro
 probabilities also produce finite models: every sentence true in the Rado graph, and every finite
 set of axioms of the random-graph theory, has a model on `Fin n` for all sufficiently large `n`,
 although the whole theory has only infinite models.
-
-## Main definitions
-
-* `TauCeti.sentenceProbability n p φ`: the probability that `G(n, p)` satisfies `φ`.
 
 ## Main results
 
@@ -74,52 +73,7 @@ open FirstOrder FirstOrder.Language MeasureTheory ProbabilityTheory unitInterval
 
 namespace TauCeti
 
-variable {n d : ℕ} {p : I} {φ ψ : Language.graph.Sentence}
-
-/-- The probability `Pr(G(n, p) ⊨ φ)` that the binomial random graph on `Fin n` with edge
-probability `p` satisfies the graph sentence `φ`. -/
-noncomputable def sentenceProbability (n : ℕ) (p : I) (φ : Language.graph.Sentence) : ℝ :=
-  G(Fin n, p).real {G | @Sentence.Realize Language.graph (Fin n) G.structure φ}
-
-theorem sentenceProbability_def (n : ℕ) (p : I) (φ : Language.graph.Sentence) :
-    sentenceProbability n p φ =
-      G(Fin n, p).real {G | @Sentence.Realize Language.graph (Fin n) G.structure φ} :=
-  (rfl)
-
-/-- The `ℝ≥0∞`-valued form of `TauCeti.sentenceProbability`. -/
-theorem ofReal_sentenceProbability (n : ℕ) (p : I) (φ : Language.graph.Sentence) :
-    ENNReal.ofReal (sentenceProbability n p φ) =
-      G(Fin n, p) {G | @Sentence.Realize Language.graph (Fin n) G.structure φ} :=
-  ofReal_measureReal
-
-theorem sentenceProbability_nonneg : 0 ≤ sentenceProbability n p φ :=
-  measureReal_nonneg
-
-theorem sentenceProbability_le_one : sentenceProbability n p φ ≤ 1 :=
-  measureReal_le_one
-
-/-- The negation of a sentence holds with the complementary probability. -/
-@[simp]
-theorem sentenceProbability_not :
-    sentenceProbability n p φ.not = 1 - sentenceProbability n p φ := by
-  simp only [sentenceProbability_def, Sentence.realize_not, ← Set.compl_ofPred]
-  exact probReal_compl_eq_one_sub (Set.toFinite _).measurableSet
-
-@[simp]
-theorem sentenceProbability_top : sentenceProbability n p ⊤ = 1 := by
-  simp [sentenceProbability_def]
-
-@[simp]
-theorem sentenceProbability_bot : sentenceProbability n p ⊥ = 0 := by
-  simp [sentenceProbability_def]
-
-/-- Inclusion–exclusion for the satisfaction probabilities of a disjunction and a conjunction. -/
-theorem sentenceProbability_sup_add_inf :
-    sentenceProbability n p (φ ⊔ ψ) + sentenceProbability n p (φ ⊓ ψ) =
-      sentenceProbability n p φ + sentenceProbability n p ψ := by
-  simp only [sentenceProbability_def, Sentence.realize_sup, Sentence.realize_inf, Set.ofPred_or,
-    Set.ofPred_and]
-  exact measureReal_union_add_inter (Set.toFinite _).measurableSet
+variable {n d : ℕ} {p : I} {φ : Language.graph.Sentence}
 
 /-- **Rank bound, true sentences.** If a graph `H` with the extension property up to `d`
 satisfies a sentence `φ` of quantifier rank at most `d + 1`, then `G(n, p)` satisfies `φ` with
@@ -135,6 +89,7 @@ theorem one_sub_extensionError_le_sentenceProbability {W : Type*} {H : SimpleGra
   have hsub : {G : SimpleGraph (Fin n) | G.HasExtensionPropertyUpTo d} ⊆
       {G | @Sentence.Realize Language.graph (Fin n) G.structure φ} := fun G hG =>
     (realize_sentence_iff_of_hasExtensionPropertyUpTo hG hH φ hφ).mpr hHφ
+  rw [sentenceProbability_def]
   exact (sub_le_comm.mp hfail).trans (measureReal_mono hsub)
 
 /-- **Rank bound, false sentences.** If a graph `H` with the extension property up to `d` does
@@ -224,6 +179,7 @@ theorem eventually_exists_simpleGraph_model {T : Language.graph.Theory} (hT : T.
   have hlim := tendsto_sentenceProbability_one (p := ⟨1 / 2, by norm_num, by norm_num⟩)
     (by simp [← coe_pos]) (by simp [← coe_lt_one]; norm_num) ((hφ _).mpr hR)
   filter_upwards [hlim.eventually_const_lt zero_lt_one] with n hn
+  rw [sentenceProbability_def] at hn
   obtain ⟨G, hG⟩ := nonempty_of_measureReal_ne_zero hn.ne'
   exact ⟨G, (hφ _).mp hG⟩
 
