@@ -71,8 +71,9 @@ finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue a
 * `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeMap_algebraMap`,
   `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap`: `N_π(res_π x) = deg(π) x` and
   `N_{a/F}(res x) = [F⟮a⟯ : F] x`.
-* `TauCeti.MilnorK.simpleTransfer_degreeZeroEquiv`: in degree zero `N_{a/F}` is multiplication by
-  `[F⟮a⟯ : F]`.
+* `TauCeti.MilnorK.ratFuncPlaceTransfer_degreeZeroEquiv`,
+  `TauCeti.MilnorK.simpleTransfer_degreeZeroEquiv`: in degree zero `N_π` and `N_{a/F}` are
+  multiplication by `deg(π)` and by `[F⟮a⟯ : F]`.
 * `TauCeti.MilnorK.simpleTransfer_degreeMap_algebraMap_of_mem_bot`: for `a ∈ F`,
   `N_{a/F}(res x) = x`.
 * `TauCeti.MilnorK.coe_ratFuncPlaceTransfer_map_algebraMap_mul`,
@@ -248,6 +249,16 @@ theorem ratFuncPlaceTransfer_degreeMap_algebraMap (π : {π : F[X] // π.Monic �
     (fun p hp ↦ ratFuncResidue_map_C_mul_ofUnit_of_ne hp x)]
   simp [RatFunc.coe_polyUnit, RatFunc.intDegree_polynomial, Nat.cast_comm]
 
+/-- **The transfer at a finite place in degree zero** is multiplication by `deg(π)` on
+`K_0ᴹ = ℤ`: `N_π(m) = deg(π) m`. -/
+@[simp]
+theorem ratFuncPlaceTransfer_degreeZeroEquiv (π : {π : F[X] // π.Monic ∧ Irreducible π})
+    (m : ℤ) :
+    ratFuncPlaceTransfer F 0 π (degreeZeroEquiv m) =
+      degreeZeroEquiv (((π : F[X]).natDegree : ℤ) * m) := by
+  rw [← degreeMap_degreeZeroEquiv (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})) m,
+    ratFuncPlaceTransfer_degreeMap_algebraMap, ← map_nsmul, nsmul_eq_mul]
+
 /-- **The projection formula at a finite place**: `N_π(res_π x · y) = x · N_π(y)` for
 `x ∈ K_iᴹ(F)` and `y ∈ K_jᴹ(F[t]/(π))`, where `res_π x` is the image of `x` in `K_iᴹ(F[t]/(π))`;
 here `z` is `res_π x · y`, as an element of degree `i + j`. -/
@@ -258,17 +269,8 @@ theorem coe_ratFuncPlaceTransfer_map_algebraMap_mul (π : {π : F[X] // π.Monic
       map (algebraMap F (F[X] ⧸ Ideal.span {(π : F[X])})) (x : MilnorK F) *
         (y : MilnorK (F[X] ⧸ Ideal.span {(π : F[X])}))) :
     (ratFuncPlaceTransfer F (i + j) π z : MilnorK F) = x * ratFuncPlaceTransfer F j π y := by
-  classical
   -- A class `w` with residue `y` at `π` and zero at the other finite places.
-  obtain ⟨w, hw⟩ := ratFuncTotalResidue_surjective j (DirectSum.of
-    (fun π : {π : F[X] // π.Monic ∧ Irreducible π} ↦ degree (F[X] ⧸ Ideal.span {(π : F[X])}) j)
-    π y)
-  have hπ : ratFuncResidue F π.property.2 w = y := by
-    rw [← coe_ratFuncTotalResidue_apply, hw, DirectSum.of_eq_same]
-  have hp (p : {π : F[X] // π.Monic ∧ Irreducible π}) (hne : p ≠ π) :
-      ratFuncResidue F p.property.2 w = 0 := by
-    rw [← coe_ratFuncTotalResidue_apply, hw, DirectSum.of_eq_of_ne _ _ _ hne,
-      ZeroMemClass.coe_zero]
+  obtain ⟨w, hπ, hp⟩ := exists_ratFuncResidue_eq_and_eq_zero π y
   -- The class `x w` has residue `res_π x · y` at `π` and zero at the other finite places.
   have hxw : map RatFunc.C (x : MilnorK F) * w ∈ degree (RatFunc F) (i + j + 1) := by
     rw [add_assoc]
@@ -355,13 +357,11 @@ theorem simpleTransfer_degreeMap_algebraMap {n : ℕ} (h : IsIntegral F a) (x : 
 
 /-- **The simple transfer in degree zero** is multiplication by `[F⟮a⟯ : F]` on `K_0ᴹ = ℤ`:
 `N_{a/F}(m) = [F⟮a⟯ : F] m`. -/
+@[simp]
 theorem simpleTransfer_degreeZeroEquiv (h : IsIntegral F a) (m : ℤ) :
     simpleTransfer h 0 (degreeZeroEquiv m) =
       degreeZeroEquiv ((Module.finrank F F⟮a⟯ : ℤ) * m) := by
-  have hm : (degreeZeroEquiv m : degree F⟮a⟯ 0) =
-      degreeMap (algebraMap F F⟮a⟯) 0 (degreeZeroEquiv m) :=
-    Subtype.ext (by simp [coe_degreeMap])
-  rw [hm, simpleTransfer_degreeMap_algebraMap]
+  rw [← degreeMap_degreeZeroEquiv (algebraMap F F⟮a⟯) m, simpleTransfer_degreeMap_algebraMap]
   ext
   simp
 
