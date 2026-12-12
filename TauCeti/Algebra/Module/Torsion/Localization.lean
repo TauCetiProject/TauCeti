@@ -77,6 +77,8 @@ localization at every generator is zero. This identifies modules supported on th
   such as the localization of `ℤ` at `S`.
 * `Module.IsTorsionFree.mk_one_injective_of_isFractionRing`: a torsion-free module embeds in its
   base change `n ↦ 1 ⊗ n` to the total ring of fractions.
+* `TauCeti.eq_bot_of_comap_tensorProductMk_eq_bot`: a submodule of the generic
+  fibre `K ⊗[R] N` whose lattice in `N` is zero is itself zero.
 * `Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized`: ideal-power torsion is detected
   by vanishing on the complementary principal opens.
 -/
@@ -355,6 +357,34 @@ theorem eq_zero_of_one_tmul_eq_zero {n : N} (h : (1 : K) ⊗ₜ[R] n = 0) : n = 
   (map_eq_zero_iff _ (mk_one_injective_of_isFractionRing K)).mp h
 
 end Module.IsTorsionFree
+
+namespace TauCeti
+
+variable {R : Type*} [CommRing R] (K : Type*) [CommRing K] [Algebra R K] [IsFractionRing R K]
+  {N : Type*} [AddCommMonoid N] [Module R N] [Module.IsTorsionFree R N]
+
+omit [Module.IsTorsionFree R N] in
+/-- Every vector of the generic fibre `K ⊗[R] N` has a nonzero multiple in the image of
+`1 ⊗ N`, so a submodule of `K ⊗[R] N` whose lattice in `N` is zero is itself zero. -/
+theorem eq_bot_of_comap_tensorProductMk_eq_bot
+    {M : Submodule K (TensorProduct R K N)}
+    (hM : (M.restrictScalars R).comap (TensorProduct.mk R K N 1) = ⊥) :
+    M = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
+  obtain ⟨⟨x, s⟩, hxs⟩ :=
+    IsLocalizedModule.surj (nonZeroDivisors R) (TensorProduct.mk R K N 1) v
+  rw [Submonoid.smul_def, ← algebraMap_smul K] at hxs
+  have hxM : (TensorProduct.mk R K N 1) x ∈ M := by
+    rw [← hxs]
+    exact M.smul_mem _ hv
+  have hx : x ∈ (M.restrictScalars R).comap (TensorProduct.mk R K N 1) := by
+    rw [Submodule.mem_comap, Submodule.restrictScalars_mem]
+    exact hxM
+  rw [hM, Submodule.mem_bot] at hx
+  rw [hx, map_zero] at hxs
+  exact (IsLocalization.map_units K s).smul_eq_zero.mp hxs
+
+end TauCeti
 
 namespace Ideal
 
