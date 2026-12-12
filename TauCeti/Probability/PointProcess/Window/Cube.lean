@@ -39,6 +39,23 @@ def cube (d n : ℕ) : Set (EuclideanSpace ℝ (Fin d)) :=
 theorem mem_cube : x ∈ cube d n ↔ ∀ i, x i ∈ Icc (-(n : ℝ)) n :=
   Iff.rfl
 
+/-- Cubes are nested as the radius increases. -/
+theorem cube_mono (d : ℕ) : Monotone (cube d) := by
+  intro m n hmn x hx
+  exact mem_cube.2 fun i ↦ Icc_subset_Icc (neg_le_neg (Nat.cast_le.2 hmn))
+    (Nat.cast_le.2 hmn) (mem_cube.1 hx i)
+
+/-- Every bounded set in Euclidean space is contained in a cube of natural radius. -/
+theorem _root_.Bornology.IsBounded.exists_subset_cube
+    {s : Set (EuclideanSpace ℝ (Fin d))} (hs : Bornology.IsBounded s) :
+    ∃ n, s ⊆ cube d n := by
+  obtain ⟨C, hC⟩ := hs.exists_norm_le
+  obtain ⟨n, hn⟩ := exists_nat_ge C
+  refine ⟨n, fun x hx ↦ mem_cube.2 fun i ↦ ?_⟩
+  apply abs_le.1
+  simpa only [Real.norm_eq_abs] using
+    (PiLp.norm_apply_le x i).trans ((hC x hx).trans hn)
+
 /-- The cube is the closed coordinate box with constant endpoints. -/
 theorem cube_eq_coordinateBox (d n : ℕ) :
     cube d n = coordinateBox (fun _ ↦ -(n : ℝ)) (fun _ ↦ (n : ℝ)) := by

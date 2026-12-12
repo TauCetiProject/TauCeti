@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
-public import TauCeti.Probability.PointProcess.Window.Cube
 
 /-!
 # The topology of local convergence for laws of point processes
@@ -15,9 +14,6 @@ public import TauCeti.Probability.PointProcess.Window.Cube
 This file sets up the topology in which infinite-volume Gibbs point processes
 in `ℝ^d` are studied.
 
-* `TauCeti.cube d n`: the closed cube `[-n, n]^d` in `ℝ^d`, of volume `(2n)^d`
-  (`TauCeti.volume_cube`). In dimension `0` it is the whole space (`TauCeti.cube_zero_left`), and
-  for `n = 0` it is `{0}` (`TauCeti.cube_zero_right`).
 * `TauCeti.IsLocalBounded F`: a function `F` of point measures on `S` is measurable, bounded,
   and depends only on the restriction of the point measure to some bounded measurable set.
   Examples: constants (`TauCeti.isLocalBounded_const`), the indicator of `{γ | k ≤ γ(Δ)}` and the
@@ -31,7 +27,6 @@ in `ℝ^d` are studied.
 
 ## Main results
 
-* `TauCeti.volume_cube`: the cube `[-n, n]^d` has Lebesgue measure `(2n)^d`.
 * `TauCeti.continuous_integral_lawLocalConvergence`: for a bounded local `F`, `P ↦ ∫ F dP` is
   continuous for the topology of local convergence.
 * `TauCeti.tendsto_lawLocalConvergence_iff`: convergence for the topology of local convergence
