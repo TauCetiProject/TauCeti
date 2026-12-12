@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.Level.Algebra
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
@@ -15,9 +16,10 @@ import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 # Test functions of the universal level algebra
 
 For a compact open subgroup `U`, the test function `a ⋆ 1_U` records the action of `a` on
-`U`-fixed vectors in every representation. The universal level algebra lifts all bi-invariant
-test functions. The convolution and integrated action formulas carry a factor of the Haar
-volume of `U`, which disappears at volume `1`.
+`U`-fixed vectors in every representation, where it acts by the corresponding Hecke operator.
+Membership in the universal level algebra is equivalent to left invariance of the test function,
+and every bi-invariant test function has a lift. The convolution and integrated action formulas
+carry a factor of the Haar volume of `U`, which disappears at volume `1`.
 
 The coset and convolution descriptions of Hecke operators are as in Bushnell and Henniart,
 *The Local Langlands Conjecture for GL(2)*, §4.2.
@@ -35,6 +37,15 @@ namespace TauCeti
 variable {R G : Type*} [CommSemiring R] [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
 
+/-- A group-algebra element belongs to the universal level algebra of `U` exactly when its
+compactly supported test function is invariant under left translation by `U`. -/
+theorem mem_universalLevelAlgebra_iff_convIndicator_mul_left {a : R[G]} :
+    a ∈ U.toSubgroup.toSubmonoid.universalLevelAlgebra R ↔
+      ∀ u ∈ U, ∀ x, (convIndicator R U hU a : LocallyConstant G R) (u * x) =
+        (convIndicator R U hU a : LocallyConstant G R) x := by
+  simpa only [convIndicator_apply, OpenSubgroup.mem_toSubgroup] using
+    (Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff_mapDomain (K := U.toSubgroup) (a := a))
+
 /-- Every compactly supported test function invariant on both sides under `U` has a lift to
 the universal level algebra, without division by the size of any coset orbit. -/
 theorem exists_convIndicator_eq_of_biinvariant (f : compactlySupported R G R)
@@ -42,9 +53,27 @@ theorem exists_convIndicator_eq_of_biinvariant (f : compactlySupported R G R)
     (hr : ∀ u ∈ U, ∀ x, (f : LocallyConstant G R) (x * u) = (f : LocallyConstant G R) x) :
     ∃ a : U.toSubgroup.toSubmonoid.universalLevelAlgebra R, convIndicator R U hU a = f := by
   obtain ⟨a, ha⟩ := (mem_range_convIndicator_iff (hU := hU)).2 hr
-  refine ⟨⟨a, Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff_mapDomain.2 ?_⟩, ha⟩
-  intro u hu x
-  simpa only [← convIndicator_apply (hU := hU), ha] using hl u hu x
+  refine ⟨⟨a, (mem_universalLevelAlgebra_iff_convIndicator_mul_left (hU := hU)).2 ?_⟩, ha⟩
+  rw [ha]
+  exact hl
+
+/-- On a `U`-fixed vector, a group-algebra element acts as the Hecke operator of its compactly
+supported test function. The element need not preserve the fixed subspace. -/
+theorem _root_.Representation.asAlgebraHom_apply_eq_heckeOp_convIndicator {V : Type*}
+    [AddCommMonoid V] [Module R V] (ρ : Representation R G V) (a : R[G])
+    {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) :
+    ρ.asAlgebraHom a v =
+      ρ.heckeOp U.toSubgroup (convIndicator R U hU a : LocallyConstant G R) v := by
+  let w : weightSpace (ρ.comp U.toSubgroup.subtype) 1 :=
+    ⟨v, mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun _ hu ↦ mem_stabilizer.1 (hv hu)⟩
+  rw [ρ.asAlgebraHom_apply_eq_heckeOperator U.toSubgroup a w]
+  simp only [← convIndicator_apply (hU := hU)]
+  have hfin : {q : G ⧸ U.toSubgroup |
+      (convIndicator R U hU a : LocallyConstant G R) q.out ≠ 0}.Finite := by
+    simpa only [convIndicator_apply, QuotientGroup.out_eq', Function.HasFiniteSupport,
+      Function.support] using
+      (a.coeff.mapDomain (QuotientGroup.mk : G → G ⧸ U.toSubgroup)).hasFiniteSupport
+  exact ρ.heckeOperator_apply_eq_heckeOp hfin v
 
 /-- Elements with the same test function agree on `U`-fixed vectors in any representation,
 regardless of the universe of the representation. -/
@@ -52,11 +81,8 @@ theorem _root_.Representation.asAlgebraHom_apply_eq_of_convIndicator_eq {V : Typ
     [AddCommMonoid V] [Module R V] (ρ : Representation R G V) {a b : R[G]}
     (h : convIndicator R U hU a = convIndicator R U hU b)
     {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) : ρ.asAlgebraHom a v = ρ.asAlgebraHom b v := by
-  let w : weightSpace (ρ.comp U.toSubgroup.subtype) 1 :=
-    ⟨v, mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun _ hu ↦ mem_stabilizer.1 (hv hu)⟩
-  rw [ρ.asAlgebraHom_apply_eq_heckeOperator U.toSubgroup a w,
-    ρ.asAlgebraHom_apply_eq_heckeOperator U.toSubgroup b w]
-  simp only [← convIndicator_apply (hU := hU), h]
+  rw [ρ.asAlgebraHom_apply_eq_heckeOp_convIndicator (hU := hU) a hv,
+    ρ.asAlgebraHom_apply_eq_heckeOp_convIndicator (hU := hU) b hv, h]
 
 /-- Two group-algebra elements have the same test function if and only if they act identically
 on the fixed vectors of every representation in the universe of the coset representation.
@@ -101,10 +127,8 @@ theorem convolution_convIndicator_convIndicator (a : R[G])
     {b : R[G]} (hb : b ∈ U.toSubgroup.toSubmonoid.universalLevelAlgebra R) :
     μ.convolution (convIndicator R U hU a) (convIndicator R U hU b) =
       μ (U.toCompactOpens hU) • convIndicator R U hU (a * b) := by
-  have hunit := μ.convolution_convIndicator_one (hU := hU) (convIndicator R U hU b) (by
-    intro u hu x
-    simpa only [convIndicator_apply] using
-      Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff_mapDomain.1 hb u hu x)
+  have hunit := μ.convolution_convIndicator_one (hU := hU) (convIndicator R U hU b)
+    ((mem_universalLevelAlgebra_iff_convIndicator_mul_left (hU := hU)).1 hb)
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
   | add a a' ha ha' => simp [add_mul, ha, ha', smul_add]
@@ -124,21 +148,9 @@ theorem integratedAction_convIndicator {V : Type*} [AddCommMonoid V] [Module R V
     (a : R[G]) {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) :
     μ.integratedAction ρ (convIndicator R U hU a) v =
       μ (U.toCompactOpens hU) • ρ.asAlgebraHom a v := by
-  have hfixed : ∀ u ∈ U.toSubgroup, ρ u v = v := fun _ hu ↦ mem_stabilizer.1 (hv hu)
   rw [μ.integratedAction_eq_smul_heckeOp U hU ρ _
-    (fun u hu y ↦ convIndicator_apply_mul_of_mem a y hu) hfixed]
-  congr 1
-  have hf : ⇑(convIndicator R U hU a : LocallyConstant G R) =
-      fun g : G ↦ a.coeff.mapDomain (QuotientGroup.mk : G → G ⧸ U.toSubgroup) g :=
-    funext (convIndicator_apply a)
-  rw [hf]
-  have hfin : (Function.support fun q : G ⧸ U.toSubgroup ↦
-      a.coeff.mapDomain (QuotientGroup.mk : G → G ⧸ U.toSubgroup) q.out).Finite := by
-    simpa only [Function.HasFiniteSupport, QuotientGroup.out_eq'] using
-      (a.coeff.mapDomain (QuotientGroup.mk : G → G ⧸ U.toSubgroup)).hasFiniteSupport
-  rw [← ρ.heckeOperator_apply_eq_heckeOp hfin]
-  exact (ρ.asAlgebraHom_apply_eq_heckeOperator U.toSubgroup a
-    ⟨v, mem_weightSpace_comp_subgroup_subtype_one_iff.2 hfixed⟩).symm
+    (fun u hu y ↦ convIndicator_apply_mul_of_mem a y hu) (fun _ hu ↦ mem_stabilizer.1 (hv hu)),
+    ← ρ.asAlgebraHom_apply_eq_heckeOp_convIndicator (hU := hU) a hv]
 
 end HaarMeasureWithValues
 
