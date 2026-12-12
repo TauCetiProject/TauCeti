@@ -27,13 +27,14 @@ open scoped ENNReal NNReal
 namespace TauCeti.Examples.HMMInfiniteLikelihood
 
 /-- The state with index n has probability 2⁻⁽ⁿ⁺¹⁾. -/
-private noncomputable def prior : PMF ℕ :=
+noncomputable def prior : PMF ℕ :=
   ⟨fun s ↦ (2⁻¹ : ℝ≥0∞) ^ (s + 1), by
     apply CompleteLattice.summable.hasSum_iff.mpr
     rw [ENNReal.tsum_geometric_add_one, ENNReal.one_sub_inv_two, inv_inv]
     exact ENNReal.inv_mul_cancel (by norm_num) (by norm_num)⟩
 
-@[local simp] private theorem prior_apply (s : ℕ) : prior s = (2⁻¹ : ℝ≥0∞) ^ (s + 1) := rfl
+/-- The geometric mass of state s. -/
+@[simp] theorem prior_apply (s : ℕ) : prior s = (2⁻¹ : ℝ≥0∞) ^ (s + 1) := (rfl)
 
 /-- Height of the emission density in hidden state s. -/
 private def height (s : ℕ) : ℝ≥0 := 2 ^ (s + 1) - 1
@@ -47,27 +48,25 @@ private theorem one_le_height (s : ℕ) : 1 ≤ height s := by
 private theorem height_pos (s : ℕ) : 0 < height s := zero_lt_one.trans_le (one_le_height s)
 
 /-- Uniform emission on the closed interval of reciprocal length. -/
-private noncomputable def emission (s : ℕ) (y : ℝ) : ℝ≥0 :=
+noncomputable def emission (s : ℕ) (y : ℝ) : ℝ≥0 :=
   (Icc (0 : ℝ) (height s : ℝ)⁻¹).indicator (fun _ ↦ height s) y
 
-private theorem measurable_emission (s : ℕ) : Measurable (emission s) :=
+/-- Each emission density is measurable. -/
+theorem measurable_emission (s : ℕ) : Measurable (emission s) :=
   measurable_const.indicator measurableSet_Icc
 
 /-- Each conditional emission integrates to one under the common reference measure. -/
-private theorem lintegral_emission (s : ℕ) :
+theorem lintegral_emission (s : ℕ) :
     ∫⁻ y, (emission s y : ℝ≥0∞) ∂volume.restrict (Icc (0 : ℝ) 1) = 1 := by
   have hsub : Icc (0 : ℝ) (height s : ℝ)⁻¹ ⊆ Icc (0 : ℝ) 1 :=
     Icc_subset_Icc_right ((inv_le_one₀ (by exact_mod_cast height_pos s)).2
       (by exact_mod_cast one_le_height s))
-  have he (y : ℝ) : (emission s y : ℝ≥0∞) =
-      (Icc (0 : ℝ) (height s : ℝ)⁻¹).indicator (fun _ ↦ (height s : ℝ≥0∞)) y := by
-    by_cases h : y ∈ Icc (0 : ℝ) (height s : ℝ)⁻¹ <;> simp [emission, h]
-  simp_rw [he]
-  rw [lintegral_indicator measurableSet_Icc, Measure.restrict_restrict_of_subset hsub,
-    setLIntegral_const, Real.volume_Icc, sub_zero, ENNReal.ofReal_inv_of_pos (by
-      exact_mod_cast height_pos s)]
-  rw [ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.mul_inv_cancel (by exact_mod_cast (height_pos s).ne') ENNReal.coe_ne_top
+  simp_rw [emission, ENNReal.coe_indicator]
+  rw [lintegral_indicator measurableSet_Icc, Measure.restrict_restrict_of_subset hsub]
+  have hpos : 0 < (height s : ℝ) := by exact_mod_cast height_pos s
+  simpa [setLIntegral_const, Real.volume_Icc, ENNReal.ofReal_inv_of_pos hpos] using
+    (ENNReal.mul_inv_cancel (by exact_mod_cast (height_pos s).ne' : (height s : ℝ≥0∞) ≠ 0)
+      ENNReal.coe_ne_top)
 
 private theorem pow_le_height (s : ℕ) : (2 : ℝ≥0)^s ≤ height s := by
   have h : (1 : ℝ≥0) ≤ 2 ^ s := one_le_pow₀ (by norm_num)
@@ -78,7 +77,7 @@ private theorem pow_le_height (s : ℕ) : (2 : ℝ≥0)^s ≤ height s := by
 private theorem emission_zero (s : ℕ) : emission s 0 = height s := by simp [emission]
 
 /-- Exact contribution of the hidden state at the shared endpoint. -/
-private theorem prior_mul_emission_zero (s : ℕ) :
+theorem prior_mul_emission_zero (s : ℕ) :
     prior s * (emission s 0 : ℝ≥0∞) = 1 - (2⁻¹ : ℝ≥0∞) ^ (s + 1) := by
   rw [prior_apply, emission_zero, height, ENNReal.coe_sub]
   push_cast
@@ -104,8 +103,40 @@ private theorem tsum_prior_emission_zero : ∑' s, prior s * (emission s 0 : ℝ
   rw [← ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ) (c := (2⁻¹ : ℝ≥0∞)) (by simp)]
   exact tsum_le_tsum half_le_prior_mul_emission_zero
 
+/-- At one half only the initial interval contributes. -/
+@[simp] theorem emission_half (s : ℕ) :
+    emission s 2⁻¹ = if s = 0 then 1 else 0 := by
+  cases s with
+  | zero =>
+    have hh : height 0 = 1 := by
+      unfold height
+      rw [tsub_eq_iff_eq_add_of_le (by norm_num)]
+      norm_num
+    norm_num [emission, hh, Set.indicator, Set.mem_Icc]
+  | succ n =>
+    have hfour : (4 : ℝ≥0) ≤ 2 ^ (n + 1 + 1) := by
+      calc
+        (4 : ℝ≥0) = 1 * 2 * 2 := by norm_num
+        _ ≤ 2 ^ n * 2 * 2 := by
+          gcongr
+          exact one_le_pow₀ (by norm_num)
+        _ = _ := by rw [pow_succ 2 (n + 1), pow_succ 2 n]
+    have hthree : (3 : ℝ≥0) ≤ height (n + 1) := by
+      calc
+        (3 : ℝ≥0) = 4 - 1 := by
+          symm
+          rw [tsub_eq_iff_eq_add_of_le (by norm_num)]
+          norm_num
+        _ ≤ _ := tsub_le_tsub_right hfour 1
+    have hh : (3 : ℝ) ≤ (height (n + 1) : ℝ) := by exact_mod_cast hthree
+    have hpos : 0 < (height (n + 1) : ℝ) := by linarith
+    have hlt : (height (n + 1) : ℝ)⁻¹ < 1 / 2 :=
+      (inv_lt_comm₀ hpos (by norm_num)).2 (by norm_num; linarith)
+    rw [one_div] at hlt
+    simp [emission, not_le.mpr hlt]
+
 /-- Every strictly positive observation lies in only finitely many emission intervals. -/
-private theorem finite_support_emission_of_pos {y : ℝ} (hy : 0 < y) :
+theorem finite_support_emission_of_pos {y : ℝ} (hy : 0 < y) :
     (Function.support (fun s ↦ emission s y)).Finite := by
   obtain ⟨N, hN⟩ := exists_nat_gt y⁻¹
   apply (Set.finite_lt_nat N).subset
@@ -142,6 +173,18 @@ noncomputable def model : HMM ℕ ℝ where
   dens := emission
   measurable_dens := measurable_emission
   lintegral_dens := lintegral_emission
+
+/-- The initial law of the countable example is the geometric prior. -/
+@[simp] theorem model_init_apply (s : ℕ) : model.init s = (2⁻¹ : ℝ≥0∞) ^ (s + 1) := (rfl)
+
+/-- The original model keeps the hidden state fixed. -/
+@[simp] theorem model_trans (s : ℕ) : model.trans s = PMF.pure s := (rfl)
+
+/-- The reference measure is Lebesgue measure on the unit interval. -/
+@[simp] theorem model_ref : model.ref = volume.restrict (Icc (0 : ℝ) 1) := (rfl)
+
+/-- The conditional density is the uniform interval density of the hidden state. -/
+@[simp] theorem model_dens (s : ℕ) (y : ℝ) : model.dens s y = emission s y := (rfl)
 
 private theorem emission_of_neg (s : ℕ) {y : ℝ} (hy : y < 0) : emission s y = 0 := by
   simp [emission, hy.not_ge]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Antisymmetrization
 public import Mathlib.Order.Atoms
 public import TauCeti.SetTheory.Forcing.RegularCompletion
+public import TauCeti.SetTheory.Forcing.SeparativeQuotient
 
 /-!
 # Forcing equivalence
@@ -24,10 +25,16 @@ induces a forcing equivalence, and so do the following constructions:
 
 * an order isomorphism;
 * passing to the antisymmetrization of a preorder;
+* passing to the separative quotient of a preorder;
 * adjoining a weakest condition to a nonempty preorder, `P ↦ WithTop P`;
 * passing from `P` to the nonzero elements of a Boolean algebra into which `P` has a completion
   map, in particular to the nonzero elements of `RO(P)`: forcing with `P` is forcing
   with these nonzero elements, ordered as in the Boolean algebra.
+
+The nonzero elements of a Boolean algebra form a separative partial order, so a completion map
+`e : P → B` factors through the separative quotient of `P` as an order embedding into the nonzero
+elements of `B` with dense range. For `B = RO(P)`, this embeds the separative quotient densely into
+the positive cone of the completion.
 
 An order isomorphism of preorders extends uniquely to an order isomorphism of their completions
 compatible with given completion maps into complete Boolean algebras. In particular every
@@ -50,6 +57,9 @@ compatible.
   elements of the Boolean algebra.
 * `TauCeti.Forcing.CompletionMap.toProp`: the completion map into the two-element algebra `Prop`
   of a nonempty preorder whose conditions are pairwise compatible.
+* `TauCeti.Forcing.CompletionMap.separativeQuotientEmbedding`: the order embedding of the
+  separative quotient into the nonzero elements of `B` induced by a completion map, with dense range
+  (`TauCeti.Forcing.CompletionMap.exists_separativeQuotientEmbedding_le`).
 * `TauCeti.Forcing.CompletionMap.orderIsoOfOrderIso`,
   `TauCeti.Forcing.CompletionMap.eq_orderIsoOfOrderIso`: the order isomorphism of completions
   induced by an order isomorphism of preorders, and its uniqueness.
@@ -59,6 +69,8 @@ compatible.
 * `TauCeti.Forcing.forcingEquivalent_iff_nonempty_completionMap`: `P` is forcing equivalent to `Q`
   exactly when `P` has a completion map into `RO(Q)`.
 * `TauCeti.Forcing.forcingEquivalent_of_dense`: a dense map induces a forcing equivalence.
+* `TauCeti.Forcing.forcingEquivalent_separativeQuotient`: a preorder is forcing equivalent to its
+  separative quotient.
 * `TauCeti.Forcing.forcingEquivalent_withTop_iff`: adjoining a weakest condition is a forcing
   equivalence exactly for nonempty preorders.
 * `TauCeti.Forcing.nonempty_regularCompletion_orderIso_prop_iff`: the preorders whose completion
@@ -188,6 +200,29 @@ theorem exists_le_toSubtypeNeBot_le (e : CompletionMap P B) (p : P) (b : {b : B 
     rw [← coe_toSubtypeNeBot, inf_eq_right.2 (Subtype.coe_le_coe.2 hb)]
     exact b.property
 
+/-- A completion map `e : P → B` factors through the separative quotient of `P` as an order
+embedding into the nonzero elements of `B`; its range is dense
+(`TauCeti.Forcing.CompletionMap.exists_separativeQuotientEmbedding_le`). For the canonical map
+into `RO(P)`, this is the dense embedding of the separative quotient into the positive cone of the
+completion. -/
+def separativeQuotientEmbedding (e : CompletionMap P B) :
+    SeparativeQuotient P ↪o {b : B // b ≠ ⊥} :=
+  SeparativeQuotient.lift e.toSubtypeNeBot (fun _ _ ↦ e.exists_le_le_of_toSubtypeNeBot)
+    e.exists_toSubtypeNeBot_le fun _ _ h ↦
+      -- The nonzero elements of `B` form a separative partial order.
+      (subtypeNeBot B).le_iff.2 (sepLE_iff.2 h)
+
+@[simp]
+theorem coe_separativeQuotientEmbedding_mk (e : CompletionMap P B) (p : P) :
+    (e.separativeQuotientEmbedding (SeparativeQuotient.mk p) : B) = e p :=
+  congrArg Subtype.val (SeparativeQuotient.lift_mk _ _ _ _ p)
+
+/-- The embedding of the separative quotient into the nonzero elements of `B` has dense range. -/
+theorem exists_separativeQuotientEmbedding_le (e : CompletionMap P B) {b : B} (hb : b ≠ ⊥) :
+    ∃ a, (e.separativeQuotientEmbedding a : B) ≤ b :=
+  let ⟨p, hp⟩ := e.exists_le hb
+  ⟨SeparativeQuotient.mk p, (e.coe_separativeQuotientEmbedding_mk p).trans_le hp⟩
+
 end BooleanAlgebra
 
 section CompleteBooleanAlgebra
@@ -314,6 +349,13 @@ theorem forcingEquivalent_antisymmetrization :
     fun q ↦ by
       induction q using Antisymmetrization.ind with
       | _ q => exact ⟨q, le_rfl⟩
+
+/-- A preorder is forcing equivalent to its separative quotient. -/
+theorem forcingEquivalent_separativeQuotient : ForcingEquivalent P (SeparativeQuotient P) :=
+  forcingEquivalent_of_dense ⟨SeparativeQuotient.mk, SeparativeQuotient.mk_mono⟩
+    (fun _ _ ↦ SeparativeQuotient.exists_le_mk_and_le_mk_iff.1) fun a ↦
+      let ⟨p, hp⟩ := SeparativeQuotient.mk_surjective a
+      ⟨p, hp.le⟩
 
 /-- Adjoining a weakest condition to a preorder is a forcing equivalence exactly when the preorder
 is nonempty. For empty `P`, the completion of `P` is trivial while that of `WithTop P` is not. -/

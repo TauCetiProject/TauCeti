@@ -35,6 +35,21 @@ private def noisy (i : Fin 2) : PMF (Fin 2) :=
 
 /-- A fair initial state with independent 1/4-error transition and emission channels. -/
 def model := HMM.ofPMF fair noisy noisy
+
+/-- Both starting states have mass one half. -/
+@[simp] theorem model_init_apply (s : Fin 2) : model.init s = ENNReal.ofReal (1 / 2) := by
+  simp [model, fair, PMF.ofFintype_apply]
+
+/-- The state stays fixed with probability three quarters. -/
+@[simp] theorem model_trans_apply (s t : Fin 2) :
+    model.trans s t = ENNReal.ofReal (if s = t then 3 / 4 else 1 / 4) := by
+  simp [model, noisy, PMF.ofFintype_apply]
+
+/-- Observing the hidden state has probability three quarters. -/
+@[simp] theorem coe_model_dens (s y : Fin 2) :
+    (model.dens s y : ℝ≥0∞) = ENNReal.ofReal (if s = y then 3 / 4 else 1 / 4) :=
+  HMM.coe_ofPMF_dens fair noisy noisy s y
+
 /-- The observation sequence starts with two zeros, followed by ones. -/
 def obs (t : ℕ) : Fin 2 := if t < 2 then 0 else 1
 
