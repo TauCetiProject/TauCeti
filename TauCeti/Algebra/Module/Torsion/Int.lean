@@ -274,11 +274,6 @@ theorem torsionPoints_le_comap {L : Submodule ℤ V} {f : V →ₗ[ℤ] V} (hf :
     L.torsionPoints ≤ L.torsionPoints.comap f := fun _ ⟨n, hn, ha⟩ ↦
   ⟨n, hn, by simpa only [Submodule.mem_comap, map_nsmul] using hf ha⟩
 
-/-- An element of `L` lies in `L.torsionPoints`. -/
-theorem mem_torsionPoints_of_mem {L : Submodule ℤ V} {a : V} (ha : a ∈ L) :
-    a ∈ L.torsionPoints :=
-  L.le_torsionPoints ha
-
 /-- `torsionPoints` is monotone in the lattice. -/
 theorem torsionPoints_mono {L L₀ : Submodule ℤ V} (h : L ≤ L₀) :
     L.torsionPoints ≤ L₀.torsionPoints :=

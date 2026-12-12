@@ -107,7 +107,11 @@ powers used for associated graded rings.
 Along any surjective ring homomorphism, every homogeneous polynomial over the codomain lifts to a
 homogeneous polynomial of the same degree (`hp.exists_map_eq`). Acting on a graded module by the
 evaluation of a homogeneous polynomial of degree `i` at elements that shift the grading by `r`
-shifts the grading by `i • r` (`hp.aeval_smul_mem`).
+shifts the grading by `i • r` (`hp.aeval_smul_mem`). Finally, `MvPolynomial.homogenizeWith` forms
+the truncated degree-`d` homogenization `∑ m ≤ d, L ^ (d - m) * homogeneousComponent m p` with
+respect to a degree-`1` form `L`, with defining equation `MvPolynomial.homogenizeWith_def`,
+homogeneity `MvPolynomial.isHomogeneous_homogenizeWith`, and dehomogenization
+`MvPolynomial.apply_homogenizeWith_eq_of_map_eq_one`.
 -/
 
 public section
@@ -415,6 +419,73 @@ theorem totalDegree_le_of_homogeneousComponent_eq_zero {φ : MvPolynomial σ R} 
   exact totalDegree_finsetSum_le fun j hj ↦
     (homogeneousComponent_isHomogeneous j φ).totalDegree_le.trans
       (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+
+/-- Truncated degree-`d` homogenization of `p` with respect to `L`: the sum
+`∑ m ∈ Finset.range (d + 1), L ^ (d - m) * p.homogeneousComponent m`. Components of `p` of degree
+strictly greater than `d` are dropped; when `p.totalDegree ≤ d` and `L` is homogeneous of degree
+`1`, this is the degree-`d` homogenization of `p` with respect to `L`. -/
+noncomputable def homogenizeWith (p L : MvPolynomial σ R) (d : ℕ) : MvPolynomial σ R :=
+  ∑ m ∈ Finset.range (d + 1), L ^ (d - m) * p.homogeneousComponent m
+
+/-- Defining sum formula for `MvPolynomial.homogenizeWith`. -/
+theorem homogenizeWith_def (p L : MvPolynomial σ R) (d : ℕ) :
+    p.homogenizeWith L d = ∑ m ∈ Finset.range (d + 1), L ^ (d - m) * p.homogeneousComponent m :=
+  (rfl)
+
+@[simp]
+theorem homogenizeWith_zero (L : MvPolynomial σ R) (d : ℕ) :
+    (0 : MvPolynomial σ R).homogenizeWith L d = 0 := by
+  simp [homogenizeWith_def]
+
+theorem homogenizeWith_add (p q L : MvPolynomial σ R) (d : ℕ) :
+    (p + q).homogenizeWith L d = p.homogenizeWith L d + q.homogenizeWith L d := by
+  simp [homogenizeWith_def, mul_add, Finset.sum_add_distrib]
+
+theorem homogenizeWith_smul (c : R) (p L : MvPolynomial σ R) (d : ℕ) :
+    (c • p).homogenizeWith L d = c • p.homogenizeWith L d := by
+  simp [homogenizeWith_def, Finset.smul_sum]
+
+/-- If `L` is homogeneous of degree `1`, then `p.homogenizeWith L d` is homogeneous of degree
+`d`. -/
+theorem isHomogeneous_homogenizeWith {p L : MvPolynomial σ R} {d : ℕ} (hL : L.IsHomogeneous 1) :
+    (p.homogenizeWith L d).IsHomogeneous d :=
+  IsHomogeneous.sum _ _ _ fun m hm ↦ by
+    have hdeg : 1 * (d - m) + m = d := by
+      have := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+      omega
+    simpa only [hdeg] using (hL.pow (d - m)).mul (homogeneousComponent_isHomogeneous m p)
+
+/-- If `p` is already homogeneous of degree `d`, then `p.homogenizeWith L d = p`. -/
+@[simp]
+theorem homogenizeWith_of_isHomogeneous {p L : MvPolynomial σ R} {d : ℕ}
+    (hp : p.IsHomogeneous d) :
+    p.homogenizeWith L d = p := by
+  rw [homogenizeWith_def, Finset.sum_eq_single d]
+  · simp [homogeneousComponent_eq_self hp]
+  · intro m _ hmd
+    have hzero : homogeneousComponent m p = 0 := by
+      simpa [hmd] using (homogeneousComponent_of_mem hp (m := m))
+    rw [hzero, mul_zero]
+  · intro hd
+    exact (hd (Finset.mem_range.mpr (Nat.lt_succ_self d))).elim
+
+/-- When `L` is homogeneous of degree `1`, the degree-`k` homogeneous component of
+`p.homogenizeWith L d` is `p.homogenizeWith L d` if `k = d` and `0` otherwise. -/
+@[simp]
+theorem homogeneousComponent_homogenizeWith {p L : MvPolynomial σ R} {d k : ℕ}
+    (hL : L.IsHomogeneous 1) :
+    homogeneousComponent k (p.homogenizeWith L d) = if k = d then p.homogenizeWith L d else 0 :=
+  homogeneousComponent_of_mem (isHomogeneous_homogenizeWith hL)
+
+/-- Any `R`-algebra map sending `L` to `1` agrees on `p.homogenizeWith L d` and `p` when
+`p.totalDegree ≤ d`. -/
+@[simp]
+theorem apply_homogenizeWith_eq_of_map_eq_one {S : Type*} [CommSemiring S] [Algebra R S]
+    {p L : MvPolynomial σ R} {d : ℕ} (φ : MvPolynomial σ R →ₐ[R] S) (hL : φ L = 1)
+    (hd : p.totalDegree ≤ d) :
+    φ (p.homogenizeWith L d) = φ p := by
+  simp only [homogenizeWith_def, map_sum, map_mul, map_pow, hL, one_pow, one_mul]
+  rw [← map_sum, sum_homogeneousComponent_of_totalDegree_le hd]
 
 /-- The degree-one component of a polynomial in finitely many variables is the linear form whose
 coefficient of `X i` is the coefficient of `X i` in the polynomial. -/

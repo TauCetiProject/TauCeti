@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -54,6 +56,18 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
   over any coefficient semiring.
 * `HeckeRing.GLn.padicScalarElem`: the central coset `[K (p I) K]` in the integral local Hecke
   ring, over any coefficient semiring.
+* `GLPadicInt.openSubgroup p`: the subgroup `GL_n(ℤ_p)` of `GL_n(ℚ_[p])`, packaged
+  as an open subgroup, and `GLPadicInt.compactOpenSubgroup p`: the same subgroup
+  packaged as a compact open subgroup; both are defined in
+  `TauCeti/NumberTheory/Padics/GeneralLinearGroup/Integral.lean`, next to
+  `GLPadicInt.isOpen` and `GLPadicInt.isCompact`. Membership in
+  `GLPadicInt.openSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`
+  (`GLPadicInt.mem_openSubgroup`), as is membership in
+  `GLPadicInt.compactOpenSubgroup p` (`GLPadicInt.mem_compactOpenSubgroup`),
+  and its underlying subgroup is
+  `integralGL ℤ_[p] ℚ_[p] n` (`GLPadicInt.toSubgroup_openSubgroup_eq_integralGL`).
+* `HeckeRing.GLn.integralGL_valuationSubring_normedFieldValuation_eq`: the integral
+  points at the norm valuation subring of `ℚ_[p]` are the integral points at `ℤ_[p]`.
 
 ## Main results
 
@@ -350,4 +364,49 @@ theorem isUnit_padicIntegralToRationalRingHom_padicScalarElem :
 
 end Scalar
 
+universe u
+
+noncomputable section PadicInfrastructure
+
+/-- The integral points of `GL n ℚ_[p]` at the norm valuation subring of `ℚ_[p]` are the
+integral points at `ℤ_[p]`. The norm valuation subring of `ℚ_[p]` has carrier `ℤ_[p]`. -/
+theorem integralGL_valuationSubring_normedFieldValuation_eq {n : Type u} [Fintype n]
+    [DecidableEq n] :
+    integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring ℚ_[p] n =
+      integralGL ℤ_[p] ℚ_[p] n :=
+  (rfl)
+
+end PadicInfrastructure
+
 end HeckeRing.GLn
+
+namespace TauCeti.GLPadicInt
+
+/-- The subgroup underlying `GLPadicInt.openSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
+@[simp]
+theorem toSubgroup_openSubgroup_eq_integralGL {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    (GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) =
+      HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] n :=
+  (GLPadicInt.toSubgroup_openSubgroup p).trans
+    HeckeRing.GLn.glPadicInt_eq_integralGL
+
+/-- Membership in `GLPadicInt.openSubgroup p` is membership in `integralGL ℤ_[p] ℚ_[p] n`. -/
+@[simp]
+theorem mem_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
+    g ∈ GLPadicInt.openSubgroup (n := n) p ↔
+      g ∈ HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] n := by
+  rw [← OpenSubgroup.mem_toSubgroup, toSubgroup_openSubgroup_eq_integralGL]
+
+/-- Membership in `GLPadicInt.compactOpenSubgroup p` is membership in
+`integralGL ℤ_[p] ℚ_[p] n`. -/
+@[simp]
+theorem mem_compactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
+    g ∈ GLPadicInt.compactOpenSubgroup (n := n) p ↔
+      g ∈ HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] n := by
+  rw [← CompactOpenSubgroup.mem_toOpenSubgroup, GLPadicInt.toOpenSubgroup_compactOpenSubgroup,
+    mem_openSubgroup]
+
+end TauCeti.GLPadicInt
