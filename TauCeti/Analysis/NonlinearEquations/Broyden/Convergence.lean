@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-public import TauCeti.Analysis.NonlinearEquations.Broyden
+public import TauCeti.Analysis.NonlinearEquations.Broyden.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
