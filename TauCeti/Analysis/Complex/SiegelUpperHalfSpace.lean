@@ -160,6 +160,10 @@ theorem I_smul_one_mem : I • (1 : Matrix (Fin g) (Fin g) ℂ) ∈ SiegelUpperH
 def basePoint : SiegelUpperHalfSpace g :=
   ⟨I • 1, I_smul_one_mem⟩
 
+/-- The Siegel upper half space contains the base point `i·1`. -/
+instance : Nonempty (SiegelUpperHalfSpace g) :=
+  ⟨basePoint⟩
+
 @[simp]
 theorem coe_basePoint :
     ((basePoint : SiegelUpperHalfSpace g) : Matrix (Fin g) (Fin g) ℂ) = I • 1 :=

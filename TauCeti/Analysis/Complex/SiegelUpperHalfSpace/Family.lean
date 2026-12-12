@@ -129,13 +129,8 @@ private def siegelPeriodRealBasis (Ω : SiegelUpperHalfSpace g) :
 private theorem range_siegelPeriod (Ω : SiegelUpperHalfSpace g) :
     LinearMap.range (siegelPeriod Ω) = Submodule.span ℤ (Set.range (siegelPeriodRealBasis Ω)) := by
   have hb : siegelPeriod Ω ∘ Pi.basisFun ℤ (Fin g ⊕ Fin g) = siegelPeriodRealBasis Ω := by
-    funext i
-    rw [Function.comp_apply, siegelPeriod_eq_siegelRealPeriodMap, siegelPeriodRealBasis,
-      Basis.map_apply, LinearEquiv.ofBijective_apply, Pi.basisFun_apply, Pi.basisFun_apply]
-    congr 1
-    funext j
-    rw [Pi.single_apply, Pi.single_apply]
-    split_ifs <;> simp
+    ext i : 1
+    simp [siegelPeriodRealBasis, siegelRealPeriodMap_apply, Pi.single_apply, apply_ite]
   rw [LinearMap.range_eq_map, ← (Pi.basisFun ℤ (Fin g ⊕ Fin g)).span_eq, Submodule.map_span,
     ← Set.range_comp, hb]
 
@@ -153,14 +148,14 @@ instance (Ω : SiegelUpperHalfSpace g) : IsZLattice ℝ (LinearMap.range (siegel
 /-- **The periods depend holomorphically on `Ω`.** -/
 theorem contMDiff_siegelPeriod {n : ℕ∞ω} (v : Fin g ⊕ Fin g → ℤ) :
     ContMDiff 𝓘(ℂ, Coordinates g) 𝓘(ℂ, Fin g → ℂ) n fun Ω ↦ siegelPeriod Ω v :=
-  contMDiff_of_analyticAt (fun u ↦ siegelPeriodMatrix (ofUpperEntries u) *ᵥ fun i ↦ (v i : ℂ))
-    (fun _ ↦ analyticAt_pi_iff.2 <| AnalyticAt.matrix_mulVec_apply
+  contMDiff_of_contDiffAt (fun u ↦ siegelPeriodMatrix (ofUpperEntries u) *ᵥ fun i ↦ (v i : ℂ))
+    (fun _ ↦ AnalyticAt.contDiffAt <| analyticAt_pi_iff.2 <| AnalyticAt.matrix_mulVec_apply
       (fun i j ↦ by
         rcases j with j | j
         · simpa [siegelPeriodMatrix_def] using analyticAt_ofUpperEntries_apply analyticAt_id i j
         · simpa [siegelPeriodMatrix_def] using analyticAt_const)
       fun _ ↦ analyticAt_const)
-    fun Ω ↦ by rw [siegelPeriod_apply, ofUpperEntries_upperEntries (transpose_eq Ω.property)]
+    fun Ω ↦ by rw [siegelPeriod_apply, ofUpperEntries_upperEntries_coe]
 
 /-- The periods depend continuously on `Ω`. -/
 theorem continuous_siegelPeriod (v : Fin g ⊕ Fin g → ℤ) :
@@ -228,10 +223,11 @@ theorem contMDiff_siegelFiberCocycle {n : ℕ∞ω} (M : symplecticGroup (Fin g)
     ContMDiff (𝓘(ℂ, Coordinates g).prod 𝓘(ℂ, Fin g → ℂ)) 𝓘(ℂ, Fin g → ℂ) n
       fun p : SiegelUpperHalfSpace g × (Fin g → ℂ) ↦ siegelFiberCocycle M p.1 p.2 := by
   let M' := (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map ((↑) : ℤ → ℝ)
-  refine contMDiff_prod_of_analyticAt
-    (fun q ↦ (siegelFactor M' (ofUpperEntries q.1))⁻¹ᵀ *ᵥ q.2) (fun Ω z ↦ ?_) fun Ω z ↦ ?_
+  refine contMDiff_prod_of_contDiffAt
+    (fun q ↦ (siegelFactor M' (ofUpperEntries q.1))⁻¹ᵀ *ᵥ q.2)
+    (fun Ω z ↦ AnalyticAt.contDiffAt ?_) fun Ω z ↦ ?_
   · have hdet := isUnit_det_siegelFactor_map_intCast M.property Ω.property
-    rw [← ofUpperEntries_upperEntries (transpose_eq Ω.property)] at hdet
+    rw [← ofUpperEntries_upperEntries_coe Ω] at hdet
     have hfac (i j : Fin g) : AnalyticAt ℂ (fun q : Coordinates g × (Fin g → ℂ) ↦
         siegelFactor M' (ofUpperEntries q.1) i j) (upperEntries Ω.val, z) := by
       simp only [siegelFactor_eq_blockDenom]
@@ -242,8 +238,7 @@ theorem contMDiff_siegelFiberCocycle {n : ℕ∞ω} (M : symplecticGroup (Fin g)
       (fun i j ↦ AnalyticAt.matrix_inv_apply hfac hdet.ne_zero j i)
       fun j ↦ ((ContinuousLinearMap.proj j).comp
         (ContinuousLinearMap.snd ℂ (Coordinates g) (Fin g → ℂ))).analyticAt _
-  · rw [siegelFiberCocycle_apply, siegelFiberMap_def,
-      ofUpperEntries_upperEntries (transpose_eq Ω.property)]
+  · rw [siegelFiberCocycle_apply, siegelFiberMap_def, ofUpperEntries_upperEntries_coe]
 
 /-! ### The Siegel family -/
 
@@ -322,6 +317,9 @@ instance symplecticAction : MulAction (symplecticGroup (Fin g) ℤ) (SiegelFamil
   torusFamilyLinearMulAction siegelFiberCocycle siegelFiberCocycle_one siegelFiberCocycle_mul
     siegelPeriod siegelLatticeRepresentation siegelPeriod_smul
 
+/-- The action of `M = [[A, B], [C, D]]` on the class of `(Ω, z)`:
+`M • [(Ω, z)] = [(M · Ω, (C Ω + D)⁻ᵀ z)]`. Simp reaches it through the generic simp lemma
+`TauCeti.torusFamilyLinearMulAction_smul_mk`. -/
 theorem smul_mk (M : symplecticGroup (Fin g) ℤ) (p : SiegelUpperHalfSpace g × (Fin g → ℂ)) :
     M • (Quotient.mk _ p : SiegelFamily g) =
       Quotient.mk _ (M • p.1, siegelFiberCocycle M p.1 p.2) :=

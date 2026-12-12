@@ -112,6 +112,12 @@ theorem ofUpperEntries_upperEntries {Ω : Matrix (Fin g) (Fin g) ℂ} (hΩ : Ω�
   · rfl
   · rw [upperEntries_apply, ← transpose_apply Ω i j, hΩ]
 
+/-- A point of the Siegel upper half space is recovered from its upper-triangular entries. -/
+@[simp]
+theorem ofUpperEntries_upperEntries_coe (Ω : SiegelUpperHalfSpace g) :
+    ofUpperEntries (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)) = Ω :=
+  ofUpperEntries_upperEntries (transpose_eq Ω.property)
+
 theorem continuous_upperEntries : Continuous (upperEntries (g := g)) :=
   continuous_pi fun p ↦ (continuous_apply p.val.2).comp (continuous_apply p.val.1)
 
@@ -137,7 +143,7 @@ theorem mem_range_upperEntries_iff {u : Coordinates g} :
       ofUpperEntries u ∈ SiegelUpperHalfSpace g := by
   constructor
   · rintro ⟨Ω, rfl⟩
-    rw [ofUpperEntries_upperEntries (transpose_eq Ω.property)]
+    rw [ofUpperEntries_upperEntries_coe]
     exact Ω.property
   · intro hu
     exact ⟨⟨_, hu⟩, upperEntries_ofUpperEntries u⟩
@@ -170,15 +176,10 @@ theorem isOpenEmbedding_upperEntries :
     .of_comp hc continuous_ofUpperEntries <| by
       convert (IsInducing.subtypeVal : IsInducing (Subtype.val : SiegelUpperHalfSpace g → _))
         using 1
-      exact funext fun Ω ↦ ofUpperEntries_upperEntries (transpose_eq Ω.property)
+      exact funext ofUpperEntries_upperEntries_coe
   ⟨⟨hind, fun Ω Ω' h ↦ Subtype.ext <| by
-    rw [← ofUpperEntries_upperEntries (transpose_eq Ω.property),
-      ← ofUpperEntries_upperEntries (transpose_eq Ω'.property)]
+    rw [← ofUpperEntries_upperEntries_coe Ω, ← ofUpperEntries_upperEntries_coe Ω']
     exact congrArg ofUpperEntries h⟩, isOpen_range_upperEntries⟩
-
-/-- The Siegel upper half space contains the base point `i·1`. -/
-instance : Nonempty (SiegelUpperHalfSpace g) :=
-  ⟨basePoint⟩
 
 /-- The Siegel upper half space is locally compact, being homeomorphic to an open subset of
 `ℂ^{g(g+1)/2}`. -/
@@ -210,9 +211,7 @@ upper-triangular entries are. -/
 theorem contMDiff_of_contMDiff_upperEntries {f : M → SiegelUpperHalfSpace g}
     (hf : ContMDiff I 𝓘(ℂ, Coordinates g) n fun x ↦ upperEntries (f x : Matrix (Fin g) (Fin g) ℂ)) :
     ContMDiff I 𝓘(ℂ, Coordinates g) n f :=
-  ((contMDiffOn_isOpenEmbedding_symm isOpenEmbedding_upperEntries).comp_contMDiff hf
-    fun x ↦ mem_range_self (f x)).congr fun x ↦
-      (isOpenEmbedding_upperEntries.toOpenPartialHomeomorph_left_inv (x := f x)).symm
+  ContMDiff.of_comp_isOpenEmbedding isOpenEmbedding_upperEntries hf
 
 /-- A map into the Siegel upper half space is `C^n` exactly when its upper-triangular entries
 are. -/
@@ -222,32 +221,32 @@ theorem contMDiff_iff_contMDiff_upperEntries {f : M → SiegelUpperHalfSpace g} 
   ⟨contMDiff_upperEntries.comp, contMDiff_of_contMDiff_upperEntries⟩
 
 /-- **Holomorphic maps out of `H_g`.** A map out of the Siegel upper half space is `C^n` if, in
-upper-triangular coordinates, it is given by a map analytic at each point of the image of the
-chart. -/
-theorem contMDiff_of_analyticAt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    [CompleteSpace F] {f : SiegelUpperHalfSpace g → F} (φ : Coordinates g → F)
+upper-triangular coordinates, it is given by a map that is `C^n` at each point of the image of
+the chart. -/
+theorem contMDiff_of_contDiffAt {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {f : SiegelUpperHalfSpace g → F} (φ : Coordinates g → F)
     (hφ : ∀ Ω : SiegelUpperHalfSpace g,
-      AnalyticAt ℂ φ (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)))
+      ContDiffAt ℂ n φ (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ)))
     (hf : ∀ Ω : SiegelUpperHalfSpace g, f Ω = φ (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ))) :
     ContMDiff 𝓘(ℂ, Coordinates g) 𝓘(ℂ, F) n f := fun Ω ↦
-  ((hφ Ω).contDiffAt.contMDiffAt.comp Ω (contMDiff_upperEntries Ω)).congr_of_eventuallyEq
+  ((hφ Ω).contMDiffAt.comp Ω (contMDiff_upperEntries Ω)).congr_of_eventuallyEq
     (Filter.Eventually.of_forall hf)
 
 /-- **Holomorphic maps out of `H_g × V`.** A map out of the product of the Siegel upper half space
 with a normed space `V` is `C^n` if, in upper-triangular coordinates on the first factor, it is
-given by a map analytic at each point of the image of the chart. -/
-theorem contMDiff_prod_of_analyticAt {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+given by a map that is `C^n` at each point of the image of the chart. -/
+theorem contMDiff_prod_of_contDiffAt {V F : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    [NormedAddCommGroup F] [NormedSpace ℂ F]
     {f : SiegelUpperHalfSpace g × V → F} (φ : Coordinates g × V → F)
     (hφ : ∀ (Ω : SiegelUpperHalfSpace g) (v : V),
-      AnalyticAt ℂ φ (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ), v))
+      ContDiffAt ℂ n φ (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ), v))
     (hf : ∀ (Ω : SiegelUpperHalfSpace g) (v : V),
       f (Ω, v) = φ (upperEntries (Ω : Matrix (Fin g) (Fin g) ℂ), v)) :
     ContMDiff (𝓘(ℂ, Coordinates g).prod 𝓘(ℂ, V)) 𝓘(ℂ, F) n f := fun p ↦
   have hchart : ContMDiff (𝓘(ℂ, Coordinates g).prod 𝓘(ℂ, V)) 𝓘(ℂ, Coordinates g × V) n
       fun q : SiegelUpperHalfSpace g × V ↦ (upperEntries (q.1 : Matrix (Fin g) (Fin g) ℂ), q.2) :=
     (contMDiff_upperEntries.comp contMDiff_fst).prodMk_space contMDiff_snd
-  ((hφ p.1 p.2).contDiffAt.contMDiffAt.comp p (hchart p)).congr_of_eventuallyEq
+  ((hφ p.1 p.2).contMDiffAt.comp p (hchart p)).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun q ↦ hf q.1 q.2)
 
 /-- **Holomorphy of the integral symplectic action.** Each `M ∈ Sp_{2g}(ℤ)` acts on the Siegel
@@ -257,16 +256,15 @@ instance : ContMDiffConstSMul 𝓘(ℂ, Coordinates g) ω (symplecticGroup (Fin 
   contMDiff_const_smul M := by
     let M' := (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ).map ((↑) : ℤ → ℝ)
     refine contMDiff_of_contMDiff_upperEntries <|
-      contMDiff_of_analyticAt (fun u ↦ upperEntries (siegelAction M' (ofUpperEntries u)))
-        (fun Ω ↦ ?_) fun Ω ↦ ?_
+      contMDiff_of_contDiffAt (fun u ↦ upperEntries (siegelAction M' (ofUpperEntries u)))
+        (fun Ω ↦ AnalyticAt.contDiffAt ?_) fun Ω ↦ ?_
     · have hdet := isUnit_det_siegelFactor_map_intCast M.property Ω.property
-      rw [← ofUpperEntries_upperEntries (transpose_eq Ω.property),
-        siegelFactor_eq_blockDenom] at hdet
+      rw [← ofUpperEntries_upperEntries_coe Ω, siegelFactor_eq_blockDenom] at hdet
       refine analyticAt_pi_iff.2 fun p ↦ ?_
       simp only [upperEntries_apply, siegelAction_eq_blockFractionalLinear]
       exact AnalyticAt.matrix_blockFractionalLinear_apply (G := fun _ ↦ M'.map ((↑) : ℝ → ℂ))
         (z := ofUpperEntries) (fun _ _ ↦ analyticAt_const)
         (analyticAt_ofUpperEntries_apply analyticAt_id) hdet.ne_zero _ _
-    · rw [val_smul, ofUpperEntries_upperEntries (transpose_eq Ω.property)]
+    · rw [val_smul, ofUpperEntries_upperEntries_coe]
 
 end TauCeti.SiegelUpperHalfSpace
