@@ -81,16 +81,6 @@ theorem determinantalDensity_eq_re_det_finiteRankKernel_div_factorial (φ : ι �
         (Fintype.card ι).factorial := by
   rw [determinantalDensity_def, det_finiteRankKernel, RCLike.ofReal_re]
 
-/-- The density is invariant under relabelling particles. -/
-@[simp]
-theorem determinantalDensity_comp_perm (φ : ι → E → 𝕜) (σ : Equiv.Perm ι) (x : ι → E) :
-    determinantalDensity φ (x ∘ σ) = determinantalDensity φ x := by
-  simp only [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial, Function.comp_apply]
-  have h := Matrix.det_submatrix_equiv_self σ
-    (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j))
-  simpa only [Matrix.submatrix, Matrix.of_apply] using
-    congrArg (fun z ↦ RCLike.re z / (Fintype.card ι).factorial) h
-
 /-- Relabelling the particles by a bijection `e : ι ≃ κ` with another finite index type: the
 density at `x ∘ e` is the kernel determinant at `x` over `n!`. -/
 theorem determinantalDensity_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -104,6 +94,14 @@ theorem determinantalDensity_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq �
       simp only [Matrix.of_apply, Matrix.submatrix_apply, Function.comp_apply]
   rw [determinantalDensity_eq_re_det_finiteRankKernel_div_factorial, hM,
     Matrix.det_submatrix_equiv_self]
+
+/-- The density is invariant under relabelling particles. -/
+@[simp]
+theorem determinantalDensity_comp_perm (φ : ι → E → 𝕜) (σ : Equiv.Perm ι) (x : ι → E) :
+    determinantalDensity φ (x ∘ σ) = determinantalDensity φ x := by
+  rw [determinantalDensity_comp_equiv,
+    determinantalDensity_eq_re_det_finiteRankKernel_div_factorial]
+  simp only [Matrix.submatrix, Matrix.of_apply]
 
 section Measure
 

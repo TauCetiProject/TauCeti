@@ -130,7 +130,7 @@ theorem measurable_ofTuple {n : ℕ} : Measurable (ofTuple : (Fin n → S) → P
   exact ((measurable_one (α := ℝ≥0∞)).indicator hA).comp (measurable_pi_apply i)
 
 open Function in
-/-- For pairwise disjoint windows, the factorial count moment of the point measure
+/-- For pairwise disjoint measurable windows, the factorial count moment of the point measure
 `∑ᵢ δ_{xᵢ}` of a tuple counts the injective choices `a` of labels with `x (a p) ∈ B (c p)`. -/
 theorem factorialCountMoment_ofTuple {κ : Type*} [Fintype κ] [DecidableEq κ] {n k : ℕ}
     {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j)) (hd : Pairwise (Disjoint on B))

@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Data.Fin.Sum
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Correlation functions of finite determinantal ensembles
@@ -25,14 +26,16 @@ GUE, are of this form.
 ## Main statements
 
 * `TauCeti.descFactorial_mul_lintegral_comp_determinantalEnsemble`: for an injective choice
-  `a` of `k` labels, `n (n - 1) ⋯ (n - k + 1) 𝔼 f (x ∘ a) = ∫ f(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)`.
+  `a` of `k` labels and every measurable `f ≥ 0`,
+  `n (n - 1) ⋯ (n - k + 1) 𝔼 f (x ∘ a) = ∫ f(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)`.
 * `TauCeti.map_comp_determinantalEnsemble`: the same statement for laws; the particles `x ∘ a`
   have density `det [K (yᵢ, yⱼ)] / (n (n - 1) ⋯ (n - k + 1))`.
 * `TauCeti.lintegral_sum_embedding_comp_determinantalEnsemble`: summing over all injective
-  choices of `k` labels gives `𝔼 ∑ₐ f (x ∘ a) = ∫ f(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)` for every `k`;
-  for `k > n` both sides vanish.
-* `TauCeti.isDeterminantal_determinantalEnsemble`: the point measure `∑ᵢ δ_{xᵢ}` of the
-  ensemble is a determinantal point process with kernel `K` with respect to `μ`.
+  choices of `k` labels gives `𝔼 ∑ₐ f (x ∘ a) = ∫ f(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)` for every `k`
+  and every measurable `f ≥ 0`; for `k > n` both sides vanish.
+* `TauCeti.isDeterminantal_determinantalEnsemble`: for measurable generators `φᵢ`, the point
+  measure `∑ᵢ δ_{xᵢ}` of the ensemble is a determinantal point process with kernel `K` with
+  respect to `μ`.
 
 The last statement reads factorial count moments as sums over injective choices of labels, by
 `TauCeti.PointMeasure.factorialCountMoment_ofTuple`.
@@ -152,29 +155,24 @@ theorem map_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
     exact_mod_cast (Nat.descFactorial_pos.2 (by simpa using Fintype.card_le_of_embedding a)).ne'
   have hma : Measurable fun x : ι → E ↦ x ∘ a :=
     measurable_pi_iff.2 fun p ↦ measurable_pi_apply (a p)
-  ext s hs
-  have h := descFactorial_mul_lintegral_comp_determinantalEnsemble hφ horth a
-    (measurable_one.indicator hs)
-  have h₁ : ∫⁻ x, s.indicator 1 (x ∘ a) ∂determinantalEnsemble μ φ =
-      determinantalEnsemble μ φ ((fun x ↦ x ∘ a) ⁻¹' s) := by
-    rw [← lintegral_indicator_one (hma hs)]
-    refine lintegral_congr fun x ↦ ?_
-    by_cases hx : x ∘ a ∈ s <;> simp [hx]
-  have h₂ : ∫⁻ y, s.indicator 1 y * ENNReal.ofReal (RCLike.re
-      ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) ∂Measure.pi (fun _ ↦ μ) =
-      ∫⁻ y in s, ENNReal.ofReal (RCLike.re
-        ((Matrix.of (finiteRankKernel φ)).submatrix y y).det) ∂Measure.pi (fun _ ↦ μ) := by
-    rw [← lintegral_indicator hs]
-    refine lintegral_congr fun y ↦ ?_
-    by_cases hy : y ∈ s <;> simp [hy]
-  rw [Measure.map_apply hma hs, smul_apply, withDensity_apply _ hs, smul_eq_mul,
-    ← ENNReal.div_eq_inv_mul, ENNReal.eq_div_iff hD (ENNReal.natCast_ne_top _), ← h₁, ← h₂, h]
+  have hdet : AEMeasurable (fun y : Fin k → E ↦ ENNReal.ofReal (RCLike.re
+      ((Matrix.of (finiteRankKernel φ)).submatrix y y).det)) (Measure.pi fun _ ↦ μ) :=
+    (ENNReal.measurable_ofReal.comp RCLike.continuous_re.measurable).comp_aemeasurable
+      (aemeasurable_det_submatrix_finiteRankKernel (x := fun y ↦ y) fun p i ↦
+        (hφ i).aemeasurable.comp_quasiMeasurePreserving
+          (Measure.quasiMeasurePreserving_eval _ p))
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_map hf hma, lintegral_smul_measure, smul_eq_mul,
+    lintegral_withDensity_eq_lintegral_mul₀ hdet hf.aemeasurable, ← ENNReal.div_eq_inv_mul,
+    ENNReal.eq_div_iff hD (ENNReal.natCast_ne_top _),
+    descFactorial_mul_lintegral_comp_determinantalEnsemble hφ horth a hf]
+  exact lintegral_congr fun y ↦ by rw [Pi.mul_apply, mul_comm]
 
 /-- **The `k`-point correlation function of a finite determinantal ensemble** is the kernel
 determinant `det [K (yᵢ, yⱼ)]`, for `K = finiteRankKernel φ` and an orthonormal family `φ`:
-the expected sum of `f (x ∘ a)` over the injective choices `a` of `k` labels is
-`∫ f(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)`. For `k` larger than the number of particles there are no such
-choices, and the kernel determinants vanish almost everywhere. -/
+for every measurable `f ≥ 0`, the expected sum of `f (x ∘ a)` over the injective choices `a` of
+`k` labels is `∫ f(y) det [K (yᵢ, yⱼ)] dμ^⊗k(y)`. For `k` larger than the number `n` of particles
+there are no such choices, and the kernel determinants vanish because `K` has rank at most `n`. -/
 theorem lintegral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (φ i) 2 μ)
     (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) {k : ℕ}
     {f : (Fin k → E) → ℝ≥0∞} (hf : Measurable f) :
@@ -196,23 +194,16 @@ theorem lintegral_sum_embedding_comp_determinantalEnsemble (hφ : ∀ i, MemLp (
     simp_rw [h, Finset.sum_const, Finset.card_univ, Fintype.card_embedding_eq, Fintype.card_fin,
       nsmul_eq_mul]
     exact ENNReal.mul_div_cancel hD (ENNReal.natCast_ne_top _)
-  · have : IsEmpty (Fin k ↪ ι) :=
-      ⟨fun a ↦ hk (by simpa using Fintype.card_le_of_embedding a)⟩
-    rw [Finset.univ_eq_empty, Finset.sum_empty]
-    -- The kernel determinants of more than `n` points integrate to `n (n - 1) ⋯ (n - k + 1) = 0`.
-    have h0 := lintegral_ofReal_re_det_submatrix_finiteRankKernel (κ := Fin k) hφ horth
-    have hdet : AEMeasurable (fun y : Fin k → E ↦ ENNReal.ofReal (RCLike.re
-        ((Matrix.of (finiteRankKernel φ)).submatrix y y).det)) (Measure.pi fun _ ↦ μ) :=
-      (ENNReal.measurable_ofReal.comp RCLike.continuous_re.measurable).comp_aemeasurable
-        (aemeasurable_det_submatrix_finiteRankKernel (x := fun y ↦ y) fun p i ↦
-          (hφ i).aemeasurable.comp_quasiMeasurePreserving
-            (Measure.quasiMeasurePreserving_eval _ p))
-    rw [Fintype.card_fin, Nat.descFactorial_eq_zero_iff_lt.2 (not_le.1 hk), Nat.cast_zero,
-      lintegral_eq_zero_iff' hdet] at h0
-    refine (lintegral_congr_ae ?_ |>.trans lintegral_zero).symm
-    filter_upwards [h0] with y hy
-    simp only [Pi.zero_apply] at hy
-    simp [hy]
+  · have hlt : Fintype.card ι < Fintype.card (Fin k) := by simpa using hk
+    have := Function.Embedding.isEmpty_of_card_lt hlt
+    -- The kernel matrix of more than `n` points factors through `ι`, so it is singular.
+    have hdet (y : Fin k → E) : ((Matrix.of (finiteRankKernel φ)).submatrix y y).det = 0 := by
+      have hy : (Matrix.of (finiteRankKernel φ)).submatrix y y =
+          Matrix.of fun p q ↦ finiteRankKernel φ (y p) (y q) :=
+        Matrix.ext fun p q ↦ by simp only [submatrix_apply, of_apply]
+      rw [hy, matrix_finiteRankKernel_eq_mul_conjTranspose]
+      exact det_mul_eq_zero_of_card_lt _ _ hlt
+    simp [hdet]
 
 end Ensemble
 
@@ -240,7 +231,9 @@ theorem isDeterminantal_determinantalEnsemble (hφm : ∀ i, Measurable (φ i))
     rw [lintegral_sum_embedding_comp_determinantalEnsemble hφ horth
       (measurable_one.indicator hs), ← lintegral_indicator hs]
     refine lintegral_congr fun y ↦ ?_
-    by_cases hy : y ∈ Set.univ.pi fun p ↦ B (c p) <;> simp [hy]
+    rw [← Set.indicator_mul_left (g := fun y ↦ ENNReal.ofReal (RCLike.re
+      ((Matrix.of (finiteRankKernel φ)).submatrix y y).det))]
+    simp only [Pi.one_apply, one_mul]
 
 end PointProcess
 

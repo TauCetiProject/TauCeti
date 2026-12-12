@@ -10,7 +10,6 @@ public import Mathlib.Data.Set.PowersetCard
 import TauCeti.Data.Set.PowersetCard
 import TauCeti.Data.Fintype.Card.Embedding
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Embeddings with a prescribed image of a finite subset
@@ -82,9 +81,8 @@ theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*}
   have hC : Pairwise (Disjoint on C) := fun j j' h ↦
     disjoint_filter.2 fun _ _ hi hi' ↦ Set.disjoint_left.1 (hB h) hi hi'
   have hdisj : ((univ.image C : Finset (Finset ι)) : Set (Finset ι)).PairwiseDisjoint id := by
-    simp only [coe_image, coe_univ, Set.image_univ]
-    rintro _ ⟨j, rfl⟩ _ ⟨j', rfl⟩ hne
-    exact hC fun h ↦ hne (h ▸ rfl)
+    rw [coe_image, coe_univ, Set.image_univ]
+    exact hC.range_pairwise
   have hcard : Nat.card {a : Fin k ↪ ι // ∀ p, x (a p) ∈ B (c p)} =
       Nat.card {a : Fin k ↪ ι // ∀ p, a p ∈ (C ∘ c) p} :=
     Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by simp [C])
@@ -96,24 +94,16 @@ theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*}
   rcases (C j).eq_empty_or_nonempty with hj | hj
   · -- The indices assigned to the empty cell are those assigned to some window with no point.
     have hfib : occCount (C ∘ c) (C j) = ∑ j' ∈ univ with C j' = C j, #{p | c p = j'} := by
-      rw [occCount_eq_card_filter, card_eq_sum_card_fiberwise (f := c)
-        (t := {j' | C j' = C j}) fun p hp ↦ by simpa using hp]
-      refine sum_congr rfl fun j' hj' ↦ ?_
-      rw [filter_filter]
-      congr 1
-      exact filter_congr fun p _ ↦ ⟨And.right, fun h ↦ ⟨by simp [h, (mem_filter.1 hj').2], h⟩⟩
+      rw [occCount_eq_card_filter, sum_card_fiberwise_eq_card_filter]
+      simp only [comp_apply, mem_filter, mem_univ, true_and]
     rw [hfib, prod_congr rfl fun j' hj' ↦ by rw [(mem_filter.1 hj').2]]
     simp only [hj, card_empty]
     -- Both sides are `1` if no index is assigned to these windows and `0` otherwise.
-    by_cases h0 : ∀ j' ∈ ({j' | C j' = ∅} : Finset κ), #{p | c p = j'} = 0
-    · rw [sum_eq_zero h0, prod_eq_one fun j' hj' ↦ by rw [h0 j' hj', Nat.descFactorial_zero],
-        Nat.descFactorial_zero]
-    · push Not at h0
-      obtain ⟨j', hj', hne⟩ := h0
-      rw [prod_eq_zero hj' (Nat.descFactorial_eq_zero_iff_lt.2 (Nat.pos_of_ne_zero hne)),
-        Nat.descFactorial_eq_zero_iff_lt]
-      exact (Nat.pos_of_ne_zero hne).trans_le
-        (single_le_sum (f := fun j' ↦ #{p | c p = j'}) (fun _ _ ↦ Nat.zero_le _) hj')
+    have h0 (m : ℕ) : (0 : ℕ).descFactorial m = if m = 0 then 1 else 0 := by
+      cases m <;> simp
+    simp only [h0, prod_boole]
+    congr 1
+    exact propext sum_eq_zero_iff
   · -- A nonempty cell determines its window.
     have hCj (j' : κ) : C j' = C j ↔ j' = j := by
       refine ⟨fun h ↦ by_contra fun hne ↦ hj.ne_empty ?_, fun h ↦ h ▸ rfl⟩
