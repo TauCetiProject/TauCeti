@@ -189,6 +189,22 @@ theorem Scheme.Hom.isPullback_resLE_of_eq (U : Y.Opens) {V : X.Opens} (h : V = f
   subst h
   simpa [Scheme.Hom.resLE_eq_morphismRestrict] using isPullback_morphismRestrict f U
 
+/-- Restricting the source of a commutative square to an open and its preimage gives
+another commutative square. -/
+theorem _root_.CategoryTheory.CommSq.restrictSource
+    {X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S}
+    {g' : X' ⟶ X} (H : CommSq g' f' f g) (V : X.Opens) :
+    CommSq (g'.resLE V (g' ⁻¹ᵁ V) le_rfl) ((g' ⁻¹ᵁ V).ι ≫ f') (V.ι ≫ f) g :=
+  (g'.isPullback_resLE_of_eq V rfl).toCommSq.vert_comp H
+
+/-- A Cartesian square remains Cartesian after restricting its source to an open and
+its preimage. -/
+theorem _root_.CategoryTheory.IsPullback.restrictSource
+    {X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S}
+    {g' : X' ⟶ X} (H : IsPullback g' f' f g) (V : X.Opens) :
+    IsPullback (g'.resLE V (g' ⁻¹ᵁ V) le_rfl) ((g' ⁻¹ᵁ V).ι ≫ f') (V.ι ≫ f) g :=
+  (g'.isPullback_resLE_of_eq V rfl).paste_vert H
+
 /-- Let `U` be an open of the target of `f : X ⟶ Y` and `r : T ⟶ U` a morphism. The base change
 of `r` along the restriction `f ⁻¹ᵁ U ⟶ U` of `f` maps into `T` with image the part of `T` over
 the range of `f`. -/

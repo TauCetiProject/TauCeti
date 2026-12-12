@@ -67,6 +67,14 @@ open CategoryTheory CategoryTheory.Limits
 
 universe w w' u v
 
+/-- Naturally isomorphic functors to complexes send a morphism to quasi-isomorphisms
+simultaneously. -/
+theorem CategoryTheory.NatIso.quasiIso_map_iff {C D : Type*} [Category* C] [Category* D]
+    [Abelian D] {ι : Type*} {c : ComplexShape ι} {F G : C ⥤ HomologicalComplex D c}
+    (e : F ≅ G) {K L : C} (φ : K ⟶ L) : QuasiIso (F.map φ) ↔ QuasiIso (G.map φ) :=
+  quasiIso_iff_of_arrow_mk_iso _ _
+    (Arrow.isoMk' _ _ (e.app K) (e.app L) (e.hom.naturality φ).symm)
+
 namespace CategoryTheory.IsPushout
 
 variable {C I : Type*} [Category* C] [Abelian C] {c : ComplexShape I}

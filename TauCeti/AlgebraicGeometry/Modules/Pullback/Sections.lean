@@ -578,4 +578,54 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pu
   exact pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M ⊤ ⊤ r.preimage_top.ge ⊤
     b.preimage_top.ge ⊤ t.preimage_top.ge l.preimage_top.ge s
 
+/-- The restriction-pullback comparison sends a pulled-back section on the source open to the
+restriction of its ambient pullback. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.restrictPullbackIso_inv_app_pullbackSectionsLE
+    {X X' : Scheme.{u}} (g' : X' ⟶ X) (M : X.Modules) (V : X.Opens)
+    {A : V.toScheme.Opens} {B : (g' ⁻¹ᵁ V).toScheme.Opens}
+    (h : B ≤ (g'.resLE V (g' ⁻¹ᵁ V) le_rfl) ⁻¹ᵁ A) (s : Γ(M.restrict V.ι, A)) :
+    let N := (pullback g').obj M
+    let j := (g' ⁻¹ᵁ V).ι
+    ((restrictPullbackIso g' V (g' ⁻¹ᵁ V) le_rfl).inv.app M).app B
+        ((g'.resLE V (g' ⁻¹ᵁ V) le_rfl).pullbackSectionsLE (M.restrict V.ι) A B h s) =
+      (N.restrictAppIso j B).inv
+        (g'.pullbackSectionsLE M (V.ι ''ᵁ A) (j ''ᵁ B)
+          ((g'.le_resLE_preimage_iff le_rfl A B).mp h) ((M.restrictAppIso V.ι A).hom s)) := by
+  dsimp only
+  let j := (g' ⁻¹ᵁ V).ι
+  let k := g'.resLE V (g' ⁻¹ᵁ V) le_rfl
+  let u := (M.restrictAppIso V.ι A).hom s
+  let e := (restrictPullbackIso g' V (g' ⁻¹ᵁ V) le_rfl).app M
+  -- Use the forward comparison, which is injective on sections.
+  apply (ConcreteCategory.bijective_of_isIso (e.hom.app B)).injective
+  refine (iso_inv_hom_id_app_apply e B _).trans ?_
+  have hj : B ≤ j ⁻¹ᵁ (j ''ᵁ B) := (j.preimage_image_eq B).ge
+  have hg' : j ''ᵁ B ≤ g' ⁻¹ᵁ (V.ι ''ᵁ A) := (g'.le_resLE_preimage_iff le_rfl A B).mp h
+  have hA : A ≤ V.ι ⁻¹ᵁ (V.ι ''ᵁ A) := (V.ι.preimage_image_eq A).ge
+  have hu : (M.restrictAppIso V.ι A).inv u = s := by simp [u, ← ConcreteCategory.comp_apply]
+  -- The restricted square identifies the two composite pullbacks of the ambient section.
+  have hcomp :
+      ((pullbackComp k V.ι).inv.app M).app B
+        (((pullbackCongr (g'.resLE_comp_ι le_rfl).symm).hom.app M).app B
+          (((pullbackComp j g').hom.app M).app B
+            (j.pullbackSectionsLE ((pullback g').obj M) (j ''ᵁ B) B hj
+              (g'.pullbackSectionsLE M (V.ι ''ᵁ A) (j ''ᵁ B) hg' u)))) =
+        k.pullbackSectionsLE ((pullback V.ι).obj M) A B h
+          (V.ι.pullbackSectionsLE M (V.ι ''ᵁ A) A hA u) := by
+    let sq : CommSq j k g' V.ι := ⟨(g'.resLE_comp_ι le_rfl).symm⟩
+    simpa only [pullbackCompIsoOfCommSq_hom_app, Modules.Hom.comp_app,
+      ConcreteCategory.comp_apply] using
+      pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq M (V.ι ''ᵁ A)
+        (j ''ᵁ B) hg' A hA B hj h u
+  symm
+  simp only [e, Iso.app_hom, restrictPullbackIso_hom_app, Modules.Hom.comp_app,
+    ConcreteCategory.comp_apply]
+  rw [restrictFunctorIsoPullback_hom_app_restrictAppIso_inv]
+  -- Move the restriction isomorphism through section pullback and cancel its inverse.
+  have hcancel := iso_hom_inv_id_app_apply ((restrictFunctorIsoPullback V.ι).app M) A
+    ((M.restrictAppIso V.ι A).inv u)
+  simp only [Iso.app_hom, Iso.app_inv] at hcancel
+  rw [hcomp, Scheme.Hom.pullbackSectionsLE_naturality,
+    ← restrictFunctorIsoPullback_hom_app_restrictAppIso_inv, hcancel, hu]
+
 end AlgebraicGeometry.Scheme.Hom

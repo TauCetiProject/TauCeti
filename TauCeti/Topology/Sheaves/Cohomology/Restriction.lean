@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Equivalence
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Over
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
-public import TauCeti.CategoryTheory.Abelian.RightDerived
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
 public import TauCeti.Topology.Sheaves.ExtensionByZero
 public import TauCeti.Topology.Sheaves.Over
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness

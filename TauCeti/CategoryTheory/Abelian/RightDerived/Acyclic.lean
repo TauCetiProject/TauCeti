@@ -1,0 +1,169 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
+import TauCeti.Algebra.Homology.Single.Kernel
+import TauCeti.CategoryTheory.Abelian.AcyclicResolution
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+
+/-!
+# Acyclic objects for right derived functors
+
+An object is acyclic for `F` if its positive right derived images vanish. These
+objects are closed under finite products and cokernels of monomorphisms between
+them. If `F` is left exact, a resolution by such objects computes `RⁿF`.
+If `F` also preserves injectives, it carries an injective resolution of an acyclic
+object to an injective resolution. This compares acyclicity for `G` after `F`
+with acyclicity for `F ⋙ G`.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits
+
+namespace CategoryTheory
+
+variable {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
+  [EnoughInjectives C]
+
+namespace Functor
+
+variable (F : C ⥤ D) [F.Additive]
+
+/-- The objects whose positive right derived images under `F` vanish. -/
+def rightAcyclic : ObjectProperty C :=
+  fun A ↦ ∀ q : ℕ, IsZero ((F.rightDerived (q + 1)).obj A)
+
+/-- Acyclicity is vanishing of every positive right derived image. -/
+theorem rightAcyclic_iff (A : C) :
+    F.rightAcyclic A ↔ ∀ q : ℕ, IsZero ((F.rightDerived (q + 1)).obj A) :=
+  Iff.rfl
+
+instance : F.rightAcyclic.IsClosedUnderIsomorphisms where
+  of_iso e hA q := (hA q).of_iso ((F.rightDerived (q + 1)).mapIso e.symm)
+
+instance : F.rightAcyclic.IsClosedUnderFiniteProducts where
+  isClosedUnderLimitsOfShape J := by
+    refine ⟨?_⟩
+    rintro A ⟨h⟩ q
+    let G := F.rightDerived (q + 1)
+    let P : ObjectProperty C := ObjectProperty.inverseImage (IsZero (C := D)) G
+    have : P.IsClosedUnderFiniteProducts := inferInstance
+    exact P.prop_of_isLimit h.isLimit fun j ↦ h.prop_diag_obj j q
+
+/-- Injective objects are acyclic for every additive functor. -/
+theorem rightAcyclic_of_injective (A : C) [Injective A] : F.rightAcyclic A :=
+  fun q ↦ F.isZero_rightDerived_obj_injective_succ q A
+
+end Functor
+
+/-- Mapping an injective resolution of an `F`-acyclic object by `F` gives an exact complex
+in every positive degree. -/
+theorem InjectiveResolution.exactAt_map_of_rightAcyclic {A : C} (I : InjectiveResolution A)
+    (F : C ⥤ D) [F.Additive] (hA : F.rightAcyclic A) (q : ℕ) :
+    ((F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex).ExactAt (q + 1) :=
+  (HomologicalComplex.exactAt_iff_isZero_homology _ _).2
+    ((I.isoRightDerivedObj F (q + 1)).isZero_iff.1 (hA q))
+
+namespace ShortComplex.ShortExact
+
+variable {F : C ⥤ D} [F.Additive] {S : ShortComplex C} (hS : S.ShortExact)
+
+include hS in
+/-- The cokernel of a monomorphism between `F`-acyclic objects is `F`-acyclic. -/
+theorem rightAcyclic_X₃ (h₁ : F.rightAcyclic S.X₁) (h₂ : F.rightAcyclic S.X₂) :
+    F.rightAcyclic S.X₃ := by
+  intro q
+  exact (F.rightDerived_exact₃ hS (q + 1) (q + 2) rfl).isZero_X₂_iff.2
+    ⟨(h₂ q).eq_of_src _ _, (h₁ (q + 1)).eq_of_tgt _ _⟩
+
+include hS in
+/-- A left exact functor preserves a short exact sequence whose first term is acyclic. -/
+theorem map_of_rightAcyclic [PreservesFiniteLimits F] (h₁ : F.rightAcyclic S.X₁) :
+    (S.map F).ShortExact := by
+  have := hS.mono_f
+  have hepi : Epi ((F.rightDerived 0).map S.g) :=
+    (F.rightDerived_exact₃ hS 0 1 rfl).epi_f ((h₁ 0).eq_of_tgt _ _)
+  have : Epi (F.map S.g) := by
+    rw [← NatIso.naturality_1 F.rightDerivedZeroIsoSelf S.g]
+    infer_instance
+  exact ShortComplex.ShortExact.mk'
+    (hS.exact.map_of_mono_of_preservesKernel F hS.mono_f inferInstance)
+    (inferInstance : Mono (F.map S.f)) (inferInstance : Epi (F.map S.g))
+
+end ShortComplex.ShortExact
+
+namespace Functor
+
+/-- A left exact functor's right derived images are computed by any acyclic resolution.
+This specializes `Functor.rightDerivedObjIsoOfResolution` to the property `F.rightAcyclic`. -/
+def rightDerivedObjIsoOfAcyclicResolution (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F]
+    {A : C} {K : CochainComplex C ℕ} (ι : (CochainComplex.single₀ C).obj A ⟶ K)
+    [QuasiIso ι] (hK : ∀ n, F.rightAcyclic (K.X n)) (q : ℕ) :
+    (F.rightDerived q).obj A ≅ ((F.mapHomologicalComplex _).obj K).homology q :=
+  F.rightDerivedObjIsoOfResolution F.rightAcyclic
+    (fun A _ ↦ F.rightAcyclic_of_injective A)
+    (fun _ hS ↦ hS.rightAcyclic_X₃) (fun _ hS h₁ _ ↦ hS.map_of_rightAcyclic h₁) ι hK q
+
+/-- A left exact additive functor preserving injective objects sends an injective resolution
+of an acyclic object to an injective resolution. The complex is `F` applied to the given
+resolution, as in `Functor.mapInjectiveResolution`. -/
+@[expose]
+def mapInjectiveResolutionOfRightAcyclic (F : C ⥤ D) [F.Additive]
+    [F.PreservesInjectiveObjects] [PreservesFiniteLimits F] {A : C}
+    (I : InjectiveResolution A) (hA : F.rightAcyclic A) : InjectiveResolution (F.obj A) where
+  cocomplex := (F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex
+  injective n := F.injective_obj_of_injective (I.injective n)
+  ι := (HomologicalComplex.singleMapHomologicalComplex F (.up ℕ) 0).inv.app A ≫
+    (F.mapHomologicalComplex (.up ℕ)).map I.ι
+  quasiIso := ⟨fun n ↦ by
+    cases n with
+    | zero =>
+      exact (CochainComplex.quasiIsoAt_zero_singleMap_comp_iff_exact_and_mono F I.ι).2
+        ⟨I.exact₀.map_of_mono_of_preservesKernel F inferInstance inferInstance, inferInstance⟩
+    | succ n =>
+      exact (quasiIsoAt_iff_exactAt _ _ (CochainComplex.exactAt_succ_single_obj _ _)).2
+        (I.exactAt_map_of_rightAcyclic F hA n)⟩
+
+/-- The cochain complex of the acyclic image resolution is the mapped cochain complex. -/
+@[simp]
+theorem mapInjectiveResolutionOfRightAcyclic_cocomplex (F : C ⥤ D) [F.Additive]
+    [F.PreservesInjectiveObjects] [PreservesFiniteLimits F] {A : C}
+    (I : InjectiveResolution A) (hA : F.rightAcyclic A) :
+    (F.mapInjectiveResolutionOfRightAcyclic I hA).cocomplex =
+      (F.mapHomologicalComplex (.up ℕ)).obj I.cocomplex :=
+  rfl
+
+/-- In degree zero, the coaugmentation is the image of the original coaugmentation. -/
+@[reassoc]
+theorem mapInjectiveResolutionOfRightAcyclic_ι_f_zero (F : C ⥤ D) [F.Additive]
+    [F.PreservesInjectiveObjects] [PreservesFiniteLimits F] {A : C}
+    (I : InjectiveResolution A) (hA : F.rightAcyclic A) :
+    (F.mapInjectiveResolutionOfRightAcyclic I hA).ι.f 0 = F.map (I.ι.f 0) :=
+  CochainComplex.singleMapHomologicalComplex_inv_app_comp_map_f_zero F I.ι
+
+/-- If `A` is acyclic for `F` and `F ⋙ G`, then `F.obj A` is acyclic for `G` when `F` is
+left exact and preserves injectives. -/
+theorem rightAcyclic_obj_of_comp {E : Type*} [Category* E] [Abelian E] [EnoughInjectives D]
+    (F : C ⥤ D) [F.Additive] [F.PreservesInjectiveObjects] [PreservesFiniteLimits F]
+    (G : D ⥤ E) [G.Additive] {A : C} (hA : F.rightAcyclic A)
+    (hFG : (F ⋙ G).rightAcyclic A) : G.rightAcyclic (F.obj A) := by
+  intro q
+  let I := injectiveResolution A
+  let J := F.mapInjectiveResolutionOfRightAcyclic I hA
+  let e := Functor.mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℕ)
+  exact (hFG q).of_iso (J.isoRightDerivedObj G (q + 1) ≪≫
+    HomologicalComplex.homologyMapIso (e.app I.cocomplex) (q + 1) ≪≫
+    (I.isoRightDerivedObj (F ⋙ G) (q + 1)).symm)
+
+end Functor
+
+end CategoryTheory

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.RightDerived
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.SpectralSequence
 
 /-!

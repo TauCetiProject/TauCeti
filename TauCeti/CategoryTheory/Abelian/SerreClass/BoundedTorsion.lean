@@ -141,7 +141,7 @@ variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive 
 /-- An additive functor sends objects of bounded torsion to objects of bounded torsion. In
 particular, every right derived functor of an additive functor does, since it is additive
 (`CategoryTheory.Functor.additive_rightDerived` in
-`TauCeti.CategoryTheory.Abelian.RightDerived`). -/
+`TauCeti.CategoryTheory.Abelian.RightDerived.Basic`). -/
 theorem isBoundedTorsion_le_inverseImage (F : C ⥤ D) [F.Additive] :
     isBoundedTorsion C ≤ (isBoundedTorsion D).inverseImage F :=
   fun X hX ↦ by

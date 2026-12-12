@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.SupportedCohomology.Sections
 public import TauCeti.CategoryTheory.Abelian.Injective.Ext
-public import TauCeti.CategoryTheory.Abelian.RightDerived
+public import TauCeti.CategoryTheory.Abelian.RightDerived.Basic
 
 /-!
 # Derived supported sections and supported Ext groups
