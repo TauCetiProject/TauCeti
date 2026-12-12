@@ -201,15 +201,8 @@ theorem exists_isometry_of_ghpEDist_lt [CompactSpace X] [OpensMeasurableSpace X]
       (_ : BorelSpace W) (T : X → W) (S : Y → W), Isometry T ∧ Isometry S ∧
       hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) < r := by
   obtain ⟨f, hf, hlt⟩ := ghpEDist_lt_iff.1 h
-  -- A coupling of finite cost has a finite Hausdorff term, hence one finite cross distance from
-  -- each point, hence only finite cross distances.
-  have hH := hlt.ne_top
-  rw [ghpCost_def, ENNReal.add_ne_top, hf.hausdorffEDist_range_inl_inr] at hH
-  have hfin (x : X) (y : Y) : f x y ≠ ∞ := by
-    obtain ⟨y₀, hy₀⟩ := iInf_lt_iff.1 <| ((le_iSup (fun x ↦ ⨅ y, f x y) x).trans
-      (le_max_left _ _)).trans_lt (lt_top_iff_ne_top.2 hH.1)
-    exact (hf.ne_top_iff (edist_ne_top x x) (edist_ne_top y₀ y)).2 hy₀.ne
-  obtain ⟨W, _, _, _, _, T, S, hT, hS, -, hle⟩ := exists_compact_realization hf hfin μ ν
+  obtain ⟨W, _, _, _, _, T, S, hT, hS, -, hle⟩ :=
+    exists_compact_realization hf (hf.ne_top_of_ghpCost_ne_top hlt.ne_top) μ ν
   exact ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, T, S, hT, hS,
     hle.trans_lt hlt⟩
 

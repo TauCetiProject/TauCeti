@@ -23,6 +23,8 @@ Lévy–Prokhorov edistance between the two pushed measures, both computed for t
 sum; Miermont takes the maximum, within a factor `2`. Points outside the supports of the measures
 count through the Hausdorff term.
 
+* Between pseudometric spaces, a coupling of finite cost has only finite cross distances
+  (`TauCeti.IsMetricCoupling.ne_top_of_ghpCost_ne_top`).
 * The Hausdorff term of a composite coupling is at most the sum of those for the two couplings
   (`TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`), and, when the open sets of the middle
   space are measurable, its Lévy–Prokhorov term is at most the sum of the two Lévy–Prokhorov
@@ -92,6 +94,17 @@ theorem ghpCost_def [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpa
       hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) +
         levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
   (rfl)
+
+/-- **A coupling of finite cost has finite cross distances.** Between pseudometric spaces, a
+finite cost forces a finite Hausdorff term, hence a finite cross distance from each point of `X`,
+hence, by the triangle inequality, only finite cross distances. -/
+theorem IsMetricCoupling.ne_top_of_ghpCost_ne_top [PseudoMetricSpace X] [MeasurableSpace X]
+    [PseudoMetricSpace Y] [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f)
+    {μ : Measure X} {ν : Measure Y} (h : ghpCost hf μ ν ≠ ∞) (x : X) (y : Y) : f x y ≠ ∞ := by
+  rw [ghpCost_def, ENNReal.add_ne_top, hf.hausdorffEDist_range_inl_inr] at h
+  obtain ⟨y₀, hy₀⟩ := iInf_lt_iff.1 <| ((le_iSup (fun x ↦ ⨅ y, f x y) x).trans
+    (le_max_left _ _)).trans_lt (lt_top_iff_ne_top.2 h.1)
+  exact (hf.ne_top_iff (edist_ne_top x x) (edist_ne_top y₀ y)).2 hy₀.ne
 
 /-- **Common isometric embeddings.** Isometric embeddings `T` and `S` into a common space whose
 open sets are measurable induce a metric coupling whose cost is at most the Hausdorff edistance of
