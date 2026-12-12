@@ -73,7 +73,9 @@ def lastDotLayerQuotientMap (t : ℕ) :
     LastDotLayer K n 0 →ₗ[NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K 1]
       LastDotLayer K n t :=
   Submodule.mapQ _ _ (lastDotLayerMap t) fun q hq ↦ by
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp (by simpa using hq)
+    have hq' : q.val ∈ Ideal.span {mk K (Fin (n + 1)) (X (Fin.last n)) ^ (0 + 1)} :=
+      mem_lastDotPowSubmodule.mp hq
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp hq'
     simp only [Submodule.mem_comap, Submodule.coe_subtype, coe_lastDotLayerMap,
       mem_lastDotPowSubmodule]
     exact Ideal.mem_span_singleton'.mpr ⟨c, by rw [← hc]; ring⟩
