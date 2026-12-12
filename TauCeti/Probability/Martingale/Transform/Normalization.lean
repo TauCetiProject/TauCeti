@@ -64,6 +64,13 @@ variable {Ω E Y : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] {ℱ : Filtration ℤ m₀}
 
+omit [CompleteSpace E] in
+/-- Applying the indicator of an operator-valued field to a vector gives the indicator of the
+applied field. -/
+private theorem indicator_apply_apply (s : Set Ω) (v : Ω → E →L[ℝ] Y) (ω : Ω) (x : E) :
+    s.indicator v ω x = s.indicator (fun ω ↦ v ω x) ω := by
+  by_cases hω : ω ∈ s <;> simp [hω]
+
 /-- **Normalized coefficients of a martingale transform.** Let `ℱ` be a σ-finite filtration indexed
 by `ℤ` and let `v j : Ω → E →L[ℝ] Y` be predictable coefficient fields: `ω ↦ v j ω x` is strongly
 `ℱ (j - 1)`-measurable for every `x`. There are predictable fields `v' j`, each equal pointwise to
@@ -98,9 +105,6 @@ theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ �
   have hle (j : ℤ) : ℱ (j - 1) ≤ ℱ j := ℱ.mono (by omega)
   choose N hNm hNs hN using fun j ↦ exists_isNonsplitting_maximal (μ := μ) (ℱ.le (j - 1)) (hle j)
   have hN₀ (j : ℤ) : MeasurableSet (N j) := ℱ.le (j - 1) _ (hNm j)
-  have happ (j : ℤ) (ω : Ω) (x : E) :
-      (N j)ᶜ.indicator (v j) ω x = (N j)ᶜ.indicator (fun ω ↦ v j ω x) ω := by
-    by_cases hω : ω ∈ N j <;> simp [hω]
   -- Off `N j` the normalized field is `v j`; on `N j` it vanishes, so a bound for `v j x`
   -- almost everywhere off `N j` is a bound for the normalized field everywhere.
   have hbound (j : ℤ) (x : E) {C : ℝ≥0∞} (h : ∀ᵐ ω ∂μ.restrict (N j)ᶜ, ‖v j ω x‖ₑ ≤ C) :
@@ -109,7 +113,7 @@ theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ �
     · filter_upwards [ae_restrict_mem (hN₀ j)] with ω hω
       simp [hω]
     · filter_upwards [h, ae_restrict_mem (hN₀ j).compl] with ω hω hωN
-      rwa [happ, indicator_of_mem hωN]
+      rwa [indicator_apply_apply, indicator_of_mem hωN]
   -- The tests for `v j` are tests for the multiplier `ω ↦ v j ω x`.
   have htest (j : ℤ) (x : E) {d : Ω → ℝ} (hd : StronglyMeasurable[ℱ j] d) (p : ℝ≥0∞) :
       (fun ω ↦ v j ω (d ω • x)) = (fun ω ↦ d ω • v j ω x) ∧
@@ -118,7 +122,7 @@ theorem exists_normalized_coefficients [SigmaFiniteFiltration μ ℱ] (v : ℤ �
       ((hd.mono (ℱ.le j)).aestronglyMeasurable).eLpNorm_smul_const x p⟩
   refine ⟨fun j ↦ (N j)ᶜ.indicator (v j), fun j x ↦ ?_, fun j ω ↦ ?_, fun j A hA hAs ↦ ?_,
     fun f hf j ↦ ?_, fun j x p K hp h ↦ hbound j x ?_, fun j x p K hp hptop h ↦ hbound j x ?_⟩
-  · simp_rw [happ]
+  · simp_rw [indicator_apply_apply]
     exact (hv j x).indicator (hNm j).compl
   · by_cases hω : ω ∈ N j <;> simp [hω]
   · have hAN : ∀ᵐ ω ∂μ, ω ∉ A \ N j := measure_eq_zero_iff_ae_notMem.1 (hN j A hA hAs)
@@ -167,36 +171,28 @@ theorem exists_normalized_tail_coefficient [SigmaFiniteFiltration μ ℱ] (z : �
             K * eLpNorm (A.indicator fun _ ↦ x) p μ) →
         ∀ᵐ ω ∂μ, ‖z' ω x‖ₑ ≤ K * ‖x‖ₑ) := by
   set hle : ⨅ j, ℱ j ≤ m₀ := iInf_le_of_le 0 (ℱ.le 0)
-  -- The tail trim is s-finite, as a trim of the σ-finite trim at level `0`.
-  have : SFinite (μ.trim hle) := by
-    have : SFinite ((μ.trim (ℱ.le 0)).trim (iInf_le (fun j ↦ ℱ j) 0)) := inferInstance
-    rwa [trim_trim] at this
+  have := sFinite_trim_iInf (μ := μ) hle
   -- `S` is the σ-finite part of the tail and `Sᶜ` its purely infinite part.
   set S := (μ.trim hle).sigmaFiniteSet
   have hS : MeasurableSet[⨅ j, ℱ j] S := measurableSet_sigmaFiniteSet
   have hS₀ : MeasurableSet S := hle S hS
-  have happ (ω : Ω) (x : E) : S.indicator z ω x = S.indicator (fun ω ↦ z ω x) ω := by
-    by_cases hω : ω ∈ S <;> simp [hω]
   refine ⟨S.indicator z, fun x ↦ ?_, fun ω ↦ ?_, fun A hA hAfin ↦ ?_,
     fun f hf p n hp hptop hn a ha ↦ ?_, fun x p K hp0 hptop h ↦ ?_⟩
-  · simp_rw [happ]
+  · simp_rw [indicator_apply_apply]
     exact (hz x).indicator hS
   · by_cases hω : ω ∈ S <;> simp [hω]
   · -- `A ∩ S` is null, since every tail event in `A` has measure `0` or `∞`.
     have hAS : μ (A ∩ S) = 0 := by
       rw [← trim_measurableSet_eq hle (hA.inter hS)]
-      exact @measure_inter_eq_zero_of_forall_measure_eq_zero_or_top Ω (⨅ j, ℱ j) (μ.trim hle) A S
-        hA (fun u hu hum ↦ by
+      exact measure_inter_eq_zero_of_forall_measure_eq_zero_or_top (μ := μ.trim hle) hA
+        fun u hu hum ↦ by
           rw [trim_measurableSet_eq hle hum]
-          exact or_iff_not_imp_right.2 (hAfin u hu hum)) _
+          exact or_iff_not_imp_right.2 (hAfin u hu hum)
     filter_upwards [ae_restrict_of_ae (measure_eq_zero_iff_ae_notMem.1 hAS),
       ae_restrict_mem (hle A hA)] with ω hω hωA
     exact indicator_of_notMem (fun h ↦ hω ⟨hωA, h⟩) _
   · -- On the purely infinite part `Sᶜ` of the tail, `f a` vanishes.
-    have hSc (A : Set Ω) (hA : MeasurableSet[⨅ j, ℱ j] A) :
-        μ.restrict Sᶜ A = 0 ∨ μ.restrict Sᶜ A = ∞ := by
-      have h := restrict_compl_sigmaFiniteSet_eq_zero_or_top (μ.trim hle) A
-      rwa [restrict_trim hle μ hS.compl, trim_measurableSet_eq hle hA] at h
+    have hSc := restrict_compl_sigmaFiniteSet_trim_iInf_eq_zero_or_top (μ := μ) hle
     refine ae_of_ae_restrict_of_ae_restrict_compl S ?_ ?_
     · filter_upwards [ae_restrict_mem hS₀] with ω hω
       rw [indicator_of_mem hω]
@@ -208,7 +204,7 @@ theorem exists_normalized_tail_coefficient [SigmaFiniteFiltration μ ℱ] (z : �
       (hz x) hp0 hptop (K := K * ‖x‖ₑ) fun A hA hμA ↦ ?_
     · refine ae_of_ae_restrict_of_ae_restrict_compl S ?_ ?_
       · filter_upwards [hmul, ae_restrict_mem hS₀] with ω hω hωS
-        rwa [happ, indicator_of_mem hωS]
+        rwa [indicator_apply_apply, indicator_of_mem hωS]
       · filter_upwards [ae_restrict_mem hS₀.compl] with ω hωS
         simp [indicator_of_notMem hωS]
     · have hzA : (fun ω ↦ z ω (A.indicator (fun _ ↦ x) ω)) = A.indicator fun ω ↦ z ω x :=

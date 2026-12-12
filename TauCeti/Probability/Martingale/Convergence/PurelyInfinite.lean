@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Decomposition.Exhaustion
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 -- `TauCeti.Probability.Martingale.MaximalInequality.Weighted` is imported privately: it supplies
 -- Doob's first-crossing inequality `TauCeti.mul_measure_lt_iSup_le_setLIntegral`, used only in a
 -- proof.
@@ -20,7 +22,9 @@ space whose measure is σ-finite on every level (`MeasureTheory.SigmaFiniteFiltr
 `ℱ₋ = ⨅ j, ℱ j` be its tail σ-algebra. The measure need not be σ-finite on `ℱ₋`. A set `S` is
 *purely infinite for the tail* if every `ℱ₋`-measurable set has `μ.restrict S`-measure `0` or `∞`,
 as for the complement of Mathlib's `MeasureTheory.Measure.sigmaFiniteSet` of `μ` trimmed to
-`ℱ₋` (`MeasureTheory.restrict_compl_sigmaFiniteSet_eq_zero_or_top`). On such a set backward
+`ℱ₋` (`MeasureTheory.restrict_compl_sigmaFiniteSet_eq_zero_or_top`); this trim is s-finite when
+the measure is σ-finite on the levels (`TauCeti.sFinite_trim_iInf` and
+`TauCeti.restrict_compl_sigmaFiniteSet_trim_iInf_eq_zero_or_top`). On such a set backward
 martingale limits vanish:
 
 * `TauCeti.MartingaleOnCover.ae_restrict_tendsto_atBot_zero`: if one level of a martingale on a
@@ -134,6 +138,28 @@ theorem ae_restrict_tendsto_atBot_zero (hu : ∀ j, Measurable[ℱ j] (u j))
     simpa only [mem_iInter, mem_ofPred_eq, not_forall, not_lt] using hω N
   filter_upwards [eventually_le_atBot k] with j hj
   exact ((le_iSup₂ (f := fun j (_ : j ≤ k) ↦ u j ω) j hj).trans hk).trans hN.le
+
+omit [Countable ι] in
+/-- If the measure is σ-finite on every level of `ℱ`, its trim to the tail σ-algebra `⨅ j, ℱ j`
+is s-finite, as a trim of the σ-finite trim to any level. -/
+theorem sFinite_trim_iInf [Nonempty ι] [SigmaFiniteFiltration μ ℱ] (hle : ⨅ j, ℱ j ≤ m0) :
+    SFinite (μ.trim hle) := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have : SFinite ((μ.trim (ℱ.le i)).trim (iInf_le (fun j ↦ ℱ j) i)) := inferInstance
+  rwa [trim_trim] at this
+
+omit [Countable ι] in
+/-- **The purely infinite part of the tail.** If the measure is σ-finite on every level of `ℱ`, the
+complement of the σ-finite part `(μ.trim hle).sigmaFiniteSet` of the tail is purely infinite for the
+tail: every tail event has measure `0` or `∞` for `μ` restricted to it. -/
+theorem restrict_compl_sigmaFiniteSet_trim_iInf_eq_zero_or_top [Nonempty ι]
+    [SigmaFiniteFiltration μ ℱ] (hle : ⨅ j, ℱ j ≤ m0) (A : Set Ω)
+    (hA : MeasurableSet[⨅ j, ℱ j] A) :
+    μ.restrict (μ.trim hle).sigmaFiniteSetᶜ A = 0 ∨
+      μ.restrict (μ.trim hle).sigmaFiniteSetᶜ A = ∞ := by
+  have := sFinite_trim_iInf (μ := μ) hle
+  have h := restrict_compl_sigmaFiniteSet_eq_zero_or_top (μ.trim hle) A
+  rwa [restrict_trim hle μ measurableSet_sigmaFiniteSet.compl, trim_measurableSet_eq hle hA] at h
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ι → Ω → E}
 

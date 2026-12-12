@@ -67,6 +67,15 @@ namespace MeasureTheory
 
 variable {Ω Y : Type*} {m m' m₀ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup Y]
 
+/-- An `ℝ≥0∞`-valued function is at most `k` almost everywhere if every finite level `c` that it
+exceeds on a set of positive measure is at most `k`. -/
+private theorem ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero {ν : Measure Ω} {g : Ω → ℝ≥0∞}
+    {k : ℝ≥0∞} (h : ∀ c : NNReal, ν {ω | (c : ℝ≥0∞) < g ω} ≠ 0 → (c : ℝ≥0∞) ≤ k) :
+    ∀ᵐ ω ∂ν, g ω ≤ k :=
+  ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ by
+    lift c to NNReal using fun hc' ↦ by simp [hc'] at hc
+    exact h c hc
+
 /-- **Tests on indicators bound a multiplier on the σ-finite part.** Let `m ≤ m₀`, and let `w` be
 strongly `m`-measurable. If `‖1_A w‖_{p, ∞} ≤ K μ(A) ^ (1 / p)` for
 every `m`-measurable set `A` of finite measure, where `0 < p < ∞`, then `‖w‖ ≤ K` almost
@@ -79,10 +88,7 @@ theorem ae_restrict_sigmaFiniteSet_eNorm_le_of_eLorentzNorm_indicator_le (hm : m
     ∀ᵐ ω ∂μ.restrict (μ.trim hm).sigmaFiniteSet, ‖w ω‖ₑ ≤ K := by
   set S := (μ.trim hm).sigmaFiniteSet
   have hS : MeasurableSet[m] S := measurableSet_sigmaFiniteSet
-  refine ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ ?_
-  rcases eq_or_ne c ∞ with rfl | hctop
-  · simp at hc
-  lift c to NNReal using hctop
+  refine ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero fun c hc ↦ ?_
   -- `‖w‖ > c` on an `m`-measurable subset `A` of `S` of positive finite measure.
   have hB : MeasurableSet[m] {ω | (c : ℝ≥0∞) < ‖w ω‖ₑ} := measurableSet_lt measurable_const hw.eNorm
   have hpos : 0 < (μ.trim hm).restrict S {ω | (c : ℝ≥0∞) < ‖w ω‖ₑ} := by
@@ -118,17 +124,18 @@ variable [NormedSpace ℝ Y]
 /-- A test function supported where `‖w‖ > c`, off a set `N` containing every nonsplitting set:
 if `‖w‖ > c` on a set of positive measure outside `N`, then for every `r > 1` there is a nonzero
 `m'`-measurable `d` with `|d| ≤ 1` and `E[d | m] = 0`, lying in every `Lᵖ`, with
-`c ‖d‖ ≤ ‖d • w‖` pointwise and `‖d‖_p ≤ 2 ^ (1 / p) r ‖d‖_{p, ∞}` for `0 < p < ∞`. -/
+`‖c • d‖ ≤ ‖d • w‖` pointwise and `‖d‖_p ≤ 2 ^ (1 / p) r ‖d‖_{p, ∞}` for `0 < p < ∞`. -/
 private theorem exists_test_of_measure_ne_zero (hmm' : m ≤ m') (hm' : m' ≤ m₀)
     [SigmaFinite (μ.trim (hmm'.trans hm'))] {N : Set Ω} (hNm : MeasurableSet[m] N)
     (hN : ∀ F, MeasurableSet[m] F → IsNonsplitting m m' μ F → μ (F \ N) = 0) {w : Ω → Y}
-    (hw : StronglyMeasurable[m] w) {c : ℝ≥0∞} (hc : μ ({ω | c < ‖w ω‖ₑ} \ N) ≠ 0) {r : ℝ}
+    (hw : StronglyMeasurable[m] w) {c : NNReal} (hc : μ ({ω | (c : ℝ≥0∞) < ‖w ω‖ₑ} \ N) ≠ 0)
+    {r : ℝ}
     (hr : 1 < r) :
     ∃ d : Ω → ℝ, StronglyMeasurable[m'] d ∧ (∀ ω, |d ω| ≤ 1) ∧ Integrable d μ ∧
       μ[d | m] =ᵐ[μ] 0 ∧ ¬ d =ᵐ[μ] 0 ∧ (∀ p, MemLp d p μ) ∧
-      (∀ ω, c * ‖d ω‖ₑ ≤ ‖d ω • w ω‖ₑ) ∧ ∀ p : ℝ≥0∞, p ≠ 0 → p ≠ ∞ →
+      (∀ ω, ‖(c : ℝ) • d ω‖ₑ ≤ ‖d ω • w ω‖ₑ) ∧ ∀ p : ℝ≥0∞, p ≠ 0 → p ≠ ∞ →
         eLpNorm d p μ ≤ 2 ^ (p⁻¹).toReal * ENNReal.ofReal r * eLorentzNorm d p ∞ μ := by
-  have hF : MeasurableSet[m] {ω | c < ‖w ω‖ₑ} := measurableSet_lt measurable_const hw.eNorm
+  have hF : MeasurableSet[m] {ω | (c : ℝ≥0∞) < ‖w ω‖ₑ} := measurableSet_lt measurable_const hw.eNorm
   obtain ⟨G, hGF, hG, hsplit⟩ := exists_subset_forall_not_ae_eq_of_measure_diff_ne_zero hN hNm hF hc
   obtain ⟨A, hAF, hA, hμA, d, hd, hd1, hdi, hdA, hd0, hdc, hdp⟩ :=
     exists_difference_on_split hmm' hm' (hF.diff hNm) hG hGF hsplit hr
@@ -141,16 +148,11 @@ private theorem exists_test_of_measure_ne_zero (hmm' : m ≤ m') (hm' : m' ≤ m
   · exact (memLp_indicator_const p ((hmm'.trans hm') A hA).nullMeasurableSet 1 (Or.inr hμA)).of_le
       (hd.mono hm').aestronglyMeasurable (Eventually.of_forall hdle)
   · by_cases hω : ω ∈ A
-    · rw [eNorm_smul, mul_comm]
+    · rw [eNorm_smul, eNorm_smul, Real.eNorm_of_nonneg c.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+        mul_comm]
       gcongr
       exact (hAF hω).1.le
     · simp [hdA ω hω]
-
-/-- Rewrites the measure of a level set under `μ.restrict Nᶜ` as a measure under `μ`. -/
-private theorem restrict_compl_apply_setOf_lt {N : Set Ω} (hN : MeasurableSet N)
-    (g : Ω → ℝ≥0∞) (c : ℝ≥0∞) :
-    μ.restrict Nᶜ {ω | c < g ω} = μ ({ω | c < g ω} \ N) := by
-  rw [Measure.restrict_apply' hN.compl, sdiff_eq]
 
 /-- **Strong tests bound a multiplier off the nonsplitting part.** Let `m ≤ m' ≤ m₀` with `μ`
 σ-finite on `m`, let `N` be an `m`-measurable set containing every `m`-measurable nonsplitting set
@@ -164,21 +166,17 @@ theorem ae_restrict_compl_eNorm_le_of_eLpNorm_smul_le (hmm' : m ≤ m') (hm' : m
     (htest : ∀ d : Ω → ℝ, StronglyMeasurable[m'] d → (∀ ω, |d ω| ≤ 1) → Integrable d μ →
       μ[d | m] =ᵐ[μ] 0 → eLpNorm (fun ω ↦ d ω • w ω) p μ ≤ K * eLpNorm d p μ) :
     ∀ᵐ ω ∂μ.restrict Nᶜ, ‖w ω‖ₑ ≤ K := by
-  refine ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ ?_
-  rw [restrict_compl_apply_setOf_lt ((hmm'.trans hm') N hNm)] at hc
+  refine ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero fun c hc ↦ ?_
+  rw [Measure.restrict_apply' ((hmm'.trans hm') N hNm).compl, ← sdiff_eq] at hc
   obtain ⟨d, hd, hd1, hdi, hdc, hd0, hdp, hdw, -⟩ :=
     exists_test_of_measure_ne_zero hmm' hm' hNm hN hw hc one_lt_two
   have hdm : AEStronglyMeasurable d μ := (hd.mono hm').aestronglyMeasurable
   -- `c ‖d‖_p ≤ ‖d • w‖_p ≤ K ‖d‖_p`, and `‖d‖_p` is nonzero and finite.
-  rcases eq_or_ne c ∞ with rfl | hctop
-  · simp at hc
-  lift c to NNReal using hctop
   have hle : (c : ℝ≥0∞) * eLpNorm d p μ ≤ K * eLpNorm d p μ := by
     calc (c : ℝ≥0∞) * eLpNorm d p μ = eLpNorm ((c : ℝ) • d) p μ := by
           rw [eLpNorm_const_smul, Real.eNorm_of_nonneg c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
       _ ≤ eLpNorm (fun ω ↦ d ω • w ω) p μ :=
-          eLpNorm_mono_eNorm_ae (hdm.const_smul _) (Eventually.of_forall fun ω ↦ by
-            simpa [eNorm_smul, Real.eNorm_of_nonneg c.coe_nonneg] using hdw ω)
+          eLpNorm_mono_eNorm_ae (hdm.const_smul _) (Eventually.of_forall hdw)
       _ ≤ K * eLpNorm d p μ := htest d hd hd1 hdi hdc
   exact (ENNReal.mul_le_mul_iff_left (by rwa [Ne, eLpNorm_eq_zero_iff hp]) (hdp p).ne).1 hle
 
@@ -195,11 +193,8 @@ theorem ae_restrict_compl_eNorm_le_two_rpow_mul_of_eLorentzNorm_smul_le (hmm' : 
     (htest : ∀ d : Ω → ℝ, StronglyMeasurable[m'] d → (∀ ω, |d ω| ≤ 1) → Integrable d μ →
       μ[d | m] =ᵐ[μ] 0 → eLorentzNorm (fun ω ↦ d ω • w ω) p ∞ μ ≤ K * eLpNorm d p μ) :
     ∀ᵐ ω ∂μ.restrict Nᶜ, ‖w ω‖ₑ ≤ 2 ^ (p⁻¹).toReal * K := by
-  refine ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ ?_
-  rw [restrict_compl_apply_setOf_lt ((hmm'.trans hm') N hNm)] at hc
-  rcases eq_or_ne c ∞ with rfl | hctop
-  · simp at hc
-  lift c to NNReal using hctop
+  refine ae_le_of_forall_nnreal_measure_setOf_lt_ne_zero fun c hc ↦ ?_
+  rw [Measure.restrict_apply' ((hmm'.trans hm') N hNm).compl, ← sdiff_eq] at hc
   rcases eq_or_ne (2 ^ (p⁻¹).toReal * K) ∞ with hX | hX
   · rw [hX]; exact le_top
   -- For each `r > 1`, testing against the function `d` of `exists_test_of_measure_ne_zero` gives
@@ -215,8 +210,7 @@ theorem ae_restrict_compl_eNorm_le_two_rpow_mul_of_eLorentzNorm_smul_le (hmm' : 
     calc (c : ℝ≥0∞) * eLorentzNorm d p ∞ μ = eLorentzNorm ((c : ℝ) • d) p ∞ μ := by
           rw [eLorentzNorm_const_smul, Real.eNorm_of_nonneg c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
       _ ≤ eLorentzNorm (fun ω ↦ d ω • w ω) p ∞ μ :=
-          eLorentzNorm_mono_eNorm_ae (hdm.const_smul _) (Eventually.of_forall fun ω ↦ by
-            simpa [eNorm_smul, Real.eNorm_of_nonneg c.coe_nonneg] using hdw ω)
+          eLorentzNorm_mono_eNorm_ae (hdm.const_smul _) (Eventually.of_forall hdw)
       _ ≤ K * eLpNorm d p μ := htest d hd hd1 hdi hdc
       _ ≤ K * (2 ^ (p⁻¹).toReal * ENNReal.ofReal r * eLorentzNorm d p ∞ μ) :=
           by gcongr; exact hdL p hp0 hptop

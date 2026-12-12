@@ -134,6 +134,18 @@ theorem essSup_sub_essInf_mono_measure {ν' : Measure α} {f : α → ℝ} (hν 
     · rw [Filter.not_neBot] at hne'
       exact (sub_eq_zero.1 (essSup_sub_essInf_of_ae_eq_bot (f := f) hne')).ge
 
+/-- Let `f` be a function with values in a densely ordered linear order with a first-countable
+order topology, such as `ℝ≥0∞`. If every level `c` that `f` exceeds on a set of positive measure is
+at most `k`, then `f ≤ k` almost everywhere. -/
+theorem ae_le_of_forall_measure_setOf_lt_ne_zero {β : Type*} [LinearOrder β] [DenselyOrdered β]
+    [TopologicalSpace β] [OrderTopology β] [FirstCountableTopology β] {f : α → β} {k : β}
+    (h : ∀ c, ν {x | c < f x} ≠ 0 → c ≤ k) : ∀ᵐ x ∂ν, f x ≤ k := by
+  refine eventually_le_const_iff_forall_gt_eventually_lt_const.2 fun b hb ↦ ?_
+  obtain ⟨c, hkc, hcb⟩ := exists_between hb
+  have hc : ν {x | c < f x} = 0 := by_contra fun hc ↦ (h c hc).not_gt hkc
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hc] with x hx
+  exact (not_lt.1 hx).trans_lt hcb
+
 /-- Let `f` be a function with values in a densely ordered conditionally complete linear order
 with a first-countable order topology, such as `ℝ`. If `f` is not almost everywhere at most `k`
 and the levels `l ≥ k` that it exceeds on a set of positive measure are bounded above, with
@@ -146,27 +158,11 @@ theorem ae_le_csSup_of_bddAbove {β : Type*} [ConditionallyCompleteLinearOrder �
   set L : Set β := {l | k ≤ l ∧ ¬ ∀ᵐ x ∂ν, f x ≤ l}
   have hkL : k ∈ L := ⟨le_rfl, hk⟩
   set M := sSup L
-  have hle : ∀ᵐ x ∂ν, f x ≤ M := by
-    rw [eventually_le_const_iff_forall_gt_eventually_lt_const]
-    intro b hb
-    obtain ⟨c, hMc, hcb⟩ := exists_between hb
-    have hc : ∀ᵐ x ∂ν, f x ≤ c := by
-      by_contra hc
-      exact (le_csSup hbdd ⟨(le_csSup hbdd hkL).trans hMc.le, hc⟩).not_gt hMc
-    exact hc.mono fun x hx ↦ hx.trans_lt hcb
+  have hle : ∀ᵐ x ∂ν, f x ≤ M := ae_le_of_forall_measure_setOf_lt_ne_zero fun c hc ↦ by
+    rcases lt_or_ge c k with hck | hkc
+    · exact hck.le.trans (le_csSup hbdd hkL)
+    · exact le_csSup hbdd ⟨hkc, fun h ↦ hc (by simpa only [not_le] using ae_iff.1 h)⟩
   exact ⟨hle, lt_of_not_ge fun hMk ↦ hk (hle.mono fun x hx ↦ hx.trans hMk)⟩
-
-/-- Let `f` be a function with values in a densely ordered linear order with a first-countable
-order topology, such as `ℝ≥0∞`. If every level `c` that `f` exceeds on a set of positive measure is
-at most `k`, then `f ≤ k` almost everywhere. -/
-theorem ae_le_of_forall_measure_setOf_lt_ne_zero {β : Type*} [LinearOrder β] [DenselyOrdered β]
-    [TopologicalSpace β] [OrderTopology β] [FirstCountableTopology β] {f : α → β} {k : β}
-    (h : ∀ c, ν {x | c < f x} ≠ 0 → c ≤ k) : ∀ᵐ x ∂ν, f x ≤ k := by
-  refine eventually_le_const_iff_forall_gt_eventually_lt_const.2 fun b hb ↦ ?_
-  obtain ⟨c, hkc, hcb⟩ := exists_between hb
-  have hc : ν {x | c < f x} = 0 := by_contra fun hc ↦ (h c hc).not_gt hkc
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hc] with x hx
-  exact (not_lt.1 hx).trans_lt hcb
 
 /-- The essential oscillation `φ ρ` of a function `v` on a ball `B(x₀, ρ)` for an open-positive
 measure is nonnegative and monotone in `ρ ∈ (0, R₁]`, and at most `2 M` at `R₁`, if `|v| ≤ M`

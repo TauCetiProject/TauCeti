@@ -85,10 +85,7 @@ theorem exists_tendsto_atBot [SigmaFiniteFiltration μ ℱ] (hf : MartingaleOnCo
       Tendsto (fun j ↦ eLpNorm (f j - g) p (μ.restrict s)) atBot (𝓝 0) ∧
       (1 < p → Tendsto (fun j ↦ eLpNorm (f j - g) p μ) atBot (𝓝 0)) := by
   set hle : ⨅ j, ℱ j ≤ mΩ := iInf_le_of_le 0 (ℱ.le 0)
-  -- The tail trim is s-finite, as a trim of the σ-finite trim at level `0`.
-  have : SFinite (μ.trim hle) := by
-    have : SFinite ((μ.trim (ℱ.le 0)).trim (iInf_le (fun j ↦ ℱ j) 0)) := inferInstance
-    rwa [trim_trim] at this
+  have := sFinite_trim_iInf (μ := μ) hle
   -- Split the tail into its σ-finite part `s` and its purely infinite part `sᶜ`.
   set s := (μ.trim hle).sigmaFiniteSet
   have hs : MeasurableSet[⨅ j, ℱ j] s := measurableSet_sigmaFiniteSet
@@ -96,10 +93,8 @@ theorem exists_tendsto_atBot [SigmaFiniteFiltration μ ℱ] (hf : MartingaleOnCo
   have hsσ : SigmaFinite ((μ.restrict s).trim hle) := by
     rw [← restrict_trim hle μ hs]
     infer_instance
-  have hS (A : Set Ω) (hA : MeasurableSet[⨅ j, ℱ j] A) :
-      μ.restrict sᶜ A = 0 ∨ μ.restrict sᶜ A = ∞ := by
-    have h := restrict_compl_sigmaFiniteSet_eq_zero_or_top (μ.trim hle) A
-    rwa [restrict_trim hle μ hs.compl, trim_measurableSet_eq hle hA] at h
+  have hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ.restrict sᶜ A = 0 ∨ μ.restrict sᶜ A = ∞ :=
+    restrict_compl_sigmaFiniteSet_trim_iInf_eq_zero_or_top hle
   -- The backward limit on `s`, extended by zero. As a tail event, `s` is measurable at every
   -- level, so `f` is still a martingale on a cover for the measure restricted to `s`.
   have hfs : MartingaleOnCover f ℱ (μ.restrict s) :=
