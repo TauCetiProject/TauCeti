@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
 public import TauCeti.CategoryTheory.Abelian.FinitisticDimension
 
 import Mathlib.RingTheory.HopkinsLevitzki
+import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.RingTheory.Artinian.Subalgebra
 
 /-!
 # Finitistic dimension of finitely generated modules over an Artin algebra
@@ -57,15 +59,18 @@ theorem IsInjectiveEnvelope.iSup_injectiveDimension_eq_finitisticDimension_mulOp
 
 /-- Over an Artin `R`-algebra `A`, the supremum of injective dimensions of finitely generated left
 `A`-modules of finite injective dimension equals the small finitistic dimension of
-`FGModuleCat Aᵐᵒᵖ`. -/
+`FGModuleCat Aᵐᵒᵖ`. The modules may live in any universe in which `A` is small. -/
 theorem FGModuleCat.iSup_injectiveDimension_eq_finitisticDimension_mulOpposite
     (R : Type u) [CommRing R] [IsArtinianRing R]
-    (A : Type t) [Ring A] [Algebra R A] [Module.Finite R A] :
+    (A : Type t) [Ring A] [Algebra R A] [Module.Finite R A] [Small.{v} A] :
     letI : IsArtinianRing A := IsArtinianRing.of_finite R A
     letI : IsArtinianRing Aᵐᵒᵖ := IsArtinianRing.of_finite R Aᵐᵒᵖ
-    (⨆ (X : FGModuleCat.{max u v} A) (_ : injectiveDimension X < ⊤), injectiveDimension X) =
-      finitisticDimension (FGModuleCat.{max u v} Aᵐᵒᵖ) := by
-  obtain ⟨E, _, _, f, hf, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson.{u, max u v} R
+    (⨆ (X : FGModuleCat.{v} A) (_ : injectiveDimension X < ⊤), injectiveDimension X) =
+      finitisticDimension (FGModuleCat.{v} Aᵐᵒᵖ) := by
+  let C := Subalgebra.center R A
+  have : Module.Finite C A := Subalgebra.finite_centerAlgebra_of_finite
+  have : Small.{v} C := inferInstanceAs (Small.{v} {a : A // a ∈ C})
+  obtain ⟨E, _, _, f, hf, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson.{t, v} C
   exact hf.iSup_injectiveDimension_eq_finitisticDimension_mulOpposite
 
 end TauCeti
