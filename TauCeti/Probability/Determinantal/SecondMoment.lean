@@ -134,13 +134,6 @@ private theorem measurable_count_real (h : IsDeterminantal P N K μ) (hB : Measu
     Measurable fun ω ↦ (((N ω).count B).toNat : ℝ) :=
   h.measurable_comp_toNat_count hB fun n ↦ (n : ℝ)
 
-/-- An integrable diagonal has finite lower integral of its real part. -/
-private theorem setLIntegral_ofReal_re_ne_top (h : IsDeterminantal P N K μ)
-    (hBi : IntegrableOn (fun x ↦ RCLike.re (K x x)) B μ) :
-    ∫⁻ x in B, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞ :=
-  ((hasFiniteIntegral_iff_ofReal (ae_restrict_of_ae h.ae_re_apply_self_nonneg)).1
-    hBi.hasFiniteIntegral).ne
-
 /-- The square of a count of a bounded window, through `ENNReal.ofReal`. -/
 private theorem ofReal_toNat_count_sq (ξ : PointMeasure S) (hBc : IsCompact (closure B)) :
     ENNReal.ofReal (((ξ.count B).toNat : ℝ) ^ 2) = (ξ.count B : ℝ≥0∞) ^ 2 := by
@@ -210,7 +203,7 @@ theorem memLp_count_two [SigmaFinite μ] (h : IsDeterminantal P N K μ) (hK : Is
     (hBi : IntegrableOn (fun x ↦ RCLike.re (K x x)) B μ) :
     MemLp (fun ω ↦ (((N ω).count B).toNat : ℝ)) 2 P := by
   have hm := h.measurable_count_real hB
-  have ha := h.setLIntegral_ofReal_re_ne_top hBi
+  have ha := hBi.setLIntegral_lt_top.ne
   refine (memLp_two_iff_integrable_sq hm.aestronglyMeasurable).2
     ⟨(hm.pow_const 2).aestronglyMeasurable,
       (hasFiniteIntegral_iff_ofReal (ae_of_all _ fun _ ↦ by positivity)).2 ?_⟩
@@ -277,7 +270,7 @@ theorem variance_count [SigmaFinite μ] (h : IsDeterminantal P N K μ) (hK : IsA
     variance (fun ω ↦ (((N ω).count B).toNat : ℝ)) P =
       ∫ x in B, RCLike.re (K x x) ∂μ - ∫ x in B, ∫ y in B, ‖K x y‖ ^ 2 ∂μ ∂μ := by
   have := h.isProbabilityMeasure
-  have ha := h.setLIntegral_ofReal_re_ne_top hBi
+  have ha := hBi.setLIntegral_lt_top.ne
   have hd : Measurable fun x ↦ RCLike.re (K x x) :=
     RCLike.continuous_re.measurable.comp
       (h.measurable_kernel.comp (measurable_id.prodMk measurable_id))
