@@ -237,8 +237,10 @@ private theorem localι_comp_of_eq {A : Type u} [CommRing A] {φ : Γ(S, ⊤) �
   have hw : (localι hX hg ≫ m) ≫ p' = (W.map φ).projModelOver ≫ g := by
     rw [Category.assoc, hm, localι_snd]
   obtain ⟨h', hk⟩ := exists_eq_comp_projModelVariableChangeIso_map_hom φ h hC (k := 𝟙 _)
-    (k' := hP.lift _ _ hw) (n := localι hX hg) (by simp)
-    (by rw [← localι_fst hX' hg, hP.lift_fst_assoc, Category.assoc]) (by simp)
+    (k' := hP.lift _ _ hw) (n := localι hX hg) rfl rfl (by simp)
+    (by
+      simp only [eqToHom_refl, Category.id_comp]
+      rw [← localι_fst hX' hg, hP.lift_fst_assoc, Category.assoc]) (by simp)
   refine ⟨h', ?_⟩
   rw [← hP.lift_fst _ _ hw, hk, Category.id_comp, Category.assoc]
 

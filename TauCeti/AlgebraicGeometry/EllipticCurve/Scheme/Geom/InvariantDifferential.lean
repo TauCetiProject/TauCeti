@@ -413,14 +413,13 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
   have hφ₁' := c₁.toSpecΓ_specMap_comp_coeffRingHom g f₁
   have hφ₂' := c₂.toSpecΓ_specMap_comp_coeffRingHom g f₂
   obtain ⟨hW, hm⟩ := variableChange_spec c₁ c₂ h hP₁ hP₂ hφ₁ hφ₂
-  -- In the two base-change identities the transport between the composite and iterated
-  -- extensions reduces to the identity, since `WeierstrassCurve.map_map` is proved by `rfl`.
-  exact (eq_variableChange c₁ c₂ _ hP₁' hP₂' hφ₁' hφ₂'
-    (exists_eq_comp_projModelVariableChangeIso_map_hom g.appTop.hom hW hm
-      (c₁.toProjModel_comp_projModelBaseChange hP₁ _ hφ₁ g hP₁' hφ₁' rfl pullback.condition)
-      (c₂.toProjModel_comp_projModelBaseChange hP₂ _ hφ₂ g hP₂' hφ₂' rfl pullback.condition)
-      ((c₁.toProjModel_projModelOver hP₁' _ hφ₁').trans
-        (c₂.toProjModel_projModelOver hP₂' _ hφ₂').symm))).symm
+  obtain ⟨h', hk⟩ := exists_eq_comp_projModelVariableChangeIso_map_hom g.appTop.hom hW hm
+    (c₁.equation.map_map _ _).symm (c₂.equation.map_map _ _).symm
+    (c₁.toProjModel_comp_projModelBaseChange hP₁ _ hφ₁ g hP₁' hφ₁' rfl pullback.condition)
+    (c₂.toProjModel_comp_projModelBaseChange hP₂ _ hφ₂ g hP₂' hφ₂' rfl pullback.condition)
+    ((c₁.toProjModel_projModelOver hP₁' _ hφ₁').trans
+      (c₂.toProjModel_projModelOver hP₂' _ hφ₂').symm)
+  exact (eq_variableChange c₁ c₂ _ hP₁' hP₂' hφ₁' hφ₂' ⟨h', hk⟩).symm
 
 end VariableChangeOfCharts
 
