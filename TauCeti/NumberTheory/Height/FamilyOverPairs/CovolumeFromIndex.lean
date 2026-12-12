@@ -44,7 +44,7 @@ At each embedding `ι`, `L₁ ι` and `L₂ ι` contain the index submodules at 
 original embedding respectively, and both sets contain all scaled auxiliary vectors.
 Every pairing across the two sets, including mixed pairings, must be integral at `ι` under
 the **same** selected lift `g ι` on both sides. -/
-theorem covolumeBudget_add_index_nonneg
+theorem covolumeBudget_add_two_mul_index_nonneg
     {V E m I : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
     [NormedAddCommGroup E] [InnerProductSpace ℂ E] [Fintype m] [Fintype I] [DecidableEq I]
     {y : I → V} (hy : LinearIndependent ℂ y) {S : Set V}
