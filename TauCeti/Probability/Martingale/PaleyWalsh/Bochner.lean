@@ -59,6 +59,22 @@ theorem coeFn_paleyWalshProcess (r : ℕ → Ω → Bool) (x : Lp E p ν)
   filter_upwards [ae_all_iff.2 hinc] with t ht
   exact Finset.sum_congr rfl fun k _ ↦ ht k
 
+omit [Fact (1 ≤ p)] in
+/-- Evaluation of an Lᵖ-valued finite cube path agrees a.e. with the cube path of the
+representatives. The exceptional set may depend on the cube point. -/
+theorem coeFn_paleyWalshCube (x : Lp E p ν)
+    (v : (k : ℕ) → (Fin k → Bool) → Lp E p ν) (n : ℕ) (e : Fin n → Bool) :
+    ⇑(paleyWalshCube x v n e) =ᵐ[ν]
+      fun t ↦ paleyWalshCube (x t) (fun k a ↦ v k a t) n e := by
+  simp only [paleyWalshCube_apply]
+  refine (Lp.coeFn_add _ _).trans (EventuallyEq.add .rfl ?_)
+  refine (Lp.coeFn_fun_finsetSum Finset.univ
+    (fun k : Fin n ↦ if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+      else -v k (fun i ↦ e (Fin.castLE k.isLt.le i)))).trans ?_
+  have hneg (k : Fin n) := Lp.coeFn_neg (v k (fun i ↦ e (Fin.castLE k.isLt.le i)))
+  filter_upwards [ae_all_iff.2 hneg] with t ht
+  exact Finset.sum_congr rfl fun k _ ↦ by split <;> simp_all
+
 variable [NormedField 𝕜] [NormedSpace 𝕜 E]
 
 /-- A fixed finite Paley–Walsh scalar transform bound lifts to the Bochner space at the
