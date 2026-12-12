@@ -5,7 +5,7 @@ Authors: OpenAI Codex
 -/
 module
 
-public import TauCeti.Probability.HiddenMarkovModel.ReferenceWeight
+public import TauCeti.Probability.HiddenMarkovModel.Reference.Weight
 import Mathlib.Probability.ProbabilityMassFunction.Monad
 
 /-!

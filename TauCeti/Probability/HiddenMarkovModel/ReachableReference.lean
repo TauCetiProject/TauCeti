@@ -5,7 +5,7 @@ Authors: OpenAI Codex
 -/
 module
 
-public import TauCeti.Probability.HiddenMarkovModel.Reference
+public import TauCeti.Probability.HiddenMarkovModel.Reference.Basic
 public import TauCeti.Probability.HiddenMarkovModel.Forward
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
