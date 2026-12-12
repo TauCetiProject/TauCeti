@@ -119,6 +119,9 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
 * `MvPolynomial.coeff_aeval_single`: for weights in an additive commutative monoid `M`, the
   coefficient of `T ^ n` in the substitution `X i ↦ x i * T ^ w i` into `A[M]` is the value at `x`
   of the weighted homogeneous component of weight `n`.
+* `MvPolynomial.isWeightedHomogeneous_of_aeval_single_eq`: at a point `x` where evaluation is
+  injective, a polynomial that the substitution `X i ↦ x i * T ^ w i` sends to its value at `x`
+  times `T ^ n` is weighted homogeneous of weight `n`.
 * `MvPolynomial.coeff_aeval_C_X_mul_X_pow`: the coefficient of `T ^ n` in the substitution
   `X i ↦ X i * T ^ w i` is the weighted homogeneous component of weight `n`.
 * `MvPolynomial.IsWeightedHomogeneous.comp_weight`: an additive map of the weights preserves
@@ -335,6 +338,20 @@ theorem aeval_single_eq_zero_iff {M : Type*} [AddCommMonoid M] {A : Type*} [Comm
       ∀ n, aeval x (weightedHomogeneousComponent w n φ) = 0 := by
   simp only [← AddMonoidAlgebra.coeff_inj, Finsupp.ext_iff, coeff_aeval_single,
     AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+
+/-- **A scaling identity at an injective point detects weighted homogeneity.** Let `x` be a point
+of a commutative `R`-algebra `A` at which the evaluation of polynomials is injective. For weights
+`w` in an additive commutative monoid `M`, if the substitution `X i ↦ x i * T ^ w i` into the
+monoid algebra `A[M]` sends `φ` to `φ(x) * Tⁿ`, then `φ` is weighted homogeneous of weight `n`. -/
+theorem isWeightedHomogeneous_of_aeval_single_eq {M : Type*} [AddCommMonoid M] {A : Type*}
+    [CommSemiring A] [Algebra R A] {w : σ → M} {x : σ → A}
+    (hx : Function.Injective (aeval (R := R) x)) {φ : MvPolynomial σ R} {n : M}
+    (h : aeval (fun i ↦ AddMonoidAlgebra.single (w i) (x i) : σ → AddMonoidAlgebra A M) φ =
+      AddMonoidAlgebra.single n (aeval x φ)) :
+    φ.IsWeightedHomogeneous w n := by
+  have hcomp := congrArg (fun p ↦ p.coeff n) h
+  rw [coeff_aeval_single, AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] at hcomp
+  simpa only [hx hcomp] using weightedHomogeneousComponent_isWeightedHomogeneous (w := w) n φ
 
 /-- **Weighted homogeneous components as coefficients.** Substituting `X i * T ^ w i` for each
 variable `X i` turns a polynomial into a polynomial in `T` whose coefficient of `Tⁿ` is its
