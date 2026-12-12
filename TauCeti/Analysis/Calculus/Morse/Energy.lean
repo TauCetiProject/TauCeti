@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.GradientFlow
 public import TauCeti.Dynamics.Flow.Stable
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -17,7 +19,8 @@ norm of the gradient is integrable on the whole real line, and its integral is t
 of the limiting values. Integrability is a conclusion, not an assumption. No continuity of the
 gradient or nondegeneracy of the limiting points is required: the nonnegative derivative of
 `-f ∘ γ` is automatically integrable on compact intervals, and convergence of its primitive
-controls the improper integrals.
+controls the improper integrals. Equivalently, the gradient along such a trajectory, which is
+minus its velocity, lies in `L²(ℝ, E)` (`IsIntegralCurve.memLp_two_gradient`).
 
 The half-line formulas identify the energy remaining before or after any time. Mathlib's
 `MeasureTheory.tendsto_integral_Iic_zero` and `MeasureTheory.tendsto_integral_Ioi_zero` give the
@@ -151,6 +154,22 @@ theorem integrable_norm_gradient_sq
   exact ⟨(hγ.isIntegralCurveOn (Iic 0)).integrableOn_Iic_norm_gradient_sq 0 (fun t _ ↦ hf t)
       hminus,
     (hγ.isIntegralCurveOn (Ici 0)).integrableOn_Ioi_norm_gradient_sq 0 (fun t _ ↦ hf t) hplus⟩
+
+/-- **The gradient along a trajectory of finite energy is square integrable.** For a negative
+gradient trajectory with finite limiting values of `f` at both ends, `t ↦ ∇f(γ t)`, which is minus
+its velocity, lies in `L²(ℝ, E)`; this is the finite energy
+`IsIntegralCurve.integrable_norm_gradient_sq`. -/
+theorem memLp_two_gradient
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
+    (hminus : Tendsto (f ∘ γ) atBot (𝓝 cMinus))
+    (hplus : Tendsto (f ∘ γ) atTop (𝓝 cPlus)) :
+    MemLp (fun t ↦ ∇ f (γ t)) 2 := by
+  -- The gradient along `γ` is minus its derivative, hence measurable.
+  have hmeas : AEStronglyMeasurable (fun t ↦ ∇ f (γ t)) volume := by
+    convert (aestronglyMeasurable_deriv γ volume).neg using 1
+    funext t
+    simp [(hγ t).deriv]
+  exact (memLp_two_iff_integrable_sq_norm hmeas).2 (hγ.integrable_norm_gradient_sq hf hminus hplus)
 
 /-- **Total energy identity.** The energy of a negative gradient trajectory with finite limiting
 values at both ends equals their difference. Integrability is proved from these limits. -/
