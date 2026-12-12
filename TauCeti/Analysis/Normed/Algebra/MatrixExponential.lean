@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import Mathlib.LinearAlgebra.Matrix.RowCol
@@ -20,6 +21,7 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -103,6 +105,8 @@ exponential of its eigenvalue.
   with continuous rational scalar multiplication.
 * `Matrix.apply_eq_zero_of_forall_exp_smul_apply_eq_zero`: an entry of `X` vanishes if that entry
   of `exp (t • X)` vanishes for every scalar `t`.
+* `Matrix.exp_mulVec_mem_of_forall_mulVec_mem`: the exponential of a matrix over a topological
+  field with closed points maps every invariant submodule into itself.
 * `Matrix.exp_mul_exp_neg`, `Matrix.exp_neg_mul_exp`, `Matrix.exp_mul_exp_neg_mul`,
   `Matrix.exp_neg_mul_exp_mul`: the reciprocal laws for the exponential of an arbitrary matrix,
   in both orientations.
@@ -544,6 +548,44 @@ theorem vecMul_eq_zero_iff_forall_vecMul_exp_smul (Q : Matrix n n ℝ) (π : n �
     (eventually_mem_nhdsWithin.mono fun t (ht : 0 < t) ↦ h t ht.le)
 
 end Stationarity
+
+section InvariantSubmodule
+
+variable {𝕜 l : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [T1Space 𝕜]
+  [Fintype l] [DecidableEq l]
+
+/-- The exponential of a matrix over a topological field in which points are closed maps every
+invariant submodule into itself: if `M *ᵥ v ∈ W` for every `v ∈ W`, then `exp M *ᵥ v ∈ W` for
+every `v ∈ W`. -/
+theorem exp_mulVec_mem_of_forall_mulVec_mem {M : Matrix l l 𝕜} {W : Submodule 𝕜 (l → 𝕜)}
+    (hM : ∀ v ∈ W, M *ᵥ v ∈ W) {v : l → 𝕜} (hv : v ∈ W) : exp M *ᵥ v ∈ W := by
+  obtain h | h := isEmpty_or_nonempty (Algebra ℚ (Matrix l l 𝕜))
+  · rwa [exp_of_isEmpty_algebra_rat, one_mulVec]
+  obtain hl | ⟨i⟩ := isEmpty_or_nonempty l
+  · rwa [Subsingleton.elim (exp M *ᵥ v) v]
+  -- A rational structure on a nonzero matrix algebra forces characteristic zero.
+  have : CharZero 𝕜 := by
+    let := h.some
+    have : Nonempty l := i
+    have := algebraRat.charZero (Matrix l l 𝕜)
+    exact charZero_of_inj_zero fun k hk ↦
+      (Nat.cast_eq_zero (R := Matrix l l 𝕜)).1 (by rw [← diagonal_natCast, hk, diagonal_zero])
+  -- The matrices preserving `W` form a closed subalgebra containing `M`.
+  let S : Subalgebra 𝕜 (Matrix l l 𝕜) :=
+    { carrier := {N | ∀ v ∈ W, N *ᵥ v ∈ W}
+      mul_mem' := fun ha hb v hv ↦ by rw [← mulVec_mulVec]; exact ha _ (hb v hv)
+      add_mem' := fun ha hb v hv ↦ by rw [add_mulVec]; exact add_mem (ha v hv) (hb v hv)
+      algebraMap_mem' := fun c v hv ↦ by
+        rw [Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec]
+        exact W.smul_mem c hv }
+  have hS : IsClosed {N : Matrix l l 𝕜 | ∀ v ∈ W, N *ᵥ v ∈ W} := by
+    simp only [Set.ofPred_forall]
+    exact isClosed_iInter fun v ↦ isClosed_iInter fun _ ↦
+      W.isClosed_of_isModuleTopology.preimage (continuous_id.matrix_mulVec continuous_const)
+  -- the carrier of `S` is the closed set `hS` by definition
+  exact exp_mem (R := 𝕜) (s := S) hS hM v hv
+
+end InvariantSubmodule
 
 end Matrix
 
