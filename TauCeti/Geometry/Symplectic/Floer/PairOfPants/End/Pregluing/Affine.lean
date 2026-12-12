@@ -55,8 +55,9 @@ pants itself (`TauCeti.Floer.preglueAffineEnd_zero_one`).
   there (`TauCeti.Floer.preglueAffineEnd_inf_eventuallyEq`); so the pre-glued pair of pants at
   the output end agrees with `u` near every point below the height `R - 1`, `0` included
   (`TauCeti.Floer.preglueEnd_inf_eventuallyEq_of_lt`). Hence it is `Cⁿ` on every open set on
-  which `u` is, for the output end (`TauCeti.Floer.contDiffOn_preglueAffineEnd_inf`), and for an
-  input end on open sets avoiding its moved centre (`TauCeti.Floer.contDiffOn_preglueAffineEnd`).
+  which `u` is, for the output end (`TauCeti.Floer.contDiffOn_preglueAffineEnd_inf`, and unmoved
+  `TauCeti.Floer.contDiffOn_preglueEnd_inf`), and for an input end on open sets avoiding its moved
+  centre (`TauCeti.Floer.contDiffOn_preglueAffineEnd`).
 * **The pre-gluing error is exponentially small.** If the datum `w ↦ K(A w) ∘ (a ·)` is `H_q(t) dt`
   far out on the end `q`, a solution `u` of the Floer equation for `K` there reads in the moved end
   chart as a solution of the cylindrical equation of the end
@@ -323,6 +324,16 @@ theorem contDiffOn_preglueAffineEnd_inf {n : ℕ∞} (ha : a ≠ 0) (hx : ContDi
     exact (huz.congr_of_eventuallyEq (preglueAffineEnd_inf_eventuallyEq ha hR)).contDiffWithinAt
   · exact (contDiffAt_preglueAffineEnd ha hx hxper hv hvper hR hzc huz).contDiffWithinAt
 
+/-- **The pair of pants pre-glued at its output end is smooth.** If `u` is `Cⁿ` on an open set
+`U`, the loop `x` and the map `v` are `Cⁿ` and of period one in `t`, and `R ≥ 1`, the pre-glued map
+`preglueEnd ∞ x u v R` is `Cⁿ` on `U`, including at `0` when it lies in `U`. -/
+theorem contDiffOn_preglueEnd_inf {n : ℕ∞} (hx : ContDiff ℝ n x) (hxper : Periodic x 1)
+    (hv : ContDiff ℝ n v) (hvper : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 1 ≤ R)
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContDiffOn ℝ n u U) :
+    ContDiffOn ℝ n (preglueEnd inf x u v R) U := by
+  rw [← preglueAffineEnd_zero_one]
+  exact contDiffOn_preglueAffineEnd_inf one_ne_zero hx hxper hv hvper hR hU hu
+
 /-- **Far out on a moved end the pre-glued map is locally the translated cylinder.** If the loop
 `x` and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ` with `ζ.1 > R + 1`
 the pre-glued map at the end `q` moved by `A(w) = c + a w`, read in the moved end chart `A ∘ φ'_q`,
@@ -473,8 +484,8 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_realChart_add_mul_po
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
         (preglueAffineEnd c a q x u v R)
         (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) : ℝ × ℝ →ₗ[ℝ] V) := by
-  refine ω.isComplexLinearMap_perturbedFDeriv_of_floerOperator_comp_realChart_add_mul_eq_zero ha
-    hKH hH hHd hT₀ hJq hw ?_
+  refine (ω.floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_iff ha hKH hH hHd
+    hT₀ hJq hw).1 ?_
   -- Near `ζ`, the pre-glued map read in the moved end chart is the translate of `v`.
   rw [ω.floerOperator_congr_of_eventuallyEq _ _ _
     (preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart_eventuallyEq ha hx hvp hR hζ),

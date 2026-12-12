@@ -72,6 +72,13 @@ namespace TauCeti.SymplecticForm
 
 open Floer
 
+/-- For `L ≥ 0` the centers of the associativity configuration lie in the disc of radius
+`2 e^{2π}`. -/
+private theorem norm_associativityCenter_le_two_mul_exp {L : ℝ} (hL : 0 ≤ L) (τ : ℝ)
+    (i : Fin 3) : ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i‖ ≤ 2 * Real.exp (2 * π) :=
+  by linarith [(associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le hL τ).2.2 i,
+    norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)]
+
 section OutputEnd
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -154,9 +161,6 @@ theorem isComplexLinearMap_perturbedFDeriv_associativityPerturbation_preglueEnd
         (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)
         (fun z y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
           Complex.I) (preglueEnd inf x u v R) (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V) := by
-  obtain ⟨-, -, hout⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
   refine ⟨fun i ζ hζ ↦ ?_, fun ζ hζ ↦ ?_⟩
   · -- On an input end, `w_R` agrees with `u` near the point.
     have heq := preglueEnd_inf_eventuallyEq_realChart_of_associativity (x := x) (u := u) (v := v)
@@ -165,15 +169,8 @@ theorem isComplexLinearMap_perturbedFDeriv_associativityPerturbation_preglueEnd
     exact hF i ζ hζ
   · -- On the output end, beyond the height `R + 1`, `w_R` is the translate of `v`, read through
     -- the output end moved by the identity `w ↦ 0 + 1 w`.
-    have hc (j : Fin 3) : ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j‖ ≤
-        2 * Real.exp (2 * π) := by
-      linarith [hout j, norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ j)]
-    have hw : ContDiffOn ℝ 1 (preglueEnd inf x u v R) {z : ℝ × ℝ | ∀ i,
-        Complex.equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} := by
-      rw [← preglueAffineEnd_zero_one]
-      exact contDiffOn_preglueAffineEnd_inf one_ne_zero hx hxp hv hvp (by linarith)
-        (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous) hu
+    have hw := contDiffOn_preglueEnd_inf (R := R) hx hxp hv hvp (by linarith)
+      (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous) hu
     have hHe : positiveEndHamiltonian (fun _ : Puncture ↦ Hout) inf = fun t y ↦ -Hout (-t) y :=
       positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf
     have h :=
@@ -188,7 +185,8 @@ theorem isComplexLinearMap_perturbedFDeriv_associativityPerturbation_preglueEnd
         rw [realChart_zero_add_one_mul, preglueAffineEnd_zero_one]
         exact (hw.differentiableOn one_ne_zero).differentiableAt
           ((isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous).mem_nhds
-            (equivRealProdCLM_symm_positiveEndChart_inf_ne hc (by linarith))))
+            (equivRealProdCLM_symm_positiveEndChart_inf_ne
+              (norm_associativityCenter_le_two_mul_exp (by linarith) τ) (by linarith))))
     simpa only [realChart_zero_add_one_mul, preglueAffineEnd_zero_one] using h
 
 omit [FiniteDimensional ℝ V] in
@@ -305,10 +303,7 @@ theorem memLp_floerConformalJetCoeff_preglueEnd_of_associativity (ω : Symplecti
     (H := H) (G := G) (G' := G') (by linarith) τ hHout hHoutd hJoutq hx hxp hu hF hv hvp hvF hR
   obtain ⟨huxw, hδw⟩ := tendstoUniformlyOn_preglueEnd_realChart_of_associativity (x := x) (v := v)
     (by linarith) τ hux hδ hR
-  have hw : ContDiffOn ℝ 1 (preglueEnd inf x u v R) {z : ℝ × ℝ | ∀ i,
-      Complex.equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} := by
-    rw [← preglueAffineEnd_zero_one]
-    exact contDiffOn_preglueAffineEnd_inf one_ne_zero hx hxp hv hvp (by linarith) hU hu
+  have hw := contDiffOn_preglueEnd_inf (R := R) hx hxp hv hvp (by linarith) hU hu
   -- Beyond the height `R + 2` of every end, the family is the datum of the moving input ends and
   -- `w_R` solves its Floer equation.
   exact ω.memLp_floerConformalJetCoeff_of_movingEnds hH hHs hHout hHouts ha hsep hout hxin hJe hy
@@ -328,11 +323,11 @@ theorem memLp_floerConformalJetCoeff_preglueEnd_of_associativity (ω : Symplecti
 /-- **The linearized operator along the associativity family pre-glued at its output end has
 closed range.** Under the hypotheses of `memLp_floerConformalJetCoeff_preglueEnd_of_associativity`,
 let `J` be compatible with `ω` on the sphere minus the centers, let the loops `x_i` be orbits of
-`H_i` starting at nondegenerate fixed points of their time-one maps, let `x` and `y` be orbits of
-the end Hamiltonian `H'(t, y) = -Hout(-t, y)` of the output end, with `y` nondegenerate, and let
-these Hamiltonians have globally Lipschitz suspended vector fields. Then for `R > 2` the
-realization `D_{w_R} : W^{1,2}_0 → L²` of the linearized Floer operator of `K_τ` along
-`w_R = preglueEnd ∞ x u v R` on the sphere minus the centers has closed range. -/
+`H_i` starting at nondegenerate fixed points of their time-one maps, let `y` be an orbit of the
+end Hamiltonian `H'(t, y) = -Hout(-t, y)` of the output end starting at a nondegenerate fixed
+point, and let these Hamiltonians have globally Lipschitz suspended vector fields. Then for
+`R > 2` the realization `D_{w_R} : W^{1,2}_0 → L²` of the linearized Floer operator of `K_τ`
+along `w_R = preglueEnd ∞ x u v R` on the sphere minus the centers has closed range. -/
 theorem isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity
     (ω : SymplecticForm V) (hL : 4 < L) (τ : ℝ) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
@@ -360,8 +355,7 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) =
         Je i ζ.2)
     (hJoutq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2)
-    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (fun y ↦ -Hout (-t) y) (x t)) t)
-    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    {x : ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
     (hF : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
@@ -408,27 +402,18 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity
       Set (Lp V 2 (volume.restrict
         {z | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}))) := by
-  obtain ⟨ha, hsep, hout⟩ :=
+  obtain ⟨ha, hsep, -⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  have hc (j : Fin 3) : ‖associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j‖ ≤
-      2 * Real.exp (2 * π) := by
-    linarith [hout j, norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ j)]
   have hU := isOpen_forall_ne (ι := Fin 3) Complex.equivRealProdCLM.symm.continuous
     (c := associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
   have hHoutd (t : ℝ) : Differentiable ℝ (Hout t) :=
     (hHouts.differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
-  have hHe : ContDiff ℝ 1 (uncurry fun t y ↦ -Hout (-t) y) :=
-    (hHouts.comp ((contDiff_neg.comp contDiff_fst).prodMk contDiff_snd)).neg.of_le one_le_two
-  have hx₁ : ContDiff ℝ 1 x := ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField hHe hx
   obtain ⟨hFw, hFwout⟩ := ω.isComplexLinearMap_perturbedFDeriv_associativityPerturbation_preglueEnd
-    (H := H) (G := G) (G' := G') (by linarith) τ hHout hHoutd hJoutq hx₁ hxp hu hF hv hvp hvF hR
+    (H := H) (G := G) (G' := G') (by linarith) τ hHout hHoutd hJoutq hx hxp hu hF hv hvp hvF hR
   obtain ⟨huxw, hδw⟩ := tendstoUniformlyOn_preglueEnd_realChart_of_associativity (x := x) (v := v)
     (by linarith) τ hux hδ hR
-  have hw : ContDiffOn ℝ 1 (preglueEnd inf x u v R) {z : ℝ × ℝ | ∀ i,
-      Complex.equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} := by
-    rw [← preglueAffineEnd_zero_one]
-    exact contDiffOn_preglueAffineEnd_inf one_ne_zero hx₁ hxp hv hvp (by linarith) hU hu
+  have hw := contDiffOn_preglueEnd_inf (R := R) hx hxp hv hvp (by linarith) hU hu
   -- The end structures are compatible with `ω`, as values of `J` off the centers.
   have hJex (i : Fin 3) (t : ℝ) : ω.Compatible (Je i t (xin i t)) := by
     rw [← hJeq i (3, t) (by norm_num)]
@@ -436,7 +421,8 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity
       (by norm_num)) _
   have hJouty (t : ℝ) : ω.Compatible (Jout t (y t)) := by
     rw [← hJoutq (3, t) (by norm_num)]
-    exact hJc _ (equivRealProdCLM_symm_positiveEndChart_inf_ne hc (by norm_num)) _
+    exact hJc _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
+      (norm_associativityCenter_le_two_mul_exp (by linarith) τ) (by norm_num)) _
   -- Beyond the height `R + 2` of every end, `w_R` solves the Floer equation; its end orbits are
   -- those of `u` on the input ends and `y` on the output end.
   exact ω.isClosed_range_floerConformalSobolevOperator_associativityPerturbation hH hHs hHout
@@ -477,8 +463,7 @@ private theorem preglueAffineEnd_eventuallyEq_movingEndChart_of_associativity (h
   | none =>
     rw [movingEndChart_none]
     exact equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (fun j ↦ by linarith [hout j, norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4)
-        τ j)]) hζ i
+      (norm_associativityCenter_le_two_mul_exp (by linarith) τ) hζ i
   | some j =>
     rw [movingEndChart_some]
     exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha j)
@@ -828,8 +813,8 @@ theorem memLp_floerConformalJetCoeff_preglueAffineEnd_of_associativity (ω : Sym
 /-- **The linearized operator along the associativity family pre-glued at an input end has closed
 range.** Under the hypotheses of
 `memLp_floerConformalJetCoeff_preglueAffineEnd_of_associativity`, let `J` be compatible with `ω` on
-the sphere minus the centers, let the loops `x_j` be orbits of `H_j`, starting at nondegenerate
-fixed points of their time-one maps for `j ≠ i`, let `y` be an orbit of `H_i` starting at a
+the sphere minus the centers, let the loops `x_j`, `j ≠ i`, be orbits of `H_j` starting at
+nondegenerate fixed points of their time-one maps, let `y` be an orbit of `H_i` starting at a
 nondegenerate fixed point, let the output loop be an orbit of the end Hamiltonian
 `H'(t, y) = -Hout(-t, y)` starting at a nondegenerate fixed point, and let these Hamiltonians have
 globally Lipschitz suspended vector fields. Then for `R > 2` the realization
@@ -842,8 +827,8 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associa
     (hG' : Periodic G' 1) (hG's : ContDiff ℝ 2 (uncurry G')) (i : Fin 3) {Λ : Fin 3 → ℝ≥0}
     (hX : ∀ i, LipschitzWith (Λ i) (ω.timeDependentHamiltonianSuspension (H i)))
     {xin : Fin 3 → ℝ → V}
-    (hxin : ∀ j t, HasDerivAt (xin j) (ω.hamiltonianVectorField (H j t) (xin j t)) t)
-    (hxp : Periodic (xin i) 1)
+    (hxin : ∀ j, j ≠ i → ∀ t, HasDerivAt (xin j) (ω.hamiltonianVectorField (H j t) (xin j t)) t)
+    (hx : ContDiff ℝ 1 (xin i)) (hxp : Periodic (xin i) 1)
     (hnd : ∀ j, j ≠ i → IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (H j) (hX j) 0 1) (xin j 0))
     {Λout : ℝ≥0}
@@ -926,28 +911,26 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associa
       Set (Lp V 2 (volume.restrict
         {z | ∀ i, Complex.equivRealProdCLM.symm z ≠
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}))) := by
-  obtain ⟨ha, hsep, hout⟩ :=
+  obtain ⟨ha, hsep, -⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   have hU := isOpen_forall_ne (ι := Fin 3) Complex.equivRealProdCLM.symm.continuous
     (c := associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
   have hHd (t : ℝ) : Differentiable ℝ (H i t) :=
     ((hHs i).differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
-  have hx₁ : ContDiff ℝ 1 (xin i) :=
-    ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField ((hHs i).of_le one_le_two) (hxin i)
   obtain ⟨hFw, hFwi, hFwout⟩ :=
     ω.isComplexLinearMap_perturbedFDeriv_associativityPerturbation_preglueAffineEnd (G := G)
-      (G' := G') (by linarith) τ i (hH i) hHd (hJeq i) hx₁ hxp hu hF hFout hv hvp hvF hR
+      (G' := G') (by linarith) τ i (hH i) hHd (hJeq i) hx hxp hu hF hFout hv hvp hvF hR
   obtain ⟨huxw, hδw, huxoutw, hδoutw⟩ := tendstoUniformlyOn_preglueAffineEnd_of_associativity
     (X := fun j t ↦ ω.hamiltonianVectorField (H j t)) (by linarith) τ i hux hδ huxout hδout hxp
     hvp hvy hδv hR
-  have hw := contDiffOn_preglueAffineEnd (ha i) hx₁ hxp hv hvp (by linarith) hU
+  have hw := contDiffOn_preglueAffineEnd (ha i) hx hxp hv hvp (by linarith) hU
     (fun z hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu
   -- The end orbits of `w_R` are `y` on the end `i` and those of `u` elsewhere.
   have hxin' : ∀ j t, HasDerivAt (update xin i y j)
       (ω.hamiltonianVectorField (H j t) (update xin i y j t)) t :=
     (forall_update_iff xin fun j xj ↦ ∀ t, HasDerivAt xj
-      (ω.hamiltonianVectorField (H j t) (xj t)) t).2 ⟨hy, fun j _ ↦ hxin j⟩
+      (ω.hamiltonianVectorField (H j t) (xj t)) t).2 ⟨hy, hxin⟩
   have hnd' : ∀ j, IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (H j) (hX j) 0 1) (update xin i y j 0) :=
     (forall_update_iff xin fun j xj ↦ IsNondegenerateFixedPt 𝓘(ℝ, V)
@@ -959,9 +942,8 @@ theorem isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associa
       (by norm_num)) _
   have hJoutx (t : ℝ) : ω.Compatible (Jout t (xout t)) := by
     rw [← hJoutq (3, t) (by norm_num)]
-    exact hJc _ (equivRealProdCLM_symm_positiveEndChart_inf_ne (fun j ↦ by
-      linarith [hout j, norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ j)])
-      (by norm_num)) _
+    exact hJc _ (equivRealProdCLM_symm_positiveEndChart_inf_ne
+      (norm_associativityCenter_le_two_mul_exp (by linarith) τ) (by norm_num)) _
   refine ω.isClosed_range_floerConformalSobolevOperator_associativityPerturbation hH hHs hHout
     hHouts hG hGs hG' hG's hL τ hX hxin' hnd' hJe hJex hXout hxout hndout hJout hJoutx
     (R₁ := R + 2) (fun j ζ hζ ↦ hJeq j ζ (by linarith)) (fun ζ hζ ↦ hJoutq ζ (by linarith))

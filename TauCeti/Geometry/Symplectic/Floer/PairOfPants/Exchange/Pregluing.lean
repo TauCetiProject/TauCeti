@@ -126,17 +126,6 @@ theorem preglueAffineEnd_positiveEndChart_inf_add_of_add_one_le (hx : Periodic x
   rw [← TauCeti.Complex.realChart_ofReal_add_one_mul c]
   exact preglueAffineEnd_realChart_add_mul_positiveEndChart_of_add_one_le one_ne_zero hx hv hR hs t
 
-/-- Read in the recentred output end chart, the map pre-glued at the recentred output end agrees
-with the translate `y ↦ v(y - (2R, 0))` near every point `ζ` with `ζ.1 > R + 1`, when the loop `x`
-and the map `v` have period one in `t` and `R ≥ 0`. -/
-theorem preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq (hx : Periodic x 1)
-    (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
-    (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) =ᶠ[𝓝 ζ]
-      fun y ↦ v (y - (2 * R, 0)) := by
-  simpa only [comp_def, realChart_ofReal_add_one_mul] using
-    preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart_eventuallyEq (c := c) (u := u)
-      one_ne_zero hx hv hR hζ
-
 /-- **The input-end loops of the map pre-glued at the recentred output end.** If the loops of `u`
 in the positive end chart of an input end converge uniformly to `x'`, then so do those of
 `preglueAffineEnd c 1 ∞ x u v R`, for `0 ≤ c ≤ 1` and `R > 2`. -/

@@ -225,7 +225,7 @@ theorem eventually_surjective_floerConformalSobolevOperator_preglueEnd_of_associ
   have hcl := ω.isClosed_range_floerConformalSobolevOperator_preglueEnd_of_associativity hL τ hH
     (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
     (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hX hxin hnd hJe hXout
-    (hJout.of_le one_le_two) (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJc hJeq hJoutq hx
+    (hJout.of_le one_le_two) (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJc hJeq hJoutq hx₁
     hxp (hu.of_le (by norm_num)) hF hux hδ (hv.of_le (by norm_num)) hvp hvF hy hndy hvy hδv hR2
   have := hcl.completeSpace_coe
   exact LinearMap.range_eq_top.1 (Submodule.orthogonal_eq_bot_iff.1 (hR hM))
@@ -235,17 +235,18 @@ long necks.** Let the Hamiltonians `H j`, `Hout`, `G` and `G'` be jointly `C⁴`
 `L > 4`, and let `K_τ` be the associativity family at the parameter `τ`, on the sphere minus the
 centers `c_j`, with input-end charts `ψ_j = realChart (z ↦ c_j + a_j φ₀(z))` and output-end chart
 `φ'_∞`. Let `J` be `C³` and compatible with `ω` on the sphere minus the centers, jointly with the
-target point, equal beyond the height `2` of `ψ_j` to the `C²` family `J_e,j(t)` and beyond the
-height `2` of `φ'_∞` to the `C¹` family `J_∞(t)`. Let the Hamiltonians `H_j` and the end Hamiltonian
-`H'(t, y) = -Hout(-t, y)` of the output end have globally Lipschitz suspended vector fields. Let
-`u` be `C³` on the sphere minus the centers and solve the Floer equation of `K_τ` beyond the height
-`2` of every end, with loops converging on the other input ends to orbits `x_j` of `H_j` and on the
-output end to an orbit of `H'`, all starting at nondegenerate fixed points, with slice defects
-tending to zero there, and converging in `C¹` at the exponential rate `κ > 0` to an orbit `x_i` of
-`H_i` along the end `i`. Let `v` be a `C³` Floer cylinder for `J_e,i(t)` and `H_i(t) dt`, of period
-one in `t`, converging in `C¹` at the rate `κ` to `x_i` as `s → -∞`, and with loops converging to a
-nondegenerate orbit `y` of `H_i` as `s → ∞` with slice defects tending to zero. Suppose that the
-formal adjoints `D^*_u` and `D^*_v` satisfy the injectivity estimates of
+target point, equal beyond the height `2` of `ψ_j` to the `C¹` family `J_e,j(t)`, which is `C²` for
+`j = i`, and beyond the height `2` of `φ'_∞` to the `C¹` family `J_∞(t)`. Let the Hamiltonians `H_j`
+and the end Hamiltonian `H'(t, y) = -Hout(-t, y)` of the output end have globally Lipschitz
+suspended vector fields. Let `u` be `C³` on the sphere minus the centers and solve the Floer
+equation of `K_τ` beyond the height `2` of every end, with loops converging on the other input ends
+to orbits `x_j` of `H_j` and on the output end to an orbit of `H'`, all starting at nondegenerate
+fixed points, with slice defects tending to zero there, and converging in `C¹` at the exponential
+rate `κ > 0` to an orbit `x_i` of `H_i` along the end `i`. Let `v` be a `C³` Floer cylinder for
+`J_e,i(t)` and `H_i(t) dt`, of period one in `t`, converging in `C¹` at the rate `κ` to `x_i` as
+`s → -∞`, and with loops converging to a nondegenerate orbit `y` of `H_i` as `s → ∞` with slice
+defects tending to zero. Suppose that the formal adjoints `D^*_u` and `D^*_v` satisfy the
+injectivity estimates of
 `eventually_orthogonal_range_floerConformalSobolevOperator_preglueAffineEnd_eq_bot_of_associativity`
 (the vanishing of the cokernel at an input end). Then for every large gluing parameter `R` the
 realization `D_{w_R} : W^{1,2}_0 → L²` of the linearized Floer operator of `K_τ` along
@@ -269,7 +270,8 @@ theorem eventually_surjective_floerConformalSobolevOperator_preglueAffineEnd_of_
     (hndout : IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1) (xout 0))
     {Je : Fin 3 → ℝ → V → AlmostComplexStructure V}
-    (hJe : ∀ j, ContDiff ℝ 2 fun p : ℝ × V ↦ (Je j p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJe : ∀ j, ContDiff ℝ 1 fun p : ℝ × V ↦ (Je j p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJei : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je i p.1 p.2).toLinearMap.toContinuousLinearMap)
     {Jout : ℝ → V → AlmostComplexStructure V}
     (hJout : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -387,20 +389,20 @@ theorem eventually_surjective_floerConformalSobolevOperator_preglueAffineEnd_of_
   -- The cokernel of `D_{w_R}` vanishes for long necks wherever its coefficient field is bounded.
   have hcok :=
   eventually_orthogonal_range_floerConformalSobolevOperator_preglueAffineEnd_eq_bot_of_associativity
-    ω hL τ hH hHs hHout hHouts hG hGs hG' hG's i hJ (hJe i) (hJeq i) (hxin i) hxp hu (hF i) hv hvp
+    ω hL τ hH hHs hHout hHouts hG hGs hG' hG's i hJ hJei (hJeq i) (hxin i) hxp hu (hF i) hv hvp
     hvF hκ hux' hdux' hvx hdvx hT hC₀ hCv hest hestv
   filter_upwards [hcok, eventually_gt_atTop 2] with R hR hR2
   -- The coefficient field of `D_{w_R}` is essentially bounded and its range is closed.
   have hM := ω.memLp_floerConformalJetCoeff_preglueAffineEnd_of_associativity hL τ hH
     (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
     (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) i hxin₀ hx₁ hxp hxout₀
-    (fun j ↦ (hJe j).of_le one_le_two) hJout (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJeq
+    hJe hJout (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJeq
     hJoutq (hu.of_le (by norm_num)) (fun j _ ↦ hF j) hFout hux hδ huxout hδout
     (hv.of_le (by norm_num)) hvp hvF hy₀ hvy hδv hR2
   have hcl := ω.isClosed_range_floerConformalSobolevOperator_preglueAffineEnd_of_associativity hL τ
     hH (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
-    (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) i hX hxin hxp hnd hXout hxout hndout
-    (fun j ↦ (hJe j).of_le one_le_two) hJout (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJc
+    (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) i hX (fun j _ ↦ hxin j) hx₁ hxp hnd
+    hXout hxout hndout hJe hJout (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) hJc
     hJeq hJoutq (hu.of_le (by norm_num)) (fun j _ ↦ hF j) hFout hux hδ huxout hδout
     (hv.of_le (by norm_num)) hvp hvF hy hndy hvy hδv hR2
   have := hcl.completeSpace_coe
