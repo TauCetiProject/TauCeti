@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.RingTheory.Polynomial.Opposites
 
+import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Right Euclidean division by a monic polynomial
@@ -21,8 +21,8 @@ division `p = r + Q * q` by any monic polynomial `q`, with `r.degree < q.degree`
 
 Specializing to `q = X - C b` gives the noncommutative right remainder theorem
 `Polynomial.modByMonicRight_X_sub_C_eq_C_eval`: `p.modByMonicRight (X - C b) = C (p.eval b)` for
-every `b : R`, with no centrality assumption on `b`. Thus `p = Q * (X - C b)` for some `Q` if and
-only if `p.eval b = 0`.
+every `b : R`, with no centrality assumption on `b`. Thus
+`p.divByMonicRight (X - C b) * (X - C b) = p` whenever `p.eval b = 0`.
 
 ## Main definitions
 
@@ -38,8 +38,8 @@ only if `p.eval b = 0`.
   `p.divByMonicRight (X - C b)`.
 * `Polynomial.modByMonicRight_X_sub_C_eq_C_eval`: the right remainder of `p` modulo `X - C b` is
   `C (p.eval b)`.
-* `Polynomial.exists_mul_X_sub_C_iff_eval_eq_zero`: `p` has `X - C b` as a right factor if and
-  only if `p.eval b = 0`.
+* `Polynomial.divByMonicRight_mul_X_sub_C_eq`: if `p.eval b = 0`, then
+  `p.divByMonicRight (X - C b) * (X - C b) = p`.
 -/
 
 public section
@@ -63,6 +63,11 @@ private theorem degree_opRingEquiv (p : R[X]ᵐᵒᵖ) :
 private theorem monic_opRingEquiv_iff {p : R[X]ᵐᵒᵖ} :
     (opRingEquiv R p).Monic ↔ (unop p).Monic := by
   simp [Monic, leadingCoeff_opRingEquiv]
+
+private theorem opRingEquiv_op_map {S : Type*} [Ring S] (f : R →+* S) (p : R[X]) :
+    opRingEquiv S (op (p.map f)) = (opRingEquiv R (op p)).map f.op := by
+  ext n
+  simp [coeff_opRingEquiv]
 
 end Opposites
 
@@ -127,22 +132,16 @@ theorem div_modByMonicRight_unique {p q : R[X]} (Q r : R[X]) (hq : q.Monic)
 @[simp]
 theorem mul_divByMonicRight_cancel_right (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p * q).divByMonicRight q = p := by
-  nontriviality R
-  exact (div_modByMonicRight_unique p 0 hq ⟨by rw [zero_add], by
-    rw [degree_zero]
-    exact Ne.bot_lt fun h => hq.ne_zero (degree_eq_bot.1 h)⟩).1.symm
+  have hq' : (opRingEquiv R (op q)).Monic := monic_opRingEquiv_iff.mpr hq
+  rw [divByMonicRight, op_mul, map_mul, mul_divByMonic_cancel_left _ hq',
+    RingEquiv.symm_apply_apply, unop_op]
 
 /-- A right multiple of a monic polynomial `q` has zero right remainder modulo `q`. -/
 @[simp]
 theorem mul_modByMonicRight (p : R[X]) {q : R[X]} (hq : q.Monic) :
     (p * q).modByMonicRight q = 0 := by
-  rw [modByMonicRight_eq_sub_div_mul, mul_divByMonicRight_cancel_right p hq, sub_self]
-
-/-- A monic polynomial is right-regular in `R[X]`. -/
-theorem eq_of_mul_eq_mul_of_monic {p₁ p₂ q : R[X]} (hq : q.Monic) (h : p₁ * q = p₂ * q) :
-    p₁ = p₂ := by
-  have := congrArg (fun x => x.divByMonicRight q) h
-  simpa [mul_divByMonicRight_cancel_right _ hq] using this
+  have hq' : (opRingEquiv R (op q)).Monic := monic_opRingEquiv_iff.mpr hq
+  rw [modByMonicRight, op_mul, map_mul, self_mul_modByMonic hq', map_zero, unop_zero]
 
 /-- Explicit coefficient formula for right division by `X - C b`. -/
 theorem coeff_divByMonicRight_X_sub_C (p : R[X]) (b : R) (n : ℕ) :
@@ -159,15 +158,6 @@ theorem coeff_divByMonicRight_X_sub_C (p : R[X]) (b : R) (n : ℕ) :
   rw [h]
   simp [← op_pow, ← op_mul]
 
-/-- Evaluating `p * (X - C b)` on the right at `b` gives `0` over any ring `R`. -/
-theorem eval_mul_X_sub_C_self (p : R[X]) (b : R) : (p * (X - C b)).eval b = 0 := by
-  induction p using Polynomial.induction_on' with
-  | add p₁ p₂ hp₁ hp₂ => rw [add_mul, eval_add, hp₁, hp₂, add_zero]
-  | monomial k a =>
-    have hmul : monomial k a * (X - C b) = monomial (k + 1) a - monomial k (a * b) := by
-      rw [mul_sub, monomial_mul_X, ← monomial_zero_left, monomial_mul_monomial, add_zero]
-    rw [hmul, eval_sub, eval_monomial, eval_monomial, pow_succ', ← mul_assoc, sub_self]
-
 /-- **Right remainder theorem over an arbitrary ring.** The right remainder of `p` modulo
 `X - C b` is `C (p.eval b)`. -/
 @[simp]
@@ -180,19 +170,8 @@ theorem modByMonicRight_X_sub_C_eq_C_eval (p : R[X]) (b : R) :
   have he : (p.modByMonicRight (X - C b) + p.divByMonicRight (X - C b) * (X - C b)).eval b =
       p.eval b := congrArg (eval b) (modByMonicRight_add_div p (X - C b))
   rw [eq_C_of_degree_le_zero hd] at he ⊢
-  rw [eval_add, eval_C, eval_mul_X_sub_C_self, add_zero] at he
+  rw [eval_add, eval_C, eval_mul_X_sub_C, add_zero] at he
   rw [he]
-
-/-- A polynomial `p` over an arbitrary ring `R` has `X - C b` as a right factor if and only if
-`p.eval b = 0`. -/
-theorem exists_mul_X_sub_C_iff_eval_eq_zero (p : R[X]) (b : R) :
-    (∃ Q, p = Q * (X - C b)) ↔ p.eval b = 0 := by
-  refine ⟨?_, fun h => ⟨p.divByMonicRight (X - C b), ?_⟩⟩
-  · rintro ⟨Q, rfl⟩
-    exact eval_mul_X_sub_C_self Q b
-  · have hdiv := modByMonicRight_add_div p (X - C b)
-    rw [modByMonicRight_X_sub_C_eq_C_eval, h, C_0, zero_add] at hdiv
-    exact hdiv.symm
 
 /-- If `p.eval b = 0`, then `p.divByMonicRight (X - C b) * (X - C b) = p`. -/
 theorem divByMonicRight_mul_X_sub_C_eq {p : R[X]} {b : R} (h : p.eval b = 0) :
@@ -204,14 +183,11 @@ theorem divByMonicRight_mul_X_sub_C_eq {p : R[X]} {b : R} (h : p.eval b = 0) :
 theorem map_divByMonicRight {S : Type*} [Ring S] (f : R →+* S) (p : R[X]) {q : R[X]}
     (hq : q.Monic) :
     (p.divByMonicRight q).map f = (p.map f).divByMonicRight (q.map f) := by
-  nontriviality S
-  have hqf : (q.map f).Monic := hq.map f
-  have : Nontrivial R := f.domain_nontrivial
-  refine (div_modByMonicRight_unique ((p.divByMonicRight q).map f)
-    ((p.modByMonicRight q).map f) hqf ⟨?_, ?_⟩).1
-  · rw [← Polynomial.map_mul, ← Polynomial.map_add, modByMonicRight_add_div]
-  · refine (degree_map_le).trans_lt ?_
-    rw [hq.degree_map f]
-    exact degree_modByMonicRight_lt p hq
+  apply op_injective
+  apply (opRingEquiv S).injective
+  rw [opRingEquiv_op_map, divByMonicRight, divByMonicRight, op_unop, op_unop,
+    RingEquiv.apply_symm_apply, RingEquiv.apply_symm_apply,
+    opRingEquiv_op_map, opRingEquiv_op_map]
+  exact Polynomial.map_divByMonic f.op (monic_opRingEquiv_iff.mpr hq)
 
 end Polynomial
