@@ -23,7 +23,7 @@ namespace TauCeti
 any two left points and the corresponding right points differ by at most `2 * r`. Then there is a
 metric on `A ⊕ B` for which both inclusions are isometries and each matched pair is exactly `r`
 apart. -/
-theorem exists_metricSpace_sum_dist_eq_of_distortion_le {A B I : Type*}
+theorem exists_metricSpace_sum_dist_eq_of_abs_dist_sub_dist_le {A B I : Type*}
     [MetricSpace A] [MetricSpace B] [Nonempty I] (L : I → A) (R : I → B) {r : ℝ} (hr : 0 < r)
     (h : ∀ i j, |dist (L i) (L j) - dist (R i) (R j)| ≤ 2 * r) :
     ∃ m : MetricSpace (A ⊕ B), letI := m

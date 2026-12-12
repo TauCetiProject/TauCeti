@@ -444,7 +444,7 @@ private theorem exists_cauchyTransform_eq_and_notMem_tsupport (u : 𝓓'(Ω, ℂ
     Metric.isOpen_iff.1 isClosed_dsupport.isOpen_compl t₀ fun h ↦ ht₀ ⟨h, hχ⟩
   let β : ContDiffBump t₀ := ⟨r / 4, r / 2, by positivity, by linarith⟩
   have hβ : ContDiff ℝ (⊤ : ℕ∞) fun t ↦ 1 - β t := contDiff_const.sub β.contDiff
-  refine ⟨TestFunction.smulLeftCLM hβ χ, cauchyTransform_congr u ?_, ?_⟩
+  refine ⟨TestFunction.smulLeftCLM' hβ χ, cauchyTransform_congr u ?_, ?_⟩
   · have hnhds : (closedBall t₀ (r / 2))ᶜ ∈ 𝓝ˢ (dsupport u) :=
       isClosed_closedBall.isOpen_compl.mem_nhdsSet.2 fun t ht htβ ↦
         hball (closedBall_subset_ball (by linarith) htβ) ht

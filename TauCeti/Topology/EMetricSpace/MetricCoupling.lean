@@ -414,7 +414,7 @@ theorem exists_isMetricCoupling_of_abs_dist_sub_dist_le {A B : Type*}
   cases isEmpty_or_nonempty C with
   | inl he => exact ⟨_, isMetricCoupling_top, fun u ↦ isEmptyElim u⟩
   | inr hn =>
-    obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_distortion_le
+    obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_abs_dist_sub_dist_le
       (fun u : C ↦ u.val.1) (fun u : C ↦ u.val.2) hr h
     let _ := m
     obtain ⟨hl, hr', he⟩ := hm

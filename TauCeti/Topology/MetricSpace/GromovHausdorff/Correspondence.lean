@@ -224,7 +224,7 @@ theorem ghDist_le_toReal_distortion_div_two {C : Set (X × Y)} (hC : IsCorrespon
   have hH (p q : C) : |dist p.val.1 q.val.1 - dist p.val.2 q.val.2| ≤ 2 * ε :=
     (abs_dist_sub_dist_le_toReal_distortion (distortion_ne_top C) p.property q.property).trans
       (by linarith)
-  obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_distortion_le
+  obtain ⟨m, hm⟩ := exists_metricSpace_sum_dist_eq_of_abs_dist_sub_dist_le
     (fun p : C ↦ p.val.1) (fun p : C ↦ p.val.2) (by positivity : 0 < ε) hH
   let _ := m
   obtain ⟨hl, hr, hglue⟩ := hm

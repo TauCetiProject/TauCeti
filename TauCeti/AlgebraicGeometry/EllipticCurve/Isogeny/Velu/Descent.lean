@@ -132,7 +132,7 @@ theorem map_veluCurve {σ : K ≃ₐ[F] K}
   apply Affine.eq_veluCurve_of_equation
   have h := (Affine.equation_veluX_veluY (W⁄K).toAffine Φ).map
     (functionFieldGaloisAction W σ).toRingHom
-  rw [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, functionFieldGaloisAction_veluX W Φ hΦ,
+  rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, functionFieldGaloisAction_veluX W Φ hΦ,
     functionFieldGaloisAction_veluY W Φ hΦ] at h
   -- `σ` on the function field restricts to `σ` on constants, so mapping the base change of the
   -- quotient curve along it is the base change of the curve mapped along `σ`.
