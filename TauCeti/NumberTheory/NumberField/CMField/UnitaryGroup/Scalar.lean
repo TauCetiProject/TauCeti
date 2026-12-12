@@ -61,6 +61,17 @@ theorem commute_integralScalar (z : unitary (integralAdeles (𝓞 E) E))
   rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_integralScalar, GeneralLinearGroup.map_scalar]
   exact congrArg (GeneralLinearGroup.scalar ι) (Units.ext (by simp))
 
+/-- An integral scalar matrix is supported on any set outside which its coefficient is `1`. -/
+theorem integralScalar_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E))}
+    {z : unitary (integralAdeles (𝓞 E) E)}
+    (hz : ∀ w ∉ S, ((z : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) w = 1) :
+    (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
+      finiteAdelicUnitaryGroup.supportedOn E ι S := by
+  refine finiteAdelicUnitaryGroup.mem_supportedOn_iff.mpr fun w hw ↦ ?_
+  rw [proj_integralScalar, ← map_one (GeneralLinearGroup.scalar ι)]
+  exact congrArg (GeneralLinearGroup.scalar ι) (Units.ext (by
+    simpa [coe_unitsProj_apply, Units.coe_map, Unitary.val_toUnits_apply] using hz w hw))
+
 /-- The integral local component of an integral scalar matrix is scalar with the projected unit. -/
 @[simp] theorem integralProj_integralScalar (z : unitary (integralAdeles (𝓞 E) E))
     (w : HeightOneSpectrum (𝓞 E)) :

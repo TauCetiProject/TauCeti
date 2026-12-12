@@ -54,13 +54,9 @@ theorem exists_scalar_pow_mem_residueLevel_iff [Nonempty ι]
     (ι := ι) hsplit ∅ (Finset.notMem_empty _) (Finset.notMem_empty _)
   let g := integralScalar E ι z
   have hsupport : (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι {w j, (w j).conjPlace} := by
-    apply mem_supportedOn_iff.mpr
-    intro v hv
+    refine integralScalar_mem_supportedOn fun v hv ↦ ?_
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hv
-    dsimp only [g]
-    rw [proj_integralScalar, ← map_one (GeneralLinearGroup.scalar ι)]
-    refine congrArg (GeneralLinearGroup.scalar ι) (Units.ext ?_)
-    simpa using hs v hv.1 hv.2
+    exact hs v hv.1 hv.2
   have hres (k : ℕ) : (residueProj E ι (w j) g) ^ k = 1 ↔
       (Ideal.absNorm (w j).asIdeal - 1) ∣ k := by
     let W : Unit → HeightOneSpectrum (𝓞 E) := fun _ ↦ w j
@@ -76,10 +72,8 @@ theorem exists_scalar_pow_mem_residueLevel_iff [Nonempty ι]
     simp only [Pi.one_apply, residuePi_apply, W]
     exact ⟨fun h _ ↦ h, fun h ↦ h ()⟩
   refine ⟨z, hsupport, fun k ↦ ?_⟩
-  have hcriterion := pow_mem_residueLevel_iff_orderOf_residueProj_dvd g w j hH (fun i hi hc ↦ by
-    have hp := mem_supportedOn_iff.mp hsupport (w i) (by simp [hi, hc])
-    have hInt : integralProj E ι (w i) g = 1 := integralProj_eq_iff.mpr (by rw [map_one]; exact hp)
-    rw [residueProj_apply, hInt, map_one]) k
+  have hcriterion := pow_mem_residueLevel_iff_orderOf_residueProj_dvd g w j hH
+    (fun i hi hc ↦ residueProj_eq_one_of_mem_supportedOn hsupport (by simp [hi, hc])) k
   exact hcriterion.trans (orderOf_dvd_iff_pow_eq_one.trans (hres k))
 
 end TauCeti.integralAdelicUnitaryGroup

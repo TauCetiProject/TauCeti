@@ -113,6 +113,16 @@ theorem residueProj_apply (w : HeightOneSpectrum (𝓞 E)) (g : integralAdelicUn
       GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) (integralProj E ι w g) :=
   (rfl)
 
+/-- An integral matrix reduces to the identity at every place outside its support set. -/
+theorem residueProj_eq_one_of_mem_supportedOn {S : Set (HeightOneSpectrum (𝓞 E))}
+    {g : integralAdelicUnitaryGroup E ι}
+    (hg : (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι S)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ S) : residueProj E ι w g = 1 := by
+  have hp : integralProj E ι w g = 1 := integralProj_eq_iff.mpr (by
+    rw [map_one]
+    exact mem_supportedOn_iff.mp hg w hw)
+  rw [residueProj_apply, hp, map_one]
+
 /-- The reduction at `w` of the determinant of `k ∈ K₀` is the determinant of the reduction
 `k mod w`. -/
 @[simp]
@@ -345,9 +355,9 @@ theorem inf_supportedOn_compl_le_residueLevel :
   refine mem_residueLevel_iff.2 ⟨hg, ?_⟩
   convert H.one_mem
   refine funext fun i ↦ ?_
-  rw [residuePi_apply, residueProj_apply, integralProj_eq_iff.2 ((mem_supportedOn_iff.1 hgS (w i)
-    (Set.notMem_compl_iff.2 (Set.mem_range_self i))).trans (map_one _).symm), map_one,
-    Pi.one_apply]
+  rw [residuePi_apply, Pi.one_apply]
+  exact residueProj_eq_one_of_mem_supportedOn (g := ⟨g, hg⟩) hgS
+    (Set.notMem_compl_iff.2 (Set.mem_range_self i))
 
 /-- Cutting away a set containing every residue place takes integral elements into the residue
 level, since their retained part reduces to the identity at every residue place. -/

@@ -109,11 +109,14 @@ theorem scalingGenerator_mem_center (w : D.levelPrimePlaces) :
 theorem scalingGenerator_mem_supportedOn (w : D.levelPrimePlaces) :
     (D.scalingGenerator (ι := ι) w : finiteAdelicUnitaryGroup E ι) ∈
       supportedOn E ι {w.val, w.val.conjPlace} := by
-  refine mem_supportedOn_iff.2 fun v hv ↦ ?_
+  rw [D.scalingGenerator_eq_integralScalar]
+  have hz : ((D.scalingUnitaryAdele w : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) =
+      (D.scalingIdele w : (𝔸ᶠ[E])ˣ).val := by
+    simpa only [Units.coe_map, Unitary.val_toUnits_apply, AlgHom.coe_toMonoidHom,
+      Subalgebra.val_apply] using congrArg Units.val (D.unitsMap_scalingUnitaryAdele w)
+  refine integralScalar_mem_supportedOn fun v hv ↦ ?_
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hv
-  rw [D.scalingGenerator_eq_integralScalar, proj_integralScalar]
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_toMonoidHom, D.unitsMap_scalingUnitaryAdele,
-    D.unitsProj_scalingIdele_of_ne w hv.1 hv.2, map_one]
+  rw [hz, ← coe_unitsProj_apply, D.unitsProj_scalingIdele_of_ne w hv.1 hv.2, Units.val_one]
 
 /-- The residue matrix of the scaling is the scalar matrix of the reduced idele. -/
 @[simp] theorem residueProj_scalingGenerator (w : D.levelPrimePlaces)
@@ -145,27 +148,21 @@ theorem scalingGenerator_pow_mem_residueLevel_iff (w : D.levelPrimePlaces) {α :
     (D.scalingGenerator (ι := ι) w : finiteAdelicUnitaryGroup E ι) ^ n ∈
       residueLevel E ι v H ↔ (D.N - 1) ∣ n := by
   let g := D.scalingGenerator (ι := ι) w
-  rw [← (integralAdelicUnitaryGroup E ι).coe_pow, coe_mem_residueLevel_iff]
   have horder : (D.N - 1) ∣ n ↔ (w.val.integralUnitsReduction (D.scalingIdele w)) ^ n = 1 := by
     rw [← D.orderOf_integralUnitsReduction_scalingIdele, orderOf_dvd_iff_pow_eq_one]
   have hpow (v' : HeightOneSpectrum (𝓞 E)) : residueProj E ι v' (g ^ n) =
       GeneralLinearGroup.scalar ι ((v'.integralUnitsReduction (D.scalingIdele w)) ^ n) := by
     rw [map_pow, D.residueProj_scalingGenerator, map_pow]
   refine ⟨fun h ↦ horder.mpr ?_, fun h ↦ ?_⟩
-  · have hh := hH _ h _ ((residuePi_apply v (g ^ n) i).trans (hpow (v i)))
+  · rw [← Subgroup.coe_pow, coe_mem_residueLevel_iff] at h
+    have hh := hH _ h _ ((residuePi_apply v (g ^ n) i).trans (hpow (v i)))
     rwa [hi] at hh
-  · suffices hred : residuePi E ι v (g ^ n) = 1 from hred ▸ H.one_mem
-    funext j
-    rw [residuePi_apply, Pi.one_apply]
-    have hone : residueProj E ι w.val (g ^ n) = 1 := by rw [hpow, horder.mp h, map_one]
-    by_cases hj : v j = w.val
-    · rwa [hj]
-    by_cases hjc : v j = w.val.conjPlace
-    · rw [hjc, residueProj_conjPlace_eq_one_iff]
-      exact hone
-    have hvj : v j ∉ ({w.val, w.val.conjPlace} : Set _) := by simp [hj, hjc]
-    have hp := mem_supportedOn_iff.mp (D.scalingGenerator_mem_supportedOn (ι := ι) w) (v j) hvj
-    have hp' : integralProj E ι (v j) g = 1 := integralProj_eq_iff.mpr (by simpa using hp)
-    rw [map_pow, residueProj_apply, hp', map_one, one_pow]
+  · apply residueLevel_mono E ι v (show ⊥ ≤ H from bot_le)
+    refine (pow_mem_residueLevel_iff_orderOf_residueProj_dvd g v i
+      (fun a ha ↦ by rw [Subgroup.mem_bot.mp ha, Pi.one_apply]) (fun j hj hjc ↦ ?_) n).2 ?_
+    · simp only [hi] at hj hjc
+      exact residueProj_eq_one_of_mem_supportedOn (D.scalingGenerator_mem_supportedOn w)
+        (by simp [hj, hjc])
+    · rw [hi, orderOf_dvd_iff_pow_eq_one, ← map_pow, hpow, horder.mp h, map_one]
 
 end TauCeti.OneSidedBound.AdmissibleData
