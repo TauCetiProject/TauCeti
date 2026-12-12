@@ -32,21 +32,22 @@ namespace TauCeti
 variable {α Ω Ω' : Type*} [MeasurableSpace α] [MeasurableSpace Ω] [MeasurableSpace Ω']
   {q : Measure α} {P : Measure Ω} {P' : Measure Ω'} {X : ℕ → Ω → α} {Y : Ω' → ℝ}
 
-private theorem ratio_eq_of_den_ne_zero (n : ℕ) {μ A B : ℝ} (hn : 0 < n) (hB : B ≠ 0) :
+private theorem sqrt_mul_div_sub_eq_of_ne_zero (n : ℕ) {μ A B : ℝ} (hn : 0 < n) (hB : B ≠ 0) :
     √n * (A / B - μ) = (√n)⁻¹ * (A - μ * B) * (B / n)⁻¹ := by
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
   have hs := Real.sq_sqrt hn'.le
   field_simp [Real.sqrt_ne_zero'.2 hn', hB]
-  nlinarith [congrArg (fun x : ℝ ↦ x * (A - μ * B)) hs]
+  linear_combination (A - μ * B) * hs
 
-/-- If the sample denominator divided by the sample size tends almost surely to a nonzero mass,
-the limiting centered numerator is divided by that mass. This includes zero denominators at finite
-sample sizes. -/
-theorem tendstoInDistribution_sqrt_mul_ratio_sub_of_tendsto
+/-- If `B n / n` converges in probability to a nonzero constant `m` and
+`(√n)⁻¹ * (A n - μ * B n)` converges in distribution to `Y`, then
+`√n * (A n / B n - μ)` converges in distribution to `Y / m`.
+The denominator may vanish at finite sample sizes. -/
+theorem tendstoInDistribution_sqrt_mul_div_sub_of_tendsto
     [IsProbabilityMeasure P] [IsProbabilityMeasure P']
     {A B : ℕ → Ω → ℝ} {μ m : ℝ} (hmass : m ≠ 0) (hA : ∀ n, AEMeasurable (A n) P)
     (hB : ∀ n, AEMeasurable (B n) P)
-    (hden : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ B n ω / n) atTop (𝓝 m))
+    (hden : TendstoInMeasure P (fun (n : ℕ) ω ↦ B n ω / n) atTop (fun _ ↦ m))
     (hnum : TendstoInDistribution (fun (n : ℕ) ω ↦ (√n)⁻¹ * (A n ω - μ * B n ω))
       atTop Y (fun _ ↦ P) P') :
     TendstoInDistribution (fun (n : ℕ) ω ↦ √n * (A n ω / B n ω - μ)) atTop
@@ -54,8 +55,11 @@ theorem tendstoInDistribution_sqrt_mul_ratio_sub_of_tendsto
   let D := fun (n : ℕ) ω ↦ (B n ω / n)⁻¹
   have hmD (n) : AEMeasurable (D n) P := ((hB n).div_const _).inv
   have hD : TendstoInMeasure P D atTop (fun _ ↦ m⁻¹) := by
-    apply tendstoInMeasure_of_tendsto_ae (fun n ↦ (hmD n).aestronglyMeasurable)
-    filter_upwards [hden] with ω hω
+    apply (exists_seq_tendstoInMeasure_atTop_iff (fun n ↦ (hmD n).aestronglyMeasurable)).2
+    intro ns hns
+    obtain ⟨ks, hks, h⟩ := (hden.comp hns.tendsto_atTop).exists_seq_tendsto_ae
+    refine ⟨ks, hks, ?_⟩
+    filter_upwards [h] with ω hω
     exact hω.inv₀ hmass
   have hprod := hnum.continuous_comp_prodMk_of_tendstoInMeasure_const
     (g := fun z : ℝ × ℝ ↦ z.1 * z.2) (by fun_prop) hD hmD
@@ -63,18 +67,23 @@ theorem tendstoInDistribution_sqrt_mul_ratio_sub_of_tendsto
   have hm (n : ℕ) : AEMeasurable (fun ω ↦ √n * (A n ω / B n ω - μ)) P :=
     (((hA n).div (hB n)).sub_const _).const_mul _
   refine tendstoInDistribution_of_tendstoInMeasure_sub _ _ hprod ?_ hm
-  apply tendstoInMeasure_of_tendsto_ae
-    (fun n ↦ ((hm n).sub (hprod.forall_aemeasurable n)).aestronglyMeasurable)
-  filter_upwards [hden] with ω hω
+  apply (exists_seq_tendstoInMeasure_atTop_iff
+    (fun n ↦ ((hm n).sub (hprod.forall_aemeasurable n)).aestronglyMeasurable)).2
+  intro ns hns
+  obtain ⟨ks, hks, h⟩ := (hden.comp hns.tendsto_atTop).exists_seq_tendsto_ae
+  refine ⟨ks, hks, ?_⟩
+  filter_upwards [h] with ω hω
   apply tendsto_const_nhds.congr'
-  filter_upwards [eventually_gt_atTop 0, hω.eventually_ne hmass] with n hn hne
-  have hb : B n ω ≠ 0 := fun h ↦ hne (by simp [h])
-  exact (sub_eq_zero.mpr (ratio_eq_of_den_ne_zero n (μ := μ) (A := A n ω) hn hb)).symm
+  filter_upwards [(hns.tendsto_atTop.comp hks.tendsto_atTop).eventually (eventually_gt_atTop 0),
+    hω.eventually_ne hmass] with i hi hne
+  have hb : B (ns (ks i)) ω ≠ 0 := fun h ↦ hne (by simp [Function.comp_apply, h])
+  exact (sub_eq_zero.mpr (sqrt_mul_div_sub_eq_of_ne_zero _ (μ := μ) (A := A _ ω) hi hb)).symm
 
-/-- For i.i.d. inputs, the ratio of sums has a Gaussian limit when the centered numerator has
-a second moment and the denominator has a nonzero first moment. The two functions of each input
-may be dependent. -/
-theorem tendstoInDistribution_ratio_of_hasLaw [IsProbabilityMeasure P] [IsProbabilityMeasure P']
+/-- For i.i.d. inputs, assume `b` is integrable with nonzero mean and `a - μb` has mean
+zero and a finite second moment. Then `√n * (Σa / Σb - μ)` converges in distribution to
+`Y / E[b]`, where `Y` is centered Gaussian with variance `Var(a - μb)`. -/
+theorem tendstoInDistribution_sqrt_mul_sum_div_sum_sub
+    [IsProbabilityMeasure P] [IsProbabilityMeasure P']
     {a b : α → ℝ} {μ : ℝ} (hb : Integrable b q) (hb0 : (∫ x, b x ∂q) ≠ 0)
     (hg : MemLp (fun x ↦ a x - μ * b x) 2 q) (hc : (∫ x, a x - μ * b x ∂q) = 0)
     (hX : ∀ i, HasLaw (X i) q P) (hind : iIndepFun X P)
@@ -110,9 +119,11 @@ theorem tendstoInDistribution_ratio_of_hasLaw [IsProbabilityMeasure P] [IsProbab
   have hden := strong_law_ae_real (fun i ↦ b ∘ X i) ((hX 0).integrable_comp hb)
     (fun i j hij ↦ (hind.indepFun hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable (hbm i)
       (hbm j)) (fun i ↦ ((hX i).identDistrib (hX 0)).comp_of_aemeasurable (hbm i))
-  change ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ B n ω / n) atTop (𝓝 (∫ ω, (b ∘ X 0) ω ∂P)) at hden
-  rw [(hX 0).integral_comp hb.aestronglyMeasurable] at hden
-  apply tendstoInDistribution_sqrt_mul_ratio_sub_of_tendsto hb0 hA hB hden
+  have hd : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ B n ω / n) atTop (𝓝 (∫ x, b x ∂q)) := by
+    rw [← (hX 0).integral_comp hb.aestronglyMeasurable]
+    simpa only [B, Function.comp_apply] using hden
+  apply tendstoInDistribution_sqrt_mul_div_sub_of_tendsto hb0 hA hB
+    (tendstoInMeasure_of_tendsto_ae (fun n ↦ ((hB n).div_const _).aestronglyMeasurable) hd)
   simpa only [he, Function.comp_apply, hm, mul_zero, sub_zero] using h
 
 end TauCeti
