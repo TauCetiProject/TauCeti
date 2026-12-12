@@ -18,20 +18,25 @@ objects of `Over S`. For group schemes, `C` is the category of schemes, `J` is t
 topology, `A` is a commutative group scheme over `S` and `M` is the multiplicative group. A pairing
 `e : A ⊗ A ⟶ M` is strongly alternating for `J.over S`
 (`TauCeti.CategoryTheory.IsStronglyAlternating`) when, locally on `S`, it is the commutator
-pairing of a central extension `1 → M → E → A → 1` of sheaves of groups. This file shows that
-the property is stable under arbitrary base change `p : S' ⟶ S`
+pairing of an extension (`TauCeti.CategoryTheory.CommutatorExtension`): a sheaf of groups `E`
+with maps of presheaves of groups from the points of `M` and to the points of `A`, the first
+injective with central image the kernel of the second, the second locally surjective. For an
+arbitrary `J` the presheaves of points of `A` and `M` need not be sheaves; when `J` is
+subcanonical, as the fpqc and fppf topologies are, they are, and the witness is a central
+extension `1 → M → E → A → 1` of sheaves of groups. This file shows that the property is stable
+under arbitrary base change `p : S' ⟶ S`
 (`TauCeti.CategoryTheory.IsStronglyAlternating.baseChange`), carrying the witnessing extensions
 along.
 
-Over `U` in `Over S`, an extension is a sheaf of groups `E` on the slice over `U`. Its base change
-over `U ×_S S'` (`TauCeti.CategoryTheory.CommutatorExtension.baseChange`) has, over an object
-`V ⟶ U ×_S S'`, the sections of `E` over the composite `V ⟶ U`, with `V` regarded over `S`
-(`TauCeti.CategoryTheory.baseChangeSliceFunctor`). Points of the base change `X ×_S S'` of a group
-object over `V` are points of `X` over `V` by transposition along `Over.map p ⊣ Over.pullback p`,
-an isomorphism of groups natural in `V` (`TauCeti.CategoryTheory.baseChangePointsIso`), so the
-structure maps of `E` transport to the base change. The sheaf condition survives because the slice
-functor is continuous (`CategoryTheory.Over.isContinuous_post_map`), and local surjectivity because
-it is cocontinuous.
+Over `U` in `Over S`, the middle term of an extension is a sheaf of groups `E` on the slice over
+`U`. Its base change over `U ×_S S'` (`TauCeti.CategoryTheory.CommutatorExtension.baseChange`)
+has, over an object `V ⟶ U ×_S S'`, the sections of `E` over the composite `V ⟶ U`, with `V`
+regarded over `S` (`TauCeti.CategoryTheory.baseChangeSliceFunctor`). Points of the base change
+`X ×_S S'` of a group object over `V` are points of `X` over `V` by transposition along
+`Over.map p ⊣ Over.pullback p`, an isomorphism of groups natural in `V`
+(`TauCeti.CategoryTheory.baseChangePointsIso`), so the structure maps of `E` transport to the base
+change. The sheaf condition survives because the slice functor is continuous
+(`CategoryTheory.Over.isContinuous_post_map`), and local surjectivity because it is cocontinuous.
 
 ## References
 
@@ -104,9 +109,11 @@ namespace CommutatorExtension
 
 variable {e : A ⊗ A ⟶ M} {U : Over S} (W : CommutatorExtension (J.over S) e U)
 
-/-- The base change along `p : S' ⟶ S` of a central extension over `U` whose commutator pairing is
-`e`: a central extension over `U ×_S S'` whose commutator pairing is the base change of `e`. Its
-sections over `V ⟶ U ×_S S'` are the sections of the original extension over `V ⟶ U`. -/
+/-- The base change along `p : S' ⟶ S` of an extension over `U` whose commutator pairing is `e`
+(a sheaf of groups with maps from the points of `M` and to the points of `A`, see
+`CommutatorExtension`): an extension over `U ×_S S'` whose commutator pairing is the base change
+of `e`. Its sections over `V ⟶ U ×_S S'` are the sections of the original extension over
+`V ⟶ U`. -/
 @[expose] noncomputable def baseChange :
     CommutatorExtension (J.over S')
       (Functor.LaxMonoidal.μ (Over.pullback p) A A ≫ (Over.pullback p).map e)
@@ -183,8 +190,9 @@ end CommutatorExtension
 
 /-- **Base change of strongly alternating pairings.** If `e : A ⊗ A ⟶ M` is strongly alternating
 over `S`, then its base change along any `p : S' ⟶ S` is strongly alternating over `S'`: the
-local central extensions witnessing strong alternation over the members `U` of a covering family
-of `S` base change to witnesses over the members `U ×_S S'` of a covering family of `S'`. -/
+local extensions (`CommutatorExtension`) witnessing strong alternation over the members `U` of a
+covering family of `S` base change to witnesses over the members `U ×_S S'` of a covering family
+of `S'`. -/
 theorem IsStronglyAlternating.baseChange {e : A ⊗ A ⟶ M}
     (he : IsStronglyAlternating (J.over S) e) :
     IsStronglyAlternating (J.over S')
