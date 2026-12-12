@@ -51,6 +51,8 @@ measures the failure of the Weil operators of `Δ` to multiply
   one.
 * `TauCeti.HeisenbergDatum.IsVacuum.map_apply`: the identity and complex conjugation fix the
   values of a vacuum.
+* `TauCeti.HeisenbergDatum.Representation.apply_apply_comm`: the commutation relation
+  `ϱ x (ϱ y v) = β x y ^ 2 • ϱ y (ϱ x v)`.
 
 ## Provenance
 
@@ -208,6 +210,11 @@ variable {β} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] (ϱ : β.Re
 instance : CoeFun (β.Representation X) fun _ ↦ W → X →L[ℂ] X := ⟨toFun⟩
 
 theorem apply_apply : ϱ x (ϱ y v) = β x y • ϱ (x + y) v := ϱ.apply_apply' x y v
+
+/-- **The commutation relation**: `ϱ x` and `ϱ y` commute up to the phase `β x y ^ 2`. -/
+theorem apply_apply_comm : ϱ x (ϱ y v) = β x y ^ 2 • ϱ y (ϱ x v) := by
+  rw [apply_apply, apply_apply, smul_smul, add_comm y x, sq, mul_assoc,
+    β.apply_mul_apply_swap, mul_one]
 
 /-- If `β x y = 1`, the operators `ϱ x` and `ϱ y` compose without a phase:
 `ϱ (x + y) v = ϱ x (ϱ y v)`. -/
