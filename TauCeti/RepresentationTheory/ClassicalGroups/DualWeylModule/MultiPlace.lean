@@ -276,14 +276,23 @@ theorem multiColumnOperation_prodMvPolynomialMulLeft (z : ∀ τ, Matrix (Fin (N
     refine MvPolynomial.algHom_ext fun ⟨τ', b, i⟩ ↦ ?_
     by_cases hτ : τ' = τ
     · subst hτ
+      -- The coefficient maps commute: `rename` after the one-place action is the multi-place
+      -- action after `rename`, lifted to polynomials with `Polynomial.mapAlgHom_comp`.
+      have hc : (Polynomial.mapAlgHom (rename (R := R) (Sigma.mk τ'))).comp
+            (Polynomial.mapAlgHom (Matrix.mvPolynomialMulLeft (n := Fin (n τ')) (z τ'))) =
+          (Polynomial.mapAlgHom (Matrix.prodMvPolynomialMulLeft (n := fun i ↦ Fin (n i)) z)).comp
+            (Polynomial.mapAlgHom (rename (Sigma.mk τ'))) := by
+        rw [Polynomial.mapAlgHom_comp, Polynomial.mapAlgHom_comp]
+        exact congrArg Polynomial.mapAlgHom
+          (AlgHom.ext fun g ↦ by
+            rw [AlgHom.comp_apply, AlgHom.comp_apply, Matrix.prodMvPolynomialMulLeft_rename])
       rw [AlgHom.comp_apply, AlgHom.comp_apply,
         ← rename_X (R := R) (Sigma.mk (β := fun i ↦ Fin (N' i) × Fin (n i)) τ') (b, i),
         Matrix.prodMvPolynomialMulLeft_rename, multiColumnOperation_rename_same,
-        multiColumnOperation_rename_same, columnOperation_mvPolynomialMulLeft,
-        Polynomial.coe_mapAlgHom, Polynomial.coe_mapAlgHom, Polynomial.map_map,
-        Polynomial.map_map]
-      exact congrArg (Polynomial.map · _)
-        (RingHom.ext fun g ↦ by simp [Matrix.prodMvPolynomialMulLeft_rename])
+        multiColumnOperation_rename_same, columnOperation_mvPolynomialMulLeft]
+      -- `Polynomial.map (rename _).toRingHom` is `Polynomial.mapAlgHom (rename _)` by definition
+      -- (`Polynomial.coe_mapAlgHom`), so both sides are `hc` applied to the same polynomial.
+      exact DFunLike.congr_fun hc (columnOperation R s t (X (b, i)))
     · simp [hτ]
   exact congr($h f)
 

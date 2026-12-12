@@ -398,7 +398,9 @@ theorem weight_ite_sigma_snd_eq_sum {ι R : Type*} {α β : ι → Type*}
   simp_rw [single_apply]
   rw [← Finset.sum_filter]
   let g : α i ↪ Σ i, α i × β i := ⟨fun a ↦ ⟨i, (a, l)⟩, fun a b h ↦ by simpa using h⟩
-  rw [show ∑ a, e ⟨i, (a, l)⟩ = ∑ x ∈ Finset.univ.map g, e x from (Finset.sum_map _ g ⇑e).symm]
+  -- Reindex the sum over `α i` as a sum over the image of `g` in the sigma type.
+  have hmap : ∑ x ∈ Finset.univ.map g, e x = ∑ a, e ⟨i, (a, l)⟩ := Finset.sum_map _ g ⇑e
+  rw [← hmap]
   refine Finset.sum_subset ?_ fun x hx hnx ↦ ?_
   · rintro ⟨j, a, b⟩ hx
     simp only [Finset.mem_filter, Sigma.mk.inj_iff] at hx
