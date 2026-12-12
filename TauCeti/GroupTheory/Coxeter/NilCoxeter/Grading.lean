@@ -88,12 +88,7 @@ instance : SetLike.GradedMonoid (cs.skewNilCoxeterLengthPiece ρ) where
       | add y z _ _ hy hz => simpa [mul_add] using add_mem hy hz
       | smul a y _ hy =>
         -- Moving a coefficient through T_u twists it by the action of u.
-        have htwist : cs.skewNilCoxeterT ρ u * (a • y) =
-            ρ u a • (cs.skewNilCoxeterT ρ u * y) := by
-          apply Subtype.ext
-          simpa only [Subalgebra.coe_mul, coe_smul_skewNilCoxeterAlgebra, coe_skewNilCoxeterT]
-            using cs.skewNilCoxeterOperator_mul_smul ρ u a y.val
-        simpa only [skewNilCoxeterBasis_apply, htwist] using
+        simpa only [skewNilCoxeterBasis_apply, skewNilCoxeterT_mul_smul] using
           Submodule.smul_mem (cs.skewNilCoxeterLengthPiece ρ (i + j)) (ρ u a) hy
     | zero => simp
     | add x z _ _ hx hz => simpa [add_mul] using add_mem hx hz

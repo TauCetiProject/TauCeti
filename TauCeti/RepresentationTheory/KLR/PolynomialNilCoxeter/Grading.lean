@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.PolynomialNilCoxeter.Basic
 public import TauCeti.GroupTheory.Coxeter.NilCoxeter.Grading
+public import TauCeti.Algebra.DirectSum.RestrictScalars
 
 /-!
 # Crossing degrees in the polynomial–nilCoxeter model
@@ -55,16 +56,18 @@ theorem mem_polynomialNilCoxeterLengthPiece_iff (d : ℕ)
 
 /-- The crossing-degree pieces form an internal direct sum over the coefficient semiring. -/
 theorem isInternal_polynomialNilCoxeterLengthPiece :
-    DirectSum.IsInternal (polynomialNilCoxeterLengthPiece R I n) := by
-  -- Restricting scalars preserves the additive recomposition map defining IsInternal.
-  exact (permCoxeterSystem n).isInternal_skewNilCoxeterLengthPiece
-    (sequencePolynomialAction R I n)
+    DirectSum.IsInternal (polynomialNilCoxeterLengthPiece R I n) :=
+  ((permCoxeterSystem n).isInternal_skewNilCoxeterLengthPiece
+    (sequencePolynomialAction R I n)).restrictScalars
 
 instance : SetLike.GradedMonoid (polynomialNilCoxeterLengthPiece R I n) where
-  one_mem := SetLike.one_mem_graded
-    ((permCoxeterSystem n).skewNilCoxeterLengthPiece (sequencePolynomialAction R I n))
-  mul_mem {_ _} _ _ hx hy := SetLike.mul_mem_graded
-    (A := (permCoxeterSystem n).skewNilCoxeterLengthPiece (sequencePolynomialAction R I n)) hx hy
+  one_mem := by
+    rw [polynomialNilCoxeterLengthPiece, Submodule.restrictScalars_mem]
+    exact SetLike.one_mem_graded
+      ((permCoxeterSystem n).skewNilCoxeterLengthPiece (sequencePolynomialAction R I n))
+  mul_mem {_ _} _ _ hx hy := by
+    rw [polynomialNilCoxeterLengthPiece, Submodule.restrictScalars_mem] at hx hy ⊢
+    exact SetLike.mul_mem_graded hx hy
 
 /-- The polynomial–nilCoxeter model is graded by crossing number as an `R`-algebra. -/
 instance : GradedAlgebra (polynomialNilCoxeterLengthPiece R I n) :=
