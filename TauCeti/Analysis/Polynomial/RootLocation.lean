@@ -22,8 +22,15 @@ them. Consequently, if `p` is small at `u` compared with its leading coefficient
 within `r` of `u`. Equivalently, if every root of `p` lies at distance at least `d ≥ 0` from `u`,
 then `‖p.leadingCoeff‖ * d ^ p.natDegree ≤ ‖p.eval u‖`.
 
+In the opposite direction, for a monic split polynomial `p` of positive degree over any seminormed
+commutative domain (only submultiplicativity is needed), the root `b` farthest from `u` satisfies
+`‖p.eval u‖ ≤ ‖u - b‖ ^ p.natDegree`
+(`Polynomial.Monic.exists_mem_roots_norm_eval_le_norm_sub_pow`). At `u = 0`, if `1 ≤ ‖p.coeff 0‖`
+then `p` has a root of norm at least one (`Polynomial.Monic.exists_mem_roots_one_le_norm`).
+
 This is the pointwise step of root approximation for polynomial families, used in
-`TauCeti.Analysis.Polynomial.ContinuityOfRoots.Approximation`.
+`TauCeti.Analysis.Polynomial.ContinuityOfRoots.Approximation`, and of the outer-root
+irreducibility criterion in `TauCeti.Analysis.Polynomial.Irreducible`.
 -/
 
 public section
@@ -88,3 +95,43 @@ theorem norm_leadingCoeff_mul_pow_le_norm_eval {R : Type*} [SeminormedCommRing R
   exact (h b hb).not_gt hub
 
 end Polynomial.Splits
+
+namespace Polynomial.Monic
+
+/-- **A root far from every point.** If a monic split polynomial `p` over a seminormed commutative
+domain has positive degree `n`, then for every point `u` the farthest root `b` of `p` satisfies
+`‖p.eval u‖ ≤ ‖u - b‖ ^ n`, since `p.eval u` is the product of `u - b` over the `n` roots of `p`,
+counted with multiplicity. Only submultiplicativity of the seminorm is needed. -/
+theorem exists_mem_roots_norm_eval_le_norm_sub_pow {R : Type*} [SeminormedCommRing R] [IsDomain R]
+    {p : R[X]} (hm : p.Monic) (hp : p.Splits) (hn : p.natDegree ≠ 0) (u : R) :
+    ∃ b ∈ p.roots, ‖p.eval u‖ ≤ ‖u - b‖ ^ p.natDegree := by
+  classical
+  have hne : p.roots.toFinset.Nonempty := by
+    rw [Multiset.toFinset_nonempty, ← Multiset.card_pos, ← hp.natDegree_eq_card_roots]
+    exact Nat.pos_of_ne_zero hn
+  obtain ⟨b, hb, hmax⟩ := p.roots.toFinset.exists_max_image (fun b ↦ ‖u - b‖) hne
+  refine ⟨b, Multiset.mem_toFinset.1 hb, ?_⟩
+  have hroots : p.roots ≠ 0 := Multiset.toFinset_nonempty.1 hne
+  rw [hp.eval_eq_prod_roots_of_monic hm, hp.natDegree_eq_card_roots]
+  calc ‖(p.roots.map fun a ↦ u - a).prod‖
+      ≤ (p.roots.map fun a ↦ ‖u - a‖).prod := by
+        obtain ⟨l, hl⟩ := Quotient.exists_rep p.roots
+        have hne_l : l.map (fun a ↦ u - a) ≠ [] := by
+          simpa [← hl] using hroots
+        simpa [← hl, Function.comp_def] using List.norm_prod_le' hne_l
+    _ ≤ (p.roots.map fun _ ↦ ‖u - b‖).prod :=
+        Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ norm_nonneg _)
+          fun c hc ↦ hmax c (Multiset.mem_toFinset.2 hc)
+    _ = ‖u - b‖ ^ p.roots.card := by simp
+
+/-- A nonconstant monic split polynomial over a seminormed commutative domain whose constant
+coefficient has norm at least one has a root of norm at least one. -/
+theorem exists_mem_roots_one_le_norm {R : Type*} [SeminormedCommRing R] [IsDomain R]
+    {p : R[X]} (hm : p.Monic) (hp : p.Splits) (hn : p.natDegree ≠ 0)
+    (hzero : 1 ≤ ‖p.coeff 0‖) :
+    ∃ b ∈ p.roots, 1 ≤ ‖b‖ := by
+  obtain ⟨b, hb, hle⟩ := hm.exists_mem_roots_norm_eval_le_norm_sub_pow hp hn 0
+  rw [← coeff_zero_eq_eval_zero, zero_sub, norm_neg] at hle
+  exact ⟨b, hb, le_of_pow_le_pow_left₀ hn (norm_nonneg b) (by simpa using hzero.trans hle)⟩
+
+end Polynomial.Monic
