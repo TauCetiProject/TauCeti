@@ -110,27 +110,32 @@ private theorem exists_unit_of_full_rank_factorization {n : Type*} [Fintype n] [
     omega
   let b := Module.finBasisOfFinrankEq 𝕜 _ hker
   let N : Matrix ι (Fin k) 𝕜 := of fun i t ↦ (b t : ι → 𝕜) i
+  have hN (y : Fin k → 𝕜) : N *ᵥ y = ∑ t, y t • (b t : ι → 𝕜) := by
+    ext i
+    simp only [mulVec_eq_sum, Finset.sum_apply, Pi.smul_apply, op_smul_eq_smul,
+      N, transpose_apply, of_apply]
   have hLN : L * N = (0 : Matrix n (Fin k) 𝕜) := by
-    refine Matrix.ext fun i t ↦ ?_
-    have hb := (b t).property
-    rw [LinearMap.mem_ker, mulVecLin_apply] at hb
-    rw [Matrix.mul_apply]
-    simpa [N, mulVec, dotProduct] using congrFun hb i
+    apply col_injective
+    funext t
+    simpa only [col_mul_eq_mulVec_col, N, col_of, Function.swap, LinearMap.mem_ker,
+      mulVecLin_apply, col_zero, Pi.zero_apply] using (b t).property
   have hMinj := (rank_eq_card_iff_mulVec_injective M).1 hM
   -- The completed matrix is injective, hence invertible.
   have hW : IsUnit ((fromCols R N).submatrix id e.symm) := by
     refine mulVec_injective_iff_isUnit.1 ((injective_iff_map_eq_zero
       ((fromCols R N).submatrix id e.symm).mulVecLin).2 fun v hv ↦ ?_)
     rw [mulVecLin_apply, submatrix_mulVec_equiv, Equiv.symm_symm, fromCols_mulVec] at hv
-    have hv : R *ᵥ (v ∘ e ∘ Sum.inl) + N *ᵥ (v ∘ e ∘ Sum.inr) = 0 := hv
+    -- Remove the identity row reindexing introduced by `submatrix_mulVec_equiv`.
+    have hv : R *ᵥ (v ∘ e ∘ Sum.inl) + N *ᵥ (v ∘ e ∘ Sum.inr) = 0 := by
+      simpa only [Function.comp_id, Function.comp_assoc] using hv
     have hx : v ∘ e ∘ Sum.inl = 0 := by
       refine hMinj ((?_ : M *ᵥ (v ∘ e ∘ Sum.inl) = 0).trans (mulVec_zero M).symm)
       simpa [mulVec_add, mulVec_mulVec, ← h, hLN] using congrArg (L *ᵥ ·) hv
     rw [hx, mulVec_zero, zero_add] at hv
     have hy : v ∘ e ∘ Sum.inr = 0 := by
       refine funext <| (Fintype.linearIndependent_iff.1 b.linearIndependent) _ <|
-        Subtype.ext <| funext fun j ↦ ?_
-      simpa [N, mulVec, dotProduct, Finset.sum_apply, mul_comm] using congrFun hv j
+        Subtype.ext ?_
+      simpa only [Submodule.coe_sum, Submodule.coe_smul, Submodule.coe_zero, hN] using hv
     ext i
     obtain ⟨j | t, rfl⟩ := e.surjective i
     exacts [congrFun hx j, congrFun hy t]
@@ -157,10 +162,8 @@ theorem exists_unit_eq_mul_of_full_rank_factorization {n : Type*} [Fintype n] {�
   obtain ⟨W, hR, hL⟩ := exists_unit_of_full_rank_factorization e hM h
   obtain ⟨W', hR', hL'⟩ := exists_unit_of_full_rank_factorization e hM h'
   refine ⟨W * W'⁻¹, ?_, ?_⟩
-  · rw [Units.val_mul, ← Matrix.mul_assoc, hL, ← hL', Matrix.mul_assoc, Units.mul_inv,
-      Matrix.mul_one]
-  · rw [_root_.mul_inv_rev, inv_inv, hR, Units.val_mul, Matrix.mul_assoc,
-      ← Matrix.mul_assoc (W⁻¹ : (Matrix ι ι 𝕜)ˣ).val, Units.inv_mul, Matrix.one_mul, ← hR']
+  · simp [Units.val_mul, ← Matrix.mul_assoc, hL, ← hL']
+  · simp [hR, Units.val_mul, ← Matrix.mul_assoc, ← hR']
 
 end Uniqueness
 

@@ -84,8 +84,8 @@ theorem glSetoid_le_parameterSetoid :
     glSetoid K n p ≤ parameterSetoid (linearAutoencoder K n p) := by
   intro q q' h
   obtain ⟨C, rfl⟩ := glSetoid_iff.1 h
-  rw [parameterSetoid_iff, linearAutoencoder_apply, linearAutoencoder_apply, Matrix.mul_assoc,
-    ← Matrix.mul_assoc _ (C : Matrix (Fin p) (Fin p) K), Units.inv_mul, Matrix.one_mul]
+  simp [parameterSetoid_iff, linearAutoencoder_apply, Matrix.mul_assoc,
+    ← Matrix.mul_assoc (C⁻¹ : GL (Fin p) K).val]
 
 /-- `GL_p`-equivalent parameters have encoders with the same kernel. -/
 theorem mulVec_fst_eq_zero_iff_of_glSetoid
@@ -131,13 +131,15 @@ private theorem exists_mulVec_ne_of_rank_lt {M : Matrix (Fin n) (Fin n) K}
     rw [submatrix_mul_equiv, fromCols_mul_fromRows, Matrix.zero_mul, add_zero, submatrix_id_id]
     exact hLR.symm
   -- Reindexing the rows of `fromRows R V` by `e.symm` reindexes its products with vectors.
-  have hAx (V) (i : Fin p) : (A V *ᵥ x) i = (fromRows R V *ᵥ x) (e.symm i) := rfl
+  have hAx (V) (i : Fin p) : (A V *ᵥ x) i = (fromRows R V *ᵥ x) (e.symm i) := by
+    simpa only [A, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, Function.comp_apply] using
+      congrFun (submatrix_mulVec_equiv (fromRows R V) x e.symm (Equiv.refl _)) i
   refine ⟨(fromCols L 0).submatrix id e.symm, A 0, A V, x, hBA 0, hBA V, funext fun i ↦ ?_,
     fun h ↦ hj ?_⟩
   · simp [hAx, fromRows_mulVec, hRx]
   · have := congrFun h (e (Sum.inr ⟨0, by have := min_le_left p n; omega⟩))
     rw [hAx, Equiv.symm_apply_apply, fromRows_mulVec, Sum.elim_inr] at this
-    simpa [V, mulVec, single_dotProduct] using this
+    simpa only [mulVec_apply, V, row_of, single_one_dotProduct, Pi.zero_apply] using this
 
 /-- **Identifiability of the linear autoencoder modulo `GL_p`.** The fibre of the linear
 autoencoder through `q = (A, B)` is exactly the `GL_p`-orbit of `q` if and only if `B * A` has
