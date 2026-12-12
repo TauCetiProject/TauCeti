@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Analysis.Hyperfunction.CompactSupport
 public import TauCeti.Analysis.Complex.Germ.CauchyKernel
+public import TauCeti.Topology.Sets.Compacts
 import TauCeti.Analysis.Analytic.Constructions
 import TauCeti.Analysis.Contour.Cycle.Grid
 import TauCeti.Analysis.Contour.Cycle.HomologyCauchy
 import TauCeti.Analysis.Complex.SeparationOfSingularities
-import TauCeti.Topology.Sets.Compacts
 
 /-!
 # Köthe duality: analytic functionals on a compact subset of the plane
@@ -46,6 +46,11 @@ depends neither on the representative `φ` nor on the cycle `Γ`.
   `O₀(ℂ ∖ K) ≃ O(V ∖ K) / O(V)` (`TauCeti.Hyperfunction.zeroAtInftyEquiv`): the dual of `A[K]` is
   the space of singular parts along `K`, paired by the same contour integral
   (`TauCeti.Hyperfunction.quotientEquivGermDual_mk_apply`).
+* The duality is natural: restricting singular parts to a smaller neighbourhood `V' ⊆ V` of `K`
+  does not change their functionals (`TauCeti.Hyperfunction.quotientEquivGermDual_mapQ`), and for
+  compact `K ⊆ L ⊆ V` the map `O(V ∖ K) / O(V) → O(V ∖ L) / O(V)` restricting to `V ∖ L` is the
+  transpose of the restriction of germs `A[L] → A[K]`
+  (`TauCeti.Hyperfunction.quotientEquivGermDual_mk_holomorphicRestrict`).
 
 For `K` contained in the real line, `O₀(ℂ ∖ K)` is the space of one-dimensional hyperfunctions
 supported in `K` (`TauCeti.Hyperfunction.zeroAtInftyEquivSupported`), so this is the
@@ -530,6 +535,51 @@ theorem quotientEquivGermDual_mk_apply {V : Opens ℂ} (hKV : (K : Set ℂ) ⊆ 
   rw [quotientEquivGermDual, LinearEquiv.trans_apply, zeroAtInftyEquivGermDual_apply,
     zeroAtInftyToGermDual_apply h hUV (subset_inter hKU hKV) (hφ.mono inter_subset_left) hφg hΓ
       hΓU hΓK, hf, Cycle.integral_sub c₁ c₂, h₀, sub_zero]
+
+/-- **Naturality in `V`.** For compact `K ⊆ V' ⊆ V`, restricting singular parts from `V ∖ K` to
+`V' ∖ K` does not change the analytic functionals they define. -/
+theorem quotientEquivGermDual_mapQ {V' V : Opens ℂ} (hKV' : (K : Set ℂ) ⊆ V') (h : V' ≤ V)
+    (q : holomorphicSections (V ⊓ K.toCloseds.compl) ⧸ throughCompact K V) :
+    quotientEquivGermDual hKV' ((throughCompact K V).mapQ (throughCompact K V')
+        (holomorphicRestrict (inf_le_inf_right _ h)) (throughCompact_le_comap h) q) =
+      quotientEquivGermDual (hKV'.trans h) q := by
+  obtain ⟨p, rfl⟩ := (zeroAtInftyEquiv (hKV'.trans h)).surjective q
+  rw [mapQ_zeroAtInftyEquiv hKV' h p, quotientEquivGermDual, quotientEquivGermDual,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+    LinearEquiv.symm_apply_apply]
+
+/-- **Naturality in `K`: the support map is the transpose of restriction of germs.** For compact
+`K ⊆ L ⊆ V` and `f` holomorphic on `V ∖ K`, the analytic functional on `A[L]` defined by the class
+of the restriction of `f` to `V ∖ L` is the functional on `A[K]` defined by the class of `f`,
+composed with the restriction of germs `A[L] → A[K]`. -/
+theorem quotientEquivGermDual_mk_holomorphicRestrict {L : Compacts ℂ} {V : Opens ℂ}
+    (hKL : (K : Set ℂ) ⊆ L) (hLV : (L : Set ℂ) ⊆ V)
+    (f : holomorphicSections (V ⊓ K.toCloseds.compl)) :
+    quotientEquivGermDual hLV (Submodule.Quotient.mk (holomorphicRestrict (inf_le_inf_left V
+        (show L.toCloseds.compl ≤ K.toCloseds.compl from
+          (Closeds.complOrderIso ℂ).monotone (Compacts.toCloseds_mono hKL))) f)) =
+      (quotientEquivGermDual (hKL.trans hLV) (Submodule.Quotient.mk f)).comp
+        (restrict hKL) := by
+  ext g
+  -- represent `g` by a function `φ` holomorphic on the open set `U` where it is analytic, and
+  -- pair both sides along one cycle in `(U ∩ V) ∖ L` winding once around `L`
+  obtain ⟨φ, hφ, hφg⟩ := holomorphicGerms.exists_ofFun_eq (equivHolomorphicGerms g)
+  have hφg' : toGerm g = φ := by
+    rw [← coe_equivHolomorphicGerms, ← hφg, holomorphicGerms.coe_ofFun]
+  have hU : IsOpen {z | AnalyticAt ℂ φ z} := isOpen_analyticAt ℂ φ
+  have hφd : DifferentiableOn ℂ φ {z | AnalyticAt ℂ φ z} :=
+    fun z hz ↦ hz.differentiableAt.differentiableWithinAt
+  obtain ⟨Γ, hΓ, hΓU, hΓL⟩ :=
+    L.isCompact.exists_cycle_windingNumber_eq_one (hU.inter V.isOpen) (subset_inter hφ hLV)
+  rw [ContinuousLinearMap.comp_apply,
+    quotientEquivGermDual_mk_apply hLV _ hU hφ hφd hφg' hΓ hΓU hΓL,
+    quotientEquivGermDual_mk_apply (hKL.trans hLV) f hU (hKL.trans hφ) hφd
+      (toGerm_restrict_of_toGerm_eq hKL hφg') (hΓ.mono (sdiff_subset_sdiff_right hKL)) hΓU
+      fun z hz ↦ hΓL z (hKL hz)]
+  refine Cycle.integral_congr fun z hz ↦ ?_
+  have hz' := Cycle.isIn_iff.1 hΓ hz
+  rw [holomorphicRestrict_apply_of_mem _ _
+    (Compacts.mem_inf_compl_toCloseds.mpr ⟨hz'.1.2, hz'.2⟩)]
 
 end Hyperfunction
 
