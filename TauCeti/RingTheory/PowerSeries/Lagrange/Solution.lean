@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -83,8 +84,8 @@ private theorem lagrangeSolution_approx (φ : R⟦X⟧) (n : ℕ) :
     X ^ n ∣ lagrangeSolution φ - lagrangeIterate φ n := by
   refine X_pow_dvd_iff.mpr fun m hm ↦ ?_
   rw [map_sub, coeff_lagrangeSolution_iterate, sub_eq_zero]
-  exact sub_eq_zero.mp (X_pow_dvd_iff.mp
-    (lagrangeIterate_stable φ (m + 1) (m + 1) n le_rfl (by omega)) m (by omega))
+  exact coeff_eq_of_X_pow_dvd_sub
+    (lagrangeIterate_stable φ (m + 1) (m + 1) n le_rfl (by omega)) (by omega)
 
 /-- The Lagrange solution has constant coefficient zero. -/
 @[simp]
@@ -102,8 +103,8 @@ theorem lagrangeSolution_eq (φ : R⟦X⟧) :
   | succ n =>
     have h := X_pow_succ_dvd_X_mul_subst_sub (φ := φ)
       (constantCoeff_lagrangeSolution φ) (lagrangeSolution_approx φ (n + 1))
-    have hc := X_pow_dvd_iff.mp h (n + 1) (by omega)
-    rw [map_sub, sub_eq_zero, ← lagrangeIterate_succ] at hc
+    have hc := coeff_eq_of_X_pow_dvd_sub h (Nat.lt_succ_self (n + 1))
+    rw [← lagrangeIterate_succ] at hc
     rw [coeff_lagrangeSolution_iterate]
     exact hc.symm
 
@@ -122,7 +123,7 @@ theorem eq_lagrangeSolution {φ f : R⟦X⟧} (h : f = X * φ.subst f) :
       exact X_pow_succ_dvd_X_mul_subst_sub hf ih
   ext n
   rw [coeff_lagrangeSolution_iterate]
-  exact sub_eq_zero.mp (X_pow_dvd_iff.mp (hdvd (n + 1)) n (by omega))
+  exact coeff_eq_of_X_pow_dvd_sub (hdvd (n + 1)) n.lt_succ_self
 
 /-- A series is the Lagrange solution precisely when it satisfies the implicit equation. -/
 theorem eq_lagrangeSolution_iff (φ f : R⟦X⟧) :

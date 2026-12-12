@@ -233,6 +233,12 @@ section CoeffRing
 
 variable {R : Type*} [Ring R]
 
+/-- Series congruent modulo `X ^ n` have equal coefficients in degrees below `n`. -/
+theorem coeff_eq_of_X_pow_dvd_sub {f g : R⟦X⟧} {n m : ℕ}
+    (h : X ^ n ∣ f - g) (hm : m < n) : coeff m f = coeff m g := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact X_pow_dvd_iff.mp h m hm
+
 /-- Coefficient of `(-X) ^ n * f` at degree `k`. -/
 theorem coeff_neg_X_pow_mul (k n : ℕ) (f : R⟦X⟧) :
     coeff k ((-X : R⟦X⟧) ^ n * f) = (-1) ^ n * if n ≤ k then coeff (k - n) f else 0 := by
