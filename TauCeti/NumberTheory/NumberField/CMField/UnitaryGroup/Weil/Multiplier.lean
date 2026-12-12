@@ -34,6 +34,8 @@ Fock multipliers and `Δ_f` do not vanish, neither does `Δ`
 
 ## Main definitions
 
+* `TauCeti.fockUnitaryAt Φ w s`: the component at `w` of `g ∈ G_∞(s)` read through `Φ_w`, in the
+  unitary group `TauCeti.Fock.unitaryGroup s` of the Fock model.
 * `TauCeti.WeilData.weilMultiplier`: the adelic multiplier `Δ`.
 
 ## Main results
@@ -68,20 +70,21 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 /-- The component of `g ∈ G_∞(s)` at `w` read through `Φ_w`, as an element of the unitary group
 `TauCeti.Fock.unitaryGroup s` of the Fock model: `TauCeti.CMType.unitaryAt` followed by the
 identification of `U(diag s)(ℂ)` with `U(s)` (`TauCeti.Fock.signMatrix_eq_diagonal`). -/
-private def fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
+def fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
     infiniteAdelicUnitaryGroup E s →* Fock.unitaryGroup s :=
   (MulEquiv.subgroupCongr
     (congrArg unitaryGroupOf (Fock.signMatrix_eq_diagonal s)).symm).toMonoidHom.comp
       (Φ.unitaryAt w s)
 
 /-- The transport to `U(s)` does not change the matrix. -/
-private theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
+theorem coe_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) {s : ι → ℤˣ}
     (g : infiniteAdelicUnitaryGroup E s) :
     (fockUnitaryAt Φ w s g : GL ι ℂ) = Φ.unitaryAt w s g := by
   rw [fockUnitaryAt, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.subgroupCongr_apply]
 
 /-- The component of `G_∞(s)` at `w`, read in `U(s)` through `Φ_w`, is continuous. -/
-private theorem continuous_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
+@[fun_prop]
+theorem continuous_fockUnitaryAt (Φ : CMType E) (w : InfinitePlace E) (s : ι → ℤˣ) :
     Continuous (fockUnitaryAt Φ w s) :=
   continuous_induced_rng.2 <| (continuous_subtypeVal.comp (Φ.continuous_unitaryAt w s)).congr
     fun g ↦ (coe_fockUnitaryAt Φ w g).symm
