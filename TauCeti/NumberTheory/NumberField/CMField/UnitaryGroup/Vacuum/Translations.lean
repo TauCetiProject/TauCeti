@@ -35,6 +35,8 @@ places dividing a level `q`.
 
 ## Main results
 
+* `TauCeti.WeilData.ChainTranslation.isAdmissible_iff`,
+  `TauCeti.WeilData.ChainTranslation.isSupportedOn_iff`: the two conditions, unfolded.
 * `TauCeti.WeilData.ChainTranslation.IsAdmissible.mono`,
   `TauCeti.WeilData.ChainTranslation.IsSupportedOn.mono`: both conditions pass to larger sets of
   places.
@@ -86,6 +88,13 @@ def IsSupportedOn (S : Set (HeightOneSpectrum (𝓞 E))) (x : ChainTranslation E
 
 variable {a : 𝔸ᶠ[E]} {S S' : Set (HeightOneSpectrum (𝓞 E))} {x : ChainTranslation E X}
 
+theorem isAdmissible_iff :
+    IsAdmissible a S x ↔ ∀ j k, ∀ v ∉ S, (a * x j k) v ∈ v.adicCompletionIntegers E :=
+  Iff.rfl
+
+theorem isSupportedOn_iff : IsSupportedOn S x ↔ ∀ j k, ∀ v ∉ S, x j k v = 0 :=
+  Iff.rfl
+
 /-- Admissibility passes to a larger set of places. -/
 theorem IsAdmissible.mono (hx : IsAdmissible a S x) (hS : S ⊆ S') : IsAdmissible a S' x :=
   fun j k v hv ↦ hx j k v fun h ↦ hv (hS h)
@@ -102,6 +111,7 @@ theorem IsSupportedOn.isAdmissible (hx : IsSupportedOn S x) (a : 𝔸ᶠ[E]) : I
   exact zero_mem _
 
 /-- The zero translation is supported on every set of places. -/
+@[simp]
 theorem isSupportedOn_zero : IsSupportedOn S (0 : ChainTranslation E X) :=
   fun _ _ _ _ ↦ rfl
 
