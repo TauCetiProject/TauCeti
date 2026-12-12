@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.HermitianAction.AveragedPul
 public import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.Basic.NNReal.ISup
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -466,10 +467,10 @@ private theorem exists_sub_map_star_mem_and_valuation_sub_one_le {e : V ≃L[ℂ
   -- `g = F b w`, where `a c + b (star c) = 1`, so that `w - F (star c) g = F a (F c w)`
   obtain ⟨a, b, hab⟩ := hc
   have hwg : w - F (star c) (F b w) ∈ L := by
-    have hdg : F (star c) (F b w) = w - F a (F c w) := by
-      rw [← mul_apply_eq_comp, ← map_mul, mul_comm, eq_sub_of_add_eq' hab, map_sub, map_one,
-        map_mul, sub_apply, one_apply_eq_self, mul_apply_eq_comp]
-    rw [hdg, sub_sub_cancel]
+    -- apply `F` to `a c + (star c) b = 1` at `w`
+    have hdg : F a (F c w) + F (star c) (F b w) = w := by
+      simpa [mul_comm b] using congr($(congrArg F hab) w)
+    rw [← eq_sub_of_add_eq hdg]
     exact h.map_mem a hcw
   -- `E (F c z, F c (p ^ n • g)) = E (F c (F (star c) z), p ^ n • g)` pairs two vectors of `L`
   have hm : p ^ n • F b w ∈ L := by
@@ -481,11 +482,15 @@ private theorem exists_sub_map_star_mem_and_valuation_sub_one_le {e : V ≃L[ℂ
         1) < 1 := by
     have hl : F c (F (star c) z.out) ∈ L :=
       h.map_mem c ((ZLattice.mem_comap ℂ L _).mp z.out.property)
-    have h1 : Circle.exp (2 * π * h.appellHumbertData.riemannForm
-        (F c (F (star c) z.out)) (p ^ n • F b w)) = 1 :=
-      h.appellHumbertData.circleExp_two_pi_mul_riemannForm_eq_one ⟨_, hl⟩ ⟨_, hm⟩
-    rw [← F.map_apply_map_comm, h.riemannForm_apply_map, star_star, map_nsmul, map_nsmul,
-      nsmul_eq_mul, mul_left_comm, Circle.exp_natCast_mul] at h1
+    -- by adjointness, `E (F c (F (star c) z), p ^ n • g) = p ^ n * E (F c z, F c g)`, so the
+    -- phase `ζ = exp (2πi E (F c z, F c g))` is a `p ^ n`-th root of unity
+    have h1 : Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z.out) (F c (F b w))) ^
+        (p ^ n) = 1 := by
+      have h0 : Circle.exp (2 * π * h.appellHumbertData.riemannForm
+          (F c (F (star c) z.out)) (p ^ n • F b w)) = 1 :=
+        h.appellHumbertData.circleExp_two_pi_mul_riemannForm_eq_one ⟨_, hl⟩ ⟨_, hm⟩
+      rw [← F.map_apply_map_comm, h.riemannForm_apply_map, star_star] at h0
+      simpa only [map_nsmul, nsmul_eq_mul, mul_left_comm, Circle.exp_natCast_mul] using h0
     refine (pow_lt_one_iff (pow_ne_zero n hp.ne_zero)).mp
       ((v.map_sub_one_pow_le_of_pow_eq_one hp ?_).trans_lt hvp)
     rw [← Circle.coe_pow, h1, Circle.coe_one]
@@ -495,31 +500,6 @@ private theorem exists_sub_map_star_mem_and_valuation_sub_one_le {e : V ≃L[ℂ
   exact ⟨F b w, by rw [F.map_apply_map_comm c b]; exact h.map_mem b hcw, hwg, Finset.univ.sup r,
     (Finset.sup_lt_iff zero_lt_one).mpr fun z _ ↦ hζ z,
     fun z ↦ Finset.le_sup (f := r) (Finset.mem_univ z)⟩
-
-omit [NormedSpace ℂ V] [FiniteDimensional ℂ V] [DiscreteTopology L] [IsZLattice ℝ L] h in
-/-- If a bounded function `φ` on the torsion points satisfies `φ (x) ≤ max (φ (x + w)) (ρ · sup φ)`
-everywhere, with `ρ < 1`, then `(sup φ) ^ 2 ≤ sup_x φ (x) φ (x + w)`. -/
-private theorem iSup_sq_le_of_le_max {φ : L.torsionPoints → ℝ≥0} {w : L.torsionPoints}
-    (hS : BddAbove (Set.range fun x ↦ φ x * φ (x + w))) {ρ : ℝ≥0} (hρ : ρ < 1)
-    (h_le : ∀ x, φ x ≤ max (φ (x + w)) (ρ * ⨆ y, φ y)) :
-    (⨆ y, φ y) ^ 2 ≤ ⨆ x, φ x * φ (x + w) := by
-  set M := ⨆ y, φ y
-  set S := ⨆ x, φ x * φ (x + w)
-  -- every value of `φ` is at most `max (√S) (ρ M)`
-  have h_step (x : L.torsionPoints) : φ x ≤ max (NNReal.sqrt S) (ρ * M) := by
-    rcases le_max_iff.mp (h_le x) with hle | hle
-    · refine le_max_of_le_left (NNReal.le_sqrt_iff_sq_le.mpr ?_)
-      calc φ x ^ 2 = φ x * φ x := sq _
-        _ ≤ φ x * φ (x + w) := by gcongr
-        _ ≤ S := le_ciSup hS x
-    · exact le_max_of_le_right hle
-  -- and `M ≤ ρ M` forces `M = 0`
-  rcases le_max_iff.mp (ciSup_le h_step) with hle | hle
-  · exact NNReal.le_sqrt_iff_sq_le.mp hle
-  · have hM0 : M = 0 := by
-      by_contra hM0
-      exact (mul_lt_of_lt_one_left (pos_iff_ne_zero.mpr hM0) hρ).not_ge hle
-    simp [hM0]
 
 /-- **The constant `1` on the kernel of `c`.** Let `V ⧸ L` be a complex torus with a Hermitian
 action of a commutative ring `R` with involution, let `v` be a valuation of `ℂ`, and let `c ∈ R`
@@ -544,8 +524,7 @@ theorem hasShiftBound_one_of_averagedPullback_eq_smul {e : V ≃L[ℂ] V}
   rw [one_mul]
   calc thetaSize L v B f y ^ 2 ≤ (⨆ x, thetaSize L v B f x) ^ 2 := by
         grw [le_iSup_of_mem_thetaSizes hφ y]
-    _ ≤ _ := iSup_sq_le_of_le_max (bddAbove_of_mem_thetaSizes (mul_shift_mem_thetaSizes hφ hφ w))
-        hρ (h.thetaSize_le_max he hvμ hf (hμ f hf) hg hwg hζ)
+    _ ≤ _ := NNReal.iSup_sq_le_of_le_max hρ (h.thetaSize_le_max he hvμ hf (hμ f hf) hg hwg hζ)
 
 end Kernel
 
