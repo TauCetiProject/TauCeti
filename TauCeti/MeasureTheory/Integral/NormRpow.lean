@@ -36,9 +36,9 @@ the kernel bound used when the straight-segment estimate is averaged over a ball
 the Poincaré--Wirtinger inequality.  When `d > 1`, the exponents `s = (1 - d) q` with
 `q < d / (d - 1)` are the ones met in Hölder's inequality against the Riesz potential in Morrey's
 inequality.  When `d = 1`, the kernel is constant and imposes no upper bound on `q`.
-For `s > 1 - d` the integral over `ball x r` is `o(r)`, so a function dominated by
-`C ‖x - y‖ ^ s` near `x` has mean `r⁻¹ ∫_{B(x, r)} ‖f‖` tending to `0`: the smallness at a point
-under which the point is removable for weak derivatives.
+For `s > 1 - d` the integral over `ball x r` is `o(r)`, so a function `f` dominated by
+`C ‖x - y‖ ^ s` near `x` has `∫_{B(x, r)} ‖f‖ = o(r)`, i.e. `r⁻¹ ∫_{B(x, r)} ‖f‖` tends to `0`: the
+smallness at a point under which the point is removable for weak derivatives.
 
 On the real line, a pole may also sit off the line: for `e ∈ ℂ` and `s > -1`, the kernel
 `x ↦ |x - e| ^ s` has finite lower integral over every closed interval, since for `s ≤ 0` it is
@@ -52,7 +52,8 @@ at most `|x - Re e| ^ s`.
   supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow`: a function
-  dominated by `C ‖x - y‖ ^ s`, `s > 1 - d`, has mean over `ball x r` that is `o(r)`.
+  dominated by `C ‖x - y‖ ^ s`, `s > 1 - d`, has `∫_{B(x, r)} ‖f‖ = o(r)`, i.e.
+  `r⁻¹ ∫_{B(x, r)} ‖f‖ → 0`.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
@@ -399,10 +400,11 @@ theorem integral_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) {R : ℝ} (hR
   rw [h, ← Real.rpow_natCast, Nat.cast_sub hd.le, Nat.cast_one]
 
 open Filter Topology in
-/-- **Mean decay at a mild pole.** If `‖f y‖ ≤ C ‖x - y‖ ^ s` almost everywhere on a ball about
-`x`, with `1 - dim E < s`, then the mean `r⁻¹ ∫_{B(x, r)} ‖f‖` tends to `0` as `r → 0⁺`: it is at
-most a multiple of `r ^ (dim E + s - 1)`. This is the smallness in mean under which a point is
-removable for weak derivatives (`TauCeti.HasWeakFDerivOn.of_diff_singleton`). -/
+/-- **Integral decay at a mild pole.** If `‖f y‖ ≤ C ‖x - y‖ ^ s` almost everywhere on a ball about
+`x`, with `1 - dim E < s`, then `∫_{B(x, r)} ‖f‖ = o(r)`: the quotient `r⁻¹ ∫_{B(x, r)} ‖f‖`
+tends to `0` as `r → 0⁺`, being at most a multiple of `r ^ (dim E + s - 1)`. This is the smallness
+under which a point is removable for weak derivatives (`TauCeti.HasWeakFDerivOn.of_diff_singleton`).
+-/
 theorem tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow {F : Type*}
     [NormedAddCommGroup F] {f : E → F} {s C ρ : ℝ} (hs : 1 - (Module.finrank ℝ E : ℝ) < s)
     (x : E) (hρ : 0 < ρ) (hle : ∀ᵐ y ∂mu.restrict (ball x ρ), ‖f y‖ ≤ C * ‖x - y‖ ^ s) :

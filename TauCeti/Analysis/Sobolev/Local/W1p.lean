@@ -111,7 +111,7 @@ theorem memW1pLoc_iff_forall_w1p {u : E → ℝ} :
         (ae_mono hmono hae)
 
 /-- **Sobolev functions are local Sobolev functions.** The value of an element of `W1p μ Ω p`
-lies in `MemW1pLoc p Ω`, with weak derivative dual to its weak gradient. -/
+lies in `MemW1pLoc p Ω`. -/
 theorem W1p.memW1pLoc_value (u : W1p μ Ω p) : MemW1pLoc p Ω (W1p.value u) μ :=
   memW1pLoc_iff.2 ⟨(Lp.memLp (W1p.value u)).memLpLoc, _, W1p.hasWeakFDerivOn u,
     ((innerSL ℝ).comp_memLp' (Lp.memLp (W1p.gradient u))).memLpLoc⟩

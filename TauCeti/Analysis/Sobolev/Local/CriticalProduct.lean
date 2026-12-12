@@ -103,6 +103,12 @@ private theorem neg_log_rpow_le (hα : α ≤ 1) {R t : ℝ} (hR : R < 1) (ht : 
           simpa using Real.rpow_le_rpow_of_exponent_le h1.le hα]
     nlinarith
 
+/-- In dimension `d ≥ 2`, `1 / d ≤ 1 / 2`. -/
+private theorem inv_finrank_le_half (hd : 2 ≤ finrank ℝ E) : (finrank ℝ E : ℝ)⁻¹ ≤ 1 / 2 := by
+  have hd2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
+  rw [inv_le_comm₀ (by linarith) (by norm_num)]
+  linarith
+
 /-- On the punctured unit ball, `(-log ‖x‖) ^ α` is smooth. -/
 private theorem contDiffOn_neg_log_norm_rpow :
     ContDiffOn ℝ ∞ (fun x : E ↦ (-Real.log ‖x‖) ^ α) (ball (0 : E) 1 \ {0}) := by
@@ -123,14 +129,26 @@ private theorem norm_fderiv_neg_log_norm_rpow {x : E} (hx0 : x ≠ 0) (hx : ‖x
   have hd : HasFDerivAt (fun y : E ↦ (-Real.log ‖y‖) ^ α)
       ((-‖x‖⁻¹ * α * (-Real.log ‖x‖) ^ (α - 1)) • fderiv ℝ (fun y : E ↦ ‖y‖) x) x :=
     ((Real.hasDerivAt_log h0.ne').neg.rpow_const (Or.inl hL.ne')).comp_hasFDerivAt x hn
-  rw [hd.fderiv, norm_smul, norm_fderiv_norm hn.differentiableAt, mul_one, Real.norm_eq_abs,
-    abs_mul, abs_mul, abs_neg, abs_inv, abs_of_pos h0, abs_of_pos (Real.rpow_pos_of_pos hL _)]
+  rw [hd.fderiv, norm_smul, norm_fderiv_norm hn.differentiableAt]
+  simp [abs_of_pos (Real.rpow_pos_of_pos hL _)]
   field_simp
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
 /-! ### Integrability -/
+
+/-- On a ball of radius `R < 1`, for `α ≤ 1`, `(-log ‖x‖) ^ α` is almost everywhere at most
+`((-log R) ^ α + 3) ‖x‖ ^ (-1/2)`. -/
+private theorem ae_norm_neg_log_norm_rpow_le [Nontrivial E] (hα : α ≤ 1) {R : ℝ} (hR : R < 1) :
+    ∀ᵐ x ∂μ.restrict (ball (0 : E) R),
+      ‖(-Real.log ‖x‖) ^ α‖ ≤ ((-Real.log R) ^ α + 3) * ‖0 - x‖ ^ (-(1 / 2 : ℝ)) := by
+  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)] with x hx hx0
+  have h0 : 0 < ‖x‖ := norm_pos_iff.2 hx0
+  have hxR : ‖x‖ < R := mem_ball_zero_iff.1 hx
+  rw [zero_sub, norm_neg, Real.norm_of_nonneg (Real.rpow_nonneg
+    (neg_nonneg.2 (Real.log_nonpos h0.le (hxR.trans hR).le)) _)]
+  exact neg_log_rpow_le hα hR h0 hxR.le
 
 /-- For `α ≤ 1`, `(-log ‖x‖) ^ α` is in `Lᵈ` of every ball of radius less than `1`. -/
 private theorem memLp_neg_log_norm_rpow [Nontrivial E] (hα : α ≤ 1) {R : ℝ} (hR : R < 1) :
@@ -139,13 +157,8 @@ private theorem memLp_neg_log_norm_rpow [Nontrivial E] (hα : α ≤ 1) {R : ℝ
   refine isBounded_ball.memLp_of_ae_norm_le_mul_norm_sub_rpow (s := -(1 / 2))
     (C := (-Real.log R) ^ α + 3) (ENNReal.natCast_ne_top _)
     (by rw [ENNReal.toReal_natCast]; linarith) 0
-    ((measurable_norm.log.neg.pow_const α).aestronglyMeasurable) ?_
-  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)] with x hx hx0
-  have h0 : 0 < ‖x‖ := norm_pos_iff.2 hx0
-  have hxR : ‖x‖ < R := mem_ball_zero_iff.1 hx
-  rw [zero_sub, norm_neg, Real.norm_of_nonneg (Real.rpow_nonneg
-    (neg_nonneg.2 (Real.log_nonpos h0.le (hxR.trans hR).le)) _)]
-  exact neg_log_rpow_le hα hR h0 hxR.le
+    ((measurable_norm.log.neg.pow_const α).aestronglyMeasurable)
+    (ae_norm_neg_log_norm_rpow_le hα hR)
 
 /-- **The critical integrability of the gradient.** For `α ≠ 0` and `0 < r < 1`, the `d`-th power
 of the norm of the classical derivative of `(-log ‖x‖) ^ α` is integrable on `ball 0 r` exactly
@@ -179,9 +192,14 @@ private theorem integrableOn_norm_fderiv_neg_log_norm_rpow_pow_iff [Nontrivial E
     rw [div_pow, mul_pow]
     field_simp
     ring
+  -- Dropping the nonzero constant `|α|ᵈ` leaves the logarithmic profile.
+  have hconst : IntegrableOn (fun t : ℝ ↦ |α| ^ finrank ℝ E *
+        (t * Real.log (1 / t) ^ ((1 - α) * (finrank ℝ E : ℝ)))⁻¹) (Ioo 0 r) ↔
+      IntegrableOn (fun t : ℝ ↦ (t * Real.log (1 / t) ^ ((1 - α) * (finrank ℝ E : ℝ)))⁻¹)
+        (Ioo 0 r) :=
+    integrable_const_mul_iff (pow_pos (abs_pos.2 hα0) _).ne'.isUnit _
   rw [hrad, integrableOn_fun_norm_addHaar μ, integrableOn_congr_fun hprof measurableSet_Ioo,
-    IntegrableOn, integrable_const_mul_iff (pow_pos (abs_pos.2 hα0) _).ne'.isUnit, ← IntegrableOn,
-    integrableOn_inv_mul_log_const_div_rpow_iff hr0 hr1, ← div_lt_iff₀ hd, one_div]
+    hconst, integrableOn_inv_mul_log_const_div_rpow_iff hr0 hr1, ← div_lt_iff₀ hd, one_div]
   constructor <;> intro h <;> linarith
 
 /-! ### Membership in the local Sobolev class -/
@@ -218,15 +236,8 @@ theorem memW1pLoc_neg_log_norm_rpow (hd : 2 ≤ finrank ℝ E) (hα : α < 1 - (
       (μ := μ) (Ω := ⟨ball (0 : E) 1 \ {0}, isOpen_ball.sdiff isClosed_singleton⟩)
     refine hpunct.of_diff_singleton subset_rfl (hu.locallyIntegrableOn hp1 hlc)
       (hDu.locallyIntegrableOn hp1 hlc) ?_
-    refine tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow
-      (s := -(1 / 2 : ℝ)) (C := (-Real.log (1 / 2)) ^ α + 3) (by linarith) 0 one_half_pos ?_
-    filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)]
-      with x hx hx0
-    have h0 : 0 < ‖x‖ := norm_pos_iff.2 hx0
-    have hx2 : ‖x‖ < 1 / 2 := mem_ball_zero_iff.1 hx
-    rw [zero_sub, norm_neg, Real.norm_of_nonneg (Real.rpow_nonneg
-      (neg_nonneg.2 (Real.log_nonpos h0.le (by linarith))) _)]
-    exact neg_log_rpow_le hα1 (by norm_num) h0 hx2.le
+    exact tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow (by linarith) 0
+      one_half_pos (ae_norm_neg_log_norm_rpow_le hα1 (by norm_num))
   exact (memW1pLoc_iff.2 ⟨hu, _, hweak, hDu⟩).mono_exponent hp
 
 /-- **`(-log ‖x‖) ^ α` is not in `W^{1,d}_loc` for `α ≥ 1 - 1 / d`.** For `α ≠ 0` with
@@ -275,11 +286,7 @@ theorem memW1pLoc_neg_log_norm_rpow_iff (hd : 2 ≤ finrank ℝ E) {Ω : Opens E
   refine ⟨fun h ↦ not_le.1 fun hα ↦ ?_, fun hα ↦
     (memW1pLoc_neg_log_norm_rpow hd hα le_rfl).mono fun x hx ↦ hΩ hx⟩
   rcases eq_or_ne α 0 with rfl | hα0
-  · have hd2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
-    have : (finrank ℝ E : ℝ)⁻¹ ≤ 1 / 2 := by
-      rw [inv_le_comm₀ (by linarith) (by norm_num)]
-      linarith
-    linarith
+  · linarith [inv_finrank_le_half hd]
   · exact not_memW1pLoc_neg_log_norm_rpow h0 hα0 hα h
 
 /-! ### `W^{1,d}` is not closed under multiplication -/
@@ -295,10 +302,7 @@ theorem exists_w1p_not_exists_w1p_value_ae_eq_mul (hd : 2 ≤ finrank ℝ E)
     ∃ u : W1p μ ⊤ (finrank ℝ E), ¬ ∃ w : W1p μ ⊤ (finrank ℝ E),
       W1p.value w =ᵐ[μ] fun x ↦ W1p.value u x * W1p.value u x := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  have hd2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast hd
-  have hinv : (finrank ℝ E : ℝ)⁻¹ ≤ 1 / 2 := by
-    rw [inv_le_comm₀ (by linarith) (by norm_num)]
-    linarith
+  have hinv := inv_finrank_le_half hd
   set α : ℝ := (1 - (finrank ℝ E : ℝ)⁻¹) / 2 with hαdef
   have hα0 : 0 < α := by rw [hαdef]; linarith
   -- On `ball 0 (3/4)`, `u_α` is the value of an element `v` of `W^{1,d}`.
