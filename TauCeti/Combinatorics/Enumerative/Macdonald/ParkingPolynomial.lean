@@ -1,5 +1,12 @@
-import Mathlib.Algebra.MvPolynomial.Basic
-import Mathlib.Tactic.Order
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Tactic.Order
 
 /-!
 # Finite parking polynomials
@@ -9,6 +16,8 @@ decreasing vertical labels, and ordered attacks. It also proves the size-one
 formula identifying the parking polynomial with the sum of the alphabet
 variables.
 -/
+
+@[expose] public section
 
 namespace TauCeti.MacdonaldParkingFunctions
 
@@ -49,7 +58,7 @@ def area {n : ℕ} (a : Fin n → Fin n) : ℕ := ∑ i, (a i).val
 def wordDinv {n m : ℕ} (a : Fin n → Fin n) (w : Fin n → Fin m) : ℕ := by
   classical
   exact (Finset.univ.filter (fun ij : Fin n × Fin n ↦
-    attack a ij.1 ij.2 ∧ w ij.2 < w ij.1)).card
+    attack a ij.fst ij.snd ∧ w ij.snd < w ij.fst)).card
 
 /-- The finite parking polynomial weighted by dinv, area, and word-label monomials. -/
 def parkingPolynomial (n m : ℕ) : ParkingPoly m := by
@@ -102,6 +111,5 @@ theorem parkingPolynomial_one (m : ℕ) :
     wordDinv_fin_one, area_fin_one, prod_X_fin_one] using hlabels
 
 end
-
 
 end TauCeti.MacdonaldParkingFunctions
