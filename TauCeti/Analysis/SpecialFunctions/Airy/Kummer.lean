@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
 import TauCeti.Analysis.SpecialFunctions.Airy.Equation
+import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SecondTransformation
 
@@ -59,11 +60,7 @@ private theorem exp_neg_mul_kummer_airyZeta {a b c : ℂ} (hb : 2 * a = b) (hc :
         regularizedHGFun {a} {b} (2 * ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ))) =
       Gamma c / Gamma b * regularizedHGFun 0 {c} (z ^ 3 / 9) := by
   subst hb hc
-  have hz3 : (z ^ (3 / 2 : ℂ)) ^ 2 = z ^ 3 := by
-    rw [← cpow_nat_mul]
-    norm_num
-  rw [exp_neg_mul_kummer_two_mul hc', mul_pow, hz3]
-  ring_nf
+  rw [exp_neg_mul_kummer_two_mul hc', two_thirds_mul_cpow_three_halves_sq_div_four]
 
 /-- `(2/3)^r = 2^r / 3^r` for the principal power. -/
 private theorem two_div_three_cpow (r : ℂ) : (2 / 3 : ℂ) ^ r = (2 : ℂ) ^ r / (3 : ℂ) ^ r := by
@@ -137,8 +134,8 @@ theorem deriv_airyBi_eq_kummer (z : ℂ) :
     norm_num
   have c1 : (3 : ℂ) ^ (1 / 6 : ℂ) * Gamma (-1 / 3) / Gamma (1 / 3) *
       (Gamma (1 / 3) / Gamma (-1 / 3)) = (3 : ℂ) ^ (1 / 6 : ℂ) := by
-    rw [mul_div_assoc, mul_assoc, div_mul_div_comm, mul_comm (Gamma (1 / 3)),
-      div_self (mul_ne_zero hΓm hΓ1), mul_one]
+    field_simp
+    simpa only [neg_div] using div_self hΓm
   have c2 : (3 : ℂ) ^ (7 / 6 : ℂ) * (2 / 3 : ℂ) ^ (4 / 3 : ℂ) * Gamma (7 / 3) /
       ((2 : ℂ) ^ (7 / 3 : ℂ) * Gamma (2 / 3)) * (Gamma (5 / 3) / Gamma (7 / 3)) =
       (3 : ℂ) ^ (-1 / 6 : ℂ) / 3 := by

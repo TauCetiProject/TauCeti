@@ -134,25 +134,6 @@ private theorem exp_neg_mul_kummer_two_mul_ode (a b : ℂ) :
   rw [Function.iterate_succ_apply', Function.iterate_one] at hode
   linear_combination (2 * cexp (-x)) * hode
 
-/-- The equation of `₀F₁` in the variable `x²/4`: `x ↦ 𝐅(c, x²/4)` satisfies
-`x f'' + (2c − 1) f' − x f = 0`, written with explicit derivatives. -/
-private theorem regularizedHGFun_sq_div_four_ode (c : ℂ) :
-    ∃ G' G'' : ℂ → ℂ, (∀ x, HasDerivAt (fun x => regularizedHGFun 0 {c} (4⁻¹ * x ^ 2)) (G' x) x) ∧
-      (∀ x, HasDerivAt G' (G'' x) x) ∧
-      ∀ x, x * G'' x + (2 * c - 1) * G' x - x * regularizedHGFun 0 {c} (4⁻¹ * x ^ 2) = 0 := by
-  have h1 (x : ℂ) : HasDerivAt (fun x => 2⁻¹ * x * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2))
-      (2⁻¹ * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2) +
-        2⁻¹ * x * (2 * 4⁻¹ * x * regularizedHGFun 0 {c + 1 + 1} (4⁻¹ * x ^ 2))) x :=
-    (((hasDerivAt_id x).const_mul 2⁻¹).mul
-      (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (c + 1) 4⁻¹ x)).congr_deriv
-        (by simp only [id]; ring)
-  refine ⟨fun x => 2⁻¹ * x * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2), _,
-    fun x => (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq c 4⁻¹ x).congr_deriv (by ring),
-    h1, fun x => ?_⟩
-  have h := regularizedHGFun_zero_singleton_eq_mul_add_mul c (4⁻¹ * x ^ 2)
-  rw [show c + 2 = c + 1 + 1 by ring] at h
-  linear_combination (-x) * h
-
 /-- **Kummer's second transformation** (DLMF 13.6.9 with 10.39.5, in regularized form):
 `e^{−x} 𝐌(a, 2a, 2x) = Γ(a + ½) Γ(2a)⁻¹ 𝐅(a + ½, x²/4)` for all complex `x`, whenever `a + ½` is
 not a nonpositive integer. When `2a` is a nonpositive even integer both sides are `0`, the right
@@ -174,7 +155,15 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
   have hb (n : ℕ) : 2 * a + n ≠ 0 := fun h => hpole n (by linear_combination h)
   have hΓ : Gamma (a + 1 / 2) ≠ 0 := Gamma_ne_zero ha
   obtain ⟨F', F'', hF, hF', hFode⟩ := exp_neg_mul_kummer_two_mul_ode a (2 * a)
-  obtain ⟨G', G'', hG, hG', hGode⟩ := regularizedHGFun_sq_div_four_ode (a + 1 / 2)
+  let G' := fun x => 2⁻¹ * x * regularizedHGFun 0 {a + 1 / 2 + 1} (4⁻¹ * x ^ 2)
+  have hG (x : ℂ) : HasDerivAt
+      (fun x => regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2)) (G' x) x :=
+    (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq _ _ x).congr_deriv (by ring)
+  have hG' (x : ℂ) : HasDerivAt G' (deriv G' x) x := by
+    apply DifferentiableAt.hasDerivAt
+    dsimp [G']
+    fun_prop
+  have hGode := regularizedHGFun_sq_div_four_ode (a + 1 / 2)
   set K := Gamma (a + 1 / 2) / Gamma (2 * a) with hK
   have hM0 : regularizedHGFun {a} {2 * a} (2 * 0) = (Gamma (2 * a))⁻¹ := by simp
   have hF0 : regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * 0 ^ 2) = (Gamma (a + 1 / 2))⁻¹ := by
@@ -182,11 +171,12 @@ theorem exp_neg_mul_kummer_two_mul {a : ℂ} (ha : ∀ k : ℕ, a + 1 / 2 ≠ -k
   have h := eq_zero_of_hasDerivAt_of_mul_add_mul_add_mul (c := -1)
     (w := fun x => cexp (-x) * regularizedHGFun {a} {2 * a} (2 * x) -
       K * regularizedHGFun 0 {a + 1 / 2} (4⁻¹ * x ^ 2))
-    (w' := fun x => F' x - K * G' x) (w'' := fun x => F'' x - K * G'' x) hb
+    (w' := fun x => F' x - K * G' x) (w'' := fun x => F'' x - K * deriv G' x) hb
     (fun x => (hF x).sub ((hG x).const_mul K)) (fun x => (hF' x).sub ((hG' x).const_mul K))
     (fun x => by linear_combination hFode x - K * hGode x) (by
-      rw [neg_zero, Complex.exp_zero, one_mul, hM0, hF0, hK, div_mul_eq_mul_div,
-        mul_inv_cancel₀ hΓ, one_div, sub_self])
+      simp only [neg_zero, Complex.exp_zero, one_mul, hM0, hF0, hK, div_mul_eq_mul_div]
+      rw [mul_inv_cancel₀ hΓ]
+      simp)
   have hx := congrFun h x
   simp only [Pi.zero_apply, sub_eq_zero] at hx
   rw [div_eq_inv_mul (x ^ 2)]
