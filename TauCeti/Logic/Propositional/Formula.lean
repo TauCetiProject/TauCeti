@@ -178,6 +178,22 @@ theorem or_ne_left : or φ ψ ≠ φ :=
 theorem or_ne_right : or φ ψ ≠ ψ :=
   ne_of_apply_ne size (by rw [size_or]; omega)
 
+/-- The left operand of a conjunction differs from the conjunction itself. -/
+@[simp]
+theorem left_ne_and : φ ≠ and φ ψ := (and_ne_left φ ψ).symm
+
+/-- The right operand of a conjunction differs from the conjunction itself. -/
+@[simp]
+theorem right_ne_and : ψ ≠ and φ ψ := (and_ne_right φ ψ).symm
+
+/-- The left operand of a disjunction differs from the disjunction itself. -/
+@[simp]
+theorem left_ne_or : φ ≠ or φ ψ := (or_ne_left φ ψ).symm
+
+/-- The right operand of a disjunction differs from the disjunction itself. -/
+@[simp]
+theorem right_ne_or : ψ ≠ or φ ψ := (or_ne_right φ ψ).symm
+
 /-! ### Satisfiability, equivalence and equisatisfiability -/
 
 /-- A formula is **satisfiable** when it evaluates to `true` under some assignment. -/

@@ -326,10 +326,7 @@ private theorem defClauses_shape (φ : PropForm V) (b : Bool) :
     cases b <;> simp only [defClauses_true_and, defClauses_false_and, defClauses_true_or,
       defClauses_false_or, Finset.forall_mem_insert, Finset.forall_mem_union,
       hpair, Finset.card_le_three, true_and]
-    all_goals
-      simp_all [Clause.isTautology_iff, Std.Sat.Literal.negate_mk,
-        (and_ne_left φ ψ).symm, (and_ne_right φ ψ).symm,
-        (or_ne_left φ ψ).symm, (or_ne_right φ ψ).symm]
+    all_goals simp_all [Clause.isTautology_iff, Std.Sat.Literal.negate_mk]
 
 /-- Every defining clause has at most three literals. -/
 theorem card_le_three_of_mem_defClauses (hC : C ∈ φ.defClauses b) : C.card ≤ 3 :=
