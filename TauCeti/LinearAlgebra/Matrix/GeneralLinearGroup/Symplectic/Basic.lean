@@ -163,6 +163,10 @@ theorem coe_ofSymplecticGroup (S : Matrix.symplecticGroup l R) :
       (S : Matrix (l ⊕ l) (l ⊕ l) R) :=
   MonoidHom.coe_toHomUnits _ S
 
+/-- Reading Mathlib's symplectic group into the general linear group is injective. -/
+theorem ofSymplecticGroup_injective : Function.Injective (ofSymplecticGroup l R) := fun S T h ↦
+  Subtype.ext <| by rw [← coe_ofSymplecticGroup, h, coe_ofSymplecticGroup]
+
 /-- A symplectic matrix, read into the general linear group, lies in the symplectic subgroup. -/
 theorem ofSymplecticGroup_mem (S : Matrix.symplecticGroup l R) :
     ofSymplecticGroup l R S ∈ GLSymplectic l R := by
@@ -324,6 +328,28 @@ theorem coe_mulEquivSymplecticGroup_symm_apply (A : Matrix.symplecticGroup l R) 
     ((mulEquivSymplecticGroup l R).symm A)
   rw [MulEquiv.apply_symm_apply] at h
   simpa only [coe_ofSymplecticGroup] using h.symm
+
+section Map
+
+variable {S : Type*} [CommRing S]
+
+/-- The reduction along `f` of a symplectic matrix read into the general linear group has the
+entrywise image as underlying matrix. -/
+theorem coe_map_ofSymplecticGroup (f : R →+* S) (A : Matrix.symplecticGroup l R) :
+    (Matrix.GeneralLinearGroup.map f (ofSymplecticGroup l R A) : Matrix (l ⊕ l) (l ⊕ l) S) =
+      (A : Matrix (l ⊕ l) (l ⊕ l) R).map f := by
+  ext i j
+  rw [Matrix.GeneralLinearGroup.map_apply, coe_ofSymplecticGroup, Matrix.map_apply]
+
+/-- The reduction along `f` of a symplectic matrix, read into `TauCeti.GLSymplectic`, has the
+entrywise image as underlying matrix. -/
+theorem coe_map_mulEquivSymplecticGroup_symm (f : R →+* S) (A : Matrix.symplecticGroup l R) :
+    ((map l f ((mulEquivSymplecticGroup l R).symm A) : GL (l ⊕ l) S) :
+        Matrix (l ⊕ l) (l ⊕ l) S) =
+      (A : Matrix (l ⊕ l) (l ⊕ l) R).map f := by
+  rw [coe_map, coe_mulEquivSymplecticGroup_symm_apply, coe_map_ofSymplecticGroup]
+
+end Map
 
 
 end GLSymplectic
