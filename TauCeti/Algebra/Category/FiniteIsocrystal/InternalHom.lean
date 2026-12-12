@@ -167,15 +167,17 @@ noncomputable def dualTensorNatIsoInternalHom (D : FiniteIsocrystal.{u} σ) :
   NatIso.ofComponents (dualTensorIsoInternalHom D) (by
     intro D₁ D₂ f
     apply hom_ext
-    apply TensorProduct.ext' (M := Module.Dual L D)
-    intro ℓ y
-    apply LinearMap.ext
-    intro x
-    simp only [MonoidalCategory.tensorLeft, MonoidalCategory.curriedTensor_obj_map, hom_comp,
-      LinearMap.comp_apply, hom_whiskerLeft, internalHomFunctor]
-    rw [LinearMap.lTensor_tmul _ _ ℓ y, internalHomMap_apply (𝟙 D) f, hom_id,
-      LinearMap.id_apply, dualTensorIsoInternalHom_hom_tmul, dualTensorIsoInternalHom_hom_tmul,
-      map_smul])
+    simp only [hom_comp, dualTensorIsoInternalHom, isoMk_hom_hom,
+      toLinearMap_dualTensorHomEquiv, internalHomFunctor, MonoidalCategory.tensorLeft,
+      internalHomMap]
+    -- Precomposition by the identity disappears from the underlying Hom map.
+    have hid : (LinearMap.id : D →ₗ[L] D).lcomp L D₁ = LinearMap.id := by
+      ext g x
+      rfl
+    change (dualTensorHom L D D₂).comp (f.hom.lTensor _) =
+      ((f.hom.compRight L).comp ((LinearMap.id : D →ₗ[L] D).lcomp L D₁)).comp
+        (dualTensorHom L D D₁)
+    rw [hid, LinearMap.comp_id, dualTensorHom_comp_lTensor])
 
 @[simp]
 theorem dualTensorNatIsoInternalHom_hom_app (D D' : FiniteIsocrystal.{u} σ) :
@@ -217,6 +219,8 @@ theorem ihom_adjunction_homEquiv_symm_apply (f : D₂ ⟶ internalHom D₁ D₃)
     (Adjunction.homEquiv_ofNatIsoRight_symm_apply (tensorLeftAdjunction (ᘁD₁) D₁)
       (dualTensorNatIsoInternalHom D₁) f)
 
+/-- Categorical uncurrying evaluates `x ⊗ y` as `f y x` because the internal Hom
+takes the left tensor factor as its source. -/
 @[simp]
 theorem uncurry_hom_tmul (f : D₂ ⟶ internalHom D₁ D₃) (x : D₁) (y : D₂) :
     (MonoidalClosed.uncurry f).hom (x ⊗ₜ[L] y) = f.hom y x := by
@@ -231,6 +235,8 @@ theorem uncurry_hom_tmul (f : D₂ ⟶ internalHom D₁ D₃) (x : D₁) (y : D�
   exact congrArg (fun h : D₁ →ₗ[L] D₃ => h x)
     (dualTensorHom_dualTensorHomEquiv_symm (f.hom y))
 
+/-- Categorical currying moves the left tensor factor into the internal Hom.
+Hence its underlying linear map uses `.flip` to reverse the arguments of `TensorProduct.curry`. -/
 @[simp]
 theorem curry_hom (f : D₁ ⊗ D₂ ⟶ D₃) :
     (MonoidalClosed.curry f).hom = (TensorProduct.curry f.hom).flip := by

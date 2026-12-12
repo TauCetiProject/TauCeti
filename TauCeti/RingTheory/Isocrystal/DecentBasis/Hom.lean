@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
-import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Basis.LinearMap
 
 /-!
 # Newton slopes of internal Homs
@@ -37,35 +37,6 @@ variable {L V W : Type*} [Field L] [AddCommGroup V] [Module L V]
   {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ] W}
   {H : (V →ₗ[L] W) →ₛₗ[σ] (V →ₗ[L] W)}
 
-/-- An elementary map from a source basis vector of exponent `a` to a target basis vector
-of exponent `b` has exponent `b - a` in the internal Hom. -/
-private theorem iterate_hom_basis {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq ι] {π : L} (hπ : π ≠ 0)
-    (hH : ∀ f x, H f (Φ x) = Ψ (f x))
-    (e : Basis ι L V) (f : Basis κ L W) {n : ℕ} {a : ι → ℤ} {b : κ → ℤ}
-    (he : ∀ i, Φ^[n] (e i) = π ^ a i • e i)
-    (hf : ∀ j, Ψ^[n] (f j) = π ^ b j • f j) (p : κ × ι) :
-    H^[n] (e.linearMap f p) = π ^ (b p.1 - a p.2) • e.linearMap f p := by
-  apply e.ext
-  intro i
-  apply (smul_right_injective _ (zpow_ne_zero (a i) hπ))
-  dsimp only
-  have hiter (k : ℕ) (g : V →ₗ[L] W) (x : V) :
-      (H^[k] g) (Φ^[k] x) = Ψ^[k] (g x) := by
-    induction k with
-    | zero => rfl
-    | succ k ih =>
-      rw [iterate_succ_apply', iterate_succ_apply', hH, ih, iterate_succ_apply']
-  have h := hiter n (e.linearMap f p) (e i)
-  rw [he, map_smul] at h
-  rw [h, LinearMap.smul_apply, smul_smul, Basis.linearMap_apply_apply]
-  by_cases hi : p.2 = i
-  · subst i
-    rw [ite_eq_left rfl, hf, ← zpow_add₀ hπ]
-    congr 2
-    omega
-  · simp [hi, iterate_map_zero]
-
 /-- **Newton slopes of an internal Hom.** If `Φ` has slopes `s` and `Ψ` has slopes `t`,
 then any semilinear map on `V →ₗ[L] W` compatible with evaluation has slopes `t j - s i`.
 For bijective `Φ` and `Ψ` this is the usual Frobenius `f ↦ Ψ ∘ f ∘ Φ⁻¹`.
@@ -85,7 +56,7 @@ theorem HasNewtonSlopes.hom {ι κ : Type*} [Finite ι] [Finite κ] {π : L}
   · push_cast
     rw [ha, hb]
     ring
-  · exact iterate_hom_basis hπ hH e f (he q) (by simpa [Nat.mul_comm q r] using hf r) p
+  · exact iterate_basis_linearMap hπ hH e f (he q) (by simpa [Nat.mul_comm q r] using hf r) p
 
 section Equivalences
 
