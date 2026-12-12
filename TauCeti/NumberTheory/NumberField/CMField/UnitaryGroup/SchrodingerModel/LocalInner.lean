@@ -12,7 +12,7 @@ import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.VacuumProjection
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
 
 /-!
 # Local inner products in the Schrödinger model

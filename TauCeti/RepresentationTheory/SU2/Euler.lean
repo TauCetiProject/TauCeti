@@ -22,12 +22,14 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 ## Main definitions
 
 * `TauCeti.SU2.eulerMiddle β`: the middle factor `b_β`.
+* `TauCeti.SU2.eulerMiddleX θ`: the one-parameter subgroup `exp(iθJ_x)`.
 * `TauCeti.SU2.euler α β γ`: the Euler element.
 * `TauCeti.SU2.eulerBox`: the box `0 ≤ α < 2π`, `0 < β < π`, `-2π ≤ γ < 2π`.
 
 ## Main results
 
 * `TauCeti.SU2.coe_euler`: the four entries of `euler α β γ`.
+* `TauCeti.SU2.eulerMiddleX_eq_euler`: the `J_x` factor in Edmonds's Euler angles.
 * `TauCeti.SU2.normSq_euler_apply_zero_zero`, `TauCeti.SU2.cos_eq_two_mul_normSq_euler_sub_one`:
   the squared modulus of the top-left entry determines the cosine of the middle angle.
 * `TauCeti.SU2.eulerMiddle_mul_euler_apply_zero_zero`,
@@ -248,6 +250,69 @@ theorem trace_euler (α β γ : ℝ) :
   rw [coe_euler, Matrix.trace_fin_two_of, ← mul_add, ← h]
   push_cast
   ring
+
+/-! ### The one-parameter subgroup `exp(itJ_x)` -/
+
+/-- The middle factor `[[cos(θ/2), i sin(θ/2)], [i sin(θ/2), cos(θ/2)]]` of Vilenkin and
+Klimyk, which is `exp(iθJ_x)` at spin one half. -/
+noncomputable def eulerMiddleX (θ : ℝ) : SU2 :=
+  ofPair (Real.cos (θ / 2)) (I * Real.sin (θ / 2)) (by
+    rw [normSq_ofReal, normSq_mul, normSq_I, normSq_ofReal, one_mul]
+    nlinarith [Real.cos_sq_add_sin_sq (θ / 2)])
+
+/-- The entries of `eulerMiddleX θ`. -/
+@[simp]
+theorem coe_eulerMiddleX (θ : ℝ) :
+    (eulerMiddleX θ : Matrix (Fin 2) (Fin 2) ℂ) =
+      !![(Real.cos (θ / 2) : ℂ), I * Real.sin (θ / 2);
+        I * Real.sin (θ / 2), (Real.cos (θ / 2) : ℂ)] := by
+  simp only [eulerMiddleX, coe_ofPair, map_mul, conj_I, Complex.conj_ofReal, neg_mul, neg_neg]
+
+/-- The factor `exp(iθJ_x)` at angle `0` is the identity. -/
+@[simp]
+theorem eulerMiddleX_zero : eulerMiddleX 0 = 1 := by
+  apply Subtype.ext
+  rw [coe_eulerMiddleX, OneMemClass.coe_one, Matrix.one_fin_two]
+  simp
+
+/-- The factors `exp(iθJ_x)` form a one-parameter subgroup. -/
+@[simp]
+theorem eulerMiddleX_add (θ θ' : ℝ) :
+    eulerMiddleX (θ + θ') = eulerMiddleX θ * eulerMiddleX θ' := by
+  apply Subtype.ext
+  rw [Submonoid.coe_mul, coe_eulerMiddleX, coe_eulerMiddleX, coe_eulerMiddleX,
+    Matrix.mul_fin_two, add_div, Real.cos_add, Real.sin_add]
+  push_cast
+  congr 1
+  ext i j
+  -- the diagonal entries use `I * I = -1`
+  fin_cases i <;> fin_cases j <;> simp
+  · linear_combination (-(sin ((θ : ℂ) / 2) * sin ((θ' : ℂ) / 2))) * I_mul_I
+  · ring
+  · ring
+  · linear_combination (-(sin ((θ : ℂ) / 2) * sin ((θ' : ℂ) / 2))) * I_mul_I
+
+/-- The factor `exp(iθJ_x)` at `-θ` is the inverse of the factor at `θ`. -/
+@[simp]
+theorem eulerMiddleX_neg (θ : ℝ) : eulerMiddleX (-θ) = (eulerMiddleX θ)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← eulerMiddleX_add, neg_add_cancel, eulerMiddleX_zero])
+
+/-- `exp(iθJ_x)` is `exp(iθJ_y)` conjugated by the torus element of angle `π / 4`: in Euler
+angles, `eulerMiddleX θ = euler (π / 2) θ (-(π / 2))`. -/
+theorem eulerMiddleX_eq_euler (θ : ℝ) : eulerMiddleX θ = euler (π / 2) θ (-(π / 2)) := by
+  have h₀ : I * ((((π / 2 : ℝ) : ℂ) + ((-(π / 2) : ℝ) : ℂ)) / 2) = 0 := by
+    push_cast
+    ring
+  have h₁ : I * ((((π / 2 : ℝ) : ℂ) - ((-(π / 2) : ℝ) : ℂ)) / 2) = (π / 2 : ℂ) * I := by
+    push_cast
+    ring
+  refine eq_of_topRow_eq ?_ ?_
+  · rw [coe_eulerMiddleX, coe_euler]
+    simp only [Matrix.of_apply, Matrix.cons_val_zero]
+    rw [h₀, exp_zero, mul_one]
+  · rw [coe_eulerMiddleX, coe_euler]
+    simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [h₁, exp_pi_div_two_mul_I, mul_comm]
 
 /-! ### Covering and bijectivity -/
 

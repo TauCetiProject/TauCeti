@@ -42,11 +42,11 @@ private theorem half_extendedGauge_eq (s : Set X) :
   norm_num
 
 /-- A local doubling bound compares the closed-ball cost and the diameter gauge on every set. -/
-theorem radiusCoverValue_doubling_bounds [Nonempty X] (hf : IsDimensionGauge f) {K : ℝ≥0}
+theorem radiusCoverValue_doubling_bounds (hf : IsDimensionGauge f) {K : ℝ≥0}
     (hK : K ≠ 0) (h : ∀ᶠ r in 𝓝 0, f (2 * r) ≤ K * f r) (s : Set X) :
     radiusCoverValue (extendedGauge f) s ≤ Measure.mkMetric (extendedGauge f) s ∧
     Measure.mkMetric (extendedGauge f) s ≤ (K : ℝ≥0∞) * radiusCoverValue (extendedGauge f) s := by
-  refine ⟨radiusCoverValue_le_mkMetric hf.extendedGauge_zero s, ?_⟩
+  refine ⟨radiusCoverValue_le_mkMetric (m := extendedGauge f) s, ?_⟩
   have ht : Tendsto (fun r : ℝ≥0 ↦ r / 2) (𝓝 0) (𝓝 0) := by
     simpa using (continuous_id.div_const (2 : ℝ≥0)).tendsto 0
   have hh : ∀ᶠ r in 𝓝 0, f r ≤ K * f (r / 2) := by
@@ -58,7 +58,7 @@ theorem radiusCoverValue_doubling_bounds [Nonempty X] (hf : IsDimensionGauge f) 
     (mkMetric_half_le_radiusCoverValue (monotone_extendedGauge hf.mono) s) _)
 
 /-- For a ratio tending to infinity the comparison constant is exactly the doubling bound 2 ^ k. -/
-theorem radiusCoverValue_ratio_bounds [Nonempty X] {k : ℕ} (hf : IsDimensionGauge f)
+theorem radiusCoverValue_ratio_bounds {k : ℕ} (hf : IsDimensionGauge f)
     (h : GaugeRatioMonotone k f) (ht : Tendsto (fun r ↦ f r / r ^ k) (𝓝[>] 0) atTop)
     (s : Set X) :
     radiusCoverValue (extendedGauge f) s ≤ Measure.mkMetric (extendedGauge f) s ∧
@@ -73,12 +73,12 @@ variable {k : ℕ}
 
 /-- Finite positive limiting ratio gives the same radius comparison, even if the
 ratio is monotone in the other direction or has no eventual monotonicity at all. -/
-theorem radiusCoverValue_finiteRatio_bounds [Nonempty X] (hf : IsDimensionGauge f) {L : ℝ≥0}
+theorem radiusCoverValue_finiteRatio_bounds (hf : IsDimensionGauge f) {L : ℝ≥0}
     (hL : 0 < L) (ht : Tendsto (fun r ↦ f r / r ^ k) (𝓝[>] 0) (𝓝 L)) (s : Set X) :
     radiusCoverValue (extendedGauge f) s ≤ Measure.mkMetric (extendedGauge f) s ∧
     Measure.mkMetric (extendedGauge f) s ≤
       (2 : ℝ≥0∞) ^ k * radiusCoverValue (extendedGauge f) s := by
-  refine ⟨radiusCoverValue_le_mkMetric hf.extendedGauge_zero s, ?_⟩
+  refine ⟨radiusCoverValue_le_mkMetric (m := extendedGauge f) s, ?_⟩
   have hh : Tendsto (fun r : ℝ≥0 ↦ r / 2) (𝓝[>] 0) (𝓝[>] 0) := by
     apply tendsto_nhdsWithin_iff.mpr
     refine ⟨?_, ?_⟩
@@ -103,11 +103,11 @@ theorem radiusCoverValue_finiteRatio_bounds [Nonempty X] (hf : IsDimensionGauge 
     (mkMetric_half_le_radiusCoverValue (monotone_extendedGauge hf.mono) s) _)
 
 /-- Both covering conventions vanish on reference-finite sets when the limiting ratio is zero. -/
-theorem radiusCoverValue_eq_zero_of_ratio_zero [Nonempty X] (hf : IsDimensionGauge f)
+theorem radiusCoverValue_eq_zero_of_ratio_zero (hf : IsDimensionGauge f)
     (ht : Tendsto (fun r ↦ f r / r ^ k) (𝓝[>] 0) (𝓝 0)) {s : Set X}
     (hs : Measure.hausdorffMeasure (k : ℝ) s ≠ ∞) : radiusCoverValue (extendedGauge f) s = 0 := by
   apply le_antisymm _ zero_le
-  refine (radiusCoverValue_le_mkMetric hf.extendedGauge_zero s).trans_eq ?_
+  refine (radiusCoverValue_le_mkMetric (m := extendedGauge f) s).trans_eq ?_
   apply mkMetric_zero_of_tendsto_gaugeRatio_zero hf.zero (fun r hr ↦ pow_pos hr k) ht
   rwa [mkMetric_extendedGauge_pow]
 
