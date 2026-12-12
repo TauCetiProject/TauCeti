@@ -11,8 +11,9 @@ public import TauCeti.Logic.Propositional.UnitResolution
 /-!
 # Unit propagation and unit derivations
 
-A unit derivation starts at an input clause and deletes literals whose negations have been
-propagated. This also characterizes the empty clause, including when it is itself an input.
+Unit resolution on `S` augmented by singleton clauses from `M` derives exactly the clauses
+obtained from a clause in `S` or a singleton from `M` by deleting zero or more literals
+whose negations propagate from `S` and `M`.
 -/
 
 public section
@@ -27,11 +28,15 @@ variable {V : Type*} [DecidableEq V] {S : Set (Clause V)} {M : Set (Literal V)}
 /-- A propagated literal has a unit derivation from the input clauses and initial units. -/
 theorem Propagated.unitDerivable (h : Propagated S M l) :
     UnitDerivable (S ∪ (fun k ↦ ({k} : Clause V)) '' M) {l} := by
-  induction h with
-  | of_mem hl => exact .of_mem (.inr ⟨_, hl, rfl⟩)
-  | @unit D k hD hk _ ih =>
+  refine h.mem_of_isPropagationClosed
+    (N := {k | UnitDerivable (S ∪ (fun j ↦ ({j} : Clause V)) '' M) {k}}) ?_ ?_
+  · intro k hk
+    exact UnitDerivable.of_mem (Set.mem_union_right _ (Set.mem_image_of_mem _ hk))
+  · apply isPropagationClosed_iff.mpr
+    intro D hD k hk ih
+    change UnitDerivable _ {k}
     rw [← Finset.sdiff_erase_self hk]
-    refine UnitDerivable.sdiff (.of_mem (.inl hD)) ?_
+    refine UnitDerivable.sdiff (.of_mem (Set.mem_union_left _ hD)) ?_
     exact fun j hj hj' ↦ ih j hj (Finset.mem_erase.mp hj').1
 
 omit [DecidableEq V] in
@@ -39,14 +44,19 @@ private theorem propagated_of_unit_subset {D : Clause V}
     (hD : D ∈ S ∪ (fun k ↦ ({k} : Clause V)) '' M) (hl : l ∈ D)
     (hp : ∀ k ∈ D, k ∉ ({l} : Clause V) → Propagated S M k.negate) :
     Propagated S M l := by
+  simp only [Set.mem_union, Set.mem_image] at hD
   rcases hD with hD | ⟨k, hk, rfl⟩
   · exact .unit hD hl fun k h hne ↦ hp k h (by simpa using hne)
   · obtain rfl := Finset.mem_singleton.mp hl
     exact .of_mem hk
 
-/-- A clause is unit derivable exactly when it is an input clause with some
-literals deleted, each of whose negations can be propagated. -/
-theorem unitDerivable_iff_exists_subset_propagated :
+/-- Unit resolution on `S` augmented by the singleton clauses from `M` derives `C` exactly
+when `C` comes from a clause in `S` or a singleton from `M` by deleting zero or more literals
+whose negations propagate from `S` and `M`.
+
+For `C = ∅`, simplification gives the refutation criterion for this augmented input:
+every literal of some clause in `S` or singleton from `M` has a propagated negation. -/
+theorem unitDerivable_iff_exists_subset_and_propagated_negate_of_notMem :
     UnitDerivable (S ∪ (fun k ↦ ({k} : Clause V)) '' M) C ↔
       ∃ D ∈ S ∪ (fun k ↦ ({k} : Clause V)) '' M, C ⊆ D ∧
         ∀ k ∈ D, k ∉ C → Propagated S M k.negate := by
@@ -68,18 +78,13 @@ theorem unitDerivable_iff_exists_subset_propagated :
     exact (UnitDerivable.of_mem hD).sdiff fun k hk hd ↦
       (hp k hk (Finset.mem_sdiff.mp hd).2).unitDerivable
 
-/-- Propagated literals are precisely the unit clauses obtainable by unit resolution. -/
+/-- A literal `l` propagates from `S` and `M` exactly when `{l}` is unit derivable from
+`S` augmented by the singleton clauses from `M`. -/
+@[simp ←]
 theorem propagated_iff_unitDerivable :
     Propagated S M l ↔ UnitDerivable (S ∪ (fun k ↦ ({k} : Clause V)) '' M) {l} := by
   refine ⟨Propagated.unitDerivable, fun h ↦ ?_⟩
-  obtain ⟨D, hD, hs, hp⟩ := unitDerivable_iff_exists_subset_propagated.mp h
+  obtain ⟨D, hD, hs, hp⟩ := unitDerivable_iff_exists_subset_and_propagated_negate_of_notMem.mp h
   exact propagated_of_unit_subset hD (hs (Finset.mem_singleton_self _)) hp
-
-/-- A unit refutation exists exactly when all literals of some input clause,
-possibly an initial unit, have propagated negations. -/
-theorem unitDerivable_empty_iff_exists_forall_propagated :
-    UnitDerivable (S ∪ (fun k ↦ ({k} : Clause V)) '' M) ∅ ↔
-      ∃ D ∈ S ∪ (fun k ↦ ({k} : Clause V)) '' M, ∀ k ∈ D, Propagated S M k.negate := by
-  simp [unitDerivable_iff_exists_subset_propagated]
 
 end TauCeti.Propositional
