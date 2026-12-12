@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic
 
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -49,7 +49,7 @@ first cohomology quotients
   cocycle-level inflation equivalence maps the coboundary submodule onto the coboundary submodule.
 * `Representation.periodH1CompEquivOfTmulInjective_mk`, `Representation.periodH1CompEquiv_mk`:
   evaluation of the cohomology-level inflation isomorphism on cocycle classes.
-* `Representation.finrank_periodH1_comp_eq`: equality of `F`-ranks of the finite cohomology
+* `Representation.rank_periodH1_comp_eq`: equality of `F`-ranks of the finite cohomology
   quotients under inflation along `φ`.
 
 ## Provenance
@@ -69,6 +69,8 @@ open Module TensorProduct
 open scoped TensorProduct
 
 namespace Representation
+
+universe u
 
 section Coboundary
 
@@ -238,17 +240,25 @@ theorem periodH1CompEquiv_mk [Module.Flat F V] [FaithfulSMul F B]
       Submodule.Quotient.mk (periodCocyclesCompEquiv ρ φ hφ hφ_surj c) := by
   exact periodH1CompEquivOfTmulInjective_mk ρ φ hφ hφ_surj _ c
 
+end Inflation
+
+section Rank
+
+variable {F B V : Type*} {G G' : Type u} [CommRing F] [Monoid G] [Monoid G']
+  [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
+  [MulSemiringAction G' B] [SMulCommClass G' F B] [AddCommGroup V] [Module F V]
+
 /-- Inflation along a surjective compatible homomorphism preserves the `F`-rank of `H¹_f`. -/
-theorem finrank_periodH1_comp_eq [Module.Flat F V] [FaithfulSMul F B]
+theorem rank_periodH1_comp_eq [Module.Flat F V] [FaithfulSMul F B]
     (ρ : Representation F G V) (φ : G' →* G) (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b)
     (hφ_surj : Function.Surjective φ) :
-    Module.finrank F (periodCocycles B (ρ.comp φ) ⧸
+    Module.rank F (periodCocycles B (ρ.comp φ) ⧸
         (LinearMap.range (Representation.coboundary (ρ.comp φ))).comap
           (periodCocycles B (ρ.comp φ)).subtype) =
-      Module.finrank F (ρ.periodCocycles B ⧸
+      Module.rank F (ρ.periodCocycles B ⧸
         (LinearMap.range ρ.coboundary).comap (ρ.periodCocycles B).subtype) :=
-  (periodH1CompEquiv ρ φ hφ hφ_surj).symm.finrank_eq
+  (periodH1CompEquiv ρ φ hφ hφ_surj).symm.rank_eq
 
-end Inflation
+end Rank
 
 end Representation
