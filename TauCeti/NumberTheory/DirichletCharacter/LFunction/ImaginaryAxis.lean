@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import TauCeti.Analysis.SpecialFunctions.Pow.EulerFactor.ImaginaryAxis
-import TauCeti.NumberTheory.LSeries.RiemannZeta.ImaginaryAxis
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
 # Imaginary zeros of the principal Dirichlet L-function
