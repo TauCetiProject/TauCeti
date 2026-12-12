@@ -120,8 +120,9 @@ theorem dualQuotientAddChar_surjective (hML : M ≤ L) (hB : B.Nondegenerate) :
   let W := Submodule.span ℝ (L : Set V)
   let L' := ZLattice.comap ℝ L W.subtype
   let incl : L' →+ L :=
-    (((W.subtype.restrictScalars ℤ).domRestrict L').codRestrict L
-      fun y ↦ y.property).toAddMonoidHom
+    { toFun := fun y ↦ ⟨y, (ZLattice.mem_comap ℝ L W.subtype).mp y.property⟩
+      map_zero' := rfl
+      map_add' := fun _ _ ↦ rfl }
   let ψ' := ψ.compAddMonoidHom ((QuotientAddGroup.mk' _).comp incl)
   obtain ⟨ℓ, hℓ⟩ := ψ'.exists_continuousLinearMap_forall_apply_eq_circleExp
   obtain ⟨g, hg⟩ := ((2 * Real.pi)⁻¹ • ℓ.toLinearMap).exists_extend
@@ -133,12 +134,7 @@ theorem dualQuotientAddChar_surjective (hML : M ≤ L) (hB : B.Nondegenerate) :
       rw [apply_toDual_symm_apply]
       simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.smul_apply,
         smul_eq_mul, ContinuousLinearMap.coe_coe] using LinearMap.congr_fun hg (y' : W)
-    have hincl : incl y' = y := by
-      apply Subtype.ext
-      dsimp only [incl]
-      rw [LinearMap.toAddMonoidHom_coe]
-      -- The codomain restriction uses the membership witness from the comapped lattice.
-      erw [LinearMap.codRestrict_apply]
+    have hincl : incl y' = y := rfl
     rw [Real.fourierChar_apply', he, ← mul_assoc, mul_inv_cancel₀ Real.two_pi_pos.ne', one_mul]
     simpa only [ψ', AddChar.compAddMonoidHom_apply, AddMonoidHom.comp_apply,
       QuotientAddGroup.mk'_apply, hincl] using hℓ y'
@@ -170,9 +166,11 @@ theorem dualQuotientAddCharEquiv_mk_mk (hML : M ≤ L) (hB : B.Nondegenerate)
     (x : B.dualSubmodule M) (y : L) :
     B.dualQuotientAddCharEquiv hML hB (QuotientAddGroup.mk x) (QuotientAddGroup.mk y) =
       Real.fourierChar (B x y) := by
-  rw [dualQuotientAddCharEquiv]
-  -- The bijectivity witness is elaborated as a conjunction.
-  erw [AddEquiv.ofBijective_apply]
-  exact B.dualQuotientAddChar_mk_mk x y
+  -- Unfolding the equivalence for rewriting exposes a conjunction-typed witness where
+  -- the application lemma expects `Function.Bijective`. Specialize the lemma first.
+  have happly : B.dualQuotientAddCharEquiv hML hB (QuotientAddGroup.mk x) =
+      B.dualQuotientAddChar M L (QuotientAddGroup.mk x) :=
+    AddEquiv.ofBijective_apply (B.dualQuotientAddChar M L) _ _
+  rw [happly, dualQuotientAddChar_mk_mk]
 
 end LinearMap.BilinForm
