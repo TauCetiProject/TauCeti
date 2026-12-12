@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.ODE.ScalarLinear
 
 /-!
@@ -26,6 +28,10 @@ decay alternatives that decide the kernels of the operators `d/ds - μ(s)` on ha
   on `(s₀, ∞)` vanishes (`TauCeti.eq_zero_of_hasDerivAt_of_integrableOn_Ioi`);
 * if `μ ≤ -δ < 0` on `(-∞, s₀]`, then `‖b‖` grows like `e^{δ (s₀ - s)}` going left, so a solution
   bounded on `(-∞, s₀]` vanishes (`TauCeti.eq_zero_of_hasDerivAt_of_bounded_Iic`).
+
+For a constant complex coefficient `c` with `re c ≠ 0`, a solution grows exponentially at one of
+the two ends of `ℝ`, so a bounded continuous solution of `f' = c • f` on `ℝ` vanishes. Here only the
+right derivative is needed (`TauCeti.eq_zero_of_hasDerivWithinAt_Ici_of_bounded`).
 
 These are the one-dimensional statements behind the vanishing of the Fourier modes of solutions of
 `∂s f + i ∂t f = ν(s) f` on the cylinder, in
@@ -99,5 +105,48 @@ theorem eq_zero_of_hasDerivAt_of_bounded_Iic (hμ : Continuous μ)
     exact ge_of_tendsto hlim (eventually_atBot.2 ⟨s₀, hle⟩)
   exact eq_zero_of_hasDerivAt_of_eq_zero hμ hb (norm_le_zero_iff.1 hb₀)
 
+/-- **A bounded solution of `f' = c • f` with `re c ≠ 0` vanishes.** If `f : ℝ → E` is continuous
+and bounded, and has right derivative `c • f t` at every `t`, where `re c ≠ 0`, then `f = 0`: the
+function `exp (-t c) • f t` has right derivative zero, so it is constant, and
+`‖f 0‖ = exp (-t re c) ‖f t‖` tends to zero as `t re c → ∞`. -/
+theorem eq_zero_of_hasDerivWithinAt_Ici_of_bounded {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {f : ℝ → E} {c : ℂ} (hc : c.re ≠ 0) (hcont : Continuous f)
+    (hf : ∀ t, HasDerivWithinAt f (c • f t) (Ici t) t) {C : ℝ} (hC : ∀ t, ‖f t‖ ≤ C) :
+    f = 0 := by
+  -- `t ↦ exp (-t c) • f t` has right derivative zero, so it is constant.
+  set g : ℝ → E := fun t => Complex.exp (-(t : ℂ) * c) • f t with hg
+  have hg' (t : ℝ) : HasDerivWithinAt g 0 (Ici t) t := by
+    have hlin : HasDerivAt (fun s : ℝ => -(s : ℂ) * c) (-c) t := by
+      simpa using ((hasDerivAt_id t).ofReal_comp.neg).mul_const c
+    convert hlin.cexp.hasDerivWithinAt.smul (hf t) using 1
+    rw [smul_smul, ← add_smul, mul_neg, mul_comm, add_neg_cancel, zero_smul]
+  have hgc : Continuous g := by
+    rw [hg]
+    fun_prop
+  have hle (a b : ℝ) (hab : a ≤ b) : g b = g a :=
+    constant_of_has_deriv_right_zero hgc.continuousOn (fun s _ => hg' s) b ⟨hab, le_rfl⟩
+  have hconst (t : ℝ) : g t = g 0 := by
+    rcases le_total 0 t with ht | ht
+    · exact hle 0 t ht
+    · exact (hle t 0 ht).symm
+  -- Hence `‖g 0‖ = exp (-t re c) ‖f t‖ ≤ C exp (-s)` with `t = s / re c`.
+  have hbound (s : ℝ) : ‖g 0‖ ≤ C * Real.exp (-s) := by
+    rw [← hconst (s / c.re), hg]
+    simp only
+    rw [norm_smul, Complex.norm_exp]
+    have hre : (-((s / c.re : ℝ) : ℂ) * c).re = -s := by
+      simp only [neg_mul, Complex.neg_re, Complex.mul_re, Complex.ofReal_re,
+        Complex.ofReal_im, zero_mul, sub_zero]
+      field_simp
+    rw [hre, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hC _) (Real.exp_pos _).le
+  have hlim : Tendsto (fun s : ℝ => C * Real.exp (-s)) atTop (𝓝 (C * 0)) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.const_mul C
+  rw [mul_zero] at hlim
+  have hg0 : g 0 = 0 := norm_le_zero_iff.mp (ge_of_tendsto' hlim hbound)
+  funext t
+  have ht := (hconst t).trans hg0
+  rw [hg] at ht
+  simpa [Complex.exp_ne_zero] using ht
 
 end TauCeti

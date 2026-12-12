@@ -36,6 +36,8 @@ does not suffice: different extensions can differ.
 
 * `LinearPMap.IsFormalAdjoint.isClosable`: an operator with a densely defined formal adjoint, in
   particular a densely defined symmetric operator, is closable.
+* `LinearPMap.IsFormalAdjoint.mono`: restrictions of formally adjoint operators are formally
+  adjoint.
 * `LinearPMap.IsFormalAdjoint.closure`: closures of formally adjoint operators are formally
   adjoint; in particular the closure of a symmetric operator is symmetric.
 * `LinearPMap.deficiencySubspace_closure`: closing an operator does not change its deficiency
@@ -63,6 +65,14 @@ section InnerProductSpace
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
+/-- **Restricting preserves formal adjointness.** If `T` is a formal adjoint of `R`, then every
+restriction of `T` is a formal adjoint of every restriction of `R`. In particular a restriction of a
+symmetric operator is symmetric. -/
+theorem IsFormalAdjoint.mono {T T' : E →ₗ.[𝕜] F} {R R' : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint R)
+    (hT : T' ≤ T) (hR : R' ≤ R) : T'.IsFormalAdjoint R' := fun x y => by
+  rw [apply_comp_inclusion hT x, apply_comp_inclusion hR y]
+  exact h (Submodule.inclusion hT.1 x) (Submodule.inclusion hR.1 y)
+
 /-- **Closing preserves formal adjointness.** If `T` is a formal adjoint of `R`, then the closure
 of `T` is a formal adjoint of the closure of `R`. In particular the closure of a symmetric operator
 is symmetric. -/
@@ -87,12 +97,13 @@ theorem IsFormalAdjoint.closure {T : E →ₗ.[𝕜] F} {R : F →ₗ.[𝕜] E} 
 /-- **Closing does not change the deficiency subspaces**: `N_z(closure S) = N_z(S)`. The range of
 `conj z - closure S` lies between the range of `conj z - S` and its closure, so both ranges have
 the same orthogonal complement. -/
+@[simp]
 theorem deficiencySubspace_closure (S : E →ₗ.[𝕜] E) (z : 𝕜) :
     S.closure.deficiencySubspace z = S.deficiencySubspace z := by
   refine le_antisymm (fun y hy => ?_) (fun y hy => ?_) <;>
     rw [mem_deficiencySubspace_iff] at hy ⊢ <;> intro x
-  · rw [S.le_closure.2 (x := x) (y := ⟨x, S.le_closure.1 x.property⟩) rfl]
-    exact hy ⟨x, S.le_closure.1 x.property⟩
+  · rw [apply_comp_inclusion S.le_closure x]
+    exact hy (Submodule.inclusion S.le_closure.1 x)
   · -- `⟪y, conj z • a - b⟫ = 0` is a closed condition on graph points `(a, b)`.
     let Φ : E × E → 𝕜 := fun p => inner 𝕜 y (conj z • p.1 - p.2)
     have hΦ : Continuous Φ := by fun_prop
