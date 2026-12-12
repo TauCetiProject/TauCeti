@@ -151,6 +151,12 @@ theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.clique
   have hs' := hs.map_copy f
   exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
 
+/-- An edge in a graph on a finite vertex type gives a clique number of at least two. -/
+theorem Adj.two_le_cliqueNum [Finite V] {u v : V} (h : G.Adj u v) : 2 ≤ G.cliqueNum := by
+  have hbot := ne_bot_iff_exists_adj.2 ⟨u, v, h⟩
+  obtain ⟨f⟩ := (not_cliqueFree_iff_top_isContained 2).1 (cliqueFree_two.not.2 hbot)
+  simpa only [completeGraph_eq_top, cliqueNum_top, Nat.card_fin] using f.cliqueNum_le
+
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
@@ -242,7 +248,7 @@ theorem card_cliqueFinset_two [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
   refine Finset.card_bij (fun e _ ↦ e.toFinset) (fun e he ↦ ?_)
     (fun e₁ _ e₂ _ h ↦ Sym2.ext fun a ↦ by rw [← Sym2.mem_toFinset, h, Sym2.mem_toFinset])
     (fun s hs ↦ ?_)
-  · induction e using Sym2.ind with | h x y =>
+  · induction e using Sym2.ind with | mk x y =>
     rw [mem_edgeFinset, mem_edgeSet] at he
     rw [Sym2.toFinset_mk_eq, mem_cliqueFinset_iff, isNClique_iff, Finset.coe_pair, isClique_pair,
       Finset.card_pair he.ne]

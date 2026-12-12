@@ -340,7 +340,7 @@ theorem mdifferentiable_variation (p : P) (u : TangentSpace IP p) :
         (E := fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ)
         y (g.variation p u y)) := by
   intro x
-  rw [mdifferentiableAt_section]
+  rw [mdifferentiableAt_section_iff]
   let e := trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
     (fun z : M ↦ TangentSpace I z →L[ℝ] TangentSpace I z →L[ℝ] ℝ) x
   let f : P → M → E →L[ℝ] E →L[ℝ] ℝ := fun p y ↦ g.metricInTrivialization x (p, y)
