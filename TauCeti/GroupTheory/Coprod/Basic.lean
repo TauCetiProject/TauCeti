@@ -30,6 +30,7 @@ the free product of `G` and the quotient of `H` by the normal closure of `R`.
   `M ∗ N` is trivial, the inclusion of the other one is onto.
 * `Monoid.Coprod.inl_bijective`, `Monoid.Coprod.inr_bijective`: if one factor of a free product
   `M ∗ N` of monoids is trivial, the inclusion of the other one is bijective.
+* `Monoid.Coprod.subsingleton_iff`: the free product is trivial exactly when both factors are.
 -/
 
 public section
@@ -70,6 +71,15 @@ theorem inl_bijective [Subsingleton N] : Function.Bijective (inl : M →* Coprod
 /-- If `M` is trivial, the inclusion of `N` into the free product `M ∗ N` is bijective. -/
 theorem inr_bijective [Subsingleton M] : Function.Bijective (inr : N →* Coprod M N) :=
   ⟨inr_injective, inr_surjective⟩
+
+/-- A free product of two monoids is trivial exactly when both factors are trivial. -/
+theorem subsingleton_iff : Subsingleton (Coprod M N) ↔ Subsingleton M ∧ Subsingleton N := by
+  constructor
+  · intro h
+    exact ⟨(inl_injective (M := M) (N := N)).subsingleton,
+      (inr_injective (M := M) (N := N)).subsingleton⟩
+  · rintro ⟨hM, hN⟩
+    exact (inl_surjective (M := M) (N := N)).subsingleton
 
 end TrivialFactor
 
