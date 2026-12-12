@@ -155,13 +155,8 @@ theorem exists_walkWeight_eq_kleenePlus (A : Matrix n n (WithBot R))
       w 0 = i ∧ w (Fin.last k) = j ∧ A.walkWeight w = kleenePlus A i j := by
   obtain ⟨k, hk, hkn, heq⟩ := A.exists_mpPow_eq_kleenePlus i j
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  let s := univ.filter fun w : Fin (k + 2) → n ↦ w 0 = i ∧ w (Fin.last (k + 1)) = j
-  have hs : s.Nonempty := ⟨Fin.cons i (fun _ ↦ j), by simp [s]⟩
-  obtain ⟨w, hw, hweight⟩ := s.exists_mem_eq_sup hs A.walkWeight
-  exact ⟨k + 1, hk, hkn, w, (mem_filter.mp hw).2.1,
-    (mem_filter.mp hw).2.2, by
-      rw [← heq, mpPow_apply]
-      exact hweight.symm⟩
+  obtain ⟨w, hfirst, hlast, hweight⟩ := A.exists_walkWeight_eq_mpPow_succ k i j
+  exact ⟨k + 1, hk, hkn, w, hfirst, hlast, hweight.trans heq⟩
 
 /-- The Kleene-plus entry is the greatest weight of all positive-length walks between its
 indices, provided closed walks have nonpositive weight. -/
