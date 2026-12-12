@@ -499,7 +499,7 @@ lemma chainFiltrationι_comp_extendMap (q : ℤ) :
         G.map (TopPair.ofSubset (X' q)).map := by
     simp only [Category.assoc, ← α.naturality, ← F.map_comp_assoc, TopPair.Hom.w,
       TopPair.ofSubsetMap_fst]
-    exact (F.map_comp_assoc _ _ _).symm
+    rfl
   -- The ambient space of the pair `(Y, X q)` is `Y` only up to definitional unfolding, which
   -- blocks `simp` and `rw` with `extendMap_comp`; apply it on both sides of `h` explicitly.
   exact (extendMap_comp _ _ _).symm.trans <|
@@ -681,7 +681,7 @@ lemma cokernel_map_chainFiltrationMap_comp {a b : ℤ} (f : (a : EInt) ⟶ b) :
       (congrArg (_ ≫ _ ≫ ·)
       ((congrArg (_ ≫ ·) ((extendMap_comp _ _ _).symm.trans <|
         (congrArg (extendMap · _) (cokernel.π_desc _ _ _).symm).trans
-          (extendMap_comp _ _ _))).trans (Category.assoc _ _ _).symm)).trans
+          (extendMap_comp _ _ _))))).trans
         (π_chainFiltrationCokernelFiltrationFunctorMapIso_hom_assoc F hX f _).symm
 
 /-- **The comparison of the spectral sequences of a filtered space on the first page.** Under the
