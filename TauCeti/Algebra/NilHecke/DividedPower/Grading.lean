@@ -63,11 +63,7 @@ private theorem regularEquivSum_homogeneous :
   rw [GradedModuleCat.mem_shiftObj_piece_iff, mem_dividedPowerModule_piece_iff]
   have ha : (artinMonomialBasis R n a).IsWeightedHomogeneous (fun _ ↦ (2 : ℤ))
       (2 * ∑ r : Fin n, (a r : ℤ)) := by
-    rw [artinMonomialBasis_apply, Finset.mul_sum]
-    apply IsWeightedHomogeneous.prod
-    intro r _
-    simpa [nsmul_eq_mul, mul_comm] using
-      (isWeightedHomogeneous_X R (fun _ : Fin n ↦ (2 : ℤ)) r).pow (a r : ℕ)
+    simpa using isWeightedHomogeneous_artinMonomialBasis (R := R) 2 a
   have h := polynomialRepresentation_isWeightedHomogeneous hx ha
   rw [← mem_weightedHomogeneousSubmodule, ← smul_eq_polynomialRepresentation] at h
   have he := (dividedPowerModuleEquiv_mem_iff

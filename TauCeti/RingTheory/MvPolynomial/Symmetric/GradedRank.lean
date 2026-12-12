@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare.Laurent
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare.Basic
+public import TauCeti.GroupTheory.Perm.Poincare.Laurent
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Dimension
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Grading
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Dimension
@@ -19,7 +20,8 @@ Give every variable of `R[X₀, …, Xₙ₋₁]` the same integer degree `c`. T
 `c |a|`, where `|a| = ∑ aᵢ`. So the Artin coordinates of a homogeneous polynomial of degree `d`
 are symmetric polynomials homogeneous of the complementary degrees `d - c |a|`, and the
 polynomials of degree `d` are the direct sum, over the Artin exponents `a`, of the symmetric
-polynomials of degree `d - c |a|` (`TauCeti.artinWeightedHomogeneousEquiv`).
+polynomials of degree `d - c |a|` (`TauCeti.artinWeightedHomogeneousEquiv` in
+`TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Grading`).
 
 The Artin exponents have the same degree generating function as the lengths of permutations,
 `∑_a x^|a| = ∑_(w ∈ Sₙ) x^ℓ(w)` (`TauCeti.sum_pow_sum_artinExponent`). Hence, for `c > 0`, the
@@ -33,8 +35,6 @@ graded dimensions of nilHecke and quiver Hecke algebras.
 
 ## Main results
 
-* `TauCeti.artinWeightedHomogeneousEquiv`: the degree-`d` polynomials are the product, over the
-  Artin exponents `a`, of the symmetric polynomials of degree `d - c |a|`.
 * `TauCeti.gradedDimensionSeries_weightedHomogeneousSubmodule`: the graded dimension of
   polynomials is `∑_(w ∈ Sₙ) q^(c ℓ(w))` times that of symmetric polynomials.
 * `TauCeti.gradedDimensionSeries_weightedHomogeneousSubmodule_two`: for variables of degree two

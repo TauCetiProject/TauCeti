@@ -86,6 +86,33 @@ theorem isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr {c d : ℤ}
     simpa only [Subalgebra.smul_def, smul_eq_mul] using
       isWeightedHomogeneous_sum_mul_artinMonomialBasis _ h
 
+private theorem mem_artinCoordinate_pi_iff (c d : ℤ)
+    (g : ArtinExponent n → symmetricSubalgebra (Fin n) R) :
+    g ∈ Submodule.pi Set.univ (fun a : ArtinExponent n ↦
+        (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c)
+          (d - c * ∑ i, (a i : ℕ))).submoduleOf
+            (symmetricSubalgebra (Fin n) R).toSubmodule) ↔
+      ∀ a, (g a : MvPolynomial (Fin n) R).IsWeightedHomogeneous
+        (fun _ ↦ c) (d - c * ∑ i, (a i : ℕ)) := by
+  simp only [Submodule.mem_pi, Set.mem_univ, forall_true_left,
+    Submodule.submoduleOf, Submodule.mem_comap, Submodule.subtype_apply,
+    mem_weightedHomogeneousSubmodule]
+
+private theorem map_artinHomogeneous_eq_pi (c d : ℤ) :
+    (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d).map
+      (((artinMonomialBasis R n).equivFun).restrictScalars R).toLinearMap =
+      Submodule.pi Set.univ (fun a : ArtinExponent n ↦
+        (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c)
+          (d - c * ∑ i, (a i : ℕ))).submoduleOf
+            (symmetricSubalgebra (Fin n) R).toSubmodule) := by
+  let e := ((artinMonomialBasis R n).equivFun).restrictScalars R
+  ext g
+  obtain ⟨p, rfl⟩ := e.surjective g
+  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, mem_artinCoordinate_pi_iff]
+  simpa only [mem_weightedHomogeneousSubmodule, e,
+    LinearEquiv.restrictScalars_apply, Basis.equivFun_apply] using
+    (isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr (p := p))
+
 variable (R n) in
 /-- **Polynomials as a graded module over symmetric polynomials.** If every variable has degree
 `c`, the polynomials of degree `d` are the product, over the Artin exponents `a`, of the symmetric
@@ -94,22 +121,13 @@ monomial basis over the symmetric polynomials. -/
 def artinWeightedHomogeneousEquiv (c d : ℤ) :
     weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d ≃ₗ[R]
       ((a : ArtinExponent n) →
-        symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) := by
+        symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) :=
   let e := ((artinMonomialBasis R n).equivFun).restrictScalars R
   let W := fun a : ArtinExponent n ↦
     (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) (d - c * ∑ i, (a i : ℕ))).submoduleOf
       (symmetricSubalgebra (Fin n) R).toSubmodule
-  have he : (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d).map e.toLinearMap =
-      Submodule.pi Set.univ W := by
-    ext g
-    obtain ⟨p, rfl⟩ := e.surjective g
-    rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.mem_pi]
-    simpa only [Set.mem_univ, forall_true_left, W, e, Submodule.submoduleOf, Submodule.mem_comap,
-      mem_weightedHomogeneousSubmodule, Submodule.subtype_apply,
-      LinearEquiv.restrictScalars_apply, Basis.equivFun_apply] using
-      (isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr (p := p))
-  exact (e.ofSubmodules _ _ he).trans <| (Submodule.piEquiv W).trans <|
-    LinearEquiv.piCongrRight fun a ↦
+  (e.ofSubmodules _ _ (map_artinHomogeneous_eq_pi c d)).trans <| (Submodule.piEquiv W).trans <|
+    LinearEquiv.piCongrRight fun _ ↦
       (Submodule.submoduleOfEquivInf _ _).trans
         (LinearEquiv.ofEq _ _ (symmetricWeightedHomogeneousSubmodule_def _ _).symm)
 
@@ -119,7 +137,12 @@ theorem coe_artinWeightedHomogeneousEquiv_apply (c d : ℤ)
     (p : weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d) (a : ArtinExponent n) :
     (artinWeightedHomogeneousEquiv R n c d p a : MvPolynomial (Fin n) R) =
       (artinMonomialBasis R n).repr p a :=
-  by simp [artinWeightedHomogeneousEquiv, Submodule.submoduleOfEquivInf]
+  by
+    -- The intersection equivalence preserves the underlying polynomial by its structure fields;
+    -- the other components are evaluated through their characteristic lemmas.
+    simp only [artinWeightedHomogeneousEquiv, LinearEquiv.trans_apply,
+      LinearEquiv.piCongrRight_apply, LinearEquiv.coe_ofEq_apply]
+    simp [Submodule.submoduleOfEquivInf]
 
 /-- A family of homogeneous symmetric coordinates recombines to `∑_a gₐ ∏ Xᵢ^(aᵢ)`. -/
 @[simp]
@@ -128,9 +151,18 @@ theorem coe_artinWeightedHomogeneousEquiv_symm_apply (c d : ℤ)
       symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) :
     ((artinWeightedHomogeneousEquiv R n c d).symm g : MvPolynomial (Fin n) R) =
       ∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a := by
-  simp [artinWeightedHomogeneousEquiv, Submodule.submoduleOfEquivInf,
-    Basis.equivFun_symm_apply,
-    Subalgebra.smul_def, smul_eq_mul]
+  let p := (artinWeightedHomogeneousEquiv R n c d).symm g
+  have hcoord (a : ArtinExponent n) :
+      ((artinMonomialBasis R n).repr p a : MvPolynomial (Fin n) R) = g a := by
+    rw [← coe_artinWeightedHomogeneousEquiv_apply c d p,
+      LinearEquiv.apply_symm_apply]
+  calc
+    (p : MvPolynomial (Fin n) R) =
+        ∑ a, ((artinMonomialBasis R n).repr p a : MvPolynomial (Fin n) R) *
+          artinMonomialBasis R n a := by
+      simpa only [Subalgebra.smul_def, smul_eq_mul] using
+        ((artinMonomialBasis R n).sum_repr (p : MvPolynomial (Fin n) R)).symm
+    _ = _ := by simp only [hcoord]
 
 end Artin
 

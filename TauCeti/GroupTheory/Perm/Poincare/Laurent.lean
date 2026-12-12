@@ -48,7 +48,7 @@ theorem sum_T_two_mul_permCoxeterSystem_length (n : ℕ) :
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [qFactorial_succ, ih, hfactor, laurentQuantumFactorial_succ,
+      simp only [qFactorial_succ, ih, hfactor, laurentQuantumFactorial_succ,
         Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add, T_add]
       ring
   simpa [T_pow, mul_comm _ (2 : ℤ)] using
