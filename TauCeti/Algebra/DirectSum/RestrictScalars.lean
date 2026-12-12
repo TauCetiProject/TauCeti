@@ -11,11 +11,11 @@ public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 /-!
 # Restriction of scalars for internal decompositions
 
-Restricting scalars in each homogeneous submodule preserves an internal direct
-sum decomposition. Its homogeneous projections have the same underlying values,
-so a subobject is homogeneous before restriction exactly when it is homogeneous
-after restriction. This lets graded constructions retain their components when
-the coefficient semiring changes.
+Restricting scalars in each homogeneous submodule preserves internality and an
+internal direct sum decomposition. Its homogeneous projections have the same
+underlying values, so a subobject is homogeneous before restriction exactly when
+it is homogeneous after restriction. This lets graded constructions retain their
+components when the coefficient semiring changes.
 
 Adapted from `Mei/Algebra/DirectSum/RestrictScalars.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -28,7 +28,15 @@ namespace DirectSum
 
 variable {R S M ι : Type*} [Semiring R] [Semiring S] [AddCommMonoid M]
   [Module S M] [Module R M] [SMul R S] [IsScalarTower R S M]
-  [DecidableEq ι] (ℳ : ι → Submodule S M) [Decomposition ℳ]
+  [DecidableEq ι] (ℳ : ι → Submodule S M)
+
+/-- Restricting the scalar action on every summand preserves internality. -/
+theorem IsInternal.restrictScalars (h : IsInternal ℳ) :
+    IsInternal (fun i => (ℳ i).restrictScalars R) :=
+  -- Both conditions concern the same additive summation map on the same carriers.
+  h
+
+variable [Decomposition ℳ]
 
 /-- Restricting the scalar action on every summand preserves its decomposition. -/
 instance Decomposition.restrictScalars :
