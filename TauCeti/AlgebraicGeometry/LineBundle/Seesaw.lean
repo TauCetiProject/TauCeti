@@ -155,7 +155,6 @@ private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBas
     ∃ s : Γ(L.obj, ⊤),
       j.pullbackSections ((Scheme.Modules.pullback i).obj L.obj) ⊤
         (i.pullbackSections L.obj ⊤ s) ≠ 0 := by
-  by_contra! hzero
   let N := (Scheme.Modules.pullback i).obj L.obj
   obtain ⟨t, ht⟩ := (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mp hL
   let e : ((InvertibleSheaf.pullback i).obj L).obj ≅ N :=
@@ -164,24 +163,10 @@ private theorem exists_pullbackSections_comp_ne_zero_of_surjective_cohomologyBas
   have hv : j.pullbackSections N ⊤ v ≠ 0 :=
     j.pullbackSections_ne_zero_of_nonvanishingLocus_eq_top
       ((nonvanishingLocus_hom_app e t).trans ht)
-  -- By surjectivity the pullbacks of the classes on `X` span `H⁰(Y, N)` over `K`, and a section
-  -- that vanishes after every such pullback still vanishes on their span.
-  have hspan : Submodule.span K (Set.range (i.cohomologyPullback L.obj 0)) = ⊤ :=
-    (range_cohomologyBaseChange H L.obj 0).symm.trans (LinearMap.range_eq_top.mpr hBC)
-  have hall (y : Cohomology N 0) : j.pullbackSections N ⊤ (cohomologyZeroEquiv N y) = 0 := by
-    induction hspan ▸ Submodule.mem_top (x := y) using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨x, rfl⟩ := hx
-      rw [Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback]
-      exact hzero _
-    | zero => rw [map_zero, map_zero]
-    | add _ _ _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
-    | smul c x _ hx =>
-      rw [base_smul_cohomology, ← cohomologyZeroLinearEquiv_apply, LinearEquiv.map_smul,
-        cohomologyZeroLinearEquiv_apply]
-      exact ((j.pullbackSections N ⊤).map_smulₛₗ _ _).trans (by rw [hx, smul_zero])
-  apply hv
-  simpa only [AddEquiv.apply_symm_apply] using hall ((cohomologyZeroEquiv N).symm v)
+  obtain ⟨s, hs⟩ :=
+    exists_pullbackSectionsLE_pullbackSections_ne_zero H L.obj hBC j le_rfl v
+      (fun h ↦ hv ((j.pullbackSectionsLE_self N ⊤ v).symm.trans h))
+  exact ⟨s, fun h ↦ hs ((j.pullbackSectionsLE_self N ⊤ _).trans h)⟩
 
 private theorem exists_sectionPullbackLinear (L : InvertibleSheaf X) {e : Spec (.of R) ⟶ X}
     (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _) :

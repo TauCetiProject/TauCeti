@@ -209,6 +209,35 @@ theorem range_cohomologyBaseChange (M : X.Modules) (n : ℕ) :
     .of_algebraMap_smul fun _ _ ↦ rfl
   LinearMap.range_liftBaseChange R' _
 
+/-- If the degree-zero base change comparison is surjective, a pullback of global sections
+that is nonzero on some section is already nonzero on a section pulled back from `X`. -/
+theorem exists_pullbackSectionsLE_pullbackSections_ne_zero
+    (M : X.Modules) (hBC : Function.Surjective (cohomologyBaseChange H M 0))
+    {Z : Scheme.{u}} (j : Z ⟶ Y) {V : Z.Opens} (hV : V ≤ j ⁻¹ᵁ ⊤)
+    (s : Γ((Scheme.Modules.pullback g).obj M, ⊤))
+    (hs : j.pullbackSectionsLE ((Scheme.Modules.pullback g).obj M) ⊤ V hV s ≠ 0) :
+    ∃ t : Γ(M, ⊤), j.pullbackSectionsLE ((Scheme.Modules.pullback g).obj M) ⊤ V hV
+      (g.pullbackSections M ⊤ t) ≠ 0 := by
+  by_contra! hzero
+  let N := (Scheme.Modules.pullback g).obj M
+  let e := j.pullbackSectionsLE N ⊤ V hV
+  have hspan : Submodule.span R' (Set.range (g.cohomologyPullback M 0)) = ⊤ :=
+    (range_cohomologyBaseChange H M 0).symm.trans (LinearMap.range_eq_top.mpr hBC)
+  have hall (y : Cohomology N 0) : e (cohomologyZeroEquiv N y) = 0 := by
+    induction hspan ▸ Submodule.mem_top (x := y) using Submodule.span_induction with
+    | mem _ hx =>
+      obtain ⟨x, rfl⟩ := hx
+      rw [Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback]
+      exact hzero _
+    | zero => rw [map_zero, map_zero]
+    | add _ _ _ _ hx hy => rw [map_add, map_add, hx, hy, add_zero]
+    | smul c x _ hx =>
+      rw [base_smul_cohomology, ← cohomologyZeroLinearEquiv_apply, LinearEquiv.map_smul,
+        cohomologyZeroLinearEquiv_apply]
+      exact (e.map_smulₛₗ _ _).trans (by rw [hx, smul_zero])
+  apply hs
+  simpa only [AddEquiv.apply_symm_apply] using hall ((cohomologyZeroEquiv N).symm s)
+
 /-- The flat base change map is natural in the coefficient sheaf. -/
 theorem cohomologyMapBaseLinear_comp_cohomologyBaseChange {M N : X.Modules} (α : M ⟶ N) (n : ℕ) :
     (cohomologyMapBaseLinear R' Y ((Scheme.Modules.pullback g).map α) n).comp
