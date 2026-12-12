@@ -251,10 +251,8 @@ theorem mpullback_isotropyQuotientDiffeomorphOrbitFiberProductQuotient_eq_reduce
   have hΨ : SmoothForm.mpullback _
       (h.isotropyQuotientDiffeomorphOrbitFiberProductQuotient hreg b).contMDiff η =
       SmoothForm.mpullback _ (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg rfl d).contMDiff
-        (SmoothForm.mpullback _ e.symm.contMDiff η) := by
-    rw [SmoothForm.mpullback_mpullback _ _
-      (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg rfl d).contMDiff e.symm.contMDiff]
-    exact SmoothForm.mpullback_congr _ _ (Diffeomorph.coe_trans _ _) η
+        (SmoothForm.mpullback _ e.symm.contMDiff η) :=
+    SmoothForm.mpullback_trans (h.isotropyQuotientDiffeomorphOrbitRelQuotient hreg rfl d) e.symm η
   have hπ := (h.isSubmersion_quotientMk_orbitFiberProduct hreg b).contMDiff
   have hq : SmoothForm.mpullback (h.orbitFiberProductProj c b)
       (h.isSubmersion_orbitFiberProductProj hreg rfl d b).contMDiff
