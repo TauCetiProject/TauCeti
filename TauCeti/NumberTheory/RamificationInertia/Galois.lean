@@ -70,6 +70,11 @@ transitivity.
 * `Ideal.ramificationIdx_mul_inertiaDeg_eq_natCard_iff_forall_smul_eq`: a prime has `e * f = |G|`
   exactly when `G` fixes it.
 * `Ideal.card_inertia_eq_ramificationIdx`: the un-`In` form of the inertia count.
+* `Ideal.relIndex_stabilizer_eq_ramificationIdx_mul_inertiaDeg`: for the Galois group `H` of `C`
+  over an intermediate ring `B`, the decomposition group `D_P` meets `H` with index
+  `e(u/A) * f(u/A)`, where `u = P ∩ B`.
+* `Ideal.relIndex_inertia_eq_ramificationIdx`: with separable residue field extensions, the
+  inertia group `I_P` meets `H` with index `e(u/A)`.
 * `Ideal.card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg`: with separable residue field
   extensions, the number of inertia cosets in a finite Galois group is the number of primes
   above the base prime times the residue degree.
@@ -313,6 +318,64 @@ theorem card_quotient_inertia_eq_ncard_primesOver_mul_inertiaDeg
   calc
     _ = Nat.card G := hi.symm
     _ = _ := by simpa only [mul_assoc, mul_comm, mul_left_comm] using h.symm
+
+section Intermediate
+
+open MulAction
+
+variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C] [Algebra A B] [Algebra B C]
+  [Algebra A C] [IsScalarTower A B C] [IsDomain A] [IsDomain B] [IsDomain C]
+  [Module.Finite A C] [Module.Flat A C] [Module.Flat B C]
+  {G : Type*} [Group G] [MulSemiringAction G C] [IsGaloisGroup G A C]
+  (H : Subgroup G) [IsGaloisGroup H B C]
+
+/-- The index of `H ⊓ K` in `K`, multiplied by the order of `K` viewed as a subgroup of `H`, is the
+order of `K`. -/
+private theorem relIndex_mul_natCard_subgroupOf (K : Subgroup G) :
+    H.relIndex K * Nat.card (K.subgroupOf H) = Nat.card K := by
+  rw [← Subgroup.relIndex_mul_card (H := H) (K := K), inf_comm, ← Subgroup.subgroupOf_map_subtype,
+    Subgroup.card_map_of_injective H.subtype_injective]
+
+/-- **Decomposition groups and intermediate rings.** Let `G` be a finite Galois group of `C/A` and
+`H ≤ G` the Galois group of `C` over an intermediate ring `B`. For a prime `P` of `C` lying over
+the prime `u = P ∩ B`, the decomposition group `D_P` meets `H` with index
+`[D_P : D_P ∩ H] = e(u/A) * f(u/A)`: by the order formula `|D_P| = e(P/A) * f(P/A)` and the
+corresponding one for `D_P ∩ H` over `B`, together with multiplicativity of `e` and `f` in towers.
+No separability of the residue field extensions is needed. -/
+theorem relIndex_stabilizer_eq_ramificationIdx_mul_inertiaDeg (P : Ideal C) [P.IsPrime] :
+    H.relIndex (stabilizer G P) = (P.under B).ramificationIdx A * (P.under B).inertiaDeg A := by
+  have : Module.Finite B C := .of_restrictScalars_finite A B C
+  have := IsGaloisGroup.finite H B C
+  have hG := card_stabilizer_eq_ramificationIdx_mul_inertiaDeg (R := A) (G := G) P
+  have hH := card_stabilizer_eq_ramificationIdx_mul_inertiaDeg (R := B) (G := H) P
+  rw [ramificationIdx_tower (P.under B) P, inertiaDeg_tower (P.under B) P] at hG
+  have hH' : Nat.card ((stabilizer G P).subgroupOf H) = P.ramificationIdx B * P.inertiaDeg B := by
+    rw [stabilizer_subgroupOf]
+    exact hH
+  rw [← relIndex_mul_natCard_subgroupOf H, hH'] at hG
+  refine Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero ?_) (hG.trans (by ring))
+  rw [← hH]
+  exact Nat.card_pos.ne'
+
+/-- **Inertia groups and intermediate rings.** Let `G` be a finite Galois group of `C/A` and
+`H ≤ G` the Galois group of `C` over an intermediate ring `B`. For a prime `P` of `C` lying over
+the prime `u = P ∩ B`, with separable residue field extensions, the inertia group `I_P` meets `H`
+with index `[I_P : I_P ∩ H] = e(u/A)`. -/
+theorem relIndex_inertia_eq_ramificationIdx (P : Ideal C) [P.IsPrime]
+    [Algebra.HasSeparableResidueFieldsAt A C (P.under A)]
+    [Algebra.HasSeparableResidueFieldsAt B C (P.under B)] :
+    H.relIndex (P.inertia G) = (P.under B).ramificationIdx A := by
+  have : Module.Finite B C := .of_restrictScalars_finite A B C
+  have := IsGaloisGroup.finite H B C
+  have hG := card_inertia_eq_ramificationIdx A G P
+  have hH := card_inertia_eq_ramificationIdx B H P
+  rw [ramificationIdx_tower (P.under B) P, ← relIndex_mul_natCard_subgroupOf H,
+    AddSubgroup.subgroupOf_inertia, hH] at hG
+  refine Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero ?_) hG
+  rw [← hH]
+  exact Nat.card_pos.ne'
+
+end Intermediate
 
 section Unramified
 
