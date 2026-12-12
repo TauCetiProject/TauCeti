@@ -86,9 +86,6 @@ private noncomputable def collapse : (Δ[p] ⊗ Δ[1] : SSet.{u}) ⟶ Δ[p + 1] 
     ((collapseOrderHom p).comp
       ((stdSimplex.objEquiv z.1).toOrderHom.prod (stdSimplex.objEquiv z.2).toOrderHom)))
 
-private lemma collapse_app_apply {d : ℕ} (z : (Δ[p] ⊗ Δ[1] : SSet.{u}) _⦋d⦌) (t : Fin (d + 1)) :
-    (collapse p).app _ z t = collapseOrderHom p (z.1 t, z.2 t) := rfl
-
 private lemma collapseOrderHom_apply (z : Fin (p + 1) × Fin 2) :
     collapseOrderHom p z = if z.1 = 0 then z.2.castLE (by lia) else z.1.succ := rfl
 
