@@ -30,6 +30,8 @@ relating `S⁻¹S` to `S`.
   factor. It preserves identities and composition up to isomorphisms with identity components.
   When `F` is braided, `S⁻¹F` is monoidal and these isomorphisms are monoidal; when moreover `S`
   and `T` are symmetric, `S⁻¹F` is braided.
+* A monoidal natural isomorphism `F ≅ G` induces `S⁻¹F ≅ S⁻¹G`. Along the inclusions, `S⁻¹F`
+  restricts to `F` up to the inverse unit `η F : F (𝟙_ S) ⟶ 𝟙_ T`.
 
 ## Main definitions
 
@@ -40,6 +42,10 @@ relating `S⁻¹S` to `S`.
 * `CategoryTheory.Functor.mapLoc`: the functor `S⁻¹F : S⁻¹S ⥤ T⁻¹T` induced by `F`.
 * `CategoryTheory.Functor.mapLocIdIso` and `CategoryTheory.Functor.mapLocCompIso`: the
   isomorphisms `S⁻¹(𝟭 S) ≅ 𝟭 (S⁻¹S)` and `S⁻¹(F ⋙ G) ≅ S⁻¹F ⋙ S⁻¹G`.
+* `CategoryTheory.Functor.mapLocNatIso`: the isomorphism `S⁻¹F ≅ S⁻¹G` induced by a monoidal
+  natural isomorphism `F ≅ G`.
+* `CategoryTheory.Functor.locInclusionCompMapLocIso`: `S⁻¹F` extends `F` along the inclusions,
+  `locInclusion S ⋙ S⁻¹F ≅ F ⋙ locInclusion T`.
 * The instances making `S⁻¹F` monoidal for braided `F`, and braided for symmetric `S` and `T`.
 
 ## Implementation notes
@@ -111,6 +117,21 @@ lemma locInclusion_μ (s t : S) :
       (inclusion S (S × S)).map (Prod.mkHom (𝟙 (s ⊗ t)) (λ_ (𝟙_ S)).hom) := by
   simp only [locInclusion, comp_μ, inclusion_μ, Prod.sectL_μ]
   exact Category.id_comp _
+
+/-- The inverse unit morphism of the inclusion `S ⥤ S⁻¹S` is the identity. -/
+@[simp]
+lemma locInclusion_η : η (locInclusion S) = 𝟙 _ := by
+  simp only [locInclusion, comp_η, inclusion_η, Prod.sectL_η, Category.comp_id]
+  exact (inclusion S (S × S)).map_id _
+
+/-- The inverse tensorator `(s ⊗ t, 𝟙_ S) ⟶ (s, 𝟙_ S) ⊗ (t, 𝟙_ S)` of the inclusion `S ⥤ S⁻¹S` is
+the translation by the unit of the identity of `s ⊗ t` and the inverse left unitor of `𝟙_ S`. -/
+@[simp]
+lemma locInclusion_δ (s t : S) :
+    δ (locInclusion S) s t =
+      (inclusion S (S × S)).map (Prod.mkHom (𝟙 (s ⊗ t)) (λ_ (𝟙_ S)).inv) := by
+  simp only [locInclusion, comp_δ, inclusion_δ, Prod.sectL_δ]
+  exact Category.comp_id _
 
 end Braided
 
@@ -279,6 +300,86 @@ lemma mapLocCompIso_inv_app (G : T ⥤ U) [G.Monoidal] (x : Loc S S) :
     (F.mapLocCompIso G).inv.app x = 𝟙 _ :=
   (rfl)
 
+section NatIso
+
+variable {F} {G : S ⥤ T} [G.Monoidal]
+
+/-- A monoidal natural isomorphism `e : F ≅ G` induces `S⁻¹F ≅ S⁻¹G`. Its component at `(a, b)` is
+the translation by the unit of `(e a, e b)`. -/
+def mapLocNatIso (e : F ≅ G) [NatTrans.IsMonoidal e.hom] : F.mapLoc ≅ G.mapLoc :=
+  NatIso.ofComponents
+    (fun x ↦ (inclusion T (T × T)).mapIso (Iso.prod (e.app x.of.1) (e.app x.of.2))) fun f ↦ by
+    induction f using hom_induction with | homMk t φ => ?_
+    simp only [mapLoc_map_homMk, Functor.mapIso_hom, Iso.prod_hom, homMk_comp_inclusion_map,
+      inclusion_map_comp_homMk]
+    -- the representatives `F t` and `G t` are identified by `e t`, using that `e` is monoidal
+    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨e.app t, ?_, ?_⟩
+    · simp only [Iso.app_hom, prod_comp, prod_actionHomRight, selfLeftAction_actionHomRight,
+        Functor.prod_map, Category.assoc]
+      rw [← tensorHom_def_assoc, ← NatTrans.IsMonoidal.tensor_assoc, ← e.hom.naturality]
+    · simp only [Iso.app_hom, prod_comp, prod_actionHomRight, selfLeftAction_actionHomRight,
+        selfLeftAction_actionHomLeft, Functor.prod_map, Category.assoc]
+      rw [← tensorHom_def_assoc, ← NatTrans.IsMonoidal.tensor_assoc, ← e.hom.naturality]
+
+/-- The component of `mapLocNatIso e` at `(a, b)` is the translation by the unit of
+`(e a, e b)`. -/
+@[simp]
+lemma mapLocNatIso_hom_app (e : F ≅ G) [NatTrans.IsMonoidal e.hom] (x : Loc S S) :
+    (mapLocNatIso e).hom.app x =
+      (inclusion T (T × T)).map (Prod.mkHom (e.hom.app x.of.1) (e.hom.app x.of.2)) :=
+  (rfl)
+
+/-- The component of the inverse of `mapLocNatIso e` at `(a, b)` is the translation by the unit
+of `(e⁻¹ a, e⁻¹ b)`. -/
+@[simp]
+lemma mapLocNatIso_inv_app (e : F ≅ G) [NatTrans.IsMonoidal e.hom] (x : Loc S S) :
+    (mapLocNatIso e).inv.app x =
+      (inclusion T (T × T)).map (Prod.mkHom (e.inv.app x.of.1) (e.inv.app x.of.2)) :=
+  (rfl)
+
+end NatIso
+
+/-- `S⁻¹F` sends the image of `f` under the inclusion `S ⥤ S⁻¹S` to the translation by the unit of
+`(F f, 𝟙 (F (𝟙_ S)))`. -/
+@[simp]
+lemma mapLoc_map_locInclusion_map {s t : S} (f : s ⟶ t) :
+    F.mapLoc.map ((locInclusion S).map f) =
+      (inclusion T (T × T)).map (Prod.mkHom (F.map f) (𝟙 (F.obj (𝟙_ S)))) :=
+  (F.mapLoc_map_inclusion_map (Prod.mkHom f (𝟙 _))).trans (by simp)
+
+/-- `S⁻¹F` extends `F` along the inclusions `s ↦ (s, 𝟙_)`: `locInclusion S ⋙ S⁻¹F` is isomorphic
+to `F ⋙ locInclusion T`. The component at `s` is the translation by the unit of
+`(𝟙 (F s), η F) : (F s, F (𝟙_ S)) ⟶ (F s, 𝟙_ T)`. -/
+def locInclusionCompMapLocIso : locInclusion S ⋙ F.mapLoc ≅ F ⋙ locInclusion T :=
+  NatIso.ofComponents (fun s : S ↦ (inclusion T (T × T)).mapIso
+      (Iso.prod (Iso.refl (F.obj s)) (Monoidal.εIso F).symm)) fun f ↦ by
+    rw [Functor.comp_map, mapLoc_map_locInclusion_map]
+    -- Both sides are now translations by the unit, and the components and `(locInclusion T).map`
+    -- are `(inclusion T (T × T)).map` of pairs by definition (`locInclusion_map`).
+    have key : (inclusion T (T × T)).map (Prod.mkHom (F.map f) (𝟙 (F.obj (𝟙_ S)))) ≫
+        (inclusion T (T × T)).map (Prod.mkHom (𝟙 _) (η F)) =
+          (inclusion T (T × T)).map (Prod.mkHom (𝟙 _) (η F)) ≫
+            (inclusion T (T × T)).map (Prod.mkHom (F.map f) (𝟙 (𝟙_ T))) := by
+      rw [← Functor.map_comp, ← Functor.map_comp]
+      exact congrArg _ (Prod.hom_ext (by simp) (by simp))
+    exact key
+
+/-- The component of `locInclusionCompMapLocIso F` at `s` is the translation by the unit of
+`(𝟙 (F s), η F)`. -/
+@[simp]
+lemma locInclusionCompMapLocIso_hom_app (s : S) :
+    F.locInclusionCompMapLocIso.hom.app s =
+      (inclusion T (T × T)).map (Prod.mkHom (𝟙 (F.obj s)) (η F)) :=
+  (rfl)
+
+/-- The component of the inverse of `locInclusionCompMapLocIso F` at `s` is the translation by
+the unit of `(𝟙 (F s), ε F)`. -/
+@[simp]
+lemma locInclusionCompMapLocIso_inv_app (s : S) :
+    F.locInclusionCompMapLocIso.inv.app s =
+      (inclusion T (T × T)).map (Prod.mkHom (𝟙 (F.obj s)) (ε F)) :=
+  (rfl)
+
 end Functoriality
 
 /-! ### The monoidal structure of `S⁻¹F` -/
@@ -292,7 +393,7 @@ variable (F : S ⥤ T) [F.Braided]
 /-- For a braided functor `F`, the functor `S⁻¹F` commutes with the tensor product of morphisms up
 to the images under the inclusion `T × T ⥤ T⁻¹T` of the componentwise tensorator of `F`. This is
 the naturality, in both variables at once, of the tensorator of `S⁻¹F`. -/
-lemma mapLoc_map_tensorHom_comp_inclusion_map_μ {x x' y y' : Loc S S} (f : x ⟶ x')
+private lemma mapLoc_map_tensorHom_comp_inclusion_map_μ {x x' y y' : Loc S S} (f : x ⟶ x')
     (g : y ⟶ y') :
     (F.mapLoc.map f ⊗ₘ F.mapLoc.map g) ≫ (inclusion T (T × T)).map (μ (F.prod F) x'.of y'.of) =
       (inclusion T (T × T)).map (μ (F.prod F) x.of y.of) ≫ F.mapLoc.map (f ⊗ₘ g) := by

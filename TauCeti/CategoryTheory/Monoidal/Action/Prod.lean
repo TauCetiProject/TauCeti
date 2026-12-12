@@ -22,7 +22,9 @@ isomorphisms taken in each factor. No braiding on `C` is needed. The two project
 * `CategoryTheory.MonoidalCategory.MonoidalLeftAction.prod`: the diagonal left action of `C` on
   `D × D'`.
 * `CategoryTheory.Prod.fst` and `CategoryTheory.Prod.snd` are left-linear for it (instances).
-* `CategoryTheory.Prod.swapLaxLeftLinear`: the swap `D × D' ⥤ D' × D` is lax left-linear.
+* `CategoryTheory.Prod.swapLeftLinear`: the swap `D × D' ⥤ D' × D` is left-linear (instance),
+  as are its lax and oplax parts `CategoryTheory.Prod.swapLaxLeftLinear` and
+  `CategoryTheory.Prod.swapOplaxLeftLinear`.
 
 ## References
 
@@ -114,5 +116,16 @@ lineators: `c ⊙ₗ (d', d) = (c ⊙ₗ d', c ⊙ₗ d)` is the swap of `c ⊙�
 @[simps]
 instance swapLaxLeftLinear : (Prod.swap D D').LaxLeftLinear C where
   μₗ _ _ := 𝟙 _
+
+/-- The swap `D × D' ⥤ D' × D` is oplax left-linear for the diagonal actions, with identity
+lineators. -/
+@[simps]
+instance swapOplaxLeftLinear : (Prod.swap D D').OplaxLeftLinear C where
+  δₗ _ _ := 𝟙 _
+
+/-- The swap `D × D' ⥤ D' × D` is left-linear for the diagonal actions. -/
+instance swapLeftLinear : (Prod.swap D D').LeftLinear C where
+  μₗ_comp_δₗ _ _ := Category.id_comp _
+  δₗ_comp_μₗ _ _ := Category.id_comp _
 
 end CategoryTheory.Prod
