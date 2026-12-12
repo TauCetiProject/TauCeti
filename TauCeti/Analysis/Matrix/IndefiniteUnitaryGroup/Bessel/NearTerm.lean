@@ -15,10 +15,11 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 /-!
 # Cross Gram bounds for nearby Bessel frames
 
-If a point and its translate both lie in a frame box, the two families of frame columns
-are simultaneously bounded in Euclidean norm. Pairing them in the normalized split form
-bounds both the entries and the leading principal minors of the cross Gram matrix.
-An inverse dilation transfers these estimates to the original (unnormalized) basis.
+The normalized frame columns are those indexed by `besselFrame` in `y` and `y * D * g * D⁻¹`,
+where `D` is the frame dilation. A frame box bounds both families' Euclidean column norms by `L`.
+Right multiplication by `D` restores the original columns, multiplying each column norm by
+its scale norm `‖d i‖`. The bound `‖d i‖ ^ 2 ≤ S` controls this transfer and yields bounds for
+the entries and leading principal minors of the unnormalized cross Gram matrix.
 
 The application and its constants are those of `New.Filling.IsNear.norm_frameProducts_le`
 and `New.Filling.IsNear.norm_map_leadingMinor_sq_le` in `New/Spanning/Unfolding/Terms.lean`
@@ -83,9 +84,9 @@ theorem one_le_norm_col_besselFrame_last
     simp [col_apply, Pi.smul_apply, mul_comm]
   rw [hcol, toLp_smul, norm_smul]
 
-/-- Move the two frames by the same isometry in normalized coordinates, then absorb the
-normalized form into the second matrix without enlarging its column bounds. The two factors
-then have squared column norms at most `S * L ^ 2`. -/
+/-- For self-adjoint isotropic scales, normalized frame column norms bounded by `L`, and
+squared scale norms bounded by `S`, the unnormalized frame Gram matrix factors as `Uᴴ * V`.
+Each squared column norm of `U` and `V` is at most `S * L ^ 2`. -/
 private theorem exists_frameGram_eq_conjTranspose_mul
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜)
     (d : Fin (r + 1) → 𝕜ˣ) (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
