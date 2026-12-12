@@ -88,6 +88,62 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
     (TopCat.of M) →+ ℤ}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
 
+omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
+/-- The core-perturbed capping datum `K_L + δ`, as a one-form on `ℂ` with components `K_s + δ_s`
+and `K_t + δ_t`, satisfies the hypotheses of the cap-class energy theorems for data cylindrical
+beyond the height `L` on the ends: it is `C¹` on `S × M` and `(update H q 0)_r(t) dt` beyond the
+height `L` on each end `r`, the end Hamiltonians `update H q 0` are periodic and continuous, and
+the curvature of `K_L + δ` along `u` is integrable over `S`. -/
+private theorem plumbedPerturbation_single_inf_add_aux (hω : ω.IsNondegenerate) (hq : q ≠ inf)
+    (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r))) (hL : 4 < L)
+    (hδs : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δs))
+    (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry δt))
+    (hD : IsCompact D) (hU : IsOpen U) (hDU : D ⊆ U)
+    (hcore : ∀ z ∈ U, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1)
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0)
+    (hu : ContinuousOn u thricePuncturedSphereReal) {K : ℂ → M → ℂ →L[ℝ] ℝ}
+    (hKdef : K = fun w x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L w x +
+      (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
+        δt (Complex.equivRealProdCLM w) x • Complex.imCLM)) :
+    ((fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) =
+      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x 1 + δs z x) ∧
+    ((fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) =
+      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) ∧
+    (∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
+      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x)) ∧
+    (∀ r w x, L ≤ r.endSign * (r.endCoord w).re →
+      K w x = update H q 0 r (r.endCoord w).im x • r.endAngularForm w) ∧
+    (∀ r, Periodic (update H q 0 r) 1) ∧ (∀ r, Continuous (uncurry (update H q 0 r))) ∧
+    IntegrableOn (fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      thricePuncturedSphereReal := by
+  have hKs : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) =
+      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x 1 + δs z x := by
+    funext z x
+    simp [hKdef]
+  have hKt : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) =
+      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x := by
+    funext z x
+    simp [hKdef]
+  refine ⟨hKs, hKt, fun w x ↦ ?_, fun r w x hw ↦ ?_,
+    forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q,
+    forall_update_zero (P := fun f ↦ Continuous (uncurry f)) continuous_const
+      (fun r ↦ (hHs r).continuous) q, ?_⟩
+  · subst hKdef
+    exact contMDiffAt_plumbedPerturbation_single_inf_add hq hH hHs hL hδs hδt w x
+  · subst hKdef
+    exact plumbedPerturbation_single_inf_add_eq_smul_endAngularForm hq (by linarith)
+      (fun z hz ↦ hcore z (hDU hz) r) hs ht hw x
+  · rw [hKs, hKt]
+    exact hω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf_add hq hH hHs hL hδs
+      hδt hD hU hDU hcore hs ht hu
+
 /-- **The energy identity of a core-perturbed capping datum at cap classes.** Plumb the negative
 plane with Hamiltonian `H_q` into the input end `q ≠ ∞` of the pair of pants with period-one `C¹`
 Hamiltonians `H`, on a compact manifold with a closed nondegenerate two-form `ω`, along a neck of
@@ -172,31 +228,14 @@ theorem
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L w x +
     (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
       δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
-  have hKs : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) =
-      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x 1 + δs z x := by
-    funext z x
-    simp [hKdef]
-  have hKt : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) =
-      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x := by
-    funext z x
-    simp [hKdef]
-  have hR := hω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf_add hq hH hHs hL
-    hδs hδt hD hU hDU hcore hs ht hu.continuousOn
-  rw [← hKs, ← hKt] at hE hR ⊢
+  obtain ⟨hKs, hKt, hK, hKH, hHp, hHc, hR⟩ := hω.plumbedPerturbation_single_inf_add_aux hq hH hHs
+    hL hδs hδt hD hU hDU hcore hs ht hu.continuousOn hKdef
+  rw [← hKs, ← hKt] at hE ⊢
   -- `K_L + δ` is `C¹` on `S × M` and equal to `(update H q 0)_r(t) dt` beyond the height `L` of
   -- each end, and the output Hamiltonian is `H_∞`.
-  have e := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action (K := K)
-    (H := update H q 0) (T₀ := L)
-    (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf_add hq hH hHs hL hδs hδt w x)
-    (fun r w x hw ↦ plumbedPerturbation_single_inf_add_eq_smul_endAngularForm hq (by linarith)
-      (fun z hz ↦ hcore z (hDU hz) r) hs ht hw x)
-    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q)
-    (forall_update_zero (P := fun f ↦ Continuous (uncurry f)) continuous_const
-      (fun r ↦ (hHs r).continuous) q) hu hE hA hR
-    hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁
-    ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
+  have e := hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hHp hHc hu hE hA
+    hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀
+    ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
   rwa [update_of_ne hq.symm] at e
 
 /-- **The energy cutoff of a core-perturbed capping datum at cap classes.** Under the hypotheses
@@ -281,46 +320,19 @@ theorem setIntegral_le_action_add_action_sub_action_add_of_plumbedPerturbation_s
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + (B q + ∑ r, B r + C) := by
   -- The integrated curvature of `K_L + δ` along `u` is at least `-(B_q + B₀ + B₁ + B_∞ + C)`.
-  have hB₀ (r : Puncture) : 0 ≤ B r := (abs_nonneg _).trans (hB r 0 (u 0))
-  have hRC : -(B q + ∑ r, B r + C) ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z) := by
-    have hBC : 0 ≤ B q + ∑ r, B r := add_nonneg (hB₀ q) (Finset.sum_nonneg fun r _ ↦ hB₀ r)
-    refine neg_le_of_abs_le ?_
-    rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg hBC hC₀), ← Real.eNorm_eq_ofReal_abs,
-      ENNReal.ofReal_add hBC hC₀]
-    exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
-      ((ω.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le hq hH hHs hB
-        hL hD.isClosed hU hDU hcore hs ht u).trans (add_le_add le_rfl hC)))
+  have hRC :=
+    ω.neg_add_sum_add_le_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_add hq hH
+      hHs hB hL hD.isClosed hU hDU hcore hs ht hC₀ hC thricePuncturedSphereReal
   -- The perturbed datum `K_L + δ` as a one-form on `ℂ`, and its components.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L w x +
     (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
       δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
-  have hKs : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) =
-      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x 1 + δs z x := by
-    funext z x
-    simp [hKdef]
-  have hKt : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) =
-      fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x := by
-    funext z x
-    simp [hKdef]
-  have hR := hω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf_add hq hH hHs hL
-    hδs hδt hD hU hDU hcore hs ht hu.continuousOn
-  rw [← hKs, ← hKt] at hfloer hR hRC ⊢
-  have e := hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add (K := K)
-    (H := update H q 0) (T₀ := L)
-    (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf_add hq hH hHs hL hδs hδt w x)
-    (fun r w x hw ↦ plumbedPerturbation_single_inf_add_eq_smul_endAngularForm hq (by linarith)
-      (fun z hz ↦ hcore z (hDU hz) r) hs ht hw x)
-    (forall_update_zero (P := fun f ↦ Periodic f 1) (fun _ ↦ rfl) hH q)
-    (forall_update_zero (P := fun f ↦ Continuous (uncurry f)) continuous_const
-      (fun r ↦ (hHs r).continuous) q) hu hA hR
-    hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁
-    ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hRC hJ hfloer hΩ
+  obtain ⟨hKs, hKt, hK, hKH, hHp, hHc, hR⟩ := hω.plumbedPerturbation_single_inf_add_aux hq hH hHs
+    hL hδs hδt hD hU hDU hcore hs ht hu.continuousOn hKdef
+  rw [← hKs, ← hKt] at hfloer hRC ⊢
+  have e := hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hHp hHc hu
+    hA hR hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀
+    ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hRC hJ hfloer hΩ
   rwa [update_of_ne hq.symm] at e
 
 /-- **The action bound of a core-perturbed capping datum at cap classes.** Under the hypotheses of

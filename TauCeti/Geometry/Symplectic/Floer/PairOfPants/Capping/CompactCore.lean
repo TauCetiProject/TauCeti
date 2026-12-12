@@ -30,12 +30,16 @@ perturbations keep the properties of `K_L` on which the energy estimates of the 
   (`TauCeti.Floer.contMDiffAt_plumbedPerturbation_single_inf_add`).
 * **The curvature splits.** Since `K_L` vanishes near the support of `δ`, the curvature of the
   sum is the sum of the curvatures, with no Poisson-bracket cross term
-  (`SmoothTwoForm.hamiltonianCurvature_plumbedPerturbation_single_inf_add`). So it is integrable
-  over `S` along every map continuous on `S`, for a `C¹` perturbation of compact support
+  (`SmoothTwoForm.hamiltonianCurvature_plumbedPerturbation_add`, for every plumbed datum). So it
+  is integrable over `S` along every map continuous on `S`, for a `C¹` perturbation of compact
+  support
   (`SmoothTwoForm.IsNondegenerate.integrableOn_hamiltonianCurvature_plumbedPerturbation_`
   `single_inf_add`), and its integrated absolute value is at most that of `K_L`, bounded by
   `B_q + B₀ + B₁ + B_∞` when `|H_r| ≤ B_r` whatever the neck length `L > 4`, plus that of `δ`
-  (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le`).
+  (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le`). So
+  when that of `δ` is at most `C`, the integral of the curvature over every region is at least
+  `-(B_q + B₀ + B₁ + B_∞ + C)` (`SmoothTwoForm.neg_add_sum_add_le_setIntegral_`
+  `hamiltonianCurvature_plumbedPerturbation_single_inf_add`).
   For a jointly `C¹` family `δ_p` with a common compact support, over a compact parameter set,
   `SmoothTwoForm.IsNondegenerate.exists_lintegral_enorm_hamiltonianCurvature_le_of_isCompact`
   bounds the second term uniformly in the parameter, so the allowance is uniform over the family
@@ -112,42 +116,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ} {q : Puncture} {L : ℝ}
   {δs δt : ℝ × ℝ → M → ℝ} {D U : Set (ℝ × ℝ)}
 
-omit [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] in
-/-- On an open set `U` on which the signed longitudinal coordinate of every end is at most `1`,
-each component of the capping datum, read in the real coordinates of `S`, vanishes. -/
-private theorem plumbedPerturbation_single_inf_symm_eq_zero (hq : q ≠ inf) (hL : 2 ≤ L)
-    (hcore : ∀ z ∈ U, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1) (v : ℂ) (z : ℝ × ℝ)
-    (hz : z ∈ U) :
-    (fun x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-      (Complex.equivRealProdCLM.symm z) x v) = 0 := by
-  funext x
-  simp [plumbedPerturbation_eq_zero_of_forall_le hq (by linarith)
-    (fun r ↦ (fst_positiveEndCoord r z).symm.trans_le (hcore z hz r)) x]
-
-/-- **The curvature of a core-perturbed capping datum splits.** For a neck length `L ≥ 2`, if the
-components of `δ` vanish off a closed set `D` contained in an open set `U` on which the signed
-longitudinal coordinate of every end is at most `1`, then the curvature of `K_L + δ` is the
-curvature of `K_L` plus that of `δ`: the two data have disjoint supports in the domain, so their
-Poisson bracket vanishes. -/
-theorem hamiltonianCurvature_plumbedPerturbation_single_inf_add (ω : SmoothTwoForm I M)
-    (hq : q ≠ inf) (hL : 2 ≤ L) (hD : IsClosed D) (hU : IsOpen U) (hDU : D ⊆ U)
-    (hcore : ∀ z ∈ U, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1)
-    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) (z : ℝ × ℝ) (x : M) :
-    ω.hamiltonianCurvature
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-          (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-          (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z x =
-      ω.hamiltonianCurvature
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-            (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-            (Complex.equivRealProdCLM.symm z) x Complex.I) z x +
-        ω.hamiltonianCurvature δs δt z x :=
-  ω.hamiltonianCurvature_add_of_eq_zero_on hD hU hDU
-    (plumbedPerturbation_single_inf_symm_eq_zero hq hL hcore 1)
-    (plumbedPerturbation_single_inf_symm_eq_zero hq hL hcore Complex.I) hs ht z x
-
 /-- **The curvature allowance of a core-perturbed capping datum.** Plumb the negative plane with
 Hamiltonian `H_q` into the input end `q` of the pair of pants with period-one `C¹` Hamiltonians `H`,
 `|H_r| ≤ B_r`, along a neck of length `L > 4`, and add a perturbation `δ` whose components vanish
@@ -169,13 +137,40 @@ theorem lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_
   have hB₀ (r : Puncture) : 0 ≤ B r := (abs_nonneg _).trans (hB r 0 (u 0))
   -- The capping datum vanishes on `U`, so the curvature of the sum splits.
   rw [ω.lintegral_enorm_hamiltonianCurvature_add_of_eq_zero_on hD hU hDU
-    (plumbedPerturbation_single_inf_symm_eq_zero hq (by linarith) hcore 1)
-    (plumbedPerturbation_single_inf_symm_eq_zero hq (by linarith) hcore Complex.I) hs ht u,
+    (fun z hz ↦ plumbedPerturbation_symm_eq_zero_of_forall_le hq (by linarith) (hcore z hz) 1)
+    (fun z hz ↦ plumbedPerturbation_symm_eq_zero_of_forall_le hq (by linarith) (hcore z hz)
+      Complex.I) hs ht u,
     ENNReal.ofReal_add (hB₀ q) (Finset.sum_nonneg fun r _ ↦ hB₀ r),
     ENNReal.ofReal_sum_of_nonneg fun r _ ↦ hB₀ r]
   exact add_le_add
     (ω.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_le hq hH hHs hL hB u)
     le_rfl
+
+/-- **The integrated curvature of a core-perturbed capping datum is bounded below.** Under the
+hypotheses of
+`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le`, if the
+integral of `|R_δ(u)|` is at most `C ≥ 0`, then over every region `Ω` the integral of the curvature
+of `K_L + δ` along `u` is at least `-(B_q + B₀ + B₁ + B_∞ + C)`. -/
+theorem neg_add_sum_add_le_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_add
+    (ω : SmoothTwoForm I M) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
+    (hB : ∀ r t x, |H r t x| ≤ B r) (hL : 4 < L) (hD : IsClosed D) (hU : IsOpen U)
+    (hDU : D ⊆ U) (hcore : ∀ z ∈ U, ∀ r : Puncture, (positiveEndCoord r z).1 ≤ 1)
+    (hs : ∀ z ∉ D, δs z = 0) (ht : ∀ z ∉ D, δt z = 0) {u : ℝ × ℝ → M} {C : ℝ} (hC₀ : 0 ≤ C)
+    (hC : ∫⁻ z, ‖ω.hamiltonianCurvature δs δt z (u z)‖ₑ ≤ ENNReal.ofReal C) (Ω : Set (ℝ × ℝ)) :
+    -(B q + ∑ r, B r + C) ≤ ∫ z in Ω, ω.hamiltonianCurvature
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
+        (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) z (u z) := by
+  have hBC : 0 ≤ B q + ∑ r, B r := add_nonneg ((abs_nonneg _).trans (hB q 0 (u 0)))
+    (Finset.sum_nonneg fun r _ ↦ (abs_nonneg _).trans (hB r 0 (u 0)))
+  refine neg_le_of_abs_le ?_
+  rw [← ENNReal.ofReal_le_ofReal_iff (add_nonneg hBC hC₀), ← Real.eNorm_eq_ofReal_abs,
+    ENNReal.ofReal_add hBC hC₀]
+  exact (eNorm_integral_le_lintegral_eNorm _).trans ((setLIntegral_le_lintegral _ _).trans
+    ((ω.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_add_le hq hH hHs hB hL
+      hD hU hDU hcore hs ht u).trans (add_le_add le_rfl hC)))
 
 variable [FiniteDimensional ℝ E]
 
@@ -203,7 +198,7 @@ theorem IsNondegenerate.integrableOn_hamiltonianCurvature_plumbedPerturbation_si
   have hDS : D ⊆ thricePuncturedSphereReal :=
     (hDU.trans (subset_preimage_truncation_of_isOpen hU hcore)).trans
       (preimage_truncation_subset_thricePuncturedSphereReal 1)
-  simp only [ω.hamiltonianCurvature_plumbedPerturbation_single_inf_add hq (by linarith) hD.isClosed
+  simp only [ω.hamiltonianCurvature_plumbedPerturbation_add hq (by linarith) hD.isClosed
     hU hDU hcore hs ht]
   exact (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL hu).add
     (hω.integrable_hamiltonianCurvature_of_isCompact hδs hδt hD hs ht (hu.mono hDS)).integrableOn
