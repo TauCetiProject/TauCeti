@@ -20,6 +20,11 @@ self-adjoint operator with that adjoint product. For positive `A`, its squared n
 original-domain vector equals the original real diagonal form. Domain membership and the
 spectral norm formula are available independently of positivity of `A`.
 
+The bounded-commutant results below isolate the square-root descent used in the normal
+polar-decomposition step: once the bounded polar partial isometry intertwines `N†N` with
+itself, it also intertwines `|N| = sqrt(N†N)` with itself, including preservation of the
+full square-root domain.
+
 ## References
 
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*,
@@ -241,5 +246,45 @@ theorem _root_.IsSelfAdjoint.existsUnique_sqrtPosPart {A : H →ₗ.[ℂ] H}
     ⟨hA.isSelfAdjoint_sqrtPosPart, hA.re_inner_sqrtPosPart_apply_nonneg,
       hA.adjointComp_sqrtPosPart hpos⟩, fun Q hQ ↦ ?_⟩
   exact (hA.sqrtPosPart_eq_of_adjointComp_eq hQ.1 hQ.2.1 hQ.2.2).symm
+
+/-- A bounded operator intertwining a self-adjoint operator also intertwines its positive-part
+square root. No positivity hypothesis on the original operator is needed. In the normal
+polar-decomposition application, this is the descent from intertwining `N†N` to intertwining
+`|N| = sqrt(N†N)`, including preservation of the full square-root domain. -/
+theorem _root_.IsSelfAdjoint.intertwines_sqrtPosPart_of_intertwines {A : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A) (X : H →L[ℂ] H) (h : A.Intertwines A X) :
+    (A.sqrtPosPart hA).Intertwines (A.sqrtPosPart hA) X := by
+  let Q := A.sqrtPosPart hA
+  have hQ : IsSelfAdjoint Q := hA.isSelfAdjoint_sqrtPosPart
+  have hroot : Q.spectralPVM hQ = (A.spectralPVM hA).map
+      (fun t : ℝ ↦ Real.sqrt (max t 0)) ((measurable_id.max measurable_const).sqrt) :=
+    hQ.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq _ _
+      hA.sqrtPosPart_eq_spectralIntegral_ofReal.symm
+  have hc := (hA.intertwines_iff_forall_commute_spectralPVM_proj X).mp h
+  apply (hQ.intertwines_iff_forall_commute_spectralPVM_proj X).mpr
+  intro B hB
+  rw [hroot, ProjValMeasure.map_proj]
+  exact hc _ _
+
+/-- A positive self-adjoint operator and its positive square root have the same bounded
+commutant, with domain preservation and action equality on their respective full domains. -/
+theorem _root_.IsSelfAdjoint.intertwines_sqrtPosPart_iff {A : H →ₗ.[ℂ] H}
+    (hA : IsSelfAdjoint A)
+    (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) (X : H →L[ℂ] H) :
+    (A.sqrtPosPart hA).Intertwines (A.sqrtPosPart hA) X ↔ A.Intertwines A X := by
+  let Q := A.sqrtPosPart hA
+  have hQ : IsSelfAdjoint Q := hA.isSelfAdjoint_sqrtPosPart
+  have hsq : Q.adjointComp = A := hA.adjointComp_sqrtPosPart hpos
+  have hsquare : A.spectralPVM hA = (Q.spectralPVM hQ).map
+      (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2) := by
+    simpa only [hsq] using hQ.spectralPVM_adjointComp_eq_map_sq
+  constructor
+  · intro h
+    have hc := (hQ.intertwines_iff_forall_commute_spectralPVM_proj X).mp h
+    apply (hA.intertwines_iff_forall_commute_spectralPVM_proj X).mpr
+    intro B hB
+    rw [hsquare, ProjValMeasure.map_proj]
+    exact hc _ _
+  · exact hA.intertwines_sqrtPosPart_of_intertwines X
 
 end LinearPMap
