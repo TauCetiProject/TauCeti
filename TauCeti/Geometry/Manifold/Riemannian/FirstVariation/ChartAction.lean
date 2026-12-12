@@ -47,7 +47,7 @@ theorem quadraticAction_chartMetric_eq_movingMetricAction_of_ae_lift
       (fun z : ℝ × E ↦ (g z.1).toNondegenerateMetric.chartMetric x₀ z.2)
       (fun z : ℝ × E ↦ U z.1 ((extChartAt I x₀).symm z.2))
       (extChartAt I x₀ ∘ γ) w a b =
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b := by
+      movingMetricAction I (fun t ↦ (g t).ofLE (m := 1) (by norm_num)) U γ a b := by
   rw [quadraticAction_def, movingMetricAction_def]
   apply intervalIntegral.integral_congr_ae_restrict
   rw [uIoc_of_le hab]
@@ -73,7 +73,7 @@ theorem quadraticAction_chartMetric_eq_movingMetricAction
       (fun z : ℝ × E ↦ (g z.1).toNondegenerateMetric.chartMetric x₀ z.2)
       (fun z : ℝ × E ↦ U z.1 ((extChartAt I x₀).symm z.2))
       (extChartAt I x₀ ∘ γ) w a b =
-      movingMetricAction I (fun t ↦ (g t).ofLE (by norm_num)) U γ a b := by
+      movingMetricAction I (fun t ↦ (g t).ofLE (m := 1) (by norm_num)) U γ a b := by
   let e := extChartAt I x₀
   let u := e ∘ γ
   have hdu := intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral hab u hw hprimitive

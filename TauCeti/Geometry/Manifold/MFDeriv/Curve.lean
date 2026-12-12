@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Prod
 
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
 import TauCeti.Geometry.Manifold.IsManifold.Basic
@@ -813,6 +814,25 @@ theorem variationField_eq_mfderiv {t : 𝕜}
     variationField I F t =
       mfderiv 𝓘(𝕜, 𝕜 × 𝕜) I (fun z : 𝕜 × 𝕜 ↦ F z.1 z.2) (0, t) ((1 : 𝕜), (0 : 𝕜)) := by
   rw [variationField_apply, curveVelocity_eq_mfderiv_fst hf]
+
+/-- The velocity of an endpoint moving with the variation parameter is the variation field
+plus the central curve velocity scaled by the derivative of the endpoint parameter. -/
+theorem curveVelocity_movingEndpoint {c : 𝕜 → 𝕜} {c' : 𝕜}
+    (hc : HasDerivAt c c' 0)
+    (hF : MDifferentiableAt 𝓘(𝕜, 𝕜 × 𝕜) I (fun z : 𝕜 × 𝕜 ↦ F z.1 z.2) (0, c 0)) :
+    curveVelocity I (fun u ↦ F u (c u)) 0 =
+      variationField I F (c 0) + c' • curveVelocity I (F 0) (c 0) := by
+  have hvel : curveVelocity I (fun u ↦ F u (c u)) 0 =
+      mfderiv 𝓘(𝕜, 𝕜 × 𝕜) I (fun z : 𝕜 × 𝕜 ↦ F z.1 z.2) (0, c 0) (1, c') :=
+    hF.curveVelocity_comp_mfderiv (g := fun u ↦ (u, c u))
+      (HasDerivAt.prodMk (hasDerivAt_id (0 : 𝕜)) hc)
+  rw [hvel, variationField_eq_mfderiv hF, curveVelocity_eq_mfderiv_snd hF]
+  let L : (𝕜 × 𝕜) →L[𝕜] TangentSpace I (F 0 (c 0)) :=
+    mfderiv 𝓘(𝕜, 𝕜 × 𝕜) I (fun z : 𝕜 × 𝕜 ↦ F z.1 z.2) (0, c 0)
+  -- Read the tangent map on the normed parameter plane before splitting its input.
+  change L (1, c') = L (1, 0) + c' • L (0, 1)
+  have hsplit : ((1 : 𝕜), c') = ((1 : 𝕜), 0) + c' • ((0 : 𝕜), (1 : 𝕜)) := by simp
+  rw [hsplit, map_add, map_smul]
 
 end Variation
 
