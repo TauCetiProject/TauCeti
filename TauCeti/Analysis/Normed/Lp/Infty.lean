@@ -25,7 +25,9 @@ an operator on `lp (fun _ : ι ↦ ℝ) ∞` that is monotone and raises by at m
 argument is raised by a constant `c ≥ 0` is `γ`-Lipschitz. The Bellman operators of a discounted
 Markov decision process are contractions for this reason. A function at most its image under
 a monotone operator lies below every limit of the operator's iterates from it
-(`lp.infty_le_of_le_map_of_tendsto_iterate`).
+(`lp.infty_le_of_le_map_of_tendsto_iterate`). Evaluation is jointly continuous at points of
+continuity: if `hₙ → v` in the sup norm, `v` is continuous at `ξ` and `aₙ → ξ`, then
+`hₙ(aₙ) → v(ξ)` (`lp.infty_tendsto_apply`).
 
 The coordinatewise supremum of absolute values `TauCeti.BoundedFn.iSupAbs x`, with value
 `⨆ k, |x k i|` at `i`, is again a bounded real function when the family `x` has bounded norms,
@@ -121,6 +123,21 @@ theorem infty_le_of_le_map_of_tendsto_iterate
   have hm : Monotone T := fun _ _ h ↦ mono h
   exact ge_of_tendsto' (((lipschitzWith_one_eval ∞ i).continuous.tendsto _).comp hw)
     fun k ↦ hm.monotone_iterate_of_le_map hv (Nat.zero_le k) i
+
+open Filter Topology in
+/-- If bounded functions `hₙ` converge to `v` in the sup norm, `v` is continuous at `ξ` and
+`aₙ → ξ`, then `hₙ(aₙ) → v(ξ)`. -/
+theorem infty_tendsto_apply {E : Type*} [NormedAddCommGroup E] [TopologicalSpace ι] {α : Type*}
+    {l : Filter α} {h : α → lp (fun _ : ι ↦ E) ∞} {v : lp (fun _ : ι ↦ E) ∞} {a : α → ι}
+    {ξ : ι} (hv : Tendsto h l (𝓝 v)) (hξ : ContinuousAt v ξ) (ha : Tendsto a l (𝓝 ξ)) :
+    Tendsto (fun n ↦ h n (a n)) l (𝓝 (v ξ)) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero
+    (g := fun n ↦ ‖h n - v‖ + ‖v (a n) - v ξ‖) (fun _ ↦ norm_nonneg _)
+    (fun n ↦ (norm_sub_le_norm_sub_add_norm_sub _ (v (a n)) _).trans ?_) ?_)
+  · gcongr
+    simpa using lp.norm_apply_le_norm ENNReal.top_ne_zero (h n - v) (a n)
+  · simpa using (tendsto_iff_norm_sub_tendsto_zero.1 hv).add
+      (tendsto_iff_norm_sub_tendsto_zero.1 (hξ.tendsto.comp ha))
 
 end lp
 

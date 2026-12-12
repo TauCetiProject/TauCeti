@@ -99,7 +99,7 @@ omit [T2Space X] in
 two compact neighbourhoods `K₂ ⊆ K₁` of `K` agree after restriction from a compact set `L`
 containing `f(K₁)`. -/
 private lemma map_comp_ι_eq_of_le (P : KPresheaf A Y) {K : Compacts X}
-    (s : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ (pullback f).obj P))
+    (s : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (pullback f).obj P))
     {K₁ K₂ : K.compactNhds} (h : K₂ ≤ K₁) {L : Compacts Y}
     (h₁ : Compacts.map f f.hom.continuous K₁.val ≤ L) :
     P.map (opHomOfLE h₁) ≫ s.ι.app (op K₁) =
@@ -112,7 +112,7 @@ private lemma map_comp_ι_eq_of_le (P : KPresheaf A Y) {K : Compacts X}
 any two compact neighbourhoods `K₁`, `K₂` of `K` agree after restriction from a compact set `L`
 containing `f(K₁)` and `f(K₂)`. -/
 private lemma map_comp_ι_eq (P : KPresheaf A Y) {K : Compacts X}
-    (s : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ (pullback f).obj P))
+    (s : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (pullback f).obj P))
     {K₁ K₂ : K.compactNhds} {L : Compacts Y} (h₁ : Compacts.map f f.hom.continuous K₁.val ≤ L)
     (h₂ : Compacts.map f f.hom.continuous K₂.val ≤ L) :
     P.map (opHomOfLE h₁) ≫ s.ι.app (op K₁) = P.map (opHomOfLE h₂) ≫ s.ι.app (op K₂) := by
@@ -141,8 +141,8 @@ theorem nonempty_isColimit_coconeOfCompacts_pullback {P : KPresheaf A Y}
     hL ⟨y.val, Set.image_mono (Compacts.subset_of_mem_compactNhds hK') y.property⟩
   -- a cocone over `L ↦ P(L)`, `L` a compact neighbourhood of `f(K)`, from one over
   -- `K' ↦ P(f(K'))`: restrict from `L` to `f(g L)`
-  let t (s : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ (pullback f).obj P)) :
-      Cocone ((Set.mono_coe (fK K).compactNhds).functor.op ⋙ P) :=
+  let t (s : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (pullback f).obj P)) :
+      Cocone ((Set.subtypeVal_monotone (fK K).compactNhds).functor.op ⋙ P) :=
     { pt := s.pt
       ι :=
         { app L := P.map (opHomOfLE (hle L.unop)) ≫ s.ι.app (op ⟨g L.unop, hg L.unop⟩)
@@ -227,7 +227,7 @@ theorem IsHomotopyKSheaf.pullback (hf : Function.Injective f)
     -- cohomology of the comparison map is the comparison map of two colimits
     let s := ((KPresheaf.pullback f).obj F).coconeOfCompacts K
     let hc := isColimitOfPreserves H (colimit.isColimit
-      ((Set.mono_coe K.compactNhds).functor.op ⋙ (KPresheaf.pullback f).obj F))
+      ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (KPresheaf.pullback f).obj F))
     -- the image of `s` under `H` is, by definition, the cocone of the pullback of `F ⋙ H` at `K`:
     -- both have point `H(F(f(K)))` and legs `H` applied to the restrictions of `F`, and their
     -- diagrams differ by the definitional reassociation of the composite functors

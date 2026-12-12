@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.Hom
@@ -58,6 +59,11 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   coercion lemmas `TauCeti.coe_smul_fixedPoints_addSubgroup` and
   `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`; a trivial `G`-action on `M` gives a trivial
   `G ⧸ H`-action on `M ^ H` (`TauCeti.quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq`).
+* `TauCeti.moduleFixedPointsAddSubmonoid` and `TauCeti.moduleFixedPointsAddSubgroup`: the fixed
+  points `M ^ K` are an `R`-module when the action of `K` on the `R`-module `M` commutes with the
+  scalars, and for normal `H` the actions of `G` and `G ⧸ H` on `M ^ H` commute with the scalars
+  (`TauCeti.smulCommClassQuotientFixedPointsAddSubgroup`); the inclusion `M ^ K ↪ M` is then
+  `R`-linear (`TauCeti.fixedPointsLinearSubtype`).
 * `TauCeti.mulDistribMulActionFixedPointsSubgroup`: the ambient action by automorphisms on
   the fixed subgroup of a normal subgroup, with `TauCeti.coe_smul_fixedPoints_subgroup`.
 * `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of
@@ -286,6 +292,101 @@ theorem quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq (h : ∀ (g : G) (m 
   | H g => exact Subtype.ext <| by simp [h]
 
 end AddGroup
+
+section Module
+
+/-- Scalars commuting with the action of `K` preserve the points fixed by `K`. -/
+theorem smul_mem_fixedPoints_addSubmonoid {R K M : Type*} [Monoid K] [AddMonoid M]
+    [DistribMulAction K M] [SMul R M] [SMulCommClass K R M] (r : R) {m : M}
+    (hm : m ∈ FixedPoints.addSubmonoid K M) : r • m ∈ FixedPoints.addSubmonoid K M := fun k ↦ by
+  rw [smul_comm, hm k]
+
+variable {R : Type*} [Semiring R] {K : Type*} [Monoid K] {M : Type*} [AddCommMonoid M]
+  [Module R M] [DistribMulAction K M] [SMulCommClass K R M]
+
+-- Low priority, as for the other module structures obtained from scalars commuting with an
+-- action: at `R = ℕ` (and `R = ℤ` for the `AddSubgroup` form) the structure of the additive
+-- submonoid must keep being found first.
+/-- `M ^ K` is an `R`-module when the action of `K` on the `R`-module `M` commutes with the
+scalars. -/
+instance (priority := 100) moduleFixedPointsAddSubmonoid :
+    Module R (FixedPoints.addSubmonoid K M) :=
+  letI : SMul R (FixedPoints.addSubmonoid K M) :=
+    ⟨fun r m ↦ ⟨r • (m : M), smul_mem_fixedPoints_addSubmonoid r m.property⟩⟩
+  Subtype.val_injective.module R (FixedPoints.addSubmonoid K M).subtype fun _ _ ↦ rfl
+
+/-- The scalars act on `M ^ K` as on `M`. -/
+@[simp]
+theorem coe_smul_fixedPoints_addSubmonoid_of_smulCommClass (r : R)
+    (m : FixedPoints.addSubmonoid K M) :
+    ((r • m : FixedPoints.addSubmonoid K M) : M) = r • (m : M) :=
+  rfl
+
+variable {G : Type*} [Group G] [DistribMulAction G M] [SMulCommClass G R M] {H : Subgroup G}
+  [H.Normal]
+
+/-- The actions of `G` and of the scalars on `M ^ H` commute. -/
+instance smulCommClassFixedPointsAddSubmonoid :
+    SMulCommClass G R (FixedPoints.addSubmonoid H M) where
+  smul_comm g r m := Subtype.ext (smul_comm g r (m : M))
+
+/-- The actions of `G ⧸ H` and of the scalars on `M ^ H` commute. -/
+instance smulCommClassQuotientFixedPointsAddSubmonoid :
+    SMulCommClass (G ⧸ H) R (FixedPoints.addSubmonoid H M) where
+  smul_comm q r m := q.induction_on fun g ↦ Subtype.ext (smul_comm g r (m : M))
+
+end Module
+
+section ModuleAddGroup
+
+variable {R : Type*} [Semiring R] {K : Type*} [Monoid K] {M : Type*} [AddCommGroup M]
+  [Module R M] [DistribMulAction K M] [SMulCommClass K R M]
+
+/-- `M ^ K` is an `R`-module, on the `AddSubgroup` carrier. -/
+instance (priority := 100) moduleFixedPointsAddSubgroup :
+    Module R (FixedPoints.addSubgroup K M) :=
+  inferInstanceAs <| Module R (FixedPoints.addSubmonoid K M)
+
+/-- The scalars act on `M ^ K` as on `M`, on the `AddSubgroup` carrier. -/
+@[simp]
+theorem coe_smul_fixedPoints_addSubgroup_of_smulCommClass (r : R)
+    (m : FixedPoints.addSubgroup K M) :
+    ((r • m : FixedPoints.addSubgroup K M) : M) = r • (m : M) :=
+  rfl
+
+variable (R) in
+/-- The `R`-linear inclusion of `M ^ K` into `M`. -/
+def fixedPointsLinearSubtype : FixedPoints.addSubgroup K M →ₗ[R] M where
+  toAddHom := (FixedPoints.addSubgroup K M).subtype.toAddHom
+  map_smul' _ _ := rfl
+
+/-- The `R`-linear inclusion of `M ^ K` is the inclusion of the additive subgroup. -/
+@[simp]
+theorem toAddMonoidHom_fixedPointsLinearSubtype :
+    (fixedPointsLinearSubtype R : FixedPoints.addSubgroup K M →ₗ[R] M).toAddMonoidHom =
+      (FixedPoints.addSubgroup K M).subtype :=
+  (rfl)
+
+/-- The `R`-linear inclusion of `M ^ K` does not move an element of `M`. -/
+@[simp]
+theorem fixedPointsLinearSubtype_apply (m : FixedPoints.addSubgroup K M) :
+    fixedPointsLinearSubtype R m = (m : M) :=
+  (rfl)
+
+variable {G : Type*} [Group G] [DistribMulAction G M] [SMulCommClass G R M] {H : Subgroup G}
+  [H.Normal]
+
+/-- The actions of `G` and of the scalars on `M ^ H` commute, on the `AddSubgroup` carrier. -/
+instance smulCommClassFixedPointsAddSubgroup :
+    SMulCommClass G R (FixedPoints.addSubgroup H M) :=
+  inferInstanceAs <| SMulCommClass G R (FixedPoints.addSubmonoid H M)
+
+/-- The actions of `G ⧸ H` and of the scalars on `M ^ H` commute, on the `AddSubgroup` carrier. -/
+instance smulCommClassQuotientFixedPointsAddSubgroup :
+    SMulCommClass (G ⧸ H) R (FixedPoints.addSubgroup H M) :=
+  inferInstanceAs <| SMulCommClass (G ⧸ H) R (FixedPoints.addSubmonoid H M)
+
+end ModuleAddGroup
 
 section Group
 

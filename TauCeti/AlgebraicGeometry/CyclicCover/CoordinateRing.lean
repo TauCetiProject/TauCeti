@@ -118,7 +118,7 @@ private theorem span_equivMvPolynomial_pderiv_eq_top (hn : (n : K) ≠ 0) (hf : 
       (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp))))
       (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
   rw [h0, Bivariate.pderiv_one_equivMvPolynomial, ← Ideal.map_top
-    (Bivariate.equivMvPolynomial K), ← hJ, Ideal.map_span]
+    (Bivariate.equivMvPolynomial K : K[X][X] →+* MvPolynomial (Fin 2) K), ← hJ, Ideal.map_span]
   simp [Set.image_insert_eq]
 
 /-- **The affine ring of a smooth cyclic cover is a Dedekind domain.** If `n` is invertible in

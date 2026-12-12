@@ -384,7 +384,7 @@ theorem zmodChar_eq_one_of_comp_transfer_eq_one (hp : p.Prime)
       refine ContinuousMonoidHom.ext fun g ↦ ?_
       have hχ : χ.toMonoidHom = (up.comp ψ).comp (abelianizationProPMk p G V) := rfl
       simp only [hχ, MonoidHom.transfer_comp, ContinuousMonoidHom.coe_mk, MonoidHom.comp_apply,
-        ← abelianizationProPTransfer_def, hψV, map_one, ContinuousMonoidHom.coe_one, Pi.one_apply]
+        ← abelianizationProPTransfer_def, hψV, map_one, FunLike.coe_one, Pi.one_apply]
     rw [← ConcreteCategory.comp_apply, ← integralBockstein_corestriction,
       ConcreteCategory.comp_apply, corestriction_charClass G hV, hT, ofMul_one, _root_.map_zero,
       _root_.map_zero]

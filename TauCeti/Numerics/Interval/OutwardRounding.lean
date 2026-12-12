@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Basic
-public import Mathlib.Order.Interval.Basic
+public import Mathlib.Algebra.Order.Interval.Basic
+import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.RelativeError
+import Mathlib.Tactic.Linarith
 
 /-!
 # Outward rounding of intervals
@@ -25,6 +27,12 @@ with endpoints in the format containing `[a, b]` (`FloatingPointFormat.outward_i
 unbounded set of reals, which records the overflow without a junk value, and no interval with
 endpoints in the format contains `[a, b]`.
 
+Outward rounding widens an interval only by a relative amount on the normal range: if both
+endpoints of `[a, b]` lie in the normal range or in the format, the rounded interval has width at
+most `(b - a) + 2u (|a| + |b|)`, with `u = β ^ (1 - p) / 2` the unit roundoff of rounding to
+nearest (`FloatingPointFormat.outward_length_le`). For `0 ≤ a` this is `(b - a) + 4u m` with
+`m = (a + b) / 2` the midpoint, the bound of Muller et al. for a sum of nonnegative intervals.
+
 ## Main definitions
 
 * `TauCeti.outward rd ru S`: the outward rounding of a set of reals, with `outward_def` and
@@ -40,12 +48,17 @@ endpoints in the format contains `[a, b]`.
 * `TauCeti.FloatingPointFormat.outward_isLeast`: for a nonempty interval `[a, b]` within
   `[-Ω, Ω]`, the outward rounding is the interval `[RD a, RU b]`, the least interval with
   endpoints in the format containing `[a, b]`.
+* `TauCeti.FloatingPointFormat.outward_length_le`,
+  `TauCeti.FloatingPointFormat.outward_length_le_of_nonneg`: if both endpoints of `I` lie in the
+  normal range or in the format, outward rounding adds at most `2u (|I.fst| + |I.snd|)` to the
+  width, that is `4u` times the midpoint when `0 ≤ I.fst`.
 
 ## References
 
 * S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*, Acta
   Numerica 19 (2010), (4.1)–(4.2), p. 308, and (5.14), p. 313.
-* J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed. (2018), §12.3.1, p. 465.
+* J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed. (2018), §12.3.1, p. 465,
+  and §12.4.1, p. 469 (the width of a rounded sum).
 
 The proof of `FloatingPointFormat.outward_isLeast` is adapted from
 `FloatingPointFormat.exists_least_outwardInterval` in
@@ -139,6 +152,45 @@ theorem outward_isLeast {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
   · obtain ⟨hW₁, hW₂⟩ := NonemptyInterval.le_def.1 hIW
     exact NonemptyInterval.le_def.2 ⟨EReal.coe_le_coe_iff.1 (hld ▸ hd.le_down_of_mem hWl hW₁),
       EReal.coe_le_coe_iff.1 (hru ▸ hu.up_le_of_mem hWr hW₂)⟩
+
+/-- **Width of an outward-rounded interval.** If both endpoints of `I` lie in the normal range or
+in the format, the outward rounding of `I` by the directed roundings of the format is the interval
+`[RD I.fst, RU I.snd]`, and its width exceeds that of `I` by at most `2u (|I.fst| + |I.snd|)`,
+where `u = β ^ (1 - p) / 2` is the unit roundoff of rounding to nearest. -/
+theorem outward_length_le {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
+    (hu : F.IsRounding .up ru) (I : NonemptyInterval ℝ)
+    (hlo : I.fst ∈ F.normalRange ∪ F.numbers) (hhi : I.snd ∈ F.normalRange ∪ F.numbers) :
+    ∃ Z : NonemptyInterval ℝ, (Z : Set ℝ) = outward rd ru I ∧
+      (Z.fst : EReal) = rd I.fst ∧ (Z.snd : EReal) = ru I.snd ∧
+      Z.length ≤ I.length + 2 * F.unitRoundoff .nearest * (|I.fst| + |I.snd|) := by
+  have hΩ {x : ℝ} (hx : x ∈ F.normalRange ∪ F.numbers) : |x| ≤ F.maxFinite :=
+    hx.elim (fun h ↦ (F.mem_normalRange_iff.1 h).2) F.abs_le_maxFinite
+  obtain ⟨Z, hZ, hZl, hZr, -⟩ :=
+    F.outward_isLeast hd hu I ⟨(abs_le.1 (hΩ hlo)).1, (abs_le.1 (hΩ hhi)).2⟩
+  obtain ⟨a₁, a₂, ha₁, ha₂, ha⟩ := hd.up_sub_down_le hu hlo
+  obtain ⟨b₁, b₂, hb₁, hb₂, hb⟩ := hd.up_sub_down_le hu hhi
+  -- `Z = [RD I.fst, RU I.snd]`, `I.fst ≤ RU I.fst` and `RD I.snd ≤ I.snd`
+  have hZ₁ : Z.fst = a₁ := EReal.coe_injective (hZl.trans ha₁)
+  have hZ₂ : Z.snd = b₂ := EReal.coe_injective (hZr.trans hb₂)
+  have ha₂' : I.fst ≤ a₂ := EReal.coe_le_coe_iff.1 (ha₂ ▸ hu.le_up I.fst)
+  have hb₁' : b₁ ≤ I.snd := EReal.coe_le_coe_iff.1 (hb₁ ▸ hd.down_le I.snd)
+  refine ⟨Z, hZ, hZl, hZr, ?_⟩
+  simp only [NonemptyInterval.length, hZ₁, hZ₂]
+  linarith
+
+/-- **Width of an outward-rounded nonnegative interval.** If `0 ≤ I.fst` and both endpoints of
+`I` lie in the normal range or in the format, the outward rounding of `I` is an interval of width
+at most `w(I) + 4u m`, with `m = (I.fst + I.snd) / 2` the midpoint of `I` and `u = β ^ (1 - p) / 2`.
+For a sum `I = X + Y` of intervals in `[0, ∞)` this is the bound of Muller et al. for a rounded
+interval sum. -/
+theorem outward_length_le_of_nonneg {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
+    (hu : F.IsRounding .up ru) (I : NonemptyInterval ℝ) (h₀ : 0 ≤ I.fst)
+    (hlo : I.fst ∈ F.normalRange ∪ F.numbers) (hhi : I.snd ∈ F.normalRange ∪ F.numbers) :
+    ∃ Z : NonemptyInterval ℝ, (Z : Set ℝ) = outward rd ru I ∧
+      Z.length ≤ I.length + 4 * F.unitRoundoff .nearest * ((I.fst + I.snd) / 2) := by
+  obtain ⟨Z, hZ, -, -, hlen⟩ := F.outward_length_le hd hu I hlo hhi
+  rw [abs_of_nonneg h₀, abs_of_nonneg (h₀.trans I.fst_le_snd)] at hlen
+  exact ⟨Z, hZ, by linarith⟩
 
 end FloatingPointFormat
 

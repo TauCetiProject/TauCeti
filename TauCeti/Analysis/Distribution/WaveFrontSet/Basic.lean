@@ -269,9 +269,9 @@ cutoff `g φ`. -/
 @[simp]
 theorem localFourier_smulLeftCLM (T : 𝓓'(Ω, ℂ)) {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (φ : 𝓓(Ω, ℂ)) (η : E) :
-    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM hg φ) η :=
+    (smulLeftCLM hg T).localFourier φ η = T.localFourier (TestFunction.smulLeftCLM' hg φ) η :=
   localFourier_eq_of_complexPairing_eq (complexPairing_smulLeftCLM hg T)
-    (TestFunction.smulLeftCLM_apply hg) φ η
+    (TestFunction.smulLeftCLM'_apply hg) φ η
 
 /-- The localized Fourier transform of a multiple `g T`, for `g` smooth on `Ω` only, with cutoff
 `φ` is that of `T` with cutoff `g φ`. -/

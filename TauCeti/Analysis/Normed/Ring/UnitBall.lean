@@ -48,6 +48,8 @@ the valuation ring of a nonarchimedean field.
   generated, some element has the largest norm less than one.
 * `TauCeti.isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul`: for a power-multiplicative
   norm, topological nilpotence is equivalent to norm less than one.
+* `TauCeti.norm_map_lt_one_of_continuousAt_zero`: a zero-preserving monoid homomorphism continuous
+  at zero preserves norm less than one when the target seminorm is power-multiplicative.
 * `TauCeti.isLinearTopology_of_norm_le_one`: if every element has norm at most one, the norm
   topology is linear.
 * `TauCeti.norm_inverse_one_sub` and `TauCeti.norm_inverse_one_sub_sub_one`: the ultrametric
@@ -188,6 +190,15 @@ theorem isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul {R : Type*} [Semino
     refine (tendsto_norm_zero.comp hx).congr' ?_
     filter_upwards [eventually_ge_atTop 1] with n hn using hR x hn
   rwa [← abs_of_nonneg (norm_nonneg x), ← tendsto_pow_atTop_nhds_zero_iff]
+
+/-- A zero-preserving monoid homomorphism continuous at zero maps elements of norm less than one
+to elements of norm less than one when the target seminorm is power-multiplicative. -/
+theorem norm_map_lt_one_of_continuousAt_zero {R S F : Type*} [SeminormedRing R] [SeminormedRing S]
+    [FunLike F R S] [MonoidWithZeroHomClass F R S] {f : F} (hS : IsPowMul (‖·‖ : S → ℝ))
+    (hf : ContinuousAt f 0) {x : R} (hx : ‖x‖ < 1) : ‖f x‖ < 1 := by
+  apply (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hS).mp
+  simpa only [IsTopologicallyNilpotent, Function.comp_def, map_pow, map_zero] using
+    hf.tendsto.comp (tendsto_pow_atTop_nhds_zero_of_norm_lt_one hx)
 
 /-- **Linearity of the norm topology.** In an ultrametric seminormed ring in which every element
 has norm at most one, the open balls about zero are left ideals, so the norm topology is linear. -/

@@ -30,7 +30,10 @@ of the sequence and comparing consecutive images. The words of a level thus lie 
 corresponding member of the stabilizer chain and move `p` to distinct points, and
 `Subgroup.prod_length_le_natCard_of_transversalCheck` bounds the order below by the product of
 their numbers. The first level has `2300` words, which send the point `0` to every point; this
-is the transitivity of the model, by `Subgroup.isPretransitive_of_transversalCheck`.
+is the transitivity of the model, by `Subgroup.isPretransitive_of_transversalCheck`. The second
+level has `891` words, which fix the point `0` and send the point `1` to the points `1`, …, `555`
+and `1068`, …, `1403`, so these points lie in one orbit of the stabilizer of the point `0`
+(`TauCeti.Sporadic.Co2.mem_orbit_stabilizer_zero_one`).
 
 The words were found by a computer search in the Cayley graph of the model. They are private
 computation data: only the kernel-checked evaluations of the words at the six points enter the
@@ -60,6 +63,8 @@ for pairs of minimal vectors of that lattice.
 ## Main declarations
 
 * `TauCeti.Sporadic.Co2.instIsPretransitive`: the model is transitive on its `2300` points.
+* `TauCeti.Sporadic.Co2.mem_orbit_stabilizer_zero_one`: the points `1`, …, `555` and `1068`, …,
+  `1403` lie in the orbit of the point `1` under the stabilizer of the point `0`.
 * `TauCeti.Sporadic.le_natCard_Co2`: the model has at least `42305421312000` elements.
 * `TauCeti.Sporadic.le_natCard_group_Co2`: the presented group, when finite, has at least
   `42305421312000` elements.
@@ -113,6 +118,9 @@ private theorem word_mem (w : ℕ) : word w ∈ Co2 :=
 continued by `0`. -/
 private def basePoint (i : ℕ) : Fin 2300 :=
   Fin.ofNat 2300 ([0, 1, 2, 3, 1180, 44].getD i 0)
+
+private theorem basePoint_zero : basePoint 0 = 0 :=
+  rfl
 
 /-- The words of the first level for the points `0, …, 1149`: field `x` of width `27`, that is
 nine octal digits, encodes a word sending the point `0` to the point `x`. As for the tables of the
@@ -737,6 +745,31 @@ instance instIsPretransitive : IsPretransitive Co2 (Fin 2300) :=
   Subgroup.isPretransitive_of_transversalCheck (by decide) (fun _ hr ↦ mem_of_mem_transversal hr)
     (transversalCheck_eq_true_of_sortedTransversalCheck sortedTransversalCheck_eq_true)
     (by simp [length_transversal 0 (by decide)])
+
+/-! ### The second basic orbit -/
+
+/-- The finite check: the elements of the second level send the point `1` to the points `1`, …,
+`555` and `1068`, …, `1403`, in this order. -/
+private theorem map_transversal_one_apply_one :
+    (transversal 1).map (fun r ↦ (r 1).val) = List.range' 1 555 ++ List.range' 1068 336 := by
+  decide +kernel
+
+/-- Each of the points `1`, …, `555` and `1068`, …, `1403` lies in the orbit of the point `1`
+under the stabilizer of the point `0` in the permutation model of the second Conway group. -/
+theorem mem_orbit_stabilizer_zero_one {x : Fin 2300} (hx : x ≠ 0)
+    (h : x ≤ 555 ∨ 1068 ≤ x ∧ x ≤ 1403) :
+    x ∈ orbit (stabilizer Co2 (0 : Fin 2300)) 1 := by
+  have hmem : x.val ∈ (transversal 1).map fun r ↦ (r 1).val := by
+    rw [map_transversal_one_apply_one, List.mem_append, List.mem_range'_1, List.mem_range'_1]
+    have := Fin.val_ne_zero_iff.2 hx
+    omega
+  obtain ⟨r, hr, hrx⟩ := List.mem_map.1 hmem
+  have hfix := (sortedTransversalCheck_eq_true_iff.1 sortedTransversalCheck_eq_true 1
+    (by decide)).2.1 r hr 0 Nat.zero_lt_one
+  refine mem_orbit_iff.mpr
+    ⟨⟨⟨r, mem_of_mem_transversal hr⟩, mem_stabilizer_iff.mpr ?_⟩, Fin.ext ?_⟩
+  · simpa only [Subgroup.mk_smul, basePoint_zero] using hfix
+  · simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using hrx
 
 end Co2
 

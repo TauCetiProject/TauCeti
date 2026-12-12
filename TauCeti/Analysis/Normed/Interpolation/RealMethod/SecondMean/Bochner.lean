@@ -394,8 +394,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le
         L1AddLinfty.ofLp (MeanSpace.toSum.compLp g) ∧ ‖w‖ ≤ ‖g‖ := by
   classical
   -- `g` is the sum of the indicators of the cells `A y = f ⁻¹' {y}` of the nonzero values `y`
-  obtain ⟨hμA, hd, hg⟩ :=
-    exists_eq_sum_indicatorConstLp_fiber (zero_lt_one.trans_le Fact.out).ne' hp_top hfg
+  obtain ⟨hμA, hd, hg⟩ := exists_eq_sum_indicatorConstLp_fiber hp_top hfg
   set A : (f.range.erase 0 : Finset _) → Set α := fun y ↦ f ⁻¹' {y.val}
   have hA (y) : MeasurableSet (A y) := f.measurableSet_fiber _
   set x : (C.bochnerCouple p₀ p₁ μ).SumSpace :=

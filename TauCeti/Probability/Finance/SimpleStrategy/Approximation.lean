@@ -218,7 +218,7 @@ theorem exists_seq_simpleHolding_ae_tendsto_lintegral_eNorm_sub_sq
       (f := fun p ↦ L m p.1 p.2 - K m p.1 p.2)
       ((hpred m).mono ℱ.predictable_le_prod).aestronglyMeasurable).trans_le ?_
     simpa only [← ENNReal.coe_pow, ← pow_mul, Nat.mul_comm] using
-      pow_le_pow_left' (herr m).le 2
+      pow_le_pow_left (herr m).le 2
   have hsum : (∑' m, (((1 / 2 : ℝ≥0) ^ 2) ^ m : ℝ≥0∞)) ≠ ∞ :=
     ENNReal.tsum_coe_ne_top_iff_summable.2 (NNReal.summable_geometric (by norm_num))
   have hELim : ∀ᵐ ω ∂P, Tendsto (fun m ↦ E m ω) atTop (𝓝 0) :=

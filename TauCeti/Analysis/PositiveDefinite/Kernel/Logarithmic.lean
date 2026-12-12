@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Integrals.FrullaniExp
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
@@ -60,8 +61,6 @@ integral of this term by its `μ ⊗ μ` and `ν ⊗ ν` integrals.
   Gaussian kernel energies.
 * `MeasureTheory.integral_log_abs_sub_add_le` and
   `MeasureTheory.integral_log_abs_sub_add_eq_iff`: conditional strict positive definiteness.
-* `MeasureTheory.integral_log_abs_sub_smul_add_smul_prod`: the pair logarithm integral of a
-  combination `a • μ + b • ν` as a quadratic form.
 * `MeasureTheory.strictConcaveOn_integral_log_abs_sub_prod`: strict concavity of
   `μ ↦ ∫∫ log |x - y| dμ dμ` at fixed mass.
 
@@ -514,48 +513,6 @@ theorem integral_log_abs_sub_add_eq_iff [IsFiniteMeasure μ]
   exact Measure.ext_of_charFun ((Continuous.ae_eq_iff_eq volume continuous_charFun
     continuous_charFun).1 hvol)
 
-/-- For finite measures `μ` and `ν` on `ℝ` with null singletons and pair logarithms integrable
-against `μ ⊗ μ` and `ν ⊗ ν`, the pair logarithm is integrable against `ρ ⊗ ρ` for every
-nonnegative combination `ρ = a • μ + b • ν`. -/
-theorem integrable_log_abs_sub_smul_add_smul_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    [NullSingletonClass μ] [NullSingletonClass ν]
-    (hμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ))
-    (hν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod ν)) (a b : ℝ≥0) :
-    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) ((a • μ + b • ν).prod (a • μ + b • ν)) := by
-  simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left, Measure.prod_smul_right]
-  exact ((hμ.smul_measure_nnreal.add_measure
-    (integrable_log_abs_sub_prod hν hμ).smul_measure_nnreal).smul_measure_nnreal).add_measure
-    ((integrable_log_abs_sub_prod hμ hν).smul_measure_nnreal.add_measure
-      hν.smul_measure_nnreal).smul_measure_nnreal
-
-/-- **The logarithmic energy of a combination.** For finite measures `μ` and `ν` on `ℝ` with
-null singletons and pair logarithms integrable against `μ ⊗ μ` and `ν ⊗ ν`, the double integral
-of `log |x - y|` against `ρ ⊗ ρ` for `ρ = a • μ + b • ν` is the quadratic form
-`a² ∫∫ log |x - y| dμ dμ + 2 a b ∫∫ log |x - y| dμ dν + b² ∫∫ log |x - y| dν dν`. -/
-theorem integral_log_abs_sub_smul_add_smul_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    [NullSingletonClass μ] [NullSingletonClass ν]
-    (hμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ))
-    (hν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod ν)) (a b : ℝ≥0) :
-    ∫ z, Real.log |z.1 - z.2| ∂(a • μ + b • ν).prod (a • μ + b • ν) =
-      a ^ 2 * (∫ z, Real.log |z.1 - z.2| ∂μ.prod μ) +
-        2 * a * b * (∫ z, Real.log |z.1 - z.2| ∂μ.prod ν) +
-          b ^ 2 * ∫ z, Real.log |z.1 - z.2| ∂ν.prod ν := by
-  have hμν := integrable_log_abs_sub_prod hμ hν
-  have hνμ := integrable_log_abs_sub_prod hν hμ
-  have hswap : ∫ z, Real.log |z.1 - z.2| ∂ν.prod μ = ∫ z, Real.log |z.1 - z.2| ∂μ.prod ν :=
-    integral_prod_swap_comp_sub (f := fun t ↦ Real.log |t|) (fun t ↦ by simp only [abs_neg]) μ ν
-  simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left, Measure.prod_smul_right]
-  rw [integral_add_measure
-      (hμ.smul_measure_nnreal.add_measure hνμ.smul_measure_nnreal).smul_measure_nnreal
-      (hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal).smul_measure_nnreal,
-    integral_smul_nnreal_measure, integral_smul_nnreal_measure,
-    integral_add_measure hμ.smul_measure_nnreal hνμ.smul_measure_nnreal,
-    integral_add_measure hμν.smul_measure_nnreal hν.smul_measure_nnreal,
-    integral_smul_nnreal_measure, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
-    integral_smul_nnreal_measure, hswap]
-  simp only [NNReal.smul_def, smul_eq_mul]
-  ring
-
 /-- **Strict concavity of the logarithmic self-energy.** Fix a mass `m`. The finite measures on
 `ℝ` of total mass `m` with null singletons and pair logarithm integrable against their square
 form a convex set, on which `μ ↦ ∫∫ log |x - y| dμ dμ` is strictly concave. Equivalently, the
@@ -568,7 +525,8 @@ theorem strictConcaveOn_integral_log_abs_sub_prod (m : ℝ≥0∞) :
       fun μ ↦ ∫ z, Real.log |z.1 - z.2| ∂μ.prod μ := by
   refine ⟨?_, ?_⟩
   · rintro μ ⟨hfin, hnull, hm, hμ⟩ ν ⟨hfin', hnull', hm', hν⟩ a b - - hab
-    refine ⟨inferInstance, ⟨fun x ↦ ?_⟩, ?_, integrable_log_abs_sub_smul_add_smul_prod hμ hν a b⟩
+    refine ⟨inferInstance, ⟨fun x ↦ ?_⟩, ?_, integrable_log_abs_sub_smul_add_smul_prod hμ hν
+      (integrable_log_abs_sub_prod hμ hν) a b⟩
     · simp [measure_singleton]
     · simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, hm, hm']
       rw [← add_smul, hab, one_smul]
@@ -578,7 +536,8 @@ theorem strictConcaveOn_integral_log_abs_sub_prod (m : ℝ≥0∞) :
       fun h ↦ hne ((integral_log_abs_sub_add_eq_iff hmass hμ hν).1 h)
     have hab' : (a : ℝ) + b = 1 := by exact_mod_cast hab
     have hpos : (0 : ℝ) < a * b := mul_pos (NNReal.coe_pos.2 ha) (NNReal.coe_pos.2 hb)
-    simp only [integral_log_abs_sub_smul_add_smul_prod hμ hν, NNReal.smul_def, smul_eq_mul]
+    simp only [integral_log_abs_sub_smul_add_smul_prod hμ hν (integrable_log_abs_sub_prod hμ hν),
+      NNReal.smul_def, smul_eq_mul]
     set A := ∫ z, Real.log |z.1 - z.2| ∂μ.prod μ
     set B := ∫ z, Real.log |z.1 - z.2| ∂ν.prod ν
     set C := ∫ z, Real.log |z.1 - z.2| ∂μ.prod ν

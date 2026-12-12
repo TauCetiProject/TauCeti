@@ -57,7 +57,7 @@ def nodal (I : Ideal O) : Subalgebra O (O × O) :=
 
 /-- Membership in the nodal algebra is congruence of the coordinates modulo `I`. -/
 theorem mem_nodal {I : Ideal O} {x : O × O} : x ∈ nodal I ↔ x.1 - x.2 ∈ I := by
-  simp [nodal, AlgHom.mem_equalizer, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq]
+  simp [nodal, AlgHom.mem_equalizer, Ideal.Quotient.eq]
 
 /-- The nodal algebra over a principal ideal `(s)` is the product subalgebra of pairs congruent
 modulo `s`. -/

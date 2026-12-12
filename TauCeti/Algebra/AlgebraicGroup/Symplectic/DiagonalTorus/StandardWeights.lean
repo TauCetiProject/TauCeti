@@ -85,7 +85,7 @@ noncomputable def standardWeights : Finset (ULift.{u} (Fin n) →₀ ℤ) :=
 theorem mem_standardWeights {y : ULift.{u} (Fin n) →₀ ℤ} :
     y ∈ standardWeights.{u} n ↔ ∃ a, y = Finsupp.single a 1 ∨ y = -Finsupp.single a 1 := by
   simp only [standardWeights, mem_map_equiv, ← DFunLike.coe_fn_eq, Finsupp.coe_neg,
-    Finsupp.single_eq_pi_single]
+    Finsupp.coe_single]
   exact mem_signedCoordinateVectors
 
 /-- The standard weights of `Sp₂ₙ` are the characters of norm one. -/
@@ -93,7 +93,7 @@ theorem mem_standardWeights_iff_dotProduct_self_eq_one {y : ULift.{u} (Fin n) �
     y ∈ standardWeights.{u} n ↔ ⇑y ⬝ᵥ ⇑y = 1 := by
   rw [mem_standardWeights, ← mem_signedCoordinateVectors_iff_dotProduct_self_eq_one,
     mem_signedCoordinateVectors]
-  simp only [← DFunLike.coe_fn_eq, Finsupp.coe_neg, Finsupp.single_eq_pi_single]
+  simp only [← DFunLike.coe_fn_eq, Finsupp.coe_neg, Finsupp.coe_single]
 
 /-- The character `εₐ` is a standard weight of `Sp₂ₙ`. -/
 @[simp]

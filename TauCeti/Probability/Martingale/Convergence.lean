@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
 /-!
@@ -66,6 +67,8 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   `p < ∞`. An indicator `𝟙_s c` reduces to the real indicator of `s`, and its bounded step
   `tendsto_eLpNorm_condExp_of_ae_bdd` upgrades `L¹` convergence to `Lᵖ` convergence, for `p < ∞`,
   for an essentially bounded real function.
+- `tendsto_ae_condExp_iSup_int` and `MemLp.tendsto_eLpNorm_condExp_int`: the almost everywhere
+  and `Lᵖ` forms of Lévy's upward theorem for a filtration `ℱ` indexed by `ℤ`, as `j → +∞`.
 - `exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf`: asymptotic
   independence along a decreasing filtration with `μ`-trivial intersection — for a measurable
   `A` and `ε > 0`, some `n` has `|μ (A ∩ B) - μ A * μ B| ≤ ε` for every `𝔽 n`-measurable `B`.
@@ -663,6 +666,50 @@ theorem tendsto_ae_condExp_iSup {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltratio
       condExp_restrict_ae_eq_restrict (ℱ.le n) (ℱ.mono (Nat.zero_le n) _ (hS i)) hfi,
     condExp_restrict_ae_eq_restrict hle (le_iSup ℱ 0 _ (hS i)) hfi] with ω hω hn hlim
   simpa only [← hn, ← hlim] using hω
+
+/-! ### Filtrations indexed by `ℤ`
+
+Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge to
+`μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorems for
+filtrations indexed by `ℕ`, applied to a sampled filtration `k ↦ ℱ (k + n)`. The almost everywhere
+form only needs `μ` to be σ-finite on one level `ℱ n`; the `Lᵖ` form is stated on a finite measure
+space. -/
+
+/-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a filtration `ℱ` indexed by
+`ℤ` such that `μ` is σ-finite on some level `ℱ n`, and a function `f` with values in a real Banach
+space, `μ[f | ℱ j]` converges almost everywhere to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. No
+integrability hypothesis is needed. -/
+theorem tendsto_ae_condExp_iSup_int {ℱ : Filtration ℤ mΩ} (n : ℤ) [SigmaFinite (μ.trim (ℱ.le n))]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (f : Ω → E) :
+    ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atTop (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
+  -- Sample `ℱ` at the times `k + n` for `k : ℕ`, which are cofinal in `ℤ` and lie above `n`.
+  have hτ : Monotone (fun k : ℕ => (k : ℤ) + n) := Nat.mono_cast.add_const n
+  have := ℱ.sigmaFiniteFiltration_comp_of_le (μ := μ) hτ
+    fun k => le_add_of_nonneg_left (Nat.cast_nonneg k)
+  have h : ⨆ k, ℱ.comp hτ k = ⨆ i, ℱ i := by
+    simpa only [Filtration.comp_apply] using ℱ.mono'.iSup_comp_tendsto_atTop
+      (tendsto_atTop_add_const_right _ n tendsto_natCast_atTop_atTop)
+  have hlim := tendsto_ae_condExp_iSup (ℱ := ℱ.comp hτ) (μ := μ) f
+  rw [h] at hlim
+  filter_upwards [hlim] with ω hω
+  rw [← map_add_atTop_eq n, ← Nat.map_cast_int_atTop, map_map, tendsto_map'_iff]
+  simpa only [Function.comp_def, Filtration.comp_apply] using hω
+
+/-- **Lévy's upward theorem in `Lᵖ` along a filtration indexed by `ℤ`.** On a finite measure
+space, for a filtration `ℱ` indexed by `ℤ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a
+real Banach space, `μ[f | ℱ j]` converges in `Lᵖ` to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. -/
+theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
+    Tendsto (fun j => eLpNorm (μ[f | ℱ j] - μ[f | ⨆ j, ℱ j]) p μ) atTop (𝓝 0) := by
+  -- Sample `ℱ` at the natural numbers, which are cofinal in `ℤ`.
+  have h : ⨆ k, ℱ.comp Nat.mono_cast k = ⨆ i, ℱ i := by
+    simpa only [Filtration.comp_apply] using
+      ℱ.mono'.iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
+  have hlim := hf.tendsto_eLpNorm_condExp (ℱ := ℱ.comp Nat.mono_cast) hp
+  rw [h] at hlim
+  rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
+  simpa only [Function.comp_def, Filtration.comp_apply] using hlim
 
 /-- **Asymptotic independence along a decreasing filtration with trivial tail.** If the
 intersection of an antitone sequence of sub-σ-algebras `𝔽 n` is `μ`-trivial, then every measurable

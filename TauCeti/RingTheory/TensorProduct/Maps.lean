@@ -557,7 +557,7 @@ theorem ker_mapRingHom_id (hS : Function.Surjective fS) (hT : Function.Surjectiv
     RingHom.ker (mapRingHom (RingHom.id R) fS fT HS HT) =
       (RingHom.ker fS).map (includeLeft : S →ₐ[R] S ⊗[R] T) ⊔
         (RingHom.ker fT).map (includeRight : T →ₐ[R] S ⊗[R] T) := by
-  rw [mapRingHom_id_eq_map HS HT, ← AlgHom.ker_coe, map_ker _ _ hS hT]
+  rw [mapRingHom_id_eq_map HS HT, map_ker _ _ hS hT]
   -- the kernels of `fS` and `fT` as `R`-algebra maps are their kernels as ring maps
   rfl
 

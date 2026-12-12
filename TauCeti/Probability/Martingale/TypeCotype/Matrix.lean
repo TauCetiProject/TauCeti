@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.TypeCotype
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.Probability.Martingale.TypeCotype.CotypeTop
 import TauCeti.Probability.Martingale.TypeCotype.Duality
 
 /-!
@@ -28,7 +29,9 @@ Two operators assembled from these matrices are bounded by martingale type and c
   (`TauCeti.MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le`);
 * the difference map `u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)`, from `L^q(ν; X)` to
   `L^q(ν ⊗ count; X)`, has norm at most the cotype constant of `X`
-  (`TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`).
+  (`TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`), and from `L^∞(ν; X)` to
+  `L^∞(ν ⊗ count; X)` it has norm at most `2` for every Banach space `X`, which is martingale
+  cotype `∞` (`TauCeti.eLpNorm_sum_diffCoeff_smul_top_le`).
 
 For a martingale `f`, the difference map sends the terminal value `f n` to the differences
 `TauCeti.jumpDiff f j` (`MeasureTheory.Martingale.ae_condDiff_eq_jumpDiff`), each difference is its
@@ -173,6 +176,30 @@ theorem _root_.MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq [DiscreteMeasura
       (Integrable.of_finite (f := f j))
     filter_upwards [h₁, h₃] with x hx₁ hx₃
     simp only [condDiff_succ, hd, hj, hx₃, Pi.sub_apply, hx₁, h₂, sub_self, sub_zero]
+
+/-- **The difference matrix at the exponent `∞`.** For every Banach space `X`, the matrix of
+`u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)` maps `L^∞(ν; X)` to `L^∞(ν ⊗ count; X)` with
+constant `2`: every Banach space has martingale cotype `∞`. -/
+theorem eLpNorm_sum_diffCoeff_smul_top_le [DiscreteMeasurableSpace K] [Fintype K]
+    [DecidableEq K] [IsFiniteMeasure ν] (n : ℕ) (u : K → E) :
+    eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) ∞
+      (ν.prod Measure.count) ≤ 2 * eLpNorm u ∞ ν := by
+  set g : ℕ → K → E := fun j ↦ ν[u | F j]
+  -- The maximal jump of the martingale `Eⱼ u` bounds every difference almost everywhere.
+  have hmax : ∀ᵐ x ∂ν, ∀ j ≤ n, ‖jumpDiff g j x‖ₑ ≤ eLpNorm (jumpMax g n) ∞ ν := by
+    filter_upwards [ae_le_eLpNormEssSup (f := jumpMax g n) (μ := ν)] with x hx j hj
+    rw [← jumpTerm_eq_enorm_jumpDiff, eLpNorm_exponent_top .of_discrete]
+    exact (jumpTerm_le_jumpMax g hj x).trans (by simpa only [eNorm_eq_self] using hx)
+  calc _ ≤ eLpNorm (jumpMax g n) ∞ ν := by
+        rw [eLpNorm_exponent_top (by fun_prop)]
+        refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
+        filter_upwards [Measure.quasiMeasurePreserving_fst.ae
+          (ae_sum_diffCoeff_smul_eq (ν := ν) (F := F) fun _ ↦ u),
+          Measure.quasiMeasurePreserving_fst.ae hmax] with z hz hz'
+        rw [hz z.2, condDiff_eq_jumpDiff]
+        exact hz' z.2 (Nat.lt_succ_iff.1 z.2.isLt)
+    _ ≤ 2 * eLpNorm (g n) ∞ ν := (martingale_condExp u F ν).eLpNorm_jumpMax_top_le n
+    _ ≤ 2 * eLpNorm u ∞ ν := by gcongr; exact eLpNorm_condExp_le_eLpNorm u le_top
 
 end General
 

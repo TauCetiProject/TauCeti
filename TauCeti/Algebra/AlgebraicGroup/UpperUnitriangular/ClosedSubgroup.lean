@@ -71,7 +71,8 @@ polynomials vanishing on the subgroup. -/
 noncomputable def lieSubspaceIdeal (J : HopfIdeal R (coordinateHopfAlgebra R m)) :
     Ideal (CoordinateRing R m) :=
   Ideal.span (MvPolynomial.homogeneousComponent 1 ''
-    (J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R m) : Set (CoordinateRing R m)))
+    (J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R m :
+      CoordinateRing R m →+* coordinateHopfAlgebra R m) : Set (CoordinateRing R m)))
 
 /-- The linear part of a polynomial vanishing on a closed subgroup of `U_m` lies in the ideal of
 the Lie algebra of the subgroup. -/
@@ -89,7 +90,7 @@ theorem lieSubspaceIdeal_le_iff (J : HopfIdeal R (coordinateHopfAlgebra R m))
       coordinateHopfAlgebraAlgEquiv R m f ∈ J.toIdeal →
         MvPolynomial.homogeneousComponent 1 f ∈ K := by
   simp only [lieSubspaceIdeal, Ideal.span_le, Set.subset_def, Set.forall_mem_image,
-    SetLike.mem_coe, Ideal.mem_comap]
+    SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe]
 
 /-- **The points of the ideal of the Lie algebra are the tangent vectors of the subgroup**: a
 family `x` of elements of a commutative algebra `A` is a common zero of the linear parts of the
@@ -97,7 +98,9 @@ equations of a closed subgroup of `U_m` exactly when the tangent vector with coo
 tangent to the subgroup. -/
 theorem lieSubspaceIdeal_le_ker_aeval_iff (J : HopfIdeal R (coordinateHopfAlgebra R m))
     (x : Index m → A) :
-    lieSubspaceIdeal J ≤ RingHom.ker (MvPolynomial.aeval x : CoordinateRing R m →ₐ[R] A) ↔
+    lieSubspaceIdeal J ≤
+        RingHom.ker ((MvPolynomial.aeval x : CoordinateRing R m →ₐ[R] A) :
+          CoordinateRing R m →+* A) ↔
       (tangentCoordinatesEquiv R m).symm x ∈ J.lieSubalgebra (B := A) := by
   rw [lieSubspaceIdeal_le_iff, HopfIdeal.mem_lieSubalgebra_iff]
   constructor
@@ -108,7 +111,7 @@ theorem lieSubspaceIdeal_le_ker_aeval_iff (J : HopfIdeal R (coordinateHopfAlgebr
       tangentCoordinates_tangentCoordinatesEquiv_symm, map_zero]
     exact RingHom.mem_ker.mp (h f hy)
   · intro h f hf
-    rw [RingHom.mem_ker, ← tangentCoordinates_tangentCoordinatesEquiv_symm R m x,
+    rw [RingHom.mem_ker, RingHom.coe_coe, ← tangentCoordinates_tangentCoordinatesEquiv_symm R m x,
       ← algEquivSelf_apply_eq_aeval_tangentCoordinates, h _ hf, map_zero]
 
 end LieSubspaceIdeal
@@ -127,10 +130,11 @@ theorem coe_mem_hopfIdealPointsSubgroup_comapOfSurjective_coordinateMap_iff
     (J : HopfIdeal R (coordinateHopfAlgebra R (Fin n))) (g : upperUnitriangularGroup (Fin n) A) :
     (g : Matrix.GeneralLinearGroup (Fin n) A) ∈ GeneralLinear.hopfIdealPointsSubgroup n
         (J.comapOfSurjective (coordinateMap R n).hom (coordinateMap_surjective R n)) A ↔
-      J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n)) ≤
-        RingHom.ker (MvPolynomial.aeval (R := R) fun ij : Index (Fin n) ↦
+      J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n) :
+          CoordinateRing R (Fin n) →+* coordinateHopfAlgebra R (Fin n)) ≤
+        RingHom.ker ((MvPolynomial.aeval (R := R) fun ij : Index (Fin n) ↦
           ((g : Matrix.GeneralLinearGroup (Fin n) A) : Matrix (Fin n) (Fin n) A)
-            ij.val.1 ij.val.2) := by
+            ij.val.1 ij.val.2) : CoordinateRing R (Fin n) →+* A) := by
   rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff_generalLinearToPoint,
     ← upperUnitriangularToPoint_comp_coordinateMap]
   constructor
@@ -147,7 +151,7 @@ theorem coe_mem_hopfIdealPointsSubgroup_comapOfSurjective_coordinateMap_iff
       ((coordinateMap R n).hom y)
     rw [AlgHom.comp_apply, BialgHom.coe_toAlgHom, ← hf, upperUnitriangularToPoint_apply_eq_aeval]
     refine RingHom.mem_ker.mp (h (Ideal.mem_comap.mpr ?_))
-    rw [hf]
+    rw [RingHom.coe_coe, hf]
     exact HopfIdeal.mem_comapOfSurjective.mp hy
 
 /-- A strictly upper-triangular matrix is a tangent vector of a closed subgroup of `Uₙ`, regarded
@@ -188,11 +192,13 @@ of `M` satisfy their linear parts. -/
 theorem comap_toIdeal_le_ker_aeval_exp_iff {A : Type w} [CommRing A] [Algebra R A]
     [Algebra ℚ A] (J : HopfIdeal R (coordinateHopfAlgebra R (Fin n)))
     {M : Matrix (Fin n) (Fin n) A} (hM : M.IsUpperTriangular) (hdiag : ∀ i, M i i = 0) :
-    J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n)) ≤
-        RingHom.ker (MvPolynomial.aeval (R := R) fun ij : Index (Fin n) ↦
-          IsNilpotent.exp M ij.val.1 ij.val.2) ↔
+    J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n) :
+          CoordinateRing R (Fin n) →+* coordinateHopfAlgebra R (Fin n)) ≤
+        RingHom.ker ((MvPolynomial.aeval (R := R) fun ij : Index (Fin n) ↦
+          IsNilpotent.exp M ij.val.1 ij.val.2) : CoordinateRing R (Fin n) →+* A) ↔
       lieSubspaceIdeal J ≤
-        RingHom.ker (MvPolynomial.aeval (R := R) fun ij : Index (Fin n) ↦ M ij.val.1 ij.val.2) := by
+        RingHom.ker ((MvPolynomial.aeval (R := R) fun ij : Index (Fin n) ↦ M ij.val.1 ij.val.2) :
+          CoordinateRing R (Fin n) →+* A) := by
   have hX : IsNilpotent M := Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero hM hdiag
   have hmem : nilpotentExpUnit hX ∈ upperUnitriangularGroup (Fin n) A :=
     UpperUnitriangularGroup.mem_iff.mpr (by
@@ -212,8 +218,10 @@ variable [Algebra ℚ R]
 out by linear equations**: the exponential pullback of the ideal of the subgroup is the ideal of
 its Lie algebra, generated by the linear parts of the equations of the subgroup. -/
 theorem map_expCoordinateEquiv_comap_toIdeal (J : HopfIdeal R (coordinateHopfAlgebra R (Fin n))) :
-    (J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n))).map
-        (expCoordinateEquiv R (Fin n)) = lieSubspaceIdeal J := by
+    (J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n) :
+        CoordinateRing R (Fin n) →+* coordinateHopfAlgebra R (Fin n))).map
+      (expCoordinateEquiv R (Fin n) : CoordinateRing R (Fin n) →+* CoordinateRing R (Fin n)) =
+        lieSubspaceIdeal J := by
   -- Two ideals contained in the same ideals are equal, and containment in an ideal `K` is tested
   -- on the universal point of `K`: the strictly upper-triangular matrix of residue classes of
   -- the coordinates.
@@ -229,22 +237,27 @@ theorem map_expCoordinateEquiv_comap_toIdeal (J : HopfIdeal R (coordinateHopfAlg
     refine MvPolynomial.algHom_ext fun ij ↦ ?_
     simp only [M, MvPolynomial.aeval_X, Matrix.map_apply, Matrix.sub_apply,
       Matrix.one_apply_ne ij.property.ne, sub_zero, genericMatrix_apply_of_lt R (Fin n) ij.property]
-  have hcomap : K.comap (expCoordinateEquiv R (Fin n)) =
-      RingHom.ker ((Ideal.Quotient.mkₐ R K).comp (expPullback R (Fin n))) := by
+  have hcomap : K.comap (expCoordinateEquiv R (Fin n) :
+      CoordinateRing R (Fin n) →+* CoordinateRing R (Fin n)) =
+        RingHom.ker ((Ideal.Quotient.mkₐ R K).comp (expPullback R (Fin n)) :
+          CoordinateRing R (Fin n) →+* CoordinateRing R (Fin n) ⧸ K) := by
     ext f
-    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, AlgHom.comp_apply,
+      Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem, expCoordinateEquiv_apply]
   have key := comap_toIdeal_le_ker_aeval_exp_iff J hM hdiag
   rwa [← aeval_comp_expPullback R (Fin n) M hM hdiag, hmk,
-    (AlgHom.ker_coe _).trans (Ideal.Quotient.mkₐ_ker R K), ← hcomap,
+    Ideal.Quotient.mkₐ_ker R K, ← hcomap,
     ← Ideal.map_le_iff_le_comap] at key
 
 /-- The ideal of a closed subgroup of `Uₙ` is the logarithm pullback of the ideal of its Lie
 algebra. -/
 theorem comap_expCoordinateEquiv_lieSubspaceIdeal
     (J : HopfIdeal R (coordinateHopfAlgebra R (Fin n))) :
-    (lieSubspaceIdeal J).comap (expCoordinateEquiv R (Fin n)) =
-      J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n)) := by
+    (lieSubspaceIdeal J).comap (expCoordinateEquiv R (Fin n) :
+        CoordinateRing R (Fin n) →+* CoordinateRing R (Fin n)) =
+      J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n) :
+        CoordinateRing R (Fin n) →+* coordinateHopfAlgebra R (Fin n)) := by
   rw [← map_expCoordinateEquiv_comap_toIdeal,
     Ideal.comap_map_of_bijective _ (expCoordinateEquiv R (Fin n)).bijective]
 
@@ -262,10 +275,10 @@ theorem map_symm_trans_expCoordinateEquiv_toIdeal
   -- the type ascription of `hsymm` and the closing `rfl` use.
   have hsymm : J.toIdeal.map ((coordinateHopfAlgebraAlgEquiv R (Fin n)).symm :
       coordinateHopfAlgebra R (Fin n) →+* CoordinateRing R (Fin n)) =
-        J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n)) :=
+        J.toIdeal.comap (coordinateHopfAlgebraAlgEquiv R (Fin n) :
+          CoordinateRing R (Fin n) →+* coordinateHopfAlgebra R (Fin n)) :=
     Ideal.map_symm (coordinateHopfAlgebraAlgEquiv R (Fin n)).toRingEquiv
-  rw [← map_expCoordinateEquiv_comap_toIdeal, ← hsymm,
-    ← Ideal.map_coe (expCoordinateEquiv R (Fin n)), Ideal.map_map]
+  rw [← map_expCoordinateEquiv_comap_toIdeal, ← hsymm, Ideal.map_map]
   rfl
 
 /-- **The coordinate ring of a closed subgroup of `Uₙ` over a commutative `ℚ`-algebra is

@@ -162,7 +162,7 @@ noncomputable def synthesis (x : ι → E) : AdjointableMap A C⋆ᵐᵒᵈ(A, �
   adjoint' := analysisCLM A x
   inner_map_eq' a z := by
     simp [synthesisCLM, analysisCLM, pi_inner, WithCStarModule.inner_def, inner_sum_left,
-      inner_op_smul_left]
+      CStarModule.inner_smul_left]
 
 variable (A) in
 /-- The analysis operator `z ↦ (⟪x i, z⟫_A)_i` of a finite family `x : ι → E`, from `E` to the
@@ -205,7 +205,7 @@ theorem synthesis_comp_analysis (x y : ι → E) :
 /-- Analysis after synthesis has entries `∑ j, a j * ⟪x i, x j⟫_A`. -/
 theorem analysis_synthesis_apply (x : ι → E) (a : C⋆ᵐᵒᵈ(A, ι → A)) (i : ι) :
     analysis A x (synthesis A x a) i = ∑ j, a j * inner A (x i) (x j) := by
-  simp [inner_sum_right, inner_op_smul_right]
+  simp [inner_sum_right, CStarModule.inner_smul_right]
 
 /-- For a right Hilbert `B`-module, analysis after synthesis is left multiplication by the Gram
 matrix: its `i`-th entry is `∑ j, ⟨x i, x j⟩_B a j`. -/
@@ -214,7 +214,7 @@ theorem unop_analysis_synthesis_apply {B E₁ : Type*} [NonUnitalCStarAlgebra B]
     [CStarModule Bᵐᵒᵖ E₁] (x : ι → E₁) (a : C⋆ᵐᵒᵈ(Bᵐᵒᵖ, ι → Bᵐᵒᵖ)) (i : ι) :
     unop (analysis Bᵐᵒᵖ x (synthesis Bᵐᵒᵖ x a) i) =
       ∑ j, CStarMatrix.gram B x i j * unop (a j) := by
-  simp [Finset.unop_sum, inner_sum_right, inner_op_smul_right]
+  simp [Finset.unop_sum, inner_sum_right, CStarModule.inner_smul_right]
 
 end Operators
 
@@ -304,7 +304,7 @@ theorem isStarProjection_gram {x : ι → E} (hx : IsParsevalFrame Bᵐᵒᵖ x)
   isIdempotentElem := by
     ext i j
     conv_rhs => rw [gram_apply, ← hx (x j)]
-    simp [mul_apply, inner_sum_right, inner_op_smul_right, Finset.unop_sum]
+    simp [mul_apply, inner_sum_right, CStarModule.inner_smul_right, Finset.unop_sum]
   isSelfAdjoint := by
     ext i j
     rw [star_apply, gram_apply, gram_apply, ← unop_star, star_inner]
@@ -341,7 +341,7 @@ module `ι → A`. -/
 private noncomputable def analysisLinearMap (x : ι → E) : E →ₗ[A] ι → A where
   toFun z i := inner A (x i) z
   map_add' z w := by ext i; simp [CStarModule.inner_add_right]
-  map_smul' a z := by ext i; simp [inner_op_smul_right]
+  map_smul' a z := by ext i; simp [CStarModule.inner_smul_right]
 
 private theorem linearCombination_comp_analysisLinearMap (hx : IsParsevalFrame A x) :
     (Fintype.linearCombination A x).comp (analysisLinearMap x) = LinearMap.id :=

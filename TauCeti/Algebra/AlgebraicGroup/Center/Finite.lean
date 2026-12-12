@@ -69,9 +69,9 @@ theorem moduleFinite_centerCoordinate_of_reducedCenter
   let I := HopfIdeal.reduction k C
   let q : C →ₐ[k] CommHopfAlgCat.reducedCenterCoordinateHopfAlgebra H.obj :=
     (CommHopfAlgCat.mkQuotient C I).hom.toAlgHom
-  have hker : RingHom.ker q = nilradical C := by
+  have hker : q.ker = nilradical C := by
     calc
-      RingHom.ker q =
+      q.ker =
           RingHom.ker (CommHopfAlgCat.mkQuotient C I).hom.toAlgHom.toRingHom := by
         rfl
       _ = I.toIdeal := CommHopfAlgCat.mkQuotient_ker C I

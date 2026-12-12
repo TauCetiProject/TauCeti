@@ -40,6 +40,8 @@ This bounds the basic-orbit lengths of `AdditiveCode.permutationAut code.toAddSu
 
 * `TauCeti.BinaryGolay.mem_permutationAut_code_iff`: Gram-matrix criterion for coordinate
   permutation automorphisms of `code`.
+* `TauCeti.BinaryGolay.instFaithfulSMulPermutationAutCode`: the permutation automorphisms of
+  `code` act faithfully on its codewords.
 * `TauCeti.BinaryGolay.apply_perm_eq_of_mem_permutationAut_of_hammingNorm_eq_eight`: an
   automorphism fixing five coordinates of an octad preserves that octad along every orbit.
 * `TauCeti.BinaryGolay.base`: the chosen seven-point base `0, 1, 2, 3, 4, 17, 5` of the
@@ -117,6 +119,11 @@ instance instDecidableMemPermutationAutCode (e : Equiv.Perm (Fin 24)) :
     (by
       have hb : blockFun = b := by ext i j; rfl
       rw [mem_permutationAut_code_iff, generator_def, block_eq_blockFun, hb])
+
+/-- The coordinate permutations preserving the extended binary Golay code act faithfully on its
+codewords: the codewords separate the coordinates. -/
+instance instFaithfulSMulPermutationAutCode : FaithfulSMul (TauCeti.permutationAut code) code :=
+  faithfulSMul_permutationAut fun _ _ ↦ eq_of_forall_mem_code_apply_eq
 
 /-! ### Octad rigidity -/
 

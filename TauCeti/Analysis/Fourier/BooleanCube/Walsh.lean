@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
 import Mathlib.Algebra.BigOperators.Pi
-import TauCeti.Data.ZMod.IntUnitsPower
+public import TauCeti.Data.ZMod.IntUnitsPower
+import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Walsh characters and the Walsh expansion on the Boolean cube
@@ -15,14 +18,18 @@ import TauCeti.Data.ZMod.IntUnitsPower
 The *Boolean cube* is the additive group `ι → ZMod 2` of `ι`-indexed bit vectors. For a finite
 set `S` of coordinates, the *Walsh character* `walsh S` sends `x` to `∏ i ∈ S, (-1) ^ x i`; under
 the dictionary sending a bit `a` to the sign `(-1) ^ a`, it is the monomial `∏ i ∈ S, x i` on the
-cube `{±1}^ι`. This file develops the expansion of real functions on the cube in these
-characters, the starting point of the Fourier analysis of Boolean functions.
+cube `{±1}^ι`. This file develops vector-valued expansions in these characters. Real-valued
+functions recover the usual Fourier analysis of Boolean functions. The character kernel and
+reconstruction specialize `CommGroup.sum_inv_mul_monoidHom_apply_eq_ite` and
+`CommGroup.sum_inv_smul_sum_smul` via the classification of real cube characters.
 
 ## Main definitions
 
 * `TauCeti.walsh S`: the Walsh character of a finite set `S` of coordinates.
 * `TauCeti.walshAddChar S`: `walsh S` bundled as an additive character of the cube.
-* `TauCeti.walshCoeff f S`: the Fourier–Walsh coefficient `𝔼 x, f x * walsh S x` of a real
+* `TauCeti.walshMonoidHomEquiv`: Walsh frequencies enumerate all real multiplicative
+  characters of the cube.
+* `TauCeti.walshCoeff f S`: the uniform average of `walsh S x • f x` for a vector-valued
   function `f` on a finite cube.
 
 ## Main results
@@ -33,12 +40,16 @@ characters, the starting point of the Fourier analysis of Boolean functions.
   `walsh S` for exactly one `S`.
 * `TauCeti.expect_walsh`, `TauCeti.expect_walsh_mul_walsh`: the average of `walsh S` is `1` or
   `0` according as `S` is empty or not, and the Walsh characters are orthonormal.
-* `TauCeti.sum_walshCoeff_mul_walsh`: the Walsh expansion
-  `∑ S, walshCoeff f S * walsh S x = f x`, with the uniqueness of its coefficients
-  `TauCeti.walshCoeff_sum_mul_walsh` and `TauCeti.walshCoeff_injective`.
+* `TauCeti.sum_walsh_mul_walsh`: the character kernel is the cube cardinality on the
+  diagonal and zero off it.
+* `TauCeti.sum_walsh_smul_walshCoeff`: the Walsh expansion
+  `∑ S, walsh S x • walshCoeff f S = f x`, with the uniqueness of its coefficients
+  `TauCeti.walshCoeff_sum_walsh_smul` and `TauCeti.walshCoeff_injective`.
 
 ## References
 
+* Hytönen, van Neerven, Veraar and Weis, *Analysis in Banach Spaces I*, §4.3, pp. 309–311,
+  for vector-valued Walsh expansions.
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
   (arXiv:2105.10386), Chapter 1: Definition 1.2, Facts 1.6, 1.7 and 1.12, Theorems 1.1 and 1.5,
   Proposition 1.8.
@@ -72,6 +83,13 @@ lemma walsh_def (S : Finset ι) (x : ι → ZMod 2) :
 lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).val := by
   simp [walsh_def]
 
+/-- A singleton Walsh character is the corresponding coordinate sign. -/
+@[simp] theorem walsh_singleton_signCubeEquiv (ε : ι → ℤˣ) (i : ι) :
+    walsh {i} (signCubeEquiv ι ε) = ((ε i : ℤ) : ℝ) := by
+  rw [walsh_singleton, signCubeEquiv_apply]
+  rcases Int.units_eq_one_or (ε i) with h | h <;>
+    simp [h, additiveIntUnitsAddEquiv_apply, ZMod.val_one]
+
 /-- A coordinate function takes the same value at two points exactly when the points agree at
 that coordinate. -/
 @[simp] lemma walsh_singleton_eq_walsh_singleton_iff {i : ι} {x y : ι → ZMod 2} :
@@ -98,6 +116,10 @@ lemma walsh_add (S : Finset ι) (x y : ι → ZMod 2) :
 
 @[simp] lemma walsh_sq (S : Finset ι) (x : ι → ZMod 2) : walsh S x ^ 2 = 1 := by
   rw [sq, walsh_mul_self]
+
+/-- A Walsh character value is its own inverse. -/
+@[simp] lemma inv_walsh (S : Finset ι) (x : ι → ZMod 2) : (walsh S x)⁻¹ = walsh S x :=
+  inv_eq_of_mul_eq_one_left (walsh_mul_self S x)
 
 /-- The Walsh characters are sign-valued. -/
 lemma walsh_eq_one_or_eq_neg_one (S : Finset ι) (x : ι → ZMod 2) :
@@ -216,125 +238,200 @@ lemma sum_walsh (x : ι → ZMod 2) :
     obtain rfl : a = 1 := by decide +revert
     norm_num [ZMod.val_one]
 
+omit [DecidableEq ι] in
+/-- Walsh frequencies enumerate all real multiplicative characters of the cube. -/
+noncomputable def walshMonoidHomEquiv :
+    Finset ι ≃ (Multiplicative (ι → ZMod 2) →* ℝˣ) :=
+  (Equiv.ofBijective walshAddChar ⟨fun S T h ↦ walsh_injective (congrArg DFunLike.coe h),
+    fun ψ ↦ by
+      obtain ⟨S, hS, _⟩ := existsUnique_walsh_eq_addChar ψ
+      exact ⟨S, DFunLike.ext' hS.symm⟩⟩).trans
+    (AddChar.toMonoidHomEquiv.trans MonoidHom.toHomUnitsMulEquiv.toEquiv)
+
+omit [DecidableEq ι] in
+/-- Evaluating the bundled character and coercing to ℝ gives the Walsh character at the
+corresponding additive cube point. -/
+@[simp] theorem walshMonoidHomEquiv_apply (S : Finset ι) (x : Multiplicative (ι → ZMod 2)) :
+    (walshMonoidHomEquiv S x : ℝ) = walsh S x.toAdd := (rfl)
+
+omit [Fintype ι] [DecidableEq ι] in
+private local instance [Finite ι] :
+    HasEnoughRootsOfUnity ℝ (Monoid.exponent (Multiplicative (ι → ZMod 2))) :=
+  hasEnoughRootsOfUnity_multiplicative_pi_zmod_exponent ℝ 2
+
+/-- The Walsh character kernel is the cardinality of the cube on the diagonal and zero off it. -/
+theorem sum_walsh_mul_walsh (x y : ι → ZMod 2) :
+    ∑ S, walsh S x * walsh S y =
+      if x = y then (Fintype.card (ι → ZMod 2) : ℝ) else 0 := by
+  have h := CommGroup.sum_inv_mul_monoidHom_apply_eq_ite (M := ℝ)
+    (Multiplicative.ofAdd x) (Multiplicative.ofAdd y)
+  rw [← walshMonoidHomEquiv.sum_comp] at h
+  simpa only [Units.val_inv_eq_inv_val, walshMonoidHomEquiv_apply, inv_walsh, toAdd_ofAdd,
+    Nat.card_eq_fintype_card, Fintype.card_multiplicative, Equiv.apply_eq_iff_eq,
+    eq_comm (a := y) (b := x)] using h
+
 /-! ### Walsh coefficients -/
 
-/-- The **Walsh coefficient** of a real function `f` on the cube at a set `S` of coordinates:
-the average of `f` against the Walsh character `walsh S`. -/
-noncomputable def walshCoeff (f : (ι → ZMod 2) → ℝ) (S : Finset ι) : ℝ :=
-  𝔼 x, f x * walsh S x
+variable {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
-lemma walshCoeff_def (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
-    walshCoeff f S = 𝔼 x, f x * walsh S x := (rfl)
+/-- Restrict real scalars locally to form finite averages without a group hypothesis. -/
+private noncomputable local instance (priority := low) walshCoeffNNRatModule : Module ℚ≥0 E :=
+  Module.compHom E (algebraMap ℚ≥0 ℝ)
+
+/-- The **Walsh coefficient** of a vector-valued function on the cube: the uniform average
+against `walsh S`. The real scalar action also covers complex spaces by restriction of scalars. -/
+noncomputable def walshCoeff
+    (f : (ι → ZMod 2) → E) (S : Finset ι) : E :=
+  𝔼 x, walsh S x • f x
+
+/-- The Walsh coefficient as a normalized finite sum. -/
+lemma walshCoeff_eq_inv_card_smul_sum
+    (f : (ι → ZMod 2) → E) (S : Finset ι) :
+    walshCoeff f S = (Fintype.card (ι → ZMod 2) : ℝ)⁻¹ • ∑ x, walsh S x • f x := by
+  rw [walshCoeff, expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
+  simp
+
+/-- For real-valued functions, the Walsh coefficient is the uniform average of the pointwise
+product `f x * walsh S x`. -/
+lemma walshCoeff_eq_expect_mul_walsh (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+    walshCoeff f S = 𝔼 x, f x * walsh S x := by
+  simp [walshCoeff_eq_inv_card_smul_sum, Fintype.expect_eq_sum_div_card, div_eq_inv_mul, mul_comm]
 
 /-- The coefficient at the empty set is the mean of the function. -/
-@[simp] lemma walshCoeff_empty (f : (ι → ZMod 2) → ℝ) : walshCoeff f ∅ = 𝔼 x, f x := by
-  simp [walshCoeff_def]
+@[simp] lemma walshCoeff_empty [Module ℚ≥0 E] (f : (ι → ZMod 2) → E) :
+    walshCoeff f ∅ = 𝔼 x, f x := by
+  simp [walshCoeff_eq_inv_card_smul_sum, expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
 
-@[simp] lemma walshCoeff_zero (S : Finset ι) : walshCoeff 0 S = 0 := by
-  simp [walshCoeff_def]
+@[simp] lemma walshCoeff_zero (S : Finset ι) : walshCoeff (0 : (ι → ZMod 2) → E) S = 0 := by
+  simp [walshCoeff]
 
-@[simp] lemma walshCoeff_add (f g : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+@[simp] lemma walshCoeff_add (f g : (ι → ZMod 2) → E) (S : Finset ι) :
     walshCoeff (f + g) S = walshCoeff f S + walshCoeff g S := by
-  simp [walshCoeff_def, add_mul, expect_add_distrib]
+  simp [walshCoeff, smul_add, expect_add_distrib]
 
-@[simp] lemma walshCoeff_smul (c : ℝ) (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
-    walshCoeff (c • f) S = c * walshCoeff f S := by
-  simp [walshCoeff_def, mul_assoc, mul_expect]
+@[simp] lemma walshCoeff_smul (c : ℝ) (f : (ι → ZMod 2) → E) (S : Finset ι) :
+    walshCoeff (c • f) S = c • walshCoeff f S := by
+  simp only [walshCoeff, Pi.smul_apply, smul_comm (walsh S _), ← smul_expect]
 
-@[simp] lemma walshCoeff_neg (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+@[simp] lemma walshCoeff_neg {G : Type*} [AddCommGroup G] [Module ℝ G]
+    (f : (ι → ZMod 2) → G) (S : Finset ι) :
     walshCoeff (-f) S = -walshCoeff f S := by
   simpa using walshCoeff_smul (-1) f S
 
-@[simp] lemma walshCoeff_sub (f g : (ι → ZMod 2) → ℝ) (S : Finset ι) :
+@[simp] lemma walshCoeff_sub {G : Type*} [AddCommGroup G] [Module ℝ G]
+    (f g : (ι → ZMod 2) → G) (S : Finset ι) :
     walshCoeff (f - g) S = walshCoeff f S - walshCoeff g S := by
   simp [sub_eq_add_neg]
 
-/-- Translating a function on the cube multiplies each Walsh coefficient by its character. -/
-lemma walshCoeff_add_right (f : (ι → ZMod 2) → ℝ) (a : ι → ZMod 2) (S : Finset ι) :
-    walshCoeff (fun x ↦ f (x + a)) S = walsh S a * walshCoeff f S := by
-  rw [walshCoeff_def, walshCoeff_def, mul_expect]
+/-- Translating a function on the cube scales each Walsh coefficient by its character. -/
+lemma walshCoeff_add_right (f : (ι → ZMod 2) → E) (a : ι → ZMod 2) (S : Finset ι) :
+    walshCoeff (fun x ↦ f (x + a)) S = walsh S a • walshCoeff f S := by
+  rw [walshCoeff, walshCoeff, smul_expect]
   refine Fintype.expect_equiv (Equiv.addRight a) _ _ fun x ↦ ?_
-  simp only [Equiv.coe_addRight, walsh_add]
-  linear_combination -(f (x + a) * walsh S x) * walsh_mul_self S a
+  simp only [Equiv.coe_addRight, walsh_add, smul_smul, mul_left_comm (walsh S a),
+    walsh_mul_self, mul_one]
 
 /-- The Walsh coefficient at `S` of the directional Laplacian
-`x ↦ (f x - f (x + Pi.single i 1)) / 2` is `walshCoeff f S` if `i ∈ S` and `0` otherwise. -/
-@[simp] theorem walshCoeff_sub_add_single_div_two (i : ι)
-    (f : (ι → ZMod 2) → ℝ) (S : Finset ι) :
-    walshCoeff (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) S =
+`x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))` is `walshCoeff f S` if `i ∈ S` and
+`0` otherwise. -/
+@[simp] theorem walshCoeff_half_smul_sub_add_single {G : Type*} [AddCommGroup G] [Module ℝ G]
+    (i : ι) (f : (ι → ZMod 2) → G) (S : Finset ι) :
+    walshCoeff (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) S =
       if i ∈ S then walshCoeff f S else 0 := by
-  have hL : (fun x ↦ (f x - f (x + Pi.single i 1)) / 2) =
-      (1 / 2 : ℝ) • (f - fun x ↦ f (x + Pi.single i 1)) := by
-    ext x
-    simp [div_eq_inv_mul]
+  have hL : (fun x ↦ (2 : ℝ)⁻¹ • (f x - f (x + Pi.single i 1))) =
+      (2 : ℝ)⁻¹ • (f - fun x ↦ f (x + Pi.single i 1)) := rfl
   rw [hL, walshCoeff_smul, walshCoeff_sub, walshCoeff_add_right, walsh_single_one]
-  split_ifs <;> ring
+  split_ifs
+  · simp only [neg_one_smul, sub_neg_eq_add, ← two_smul ℝ, smul_smul]
+    norm_num
+  · simp
 
-lemma walshCoeff_sum {κ : Type*} (s : Finset κ) (f : κ → (ι → ZMod 2) → ℝ) (S : Finset ι) :
+lemma walshCoeff_sum {κ : Type*} (s : Finset κ) (f : κ → (ι → ZMod 2) → E) (S : Finset ι) :
     walshCoeff (∑ k ∈ s, f k) S = ∑ k ∈ s, walshCoeff (f k) S := by
-  simp_rw [walshCoeff_def, Finset.sum_apply, sum_mul]
+  simp only [walshCoeff, Finset.sum_apply, smul_sum]
   exact expect_sum_comm _ _ _
-
-/-- The Walsh coefficients of a constant function vanish away from the empty set. -/
-@[simp] lemma walshCoeff_const (c : ℝ) (S : Finset ι) :
-    walshCoeff (fun _ ↦ c) S = if S = ∅ then c else 0 := by
-  simp [walshCoeff_def, ← mul_expect, expect_walsh]
 
 /-- The Walsh coefficients of a Walsh character. -/
 @[simp] lemma walshCoeff_walsh (S T : Finset ι) :
     walshCoeff (walsh T) S = if S = T then 1 else 0 := by
-  simp only [walshCoeff_def, expect_walsh_mul_walsh, @eq_comm _ T]
+  simp only [walshCoeff_eq_expect_mul_walsh, expect_walsh_mul_walsh, @eq_comm _ T]
 
-/-- **Uniqueness of the Walsh expansion.** A combination of Walsh characters has its
-coefficients as Walsh coefficients. -/
-lemma walshCoeff_sum_mul_walsh (c : Finset ι → ℝ) (S : Finset ι) :
-    walshCoeff (fun x ↦ ∑ T, c T * walsh T x) S = c S := by
-  simp_rw [walshCoeff_def, sum_mul, mul_assoc]
-  rw [expect_sum_comm]
-  simp_rw [← mul_expect, expect_walsh_mul_walsh, mul_ite, mul_one, mul_zero]
-  simp [eq_comm]
+/-- Linear maps commute with vector-valued Walsh coefficients. -/
+theorem _root_.LinearMap.map_walshCoeff {F : Type*} [AddCommMonoid F] [Module ℝ F]
+    (L : E →ₗ[ℝ] F) (f : (ι → ZMod 2) → E) (S : Finset ι) :
+    L (walshCoeff f S) = walshCoeff (fun x ↦ L (f x)) S := by
+  let : Module ℚ≥0 F := Module.compHom F (algebraMap ℚ≥0 ℝ)
+  simpa only [walshCoeff, LinearMap.restrictScalars_apply, L.map_smul] using
+    map_expect (L.restrictScalars ℚ≥0) (fun x ↦ walsh S x • f x) univ
 
-/-- If `f` is a combination of Walsh characters, its coefficients are the Walsh coefficients of
-`f`. -/
-lemma eq_walshCoeff_of_forall_eq_sum {f : (ι → ZMod 2) → ℝ} {c : Finset ι → ℝ}
-    (h : ∀ x, f x = ∑ S, c S * walsh S x) (S : Finset ι) : c S = walshCoeff f S := by
-  rw [funext h, walshCoeff_sum_mul_walsh]
+/-- The coefficient of a single vector-valued Walsh term. -/
+@[simp] theorem walshCoeff_walsh_smul (v : E) (S T : Finset ι) :
+    walshCoeff (fun x ↦ walsh T x • v) S = if S = T then v else 0 := by
+  have h : walshCoeff (fun x ↦ walsh T x • v) S = walshCoeff (walsh T) S • v := by
+    simp [walshCoeff_eq_inv_card_smul_sum, smul_smul, ← sum_smul]
+  rw [h, walshCoeff_walsh]
+  split_ifs <;> simp
 
-/-- **The Walsh expansion.** Every real function on the cube is the combination of the Walsh
-characters with its Walsh coefficients. -/
-theorem sum_walshCoeff_mul_walsh (f : (ι → ZMod 2) → ℝ) (x : ι → ZMod 2) :
-    ∑ S, walshCoeff f S * walsh S x = f x := by
-  calc ∑ S, walshCoeff f S * walsh S x = 𝔼 y, f y * ∑ S, walsh S (y + x) := by
-        simp_rw [walshCoeff_def, expect_mul, mul_sum, walsh_add, mul_assoc]
-        exact (expect_sum_comm _ _ _).symm
-    _ = f x := by
-        have hyx (y : ι → ZMod 2) : y + x = 0 ↔ y = x := by
-          rw [add_eq_zero_iff_eq_neg]
-          refine Eq.congr_right (funext fun i ↦ ?_)
-          exact ZMod.neg_eq_self_mod_two (x i)
-        simp_rw [sum_walsh, hyx, mul_ite, mul_zero, Fintype.expect_eq_sum_div_card,
-          sum_ite_eq', mem_univ, ite_true, Fintype.card_fun, ZMod.card, Nat.cast_pow,
-          Nat.cast_ofNat]
-        field_simp
+/-- The Walsh coefficients of a constant function vanish away from the empty set. -/
+@[simp] lemma walshCoeff_const (c : E) (S : Finset ι) :
+    walshCoeff (fun _ ↦ c) S = if S = ∅ then c else 0 := by
+  simpa using walshCoeff_walsh_smul c S ∅
 
-/-- A real function on the cube is determined by its Walsh coefficients. -/
+/-- The coefficient of a finite Walsh sum collects the terms at the requested frequency. -/
+theorem walshCoeff_sum_walsh_smul_finset {κ : Type*} (s : Finset κ)
+    (T : κ → Finset ι) (v : κ → E) (S : Finset ι) :
+    walshCoeff (fun x ↦ ∑ k ∈ s, walsh (T k) x • v k) S =
+      ∑ k ∈ s, if S = T k then v k else 0 := by
+  rw [← Finset.sum_fn, walshCoeff_sum]
+  simp only [walshCoeff_walsh_smul]
+
+/-- Taking the coefficient at `S` of the synthesized function returns the prescribed `c S`. -/
+@[simp] theorem walshCoeff_sum_walsh_smul (c : Finset ι → E) (S : Finset ι) :
+    walshCoeff (fun x ↦ ∑ T, walsh T x • c T) S = c S := by
+  simp [walshCoeff_sum_walsh_smul_finset]
+
+/-- Every vector-valued function on the finite cube equals its Walsh expansion. -/
+@[simp] theorem sum_walsh_smul_walshCoeff (f : (ι → ZMod 2) → E) (x : ι → ZMod 2) :
+    ∑ S, walsh S x • walshCoeff f S = f x := by
+  have h := CommGroup.sum_inv_smul_sum_smul (M := ℝ)
+    (fun y : Multiplicative (ι → ZMod 2) ↦ f y.toAdd) (Multiplicative.ofAdd x)
+  rw [← walshMonoidHomEquiv.sum_comp] at h
+  simp only [Units.val_inv_eq_inv_val, walshMonoidHomEquiv_apply, inv_walsh, toAdd_ofAdd,
+    Nat.card_eq_fintype_card, Fintype.card_multiplicative] at h
+  have hsum (S : Finset ι) :
+      (∑ y : Multiplicative (ι → ZMod 2), walsh S y.toAdd • f y.toAdd) =
+        ∑ y, walsh S y • f y :=
+          Multiplicative.toAdd.sum_comp (fun y : ι → ZMod 2 ↦ walsh S y • f y)
+  simp_rw [hsum] at h
+  simp only [walshCoeff_eq_inv_card_smul_sum, smul_comm _ (Fintype.card (ι → ZMod 2) : ℝ)⁻¹,
+    ← smul_sum]
+  rw [h]
+  exact inv_smul_smul₀ (by exact_mod_cast Fintype.card_ne_zero) _
+
+/-- If a function is a Walsh expansion, its coefficients are its Walsh coefficients. -/
+lemma eq_walshCoeff_of_forall_eq_sum {f : (ι → ZMod 2) → E} {c : Finset ι → E}
+    (h : ∀ x, f x = ∑ S, walsh S x • c S) (S : Finset ι) : c S = walshCoeff f S := by
+  rw [funext h, walshCoeff_sum_walsh_smul]
+
+/-- A vector-valued function on the cube is determined by its Walsh coefficients. -/
 lemma walshCoeff_injective :
-    Function.Injective (walshCoeff : ((ι → ZMod 2) → ℝ) → Finset ι → ℝ) := by
+    Function.Injective (walshCoeff : ((ι → ZMod 2) → E) → Finset ι → E) := by
   intro f g h
   ext x
-  rw [← sum_walshCoeff_mul_walsh f, ← sum_walshCoeff_mul_walsh g, h]
+  rw [← sum_walsh_smul_walshCoeff f, ← sum_walsh_smul_walshCoeff g, h]
 
-@[simp] lemma walshCoeff_inj {f g : (ι → ZMod 2) → ℝ} : walshCoeff f = walshCoeff g ↔ f = g :=
+@[simp] lemma walshCoeff_inj {f g : (ι → ZMod 2) → E} : walshCoeff f = walshCoeff g ↔ f = g :=
   walshCoeff_injective.eq_iff
 
-/-- A function whose Walsh coefficients vanish away from `T` is a multiple of `walsh T`. -/
-lemma eq_walshCoeff_smul_walsh {f : (ι → ZMod 2) → ℝ} {T : Finset ι}
-    (h : ∀ S, S ≠ T → walshCoeff f S = 0) : f = walshCoeff f T • walsh T := by
+/-- A function supported at one Walsh frequency is that character times its coefficient. -/
+lemma eq_walsh_smul_walshCoeff {f : (ι → ZMod 2) → E} {T : Finset ι}
+    (h : ∀ S, S ≠ T → walshCoeff f S = 0) :
+    f = fun x ↦ walsh T x • walshCoeff f T := by
   refine walshCoeff_injective (funext fun S ↦ ?_)
-  rw [walshCoeff_smul, walshCoeff_walsh]
+  rw [walshCoeff_walsh_smul]
   split_ifs with hS
-  · rw [hS, mul_one]
-  · rw [h S hS, mul_zero]
+  · simp [hS]
+  · exact h S hS
 
 end Fintype
 

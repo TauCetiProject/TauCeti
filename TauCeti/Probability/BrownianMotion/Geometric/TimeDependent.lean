@@ -300,7 +300,8 @@ theorem memLp_timeDependentGeometricBrownianMotion (hB : IsPreBrownianReal B P) 
   have hm : AEStronglyMeasurable (hB.timeDependentGeometricBrownianMotion s μ σ hσ t) P :=
     (hB.integrable_timeDependentGeometricBrownianMotion s μ σ hσ t).aestronglyMeasurable
   by_cases hp0 : p = 0
-  · simpa [hp0] using hm
+  · have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    exact hp0 ▸ memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
   · apply (integrable_norm_rpow_iff hm hp0 hp).mp
     simpa only [Real.norm_eq_abs] using
       hB.integrable_abs_rpow_timeDependentGeometricBrownianMotion s p.toReal μ σ hσ t
@@ -499,7 +500,8 @@ theorem memLp_timeDependentGeometricBrownianMotion_random_initial
       ((continuous_exp.comp (continuous_const.add continuous_id)).comp_aestronglyMeasurable
         (Lp.aestronglyMeasurable _))
   by_cases hp0 : p = 0
-  · simpa [hp0] using hm
+  · have := (hW.hasLaw_eval 0).isProbabilityMeasure
+    exact hp0 ▸ memLp_zero_iff.2 ⟨hm, measure_lt_top _ _⟩
   · apply (integrable_norm_rpow_iff hm hp0 hp).mp
     exact hW.integrable_abs_rpow_timeDependentGeometricBrownianMotion_random_initial
       hξ p.toReal hσ t (by simpa only [Real.norm_eq_abs] using

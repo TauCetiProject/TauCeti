@@ -203,7 +203,7 @@ theorem sum_content (T : SkewSemistandardYoungTableau inner outer) :
     (T.content.sum fun _ m => m) = outer.card - inner.card := by
   refine (Finsupp.card_toMultiset T.content).symm.trans ?_
   rw [content, Multiset.toFinsupp_toMultiset, Multiset.card_map, ← Finset.card_def,
-    Finset.card_sdiff_of_subset (YoungDiagram.cells_subset_iff.mpr T.le)]
+    YoungDiagram.card_cells_sdiff T.le]
 
 /-- When the content of a skew tableau is bounded by the row lengths of `ν`, every entry is a row
 of `ν`: the letter of a skew cell has positive content. -/

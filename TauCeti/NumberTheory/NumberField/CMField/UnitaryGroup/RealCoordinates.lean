@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.WeilData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -393,12 +393,11 @@ private theorem infiniteAdeleTrace_realCoord [DecidableEq n] (s : n → ℤˣ)
     apply Complex.ext <;> simp [W.re_embedding_j, W.im_embedding_j]
   have hκ := W.apply_j_mul_realScale_sq w
   -- evaluation at `w` followed by `Φ_w`, as a ring homomorphism `E_∞ →+* ℂ`
-  set φ : InfiniteAdeleRing E →+* ℂ :=
-    (Φ.completionEmbedding w).comp (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  have hφ (a : InfiniteAdeleRing E) : Φ.completionEmbedding w (a w) = φ a := by
-    rw [RingHom.comp_apply, Pi.evalRingHom_apply]
-  have hstar (a : InfiniteAdeleRing E) : φ (star a) = conj (φ a) := by
-    rw [← hφ, ← hφ, CMType.completionEmbedding_star_apply]
+  set φ := Φ.infiniteAdeleToComplex w
+  have hφ (a : InfiniteAdeleRing E) : Φ.completionEmbedding w (a w) = φ a :=
+    (Φ.infiniteAdeleToComplex_apply w a).symm
+  have hstar (a : InfiniteAdeleRing E) : φ (star a) = conj (φ a) :=
+    Φ.infiniteAdeleToComplex_star w a
   have hR (v : InfinitePlace E × n → ℂ) (i : n) :
       φ (W.realCoord v i) = W.realScale w * v (w, i) := by
     rw [← hφ, completionEmbedding_realCoord_apply]

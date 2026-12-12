@@ -95,12 +95,14 @@ variable {R : Type*} [CommRing R] {S : Set ℕ}
 
 /-- Each projection kernel `RingHom.ker (proj f)` is open in `CycloCompletion R S`. -/
 theorem isOpen_ker_proj (f : cycloIndex R S) :
-    IsOpen (RingHom.ker (proj f : CycloCompletion R S →ₐ[R] _) : Set (CycloCompletion R S)) :=
+    IsOpen (RingHom.ker (proj (g := fun f : cycloIndex R S ↦ (f : R[X])) f :
+      CycloCompletion R S →+* AdjoinRoot (f : R[X])) : Set (CycloCompletion R S)) :=
   (isLocallyConstant_proj f).isOpen_fiber 0
 
 /-- Each projection kernel `RingHom.ker (proj f)` is closed in `CycloCompletion R S`. -/
 theorem isClosed_ker_proj (f : cycloIndex R S) :
-    IsClosed (RingHom.ker (proj f : CycloCompletion R S →ₐ[R] _) : Set (CycloCompletion R S)) :=
+    IsClosed (RingHom.ker (proj (g := fun f : cycloIndex R S ↦ (f : R[X])) f :
+      CycloCompletion R S →+* AdjoinRoot (f : R[X])) : Set (CycloCompletion R S)) :=
   (isLocallyConstant_proj f).isClosed_fiber 0
 
 /-- Each principal ideal `Ideal.span {fromPoly R S f}` (`f ∈ cycloIndex R S`) is open in
@@ -121,10 +123,12 @@ theorem isClosed_span_fromPoly (f : cycloIndex R S) :
 in `CycloCompletion R S`. -/
 theorem hasBasis_nhds_zero (R : Type*) [CommRing R] (S : Set ℕ) :
     (𝓝 (0 : CycloCompletion R S)).HasBasis (fun _ : cycloIndex R S ↦ True)
-      fun f ↦ (RingHom.ker (proj f : CycloCompletion R S →ₐ[R] _) : Set (CycloCompletion R S)) := by
+      fun f ↦ (RingHom.ker (proj (g := fun f : cycloIndex R S ↦ (f : R[X])) f :
+        CycloCompletion R S →+* AdjoinRoot (f : R[X])) : Set (CycloCompletion R S)) := by
   have hnhds : 𝓝 (0 : CycloCompletion R S) =
       ⨅ f : cycloIndex R S,
-        𝓟 (RingHom.ker (proj f : CycloCompletion R S →ₐ[R] _) : Set (CycloCompletion R S)) := by
+        𝓟 (RingHom.ker (proj (g := fun f : cycloIndex R S ↦ (f : R[X])) f :
+          CycloCompletion R S →+* AdjoinRoot (f : R[X])) : Set (CycloCompletion R S)) := by
     rw [topologicalSpace_eq_iInf_induced, nhds_iInf]
     refine iInf_congr fun f ↦ ?_
     rw [TauCeti.nhds_induced_bot]
@@ -149,7 +153,9 @@ theorem hasBasis_nhds_zero_span (R : Type*) [CommRing R] (S : Set ℕ) :
 of `𝓝 0` in `CycloCompletion R S`. -/
 theorem hasBasis_nhds_zero_cycloChain (R : Type*) [CommRing R] (S : Set ℕ) :
     (𝓝 (0 : CycloCompletion R S)).HasBasis (fun _ : ℕ ↦ True)
-      fun N ↦ (RingHom.ker (proj (cycloChainIndex R S N) : CycloCompletion R S →ₐ[R] _) :
+      fun N ↦ (RingHom.ker
+        (proj (g := fun f : cycloIndex R S ↦ (f : R[X])) (cycloChainIndex R S N) :
+          CycloCompletion R S →+* AdjoinRoot (cycloChainIndex R S N : R[X])) :
         Set (CycloCompletion R S)) := by
   refine (hasBasis_nhds_zero R S).to_hasBasis (fun f _ ↦ ?_) fun N _ ↦
     ⟨cycloChainIndex R S N, trivial, subset_rfl⟩
@@ -171,7 +177,9 @@ instance (R : Type*) [CommRing R] (S : Set ℕ) : NonarchimedeanRing (CycloCompl
 `ker (proj f)` of zero for some index `f`. -/
 theorem exists_ker_proj_le_ker_of_continuous {T : Type*} [Semiring T] [TopologicalSpace T]
     [DiscreteTopology T] (φ : CycloCompletion R S →+* T) (hφ : Continuous φ) :
-    ∃ f : cycloIndex R S, RingHom.ker (proj f) ≤ RingHom.ker φ := by
+    ∃ f : cycloIndex R S,
+      RingHom.ker (proj (g := fun f : cycloIndex R S ↦ (f : R[X])) f :
+        CycloCompletion R S →+* AdjoinRoot (f : R[X])) ≤ RingHom.ker φ := by
   have h0 : φ ⁻¹' {0} ∈ 𝓝 (0 : CycloCompletion R S) :=
     hφ.continuousAt.preimage_mem_nhds (by rw [map_zero]; exact (isOpen_discrete _).mem_nhds rfl)
   obtain ⟨f, -, hf⟩ := (hasBasis_nhds_zero R S).mem_iff.mp h0
@@ -296,7 +304,7 @@ theorem tendsto_fromPoly_approxPoly (x : CycloCompletion R S) :
     intro f _
     obtain ⟨M, hM⟩ := exists_dvd_cycloChain f.property
     refine eventually_atTop.mpr ⟨M, fun N hMN ↦ ?_⟩
-    rw [SetLike.mem_coe, RingHom.mem_ker, map_sub,
+    rw [SetLike.mem_coe, RingHom.mem_ker, map_sub, RingHom.coe_coe,
       proj_fromPoly_approxPoly_of_dvd (hM.trans (cycloChain_dvd_cycloChain S hMN)) x, sub_self]
   simpa only [sub_add_cancel, zero_add] using hsub.add_const x
 

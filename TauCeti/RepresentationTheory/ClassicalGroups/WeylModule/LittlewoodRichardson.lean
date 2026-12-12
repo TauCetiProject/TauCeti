@@ -131,6 +131,8 @@ private theorem nonempty_equiv_tprod_directSum_of_forall_character_diagGL_eq
   -- Instance search does not find the additive groups of the summands under the binder of the
   -- direct sum, through the tensor power they are submodules of, so they are supplied here.
   let _ (i : ι) : AddCommGroup (weylModuleOfShape ℂ n (c i)).toSubmodule := inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ n a).toSubmodule := inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ n b).toSubmodule := inferInstance
   -- Nor does it find the additive group of the tensor product: its additive monoid is built from
   -- those of the two submodules, which unification cannot recognize as coming from additive
   -- groups. The two agree up to instance unfolding, so the group is given explicitly.

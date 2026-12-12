@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.SuccPred.Archimedean
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
+public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Nonsplitting
 public import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.Probability.Martingale.Difference.Series
@@ -28,7 +29,9 @@ agrees with Mathlib's martingales for integrable levels.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
-on a cover.
+on a cover. A martingale on a cover does not move on an earlier-level set on which the later
+σ-algebra adds no sets modulo null sets
+(`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
 
 ## References
 
@@ -173,6 +176,14 @@ theorem isRelativeCondExp_sub (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij 
   have hii := hf.isRelativeCondExp (i := i) le_rfl
   simpa only [sub_self] using
     (hf.isRelativeCondExp hij).sub hii (hf.sigmaIntegrable hij) (hf.sigmaIntegrable le_rfl)
+
+/-- **A martingale does not move on nonsplitting sets.** If `i ≤ j` and `F` is an `ℱ i`-measurable
+set on which `ℱ j` adds no sets modulo null sets, then `f j = f i` almost everywhere on `F`. -/
+theorem ae_eq_restrict_of_isNonsplitting (hf : MartingaleOnCover f ℱ μ) {i j : ι} (hij : i ≤ j)
+    {F : Set Ω} (hF : MeasurableSet[ℱ i] F)
+    (hFs : IsNonsplitting (ℱ i) (ℱ j) μ F) : f j =ᵐ[μ.restrict F] f i :=
+  (hf.isRelativeCondExp hij).ae_eq_restrict_of_isNonsplitting (hf.sigmaIntegrable hij)
+    (ℱ.mono hij) (hf.stronglyAdapted j).aestronglyMeasurable hF hFs
 
 end MartingaleOnCover
 

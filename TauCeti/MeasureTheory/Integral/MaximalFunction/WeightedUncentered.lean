@@ -359,7 +359,7 @@ theorem eLpNorm_uncenteredMaximalFunction_withDensity_le (f : E → F) (w : E �
     exact le_top
   have hf : MemLp f (ENNReal.ofReal p.toReal) μ' := by
     rw [ENNReal.ofReal_toReal hp_top]
-    exact lt_top_iff_ne_top.2 hfin
+    exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2 (lt_top_iff_ne_top.2 hfin)
   have hc : (3 ^ ((finrank ℝ E : ℝ) / p.toReal) * (p.toReal / (p.toReal - 1))) ^ p.toReal =
       3 ^ finrank ℝ E * (p.toReal / (p.toReal - 1)) ^ p.toReal := by
     rw [Real.mul_rpow (by positivity) hr.le, ← Real.rpow_mul zero_le_three,

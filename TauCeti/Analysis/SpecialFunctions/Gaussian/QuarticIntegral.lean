@@ -30,7 +30,7 @@ result, `TauCeti.norm_quarticIntegral_sub_sum_le`, is that on the closed half-pl
 the partial sums of `∑ aₙ(j) gⁿ` approximate `Z(j, g)` with the explicit remainder
 `|g|^N / (24^N N!) ∫ φ^(4N) exp(-φ² / 2 + re(j) φ) dφ`. Since `re(g φ⁴ / 24) ≥ 0`, this follows
 pointwise from `|e^(-x) - ∑_{n < N} (-x)ⁿ / n!| ≤ |x|^N / N!` for `0 ≤ re x`
-(`Complex.norm_exp_sub_sum_le_of_re_nonpos`).
+(`Complex.norm_exp_sub_sum_range_le_of_re_nonpos`).
 
 At `j = 0` the coefficients are `aₙ(0) = (-1)ⁿ √(2π) (4n - 1)‼ / (24ⁿ n!)`
 (`TauCeti.quarticCoefficient_zero_right`), so the remainder after `N` terms is at most
@@ -189,7 +189,7 @@ private theorem norm_exp_sub_sum_mul_cexp_le {g : ℂ} (hg : 0 ≤ g.re) (j : �
       mul_comm 4 N]
   rw [norm_mul]
   calc _ ≤ ‖-(g * (t : ℂ) ^ 4 / 24)‖ ^ N / (N ! : ℝ) * ‖cexp (-(t : ℂ) ^ 2 / 2 + j * t)‖ :=
-        mul_le_mul_of_nonneg_right (Complex.norm_exp_sub_sum_le_of_re_nonpos hre N)
+        mul_le_mul_of_nonneg_right (Complex.norm_exp_sub_sum_range_le_of_re_nonpos _ N hre)
           (norm_nonneg _)
     _ = _ := by
       rw [hx, norm_exp, re_neg_sq_div_two_add_mul]

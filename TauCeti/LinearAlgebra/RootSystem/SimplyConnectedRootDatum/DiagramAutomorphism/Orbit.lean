@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.GroupTheory.Perm.Basic
@@ -47,6 +48,10 @@ two roots of one orbit is a root. In the excluded case `²A₂ₙ` the orbits `{
   orbit is not a root and their sum is not zero.
 * `TauCeti.DynkinType.root_add_root_mem_range_root_iff_of_sameCycle`: the sum of two distinct
   roots of one orbit is a root exactly when their pairing is nonzero.
+* `TauCeti.DynkinType.rationalDiagramAut_indexEquiv_mem_support`,
+  `TauCeti.DynkinType.pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices`: the hypotheses under
+  which the rational root system folds along `σ`: it permutes the simple roots, and, when the node
+  cycles of `σ` are pairwise non-adjacent, the simple roots of one orbit are pairwise orthogonal.
 * `TauCeti.DynkinType.pairing_eq_zero_of_sameCycle`,
   `TauCeti.DynkinType.root_add_root_notMem_range_root_of_sameCycle`: when the node cycles of `σ`
   are pairwise non-adjacent, the roots of one orbit are pairwise orthogonal and no sum of two of
@@ -138,6 +143,33 @@ theorem root_add_root_mem_range_root_iff_of_sameCycle (hσ : σ ∈ t.diagramSym
 
 /-! ## Orbits of pairwise orthogonal roots -/
 
+/-- The automorphism of the rational root system induced by a diagram symmetry preserves the
+simple roots of the rational base. -/
+theorem rationalDiagramAut_indexEquiv_mem_support (hσ : σ ∈ t.diagramSymmetry)
+    {k : Fin t.numRoots} (hk : k ∈ (t.rationalBase ht).support) :
+    (rationalDiagramAut ht hσ).indexEquiv k ∈ (t.rationalBase ht).support := by
+  rw [support_rationalBase] at hk ⊢
+  rw [rationalDiagramAut_indexEquiv]
+  exact diagramRootPerm_mem_support ht hσ hk
+
+/-- **Distinct simple roots of one orbit of a diagram symmetry are orthogonal** when the nodes of
+each cycle of the symmetry are pairwise non-adjacent. This is the hypothesis under which the
+rational root system folds along the symmetry. -/
+theorem pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices (hσ : σ ∈ t.diagramSymmetry)
+    (horth : ∀ i j, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0) {i j : Fin t.numRoots}
+    (hi : i ∈ (t.rationalBase ht).support)
+    (hj : j ∈ (t.rationalRootSystem ht).orbitIndices (rationalDiagramAut ht hσ) i) (hij : i ≠ j) :
+    (t.rationalRootSystem ht).pairing i j = 0 := by
+  obtain ⟨a, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
+  rw [RootPairing.mem_orbitIndices, rationalDiagramAut_indexEquiv] at hj
+  obtain ⟨k, rfl⟩ := hj
+  have hk : (diagramRootPerm ht hσ ^ k) (t.simpleIndex ht a) = t.simpleIndex ht ((σ ^ k) a) :=
+    (Function.Semiconj.perm_zpow_right (g := t.simpleIndex ht)
+      (fun z => (diagramRootPerm_simpleIndex ht hσ z).symm) k a).symm
+  rw [hk] at hij ⊢
+  rw [pairing_rationalRootSystem, pairing_simpleIndex,
+    horth a ((σ ^ k) a) ⟨k, rfl⟩ fun hak => hij (congrArg (t.simpleIndex ht) hak), Int.cast_zero]
+
 /-- **Distinct roots of one orbit of a diagram symmetry are orthogonal** when the nodes of each
 cycle of the symmetry are pairwise non-adjacent. This is Stembridge's Claim 4 for the rational
 root system of the pinned datum; outside the simply laced types the symmetry is the identity and
@@ -152,27 +184,12 @@ theorem pairing_eq_zero_of_sameCycle (hσ : σ ∈ t.diagramSymmetry)
       simpa only [diagramSymmetry_eq_bot_of_not_isSimplyLaced hsl, Subgroup.mem_bot] using hσ
     rw [diagramRootPerm_one, Equiv.Perm.sameCycle_one] at h
     exact absurd h hne
-  have hsupport : ∀ k ∈ (t.rationalBase ht).support,
-      (rationalDiagramAut ht hσ).indexEquiv k ∈ (t.rationalBase ht).support := by
-    simpa only [support_rationalBase, rationalDiagramAut_indexEquiv] using
-      fun k => diagramRootPerm_mem_support ht hσ (k := k)
-  have hsimple : ∀ i ∈ (t.rationalBase ht).support,
-      ∀ j ∈ (t.rationalRootSystem ht).orbitIndices (rationalDiagramAut ht hσ) i, i ≠ j →
-        (t.rationalRootSystem ht).pairing i j = 0 := by
-    intro i hi j hj hij
-    obtain ⟨a, rfl⟩ := exists_simpleIndex_eq_of_mem_support hi
-    rw [RootPairing.mem_orbitIndices, rationalDiagramAut_indexEquiv] at hj
-    obtain ⟨k, rfl⟩ := hj
-    have hk : (diagramRootPerm ht hσ ^ k) (t.simpleIndex ht a) = t.simpleIndex ht ((σ ^ k) a) :=
-      (Function.Semiconj.perm_zpow_right (g := t.simpleIndex ht)
-        (fun z => (diagramRootPerm_simpleIndex ht hσ z).symm) k a).symm
-    rw [hk] at hij ⊢
-    rw [pairing_rationalRootSystem, pairing_simpleIndex,
-      horth a ((σ ^ k) a) ⟨k, rfl⟩ fun hak => hij (congrArg (t.simpleIndex ht) hak), Int.cast_zero]
   have hpair := (t.rationalRootSystem ht).pairing_eq_zero_of_mem_orbitIndices (t.rationalBase ht)
     (rationalDiagramAut ht hσ)
-    (((hasCartanType_rationalRootSystem t ht).isSimplyLaced_iff_of_valid ht).mpr hsl) hsupport
-    hsimple ((t.rationalRootSystem ht).self_mem_orbitIndices _ α)
+    (((hasCartanType_rationalRootSystem t ht).isSimplyLaced_iff_of_valid ht).mpr hsl)
+    (fun _ => rationalDiagramAut_indexEquiv_mem_support ht hσ)
+    (fun _ hi _ => pairing_rationalRootSystem_eq_zero_of_mem_orbitIndices ht hσ horth hi)
+    ((t.rationalRootSystem ht).self_mem_orbitIndices _ α)
     (RootPairing.mem_orbitIndices.mpr (by rwa [rationalDiagramAut_indexEquiv])) hne
   rwa [pairing_rationalRootSystem, Int.cast_eq_zero] at hpair
 

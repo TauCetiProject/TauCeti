@@ -151,7 +151,8 @@ theorem residue_norm (x : S) :
   -- Identify `V ⧸ w V` with the residue field of `S`, over the residue field of `R`.
   have hle : I ≤ maximalIdeal S := map_le_iff_le_comap.mpr (le_of_eq Ideal.LiesOver.over)
   have hspan : span {w} = (maximalIdeal S).map (Ideal.Quotient.mkₐ R I) := by
-    rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, Ideal.Quotient.mkₐ_eq_mk]
+    rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, RingHom.coe_coe,
+      Ideal.Quotient.mkₐ_eq_mk]
   rw [hspan, TauCeti.Algebra.norm_mk_map_mkₐ_eq_norm Ideal.Quotient.mk_surjective
     (Ideal.Quotient.mkₐ R (maximalIdeal S)) (Ideal.Quotient.mkₐ_surjective R _)
     (Ideal.Quotient.mkₐ_ker R _) hle, Ideal.Quotient.mkₐ_eq_mk, ← residue_def]

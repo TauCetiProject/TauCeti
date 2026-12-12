@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import Mathlib.Algebra.Module.LinearMap.Rat
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Data.Matrix.DotProduct

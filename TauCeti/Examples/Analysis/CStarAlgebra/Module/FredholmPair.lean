@@ -23,7 +23,7 @@ acting on `EuclideanSpace ℂ (Fin 2)` through `Matrix.toEuclideanCLM`.
 public section
 
 open CStarModule TauCeti.Clifford₂
-open scoped ComplexOrder
+open scoped ComplexOrder WithCStarModule
 
 namespace TauCeti.FredholmPairExample
 
