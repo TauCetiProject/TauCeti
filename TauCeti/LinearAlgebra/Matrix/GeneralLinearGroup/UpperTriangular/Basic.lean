@@ -45,6 +45,8 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
 * `TauCeti.UpperTriangularGroup.exists_det_eq_one_map_inv_mul_mul_map_mem`:
   a triangularizing basis can be rescaled to have determinant one.
 * `TauCeti.UpperTriangularGroup.ker_diag`: identification of the diagonal kernel.
+* `TauCeti.UpperTriangularGroup.le_normalizer_upperUnitriangularGroup`: the upper-triangular
+  group normalizes the upper-unitriangular group.
 * `Module.Basis.eq_one_of_toMatrix_mem_upperUnitriangularGroup_of_reindex_toDual`:
   an automorphism that is upper unitriangular in an ordered basis and upper triangular in the
   reversed order is the identity.
@@ -283,6 +285,15 @@ theorem ker_diag :
       (upperUnitriangularGroup m R).subgroupOf (upperTriangularGroup m R) := by
   ext g
   rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, diag_eq_one_iff]
+
+variable (m R) in
+/-- The upper-triangular group normalizes the upper-unitriangular group. -/
+theorem le_normalizer_upperUnitriangularGroup :
+    upperTriangularGroup m R ≤
+      Subgroup.normalizer (upperUnitriangularGroup m R : Set (GL m R)) := by
+  rw [← Subgroup.normal_subgroupOf_iff_le_normalizer
+    upperUnitriangularGroup_le_upperTriangularGroup, ← ker_diag]
+  exact MonoidHom.normal_ker _
 
 /-- Removing an invertible diagonal factor on the right of an upper-triangular matrix gives an
 upper-unitriangular matrix exactly when the factor equals its diagonal projection. -/

@@ -41,6 +41,8 @@ comparison with a different group realization is used.
 
 ## Main results
 
+* `TauCeti.ReeG2LieIndex.isUpperUnitriangular_steinberg`: the Steinberg endomorphism preserves
+  the upper-unitriangular points of the ambient group.
 * `TauCeti.ReeG2LieIndex.fixedUnipotent_mul_fixedUnipotent` and
   `TauCeti.ReeG2LieIndex.fixedUnipotent_inv`: the group law and the inverse.
 * `TauCeti.ReeG2LieIndex.mem_fixedUnipotentSubgroup_iff_exists`: the parametrization exhausts
@@ -85,6 +87,20 @@ private theorem iterateFrobenius_iterateFrobenius_pow_three (t : d.val.fixedFiel
   rw [← pow_succ, ← pow_add]
   congr 1
   omega
+
+/-- The Steinberg endomorphism of the Ree family carries upper-unitriangular points of the
+ambient group to upper-unitriangular points. -/
+theorem isUpperUnitriangular_steinberg {g : d.AmbientGroup}
+    (hg : ((g : GL (Fin 7) d.val.Closure) :
+      Matrix (Fin 7) (Fin 7) d.val.Closure).IsUpperUnitriangular) :
+    ((d.steinberg g : GL (Fin 7) d.val.Closure) :
+      Matrix (Fin 7) (Fin 7) d.val.Closure).IsUpperUnitriangular := by
+  have h2 : IsRegular (2 : d.val.Closure) :=
+    ((CharP.isUnit_ofNat_iff (p := 3) Nat.prime_three).mpr (by decide)).isRegular
+  rw [coe_steinberg, eq_crossUnipotentMatrix_of_preservesG2Cross h2 hg
+    (preservesG2Cross_of_mem_points g.property), crossUnipotentMatrix_map,
+    g2SpecialIsogeny_crossUnipotentMatrix]
+  exact isUpperUnitriangular_crossUnipotentMatrix _ _ _ _ _ _
 
 /-- **The unipotent subgroup of the Ree fixed-point group**: the Steinberg fixed points whose
 matrix is upper unitriangular. -/
