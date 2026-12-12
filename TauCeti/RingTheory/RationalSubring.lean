@@ -50,14 +50,14 @@ torsion-free quotient `R ⧸ TauCeti.scalarTorsionIdeal ℤ R` (Carmeli, Schlank
 * `TauCeti.map_rationalSubring_le`: ring homomorphisms preserve rational elements.
 * `TauCeti.mem_nonZeroDivisors_of_mem_rationalSubring`: nonzero rational elements of a
   torsion-free ring are nonzerodivisors.
-* `TauCeti.mem_rationalSubring_iff_exists_isRegular_int_mul` characterizes rational elements
+* `TauCeti.mem_rationalSubring_iff_exists_isRegular_intCast_mul` characterizes rational elements
   by equations `b * x = a` with integers `a` and `b` and a regular image of `b` in `R`.
-* `TauCeti.mem_rationalSubring_iff_exists_int_mul` allows any nonzero integer denominator
+* `TauCeti.mem_rationalSubring_iff_exists_intCast_mul` allows any nonzero integer denominator
   when `R` is additively torsion-free.
 * `TauCeti.mul_mem_rationalSubring_iff_of_isRegular` allows cancellation of a regular rational
   factor when testing rationality. In an additively torsion-free ring,
   `TauCeti.mul_mem_rationalSubring_iff` allows any nonzero rational factor.
-* `TauCeti.mk_mem_rationalSubring_iff_exists_int_mul` characterizes rationality modulo torsion
+* `TauCeti.mk_mem_rationalSubring_iff_exists_intCast_mul` characterizes rationality modulo torsion
   by an equation `b * x = a` in `R` with integers `a` and `b` and `b ≠ 0`.
 * `TauCeti.unitDenSubringHom_injective`: in characteristic zero, `ℤ[S⁻¹]` embeds into `R`.
 * `TauCeti.rationalSubring_eq_range_ratCastHom`: in a field of characteristic zero, the rational
@@ -304,7 +304,7 @@ theorem mem_nonZeroDivisors_of_mem_rationalSubring [IsAddTorsionFree R] {x : R}
 variable {x y : R}
 
 /-- An element is rational exactly when a regular integer multiple of it is an integer. -/
-theorem mem_rationalSubring_iff_exists_isRegular_int_mul :
+theorem mem_rationalSubring_iff_exists_isRegular_intCast_mul :
     x ∈ rationalSubring R ↔ ∃ a b : ℤ, IsRegular (b : R) ∧ (b : R) * x = a := by
   constructor
   · rintro hx
@@ -326,7 +326,7 @@ theorem mem_rationalSubring_iff_exists_isRegular_int_mul :
 
 /-- In an additively torsion-free ring an element is rational exactly when some nonzero
 integer multiple of it lies in the image of the integer cast. -/
-theorem mem_rationalSubring_iff_exists_int_mul [IsAddTorsionFree R] :
+theorem mem_rationalSubring_iff_exists_intCast_mul [IsAddTorsionFree R] :
     x ∈ rationalSubring R ↔ ∃ a b : ℤ, b ≠ 0 ∧ (b : R) * x = a := by
   constructor
   · intro hx
@@ -335,7 +335,7 @@ theorem mem_rationalSubring_iff_exists_int_mul [IsAddTorsionFree R] :
       by simpa only [Int.cast_natCast] using den_mul_unitDenSubringHom q⟩
   · rintro ⟨a, b, hb, h⟩
     -- Multiply both sides by the sign of b to use the regular natural denominator |b|.
-    refine mem_rationalSubring_iff_exists_isRegular_int_mul.mpr ⟨b.sign * a, b.sign * b, ?_, ?_⟩
+    refine mem_rationalSubring_iff_exists_isRegular_intCast_mul.mpr ⟨b.sign * a, b.sign * b, ?_, ?_⟩
     · rw [Int.sign_mul_self, Int.cast_natCast]
       exact isRegular_natCast_of_ne_zero (Int.natAbs_ne_zero.mpr hb)
     · rw [Int.cast_mul, Int.cast_mul, mul_assoc, h]
@@ -348,7 +348,7 @@ theorem mul_mem_rationalSubring_iff_of_isRegular (hx : x ∈ rationalSubring R)
   obtain ⟨b, hb, a, hbx⟩ := mem_rationalSubring_iff_exists_intCast.mp hx
   obtain ⟨d, hd, c, hxy⟩ := mem_rationalSubring_iff_exists_intCast.mp h
   have ha : IsRegular (a : R) := hbx ▸ hb.isRegular.mul hreg
-  refine mem_rationalSubring_iff_exists_isRegular_int_mul.mpr ⟨b * c, d * a, ?_, ?_⟩
+  refine mem_rationalSubring_iff_exists_isRegular_intCast_mul.mpr ⟨b * c, d * a, ?_, ?_⟩
   · rw [Int.cast_mul]
     exact hd.isRegular.mul ha
   · rw [Int.cast_mul, Int.cast_mul, ← hbx, ← hxy]
@@ -365,10 +365,10 @@ theorem mul_mem_rationalSubring_iff [IsAddTorsionFree R]
 
 /-- An element becomes rational modulo additive torsion precisely when some nonzero integer
 multiple of it is already an integer in the original ring. -/
-theorem mk_mem_rationalSubring_iff_exists_int_mul :
+theorem mk_mem_rationalSubring_iff_exists_intCast_mul :
     Ideal.Quotient.mk (scalarTorsionIdeal ℤ R) x ∈ rationalSubring _ ↔
       ∃ a b : ℤ, b ≠ 0 ∧ (b : R) * x = a := by
-  rw [mem_rationalSubring_iff_exists_int_mul]
+  rw [mem_rationalSubring_iff_exists_intCast_mul]
   constructor
   · rintro ⟨a, b, hb, h⟩
     have he : Ideal.Quotient.mk (scalarTorsionIdeal ℤ R) ((b : R) * x) =
