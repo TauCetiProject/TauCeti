@@ -40,7 +40,7 @@ inequality still place `Q(f, …, f)` in `Lʳ(F)` for `1/r = |ι| (1/q - k/n)`, 
 regularity in the exponent places `f` in `W^{k,r}(E)`
 (`exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_multilinear_apply`). When `q ≤ r` and
 `r > n` the bootstrap then applies at the exponent `r`, so `f` is smooth
-(`exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt`,
+(`exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_inv_add`,
 in the namespace `TauCeti.IsSectionClassicalElliptic`). The model case is a first-order elliptic
 `D` and a smooth fibrewise bilinear `Q` on a compact four-manifold: a `W^{1,3}` solution of
 `D f = Q(f, f)` is smooth, through `f ∈ L^{12}(E)`, `Q(f, f) ∈ L⁶(F)` and `f ∈ W^{1,6}(E)`
@@ -69,7 +69,7 @@ of `W^{k,p}(E)` that lift to every higher order are the smooth sections
   `(l + 1) p > n` lies in `W^{l+m+d,p}` for every `d`.
 * `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply`, in the
   namespace `TauCeti.IsSectionClassicalElliptic`: such a solution is smooth.
-* `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt`,
+* `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_inv_add`,
   in the namespace `TauCeti.IsSectionClassicalElliptic`: a `W^{k,q}` solution with
   `1/r = |ι| (1/q - k/n)`, `q ≤ r < ∞` and `n < r` is smooth.
 * `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_bilinear`, in the namespace
@@ -214,7 +214,7 @@ by a section `s`, solves `P f = Q(f, …, f)`, that is, the extension `P_k f ∈
 class of a smooth section of `E`. Here `f` need not satisfy the critical-order condition `q > n`
 of `exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply`: the
 equation first places `f` in `W^{k,r}(E)`. -/
-theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt
+theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_inv_add
     (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt W F (A.center i)).baseSet) {k : ℕ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators k)
     (hPe : IsSectionClassicalElliptic k P) (hk : 0 < k) {q qstar r : ℝ≥0∞} [Fact (1 ≤ q)]
@@ -285,21 +285,18 @@ theorem exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_bilinear
     (hf : (sectionWkpExtension A B D 1 0 f).Represents fun x ↦ Q x fun _ ↦ s x) :
     ∃ t : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace 4); V, E⟯,
       f = SobolevSection.ofContMDiffSection A volume 3 1
-        ⟨t, t.contMDiff.of_le ENat.LEInfty.out⟩ :=
-  exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply_of_lt
-    A B h (k := 1) (by simpa using hD) (by simpa using hDe) one_pos (qstar := 12) (r := 6)
-    (by norm_num) (by simp)
-    (by
-      rw [← ENNReal.toReal_eq_toReal_iff' (by simp) (by simp),
-        ENNReal.toReal_add (by simp) (by simp)]
-      simp [ENNReal.toReal_inv]
-      norm_num)
-    (by
-      rw [Fintype.card_fin,
-        ← ENNReal.toReal_eq_toReal_iff' (ENNReal.mul_ne_top (by simp) (by simp)) (by simp)]
-      simp [ENNReal.toReal_inv]
-      norm_num)
-    (by norm_num) (by simp) (by norm_num) Q hs hf
+        ⟨t, t.contMDiff.of_le ENat.LEInfty.out⟩ := by
+  -- The equation places `f` in `W^{1,6}(E)`: it is `f'` read in `W^{1,3}(E)`.
+  obtain ⟨f', rfl, hf'⟩ := exists_ofExponentLEL_eq_of_sectionWkpExtension_represents_bilinear A B
+    h hD hDe ⟨Q, Q.contMDiff.of_le zero_le⟩ hs hf
+  have hs' : f'.Represents s := fun i ↦ by
+    simpa only [SectionChartData.coeFn_chartValueL_ofExponentLEL] using hs i
+  -- Since `6 > 4`, the bootstrap at the exponent `6` makes `f'` smooth.
+  obtain ⟨t, rfl⟩ :=
+    exists_eq_ofContMDiffSection_of_sectionWkpExtension_represents_multilinear_apply A B
+      (by simpa using hD) (by simpa using hDe) (hm := one_pos) (hp := by norm_num)
+      (hp_top := by simp) (hkl := zero_add 1) (hlp := by norm_num) Q hs' hf'
+  exact ⟨t, SobolevSection.ofExponentLEL_ofContMDiffSection _ _⟩
 
 end DimensionFour
 
