@@ -128,9 +128,8 @@ theorem isPretransitive_of_markoffVietaGroup_le_of_small_prime {p : ℕ}
     (hp : p ∈ ({2, 3, 5, 7, 13} : Finset ℕ))
     {H : Subgroup (Equiv.Perm (markoffSetNonzero (ZMod p)))} (hH : markoffVietaGroup (ZMod p) ≤ H) :
     MulAction.IsPretransitive H (markoffSetNonzero (ZMod p)) := by
-  have : MulAction.IsPretransitive (markoffVietaGroup (ZMod p)) (markoffSetNonzero (ZMod p)) :=
-    ⟨fun x y => markoffNonzeroGraph_reachable_iff_mem_orbit.mp
-      ((markoffNonzeroGraph_connected_of_small_prime hp).preconnected x y)⟩
+  have := markoffNonzeroGraph_preconnected_iff_isPretransitive.mp
+    (markoffNonzeroGraph_connected_of_small_prime hp).preconnected
   exact MulAction.IsPretransitive.of_le hH
 
 /-! ## Cardinalities of the five orbits -/

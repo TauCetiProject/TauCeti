@@ -277,6 +277,14 @@ theorem markoffNonzeroGraph_reachable_iff_mem_orbit {x y : markoffSetNonzero R} 
   · rintro ⟨g, rfl⟩
     exact markoffNonzeroGraph_reachable_apply g.property x
 
+/-- The Markoff graph is preconnected exactly when the Vieta group acts pretransitively
+on the nonzero triples. This includes the empty graph over the zero ring. -/
+theorem markoffNonzeroGraph_preconnected_iff_isPretransitive :
+    (markoffNonzeroGraph R).Preconnected ↔
+      MulAction.IsPretransitive (markoffVietaGroup R) (markoffSetNonzero R) := by
+  simp only [Preconnected, markoffNonzeroGraph_reachable_iff_mem_orbit, MulAction.mem_orbit_iff,
+    MulAction.isPretransitive_iff]
+
 /-- The connected component of `x` in the Markoff graph is the orbit of `x` under the Vieta
 group. -/
 theorem supp_connectedComponentMk_markoffNonzeroGraph (x : markoffSetNonzero R) :
