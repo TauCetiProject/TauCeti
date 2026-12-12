@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
-public import TauCeti.Probability.Determinantal.KernelIntegral
+public import TauCeti.Probability.Determinantal.Kernel.Integral
 public import TauCeti.Probability.RandomMeasure.Intensity
-import TauCeti.Probability.Determinantal.KernelMatrix
+import TauCeti.Probability.Determinantal.Kernel.Matrix
 
 /-!
 # Determinantal point processes
