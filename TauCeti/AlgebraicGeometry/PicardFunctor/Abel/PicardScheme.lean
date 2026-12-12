@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # The Abel morphism into the Picard scheme
@@ -123,14 +124,16 @@ relative dimension one and has a Picard scheme: the morphism of schemes over `S`
 the Abel map on points `x ↦ [𝒪(Γₓ)]` (`picardSchemeRepresentableBy_homEquiv_comp_abelMorphism`).
 No section of `f` is needed. -/
 def abelMorphism : Over.mk f ⟶ picardScheme f :=
-  (picardSchemeRepresentableBy f).homEquiv.symm ((abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩)
+  (Functor.RepresentableBy.uliftYoneda (Over.mk f)).homOfNatTrans
+    (picardSchemeRepresentableBy f) (abelMapToPicFppf f)
 
 /-- The Abel morphism corresponds to the class of the diagonal, the graph of the identity point
 of `X`. -/
 lemma picardSchemeRepresentableBy_homEquiv_abelMorphism :
     (picardSchemeRepresentableBy f).homEquiv (abelMorphism f) =
       (abelMapToPicFppf f).app (op (Over.mk f)) ⟨𝟙 _⟩ := by
-  rw [abelMorphism, Equiv.apply_symm_apply]
+  rw [abelMorphism, Functor.RepresentableBy.homEquiv_homOfNatTrans,
+    Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
 
 /-- **The Abel morphism on `T`-points**: for every scheme `T` over `S` and every `T`-point `x` of
 `X`, the composite `x ≫ abelMorphism f` is the class of `𝒪(Γₓ)` in the relative Picard fppf
@@ -139,9 +142,8 @@ lemma picardSchemeRepresentableBy_homEquiv_comp_abelMorphism {T : Over S}
     (x : T ⟶ Over.mk f) :
     (picardSchemeRepresentableBy f).homEquiv (x ≫ abelMorphism f) =
       (abelMapToPicFppf f).app (op T) ⟨x⟩ := by
-  rw [Functor.RepresentableBy.homEquiv_comp, picardSchemeRepresentableBy_homEquiv_abelMorphism]
-  refine (ConcreteCategory.congr_hom ((abelMapToPicFppf f).naturality x.op) ⟨𝟙 _⟩).symm.trans ?_
-  simp
+  rw [abelMorphism, Functor.RepresentableBy.homEquiv_comp_homOfNatTrans,
+    Functor.RepresentableBy.uliftYoneda_homEquiv_apply]
 
 /-- The Abel morphism represents the Abel map on points: under the representing isomorphism of
 the Picard scheme, composition with `abelMorphism f` is `abelMapToPicFppf f`. -/

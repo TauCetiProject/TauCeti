@@ -31,6 +31,9 @@ how classifying elements behave under transport of `R` along an isomorphism of p
 the comparison isomorphism between two representing objects, and under postcomposition with a
 morphism between representing objects.
 
+The universe-lifted Yoneda presheaf is represented by its defining object. Its classifying
+equivalence sends a morphism to its universe lift.
+
 ## Corepresentations of functors to types
 
 For a functor `Y : C ⥤ Type w` corepresented by `A`, natural transformations from `Y` to any
@@ -50,6 +53,10 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_homEquiv_symm_comp_naturality`: postcomposition
   with a morphism between representing objects, read through the two representations, commutes
   with the maps of the presheaves.
+* `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
+  classified by a natural transformation, with its action on points and its functoriality.
+* `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
+  Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
   corepresentation of a functor to types.
 
@@ -119,6 +126,17 @@ open Opposite
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
 
+/-- An object represents its Yoneda presheaf after lifting the universe of its values. -/
+def uliftYoneda (X : C) : (yoneda.obj X ⋙ uliftFunctor.{w}).RepresentableBy X :=
+  representableByUliftFunctorEquiv.symm (RepresentableBy.yoneda X)
+
+/-- The class of a morphism in the lifted Yoneda representation is its universe lift. -/
+-- Simplify the value before the presheaf's object type is rewritten by `Functor.comp_obj`.
+@[simp↓]
+theorem uliftYoneda_homEquiv_apply {X T : C} (f : T ⟶ X) :
+    (uliftYoneda X).homEquiv f = ULift.up.{w} f :=
+  (rfl)
+
 /-- Transporting a representation along a presheaf isomorphism applies that isomorphism to
 its classifying element. -/
 @[simp]
@@ -154,6 +172,43 @@ theorem homEquiv_homEquiv_symm_comp_naturality {G : Cᵒᵖ ⥤ Type w'} {Y' : C
     R'.homEquiv (R.homEquiv.symm (F.map f.op x) ≫ s) =
       G.map f.op (R'.homEquiv (R.homEquiv.symm x ≫ s)) := by
   rw [← comp_homEquiv_symm, Category.assoc, homEquiv_comp]
+
+section HomOfNatTrans
+
+variable {G H : Cᵒᵖ ⥤ Type w} {Z W : C} (R' : G.RepresentableBy Z)
+
+/-- A transformation of represented presheaves induces a morphism of representing objects.
+It is classified by the image of the universal element of the source. -/
+def homOfNatTrans (α : F ⟶ G) : Y ⟶ Z :=
+  R'.homEquiv.symm (α.app (op Y) (R.homEquiv (𝟙 Y)))
+
+/-- The class of the induced morphism is the image of the universal element. -/
+@[simp]
+theorem homEquiv_homOfNatTrans (α : F ⟶ G) :
+    R'.homEquiv (R.homOfNatTrans R' α) = α.app (op Y) (R.homEquiv (𝟙 Y)) :=
+  R'.homEquiv.apply_symm_apply _
+
+/-- Postcomposing a point with the induced morphism applies the transformation to its class. -/
+@[simp]
+theorem homEquiv_comp_homOfNatTrans (α : F ⟶ G) {X : C} (f : X ⟶ Y) :
+    R'.homEquiv (f ≫ R.homOfNatTrans R' α) = α.app (op X) (R.homEquiv f) := by
+  rw [R'.homEquiv_comp, homEquiv_homOfNatTrans, R.homEquiv_eq f]
+  exact (α.naturality_apply f.op (R.homEquiv (𝟙 Y))).symm
+
+/-- The identity transformation induces the identity on a representing object. -/
+@[simp]
+theorem homOfNatTrans_id : R.homOfNatTrans R (𝟙 F) = 𝟙 Y := by
+  apply R.homEquiv.injective
+  simp only [homEquiv_homOfNatTrans, NatTrans.id_app, types_id_apply]
+
+/-- A composite of transformations induces the composite of the representing morphisms. -/
+theorem homOfNatTrans_comp (R'' : H.RepresentableBy W) (α : F ⟶ G) (β : G ⟶ H) :
+    R.homOfNatTrans R'' (α ≫ β) = R.homOfNatTrans R' α ≫ R'.homOfNatTrans R'' β := by
+  apply R''.homEquiv.injective
+  rw [homEquiv_homOfNatTrans, homEquiv_comp_homOfNatTrans, homEquiv_homOfNatTrans]
+  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply]
+
+end HomOfNatTrans
 
 end CategoryTheory.Functor.RepresentableBy
 

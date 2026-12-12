@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
 public import TauCeti.CategoryTheory.Comma.Over
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.EqToHom
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Base change in over categories: coherence, commuting squares, faithfulness, and epimorphisms
@@ -73,6 +74,9 @@ exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
 the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i₂` exhibits the base change of
 `Y₁`, mapped into `Y₂`, as the base change of `Y₂` along `i₂`
 (`CategoryTheory.IsPullback.of_over_pullback_iso`).
+
+The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
+with the new base as the first factor.
 -/
 
 public section
@@ -122,6 +126,86 @@ theorem pullbackMapIso_inv_right :
   simp only [pullbackMapIso, Arrow.isoMk_inv_right]
 
 end
+
+section LeftOrdered
+
+variable {S T : C} (g : T ⟶ S) {X Y : Over S} [HasPullback g X.hom] [HasPullback g Y.hom]
+
+/-- The underlying map on a base change written with the new base as the first factor. -/
+noncomputable def pullbackLeftMap (h : X ⟶ Y) :
+    Limits.pullback g X.hom ⟶ Limits.pullback g Y.hom :=
+  Limits.pullback.map _ _ _ _ (𝟙 T) h.left (𝟙 S) (by simp) (by simp)
+
+/-- The left-ordered base-change map is the map on pullbacks induced by the slice morphism. -/
+theorem pullbackLeftMap_def (h : X ⟶ Y) :
+    pullbackLeftMap g h =
+      Limits.pullback.map g X.hom g Y.hom (𝟙 T) h.left (𝟙 S) (by simp) (by simp) :=
+  (rfl)
+
+/-- The left-ordered base-change map preserves the first projection. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMap_fst (h : X ⟶ Y) :
+    pullbackLeftMap g h ≫ pullback.fst g Y.hom = pullback.fst g X.hom := by
+  simp [pullbackLeftMap]
+
+/-- The second projection of the left-ordered base-change map recovers the given morphism. -/
+@[reassoc (attr := simp)]
+theorem pullbackLeftMap_snd (h : X ⟶ Y) :
+    pullbackLeftMap g h ≫ pullback.snd g Y.hom = pullback.snd g X.hom ≫ h.left := by
+  simp [pullbackLeftMap]
+
+/-- Left-ordered base change preserves identity maps. -/
+@[simp]
+theorem pullbackLeftMap_id (X : Over S) [HasPullback g X.hom] :
+    pullbackLeftMap g (𝟙 X) = 𝟙 (Limits.pullback g X.hom) := by
+  apply pullback.hom_ext <;> simp
+
+/-- Left-ordered base change preserves composition of the underlying maps. -/
+@[reassoc]
+theorem pullbackLeftMap_comp {Z : Over S} [HasPullback g Z.hom] (h : X ⟶ Y) (k : Y ⟶ Z) :
+    pullbackLeftMap g (h ≫ k) = pullbackLeftMap g h ≫ pullbackLeftMap g k := by
+  apply pullback.hom_ext <;> simp [Category.assoc]
+
+/-- Base change of a slice morphism written with the new base as the first factor. -/
+noncomputable def pullbackLeftHom (h : X ⟶ Y) :
+    Over.mk (pullback.fst g X.hom) ⟶ Over.mk (pullback.fst g Y.hom) :=
+  Over.homMk (pullbackLeftMap g h) (pullbackLeftMap_fst g h)
+
+/-- The underlying arrow of the left-ordered base change of a slice morphism. -/
+@[simp]
+theorem pullbackLeftHom_left (h : X ⟶ Y) :
+    (pullbackLeftHom g h).left = pullbackLeftMap g h :=
+  (rfl)
+
+/-- Left-ordered base change preserves identities in the slice category. -/
+@[simp]
+theorem pullbackLeftHom_id (X : Over S) [HasPullback g X.hom] :
+    pullbackLeftHom g (𝟙 X) = 𝟙 (Over.mk (pullback.fst g X.hom)) := by
+  ext1
+  simp
+
+/-- Left-ordered base change preserves composition in the slice category. -/
+@[reassoc]
+theorem pullbackLeftHom_comp {Z : Over S} [HasPullback g Z.hom] (h : X ⟶ Y) (k : Y ⟶ Z) :
+    pullbackLeftHom g (h ≫ k) = pullbackLeftHom g h ≫ pullbackLeftHom g k := by
+  ext1
+  simp [pullbackLeftMap_comp]
+
+/-- The iterated pullback comparison is natural in the family over the original base. -/
+@[reassoc]
+theorem pullbackRightPullbackFstIso_inv_naturality
+    {P : C} (p : P ⟶ T) (h : X ⟶ Y)
+    [HasPullback (p ≫ g) X.hom] [HasPullback (p ≫ g) Y.hom]
+    [HasPullback p (pullback.fst g X.hom)] [HasPullback p (pullback.fst g Y.hom)] :
+    (pullbackRightPullbackFstIso g X.hom p).inv ≫
+        pullback.map p (pullback.fst g X.hom) p (pullback.fst g Y.hom) (𝟙 P)
+          (pullbackLeftMap g h) (𝟙 T) (by simp) (by simp) =
+      pullbackLeftMap (p ≫ g) h ≫ (pullbackRightPullbackFstIso g Y.hom p).inv := by
+  rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
+  simpa only [pullbackLeftMap_def] using
+    pullbackRightPullbackFstIso_hom_naturality X.hom Y.hom g p h.left h.w
+
+end LeftOrdered
 
 section Coherence
 

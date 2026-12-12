@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
+public import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Monoid homomorphisms detected on points
@@ -21,6 +22,9 @@ unit on the tensor unit and the multiplication on the universal pair of points
 For group schemes over a base `S` this is the statement that a morphism in `Over S` is a
 homomorphism exactly when it is one on `T`-valued points for every `S`-scheme `T`.
 
+A natural transformation of represented monoid presheaves induces a homomorphism of the
+representing objects with their monoid structures transported by `MonObj.ofRepresentableBy`.
+
 ## Main declarations
 
 * `CategoryTheory.isMonHom_iff_forall_one_comp_mul_comp`: `IsMonHom f` holds exactly when
@@ -28,6 +32,8 @@ homomorphism exactly when it is one on `T`-valued points for every `S`-scheme `T
   additive form is `CategoryTheory.isAddMonHom_iff_forall_zero_comp_add_comp`.
 * `CategoryTheory.homMulEquivToProd`: the points of a product `M ⊗ N` of monoid objects are the
   pairs of points of `M` and `N`, as monoids.
+* `CategoryTheory.Functor.RepresentableBy.isMonHom_homOfNatTrans`: the morphism of representing
+  objects induced by a natural transformation preserves the transported monoid structures.
 -/
 
 public section
@@ -37,7 +43,7 @@ open scoped CategoryTheory.MonObj CategoryTheory.AddMonObj
 
 namespace CategoryTheory
 
-universe v u
+universe w v u
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
@@ -82,5 +88,36 @@ theorem homMulEquivToProd_symm_apply (p : (X ⟶ M) × (X ⟶ N)) :
   (rfl)
 
 end
+
+/-- A natural transformation of represented monoid presheaves induces a monoid
+homomorphism of the representing objects with their transported monoid structures. -/
+theorem Functor.RepresentableBy.isMonHom_homOfNatTrans {P Q : C}
+    {F G : Cᵒᵖ ⥤ MonCat.{w}} (eF : (F ⋙ forget MonCat).RepresentableBy P)
+    (eG : (G ⋙ forget MonCat).RepresentableBy Q) (α : F ⟶ G) :
+    letI := MonObj.ofRepresentableBy P F eF
+    letI := MonObj.ofRepresentableBy Q G eG
+    IsMonHom (eF.homOfNatTrans eG (whiskerRight α (forget MonCat))) := by
+  let _ := MonObj.ofRepresentableBy P F eF
+  let _ := MonObj.ofRepresentableBy Q G eG
+  let g := eF.homOfNatTrans eG (whiskerRight α (forget MonCat))
+  have hcomp {T : C} (a : T ⟶ P) :
+      eG.homEquiv' (a ≫ g) = α.app (Opposite.op T) (eF.homEquiv' a) :=
+    eF.homEquiv_comp_homOfNatTrans eG (whiskerRight α (forget MonCat)) a
+  -- The presheaf value universe can differ from the hom universe, so use the
+  -- defining formulas of the transported structure on the unit and universal pair.
+  suffices IsMonHom g by exact this
+  constructor
+  · apply eG.homEquiv'.injective
+    rw [hcomp]
+    simp only [MonObj.ofRepresentableBy_one, Equiv.apply_symm_apply, map_one]
+  · apply eG.homEquiv'.injective
+    calc
+      eG.homEquiv' (μ[P] ≫ g) =
+          α.app _ (eF.homEquiv' (fst P P)) * α.app _ (eF.homEquiv' (snd P P)) := by
+        rw [hcomp, MonObj.ofRepresentableBy_mul, Equiv.apply_symm_apply, map_mul]
+      _ = _ := by
+        rw [eG.homEquiv'_comp, MonObj.ofRepresentableBy_mul, Equiv.apply_symm_apply, map_mul]
+        simp only [← eG.homEquiv'_comp, tensorHom_fst, tensorHom_snd]
+        rw [hcomp (fst P P), hcomp (snd P P)]
 
 end CategoryTheory
