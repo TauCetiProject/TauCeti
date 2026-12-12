@@ -171,8 +171,8 @@ theorem borelCharacter_apply (x : borelSubalgebra R) :
         ((cartanElement R).quotKerEquivRange.symm
           (LinearEquiv.ofEq _ _ (cartanSubalgebra_toSubmodule R)
             ((triangularEquiv R).symm x).snd.fst)) := by
-  rw [borelCharacter, LieSubalgebra.restrictCharacter_apply]
-  rfl
+  simp only [borelCharacter, LieSubalgebra.restrictCharacter_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.fst_apply, LinearMap.snd_apply]
 
 /-- The Borel character takes the value `λ(x)` on the Cartan element of `x`. -/
 @[simp]
@@ -186,8 +186,8 @@ theorem borelCharacter_apply_cartanElement (x : H) :
           LinearMap.range (cartanElement R)) := by
     apply Subtype.ext
     simp
-  rw [he, LinearMap.quotKerEquivRange_symm_apply_image]
-  rfl
+  rw [he, LinearMap.quotKerEquivRange_symm_apply_image, ← LinearMap.comp_apply,
+    Submodule.liftQ_mkQ]
 
 /-- The Borel character vanishes on the positive subalgebra. -/
 @[simp]

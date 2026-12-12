@@ -367,19 +367,10 @@ nilradical, `f^k · v_lam ≠ 0` in `M(lam)` for every `k`. Through the freeness
 vector is the image of `(ι f)^k`, which is nonzero because `U(n⁻)` is a domain containing `n⁻`, by
 Poincaré--Birkhoff--Witt. -/
 theorem pow_toEnd_vermaGenerator_ne_zero {f : L} (hf : f ∈ negativeNilradical H b) (hf0 : f ≠ 0)
-    (k : ℕ) : ((toEnd K L (VermaModule b lam) f) ^ k) (vermaGenerator b lam) ≠ 0 := by
-  have key : ((toEnd K L (VermaModule b lam) f) ^ k) (vermaGenerator b lam) =
-      universalEnvelopingEquivVermaModule b lam
-        ((_root_.UniversalEnvelopingAlgebra.ι K (⟨f, hf⟩ : negativeNilradical H b)) ^ k) := by
-    rw [universalEnvelopingEquivVermaModule_apply, map_pow, UniversalEnvelopingAlgebra.map_ι]
-    rw [← representation_cyclicModule_apply, map_pow,
-      TauCeti.UniversalEnvelopingAlgebra.representation_ι]
-    rfl
-  rw [key, LinearEquiv.map_ne_zero_iff]
-  refine pow_ne_zero _ fun h ↦ hf0 ?_
-  have := UniversalEnvelopingAlgebra.ι_injective K (negativeNilradical H b)
-    (h.trans (map_zero _).symm)
-  simpa using congrArg Subtype.val this
+    (k : ℕ) : ((toEnd K L (VermaModule b lam) f) ^ k) (vermaGenerator b lam) ≠ 0 :=
+  (borelCharacter H b lam).pow_toEnd_cyclicGenerator_ne_zero_of_isCompl
+    (isCompl_negativeNilradical_borelSubalgebra H b) _
+    (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam) hf hf0 k
 
 /-- **The irreducible quotient `L(lam)`**: the quotient of the Verma module by the maximal
 submodule of `TauCeti/Algebra/Lie/HighestWeight/Maximal.lean`. The carrier is a definition with

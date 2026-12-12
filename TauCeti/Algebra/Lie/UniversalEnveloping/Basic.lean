@@ -366,5 +366,4 @@ theorem _root_.Submodule.ι_mem_of_mem_lieSpan
     exact J.sub_mem (J.smul_mem (_root_.UniversalEnvelopingAlgebra.ι R x) hy)
       (J.smul_mem (_root_.UniversalEnvelopingAlgebra.ι R y) hx)
 
-
 end TauCeti.UniversalEnvelopingAlgebra

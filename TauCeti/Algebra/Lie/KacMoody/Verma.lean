@@ -51,6 +51,9 @@ a generalized Cartan matrix.
 
 ## Main results
 
+* `TauCeti.KacMoody.ι_mem_vermaIdeal_of_mem_positiveSubalgebra`: `ι n` lies in the Verma ideal
+  for every `n ∈ n⁺`.
+
 * `TauCeti.KacMoody.vermaGenerator_mem_weightSpace` and
   `TauCeti.KacMoody.lie_positiveGenerator_vermaGenerator`: `v_λ` has weight `λ` and every `eᵢ`
   kills it.

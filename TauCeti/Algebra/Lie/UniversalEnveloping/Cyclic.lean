@@ -99,6 +99,7 @@ noncomputable instance (A : LieSubalgebra R L) :
 instance (A : LieSubalgebra R L) :
     IsScalarTower R (_root_.UniversalEnvelopingAlgebra R A) (CyclicModule J) where
   smul_assoc r a m := by
+    -- Unfold the action restricted by Module.compHom to the ambient U(L)-action.
     change map R A.incl (r • a) • m =
       r • (map R A.incl a • m)
     rw [map_smul, smul_assoc]
