@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Bilinear
 public import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Basic
 import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.NumberTheory.IntegralLattice.Localization.Discriminant.Form
 import TauCeti.NumberTheory.Padics.RatCast
 

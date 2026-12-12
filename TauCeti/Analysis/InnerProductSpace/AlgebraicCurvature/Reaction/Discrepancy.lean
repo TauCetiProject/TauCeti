@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Deformation
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
+import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Eigenvalues
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Trace
 
@@ -269,8 +270,7 @@ theorem exists_boehmWilkingDiscrepancy_eq_sum_planeCurvature {r : FourTensor V}
   set e := hT.eigenvectorBasis rfl
   set ρ := hT.eigenvalues rfl
   have hric_e (i : Fin (Module.finrank ℝ V)) (x : V) : ricci r (e i) x = ρ i * ⟪e i, x⟫_ℝ := by
-    rw [← inner_ricciEndomorphism_left, hT.apply_eigenvectorBasis, real_inner_smul_left,
-      RCLike.ofReal_real_eq_id, id]
+    exact hr.ricci_eigenvectorBasis_apply rfl i x
   have hρ (i) : 0 ≤ ρ i := by
     simpa [hric_e, real_inner_self_eq_norm_sq, e.orthonormal.1 i] using hric (e i)
   -- The trace-free Ricci endomorphism has eigenvalues `μ i = ρ i - Scal / n` in the same basis.

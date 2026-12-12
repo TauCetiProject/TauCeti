@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Component
@@ -59,6 +60,9 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   nondegenerate form on each summand of a pairwise orthogonal decomposition.
 * `LinearMap.BilinForm.iIsOrtho.apply_sum_sum`: the self-pairing of the sum of a finite
   orthogonal family is the sum of the self-pairings.
+* `LinearMap.BilinForm.iIsOrtho.apply_self_eq_sum_sq` and
+  `LinearMap.BilinForm.iIsOrtho.apply_self_pos`: compute self-pairings in orthogonal
+  coordinates and derive positivity from positive diagonal entries.
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
@@ -296,6 +300,46 @@ theorem iIsOrtho.apply_sum_sum {B : LinearMap.BilinForm K V} {ι : Type*} [Finty
   simp only [map_sum, LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_eq_single i (fun j _ hji ↦ ?_) (by simp)
   exact (iIsOrtho_def.mp hv) j i hji
+
+/-- Along an orthogonal basis, a basis vector pairs with `x` through the coordinate of `x`. -/
+theorem iIsOrtho.apply_basis_left {B : LinearMap.BilinForm K V} {ι : Type*}
+    {b : Module.Basis ι K V} (hb : B.iIsOrtho b) (i : ι) (x : V) :
+    B (b i) x = b.repr x i * B (b i) (b i) := by
+  conv_lhs => rw [← b.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum,
+    map_sum]
+  simp_rw [map_smul, smul_eq_mul]
+  rw [Finset.sum_eq_single i (fun j _ hji ↦ by rw [iIsOrtho_def.mp hb i j hji.symm, mul_zero])
+    fun hi ↦ by rw [Finsupp.notMem_support_iff.mp hi, zero_mul]]
+
+/-- In a finite orthogonal basis, a self-pairing is the sum of squared coordinates
+weighted by the diagonal entries. -/
+theorem iIsOrtho.apply_self_eq_sum_sq {B : LinearMap.BilinForm K V} {ι : Type*} [Fintype ι]
+    {b : Module.Basis ι K V} (hb : B.iIsOrtho b) (v : V) :
+    B v v = ∑ i, (b.repr v i) ^ 2 * B (b i) (b i) := by
+  calc
+    B v v = B (∑ i, b.repr v i • b i) v := by rw [b.sum_repr]
+    _ = _ := by
+      rw [map_sum, LinearMap.sum_apply]
+      exact Finset.sum_congr rfl fun i _ ↦ by
+        rw [map_smul, LinearMap.smul_apply, hb.apply_basis_left, smul_eq_mul, pow_two, mul_assoc]
+
+/-- A bilinear form with positive diagonal entries in a finite orthogonal basis is
+positive on every nonzero vector. -/
+theorem iIsOrtho.apply_self_pos {R M ι : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [AddCommMonoid M] [Module R M] [Finite ι]
+    {B : LinearMap.BilinForm R M} {b : Module.Basis ι R M} (hb : B.iIsOrtho b)
+    (hdiag : ∀ i, 0 < B (b i) (b i)) {v : M} (hv : v ≠ 0) : 0 < B v v := by
+  let := Fintype.ofFinite ι
+  have hrepr : ∃ i, b.repr v i ≠ 0 := by
+    by_contra! hall
+    apply hv
+    apply b.repr.injective
+    ext i
+    simpa using hall i
+  obtain ⟨i, hi⟩ := hrepr
+  rw [hb.apply_self_eq_sum_sq,
+    Finset.sum_pos_iff_of_nonneg (fun j _ ↦ mul_nonneg (sq_nonneg _) (hdiag j).le)]
+  exact ⟨i, Finset.mem_univ i, mul_pos (sq_pos_of_ne_zero hi) (hdiag i)⟩
 
 /-- A form admitting an orthogonal basis is symmetric. -/
 theorem iIsOrtho.isSymm {B : LinearMap.BilinForm K V} {ι : Type*} {b : Module.Basis ι K V}
