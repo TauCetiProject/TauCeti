@@ -74,7 +74,8 @@ theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.ca
   have h := A.ne_of_cartan_eq_neg_one hij
   have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
   have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ q.isLt)
-  rw [Q_of_cartan_ne_zero P (Ne.symm h) (fun h0 => by simp [(A.zero_comm i j).mpr h0] at hij)]
+  rw [Q_of_cartan_ne_zero P (Ne.symm h)
+    (fun h0 => by simp [(A.isGeneralizedCartan.zero_comm i j).mpr h0] at hij)]
   simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
 
 end Parameters
