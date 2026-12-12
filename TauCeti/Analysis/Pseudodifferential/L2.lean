@@ -127,7 +127,7 @@ private theorem norm_toBesselPotentialSpaceCLM_quantizeUniformCLM_le (ha : a.IsU
     SchwartzMap.norm_toBesselPotentialSpaceCLM_zero, coe_quantizeUniformCLM,
     ← ENNReal.toReal_ofReal hC0, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (u.memLp 2).eLpNorm_ne_top) (hC u)
+    (u.memLp 2 two_ne_zero).eLpNorm_ne_top) (hC u)
 
 /-- **The bounded extension of `Op(a)` to `L²`**, for a uniform symbol `a` of order `0`, as an
 operator on the Bessel-potential space `H^0 = L²`. When `Op(a)` satisfies an `L²` estimate on

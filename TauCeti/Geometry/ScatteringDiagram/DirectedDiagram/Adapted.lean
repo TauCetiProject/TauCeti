@@ -13,6 +13,7 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
 import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 import TauCeti.Combinatorics.Quiver.Symmetric
 import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 
 /-!
 # Ambient complexes adapted to directed diagrams
@@ -44,7 +45,7 @@ namespace TauCeti.DirectedDiagram
 
 open FinitePolyhedralComplex WallComplement BCHGroup CompletedGroup
 
-variable {Γ : Type} {Λ R L V ι : Type*}
+variable {Γ Λ R L V ι : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
   [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
@@ -229,12 +230,25 @@ theorem exists_positive_isolating_joint_loop {J : Set V}
       (∀ j : D.active k, (convexHull ℝ (range s.points) ∩ D.levelSupport k j).Nonempty →
         J ⊆ D.levelSupport k j) ∧
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
-  obtain ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, hother, hcells, hvert⟩ :=
-    C.exists_positive_isolating_joint_loop hJ hp hT o ho hε
-  refine ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, hother, ?_, hvert⟩
-  rintro j ⟨q, hqs, hqj⟩
-  obtain ⟨Q, hqQ, hQj, -⟩ := A.wallCover j q hqj
-  exact (hcells Q (mem_cellsOfCodimension.mp Q.property).1 ⟨q, hqs, hqQ⟩).trans hQj
+  obtain ⟨s, x, y, z, e, f, r, hpos, hcenter, hplane, hball, hskeleton, hmer, hpoints, hx, hy,
+    hz⟩ := C.exists_positive_isolating_joint_triangle_with_admissible_boundary hJ hp hT o ho hε
+  let γ := (e.toPath.cons f).cons r
+  have hvert :
+      γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
+    simp [γ, Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath, hx, hy, hz]
+  have hfront : Disjoint (convexHull ℝ (range s.points)) (intrinsicFrontier ℝ J) := by
+    rw [hpoints]
+    exact hmer.disjoint_intrinsicFrontier
+  have hcells : ∀ Q ∈ C.cells, (convexHull ℝ (range s.points) ∩ Q).Nonempty → J ⊆ Q := by
+    rw [hpoints]
+    exact hmer.incident
+  refine ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, ?_, ?_, hvert⟩
+  · intro Q hQ hne
+    rw [hpoints]
+    exact hmer.disjoint_joint_of_ne (Q := ⟨Q, hQ⟩) (fun he => hne (congrArg Subtype.val he))
+  · rintro j ⟨q, hqs, hqj⟩
+    obtain ⟨Q, hqQ, hQj, -⟩ := A.wallCover j q hqj
+    exact (hcells Q (mem_cellsOfCodimension.mp Q.property).1 ⟨q, hqs, hqQ⟩).trans hQj
 
 /-- The chamber of an allowed point is the full cell containing it in its interior. -/
 noncomputable def chamber (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
