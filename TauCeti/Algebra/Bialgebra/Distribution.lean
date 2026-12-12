@@ -76,7 +76,7 @@ Jantzen, Part I, §7.8); this file does not formalize that example.
 public section
 
 open TensorProduct WithConv
-open Algebra.TensorProduct (includeLeft includeRight)
+open Algebra.TensorProduct (includeLeftRingHom includeRightRingHom)
 
 namespace TauCeti.Bialgebra
 
@@ -104,20 +104,19 @@ theorem distOrder_mono : Monotone (distOrder R H) := fun _ _ hmn ↦
 @[simp]
 theorem one_mem_distOrder (n : ℕ) : (1 : WithConv (H →ₗ[R] R)) ∈ distOrder R H n :=
   mem_distOrder.2 fun x hx ↦ by
-    rw [LinearMap.convOne_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      ← Bialgebra.counitAlgHom_apply, ← RingHom.mem_ker]
-    exact Ideal.pow_le_self n.succ_ne_zero hx
+    rw [LinearMap.convOne_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    exact RingHom.mem_ker.1 (Ideal.pow_le_self n.succ_ne_zero hx)
 
 /-! ### The comultiplication on powers of the augmentation ideal -/
 
 /-- The comultiplication maps the augmentation ideal `I` into `I ⊗ H + H ⊗ I`, the sum of the
 images of `I` under the two inclusions of `H` into `H ⊗ H`. -/
 theorem map_comulAlgHom_augmentationIdeal_le :
-    (AugmentationIdeal R H).map (Bialgebra.comulAlgHom R H) ≤
-      (AugmentationIdeal R H).map (includeLeft : H →ₐ[R] H ⊗[R] H) ⊔
-        (AugmentationIdeal R H).map (includeRight : H →ₐ[R] H ⊗[R] H) := by
+    (AugmentationIdeal R H).map (Bialgebra.comulAlgHom R H : H →+* H ⊗[R] H) ≤
+      (AugmentationIdeal R H).map includeLeftRingHom ⊔
+        (AugmentationIdeal R H).map includeRightRingHom := by
   -- The right side is the kernel of `ε ⊗ ε`, which contains `Δ x` for `x ∈ ker ε`.
-  rw [AugmentationIdeal, RingHom.ker_coe_toRingHom,
+  rw [AugmentationIdeal,
     ← Algebra.TensorProduct.map_ker _ _ Bialgebra.counit_surjective Bialgebra.counit_surjective,
     Ideal.map_le_iff_le_comap]
   exact fun x hx ↦ (Bialgebra.counitBialgHom R H).comul_mem_ker_tensorProduct_map hx
@@ -125,11 +124,11 @@ theorem map_comulAlgHom_augmentationIdeal_le :
 /-- The comultiplication maps `I ^ (m + n + 1)` into `I ^ (m + 1) ⊗ H + H ⊗ I ^ (n + 1)`, where
 `I` is the augmentation ideal. -/
 theorem map_comulAlgHom_augmentationIdeal_pow_le (m n : ℕ) :
-    (AugmentationIdeal R H ^ (m + n + 1)).map (Bialgebra.comulAlgHom R H) ≤
+    (AugmentationIdeal R H ^ (m + n + 1)).map (Bialgebra.comulAlgHom R H : H →+* H ⊗[R] H) ≤
       (AugmentationIdeal R H ^ (m + 1)).map
-          (includeLeft : H →ₐ[R] H ⊗[R] H) ⊔
+          includeLeftRingHom ⊔
         (AugmentationIdeal R H ^ (n + 1)).map
-          (includeRight : H →ₐ[R] H ⊗[R] H) := by
+          includeRightRingHom := by
   rw [Ideal.map_pow, Ideal.map_pow, Ideal.map_pow]
   exact (Ideal.pow_right_mono map_comulAlgHom_augmentationIdeal_le _).trans <|
     (Submodule.sup_pow_add_add_one_le _ _ m n).trans
@@ -141,7 +140,7 @@ theorem map_comulAlgHom_augmentationIdeal_pow_le (m n : ℕ) :
 left inclusion, as soon as `f` kills `J`. -/
 private theorem map_eq_zero_of_mem_map_includeLeft {J : Ideal H} {f : H →ₗ[R] R}
     (g : H →ₗ[R] R) (hf : ∀ x ∈ J, f x = 0) {z : H ⊗[R] H}
-    (hz : z ∈ J.map (includeLeft : H →ₐ[R] H ⊗[R] H)) : TensorProduct.map f g z = 0 := by
+    (hz : z ∈ J.map includeLeftRingHom) : TensorProduct.map f g z = 0 := by
   obtain ⟨t, rfl⟩ : z ∈ LinearMap.range (LinearMap.rTensor H (J.restrictScalars R).subtype) := by
     rw [← Ideal.map_includeLeft_eq]
     exact hz
@@ -152,7 +151,7 @@ private theorem map_eq_zero_of_mem_map_includeLeft {J : Ideal H} {f : H →ₗ[R
 right inclusion, as soon as `g` kills `J`. -/
 private theorem map_eq_zero_of_mem_map_includeRight {J : Ideal H} (f : H →ₗ[R] R)
     {g : H →ₗ[R] R} (hg : ∀ x ∈ J, g x = 0) {z : H ⊗[R] H}
-    (hz : z ∈ J.map (includeRight : H →ₐ[R] H ⊗[R] H)) : TensorProduct.map f g z = 0 := by
+    (hz : z ∈ J.map includeRightRingHom) : TensorProduct.map f g z = 0 := by
   obtain ⟨t, rfl⟩ : z ∈ LinearMap.range (LinearMap.lTensor H (J.restrictScalars R).subtype) := by
     rw [← Ideal.map_includeRight_eq]
     exact hz
@@ -167,7 +166,8 @@ theorem mul_mem_distOrder {m n : ℕ} {φ ψ : WithConv (H →ₗ[R] R)} (hφ : 
   -- `Δ x` lies in `I ^ (m + 1) ⊗ H + H ⊗ I ^ (n + 1)`, and `φ ⊗ ψ` kills both summands.
   obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1
     (map_comulAlgHom_augmentationIdeal_pow_le m n (Ideal.mem_map_of_mem _ hx))
-  rw [LinearMap.convMul_apply, ← Bialgebra.comulAlgHom_apply, ← hyz, map_add,
+  rw [LinearMap.convMul_apply, ← Bialgebra.comulAlgHom_apply,
+    ← RingHom.coe_coe (Bialgebra.comulAlgHom R H), ← hyz, map_add,
     map_eq_zero_of_mem_map_includeLeft _ (mem_distOrder.1 hφ) hy,
     map_eq_zero_of_mem_map_includeRight _ (mem_distOrder.1 hψ) hz, add_zero, map_zero]
 
@@ -270,7 +270,8 @@ theorem mem_distOrder_one_and_apply_one_eq_zero_iff {φ : WithConv (H →ₗ[R] 
         Ideal.mul_mem_mul (ε.augmentationProjection x).prop (ε.augmentationProjection y).prop
     have hφa (r : R) : φ (algebraMap R H r) = 0 := by
       rw [Algebra.algebraMap_eq_smul_one, map_smul, h1, smul_zero]
-    have h := congrArg (fun z : RingHom.ker ε ↦ φ (z : H)) (ε.augmentationProjection_mul x y)
+    have h := congrArg (fun z : RingHom.ker (ε : H →+* R) ↦ φ (z : H))
+      (ε.augmentationProjection_mul x y)
     simp only [ε, AlgHom.coe_augmentationProjection, Bialgebra.counitAlgHom_apply] at h h0
     simpa [h0, hφa, ← map_mul, smul_eq_mul] using h
   · intro h
@@ -300,13 +301,13 @@ since `f` maps the augmentation ideal of `H` into that of `K`. -/
 theorem convPrecomp_mem_distOrder (f : H →ₐc[R] K) {n : ℕ} {φ : WithConv (K →ₗ[R] R)}
     (hφ : φ ∈ distOrder R K n) :
     CoalgHom.convPrecomp f.toCoalgHom φ ∈ distOrder R H n := by
-  have hle : (AugmentationIdeal R H).map (f : H →ₐ[R] K) ≤
+  have hle : (AugmentationIdeal R H).map ((f : H →ₐ[R] K) : H →+* K) ≤
       AugmentationIdeal R K := by
     rw [Ideal.map_le_iff_le_comap]
     intro x hx
     simpa [RingHom.mem_ker] using hx
   refine mem_distOrder.2 fun x hx ↦ ?_
-  have hfx := Ideal.mem_map_of_mem (f : H →ₐ[R] K) hx
+  have hfx := Ideal.mem_map_of_mem ((f : H →ₐ[R] K) : H →+* K) hx
   rw [Ideal.map_pow] at hfx
   exact mem_distOrder.1 hφ _ (Ideal.pow_right_mono hle (n + 1) hfx)
 
