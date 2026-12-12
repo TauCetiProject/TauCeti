@@ -35,8 +35,6 @@ kernel, that is continuous for the discrete topology on `ℚ ⧸ ℤ`.
 
 ## Main results
 
-* `TauCeti.IsLocalGaloisGroup.under_maximalIdeal`: the maximal ideal of `A` lies over that of
-  `A ∩ K`.
 * `TauCeti.IsLocalGaloisGroup.isArithFrobAt_iff_isFrob`: arithmetic Frobenius elements at the
   maximal ideal of `A` over `A ∩ K` are the Frobenius elements of `A` for `q`.
 * `TauCeti.IsLocalGaloisGroup.exists_isFrob`: an arithmetic Frobenius element exists.
@@ -61,7 +59,7 @@ cyclotomic character at a place.
 public section
 
 open MulAction IsLocalRing
-open scoped Pointwise
+open scoped Pointwise ValuationSubring
 
 namespace TauCeti.IsLocalGaloisGroup
 
@@ -85,30 +83,6 @@ include L in
 instance, as `K` cannot be inferred; the action of `Γ` on `A` is the induced one. -/
 theorem isInvariantSubring : IsInvariantSubring Γ A.toSubring :=
   ⟨fun g _ hx ↦ A.smul_mem_of_mem_decompositionGroup Γ (L.mem_decompositionGroup g) hx⟩
-
-/-- The action of `Γ` on a `Γ`-invariant valuation subring `A`, by restriction. -/
-scoped instance mulSemiringAction [IsInvariantSubring Γ A.toSubring] : MulSemiringAction Γ A :=
-  IsInvariantSubring.toMulSemiringAction Γ A.toSubring
-
-/-- `A ∩ K` is a subalgebra of `A`: the algebra structure of the inclusion. -/
-noncomputable scoped instance algebraComap : Algebra (A.comap (algebraMap K Ω)) A :=
-  (((algebraMap K Ω).comp (A.comap (algebraMap K Ω)).subtype).codRestrict A
-    fun x ↦ x.property).toAlgebra
-
-variable (K) in
-/-- The maximal ideal of `A` lies over the maximal ideal of `A ∩ K`. -/
-theorem under_maximalIdeal :
-    (maximalIdeal A).under (A.comap (algebraMap K Ω)) = maximalIdeal (A.comap (algebraMap K Ω)) :=
-  Ideal.ext fun x ↦ by
-    rw [Ideal.mem_comap, ← ValuationSubring.coe_mem_nonunits_iff,
-      ← ValuationSubring.coe_mem_nonunits_iff]
-    exact ValuationSubring.mem_nonunits_comap.symm
-
-/-- The residue field of `A ∩ K`, read as a quotient by the ideal below the maximal ideal of `A`,
-is finite. -/
-scoped instance finite_quotient_under [Finite (ResidueField (A.comap (algebraMap K Ω)))] :
-    Finite (A.comap (algebraMap K Ω) ⧸ (maximalIdeal A).under (A.comap (algebraMap K Ω))) :=
-  under_maximalIdeal (A := A) K ▸ ‹Finite (ResidueField (A.comap (algebraMap K Ω)))›
 
 include L in
 /-- The actions of `Γ` and of `A ∩ K` on `A` commute. -/
@@ -145,7 +119,7 @@ theorem isArithFrobAt_iff_isFrob [IsInvariantSubring Γ A.toSubring] {σ : Γ} :
       A.IsFrob Γ (residueCard K A) σ := by
   rw [isFrob_iff K, show residueCard K A = Nat.card (A.comap (algebraMap K Ω) ⧸
     (maximalIdeal A).under (A.comap (algebraMap K Ω))) by
-      rw [under_maximalIdeal K]; exact residueCard_def K A]
+      rw [A.under_maximalIdeal_comap]; exact residueCard_def K A]
   exact ⟨fun h x hx ↦ ValuationSubring.coe_mem_nonunits_iff.2 (h ⟨x, hx⟩),
     fun h x ↦ ValuationSubring.coe_mem_nonunits_iff.1 (h x x.property)⟩
 
