@@ -55,6 +55,12 @@ theorem standardParahoricLattice_def :
       Submodule.pi {i : Fin k | (i : ℕ) < r} fun _ ↦ (maximalIdeal R : Submodule R R) :=
   (rfl)
 
+/-- The two-block parahoric modulo the maximal ideal is the stabilizer of the standard neighbor. -/
+theorem parahoricSubgroup_twoBlockLabel_maximalIdeal_eq_stabilizer :
+    parahoricSubgroup (twoBlockLabel r) (maximalIdeal R) =
+      stabilizer (GL (Fin k) R) (standardParahoricLattice R k r) := by
+  rw [standardParahoricLattice_def, parahoricSubgroup_twoBlockLabel_eq_stabilizer]
+
 /-- The standard neighbor is the inverse image of the zero-prefix subspace under reduction. -/
 theorem standardParahoricLattice_eq_comap :
     standardParahoricLattice R k r =
@@ -125,8 +131,7 @@ noncomputable def parahoricQuotientEquivNeighborLattices (R : Type*) [CommRing R
     GL (Fin k) R ⧸ parahoricSubgroup (twoBlockLabel r) (maximalIdeal R) ≃
       {L : Submodule R (Fin k → R) // maximalIdeal R • ⊤ ≤ L ∧
         finrank (ResidueField R) ((Fin k → ResidueField R) ⧸ L.map (residuePi R (Fin k))) = r} :=
-  (Subgroup.quotientEquivOfEq (by
-    rw [standardParahoricLattice_def, parahoricSubgroup_twoBlockLabel_eq_stabilizer])).trans <|
+  (Subgroup.quotientEquivOfEq parahoricSubgroup_twoBlockLabel_maximalIdeal_eq_stabilizer).trans <|
     (orbitEquivQuotientStabilizer (GL (Fin k) R) (standardParahoricLattice R k r)).symm.trans
       (Equiv.subtypeEquivRight (mem_orbit_standardParahoricLattice_iff hr))
 
