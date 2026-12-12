@@ -62,7 +62,8 @@ spectral order (`Matrix.conjTranspose_mul_self_eq_zero`).
 * `Matrix.isMurrayVonNeumannEquivalent_of_mul_conjTranspose_mul_self_eq`: a rectangular partial
   isometry `v` gives `vᴴ * v ∼ v * vᴴ`. Conversely every equivalence is implemented by a partial
   isometry (`Matrix.IsMurrayVonNeumannEquivalent.exists_mul_conjTranspose_mul_self_eq`), so for
-  square matrices the implementing elements are Tau Ceti's partial isometries
+  square matrices the implementing elements are exactly the partial isometries in the sense of
+  Mathlib's `IsStarPartialIsometry`
   (`Matrix.isMurrayVonNeumannEquivalent_iff_exists_isStarPartialIsometry`).
 * `Matrix.isMurrayVonNeumannEquivalent_of_isStarProjection`: over a star-ordered proper star
   ring, a matrix `v` with `vᴴ * v` a projection implements `vᴴ * v ∼ v * vᴴ`.

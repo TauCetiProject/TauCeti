@@ -127,7 +127,7 @@ theorem _root_.IsStarPartialIsometry.fromBlocks_mem_unitary {v : Matrix n n α}
     fromBlocks v (1 - v * star v) (1 - star v * v) (star v) ∈
       unitary (Matrix (n ⊕ n) (n ⊕ n) α) := by
   have h₁ : v * star v * v = v := hv.mul_star_mul_self
-  have h₂ : star v * v * star v = star v := by simpa using hv.star.mul_star_mul_self
+  have h₂ : star v * v * star v = star v := hv.star_mul_mul_star_self
   rw [Unitary.mem_iff, star_fromBlocks_one_sub, fromBlocks_multiply, fromBlocks_multiply,
     ← fromBlocks_one]
   simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, fromBlocks_inj]
@@ -141,7 +141,7 @@ theorem _root_.IsStarPartialIsometry.fromBlocks_mul_fromBlocks_mul_star {v : Mat
         star (fromBlocks v (1 - v * star v) (1 - star v * v) (star v)) =
       fromBlocks (v * star v) 0 0 (1 - star v * v) := by
   have h₁ : v * star v * v = v := hv.mul_star_mul_self
-  have h₂ : star v * v * star v = star v := by simpa using hv.star.mul_star_mul_self
+  have h₂ : star v * v * star v = star v := hv.star_mul_mul_star_self
   rw [star_fromBlocks_one_sub, fromBlocks_multiply, fromBlocks_multiply]
   simp only [mul_sub, sub_mul, mul_one, one_mul, ← mul_assoc, h₁, h₂, Matrix.mul_zero,
     Matrix.zero_mul, add_zero, sub_self, sub_zero]

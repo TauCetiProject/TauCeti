@@ -23,9 +23,6 @@ are in `TauCeti/Analysis/InnerProductSpace/PartialIsometry.lean`.
 
 * `IsStarPartialIsometry.of_star_mul_self_eq`: in a ring with a proper star, `u` is a partial
   isometry once `star u * u` equals a star projection.
-* `IsStarPartialIsometry.of_mul_star_self_eq_one'`: a coisometry, `u * star u = 1`, is a partial
-  isometry in any `MulOneClass`, without the associativity that Mathlib's
-  `IsStarPartialIsometry.of_mul_star_self_eq_one` assumes.
 * `IsStarPartialIsometry.mul_eq_self_of_mul_star_self_le`: a partial isometry `u` is fixed by
   left multiplication by any star projection `p ≥ u * star u`;
   `mul_eq_self_of_star_mul_self_le` is the version for right multiplication and `star u * u`.
@@ -88,12 +85,6 @@ theorem star_mul_eq_zero_iff [SemigroupWithZero R] [StarMul R] {v w : R}
           rw [hv.star_mul_mul_star_self, hw.mul_star_mul_self]
       _ = star v * (v * star v * (w * star w)) * w := by simp only [mul_assoc]
       _ = 0 := by rw [h, mul_zero, zero_mul]
-
-/-- A coisometry, that is an element with `u * star u = 1`, is a partial isometry. Unlike
-Mathlib's `IsStarPartialIsometry.of_mul_star_self_eq_one`, this needs no associativity. -/
-theorem of_mul_star_self_eq_one' [MulOneClass R] [Star R] {u : R} (h : u * star u = 1) :
-    IsStarPartialIsometry u := by
-  rw [isStarPartialIsometry_iff, h, one_mul]
 
 /-- In a ring with a proper star, if `star u * u = p` for a star projection `p`, then `u` is a
 partial isometry. -/
