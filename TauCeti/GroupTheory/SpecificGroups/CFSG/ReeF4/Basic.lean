@@ -134,6 +134,20 @@ theorem steinberg_negativeSimpleRootSubgroup (i : Fin d.val.rank)
     (x := fun j t => d.negativeSimpleRootSubgroup j t)
     (fun j t => d.halfFrobenius_negativeSimpleRootSubgroup j t) i u
 
+/-- The odd iterate on a one-parameter map: if the half-Frobenius carries `x` to `y`, raising the
+parameter to its `c`-th power, and its square squares the parameter of `y`, then the Steinberg map
+carries `x` to `y` and raises the parameter to the power `2^m * c`, for the parameter
+`q = 2^(2m+1)`. -/
+private theorem steinberg_apply_pow {x y : d.val.Closure → d.AmbientGroup} {c : ℕ}
+    (hxy : ∀ t, d.halfFrobenius (x t) = y (t ^ c))
+    (hyy : ∀ t, d.halfFrobenius (d.halfFrobenius (y t)) = y (t ^ 2)) (t : d.val.Closure) :
+    d.steinberg (x t) = y (t ^ (2 ^ d.toSuzukiReeIndex.halfExponent * c)) := by
+  -- The odd-power lemma reads the half-Frobenius in the composition monoid of endomorphisms; the
+  -- two pointwise rules are the same equations for the underlying homomorphism.
+  have h := d.toSuzukiReeIndex.pow_fieldExponent_apply_pow (τ := d.halfFrobenius) (x := x)
+    (y := y) (c := c) hxy (fun t ↦ by simpa only [characteristic_eq_two] using! hyy t) t
+  simpa only [characteristic_eq_two] using! h
+
 /-- **The Ree Steinberg map on the carrier's own numbered simple-root subgroups**, positive and
 negative at once: it reverses the node and raises the parameter to the power `2^m` at a long node
 and `2^(m+1)` at a short one, for the parameter `q = 2^(2m+1)`. -/
@@ -156,20 +170,17 @@ theorem steinberg_rootSubgroupPoints (k : Fin 4 ⊕ Fin 4) (u : Multiplicative d
           (Multiplicative.ofAdd (t ^ 2)) := fun t ↦ by
     rw [hτ, hτ, F4ShortRoot.isogenyReverse_isogenyReverse, ← pow_mul,
       F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two]
-  -- The odd-power lemma reads the half-Frobenius in the composition monoid of endomorphisms; the
-  -- two pointwise rules above are the same equations for the underlying homomorphism.
-  have h := d.toSuzukiReeIndex.pow_fieldExponent_apply_pow (τ := d.halfFrobenius)
-    (x := fun t : d.val.Closure ↦
-      F4ShortRoot.PrimeField.rootSubgroupPoints k d.val.Closure (Multiplicative.ofAdd t))
-    (y := fun t : d.val.Closure ↦ F4ShortRoot.PrimeField.rootSubgroupPoints
-      (F4ShortRoot.isogenyReverse k) d.val.Closure (Multiplicative.ofAdd t))
-    (c := F4ShortRoot.isogenyExponent k) (hτ k)
-    (fun t ↦ by simpa only [characteristic_eq_two] using! hττ t) (Multiplicative.toAdd u)
-  simpa only [characteristic_eq_two, ofAdd_toAdd] using! h
+  simpa only [ofAdd_toAdd] using d.steinberg_apply_pow
+    (x := fun t ↦ F4ShortRoot.PrimeField.rootSubgroupPoints k d.val.Closure
+      (Multiplicative.ofAdd t))
+    (y := fun t ↦ F4ShortRoot.PrimeField.rootSubgroupPoints (F4ShortRoot.isogenyReverse k)
+      d.val.Closure (Multiplicative.ofAdd t)) (hτ k) hττ (Multiplicative.toAdd u)
 
 /-- **The Ree Steinberg map on a Weyl-transported root subgroup**: every node of the Weyl word
 and its starting node are reversed, and the parameter is raised to the power `2^m` when the
 starting node is long and `2^(m+1)` when it is short, for the parameter `q = 2^(2m+1)`. -/
+-- Rewrite before the pointwise conjugation formula of the transported root subgroup expands.
+@[simp↓]
 theorem steinberg_weylRootSubgroupPoints (l : List (Fin 4)) (i : Fin 4)
     (u : Multiplicative d.val.Closure) :
     d.steinberg (F4ShortRoot.PrimeField.weylRootSubgroupPoints l i d.val.Closure u) =
@@ -195,16 +206,12 @@ theorem steinberg_weylRootSubgroupPoints (l : List (Fin 4)) (i : Fin 4)
           d.val.Closure (Multiplicative.ofAdd (t ^ 2)) := fun t ↦ by
     rw [hτ, hτ, ← pow_mul, he, List.map_map, lengthPermF4_lengthPermF4]
     simp [Function.comp_def]
-  -- As for the simple root subgroups, the odd-power lemma reads the half-Frobenius in the
-  -- composition monoid of endomorphisms.
-  have h := d.toSuzukiReeIndex.pow_fieldExponent_apply_pow (τ := d.halfFrobenius)
-    (x := fun t : d.val.Closure ↦
-      F4ShortRoot.PrimeField.weylRootSubgroupPoints l i d.val.Closure (Multiplicative.ofAdd t))
-    (y := fun t : d.val.Closure ↦ F4ShortRoot.PrimeField.weylRootSubgroupPoints
-      (l.map lengthPermF4) (lengthPermF4 i) d.val.Closure (Multiplicative.ofAdd t))
-    (c := F4ShortRoot.isogenyExponent (.inl i)) (hτ l i)
-    (fun t ↦ by simpa only [characteristic_eq_two] using! hττ t) (Multiplicative.toAdd u)
-  simpa only [characteristic_eq_two, ofAdd_toAdd] using! h
+  simpa only [ofAdd_toAdd] using d.steinberg_apply_pow
+    (x := fun t ↦ F4ShortRoot.PrimeField.weylRootSubgroupPoints l i d.val.Closure
+      (Multiplicative.ofAdd t))
+    (y := fun t ↦ F4ShortRoot.PrimeField.weylRootSubgroupPoints (l.map lengthPermF4)
+      (lengthPermF4 i) d.val.Closure (Multiplicative.ofAdd t)) (hτ l i) hττ
+    (Multiplicative.toAdd u)
 
 /-- The fixed subgroup of the Ree F4 Steinberg endomorphism. -/
 abbrev FixedPoints : Type := ↥(fixedSubgroup d.steinberg)

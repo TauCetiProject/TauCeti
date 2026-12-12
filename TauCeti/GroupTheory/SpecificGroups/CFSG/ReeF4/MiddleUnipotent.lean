@@ -59,7 +59,7 @@ constructed here.
   points among them.
 * `TauCeti.ReeF4LieIndex.fixedMiddleUnipotent`: the elements `u(t, s)`.
 * `TauCeti.ReeF4LieIndex.fixedMiddleUnipotent_mul_fixedMiddleUnipotent`,
-  `TauCeti.ReeF4LieIndex.inv_fixedMiddleUnipotent` and
+  `TauCeti.ReeF4LieIndex.fixedMiddleUnipotent_inv` and
   `TauCeti.ReeF4LieIndex.commute_fixedMiddleUnipotent_iff`: the group law.
 * `TauCeti.ReeF4LieIndex.fixedMiddleUnipotentSubgroup`: the twisted root group, the fixed points
   in the unipotent subgroup of the double bond.
@@ -92,6 +92,7 @@ variable (d : ReeF4LieIndex)
 /-- **The Ree Steinberg map on the unipotent elements of the double bond.** It exchanges the
 simple roots `α₁` and `α₂` and the roots `α₁ + α₂` and `α₁ + 2α₂`; restoring the order of the
 root elements of `α₁` and `α₂` contributes their commutator. Here `q = 2^(2m+1)`. -/
+@[simp]
 theorem steinberg_doubleBondUnipotentPoints (a b c e : d.val.Closure) :
     d.steinberg (doubleBondUnipotentPoints d.val.Closure a b c e) =
       doubleBondUnipotentPoints d.val.Closure (b ^ 2 ^ (d.toSuzukiReeIndex.halfExponent + 1))
@@ -143,6 +144,13 @@ theorem doubleBondUnipotentPoints_mem_fixedSubgroup_steinberg_iff {a b c e : d.v
   -- Fixedness is four equations between the parameters, since these determine the element.
   rw [mem_fixedSubgroup, steinberg_doubleBondUnipotentPoints, doubleBondUnipotentPoints_inj,
     d.val.mem_fixedField, d.val.mem_fixedField]
+  -- For `b` in the field with `q` elements, the `θ`-th power of the fourth parameter of a fixed
+  -- element is `c^q + b * b^(2θ)`.
+  have key : b ^ d.val.fieldOrder = b →
+      (c ^ 2 ^ (m + 1) + b ^ (2 ^ (m + 1) + 2)) ^ 2 ^ m =
+        c ^ d.val.fieldOrder + b * b ^ 2 ^ (m + 1) := fun hb ↦ by
+    rw [add_pow_char_pow, ← pow_mul c, ← pow_mul b, hT, pow_add b, hb,
+      mul_comm (2 ^ (m + 1)) (2 ^ m), hq]
   constructor
   · rintro ⟨h1, h2, h3, h4⟩
     -- The first two equations fix `b` under `x ↦ x^q`; the last two then express `e` and fix `c`,
@@ -151,9 +159,7 @@ theorem doubleBondUnipotentPoints_mem_fixedSubgroup_steinberg_iff {a b c e : d.v
     have ha : a ^ 2 ^ (m + 1) = b ^ 2 := by rw [hs, pow_mul, h2]
     have he : e = c ^ 2 ^ (m + 1) + b ^ (2 ^ (m + 1) + 2) := by
       rw [← h4, ha, pow_add b, mul_comm]
-    have heT : e ^ 2 ^ m = c ^ d.val.fieldOrder + b * b ^ 2 ^ (m + 1) := by
-      rw [he, add_pow_char_pow, ← pow_mul c, ← pow_mul b, hT, pow_add b, hb,
-        mul_comm (2 ^ (m + 1)) (2 ^ m), hq]
+    have heT : e ^ 2 ^ m = c ^ d.val.fieldOrder + b * b ^ 2 ^ (m + 1) := by rw [he, key hb]
     refine ⟨hb, ?_, h1.symm, he⟩
     calc c ^ d.val.fieldOrder
         = c ^ d.val.fieldOrder + (b * b ^ 2 ^ (m + 1) + b * b ^ 2 ^ (m + 1)) := by
@@ -167,8 +173,7 @@ theorem doubleBondUnipotentPoints_mem_fixedSubgroup_steinberg_iff {a b c e : d.v
       calc (b ^ 2 ^ (m + 1)) ^ 2 ^ (m + 1) = (b ^ 2 ^ (m + 1)) ^ (2 ^ m * 2) := by rw [← hs]
         _ = b ^ 2 := by rw [pow_mul, hbb]
     refine ⟨rfl, hbb, ?_, ?_⟩
-    · rw [hbb, add_pow_char_pow, ← pow_mul c, ← pow_mul b, hT, pow_add b, hb,
-        mul_comm (2 ^ (m + 1)) (2 ^ m), hq, hc, add_assoc, CharTwo.add_self_eq_zero, add_zero]
+    · rw [hbb, key hb, hc, add_assoc, CharTwo.add_self_eq_zero, add_zero]
     · rw [hb2, pow_add b, mul_comm]
 
 /-! ### The twisted root group -/
@@ -251,12 +256,12 @@ theorem fixedMiddleUnipotent_mul_fixedMiddleUnipotent (t s t' s' : d.val.fixedFi
 /-- The inverse of an element of the twisted root group, with `θ = 2^m` for the parameter
 `q = 2^(2m+1)`: `u(t, s)⁻¹ = u(t, s + t^(2θ + 1))`. -/
 @[simp]
-theorem inv_fixedMiddleUnipotent (t s : d.val.fixedField) :
+theorem fixedMiddleUnipotent_inv (t s : d.val.fixedField) :
     (d.fixedMiddleUnipotent t s)⁻¹ =
       d.fixedMiddleUnipotent t (s + t ^ (2 ^ (d.toSuzukiReeIndex.halfExponent + 1) + 1)) := by
   obtain ⟨hb, hc, h⟩ := d.exists_eq_fixedMiddleUnipotent
     (g := (d.fixedMiddleUnipotent t s)⁻¹)
-    (inv_doubleBondUnipotentPoints d.val.Closure ..)
+    (doubleBondUnipotentPoints_inv d.val.Closure ..)
   rw [h, fixedMiddleUnipotent_inj]
   exact ⟨rfl, Subtype.ext (by push_cast; ring)⟩
 
