@@ -79,13 +79,8 @@ theorem content_eq_single_iff (i : Fin n → I) (c : I) :
   · intro h
     have hc := congrArg (fun ν : I →₀ ℕ => ν c) h
     rw [content_apply, Finsupp.single_eq_same] at hc
-    have hall : ∀ r : Fin n, i r = c := by
-      have hf : Finset.univ.filter (fun r => i r = c) = Finset.univ :=
-        Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _) (by simpa using hc.ge)
-      intro r
-      have := Finset.mem_filter.mp (hf ▸ Finset.mem_univ r)
-      exact this.2
-    exact funext hall
+    funext r
+    exact Finset.card_filter_eq_iff.mp (by simpa using hc) r (Finset.mem_univ r)
   · rintro rfl
     exact content_const c
 

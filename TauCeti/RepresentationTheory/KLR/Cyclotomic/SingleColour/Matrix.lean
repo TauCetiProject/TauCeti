@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.SingleColour.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Grassmannian
+import TauCeti.Algebra.NilHecke.Cyclotomic.Finite
 
 /-!
 # Grassmannian matrix models of single-colour cyclotomic KLR blocks
@@ -63,6 +64,22 @@ theorem contentNilHeckeEquiv_apply
     contentNilHeckeEquiv P n Λ c x = toNilHecke P n Λ c x.val := by
   simp [contentNilHeckeEquiv, cornerNilHeckeEquiv_apply,
     IsIdempotentElem.val_cornerAlgEquiv_apply]
+
+/-- The inverse content comparison sends a nilHecke dot to the corresponding block dot. -/
+@[simp]
+theorem val_contentNilHeckeEquiv_symm_mkAlgHom_x (r : Fin n) :
+    ((contentNilHeckeEquiv P n Λ c).symm
+        (CyclotomicNilHeckeAlgebra.mkAlgHom (NilHeckeAlgebra.x r))).val =
+      mkAlgHom (e (fun _ => c) * y r) := by
+  simp [contentNilHeckeEquiv, IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
+
+/-- The inverse content comparison sends a divided difference to the negative block crossing. -/
+@[simp]
+theorem val_contentNilHeckeEquiv_symm_mkAlgHom_d (r : Fin (n - 1)) :
+    ((contentNilHeckeEquiv P n Λ c).symm
+        (CyclotomicNilHeckeAlgebra.mkAlgHom (NilHeckeAlgebra.d r))).val =
+      -mkAlgHom (e (fun _ => c) * psi r) := by
+  simp [contentNilHeckeEquiv, IsIdempotentElem.val_cornerAlgEquiv_symm_apply]
 
 /-- The Grassmannian matrix model of `R^Λ(nα_c)`, with rows and columns indexed by
 Artin exponents. -/
@@ -124,6 +141,12 @@ instance contentSingleModuleFree : Module.Free k
       (Finsupp.single c n)).Corner :=
   Module.Free.of_equiv (contentNilHeckeEquiv P n Λ c).symm.toLinearEquiv
 
+/-- Single-colour cyclotomic blocks are finite over every commutative coefficient ring. -/
+instance contentSingleModuleFinite : Module.Finite k
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
+      (Finsupp.single c n)).Corner :=
+  Module.Finite.equiv (contentNilHeckeEquiv P n Λ c).symm.toLinearEquiv
+
 /-- The single-colour cyclotomic block has rank `(n!)² * choose (Λ(c)) n`, independently
 of all KLR parameters and of the nonzero commutative coefficient ring. -/
 theorem finrank_content_single [Nontrivial k] :
@@ -138,18 +161,8 @@ above its level. In particular, the block on zero strands never vanishes. -/
 theorem subsingleton_content_single_iff [Nontrivial k] :
     Subsingleton
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
-        (Finsupp.single c n)).Corner ↔ Λ c < n := by
-  constructor
-  · intro h
-    let := h
-    have hz := Module.finrank_zero_of_subsingleton (R := k) (M :=
-      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ)
-        (Finsupp.single c n)).Corner)
-    rw [finrank_content_single] at hz
-    exact Nat.choose_eq_zero_iff.mp
-      ((mul_eq_zero.mp hz).resolve_left (pow_ne_zero _ (Nat.factorial_ne_zero n)))
-  · intro h
-    exact (contentNilHeckeEquiv P n Λ c).toEquiv.subsingleton_congr.mpr
-      (CyclotomicNilHeckeAlgebra.subsingleton_of_lt h)
+        (Finsupp.single c n)).Corner ↔ Λ c < n :=
+  (contentNilHeckeEquiv P n Λ c).toEquiv.subsingleton_congr.trans
+    (CyclotomicNilHeckeAlgebra.subsingleton_iff k n (Λ c))
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
