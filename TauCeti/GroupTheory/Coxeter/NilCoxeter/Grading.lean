@@ -121,8 +121,7 @@ instance : SetLike.GradedMonoid
 /-- Over the central base semiring, the length grading is an algebra grading. -/
 instance : GradedAlgebra
     (fun d => (cs.skewNilCoxeterLengthPiece ρ d).restrictScalars R) :=
-  { ((cs.isInternal_skewNilCoxeterLengthPiece ρ).restrictScalars (R := R)).chooseDecomposition
-    with }
+  { DirectSum.Decomposition.restrictScalars (R := R) (cs.skewNilCoxeterLengthPiece ρ) with }
 
 /-- The standard elements of length `d` form a basis of the degree-`d` piece. -/
 def skewNilCoxeterLengthBasis (d : ℕ) :
