@@ -35,10 +35,13 @@ odd length, giving Miller's graphs `G₀(even) = gSGraph I` and `H₀(odd)`.
 * `TauCeti.isCompact_orientedHJ_singleton`, `TauCeti.isClosed_orientedHJ_singleton`,
   `TauCeti.measurableSet_orientedHJ`: each pair contributes a compact (hence closed) set of edges,
   so `orientedHJ J` is Fσ and Borel.
+* `TauCeti.eJ_iff`, `TauCeti.eJ_of_mem_orientedHJ`, `TauCeti.eJ_le_iff`: characterization,
+  edge inclusion, and universal property of `eJ J`.
 * `TauCeti.ne_of_mem_orientedHJ`, `TauCeti.eZero_of_mem_orientedHJ`, `TauCeti.eJ_le_eZero`:
   under equal lengths, endpoints are distinct and agree beyond `s.1.length`, so `eJ J ≤ eZero`.
-* `TauCeti.disjoint_orientedGS_orientedHJ`: for an even/odd choice `(I, J)`, `orientedGS I` and
-  `orientedHJ J` are disjoint.
+* `TauCeti.disjoint_orientedGS_orientedHJ_of_parity`, `TauCeti.disjoint_orientedGS_orientedHJ`:
+  under even/odd length parities (in particular for an even/odd choice `(I, J)`), `orientedGS I`
+  and `orientedHJ J` are disjoint.
 * `TauCeti.exists_isEvenOdd`: an even/odd choice exists.
 
 ## References
@@ -172,26 +175,37 @@ theorem eZero_of_mem_orientedHJ (hlen : ∀ s ∈ J, s.1.length = s.2.length)
   have h2 : (s.2 ++ [true]).length = s.1.length + 1 := by simp [hlen_s]
   rw [prependWord_apply_of_le (h1 ▸ hk), prependWord_apply_of_le (h2 ▸ hk), h1, h2]
 
-/-- When every pair in `J` has equal lengths, `eJ J` refines `eZero`. -/
-theorem eJ_le_eZero (hlen : ∀ s ∈ J, s.1.length = s.2.length) : eJ J ≤ eZero := by
-  intro a b hab
-  change Relation.EqvGen (fun y z => (y, z) ∈ orientedHJ J) a b at hab
-  induction hab with
-  | rel _ _ hr => exact eZero_of_mem_orientedHJ hlen hr
-  | refl _ => exact eZero.refl _
-  | symm _ _ _ ih => exact eZero.symm ih
-  | trans _ _ _ _ _ ih1 ih2 => exact eZero.trans ih1 ih2
+/-- Relation-level characterization of `eJ J` as the equivalence closure of `orientedHJ J`. -/
+theorem eJ_iff : eJ J a b ↔ Relation.EqvGen (fun y z => (y, z) ∈ orientedHJ J) a b :=
+  Iff.rfl
 
-/-- For an even/odd choice `(I, J)`, the oriented graphs `orientedGS I` and `orientedHJ J` are
-disjoint: an edge of `orientedGS I` differs only at an even coordinate, whereas an edge of
-`orientedHJ J` differs at an odd coordinate. -/
-theorem disjoint_orientedGS_orientedHJ {I : Set (List Bool)} {J : Set (List Bool × List Bool)}
-    (h : IsEvenOdd I J) : Disjoint (orientedGS I) (orientedHJ J) := by
+/-- Every edge of `orientedHJ J` relates its endpoints in `eJ J`. -/
+theorem eJ_of_mem_orientedHJ (h : (a, b) ∈ orientedHJ J) : eJ J a b :=
+  Relation.EqvGen.rel _ _ h
+
+/-- Universal property of `eJ J`: it refines a setoid `R` if and only if every edge of
+`orientedHJ J` lies in `R`. -/
+theorem eJ_le_iff {R : Setoid (ℕ → Bool)} :
+    eJ J ≤ R ↔ ∀ a b, (a, b) ∈ orientedHJ J → R a b :=
+  ⟨fun h _ _ hab => h (eJ_of_mem_orientedHJ hab),
+    fun h => Relation.eqvGen_le h⟩
+
+/-- When every pair in `J` has equal lengths, `eJ J` refines `eZero`. -/
+theorem eJ_le_eZero (hlen : ∀ s ∈ J, s.1.length = s.2.length) : eJ J ≤ eZero :=
+  eJ_le_iff.2 fun _ _ h => eZero_of_mem_orientedHJ hlen h
+
+/-- If every word in `I` has even length and every pair in `J` has equal odd lengths, then
+`orientedGS I` and `orientedHJ J` are disjoint: an edge of `orientedGS I` differs only at an even
+coordinate, whereas an edge of `orientedHJ J` differs at an odd coordinate. -/
+theorem disjoint_orientedGS_orientedHJ_of_parity {I : Set (List Bool)}
+    {J : Set (List Bool × List Bool)} (hlen : ∀ s ∈ J, s.1.length = s.2.length)
+    (heven : ∀ w ∈ I, Even w.length) (hodd : ∀ s ∈ J, Odd s.1.length) :
+    Disjoint (orientedGS I) (orientedHJ J) := by
   rw [Set.disjoint_left]
   rintro ⟨a, b⟩ hGS hHJ
   obtain ⟨w, hw, x, ha1, hb1⟩ := mem_orientedGS_iff.1 hGS
   obtain ⟨s, hs, y, ha2, hb2⟩ := mem_orientedHJ_iff.1 hHJ
-  have hlen_s : s.1.length = s.2.length := h.dense_J.1 s hs
+  have hlen_s : s.1.length = s.2.length := hlen s hs
   have hne : a s.1.length ≠ b s.1.length := by
     rw [ha2, hb2]
     have h1 : prependWord (s.1 ++ [false]) y s.1.length = false := by
@@ -202,8 +216,8 @@ theorem disjoint_orientedGS_orientedHJ {I : Set (List Bool)} {J : Set (List Bool
     exact Bool.false_ne_true
   have hne_len : s.1.length ≠ w.length := by
     intro heq
-    obtain ⟨m, hm⟩ := h.even_I w hw
-    obtain ⟨k, hk⟩ := h.odd_J s hs
+    obtain ⟨m, hm⟩ := heven w hw
+    obtain ⟨k, hk⟩ := hodd s hs
     omega
   apply hne
   rw [ha1, hb1]
@@ -214,22 +228,22 @@ theorem disjoint_orientedGS_orientedHJ {I : Set (List Bool)} {J : Set (List Bool
     rw [prependWord_apply_of_le (by simp; omega), prependWord_apply_of_le (by simp; omega)]
     simp
 
+/-- For an even/odd choice `(I, J)`, the oriented graphs `orientedGS I` and `orientedHJ J` are
+disjoint. -/
+theorem disjoint_orientedGS_orientedHJ {I : Set (List Bool)} {J : Set (List Bool × List Bool)}
+    (h : IsEvenOdd I J) : Disjoint (orientedGS I) (orientedHJ J) :=
+  disjoint_orientedGS_orientedHJ_of_parity h.dense_J.1 h.even_I h.odd_J
+
 end OrientedHJ
 
 section ExistsIsEvenOdd
 
 private def evenCanonicalWord (n : ℕ) : List Bool :=
-  let r := (Encodable.decode (α := List Bool) (Nat.unpair n).1).getD []
-  if r.length ≤ 2 * n then r ++ List.replicate (2 * n - r.length) false
-  else List.replicate (2 * n) false
+  canonicalWord n ++ List.replicate n false
 
 private lemma evenCanonicalWord_length (n : ℕ) : (evenCanonicalWord n).length = 2 * n := by
-  unfold evenCanonicalWord
-  dsimp only
-  split_ifs with h
-  · simp only [List.length_append, List.length_replicate]
-    omega
-  · simp only [List.length_replicate]
+  simp only [evenCanonicalWord, List.length_append, length_canonicalWord, List.length_replicate]
+  omega
 
 private def oddCanonicalPair (n : ℕ) : List Bool × List Bool :=
   let r := (Encodable.decode (α := List Bool × List Bool) (Nat.unpair n).1).getD ([], [])
@@ -261,13 +275,9 @@ private lemma denseWords_range_evenCanonicalWord :
     DenseWords (range evenCanonicalWord) := by
   rw [denseWords_iff]
   intro r
-  let n := Nat.pair (Encodable.encode r) r.length
-  have hle : r.length ≤ 2 * n := by
-    have h1 : r.length ≤ n := Nat.right_le_pair _ _
-    omega
-  refine ⟨evenCanonicalWord n, ⟨n, rfl⟩, ?_⟩
-  unfold evenCanonicalWord
-  simp [n, Nat.unpair_pair, Encodable.encodek, hle]
+  let n := Nat.pair (Encodable.encode r) 0
+  exact ⟨evenCanonicalWord n, ⟨n, rfl⟩,
+    (prefix_canonicalWord_pair r 0).trans (List.prefix_append _ _)⟩
 
 private lemma densePairWords_range_oddCanonicalPair :
     DensePairWords (range oddCanonicalPair) := by
