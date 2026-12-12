@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Conormal
-public import TauCeti.AlgebraicGeometry.NormalCone.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
@@ -46,10 +45,9 @@ global functions is a quotient of `R`.
   subscheme of `Spec R` has no differentials over `R`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIso_conormalMap`: the conormal map of an ideal sheaf
   whose closed subscheme maps isomorphically to `Spec R` is an isomorphism.
-* `AlgebraicGeometry.Scheme.Hom.conormalMap`: the conormal map `C_i ⟶ i^* Ω_{X/R}` of a closed
-  immersion `i`, an isomorphism for sections (`AlgebraicGeometry.Scheme.Hom.isIso_conormalMap`),
-  and killed by the cotangent map
-  (`AlgebraicGeometry.Scheme.Hom.conormalMap_comp_cotangentMap`).
+* `AlgebraicGeometry.Scheme.Hom.isIso_conormalMap`: the conormal map `C_i ⟶ i^* Ω_{X/R}` of a
+  closed immersion `i` (`AlgebraicGeometry.Scheme.Hom.conormalMap`) is an isomorphism for
+  sections.
 
 ## References
 
@@ -102,61 +100,6 @@ end IdealSheafData
 namespace Hom
 
 variable {Y : Scheme.{u}} (i : Y ⟶ X) [IsClosedImmersion i]
-
-/-- The conormal map `C_i ⟶ i^* Ω_{X/R}` of a closed immersion `i : Y ⟶ X`, sending the class of
-a local function vanishing on `Y` to the restriction of its differential. It is the conormal map
-of the ideal sheaf of `i`, pulled back along the isomorphism from `Y` to the closed subscheme cut
-out by `i`, composed with the identifications of the conormal sheaf of `i` with `i^* (ker i)` and
-of pullbacks along `i = (Y ≅ V(ker i)) ≫ (V(ker i) ⟶ X)`. -/
-def conormalMap : i.conormal.obj ⟶ (Modules.pullback i).obj (X.relativeDifferentials R) :=
-  i.conormalObjIsoPullbackKer.hom ≫
-    ((Modules.pullbackCongr i.toImage_imageι.symm).app i.ker.sheaf).hom ≫
-    ((Modules.pullbackComp i.toImage i.imageι).app i.ker.sheaf).inv ≫
-    (Modules.pullback i.toImage).map (i.ker.conormalMap R) ≫
-    ((Modules.pullbackComp i.toImage i.imageι).app (X.relativeDifferentials R)).hom ≫
-    ((Modules.pullbackCongr i.toImage_imageι).app (X.relativeDifferentials R)).hom
-
-/-- The conormal map of a closed immersion `i` is the conormal map of the ideal sheaf of `i`,
-pulled back along `Y ⟶ V(ker i)` and composed with the comparison isomorphisms. -/
-theorem conormalMap_def :
-    i.conormalMap R = i.conormalObjIsoPullbackKer.hom ≫
-      ((Modules.pullbackCongr i.toImage_imageι.symm).app i.ker.sheaf).hom ≫
-      ((Modules.pullbackComp i.toImage i.imageι).app i.ker.sheaf).inv ≫
-      (Modules.pullback i.toImage).map (i.ker.conormalMap R) ≫
-      ((Modules.pullbackComp i.toImage i.imageι).app (X.relativeDifferentials R)).hom ≫
-      ((Modules.pullbackCongr i.toImage_imageι).app (X.relativeDifferentials R)).hom :=
-  (rfl)
-
-/-- Differentiating a local function vanishing on `Y` gives zero in the differentials of `Y`:
-the conormal map of a closed immersion `i` composed with its cotangent map is zero. -/
-@[simp]
-theorem conormalMap_comp_cotangentMap [Y.Over (Spec (.of R))] [i.IsOver (Spec (.of R))] :
-    i.conormalMap R ≫ TauCeti.AlgebraicGeometry.cotangentMap R i =
-      -- `i.conormal.obj` is typed as a sheaf of modules over `Y.ringCatSheaf`, the differentials
-      -- as an object of `Y.Modules`; zero morphisms are only found in `Y.Modules`.
-      (0 : (show Y.Modules from i.conormal.obj) ⟶ Y.relativeDifferentials R) := by
-  have : i.toImage.IsOver (Spec (.of R)) :=
-    ⟨by rw [IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc, ← imageι,
-      i.toImage_imageι, comp_over]⟩
-  have key : TauCeti.AlgebraicGeometry.cotangentMap R i =
-      (Modules.pullbackCongr i.toImage_imageι).inv.app (X.relativeDifferentials R) ≫
-        (Modules.pullbackComp i.toImage i.imageι).inv.app (X.relativeDifferentials R) ≫
-        (Modules.pullback i.toImage).map
-          (TauCeti.AlgebraicGeometry.cotangentMap R i.imageι) ≫
-        TauCeti.AlgebraicGeometry.cotangentMap R i.toImage := by
-    rw [← TauCeti.AlgebraicGeometry.cotangentMap_comp,
-      ← TauCeti.AlgebraicGeometry.cotangentMap_congr R i.toImage_imageι]
-    simp
-  -- After the comparison `C_i ≅ i^* (ker i)`, the composite is the pullback along `i.toImage` of
-  -- the vanishing composite of the conormal and cotangent maps of the ideal sheaf `ker i`.
-  have hg : (((Modules.pullbackCongr i.toImage_imageι.symm).app i.ker.sheaf).hom ≫
-      ((Modules.pullbackComp i.toImage i.imageι).app i.ker.sheaf).inv ≫
-      (Modules.pullback i.toImage).map (i.ker.conormalMap R) ≫
-      ((Modules.pullbackComp i.toImage i.imageι).app (X.relativeDifferentials R)).hom ≫
-      ((Modules.pullbackCongr i.toImage_imageι).app (X.relativeDifferentials R)).hom) ≫
-        TauCeti.AlgebraicGeometry.cotangentMap R i = 0 := by
-    simp [key, ← Functor.map_comp_assoc]
-  exact (Category.assoc _ _ _).trans ((congrArg _ hg).trans comp_zero)
 
 /-- **The conormal sheaf of a section.** Let `i : Y ⟶ X` be a closed immersion such that
 `Y ⟶ X ⟶ Spec R` is an isomorphism, for instance a section of `X ⟶ Spec R` which is a closed
