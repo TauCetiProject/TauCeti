@@ -70,11 +70,8 @@ abbrev MultiplicativeInClass (a : A) (ℓ : ℕ) {β : Type*} [CommMonoid β]
 
 /-- **A multiplicative function is invariant under isomorphism**, at modules of the class:
 if `φ` is multiplicative in short exact sequences with middle term in the class, then
-isomorphic modules `X ≃ₗ[A] Y` with `Y` in the class have the same value. No
-normalization `φ 0 = 1` is assumed: `X` inherits the class conditions of `Y` along `e`,
-so `h_mul` applied to `0 → 0 → X → X → 0` gives `φ X = φ 0 * φ X`, and combined with
-`φ Y = φ X * φ 0` from the short exact sequence `0 → X → Y → 0 → 0`, whose first map is
-the isomorphism, the conclusion follows. -/
+isomorphic modules `X ≃ₗ[A] Y` with `Y` in the class have the same `φ`-value. No
+normalization `φ 0 = 1` is assumed. -/
 theorem eq_of_linearEquiv_of_multiplicative (h_mul : MultiplicativeInClass a ℓ φ)
     {X Y : Type v} [AddCommGroup X] [Module A X] [AddCommGroup Y] [Module A Y]
     (e : X ≃ₗ[A] Y) (hfinY : Finite Y) (hℓY : ∀ m : Y, ℓ • m = 0)
@@ -107,12 +104,8 @@ theorem eq_of_linearEquiv_of_multiplicative (h_mul : MultiplicativeInClass a ℓ
     exact hAX.symm
   exact hX0.symm.trans h.symm
 
-/-- **A multiplicative function is `1` on the zero module of the class**: a module with a
-single element, finite, killed by `ℓ` and fixing no nonzero vector under
-`a`, has value `1`, provided `φ 0 = 1` — the short exact sequence
-`0 → 0 → M → 0 → 0` is exact because every element of `M` is `0`. No class hypotheses are
-needed: a one-element module is finite, is killed by every `ℓ`, and the fixed-point
-condition is vacuous. -/
+/-- **A multiplicative function is `1` on every one-element module**: if `φ 0 = 1`, then
+`φ` takes the value `1` on every one-element module. No class hypotheses are needed. -/
 theorem eq_one_of_subsingleton_of_multiplicative (h_mul : MultiplicativeInClass a ℓ φ)
     (hφ0 : φ 0 = 1) {M : Type v} [AddCommGroup M] [Module A M] [Subsingleton M] :
     φ (ModuleCat.of A M) = 1 := by
