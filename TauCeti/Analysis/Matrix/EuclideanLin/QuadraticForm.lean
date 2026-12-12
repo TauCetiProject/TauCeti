@@ -16,8 +16,10 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 of a real square matrix at a vector of Euclidean space (Mathlib's `Matrix.toQuadraticForm'` is the
 corresponding bundled `QuadraticForm` on coordinate vectors). This file provides its coordinate
 formula, its linearity in the matrix and homogeneity in the vector, continuity, measurability, and
-positivity properties. These formulas support centering identities
-for finite samples and Gaussian likelihood calculations.
+positivity properties, and the stretch bound `c ‖v‖ ≤ ‖A v‖` that a lower bound
+`c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` on the quadratic form gives for any real square matrix, symmetric or
+not (`Matrix.mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec`). These formulas support
+centering identities for finite samples and Gaussian likelihood calculations.
 
 ## References
 
@@ -130,5 +132,22 @@ theorem PosDef.euclideanQuadForm_pos {A : Matrix d d ℝ} (hA : A.PosDef) {x : E
 theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef)
     {x : EuclideanSpace ℝ d} : euclideanQuadForm A x = 0 ↔ x = 0 :=
   ⟨fun h ↦ by_contra fun hx ↦ (hA.euclideanQuadForm_pos hx).ne' h, by rintro rfl; simp⟩
+
+/-- A real square matrix whose quadratic form satisfies `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)` for every
+`ξ` stretches every vector of Euclidean space by at least `c`. No symmetry of `A` is assumed. -/
+theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d ℝ} {c : ℝ}
+    (h : ∀ ξ : d → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (v : EuclideanSpace ℝ d) :
+    c * ‖v‖ ≤ ‖A.toEuclideanLin v‖ := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have key : c * ‖v‖ * ‖v‖ ≤ ‖A.toEuclideanLin v‖ * ‖v‖ := by
+    calc c * ‖v‖ * ‖v‖ = c * (v.ofLp ⬝ᵥ v.ofLp) := by
+          rw [mul_assoc, ← sq, ← real_inner_self_eq_norm_sq,
+            EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+      _ ≤ v.ofLp ⬝ᵥ (A *ᵥ v.ofLp) := h v.ofLp
+      _ = inner ℝ (A.toEuclideanLin v) v := by
+          rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ofLp_toLpLin]
+      _ ≤ ‖A.toEuclideanLin v‖ * ‖v‖ := real_inner_le_norm _ _
+  exact le_of_mul_le_mul_right key (norm_pos_iff.2 hv)
 
 end Matrix

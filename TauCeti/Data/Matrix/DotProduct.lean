@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
@@ -59,6 +60,8 @@ linearly ordered commutative ring yields the entrywise bound
   bilinear form over a non-unital ring is its sum over ordered off-diagonal pairs.
 * `Matrix.dotProduct_self_nonneg`: over a linearly ordered semiring satisfying `ExistsAddOfLE`,
   `v ⬝ᵥ v` is nonnegative.
+* `Matrix.dotProduct_self_eq_sum_sq`: `v ⬝ᵥ v = ∑ i, v i ^ 2`, and
+  `Matrix.dotProduct_self_pos_iff`: over a linearly ordered ring, `0 < v ⬝ᵥ v ↔ v ≠ 0`.
 * `Matrix.dotProduct_sq_le_dotProduct_self_mul_dotProduct_self`: Cauchy–Schwarz for `⬝ᵥ` over a
   linearly ordered commutative semiring satisfying `ExistsAddOfLE`.
 * `Matrix.dotProduct_self_mulVec_le`, `Matrix.dotProduct_self_mulVec_le_of_abs_le`: Frobenius
@@ -250,6 +253,18 @@ of squares, is nonnegative. -/
 theorem dotProduct_self_nonneg {R : Type*} [Semiring R] [LinearOrder R] [IsOrderedRing R]
     [ExistsAddOfLE R] (v : n → R) : 0 ≤ v ⬝ᵥ v :=
   Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
+
+omit [Fintype m] in
+/-- The dot product `v ⬝ᵥ v` is the sum of the squares of the entries of `v`. -/
+theorem dotProduct_self_eq_sum_sq {R : Type*} [Semiring R] (v : n → R) :
+    v ⬝ᵥ v = ∑ i, v i ^ 2 := by
+  simp only [dotProduct, sq]
+
+omit [Fintype m] in
+/-- Over a linearly ordered ring, `v ⬝ᵥ v` is positive exactly when `v` is nonzero. -/
+theorem dotProduct_self_pos_iff {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {v : n → R} : 0 < v ⬝ᵥ v ↔ v ≠ 0 :=
+  (dotProduct_self_nonneg v).lt_iff_ne'.trans dotProduct_self_eq_zero.not
 
 omit [Fintype m] in
 /-- **Cauchy–Schwarz** for the dot product over a linearly ordered commutative semiring satisfying
