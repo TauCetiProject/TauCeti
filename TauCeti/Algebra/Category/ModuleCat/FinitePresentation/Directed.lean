@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FinitePresentation.Presentable
 import TauCeti.CategoryTheory.Limits.Preserves.Filtered
+import TauCeti.CategoryTheory.Presentable.Preadditive
 
 /-!
 # Detecting finite presentation by directed colimits of Hom groups
@@ -38,25 +39,15 @@ theorem finitePresentation_iff_isIso_colimit_post_preadditiveCoyoneda
     Module.FinitePresentation R M ↔ ∀ (J : Type u) [Preorder J] [IsDirectedOrder J] [Nonempty J]
       (F : J ⥤ ModuleCat.{u} R), IsIso (colimit.post F (preadditiveCoyoneda.obj (op M))) := by
   rw [← M.isFinitelyPresentable_iff_finitePresentation,
-    isFinitelyPresentable_iff_preservesFilteredColimitsOfSize,
+    isFinitelyPresentable_iff_preservesFilteredColimitsOfSize_preadditiveCoyoneda.{u} (X := M),
     Functor.preservesFilteredColimitsOfSize_iff_preservesColimitsOfShape_directed]
-  let H := preadditiveCoyoneda.obj (op M)
-  -- Forgetting the additive structure of Hom gives the ordinary coyoneda functor.
-  have hH : H ⋙ forget AddCommGrpCat = coyoneda.obj (op M) :=
-    congrArg (fun F ↦ F.obj (op M)) whiskering_preadditiveCoyoneda
   constructor
   · intro h J _ _ _ F
-    have : PreservesColimitsOfShape J (H ⋙ forget AddCommGrpCat) := hH ▸ h J
-    have : ReflectsColimitsOfShape J (forget AddCommGrpCat.{u}) :=
-      reflectsColimitsOfShape_of_reflectsIsomorphisms
-    have : PreservesColimitsOfShape J H :=
-      preservesColimitsOfShape_of_reflects_of_preserves H (forget AddCommGrpCat)
+    have := h J
     infer_instance
   · intro h J _ _ _
-    have : PreservesColimitsOfShape J H := ⟨fun {F} ↦ by
-      have := h J F
-      exact preservesColimit_of_isIso_post H F⟩
-    rw [← hH]
-    infer_instance
+    refine ⟨fun {F} ↦ ?_⟩
+    have := h J F
+    exact preservesColimit_of_isIso_post _ F
 
 end ModuleCat
