@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import TauCeti.Analysis.HeisenbergModel.SelfDualLattice
+import TauCeti.Topology.Algebra.Group.Quotient.CompactProd
 
 /-!
 # Self-dual lattices of an orthogonal sum
@@ -17,10 +18,9 @@ the two summands. Their *product lattice* is the lattice `(γ₁, γ₂) ↦ φ 
 is self-dual when `φ₁` and `φ₂` are, and the quotient of `W` by it is compact when those of `W₁`
 and `W₂` are.
 
-These are the two hypotheses of `TauCeti.ReproducingModel.exists_isThetaFunctional`, so the product
-lattice of self-dual lattices with compact quotients has a theta functional. This is how theta
-functionals of an orthogonal sum, such as the orthogonal sum of hermitian spaces of rank one over a
-CM field, are obtained from those of the summands.
+These are the two hypotheses of `TauCeti.ReproducingModel.exists_isThetaFunctional`, so that
+theorem applies to the product lattice of self-dual lattices with compact quotients and gives the
+orthogonal sum a theta functional for it.
 
 ## Main definitions
 
@@ -105,33 +105,12 @@ theorem isSelfDualLattice_prodLattice (hφ₁ : β₁.IsSelfDualLattice φ₁)
     exact ⟨⟨_, h', rfl⟩, ⟨_, h', rfl⟩⟩
 
 /-- **The quotient by the product lattice is compact** when the quotients of the summands by their
-lattices are: `W / φ(φ₁(I₁) × φ₂(I₂))` is the image of `W₁ / φ₁(I₁) × W₂ / φ₂(I₂)` under the map
-induced by `φ`. -/
+lattices are. -/
 theorem compactSpace_quotient_prodLattice [SeparatelyContinuousAdd W₁]
     [SeparatelyContinuousAdd W₂] [CompactSpace (W₁ ⧸ φ₁.range)] [CompactSpace (W₂ ⧸ φ₂.range)] :
     CompactSpace (W ⧸ (S.prodLattice φ₁ φ₂).range) := by
-  -- The map `x ↦ φ x` modulo the product lattice descends along the product of the quotient maps.
-  have hq := (QuotientAddGroup.isOpenQuotientMap_mk (N := φ₁.range)).prodMap
-    (QuotientAddGroup.isOpenQuotientMap_mk (N := φ₂.range))
-  let g : C(W₁ × W₂, W ⧸ (S.prodLattice φ₁ φ₂).range) :=
-    ⟨fun x ↦ (S.equiv x : W ⧸ (S.prodLattice φ₁ φ₂).range), by fun_prop⟩
-  have hg : Function.FactorsThrough g (Prod.map (QuotientAddGroup.mk (s := φ₁.range))
-      (QuotientAddGroup.mk (s := φ₂.range))) := by
-    rintro ⟨a₁, a₂⟩ ⟨b₁, b₂⟩ h
-    obtain ⟨⟨γ₁, hγ₁⟩, ⟨γ₂, hγ₂⟩⟩ : -a₁ + b₁ ∈ φ₁.range ∧ -a₂ + b₂ ∈ φ₂.range := by
-      simpa [QuotientAddGroup.eq] using h
-    refine QuotientAddGroup.eq.2 ⟨(γ₁, γ₂), ?_⟩
-    rw [prodLattice_apply, hγ₁, hγ₂, ← Prod.mk_add_mk, ← Prod.neg_mk, map_add, map_neg]
-  let F (q : (W₁ ⧸ φ₁.range) × (W₂ ⧸ φ₂.range)) : W ⧸ (S.prodLattice φ₁ φ₂).range :=
-    g (Quotient.out q.1, Quotient.out q.2)
-  have hF (x : W₁ × W₂) : F (x.1, x.2) = g x :=
-    hg (Prod.ext (QuotientAddGroup.out_eq' _) (QuotientAddGroup.out_eq' _))
-  refine Function.Surjective.compactSpace
-    ((hq.isQuotientMap.continuous_iff (g := F)).2 (g.continuous.congr fun x ↦ (hF x).symm))
-    fun q ↦ ?_
-  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
-  obtain ⟨y, rfl⟩ := S.equiv.surjective x
-  exact ⟨(y.1, y.2), hF y⟩
+  rw [prodLattice, AddMonoidHom.range_comp, AddMonoidHom.range_prodMap]
+  exact AddSubgroup.compactSpace_quotient_map_prod _ _ S.equiv.continuous S.equiv.surjective
 
 end OrthogonalSum
 
