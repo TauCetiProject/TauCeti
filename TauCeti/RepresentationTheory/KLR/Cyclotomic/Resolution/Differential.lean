@@ -65,67 +65,6 @@ open scoped TensorProduct
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
 
-section Factor
-
-variable (P Λ n) in
-/-- The cyclotomic factor `a^Λ(y₁) = ∑ᵢ y₁ ^ Λ(i₁) e(i)` on `n + 1` strands, the sum of the
-generators of the cyclotomic ideal. -/
-def cyclotomicFactor : QuiverHeckeAlgebra P (n + 1) :=
-  ∑ i : Fin (n + 1) → I, y 0 ^ Λ (i 0) * e i
-
-variable (P Λ n) in
-/-- Unfolds the cyclotomic factor to its defining sum. -/
-theorem cyclotomicFactor_def :
-    cyclotomicFactor P Λ n = ∑ i : Fin (n + 1) → I, y 0 ^ Λ (i 0) * e i := (rfl)
-
-/-- The cyclotomic factor cut down by a sequence idempotent is a cyclotomic generator. -/
-@[simp]
-theorem cyclotomicFactor_mul_e (i : Fin (n + 1) → I) :
-    cyclotomicFactor P Λ n * e i = y 0 ^ Λ (i 0) * e i := by
-  rw [cyclotomicFactor, Finset.sum_mul, Finset.sum_eq_single i]
-  · simp [mul_assoc, e_mul_e]
-  · intro j _ hj
-    simp [mul_assoc, e_mul_e, hj]
-  · simp
-
-variable (P Λ n) in
-/-- The cyclotomic factor lies in the cyclotomic ideal. -/
-theorem cyclotomicFactor_mem_cyclotomicIdeal :
-    cyclotomicFactor P Λ n ∈ cyclotomicIdeal P (n + 1) Λ :=
-  sum_mem fun i _ ↦ y_pow_mul_e_mem_cyclotomicIdeal Λ 0 rfl i
-
-/-- The cyclotomic factor commutes with every sequence idempotent. -/
-theorem commute_cyclotomicFactor_e (i : Fin (n + 1) → I) :
-    Commute (cyclotomicFactor P Λ n) (e i) :=
-  Commute.sum_left _ _ _ fun j _ ↦
-    ((commute_y_e 0 i).pow_left _).mul_left (commute_e j i)
-
-/-- The cyclotomic factor commutes with every dot. -/
-theorem commute_cyclotomicFactor_y (r : Fin (n + 1)) :
-    Commute (cyclotomicFactor P Λ n) (y r) :=
-  Commute.sum_left _ _ _ fun j _ ↦
-    ((commute_y 0 r).pow_left _).mul_left (commute_y_e r j).symm
-
-/-- The cyclotomic factor commutes with every crossing away from the first strand. -/
-theorem commute_cyclotomicFactor_psi (r : Fin (n + 1 - 1)) (hr : 0 < (r : ℕ)) :
-    Commute (cyclotomicFactor P Λ n) (psi r) := by
-  have hs : ∀ i : Fin (n + 1) → I,
-      (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) 0 = i 0 := fun i ↦ by
-    simp only [Function.comp_apply]
-    exact congrArg i (Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega)
-      (by simp [Fin.ext_iff]))
-  let σ : (Fin (n + 1) → I) ≃ (Fin (n + 1) → I) :=
-    (Equiv.swap (⟨r, by omega⟩ : Fin (n + 1)) ⟨r + 1, by omega⟩).arrowCongr (Equiv.refl I)
-  rw [commute_iff_eq, cyclotomicFactor, Finset.sum_mul, Finset.mul_sum]
-  refine Fintype.sum_equiv σ _ _ fun i ↦ ?_
-  have hσ : σ i = i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := by
-    funext t
-    simp [σ, Equiv.arrowCongr_apply, Equiv.symm_swap]
-  rw [hσ, hs, mul_assoc, e_mul_psi, ← mul_assoc, ← mul_assoc,
-    ((commute_psi_y r 0 (by simp; omega) (by simp)).pow_right _).eq]
-
-end Factor
-
 section Word
 
 variable (P n) in
@@ -294,26 +233,11 @@ end Transport
 
 section Relations
 
-/-- Right multiplication by the image of concatenation preserves the relations imposed on the
-initial block. -/
-theorem mul_concat_mem_blockCyclotomicRelations {m : ℕ} {s : QuiverHeckeAlgebra P (n + m)}
-    (hs : s ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega))
-    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
-    s * concat P n m x ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul z w =>
-    rw [concat_tmul, ← mul_assoc]
-    exact mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _
-      (mul_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _ hs z) (b := n) (l := m) _
-      (.inl (by omega)) w
-  | add x x' hx hx' =>
-    rw [map_add, mul_add]
-    exact add_mem hx hx'
-
 variable (P Λ) in
 /-- On at least one block strand, the cyclotomic factor is one of the initial-block relations. -/
 theorem cyclotomicFactor_mem_blockCyclotomicRelations (hn : 0 < n) :
     cyclotomicFactor P Λ n ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
+  rw [cyclotomicFactor_def]
   refine sum_mem fun i _ ↦ ?_
   have h : y 0 ^ Λ (i 0) * e i = e i * blockMap P 0 n (n + 1) (by omega)
       (y ⟨0, hn⟩ ^ Λ (i ⟨0, by omega⟩) * e fun r : Fin n ↦ i ⟨r, by omega⟩) := by
@@ -373,10 +297,10 @@ private theorem headWord_mul_y_mul_tailWord_sub (r : ℕ) (hr : r < n) :
       headWord P n r * sameColorIdempotent P ⟨r, by omega⟩ * tailWord P n (r + 1) := by
   have h := y_mul_psi_eq_sub (P := P) (n := n + 1) ⟨r, by omega⟩
   dsimp only at h
-  rw [headWord_succ r hr, tailWord_eq r hr,
-    show headWord P n r * y ⟨r, by omega⟩ * (psi ⟨r, by omega⟩ * tailWord P n (r + 1)) =
-      headWord P n r * (y ⟨r, by omega⟩ * psi ⟨r, by omega⟩) * tailWord P n (r + 1) by
-        simp only [mul_assoc], h]
+  have hassoc : headWord P n r * y ⟨r, by omega⟩ * (psi ⟨r, by omega⟩ * tailWord P n (r + 1)) =
+      headWord P n r * (y ⟨r, by omega⟩ * psi ⟨r, by omega⟩) * tailWord P n (r + 1) := by
+    simp only [mul_assoc]
+  rw [headWord_succ r hr, tailWord_eq r hr, hassoc, h]
   noncomm_ring
 
 /-- Moving the first dot through the crossing word to the last strand. -/
@@ -392,13 +316,14 @@ private theorem cyclotomicFactor_mul_sub_mem :
     induction r with
     | zero => simp
     | succ r ih =>
-      rw [show ∀ a b c : QuiverHeckeAlgebra P (n + 1), a - c = (a - b) + (b - c) by
-        intros; abel, headWord_mul_y_mul_tailWord_sub r (by omega), mul_add]
+      rw [← sub_add_sub_cancel _ (headWord P n r * y ⟨r, by omega⟩ * tailWord P n r),
+        headWord_mul_y_mul_tailWord_sub r (by omega), mul_add]
       exact add_mem (cyclotomicFactor_mul_headWord_mul_sameColorIdempotent_mem r (by omega))
         (ih (by omega))
   have h := key n le_rfl
+  have hlast : (⟨n, by omega⟩ : Fin (n + 1)) = Fin.last n := Fin.ext (Fin.val_last n).symm
   rwa [headWord_zero, tailWord_self, one_mul, mul_one, headWord_self, tailWord_zero,
-    show (⟨n, by omega⟩ : Fin (n + 1)) = Fin.last n from rfl] at h
+    hlast] at h
 
 /-- Moving a crossing of the shifted block through the crossing word leaves a braid defect. -/
 private theorem psi_succ_mul_resolutionCrossingWord_sub (r : ℕ) (hr : r + 1 < n) :
@@ -520,12 +445,14 @@ private theorem mul_sub_mul_mem_of_generators {l : ℕ}
     · exact hpsi r
   | algebraMap a => simp [Algebra.commutes]
   | add a b _ _ ha hb =>
-    rw [map_add, map_add, show (f a + f b) * X - X * (g a + g b) =
-      (f a * X - X * g a) + (f b * X - X * g b) by noncomm_ring]
+    have hsplit : (f a + f b) * X - X * (g a + g b) =
+        (f a * X - X * g a) + (f b * X - X * g b) := by noncomm_ring
+    rw [map_add, map_add, hsplit]
     exact add_mem ha hb
   | mul a b _ _ ha hb =>
-    rw [map_mul, map_mul, show f a * f b * X - X * (g a * g b) =
-      f a * (f b * X - X * g b) + (f a * X - X * g a) * g b by noncomm_ring]
+    have hsplit : f a * f b * X - X * (g a * g b) =
+        f a * (f b * X - X * g b) + (f a * X - X * g a) * g b := by noncomm_ring
+    rw [map_mul, map_mul, hsplit]
     exact add_mem (Submodule.smul_mem _ _ hb) (hg _ ha b)
 
 private theorem commute_cyclotomicFactor_blockMap_e {a l : ℕ} (h : a + l ≤ n + 1)
@@ -639,15 +566,8 @@ theorem resolutionDifferential_op_smul (z : (CyclotomicQuiverHeckeAlgebra P n Λ
   obtain ⟨w, hw⟩ := CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective z.unop
   obtain ⟨x, rfl⟩ := mk_surjective P Λ 1 n (n + 1) _ v
   rw [← MulOpposite.op_unop z, ← hw, op_mkAlgHom_smul_mk, resolutionDifferential_mk,
-    resolutionDifferential_mk, op_mkAlgHom_smul_mk, mk_eq_mk_iff,
-    show x * blockMap P 1 n (n + 1) (by omega) w *
-        (cyclotomicFactor P Λ n * resolutionCrossingWord P n) -
-      x * (cyclotomicFactor P Λ n * resolutionCrossingWord P n) *
-        blockMap P 0 n (n + 1) (by omega) w =
-      x * (blockMap P 1 n (n + 1) (by omega) w *
-        (cyclotomicFactor P Λ n * resolutionCrossingWord P n) -
-      cyclotomicFactor P Λ n * resolutionCrossingWord P n *
-        blockMap P 0 n (n + 1) (by omega) w) by noncomm_ring]
+    resolutionDifferential_mk, op_mkAlgHom_smul_mk, mk_eq_mk_iff, mul_assoc x, mul_assoc x,
+    ← mul_sub]
   exact Submodule.smul_mem _ x (blockMap_shift_mul_sub_mul_blockMap_mem P Λ n w)
 
 /-- The differential intertwines right multiplication by `R₁` on the first strand of the source
@@ -661,15 +581,7 @@ theorem resolutionDifferential_disjointBlockRight (z : QuiverHeckeAlgebra P 1)
         (.inl (by omega)) z (resolutionDifferential P Λ n v) := by
   obtain ⟨x, rfl⟩ := mk_surjective P Λ 1 n (n + 1) _ v
   rw [disjointBlockRight_mk, resolutionDifferential_mk, resolutionDifferential_mk,
-    disjointBlockRight_mk, mk_eq_mk_iff,
-    show x * blockMap P 0 1 (n + 1) (by omega) z *
-        (cyclotomicFactor P Λ n * resolutionCrossingWord P n) -
-      x * (cyclotomicFactor P Λ n * resolutionCrossingWord P n) *
-        blockMap P n 1 (n + 1) (by omega) z =
-      x * (blockMap P 0 1 (n + 1) (by omega) z *
-        (cyclotomicFactor P Λ n * resolutionCrossingWord P n) -
-      cyclotomicFactor P Λ n * resolutionCrossingWord P n *
-        blockMap P n 1 (n + 1) (by omega) z) by noncomm_ring]
+    disjointBlockRight_mk, mk_eq_mk_iff, mul_assoc x, mul_assoc x, ← mul_sub]
   exact Submodule.smul_mem _ x (blockMap_first_mul_sub_mul_blockMap_last_mem P Λ n z)
 
 /-- The differential followed by the projection to the cyclotomic quotient is zero. -/
@@ -693,13 +605,14 @@ private theorem mk_mul_concat_mem_range (x : QuiverHeckeAlgebra P n ⊗[k] Quive
     set X := cyclotomicFactor P Λ n * resolutionCrossingWord P n
     refine ⟨mk P Λ 1 n (n + 1) (by omega)
       (blockMap P 1 n (n + 1) (by omega) a * blockMap P 0 1 (n + 1) (by omega) b), ?_⟩
-    rw [resolutionDifferential_mk, concat_tmul, mk_eq_mk_iff,
-      show blockMap P 1 n (n + 1) (by omega) a * blockMap P 0 1 (n + 1) (by omega) b * X -
+    have hsplit :
+        blockMap P 1 n (n + 1) (by omega) a * blockMap P 0 1 (n + 1) (by omega) b * X -
           X * (blockMap P 0 n (n + 1) (by omega) a * blockMap P n 1 (n + 1) (by omega) b) =
         blockMap P 1 n (n + 1) (by omega) a * (blockMap P 0 1 (n + 1) (by omega) b * X -
           X * blockMap P n 1 (n + 1) (by omega) b) + (blockMap P 1 n (n + 1) (by omega) a * X -
-            X * blockMap P 0 n (n + 1) (by omega) a) * blockMap P n 1 (n + 1) (by omega) b by
-        noncomm_ring]
+            X * blockMap P 0 n (n + 1) (by omega) a) * blockMap P n 1 (n + 1) (by omega) b := by
+      noncomm_ring
+    rw [resolutionDifferential_mk, concat_tmul, mk_eq_mk_iff, hsplit]
     exact add_mem (Submodule.smul_mem _ _ (blockMap_first_mul_sub_mul_blockMap_last_mem P Λ n b))
       (mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + 1) _
         (blockMap_shift_mul_sub_mul_blockMap_mem P Λ n a) (b := n) (l := 1) _
@@ -707,24 +620,6 @@ private theorem mk_mul_concat_mem_range (x : QuiverHeckeAlgebra P n ⊗[k] Quive
   | add x x' hx hx' =>
     rw [map_add, mul_add, map_add]
     exact add_mem hx hx'
-
-/-- The `(n, 1)`-shuffles other than the one moving the last strand to the front fix the first
-strand, so they lie in the parabolic subgroup generated by the crossings away from it. -/
-private theorem mem_parabolic_of_isMinimalCosetRep {u : Equiv.Perm (Fin (n + 1))}
-    (hu : (permCoxeterSystem (n + 1)).IsMinimalCosetRep (blockParabolicSet n 1) u)
-    (hne : u ≠ finRotate (n + 1)) :
-    0 < n ∧ u ∈ (permCoxeterSystem (n + 1)).parabolic
-      {i : Fin (n + 1 - 1) | 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n} := by
-  have h0 := (eq_finRotate_or_apply_zero_of_isMinimalCosetRep_blockParabolicSet hu).resolve_left hne
-  refine ⟨Nat.pos_of_ne_zero fun hn ↦ hne ?_, (mem_parabolic_interval_iff 1 n u).mpr fun x hx ↦ ?_⟩
-  · subst hn
-    exact Equiv.ext fun x ↦ Fin.ext (by
-      have := (u x).isLt
-      have := (finRotate (0 + 1) x).isLt
-      omega)
-  rcases hx with hx | hx
-  · rw [show x = 0 from Fin.ext (by rw [Fin.val_zero]; omega), h0]
-  · exact absurd x.isLt (by omega)
 
 /-- The cyclotomic factor times any element has its class in the image of the differential. -/
 private theorem mk_cyclotomicFactor_mul_mem_range (b : QuiverHeckeAlgebra P (n + 1)) :
@@ -740,7 +635,7 @@ private theorem mk_cyclotomicFactor_mul_mem_range (b : QuiverHeckeAlgebra P (n +
   have hω (u) (hu : cs.IsMinimalCosetRep (blockParabolicSet n 1) u) (hne : u ≠ finRotate (n + 1)) :
       cs.IsReduced (ω u) ∧ (∀ i ∈ ω u, 1 ≤ (i : ℕ) ∧ (i : ℕ) + 1 ≤ n) ∧
         cs.wordProd (ω u) = u := by
-    have hJ := (mem_parabolic_of_isMinimalCosetRep n hu hne).2
+    have hJ := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet hu hne).2
     simp only [ω, hne, ↓reduceIte]
     rw [dite_eq_left_of_eq_true (eq_true hJ)]
     exact (cs.exists_isReduced_wordProd_eq_of_mem_parabolic hJ).choose_spec
@@ -760,7 +655,7 @@ private theorem mk_cyclotomicFactor_mul_mem_range (b : QuiverHeckeAlgebra P (n +
     rw [hω', ← resolutionCrossingWord, ← mul_assoc]
     exact mk_mul_concat_mem_range P Λ n _
   · obtain ⟨-, hJ, -⟩ := hω u u.property hne
-    have hn := (mem_parabolic_of_isMinimalCosetRep n u.property hne).1
+    have hn := (mem_parabolic_of_isMinimalCosetRep_blockParabolicSet u.property hne).1
     have hc : Commute (cyclotomicFactor P Λ n) ((ω u).map psi).prod :=
       Commute.list_prod_right _ _ fun _ hz ↦ by
         obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hz
@@ -779,24 +674,34 @@ theorem range_resolutionDifferential :
   · rintro _ ⟨v, rfl⟩
     exact toCyclotomic_resolutionDifferential P Λ n v
   obtain ⟨z, hz, rfl⟩ := (toCyclotomic_eq_zero_iff P Λ _ x).mp hx
-  let R := LinearMap.range (resolutionDifferential P Λ n)
-  let T : TwoSidedIdeal (QuiverHeckeAlgebra P (n + 1)) :=
-    TwoSidedIdeal.mk' {z | ∀ b, mk P Λ 0 n (n + 1) _ (z * b) ∈ R}
-      (fun b ↦ by simp)
-      (fun ha hb b ↦ by rw [add_mul, map_add]; exact add_mem (ha b) (hb b))
-      (fun ha b ↦ by rw [neg_mul, map_neg]; exact neg_mem (ha b))
-      (fun {a c} hc b ↦ by
-        rw [mul_assoc, ← smul_eq_mul, map_smul]
-        exact Submodule.smul_mem _ a (hc b))
-      (fun {a c} ha b ↦ by rw [mul_assoc]; exact ha (c * b))
-  have hT : cyclotomicIdeal P (n + 1) Λ ≤ T := by
-    refine (cyclotomicIdeal_le_iff Λ).mpr fun r hr i ↦ (TwoSidedIdeal.mem_mk' _ _ _ _ _ _ _).mpr
-      fun b ↦ ?_
-    obtain rfl : r = 0 := Fin.ext hr
-    rw [← cyclotomicFactor_mul_e, (commute_cyclotomicFactor_e i).eq, mul_assoc, ← smul_eq_mul,
-      map_smul]
-    exact Submodule.smul_mem _ _ (mk_cyclotomicFactor_mul_mem_range P Λ n b)
-  have h := ((TwoSidedIdeal.mem_mk' _ _ _ _ _ _ _).mp (hT hz)) 1
-  rwa [mul_one] at h
+  have h : ∀ b, mk P Λ 0 n (n + 1) _ (z * b) ∈ LinearMap.range (resolutionDifferential P Λ n) := by
+    clear hx
+    rw [cyclotomicIdeal_def] at hz
+    induction hz using TwoSidedIdeal.span_induction with
+    | mem z hz =>
+      obtain ⟨r, hr, i, rfl⟩ := hz
+      obtain rfl : r = 0 := Fin.ext hr
+      intro b
+      rw [← cyclotomicFactor_mul_e, (commute_cyclotomicFactor_e i).eq, mul_assoc, ← smul_eq_mul,
+        map_smul]
+      exact Submodule.smul_mem _ _ (mk_cyclotomicFactor_mul_mem_range P Λ n b)
+    | zero => simp
+    | add a c _ _ ha hc =>
+      intro b
+      rw [add_mul, map_add]
+      exact add_mem (ha b) (hc b)
+    | neg a _ ha =>
+      intro b
+      rw [neg_mul, map_neg]
+      exact neg_mem (ha b)
+    | left_absorb a c _ hc =>
+      intro b
+      rw [mul_assoc, ← smul_eq_mul, map_smul]
+      exact Submodule.smul_mem _ a (hc b)
+    | right_absorb c a _ ha =>
+      intro b
+      rw [mul_assoc]
+      exact ha (c * b)
+  simpa using h 1
 
 end TauCeti.KLR.BlockCyclotomicModule

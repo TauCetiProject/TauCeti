@@ -108,6 +108,31 @@ theorem mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations {n m : ℕ} (h : 0 + n 
 
 end TauCeti.KLR.QuiverHeckeAlgebra
 
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+open scoped TensorProduct
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n m : ℕ}
+
+/-- Right multiplication by the image of concatenation preserves the relations imposed on the
+initial block. -/
+theorem mul_concat_mem_blockCyclotomicRelations {s : QuiverHeckeAlgebra P (n + m)}
+    (hs : s ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega))
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    s * concat P n m x ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul z w =>
+    rw [concat_tmul, ← mul_assoc]
+    exact mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _
+      (mul_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _ hs z) (b := n) (l := m) _
+      (.inl (by omega)) w
+  | add x x' hx hx' =>
+    rw [map_add, mul_add]
+    exact add_mem hx hx'
+
+end TauCeti.KLR.QuiverHeckeAlgebra
+
 namespace TauCeti.KLR
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
