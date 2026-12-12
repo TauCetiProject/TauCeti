@@ -12,7 +12,8 @@ public import Mathlib.ModelTheory.Ultraproducts
 # The diagonal embedding into an ultrapower
 
 An `L`-structure `M` embeds into its ultrapower `(U : Filter ι).Product fun _ => M` by sending
-`x` to the class of the constant family at `x`. By Łoś's theorem the embedding is elementary.
+`x` to the class of the constant family at `x`. The embedding is elementary by Łoś's theorem
+when `M` is nonempty, and by an isomorphism preserving nullary relations when `M` is empty.
 Along a principal ultrafilter it is onto, so that ultrapower is isomorphic to `M`.
 
 In nonstandard analysis this embedding is the star map `x ↦ *x` from a structure into its
@@ -33,15 +34,30 @@ open Filter
 
 namespace FirstOrder.Language.Ultraproduct
 
-variable (L : Language) {ι : Type*} (U : Ultrafilter ι) (M : Type*) [L.Structure M] [Nonempty M]
+variable (L : Language) {ι : Type*} (U : Ultrafilter ι) (M : Type*) [L.Structure M]
 
 /-- The diagonal embedding of a structure into its ultrapower, sending `x` to the class of the
-constant family at `x`. It is elementary by Łoś's theorem. -/
+constant family at `x`. For nonempty structures it is elementary by Łoś's theorem; for empty
+structures it is an isomorphism, including preservation of nullary relations. -/
 @[expose] noncomputable def diagonal : M ↪ₑ[L] (U : Filter ι).Product fun _ : ι => M where
   toFun x := ((fun _ => x : ι → M) : (U : Filter ι).Product fun _ : ι => M)
   map_formula' n φ v := by
-    refine (realize_formula_cast φ fun j (_ : ι) => v j).trans ?_
-    exact eventually_const
+    classical
+    cases isEmpty_or_nonempty M with
+    | inr h =>
+      exact (realize_formula_cast φ fun j (_ : ι) => v j).trans eventually_const
+    | inl h =>
+      have : Nonempty ι := Filter.nonempty_of_neBot (U : Filter ι)
+      have : IsEmpty ((U : Filter ι).Product fun _ : ι => M) :=
+        ⟨fun z => Quotient.inductionOn z fun f => isEmptyElim (f (Classical.choice ‹Nonempty ι›))⟩
+      let e : M ≃[L] (U : Filter ι).Product fun _ : ι => M :=
+        { toEquiv := Equiv.ofBijective
+            (fun x => ((fun _ => x : ι → M) : (U : Filter ι).Product fun _ : ι => M))
+            ⟨fun x => isEmptyElim x, fun x => isEmptyElim x⟩
+          map_fun' f x := isEmptyElim (Structure.funMap f x)
+          map_rel' r x := by
+            exact (relMap_quotient_mk' _ r (fun i (_ : ι) => x i)).trans eventually_const }
+      exact e.toElementaryEmbedding.map_formula' φ v
 
 variable {L U M}
 
