@@ -401,6 +401,8 @@ theorem companionMap₂Equiv_whiskerLeft {a b c : TightBicat D} (p : a ⟶ b) {f
   rw [TightBicat.whiskerLeft_def, companionMap₂Equiv_congr (P.comp F) PF (P.comp G) PG,
     companionMap₂Equiv_whiskerLeft_comp, Companion.compIso_hom, Companion.compIso_inv,
     Companion.uniqueUpToIso_inv]
+  -- `(P.comp F).loose` and `(P.comp G).loose` reduce to `P.loose ⊙ F.loose` and
+  -- `P.loose ⊙ G.loose`; the remaining globular composites have identical arguments.
   rfl
 
 private theorem companionMap₂Equiv_whiskerRight_comp_aux {a b c : D} {f g : a ⟶ b} {q : b ⟶ c}
@@ -528,6 +530,8 @@ theorem companionMap₂Equiv_whiskerRight {a b c : TightBicat D} {f g : a ⟶ b}
   rw [TightBicat.whiskerRight_def, companionMap₂Equiv_congr (F.comp Q) FQ (G.comp Q) GQ,
     companionMap₂Equiv_whiskerRight_comp, Companion.compIso_hom, Companion.compIso_inv,
     Companion.uniqueUpToIso_inv]
+  -- `(F.comp Q).loose` and `(G.comp Q).loose` reduce to `F.loose ⊙ Q.loose` and
+  -- `G.loose ⊙ Q.loose`; the remaining globular composites have identical arguments.
   rfl
 
 /-- `companionMap₂Equiv` sends `eqToHom` in `TightBicat D` to `eqToHom` in `LooseBicat D`. -/
@@ -544,6 +548,11 @@ end Map₂Equiv
 section Pseudofunctor
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+-- The two whiskering fields below unfold the `LooseBicat` hom-category instance to
+-- `LooseHom.category`: its morphisms are `Globular` cells and its composition projection is
+-- `Globular.comp`. This puts both sides in the form of `companionMap₂Equiv_whiskerLeft/Right`
+-- before rewriting the whiskering operation with the named `LooseBicat` bridge lemmas.
 
 /-- The pseudofunctor `TightBicat D ⥤ᵖ LooseBicat D` sending each tight arrow `f` to its chosen
 companion `(C f).loose` and each tight `2`-cell to its globular slide under `companionMap₂Equiv`. -/

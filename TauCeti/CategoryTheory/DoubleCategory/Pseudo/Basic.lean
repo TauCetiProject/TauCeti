@@ -871,7 +871,8 @@ theorem hcomp_vcomp_cellId {a₁ a₂ a₃ b c : D}
   rw [PseudoDoubleCategory.vcomp_id] at hi
   exact hi
 
-/-- Factor loose composition with a tight composite on the right using interchange. -/
+/-- Loose composition with a tight composite on the right factors as a tight composite of loose
+composites, with the second factor whiskered on the left by the identity cell on `n`. -/
 theorem hcomp_vcomp_right {a b c a' b' d' c' : D}
     {m : Loose a b} {n : Loose a' b'} {m' : Loose b c} {n₁' : Loose b' d'} {n' : Loose b' c'}
     {f : a ⟶ a'} {g : b ⟶ b'} {h₁ : c ⟶ d'} {h₂ : d' ⟶ c'} {h₃ : c ⟶ c'}

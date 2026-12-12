@@ -29,6 +29,12 @@ establish its specialization to `Bicategory.conjugateEquiv` on identity tight bo
 canonical `Conjoint.id` choices, frame
 congruence, `cast` invariance, and comparison with `slideCompanionEquiv`.
 
+Companion sliding also respects identities and pasting: `TauCeti.slideCompanionEquiv_globular`
+describes identity tight boundaries, while `TauCeti.slideCompanionEquiv_vcomp_comp` and
+`TauCeti.slideCompanionEquiv_vcomp` send tight composites to `Bicategory.leftAdjointSquare.hcomp`
+in `LooseBicat D`. The lemma `TauCeti.slideCompanionEquiv_hcomp` sends loose composites to
+`Bicategory.leftAdjointSquare.vcomp`.
+
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
@@ -343,6 +349,12 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 open PseudoDoubleCategory
 open scoped PseudoDoubleCategoryStruct
+
+-- In this section, the instance-unfolding `dsimp only` steps identify `LooseBicat` homs with
+-- `LooseHom`, whose morphisms are `Globular` cells. The hom-category `CategoryStruct.comp`
+-- projection is `Globular.comp`; the bicategory `toCategoryStruct.comp` projection is loose
+-- composition `⊙`. Unfolding these projections and the local arrow abbreviations aligns the
+-- dependent cell boundaries before applying the sliding lemmas and the named coherence bridges.
 
 /-- Sliding along arbitrary identity companions inserts their canonical comparisons. -/
 theorem slideCompanionEquiv_globular {a b : D} {m n : Loose a b}

@@ -25,7 +25,8 @@ and whose cells `Cell m n f g` are 2-morphisms `m ≫ F.map g ⟶ F.map f ≫ n`
 
 When `F` is a proarrow equipment (`CategoryTheory.Pseudofunctor.IsProarrowEquipment`), the
 source–target functor `srcTgt (ProarrowDouble F)` is
-both a fibration and an opfibration (`IsFibered` and `.op.IsFibered`). The loose bicategory
+both a fibration and an opfibration (`IsFibered` and `.op.IsFibered`), so `ProarrowDouble F` is an
+equipment (`IsEquipment`). The loose bicategory
 `LooseBicat (ProarrowDouble F)` compares strictly with `M` (isomorphic when `F.obj` is bijective),
 and when `F` is locally full and faithful, the tight 2-category `TightBicat (ProarrowDouble F)` is
 strictly isomorphic to `K`.
@@ -38,6 +39,9 @@ strictly isomorphic to `K`.
   restriction lifts and strongly cocartesian extension lifts, yielding `IsFibered` instances for
   `srcTgt (ProarrowDouble F)` and `(srcTgt (ProarrowDouble F)).op` whenever every `F.map f` has a
   right adjoint.
+* `TauCeti.ProarrowDouble.isEquipment_of_isLeftAdjoint` and
+  `TauCeti.ProarrowDouble.instIsEquipment`: `ProarrowDouble F` is an equipment whenever every
+  `F.map f` has a right adjoint (in particular whenever `F.IsProarrowEquipment`).
 * `TauCeti.ProarrowDouble.looseBicatToTarget` and `TauCeti.ProarrowDouble.looseBicatOfTarget`:
   strict pseudofunctors comparing `LooseBicat (ProarrowDouble F)` with `M`, mutually inverse when
   `F.obj` is bijective.

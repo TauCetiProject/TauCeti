@@ -11,20 +11,18 @@ public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Pseudo
 
 /-!
-# Equivalence between equipments and proarrow equipments
+# Round-trip isomorphism from equipments through proarrow equipments
 
-Every proarrow equipment `F : K ⥤ᵖ M` out of a strict bicategory induces an equipment
-`TauCeti.ProarrowDouble F` (`TauCeti.ProarrowDouble.instIsEquipment`). Conversely, sliding cells
-along chosen companions in a pseudo double category `D` with companions gives a strict isomorphism
-of pseudo double categories `TauCeti.ProarrowDouble.ofEquipmentIso D` between `D` and
-`ProarrowDouble (TightBicat.toLooseBicat D)`, which is the identity on objects, tight arrows, and
-loose arrows up to wrapper constructors.
+Sliding cells along chosen companions in a pseudo double category `D` with companions gives a
+strict isomorphism of pseudo double categories `TauCeti.ProarrowDouble.ofEquipmentIso D` between
+`D` and `ProarrowDouble (TightBicat.toLooseBicat D)`. It is the identity on objects, tight arrows,
+and loose arrows up to wrapper constructors.
+The construction of an equipment from a proarrow equipment is in
+`TauCeti.CategoryTheory.DoubleCategory.Equipment.Proarrow.Basic`; this file proves the round trip
+starting from `D`.
 
 ## Main declarations
 
-* `TauCeti.ProarrowDouble.isEquipment_of_isLeftAdjoint` and
-  `TauCeti.ProarrowDouble.instIsEquipment`: `ProarrowDouble F` is an equipment whenever every
-  `F.map f` has a right adjoint (in particular whenever `F.IsProarrowEquipment`).
 * `TauCeti.ProarrowDouble.ofEquipmentFunctorOf`, `TauCeti.ProarrowDouble.toEquipmentFunctorOf`,
   `TauCeti.ProarrowDouble.ofEquipmentIsoOf`, and `TauCeti.ProarrowDouble.ofEquipmentIso`: the
   strict pseudo double isomorphism `D ≅ ProarrowDouble (TightBicat.toLooseBicat D)`.
