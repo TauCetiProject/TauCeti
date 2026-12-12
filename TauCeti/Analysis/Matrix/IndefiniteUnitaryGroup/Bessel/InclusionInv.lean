@@ -13,8 +13,8 @@ import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import Mathlib.Topology.Algebra.Group.Units
 -- Proof-only: images of inversion-invariant measures under homomorphisms.
 import TauCeti.MeasureTheory.Group.InvInvariantMap
--- Proof-only: matrices over a second-countable ring form a second-countable space.
-import TauCeti.Topology.Instances.Matrix
+-- Proof-only: the unitary group over a second-countable ring is second countable.
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # The image of Haar measure of `U(X₀)` in the split unitary group is inversion-invariant
@@ -55,10 +55,7 @@ instance isInvInvariant_map_splitInclusion {N : 𝕜} [MeasurableSpace (unitaryG
     [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
     [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
     (μ : Measure (unitaryGroup κ 𝕜)) [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] :
-    (μ.map (splitInclusion ϱ N)).IsInvInvariant := by
-  -- The subtype instance is stated for sets, so it is not found for the submonoid directly.
-  have : SecondCountableTopology (unitaryGroup κ 𝕜) :=
-    inferInstanceAs (SecondCountableTopology (unitaryGroup κ 𝕜 : Set (Matrix κ κ 𝕜)))
-  exact Measure.isInvInvariant_map μ (continuous_splitInclusion ϱ N).measurable.aemeasurable
+    (μ.map (splitInclusion ϱ N)).IsInvInvariant :=
+  Measure.isInvInvariant_map μ (continuous_splitInclusion ϱ N).measurable.aemeasurable
 
 end TauCeti
