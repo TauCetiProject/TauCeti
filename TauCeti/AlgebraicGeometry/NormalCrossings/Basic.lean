@@ -187,10 +187,6 @@ private noncomputable def sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Sc
   ι := Σ i, (C i).ι
   comp p := extendSigma X p.1 ((C p.1).comp p.2)
 
-private def sigmaMk {ι : Type u} {X : ι → Scheme.{u}} (C : ∀ i, (X i).SNCData) (i : ι) :
-    (C i).ι ↪ Σ j, (C j).ι :=
-  ⟨fun q ↦ ⟨i, q⟩, fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2⟩
-
 private theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι → Scheme.{u})
     (C : ∀ i, (X i).SNCData) (i : ι) :
     (sigmaSNCData X C).divisor.comap (Sigma.ι X i) = (C i).divisor := by
@@ -206,7 +202,7 @@ private theorem comap_divisor_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι �
     _ = ∏ q : (C i).ι, (C i).comp q := by
         refine (Finset.prod_bij (fun q _ ↦ (⟨i, q⟩ : (sigmaSNCData X C).ι))
           (fun _ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl⟩)
-          (fun _ _ _ _ h ↦ (sigmaMk C i).injective h)
+          (fun _ _ _ _ h ↦ (Function.Embedding.sigmaMk (β := fun j ↦ (C j).ι) i).injective h)
           (fun p hp ↦ ?_)
           (fun q _ ↦ (comap_extendSigma_eq_self X i ((C i).comp q)).symm)).symm
         rcases p with ⟨j, q⟩
@@ -230,7 +226,8 @@ private theorem comap_stratum_sigmaSNCData_of_all_eq {ι : Type u} [Fintype ι]
     (X : ι → Scheme.{u}) (C : ∀ i, (X i).SNCData) {J : Finset (sigmaSNCData X C).ι}
     (i : ι) (hi : ∀ p ∈ J, p.1 = i) :
     ((sigmaSNCData X C).stratum J).comap (Sigma.ι X i) =
-      (C i).stratum (J.preimage (sigmaMk C i) (sigmaMk C i).injective.injOn) := by
+      (C i).stratum (J.preimage (Function.Embedding.sigmaMk (β := fun j ↦ (C j).ι) i)
+        (Function.Embedding.sigmaMk (β := fun j ↦ (C j).ι) i).injective.injOn) := by
   classical
   rw [SNCData.stratum_def, SNCData.stratum_def, ← Finset.sup_eq_iSup, ← Finset.sup_eq_iSup]
   refine le_antisymm ?_ ?_
@@ -312,11 +309,13 @@ private theorem isTransverse_sigmaSNCData {ι : Type u} [Fintype ι] (X : ι →
     have : IsEmpty ((sigmaSNCData X C).stratum J).subscheme := htop ▸ inferInstance
     exact ⟨⟨fun y ↦ IsEmpty.elim this y⟩, fun y ↦ IsEmpty.elim this y⟩
   · push Not at hmix
-    let J' := J.preimage (sigmaMk C p₀.1) (sigmaMk C p₀.1).injective.injOn
+    let J' := J.preimage (Function.Embedding.sigmaMk (β := fun j ↦ (C j).ι) p₀.1)
+      (Function.Embedding.sigmaMk (β := fun j ↦ (C j).ι) p₀.1).injective.injOn
     have hJ' : J'.Nonempty := ⟨p₀.2, Finset.mem_preimage.mpr hp₀⟩
     have hcard : J'.card = J.card := by
       refine Finset.card_bij (fun q _ ↦ ⟨p₀.1, q⟩) (fun _ hq ↦ Finset.mem_preimage.mp hq)
-        (fun _ _ _ _ h ↦ (sigmaMk C p₀.1).injective h) fun p hp ↦ ?_
+        (fun _ _ _ _ h ↦
+          (Function.Embedding.sigmaMk (β := fun j ↦ (C j).ι) p₀.1).injective h) fun p hp ↦ ?_
       rcases p with ⟨j, r⟩
       obtain rfl : j = p₀.1 := hmix ⟨j, r⟩ hp
       exact ⟨r, Finset.mem_preimage.mpr hp, rfl⟩
@@ -476,7 +475,7 @@ theorem IsNormalCrossings.stalkOrder_le_ringKrullDim {D : X.IdealSheafData}
       have hpow : maximalIdeal (X.presheaf.stalk (f x')) ^ n ≤
           (maximalIdeal (X'.presheaf.stalk x') ^ n).comap (f.stalkMap x').hom := by
         rw [← Ideal.map_le_iff_le_comap, Ideal.map_pow]
-        exact pow_le_pow_left' (Ideal.map_le_iff_le_comap.mpr
+        exact pow_le_pow_left (Ideal.map_le_iff_le_comap.mpr
           (maximalIdeal_comap (f.stalkMap x').hom).ge) n
       exact hn.trans hpow
     have hbound := hSNC.stalkOrder_le_ringKrullDim x'
