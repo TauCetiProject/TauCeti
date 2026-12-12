@@ -126,7 +126,7 @@ theorem _root_.CompleteOrthogonalIdempotents.exists_admissible_presentation
     (hne : ∀ i, e i ≠ 0)
     (hquot : Submodule.span k (Set.range fun i ↦ Ideal.Quotient.mk (Ring.jacobson A) (e i)) = ⊤) :
     ∃ (_ : Quiver.{u} Q) (_ : ∀ i j : Q, Fintype (i ⟶ j)) (f : pathAlgebra k Q →ₐ[k] A),
-      Function.Surjective f ∧ IsAdmissibleIdeal (RingHom.ker f) ∧
+      Function.Surjective f ∧ IsAdmissibleIdeal (RingHom.ker f.toRingHom) ∧
       (∀ i, f (vertexIdempotent k i) = e i) ∧
       (∀ i, Nonempty ((ModuleCat.restrictScalars f.toRingHom).obj
         (ModuleCat.of A ((Ideal.span {e i} : Ideal A) ⧸
@@ -154,7 +154,7 @@ theorem exists_admissible_presentation (k A : Type u) [Field k] [IsAlgClosed k] 
     [Algebra k A] [FiniteDimensional k A] (hA : IsBasic A) :
     ∃ (Q : Type u) (_ : Quiver Q) (_ : Fintype Q) (_ : ∀ i j : Q, Fintype (i ⟶ j))
       (f : pathAlgebra k Q →ₐ[k] A) (S : Q → ModuleCat.{u} A),
-      Function.Surjective f ∧ IsAdmissibleIdeal (RingHom.ker f) ∧
+      Function.Surjective f ∧ IsAdmissibleIdeal (RingHom.ker f.toRingHom) ∧
       (∀ i, Simple (S i)) ∧
       (∀ X : ModuleCat.{u} A, Simple X → ∃! i, Nonempty (S i ≅ X)) ∧
       (∀ i, Nonempty ((ModuleCat.restrictScalars f.toRingHom).obj (S i) ≅
