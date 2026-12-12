@@ -76,6 +76,7 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
   antimultiplicative involution, `x* A x = B` implies `(x⁻¹)* B = A x`.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
   fixes the unit `-1`.
+* `RingEquiv.toRingHom_starRingAut`: the ring map underlying `starRingAut` is `starRingEnd R`.
 * `RingHom.star_comp_right`: conjugating a ring homomorphism into a star ring commutes with
   precomposition.
 -/
@@ -350,6 +351,17 @@ theorem star_neg (u : Rˣ) : star (-u) = -star u :=
   Units.ext (_root_.star_neg (u : R))
 
 end Units
+
+namespace RingEquiv
+
+variable {R : Type*} [CommSemiring R] [StarRing R]
+
+/-- The ring map underlying the star ring automorphism `starRingAut` is `starRingEnd R`. -/
+@[simp]
+theorem toRingHom_starRingAut : ((starRingAut : R ≃+* R) : R →+* R) = starRingEnd R :=
+  RingHom.ext fun x ↦ by rw [starRingEnd_apply, coe_toRingHom, starRingAut_apply]
+
+end RingEquiv
 
 namespace RingHom
 
