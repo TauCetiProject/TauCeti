@@ -580,9 +580,9 @@ theorem memLp_paleyWalshProcess [IsFiniteMeasure μ] (x : E)
 /-- Any function of two Paley–Walsh processes at a finite time is integrable under a
 finite measure when the observed prefix is a.e. measurable. No regularity of the function is
 needed. -/
-theorem integrable_comp_paleyWalshProcess {F : Type*} [NormedAddCommGroup F]
-    [IsFiniteMeasure μ] (φ : E → E → F) (x y : E)
-    (v w : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ)
+theorem integrable_comp_paleyWalshProcess {F G : Type*} [NormedAddCommGroup F]
+    [NormedAddCommGroup G] [IsFiniteMeasure μ] (φ : E → G → F) (x : E) (y : G)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (w : (n : ℕ) → (Fin n → Bool) → G) (j : ℤ)
     (hr : AEMeasurable (bitPrefix r j.toNat) μ) :
     Integrable (fun ω ↦ φ (paleyWalshProcess r x v j ω) (paleyWalshProcess r y w j ω)) μ := by
   obtain ⟨X, hX⟩ : ∃ X, paleyWalshProcess r x v j = X ∘ bitPrefix r j.toNat :=
