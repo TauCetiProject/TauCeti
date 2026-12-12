@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # The reverse Minkowski inequality
@@ -20,7 +21,7 @@ For an exponent `0 < p ≤ 1` and arbitrary functions `f g : α → ℝ≥0∞` 
 
 For `p < 1` this reverses Minkowski's inequality; for `p = 1` it is superadditivity of the lower
 Lebesgue integral. Nonnegativity of the values is essential: for signed functions only the
-quasi-triangle inequality `ENNReal.lintegral_Lp_add_le_of_le_one` holds. The statement is in
+quasi-triangle inequality `MeasureTheory.eLpNorm'_add_le_of_le_one` holds. The statement is in
 `ℝ≥0∞`, so it needs neither measurability nor integrability hypotheses; for `p > 1` it fails
 (indicators of two disjoint sets of measure `1` give `2 ≤ 2 ^ (1/p)`).
 
@@ -33,8 +34,8 @@ Non-measurable functions are reduced to measurable minorants with the same integ
 ## Main results
 
 * `TauCeti.lintegral_rpow_add_rpow_le`: the reverse Minkowski inequality.
-* `MeasureTheory.exists_measurable_le_lintegral_rpow_eq`: every `f : α → ℝ≥0∞` has a measurable
-  minorant `g ≤ f` with `∫⁻ g ^ p = ∫⁻ f ^ p`, for `p ≥ 0`.
+* `TauCeti.lintegral_rpow_le_lintegral_mul_rpow_sub_one`: the reverse Hölder inequality
+  `∫⁻ f ^ p ≤ (∫⁻ f s ^ (p - 1)) ^ p (∫⁻ s ^ p) ^ (1 - p)` for `f ≤ s < ∞` and `0 ≤ p ≤ 1`.
 
 ## References
 
@@ -48,18 +49,6 @@ open MeasureTheory
 open scoped ENNReal
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {p : ℝ}
-
-/-- Every function `f : α → ℝ≥0∞` has a measurable minorant `g ≤ f` with the same integral
-`∫⁻ g ^ p = ∫⁻ f ^ p`, for every exponent `p ≥ 0`. -/
-theorem MeasureTheory.exists_measurable_le_lintegral_rpow_eq (f : α → ℝ≥0∞) (hp : 0 ≤ p) :
-    ∃ g : α → ℝ≥0∞, Measurable g ∧ g ≤ f ∧ ∫⁻ a, f a ^ p ∂μ = ∫⁻ a, g a ^ p ∂μ := by
-  rcases hp.eq_or_lt with rfl | hp
-  · exact ⟨0, measurable_zero, zero_le, by simp only [ENNReal.rpow_zero]⟩
-  obtain ⟨u, hu, hu_le, hu_eq⟩ := exists_measurable_le_lintegral_eq μ fun a ↦ f a ^ p
-  refine ⟨fun a ↦ u a ^ (1 / p), hu.pow_const _, fun a ↦ ?_, ?_⟩
-  · calc u a ^ (1 / p) ≤ (f a ^ p) ^ (1 / p) := ENNReal.rpow_le_rpow (hu_le a) (by positivity)
-      _ = f a := by rw [← ENNReal.rpow_mul, mul_one_div_cancel hp.ne', ENNReal.rpow_one]
-  · simp_rw [hu_eq, ← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one]
 
 namespace TauCeti
 
@@ -78,9 +67,10 @@ private lemma rpow_eq_mul_rpow_sub_one_rpow_mul {x s : ℝ≥0∞} (hxs : x ≤ 
     ← ENNReal.rpow_mul, mul_assoc, ← ENNReal.rpow_add _ _ hs0 hs,
     show (p - 1) * p + p * (1 - p) = 0 by ring, ENNReal.rpow_zero, mul_one]
 
-/-- The reverse Hölder inequality: for `f ≤ s < ∞` a.e., `s` a.e.-measurable and `0 ≤ p ≤ 1`,
-`∫⁻ f ^ p ≤ (∫⁻ f s ^ (p - 1)) ^ p (∫⁻ s ^ p) ^ (1 - p)`. -/
-private lemma lintegral_rpow_le_lintegral_mul_rpow_sub_one {f s : α → ℝ≥0∞}
+/-- **The reverse Hölder inequality** (Hardy–Littlewood–Pólya, Theorem 24): for `f ≤ s < ∞`
+a.e., `s` a.e.-measurable and `0 ≤ p ≤ 1`,
+`∫⁻ f ^ p ≤ (∫⁻ f s ^ (p - 1)) ^ p (∫⁻ s ^ p) ^ (1 - p)`. No measurability of `f` is needed. -/
+theorem lintegral_rpow_le_lintegral_mul_rpow_sub_one {f s : α → ℝ≥0∞}
     (hs : AEMeasurable s μ) (hfs : ∀ᵐ a ∂μ, f a ≤ s a) (hs_top : ∀ᵐ a ∂μ, s a ≠ ⊤)
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     ∫⁻ a, f a ^ p ∂μ ≤
