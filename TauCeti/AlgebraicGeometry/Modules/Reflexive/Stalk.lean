@@ -10,12 +10,11 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Restriction
 public import TauCeti.AlgebraicGeometry.Modules.Reflexive.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Scheme.Depth
-import TauCeti.AlgebraicGeometry.Modules.Pullback.InternalHom.Coherence
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.CategoryTheory.Monoidal.Closed.Basic
-import TauCeti.CategoryTheory.Monoidal.Closed.Equivalence
 import TauCeti.RingTheory.Depth.Bijectivity
 import TauCeti.RingTheory.IntegralClosure.Reflexive
 import TauCeti.RingTheory.Localization.Module
@@ -29,8 +28,11 @@ Reflexivity of an `𝒪_X`-module is Zariski-local (`isReflexive_iff_of_iSup_eq_
 (`isReflexive_iff_forall_affineOpens_sections`; Stacks, Lemma 31.13.2 (0AY0)). Coherent reflexive
 modules have stalk depth at least two where `𝒪_{X,x}` does (`IsReflexive.two_le_stalkDepth`;
 Stacks, Lemma 31.13.11 (0EBI)). On normal locally Noetherian schemes duals are reflexive
-(`isReflexive_dual_of_isNormalScheme`; Stacks, Lemma 31.13.8 (0AY4)), and `reflexiveHull F` is the
-left-adjoint reflexive hull (`reflexiveHullLift_unique`; Stacks, Remark 31.13.9 (0EBH)).
+(`isReflexive_dual_of_isNormalScheme`; the normal special case of Stacks, Lemma 31.13.8 (0AY4)),
+and any morphism `F ⟶ G` into a reflexive module lifts along `F ⟶ reflexiveHull F`
+(`reflexiveHullLift`), uniquely when `F^∨` is reflexive (`reflexiveHullLift_unique`; e.g. on
+normal locally Noetherian schemes via `isReflexive_dual_of_isNormalScheme`; Stacks, Remark 31.13.9
+(0EBH)).
 
 ## References
 
@@ -55,26 +57,6 @@ noncomputable section
 variable {X : Scheme.{u}}
 
 /-! ### Restriction and Zariski locality -/
-
-private def pullbackEquivOfIso {Y Z : Scheme.{u}} (e : Y ≅ Z) : Z.Modules ≌ Y.Modules :=
-  CategoryTheory.Equivalence.mk (pullback e.hom) (pullback e.inv)
-    (pullbackCompIsoId e.inv_hom_id).symm (pullbackCompIsoId e.hom_inv_id)
-
-/-- Pullback along any open immersion commutes with internal Hom of arbitrary module sheaves. -/
-instance isIso_pullback_ihomComparison_app_of_isOpenImmersion {Y : Scheme.{u}} (j : Y ⟶ X)
-    [IsOpenImmersion j] (M N : X.Modules) :
-    IsIso (((pullback j).ihomComparison M).app N) := by
-  have := Scheme.Opens.isIso_pullback_ihomComparison_app j.opensRange M N
-  have : (pullback j.isoOpensRange.hom).IsEquivalence :=
-    (pullbackEquivOfIso j.isoOpensRange).isEquivalence_functor
-  have : IsIso (((pullback j.isoOpensRange.hom).ihomComparison
-      ((pullback j.opensRange.ι).obj M)).app ((pullback j.opensRange.ι).obj N)) :=
-    (NatTrans.isIso_iff_isIso_app _).mp
-      ((pullback j.isoOpensRange.hom).ihomComparison_isIso_of_equivalence _) _
-  have hcomp : IsIso (((pullback (j.isoOpensRange.hom ≫ j.opensRange.ι)).ihomComparison M).app N) :=
-    (Scheme.Hom.isIso_pullback_ihomComparison_app_comp_iff j.isoOpensRange.hom
-      j.opensRange.ι M N).mpr (Functor.map_isIso _ _)
-  exact Scheme.Hom.isoOpensRange_hom_ι j ▸ hcomp
 
 /-- Restricting the double-dual map of `M` along an open immersion `j` is an isomorphism if and
 only if `M.restrict j` is reflexive. -/
@@ -175,7 +157,8 @@ private theorem ihomObjEquiv_doubleDualMap_apply (M : X.Modules) (W : X.Opens)
       (D'.val.obj (op W)) ((doubleDualMap M').val.app (op W)) φ₁' m₁'
   have hbr : ((β_ (F.obj D') (F.obj M')).hom.app (op W))
       (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁') = m₁' ⊗ₜ[X.sheaf.obj.obj (op W)] φ₁' := by
-    erw [ModuleCat.MonoidalCategory.braiding_hom_apply]; simp; rfl
+    -- The presheaf braiding at `op W` reduces definitionally to `ModuleCat`'s swap on pure tensors.
+    rfl
   have hL := (congrArg (((ihom.ev D').app (𝟙_ _)).val.app (op W) ∘
       (μ D' ((ihom D').obj (𝟙_ _))).app (op W)) hwl.symm).trans
     (congrArg (((ihom.ev D').app (𝟙_ _)).val.app (op W))
@@ -184,6 +167,13 @@ private theorem ihomObjEquiv_doubleDualMap_apply (M : X.Modules) (W : X.Opens)
       (μ M' D').app (op W)) hbr.symm).trans
     (congrArg (((ihom.ev M').app (𝟙_ _)).val.app (op W))
       (congrArg (fun k ↦ k (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁')) hμb).symm)
+  -- Chain the five steps:
+  -- 1. `h1`: unfold `ihomObjEquiv` on the double dual via `ihom_ev_app_tmul`.
+  -- 2. `hL`: pull `doubleDualMap M'` through `μ` by `μ_natural_right`.
+  -- 3. `hw`: replace `D' ◁ doubleDualMap M' ≫ ev` with `(β_ D' M').hom ≫ ev`
+  --    (`whiskerLeft_doubleDualMap_comp_ev`).
+  -- 4. `hR.symm`: push `(β_ D' M').hom` through `μ` (`LaxBraided.braided`) and evaluate on `tmul`.
+  -- 5. `h2.symm`: fold back into `M.ihomObjEquiv` via `ihom_ev_app_tmul`.
   exact h1.trans (hL.trans ((congrArg (fun k ↦
     k ((μ D' M').app (op W) (φ₁' ⊗ₜ[X.sheaf.obj.obj (op W)] m₁'))) hw).trans
     (hR.symm.trans h2.symm)))
@@ -214,47 +204,35 @@ theorem doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap (M : X.Modules)
   rw [LinearEquiv.symm_apply_apply, dualStalkLinearEquiv_germ_apply,
     dualStalkLinearEquiv_germ_apply, ihomObjEquiv_doubleDualMap_apply]
 
-private theorem isIso_iff_isIso_mapPresheaf {M N : X.Modules} (φ : M ⟶ N) :
-    IsIso φ ↔ IsIso φ.mapPresheaf := by
-  rw [Hom.isIso_iff_isIso_app, NatTrans.isIso_iff_isIso_app]
-  refine ⟨fun h U ↦ ?_, fun h U ↦ ?_⟩
-  · rw [mapPresheaf_app]
-    exact (ConcreteCategory.isIso_iff_bijective _).mpr
-      ((ConcreteCategory.isIso_iff_bijective _).mp (h U.unop))
-  · have happ := h (op U); rw [mapPresheaf_app] at happ
-    exact (ConcreteCategory.isIso_iff_bijective _).mpr
-      ((ConcreteCategory.isIso_iff_bijective _).mp happ)
-
 /-- An `𝒪_X`-module `M` such that `M` and `M^∨` are finitely presented is reflexive if and only
 if every stalk `M_x` is reflexive over `𝒪_{X,x}` (Stacks, Lemma 31.13.5 (0AY3)). -/
 @[stacks 0AY3]
 theorem isReflexive_iff_forall_stalk_of_isFinitePresentation (M : X.Modules)
     [M.IsFinitePresentation] [((ihom M).obj (𝟙_ X.Modules)).IsFinitePresentation] :
     M.IsReflexive ↔ ∀ x : X, Module.IsReflexive (X.presheaf.stalk x) (M.presheaf.stalk x) := by
-  refine ⟨fun ⟨h⟩ x ↦ ⟨?_⟩, fun h ↦ ⟨?_⟩⟩
-  · have := (isIso_iff_isIso_mapPresheaf (doubleDualMap M)).mp h
-    have hbij : Function.Bijective ((doubleDualMap M).stalkₗ x) := by
-      rw [Hom.coe_stalkₗ]
-      exact (ConcreteCategory.isIso_iff_bijective _).mp
-        ((TopCat.Presheaf.stalkFunctor _ x).map_isIso _)
-    rw [← doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap M x, LinearMap.coe_comp]
+  have hstalk : M.IsReflexive ↔ ∀ x : X, Function.Bijective ((doubleDualMap M).stalkₗ x) := by
+    -- `Hom.coe_stalkₗ` identifies `stalkₗ` with the presheaf stalk functor on `mapPresheaf`,
+    -- which is definitionally the stalk map in `isIso_iff_forall_bijective_stalkMap`.
+    have hcoe (x : X) :
+        ⇑((doubleDualMap M).stalkₗ x) =
+          ((TopCat.Presheaf.stalkFunctor AddCommGrpCat x).map
+            ((PresheafOfModules.toPresheaf X.ringCatSheaf.obj).map (doubleDualMap M).val)) :=
+      Hom.coe_stalkₗ (doubleDualMap M) x
+    refine ⟨fun ⟨h⟩ x ↦ ?_, fun h ↦ ⟨?_⟩⟩
+    · rw [hcoe x]
+      exact (SheafOfModules.isIso_iff_forall_bijective_stalkMap (doubleDualMap M)).mp h x
+    · refine (SheafOfModules.isIso_iff_forall_bijective_stalkMap (doubleDualMap M)).mpr fun x ↦ ?_
+      rw [← hcoe x]
+      exact h x
+  refine hstalk.trans (forall_congr' fun x ↦ ⟨fun hbij ↦ ⟨?_⟩, fun _ ↦ ?_⟩)
+  · rw [← doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap M x, LinearMap.coe_comp]
     exact (doubleDualStalkLinearEquiv M x).bijective.comp hbij
-  · have hstalk (x : X) : Function.Bijective ((doubleDualMap M).stalkₗ x) := by
-      have := h x
-      have heq : ⇑((doubleDualMap M).stalkₗ x) = ⇑(doubleDualStalkLinearEquiv M x).symm ∘
-          ⇑(Module.Dual.eval (X.presheaf.stalk x) (M.presheaf.stalk x)) := by
-        rw [← doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap M x]
-        ext z; exact (LinearEquiv.symm_apply_apply (doubleDualStalkLinearEquiv M x) _).symm
-      rw [heq]
-      exact (doubleDualStalkLinearEquiv M x).symm.bijective.comp (Module.bijective_dual_eval _ _)
-    let ψ : (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat.{u} X) ⟶
-        ⟨((ihom ((ihom M).obj (𝟙_ X.Modules))).obj (𝟙_ X.Modules)).presheaf,
-          ((ihom ((ihom M).obj (𝟙_ X.Modules))).obj (𝟙_ X.Modules)).isSheaf⟩ :=
-      ObjectProperty.homMk (doubleDualMap M).mapPresheaf
-    have : IsIso ψ := (TopCat.Presheaf.isIso_iff_stalkFunctor_map_iso ψ).mpr fun x ↦
-      (ConcreteCategory.isIso_iff_bijective _).mpr (by erw [← Hom.coe_stalkₗ]; exact hstalk x)
-    exact (isIso_iff_isIso_mapPresheaf (doubleDualMap M)).mpr
-      (Functor.map_isIso (TopCat.Sheaf.forget _ _) ψ)
+  · have heq : ⇑((doubleDualMap M).stalkₗ x) = ⇑(doubleDualStalkLinearEquiv M x).symm ∘
+        ⇑(Module.Dual.eval (X.presheaf.stalk x) (M.presheaf.stalk x)) := by
+      rw [← doubleDualStalkLinearEquiv_comp_stalkₗ_doubleDualMap M x]
+      ext z; exact (LinearEquiv.symm_apply_apply (doubleDualStalkLinearEquiv M x) _).symm
+    rw [heq]
+    exact (doubleDualStalkLinearEquiv M x).symm.bijective.comp (Module.bijective_dual_eval _ _)
 
 /-- On a locally Noetherian scheme, a coherent `𝒪_X`-module is reflexive if and only if every
 stalk `M_x` is reflexive over `𝒪_{X,x}` (Stacks, Lemma 31.13.5 (0AY3)). -/
@@ -263,9 +241,6 @@ theorem isReflexive_iff_forall_stalk [IsLocallyNoetherian X] (M : X.Modules)
     [M.IsQuasicoherent] [M.IsFiniteType] :
     M.IsReflexive ↔ ∀ x : X, Module.IsReflexive (X.presheaf.stalk x) (M.presheaf.stalk x) := by
   have := (isPseudoCoherent_of_isLocallyNoetherian M).isFinitePresentation
-  have := isQuasicoherent_unit X
-  have : (𝟙_ X.Modules).IsFiniteType :=
-    SheafOfModules.instIsFiniteTypeOfIsFinitePresentation (𝟙_ X.Modules)
   exact isReflexive_iff_forall_stalk_of_isFinitePresentation M
 
 private theorem bijective_localized_dual_eval_of_stalk (M : X.Modules) [M.IsQuasicoherent]
@@ -277,17 +252,10 @@ private theorem bijective_localized_dual_eval_of_stalk (M : X.Modules) [M.IsQuas
     Function.Bijective (LocalizedModule.map p.primeCompl (Module.Dual.eval Γ(X, U) Γ(M, U))) ↔
       Module.IsReflexive (X.presheaf.stalk y.val) (M.presheaf.stalk y.val) := by
   intro y
-  have hp' : U.property.primeIdealOf y = ⟨p, inferInstance⟩ := PrimeSpectrum.ext
-    (congrArg PrimeSpectrum.asIdeal (U.property.isOpenImmersion_fromSpec.base_open.injective
-      (U.property.fromSpec_primeIdealOf y)))
   let := X.presheaf.algebra_section_stalk y; let := M.moduleSectionStalk y
   let := M.isScalarTower_sectionStalk y
-  have : IsLocalization.AtPrime (X.presheaf.stalk y.val) p := Eq.mp (congrArg
-    (fun I : PrimeSpectrum Γ(X, U) ↦ IsLocalization.AtPrime (X.presheaf.stalk y.val) I.asIdeal) hp')
-    (U.property.isLocalization_stalk y)
-  have : IsLocalizedModule p.primeCompl (M.germₗ y) := Eq.mp (congrArg
-    (fun I : PrimeSpectrum Γ(X, U) ↦ IsLocalizedModule I.asIdeal.primeCompl (M.germₗ y)) hp')
-    (M.isLocalizedModule_germₗ y U.property)
+  obtain ⟨_, _⟩ := isLocalization_stalk_and_isLocalizedModule_germₗ_fromSpec
+    U.property M ⟨p, inferInstance⟩
   exact (LocalizedModule.bijective_map_dual_eval_iff p.primeCompl
     (X.presheaf.stalk y.val) (M.germₗ y)).trans
     ⟨fun h ↦ ⟨h⟩, fun _ ↦ Module.bijective_dual_eval _ _⟩
@@ -329,8 +297,6 @@ theorem IsReflexive.two_le_stalkDepth [IsLocallyNoetherian X] (F : X.Modules)
     [F.IsQuasicoherent] [F.IsFiniteType] [F.IsReflexive] (x : X) (hdepth : 2 ≤
       IsLocalRing.depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
     2 ≤ F.stalkDepth x := by
-  have := isQuasicoherent_ihom_of_isLocallyNoetherian F (𝟙_ X.Modules)
-  have := isFiniteType_ihom_of_isLocallyNoetherian F (𝟙_ X.Modules)
   rw [stalkDepth_congr (IsReflexive.doubleDualIso F) x]
   exact le_stalkDepth_dual ((ihom F).obj (𝟙_ X.Modules)) x le_rfl hdepth
 
@@ -343,14 +309,11 @@ theorem IsReflexive.two_le_stalkDepth_of_isNormalScheme [IsLocallyNoetherian X]
 
 /-! ### Reflexive duals and reflexive hulls -/
 
-/-- On a normal locally Noetherian scheme, `𝓗om(F, 𝒪_X)` is reflexive for coherent `F`
-(Stacks 0AY4). -/
-@[stacks 0AY4]
+/-- On a normal locally Noetherian scheme, `𝓗om(F, 𝒪_X)` is reflexive for coherent `F` (the
+normal special case of Stacks, Lemma 31.13.8 (0AY4)). -/
 instance isReflexive_dual_of_isNormalScheme [IsLocallyNoetherian X]
     [TauCeti.AlgebraicGeometry.IsNormalScheme X] (F : X.Modules)
     [F.IsQuasicoherent] [F.IsFiniteType] : ((ihom F).obj (𝟙_ X.Modules)).IsReflexive := by
-  have := isQuasicoherent_unit X
-  have := SheafOfModules.instIsFiniteTypeOfIsFinitePresentation (𝟙_ X.Modules)
   rw [isReflexive_iff_forall_stalk]; intro x
   have := (isPseudoCoherent_of_isLocallyNoetherian F).isFinitePresentation
   have := finite_stalk F x
@@ -363,19 +326,23 @@ abbrev reflexiveHull (F : X.Modules) : X.Modules :=
 /-- The canonical unit morphism `F ⟶ F^∨∨` into the reflexive hull, given by evaluation. -/
 abbrev reflexiveHullUnit (F : X.Modules) : F ⟶ reflexiveHull F := doubleDualMap F
 
-/-- Universal lift `F^∨∨ ⟶ G` of `f : F ⟶ G` into reflexive `G` (Stacks, Remark 31.13.9 (0EBH)). -/
+/-- Lift `F^∨∨ ⟶ G` of `f : F ⟶ G` into a reflexive module `G`, unique when `F^∨` is reflexive
+(e.g. on normal locally Noetherian schemes via `isReflexive_dual_of_isNormalScheme`; Stacks,
+Remark 31.13.9 (0EBH)). -/
 @[stacks 0EBH]
 def reflexiveHullLift {F G : X.Modules} [G.IsReflexive] (f : F ⟶ G) : reflexiveHull F ⟶ G :=
   (pre ((pre f).app (𝟙_ X.Modules))).app (𝟙_ X.Modules) ≫ (IsReflexive.doubleDualIso G).inv
 
-/-- Precomposing the universal lift `F^∨∨ ⟶ G` with the unit `F ⟶ F^∨∨` recovers `f`. -/
+/-- Precomposing the lift `reflexiveHullLift f : F^∨∨ ⟶ G` with the unit `F ⟶ F^∨∨` recovers
+`f`. -/
 @[reassoc (attr := simp)]
 theorem reflexiveHullUnit_comp_reflexiveHullLift {F G : X.Modules} [G.IsReflexive] (f : F ⟶ G) :
     reflexiveHullUnit F ≫ reflexiveHullLift f = f := by
   rw [reflexiveHullLift, ← Category.assoc, ← doubleDualMap_naturality, Category.assoc,
     ← IsReflexive.doubleDualIso_hom G, Iso.hom_inv_id, Category.comp_id]
 
-/-- Uniqueness of the universal lift out of the reflexive hull when `F^∨` is reflexive. -/
+/-- Uniqueness of the lift `reflexiveHullLift f` out of the reflexive hull when `F^∨` is
+reflexive. -/
 theorem reflexiveHullLift_unique {F G : X.Modules} [((ihom F).obj (𝟙_ X.Modules)).IsReflexive]
     [G.IsReflexive] (f : F ⟶ G) (g : reflexiveHull F ⟶ G) (hg : reflexiveHullUnit F ≫ g = f) :
     g = reflexiveHullLift f := by
@@ -401,7 +368,8 @@ theorem reflexiveHullLift_reflexiveHullUnit (F : X.Modules)
     reflexiveHullLift (reflexiveHullUnit F) = 𝟙 (reflexiveHull F) :=
   (reflexiveHullLift_unique _ _ (Category.comp_id _)).symm
 
-/-- The universal lift is compatible with postcomposition by a morphism of reflexive modules. -/
+/-- The lift `reflexiveHullLift` is compatible with postcomposition by a morphism of reflexive
+modules. -/
 theorem reflexiveHullLift_comp {F G H : X.Modules} [((ihom F).obj (𝟙_ X.Modules)).IsReflexive]
     [G.IsReflexive] [H.IsReflexive] (f : F ⟶ G) (g : G ⟶ H) :
     reflexiveHullLift f ≫ g = reflexiveHullLift (f ≫ g) :=

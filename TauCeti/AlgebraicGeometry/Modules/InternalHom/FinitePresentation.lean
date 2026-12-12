@@ -35,7 +35,6 @@ Consequently, a depth bound `n ≤ 2` on `N_x` (or on `𝒪_{X,x}` for the dual)
 
 * [Stacks Project, Lemma 15.24.10](https://stacks.math.columbia.edu/tag/0AV5)
 * [Stacks Project, Lemma 17.22.4](https://stacks.math.columbia.edu/tag/01CP)
-* [Stacks Project, Lemma 31.13.11](https://stacks.math.columbia.edu/tag/0EBI)
 -/
 
 public section
@@ -80,12 +79,15 @@ private theorem isFinitePresentation_ihom_of_presentation [IsLocallyNoetherian X
   have : P.relations.IsFiniteType := SheafOfModules.Presentation.IsFinite.isFiniteType_relations
   have : Finite P.generators.I := SheafOfModules.GeneratingSections.IsFiniteType.finite
   have : Finite P.relations.I := SheafOfModules.GeneratingSections.IsFiniteType.finite
-  obtain ⟨h1, h2⟩ := isFinitePresentation_ihom_free P.generators.I N
-  obtain ⟨h3, _⟩ := isFinitePresentation_ihom_free P.relations.I N
+  obtain ⟨_, _⟩ := isFinitePresentation_ihom_free P.generators.I N
+  obtain ⟨_, _⟩ := isFinitePresentation_ihom_free P.relations.I N
   have e := TauCeti.ihomIsoKernelOfIsColimit f P.generators.π
     (by dsimp only [f]; rw [Category.assoc, kernel.condition, Limits.comp_zero]) P.isColimit N
+  let g : (ihom (SheafOfModules.free (R := X.ringCatSheaf) P.generators.I : X.Modules)).obj N ⟶
+      (ihom (SheafOfModules.free (R := X.ringCatSheaf) P.relations.I : X.Modules)).obj N :=
+    (pre f).app N
   exact (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso e.symm
-    (@isFinitePresentation_kernel X _ _ _ ((pre f).app N) h1 h2 h3)
+    (isFinitePresentation_kernel g)
 
 /-- On a locally Noetherian scheme, internal Hom between coherent `𝒪_X`-modules is finitely
 presented. -/
@@ -162,16 +164,6 @@ theorem dualStalkLinearEquiv_germ_apply (M : X.Modules) [M.IsFinitePresentation]
         (((ihom M).obj (𝟙_ X.Modules)).presheaf.germ U x hx s) (M.presheaf.germ U x hx m)) = _
   rw [ihomStalkLinearEquiv_germ_apply]
   exact unitStalkLinearEquiv_symm_germ x U hx _
-
-/-- Every stalk of a quasi-coherent finite-type `𝒪_X`-module is finite over `𝒪_{X,x}`. -/
-theorem finite_stalk (M : X.Modules) [M.IsQuasicoherent] [M.IsFiniteType] (x : X) :
-    Module.Finite (X.presheaf.stalk x) (M.presheaf.stalk x) := by
-  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
-  have := M.finite_sections_of_isAffineOpen U hU; let x' : U := ⟨x, hxU⟩
-  let := X.presheaf.algebra_section_stalk x'; let := M.moduleSectionStalk x'
-  let := M.isScalarTower_sectionStalk x'; have := hU.isLocalization_stalk x'
-  have := M.isLocalizedModule_germₗ x' hU
-  exact Module.Finite.of_isLocalizedModule (hU.primeIdealOf x').asIdeal.primeCompl (M.germₗ x')
 
 /-- On a locally Noetherian scheme, a depth bound `n ≤ 2` on the stalk `N_x` of a coherent module
 passes to `𝓗om(M, N)_x` for any coherent module `M`. -/

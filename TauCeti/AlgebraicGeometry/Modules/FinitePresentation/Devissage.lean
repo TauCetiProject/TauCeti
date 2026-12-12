@@ -81,8 +81,7 @@ private theorem exists_hom_restrict_fromSpec_germ_ne_zero (F G : X.Modules)
   have := F.isLocalizedModule_germₗ x hU
   have := G.isLocalizedModule_germₗ x hU
   have := F.finitePresentation_sections_of_isAffineOpen U hU
-  have : Module.Finite (X.presheaf.stalk x) (F.presheaf.stalk x) :=
-    Module.Finite.of_isLocalizedModule (hU.primeIdealOf x).asIdeal.primeCompl (F.germₗ x)
+  have : Module.Finite (X.presheaf.stalk x) (F.presheaf.stalk x) := finite_stalk F x
   obtain ⟨ψ₀, hψ₀⟩ := TauCeti.IsLocalRing.exists_linearMap_ne_zero_of_isSimpleModule
     (R := X.presheaf.stalk x) (M := F.presheaf.stalk x) (N := G.presheaf.stalk x)
   obtain ⟨v, hv⟩ : ∃ v, ψ₀ v ≠ 0 := by
