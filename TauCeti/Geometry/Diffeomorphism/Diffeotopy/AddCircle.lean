@@ -111,7 +111,8 @@ private theorem hasDerivAt_slice (s x : ℝ) :
 include hL hn hper hpos in
 /-- Each slice `L (s, ·)` is a lift with positive derivative, hence a bijection of `ℝ`. -/
 private theorem bijective_slice (s : ℝ) : Bijective fun x ↦ L (s, x) := by
-  obtain ⟨G, hl, hr, -⟩ := exists_lift_inverse (hasDerivAt_slice hL hn s) (hper s) (hpos s)
+  obtain ⟨G, hl, hr, -⟩ :=
+    exists_lift_inverse (Fact.out : 0 < T).ne' (hasDerivAt_slice hL hn s) (hper s) (hpos s)
   exact ⟨hl.injective, hr.surjective⟩
 
 variable (L) in

@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -63,6 +66,10 @@ A continuous strictly monotone function on a preconnected linearly ordered space
 points, with limits `a` and `b` at its two ends, has range the open interval between them,
 `StrictMono.range_eq_Ioo_of_tendsto` and `StrictAnti.range_eq_Ioo_of_tendsto`.
 
+The inverse of a continuous bijection from a conditionally complete densely ordered linear order
+to a linearly ordered space with closed order relation is continuous,
+`Continuous.continuous_symm_of_orderTopology`.
+
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
@@ -76,6 +83,10 @@ A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
 `[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
 `Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
+
+A continuous map from a preconnected additive group to an Archimedean linearly ordered additive
+group that shifts by a nonzero constant over a fixed step is surjective,
+`Continuous.surjective_of_forall_add_eq_add`.
 -/
 
 public section
@@ -403,6 +414,21 @@ theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLi
   rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
   exact ⟨⟨t, htab⟩, ht, ht0⟩
 
+/-- A continuous function from a preconnected additive group to an Archimedean linearly ordered
+additive group satisfying `f (x + T) = f x + a` with `a ≠ 0` is surjective. -/
+theorem Continuous.surjective_of_forall_add_eq_add [AddGroup X] [PreconnectedSpace X]
+    [AddCommGroup α] [IsOrderedAddMonoid α] [Archimedean α] {f : X → α} {T : X} {a : α}
+    (hf : Continuous f) (ha : a ≠ 0) (hper : ∀ x, f (x + T) = f x + a) :
+    Function.Surjective f := fun y ↦ by
+  have hshift (k : ℤ) : f (k • T) = f 0 + k • a := by
+    simpa only [AddConstMap.coe_mk] using
+      AddConstMapClass.map_zsmul_const (⟨f, hper⟩ : AddConstMap X α T a) k
+  obtain ⟨k, hk⟩ := TauCeti.exists_lt_zsmul ha |y - f 0|
+  refine intermediate_value_univ ((-k) • T) (k • T) hf ?_
+  rw [hshift, hshift, neg_zsmul, ← sub_eq_add_neg]
+  exact ⟨sub_le_comm.1 ((le_abs_self (f 0 - y)).trans (by rw [abs_sub_comm]; exact hk.le)),
+    sub_le_iff_le_add'.1 ((le_abs_self (y - f 0)).trans hk.le)⟩
+
 namespace TauCeti
 
 /-- If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point
@@ -440,6 +466,21 @@ theorem exists_mem_closure_inter_closure_Ico_subset [ConditionallyCompleteLinear
   exact hN (a := OrderDual.toDual t) ⟨ht.2, ht.1⟩
 
 end TauCeti
+
+/-- The inverse of a continuous bijection from a conditionally complete densely ordered linear
+order to a linearly ordered space with closed order relation is continuous. -/
+theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : Type v}
+    [ConditionallyCompleteLinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {e : α ≃ β} (he : Continuous e) :
+    Continuous e.symm := by
+  have inv {γ : Type v} [LinearOrder γ] [TopologicalSpace γ] [OrderClosedTopology γ]
+      (i : α ≃o γ) : Continuous i.symm := by
+    refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+    rw [i.symm.preimage_Ioi, i.symm.preimage_Iio]
+    exact ⟨isOpen_Ioi, isOpen_Iio⟩
+  rcases he.strictMono_of_inj e.injective with hm | ha
+  · exact inv (γ := β) ⟨e, hm.le_iff_le⟩
+  · exact inv (γ := βᵒᵈ) ⟨e, ha.le_iff_ge⟩
 
 /-- The inverse `invFunOn f (Icc a b)` of a function continuous and strictly increasing on `[a, b]`
 is continuous on `[f a, f b]`. -/
