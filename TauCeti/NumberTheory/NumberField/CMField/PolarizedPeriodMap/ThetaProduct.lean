@@ -41,8 +41,8 @@ of Riemann's theta relation.
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.isRiemannTuple`: the Riemann tuple `(a_k, b_k w)`.
 * `TauCeti.PolarizedPeriodMap.IsThetaTorus.thetaProduct_mem_thetaSpace`: theta products are theta
   functions of the twisted datum of degree `r`.
-* `TauCeti.PolarizedPeriodMap.prod_twistedTranslate_thetaCoord`: translating the `k`-th factor by
-  `a_k Q y` turns `P(μ)` into a phase times `P(a s + μ)`.
+* `TauCeti.PolarizedPeriodMap.prod_twistedTranslate_thetaCoord`: applying the twisted translation
+  by `a_k Q y` to the `k`-th factor turns `P(μ)` into a phase times `P(a s + μ)`.
 
 ## Attribution
 
@@ -89,7 +89,8 @@ variable {x}
 /-- The actions of two elements of `E` on `V` commute. -/
 private theorem scalarAction_comm (c c' : E) (v : V) :
     x.scalarAction c (x.scalarAction c' v) = x.scalarAction c' (x.scalarAction c v) := by
-  rw [← mul_apply_eq_comp, ← map_mul, mul_comm, map_mul, mul_apply_eq_comp]
+  simpa only [mul_apply_eq_comp] using
+    DFunLike.congr_fun ((Commute.all c c').map x.scalarAction).eq v
 
 /-- If `Σ_k conj (a_k) a_k = m`, then `Σ_k E_B (a_k u, a_k v) = m E_B (u, v)`. -/
 theorem sum_riemannForm_scalarAction {a : K → 𝓞 E} {m : ℕ}
@@ -106,9 +107,9 @@ theorem sum_riemannForm_scalarAction {a : K → 𝓞 E} {m : ℕ}
 /-- **The twist of a theta product.** If `v` is dual to `Λ_0` and `Σ_k conj (a_k) μ_k = t`, then
 `Π_k exp (2πi E_B (a_{μ_k}, a_k v)) = exp (2πi E_B (a_t, v))`, as `Σ_k conj (a_k) a_{μ_k}` is
 congruent to `a_t` modulo `Λ_0`. -/
-theorem prod_circleExp_riemannForm_liftPoint {a : K → 𝓞 E} {μ : K → D.dualTorsion}
+theorem prod_circleExp_riemannForm_liftPoint {a : K → 𝓞 E} {μ : K → n → AdeleQuotient (𝓞 E) E}
     {t : n → AdeleQuotient (𝓞 E) E}
-    (ht : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) • (μ k : n → AdeleQuotient (𝓞 E) E) = t)
+    (ht : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) • μ k = t)
     {v : V} (hv : v ∈ x.form.riemannForm.dualSubmodule x.periodLattice) :
     ∏ k, Circle.exp (2 * π * x.form.riemannForm (x.liftPoint (μ k))
       (x.scalarAction (algebraMap (𝓞 E) E (a k)) v)) =
@@ -119,10 +120,10 @@ theorem prod_circleExp_riemannForm_liftPoint {a : K → 𝓞 E} {μ : K → D.du
   have h (k : K) : x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E
       (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k))) v =
         x.form.riemannForm (x.liftPoint (μ k)) (x.scalarAction (algebraMap (𝓞 E) E (a k)) v) := by
-    rw [riemannForm_scalarAction_left, IsCMField.star_eq_complexConj,
-      ← RingOfIntegers.coe_eq_algebraMap (IsCMField.ringOfIntegersComplexConj E (a k)),
-      IsCMField.coe_ringOfIntegersComplexConj, IsCMField.complexConj_apply_apply,
-      RingOfIntegers.coe_eq_algebraMap]
+    simpa only [← RingOfIntegers.coe_eq_algebraMap, IsCMField.star_eq_complexConj,
+      IsCMField.coe_ringOfIntegersComplexConj, IsCMField.complexConj_apply_apply] using
+      riemannForm_scalarAction_left x
+        (algebraMap (𝓞 E) E (IsCMField.ringOfIntegersComplexConj E (a k))) (x.liftPoint (μ k)) v
   simp only [map_sum, LinearMap.sum_apply, Finset.mul_sum, h]
 
 /-- **The Riemann tuples of a theta torus.** If `Σ_k conj (a_k) a_k = r` and
@@ -180,7 +181,8 @@ theorem IsThetaTorus.thetaProduct_mem_thetaSpace (hx : x.IsThetaTorus) {ϑ : V �
   simp only [AppellHumbertData.semichar_add, Pi.mul_apply, semichar_paddedAppellHumbertData_apply,
     AppellHumbertData.semichar_ofAddChar, AppellHumbertData.riemannChar_apply, D₀,
     semichar_appellHumbertData_apply, riemannForm_appellHumbertData, Finset.prod_mul_distrib,
-    prod_circleExp_riemannForm_liftPoint ht (x.latticeOver_le_dualSubmodule_periodLattice
+    prod_circleExp_riemannForm_liftPoint (μ := fun k ↦ (μ k : n → AdeleQuotient (𝓞 E) E)) ht
+      (x.latticeOver_le_dualSubmodule_periodLattice
       (D.rTorsion_le_lagrangian.trans D.lagrangian_le_dualTorsion) l.property)]
   simp only [β] at hχ
   rw [← Circle.exp_sum, hχ, Circle.exp_natCast_mul]
@@ -223,6 +225,7 @@ theorem prod_twistedTranslate_thetaCoord {ϑ : V → ℂ}
     exact x.scalarAction_rescaledBeta_mem_latticeOver le_rfl (by simp [u, hy])
   rw [thetaProduct_def]
   simp only [hk, hβ, Pi.smul_apply, smul_eq_mul, Finset.prod_mul_distrib, ← Circle.coe_prod, h₁,
-    prod_circleExp_riemannForm_liftPoint ht hu, Circle.coe_mul]
+    prod_circleExp_riemannForm_liftPoint
+    (μ := fun k ↦ (μ k : n → AdeleQuotient (𝓞 E) E)) ht hu, Circle.coe_mul]
 
 end TauCeti.PolarizedPeriodMap
