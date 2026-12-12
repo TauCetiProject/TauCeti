@@ -40,7 +40,7 @@ implementing partial isometries assemble into the unitary
 
 public section
 
-open TauCeti Matrix
+open Matrix
 
 variable {𝕜 n m : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 
@@ -76,8 +76,8 @@ theorem NonUnitalStarAlgHom.exists_mem_unitary_mul_map_mul_star_eq_iff
         have hψ := h1ψ.isIdempotentElem.rank_one_sub_add_rank
         omega)).exists_mul_conjTranspose_mul_self_eq
     rw [← star_eq_conjTranspose] at hvφ hvψ hv hwφ hwψ hw
-    exact φ.exists_mem_unitary_mul_map_mul_star_eq ψ i (isPartialIsometry_iff.mpr hv) hvφ hvψ
-      (isPartialIsometry_iff.mpr hw) hwφ hwψ
+    exact φ.exists_mem_unitary_mul_map_mul_star_eq ψ i (isStarPartialIsometry_iff.mpr hv) hvφ hvψ
+      (isStarPartialIsometry_iff.mpr hw) hwφ hwψ
 
 /-- Any two unital `⋆`-homomorphisms `Mₙ(𝕜) → Mₘ(𝕜)` over `𝕜 = ℝ` or `ℂ` are conjugate by a
 unitary of `Mₘ(𝕜)`. -/

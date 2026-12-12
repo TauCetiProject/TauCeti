@@ -63,7 +63,7 @@ spectral order (`Matrix.conjTranspose_mul_self_eq_zero`).
   isometry `v` gives `vᴴ * v ∼ v * vᴴ`. Conversely every equivalence is implemented by a partial
   isometry (`Matrix.IsMurrayVonNeumannEquivalent.exists_mul_conjTranspose_mul_self_eq`), so for
   square matrices the implementing elements are Tau Ceti's partial isometries
-  (`Matrix.isMurrayVonNeumannEquivalent_iff_exists_isPartialIsometry`).
+  (`Matrix.isMurrayVonNeumannEquivalent_iff_exists_isStarPartialIsometry`).
 * `Matrix.isMurrayVonNeumannEquivalent_of_isStarProjection`: over a star-ordered proper star
   ring, a matrix `v` with `vᴴ * v` a projection implements `vᴴ * v ∼ v * vᴴ`.
 * `Matrix.isMurrayVonNeumannEquivalent_iff_exists_mem_unitary_mul_fromBlocks_mul_star`: projections
@@ -91,8 +91,6 @@ spectral order (`Matrix.conjTranspose_mul_self_eq_zero`).
 -/
 
 public section
-
-open TauCeti
 
 namespace Matrix
 
@@ -168,10 +166,10 @@ theorem isMurrayVonNeumannEquivalent_of_mul_conjTranspose_mul_self_eq {v : Matri
   · rw [IsIdempotentElem, ← Matrix.mul_assoc, hv]
   · rw [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_conjTranspose]
 
-/-- For square matrices, a partial isometry in the sense of `TauCeti.IsPartialIsometry` implements
+/-- For square matrices, a partial isometry in the sense of `IsStarPartialIsometry` implements
 the equivalence of its initial and final projections. -/
-theorem _root_.TauCeti.IsPartialIsometry.isMurrayVonNeumannEquivalent {v : Matrix m m R}
-    (hv : IsPartialIsometry v) : IsMurrayVonNeumannEquivalent (star v * v) (v * star v) :=
+theorem _root_.IsStarPartialIsometry.isMurrayVonNeumannEquivalent {v : Matrix m m R}
+    (hv : IsStarPartialIsometry v) : IsMurrayVonNeumannEquivalent (star v * v) (v * star v) :=
   isMurrayVonNeumannEquivalent_of_mul_conjTranspose_mul_self_eq hv.mul_star_mul_self
 
 /-- **Compression of a projection.** If `wᴴ * w` acts as the identity on the range of the
@@ -327,12 +325,12 @@ theorem IsMurrayVonNeumannEquivalent.exists_mul_conjTranspose_mul_self_eq {p : M
 
 /-- Square matrix projections are equivalent exactly when they are the initial and final
 projections of a partial isometry. -/
-theorem isMurrayVonNeumannEquivalent_iff_exists_isPartialIsometry {p q : Matrix m m R} :
+theorem isMurrayVonNeumannEquivalent_iff_exists_isStarPartialIsometry {p q : Matrix m m R} :
     IsMurrayVonNeumannEquivalent p q ↔
-      ∃ v : Matrix m m R, IsPartialIsometry v ∧ star v * v = p ∧ v * star v = q := by
+      ∃ v : Matrix m m R, IsStarPartialIsometry v ∧ star v * v = p ∧ v * star v = q := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
-    exact ⟨v, isPartialIsometry_iff.mpr hv, hvp, hvq⟩
+    exact ⟨v, isStarPartialIsometry_iff.mpr hv, hvp, hvq⟩
   · rintro ⟨v, hv, rfl, rfl⟩
     exact hv.isMurrayVonNeumannEquivalent
 
