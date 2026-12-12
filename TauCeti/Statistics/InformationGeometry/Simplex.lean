@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Analysis.Convex.StdSimplex.Boundary
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -458,22 +459,25 @@ theorem toLinearMap_ofPerm_apply (σ : Equiv.Perm (Fin m)) (p : Fin m → ℝ) :
 /-- The congruent embedding of `S_m` into `S_N`, `N = ∑ i, k i`, that splits block `i` into
 `k i` parts of equal weight `1 / k i`, for positive integers `k i`. -/
 def split (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) : CongruentEmbedding m (∑ i, k i) :=
-  mk' (fun j ↦ (finSigmaFinEquiv.symm j).1) (fun j ↦ ((k (finSigmaFinEquiv.symm j).1 : ℕ) : ℝ)⁻¹)
+  mk' (multiIndexWord k) (fun j ↦ ((k (multiIndexWord k j) : ℕ) : ℝ)⁻¹)
     (fun j ↦ inv_pos.2 (Nat.cast_pos.2 (hk _))) fun i ↦ by
-      rw [sum_filter, ← Equiv.sum_comp finSigmaFinEquiv, Fintype.sum_sigma]
-      have hki : (k i : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hk i).ne'
-      simp [hki]
+      calc
+        _ = ∑ _j ∈ univ.filter (fun j ↦ multiIndexWord k j = i), (k i : ℝ)⁻¹ :=
+          sum_congr rfl fun j hj ↦ by rw [(mem_filter.mp hj).2]
+        _ = 1 := by
+          rw [sum_const, card_filter_multiIndexWord_eq, nsmul_eq_mul,
+            mul_inv_cancel₀ (Nat.cast_ne_zero.2 (hk i).ne')]
 
 /-- The blocks of the splitting embedding. -/
 @[simp]
-theorem split_block (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) (j : Fin (∑ i, k i)) :
-    (split k hk).block j = (finSigmaFinEquiv.symm j).1 :=
-  congrFun (mk'_block ..) j
+theorem split_block (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) :
+    (split k hk).block = multiIndexWord k :=
+  mk'_block ..
 
 /-- The weights of the splitting embedding. -/
 @[simp]
 theorem split_q (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) (j : Fin (∑ i, k i)) :
-    (split k hk).q j = ((k (finSigmaFinEquiv.symm j).1 : ℕ) : ℝ)⁻¹ :=
+    (split k hk).q j = ((k (multiIndexWord k j) : ℕ) : ℝ)⁻¹ :=
   congrFun (mk'_q ..) j
 
 /-- The splitting embedding maps the point `(k i / N)ᵢ` of `S_m`, `N = ∑ j, k j`, to the centre
@@ -482,7 +486,7 @@ theorem toLinearMap_split_div_sum (k : Fin m → ℕ) (hk : ∀ i, 0 < k i) :
     (split k hk).toLinearMap (fun i ↦ (k i : ℝ) / (∑ j, k j : ℕ)) =
       fun _ ↦ ((∑ j, k j : ℕ) : ℝ)⁻¹ := by
   ext j
-  have hkj : (k (finSigmaFinEquiv.symm j).1 : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hk _).ne'
+  have hkj : (k (multiIndexWord k j) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hk _).ne'
   rw [toLinearMap_apply, split_block, split_q]
   field_simp
 
