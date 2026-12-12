@@ -244,6 +244,17 @@ noncomputable def fppfHomogeneousQuotientIsoLineOrbitPoints [_root_.IsReduced H]
   fppfHomogeneousQuotientIsoProjectiveOrbitPoints _ m hm
     (coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient m hm)
 
+/-- The representing isomorphism for the stabilizer of a line restricts to the orbit map along
+the projection `G ⟶ G / Stab_G(k ∙ m)`. -/
+@[reassoc (attr := simp)]
+theorem fppfHomogeneousQuotientProjection_comp_fppfHomogeneousQuotientIsoLineOrbitPoints_hom
+    [_root_.IsReduced H] (m : M) (hm : Module.IsUnimodular k m) :
+    CommHopfAlgCat.fppfHomogeneousQuotientProjection H ((k ∙ m).stabilizerHopfIdeal H) ≫
+        (fppfHomogeneousQuotientIsoLineOrbitPoints m hm).hom.hom =
+      toProjectiveOrbitPoints m hm :=
+  fppfHomogeneousQuotientProjection_comp_toProjectiveOrbitPoints _ m hm
+    (coset_stabilizerHopfIdeal_span_singleton_eq_iff_exists_units_matrixCoefficient m hm)
+
 omit [IsAlgClosed k] [Algebra.FiniteType k H] in
 /-- If the matrix coefficients at `m` detect the left cosets of the rational points of the closed
 subgroup `N`, then the rational points of `N` are exactly the stabilizer of the base point `[m]`
