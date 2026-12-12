@@ -37,7 +37,7 @@ of `K`: `x` minimizes the residual `‖y - K x‖`.
   `range K + (range K)ᗮ`; and when `Y` is complete this domain is dense.
 * `TauCeti.exists_isLeastSquares_iff_mem_generalizedInverseDomain`: a least-squares solution
   exists exactly for `y ∈ range K + (range K)ᗮ`.
-* `TauCeti.generalizedInverse_apply_of_mem_orthogonal_ker`,
+* `TauCeti.generalizedInverse_apply_apply_of_mem_orthogonal_ker`,
   `TauCeti.generalizedInverse_apply_of_mem_orthogonal_range`: `K† (K x) = x` for `x ∈ (ker K)ᗮ`,
   and `K† z = 0` for `z ∈ (range K)ᗮ`.
 * `TauCeti.isLeastSquares_iff_sub_generalizedInverse_mem_ker`: for `y` in the domain of `K†`, the
@@ -184,10 +184,7 @@ theorem generalizedInverse_apply_eq_iff (y : (generalizedInverse K).domain) :
     generalizedInverse K y = x ↔ x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ ∧
       (y : Y) - K x ∈ (LinearMap.range (K : X →ₗ[𝕜] Y))ᗮ := by
   refine ⟨fun h => h ▸ generalizedInverse_apply_mem y, fun h => ?_⟩
-  have hmem : ((y : Y), x) ∈ (generalizedInverse K).graph := mem_graph_generalizedInverse_iff.mpr h
-  have hsub := sub_mem ((generalizedInverse K).mem_graph y) hmem
-  rw [graph_generalizedInverse_eq] at hsub
-  exact sub_eq_zero.mp (generalizedInverseGraph_snd_eq_zero _ hsub (by simp))
+  exact ((LinearPMap.image_iff y.property).mpr (mem_graph_generalizedInverse_iff.mpr h)).symm
 
 /-- For `x ∈ (ker K)ᗮ`, the value `K x` lies in the domain of `K†`. -/
 theorem apply_mem_domain_generalizedInverse (hx : x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ) :
@@ -200,7 +197,7 @@ theorem mem_domain_generalizedInverse_of_mem_orthogonal {z : Y}
   mem_domain_generalizedInverse_iff.mpr ⟨0, zero_mem _, by simpa using hz⟩
 
 /-- `K†` inverts `K` on `(ker K)ᗮ`: `K† (K x) = x`. -/
-theorem generalizedInverse_apply_of_mem_orthogonal_ker
+theorem generalizedInverse_apply_apply_of_mem_orthogonal_ker
     (hx : x ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ) :
     generalizedInverse K ⟨K x, apply_mem_domain_generalizedInverse hx⟩ = x :=
   (generalizedInverse_apply_eq_iff _).mpr ⟨hx, by simp⟩
