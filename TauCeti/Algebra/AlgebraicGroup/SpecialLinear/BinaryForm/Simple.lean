@@ -75,7 +75,8 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
 * `existsUnique_hom_binaryFormsSocle_bijective_of_isSimpleOrder`: the classification.
 * `exists_eq_smul_id_of_isSimpleOrder`: every endomorphism of a simple representation is a
   scalar, over every field.
-* `exists_finrank_eq_card_filter_choose_ne_zero_of_isSimpleOrder` and
+* `exists_finrank_eq_finrank_binaryFormsSocle_of_isSimpleOrder`,
+  `exists_finrank_eq_card_filter_choose_ne_zero_of_isSimpleOrder` and
   `exists_finrank_eq_prod_digits_of_isSimpleOrder`: the dimensions of the simple
   representations.
 * `exists_hom_binaryForms_bijective_of_isSimpleOrder_of_charZero`: in characteristic zero every
@@ -204,12 +205,10 @@ theorem exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder :
     rw [← Comodule.Hom.range_toSubmodule, Subcomodule.mem_toSubmodule, Subcomodule.subtype_apply]
     exact hle x.property
   let t := (binaryFormsSocle k d).subtype.codRestrictOfInjective p hp hmem
-  have ht : t ≠ 0 := fun h ↦ by
-    obtain ⟨x, hx, hx₀⟩ := Subcomodule.ne_bot_iff.mp (binaryFormsSocle_ne_bot (k := k) (d := d))
-    have hx' : p (t ⟨x, hx⟩) = (binaryFormsSocle k d).subtype ⟨x, hx⟩ :=
-      Comodule.Hom.apply_codRestrictOfInjective_apply _ p hp hmem ⟨x, hx⟩
-    rw [h, Comodule.Hom.zero_apply, map_zero, Subcomodule.subtype_apply] at hx'
-    exact hx₀ hx'.symm
+  -- The factorization is injective, because its composite with `p` is the inclusion.
+  have ht : t ≠ 0 := Comodule.Hom.ne_zero_of_injective <| .of_comp (f := p) <| by
+    rw [← Comodule.Hom.coe_comp, Comodule.Hom.comp_codRestrictOfInjective]
+    exact Subcomodule.subtype_injective _
   exact ⟨d, t.inverse (Comodule.Hom.bijective_of_ne_zero ht), Comodule.Hom.inverse_bijective _ _⟩
 
 end Simple
@@ -231,8 +230,7 @@ theorem exists_eq_smul_id_of_hom_binaryFormsSocle {d : ℕ}
       exact binaryFormsSocle_le_binaryForms (g _).property
   rw [Comodule.Hom.comp_apply, Subcomodule.subtype_apply] at hc
   refine ⟨c, Comodule.Hom.eq_of_apply_eq
-    (v := ⟨MvPolynomial.X 1 ^ d, X_one_pow_mem_binaryFormsSocle⟩)
-    (fun h ↦ pow_ne_zero d (MvPolynomial.X_ne_zero 1) (congrArg Subtype.val h)) (Subtype.ext ?_)⟩
+    (mk_X_one_pow_ne_zero X_one_pow_mem_binaryFormsSocle) (Subtype.ext ?_)⟩
   rw [← hc, Comodule.Hom.smul_apply, Comodule.Hom.id_apply, SetLike.val_smul]
 
 /-- **The socle of the binary forms of degree `d` maps nontrivially to the binary forms of degree
@@ -249,8 +247,8 @@ theorem eq_of_hom_binaryFormsSocle_ne_zero {d e : ℕ}
   have hc₀ : c ≠ 0 := by
     rintro rfl
     rw [zero_smul] at hc
-    have h0 := (g.injective_or_eq_zero.resolve_right hg) (hc.symm.trans (map_zero g).symm)
-    exact pow_ne_zero d (MvPolynomial.X_ne_zero 1) (congrArg Subtype.val h0)
+    exact mk_X_one_pow_ne_zero X_one_pow_mem_binaryFormsSocle
+      (g.injective_or_eq_zero.resolve_right hg (hc.symm.trans (map_zero g).symm))
   -- Compare the characters through which `B` acts on the line spanned by `yᵉ`.
   rw [← hc, map_smul, map_smul, lTensor_coact_X_one_pow] at hv
   have hχ := congrArg (fun t ↦ TensorProduct.lid k _
@@ -275,13 +273,11 @@ theorem exists_hom_binaryFormsSocle_binaryFormsSocle_bijective_iff {d e : ℕ} :
     (∃ g : Comodule.Hom k (coordinateHopfAlgebra k 2) (binaryFormsSocle k d)
       (binaryFormsSocle k e), Function.Bijective g) ↔ d = e := by
   refine ⟨fun ⟨g, hg⟩ ↦ ?_, ?_⟩
-  · -- A bijection onto the nonzero socle is not the zero map.
-    have hne : (binaryFormsSocle k e).subtype.comp g ≠ 0 := fun h ↦ by
-      obtain ⟨y, hy, hy₀⟩ := Subcomodule.ne_bot_iff.mp (binaryFormsSocle_ne_bot (k := k) (d := e))
-      obtain ⟨x, hx⟩ := hg.2 ⟨y, hy⟩
-      have hx' := DFunLike.congr_fun h x
-      rw [Comodule.Hom.comp_apply, hx, Subcomodule.subtype_apply, Comodule.Hom.zero_apply] at hx'
-      exact hy₀ hx'
+  · -- The composite with the inclusion is injective, so it is not the zero map.
+    have hne : (binaryFormsSocle k e).subtype.comp g ≠ 0 :=
+      Comodule.Hom.ne_zero_of_injective <| by
+        rw [Comodule.Hom.coe_comp]
+        exact (Subcomodule.subtype_injective _).comp hg.1
     refine eq_of_hom_binaryFormsSocle_ne_zero hne fun x ↦ ?_
     rw [Comodule.Hom.comp_apply, Subcomodule.subtype_apply]
     exact binaryFormsSocle_le_binaryForms (g x).property
@@ -308,9 +304,8 @@ theorem existsUnique_hom_binaryFormsSocle_bijective_of_isSimpleOrder :
   refine ⟨d, ⟨g, hg⟩, fun e ⟨g', hg'⟩ ↦ ?_⟩
   refine exists_hom_binaryFormsSocle_binaryFormsSocle_bijective_iff.mp
     ⟨g.comp (g'.inverse hg'), ?_⟩
-  convert hg.comp (Comodule.Hom.inverse_bijective g' hg') using 1
-  funext x
-  exact Comodule.Hom.comp_apply ..
+  rw [Comodule.Hom.coe_comp]
+  exact hg.comp (Comodule.Hom.inverse_bijective g' hg')
 
 /-- **Schur's lemma for `SL₂` over an arbitrary field.** Every endomorphism of a simple
 representation of `SL₂` is multiplication by a scalar; the field need not be algebraically
@@ -326,27 +321,30 @@ theorem exists_eq_smul_id_of_isSimpleOrder
     Comodule.Hom.smul_apply, Comodule.Hom.id_apply] at h
   rw [h, Comodule.Hom.smul_apply, Comodule.Hom.id_apply, map_smul]
 
+/-- A simple representation of `SL₂` has the dimension of the socle of the binary forms of some
+degree `d`, to which it is isomorphic. -/
+theorem exists_finrank_eq_finrank_binaryFormsSocle_of_isSimpleOrder :
+    ∃ d : ℕ, Module.finrank k L = Module.finrank k (binaryFormsSocle k d).toSubmodule := by
+  obtain ⟨d, g, hg⟩ := exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder (k := k) (L := L)
+  exact ⟨d, ((LinearEquiv.ofBijective g.toLinearMap hg).trans
+    (binaryFormsSocle k d).toSubmoduleEquiv).finrank_eq⟩
+
 /-- **The dimension of a simple representation of `SL₂`.** A simple representation of `SL₂` has
 the dimension of the socle of the binary forms of some degree `d`: the number of `n ≤ d` for which
 the binomial coefficient `d choose n` is nonzero in `k`. -/
 theorem exists_finrank_eq_card_filter_choose_ne_zero_of_isSimpleOrder [DecidableEq k] :
     ∃ d : ℕ, Module.finrank k L =
-      ((Finset.range (d + 1)).filter fun n ↦ (d.choose n : k) ≠ 0).card := by
-  obtain ⟨d, g, hg⟩ := exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder (k := k) (L := L)
-  exact ⟨d, by
-    rw [← finrank_binaryFormsSocle, ← (binaryFormsSocle k d).toSubmoduleEquiv.finrank_eq]
-    exact (LinearEquiv.ofBijective g.toLinearMap hg).finrank_eq⟩
+      ((Finset.range (d + 1)).filter fun n ↦ (d.choose n : k) ≠ 0).card :=
+  (exists_finrank_eq_finrank_binaryFormsSocle_of_isSimpleOrder (k := k) (L := L)).imp fun _ h ↦
+    h.trans finrank_binaryFormsSocle
 
 /-- **Steinberg's dimension formula for `SL₂`.** In characteristic `p`, the dimension of a simple
 representation of `SL₂` is `∏ⱼ (dⱼ + 1)`, the product over the base-`p` digits `dⱼ` of its highest
 weight `d`. -/
 theorem exists_finrank_eq_prod_digits_of_isSimpleOrder (p : ℕ) [Fact p.Prime] [CharP k p] :
-    ∃ d : ℕ, Module.finrank k L = ((p.digits d).map (· + 1)).prod := by
-  obtain ⟨d, g, hg⟩ := exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder (k := k) (L := L)
-  exact ⟨d, by
-    rw [← finrank_binaryFormsSocle_eq_prod_digits (k := k),
-      ← (binaryFormsSocle k d).toSubmoduleEquiv.finrank_eq]
-    exact (LinearEquiv.ofBijective g.toLinearMap hg).finrank_eq⟩
+    ∃ d : ℕ, Module.finrank k L = ((p.digits d).map (· + 1)).prod :=
+  (exists_finrank_eq_finrank_binaryFormsSocle_of_isSimpleOrder (k := k) (L := L)).imp fun _ h ↦
+    h.trans (finrank_binaryFormsSocle_eq_prod_digits p)
 
 /-- **In characteristic zero every simple representation of `SL₂` is a representation on binary
 forms**: it is isomorphic to the binary forms of some degree `d`, which are simple. -/

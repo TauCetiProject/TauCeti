@@ -616,6 +616,13 @@ theorem eq_bot_or_eq_bot_of_le_binaryForms_of_disjoint
 
 /-! ### Highest weight vectors of morphisms -/
 
+/-- The highest weight vector `yᵈ` of a subrepresentation containing it is nonzero. -/
+theorem mk_X_one_pow_ne_zero
+    {W : Subcomodule k (coordinateHopfAlgebra k 2) (MvPolynomial (Fin 2) k)}
+    (hW : (MvPolynomial.X 1 ^ d : MvPolynomial (Fin 2) k) ∈ W) :
+    (⟨MvPolynomial.X 1 ^ d, hW⟩ : W) ≠ 0 :=
+  Subtype.coe_ne_coe.mp (pow_ne_zero d (MvPolynomial.X_ne_zero 1))
+
 /-- **A morphism out of a subrepresentation containing `yᵈ` preserves its highest weight.** If a
 subrepresentation `W` of the polynomial functions contains `yᵈ`, every morphism of
 representations `g` out of `W` sends `yᵈ` to a vector on which the upper-triangular subgroup acts
@@ -761,6 +768,10 @@ theorem isAtom_binaryFormsSocle : IsAtom (binaryFormsSocle k d) := by
 instance isSimpleOrder_binaryFormsSocle (d : ℕ) :
     IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k 2) (binaryFormsSocle k d)) :=
   Subcomodule.isSimpleOrder_of_isAtom isAtom_binaryFormsSocle
+
+/-- The socle of the binary forms of degree `d` is a nonzero vector space: it contains `yᵈ`. -/
+instance nontrivial_binaryFormsSocle (d : ℕ) : Nontrivial (binaryFormsSocle k d) :=
+  nontrivial_of_ne _ _ (mk_X_one_pow_ne_zero X_one_pow_mem_binaryFormsSocle)
 
 /-- The socle is all of the binary forms of degree `d` exactly when every binomial coefficient
 `d choose n`, `n ≤ d`, is nonzero in `k`. -/
