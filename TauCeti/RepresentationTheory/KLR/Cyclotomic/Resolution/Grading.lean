@@ -101,14 +101,18 @@ theorem grading_piece (d : ℤ) :
 theorem mem_grading_piece_iff {d : ℤ} {x : BlockCyclotomicModule P Λ a n m h} :
     x ∈ (grading P Λ a n m h).piece d ↔
       ∃ z ∈ gradedPiece P m d, mk P Λ a n m h z = x := by
-  rw [grading_piece]
-  simp only [Submodule.mem_map, LinearMap.restrictScalars_apply, mk_def, Submodule.mkQ_apply]
+  rw [grading, mk_def]
+  refine (InternalGrading.mem_quotient_piece_iff (InternalGrading.ofDecomposition (gradedPiece P m))
+    (blockCyclotomicRelations P Λ a n m h) _).trans ?_
+  simp only [InternalGrading.ofDecomposition_piece, Submodule.mkQ_apply]
 
 /-- Passing to a partial class preserves degree. -/
 theorem mk_mem_grading_piece {d : ℤ} {z : QuiverHeckeAlgebra P m}
     (hz : z ∈ gradedPiece P m d) :
-    mk P Λ a n m h z ∈ (grading P Λ a n m h).piece d :=
-  (mem_grading_piece_iff P Λ a n m h).mpr ⟨z, hz, rfl⟩
+    mk P Λ a n m h z ∈ (grading P Λ a n m h).piece d := by
+  rw [grading, mk_def]
+  exact InternalGrading.mk_mem_quotient_piece (InternalGrading.ofDecomposition (gradedPiece P m))
+    (blockCyclotomicRelations P Λ a n m h) _ (by rwa [InternalGrading.ofDecomposition_piece])
 
 /-- The full algebra acts on partial classes by adding degrees. -/
 instance : SetLike.GradedSMul (gradedPiece P m) (grading P Λ a n m h).piece where
@@ -125,11 +129,10 @@ abbrev gradedModule : GradedModuleCat (gradedPiece P m) where
 /-- The projection to the partial quotient is a morphism of graded modules. -/
 def mkGraded : GradedModuleCat.regular (𝒜 := gradedPiece P m) ⟶
     gradedModule P Λ a n m h :=
-  GradedModuleCat.ofHom (mk P Λ a n m h) <|
-    LinearMap.isHomogeneous_def.mpr fun d z hz => by
-      rw [add_zero]
-      exact mk_mem_grading_piece P Λ a n m h
-        (by simpa only [InternalGrading.ofDecomposition_piece] using hz)
+  GradedModuleCat.ofHom (mk P Λ a n m h) <| by
+    rw [mk_def]
+    exact InternalGrading.isHomogeneous_mkQ (InternalGrading.ofDecomposition (gradedPiece P m))
+      (blockCyclotomicRelations P Λ a n m h) _
 
 /-- The graded quotient projection agrees with the underlying quotient projection. -/
 @[simp]
@@ -141,9 +144,10 @@ theorem decompose_mk (d : ℤ) (z : QuiverHeckeAlgebra P m) :
     (DirectSum.decompose (grading P Λ a n m h).piece (mk P Λ a n m h z) d :
       BlockCyclotomicModule P Λ a n m h) =
         mk P Λ a n m h (DirectSum.decompose (gradedPiece P m) z d) := by
-  exact (DirectSum.map_decompose_shift (gradedPiece P m) (grading P Λ a n m h).piece
-    (mk P Λ a n m h).toAddMonoidHom id Function.injective_id
-    (fun _ _ hz => mk_mem_grading_piece P Λ a n m h hz) d z).symm
+  rw [grading, mk_def]
+  refine (InternalGrading.decompose_quotient_mk (InternalGrading.ofDecomposition (gradedPiece P m))
+    (blockCyclotomicRelations P Λ a n m h) _ d z).trans ?_
+  rw [InternalGrading.coe_decompose_ofDecomposition_piece_apply, Submodule.mkQ_apply]
 
 /-- Right action by a homogeneous cyclotomic block element adds its degree. -/
 theorem op_smul_mem_grading_piece {p q : ℤ}
