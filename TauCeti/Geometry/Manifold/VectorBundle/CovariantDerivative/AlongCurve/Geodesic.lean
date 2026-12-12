@@ -194,25 +194,16 @@ theorem IsGeodesicOn.comp_affine (h : cov.IsGeodesicOn γ s) (a b : 𝕜)
     (hu : UniqueDiffOn 𝕜 u) (hmaps : MapsTo (fun t : 𝕜 ↦ a * t + b) u s) :
     cov.IsGeodesicOn (γ ∘ fun t : 𝕜 ↦ a * t + b) u where
   uniqueDiffOn := hu
-  contMDiffOn := by
-    have hφ : ContDiff 𝕜 2 (fun t : 𝕜 ↦ a * t + b) := by fun_prop
-    exact h.contMDiffOn.comp hφ.contMDiff.contMDiffOn hmaps
+  contMDiffOn := h.contMDiffOn.comp (by fun_prop : ContDiffOn 𝕜 2 _ u).contMDiffOn hmaps
   accelerationWithin_eq_zero t ht := by
-    set φ : 𝕜 → 𝕜 := fun r ↦ a * r + b
-    have hφ (r : 𝕜) : HasDerivWithinAt φ a u r :=
-      ((hasDerivAt_const_mul a).add_const b).hasDerivWithinAt
-    have hderiv : EqOn (derivWithin φ u) (fun _ ↦ a) u := fun r hr ↦ (hφ r).derivWithin (hu r hr)
-    have hsection : DifferentiableWithinAt 𝕜
-        (sectionCoord 𝕜 (F := E) γ (curveVelocityWithin I γ s) (γ (φ t))) s (φ t) :=
-      differentiableWithinAt_sectionCoord_curveVelocityWithin γ h.uniqueDiffOn h.contMDiffOn
-        (hmaps ht) (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ (φ t)))
+    have hderiv : EqOn (derivWithin (fun r : 𝕜 ↦ a * r + b) u) (fun _ ↦ a) u := fun r hr ↦
+      ((hasDerivAt_const_mul a).add_const b).hasDerivWithinAt.derivWithin (hu r hr)
     -- By the chain rule for the acceleration, the reparametrized acceleration is `a²` times the
     -- original one, since the affine map has vanishing second derivative.
-    rw [accelerationWithin_comp cov γ hu ht (fun r _ ↦ (hφ r).differentiableWithinAt)
-        ((differentiableWithinAt_const a).congr hderiv (hderiv ht)) hmaps h.mdifferentiableOn
-        hsection,
+    rw [accelerationWithin_comp_of_contDiffOn cov γ h.uniqueDiffOn h.contMDiffOn hu
+        (by fun_prop) hmaps ht,
       derivWithin_congr hderiv (hderiv ht), derivWithin_fun_const,
-      h.accelerationWithin_eq_zero (φ t) (hmaps ht)]
+      h.accelerationWithin_eq_zero _ (hmaps ht)]
     simp
 
 /-- A geodesic remains a geodesic after restriction to a smaller parameter set with unique

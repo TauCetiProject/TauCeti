@@ -87,20 +87,6 @@ theorem IsGeodesicOn.isPregeodesicOn (h : cov.IsGeodesicOn γ s)
   exists_accelerationWithin_eq_smul :=
     ⟨0, continuousOn_const, fun t ht ↦ by simp [h.accelerationWithin_eq_zero t ht]⟩
 
-/-- The chain rule for the covariant acceleration under a `C²` change of parameter `φ` from `u`
-into `s`, for a curve `C²` on `s`: `D_t (γ ∘ φ)' = φ'' γ'(φ) + φ'² D_t γ'(φ)`. -/
-private theorem accelerationWithin_comp_of_contDiffOn {φ : ℝ → ℝ} {t : ℝ} (hs : UniqueDiffOn ℝ s)
-    (hγ : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s) (hu : UniqueDiffOn ℝ u) (hφ : ContDiffOn ℝ 2 φ u)
-    (hmaps : MapsTo φ u s) (ht : t ∈ u) :
-    accelerationWithin cov (γ ∘ φ) u t =
-      derivWithin (derivWithin φ u) u t • curveVelocityWithin I γ s (φ t) +
-        derivWithin φ u t ^ 2 • accelerationWithin cov γ s (φ t) :=
-  accelerationWithin_comp cov γ hu ht (hφ.differentiableOn (by norm_num))
-    ((hφ.derivWithin hu (by norm_num : (1 : WithTop ℕ∞) + 1 ≤ 2)).differentiableOn one_ne_zero t ht)
-    hmaps (hγ.mdifferentiableOn (by norm_num))
-    (differentiableWithinAt_sectionCoord_curveVelocityWithin γ hs hγ (hmaps ht)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ (φ t))))
-
 /-- **Reparametrizing to a geodesic.**  Let `γ` be a `C²` curve whose covariant acceleration within
 `s` is `f` times its velocity.  If a `C²` change of parameter `φ` from `u` into `s` solves
 `φ'' + f(φ) φ'² = 0` on `u`, then `γ ∘ φ` is a geodesic on `u`.  No regularity of `f` is needed. -/
@@ -113,8 +99,8 @@ theorem isGeodesicOn_comp_of_accelerationWithin_eq_smul {f φ : ℝ → ℝ} (hs
   uniqueDiffOn := hu
   contMDiffOn := hγ.comp hφ.contMDiffOn hmaps
   accelerationWithin_eq_zero t ht := by
-    rw [accelerationWithin_comp_of_contDiffOn hs hγ hu hφ hmaps ht, hacc (φ t) (hmaps ht),
-      smul_smul, ← add_smul, mul_comm (derivWithin φ u t ^ 2), hode t ht, zero_smul]
+    rw [accelerationWithin_comp_of_contDiffOn cov γ hs hγ hu hφ hmaps ht, hacc (φ t) (hmaps ht)]
+    linear_combination (norm := module) hode t ht • curveVelocityWithin I γ s (φ t)
 
 /-- **A reparametrized geodesic is a pregeodesic.**  If `γ` is a geodesic on `s` with
 nowhere-vanishing velocity and `φ` is a `C²` change of parameter from `u` into `s` with
@@ -134,9 +120,10 @@ theorem IsGeodesicOn.isPregeodesicOn_comp {φ : ℝ → ℝ} (h : cov.IsGeodesic
     exact smul_ne_zero (hφ' t ht) (hv _ (hmaps ht))
   · exact ((hφ.derivWithin hu (by norm_num : (1 : WithTop ℕ∞) + 1 ≤ 2)).continuousOn_derivWithin
       hu le_rfl).div (hφ.continuousOn_derivWithin hu (by norm_num)) hφ'
-  · rw [accelerationWithin_comp_of_contDiffOn h.uniqueDiffOn h.contMDiffOn hu hφ hmaps ht,
-      h.accelerationWithin_eq_zero _ (hmaps ht), smul_zero, add_zero, hvel t ht, smul_smul,
-      div_mul_cancel₀ _ (hφ' t ht)]
+  · rw [accelerationWithin_comp_of_contDiffOn cov γ h.uniqueDiffOn h.contMDiffOn hu hφ hmaps ht,
+      h.accelerationWithin_eq_zero _ (hmaps ht), hvel t ht]
+    match_scalars
+    field_simp [hφ' t ht]
 
 /-- **A pregeodesic is a reparametrized geodesic.**  A pregeodesic of `cov` on an open interval
 `s` has a reparametrization `γ ∘ φ` which is a geodesic of `cov` on an open interval `u`, where
