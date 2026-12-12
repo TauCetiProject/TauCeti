@@ -39,7 +39,8 @@ cocycles, compatibly with being cohomologous, so the nonabelian Čech `H¹` is a
 the tensor product of two principal `A`-bundles trivialized over the cover, and the inverse, the
 pushforward along `a ↦ a⁻¹` (`TauCeti.NonabelianCechH1.map_invMonoidHom`), is the class of the dual
 bundle. Refinement maps are group homomorphisms (`TauCeti.NonabelianCechH1.refine_mul`,
-`TauCeti.NonabelianCechH1.refine_inv`).
+`TauCeti.NonabelianCechH1.refine_inv`), and so are pushforwards along `C^n` homomorphisms of
+commutative Lie groups (`TauCeti.NonabelianCechH1.map_mul`, `TauCeti.NonabelianCechH1.map_inv`).
 
 Mathlib's `CategoryTheory.PresheafOfGroups.H1` is the corresponding set for a presheaf of groups on
 a category, whose `1`-cochains are compatible families of sections over every object mapping to
@@ -499,6 +500,29 @@ theorem refine_inv (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k)) (x : Nonabel
     refine τ hτ x⁻¹ = (refine τ hτ x)⁻¹ := by
   induction x using ind with | mk c hc => ?_
   simp only [mk_inv, refine_mk, Pi.inv_def]
+
+section Map
+
+variable {EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] [TopologicalSpace HH]
+  {IH : ModelWithCorners 𝕜 EH HH} {A' : Type*} [CommGroup A'] [TopologicalSpace A']
+  [ChartedSpace HH A'] [LieGroup IH n A']
+
+/-- Pushforward along a `C^n` homomorphism of commutative Lie groups is multiplicative. -/
+@[simp]
+theorem map_mul (ρ : A →* A') (hρ : ContMDiff IG IH n ρ) (x y : NonabelianCechH1 IB IG n A U) :
+    map ρ hρ (x * y) = map ρ hρ x * map ρ hρ y := by
+  induction x using ind with | mk c hc => ?_
+  induction y using ind with | mk c' hc' => ?_
+  simp only [mk_mul, map_mk, Pi.mul_def, _root_.map_mul]
+
+/-- Pushforward along a `C^n` homomorphism of commutative Lie groups commutes with inverses. -/
+@[simp]
+theorem map_inv (ρ : A →* A') (hρ : ContMDiff IG IH n ρ) (x : NonabelianCechH1 IB IG n A U) :
+    map ρ hρ x⁻¹ = (map ρ hρ x)⁻¹ := by
+  induction x using ind with | mk c hc => ?_
+  simp only [mk_inv, map_mk, Pi.inv_def, _root_.map_inv]
+
+end Map
 
 /-- **The inverse is the pushforward along inversion.** For a commutative Lie group `A`, pushing a
 class forward along the homomorphism `a ↦ a⁻¹` gives its inverse. -/

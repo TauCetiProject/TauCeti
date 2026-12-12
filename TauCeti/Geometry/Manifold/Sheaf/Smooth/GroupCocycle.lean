@@ -278,8 +278,7 @@ theorem IsContMDiffGroupCocycle.cechCocycle_mul
     (hc.mul hc').cechCocycle = hc.cechCocycle + hc'.cechCocycle := by
   refine Subtype.ext <| funext fun i ↦ funext fun j ↦ ?_
   ext x
-  rw [Submodule.coe_add, Pi.add_apply, Pi.add_apply, eval_add, eval_cechCocycle, eval_cechCocycle,
-    eval_cechCocycle, Pi.mul_apply, Pi.mul_apply, Pi.mul_apply]
+  simp only [Submodule.coe_add, Pi.add_apply, eval_add, eval_cechCocycle, Pi.mul_apply]
 
 /-- The Čech cocycle of the pointwise inverse of a cocycle is the negative of its Čech cocycle. -/
 @[simp]
@@ -288,8 +287,7 @@ theorem IsContMDiffGroupCocycle.cechCocycle_inv
     hc.inv.cechCocycle = -hc.cechCocycle := by
   refine Subtype.ext <| funext fun i ↦ funext fun j ↦ ?_
   ext x
-  rw [NegMemClass.coe_neg, Pi.neg_apply, Pi.neg_apply, eval_neg, eval_cechCocycle,
-    eval_cechCocycle, Pi.inv_apply, Pi.inv_apply, Pi.inv_apply]
+  simp only [NegMemClass.coe_neg, Pi.neg_apply, eval_neg, eval_cechCocycle, Pi.inv_apply]
 
 /-- **Cohomologous cocycles are Čech-cohomologous.** Two `C^n` cocycles of a commutative Lie group
 are `C^n`-cohomologous exactly when their Čech cocycles differ by the Čech coboundary of a
