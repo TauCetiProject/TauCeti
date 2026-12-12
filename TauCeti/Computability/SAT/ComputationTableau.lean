@@ -345,12 +345,18 @@ noncomputable def initialClauses (tm : FinTM2) (x : List (tm.Γ tm.k₀)) (bound
   (fixedStart tm x bound blanks).map (fun l => [l]) ++
     witnessChoices tm x.length bound ++ witnessBlanks tm x.length bound
 
-private theorem models_initialClauses_iff {tm : FinTM2} [DecidableEq (Atom tm)]
+/-- The initial clauses require the starting control. Below height `x.length + bound + blanks`,
+each cell outside the witness interval must assert its initial value. Each witness position
+needs at least one asserted value. A blank forces a blank at the next position when both
+positions are in the witness interval. -/
+@[simp]
+theorem models_initialClauses_iff {tm : FinTM2} [DecidableEq (Atom tm)]
     {τ : Atom tm → Bool} (x : List (tm.Γ tm.k₀)) (bound blanks : ℕ) :
     Models τ (cnfOfLists (initialClauses tm x bound blanks) : Set (Clause (Atom tm))) ↔
       τ (.control 0 (some tm.main) tm.initialState) = true ∧
       (∀ k i, i < x.length + bound + blanks → ¬(k = tm.k₀ ∧ x.length ≤ i ∧ i < x.length + bound) →
-        τ (.cell 0 k i (initialStack tm x k)[i]?) = true) ∧
+        τ (.cell 0 k i
+          (tm.activeStack (initList tm x) (tm.usesActiveLetters_initList x) k)[i]?) = true) ∧
       (∀ j, j < bound → ∃ a, τ (.cell 0 tm.k₀ (x.length + j) a) = true) ∧
       (∀ j, j + 1 < bound →
         τ (.cell 0 tm.k₀ (x.length + j) none) = true →
@@ -376,7 +382,7 @@ private theorem models_initialClauses_iff {tm : FinTM2} [DecidableEq (Atom tm)]
     have hb (j : ℕ) : j < bound - 1 ↔ j + 1 < bound := by omega
     simp only [witnessBlanks, List.forall_mem_map, List.mem_range, exists_mem_ruleClause_iff, hb,
       List.mem_singleton, forall_eq]
-  simp only [hfixed, hchoice, hblank, and_assoc]
+  simp only [hfixed, hchoice, hblank, and_assoc, initialStack]
 
 /-- A model of the initial clauses determines a witness and contains the corresponding initial
 configuration. -/
@@ -417,7 +423,8 @@ theorem models_initialClauses_of_init {tm : FinTM2} [DecidableEq (Atom tm)]
   · rw [assignment_control_eq_true_iff, hx]
     exact ⟨rfl, rfl⟩
   · intro k i _ hk
-    rw [assignment_cell_eq_true_iff, hstk, initialStack_fixed tm x w bound hw k i hk]
+    rw [assignment_cell_eq_true_iff, hstk, initialStack_fixed tm x w bound hw k i hk,
+      initialStack]
   · intro j _
     exact ⟨_, (assignment_cell_eq_true_iff run h _ _ _ _).mpr rfl⟩
   · intro j _ hb
@@ -431,30 +438,28 @@ private noncomputable def rowAtoms (tm : FinTM2) [Finite (tm.Γ tm.k₁)] (t hei
       (List.range height).flatMap fun i =>
         Finset.univ.toList.map fun a => .cell t k i a)
 
-private theorem control_mem_rowAtoms (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
-    (t height : ℕ) (l : Option tm.Λ) (s : tm.σ) :
-    .control t l s ∈ rowAtoms tm t height :=
-  List.mem_append_left _ (List.mem_map_of_mem (Finset.mem_toList.mpr (Finset.mem_univ (l, s))))
-
-private theorem cell_mem_rowAtoms (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
-    (t height : ℕ) (k : tm.K) (i : ℕ) (a : Option (tm.Letter k)) (hi : i < height) :
-    .cell t k i a ∈ rowAtoms tm t height := by
-  exact List.mem_append_right _ (List.mem_flatMap.mpr
-    ⟨k, by simp, List.mem_flatMap.mpr
-      ⟨i, List.mem_range.mpr hi, List.mem_map_of_mem (Finset.mem_toList.mpr (Finset.mem_univ a))⟩⟩)
-
 /-- Unit clauses fix the final row to a given configuration. -/
 noncomputable def finalClauses (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (t height : ℕ) (c : tm.Cfg) (hc : tm.UsesActiveLetters c) :
     List (List (Literal (Atom tm))) :=
   (rowAtoms tm t height).map fun v => [(v, assignment tm (fun _ => c) (fun _ => hc) v)]
 
-private theorem models_finalClauses_iff {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableEq (Atom tm)]
+/-- A final row asserts exactly the prescribed control pair and the prescribed value of
+each cell below the height bound, including blanks. -/
+@[simp]
+theorem models_finalClauses_iff {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableEq (Atom tm)]
     {τ : Atom tm → Bool} (t height : ℕ) (c : tm.Cfg) (hc : tm.UsesActiveLetters c) :
     Models τ (cnfOfLists (finalClauses tm t height c hc) : Set (Clause (Atom tm))) ↔
-      ∀ v ∈ rowAtoms tm t height, τ v = assignment tm (fun _ => c) (fun _ => hc) v := by
+      (∀ l s, τ (.control t l s) = true ↔ c.l = l ∧ c.var = s) ∧
+      (∀ k i, i < height → ∀ a, τ (.cell t k i a) = true ↔ (tm.activeStack c hc k)[i]? = a) := by
+  have agrees (v : Atom tm) :
+      (τ v = assignment tm (fun _ => c) (fun _ => hc) v) ↔
+        (τ v = true ↔ assignment tm (fun _ => c) (fun _ => hc) v = true) :=
+    Bool.eq_iff_iff
   simp only [models_cnfOfLists_iff, finalClauses, List.forall_mem_map, List.mem_singleton,
-    exists_eq_left]
+    exists_eq_left, agrees, rowAtoms, List.forall_mem_append, List.forall_mem_flatMap,
+    Finset.mem_toList, Finset.mem_univ, forall_const, Prod.forall, List.mem_range,
+    assignment_control_eq_true_iff, assignment_cell_eq_true_iff]
 
 /-- Agreement of a represented row with the final unit clauses identifies its configuration. -/
 theorem eq_of_models_finalClauses {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableEq (Atom tm)]
@@ -464,18 +469,13 @@ theorem eq_of_models_finalClauses {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [Decida
     (hdLen : ∀ k, (d.stk k).length ≤ height)
     (hmodel : Models τ (cnfOfLists (finalClauses tm t height d hd) : Set (Clause (Atom tm)))) :
     c = d := by
-  have h := (models_finalClauses_iff t height d hd).mp hmodel
-  have hctrl := h _ (control_mem_rowAtoms tm t height c.l c.var)
-  rw [hrow.control, eq_comm, assignment_control_eq_true_iff] at hctrl
+  obtain ⟨hcontrol, hcell⟩ := (models_finalClauses_iff t height d hd).mp hmodel
+  have hctrl := (hcontrol c.l c.var).mp hrow.control
   have hstk (k : tm.K) : tm.activeStack d hd k = tm.activeStack c hc k := by
     apply List.ext_getElem?
     intro i
     by_cases hi : i < height
-    · let a := (tm.activeStack c hc k)[i]?
-      have hcell := h (.cell t k i a) (cell_mem_rowAtoms tm t height k i a hi)
-      dsimp only [a] at hcell
-      rw [hrow.cell k i hi, eq_comm, assignment_cell_eq_true_iff] at hcell
-      exact hcell
+    · exact (hcell k i hi _).mp (hrow.cell k i hi)
     · have hc' : (tm.activeStack c hc k).length ≤ i := by
         rw [FinTM2.length_activeStack]
         exact (hcLen k).trans (Nat.le_of_not_gt hi)
@@ -497,8 +497,7 @@ theorem models_finalClauses_of_final {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
     Models (assignment tm run h) (cnfOfLists (finalClauses tm t height c hc) :
       Set (Clause (Atom tm))) := by
   apply (models_finalClauses_iff t height c hc).mpr
-  simp only [rowAtoms, List.forall_mem_append, List.forall_mem_map, List.forall_mem_flatMap]
-  simp [assignment, ht]
+  simp [ht]
 
 /-!
 ### Correctness of the bounded tableau
@@ -545,17 +544,20 @@ private theorem length_stk_haltList_le (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
       _ ≤ heightBound tm pref bound time y.length := Nat.le_add_left _ _
   · simp [haltList_stk, hk]
 
-private theorem models_clauses_iff {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableEq (Atom tm)]
+/-- A model of the tableau satisfies its initial conditions, the transition clauses at
+each time before the bound, and the final conditions on the prescribed output. -/
+@[simp]
+theorem models_clauses_iff {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableEq (Atom tm)]
     {τ : Atom tm → Bool} (x : List (tm.Γ tm.k₀)) (bound time : ℕ) (y : List (tm.Γ tm.k₁)) :
     Models τ (cnfOfLists (clauses tm x bound time y) : Set (Clause (Atom tm))) ↔
-      let height := heightBound tm x.length bound time y.length
-      Models τ (cnfOfLists (initialClauses tm x bound (blankCount tm time y.length)) :
-        Set (Clause (Atom tm))) ∧
+      let blanks := tm.readDepth + tm.maxNextPrefixLength * time + y.length
+      let height := x.length + bound + blanks
+      Models τ (cnfOfLists (initialClauses tm x bound blanks) : Set (Clause (Atom tm))) ∧
       (∀ t < time, Models τ (cnfOfLists (stepClauses tm t height) : Set (Clause (Atom tm)))) ∧
       Models τ (cnfOfLists (finalClauses tm time height (haltList tm y)
         (tm.usesActiveLetters_haltList y)) : Set (Clause (Atom tm))) := by
-  simp only [clauses, models_cnfOfLists_iff, List.forall_mem_append, List.forall_mem_flatMap,
-    List.mem_range, and_assoc]
+  simp only [clauses, heightBound, blankCount, models_cnfOfLists_iff, List.forall_mem_append,
+    List.forall_mem_flatMap, List.mem_range, and_assoc]
 
 /-- The bounded tableau is satisfiable exactly when some witness within the length bound
 makes the machine reach the prescribed output by the time limit. -/
