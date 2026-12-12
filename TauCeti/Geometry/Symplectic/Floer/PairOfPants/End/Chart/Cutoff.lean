@@ -270,15 +270,9 @@ theorem truncationCutoff_comp_positiveEndChart_eventuallyEq {q : Puncture} {ζ :
     truncationCutoff T ∘ positiveEndChart q =ᶠ[𝓝 ζ]
       fun ζ' ↦ 1 - smoothTransition (ζ'.1 - T) := by
   filter_upwards [continuous_fst.continuousAt.eventually (lt_mem_nhds hζ)] with ζ' hζ'
-  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ'
-  have hs : 0 < (positiveEndCoord q (positiveEndChart q ζ')).1 := by
-    rwa [fst_positiveEndCoord_positiveEndChart]
-  rw [Function.comp_apply, truncationCutoff_eq_prod hS, Finset.prod_eq_single q]
-  · rw [truncationCutoffFactor_apply, fst_positiveEndCoord_positiveEndChart]
-  · intro r _ hr
-    exact truncationCutoffFactor_eq_one_of_le
-      ((fst_positiveEndCoord_nonpos_of_ne (Ne.symm hr) hs).trans hT)
-  · simp
+  rw [Function.comp_apply, positiveEndChart_apply, truncationCutoff_endChart hT
+    (by simpa using hζ'.le)]
+  simp
 
 /-- The cutoff increases with the height. -/
 theorem truncationCutoff_le_truncationCutoff {T T' : ℝ} (h : T ≤ T') (z : ℝ × ℝ) :

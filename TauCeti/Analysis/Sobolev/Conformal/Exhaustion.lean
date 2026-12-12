@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
+import TauCeti.Analysis.Sobolev.Conformal.Cutoff
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -26,9 +27,9 @@ orthonormal jet in `Lᵖ(U, ρ ds dt)`, the class of that jet lies in `W^{1,p}_0
 (`TauCeti.ConformalSobolev.toLp_orthonormalJet_mem_W1p_of_exhaustion`).
 
 The proof cuts `ξ` off: each `χ_n ξ` is a test section, and its orthonormal jet differs from that
-of `ξ` by `(χ_n - 1)` times the jet of `ξ` plus the terms `ρ^(-1/2) ∂χ_n ξ`, which are at most
-`B ‖ξ‖`.
-So the jets of the `χ_n ξ` are dominated by `(1 + B)` times the norm of the jet of `ξ`, and at
+of `ξ` by the coefficient field of `χ_n - 1` (`TauCeti.ConformalSobolev.cutoffCoeff`) applied to
+the orthonormal jet of `ξ`: `(χ_n - 1)` times the jet of `ξ` plus the terms `ρ^(-1/2) ∂χ_n ξ`.
+So the jets of the `χ_n ξ` differ from that of `ξ` by at most `3 max(1, B)` times its norm, and at
 every point of `U` they eventually agree with it. By dominated convergence they converge to it in
 `Lᵖ`, and `W^{1,p}_0(U, V)` is closed. This is the conformal counterpart of
 `TauCeti.CylinderSobolev.toLp_jet_mem_W1p` on the cylinder, where the cutoffs depend on `s` alone.
@@ -56,45 +57,28 @@ namespace TauCeti.ConformalSobolev
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- At a point of `U`, the orthonormal jet of `χ ξ` differs from that of `ξ` by at most
-`(1 + B)` times the norm of the jet of `ξ`, when `0 ≤ χ ≤ 1` and `ρ^(-1/2) ‖dχ‖ ≤ B` there. -/
+/-- At a point where `ρ > 0`, the orthonormal jet of `χ ξ` differs from that of `ξ` by the
+coefficient field of `χ - 1` applied to the orthonormal jet of `ξ`, so by at most `3 max(1, B)`
+times its norm, when `0 ≤ χ ≤ 1` and `ρ^(-1/2) ‖dχ‖ ≤ B` there. -/
 private theorem norm_orthonormalJet_smul_sub_le {χ : ℝ × ℝ → ℝ} {ξ : ℝ × ℝ → V} {z : ℝ × ℝ}
-    (hχd : DifferentiableAt ℝ χ z) (hξd : DifferentiableAt ℝ ξ z) (hχ01 : χ z ∈ Icc (0 : ℝ) 1)
-    {B : ℝ} (hB : (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖ ≤ B) :
+    (hχd : DifferentiableAt ℝ χ z) (hξd : DifferentiableAt ℝ ξ z) (hρ : 0 < ρ z)
+    (hχ01 : χ z ∈ Icc (0 : ℝ) 1) {B : ℝ} (hB : (√(ρ z))⁻¹ * ‖fderiv ℝ χ z‖ ≤ B) :
     ‖orthonormalJet ρ (fun w ↦ χ w • ξ w) z - orthonormalJet ρ ξ z‖ ≤
-      (1 + B) * ‖orthonormalJet ρ ξ z‖ := by
-  set a := (√(ρ z))⁻¹
-  have ha : 0 ≤ a := inv_nonneg.2 (Real.sqrt_nonneg _)
-  have hfd : fderiv ℝ (fun w ↦ χ w • ξ w) z =
-      χ z • fderiv ℝ ξ z + (fderiv ℝ χ z).smulRight (ξ z) := fderiv_smul hχd hξd
-  have hsplit : orthonormalJet ρ (fun w ↦ χ w • ξ w) z - orthonormalJet ρ ξ z =
-      (χ z - 1) • orthonormalJet ρ ξ z +
-        ((0 : V), (a * fderiv ℝ χ z (1, 0)) • ξ z, (a * fderiv ℝ χ z (0, 1)) • ξ z) := by
-    simp only [orthonormalJet_apply, hfd, add_apply, smul_apply,
-      ContinuousLinearMap.smulRight_apply, Prod.smul_mk, Prod.mk_sub_mk, Prod.mk_add_mk, smul_add,
-      sub_smul, one_smul, smul_smul, mul_comm a, a]
-    refine Prod.ext (by simp) (Prod.ext ?_ ?_) <;> simp only <;> abel
-  have hdir (e : ℝ × ℝ) (he : ‖e‖ ≤ 1) : ‖(a * fderiv ℝ χ z e) • ξ z‖ ≤ B * ‖ξ z‖ := by
-    rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_nonneg ha]
-    refine mul_le_mul_of_nonneg_right ((mul_le_mul_of_nonneg_left
-      (((fderiv ℝ χ z).le_opNorm e).trans (mul_le_of_le_one_right (norm_nonneg _) he)) ha).trans
-        hB) (norm_nonneg _)
-  have hξz := norm_le_norm_orthonormalJet ρ ξ z
-  have hB0 : 0 ≤ B := (mul_nonneg ha (norm_nonneg _)).trans hB
-  rw [hsplit]
-  calc ‖(χ z - 1) • orthonormalJet ρ ξ z +
-        ((0 : V), (a * fderiv ℝ χ z (1, 0)) • ξ z, (a * fderiv ℝ χ z (0, 1)) • ξ z)‖ ≤
-        1 * ‖orthonormalJet ρ ξ z‖ + B * ‖ξ z‖ := by
-        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [norm_smul, Real.norm_eq_abs]
-          refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-          rw [abs_le]
-          constructor <;> linarith [hχ01.1, hχ01.2]
-        · simp only [Prod.norm_def, norm_zero]
-          exact max_le (mul_nonneg hB0 (norm_nonneg _))
-            (max_le (hdir (1, 0) (by simp)) (hdir (0, 1) (by simp)))
-    _ ≤ (1 + B) * ‖orthonormalJet ρ ξ z‖ := by
-        nlinarith [mul_le_mul_of_nonneg_left hξz hB0]
+      3 * max 1 B * ‖orthonormalJet ρ ξ z‖ := by
+  have hs := Real.sqrt_pos.2 hρ
+  have heq : orthonormalJet ρ (fun w ↦ χ w • ξ w) z - orthonormalJet ρ ξ z =
+      cutoffCoeff V ρ (fun w ↦ χ w - 1) z (orthonormalJet ρ ξ z) := by
+    rw [orthonormalJet_eq_inv_sqrt_smul_jet hρ, orthonormalJet_eq_inv_sqrt_smul_jet hρ,
+      jet_smul_eq_cutoffCoeff hχd hξd hρ, ← map_smul, cutoffCoeff_apply, cutoffCoeff_apply,
+      fderiv_sub_const]
+    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> simp only [Prod.fst_sub, Prod.snd_sub, sub_smul,
+      one_smul] <;> abel
+  rw [heq]
+  refine ((cutoffCoeff V ρ _ z).le_opNorm _).trans
+    (mul_le_mul_of_nonneg_right (norm_cutoffCoeff_le ?_ ?_) (norm_nonneg _))
+  · exact (abs_sub_le_iff.2 ⟨by linarith [hχ01.2], by linarith [hχ01.1]⟩).trans (le_max_left _ _)
+  · rw [fderiv_sub_const, mul_comm]
+    exact ((inv_mul_le_iff₀ hs).1 hB).trans (by gcongr; exact le_max_right _ _)
 
 /-- **Maps with `Lᵖ` orthonormal jets lie in `W^{1,p}_0` of an exhausted domain.** Let `ρ` be a
 weight on the open set `U` and `χ n` cutoffs of class `C²` with values in `[0, 1]`, compactly
@@ -119,18 +103,18 @@ theorem toLp_orthonormalJet_mem_W1p_of_exhaustion (hρ : IsWeight U ρ) (hpt : p
     (Eventually.of_forall fun n ↦ jetLp_mem_W1p p hρ _)
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   have hU := ae_areaMeasure_mem (ρ := ρ) hρ.isOpen.measurableSet
-  have hB0 : 0 ≤ 1 + max B 0 := by positivity
-  -- The jets of the cut-off maps are dominated by `(1 + B)` times the norm of the jet of `ξ`.
+  have hB0 : 0 ≤ 3 * max 1 B := by positivity
+  -- The jets of the cut-off maps differ from that of `ξ` by at most `3 max(1, B)` times its norm.
   refine (TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) hpt
     (Eventually.of_forall fun n ↦ (memLp_orthonormalJet hρ (hmem n) p).aestronglyMeasurable)
-    (hj.norm.const_mul (1 + max B 0)) (Eventually.of_forall fun n ↦ ?_) ?_).congr fun n ↦
+    (hj.norm.const_mul (3 * max 1 B)) (Eventually.of_forall fun n ↦ ?_) ?_).congr fun n ↦
       eLpNorm_congr_ae (((coeFn_jetLp p hρ ⟨_, hmem n⟩).sub hj.coeFn_toLp).symm)
   · filter_upwards [hU] with z hz
     rw [ENNReal.coe_one, one_mul, eNorm_le_iff_norm_le,
       Real.norm_of_nonneg (mul_nonneg hB0 (norm_nonneg _))]
     exact norm_orthonormalJet_smul_sub_le ((hχ n).differentiable (by norm_num) z)
-      ((hξ.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt (by norm_num)) (hχ01 n z)
-      ((hχB n z hz).trans (le_max_left _ _))
+      ((hξ.contDiffAt (hρ.isOpen.mem_nhds hz)).differentiableAt (by norm_num)) (hρ.pos z hz)
+      (hχ01 n z) (hχB n z hz)
   -- At every point of `U` the cut-off maps eventually agree with `ξ` nearby.
   · filter_upwards [hU] with z hz
     refine tendsto_const_nhds.congr' ?_
