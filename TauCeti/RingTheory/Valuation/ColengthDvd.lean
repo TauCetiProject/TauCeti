@@ -30,6 +30,8 @@ isomorphism `ι : ℂ ≃ PadicAlgCl ℓ`, with the absolute value of `PadicAlgC
   `O ^ ι ⊸_z L`. This rests on the Smith normal form over such a ring,
   `Matrix.exists_mul_mul_eq_diagonal_of_preValuationRing`.
 * `Submodule.colengthDvd_inf_comap_span`: for a linear form `f`, `M ⊸_a {v ∈ M : a ∣ f v}`.
+* `Submodule.colengthDvd_integralVectors_smul`: for integral-vector lattices, scaling finitely
+  many tests by cancellable integral scalars costs at most their product.
 * `Submodule.colengthDvd_top_smul_top`: `O ^ ι ⊸_{a ^ #ι} a • O ^ ι`.
 * `Submodule.colengthDvd_top_smul_inf_comap_span`: combining coordinate scaling and a
   linear congruence multiplies their colength bounds.
@@ -112,6 +114,27 @@ theorem colengthDvd_inf_comap_span (M : Submodule O V) (f : V →ₗ[O] O) (a : 
   refine ⟨m, h_det.dvd, fun i ↦ ⟨sum_smul_mem M _ fun k _ ↦ hΦ k, ?_⟩⟩
   rw [SetLike.mem_coe, mem_comap, h_comb]
   split_ifs <;> simp [Ideal.mem_span_singleton, hc i, mul_comm]
+
+/-- For finitely many linear tests and cancellable integral scalars `q i`, the lattice tested
+against the original maps has colength dividing `∏ i, q i` in the lattice tested against the
+scaled maps. The tests need not be independent or surjective. -/
+theorem colengthDvd_integralVectors_smul {K W I : Type*} [CommRing K] [AddCommMonoid W]
+    [Fintype I] (O : Subring K) [Module O W] [PreValuationRing O] (t : I → W →ₗ[O] K)
+    (q : I → O) (hq : ∀ i, IsLeftRegular (q i : K)) :
+    (integralVectors O (fun i ↦ (q i : K) • t i)).ColengthDvd (integralVectors O t) (∏ i, q i) := by
+  let M := integralVectors O (fun i ↦ (q i : K) • t i)
+  let f : I → M →ₗ[O] O := integralVectorsCoord O (fun i ↦ (q i : K) • t i)
+  let L : Submodule O M := ⨅ i, Submodule.comap (f i) (Ideal.span {q i})
+  have hc : (⊤ : Submodule O M).ColengthDvd L (∏ i, q i) := by
+    -- The single-coordinate bound needs subtraction. This group extends the existing
+    -- additive monoid on `M` definitionally and does not change `W`.
+    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup O
+    exact .iInf fun i ↦ by simpa using colengthDvd_inf_comap_span ⊤ (f i) (q i)
+  refine hc.map M.subtype (by simp [M]) ?_
+  intro x hx
+  obtain ⟨y, hy, rfl⟩ := mem_map.mp hx
+  exact (mem_integralVectors_iff_dvd O t q hq y).mpr fun i ↦
+    Ideal.mem_span_singleton.mp (mem_comap.mp ((mem_iInf _).mp hy i))
 
 /-- **The image of a square matrix.** Over a commutative ring with total divisibility, if a square
 matrix `A` has `det A ∣ z` and the submodule `L` of `ι → O` contains its image, then

@@ -69,16 +69,7 @@ def markedRowIntegralVectors (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ
 lattice. -/
 def markedRowCoord (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (u : ι → K)
     (a : C × (∀ w, BoundedSSYT n (μ w))) : markedRowIntegralVectors μ j O e u →ₗ[O] O :=
-  LinearMap.codRestrictOfInjective
-    ((markedRowCoordinateTest μ j O e u a).comp (markedRowIntegralVectors μ j O e u).subtype)
-    (Algebra.linearMap O K)
-    (by simpa only [Algebra.coe_linearMap, Algebra.coe_algebraMap_ofSubsemiring] using
-        (Subtype.val_injective : Function.Injective (Subtype.val : O → K))) fun x ↦ by
-      have hx : (x : V) ∈ Submodule.integralVectors O (markedRowCoordinateTest μ j O e u) := by
-        simpa only [SetLike.mem_coe, markedRowIntegralVectors] using x.property
-      simpa only [LinearMap.mem_range, ← Set.mem_range, Algebra.linearMap_apply,
-        LinearMap.comp_apply, Submodule.subtype_apply] using
-        (Submodule.mem_integralVectors_iff O _).mp hx a
+  Submodule.integralVectorsCoord O (markedRowCoordinateTest μ j O e u) a
 
 /-- Coercing an integral marked-row coordinate to the ambient ring gives the corresponding
 Weyl tensor coordinate. -/
@@ -88,9 +79,9 @@ Weyl tensor coordinate. -/
     (markedRowCoord μ j O e u a x : K) =
       (Basis.piTensorProduct fun w ↦ Pi.basisFun K (BoundedSSYT n (μ w))).repr
         (markedRowScale μ j u (e a.1 (x : V))) a.2 := by
-  rw [← Algebra.coe_algebraMap_ofSubsemiring O, ← Algebra.linearMap_apply, markedRowCoord,
-    LinearMap.codRestrictOfInjective_comp_apply]
-  simp [markedRowCoordinateTest]
+  unfold markedRowIntegralVectors at x
+  exact (Submodule.coe_integralVectorsCoord O (markedRowCoordinateTest μ j O e u) a x).trans
+    (by simp [markedRowCoordinateTest])
 
 /-- Applying additional integral marked-row scalars preserves integrality at the base shift. -/
 theorem markedRowIntegralVectors_le_mul
@@ -113,6 +104,16 @@ theorem markedRowIntegralVectors_one_le
 
 end Finite
 
+private theorem markedRowCoordinateTest_const_mul [Fintype ι]
+    (e : C → V →ₗ[K] ⨂[K] w, (BoundedSSYT n (μ w) → K)) (p : K) (u : ι → K) :
+    markedRowCoordinateTest μ j O e (fun w ↦ p * u w) = fun a ↦
+      p ^ (∑ w, (a.2 w).weight (j w)) • markedRowCoordinateTest μ j O e u a := by
+  funext a
+  ext x
+  simp only [markedRowCoordinateTest, LinearMap.smul_apply, smul_eq_mul,
+    LinearMap.restrictScalars_apply, LinearMap.comp_apply, Basis.coord_apply,
+    repr_markedRowScale_const_mul]
+
 /-- A vector in the lattice tested at `p * u` belongs to the lattice tested at `u` exactly
 when each of its integral coordinates is divisible in `O` by `p` to its marked-row degree. -/
 theorem mem_markedRowIntegralVectors_iff_dvd [Fintype ι]
@@ -123,12 +124,17 @@ theorem mem_markedRowIntegralVectors_iff_dvd [Fintype ι]
       ∀ a : C × (∀ w, BoundedSSYT n (μ w)),
         (⟨(p : K), hp⟩ : O) ^ (∑ w, (a.2 w).weight (j w)) ∣
           markedRowCoord μ j O e (fun w ↦ (p : K) * u w) a x := by
-  simp only [mem_markedRowIntegralVectors_iff, Prod.forall, dvd_def]
-  refine forall_congr' fun c ↦
-    (forall_repr_markedRowScale_mem_iff μ j O.toSubsemiring p u (e c x)).trans ?_
-  refine forall_congr' fun T ↦ exists_congr fun d ↦ ?_
-  rw [← Subtype.coe_inj]
-  simp only [coe_markedRowCoord, Subring.coe_mul, Subring.coe_pow]
+  let t := markedRowCoordinateTest μ j O e u
+  let s := markedRowCoordinateTest μ j O e (fun w ↦ (p : K) * u w)
+  let q (a : C × (∀ w, BoundedSSYT n (μ w))) : O :=
+    ⟨(p : K), hp⟩ ^ (∑ w, (a.2 w).weight (j w))
+  revert x
+  -- State the goal with the underlying tests so the rewrite also updates the domain of `x`.
+  change ∀ x : Submodule.integralVectors O s, (x : V) ∈ Submodule.integralVectors O t ↔
+    ∀ a, q a ∣ Submodule.integralVectorsCoord O s a x
+  rw [show s = (fun a ↦ (q a : K) • t a) from markedRowCoordinateTest_const_mul μ j O e p u]
+  exact Submodule.mem_integralVectors_iff_dvd O t q
+    (fun a ↦ (p.isUnit.pow (∑ w, (a.2 w).weight (j w))).isRegular.left)
 
 /-- In the ambient lattice tested at `p * u`, the sublattice tested at `u` has colength
 dividing `p` to the sum of the marked-row degrees over all evaluations and tableaux.
@@ -141,24 +147,10 @@ theorem colengthDvd_markedRowIntegralVectors [Fintype ι] [DecidableEq ι] [Fint
     (markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)).ColengthDvd
       (markedRowIntegralVectors μ j O e u)
       ((⟨(p : K), hp⟩ : O) ^ ∑ a : C × (∀ w, BoundedSSYT n (μ w)), ∑ w, (a.2 w).weight (j w)) := by
-  let M := markedRowIntegralVectors μ j O e (fun w ↦ (p : K) * u w)
-  let q : O := ⟨p, hp⟩
-  let I := C × (∀ w, BoundedSSYT n (μ w))
-  let f : I → M →ₗ[O] O := markedRowCoord μ j O e (fun w ↦ (p : K) * u w)
-  let degree (a : I) := ∑ w, (a.2 w).weight (j w)
-  let L : Submodule O M := ⨅ a : I, Submodule.comap (f a) (Ideal.span {q ^ degree a})
-  have hc : (⊤ : Submodule O M).ColengthDvd L (q ^ ∑ a : I, degree a) := by
-    -- The single-coordinate bound needs subtraction in `M`. The induced group extends
-    -- the existing additive monoid on `M` definitionally, and does not change `V`.
-    let : AddCommGroup M := Module.addCommMonoidToAddCommGroup O
-    rw [← Finset.prod_pow_eq_pow_sum]
-    apply Submodule.ColengthDvd.iInf
-    intro a
-    simpa using Submodule.colengthDvd_inf_comap_span ⊤ (f a) (q ^ degree a)
-  refine hc.map M.subtype (by simp [M]) ?_
-  intro x hx
-  obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hx
-  exact (mem_markedRowIntegralVectors_iff_dvd μ j O e p hp u y).mpr fun a ↦
-    Ideal.mem_span_singleton.mp (Submodule.mem_comap.mp ((Submodule.mem_iInf _).mp hy a))
+  rw [markedRowIntegralVectors, markedRowIntegralVectors, markedRowCoordinateTest_const_mul,
+    ← Finset.prod_pow_eq_pow_sum]
+  exact Submodule.colengthDvd_integralVectors_smul O (markedRowCoordinateTest μ j O e u)
+    (fun a ↦ (⟨(p : K), hp⟩ : O) ^ (∑ w, (a.2 w).weight (j w)))
+    (fun a ↦ (p.isUnit.pow (∑ w, (a.2 w).weight (j w))).isRegular.left)
 
 end TauCeti.DualWeylModule
