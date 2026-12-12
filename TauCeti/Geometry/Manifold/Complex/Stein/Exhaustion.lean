@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 public import TauCeti.Topology.Compactness.SigmaCompact
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.Complex.SquareSummable
 import TauCeti.Geometry.Manifold.Complex.SquaredDistance
@@ -38,20 +39,22 @@ of functions, on `K n`. The family is locally dominated by a summable family of 
 the family of coordinates of a holomorphic map `G : M → ℓ²(ℕ, ℂ)`. Its differential is injective
 at every point, because near every point some of its coordinates are those of a map with injective
 differential, and `‖G‖` is proper, because on the `n`-th shell some coordinate exceeds `n`
-(`TauCeti.IsSteinManifold.exists_mdifferentiable_lp_injective_mfderiv`). The Levi form of `‖G‖²`
-is the pullback of the Hermitian metric of `ℓ²` by the differential of `G`, so `‖G‖²` is a smooth
-nonnegative proper function that is strictly plurisubharmonic at every point
-(`TauCeti.IsSteinManifold.exists_strictlyPlurisubharmonic_exhaustion`). This is the converse of
-the Stein criterion, by which a manifold with such an exhaustion is Stein.
+(`TauCeti.IsSteinManifold.exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm`).
+The Levi form of `‖G‖²` is the pullback of the Hermitian metric of `ℓ²` by the differential of
+`G`, so `‖G‖²` is a smooth nonnegative proper function that is strictly plurisubharmonic at every
+point
+(`IsSteinManifold.exists_contMDiff_isProperMap_nonneg_isManifoldStrictlyPlurisubharmonicAt`).
+This is the converse of the Stein criterion, by which a manifold with such an exhaustion is
+Stein.
 
 ## Main results
 
 * `TauCeti.IsSteinManifold.exists_compactExhaustion_mholomorphicHull_eq`: a compact exhaustion by
   holomorphically convex compact sets.
-* `TauCeti.IsSteinManifold.exists_mdifferentiable_lp_injective_mfderiv`: a holomorphic immersion
-  `G : M → ℓ²(ℕ, ℂ)` whose norm is proper.
-* `TauCeti.IsSteinManifold.exists_strictlyPlurisubharmonic_exhaustion`: a smooth nonnegative
-  proper strictly plurisubharmonic function.
+* `TauCeti.IsSteinManifold.exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm`: a
+  holomorphic immersion `G : M → ℓ²(ℕ, ℂ)` whose norm is proper.
+* `IsSteinManifold.exists_contMDiff_isProperMap_nonneg_isManifoldStrictlyPlurisubharmonicAt`:
+  a smooth nonnegative proper strictly plurisubharmonic function.
 
 ## References
 
@@ -255,7 +258,7 @@ private theorem exists_family_levels [SecondCountableTopology M] [Nonempty M] :
 finite-dimensional space admits a holomorphic map `G` into the Hilbert space `ℓ²(ℕ, ℂ)` with
 injective differential at every point whose norm `x ↦ ‖G x‖` is a proper map, so that every
 sublevel set `{x | ‖G x‖ ≤ c}` is compact. -/
-theorem exists_mdifferentiable_lp_injective_mfderiv [SecondCountableTopology M] :
+theorem exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm [SecondCountableTopology M] :
     ∃ G : M → lp (fun _ : ℕ ↦ ℂ) 2, MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, lp (fun _ : ℕ ↦ ℂ) 2) G ∧
       (∀ x, Injective (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, lp (fun _ : ℕ ↦ ℂ) 2) G x)) ∧
       IsProperMap fun x ↦ ‖G x‖ := by
@@ -273,7 +276,7 @@ theorem exists_mdifferentiable_lp_injective_mfderiv [SecondCountableTopology M] 
     set P : lp (fun _ : ℕ ↦ ℂ) 2 →L[ℂ] (Fin (Module.finrank ℂ E) → ℂ) :=
       ContinuousLinearMap.pi fun b ↦ lp.evalCLM ℂ _ _ (ι ⟨n, Fin.natAdd (m n) b⟩)
     have hPG : P ∘ G = L ∘ F := funext fun y ↦ funext fun b ↦ by
-      simp [P, lp.evalCLM, hGH, hHF]
+      simp [P, lp.evalCLM_apply, hGH, hHF]
     have hinj : Injective (P.comp (mvfderiv 𝓘(ℂ, E) G x)) := by
       rw [← P.mvfderiv_comp (hG x), hPG, L.mvfderiv_comp (hF x)]
       exact hL.comp (injective_mvfderiv_iff.2 hFx)
@@ -304,11 +307,14 @@ theorem exists_mdifferentiable_lp_injective_mfderiv [SecondCountableTopology M] 
 /-- **Strictly plurisubharmonic exhaustions of Stein manifolds.** A second-countable Stein
 manifold modelled on a finite-dimensional space carries a smooth nonnegative proper function `q`,
 so that every sublevel set `{x | q x ≤ c}` is compact, that is strictly plurisubharmonic at every
-point. It is the squared norm of a holomorphic immersion into `ℓ²(ℕ, ℂ)`. -/
-theorem exists_strictlyPlurisubharmonic_exhaustion [SecondCountableTopology M] :
+point. The proof takes `q = ‖G‖²` for the map `G` of
+`exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm`. -/
+theorem exists_contMDiff_isProperMap_nonneg_isManifoldStrictlyPlurisubharmonicAt
+    [SecondCountableTopology M] :
     ∃ q : M → ℝ, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ q ∧ IsProperMap q ∧ (∀ x, 0 ≤ q x) ∧
       ∀ x, IsManifoldStrictlyPlurisubharmonicAt E q x := by
-  obtain ⟨G, hG, hinj, hGp⟩ := exists_mdifferentiable_lp_injective_mfderiv (E := E) (M := M)
+  obtain ⟨G, hG, hinj, hGp⟩ :=
+    exists_mdifferentiable_lp_injective_mfderiv_isProperMap_norm (E := E) (M := M)
   have hG' : ContMDiff 𝓘(ℂ, E) 𝓘(ℂ, lp (fun _ : ℕ ↦ ℂ) 2) ∞ G := hG.contMDiff
   refine ⟨fun x ↦ ‖G x‖ ^ 2, ?_, ?_, fun x ↦ by positivity, fun x ↦ ?_⟩
   · exact (contDiff_norm_sq ℂ).contMDiff.comp (by simpa using hG'.restrictScalars ℝ)
