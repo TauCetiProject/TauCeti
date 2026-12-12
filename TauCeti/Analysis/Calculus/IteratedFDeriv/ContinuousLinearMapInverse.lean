@@ -7,22 +7,23 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Derivative bounds for inverse families of continuous linear maps
 
-Let `H` be a smooth family of invertible complex-linear maps on an open subset of a
-finite-dimensional real normed space. If at a point `x` the derivatives of `H` of order at most `k`
+Let `H` be a family of maps linear over a normed extension of `ℝ`. If `H` is `C^k` at a point `x`
+where `H x` is invertible, and the derivatives of
+`H` of order at most `k`
 are of size `s` and the inverse `(H x)⁻¹` is of size `1 / s`, then the derivatives of `y ↦ (H y)⁻¹`
 of order at most `k` at `x` are of size `1 / s`, with a constant independent of `H`, `x` and `s`
 (`TauCeti.exists_norm_iteratedFDeriv_clm_inverse_le`). The proof is an induction on `k` from
 `∂ᵤ(H⁻¹) = -H⁻¹ (∂ᵤ H) H⁻¹` and the uniform Leibniz bound
-`TauCeti.exists_norm_iteratedFDeriv_bilinear_le`.
+`ContinuousLinearMap.norm_iteratedFDeriv_le_of_bilinear_of_forall_le`.
 -/
 
 public section
@@ -34,97 +35,131 @@ open scoped ContDiff Topology
 
 namespace TauCeti
 
+variable {𝕜 E V W : Type*}
+  [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedSpace ℝ V] [IsScalarTower ℝ 𝕜 V]
+  [CompleteSpace V] [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedSpace ℝ W]
+  [IsScalarTower ℝ 𝕜 W]
+
+/-- The directional derivative of the inverse family satisfies the differentiated inverse
+identity throughout a neighbourhood of the base point. -/
+private theorem eventuallyEq_fderiv_clm_inverse_apply {H : E → V →L[𝕜] W} {x : E}
+    (hH : ContDiffAt ℝ 1 H x) (hinv : (H x).IsInvertible) (u : E) :
+    (fun y ↦ fderiv ℝ (fun z ↦ (H z).inverse) y u) =ᶠ[𝓝 x]
+      fun y ↦ -((H y).inverse.comp ((fderiv ℝ H y u).comp (H y).inverse)) := by
+  obtain ⟨U, hU, hHU⟩ := hH.contDiffOn (m := 1) le_rfl (by simp)
+  obtain ⟨D, hDU, hD, hxD⟩ := mem_nhds_iff.mp hU
+  have hnear := hH.continuousAt.eventually
+    (ContinuousLinearMap.isOpen_setOfPred_isInvertible.mem_nhds hinv)
+  filter_upwards [hD.mem_nhds hxD, hnear] with y hy hyinv
+  exact ((hHU.mono hDU).contDiffAt (hD.mem_nhds hy)).differentiableAt one_ne_zero
+    |>.fderiv_clm_inverse hyinv u
+
+/-- The two compositions in the differentiated inverse identity cost one derivative
+of the original family and two factors of the inverse family. -/
+private theorem norm_iteratedFDeriv_inverse_derivative_le {H : E → V →L[𝕜] W} {x : E}
+    {k : ℕ} (hH : ContDiffAt ℝ (k + 1) H x) (hinv : (H x).IsInvertible)
+    {M N : ℝ} (hM : ∀ i ≤ k, ‖iteratedFDeriv ℝ (i + 1) H x‖ ≤ M)
+    (hN : ∀ i ≤ k, ‖iteratedFDeriv ℝ i (fun y ↦ (H y).inverse) x‖ ≤ N) (u : E) :
+    ‖iteratedFDeriv ℝ k (fun y ↦ fderiv ℝ (fun z ↦ (H z).inverse) y u) x‖ ≤
+      2 ^ k * N * (2 ^ k * (‖u‖ * M) * N) := by
+  let F := fun y ↦ (H y).inverse
+  let D := fun y ↦ fderiv ℝ H y u
+  let B₁ := (ContinuousLinearMap.compL 𝕜 W V W).bilinearRestrictScalars ℝ ℝ
+  let B₂ := (ContinuousLinearMap.compL 𝕜 W W V).bilinearRestrictScalars ℝ ℝ
+  have hB₁ := (ContinuousLinearMap.norm_bilinearRestrictScalars
+    (𝕝 := ℝ) (𝕝' := ℝ) (ContinuousLinearMap.compL 𝕜 W V W)).le.trans
+      (ContinuousLinearMap.norm_compL_le 𝕜 W V W)
+  have hB₂ := (ContinuousLinearMap.norm_bilinearRestrictScalars
+    (𝕝 := ℝ) (𝕝' := ℝ) (ContinuousLinearMap.compL 𝕜 W W V)).le.trans
+      (ContinuousLinearMap.norm_compL_le 𝕜 W W V)
+  have hk : (k : ℕ∞ω) ≤ (k : ℕ∞ω) + 1 := le_self_add
+  have hF : ContDiffAt ℝ k F x := (hH.clm_inverse hinv).of_le hk
+  have hD : ContDiffAt ℝ k D x := hH.fderiv_right_succ.clm_apply contDiffAt_const
+  have hbD (i : ℕ) (hi : i ≤ k) : ‖iteratedFDeriv ℝ i D x‖ ≤ ‖u‖ * M := by
+    have hi' : (i : ℕ∞ω) ≤ k := by exact_mod_cast hi
+    refine (norm_iteratedFDeriv_clm_apply_const hH.fderiv_right_succ hi').trans ?_
+    rw [norm_iteratedFDeriv_fderiv]
+    exact mul_le_mul_of_nonneg_left (hM i hi) (norm_nonneg u)
+  have hcomp (i : ℕ) (hi : i ≤ k) :
+      ‖iteratedFDeriv ℝ i (fun y ↦ (D y).comp (F y)) x‖ ≤
+        2 ^ k * (‖u‖ * M) * N := by
+    have hi' : (i : ℕ∞ω) ≤ k := by exact_mod_cast hi
+    refine (B₁.norm_iteratedFDeriv_le_of_bilinear_of_forall_le (hD.of_le hi') (hF.of_le hi')
+        (fun j hj ↦ hbD j (hj.trans hi)) (fun j hj ↦ hN j (hj.trans hi))).trans ?_
+    have hM₀ := (norm_nonneg _).trans (hbD 0 (Nat.zero_le k))
+    have hN₀ := (norm_nonneg _).trans (hN 0 (Nat.zero_le k))
+    calc
+      _ ≤ 1 * 2 ^ k * (‖u‖ * M) * N := by
+        gcongr
+        norm_num
+      _ = _ := by rw [one_mul]
+  have hDF := B₁.isBoundedBilinearMap.contDiff.contDiffAt.comp x (hD.prodMk hF)
+  have h := B₂.norm_iteratedFDeriv_le_of_bilinear_of_forall_le hF hDF hN hcomp
+  have heq := eventuallyEq_fderiv_clm_inverse_apply (hH.of_le (by exact le_add_self)) hinv u
+  have hneg :
+      iteratedFDeriv ℝ k (fun y ↦ -((F y).comp ((D y).comp (F y)))) x =
+        -iteratedFDeriv ℝ k (fun y ↦ (F y).comp ((D y).comp (F y))) x :=
+    iteratedFDeriv_neg_apply
+  rw [(heq.iteratedFDeriv (𝕜 := ℝ) k).eq_of_nhds]
+  -- Express the differentiated inverse identity using the local names for its factors.
+  change ‖iteratedFDeriv ℝ k (fun y ↦ -((F y).comp ((D y).comp (F y)))) x‖ ≤ _
+  rw [hneg, norm_neg]
+  have hN₀ := (norm_nonneg _).trans (hN 0 (Nat.zero_le k))
+  have hcomp₀ := (norm_nonneg _).trans (hcomp 0 (Nat.zero_le k))
+  refine h.trans ?_
+  simpa only [one_mul] using
+    mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right hB₂ (by positivity : (0 : ℝ) ≤ 2 ^ k)) hN₀) hcomp₀
+
 /-- Bounds on the derivatives of an inverse family at one point, from bounds on the derivatives
 of the family at that point and on its inverse there. The bounds are homogeneous in the scale `s`:
 the derivatives of the family are of size `s` and its inverse of size `1 / s`. -/
-theorem exists_norm_iteratedFDeriv_clm_inverse_le {E V W : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [CompleteSpace V] [NormedAddCommGroup W] [NormedSpace ℂ W] (k : ℕ) (A B : ℝ) :
-    ∃ c, ∀ (H : E → V →L[ℂ] W) (U : Set E) (x : E) (s : ℝ), 0 < s → IsOpen U → x ∈ U →
-      ContDiffOn ℝ ∞ H U → (∀ y ∈ U, (H y).IsInvertible) →
+theorem exists_norm_iteratedFDeriv_clm_inverse_le (k : ℕ) (A B : ℝ) :
+    ∃ c, ∀ (H : E → V →L[𝕜] W) (x : E) (s : ℝ), 0 < s →
+      ContDiffAt ℝ k H x → (H x).IsInvertible →
       (∀ j ≤ k, ‖iteratedFDeriv ℝ j H x‖ ≤ A * s) → ‖(H x).inverse‖ ≤ B / s →
       ∀ j ≤ k, ‖iteratedFDeriv ℝ j (fun y => (H y).inverse) x‖ ≤ c / s := by
   induction k with
   | zero =>
-    refine ⟨B, fun H U x s _ _ _ _ _ _ hB j hj => ?_⟩
+    refine ⟨B, fun H x s _ _ _ _ hB j hj => ?_⟩
     obtain rfl := Nat.le_zero.1 hj
     simpa using hB
   | succ k ih =>
     obtain ⟨c, hc⟩ := ih
-    obtain ⟨C₁, hC₁, h₁⟩ := exists_norm_iteratedFDeriv_bilinear_le E
-      ((ContinuousLinearMap.compL ℂ W V W).bilinearRestrictScalars ℝ ℝ) k
-    obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_iteratedFDeriv_bilinear_le E
-      ((ContinuousLinearMap.compL ℂ W W V).bilinearRestrictScalars ℝ ℝ) k
-    refine ⟨max c (C₂ * (c * (C₁ * (A * c)))), ?_⟩
-    intro H U x s hs hU hx hH hinv hA hB j hj
-    have hc' := hc H U x s hs hU hx hH hinv (fun j hj => hA j (hj.trans k.le_succ)) hB
+    let C := (2 : ℝ) ^ k * c * (2 ^ k * A * c)
+    refine ⟨max c C, ?_⟩
+    intro H x s hs hH hinv hA hB j hj
+    have hc' := hc H x s hs (hH.of_le (by exact_mod_cast k.le_succ)) hinv
+      (fun i hi => hA i (hi.trans k.le_succ)) hB
     rcases Nat.lt_or_eq_of_le hj with hj | rfl
     · exact (hc' j (Nat.lt_succ_iff.1 hj)).trans
         (div_le_div_of_nonneg_right (le_max_left _ _) hs.le)
-    have hc0 : 0 ≤ c / s := (norm_nonneg _).trans (hc' 0 (Nat.zero_le _))
-    have hA0 : 0 ≤ A * s := (norm_nonneg _).trans (hA 0 (Nat.zero_le _))
-    -- Replace `H` and `H⁻¹` by globally smooth functions agreeing with them near `x`.
-    have hF : ContDiffOn ℝ ∞ (fun y => (H y).inverse) U := hH.clm_inverse hinv
-    obtain ⟨H', hH', -, hHH'⟩ :=
-      hH.exists_contDiff_eventuallyEq_of_finiteDimensional (hU.mem_nhds hx)
-    obtain ⟨F', hF', -, hFF'⟩ :=
-      hF.exists_contDiff_eventuallyEq_of_finiteDimensional (hU.mem_nhds hx)
-    have hDH' : ContDiff ℝ ∞ (fderiv ℝ H') := hH'.fderiv_right (by simp)
-    have hDF' : ContDiff ℝ ∞ (fderiv ℝ F') := hF'.fderiv_right (by simp)
-    have hH'x : ∀ i, iteratedFDeriv ℝ i H' x = iteratedFDeriv ℝ i H x :=
-      fun i => (hHH'.iteratedFDeriv (𝕜 := ℝ) i).eq_of_nhds
-    have hF'x : ∀ i, iteratedFDeriv ℝ i F' x = iteratedFDeriv ℝ i (fun y => (H y).inverse) x :=
-      fun i => (hFF'.iteratedFDeriv (𝕜 := ℝ) i).eq_of_nhds
-    -- `∂ᵤ(H⁻¹) = -H⁻¹ (∂ᵤ H) H⁻¹` near `x`.
-    have heq (u : E) : (fun y => fderiv ℝ F' y u) =ᶠ[𝓝 x]
-        fun y => -(F' y).comp ((fderiv ℝ H' y u).comp (F' y)) := by
-      filter_upwards [hU.mem_nhds hx, hHH'.eventuallyEq_nhds, hFF'.eventuallyEq_nhds]
-        with y hy hHy hFy
-      have hdiff : DifferentiableAt ℝ H y :=
-        (hH.differentiableOn (by simp) y hy).differentiableAt (hU.mem_nhds hy)
-      rw [hFy.fderiv_eq, hHy.fderiv_eq, hdiff.fderiv_clm_inverse (hinv y hy), hFy.eq_of_nhds]
-    -- Bounds on the derivatives of `∂ᵤ(H⁻¹)` at `x`, for every direction `u`.
-    have hdir (u : E) : ‖iteratedFDeriv ℝ k (fun y => fderiv ℝ F' y u) x‖ ≤
-        C₂ * (c * (C₁ * (A * c))) / s * ‖u‖ := by
-      have hDHu : ∀ i ≤ k, ‖iteratedFDeriv ℝ i (fun y => fderiv ℝ H' y u) x‖ ≤ ‖u‖ * (A * s) :=
-        fun i hi => (norm_iteratedFDeriv_clm_apply_const hDH'.contDiffAt
-          (by exact_mod_cast le_top)).trans (by
-            rw [norm_iteratedFDeriv_fderiv, hH'x]
-            exact mul_le_mul_of_nonneg_left (hA (i + 1) (Nat.succ_le_succ hi)) (norm_nonneg u))
-      have hF'k : ∀ i ≤ k, ‖iteratedFDeriv ℝ i F' x‖ ≤ c / s := fun i hi => by
-        rw [hF'x]
-        exact hc' i hi
-      have hk : ((k : ℕ∞ω)) ≤ ∞ := by exact_mod_cast le_top
-      have hG := h₁ (fun y => fderiv ℝ H' y u) F' univ x isOpen_univ (mem_univ x)
-        ((hDH'.clm_apply contDiff_const).of_le hk).contDiffOn (hF'.of_le hk).contDiffOn _ _ hDHu
-        hF'k
-      have hG' := h₂ F' (fun y => (fderiv ℝ H' y u).comp (F' y)) univ x isOpen_univ
-        (mem_univ x) (hF'.of_le hk).contDiffOn
-        (((((ContinuousLinearMap.compL ℂ W V W).bilinearRestrictScalars ℝ ℝ).isBoundedBilinearMap
-          |>.contDiff (n := ∞)).comp ((hDH'.clm_apply contDiff_const).prodMk hF')).of_le
-            hk).contDiffOn _ _ hF'k hG k le_rfl
-      have hneg : iteratedFDeriv ℝ k (fun y => -(F' y).comp ((fderiv ℝ H' y u).comp (F' y))) x =
-          -iteratedFDeriv ℝ k (fun y => (F' y).comp ((fderiv ℝ H' y u).comp (F' y))) x :=
-        iteratedFDeriv_neg_apply
-      rw [((heq u).iteratedFDeriv (𝕜 := ℝ) k).eq_of_nhds, hneg, norm_neg]
-      refine hG'.trans (le_of_eq ?_)
+    have hH' : ContDiffAt ℝ (k + 1) H x := by exact_mod_cast hH
+    have hdir (u : E) :
+        ‖iteratedFDeriv ℝ k (fun y ↦ fderiv ℝ (fun z ↦ (H z).inverse) y u) x‖ ≤
+          C / s * ‖u‖ := by
+      refine (norm_iteratedFDeriv_inverse_derivative_le hH' hinv
+        (fun i hi ↦ hA (i + 1) (Nat.succ_le_succ hi)) hc' u).trans_eq ?_
+      dsimp only [C]
       field_simp
-    -- Assemble the bound on the derivative of order `k + 1` from the directional ones.
-    have hK : 0 ≤ C₂ * (c * (C₁ * (A * c))) / s := by
-      have hc'0 : 0 ≤ c := by
-        have := mul_nonneg hc0 hs.le
-        rwa [div_mul_cancel₀ c hs.ne'] at this
-      have hA'0 : 0 ≤ A := nonneg_of_mul_nonneg_left hA0 hs
-      positivity
-    rw [← hF'x]
+    have hc₀ : 0 ≤ c / s := (norm_nonneg _).trans (hc' 0 (Nat.zero_le _))
+    have hA₀ : 0 ≤ A * s := (norm_nonneg _).trans (hA 0 (Nat.zero_le _))
+    have hc'₀ : 0 ≤ c := by simpa [div_mul_cancel₀ _ hs.ne'] using mul_nonneg hc₀ hs.le
+    have hA'₀ : 0 ≤ A := nonneg_of_mul_nonneg_left hA₀ hs
+    have hK : 0 ≤ C / s := by dsimp only [C]; positivity
     refine (ContinuousMultilinearMap.opNorm_le_bound hK fun m => ?_).trans
       (div_le_div_of_nonneg_right (le_max_right _ _) hs.le)
-    rw [iteratedFDeriv_succ_apply_right, ← iteratedFDeriv_clm_apply_const_apply hDF'
-      (by exact_mod_cast le_top), Fin.prod_univ_castSucc]
-    calc ‖iteratedFDeriv ℝ k (fun y => fderiv ℝ F' y (m (Fin.last k))) x (Fin.init m)‖
-        ≤ ‖iteratedFDeriv ℝ k (fun y => fderiv ℝ F' y (m (Fin.last k))) x‖ *
+    have heq := (hH'.clm_inverse hinv).iteratedFDeriv_fderiv_apply_eq_iteratedFDeriv_snoc
+      (m (Fin.last k)) (Fin.init m)
+    rw [Fin.snoc_init_self] at heq
+    rw [← heq, Fin.prod_univ_castSucc]
+    calc ‖iteratedFDeriv ℝ k (fun y => fderiv ℝ (fun z ↦ (H z).inverse) y (m (Fin.last k)))
+            x (Fin.init m)‖
+        ≤ ‖iteratedFDeriv ℝ k (fun y => fderiv ℝ (fun z ↦ (H z).inverse) y (m (Fin.last k))) x‖ *
             ∏ i, ‖Fin.init m i‖ := ContinuousMultilinearMap.le_opNorm _ _
-      _ ≤ C₂ * (c * (C₁ * (A * c))) / s * ‖m (Fin.last k)‖ * ∏ i, ‖Fin.init m i‖ := by
+      _ ≤ C / s * ‖m (Fin.last k)‖ * ∏ i, ‖Fin.init m i‖ := by
           gcongr
           exact hdir _
       _ = _ := by
