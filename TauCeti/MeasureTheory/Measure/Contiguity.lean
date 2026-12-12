@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
@@ -26,8 +26,9 @@ to a constant implies convergence in `Q`-probability; no measurability of the ra
 needed. Finally, if every `Q i` is absolutely continuous with respect to `P i` and the likelihood
 ratios `dQ i / dP i` are uniformly integrable, in the sense that the mass `Q i` puts where
 `dQ i / dP i > C` is small uniformly in `i` for large `C`, then `Q` is contiguous with respect to
-`P` (van der Vaart, Lemma 6.4, (iii) implies (i)); the proof is the bound
-`Q i (A) ≤ C · P i (A) + Q i {dQ i / dP i > C}`.
+`P`. This is a sufficient condition for Le Cam's first lemma (cf. van der Vaart, Lemma 6.4):
+uniform integrability of the likelihood ratios gives its condition (iii), hence (i). The proof is
+the bound `Q i (A) ≤ C · P i (A) + Q i {dQ i / dP i > C}`.
 
 ## Main definitions
 
@@ -121,43 +122,24 @@ theorem IsContiguous.tendstoInProbability [∀ i, IsFiniteMeasure (Q i)]
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hQ (fun _ ↦ bot_le)
     fun i ↦ measure_mono (subset_toMeasurable _ _)
 
-/-- **Contiguity from uniformly integrable likelihood ratios** (van der Vaart, Lemma 6.4,
-(iii) implies (i)). Let `P i`, `Q i` be finite measures with `Q i ≪ P i`. If for every `ε > 0`
-there is a `C` such that `Q i` puts mass at most `ε` on `{dQ i / dP i > C}` for every `i`, then
-`Q` is contiguous with respect to `P` along every filter. -/
+/-- **Contiguity from uniformly integrable likelihood ratios**, a sufficient condition from Le
+Cam's first lemma (cf. van der Vaart, Lemma 6.4): uniform integrability of the likelihood ratios
+gives its condition (iii), hence (i). Let `P i`, `Q i` be finite measures with `Q i ≪ P i`. If
+for every `ε > 0` there is a `C` such that `Q i` puts mass at most `ε` on `{dQ i / dP i > C}` for
+every `i`, then `Q` is contiguous with respect to `P` along every filter. -/
 theorem isContiguous_of_absolutelyContinuous_of_uniformlyIntegrable {ι : Type*}
     {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] (l : Filter ι) (P Q : (i : ι) → Measure (Ω i))
     [∀ i, IsFiniteMeasure (P i)] [∀ i, IsFiniteMeasure (Q i)] (hac : ∀ i, Q i ≪ P i)
     (hui : ∀ ε > 0, ∃ C : ℝ≥0, ∀ i, (Q i).real {ω | (C : ℝ≥0∞) < (Q i).rnDeriv (P i) ω} ≤ ε) :
     IsContiguous l P Q := by
   intro A hA hP
-  -- the bound `Q i (A i) ≤ C P i (A i) + Q i {dQ i / dP i > C}`
-  have key (C : ℝ≥0) (i : ι) : (Q i).real (A i) ≤
-      C * (P i).real (A i) + (Q i).real {ω | (C : ℝ≥0∞) < (Q i).rnDeriv (P i) ω} := by
-    set B := {ω | (C : ℝ≥0∞) < (Q i).rnDeriv (P i) ω}
-    have hB : MeasurableSet B := measurableSet_lt measurable_const (Measure.measurable_rnDeriv _ _)
-    have hle : Q i (A i) ≤ C * P i (A i) + Q i B := by
-      calc Q i (A i) ≤ Q i (A i \ B) + Q i B :=
-            (measure_mono (subset_union_left.trans sdiff_union_self.symm.subset)).trans
-              (measure_union_le _ _)
-        _ = (∫⁻ ω in A i \ B, (Q i).rnDeriv (P i) ω ∂P i) + Q i B := by
-            rw [Measure.setLIntegral_rnDeriv' (hac i) ((hA i).diff hB)]
-        _ ≤ (∫⁻ _ in A i \ B, (C : ℝ≥0∞) ∂P i) + Q i B := by
-            gcongr 1
-            exact setLIntegral_mono' ((hA i).diff hB) fun ω hω ↦ not_lt.1 hω.2
-        _ ≤ C * P i (A i) + Q i B := by
-            rw [setLIntegral_const]
-            gcongr
-            exact sdiff_subset
-    have h := ENNReal.toReal_mono (by finiteness) hle
-    rwa [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
-      ENNReal.coe_toReal] at h
   refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun i ↦ ha.trans_le measureReal_nonneg,
     fun ε hε ↦ ?_⟩
   obtain ⟨C, hC⟩ := hui (ε / 2) (half_pos hε)
   have hCP : Tendsto (fun i ↦ (C : ℝ) * (P i).real (A i)) l (𝓝 0) := by
     simpa using hP.const_mul (C : ℝ)
   filter_upwards [(tendsto_order.1 hCP).2 (ε / 2) (half_pos hε)] with i hi
-  linarith [key C i, hC i]
+  -- the bound `Q i (A i) ≤ C P i (A i) + Q i {dQ i / dP i > C}`
+  linarith [Measure.measureReal_le_mul_add_measureReal_lt_rnDeriv (hac i) (hA i) C, hC i]
 
 end TauCeti
