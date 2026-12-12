@@ -466,17 +466,15 @@ theorem hasSum_cpow_mul_regularizedHGFun_zero_singleton (c ν w : ℂ) :
       ← pow_mul, hadd]
     ring
 
-/-- The tail terms of `₀F₁(; b; z)` are dominated by the exponential series: if `Re (b + M) ≥ 1`,
-`‖1 / Γ(b + M)‖ ≤ CΓ` and `‖z‖ ≤ r`, then the term of index `M + k` is at most
-`CΓ rᴹ rᵏ / k!`. -/
+/-- A factorial bound for `1 / Γ(b + M + k)` and `‖z‖ ≤ r` bound the term of index
+`M + k` of `₀F₁(; b; z)` by `CΓ rᴹ rᵏ / k!`. -/
 private theorem norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le {b z : ℂ} {M k : ℕ}
-    {CΓ r : ℝ} (hb : 1 ≤ (b + M).re) (hCΓ : ‖(Gamma (b + M))⁻¹‖ ≤ CΓ) (hz : ‖z‖ ≤ r) :
+    {CΓ r : ℝ} (hΓ : ‖(Gamma (b + M + k))⁻¹‖ ≤ CΓ / k !) (hz : ‖z‖ ≤ r) :
     ‖regularizedHGFunCoeff 0 {b} (M + k) * z ^ (M + k)‖ ≤ CΓ * r ^ M * (r ^ k / k !) := by
   have hr₀ : 0 ≤ r := (norm_nonneg z).trans hz
-  have hCΓ₀ : 0 ≤ CΓ := (norm_nonneg _).trans hCΓ
-  have hΓ : ‖Gamma (b + M + k)‖⁻¹ ≤ CΓ / k ! := by
-    rw [← norm_inv]
-    exact norm_inv_Gamma_add_natCast_le_of_le hb hCΓ k
+  have hCΓ₀ : 0 ≤ CΓ / k ! := (norm_nonneg _).trans hΓ
+  have hΓ' : ‖Gamma (b + M + k)‖⁻¹ ≤ CΓ / k ! := by
+    simpa only [norm_inv] using hΓ
   have hfac : ‖(((M + k)! : ℕ) : ℂ)‖⁻¹ ≤ 1 := by
     rw [Complex.norm_natCast]
     exact inv_le_one_of_one_le₀ (mod_cast (M + k).factorial_pos)
@@ -510,15 +508,11 @@ theorem analyticAt_uncurry_regularizedHGFun_zero_singleton (p : ℂ × ℂ) :
     ((Real.summable_pow_div_factorial (‖p‖ + 1)).mul_left (CΓ * (‖p‖ + 1) ^ M))
     fun k q hq => ?_).congr
       (Eventually.of_forall fun q => (hasSum_regularizedHGFun (by simp) q.2).tsum_eq)
-  have hq_norm : ‖q‖ ≤ ‖p‖ + 1 := by
-    have := norm_le_norm_add_norm_sub' q p
-    have := (mem_ball_iff_norm.mp hq).le
-    linarith
+  have hq_norm : ‖q‖ ≤ ‖p‖ + 1 := (norm_lt_of_mem_ball hq).le
   refine norm_regularizedHGFunCoeff_zero_singleton_mul_pow_add_le ?_
-    (hCΓ q (Metric.ball_subset_closedBall hq)) ((norm_snd_le q).trans hq_norm)
-  have := neg_le_of_abs_le ((abs_re_le_norm q.1).trans ((norm_fst_le q).trans hq_norm))
-  simp only [add_re, natCast_re]
-  linarith
+    ((norm_snd_le q).trans hq_norm)
+  exact norm_inv_Gamma_add_natCast_le_of_norm_le
+    (by linarith [(norm_fst_le q).trans hq_norm]) (hCΓ q (Metric.ball_subset_closedBall hq)) k
 
 section Comp
 

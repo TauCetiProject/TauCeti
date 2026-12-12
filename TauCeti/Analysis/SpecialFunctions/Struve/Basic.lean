@@ -246,6 +246,26 @@ theorem lommelKernel_ode (σ a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
   field_simp
   ring
 
+/-- The inhomogeneous Bessel operator `w ↦ w′′ + w′/z + (σ − ν²/z²) w` is linear
+on functions analytic at `z`. This applies to both the ordinary and modified Bessel equations. -/
+theorem lommelOperator_add {σ ν z c : ℂ} {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f z)
+    (hg : AnalyticAt ℂ g z) :
+    deriv^[2] (fun w => f w + c * g w) z + deriv (fun w => f w + c * g w) z / z +
+        (σ - ν ^ 2 / z ^ 2) * (f z + c * g z) =
+      (deriv^[2] f z + deriv f z / z + (σ - ν ^ 2 / z ^ 2) * f z) +
+        c * (deriv^[2] g z + deriv g z / z + (σ - ν ^ 2 / z ^ 2) * g z) := by
+  have hd : deriv (fun w => f w + c * g w) =ᶠ[𝓝 z] fun w => deriv f w + c * deriv g w := by
+    filter_upwards [hf.eventually_analyticAt, hg.eventually_analyticAt] with w hfw hgw
+    exact (hfw.differentiableAt.hasDerivAt.add
+      (hgw.differentiableAt.hasDerivAt.const_mul c)).deriv
+  have hd₂ : deriv (fun w => deriv f w + c * deriv g w) z =
+      deriv (deriv f) z + c * deriv (deriv g) z :=
+    (hf.deriv.differentiableAt.hasDerivAt.add
+      (hg.deriv.differentiableAt.hasDerivAt.const_mul c)).deriv
+  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
+  rw [hd.deriv_eq, hd.self_of_nhds, hd₂]
+  ring
+
 /-! ### The series `𝐅₁₂(3/2, ν + 3/2; x)` -/
 
 /-- The series `𝐅₁₂(3/2, ν + 3/2; ·)` behind both Struve functions. -/

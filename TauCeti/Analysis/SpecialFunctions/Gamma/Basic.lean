@@ -465,6 +465,18 @@ theorem norm_inv_Gamma_add_natCast_le_of_le {s : ℂ} (hs : 1 ≤ s.re) {C : ℝ
     (hC : ‖(Gamma s)⁻¹‖ ≤ C) (k : ℕ) : ‖(Gamma (s + k))⁻¹‖ ≤ C / k ! :=
   (norm_inv_Gamma_add_natCast_le hs k).trans (div_le_div_of_nonneg_right hC (Nat.cast_nonneg _))
 
+/-- Once a natural shift `M` exceeds `‖s‖ + 1`, a bound for `1 / Γ(s + M)` gives a
+factorially decaying bound for `1 / Γ(s + M + k)`. This supplies uniform tail bounds when `s`
+ranges over a bounded set. -/
+theorem norm_inv_Gamma_add_natCast_le_of_norm_le {s : ℂ} {M : ℕ}
+    (hs : ‖s‖ + 1 ≤ (M : ℝ)) {C : ℝ} (hC : ‖(Gamma (s + M))⁻¹‖ ≤ C) (k : ℕ) :
+    ‖(Gamma (s + M + k))⁻¹‖ ≤ C / k ! := by
+  have hre : 1 ≤ (s + M).re := by
+    have := neg_le_of_abs_le (abs_re_le_norm s)
+    simp only [add_re, natCast_re]
+    linarith
+  exact norm_inv_Gamma_add_natCast_le_of_le hre hC k
+
 /-- For every complex `c`, the reciprocal Gamma function decays along `c + k` like `1 / k!` up to a
 polynomial factor: if `1 - Re c ≤ N` and `‖c‖ ≤ R`, then
 `‖1 / Γ(c + k)‖ k! ≤ ‖1 / Γ(c + N)‖ (R + N + k) ^ N`. This extends

@@ -157,9 +157,8 @@ private theorem lommelNumerator_neg_natCast (n : ℕ) (b : ℂ) {z : ℂ} (hz : 
     push_cast at h
     rw [neg_mul, cos_neg, h, zpow_natCast]
   have hs : sin (-(n : ℂ) * π) = 0 := by rw [neg_mul, sin_neg, sin_nat_mul_pi, neg_zero]
-  rw [lommelNumerator, lommelKernel_def, h1, regularizedHGFun_one_pair_one_sub_natCast, h2, hc, hs,
-    besselJ_def]
-  beta_reduce
+  simp only [lommelNumerator, lommelKernel_def, h1, regularizedHGFun_one_pair_one_sub_natCast,
+    h2, hc, hs, besselJ_def]
   rw [hp, neg_one_mul, neg_pow, pow_mul]
   ring
 
@@ -469,32 +468,6 @@ private theorem eq_zero_of_regular {ν μ₀ : ℂ} {g : ℂ → ℂ} (hg : Cont
   tendsto_nhds_unique (hg.tendsto.mono_left nhdsWithin_le_nhds)
     (tendsto_const_nhds.congr' ((eventually_regular ν μ₀).mono fun μ hμ => (h μ hμ.1 hμ.2).symm))
 
-/-- Lommel's operator `w ↦ w′′ + w′/z + (1 − ν²/z²) w` at `z` is linear on functions analytic
-at `z`. -/
-private theorem lommelOperator_add {ν z c d : ℂ} {f g h : ℂ → ℂ} (hf : AnalyticAt ℂ f z)
-    (hg : AnalyticAt ℂ g z) (hh : AnalyticAt ℂ h z) :
-    deriv^[2] (fun w => f w + c * g w + d * h w) z +
-        deriv (fun w => f w + c * g w + d * h w) z / z +
-        (1 - ν ^ 2 / z ^ 2) * (f z + c * g z + d * h z) =
-      (deriv^[2] f z + deriv f z / z + (1 - ν ^ 2 / z ^ 2) * f z) +
-        c * (deriv^[2] g z + deriv g z / z + (1 - ν ^ 2 / z ^ 2) * g z) +
-        d * (deriv^[2] h z + deriv h z / z + (1 - ν ^ 2 / z ^ 2) * h z) := by
-  have hd : deriv (fun w => f w + c * g w + d * h w) =ᶠ[𝓝 z]
-      fun w => deriv f w + c * deriv g w + d * deriv h w := by
-    filter_upwards [hf.eventually_analyticAt, hg.eventually_analyticAt,
-      hh.eventually_analyticAt] with w hfw hgw hhw
-    exact ((hfw.differentiableAt.hasDerivAt.add
-      (hgw.differentiableAt.hasDerivAt.const_mul c)).add
-        (hhw.differentiableAt.hasDerivAt.const_mul d)).deriv
-  have hd₂ : deriv (fun w => deriv f w + c * deriv g w + d * deriv h w) z =
-      deriv (deriv f) z + c * deriv (deriv g) z + d * deriv (deriv h) z :=
-    ((hf.deriv.differentiableAt.hasDerivAt.add
-      (hg.deriv.differentiableAt.hasDerivAt.const_mul c)).add
-        (hh.deriv.differentiableAt.hasDerivAt.const_mul d)).deriv
-  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply]
-  rw [hd.deriv_eq, hd.self_of_nhds, hd₂]
-  ring
-
 /-- Lommel's equation for the formula DLMF 11.9.5, at the regular parameters. -/
 private theorem lommelCapitalSFormula_ode {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 * n + 1))
     (h₂ : ∀ n : ℕ, μ + ν ≠ -(2 * n + 1)) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -519,8 +492,14 @@ private theorem lommelCapitalSFormula_ode {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ 
     have h := besselY_ode ν hz
     field_simp
     linear_combination h
-  rw [hF, lommelOperator_add (analyticAt_lommelSmallS μ ν hz) (analyticAt_besselJ ν hz)
-    (analyticOnNhd_besselY ν z hz), lommelSmallS_ode h₁ h₂ hz, hJ, hY]
+  rw [hF, lommelOperator_add
+    (f := fun w => lommelSmallS μ ν w +
+      2 ^ (μ - 1) * Gamma ((μ - ν + 1) / 2) * Gamma ((μ + ν + 1) / 2) *
+        sin ((μ - ν) * π / 2) * besselJ ν w)
+    ((analyticAt_lommelSmallS μ ν hz).add (analyticAt_const.mul (analyticAt_besselJ ν hz)))
+    (analyticOnNhd_besselY ν z hz),
+    lommelOperator_add (analyticAt_lommelSmallS μ ν hz) (analyticAt_besselJ ν hz),
+    lommelSmallS_ode h₁ h₂ hz, hJ, hY]
   ring
 
 /-- Lommel's equation (DLMF 11.9.1) for `S_{μ,ν}`, at all parameters: on the slit plane,

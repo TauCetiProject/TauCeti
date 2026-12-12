@@ -74,21 +74,13 @@ theorem analyticAt_uncurry_regularizedHGFun_one_pair (p : ℂ × ℂ × ℂ) :
     ((Real.summable_pow_div_factorial r).mul_left (C₁ * C₂ * r ^ M)) fun k q hq => ?_).congr
       (Eventually.of_forall fun q => (hasSum_regularizedHGFun (by simp) q.2.2).tsum_eq)
   have hqK : q ∈ K := Metric.ball_subset_closedBall hq
-  have hq_norm : ‖q‖ ≤ r := by
-    have := norm_le_norm_add_norm_sub' q p
-    have := (mem_ball_iff_norm.mp hq).le
-    dsimp only [r]
-    linarith
-  -- `Re (bᵢ + M) ≥ 1` for `‖bᵢ‖ ≤ r`, so `1 / Γ(bᵢ + M + k)` decays like `1 / k!`.
-  have hre {b : ℂ} (hb : ‖b‖ ≤ r) : 1 ≤ (b + M).re := by
-    have := neg_le_of_abs_le ((abs_re_le_norm b).trans hb)
-    simp only [add_re, natCast_re]
-    dsimp only [r] at this
-    linarith
-  have h₁ := norm_inv_Gamma_add_natCast_le_of_le (hre ((norm_fst_le q).trans hq_norm))
-    (hC₁ q hqK) k
-  have h₂ := norm_inv_Gamma_add_natCast_le_of_le
-    (hre (((norm_fst_le q.2).trans (norm_snd_le q)).trans hq_norm)) (hC₂ q hqK) k
+  have hq_norm : ‖q‖ ≤ r := (norm_lt_of_mem_ball hq).le
+  -- A shift beyond the parameter norms puts both Gamma factors in the factorial-decay region.
+  have h₁ := norm_inv_Gamma_add_natCast_le_of_norm_le
+    (by dsimp only [r] at hq_norm; linarith [(norm_fst_le q).trans hq_norm]) (hC₁ q hqK) k
+  have h₂ := norm_inv_Gamma_add_natCast_le_of_norm_le
+    (by dsimp only [r] at hq_norm
+        linarith [((norm_fst_le q.2).trans (norm_snd_le q)).trans hq_norm]) (hC₂ q hqK) k
   have hC₂0 : 0 ≤ C₂ := (norm_nonneg _).trans (hC₂ q hqK)
   have h₂' : C₂ / k ! ≤ C₂ := div_le_self hC₂0 (mod_cast k.factorial_pos)
   have hx : ‖q.2.2‖ ≤ r := ((norm_snd_le q.2).trans (norm_snd_le q)).trans hq_norm
