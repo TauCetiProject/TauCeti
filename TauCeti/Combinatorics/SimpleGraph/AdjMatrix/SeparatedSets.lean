@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -52,17 +51,8 @@ private theorem exists_separated_compression
     (hsep : ∀ j k, j ≠ k → ∀ v ∈ s j, ∀ w ∈ s k, ¬G.Adj v w) :
     ∃ S : Matrix V ι ℝ, Sᴴ * S = 1 ∧
       Sᴴ * G.adjMatrix ℝ * S = diagonal (fun j ↦ (G.induce (s j)).largestEigenvalue) := by
-  have heig (j : ι) :=
-    ((G.induce (s j)).isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
-  choose u hu using heig
-  let x (j : ι) : s j → ℝ := u j ⟨0, Fintype.card_pos⟩
-  have hunit (j : ι) : x j ⬝ᵥ x j = 1 := by
-    simpa only [dotProduct, pow_two, x, (u j).norm_eq_one, one_mul]
-      using (EuclideanSpace.real_norm_sq_eq (u j ⟨0, Fintype.card_pos⟩)).symm
-  have hx (j : ι) : (G.induce (s j)).adjMatrix ℝ *ᵥ x j =
-      (G.induce (s j)).largestEigenvalue • x j := by
-    simpa only [largestEigenvalue_def, adjEigenvalues_def, x, RCLike.ofReal_real_eq_id,
-      id_eq] using hu j ⟨0, Fintype.card_pos⟩
+  choose x hunit hx using fun j : ι ↦
+    (G.induce (s j)).exists_unit_mulVec_eq_adjEigenvalues_smul ⟨0, Fintype.card_pos⟩
   let S : Matrix V ι ℝ := of fun v j ↦ Function.extend Subtype.val (x j) 0 v
   have hcol (j : ι) : S.col j = Function.extend Subtype.val (x j) 0 := rfl
   refine ⟨S, ?_, ?_⟩
@@ -87,7 +77,7 @@ private theorem exists_separated_compression
     rw [hrestrict]
     by_cases hjk : j = k
     · subst k
-      rw [diagonal_apply_eq, submatrix_adjMatrix_induce, hx,
+      rw [diagonal_apply_eq, submatrix_adjMatrix_induce, hx, largestEigenvalue_def,
         dotProduct_smul, smul_eq_mul, hunit, mul_one]
     · have hzero : (G.adjMatrix ℝ).submatrix (Subtype.val : s j → V)
           (Subtype.val : s k → V) = 0 := by
