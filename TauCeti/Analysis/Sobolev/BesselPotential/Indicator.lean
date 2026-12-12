@@ -97,9 +97,10 @@ private theorem memSobolev_toL1_indicator_Icc {a b s : ℝ} (hab : a < b)
     _ ≤ (‖h‖ₑ * 2).toReal := ENNReal.toReal_mono (by simp [ENNReal.mul_eq_top]) hle
     _ = 2 * ‖h‖ ^ (1 : ℝ) := by simp [mul_comm]
 
-/-- **The Fourier side of the indicator at order `1 / 2`.** For `η > 0` and `c = π (b - a)`,
-`sin² (c η) / (c η) = c η sinc² (c η)` is at most `c / (b - a)²` times the square of
-`⟨η⟩ ^ (1 / 2)` times the Fourier transform of the indicator of `[a, b]`. -/
+/-- **The Fourier side of the indicator at order `1 / 2`.** For `c = π (b - a)`,
+`sin² (c η) / (c η)` is at most `c / (b - a)²` times the squared modulus of the
+Fourier transform of the indicator of `[a, b]` weighted by `⟨η⟩ ^ (1 / 2)`.
+The bound holds for every `η`; for `η ≤ 0` the left side is nonpositive. -/
 private theorem sin_sq_div_le_norm_rpow_smul_fourier_indicator_Icc_sq {a b η : ℝ} (hab : a < b) :
     Real.sin (π * (b - a) * η) ^ 2 / (π * (b - a) * η) ≤ π * (b - a) / (b - a) ^ 2 *
       ‖(1 + ‖η‖ ^ 2) ^ ((1 / 2 : ℝ) / 2) • 𝓕 ((Icc a b).indicator (1 : ℝ → ℂ)) η‖ ^ 2 := by

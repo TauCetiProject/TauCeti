@@ -18,6 +18,9 @@ An interval integral against the Fourier kernel gives the transform of a functio
 extended by zero outside a closed interval. Pairing opposite frequencies gives
 an interval integral against a cosine. The transform of the indicator of `[α, β]` itself is
 `(β - α) exp (-π i (α + β) w) sinc (π (β - α) w)` (`TauCeti.fourier_indicator_Icc_one`).
+For `α ≤ β`, its modulus is `(β - α) |sinc (π (β - α) w)|`
+(`TauCeti.norm_fourier_indicator_Icc_one`). The transform of the indicator of `(-r, r]`
+has modulus at least `r` on the band `2π |t| r ≤ 1/2` (`Real.le_norm_fourier_indicator_Ioc`).
 -/
 
 public section
