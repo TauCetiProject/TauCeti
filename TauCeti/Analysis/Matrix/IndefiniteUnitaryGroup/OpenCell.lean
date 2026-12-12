@@ -191,24 +191,20 @@ theorem isOpen_besselOpenCell : IsOpen (besselOpenCell 𝕜 ϱ) := by
   rw [hcell]
   exact isOpen_Ioi.preimage hg
 
-end NormedField
-
-section RCLike
-
-variable [RCLike 𝕜]
-
 /-- On the open cell, `det Z * star (det Z) - D * star D ≠ 0`, where `D` is the leading principal
-minor of order `ϱ`: this is the discriminant `g_1(Z) > 0` read in `𝕜`. -/
-theorem det_mul_star_sub_ne_zero_of_mem_besselOpenCell
+minor of order `ϱ`: the two products have norms `‖det Z‖²` and `‖D‖²`, and `g_1(Z) > 0`. -/
+theorem det_mul_star_sub_ne_zero_of_mem_besselOpenCell [StarAddMonoid 𝕜] [NormedStarGroup 𝕜]
     {Z : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) 𝕜} (hZ : Z ∈ besselOpenCell 𝕜 ϱ) :
     Z.det * star Z.det - (Z.submatrix castSucc castSucc).det *
       star (Z.submatrix castSucc castSucc).det ≠ 0 := by
+  intro h0
   have h := (mem_besselOpenCell_iff_gramDisc_pos.1 hZ).trans_eq (gramDisc_def 1 Z)
-  rw [one_pow, one_mul, sub_pos] at h
-  simp only [RCLike.star_def, RCLike.mul_conj, ne_eq, sub_eq_zero]
-  exact_mod_cast h.ne'
+  have h' := congrArg norm (sub_eq_zero.1 h0)
+  simp only [norm_mul, norm_star] at h'
+  rw [one_pow, one_mul, sq, sq, h', sub_self] at h
+  exact lt_irrefl 0 h
 
-end RCLike
+end NormedField
 
 end TauCeti.Matrix
 
