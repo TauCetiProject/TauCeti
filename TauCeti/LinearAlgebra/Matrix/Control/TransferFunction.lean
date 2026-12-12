@@ -35,6 +35,8 @@ reduced pencil is invertible; and if `lᵀ C (s E − A)⁻¹` lies in the range
 * `Matrix.reducedTransfer_eq`: `Hᵣ(s) = C V (Wᵀ (s E − A) V)⁻¹ Wᵀ B`.
 * `Matrix.transferFunction_mulVec_eq_of_mem_range`: right tangential interpolation.
 * `Matrix.vecMul_transferFunction_eq_of_mem_range`: left tangential interpolation.
+* `Matrix.transferFunction_sub_reducedTransfer_eq_dotProduct`: the output error as a dual row
+  acting on the residual of any trial state.
 
 ## Implementation notes
 
@@ -149,5 +151,26 @@ theorem vecMul_transferFunction_eq_of_mem_range (V W : Matrix n r R) (E A : Matr
       rw [hy', ← hy, vecMul_vecMul]
     _ = l ᵥ* reducedTransfer V W E A B C s := by
       simp only [reducedTransfer_def, transferFunction_def, vecMul_vecMul, Matrix.mul_assoc]
+
+/-- The bitangential output error is the dual error paired with the residual of *any*
+trial state. The two inverse identities are only needed at the evaluation point. -/
+theorem transferFunction_sub_reducedTransfer_eq_dotProduct
+    [Fintype m] [Fintype q] (V W : Matrix n r R) (E A : Matrix n n R)
+    (B : Matrix n m R) (C : Matrix q n R)
+    {s : R} (hK : IsUnit (s • E - A).det)
+    (hKr : IsUnit (s • (Wᵀ * E * V) - Wᵀ * A * V).det) (b : m → R) (l : q → R) (v : r → R) :
+    l ⬝ᵥ (transferFunction E A B C s *ᵥ b) - l ⬝ᵥ (reducedTransfer V W E A B C s *ᵥ b) =
+      (B *ᵥ b - (s • E - A) *ᵥ (V *ᵥ v)) ⬝ᵥ
+        (l ᵥ* transferFunction E A 1 C s - l ᵥ* reducedTransfer V W E A 1 C s) := by
+  let z := (s • E - A) *ᵥ (V *ᵥ v)
+  have hz : (s • E - A)⁻¹ *ᵥ ((1 : Matrix n n R) *ᵥ z) ∈ LinearMap.range V.mulVecLin := by
+    refine ⟨v, ?_⟩
+    rw [mulVecLin_apply, one_mulVec, show z = (s • E - A) *ᵥ (V *ᵥ v) from rfl, mulVec_mulVec,
+      nonsing_inv_mul _ hK, one_mulVec]
+  have he := transferFunction_mulVec_eq_of_mem_range V W E A 1 C hK hKr z hz
+  rw [dotProduct_comm (B *ᵥ b - z), dotProduct_sub, sub_dotProduct, sub_dotProduct,
+    ← dotProduct_mulVec, ← dotProduct_mulVec, ← dotProduct_mulVec, ← dotProduct_mulVec,
+    he, sub_self, sub_zero]
+  simp only [reducedTransfer_def, transferFunction_def, Matrix.mul_one, ← mulVec_mulVec]
 
 end Matrix
