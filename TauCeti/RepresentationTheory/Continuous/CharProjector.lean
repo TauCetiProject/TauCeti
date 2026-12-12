@@ -19,7 +19,7 @@ commutative ring `k`, let `ι : Δ →* G` be a homomorphism and `ω : Δ →* k
 `Representation.charEigenspace (π.toRepresentation.comp ι) ω` of the vectors `v` with
 `π (ι d) v = ω(d) v` for every `d ∈ Δ`.
 
-This file shows that the `ω`-component is closed when `V` is Hausdorff, and that it is stable
+This file shows that the `ω`-component is closed when `V` is T₀, and that it is stable
 under every element of `G` commuting with the image of `ι` (already for plain representations,
 `Representation.apply_mem_charEigenspace_of_forall_commute`). For a finite group `Δ` it defines
 the **character projector** `e_ω = (#Δ)⁻¹ ∑_{d ∈ Δ} ω(d)⁻¹ π(ι d)` as a continuous `k`-linear
@@ -75,9 +75,9 @@ namespace ContRepresentation
 variable {k G Δ V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [Module k V] [ContinuousConstSMul k V] (π : ContRepresentation k G V)
 
-/-- **Character components are closed.** On a Hausdorff space, the `ω`-component of a continuous
+/-- **Character components are closed.** On a T₀ space, the `ω`-component of a continuous
 representation along `ι` is closed. -/
-theorem isClosed_charEigenspace [T2Space V] [Monoid Δ] (ι : Δ →* G) (ω : Δ →* kˣ) :
+theorem isClosed_charEigenspace [T0Space V] [Monoid Δ] (ι : Δ →* G) (ω : Δ →* kˣ) :
     IsClosed (Representation.charEigenspace (π.toRepresentation.comp ι) ω : Set V) := by
   rw [Representation.charEigenspace_def, Submodule.coe_iInf]
   exact isClosed_iInter fun d ↦ ContinuousLinearMap.isClosed_eigenspace (π (ι d)) (ω d)
