@@ -22,6 +22,8 @@ the graph, and maximality of self-adjoint operators identifies the two partial m
 the whole real coordinate operator with its canonical PVM.
 `IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq` identifies the canonical PVM
 of a whole real multiplier with the pushforward PVM under that multiplier.
+`IsSelfAdjoint.ofReal_smul_eq_spectralIntegral` expresses real scalar multiplication through the
+canonical coordinate spectral integral.
 `IsSelfAdjoint.spectralPVM_adjointComp_eq_map_sq` identifies the canonical PVM of `Q.adjointComp`
 with the pushforward of the self-adjoint `Q`'s PVM under `t ↦ t²`, without positivity of `Q`.
 
@@ -101,6 +103,19 @@ theorem _root_.IsSelfAdjoint.spectralIntegral_ofReal_spectralPVM (hA : IsSelfAdj
   have hT : IsSelfAdjoint T := by
     exact P.isSelfAdjoint_spectralIntegral_ofReal (f := fun s : ℝ => s) measurable_id
   exact LinearPMap.eq_of_le_of_isSelfAdjoint hT hA hTA
+
+/-- A nonzero real scalar multiple of a self-adjoint operator is the coordinate spectral
+integral with the coordinate multiplied by that scalar. -/
+theorem _root_.IsSelfAdjoint.ofReal_smul_eq_spectralIntegral (hA : IsSelfAdjoint A)
+    {r : ℝ} (hr : r ≠ 0) :
+    (r : ℂ) • A = (A.spectralPVM hA).spectralIntegral
+      (fun t : ℝ ↦ ((r * t : ℝ) : ℂ)) (by fun_prop) := by
+  conv_lhs => rw [← hA.spectralIntegral_ofReal_spectralPVM]
+  refine ((A.spectralPVM hA).spectralIntegral_smul
+    (Complex.ofReal_ne_zero.mpr hr) Complex.continuous_ofReal.measurable).symm.trans ?_
+  apply (A.spectralPVM hA).spectralIntegral_congr_ae
+  exact Filter.Eventually.of_forall fun t ↦ by
+    simp only [Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
 
 /-- A PVM representing the entire coordinate operator is the canonical spectral PVM.
 The whole-map premise includes the coordinate's domain. -/
