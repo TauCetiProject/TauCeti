@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Maslov-homogeneous polynomial grid chains
@@ -50,11 +51,8 @@ Maslov degree. -/
 theorem mem_maslovChainMinusPiece_iff_forall_mem_support {m : ℤ} {c : GridChainMinus R n} :
     c ∈ G.maslovChainMinusPiece R m ↔ ∀ x : GridState n, ∀ e ∈ (c x).support,
       G.maslovOℤ x - 2 * (e.degree : ℤ) = m := by
-  have hw (e : Fin n →₀ ℕ) :
-      Finsupp.weight (fun _ : Fin n => (-2 : ℤ)) e = -2 * (e.degree : ℤ) := by
-    simp [Finsupp.weight_apply, Finsupp.degree_apply, Finsupp.sum,
-      Finset.mul_sum, Nat.cast_sum, mul_comm]
-  simp only [mem_maslovChainMinusPiece, IsWeightedHomogeneous, ← mem_support_iff, hw]
+  simp only [mem_maslovChainMinusPiece, IsWeightedHomogeneous, ← mem_support_iff,
+    Finsupp.weight_const, nsmul_eq_mul]
   constructor
   · intro h x e he
     have := h x he
