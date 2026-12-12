@@ -177,16 +177,17 @@ theorem SubharmonicOn.le_of_le_frontier_of_isBoundedUnder (hE : 2 ≤ Module.fin
     le_add_mul_sub_of_le_frontier hU hUb hu huc hw hwc hψa hψt hψh hR hδ₀
       (fun y hyU hya hy ↦ hM ⟨mem_ball.2 hy, hyU, hya⟩) hle (mem_Ioi.1 hε) hxU hxa)
 
-/-- The comparison principle with an exceptional point under subfundamental growth: if
-`‖x - a‖ ^ (dim E - 2) * (u x - w x)` tends to zero within `closure U \ {a}` at `a`,
+/-- The comparison principle with an exceptional point under subfundamental growth: if,
+for every `ε > 0`, `‖x - a‖ ^ (dim E - 2) * (u x - w x) ≤ ε` eventually within
+`closure U \ {a}` at `a`,
 boundary comparison away from `a` implies comparison throughout the punctured closure.
 Here the dimension is at least two, `u` is subharmonic, and `w` is superharmonic. -/
-theorem SubharmonicOn.le_of_le_frontier_of_tendsto (hE : 2 ≤ Module.finrank ℝ E)
+theorem SubharmonicOn.le_of_le_frontier_of_eventually_le (hE : 2 ≤ Module.finrank ℝ E)
     (hU : IsOpen U) (hUb : Bornology.IsBounded U) (hu : SubharmonicOn u (U \ {a}))
     (huc : ContinuousOn u (closure U \ {a})) (hw : SubharmonicOn (-w) (U \ {a}))
     (hwc : ContinuousOn w (closure U \ {a}))
-    (ht : Tendsto (fun x ↦ ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) * (u x - w x))
-      (𝓝[closure U \ {a}] a) (𝓝 0))
+    (ht : ∀ ε > 0, ∀ᶠ x in 𝓝[closure U \ {a}] a,
+      ‖x - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) * (u x - w x) ≤ ε)
     (hle : ∀ x ∈ frontier U, x ≠ a → u x ≤ w x) :
     ∀ x ∈ closure U \ {a}, u x ≤ w x := by
   intro x hx
@@ -196,14 +197,14 @@ theorem SubharmonicOn.le_of_le_frontier_of_tendsto (hE : 2 ≤ Module.finrank �
     -- Subtracting a positive multiple of the pole makes the difference bounded above.
     have hb : IsBoundedUnder (· ≤ ·) (𝓝[closure U \ {a}] a) (u - (w + g)) := by
       refine isBoundedUnder_of_eventually_le (a := 0) ?_
-      filter_upwards [ht.eventually (gt_mem_nhds hε), self_mem_nhdsWithin] with y hy hya
+      filter_upwards [ht ε hε, self_mem_nhdsWithin] with y hy hya
       have hr : 0 < ‖y - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hya.2)
       have hc : ‖y - a‖ ^ (Module.finrank ℝ E - 2 : ℝ) *
           ‖y - a‖ ^ (2 - Module.finrank ℝ E : ℝ) = 1 := by
         rw [← Real.rpow_add hr, sub_add_sub_cancel, sub_self, Real.rpow_zero]
       have hbound : u y - w y ≤ ε * ‖y - a‖ ^ (2 - Module.finrank ℝ E : ℝ) :=
         (mul_le_mul_iff_right₀ (Real.rpow_pos_of_pos hr _)).1 (by
-          calc _ ≤ ε := hy.le
+          calc _ ≤ ε := hy
             _ = _ := by rw [mul_left_comm, hc, mul_one])
       simpa only [Pi.sub_apply, Pi.add_apply, g, Pi.smul_apply, smul_eq_mul] using
         (sub_nonpos.2 (by linarith : u y ≤ w y + ε * ‖y - a‖ ^ (2 - Module.finrank ℝ E : ℝ)))
@@ -391,10 +392,13 @@ private theorem exists_harmonicOnNhd_ball_eqOn_of_tendsto (hE : 3 ≤ Module.fin
     have hfr : frontier (ball a r) = sphere a r := frontier_ball a hr.ne'
     have hwithin : 𝓝[closure (ball a r) \ {a}] a ≤ 𝓝[≠] a :=
       nhdsWithin_mono a fun _ hy ↦ hy.2
-    exact hv.subharmonicOn.le_of_le_frontier_of_tendsto (w := 0) (by omega)
+    exact hv.subharmonicOn.le_of_le_frontier_of_eventually_le (w := 0) (by omega)
       isOpen_ball isBounded_ball
       (hvc.mono hclb) (harmonicOnNhd_const (0 : ℝ)).neg.subharmonicOn continuousOn_const
-      (by simpa only [Pi.zero_apply, sub_zero] using hvt.mono_left hwithin)
+      (by
+        intro ε hε
+        simpa only [Pi.zero_apply, sub_zero] using
+          (hvt.mono_left hwithin).eventually (ge_mem_nhds hε))
       (fun y hy _ ↦ (hv0 (hfr ▸ hy)).le) x ⟨subset_closure hx.1, hx.2⟩
 
 omit [MeasurableSpace E] [BorelSpace E] in
