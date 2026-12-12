@@ -1046,20 +1046,34 @@ theorem gaugeDirection_sub (x : ℂ → EuclideanSpace ℝ (Fin 4)) {f g : ℂ �
   ext i
   fin_cases i <;> simp [fderiv_sub hf hg] <;> ring
 
-/-- The infinitesimal gauge action of a `C^(n+1)` phase at a `Cⁿ` field is `Cⁿ`. -/
-theorem contDiff_gaugeDirection {x : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
-    {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hf : ContDiff ℝ (n + 1) f) :
-    ContDiff ℝ n (gaugeDirection x f) := by
-  have hdf (v : ℂ) : ContDiff ℝ n fun z ↦ fderiv ℝ f z v :=
-    (hf.fderiv_right le_rfl).clm_apply contDiff_const
-  have hf' : ContDiff ℝ n f := hf.of_le le_self_add
-  have hx' (i : Fin 4) : ContDiff ℝ n fun z ↦ x z i := contDiff_euclidean.1 hx i
+/-- The infinitesimal gauge actions of phases depending on a parameter, `C^(n+1)` jointly in the
+parameter and the point, at fields `Cⁿ` jointly in the parameter and the point, are `Cⁿ` jointly
+in the parameter and the point. -/
+theorem contDiff_parametric_gaugeDirection {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {n : WithTop ℕ∞} {x : P → ℂ → EuclideanSpace ℝ (Fin 4)} {f : P → ℂ → ℝ}
+    (hx : ContDiff ℝ n fun p : P × ℂ ↦ x p.1 p.2)
+    (hf : ContDiff ℝ (n + 1) fun p : P × ℂ ↦ f p.1 p.2) :
+    ContDiff ℝ n fun p : P × ℂ ↦ gaugeDirection (x p.1) (f p.1) p.2 := by
+  have hdf (v : ℂ) : ContDiff ℝ n fun p : P × ℂ ↦ fderiv ℝ (f p.1) p.2 v :=
+    ((ContDiff.fderiv (f := fun (p : P × ℂ) (z : ℂ) ↦ f p.1 z)
+      (hf.comp (contDiff_fst.fst.prodMk contDiff_snd)) contDiff_snd le_rfl)).clm_apply
+      contDiff_const
+  have hf' : ContDiff ℝ n fun p : P × ℂ ↦ f p.1 p.2 := hf.of_le le_self_add
+  have hx' (i : Fin 4) : ContDiff ℝ n fun p : P × ℂ ↦ x p.1 p.2 i := contDiff_euclidean.1 hx i
   refine contDiff_euclidean.2 fun i ↦ ?_
   fin_cases i
   · simpa using (hdf 1).neg
   · simpa using (hdf I).neg
   · simpa using (hf'.mul (hx' 3)).neg
   · simpa using hf'.mul (hx' 2)
+
+/-- The infinitesimal gauge action of a `C^(n+1)` phase at a `Cⁿ` field is `Cⁿ`. -/
+theorem contDiff_gaugeDirection {x : ℂ → EuclideanSpace ℝ (Fin 4)} {f : ℂ → ℝ}
+    {n : WithTop ℕ∞} (hx : ContDiff ℝ n x) (hf : ContDiff ℝ (n + 1) f) :
+    ContDiff ℝ n (gaugeDirection x f) :=
+  (contDiff_parametric_gaugeDirection (P := Unit) (x := fun _ ↦ x) (f := fun _ ↦ f)
+    (hx.comp contDiff_snd) (hf.comp contDiff_snd)).comp
+    ((contDiff_const (c := ())).prodMk contDiff_id)
 
 /-- The zero phase has zero infinitesimal gauge action. -/
 @[simp]
