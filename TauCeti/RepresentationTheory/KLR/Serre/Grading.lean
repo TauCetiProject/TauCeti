@@ -25,7 +25,9 @@ word spans an actual grading.
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
-  Proposition 2.13.
+  Proposition 2.13 (simply laced).
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups II*,
+  Proposition 6.
 * R. Rouquier, *2-Kac–Moody algebras*, Lemma 3.13.
 -/
 
