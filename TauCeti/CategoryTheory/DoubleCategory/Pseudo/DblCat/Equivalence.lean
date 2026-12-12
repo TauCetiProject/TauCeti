@@ -33,9 +33,9 @@ public section
 
 universe u v w x
 
-namespace TauCeti.DblCat
+namespace CategoryTheory.Bicategory.Adjunction
 
-open CategoryTheory Bicategory
+open TauCeti CategoryTheory Bicategory
 
 variable {D E : DblCat.{u, v, w, x}} {F : D ⟶ E} {G : E ⟶ D}
 
@@ -43,7 +43,7 @@ variable {D E : DblCat.{u, v, w, x}} {F : D ⟶ E} {G : E ⟶ D}
 an equivalence. The unit and counit are those of the given adjunction. -/
 -- Exposed so the forward and inverse functors compute in the types of the unit and counit.
 @[expose]
-noncomputable def equivalenceOfAdjunction (adj : Bicategory.Adjunction F G)
+noncomputable def toEquivalence (adj : Bicategory.Adjunction F G)
     [F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence] : Bicategory.Equivalence D E := by
   have hu : IsIso adj.toLooseArrow.unit := inferInstance
   have hc : IsIso adj.toLooseArrow.counit := inferInstance
@@ -63,32 +63,39 @@ noncomputable def equivalenceOfAdjunction (adj : Bicategory.Adjunction F G)
       left_triangle := Iso.ext adj.left_triangle }
 
 @[simp]
-theorem equivalenceOfAdjunction_hom (adj : Bicategory.Adjunction F G)
+theorem toEquivalence_hom (adj : Bicategory.Adjunction F G)
     [F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence] :
-    (equivalenceOfAdjunction adj).hom = F := (rfl)
+    adj.toEquivalence.hom = F := (rfl)
 
 @[simp]
-theorem equivalenceOfAdjunction_inv (adj : Bicategory.Adjunction F G)
+theorem toEquivalence_inv (adj : Bicategory.Adjunction F G)
     [F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence] :
-    (equivalenceOfAdjunction adj).inv = G := (rfl)
+    adj.toEquivalence.inv = G := (rfl)
 
 @[simp]
-theorem equivalenceOfAdjunction_unit_hom (adj : Bicategory.Adjunction F G)
+theorem toEquivalence_unit_hom (adj : Bicategory.Adjunction F G)
     [F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence] :
-    (equivalenceOfAdjunction adj).unit.hom = adj.unit := (rfl)
+    adj.toEquivalence.unit.hom = adj.unit := (rfl)
 
 @[simp]
-theorem equivalenceOfAdjunction_counit_hom (adj : Bicategory.Adjunction F G)
+theorem toEquivalence_counit_hom (adj : Bicategory.Adjunction F G)
     [F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence] :
-    (equivalenceOfAdjunction adj).counit.hom = adj.counit := (rfl)
+    adj.toEquivalence.counit.hom = adj.counit := (rfl)
 
 /-- Upgrading a double adjunction does not change the specified adjunction. -/
 @[simp]
-theorem equivalenceOfAdjunction_adj (adj : Bicategory.Adjunction F G)
+theorem toEquivalence_adj (adj : Bicategory.Adjunction F G)
     [F.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence] :
-    (equivalenceOfAdjunction adj).adj = adj := by
-  exact Bicategory.Adjunction.ext (equivalenceOfAdjunction_unit_hom adj)
-    (equivalenceOfAdjunction_counit_hom adj)
+    adj.toEquivalence.adj = adj := by
+  exact Bicategory.Adjunction.ext adj.toEquivalence_unit_hom adj.toEquivalence_counit_hom
+
+end CategoryTheory.Bicategory.Adjunction
+
+namespace TauCeti.DblCat
+
+open CategoryTheory Bicategory
+
+variable {D E : DblCat.{u, v, w, x}} {F : D ⟶ E} {G : E ⟶ D}
 
 /-- Compatible ordinary adjunctions underlying a double equivalence. The inverse is already a
 pseudo double functor, and the shared unit and counit are tight transformations. Only the
@@ -105,7 +112,7 @@ their loose-arrow functor. -/
 @[expose]
 noncomputable def toEquivalence (A : EquivalenceData F G) : Bicategory.Equivalence D E :=
   let _ := A.isEquivalence_looseArrow
-  equivalenceOfAdjunction A.toAdjunctionData.toAdjunction
+  A.toAdjunctionData.toAdjunction.toEquivalence
 
 @[simp]
 theorem toEquivalence_hom (A : EquivalenceData F G) : A.toEquivalence.hom = F :=
@@ -119,14 +126,14 @@ theorem toEquivalence_inv (A : EquivalenceData F G) : A.toEquivalence.inv = G :=
 theorem toEquivalence_unit_hom (A : EquivalenceData F G) :
     A.toEquivalence.unit.hom = A.unit := by
   have := A.isEquivalence_looseArrow
-  exact (equivalenceOfAdjunction_unit_hom A.toAdjunctionData.toAdjunction).trans
+  exact (Bicategory.Adjunction.toEquivalence_unit_hom A.toAdjunctionData.toAdjunction).trans
     (AdjunctionData.toAdjunction_unit _)
 
 @[simp]
 theorem toEquivalence_counit_hom (A : EquivalenceData F G) :
     A.toEquivalence.counit.hom = A.counit := by
   have := A.isEquivalence_looseArrow
-  exact (equivalenceOfAdjunction_counit_hom A.toAdjunctionData.toAdjunction).trans
+  exact (Bicategory.Adjunction.toEquivalence_counit_hom A.toAdjunctionData.toAdjunction).trans
     (AdjunctionData.toAdjunction_counit _)
 
 /-- The reconstructed equivalence has exactly the supplied double adjunction. -/
@@ -135,7 +142,7 @@ theorem toEquivalence_adj (A : EquivalenceData F G) :
     A.toEquivalence.adj = A.toAdjunctionData.toAdjunction := by
   have := A.isEquivalence_looseArrow
   dsimp only [toEquivalence]
-  exact equivalenceOfAdjunction_adj _
+  exact Bicategory.Adjunction.toEquivalence_adj _
 
 /-- Equivalence data with fixed forward and inverse functors are determined by the shared
 tight unit. In particular, the equivalence condition adds no unconstrained data. -/
@@ -282,14 +289,20 @@ noncomputable def toDoubleEquivalenceData (e : Bicategory.Equivalence D E) :
     infer_instance
 
 @[simp]
+theorem toDoubleEquivalenceData_toAdjunctionData (e : Bicategory.Equivalence D E) :
+    e.toDoubleEquivalenceData.toAdjunctionData = e.adj.toDoubleAdjunctionData := (rfl)
+
+/-- The lifted unit of an unpacked double equivalence is the forward morphism of its unit
+isomorphism. -/
 theorem toDoubleEquivalenceData_unit (e : Bicategory.Equivalence D E) :
     e.toDoubleEquivalenceData.unit = e.unit.hom := by
-  simp [toDoubleEquivalenceData]
+  simp
 
-@[simp]
+/-- The lifted counit of an unpacked double equivalence is the forward morphism of its counit
+isomorphism. -/
 theorem toDoubleEquivalenceData_counit (e : Bicategory.Equivalence D E) :
     e.toDoubleEquivalenceData.counit = e.counit.hom := by
-  simp [toDoubleEquivalenceData]
+  simp
 
 /-- Reconstructing an unpacked double equivalence recovers the original specified equivalence. -/
 @[simp]
