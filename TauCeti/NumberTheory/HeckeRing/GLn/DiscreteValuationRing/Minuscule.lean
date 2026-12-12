@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
 import Mathlib.Data.Fintype.Fin
-import Mathlib.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Pi.Map
@@ -189,6 +188,34 @@ theorem minusculeDiagLift_def (ϖ : R) (n j : ℕ) :
     minusculeDiagLift ϖ n j = diagonal (fun i : Fin n ↦ if (i : ℕ) < j then ϖ else 1) :=
   (rfl)
 
+open TauCeti.GeneralLinear (standardParahoricLattice mem_standardParahoricLattice) in
+/-- When `π` generates the maximal ideal, the standard neighbor is the column image of the
+minuscule diagonal matrix with `π` on the first `r` diagonal entries. -/
+theorem range_minusculeDiagLift_mulVecLin [IsLocalRing R] {k r : ℕ} (π : R)
+    (hπ : Ideal.span {π} = maximalIdeal R) :
+    (minusculeDiagLift π k r).mulVecLin.range = standardParahoricLattice R k r := by
+  let d (i : Fin k) := if (i : ℕ) < r then π else 1
+  have hd : (minusculeDiagLift π k r).mulVecLin = LinearMap.piMap
+      (fun i ↦ d i • (LinearMap.id : R →ₗ[R] R)) := by
+    rw [minusculeDiagLift_def]
+    refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
+    simp only [Matrix.mulVecLin_apply, Matrix.mulVec_diagonal, LinearMap.coe_piMap, Pi.map_apply,
+      LinearMap.smul_apply, LinearMap.id_apply, smul_eq_mul, d]
+  rw [hd, LinearMap.range_piMap]
+  ext v
+  simp only [Submodule.mem_pi, Set.mem_univ, true_implies, LinearMap.mem_range,
+    LinearMap.smul_apply, LinearMap.id_coe, id_eq, smul_eq_mul, mem_standardParahoricLattice,
+    ← hπ, Ideal.mem_span_singleton]
+  constructor
+  · intro h i hi
+    obtain ⟨y, hy⟩ := h i
+    exact ⟨y, by simpa [d, hi] using hy.symm⟩
+  · intro h i
+    by_cases hi : (i : ℕ) < r
+    · obtain ⟨y, hy⟩ := h i hi
+      exact ⟨y, by simpa [d, hi] using hy.symm⟩
+    · exact ⟨v i, by simp [d, hi]⟩
+
 /-- The integral matrix `diag(1^{(j)}, ϖ^{(n - j)})` with image `π η_j⁻¹`. -/
 def minusculeDiagLiftCompl (ϖ : R) (n j : ℕ) : Matrix (Fin n) (Fin n) R :=
   diagonal fun i ↦ if (i : ℕ) < j then 1 else ϖ
@@ -248,34 +275,6 @@ theorem exists_map_eq_smul_inv_of_mem_doubleCoset_minusculeDiag (hπ : algebraMa
     Matrix.smul_mul, Matrix.mul_assoc, ← map_inv, GeneralLinearGroup.val_map_apply]
 
 end IntegralLift
-
-open TauCeti.GeneralLinear (standardParahoricLattice mem_standardParahoricLattice) in
-/-- When `π` generates the maximal ideal, the standard neighbour is the column image of the
-minuscule diagonal matrix with `π` on the first `r` diagonal entries. -/
-theorem range_minusculeDiagLift_mulVecLin {R : Type*} [CommRing R] [IsLocalRing R]
-    {k r : ℕ} (π : R) (hπ : Ideal.span {π} = maximalIdeal R) :
-    (minusculeDiagLift π k r).mulVecLin.range = standardParahoricLattice R k r := by
-  let d (i : Fin k) := if (i : ℕ) < r then π else 1
-  have hd : (minusculeDiagLift π k r).mulVecLin = LinearMap.piMap
-      (fun i ↦ d i • (LinearMap.id : R →ₗ[R] R)) := by
-    rw [minusculeDiagLift_def, Matrix.mulVecLin_diagonal]
-    refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
-    simp only [LinearMap.pi_apply, LinearMap.coe_piMap, Pi.map_apply, LinearMap.smul_apply,
-      LinearMap.proj_apply, LinearMap.id_apply, d]
-  rw [hd, LinearMap.range_piMap]
-  ext v
-  simp only [Submodule.mem_pi, Set.mem_univ, true_implies, LinearMap.mem_range,
-    LinearMap.smul_apply, LinearMap.id_coe, id_eq, smul_eq_mul, mem_standardParahoricLattice,
-    ← hπ, Ideal.mem_span_singleton]
-  constructor
-  · intro h i hi
-    obtain ⟨y, hy⟩ := h i
-    exact ⟨y, by simpa [d, hi] using hy.symm⟩
-  · intro h i
-    by_cases hi : (i : ℕ) < r
-    · obtain ⟨y, hy⟩ := h i hi
-      exact ⟨y, by simpa [d, hi] using hy.symm⟩
-    · exact ⟨v i, by simp [d, hi]⟩
 
 section Cosets
 
