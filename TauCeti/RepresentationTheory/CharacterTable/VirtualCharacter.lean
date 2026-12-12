@@ -92,6 +92,13 @@ complex character that is an integer combination of characters of representation
   fixes the sign when its degree is a natural number;
   `TauCeti.mem_irreducibleCharacters_of_forall_exists_natCast_mul_eq_intCast` replaces virtuality
   by coefficients in `n⁻¹ ℤ`, one of them a nonzero integer.
+* `TauCeti.exists_characterPairing_self_eq_natCast` and
+  `TauCeti.characterPairing_self_eq_zero_iff`: the norm of a virtual character is a natural number,
+  zero only for `0`, and at least `2` for a nonzero virtual character of degree `0`
+  (`TauCeti.exists_two_le_and_characterPairing_self_eq_natCast`);
+  `TauCeti.exists_ne_and_eq_irreducibleCharacter_sub_irreducibleCharacter`: **a
+  virtual character of norm `2` and degree `0` is a difference of two distinct irreducible
+  characters**.
 * `TauCeti.exists_simple_character_eq_of_characterPairing_self_eq_one`: **over any field of
   characteristic zero, a virtual character of norm `1` and natural degree is the character of a
   simple representation whose endomorphisms are the scalars**.
@@ -655,6 +662,97 @@ theorem exists_eq_irreducibleCharacter_or_neg {f : ClassFunction k G}
   rcases Int.eq_one_or_neg_one_of_mul_eq_one hone with h | h
   · exact Or.inl (by rw [hval, h]; simp)
   · exact Or.inr (by rw [hval, h]; simp)
+
+omit [CharZero k] in
+/-- **The norm of a virtual character is a natural number**: writing it as `∑ᵢ cᵢ χᵢ` with integer
+coefficients, its norm is `∑ᵢ cᵢ²`. -/
+theorem exists_characterPairing_self_eq_natCast {f : ClassFunction k G}
+    (hf : (f : G → k) ∈ virtualCharacters k G) :
+    ∃ n : ℕ, ClassFunction.characterPairing f f = n := by
+  obtain ⟨c, hc⟩ := mem_virtualCharacters_iff.mp hf
+  refine ⟨(∑ i, c i * c i).toNat, ?_⟩
+  rw [characterPairing_eq_intCast_sum hc hc, ← Int.cast_natCast,
+    Int.toNat_of_nonneg (Finset.sum_nonneg fun i _ => mul_self_nonneg (c i))]
+
+/-- **A virtual character of norm `0` vanishes**: its norm `∑ᵢ cᵢ²` is a sum of squares of
+integers. -/
+theorem characterPairing_self_eq_zero_iff {f : ClassFunction k G}
+    (hf : (f : G → k) ∈ virtualCharacters k G) :
+    ClassFunction.characterPairing f f = 0 ↔ f = 0 := by
+  refine ⟨fun h => ?_, fun h => by simp [h]⟩
+  obtain ⟨c, hc⟩ := mem_virtualCharacters_iff.mp hf
+  have hsum : ∑ i, c i * c i = 0 :=
+    Int.cast_injective (α := k) (by rw [← characterPairing_eq_intCast_sum hc hc, h, Int.cast_zero])
+  have hzero (i) : c i = 0 := mul_self_eq_zero.mp
+    ((Finset.sum_eq_zero_iff_of_nonneg fun i _ => mul_self_nonneg (c i)).mp hsum i
+      (Finset.mem_univ i))
+  rw [← Submodule.coe_eq_zero, hc]
+  simp [hzero]
+
+/-- **A nonzero virtual character of degree `0` has norm at least `2`**: its norm is a natural
+number, not `0` since it is nonzero, and not `1`, since a virtual character of norm `1` is `±` an
+irreducible character, of nonzero degree. -/
+theorem exists_two_le_and_characterPairing_self_eq_natCast {f : ClassFunction k G}
+    (hf : (f : G → k) ∈ virtualCharacters k G) (hf0 : f ≠ 0) (hdeg : (f : G → k) 1 = 0) :
+    ∃ n : ℕ, 2 ≤ n ∧ ClassFunction.characterPairing f f = n := by
+  obtain ⟨n, hn⟩ := exists_characterPairing_self_eq_natCast hf
+  refine ⟨n, ?_, hn⟩
+  rcases n with _ | _ | n
+  · exact absurd ((characterPairing_self_eq_zero_iff hf).1 (by simpa using hn)) hf0
+  · obtain ⟨i, hi | hi⟩ := exists_eq_irreducibleCharacter_or_neg hf (by simpa using hn) <;>
+      · rw [hi] at hdeg
+        simp [irreducibleCharacter_one, (characterDegree_pos k i).ne'] at hdeg
+  · omega
+
+/-- **A virtual character of norm `2` and degree `0` is a difference of two distinct irreducible
+characters.** Writing it as `∑ᵢ cᵢ χᵢ`, the norm `∑ᵢ cᵢ² = 2` leaves exactly two coefficients
+`±1`, and the degree `∑ᵢ cᵢ χᵢ(1) = 0` gives them opposite signs. -/
+theorem exists_ne_and_eq_irreducibleCharacter_sub_irreducibleCharacter {f : ClassFunction k G}
+    (hf : (f : G → k) ∈ virtualCharacters k G)
+    (hnorm : ClassFunction.characterPairing f f = 2) (hdeg : (f : G → k) 1 = 0) :
+    ∃ i j, i ≠ j ∧ (f : G → k) = irreducibleCharacter k i - irreducibleCharacter k j := by
+  classical
+  obtain ⟨c, hc⟩ := mem_virtualCharacters_iff.mp hf
+  have hsum : ∑ i, c i * c i = 2 :=
+    Int.cast_injective (α := k) (by rw [← characterPairing_eq_intCast_sum hc hc, hnorm]; simp)
+  have hdeg' : ∑ i, c i * (characterDegree k i : ℤ) = 0 := Int.cast_injective (α := k) <| by
+    rw [Int.cast_zero, ← hdeg, hc]
+    simp [Finset.sum_apply, irreducibleCharacter_one]
+  have hsq (i) (hi : c i ≠ 0) : 1 ≤ c i * c i := mul_self_pos.2 hi
+  obtain ⟨i, hi⟩ : ∃ i, c i ≠ 0 := by
+    by_contra! h
+    simp [h] at hsum
+  -- A single nonzero coefficient would give the nonzero degree `c i χᵢ(1)`.
+  obtain ⟨j, hji, hj⟩ : ∃ j, j ≠ i ∧ c j ≠ 0 := by
+    by_contra! h
+    rw [Finset.sum_eq_single i (fun j _ hj => by rw [h j hj, zero_mul]) (by simp)] at hdeg'
+    exact mul_ne_zero hi (by exact_mod_cast (characterDegree_pos k i).ne') hdeg'
+  -- The two squares `c i ^ 2` and `c j ^ 2` already exhaust the norm.
+  have hle (s : Finset (Fin (Nat.card (ConjClasses G)))) : ∑ l ∈ s, c l * c l ≤ 2 :=
+    hsum ▸ Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ s)
+      fun l _ _ => mul_self_nonneg (c l)
+  have hij := hle {i, j}
+  rw [Finset.sum_pair hji.symm] at hij
+  have hi1 : c i * c i = 1 := by linarith [hsq i hi, hsq j hj]
+  have hj1 : c j * c j = 1 := by linarith [hsq i hi, hsq j hj]
+  have hrest (l) (hl : l ≠ i ∧ l ≠ j) : c l = 0 := by
+    by_contra hl0
+    have h3 := hle {l, i, j}
+    rw [Finset.sum_insert (by simp [hl.1, hl.2]), Finset.sum_pair hji.symm] at h3
+    linarith [hsq l hl0]
+  have hval : (f : G → k) = (c i : k) • irreducibleCharacter k i +
+      (c j : k) • irreducibleCharacter k j := by
+    rw [hc, Fintype.sum_eq_add i j hji.symm fun l hl => by
+      rw [hrest l hl, Int.cast_zero, zero_smul]]
+  rw [Fintype.sum_eq_add i j hji.symm fun l hl => by rw [hrest l hl, zero_mul]] at hdeg'
+  have hdi := characterDegree_pos k i
+  have hdj := characterDegree_pos k j
+  rcases Int.eq_one_or_neg_one_of_mul_eq_one hi1 with h | h <;>
+    rcases Int.eq_one_or_neg_one_of_mul_eq_one hj1 with h' | h' <;> rw [h, h'] at hdeg'
+  · omega
+  · exact ⟨i, j, hji.symm, by rw [hval, h, h']; simp [sub_eq_add_neg]⟩
+  · exact ⟨j, i, hji, by rw [hval, h, h']; simp [sub_eq_add_neg, add_comm]⟩
+  · omega
 
 omit [Invertible (Nat.card G : k)] in
 /-- **A virtual character of norm `1` whose degree is a natural number is an irreducible

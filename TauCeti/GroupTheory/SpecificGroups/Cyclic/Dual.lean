@@ -10,7 +10,7 @@ module
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 /-!
-# Characters of a finite cyclic group fixed by a power map
+# Characters of a finite cyclic group
 
 Let `G` be a finite cyclic group and `M` a commutative monoid with enough roots of unity of order
 `|G|`, so that Mathlib's `IsCyclic.monoidHom_equiv_self` identifies the character group
@@ -23,11 +23,18 @@ kernel of `g ↦ g ^ (n - 1)` on `G`.
 This count enters the classification of the irreducible characters of `GL₂(𝔽_q)`, where it bounds
 the number of characters of the cyclic group `𝔽_{q²}ˣ` fixed by the Frobenius `u ↦ u ^ q`.
 
+Every subgroup `H` of a finite cyclic group is the kernel of a character, once `M` has enough
+roots of unity of order `|G : H|`: the cyclic quotient `G ⧸ H` is isomorphic to the group of
+`|G : H|`-th roots of unity. Such a character is nontrivial at every element outside `H`, which is
+what averaging arguments over the cosets of `H` need.
+
 ## Main results
 
 * `IsCyclic.natCard_monoidHom_comp_powMonoidHom_eq_eq_gcd`: for `n ≠ 0`, exactly
   `gcd(|G|, n - 1)` characters of a finite cyclic group `G` are fixed by precomposition with the
   `n`-th power map.
+* `IsCyclic.exists_monoidHom_ker_eq`: every subgroup of a finite cyclic group is the kernel of a
+  character.
 -/
 
 public section
@@ -48,5 +55,20 @@ theorem natCard_monoidHom_comp_powMonoidHom_eq_eq_gcd {n : ℕ} (hn : n ≠ 0) :
   rw [← IsCyclic.card_powMonoidHom_ker]
   exact Nat.card_congr (e.toEquiv.subtypeEquiv fun χ => by
     simp [hfix, ← map_pow, map_eq_one_iff e e.injective])
+
+/-- **Every subgroup of a finite cyclic group is the kernel of a character.** If `M` has enough
+roots of unity of order `|G : H|`, then the cyclic quotient `G ⧸ H` embeds in `Mˣ` as the group
+of `|G : H|`-th roots of unity, and the composite `G → G ⧸ H → Mˣ` has kernel `H`. -/
+theorem exists_monoidHom_ker_eq {G : Type*} [Group G] [Finite G] [IsCyclic G] {M : Type*}
+    [CommMonoid M] (H : Subgroup G) [HasEnoughRootsOfUnity M H.index] :
+    ∃ ξ : G →* Mˣ, ξ.ker = H := by
+  have : NeZero H.index := ⟨Subgroup.index_ne_zero_of_finite⟩
+  have : IsCyclic (G ⧸ H) :=
+    isCyclic_of_surjective (QuotientGroup.mk' H) (QuotientGroup.mk'_surjective H)
+  let e : G ⧸ H ≃* rootsOfUnity H.index M := mulEquivOfCyclicCardEq
+    (HasEnoughRootsOfUnity.natCard_rootsOfUnity M H.index).symm
+  refine ⟨(rootsOfUnity H.index M).subtype.comp (e.toMonoidHom.comp (QuotientGroup.mk' H)), ?_⟩
+  ext g
+  simp [MonoidHom.mem_ker, QuotientGroup.eq_one_iff]
 
 end IsCyclic
