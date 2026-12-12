@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Combinatorics.SimpleGraph.Transitive
 public import TauCeti.Data.Fin.Basic
@@ -25,7 +26,8 @@ arguments about positions along a cycle it restates adjacency through the values
 vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It also exhibits the
 rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a cycle graph on
 at least four vertices has no triangle, and that the pentagon has no independent set of three
-vertices. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
+vertices. For `m ≠ 1`, deleting the edge `{0, m}` of the cycle graph on `Fin (m + 1)` leaves a
+path graph. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
 
 ## Main results
 
@@ -41,6 +43,8 @@ vertices. On at least three vertices, the canonical walk around the cycle graph 
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
 * `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
   vertices.
+* `TauCeti.cycleGraph_deleteEdges_zero_last`: for `m ≠ 1`, deleting the edge `{0, m}` from the
+  cycle graph on `Fin (m + 1)` gives the path graph.
 * `TauCeti.cliqueNum_cycleGraph`: the clique number is the number of vertices for a cycle
   graph on at most three vertices, and two for a longer cycle graph.
 * `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
@@ -210,3 +214,25 @@ theorem adj_cycleGraph_iff {n : ℕ} (f : cycleGraph n ↪g G) (hn : n ≠ 1) {i
   rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val hn]
 
 end SimpleGraph.Embedding
+
+namespace TauCeti
+
+open SimpleGraph
+
+/-- **Deleting an edge of a cycle leaves a path.** For `m ≠ 1`, removing the edge between `0` and
+`m` from the cycle graph on `Fin (m + 1)` gives the path graph `0 - 1 - ⋯ - m`. For `m = 1` the
+cycle graph is `K₂` and the deletion is edgeless. -/
+theorem cycleGraph_deleteEdges_zero_last {m : ℕ} (hm : m ≠ 1) :
+    (cycleGraph (m + 1)).deleteEdges {s(0, Fin.last m)} = pathGraph (m + 1) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm0
+  · -- both graphs live on the one vertex of `Fin 1`
+    ext i j
+    obtain rfl : i = j := Subsingleton.elim (α := Fin 1) i j
+    exact iff_of_false (SimpleGraph.irrefl _) (SimpleGraph.irrefl _)
+  ext i j
+  rw [deleteEdges_adj, cycleGraph_adj_iff_val (by omega), pathGraph_adj,
+    Set.mem_singleton_iff, Sym2.eq_iff, Fin.ext_iff, Fin.ext_iff, Fin.ext_iff, Fin.ext_iff,
+    Fin.val_zero, Fin.val_last]
+  omega
+
+end TauCeti
