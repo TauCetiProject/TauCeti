@@ -298,6 +298,17 @@ theorem analyticOnNhd_multTheta {q : ℂ} (hq : ‖q‖ < 1) :
     AnalyticOnNhd ℂ (multTheta q) {0}ᶜ :=
   (differentiableOn_multTheta hq).analyticOnNhd isOpen_compl_singleton
 
+/-- For `‖q‖ < 1` and nonzero `c` and `z`, `w ↦ Θ_q(c * w)` is complex analytic at `z`. -/
+theorem analyticAt_multTheta_const_mul {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    (hz : z ≠ 0) : AnalyticAt ℂ (fun w : ℂ ↦ multTheta q (c * w)) z :=
+  (analyticOnNhd_multTheta hq (c * z) (mul_ne_zero hc hz)).comp
+    (analyticAt_const.mul analyticAt_id)
+
+/-- For `‖q‖ < 1` and nonzero `c` and `z`, `w ↦ Θ_q(w / c)` is complex analytic at `z`. -/
+theorem analyticAt_multTheta_div {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) (hz : z ≠ 0) :
+    AnalyticAt ℂ (fun w : ℂ ↦ multTheta q (w / c)) z := by
+  simpa only [div_eq_inv_mul] using analyticAt_multTheta_const_mul hq (inv_ne_zero hc) hz
+
 /-- The derivative of `Θ_q` at `z = -1` is `(∏_{n ≥ 1} (1 - qⁿ))³`. -/
 theorem hasDerivAt_multTheta_neg_one {q : ℂ} (hq : ‖q‖ < 1) :
     HasDerivAt (multTheta q) ((∏' n : ℕ, (1 - q ^ (n + 1))) ^ 3) (-1) := by
@@ -355,6 +366,27 @@ theorem meromorphicOrderAt_multTheta {q z : ℂ} (hq : ‖q‖ < 1) (hz : z ≠ 
   rw [ha.meromorphicOrderAt_eq,
     ha.analyticOrderAt_eq_zero.mpr (multTheta_ne_zero hq (not_exists.mp h))]
   simp
+
+open Classical in
+/-- On `ℂˣ`, for `c ≠ 0`, the meromorphic order of `w ↦ Θ_q(c * w)` at `z` is `1` when
+`c * z ∈ -q^ℤ` and `0` otherwise. -/
+theorem meromorphicOrderAt_multTheta_const_mul {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
+    (hz : z ≠ 0) :
+    meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
+      if ∃ k : ℤ, c * z = -(q ^ k) then (1 : ℤ) else 0 := by
+  have hcomp : meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
+      meromorphicOrderAt (multTheta q) (c * z) :=
+    meromorphicOrderAt_comp_of_deriv_ne_zero (f := multTheta q) (g := (c * ·))
+      (by fun_prop) (by simpa [deriv_comp_mul_left] using hc)
+  rw [hcomp, meromorphicOrderAt_multTheta hq (mul_ne_zero hc hz)]
+
+open Classical in
+/-- On `ℂˣ`, for `c ≠ 0`, the meromorphic order of `w ↦ Θ_q(w / c)` at `z` is `1` when
+`z / c ∈ -q^ℤ` and `0` otherwise. -/
+theorem meromorphicOrderAt_multTheta_div {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) (hz : z ≠ 0) :
+    meromorphicOrderAt (fun w : ℂ ↦ multTheta q (w / c)) z =
+      if ∃ k : ℤ, z / c = -(q ^ k) then (1 : ℤ) else 0 := by
+  simpa only [div_eq_inv_mul] using meromorphicOrderAt_multTheta_const_mul hq (inv_ne_zero hc) hz
 
 end ComplexTheta
 
@@ -439,11 +471,6 @@ end NormedField
 
 section ComplexChar
 
-private theorem analyticAt_multTheta_const_mul {q c z : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0)
-    (hz : z ≠ 0) : AnalyticAt ℂ (fun w : ℂ ↦ multTheta q (c * w)) z :=
-  (analyticOnNhd_multTheta hq (c * z) (mul_ne_zero hc hz)).comp
-    (analyticAt_const.mul analyticAt_id)
-
 /-- For `‖q‖ < 1` and `c ≠ 0`, `z ↦ e_c(z)` is meromorphic on `ℂˣ`. -/
 theorem meromorphicOn_qChar {q c : ℂ} (hq : ‖q‖ < 1) (hc : c ≠ 0) :
     MeromorphicOn (qChar q c) {0}ᶜ := by
@@ -466,15 +493,11 @@ private theorem meromorphicOrderAt_qChar_of_ne_zero {q c z : ℂ} (hq : ‖q‖ 
     meromorphicOrderAt (qChar q c) z =
       (((if ∃ k : ℤ, z = -(q ^ k) then (1 : ℤ) else 0) -
         (if ∃ k : ℤ, c * z = -(q ^ k) then (1 : ℤ) else 0) : ℤ) : WithTop ℤ) := by
-  have hord2 : meromorphicOrderAt (fun w : ℂ ↦ multTheta q (c * w)) z =
-      meromorphicOrderAt (multTheta q) (c * z) :=
-    meromorphicOrderAt_comp_of_deriv_ne_zero (f := multTheta q) (g := (c * ·))
-      (by fun_prop) (by simpa [deriv_comp_mul_left] using hc)
   rw [show qChar q c = multTheta q / fun w : ℂ ↦ multTheta q (c * w) from
       funext fun w ↦ by rw [qChar_def, Pi.div_apply],
     meromorphicOrderAt_div (analyticOnNhd_multTheta hq z hz).meromorphicAt
-      (analyticAt_multTheta_const_mul hq hc hz).meromorphicAt, hord2,
-    meromorphicOrderAt_multTheta hq hz, meromorphicOrderAt_multTheta hq (mul_ne_zero hc hz)]
+      (analyticAt_multTheta_const_mul hq hc hz).meromorphicAt,
+    meromorphicOrderAt_multTheta hq hz, meromorphicOrderAt_multTheta_const_mul hq hc hz]
   split_ifs <;> simp
 
 /-- For `0 < ‖q‖ < 1`, `e_c` is not meromorphic at `0`. It vanishes at the points `-q^n → 0`. But

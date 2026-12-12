@@ -12,9 +12,11 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 # Spectral resonances of matrix intertwiners
 
 A nonzero intertwiner between a scalar multiple of the source and the target exists exactly
-when their spectra meet. For a dilation of infinite order, invertibility of the source restricts
-the integer powers at which this can occur to a finite set. This bounds the degrees of
-horizontal maps between constant difference systems.
+when their spectra meet (`Matrix.exists_ne_zero_smul_mul_eq_mul_iff`), and the signed scaled
+Sylvester operator `X ↦ c • (X * B) - A * X` is bijective exactly when no scaled eigenvalue of
+`B` lies in the spectrum of `A` (`Matrix.bijective_neg_sylvesterMap_smul_iff`). For a dilation of
+infinite order, invertibility of the source restricts the integer powers at which this can occur to
+a finite set. This bounds the degrees of horizontal maps between constant difference systems.
 
 ## References
 
@@ -57,6 +59,30 @@ theorem exists_ne_zero_smul_mul_eq_mul_iff [IsAlgClosed K] (c : Kˣ)
     LinearMap.ker_eq_bot']
   push Not
   simp only [hkernel, and_comm]
+
+/-- Over an algebraically closed field, the scaled signed Sylvester operator
+`X ↦ c • (X * B) - A * X` (that is, `-Matrix.sylvesterMap A ((c : K) • B)`) is bijective if and
+only if no eigenvalue of `B` scaled by `c` is an eigenvalue of `A`. -/
+theorem bijective_neg_sylvesterMap_smul_iff [IsAlgClosed K] (c : Kˣ)
+    (A : Matrix m m K) (B : Matrix n n K) :
+    Function.Bijective (-sylvesterMap A ((c : K) • B)) ↔
+      ∀ α ∈ spectrum K A, ∀ β ∈ spectrum K B, (c : K) * β ≠ α := by
+  have hneg : Function.Bijective (-sylvesterMap A ((c : K) • B)) ↔
+      Function.Bijective (sylvesterMap A ((c : K) • B)) :=
+    (Equiv.neg _).bijective.of_comp_iff' _
+  have hinj : Function.Injective (sylvesterMap A ((c : K) • B)) ↔
+      Function.Bijective (sylvesterMap A ((c : K) • B)) :=
+    ⟨fun h ↦ ⟨h, LinearMap.surjective_of_injective h⟩, Function.Bijective.injective⟩
+  rw [hneg, ← hinj, ← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  have hker : (∀ X : Matrix m n K, sylvesterMap A ((c : K) • B) X = 0 → X = 0) ↔
+      ¬ ∃ X : Matrix m n K, X ≠ 0 ∧ (c : K) • (X * B) = A * X := by
+    push Not
+    refine forall_congr' fun X ↦ ?_
+    rw [sylvesterMap_apply, Matrix.mul_smul, sub_eq_zero, eq_comm]
+    tauto
+  rw [hker, exists_ne_zero_smul_mul_eq_mul_iff c B A]
+  push Not
+  exact ⟨fun h α hα β hβ heq ↦ h β hβ (heq.symm ▸ hα), fun h β hβ hα ↦ h _ hα β hβ rfl⟩
 
 /-- For an infinite-order dilation and an invertible source matrix, only finitely many
 integer powers of the dilation can take a source eigenvalue to a target eigenvalue. -/
