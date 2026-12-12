@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.QuotientSpecialIsogeny
+public import TauCeti.Algebra.Lie.F4.ShortRoot.PrimeField.SpecialIsogeny.RootSubgroup
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeF4.Carrier
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.OddPowerSteinberg
 public import TauCeti.GroupTheory.FixedPointCandidate
@@ -27,7 +28,9 @@ index and, in `steinberg_rootSubgroupPoints`, by the node labels of the carrier 
 specialize `F4ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints` and use
 `SuzukiReeIndex.pow_fieldExponent_apply_lengthPerm` for the odd iterate, following A.-C. Radu,
 *On the cohomology of the Ree groups and kernels of exceptional isogenies*,
-arXiv:2108.06291v2, §2.2.
+arXiv:2108.06291v2, §2.2. The same equation on every Weyl-transported root subgroup,
+`steinberg_weylRootSubgroupPoints`, specializes
+`F4ShortRoot.PrimeField.specialIsogeny_weylRootSubgroupPoints`.
 -/
 
 /- Adapted from the family interface and odd-iterate construction in
@@ -161,6 +164,45 @@ theorem steinberg_rootSubgroupPoints (k : Fin 4 ⊕ Fin 4) (u : Multiplicative d
     (y := fun t : d.val.Closure ↦ F4ShortRoot.PrimeField.rootSubgroupPoints
       (F4ShortRoot.isogenyReverse k) d.val.Closure (Multiplicative.ofAdd t))
     (c := F4ShortRoot.isogenyExponent k) (hτ k)
+    (fun t ↦ by simpa only [characteristic_eq_two] using! hττ t) (Multiplicative.toAdd u)
+  simpa only [characteristic_eq_two, ofAdd_toAdd] using! h
+
+/-- **The Ree Steinberg map on a Weyl-transported root subgroup**: every node of the Weyl word
+and its starting node are reversed, and the parameter is raised to the power `2^m` when the
+starting node is long and `2^(m+1)` when it is short, for the parameter `q = 2^(2m+1)`. -/
+theorem steinberg_weylRootSubgroupPoints (l : List (Fin 4)) (i : Fin 4)
+    (u : Multiplicative d.val.Closure) :
+    d.steinberg (F4ShortRoot.PrimeField.weylRootSubgroupPoints l i d.val.Closure u) =
+      F4ShortRoot.PrimeField.weylRootSubgroupPoints (l.map lengthPermF4) (lengthPermF4 i)
+        d.val.Closure (Multiplicative.ofAdd (Multiplicative.toAdd u ^
+          (2 ^ d.toSuzukiReeIndex.halfExponent * F4ShortRoot.isogenyExponent (.inl i)))) := by
+  have hτ : ∀ (l : List (Fin 4)) (i : Fin 4) (t : d.val.Closure),
+      d.halfFrobenius (F4ShortRoot.PrimeField.weylRootSubgroupPoints l i d.val.Closure
+          (Multiplicative.ofAdd t)) =
+        F4ShortRoot.PrimeField.weylRootSubgroupPoints (l.map lengthPermF4) (lengthPermF4 i)
+          d.val.Closure (Multiplicative.ofAdd (t ^ F4ShortRoot.isogenyExponent (.inl i))) :=
+    fun l i t ↦ by
+      rw [halfFrobenius_def, F4ShortRoot.PrimeField.specialIsogeny_weylRootSubgroupPoints,
+        toAdd_ofAdd]
+  have he : ∀ j : Fin 4, F4ShortRoot.isogenyExponent (.inl j) *
+      F4ShortRoot.isogenyExponent (.inl (lengthPermF4 j)) = 2 := fun j ↦ by
+    rw [lengthPermF4_apply]
+    exact F4ShortRoot.isogenyExponent_mul_isogenyExponent_eq_two (.inl j)
+  have hττ : ∀ t : d.val.Closure,
+      d.halfFrobenius (d.halfFrobenius (F4ShortRoot.PrimeField.weylRootSubgroupPoints
+          (l.map lengthPermF4) (lengthPermF4 i) d.val.Closure (Multiplicative.ofAdd t))) =
+        F4ShortRoot.PrimeField.weylRootSubgroupPoints (l.map lengthPermF4) (lengthPermF4 i)
+          d.val.Closure (Multiplicative.ofAdd (t ^ 2)) := fun t ↦ by
+    rw [hτ, hτ, ← pow_mul, he, List.map_map, lengthPermF4_lengthPermF4]
+    simp [Function.comp_def]
+  -- As for the simple root subgroups, the odd-power lemma reads the half-Frobenius in the
+  -- composition monoid of endomorphisms.
+  have h := d.toSuzukiReeIndex.pow_fieldExponent_apply_pow (τ := d.halfFrobenius)
+    (x := fun t : d.val.Closure ↦
+      F4ShortRoot.PrimeField.weylRootSubgroupPoints l i d.val.Closure (Multiplicative.ofAdd t))
+    (y := fun t : d.val.Closure ↦ F4ShortRoot.PrimeField.weylRootSubgroupPoints
+      (l.map lengthPermF4) (lengthPermF4 i) d.val.Closure (Multiplicative.ofAdd t))
+    (c := F4ShortRoot.isogenyExponent (.inl i)) (hτ l i)
     (fun t ↦ by simpa only [characteristic_eq_two] using! hττ t) (Multiplicative.toAdd u)
   simpa only [characteristic_eq_two, ofAdd_toAdd] using! h
 
