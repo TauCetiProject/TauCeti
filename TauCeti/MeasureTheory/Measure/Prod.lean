@@ -176,6 +176,18 @@ theorem prod_eq_withDensity_mul_rnDeriv {α β : Type*} [MeasurableSpace α] [Me
   rw [← prod_withDensity (measurable_rnDeriv _ _) (measurable_rnDeriv _ _),
     withDensity_rnDeriv_eq _ _ h, withDensity_rnDeriv_eq _ _ h']
 
+/-- The Radon–Nikodym derivative of a product of absolutely continuous measures is almost
+everywhere the product of the derivatives of its factors. -/
+theorem rnDeriv_prod_ae_eq {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ ν : Measure α} {μ' ν' : Measure β} [HaveLebesgueDecomposition μ ν]
+    [HaveLebesgueDecomposition μ' ν'] [SigmaFinite ν] [SigmaFinite ν']
+    (h : μ ≪ ν) (h' : μ' ≪ ν') :
+    (μ.prod μ').rnDeriv (ν.prod ν') =ᵐ[ν.prod ν']
+      fun z ↦ μ.rnDeriv ν z.1 * μ'.rnDeriv ν' z.2 := by
+  rw [prod_eq_withDensity_mul_rnDeriv h h']
+  exact rnDeriv_withDensity _ (((μ.measurable_rnDeriv ν).comp measurable_fst).mul
+    ((μ'.measurable_rnDeriv ν').comp measurable_snd))
+
 /-- An almost-everywhere property on a product holds in almost every section, with the second
 coordinate chosen first. -/
 theorem ae_ae_snd_of_ae_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
