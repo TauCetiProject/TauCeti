@@ -10,10 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.PowerBasis
-import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.Order.Interval.Set.Fin
-import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
-import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.FieldTheory.Minpoly.TorsionFree
 
 /-!
 # The constant coordinate of a power basis, and multiplication by the generator
@@ -128,18 +126,13 @@ theorem PowerBasis.span_range_basis_eq_adjoin {R K E : Type*} [CommRing R] [IsIn
     [IsScalarTower R K E] (pb : PowerBasis K E) (h : IsIntegral R pb.gen) :
     Submodule.span R (Set.range pb.basis) = (Algebra.adjoin R {pb.gen}).toSubmodule := by
   classical
-  have : IsDomain R := IsFractionRing.isDomain_iff_isField.mpr (Field.toIsField K)
-  obtain ⟨f, hf, hfx⟩ := h
-  have hmon := minpoly.monic pb.isIntegral_gen
-  obtain ⟨g, hg⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd K hf
-    (minpoly.dvd K pb.gen (by rwa [Polynomial.aeval_map_algebraMap, Polynomial.aeval_def]))
-  rw [hmon.leadingCoeff, Polynomial.C_1, mul_one] at hg
-  have hgm : g.Monic := Polynomial.monic_of_injective (IsFractionRing.injective R K) (hg ▸ hmon)
-  have hgx : Polynomial.aeval pb.gen g = 0 := by
-    rw [← Polynomial.aeval_map_algebraMap K, hg, minpoly.aeval]
-  rw [← Submodule.span_range_natDegree_eq_adjoin hgm hgx, ← hgm.natDegree_map (algebraMap R K),
-    hg, pb.natDegree_minpoly, pb.coe_basis, Set.range_comp', Fin.range_val, Finset.coe_image,
-    Finset.coe_range]
+  have hK : minpoly K pb.gen = (minpoly R pb.gen).map (algebraMap R K) :=
+    TauCeti.minpoly.isIntegrallyClosed_eq_field_fractions_of_injective K
+      (AlgHom.id R E) Function.injective_id h
+  have hdeg : (minpoly R pb.gen).natDegree = pb.dim := by
+    rw [← pb.natDegree_minpoly, hK, (minpoly.monic h).natDegree_map]
+  rw [← Submodule.span_range_natDegree_eq_adjoin (minpoly.monic h) (minpoly.aeval R pb.gen), hdeg,
+    pb.coe_basis, Set.range_comp', Fin.range_val, Finset.coe_image, Finset.coe_range]
 
 /-- If an integral element of an intermediate algebra generates that algebra, the powers in
 its field power basis span the image of the intermediate algebra over the base ring. -/
