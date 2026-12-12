@@ -152,8 +152,8 @@ theorem isLagrangian_checkerboardSpinorSubgroup (hn : 8 ∣ n) :
     · subst n
       simp
     have : NeZero n := ⟨hzero⟩
-    rw [natCard_checkerboardSpinorSubgroup n (even_iff_two_dvd.mpr
-      (dvd_trans (by decide) hn)), natCard_discriminantGroup_checkerboardLattice]
+    rw [natCard_checkerboardSpinorSubgroup n (hn.even (by decide)),
+      natCard_discriminantGroup_checkerboardLattice]
     norm_num
   exact FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq
     ((isIsotropic_checkerboardSpinorSubgroup_iff n).mpr hn)
@@ -194,6 +194,11 @@ theorem ofIsotropicSubgroup_checkerboardSpinorSubgroup (hn : 8 ∣ n) :
 theorem checkerboardPlusLattice_form (hn : 8 ∣ n) :
     (checkerboardPlusLattice n hn).form = (checkerboardLattice n).form := by
   rw [checkerboardPlusLattice, IntermediateCarrier.IsIntegral.toIntegralLattice_form]
+
+/-- The form of `Dₙ⁺` is the dot product. -/
+theorem checkerboardPlusLattice_form_apply (hn : 8 ∣ n) (x y : Fin n → ℚ) :
+    (checkerboardPlusLattice n hn).form x y = x ⬝ᵥ y := by
+  rw [checkerboardPlusLattice_form, checkerboardLattice_form_apply, dotProduct]
 
 /-- The spinor glue lattice is nondegenerate. -/
 instance instIsNondegenerateCheckerboardPlusLattice (hn : 8 ∣ n) :
@@ -242,7 +247,7 @@ theorem mem_checkerboardLattice_carrier_of_mem_vectorsOfNorm_two (hn : 8 ∣ n) 
     (x : Fin n → ℚ) ∈ (checkerboardLattice n).carrier := by
   have hmem : (x : Fin n → ℚ) ∈ (checkerboardPlusCarrier n).val :=
     checkerboardPlusLattice_carrier n hn ▸ x.property
-  rw [mem_checkerboardPlusCarrier_iff n (even_iff_two_dvd.mpr (dvd_trans (by decide) hn))] at hmem
+  rw [mem_checkerboardPlusCarrier_iff n (hn.even (by decide))] at hmem
   refine hmem.resolve_right fun hs ↦ ?_
   rw [checkerboardLattice_carrier] at hs
   have hbound := div_four_le_checkerboardLattice_form_self_of_sub_checkerboardSpinor_mem hs
@@ -258,7 +263,7 @@ theorem span_vectorsOfNorm_two_checkerboardPlusLattice_ne_top (hn : 8 ∣ n) (hn
   intro htop
   have hs : checkerboardSpinor n ∈ (checkerboardPlusLattice n hn).carrier := by
     rw [checkerboardPlusLattice_carrier,
-      mem_checkerboardPlusCarrier_iff n (even_iff_two_dvd.mpr (dvd_trans (by decide) hn)),
+      mem_checkerboardPlusCarrier_iff n (hn.even (by decide)),
       sub_self]
     exact Or.inr (zero_mem _)
   have hle : Submodule.span ℤ ((checkerboardPlusLattice n hn).vectorsOfNorm 2) ≤

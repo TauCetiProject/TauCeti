@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Plus.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.Signed
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeD.Basic
-import TauCeti.Data.Int.SumSquares
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The isometry group of `Dₙ⁺` beyond rank eight
@@ -47,6 +47,8 @@ subgroup is a proper subgroup of its isometry group: the hypothesis `8 < n` cann
 
 ## Main results
 
+* `TauCeti.WreathProduct.smul_eq_signedEquiv`: a signed permutation acts on coordinates as the
+  signed coordinate change `TauCeti.signedEquiv`.
 * `TauCeti.IntegralLattice.smul_mem_checkerboardCarrier_iff`: signed permutations preserve `Dₙ`.
 * `smul_checkerboardSpinor_sub_checkerboardSpinor_mem_checkerboardCarrier_iff`: a signed
   permutation fixes the spinor class exactly when it changes an even number of signs.
@@ -72,31 +74,13 @@ variable {n : ℕ}
 
 /-! ### Signed permutations of the coordinates -/
 
-/-- A signed permutation acting on the coordinates of `ℚⁿ`, as a rational linear equivalence. -/
-private noncomputable def signedPermLinearEquiv (w : WreathProduct ℤˣ (Fin n)) :
-    (Fin n → ℚ) ≃ₗ[ℚ] (Fin n → ℚ) where
-  toFun x := w • x
-  invFun x := w⁻¹ • x
-  map_add' x y := funext fun i ↦ by simp [smul_add]
-  map_smul' c x := funext fun i ↦ by simp [Units.smul_def, zsmul_eq_mul, mul_left_comm]
-  left_inv x := inv_smul_smul w x
-  right_inv x := smul_inv_smul w x
-
-@[simp]
-private theorem signedPermLinearEquiv_apply (w : WreathProduct ℤˣ (Fin n)) (x : Fin n → ℚ) :
-    signedPermLinearEquiv w x = w • x :=
-  (rfl)
-
-/-- A signed permutation sends `eᵢ` to `±e_{σ i}`, with the sign it attaches to `σ i`. -/
-private theorem smul_single_one (w : WreathProduct ℤˣ (Fin n)) (i : Fin n) :
-    w • (Pi.single i 1 : Fin n → ℚ) = Pi.single (w.right i) ((w.left (w.right i) : ℤ) : ℚ) := by
+/-- A signed permutation acts on the coordinates of `Rⁿ` as the signed coordinate change which
+relabels by its top permutation and carries its signs along it. -/
+theorem _root_.TauCeti.WreathProduct.smul_eq_signedEquiv {ι R : Type*} [CommRing R]
+    (w : WreathProduct ℤˣ ι) (x : ι → R) :
+    w • x = signedEquiv (w.left ∘ w.right) w.right x := by
   funext k
-  rw [WreathProduct.product_smul]
-  by_cases hk : k = w.right i
-  · subst hk
-    simp [Units.smul_def]
-  · have hk' : w.right⁻¹ k ≠ i := fun h ↦ hk (by rw [← h]; simp)
-    rw [Pi.single_eq_of_ne hk, Pi.single_eq_of_ne hk', smul_zero]
+  simp [Units.smul_def, zsmul_eq_mul]
 
 /-- Permuting the coordinates preserves the checkerboard lattice. -/
 private theorem comp_perm_mem_checkerboardCarrier_iff (σ : Equiv.Perm (Fin n))
@@ -152,33 +136,33 @@ theorem smul_mem_checkerboardPlusCarrier_iff (hn : Even n) {w : WreathProduct �
 
 /-! ### The even-sign subgroup acts on `Dₙ⁺` -/
 
-/-- The form of `Dₙ⁺` is the dot product. -/
-private theorem checkerboardPlusLattice_form_apply (hn : 8 ∣ n) (x y : Fin n → ℚ) :
-    (checkerboardPlusLattice n hn).form x y = x ⬝ᵥ y := by
-  rw [checkerboardPlusLattice_form, checkerboardLattice_form_apply]
-  rfl
-
 /-- The signed permutation `w`, an element of the even-sign subgroup, as an isometry of `Dₙ⁺`. -/
 private noncomputable def signedIsometry (hn : 8 ∣ n) (w : typeDWeylSubgroup n) :
     Isometry (checkerboardPlusLattice n hn) (checkerboardPlusLattice n hn) where
   toIsometryEquiv :=
-    { toLinearEquiv := signedPermLinearEquiv w
+    { toLinearEquiv := signedEquiv ((w : WreathProduct ℤˣ (Fin n)).left ∘
+        (w : WreathProduct ℤˣ (Fin n)).right) (w : WreathProduct ℤˣ (Fin n)).right
       map_app' x y := by
         rw [checkerboardPlusLattice_form_apply, checkerboardPlusLattice_form_apply]
-        exact WreathProduct.smul_dotProduct_smul _ x y }
+        exact dotProduct_signedEquiv _ _ x y }
   map_carrier := by
-    have heven : Even n := even_iff_two_dvd.mpr (dvd_trans (by decide) hn)
-    have hmem (v : typeDWeylSubgroup n) (x : Fin n → ℚ) :
-        (v : WreathProduct ℤˣ (Fin n)) • x ∈ (checkerboardPlusLattice n hn).carrier ↔
-          x ∈ (checkerboardPlusLattice n hn).carrier := by
-      rw [checkerboardPlusLattice_carrier]
-      exact smul_mem_checkerboardPlusCarrier_iff heven v.property x
+    set f : (Fin n → ℚ) ≃ₗ[ℚ] (Fin n → ℚ) := signedEquiv
+      ((w : WreathProduct ℤˣ (Fin n)).left ∘ (w : WreathProduct ℤˣ (Fin n)).right)
+      (w : WreathProduct ℤˣ (Fin n)).right with hf
+    have hmem (x : Fin n → ℚ) : f x ∈ (checkerboardPlusLattice n hn).carrier ↔
+        x ∈ (checkerboardPlusLattice n hn).carrier := by
+      rw [hf, ← WreathProduct.smul_eq_signedEquiv, checkerboardPlusLattice_carrier]
+      exact smul_mem_checkerboardPlusCarrier_iff (hn.even (by decide)) w.property x
     ext x
-    refine ⟨?_, fun hx ↦ ⟨(w⁻¹ : typeDWeylSubgroup n) • x, (hmem w⁻¹ x).mpr hx, ?_⟩⟩
+    refine ⟨?_, fun hx ↦ ⟨f.symm x, (hmem _).mp ?_, f.apply_symm_apply x⟩⟩
     · rintro ⟨y, hy, rfl⟩
-      exact (hmem w y).mpr hy
-    · change (w : WreathProduct ℤˣ (Fin n)) • ((w : WreathProduct ℤˣ (Fin n))⁻¹ • x) = x
-      exact smul_inv_smul _ x
+      exact (hmem y).mpr hy
+    · rwa [f.apply_symm_apply]
+
+/-- The isometry of `Dₙ⁺` attached to an even-sign permutation acts by that signed permutation. -/
+private theorem signedIsometry_apply (hn : 8 ∣ n) (w : typeDWeylSubgroup n) (x : Fin n → ℚ) :
+    signedIsometry hn w x = (w : WreathProduct ℤˣ (Fin n)) • x :=
+  (WreathProduct.smul_eq_signedEquiv _ x).symm
 
 /-- **The even-sign subgroup acts on `Dₙ⁺` by isometries**: for `8 ∣ n`, a signed permutation of
 the coordinates with an even number of sign changes preserves the dot product, `Dₙ` and the
@@ -188,11 +172,10 @@ noncomputable def checkerboardPlusSignedIsometry (hn : 8 ∣ n) :
     where
   toFun := signedIsometry hn
   map_one' := Isometry.ext fun x ↦ by
-    rw [Isometry.one_apply]
-    exact one_smul (WreathProduct ℤˣ (Fin n)) x
+    rw [Isometry.one_apply, signedIsometry_apply, OneMemClass.coe_one, one_smul]
   map_mul' w v := Isometry.ext fun x ↦ by
-    rw [Isometry.mul_apply]
-    exact mul_smul (w : WreathProduct ℤˣ (Fin n)) v x
+    rw [Isometry.mul_apply, signedIsometry_apply, signedIsometry_apply, signedIsometry_apply,
+      Subgroup.coe_mul, mul_smul]
 
 /-- The isometry of `Dₙ⁺` attached to an even-sign permutation acts by that signed
 permutation of the coordinates. -/
@@ -200,7 +183,7 @@ permutation of the coordinates. -/
 theorem checkerboardPlusSignedIsometry_apply (hn : 8 ∣ n) (w : typeDWeylSubgroup n)
     (x : Fin n → ℚ) :
     checkerboardPlusSignedIsometry hn w x = (w : WreathProduct ℤˣ (Fin n)) • x :=
-  (rfl)
+  signedIsometry_apply hn w x
 
 /-- Distinct even-sign permutations give distinct isometries of `Dₙ⁺`: the signed permutation is
 read off the images of the standard basis vectors. -/
@@ -210,36 +193,18 @@ theorem checkerboardPlusSignedIsometry_injective (hn : 8 ∣ n) :
   have key (i : Fin n) : (w : WreathProduct ℤˣ (Fin n)).right i = i ∧
       (w : WreathProduct ℤˣ (Fin n)).left i = 1 := by
     have h := congrArg (fun e ↦ e (Pi.single i 1)) hw
-    simp only [checkerboardPlusSignedIsometry_apply, Isometry.one_apply, smul_single_one] at h
+    simp only [checkerboardPlusSignedIsometry_apply, Isometry.one_apply,
+      WreathProduct.smul_single] at h
     have hval := congrFun h ((w : WreathProduct ℤˣ (Fin n)).right i)
     rw [Pi.single_eq_same] at hval
     by_cases hr : (w : WreathProduct ℤˣ (Fin n)).right i = i
     · rw [hr, Pi.single_eq_same] at hval
-      exact ⟨hr, Units.ext (Int.cast_injective (α := ℚ) (by simpa using hval))⟩
+      exact ⟨hr, by simpa [Units.smul_def] using hval⟩
     · rw [Pi.single_eq_of_ne hr] at hval
-      exact absurd hval (Int.cast_ne_zero.mpr (Units.ne_zero _))
+      simp [Units.smul_def] at hval
   exact SemidirectProduct.ext (funext fun i ↦ (key i).2) (Equiv.ext fun i ↦ (key i).1)
 
 /-! ### Every isometry of `Dₙ⁺` is a signed permutation beyond rank eight -/
-
-/-- An integral vector of norm one is `±eₖ`. -/
-private theorem exists_eq_single_of_dotProduct_self_eq_one {v : Fin n → ℚ}
-    (hv : ∀ k, ∃ z : ℤ, v k = z) (h1 : v ⬝ᵥ v = 1) :
-    ∃ (k : Fin n) (u : ℤˣ), v = Pi.single k ((u : ℤ) : ℚ) := by
-  choose z hz using hv
-  have hsum : ∑ l, z l ^ 2 = 1 := by
-    have : ((∑ l, z l ^ 2 : ℤ) : ℚ) = 1 := by
-      push_cast
-      rw [← h1, dotProduct]
-      exact Finset.sum_congr rfl fun l _ ↦ by rw [hz l, sq]
-    exact_mod_cast this
-  obtain ⟨k, hk | hk⟩ := sum_sq_eq_one_iff.mp hsum
-  · refine ⟨k, 1, funext fun l ↦ ?_⟩
-    rw [hz l, hk]
-    by_cases hl : l = k <;> simp [hl]
-  · refine ⟨k, -1, funext fun l ↦ ?_⟩
-    rw [hz l, hk]
-    by_cases hl : l = k <;> simp [hl]
 
 section Surjective
 
@@ -250,7 +215,7 @@ include hn8 in
 /-- An isometry of `Dₙ⁺` maps `Dₙ` vectors of norm two into `Dₙ`, beyond rank eight. -/
 private theorem apply_mem_checkerboardCarrier_of_dotProduct_self_eq_two {x : Fin n → ℚ}
     (hx : x ∈ checkerboardCarrier n) (h2 : x ⬝ᵥ x = 2) : e x ∈ checkerboardCarrier n := by
-  have heven : Even n := even_iff_two_dvd.mpr (dvd_trans (by decide) hn)
+  have heven : Even n := hn.even (by decide)
   have hxL : e x ∈ (checkerboardPlusLattice n hn).carrier := by
     rw [e.apply_mem_carrier_iff, checkerboardPlusLattice_carrier,
       mem_checkerboardPlusCarrier_iff n heven, checkerboardLattice_carrier]
@@ -312,7 +277,8 @@ private theorem two_mul_apply_single_integral (i k : Fin n) :
 
 /-- An isometry of `Dₙ⁺` preserves the dot product. -/
 private theorem dotProduct_apply_apply (x y : Fin n → ℚ) : e x ⬝ᵥ e y = x ⬝ᵥ y := by
-  rw [← checkerboardPlusLattice_form_apply hn, ← checkerboardPlusLattice_form_apply hn, e.map_app]
+  rw [← checkerboardPlusLattice_form_apply n hn, ← checkerboardPlusLattice_form_apply n hn,
+    e.map_app]
 
 /-- The `k`-th coordinates of the images of the standard basis vectors have squares summing to
 one: they are the coordinates of `e⁻¹ eₖ`. -/
@@ -362,28 +328,33 @@ private theorem exists_eq_smul :
     ∃ w ∈ typeDWeylSubgroup n, ∀ x, e x = w • x := by
   have hnorm (i : Fin n) : e (Pi.single i 1) ⬝ᵥ e (Pi.single i 1) = 1 := by
     rw [dotProduct_apply_apply hn e, single_one_dotProduct, Pi.single_eq_same]
-  choose σ u hσ using fun i ↦
-    exists_eq_single_of_dotProduct_self_eq_one (apply_single_integral hn hn8 e i) (hnorm i)
+  have hsingle (i : Fin n) : ∃ (k : Fin n) (u : ℤˣ), e (Pi.single i 1) = Pi.single k (u • 1) := by
+    obtain ⟨k, hk | hk⟩ := exists_eq_single_or_eq_neg_single_of_dotProduct_self_eq_one
+      (apply_single_integral hn hn8 e i) (hnorm i)
+    exacts [⟨k, 1, by rw [hk, one_smul]⟩,
+      ⟨k, -1, by rw [hk, Units.neg_smul, one_smul, Pi.single_neg]⟩]
+  choose σ u hσ using hsingle
   have hinj : Function.Injective σ := by
     intro i j hij
     by_contra hne
     have h := dotProduct_apply_apply hn e (Pi.single i 1) (Pi.single j 1)
     rw [hσ i, hσ j, hij, single_dotProduct, Pi.single_eq_same, single_one_dotProduct,
       Pi.single_eq_of_ne hne] at h
-    exact mul_ne_zero (Int.cast_ne_zero.mpr (Units.ne_zero _))
-      (Int.cast_ne_zero.mpr (Units.ne_zero _)) h
+    simp [Units.smul_def] at h
   let τ := Equiv.ofBijective σ (Finite.injective_iff_bijective.mp hinj)
   let w : WreathProduct ℤˣ (Fin n) := ⟨fun k ↦ u (τ.symm k), τ⟩
   have hw (x : Fin n → ℚ) : e x = w • x := by
     have hlin : (e : (Fin n → ℚ) ≃ₗ[ℚ] (Fin n → ℚ)).toLinearMap =
-        (signedPermLinearEquiv w).toLinearMap := (Pi.basisFun ℚ (Fin n)).ext fun i ↦ by
+        (signedEquiv (w.left ∘ w.right) w.right).toLinearMap :=
+        (Pi.basisFun ℚ (Fin n)).ext fun i ↦ by
       have hτ : τ.symm (σ i) = i := τ.symm_apply_apply i
       simp only [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, Isometry.coe_toLinearEquiv,
-        signedPermLinearEquiv_apply, smul_single_one, hσ]
+        ← WreathProduct.smul_eq_signedEquiv, WreathProduct.smul_single, hσ]
       simp [w, τ, hτ]
+    rw [WreathProduct.smul_eq_signedEquiv]
     exact LinearMap.congr_fun hlin x
   refine ⟨w, ?_, hw⟩
-  have heven : Even n := even_iff_two_dvd.mpr (dvd_trans (by decide) hn)
+  have heven : Even n := hn.even (by decide)
   have hs : e (checkerboardSpinor n) ∈ (checkerboardPlusLattice n hn).carrier := by
     rw [e.apply_mem_carrier_iff, checkerboardPlusLattice_carrier,
       mem_checkerboardPlusCarrier_iff n heven, sub_self]
@@ -402,7 +373,8 @@ class. -/
 theorem checkerboardPlusSignedIsometry_surjective (hn : 8 ∣ n) (hn8 : 8 < n) :
     Function.Surjective (checkerboardPlusSignedIsometry hn) := fun e ↦ by
   obtain ⟨w, hw, he⟩ := exists_eq_smul hn hn8 e
-  exact ⟨⟨w, hw⟩, Isometry.ext fun x ↦ (he x).symm⟩
+  exact ⟨⟨w, hw⟩, Isometry.ext fun x ↦
+    (checkerboardPlusSignedIsometry_apply hn _ x).trans (he x).symm⟩
 
 /-- **The isometry group of `Dₙ⁺` is `W(Dₙ)` beyond rank eight.** For `8 ∣ n` with `n > 8`, the
 isometries of `Dₙ⁺` are exactly the signed permutations of the coordinates with an even number
@@ -418,7 +390,7 @@ permutation of the coordinates. -/
 theorem checkerboardPlusIsometryEquiv_apply (hn : 8 ∣ n) (hn8 : 8 < n) (w : typeDWeylSubgroup n)
     (x : Fin n → ℚ) :
     checkerboardPlusIsometryEquiv hn hn8 w x = (w : WreathProduct ℤˣ (Fin n)) • x :=
-  (rfl)
+  checkerboardPlusSignedIsometry_apply hn w x
 
 /-- **The order of the isometry group of `Dₙ⁺`.** For `8 ∣ n` with `n > 8`,
 `|O(Dₙ⁺)| = 2ⁿ⁻¹ · n!`. -/
