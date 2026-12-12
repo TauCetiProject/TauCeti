@@ -94,7 +94,7 @@ private theorem mixedPower_eigenbasis
 /-- **The mixed-power identity.** At a point where `α` has type (1,1), its mixed top power
 with the Hermitian reference form is `α^k ∧ κ^l = (k! l! / n!) σ_k(λ_κ[α]) κ^n`,
 where `k + l = n`. -/
-theorem Compatible.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction
+theorem Compatible.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction_mul
     (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
     (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v]) {k l : ℕ}
     (hkl : k + l = finrank ℂ E) (v : Fin (2 * finrank ℂ E) → TangentSpace 𝓘(ℝ, E) x) :
@@ -104,17 +104,8 @@ theorem Compatible.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction
         (relEigenvalueFunction E κ α 0 x) (MvPolynomial.esymm (Fin (finrank ℂ E)) ℝ k)) *
         (κ.val x).wedgePow (finrank ℂ E) v := by
   obtain ⟨B, hvol, hval⟩ := mixedPower_eigenbasis hκ hα
-  -- Top-degree forms are determined by their value on this basis.
-  have hcast : 2 * k + 2 * l = 2 * finrank ℂ E := by omega
-  rw [apply_eq_det_mul _ (B.reindex (finCongr hcast.symm)),
-    apply_eq_det_mul _ B v, Basis.det_reindex, Basis.coe_reindex]
-  have hv : v ∘ Fin.cast (by omega) ∘ finCongr hcast.symm = v := by
-    funext r
-    simp
-  have hB : ⇑B ∘ (finCongr hcast.symm).symm = ⇑B ∘ Fin.cast (by omega) := by
-    funext r
-    rfl
-  rw [Function.comp_assoc, hv, hB, hval k l hkl, hvol]
+  apply apply_comp_fin_cast_eq_mul_of_apply_basis (by omega) _ _ B
+  rw [hval k l hkl, hvol]
   have hf : ((finrank ℂ E).factorial : ℝ) ≠ 0 := by positivity
   field_simp
 
@@ -133,7 +124,7 @@ theorem Compatible.pairedWedge_wedgePow_add_ddbarForm_eq_esymm_mul
         (relEigenvalueFunction E κ χ φ x) (MvPolynomial.esymm (Fin (finrank ℂ E)) ℝ k)) *
         (κ.val x).wedgePow (finrank ℂ E) v := by
   rw [← relEigenvalueFunction_add_ddbarForm κ χ hφ]
-  exact hκ.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction
+  exact hκ.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction_mul
     (fun u v ↦ by simp [hχ]) hkl v
 
 end TauCeti.SmoothTwoForm

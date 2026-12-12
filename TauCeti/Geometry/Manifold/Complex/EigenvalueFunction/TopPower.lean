@@ -38,7 +38,7 @@ theorem Compatible.wedgePow_eq_prod_relEigenvalueFunction_smul
       (∏ i, relEigenvalueFunction E κ α 0 x i) •
         (κ.val x).wedgePow (finrank ℂ E) := by
   ext v
-  have h := hκ.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction hα
+  have h := hκ.pairedWedge_wedgePow_wedgePow_eq_esymm_relEigenvalueFunction_mul hα
     (k := finrank ℂ E) (l := 0) (by omega) v
   have he := TauCeti.eval_esymm_card (relEigenvalueFunction E κ α 0 x)
   simp only [Fintype.card_fin] at he
