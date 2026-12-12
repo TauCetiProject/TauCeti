@@ -16,8 +16,9 @@ a nonpositive discriminant makes the norm nonnegative
 (`QuadraticAlgebra.norm_nonneg_of_discr_nonpos`), as for `ℚ(√d)` with `d < 0`. Over `ℤ`, a
 nonpositive discriminant forces every unit to have norm `1`
 (`QuadraticAlgebra.norm_eq_one_of_discr_nonpos`), a negative discriminant forces every unit to be
-`±1` or have `im = ±1` (`QuadraticAlgebra.units_re_or_im_of_discr_lt_zero`), and `discr a b < -4`
-leaves only `±1` (`QuadraticAlgebra.units_eq_one_or_neg_one_of_discr_lt_neg_four`).
+`±1` or have `im = ±1` (`QuadraticAlgebra.units_re_or_im_of_discr_lt_zero`). Mathlib's
+`QuadraticAlgebra.Int.isUnit_iff_eq_one_or_neg_one` covers the case `discr a b < -4`, where only
+`±1` remain.
 -/
 
 public section
@@ -76,19 +77,5 @@ theorem units_re_or_im_of_discr_lt_zero {a b : ℤ} (hd : discr a b < 0)
       nlinarith [sq_nonneg (trace (u : QuadraticAlgebra ℤ a b)),
         sq_nonneg (u : QuadraticAlgebra ℤ a b).im]
     exact sq_eq_one_iff.mp (by omega)
-
-/-- **Units for `discr a b < -4`**: in an integral quadratic algebra of discriminant strictly less
-than `-4`, the only units are `1` and `-1`. -/
-theorem units_eq_one_or_neg_one_of_discr_lt_neg_four {a b : ℤ} (hd : discr a b < -4)
-    (u : (QuadraticAlgebra ℤ a b)ˣ) : u = 1 ∨ u = -1 := by
-  rcases units_re_or_im_of_discr_lt_zero (by omega) u with h | him
-  · exact h
-  · exfalso
-    have h4 := four_mul_norm_eq (u : QuadraticAlgebra ℤ a b)
-    rw [norm_eq_one_of_discr_nonpos (by omega) u, mul_one] at h4
-    have him_sq : (u : QuadraticAlgebra ℤ a b).im ^ 2 = 1 := by
-      rcases him with h1 | h1 <;> simp [h1]
-    rw [him_sq, mul_one] at h4
-    nlinarith [sq_nonneg (trace (u : QuadraticAlgebra ℤ a b))]
 
 end QuadraticAlgebra
