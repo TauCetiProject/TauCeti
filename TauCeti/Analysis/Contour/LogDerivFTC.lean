@@ -12,6 +12,8 @@ public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import TauCeti.Analysis.Contour.ArcFTC
+import TauCeti.Analysis.Contour.Winding.Integer
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Log
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -86,6 +88,9 @@ the argument principle above all — into a statement about how often an image c
 * `AbsolutelyContinuousOnInterval.windingNumber_comp_eq_integral_logDeriv` — the bridge to the
   image curve: for `h` analytic and zero-free along an absolutely continuous curve `γ`, the winding
   number of `h ∘ γ` about the origin is `(2πi)⁻¹ ∫_a^b γ' • (logDeriv h ∘ γ)`.
+* `TauCeti.Contour.exists_int_mul_integral_logDeriv_segment` — its specialization to a segment:
+  if `f` is analytic and nonzero along the segment from `b` to `b + ω` and takes the same value at
+  its ends, then `ω ∫₀¹ (f′ / f)(b + t ω) dt` is `2πi` times an integer.
 
 ## Provenance
 
@@ -209,6 +214,36 @@ theorem _root_.AbsolutelyContinuousOnInterval.windingNumber_comp_eq_integral_log
   rw [windingNumber_eq_integral_of_avoidance hcont
       (fun t ht => hne t ht) (hint.congr_ae ((ae_restrict_iff' measurableSet_uIoc).mpr hae))]
   exact congrArg _ (intervalIntegral.integral_congr_ae hae).symm
+
+open scoped Real in
+/-- **The logarithmic derivative along a segment with equal end values.** If `f` takes the same
+value at `b` and `b + ω` and is analytic and nonzero along the segment `t ↦ b + t ω`,
+`t ∈ [0, 1]`, then `ω ∫₀¹ (f′ / f)(b + t ω) dt` is `2πi` times an integer: the winding number about
+`0` of the closed curve that `f` traces along the segment. -/
+theorem exists_int_mul_integral_logDeriv_segment {f : ℂ → ℂ} {b ω : ℂ} (hper : f (b + ω) = f b)
+    (hfe : ∀ t ∈ Icc (0 : ℝ) 1, AnalyticAt ℂ f (b + t * ω))
+    (hne : ∀ t ∈ Icc (0 : ℝ) 1, f (b + t * ω) ≠ 0) :
+    ∃ n : ℤ, ω * ∫ t in (0 : ℝ)..1, logDeriv f (b + t * ω) = 2 * π * I * n := by
+  let γ : ℝ → ℂ := fun t ↦ b + t * ω
+  have hγd (t : ℝ) : HasDerivAt γ ω t := by
+    simpa [γ] using ((hasDerivAt_id (t : ℝ)).ofReal_comp.mul_const ω).const_add b
+  have hγ : AbsolutelyContinuousOnInterval γ 0 1 :=
+    (ContDiff.locallyLipschitz (contDiff_const.add (ofRealCLM.contDiff.mul contDiff_const) :
+      ContDiff ℝ 1 γ)).absolutelyContinuousOnInterval 0 1
+  have hw := hγ.windingNumber_comp_eq_integral_logDeriv (h := f)
+    (fun t ht ↦ hfe t (by simpa using ht)) (fun t ht ↦ hne t (by simpa using ht))
+  simp only [(hγd _).deriv, smul_eq_mul] at hw
+  obtain ⟨n, hn⟩ := exists_int_windingNumber_of_closed (γ := f ∘ γ) (w := 0) (a := 0) (b := 1)
+    (P := ∅) (by simp [γ, hper]) countable_empty
+    (fun t ht ↦ (ContinuousAt.comp (g := f) (f := γ) (hfe t (by simpa using ht)).continuousAt
+      (hγd t).continuousAt).continuousWithinAt)
+    (fun t ht ↦ ((hfe t ⟨by simpa using ht.1.1.le, by simpa using ht.1.2.le⟩).differentiableAt
+      |>.restrictScalars ℝ).comp t (hγd t).differentiableAt)
+    (fun t ht ↦ hne t (by simpa using ht))
+  refine ⟨n, ?_⟩
+  rw [hn] at hw
+  rw [← intervalIntegral.integral_const_mul, hw, ← mul_assoc, mul_inv_cancel₀ two_pi_I_ne_zero,
+    one_mul]
 
 section BoundaryTolerant
 

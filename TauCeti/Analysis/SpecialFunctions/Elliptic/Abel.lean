@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Order
 import Mathlib.Analysis.Meromorphic.IsolatedZeros
 import Mathlib.Analysis.Meromorphic.RCLike
-import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
-import TauCeti.Analysis.Contour.LogDerivSegment
+import TauCeti.Analysis.Contour.LogDerivFTC
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 
 /-!
