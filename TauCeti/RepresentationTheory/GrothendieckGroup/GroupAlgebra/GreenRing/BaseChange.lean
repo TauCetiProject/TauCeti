@@ -36,12 +36,30 @@ variable {k : Type u} (K : Type u) [Field k] [Field K] [Algebra k K]
 theorem repRingToGroupAlgebraK0_repRingBaseChange (x : repRing k G) :
     repRingToGroupAlgebraK0 K G (repRingBaseChange K x) =
       groupAlgebraBaseChangeK0 K (repRingToGroupAlgebraK0 k G x) := by
-  have h : (repRingToGroupAlgebraK0 K G).comp (repRingBaseChange K) =
-      (groupAlgebraBaseChangeK0 K).comp (repRingToGroupAlgebraK0 k G) := by
-    apply SplitK0.ringHom_ext
+  have hmap : (baseChangeK0 (k := k) (G := G) K).toAddMonoidHom =
+      ExactK0.map (baseChangeFDRep (k := k) (G := G) K)
+        (isConflationExact_baseChangeFDRep (k := k) (G := G) K) := by
+    apply ExactK0.map_unique
     intro V
-    simp only [RingHom.comp_apply, repRingBaseChange_of, repRingToGroupAlgebraK0_apply,
-      ExactK0.fromSplit_of, groupAlgebraBaseChangeK0_fdRepK0RingEquiv, baseChangeK0_of]
-  exact DFunLike.congr_fun h x
+    change baseChangeK0 (k := k) (G := G) K (ExactK0.of V) = _
+    rw [baseChangeK0_of, baseChangeFDRep_obj]
+  have hsplit : repRingBaseChange K x =
+      SplitK0.map (baseChangeFDRep (k := k) (G := G) K) x := by
+    have hsplitMap : (repRingBaseChange K).toAddMonoidHom =
+        SplitK0.map (baseChangeFDRep (k := k) (G := G) K) := by
+      apply SplitK0.hom_ext
+      intro V
+      change repRingBaseChange K (SplitK0.of V) = _
+      rw [repRingBaseChange_of, SplitK0.map_of, baseChangeFDRep_obj]
+    exact DFunLike.congr_fun hsplitMap x
+  rw [repRingToGroupAlgebraK0_apply, repRingToGroupAlgebraK0_apply,
+    groupAlgebraBaseChangeK0_fdRepK0RingEquiv]
+  apply congrArg (fdRepK0RingEquiv K G)
+  rw [hsplit]
+  have hnat := DFunLike.congr_fun
+    (ExactK0.map_comp_fromSplit (baseChangeFDRep (k := k) (G := G) K)
+      (isConflationExact_baseChangeFDRep (k := k) (G := G) K)) x
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply] at hnat
+  exact hnat.symm.trans (DFunLike.congr_fun hmap _).symm
 
 end TauCeti

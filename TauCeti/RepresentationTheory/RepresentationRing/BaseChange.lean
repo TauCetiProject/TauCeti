@@ -28,7 +28,7 @@ The comparison with the exact group-algebra Grothendieck ring is proved in
 
 public section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory TensorProduct
 
 namespace TauCeti
 
@@ -37,45 +37,29 @@ universe u v
 variable {k : Type u} (K : Type u) [Field k] [Field K] [Algebra k K]
   {G : Type v} [Monoid G]
 
-private noncomputable def greenBaseChangeInvariant :
-    SplitK0.AdditiveInvariant (FDRep k G) (repRing K G) :=
-  (SplitK0.lift (C := FDRep k G) (G := repRing K G)).symm
-    (SplitK0.map (baseChangeFDRep K))
-
 /-- Scalar extension on the Green ring, sending `[V]` to `[K ⊗[k] V]`. -/
 noncomputable def repRingBaseChange : repRing k G →+* repRing K G :=
-  SplitK0.liftRingHom (greenBaseChangeInvariant K)
-    (by
-      simp only [greenBaseChangeInvariant, SplitK0.lift_symm_apply_obj]
-      rw [SplitK0.map_of, baseChangeFDRep_obj, SplitK0.one_def]
-      exact SplitK0.of_congr (baseChangeFDRepUnitIso K))
-    (by
-      intro V W
-      simp only [greenBaseChangeInvariant, SplitK0.lift_symm_apply_obj]
-      simp only [SplitK0.map_of, baseChangeFDRep_obj, SplitK0.of_mul_of]
-      exact SplitK0.of_congr (baseChangeFDRepTensorIso K V W))
+  letI := baseChangeFDRepMonoidal (k := k) (G := G) K
+  SplitK0.mapRingHom (baseChangeFDRep K)
 
 /-- Scalar extension sends the split class of a representation to its extended split class. -/
 @[simp]
 theorem repRingBaseChange_of (V : FDRep k G) :
     repRingBaseChange K (SplitK0.of V) =
       SplitK0.of (FDRep.of (Representation.baseChange K V.ρ)) := by
-  rw [repRingBaseChange, SplitK0.liftRingHom_of]
-  simp only [greenBaseChangeInvariant, SplitK0.lift_symm_apply_obj]
-  rw [SplitK0.map_of, baseChangeFDRep_obj]
+  rw [repRingBaseChange, SplitK0.mapRingHom_of, baseChangeFDRep_obj]
 
 /-- The character of an extended Green-ring class is its character in the extension field. -/
 theorem repRingCharacter_repRingBaseChange (x : repRing k G) (g : G) :
     repRingCharacter K G (repRingBaseChange K x) g =
       algebraMap k K (repRingCharacter k G x g) := by
-  induction x using SplitK0.induction_on with
-  | zero => simp
-  | of V =>
-    rw [repRingBaseChange_of, repRingCharacter_of, repRingCharacter_of,
-      FDRep.character_baseChange, Function.comp_apply]
-  | add a b ha hb =>
-    simpa only [map_add, Pi.add_apply] using congrArg₂ (· + ·) ha hb
-  | neg a ha =>
-    simpa only [map_neg, Pi.neg_apply] using congrArg Neg.neg ha
+  have h : (repRingCharacter K G).comp (repRingBaseChange K) =
+      ((algebraMap k K).compLeft G).comp (repRingCharacter k G) := by
+    apply SplitK0.ringHom_ext
+    intro V
+    ext g
+    simp only [RingHom.comp_apply, repRingBaseChange_of, repRingCharacter_of,
+      FDRep.character_baseChange, Function.comp_apply, RingHom.compLeft_apply]
+  exact congrFun (DFunLike.congr_fun h x) g
 
 end TauCeti

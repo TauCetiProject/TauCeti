@@ -1100,6 +1100,7 @@ instance : (baseChangeFDRep (k := k) k' (G := G)).Additive where
   map_add {_ _ φ ψ} := baseChangeFDRepHom_add k' φ ψ
 
 /-- **The tensor unit is preserved**: `k' ⊗[k] k` is the trivial representation on `k'`. -/
+@[expose]
 noncomputable def baseChangeFDRepUnitIso :
     (FDRep.of (Representation.baseChange k' (𝟙_ (FDRep k G)).ρ) : FDRep k' G) ≅
       𝟙_ (FDRep k' G) :=
@@ -1109,8 +1110,17 @@ noncomputable def baseChangeFDRepUnitIso :
     | tmul a x => simp
     | add x y _ _ => simp_all
 
+/-- The unit comparison evaluates by multiplication on pure tensors. -/
+@[simp]
+theorem baseChangeFDRepUnitIso_hom_hom_hom (a : k') (x : k) :
+    (baseChangeFDRepUnitIso (G := G) k').hom.hom.hom (a ⊗ₜ[k] x) =
+      algebraMap k k' x * a := by
+  rw [baseChangeFDRepUnitIso, LinearEquiv.toFDRepIso_hom_hom_hom]
+  rw [AlgebraTensorModule.rid_tmul, Algebra.smul_def]
+
 /-- **Tensor products are preserved**: extending the scalars of a tensor product of
 representations gives the tensor product over `k'` of the extensions. -/
+@[expose]
 noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
     (FDRep.of (Representation.baseChange k' (X ⊗ Y).ρ) : FDRep k' G) ≅
       FDRep.of (Representation.baseChange k' X.ρ) ⊗
@@ -1128,6 +1138,181 @@ noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
               LinearMap.baseChange_tmul, LinearMap.baseChange_tmul]
         | add p q hp hq => simp only [map_add, tmul_add, hp, hq]
     | add x y hx hy => simp_all
+
+/-- The tensor comparison evaluates by distributing scalar extension on pure tensors. -/
+@[simp]
+theorem baseChangeFDRepTensorIso_hom_hom_hom
+    (X Y : FDRep k G) (a : k') (x : X) (y : Y) :
+    (baseChangeFDRepTensorIso k' X Y).hom.hom.hom (a ⊗ₜ[k] (x ⊗ₜ[k] y)) =
+      (a ⊗ₜ[k] x) ⊗ₜ[k'] ((1 : k') ⊗ₜ[k] y) := by
+  rw [baseChangeFDRepTensorIso, LinearEquiv.toFDRepIso_hom_hom_hom]
+  exact AlgebraTensorModule.distribBaseChange_tmul ..
+
+set_option allowUnsafeReducibility true in
+attribute [local reducible] baseChangeFDRep
+
+/-- Morphisms from a scalar extension are determined on tensors whose first factor is one. -/
+theorem baseChangeFDRep_hom_ext {X : FDRep k G} {Y : FDRep k' G}
+    {f g : (baseChangeFDRep k').obj X ⟶ Y}
+    (h : ∀ x : X, f.hom.hom.hom ((1 : k') ⊗ₜ[k] x) =
+      g.hom.hom.hom ((1 : k') ⊗ₜ[k] x)) : f = g := by
+  dsimp only [baseChangeFDRep] at f g h ⊢
+  apply Action.hom_ext _ _
+  apply FGModuleCat.hom_ext
+  apply LinearMap.ext
+  intro z
+  induction z using TensorProduct.inductionOn with
+  | tmul a x =>
+      rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul]
+      exact congrArg (a • ·) (h x)
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+theorem baseChangeFDRep_tensor_hom_ext {X Y : FDRep k G} {Z : FDRep k' G}
+    {f g : (baseChangeFDRep k').obj (X ⊗ Y) ⟶ Z}
+    (h : ∀ (x : X) (y : Y), f.hom.hom.hom ((1 : k') ⊗ₜ[k] (x ⊗ₜ[k] y)) =
+      g.hom.hom.hom ((1 : k') ⊗ₜ[k] (x ⊗ₜ[k] y))) : f = g := by
+  dsimp only [baseChangeFDRep] at f g h ⊢
+  apply baseChangeFDRep_hom_ext k'
+  intro z
+  dsimp only [baseChangeFDRep]
+  exact (by
+    induction z using TensorProduct.inductionOn with
+    | tmul x y => exact h x y
+    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, map_add, hx, hy])
+
+theorem baseChangeFDRep_tensor_tensor_hom_ext {X Y Z : FDRep k G} {W : FDRep k' G}
+    {f g : (baseChangeFDRep k').obj ((X ⊗ Y) ⊗ Z) ⟶ W}
+    (h : ∀ (x : X) (y : Y) (z : Z),
+      f.hom.hom.hom ((1 : k') ⊗ₜ[k] ((x ⊗ₜ[k] y) ⊗ₜ[k] z)) =
+        g.hom.hom.hom ((1 : k') ⊗ₜ[k] ((x ⊗ₜ[k] y) ⊗ₜ[k] z))) : f = g := by
+  dsimp only [baseChangeFDRep] at f g h ⊢
+  apply baseChangeFDRep_tensor_hom_ext k'
+  intro t z
+  dsimp only [baseChangeFDRep]
+  exact (by
+    induction t using TensorProduct.inductionOn with
+    | tmul x y => exact h x y z
+    | add x y hx hy =>
+      rw [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, map_add, hx, hy])
+
+theorem baseChangeFDRepTensorIso_hom_naturality_left {X X' : FDRep k G}
+    (f : X ⟶ X') (Y : FDRep k G) :
+    (baseChangeFDRepTensorIso k' X Y).hom ≫
+        (baseChangeFDRep k').map f ▷ (baseChangeFDRep k').obj Y =
+      (baseChangeFDRep k').map (f ▷ Y) ≫ (baseChangeFDRepTensorIso k' X' Y).hom :=
+  baseChangeFDRep_tensor_hom_ext k' fun x y ↦ by
+    dsimp only [baseChangeFDRep]
+    have whiskerRight_hom_hom {R : Type u} [CommRing R] {A B : FGModuleCat R}
+        (f : A ⟶ B) (C : FGModuleCat R) :
+        (f ▷ C).hom.hom = f.hom.hom.rTensor C := rfl
+    simp only [Action.comp_hom, FGModuleCat.hom_hom_comp, LinearMap.comp_apply,
+      baseChangeFDRepHom_hom_hom_hom, Action.whiskerRight_hom, whiskerRight_hom_hom]
+    rw [baseChangeFDRepTensorIso_hom_hom_hom, LinearMap.rTensor_tmul,
+      LinearMap.baseChange_tmul, LinearMap.baseChange_tmul, LinearMap.rTensor_tmul,
+      baseChangeFDRepTensorIso_hom_hom_hom]
+
+theorem baseChangeFDRepTensorIso_hom_naturality_right (X : FDRep k G)
+    {Y Y' : FDRep k G} (f : Y ⟶ Y') :
+    (baseChangeFDRepTensorIso k' X Y).hom ≫
+        (baseChangeFDRep k').obj X ◁ (baseChangeFDRep k').map f =
+      (baseChangeFDRep k').map (X ◁ f) ≫ (baseChangeFDRepTensorIso k' X Y').hom :=
+  baseChangeFDRep_tensor_hom_ext k' fun x y ↦ by
+    dsimp only [baseChangeFDRep]
+    have whiskerLeft_hom_hom {R : Type u} [CommRing R] (A : FGModuleCat R)
+        {B C : FGModuleCat R} (f : B ⟶ C) :
+        (A ◁ f).hom.hom = LinearMap.lTensor A f.hom.hom := rfl
+    simp only [Action.comp_hom, FGModuleCat.hom_hom_comp, LinearMap.comp_apply,
+      baseChangeFDRepHom_hom_hom_hom, Action.whiskerLeft_hom, whiskerLeft_hom_hom]
+    rw [baseChangeFDRepTensorIso_hom_hom_hom, LinearMap.lTensor_tmul,
+      LinearMap.baseChange_tmul, LinearMap.baseChange_tmul, LinearMap.lTensor_tmul,
+      baseChangeFDRepTensorIso_hom_hom_hom]
+
+theorem baseChangeFDRepTensorIso_hom_associativity (X Y Z : FDRep k G) :
+    (baseChangeFDRepTensorIso k' (X ⊗ Y) Z).hom ≫
+        (baseChangeFDRepTensorIso k' X Y).hom ▷ (baseChangeFDRep k').obj Z ≫
+          (α_ ((baseChangeFDRep k').obj X) ((baseChangeFDRep k').obj Y)
+            ((baseChangeFDRep k').obj Z)).hom =
+      (baseChangeFDRep k').map (α_ X Y Z).hom ≫
+        (baseChangeFDRepTensorIso k' X (Y ⊗ Z)).hom ≫
+          (baseChangeFDRep k').obj X ◁ (baseChangeFDRepTensorIso k' Y Z).hom :=
+  baseChangeFDRep_tensor_tensor_hom_ext k' fun x y z ↦ by
+    dsimp only [baseChangeFDRep]
+    have whiskerRight_hom_hom {A B : FGModuleCat k'} (f : A ⟶ B) (C : FGModuleCat k') :
+        (f ▷ C).hom.hom = f.hom.hom.rTensor C := rfl
+    have whiskerLeft_hom_hom (A : FGModuleCat k') {B C : FGModuleCat k'} (f : B ⟶ C) :
+        (A ◁ f).hom.hom = LinearMap.lTensor A f.hom.hom := rfl
+    have associator_hom_hom {R : Type u} [CommRing R] (A B C : FGModuleCat R) :
+        (α_ A B C).hom.hom.hom = (α_ A.obj B.obj C.obj).hom.hom := rfl
+    simp only [Action.comp_hom, FGModuleCat.hom_hom_comp, LinearMap.comp_apply,
+      baseChangeFDRepHom_hom_hom_hom,
+      Action.whiskerRight_hom, Action.whiskerLeft_hom, Action.associator_hom_hom,
+      whiskerRight_hom_hom, whiskerLeft_hom_hom, associator_hom_hom]
+    rw [baseChangeFDRepTensorIso_hom_hom_hom, LinearMap.rTensor_tmul,
+      baseChangeFDRepTensorIso_hom_hom_hom,
+      ModuleCat.MonoidalCategory.associator_hom_apply,
+      LinearMap.baseChange_tmul, ModuleCat.MonoidalCategory.associator_hom_apply,
+      baseChangeFDRepTensorIso_hom_hom_hom, LinearMap.lTensor_tmul,
+      baseChangeFDRepTensorIso_hom_hom_hom]
+
+theorem baseChangeFDRepTensorIso_hom_left_unitality (X : FDRep k G) :
+    (λ_ ((baseChangeFDRep k').obj X)).inv =
+      (baseChangeFDRep k').map (λ_ X).inv ≫
+        (baseChangeFDRepTensorIso k' (𝟙_ (FDRep k G)) X).hom ≫
+          (baseChangeFDRepUnitIso k').hom ▷ (baseChangeFDRep k').obj X :=
+  baseChangeFDRep_hom_ext k' fun x ↦ by
+    dsimp only [baseChangeFDRep]
+    have whiskerRight_hom_hom {A B : FGModuleCat k'} (f : A ⟶ B) (C : FGModuleCat k') :
+        (f ▷ C).hom.hom = f.hom.hom.rTensor C := rfl
+    have leftUnitor_inv_hom_hom {R : Type u} [CommRing R] (A : FGModuleCat R) :
+        (λ_ A).inv.hom.hom = (λ_ A.obj).inv.hom := rfl
+    have action_leftUnitor_inv_hom_hom {R : Type u} [CommRing R] (A : FDRep R G) :
+        (λ_ A).inv.hom.hom = (λ_ A.V).inv.hom := rfl
+    have module_leftUnitor_inv_apply {R : Type u} [CommRing R] (A : ModuleCat R) (a : A) :
+        (λ_ A).inv.hom a = (1 : R) ⊗ₜ[R] a := TensorProduct.lid_symm_apply a
+    simp only [Action.comp_hom, FGModuleCat.hom_hom_comp, LinearMap.comp_apply,
+      Action.whiskerRight_hom,
+      whiskerRight_hom_hom, leftUnitor_inv_hom_hom, action_leftUnitor_inv_hom_hom,
+      module_leftUnitor_inv_apply,
+      baseChangeFDRepHom_hom_hom_hom,
+      LinearMap.baseChange_tmul]
+    rw [baseChangeFDRepTensorIso_hom_hom_hom, LinearMap.rTensor_tmul,
+      baseChangeFDRepUnitIso_hom_hom_hom, map_one, one_mul]
+
+theorem baseChangeFDRepTensorIso_hom_right_unitality (X : FDRep k G) :
+    (ρ_ ((baseChangeFDRep k').obj X)).inv =
+      (baseChangeFDRep k').map (ρ_ X).inv ≫
+        (baseChangeFDRepTensorIso k' X (𝟙_ (FDRep k G))).hom ≫
+          (baseChangeFDRep k').obj X ◁ (baseChangeFDRepUnitIso k').hom :=
+  baseChangeFDRep_hom_ext k' fun x ↦ by
+    dsimp only [baseChangeFDRep]
+    have whiskerLeft_hom_hom (A : FGModuleCat k') {B C : FGModuleCat k'} (f : B ⟶ C) :
+        (A ◁ f).hom.hom = LinearMap.lTensor A f.hom.hom := rfl
+    have rightUnitor_inv_hom_hom {R : Type u} [CommRing R] (A : FGModuleCat R) :
+        (ρ_ A).inv.hom.hom = (ρ_ A.obj).inv.hom := rfl
+    have action_rightUnitor_inv_hom_hom {R : Type u} [CommRing R] (A : FDRep R G) :
+        (ρ_ A).inv.hom.hom = (ρ_ A.V).inv.hom := rfl
+    have module_rightUnitor_inv_apply {R : Type u} [CommRing R] (A : ModuleCat R) (a : A) :
+        (ρ_ A).inv.hom a = a ⊗ₜ[R] (1 : R) := TensorProduct.rid_symm_apply a
+    simp only [Action.comp_hom, FGModuleCat.hom_hom_comp, LinearMap.comp_apply,
+      Action.whiskerLeft_hom,
+      whiskerLeft_hom_hom, rightUnitor_inv_hom_hom, action_rightUnitor_inv_hom_hom,
+      module_rightUnitor_inv_apply,
+      baseChangeFDRepHom_hom_hom_hom,
+      LinearMap.baseChange_tmul]
+    rw [baseChangeFDRepTensorIso_hom_hom_hom, LinearMap.lTensor_tmul,
+      baseChangeFDRepUnitIso_hom_hom_hom, map_one, one_mul]
+
+/-- Scalar extension of finite-dimensional representations is monoidal. -/
+public noncomputable instance baseChangeFDRepMonoidal :
+    (baseChangeFDRep (k := k) k' (G := G)).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    (.mk' (εIso := (baseChangeFDRepUnitIso k').symm)
+      (μIso := fun X Y ↦ (baseChangeFDRepTensorIso k' X Y).symm)
+      (baseChangeFDRepTensorIso_hom_naturality_left k')
+      (fun X f ↦ baseChangeFDRepTensorIso_hom_naturality_right k' X f)
+      (baseChangeFDRepTensorIso_hom_associativity k')
+      (baseChangeFDRepTensorIso_hom_left_unitality k')
+      (baseChangeFDRepTensorIso_hom_right_unitality k'))
 
 end FDRepBaseChange
 
