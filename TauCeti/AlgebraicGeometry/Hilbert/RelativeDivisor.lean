@@ -89,12 +89,12 @@ lemma hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor_inv_app_val
 closed subscheme with the universal relative effective Cartier divisor. -/
 @[simp↓]
 theorem
-    effectiveCartierUniversalIdeal_ofIso_hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor
+    universalIdeal_ofIso_hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor
     {H : Over S} (e : (hilbertFunctor f d).RepresentableBy H) :
-    Functor.RepresentableBy.effectiveCartierUniversalIdeal
-        (e.ofIso (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)) =
+    (e.ofIso (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d)).universalIdeal
+        (relativeEffectiveCartierDegreeIdealInclusion f d) =
       (e.homEquiv (𝟙 H)).val := by
-  rw [Functor.RepresentableBy.effectiveCartierUniversalIdeal_def]
+  rw [Functor.RepresentableBy.universalIdeal_relativeEffectiveCartierDegreeIdealInclusion]
   exact hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor_hom_app_val f d
     (e.homEquiv (𝟙 H))
 

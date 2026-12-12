@@ -48,7 +48,8 @@ terms `qⱼ` are weakly parameter-dependent symbols of frequency order `-j`, and
   (`exists_isDecayingAsymptoticSum_expansionRightNormalizedResolventTerms`);
 * the Balakrishnan integral of such an asymptotic sum is a classical symbol of order `-d σ` whose
   homogeneous terms are the integrals of the `qⱼ` at large frequencies and whose principal symbol
-  is `p ^ (-σ)` where `p` is strictly positive
+  is the integral of the normalized resolvent of `p`, which is `p ^ (-σ)` where `p` is strictly
+  positive
   (`exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_expansionRight`).
 
 The left parametrix has the same properties, with the factors of the compositions exchanged. The
@@ -476,8 +477,11 @@ integral of `b` is a classical symbol of order `-d σ`:
 
 * its homogeneous term of degree `-d σ - j` is the Balakrishnan integral of `qⱼ` at frequencies of
   norm at least any radius larger than `ρ`;
-* its principal symbol is `p(x, ξ) ^ (-σ)` at every nonzero frequency of norm at least `ρ` where
-  `p(x, ξ)` is strictly positive.
+* its principal symbol at every nonzero frequency of norm at least `ρ` is the Balakrishnan
+  integral of the normalized resolvent of `p`, which is `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is
+  strictly positive, and `T A ^ (-σ) T⁻¹` where `p(x, ξ) = T A T⁻¹` for a strictly positive `A`
+  read through an isomorphism `T` of Hilbert spaces
+  (`coefficient_balakrishnanIntegral_normalizedResolvent_eq_conjContinuousAlgEquiv_rpow`).
 
 This applies to a classical symbol `p + a₀ + a₁ + ⋯` with principal part `p`, whose lower-order
 terms make the terms of the formal parametrix of `1 - r (p + a₀ + a₁ + ⋯)` itself, read as a single
@@ -492,8 +496,10 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_e
       (∀ j ρ', ρ < ρ' → ∀ x ξ, ρ' ≤ ‖ξ‖ → ξ ≠ 0 →
         (c.term j).coefficient (x, ξ) = (balakrishnanIntegral hR hσ0 hσ1
           (hasParameterDecay_expansionRightNormalizedResolventTerms hp a j)).coefficient (x, ξ)) ∧
-      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
-        c.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
+      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        c.principal.coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ) :=
   exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_expansionRightNormalizedResolventTerms hp a)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_expansionRightNormalizedResolventTerms hpd had hρ' j)
@@ -506,7 +512,8 @@ counterpart of
 asymptotic sum `b ∼ ∑ⱼ qⱼ`, with remainders decaying in the parameter, of the terms of the
 formal left parametrix of `1 - r (p + a₀ + a₁ + ⋯)`: the Balakrishnan integral of `b` is a
 classical symbol of order `-d σ`, with homogeneous terms the integrals of the `qⱼ` at large
-frequencies and principal symbol `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is strictly positive. -/
+frequencies and principal symbol the integral of the normalized resolvent of `p`, which is
+`p(x, ξ) ^ (-σ)` where `p(x, ξ)` is strictly positive. -/
 theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_expansionLeft
     (hpd : p.IsHomogeneousAbove d ρ)
     (had : ∀ l, (a l).IsHomogeneousAbove (d - ((l + 1 : ℕ) : ℝ)) ρ)
@@ -517,8 +524,10 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_e
       (∀ j ρ', ρ < ρ' → ∀ x ξ, ρ' ≤ ‖ξ‖ → ξ ≠ 0 →
         (c.term j).coefficient (x, ξ) = (balakrishnanIntegral hR hσ0 hσ1
           (hasParameterDecay_expansionLeftNormalizedResolventTerms hp a j)).coefficient (x, ξ)) ∧
-      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
-        c.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
+      ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 →
+        c.principal.coefficient (x, ξ) =
+          (balakrishnanIntegral hR hσ0 hσ1 (hasParameterDecay_normalizedResolvent hp)).coefficient
+            (x, ξ) :=
   exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_expansionLeftNormalizedResolventTerms hp a)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_expansionLeftNormalizedResolventTerms hpd had hρ' j)

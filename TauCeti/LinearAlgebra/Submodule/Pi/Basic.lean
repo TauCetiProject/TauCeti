@@ -26,8 +26,9 @@ when `P` contains `a • ⊤` for an `a` whose coordinates act surjectively outs
 instance, are units there). The index of a product of submodules is in
 `TauCeti.LinearAlgebra.Submodule.Pi.Index`.
 
-Such products arise for a module over a finite product of local rings, such as the quotients
-`O_𝔭/mO_𝔭` of the completions of a Dedekind domain. Over an infinite product, finite index
+Such products arise for a module over a finite product of local rings, such as the product of
+the quotients `O_𝔭/mO_𝔭` of the completions of a Dedekind domain `O`, for a nonzero `m` of `O`,
+over the finitely many primes `𝔭` dividing `(m)`. Over an infinite product, finite index
 alone does not suffice: a maximal ideal of `∀ n : ℕ, ZMod 2` containing the finitely supported
 families has index two and is not a product. What applies there is the finite-set hypothesis,
 for instance to a submodule of a power of the integral finite adeles of a Dedekind domain that
@@ -78,11 +79,19 @@ def piRing (p : ∀ i, Submodule (R i) (M i)) : Submodule (∀ i, R i) (∀ i, M
   toAddSubmonoid := AddSubmonoid.pi Set.univ fun i ↦ (p i).toAddSubmonoid
   smul_mem' a _ hx i hi := (p i).smul_mem (a i) (hx i hi)
 
+/-- The additive submonoid underlying the product of the `p i` is the product of the additive
+submonoids underlying the `p i`. -/
+@[simp]
+theorem toAddSubmonoid_piRing (p : ∀ i, Submodule (R i) (M i)) :
+    (piRing p).toAddSubmonoid = AddSubmonoid.pi Set.univ fun i ↦ (p i).toAddSubmonoid :=
+  (rfl)
+
 /-- A family lies in the product of the `p i` exactly when each of its coordinates lies in `p i`. -/
 @[simp]
 theorem mem_piRing {p : ∀ i, Submodule (R i) (M i)} {x : ∀ i, M i} :
-    x ∈ piRing p ↔ ∀ i, x i ∈ p i :=
-  (AddSubmonoid.mem_pi Set.univ).trans (forall_congr' fun _ ↦ imp_iff_right (Set.mem_univ _))
+    x ∈ piRing p ↔ ∀ i, x i ∈ p i := by
+  rw [← mem_toAddSubmonoid, toAddSubmonoid_piRing]
+  simp [AddSubmonoid.mem_pi]
 
 /-- The `i`-th component of a submodule `P` of `∀ i, M i` over `∀ i, R i`: its image under the
 projection to `M i` (Mathlib's `AddSubmonoid.map` along `Pi.evalAddMonoidHom`), a submodule over
@@ -101,6 +110,13 @@ theorem _root_.Submodule.mem_component (P : Submodule (∀ i, R i) (∀ i, M i))
     m ∈ P.component i ↔ ∃ x ∈ P, x i = m :=
   Iff.rfl
 
+/-- The additive submonoid underlying the `i`-th component of `P` is the image of the additive
+submonoid underlying `P` under the projection to `M i`. -/
+@[simp]
+theorem _root_.Submodule.toAddSubmonoid_component (P : Submodule (∀ i, R i) (∀ i, M i))
+    (i : ι) : (P.component i).toAddSubmonoid = P.toAddSubmonoid.map (Pi.evalAddMonoidHom M i) :=
+  (rfl)
+
 /-- For ideals, the product is Mathlib's `Ideal.pi`. -/
 theorem ideal_pi_eq_piRing (I : ∀ i, Ideal (R i)) : Ideal.pi I = piRing I := by
   ext x
@@ -109,17 +125,15 @@ theorem ideal_pi_eq_piRing (I : ∀ i, Ideal (R i)) : Ideal.pi I = piRing I := b
 /-- The product of the submodules `⊥` is `⊥`. -/
 @[simp]
 theorem piRing_bot : piRing (fun i ↦ (⊥ : Submodule (R i) (M i))) = ⊥ :=
-  toAddSubmonoid_injective AddSubmonoid.pi_bot
+  toAddSubmonoid_injective <| (toAddSubmonoid_piRing _).trans AddSubmonoid.pi_bot
 
 /-- Taking components and forming products are a Galois connection:
 `P.component ≤ p ↔ P ≤ piRing p`. -/
 theorem gc_component_piRing :
     GaloisConnection (fun P : Submodule (∀ i, R i) (∀ i, M i) ↦ P.component)
-      (piRing : (∀ i, Submodule (R i) (M i)) → _) := by
-  refine fun P p ↦ ⟨fun h x hx ↦ mem_piRing.2 fun i ↦ h i ((mem_component _).2 ⟨x, hx, rfl⟩),
-    fun h i m hm ↦ ?_⟩
-  obtain ⟨x, hx, rfl⟩ := (mem_component _).1 hm
-  exact mem_piRing.1 (h hx) i
+      (piRing : (∀ i, Submodule (R i) (M i)) → _) := fun P p ↦ by
+  simp only [Pi.le_def, ← toAddSubmonoid_le, toAddSubmonoid_component, toAddSubmonoid_piRing,
+    AddSubmonoid.le_pi_iff, AddSubmonoid.map_le_iff_le_comap, Set.mem_univ, forall_const]
 
 /-- The product of the submodules `⊤` is `⊤`. -/
 @[simp]
@@ -144,14 +158,11 @@ theorem _root_.Submodule.le_piRing_component (P : Submodule (∀ i, R i) (∀ i,
 @[simp]
 theorem component_piRing (p : ∀ i, Submodule (R i) (M i)) (i : ι) :
     (piRing p).component i = p i := by
-  classical
-  ext m
-  -- `piRing p` is by definition `AddSubmonoid.pi Set.univ` of the `p i`, so membership of the
-  -- one-point family is `AddSubmonoid.single_mem_pi`.
-  refine ⟨fun hm ↦ ?_, fun hm ↦ (mem_component _).2
-    ⟨Pi.single i m, (AddSubmonoid.single_mem_pi i m).2 fun _ ↦ hm, Pi.single_eq_same i m⟩⟩
-  obtain ⟨x, hx, rfl⟩ := (mem_component _).1 hm
-  exact mem_piRing.1 hx i
+  -- On carriers, this is the image of a nonempty product under a coordinate projection.
+  refine SetLike.coe_injective ?_
+  rw [← coe_toAddSubmonoid, toAddSubmonoid_component, AddSubmonoid.coe_map,
+    toAddSubmonoid_piRing, AddSubmonoid.coe_pi]
+  exact Set.eval_image_univ_pi ⟨0, fun i _ ↦ (p i).zero_mem⟩
 
 /-- The components of `⊥` are `⊥`. -/
 @[simp]
@@ -188,11 +199,11 @@ theorem _root_.Submodule.single_mem_iff_mem_component [DecidableEq ι]
     Pi.single i m ∈ P ↔ m ∈ P.component i := by
   refine ⟨fun h ↦ (mem_component _).2 ⟨_, h, Pi.single_eq_same i m⟩, fun hm ↦ ?_⟩
   obtain ⟨x, hx, rfl⟩ := (mem_component _).1 hm
-  convert P.smul_mem (Pi.single i 1) hx using 1
-  ext j
-  rcases eq_or_ne j i with rfl | hj
-  · rw [Pi.smul_apply', Pi.single_eq_same, Pi.single_eq_same, one_smul]
-  · rw [Pi.smul_apply', Pi.single_eq_of_ne hj, Pi.single_eq_of_ne hj, zero_smul]
+  -- `Pi.single i (1 • x i)` is `Pi.single i 1 • x`, coordinate by coordinate.
+  have h := Pi.single_op (fun j (a : R j) ↦ a • x j) (fun j ↦ zero_smul (R j) (x j)) i 1
+  rw [one_smul] at h
+  rw [h]
+  exact P.smul_mem (Pi.single i 1) hx
 
 /-- A submodule `P` of `∀ i, M i` that contains every family vanishing on a finite set `S` of
 indices is the product of its components. -/
@@ -205,12 +216,14 @@ theorem _root_.Submodule.piRing_component_eq (P : Submodule (∀ i, R i) (∀ i,
   -- on `S`.
   have h_eq : x = ∑ i ∈ S, Pi.single i (x i) + fun j ↦ if j ∈ S then 0 else x j := by
     ext j
-    by_cases hj : j ∈ S <;> simp [Finset.sum_apply, hj]
+    rw [Pi.add_apply, Finset.sum_apply, Finset.sum_pi_single]
+    split_ifs <;> simp
   rw [h_eq]
   exact P.add_mem (P.sum_mem fun i _ ↦ P.single_mem_iff_mem_component.2 (mem_piRing.1 hx i))
     (hS _ fun i hi ↦ by simp [hi])
 
 /-- Over a finite index type, every submodule of `∀ i, M i` is the product of its components. -/
+@[simp]
 theorem _root_.Submodule.piRing_component_eq_of_finite [Finite ι]
     (P : Submodule (∀ i, R i) (∀ i, M i)) : piRing P.component = P := by
   have := Fintype.ofFinite ι
@@ -244,5 +257,13 @@ theorem _root_.Submodule.mem_of_forall_smul_mem_of_surjective_off
     · exact ⟨0, (smul_zero (a i)).trans (hx i hi).symm⟩
     · exact ha i hi (x i)
   exact hP y
+
+/-- The additive subgroup underlying the product of the `p i` is the product of the additive
+subgroups underlying the `p i`. -/
+@[simp]
+theorem toAddSubgroup_piRing {R : ι → Type*} {M : ι → Type*} [∀ i, Ring (R i)]
+    [∀ i, AddCommGroup (M i)] [∀ i, Module (R i) (M i)] (p : ∀ i, Submodule (R i) (M i)) :
+    (piRing p).toAddSubgroup = AddSubgroup.pi Set.univ fun i ↦ (p i).toAddSubgroup :=
+  (rfl)
 
 end TauCeti

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
 /-!

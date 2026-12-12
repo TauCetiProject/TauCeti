@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.WeightedCircle.Slice
+public import TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic
 public import TauCeti.Geometry.Toric.WeightedCircle.Sphere
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Hopf
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.Magnetic.Hopf
@@ -17,11 +17,12 @@ import TauCeti.Geometry.Symplectic.Manifold.Sphere.Area
 For coprime positive weights `a, b` and `ε > 0`, the circle acts on the ellipsoid
 `E : a |z₁|² + b |z₂|² = 2 ε` of `ℂ²` by the weighted rotations `(z₁, z₂) ↦ (u ^ a z₁, u ^ b z₂)`,
 and the orbit space `E / S¹` has two slice charts, over `z₁ ≠ 0` and over `z₂ ≠ 0`
-(`TauCeti.Geometry.Toric.WeightedCircle.Slice`), with residual groups `ℤ / a` and `ℤ / b`, on which
-the standard symplectic form `dx₁ ∧ dy₁ + dx₂ ∧ dy₂` restricts to the area form. This file compares
-the case `a = b = 1` with Hopf reduction (`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Hopf`).
-For weights one, `E` is the round sphere `‖z‖² / 2 = ε`, the weighted rotation is the diagonal
-action `z ↦ u z`, and the rescaling `z ↦ z / √(2 ε)` of `E` onto the unit sphere `S³`
+(`TauCeti.Geometry.Toric.WeightedCircle.Slice.Basic`), with residual groups `ℤ / a` and `ℤ / b`,
+on which the standard symplectic form `dx₁ ∧ dy₁ + dx₂ ∧ dy₂` restricts to the area form. This file
+compares the case `a = b = 1` with Hopf reduction
+(`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Hopf`). For weights one, `E` is the round
+sphere `‖z‖² / 2 = ε`, the weighted rotation is the diagonal action `z ↦ u z`, and the rescaling
+`z ↦ z / √(2 ε)` of `E` onto the unit sphere `S³`
 (`TauCeti.Toric.weightedEllipsoidSphereDiffeomorph`) followed by the Hopf map `h : S³ → S²` is the
 Hopf reduction of the level `ε`.
 

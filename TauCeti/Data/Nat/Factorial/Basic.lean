@@ -30,6 +30,7 @@ termwise comparison that sums moment bounds `((n + 1)!)² aⁿ` against the seri
 `Nat.pow_three_le_two_mul_descFactorial_three`, `n ^ 3 ≤ 2 * (n)₃` for `6 ≤ n`, comparing the
 number of triples of `n` elements with the number of injective ones;
 `Nat.pow_three_le_factorial`, `n ^ 3 ≤ n !` for `6 ≤ n`;
+`Nat.factorial_le_pow_sub_one`, `n ! ≤ n ^ (n - 1)`;
 `Nat.pow_dvd_factorial_of_mul_le`, the elementary divisibility `p ^ m ∣ j!` whenever `p * m ≤ j`
 and `0 < p`;
 `Nat.factorial_add_mul_factorial_add_le`, `(s + j)! * (s + j)! ≤ (2 * s + j)! * j !`, which bounds
@@ -157,6 +158,15 @@ theorem pow_three_le_factorial {n : ℕ} (hn : 6 ≤ n) : n ^ 3 ≤ n ! := by
   calc n ^ 3 ≤ 2 * n.descFactorial 3 := pow_three_le_two_mul_descFactorial_three hn
     _ ≤ (n - 3)! * n.descFactorial 3 := Nat.mul_le_mul_right _ h2
     _ = n ! := Nat.factorial_mul_descFactorial (by omega)
+
+/-- The factorial `n !` is at most `n ^ (n - 1)`: `n !` is the falling factorial `(n)_{n - 1}`. -/
+theorem factorial_le_pow_sub_one (n : ℕ) : n ! ≤ n ^ (n - 1) := by
+  rcases n with _ | n
+  · simp
+  have h : (n + 1)! = (n + 1).descFactorial n := by
+    simpa using (Nat.factorial_mul_descFactorial (Nat.le_add_right n 1)).symm
+  rw [Nat.add_sub_cancel, h]
+  exact Nat.descFactorial_le_pow _ _
 
 /-- Elementary factorial divisibility: `p ^ m` divides `j!` whenever `p * m ≤ j` and `0 < p`. -/
 theorem pow_dvd_factorial_of_mul_le {p m j : ℕ} (hp : 0 < p) (h : p * m ≤ j) :
