@@ -123,6 +123,11 @@ theorem gains_congr_price {X Y H : ℕ → Ω → Fin d → ℝ} {t : ℕ}
   refine sum_congr rfl fun s hs ↦ ?_
   rw [h (s + 1) (mem_range.mp hs), h s (mem_range.mp hs).le]
 
+/-- Up to a horizon `T`, the gains are those of the prices stopped at `T`. -/
+theorem gains_eq_gains_stopped (X H : ℕ → Ω → Fin d → ℝ) {t T : ℕ} (htT : t ≤ T) :
+    gains X H t = gains (fun s ↦ X (min s T)) H t :=
+  gains_congr_price fun s hs ↦ by rw [min_eq_left (hs.trans htT)]
+
 /-- If prices have no increments almost surely, every strategy has zero gains almost surely.
 The exceptional null set may depend on the date. -/
 theorem gains_ae_eq_zero_of_ae_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω}

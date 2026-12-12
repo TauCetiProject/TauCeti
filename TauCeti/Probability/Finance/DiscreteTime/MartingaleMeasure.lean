@@ -26,6 +26,9 @@ with also `P ≪ Q`. Prices after `T` play no role.
 
 * `TauCeti.Finance.convex_martingaleMeasures`, `TauCeti.Finance.convex_equivMartingaleMeasures`:
   both sets are convex for the `ℝ≥0`-module structure of measures.
+* `TauCeti.Finance.martingale_sum_simpleGains`, `TauCeti.Finance.condExp_gains_of_martingale`: on
+  a finite sample space, if the prices stopped at `T` are a martingale, the gains of adapted
+  holdings up to `T` form a martingale, so `Q[gains X H T | ℱ t] = gains X H t` for `t ≤ T`.
 * `TauCeti.Finance.integral_eq_and_condExp_eq_of_attainable`: on a finite sample space, if a claim
   `f` equals `a + gains X H T` almost surely under `P` for adapted holdings `H`, then under every
   martingale measure `Q` its mean is `a`, and its conditional expectation given `ℱ t` is
@@ -89,19 +92,34 @@ theorem martingale_of_mem_martingaleMeasures (hQ : Q ∈ martingaleMeasures P �
 /-- Every equivalent martingale measure is a martingale measure. -/
 theorem equivMartingaleMeasures_subset_martingaleMeasures :
     equivMartingaleMeasures P ℱ X T ⊆ martingaleMeasures P ℱ X T :=
-  fun _ hQ ↦ hQ.1
+  fun _ hQ ↦ (mem_equivMartingaleMeasures_iff.1 hQ).1
+
+/-- The reference measure is absolutely continuous with respect to every equivalent martingale
+measure. -/
+theorem absolutelyContinuous_of_mem_equivMartingaleMeasures
+    (hQ : Q ∈ equivMartingaleMeasures P ℱ X T) : P ≪ Q :=
+  (mem_equivMartingaleMeasures_iff.1 hQ).2
 
 /-- The martingale measures form a convex set. -/
 theorem convex_martingaleMeasures : Convex ℝ≥0 (martingaleMeasures P ℱ X T) := by
-  rintro Q₁ ⟨hp₁, hac₁, hm₁⟩ Q₂ ⟨hp₂, hac₂, hm₂⟩ a b - - hab
-  refine ⟨⟨?_⟩, ?_, (hm₁.smul_measure a).add_measure (hm₂.smul_measure b)⟩
+  intro Q₁ hQ₁ Q₂ hQ₂ a b _ _ hab
+  have := isProbabilityMeasure_of_mem_martingaleMeasures hQ₁
+  have := isProbabilityMeasure_of_mem_martingaleMeasures hQ₂
+  refine mem_martingaleMeasures_iff.2 ⟨⟨?_⟩, ?_,
+    ((martingale_of_mem_martingaleMeasures hQ₁).smul_measure a).add_measure
+      ((martingale_of_mem_martingaleMeasures hQ₂).smul_measure b)⟩
   · simp [← ENNReal.coe_add, hab]
-  · exact (hac₁.smul_left a).add_left (hac₂.smul_left b)
+  · exact ((absolutelyContinuous_of_mem_martingaleMeasures hQ₁).smul_left a).add_left
+      ((absolutelyContinuous_of_mem_martingaleMeasures hQ₂).smul_left b)
 
 /-- The equivalent martingale measures form a convex set. -/
 theorem convex_equivMartingaleMeasures : Convex ℝ≥0 (equivMartingaleMeasures P ℱ X T) := by
-  rintro Q₁ ⟨hQ₁, hPQ₁⟩ Q₂ ⟨hQ₂, hPQ₂⟩ a b ha hb hab
-  refine ⟨convex_martingaleMeasures hQ₁ hQ₂ ha hb hab, fun s hs ↦ ?_⟩
+  intro Q₁ hQ₁ Q₂ hQ₂ a b ha hb hab
+  have hPQ₁ := absolutelyContinuous_of_mem_equivMartingaleMeasures hQ₁
+  have hPQ₂ := absolutelyContinuous_of_mem_equivMartingaleMeasures hQ₂
+  refine mem_equivMartingaleMeasures_iff.2 ⟨convex_martingaleMeasures
+    (equivMartingaleMeasures_subset_martingaleMeasures hQ₁)
+    (equivMartingaleMeasures_subset_martingaleMeasures hQ₂) ha hb hab, fun s hs ↦ ?_⟩
   simp only [add_apply, smul_apply, add_eq_zero, smul_eq_zero] at hs
   rcases hs with ⟨rfl | h₁, rfl | h₂⟩
   · simp at hab
@@ -109,40 +127,34 @@ theorem convex_equivMartingaleMeasures : Convex ℝ≥0 (equivMartingaleMeasures
   · exact hPQ₁ h₁
   · exact hPQ₁ h₁
 
-/-- Under a martingale measure on a finite sample space, the gains of adapted holdings up to the
-horizon `T` have, given `ℱ t` for `t ≤ T`, the conditional expectation `gains X H t`. -/
-theorem condExp_gains_of_mem_martingaleMeasures [Finite Ω]
-    (hQ : Q ∈ martingaleMeasures P ℱ X T) {H : ℕ → Ω → Fin d → ℝ} (hH : StronglyAdapted ℱ H)
-    {t : ℕ} (ht : t ≤ T) : Q[gains X H T | ℱ t] =ᵐ[Q] gains X H t := by
-  have := hQ.1
-  -- Up to the horizon, the gains are those of the stopped prices.
-  have hstop : ∀ u ≤ T, gains X H u = gains (fun s ↦ X (min s T)) H u := fun u hu ↦
-    gains_congr_price fun s hs ↦ by rw [min_eq_left (hs.trans hu)]
-  rw [hstop T le_rfl, hstop t ht, gains_eq_sum_simpleGains _ _ le_rfl,
-    gains_eq_sum_simpleGains _ _ ht]
-  -- Each coordinate of the stopped prices is a real martingale.
-  have hcoord (i : Fin d) : Martingale (fun s ω ↦ X (min s T) ω i) ℱ Q :=
-    (ContinuousLinearMap.proj i).martingale_comp hQ.2.2
-  have hint (i : Fin d) (j : ℕ) : Integrable ((fun ω ↦ H j ω i) *
-      ((fun ω ↦ X (min (j + 1) T) ω i) - fun ω ↦ X (min j T) ω i)) Q :=
-    ⟨(((hH j).eval (i := i)).mono (ℱ.le j)).aestronglyMeasurable.mul
-      (((hcoord i).integrable _).sub ((hcoord i).integrable _)).aestronglyMeasurable,
-      .of_finite⟩
-  -- The coordinate gains, as elementary integrals of a martingale, are integrable martingales.
-  set G : Fin d → ℕ → Ω → ℝ := fun i ↦
-    simpleGains id T (fun j ω ↦ H j ω i) (fun s ω ↦ X (min s T) ω i)
-  have hGi (i : Fin d) : Integrable (G i T) Q := by
-    refine integrable_simpleGains (τ := id) (monotone_id.monotoneOn _) (fun j _ ↦ ?_) le_rfl
-    exact hint i j
-  have hi (i : Fin d) : Q[G i T | ℱ t] =ᵐ[Q] G i t := by
-    refine condExp_simpleGains (τ := id) (monotone_id.monotoneOn _) (fun j _ ↦ ?_)
-      (fun j _ ↦ ?_) (fun j _ ↦ ?_) (fun j _ ↦ ?_) (fun j _ ↦ ?_) ht le_rfl
-    exacts [(hcoord i).stronglyAdapted j, (hcoord i).integrable j,
-      (hcoord i).condExp_ae_eq j.le_succ, (hH j).eval, hint i j]
-  filter_upwards [condExp_finsetSum (fun i _ ↦ hGi i) (ℱ t),
-    (Filter.eventually_all_finset univ).2 fun i _ ↦ hi i] with ω h₁ h₂
-  rw [h₁, Finset.sum_apply, Finset.sum_apply]
-  exact sum_congr rfl h₂
+/-- On a finite sample space, if the prices stopped at the horizon `T` are a martingale, then
+for adapted holdings `H` the coordinatewise elementary integrals up to `T` against the stopped
+prices sum to a martingale. Up to `T` this process is the gains process
+(`TauCeti.Finance.gains_eq_sum_simpleGains`). -/
+theorem martingale_sum_simpleGains [Finite Ω] [SigmaFiniteFiltration Q ℱ]
+    (hX : Martingale (fun t ↦ X (min t T)) ℱ Q) {H : ℕ → Ω → Fin d → ℝ}
+    (hH : StronglyAdapted ℱ H) :
+    Martingale (∑ i, simpleGains id T (fun s ω ↦ H s ω i) (fun s ω ↦ X (min s T) ω i)) ℱ Q := by
+  refine Finset.sum_induction _ (Martingale · ℱ Q) (fun _ _ ↦ Martingale.add)
+    (martingale_zero _ ℱ Q) fun i _ ↦ ?_
+  -- Each coordinate of the stopped prices is a real martingale, and on a finite sample space
+  -- the holdings are bounded.
+  refine ((ContinuousLinearMap.proj i).martingale_comp hX).simpleGains_of_bdd (τ := id)
+    (monotone_id.monotoneOn _) (fun j _ ↦ (hH j).eval) fun j _ ↦ ?_
+  obtain ⟨C, hC⟩ := (Set.finite_range fun ω ↦ |H j ω i|).bddAbove
+  exact ⟨C, ae_of_all _ fun ω ↦ hC ⟨ω, rfl⟩⟩
+
+/-- On a finite sample space, if the prices stopped at the horizon `T` are a martingale, the
+gains of adapted holdings up to `T` have, given `ℱ t` for `t ≤ T`, the conditional expectation
+`gains X H t`. -/
+theorem condExp_gains_of_martingale [Finite Ω] [SigmaFiniteFiltration Q ℱ]
+    (hX : Martingale (fun t ↦ X (min t T)) ℱ Q) {H : ℕ → Ω → Fin d → ℝ}
+    (hH : StronglyAdapted ℱ H) {t : ℕ} (ht : t ≤ T) :
+    Q[gains X H T | ℱ t] =ᵐ[Q] gains X H t := by
+  rw [gains_eq_gains_stopped X H le_rfl, gains_eq_gains_stopped X H ht,
+    gains_eq_sum_simpleGains _ _ le_rfl, gains_eq_sum_simpleGains _ _ ht, ← Finset.sum_apply,
+    ← Finset.sum_apply]
+  exact (martingale_sum_simpleGains hX hH).condExp_ae_eq ht
 
 /-- **Pricing attainable claims.** On a finite sample space, let `Q` be a martingale measure and
 let the claim `f` equal `a + gains X H T` `P`-almost surely for adapted holdings `H`. Then the
@@ -152,16 +164,18 @@ theorem integral_eq_and_condExp_eq_of_attainable [Finite Ω]
     (hQ : Q ∈ martingaleMeasures P ℱ X T) {f : Ω → ℝ} {a : ℝ} {H : ℕ → Ω → Fin d → ℝ}
     (hH : StronglyAdapted ℱ H) (hf : f =ᵐ[P] fun ω ↦ a + gains X H T ω) :
     ∫ ω, f ω ∂Q = a ∧ ∀ t ≤ T, Q[f | ℱ t] =ᵐ[Q] fun ω ↦ a + gains X H t ω := by
-  have := hQ.1
+  have := isProbabilityMeasure_of_mem_martingaleMeasures hQ
+  have hX := martingale_of_mem_martingaleMeasures hQ
   -- `(fun _ ↦ a) + g` unfolds to `fun ω ↦ a + g ω`, so this is `hf` transferred to `Q`.
-  have hfQ : f =ᵐ[Q] (fun _ ↦ a) + gains X H T := hQ.2.1.ae_le hf
+  have hfQ : f =ᵐ[Q] (fun _ ↦ a) + gains X H T :=
+    (absolutelyContinuous_of_mem_martingaleMeasures hQ).ae_le hf
   have hG : Integrable (gains X H T) Q := by
-    rw [gains_congr_price (Y := fun s ↦ X (min s T)) fun s hs ↦ by rw [min_eq_left hs]]
-    exact ⟨((stronglyMeasurable_gains (fun s _ ↦ hQ.2.2.stronglyAdapted s)
-      (fun s _ ↦ hH s)).mono (ℱ.le T)).aestronglyMeasurable, .of_finite⟩
+    rw [gains_eq_gains_stopped X H le_rfl, gains_eq_sum_simpleGains _ _ le_rfl,
+      ← Finset.sum_apply]
+    exact (martingale_sum_simpleGains hX hH).integrable T
   have hcond : ∀ t ≤ T, Q[f | ℱ t] =ᵐ[Q] fun ω ↦ a + gains X H t ω := fun t ht ↦ by
     filter_upwards [condExp_congr_ae (m := ℱ t) hfQ, condExp_add (integrable_const a) hG (ℱ t),
-      condExp_gains_of_mem_martingaleMeasures hQ hH ht] with ω h₁ h₂ h₃
+      condExp_gains_of_martingale hX hH ht] with ω h₁ h₂ h₃
     rw [h₁, h₂, Pi.add_apply, condExp_const (ℱ.le t), h₃]
   refine ⟨?_, hcond⟩
   rw [← integral_condExp (ℱ.le 0), integral_congr_ae (hcond 0 (Nat.zero_le T))]
