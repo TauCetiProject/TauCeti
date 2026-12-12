@@ -137,7 +137,7 @@ end AdditiveCode
 
 section CoordinateSets
 
-variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι]
+variable {F ι : Type*} [Ring F] [DecidableEq F] [Fintype ι]
   (C : LinearCode F ι) (s : Set ι) [DecidablePred (· ∈ s)]
 
 /-- Puncturing loses at most one unit of minimum distance per deleted coordinate, including
@@ -157,6 +157,12 @@ theorem hammingMinDist_le_hammingMinDist_shorten (hS : shorten C s ≠ ⊥) :
     exact fun h ↦ hS (Submodule.toAddSubgroup_injective h)
   simpa only [← LinearCode.shorten_toAddSubgroup, Submodule.coe_toAddSubgroup] using
     AdditiveCode.hammingMinDist_le_hammingMinDist_shorten C.toAddSubgroup s hS'
+
+end CoordinateSets
+
+section SingleCoordinate
+
+variable {F ι : Type*} [Field F] [DecidableEq F] [Fintype ι] (C : LinearCode F ι)
 
 /-- Deleting one coordinate reduces minimum distance by at most one. -/
 theorem hammingMinDist_le_hammingMinDist_punctureAt_add_one [DecidableEq ι] (i : ι) :
@@ -194,7 +200,7 @@ theorem hammingMinDist_le_hammingMinDist_shortenAt [DecidableEq ι] (i : ι)
   rw [shortenAt_def] at hS ⊢
   exact hammingMinDist_le_hammingMinDist_shorten C {i}ᶜ hS
 
-end CoordinateSets
+end SingleCoordinate
 
 section DirectSum
 
