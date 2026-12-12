@@ -31,6 +31,7 @@ arbitrary universe must lie in that universe.
 ## Main results
 
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
+* `Int.decide_units_eq_one_eq_iff`: deciding whether an integer unit is `1` distinguishes the units.
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
@@ -64,6 +65,12 @@ namespace Int
 /-- Two signs are equal exactly when their product is `1`. -/
 theorem units_eq_iff_mul_eq_one (u v : ℤˣ) : u = v ↔ u * v = 1 := by
   rw [mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
+
+/-- Two integer units agree if and only if their decisions for equality to `1` agree. -/
+theorem decide_units_eq_one_eq_iff (u v : ℤˣ) :
+    decide (u = 1) = decide (v = 1) ↔ u = v := by
+  rcases units_eq_one_or u with hu | hu <;>
+    rcases units_eq_one_or v with hv | hv <;> simp [hu, hv, eq_comm]
 
 /-- Two pairs of signs with the same product agree in the same cases: if `u * v = u' * v'` then
 `u = v` exactly when `u' = v'`. -/

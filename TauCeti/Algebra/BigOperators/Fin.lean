@@ -14,6 +14,7 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Finset.Powerset
@@ -544,6 +545,14 @@ theorem prod_piFinSucc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (�
     ∏ w, f w = ∏ a : α 0, ∏ v : ∀ i : Fin n, α i.succ, f (Fin.cons a v) := by
   rw [← (Fin.consEquiv α).prod_comp, prod_prod_type]
   simp [Fin.consEquiv_apply]
+
+/-- Sum over finite tuples by fixing all entries except one. -/
+theorem sum_fin_tuple_insertNth {J A : Type*} [Fintype J] [AddCommMonoid A]
+    {s : ℕ} (i : Fin (s + 1)) (f : (Fin (s + 1) → J) → A) :
+    (∑ w, f w) = ∑ w : Fin s → J, ∑ j : J, f (i.insertNth j w) := by
+  classical
+  rw [← (Fin.insertNthEquiv (fun _ ↦ J) i).sum_comp f, Fintype.sum_prod_type]
+  exact Finset.sum_comm
 
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/
