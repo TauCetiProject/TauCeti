@@ -26,7 +26,9 @@ The Anger–Weber function measures how far the Anger function `𝐉_ν` is from
 
 and at an integer order `n`, where the quotient is `0/0` because `𝐉_n = J_n`, it is the ratio of
 the slopes in the order, `𝐀_n(z) = (π cos nπ)⁻¹ ∂_ν(𝐉_ν(z) − J_ν(z))|_{ν=n}`. For every `z ≠ 0`
-the two cases glue to an entire function of `ν`, so that
+the two cases glue to an entire function of `ν`, whose value at `n` is the limit of the quotient;
+at `z = 0` the integer-order formula is only a totalized value (the quotient has a pole at
+`ν = 0`). In every case
 
 `𝐉_ν(z) = J_ν(z) + sin(νπ) 𝐀_ν(z)`                                   (DLMF 11.10.15)
 
@@ -35,7 +37,7 @@ holds for every order. With the Weber function `𝐄_ν` and the Bessel function
 
 `𝐄_ν(z) = −Y_ν(z) − cos(νπ) 𝐀_ν(z) − 𝐀_{−ν}(z)`                       (DLMF 11.10.16)
 
-and the companions 11.10.17–11.10.18 at the opposite order. For `Re z > 0` the function has the
+and their instances at the opposite order `−ν`. For `Re z > 0` the function has the
 Laplace integral `𝐀_ν(z) = π⁻¹ ∫₀^∞ e^{−νt − z sinh t} dt` (DLMF 11.10.4), which is how it enters
 the large-argument and large-order expansions of `𝐉_ν` and `𝐄_ν`; that integral is not proved
 here.
@@ -59,9 +61,9 @@ The signs differ from those of `J_ν` because `sin((ν ± 1)π) = −sin νπ`.
 * `Complex.differentiable_angerWeberA`: for `z ≠ 0`, `ν ↦ 𝐀_ν(z)` is entire;
   `Complex.tendsto_angerWeberA_intCast`: its value at an integer is the limit of the quotient.
 * `Complex.angerJ_eq_besselJ_add`, `Complex.angerJ_neg_eq_besselJ_neg_sub`: DLMF 11.10.15 and
-  11.10.17, for every order and argument.
+  its instance at `−ν`, for every order and argument.
 * `Complex.weberE_eq_neg_besselY_sub`, `Complex.weberE_neg_eq_neg_besselY_neg_sub`: DLMF 11.10.16
-  and 11.10.18, for every order and `z ≠ 0`.
+  and its instance at `−ν`, for every order and `z ≠ 0`.
 * `Complex.hasDerivAt_angerWeberA`, `Complex.analyticOnNhd_angerWeberA`: the derivative formula
   and holomorphy on the slit plane, for every order.
 * `Complex.angerWeberA_sub_one_add_angerWeberA_add_one`: the three-term recurrence.
@@ -78,7 +80,7 @@ the equation is then algebra on the recurrence and the derivative, at every orde
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, 11.10.4–11.10.7 and 11.10.15–11.10.18,
+* *NIST Digital Library of Mathematical Functions*, 11.10.4–11.10.7 and 11.10.15–11.10.16,
   <https://dlmf.nist.gov/11.10>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 3, Ex. 13.3.
 * R. B. Dingle, *Asymptotic Expansions: Their Derivation and Interpretation*, Academic Press,
@@ -96,8 +98,9 @@ namespace Complex
 
 open scoped Classical in
 /-- The Anger–Weber function `𝐀_ν(z)`: `(𝐉_ν(z) − J_ν(z)) / sin νπ` off the integers
-(DLMF 11.10.15), and `(π cos nπ)⁻¹ ∂_ν(𝐉_ν(z) − J_ν(z))|_{ν=n}` at an integer order `n`, the
-limit of the quotient there. -/
+(DLMF 11.10.15), and `(π cos nπ)⁻¹ ∂_ν(𝐉_ν(z) − J_ν(z))|_{ν=n}` at an integer order `n`. For
+`z ≠ 0` this is the limit of the quotient there (`Complex.tendsto_angerWeberA_intCast`); at
+`z = 0` it is a totalized value, since the quotient has a pole at `ν = 0`. -/
 @[pp_nodot]
 def angerWeberA (ν z : ℂ) : ℂ :=
   if ∃ n : ℤ, (n : ℂ) = ν then
@@ -156,8 +159,8 @@ theorem angerJ_eq_besselJ_add (ν z : ℂ) :
   · obtain ⟨n, rfl⟩ : ∃ n : ℤ, (n : ℂ) = ν := not_not.mp (mt mem_integerComplement_iff.mpr hν)
     rw [angerJ_intCast, sin_int_mul_pi, zero_mul, add_zero]
 
-/-- DLMF 11.10.17: `𝐉_{−ν}(z) = J_{−ν}(z) − sin(νπ) 𝐀_{−ν}(z)`, for every order `ν` and argument
-`z`. -/
+/-- DLMF 11.10.15 at the order `−ν`: `𝐉_{−ν}(z) = J_{−ν}(z) − sin(νπ) 𝐀_{−ν}(z)`, for every order
+`ν` and argument `z`. -/
 theorem angerJ_neg_eq_besselJ_neg_sub (ν z : ℂ) :
     angerJ (-ν) z = besselJ (-ν) z - sin (ν * π) * angerWeberA (-ν) z := by
   rw [angerJ_eq_besselJ_add, neg_mul, sin_neg, neg_mul, ← sub_eq_add_neg]
@@ -186,8 +189,8 @@ theorem weberE_eq_neg_besselY_sub (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
   linear_combination hE + angerJ_neg_eq_besselJ_neg_sub ν z -
     cos (ν * π) * angerJ_eq_besselJ_add ν z + hY
 
-/-- DLMF 11.10.18: `𝐄_{−ν}(z) = −Y_{−ν}(z) − cos(νπ) 𝐀_{−ν}(z) − 𝐀_ν(z)`, for every order `ν`
-and `z ≠ 0`. -/
+/-- DLMF 11.10.16 at the order `−ν`: `𝐄_{−ν}(z) = −Y_{−ν}(z) − cos(νπ) 𝐀_{−ν}(z) − 𝐀_ν(z)`, for
+every order `ν` and `z ≠ 0`. -/
 theorem weberE_neg_eq_neg_besselY_neg_sub (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     weberE (-ν) z = -besselY (-ν) z - cos (ν * π) * angerWeberA (-ν) z - angerWeberA ν z := by
   rw [weberE_eq_neg_besselY_sub (-ν) hz, neg_mul, cos_neg, neg_neg]
