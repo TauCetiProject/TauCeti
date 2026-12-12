@@ -18,6 +18,7 @@ time `t` is `N(t b, t v)`: the triplet `(b, v, 0)` scales to `(t b, t v, 0)`.
 
 * `TauCeti.IsLevyProcessInLaw.map_eval_eq_gaussianReal`: if `X 1` has law `N(b, v)`, then `X t`
   has law `N(t b, t v)`.
+* `TauCeti.hasLevyTriplet_map_drift`: the deterministic drift `t ↦ b t` has triplet `(b, 0, 0)`.
 -/
 
 public section
@@ -37,3 +38,15 @@ theorem map_eval_eq_gaussianReal (hX : IsLevyProcessInLaw X P) {b : ℝ} {v : �
   exact hX.hasLevyTriplet_map (h1 ▸ hasLevyTriplet_gaussianReal b v) t
 
 end TauCeti.IsLevyProcessInLaw
+
+namespace TauCeti
+
+/-- **The triplet of the deterministic drift.** At time `t`, the drift `t ↦ b t` of
+`TauCeti.IsLevyProcess.drift` has the Dirac law at `t b`, with triplet `(t b, 0, 0)`. At `t = 1`
+this is the triplet `(b, 0, 0)`, and for `b = 0` the zero process has the triplet `(0, 0, 0)`. -/
+theorem hasLevyTriplet_map_drift [IsProbabilityMeasure P] (b : ℝ) (t : ℝ≥0) :
+    HasLevyTriplet (P.map fun _ ↦ b * t) (LevyTriplet.gaussian (t * b) 0) := by
+  rw [Measure.map_const, measure_univ, one_smul, mul_comm]
+  exact hasLevyTriplet_dirac _
+
+end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Lévy processes
@@ -29,8 +30,12 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   probability measure.
 * `TauCeti.IsLevyProcessInLaw.map_eval_add_sub`, `TauCeti.IsLevyProcessInLaw.indepFun_eval_sub`:
   `X (s + t) - X s` has the law of `X t` and is independent of `X s`.
+* `TauCeti.IsLevyProcessInLaw.congr`: a process with measurable coordinates that agrees almost
+  surely at every time with a Lévy process in law is one.
 * `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
   a Lévy process (in law).
+* `TauCeti.IsLevyProcess.drift`, `TauCeti.IsLevyProcess.zero`: the deterministic drift `t ↦ b t`
+  and the zero process are Lévy processes.
 * `TauCeti.IsLevyProcessInLaw.of_isPreBrownianReal`, `TauCeti.IsLevyProcess.of_isBrownianReal`: a
   (pre-)Brownian motion with measurable coordinates is a Lévy process (in law).
 
@@ -96,6 +101,26 @@ lemma map_eval_zero (hX : IsLevyProcessInLaw X P) : P.map (X 0) = Measure.dirac 
   have := hX.isProbabilityMeasure
   rw [Measure.map_congr hX.ae_eval_zero, Measure.map_const, measure_univ, one_smul]
 
+/-- **Modifications.** A process with measurable coordinates that agrees almost surely at every
+time with a Lévy process in law is a Lévy process in law. Nothing is assumed of its paths. -/
+theorem congr (hX : IsLevyProcessInLaw X P) {Y : ℝ≥0 → Ω → ℝ} (hY : ∀ t, Measurable (Y t))
+    (hXY : ∀ t, X t =ᵐ[P] Y t) : IsLevyProcessInLaw Y P where
+  measurable := hY
+  ae_eval_zero := by
+    filter_upwards [hX.ae_eval_zero, hXY 0] with ω h₀ h
+    rw [← h, h₀]
+  hasIndepIncrements n t ht := (hX.hasIndepIncrements n t ht).congr fun i ↦ by
+    filter_upwards [hXY (t i.succ), hXY (t i.castSucc)] with ω h₁ h₂
+    rw [h₁, h₂]
+  identDistrib_eval_add_sub s t := by
+    have h : (fun ω ↦ X (s + t) ω - X s ω) =ᵐ[P] fun ω ↦ Y (s + t) ω - Y s ω := by
+      filter_upwards [hXY (s + t), hXY s] with ω h₁ h₂
+      rw [h₁, h₂]
+    exact ((IdentDistrib.of_ae_eq ((hX.measurable _).sub (hX.measurable s)).aemeasurable
+      h).symm.trans (hX.identDistrib_eval_add_sub s t)).trans
+      (IdentDistrib.of_ae_eq (hX.aemeasurable t) (hXY t))
+  tendstoInMeasure t := (hX.tendstoInMeasure t).congr hXY (hXY t)
+
 /-- **Affine images.** If `X` is a Lévy process in law, so is `t ↦ b t + c X t`, for all real `b`
 and `c`. -/
 theorem affine (hX : IsLevyProcessInLaw X P) (b c : ℝ) :
@@ -137,6 +162,31 @@ theorem IsLevyProcess.affine (hX : IsLevyProcess X P) (b c : ℝ) :
   ae_isCadlag := hX.ae_isCadlag.mono fun _ h ↦
     h.continuous_comp₂ (g := fun t : ℝ≥0 ↦ (t : ℝ)) NNReal.continuous_coe.isCadlag
       (φ := fun x s ↦ b * s + c * x) (by fun_prop)
+
+/-- **Deterministic drift.** Under a probability measure, `t ↦ b t` is a Lévy process. -/
+theorem IsLevyProcess.drift [IsProbabilityMeasure P] (b : ℝ) :
+    IsLevyProcess (fun t (_ : Ω) ↦ b * t) P where
+  measurable _ := measurable_const
+  ae_eval_zero := ae_of_all _ fun _ ↦ by simp
+  -- Increments of a deterministic process are constants, which are independent.
+  hasIndepIncrements _ _ _ := Probability.iIndepFun_of_ae_eq_const_outside_subsingleton
+    Set.subsingleton_empty fun _ _ ↦ ⟨_, ae_of_all _ fun _ ↦ rfl⟩
+  identDistrib_eval_add_sub s t := by
+    have h : (fun _ : Ω ↦ b * ((s + t : ℝ≥0) : ℝ) - b * s) = fun _ ↦ b * t := by
+      ext
+      push_cast
+      ring
+    rw [h]
+    exact .refl aemeasurable_const
+  tendstoInMeasure t :=
+    ((continuous_const.mul NNReal.continuous_coe).tendsto t).tendstoInMeasure_const
+  ae_isCadlag := ae_of_all _ fun _ ↦ (continuous_const.mul NNReal.continuous_coe).isCadlag
+
+/-- **The zero process.** Under a probability measure, the zero process is a Lévy process. -/
+theorem IsLevyProcess.zero [IsProbabilityMeasure P] : IsLevyProcess (0 : ℝ≥0 → Ω → ℝ) P := by
+  convert IsLevyProcess.drift (P := P) 0 using 1
+  ext
+  simp
 
 /-! ### Brownian motion -/
 

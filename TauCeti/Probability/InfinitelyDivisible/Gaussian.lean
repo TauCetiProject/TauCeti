@@ -23,6 +23,7 @@ mass at `b`.
 
 * `TauCeti.hasLevyTriplet_gaussianReal`: `N(b, v)` has triplet `(b, v, 0)`.
 * `TauCeti.hasLevyTriplet_gaussian_iff`: a law has triplet `(b, v, 0)` iff it is `N(b, v)`.
+* `TauCeti.hasLevyTriplet_dirac`: the Dirac mass at `b` has triplet `(b, 0, 0)`.
 * `TauCeti.LevyTriplet.eq_gaussian_of_levyMeasure_eq_zero`: a triplet without jumps is
   `(b, σ², 0)`.
 * `TauCeti.LevyTriplet.smul_gaussian`: `c • (b, v, 0) = (c b, c v, 0)`, and
@@ -102,6 +103,12 @@ theorem hasLevyTriplet_gaussian_iff {μ : Measure ℝ} {b : ℝ} {v : ℝ≥0} :
     HasLevyTriplet μ (LevyTriplet.gaussian b v) ↔ μ = gaussianReal b v :=
   ⟨fun h ↦ h.measure_eq (hasLevyTriplet_gaussianReal b v),
     fun h ↦ h ▸ hasLevyTriplet_gaussianReal b v⟩
+
+/-- The Dirac mass at `b`, the law of the constant `b`, has the triplet `(b, 0, 0)`. -/
+theorem hasLevyTriplet_dirac (b : ℝ) :
+    HasLevyTriplet (Measure.dirac b) (LevyTriplet.gaussian b 0) := by
+  rw [← gaussianReal_zero_var]
+  exact hasLevyTriplet_gaussianReal b 0
 
 end TauCeti
 
