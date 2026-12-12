@@ -81,7 +81,6 @@ theorem natCard_matrix_dvd_natCard_GL_sum (m k R : Type*) [Fintype m] [Fintype k
       map_mul' := fun X Y ↦ upperBlockGL_add X.toAdd Y.toAdd }
   have hf : Function.Injective f := fun X Y h ↦ by
     simpa [f] using congrArg (fun g : GL (m ⊕ k) R ↦ (g : Matrix (m ⊕ k) (m ⊕ k) R).toBlocks₁₂) h
-  have h := f.range.card_subgroup_dvd_card
-  rwa [← Nat.card_congr (MonoidHom.ofInjective hf).toEquiv] at h
+  exact (Subgroup.card_dvd_of_injective f hf :)
 
 end TauCeti
