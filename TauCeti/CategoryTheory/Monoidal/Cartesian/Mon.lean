@@ -41,6 +41,11 @@ universe v u
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
+/-- The unit-valued point from a monoid object to a monoid object is a monoid homomorphism. -/
+instance instIsMonHomOne (X Y : C) [MonObj X] [MonObj Y] : IsMonHom (1 : X ⟶ Y) := by
+  rw [Hom.one_def]
+  infer_instance
+
 /-- A morphism of monoid objects in a cartesian monoidal category is a monoid homomorphism exactly
 when, for every test object `X`, postcomposition with it preserves the unit and the multiplication
 of the monoid `X ⟶ M` of `X`-valued points. -/
@@ -80,6 +85,14 @@ theorem homMulEquivToProd_apply (f : X ⟶ M ⊗ N) :
 theorem homMulEquivToProd_symm_apply (p : (X ⟶ M) × (X ⟶ N)) :
     (homMulEquivToProd X M N).symm p = lift p.1 p.2 :=
   (rfl)
+
+/-- The two endomorphisms obtained by projecting onto and including the two product factors
+multiply to the identity point of the product. -/
+theorem fst_comp_lift_mul_snd_comp_lift_eq_id :
+    (fst M N ≫ lift (𝟙 M) (1 : M ⟶ N)) * (snd M N ≫ lift (1 : N ⟶ M) (𝟙 N)) =
+      𝟙 (M ⊗ N) := by
+  apply (homMulEquivToProd (M ⊗ N) M N).injective
+  simp [map_mul]
 
 end
 
