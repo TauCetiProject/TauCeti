@@ -6,13 +6,17 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Projection.LipschitzGraph
-import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.Analysis.Normed.Module.BoundedLipschitzExtension
 
 /-!
 # Bounded extension of the height of a Lipschitz graph
 
 Extending the height and retracting it radially preserves its values on the
 graph and bounds the entire extension by the given normal ball.
+This is the bounded counterpart of
+`TauCeti.IsOrthogonalLipschitzGraph.exists_lipschitz_extension`, using
+`LipschitzOnWith.extend_bounded_finite_dimension` and its factor-two estimate from
+`TauCeti.lipschitzWith_centeredRadialRetraction`.
 -/
 
 public noncomputable section
@@ -33,14 +37,16 @@ theorem IsOrthogonalLipschitzGraph.exists_bounded_lipschitz_extension
     ∃ u : S → Sᗮ, LipschitzWith (2 * (lipschitzExtensionConstant Sᗮ * L)) u ∧
       (∀ y, dist (u y) c ≤ q) ∧ ∀ z ∈ A, u (S.orthogonalProjectionOnto z) =
         Sᗮ.orthogonalProjectionOnto z := by
-  obtain ⟨g, hg, he, -⟩ := hA.exists_lipschitz_extension
-  refine ⟨centeredRadialRetraction c q ∘ g, (lipschitzWith_centeredRadialRetraction hq).comp hg,
-    fun x ↦ mem_closedBall.mp (centeredRadialRetraction_mem_closedBall hq (g x)), ?_⟩
+  have hball : MapsTo (S.orthogonalGraphHeight A) (S.orthogonalProjectionOnto '' A)
+      (closedBall c q) := by
+    rintro _ ⟨z, hz, rfl⟩
+    rw [S.orthogonalGraphHeight_orthogonalProjectionOnto hA.injOn_orthogonalProjectionOnto hz]
+    exact hheight z hz
+  obtain ⟨u, hu, he, hb⟩ :=
+    hA.lipschitzOnWith_orthogonalGraphHeight.extend_bounded_finite_dimension hq hball
+  refine ⟨u, hu, fun y ↦ mem_closedBall.mp (hb (mem_univ y)), ?_⟩
   intro z hz
-  have heq : g (S.orthogonalProjectionOnto z) = Sᗮ.orthogonalProjectionOnto z :=
-    (he (mem_image_of_mem _ hz)).trans
-      (S.orthogonalGraphHeight_orthogonalProjectionOnto hA.injOn_orthogonalProjectionOnto hz)
-  rw [Function.comp_apply, heq, centeredRadialRetraction_of_mem_closedBall]
-  exact hheight z hz
+  exact (he (mem_image_of_mem _ hz)).trans
+    (S.orthogonalGraphHeight_orthogonalProjectionOnto hA.injOn_orthogonalProjectionOnto hz)
 
 end TauCeti
