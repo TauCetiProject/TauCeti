@@ -56,20 +56,6 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {S : Set (HeightOneSpectrum (𝓞 E))}
 
-/-- **Finite Fourier inversion.** For a primitive character `ψ` of a finite ring `R`, the point
-mass at `a ∈ Rⁿ` is `y ↦ Σ_b #(Rⁿ)⁻¹ ψ(-(a·b)) ψ(y·b)`. -/
-private theorem pi_single_eq_sum {R : Type*} [CommRing R] [Fintype R] [DecidableEq (n → R)]
-    {ψ : AddChar R Circle} (hψ : ψ.IsPrimitive) (a y : n → R) :
-    (Pi.single a (1 : ℂ) : (n → R) → ℂ) y =
-      ∑ b : n → R, (Fintype.card (n → R) : ℂ)⁻¹ * ψ (-(a ⬝ᵥ b)) * ψ (y ⬝ᵥ b) := by
-  classical
-  have h := (Circle.coeHom.compAddChar ψ).sum_apply_dotProduct
-    (hψ.compMulHom_of_isPrimitive Circle.coe_injective) (y - a)
-  simp_rw [Pi.single_apply, mul_assoc, ← Finset.mul_sum, ← Circle.coe_mul,
-    ← AddChar.map_add_eq_mul, neg_add_eq_sub, ← sub_dotProduct]
-  rw [show ∑ b, (ψ ((y - a) ⬝ᵥ b) : ℂ) = _ from h]
-  split_ifs <;> simp_all [sub_eq_zero]
-
 local notation "O" => integralAdeles (𝓞 E) E
 
 omit [DecidableEq n] in
@@ -95,13 +81,10 @@ theorem integralBoxResidueLift_completedIdealAddChar_dotProduct
       W.schrodingerAct (indicatorOne S)
         (star (indicatorOne (K := E) S) • star fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * u i)
         ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1) := by
-  have hB (x : n → 𝔸ᶠ[E]) : ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator
-      (fun _ ↦ (1 : ℂ))) (projectPlaces S x) =
-      (integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ 1) x := by
-    by_cases hx : x ∈ integralBox (K := E) (ι := n) S <;>
-      simp [Set.indicator_of_mem, Set.indicator_of_notMem, hx]
   funext x
-  simp only [W.schrodingerAct_star_smul hc hB, star_star]
+  simp only [W.schrodingerAct_star_smul hc (Ψ := (integralBox (K := E) (ι := n) S :
+    Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1)
+    (isSchwartzBruhatAbove_integralBox (K := E) (ι := n) S).project_eq, star_star]
   by_cases hx : x ∈ integralBox (K := E) (ι := n) S
   · have hdot : integralBoxResidue S N ⟨x, hx⟩ ⬝ᵥ (Ideal.Quotient.mk _ ∘ u) = Ideal.Quotient.mk _
         (∑ i, ⟨projectPlaces S x i, (mem_integralBox_iff S x).mp hx i⟩ * u i) := by
@@ -167,10 +150,17 @@ theorem schrodingerOp_integralBoxResidueLift_single
         ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination hc hN fun x ↦
           (completedIdealAddChar W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff hN ht
             (x ⬝ᵥ (Ideal.Quotient.mk _ ∘ u b)) : ℂ)⟩ := by
+    have hcoe (ψ : AddChar (O ⧸ completedIdeal E N) Circle) :
+        ⇑(Circle.coeHom.compAddChar ψ) = fun z ↦ (ψ z : ℂ) := funext fun z ↦ by
+      rw [MonoidHom.coe_compAddChar, Function.comp_apply]
+      exact Circle.coeHom_apply _
     have hub (b : n → O ⧸ completedIdeal E N) : Ideal.Quotient.mk _ ∘ u b = b := funext (hu b)
     refine Subtype.ext (funext fun x ↦ ?_)
     by_cases hx : x ∈ integralBox (K := E) (ι := n) S
-    · simp [integralBoxResidueLift_of_mem S N _ hx, pi_single_eq_sum hprim, hub, mul_assoc]
+    · simp only [integralBoxResidueLift_of_mem S N _ hx]
+      rw [AddChar.pi_single_eq_sum_dotProduct
+        (hprim.compMulHom_of_isPrimitive (f := Circle.coeHom) Circle.coe_injective), hcoe]
+      simp [integralBoxResidueLift_of_mem S N _ hx, hub, mul_assoc]
     · simp [integralBoxResidueLift_of_notMem S N _ hx]
   rw [finsum_eq_sum_of_fintype, hsub, map_sum, sum_apply]
   refine Finset.sum_congr rfl fun b _ ↦ ?_
