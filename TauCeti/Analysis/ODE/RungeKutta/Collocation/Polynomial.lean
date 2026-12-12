@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Pow
-public import TauCeti.Analysis.ODE.RungeKutta.Collocation
+public import TauCeti.Analysis.ODE.RungeKutta.Collocation.Basic
 import TauCeti.Analysis.ODE.RungeKutta.Solvability
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -24,9 +24,10 @@ the stage equations, since `u (t₀ + c i h) - y₀ = h ∑ⱼ A i j kⱼ` is th
 row `A i`; with `B(s)`, `u (t₀ + h) = y₀ + h ∑ⱼ bⱼ kⱼ` is the Runge–Kutta step. This holds for
 every `h`. For distinct nodes, the coefficients of `u'` are recovered from its values at the
 nodes `cⱼ h` when `h ≠ 0`. With the unique solvability of the stage equations for `f` Lipschitz in
-the state and `|h|` small, the collocation polynomial exists and is unique for `0 < |h| < h₀`, and
-it is equivalent to the Runge–Kutta method of the collocation tableau. At `h = 0` uniqueness fails
-for `s ≥ 2`, since the `s` collocation conditions coincide.
+the state and `|h|` small, for `0 < |h| < h₀` the collocation polynomial exists and is unique, its
+slopes at the nodes are the stages of the collocation tableau, and its value at `t₀ + h` is the
+Runge–Kutta step. At `h = 0` uniqueness fails for `s ≥ 2`, since the `s` collocation conditions
+coincide.
 
 ## Main definitions
 
@@ -35,14 +36,17 @@ for `s ≥ 2`, since the `s` collocation conditions coincide.
 
 ## Main results
 
+* `TauCeti.smul_sum_smul_polyDeriv_of_sum_mul_pow`: a quadrature rule exact on the monomials of
+  degree `< s` integrates the derivative of a polynomial of degree at most `s` exactly.
 * `TauCeti.ButcherTableau.SimplifyingC.isStage_polyDeriv`: under `C(s)`, the slopes of a
   collocation polynomial at the nodes solve the stage equations.
 * `TauCeti.ButcherTableau.SimplifyingB.polyValue_eq`: under `B(s)`, its value after one step is
   the Runge–Kutta step.
 * `TauCeti.sum_coeff_basis_smul_polyDeriv`: the coefficients of `u'` from its values at distinct
   nodes.
-* `TauCeti.existsUnique_collocationPolynomial`: existence and uniqueness of the collocation
-  polynomial for `0 < |h| < h₀`, and its equivalence with the collocation tableau.
+* `TauCeti.existsUnique_collocationPolynomial`: for `0 < |h| < h₀`, the collocation polynomial
+  exists and is unique, its slopes are the stages of the collocation tableau, and its value at
+  `t₀ + h` is the Runge–Kutta step.
 
 ## References
 
@@ -111,6 +115,26 @@ theorem hasDerivAt_polyValue {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
+/-- **Quadrature of a derivative.** If the weights `w` at the nodes `c` integrate the monomials of
+degree `< s` exactly over `[0, γ]`, `∑ⱼ wⱼ cⱼ ^ n = γ ^ (n + 1) / (n + 1)`, then
+`h ∑ⱼ wⱼ u' (t₀ + cⱼ h) = u (t₀ + γ h) - u (t₀)` for every polynomial `u` of degree at most `s`. -/
+theorem smul_sum_smul_polyDeriv_of_sum_mul_pow {w c : Fin s → ℝ} {γ : ℝ}
+    (hw : ∀ n < s, ∑ j, w j * c j ^ n = γ ^ (n + 1) / (n + 1)) (p : Fin (s + 1) → E) (h : ℝ) :
+    h • ∑ j, w j • polyDeriv p (c j * h) = polyValue p (γ * h) - p 0 := by
+  have key (n : Fin s) : ∑ j, h * (w j * (((n : ℕ) + 1 : ℝ) * (c j * h) ^ (n : ℕ))) =
+      (γ * h) ^ ((n : ℕ) + 1) := by
+    calc _ = h * ((n : ℕ) + 1) * h ^ (n : ℕ) * ∑ j, w j * c j ^ (n : ℕ) := by
+          rw [Finset.mul_sum]
+          exact sum_congr rfl fun j _ ↦ by ring
+      _ = _ := by
+          rw [hw n n.isLt]
+          field_simp
+          ring
+  simp only [polyDeriv_eq_sum, polyValue_eq_add_sum, add_sub_cancel_left, Finset.smul_sum,
+    smul_smul]
+  rw [Finset.sum_comm]
+  exact sum_congr rfl fun n _ ↦ by rw [← Finset.sum_smul, key]
+
 namespace ButcherTableau
 
 variable {T : ButcherTableau s}
@@ -119,38 +143,15 @@ variable {T : ButcherTableau s}
 of degree at most `s`. -/
 theorem SimplifyingC.smul_sum_A_smul_polyDeriv (hC : T.SimplifyingC s) (p : Fin (s + 1) → E)
     (h : ℝ) (i : Fin s) :
-    h • ∑ j, T.A i j • polyDeriv p (T.c j * h) = polyValue p (T.c i * h) - p 0 := by
-  have key (n : Fin s) : ∑ j, h * (T.A i j * (((n : ℕ) + 1 : ℝ) * (T.c j * h) ^ (n : ℕ))) =
-      (T.c i * h) ^ ((n : ℕ) + 1) := by
-    calc _ = h * ((n : ℕ) + 1) * h ^ (n : ℕ) * ∑ j, T.A i j * T.c j ^ (n : ℕ) := by
-          rw [Finset.mul_sum]
-          exact sum_congr rfl fun j _ ↦ by ring
-      _ = _ := by
-          rw [simplifyingC_iff.1 hC n n.isLt i]
-          field_simp
-          ring
-  simp only [polyDeriv_eq_sum, polyValue_eq_add_sum, add_sub_cancel_left, Finset.smul_sum,
-    smul_smul]
-  rw [Finset.sum_comm]
-  exact sum_congr rfl fun n _ ↦ by rw [← Finset.sum_smul, key]
+    h • ∑ j, T.A i j • polyDeriv p (T.c j * h) = polyValue p (T.c i * h) - p 0 :=
+  smul_sum_smul_polyDeriv_of_sum_mul_pow (fun n hn ↦ simplifyingC_iff.1 hC n hn i) p h
 
 /-- Under `B(s)`, `h ∑ⱼ bⱼ u' (t₀ + cⱼ h) = u (t₀ + h) - u (t₀)` for every polynomial `u` of
 degree at most `s`. -/
 theorem SimplifyingB.smul_sum_b_smul_polyDeriv (hB : T.SimplifyingB s) (p : Fin (s + 1) → E)
     (h : ℝ) : h • ∑ j, T.b j • polyDeriv p (T.c j * h) = polyValue p h - p 0 := by
-  have key (n : Fin s) : ∑ j, h * (T.b j * (((n : ℕ) + 1 : ℝ) * (T.c j * h) ^ (n : ℕ))) =
-      h ^ ((n : ℕ) + 1) := by
-    calc _ = h * ((n : ℕ) + 1) * h ^ (n : ℕ) * ∑ j, T.b j * T.c j ^ (n : ℕ) := by
-          rw [Finset.mul_sum]
-          exact sum_congr rfl fun j _ ↦ by ring
-      _ = _ := by
-          rw [simplifyingB_iff.1 hB n n.isLt]
-          field_simp
-          ring
-  simp only [polyDeriv_eq_sum, polyValue_eq_add_sum, add_sub_cancel_left, Finset.smul_sum,
-    smul_smul]
-  rw [Finset.sum_comm]
-  exact sum_congr rfl fun n _ ↦ by rw [← Finset.sum_smul, key]
+  simpa using smul_sum_smul_polyDeriv_of_sum_mul_pow (γ := 1)
+    (fun n hn ↦ by rw [simplifyingB_iff.1 hB n hn, one_pow]) p h
 
 /-- **Collocation gives stages.** Under `C(s)`, the slopes `u' (t₀ + cⱼ h)` of a polynomial `u`
 of degree at most `s` with `u (t₀) = y₀` and `u' (t₀ + c i h) = f (t₀ + c i h, u (t₀ + c i h))`
@@ -184,7 +185,7 @@ theorem sum_coeff_basis_smul_polyDeriv (hc : Injective c) (p : Fin (s + 1) → E
   have key (m : Fin s) : ∑ j, (Lagrange.basis univ c j).coeff n *
       (((m : ℕ) + 1 : ℝ) * (c j * h) ^ (m : ℕ)) =
       if n = m then ((m : ℕ) + 1 : ℝ) * h ^ (m : ℕ) else 0 := by
-    have hL := Lagrange.sum_coeff_basis_mul_pow (s := univ) (fun _ _ _ _ h ↦ hc h)
+    have hL := Lagrange.sum_coeff_basis_mul_pow (s := univ) hc.injOn
       (m := m) (by simp) n
     calc _ = ((m : ℕ) + 1 : ℝ) * h ^ (m : ℕ) *
           ∑ j, (Lagrange.basis univ c j).coeff n * c j ^ (m : ℕ) := by
@@ -216,13 +217,13 @@ private theorem polyDeriv_cons (hc : Injective c) {h : ℝ} (hh : h ≠ 0) (y₀
   have heval (j : Fin s) : ∑ n : Fin s, (Lagrange.basis univ c j).coeff n * c i ^ (n : ℕ) =
       if i = j then 1 else 0 := by
     have hdeg : (Lagrange.basis univ c j).natDegree < s := by
-      rw [Lagrange.natDegree_basis (fun _ _ _ _ h ↦ hc h) (mem_univ j), card_univ,
+      rw [Lagrange.natDegree_basis hc.injOn (mem_univ j), card_univ,
         Fintype.card_fin]
       exact Nat.sub_lt_self one_pos (Fin.pos j)
     rw [Fin.sum_univ_eq_sum_range (fun n ↦ (Lagrange.basis univ c j).coeff n * c i ^ n),
       ← Polynomial.eval_eq_sum_range' hdeg]
     split_ifs with hij
-    · rw [hij, Lagrange.eval_basis_self (fun _ _ _ _ h ↦ hc h) (mem_univ j)]
+    · rw [hij, Lagrange.eval_basis_self hc.injOn (mem_univ j)]
     · exact Lagrange.eval_basis_of_ne (Ne.symm hij) (mem_univ i)
   simp only [polyDeriv_eq_sum, Fin.cons_succ, hterm]
   rw [Finset.sum_comm]
@@ -233,8 +234,10 @@ private theorem polyDeriv_cons (hc : Injective c) {h : ℝ} (hh : h ≠ 0) (y₀
 `L`-Lipschitz in the state for every time (no continuity in time is needed). There is `h₀ > 0`
 such that for `0 < |h| < h₀` the collocation polynomial `u (t₀ + σ) = polyValue p σ`, with
 `u (t₀) = y₀` and `u' (t₀ + c i h) = f (t₀ + c i h, u (t₀ + c i h))` for every `i`, exists and is
-unique; and for every step `h`, the slopes `u' (t₀ + cⱼ h)` of a collocation polynomial solve the
-stage equations of the collocation tableau, and `u (t₀ + h)` is its Runge–Kutta step. -/
+unique, the slopes `u' (t₀ + cⱼ h)` of a collocation polynomial solve the stage equations of the
+collocation tableau, and `u (t₀ + h)` is its Runge–Kutta step. Those two conclusions hold for
+every step `h` (`TauCeti.ButcherTableau.SimplifyingC.isStage_polyDeriv`,
+`TauCeti.ButcherTableau.SimplifyingB.polyValue_eq`). -/
 theorem existsUnique_collocationPolynomial {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] (hc : Injective c) {f : ℝ → E → E} {L : NNReal}
     (hL : ∀ t, LipschitzWith L (f t)) (t₀ : ℝ) (y₀ : E) :
