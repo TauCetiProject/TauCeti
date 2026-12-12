@@ -69,15 +69,14 @@ theorem eval_homogenize_natDegree_eq_zero_iff {K : Type*} [Semifield K] {p : K[X
   refine ⟨fun h ↦ ?_, ?_⟩
   · by_cases hx : x 1 = 0
     · -- On the line `x 1 = 0` the value is `leadingCoeff p * x 0 ^ natDegree p`.
-      have h0 := aeval_homogenize_of_eq_zero p p.natDegree x hx
-      rw [MvPolynomial.aeval_eq_eval, h, Algebra.algebraMap_self, RingHom.id_apply,
-        coeff_natDegree, eq_comm, mul_eq_zero, leadingCoeff_eq_zero, pow_eq_zero_iff hp.ne'] at h0
-      have hx0 : x 0 = 0 := h0.resolve_left (ne_zero_of_natDegree_gt hp)
+      have h0 : p.leadingCoeff * x 0 ^ p.natDegree = 0 := by
+        simpa [h, eq_comm] using aeval_homogenize_of_eq_zero p p.natDegree x hx
+      have hx0 : x 0 = 0 := by simp_all [ne_zero_of_natDegree_gt hp]
       ext i
       fin_cases i <;> simp [hx0, hx]
     · rw [eval_homogenize le_rfl x hx, mul_eq_zero] at h
       exact absurd (h.resolve_right (pow_ne_zero _ hx)) (hroot _)
   · rintro rfl
-    simp [MvPolynomial.eval_zero, MvPolynomial.constantCoeff, coeff_homogenize, hp.ne]
+    simp [MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq, coeff_homogenize, hp.ne]
 
 end Polynomial
