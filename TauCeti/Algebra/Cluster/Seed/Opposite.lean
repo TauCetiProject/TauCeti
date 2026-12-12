@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Cluster.BasedChart.Opposite
 public import TauCeti.Algebra.Cluster.ExchangeData.Opposite
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 public import TauCeti.Algebra.Cluster.Seed.Exchange
-public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 
 import Mathlib.Algebra.BigOperators.Intervals
 
@@ -89,15 +88,18 @@ theorem exchangeElement_op (s : Seed c row u B) (k : K) :
 theorem admissible_op_iff (s : Seed c row u B) : s.op.Admissible ↔ s.Admissible := by
   simp [admissible_iff, MulOpposite.algebraMap_apply]
 
+/-- The opposite seed's chart subalgebra on an exponent set is the opposite of the
+original chart subalgebra on that set. -/
+@[simp]
+theorem chart_subalgebra_op (s : Seed c row u B) {S : Type*} [SetLike S (I →₀ ℤ)] (N : S) :
+    s.op.chart.subalgebra N = (s.chart.subalgebra N).op :=
+  s.chart.subalgebra_op s.isAlt N
+
 /-- Passing to the opposite algebra transports the chart with the same frozen inverses. -/
 @[simp]
 theorem chartAlgebra_op (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) :
     s.op.chartAlgebra S = (s.chartAlgebra S).op := by
-  have hop (A : Set B) : unop ⁻¹' A = MulOpposite.op '' A :=
-    (MulOpposite.opEquiv.image_eq_preimage_symm A).symm
-  rw [chartAlgebra_def, chartAlgebra_def, Subalgebra.op_adjoin, hop]
-  simp only [Set.image_union, ← Set.range_comp, Set.image_image, Function.comp_def,
-    op_monomial, ← map_inv, Units.coe_opEquiv_symm, unop_inv, unop_op]
+  rw [s.op.chartAlgebra_eq_subalgebra, s.chartAlgebra_eq_subalgebra, chart_subalgebra_op]
 
 section Mutation
 

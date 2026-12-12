@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -28,6 +28,8 @@ finitely many `ℝ≥0∞`-valued families.
   to `b` when `wᵢ → 0`.
 * `ENNReal.tendsto_of_le_liminf_of_le_div`: a family with lower limit at least `a`, bounded by
   quotients `gᵢ / dᵢ` with `gᵢ → a` and `dᵢ → 1`, converges to `a`.
+* `ENNReal.tendsto_of_eventually_mul_bounds`: two-sided bounds at nearby arguments give convergence
+  as the distortion factor tends to one.
 * `TauCeti.tendsto_ofReal_div_mul_add_mul_enorm_sub`: the bounds
   `ENNReal.ofReal (K / m i) * T + M * ‖s i - a‖ₑ` converge to `ENNReal.ofReal (K / m₀) * T` along
   a filter on which `m i → m₀ > 0` and `s i → a`, for finite `M`.
@@ -51,6 +53,12 @@ finitely many `ℝ≥0∞`-valued families.
   real projection `fun z ↦ (c z).toReal`.
 * `Continuous.exists_forall_le_coe_of_ne_top`: on a compact space, a continuous `ℝ≥0∞`-valued
   function that avoids `∞` is bounded above by a finite `ℝ≥0` constant.
+
+## References
+
+* B. Kleiner and J. Lott, *Notes on Perelman's papers*, Corollary 44.1.
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -103,6 +111,48 @@ theorem _root_.ENNReal.tendsto_of_le_liminf_of_le_div {ι : Type*} {l : Filter �
     simpa using ENNReal.Tendsto.div hg (Or.inr one_ne_zero) hd (Or.inl ENNReal.one_ne_top)
   exact tendsto_of_le_liminf_of_limsup_le hinf
     ((Filter.limsup_le_limsup hle).trans_eq hq.limsup_eq)
+
+/-- Two-sided bounds at nearby arguments `c * r` and `r / c`, with distortion `c ^ n`,
+imply convergence to `V r` when `V` is continuous there and `c` tends to one from above. -/
+theorem _root_.ENNReal.tendsto_of_eventually_mul_bounds
+    {A : Type*} {l : Filter A} {f : A → ℝ≥0∞} {r : ℝ}
+    (V : ℝ → ℝ≥0∞) (n : ℕ) (hV : ContinuousAt V r)
+    (hbounds : ∀ᶠ c : ℝ in 𝓝[>] 1, ∀ᶠ a in l,
+      f a ≤ ENNReal.ofReal c ^ n * V (c * r) ∧
+        V (r / c) ≤ ENNReal.ofReal c ^ n * f a) :
+    Filter.Tendsto f l (𝓝 (V r)) := by
+  have hpower : Filter.Tendsto (fun c : ℝ ↦ ENNReal.ofReal c ^ n) (𝓝 1) (𝓝 1) := by
+    simpa only [Function.comp_def, ENNReal.ofReal_one, one_pow] using
+      ((ENNReal.continuous_pow n).comp ENNReal.continuous_ofReal).tendsto 1
+  have hmul : Filter.Tendsto (fun c : ℝ ↦ c * r) (𝓝 1) (𝓝 r) := by
+    have h : ContinuousAt (fun c : ℝ ↦ c * r) 1 := by fun_prop
+    simpa only [one_mul] using h.tendsto
+  have hdiv : Filter.Tendsto (fun c : ℝ ↦ r / c) (𝓝 1) (𝓝 r) := by
+    have h : ContinuousAt (fun c : ℝ ↦ r / c) 1 := by fun_prop (disch := norm_num)
+    simpa only [div_one] using h.tendsto
+  have hU : Filter.Tendsto (fun c : ℝ ↦ ENNReal.ofReal c ^ n * V (c * r))
+      (𝓝 1) (𝓝 (V r)) := by
+    simpa using ENNReal.Tendsto.mul hpower (Or.inl one_ne_zero)
+      (hV.tendsto.comp hmul) (Or.inr ENNReal.one_ne_top)
+  have hL : Filter.Tendsto (fun c : ℝ ↦ V (r / c) / ENNReal.ofReal c ^ n)
+      (𝓝 1) (𝓝 (V r)) := by
+    simpa using ENNReal.Tendsto.div (hV.tendsto.comp hdiv) (Or.inr one_ne_zero)
+      hpower (Or.inl ENNReal.one_ne_top)
+  have hc : ∀ᶠ c : ℝ in 𝓝[>] 1, 1 < c := self_mem_nhdsWithin
+  apply tendsto_order.2
+  constructor
+  · intro b hb
+    obtain ⟨c, hc, hbc, hbound⟩ :=
+      (hc.and (((hL.eventually_const_lt hb).filter_mono nhdsWithin_le_nhds).and hbounds)).exists
+    filter_upwards [hbound] with a ha
+    exact hbc.trans_le ((ENNReal.div_le_iff'
+      (pow_ne_zero n (ENNReal.ofReal_ne_zero_iff.mpr (zero_lt_one.trans hc)))
+      (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)).2 ha.2)
+  · intro b hb
+    obtain ⟨c, hcb, hbound⟩ :=
+      (((hU.eventually_lt_const hb).filter_mono nhdsWithin_le_nhds).and hbounds).exists
+    filter_upwards [hbound] with a ha
+    exact ha.1.trans_lt hcb
 
 /-- The sum of the lower limits of finitely many `ℝ≥0∞`-valued families is at most the lower
 limit of their sum. -/

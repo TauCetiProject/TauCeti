@@ -125,7 +125,7 @@ theorem toContinuousMap_im_eq_zero_of_mem_realAntiperiodicLaplacianEigenspace
   let z : ℂ := a.coeff n
   have h : a = single n z + single (-n) (star z) := eq_opposite_single_of_mem j ha
   rw [h, map_add, toContinuousMap_single, toContinuousMap_single]
-  simp only [smul_eq_mul, ContinuousMap.add_apply, ContinuousMap.mul_apply,
+  simp only [smul_eq_mul, add_apply, mul_apply,
     ContinuousMap.const_apply]
   simp [add_assoc]
 

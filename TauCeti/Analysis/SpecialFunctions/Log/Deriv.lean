@@ -21,8 +21,8 @@ a continuous `f` the derivative of `log f` is `0`. Where `g` is differentiable a
 the chain rule for `log (g ^ 2)` gives `dg = (g / 2) d log (g ^ 2)`.
 The derivative of `x / log x ^ n` is also computed wherever `log x ≠ 0`, together with its
 real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n / x` wherever
-`x ≠ 0`, that of `r ↦ log (c / r)` wherever `c ≠ 0` and `r ≠ 0`, and the higher derivatives
-`iteratedDeriv k Real.log` for `k ≥ 1`.
+`x ≠ 0`, that of `1 / (x log x)` wherever `log x ≠ 0`, that of `r ↦ log (c / r)` wherever
+`c ≠ 0` and `r ≠ 0`, and the higher derivatives `iteratedDeriv k Real.log` for `k ≥ 1`.
 
 ## Main results
 
@@ -40,6 +40,8 @@ real-exponent analogue `x / log x ^ k` wherever `log x > 0`, that of `log x ^ n 
   exponent, assuming `log x > 0`.
 * `TauCeti.Real.hasDerivAt_log_pow_div`: the derivative of `log x ^ n / x` for every natural
   exponent, assuming `x ≠ 0`.
+* `TauCeti.Real.hasDerivAt_inv_div_log`: the derivative `-(1 + log x) / (x log x)²` of
+  `1 / (x log x)`, assuming `log x ≠ 0`.
 * `Real.hasDerivAt_log_const_div`: the derivative of `log (c / r)` is `-r⁻¹`.
 * `Real.iteratedDeriv_log`: for `k ≥ 1`, `iteratedDeriv k log x = (-1)^(k-1) (k-1)! / x^k`.
 
@@ -192,6 +194,17 @@ theorem hasDerivAt_log_pow_div (j : ℕ) {t : ℝ} (ht : t ≠ 0) :
   refine (((Real.hasDerivAt_log ht).pow j).div (hasDerivAt_id t) ht).congr_deriv ?_
   simp only [id, Pi.pow_apply]
   field_simp
+
+/-- The derivative of `t ↦ 1 / (t log t)` is `-(1 + log t) / (t log t)²` wherever
+`log t ≠ 0`. -/
+theorem hasDerivAt_inv_div_log {t : ℝ} (ht : Real.log t ≠ 0) :
+    HasDerivAt (fun u ↦ u⁻¹ / Real.log u) (-((1 + Real.log t) / (t * Real.log t) ^ 2)) t := by
+  have ht₀ : t ≠ 0 := by
+    intro h
+    exact ht (by simp [h])
+  convert (hasDerivAt_inv ht₀).div (Real.hasDerivAt_log ht₀) ht using 1
+  field_simp
+  ring
 
 end TauCeti.Real
 

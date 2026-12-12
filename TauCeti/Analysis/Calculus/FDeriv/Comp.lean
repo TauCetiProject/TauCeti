@@ -52,6 +52,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   of its derivative.
 * `HasFDerivAt.injective_of_eventuallyEq_id`: a map with a differentiable local left inverse has
   injective derivative.
+* `HasFDerivAt.comp_self_of_apply_eq`: at a fixed point `x` of `f`, the second iterate `f ∘ f` has
+  derivative `f' ∘ f'`.
 * `TauCeti.differentiableAt_iterate`: an iterate is differentiable at a point where the map is
   differentiable along its orbit.
 * `TauCeti.differentiableAt_iterate_iterate_apply`: every iterate is differentiable at every point
@@ -120,6 +122,13 @@ theorem _root_.HasFDerivAt.injective_of_eventuallyEq_id {f : E → F} {g : F →
   have hcomp := ((hg.comp x hf).congr_of_eventuallyEq hgf.symm).unique (hasFDerivAt_id x)
   exact Function.LeftInverse.injective fun a => by
     simpa using congrArg (fun L : E →L[𝕜] E => L a) hcomp
+
+/-- **The chain rule for a second iterate at a fixed point.** If `f` fixes `x` and has derivative
+`f'` there, then `f ∘ f` has derivative `f' ∘ f'` at `x`. This is the case `n = 2` of
+`HasFDerivAt.iterate`, written with composition rather than iterates and powers. -/
+theorem _root_.HasFDerivAt.comp_self_of_apply_eq {f : E → E} {f' : E →L[𝕜] E} {x : E}
+    (hf : HasFDerivAt f f' x) (hx : f x = x) : HasFDerivAt (f ∘ f) (f' ∘L f') x :=
+  (hx.symm ▸ hf).comp x hf
 
 /-- **Iterates are differentiable along differentiable orbits.** If `f` is differentiable at the
 first `n` points `f^[j] x`, `j < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`.

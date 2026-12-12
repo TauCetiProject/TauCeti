@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import Mathlib.Probability.Distributions.Geometric
+import TauCeti.Data.Set.Pairwise
 import TauCeti.MeasureTheory.Function.Lp.Atom
 
 /-!
@@ -27,7 +28,7 @@ has a sequence of disjoint sets of positive measure, so its `L^q` space contains
 of `ℓ^q(ι; E)` for every countable index type `ι`. Together with the identity of `L^q`, this
 gives the classical isometric embeddings of `L^q(0, 1)` and `ℓ^q` into `L^q(0, 1)`.
 
-More generally, for `0 < r < ∞` the scalar space `Lʳ(μ)` is infinite-dimensional exactly when `μ`
+More generally, for `r < ∞` the scalar space `Lʳ(μ)` is infinite-dimensional exactly when `μ`
 carries a sequence of pairwise disjoint measurable sets of finite positive measure. Their
 indicators are linearly independent. Conversely, starting from the whole space, remove one set of
 finite positive measure at a time from a measurable set `u` off which the vanishing classes still
@@ -46,7 +47,7 @@ infinite-dimensional `L^q` fibre.
   `s i`, with `TauCeti.hasSum_disjointIndicatorₗᵢ` and `TauCeti.disjointIndicatorₗᵢ_single`.
 * `TauCeti.exists_linearIsometry_lp_Lp_of_nullSingleton`: on an atomless standard Borel
   probability space, `ℓ^q(ι; E)` embeds isometrically into `L^q(μ; E)` for countable `ι`.
-* `TauCeti.not_finiteDimensional_Lp_iff_exists_pairwise_disjoint`: for `0 < r < ∞`, `Lʳ(μ)` is
+* `TauCeti.not_finiteDimensional_Lp_iff_exists_pairwise_disjoint`: for `r < ∞`, `Lʳ(μ)` is
   infinite-dimensional if and only if `μ` carries a sequence of pairwise disjoint measurable sets
   of finite positive measure.
 * `TauCeti.exists_linearIsometry_lp_Lp_of_not_finiteDimensional`: if `L^q(μ)`, `1 ≤ q < ∞`, is
@@ -198,30 +199,25 @@ omit [NormedAlgebra ℝ 𝕜]
 classes form an infinite-dimensional space, there is a set of finite positive measure whose
 removal from `u` keeps that space infinite-dimensional. -/
 private theorem exists_subset_not_finiteDimensional_vanishingOn_compl_diff {r : ℝ≥0∞}
-    (hr₀ : r ≠ 0) (hr : r ≠ ∞) {u : Set α} (hu : MeasurableSet u)
+    (hr : r ≠ ∞) {u : Set α} (hu : MeasurableSet u)
     (h : ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ uᶜ)) :
     ∃ s ⊆ u, MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞ ∧
       ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ (u \ s)ᶜ) := by
-  set V : Set α → Submodule 𝕜 (Lp 𝕜 r μ) := fun u ↦ Lp.vanishingOn 𝕜 𝕜 r μ uᶜ with hV
+  set V : Set α → Submodule 𝕜 (Lp 𝕜 r μ) := fun u ↦ Lp.vanishingOn 𝕜 𝕜 r μ uᶜ
   replace h : ¬ FiniteDimensional 𝕜 (V u) := h
   -- Infinite dimension passes to larger sets, and to one of the two parts of a split.
   have hup {a b : Set α} (hab : a ⊆ b) (ha : ¬ FiniteDimensional 𝕜 (V a)) :
       ¬ FiniteDimensional 𝕜 (V b) := fun _ ↦
     ha (Submodule.finiteDimensional_of_le (Lp.vanishingOn_anti (Set.compl_subset_compl.2 hab)))
   have hsplit {a b : Set α} (hb : MeasurableSet b) (ha : ¬ FiniteDimensional 𝕜 (V a)) :
-      ¬ FiniteDimensional 𝕜 (V (a \ b)) ∨ ¬ FiniteDimensional 𝕜 (V (a ∩ b)) := by
-    by_contra! hfin
-    obtain ⟨h₁, h₂⟩ := hfin
-    have hab : V a = V (a \ b) ⊔ V (a ∩ b) := by
-      simp only [hV, Set.sdiff_eq, Set.compl_inter, compl_compl]
-      exact (Lp.vanishingOn_union_sup_vanishingOn_union_compl hb.nullMeasurableSet).symm
-    exact ha (by rw [hab]; infer_instance)
+      ¬ FiniteDimensional 𝕜 (V (a \ b)) ∨ ¬ FiniteDimensional 𝕜 (V (a ∩ b)) :=
+    Lp.not_finite_vanishingOn_compl_diff_or_inter hb.nullMeasurableSet ha
   -- A nonzero class vanishing off `u` lives on a subset `a` of finite positive measure.
   obtain ⟨f, hfV, hf₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := V u) fun h₀ ↦
     h (by rw [h₀]; infer_instance)
   obtain ⟨a, hau, ha, ha₀, hatop⟩ : ∃ a ⊆ u, MeasurableSet a ∧ μ a ≠ 0 ∧ μ a ≠ ∞ := by
     by_contra! hall
-    have hfu := (Lp.memLp f).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hr₀ hr
+    have hfu := (Lp.memLp f).ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top hr
       hu.nullMeasurableSet fun t htu ht ↦ or_iff_not_imp_left.2 (hall t htu ht)
     rw [EventuallyEq, ae_restrict_iff' hu] at hfu
     refine hf₀ (Lp.eq_zero_iff_ae_eq_zero.2 ?_)
@@ -249,41 +245,32 @@ private theorem exists_subset_not_finiteDimensional_vanishingOn_compl_diff {r : 
     rw [measure_sdiff hba hb.nullMeasurableSet hbtop]
     exact (tsub_pos_of_lt hblt).ne'
 
-/-- An infinite-dimensional scalar `Lʳ`, `0 < r < ∞`, gives a sequence of pairwise disjoint
+/-- An infinite-dimensional scalar `Lʳ`, `r < ∞`, gives a sequence of pairwise disjoint
 measurable sets of finite positive measure: they are removed one at a time from a measurable set
 off which the vanishing classes still form an infinite-dimensional space. -/
-private theorem exists_pairwise_disjoint_of_not_finiteDimensional {r : ℝ≥0∞} (hr₀ : r ≠ 0)
+private theorem exists_pairwise_disjoint_of_not_finiteDimensional {r : ℝ≥0∞}
     (hr : r ≠ ∞) (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 r μ)) :
     ∃ s : ℕ → Set α, (∀ n, MeasurableSet (s n)) ∧ (∀ n, μ (s n) ≠ 0) ∧ (∀ n, μ (s n) ≠ ∞) ∧
       Pairwise (Function.onFun Disjoint s) := by
-  let P : Set α → Prop := fun u ↦
-    MeasurableSet u ∧ ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ uᶜ)
-  have step (u : {u // P u}) :=
-    exists_subset_not_finiteDimensional_vanishingOn_compl_diff hr₀ hr u.property.1 u.property.2
-  choose S hSu hS hS₀ hStop hSV using step
-  have huniv : P Set.univ := ⟨MeasurableSet.univ, by
-    rw [Set.compl_univ, Lp.vanishingOn_empty]
-    exact fun _ ↦ h (Module.Finite.equiv Submodule.topEquiv)⟩
-  let U : ℕ → {u // P u} := fun n ↦
-    Nat.rec ⟨Set.univ, huniv⟩ (fun _ u ↦ ⟨u.val \ S u, u.property.1.diff (hS u), hSV u⟩) n
-  have hsucc (n : ℕ) : (U (n + 1)).val = (U n).val \ S (U n) := rfl
-  have hU : Antitone fun n ↦ (U n).val :=
-    antitone_nat_of_succ_le fun n ↦ (hsucc n).trans_subset Set.sdiff_subset
-  refine ⟨fun n ↦ S (U n), fun _ ↦ hS _, fun _ ↦ hS₀ _, fun _ ↦ hStop _,
-    (pairwise_disjoint_on _).2 fun m n hmn ↦ Set.disjoint_left.2 fun x hxm hxn ↦ ?_⟩
-  -- `S (U n) ⊆ U n ⊆ U (m + 1) = U m \ S (U m)` for `m < n`.
-  have hx : x ∈ (U (m + 1)).val := hU (Nat.succ_le_of_lt hmn) (hSu _ hxn)
-  rw [hsucc] at hx
-  exact hx.2 hxm
+  obtain ⟨s, -, hs, hd⟩ := Set.exists_pairwise_disjoint_of_forall_exists_diff
+    (P := fun u ↦ MeasurableSet u ∧ ¬ FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ uᶜ))
+    (Q := fun s ↦ MeasurableSet s ∧ μ s ≠ 0 ∧ μ s ≠ ∞) (u := Set.univ)
+    ⟨MeasurableSet.univ, by
+      rw [Set.compl_univ, Lp.vanishingOn_empty]
+      exact fun _ ↦ h (Module.Finite.equiv Submodule.topEquiv)⟩
+    fun u ⟨hu, hV⟩ ↦
+      let ⟨s, hsu, hs, hs₀, hstop, hsV⟩ :=
+        exists_subset_not_finiteDimensional_vanishingOn_compl_diff hr hu hV
+      ⟨s, hsu, ⟨hs, hs₀, hstop⟩, hu.diff hs, hsV⟩
+  exact ⟨s, fun n ↦ (hs n).1, fun n ↦ (hs n).2.1, fun n ↦ (hs n).2.2, hd⟩
 
-/-- **Infinite-dimensional `Lʳ` spaces.** For `0 < r < ∞`, the scalar space `Lʳ(μ)` is
+/-- **Infinite-dimensional `Lʳ` spaces.** For `r < ∞`, the scalar space `Lʳ(μ)` is
 infinite-dimensional exactly when `μ` carries a sequence of pairwise disjoint measurable sets of
 finite positive measure. -/
-theorem not_finiteDimensional_Lp_iff_exists_pairwise_disjoint {r : ℝ≥0∞} (hr₀ : r ≠ 0)
-    (hr : r ≠ ∞) :
+theorem not_finiteDimensional_Lp_iff_exists_pairwise_disjoint {r : ℝ≥0∞} (hr : r ≠ ∞) :
     ¬ FiniteDimensional 𝕜 (Lp 𝕜 r μ) ↔ ∃ s : ℕ → Set α, (∀ n, MeasurableSet (s n)) ∧
       (∀ n, μ (s n) ≠ 0) ∧ (∀ n, μ (s n) ≠ ∞) ∧ Pairwise (Function.onFun Disjoint s) :=
-  ⟨exists_pairwise_disjoint_of_not_finiteDimensional hr₀ hr, fun ⟨_, hs, hs₀, hstop, hd⟩ ↦
+  ⟨exists_pairwise_disjoint_of_not_finiteDimensional hr, fun ⟨_, hs, hs₀, hstop, hd⟩ ↦
     not_finiteDimensional_Lp_of_pairwise_disjoint hs hstop hs₀ hd⟩
 
 end InfiniteDimensional
@@ -298,7 +285,7 @@ theorem exists_linearIsometry_lp_Lp_of_not_finiteDimensional [Countable ι] [Fac
     Nonempty (lp (fun _ : ι ↦ E) q →ₗᵢ[𝕜] Lp E q μ) := by
   obtain ⟨e, he⟩ := Countable.exists_injective_nat ι
   obtain ⟨s, hs, hs₀, hstop, hd⟩ := (not_finiteDimensional_Lp_iff_exists_pairwise_disjoint
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' hq).1 h
+    hq).1 h
   exact ⟨disjointIndicatorₗᵢ 𝕜 hq (fun i ↦ hs (e i)) (fun i ↦ hstop (e i)) (fun i ↦ hs₀ (e i))
     fun i j hij ↦ hd (he.ne hij)⟩
 

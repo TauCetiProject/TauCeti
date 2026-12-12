@@ -115,7 +115,7 @@ theorem IsCofinalElement.lt_one {H : Subgroup Γ} {γ : Γ}
   obtain ⟨n, hn⟩ := hγ 1 (one_mem H)
   by_contra h
   push Not at h
-  exact absurd hn (not_lt.mpr (one_le_pow_of_one_le' h n))
+  exact absurd hn (not_lt.mpr (one_le_pow_of_one_le h n))
 
 end LtOne
 
@@ -132,13 +132,13 @@ theorem isCofinalElement_iff_subset_closure {H : Subgroup Γ} {γ : Γ} (hγ1 : 
     rw [SetLike.mem_coe, mem_closure_singleton, mabs_eq_inv_self.mpr hγ1.le]
     refine ⟨max n m, mabs_le.mpr ⟨?_, ?_⟩⟩
     · rw [inv_pow, inv_inv]
-      exact (pow_le_pow_right_of_le_one' hγ1.le (le_max_left n m)).trans hn.le
+      exact (pow_le_pow_right_of_le_one hγ1.le (le_max_left n m)).trans hn.le
     · have h1 : h < (γ ^ m)⁻¹ := by
-        have h2 := inv_lt_inv' hm
+        have h2 := inv_lt_inv hm
         rwa [inv_inv] at h2
       refine h1.le.trans ?_
       rw [inv_pow]
-      exact inv_le_inv' (pow_le_pow_right_of_le_one' hγ1.le (le_max_right n m))
+      exact inv_le_inv (pow_le_pow_right_of_le_one hγ1.le (le_max_right n m))
   · intro hsub h hh
     obtain ⟨n, hbd⟩ := mem_closure_singleton.mp (hsub hh)
     rw [mabs_eq_inv_self.mpr hγ1.le, inv_pow] at hbd
@@ -161,7 +161,7 @@ theorem IsCofinalElement.mul_of_lt_of_mem {Γ' Δ : ConvexSubgroup Γ}
   obtain ⟨z, hzQ, hzD, hz_gt⟩ :=
     Subgroup.not_le_iff_exists_one_lt.mp (ConvexSubgroup.toSubgroup_lt.mpr hlt).not_ge
   obtain ⟨n, hn⟩ := hγ z⁻¹ (inv_mem hzQ)
-  have hzi_lt : z⁻¹ < 1 := inv_lt_one'.mpr hz_gt
+  have hzi_lt : z⁻¹ < 1 := inv_lt_one.mpr hz_gt
   have hγ_lt : γ < 1 := hγ.lt_one
   have hn1 : 1 ≤ n := by
     rcases Nat.eq_zero_or_pos n with rfl | hp
@@ -193,9 +193,9 @@ theorem IsCofinalElement.mul_of_lt_of_mem {Γ' Δ : ConvexSubgroup Γ}
     · exact ⟨m0, hp, hm0⟩
   refine ⟨2 * n * m, ?_⟩
   calc (δ * γ) ^ (2 * n * m) = ((δ * γ) ^ (2 * n)) ^ m := by rw [← pow_mul]
-    _ < (γ ^ n) ^ m := pow_lt_pow_left' (Nat.one_le_iff_ne_zero.mp hm1) hkey
+    _ < (γ ^ n) ^ m := pow_lt_pow_left (Nat.one_le_iff_ne_zero.mp hm1) hkey
     _ = γ ^ (n * m) := by rw [← pow_mul]
-    _ ≤ γ ^ m := pow_le_pow_right_of_le_one' hγ_lt.le (Nat.le_mul_of_pos_left m hn1)
+    _ ≤ γ ^ m := pow_le_pow_right_of_le_one hγ_lt.le (Nat.le_mul_of_pos_left m hn1)
     _ < h := hm
 
 /-- **The greatest convex subgroup with a prescribed cofinal set.** If a set `S` of
@@ -223,7 +223,7 @@ theorem isGreatest_convexSubgroup_isCofinalElement {S : Set Γ} {h : Γ}
     exact ⟨1, by
       rw [pow_one, mabs_eq_inv_self.mpr hlt.le,
         mabs_eq_inv_self.mpr ((hh.2 hγ).trans hlt.le)]
-      exact inv_le_inv' (hh.2 hγ)⟩
+      exact inv_le_inv (hh.2 hγ)⟩
   · exact fun K hK ↦ SetLike.coe_subset_coe.mp
       ((isCofinalElement_iff_subset_closure hlt).mp (hK h hh.1))
 

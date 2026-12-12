@@ -62,8 +62,9 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 * `PowerSeries.subst_exp_inj`: substitution into `exp` is injective on series without constant
   term.
 * `PowerSeries.logOf_mul`: `log (f g) = log f + log g`.
-* `PowerSeries.logOf_rescale`, `PowerSeries.logOf_expand`: `log` commutes with rescaling and
-  expansion.
+* `PowerSeries.logOf_pow`: `log (f ^ n) = n log f`.
+* `PowerSeries.logOf_rescale`, `PowerSeries.logOf_expand`, `PowerSeries.logOf_subst`: `log`
+  commutes with rescaling, expansion and substitution of a series without constant term.
 * `PowerSeries.map_logOf`, `PowerSeries.map_subst_exp`: the formal logarithm and substitution
   into `exp` commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_logOf_sub_mem`: if two series with constant coefficient one are congruent
@@ -261,6 +262,12 @@ theorem logOf_prod {ι : Type*} {s : Finset ι} {f : ι → A⟦X⟧}
         (by rw [map_prod]; exact Finset.prod_eq_one hs),
       ih hs]
 
+/-- The formal logarithm turns powers into multiples: `log (f ^ n) = n log f` when `f` has
+constant coefficient one. -/
+theorem logOf_pow {f : A⟦X⟧} (hf : constantCoeff f = 1) (n : ℕ) :
+    logOf (f ^ n) = n • logOf f := by
+  simpa using logOf_prod (s := Finset.range n) (f := fun _ ↦ f) fun _ _ ↦ hf
+
 /-- The formal logarithm commutes with rescaling when the constant coefficient is one. -/
 theorem logOf_rescale (q : A) {f : A⟦X⟧} (hf : constantCoeff f = 1) :
     logOf (rescale q f) = rescale q (logOf f) := by
@@ -277,6 +284,13 @@ theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : A⟦X⟧} (hf : constantCoeff
   have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
   rw [logOf_eq, logOf_eq, ← (by rw [map_sub, map_one] : expand p hp (f - 1) = expand p hp f - 1)]
   exact (PowerSeries.expand_subst p hp hsub (log A)).symm
+
+/-- The formal logarithm commutes with substitution of a substitutable series `g` (for instance
+one without constant term): `log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
+theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) :
+    logOf (f.subst g) = (logOf f).subst g := by
+  rw [logOf_eq, logOf_eq, subst_comp_subst_apply (HasSubst.sub_one hf) hg, subst_sub hg,
+    subst_one]
 
 /-- The formal logarithm commutes with ring homomorphisms between `ℚ`-algebras, on power series
 with constant coefficient one. -/

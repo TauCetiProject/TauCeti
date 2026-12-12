@@ -9,7 +9,7 @@ public import Mathlib.Data.ZMod.QuotientGroup
 public import Mathlib.GroupTheory.GroupAction.Period
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.GroupTheory.Subgroup.Centralizer
-public import TauCeti.GroupTheory.Commutator
+public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.Subgroup.Centralizer
 import Mathlib.Tactic.Group
 

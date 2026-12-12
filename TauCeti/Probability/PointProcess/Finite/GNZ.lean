@@ -21,7 +21,8 @@ the Papangelou intensity `λ* = papangelou f` describes the law through the
 **Georgii–Nguyen–Zessin formula**
 `E ∑_{ξ ∈ X} g(ξ, X ∖ {ξ}) = ∫_W E[g(ξ, X) λ*(X, ξ)] dμ(ξ)`.
 Its special case `f = 1` is the Mecke equation of the Poisson reference law, proved first by
-splitting one coordinate off a tuple of independent points.
+splitting one coordinate off a tuple of independent points. A hereditary density is determined,
+up to its total mass, by its Papangelou intensity, so the intensity determines the law.
 
 ## Main definitions
 
@@ -35,6 +36,10 @@ splitting one coordinate off a tuple of independent points.
 * `TauCeti.lintegral_sum_erase_poissonConfigLaw`: the Mecke equation of the Poisson reference
   law on a window without atoms.
 * `TauCeti.gnz_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula.
+* `TauCeti.ae_eq_of_papangelou_ae_eq`: hereditary densities of the same finite mass with
+  almost everywhere equal Papangelou intensities agree almost everywhere.
+* `TauCeti.map_eq_of_papangelou_ae_eq`: the Papangelou intensity of a hereditary density
+  determines the law.
 
 ## References
 
@@ -42,6 +47,8 @@ splitting one coordinate off a tuple of independent points.
   Scandinavian Journal of Statistics 34 (2007), (31), p. 657.
 * D. Dereudre, *Introduction to the theory of Gibbs point processes*, in Stochastic Geometry,
   Lecture Notes in Mathematics 2237, Springer, 2019, Proposition 5.4, p. 192.
+* M. N. M. van Lieshout, *Theory of Spatial Statistics*, Chapman & Hall/CRC, 2019, Section 4.2,
+  the corollary before Theorem 4.3, p. 109.
 
 The proofs are adapted from B. Braams, `lean-MSSS`
 (https://github.com/bjbraams/lean-MSSS).
@@ -144,7 +151,72 @@ theorem HasConfigDensity.lintegral_comp {P : Measure Ω} {X : Ω → Finset S} {
     lintegral_withDensity_eq_lintegral_mul _ hf.coe_nnreal_ennreal hF]
   simp only [Pi.mul_apply]
 
+/-- The density of a random configuration under a probability measure has total mass `1` against
+the Poisson reference law. -/
+theorem HasConfigDensity.lintegral_eq_one {P : Measure Ω} [IsProbabilityMeasure P]
+    {X : Ω → Finset S} {μ : Measure S} {W : Set S} {f : Finset S → ℝ≥0}
+    (hX : HasConfigDensity P X μ W f) : ∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W = 1 := by
+  rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← hX.2,
+    Measure.map_apply hX.1 MeasurableSet.univ, Set.preimage_univ, measure_univ]
+
 variable [DecidableEq S]
+
+/-- **The Papangelou intensity determines the density.** Two hereditary densities against the
+Poisson reference law with the same finite total mass, whose Papangelou intensities agree at
+`μ|W`-almost every point `ξ` for every configuration not containing `ξ`, agree almost
+everywhere. -/
+theorem ae_eq_of_papangelou_ae_eq {μ : Measure S} {W : Set S} {f f' : Finset S → ℝ≥0}
+    (hf : IsHereditary f) (hf' : IsHereditary f')
+    (hmass : ∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W =
+      ∫⁻ x, (f' x : ℝ≥0∞) ∂poissonConfigLaw μ W)
+    (htop : ∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W ≠ ∞)
+    (h : ∀ᵐ ξ ∂μ.restrict W, ∀ x : Finset S, ξ ∉ x → papangelou f x ξ = papangelou f' x ξ) :
+    f =ᵐ[poissonConfigLaw μ W] f' := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW, Filter.EventuallyEq]
+  -- a hereditary density of mass zero vanishes, since the empty configuration has positive mass
+  have hzero {g : Finset S → ℝ≥0} (hg : IsHereditary g)
+      (hI : ∫⁻ x, (g x : ℝ≥0∞) ∂poissonConfigLaw μ W = 0) (x : Finset S) : g x = 0 := by
+    refine hg.eq_zero_of_subset (Finset.empty_subset x) ?_
+    simpa [hW] using
+      (apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw μ W fun x ↦ (g x : ℝ≥0∞)).trans_eq hI
+  rcases eq_or_ne (∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W) 0 with h0 | h0
+  · exact .of_forall fun x ↦ by rw [hzero hf h0 x, hzero hf' (hmass ▸ h0) x]
+  have hprop : ∀ᵐ x ∂poissonConfigLaw μ W, f x * f' ∅ = f' x * f ∅ :=
+    (ae_forall_mem_poissonConfigLaw μ W h).mono fun x hx ↦
+      hf.mul_apply_empty_eq_of_papangelou_eq hf' fun ξ hξ y _ hξy ↦ hx ξ hξ y hξy
+  have hint : (∫⁻ x, (f x : ℝ≥0∞) ∂poissonConfigLaw μ W) * f' ∅ =
+      (∫⁻ x, (f' x : ℝ≥0∞) ∂poissonConfigLaw μ W) * f ∅ := by
+    rw [← lintegral_mul_const' _ _ ENNReal.coe_ne_top,
+      ← lintegral_mul_const' _ _ ENNReal.coe_ne_top]
+    exact lintegral_congr_ae (hprop.mono fun x hx ↦ by simp only [← ENNReal.coe_mul, hx])
+  have hempty : f' ∅ = f ∅ := by
+    rw [← hmass] at hint
+    exact_mod_cast (ENNReal.mul_right_inj h0 htop).1 hint
+  have hne : f' ∅ ≠ 0 := by
+    rw [hempty]
+    refine fun he ↦ h0 ?_
+    simp [hf.eq_zero_of_subset (Finset.empty_subset _) he]
+  filter_upwards [hprop] with x hx
+  rw [← hempty] at hx
+  exact mul_right_cancel₀ hne hx
+
+/-- **The Papangelou intensity determines the law** (van Lieshout (2019), the corollary before
+Theorem 4.3, p. 109). Two random configurations with hereditary densities against the Poisson
+reference law, whose Papangelou intensities agree at `μ|W`-almost every point `ξ` for every
+configuration not containing `ξ`, have the same law. -/
+theorem map_eq_of_papangelou_ae_eq {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω}
+    {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {X : Ω → Finset S}
+    {X' : Ω' → Finset S} {μ : Measure S} {W : Set S} {f f' : Finset S → ℝ≥0}
+    (hX : HasConfigDensity P X μ W f) (hf : IsHereditary f)
+    (hX' : HasConfigDensity P' X' μ W f') (hf' : IsHereditary f')
+    (h : ∀ᵐ ξ ∂μ.restrict W, ∀ x : Finset S, ξ ∉ x → papangelou f x ξ = papangelou f' x ξ) :
+    P.map X = P'.map X' := by
+  rw [hX.2, hX'.2]
+  refine withDensity_congr_ae ?_
+  filter_upwards [ae_eq_of_papangelou_ae_eq hf hf' (hX.lintegral_eq_one.trans
+    hX'.lintegral_eq_one.symm) (hX.lintegral_eq_one.symm ▸ ENNReal.one_ne_top) h] with x hx
+  rw [hx]
 
 /-- The Papangelou intensity `x ↦ λ*(x, ξ) = f(x ∪ {ξ}) / f(x)` of a measurable density is
 measurable in the configuration. -/

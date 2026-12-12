@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Join
 public import TauCeti.Analysis.Convex.Star
 
+import Mathlib.Analysis.Convex.Between
 import Mathlib.Tactic.Module
 
 /-!
@@ -123,6 +124,26 @@ theorem starConvex_convexJoin_singleton_left (x : E) (t : Set E) :
 end OrderedSemiring
 
 end TauCeti
+
+/-- Coning a convex hull from a point outside the affine span of the base and an obstacle
+preserves disjointness from the obstacle.
+
+Adapted from `Mei/Analysis/Convex/Hull.lean` in [Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex. -/
+theorem Disjoint.convexHull_insert_of_notMem_affineSpan
+    {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    [AddCommGroup V] [Module 𝕜 V] {s t : Set V} {z : V}
+    (h : Disjoint (convexHull 𝕜 s) t) (hz : z ∉ affineSpan 𝕜 (s ∪ t)) :
+    Disjoint (convexHull 𝕜 (insert z s)) t := by
+  refine Set.disjoint_left.mpr fun w hw hwt => ?_
+  rcases TauCeti.mem_convexHull_insert.mp hw with rfl | ⟨y, hy, hwy⟩
+  · exact hz (subset_affineSpan 𝕜 _ (Set.mem_union_right _ hwt))
+  have hyA : y ∈ affineSpan 𝕜 (s ∪ t) :=
+    affineSpan_mono 𝕜 Set.subset_union_left (convexHull_subset_affineSpan _ hy)
+  exact hz (AffineSubspace.right_mem_of_wbtw (mem_segment_iff_wbtw.mp hwy).symm
+    hyA (subset_affineSpan 𝕜 _ (Set.mem_union_right _ hwt))
+    (ne_of_mem_of_not_mem hwt (h.notMem_of_mem_left hy)).symm)
 
 section OrderedSemiring
 

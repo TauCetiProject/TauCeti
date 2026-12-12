@@ -30,6 +30,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 * `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
   avoidance of `r`.
+* `SimpleGraph.exists_isNIndepSet_induce_iff` relates independent sets of a given size in
+  an induced graph to those contained in its vertex set.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -39,6 +41,8 @@ These are used to count the principal minors of an adjacency matrix.
   two adjacent neighbours.
 * `SimpleGraph.cliqueFree_three_iff`: a graph has no triangle exactly when no two neighbours of a
   vertex are adjacent.
+* `SimpleGraph.IsIndepSet.sum_degree_le_card_edgeFinset`: the degrees of the vertices of an
+  independent set sum to at most the number of edges.
 * `SimpleGraph.IsNClique.map_copy`: a copy of a graph, for instance a graph isomorphism, maps
   `n`-cliques to `n`-cliques.
 * `SimpleGraph.Hom.isIndepSet_preimage`: a graph homomorphism pulls cocliques (independent sets)
@@ -54,6 +58,8 @@ These are used to count the principal minors of an adjacency matrix.
   number.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
   of an independent set is at most the independence number.
+* `SimpleGraph.IsIndepSet.card_add_one_le_indepNum`: an independent finset of vertices, together
+  with a vertex outside it and adjacent to none of its vertices, bounds the independence number.
 * `SimpleGraph.isIndepSet_iff_disjoint_edgeFinset_sym2`: a finset of vertices is independent
   exactly when no edge has both ends in it.
 * `SimpleGraph.exists_adj_of_not_isIndepSet`: a set of vertices that is not independent contains
@@ -80,6 +86,15 @@ theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
     exact h hx hy hne ⟨hne, Or.inl hxy⟩
   · intro h x hx y hy hne hadj
     exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
+
+/-- The graph induced on `u` has an independent set of size `n` exactly when the original
+graph has an independent set of size `n` contained in `u`. -/
+theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) :
+    (∃ s : Finset u, (G.induce u).IsNIndepSet n s) ↔
+      ∃ s : Finset V, (s : Set V) ⊆ u ∧ G.IsNIndepSet n s := by
+  -- An independent set of size `n` witnesses failure of clique-freeness in the complement.
+  simpa only [CliqueFree, induce_compl, isNClique_compl, not_forall, not_not,
+    CliqueFreeOn, exists_prop] using not_congr (Gᶜ.cliqueFree_induce_iff u n)
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :
@@ -147,6 +162,12 @@ theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.clique
   have hs' := hs.map_copy f
   exact hs'.card_eq ▸ hs'.isClique.card_le_cliqueNum
 
+/-- An edge in a graph on a finite vertex type gives a clique number of at least two. -/
+theorem Adj.two_le_cliqueNum [Finite V] {u v : V} (h : G.Adj u v) : 2 ≤ G.cliqueNum := by
+  have hbot := ne_bot_iff_exists_adj.2 ⟨u, v, h⟩
+  obtain ⟨f⟩ := (not_cliqueFree_iff_top_isContained 2).1 (cliqueFree_two.not.2 hbot)
+  simpa only [completeGraph_eq_top, cliqueNum_top, Nat.card_fin] using f.cliqueNum_le
+
 /-- Isomorphic graphs have the same independence number: an isomorphism of graphs is also one of
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
@@ -167,6 +188,17 @@ theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet 
   rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
   exact hi.card_le_indepNum
 
+/-- If a vertex `v` outside an independent finset `t` is adjacent to none of its vertices, then
+`#t + 1 ≤ G.indepNum`. -/
+theorem IsIndepSet.card_add_one_le_indepNum [Finite V] {t : Finset V} {v : V} (ht : G.IsIndepSet t)
+    (hv : v ∉ t) (hvt : ∀ w ∈ t, ¬G.Adj v w) : #t + 1 ≤ G.indepNum := by
+  classical
+  have hind : G.IsIndepSet (insert v t : Finset V) := by
+    rw [Finset.coe_insert, isIndepSet_iff, Set.pairwise_insert]
+    exact ⟨ht, fun w hw _ ↦ ⟨hvt w hw, fun h ↦ hvt w hw h.symm⟩⟩
+  rw [← Finset.card_insert_of_notMem hv]
+  exact hind.card_le_indepNum
+
 /-- A set of vertices that is not independent contains two adjacent vertices. -/
 theorem exists_adj_of_not_isIndepSet {s : Set V} (h : ¬G.IsIndepSet s) :
     ∃ v ∈ s, ∃ w ∈ s, G.Adj v w := by
@@ -184,6 +216,19 @@ theorem isIndepSet_iff_disjoint_edgeFinset_sym2 [Fintype G.edgeSet] {s : Finset 
   have hadj : G.Adj a b := mem_edgeFinset.1 he
   rw [Finset.mk_mem_sym2_iff] at hes
   exact h hes.1 hes.2 hadj.ne hadj
+
+/-- The degrees of the vertices of an independent set sum to at most the number of edges: no
+edge meets two vertices of an independent set. -/
+theorem IsIndepSet.sum_degree_le_card_edgeFinset [G.LocallyFinite] [Fintype G.edgeSet]
+    {s : Finset V} (hs : G.IsIndepSet (s : Set V)) : ∑ u ∈ s, G.degree u ≤ #G.edgeFinset := by
+  classical
+  simp_rw [← card_incidenceFinset_eq_degree]
+  rw [← Finset.card_biUnion]
+  · exact Finset.card_le_card (Finset.biUnion_subset.2 fun u _ ↦ G.incidenceFinset_subset u)
+  · intro a ha b hb hab
+    simpa only [Function.onFun, ← Finset.disjoint_coe, coe_incidenceFinset,
+      Set.disjoint_iff_inter_eq_empty] using
+      G.incidenceSet_inter_incidenceSet_of_not_adj (hs ha hb hab) hab
 
 /-- A graph without `n`-cliques has clique number less than `n`. -/
 theorem CliqueFree.cliqueNum_lt {n : ℕ} (h : G.CliqueFree n) : G.cliqueNum < n := by
@@ -214,7 +259,7 @@ theorem card_cliqueFinset_two [Fintype V] [DecidableEq V] [DecidableRel G.Adj] :
   refine Finset.card_bij (fun e _ ↦ e.toFinset) (fun e he ↦ ?_)
     (fun e₁ _ e₂ _ h ↦ Sym2.ext fun a ↦ by rw [← Sym2.mem_toFinset, h, Sym2.mem_toFinset])
     (fun s hs ↦ ?_)
-  · induction e using Sym2.ind with | h x y =>
+  · induction e using Sym2.ind with | mk x y =>
     rw [mem_edgeFinset, mem_edgeSet] at he
     rw [Sym2.toFinset_mk_eq, mem_cliqueFinset_iff, isNClique_iff, Finset.coe_pair, isClique_pair,
       Finset.card_pair he.ne]

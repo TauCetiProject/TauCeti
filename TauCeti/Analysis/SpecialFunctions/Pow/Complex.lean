@@ -108,6 +108,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(0, ∞)`, on `[0, ∞)`, and everywhere when `0 < s.re`.
 * `TauCeti.ofReal_cpow_mul_inv_mul_inv_cpow` -- for `a > 0` and `w` off the negative real axis,
   `a ^ s * (a⁻¹ * w⁻¹) ^ s = w ^ (-s)`.
+* `Complex.cpow_neg_mul_div_ofReal_cpow_add` -- cancel a principal power against a shifted
+  power scaled by a nonnegative real, including at zero when the shift is nonzero.
 * `Complex.normSq_rpow` -- `normSq z ^ σ = ‖z‖ ^ (2 σ)`.
 * `Complex.mul_cpow_sub_one` -- `x * x ^ (s - 1) = x ^ s` for `x ≠ 0`.
 * `Complex.exp_log_add_mul` -- split an exponential at a principal logarithm.
@@ -713,6 +715,21 @@ theorem norm_natCast_add_two_cpow_neg_sub_sub_le {z : ℂ} (hz : 0 ≤ z.re) {k 
 end TauCeti
 
 namespace Complex
+
+/-- Cancellation of a principal power against a shifted power scaled by a nonnegative real:
+`z^{−s} (z/r)^{s+t} = z^t/r^{s+t}`. At zero this holds when `t ≠ 0`. -/
+theorem cpow_neg_mul_div_ofReal_cpow_add (s t z : ℂ) {r : ℝ} (hr : 0 ≤ r)
+    (h : z ≠ 0 ∨ t ≠ 0) :
+    z ^ (-s) * (z / r) ^ (s + t) = z ^ t / (r : ℂ) ^ (s + t) := by
+  by_cases hz : z = 0
+  · subst z
+    have ht := h.resolve_left (not_not.mpr rfl)
+    by_cases hs : s = 0
+    · simp [hs, zero_cpow ht]
+    · simp [zero_cpow (neg_ne_zero.mpr hs), zero_cpow ht]
+  rw [TauCeti.div_ofReal_cpow hr, cpow_add _ _ hz, cpow_neg]
+  have hp : z ^ s ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hz)
+  field_simp
 
 /-- A real power of `normSq z = ‖z‖ ^ 2` is a real power of the norm:
 `normSq z ^ σ = ‖z‖ ^ (2 σ)`. -/

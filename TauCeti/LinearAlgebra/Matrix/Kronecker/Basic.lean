@@ -31,10 +31,17 @@ pairing factors as the product of the two factor pairings.
 * `Matrix.dotProduct_one_kronecker_mulVec`: the pairing for `1 ⊗ₖ A` is the sum of the
   pairings for `A` on its blocks.
 * `Matrix.kronecker_mulVec_mul`: `A ⊗ₖ B` acts on a product vector componentwise.
+* `Matrix.sum_sum_kronecker`: the entry sum of `A ⊗ₖ B` is the product of the entry sums.
 * `Matrix.single_one_kronecker_mul_single_one_kronecker`: two block matrices multiply blockwise.
 * `Matrix.list_prod_ofFn_single_kronecker`: the product of the block matrices along a chain.
 * `Matrix.mul_dotProduct_kronecker_mulVec_mul`: the dot product of `A ⊗ₖ B` on pure coordinate
   tensors `p ↦ a p.fst * b p.snd` factors.
+* `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
+  the Kronecker product of the diagonal matrices of `ε` and `ε'`.
+
+## Main definitions
+
+* `TauCeti.pairSigns ε ε'`: the signs `(r, c) ↦ ε r * ε' c` on the entries of `R × C` matrices.
 -/
 
 public section
@@ -85,6 +92,13 @@ theorem kronecker_mulVec_mul {R m n m' n' : Type*} [CommSemiring R] [Fintype n] 
   simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
 
+/-- The sum of the entries of a Kronecker product is the product of the sums of the entries of
+the two factors. -/
+theorem sum_sum_kronecker {R l m n p : Type*} [NonUnitalNonAssocSemiring R] [Fintype l]
+    [Fintype m] [Fintype n] [Fintype p] (A : Matrix l m R) (B : Matrix n p R) :
+    ∑ x, ∑ y, (A ⊗ₖ B) x y = (∑ i, ∑ j, A i j) * ∑ k, ∑ k', B k k' := by
+  simp only [Fintype.sum_prod_type, kroneckerMap_apply, Finset.sum_mul_sum]
+
 variable {R l m : Type*} [Semiring R] [Fintype l] [DecidableEq l] [Fintype m] [DecidableEq m]
 
 omit [Fintype l] [Fintype m] [DecidableEq m] in
@@ -129,3 +143,34 @@ theorem mul_dotProduct_kronecker_mulVec_mul {R l m n p : Type*} [CommSemiring R]
   exact mul_mul_mul_comm ..
 
 end Matrix
+
+namespace TauCeti
+
+open Matrix
+
+variable {R C : Type*}
+
+/-- For sign vectors `ε` on `R` and `ε'` on `C`, the signs `(r, c) ↦ ε r * ε' c` on the entries of
+`R × C` matrices: the signs of the hermitian form on maps from a space of signs `ε'` to a space of
+signs `ε`, the row index `r ∈ R` being a coordinate of the target and the column index `c ∈ C` a
+coordinate of the source. -/
+def pairSigns (ε : R → ℤˣ) (ε' : C → ℤˣ) (i : R × C) : ℤˣ := ε i.1 * ε' i.2
+
+/-- The sign of `pairSigns ε ε'` at `(r, c)` is `ε r * ε' c`. -/
+@[simp]
+theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
+    pairSigns ε ε' (r, c) = ε r * ε' c :=
+  (rfl)
+
+/-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
+matrices of `ε` and of `ε'`. -/
+theorem diagonal_pairSigns {A : Type*} [NonAssocRing A] [DecidableEq R] [DecidableEq C]
+    (ε : R → ℤˣ) (ε' : C → ℤˣ) :
+    diagonal (fun i ↦ ((pairSigns ε ε' i : ℤ) : A)) =
+      diagonal (fun r ↦ ((ε r : ℤ) : A)) ⊗ₖ diagonal (fun c ↦ ((ε' c : ℤ) : A)) := by
+  rw [diagonal_kronecker_diagonal]
+  congr 1
+  ext ⟨r, c⟩
+  rw [pairSigns_apply, Units.val_mul, Int.cast_mul]
+
+end TauCeti

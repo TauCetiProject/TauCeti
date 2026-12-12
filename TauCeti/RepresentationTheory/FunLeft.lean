@@ -54,6 +54,10 @@ version of Higman's criterion up to `c`. Such weights are characterised in
 * `Representation.funLeft_trivial_apply`: for the trivial representation on `A`, the translation
   of functions.
 * `Representation.mem_invariants_funLeft_iff`: the invariant functions.
+* `Representation.le_stabilizer_funLeft_trivial_iff`: for the trivial action on the values, the
+  subgroups fixing a function are those under which it is invariant.
+* `Representation.funLeft_trivial_comp_apply_eq_self`: the same for one element, after
+  restriction along a group homomorphism.
 * `Representation.map_proj_invariants_funLeft`: the values at `x` of the invariant functions are
   the invariants of the stabilizer of `x`.
 * `Representation.cutoffAverage`: the average of a function against a function `c` whose
@@ -112,6 +116,23 @@ theorem funLeft_apply (g : G) (φ : X → A) (x : X) : ρ.funLeft X g φ x = ρ 
 theorem funLeft_trivial_apply (g : G) (φ : X → A) :
     (trivial k G A).funLeft X g φ = fun x ↦ φ (g⁻¹ • x) :=
   (rfl)
+
+variable (k) in
+/-- For the trivial action on the values, a subgroup `H` fixes `φ : X → A` under translation exactly
+when `φ` is `H`-invariant: `φ (h • x) = φ x` for all `h ∈ H` and `x`. -/
+theorem le_stabilizer_funLeft_trivial_iff {H : Subgroup G} {φ : X → A} :
+    H ≤ ((trivial k G A).funLeft X).stabilizer φ ↔ ∀ h ∈ H, ∀ x, φ (h • x) = φ x := by
+  refine ⟨fun hH h hh x ↦ ?_, fun hφ h hh ↦ mem_stabilizer.2 (funext fun x ↦ ?_)⟩
+  · simpa using congrFun (mem_stabilizer.1 (hH (inv_mem hh))) x
+  · simpa using hφ _ (inv_mem hh) x
+
+variable (k) in
+/-- For the trivial action on the values and a group homomorphism `f : H →* G`, the restriction of
+the translation representation along `f` fixes `φ : X → A` at every `h` with
+`φ (f h • x) = φ x` for all `x`. -/
+theorem funLeft_trivial_comp_apply_eq_self {H : Type*} [Group H] (f : H →* G) {h : H}
+    {φ : X → A} (hφ : ∀ x, φ (f h • x) = φ x) : ((trivial k G A).funLeft X).comp f h φ = φ :=
+  funext fun x ↦ by simpa using (hφ ((f h)⁻¹ • x)).symm
 
 end FunLeft
 

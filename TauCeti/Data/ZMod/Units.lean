@@ -336,6 +336,17 @@ theorem ZMod.unitsMap_neg {m n : ℕ} (hmn : m ∣ n) (u : (ZMod n)ˣ) :
     ZMod.unitsMap hmn (-u) = -ZMod.unitsMap hmn u := by
   rw [ZMod.unitsMap_def, Units.map_neg]
 
+/-- For `m ∣ n` and `a` prime to `n`, the class of `-a` reduces to a sign modulo `m` exactly
+when `a ≡ ±1 (mod m)`. -/
+theorem ZMod.unitsMap_neg_unitOfCoprime_eq_one_or_neg_one_iff {m n : ℕ} (hmn : m ∣ n) {a : ℕ}
+    (ha : Nat.Coprime a n) :
+    (ZMod.unitsMap hmn (-ZMod.unitOfCoprime a ha) = 1 ∨
+        ZMod.unitsMap hmn (-ZMod.unitOfCoprime a ha) = -1) ↔
+      (a : ZMod m) = 1 ∨ (a : ZMod m) = -1 := by
+  rw [ZMod.unitsMap_neg, ZMod.unitsMap_unitOfCoprime, Units.ext_iff, Units.ext_iff]
+  simp only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
+    or_comm]
+
 /-- For `m ∣ n`, the class of a natural number `a` prime to `n` lies in the kernel of the reduction
 `ZMod.unitsMap : (ZMod n)ˣ →* (ZMod m)ˣ` exactly when `a ≡ 1 (mod m)`. -/
 theorem ZMod.unitOfCoprime_mem_ker_unitsMap_iff {m n : ℕ} (hmn : m ∣ n) {a : ℕ}

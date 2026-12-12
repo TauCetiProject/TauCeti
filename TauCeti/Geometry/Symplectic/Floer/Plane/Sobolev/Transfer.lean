@@ -45,6 +45,10 @@ plane.
   its derivative in the end lift control each other
   (`norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_realChart_cylindricalEndLift` and
   `norm_fderiv_comp_realChart_cylindricalEndLift_le`, in the namespace `TauCeti.Floer.PSSPlane`).
+  The weighted conformal scale is `r √ρ = 2π / √(1 + exp (-4π s))`
+  (`TauCeti.Floer.PSSPlane.endLiftBandChart_scale_mul_sqrt_cylindricalWeight`), so it tends to `2π`
+  far out on the end
+  (`TauCeti.Floer.PSSPlane.tendsto_endLiftBandChart_scale_mul_sqrt_cylindricalWeight`).
 * **The end cutoffs.** The end cutoff at the height `T` (`TauCeti.Floer.PSSPlane.endCutoff`) is
   the radial cutoff `ψ(exp (-4π T) |w|² - 1)`, for the smooth transition function `ψ`. Read in the
   end lift it vanishes below the height `T - 1` and is one beyond the height `T + 1`, and `|β|`,
@@ -53,9 +57,10 @@ plane.
   with the end cutoffs are bounded uniformly in `T`
   (`TauCeti.Floer.PSSPlane.exists_forall_norm_transferCoeff_endCutoff_le`), and beyond the height
   `T + 1` they are that of the cutoff `1`
-  (`TauCeti.Floer.PSSPlane.transferCoeff_endCutoff_of_add_one_le`). The transfer with the end
-  cutoff at the height `1` is a bounded operator `TauCeti.Floer.PSSPlane.farEndTransfer` from
-  `W^{1,2}(ℝ × S¹, V)` to `W^{1,2}(ℂ, V)`.
+  (`TauCeti.Floer.PSSPlane.transferCoeff_endCutoff_of_add_one_le`), while below the height `T - 1`
+  they vanish (`TauCeti.Floer.PSSPlane.transferCoeff_endCutoff_of_le_sub_one`). The transfer with
+  the end cutoff at the height `1` is a bounded operator `TauCeti.Floer.PSSPlane.farEndTransfer`
+  from `W^{1,2}(ℝ × S¹, V)` to `W^{1,2}(ℂ, V)`.
 
 These are the coordinate changes that a right inverse of the linearized operator along the
 pre-glued plane `TauCeti.Floer.PSSPlane.preglueEnd x u v R`, bounded independently of `R`, is
@@ -343,6 +348,41 @@ theorem endLiftBandChart_scale_mul_sqrt_cylindricalWeight_le_two_mul_pi (ζ : �
   rw [endLiftBandChart_scale, endLiftBandChart_chart, sq_endLiftScale]
   linarith [cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le positive ζ]
 
+/-- The weighted conformal scale of the end lift at the height `s` is `2π / √(1 + exp (-4π s))`:
+the conformal scale is `2π |w|` and the weight `(1 + |w|²)⁻¹`, for `|w| = exp (2π s)`. -/
+theorem endLiftBandChart_scale_mul_sqrt_cylindricalWeight (ζ : ℝ × ℝ) :
+    endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) =
+      2 * π / √(1 + Real.exp (-(4 * π * ζ.1))) := by
+  have he : Real.exp (2 * π * ζ.1) ^ 2 * Real.exp (-(4 * π * ζ.1)) = 1 := by
+    rw [sq, ← Real.exp_add, ← Real.exp_add, ← Real.exp_zero]
+    ring_nf
+  -- `√(1 + |w|²) = |w| √(1 + |w|⁻²)` for `|w| = exp (2π s)`.
+  have hs : √(1 + Real.exp (2 * π * ζ.1) ^ 2) =
+      Real.exp (2 * π * ζ.1) * √(1 + Real.exp (-(4 * π * ζ.1))) := by
+    have h : 1 + Real.exp (2 * π * ζ.1) ^ 2 =
+        (Real.exp (2 * π * ζ.1) * √(1 + Real.exp (-(4 * π * ζ.1)))) ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt (by positivity)]
+      linear_combination -he
+    rw [h, Real.sqrt_sq (by positivity)]
+  rw [endLiftBandChart_scale, endLiftBandChart_chart, endLiftScale_apply, cylindricalWeight_apply,
+    norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.sqrt_inv, hs]
+  field_simp
+
+/-- **The weighted conformal scale of the end lift tends to `2π`** far out on the end, uniformly in
+the angular coordinate: the metric `ρ |dw|²` of the plane is asymptotic to `4π²` times the
+cylindrical metric `ds² + dt²` of the end. -/
+theorem tendsto_endLiftBandChart_scale_mul_sqrt_cylindricalWeight :
+    Tendsto (fun ζ ↦ endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)))
+      (comap Prod.fst atTop) (𝓝 (2 * π)) := by
+  simp only [endLiftBandChart_scale_mul_sqrt_cylindricalWeight]
+  have h : Tendsto (fun s : ℝ ↦ Real.exp (-(4 * π * s))) atTop (𝓝 0) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_id.const_mul_atTop (by positivity : (0 : ℝ) < 4 * π))
+  have hc : Tendsto (fun s : ℝ ↦ 2 * π / √(1 + Real.exp (-(4 * π * s)))) atTop
+      (𝓝 (2 * π / √(1 + 0))) :=
+    tendsto_const_nhds.div (tendsto_const_nhds.add h).sqrt (by norm_num)
+  simpa [Function.comp_def] using hc.comp tendsto_comap
+
 /-! ### The derivative in the end lift -/
 
 section EndLiftDerivative
@@ -527,6 +567,13 @@ theorem transferCoeff_endCutoff_of_add_one_le {T : ℝ} {ζ : ℝ × ℝ} (hζ :
       endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ :=
   endLiftBandChart.transferCoeff_eq_of_eq_one (endCutoff_realChart_positive_eq_one hζ)
     (fderiv_endCutoff_realChart_positive_eq_zero (Or.inr hζ))
+
+/-- Below the height `T - 1` of the end lift, where the end cutoff at the height `T` vanishes to
+first order, the jet coefficient of the transfer with it vanishes. -/
+theorem transferCoeff_endCutoff_of_le_sub_one {T : ℝ} {ζ : ℝ × ℝ} (hζ : ζ.1 ≤ T - 1) :
+    endLiftBandChart.transferCoeff (V := V) cylindricalWeight (endCutoff T) ζ = 0 :=
+  endLiftBandChart.transferCoeff_eq_zero_of_eq_zero (endCutoff_realChart_positive_eq_zero hζ)
+    (fderiv_endCutoff_realChart_positive_eq_zero (Or.inl hζ))
 
 /-- The jet coefficient of the transfer along the end lift with an end cutoff is essentially
 bounded. -/

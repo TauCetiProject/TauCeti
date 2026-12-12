@@ -90,6 +90,14 @@ theorem toFiniteIdele_ofAdicCompletion (v : HeightOneSpectrum R) (u : (v.adicCom
   Units.ext (by
     simp only [coe_toFiniteIdele, val_ofAdicCompletion_apply, coe_unitsOfAdicCompletion_apply])
 
+/-- The idele concentrated at a finite place `v` is the finite idele concentrated at `v`,
+extended by `1` at the infinite places. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele
+    (v : HeightOneSpectrum R) (u : (v.adicCompletion K)ˣ) :
+    IdeleGroup.ofAdicCompletion R K v u = ofFiniteIdele R K (unitsOfAdicCompletion K v u) :=
+  Units.ext (by
+    rw [val_ofAdicCompletion_apply, coe_ofFiniteIdele, coe_unitsOfAdicCompletion_apply])
+
 end NumberField.IdeleGroup
 
 namespace ClassGroup

@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
@@ -24,6 +25,8 @@ of torsion-free modules (`Submodule.free_of_fg_of_valuationRing`). These results
 for studying Fitting ideals over valuation rings. Consequently the torsion submodule of a finitely
 generated module is a direct summand, hence finitely generated
 (`Submodule.finite_torsion_of_valuationRing`).
+More generally, the kernel of a linear map from a finitely generated module to a torsion-free
+module is a direct summand (`LinearMap.isComplemented_ker_of_valuationRing`).
 -/
 
 public section
@@ -47,6 +50,16 @@ theorem Submodule.free_of_fg_of_valuationRing [Module.IsTorsionFree R M] {S : Su
 
 example [Module.Free R M] (S : Submodule R M) (hS : S.FG) : Module.Free R S :=
   Submodule.free_of_fg_of_valuationRing hS
+
+/-- Over a valuation ring, the kernel of a linear map from a finitely generated module to a
+torsion-free module is a direct summand: the range is finitely generated and torsion-free, hence
+free. -/
+theorem LinearMap.isComplemented_ker_of_valuationRing {N P : Type*} [AddCommGroup N] [Module R N]
+    [Module.Finite R N] [AddCommGroup P] [Module R P] [Module.IsTorsionFree R P]
+    (f : N →ₗ[R] P) : IsComplemented (LinearMap.ker f) := by
+  have : Module.Free R (LinearMap.range f) :=
+    Submodule.free_of_fg_of_valuationRing (LinearMap.range_eq_map f ▸ Module.Finite.fg_top.map f)
+  simpa using isComplemented_ker_of_surjective f.rangeRestrict f.surjective_rangeRestrict
 
 /-- Over a valuation ring, the torsion submodule of a finitely generated module is finitely
 generated: the quotient by it is finitely generated and torsion-free, hence free, so the torsion

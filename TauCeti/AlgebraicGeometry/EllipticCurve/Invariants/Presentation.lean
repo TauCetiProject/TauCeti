@@ -93,7 +93,7 @@ private lemma exists_relation_dvd (P : MvPolynomial (Fin 3) ℤ) :
 `C₄³ - C₆² - 1728D`. -/
 theorem ker_aeval_c₄_c₆_Δ {R : Type*} [CommRing R] [Algebra ℤ R] (W : WeierstrassCurve R)
     (hind : AlgebraicIndependent ℤ ![W.c₄, W.c₆]) :
-    RingHom.ker (aeval (R := ℤ) ![W.c₄, W.c₆, W.Δ]) =
+    RingHom.ker (aeval (R := ℤ) ![W.c₄, W.c₆, W.Δ] : MvPolynomial (Fin 3) ℤ →+* R) =
       Ideal.span {X 0 ^ 3 - X 1 ^ 2 - 1728 * X 2} := by
   have hrel : aeval (R := ℤ) ![W.c₄, W.c₆, W.Δ] relation = 0 := by
     simp only [map_sub, map_pow, map_mul, map_ofNat, aeval_X]
@@ -101,7 +101,7 @@ theorem ker_aeval_c₄_c₆_Δ {R : Type*} [CommRing R] [Algebra ℤ R] (W : Wei
       Matrix.tail_cons]
     linear_combination -W.c_relation
   refine le_antisymm (fun P hP ↦ ?_) ((Ideal.span_le (α := MvPolynomial (Fin 3) ℤ)).mpr ?_)
-  · rw [RingHom.mem_ker] at hP
+  · rw [RingHom.mem_ker, RingHom.coe_coe] at hP
     rw [Ideal.mem_span_singleton]
     obtain ⟨n, Q, k, hk⟩ := exists_relation_dvd P
     -- Evaluating at the invariants, the polynomial `Q` in `C₄` and `C₆` vanishes.

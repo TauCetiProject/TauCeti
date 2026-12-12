@@ -42,7 +42,8 @@ sense of Mathlib's `MonoidalLeftAction`, that is, a coherent categorical action 
   the case for the discrete modules of a topological ring (`TauCeti.discreteModules`) when `H`
   acts by homeomorphisms, and for the smooth modules for a family of left ideals
   (`TauCeti.smoothModules`) when each twist preserves the family up to cofinality. The action
-  then restricts to these full subcategories.
+  then restricts to these full subcategories (`MonoidHom.discreteModulesMonoidalLeftAction`,
+  `MonoidHom.smoothModulesMonoidalLeftAction`).
 * `RingHom.leftLinearRestrictScalars`: restriction of scalars along a ring homomorphism
   intertwining two such actions is equivariant for the twisting actions, with identity lineators.
 
@@ -355,6 +356,67 @@ lemma isStableUnderLeftAction_smoothModules {ι : Type*} (J : ι → Submodule A
     (TauCeti.smoothModules.{v} J).IsStableUnderLeftAction (Discrete H) :=
   isStableUnderLeftAction_restrictScalarsMonoidalLeftAction_iff.2 fun h _ hM =>
     TauCeti.smoothModules_restrictScalars _ (hJ h) hM
+
+/-- The twisting action of `H` on the discrete modules of a topological ring `A`, when `H` acts by
+homeomorphisms: the restriction of `MonoidHom.restrictScalarsMonoidalLeftAction a` to the full
+subcategory `TauCeti.discreteModules A`. -/
+-- Exposed so that the action is definitionally the restriction of the twisting action on all
+-- modules, as needed to compare it with twisting actions on other full subcategories.
+@[expose, instance_reducible]
+noncomputable def discreteModulesMonoidalLeftAction [TopologicalSpace A]
+    (ha : ∀ h, Continuous (a h).symm) :
+    MonoidalLeftAction (Discrete H) (TauCeti.discreteModules.{v} A).FullSubcategory :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := a.isStableUnderLeftAction_discreteModules.{v} ha
+  inferInstance
+
+/-- An element `h` twists a discrete module by restricting its scalars along `(a h)⁻¹`. -/
+lemma discreteModulesMonoidalLeftAction_actionObj_obj [TopologicalSpace A]
+    (ha : ∀ h, Continuous (a h).symm) (h : Discrete H)
+    (M : (TauCeti.discreteModules.{v} A).FullSubcategory) :
+    letI := a.discreteModulesMonoidalLeftAction ha
+    (h ⊙ₗ M).obj = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).obj M.obj :=
+  (rfl)
+
+/-- An element `h` twists a morphism of discrete modules by restricting its scalars along
+`(a h)⁻¹`. -/
+lemma discreteModulesMonoidalLeftAction_actionHomRight_hom [TopologicalSpace A]
+    (ha : ∀ h, Continuous (a h).symm) (h : Discrete H)
+    {M N : (TauCeti.discreteModules.{v} A).FullSubcategory} (f : M ⟶ N) :
+    letI := a.discreteModulesMonoidalLeftAction ha
+    (h ⊴ₗ f).hom = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).map f.hom :=
+  (rfl)
+
+/-- The twisting action of `H` on the modules that are smooth for a family `J` of left ideals,
+when each twist preserves the family up to cofinality: the restriction of
+`MonoidHom.restrictScalarsMonoidalLeftAction a` to the full subcategory `TauCeti.smoothModules J`.
+-/
+-- Exposed so that the action is definitionally the restriction of the twisting action on all
+-- modules, as needed to compare it with twisting actions on other full subcategories.
+@[expose, instance_reducible]
+noncomputable def smoothModulesMonoidalLeftAction {ι : Type*} (J : ι → Submodule A A)
+    (hJ : ∀ h i, ∃ i', J i' ≤ Ideal.comap (a h).symm (J i)) :
+    MonoidalLeftAction (Discrete H) (TauCeti.smoothModules.{v} J).FullSubcategory :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  letI := a.isStableUnderLeftAction_smoothModules.{v} J hJ
+  inferInstance
+
+/-- An element `h` twists a smooth module by restricting its scalars along `(a h)⁻¹`. -/
+lemma smoothModulesMonoidalLeftAction_actionObj_obj {ι : Type*} (J : ι → Submodule A A)
+    (hJ : ∀ h i, ∃ i', J i' ≤ Ideal.comap (a h).symm (J i)) (h : Discrete H)
+    (M : (TauCeti.smoothModules.{v} J).FullSubcategory) :
+    letI := a.smoothModulesMonoidalLeftAction J hJ
+    (h ⊙ₗ M).obj = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).obj M.obj :=
+  (rfl)
+
+/-- An element `h` twists a morphism of smooth modules by restricting its scalars along
+`(a h)⁻¹`. -/
+lemma smoothModulesMonoidalLeftAction_actionHomRight_hom {ι : Type*} (J : ι → Submodule A A)
+    (hJ : ∀ h i, ∃ i', J i' ≤ Ideal.comap (a h).symm (J i)) (h : Discrete H)
+    {M N : (TauCeti.smoothModules.{v} J).FullSubcategory} (f : M ⟶ N) :
+    letI := a.smoothModulesMonoidalLeftAction J hJ
+    (h ⊴ₗ f).hom = (ModuleCat.restrictScalars ((a h.as).symm : A →+* A)).map f.hom :=
+  (rfl)
 
 end MonoidHom
 

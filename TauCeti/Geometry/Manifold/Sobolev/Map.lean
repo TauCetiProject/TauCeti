@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+public import TauCeti.Geometry.Manifold.Sobolev.FirstOrder
 public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 
 /-!
@@ -32,7 +32,10 @@ members of the usual `W^{1,p}_loc` class of a manifold with boundary.
 For a finite-dimensional source model with Haar `volume` and a complete target model, `C¹` maps
 between `C¹` manifolds are members for every exponent (`ContMDiff.isSobolevMap`), and the identity
 and constant maps are members for every exponent. When `volume` is finite on compacts, the class
-decreases in the exponent (`TauCeti.IsSobolevMap.mono_exponent`).
+decreases in the exponent (`TauCeti.IsSobolevMap.mono_exponent`). For a normed space seen as a
+manifold over itself as target, the class consists of the continuous members of the class
+`TauCeti.MemW1pLocM` of functions on `M` (`TauCeti.isSobolevMap_iff_memW1pLocM`). Independence of
+the atlas is proved in `TauCeti.Geometry.Manifold.Sobolev.Map.Atlas`.
 
 ## References
 
@@ -120,6 +123,16 @@ theorem IsSobolevMap.continuous (hf : IsSobolevMap I J p f) : Continuous f :=
 theorem IsSobolevMap.memW1pLoc (hf : IsSobolevMap I J p f) (x : M) :
     MemW1pLoc p (chartDomain I J f x) (writtenInExtChartAt I J x f) :=
   hf.2 x
+
+/-- **Normed targets.** For a normed space `E'` seen as a manifold over itself, a map `f : M → E'`
+is in `W^{1,p}_loc(M, E')` exactly when it is continuous and in the class `W^{1,p}_loc(M; E')` of
+functions on `M`. -/
+theorem isSobolevMap_iff_memW1pLocM {f : M → E'} :
+    IsSobolevMap I 𝓘(ℝ, E') p f ↔ Continuous f ∧ MemW1pLocM I p f := by
+  rw [isSobolevMap_iff, memW1pLocM_iff]
+  refine and_congr_right fun _ ↦ forall_congr' fun x ↦ ?_
+  rw [show chartDomain I 𝓘(ℝ, E') f x = ⟨_, isOpen_interior⟩ from Opens.ext coe_chartDomain]
+  simp [writtenInExtChartAt]
 
 /-- `W^{1,p}_loc(M, N)` decreases in the exponent. -/
 theorem IsSobolevMap.mono_exponent [IsFiniteMeasureOnCompacts (volume : Measure E)]

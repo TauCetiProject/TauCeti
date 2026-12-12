@@ -54,7 +54,9 @@ is finite exactly when `det A ≠ 0`
 `1 - A`, it counts the fixed points of the toral automorphism induced by `A`
 (`AddCircle.nat_card_fixedPoints_generalLinearGroup_smul`). When `det A ≠ 0` the map of the torus
 induced by `A` is moreover surjective, `[t]` being the image of `[A⁻¹ t]`
-(`Matrix.smulVecHom_addCircle_surjective`).
+(`Matrix.smulVecHom_addCircle_surjective`), and only then
+(`Matrix.smulVecHom_addCircle_surjective_iff`): when `det A = 0`, a nonzero integer vector `w` with
+`w A = 0` gives a character of the torus vanishing on the image of `A`.
 -/
 
 public section
@@ -348,5 +350,24 @@ theorem smulVecHom_addCircle_surjective {A : Matrix ι ι ℤ} (hA : A.det ≠ 0
   obtain ⟨t, rfl⟩ := AddCircle.exists_pi_coe_eq y
   refine ⟨fun i ↦ (((A.map ((↑) : ℤ → K))⁻¹ *ᵥ t) i : AddCircle p), ?_⟩
   rw [smulVecHom_coe_pi, mulVec_mulVec, mul_nonsing_inv _ (isUnit_det_map_intCast hA), one_mulVec]
+
+/-- **Surjectivity of an integer matrix acting on a torus.** A square integer matrix `A` induces a
+surjective map of the torus `ι → AddCircle p` exactly when `det A ≠ 0`. When `det A = 0`, a nonzero
+integer vector `w` with `w A = 0` gives a character `x ↦ ∑ i, w i • x i` of the torus which vanishes
+on the image of `A` but not on the whole torus. -/
+theorem smulVecHom_addCircle_surjective_iff (A : Matrix ι ι ℤ) :
+    Function.Surjective (A.smulVecHom (AddCircle p)) ↔ A.det ≠ 0 := by
+  refine ⟨fun hs hA ↦ ?_, smulVecHom_addCircle_surjective p⟩
+  obtain ⟨w, hw, hwA⟩ := exists_vecMul_eq_zero_iff.2 hA
+  obtain ⟨j, hj⟩ : ∃ j, w j ≠ 0 := Function.ne_iff.1 hw
+  -- A point `[s]` of the circle which is not `0`; the circle is infinite.
+  obtain ⟨y, hy⟩ := exists_ne (0 : AddCircle p)
+  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective y
+  -- The character `x ↦ ∑ i, w i • x i` vanishes on the image of `A`, since `w A = 0`, but it
+  -- sends the point `(0, …, [s / w j], …, 0)` to `[s] ≠ 0`.
+  obtain ⟨x, hx⟩ := hs (Pi.single j ((s / (w j : K) : K) : AddCircle p))
+  have h := sum_smul_smulVecHom_apply A (AddCircle p) w x
+  rw [hx, hwA] at h
+  exact hy (by simpa [Pi.single_apply, ← AddCircle.intCast_div_mul_eq_zsmul, hj] using h)
 
 end Matrix

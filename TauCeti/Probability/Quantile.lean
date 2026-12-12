@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.MeasureTheory.Function.Monotone
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
@@ -117,7 +118,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurable_upperQuantile_cdf_family` its parameterized-family form;
 * `MeasureTheory.Measure.map_quantile_volume_Ioo` — inverse transform sampling: the quantile
   function pushes the uniform law on `Ioo 0 1` forward to the original law, packaged as
-  `MeasureTheory.Measure.measurePreserving_quantile`;
+  `MeasureTheory.Measure.measurePreserving_quantile`, and
+  `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
+  coordinates;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
   `MeasureTheory.Measure.integrableOn_quantile_iff`;
@@ -985,6 +988,20 @@ theorem map_quantile_volume_Ioo (μ : Measure ℝ) [IsProbabilityMeasure μ] :
       have hlt : s < 1 := lt_of_le_of_ne (hsc.trans (cdf_le_one μ x)) hs1
       exact ⟨(quantile_le_iff μ hs0 hlt).mpr hsc, hs0, hlt⟩
   rw [hsub, measure_sdiff_null (measure_singleton _), Real.volume_Ioc, sub_zero]
+
+/-- **Inverse transform sampling for a sample.** Applying the quantile function of a probability
+law `P` on `ℝ` to every coordinate pushes the product of uniform laws on the open unit interval
+forward to the product law `P ^ κ`.
+
+Adapted from B. Braams, [lean-CKSD](https://github.com/bjbraams/lean-CKSD),
+`CKSD/Nonparametric/GoodnessOfFit.lean`, `CKSD.pi_eq_map_pi_quantile`. -/
+theorem map_pi_quantile_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P] (κ : Type*)
+    [Fintype κ] :
+    (Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).map
+      (fun u i ↦ P.quantile (u i)) = Measure.pi fun _ : κ ↦ P := by
+  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
+  rw [Measure.pi_map_pi fun _ ↦ (measurable_quantile P).aemeasurable]
+  simp only [map_quantile_volume_Ioo P]
 
 /-- Inverse transform sampling, as a measure-preserving map from the uniform law on the open unit
 interval. -/

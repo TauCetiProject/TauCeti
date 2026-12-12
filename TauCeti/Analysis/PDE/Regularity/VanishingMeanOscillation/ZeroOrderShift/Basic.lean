@@ -177,7 +177,8 @@ theorem exists_field_forall_energyFormH1_restrictL_eq
     push_cast
     ring
   refine ⟨H, fun {p} hp => hc ▸ hHle hp, fun φ => ?_⟩
-  have hH1 : MemLp H 1 (volume.restrict B) := (hHle le_rfl).trans_lt
+  have hH1 : MemLp H 1 (volume.restrict B) := (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 <|
+    (hHle le_rfl).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (memLp_one_iff_integrable.2
       (hf.integrable one_le_two)).eLpNorm_lt_top)
   -- The weak equation on the ball, tested against `φ`.
@@ -518,6 +519,46 @@ theorem exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le {lam
     measurableSet_ball ham.restrict (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne hδ
     ((setLAverage_enorm_sub_setAverage_le_vmoModulus _ volume c hrr).trans hη)
 
+/-- **The VMO modulus controls the mean oscillation relative to a set.** Let `a` be measurable
+and uniformly elliptic with constants `λ, Λ` on `ℝ^{n+1}`, and let the VMO modulus of its operators
+at the scale `r₀` be at most `δ ≥ 0`. Then for every set `S` and every ball `B` of radius at most
+`r₀`, some constant matrix `A_B`, uniformly elliptic on `S` with the constants of `a`, has
+`⨍_B 1_S ‖a - A_B‖ ≤ δ`. This is the oscillation hypothesis of the estimates on Reifenberg-flat
+domains, such as `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. -/
+theorem forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le {lam Lam : ℝ}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ham : AEStronglyMeasurable a volume)
+    (hell : UniformlyEllipticOn univ a lam Lam) {r₀ δ : ℝ} (hδ : 0 ≤ δ)
+    (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ)
+    (S : Set (EuclideanSpace ℝ (Fin (n + 1)))) :
+    ∀ (z : EuclideanSpace ℝ (Fin (n + 1))) (ρ : ℝ), 0 < ρ → ρ ≤ r₀ →
+      ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn S (fun _ => A) lam Lam ∧
+          ⨍ w in ball z ρ, S.indicator
+            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ := by
+  intro z ρ hρ hρr
+  obtain ⟨A, hA, havg⟩ :=
+    exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le ham hell hδ hη z ρ hρ hρr
+  refine ⟨A, hA.const_of_mem (mem_ball_self hρ) S, le_trans ?_ havg⟩
+  -- The deviation `‖a - A‖` is integrable on the ball, and its restriction to `S` is smaller.
+  set f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := fun w =>
+    ‖matrixBilinearForm (a w) - matrixBilinearForm A‖
+  have hint : IntegrableOn f (ball z ρ) := by
+    have hop : IntegrableOn (fun w => toEuclideanCLM (𝕜 := ℝ) (a w)) (ball z ρ) :=
+      ((hell.locallyIntegrable_toEuclideanCLM ham).integrableOn_isCompact
+        (isCompact_closedBall z ρ)).mono_set ball_subset_closedBall
+    refine Integrable.congr
+      (hop.sub (integrableOn_const (C := toEuclideanCLM (𝕜 := ℝ) A) measure_ball_lt_top.ne)).norm
+      (ae_of_all _ fun w => ?_)
+    simp only [f, Pi.sub_apply, norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub]
+  have hf0 (w : EuclideanSpace ℝ (Fin (n + 1))) : 0 ≤ f w :=
+    norm_nonneg (matrixBilinearForm (a w) - matrixBilinearForm A)
+  rw [setAverage_eq, setAverage_eq]
+  exact smul_le_smul_of_nonneg_left (integral_mono_of_nonneg
+    (ae_of_all _ fun w => indicator_nonneg (s := S) (fun x _ => hf0 x) w) hint
+    (ae_of_all _ fun w => indicator_le_self' (s := S) (fun x _ => hf0 x) w))
+    (inv_nonneg.2 ENNReal.toReal_nonneg)
+
 /-- If a uniformly elliptic field `a` has vanishing mean oscillation, then for every `δ > 0` there
 is a radius `r₀ > 0` such that on every ball of radius at most `r₀` some constant matrix, uniformly
 elliptic with the same constants, has mean deviation at most `δ` from `a`. This is the oscillation
@@ -580,7 +621,8 @@ theorem exists_memLp_gradient_ball_of_scalar_forcing_of_vmoModulus_le {p : ℝ�
   obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq hR hΩ ha
     (hG.mono_exponent hp.le) (hf.mono_exponent hp.le) hu
   have hH : MemLp H p (volume.restrict (ball x₀ (2 * R))) :=
-    memLp_iff.2 ((hHle (one_le_two.trans hp.le)).trans_lt
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+      ((hHle (one_le_two.trans hp.le)).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top))
   have h := (hreg ham hell hη (Ω := ballOpens x₀ (2 * R)) (x₀ := x₀) (R := 2 * R)
     (by positivity) (by linarith) subset_rfl (W1p.restrictL hΩ u) (fun x => G x + H x) hHeq
@@ -632,8 +674,8 @@ theorem exists_memLp_gradient_and_memLp_value_of_vmoModulus_le {p : ℝ≥0∞} 
   have hu' := forall_energyFormH1_zero_zero_eq_of_shift hcoeff hf hu
   -- The value lies in `Lᵖ` by the zero-order bound.
   have hup : MemLp (W1p.value u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p volume := by
-    refine memLp_iff.2 (ENNReal.lt_top_of_mul_ne_top_right ?_
-      (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ)).ne')
+    refine (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+      (ENNReal.lt_top_of_mul_ne_top_right ?_ (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ)).ne')
     exact ((sqrt_mul_eLpNorm_value_le_of_shift hp.le hp_top ham hell hcoeff hκ hG hf hu').trans_lt
       (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfp.eLpNorm_lt_top,
         ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top⟩)).ne
@@ -666,10 +708,11 @@ theorem exists_memLp_gradient_and_memLp_value_of_vmoModulus_le {p : ℝ≥0∞} 
   have hglob := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (one_le_two.trans hp.le) hp_top
     (W1p.memLp_gradient u).aestronglyMeasurable hG.aestronglyMeasurable hk.aestronglyMeasurable
     (by norm_num : (1 : ℝ) ≤ 4) (half_pos hR) (Eventually.of_forall hlocal)
-  exact memLp_iff.2 (hglob.trans_lt (ENNReal.mul_lt_top
-    (ENNReal.mul_lt_top (by norm_num) (ENNReal.pow_lt_top ENNReal.ofReal_lt_top))
-    (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top,
-      ENNReal.mul_lt_top ENNReal.ofReal_lt_top hk.eLpNorm_lt_top⟩)))
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2
+    (hglob.trans_lt (ENNReal.mul_lt_top
+      (ENNReal.mul_lt_top (by norm_num) (ENNReal.pow_lt_top ENNReal.ofReal_lt_top))
+      (ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top,
+        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hk.eLpNorm_lt_top⟩)))
 
 /-- **The range `2 < p < ∞`.** The regularity theorem gives `∇u ∈ Lᵖ`, after which the a priori
 estimate applies. -/
@@ -902,9 +945,11 @@ theorem exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoMo
     -- The right side is finite, so both norms on the left are.
     have hfin := hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.add_lt_top.2
       ⟨hGp.eLpNorm_lt_top, ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfp.eLpNorm_lt_top⟩))
-    exact ⟨memLp_iff.2 (le_self_add.trans_lt hfin), memLp_iff.2
-      (ENNReal.lt_top_of_mul_ne_top_right (le_add_self.trans_lt hfin).ne
-        (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ0)).ne'), hle⟩
+    have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
+    exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).2 (le_self_add.trans_lt hfin),
+      (memLp_iff_eLpNorm_of_ne_zero hp0).2
+        (ENNReal.lt_top_of_mul_ne_top_right (le_add_self.trans_lt hfin).ne
+          (ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 hκ0)).ne'), hle⟩
   · refine ⟨(2 / min lam 1).toNNReal, 1, one_pos,
       fun {a r₀ κ} hr₀ hκ ham hell _ u G f hG hf _ _ hu => ⟨W1p.memLp_gradient u,
         W1p.memLp_value u, hell.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le ham

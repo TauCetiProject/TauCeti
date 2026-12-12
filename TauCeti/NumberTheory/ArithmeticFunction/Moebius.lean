@@ -76,8 +76,9 @@ the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which i
   `ArithmeticFunction.coe_sigma_zero_mul_coe_moebius_mul_coe_moebius`: `μ * μ` and `σ 0` are
   Dirichlet inverses.
 * `ArithmeticFunction.moebius_mul_moebius_apply_prime_pow`,
-  `ArithmeticFunction.moebius_mul_moebius_apply_prime`: values of `μ * μ` at prime powers and
-  primes.
+  `ArithmeticFunction.moebius_mul_moebius_apply_prime`,
+  `ArithmeticFunction.moebius_mul_moebius_apply_mul_of_prime`: values of `μ * μ` at prime powers,
+  at primes and at products of two distinct primes.
 * `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq`,
   `ArithmeticFunction.sum_card_divisors_smul_eq_iff_sum_moebius_mul_moebius_smul_eq_on`,
   `ArithmeticFunction.sum_card_divisors_mul_eq_iff_sum_moebius_mul_moebius_mul_eq`,
@@ -210,6 +211,15 @@ theorem moebius_mul_moebius_apply_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
 /-- At a prime `p`, `(μ * μ) p = -2`. -/
 theorem moebius_mul_moebius_apply_prime {p : ℕ} (hp : p.Prime) : (μ * μ) p = -2 := by
   simpa using moebius_mul_moebius_apply_prime_pow hp 1
+
+/-- At a product `p * q` of distinct primes, `(μ * μ) (p * q) = 4`: `μ * μ` is multiplicative and
+takes the value `-2` at primes. -/
+theorem moebius_mul_moebius_apply_mul_of_prime {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hpq : p ≠ q) : (μ * μ) (p * q) = 4 := by
+  rw [(isMultiplicative_moebius.mul isMultiplicative_moebius).map_mul_of_coprime
+    ((Nat.coprime_primes hp hq).2 hpq), moebius_mul_moebius_apply_prime hp,
+    moebius_mul_moebius_apply_prime hq]
+  norm_num
 
 /-! ### Möbius inversion for divisor-count convolutions -/
 

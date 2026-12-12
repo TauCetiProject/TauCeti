@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Lift
+import TauCeti.Algebra.Bialgebra.FaithfullyFlat
 
 /-!
 # Smoothness of the symplectic group
@@ -28,6 +29,9 @@ Finite presentation follows from the finite set of entries of the matrix equatio
   smooth over its ground ring.
 * `TauCeti.Symplectic.smoothCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra`: the same result
   for the bundled finite-type commutative Hopf algebra.
+* `TauCeti.Symplectic.instFaithfullyFlatCoordinateHopfAlgebra`: being smooth, hence flat, the
+  coordinate algebra of `Sp_{2m}` is faithfully flat over its ground ring
+  (`Bialgebra.faithfullyFlat_of_flat`).
 
 ## References
 
@@ -73,6 +77,12 @@ instance instSmoothCoordinateHopfAlgebra :
   let _ : Algebra.FinitePresentation R (coordinateHopfAlgebra R m) :=
     Algebra.FinitePresentation.quotient (ConstantForm.definingHopfIdeal_toIdeal_fg R _ _)
   exact ⟨inferInstance, inferInstance⟩
+
+/-- The coordinate algebra of `Sp_{2m}` is faithfully flat over every commutative ring: it is
+smooth, hence flat, and the counit is a retraction of the unit. -/
+instance instFaithfullyFlatCoordinateHopfAlgebra :
+    Module.FaithfullyFlat R (coordinateHopfAlgebra R m) :=
+  Bialgebra.faithfullyFlat_of_flat
 
 /-- The finite-type commutative Hopf algebra representing `Sp_{2m}` has smooth coordinate ring. -/
 theorem smoothCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra :

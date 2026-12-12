@@ -14,7 +14,9 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 The skew Schur polynomial of `outer / inner` is the weight generating function of its
 semistandard tableaux in a finite alphabet. This file supplies the tableau-sum definition over
 any commutative semiring, its coefficients and homogeneity, its agreement with the native Schur
-polynomial on straight shapes, and stability under setting the last variable to zero.
+polynomial on straight shapes, and stability under setting the last variable to zero. The weight
+monomial of a tableau is the product of the variables given by its entries
+(`TauCeti.BoundedSkewSSYT.monomial_weight_eq_prod_X`).
 These identities allow straight and skew tableau generating functions to be used together.
 
 Containment is built into the tableau type: if `inner ≤ outer` fails the polynomial is zero.
@@ -103,6 +105,21 @@ theorem weight_botEquiv (T : BoundedSkewSSYT n ⊥ outer) :
     SemistandardYoungTableau.content_apply, SkewSemistandardYoungTableau.content_apply,
     botEquiv_apply, YoungDiagram.cells_bot, Finset.sdiff_empty]
 
+/-- The weight monomial of a bounded skew tableau is the product of the variables given by its
+entries on the skew cells. -/
+theorem monomial_weight_eq_prod_X {R : Type*} [CommSemiring R]
+    (T : BoundedSkewSSYT n inner outer) :
+    monomial T.weight (1 : R) = ∏ c : (outer.cells \ inner.cells : Finset (ℕ × ℕ)),
+      X ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ := by
+  classical
+  have hw : T.weight = ∑ c : (outer.cells \ inner.cells : Finset (ℕ × ℕ)),
+      Finsupp.single ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩ 1 := by
+    ext k
+    rw [weight_apply, SkewSemistandardYoungTableau.content_apply]
+    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, Fin.ext_iff, sum_boole,
+      filter_attach fun c : ℕ × ℕ => T.val c.1 c.2 = k]
+  rw [hw, monomial_sum_one]
+  exact prod_congr rfl fun c _ => (X_pow_eq_monomial.symm.trans (pow_one _))
 
 /-! ### Splitting the alphabet -/
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Parameters.Basic
+public import TauCeti.RepresentationTheory.KLR.Parameters.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 
 import Mathlib.Tactic.Ring
@@ -104,6 +104,21 @@ theorem rescale_inv_of_rescale_eq {P' : Parameters A k} {μ : I → kˣ}
     {κ : ∀ i j : I, i ≠ j → kˣ} (h : P.rescale μ κ = P') :
     P'.rescale (fun i ↦ (μ i)⁻¹) (fun i j h ↦ (κ i j h)⁻¹) = P := by
   rw [← h, rescale_rescale_inv]
+
+/-- Rescaling dots and crossings by units preserves homogeneity of the parameters. -/
+theorem IsHomogeneous.rescale {P : Parameters A k} (hP : P.IsHomogeneous)
+    (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ) : (P.rescale μ κ).IsHomogeneous := by
+  rw [isHomogeneous_iff]
+  intro i j h p q hw
+  simp [hP.s_eq_zero i j h p q hw]
+
+/-- Rescaling by units preserves and reflects homogeneity. -/
+@[simp]
+theorem isHomogeneous_rescale_iff (μ : I → kˣ) (κ : ∀ i j : I, i ≠ j → kˣ) :
+    (P.rescale μ κ).IsHomogeneous ↔ P.IsHomogeneous := by
+  refine ⟨fun h => ?_, fun h => h.rescale μ κ⟩
+  simpa only [rescale_rescale_inv] using
+    h.rescale (fun i => (μ i)⁻¹) (fun i j h => (κ i j h)⁻¹)
 
 /-- Rescaling is an equivalence of parameter families, with inverse obtained by inverting
 all dot and crossing scales. -/

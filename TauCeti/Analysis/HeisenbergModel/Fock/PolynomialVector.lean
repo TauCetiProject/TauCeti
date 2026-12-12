@@ -170,32 +170,6 @@ theorem eval_heisenbergDeriv (v l : ι → ℂ) (P : MvPolynomial ι ℂ) :
 /-! ### Growth estimates -/
 
 omit [DecidableEq ι] in
-theorem norm_gaussian (x : ι → ℂ) : ‖gaussian ι x‖ = Real.exp (-(∑ i, ‖x i‖ ^ 2) / 2) := by
-  rw [gaussian_apply, Complex.norm_exp]
-  congr 1
-  simp [← ofReal_pow, -ofReal_sum]
-
-omit [DecidableEq ι] in
-/-- The Gaussian `e(x) = exp (-|x|² / 2)` is inverted by `exp (|x|² / 2)`. -/
-theorem cexp_mul_gaussian (x : ι → ℂ) :
-    cexp ((∑ i, (‖x i‖ : ℂ) ^ 2) / 2) * gaussian ι x = 1 := by
-  rw [gaussian_apply, ← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
-
-omit [DecidableEq ι] in
-/-- The Gaussian `e(x) = exp (-|x|² / 2)` does not vanish. -/
-@[simp]
-theorem gaussian_ne_zero (x : ι → ℂ) : gaussian ι x ≠ 0 :=
-  right_ne_zero_of_mul_eq_one (cexp_mul_gaussian x)
-
-omit [DecidableEq ι] in
-/-- `conj (e(x)) e(x) = exp (-|x|²)` for the Gaussian `e`. -/
-theorem conj_gaussian_mul_gaussian (x : ι → ℂ) :
-    conj (gaussian ι x) * gaussian ι x = (Real.exp (-∑ i, ‖x i‖ ^ 2) : ℂ) := by
-  rw [Complex.conj_mul', norm_gaussian, ← ofReal_pow, ← Real.exp_natCast_mul]
-  congr 2
-  ring
-
-omit [DecidableEq ι] in
 /-- For every real `C`, the function `exp (C ‖x‖) |e(x)|` is integrable. -/
 theorem integrable_exp_mul_norm_gaussian (C : ℝ) :
     Integrable (fun x : ι → ℂ ↦ Real.exp (C * ‖x‖) * ‖gaussian ι x‖) (measure ι) := by
@@ -278,19 +252,6 @@ private theorem ExpBounded.eval (P : MvPolynomial ι ℂ) (v : ι → ℂ) :
       ≤ P.l1Norm * Real.exp (‖y‖ + ‖v‖) ^ P.totalDegree := by gcongr
     _ = P.l1Norm * Real.exp (P.totalDegree * ‖v‖) * Real.exp (P.totalDegree * ‖y‖) := by
         rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add, mul_add, add_comm]
-
-omit [DecidableEq ι] in
-/-- The phase `S(v, y) = ∑ i, conj (ζ(v) i) * ζ(y) i` is bounded by `|ι| ‖v‖ ‖y‖`, for the sup
-norms. -/
-theorem norm_phase_le (v y : ι → ℂ) :
-    ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖ ≤
-      Fintype.card ι * ‖v‖ * ‖y‖ :=
-  calc ‖∑ i, conj (holomorphicCoord ε v i) * holomorphicCoord ε y i‖
-      ≤ ∑ _i : ι, ‖v‖ * ‖y‖ := (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ by
-        rw [norm_mul, RCLike.norm_conj, norm_holomorphicCoord_apply, norm_holomorphicCoord_apply]
-        exact mul_le_mul (norm_le_pi_norm v i) (norm_le_pi_norm y i) (norm_nonneg _)
-          (norm_nonneg _))
-    _ = Fintype.card ι * ‖v‖ * ‖y‖ := by simp [mul_assoc]
 
 /-- The phase `S(v, y) = ∑ i, conj (ζ(v) i) * ζ(y) i` is exponentially bounded. -/
 private theorem ExpBounded.phase (v : ι → ℂ) :

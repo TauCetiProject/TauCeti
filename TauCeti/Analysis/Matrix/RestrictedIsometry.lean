@@ -9,8 +9,11 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 import Mathlib.Algebra.QuadraticDiscriminant
-import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 import TauCeti.InformationTheory.Hamming
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The restricted isometry property
@@ -19,9 +22,17 @@ A matrix `A` acting on `EuclideanSpace ℝ ι` has the restricted isometry prope
 with constant `δ` when `(1 - δ)‖x‖² ≤ ‖A x‖² ≤ (1 + δ)‖x‖²` for every `s`-sparse `x`, that is,
 every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
 
+The restricted isometry constant `δₛ` of `A` is the largest deviation `‖A_Sᵀ A_S - 1‖` of the
+Gram matrix of at most `s` columns from the identity, in the Euclidean operator norm
+(Foucart–Rauhut, (6.2)); for `δ ≥ 0`, the property with constant `δ` holds exactly when `δₛ ≤ δ`.
+
 ## Main definitions
 
 * `Matrix.HasRIP A s δ`: `(1 - δ)‖x‖² ≤ ‖A x‖² ≤ (1 + δ)‖x‖²` for every `s`-sparse `x`.
+* `Matrix.restrictedGramDeviation A S`: the deviation `‖A_Sᵀ A_S - 1‖₊` of the Gram matrix of the
+  columns in `S` from the identity.
+* `Matrix.restrictedIsometryConstant A s`: the restricted isometry constant `δₛ`, the largest
+  `Matrix.restrictedGramDeviation A S` over the sets `S` of at most `s` columns.
 
 ## Main results
 
@@ -54,15 +65,25 @@ every `x` with `hammingNorm (WithLp.ofLp x) ≤ s` (Foucart–Rauhut, Def 6.1).
 * `Matrix.hasRIP_inv_sqrt_smul_of_forall_norm_transpose_mul_sub_smul_one_le`: the rescaled form,
   for `c > 0`: if `‖A_Tᵀ A_T - c • 1‖ ≤ δ c` for every such `T`, then `c^{-1/2} A` has the
   restricted isometry property of order `s` with constant `δ`.
+* `Matrix.HasRIP.restrictedGramDeviation_le`: under the restricted isometry property of order `s`
+  with constant `δ ≥ 0`, `‖A_Sᵀ A_S - 1‖ ≤ δ` for every set `S` of at most `s` columns.
+* `Matrix.hasRIP_restrictedIsometryConstant`: `A` has the restricted isometry property of order
+  `s` with constant `δₛ`.
+* `Matrix.hasRIP_iff_restrictedIsometryConstant_le`: for `δ ≥ 0`, the restricted isometry
+  property of order `s` with constant `δ` is `δₛ ≤ δ` (Foucart–Rauhut, (6.2)).
+* `Matrix.abs_inner_le_restrictedIsometryConstant`: `|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖` for an
+  `s`-sparse `u` and a `t`-sparse `v` with disjoint supports
+  (Foucart–Rauhut, Prop 6.3).
 
 ## References
 
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
-  2013, Thm 2.13 (p. 49), Def 6.1 (p. 133), Prop 6.3 (p. 135) and
+  2013, Thm 2.13 (p. 49), Def 6.1 and (6.2) (p. 133), Prop 6.3 (p. 135) and
   proof of Thm 6.13 (p. 144).
 
-The definition is adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
-file `CKSD/Nonparametric/Basic.lean`. The proof of `Matrix.HasRIP.abs_inner_le` is adapted from
+The definition of `Matrix.HasRIP` is adapted from the lean-CKSD project
+(<https://github.com/bjbraams/lean-CKSD>), file `CKSD/Nonparametric/Basic.lean`. The proof of
+`Matrix.HasRIP.abs_inner_le` is adapted from
 `abs_inner_apply_le_of_hasRestrictedIsometry` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`,
 and `Matrix.HasRIP.one_sub_mul_norm_le` isolates a step of the proof of
 `hasNullspaceProperty_of_hasRestrictedIsometry` in
@@ -71,14 +92,14 @@ is adapted from `norm_le_ripNullspaceRho_mul_add_of_hasRestrictedIsometry` in
 `CKSD/Nonparametric/SparseRecovery/Robust.lean`; `Matrix.HasRIP.abs_inner_le_sqrt` follows
 `abs_inner_apply_le_sqrt_of_hasRestrictedIsometry` in
 `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, with the final step through the discriminant
-of a quadratic. The other proofs are new.
+of a quadratic. The restricted isometry constant definitions and the other proofs are new.
 -/
 
 public section
 
 noncomputable section
 
-open scoped RealInnerProductSpace Matrix.Norms.L2Operator
+open scoped RealInnerProductSpace Matrix.Norms.L2Operator NNReal
 
 namespace Matrix
 
@@ -382,32 +403,22 @@ theorem abs_norm_toEuclideanLin_sq_sub_norm_sq_le (A : Matrix m ι ℝ) (T : Fin
         ‖x‖ ^ 2 := by
   classical
   set B := A.submatrix id (Subtype.val : T → ι)
-  -- `x` is the extension by zero of its restriction `z` to `T`, and `A x = A_T z`.
+  let f : T ↪ ι := Function.Embedding.subtype _
   set z : EuclideanSpace ℝ T := WithLp.toLp 2 fun j ↦ x j
-  have hsum (f : ι → ℝ) : ∑ j : T, f j * x j = ∑ j, f j * x j := by
-    rw [Finset.sum_coe_sort T (fun j ↦ f j * x j)]
-    exact Finset.sum_subset (Finset.subset_univ T) fun j _ hj ↦ by simp [hx j hj]
-  have hBz : toEuclideanLin B z = toEuclideanLin A x := by
-    ext i
-    simpa [B, z, Matrix.mulVec, dotProduct] using hsum (A i)
-  have hz : ‖z‖ ^ 2 = ‖x‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    simpa [z, sq] using hsum fun j ↦ x j
-  -- `‖A_T z‖² - ‖z‖²` is the quadratic form of `A_Tᵀ A_T - 1` at `z`.
-  have hone : toEuclideanLin (1 : Matrix T T ℝ) z = z := by simp
-  have hquad : ‖toEuclideanLin B z‖ ^ 2 - ‖z‖ ^ 2 = ⟪z, toEuclideanLin (Bᵀ * B - 1) z⟫ := by
-    have h := inner_toEuclideanLin_toEuclideanLin B 1 z
-    rw [Matrix.mul_one, conjTranspose_eq_transpose_of_trivial,
-      show toEuclideanLin (1 : Matrix m m ℝ) (toEuclideanLin B z) = toEuclideanLin B z by simp,
-      real_inner_self_eq_norm_sq] at h
-    rw [map_sub, LinearMap.sub_apply, inner_sub_right, ← h, hone, real_inner_self_eq_norm_sq]
-  have hM : ‖toEuclideanLin (Bᵀ * B - 1) z‖ ≤ ‖Bᵀ * B - 1‖ * ‖z‖ :=
-    (Bᵀ * B - 1).l2_opNorm_mulVec z
-  rw [← hBz, ← hz, hquad]
-  calc |⟪z, toEuclideanLin (Bᵀ * B - 1) z⟫|
-      ≤ ‖z‖ * ‖toEuclideanLin (Bᵀ * B - 1) z‖ := abs_real_inner_le_norm _ _
-    _ ≤ ‖z‖ * (‖Bᵀ * B - 1‖ * ‖z‖) := mul_le_mul_of_nonneg_left hM (norm_nonneg _)
-    _ = ‖Bᵀ * B - 1‖ * ‖z‖ ^ 2 := by ring
+  have hxz : LinearIsometry.piLpExtendByZero 2 ℝ ℝ f z = x := by
+    ext j
+    by_cases hj : j ∈ T
+    · obtain ⟨i, rfl⟩ : ∃ i : T, f i = j := ⟨⟨j, hj⟩, rfl⟩
+      rw [LinearIsometry.piLpExtendByZero_apply_apply]
+      simp only [z, f, Function.Embedding.coe_subtype]
+    · rw [LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hj), hx j hj]
+  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
+    simpa only [B, f, Function.Embedding.coe_subtype] using
+      submatrix_conjTranspose_mul_self_sub_one A f
+  rw [norm_toEuclideanLin_sq_sub_norm_sq, ← hxz,
+    inner_toEuclideanLin_piLpExtendByZero, hgram, LinearIsometry.norm_map]
+  simpa only [conjTranspose_eq_transpose_of_trivial, l2_opNorm_def, LinearEquiv.trans_apply] using
+    (Bᴴ * B - 1).toEuclideanLin.toContinuousLinearMap.abs_re_inner_map_self_le_opNorm z
 
 /-- If the Gram matrix `A_Tᵀ A_T` of every column submatrix on at most `s` columns is within `δ`
 of the identity in the Euclidean operator norm, then `A` has the restricted isometry property of
@@ -444,5 +455,139 @@ theorem hasRIP_inv_sqrt_smul_of_forall_norm_transpose_mul_sub_smul_one_le {A : M
       hc.ne']
   rw [hgram, norm_smul, norm_inv, Real.norm_of_nonneg hc.le, inv_mul_le_iff₀ hc, mul_comm]
   exact h T hT
+
+/-! ### Restricted isometry constants -/
+
+/-- The deviation `‖A_Sᵀ A_S - 1‖₊` of the Gram matrix of the columns of `A` in `S` from the
+identity, in the Euclidean operator norm; `A_S` is the column submatrix of `A` on `S`. -/
+def restrictedGramDeviation (A : Matrix m ι ℝ) (S : Finset ι) : ℝ≥0 :=
+  ‖(A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) - 1‖₊
+
+omit [Fintype ι] in
+/-- The defining formula of `Matrix.restrictedGramDeviation`. -/
+theorem restrictedGramDeviation_def (A : Matrix m ι ℝ) (S : Finset ι) :
+    A.restrictedGramDeviation S =
+      ‖(A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) - 1‖₊ :=
+  (rfl)
+
+omit [Fintype ι] in
+/-- The Gram deviation as a real number is the operator norm `‖A_Sᵀ A_S - 1‖`. -/
+theorem coe_restrictedGramDeviation (A : Matrix m ι ℝ) (S : Finset ι) :
+    (A.restrictedGramDeviation S : ℝ) =
+      ‖(A.submatrix id (Subtype.val : S → ι))ᵀ * A.submatrix id (Subtype.val : S → ι) - 1‖ := by
+  rw [restrictedGramDeviation_def, coe_nnNorm]
+
+/-- The **restricted isometry constant** `δₛ` of `A`: the largest Gram deviation
+`‖A_Sᵀ A_S - 1‖` over the sets `S` of at most `s` columns (Foucart–Rauhut, (6.2)). -/
+def restrictedIsometryConstant (A : Matrix m ι ℝ) (s : ℕ) : ℝ :=
+  (((Finset.univ : Finset (Finset ι)).filter fun S ↦ S.card ≤ s).sup
+    (restrictedGramDeviation A) : ℝ≥0)
+
+/-- The defining formula of `Matrix.restrictedIsometryConstant`. -/
+theorem restrictedIsometryConstant_def (A : Matrix m ι ℝ) (s : ℕ) :
+    A.restrictedIsometryConstant s =
+      (((Finset.univ : Finset (Finset ι)).filter fun S ↦ S.card ≤ s).sup
+        (restrictedGramDeviation A) : ℝ≥0) :=
+  (rfl)
+
+/-- The restricted isometry constants are nonnegative. -/
+theorem restrictedIsometryConstant_nonneg (A : Matrix m ι ℝ) (s : ℕ) :
+    0 ≤ A.restrictedIsometryConstant s := by
+  rw [restrictedIsometryConstant_def]
+  exact NNReal.coe_nonneg _
+
+/-- The restricted isometry constant of order `s` is at most `δ` exactly when the Gram deviation
+of every set of at most `s` columns is at most `δ`. For `δ < 0` both sides fail, at the empty
+set of columns. -/
+theorem restrictedIsometryConstant_le_iff {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ} :
+    A.restrictedIsometryConstant s ≤ δ ↔
+      ∀ S : Finset ι, S.card ≤ s → (A.restrictedGramDeviation S : ℝ) ≤ δ := by
+  rcases lt_or_ge δ 0 with hδ | hδ
+  · exact ⟨fun h ↦ absurd ((A.restrictedIsometryConstant_nonneg s).trans h) hδ.not_ge,
+      fun h ↦ absurd ((NNReal.coe_nonneg _).trans
+        (h ∅ (Finset.card_empty.trans_le (Nat.zero_le s)))) hδ.not_ge⟩
+  · lift δ to ℝ≥0 using hδ
+    simp only [restrictedIsometryConstant_def, NNReal.coe_le_coe, Finset.sup_le_iff,
+      Finset.mem_filter, Finset.mem_univ, true_and]
+
+/-- The Gram deviation of a set of at most `s` columns is at most the restricted isometry
+constant of order `s`. -/
+theorem restrictedGramDeviation_le_restrictedIsometryConstant (A : Matrix m ι ℝ) {s : ℕ}
+    {S : Finset ι} (hS : S.card ≤ s) :
+    (A.restrictedGramDeviation S : ℝ) ≤ A.restrictedIsometryConstant s :=
+  restrictedIsometryConstant_le_iff.mp le_rfl S hS
+
+/-- The restricted isometry constants are nondecreasing in the order. -/
+theorem restrictedIsometryConstant_mono (A : Matrix m ι ℝ) {s t : ℕ} (h : s ≤ t) :
+    A.restrictedIsometryConstant s ≤ A.restrictedIsometryConstant t :=
+  restrictedIsometryConstant_le_iff.mpr fun _ hS ↦
+    A.restrictedGramDeviation_le_restrictedIsometryConstant (hS.trans h)
+
+/-- Under the restricted isometry property of order `s` with a constant `δ ≥ 0`, the Gram matrix
+of every set of at most `s` columns is within `δ` of the identity in the Euclidean operator norm. -/
+theorem HasRIP.restrictedGramDeviation_le {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
+    (hA : A.HasRIP s δ) (hδ : 0 ≤ δ) {S : Finset ι} (hS : S.card ≤ s) :
+    (A.restrictedGramDeviation S : ℝ) ≤ δ := by
+  classical
+  -- The quadratic form of `A_Sᵀ A_S - 1` at `z` is `‖A x‖² - ‖x‖²` for the
+  -- `s`-sparse extension `x` of `z` by zero.
+  rw [coe_restrictedGramDeviation, ← conjTranspose_eq_transpose_of_trivial]
+  set B := A.submatrix id (Subtype.val : S → ι)
+  have hherm : (Bᴴ * B - 1).IsHermitian :=
+    (isHermitian_conjTranspose_mul_self B).sub isHermitian_one
+  refine hherm.l2_opNorm_le_of_forall_abs_re_inner_le hδ fun z ↦ ?_
+  let f : S ↪ ι := Function.Embedding.subtype _
+  set x : EuclideanSpace ℝ ι := LinearIsometry.piLpExtendByZero 2 ℝ ℝ f z with hx
+  -- The extension `x` of `z` by zero vanishes off `S`, so it is `s`-sparse.
+  have hsparse : hammingNorm (WithLp.ofLp x) ≤ s := by
+    refine le_trans ?_ hS
+    rw [TauCeti.hammingNorm_eq_ncard_support, ← Set.ncard_coe_finset S]
+    refine Set.ncard_le_ncard (fun j hj ↦ ?_) S.finite_toSet
+    by_contra hjS
+    exact hj (LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hjS) z)
+  have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
+    simpa only [B, f, Function.Embedding.coe_subtype] using
+      submatrix_conjTranspose_mul_self_sub_one A f
+  have hnorm : ‖x‖ = ‖z‖ := LinearIsometry.norm_map _ z
+  have h := hA x hsparse
+  rw [← hgram, ← inner_toEuclideanLin_piLpExtendByZero, ← hx,
+    ← norm_toEuclideanLin_sq_sub_norm_sq, ← hnorm, abs_le]
+  constructor <;> linarith [h.1, h.2]
+
+/-- Every matrix has the restricted isometry property of order `s` with its restricted isometry
+constant `δₛ`. -/
+theorem hasRIP_restrictedIsometryConstant (A : Matrix m ι ℝ) (s : ℕ) :
+    A.HasRIP s (A.restrictedIsometryConstant s) :=
+  hasRIP_of_forall_norm_transpose_mul_sub_one_le fun T hT ↦
+    A.coe_restrictedGramDeviation T ▸ A.restrictedGramDeviation_le_restrictedIsometryConstant hT
+
+/-- For `δ ≥ 0`, the restricted isometry property of order `s` with constant `δ` holds exactly
+when the restricted isometry constant `δₛ` is at most `δ` (Foucart–Rauhut, (6.2)). -/
+theorem hasRIP_iff_restrictedIsometryConstant_le {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
+    (hδ : 0 ≤ δ) : A.HasRIP s δ ↔ A.restrictedIsometryConstant s ≤ δ :=
+  ⟨fun hA ↦ restrictedIsometryConstant_le_iff.mpr fun _ hS ↦
+      hA.restrictedGramDeviation_le hδ hS,
+    fun h ↦ (A.hasRIP_restrictedIsometryConstant s).mono le_rfl h⟩
+
+/-- The restricted isometry constant of order `0` is `0`: only the zero vector is `0`-sparse. -/
+@[simp]
+theorem restrictedIsometryConstant_zero (A : Matrix m ι ℝ) :
+    A.restrictedIsometryConstant 0 = 0 :=
+  le_antisymm ((hasRIP_iff_restrictedIsometryConstant_le le_rfl).mp fun x hx ↦ by
+    have hx0 : x = 0 := by simpa using hx
+    simp [hx0]) (A.restrictedIsometryConstant_nonneg 0)
+
+/-- **Near-orthogonality of disjointly supported sparse vectors** (Foucart–Rauhut, Prop 6.3): if
+`u` is `s`-sparse, `v` is `t`-sparse and their supports are disjoint, then
+`|⟪A u, A v⟫| ≤ δₛ₊ₜ ‖u‖ ‖v‖`. -/
+theorem abs_inner_le_restrictedIsometryConstant {A : Matrix m ι ℝ} {s t : ℕ}
+    (u v : EuclideanSpace ℝ ι) (hu : hammingNorm (WithLp.ofLp u) ≤ s)
+    (hv : hammingNorm (WithLp.ofLp v) ≤ t) (huv : ∀ j, u j = 0 ∨ v j = 0) :
+    |⟪toEuclideanLin A u, toEuclideanLin A v⟫| ≤
+      A.restrictedIsometryConstant (s + t) * ‖u‖ * ‖v‖ := by
+  refine (A.hasRIP_restrictedIsometryConstant (s + t)).abs_inner_le hu hv ?_
+  rw [PiLp.inner_apply]
+  exact Finset.sum_eq_zero fun j _ ↦ by
+    rcases huv j with h | h <;> simp [h]
 
 end Matrix

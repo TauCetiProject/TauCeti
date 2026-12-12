@@ -91,6 +91,8 @@ normed spaces:
   a sphere of nonnegative radius in a nontrivial real normed space is nonnegative.
 * `IsOpen.diam_pos`: a nonempty bounded open set in a nontrivial real normed space has positive
   diameter.
+* `Metric.norm_inv_diam_smul_sub_le_one`: the difference of two points of a set, rescaled by its
+  diameter, has norm at most one.
 * `Units.norm_coe_zpow_smul`, `Units.exists_zpow_smul_mem_annulus`: on the nonzero vectors of a
   normed space, the dilation by `cᵏ` for a unit `c` of the scalar field multiplies norms by
   `‖c‖ ^ k`, so for `1 < ‖c‖` every orbit meets the annulus `1 ≤ ‖v‖ < ‖c‖`.
@@ -482,6 +484,16 @@ theorem IsOpen.diam_pos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
   calc 0 < 2 * r := by positivity
     _ = Metric.diam (Metric.ball x r) := (Metric.diam_ball_eq x hr.le).symm
     _ ≤ Metric.diam s := Metric.diam_mono hball hb
+
+/-- The difference of two points of a set, rescaled by its diameter, has norm at most one. For an
+unbounded set the diameter is `0`, so the rescaled difference is `0`. -/
+theorem Metric.norm_inv_diam_smul_sub_le_one {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {s : Set E} {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖(diam s)⁻¹ • (x - y)‖ ≤ 1 := by
+  by_cases hs : Bornology.IsBounded s
+  · rw [norm_smul_of_nonneg (inv_nonneg.2 diam_nonneg), ← dist_eq_norm]
+    exact inv_mul_le_one_of_le₀ (dist_le_diam_of_mem hs hx hy) diam_nonneg
+  · simp [diam_eq_zero_of_unbounded hs]
 
 namespace Units
 

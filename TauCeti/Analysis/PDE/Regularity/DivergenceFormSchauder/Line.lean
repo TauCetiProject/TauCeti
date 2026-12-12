@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
-import TauCeti.Analysis.Distribution.TestFunction.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
@@ -116,15 +116,10 @@ private theorem forall_le_apply_zero_zero_and_holderOnWith
     (∀ τ ∈ t, lam ≤ a (lineEquiv τ) 0 0 ∧ a (lineEquiv τ) 0 0 ≤ Lam) ∧
       HolderOnWith Ka α (fun τ => a (lineEquiv τ) 0 0) t := by
   refine ⟨fun τ hτ => ⟨?_, (le_abs_self _).trans (h.abs_apply_le (hts hτ) 0 0)⟩,
-    holderOnWith_of_dist_le_comp_lineEquiv haK hts fun τ _ σ _ => ?_⟩
-  · simpa [Matrix.toQuadraticForm'_apply, Matrix.mulVec_single] using
-      h.lower_bound (hts hτ) (EuclideanSpace.single 0 1)
-  · -- The entry is the bilinear form at the unit vector.
-    have hb := (matrixBilinearForm (a (lineEquiv τ)) -
-      matrixBilinearForm (a (lineEquiv σ))).le_opNorm₂ (EuclideanSpace.single 0 1)
-        (EuclideanSpace.single 0 1)
-    rw [Real.dist_eq, dist_eq_norm (matrixBilinearForm (a (lineEquiv τ)))]
-    simpa [Matrix.mulVec_single] using hb
+    holderOnWith_of_dist_le_comp_lineEquiv (holderOnWith_apply_apply_of_matrixBilinearForm haK 0 0)
+      hts fun _ _ _ _ => le_rfl⟩
+  simpa [Matrix.toQuadraticForm'_apply, Matrix.mulVec_single] using
+    h.lower_bound (hts hτ) (EuclideanSpace.single 0 1)
 
 /-- Read along `TauCeti.PDE.lineEquiv` on a set `t` that it maps into `s`, the negated coordinate
 `-G₀` of a field `G` that is `α`-Hölder on `s` with constant `K_G` is `α`-Hölder with constant
@@ -156,12 +151,7 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub
       (∫ t in Ioo c₀ c₁, f (lineEquiv t) * φ t) -
         ∫ t in Ioo c₀ c₁, -G (lineEquiv t) 0 * deriv φ t := by
   -- The test function `x ↦ φ (x 0)` on `Ω`, supported in the interval domain.
-  have hsub : lineEquiv.symm ⁻¹' ((⟨Ioo c₀ c₁, isOpen_Ioo⟩ : Opens ℝ) : Set ℝ) ⊆ Omega :=
-    fun x hx => hB (by simpa using hx)
-  set ψ : 𝓓(Omega, ℝ) := φ.compOfIsProperMap lineEquiv.symm.contDiff.contDiffOn
-    lineEquiv.symm.toHomeomorph.isProperMap hsub
-  have hψ : (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) = fun y => φ (y 0) :=
-    (TestFunction.compOfIsProperMap_apply _ _ _ _).trans (funext fun y => by simp)
+  obtain ⟨ψ, hψ⟩ := exists_testFunction_eq_comp_apply_zero hB φ
   have hgψ : ∀ x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x 0 = deriv φ (x 0) := fun x => by
     rw [hψ, gradient_comp_apply_zero, lineEquiv_apply_zero]
   have hφ0 : ∀ t ∉ Ioo c₀ c₁, φ t = 0 ∧ deriv φ t = 0 := fun t ht => by
@@ -177,17 +167,16 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq_sub
     calc _ = ∫ x in Omega, deriv φ (x 0) * (a x 0 0 * W1p.gradient u x 0) := by
           refine integral_congr_ae ?_
           filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) 2 ψ] with x hx
-          simp [W1p.gradient_ofTestFunctionₗ, hx, dotProduct, Matrix.mulVec, hgψ]
+          rw [W1p.gradient_ofTestFunctionₗ, hx, matrixBilinearForm_fin_one_apply, hgψ]
+          ring
       _ = ∫ t in Ioo c₀ c₁, deriv φ t * (a (lineEquiv t) 0 0 * W1p.gradient u (lineEquiv t) 0) := by
           rw [setIntegral_eq_setIntegral_Ioo_of_forall_notMem
             Omega.isOpen.measurableSet hB fun x hx => by simp [(hφ0 _ hx).2]]
           simp
       _ = _ := by
           refine integral_congr_ae ?_
-          filter_upwards [gradient_intervalDomainEquivL_ae (W1p.restrictL hB u),
-            measurePreserving_lineEquiv_restrict.quasiMeasurePreserving.ae
-              (W1p.gradient_restrictL_ae hB u)] with t h1 h2
-          rw [h1, h2]
+          filter_upwards [gradient_intervalDomainEquivL_restrictL_ae hB u] with t h
+          rw [h]
           ring
   have hG : ∫ x in Omega, ⟪G x, ∇ (ψ : EuclideanSpace ℝ (Fin 1) → ℝ) x⟫_ℝ =
       ∫ t in Ioo c₀ c₁, G (lineEquiv t) 0 * deriv φ t := by

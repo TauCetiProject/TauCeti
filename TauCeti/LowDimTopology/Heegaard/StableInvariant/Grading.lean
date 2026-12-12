@@ -171,8 +171,9 @@ noncomputable def hatHomologyAddBasepointPieceEquiv (h : H.IsMaslovGrading χ gr
       ((H.addBasepoint r₀).hatGrading (ZMod 2) (H.addBasepointGrading r₀ gr))
       ((H.hatGrading (ZMod 2) gr).prod ((H.hatGrading (ZMod 2) gr).shift 1))
       (h.addBasepoint r₀).isHomogeneous_hatDifferential
-      (h.isHomogeneous_hatDifferential.prodMap
-        (LinearMap.isHomogeneous_shift_piece_iff.2 h.isHomogeneous_hatDifferential))
+      ((H.hatGrading (ZMod 2) gr).prod_piece_eq ((H.hatGrading (ZMod 2) gr).shift 1) ▸
+        h.isHomogeneous_hatDifferential.prodMap
+          (LinearMap.isHomogeneous_shift_piece_iff.2 h.isHomogeneous_hatDifferential))
       (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd)
       (LinearMap.prodMap_comp_prodMap_eq_zero hd hd)
       (H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀)

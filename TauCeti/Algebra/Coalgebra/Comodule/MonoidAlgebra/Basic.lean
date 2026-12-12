@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
+public import Mathlib.RingTheory.Idempotents
+public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
@@ -59,6 +61,8 @@ weight vectors is a weight vector whose weight is the product of their weights.
 * `TauCeti.Comodule.weightProj_weightProj_self` and
   `TauCeti.Comodule.weightProj_weightProj_of_ne`: the weight projections are orthogonal
   idempotents.
+* `TauCeti.Comodule.orthogonalIdempotents_toConv_monoidCoeff`: the coefficient functionals of
+  `R[G]` are orthogonal idempotents for convolution.
 * `TauCeti.Comodule.weightProj_mem_weightSpace`: each weight component lies in its weight
   submodule.
 * `TauCeti.Comodule.isInternal_weightSpace`: **a comodule over a monoid algebra is the internal
@@ -318,6 +322,18 @@ private theorem coeff_comp_tensorComponent_comp_comul_of_ne {h g : G} (hne : h �
         Coalgebra.comul (R := R) (A := MonoidAlgebra R G) = 0 := by
   classical
   exact LinearMap.ext fun a ↦ by simp [hne]
+
+variable (R G) in
+/-- **The coefficient functionals of `R[G]` are orthogonal idempotents for convolution**, because
+each `single g 1` is group-like. -/
+theorem orthogonalIdempotents_toConv_monoidCoeff :
+    OrthogonalIdempotents fun g : G ↦ WithConv.toConv (monoidCoeff R G g) := by
+  classical
+  refine OrthogonalIdempotents.iff_mul_eq.mpr fun g h ↦ WithConv.ofConv_injective ?_
+  rw [LinearMap.convMul_eq_comp_tensorComponent]
+  rcases eq_or_ne g h with rfl | hgh
+  · simp [coeff_comp_tensorComponent_comp_comul_self]
+  · simp [hgh, coeff_comp_tensorComponent_comp_comul_of_ne hgh]
 
 variable [Comodule R (MonoidAlgebra R G) V]
 

@@ -31,9 +31,17 @@ Marcinkiewicz). This file records its elementary arithmetic.
 * `TauCeti.mem_uIcc_of_inv_eq`: `s` lies between `s₀` and `s₁`.
 * `TauCeti.exists_inv_eq_of_mem_Ioo`: conversely, every `s` strictly between `s₀` and `s₁` is
   interpolated with some `0 < θ < 1`.
-* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`.
+* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`; so `s` is
+  finite when `s₀` is (`TauCeti.ne_top_of_inv_eq`), and then, for nonzero endpoints, has positive
+  real part (`TauCeti.toReal_pos_of_inv_eq`).
+* `TauCeti.one_sub_mul_toReal_div_add_mul_toReal_div_eq_one`: for finite `s`, the ratios
+  `s / s₀` and `s / s₁` average to one, `(1 - θ) (s / s₀) + θ (s / s₁) = 1`;
+  `TauCeti.exists_nonneg_mul_ofReal_eq_of_inv_eq` gives such balancing ratios `r₀, r₁ ≥ 0` with
+  `sⱼ rⱼ = s` also for `s = ∞`.
 * `TauCeti.mem_Icc_and_ne_top_of_inv_eq`: for `s₀ ≤ s₁`, `s₀ < ∞` and `0 < θ < 1`, `s` lies in
   `[s₀, s₁]` and is finite.
+* `TauCeti.eq_ofReal_toReal_div_of_inv_eq_mul_inv`: for `s₁ = ∞`, `θ < 1` and `s₀ < ∞`, the
+  interpolated exponent is `s = s₀ / (1 - θ)`.
 * `TauCeti.exists_mul_ofReal_eq_of_inv_eq`: for `0 < θ < 1` and finite nonzero `s₀`, `s₁`, the
   ratios `r₀ = s / s₀` and `r₁ = s / s₁` are positive reals with `(1 - θ) r₀ + θ r₁ = 1`.
 * `TauCeti.one_le_of_inv_eq`: interpolating exponents in `[1, ∞]` stays in `[1, ∞]`.
@@ -170,6 +178,68 @@ theorem eq_top_iff_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
   rw [← ENNReal.inv_eq_zero, hs]
   simp [hθ.1.not_ge, hθ.2.not_ge]
 
+/-- For `0 < θ < 1`, an interpolated exponent is finite when the endpoint exponent `s₀` is. -/
+theorem ne_top_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1) (hs₀ : s₀ ≠ ∞)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : s ≠ ∞ :=
+  fun h ↦ hs₀ ((eq_top_iff_of_inv_eq hθ hs).1 h).1
+
+/-- For `0 < θ < 1`, an interpolated exponent between nonzero endpoints, with `s₀` finite, has
+positive real part. -/
+theorem toReal_pos_of_inv_eq (hs₀0 : s₀ ≠ 0) (hs₁0 : s₁ ≠ 0) (hs₀ : s₀ ≠ ∞)
+    (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) : 0 < s.toReal :=
+  ENNReal.toReal_pos ((lt_inf_iff.2 ⟨pos_iff_ne_zero.2 hs₀0, pos_iff_ne_zero.2 hs₁0⟩).trans_le
+    (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hs).1).ne' (ne_top_of_inv_eq hθ hs₀ hs)
+
+/-- For a finite interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁` with nonzero endpoints, the
+ratios `s / s₀` and `s / s₁` of the real exponents, with `∞` read as `0`, average to one:
+`(1 - θ) (s / s₀) + θ (s / s₁) = 1`. -/
+theorem one_sub_mul_toReal_div_add_mul_toReal_div_eq_one (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0)
+    (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) (hst : s ≠ ∞) :
+    (1 - θ) * (s.toReal / s₀.toReal) + θ * (s.toReal / s₁.toReal) = 1 := by
+  have hs0 : s ≠ 0 := fun h ↦ by
+    rw [h, ENNReal.inv_zero] at hs
+    exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 hs₀),
+      ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.inv_ne_top.2 hs₁)⟩ hs.symm
+  calc (1 - θ) * (s.toReal / s₀.toReal) + θ * (s.toReal / s₁.toReal)
+      = s.toReal * ((1 - θ) * s₀.toReal⁻¹ + θ * s₁.toReal⁻¹) := by ring
+    _ = 1 := by
+      rw [← inv_toReal_eq_of_inv_eq hs₀ hs₁ hθ hs,
+        mul_inv_cancel₀ (ENNReal.toReal_pos hs0 hst).ne']
+
+/-- **Balancing exponents.** For `0 < θ < 1` and an interpolated exponent
+`1 / s = (1 - θ) / s₀ + θ / s₁` with nonzero endpoints, there are `r₀, r₁ ≥ 0` with
+`(1 - θ) r₀ + θ r₁ = 1` and `sⱼ rⱼ = s` whenever `rⱼ ≠ 0`, where `rⱼ` vanishes only for `sⱼ = ∞`:
+take `rⱼ = s / sⱼ` for `s < ∞`, and `r₀ = r₁ = 1` for `s = ∞`. -/
+theorem exists_nonneg_mul_ofReal_eq_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0)
+    (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) :
+    ∃ r₀ r₁ : ℝ,
+      (1 - θ) * r₀ + θ * r₁ = 1 ∧ 0 ≤ r₀ ∧ 0 ≤ r₁ ∧
+      (r₀ ≠ 0 → s₀ * ENNReal.ofReal r₀ = s) ∧ (r₁ ≠ 0 → s₁ * ENNReal.ofReal r₁ = s) ∧
+      (r₀ = 0 → s₀ = ∞) ∧ (r₁ = 0 → s₁ = ∞) := by
+  by_cases hst : s = ∞
+  · obtain ⟨h₀, h₁⟩ := (eq_top_iff_of_inv_eq hθ hs).1 hst
+    exact ⟨1, 1, by ring, zero_le_one, zero_le_one, by simp [h₀, hst], by simp [h₁, hst],
+      by simp, by simp⟩
+  have hmul (q : ℝ≥0∞) (hq : q ≠ 0) (h : s.toReal / q.toReal ≠ 0) :
+      q * ENNReal.ofReal (s.toReal / q.toReal) = s := by
+    have hqt : q ≠ ∞ := by rintro rfl; simp at h
+    calc q * ENNReal.ofReal (s.toReal / q.toReal)
+        = ENNReal.ofReal (q.toReal * (s.toReal / q.toReal)) := by
+          rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hqt]
+      _ = s := by
+          rw [mul_div_cancel₀ _ (ENNReal.toReal_pos hq hqt).ne', ENNReal.ofReal_toReal hst]
+  have hzero (q : ℝ≥0∞) (hq : q ≠ 0) (h : s.toReal / q.toReal = 0) : q = ∞ := by
+    rcases div_eq_zero_iff.1 h with h | h
+    · simpa [h] using one_sub_mul_toReal_div_add_mul_toReal_div_eq_one hs₀ hs₁
+        ⟨hθ.1.le, hθ.2.le⟩ hs hst
+    · exact (ENNReal.toReal_eq_zero_iff q |>.1 h).resolve_left hq
+  exact ⟨s.toReal / s₀.toReal, s.toReal / s₁.toReal,
+    one_sub_mul_toReal_div_add_mul_toReal_div_eq_one hs₀ hs₁ ⟨hθ.1.le, hθ.2.le⟩ hs hst,
+    by positivity, by positivity, hmul s₀ hs₀, hmul s₁ hs₁, hzero s₀ hs₀, hzero s₁ hs₁⟩
+
 /-- For `s₀ ≤ s₁` with `s₀` finite and `0 < θ < 1`, the interpolated exponent
 `1 / s = (1 - θ) / s₀ + θ / s₁` lies in `[s₀, s₁]` and is finite. -/
 theorem mem_Icc_and_ne_top_of_inv_eq (h : s₀ ≤ s₁) (hs₀ : s₀ ≠ ∞) (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
@@ -177,6 +247,15 @@ theorem mem_Icc_and_ne_top_of_inv_eq (h : s₀ ≤ s₁) (hs₀ : s₀ ≠ ∞) 
     s ∈ Set.Icc s₀ s₁ ∧ s ≠ ∞ :=
   ⟨Set.uIcc_of_le h ▸ mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hs,
     fun h' => hs₀ ((eq_top_iff_of_inv_eq hθ hs).1 h').1⟩
+
+/-- With an infinite second endpoint the interpolated exponent is explicit: for `θ < 1` and
+`s₀ < ∞`, `1 / s = (1 - θ) / s₀` gives `s = s₀ / (1 - θ)`. -/
+theorem eq_ofReal_toReal_div_of_inv_eq_mul_inv (hs₀ : s₀ ≠ ∞) (hθ : θ < 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹) : s = ENNReal.ofReal (s₀.toReal / (1 - θ)) := by
+  have h1θ : 0 < 1 - θ := sub_pos.2 hθ
+  rw [← inv_inv s, hs,
+    ENNReal.mul_inv (.inl (ENNReal.ofReal_pos.2 h1θ).ne') (.inl ENNReal.ofReal_ne_top), inv_inv,
+    ENNReal.ofReal_div_of_pos h1θ, ENNReal.ofReal_toReal hs₀, div_eq_mul_inv, mul_comm]
 
 /-- For `0 < θ < 1` and finite nonzero endpoint exponents, the ratios `r₀ = s / s₀` and
 `r₁ = s / s₁` of the interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁` are positive reals with

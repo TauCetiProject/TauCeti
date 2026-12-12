@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.FourierType.SimpleFunc
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -28,9 +29,11 @@ measure satisfies
 
 `‖ξ ↦ S (𝓕 u ξ)‖_{L^q} ≤ A₀ ^ (1 - θ) A₁ ^ θ ‖x ↦ S (u x)‖_{Lᵖ}`
 
-(`TauCeti.CompatibleCouple.eLpNorm_secondMean_fourier_le`). For conjugate exponents `qⱼ = pⱼ'`
-with `pⱼ ≤ 2`, this is the Fourier type `p` of the mean space of `(X₀, X₁)` with the constant
-`A₀ ^ (1 - θ) A₁ ^ θ`, on the simple functions with values in the intersection.
+(`TauCeti.CompatibleCouple.eLpNorm_secondMean_fourier_le`). The fibre intersection is dense in
+the mean space, so this gives a Fourier operator on the full Bochner space with the same bound
+and agreement with the Fourier integral (`TauCeti.CompatibleCouple.fourierBound_meanSpace`).
+For conjugate exponents `qⱼ = pⱼ'` with `pⱼ ≤ 2`, the mean space thus has Fourier type `p` with
+constant `A₀ ^ (1 - θ) A₁ ^ θ`.
 
 ## The argument
 
@@ -344,6 +347,35 @@ theorem eLpNorm_secondMean_fourier_le [CompleteSpace X₀] [CompleteSpace X₁] 
         rw [eLpNorm_const_mul_ennreal (f := fun x ↦ S (u x))
           (u.map S).measurable.aestronglyMeasurable]
         ring
+
+/-- The Lions–Peetre second mean space inherits Fourier bounds from the two endpoints with
+constant `A₀ ^ (1 - θ) * A₁ ^ θ`. The representation exponents are the source exponents
+`p₀, p₁`, and the interpolated Fourier operator agrees with the integral on `L¹ ∩ Lᵖ`.
+In particular, taking `qⱼ` conjugate to `pⱼ ≤ 2` gives Fourier type `p` in the second mean norm. -/
+theorem fourierBound_meanSpace [CompleteSpace X₀] [CompleteSpace X₁] [ContinuousAdd V]
+    [T2Space V] {θ : ℝ} [hθ : Fact (θ ∈ Ioo 0 1)] {p₀ p₁ p q₀ q₁ q : ℝ≥0∞}
+    [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hp₀ : p₀ ≠ ∞) (hp₁ : p₁ ≠ ∞) (hpq₀ : p₀ ≤ q₀) (hpq₁ : p₁ ≤ q₁)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) {A₀ A₁ : ℝ≥0}
+    (h₀ : FourierBound X₀ E p₀ q₀ A₀) (h₁ : FourierBound X₁ E p₁ q₁ A₁) :
+    FourierBound (C.MeanSpace θ p₀ p₁) E p q (A₀ ^ (1 - θ) * A₁ ^ θ) := by
+  have hp_top : p ≠ ∞ := fun h ↦ hp₀ ((eq_top_iff_of_inv_eq hθ.out hp).1 h).1
+  refine fourierBound_of_forall_simpleFunc_map hp_top (MeanSpace.ofInter θ p₀ p₁)
+    (MeanSpace.denseRange_ofInter (Or.inl hp₀)) (map_zero _) fun u hu ↦ ?_
+  have hui : Integrable u := (SimpleFunc.finMeasSupp_iff_support.2 hu).integrable
+  have hcomp : 𝓕 ⇑(u.map (MeanSpace.ofInter θ p₀ p₁)) =
+      fun ξ ↦ MeanSpace.ofInter θ p₀ p₁ (𝓕 ⇑u ξ) :=
+    funext ((MeanSpace.ofInter θ p₀ p₁).fourier_comp hui)
+  rw [hcomp, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ (by linarith [hθ.out.2]),
+    ENNReal.coe_rpow_of_nonneg _ hθ.out.1.le]
+  rw [← eLpNorm_eNorm (fun ξ ↦ MeanSpace.ofInter θ p₀ p₁ (𝓕 ⇑u ξ))
+    ((MeanSpace.ofInter θ p₀ p₁).continuous.comp hui.continuous_fourier).aestronglyMeasurable,
+    ← eLpNorm_eNorm (u.map (MeanSpace.ofInter θ p₀ p₁))
+      (u.map (MeanSpace.ofInter θ p₀ p₁)).aestronglyMeasurable]
+  simpa only [← ofReal_norm, MeanSpace.ofReal_norm, MeanSpace.toSumₗ_ofInter,
+    SimpleFunc.map_apply] using
+    eLpNorm_secondMean_fourier_le hθ.out hp₀ hp₁ hpq₀ hpq₁ hp hq h₀ h₁ u hu
 
 end CompatibleCouple
 

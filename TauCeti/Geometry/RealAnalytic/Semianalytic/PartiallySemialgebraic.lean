@@ -63,6 +63,8 @@ below.
 * `TauCeti.IsSemianalytic.isPartiallySemialgebraic_preimage_fst` and
   `TauCeti.IsSemialgebraic.isPartiallySemialgebraic_preimage_snd`: cylinders over semianalytic sets
   of the base and over semialgebraic sets of the fibre are partially semialgebraic.
+* `TauCeti.IsSemianalytic.isPartiallySemialgebraic_graphOn`: the graph of an analytic map over a
+  semianalytic set, with the source as base and the target as fibre, is partially semialgebraic.
 * `TauCeti.IsPartiallySemialgebraic.isSemialgebraic_preimage_prodMk`: every fibre of a partially
   semialgebraic set is semialgebraic.
 * `TauCeti.IsPartiallySemialgebraic.isSemianalytic`: partially semialgebraic sets are semianalytic.
@@ -886,5 +888,23 @@ theorem IsSemianalytic.isPartiallySemialgebraic_preimage_fst {s : Set E} (hs : I
 theorem IsSemialgebraic.isPartiallySemialgebraic_preimage_snd {t : Set (ι → ℝ)}
     (ht : IsSemialgebraic t) : IsPartiallySemialgebraic (Prod.snd ⁻¹' t : Set (E × (ι → ℝ))) :=
   ht.partiallySemialgebraicAt_preimage_snd
+
+/-- **Graphs of analytic maps.** The graph over a semianalytic set `s` of a map `g : E → (ι → ℝ)`
+analytic on the whole base, read with the source as base and the target as fibre, is partially
+semialgebraic: over `s` it is cut out by the equations `x i - g u i = 0`, polynomial in the fibre
+with analytic coefficients. -/
+theorem IsSemianalytic.isPartiallySemialgebraic_graphOn [Fintype ι] {s : Set E}
+    (hs : IsSemianalytic s) {g : E → ι → ℝ} (hg : AnalyticOnNhd ℝ g univ) :
+    IsPartiallySemialgebraic (s.graphOn g) := by
+  have hgi : ∀ i, AnalyticOnNhd ℝ (fun u => g u i) univ :=
+    analyticOnNhd_pi_iff (f := fun i u => g u i).1 hg
+  have h : s.graphOn g =
+      Prod.fst ⁻¹' s ∩ ⋂ i, {p : E × (ι → ℝ) | eval p.2 (X i) + -g p.1 i = 0} := by
+    ext ⟨u, x⟩
+    simp [funext_iff, add_neg_eq_zero, eq_comm]
+  rw [h]
+  exact hs.isPartiallySemialgebraic_preimage_fst.inter (.iInter fun i =>
+    ((isAnalyticCoeffPolynomialOn_eval_snd univ (X i)).add
+      (hgi i).neg.isAnalyticCoeffPolynomialOn_comp_fst).isPartiallySemialgebraic_setOf_eq_zero)
 
 end TauCeti
