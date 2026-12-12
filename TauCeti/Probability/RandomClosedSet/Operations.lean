@@ -31,8 +31,6 @@ connectedness that the semicontinuity route of the sources needs.
 
 ## Main results
 
-* `TauCeti.measurable_fell_iff_inter_nonempty`: in a locally compact, second-countable space, a
-  map into the closed sets is measurable exactly when hitting each open set is a measurable event.
 * `TauCeti.measurable_fell_sup`, `TauCeti.measurable_fell_preimage`: the union and the preimage
   under a continuous map are measurable.
 * `TauCeti.measurable_fell_inf`, `TauCeti.measurable_fell_closure_compl`,
@@ -57,20 +55,7 @@ namespace TauCeti
 
 variable {E : Type*} [TopologicalSpace E]
 
-/-- **Random closed sets through hitting events.** In a locally compact, second-countable space,
-a map `Z` into the closed sets is measurable for the Fell σ-algebra exactly when, for every open
-set `U`, the event that `Z` hits `U` is measurable. -/
-theorem measurable_fell_iff_inter_nonempty [LocallyCompactSpace E] [SecondCountableTopology E]
-    {Ω : Type*} [MeasurableSpace Ω] {Z : Ω → Closeds E} :
-    Measurable Z ↔ ∀ U, IsOpen U → MeasurableSet {ω | ((Z ω : Set E) ∩ U).Nonempty} := by
-  refine ⟨fun hZ U hU ↦ hZ (measurableSet_fell_setOf_inter_nonempty hU), fun h ↦ ?_⟩
-  rw [(fellMeasurableSpace_eq (X := E)).2]
-  refine measurable_generateFrom ?_
-  rintro _ ⟨U, hU, rfl⟩
-  exact h U hU
-
-/-- **Unions.** The union of two closed sets is a measurable function of the pair: it misses a
-compact set exactly when both sets miss it. -/
+/-- **Unions.** The union of two closed sets is a measurable function of the pair. -/
 theorem measurable_fell_sup : Measurable fun p : Closeds E × Closeds E ↦ p.1 ⊔ p.2 := by
   refine measurable_fell_iff.2 fun C hC ↦ ?_
   simp only [Closeds.coe_sup, disjoint_union_left, ofPred_and]
@@ -78,25 +63,20 @@ theorem measurable_fell_sup : Measurable fun p : Closeds E × Closeds E ↦ p.1 
     (measurable_snd (measurableSet_fell_setOf_disjoint hC))
 
 /-- **Preimages.** For a continuous map `f`, the preimage `f ⁻¹' F` is a measurable function of
-the closed set `F`: it misses a compact set `C` exactly when `F` misses the compact set
-`f '' C`. -/
+the closed set `F`. -/
 theorem measurable_fell_preimage {E' : Type*} [TopologicalSpace E'] {f : E → E'}
     (hf : Continuous f) : Measurable fun F : Closeds E' ↦ F.preimage hf := by
   refine measurable_fell_iff.2 fun C hC ↦ ?_
-  have h (F : Closeds E') : Disjoint ((F.preimage hf : Closeds E) : Set E) C ↔
-      Disjoint (F : Set E') (f '' C) := by
-    rw [Closeds.coe_preimage, disjoint_comm, ← subset_compl_iff_disjoint_right, ← preimage_compl,
-      ← image_subset_iff, subset_compl_iff_disjoint_right, disjoint_comm]
-  simp only [h]
+  simp only [Closeds.coe_preimage, ← disjoint_image_right]
   exact measurableSet_fell_setOf_disjoint (hC.image hf)
 
 /-- **Intersections.** In a locally compact, second-countable space, the intersection of two
-closed sets is a measurable function of the pair. For a fixed countable family `𝒦` of compact
-sets interpolating between every compact set and every open set containing it, `F ∩ G` misses a
-compact set `C` exactly when `C ⊆ A ∪ B` for some `A, B ∈ 𝒦` with `A` missing `F` and `B`
-missing `G`. -/
+closed sets is a measurable function of the pair. -/
 theorem measurable_fell_inf [LocallyCompactSpace E] [SecondCountableTopology E] :
     Measurable fun p : Closeds E × Closeds E ↦ p.1 ⊓ p.2 := by
+  -- For a countable family `𝒦` of compact sets interpolating between every compact set and every
+  -- open set containing it, `F ∩ G` misses a compact set `C` exactly when `C ⊆ A ∪ B` for some
+  -- `A, B ∈ 𝒦` with `A` missing `F` and `B` missing `G`.
   obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between E
   refine measurable_fell_iff.2 fun C hC ↦ ?_
   have : {p : Closeds E × Closeds E | Disjoint ((p.1 ⊓ p.2 : Closeds E) : Set E) C} =
@@ -128,10 +108,11 @@ theorem measurable_fell_inf [LocallyCompactSpace E] [SecondCountableTopology E] 
       (measurableSet_fell_setOf_disjoint (h𝒦 B hB.1))
 
 /-- **Closure of the complement.** In a locally compact, second-countable space, the closure of
-the complement of a closed set is a measurable function of the set: `cl Fᶜ` hits an open set `U`
-exactly when some point of a fixed countable dense set lies in `U` and outside `F`. -/
+the complement of a closed set is a measurable function of the set. -/
 theorem measurable_fell_closure_compl [LocallyCompactSpace E] [SecondCountableTopology E] :
     Measurable fun F : Closeds E ↦ Closeds.closure (F : Set E)ᶜ := by
+  -- `cl Fᶜ` hits an open set `U` exactly when some point of a countable dense set `D` lies in `U`
+  -- and outside `F`.
   obtain ⟨D, hDc, hD⟩ := exists_countable_dense E
   refine measurable_fell_iff_inter_nonempty.2 fun U hU ↦ ?_
   have : {F : Closeds E | ((Closeds.closure (F : Set E)ᶜ : Set E) ∩ U).Nonempty} =
@@ -147,7 +128,7 @@ theorem measurable_fell_closure_compl [LocallyCompactSpace E] [SecondCountableTo
     measurableSet_fell_setOf_disjoint isCompact_singleton
 
 /-- **Boundaries.** In a locally compact, second-countable space, the boundary of a closed set is
-a measurable function of the set, as the intersection `F ∩ cl Fᶜ`. -/
+a measurable function of the set. -/
 theorem measurable_fell_frontier [LocallyCompactSpace E] [SecondCountableTopology E] :
     Measurable fun F : Closeds E ↦ (⟨frontier (F : Set E), isClosed_frontier⟩ : Closeds E) := by
   have h : (fun F : Closeds E ↦ (⟨frontier (F : Set E), isClosed_frontier⟩ : Closeds E)) =
