@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.TaylorProduct
+public import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The joint Taylor map
@@ -103,14 +103,8 @@ theorem iota_fromPoly (g : R[X]) (m : ℕ+) :
   have h : (Pi.evalAlgHom R _ m).comp ((iota R).comp (fromPoly R {n | 0 < n})) =
       aeval (PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) * (1 - PowerSeries.X)) := by
     refine Polynomial.algHom_ext ?_
-    -- The change of variable fixes the constant `z_m`.
-    have hC : PowerSeries.rescale (-AdjoinRoot.root (cyclotomic (m : ℕ) R))
-        (PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R))) =
-          PowerSeries.C (AdjoinRoot.root (cyclotomic (m : ℕ) R)) := by
-      ext n
-      rw [PowerSeries.coeff_rescale, PowerSeries.coeff_C]
-      split_ifs with h <;> simp [h]
-    simp [iota_apply, PowerSeries.rescale_X, hC]
+    -- The change of variable fixes the constant `z_m`, by main's `PowerSeries.rescale_C`.
+    simp [iota_apply, PowerSeries.rescale_X]
     ring
   exact AlgHom.congr_fun h g
 
