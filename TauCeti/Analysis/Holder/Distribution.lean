@@ -278,10 +278,10 @@ theorem IsLocallyCkHolderAt.smulLeftCLM (h : T.IsLocallyCkHolderAt k α x) (hα 
   dsimp only
   rw [show fg y = (χ y * g y) • f y from CkHolderSpace.cutoff_apply ..]
   by_cases hy : y ∈ tsupport ψ
-  · simp only [TestFunction.smulLeftCLM'_apply, smul_eq_mul, real_smul, ofReal_mul,
+  · simp only [TestFunction.smulLeftCLM_apply_apply hg, smul_eq_mul, real_smul, ofReal_mul,
       χ.one_of_mem_closedBall (Metric.ball_subset_closedBall (hψ hy).2), one_mul]
     ring
-  · simp [image_eq_zero_of_notMem_tsupport hy]
+  · simp [hg, image_eq_zero_of_notMem_tsupport hy]
 
 /-- **A cut-off distribution in `𝒞^{k+α}` represents the distribution where the cutoff is one.**
 For `0 < α < 1`, let `χ T ∈ 𝒞^{k+α} = B^{k+α}_{∞,∞}` for a test function `χ`. Then on every real

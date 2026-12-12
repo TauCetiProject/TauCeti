@@ -183,7 +183,7 @@ theorem chartTestCLM_monoCLM_eq_chartTestCLM_pushforwardCLM
       (by simp)) φ, Fintype.sum_unique]
   congr 3
   ext y
-  simp
+  simp [contDiff_const]
 
 end Transition
 

@@ -93,7 +93,7 @@ theorem restrictCLM_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F] 
 theorem restrictCLM_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
     (restrictCLM (smulLeftCLM hg T) : 𝓓'^{n}(Ω', F)) = smulLeftCLM hg (restrictCLM T) := by
   ext φ
-  simp
+  simp [hg]
 
 /-- Restriction to `Ω' ≤ Ω` commutes with multiplication by a function `C^n` on `Ω`. -/
 @[simp]

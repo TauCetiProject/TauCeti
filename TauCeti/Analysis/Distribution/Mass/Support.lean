@@ -84,15 +84,16 @@ theorem HasLocallyFiniteMass.mass_ne_top (hT : HasLocallyFiniteMass T)
     (tsupport χ) χ.hasCompactSupport χ.tsupport_subset
   refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C))
     (mass_le_iff.2 fun φ hφ => ?_)
-  have heq : T φ = T (TestFunction.smulLeftCLM' χ.contDiff φ) := by
+  have heq : T φ = T (TestFunction.smulLeftCLM _ _ _ ⇑χ φ) := by
     apply map_eq_map_of_eventuallyEq T
     filter_upwards [hχ] with x hx
-    simp [hx]
-  have hprod : tsupport (TestFunction.smulLeftCLM' χ.contDiff φ) ⊆ tsupport χ :=
+    simp [hx, χ.contDiff]
+  have hprod : tsupport (TestFunction.smulLeftCLM _ _ _ ⇑χ φ) ⊆ tsupport χ :=
     (TestFunction.tsupport_smulLeftCLM_subset χ.contDiff φ).trans inter_subset_left
-  have hnorm : ‖(TestFunction.smulLeftCLM' χ.contDiff φ).toBoundedContinuousFunction‖ ≤ 1 := by
+  have hnorm : ‖(TestFunction.smulLeftCLM _ _ _ ⇑χ φ).toBoundedContinuousFunction‖ ≤ 1 := by
     refine (BoundedContinuousFunction.norm_le zero_le_one).2 fun x => ?_
-    simpa [norm_smul, abs_of_nonneg (hχ01 x).1, TestFunction.coe_toBoundedContinuousFunction] using
+    simpa [χ.contDiff, norm_smul, abs_of_nonneg (hχ01 x).1,
+      TestFunction.coe_toBoundedContinuousFunction] using
       (mul_le_of_le_one_left (norm_nonneg (φ x)) (hχ01 x).2).trans (hφ x)
   rw [heq, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal ((hTC _ hprod).trans (mul_le_of_le_one_right hC hnorm))
