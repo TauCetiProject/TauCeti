@@ -82,6 +82,8 @@ theorem map_singletonAdjunctionIdIso_heq (a : R₁.GeneratorBicategory) :
   have hsrc : M.toPseudofunctor.mapAdj.map
       (Adj.Hom.mk (R₁.singletonAdjunctionEquiv.symm (Adjunction.id a))) =
       Adj.Hom.mk (R₂.singletonAdjunctionEquiv.symm (Adjunction.id (G.obj a))) := by
+    -- `erw` unfolds the identity arrow's adjunction to `Adjunction.id` and the
+    -- `Adj.Hom.mk` projections so `mapAdj_map_singleton` matches these presentations.
     erw [← R₁.mapAdj_map_singleton (𝟙 (Adj.mk a)),
       ← R₂.mapAdj_map_singleton (𝟙 (Adj.mk (G.obj a)))]
     exact hsrc'
@@ -126,11 +128,17 @@ theorem map_singletonAdjunctionCompIso_heq {a b c : R₁.GeneratorBicategory}
       (HorizontalGlobular.ext (F.hMap_toPath f₁)) (HorizontalGlobular.ext (F.hMap_toPath f₂)))
   refine Adj.iso₂_hext (by
     simp only [Equiv.apply_symm_apply]
+    -- `erw` unfolds the composite arrow's adjunction to `Adjunction.comp` and
+    -- `mapAdj.map A` to `Adj.Hom.mk (mapAdjunction A.adj)` on the target side.
+    -- This matches `mapAdj_map_singleton` to the comparison's source presentation.
     erw [← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₁ ≫ Adj.Hom.mk adj₂),
       ← R₂.mapAdj_map_singleton
         (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₁) ≫
           G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₂))]
     exact hsrc) (by
+    -- Each mapped arrow is definitionally `Adj.Hom.mk (mapAdjunction adjᵢ)`.
+    -- `erw` unfolds `mapAdj.map` and the `Adj.Hom.mk` projections to match the
+    -- four inverse-transfer factors with `mapAdj_map_singleton`.
     erw [← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₁),
       ← R₁.mapAdj_map_singleton (Adj.Hom.mk adj₂),
       ← R₂.mapAdj_map_singleton (G.toPseudofunctor.mapAdj.map (Adj.Hom.mk adj₁)),

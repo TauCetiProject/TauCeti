@@ -83,6 +83,7 @@ theorem mapAdj_map_singleton {a b : Adj R.GeneratorBicategory} (A : a ⟶ b) :
     R.singletonPseudofunctor.mapAdj.map A =
       Adj.Hom.mk (R.singletonAdjunctionEquiv.symm A.adj) := by
   rw [singletonAdjunctionEquiv_symm_apply]
+  -- By definition, `mapAdj.map A` is `Adj.Hom.mk (mapAdjunction A.adj)`.
   rfl
 
 /-- The unit on singleton paths reverses the changes made by the forward transfer. -/
