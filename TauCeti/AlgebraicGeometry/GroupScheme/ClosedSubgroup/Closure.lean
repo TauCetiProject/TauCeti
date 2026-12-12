@@ -90,25 +90,30 @@ private theorem exists_point_lift (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶
   exact ⟨closedImmersionOverLift (closureInclusion H) p hker,
     closedImmersionOverLift_comp (closureInclusion H) p hker⟩
 
-private theorem dense_liftedPoints (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) :
-    Dense (Over.pointValue '' {q | q ≫ closureInclusion H ∈ H}) := by
-  let i := (closureInclusion H).left
-  have himage : i '' (Over.pointValue '' {q | q ≫ closureInclusion H ∈ H}) =
+/-- The rational points of a closed subscheme whose support is the closure of the points of `H`,
+and through which every point of `H` factors, that lie over `H` are dense in it. -/
+private theorem dense_pointValue_of_isClosedEmbedding
+    (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) {Z : Over (Spec (.of K))} (i : Z ⟶ G.X)
+    (hi : Topology.IsClosedEmbedding i.left)
+    (hrange : Set.range i.left = closure (Over.pointValue '' (H : Set _)))
+    (hlift : ∀ p ∈ H, ∃ q, q ≫ i = p) :
+    Dense (Over.pointValue '' {q | q ≫ i ∈ H}) := by
+  have himage : i.left '' (Over.pointValue '' {q | q ≫ i ∈ H}) =
       Over.pointValue '' (H : Set _) := by
     apply Set.Subset.antisymm
     · rintro _ ⟨_, ⟨q, hq, rfl⟩, rfl⟩
-      exact ⟨q ≫ closureInclusion H, hq, Over.pointValue_comp _ _⟩
+      exact ⟨q ≫ i, hq, Over.pointValue_comp _ _⟩
     · rintro _ ⟨p, hp, rfl⟩
-      obtain ⟨q, rfl⟩ := exists_point_lift H (point_mem_closure hp)
+      obtain ⟨q, rfl⟩ := hlift p hp
       exact ⟨_, ⟨q, hp, rfl⟩, (Over.pointValue_comp _ _).symm⟩
-  rw [dense_iff_closure_eq,
-    (IsClosedImmersion.isClosedEmbedding i).isEmbedding.closure_eq_preimage_closure_image,
-    himage]
-  apply Set.eq_univ_of_forall
-  intro x
-  have hx := Set.mem_range_self (f := i) x
-  rw [range_closureInclusion H] at hx
-  exact hx
+  rw [dense_iff_closure_eq, hi.isEmbedding.closure_eq_preimage_closure_image, himage, ← hrange]
+  exact Set.eq_univ_of_forall fun z ↦ Set.mem_range_self z
+
+private theorem dense_liftedPoints (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) :
+    Dense (Over.pointValue '' {q | q ≫ closureInclusion H ∈ H}) :=
+  dense_pointValue_of_isClosedEmbedding H (closureInclusion H)
+    (IsClosedImmersion.isClosedEmbedding _) (range_closureInclusion H)
+    fun _ hp ↦ exists_point_lift H (point_mem_closure hp)
 
 variable (H : Subgroup (𝟙_ (Over (Spec (.of K))) ⟶ G.X))
 
@@ -246,24 +251,10 @@ it. -/
 theorem dense_pointValue_ofPointSubgroup :
     Dense (Over.pointValue '' {q : 𝟙_ (Over (Spec (.of K))) ⟶
       ((ofPointSubgroup H).val : Grp (Over (Spec (.of K)))).X |
-        q ≫ (ofPointSubgroup H).val.arrow.hom.hom ∈ H}) := by
-  set i := (ofPointSubgroup H).val.arrow.hom.hom
-  have hi : Topology.IsClosedEmbedding i.left := i.left.isClosedEmbedding
-  rw [dense_iff_closure_eq, hi.isEmbedding.closure_eq_preimage_closure_image,
-    Set.eq_univ_iff_forall]
-  intro z
-  -- The image of these points in `G` is the set of points of the subgroup.
-  have himage : i.left '' (Over.pointValue '' {q | q ≫ i ∈ H}) =
-      Over.pointValue '' (H : Set (𝟙_ (Over (Spec (.of K))) ⟶ G.X)) := by
-    refine Set.Subset.antisymm ?_ ?_
-    · rintro _ ⟨_, ⟨q, hq, rfl⟩, rfl⟩
-      exact ⟨q ≫ i, hq, Over.pointValue_comp q i⟩
-    · rintro _ ⟨h, hh, rfl⟩
-      obtain ⟨q, hq⟩ := (exists_comp_ofPointSubgroup_arrow_iff H).2 (point_mem_closure hh)
-      exact ⟨Over.pointValue q, ⟨q, show q ≫ i ∈ H from hq ▸ hh, rfl⟩,
-        (Over.pointValue_comp q i).symm.trans (congrArg Over.pointValue hq)⟩
-  rw [Set.mem_preimage, himage, ← range_ofPointSubgroup_arrow H]
-  exact ⟨z, rfl⟩
+        q ≫ (ofPointSubgroup H).val.arrow.hom.hom ∈ H}) :=
+  dense_pointValue_of_isClosedEmbedding H _
+    (ofPointSubgroup H).val.arrow.hom.hom.left.isClosedEmbedding (range_ofPointSubgroup_arrow H)
+    fun _ hp ↦ (exists_comp_ofPointSubgroup_arrow_iff H).2 (point_mem_closure hp)
 
 /-- The closure subgroup is the least closed subgroup scheme whose support contains the
 underlying points of the given subgroup. The competing subgroup scheme can have nilpotents. -/

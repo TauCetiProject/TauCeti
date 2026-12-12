@@ -14,7 +14,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 import TauCeti.AlgebraicGeometry.LineBundle.TrivialLocus
-import TauCeti.AlgebraicGeometry.RationalPoint.Affine
+import TauCeti.AlgebraicGeometry.RationalPoint.Finite.Affine
 
 /-!
 # Finiteness of `K(L)` for an ample line bundle over a field
@@ -107,7 +107,7 @@ theorem ofPointSubgroup_pairingKernel_arrow_mem_pairingKernel :
   have : IsProper (G.left ↘ Spec (.of K)) := ‹IsProper G.hom›
   have : GeometricallyIntegral (G.left ↘ Spec (.of K)) := ‹GeometricallyIntegral G.hom›
   rw [mem_pairingKernel_iff]
-  have hη : η[G].left ≫ (G.left ↘ Spec (.of K)) = 𝟙 _ := Over.w η[G]
+  have hη : η[G].left ≫ (G.left ↘ Spec (.of K)) = 𝟙 (Spec (.of K)) := Over.w η[G]
   refine eq_one_of_dense_setOf_pullback_fiberι_eq_one (S := Z.left) (X := G.left) hη _ ?_ ?_
   · -- The points of `Z` lying over `K(c)(K)` are dense, and the pairing is trivial on their
     -- fibres, which are copies of `G`.
@@ -126,17 +126,24 @@ theorem ofPointSubgroup_pairingKernel_arrow_mem_pairingKernel :
         rw [hgsnd, hqK]
         exact IsPullback.id_horiz _
       refine (LineBundleClass.pullback_eq_one_iff_pullback_fiberι_eq_one _ _ hsq).1 ?_
-      have h := mem_pairingKernel_tensorUnit_iff.mp hq
-      rwa [← lift_snd (toUnit G ≫ q) (𝟙 G), ← Category.assoc,
-        ← lift_fst_assoc (toUnit G ≫ q) (𝟙 G), ← pullback_pairing] at h
+      refine (pullback_pairing c (lift (toUnit G ≫ q) (𝟙 G)) (fst Z G ≫ i) (snd Z G)).trans ?_
+      rw [lift_fst_assoc, lift_snd, Category.assoc]
+      exact mem_pairingKernel_tensorUnit_iff.mp hq
     · exact dense_pointValue_ofPointSubgroup (G := Grp.mk G) H
-  · -- Along the unit section of `G`, the pairing is the pairing with the unit point.
-    have h : LineBundleClass.pullback (lift (𝟙 Z) (1 : Z ⟶ G)).left
-        (pairing c (fst Z G ≫ i) (snd Z G)) = 1 := by
-      rw [pullback_pairing, lift_fst_assoc, Category.id_comp, lift_snd]
-      exact pairing_one_right c i
-    convert h using 2
-    congr 1
+  · -- Along the unit section `⟨𝟙, 1⟩` of `Z ⊗ G`, the pairing is the pairing with the unit point.
+    have hlift : Limits.pullback.lift (f := Z.left ↘ Spec (.of K)) (g := G.left ↘ Spec (.of K))
+        (𝟙 Z.left) ((Z.left ↘ Spec (.of K)) ≫ η[G].left)
+        (by rw [Category.assoc, hη, Category.comp_id, Category.id_comp]) =
+          (lift (𝟙 Z) (1 : Z ⟶ G)).left := by
+      refine Limits.pullback.hom_ext ?_ ?_
+      · rw [Limits.pullback.lift_fst]
+        exact (congrArg (fun f : Z ⟶ Z ↦ f.left) (lift_fst (𝟙 Z) (1 : Z ⟶ G))).symm
+      · rw [Limits.pullback.lift_snd]
+        exact (congrArg (fun f : Z ⟶ G ↦ f.left) (lift_snd (𝟙 Z) (1 : Z ⟶ G))).symm
+    refine (congrArg (fun f ↦ LineBundleClass.pullback f (pairing c (fst Z G ≫ i) (snd Z G)))
+      hlift).trans ((pullback_pairing c _ _ _).trans ?_)
+    rw [lift_fst_assoc, Category.id_comp, lift_snd]
+    exact pairing_one_right c i
 
 /-- **The closure of `K(c)(K)` is finite for ample `c`.** For an ample class `c` on a proper
 geometrically integral group scheme `G` over a perfect field, the reduced Zariski closure of the

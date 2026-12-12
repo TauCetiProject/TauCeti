@@ -51,6 +51,12 @@ from the affine case. It is the closedness input in the proof of the theorem of 
 the locus of points `w` of a connected base `W` over which a line bundle on `U × V × W`
 restricts trivially is shown to be both closed and open.
 
+Over a field `K`, closedness combines with the seesaw principle: a line-bundle class on
+`S ×_K X`, for `S` reduced and locally Noetherian and `X` proper and geometrically integral with a
+rational point `x₀`, that is trivial on the fibres over a dense set of points of `S` and along the
+section `s ↦ (s, x₀)` is trivial
+(`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_dense_setOf_pullback_fiberι_eq_one`).
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isClosed_setOf_pullback_mk_eq_one`: the trivial locus of a line
@@ -59,7 +65,10 @@ restricts trivially is shown to be both closed and open.
   same for a geometrically integral family;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`: the
   trivial locus of a line-bundle class on the fibres of a proper flat morphism with
-  geometrically integral fibres over a locally Noetherian scheme is closed.
+  geometrically integral fibres over a locally Noetherian scheme is closed;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_dense_setOf_pullback_fiberι_eq_one`: over
+  a field, a class on `S ×_K X` that is trivial on a dense set of fibres and along a section is
+  trivial.
 
 ## References
 
