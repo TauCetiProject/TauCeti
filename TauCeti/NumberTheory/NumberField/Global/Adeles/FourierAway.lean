@@ -53,8 +53,13 @@ theorem shiftedFiniteAdeleAddCharAway_apply (hS : S.Finite)
 `S`, read through extension by zero. -/
 theorem shiftedFiniteAdeleAddCharAway_eq_addChar (hS : S.Finite) (t : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     shiftedFiniteAdeleAddCharAway hS t =
-      (readsAt_restrictAway hS).addChar ((finiteAdeleAddChar K).mulShift t) :=
-  (readsAt_restrictAway hS).compAddMonoidHom_eq_addChar _ _ (awayEquiv_symm_zero_restrictAway hS)
+      (readsAt_restrictAway hS).addChar ((finiteAdeleAddChar K).mulShift t) := by
+  rw [shiftedFiniteAdeleAddCharAway]
+  exact (readsAt_restrictAway hS).compAddMonoidHom_eq_addChar _
+    ((awayEquiv (𝓞 K) K hS).symm.toAlgEquiv.toRingEquiv.toAddMonoidHom.comp
+      (AddMonoidHom.inr _ _)) fun x ↦ by
+    simp only [AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.inr_apply]
+    exact awayEquiv_symm_zero_restrictAway hS x
 
 /-- Extending the away coordinates by zero gives a continuous character. -/
 @[fun_prop] theorem continuous_shiftedFiniteAdeleAddCharAway (hS : S.Finite)
