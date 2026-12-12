@@ -10,6 +10,7 @@ import TauCeti.CategoryTheory.Iso.HEq
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.GeneratorFunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
 # Represented double functors on generator bicategories
@@ -450,6 +451,59 @@ theorem generatorPseudofunctor_map₂_cell {a b : R₁.GeneratorBicategory}
 @[simp]
 theorem generatorPseudofunctor_mapFunctor (a b : R₁.GeneratorBicategory) :
     hF.generatorPseudofunctor.mapFunctor a b = F.horizontalGeneratorFunctor a.obj b.obj := (rfl)
+
+include hF in
+/-- Preservation of chosen generator composition, as a natural isomorphism of
+composition bifunctors. Its component at `(f, g)` is the isomorphism induced by
+`hF.map_mul f g`. -/
+def generatorCompComparison (a b c : O₁) :
+    R₁.compFunctor a b c ⋙ F.horizontalGeneratorFunctor a c ≅
+      (F.horizontalGeneratorFunctor a b).prod (F.horizontalGeneratorFunctor b c) ⋙
+        R₂.compFunctor (F.obj a) (F.obj b) (F.obj c) :=
+  eqToIso (congrArg (· ⋙ F.horizontalGeneratorFunctor a c)
+      (R₁.generatorBicategory_uncurry_precomposing ⟨a⟩ ⟨b⟩ ⟨c⟩).symm) ≪≫
+    hF.generatorPseudofunctor.toPseudofunctor.mapCompNatIso ⟨a⟩ ⟨b⟩ ⟨c⟩ ≪≫
+    eqToIso (congrArg
+      ((F.horizontalGeneratorFunctor a b).prod (F.horizontalGeneratorFunctor b c) ⋙ ·)
+      (R₂.generatorBicategory_uncurry_precomposing ⟨F.obj a⟩ ⟨F.obj b⟩ ⟨F.obj c⟩))
+
+/-- The forward component of `generatorCompComparison` at `(f, g)` is the equality
+transport along `hF.map_mul f g`. -/
+@[simp]
+theorem generatorCompComparison_hom_app {a b c : O₁}
+    (f : D₁.HorizontalGenerator a b) (g : D₁.HorizontalGenerator b c) :
+    (hF.generatorCompComparison a b c).hom.app (f, g) =
+      eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj c)) (hF.map_mul f g) := by
+  have h : (hF.generatorCompComparison a b c).hom.app (f, g) =
+      (eqToIso (congrArg (· ⋙ F.horizontalGeneratorFunctor a c)
+          (R₁.generatorBicategory_uncurry_precomposing ⟨a⟩ ⟨b⟩ ⟨c⟩).symm)).hom.app (f, g) ≫
+        (hF.generatorPseudofunctor.toPseudofunctor.mapCompNatIso ⟨a⟩ ⟨b⟩ ⟨c⟩).hom.app
+          (f, g) ≫
+        (eqToIso (congrArg
+          ((F.horizontalGeneratorFunctor a b).prod (F.horizontalGeneratorFunctor b c) ⋙ ·)
+          (R₂.generatorBicategory_uncurry_precomposing ⟨F.obj a⟩ ⟨F.obj b⟩
+            ⟨F.obj c⟩))).hom.app (f, g) :=
+    rfl
+  have hmap :
+      ((hF.generatorPseudofunctor.toPseudofunctor.mapCompNatIso ⟨a⟩ ⟨b⟩ ⟨c⟩).hom.app (f, g) :
+        _ ⟶ _) =
+      eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj c)) (hF.map_mul f g) := by
+    rw [Pseudofunctor.mapCompNatIso_hom_app, StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.hom]
+    rfl
+  rw [h, hmap]
+  simp only [eqToIso.hom, eqToHom_app]
+  exact (congrArg (_ ≫ ·) (eqToHom_trans _ _)).trans (eqToHom_trans _ _)
+
+/-- The inverse component of `generatorCompComparison` at `(f, g)` is the equality
+transport along `(hF.map_mul f g).symm`. -/
+@[simp]
+theorem generatorCompComparison_inv_app {a b c : O₁}
+    (f : D₁.HorizontalGenerator a b) (g : D₁.HorizontalGenerator b c) :
+    (hF.generatorCompComparison a b c).inv.app (f, g) =
+      eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj c)) (hF.map_mul f g).symm :=
+  (Iso.inv_eq_inv ((hF.generatorCompComparison a b c).app (f, g))
+    (eqToIso (C := D₂.HorizontalGenerator (F.obj a) (F.obj c)) (hF.map_mul f g))).mpr
+    (hF.generatorCompComparison_hom_app f g)
 
 /-- The identity double functor induces the identity strict pseudofunctor, including its
 specified coherence comparisons. -/

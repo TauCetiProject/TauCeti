@@ -120,6 +120,21 @@ theorem repFunctorComparison_inv_app {a b : O₁} (p : D₁.HorizontalGlobular a
       eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj b))
         (hF.map_rep p.edge).symm := (rfl)
 
+/-- At the empty path the natural reduction comparison agrees with preservation of
+the chosen identity generator, after mapping the empty path to the empty path. -/
+theorem repFunctorComparison_hom_app_nil_comp_map (a : O₁) :
+    (hF.repFunctorComparison a a).hom.app ⟨@Quiver.Path.nil O₁ H₁ a⟩ ≫
+      (R₂.repFunctor (F.obj a) (F.obj a)).map
+        (eqToHom (HorizontalGlobular.ext (F.hMap_id a))) =
+      eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj a)) (hF.map_unit a) := by
+  rw [hF.repFunctorComparison_hom_app ⟨@Quiver.Path.nil O₁ H₁ a⟩, eqToHom_map]
+  exact eqToHom_trans (C := D₂.HorizontalGenerator (F.obj a) (F.obj a))
+    (X := F.hGenerator (R₁.unit a))
+    (Y := R₂.rep (F.hMap (@Quiver.Path.nil O₁ H₁ a)))
+    (Z := R₂.unit (F.obj a))
+    (by simpa only [HorizontalRepresentation.rep_nil] using hF.map_rep (@Quiver.Path.nil O₁ H₁ a))
+    ((congrArg R₂.rep (F.hMap_id a)).trans (R₂.rep_nil (F.obj a)))
+
 /-- For an identity double functor the reduction comparison is the equality
 isomorphism between the two identity composites. -/
 @[simp]

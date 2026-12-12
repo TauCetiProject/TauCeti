@@ -90,6 +90,33 @@ theorem generatorBicategory_whiskerRight {f f' : a ⟶ b} (η : f ⟶ f') (g : b
   erw [compFunctor_map_hom]
   rfl
 
+/-- The represented composition bifunctor acts by horizontal composition of 2-cells
+in the generator bicategory. -/
+theorem generatorBicategory_compFunctor_map {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (η : f ⟶ f') (θ : g ⟶ g') :
+    (R.compFunctor a.obj b.obj c.obj).map (Prod.mkHom η θ) = η ▷ g ≫ f' ◁ θ := by
+  rw [generatorBicategory_whiskerRight, generatorBicategory_whiskerLeft]
+  -- `GeneratorBicategory` hom-categories share the `Category` instance of `D.HorizontalGenerator`.
+  erw [← Functor.map_comp]
+  congr 1
+  exact Prod.fac' (C := D.HorizontalGenerator a.obj b.obj)
+    (D := D.HorizontalGenerator b.obj c.obj) (Prod.mkHom η θ)
+
+/-- Uncurried bicategorical composition on the generator bicategory equals the
+represented composition bifunctor. -/
+theorem generatorBicategory_uncurry_precomposing (a b c : R.GeneratorBicategory) :
+    Functor.uncurry.obj (Bicategory.precomposing a b c) =
+      R.compFunctor a.obj b.obj c.obj := by
+  refine CategoryTheory.Functor.ext (fun ⟨f, g⟩ ↦ ?_) (fun fg fg' α ↦ ?_)
+  · simp only [Functor.uncurry_obj_obj, Bicategory.precomposing_obj, Bicategory.precomp_obj,
+      BicategoryInductionData.comp_eq, inductionData_mul]
+    exact (R.compFunctor_obj f g).symm
+  dsimp only [Functor.uncurry_obj_map, Bicategory.precomposing_obj,
+    Bicategory.precomposing_map_app, Bicategory.precomp_map]
+  -- `GeneratorBicategory` hom-categories share the `Category` instance of `D.HorizontalGenerator`.
+  erw [eqToHom_refl, Category.comp_id, Category.id_comp]
+  exact (generatorBicategory_compFunctor_map α.1 α.2).symm
+
 /-- Mapping a left-whiskered isomorphism of generators into horizontal globular paths conjugates
 left-whiskered path pasting by the chosen binary comparisons. -/
 theorem singletonFunctor_mapIso_whiskerLeftIso {a b c : O} (f : @Quiver.Hom O H a b)
