@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
-import TauCeti.Topology.Algebra.InfiniteSum.Basic
 public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Analysis.Normed.Group.InfiniteSum
@@ -14,6 +13,7 @@ import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Order.Compact
+import Mathlib.Tactic.Ring
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -50,8 +50,9 @@ their weighted series summable at every point.
 The tails `∑_{m > n} a m` of a nonnegative summable sequence decrease, and satisfy a discrete
 analogue of the power-rule integral identity for tails.
 
-For `x, s ≥ 0`, binomial expansion equates the summability of the double series
-`∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s)ⁿ`.
+The finite binomial expansion is also expressed as an infinite sum over the natural numbers
+(`TauCeti.hasSum_choose_mul_pow_mul_pow`). For `x, s ≥ 0`, it equates the summability of the
+double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s)ⁿ`.
 
 ## Main results
 
@@ -323,6 +324,20 @@ theorem Summable.tsum_Ioi_mul_pow_tsum_Ioi_le (ha : Summable a) (ha0 : ∀ m, 0 
 end Tail
 
 namespace TauCeti
+
+open Finset in
+/-- `c (x + t)ⁿ = ∑ₖ (n choose k) c x^(n-k) tᵏ`, as a finitely supported sum over `k`. -/
+theorem hasSum_choose_mul_pow_mul_pow {𝕜 : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜]
+    (c x t : 𝕜) (n : ℕ) :
+    HasSum (fun k ↦ (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k) (c * (x + t) ^ n) := by
+  have h : c * (x + t) ^ n = ∑ k ∈ range (n + 1), (n.choose k : 𝕜) * c * x ^ (n - k) * t ^ k := by
+    rw [add_comm x t, add_pow, mul_sum]
+    exact sum_congr rfl fun k _ ↦ by ring
+  rw [h]
+  refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
+  rw [mem_range, not_lt] at hk
+  rw [Nat.choose_eq_zero_of_lt (by lia)]
+  simp
 
 /-- For `x, s ≥ 0`, the double series `∑ (n choose k) aₙ x^(n-k) sᵏ` over `n` and `k` converges
 if and only if `∑ₙ aₙ (x + s)ⁿ` does. -/

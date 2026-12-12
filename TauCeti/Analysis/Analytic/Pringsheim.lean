@@ -65,10 +65,12 @@ theorem summable_mul_add_pow_of_hasFPowerSeriesOnBall {a : ℕ → ℝ} (ha : �
     {p : FormalMultilinearSeries ℂ ℂ ℂ} {ρ : ℝ≥0∞} (hg : HasFPowerSeriesOnBall g p x ρ)
     (heq : g =ᶠ[𝓝 (x : ℂ)] fun z ↦ ∑' n, (a n : ℂ) * z ^ n) {s : ℝ} (hs : 0 ≤ s)
     (hsρ : ENNReal.ofReal s < ρ) : Summable fun n ↦ a n * (x + s) ^ n := by
+  have hxR' : ENNReal.ofReal |x| < (ofScalars ℂ fun n ↦ (a n : ℂ)).radius := by
+    rwa [abs_of_nonneg hx]
   have hrad := hg.r_le
   -- By uniqueness the power series of `g` at `x` has the coefficients `bₖ`.
   rw [(hg.hasFPowerSeriesAt.congr heq).eq_formalMultilinearSeries
-    (hasFPowerSeriesOnBall_ofScalars_tsum_choose hx hxR).hasFPowerSeriesAt] at hrad
+    (hasFPowerSeriesOnBall_ofScalars_tsum_choose hxR').hasFPowerSeriesAt] at hrad
   have hb0 : ∀ k, 0 ≤ ∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) :=
     fun k ↦ tsum_nonneg fun n ↦ by positivity [ha n]
   have hbs : Summable fun k ↦ (∑' n, (n.choose k : ℝ) * a n * x ^ (n - k)) * s ^ k := by
@@ -81,7 +83,7 @@ theorem summable_mul_add_pow_of_hasFPowerSeriesOnBall {a : ℕ → ℝ} (ha : �
     have := (summable_prod_of_nonneg (f := fun p : ℕ × ℕ ↦
       (p.2.choose p.1 : ℝ) * a p.2 * x ^ (p.2 - p.1) * s ^ p.1)
       fun p ↦ by have := ha p.2; dsimp; positivity).2
-      ⟨fun k ↦ (summable_choose_mul_mul_pow hx hxR k).mul_right (s ^ k),
+      ⟨fun k ↦ (summable_choose_mul_mul_pow hxR' k).mul_right (s ^ k),
         hbs.congr fun k ↦ tsum_mul_right.symm⟩
     exact this.prod_symm
   exact (summable_choose_mul_pow_mul_pow_iff a hx hs).1 hu
