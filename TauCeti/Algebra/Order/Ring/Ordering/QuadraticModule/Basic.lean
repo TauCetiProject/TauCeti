@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Algebra.Order.Nonneg.Module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Geometry.Convex.Cone.Pointed
+import Mathlib.Tactic.NoncommRing
 
 /-! # Quadratic modules, preprimes and bounded elements
 
@@ -339,6 +340,8 @@ end PointedCone
 
 namespace TauCeti
 
+section CommRing
+
 variable {A : Type*} [CommRing A] [Algebra ℝ A]
 
 /-! ### Bounded elements of quadratic modules -/
@@ -367,10 +370,10 @@ theorem mem_boundedElements_iff {a : A} :
     -- With `l = max c 1 > 0`, `l² - a² = ((l + a)² (l - a) + (l - a)² (l + a)) / (2 l)`.
     set l := max c 1
     have hl : 0 < l := lt_of_lt_of_le one_pos (le_max_right c 1)
-    have h₁ : algebraMap ℝ A l - a ∈ Q :=
-      PointedCone.algebraMap_sub_mem_of_le h1 hc₁ (le_max_left c 1)
-    have h₂ : algebraMap ℝ A l + a ∈ Q :=
-      PointedCone.algebraMap_add_mem_of_le h1 hc₂ (le_max_left c 1)
+    have h₁ : algebraMap ℝ A l - a ∈ Q := hQ.mem_toPointedCone.1 <|
+      PointedCone.algebraMap_sub_mem_of_le h1 (hQ.mem_toPointedCone.2 hc₁) (le_max_left c 1)
+    have h₂ : algebraMap ℝ A l + a ∈ Q := hQ.mem_toPointedCone.1 <|
+      PointedCone.algebraMap_add_mem_of_le h1 (hQ.mem_toPointedCone.2 hc₂) (le_max_left c 1)
     refine ⟨l * l, ?_⟩
     have h := hQ.smul_mem (inv_nonneg.2 (mul_nonneg zero_le_two hl.le))
       (hQ.add_mem (hQ.mul_self_mul_mem (algebraMap ℝ A l + a) h₁)
@@ -380,8 +383,8 @@ theorem mem_boundedElements_iff {a : A} :
     -- With `l = max c 1`, `l ± a = ((l ± a)² + (l² - a²)) / (2 l)`.
     set l := max c 1
     have hl : 0 < l := lt_of_lt_of_le one_pos (le_max_right c 1)
-    have h : algebraMap ℝ A (l * l) - a * a ∈ Q :=
-      PointedCone.algebraMap_sub_mem_of_le h1 hc
+    have h : algebraMap ℝ A (l * l) - a * a ∈ Q := hQ.mem_toPointedCone.1 <|
+      PointedCone.algebraMap_sub_mem_of_le h1 (hQ.mem_toPointedCone.2 hc)
         (le_trans (le_max_left c 1) (le_mul_of_one_le_left hl.le (le_max_right c 1)))
     have key (b : A) (hb : b * b = a * a) : algebraMap ℝ A l + b ∈ Q := by
       have e : (algebraMap ℝ A l + b) * (algebraMap ℝ A l + b) +
@@ -398,18 +401,23 @@ theorem mul_self_mem_boundedElements {a : A} (ha : a ∈ boundedElements Q) :
     a * a ∈ boundedElements Q := by
   obtain ⟨c, hc⟩ := hQ.mem_boundedElements_iff.1 ha
   have h1 := hQ.mem_toPointedCone.2 hQ.one_mem
-  refine ⟨max c 0, PointedCone.algebraMap_sub_mem_of_le h1 hc (le_max_left c 0), ?_⟩
+  refine ⟨max c 0, hQ.mem_toPointedCone.1 <|
+    PointedCone.algebraMap_sub_mem_of_le h1 (hQ.mem_toPointedCone.2 hc) (le_max_left c 0), ?_⟩
   exact hQ.add_mem (hQ.algebraMap_mem (le_max_right c 0)) (hQ.mul_self_mem a)
 
 /-- The bounded elements of a quadratic module are closed under multiplication, by
 `4 a b = (a + b)² - (a - b)²` (Schmüdgen, Lemma 12.7). -/
 theorem mul_mem_boundedElements {a b : A} (ha : a ∈ boundedElements Q)
     (hb : b ∈ boundedElements Q) : a * b ∈ boundedElements Q := by
-  let M := hQ.toPointedCone.boundedSubmodule
-  have hsq (x : A) (hx : x ∈ M) : x * x ∈ M := hQ.mul_self_mem_boundedElements hx
+  obtain ⟨M, hM⟩ : ∃ M : Submodule ℝ A, (M : Set A) = boundedElements Q :=
+    ⟨hQ.toPointedCone.boundedSubmodule, by simp⟩
+  have hsq (x : A) (hx : x ∈ M) : x * x ∈ M := by
+    rw [← SetLike.mem_coe, hM] at hx ⊢
+    exact hQ.mul_self_mem_boundedElements hx
   have hab : a * b = (4⁻¹ : ℝ) • ((a + b) * (a + b) - (a - b) * (a - b)) := by
     rw [eq_inv_smul_iff₀ (by norm_num), Algebra.smul_def, map_ofNat]
     ring
+  rw [← hM, SetLike.mem_coe] at ha hb ⊢
   rw [hab]
   exact M.smul_mem _ (M.sub_mem (hsq _ (M.add_mem ha hb)) (hsq _ (M.sub_mem ha hb)))
 
@@ -417,8 +425,11 @@ theorem mul_mem_boundedElements {a b : A} (ha : a ∈ boundedElements Q)
 def boundedSubalgebra : Subalgebra ℝ A where
   carrier := boundedElements Q
   mul_mem' := hQ.mul_mem_boundedElements
-  add_mem' := PointedCone.add_mem_boundedElements (C := hQ.toPointedCone)
-  algebraMap_mem' := PointedCone.algebraMap_mem_boundedElements (hQ.mem_toPointedCone.2 hQ.one_mem)
+  add_mem' ha hb := by
+    simpa using PointedCone.add_mem_boundedElements (C := hQ.toPointedCone)
+      (by simpa using ha) (by simpa using hb)
+  algebraMap_mem' r := by
+    simpa using PointedCone.algebraMap_mem_boundedElements (hQ.mem_toPointedCone.2 hQ.one_mem) r
 
 @[simp]
 theorem coe_boundedSubalgebra : (hQ.boundedSubalgebra : Set A) = boundedElements Q :=
@@ -430,7 +441,13 @@ theorem mem_boundedSubalgebra {a : A} : a ∈ hQ.boundedSubalgebra ↔ a ∈ bou
 
 end IsQuadraticModule
 
+end CommRing
+
 /-! ### Preprimes -/
+
+section Ring
+
+variable {A : Type*} [Ring A] [Algebra ℝ A]
 
 namespace IsPreprime
 
@@ -443,25 +460,21 @@ theorem mul_mem_boundedElements {a b : A} (ha : a ∈ boundedElements S)
     (hb : b ∈ boundedElements S) : a * b ∈ boundedElements S := by
   obtain ⟨c, hc₁, hc₂⟩ := ha
   obtain ⟨d, hd₁, hd₂⟩ := hb
-  have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
-  refine ⟨c * d, ?_, ?_⟩
-  · have h := hS.smul_mem (inv_nonneg.2 zero_le_two)
-      (hS.add_mem (hS.mul_mem hc₂ hd₁) (hS.mul_mem hc₁ hd₂))
-    convert h using 1
-    rw [eq_inv_smul_iff₀ h2, Algebra.smul_def, map_mul, map_ofNat]
-    ring
-  · have h := hS.smul_mem (inv_nonneg.2 zero_le_two)
-      (hS.add_mem (hS.mul_mem hc₂ hd₂) (hS.mul_mem hc₁ hd₁))
-    convert h using 1
-    rw [eq_inv_smul_iff₀ h2, Algebra.smul_def, map_mul, map_ofNat]
-    ring
+  have half {x : A} (hx : (2 : ℝ) • x ∈ S) : x ∈ S := by
+    simpa [smul_smul] using hS.smul_mem (inv_nonneg.2 zero_le_two) hx
+  refine ⟨c * d, half ?_, half ?_⟩ <;> rw [Algebra.smul_def, map_mul, map_ofNat]
+  · convert hS.add_mem (hS.mul_mem hc₂ hd₁) (hS.mul_mem hc₁ hd₂) using 1; noncomm_ring
+  · convert hS.add_mem (hS.mul_mem hc₂ hd₂) (hS.mul_mem hc₁ hd₁) using 1; noncomm_ring
 
 /-- The bounded elements of a preprime, as a subalgebra (Schmüdgen, Lemma 12.7). -/
 def boundedSubalgebra : Subalgebra ℝ A where
   carrier := boundedElements S
   mul_mem' := hS.mul_mem_boundedElements
-  add_mem' := PointedCone.add_mem_boundedElements (C := hS.toPointedCone)
-  algebraMap_mem' := PointedCone.algebraMap_mem_boundedElements (hS.mem_toPointedCone.2 hS.one_mem)
+  add_mem' ha hb := by
+    simpa using PointedCone.add_mem_boundedElements (C := hS.toPointedCone)
+      (by simpa using ha) (by simpa using hb)
+  algebraMap_mem' r := by
+    simpa using PointedCone.algebraMap_mem_boundedElements (hS.mem_toPointedCone.2 hS.one_mem) r
 
 @[simp]
 theorem coe_boundedSubalgebra : (hS.boundedSubalgebra : Set A) = boundedElements S :=
@@ -472,6 +485,12 @@ theorem mem_boundedSubalgebra {a : A} : a ∈ hS.boundedSubalgebra ↔ a ∈ bou
   Iff.rfl
 
 end IsPreprime
+
+end Ring
+
+section CommRing
+
+variable {A : Type*} [CommRing A] [Algebra ℝ A]
 
 /-- The bounded elements of a quadratic module or of a preprime are the carrier of a unital
 subalgebra (Schmüdgen, Lemma 12.7 (i)). -/
@@ -494,5 +513,7 @@ theorem isArchimedeanCone_of_adjoin_eq_top {Q : Set A} (hQ : IsQuadraticModule Q
   rw [hS] at ha
   obtain ⟨c, hc, -⟩ := ha
   exact ⟨c, hc⟩
+
+end CommRing
 
 end TauCeti
