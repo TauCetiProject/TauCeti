@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Data.ENat.Monoid
 public import TauCeti.Geometry.Diffeomorphism.Group
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.Diffeomorph.Endomorphism
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
@@ -163,15 +164,11 @@ private theorem contMDiff_pullbackEndomorphism_family
     ContMDiff (IQ.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
       (fun q : Q × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
-        (pullbackEndomorphism h (J q.1) q.2)) := by
-  rw [TauCeti.contMDiff_hom_bundle_prod_iff]
-  have hJ' := (TauCeti.contMDiff_hom_bundle_prod_iff _).1 hJ
-  have ht := h.contMDiff.contMDiff_tangentMap (m := (n : ℕ∞ω)) (by exact_mod_cast hnr)
-  have hti := h.symm.contMDiff.contMDiff_tangentMap (m := (n : ℕ∞ω))
-    (by exact_mod_cast hnr)
-  refine (hti.comp (hJ'.comp (contMDiff_fst.prodMk
-    (ht.comp contMDiff_snd)))).congr fun p ↦ ?_
-  exact (h.tangentMap_symm_mk (ENat.coe_ne_zero_of_add_one_le hnr) p.2.proj _).symm
+        (pullbackEndomorphism h (J q.1) q.2)) := fun q ↦
+  h.contMDiffAt_of_mfderiv_apply_eq (m := (n : ℕ∞ω)) (by exact_mod_cast hnr) (g := id)
+    (A := fun q ↦ pullbackEndomorphism h (J q)) (B := fun q ↦ (J q).toEndomorphism)
+    (p := q.1) (x := q.2) (.of_forall fun _ _ ↦ (h.isInvertible_mfderiv
+      (ENat.coe_ne_zero_of_add_one_le hnr)).self_apply_inverse _) contMDiffAt_id (hJ _)
 
 /-- The pullback `h^* J`, with `(h^* J)_x = (dh_x)⁻¹ ∘ J_(h x) ∘ dh_x`, of a `Cⁿ`
 structure along a `Cʳ` diffeomorphism with `n + 1 ≤ r`. -/
