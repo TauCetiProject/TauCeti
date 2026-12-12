@@ -73,6 +73,8 @@ open CategoryTheory MulOpposite
 
 namespace TauCeti
 
+open NonUnitalAlgHom
+
 universe u v w
 
 variable {R : Type u} {A : Type v} {M₁ M₂ M₃ : Type w} [CommRing R] [Semiring A] [Algebra R A]
