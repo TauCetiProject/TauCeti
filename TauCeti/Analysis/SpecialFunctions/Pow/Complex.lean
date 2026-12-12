@@ -115,9 +115,10 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `Complex.exp_log_add_mul` -- split an exponential at a principal logarithm.
 * `Complex.I_cpow`, `Complex.neg_I_cpow` -- the principal powers `i ^ s = e^{s π i / 2}` and
   `(-i) ^ s = e^{-s π i / 2}`.
-* `Complex.cpow_neg_half_mul_self`, `Complex.cpow_neg_half_mul_eq_cpow_half`,
-  `Complex.neg_cpow_half_eq_or_eq_neg` -- algebraic identities for principal `±1/2` powers,
-  including at `w = 0`, and the sign dichotomy `(-w) ^ (1/2) = ±(I * w ^ (1/2))`.
+* `Complex.cpow_half_mul_self`, `Complex.cpow_neg_half_mul_self`,
+  `Complex.cpow_neg_half_mul_eq_cpow_half`, `Complex.neg_cpow_half_eq_or_eq_neg` -- algebraic
+  identities for principal `±1/2` powers, including at `w = 0`, and the sign dichotomy
+  `(-w) ^ (1/2) = ±(I * w ^ (1/2))`.
 * `Complex.ofReal_cpow_neg_one_half` -- for `x ≥ 0`, `x ^ (-1 / 2) = (√x)⁻¹`.
 * `HasDerivAt.cpow_half` -- derivative of `w ↦ f w ^ (1/2)` in the slit plane over any
   nontrivially normed field `𝕜` with `[NormedAlgebra 𝕜 ℂ]`.
@@ -783,6 +784,10 @@ theorem ofReal_cpow_neg_one_half {x : ℝ} (hx : 0 ≤ x) :
 theorem cpow_neg_half_mul_eq_cpow_half (w : ℂ) : w ^ (-(1 / 2) : ℂ) * w = w ^ (1 / 2 : ℂ) := by
   rw [← TauCeti.cpow_add_one' (by norm_num)]
   norm_num
+
+/-- The product of two principal square roots `w ^ (1/2)` is `w`, including at `w = 0`. -/
+theorem cpow_half_mul_self (w : ℂ) : w ^ (1 / 2 : ℂ) * w ^ (1 / 2 : ℂ) = w := by
+  rw [← sq, one_div, cpow_ofNat_inv_pow]
 
 /-- For any complex `x` and real `s > 0`, `(t + x) ^ (-s)` tends to `0` as the real number `t`
 tends to `∞`. -/

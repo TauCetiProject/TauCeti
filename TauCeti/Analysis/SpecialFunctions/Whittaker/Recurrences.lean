@@ -104,18 +104,6 @@ private theorem whittakerW_eq_of_eq (κ μ z : ℂ) {a b p : ℂ} (ha : 1 / 2 + 
     whittakerW κ μ z = cexp (-z / 2) * p * kummerU a b z := by
   rw [whittakerW_def, ha, hb, hp]
 
-/-- The powers `z^{½+μ}`, `z^{½+(μ+½)}` and `z^{½+(μ−½)}` in terms of `z^μ`, for `z ≠ 0`. -/
-private theorem cpow_one_half_add_eq (μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) ∧ z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z ∧
-      z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by
-  refine ⟨by rw [add_comm, cpow_add _ _ hz], ?_, by congr 1; ring⟩
-  rw [show (1 / 2 + (μ + 1 / 2) : ℂ) = μ + 1 by ring, cpow_add _ _ hz, cpow_one]
-
-/-- `√z √z = z` with the principal square root `z ^ (1 / 2)`: the product form of Mathlib's
-`Complex.cpow_ofNat_inv_pow` used in the relations below. -/
-private theorem cpow_one_half_mul_self (z : ℂ) : z ^ (1 / 2 : ℂ) * z ^ (1 / 2 : ℂ) = z := by
-  rw [← sq, one_div, cpow_ofNat_inv_pow]
-
 /-! ### Recurrences for the regularized function `𝐌_{κ,μ}` -/
 
 /-- **DLMF 13.15.1** for the regularized function:
@@ -140,7 +128,11 @@ theorem regularizedWhittakerM_contiguous_diagonal (κ μ z : ℂ) :
       (κ + μ + 1 / 2) * z ^ (1 / 2 : ℂ) * regularizedWhittakerM (κ + 1 / 2) (μ + 1 / 2) z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [regularizedWhittakerM_zero_right]
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [regularizedWhittakerM_eq_of_eq (κ - 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ)
       (b := 1 + 2 * μ - 1) (by ring) (by ring) p₂,
     regularizedWhittakerM_eq_of_eq κ μ z rfl rfl p₀,
@@ -158,7 +150,10 @@ theorem regularizedWhittakerM_contiguous_mu_add_half (κ μ z : ℂ) :
       (κ + μ + 1 / 2) * regularizedWhittakerM (κ + 1 / 2) (μ + 1 / 2) z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [regularizedWhittakerM_zero_right]
-  obtain ⟨p₀, p₁, -⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
   rw [regularizedWhittakerM_eq_of_eq (κ - 1 / 2) (μ + 1 / 2) z (a := 1 / 2 + μ - κ + 1)
       (b := 1 + 2 * μ + 1) (by ring) (by ring) p₁,
     regularizedWhittakerM_eq_of_eq κ μ z rfl rfl p₀,
@@ -167,7 +162,7 @@ theorem regularizedWhittakerM_contiguous_mu_add_half (κ μ z : ℂ) :
   have h := regularizedHGFun_singleton_eq_sub_mul_add_mul (1 / 2 + μ - κ) (1 + 2 * μ) z
   linear_combination cexp (-z / 2) * z ^ μ * z * h +
     cexp (-z / 2) * z ^ μ * regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} z *
-      cpow_one_half_mul_self z
+      cpow_half_mul_self z
 
 /-- **DLMF 13.15.4** for the regularized function:
 `𝐌_{κ−½,μ−½}(z) − 𝐌_{κ+½,μ−½}(z) − √z 𝐌_{κ,μ}(z) = 0`, for all complex `κ`, `μ`, `z`. -/
@@ -177,7 +172,8 @@ theorem regularizedWhittakerM_contiguous_mu_sub_half (κ μ z : ℂ) :
       z ^ (1 / 2 : ℂ) * regularizedWhittakerM κ μ z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [regularizedWhittakerM_zero_right]
-  obtain ⟨p₀, -, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [regularizedWhittakerM_eq_of_eq (κ - 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ)
       (b := 1 + 2 * μ - 1) (by ring) (by ring) p₂,
     regularizedWhittakerM_eq_of_eq (κ + 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ - 1)
@@ -187,7 +183,7 @@ theorem regularizedWhittakerM_contiguous_mu_sub_half (κ μ z : ℂ) :
   rw [sub_add_cancel, sub_add_cancel] at h
   linear_combination cexp (-z / 2) * z ^ μ * h -
     cexp (-z / 2) * z ^ μ * regularizedHGFun {1 / 2 + μ - κ} {1 + 2 * μ} z *
-      cpow_one_half_mul_self z
+      cpow_half_mul_self z
 
 /-- **DLMF 13.15.5** for the regularized function:
 `2μ 𝐌_{κ,μ}(z) − √z 𝐌_{κ−½,μ−½}(z) − (κ − μ − ½) √z 𝐌_{κ−½,μ+½}(z) = 0`, for all complex `κ`, `μ`
@@ -198,7 +194,11 @@ theorem regularizedWhittakerM_contiguous_kappa_sub_half (κ μ z : ℂ) :
       (κ - μ - 1 / 2) * z ^ (1 / 2 : ℂ) * regularizedWhittakerM (κ - 1 / 2) (μ + 1 / 2) z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [regularizedWhittakerM_zero_right]
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [regularizedWhittakerM_eq_of_eq κ μ z rfl (b := 2 * μ + 1) (by ring) p₀,
     regularizedWhittakerM_eq_of_eq (κ - 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ)
       (b := 2 * μ) (by ring) (by ring) p₂,
@@ -216,7 +216,11 @@ theorem regularizedWhittakerM_contiguous_antidiagonal (κ μ z : ℂ) :
       (κ - μ - 1 / 2) * z ^ (1 / 2 : ℂ) * regularizedWhittakerM (κ - 1 / 2) (μ + 1 / 2) z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [regularizedWhittakerM_zero_right]
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [regularizedWhittakerM_eq_of_eq (κ + 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ - 1)
       (b := 2 * μ) (by ring) (by ring) p₂,
     regularizedWhittakerM_eq_of_eq κ μ z rfl (b := 2 * μ + 1) (by ring) p₀,
@@ -236,7 +240,11 @@ theorem regularizedWhittakerM_contiguous_kappa_add_half (κ μ z : ℂ) :
       (κ + μ + 1 / 2) * z ^ (1 / 2 : ℂ) * regularizedWhittakerM (κ + 1 / 2) (μ + 1 / 2) z = 0 := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp [regularizedWhittakerM_zero_right]
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [regularizedWhittakerM_eq_of_eq (κ + 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ - 1)
       (b := 1 + 2 * μ - 1) (by ring) (by ring) p₂,
     regularizedWhittakerM_eq_of_eq κ μ z rfl rfl p₀,
@@ -248,17 +256,6 @@ theorem regularizedWhittakerM_contiguous_kappa_add_half (κ μ z : ℂ) :
   linear_combination cexp (-z / 2) * z ^ μ * z ^ (1 / 2 : ℂ) * (h₂ - h₁)
 
 /-! ### Recurrences for `M_{κ,μ}` -/
-
-/-- `Γ(1 + 2μ) = 2μ Γ(1 + 2(μ − ½))` for `μ ≠ 0`. -/
-private theorem Gamma_one_add_two_mul_eq {μ : ℂ} (hμ : μ ≠ 0) :
-    Gamma (1 + 2 * μ) = 2 * μ * Gamma (1 + 2 * (μ - 1 / 2)) := by
-  rw [show 1 + 2 * (μ - 1 / 2) = 2 * μ by ring, add_comm,
-    Gamma_add_one _ (mul_ne_zero two_ne_zero hμ)]
-
-/-- `Γ(1 + 2(μ + ½)) = (1 + 2μ) Γ(1 + 2μ)` for `1 + 2μ ≠ 0`. -/
-private theorem Gamma_one_add_two_mul_add_half {μ : ℂ} (hμ : 1 + 2 * μ ≠ 0) :
-    Gamma (1 + 2 * (μ + 1 / 2)) = (1 + 2 * μ) * Gamma (1 + 2 * μ) := by
-  rw [show 1 + 2 * (μ + 1 / 2) = 1 + 2 * μ + 1 by ring, Gamma_add_one _ hμ]
 
 /-- **DLMF 13.15.1**:
 `(κ − μ − ½) M_{κ−1,μ}(z) + (z − 2κ) M_{κ,μ}(z) + (κ + μ + ½) M_{κ+1,μ}(z) = 0`, for all complex
@@ -277,8 +274,15 @@ theorem whittakerM_contiguous_diagonal (κ : ℂ) {μ : ℂ} (hμ₀ : μ ≠ 0)
     2 * μ * (1 + 2 * μ) * z ^ (1 / 2 : ℂ) * whittakerM (κ - 1 / 2) (μ - 1 / 2) z -
       (z + 2 * μ) * (1 + 2 * μ) * whittakerM κ μ z +
       (κ + μ + 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerM (κ + 1 / 2) (μ + 1 / 2) z = 0 := by
-  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, Gamma_one_add_two_mul_add_half hμ₁]
-  rw [Gamma_one_add_two_mul_eq hμ₀]
+  have hΓ₁ : Gamma (1 + 2 * (μ + 1 / 2)) = (1 + 2 * μ) * Gamma (1 + 2 * μ) := by
+    rw [← Gamma_add_one _ hμ₁]
+    ring_nf
+  have hΓ₀ : Gamma (1 + 2 * μ) = 2 * μ * Gamma (1 + 2 * (μ - 1 / 2)) := by
+    rw [add_comm, Gamma_add_one _ (mul_ne_zero two_ne_zero hμ₀)]
+    congr 2
+    ring
+  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, hΓ₁]
+  rw [hΓ₀]
   linear_combination 2 * μ * (1 + 2 * μ) * Gamma (1 + 2 * (μ - 1 / 2)) *
     regularizedWhittakerM_contiguous_diagonal κ μ z
 
@@ -288,7 +292,10 @@ theorem whittakerM_contiguous_mu_add_half (κ : ℂ) {μ : ℂ} (hμ : 1 + 2 * �
     (κ - μ - 1 / 2) * whittakerM (κ - 1 / 2) (μ + 1 / 2) z +
       (1 + 2 * μ) * z ^ (1 / 2 : ℂ) * whittakerM κ μ z -
       (κ + μ + 1 / 2) * whittakerM (κ + 1 / 2) (μ + 1 / 2) z = 0 := by
-  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, Gamma_one_add_two_mul_add_half hμ]
+  have hΓ₁ : Gamma (1 + 2 * (μ + 1 / 2)) = (1 + 2 * μ) * Gamma (1 + 2 * μ) := by
+    rw [← Gamma_add_one _ hμ]
+    ring_nf
+  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, hΓ₁]
   linear_combination (1 + 2 * μ) * Gamma (1 + 2 * μ) *
     regularizedWhittakerM_contiguous_mu_add_half κ μ z
 
@@ -297,8 +304,12 @@ all complex `κ`, `z`. -/
 theorem whittakerM_contiguous_mu_sub_half (κ : ℂ) {μ : ℂ} (hμ : μ ≠ 0) (z : ℂ) :
     2 * μ * whittakerM (κ - 1 / 2) (μ - 1 / 2) z - 2 * μ * whittakerM (κ + 1 / 2) (μ - 1 / 2) z -
       z ^ (1 / 2 : ℂ) * whittakerM κ μ z = 0 := by
+  have hΓ₀ : Gamma (1 + 2 * μ) = 2 * μ * Gamma (1 + 2 * (μ - 1 / 2)) := by
+    rw [add_comm, Gamma_add_one _ (mul_ne_zero two_ne_zero hμ)]
+    congr 2
+    ring
   simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM]
-  rw [Gamma_one_add_two_mul_eq hμ]
+  rw [hΓ₀]
   linear_combination 2 * μ * Gamma (1 + 2 * (μ - 1 / 2)) *
     regularizedWhittakerM_contiguous_mu_sub_half κ μ z
 
@@ -310,8 +321,15 @@ theorem whittakerM_contiguous_kappa_sub_half (κ : ℂ) {μ : ℂ} (hμ₀ : μ 
     2 * μ * (1 + 2 * μ) * whittakerM κ μ z -
       2 * μ * (1 + 2 * μ) * z ^ (1 / 2 : ℂ) * whittakerM (κ - 1 / 2) (μ - 1 / 2) z -
       (κ - μ - 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerM (κ - 1 / 2) (μ + 1 / 2) z = 0 := by
-  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, Gamma_one_add_two_mul_add_half hμ₁]
-  rw [Gamma_one_add_two_mul_eq hμ₀]
+  have hΓ₁ : Gamma (1 + 2 * (μ + 1 / 2)) = (1 + 2 * μ) * Gamma (1 + 2 * μ) := by
+    rw [← Gamma_add_one _ hμ₁]
+    ring_nf
+  have hΓ₀ : Gamma (1 + 2 * μ) = 2 * μ * Gamma (1 + 2 * (μ - 1 / 2)) := by
+    rw [add_comm, Gamma_add_one _ (mul_ne_zero two_ne_zero hμ₀)]
+    congr 2
+    ring
+  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, hΓ₁]
+  rw [hΓ₀]
   linear_combination 2 * μ * (1 + 2 * μ) * Gamma (1 + 2 * (μ - 1 / 2)) *
     regularizedWhittakerM_contiguous_kappa_sub_half κ μ z
 
@@ -323,8 +341,15 @@ theorem whittakerM_contiguous_antidiagonal (κ : ℂ) {μ : ℂ} (hμ₀ : μ �
     2 * μ * (1 + 2 * μ) * z ^ (1 / 2 : ℂ) * whittakerM (κ + 1 / 2) (μ - 1 / 2) z +
       (z - 2 * μ) * (1 + 2 * μ) * whittakerM κ μ z +
       (κ - μ - 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerM (κ - 1 / 2) (μ + 1 / 2) z = 0 := by
-  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, Gamma_one_add_two_mul_add_half hμ₁]
-  rw [Gamma_one_add_two_mul_eq hμ₀]
+  have hΓ₁ : Gamma (1 + 2 * (μ + 1 / 2)) = (1 + 2 * μ) * Gamma (1 + 2 * μ) := by
+    rw [← Gamma_add_one _ hμ₁]
+    ring_nf
+  have hΓ₀ : Gamma (1 + 2 * μ) = 2 * μ * Gamma (1 + 2 * (μ - 1 / 2)) := by
+    rw [add_comm, Gamma_add_one _ (mul_ne_zero two_ne_zero hμ₀)]
+    congr 2
+    ring
+  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, hΓ₁]
+  rw [hΓ₀]
   linear_combination 2 * μ * (1 + 2 * μ) * Gamma (1 + 2 * (μ - 1 / 2)) *
     regularizedWhittakerM_contiguous_antidiagonal κ μ z
 
@@ -336,8 +361,15 @@ theorem whittakerM_contiguous_kappa_add_half (κ : ℂ) {μ : ℂ} (hμ₀ : μ 
     2 * μ * (1 + 2 * μ) * z ^ (1 / 2 : ℂ) * whittakerM (κ + 1 / 2) (μ - 1 / 2) z -
       2 * μ * (1 + 2 * μ) * whittakerM κ μ z +
       (κ + μ + 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerM (κ + 1 / 2) (μ + 1 / 2) z = 0 := by
-  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, Gamma_one_add_two_mul_add_half hμ₁]
-  rw [Gamma_one_add_two_mul_eq hμ₀]
+  have hΓ₁ : Gamma (1 + 2 * (μ + 1 / 2)) = (1 + 2 * μ) * Gamma (1 + 2 * μ) := by
+    rw [← Gamma_add_one _ hμ₁]
+    ring_nf
+  have hΓ₀ : Gamma (1 + 2 * μ) = 2 * μ * Gamma (1 + 2 * (μ - 1 / 2)) := by
+    rw [add_comm, Gamma_add_one _ (mul_ne_zero two_ne_zero hμ₀)]
+    congr 2
+    ring
+  simp only [whittakerM_eq_Gamma_mul_regularizedWhittakerM, hΓ₁]
+  rw [hΓ₀]
   linear_combination 2 * μ * (1 + 2 * μ) * Gamma (1 + 2 * (μ - 1 / 2)) *
     regularizedWhittakerM_contiguous_kappa_add_half κ μ z
 
@@ -348,7 +380,10 @@ complex `κ`, `μ` and `z ≠ 0`. -/
 theorem whittakerW_contiguous_mu_add_half (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     whittakerW (κ + 1 / 2) (μ + 1 / 2) z - z ^ (1 / 2 : ℂ) * whittakerW κ μ z +
       (κ - μ - 1 / 2) * whittakerW (κ - 1 / 2) (μ + 1 / 2) z = 0 := by
-  obtain ⟨p₀, p₁, -⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
   rw [whittakerW_eq_of_eq (κ + 1 / 2) (μ + 1 / 2) z (a := 1 / 2 + μ - κ) (b := 1 + 2 * μ + 1)
       (by ring) (by ring) p₁,
     whittakerW_eq_of_eq κ μ z rfl rfl p₀,
@@ -357,14 +392,15 @@ theorem whittakerW_contiguous_mu_add_half (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0)
   have h := kummerU_contiguous_upper_add_one_lower_sub_one (1 / 2 + μ - κ) (1 + 2 * μ + 1) z
   rw [add_sub_cancel_right] at h
   linear_combination cexp (-z / 2) * z ^ μ * z * h -
-    cexp (-z / 2) * z ^ μ * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z * cpow_one_half_mul_self z
+    cexp (-z / 2) * z ^ μ * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z * cpow_half_mul_self z
 
 /-- **DLMF 13.15.9**: `W_{κ+½,μ−½}(z) − √z W_{κ,μ}(z) + (κ + μ − ½) W_{κ−½,μ−½}(z) = 0`, for all
 complex `κ`, `μ` and `z ≠ 0`. -/
 theorem whittakerW_contiguous_mu_sub_half (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     whittakerW (κ + 1 / 2) (μ - 1 / 2) z - z ^ (1 / 2 : ℂ) * whittakerW κ μ z +
       (κ + μ - 1 / 2) * whittakerW (κ - 1 / 2) (μ - 1 / 2) z = 0 := by
-  obtain ⟨p₀, -, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [whittakerW_eq_of_eq (κ + 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ - 1) (b := 2 * μ)
       (by ring) (by ring) p₂,
     whittakerW_eq_of_eq κ μ z rfl (b := 2 * μ + 1) (by ring) p₀,
@@ -372,14 +408,18 @@ theorem whittakerW_contiguous_mu_sub_half (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0)
       (by ring) (by ring) p₂]
   have h := kummerU_contiguous_upper_sub_one_lower_add_one (1 / 2 + μ - κ) (2 * μ) hz
   linear_combination cexp (-z / 2) * z ^ μ * h -
-    cexp (-z / 2) * z ^ μ * kummerU (1 / 2 + μ - κ) (2 * μ + 1) z * cpow_one_half_mul_self z
+    cexp (-z / 2) * z ^ μ * kummerU (1 / 2 + μ - κ) (2 * μ + 1) z * cpow_half_mul_self z
 
 /-- **DLMF 13.15.10**: `2μ W_{κ,μ}(z) − √z W_{κ+½,μ+½}(z) + √z W_{κ+½,μ−½}(z) = 0`, for all
 complex `κ`, `μ` and `z ≠ 0`. -/
 theorem whittakerW_contiguous_kappa_add_half (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     2 * μ * whittakerW κ μ z - z ^ (1 / 2 : ℂ) * whittakerW (κ + 1 / 2) (μ + 1 / 2) z +
       z ^ (1 / 2 : ℂ) * whittakerW (κ + 1 / 2) (μ - 1 / 2) z = 0 := by
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [whittakerW_eq_of_eq κ μ z rfl rfl p₀,
     whittakerW_eq_of_eq (κ + 1 / 2) (μ + 1 / 2) z (a := 1 / 2 + μ - κ) (b := 1 + 2 * μ + 1)
       (by ring) (by ring) p₁,
@@ -409,7 +449,11 @@ theorem whittakerW_contiguous_kappa_sub_half (κ μ : ℂ) {z : ℂ} (hz : z ≠
     (κ - μ - 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerW (κ - 1 / 2) (μ + 1 / 2) z +
       2 * μ * whittakerW κ μ z -
       (κ + μ - 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerW (κ - 1 / 2) (μ - 1 / 2) z = 0 := by
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [whittakerW_eq_of_eq (κ - 1 / 2) (μ + 1 / 2) z (a := 1 / 2 + μ - κ + 1) (b := 1 + 2 * μ + 1)
       (by ring) (by ring) p₁,
     whittakerW_eq_of_eq κ μ z rfl rfl p₀,
@@ -427,7 +471,11 @@ theorem whittakerW_contiguous_diagonal (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
     (κ + μ - 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerW (κ - 1 / 2) (μ - 1 / 2) z -
       (z + 2 * μ) * whittakerW κ μ z +
       z ^ (1 / 2 : ℂ) * whittakerW (κ + 1 / 2) (μ + 1 / 2) z = 0 := by
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [whittakerW_eq_of_eq (κ - 1 / 2) (μ - 1 / 2) z (a := 1 / 2 + μ - κ) (b := 1 + 2 * μ - 1)
       (by ring) (by ring) p₂,
     whittakerW_eq_of_eq κ μ z rfl rfl p₀,
@@ -442,7 +490,11 @@ theorem whittakerW_contiguous_antidiagonal (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0
     (κ - μ - 1 / 2) * z ^ (1 / 2 : ℂ) * whittakerW (κ - 1 / 2) (μ + 1 / 2) z -
       (z - 2 * μ) * whittakerW κ μ z +
       z ^ (1 / 2 : ℂ) * whittakerW (κ + 1 / 2) (μ - 1 / 2) z = 0 := by
-  obtain ⟨p₀, p₁, p₂⟩ := cpow_one_half_add_eq μ hz
+  have p₀ : z ^ (1 / 2 + μ) = z ^ μ * z ^ (1 / 2 : ℂ) := (cpow_add _ _ hz).trans (mul_comm _ _)
+  have p₁ : z ^ (1 / 2 + (μ + 1 / 2)) = z ^ μ * z := by
+    rw [← TauCeti.cpow_add_one_of_ne_zero hz]
+    ring_nf
+  have p₂ : z ^ (1 / 2 + (μ - 1 / 2)) = z ^ μ := by rw [add_sub_cancel]
   rw [whittakerW_eq_of_eq (κ - 1 / 2) (μ + 1 / 2) z (a := 1 / 2 + μ - κ + 1) (b := 1 + 2 * μ + 1)
       (by ring) (by ring) p₁,
     whittakerW_eq_of_eq κ μ z rfl rfl p₀,
@@ -463,7 +515,7 @@ private theorem exp_mul_cpow_mul_regularizedWhittakerM (κ μ c : ℂ) {z : ℂ}
     {p a b : ℂ} (hp : c + (1 / 2 + μ) = p) (ha : 1 / 2 + μ - κ = a) (hb : 1 + 2 * μ = b) :
     cexp (z / 2) * z ^ c * regularizedWhittakerM κ μ z = z ^ p * regularizedHGFun {a} {b} z := by
   have he : cexp (z / 2) * cexp (-z / 2) = 1 := by
-    rw [← exp_add, show z / 2 + -z / 2 = 0 by ring, exp_zero]
+    rw [← exp_add, neg_div, add_neg_cancel, exp_zero]
   rw [regularizedWhittakerM_def, ha, hb, ← hp, cpow_add c (1 / 2 + μ) hz]
   linear_combination z ^ c * z ^ (1 / 2 + μ) * regularizedHGFun {a} {b} z * he
 
@@ -524,7 +576,7 @@ theorem iterate_mul_deriv_mul_exp_mul_cpow_mul_regularizedWhittakerM (n : ℕ) (
       (ascPochhammer ℂ n).eval (1 / 2 + μ - κ) * cexp (z / 2) * z ^ (n - κ - 1) *
         regularizedWhittakerM (κ - n) μ z := by
   obtain ⟨a, rfl⟩ : ∃ a, κ = 1 / 2 + μ - a := ⟨1 / 2 + μ - κ, by ring⟩
-  rw [show 1 / 2 + μ - (1 / 2 + μ - a) = a by ring]
+  rw [sub_sub_cancel]
   have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
     (F := fun k w => (ascPochhammer ℂ k).eval a * cexp (w / 2) * w ^ (k - (1 / 2 + μ - a) - 1) *
       regularizedWhittakerM (1 / 2 + μ - a - k) μ w) isOpen_slitPlane fun k _ x hx => by
@@ -585,6 +637,8 @@ theorem iteratedDeriv_exp_neg_mul_cpow_neg_sub_half_mul_regularizedWhittakerM (n
     (b := 1 + 2 * μ + n) (by ring) (by ring) (by ring)
   rw [h.iteratedDeriv_eq, iteratedDeriv_exp_neg_mul_regularizedHGFun_singleton, cpow_zero,
     one_mul] at *
+  -- The Pochhammer argument `b - a` of the Kummer relation is `½ + μ + κ` of the statement;
+  -- `ring_nf` would also rewrite the other parameters, so normalize this one term only.
   rw [show 1 + 2 * μ - (1 / 2 + μ - κ) = 1 / 2 + μ + κ by ring]
   linear_combination -(-1) ^ n * (ascPochhammer ℂ n).eval (1 / 2 + μ + κ) * h₁
 
@@ -598,6 +652,8 @@ theorem iterate_mul_deriv_mul_exp_neg_mul_cpow_mul_regularizedWhittakerM (n : �
       (ascPochhammer ℂ n).eval (1 / 2 + μ + κ) * cexp (-z / 2) * z ^ (κ + n - 1) *
         regularizedWhittakerM (κ + n) μ z := by
   obtain ⟨a, rfl⟩ : ∃ a, κ = 1 / 2 + μ - a := ⟨1 / 2 + μ - κ, by ring⟩
+  -- Write the Pochhammer argument `½ + μ + κ` as `b - a` with `b = 1 + 2μ`, the form the
+  -- tower below is stated in; `ring_nf` would also rewrite the other parameters.
   rw [show 1 / 2 + μ + (1 / 2 + μ - a) = 1 + 2 * μ - a by ring]
   have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
     (F := fun k w => (ascPochhammer ℂ k).eval (1 + 2 * μ - a) * cexp (-w / 2) *
