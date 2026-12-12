@@ -39,11 +39,12 @@ inequality for adapted sequences apply. The levels generate the Borel σ-algebra
 (`TauCeti.iSup_comap_shiftedDyadicIndex`), which gives Lebesgue differentiation along each shifted
 grid in `TauCeti/MeasureTheory/Measure/Lebesgue/DyadicCube/Differentiation.lean`.
 
-Every cube of level `k + 1` is the union of `2ⁿ` cubes of level `k`, so the filtration is
-*regular* for Lebesgue measure and every other additive Haar measure: a set `A` measurable at
-time `n` lies in the set `G` measurable at time `n - 1` formed by the parents of its cubes, and
-`μ G ≤ 2ⁿ μ A`. This is the hypothesis under which the John–Nirenberg inequality for adapted
-sequences compares conditional oscillations of different orders.
+Writing `d` for the dimension (the cardinality of `ι`), every cube of level `k + 1` is the union
+of `2ᵈ` cubes of level `k`, so the filtration is *regular* for Lebesgue measure and every other
+additive Haar measure: a set `A` measurable at time `n` lies in the set `G` measurable at time
+`n - 1` formed by the parents of its cubes, and `μ G ≤ 2ᵈ μ A`. This is the hypothesis under
+which the John–Nirenberg inequality for adapted sequences compares conditional oscillations of
+different orders.
 
 The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit interval
 (`TauCeti.unitInterval.dyadicFiltration`), whose levels also generate the Borel σ-algebra
@@ -69,7 +70,7 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
 * `TauCeti.exists_shiftedDyadicFiltration_sub_one_superset_measure_le`,
   `TauCeti.exists_shiftedDyadicFiltration_sub_one_superset_addHaar_le`: regularity of the
   filtration, for a measure under which each cube has at most `K` times the mass of each of its
-  children, and with `K = 2ⁿ` for additive Haar measures.
+  children, and with `K = 2ᵈ` for additive Haar measures, `d` being the dimension.
 
 ## References
 
