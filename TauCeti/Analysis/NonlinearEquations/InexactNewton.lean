@@ -85,16 +85,6 @@ theorem isInexactNewtonSeq_iff {f : E → F} {f' : E → E →L[ℝ] F} {η : �
       ∀ k, ‖f (x k) + f' (x k) (x (k + 1) - x k)‖ ≤ η k * ‖f (x k)‖ :=
   Iff.rfl
 
-/-- The error of an inexact Newton step through the operator: for every `v`,
-`‖D (x + s - x⋆)‖ ≤ ‖v + D s‖ + ‖v - D (x - x⋆)‖`, in particular for `v = f x`. -/
-private theorem norm_apply_add_sub_le (D : E →L[ℝ] F) (v : F) (x s xStar : E) :
-    ‖D (x + s - xStar)‖ ≤ ‖v + D s‖ + ‖v - D (x - xStar)‖ := by
-  have h : D (x + s - xStar) = (v + D s) - (v - D (x - xStar)) := by
-    simp only [map_sub, map_add]
-    abel
-  rw [h]
-  exact norm_sub_le _ _
-
 variable [CompleteSpace E]
 
 /-- Near a zero `x⋆` with `f'(x⋆)` invertible and `f'` continuous at `x⋆`, the derivative is
@@ -148,7 +138,8 @@ theorem inexactNewton_step_le {f : E → F} {f' : E → E →L[ℝ] F} {xStar : 
   have hη := hs.trans (mul_le_mul_of_nonneg_right (le_max_left η 0) (norm_nonneg (f x)))
   calc ‖x + s - xStar‖ ≤ ‖(f' x).inverse‖ * (‖f x + f' x s‖ + ‖f x - f' x (x - xStar)‖) :=
         (hinvx.norm_le_norm_inverse_mul_norm _).trans
-          (mul_le_mul_of_nonneg_left (norm_apply_add_sub_le _ _ _ _ _) (norm_nonneg _))
+          (mul_le_mul_of_nonneg_left (AddMonoidHomClass.norm_apply_add_sub_le _ _ _ _ _)
+            (norm_nonneg _))
     _ ≤ M * (max η 0 * (L * ‖x - xStar‖) + ε / M * ‖x - xStar‖) := by
         gcongr
         exact hη.trans (mul_le_mul_of_nonneg_left hxf (le_max_right _ _))
@@ -189,7 +180,7 @@ theorem inexactNewton_one_step {f : E → F} {f' : E → E →L[ℝ] F} {xStar :
   -- `‖x₊ - x⋆‖ ≤ M (‖f x + f'(x) s‖ + |γ| ‖e‖²)`, and the same with `s = 0`
   have key (t : E) : ‖x + t - xStar‖ ≤ M * (‖f x + f' x t‖ + |γ| * ‖x - xStar‖ ^ 2) :=
     (hinvx.norm_le_norm_inverse_mul_norm _).trans
-      (by gcongr; exact (norm_apply_add_sub_le _ (f x) _ _ _).trans (by gcongr))
+      (by gcongr; exact (AddMonoidHomClass.norm_apply_add_sub_le _ (f x) _ _ _).trans (by gcongr))
   rcases le_or_gt 0 η with hη | hη
   · calc ‖x + s - xStar‖ ≤ M * (η * (L * ‖x - xStar‖) + |γ| * ‖x - xStar‖ ^ 2) :=
           (key s).trans (by gcongr; exact hs.trans (mul_le_mul_of_nonneg_left hxf hη))
