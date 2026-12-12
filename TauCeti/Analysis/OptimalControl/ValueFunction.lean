@@ -191,9 +191,8 @@ theorem valueFunction_eq_sInf (hP : P.Assumptions) (htτ : t ≤ τ) (hτ : τ �
     P.valueFunction t x =
       sInf {c | ∃ α y, P.IsAdmissiblePair t x α y ∧
         (∫ s in t..τ, P.L (y s) (α s)) + P.valueFunction τ (y τ) = c} := by
-  obtain ⟨α, y, h, -⟩ := hP.exists_integral_add_lt htτ hτ x one_pos
   symm
-  refine IsGLB.csInf_eq ⟨?_, fun b hb ↦ ?_⟩ ⟨_, α, y, h, rfl⟩
+  refine IsGLB.sInf_eq ⟨?_, fun b hb ↦ ?_⟩
   · rintro _ ⟨α, y, h, rfl⟩
     exact hP.valueFunction_le_integral_add h htτ hτ
   · refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
