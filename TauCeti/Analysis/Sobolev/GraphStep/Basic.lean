@@ -726,7 +726,8 @@ theorem weakFDeriv_mkLine_apply_one_ae (base : X →L[ℝ] Lp F p (mu.restrict O
   rw [weakFDeriv_mkLine]
   filter_upwards [(ContinuousLinearMap.toSpanSingletonLIE ℝ F)
     |>.toLinearIsometry.toContinuousLinearMap.coeFn_compLp g] with s hs
-  simp [hs]
+  rw [hs]
+  simp
 
 end MkLine
 

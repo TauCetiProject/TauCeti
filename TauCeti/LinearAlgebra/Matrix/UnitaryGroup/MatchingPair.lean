@@ -45,6 +45,8 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
 * `Matrix.isNormRoot_iff`, `Matrix.isMatchingPair_iff`: the defining conditions of norm roots and
   matching pairs, with projections such as `Matrix.IsNormRoot.isRootQuotient` and
   `Matrix.IsMatchingPair.invariant`.
+* `Matrix.unitaryCuts_unitaryMap`: if `σ` fixes `u`, the cuts at `u` and at `1 - u` commute with
+  the entrywise action of `σ`.
 * `Matrix.twistedCocycleSplitsOn_unitaryCuts_iff`: for a monoid endomorphism `τ` of the unitary
   group, `MonoidHom.TwistedCocycleSplitsOn (unitaryCuts hu) τ q {true} K` holds exactly when every
   `s ∈ K` with `τ.twistedNorm q s = 1` has `t ∈ K` with `(1 - u) • t = (1 - u) • 1` and
@@ -240,6 +242,17 @@ theorem unitaryCuts_true_apply {u : R} (hu : IsIdempotentElem u) (g : unitary (M
 theorem unitaryCuts_false_apply {u : R} (hu : IsIdempotentElem u) (g : unitary (Matrix n n R)) :
     unitaryCuts hu false g = hu.one_sub.cut (g : Matrix n n R) :=
   (rfl)
+
+/-- If `σ` fixes the idempotent `u`, the cuts of a unitary matrix at `u` and at `1 - u` commute
+with the entrywise action of `σ`. -/
+theorem unitaryCuts_unitaryMap {u : R} (hu : IsIdempotentElem u) {σ : R →+* R}
+    (hσ : ∀ x, σ (star x) = star (σ x)) (hσu : σ u = u) (b : Bool) (x : unitary (Matrix n n R)) :
+    unitaryCuts hu b (unitaryMap σ hσ x) = (unitaryCuts hu b x).map σ := by
+  have hf (r : R) (M : Matrix n n R) : (r • M).map σ = σ r • M.map σ :=
+    Matrix.map_smul' _ _ _ (map_mul σ)
+  cases b
+  · simpa using (hu.one_sub.map_cut hu.one_sub (φ := σ) (by simp [hσu]) σ.mapMatrix hf x.val).symm
+  · simpa using (hu.map_cut hu hσu σ.mapMatrix hf x.val).symm
 
 /-- `MonoidHom.TwistedCocycleSplitsOn (unitaryCuts hu) τ q {true} K` holds exactly when every
 `s ∈ K` with `τ.twistedNorm q s = 1` has some `t ∈ K` with `(1 - u) • t = (1 - u) • 1` and

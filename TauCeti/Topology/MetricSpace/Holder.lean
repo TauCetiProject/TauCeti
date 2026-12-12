@@ -83,6 +83,8 @@ every compact subset of an open subset of a locally compact space is continuous 
 
 * `HolderOnWith.of_dist_le`: a Hölder bound stated with `dist` gives `HolderOnWith`; the converse
   is Mathlib's `HolderOnWith.dist_le`.
+* `HolderOnWith.edist_toReal_le`: the real extended-distance bound for a Hölder map on a
+  pseudometric domain.
 * `HolderOnWith.sub`: differences preserve the exponent and add the Hölder constants.
 * `MemHolder.sub`: the difference of two `r`-Hölder functions is `r`-Hölder.
 * `HolderOnWith.norm_mul_increment_sub_le`: the product increment differs from the sum of the
@@ -1086,6 +1088,17 @@ theorem eHolderNorm_mul_le {X R : Type*} [MetricSpace X] [NonUnitalSeminormedRin
     _ = (A * eHolderNorm r g + B * eHolderNorm r f) * edist x y ^ (r : ℝ) := by ring
 
 end TauCeti
+
+/-- A Hölder bound on a pseudometric domain controls the real value of the extended target
+distance. -/
+theorem HolderOnWith.edist_toReal_le {X Y : Type*} [PseudoMetricSpace X] [PseudoEMetricSpace Y]
+    {C r : ℝ≥0} {f : X → Y} {s : Set X} {x y : X}
+    (hf : HolderOnWith C r f s) (hx : x ∈ s) (hy : y ∈ s) :
+    (edist (f x) (f y)).toReal ≤ (C : ℝ) * dist x y ^ (r : ℝ) := by
+  apply ENNReal.toReal_le_of_le_ofReal (by positivity)
+  rw [ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_rpow_of_nonneg dist_nonneg r.coe_nonneg, ← edist_dist]
+  exact hf.edist_le hx hy
 
 /-- A curve on a set `S` of times with `d(u s, u t)² ≤ c |s - t|` is `1/2`-Hölder continuous on `S`
 with constant `c ^ (1 / 2)`. -/

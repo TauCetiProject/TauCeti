@@ -57,14 +57,15 @@ lemma exists_epi_coproduct_free_uliftCoyoneda {C : Type u} [Category.{v} C]
     Sigma.desc fun i ↦ ((e i).freeHomAddEquiv M).symm i.snd
   have (c : C) : Epi (p.app c) := (AddCommGrpCat.epi_iff_surjective _).mpr fun x ↦ by
     let i : ι := ⟨c, x⟩
+    -- The generator of the identity `c ⟶ c` in the summand indexed by `i` maps to `x`.
+    -- The `show` exposes the free functor value as a `FreeAddCommGroup` so the coproduct
+    -- injection accepts its generator without unfolding at `implicit` transparency.
     refine ⟨(Sigma.ι (fun j ↦ R j ⋙ AddCommGrpCat.free) i).app c
-      (FreeAddCommGroup.of ((e i).homEquiv (𝟙 c))), ?_⟩
-    have hcomp : Sigma.ι (fun j ↦ R j ⋙ AddCommGrpCat.free) i ≫ p =
-        ((e i).freeHomAddEquiv M).symm x := Sigma.ι_comp_desc _ i
-    have happ := congrArg ((e i).freeHomAddEquiv M) hcomp
-    rw [(e i).freeHomAddEquiv_comp, AddEquiv.apply_symm_apply,
-      (e i).freeHomAddEquiv_apply] at happ
-    exact happ
+      (show (R i ⋙ AddCommGrpCat.free).obj c from FreeAddCommGroup.of ((e i).homEquiv (𝟙 c))),
+      ?_⟩
+    rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, Sigma.ι_comp_desc,
+      (e i).freeHomAddEquiv_symm_apply_app_of, Equiv.symm_apply_apply, M.map_id,
+      AddCommGrpCat.id_apply]
   exact ⟨ι, Sigma.fst, p, NatTrans.epi_of_epi_app p⟩
 
 /-- Every functor `M : C ⥤ AddCommGrpCat.{max u v w}` fits into a short exact sequence

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
@@ -48,6 +49,8 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   the characters `u ↦ β_s(x⁻¹γ, u)²`.
 * `TauCeti.FramedHermitianSpace.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of
   the adelic Heisenberg datum.
+* `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`: the finite parts of the rational
+  vectors are dense in `𝔸_fⁿ`.
 * `TauCeti.FramedHermitianSpace.isClosed_range_rationalVectors`,
   `TauCeti.FramedHermitianSpace.compactSpace_quotient_range_rationalVectors`: `Λ_V` is closed and
   `𝔸^ι / Λ_V` is compact.
@@ -246,6 +249,18 @@ instance compactSpace_quotient_range_rationalVectors :
   refine ⟨_, ⟨V.frameCoords u - algebraMap E 𝔸[E] ∘ ξ, fun i _ ↦ hξ i, rfl⟩,
     V.rationalVectors ξ, ⟨ξ, rfl⟩, V.frameCoords.injective ?_⟩
   rw [map_add, ContinuousAddEquiv.apply_symm_apply, frameCoords_rationalVectors, sub_add_cancel]
+
+/-- The finite parts `x_f⁻¹ γ` of the rational vectors of `V` are dense in `𝔸_fⁿ`. -/
+theorem denseRange_snd_rationalVectors :
+    DenseRange fun γ : ι → E ↦ (V.rationalVectors γ).2 := by
+  have hsurj : Function.Surjective fun v : ι → 𝔸ᶠ[E] ↦ (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ v :=
+    fun v ↦ ⟨(↑V.frame.2 : Matrix ι ι _) *ᵥ v, by simp [mulVec_mulVec]⟩
+  have h := hsurj.denseRange.comp
+    (DenseRange.piMap fun _ ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E) (by fun_prop)
+  convert h using 1
+  funext γ
+  simp only [Function.comp_apply, rationalVectors_apply]
+  exact congrArg _ (funext fun i ↦ by rw [Function.comp_apply, Pi.map_apply])
 
 end FramedHermitianSpace
 

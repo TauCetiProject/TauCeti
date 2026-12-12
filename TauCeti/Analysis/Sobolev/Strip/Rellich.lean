@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.Strip.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Analysis.Sobolev.Poincare.TransverseBoundary
+import TauCeti.Analysis.Sobolev.Trace.Interval
 import TauCeti.MeasureTheory.Function.Lp.FrechetKolmogorov
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
