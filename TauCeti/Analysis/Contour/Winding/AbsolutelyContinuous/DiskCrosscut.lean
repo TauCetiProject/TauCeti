@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Contour.Curve.DiskCrosscut
-public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan
+public import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Jordan.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Concat
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
