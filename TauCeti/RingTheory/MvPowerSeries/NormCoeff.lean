@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.Finsupp.WellFounded
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.MvPowerSeries.Dvd
 
 /-!
 # Geometric coefficient bounds for multivariate power series
@@ -59,12 +60,16 @@ families of automorphic forms.
   coefficient bounds multiply.
 * `MvPowerSeries.norm_coeff_X_le_one` and `MvPowerSeries.norm_coeff_pderiv_le`: the variables have
   coefficients in the closed unit ball, and a partial derivative keeps a uniform bound.
+* `MvPowerSeries.norm_coeff_map_le_of_C_dvd`: if `C π ∣ F`, a coefficient map into the closed
+  unit ball bounds every coefficient of the mapped series by the norm of the image of `π`.
 * `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod`: for a nonempty finite product, a
   lower bound on the norm of a coefficient is a lower bound on the product of the norms of
   coefficients of the factors at exponents adding up to the same exponent.
 
 ## References
 
+* `MvPowerSeries.norm_coeff_map_le_of_C_dvd` is adapted from TauCetiProject/TauCeti#48621 by
+  sqrt-of-2.
 * `TauCeti.exists_le_prod_nnNorm_coeff_of_le_nnNorm_coeff_prod` adapts the witness extraction in
   `New.CMLattice.leastValLE_of_copySubst` in `src/New/Derivatives/Sharpness/LeastValuation.lean`
   of <https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, stated there
@@ -288,6 +293,15 @@ theorem norm_coeff_invOfUnit_le_prod_pow (hs : ∀ i, 0 ≤ s i) {φ : MvPowerSe
     (mul_le_of_le_one_left (prod_pow_nonneg hs t) hu)
 
 end Inverse
+
+/-- Divisibility by `C π` bounds the coefficients after mapping to a seminormed ring by
+`‖f π‖`, provided the coefficient homomorphism takes values in the closed unit ball. -/
+theorem norm_coeff_map_le_of_C_dvd {K : Type*} [Semiring R] [SeminormedRing K] (f : R →+* K)
+    (hf : ∀ u, ‖f u‖ ≤ 1) {π : R} {F : MvPowerSeries σ R} (h : C π ∣ F) (d : σ →₀ ℕ) :
+    ‖coeff d (map f F)‖ ≤ ‖f π‖ := by
+  obtain ⟨u, hu⟩ := (C_dvd_iff_dvd_coeff _ _).mp h d
+  rw [coeff_map, hu, map_mul]
+  exact (norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (hf u))
 
 end MvPowerSeries
 
