@@ -242,26 +242,15 @@ omit [IB.Boundaryless] in
 theorem adCenterProjection_adCovariantDeriv (hA : IsConnectionForm A)
     (ξ : adTensorialForms G P IB IG 0) :
     adCenterProjection G P IB IG 1 (adCovariantDeriv hβ hA ξ) =
-      adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) := by
-  refine Subtype.ext (Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_))
-  -- `d(p_𝔷 ξ) = p_𝔷 (dξ)`: the exterior derivative is natural in the coefficients.
-  have hd : mextDeriv (adCenterProjection G P IB IG 0 ξ : SmoothForm (IB.prod IG) _ EG 0).val x v =
-      Lie.centerProjection IG G (mextDeriv (ξ : SmoothForm (IB.prod IG) _ EG 0).val x v) := by
-    rw [coe_adCenterProjection,
-      SmoothForm.coe_mapCoeff (F := EG) (G := EG) (Lie.centerProjection IG G)]
-    exact (congrArg (fun φ ↦ φ x v) (mextDeriv_mapCoeff (F := EG) (G := EG)
-      (Lie.centerProjection IG G)
-      ((ξ : SmoothForm (IB.prod IG) _ EG 0).isSmoothForm.of_le (by simp)))).trans
-      (RoughForm.mapCoeff_apply (F := EG) (G := EG) (Lie.centerProjection IG G) _ x v)
-  rw [adCenterProjection_val_apply, coe_adCovariantDeriv, coe_adCovariantDeriv,
-    gaugeCovariantDeriv_val, gaugeCovariantDeriv_val, adCenterProjection_val_apply, hd]
-  set a : GroupLieAlgebra IG G := A.val x v
-  set X : GroupLieAlgebra IG G := (ξ : SmoothForm (IB.prod IG) _ EG 0).val x 0
-  rw [(hβ a _).trans (Lie.lie_centerProjection a X)]
-  -- `map_add` through the Lie algebra, whose additive structure is that of `EG` only up to
-  -- instance unfolding, so the sums are matched by `exact` rather than by rewriting.
-  exact (map_add (Lie.centerProjection IG G) (_ : GroupLieAlgebra IG G) _).trans
-    (congrArg _ ((congrArg _ (hβ a X)).trans (Lie.centerProjection_lie a X)))
+      adCovariantDeriv hβ hA (adCenterProjection G P IB IG 0 ξ) :=
+  Subtype.ext <| Subtype.ext <| by
+  rw [coe_adCovariantDeriv, coe_adCenterProjection, coe_adCovariantDeriv,
+    mapCoeff_gaugeCovariantDeriv_eq_mextDerivₗ (F := EG) β _ (centerProjection_bracket hβ),
+    mextDerivₗ_apply, ← coe_adCenterProjection]
+  -- The central values of `p_𝔷 ξ` bracket to zero with `A`.
+  refine (gaugeCovariantDeriv_val_eq_mextDeriv β A fun x a ↦ ?_).symm
+  rw [adCenterProjection_val_apply]
+  exact (hβ _ _).trans (Lie.lie_centerProjection a _)
 
 /-- **The central curvature on the total space.** The central part of the curvature is the
 exterior derivative of the central part of the connection form, `F^𝔷_A = d(p_𝔷 ∘ A)`: the
