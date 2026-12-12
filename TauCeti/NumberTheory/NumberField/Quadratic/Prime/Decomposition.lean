@@ -162,7 +162,7 @@ theorem span_natCast_integralSqrt_sub_mul_span_natCast_integralSqrt_add
   have hr' : (p : ℤ) ∣ r ^ 2 - 0 * r - d := by simpa using hr
   have h := (span_natCast_omega_sub_mul_span_natCast_omega_sub_eq_iff hr').mpr <| by
     simpa using TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree
-      (Nat.prime_iff_prime_int.mp Fact.out) hsf hd4 r
+      (Nat.prime_iff_prime_int.mp Fact.out).not_isUnit hsf hd4 r
   have h' := congrArg (Ideal.map (ringOfIntegersEquiv hsf hd4).symm) h
   rw [Ideal.map_mul, map_ringOfIntegersEquiv_symm_span, map_ringOfIntegersEquiv_symm_span,
     map_symm_span_natCast] at h'
@@ -296,7 +296,7 @@ theorem span_natCast_halfGen_sub_mul_span_natCast_halfGen_sub
   have hr' : (p : ℤ) ∣ r ^ 2 - 1 * r - (d - 1) / 4 := by simpa using hr
   have h := (span_natCast_omega_sub_mul_span_natCast_omega_sub_eq_iff hr').mpr <| by
     simpa using TauCeti.Int.not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree
-      (Nat.prime_iff_prime_int.mp Fact.out) hsf hd4 r
+      (Nat.prime_iff_prime_int.mp Fact.out).not_isUnit hsf hd4 r
   have h' := congrArg (Ideal.map (ringOfIntegersEquivHalf hsf hd4).symm) h
   rwa [Ideal.map_mul, map_ringOfIntegersEquivHalf_symm_span,
     map_ringOfIntegersEquivHalf_symm_span, map_symm_span_natCast] at h'
