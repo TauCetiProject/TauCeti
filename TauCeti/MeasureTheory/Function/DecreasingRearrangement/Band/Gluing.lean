@@ -31,9 +31,6 @@ namespace MeasureTheory.Measure
 /-- Geometric band labels carry the discrete measurable structure in this file. -/
 local instance instMeasurableSpaceGeometricBand : MeasurableSpace (Option ℤ) := ⊤
 
-local instance : MeasurableSingletonClass (Option ℤ) where
-  measurableSet_singleton _ := MeasurableSpace.measurableSet_top
-
 private noncomputable def geometricLevel (r : ℝ) (i : ℤ) : ℝ≥0∞ :=
   ENNReal.ofReal (r ^ i)
 
@@ -97,7 +94,8 @@ private theorem measurable_geometricBandIndex : Measurable (geometricBandIndex r
     exact (MeasurableSet.iUnion fun _ ↦ measurableSet_Ioc).compl
   · have hs : geometricBandIndex r ⁻¹' {some i} =
         Ioc (geometricLevel r i) (geometricLevel r (i + 1)) :=
-      geometricBandIndex_preimage_some hr id i
+      Set.ext fun _ ↦ by
+        simpa only [mem_preimage, mem_singleton_iff] using geometricBandIndex_eq_some_iff hr
     rw [hs]
     exact measurableSet_Ioc
 

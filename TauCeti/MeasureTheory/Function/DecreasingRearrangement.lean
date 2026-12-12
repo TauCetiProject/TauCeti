@@ -203,7 +203,7 @@ theorem decreasingRearrangement_lt_top_of_superlevels (hf : AEMeasurable f μ)
   have hzero : μ (⋂ i, A i) = 0 := by
     refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 hfin)
     simp only [mem_iInter, A, mem_ofPred_eq] at hx
-    change ¬ f x < ∞
+    rw [mem_ofPred_eq]
     intro h
     obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt h.ne
     exact (not_lt_of_ge (hn.le.trans le_add_self)) (hx n)
