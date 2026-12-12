@@ -187,7 +187,7 @@ theorem radialRetraction_eq_smul (r : ℝ≥0) (g : Lp E p μ) :
 /-- For an almost everywhere measurable height `r` and an almost everywhere strongly measurable
 family `F : β → Lᵖ`, the radial retractions `b ↦ R_{r b} (F b)` form an almost everywhere strongly
 measurable family. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.radialRetraction [Fact (1 ≤ p)] {β : Type*}
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lpRadialRetraction [Fact (1 ≤ p)] {β : Type*}
     [MeasurableSpace β] {ν : Measure β} {r : β → ℝ≥0} {F : β → Lp E p μ}
     (hr : AEMeasurable r ν) (hF : AEStronglyMeasurable F ν) :
     AEStronglyMeasurable (fun b ↦ Lp.radialRetraction (r b) (F b)) ν := by
@@ -218,9 +218,9 @@ form an almost everywhere strongly measurable family. -/
 theorem _root_.MeasureTheory.AEStronglyMeasurable.dyadicLayer [Fact (1 ≤ p)] {β : Type*}
     [MeasurableSpace β] {ν : Measure β} {F : β → Lp E p μ} (hF : AEStronglyMeasurable F ν)
     (k : ℤ) : AEStronglyMeasurable (fun b ↦ dyadicLayer k (F b)) ν :=
-  (AEStronglyMeasurable.radialRetraction
+  (AEStronglyMeasurable.lpRadialRetraction
     (hF.aemeasurable_decreasingRearrangement_enorm _).ennreal_toNNReal hF).sub
-    (AEStronglyMeasurable.radialRetraction
+    (AEStronglyMeasurable.lpRadialRetraction
       (hF.aemeasurable_decreasingRearrangement_enorm _).ennreal_toNNReal hF)
 
 theorem coeFn_dyadicLayer (k : ℤ) (g : Lp E p μ) :
