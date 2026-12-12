@@ -86,24 +86,6 @@ theorem thetaProduct_def (ϑ : V → ℂ) (a b : K → 𝓞 E) (μ : K → D.dua
 
 variable {x}
 
-/-- The actions of two elements of `E` on `V` commute. -/
-private theorem scalarAction_comm (c c' : E) (v : V) :
-    x.scalarAction c (x.scalarAction c' v) = x.scalarAction c' (x.scalarAction c v) := by
-  simpa only [mul_apply_eq_comp] using
-    DFunLike.congr_fun ((Commute.all c c').map x.scalarAction).eq v
-
-/-- If `Σ_k conj (a_k) a_k = m`, then `Σ_k E_B (a_k u, a_k v) = m E_B (u, v)`. -/
-theorem sum_riemannForm_scalarAction {a : K → 𝓞 E} {m : ℕ}
-    (ha : ∑ k, IsCMField.ringOfIntegersComplexConj E (a k) * a k = m) (u v : V) :
-    ∑ k, x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E (a k)) u)
-      (x.scalarAction (algebraMap (𝓞 E) E (a k)) v) = m * x.form.riemannForm u v := by
-  have hm : ∑ k, star (algebraMap (𝓞 E) E (a k)) * algebraMap (𝓞 E) E (a k) = m := by
-    simpa [IsCMField.star_eq_complexConj] using congrArg (algebraMap (𝓞 E) E) ha
-  simp only [riemannForm_scalarAction_left,
-    ← mul_apply_eq_comp (x.scalarAction _) (x.scalarAction _), ← map_mul]
-  rw [← map_sum (x.form.riemannForm u), ← sum_apply, ← map_sum x.scalarAction, hm, map_natCast,
-    ContinuousLinearMap.natCast_apply, map_nsmul, nsmul_eq_mul]
-
 /-- **The twist of a theta product.** If `v` is dual to `Λ_0` and `Σ_k conj (a_k) μ_k = t`, then
 `Π_k exp (2πi E_B (a_{μ_k}, a_k v)) = exp (2πi E_B (a_t, v))`, as `Σ_k conj (a_k) a_{μ_k}` is
 congruent to `a_t` modulo `Λ_0`. -/
