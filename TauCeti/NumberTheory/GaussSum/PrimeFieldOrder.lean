@@ -157,6 +157,28 @@ theorem exists_addCircle_hom_intValuation_gaussSum_of_liesOver {p : ℕ} [Fact p
     (r : ℚ) ≠ 0)]
 
 open NumberField in
+/-- **Teichmüller characters in a cyclotomic field.** Let `K = ℚ(ζ_{p k})` with `p - 1 ∣ k` and
+`k ≠ 0`. At every prime `v` of `𝓞 K` above `p`, some character `ω` of `𝔽_p` with values in `𝓞 K`
+lifts the reduction `𝔽_p → 𝓞 K / v`: `ω x ≡ x (mod v)` for every `x`. -/
+theorem exists_mulChar_mk_eq_of_isCyclotomicExtension {p k : ℕ} [Fact p.Prime] {K : Type*}
+    [Field K] [NumberField K] [IsCyclotomicExtension {p * k} ℚ K]
+    (v : HeightOneSpectrum (𝓞 K)) (hk : p - 1 ∣ k) (hk₀ : k ≠ 0) (hv : (p : 𝓞 K) ∈ v.asIdeal) :
+    ∃ (f : ZMod p →+* 𝓞 K ⧸ v.asIdeal) (ω : MulChar (ZMod p) (𝓞 K)),
+      ∀ x, Ideal.Quotient.mk v.asIdeal (ω x) = f x := by
+  have hp := (Fact.out : p.Prime)
+  have : NeZero (p - 1) := ⟨by have := hp.two_le; omega⟩
+  have : NeZero (p * k) := ⟨Nat.mul_ne_zero hp.ne_zero hk₀⟩
+  have hζ := (IsCyclotomicExtension.zeta_spec (p * k) ℚ K).toInteger_isPrimitiveRoot
+  have : HasEnoughRootsOfUnity (𝓞 K) (Fintype.card (ZMod p) - 1) := by
+    rw [ZMod.card]
+    exact ⟨⟨_, hζ.pow (NeZero.pos _) (Nat.div_mul_cancel (dvd_mul_of_dvd_right hk p)).symm⟩,
+      rootsOfUnity.isCyclic _ _⟩
+  have : CharP (𝓞 K ⧸ v.asIdeal) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
+    rw [← map_natCast (Ideal.Quotient.mk v.asIdeal), Ideal.Quotient.eq_zero_iff_mem]
+    exact hv
+  exact ⟨_, Ideal.exists_mulChar_mk_eq v.asIdeal (ZMod.castHom (dvd_refl p) (𝓞 K ⧸ v.asIdeal))⟩
+
+open NumberField in
 /-- At every prime above `p` in a `p k`-th cyclotomic field with `p - 1 ∣ k` and `p ∤ k`, the
 normalized Gauss-sum order is an injective character with values in `ℚ/ℤ`. The cyclotomic
 hypothesis supplies the Teichmüller lift and the uniformizer for any nontrivial additive
@@ -173,23 +195,10 @@ theorem exists_addCircle_hom_intValuation_gaussSum_of_isCyclotomicExtension
           (AddCircle.equivIco 1 0 (S (Additive.ofMul χ))).val =
             ((WithZero.log (v.intValuation (gaussSum χ ψ)) : ℤ) : ℚ) /
               ((WithZero.log (v.intValuation (p : 𝓞 K)) : ℤ) : ℚ) := by
-  have hp := (Fact.out : p.Prime)
-  have hpos : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
-  have := v.isMaximal
-  have : NeZero (p - 1) := ⟨hpos.ne'⟩
-  have hk₀ : k ≠ 0 := fun h ↦ hpk (h ▸ dvd_zero p)
-  have : NeZero (p * k) := ⟨Nat.mul_ne_zero hp.ne_zero hk₀⟩
-  have hζ := (IsCyclotomicExtension.zeta_spec (p * k) ℚ K).toInteger_isPrimitiveRoot
-  have : HasEnoughRootsOfUnity (𝓞 K) (Fintype.card (ZMod p) - 1) := by
-    rw [ZMod.card]
-    exact ⟨⟨_, hζ.pow (NeZero.pos _) (Nat.div_mul_cancel (dvd_mul_of_dvd_right hk p)).symm⟩,
-      rootsOfUnity.isCyclic _ _⟩
-  have : CharP (𝓞 K ⧸ v.asIdeal) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
-    rw [← map_natCast (Ideal.Quotient.mk v.asIdeal), Ideal.Quotient.eq_zero_iff_mem]
-    simpa using (Ideal.mem_of_liesOver v.asIdeal (Ideal.span {(p : ℤ)}) (p : ℤ)).1
-      (Ideal.mem_span_singleton_self _)
-  obtain ⟨ω, hω⟩ := Ideal.exists_mulChar_mk_eq v.asIdeal
-    (ZMod.castHom (dvd_refl p) (𝓞 K ⧸ v.asIdeal))
+  obtain ⟨f, ω, hω⟩ := v.exists_mulChar_mk_eq_of_isCyclotomicExtension hk
+    (fun h ↦ hpk (h ▸ dvd_zero p)) <| by
+      simpa using (Ideal.mem_of_liesOver v.asIdeal (Ideal.span {(p : ℤ)}) (p : ℤ)).1
+        (Ideal.mem_span_singleton_self _)
   have hζp : IsPrimitiveRoot (ψ 1) p :=
     IsPrimitiveRoot.of_pow_eq_one_of_ne_one (ψ.pow_char_eq_one p 1)
       ((AddChar.zmod_char_ne_one_iff p ψ).1 hψ)
