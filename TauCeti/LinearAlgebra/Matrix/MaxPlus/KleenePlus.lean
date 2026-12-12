@@ -60,7 +60,7 @@ theorem exists_mpPow_eq_kleenePlus (A : Matrix n n (WithBot R)) (i j : n) :
   have : Nonempty n := ⟨i⟩
   have hn : (Icc 1 (Fintype.card n)).Nonempty := ⟨1, mem_Icc.mpr ⟨le_rfl, Fintype.card_pos⟩⟩
   obtain ⟨k, hk, heq⟩ := (Icc 1 (Fintype.card n)).exists_mem_eq_sup hn (fun k ↦ A.mpPow k i j)
-  exact ⟨k, (mem_Icc.mp hk).1, (mem_Icc.mp hk).2, heq.symm⟩
+  exact ⟨k, (mem_Icc.mp hk).1, (mem_Icc.mp hk).2, heq.symm.trans (A.kleenePlus_apply i j).symm⟩
 
 /-- Every Kleene-plus entry of a matrix with irreducible finite-entry pattern is finite. -/
 theorem kleenePlus_apply_ne_bot_of_isIrreducible (A : Matrix n n (WithBot R))
