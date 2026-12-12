@@ -218,6 +218,17 @@ theorem coeff_eval_gramPoly_C {σ : Type*} (hμ : μ.colLen 0 ≤ n)
   simp only [Function.comp_apply, coeff_C_mul]
   rw [← dotProduct, ← Matrix.dotProduct_mulVec]
 
+/-- The Gram polynomial of an evaluation vector `evalVector μ hN A` is `mvPolynomialMulLeft Aᵀ`
+applied to the highest-weight bideterminant. -/
+theorem gramPoly_evalVector (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
+    (A : Matrix (Fin N') (Fin N) R) :
+    gramPoly R N' μ hμ (evalVector μ hN A) =
+      mvPolynomialMulLeft Aᵀ
+        (bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN))) := by
+  classical
+  have h := gramPoly_schurMatrix_mulVec hμ A (Pi.single (BoundedSSYT.highestWeight μ hN) 1)
+  rwa [schurMatrix_mulVec_single_highestWeight, gramPoly_single_highestWeight] at h
+
 end DualWeylModule
 
 end TauCeti

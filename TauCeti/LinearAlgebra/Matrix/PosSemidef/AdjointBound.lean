@@ -5,24 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
-import Mathlib.Tactic.Linarith
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Operator norm bounds for adjoint-scaling matrices on positive semidefinite forms
 
-Let `G₁ : Matrix m m ℂ` and `G₂ : Matrix n n ℂ` be positive semidefinite Hermitian matrices, and
-suppose `T : Matrix m n ℂ` and `C : Matrix n m ℂ` satisfy the adjoint relation `G₂ * C = Tᴴ * G₁`
-and `T * C = c • 1`.
+Let `G₁ : Matrix m m R` and `G₂ : Matrix n n R` be Hermitian matrices, and suppose
+`T : Matrix m n R` and `C : Matrix n m R` satisfy the adjoint relation `G₂ * C = Tᴴ * G₁` and
+`T * C = c • 1`.
 
-* `Matrix.PosSemidef.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one`: `C` scales the Hermitian
+* `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one`: `C` scales the Hermitian
   form by `c`, i.e. `star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ *ᵥ y)`.
-* `Matrix.PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one`: if `v` is a
-  `G₁`-unit vector with `(star (C *ᵥ v) ⬝ᵥ G₂ *ᵥ (C *ᵥ v)).re ≤ M`, then by Cauchy–Schwarz for the
-  positive semidefinite form `G₂`,
-  `(star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)).re ≤ M * (star ξ ⬝ᵥ G₂ *ᵥ ξ).re` for every `ξ : n → ℂ`.
+* `Matrix.PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one`: over any `[RCLike 𝕜]`,
+  when `G₁` is Hermitian, `G₂` is positive semidefinite, and `max 0 (RCLike.re c) ≤ M`,
+  Cauchy–Schwarz for the positive semidefinite form `G₂` yields
+  `RCLike.re (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)) ≤ M * RCLike.re (star ξ ⬝ᵥ G₂ *ᵥ ξ)` for every
+  `ξ : n → 𝕜`.
 
 ## Provenance
 
@@ -30,88 +32,83 @@ Adapted and generalized from `New.GL.weylNormSq_mulVec_eq_mul_of_adjoint_mul_eq_
 `New.GL.weylNormSq_mulVec_le_of_adjoint_mul_eq_smul` in `src/Lib/GLn/Branching/NormBound.lean` of
 `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-generalized from dual Weyl module Gram matrices and real matrices `T` to arbitrary complex positive
-semidefinite matrices `G₁`, `G₂` and complex matrices `T`, `C` with `G₂ * C = Tᴴ * G₁`.
+generalized from dual Weyl module Gram matrices over `ℂ` to arbitrary Hermitian/positive
+semidefinite forms over commutative star semirings and `RCLike` fields.
 -/
 
 public section
 
+open Matrix
 open scoped ComplexOrder
 
-namespace Matrix.PosSemidef
+namespace Matrix
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
-/-- **Scaling of a positive semidefinite Hermitian form under an adjoint with `T * C = c • 1`.**
-If `G₁` and `G₂` are positive semidefinite, `G₂ * C = Tᴴ * G₁`, and `T * C = c • 1`, then `C`
-scales the quadratic form by `c`. -/
-theorem star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one [DecidableEq m]
-    {G₁ : Matrix m m ℂ} {G₂ : Matrix n n ℂ} (hG₁ : G₁.PosSemidef) (hG₂ : G₂.PosSemidef)
-    {T : Matrix m n ℂ} {C : Matrix n m ℂ} {c : ℂ}
-    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (y : m → ℂ) :
+/-- **Scaling of a Hermitian form under an adjoint with `T * C = c • 1`.**
+If `G₁` and `G₂` are Hermitian over a commutative star semiring, `G₂ * C = Tᴴ * G₁`, and
+`T * C = c • 1`, then `C` scales the quadratic form by `c`. -/
+theorem IsHermitian.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one
+    {R : Type*} [CommSemiring R] [StarRing R] [DecidableEq m]
+    {G₁ : Matrix m m R} {G₂ : Matrix n n R} (hG₁ : G₁.IsHermitian) (hG₂ : G₂.IsHermitian)
+    {T : Matrix m n R} {C : Matrix n m R} {c : R}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (y : m → R) :
     star (C *ᵥ y) ⬝ᵥ G₂ *ᵥ (C *ᵥ y) = c * (star y ⬝ᵥ G₁ *ᵥ y) := by
-  have hCG : (G₂ * C)ᴴ = (Tᴴ * G₁)ᴴ := congrArg (·ᴴ) hGC
-  rw [conjTranspose_mul, conjTranspose_mul, hG₂.isHermitian.eq, hG₁.isHermitian.eq,
-    conjTranspose_conjTranspose] at hCG
-  have hCGC : Cᴴ * (G₂ * C) = c • G₁ := by
-    rw [← Matrix.mul_assoc, hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, hCGC,
-    smul_mulVec, dotProduct_smul, smul_eq_mul]
+  have hCG : Cᴴ * G₂ = G₁ * T := by
+    have h := congrArg (·ᴴ) hGC
+    rwa [conjTranspose_mul, conjTranspose_mul, hG₂.eq, hG₁.eq,
+      conjTranspose_conjTranspose] at h
+  have hCGC : Cᴴ * G₂ * C = c • G₁ := by
+    rw [hCG, Matrix.mul_assoc, hTC, Matrix.mul_smul, Matrix.mul_one]
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hCGC, smul_mulVec,
+    dotProduct_smul, smul_eq_mul]
 
 /-- **Operator norm bound for positive semidefinite forms when `G₂ * C = Tᴴ * G₁` and
-`T * C = c • 1`.** If `v` is a `G₁`-unit vector with `‖C *ᵥ v‖²_{G₂} ≤ M`, then
-`‖T *ᵥ ξ‖²_{G₁} ≤ M * ‖ξ‖²_{G₂}` for every `ξ : n → ℂ`. -/
-theorem re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one [DecidableEq m]
-    {G₁ : Matrix m m ℂ} {G₂ : Matrix n n ℂ} (hG₁ : G₁.PosSemidef) (hG₂ : G₂.PosSemidef)
-    {T : Matrix m n ℂ} {C : Matrix n m ℂ} {c : ℂ} {M : ℝ}
-    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) {v : m → ℂ}
-    (hv : (star v ⬝ᵥ G₁ *ᵥ v).re = 1) (hM : (star (C *ᵥ v) ⬝ᵥ G₂ *ᵥ (C *ᵥ v)).re ≤ M)
-    (ξ : n → ℂ) :
-    (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)).re ≤ M * (star ξ ⬝ᵥ G₂ *ᵥ ξ).re := by
-  have hreal₁ (y : m → ℂ) : star y ⬝ᵥ G₁ *ᵥ y = ((star y ⬝ᵥ G₁ *ᵥ y).re : ℂ) :=
-    Complex.ext rfl (by
-      simpa using (Complex.nonneg_iff.mp (hG₁.dotProduct_mulVec_nonneg y)).right.symm)
-  have hreal₂ (x : n → ℂ) : star x ⬝ᵥ G₂ *ᵥ x = ((star x ⬝ᵥ G₂ *ᵥ x).re : ℂ) :=
-    Complex.ext rfl (by
-      simpa using (Complex.nonneg_iff.mp (hG₂.dotProduct_mulVec_nonneg x)).right.symm)
-  set s : ℝ := (star (C *ᵥ v) ⬝ᵥ G₂ *ᵥ (C *ᵥ v)).re
-  set t : ℝ := (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)).re
-  set r : ℝ := (star ξ ⬝ᵥ G₂ *ᵥ ξ).re
-  have hc : c = (s : ℂ) := by
-    have h1 := hG₁.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one hG₂ hGC hTC v
-    rw [hreal₁ v, hv, Complex.ofReal_one, mul_one, hreal₂ (C *ᵥ v)] at h1; exact h1.symm
-  have hpair : star ξ ⬝ᵥ G₂ *ᵥ (C *ᵥ (T *ᵥ ξ)) = (t : ℂ) := by
-    rw [mulVec_mulVec, mulVec_mulVec, hGC, Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec,
-      dotProduct_mulVec, ← star_mulVec, hreal₁ (T *ᵥ ξ)]
-  have hpair' : star (C *ᵥ (T *ᵥ ξ)) ⬝ᵥ G₂ *ᵥ ξ = (t : ℂ) := by
-    have h := congrArg star hpair
-    rwa [star_dotProduct, star_star, star_mulVec, hG₂.isHermitian.eq, ← dotProduct_mulVec,
-      Complex.star_def, Complex.conj_ofReal] at h
-  have hbb : star (C *ᵥ (T *ᵥ ξ)) ⬝ᵥ G₂ *ᵥ (C *ᵥ (T *ᵥ ξ)) = (s : ℂ) * (t : ℂ) := by
-    rw [hG₁.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one hG₂ hGC hTC, hc, hreal₁ (T *ᵥ ξ)]
-  have hr_nn : 0 ≤ r := (Complex.nonneg_iff.mp (hG₂.dotProduct_mulVec_nonneg ξ)).left
-  have hs_nn : 0 ≤ s := (Complex.nonneg_iff.mp (hG₂.dotProduct_mulVec_nonneg (C *ᵥ v))).left
-  -- Expand `0 ≤ ‖a • ξ - b • C (T ξ)‖²_{G₂} = a² r - 2 a b t + b² s t` for real `a, b`.
-  have hquad (a b : ℝ) : 0 ≤ a ^ 2 * r - 2 * a * b * t + b ^ 2 * (s * t) := by
-    have hξ : star ξ ⬝ᵥ G₂ *ᵥ ξ = (r : ℂ) := hreal₂ ξ
-    have hq := (Complex.nonneg_iff.mp
-      (hG₂.dotProduct_mulVec_nonneg ((a : ℂ) • ξ - (b : ℂ) • (C *ᵥ (T *ᵥ ξ))))).left
-    simp only [star_sub, star_smul, Complex.star_def, Complex.conj_ofReal, sub_dotProduct,
-      dotProduct_sub, smul_dotProduct, dotProduct_smul, mulVec_sub, mulVec_smul, hξ,
-      hpair, hpair', hbb, smul_eq_mul, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
-      Complex.ofReal_im, mul_zero, sub_zero] at hq
-    linarith
-  -- Split on `s = 0` (`a = 1, b = (r + 1)/(2t)` forces `t = 0`) vs `s > 0` (`a = s, b = 1`).
-  rcases hs_nn.eq_or_lt with hs0 | hs_pos
-  · have ht0 : t = 0 := by
-      by_contra htne
-      have hq := hquad 1 ((r + 1) / (2 * t))
-      rw [← hs0, zero_mul, mul_zero, add_zero, one_pow, one_mul, mul_one] at hq
-      have : 2 * ((r + 1) / (2 * t)) * t = r + 1 := by field_simp
-      linarith
-    exact ht0 ▸ mul_nonneg (hs_nn.trans hM) hr_nn
-  · have hcs_re : 0 ≤ s * (s * r - t) := by have := hquad s 1; linarith
-    exact (sub_nonneg.mp (nonneg_of_mul_nonneg_right hcs_re hs_pos)).trans
-      (mul_le_mul_of_nonneg_right hM hr_nn)
+`T * C = c • 1`.** If `G₁` is Hermitian, `G₂` is positive semidefinite, and
+`max 0 (RCLike.re c) ≤ M`, then `‖T *ᵥ ξ‖²_{G₁} ≤ M * ‖ξ‖²_{G₂}` for every `ξ : n → 𝕜`. -/
+theorem PosSemidef.re_star_dotProduct_mulVec_le_mul_of_mul_eq_smul_one
+    {𝕜 : Type*} [RCLike 𝕜] [DecidableEq m]
+    {G₁ : Matrix m m 𝕜} {G₂ : Matrix n n 𝕜} (hG₁ : G₁.IsHermitian) (hG₂ : G₂.PosSemidef)
+    {T : Matrix m n 𝕜} {C : Matrix n m 𝕜} {c : 𝕜} {M : ℝ}
+    (hGC : G₂ * C = Tᴴ * G₁) (hTC : T * C = c • 1) (hM : max 0 (RCLike.re c) ≤ M)
+    (ξ : n → 𝕜) :
+    RCLike.re (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)) ≤ M * RCLike.re (star ξ ⬝ᵥ G₂ *ᵥ ξ) := by
+  set t : ℝ := RCLike.re (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ))
+  set r : ℝ := RCLike.re (star ξ ⬝ᵥ G₂ *ᵥ ξ)
+  have hr : 0 ≤ r := hG₂.re_dotProduct_nonneg ξ
+  rcases le_or_gt t 0 with ht | ht
+  · exact ht.trans (mul_nonneg ((le_max_left 0 _).trans hM) hr)
+  · have ht_eq : star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ) = (t : 𝕜) := by
+      have him : RCLike.im (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ)) = 0 :=
+        RCLike.conj_eq_iff_im.mp (by
+          rw [starRingEnd_apply]
+          calc star (star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ))
+              = star (G₁ *ᵥ (T *ᵥ ξ)) ⬝ᵥ (T *ᵥ ξ) := by
+                rw [star_dotProduct, star_star, dotProduct_comm]
+            _ = star (T *ᵥ ξ) ⬝ᵥ G₁ *ᵥ (T *ᵥ ξ) := by
+                rw [star_mulVec, hG₁.eq, ← dotProduct_mulVec])
+      exact RCLike.ext (by simp [t]) (by simp only [RCLike.ofReal_im, him])
+    let V : Matrix n (Fin 2) 𝕜 := Matrix.of fun i j ↦ ![ξ, C *ᵥ (T *ᵥ ξ)] j i
+    have hK : (Vᴴ * G₂ * V).PosSemidef := hG₂.conjTranspose_mul_mul_same V
+    have hK_apply (a b : Fin 2) :
+        (Vᴴ * G₂ * V) a b =
+          star (![ξ, C *ᵥ (T *ᵥ ξ)] a) ⬝ᵥ G₂ *ᵥ (![ξ, C *ᵥ (T *ᵥ ξ)] b) := by
+      rw [Matrix.mul_assoc, Matrix.mul_apply]
+      simp only [dotProduct, mulVec, V, Matrix.conjTranspose_apply, Matrix.of_apply,
+        Pi.star_apply, Matrix.mul_apply]
+    have h01 : (Vᴴ * G₂ * V) 0 1 = (t : 𝕜) := by
+      rw [hK_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
+        ← Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq hGC.symm ξ (T *ᵥ ξ), ht_eq]
+    have h11 : (Vᴴ * G₂ * V) 1 1 = c * (t : 𝕜) := by
+      rw [hK_apply, Matrix.cons_val_one, Matrix.cons_val_zero,
+        hG₁.star_dotProduct_mulVec_eq_mul_of_mul_eq_smul_one hG₂.isHermitian hGC hTC (T *ᵥ ξ),
+        ht_eq]
+    have hcs := hK.normSq_le 0 1
+    simp only [h01, h11, hK_apply, Matrix.cons_val_zero, RCLike.normSq_apply,
+      RCLike.mul_re, RCLike.ofReal_re, RCLike.ofReal_im, mul_zero, add_zero, sub_zero] at hcs
+    have hcs' : t * t ≤ (RCLike.re c * r) * t := by
+      rwa [← mul_assoc, mul_comm r (RCLike.re c)] at hcs
+    exact (le_of_mul_le_mul_right hcs' ht).trans
+      (mul_le_mul_of_nonneg_right ((le_max_right 0 _).trans hM) hr)
 
-end Matrix.PosSemidef
+end Matrix
