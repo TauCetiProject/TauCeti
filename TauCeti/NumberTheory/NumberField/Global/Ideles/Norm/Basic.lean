@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
@@ -60,6 +61,9 @@ class group.
 * `TauCeti.GlobalNumberFields.ideleNorm_ideleNormSection`: the section is right inverse to the
   idele norm.
 * `TauCeti.GlobalNumberFields.ideleNorm_surjective`: every positive real number is an idele norm.
+* `NumberField.IsTotallyComplex.exists_idele_norm_ideleInfiniteCoord_sq_eq`: over a totally
+  complex field, an idele with prescribed squared absolute values at the infinite places and
+  finite part `1`.
 * `TauCeti.GlobalNumberFields.coe_ideleNorm_eq_mixedEmbedding_norm_mul`: the idele norm of `z` is
   `|N_{K ⊗ ℝ/ℝ}(z_∞)| · ∏ᶠ v, ‖z_v‖`, where the infinite part `z_∞` is read in the mixed space.
 * `TauCeti.GlobalNumberFields.mixedEmbedding_norm_eq_ideleNorm`: for an idele whose finite part is
@@ -502,6 +506,29 @@ theorem ideleNorm_ideleNormSection (w : InfinitePlace K) (t : ℝ≥0ˣ) :
   Units.ext <| NNReal.eq <| by
     rw [ideleNormSection_apply, coe_ideleNorm_ofCompletion,
       completionNormalizedAbsValue_completionNormSection]
+
+open scoped NumberField.AdeleRing in
+/-- For positive reals `t w` indexed by the infinite places of a totally complex field there is
+an idele with squared absolute value `t w` at each infinite place `w`, finite part `1` and idele
+norm `∏ w, t w`. -/
+theorem _root_.NumberField.IsTotallyComplex.exists_idele_norm_ideleInfiniteCoord_sq_eq
+    [IsTotallyComplex K] {t : InfinitePlace K → ℝ} (ht : ∀ w, 0 < t w) :
+    ∃ δ : IdeleGroup (𝓞 K) K,
+      (∀ w, ‖(w.ideleInfiniteCoord δ : w.Completion)‖ ^ 2 = t w) ∧ (δ : 𝔸[K]).2 = 1 ∧
+      ((ideleNorm δ : ℝ≥0) : ℝ) = ∏ w, t w := by
+  classical
+  let u (w : InfinitePlace K) : ℝ≥0ˣ := Units.mk0 (t w).toNNReal (Real.toNNReal_pos.2 (ht w)).ne'
+  have hu (w : InfinitePlace K) : ((u w : ℝ≥0) : ℝ) = t w := by
+    rw [Units.val_mk0, Real.coe_toNNReal _ (ht w).le]
+  refine ⟨∏ w, ideleNormSection K w (u w), fun w ↦ ?_, ?_, ?_⟩
+  · simp only [ideleNormSection_apply]
+    rw [InfinitePlace.ideleInfiniteCoord_prod_ofCompletion (R := 𝓞 K) w Finset.univ]
+    simp only [Finset.mem_univ, ↓reduceIte]
+    rw [← IsTotallyComplex.mult_eq w, ← InfinitePlace.completionNormalizedAbsValue_apply,
+      InfinitePlace.completionNormalizedAbsValue_completionNormSection, hu]
+  · rw [← IdeleGroup.coe_toFiniteIdele]
+    simp [ideleNormSection_apply, IdeleGroup.toFiniteIdele_ofCompletion]
+  · simp only [map_prod, ideleNorm_ideleNormSection, Units.coe_prod, NNReal.coe_prod, hu]
 
 /-! ### Continuity and surjectivity -/
 

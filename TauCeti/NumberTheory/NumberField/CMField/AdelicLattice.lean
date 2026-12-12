@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -35,6 +36,8 @@ of `M` is `B u` with `[det u] = [L : M]`
 * `NumberField.IsCMField.gramDet`: the Gram determinant `det(B^*B)` of an adelic matrix.
 * `NumberField.IsCMField.latticeDiscriminant`: the discriminant of a lattice of rank `r`.
 * `NumberField.IsCMField.latticeDiscriminant_span_col`: the discriminant computed from any basis.
+* `NumberField.IsCMField.latticeDiscriminant_span_col_eq_genIndex_mul_prod`: for a basis `x a`
+  with `x` over `E`, the discriminant is `[det a] · ∏_w w(det(x^*x))`.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.latticeDiscriminant_pos`: the discriminant is
   positive.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.one_le_latticeDiscriminant`: the discriminant is
@@ -57,6 +60,10 @@ Adapted from the file `src/New/Spanning/RemainingTerms/Discriminants.lean` of gr
   `New.Filling.IsLatticeOfRank.discriminant_pos`;
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.latticeDiscriminant_eq_mul_relIndex` from (the
   second half of) `New.Filling.IsLatticeOfRank.of_le_and_discriminant_eq_mul_index`.
+
+`NumberField.IsCMField.latticeDiscriminant_span_col_eq_genIndex_mul_prod` is adapted from a step
+of `New.Filling.siegel_lemma` in `grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean` of
+grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
 
 The invariance of the generalised index under complex conjugation
 (`NumberField.IsCMField.genIndex_star`) is `New.genIndex_star` in
@@ -178,6 +185,27 @@ theorem latticeDiscriminant_span_col {x : Matrix κ (Fin r) E} (hx : LinearIndep
   obtain ⟨hy, h_span⟩ := (isLatticeOfRank_iff.1 hL).choose_spec.choose_spec
   rw [genIndex_gramDet_eq_of_span_eq (Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col hy
     (isLatticeOfRank_iff.1 hL).choose_spec.choose) h_span]
+
+/-- If `x` has independent columns, then the discriminant of the `Ô`-lattice spanned by the
+columns of `x a` is `genIndex (det a) * ∏ w, w (det (xᴴ x))`. -/
+theorem latticeDiscriminant_span_col_eq_genIndex_mul_prod {x : Matrix κ (Fin r) E}
+    (hx : LinearIndependent E x.col) (a : GL (Fin r) 𝔸ᶠ[E]) :
+    latticeDiscriminant r (Submodule.span (integralAdeles (𝓞 E) E)
+      (Set.range (x.map (algebraMap E 𝔸ᶠ[E]) * (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E])).col)) =
+        genIndex E (a : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]).det *
+          ∏ w : InfinitePlace E, w (xᴴ * x).det := by
+  have hG : gramDet (x.map (algebraMap E 𝔸ᶠ[E])) = algebraMap E 𝔸ᶠ[E] (xᴴ * x).det := by
+    rw [gramDet_def, ← conjTranspose_eq_transpose_map_finiteAdeleConj,
+      ← conjTranspose_map _ (algebraMap_star_comm (R := E) (A := 𝔸ᶠ[E])), ← Matrix.map_mul,
+      RingHom.map_det, RingHom.mapMatrix_apply]
+  rw [latticeDiscriminant_span_col hx a, genIndex_gramDet_mul, hG, genIndex_algebraMap]
+  have hN : (|Algebra.norm ℚ (xᴴ * x).det| : ℝ) = (∏ w : InfinitePlace E, w (xᴴ * x).det) ^ 2 := by
+    rw [← Finset.prod_pow]
+    exact_mod_cast (InfinitePlace.prod_eq_abs_norm (xᴴ * x).det).symm.trans
+      (by simp [IsTotallyComplex.mult_eq])
+  push_cast
+  rw [hN, ← mul_pow]
+  exact Real.sqrt_sq (mul_nonneg (by exact_mod_cast genIndex_nonneg _) (by positivity))
 
 open ComplexOrder in
 /-- The Gram determinant `det(x^*x)` of a matrix `x` over the CM field `E` with independent
