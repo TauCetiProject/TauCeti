@@ -31,11 +31,14 @@ For summable `μ` with sum `m` the convolution powers satisfy `μ^{*(j+n)} = μ^
 (`TauCeti.convPow_add`) and `μ^{*n}` has sum `mⁿ` (`HasSum.convPow`). For nonnegative `μ` the
 return probabilities are then supermultiplicative (`TauCeti.returnProb_mul_returnProb_le`) and
 satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) ≤ m`
-(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`). For symmetric `μ` the
+(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`), and `p_j ^ n ≤ p_{j n}`
+(`TauCeti.pow_returnProb_le_returnProb_mul`), in particular `p_n^(1/n) ≤ p_{2n}^(1/(2n))`
+(`TauCeti.returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv`). For symmetric `μ` the
 convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
 `p_{2n} = ∑' g, μ^{*n}(g)²` (`TauCeti.returnProb_two_mul`) and `p_n² ≤ p_{2n}`
-(`TauCeti.sq_returnProb_le`). A symmetric step measure has symmetric step measures as convolution
-powers, and spectral radius in `[0, 1]`.
+(`TauCeti.sq_returnProb_le`); if moreover `μ` is nonnegative and nonzero, then `p_{2n} > 0`
+(`TauCeti.returnProb_two_mul_pos`). A symmetric step measure has symmetric step measures as
+convolution powers, and spectral radius in `[0, 1]`.
 
 For an element `x` of the monoid algebra `MonoidAlgebra ℝ M`, whose product is convolution of
 finitely supported functions, the convolution powers of the coefficient function are the
@@ -161,6 +164,37 @@ theorem returnProb_mul_returnProb_le {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (
   simpa [returnProb_def] using hsum.le_tsum ⟨(1, 1), mulFiber_one_mem⟩ fun ab _ ↦
     mul_nonneg (convPow_nonneg h0 j _) (convPow_nonneg h0 n _)
 
+/-- For nonnegative summable `μ`, `p_j ^ n ≤ p_{j n}`: returning at each of the times
+`j, 2 j, …, n j` is one way of returning at time `j n`. -/
+theorem pow_returnProb_le_returnProb_mul {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ)
+    (j n : ℕ) : returnProb μ j ^ n ≤ returnProb μ (j * n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc returnProb μ j ^ (n + 1) ≤ returnProb μ (j * n) * returnProb μ j := by
+          rw [pow_succ]
+          exact mul_le_mul_of_nonneg_right ih (returnProb_nonneg h0 j)
+      _ ≤ returnProb μ (j * (n + 1)) := by
+          rw [mul_add_one]
+          exact returnProb_mul_returnProb_le h0 hμ _ _
+
+/-- For nonnegative summable `μ`, `p_n^(1/n) ≤ p_{2n}^(1/(2n))`, since `p_n² ≤ p_{2n}`. -/
+theorem returnProb_rpow_inv_le_returnProb_two_mul_rpow_inv {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g)
+    (hμ : Summable μ) (n : ℕ) :
+    returnProb μ n ^ (n : ℝ)⁻¹ ≤ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ))⁻¹ := by
+  have hp := returnProb_nonneg h0 n
+  calc returnProb μ n ^ (n : ℝ)⁻¹ = (returnProb μ n ^ (2 : ℝ)) ^ (((2 * n : ℕ) : ℝ))⁻¹ := by
+        rw [← Real.rpow_mul hp]
+        rcases eq_or_ne n 0 with rfl | hn
+        · simp
+        · congr 1
+          push_cast
+          field_simp
+    _ ≤ returnProb μ (2 * n) ^ (((2 * n : ℕ) : ℝ))⁻¹ := by
+        gcongr
+        rw [Real.rpow_two, sq, two_mul]
+        exact returnProb_mul_returnProb_le h0 hμ n n
+
 /-! ### The spectral radius -/
 
 /-- The spectral radius `ρ(μ) = limsup_n p_n^(1/n)` of the walk with steps of law `μ`, the
@@ -234,6 +268,17 @@ theorem sq_returnProb_le {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g�
     returnProb μ n ^ 2 ≤ returnProb μ (2 * n) := by
   rw [returnProb_two_mul hμ hs]
   exact (hμ.convPow n).sq.le_tsum 1 fun _ _ ↦ sq_nonneg _
+
+/-- For nonnegative summable symmetric `μ` with `μ ≠ 0`, the return probabilities at even times
+are positive: `p_2 = ∑' g, μ(g)² > 0` and `p_{2n} ≥ p_2 ^ n`. -/
+theorem returnProb_two_mul_pos {μ : G → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ)
+    (hs : ∀ g, μ g⁻¹ = μ g) (hμ0 : μ ≠ 0) (n : ℕ) : 0 < returnProb μ (2 * n) := by
+  obtain ⟨g, hg⟩ := Function.ne_iff.1 hμ0
+  have h2 : 0 < returnProb μ (2 * 1) := by
+    rw [returnProb_two_mul hμ hs, convPow_one]
+    exact hμ.sq.tsum_pos (fun _ ↦ sq_nonneg _) g (pow_pos (lt_of_le_of_ne (h0 g) (Ne.symm hg)) 2)
+  simpa only [mul_one] using
+    (pow_pos h2 n).trans_le (pow_returnProb_le_returnProb_mul h0 hμ (2 * 1) n)
 
 /-! ### Symmetric step measures -/
 

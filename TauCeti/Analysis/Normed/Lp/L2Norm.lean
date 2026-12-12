@@ -1,0 +1,116 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.l2Space
+
+/-!
+# The `ℓ²` norm of a real function
+
+For a real function `f` on a type, `TauCeti.l2Norm f = √(∑' x, f x ^ 2)` is its `ℓ²` norm. It is
+`0` when `f` is not square summable, since the `tsum` is then `0`. For square-summable functions
+it is the norm of `f` as an element of Mathlib's Hilbert space `lp (fun _ ↦ ℝ) 2`, which gives the
+norm properties and the Cauchy–Schwarz inequality for the pairing `∑' x, f x * h x`.
+
+## Main definitions
+
+* `TauCeti.l2Norm f`: the `ℓ²` norm `√(∑' x, f x ^ 2)` of a real function.
+
+## Main results
+
+* `TauCeti.memℓp_two_iff_summable_sq`: `f` is in `ℓ²` exactly when its squares are summable.
+* `TauCeti.l2Norm_eq_norm_lp`: for square-summable `f`, `l2Norm f` is the norm in `lp _ 2`.
+* `TauCeti.l2Norm_neg`, `TauCeti.l2Norm_smul`: `‖-f‖₂ = ‖f‖₂` and `‖c • f‖₂ = |c| ‖f‖₂`.
+* `TauCeti.l2Norm_eq_zero_iff`, `TauCeti.l2Norm_pos_iff`: for square-summable `f`, `‖f‖₂ = 0`
+  exactly when `f = 0`.
+* `TauCeti.abs_tsum_mul_le_l2Norm_mul_l2Norm`: the Cauchy–Schwarz inequality
+  `|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`.
+* `TauCeti.l2Norm_add_le`: the triangle inequality `‖f + h‖₂ ≤ ‖f‖₂ + ‖h‖₂`.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+variable {α : Type*}
+
+/-- The `ℓ²` norm `√(∑' x, f x ^ 2)` of a real function `f`. It is `0` if `f` is not square
+summable. -/
+def l2Norm (f : α → ℝ) : ℝ := √(∑' x, f x ^ 2)
+
+/-- The defining formula of `l2Norm`. -/
+theorem l2Norm_def (f : α → ℝ) : l2Norm f = √(∑' x, f x ^ 2) := (rfl)
+
+/-- The `ℓ²` norm is nonnegative. -/
+theorem l2Norm_nonneg (f : α → ℝ) : 0 ≤ l2Norm f := by
+  rw [l2Norm_def]
+  exact Real.sqrt_nonneg _
+
+/-- The square of the `ℓ²` norm is the sum of the squares (both sides are `0` when the squares are
+not summable). -/
+theorem sq_l2Norm (f : α → ℝ) : l2Norm f ^ 2 = ∑' x, f x ^ 2 := by
+  rw [l2Norm_def]
+  exact Real.sq_sqrt (tsum_nonneg fun _ ↦ sq_nonneg _)
+
+/-- The `ℓ²` norm of the zero function is `0`. -/
+@[simp]
+theorem l2Norm_zero : l2Norm (0 : α → ℝ) = 0 := by
+  simp [l2Norm_def]
+
+/-- The `ℓ²` norm is invariant under negation. -/
+@[simp]
+theorem l2Norm_neg (f : α → ℝ) : l2Norm (-f) = l2Norm f := by
+  simp [l2Norm_def]
+
+/-- The `ℓ²` norm is absolutely homogeneous: `‖c • f‖₂ = |c| ‖f‖₂`. -/
+theorem l2Norm_smul (c : ℝ) (f : α → ℝ) : l2Norm (c • f) = |c| * l2Norm f := by
+  simp only [l2Norm_def, Pi.smul_apply, smul_eq_mul, mul_pow, tsum_mul_left,
+    Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
+
+/-- A real function is in `ℓ²` exactly when its squares are summable. -/
+theorem memℓp_two_iff_summable_sq {f : α → ℝ} : Memℓp f 2 ↔ Summable fun x ↦ f x ^ 2 := by
+  rw [memℓp_gen_iff (by norm_num)]
+  simp [Real.norm_eq_abs, sq_abs]
+
+/-- For a square-summable real function `f`, `l2Norm f` is the norm of `f` in `lp _ 2`. -/
+theorem l2Norm_eq_norm_lp {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
+    l2Norm f = ‖(⟨f, memℓp_two_iff_summable_sq.2 hf⟩ : lp (fun _ : α ↦ ℝ) 2)‖ := by
+  rw [lp.norm_eq_tsum_rpow (by norm_num), l2Norm_def, Real.sqrt_eq_rpow]
+  simp [Real.norm_eq_abs, sq_abs]
+
+/-- For square-summable `f`, `‖f‖₂ = 0` exactly when `f = 0`. -/
+theorem l2Norm_eq_zero_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
+    l2Norm f = 0 ↔ f = 0 := by
+  rw [l2Norm_eq_norm_lp hf, norm_eq_zero, ← Subtype.coe_inj]
+  rfl
+
+/-- For square-summable `f`, `‖f‖₂` is positive exactly when `f ≠ 0`. -/
+theorem l2Norm_pos_iff {f : α → ℝ} (hf : Summable fun x ↦ f x ^ 2) :
+    0 < l2Norm f ↔ f ≠ 0 := by
+  rw [(l2Norm_nonneg f).lt_iff_ne', Ne, l2Norm_eq_zero_iff hf]
+
+/-- **Cauchy–Schwarz inequality** for the `ℓ²` pairing of square-summable real functions:
+`|∑' x, f x * h x| ≤ ‖f‖₂ ‖h‖₂`. -/
+theorem abs_tsum_mul_le_l2Norm_mul_l2Norm {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
+    (hh : Summable fun x ↦ h x ^ 2) : |∑' x, f x * h x| ≤ l2Norm f * l2Norm h := by
+  rw [l2Norm_eq_norm_lp hf, l2Norm_eq_norm_lp hh]
+  refine le_of_eq_of_le ?_ (abs_real_inner_le_norm _ _)
+  rw [lp.inner_eq_tsum]
+  simp [mul_comm]
+
+/-- The **triangle inequality** for the `ℓ²` norm of square-summable real functions. -/
+theorem l2Norm_add_le {f h : α → ℝ} (hf : Summable fun x ↦ f x ^ 2)
+    (hh : Summable fun x ↦ h x ^ 2) : l2Norm (f + h) ≤ l2Norm f + l2Norm h := by
+  have hfh := (memℓp_two_iff_summable_sq.2 hf).add (memℓp_two_iff_summable_sq.2 hh)
+  rw [l2Norm_eq_norm_lp hf, l2Norm_eq_norm_lp hh,
+    l2Norm_eq_norm_lp (memℓp_two_iff_summable_sq.1 hfh)]
+  -- The sum in `lp` is the pointwise sum, by definition.
+  exact norm_add_le (⟨f, memℓp_two_iff_summable_sq.2 hf⟩ : lp (fun _ : α ↦ ℝ) 2)
+    ⟨h, memℓp_two_iff_summable_sq.2 hh⟩
+
+end TauCeti
