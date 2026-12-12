@@ -130,6 +130,17 @@ theorem toOrdinary_app
   unfold toOrdinary
   rfl
 
+/-- Two unit-graded transformations are equal if their ordinary components are equal. -/
+@[ext]
+theorem ext_homOf
+    {F G : EnrichedFunctor V C' D'} {α β : UnitGradedNatTrans F G}
+    (h : ∀ X, ForgetEnrichment.homOf V (α.app X) =
+      ForgetEnrichment.homOf V (β.app X)) :
+    α = β := by
+  ext X
+  rw [← ForgetEnrichment.homTo_homOf V (α.app X),
+    ← ForgetEnrichment.homTo_homOf V (β.app X), h X]
+
 end UnitGradedNatTrans
 
 omit [BraidedCategory V] in
@@ -149,6 +160,45 @@ theorem comp_eHomWhiskerLeft_comp_eq_comp_eHomWhiskerRight_comp
       hMap ≫ eHomWhiskerRight V (aX ≫ bX) HY := by
   rw [eHomWhiskerLeft_comp, eHomWhiskerRight_comp, reassoc_of% ha, ← eHom_whisker_exchange,
     reassoc_of% hb]
+
+omit [BraidedCategory V] in
+/-- An enriched whiskering square with invertible ordinary components can be inverted. -/
+theorem comp_eHomWhiskerLeft_inv_eq_comp_eHomWhiskerRight_inv
+    {E : Type u₂} [Category E] [EnrichedOrdinaryCategory V E]
+    {FX GX FY GY : E} {M : V}
+    (fMap : M ⟶ FX ⟶[V] FY) (gMap : M ⟶ GX ⟶[V] GY)
+    (aX : FX ⟶ GX) (aY : FY ⟶ GY) [IsIso aX] [IsIso aY]
+    (h : fMap ≫ eHomWhiskerLeft V FX aY =
+      gMap ≫ eHomWhiskerRight V aX GY) :
+    gMap ≫ eHomWhiskerLeft V GX (inv aY) =
+      fMap ≫ eHomWhiskerRight V (inv aX) FY := by
+  symm
+  calc
+    fMap ≫ eHomWhiskerRight V (inv aX) FY =
+        fMap ≫ eHomWhiskerLeft V FX (aY ≫ inv aY) ≫
+          eHomWhiskerRight V (inv aX) FY := by
+      rw [IsIso.hom_inv_id, eHomWhiskerLeft_id, Category.id_comp]
+    _ = fMap ≫ eHomWhiskerLeft V FX aY ≫
+        eHomWhiskerLeft V FX (inv aY) ≫
+          eHomWhiskerRight V (inv aX) FY := by
+      rw [eHomWhiskerLeft_comp]
+      simp only [Category.assoc]
+    _ = gMap ≫ eHomWhiskerRight V aX GY ≫
+        eHomWhiskerLeft V FX (inv aY) ≫
+          eHomWhiskerRight V (inv aX) FY := by
+      rw [reassoc_of% h]
+    _ = gMap ≫ eHomWhiskerLeft V GX (inv aY) ≫
+        eHomWhiskerRight V aX FY ≫
+          eHomWhiskerRight V (inv aX) FY := by
+      simpa only [Category.assoc] using congrArg
+        (fun k : (GX ⟶[V] GY) ⟶ (FX ⟶[V] FY) =>
+          gMap ≫ k ≫ eHomWhiskerRight V (inv aX) FY)
+        (eHom_whisker_exchange V aX (inv aY)).symm
+    _ = gMap ≫ eHomWhiskerLeft V GX (inv aY) ≫
+        eHomWhiskerRight V (inv aX ≫ aX) FY := by
+      rw [eHomWhiskerRight_comp]
+    _ = gMap ≫ eHomWhiskerLeft V GX (inv aY) := by
+      rw [IsIso.inv_hom_id, eHomWhiskerRight_id, Category.comp_id]
 
 namespace UnitGradedNatTrans
 
