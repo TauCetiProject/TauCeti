@@ -15,10 +15,16 @@ Put `m` columns in the distinguished height-one block `none` at `t`, with all ot
 Each exponent in `partnerExponents d p` fixing `t` deducts `v(π_p) m / p^e` from `m γ_p`.
 The exponent zero occurs precisely when `p = d`.
 
-The calculation specializes `predictedDivisibility_def` via `mul_tsum_directionDeduction` and
-evaluates the full series with `hasSum_div_pow_positivePartnerExponents`. See the references in
-`TauCeti.NumberTheory.ThetaLift.Direction.PredictedDivisibility.Basic` and
-`TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime` for their upstream sources.
+If zero moves `t` when `p = d`, the prediction is `m γ_p` when every positive partner exponent
+moves `t`, and zero when every such exponent fixes it. For residue labels with `p ≠ d` and
+`p ≡ -1` modulo `q`, the signed partner `-p^e t` gives zero. The unsigned partner `p^e t`
+gives `m γ_p` when `-t ≠ t`.
+
+For the source of `predictedDivisibility_def` and its deduction formula
+`mul_tsum_directionDeduction`, see
+`TauCeti.NumberTheory.ThetaLift.Direction.PredictedDivisibility.Basic`.
+For the series evaluation `hasSum_div_pow_positivePartnerExponents`, see
+`TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime`.
 -/
 
 public section
@@ -51,7 +57,7 @@ theorem predictedDivisibility_single_none :
       (fun _ ↦ false) e) = ∑' e : partnerExponents d p,
         if partner e t = t then (m : ℝ) / p ^ (e : ℕ) else 0 by
     rw [← hsum]
-    change predictedDivisibility d p height a partner = _
+    simp only [a] at hD ⊢
     linarith only [hD]
   refine tsum_congr fun e ↦ ?_
   rw [directionDeduction_def, sum_eq_single t]
@@ -65,6 +71,23 @@ theorem predictedDivisibility_single_none :
     by_cases h : partner e s = t <;> simp [a, hs, h, directionDeductionCost_def]
   · simp
 
+omit [Fintype τ] in
+private theorem tsum_fixing_partnerExponents (h₀ : p = d → partner 0 t ≠ t) :
+    (∑' e : partnerExponents d p, if partner e t = t then (m : ℝ) / p ^ (e : ℕ) else 0) =
+      ∑' e : positivePartnerExponents d p,
+        if partner e t = t then (m : ℝ) / p ^ (e : ℕ) else 0 := by
+  let f (e : ℕ) := if partner e t = t then (m : ℝ) / p ^ e else 0
+  have hzero : ∀ e ∈ partnerExponents d p ∩ {0}, f e = 0 := by
+    rintro e ⟨he, rfl⟩
+    simp [f, h₀ (by simpa using he)]
+  have hset : partnerExponents d p \ (partnerExponents d p ∩ {0}) =
+      positivePartnerExponents d p := by
+    ext e
+    simp only [Set.mem_sdiff, Set.mem_inter_iff, Set.mem_singleton_iff,
+      mem_positivePartnerExponents_iff, Nat.pos_iff_ne_zero]
+    tauto
+  exact (tsum_setElem_eq_tsum_setElem_sdiff _ _ hzero).trans (by rw [hset])
+
 /-- If no positive partner exponent fixes `t`, and zero moves it in the ramified case, each of
 the `m` columns in block `none` at `t` contributes `γ_p` when all other counts vanish. -/
 theorem predictedDivisibility_single_none_eq_mul_gammaPrime_of_forall_ne
@@ -72,13 +95,8 @@ theorem predictedDivisibility_single_none_eq_mul_gammaPrime_of_forall_ne
     (h : ∀ e ∈ positivePartnerExponents d p, partner e t ≠ t) :
     predictedDivisibility d p height (Pi.single t (fun i ↦ i.elim m fun _ ↦ 0)) partner =
       m * gammaPrime d p := by
-  rw [predictedDivisibility_single_none]
-  have hne (e : partnerExponents d p) : partner e t ≠ t := by
-    rcases e with ⟨e, he⟩
-    rcases e.eq_zero_or_pos with rfl | hpos
-    · exact h₀ (by simpa using he)
-    · exact h e (mem_positivePartnerExponents_iff.mpr ⟨he, hpos⟩)
-  simp [hne]
+  rw [predictedDivisibility_single_none, tsum_fixing_partnerExponents t m partner h₀]
+  simp [fun e : positivePartnerExponents d p ↦ h e e.property]
 
 /-- If every positive partner exponent fixes `t`, and zero moves it in the ramified case, the
 prediction for `m` columns in block `none` at `t` and zero counts elsewhere vanishes. -/
@@ -86,19 +104,10 @@ theorem predictedDivisibility_single_none_eq_zero_of_forall_eq
     (h₀ : p = d → partner 0 t ≠ t)
     (h : ∀ e ∈ positivePartnerExponents d p, partner e t = t) :
     predictedDivisibility d p height (Pi.single t (fun i ↦ i.elim m fun _ ↦ 0)) partner = 0 := by
-  rw [predictedDivisibility_single_none, sub_eq_zero]
-  have hs := (hasSum_div_pow_positivePartnerExponents (d := d) (p := p) (m : ℝ)).tsum_eq
-  rw [_root_.tsum_subtype (f := fun e : ℕ ↦ (m : ℝ) / p ^ e)] at hs
-  rw [_root_.tsum_subtype (f := fun e : ℕ ↦ if partner e t = t then (m : ℝ) / p ^ e else 0)]
-  have heq (e : ℕ) :
-      (partnerExponents d p).indicator (fun e ↦ if partner e t = t then (m : ℝ) / p ^ e else 0) e =
-        (positivePartnerExponents d p).indicator (fun e ↦ (m : ℝ) / p ^ e) e := by
-    rcases e.eq_zero_or_pos with rfl | hpos
-    · by_cases hp : p = d <;> simp [Set.indicator, hp, h₀]
-    · by_cases he : e ∈ partnerExponents d p
-      · simp [Set.indicator, he, hpos, h e (mem_positivePartnerExponents_iff.mpr ⟨he, hpos⟩)]
-      · simp [Set.indicator, he]
-  rw [tsum_congr heq, hs, mul_div_cancel₀ _ piPrimeValuation_pos.ne']
+  rw [predictedDivisibility_single_none, tsum_fixing_partnerExponents t m partner h₀, sub_eq_zero,
+    tsum_congr fun e : positivePartnerExponents d p ↦ ite_eq_left (h e e.property),
+    (hasSum_div_pow_positivePartnerExponents (m : ℝ)).tsum_eq,
+    mul_div_cancel₀ _ piPrimeValuation_pos.ne']
 
 section Labels
 
