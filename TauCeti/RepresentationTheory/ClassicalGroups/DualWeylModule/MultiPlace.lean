@@ -276,8 +276,14 @@ theorem multiColumnOperation_prodMvPolynomialMulLeft (z : ∀ τ, Matrix (Fin (N
     refine MvPolynomial.algHom_ext fun ⟨τ', b, i⟩ ↦ ?_
     by_cases hτ : τ' = τ
     · subst hτ
-      by_cases hi : i = t <;>
-        simp [hi, mul_add, Finset.sum_add_distrib, Finset.sum_mul, mul_assoc]
+      rw [AlgHom.comp_apply, AlgHom.comp_apply,
+        ← rename_X (R := R) (Sigma.mk (β := fun i ↦ Fin (N' i) × Fin (n i)) τ') (b, i),
+        Matrix.prodMvPolynomialMulLeft_rename, multiColumnOperation_rename_same,
+        multiColumnOperation_rename_same, columnOperation_mvPolynomialMulLeft,
+        Polynomial.coe_mapAlgHom, Polynomial.coe_mapAlgHom, Polynomial.map_map,
+        Polynomial.map_map]
+      exact congrArg (Polynomial.map · _)
+        (RingHom.ext fun g ↦ by simp [Matrix.prodMvPolynomialMulLeft_rename])
     · simp [hτ]
   exact congr($h f)
 
@@ -305,8 +311,8 @@ theorem prodMvPolynomialMulLeft_mem_multiDualWeylModule
         (isWeightedHomogeneous_X R _ (⟨p.1, a, p.2.2⟩ : Σ i, Fin (N i) × Fin (n i)))
     rw [← Finsupp.weight_ite_sigma_snd_eq_sum (β := fun i ↦ Fin (n i)) m τ s,
       hw (mem_support_iff.mp hm)]
-  · rw [multiColumnOperation_prodMvPolynomialMulLeft, hf.2 τ s t hst, Polynomial.coe_mapAlgHom,
-      Polynomial.map_C, AlgHom.coe_toRingHom]
+  · rw [multiColumnOperation_prodMvPolynomialMulLeft, hf.2 τ s t hst]
+    simp
 
 end MulLeft
 
