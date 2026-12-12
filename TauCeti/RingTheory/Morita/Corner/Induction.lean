@@ -423,6 +423,11 @@ noncomputable def adjunction :
           ((congrArg h (coe_adjunctionHomEquiv_apply he φ g n).symm).trans
             (he.coe_cornerFunctor_map_hom_apply h _).symm)) }
 
+/-- Induction along a map into a corner ring is a left adjoint, so it preserves all colimits; in
+particular it is right exact. -/
+instance : (functor.{u₁, u₂, max u₂ v} he φ).IsLeftAdjoint :=
+  (adjunction.{u₁, u₂, v} he φ).isLeftAdjoint
+
 /-- Frobenius reciprocity sends `f : Be ⊗_A N → M` to `n ↦ f(e ⊗ n)`. Not `@[simp]`: the type of
 its left-hand side mentions the composite restriction functor, which `simp` unfolds. -/
 theorem coe_adjunction_homEquiv_apply {N : ModuleCat.{max u₂ v} A} {M : ModuleCat.{max u₂ v} B}
