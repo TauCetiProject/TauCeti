@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Quasirandom.Basic
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Combinatorics.SimpleGraph.Codegree
 import TauCeti.Combinatorics.SimpleGraph.Density
@@ -55,6 +54,12 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {p : I} {δ : ℝ}
 
+/-- The codegree double count, cast to the reals for the deviation estimates. -/
+private theorem sum_sum_card_inter_neighborFinset_real :
+    ∑ u, ∑ v, (#(G.neighborFinset u ∩ G.neighborFinset v) : ℝ) =
+      ∑ x, (G.degree x : ℝ) ^ 2 := by
+  exact_mod_cast G.sum_sum_card_inter_neighborFinset
+
 /-- The arithmetic core of C4 implies CODEG: for `p ∈ [0, 1]`, `p - δ ≤ t` and `δ ≥ 0`,
 `2 p⁴ + δ - 2 p² t² ≤ 5 δ`, while for `δ < 0` the left side is negative. -/
 private theorem codeg_bound_aux {p t δ : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (h₂ : p - δ ≤ t) :
@@ -85,14 +90,10 @@ private theorem sum_sum_sq_codeg_sub_eq :
       homDensityFin (cycleGraph 4) G * (Fintype.card V : ℝ) ^ 4 := by
     rw [homDensityFin_def, Fintype.card_fin, div_mul_cancel₀ _ (by positivity),
       card_hom_cycleGraph_four_eq_sum_sum_sq_card_inter_neighborFinset]
-    push_cast
-    rfl
-  have h2 : ∑ u, ∑ v, (#(G.neighborFinset u ∩ G.neighborFinset v) : ℝ) =
-      ∑ x, (G.degree x : ℝ) ^ 2 := by
-    exact_mod_cast G.sum_sum_card_inter_neighborFinset
+    norm_cast
   simp only [sub_sq, sum_add_distrib, sum_sub_distrib, sum_const, card_univ, nsmul_eq_mul,
     ← sum_mul, ← mul_sum, h4]
-  rw [← h2]
+  rw [← sum_sum_card_inter_neighborFinset_real]
   ring
 
 /-- Under the hypotheses of C4 implies CODEG, the sum of the squared codegree deviations is at
@@ -106,11 +107,9 @@ private theorem sum_sum_sq_codeg_sub_le
   · simp
   have hE := sum_sum_sq_codeg_sub_eq (G := G) (p := p)
   set n : ℝ := (Fintype.card V : ℝ)
-  set t := homDensityFin (⊤ : SimpleGraph (Fin 2)) G with ht_def
+  set t := homDensityFin (⊤ : SimpleGraph (Fin 2)) G
   have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
-  have hdeg : ∑ x, (G.degree x : ℝ) = t * n ^ 2 := by
-    rw [ht_def, homDensityFin_top_fin_two, div_mul_cancel₀ _ (by positivity)]
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  have hdeg : ∑ x, (G.degree x : ℝ) = t * n ^ 2 := G.sum_degree_eq_homDensityFin_top_mul
   have hcs : (t * n ^ 2) ^ 2 ≤ n * ∑ x, (G.degree x : ℝ) ^ 2 := by
     simpa [hdeg] using sq_sum_le_card_mul_sum_sq (s := univ) (f := fun x ↦ (G.degree x : ℝ))
   have hS : t ^ 2 * n ^ 3 ≤ ∑ x, (G.degree x : ℝ) ^ 2 :=
@@ -179,16 +178,12 @@ private theorem IsCodeg.sum_abs_degree_sub_le
   have hS : ∑ x, (G.degree x : ℝ) ^ 2 ≤
       (Fintype.card V : ℝ) ^ 2 * ((p : ℝ) ^ 2 * Fintype.card V) +
         δ * (Fintype.card V : ℝ) ^ 3 := by
-    have hcast : ∑ u, ∑ v, (#(G.neighborFinset u ∩ G.neighborFinset v) : ℝ) =
-        ∑ x, (G.degree x : ℝ) ^ 2 := by
-      exact_mod_cast G.sum_sum_card_inter_neighborFinset
-    simpa [hcast] using h.sum_sum_le univ
+    simpa only [card_univ, sum_sum_card_inter_neighborFinset_real] using h.sum_sum_le univ
   set n : ℝ := (Fintype.card V : ℝ)
   have hn : 0 < n := Nat.cast_pos.2 Fintype.card_pos
   have hδ : 0 ≤ δ := h.nonneg
-  have hdeg : ∑ x, (G.degree x : ℝ) = homDensityFin (⊤ : SimpleGraph (Fin 2)) G * n ^ 2 := by
-    rw [homDensityFin_top_fin_two, div_mul_cancel₀ _ (by positivity)]
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  have hdeg : ∑ x, (G.degree x : ℝ) = homDensityFin (⊤ : SimpleGraph (Fin 2)) G * n ^ 2 :=
+    G.sum_degree_eq_homDensityFin_top_mul
   have hsq : ∑ u, ((G.degree u : ℝ) - p * n) ^ 2 ≤ 3 * δ * n ^ 3 := by
     have hp0 : 0 ≤ 2 * (p : ℝ) * n ^ 3 :=
       mul_nonneg (mul_nonneg zero_le_two (unitInterval.nonneg p)) (pow_nonneg hn.le 3)

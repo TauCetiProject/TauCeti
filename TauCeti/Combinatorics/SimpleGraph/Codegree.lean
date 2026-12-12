@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.Counting
@@ -60,11 +61,9 @@ omit [DecidableEq V] in
 the degrees over `s`: both count the pairs `(x, y)` with `y ∈ s` and `x ~ y`. -/
 theorem sum_card_filter_adj_eq_sum_degree (s : Finset V) :
     ∑ x, #{y ∈ s | G.Adj x y} = ∑ y ∈ s, G.degree y := by
-  simp_rw [card_filter]
-  rw [sum_comm]
-  refine sum_congr rfl fun y _ ↦ ?_
-  rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter, card_filter]
-  simp_rw [G.adj_comm y]
+  simpa only [bipartiteAbove, bipartiteBelow, G.adj_comm, ← neighborFinset_eq_filter,
+    card_neighborFinset_eq_degree] using
+    sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := univ) (t := s) G.Adj
 
 /-- The squared numbers of neighbours in a vertex set `s`, summed over all vertices, add up to the
 sum of the codegrees over the ordered pairs of vertices of `s`, the diagonal included: both count
