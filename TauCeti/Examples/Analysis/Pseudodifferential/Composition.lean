@@ -55,7 +55,7 @@ factor would get wrong.
   formula (`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator_of_forall_commute`), which
   assumes that every value of the full symbol of `a` is central, fails when only its principal
   symbol is central (`not_exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq`,
-  `exists_commute_principal_not_exists_inclusion_eq_sharpCommutator`).
+  `exists_commute_principal_not_exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq`).
 * **A position-dependent adjoint.** For `p(x, ξ) = e^{i xⱼ} ξⱼ` (`expMulFreq j`), the adjoint
   expansion is `e^{-i xⱼ} (ξⱼ - 1)` (`sum_coefficient_adjointTerm_expMulFreq`): besides the
   pointwise adjoint `e^{-i xⱼ} ξⱼ` it has the correction `-i (∂_{xⱼ} ∂_{ξⱼ} p)† = -e^{-i xⱼ}`, so
@@ -434,7 +434,9 @@ theorem not_exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq
 `1` and `0` on `ℂ²`, whose principal symbols commute but whose commutator does not have the
 principal symbol given by the Poisson bracket formula: the commutators of the principal symbols
 with the terms of the next degree remain. -/
-theorem exists_commute_principal_not_exists_inclusion_eq_sharpCommutator (j : Fin n) :
+theorem
+    exists_commute_principal_not_exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq
+    (j : Fin n) :
     ∃ (a : ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) 1)
       (b : ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) 0)
       (ha : a.toSymbol.HasCompactSpatialSupport) (hb : b.toSymbol.HasCompactSpatialSupport),
