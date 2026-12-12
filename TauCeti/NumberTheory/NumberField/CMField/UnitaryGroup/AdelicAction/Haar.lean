@@ -76,6 +76,7 @@ namespace infiniteAdelicUnitaryGroup
 
 /-- **An archimedean adelic unitary matrix has Haar character one** on `E_∞^ι`: the Haar
 character of an invertible matrix over `E_∞` is that of its determinant, a unitary scalar. -/
+@[simp high]
 theorem distribHaarChar_eq_one (g : infiniteAdelicUnitaryGroup E s) :
     distribHaarChar (ι → InfiniteAdeleRing E) (g : GL ι (InfiniteAdeleRing E)) = 1 := by
   rw [GeneralLinearGroup.distribHaarChar_pi_infiniteAdeleRing,
@@ -86,8 +87,8 @@ theorem distribHaarChar_eq_one (g : infiniteAdelicUnitaryGroup E s) :
 
 /-- **The archimedean adelic unitary group preserves Haar measure** on `E_∞^ι`: every
 `g ∈ G_∞(s)` preserves every additive Haar measure `μ` on `E_∞^ι`. -/
-theorem measurePreserving_smul (μ : Measure (ι → InfiniteAdeleRing E)) [μ.IsAddHaarMeasure]
-    (g : infiniteAdelicUnitaryGroup E s) :
+theorem measurePreserving_smul (g : infiniteAdelicUnitaryGroup E s)
+    (μ : Measure (ι → InfiniteAdeleRing E)) [μ.IsAddHaarMeasure] :
     MeasurePreserving (g • · : (ι → InfiniteAdeleRing E) → ι → InfiniteAdeleRing E) μ μ := by
   -- `g` acts through its image in `GL`.
   simpa only [Subgroup.smul_def] using
@@ -100,6 +101,7 @@ namespace finiteAdelicUnitaryGroup
 
 /-- **A finite adelic unitary matrix has Haar character one** on `𝔸_f^ι`: the Haar character
 of an invertible matrix over `𝔸_f` is that of its determinant, a unitary scalar. -/
+@[simp high]
 theorem distribHaarChar_eq_one (g : finiteAdelicUnitaryGroup E ι) :
     distribHaarChar (ι → 𝔸ᶠ[E]) (g : GL ι 𝔸ᶠ[E]) = 1 := by
   rw [GeneralLinearGroup.distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det]
@@ -109,8 +111,8 @@ theorem distribHaarChar_eq_one (g : finiteAdelicUnitaryGroup E ι) :
 
 /-- **The finite adelic unitary group preserves Haar measure** on `𝔸_f^ι`: every `g ∈ G_f`
 preserves every additive Haar measure `μ` on `𝔸_f^ι`. -/
-theorem measurePreserving_smul (μ : Measure (ι → 𝔸ᶠ[E])) [μ.IsAddHaarMeasure]
-    (g : finiteAdelicUnitaryGroup E ι) :
+theorem measurePreserving_smul (g : finiteAdelicUnitaryGroup E ι)
+    (μ : Measure (ι → 𝔸ᶠ[E])) [μ.IsAddHaarMeasure] :
     MeasurePreserving (g • · : (ι → 𝔸ᶠ[E]) → ι → 𝔸ᶠ[E]) μ μ := by
   -- `g` acts through its image in `GL`.
   simpa only [Subgroup.smul_def] using
@@ -124,28 +126,28 @@ namespace adelicUnitaryGroup
 /-- **The adelic unitary group has Haar character one** on `𝔸^ι = E_∞^ι × 𝔸_f^ι`: the character
 of the componentwise action is the product of the characters of `g_∞` on `E_∞^ι` and of `g_f` on
 `𝔸_f^ι`. -/
+@[simp high]
 theorem distribHaarChar_eq_one (g : adelicUnitaryGroup E s) :
     distribHaarChar ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) g = 1 := by
-  -- On each factor `g` acts as the matrix `g_∞`, resp. `g_f` (`smul_infinite_def`,
-  -- `smul_finite_def`, `Subgroup.smul_def`), so it has the same Haar character there.
+  -- On each factor `G(s)` acts through its projection to that component
+  -- (`instDistribMulActionInfinite`, `instDistribMulActionFinite`), so `g` has the character of
+  -- `g_∞`, resp. `g_f`, there (`distribHaarChar_compHom`).
   have h_inf : distribHaarChar (ι → InfiniteAdeleRing E) g = distribHaarChar
-      (ι → InfiniteAdeleRing E) (infinitePart E s g : GL ι (InfiniteAdeleRing E)) :=
-    (ContinuousAddEquiv.refl _).distribHaarChar_eq g _ fun x ↦ by
-      rw [ContinuousAddEquiv.refl_apply, ContinuousAddEquiv.refl_apply, smul_infinite_def,
-        Subgroup.smul_def]
+      (ι → InfiniteAdeleRing E) (infinitePart E s g : GL ι (InfiniteAdeleRing E)) := by
+    rw [coe_infinitePart]
+    exact distribHaarChar_compHom ((MonoidHom.fst _ _).comp (adelicUnitaryGroup E s).subtype) g
   have h_fin : distribHaarChar (ι → 𝔸ᶠ[E]) g =
-      distribHaarChar (ι → 𝔸ᶠ[E]) (finitePart E s g : GL ι 𝔸ᶠ[E]) :=
-    (ContinuousAddEquiv.refl _).distribHaarChar_eq g _ fun x ↦ by
-      rw [ContinuousAddEquiv.refl_apply, ContinuousAddEquiv.refl_apply, smul_finite_def,
-        Subgroup.smul_def]
+      distribHaarChar (ι → 𝔸ᶠ[E]) (finitePart E s g : GL ι 𝔸ᶠ[E]) := by
+    rw [coe_finitePart]
+    exact distribHaarChar_compHom ((MonoidHom.snd _ _).comp (adelicUnitaryGroup E s).subtype) g
   rw [distribHaarChar_prod, h_inf, h_fin, infiniteAdelicUnitaryGroup.distribHaarChar_eq_one,
     finiteAdelicUnitaryGroup.distribHaarChar_eq_one, mul_one]
 
 /-- **The adelic unitary group preserves Haar measure** on the adelic vectors: every
 `g ∈ G(s)` preserves every additive Haar measure `μ` on `𝔸^ι = E_∞^ι × 𝔸_f^ι`, for instance the
 measure `TauCeti.WeilData.vacuumMeasure` of the adelic vacuum. -/
-theorem measurePreserving_smul (μ : Measure ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])))
-    [μ.IsAddHaarMeasure] (g : adelicUnitaryGroup E s) :
+theorem measurePreserving_smul (g : adelicUnitaryGroup E s)
+    (μ : Measure ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E]))) [μ.IsAddHaarMeasure] :
     MeasurePreserving (g • · : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E]) → _) μ μ :=
   μ.measurePreserving_smul_of_distribHaarChar_eq_one (distribHaarChar_eq_one g)
 
@@ -164,12 +166,13 @@ noncomputable def adelicMultiplier :
       (W.vacuumMeasure ι) (adelicUnitaryGroup E s) where
   toFun := W.weilMultiplier
   apply_smul_smul := adelicHeisenbergDatum_smul_smul _ _
-  measurePreserving_smul := adelicUnitaryGroup.measurePreserving_smul _
+  measurePreserving_smul g := adelicUnitaryGroup.measurePreserving_smul g _
   continuous_toFun := W.continuous_weilMultiplier
   map_one' := W.weilMultiplier_one
   map_inv' := W.weilMultiplier_inv
 
 /-- The multiplier of `g ∈ G(s)` is `Δ(g)`. -/
+@[simp]
 theorem adelicMultiplier_apply (g : adelicUnitaryGroup E s) :
     W.adelicMultiplier s g = W.weilMultiplier g := (rfl)
 
