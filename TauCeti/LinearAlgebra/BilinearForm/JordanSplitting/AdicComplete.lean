@@ -218,7 +218,7 @@ private theorem IsJordanSplitting.exists_dual [Module.Free R M] [Module.Finite R
     refine (hEs i).two_mul_dvd_apply_self_of_forall_dvd_basis (d i) (fun a a' ↦ ?_) (fun a ↦ ?_) _
     · exact hEapp i a a' ▸ dvd_mul_right _ _
     · rw [hEapp, mul_comm 2]
-      exact mul_dvd_mul_left _ (Matrix.IsSymm.two_dvd_inv_apply_self (hUs i) (hUdet i) hUd a)
+      exact mul_dvd_mul_left _ (Matrix.IsSymm.two_dvd_inv_apply_self (hUs i) hUd a)
 
 end Dual
 

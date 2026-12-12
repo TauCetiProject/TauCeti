@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Order
 
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 
 /-!
 # The geometric mean of two positive elements
@@ -76,12 +77,6 @@ variable [SeparatelyContinuousMul A]
 /-- Conjugation by a square root preserves nonnegativity. -/
 theorem conjSqrt_nonneg (c : A) (hb : 0 ≤ b := by cfc_tac) : 0 ≤ conjSqrt c b := by
   simpa using conjSqrt_monotone (c := c) hb
-
-/-- Conjugation by a square root preserves self-adjointness. -/
-theorem isSelfAdjoint_conjSqrt (c : A) (hb : IsSelfAdjoint b := by cfc_tac) :
-    IsSelfAdjoint (conjSqrt c b) := by
-  rw [conjSqrt_apply]
-  exact hb.conjugate_self (sqrt_nonneg c).isSelfAdjoint
 
 /-- A factor between two square-root conjugations by `c` moves inside a single conjugation by
 `c`, where it is itself conjugated by `c`. -/

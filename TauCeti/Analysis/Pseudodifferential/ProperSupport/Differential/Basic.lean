@@ -142,20 +142,20 @@ private theorem integral_inner_quantizeTestFunctionCLM_ofDifferentialSymbol
       hk).toSymbol.HasNearDiagonalKernel R) (u φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     ∫ x, inner ℂ (Symbol.quantizeTestFunctionCLM ha u x) (φ x) =
       ∫ x, inner ℂ (u x) ((∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) x) := by
+        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i) φ)) x) := by
   have hOp (x : CoordinateSpace n) : inner ℂ (Symbol.quantizeTestFunctionCLM ha u x) (φ x) =
       ∑ i ∈ t, starRingEnd ℂ (c i) *
-        innerPairing ((∂^{m i} u) x) (TestFunction.smulLeftCLM (hg i) φ x) := by
+        innerPairing ((∂^{m i} u) x) (TestFunction.smulLeftCLM' (hg i) φ x) := by
     rw [quantizeTestFunctionCLM_ofDifferentialSymbol_apply, sum_inner]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     simp only [smul_apply, ContinuousLinearMap.id_apply, innerPairing_apply,
-      TestFunction.smulLeftCLM_apply, RCLike.inner_apply', Complex.real_smul, smul_eq_mul]
+      TestFunction.smulLeftCLM'_apply, RCLike.inner_apply', Complex.real_smul, smul_eq_mul]
     simp only [map_mul, Complex.conj_ofReal]
     ring
   have hψ (x : CoordinateSpace n) : inner ℂ (u x) ((∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-      ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) x) =
+      ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i) φ)) x) =
         ∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) *
-          innerPairing (u x) ((∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) x) := by
+          innerPairing (u x) ((∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i) φ)) x) := by
     simp only [sum_apply, smul_apply, smul_eq_mul, innerPairing_apply, RCLike.inner_apply',
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
@@ -178,10 +178,10 @@ theorem adjointTestFunctionCLM_ofDifferentialSymbol (hg : ∀ i, ContDiff ℝ �
       hk).toSymbol.HasNearDiagonalKernel R) (φ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)) :
     Symbol.adjointTestFunctionCLM ha φ =
       ∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ) := by
+        ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i) φ) := by
   set A := Symbol.adjointTestFunctionCLM ha φ
   set ψ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ) := ∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) •
-    ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)
+    ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i) φ)
   -- Both `A` and `ψ` are formal adjoints of `Op(a)` on `φ`, so they have the same integrals against
   -- every real test function `χ`.
   have hae : ∀ᵐ x, A x = ψ x := ae_eq_of_integral_contDiff_smul_eq
@@ -207,18 +207,18 @@ theorem quantizeDistribution_ofDifferentialSymbol (hg : ∀ i, ContDiff ℝ ∞ 
   ext φ
   rw [Symbol.quantizeDistribution_apply, adjointTestFunctionCLM_ofDifferentialSymbol hg]
   -- The transpose `conj (Op(a)* φ)` of a real test function `φ` is real.
-  have hφ (i : ι) : ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i)
+  have hφ (i : ι) : ∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i)
       (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM φ)) = TestFunction.postcompCLM (𝕜 := ℝ)
-        ofRealCLM (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) := by
+        ofRealCLM (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i) φ)) := by
     rw [← TestFunction.iteratedLineDerivOp_postcompCLM]
     congr 1
     ext x
     simp
   have htest : TestFunction.postcompCLM (𝕜 := ℝ) conjCLE.toContinuousLinearMap
       (∑ i ∈ t, (starRingEnd ℂ (c i) * (-1) ^ k i) • ∂^{m i ∘ Fin.rev}
-        (TestFunction.smulLeftCLM (hg i) (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM φ))) =
+        (TestFunction.smulLeftCLM' (hg i) (TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM φ))) =
       ∑ i ∈ t, (c i * (-1) ^ k i) • TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM
-        (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM (hg i) φ)) := by
+        (∂^{m i ∘ Fin.rev} (TestFunction.smulLeftCLM' (hg i) φ)) := by
     ext x
     simp [hφ, sum_apply]
   rw [htest]

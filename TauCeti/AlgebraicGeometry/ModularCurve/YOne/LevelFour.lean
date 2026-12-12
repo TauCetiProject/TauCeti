@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
 On an elliptic Tate normal form `Y² + AXY + BY = X³ + BX²` over an arbitrary commutative ring,
 `4 • (0, 0) = 0` holds if and only if `A = 1`
 (`WeierstrassCurve.tateNormalForm_projModelMulBy_four_eq_projModelZero_iff`), while `(0, 0)`,
-`2 • (0, 0)` and `3 • (0, 0)` miss the zero section everywhere. Consequently the naive `Y₁(4)`
+`2 • (0, 0)` and `3 • (0, 0)` miss the zero section everywhere, so that `Y₁(N)` is empty for
+`0 < N < 4` (`UniversalTate.isEmpty_yOne`). Consequently the naive `Y₁(4)`
 moduli scheme over `ℤ` (`UniversalTate.yOne 4`, representing the naive `[Γ₁(4)]` problem) is
 isomorphic to `Spec ℤ[B, (B(1 - 16B))⁻¹]` (`UniversalTate.yOneFourIso`) and smooth of relative
 dimension `1` over `Spec ℤ` (`UniversalTate.smoothOfRelativeDimension_one_terminal_from_yOne_four`).
@@ -30,6 +31,8 @@ Where `4` (i.e. `2`) is invertible on `B`, naive `[Γ₁(4)]` agrees with the Dr
 * `TauCeti.AlgebraicGeometry.UniversalTate.exactOrderOpens_four`: the open exact-order locus for
   `N = 4` is the whole base, so naive `Y₁(4)` is a closed subscheme of `Spec ℤ[A, B][Δ⁻¹]`
   (`UniversalTate.isClosedImmersion_yOneι_four`) and affine (`UniversalTate.isAffine_yOne_four`).
+* `TauCeti.AlgebraicGeometry.UniversalTate.isEmpty_yOne`: `Y₁(N)` over `ℤ` is empty for
+  `0 < N < 4`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.yOneFourIso_hom_SpecMap` and
   `TauCeti.AlgebraicGeometry.UniversalTate.yOneFourIso_inv_yOneι`: `yOneFourIso` identifies
   `yOneι 4` with the spectrum of the specialization map `A = 1`.
@@ -67,6 +70,16 @@ theorem exactOrderOpens_four : exactOrderOpens.{u} 4 = ⊤ := by
     exact WeierstrassCurve.UniversalTate.point_ne_projModelZero t heq
   · exact WeierstrassCurve.UniversalTate.point_projModelMulBy_two_ne_projModelZero t heq
   · exact WeierstrassCurve.UniversalTate.point_projModelMulBy_three_ne_projModelZero t heq
+
+/-- **`Y₁(N)` is empty for `0 < N < 4`**: on the universal Tate normal form, `(0, 0)`,
+`2 • (0, 0)` and `3 • (0, 0)` miss the zero section at every point of the base. -/
+theorem isEmpty_yOne {N : ℕ} (hN : N ≠ 0) (h4 : N < 4) : IsEmpty (yOne.{u} N) := by
+  refine ⟨fun z ↦ ?_⟩
+  -- at the image of `z`, `N • (0, 0)` meets the zero section, against `exactOrderOpens_four`
+  have h := congrArg (· z) ((exists_comp_yOneι_eq_iff (yOneι N) N).mp ⟨𝟙 _, Category.id_comp _⟩).1
+  simp only [Scheme.Hom.comp_apply] at h
+  exact mem_exactOrderOpens_iff.mp (by simp : yOneι N z ∈ exactOrderOpens 4) N
+    (Nat.pos_of_ne_zero hN) h4 h
 
 /-- Over `ℤ`, the immersion from naive `Y₁(4)` into `Spec ℤ[A, B][Δ⁻¹]` is a closed
 immersion: since `(0, 0)`, `2 • (0, 0)`, and `3 • (0, 0)` miss the zero section everywhere,

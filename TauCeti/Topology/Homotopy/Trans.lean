@@ -24,7 +24,7 @@ a base concatenate to a homotopy through maps over the base.
 
 When `G` retraces `F` backwards at a point `x` — that is, `G (t, x) = F (σ t, x)` for all `t` —
 the concatenation `F.trans G` at `x` is `F` reparametrised by the unit-interval tent map
-`TauCeti.tent : I → I`, `t ↦ min (2 t) (2 - 2 t)`
+`TauCeti.iccTent : I → I`, `t ↦ min (2 t) (2 - 2 t)`
 (`ContinuousMap.Homotopy.trans_apply_of_retracing`).
 
 ## Main declarations
@@ -37,7 +37,7 @@ the concatenation `F.trans G` at `x` is `F` reparametrised by the unit-interval 
   `ContinuousMap.Homotopy.trans_apply_of_eq_two_mul_sub_one`: `F.trans G` at time `u` is `F` at
   time `2 u` and `G` at time `2 u - 1`, whenever these lie in the interval.
 * `ContinuousMap.Homotopy.trans_apply_of_retracing`: at a point where `G` runs backwards along
-  `F`, `F.trans G (t, x) = F (TauCeti.tent t, x)`.
+  `F`, `F.trans G (t, x) = F (TauCeti.iccTent t, x)`.
 -/
 
 public section
@@ -86,10 +86,10 @@ theorem trans_apply_of_eq_two_mul_sub_one (F : Homotopy f₀ f₁) (G : Homotopy
   · exact congrArg (fun t ↦ G (t, x)) (Subtype.ext hv.symm)
 
 /-- At a point where the homotopy `G` runs backwards along `F`, the concatenation `F.trans G`
-is `F` reparametrised by `TauCeti.tent`. -/
+is `F` reparametrised by `TauCeti.iccTent`. -/
 theorem trans_apply_of_retracing (F : Homotopy f₀ f₁) (G : Homotopy f₁ f₂) {x : X}
     (hG : ∀ t, G (t, x) = F (σ t, x)) (t : I) :
-    F.trans G (t, x) = F (TauCeti.tent t, x) := by
+    F.trans G (t, x) = F (TauCeti.iccTent t, x) := by
   rw [trans_apply]
   split_ifs with ht
   · congr 2
@@ -98,7 +98,7 @@ theorem trans_apply_of_retracing (F : Homotopy f₀ f₁) (G : Homotopy f₁ f�
   · rw [hG]
     congr 2
     ext
-    simp only [TauCeti.coe_tent, coe_symm_eq]
+    simp only [TauCeti.coe_iccTent, coe_symm_eq]
     rw [min_eq_right (by linarith)]
     ring
 

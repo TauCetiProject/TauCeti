@@ -1,0 +1,804 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fredholm.DeterminantLine.Gluing
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.ExactSequence
+import TauCeti.Analysis.Fredholm.DeterminantLine.SurjectiveGluing
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index
+import TauCeti.Analysis.Normed.Module.Basic
+
+/-!
+# The determinant line of a cylinder operator glued into the end of a band-chart domain
+
+Moduli spaces of Floer solutions on punctured Riemann surfaces are oriented through the
+determinant lines of their linearized operators, and at the boundary of a one-dimensional moduli
+space, where a solution breaks off a Floer cylinder at one of its ends, the orientation of the
+glued solutions must be the product of the orientations of the pieces. This file constructs the
+isomorphism of determinant lines behind that product, for a first-order operator on a domain `U`
+of the plane with a conformal band chart `φ` of an end, into which end the operator of a cylinder
+is glued, and proves that the orientation it transports does not depend on the auxiliary choices.
+The pair of pants and the PSS plane instantiate it with their end charts.
+
+The setting is that of `TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Index`. The operator
+`D` on `U` and the operator `D_N` of the cylinder, with coefficient fields `M` and `N`, are
+stabilized by `ι₁ : S₁ → L²(U)` and `ι₂ : S₂ → L²`, so that `A₁ (ξ, σ) = D ξ + ι₁ σ` and
+`A₂ (ξ, σ) = D_N ξ + ι₂ σ` are onto with kernels `E₁` and `E₂`. An operator `D'` on `U`, glued
+from `D` and `D_N` along a neck of length `2 R` up to a tolerance, is stabilized by the glued
+stabilizer `j_R` (`TauCeti.ConformalBandChart.endGluedStabilizer`), and for a far-end transfer
+`Tr` and a right inverse `Q` of `A' (ξ, σ₁, σ₂) = D' ξ + j_R (σ₁, σ₂)` the gluing map
+`TauCeti.ConformalBandChart.endGluingKerMap : E₁ × E₂ → E'` is a linear isomorphism for long necks
+(`TauCeti.ConformalBandChart.exists_forall_ge_forall_endGluingKerMap_bijective`). Through the
+stabilizations it induces the ordered isomorphism
+
+`det D ⊗ det D_N ≃ det D'`
+
+(`TauCeti.ConformalBandChart.endGluingDetLineEquiv`), an instance of the general stabilized gluing
+isomorphism `ContinuousLinearMap.detLineGluingEquiv`.
+
+* **The exact sequence of linear gluing.** Up to an explicit sign, the gluing isomorphism is the
+  four-term isomorphism (`TauCeti.detLineFourTermEquiv`) of the exact sequence
+  `0 → ker D' → E₁ × E₂ → S₁ × S₂ → coker D' → 0`
+  (`TauCeti.ConformalBandChart.exact_endGluingKerInclusion_endGluingObstruction`), whose middle
+  map is the obstruction map `TauCeti.ConformalBandChart.endGluingObstruction`
+  (`endGluingDetLineEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermEquiv`).
+* **Independence of the right inverse.** If every right inverse of norm at most `C` gives a
+  bijective gluing map, the gluing isomorphisms along two such right inverses differ by a positive
+  factor (`TauCeti.ConformalBandChart.exists_pos_endGluingDetLineEquiv_apply_eq_smul`): the gluing
+  maps along the right inverses `(1 - s) Q + s Q'` are affine in `s` and all invertible
+  (`ContinuousLinearMap.exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse`). For long
+  necks this holds for every bound `C`
+  (`TauCeti.ConformalBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`).
+* **Independence of the stabilizers.** Enlarging the stabilizers along injective maps, together
+  with the right inverse, does not change the gluing isomorphism
+  (`TauCeti.ConformalBandChart.endGluingDetLineEquiv_rightInverse_prodMap_comp`). Two choices of
+  stabilizers have a common enlargement, so for long necks their gluing isomorphisms differ by a
+  positive factor
+  (`exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers`).
+* **Surjective pieces.** If `D`, `D_N` and `D'` are onto and stabilized by the zero maps on
+  `Unit`, then, read through the identifications of their determinant lines with those of their
+  kernels (`LinearMap.detLineEquivOfSurjective`), the gluing isomorphism is the exterior product of
+  the kernel lines transported along the gluing map of the kernels `ker D × ker D_N ≃ ker D'`,
+  `(k₁, k₂) ↦ p - Q (D' p)` for the pregluing `p` of `(k₁, k₂)`
+  (`TauCeti.ConformalBandChart.detLineEquivOfSurjective_endGluingDetLineEquiv`).
+
+So the orientation of `det D'` glued from orientations of `det D` and `det D_N` depends neither on
+the right inverse nor on the stabilizers. This is the analogue, for a cylinder glued into the end of
+a band-chart domain, of the gluing of determinant lines over the strip
+(`TauCeti.StripSobolev.gluingDetLineEquiv`), and the proofs follow those there.
+
+## Main definitions
+
+* `TauCeti.ConformalBandChart.endGluingDetLineEquiv`: the ordered isomorphism
+  `det D ⊗ det D_N ≃ det D'` induced by a bijective gluing map at an end.
+
+## Main results
+
+* `endGluingDetLineEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermEquiv`:
+  the gluing isomorphism is the four-term isomorphism of the exact sequence of linear gluing, up to
+  sign.
+* `TauCeti.ConformalBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`:
+  for long necks, any two right inverses of norm at most a given bound give gluing isomorphisms
+  differing by a positive factor.
+* `exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers`:
+  for long necks, the gluing isomorphisms of any two choices of stabilizers differ by a positive
+  factor.
+* `TauCeti.ConformalBandChart.detLineEquivOfSurjective_endGluingDetLineEquiv`: for surjective
+  operators stabilized by zero maps, the gluing isomorphism read through the kernels is the
+  exterior product transported along the gluing map of the kernels.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., Sections 3.3
+  and A.2 (linear gluing, stabilization and determinant line bundles).
+* A. Floer and H. Hofer, *Coherent orientations for periodic orbit problems in symplectic
+  geometry*, Math. Z. 212 (1993), 13–38 (gluing of determinant lines along necks).
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on gluing Floer cylinders to the ends of a pair of pants.
+-/
+
+public section
+
+open Set Filter MeasureTheory Module TensorProduct Real
+open scoped ENNReal
+
+namespace TauCeti
+
+open StripSobolev ContinuousLinearMap
+
+namespace ConformalBandChart
+
+variable {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U)
+
+-- Stabilized kernels `(D₁.coprod D₂).ker` are finite-dimensional when `D₁.ker` and `Λ` are.
+attribute [local instance] finiteDimensional_ker_coprod
+
+variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup W] [NormedSpace ℝ W]
+  [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
+  [FiniteDimensional ℝ S₁] [FiniteDimensional ℝ S₂] {ρ β : ℝ × ℝ → ℝ}
+  {M N : ℝ × ℝ → V × V × V →L[ℝ] W}
+  {ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict U)}
+  {ι₂ : S₂ →L[ℝ] Lp W 2 stripMeasure}
+  [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict U) M).comp
+    (ConformalSobolev.H1 V U ρ).subtypeL).ker]
+  [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+  {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ} {τ a : ℝ}
+
+section Definition
+
+variable {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+  {Q : Lp W 2 (volume.restrict U) →L[ℝ]
+    ConformalSobolev.H1 V U ρ × (S₁ × S₂)}
+  (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict U)
+    M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+      (Φ.endGluedStabilizer ι₁ ι₂ R)))
+
+/-- **The determinant-line isomorphism of gluing a cylinder into the end of a band-chart domain.**
+Let the stabilized pieces `A₁ (ξ, σ) = D ξ + ι₁ σ` and `A₂ (ξ, σ) = D_N ξ + ι₂ σ` be onto, and let
+the gluing map `E₁ × E₂ → E'` along the right inverse `Q` of the stabilized glued operator `A'` be
+bijective (`TauCeti.ConformalBandChart.endGluingKerMap`), as it is for long necks. The ordered
+isomorphism
+
+`det D ⊗ det D_N ≃ det D'`
+
+of determinant lines induced by the gluing map through the stabilizations
+(`ContinuousLinearMap.detLineGluingEquiv`, which carries the Koszul sign of its ordering). -/
+noncomputable def endGluingDetLineEquiv
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+    (h₂ : Function.Surjective
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+    (h : Function.Bijective (Φ.endGluingKerMap Tr M N hQ)) :
+    (((jetOperator 2 (volume.restrict U) M).comp
+        (ConformalSobolev.H1 V U ρ).subtypeL :
+          ConformalSobolev.H1 V U ρ →L[ℝ]
+            Lp W 2 (volume.restrict U)) :
+        ConformalSobolev.H1 V U ρ →ₗ[ℝ]
+          Lp W 2 (volume.restrict U)).detLine ⊗[ℝ]
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL :
+          CylinderSobolev.H1 V →L[ℝ] Lp W 2 stripMeasure) :
+        CylinderSobolev.H1 V →ₗ[ℝ] Lp W 2 stripMeasure).detLine ≃ₗ[ℝ]
+      (((jetOperator 2 (volume.restrict U) M').comp
+        (ConformalSobolev.H1 V U ρ).subtypeL :
+          ConformalSobolev.H1 V U ρ →L[ℝ]
+            Lp W 2 (volume.restrict U)) :
+        ConformalSobolev.H1 V U ρ →ₗ[ℝ]
+          Lp W 2 (volume.restrict U)).detLine :=
+  detLineGluingEquiv h₁ h₂ hQ.surjective
+    (LinearEquiv.ofBijective
+      (Φ.endGluingKerMap Tr M N hQ).toLinearMap h)
+
+/-- `TauCeti.ConformalBandChart.endGluingDetLineEquiv` is the general stabilized gluing isomorphism
+`ContinuousLinearMap.detLineGluingEquiv` of the gluing map at the end. -/
+theorem endGluingDetLineEquiv_def
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+    (h₂ : Function.Surjective
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+    (h : Function.Bijective (Φ.endGluingKerMap Tr M N hQ)) :
+    Φ.endGluingDetLineEquiv hQ h₁ h₂ h = detLineGluingEquiv h₁ h₂ hQ.surjective
+      (LinearEquiv.ofBijective
+        (Φ.endGluingKerMap Tr M N hQ).toLinearMap h) :=
+  (rfl)
+
+/-- **The gluing isomorphism at an end and the exact sequence of linear gluing.** For `x₁` in
+`det E₁ ⊗ (det S₁)^*` and `x₂` in `det E₂ ⊗ (det S₂)^*`, the gluing isomorphism sends the tensor
+product of their images in `det D` and `det D_N` to the image of their product in
+`det (E₁ × E₂) ⊗ (det (S₁ × S₂))^*` (`TauCeti.detLineTensorDualProdEquiv`) under the four-term
+isomorphism (`TauCeti.detLineFourTermEquiv`) of the exact sequence of linear gluing
+
+`0 → ker D' → E₁ × E₂ → S₁ × S₂ → coker D' → 0`,
+
+whose middle map is the obstruction map `b_R`, times the sign
+`(-1) ^ (dim S₁ * (dim E₂ + dim S₂) + dim coker D' * dim (S₁ × S₂))`. -/
+theorem endGluingDetLineEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermEquiv
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict U) M').comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).ker]
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+    (h₂ : Function.Surjective
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+    (h : Function.Bijective (Φ.endGluingKerMap Tr M N hQ))
+    (x₁ : TauCeti.detLine ℝ (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁).ker ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ S₁))
+    (x₂ : TauCeti.detLine ℝ (((jetOperator 2 stripMeasure N).comp
+      (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker ⊗[ℝ] Dual ℝ (TauCeti.detLine ℝ S₂)) :
+    Φ.endGluingDetLineEquiv hQ h₁ h₂ h (detLineStabilizationEquiv _ _ h₁ x₁ ⊗ₜ
+        detLineStabilizationEquiv _ _ h₂ x₂) =
+      (-1 : ℝ) ^ (finrank ℝ S₁ * (finrank ℝ
+          (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker +
+            finrank ℝ S₂) +
+        finrank ℝ (Lp W 2 (volume.restrict U) ⧸
+          ((jetOperator 2 (volume.restrict U) M').comp
+            (ConformalSobolev.H1 V U ρ).subtypeL).range) *
+          finrank ℝ (S₁ × S₂)) •
+        TauCeti.detLineFourTermEquiv (Φ.endGluingKerInclusion_injective hQ h)
+          (Φ.exact_endGluingKerInclusion_endGluingObstruction hQ h)
+          (Φ.exact_endGluingObstruction_parameterToCoker hQ h.2)
+          ((parameterToCoker_surjective_iff_coprod_surjective _ _).2 hQ.surjective)
+          (TauCeti.detLineTensorDualProdEquiv ℝ _ _ _ _ (x₁ ⊗ₜ x₂)) := by
+  -- The obstruction map is the stabilizer component of the gluing map.
+  have hb : ∀ k, Φ.endGluingObstruction Tr M N hQ k =
+      parameterProj _ (Φ.endGluedStabilizer ι₁ ι₂ R)
+      (LinearEquiv.ofBijective
+        (Φ.endGluingKerMap Tr M N hQ).toLinearMap h k) := by
+    intro k
+    simp [Φ.endGluingObstruction_apply]
+  exact detLineGluingEquiv_detLineStabilizationEquiv_tmul_eq_detLineFourTermEquiv h₁ h₂
+    hQ.surjective
+    (LinearEquiv.ofBijective
+      (Φ.endGluingKerMap Tr M N hQ).toLinearMap h)
+    (fK := Φ.endGluingKerInclusion hQ h)
+    (b := (Φ.endGluingObstruction Tr M N hQ : _ →ₗ[ℝ] S₁ × S₂))
+    (Φ.endGluingKerMap_endGluingKerInclusion hQ h) hb (Φ.endGluingKerInclusion_injective hQ h)
+    (Φ.exact_endGluingKerInclusion_endGluingObstruction hQ h)
+    (Φ.exact_endGluingObstruction_parameterToCoker hQ h.2) x₁ x₂
+
+end Definition
+
+section RightInverse
+
+/-- **The gluing isomorphism at an end does not depend on the right inverse, up to a positive
+factor.** Suppose that for some bound `C` the gluing map along every right inverse of `A'` of norm
+at most `C` is bijective; for long necks this holds for every `C`
+(`TauCeti.ConformalBandChart.exists_forall_ge_forall_endGluingKerMap_bijective`). Then the gluing
+isomorphisms
+along two right inverses `Q` and `Q'` of norm at most `C` differ by a positive factor, so over `ℝ`
+they transport orientations of `det D ⊗ det D_N` to the same orientation of `det D'`. -/
+theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul {R : ℝ}
+    {M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+    (h₂ : Function.Surjective
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+    {C : ℝ} (hC : ∀ (Q : Lp W 2 (volume.restrict U) →L[ℝ]
+        ConformalSobolev.H1 V U ρ × (S₁ × S₂))
+      (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict U)
+        M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+            (Φ.endGluedStabilizer ι₁ ι₂ R))),
+        ‖Q‖ ≤ C →
+          Function.Bijective (Φ.endGluingKerMap Tr M N hQ))
+    {Q Q' : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict U)
+      M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        (Φ.endGluedStabilizer ι₁ ι₂ R)))
+    (hQ' : Function.RightInverse Q' (((jetOperator 2 (volume.restrict U)
+      M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        (Φ.endGluedStabilizer ι₁ ι₂ R)))
+    (hQC : ‖Q‖ ≤ C) (hQ'C : ‖Q'‖ ≤ C) :
+    ∃ c : ℝ, 0 < c ∧ ∀ t, Φ.endGluingDetLineEquiv hQ' h₁ h₂ (hC Q' hQ' hQ'C) t =
+      c • Φ.endGluingDetLineEquiv hQ h₁ h₂ (hC Q hQ hQC) t := by
+  exact exists_pos_detLineGluingEquiv_apply_eq_smul_of_rightInverse h₁ h₂
+    (fun Q hQ ↦ Φ.endGluingKerMap Tr M N hQ)
+    (fun Q Q' hQ hQ' a b hab ↦ LinearMap.ext (Φ.endGluingKerMap_smul_add_smul Tr M N hQ hQ' hab))
+    hQ hQ' (hC Q hQ hQC) (hC Q' hQ' hQ'C) fun s hs ↦
+      hC _ _ (norm_one_sub_smul_add_smul_le (x := Q) (y := Q') hQC hQ'C hs)
+
+variable [CompleteSpace W] in
+/-- **For long necks the glued orientation at an end does not depend on the right inverse.** Let
+`D` be a first-order operator on a domain `U` with a conformal band chart `φ` of an end, and `D_N`
+one on the cylinder, with essentially bounded coefficient fields whose ends match along `φ`, and
+let `ι₁`, `ι₂` be finite-dimensional stabilizers supported away from the glued ends, such that the
+stabilized operators have bounded right inverses. Let `Tr` be a far-end transfer satisfying the
+hypotheses of `TauCeti.ConformalBandChart.exists_forall_ge_forall_endGluingKerMap_bijective`. Fix
+bounds `B` and `C`. Then there are `δ > 0` and `R₀` such that for every
+`R ≥ R₀`, every operator `D'` glued from `D` and `D_N` along the neck `R` up to `δ` with
+coefficient field bounded by `B`, and any two right inverses `Q`, `Q'` of the stabilized operator
+`A'` of norm at most `C`, the gluing maps along `Q` and `Q'` are isomorphisms `E₁ × E₂ ≃ E'`, and
+the gluing isomorphisms `det D ⊗ det D_N ≃ det D'` that they induce differ by a positive
+factor. -/
+theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul
+    (hρm : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart)
+    (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K)
+    (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
+      Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
+    (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
+    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
+      Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
+    (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
+    (hM : MemLp M ∞ (volume.restrict U)) (hN : MemLp N ∞ stripMeasure)
+    {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (Φ.chart (s, t))).comp
+      (Φ.transferCoeff ρ (fun _ ↦ 1) (s, t))) G atTop
+        (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1)) {T : ℝ}
+    (hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict U),
+      T < (Φ.bandCoord z).1 → ι₁ σ z = 0)
+    (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → ι₂ σ ζ = 0)
+    {Q₁ : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × S₁}
+    (hQ₁ : (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁).comp Q₁ = ContinuousLinearMap.id ℝ _)
+    {Q₂ : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂}
+    (hQ₂ : (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂).comp
+      Q₂ = ContinuousLinearMap.id ℝ _) (B C : ℝ) :
+    ∃ δ > 0, ∃ R₀ : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+      MemLp M' ∞ (volume.restrict U) →
+      (∀ᵐ z ∂(volume.restrict U), ‖M' z‖ ≤ B) →
+      (∀ᵐ z ∂(volume.restrict U),
+        (Φ.bandCoord z).1 < R → ‖M' z - M z‖ ≤ δ) →
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' (Φ.chart ζ)).comp
+            (Φ.transferCoeff ρ (fun _ ↦ 1) ζ) -
+          N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+      ∀ (Q Q' : Lp W 2 (volume.restrict U) →L[ℝ]
+          ConformalSobolev.H1 V U ρ × (S₁ × S₂))
+        (hQ : Function.RightInverse Q (((jetOperator 2
+          (volume.restrict U) M').comp
+            (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer ι₁ ι₂ R)))
+        (hQ' : Function.RightInverse Q' (((jetOperator 2
+          (volume.restrict U) M').comp
+            (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer ι₁ ι₂ R))),
+        ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
+          ∃ (h : Function.Bijective
+              (Φ.endGluingKerMap Tr M N hQ))
+            (h' : Function.Bijective
+              (Φ.endGluingKerMap Tr M N hQ'))
+            (c : ℝ), 0 < c ∧
+            ∀ (hA₁ : Function.Surjective (((jetOperator 2
+                (volume.restrict U) M).comp
+                  (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+              (hA₂ : Function.Surjective
+                (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+              t, Φ.endGluingDetLineEquiv hQ' hA₁ hA₂ h' t =
+                c • Φ.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
+  obtain ⟨δ, hδ, R₀, hR₀⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
+    hβN hτ hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B C
+  -- The right inverses `Qᵢ` make the stabilized pieces onto.
+  have hA₁ : Function.Surjective (((jetOperator 2 (volume.restrict U)
+      M).comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁) := fun y ↦ ⟨Q₁ y, DFunLike.congr_fun hQ₁ y⟩
+  have hA₂ : Function.Surjective
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂) :=
+    fun y ↦ ⟨Q₂ y, DFunLike.congr_fun hQ₂ y⟩
+  refine ⟨δ, hδ, R₀, fun R hR M' hM' hMB hcore hend Q Q' hQ hQ' hQC hQ'C ↦ ?_⟩
+  have hC := hR₀ R hR M' hM' hMB hcore hend
+  obtain ⟨c, hc, hct⟩ := Φ.exists_pos_endGluingDetLineEquiv_apply_eq_smul hA₁ hA₂ hC hQ hQ' hQC hQ'C
+  exact ⟨_, _, c, hc, fun _ _ ↦ hct⟩
+
+end RightInverse
+
+section Stabilizer
+
+variable {S₁' S₂' : Type*} [NormedAddCommGroup S₁'] [NormedSpace ℝ S₁']
+  [NormedAddCommGroup S₂'] [NormedSpace ℝ S₂'] [FiniteDimensional ℝ S₁'] [FiniteDimensional ℝ S₂']
+  {ι₁' : S₁' →L[ℝ] Lp W 2 (volume.restrict U)}
+  {ι₂' : S₂' →L[ℝ] Lp W 2 stripMeasure}
+
+/-- **The gluing isomorphism at an end does not change when the stabilizers are enlarged.** Let
+the stabilizers factor as `ιᵢ = ιᵢ' ∘ κᵢ` through injective maps `κᵢ : Sᵢ → Sᵢ'`, and let `Q` be a
+right inverse of the stabilized glued operator `A'`, so that `(id × (κ₁ × κ₂)) ∘ Q` is a right
+inverse of the operator stabilized by the glued stabilizer of `ι₁'` and `ι₂'`
+(`TauCeti.ConformalBandChart.rightInverse_prodMap_comp_coprod_endGluedStabilizer`). If the gluing
+maps along
+both right inverses are bijective, they induce the same isomorphism `det D ⊗ det D_N ≃ det D'`. -/
+theorem endGluingDetLineEquiv_rightInverse_prodMap_comp {R : ℝ}
+    {M' : ℝ × ℝ → V × V × V →L[ℝ] W} {κ₁ : S₁ →L[ℝ] S₁'} {κ₂ : S₂ →L[ℝ] S₂'}
+    (hκ₁ : ∀ l, ι₁' (κ₁ l) = ι₁ l) (hκ₂ : ∀ l, ι₂' (κ₂ l) = ι₂ l)
+    (hκ₁' : Function.Injective κ₁) (hκ₂' : Function.Injective κ₂)
+    {Q : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × (S₁ × S₂)}
+    (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict U)
+      M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        (Φ.endGluedStabilizer ι₁ ι₂ R)))
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+    (h₂ : Function.Surjective
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+    (h : Function.Bijective (Φ.endGluingKerMap Tr M N hQ))
+    (h' : Function.Bijective
+      (Φ.endGluingKerMap Tr M N
+        (Φ.rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁ hκ₂ hQ))) :
+    Φ.endGluingDetLineEquiv (Φ.rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁ hκ₂ hQ)
+        (surjective_coprod_of_comp (ι := (κ₁ : S₁ →ₗ[ℝ] S₁')) hκ₁ h₁)
+        (surjective_coprod_of_comp (ι := (κ₂ : S₂ →ₗ[ℝ] S₂')) hκ₂ h₂) h' =
+      Φ.endGluingDetLineEquiv hQ h₁ h₂ h :=
+  detLineGluingEquiv_eq_of_kerCoprodMap h₁ h₂ hQ.surjective
+    (κ₁ := (κ₁ : S₁ →ₗ[ℝ] S₁')) (κ₂ := (κ₂ : S₂ →ₗ[ℝ] S₂')) hκ₁ hκ₂ (fun σ ↦ by simp [hκ₁, hκ₂])
+    hκ₁' hκ₂' _ _ (Φ.endGluingKerMap_kerCoprodMap hκ₁ hκ₂ hQ)
+    (fun k ↦ by simpa using (Φ.endGluingKerMap_snd_sub_mem_range hκ₁ hκ₂ hQ k).1)
+    (fun k ↦ by simpa using (Φ.endGluingKerMap_snd_sub_mem_range hκ₁ hκ₂ hQ k).2)
+
+/-- **Comparing two stabilizations at an end through a common enlargement, at a fixed neck.** Let
+`(ι₁, ι₂)` and `(ι₁', ι₂')` be two choices of stabilizers which both factor through a third choice
+`(ι₁'', ι₂'')`, as `ιᵢ = ιᵢ'' ∘ κᵢ` and `ιᵢ' = ιᵢ'' ∘ κᵢ'` for injective `κᵢ` and `κᵢ'`, and suppose
+that the third choice makes the stabilized pieces onto and that every right inverse of norm at
+most `C` of `D'` stabilized by its glued stabilizer gives a bijective gluing map. Let `Q` and `Q'`
+be right inverses of `D'` stabilized by the glued stabilizers of the first and of the second
+choice, with bijective gluing maps, whose enlargements `(id × (κ₁ × κ₂)) ∘ Q` and
+`(id × (κ₁' × κ₂')) ∘ Q'` have norm at most `C`. Then the gluing isomorphisms
+`det D ⊗ det D_N ≃ det D'` along `Q` and `Q'` differ by a positive factor. -/
+theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlargement {R : ℝ}
+    {M' : ℝ × ℝ → V × V × V →L[ℝ] W} {S₁'' S₂'' : Type*} [NormedAddCommGroup S₁'']
+    [NormedSpace ℝ S₁''] [NormedAddCommGroup S₂''] [NormedSpace ℝ S₂''] [FiniteDimensional ℝ S₁'']
+    [FiniteDimensional ℝ S₂'']
+    {ι₁'' : S₁'' →L[ℝ] Lp W 2 (volume.restrict U)}
+    {ι₂'' : S₂'' →L[ℝ] Lp W 2 stripMeasure}
+    {κ₁ : S₁ →L[ℝ] S₁''} {κ₂ : S₂ →L[ℝ] S₂''} {κ₁' : S₁' →L[ℝ] S₁''} {κ₂' : S₂' →L[ℝ] S₂''}
+    (hκ₁ : ∀ l, ι₁'' (κ₁ l) = ι₁ l) (hκ₂ : ∀ l, ι₂'' (κ₂ l) = ι₂ l)
+    (hκ₁' : ∀ l, ι₁'' (κ₁' l) = ι₁' l) (hκ₂' : ∀ l, ι₂'' (κ₂' l) = ι₂' l)
+    (hκ₁i : Function.Injective κ₁) (hκ₂i : Function.Injective κ₂)
+    (hκ₁i' : Function.Injective κ₁') (hκ₂i' : Function.Injective κ₂')
+    (hA₁'' : Function.Surjective (((jetOperator 2 (volume.restrict U)
+      M).comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁''))
+    (hA₂'' : Function.Surjective
+      (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂''))
+    {C : ℝ} (hC : ∀ (Q'' : Lp W 2 (volume.restrict U) →L[ℝ]
+        ConformalSobolev.H1 V U ρ × (S₁'' × S₂''))
+      (hQ'' : Function.RightInverse Q'' (((jetOperator 2
+        (volume.restrict U) M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+            (Φ.endGluedStabilizer ι₁'' ι₂'' R))),
+        ‖Q''‖ ≤ C →
+          Function.Bijective (Φ.endGluingKerMap Tr M N hQ''))
+    {Q : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × (S₁ × S₂)}
+    {Q' : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × (S₁' × S₂')}
+    (hQ : Function.RightInverse Q (((jetOperator 2 (volume.restrict U)
+      M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        (Φ.endGluedStabilizer ι₁ ι₂ R)))
+    (hQ' : Function.RightInverse Q' (((jetOperator 2 (volume.restrict U)
+      M').comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        (Φ.endGluedStabilizer ι₁' ι₂' R)))
+    (hQC : ‖((ContinuousLinearMap.id ℝ _).prodMap (κ₁.prodMap κ₂)).comp Q‖ ≤ C)
+    (hQ'C : ‖((ContinuousLinearMap.id ℝ _).prodMap (κ₁'.prodMap κ₂')).comp Q'‖ ≤ C)
+    (h : Function.Bijective (Φ.endGluingKerMap Tr M N hQ))
+    (h' : Function.Bijective
+      (Φ.endGluingKerMap Tr M N hQ')) :
+    ∃ c : ℝ, 0 < c ∧
+      ∀ (hA₁ : Function.Surjective (((jetOperator 2 (volume.restrict U)
+          M).comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+        (hA₂ : Function.Surjective
+          (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+        (hA₁' : Function.Surjective (((jetOperator 2 (volume.restrict U)
+          M).comp (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁'))
+        (hA₂' : Function.Surjective
+          (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂'))
+        t, Φ.endGluingDetLineEquiv hQ' hA₁' hA₂' h' t =
+          c • Φ.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
+  -- Each gluing isomorphism equals that of the third choice along the enlarged right inverse,
+  -- and the two enlarged right inverses give gluing isomorphisms differing by a positive factor.
+  have hE := hC _ (Φ.rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁ hκ₂ hQ) hQC
+  have hE' := hC _ (Φ.rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁' hκ₂' hQ') hQ'C
+  obtain ⟨c, hc, hct⟩ := Φ.exists_pos_endGluingDetLineEquiv_apply_eq_smul hA₁'' hA₂'' hC
+    (Φ.rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁ hκ₂ hQ)
+    (Φ.rightInverse_prodMap_comp_coprod_endGluedStabilizer hκ₁' hκ₂' hQ') hQC hQ'C
+  refine ⟨c, hc, fun hA₁ hA₂ hA₁' hA₂' t ↦ ?_⟩
+  rw [← Φ.endGluingDetLineEquiv_rightInverse_prodMap_comp hκ₁' hκ₂' hκ₁i' hκ₂i' hQ' hA₁' hA₂' h'
+      hE',
+    ← Φ.endGluingDetLineEquiv_rightInverse_prodMap_comp hκ₁ hκ₂ hκ₁i hκ₂i hQ hA₁ hA₂ h hE]
+  exact hct t
+
+variable [CompleteSpace W] in
+/-- **Comparing two stabilizations at an end through a common enlargement.** In the setting of
+`TauCeti.ConformalBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`, let
+`(ι₁, ι₂)` and `(ι₁', ι₂')` be two choices of finite-dimensional stabilizers which both factor
+through a third choice `(ι₁'', ι₂'')`, as `ιᵢ = ιᵢ'' ∘ κᵢ` and `ιᵢ' = ιᵢ'' ∘ κᵢ'` for injective
+`κᵢ` and `κᵢ'`. Suppose that all three are supported away from the glued ends and that the first
+two make the stabilized pieces onto with bounded right inverses. Fix bounds `B` and `C`. Then
+there are `δ > 0` and `R₀` such that for every `R ≥ R₀`, every operator `D'` glued along the neck
+`R` up to `δ` with coefficient field bounded by `B`, and any right inverses `Q` and `Q'` of norm
+at most `C` of `D'` stabilized by the glued stabilizers of the first and of the second choice, the
+gluing maps along `Q` and `Q'` are isomorphisms, and the gluing isomorphisms
+`det D ⊗ det D_N ≃ det D'` that they induce differ by a positive factor. -/
+theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlargement
+    {S₁'' S₂'' : Type*} [NormedAddCommGroup S₁''] [NormedSpace ℝ S₁''] [NormedAddCommGroup S₂'']
+    [NormedSpace ℝ S₂''] [FiniteDimensional ℝ S₁''] [FiniteDimensional ℝ S₂'']
+    {ι₁'' : S₁'' →L[ℝ] Lp W 2 (volume.restrict U)}
+    {ι₂'' : S₂'' →L[ℝ] Lp W 2 stripMeasure}
+    {κ₁ : S₁ →L[ℝ] S₁''} {κ₂ : S₂ →L[ℝ] S₂''} {κ₁' : S₁' →L[ℝ] S₁''} {κ₂' : S₂' →L[ℝ] S₂''}
+    (hκ₁ : ∀ l, ι₁'' (κ₁ l) = ι₁ l) (hκ₂ : ∀ l, ι₂'' (κ₂ l) = ι₂ l)
+    (hκ₁' : ∀ l, ι₁'' (κ₁' l) = ι₁' l) (hκ₂' : ∀ l, ι₂'' (κ₂' l) = ι₂' l)
+    (hκ₁i : Function.Injective κ₁) (hκ₂i : Function.Injective κ₂)
+    (hκ₁i' : Function.Injective κ₁') (hκ₂i' : Function.Injective κ₂')
+    (hρm : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart)
+    (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K)
+    (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
+      Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
+    (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
+    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
+      Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
+    (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
+    (hM : MemLp M ∞ (volume.restrict U)) (hN : MemLp N ∞ stripMeasure)
+    {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (Φ.chart (s, t))).comp
+      (Φ.transferCoeff ρ (fun _ ↦ 1) (s, t))) G atTop
+        (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1)) {T T' T'' : ℝ}
+    (hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict U),
+      T < (Φ.bandCoord z).1 → ι₁ σ z = 0)
+    (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → ι₂ σ ζ = 0)
+    (hι₁' : ∀ σ, ∀ᵐ z ∂(volume.restrict U),
+      T' < (Φ.bandCoord z).1 → ι₁' σ z = 0)
+    (hι₂' : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T' → ι₂' σ ζ = 0)
+    (hι₁'' : ∀ σ, ∀ᵐ z ∂(volume.restrict U),
+      T'' < (Φ.bandCoord z).1 → ι₁'' σ z = 0)
+    (hι₂'' : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T'' → ι₂'' σ ζ = 0)
+    {Q₁ : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × S₁}
+    {Q₂ : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂}
+    {Q₁' : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × S₁'}
+    {Q₂' : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂'}
+    (hQ₁ : (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁).comp Q₁ = ContinuousLinearMap.id ℝ _)
+    (hQ₂ : (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂).comp
+      Q₂ = ContinuousLinearMap.id ℝ _)
+    (hQ₁' : (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁').comp Q₁' = ContinuousLinearMap.id ℝ _)
+    (hQ₂' : (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod
+      ι₂').comp Q₂' = ContinuousLinearMap.id ℝ _) (B C : ℝ) :
+    ∃ δ > 0, ∃ R₀ : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+      MemLp M' ∞ (volume.restrict U) →
+      (∀ᵐ z ∂(volume.restrict U), ‖M' z‖ ≤ B) →
+      (∀ᵐ z ∂(volume.restrict U),
+        (Φ.bandCoord z).1 < R → ‖M' z - M z‖ ≤ δ) →
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' (Φ.chart ζ)).comp
+            (Φ.transferCoeff ρ (fun _ ↦ 1) ζ) -
+          N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+      ∀ (Q : Lp W 2 (volume.restrict U) →L[ℝ]
+          ConformalSobolev.H1 V U ρ × (S₁ × S₂))
+        (Q' : Lp W 2 (volume.restrict U) →L[ℝ]
+          ConformalSobolev.H1 V U ρ × (S₁' × S₂'))
+        (hQ : Function.RightInverse Q (((jetOperator 2
+          (volume.restrict U) M').comp
+            (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer ι₁ ι₂ R)))
+        (hQ' : Function.RightInverse Q' (((jetOperator 2
+          (volume.restrict U) M').comp
+            (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer ι₁' ι₂' R))),
+        ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
+          ∃ (h : Function.Bijective
+              (Φ.endGluingKerMap Tr M N hQ))
+            (h' : Function.Bijective
+              (Φ.endGluingKerMap Tr M N hQ'))
+            (c : ℝ), 0 < c ∧
+            ∀ (hA₁ : Function.Surjective (((jetOperator 2
+                (volume.restrict U) M).comp
+                  (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+              (hA₂ : Function.Surjective
+                (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+              (hA₁' : Function.Surjective (((jetOperator 2
+                (volume.restrict U) M).comp
+                  (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁'))
+              (hA₂' : Function.Surjective
+                (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂'))
+              t, Φ.endGluingDetLineEquiv hQ' hA₁' hA₂' h' t =
+                c • Φ.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
+  -- The right inverses `(id × κᵢ) ∘ Qᵢ` of the pieces stabilized by the third choice:
+  have hQ₁'' : (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁'').comp (((ContinuousLinearMap.id ℝ _).prodMap κ₁).comp Q₁) =
+          ContinuousLinearMap.id ℝ _ :=
+    ContinuousLinearMap.ext fun y ↦ by simpa [hκ₁] using DFunLike.congr_fun hQ₁ y
+  have hQ₂'' : (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod
+      ι₂'').comp (((ContinuousLinearMap.id ℝ _).prodMap κ₂).comp Q₂) =
+        ContinuousLinearMap.id ℝ _ :=
+    ContinuousLinearMap.ext fun y ↦ by simpa [hκ₂] using DFunLike.congr_fun hQ₂ y
+  -- Long necks for the two choices with the bound `C`, and for the enlargement with the bound
+  -- `C''` of the enlarged right inverses `Ψ ∘ Q` and `Ψ' ∘ Q'`.
+  set Ψ := (ContinuousLinearMap.id ℝ
+    (ConformalSobolev.H1 V U ρ)).prodMap (κ₁.prodMap κ₂)
+  set Ψ' := (ContinuousLinearMap.id ℝ
+    (ConformalSobolev.H1 V U ρ)).prodMap (κ₁'.prodMap κ₂')
+  obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
+    hβN hτ hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B C
+  obtain ⟨δ₂, hδ₂, R₂, hR₂⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
+    hβN hτ hβ1 hρ hM hN hMG hNG hι₁' hι₂' hQ₁' hQ₂' B C
+  obtain ⟨δ₃, hδ₃, R₃, hR₃⟩ := Φ.exists_forall_ge_forall_endGluingKerMap_bijective hρm hφ hφK hTr
+    hβN hτ hβ1 hρ hM hN hMG hNG hι₁'' hι₂'' hQ₁'' hQ₂'' B (max (‖Ψ‖ * C) (‖Ψ'‖ * C))
+  refine ⟨min δ₁ (min δ₂ δ₃), lt_min hδ₁ (lt_min hδ₂ hδ₃), max R₁ (max R₂ R₃),
+    fun R hR M' hM' hMB hcore hend Q Q' hQ hQ' hQC hQ'C ↦ ?_⟩
+  obtain ⟨hR₁R, hR₂R, hR₃R⟩ : R₁ ≤ R ∧ R₂ ≤ R ∧ R₃ ≤ R := by
+    simpa only [max_le_iff] using hR
+  -- The tolerance `min δ₁ (min δ₂ δ₃)` is within each of the three tolerances.
+  have hcore' := fun {δ'} (hδ' : min δ₁ (min δ₂ δ₃) ≤ δ') ↦ hcore.mono fun z h hz ↦ (h hz).trans hδ'
+  have hend' := fun {δ'} (hδ' : min δ₁ (min δ₂ δ₃) ≤ δ') ↦ hend.mono fun ζ h hζ ↦ (h hζ).trans hδ'
+  have hδ₁' : min δ₁ (min δ₂ δ₃) ≤ δ₁ := min_le_left _ _
+  have hδ₂' : min δ₁ (min δ₂ δ₃) ≤ δ₂ := (min_le_right _ _).trans (min_le_left _ _)
+  have hδ₃' : min δ₁ (min δ₂ δ₃) ≤ δ₃ := (min_le_right _ _).trans (min_le_right _ _)
+  obtain ⟨c, hc, hct⟩ := Φ.exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlargement hκ₁ hκ₂
+    hκ₁' hκ₂' hκ₁i hκ₂i hκ₁i' hκ₂i' (fun y ↦ ⟨_, DFunLike.congr_fun hQ₁'' y⟩)
+    (fun y ↦ ⟨_, DFunLike.congr_fun hQ₂'' y⟩) (hR₃ R hR₃R M' hM' hMB (hcore' hδ₃') (hend' hδ₃'))
+    hQ hQ' ((opNorm_comp_le _ _).trans <|
+      (mul_le_mul_of_nonneg_left hQC (norm_nonneg _)).trans (le_max_left _ _))
+    ((opNorm_comp_le _ _).trans <|
+      (mul_le_mul_of_nonneg_left hQ'C (norm_nonneg _)).trans (le_max_right _ _))
+    (hR₁ R hR₁R M' hM' hMB (hcore' hδ₁') (hend' hδ₁') Q hQ hQC)
+    (hR₂ R hR₂R M' hM' hMB (hcore' hδ₂') (hend' hδ₂') Q' hQ' hQ'C)
+  exact ⟨_, _, c, hc, hct⟩
+
+variable [CompleteSpace W] in
+/-- **For long necks the glued orientation at an end does not depend on the stabilizers.** In the
+setting of
+`TauCeti.ConformalBandChart.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul`, let
+`(ι₁, ι₂)` and `(ι₁', ι₂')` be two choices of finite-dimensional stabilizers supported away from
+the glued ends, each making the stabilized pieces onto with bounded right inverses. Fix bounds `B`
+and `C`. Then there are `δ > 0` and `R₀` such that for every `R ≥ R₀`, every operator `D'` glued
+along the neck `R` up to `δ` with coefficient field bounded by `B`, and any right inverses `Q` and
+`Q'` of norm at most `C` of `D'` stabilized by the glued stabilizers of the first and of the
+second choice, the gluing maps along `Q` and `Q'` are isomorphisms, and the gluing isomorphisms
+`det D ⊗ det D_N ≃ det D'` that they induce differ by a positive factor. So the orientation of
+`det D'` glued from orientations of `det D` and `det D_N` depends neither on the stabilizers nor on
+the right inverses. -/
+theorem exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_stabilizers
+    (hρm : Measurable ρ) (hφ : ContDiff ℝ 2 Φ.chart)
+    (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K)
+    (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
+      Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
+    (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
+    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
+      Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
+    (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
+    (hM : MemLp M ∞ (volume.restrict U))
+    (hN : MemLp N ∞ stripMeasure) {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (Φ.chart (s, t))).comp
+      (Φ.transferCoeff ρ (fun _ ↦ 1) (s, t))) G atTop
+        (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1)) {T T' : ℝ}
+    (hι₁ : ∀ σ, ∀ᵐ z ∂(volume.restrict U),
+      T < (Φ.bandCoord z).1 → ι₁ σ z = 0)
+    (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → ι₂ σ ζ = 0)
+    (hι₁' : ∀ σ, ∀ᵐ z ∂(volume.restrict U),
+      T' < (Φ.bandCoord z).1 → ι₁' σ z = 0)
+    (hι₂' : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T' → ι₂' σ ζ = 0)
+    {Q₁ : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × S₁}
+    {Q₂ : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂}
+    {Q₁' : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ × S₁'}
+    {Q₂' : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂'}
+    (hQ₁ : (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁).comp Q₁ = ContinuousLinearMap.id ℝ _)
+    (hQ₂ : (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂).comp
+      Q₂ = ContinuousLinearMap.id ℝ _)
+    (hQ₁' : (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        ι₁').comp Q₁' = ContinuousLinearMap.id ℝ _)
+    (hQ₂' : (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod
+      ι₂').comp Q₂' = ContinuousLinearMap.id ℝ _) (B C : ℝ) :
+    ∃ δ > 0, ∃ R₀ : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+      MemLp M' ∞ (volume.restrict U) →
+      (∀ᵐ z ∂(volume.restrict U), ‖M' z‖ ≤ B) →
+      (∀ᵐ z ∂(volume.restrict U),
+        (Φ.bandCoord z).1 < R → ‖M' z - M z‖ ≤ δ) →
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' (Φ.chart ζ)).comp
+            (Φ.transferCoeff ρ (fun _ ↦ 1) ζ) -
+          N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+      ∀ (Q : Lp W 2 (volume.restrict U) →L[ℝ]
+          ConformalSobolev.H1 V U ρ × (S₁ × S₂))
+        (Q' : Lp W 2 (volume.restrict U) →L[ℝ]
+          ConformalSobolev.H1 V U ρ × (S₁' × S₂'))
+        (hQ : Function.RightInverse Q (((jetOperator 2
+          (volume.restrict U) M').comp
+            (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer ι₁ ι₂ R)))
+        (hQ' : Function.RightInverse Q' (((jetOperator 2
+          (volume.restrict U) M').comp
+            (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+              (Φ.endGluedStabilizer ι₁' ι₂' R))),
+        ‖Q‖ ≤ C → ‖Q'‖ ≤ C →
+          ∃ (h : Function.Bijective
+              (Φ.endGluingKerMap Tr M N hQ))
+            (h' : Function.Bijective
+              (Φ.endGluingKerMap Tr M N hQ'))
+            (c : ℝ), 0 < c ∧
+            ∀ (hA₁ : Function.Surjective (((jetOperator 2
+                (volume.restrict U) M).comp
+                  (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁))
+              (hA₂ : Function.Surjective
+                (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂))
+              (hA₁' : Function.Surjective (((jetOperator 2
+                (volume.restrict U) M).comp
+                  (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁'))
+              (hA₂' : Function.Surjective
+                (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod ι₂'))
+              t, Φ.endGluingDetLineEquiv hQ' hA₁' hA₂' h' t =
+                c • Φ.endGluingDetLineEquiv hQ hA₁ hA₂ h t := by
+  -- Both choices factor through their common enlargement, stabilized by `ι₁ + ι₁'` on `S₁ × S₁'`
+  -- and by `ι₂ + ι₂'` on `S₂ × S₂'`, which is supported away from the glued ends.
+  have hι₁'' : ∀ σ, ∀ᵐ z ∂(volume.restrict U),
+      max T T' < (Φ.bandCoord z).1 → ι₁.coprod ι₁' σ z = 0 :=
+    ae_coprod_apply_eq_zero_of_max_lt hι₁ hι₁'
+  have hι₂'' : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -max T T' → ι₂.coprod ι₂' σ ζ = 0 :=
+    ae_coprod_apply_eq_zero_of_lt_neg_max hι₂ hι₂'
+  exact Φ.exists_forall_ge_exists_pos_endGluingDetLineEquiv_apply_eq_smul_of_enlargement
+    (κ₁ := ContinuousLinearMap.inl ℝ S₁ S₁') (κ₂ := ContinuousLinearMap.inl ℝ S₂ S₂')
+    (κ₁' := ContinuousLinearMap.inr ℝ S₁ S₁') (κ₂' := ContinuousLinearMap.inr ℝ S₂ S₂')
+    (by simp) (by simp) (by simp) (by simp) LinearMap.inl_injective LinearMap.inl_injective
+    LinearMap.inr_injective LinearMap.inr_injective hρm hφ hφK hTr hβN hτ hβ1 hρ hM hN hMG hNG
+    hι₁ hι₂ hι₁' hι₂' hι₁'' hι₂'' hQ₁ hQ₂ hQ₁' hQ₂' B C
+
+end Stabilizer
+
+section Surjective
+
+/-- **Gluing surjective operators at an end, read through the kernels.** Let `D`, `D_N` and `D'` be
+onto, stabilized by the zero maps on `Unit`, let `Q` be a right inverse of `D'`, so that `Q × 0` is
+a right inverse of the stabilized `D'`, and let the stabilized gluing map
+(`TauCeti.ConformalBandChart.endGluingKerMap`) be bijective. Let `G : ker D × ker D_N ≃ ker D'` be
+the gluing map of the kernels: `G (k₁, k₂)` is the projection `p - Q (D' p)` of the pregluing `p`
+of `(k₁, k₂)`. Then, read through the identifications of the determinant lines of the surjective
+operators with those of their kernels (`LinearMap.detLineEquivOfSurjective`), the gluing
+isomorphism `det D ⊗ det D_N ≃ det D'` (`TauCeti.ConformalBandChart.endGluingDetLineEquiv`) sends
+`a ⊗ b` to the
+exterior product of `a` and `b` (`TauCeti.detLineProdEquiv`) transported along `G`, with no sign. -/
+theorem detLineEquivOfSurjective_endGluingDetLineEquiv {R : ℝ}
+    {M' : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {Q : Lp W 2 (volume.restrict U) →L[ℝ]
+      ConformalSobolev.H1 V U ρ}
+    (hQ : Function.RightInverse Q
+      ((jetOperator 2 (volume.restrict U) M').comp
+        (ConformalSobolev.H1 V U ρ).subtypeL))
+    (hQ' : Function.RightInverse (Q.prod (0 : _ →L[ℝ] Unit × Unit))
+      (((jetOperator 2 (volume.restrict U) M').comp
+        (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+          (Φ.endGluedStabilizer
+            (0 : Unit →L[ℝ] Lp W 2 (volume.restrict U))
+            (0 : Unit →L[ℝ] Lp W 2 stripMeasure) R)))
+    (hD₁ : Function.Surjective ((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL))
+    (hD₂ : Function.Surjective
+      ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL))
+    (h₁ : Function.Surjective (((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+        (0 : Unit →L[ℝ] Lp W 2 (volume.restrict U))))
+    (h₂ : Function.Surjective (((jetOperator 2 stripMeasure N).comp
+      (CylinderSobolev.H1 V).subtypeL).coprod (0 : Unit →L[ℝ] Lp W 2 stripMeasure)))
+    (h : Function.Bijective (Φ.endGluingKerMap Tr M N hQ'))
+    (G : (((jetOperator 2 (volume.restrict U) M).comp
+        (ConformalSobolev.H1 V U ρ).subtypeL).ker ×
+      ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker) ≃ₗ[ℝ]
+      ((jetOperator 2 (volume.restrict U) M').comp
+        (ConformalSobolev.H1 V U ρ).subtypeL).ker)
+    (hG : ∀ k, (G k : ConformalSobolev.H1 V U ρ) =
+      ContinuousLinearMap.projKerOfRightInverse
+        ((jetOperator 2 (volume.restrict U) M').comp
+          (ConformalSobolev.H1 V U ρ).subtypeL) Q hQ
+        (endPreglue (S₁ := Unit) (S₂ := Unit) Tr R
+          (((k.1 : _), ()), ((k.2 : _), ()))).1)
+    (a : TauCeti.detLine ℝ ((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).ker)
+    (b : TauCeti.detLine ℝ ((jetOperator 2 stripMeasure N).comp
+      (CylinderSobolev.H1 V).subtypeL).ker) :
+    LinearMap.detLineEquivOfSurjective hQ.surjective
+        (Φ.endGluingDetLineEquiv hQ' h₁ h₂ h
+          ((LinearMap.detLineEquivOfSurjective hD₁).symm a ⊗ₜ
+            (LinearMap.detLineEquivOfSurjective hD₂).symm b)) =
+      G.detLineCongr (TauCeti.detLineProdEquiv ℝ _ _ (a ⊗ₜ b)) := by
+  have := Module.Finite.equiv G
+  rw [Φ.endGluingDetLineEquiv_def]
+  refine detLineEquivOfSurjective_detLineGluingEquiv hD₁ hD₂ hQ.surjective h₁ h₂ hQ'.surjective _ G
+    (fun k ↦ ?_) a b
+  -- On the kernels, the stabilized gluing map is the projection of the pregluing along `Q`.
+  rw [LinearEquiv.ofBijective_apply, ContinuousLinearMap.coe_coe,
+    coe_endGluingKerMap_apply, hG,
+    ContinuousLinearMap.coe_projKerOfRightInverse_apply]
+  simp only [ContinuousLinearMap.kerCoprodHom_apply, Prod.fst_sub, ContinuousLinearMap.prod_apply,
+    ContinuousLinearMap.coprod_apply, endGluedStabilizer_zero, zero_apply,
+    add_zero, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+
+end Surjective
+
+end ConformalBandChart
+
+end TauCeti

@@ -9,7 +9,7 @@ public import Mathlib.Dynamics.FixedPoints.Defs
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import TauCeti.Geometry.Symplectic.Annulus.DensityNormalization
 public import TauCeti.Geometry.Symplectic.Shear
-import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
+import TauCeti.Geometry.Symplectic.Annulus.StripExtension
 
 /-!
 # Lifts of area-preserving annulus maps with a boundary twist
@@ -47,9 +47,10 @@ boundary lines, preserves the order of first coordinates and pulls `a dx ∧ dy`
 The normalization is built from integrals of `ρ`, and its smoothness along the boundary lines of
 the strip uses smoothness of `ρ` on a neighbourhood of them, while the predicate only asks for `ρ`
 to be smooth on the closed strip. The predicate only reads `ρ` on the strip
-(`TauCeti.IsPoincareBirkhoffLift.congr_density`), and Seeley's extension across the two boundary
-lines (`TauCeti.HalfSpaceExtension.exists_contDiff_eqOn_prod_Icc`) extends `ρ` from the strip to a
-function smooth on the whole plane (`TauCeti.IsPoincareBirkhoffLift.exists_contDiff_density`). So
+(`TauCeti.IsPoincareBirkhoffLift.congr_density`), and a periodic extension of `ρ` from the strip
+(`TauCeti.exists_contDiff_periodic_le_eqOn_univ_prod_Icc`) gives a density smooth on the whole
+plane, `1`-periodic in `x` and bounded below by a positive constant
+(`TauCeti.IsPoincareBirkhoffLift.exists_contDiff_density`). So
 the theorem for the standard area form implies it for every density smooth on the closed strip
 (`TauCeti.IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_forall_one`).
 
@@ -113,13 +114,15 @@ theorem congr_density (hF : IsPoincareBirkhoffLift ρ F) (h : EqOn ρ' ρ (univ 
     rw [h (hF.mapsTo hp), h hp, hF.density_mul_det p hp]
 
 /-- The density of a Poincaré–Birkhoff lift agrees on the strip with a density smooth on the whole
-plane, for which `F` is again a Poincaré–Birkhoff lift. -/
+plane, `1`-periodic in `x` everywhere and bounded below by a positive constant, for which `F` is
+again a Poincaré–Birkhoff lift. -/
 theorem exists_contDiff_density (hF : IsPoincareBirkhoffLift ρ F) :
     ∃ ρ' : ℝ × ℝ → ℝ, ContDiff ℝ ∞ ρ' ∧ EqOn ρ' ρ (univ ×ˢ Icc 0 1) ∧
+      (∀ x y, ρ' (x + 1, y) = ρ' (x, y)) ∧ (∃ c > 0, ∀ p, c ≤ ρ' p) ∧
       IsPoincareBirkhoffLift ρ' F := by
-  obtain ⟨ρ', hρ', hρ'ρ⟩ :=
-    HalfSpaceExtension.exists_contDiff_eqOn_prod_Icc hF.contDiffOn_density
-  exact ⟨ρ', hρ', hρ'ρ, hF.congr_density hρ'ρ⟩
+  obtain ⟨ρ', hρ', hper, hle, hρ'ρ⟩ := exists_contDiff_periodic_le_eqOn_univ_prod_Icc
+    hF.contDiffOn_density hF.density_add_one hF.density_pos
+  exact ⟨ρ', hρ', hρ'ρ, hper, hle, hF.congr_density hρ'ρ⟩
 
 /-- The conjugate `Φ ∘ F ∘ Φ⁻¹` of a Poincaré–Birkhoff lift `F` by the density normalization `Φ` of
 its density, an open partial homeomorphism of the plane. -/
@@ -310,7 +313,7 @@ theorem exists_ne_fixedPoints_of_forall_one (hF : IsPoincareBirkhoffLift ρ F)
     ∃ p ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, ∃ q ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1,
       p ≠ q ∧ F p = p ∧ F q = q := by
   -- Replace `ρ` by a density smooth on the plane, which the normalization needs.
-  obtain ⟨ρ', hρ', -, hF'⟩ := hF.exists_contDiff_density
+  obtain ⟨ρ', hρ', -, -, -, hF'⟩ := hF.exists_contDiff_density
   have hρ₁ : ContDiff ℝ 1 ρ' := hρ'.of_le (by simp)
   obtain ⟨p, hp, q, hq, hpq, hpG, hqG⟩ := h _ (hF'.isPoincareBirkhoffLift_one_conj hρ₁ hρ')
   have hbij := hF'.bijOn_stripDensityNormalization_fixedPoints hρ₁

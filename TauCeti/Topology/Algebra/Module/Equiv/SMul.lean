@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Module.Equiv.Basic
 
 A continuous linear equivalence `T : E ≃L[𝕜] F` over a semifield can be multiplied by a nonzero
 scalar `d`; the result is again a continuous linear equivalence, whose inverse is `d⁻¹ • T⁻¹`.
-The construction uses Mathlib's `ContinuousLinearEquiv.equivOfInverse'`.
+The construction uses Mathlib's `ContinuousLinearEquiv.ofContinuousLinearMap`.
 
 Dually, multiplying a continuous linear map by a nonzero scalar `c` is composing it with the
 scalar equivalence `ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)`, so results about

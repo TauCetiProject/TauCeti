@@ -19,7 +19,7 @@ Let `E` be a real inner product space of dimension `n`, with Lebesgue measure, a
 bubble with the round sphere:
 
 * `∫ U ^ pₙ = |Sⁿ|` for `n ≠ 2`, `n > 0`;
-* `aₙ ∫ ‖dU‖² = n (n - 1) |Sⁿ|` for `n > 2`.
+* `aₙ ∫ ‖dU‖² = n (n - 1) |Sⁿ|` for `n > 2`, equivalently `∫ ‖dU‖² = (n (n - 2) / 4) |Sⁿ|`.
 
 Consequently, for `n > 2`, the bubbles attain the constant `Y(Sⁿ) = n (n - 1) |Sⁿ| ^ (2 / n)`
 (`TauCeti.Yamabe.sphereYamabeConstant`) in the Sobolev quotient:
@@ -37,6 +37,8 @@ identities are independent of the scale `t` and the centre `b`.
   normalization of `bubbleRadialWeight`.
 * `TauCeti.Yamabe.conformalCoefficient_mul_integral_norm_fderiv_bubble_sq_eq_roundSphereVolume`:
   `aₙ ∫ ‖dU‖² = n (n - 1) |Sⁿ|`.
+* `TauCeti.Yamabe.integral_norm_fderiv_bubble_sq_eq_roundSphereVolume`:
+  `∫ ‖dU‖² = (n (n - 2) / 4) |Sⁿ|`.
 * `TauCeti.Yamabe.conformalCoefficient_mul_integral_norm_fderiv_bubble_sq_eq_sphereYamabeConstant`:
   `aₙ ∫ ‖dU‖² = Y(Sⁿ) (∫ U ^ pₙ) ^ (2 / pₙ)`.
 * `TauCeti.Yamabe.sphereYamabeConstant_eq_div`: `Y(Sⁿ) = n (n - 1) |Sⁿ| / |Sⁿ| ^ (2 / pₙ)`.
@@ -101,6 +103,19 @@ theorem conformalCoefficient_mul_integral_norm_fderiv_bubble_sq_eq_roundSphereVo
       (finrank ℝ E : ℝ) * (finrank ℝ E - 1) * roundSphereVolume (finrank ℝ E) := by
   rw [conformalCoefficient_mul_integral_norm_fderiv_bubble_sq volume ht b,
     integral_bubble_rpow_criticalExponent_eq_roundSphereVolume (by omega) hn.ne' ht b]
+
+/-- **The Dirichlet energy of a bubble**: in dimension `n > 2`, for Lebesgue measure,
+`∫ ‖dU_{t,b}‖² = (n (n - 2) / 4) |Sⁿ|`. -/
+theorem integral_norm_fderiv_bubble_sq_eq_roundSphereVolume
+    (hn : 2 < finrank ℝ E) {t : ℝ} (ht : 0 < t) (b : E) :
+    ∫ x, ‖fderiv ℝ (bubble t b) x‖ ^ 2 =
+      (finrank ℝ E : ℝ) * (finrank ℝ E - 2) / 4 * roundSphereVolume (finrank ℝ E) := by
+  have h := conformalCoefficient_mul_integral_norm_fderiv_bubble_sq_eq_roundSphereVolume hn ht b
+  have h2 : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
+  rw [conformalCoefficient_def] at h
+  field_simp [(by linarith : (finrank ℝ E : ℝ) - 2 ≠ 0)] at h ⊢
+  apply mul_left_cancel₀ (by linarith : (finrank ℝ E : ℝ) - 1 ≠ 0)
+  linear_combination h
 
 /-- **The bubbles attain the Yamabe constant of the sphere**: in dimension `n > 2`, for Lebesgue
 measure, `aₙ ∫ ‖dU_{t,b}‖² = Y(Sⁿ) (∫ U_{t,b} ^ pₙ) ^ (2 / pₙ)`. This is the equality case of the

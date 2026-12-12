@@ -333,7 +333,8 @@ theorem sum_inner_algebraMap_apply {n H : Type*} [Fintype n] [DecidableEq n]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [Finset.sum_eq_single i (fun j _ hj => by simp [CStarMatrix.algebraMap_apply, hj.symm])
     (by simp)]
-  simp [CStarMatrix.algebraMap_apply, Algebra.algebraMap_eq_smul_one, inner_self_eq_norm_sq_to_K]
+  simp only [CStarMatrix.algebraMap_apply, Algebra.algebraMap_eq_smul_one]
+  simp [← Complex.coe_smul, inner_smul_right, inner_self_eq_norm_sq_to_K]
 
 /-- An operator matrix over a complex Hilbert space is positive in the spectral order if and only
 if all of its vector quadratic forms are nonnegative in `ℂ`. -/

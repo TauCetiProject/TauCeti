@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Minimum
-import TauCeti.Data.Finset.Basic
+import TauCeti.InformationTheory.Coding.Binary.Subword
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The minimal vectors of the Leech lattice
@@ -50,15 +51,27 @@ congruence holds automatically, because Golay weights are divisible by four. The
 
 ## Main results
 
+* `TauCeti.intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_eq_leechOctadVector_add` and
+  `TauCeti.intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_eq_one_add_four_mul`: the
+  vectors `leechOctadVector c d + 4w` of the even class and `(1 + 4uₖ) (1 - 2cₖ)` of the odd
+  class lie in the Leech lattice, with their sums of squares.
 * `TauCeti.intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff`: the classification of the
   minimal vectors in congruence coordinates.
 * `TauCeti.mem_vectorsOfNorm_four_leechLattice_iff`: the same classification for vectors of the
   lattice.
+* `TauCeti.leechPairVector_inj`, `TauCeti.leechOctadVector_add_inj`: a vector of the first shape
+  determines its coordinates and signs, and a vector `leechOctadVector c d + e` with `e` divisible
+  by four and vanishing on the support of `c` determines `c`, `d` and `e`.
 * `TauCeti.ncard_leechPairVectors`, `TauCeti.ncard_leechOctadVectors`,
   `TauCeti.ncard_leechOddVectors`: the three counts `1104`, `97152` and `98304`.
+* `TauCeti.ncard_vectorsOfNorm_leechLattice_eq`: a norm shell of the Leech lattice whose vectors
+  are the halves of the integer vectors of a set `S` has as many vectors as `S` has elements.
 * `TauCeti.ncard_vectorsOfNorm_four_leechLattice` and `TauCeti.kissingNumber_leechLattice`: the
   Leech lattice has `196560` minimal vectors.
 * `TauCeti.span_vectorsOfNorm_four_leechLattice`: the minimal vectors span the rational space.
+* `TauCeti.mem_leechOddVectors_of_odd` and
+  `TauCeti.mem_leechOctadVectors_of_even_of_not_four_dvd`: the shape of a minimal vector can be
+  read off from the residue modulo four of a single coordinate that is not divisible by four.
 
 ## References
 
@@ -101,6 +114,32 @@ def leechOctadVector (c d : Fin 24 → ZMod 2) : Fin 24 → ℤ :=
 theorem leechOctadVector_apply (c d : Fin 24 → ZMod 2) (k : Fin 24) :
     leechOctadVector c d k = 2 * (c k).val * (1 - 2 * (d k).val) :=
   (rfl)
+
+/-- The coordinates of a vector of the second shape have absolute value `2` where `c` is `1` and
+vanish where `c` is `0`. -/
+theorem abs_leechOctadVector (c d : Fin 24 → ZMod 2) (k : Fin 24) :
+    |leechOctadVector c d k| = 2 * ((c k).val : ℤ) := by
+  rw [leechOctadVector_apply]
+  generalize c k = x, d k = y
+  revert x y
+  decide
+
+/-- A coordinate of a vector of the second shape vanishes exactly where `c` is `0`. -/
+theorem leechOctadVector_eq_zero_iff {c d : Fin 24 → ZMod 2} {k : Fin 24} :
+    leechOctadVector c d k = 0 ↔ c k = 0 := by
+  rw [leechOctadVector_apply]
+  generalize c k = x, d k = y
+  revert x y
+  decide
+
+/-- The coordinates of a vector of the second shape have absolute value `2` where `c` is not
+`0`. -/
+theorem abs_leechOctadVector_of_ne_zero {c : Fin 24 → ZMod 2} (d : Fin 24 → ZMod 2) {k : Fin 24}
+    (h : c k ≠ 0) : |leechOctadVector c d k| = 2 := by
+  rw [leechOctadVector_apply]
+  generalize c k = x, d k = y at h ⊢
+  revert x y
+  decide
 
 /-- **The third shape of Leech minimal vectors**, in congruence coordinates: for a binary word `c`
 and a coordinate `j`, the integer vector whose coordinate `k ≠ j` is `-1` where `c` is `1` and
@@ -151,55 +190,129 @@ theorem mem_leechOddVectors {a : Fin 24 → ℤ} :
     a ∈ leechOddVectors ↔ ∃ c ∈ BinaryGolay.code, ∃ j, leechOddVector c j = a :=
   Iff.rfl
 
+/-! ### The two classes of the congruence model -/
+
+/-- **The even class of the congruence model.** Let `c` be a Golay codeword, `d` a binary word
+vanishing off the support of `c`, and `w` an integer vector whose coordinate sum has the parity of
+the weight of `d`. Then an integer vector `a = leechOctadVector c d + 4w` halves into the Leech
+lattice, and `∑ aᵢ² = 4 wt(c) + 8 ∑ wₖ (leechOctadVector c d k + 2wₖ)`. -/
+theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_eq_leechOctadVector_add
+    {c d : Fin 24 → ZMod 2} (hc : c ∈ TauCeti.BinaryGolay.code) (hdc : ∀ k, c k = 0 → d k = 0)
+    {a w : Fin 24 → ℤ} (ha : ∀ k, a k = leechOctadVector c d k + 4 * w k)
+    (hpar : Even ((hammingNorm d : ℤ) + ∑ k, w k)) :
+    (fun k ↦ (a k : ℚ) / 2) ∈ leechLattice.carrier ∧ ∑ k, a k ^ 2 =
+      4 * (hammingNorm c : ℤ) + 8 * ∑ k, w k * (leechOctadVector c d k + 2 * w k) := by
+  set b : Fin 24 → ℤ := fun k ↦ ((c k).val : ℤ) * (1 - 2 * ((d k).val : ℤ)) + 2 * w k
+  -- Coordinatewise: `b` reduces to `c`, `bₖ = cₖ - 2dₖ + 2wₖ`, and the square of a coordinate of
+  -- `leechOctadVector c d` is `4cₖ`.
+  have hcoord : ∀ k, ((b k : ZMod 2) = c k ∧
+      b k = ((c k).val : ℤ) - 2 * ((d k).val : ℤ) + 2 * w k) ∧
+      leechOctadVector c d k ^ 2 = 4 * ((c k).val : ℤ) := by
+    intro k
+    have key : ∀ x y : ZMod 2, (x = 0 → y = 0) →
+        ((((x.val : ℤ) * (1 - 2 * (y.val : ℤ)) : ℤ) : ZMod 2) = x ∧
+          (x.val : ℤ) * (1 - 2 * (y.val : ℤ)) = (x.val : ℤ) - 2 * (y.val : ℤ)) ∧
+        (2 * (x.val : ℤ) * (1 - 2 * (y.val : ℤ))) ^ 2 = 4 * (x.val : ℤ) := by
+      decide
+    obtain ⟨⟨h1, h2⟩, h3⟩ := key _ _ (hdc k)
+    refine ⟨⟨?_, by simp only [b, h2]⟩, (leechOctadVector_apply c d k).symm ▸ h3⟩
+    simp only [b]
+    rw [Int.cast_add, h1, Int.cast_mul, Int.cast_ofNat, CharTwo.two_eq_zero (R := ZMod 2), zero_mul,
+      add_zero]
+  refine ⟨(intCast_div_two_mem_leechLattice_carrier_iff a).2 ⟨0, Or.inl rfl, b,
+    (funext fun k ↦ (hcoord k).1.1 : (fun k ↦ (b k : ZMod 2)) = c) ▸ hc, ?_, ?_⟩, ?_⟩
+  · obtain ⟨r, hr⟩ := BinaryCode.isDoublyEven_iff.mp isDoublyEven_code c hc
+    obtain ⟨q, hq⟩ := hpar
+    have hsum : ∑ k, (2 * b k + 0) =
+        2 * (hammingNorm c : ℤ) - 4 * (hammingNorm d : ℤ) + 4 * ∑ k, w k :=
+      calc ∑ k, (2 * b k + 0)
+          = ∑ k, (2 * ((c k).val : ℤ) - 4 * ((d k).val : ℤ) + 4 * w k) :=
+            sum_congr rfl fun k _ ↦ by rw [(hcoord k).1.2]; ring
+        _ = _ := by
+            simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum, ← Nat.cast_sum,
+              sum_val_eq_hammingNorm]
+    rw [hsum, Int.ModEq]
+    omega
+  · funext k
+    rw [ha, leechOctadVector_apply]
+    simp only [b]
+    ring
+  · calc ∑ k, a k ^ 2
+        = ∑ k, (4 * ((c k).val : ℤ) + 8 * (w k * (leechOctadVector c d k + 2 * w k))) :=
+          sum_congr rfl fun k _ ↦ by rw [ha, ← (hcoord k).2]; ring
+      _ = _ := by
+          rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← Nat.cast_sum, sum_val_eq_hammingNorm]
+
+/-- **The odd class of the congruence model.** Let `c` be a Golay codeword and `u` an integer
+vector of odd coordinate sum. Then an integer vector `a` with coordinates
+`(1 + 4uₖ) (1 - 2cₖ)` halves into the Leech lattice, and `∑ aᵢ² = 24 + 8 ∑ uₖ (2uₖ + 1)`. -/
+theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_eq_one_add_four_mul
+    {c : Fin 24 → ZMod 2} (hc : c ∈ TauCeti.BinaryGolay.code) {a u : Fin 24 → ℤ}
+    (ha : ∀ k, a k = (1 + 4 * u k) * (1 - 2 * ((c k).val : ℤ))) (hpar : Odd (∑ k, u k)) :
+    (fun k ↦ (a k : ℚ) / 2) ∈ leechLattice.carrier ∧
+      ∑ k, a k ^ 2 = 24 + 8 * ∑ k, u k * (2 * u k + 1) := by
+  set b : Fin 24 → ℤ := fun k ↦ -((c k).val : ℤ) + 2 * (u k * (1 - 2 * ((c k).val : ℤ)))
+  have hcoord : ∀ k, (b k : ZMod 2) = c k ∧ (1 - 2 * ((c k).val : ℤ)) ^ 2 = 1 := by
+    intro k
+    have key : ∀ x : ZMod 2, ((-(x.val : ℤ) : ℤ) : ZMod 2) = x ∧
+        (1 - 2 * (x.val : ℤ)) ^ 2 = 1 := by
+      decide
+    refine ⟨?_, (key _).2⟩
+    simp only [b]
+    rw [Int.cast_add, (key _).1, Int.cast_mul, Int.cast_ofNat, CharTwo.two_eq_zero (R := ZMod 2),
+      zero_mul, add_zero]
+  refine ⟨(intCast_div_two_mem_leechLattice_carrier_iff a).2 ⟨1, Or.inr rfl, b,
+    (funext fun k ↦ (hcoord k).1 : (fun k ↦ (b k : ZMod 2)) = c) ▸ hc, ?_, ?_⟩, ?_⟩
+  · obtain ⟨r, hr⟩ := BinaryCode.isDoublyEven_iff.mp isDoublyEven_code c hc
+    obtain ⟨q, hq⟩ := hpar
+    have hsum : ∑ k, (2 * b k + 1) = 24 - 2 * (hammingNorm c : ℤ) + 4 * ∑ k, u k -
+        8 * ∑ k, u k * ((c k).val : ℤ) :=
+      calc ∑ k, (2 * b k + 1)
+          = ∑ k, (1 - 2 * ((c k).val : ℤ) + 4 * u k - 8 * (u k * ((c k).val : ℤ))) :=
+            sum_congr rfl fun k _ ↦ by simp only [b]; ring
+        _ = _ := by
+            simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum, ← Nat.cast_sum,
+              sum_val_eq_hammingNorm, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
+              mul_one, Nat.cast_ofNat]
+    rw [hsum, Int.ModEq]
+    omega
+  · funext k
+    rw [ha]
+    simp only [b]
+    ring
+  · calc ∑ k, a k ^ 2 = ∑ k, (1 + 8 * (u k * (2 * u k + 1))) :=
+          sum_congr rfl fun k _ ↦ by rw [ha, mul_pow, (hcoord k).2]; ring
+      _ = _ := by
+          rw [sum_add_distrib, ← mul_sum]
+          simp
+
 /-! ### The three shapes are minimal vectors -/
-
-/-- An even vector `2b`, with `b` reducing to a Golay codeword and `∑ 2bᵢ ≡ 0 (mod 8)`, halves
-into the Leech lattice. -/
-private theorem two_mul_mem {b : Fin 24 → ℤ}
-    (hb : (fun i ↦ (b i : ZMod 2)) ∈ TauCeti.BinaryGolay.code)
-    (hsum : ∑ i, 2 * b i ≡ 0 [ZMOD 8]) :
-    (fun i ↦ ((2 * b i : ℤ) : ℚ) / 2) ∈ leechLattice.carrier :=
-  (mem_leechLattice_carrier_iff_exists _).2
-    ⟨0, Or.inl rfl, b, hb, by simpa using hsum, by simp⟩
-
-/-- An odd vector `2b + 𝟙`, with `b` reducing to a Golay codeword and `∑ (2bᵢ + 1) ≡ 4 (mod 8)`,
-halves into the Leech lattice. -/
-private theorem two_mul_add_one_mem {b : Fin 24 → ℤ}
-    (hb : (fun i ↦ (b i : ZMod 2)) ∈ TauCeti.BinaryGolay.code)
-    (hsum : ∑ i, (2 * b i + 1) ≡ 4 [ZMOD 8]) :
-    (fun i ↦ ((2 * b i + 1 : ℤ) : ℚ) / 2) ∈ leechLattice.carrier :=
-  (mem_leechLattice_carrier_iff_exists _).2 ⟨1, Or.inr rfl, b, hb, by simpa using hsum, rfl⟩
 
 /-- A vector of the first shape, with `i ≠ j`, halves into the Leech lattice and has
 `∑ aᵢ² = 32`. -/
 theorem leechPairVector_mem {i j : Fin 24} (hij : i ≠ j) (s t : ℤˣ) :
     (fun k ↦ (leechPairVector i j s t k : ℚ) / 2) ∈ leechLattice.carrier ∧
       ∑ k, leechPairVector i j s t k ^ 2 = 32 := by
-  set b : Fin 24 → ℤ := fun k ↦ if k = i then 2 * (s : ℤ) else if k = j then 2 * (t : ℤ) else 0
-  have hab : leechPairVector i j s t = fun k ↦ 2 * b k := by
-    funext k
-    simp only [leechPairVector_apply, b]
+  have hs := Int.units_coe_mul_self s
+  have ht := Int.units_coe_mul_self t
+  -- The first shape is `leechOctadVector 0 0 + 4w` with `w = s eᵢ + t eⱼ`.
+  refine (intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_eq_leechOctadVector_add
+    (c := 0) (d := 0) (w := fun k ↦ if k = i then (s : ℤ) else if k = j then (t : ℤ) else 0)
+    (zero_mem _) (fun _ _ ↦ rfl) (fun k ↦ ?_) ?_).imp_right fun hsq ↦ hsq.trans ?_
+  · simp only [leechPairVector_apply, leechOctadVector_apply, Pi.zero_apply, ZMod.val_zero,
+      Nat.cast_zero, mul_zero, zero_mul, zero_add]
     split_ifs <;> ring
-  have hb : (fun k ↦ (b k : ZMod 2)) = 0 := by
-    funext k
-    simp only [b, Pi.zero_apply]
-    split_ifs <;> push_cast <;> simp [show (2 : ZMod 2) = 0 from rfl]
-  have hzero : ∀ k, k ≠ i ∧ k ≠ j → leechPairVector i j s t k = 0 := fun k hk ↦ by
-    simp [leechPairVector_apply, hk.1, hk.2]
-  have hsum : ∑ k, leechPairVector i j s t k = 4 * s + 4 * t := by
-    rw [Fintype.sum_eq_add i j hij hzero]
-    simp [leechPairVector_apply, hij.symm]
-  have hsq : ∑ k, leechPairVector i j s t k ^ 2 = 32 := by
-    rw [Fintype.sum_eq_add i j hij fun k hk ↦ by rw [hzero k hk]; ring]
-    simp only [leechPairVector_apply, hij.symm, ↓reduceIte, mul_pow, ← Units.val_pow_eq_pow_val,
-      Int.units_sq, Units.val_one]
-    norm_num
-  refine ⟨?_, hsq⟩
-  rw [hab]
-  refine two_mul_mem (hb ▸ zero_mem _) ?_
-  rw [← hab, hsum]
-  rcases Int.units_eq_one_or s with rfl | rfl <;> rcases Int.units_eq_one_or t with rfl | rfl <;>
-    decide
+  · rw [hammingNorm_zero, Fintype.sum_eq_add i j hij fun k hk ↦ by simp [hk.1, hk.2]]
+    simp only [hij.symm, ↓reduceIte]
+    -- The signs are odd: `omega` reads this off `natAbs s = 1` and `natAbs t = 1`.
+    have hs' := Int.units_natAbs s
+    have ht' := Int.units_natAbs t
+    rw [Int.even_iff]
+    omega
+  · rw [Fintype.sum_eq_add i j hij fun k hk ↦ by simp [hk.1, hk.2]]
+    simp only [hij.symm, ↓reduceIte, leechOctadVector_apply, Pi.zero_apply, ZMod.val_zero,
+      Nat.cast_zero, mul_zero, zero_mul, zero_add, hammingNorm_zero]
+    linear_combination 16 * hs + 16 * ht
 
 /-- A first-shape vector with distinct coordinate positions, halved into rational coordinates,
 occurs in the norm-four shell of the Leech lattice. -/
@@ -249,77 +362,26 @@ theorem leechOctadVector_mem {c d : Fin 24 → ZMod 2} (hc : c ∈ TauCeti.Binar
     (hc8 : hammingNorm c = 8) (hdc : ∀ k, c k = 0 → d k = 0) (hd : Even (hammingNorm d)) :
     (fun k ↦ (leechOctadVector c d k : ℚ) / 2) ∈ leechLattice.carrier ∧
       ∑ k, leechOctadVector c d k ^ 2 = 32 := by
-  set b : Fin 24 → ℤ := fun k ↦ (c k).val * (1 - 2 * (d k).val)
-  have hab : leechOctadVector c d = fun k ↦ 2 * b k := by
-    funext k
-    simp only [leechOctadVector_apply, b]
-    ring
-  -- Coordinatewise: `b` reduces to `c`, `bₖ = cₖ - 2dₖ`, and `(2bₖ)² = 4cₖ`.
-  have hcoord : ∀ k, ((b k : ZMod 2) = c k ∧ b k = ((c k).val : ℤ) - 2 * ((d k).val : ℤ)) ∧
-      (2 * b k) ^ 2 = 4 * ((c k).val : ℤ) := by
-    intro k
-    simp only [b]
-    rcases eq_zero_or_one_of_sq_eq_self (ZMod.pow_card (c k)) with h | h
-    · rw [h, hdc k h]
-      decide
-    · rcases eq_zero_or_one_of_sq_eq_self (ZMod.pow_card (d k)) with h' | h' <;> rw [h, h'] <;>
-        decide
-  have hred : (fun k ↦ (b k : ZMod 2)) = c := funext fun k ↦ (hcoord k).1.1
-  have hsum : ∑ k, b k = 8 - 2 * (hammingNorm d : ℤ) := by
-    simp only [fun k ↦ (hcoord k).1.2, sum_sub_distrib, ← mul_sum, ← Nat.cast_sum,
-      sum_val_eq_hammingNorm, hc8]
-    push_cast
-    ring
-  refine ⟨?_, ?_⟩
-  · rw [hab]
-    refine two_mul_mem (hred ▸ hc) ?_
-    obtain ⟨r, hr⟩ := hd
-    rw [← mul_sum, hsum, hr, Int.ModEq]
-    push_cast
-    omega
-  · simp only [hab, fun k ↦ (hcoord k).2, ← mul_sum, ← Nat.cast_sum, sum_val_eq_hammingNorm, hc8]
-    norm_num
+  obtain ⟨hmem, hsq⟩ :=
+    intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_eq_leechOctadVector_add
+      (a := leechOctadVector c d) (w := 0) hc hdc (fun k ↦ by simp) (by simpa using hd)
+  refine ⟨hmem, hsq.trans ?_⟩
+  simp [hc8]
 
 /-- A vector of the third shape, attached to a Golay codeword `c` and a coordinate `j`, halves
 into the Leech lattice and has `∑ aᵢ² = 32`. -/
 theorem leechOddVector_mem {c : Fin 24 → ZMod 2} (hc : c ∈ TauCeti.BinaryGolay.code) (j : Fin 24) :
     (fun k ↦ (leechOddVector c j k : ℚ) / 2) ∈ leechLattice.carrier ∧
       ∑ k, leechOddVector c j k ^ 2 = 32 := by
-  set b : Fin 24 → ℤ := fun k ↦ if k = j then -2 + 3 * ((c k).val : ℤ) else -((c k).val : ℤ)
-  -- Coordinatewise: `aₖ = 2bₖ + 1`, `b` reduces to `c`, `aₖ` is `1 - 2cₖ` plus a correction at
-  -- `j`, and `aₖ² = 1` off `j` and `9` at `j`.
-  have hcoord : ∀ k, (leechOddVector c j k = 2 * b k + 1 ∧ (b k : ZMod 2) = c k) ∧
-      (leechOddVector c j k =
-        1 - 2 * ((c k).val : ℤ) + if k = j then -4 + 8 * ((c k).val : ℤ) else 0) ∧
-      leechOddVector c j k ^ 2 = 1 + if k = j then 8 else 0 := by
-    intro k
-    by_cases hk : k = j
-    · subst hk
-      simp only [leechOddVector_apply, b, ↓reduceIte]
-      generalize c k = x
-      revert x
-      decide
-    · simp only [leechOddVector_apply, b, hk, ↓reduceIte]
-      generalize c k = x
-      revert x
-      decide
-  have hab : leechOddVector c j = fun k ↦ 2 * b k + 1 := funext fun k ↦ (hcoord k).1.1
-  have hred : (fun k ↦ (b k : ZMod 2)) = c := funext fun k ↦ (hcoord k).1.2
-  refine ⟨?_, ?_⟩
-  · rw [hab]
-    refine two_mul_add_one_mem (hred ▸ hc) ?_
-    rw [← hab]
-    simp only [fun k ↦ (hcoord k).2.1, sum_add_distrib, sum_sub_distrib, ← mul_sum,
-      ← Nat.cast_sum, sum_val_eq_hammingNorm, sum_ite_eq', mem_univ, ite_true, sum_const,
-      card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat, mul_one]
-    obtain ⟨r, hr⟩ := BinaryCode.isDoublyEven_iff.mp isDoublyEven_code c hc
-    rw [hr, Int.ModEq]
-    have := (c j).val_lt
-    push_cast
-    omega
-  · simp only [fun k ↦ (hcoord k).2.2, sum_add_distrib, sum_ite_eq', mem_univ, ite_true,
-      sum_const, card_univ, Fintype.card_fin]
-    norm_num
+  -- The third shape is `(1 + 4uₖ) (1 - 2cₖ)` with `u = -eⱼ`.
+  obtain ⟨hmem, hsq⟩ :=
+    intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_eq_one_add_four_mul
+      (a := leechOddVector c j) (u := fun k ↦ if k = j then -1 else 0) hc
+      (fun k ↦ by rw [leechOddVector_apply]; split_ifs <;> ring) (by simp)
+  refine ⟨hmem, hsq.trans ?_⟩
+  rw [sum_congr rfl (g := fun k ↦ if k = j then (1 : ℤ) else 0) fun k _ ↦ by
+    split_ifs <;> norm_num]
+  simp
 
 /-! ### Every minimal vector has one of the three shapes -/
 
@@ -436,9 +498,7 @@ private theorem two_mul_add_one_mem_leechOddVectors {b : Fin 24 → ℤ}
   have hnonneg : ∀ k ∈ (univ : Finset (Fin 24)), 0 ≤ b k * (b k + 1) := fun k _ ↦ by
     rcases le_or_gt 0 (b k) with h | h <;> nlinarith
   have ht : ∑ k, b k * (b k + 1) = 2 := by
-    have h (k : Fin 24) : (2 * b k + 1) ^ 2 = 1 + 4 * (b k * (b k + 1)) := by ring
-    simp_rw [h, sum_add_distrib, ← mul_sum, sum_const, card_univ, Fintype.card_fin] at hsq
-    simp only [nsmul_eq_mul, Nat.cast_ofNat, mul_one] at hsq
+    rw [ConstructionB.sum_two_mul_add_one_sq, Fintype.card_fin] at hsq
     omega
   obtain ⟨j, -, hj⟩ := exists_ne_zero_of_sum_ne_zero (s := univ) (f := fun k ↦ b k * (b k + 1))
     (by rw [ht]; norm_num)
@@ -475,11 +535,7 @@ theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff (a : Fin 24 �
       a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors := by
   constructor
   · rintro ⟨ha, hsq⟩
-    obtain ⟨m, hm, b, hb, hsum, hx⟩ := (mem_leechLattice_carrier_iff_exists _).1 ha
-    have hab : a = fun i ↦ 2 * b i + m := funext fun i ↦ by
-      have := congrFun hx i
-      exact_mod_cast (div_left_inj₀ two_ne_zero).mp this
-    subst hab
+    obtain ⟨m, hm, b, hb, hsum, rfl⟩ := (intCast_div_two_mem_leechLattice_carrier_iff a).1 ha
     rcases hm with rfl | rfl
     · simp only [add_zero, mul_zero] at hsq hsum ⊢
       have hsq' : ∑ i, b i ^ 2 = 8 := by
@@ -500,23 +556,14 @@ theorem mem_vectorsOfNorm_four_leechLattice_iff (x : leechLattice) :
     x ∈ leechLattice.vectorsOfNorm 4 ↔
       ∃ a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors,
         (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2 := by
-  rw [mem_vectorsOfNorm]
-  constructor
-  · intro hx
-    obtain ⟨m, -, b, -, -, hxb⟩ := (mem_leechLattice_carrier_iff_exists _).1 x.property
-    refine ⟨fun i ↦ 2 * b i + m,
-      (intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff _).1 ⟨hxb ▸ x.property, ?_⟩, hxb⟩
-    rw [hxb, leechLattice_norm_intCast_div_two] at hx
-    have : ((∑ i, (2 * b i + m) ^ 2 : ℤ) : ℚ) = ((32 : ℤ) : ℚ) := by
-      push_cast at hx ⊢
-      linarith
-    exact_mod_cast this
-  · rintro ⟨a, ha, hxa⟩
-    rw [hxa, leechLattice_norm_intCast_div_two,
-      ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).2 ha).2]
-    norm_num
+  -- In congruence coordinates the norm `4` is `32 / 8`.
+  have h4 : (4 : ℚ) = ((32 : ℤ) : ℚ) / 8 := by norm_num
+  rw [h4, mem_vectorsOfNorm_leechLattice_iff]
+  refine exists_congr fun a ↦ and_congr_left fun hxa ↦ ?_
+  rw [← intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a,
+    and_iff_right (hxa ▸ x.property)]
 
-/-! ### Counting the three families -/
+/-! ### Coordinates of the shapes -/
 
 /-- The support of a vector of the first shape is `{i, j}`. -/
 theorem leechPairVector_ne_zero_iff (i j : Fin 24) (s t : ℤˣ) (k : Fin 24) :
@@ -527,13 +574,11 @@ theorem leechPairVector_ne_zero_iff (i j : Fin 24) (s t : ℤˣ) (k : Fin 24) :
   · simp [hkj, t.ne_zero]
   · simp [hki, hkj]
 
-/-- The parametrization of the first family by ordered pairs of coordinates and two signs. -/
-private def pairParam : {p : Fin 24 × Fin 24 // p.1 < p.2} × ℤˣ × ℤˣ → Fin 24 → ℤ :=
-  fun p ↦ leechPairVector p.1.val.1 p.1.val.2 p.2.1 p.2.2
-
-private theorem pairParam_injective : Function.Injective pairParam := by
-  rintro ⟨⟨⟨i, j⟩, hij⟩, s, t⟩ ⟨⟨⟨i', j'⟩, hij'⟩, s', t'⟩ h
-  simp only [pairParam] at h hij hij'
+/-- **A vector of the first shape determines its coordinates and signs**, once the two
+coordinates are listed in increasing order. -/
+theorem leechPairVector_inj {i j i' j' : Fin 24} {s t s' t' : ℤˣ} (hij : i < j) (hij' : i' < j') :
+    leechPairVector i j s t = leechPairVector i' j' s' t' ↔ i = i' ∧ j = j' ∧ s = s' ∧ t = t' := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl, rfl, rfl⟩; rfl⟩
   have hsupp : ∀ k, (k = i ∨ k = j) ↔ (k = i' ∨ k = j') := fun k ↦ by
     rw [← leechPairVector_ne_zero_iff i j s t, ← leechPairVector_ne_zero_iff i' j' s' t', h]
   have h1 := (hsupp i).1 (Or.inl rfl)
@@ -547,9 +592,79 @@ private theorem pairParam_injective : Function.Injective pairParam := by
   have hs := congrFun h i
   have ht := congrFun h j
   simp only [leechPairVector_apply, hij.ne', ↓reduceIte] at hs ht
-  have hs' : s = s' := Units.ext (by omega)
-  have ht' : t = t' := Units.ext (by omega)
-  subst hs' ht'
+  exact ⟨rfl, rfl, Units.ext (by omega), Units.ext (by omega)⟩
+
+/-- A coordinate of `leechOctadVector c d` is divisible by four exactly off the support of `c`:
+on the support it is `±2`. -/
+theorem four_dvd_leechOctadVector_iff (c d : Fin 24 → ZMod 2) (k : Fin 24) :
+    4 ∣ leechOctadVector c d k ↔ c k = 0 := by
+  rw [leechOctadVector_apply]
+  generalize c k = x
+  generalize d k = y
+  revert x y
+  decide
+
+/-- The squared coordinates of `leechOctadVector c d`: `4` on the support of `c` and `0` off
+it. -/
+theorem leechOctadVector_sq (c d : Fin 24 → ZMod 2) (k : Fin 24) :
+    leechOctadVector c d k ^ 2 = 4 * ((c k).val : ℤ) := by
+  rw [leechOctadVector_apply]
+  generalize c k = x
+  generalize d k = y
+  revert x y
+  decide
+
+/-- **A vector `leechOctadVector c d + e` determines `c`, `d` and `e`**, when `d` is a subword of
+`c` and `e` is divisible by four and vanishes on the support of `c`. The support of `c` is the set
+of coordinates not divisible by four; on it the vector is `leechOctadVector c d`, and off it the
+vector is `e`. -/
+theorem leechOctadVector_add_inj {c d c' d' : Fin 24 → ZMod 2} {e e' : Fin 24 → ℤ}
+    (hd : ∀ k, c k = 0 → d k = 0) (hd' : ∀ k, c' k = 0 → d' k = 0)
+    (he : ∀ k, 4 ∣ e k) (he' : ∀ k, 4 ∣ e' k)
+    (hce : ∀ k, c k ≠ 0 → e k = 0) (hce' : ∀ k, c' k ≠ 0 → e' k = 0) :
+    leechOctadVector c d + e = leechOctadVector c' d' + e' ↔ c = c' ∧ d = d' ∧ e = e' := by
+  refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl, rfl⟩; rfl⟩
+  have h' : ∀ k, leechOctadVector c d k + e k = leechOctadVector c' d' k + e' k := congrFun h
+  have hc : c = c' := funext fun k ↦ by
+    have h4 : c k = 0 ↔ c' k = 0 :=
+      calc c k = 0 ↔ 4 ∣ leechOctadVector c d k + e k := by
+            rw [dvd_add_left (he k), four_dvd_leechOctadVector_iff]
+        _ ↔ 4 ∣ leechOctadVector c' d' k + e' k := by rw [h' k]
+        _ ↔ c' k = 0 := by rw [dvd_add_left (he' k), four_dvd_leechOctadVector_iff]
+    have key : ∀ x y : ZMod 2, (x = 0 ↔ y = 0) → x = y := by decide
+    exact key _ _ h4
+  subst hc
+  have hk : ∀ k, d k = d' k ∧ e k = e' k := fun k ↦ by
+    have hk := h' k
+    by_cases hck : c k = 0
+    · have hL : ∀ d, leechOctadVector c d k = 0 := fun d ↦ by simp [hck]
+      rw [hL d, hL d', zero_add, zero_add] at hk
+      exact ⟨(hd k hck).trans (hd' k hck).symm, hk⟩
+    · rw [hce k hck, hce' k hck, add_zero, add_zero, leechOctadVector_apply,
+        leechOctadVector_apply] at hk
+      have key : ∀ x y y' : ZMod 2, x ≠ 0 →
+          2 * (x.val : ℤ) * (1 - 2 * (y.val : ℤ)) = 2 * (x.val : ℤ) * (1 - 2 * (y'.val : ℤ)) →
+            y = y' := by
+        decide
+      exact ⟨key _ _ _ hck hk, (hce k hck).trans (hce' k hck).symm⟩
+  exact ⟨rfl, funext fun k ↦ (hk k).1, funext fun k ↦ (hk k).2⟩
+
+/-- **A vector of the second shape determines its two words**, when `d` is a subword of `c`. -/
+theorem leechOctadVector_inj {c d c' d' : Fin 24 → ZMod 2} (hd : ∀ k, c k = 0 → d k = 0)
+    (hd' : ∀ k, c' k = 0 → d' k = 0) :
+    leechOctadVector c d = leechOctadVector c' d' ↔ c = c' ∧ d = d' := by
+  simpa using leechOctadVector_add_inj (e := 0) (e' := 0) hd hd' (fun _ ↦ dvd_zero _)
+    (fun _ ↦ dvd_zero _) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+
+/-! ### Counting the three families -/
+
+/-- The parametrization of the first family by ordered pairs of coordinates and two signs. -/
+private def pairParam : {p : Fin 24 × Fin 24 // p.1 < p.2} × ℤˣ × ℤˣ → Fin 24 → ℤ :=
+  fun p ↦ leechPairVector p.1.val.1 p.1.val.2 p.2.1 p.2.2
+
+private theorem pairParam_injective : Function.Injective pairParam := by
+  rintro ⟨⟨⟨i, j⟩, hij⟩, s, t⟩ ⟨⟨⟨i', j'⟩, hij'⟩, s', t'⟩ h
+  obtain ⟨rfl, rfl, rfl, rfl⟩ := (leechPairVector_inj hij hij').1 h
   rfl
 
 private theorem leechPairVectors_eq_range : leechPairVectors = Set.range pairParam := by
@@ -561,7 +676,8 @@ private theorem leechPairVectors_eq_range : leechPairVectors = Set.range pairPar
     exact ⟨i, j, hij, s, t, rfl⟩
 
 private theorem card_lt_pairs : Fintype.card {p : Fin 24 × Fin 24 // p.1 < p.2} = 276 := by
-  decide +kernel
+  rw [Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin]
+  rfl
 
 /-- **There are `1104` minimal vectors of the first shape**: `(24 choose 2) = 276` pairs of
 coordinates, each with four choices of signs. -/
@@ -570,71 +686,18 @@ theorem ncard_leechPairVectors : leechPairVectors.ncard = 1104 := by
     Nat.card_prod, Nat.card_eq_fintype_card, card_lt_pairs, Nat.card_eq_fintype_card,
     Fintype.card_units_int]
 
-/-- The octads, the Golay codewords of weight eight. -/
-private abbrev Octad : Type :=
-  {c : Fin 24 → ZMod 2 //
-    c ∈ (TauCeti.BinaryGolay.code : Set (Fin 24 → ZMod 2)) ∧ hammingNorm c = 8}
-
-/-- The sign patterns on an octad: binary words inside it of even weight. -/
-private abbrev OctadSigns (c : Octad) : Type :=
-  {d : Fin 24 → ZMod 2 // (∀ k, c.val k = 0 → d k = 0) ∧ Even (hammingNorm d)}
-
-private theorem natCard_octad : Nat.card Octad = 759 := by
-  rw [← Set.weightDistribution_def, weightDistribution_code]
-  norm_num
-
-/-- A binary word inside the octad `c` is the indicator of a subset of its support. -/
-private def octadSignsEquiv (c : Octad) :
-    OctadSigns c ≃ {t : Finset (Fin 24) // (∀ k ∈ t, c.val k ≠ 0) ∧ Even #t} where
-  toFun d := ⟨({k | d.val k ≠ 0} : Finset (Fin 24)),
-    fun k hk h ↦ (mem_filter.1 hk).2 (d.property.1 k h), d.property.2⟩
-  invFun t := ⟨fun k ↦ if k ∈ t.val then 1 else 0, by
-    refine ⟨fun k hk ↦ ?_, ?_⟩
-    · have : k ∉ t.val := fun h ↦ t.property.1 k h hk
-      simp [this]
-    · have hnorm : hammingNorm (fun k ↦ if k ∈ t.val then (1 : ZMod 2) else 0) = #t.val := by
-        unfold hammingNorm
-        congr 1
-        ext k
-        by_cases h : k ∈ t.val <;> simp [h]
-      exact hnorm ▸ t.property.2⟩
-  left_inv d := by
-    refine Subtype.ext (funext fun k ↦ ?_)
-    rcases eq_zero_or_one_of_sq_eq_self (ZMod.pow_card (d.val k)) with h | h <;> simp [h]
-  right_inv t := by
-    refine Subtype.ext (Finset.ext fun k ↦ ?_)
-    by_cases h : k ∈ t.val <;> simp [h]
-
-/-- An octad carries `2⁷` sign patterns: the subsets of even cardinality of its eight-element
-support. -/
-private theorem natCard_octadSigns (c : Octad) : Nat.card (OctadSigns c) = 128 := by
-  have hsupp : Nat.card {k // c.val k ≠ 0} = 8 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-    exact c.property.2
-  -- Subsets of the support, read in `Fin 24`, keep their cardinality.
-  let e : {S : Finset {k // c.val k ≠ 0} // Even #S} ≃
-      {t : Finset (Fin 24) // (∀ k ∈ t, c.val k ≠ 0) ∧ Even #t} :=
-    ((Equiv.finsetSubtypeComm _).subtypeEquiv fun S ↦ by
-      simp [Equiv.finsetSubtypeComm_apply_coe]).trans
-      (Equiv.subtypeSubtypeEquivSubtypeInter _ fun t ↦ Even #t)
-  rw [Nat.card_congr ((octadSignsEquiv c).trans e.symm), card_even_card_finset, hsupp]
-  norm_num
-
-/-- The parametrization of the second family by octads and their sign patterns. -/
-private def octadParam : (Σ c : Octad, OctadSigns c) → Fin 24 → ℤ :=
+/-- The parametrization of the second family by octads, the Golay codewords of weight eight, and
+their sign patterns, the subwords of even weight. -/
+private def octadParam :
+    (Σ c : {c : Fin 24 → ZMod 2 //
+        c ∈ (TauCeti.BinaryGolay.code : Set (Fin 24 → ZMod 2)) ∧ hammingNorm c = 8},
+      {d : Fin 24 → ZMod 2 // (∀ k, c.val k = 0 → d k = 0) ∧ Even (hammingNorm d)}) →
+      Fin 24 → ℤ :=
   fun p ↦ leechOctadVector p.1.val p.2.val
 
 private theorem octadParam_injective : Function.Injective octadParam := by
   rintro ⟨⟨c, hc⟩, ⟨d, hd⟩⟩ ⟨⟨c', hc'⟩, ⟨d', hd'⟩⟩ h
-  -- Coordinatewise, the value `0`, `2` or `-2` determines the pair of digits.
-  have hcoord : ∀ k, c k = c' k ∧ d k = d' k := fun k ↦ by
-    have key : ∀ x y x' y' : ZMod 2, (x = 0 → y = 0) → (x' = 0 → y' = 0) →
-        2 * (x.val : ℤ) * (1 - 2 * (y.val : ℤ)) = 2 * (x'.val : ℤ) * (1 - 2 * (y'.val : ℤ)) →
-          x = x' ∧ y = y' := by
-      decide
-    exact key _ _ _ _ (hd.1 k) (hd'.1 k) (congrFun h k)
-  obtain rfl : c = c' := funext fun k ↦ (hcoord k).1
-  obtain rfl : d = d' := funext fun k ↦ (hcoord k).2
+  obtain ⟨rfl, rfl⟩ := (leechOctadVector_inj hd.1 hd'.1).1 h
   rfl
 
 private theorem leechOctadVectors_eq_range : leechOctadVectors = Set.range octadParam := by
@@ -648,11 +711,11 @@ private theorem leechOctadVectors_eq_range : leechOctadVectors = Set.range octad
 /-- **There are `97152` minimal vectors of the second shape**: `759` octads, each with `2⁷`
 sign patterns having an even number of minus signs. -/
 theorem ncard_leechOctadVectors : leechOctadVectors.ncard = 97152 := by
-  have : Fintype Octad := Fintype.ofFinite _
   rw [leechOctadVectors_eq_range, Set.ncard_range_of_injective octadParam_injective,
-    Nat.card_sigma]
-  simp only [natCard_octadSigns, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, natCard_octad]
+    Nat.card_sigma_of_forall_card_eq (d := 2 ^ (8 - 1)) fun c ↦ by
+      rw [natCard_binarySubword_even, c.property.2],
+    ← Set.weightDistribution_def, weightDistribution_code]
+  norm_num
 
 /-- The parametrization of the third family by Golay codewords and a coordinate. -/
 private def oddParam : TauCeti.BinaryGolay.code × Fin 24 → Fin 24 → ℤ :=
@@ -744,6 +807,42 @@ theorem odd_leechOddVector (c : Fin 24 → ZMod 2) (j k : Fin 24) :
     revert x
     decide
 
+/-- The coordinates of a vector of the first shape are divisible by four. -/
+theorem four_dvd_leechPairVector (i j : Fin 24) (s t : ℤˣ) (k : Fin 24) :
+    4 ∣ leechPairVector i j s t k := by
+  rw [leechPairVector_apply]
+  split_ifs
+  exacts [dvd_mul_right 4 _, dvd_mul_right 4 _, dvd_zero 4]
+
+/-- The coordinates of a vector of the second shape are even. -/
+theorem even_leechOctadVector (c d : Fin 24 → ZMod 2) (k : Fin 24) :
+    Even (leechOctadVector c d k) := by
+  rw [leechOctadVector_apply, mul_assoc]
+  exact even_two_mul _
+
+/-- **A minimal vector with an odd coordinate has the third shape**, in congruence coordinates:
+the coordinates of the other two shapes are even. -/
+theorem mem_leechOddVectors_of_odd {a : Fin 24 → ℤ}
+    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) {k : Fin 24}
+    (hk : Odd (a k)) : a ∈ leechOddVectors := by
+  rcases ha with (⟨i, j, -, s, t, rfl⟩ | ⟨c, -, -, d, -, -, rfl⟩) | ha
+  · have h4 := four_dvd_leechPairVector i j s t k
+    rw [Int.odd_iff] at hk
+    omega
+  · exact absurd (even_leechOctadVector c d k) (Int.not_even_iff_odd.mpr hk)
+  · exact ha
+
+/-- **A minimal vector with an even coordinate not divisible by four has the second shape**, in
+congruence coordinates: the coordinates of the first shape are divisible by four, and those of the
+third are odd. -/
+theorem mem_leechOctadVectors_of_even_of_not_four_dvd {a : Fin 24 → ℤ}
+    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) {k : Fin 24}
+    (hk : Even (a k)) (hk4 : ¬4 ∣ a k) : a ∈ leechOctadVectors := by
+  rcases ha with (⟨i, j, -, s, t, rfl⟩ | ha) | ⟨c, -, j, rfl⟩
+  · exact absurd (four_dvd_leechPairVector i j s t k) hk4
+  · exact ha
+  · exact absurd hk (Int.not_even_iff_odd.mpr (odd_leechOddVector c j k))
+
 /-- No vector has both the first and the third shape: the first is even, the third odd. -/
 theorem disjoint_leechPairVectors_leechOddVectors :
     Disjoint leechPairVectors leechOddVectors := by
@@ -768,9 +867,7 @@ theorem disjoint_leechOctadVectors_leechOddVectors :
 private theorem ncard_union_leechVectors :
     (leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors).ncard = 196560 := by
   have hP : leechPairVectors.Finite := leechPairVectors_eq_range ▸ Set.finite_range _
-  have hO : leechOctadVectors.Finite := by
-    have : Finite Octad := inferInstance
-    exact leechOctadVectors_eq_range ▸ Set.finite_range _
+  have hO : leechOctadVectors.Finite := leechOctadVectors_eq_range ▸ Set.finite_range _
   have hD : leechOddVectors.Finite := leechOddVectors_eq_range ▸ Set.finite_range _
   rw [Set.ncard_union_eq _ (hP.union hO) hD, Set.ncard_union_eq _ hP hO, ncard_leechPairVectors,
     ncard_leechOctadVectors, ncard_leechOddVectors]
@@ -778,23 +875,31 @@ private theorem ncard_union_leechVectors :
   · exact Disjoint.union_left disjoint_leechPairVectors_leechOddVectors
       disjoint_leechOctadVectors_leechOddVectors
 
+/-- **Counting a norm shell of the Leech lattice in congruence coordinates.** If the lattice
+vectors of norm `n` are exactly the halves `a / 2` of the integer vectors `a` of a set `S`, then
+there are as many of them as elements of `S`, because halving is injective. -/
+theorem ncard_vectorsOfNorm_leechLattice_eq {n : ℚ} {S : Set (Fin 24 → ℤ)}
+    (hS : ∀ a ∈ S, (fun i ↦ (a i : ℚ) / 2) ∈ leechLattice.carrier)
+    (h : ∀ x : leechLattice, x ∈ leechLattice.vectorsOfNorm n ↔
+      ∃ a ∈ S, (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2) :
+    (leechLattice.vectorsOfNorm n).ncard = S.ncard := by
+  symm
+  refine Set.ncard_congr (fun a ha ↦ ⟨fun i ↦ (a i : ℚ) / 2, hS a ha⟩)
+    (fun a ha ↦ (h _).2 ⟨a, ha, rfl⟩) ?_ fun x hx ↦ ?_
+  · intro a a' _ _ haa'
+    funext i
+    have := congrFun (congrArg Subtype.val haa') i
+    simp only at this
+    exact_mod_cast (div_left_inj₀ two_ne_zero).mp this
+  · obtain ⟨a, ha, hxa⟩ := (h x).1 hx
+    exact ⟨a, ha, Subtype.ext hxa.symm⟩
+
 /-- **The Leech lattice has `196560` vectors of norm four.** -/
 theorem ncard_vectorsOfNorm_four_leechLattice :
     (leechLattice.vectorsOfNorm 4).ncard = 196560 := by
-  rw [← ncard_union_leechVectors]
-  symm
-  refine Set.ncard_congr (fun a ha ↦ ⟨fun i ↦ (a i : ℚ) / 2,
-    ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).2 ha).1⟩) ?_ ?_ ?_
-  · intro a ha
-    exact (mem_vectorsOfNorm_four_leechLattice_iff _).2 ⟨a, ha, rfl⟩
-  · intro a a' _ _ h
-    funext i
-    have := congrFun (congrArg Subtype.val h) i
-    simp only at this
-    exact_mod_cast (div_left_inj₀ two_ne_zero).mp this
-  · intro x hx
-    obtain ⟨a, ha, hxa⟩ := (mem_vectorsOfNorm_four_leechLattice_iff x).1 hx
-    exact ⟨a, ha, Subtype.ext hxa.symm⟩
+  rw [ncard_vectorsOfNorm_leechLattice_eq
+    (fun a ha ↦ ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).2 ha).1)
+    mem_vectorsOfNorm_four_leechLattice_iff, ncard_union_leechVectors]
 
 /-- The norm-four shell of the Leech lattice is finite. -/
 instance instFiniteVectorsOfNormFourLeechLattice : Finite (leechLattice.vectorsOfNorm 4) :=

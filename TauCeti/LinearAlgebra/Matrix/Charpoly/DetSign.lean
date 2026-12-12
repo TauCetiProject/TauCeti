@@ -112,13 +112,10 @@ theorem exists_det_aeval_eq_mul_prod_roots (A : Matrix n n ℝ) (f : ℝ[X]) :
   -- Over `ℂ`, `det (f(A))` is the product of `f` over all characteristic roots of `A`.
   have hmap : (algebraMap ℝ ℂ).mapMatrix (aeval A f) = aeval (A.map (algebraMap ℝ ℂ)) f := by
     simpa using (aeval_algHom_apply (Complex.ofRealAm.mapMatrix (m := n)) A f).symm
-  -- The complex characteristic roots of `A` are the complex roots of its real charpoly.
-  have hroots : (A.map (algebraMap ℝ ℂ)).charpoly.roots = A.charpoly.aroots ℂ := by
-    rw [charpoly_map, aroots_def]
   have hdet : ((aeval A f).det : ℂ) =
       (A.charpoly.aroots ℂ |>.map fun z ↦ aeval z f).prod := by
     rw [← Complex.coe_algebraMap, RingHom.map_det, hmap, ← aeval_map_algebraMap ℂ,
-      det_aeval_eq_prod_roots_charpoly, hroots]
+      det_aeval_eq_prod_roots_charpoly, roots_charpoly_map_eq_aroots]
     simp [eval_map_algebraMap]
   exact hdet.trans h
 

@@ -340,7 +340,7 @@ theorem norm_le_of_linftySigma_pairing_bound (f : Lp X 1 μ) {C : ℝ} (hC : 0 �
   -- `f` vanishes almost everywhere off a measurable set `t` on which `μ` is σ-finite, so a test
   -- function `g ∈ L∞(μ; X⋆)` pairs with `f` as its restriction `1_t g ∈ L∞_σ(μ; X⋆)` does.
   obtain ⟨t, ht, hvan, hσ⟩ :=
-    ((Lp.memLp f).aefinStronglyMeasurable one_ne_zero ENNReal.one_ne_top).exists_set_sigmaFinite
+    ((Lp.memLp f).aefinStronglyMeasurable ENNReal.one_ne_top).exists_set_sigmaFinite
   refine norm_le_of_dual_pairing_bound_of_ne_top (𝕜 := 𝕜) (q := ∞) ENNReal.one_ne_top f hC
     fun g ↦ ?_
   -- The cut-down `1_t g` lies in `L∞_σ(μ; X⋆)` and pairs with `f` as `g` does.
@@ -365,6 +365,19 @@ theorem norm_le_of_linftySigma_pairing_bound (f : Lp X 1 μ) {C : ℝ} (hC : 0 �
     _ ≤ C * ‖g‖ := by
         rw [← Submodule.norm_coe, Submodule.coe_mk]
         exact mul_le_mul_of_nonneg_left (Lp.norm_indicatorMultiplication_apply_le ht g) hC
+
+/-- On an arbitrary measure space, the support-restricted space `TauCeti.linftySigma 𝕜 X⋆ μ`
+separates the points of `L¹(μ; X)`: the flip of the restricted integral pairing, from `L¹(μ; X)`
+to the dual of the support-restricted space, is injective. -/
+theorem injective_flip_bochnerDualMap_comp_subtypeL_linftySigma :
+    Function.Injective
+      ((bochnerDualMap 𝕜 X μ 1 ∞).comp (linftySigma 𝕜 (StrongDual 𝕜 X) μ).subtypeL).flip := by
+  refine (injective_iff_map_eq_zero _).2 fun f hf ↦ norm_le_zero_iff.mp ?_
+  refine norm_le_of_linftySigma_pairing_bound (𝕜 := 𝕜) f le_rfl fun g ↦ ?_
+  have hz : bochnerDualMap 𝕜 X μ 1 ∞ (g : Lp (StrongDual 𝕜 X) ∞ μ) f = 0 := by
+    simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply, zero_apply] using DFunLike.congr_fun hf g
+  rw [hz, norm_zero, zero_mul]
 
 end Norm
 

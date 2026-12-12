@@ -31,7 +31,8 @@ finitely many `G`-orbits, the diagonal indicator is the unit, and
 `TauCeti.PermutationHecke.toIntertwiningMapAlgEquiv` identifies `Fun_G(S × S, A)` with the algebra
 `End_G(A[S])` of these intertwining maps.
 
-No measure is used, so the construction works over every coefficient ring.
+No measure is used, so the construction works over every coefficient ring. The underlying
+Hecke module and its diagonal-orbit indicators are defined over any semiring.
 
 ## Main declarations
 
@@ -64,7 +65,7 @@ open MulAction
 
 namespace TauCeti
 
-variable (G S : Type*) [Group G] [MulAction G S] (A : Type*) [CommRing A]
+variable (G S : Type*) [Group G] [MulAction G S] (A : Type*) [Semiring A]
 
 /-- The **permutation Hecke module** `Fun_G(S × S, A)`: functions `S × S → A` invariant under the
 diagonal action of `G` whose support is a finite union of `G`-orbits. -/
@@ -105,6 +106,8 @@ theorem apply_smul (h : permutationHeckeModule G S A) (g : G) (x y : S) :
   h.property.1 g (x, y)
 
 /-! ### Rows and columns -/
+
+variable {A : Type*} [CommRing A]
 
 section Finiteness
 

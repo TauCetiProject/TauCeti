@@ -43,7 +43,7 @@ product rule `TauCeti.mvfderiv_inner_apply`, and `df [X, Y] = D_X (df Y) - D_Y (
 public section
 
 open Bundle FiberBundle Manifold VectorField
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 noncomputable section
 
@@ -60,11 +60,12 @@ variable
   {f : M → F} {x : M}
 
 /-- **The Gauss formula.** If `f : M → F` is a `C²` map into a real inner product space whose
-differential preserves inner products, then `⟪∇_X Y, w⟫ = ⟪D_X (df Y), df w⟫` for a Levi-Civita
-connection `∇`: it is the tangential part of the ambient derivative of `df Y : y ↦ df_y (Y y)`. -/
+differential preserves inner products near `x`, then `⟪∇_X Y, w⟫ = ⟪D_X (df Y), df w⟫` for a
+Levi-Civita connection `∇`: it is the tangential part of the ambient derivative of
+`df Y : y ↦ df_y (Y y)`. -/
 theorem IsLeviCivitaConnection.inner_apply_eq_inner_mvfderiv (h : cov.IsLeviCivitaConnection)
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
-    (hg : ∀ y (v w : TangentSpace I y),
+    (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
       inner ℝ v w = inner ℝ (mvfderiv I f y v) (mvfderiv I f y w))
     {X Y : Π y : M, TangentSpace I y} (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
     (w : TangentSpace I x) :
@@ -86,17 +87,18 @@ theorem IsLeviCivitaConnection.inner_apply_eq_inner_mvfderiv (h : cov.IsLeviCivi
   have hdiff {U V W : Π y : M, TangentSpace I y} (hV : MDiffAt (T% V) x)
       (hW : MDiffAt (T% W) x) :
       mvfderiv I (fun y ↦ inner ℝ (V y) (W y)) x (U x) = A U V W + A U W V := by
-    have heq : (fun y ↦ inner ℝ (V y) (W y)) =
+    have heq : (fun y ↦ inner ℝ (V y) (W y)) =ᶠ[𝓝 x]
         fun y ↦ inner ℝ (mvfderiv I f y (V y)) (mvfderiv I f y (W y)) :=
-      funext fun y ↦ hg y (V y) (W y)
-    rw [heq, TauCeti.mvfderiv_inner_apply (TauCeti.mdifferentiableAt_mvfderiv_apply hf le_rfl hV)
+      hg.mono fun y hy ↦ hy (V y) (W y)
+    rw [heq.mvfderiv_eq,
+      TauCeti.mvfderiv_inner_apply (TauCeti.mdifferentiableAt_mvfderiv_apply hf le_rfl hV)
       (TauCeti.mdifferentiableAt_mvfderiv_apply hf le_rfl hW),
       real_inner_comm _ (mvfderiv I f x (V x))]
   -- The differential of the immersion carries brackets to commutators of ambient derivatives.
   have hbracket {U V W : Π y : M, TangentSpace I y} (hU : MDiffAt (T% U) x)
       (hV : MDiffAt (T% V) x) :
       inner ℝ (mlieBracket I U V x) (W x) = A U V W - A V U W := by
-    rw [hg, mvfderiv_mlieBracket hf hn hU hV, inner_sub_left]
+    rw [hg.self_of_nhds, mvfderiv_mlieBracket hf hn hU hV, inner_sub_left]
   have hk := h.two_inner_eq_koszul hX hY hZ
   rw [TauCeti.Manifold.koszul_apply, hdiff hY hZ, hdiff hZ hX, hdiff hX hY,
     hbracket hX hY, hbracket hX hZ, hbracket hY hZ] at hk

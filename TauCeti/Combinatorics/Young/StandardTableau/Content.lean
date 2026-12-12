@@ -289,6 +289,12 @@ theorem swap_apply (k : ℕ) (hk : k + 1 < μ.card) (h) (c : ↥μ.cells) :
     T.swap k hk h c = Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩ (T c) := by
   rw [← toTableau_apply, toTableau_swap, YoungTableau.relabel_apply, toTableau_apply]
 
+/-- Exchanging the labels `k` and `k + 1` of a standard tableau negates their axial distance. -/
+theorem axialDistance_swap (k : ℕ) (hk : k + 1 < μ.card) (h) :
+    YoungTableau.axialDistance (T.swap k hk h).toTableau k hk =
+      -YoungTableau.axialDistance T.toTableau k hk := by
+  rw [toTableau_swap, YoungTableau.axialDistance_relabel_swap]
+
 /-- The axial distance of the labels `k` and `k + 1` of a standard tableau is nonzero. -/
 theorem axialDistance_ne_zero (k : ℕ) (hk : k + 1 < μ.card) :
     YoungTableau.axialDistance T.toTableau k hk ≠ 0 := by
@@ -413,7 +419,7 @@ theorem swap_mem_range_extend_iff (hc : YoungDiagram.IsCorner μ c) (T : Standar
     rw [extend_swap, toTableau_swap, toTableau_swap, hV]
   refine ⟨fun ⟨V, hV⟩ => ?_, fun ⟨V, hV⟩ => key T V hV h⟩
   have h' : |YoungTableau.axialDistance (T.swap k (by omega) h).toTableau k (by omega)| ≠ 1 := by
-    rwa [toTableau_swap, YoungTableau.axialDistance_relabel_swap, abs_neg]
+    rwa [axialDistance_swap, abs_neg]
   simpa using key _ V hV h'
 
 end StandardYoungTableau

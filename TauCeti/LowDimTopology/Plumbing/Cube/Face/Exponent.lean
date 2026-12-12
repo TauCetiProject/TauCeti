@@ -8,27 +8,18 @@ module
 public import TauCeti.LowDimTopology.Plumbing.Cube.Generator
 
 /-!
-# Exponent sums around plumbing-lattice face squares
+# The lower-face exponent as a weight difference
 
 The cubical generators for lattice homology have two codimension-one faces in each direction:
 a lower face and an upper face. The `U`-exponents attached to these faces are differences between
-the cube weight and the face weight. This file records the corresponding codimension-two
-bookkeeping: in a square determined by two distinct directions, the sum of the two exponents along
-one path equals the sum along the other path.
-
-These identities are the weight part of the standard `∂² = 0` cubical cancellation in Némethi's
-lattice homology. `Cube/Generator` already proves that the two paths around each square reach
-the same codimension-two generator; the lemmas here add that they also carry the same total
-`U`-power.
+the cube weight and the face weight. `Cube/Generator` states the lower-face exponent through the
+cube with a direction erased; this file restates it through the lower face itself, matching the
+statement of the upper-face exponent.
 
 ## Main results
 
-* `TauCeti.PlumbingCube.characteristicLowerFaceExponent_add_lowerFace_comm`: lower-lower square.
-* `TauCeti.PlumbingCube.characteristicUpperFaceExponent_add_upperFace_comm`: upper-upper square.
-* `TauCeti.PlumbingCube.characteristicLowerFaceExponent_add_upperFace_comm`: lower-then-upper
-  equals upper-then-lower.
-* `TauCeti.PlumbingCube.characteristicUpperFaceExponent_add_lowerFace_comm`: upper-then-lower
-  equals lower-then-upper.
+* `TauCeti.PlumbingCube.characteristicLowerFaceExponent_natCast_lowerFace`: the lower-face
+  exponent, cast to `ℤ`, is the cube weight minus the lower-face weight.
 
 ## References
 
@@ -43,7 +34,7 @@ namespace PlumbingCube
 
 variable {V : Type*} [DecidableEq V] [Fintype V]
 variable (P : PlumbingGraph V) (k : P.characteristicVectors)
-variable (C : PlumbingCube V) {v w : V}
+variable (C : PlumbingCube V) {v : V}
 
 /-- The lower-face exponent, cast back to `ℤ`, is the difference between the bundled cube weight
 and the lower face weight. -/
@@ -57,74 +48,6 @@ theorem characteristicLowerFaceExponent_natCast_lowerFace
     · simp
     · simp
   rw [hface]
-
-/-- The lower-lower codimension-two square has the same total `U`-exponent along either path. -/
-theorem characteristicLowerFaceExponent_add_lowerFace_comm
-    (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
-    characteristicLowerFaceExponent P k C v +
-        characteristicLowerFaceExponent P k (C.lowerFace v hv) w =
-      characteristicLowerFaceExponent P k C w +
-        characteristicLowerFaceExponent P k (C.lowerFace w hw) v := by
-  apply Nat.cast_injective (R := ℤ)
-  rw [Int.natCast_add, Int.natCast_add]
-  rw [characteristicLowerFaceExponent_natCast_lowerFace P k C hv,
-    characteristicLowerFaceExponent_natCast_lowerFace P k (C.lowerFace v hv)
-      (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw),
-    characteristicLowerFaceExponent_natCast_lowerFace P k C hw,
-    characteristicLowerFaceExponent_natCast_lowerFace P k (C.lowerFace w hw)
-      (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv)]
-  rw [C.lowerFace_lowerFace_comm hv hw hne]
-  omega
-
-/-- The upper-upper codimension-two square has the same total `U`-exponent along either path. -/
-theorem characteristicUpperFaceExponent_add_upperFace_comm
-    (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
-    characteristicUpperFaceExponent P k C (v := v) hv +
-        characteristicUpperFaceExponent P k (C.upperFace v hv)
-          (v := w)
-          (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
-      characteristicUpperFaceExponent P k C (v := w) hw +
-        characteristicUpperFaceExponent P k (C.upperFace w hw)
-          (v := v)
-          (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
-  apply Nat.cast_injective (R := ℤ)
-  rw [Int.natCast_add, Int.natCast_add]
-  rw [characteristicUpperFaceExponent_natCast, characteristicUpperFaceExponent_natCast,
-    characteristicUpperFaceExponent_natCast, characteristicUpperFaceExponent_natCast]
-  rw [C.upperFace_upperFace_comm hv hw hne]
-  omega
-
-/-- The lower-then-upper mixed codimension-two square has the same total `U`-exponent as the
-upper-then-lower path to the same corner. -/
-theorem characteristicLowerFaceExponent_add_upperFace_comm
-    (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
-    characteristicLowerFaceExponent P k C v +
-        characteristicUpperFaceExponent P k (C.lowerFace v hv)
-          (v := w)
-          (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne.symm hw) =
-      characteristicUpperFaceExponent P k C (v := w) hw +
-        characteristicLowerFaceExponent P k (C.upperFace w hw) v := by
-  apply Nat.cast_injective (R := ℤ)
-  rw [Int.natCast_add, Int.natCast_add]
-  rw [characteristicLowerFaceExponent_natCast_lowerFace P k C hv,
-    characteristicUpperFaceExponent_natCast, characteristicUpperFaceExponent_natCast,
-    characteristicLowerFaceExponent_natCast_lowerFace P k (C.upperFace w hw)
-      (by rw [upperFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv)]
-  rw [C.lowerFace_upperFace_comm hv hw hne]
-  omega
-
-/-- The upper-then-lower mixed codimension-two square has the same total `U`-exponent as the
-lower-then-upper path to the same corner. -/
-theorem characteristicUpperFaceExponent_add_lowerFace_comm
-    (hv : v ∈ C.directions) (hw : w ∈ C.directions) (hne : v ≠ w) :
-    characteristicUpperFaceExponent P k C (v := v) hv +
-        characteristicLowerFaceExponent P k (C.upperFace v hv) w =
-      characteristicLowerFaceExponent P k C w +
-        characteristicUpperFaceExponent P k (C.lowerFace w hw)
-          (v := v)
-          (by rw [lowerFace_directions]; exact Finset.mem_erase_of_ne_of_mem hne hv) := by
-  simpa [add_comm] using (characteristicLowerFaceExponent_add_upperFace_comm
-    (P := P) (k := k) (C := C) (v := w) (w := v) hw hv hne.symm).symm
 
 end PlumbingCube
 

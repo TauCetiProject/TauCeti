@@ -39,6 +39,8 @@ GTM 176 (2018), Proposition 2.44 and the discussion of the Riemannian density fo
 * `TauCeti.riemannianVolume_restrict_source`: on the source of each preferred chart, the
   Riemannian volume is the chart volume.
 * `TauCeti.eq_riemannianVolume_iff`: this property characterizes the Riemannian volume.
+* `TauCeti.riemannianVolume_eq_of_riemannianBundle_eq`: equal bundle metrics determine the same
+  volume measure.
 * `TauCeti.riemannianVolume_apply_of_subset`: the volume of a subset of a chart source is its
   chart volume.
 * `TauCeti.riemannianVolume_apply_eq_setLIntegral_of_subset`: the volume of a measurable subset
@@ -108,6 +110,18 @@ unique measure whose restriction to the source of each preferred chart is the ch
 metric Gram determinant. It is characterized by `TauCeti.eq_riemannianVolume_iff`. -/
 def riemannianVolume : Measure M :=
   (existsUnique_restrict_eq_chartRiemannianVolume I M).exists.choose
+
+/-- Reinstalling the same bundle metric preserves the Riemannian volume measure. -/
+theorem riemannianVolume_eq_of_riemannianBundle_eq :
+    let ambient : RiemannianBundle (fun x : M ↦ TangentSpace I x) := inferInstance
+    let μ := riemannianVolume I M
+    ∀ (b : RiemannianBundle (fun x : M ↦ TangentSpace I x)) (_ : b = ambient)
+      (hcont : letI := b; IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)),
+      (letI := b; letI := hcont; riemannianVolume I M) = μ := by
+  intro ambient μ b hb hcont
+  -- Substitute the bundle before comparing its dependent continuity instances.
+  subst b
+  rfl
 
 /-- On the source of each preferred chart, the Riemannian volume is the chart volume. -/
 @[simp]

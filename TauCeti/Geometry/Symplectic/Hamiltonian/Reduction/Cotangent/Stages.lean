@@ -310,8 +310,8 @@ theorem subsingleton_and_nonempty_orbitRel_quotient_levelSubMulAction_quotient
     -- Covectors of `μ⁻¹(0)` over `g` and `g'` are related by `g' g⁻¹`.
     set g := (z' : CotangentBundle I G).proj * (z : CotangentBundle I G).proj⁻¹
     have hg : (z' : CotangentBundle I G) = g • (z : CotangentBundle I G) :=
-      eq_of_proj_eq_of_momentMap_eq (by rw [proj_smul, smul_eq_mul, inv_mul_cancel_right])
-        (by rw [momentMap_smul, hz, hz', map_zero])
+      (proj_mul_inv_proj_smul_eq_of_mem_stabilizer hz' hz
+        (by rw [Representation.stabilizer_zero]; exact Subgroup.mem_top _)).symm
     refine (h₁.quotientMk_eq_quotientMk_iff_levelSubMulAction _ _).2 ⟨QuotientGroup.mk' N g⁻¹, ?_⟩
     exact (congrArg (QuotientGroup.mk' N g⁻¹ • ·)
       (hμ.quotientMk_eq_smul_quotientMk_subtypeLevel hN g z z' hg)).trans

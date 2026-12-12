@@ -39,6 +39,8 @@ in `TauCeti.Algebra.MonoidAlgebra.Exactness`.
   `|G| • c` is the constant combination `∑ g, single g c`; for `c = 1` this is the norm.
 * `MonoidAlgebra.lift_one_apply`: lifting the trivial character is the augmentation followed by
   `algebraMap`.
+* `MonoidAlgebra.algebraMap_augmentation_of_subsingleton`: over a one-element monoid the
+  augmentation is inverse to `algebraMap`.
 * `TauCeti.augmentation_subgroupCharSum`: the augmentation of the character sum
   `∑_{h ∈ H} χ(h) h` is `∑_{h ∈ H} χ(h)`, so that of the norm element of `H` is its order.
 
@@ -168,6 +170,16 @@ theorem lift_one_apply {R : Type u} [CommSemiring R] {A : Type w} [Semiring A] [
   | zero => simp
   | add x y hx hy => simp [hx, hy]
   | single k r => simp [lift_single, Algebra.smul_def]
+
+/-- Over a monoid with one element, the coefficient-sum augmentation is inverse to `algebraMap`:
+every element of `R[K]` is the scalar given by its augmentation. -/
+theorem algebraMap_augmentation_of_subsingleton {R : Type u} [CommSemiring R] {K : Type v}
+    [Monoid K] [Subsingleton K] (x : MonoidAlgebra R K) :
+    algebraMap R (MonoidAlgebra R K) (augmentation R K x) = x := by
+  induction x using induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | single k r => simp [coe_algebraMap, Subsingleton.elim k 1]
 
 end MonoidAlgebra
 

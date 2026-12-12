@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Injective.Torsion
-public import TauCeti.Algebra.Module.Torsion.FreeQuotient
+public import TauCeti.Algebra.Module.Torsion.Free.Quotient
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 import TauCeti.Algebra.Homology.Linear
 

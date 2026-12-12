@@ -152,11 +152,11 @@ theorem mono (hIJ : I ≤ J) (hN : IsAltMod I N) : IsAltMod J N :=
 /-- A ring morphism carrying `I` into `J` carries matrices alternating modulo `I` to matrices
 alternating modulo `J`. -/
 theorem map {T F : Type*} [CommSemiring T] [FunLike F S T] [RingHomClass F S T] {J : Ideal T}
-    (hN : IsAltMod I N) (f : F) (hIJ : I.map f ≤ J) : IsAltMod J (N.map f) :=
-  of_mem (fun i => hIJ (Ideal.mem_map_of_mem f (hN.diag_mem i)))
+    (hN : IsAltMod I N) (f : F) (hIJ : I.map (f : S →+* T) ≤ J) : IsAltMod J (N.map f) :=
+  of_mem (fun i => hIJ (Ideal.mem_map_of_mem (f : S →+* T) (hN.diag_mem i)))
     fun i j => by
       rw [Matrix.map_apply, Matrix.map_apply, ← map_add]
-      exact hIJ (Ideal.mem_map_of_mem f (hN.add_transpose_mem i j))
+      exact hIJ (Ideal.mem_map_of_mem (f : S →+* T) (hN.add_transpose_mem i j))
 
 end IsAltMod
 
@@ -211,9 +211,10 @@ theorem IsAltMod.apply_mem_of_map {T F : Type*} [CommSemiring T] [FunLike F S T]
     [RingHomClass F S T] {f : F} {J : Ideal T} {N : Matrix ι ι S} (h : IsAltMod J (N.map f))
     {x : S} (hx : x ∈ N.altRelationSet) : f x ∈ J := by
   -- `N` is alternating modulo the preimage of `J`, which therefore contains every relation.
-  have hcomap : IsAltMod (J.comap f) N :=
+  have hcomap : IsAltMod (J.comap (f : S →+* T)) N :=
     IsAltMod.of_mem (fun i => Ideal.mem_comap.mpr (h.diag_mem i)) fun i j => by
-      simpa only [Ideal.mem_comap, Matrix.map_apply, map_add] using h.add_transpose_mem i j
+      simpa only [Ideal.mem_comap, RingHom.coe_coe, Matrix.map_apply, map_add] using
+        h.add_transpose_mem i j
   exact Ideal.mem_comap.mp (span_altRelationSet_le_iff.mpr hcomap (Ideal.subset_span hx))
 
 end CommSemiring

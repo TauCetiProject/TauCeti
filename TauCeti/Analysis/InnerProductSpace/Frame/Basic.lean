@@ -36,8 +36,9 @@ isometry and its synthesis map a contraction. A weighted decomposition `∑ᵢ c
 nonnegative weights, such as the contact-point decomposition of John's theorem, makes `√cᵢ • uᵢ` a
 Parseval frame, which gives the synthesis bound `‖∑ᵢ cᵢ bᵢ uᵢ‖ ≤ (∑ᵢ cᵢ ‖bᵢ‖²)^(1/2)`.
 
-The definitions and the algebraic identities need no finiteness of `E`; the comparisons with
-adjoints and eigenvalues assume `E` finite-dimensional.
+The definitions and the algebraic identities need no finiteness of `E`. The comparisons with
+adjoints need completeness (bounded-map forms) or finite dimension (linear-map forms), and those
+with eigenvalues assume `E` finite-dimensional.
 
 ## Main declarations
 
@@ -55,6 +56,10 @@ adjoints and eigenvalues assume `E` finite-dimensional.
   coefficient space.
 * `Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator`: `A * Aᴴ` represents the frame
   operator of the columns of `A`.
+* `TauCeti.frameOperator_eq_id_iff_sum_mul_conj`: a family of coordinate vectors is a Parseval
+  frame exactly when its coordinates satisfy `∑ j, v j x * conj (v j y) = δ_{x y}`.
+* `ContinuousLinearMap.frameOperator_comp`, `LinearMap.frameOperator_comp`: applying a map `G`
+  to the family transports its frame operator to `G S G†`.
 * `TauCeti.overlapOperator`: the overlap operator `a ↦ (⟪uᵢ, ∑ⱼ aⱼ vⱼ⟫)ᵢ` of two families,
   with matrix `(⟪uᵢ, vⱼ⟫)ᵢⱼ` (`TauCeti.overlapOperator_eq_toEuclideanLin`); swapping the families
   gives the adjoint (`TauCeti.adjoint_overlapOperator`), and it is `S_u† S_v`
@@ -236,6 +241,23 @@ theorem _root_.Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator {𝕜 m 
   rw [Finset.sum_comm]
   simp only [mul_assoc, mul_comm (A i _)]
 
+open scoped ComplexConjugate in
+/-- A finite family in `EuclideanSpace 𝕜 m` is a Parseval frame exactly when its coordinates
+satisfy `∑ j, v j x * conj (v j y) = δ_{x y}`. -/
+theorem frameOperator_eq_id_iff_sum_mul_conj {m : Type*} [Fintype m] [DecidableEq m]
+    {v : ι → EuclideanSpace 𝕜 m} :
+    frameOperator 𝕜 v = LinearMap.id ↔
+      ∀ x y, ∑ j, v j x * conj (v j y) = if x = y then 1 else 0 := by
+  let A : Matrix m ι 𝕜 := Matrix.of fun x j ↦ v j x
+  -- Write `v` as the columns of `A`, to use the matrix form of the frame operator.
+  have hv : v = fun j ↦ WithLp.toLp 2 (A.col j) := by
+    funext j
+    ext x
+    simp only [A, Matrix.col_apply, Matrix.of_apply]
+  rw [hv, ← Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator, ← Matrix.toLpLin_one,
+    (Matrix.toEuclideanLin (𝕜 := 𝕜)).injective.eq_iff, ← Matrix.ext_iff]
+  simp [A, Matrix.mul_apply, Matrix.one_apply]
+
 /-- The sesquilinear form of the frame operator is the inner product of analysis
 coefficients. -/
 theorem inner_frameOperator_left (v : ι → E) (x y : E) :
@@ -272,6 +294,38 @@ theorem isPositive_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsPositiv
 /-- The Gram operator is symmetric. -/
 theorem isSymmetric_gramOperator (v : ι → E) : (gramOperator 𝕜 v).IsSymmetric :=
   (isPositive_gramOperator v).isSymmetric
+
+/-! ### Transport of frame operators along maps -/
+
+section Transport
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- Applying a bounded map `G` between Hilbert spaces to the vectors of a family transports its
+frame operator to `G S G†`. The family need not be tight or span the source.
+
+This is the frame expansion in `New.Data.comparisonOp_eq_sum` in
+`grh/src/New/OneLift/LiftVolumeHeight.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at
+`72fead102f663d5c7a407964a13dc0cf9d977207`. -/
+theorem _root_.ContinuousLinearMap.frameOperator_comp [CompleteSpace E] [CompleteSpace F]
+    (G : E →L[𝕜] F) (v : ι → E) :
+    frameOperator 𝕜 (G ∘ v) =
+      G.toLinearMap ∘ₗ frameOperator 𝕜 v ∘ₗ (ContinuousLinearMap.adjoint G).toLinearMap := by
+  ext x
+  simp [frameOperator_apply, ContinuousLinearMap.adjoint_inner_right]
+
+/-- Applying a linear map `G` between finite-dimensional spaces to the vectors of a family
+transports its frame operator to `G S G†`. -/
+theorem _root_.LinearMap.frameOperator_comp [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (G : E →ₗ[𝕜] F) (v : ι → E) :
+    frameOperator 𝕜 (G ∘ v) = G ∘ₗ frameOperator 𝕜 v ∘ₗ G.adjoint := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := FiniteDimensional.completeSpace 𝕜 F
+  rw [LinearMap.adjoint_eq_toCLM_adjoint]
+  simpa using G.toContinuousLinearMap.frameOperator_comp v
+
+end Transport
 
 /-! ### The overlap operator of two families -/
 

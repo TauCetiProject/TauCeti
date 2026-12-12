@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
+public import TauCeti.Topology.Compactification.OnePoint.Nhds
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
 /-!
-# Colliding marked points and constant ghost components
+# Colliding marked points, ghost components and marks on bubbles
 
 In Gromov compactness for maps with marked points, two or more marked points of the domain may
 converge to the same point `z₀`. If the maps themselves converge near `z₀`, nothing bubbles off
@@ -44,8 +45,30 @@ Both together give one level of the ghost tree at a collision point
 (`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_smul`). This is
 the counterpart, for marked points, of rescaling at a point where the derivatives blow up
 (`TauCeti.exists_tendsto_norm_fderiv_rescale_le`), which produces a nonconstant bubble instead.
-Collisions of marks at a point where the derivatives blow up, where the marks are distributed
-over the bubble tree, are not treated here.
+
+**Marks at a bubbling point.** Where the derivatives blow up, the marks converging there are
+distributed over the bubble tree. A level of the tree is given by rescaling the maps at centres
+`c n` by scales `ε n`, the maps `w ↦ u n (c n + ε n • w)` converging locally uniformly off the
+finitely many bubbling points of the level; each mark `z k n` is read in the coordinate of the
+level, `(ε n)⁻¹ • (z k n - c n)`.
+
+* Along a subsequence every rescaled mark converges in the one-point compactification of the
+  domain, the Riemann sphere of the level when the domain is the plane
+  (`TendstoLocallyUniformlyOn.exists_strictMono_tendsto_coe_inv_smul_sub`). A mark whose limit
+  `w` is not a bubbling point lies on the level there: its images converge to the value of the
+  limit map at `w` (`TendstoLocallyUniformlyOn.tendsto_comp_of_tendsto_inv_smul_sub`). A mark
+  whose limit is the point at infinity escapes every bounded set of the level
+  (`TauCeti.tendsto_coe_infty_iff_tendsto_cobounded`) and leaves it towards the level below.
+  Marks whose limit is a bubbling point are not treated here.
+* Marks with the same limit on the level, away from its bubbling points, collide there, and are
+  separated by a constant ghost component attached to the level at that point, found by rescaling
+  the level once more at the marks
+  (`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul`). The
+  ghost is a rescaling of the original maps at a mark by the product of the two scales.
+
+The marks that leave a level through infinity but still converge to the bubbling point below lie
+in the neck between the two levels; placing them, on ghost components in the neck, needs the
+estimates on the necks and is not treated here.
 
 ## Main results
 
@@ -55,6 +78,12 @@ over the bubble tree, are not treated here.
   subsequence, to at least two distinct points.
 * `TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_smul`: the ghost
   component at a collision of marks.
+* `TendstoLocallyUniformlyOn.tendsto_comp_of_tendsto_inv_smul_sub`: a mark converging to a point
+  of a level that is not a bubbling point has images converging to the value of the level there.
+* `TendstoLocallyUniformlyOn.exists_strictMono_tendsto_coe_inv_smul_sub`: the marks at a level of
+  the bubble tree converge, along a subsequence, in the one-point compactification of its domain.
+* `TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul`: the
+  ghost component at marks colliding on a level of the bubble tree.
 
 ## References
 
@@ -184,5 +213,98 @@ theorem exists_strictMono_tendstoLocallyUniformly_comp_add_smul [ProperSpace E]
   -- Along the subsequence the maps still converge locally uniformly.
   exact (hu.comp_tendsto hφ.tendsto_atTop).tendstoLocallyUniformly_comp_add_smul hU hv
     ((hz k₀).comp hφ.tendsto_atTop) (hε.comp hφ.tendsto_atTop)
+
+/-- **A mark on a bubble.** Let the maps `u n` rescaled at centres `c n` by nonzero scales `ε n`,
+`w ↦ u n (c n + ε n • w)`, converge locally uniformly on a neighbourhood `U` of `w₀` to a map `v`
+continuous at `w₀`, as near a point of a level of the bubble tree that is not a bubbling point of
+that level. If marks `z n`, read in the rescaled coordinate `(ε n)⁻¹ • (z n - c n)`, converge to
+`w₀`, then their images `u n (z n)` converge to `v w₀`: the mark lies on the level at `w₀`. -/
+theorem tendsto_comp_of_tendsto_inv_smul_sub {u : ι → E → X} {ε : ι → ℝ} {z : ι → E}
+    {w₀ : E} (hu : TendstoLocallyUniformlyOn (fun n w ↦ u n (c n + ε n • w)) v l U)
+    (hU : U ∈ 𝓝 w₀) (hv : ContinuousAt v w₀) (hε : ∀ᶠ n in l, ε n ≠ 0)
+    (hz : Tendsto (fun n ↦ (ε n)⁻¹ • (z n - c n)) l (𝓝 w₀)) :
+    Tendsto (fun n ↦ u n (z n)) l (𝓝 (v w₀)) := by
+  refine (hu.tendsto_comp hv.continuousWithinAt (mem_of_mem_nhds hU)
+    (by rwa [nhdsWithin_eq_nhds.2 hU])).congr' ?_
+  filter_upwards [hε] with n hn
+  rw [smul_inv_smul₀ hn, add_sub_cancel]
+
+/-- **The marks at a level of the bubble tree.** Let the maps `u n` rescaled at centres `c n` by
+nonzero scales `ε n`, `w ↦ u n (c n + ε n • w)`, converge locally uniformly on an open set `U` of
+a proper (for instance finite dimensional) domain to a map `v` continuous on `U`, as off the finite
+set of bubbling points of a level of the bubble tree, and let finitely many marks `z k n` be
+given. Then along a subsequence every mark, read in the rescaled coordinate
+`(ε n)⁻¹ • (z k n - c n)`, converges to a point `ζ k` of the one-point compactification of the
+domain, the Riemann sphere of the level when the domain is the plane, and
+
+* if `ζ k` is a point `w` of `U`, the images `u n (z k n)` converge to `v w`, so the mark lies on
+  the level at `w`;
+* if `ζ k = ∞`, the rescaled marks escape every bounded set
+  (`TauCeti.tendsto_coe_infty_iff_tendsto_cobounded`), so the mark leaves the level through its
+  point at infinity, towards the level below.
+
+The theorem gives no information about a limit `ζ k` that is a point outside `U`.
+
+Marks with the same limit in `U` collide on the level, and are separated by a ghost component
+there (`TendstoLocallyUniformlyOn.exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul`). -/
+theorem exists_strictMono_tendsto_coe_inv_smul_sub [ProperSpace E] {u : ℕ → E → X}
+    {c : ℕ → E} {ε : ℕ → ℝ} {κ : Type*} [Finite κ] (z : κ → ℕ → E)
+    (hu : TendstoLocallyUniformlyOn (fun n w ↦ u n (c n + ε n • w)) v atTop U) (hU : IsOpen U)
+    (hv : ContinuousOn v U) (hε : ∀ n, ε n ≠ 0) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ ζ : κ → OnePoint E,
+      (∀ k, Tendsto (fun n ↦ (((ε (φ n))⁻¹ • (z k (φ n) - c (φ n)) : E) : OnePoint E)) atTop
+        (𝓝 (ζ k))) ∧
+      ∀ k, ∀ w ∈ U, ζ k = w → Tendsto (fun n ↦ u (φ n) (z k (φ n))) atTop (𝓝 (v w)) := by
+  -- The rescaled marks lie in the compact, first countable space `κ → OnePoint E`.
+  obtain ⟨ζ, -, φ, hφ, hlim⟩ := (isCompact_univ (X := κ → OnePoint E)).tendsto_subseq
+    (x := fun n k ↦ (((ε n)⁻¹ • (z k n - c n) : E) : OnePoint E)) fun _ ↦ mem_univ _
+  have hlim' (k : κ) := tendsto_pi_nhds.1 hlim k
+  refine ⟨φ, hφ, ζ, hlim', fun k w hw hζ ↦ ?_⟩
+  have hk := hlim' k
+  rw [hζ] at hk
+  exact (hu.comp_tendsto hφ.tendsto_atTop).tendsto_comp_of_tendsto_inv_smul_sub
+    (hU.mem_nhds hw) (hv.continuousAt (hU.mem_nhds hw)) (Eventually.of_forall fun n ↦ hε _)
+    (OnePoint.isOpenEmbedding_coe.isInducing.tendsto_nhds_iff.2 hk)
+
+/-- **The ghost component at marks colliding on a bubble.** Let the maps `u n` rescaled at centres
+`c n` by nonzero scales `ε n`, `w ↦ u n (c n + ε n • w)`, converge locally uniformly on a
+neighbourhood `U` of `w₀` to a map `v` continuous at `w₀`, and let finitely many marks `z k n` of a
+proper (for instance finite dimensional) domain, read in the rescaled coordinate
+`(ε n)⁻¹ • (z k n - c n)`, all converge to `w₀`, with `z k₁ n ≠ z k₀ n` for every `n`. Then there
+are scales `δ n > 0` tending to `0` and a subsequence along which
+
+* the marks rescaled at `z k₀ n` by the composite scales `ε n * δ n` converge to points `ζ k` of
+  the closed unit ball, with `ζ k₀ = 0` and `‖ζ k‖ = 1` for some `k`, so at least two distinct
+  points;
+* the maps rescaled in the same way, `w ↦ u n (z k₀ n + (ε n * δ n) • w)`, converge locally
+  uniformly to the constant map at `v w₀`.
+
+So the marks are separated on a constant ghost component attached to the level at `w₀`, whose
+coordinate is that of the level rescaled again at the marks. -/
+theorem exists_strictMono_tendstoLocallyUniformly_comp_add_mul_smul [ProperSpace E]
+    {u : ℕ → E → X} {c : ℕ → E} {ε : ℕ → ℝ} {w₀ : E} {κ : Type*} [Finite κ] {z : κ → ℕ → E}
+    {k₀ k₁ : κ} (hu : TendstoLocallyUniformlyOn (fun n w ↦ u n (c n + ε n • w)) v atTop U)
+    (hU : U ∈ 𝓝 w₀) (hv : ContinuousAt v w₀) (hε : ∀ n, ε n ≠ 0)
+    (hz : ∀ k, Tendsto (fun n ↦ (ε n)⁻¹ • (z k n - c n)) atTop (𝓝 w₀))
+    (hne : ∀ n, z k₁ n ≠ z k₀ n) :
+    ∃ δ : ℕ → ℝ, (∀ n, 0 < δ n) ∧ Tendsto δ atTop (𝓝 0) ∧
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ ζ : κ → E, ζ k₀ = 0 ∧ (∀ k, ‖ζ k‖ ≤ 1) ∧
+        (∃ k, ‖ζ k‖ = 1) ∧
+        (∀ k, Tendsto (fun n ↦ (ε (φ n) * δ (φ n))⁻¹ • (z k (φ n) - z k₀ (φ n))) atTop
+          (𝓝 (ζ k))) ∧
+        TendstoLocallyUniformly (fun n w ↦ u (φ n) (z k₀ (φ n) + (ε (φ n) * δ (φ n)) • w))
+          (fun _ ↦ v w₀) atTop := by
+  -- Apply the ghost component at colliding marks,
+  -- `exists_strictMono_tendstoLocallyUniformly_comp_add_smul`, to the rescaled maps and marks.
+  set y : κ → ℕ → E := fun k n ↦ (ε n)⁻¹ • (z k n - c n)
+  have hy (k : κ) (n : ℕ) : c n + ε n • y k n = z k n := by
+    simp only [y, smul_inv_smul₀ (hε n), add_sub_cancel]
+  have hyne (n : ℕ) : y k₁ n ≠ y k₀ n := fun h ↦ hne n (by rw [← hy k₁ n, h, hy])
+  obtain ⟨δ, hδ, hδ0, φ, hφ, ζ, hζ₀, hζ, hζ₁, hlim, hconv⟩ :=
+    hu.exists_strictMono_tendstoLocallyUniformly_comp_add_smul hU hv hz hyne
+  refine ⟨δ, hδ, hδ0, φ, hφ, ζ, hζ₀, hζ, hζ₁, fun k ↦ (hlim k).congr fun n ↦ ?_, ?_⟩
+  · simp only [← smul_sub, smul_smul, sub_sub_sub_cancel_right, mul_inv, mul_comm]
+  · convert hconv using 3 with n w
+    rw [smul_add, ← add_assoc, hy, smul_smul]
 
 end TendstoLocallyUniformlyOn

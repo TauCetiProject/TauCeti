@@ -76,7 +76,8 @@ theorem IsLeviCivitaConnection.inner_alongMap_eq_inner_mvfderiv
         (fun y ↦ inner ℝ (mvfderiv J i (g y) (S y))
           (((fun z ↦ mvfderiv J i z (Y z)) ∘ g) y)) :=
     funext fun y ↦ hisom (g y) (S y) (Y (g y))
-  have hGauss := hcov.inner_apply_eq_inner_mvfderiv hi hisom hZ hY (S x)
+  have hGauss := hcov.inner_apply_eq_inner_mvfderiv hi
+    (Filter.Eventually.of_forall hisom) hZ hY (S x)
   rw [hz] at hGauss
   rw [hpair, hAmb, alongMap_pullback (J := I) (X := Y) cov g hg hY,
     ContinuousLinearMap.comp_apply, hy] at hDom

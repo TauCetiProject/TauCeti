@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.FieldTheory.Separable
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Reducing the roots of an integer polynomial along a ring homomorphism
@@ -21,6 +22,11 @@ bijection between the root sets.
 The main case is `R = 𝔽_p` with `M` a number field and `k` a residue field of `𝓞 M`: there `f` is
 separable as soon as `f mod p` is squarefree, as `𝔽_p` is perfect.
 
+Without separability over `k`, but with `f` separable over `ℚ`, the roots of `f` in `M` are still
+distinct algebraic integers, so `f` over `k` is the product of the linear factors at their
+reductions. Distinct roots may now reduce to the same root of `f` in `k`, and the number of roots
+reducing to `z` is the multiplicity of `z` as a root of `f` over `k`.
+
 ## Main results
 
 * `TauCeti.NumberField.exists_multiset_map_algebraMap_eq_roots`: a monic integer polynomial which
@@ -28,6 +34,9 @@ separable as soon as `f mod p` is squarefree, as `𝔽_p` is perfect.
   roots map onto the roots in `M`.
 * `TauCeti.NumberField.splits_and_exists_rootSet_equiv_of_separable_map`: `f` splits in `k`, and
   reduction along `ρ` is a bijection from the roots of `f` in `M` onto the roots of `f` in `k`.
+* `TauCeti.NumberField.splits_and_exists_card_fiber_eq_rootMultiplicity`: without separability
+  over `k`, but with separability over `ℚ`, `f` splits in `k` and reduction along `ρ` puts over
+  each `z : k` as many roots of `f` in `M` as the multiplicity of `z` as a root of `f` over `k`.
 -/
 
 public section
@@ -126,5 +135,49 @@ theorem splits_and_exists_rootSet_equiv_of_separable_map (hf : f.Monic)
   refine ⟨hk ▸ Splits.multisetProd fun g hg => ?_, Equiv.ofBijective red hbij, hred⟩
   obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hg
   exact Splits.X_sub_C a
+
+/-- **Reducing the roots of `f` when the reduction has repeated roots.** Let `f` be monic,
+separable over `ℚ` and split in `M`, and let `ρ : 𝓞 M →+* k` be a ring homomorphism to a
+domain. Then `f` splits over `k`, and reduction of the roots of `f` in `M` along `ρ` puts over
+each `z : k` exactly as many roots as the multiplicity of `z` as a root of `f` over `k`. No
+separability of `f` over `k` is
+assumed: distinct roots in `M` may reduce to the same root in `k`. -/
+theorem splits_and_exists_card_fiber_eq_rootMultiplicity (hf : f.Monic)
+    (hsep : (f.map (Int.castRingHom ℚ)).Separable)
+    (hsplit : ((f.map (Int.castRingHom ℚ)).map (algebraMap ℚ M)).Splits)
+    {k : Type*} [CommRing k] [IsDomain k] [DecidableEq k] (ρ : 𝓞 M →+* k) :
+    (f.map (Int.castRingHom k)).Splits ∧ ∃ r : (f.map (Int.castRingHom ℚ)).rootSet M → k,
+      (∀ (x : (f.map (Int.castRingHom ℚ)).rootSet M) (y : 𝓞 M),
+        algebraMap (𝓞 M) M y = x → r x = ρ y) ∧
+      ∀ z, Fintype.card {x // r x = z} = (f.map (Int.castRingHom k)).rootMultiplicity z := by
+  classical
+  obtain ⟨t, ht, hfO⟩ := exists_multiset_map_algebraMap_eq_roots hf hsplit
+  -- `f` is separable over `ℚ`, so its roots in `𝓞 M` are distinct.
+  have hnodup : t.Nodup := Multiset.Nodup.of_map _ (ht ▸ nodup_roots hsep.map)
+  -- Reducing, `f` over `k` is the product of the `X - ρ a` over the distinct roots `a ∈ t`.
+  have hk : f.map (Int.castRingHom k) = ∏ a ∈ t.toFinset, (X - C (ρ a)) := by
+    rw [Finset.prod_eq_multiset_prod, Multiset.toFinset_val, hnodup.dedup,
+      RingHom.ext_int (Int.castRingHom k) (ρ.comp (algebraMap ℤ (𝓞 M))), ← Polynomial.map_map,
+      hfO]
+    simp [Polynomial.map_multiset_prod, Multiset.map_map]
+  have hmem : ∀ x, x ∈ (f.map (Int.castRingHom ℚ)).rootSet M ↔
+      ∃ a ∈ t, algebraMap (𝓞 M) M a = x := fun x => by
+    rw [rootSet_def, Finset.mem_coe, Multiset.mem_toFinset, aroots_def, ← ht, Multiset.mem_map]
+  -- The root of `f` in `𝓞 M` above a root in `M`.
+  let lift (x : (f.map (Int.castRingHom ℚ)).rootSet M) : 𝓞 M := ((hmem x).mp x.property).choose
+  have hlift (x : (f.map (Int.castRingHom ℚ)).rootSet M) :
+      lift x ∈ t ∧ algebraMap (𝓞 M) M (lift x) = x := ((hmem x).mp x.property).choose_spec
+  refine ⟨hk ▸ Splits.prod fun a _ => Splits.X_sub_C (ρ a), fun x => ρ (lift x), fun x y hy => ?_,
+    fun z => ?_⟩
+  · exact congrArg ρ (FaithfulSMul.algebraMap_injective (𝓞 M) M ((hlift x).2.trans hy.symm))
+  rw [hk, rootMultiplicity_prod_X_sub_C_map, Fintype.card_subtype]
+  refine Finset.card_bij (fun x _ => lift x) (fun x hx => ?_) (fun x _ x' _ h => ?_) fun a ha => ?_
+  · simpa [hlift x] using hx
+  · exact Subtype.ext ((hlift x).2.symm.trans (h ▸ (hlift x').2))
+  · obtain ⟨hat, rfl⟩ := Finset.mem_filter.mp ha
+    let x : (f.map (Int.castRingHom ℚ)).rootSet M :=
+      ⟨_, (hmem _).mpr ⟨a, Multiset.mem_toFinset.mp hat, rfl⟩⟩
+    have hx : lift x = a := FaithfulSMul.algebraMap_injective (𝓞 M) M (hlift x).2
+    exact ⟨x, by simp [hx], hx⟩
 
 end TauCeti.NumberField

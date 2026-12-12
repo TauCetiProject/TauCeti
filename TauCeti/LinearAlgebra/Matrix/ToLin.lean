@@ -472,6 +472,16 @@ end LinearEquiv
 
 namespace Matrix
 
+/-- Evaluate a matrix on a finitely supported vector in the standard basis by multiplying
+its coefficient function and reading the result in the target basis. -/
+theorem toLin_basisSingleOne_apply {R m n V : Type*} [CommSemiring R] [Fintype n]
+    [Finite m] [DecidableEq n] [AddCommMonoid V] [Module R V]
+    (M : Matrix m n R) (b : Module.Basis m R V) (a : n →₀ R) :
+    M.toLin Finsupp.basisSingleOne b a = b.equivFun.symm (M *ᵥ (a : n → R)) := by
+  apply b.equivFun.injective
+  rw [LinearEquiv.apply_symm_apply, Module.Basis.equivFun_apply, Matrix.repr_toLin,
+    Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply]
+
 /-- Over an infinite field, the matrices with injective column action form an infinite set
 whenever the column index type has an element and embeds into the row index type. -/
 theorem infinite_setOf_injective_mulVecLin

@@ -232,6 +232,23 @@ theorem linearDualXEquiv_linearHomComplexTensorDualHomEquiv_f_apply
     Cochain.toSingleEquiv_apply, ModuleCat.hom_comp, LinearMap.comp_apply]
   exact congrArg _ (linearHomComplexHomEquiv_f_hom_apply_v_hom_apply F a (neg_add_cancel p) φ)
 
+/-- **Reading a functional transported along an isomorphism.** For an isomorphism
+`e : K ≅ A ⊗ B∨` and a chain map `F : K ⟶ R[0]`, the chain map `T` read from `e⁻¹ ≫ F` satisfies
+`φ (T a) = (-1)^p F z` whenever `e` sends `z` to `a ⊗ φ`. -/
+theorem linearDualXEquiv_linearHomComplexTensorDualHomEquiv_inv_comp_f_apply
+    {K : CochainComplex (ModuleCat.{v} R) ℤ} (e : K ≅ A ⊗ linearDual R B) (F : K ⟶ 𝟙_ _)
+    {p : ℤ} (a : A.X p) (φ : (linearDual R B).X (-p)) (z : K.X 0)
+    (hz : (e.hom.f 0).hom z =
+      (HomologicalComplex.ιTensorObj A (linearDual R B) p (-p) 0 (add_neg_cancel p)).hom (a ⊗ₜ φ)) :
+    linearDualXEquiv B (add_neg_cancel p) φ
+        (((linearHomComplexTensorDualHomEquiv R A B (e.inv ≫ F)).f p).hom a) =
+      p.negOnePow • (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom.hom
+        ((F.f 0).hom z) := by
+  rw [linearDualXEquiv_linearHomComplexTensorDualHomEquiv_f_apply, ← hz,
+    HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  congr 3
+  exact Iso.hom_inv_id_apply (HomologicalComplex.Hom.isoApp e 0) z
+
 /-- The chain map `F : A ⊗ B∨ ⟶ R[0]` of a chain map `T : A ⟶ B` takes the value
 `F (a ⊗ φ) = (-1)^p φ (T a)` on `a` in `Aᵖ` and a form `φ` on `Bᵖ`, of degree `-p`. -/
 @[simp]

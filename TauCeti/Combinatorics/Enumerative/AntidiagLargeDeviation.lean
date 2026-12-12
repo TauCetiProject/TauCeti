@@ -60,7 +60,7 @@ theorem sum_finsuppAntidiag_exp_neg_mul_div_le (s : Finset ι) {i : ι} (hi : i 
   let q : ℝ := s.card
   let M : ℝ := A.card
   have hq : 0 < q := Nat.cast_pos.mpr (card_pos.mpr ⟨i, hi⟩)
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  have _hN' : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   -- Evaluate the first and second raw moments exactly.
   have hfirst : (∑ f ∈ A, (f i : ℝ)) = N * M / q := by
     apply (eq_div_iff hq.ne').mpr

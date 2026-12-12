@@ -48,8 +48,9 @@ private theorem mapCompletionₐ_equiv_leftInverse :
       (F.ideal (k + 1)).comap (AlgHom.id R A) := by
     intro k a ha
     have hb := hi k (hf (σ k) ha)
-    simp only [Ideal.mem_comap, AlgEquiv.toAlgHom_apply, AlgEquiv.symm_apply_apply] at hb
-    simp only [Ideal.mem_comap, AlgHom.id_apply]
+    simp only [Ideal.mem_comap, RingHom.coe_coe, AlgEquiv.toAlgHom_apply,
+      AlgEquiv.symm_apply_apply] at hb
+    simp only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.id_apply]
     exact hb
   have h := F.mapCompletionₐ_comp G e.toAlgHom ρ hρ hf F e.symm.toAlgHom σ hσ hi
   simp only [AlgEquiv.symm_comp] at h
@@ -235,11 +236,11 @@ theorem completionEquiv_symm_mem_completionIdeal_iff (k : ℕ) (y : G.completion
   rw [completionEquiv_symm, completionEquiv_mem_completionIdeal_iff]
 
 /-- The completed equivalence identifies the completed filtration ideals by comap. -/
-@[simp]
 theorem completionIdeal_comap_completionEquiv (k : ℕ) :
     (G.completionIdeal k).comap (F.completionEquiv G e he).toAlgHom =
       F.completionIdeal k := by
   ext x
-  simp only [Ideal.mem_comap, AlgEquiv.coe_toAlgHom, completionEquiv_mem_completionIdeal_iff]
+  simp only [Ideal.mem_comap, RingHom.coe_coe, AlgEquiv.coe_toAlgHom,
+    completionEquiv_mem_completionIdeal_iff]
 
 end TauCeti.AlgFiltration

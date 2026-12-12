@@ -71,6 +71,7 @@ theorem map_congr_ae (P : ProjValMeasure X H) {f g : X → Y}
     P.map f hf = P.map g hg := by
   apply ext_of_diag
   intro x
+  rw [map_diag, map_diag]
   exact Measure.map_congr (P.ae_diag_of_ae x hfg)
 
 /-- Transport along the identity measurable map leaves the PVM unchanged. -/

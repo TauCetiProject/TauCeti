@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Double
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
+public import Mathlib.CategoryTheory.Linear.Basic
 
 /-!
 # Maps of two-term complexes
@@ -46,6 +47,8 @@ category with a zero object.
   `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
+* `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
+  is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
 
 public section
@@ -334,5 +337,38 @@ theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
   exact ExactAt.of_isZero (isZero_double_X g hi₀₁ k h₀ h₁)
 
 end Acyclic
+
+section Linear
+
+variable {S : Type*} [Semiring S] {C : Type u} [Category.{v} C] [Preadditive C] [Linear S C]
+  [HasZeroObject C] {X₀ X₁ : C} {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
+  (hi₀₁ : c.Rel i₀ i₁) (f : S)
+
+/-- The differential of the two-term complex `X₀ --f • g--> X₁` is `f` times that of
+`X₀ --g--> X₁`. Both complexes have the same terms by definition of `double`, so the two sides
+have the same type up to unfolding. -/
+lemma double_smul_d (g : X₀ ⟶ X₁) (i j : ι) :
+    (double (f • g) hi₀₁).d i j = f • (double g hi₀₁).d i j := by
+  -- The comparison isomorphisms `doubleXIso₀`, `doubleXIso₁` and the zero maps of the two
+  -- complexes agree up to unfolding `double`; each case closes by `rfl` once the differentials
+  -- are computed.
+  by_cases hne : i₀ = i₁
+  · -- When `i₀ = i₁`, both differentials vanish by definition of `double`.
+    have hz (φ : X₀ ⟶ X₁) : (double φ hi₀₁).d i j = 0 := dite_eq_right (by tauto)
+    rw [hz, hz, smul_zero]
+    rfl
+  by_cases hi : i = i₀
+  · subst hi
+    by_cases hj : j = i₁
+    · subst hj
+      rw [double_d _ hi₀₁ hne, double_d _ hi₀₁ hne]
+      simp only [Linear.comp_smul, Linear.smul_comp]
+      rfl
+    · rw [double_d_eq_zero₁ _ hi₀₁ _ _ hj, double_d_eq_zero₁ _ hi₀₁ _ _ hj, smul_zero]
+      rfl
+  · rw [double_d_eq_zero₀ _ hi₀₁ _ _ hi, double_d_eq_zero₀ _ hi₀₁ _ _ hi, smul_zero]
+    rfl
+
+end Linear
 
 end HomologicalComplex

@@ -310,11 +310,13 @@ private theorem memLp_two_and_eLpNorm_cutoffData_le (hp : 2 ≤ p)
     simpa using eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 1) hψf (ae_of_all _ fun x => by
       rw [norm_mul, one_mul, Real.norm_eq_abs]
       exact mul_le_of_le_one_left (norm_nonneg _) (hψ1 x)) p
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hG'p : MemLp G' p volume :=
-    memLp_iff.2 (hG'le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hG'le.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
       ENNReal.mul_lt_top ENNReal.ofReal_lt_top hum.eLpNorm_lt_top⟩))
   have hf'p : MemLp f' p volume :=
-    memLp_iff.2 (hf'le.trans_lt (ENNReal.add_lt_top.2 ⟨hf.eLpNorm_lt_top, ENNReal.add_lt_top.2
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (hf'le.trans_lt (ENNReal.add_lt_top.2
+      ⟨hf.eLpNorm_lt_top, ENNReal.add_lt_top.2
         ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top hG.eLpNorm_lt_top,
           ENNReal.mul_lt_top ENNReal.ofReal_lt_top hgm.eLpNorm_lt_top⟩⟩))
   -- Both data vanish off the compact support of `ψ`, so they lie in `L²`.
@@ -700,9 +702,8 @@ private theorem exists_forall_integral_eq_of_memLp_two (hp_top : p ≠ ⊤)
     {G : E → E} {f : E → ℝ} (hG : MemLp G p volume) (hf : MemLp f p volume) :
     ∃ v : W1p volume (⊤ : Opens E) p, IsWeakSolution a κ f G v := by
   -- Simple functions in `L² ∩ Lᵖ` approximating the data in `Lᵖ`.
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
-  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp0 hp_top
+  obtain ⟨sG, hsG, hGl⟩ := hG.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
+  obtain ⟨sf, hsf, hfl⟩ := hf.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub hp_top
   set Gk : ℕ → E → E := fun k => sG k
   set fk : ℕ → E → ℝ := fun k => sf k
   have hGk (k : ℕ) : MemLp (Gk k) p volume := hsG k p

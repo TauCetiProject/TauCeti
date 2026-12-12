@@ -17,9 +17,12 @@ For a bounded operator `K : X →L[𝕜] Y` between Hilbert spaces and a paramet
 which is `0` on a noninvertible operator. For `α > 0` the operator `α I + K* K` is coercive and
 hence invertible (`ContinuousLinearMap.IsPositive.isUnit_smul_one_add`), `x_α = R_α y`
 is the unique solution of the regularized normal equation `α x + K* K x = K* y`, and it is the
-unique minimizer of the Tikhonov functional `‖K x - y‖² + α ‖x‖²`. The operator norm of `R_α`
-is at most `‖K‖ / α` and at most `1 / (2 √α)`. In a singular system `(σ, e, g)` of `K` the
-Tikhonov operator filters the coefficients: `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`.
+unique minimizer of the Tikhonov functional `‖K x - y‖² + α ‖x‖²`. For `α > 0`, the operator norm
+of `R_α` is at most `‖K‖ / α` and at most `1 / (2 √α)`. For `α > 0` the operator `R_α` is continuous
+in `α`, and the residual `r = ‖K R_α y - y‖` is at least `‖y‖ - ‖K‖² ‖y‖ / α`; for every `α`,
+`α (‖y‖ - r) ≤ ‖K‖² r`. In a singular system
+`(σ, e, g)` of `K` and for `α > 0`, the Tikhonov operator filters the coefficients:
+`R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`.
 
 ## Main definitions
 
@@ -28,8 +31,13 @@ Tikhonov operator filters the coefficients: `R_α y = ∑ σᵢ / (α + σᵢ²)
 ## Main statements
 
 * `TauCeti.tikhonov_spec`: the normal equation and the variational characterization of `R_α y`.
-* `TauCeti.norm_tikhonov_le`: `‖R_α‖ ≤ ‖K‖ / α` and `‖R_α‖ ≤ 1 / (2 √α)`.
-* `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system.
+* `TauCeti.norm_tikhonov_le`: for `α > 0`, `‖R_α‖ ≤ ‖K‖ / α` and `‖R_α‖ ≤ 1 / (2 √α)`.
+* `TauCeti.continuousOn_tikhonov`: `R_α` is continuous in `α > 0`.
+* `TauCeti.norm_sub_div_le_norm_tikhonov_sub`: for `α > 0`,
+  `‖y‖ - ‖K‖² ‖y‖ / α ≤ ‖K R_α y - y‖`.
+* `TauCeti.mul_sub_norm_tikhonov_sub_le`: for every real `α`, `α (‖y‖ - r) ≤ ‖K‖² r` for the
+  residual `r`.
+* `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system for `α > 0`.
 * `ContinuousLinearMap.norm_sub_sq_add_mul_norm_sq_eq`: the Tikhonov functional around a
   solution of the normal equation `α x + K* K x = K* y`.
 
@@ -204,6 +212,58 @@ theorem norm_tikhonov_le {α : ℝ} (hα : 0 < α) :
     refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg y) two_ne_zero).1 ?_
     rw [mul_pow, mul_pow, Real.sq_sqrt hα.le]
     linarith
+
+/-- The Tikhonov operator `R_α` depends continuously on the parameter `α > 0`. -/
+theorem continuousOn_tikhonov : ContinuousOn (tikhonov K) (Set.Ioi 0) := by
+  intro α hα
+  have hA := K.isPositive_adjoint_comp_self.isUnit_smul_one_add (Set.mem_Ioi.1 hα)
+  have hcont : Continuous fun β : ℝ ↦ (β : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K := by fun_prop
+  -- `Ring.inverse` is continuous at the unit `α I + K* K`.
+  have hinv := ContinuousAt.comp_of_eq (NormedRing.inverse_continuousAt hA.unit)
+    hcont.continuousAt hA.unit_spec.symm
+  rw [funext (tikhonov_def K)]
+  exact (hinv.clm_comp continuousAt_const).continuousWithinAt
+
+/-- For `α > 0`, the residual of the Tikhonov solution satisfies
+`‖y‖ - ‖K‖² ‖y‖ / α ≤ ‖K R_α y - y‖`. -/
+theorem norm_sub_div_le_norm_tikhonov_sub {α : ℝ} (hα : 0 < α) (y : Y) :
+    ‖y‖ - ‖K‖ ^ 2 * ‖y‖ / α ≤ ‖K (tikhonov K α y) - y‖ := by
+  have hR := (norm_tikhonov_le K hα).1
+  have h1 : ‖K (tikhonov K α y)‖ ≤ ‖K‖ * (‖K‖ / α * ‖y‖) :=
+    (K.le_opNorm _).trans (mul_le_mul_of_nonneg_left
+      ((le_opNorm _ _).trans (mul_le_mul_of_nonneg_right hR (norm_nonneg _))) (norm_nonneg _))
+  have h2 := norm_sub_norm_le y (K (tikhonov K α y))
+  rw [norm_sub_rev] at h2
+  calc ‖y‖ - ‖K‖ ^ 2 * ‖y‖ / α = ‖y‖ - ‖K‖ * (‖K‖ / α * ‖y‖) := by ring
+    _ ≤ _ := by linarith
+
+/-- The residual `r = ‖K R_α y - y‖` of the Tikhonov solution bounds the parameter:
+`α (‖y‖ - r) ≤ ‖K‖² r`, for every real `α`. -/
+theorem mul_sub_norm_tikhonov_sub_le (α : ℝ) (y : Y) :
+    α * (‖y‖ - ‖K (tikhonov K α y) - y‖) ≤ ‖K‖ ^ 2 * ‖K (tikhonov K α y) - y‖ := by
+  by_cases hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)
+  swap
+  · have h0 : tikhonov K α y = 0 := by simp [tikhonov_def, Ring.inverse_non_unit _ hA]
+    rw [h0, map_zero, zero_sub, norm_neg, sub_self, mul_zero]
+    positivity
+  set v := tikhonov K α y
+  -- The normal equation in the form `α R_α y = K* (y - K R_α y)`.
+  have hnormal : (α : 𝕜) • v = adjoint K (y - K v) := by
+    rw [map_sub, ← smul_tikhonov_add_adjoint_apply K hA y, add_sub_cancel_right]
+  have hop := (adjoint K).le_opNorm (y - K v)
+  rw [← hnormal, norm_smul, RCLike.norm_ofReal, LinearIsometryEquiv.norm_map,
+    norm_sub_rev] at hop
+  have hlow : |‖y‖ - ‖K v - y‖| ≤ ‖K‖ * ‖v‖ := by
+    have := abs_norm_sub_norm_le y (y - K v)
+    rw [sub_sub_cancel, norm_sub_rev y] at this
+    exact this.trans (K.le_opNorm v)
+  calc α * (‖y‖ - ‖K v - y‖) ≤ |α| * |‖y‖ - ‖K v - y‖| := by
+        rw [← abs_mul]
+        exact le_abs_self _
+    _ ≤ |α| * (‖K‖ * ‖v‖) := mul_le_mul_of_nonneg_left hlow (abs_nonneg α)
+    _ = ‖K‖ * (|α| * ‖v‖) := by ring
+    _ ≤ ‖K‖ * (‖K‖ * ‖K v - y‖) := mul_le_mul_of_nonneg_left hop (norm_nonneg _)
+    _ = ‖K‖ ^ 2 * ‖K v - y‖ := by ring
 
 /-- **The Tikhonov filter.** In a singular system `(σ, e, g)` of `K` and for `α > 0`,
 `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`. -/

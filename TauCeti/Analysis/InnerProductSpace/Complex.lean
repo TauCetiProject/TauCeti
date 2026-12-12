@@ -50,6 +50,8 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.im_inner_eq_real_inner_I_smul`: `Im ⟪x, y⟫_ℂ = ⟪i x, y⟫_ℝ` on such a space for `𝕜 = ℂ`.
 * `TauCeti.inner_smul_smul`: `⟪ζ • x, ζ • y⟫_𝕜 = ‖ζ‖ ^ 2 * ⟪x, y⟫_𝕜` for `ζ : 𝕜`.
 * `TauCeti.inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_𝕜 = ⟪x, y⟫_𝕜` when `‖ζ‖ = 1`.
+* `LinearMap.inner_inv_sqrt_smul_apply_eq_div`: scaling a linear map by `(√c)⁻¹` divides the
+  pairings of its images by `c` when `0 ≤ c`.
 * `TauCeti.real_inner_smul_smul`: `⟪ζ • x, ζ • y⟫_ℝ = ‖ζ‖ ^ 2 * ⟪x, y⟫_ℝ` for `ζ : 𝕜` on such a
   space.
 * `TauCeti.real_inner_smul_smul_of_norm_eq_one`: `⟪ζ • x, ζ • y⟫_ℝ = ⟪x, y⟫_ℝ` when `‖ζ‖ = 1`.
@@ -70,6 +72,9 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.apply_apply_eq_neg_of_isometry`: such an endomorphism squares to `-1`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
+* `TauCeti.abs_im_inner_le_norm` and `TauCeti.abs_im_inner_eq_norm_iff`: imaginary-part
+  Cauchy–Schwarz inequality `|Im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖` and its imaginary-proportionality equality
+  criterion.
 -/
 
 public section
@@ -126,6 +131,28 @@ theorem real_inner_smul_smul_of_norm_eq_one {𝕜 E : Type*} [RCLike 𝕜] [Semi
   rw [real_inner_smul_smul, hζ, one_pow, one_mul]
 
 end TauCeti
+
+namespace LinearMap
+
+/-- Scaling `P` by `(√c)⁻¹` divides the pairing `⟪U (P x), P y⟫` by `c` for `0 ≤ c`.
+This includes `c = 0`, when both sides vanish.
+
+This generalizes the normalization in `New.Filling.hasAmplitudeBlocks_smul_of_inner_eq`
+from [lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean` at `72fead1`][moments].
+
+[moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
+-/
+theorem inner_inv_sqrt_smul_apply_eq_div {𝕜 S T : Type*} [RCLike 𝕜]
+    [AddCommMonoid S] [Module 𝕜 S] [SeminormedAddCommGroup T] [InnerProductSpace 𝕜 T]
+    (P : S →ₗ[𝕜] T) (U : T →ₗ[𝕜] T) (x y : S) {c : ℝ} (hc : 0 ≤ c) :
+    ⟪U (((↑((√c)⁻¹) : 𝕜) • P) x), ((↑((√c)⁻¹) : 𝕜) • P) y⟫_𝕜 =
+      ⟪U (P x), P y⟫_𝕜 / (c : 𝕜) := by
+  have hfactor : (‖(↑((√c)⁻¹) : 𝕜)‖ : 𝕜) ^ 2 = (c : 𝕜)⁻¹ := by
+    rw [RCLike.norm_ofReal, abs_of_nonneg (inv_nonneg.mpr (Real.sqrt_nonneg _)),
+      ← RCLike.ofReal_pow, inv_pow, Real.sq_sqrt hc, RCLike.ofReal_inv]
+  simp only [LinearMap.smul_apply, map_smul, TauCeti.inner_smul_smul, hfactor, div_eq_inv_mul]
+
+end LinearMap
 
 namespace Set.Pairwise
 
@@ -309,5 +336,61 @@ theorem apply_apply_eq_neg_of_isometry {V W : Type*} [NormedAddCommGroup V] [Nor
     [NormedAddCommGroup W] [NormedSpace ℂ W] (κ : V ≃ₗᵢ[ℝ] W) {J : V →L[ℝ] V}
     (hκJ : ∀ s, κ (J s) = Complex.I • κ s) (s : V) : J (J s) = -s :=
   κ.injective <| by rw [hκJ, hκJ, smul_smul, Complex.I_mul_I, neg_one_smul, map_neg]
+
+section ImInner
+
+open Complex InnerProductSpace
+
+/-- The imaginary part of a complex inner product is bounded by the product of the norms:
+`|im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖`. -/
+theorem abs_im_inner_le_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    (u v : E) : |(⟪u, v⟫_ℂ).im| ≤ ‖u‖ * ‖v‖ :=
+  (Complex.abs_im_le_norm ⟪u, v⟫_ℂ).trans (norm_inner_le_norm u v)
+
+/-- Equality in `abs_im_inner_le_norm` holds iff `v = 0` or `u = (I * μ) • v` for some
+`μ : ℝ`. -/
+theorem abs_im_inner_eq_norm_iff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+    (u v : E) :
+    |(⟪u, v⟫_ℂ).im| = ‖u‖ * ‖v‖ ↔ v = 0 ∨ ∃ μ : ℝ, u = (Complex.I * (μ : ℂ)) • v := by
+  constructor
+  · intro h
+    by_cases hv : v = 0
+    · exact Or.inl hv
+    · refine Or.inr ?_
+      -- Step 1: Equality in Cauchy–Schwarz forces proportionality, and zero real part makes
+      -- the inner product purely imaginary.
+      have hcs : ‖⟪v, u⟫_ℂ‖ = ‖v‖ * ‖u‖ := by
+        rw [norm_inner_symm, mul_comm]
+        exact le_antisymm (norm_inner_le_norm u v) (h ▸ Complex.abs_im_le_norm ⟪u, v⟫_ℂ)
+      have hlin := ((norm_inner_eq_norm_tfae (𝕜 := ℂ) v u).out 1 2).mp hcs
+      have hre : (⟪u, v⟫_ℂ).re = 0 :=
+        Complex.abs_im_eq_norm.mp (by rw [h, norm_inner_symm, mul_comm, ← hcs])
+      -- Step 2: Compute the proportionality scalar `⟪v, u⟫ / ⟪v, v⟫` as `I * (-im ⟪u, v⟫ / ‖v‖^2)`.
+      refine ⟨-(⟪u, v⟫_ℂ).im / ‖v‖ ^ 2, ?_⟩
+      have huv : ⟪u, v⟫_ℂ = Complex.I * ((⟪u, v⟫_ℂ).im : ℂ) := by
+        apply Complex.ext <;> simp [hre]
+      have hvu : ⟪v, u⟫_ℂ = -(Complex.I * ((⟪u, v⟫_ℂ).im : ℂ)) := by
+        calc ⟪v, u⟫_ℂ = starRingEnd ℂ ⟪u, v⟫_ℂ := (inner_conj_symm v u).symm
+          _ = -(Complex.I * ((⟪u, v⟫_ℂ).im : ℂ)) := by rw [huv]; simp
+      have hcoeff : (⟪v, u⟫_ℂ / ⟪v, v⟫_ℂ) =
+          Complex.I * ((-(⟪u, v⟫_ℂ).im / ‖v‖ ^ 2 : ℝ) : ℂ) := by
+        rw [hvu, inner_self_eq_norm_sq_to_K]
+        push_cast
+        simp [div_eq_mul_inv, mul_assoc]
+      rw [← hcoeff]
+      exact hlin.resolve_left hv
+  · rintro (rfl | ⟨μ, rfl⟩)
+    · simp
+    · have him : (starRingEnd ℂ (Complex.I * (μ : ℂ)) * (‖v‖ : ℂ) ^ 2).im =
+          -(μ * ‖v‖ ^ 2) := by
+        simp [← Complex.ofReal_pow, Complex.mul_im]
+      rw [inner_smul_left, inner_self_eq_norm_sq_to_K]
+      calc |(starRingEnd ℂ (Complex.I * (μ : ℂ)) * (‖v‖ : ℂ) ^ 2).im|
+          = |-(μ * ‖v‖ ^ 2)| := congrArg abs him
+        _ = ‖(Complex.I * (μ : ℂ)) • v‖ * ‖v‖ := by
+            simp [norm_smul, abs_mul]
+            ring
+
+end ImInner
 
 end TauCeti
