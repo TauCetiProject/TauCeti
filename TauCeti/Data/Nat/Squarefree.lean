@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Nat.Squarefree
 
 /-!
-# Products over finite sets of primes
+# Squarefree natural numbers and products over finite sets of primes
 
 Mathlib's `Nat.primeFactors_prod` recovers a finite set of primes from its product, so the
 product map is injective on finite sets of primes (`Nat.prod_primeFactors_invOn_squarefree`). This
@@ -18,6 +18,8 @@ of primes has exactly `(#s).choose m` distinct products of `m`-element subsets.
 
 ## Main results
 
+* `Nat.squarefree_and_forall_odd_prime_not_dvd_iff`: the squarefree natural numbers with no odd
+  prime factor are `1` and `2`.
 * `Nat.squarefree_prod_of_prime`: a product of distinct primes is squarefree.
 * `Nat.dvd_prod_iff_primeFactors_subset`: a squarefree `d` divides `∏ p ∈ s, p` if and only if
   every prime factor of `d` lies in `s`.
@@ -33,6 +35,22 @@ public section
 open Finset
 
 namespace Nat
+
+/-- A natural number is squarefree with no odd prime factor if and only if it is `1` or `2`. -/
+theorem squarefree_and_forall_odd_prime_not_dvd_iff (n : ℕ) :
+    (Squarefree n ∧ ∀ p : ℕ, p.Prime → Odd p → ¬ p ∣ n) ↔ n = 1 ∨ n = 2 := by
+  rw [← dvd_prime prime_two]
+  constructor
+  · rintro ⟨hsf, hodd⟩
+    rw [← prod_primeFactors_of_squarefree hsf, prod_primeFactors_dvd_iff two_ne_zero,
+      prime_two.primeFactors]
+    intro p hp
+    exact mem_singleton.mpr ((prime_of_mem_primeFactors hp).eq_two_or_odd'.resolve_right
+      fun ho ↦ hodd p (prime_of_mem_primeFactors hp) ho (dvd_of_mem_primeFactors hp))
+  · intro hn
+    refine ⟨squarefree_two.squarefree_of_dvd hn, fun p hp ho h ↦ ?_⟩
+    have hp2 := (prime_dvd_prime_iff_eq hp prime_two).mp (h.trans hn)
+    exact not_even_iff_odd.mpr ho (hp.even_iff.mpr hp2)
 
 variable {s : Finset ℕ}
 

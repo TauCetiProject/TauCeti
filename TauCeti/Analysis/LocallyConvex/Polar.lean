@@ -49,7 +49,7 @@ theorem polar_absConvexHull (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (s : Set E)
     B.polar (absConvexHull 𝕜 s) = B.polar s :=
   (B.polar_antitone subset_absConvexHull).antisymm <|
     (B.tripolar_eq_polar s).symm.trans_subset <|
-      B.polar_antitone <| absConvexHull_min (B.subset_bipolar s) (polar_AbsConvex _)
+      B.polar_antitone <| absConvexHull_min (B.subset_bipolar s) (absConvex_polar _)
 
 end LinearMap
 
@@ -70,7 +70,7 @@ theorem polar_closedAbsConvexHull (s : Set E) :
     exact isClosed_biInter fun f _ ↦ isClosed_le f.continuous.norm continuous_const
   exact (B.polar_antitone subset_closedAbsConvexHull).antisymm <|
     (B.tripolar_eq_polar s).symm.trans_subset <| B.polar_antitone <|
-      closedAbsConvexHull_min (B.subset_bipolar s) (LinearMap.polar_AbsConvex _) hclosed
+      closedAbsConvexHull_min (B.subset_bipolar s) (LinearMap.absConvex_polar _) hclosed
 
 end RCLike
 

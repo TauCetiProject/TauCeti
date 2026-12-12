@@ -78,7 +78,6 @@ theorem mem_range_fatWedgePair_map_iff {n : ℕ} {v : Fin n → X} :
 
 /-- A word is collapsed to the basepoint of the `n`-fold smash power exactly when one of its
 letters is the basepoint. -/
-@[simp]
 theorem fatWedgePair_ordinaryPairQuotientπ_eq_basepoint_iff {n : ℕ} {v : Fin n → X} :
     (fatWedgePair X x₀ n).ordinaryPairQuotientπ v =
         (fatWedgePair X x₀ n).ordinaryPairQuotientBasepoint ↔ ∃ i, v i = x₀ :=

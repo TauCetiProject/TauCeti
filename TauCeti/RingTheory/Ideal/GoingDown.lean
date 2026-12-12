@@ -42,7 +42,7 @@ minimal prime over `I S` is a minimal prime over `I`. -/
 theorem under_mem_minimalPrimes_of_mem_minimalPrimes_map {I : Ideal R} {Q : Ideal S}
     (hQ : Q ∈ (I.map (algebraMap R S)).minimalPrimes) : Q.under R ∈ I.minimalPrimes := by
   have : Q.IsPrime := hQ.1.1
-  refine ⟨⟨comap_isPrime _ Q, le_comap_of_map_le hQ.1.2⟩, fun P hP hle ↦ ?_⟩
+  refine ⟨⟨comap_isPrime Q _, le_comap_of_map_le hQ.1.2⟩, fun P hP hle ↦ ?_⟩
   have : P.IsPrime := hP.1
   by_contra hne
   obtain ⟨Q', hQ'Q, hQ', hQ'P⟩ := exists_ideal_lt_liesOver_of_lt Q (hle.lt_of_not_ge hne)
