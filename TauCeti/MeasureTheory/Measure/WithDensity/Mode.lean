@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.OpenPos
-public import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+public import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Continuous densities and modes
@@ -31,7 +29,6 @@ measure, maximized at `5`.
 
 ## Main results
 
-* `MeasureTheory.withDensity_eq_iff_of_continuous`: continuous densities are unique.
 * `MeasureTheory.Measure.isMode_withDensity_iff`: the modes of `volume.withDensity (ofReal ∘ F)`
   for a nonnegative continuous `F` are the maximizers of `F`.
 
@@ -46,16 +43,6 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
-
-variable {α : Type*} [TopologicalSpace α] [MeasurableSpace α] [OpensMeasurableSpace α]
-
-/-- **Continuous densities are unique.** For a σ-finite measure that charges every nonempty open
-set, two continuous densities that define the same measure are equal. -/
-theorem withDensity_eq_iff_of_continuous {μ : Measure α} [SigmaFinite μ] [μ.IsOpenPosMeasure]
-    {f g : α → ℝ≥0∞} (hf : Continuous f) (hg : Continuous g) :
-    μ.withDensity f = μ.withDensity g ↔ f = g := by
-  rw [withDensity_eq_iff_of_sigmaFinite hf.measurable.aemeasurable hg.measurable.aemeasurable,
-    hf.ae_eq_iff_eq μ hg]
 
 namespace Measure
 
