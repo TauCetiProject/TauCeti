@@ -217,14 +217,16 @@ private theorem finrank_deRhamCohomology_sphere_one_one [Fact (finrank ℝ E = 1
     ((stereographicDiffeomorph v).toHomeomorph.connectedSpace_iff.mpr hℝ).toPreconnectedSpace
   have : PreconnectedSpace V :=
     ((stereographicDiffeomorph (-v)).toHomeomorph.connectedSpace_iff.mpr hℝ).toPreconnectedSpace
+  have hUV : U ⊓ V = sphereWithoutPoles v := by
+    simp only [U, V, Opens.mk_inf_mk, sphereWithoutPoles]
   -- `U ⊓ V` is diffeomorphic to `ℝ \ {0}`, whose cohomology is that of `S⁰`.
   have h₂ : finrank ℝ (deRhamCohomology (𝓡 1) (U ⊓ V : Opens (sphere (0 : E) 1)) 0) = 2 := by
-    simp only [U, V, Opens.mk_inf_mk]
+    rw [hUV]
     rw [← (deRhamCohomology.equivOfDiffeomorph (stereographicPuncturedDiffeomorph v) 0).finrank_eq,
       (deRhamCohomology.puncturedSpaceEquivSphere (EuclideanSpace ℝ (Fin 1)) 0 0).finrank_eq]
     exact finrank_deRhamCohomology_zero_sphere_of_finrank_eq_one
   have : Nonempty (U ⊓ V : Opens (sphere (0 : E) 1)) := by
-    simp only [U, V, Opens.mk_inf_mk]
+    rw [hUV]
     exact ⟨(stereographicPuncturedDiffeomorph v).symm
       ⟨EuclideanSpace.single (0 : Fin 1) 1, by simp⟩⟩
   have : FiniteDimensional ℝ (deRhamCohomology (𝓡 1) (U ⊓ V : Opens (sphere (0 : E) 1)) 0) :=

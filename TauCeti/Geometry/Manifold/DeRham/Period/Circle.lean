@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 public import TauCeti.Geometry.Manifold.DeRham.Circle
 public import TauCeti.Geometry.Manifold.DeRham.Period
 
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 
 /-!
 # First de Rham cohomology of the circle through periods

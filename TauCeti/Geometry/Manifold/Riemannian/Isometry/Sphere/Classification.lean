@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.FirstOrder
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Ext
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Geometry.Sphere.Connected
+import TauCeti.Geometry.Sphere.LinearIsometry
 
 /-!
 # The full isometry group of the round sphere
@@ -29,6 +30,8 @@ so bijectivity and agreement at one point suffice instead.
 * `TauCeti.RiemannianIsometry.toLinearIsometryEquiv`: the unique ambient extension.
 * `LinearIsometryEquiv.unitSphereIsomMulEquiv`: the orthogonal group is the full
   round-sphere isometry group.
+* `TauCeti.RiemannianIsometry.sphere_involutive_eq_antipodal`: a fixed-point-free involutive
+  isometry of the round sphere is antipodal.
 
 ## References
 
@@ -42,7 +45,7 @@ public section
 
 noncomputable section
 
-open Metric Module
+open Function Metric Module
 open scoped ContDiff Manifold
 
 namespace LinearIsometryEquiv
@@ -151,6 +154,32 @@ theorem toLinearIsometryEquiv_trans {G : Type*} [NormedAddCommGroup G]
   apply LinearIsometryEquiv.unitSphereRiemannianIsometry_injective (n := n) (k := l)
   rw [← LinearIsometryEquiv.unitSphereRiemannianIsometry_trans (n := n) (k := k) (l := l)]
   simp
+
+/-- A fixed-point-free involutive isometry of the round unit sphere is the antipodal map. -/
+theorem sphere_involutive_eq_antipodal (A : Isom (𝓡 n) (sphere (0 : E) 1))
+    (hinv : Involutive A) (hfree : ∀ x, A x ≠ x) (x : sphere (0 : E) 1) : A x = -x := by
+  let L := A.toLinearIsometryEquiv
+  have hL (x : sphere (0 : E) 1) : L (x : E) = (A x : E) := A.toLinearIsometryEquiv_apply x
+  have hl : L.toLinearMap.comp L.toLinearMap = LinearMap.id := by
+    apply TauCeti.LinearMap.eq_of_eqOn_unitSphere
+    intro y hy
+    let u : sphere (0 : E) 1 := ⟨y, hy⟩
+    exact (congrArg L (hL u)).trans ((hL (A u)).trans (congrArg Subtype.val (hinv u)))
+  have hlinv (y : E) : L (L y) = y := LinearMap.congr_fun hl y
+  have hfixed {y : E} (hy : L y = y) : y = 0 := by
+    by_contra hn
+    have hn' := norm_ne_zero_iff.mpr hn
+    let u : sphere (0 : E) 1 := ⟨‖y‖⁻¹ • y, by
+      rw [mem_sphere_zero_iff_norm, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      exact inv_mul_cancel₀ hn'⟩
+    apply hfree u
+    apply Subtype.ext
+    rw [← hL]
+    simp only [u, map_smul, hy]
+  have hsum : L (x : E) + (x : E) = 0 := hfixed (by rw [map_add, hlinv, add_comm])
+  apply Subtype.ext
+  rw [coe_neg_sphere, ← hL]
+  exact eq_neg_of_add_eq_zero_left hsum
 
 end TauCeti.RiemannianIsometry
 

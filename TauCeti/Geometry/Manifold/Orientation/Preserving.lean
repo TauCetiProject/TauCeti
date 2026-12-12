@@ -732,6 +732,15 @@ theorem isOrientationReversingAt_of_det_fderiv_neg (o : Manifold.Orientation �
   · rw [orientationAt_eq_orientationAt o (f v) v]
     exact (_root_.Orientation.map_eq_neg_iff_det_neg _ _ o.card_eq).mpr hdet
 
+/-- Negation reverses every manifold orientation of the real line. -/
+theorem isOrientationReversingAt_real_neg
+    (o : Manifold.Orientation 𝓘(ℝ) ℝ (Fin 1)) (x : ℝ) :
+    IsOrientationReversingAt o o Neg.neg x := by
+  apply isOrientationReversingAt_of_det_fderiv_neg
+  have hneg : (Neg.neg : ℝ → ℝ) = -(id : ℝ → ℝ) := rfl
+  rw [hneg, fderiv_neg, fderiv_id]
+  simp [ContinuousLinearMap.det]
+
 /-- A map `f` of `E` with derivative `R` of negative determinant at `I z`, read in the model `H`
 through `I`, reverses the constant orientation of the model at `z` when `I z` and `f (I z)` lie in
 the interior of the range of `I`. -/

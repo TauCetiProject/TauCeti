@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.VectorField
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.OrthonormalTrivialization
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Module.Euclidean
 
 /-!

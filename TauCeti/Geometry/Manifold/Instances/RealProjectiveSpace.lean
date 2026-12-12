@@ -13,12 +13,13 @@ public import TauCeti.Geometry.Manifold.Instances.Sphere.IntUnitsAction
 # The smooth structure of real projective space
 
 Real projective space inherits the quotient atlas of the unit sphere under the antipodal action.
-Its standard double covering is a local diffeomorphism.
+Its standard double covering is a local diffeomorphism. The complement of a projective point
+is open.
 -/
 
 public section
 
-open Manifold Metric Module
+open Manifold Metric Module Set TopologicalSpace
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -29,6 +30,15 @@ variable (n : ℕ)
 
 local notation "S" => sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1
 local notation "Q" => MulAction.orbitRel.Quotient ℤˣ S
+
+/-- The complement of the projective point represented by the given unit vector. -/
+def puncture (v : S) : Opens (RealProjectiveSpace n) :=
+  ⟨{mk n v}ᶜ, isOpen_compl_singleton⟩
+
+/-- A projective point belongs to the puncture exactly when it differs from the omitted point. -/
+@[simp]
+theorem mem_puncture_iff (v : S) (x : RealProjectiveSpace n) :
+    x ∈ puncture n v ↔ x ≠ mk n v := Iff.rfl
 
 /-- The charts on real projective space are pushed forward from the unit sphere along the
 antipodal projection. -/
