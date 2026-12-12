@@ -177,9 +177,8 @@ theorem etaTwentyThree_mem_diamondIntegral :
     etaTwentyThree ∈ CuspForm.diamondIntegral (Int.castRingHom ℂ).range 23 1 := by
   have hf := etaQuotientCuspForm_mem_cuspFormCharSpace 23 (fun _ ↦ 1) 1 sum_exponents
     dvd_sum_divisor_mul_exponents dvd_sum_codivisor_mul_exponents etaQuotientOrder_pos
-  refine (CuspForm.mem_diamondIntegral_iff_of_mem_cuspFormCharSpace (R := (Int.castRingHom ℂ).range)
-    (f := etaTwentyThree) hf (Submodule.subset_span ⟨1, qExpansion_etaTwentyThree_coeff.2.1⟩)).mpr
-      ⟨?_, ?_⟩
+  refine CuspForm.mem_diamondIntegral_of_mem_cuspFormCharSpace
+    (f := etaTwentyThree) hf ?_ ?_
   · intro d
     rw [etaQuotientChar_apply _ _ _ d (d := (d.val.val : ℤ)) (by simp)]
     simp only [zpow_one]
