@@ -71,6 +71,8 @@ containing `p` and `β - b`. For a subring `R ⊆ E` containing `𝓞_E`, `D` is
 * `TauCeti.PELData.dualTorsion_le_levelTorsion`: `𝔑` kills `T`.
 * `TauCeti.PELData.rTorsion_le_lagrangian`: `T[r] ⊆ Λ`.
 * `TauCeti.PELData.conj_rescaledBeta`: `conj β₁ = 1 - β₁`.
+* `TauCeti.PELData.star_xi`, `TauCeti.PELData.algebraMap_xi_mem_skewAdjoint`: `ξ` is purely
+  imaginary, `conj ξ = -ξ`, so its image in the finite adeles is skew-adjoint.
 * `TauCeti.PELData.IsGoodAt.level_notMem`: the level does not lie in an ideal at which `D` is
   good.
 * `TauCeti.PELData.IsGoodOver.isUnit_of_forall_notMem`: if `D` is good over `R`, an element of
@@ -343,6 +345,18 @@ theorem conj_rescaledBeta : ringOfIntegersComplexConj E D.rescaledBeta = 1 - D.r
   simp only [map_natCast, nsmul_eq_mul]
   push_cast
   ring
+
+/-- The element `ξ` of PEL data is purely imaginary: `conj ξ = -ξ`, as `φ₀(ξ)` has real part
+`0`. -/
+theorem star_xi : star D.xi = -D.xi := by
+  refine (φ₀ : E →+* ℂ).injective ?_
+  rw [star_eq_complexConj, complexEmbedding_complexConj, map_neg]
+  exact Complex.ext (by simp [D.re_xi φ₀]) (by simp)
+
+/-- The image of `ξ` in the finite adeles is skew-adjoint, so the pairing `ψ_f(ξ zᴴ y)` of PEL
+data is alternating. -/
+theorem algebraMap_xi_mem_skewAdjoint : algebraMap E 𝔸ᶠ[E] D.xi ∈ skewAdjoint 𝔸ᶠ[E] := by
+  rw [skewAdjoint.mem_iff, ← algebraMap_star_comm, D.star_xi, map_neg]
 
 /-! ### Good ideals -/
 
