@@ -130,9 +130,11 @@ private noncomputable def cayleyLogDeriv (ε' : n → ℤˣ)
           (star (unitaryGroupOf.cayleyChart (Fock.signMatrix ε') S) * Fock.signMatrix ε') ∘ₗ
         (fderiv ℝ (unitaryGroupOf.cayleyChart (Fock.signMatrix ε')) S :
           skewAdjoint.submodule ℝ (Matrix n n ℂ) →ₗ[ℝ] Matrix n n ℂ))
-      (unitaryGroupOf.star_cayleyChart_mul_mul_fderiv_cayleyChart_mem
-        Fock.conjTranspose_signMatrix Fock.isUnit_signMatrix
-        (unitaryGroupOf.mem_cayleyChartSource.1 hS))
+      fun T ↦ by
+        simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContinuousLinearMap.coe_coe]
+          using unitaryGroupOf.star_cayleyChart_mul_mul_fderiv_cayleyChart_mem
+            Fock.conjTranspose_signMatrix Fock.isUnit_signMatrix
+            (unitaryGroupOf.mem_cayleyChartSource.1 hS) T
   else 0
 
 open scoped Matrix.Norms.Frobenius in
@@ -147,7 +149,8 @@ private theorem cayleyLogDeriv_apply {S : skewAdjoint.submodule ℝ (Matrix n n 
           Fock.conjTranspose_signMatrix Fock.isUnit_signMatrix
           (unitaryGroupOf.mem_cayleyChartSource.1 hS) v⟩ := by
   simp only [cayleyLogDeriv, hS, ↓reduceDIte]
-  rfl
+  exact Subtype.ext (by rw [LinearMap.codRestrict_apply, LinearMap.comp_apply,
+    LinearMap.mulLeft_apply, ContinuousLinearMap.coe_coe])
 
 /-- On the source of the Cayley chart,
 `|det (cayleyLogDeriv ε' S)| = |det (1 - J'⁻¹ S / 2)|^(-2 n)`, the Cayley density at `S`. -/
@@ -309,7 +312,9 @@ theorem IsFlagDensity.setLIntegral_ofReal_mul_left_eq {F : Matrix n n ℂ → �
         ENNReal.ofReal (F ((k : GL n ℂ) : Matrix n n ℂ))
           ∂unitaryGroupOf.cayleyMeasure (Fock.signMatrix ε) μ := by
   refine le_antisymm (setLIntegral_ofReal_mul_left_le μ hF x) ?_
-  simpa [Matrix.mul_assoc] using
+  -- The same inequality for `F (x ·)`, `x⁻¹` and `ε`, `ε'` exchanged; its sets and integrands
+  -- become those of the goal by `x⁻¹⁻¹ = x`, `↑x * ↑g = ↑(x * g)` and `x * (x⁻¹ * k) = k`.
+  simpa only [inv_inv, ← Units.val_mul, mul_inv_cancel_left] using
     setLIntegral_ofReal_mul_left_le (ε := ε') (ε' := ε) μ (hF.comp_mul_left x) x⁻¹
 
 
@@ -347,14 +352,8 @@ Cayley measure. -/
 private theorem integrable_unitaryGroup_one {E : Type*} [NormedAddCommGroup E]
     {F : Matrix n n ℂ → E} (hFc : Continuous fun y : GL n ℂ ↦ F y) :
     Integrable (fun k : Fock.unitaryGroup (1 : n → ℤˣ) ↦ F ((k : GL n ℂ) : Matrix n n ℂ))
-      (unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ) := by
-  -- `U(diag 1)` is the unitary subgroup of `GL n ℂ`, which is compact.
-  have h : Fock.unitaryGroup (1 : n → ℤˣ) = unitarySubgroup (GL n ℂ) := by
-    rw [Fock.unitaryGroup, Fock.signMatrix_eq_diagonal]
-    simp [unitaryGroupOf_one]
-  have : CompactSpace (Fock.unitaryGroup (1 : n → ℤˣ)) :=
-    isCompact_iff_compactSpace.1 (h ▸ Matrix.GeneralLinearGroup.isCompact_unitarySubgroup)
-  exact unitaryGroupOf.integrable_cayleyMeasure_of_continuous μ Fock.conjTranspose_signMatrix
+      (unitaryGroupOf.cayleyMeasure (Fock.signMatrix (1 : n → ℤˣ)) μ) :=
+  unitaryGroupOf.integrable_cayleyMeasure_of_continuous μ Fock.conjTranspose_signMatrix
     Fock.isUnit_signMatrix (hFc.comp continuous_subtypeVal)
 
 /-- **Integrability of densities on flags.** For a density `F` on the flags of `o` that is

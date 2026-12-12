@@ -151,6 +151,17 @@ theorem isUnit_signMatrix : IsUnit (signMatrix ε) :=
 instance : LocallyCompactSpace (unitaryGroup ε) :=
   (unitaryGroupOf.isClosedEmbedding_val isUnit_signMatrix).locallyCompactSpace
 
+/-- For the constant sign vector `1`, `U(1)` is the unitary subgroup of `GL ι ℂ`. -/
+theorem unitaryGroup_one : unitaryGroup (1 : ι → ℤˣ) = unitarySubgroup (GL ι ℂ) := by
+  rw [unitaryGroup, signMatrix_eq_diagonal]
+  simp [unitaryGroupOf_one]
+
+/-- `U(1)` is compact, being the unitary subgroup of `GL ι ℂ`. -/
+instance : CompactSpace (unitaryGroup (1 : ι → ℤˣ)) :=
+  isCompact_iff_compactSpace.1 <| by
+    rw [unitaryGroup_one]
+    exact Matrix.GeneralLinearGroup.isCompact_unitarySubgroup
+
 theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) := by
   rw [signMatrix_eq_diagonal]
   exact diagonal_intCast_units_mem_unitary ε
