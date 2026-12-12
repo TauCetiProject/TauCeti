@@ -10,16 +10,19 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.TightTrans.Pseudo
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
 /-!
-# Tight transformations between pseudo span double functors
+# Tight transformations between span double functors
 
-A natural transformation between pullback-preserving functors induces a tight transformation
-between their pseudo span double functors. Its component at a span is the component of the
-original natural transformation at the apex. This gives the hom-category action needed to
-transport units and counits of ordinary adjunctions to span double categories.
+A natural transformation induces a tight transformation between the associated oplax span
+double functors, and between their pseudo span double functors when they preserve pullbacks.
+Its component at a span is the component of the original natural transformation at the apex.
+This gives the hom-category action needed to transport units and counits of ordinary adjunctions
+to span double categories.
 
-`mapPseudoFunctor` packages this action on the full subcategory of pullback-preserving functors.
-It is fully faithful: naturality against the identity-apex cell from a unit span to an arbitrary
-span forces every loose component to be its tight component at the apex.
+`fullyFaithfulMapFunctor` proves the existing oplax action fully faithful.
+`mapPseudoFunctor` packages its restriction to the full subcategory of pullback-preserving functors
+as a fully faithful action on pseudo span double functors. In either case, naturality against the
+identity-apex cell from a unit span to an arbitrary span forces every loose component to be its
+tight component at the apex.
 
 ## References
 
@@ -38,6 +41,85 @@ open PseudoDoubleCategoryStruct
 
 variable {C : Type u₁} [Category.{v₁} C] [HasPullbacks C]
   {D : Type u₂} [Category.{v₂} D] [HasPullbacks D]
+
+/-- Recover a natural transformation from the tight components of a transformation between
+oplax span double functors, without requiring either functor to preserve pullbacks. -/
+def natTransOfMapOplax {F G : C ⥤ D} (τ : mapOplax F ⟶ mapOplax G) : F ⟶ G where
+  app a := (τ.app ⟨a⟩).hom
+  naturality {a b} f :=
+    congrArg InducedCategory.Hom.hom (τ.naturality
+      (InducedCategory.homMk (X := (⟨a⟩ : SpanDbl C)) (Y := ⟨b⟩) f))
+
+@[simp]
+theorem natTransOfMapOplax_app {F G : C ⥤ D} (τ : mapOplax F ⟶ mapOplax G) (a : C) :
+    (natTransOfMapOplax τ).app a = (τ.app ⟨a⟩).hom := (rfl)
+
+/-- The apex component of an oplax span transformation is determined by its tight component
+at that apex. -/
+@[simp]
+theorem appLoose_hom_eq_app_apex {F G : C ⥤ D}
+    (τ : mapOplax F ⟶ mapOplax G) {a b : SpanDbl C} (m : Loose a b) :
+    FramedHom.hom (τ.appLoose m) = (τ.app ⟨m.apex⟩).hom := by
+  -- State the apex equations explicitly so rewriting need not unfold the cell composites.
+  have hu : FramedHom.hom (τ.appLoose (looseId (⟨m.apex⟩ : SpanDbl C))) ≫
+        FramedHom.hom ((mapOplax G).mapUnit (⟨m.apex⟩ : SpanDbl C)) =
+      FramedHom.hom ((mapOplax F).mapUnit (⟨m.apex⟩ : SpanDbl C)) ≫
+        (τ.app ⟨m.apex⟩).hom :=
+    congrArg FramedHom.hom (τ.mapUnit_compat (⟨m.apex⟩ : SpanDbl C))
+  rw [mapOplax_mapUnit_hom, mapOplax_mapUnit_hom] at hu
+  have hu' : FramedHom.hom (τ.appLoose (looseId (⟨m.apex⟩ : SpanDbl C))) =
+      (τ.app ⟨m.apex⟩).hom := by
+    -- Explicit identity laws avoid matching through the opaque mapped apex types.
+    calc
+      _ = _ ≫ 𝟙 _ := (Category.comp_id _).symm
+      _ = 𝟙 _ ≫ _ := hu
+      _ = _ := Category.id_comp _
+  let η : Cell (looseId (⟨m.apex⟩ : SpanDbl C)) m
+      (InducedCategory.homMk m.l) (InducedCategory.homMk m.r) :=
+    ⟨𝟙 m.apex, rfl, rfl⟩
+  have h : F.map (FramedHom.hom η) ≫ FramedHom.hom (τ.appLoose m) =
+      FramedHom.hom (τ.appLoose (looseId (⟨m.apex⟩ : SpanDbl C))) ≫
+        G.map (FramedHom.hom η) := congrArg FramedHom.hom (τ.naturality_cell η)
+  -- The apex map of η is an identity; applying either functor leaves it an identity.
+  calc
+    _ = 𝟙 _ ≫ _ := (Category.id_comp _).symm
+    _ = F.map (𝟙 m.apex) ≫ _ :=
+      congrArg (· ≫ FramedHom.hom (τ.appLoose m)) (F.map_id m.apex).symm
+    _ = _ ≫ G.map (𝟙 m.apex) := h
+    _ = (τ.app ⟨m.apex⟩).hom ≫ 𝟙 _ := congrArg₂ (· ≫ ·) hu' (G.map_id m.apex)
+    _ = _ := Category.comp_id _
+
+@[simp]
+theorem natTransOfMapOplax_mapNatTrans {F G : C ⥤ D} (α : F ⟶ G) :
+    natTransOfMapOplax (mapNatTrans α) = α := by
+  ext a
+  simp only [natTransOfMapOplax_app, mapNatTrans_app_hom]
+
+@[simp]
+theorem mapNatTrans_natTransOfMapOplax {F G : C ⥤ D} (τ : mapOplax F ⟶ mapOplax G) :
+    mapNatTrans (natTransOfMapOplax τ) = τ := by
+  refine OplaxTightTrans.ext (fun a ↦ ?_) (fun m ↦ ?_)
+  · apply InducedCategory.hom_ext
+    exact mapNatTrans_app_hom (natTransOfMapOplax τ) a
+  · apply cell_ext
+    simp only [cell_cast_hom, appLoose_hom_eq_app_apex, mapNatTrans_app_hom,
+      natTransOfMapOplax_app]
+
+/-- Tight transformations between induced oplax span double functors correspond exactly to
+natural transformations between the original functors. -/
+def fullyFaithfulMapFunctor : (mapFunctor (C := C) (D := D)).FullyFaithful where
+  preimage := natTransOfMapOplax
+  map_preimage := mapNatTrans_natTransOfMapOplax
+  preimage_map := natTransOfMapOplax_mapNatTrans
+
+@[simp]
+theorem fullyFaithfulMapFunctor_preimage {F G : C ⥤ D}
+    (τ : mapFunctor.obj F ⟶ mapFunctor.obj G) :
+    fullyFaithfulMapFunctor.preimage τ = natTransOfMapOplax τ := (rfl)
+
+instance : (mapFunctor (C := C) (D := D)).Full := fullyFaithfulMapFunctor.full
+
+instance : (mapFunctor (C := C) (D := D)).Faithful := fullyFaithfulMapFunctor.faithful
 
 /-- A natural transformation between pullback-preserving functors induces a tight
 transformation between the associated pseudo span double functors. -/
@@ -62,6 +144,7 @@ theorem mapPseudoNatTrans_id (F : C ⥤ D) [PreservesLimitsOfShape WalkingCospan
   apply LaxTightTrans.ext_toPrelax
   simp only [mapPseudoNatTrans_toPrelaxTightTrans, mapNatTrans_id,
     OplaxTightTrans.id_toPrelaxTightTrans, PseudoDoubleFunctor.id_toPrelaxTightTrans]
+  -- ofOplax retains the underlying prelax functor, so these are its identical identity maps.
   rfl
 
 @[simp]
@@ -73,6 +156,7 @@ theorem mapPseudoNatTrans_comp {F G H : C ⥤ D}
   simp only [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
     mapPseudoNatTrans_toPrelaxTightTrans, mapNatTrans_comp,
     OplaxTightTrans.comp_toPrelaxTightTrans]
+  -- Both composites use the same prelax components; ofOplax changes only comparison cells.
   rfl
 
 /-- Recover a natural transformation from the tight components of a transformation between
@@ -91,35 +175,6 @@ theorem natTransOfMapPseudo_app {F G : C ⥤ D}
     (τ : mapPseudo F ⟶ mapPseudo G) (a : C) :
     (natTransOfMapPseudo τ).app a = (τ.app ⟨a⟩).hom := (rfl)
 
-/-- The apex component of a pseudo span transformation is determined by its tight component
-at that apex. -/
-@[simp]
-theorem appLoose_hom_eq_app_apex {F G : C ⥤ D}
-    [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
-    (τ : mapPseudo F ⟶ mapPseudo G) {a b : SpanDbl C} (m : Loose a b) :
-    FramedHom.hom (τ.appLoose m) = (τ.app ⟨m.apex⟩).hom := by
-  -- State the apex equations explicitly: the lax forgetful projection hides the pseudo
-  -- comparisons from rewriting, but its underlying cells and their composites are unchanged.
-  have hu : FramedHom.hom ((mapPseudo F).mapUnit (⟨m.apex⟩ : SpanDbl C)).hom ≫
-        FramedHom.hom (τ.appLoose (looseId (⟨m.apex⟩ : SpanDbl C))) =
-      (τ.app ⟨m.apex⟩).hom ≫
-        FramedHom.hom ((mapPseudo G).mapUnit (⟨m.apex⟩ : SpanDbl C)).hom :=
-    congrArg FramedHom.hom (τ.mapUnit_compat (⟨m.apex⟩ : SpanDbl C))
-  rw [mapPseudo_mapUnit_hom_hom, mapPseudo_mapUnit_hom_hom] at hu
-  have hu' : FramedHom.hom (τ.appLoose (looseId (⟨m.apex⟩ : SpanDbl C))) =
-      (τ.app ⟨m.apex⟩).hom :=
-    (Category.id_comp _).symm.trans (hu.trans (Category.comp_id _))
-  let η : Cell (looseId (⟨m.apex⟩ : SpanDbl C)) m
-      (InducedCategory.homMk m.l) (InducedCategory.homMk m.r) :=
-    ⟨𝟙 m.apex, rfl, rfl⟩
-  have h : F.map (FramedHom.hom η) ≫ FramedHom.hom (τ.appLoose m) =
-      FramedHom.hom (τ.appLoose (looseId (⟨m.apex⟩ : SpanDbl C))) ≫
-        G.map (FramedHom.hom η) := congrArg FramedHom.hom (τ.naturality_cell η)
-  -- The apex map of η is an identity; applying either functor leaves it an identity.
-  exact (Category.id_comp _).symm.trans
-    ((congrArg (· ≫ FramedHom.hom (τ.appLoose m)) (F.map_id m.apex).symm).trans
-      (h.trans ((congrArg₂ (· ≫ ·) hu' (G.map_id m.apex)).trans (Category.comp_id _))))
-
 @[simp]
 theorem natTransOfMapPseudo_mapPseudoNatTrans {F G : C ⥤ D}
     [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
@@ -132,14 +187,20 @@ theorem natTransOfMapPseudo_mapPseudoNatTrans {F G : C ⥤ D}
 theorem mapPseudoNatTrans_natTransOfMapPseudo {F G : C ⥤ D}
     [PreservesLimitsOfShape WalkingCospan F] [PreservesLimitsOfShape WalkingCospan G]
     (τ : mapPseudo F ⟶ mapPseudo G) : mapPseudoNatTrans (natTransOfMapPseudo τ) = τ := by
-  refine LaxTightTrans.ext (fun a ↦ ?_) (fun m ↦ ?_)
-  · apply InducedCategory.hom_ext
-    simp only [mapPseudoNatTrans_toPrelaxTightTrans, mapNatTrans_app_hom,
-      natTransOfMapPseudo_app]
-  · apply cell_ext
-    simp only [cell_cast_hom, mapPseudoNatTrans_toPrelaxTightTrans,
-      mapNatTrans_app_hom, natTransOfMapPseudo_app, appLoose_hom_eq_app_apex]
-    rfl
+  let σ : mapOplax F ⟶ mapOplax G :=
+    eqToHom (mapPseudo_toOplax F).symm ≫ PseudoDoubleFunctor.tightTransToOplax τ ≫
+      eqToHom (mapPseudo_toOplax G)
+  have hσ : σ.toPrelaxTightTrans = τ.toPrelaxTightTrans := by
+    simp only [σ, OplaxTightTrans.comp_toPrelaxTightTrans,
+      OplaxTightTrans.eqToHom_toPrelaxTightTrans,
+      PseudoDoubleFunctor.tightTransToOplax_toPrelaxTightTrans]
+    exact PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  have hnat : natTransOfMapOplax σ = natTransOfMapPseudo τ := by
+    ext a
+    simp only [natTransOfMapOplax_app, natTransOfMapPseudo_app]
+    exact congrArg (fun t : mapPrelax F ⟶ mapPrelax G ↦ (t.app ⟨a⟩).hom) hσ
+  apply LaxTightTrans.ext_toPrelax
+  rw [mapPseudoNatTrans_toPrelaxTightTrans, ← hnat, mapNatTrans_natTransOfMapOplax, hσ]
 
 /-- The hom-category action of spans on pullback-preserving functors and natural
 transformations. -/
