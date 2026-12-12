@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.ULift
+public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
@@ -30,7 +31,9 @@ closed manifolds, through which tubes compute self-intersections
   original class with values read in `ℤ`
   (`TauCeti.singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap`). Together with
   `TauCeti.HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap` this
-  computes the integral Euler number of the image as the Euler number of the original class.
+  computes the integral Euler number of the image on the integral fundamental class of a closed
+  oriented base as the Euler number of the original class
+  (`TauCeti.singularKronecker_eulerClass_uliftIntCoeffMap_intFundamentalClass`).
 * The cohomology of `ModuleCat ℤ` can be read with two `ℤ`-linear structures, that of a category of
   modules and that of a preadditive category. For integral classes the Thom class condition and the
   Kronecker pairing of the Euler class do not depend on this choice
@@ -78,22 +81,9 @@ theorem singularCohomologyMap_comp_uliftIntCoeffMap {P' : TopPair.{0}} (g : P �
   simp only [TopPair.uliftIntCoeffMap]
   rw [TopPair.singularCohomologyChainCoefficientMap_naturality_assoc,
     TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap, Category.assoc]
+  -- The two sides differ only in writing the coefficients `ℤ` of the last map as
+  -- `𝟙_ (ModuleCat ℤ)` or as `ModuleCat.of ℤ ℤ`, which are equal by definition.
   rfl
-
-/-- The change of chain coefficients of relative singular cohomology commutes with the change of
-values. -/
-@[reassoc]
-theorem homologyMap_linearYonedaObjMap_comp_singularCohomologyChainCoefficientMap
-    {R R' M M' : ModuleCat.{0} ℤ} (f : R' ⟶ R) (g : M ⟶ M') :
-    HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap ℤ g) n ≫
-        P.singularCohomologyChainCoefficientMap ℤ M' f n =
-      P.singularCohomologyChainCoefficientMap ℤ M f n ≫
-        HomologicalComplex.homologyMap ((P.singularChainComplex R').linearYonedaObjMap ℤ g) n := by
-  have h := ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map ℤ
-    (((SSetPair.chainComplexFunctor (ModuleCat ℤ)).map f).app (toSSetPair.obj P)) g
-  exact (HomologicalComplex.homologyMap_comp _ _ _).symm.trans
-    ((congrArg (HomologicalComplex.homologyMap · n) h).trans
-      (HomologicalComplex.homologyMap_comp _ _ _))
 
 /-- The change to integral coefficients is an isomorphism, with inverse the change back along
 `ℤ ≅ ULift ℤ`. -/
@@ -111,6 +101,8 @@ instance : IsIso (P.uliftIntCoeffMap n) := by
       TopPair.singularCohomologyChainCoefficientMap_id, Category.id_comp,
       ← HomologicalComplex.homologyMap_comp, ← ChainComplex.linearYonedaObjMap_comp,
       Iso.inv_hom_id, ChainComplex.linearYonedaObjMap_id, HomologicalComplex.homologyMap_id]
+    -- Both sides are the identity of `Hⁿ(P; ℤ)`, with `ℤ` written as `ModuleCat.of ℤ ℤ` on the
+    -- left and as `𝟙_ (ModuleCat ℤ)` on the right; the two are equal by definition.
     rfl
 
 end Coefficients
@@ -166,21 +158,55 @@ theorem singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap (n : �
       eulerClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E n ≫
         (TopCat.of B).singularCohomologyValueMap ℤ uliftIntIso.hom n := by
     simp only [eulerClass_def, Category.assoc, TopPair.uliftIntCoeffMap]
+    -- The integral coefficients appear both as `𝟙_ (ModuleCat ℤ)` (in `eulerClass` and the target
+    -- of `TopPair.uliftIntCoeffMap`) and as `ModuleCat.of ℤ ℤ` (in the unfolded coefficient maps).
+    -- The two are equal by definition but not syntactically, so the next two rewrites are `erw`s,
+    -- matching lemmas stated with `ModuleCat.of ℤ ℤ` against composites whose intermediate objects
+    -- are written `𝟙_ (ModuleCat ℤ)`.
     erw [TopCat.singularCohomologyChainCoefficientMap_naturality (zeroSectionHom F E) ℤ
       (ModuleCat.of ℤ ℤ) uliftIntIso.hom n]
     erw [TopPair.singularCohomologyπ_comp_singularCohomologyChainCoefficientMap_assoc (thomPair F E)
       ℤ (ModuleCat.of ℤ ℤ) uliftIntIso.hom n]
-    erw [TopPair.homologyMap_linearYonedaObjMap_comp_singularCohomologyChainCoefficientMap_assoc
-      (thomPair F E) n (f := uliftIntIso.hom) (g := uliftIntIso.hom)]
-    erw [← TopPair.singularCohomologyChainCoefficientMap_comp_assoc, Iso.hom_inv_id,
-      TopPair.singularCohomologyChainCoefficientMap_id, Category.id_comp]
-    erw [← TopPair.singularCohomologyπ_comp_homologyMap_linearYonedaObjMap_assoc (thomPair F E) ℤ
+    rw [TopPair.homologyMap_linearYonedaObjMap_comp_singularCohomologyChainCoefficientMap_assoc
+      (thomPair F E) ℤ uliftIntIso.hom uliftIntIso.hom n,
+      ← TopPair.singularCohomologyChainCoefficientMap_comp_assoc, Iso.hom_inv_id,
+      TopPair.singularCohomologyChainCoefficientMap_id, Category.id_comp,
+      ← TopPair.singularCohomologyπ_comp_homologyMap_linearYonedaObjMap_assoc (thomPair F E) ℤ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) uliftIntIso.hom n]
+    -- The rest commutes the change of values with the pull-back along the zero section.
     have h := TopCat.singularCohomologyValueMap_naturality (R := ModuleCat.of ℤ (ULift.{0} ℤ))
       (zeroSectionHom F E) ℤ uliftIntIso.hom n
     exact congrArg (fun φ ↦ (thomPair F E).singularCohomologyπ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) n ≫ φ) h.symm
   exact ConcreteCategory.congr_hom key u
+
+/-- **The integral Euler number of a class with coefficients `ULift ℤ`.** On a closed oriented base
+of dimension `m`, the Euler class of the integral image `TopPair.uliftIntCoeffMap u` of a relative
+class `u` of degree `m`, paired with the integral fundamental class, is the evaluation of the Euler
+class of `u` on the fundamental class, read in `ℤ`. -/
+theorem singularKronecker_eulerClass_uliftIntCoeffMap_intFundamentalClass [T2Space B]
+    [CompactSpace B] {G : Type} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    [ChartedSpace G B] {m : ℕ} (o : HomologicalOrientation B G m) (hm : finrank ℝ G = m)
+    (u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) m) :
+    ((TopCat.of B).singularKronecker ℤ m
+        (eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E m
+          ((thomPair F E).uliftIntCoeffMap m u))).hom (o.intFundamentalClass hm) =
+      (o.evalFundamentalClass hm (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id B)
+        (eulerClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E m
+          u)).down := by
+  rw [← uliftIntIso_hom_apply,
+    ← HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap,
+    ← singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap,
+    HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap,
+    TopCat.ofHom_id, TopCat.singularCohomologyMap_id, ConcreteCategory.id_apply,
+    HomologicalOrientation.intFundamentalClass_def, ← uliftIntHomologyIso_hom]
+  -- Both sides pair the same class with `(uliftIntHomologyIso B m).hom [B]`; they differ only in
+  -- writing the chain coefficients `ℤ` of the Kronecker pairing as `𝟙_ (ModuleCat ℤ)` (left) or
+  -- as `ModuleCat.of ℤ ℤ` (right, from
+  -- `HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap`), which
+  -- are equal by definition.
+  rfl
 
 section LinearTransport
 

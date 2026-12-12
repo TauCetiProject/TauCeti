@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Finiteness
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.Adjunction
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.IntegralCoefficients
-import TauCeti.Geometry.Manifold.Immersion.Differential
 
 /-!
 # The genus of an embedded pseudoholomorphic curve is bounded by its class
@@ -24,9 +23,9 @@ normal bundle `N_C` with its complex structure (the **normal Chern number**,
 is the Euler number of `N_C` for the Thom class of a tube around the curve. This file connects the
 two and bounds the genera of embedded curves by their classes.
 
-* **Embedded curves are smooth embeddings.** By elliptic regularity the parametrization is smooth,
-  so it is a smooth embedding (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`), with
-  the normal bundle, its complex structure and the tube of the tubular neighbourhood theorem.
+* **The normal bundle.** The parametrization of an embedded curve is a smooth embedding
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.toSmoothEmbedding`), with the normal bundle, its complex
+  structure and the tube of the tubular neighbourhood theorem.
 * **The self-intersection is the normal Chern number up to sign.** The Thom class of the complex
   orientation of `N_C`, carried to integral coefficients
   (`TopPair.uliftIntCoeffMap`), is an integral Thom class whose Euler number on `[Σ]` is the normal
@@ -67,32 +66,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-section RiemannSurfaceOrientation
-
-variable {M : Type} [TopologicalSpace M] [T2Space M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M]
-  [IsManifold 𝓘(ℝ, ℂ) ∞ M]
-
-private theorem orientation_reindex_finCongr {E' H' N : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
-    {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N]
-    (j : SmoothAlmostComplexStructure I' N) {k₁ k₂ : ℕ} (h₁ : finrank ℝ E' = k₁)
-    (h₂ : finrank ℝ E' = k₂) (e : k₁ = k₂) :
-    (j.orientation h₁).reindex (finCongr e) = j.orientation h₂ := by
-  subst e
-  ext x
-  simp
-
-/-- The complex orientation of the almost complex structure of a Riemann surface is its canonical
-homological orientation. -/
-theorem toHomologicalOrientation_orientation_ofComplexManifold :
-    ((SmoothAlmostComplexStructure.ofComplexManifold ℂ M).orientation
-        Complex.finrank_real_complex).toHomologicalOrientation Complex.finrank_real_complex =
-      complexHomologicalOrientation M := by
-  rw [complexHomologicalOrientation_def,
-    ← SmoothAlmostComplexStructure.orientation_ofComplexManifold, orientation_reindex_finCongr]
-
-end RiemannSurfaceOrientation
-
 namespace EmbeddedPseudoholomorphicCurve
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -103,32 +76,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 /-- The parametrizing Riemann surface of a curve, as a real smooth surface. -/
 local instance (C : EmbeddedPseudoholomorphicCurve J) : IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier :=
   IsManifold.restrictScalars ℝ C.isManifold
-
-/-- **An embedded pseudoholomorphic curve is a smooth embedding.** Its parametrization, a `C¹`
-embedding which is smooth by elliptic regularity, as a smooth embedding of the underlying real
-surface. -/
-def toSmoothEmbedding : SmoothEmbedding 𝓘(ℝ, ℂ) I ∞ C.carrier X where
-  toContMDiffMap := ⟨C.toFun, C.contMDiff⟩
-  isSmoothEmbedding_toFun :=
-    ⟨C.contMDiff.isImmersion_of_injective_mfderiv (by simp)
-      (C.isImmersion.mfderiv_injective one_ne_zero), C.isSmoothEmbedding.isEmbedding⟩
-
-omit [CompactSpace X] in
-@[simp]
-theorem coe_toSmoothEmbedding : ⇑C.toSmoothEmbedding = C.toFun := (rfl)
-
-omit [CompactSpace X] in
-/-- The smooth embedding of an embedded pseudoholomorphic curve is pseudoholomorphic for the
-complex structure of its Riemann surface. -/
-theorem isPseudoholomorphic_toSmoothEmbedding :
-    IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ C.carrier) J
-      C.toSmoothEmbedding :=
-  C.isPseudoholomorphic
-
-/-- The parametrizing Riemann surface of an embedded curve, a compact surface, has finite CW type,
-so its genus is defined. -/
-instance (C : EmbeddedPseudoholomorphicCurve J) : FiniteCWType C.carrier :=
-  FiniteCWType.of_isManifold (I := 𝓘(ℝ, ℂ)) C.carrier
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
 local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
@@ -152,7 +99,7 @@ def normalChernNumber (hE : finrank ℝ E = 4) : ℤ :=
       (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure infty_ne_zero J
         (finrank_complex_eq_sub hE) fun x ↦
           SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt infty_ne_zero
-            (C.isPseudoholomorphic.isPseudoholomorphicAt x)).Fiber)).down
+            (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)).down
 
 omit [CompactSpace X] in
 /-- The normal Chern number is the first Chern number of the normal bundle of the curve, with its
@@ -188,7 +135,7 @@ theorem intersectionForm_homologyClass_self_eq_or_eq_neg (o : HomologicalOrienta
   let := f.normalSpaceVectorBundle infty_ne_zero hdim
   set JN := f.normalComplexStructure infty_ne_zero J hdim fun x ↦
     SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt infty_ne_zero
-      (C.isPseudoholomorphic.isPseudoholomorphicAt x)
+      (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)
   have hF : finrank ℝ ℂ = 2 := Complex.finrank_real_complex
   set oN := JN.orientation hF
   set t₀ := (thomPair ℂ _).uliftIntCoeffMap 2 (oN.thomClass hF)
@@ -204,17 +151,9 @@ theorem intersectionForm_homologyClass_self_eq_or_eq_neg (o : HomologicalOrienta
       (eulerClass (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) ℂ _ 2 t)
       ((complexHomologicalOrientation C.carrier).intFundamentalClass Complex.finrank_real_complex) =
       C.normalChernNumber hE := by
-    rw [singularKronecker_eulerClass_eqToHom _ _ hL t₀, normalChernNumber,
-      JN.firstChernClass_fiber_eq_eulerClass ℂ hF, VectorBundleOrientation.eulerClass_def,
-      ← uliftIntIso_hom_apply,
-      ← HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap,
-      ← singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap,
-      HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap]
-    -- The rest is stated for the `ℤ`-linear structure of a preadditive category.
-    let : Linear ℤ (ModuleCat.{0} ℤ) := Linear.preadditiveIntLinear
-    rw [TopCat.ofHom_id, TopCat.singularCohomologyMap_id, ConcreteCategory.id_apply,
-      HomologicalOrientation.intFundamentalClass_def, ← uliftIntHomologyIso_hom]
-    rfl
+    rw [singularKronecker_eulerClass_eqToHom _ _ hL t₀,
+      singularKronecker_eulerClass_uliftIntCoeffMap_intFundamentalClass, normalChernNumber_def,
+      JN.firstChernClass_fiber_eq_eulerClass ℂ hF, VectorBundleOrientation.eulerClass_def]
   have hzero : ∀ b, f.tube hdim (zeroSection ℂ (fun x ↦ f.isImmersion.NormalSpace x infty_ne_zero)
       b) = C.toContinuousMap b := fun b ↦
     (f.tube_zeroSection hdim b).trans (by simp [f, coe_toContinuousMap])
@@ -244,15 +183,15 @@ theorem singularKronecker_firstChernClass_homologyClass_eq (hE : finrank ℝ E =
       2 - 2 * (RiemannSurface.genus C.carrier : ℤ) + C.normalChernNumber hE := by
   have h :=
     C.toSmoothEmbedding.evalFundamentalClass_firstChernClass_eq_two_sub_two_mul_genus_add_normal
-    infty_ne_zero (finrank_complex_eq_sub hE) C.isPseudoholomorphic Complex.finrank_real_complex
-    ℂ G' (k' := ⊤)
+    infty_ne_zero (finrank_complex_eq_sub hE) C.isPseudoholomorphic_toSmoothEmbedding
+    Complex.finrank_real_complex ℂ G' (k' := ⊤)
   rw [toHomologicalOrientation_orientation_ofComplexManifold,
     HomologicalOrientation.evalFundamentalClass_apply] at h
   have hc : (⟨C.toSmoothEmbedding, C.toSmoothEmbedding.contMDiff.continuous⟩ :
       C(C.carrier, X)) = C.toContinuousMap :=
     ContinuousMap.ext fun _ ↦ by simp [coe_toContinuousMap]
   rw [hc] at h
-  rw [homologyClass_def, normalChernNumber]
+  rw [homologyClass_def, normalChernNumber_def]
   exact h
 
 /-- **The genus of an embedded curve is bounded by its class.** For an embedded pseudoholomorphic
