@@ -51,12 +51,16 @@ but not arc-transitive.
 * `SimpleGraph.isSArcTransitive_zero_iff`, `SimpleGraph.isSArcTransitive_one_iff` and their
   conjunction `SimpleGraph.isSArcTransitive_zero_iff_and_one_iff`: `0`-arc-transitivity is
   vertex-transitivity and `1`-arc-transitivity is arc-transitivity.
+* `SimpleGraph.neighborSet_nontrivial_iff_one_lt_degree`: a vertex has at least two neighbours
+  exactly when its degree exceeds `1`.
 * `SimpleGraph.IsSArcTransitive.of_succ_of_nontrivial`: if every vertex has at least two
   neighbours, `(s + 1)`-arc-transitivity implies `s`-arc-transitivity.
 * `SimpleGraph.IsSArcTransitive.of_succ`: the same for a locally finite graph in which every
   vertex has degree at least `2`.
-* `SimpleGraph.IsSArcTransitive.of_le`: in such a graph, `s`-arc-transitivity implies
-  `t`-arc-transitivity for every `t ≤ s`.
+* `SimpleGraph.IsSArcTransitive.of_le_of_nontrivial`: if every vertex has at least two
+  neighbours, `s`-arc-transitivity implies `t`-arc-transitivity for every `t ≤ s`.
+* `SimpleGraph.IsSArcTransitive.of_le`: the same for a locally finite graph in which every
+  vertex has degree at least `2`.
 * `SimpleGraph.IsSArcTransitive.le_egirth`: **Tutte's girth bound**: a locally finite
   `s`-arc-transitive graph in which every vertex has degree at least `3` has `2s - 2 ≤ egirth`.
 
@@ -229,6 +233,12 @@ theorem IsSArc.exists_isSArc_snoc (ha : G.IsSArc s a)
   rw [hi']
   exact hne.symm
 
+/-- A vertex has at least two neighbours exactly when its degree exceeds `1`. -/
+theorem neighborSet_nontrivial_iff_one_lt_degree (v : V) [Fintype (G.neighborSet v)] :
+    (G.neighborSet v).Nontrivial ↔ 1 < G.degree v := by
+  rw [← card_neighborFinset_eq_degree, Finset.one_lt_card_iff_nontrivial, ← Finset.nontrivial_coe,
+    coe_neighborFinset]
+
 /-- If every vertex has at least two neighbours, an `(s + 1)`-arc-transitive graph is
 `s`-arc-transitive. -/
 theorem IsSArcTransitive.of_succ_of_nontrivial (h : G.IsSArcTransitive (s + 1))
@@ -247,18 +257,22 @@ has degree at least `2` is `s`-arc-transitive. The degree condition cannot be dr
 `K_{1,3}` is `2`-arc-transitive but not arc-transitive. -/
 theorem IsSArcTransitive.of_succ [G.LocallyFinite] (h : G.IsSArcTransitive (s + 1))
     (hdeg : ∀ v, 2 ≤ G.degree v) : G.IsSArcTransitive s :=
-  h.of_succ_of_nontrivial fun v => by
-    rw [← coe_neighborFinset]
-    exact Finset.one_lt_card_iff_nontrivial.1 ((card_neighborFinset_eq_degree G v).symm ▸ hdeg v)
+  h.of_succ_of_nontrivial fun v => (neighborSet_nontrivial_iff_one_lt_degree v).2 (hdeg v)
+
+/-- If every vertex has at least two neighbours, an `s`-arc-transitive graph is
+`t`-arc-transitive for every `t ≤ s`. -/
+theorem IsSArcTransitive.of_le_of_nontrivial (h : G.IsSArcTransitive s)
+    (hG : ∀ v, (G.neighborSet v).Nontrivial) {t : ℕ} (hts : t ≤ s) : G.IsSArcTransitive t := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
+  induction k with
+  | zero => exact h
+  | succ k ih => exact ih (h.of_succ_of_nontrivial hG) (by omega)
 
 /-- A locally finite `s`-arc-transitive graph in which every vertex has degree at least `2` is
 `t`-arc-transitive for every `t ≤ s`. -/
 theorem IsSArcTransitive.of_le [G.LocallyFinite] (h : G.IsSArcTransitive s)
-    (hdeg : ∀ v, 2 ≤ G.degree v) {t : ℕ} (hts : t ≤ s) : G.IsSArcTransitive t := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hts
-  induction k with
-  | zero => exact h
-  | succ k ih => exact ih (h.of_succ hdeg) (by omega)
+    (hdeg : ∀ v, 2 ≤ G.degree v) {t : ℕ} (hts : t ≤ s) : G.IsSArcTransitive t :=
+  h.of_le_of_nontrivial (fun v => (neighborSet_nontrivial_iff_one_lt_degree v).2 (hdeg v)) hts
 
 namespace Walk
 
@@ -365,9 +379,7 @@ private theorem two_mul_le_add_two_of_egirth_eq [G.LocallyFinite]
   have hpq : c.drop (s - 1) ≠ ((c.drop (s - 1)).map φ.toHom).copy hφ1 hφ0 := fun h ↦ by
     have h1 := congrArg (fun p ↦ Walk.getVert p 1) h
     simp only [Walk.getVert_copy, Walk.getVert_map, Walk.drop_getVert,
-      show s - 1 + 1 = s by omega] at h1
-    -- `φ.toHom` applied to a vertex is `φ` applied to it
-    change c.getVert s = φ (c.getVert s) at h1
+      show s - 1 + 1 = s by omega, Embedding.coe_toHom, RelIso.coe_toRelEmbedding] at h1
     simp only [hφ' s le_rfl, ↓reduceIte] at h1
     exact hw'.2 h1.symm
   obtain ⟨_, _, _, c', hc', hlen⟩ := hp.exists_isCycle_length_le_add_of_ne hq hpq
