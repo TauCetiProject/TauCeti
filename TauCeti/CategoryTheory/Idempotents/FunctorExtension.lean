@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Idempotents.FunctorExtension
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
+public import TauCeti.CategoryTheory.Retract.Basic
 
 /-!
 # Extending fully faithful functors across the Karoubi envelope
@@ -60,15 +61,6 @@ noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F :
 end Functor
 
 namespace Functor.FullyFaithful
-
-/-- A fully faithful functor reflects retracts: if `G.obj X` is a retract of `G.obj Y`, then `X`
-is a retract of `Y`, through the preimages of the two morphisms. -/
-@[expose, simps]
-def preimageRetract {E : Type*} [Category* E] {G : D ⥤ E} (hG : G.FullyFaithful) {X Y : D}
-    (r : Retract (G.obj X) (G.obj Y)) : Retract X Y where
-  i := hG.preimage r.i
-  r := hG.preimage r.r
-  retract := hG.map_injective (by simp)
 
 /-- Extending a fully faithful functor to a functor between Karoubi envelopes preserves full
 faithfulness. The preimage of a morphism between formal summands is obtained by taking the
