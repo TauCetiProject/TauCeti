@@ -194,7 +194,9 @@ theorem rightAction_levelCenterHecke (z : SmoothCenter.{max u v} A G)
     (V : SmoothRep.{max u v} A G)
     (v : invariants (V.obj.ρ.comp (K : Subgroup G).subtype)) :
     HeckeAlgebraLevel.rightAction V.obj.ρ
-        (MulOpposite.op (levelCenterHecke K z : HeckeAlgebraLevel G (K : Subgroup G) A)) v =
+        (MulOpposite.op
+          ((PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) A).symm
+            (z.app (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))).hom.hom)) v =
       (z.app V).hom.hom v := by
   rw [HeckeAlgebraLevel.coe_rightAction_apply_eq]
   simp only [← PermutationHecke.toIntertwiningMapAlgEquiv_apply]
