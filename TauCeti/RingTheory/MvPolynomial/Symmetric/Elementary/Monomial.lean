@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.GaleRyser
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 
 /-!
 # The elementary symmetric polynomials in the monomial basis

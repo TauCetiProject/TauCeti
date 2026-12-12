@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 
@@ -52,7 +52,7 @@ where the ring hypothesis enters: over `ℕ` the transition matrix is not invert
 ## Main definitions
 
 The module being based, `TauCeti.symmetricHomogeneousSubmodule σ R n`, carries no Schur content and
-is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous.lean`.
+is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous/Basic.lean`.
 
 * `TauCeti.partWeightCoeff`: the coordinates of a symmetric homogeneous polynomial at the sorted
   monomials.

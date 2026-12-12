@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Poincare
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Dimension
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Grading
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Dimension
-public import TauCeti.RingTheory.MvPolynomial.Finrank
-public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 
 /-!
 # The graded rank of polynomials over symmetric polynomials
@@ -56,140 +55,6 @@ noncomputable section
 open MvPolynomial Module Finset LaurentPolynomial
 
 namespace TauCeti
-
-/-! ### Finite free pieces -/
-
-section LaurentSeriesSupport
-
-variable {σ : Type*} [Finite σ] (R : Type*) [CommRing R] {c : ℤ}
-
-/-- For a common positive degree of finitely many variables, the symmetric polynomials of each
-degree form a finite free module, and there are none in negative degree. -/
-theorem hasLaurentSeriesSupport_symmetricWeightedHomogeneousSubmodule (hc : 0 < c) :
-    HasLaurentSeriesSupport R fun d ↦ symmetricWeightedHomogeneousSubmodule σ R c d :=
-  HasLaurentSeriesSupport.of_const_mul (R := R) hc _
-    (symmetricWeightedHomogeneousSubmodule_const_mul hc.ne')
-    fun _ ↦ symmetricWeightedHomogeneousSubmodule_const_eq_bot
-
-end LaurentSeriesSupport
-
-/-! ### Polynomials as a graded module over symmetric polynomials -/
-
-section Artin
-
-variable {R : Type*} [CommRing R] {n : ℕ}
-
-/-- A combination of Artin monomials whose coefficient of the exponent `a` is homogeneous of the
-complementary degree `d - c ∑ aᵢ` is homogeneous of degree `d`. -/
-private theorem isWeightedHomogeneous_sum_mul_artinMonomialBasis {c d : ℤ}
-    (g : ArtinExponent n → MvPolynomial (Fin n) R)
-    (hg : ∀ a, (g a).IsWeightedHomogeneous (fun _ ↦ c) (d - c * ∑ i, (a i : ℕ))) :
-    (∑ a, g a * artinMonomialBasis R n a).IsWeightedHomogeneous (fun _ ↦ c) d :=
-  IsWeightedHomogeneous.sum _ _ _ fun a _ ↦ by
-    simpa using (hg a).mul (isWeightedHomogeneous_artinMonomialBasis c a)
-
-/-- Taking a weighted homogeneous component commutes with the Artin coordinates, up to the degree
-of the Artin monomial: the coordinate of exponent `a` of the component of degree `d` is the
-component of degree `d - c ∑ aᵢ` of the coordinate. -/
-theorem coe_artinMonomialBasis_repr_weightedHomogeneousComponent (c d : ℤ)
-    (p : MvPolynomial (Fin n) R) (a : ArtinExponent n) :
-    ((artinMonomialBasis R n).repr (weightedHomogeneousComponent (fun _ ↦ c) d p) a :
-        MvPolynomial (Fin n) R) =
-      weightedHomogeneousComponent (fun _ ↦ c) (d - c * ∑ i, (a i : ℕ))
-        ((artinMonomialBasis R n).repr p a) := by
-  set b := artinMonomialBasis R n
-  -- The component of degree `d` of `r • b a` is the component of degree `d - c |a|` of `r`,
-  -- times `b a`; these components are again symmetric.
-  let s : ArtinExponent n → symmetricSubalgebra (Fin n) R := fun a ↦
-    ⟨weightedHomogeneousComponent (fun _ ↦ c) (d - c * ∑ i, (a i : ℕ)) (b.repr p a),
-      (mem_symmetricSubalgebra _).mpr
-        (((mem_symmetricSubalgebra _).mp (b.repr p a).property).weightedHomogeneousComponent c _)⟩
-  have hp : weightedHomogeneousComponent (fun _ ↦ c) d p = ∑ a, s a • b a := by
-    conv_lhs => rw [← b.sum_repr p]
-    rw [map_sum]
-    refine sum_congr rfl fun a _ ↦ ?_
-    simp only [Subalgebra.smul_def, smul_eq_mul, s]
-    have h :=
-      (isWeightedHomogeneous_artinMonomialBasis c a).weightedHomogeneousComponent_add_mul_right
-        (p := (b.repr p a : MvPolynomial (Fin n) R)) (d - c * ∑ i, (a i : ℕ))
-    rwa [sub_add_cancel] at h
-  rw [hp, b.repr_sum_self]
-
-/-- A polynomial is homogeneous of degree `d` exactly when its Artin coordinate of each exponent
-`a` is homogeneous of degree `d - c ∑ aᵢ`. -/
-theorem isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr {c d : ℤ}
-    {p : MvPolynomial (Fin n) R} :
-    p.IsWeightedHomogeneous (fun _ ↦ c) d ↔
-      ∀ a, ((artinMonomialBasis R n).repr p a : MvPolynomial (Fin n) R).IsWeightedHomogeneous
-        (fun _ ↦ c) (d - c * ∑ i, (a i : ℕ)) := by
-  refine ⟨fun hp a ↦ ?_, fun h ↦ ?_⟩
-  · rw [← hp.weightedHomogeneousComponent_same,
-      coe_artinMonomialBasis_repr_weightedHomogeneousComponent]
-    exact weightedHomogeneousComponent_isWeightedHomogeneous _ _
-  · rw [← (artinMonomialBasis R n).sum_repr p]
-    simpa only [Subalgebra.smul_def, smul_eq_mul] using
-      isWeightedHomogeneous_sum_mul_artinMonomialBasis _ h
-
-variable (R n) in
-/-- **Polynomials as a graded module over symmetric polynomials.** If every variable has degree
-`c`, the polynomials of degree `d` are the product, over the Artin exponents `a`, of the symmetric
-polynomials of degree `d - c ∑ aᵢ`: a polynomial corresponds to its coordinates in the Artin
-monomial basis over the symmetric polynomials. -/
-def artinWeightedHomogeneousEquiv (c d : ℤ) :
-    weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d ≃ₗ[R]
-      ((a : ArtinExponent n) →
-        symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) where
-  toFun p a := ⟨(artinMonomialBasis R n).repr p a,
-    mem_symmetricWeightedHomogeneousSubmodule.mpr ⟨(mem_symmetricSubalgebra _).mp
-      ((artinMonomialBasis R n).repr p a).property,
-      isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr.mp
-        ((mem_weightedHomogeneousSubmodule _ _ _ _).mp p.property) a⟩⟩
-  map_add' p q := by
-    ext a
-    simp
-  map_smul' r p := by
-    funext a
-    apply Subtype.ext
-    have h := (artinMonomialBasis R n).repr.toLinearMap.map_smul_of_tower r
-      (p : MvPolynomial (Fin n) R)
-    simp only [LinearEquiv.coe_toLinearMap] at h
-    simp [h]
-  invFun g := ⟨∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a,
-    (mem_weightedHomogeneousSubmodule _ _ _ _).mpr <|
-      isWeightedHomogeneous_sum_mul_artinMonomialBasis _ fun a ↦
-      (mem_symmetricWeightedHomogeneousSubmodule.mp (g a).property).2⟩
-  left_inv p := by
-    ext1
-    simpa only [Subalgebra.smul_def, smul_eq_mul] using
-      (artinMonomialBasis R n).sum_repr (p : MvPolynomial (Fin n) R)
-  right_inv g := by
-    funext a
-    ext1
-    have h : ∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a =
-        ∑ a, (⟨g a, (mem_symmetricSubalgebra _).mpr
-          (mem_symmetricWeightedHomogeneousSubmodule.mp (g a).property).1⟩ :
-          symmetricSubalgebra (Fin n) R) • artinMonomialBasis R n a := by
-      simp only [Subalgebra.smul_def, smul_eq_mul]
-    simp only [h, Basis.repr_sum_self]
-
-/-- The Artin coordinates of a homogeneous polynomial. -/
-@[simp]
-theorem coe_artinWeightedHomogeneousEquiv_apply (c d : ℤ)
-    (p : weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c) d) (a : ArtinExponent n) :
-    (artinWeightedHomogeneousEquiv R n c d p a : MvPolynomial (Fin n) R) =
-      (artinMonomialBasis R n).repr p a :=
-  (rfl)
-
-/-- A family of homogeneous symmetric coordinates recombines to `∑_a gₐ ∏ Xᵢ^(aᵢ)`. -/
-@[simp]
-theorem coe_artinWeightedHomogeneousEquiv_symm_apply (c d : ℤ)
-    (g : (a : ArtinExponent n) →
-      symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) :
-    ((artinWeightedHomogeneousEquiv R n c d).symm g : MvPolynomial (Fin n) R) =
-      ∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a :=
-  (rfl)
-
-end Artin
 
 /-! ### The graded rank -/
 

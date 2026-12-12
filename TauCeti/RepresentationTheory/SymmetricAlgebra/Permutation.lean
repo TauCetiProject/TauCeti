@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 import TauCeti.Data.Fintype.Fin
 import TauCeti.RepresentationTheory.SymmetricAlgebra.Degrees
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 
 /-!
 # Invariants of a permutation representation

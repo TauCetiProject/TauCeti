@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Basic
-public import TauCeti.GroupTheory.Perm.Poincare
+public import TauCeti.GroupTheory.Perm.Poincare.Basic
 
 /-!
 # The quantum-factorial normalization of the full Hecke symmetrizer

@@ -673,14 +673,6 @@ theorem isWeightedHomogeneous_const_mul_iff {c : ℤ} (hc : c ≠ 0) {p : MvPoly
   simp only [IsHomogeneous, IsWeightedHomogeneous, Finsupp.weight_const, nsmul_eq_mul,
     mul_comm _ c, mul_right_inj' hc, Nat.cast_inj, Pi.one_def, smul_eq_mul, mul_one]
 
-/-- For a common integer weight `c`, a polynomial weighted homogeneous of a weight `d` that is not
-`c` times a natural number vanishes. -/
-theorem IsWeightedHomogeneous.eq_zero_of_forall_const_mul_ne {c d : ℤ} {p : MvPolynomial σ R}
-    (hp : p.IsWeightedHomogeneous (fun _ ↦ c) d) (hd : ∀ m : ℕ, c * m ≠ d) : p = 0 := by
-  ext m
-  by_contra hm
-  exact hd m.degree (by simpa [nsmul_eq_mul, mul_comm] using hp hm)
-
 /-- For a common nonzero integer weight `c`, the polynomials of weight `c * m` are the
 homogeneous polynomials of degree `m`. -/
 @[simp]
@@ -693,7 +685,8 @@ theorem weightedHomogeneousSubmodule_const_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ
 theorem weightedHomogeneousSubmodule_const_eq_bot {c d : ℤ} (hd : ∀ m : ℕ, c * m ≠ d) :
     weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d = ⊥ :=
   (Submodule.eq_bot_iff _).2 fun _ hp ↦
-    ((mem_weightedHomogeneousSubmodule _ _ _ _).mp hp).eq_zero_of_forall_const_mul_ne hd
+    ((mem_weightedHomogeneousSubmodule _ _ _ _).mp hp).eq_zero_of_no_monomials
+      fun e ↦ by simpa [Finsupp.weight_const, nsmul_eq_mul, mul_comm] using hd e.degree
 
 end ConstantWeight
 

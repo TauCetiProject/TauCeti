@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 import Mathlib.Data.Finset.Sym
 import TauCeti.Data.Sym.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic

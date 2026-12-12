@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.SimpleModule.Basic
 
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenline
-import TauCeti.GroupTheory.Perm.Poincare
+import TauCeti.GroupTheory.Perm.Poincare.Basic
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 
 /-!

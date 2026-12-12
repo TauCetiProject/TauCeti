@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.MvPolynomial.Hyperbolic
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
 
 /-!

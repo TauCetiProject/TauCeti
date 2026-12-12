@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Polynomial.Vieta

@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous.Basic
 
 /-!
 # Partial derivatives of the elementary symmetric polynomials

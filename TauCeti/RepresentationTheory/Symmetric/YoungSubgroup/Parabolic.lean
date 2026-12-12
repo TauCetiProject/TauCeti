@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Perm.Parabolic
-public import TauCeti.GroupTheory.Perm.Poincare
+public import TauCeti.GroupTheory.Perm.Poincare.Basic
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Relabel
 public import TauCeti.Combinatorics.Young.Partitions

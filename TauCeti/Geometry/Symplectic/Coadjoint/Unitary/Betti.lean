@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.Data.Finset.Inversions
-import TauCeti.GroupTheory.Perm.Poincare
+import TauCeti.GroupTheory.Perm.Poincare.Basic
 import TauCeti.GroupTheory.Perm.Rearrangement
 
 /-!
