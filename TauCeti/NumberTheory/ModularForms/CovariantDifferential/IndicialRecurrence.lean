@@ -308,12 +308,12 @@ theorem solutionCoeff_succ_equation (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : �
         solutionCoeff k α e s b c₀ (n + 1) +
       operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) = 0 := by
   let truncated : ℕ → ℂ := fun m ↦
-    if h : m < n + 1 then solutionCoeff k α e s b c₀ m else 0
+    if m < n + 1 then solutionCoeff k α e s b c₀ m else 0
   have hres : operatorResidual k α e s b (n + 1) (solutionCoeff k α e s b c₀) =
       operatorResidual k α e s b (n + 1) truncated := by
     apply operatorResidual_congr
     intro m hm
-    simp only [truncated, dite_eq_left hm]
+    simp only [truncated, ite_eq_left hm]
   rw [hres, solutionCoeff]
   field_simp [hn]
   simp [truncated]
@@ -334,7 +334,8 @@ theorem operator_formalSolution_eq_zero (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
   | succ n =>
       exact solutionCoeff_succ_equation k α e s b c₀ n (hn (n + 1) (by omega))
 
-/-- A formal solution with the prescribed constant coefficient is the recursively constructed one. -/
+/-- A formal solution with the prescribed constant coefficient is the recursively
+constructed one. -/
 theorem formalSolution_unique (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
     (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (c₀ : ℂ)
     (hn : ∀ n : ℕ, 0 < n → indicialPolynomial k s b (α + n) ≠ 0)
