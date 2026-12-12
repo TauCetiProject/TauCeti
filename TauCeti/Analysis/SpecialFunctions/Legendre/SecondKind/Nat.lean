@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
-public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind
+public import TauCeti.Analysis.SpecialFunctions.Legendre.SecondKind.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Orthogonality
@@ -69,7 +69,7 @@ theorem legendreQ_nat_add_two (n : ℕ) (ht : 1 < t) :
     (by simp only [add_re, natCast_re, one_re]; positivity) ht
   rw [add_sub_cancel_right] at h
   push_cast
-  rw [show (n : ℂ) + 2 = n + 1 + 1 by ring]
+  simp only [add_assoc, one_add_one_eq_two] at h
   linear_combination h
 
 /-- The real Legendre polynomial `Pₙ(s)`, Mathlib's shifted Legendre polynomial at `(1 − s)/2`. -/
@@ -80,17 +80,12 @@ private noncomputable def legPReal (n : ℕ) (s : ℝ) : ℝ :=
 private noncomputable def neumannIntegral (n : ℕ) (t : ℝ) : ℝ :=
   (∫ s in (-1 : ℝ)..1, legPReal n s / (t - s)) / 2
 
-/-- For `t > 1` the kernel `t − s` does not vanish on `[−1, 1]`. -/
-private theorem sub_ne_zero_of_mem_uIcc (ht : 1 < t) {s : ℝ} (hs : s ∈ Set.uIcc (-1 : ℝ) 1) :
-    t - s ≠ 0 := by
-  rw [Set.uIcc_of_le (by norm_num)] at hs
-  linarith [hs.2]
-
 /-- The integrand `Pₙ(s) / (t − s)` of Neumann's integral is integrable on `[−1, 1]`. -/
 private theorem intervalIntegrable_legPReal_div (n : ℕ) (ht : 1 < t) :
     IntervalIntegrable (fun s => legPReal n s / (t - s)) MeasureTheory.volume (-1) 1 :=
   (ContinuousOn.div ((Polynomial.continuous _).comp (by fun_prop)).continuousOn (by fun_prop)
-    fun _ hs => sub_ne_zero_of_mem_uIcc ht hs).intervalIntegrable
+    fun _ hs => sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
+      (Set.notMem_uIcc_of_gt (by linarith) ht)).symm).intervalIntegrable
 
 /-- `∫₋₁¹ Pₙ₊₁ = 0`, by orthogonality of `Pₙ₊₁` to the constants. -/
 private theorem integral_legPReal_succ (n : ℕ) : ∫ s in (-1 : ℝ)..1, legPReal (n + 1) s = 0 := by
@@ -111,7 +106,8 @@ private theorem neumannIntegral_add_two (n : ℕ) (ht : 1 < t) :
         -(2 * n + 3) * legPReal (n + 1) s := fun s hs => by
     have h := TauCeti.shiftedLegendre_eval₂_succ_succ n ((1 - s) / 2 : ℝ)
     simp only [eval₂_eq_eval_map] at h
-    field_simp [sub_ne_zero_of_mem_uIcc ht hs]
+    field_simp [sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
+      (Set.notMem_uIcc_of_gt (by linarith) ht)).symm]
     simp only [legPReal]
     linear_combination h
   have h := integral_congr (μ := MeasureTheory.volume) hpt
@@ -122,17 +118,13 @@ private theorem neumannIntegral_add_two (n : ℕ) (ht : 1 < t) :
   simp only [neumannIntegral]
   linear_combination h / 2
 
-/-- `∫₋₁¹ (t − s)⁻¹ ds = log((t + 1)/(t − 1))` for `t > 1`. -/
-private theorem integral_inv_sub (ht : 1 < t) :
-    ∫ s in (-1 : ℝ)..1, (t - s)⁻¹ = Real.log ((t + 1) / (t - 1)) := by
-  rw [integral_comp_sub_left (fun u => u⁻¹) t, sub_neg_eq_add,
-    integral_inv_of_pos (by linarith) (by linarith)]
-
 /-- Neumann's integral at `n = 0` is `½ log((t + 1)/(t − 1))`. -/
 private theorem neumannIntegral_zero (ht : 1 < t) :
     neumannIntegral 0 t = Real.log ((t + 1) / (t - 1)) / 2 := by
   simp only [neumannIntegral, legPReal, shiftedLegendre_zero, Polynomial.map_one, eval_one,
-    one_div, integral_inv_sub ht]
+    one_div]
+  rw [integral_comp_sub_left (fun u => u⁻¹) t, sub_neg_eq_add,
+    integral_inv_of_pos (by linarith) (by linarith)]
 
 /-- `P₁(s) = s`. -/
 private theorem legPReal_one (s : ℝ) : legPReal 1 s = s := by
@@ -147,12 +139,15 @@ private theorem neumannIntegral_one (ht : 1 < t) :
   have hpt : ∀ s ∈ Set.uIcc (-1 : ℝ) 1, legPReal 1 s / (t - s) = t * (t - s)⁻¹ - 1 :=
     fun s hs => by
       rw [legPReal_one]
-      field_simp [sub_ne_zero_of_mem_uIcc ht hs]
+      field_simp [sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
+        (Set.notMem_uIcc_of_gt (by linarith) ht)).symm]
       ring
   rw [neumannIntegral_zero ht, neumannIntegral, integral_congr hpt,
-    integral_sub ((intervalIntegrable_inv (fun s hs => sub_ne_zero_of_mem_uIcc ht hs)
+    integral_sub ((intervalIntegrable_inv (fun s hs => sub_ne_zero.mpr (ne_of_mem_of_not_mem hs
+      (Set.notMem_uIcc_of_gt (by linarith) ht)).symm)
       (by fun_prop)).const_mul _) intervalIntegrable_const, integral_const_mul,
-    integral_inv_sub ht, integral_const, smul_eq_mul]
+    integral_comp_sub_left (fun u => u⁻¹) t, sub_neg_eq_add,
+    integral_inv_of_pos (by linarith) (by linarith), integral_const, smul_eq_mul]
   ring
 
 /-- **Neumann's integral** (DLMF 14.12.13): for `n : ℕ` and `t > 1`,
@@ -171,7 +166,8 @@ theorem legendreQ_nat_eq_integral (n : ℕ) (ht : 1 < t) :
       push_cast
       ring
     | succ n ih =>
-      refine ⟨ih.2, mul_left_cancel₀ (show (n : ℂ) + 2 ≠ 0 by norm_cast) ?_⟩
+      have hn : (n : ℂ) + 2 ≠ 0 := by norm_cast
+      refine ⟨ih.2, mul_left_cancel₀ hn ?_⟩
       have hN := congrArg (fun r : ℝ => (r : ℂ)) (neumannIntegral_add_two n ht)
       push_cast at hN
       rw [legendreQ_nat_add_two n ht, ih.1, ih.2, hN]
@@ -194,7 +190,7 @@ theorem sub_mul_sum_legP_mul_legendreQ (n : ℕ) (z : ℂ) (ht : 1 < t) :
     rw [h1]
     ring
   | succ n ih =>
-    rw [Finset.sum_range_succ, mul_add, ih, show n + 1 + 1 = n + 2 from rfl]
+    rw [Finset.sum_range_succ, mul_add, ih, Nat.add_assoc, one_add_one_eq_two]
     have hP := legP_succ_succ n z
     have hQ := legendreQ_nat_add_two n ht
     push_cast at hP hQ ⊢
