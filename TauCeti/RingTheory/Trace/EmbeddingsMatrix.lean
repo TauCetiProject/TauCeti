@@ -41,8 +41,9 @@ general position of conjugate linear forms in the theory of norm form equations.
 Over any commutative ring, the embeddings matrix of a family factors through its coordinate
 matrix in a basis and the embeddings matrix of that basis. It is additive in the family, and a
 family indexed by a sum gives the stacked matrix. For a basis `b` of a finite separable extension
-and an algebraically closed target, the embeddings matrices of `b` and of its trace dual are
-inverse to each other up to transposition: `∑ i, σ (b i) * τ (b.traceDual i) = δ_{στ}`.
+and embeddings `σ`, `τ` into any field, `∑ i, σ (b i) * τ (b.traceDual i) = δ_{στ}`; for an
+algebraically closed target, where the matrices are square, this says that the embeddings matrices
+of `b` and of its trace dual are inverse to each other up to transposition.
 
 ## Main results
 
