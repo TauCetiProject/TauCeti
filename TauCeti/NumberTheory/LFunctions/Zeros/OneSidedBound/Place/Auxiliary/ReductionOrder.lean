@@ -58,10 +58,11 @@ theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
     ringOfIntegersComplexConj E D.auxiliaryLevelFactor =
       algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
   apply RingOfIntegers.ext
-  rw [coe_ringOfIntegersComplexConj]
-  simp [auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+  rw [coe_ringOfIntegersComplexConj, D.coe_auxiliaryLevelFactor, complexConj_algebraMap,
+    complexConj_apply_apply]
+  simp only [RingOfIntegers.coe_eq_algebraMap,
     ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
-    IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
 
 /-- No chosen auxiliary place is the conjugate of a chosen auxiliary place: a prime containing
 the auxiliary factor and its conjugate `π_M` would contain `p₀ p₁` in its square. -/
