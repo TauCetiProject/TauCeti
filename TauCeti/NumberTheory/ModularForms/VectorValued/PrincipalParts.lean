@@ -232,7 +232,6 @@ private theorem gaugeFunction_periodic {d : ℕ} {k : ℤ} {ρ : Rep d}
 
 private theorem isBigO_exp_of_periodic_strip (f : ℍ → ℂ)
     (hper : Function.Periodic (f ∘ ofComplex) 1) {A B C : ℝ}
-    (_hC : 0 < C)
     (hbound : ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ 1 → C ≤ τ.im →
       ‖f τ‖ ≤ A * Real.exp (B * τ.im)) :
     f =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
@@ -274,6 +273,39 @@ private theorem isBigO_exp_of_periodic_strip (f : ℍ → ℂ)
       rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
     _ = |A| * ‖Real.exp (B * τ.im)‖ := by rw [him]
 
+private theorem gaugeFunction_exp_factor_bound {d : ℕ} {ρ : Rep d}
+    (e : Exponent ρ) (j : Fin d) (τ : ℍ) (hre0 : 0 ≤ τ.re) (hre1 : τ.re ≤ 1) :
+    ‖Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ))‖ ≤
+      Real.exp (2 * Real.pi * |(e.value j).im| +
+        (2 * Real.pi * |(e.value j).re|) * τ.im) := by
+  rw [Complex.norm_exp]
+  apply Real.exp_le_exp.mpr
+  have hrexp :
+      (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ)).re =
+        2 * Real.pi * ((e.value j).im * τ.re + (e.value j).re * τ.im) := by
+    norm_num [Complex.mul_re, Complex.mul_im, UpperHalfPlane.coe_re,
+      UpperHalfPlane.coe_im]
+    ring
+  rw [hrexp]
+  have hpi : 0 ≤ 2 * Real.pi := by positivity
+  have him0 : 0 ≤ τ.im := le_of_lt τ.im_pos
+  have himpart : (e.value j).im * τ.re ≤ |(e.value j).im| := by
+    calc
+      (e.value j).im * τ.re ≤ |(e.value j).im| * τ.re := by
+        gcongr
+        exact le_abs_self _
+      _ ≤ |(e.value j).im| * 1 := by gcongr
+      _ = |(e.value j).im| := mul_one _
+  have hrepart : (e.value j).re * τ.im ≤ |(e.value j).re| * τ.im := by
+    gcongr
+    exact le_abs_self _
+  calc
+    2 * Real.pi * ((e.value j).im * τ.re + (e.value j).re * τ.im) ≤
+        2 * Real.pi * (|(e.value j).im| + |(e.value j).re| * τ.im) :=
+      mul_le_mul_of_nonneg_left (add_le_add himpart hrepart) hpi
+    _ = 2 * Real.pi * |(e.value j).im| +
+        2 * Real.pi * |(e.value j).re| * τ.im := by ring
+
 private theorem gaugeFunction_strip_bound {d : ℕ} {k : ℤ} {ρ : Rep d}
     (e : Exponent ρ) {F : Values d} (hF : NativeWeak k ρ F) (j : Fin d) :
     ∃ A B : ℝ, ∀ τ : ℍ, 0 ≤ τ.re → τ.re ≤ 1 → 1 ≤ τ.im →
@@ -283,36 +315,7 @@ private theorem gaugeFunction_strip_bound {d : ℕ} {k : ℤ} {ρ : Rep d}
   let B' : ℝ := |B| + 2 * Real.pi * |(e.value j).re|
   refine ⟨A', B', fun τ hre0 hre1 him ↦ ?_⟩
   have him0 : 0 ≤ τ.im := le_trans zero_le_one him
-  have hexp :
-      ‖Complex.exp (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ))‖ ≤
-        Real.exp (2 * Real.pi * |(e.value j).im| +
-          (2 * Real.pi * |(e.value j).re|) * τ.im) := by
-    rw [Complex.norm_exp]
-    apply Real.exp_le_exp.mpr
-    have hrexp :
-        (-2 * Real.pi * Complex.I * e.value j * (τ : ℂ)).re =
-          2 * Real.pi * ((e.value j).im * τ.re + (e.value j).re * τ.im) := by
-      norm_num [Complex.mul_re, Complex.mul_im, UpperHalfPlane.coe_re,
-        UpperHalfPlane.coe_im]
-      ring
-    rw [hrexp]
-    have hpi : 0 ≤ 2 * Real.pi := by positivity
-    have himpart : (e.value j).im * τ.re ≤ |(e.value j).im| := by
-      calc
-        (e.value j).im * τ.re ≤ |(e.value j).im| * τ.re := by
-          gcongr
-          exact le_abs_self _
-        _ ≤ |(e.value j).im| * 1 := by gcongr
-        _ = |(e.value j).im| := mul_one _
-    have hrepart : (e.value j).re * τ.im ≤ |(e.value j).re| * τ.im := by
-      gcongr
-      exact le_abs_self _
-    calc
-      2 * Real.pi * ((e.value j).im * τ.re + (e.value j).re * τ.im) ≤
-          2 * Real.pi * (|(e.value j).im| + |(e.value j).re| * τ.im) :=
-        mul_le_mul_of_nonneg_left (add_le_add himpart hrepart) hpi
-      _ = 2 * Real.pi * |(e.value j).im| +
-          2 * Real.pi * |(e.value j).re| * τ.im := by ring
+  have hexp := gaugeFunction_exp_factor_bound e j τ hre0 hre1
   have hB : B * τ.im ≤ |B| * τ.im :=
     mul_le_mul_of_nonneg_right (le_abs_self B) him0
   calc
@@ -346,7 +349,7 @@ private theorem gaugeFunction_meromorphic {d : ℕ} {k : ℤ} {ρ : Rep d}
   obtain ⟨A, B, hbound⟩ := gaugeFunction_strip_bound e hF j
   refine TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp one_pos
     (gaugeFunction_periodic e hF j) (.of_forall fun τ ↦ gaugeFunction_mdifferentiable e hF j τ)
-    (isBigO_exp_of_periodic_strip _ (gaugeFunction_periodic e hF j) one_pos hbound)
+    (isBigO_exp_of_periodic_strip _ (gaugeFunction_periodic e hF j) hbound)
 
 private theorem gaugeCoeff_zero {d : ℕ} {ρ : Rep d} (e : Exponent ρ)
     (j : Fin d) (n : ℤ) : gaugeCoeff e (0 : Values d) j n = 0 := by
