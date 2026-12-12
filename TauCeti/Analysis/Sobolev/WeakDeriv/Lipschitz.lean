@@ -62,7 +62,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory Metric Set Filter TopologicalSpace
-open scoped Topology Distributions
+open scoped Topology Distributions NNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
