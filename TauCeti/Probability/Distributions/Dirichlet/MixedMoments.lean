@@ -129,17 +129,14 @@ theorem withDensity_prod_rpow_dirichletMeasure {a q : ι → ℝ}
     rw [← ENNReal.ofReal_mul (dirichletChartPDFReal_nonneg ha i₀ x),
       dirichletChartPDFReal_mul_prod_rpow ha hq]
     exact ENNReal.ofReal_mul (dirichletMomentConst_nonneg ha hq)
-  ext s hs
-  have hs' : MeasurableSet (dirichletChart i₀ ⁻¹' s) := measurable_dirichletChart hs
-  rw [withDensity_apply _ hs, smul_apply, smul_eq_mul,
-    dirichletMeasure_eq_map_withDensity_dirichletChartPDF ha i₀,
+  rw [dirichletMeasure_eq_map_withDensity_dirichletChartPDF ha i₀,
     dirichletMeasure_eq_map_withDensity_dirichletChartPDF hq i₀,
-    setLIntegral_map hs hm measurable_dirichletChart,
-    Measure.map_apply measurable_dirichletChart hs, withDensity_apply _ hs',
-    setLIntegral_withDensity_eq_setLIntegral_mul _ (measurable_dirichletChartPDF a i₀)
-      (by fun_prop) hs',
-    ← lintegral_const_mul _ (measurable_dirichletChartPDF _ i₀)]
-  simp_rw [Pi.mul_apply, heq]
+    ← Measure.map_withDensity_comp measurable_dirichletChart.aemeasurable hm.aemeasurable,
+    ← withDensity_mul _ (measurable_dirichletChartPDF a i₀) (hm.comp measurable_dirichletChart),
+    ← Measure.map_smul _ measurable_dirichletChart.aemeasurable,
+    ← withDensity_smul _ (measurable_dirichletChartPDF _ i₀)]
+  congr 2
+  exact funext heq
 
 omit [Nonempty ι] in
 /-- The nonnegative extended integral of a mixed real power under a Dirichlet law, when every
