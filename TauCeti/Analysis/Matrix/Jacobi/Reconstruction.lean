@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Jacobi.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 
 /-!
 # Spectral reconstruction for real Jacobi matrices
@@ -112,8 +113,8 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
   let T := (Matrix.diagonal lam).toEuclideanLin
   have hgne : gramSchmidt ℝ w k.castSucc ≠ 0 := gramSchmidt_ne_zero k.castSucc hw_li
   have hgne' : gramSchmidt ℝ w k.succ ≠ 0 := gramSchmidt_ne_zero k.succ hw_li
-  have hrem := gramSchmidt_sub_mem_span_Iio ℝ w k.castSucc
-  have hTrem : T (gramSchmidt ℝ w k.castSucc - w k.castSucc) ∈
+  have hrem := sub_gramSchmidt_mem_span_Iio (𝕜 := ℝ) w k.castSucc
+  have hTrem : T (w k.castSucc - gramSchmidt ℝ w k.castSucc) ∈
       Submodule.span ℝ (w '' Set.Iio k.succ) := by
     rcases k with ⟨kv, hkv⟩
     cases kv with
@@ -136,15 +137,15 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
         exact Submodule.span_mono (Set.image_mono hsub2)
           (diagMul_mem_span_Iic lam q ⟨kv', by omega⟩ hrem)
   have hstep1 : ⟪e k.succ, T (gramSchmidt ℝ w k.castSucc)⟫ = ⟪e k.succ, w k.succ⟫ := by
-    have hdiff : T (gramSchmidt ℝ w k.castSucc) - w k.succ =
-        T (gramSchmidt ℝ w k.castSucc - w k.castSucc) := by
+    have hdiff : w k.succ - T (gramSchmidt ℝ w k.castSucc) =
+        T (w k.castSucc - gramSchmidt ℝ w k.castSucc) := by
       rw [map_sub, diagMul_spectralVandermondeVec]
-    have h0 : ⟪e k.succ, T (gramSchmidt ℝ w k.castSucc) - w k.succ⟫ = 0 := by
+    have h0 : ⟪e k.succ, w k.succ - T (gramSchmidt ℝ w k.castSucc)⟫ = 0 := by
       rw [hdiff]; exact gramSchmidtNormed_ortho_span_Iio ℝ w k.succ hTrem
-    linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (T (gramSchmidt ℝ w k.castSucc)) (w k.succ)]
+    linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (w k.succ) (T (gramSchmidt ℝ w k.castSucc))]
   have hstep2 : ⟪e k.succ, w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
     have hwsucc : w k.succ - gramSchmidt ℝ w k.succ ∈ Submodule.span ℝ (w '' Set.Iio k.succ) := by
-      simpa using Submodule.neg_mem _ (gramSchmidt_sub_mem_span_Iio ℝ w k.succ)
+      exact sub_gramSchmidt_mem_span_Iio w k.succ
     have h0 := gramSchmidtNormed_ortho_span_Iio ℝ w k.succ hwsucc
     have hself : ⟪e k.succ, gramSchmidt ℝ w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
       simp only [e, gramSchmidtNormed, inner_smul_left, RCLike.conj_to_real,
@@ -220,10 +221,6 @@ private theorem gramSchmidtNormed_zero_eq_self {lam q : Fin (n + 1) → ℝ}
     (hq : ∀ k, 0 < q k) (hsum : ∑ k, q k = 1) :
     gramSchmidtNormed ℝ (spectralVandermondeVec lam q) 0 = spectralVandermondeVec lam q 0 := by
   let w := spectralVandermondeVec lam q
-  have hg0 : gramSchmidt ℝ w 0 = w 0 := by
-    rw [gramSchmidt_def]
-    have hemp : Finset.Iio (0 : Fin (n + 1)) = ∅ := by ext x; simp
-    simp [hemp]
   have hnorm0 : ‖w 0‖ = 1 := by
     have hsq : ‖w 0‖ ^ 2 = 1 := by
       rw [EuclideanSpace.norm_sq_eq]
@@ -232,10 +229,8 @@ private theorem gramSchmidtNormed_zero_eq_self {lam q : Fin (n + 1) → ℝ}
       simp_rw [Real.sq_sqrt (hq _).le]
       exact hsum
     exact (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp (by simpa using hsq)
-  rw [gramSchmidtNormed]
-  -- The underlying EuclideanSpace vector is the normalized Gram-Schmidt vector.
-  change ‖gramSchmidt ℝ w 0‖⁻¹ • gramSchmidt ℝ w 0 = w 0
-  rw [hg0, hnorm0, inv_one, one_smul]
+  exact gramSchmidtNormed_eq_self_of_inner_eq_zero
+    (fun j hj => absurd hj (Fin.not_lt_zero j)) hnorm0
 
 /-- **Spectral reconstruction for Jacobi matrices**: every strictly decreasing tuple of eigenvalues
 `lam` and positive spectral weight vector `q` summing to `1` are realized by a Jacobi matrix with
