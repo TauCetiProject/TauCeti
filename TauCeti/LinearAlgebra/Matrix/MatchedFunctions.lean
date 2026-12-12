@@ -199,4 +199,35 @@ theorem AreMatrixPartners.translate (h : O.AreMatrixPartners χ Φ Ψ) (k : GL (
     have hm : k.val * (k⁻¹ * g).val = g.val := by rw [← Units.val_mul, mul_inv_cancel_left]
     rw [← hr, ← hcol, h.apply_toRows₂_inv_eq (k⁻¹ * g), ← mul_assoc, ← map_mul, ← det_mul, hm]
 
+/-- A column datum supported on the first frame of `k` has a unique partner exactly when its
+value is zero or the group of changes of column basis is trivial. -/
+theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a) b A)]
+    (O : Subring A) (χ : MulChar O C)
+    (k : GL (b ⊕ a) O) (c : C) :
+    (∃! Φ, O.AreMatrixPartners χ Φ (Pi.single (k.val.toCols₁.map Subtype.val) c)) ↔
+      c = 0 ∨ Subsingleton (GL b O) := by
+  rw [existsUnique_areMatrixPartners_iff]
+  constructor
+  · rintro ⟨_, hcov⟩
+    by_cases hc : c = 0
+    · exact Or.inl hc
+    right
+    apply subsingleton_of_forall_eq 1
+    intro u
+    have h := hcov k u
+    rw [Pi.single_eq_same] at h
+    have hne := right_ne_zero_of_mul (h.trans_ne hc)
+    have hcol := Matrix.map_injective O.subtype_injective (Pi.support_single_subset hne)
+    apply Units.ext
+    apply Matrix.mul_right_injective_of_inv _ _ k.toRows₁_inv_mul_toCols₁
+    simpa only [Units.val_one, Matrix.mul_one] using hcol
+  · intro hc
+    refine ⟨?_, ?_⟩
+    · intro y hy
+      exact ⟨k, (Pi.support_single_subset hy).symm⟩
+    · intro g u
+      rcases hc with rfl | hu
+      · simp
+      · simp [hu.elim u 1]
+
 end Subring

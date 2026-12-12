@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Complementary blocks of invertible matrices
@@ -30,6 +31,11 @@ namespace Matrix.GeneralLinearGroup
 section Semiring
 
 variable {R a b : Type*} [Semiring R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
+
+/-- The first rows of the inverse are a left inverse of the original first columns. -/
+@[simp↓] theorem toRows₁_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 :=
+  Matrix.submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
 
 /-- Left multiplication transforms the inverse's last rows by right multiplication by the
 inverse of the left factor. -/
@@ -86,6 +92,11 @@ section CommRing
 
 variable {R a b : Type*} [CommRing R] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
 
+/-- The first rows of the nonsingular matrix inverse are a left inverse of the first columns. -/
+@[simp↓] theorem toRows₁_inv_coe_mul_toCols₁ (k : GL (b ⊕ a) R) :
+    (k.val⁻¹).toRows₁ * k.val.toCols₁ = 1 := by
+  rw [← Matrix.coe_units_inv, k.toRows₁_inv_mul_toCols₁]
+
 /-- If two invertible matrices have the same last rows in their inverses, their first
 columns differ by a unique invertible change of basis, which accounts for the change in
 determinant. -/
@@ -115,15 +126,7 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
     simp
   refine ⟨u, ⟨hcol, ?_⟩, fun v hv ↦ Units.ext ?_⟩
   · rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
-  · have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 := by
-      calc
-        _ = (g⁻¹.val * g.val).toBlocks₁₁ := by
-          conv_rhs =>
-            rw [← fromRows_toRows g⁻¹.val, ← fromCols_toCols g.val, fromRows_mul_fromCols,
-              toBlocks_fromBlocks₁₁]
-        _ = 1 := by rw [Units.inv_mul, toBlocks₁₁_one]
-    simpa only [← Matrix.mul_assoc, hleft, Matrix.one_mul] using
-      congrArg (g⁻¹.val.toRows₁ * ·) (hv.1.symm.trans hcol)
+  · exact Matrix.mul_right_injective_of_inv _ _ g.toRows₁_inv_mul_toCols₁ (hv.1.symm.trans hcol)
 
 end CommRing
 
