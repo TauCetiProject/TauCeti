@@ -103,21 +103,12 @@ private theorem uniformDotEval_X_mul_e (r : Fin n) (i : Fin n → I) :
     uniformDotEval P n (X r) * e i = y r ^ uniformExponent A (i r) * e i := by
   simp [uniformDotEval_apply, orderedProdEval_X_pow]
 
-/-- The uniform dots commute with the dots. -/
-private theorem commute_uniformDotEval_y (p : MvPolynomial (Fin n) k) (t : Fin n) :
-    Commute (uniformDotEval P n p) (y t) := by
-  rw [uniformDotEval_apply]
-  exact commute_polynomialFamilyMap_y _ t
-
 /-- A power of a uniform dot cut by a sequence idempotent is a power of the ordinary dot. -/
 private theorem uniformDotEval_X_pow_mul_e (r : Fin n) (i : Fin n → I) (t : ℕ) :
     uniformDotEval P n (X r) ^ t * e i = y r ^ (t * uniformExponent A (i r)) * e i := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [pow_succ, mul_assoc, uniformDotEval_X_mul_e, ← mul_assoc,
-      ((commute_uniformDotEval_y _ r).pow_pow _ _).eq, mul_assoc, ih]
-    simp only [← mul_assoc, ← pow_add, Nat.succ_mul, Nat.add_comm]
+  rw [← map_pow]
+  simp [uniformDotEval_apply, polynomialFamilyMap_mul_e, orderedProdEval_X_pow, ← pow_mul,
+    mul_comm]
 
 /-- Symmetric polynomials in the uniform dots are central. -/
 private theorem uniformDotEval_mem_center {p : MvPolynomial (Fin n) k} (hp : p.IsSymmetric) :
