@@ -8,6 +8,9 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Free
 
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.RingTheory.Flat.Basic
+
 /-!
 # Multiplying pure tensors in `A ⊗[K] B`
 
@@ -25,6 +28,9 @@ multiplication is bilinear over `K`. The formulas for multiplication by `a ⊗�
 * `Algebra.TensorProduct.tmul_anticommute_of_left` and
   `Algebra.TensorProduct.tmul_anticommute_of_right`: pure tensors anticommute when the factors
   on one side anticommute and the factors on the other side commute.
+* `TauCeti.injective_factors_of_injective_tensor_mul`: if ordered multiplication from
+  a threefold tensor product of nontrivial algebras over a field is injective, so are the
+  factor maps.
 -/
 
 public section
@@ -84,3 +90,31 @@ theorem basis_repr_mul_tmul_one (a : A) (x : A ⊗[K] B) (j : ι) :
 end Semiring
 
 end Algebra.TensorProduct
+
+namespace TauCeti
+
+open Algebra.TensorProduct
+
+/-- The factor maps into an algebra are injective if their ordered multiplication map on the
+threefold tensor product is injective. -/
+theorem injective_factors_of_injective_tensor_mul {K A B C D : Type*} [Field K]
+    [Ring A] [Algebra K A] [Nontrivial A] [Ring B] [Algebra K B] [Nontrivial B]
+    [Ring C] [Algebra K C] [Nontrivial C] [Semiring D] [Algebra K D]
+    {f : A →ₐ[K] D} {g : B →ₐ[K] D} {h : C →ₐ[K] D} {μ : A ⊗[K] (B ⊗[K] C) →ₗ[K] D}
+    (hμ : Function.Injective μ) (hmul : ∀ a b c, μ (a ⊗ₜ (b ⊗ₜ c)) = f a * (g b * h c)) :
+    Function.Injective f ∧ Function.Injective g ∧ Function.Injective h := by
+  have hB := includeLeft_injective (R := K) (S := K) (A := B) (algebraMap K C).injective
+  have : Nontrivial (B ⊗[K] C) := hB.nontrivial
+  have hA := includeLeft_injective (R := K) (S := K) (A := A)
+    (algebraMap K (B ⊗[K] C)).injective
+  have hBC := includeRight_injective (R := K) (B := B ⊗[K] C) (algebraMap K A).injective
+  have hC := includeRight_injective (R := K) (B := C) (algebraMap K B).injective
+  refine ⟨?_, ?_, ?_⟩
+  · simpa only [Function.comp_def, includeLeft_apply, one_def, hmul, map_one, mul_one]
+      using hμ.comp hA
+  · simpa only [Function.comp_def, includeRight_apply, includeLeft_apply, hmul, map_one,
+      one_mul, mul_one] using hμ.comp (hBC.comp hB)
+  · simpa only [Function.comp_def, includeRight_apply, hmul, map_one, one_mul]
+      using hμ.comp (hBC.comp hC)
+
+end TauCeti

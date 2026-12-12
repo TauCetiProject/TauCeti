@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.Nullstellensatz
@@ -12,6 +14,8 @@ public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Monogenic
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PrimitiveElement
 
 /-!
@@ -35,6 +39,11 @@ monomial, then that monomial is a power of `X_n`, so `p` is a polynomial `s(X_n)
 with `s(x_n) = 0`; then `deg r ≤ deg s` and `X_n ^ deg r` divides the leading monomial `X_n ^ deg s`
 of `p`. Hence the shape set is a Gröbner basis, and it is visibly reduced.
 
+Conversely, `Ideal.isReducedGroebnerBasis_lex_shape_span`: for any monic `r` and any `q_i` of
+smaller natural degree, the shape set is the reduced lexicographic Gröbner basis of the ideal it
+generates. A polynomial `s(X_n)` lies in that ideal only when `r` divides `s`
+(`Ideal.aeval_X_mem_iff_dvd_of_shape`), which takes the place of the minimal polynomial above.
+
 `Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus` is the shape lemma in terms of
 points. Let `A` be finite-dimensional, and `K` a field extension of `k` over which `I` has at least
 `dim A` points (by `card_algHom_le_finrank`, exactly `dim A`). Then the reduced lexicographic
@@ -48,12 +57,23 @@ This is the shape lemma of Sturmfels, *Solving Systems of Polynomial Equations*,
 Sturmfels states it for a radical ideal over `ℚ` with points counted over `ℂ`; over a perfect
 field `k` and a separably closed `K`, an ideal with finite-dimensional quotient has exactly
 `dim A` points over `K` if and only if it is radical
-(`TauCeti.card_zeroLocus_eq_finrank_iff_isRadical`).
+(`TauCeti.card_zeroLocus_eq_finrank_iff_isRadical`). So over a perfect field the shape lemma holds
+in Sturmfels's form, for radical ideals
+(`Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_of_isRadical`). Over an
+imperfect field radicality is not enough, and this characterises perfect fields
+(`TauCeti.perfectField_iff_forall_exists_isReducedGroebnerBasis_lex_shape`).
 Neither the count of points nor the finite dimension can be dropped from the reverse implication.
 The ideal `(X_0 ^ 2, X_1)` of `k[X_0, X_1]` has a two-dimensional quotient and the single point
 `0`, but `x_1 = 0` does not generate the quotient. The ideal `(X_0 - X_1)` has the points
 `(t, t)` with pairwise distinct last coordinates, but its quotient `k[x_1]` is infinite-dimensional
 and `x_1` is not integral.
+
+Nor can properness be dropped when `n ≠ 0`. The unit ideal has the zero quotient and no points,
+so the hypotheses on the points hold vacuously, but its reduced Gröbner basis is `{1}`
+(`MonomialOrder.IsReducedGroebnerBasis.eq_singleton_one_iff`), which has the shape only for
+`n = 0` (`TauCeti.exists_isReducedGroebnerBasis_lex_shape_top_iff`). Hence the shape lemma holds
+for every ideal of `k[X_0, …, X_n]`, proper or not, exactly when `n = 0`
+(`TauCeti.forall_exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_iff`).
 
 ## References
 
@@ -229,6 +249,35 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_la
   · rintro ⟨hint, hsurj⟩
     exact exists_isReducedGroebnerBasis_lex_shape_of_surjective hI hint hsurj
 
+/-- **Shape position from the generators.** If `r` is monic and every `q_i` has smaller natural
+degree, the shape set `{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}` is the reduced Gröbner basis of the
+ideal it generates, for the lexicographic order `X_0 > ⋯ > X_n`. -/
+theorem isReducedGroebnerBasis_lex_shape_span {r : Polynomial k} {q : Fin n → Polynomial k}
+    (hr : r.Monic) (hq : ∀ i, (q i).natDegree < r.natDegree) :
+    lex.IsReducedGroebnerBasis
+      (insert (Polynomial.aeval (X (Fin.last n)) r)
+        (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+      (Ideal.span (insert (Polynomial.aeval (X (Fin.last n)) r)
+        (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)) :
+          Set (MvPolynomial (Fin (n + 1)) k))) := by
+  -- Index the members `X_i - q_i(X_n)` by the variables other than `X_n`, as
+  -- `Ideal.aeval_X_mem_iff_dvd_of_shape` does.
+  set e := finSuccAboveEquiv (Fin.last n)
+  have hG : (Set.range fun i : Fin n ↦
+        (X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i) : MvPolynomial (Fin (n + 1)) k)) =
+      Set.range fun i : {i // i ≠ Fin.last n} ↦
+        X (i : Fin (n + 1)) - Polynomial.aeval (X (Fin.last n)) (q (e.symm i)) := by
+    rw [← e.surjective.range_comp]
+    simp only [Function.comp_def, Equiv.symm_apply_apply]
+    simp [e, finSuccAboveEquiv_apply]
+  simp only [Polynomial.aeval_X_eq_toMvPolynomial] at hG ⊢
+  refine isReducedGroebnerBasis_lex_shape_of_le_natDegree hr hq (subset_span (Set.mem_insert _ _))
+    (fun i ↦ subset_span (Set.mem_insert_of_mem _ ⟨i, rfl⟩)) fun s hs hsI ↦ ?_
+  -- A nonzero member `s(X_n)` of the ideal is a multiple of `r(X_n)`.
+  rw [hG] at hsI
+  simp only [← Polynomial.aeval_X_eq_toMvPolynomial] at hsI
+  exact Polynomial.natDegree_le_of_dvd ((aeval_X_mem_iff_dvd_of_shape rfl).1 hsI) hs
+
 /-- **The shape lemma.** Let `I` be a proper ideal of `k[X_0, …, X_n]` whose quotient `A` is
 finite-dimensional, and `K` a field extension of `k` over which `I` has at least `dim A` points.
 The reduced Gröbner basis of `I` for the lexicographic order `X_0 > ⋯ > X_n` is
@@ -251,4 +300,81 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus {K : Type*} 
     and_iff_right (IsIntegral.of_finite k _), I.aeval_mk_surjective_iff_injOn_zeroLocus _ hcard]
   simp only [aeval_X]
 
+/-- **The shape lemma for radical ideals.** Let `k` be a perfect field, `I` a proper radical ideal
+of `k[X_0, …, X_n]` whose quotient `A` is finite-dimensional, and `K` a separably closed field
+extension of `k`. The reduced Gröbner basis of `I` for the lexicographic order `X_0 > ⋯ > X_n` is
+`{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}` for a monic `r` of natural degree `dim A` and polynomials
+`q_i` of natural degree less than that of `r` if and only if the points of `I` over `K` have
+pairwise distinct last coordinates. -/
+theorem exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_of_isRadical [PerfectField k]
+    (K : Type*) [Field K] [IsSepClosed K] [Algebra k K] (I : Ideal (MvPolynomial (Fin (n + 1)) k))
+    (hI : I ≠ ⊤) [Module.Finite k (MvPolynomial (Fin (n + 1)) k ⧸ I)] (hrad : I.IsRadical) :
+    (∃ (r : Polynomial k) (q : Fin n → Polynomial k),
+      r.Monic ∧ r.natDegree = Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ∧
+      (∀ i, (q i).natDegree < r.natDegree) ∧
+      lex.IsReducedGroebnerBasis
+        (insert (Polynomial.aeval (X (Fin.last n)) r)
+          (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+        I) ↔
+      (zeroLocus K I).InjOn fun a ↦ a (Fin.last n) :=
+  exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus I hI
+    ((TauCeti.card_zeroLocus_eq_finrank_iff_isRadical K I).2 hrad).ge
+
 end Ideal
+
+namespace TauCeti
+
+variable {k : Type*} [Field k] {n : ℕ}
+
+/-- The unit ideal of `k[X_0, …, X_n]` has a reduced lexicographic Gröbner basis of the shape
+`{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}`, with `r` monic of natural degree `dim A` and every `q_i`
+of smaller natural degree, if and only if `n = 0`. The quotient by the unit ideal is zero, so `r`
+would have natural degree `0`, and for `n ≠ 0` no `q_i` can have smaller natural degree. -/
+theorem exists_isReducedGroebnerBasis_lex_shape_top_iff :
+    (∃ (r : Polynomial k) (q : Fin n → Polynomial k),
+      r.Monic ∧
+        r.natDegree = Module.finrank k
+          (MvPolynomial (Fin (n + 1)) k ⧸ (⊤ : Ideal (MvPolynomial (Fin (n + 1)) k))) ∧
+      (∀ i, (q i).natDegree < r.natDegree) ∧
+      lex.IsReducedGroebnerBasis
+        (insert (Polynomial.aeval (X (Fin.last n)) r)
+          (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+        (⊤ : Ideal (MvPolynomial (Fin (n + 1)) k))) ↔
+      n = 0 := by
+  constructor
+  · rintro ⟨r, q, -, hr, hq, -⟩
+    rw [Module.finrank_zero_of_subsingleton] at hr
+    by_contra hn
+    exact Nat.not_lt_zero _ (hr ▸ hq ⟨0, Nat.pos_of_ne_zero hn⟩)
+  · rintro rfl
+    refine ⟨1, finZeroElim, Polynomial.monic_one, ?_, finZeroElim, ?_⟩ <;>
+      simp [Module.finrank_zero_of_subsingleton]
+
+/-- **Properness is needed in the shape lemma.** Properness cannot be dropped from
+`Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus` unless there is a single
+variable: for any field extension `K` of `k`, the shape lemma holds for every ideal of
+`k[X_0, …, X_n]` with finite-dimensional quotient and at least `dim A` points over `K`, the unit
+ideal included, if and only if `n = 0`. The unit ideal has no points, so they vacuously have
+distinct last coordinates, but for `n ≠ 0` its reduced basis `{1}` does not have the shape. -/
+theorem forall_exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_iff (K : Type*)
+    [Field K] [Algebra k K] :
+    (∀ (I : Ideal (MvPolynomial (Fin (n + 1)) k))
+      [Module.Finite k (MvPolynomial (Fin (n + 1)) k ⧸ I)],
+      Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ≤ Nat.card (zeroLocus K I) →
+      ((∃ (r : Polynomial k) (q : Fin n → Polynomial k),
+        r.Monic ∧ r.natDegree = Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ∧
+        (∀ i, (q i).natDegree < r.natDegree) ∧
+        lex.IsReducedGroebnerBasis
+          (insert (Polynomial.aeval (X (Fin.last n)) r)
+            (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+          I) ↔
+        (zeroLocus K I).InjOn fun a ↦ a (Fin.last n))) ↔
+      n = 0 := by
+  refine ⟨fun h ↦ exists_isReducedGroebnerBasis_lex_shape_top_iff.1
+    ((h ⊤ (by simp [Module.finrank_zero_of_subsingleton])).2 (by simp)), ?_⟩
+  rintro rfl I _ hcard
+  rcases eq_or_ne I ⊤ with rfl | hI
+  · exact iff_of_true (exists_isReducedGroebnerBasis_lex_shape_top_iff.2 rfl) (by simp)
+  · exact I.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus hI hcard
+
+end TauCeti

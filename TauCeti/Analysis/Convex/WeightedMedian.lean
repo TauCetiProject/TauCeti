@@ -38,10 +38,14 @@ private theorem exists_right_step {ι : Type*} [Finite ι] (a : ι → ℝ) (z :
     dsimp [b]
     split <;> linarith
 
-private theorem right_min_iff {ι : Type*} [Fintype ι] (w a : ι → ℝ) (hw : ∀ i, 0 ≤ w i)
+/-- A point minimizes the weighted absolute deviation on its right half-line exactly when
+at most half the total weight lies strictly above it. -/
+theorem isMinOn_Ici_sum_weighted_abs_iff {ι : Type*} [Fintype ι] (w a : ι → ℝ) (hw : ∀ i, 0 ≤ w i)
     (z : ℝ) :
-    (∀ y, z ≤ y → (∑ i, w i * |z - a i|) ≤ ∑ i, w i * |y - a i|) ↔
+    IsMinOn (fun y ↦ ∑ i, w i * |y - a i|) (Ici z) z ↔
       2 * (∑ i, if z < a i then w i else 0) ≤ ∑ i, w i := by
+  rw [isMinOn_iff]
+  simp only [mem_Ici]
   classical
   let d i := w i - 2 * (if z < a i then w i else 0)
   have ds : ∑ i, d i = (∑ i, w i) - 2 * ∑ i, if z < a i then w i else 0 := by
@@ -82,18 +86,19 @@ theorem isMinOn_sum_weighted_abs_iff {ι : Type*} [Fintype ι] (w a : ι → ℝ
     IsMinOn (fun y ↦ ∑ i, w i * |y - a i|) univ z ↔
       2 * (∑ i, if a i < z then w i else 0) ≤ ∑ i, w i ∧
       2 * (∑ i, if z < a i then w i else 0) ≤ ∑ i, w i := by
-  have left := right_min_iff w (fun i ↦ -a i) hw (-z)
-  simp only [neg_lt_neg_iff] at left
+  have right := isMinOn_Ici_sum_weighted_abs_iff w a hw z
+  have left := isMinOn_Ici_sum_weighted_abs_iff w (fun i ↦ -a i) hw (-z)
+  simp only [isMinOn_iff, mem_Ici, neg_lt_neg_iff] at left right
   rw [isMinOn_iff]
   constructor
   · intro h
-    refine ⟨left.mp ?_, (right_min_iff w a hw z).mp (fun y _ ↦ h y (mem_univ _))⟩
+    refine ⟨left.mp ?_, right.mp (fun y _ ↦ h y (mem_univ _))⟩
     intro y _
     rw [weighted_abs_neg, ← neg_neg y, weighted_abs_neg]
     exact h (-y) (mem_univ _)
   · rintro ⟨hl, hr⟩ y _
     rcases le_total z y with h | h
-    · exact (right_min_iff w a hw z).mpr hr y h
+    · exact right.mpr hr y h
     · simpa only [weighted_abs_neg] using left.mpr hl (-y) (neg_le_neg h)
 
 end TauCeti

@@ -68,11 +68,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 variable [MeasurableSpace V] [BorelSpace V]
 
 /-- The kernel `𝓕⁻ ψⱼ` of a homogeneous Littlewood–Paley block is a Schwartz function, so it lies
-in every `Lᵖ`. -/
-theorem memLp_fourierInv_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
+in every `Lᵖ` with `p ≠ 0`. -/
+theorem memLp_fourierInv_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))) p volume := by
   rw [← coe_littlewoodPaleySchwartz, ← SchwartzMap.fourierInv_coe]
-  exact (𝓕⁻ (littlewoodPaleySchwartz φ j)).memLp p volume
+  exact (𝓕⁻ (littlewoodPaleySchwartz φ j)).memLp p hp volume
 
 /-- **The `Lʳ` norms of the homogeneous kernels.** Since `𝓕⁻ ψⱼ = 2^{jn} 𝓕⁻ ψ₀ (2^j ·)` in
 dimension `n`, the `Lʳ` norm of `𝓕⁻ ψⱼ` is `(2^j)^{n - n/r}` times that of `𝓕⁻ ψ₀`, for every

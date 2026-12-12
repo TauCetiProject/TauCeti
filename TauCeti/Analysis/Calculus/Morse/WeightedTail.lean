@@ -98,7 +98,7 @@ private theorem memLp_endTail_hessianOperator_of_forall_le
     (hχ₁ : ∀ s, |χ s| ≤ 1) (hwδ : ∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) (hδ : δ < κ)
     (hC : ∀ s ∈ Function.support χ,
       ‖hessianOperator f (γ s) - hessianOperator f p‖ ≤ C * Real.exp (-(κ * |s|)))
-    {v : E} (hv : hessianOperator f p v = 0) (r : ℝ≥0∞) :
+    {v : E} (hv : hessianOperator f p v = 0) (r : ℝ≥0∞) (hr : r ≠ 0) :
     MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   have hA : Continuous fun s ↦ hessianOperator f (γ s) :=
     (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous
@@ -111,7 +111,7 @@ private theorem memLp_endTail_hessianOperator_of_forall_le
     exact MemLp.zero
   have hC₀ : 0 ≤ C :=
     nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC s₀ hs₀)) (Real.exp_pos _)
-  exact memLp_endTail hw hχ hχ' hA hv (sub_pos.2 hδ)
+  exact memLp_endTail hr hw hχ hχ' hA hv (sub_pos.2 hδ)
     (exp_mul_abs_mul_norm_sub_le hχ₁ hC₀ hwδ hC)
 
 end IsIntegralCurve
@@ -127,7 +127,7 @@ is `C³` and satisfies the Łojasiewicz inequality `lam * |f x - f p| ≤ ‖∇
 rate `κ > 0` such that for every negative gradient trajectory `γ` converging at `-∞` to a point
 `p ∈ K`, every weight `w` growing at most like `δ |s| + c` with `δ < κ` on the support of a cutoff
 `χ` vanishing on a half-line `(b, ∞)`, with `|χ| ≤ 1` and compactly supported derivative, and
-every free variable `v ∈ ker Hess f(p)`, the end tail of `v` lies in every `Lᵖ`. -/
+every free variable `v ∈ ker Hess f(p)`, the end tail of `v` lies in every `Lᵖ` with `p ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atBot (hK : IsCompact K)
     (hf : ContDiff ℝ 2 f) (hf₃ : ∀ p ∈ K, ContDiffAt ℝ 3 f p) (hfK : ∀ p ∈ K, f p = a)
     (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
@@ -135,11 +135,11 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot (hK : IsCompact K)
       Tendsto γ atBot (𝓝 p) → ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
         HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Iic b →
         (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
-        ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞,
+        ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
           MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, hrate⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atBot hfK
     (.of_forall fun x ↦ hf.differentiable (by norm_num) x) hloj
-  refine ⟨κ, hκ, fun {γ p} hγ hpK hp _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r ↦ ?_⟩
+  refine ⟨κ, hκ, fun {γ p} hγ hpK hp _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
   -- An eventual bound at rate `κ` for `Hess f(γ s) - Hess f(p)`, made global on `(-∞, b]`.
   obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Iic 0)) hpK hp
   obtain ⟨L, -, hdecay⟩ := (hf₃ p hpK).exists_norm_hessianOperator_sub_le_of_norm_sub_le hp hC
@@ -149,7 +149,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot (hK : IsCompact K)
   obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atBot (C := L * C)
     hκ.le (by simpa only [mul_assoc] using hdecay) b
   exact IsIntegralCurve.memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
-    (fun s hs ↦ hC' s (hsupp hs)) hv r
+    (fun s hs ↦ hC' s (hsupp hs)) hv r hr
 
 /-- **One weight slope for all trajectories ending on a compact critical set.** Let `K` be a
 compact set on which the `C²` function `f` takes the value `a`, and at each point `q` of which `f`
@@ -157,7 +157,7 @@ is `C³` and satisfies the Łojasiewicz inequality `lam * |f x - f q| ≤ ‖∇
 rate `κ > 0` such that for every negative gradient trajectory `γ` converging at `+∞` to a point
 `q ∈ K`, every weight `w` growing at most like `δ |s| + c` with `δ < κ` on the support of a cutoff
 `χ` vanishing on a half-line `(-∞, b)`, with `|χ| ≤ 1` and compactly supported derivative, and
-every free variable `v ∈ ker Hess f(q)`, the end tail of `v` lies in every `Lᵖ`. -/
+every free variable `v ∈ ker Hess f(q)`, the end tail of `v` lies in every `Lᵖ` with `p ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atTop (hK : IsCompact K)
     (hf : ContDiff ℝ 2 f) (hf₃ : ∀ p ∈ K, ContDiffAt ℝ 3 f p) (hfK : ∀ p ∈ K, f p = a)
     (hloj : ∀ p ∈ K, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2) :
@@ -165,11 +165,11 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop (hK : IsCompact K)
       Tendsto γ atTop (𝓝 q) → ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
         HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Ici b →
         (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
-        ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞,
+        ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
           MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r := by
   obtain ⟨κ, hκ, hrate⟩ := hK.exists_pos_forall_norm_sub_le_mul_exp_atTop hfK
     (.of_forall fun x ↦ hf.differentiable (by norm_num) x) hloj
-  refine ⟨κ, hκ, fun {γ q} hγ hqK hq _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r ↦ ?_⟩
+  refine ⟨κ, hκ, fun {γ q} hγ hqK hq _ _ b _ _ hw hχ hχ' hχ₁ hsupp hwδ hδ _ hv r hr ↦ ?_⟩
   -- An eventual bound at rate `κ` for `Hess f(γ s) - Hess f(q)`, made global on `[b, ∞)`.
   obtain ⟨C, -, hC⟩ := hrate (hγ.isIntegralCurveOn (Ici 0)) hqK hq
   obtain ⟨L, -, hdecay⟩ := (hf₃ q hqK).exists_norm_hessianOperator_sub_le_of_norm_sub_le hq hC
@@ -179,7 +179,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop (hK : IsCompact K)
   obtain ⟨C', hC'⟩ := hA.exists_forall_le_mul_exp_neg_mul_abs_of_eventually_atTop (C := L * C)
     hκ.le (by simpa only [mul_assoc] using hdecay) b
   exact IsIntegralCurve.memLp_endTail_hessianOperator_of_forall_le hγ hf hw hχ hχ' hχ₁ hwδ hδ
-    (fun s hs ↦ hC' s (hsupp hs)) hv r
+    (fun s hs ↦ hC' s (hsupp hs)) hv r hr
 
 end IsCompact
 
@@ -194,7 +194,7 @@ at which `f` is `C³` and satisfies the Łojasiewicz inequality
 `lam * |f x - f p| ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every weight `w` growing
 at most like `δ |s| + c` with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line
 `(b, ∞)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every free variable
-`v ∈ ker Hess f(p)` lies in every `Lᵖ`. -/
+`v ∈ ker Hess f(p)` lies in every `Lᵖ` with `p ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atBot
     (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f) (hp : ContDiffAt ℝ 3 f p)
     (hloj : ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
@@ -202,7 +202,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atBot
     ∃ κ > 0, ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
       HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Iic b →
       (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
-      ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞,
+      ∀ {v : E}, hessianOperator f p v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
         MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r :=
   (isCompact_singleton.exists_forall_memLp_endTail_hessianOperator_atBot hf (by simpa using hp)
     (fun _ ↦ congrArg f) (by simpa using hloj)).imp fun _ ⟨hκ, h⟩ ↦ ⟨hκ, h hγ rfl hbot⟩
@@ -213,7 +213,7 @@ at which `f` is `C³` and satisfies the Łojasiewicz inequality
 `lam * |f x - f q| ≤ ‖∇f x‖ ^ 2`. There is a rate `κ > 0` such that for every weight `w` growing
 at most like `δ |s| + c` with `δ < κ` on the support of a cutoff `χ` vanishing on a half-line
 `(-∞, b)`, with `|χ| ≤ 1` and compactly supported derivative, the end tail of every free variable
-`v ∈ ker Hess f(q)` lies in every `Lᵖ`. -/
+`v ∈ ker Hess f(q)` lies in every `Lᵖ` with `p ≠ 0`. -/
 theorem exists_forall_memLp_endTail_hessianOperator_atTop
     (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ContDiff ℝ 2 f) {q : E}
     (hq : ContDiffAt ℝ 3 f q)
@@ -222,7 +222,7 @@ theorem exists_forall_memLp_endTail_hessianOperator_atTop
     ∃ κ > 0, ∀ {w χ : ℝ → ℝ} {b c δ : ℝ}, Continuous w → ContDiff ℝ 1 χ →
       HasCompactSupport (deriv χ) → (∀ s, |χ s| ≤ 1) → Function.support χ ⊆ Ici b →
       (∀ s ∈ Function.support χ, w s ≤ δ * |s| + c) → δ < κ →
-      ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞,
+      ∀ {v : E}, hessianOperator f q v = 0 → ∀ r : ℝ≥0∞, r ≠ 0 →
         MemLp (endTail w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) r :=
   (isCompact_singleton.exists_forall_memLp_endTail_hessianOperator_atTop hf (by simpa using hq)
     (fun _ ↦ congrArg f) (by simpa using hloj)).imp fun _ ⟨hκ, h⟩ ↦ ⟨hκ, h hγ rfl htop⟩

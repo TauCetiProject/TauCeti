@@ -87,7 +87,9 @@ theorem apply_eq_one_of_mem_realPlans_subsingleton [Subsingleton ι] [Subsinglet
   simpa [Subsingleton.elim j default] using hF.2.1 i
 
 /-- Feasibility of a real plan on singleton carriers fixes its only entry. -/
-theorem mem_realPlans_unique_iff [Unique ι] [Unique κ] (μ : PMF ι) (ν : PMF κ) (F : ι × κ → ℝ) :
+@[simp↓]
+theorem mem_realPlans_unique_iff [Unique ι] [Unique κ]
+    (μ : PMF ι) (ν : PMF κ) (F : ι × κ → ℝ) :
     F ∈ RealPlans μ ν ↔ F default = 1 := by
   refine ⟨fun h ↦ apply_eq_one_of_mem_realPlans_subsingleton h _, fun h ↦ ?_⟩
   have hF (q : ι × κ) : F q = 1 := (congrArg F (Subsingleton.elim q default)).trans h

@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.Basic
 import TauCeti.NumberTheory.MulChar.Basic
-import TauCeti.NumberTheory.MulChar.GaloisOrbit
+import TauCeti.NumberTheory.MulChar.Galois.Orbit
 
 /-!
 # Trivial zeros of imprimitive Dirichlet L-functions

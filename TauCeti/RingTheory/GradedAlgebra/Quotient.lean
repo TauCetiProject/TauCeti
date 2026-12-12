@@ -149,7 +149,7 @@ variable {ι k A : Type*} [CommSemiring k] [CommRing A] [Algebra k A]
 /-- The third isomorphism theorem identifies successive quotient pieces with the piece
 in the quotient by the sum of the two ideals. No homogeneity is needed. -/
 theorem map_quotientPiece_quotientPiece (𝒜 : ι → Submodule k A) (I J : Ideal A) (n : ι) :
-    (quotientPiece (quotientPiece 𝒜 I) (J.map (Ideal.Quotient.mkₐ k I)) n).map
+    (quotientPiece (quotientPiece 𝒜 I) (J.map (Ideal.Quotient.mk I)) n).map
         (DoubleQuot.quotQuotEquivQuotSupₐ k I J).toLinearMap =
       quotientPiece 𝒜 (I ⊔ J) n := by
   simp only [quotientPiece_def, ← Submodule.map_comp]

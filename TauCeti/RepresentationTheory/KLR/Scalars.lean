@@ -297,4 +297,33 @@ instance : IsScalarTower k (invariantPolynomialFamilies I (Fin n) k) (QuiverHeck
     rw [algebraMap_invariantPolynomialFamilies_apply, Subalgebra.coe_algebraMap,
       AlgHom.commutes]
 
+/-- The central scalar structure of the quiver Hecke algebra over the symmetric polynomials,
+acting through the dots. -/
+instance algebraSymmetricSubalgebra :
+    Algebra (symmetricSubalgebra (Fin n) k) (QuiverHeckeAlgebra P n) :=
+  Algebra.compHom (QuiverHeckeAlgebra P n)
+    (algebraMap (symmetricSubalgebra (Fin n) k) (invariantPolynomialFamilies I (Fin n) k))
+
+/-- A symmetric polynomial acts as its evaluation at the dots. -/
+@[simp]
+theorem algebraMap_symmetricSubalgebra_apply (p : symmetricSubalgebra (Fin n) k) :
+    algebraMap (symmetricSubalgebra (Fin n) k) (QuiverHeckeAlgebra P n) p =
+      orderedProdEval (y (P := P)) (p : MvPolynomial (Fin n) k) := by
+  have hc : ((constantSymmetricFamily (I := I) p : invariantPolynomialFamilies I (Fin n) k) :
+      (Fin n → I) → MvPolynomial (Fin n) k) = fun _ => (p : MvPolynomial (Fin n) k) :=
+    funext (constantSymmetricFamily_apply p)
+  rw [Algebra.compHom_algebraMap_apply, algebraMap_invariantPolynomialFamilies_apply,
+    algebraMap_symmetricSubalgebra_invariantPolynomialFamilies, hc, polynomialFamilyMap_const]
+
+/-- The symmetric-polynomial scalars factor through the invariant families. -/
+instance : IsScalarTower (symmetricSubalgebra (Fin n) k)
+    (invariantPolynomialFamilies I (Fin n) k) (QuiverHeckeAlgebra P n) :=
+  IsScalarTower.of_algebraMap_eq fun _ => (rfl)
+
+/-- The symmetric-polynomial scalars extend the coefficient-ring scalars. -/
+instance : IsScalarTower k (symmetricSubalgebra (Fin n) k) (QuiverHeckeAlgebra P n) :=
+  IsScalarTower.of_algebraMap_eq fun c => by
+    rw [algebraMap_symmetricSubalgebra_apply, Subalgebra.coe_algebraMap, MvPolynomial.algebraMap_eq,
+      orderedProdEval_C, Algebra.algebraMap_eq_smul_one]
+
 end TauCeti.KLR.QuiverHeckeAlgebra
