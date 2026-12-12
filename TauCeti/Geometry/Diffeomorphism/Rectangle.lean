@@ -138,6 +138,8 @@ private theorem contMDiffOn_projRect :
 private theorem projRect_mem_boundary {z : ℝ × ℝ} (hz : z ∉ Ioo a b ×ˢ Ioo c d) :
     projRect z ∈ ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d) := by
   rw [ModelWithCorners.boundary_prod, boundary_Icc, boundary_Icc]
+  -- `boundary_prod` is stated with `Set.prod`; `×ˢ` unfolds to it definitionally, and this
+  -- restatement lets `mem_prod` and `simp` apply.
   change projRect z ∈ univ ×ˢ _ ∪ _ ×ˢ univ
   simp only [mem_prod, mem_Ioo, not_and_or, not_lt] at hz
   rcases hz with (h | h) | h | h <;>
