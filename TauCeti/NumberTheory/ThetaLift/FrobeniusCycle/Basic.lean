@@ -47,6 +47,7 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 * `TauCeti.FrobeniusCycle.map`: the cycle obtained by composing the letter maps with a ring map
   `R →+* S`.
 * `TauCeti.FrobeniusCycle.letterMatrix`: the matrix `g_s` of `g` at a letter.
+* `TauCeti.FrobeniusCycle.heightWeight`: the signed row index used to order terms by height.
 * `TauCeti.FrobeniusCycle.depth`, `TauCeti.FrobeniusCycle.defectWeight`,
   `TauCeti.FrobeniusCycle.defect`: the degree in the deep variables, and the weights and
   weighted degree measuring the defect along a pair of indices at a letter.
@@ -439,6 +440,24 @@ theorem depth_apply (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :
 theorem depth_single (r : ℕ) (x : Fin k × ZMod N) (m : ℕ) :
     T.depth r (Finsupp.single x m) = if T.IsDeep r x then m else 0 := by
   simp [depth, Finsupp.weight_single]
+
+/-- Height on the variables of a Frobenius cycle: the row index at an even letter, and its
+negative at an odd letter. -/
+def heightWeight (x : Fin k × ZMod N) : ℝ :=
+  if T.isEven x.2 then (x.1.val : ℝ) else -(x.1.val : ℝ)
+
+/-- The height weight is the row index with sign determined by the letter parity. -/
+theorem heightWeight_eq_ite (x : Fin k × ZMod N) :
+    T.heightWeight x = if T.isEven x.2 then (x.1.val : ℝ) else -(x.1.val : ℝ) :=
+  (rfl)
+
+/-- The height of a variable at an even letter. -/
+@[simp] theorem heightWeight_of_isEven {s : ZMod N} (hs : T.isEven s = true) (i : Fin k) :
+    T.heightWeight (i, s) = (i.val : ℝ) := by simp [heightWeight, hs]
+
+/-- The height of a variable at an odd letter. -/
+@[simp] theorem heightWeight_of_not_isEven {s : ZMod N} (hs : T.isEven s = false) (i : Fin k) :
+    T.heightWeight (i, s) = -(i.val : ℝ) := by simp [heightWeight, hs]
 
 /-- The index of the variable of positive defect weight at the letter `s` along `(a, a')`:
 `a'` if `s` is even, `a` if `s` is odd. -/
