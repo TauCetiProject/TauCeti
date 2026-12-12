@@ -22,7 +22,7 @@ step used in a maximal-lifespan argument.
 * `oseenDuhamel_add` splits the time integral at the restart time.
 * `IsNavierStokesMildSolution.restart` restarts the solution from its value in `Lʳ`.
 * `IsNavierStokesMildSolution.eqOn_restart` identifies solutions with that restart datum.
-* `IsNavierStokesMildSolution.exists_continuation_of_restart_weighted` glues the weighted
+* `IsNavierStokesMildSolution.piecewise_restart_weighted` glues the weighted
   original path to a continuous restarted solution. The unweighted specialization
   `IsNavierStokesMildSolution.exists_continuation_of_restart` preserves ordinary continuity.
 -/
@@ -78,7 +78,8 @@ theorem oseenDuhamel_add (hpq : p ≤ q) (hq : q ≠ ∞)
     simp only [F]
     rw [show ν * (τ + h - s) = ((b + a : ℝ≥0) : ℝ) by
       -- Addition of the two nonnegative times adds their underlying real values.
-      change ν * (τ + h - s) = ν * h + ν * (τ - s)
+      rw [NNReal.coe_add, show (b : ℝ) = ν * h from rfl,
+        show (a : ℝ) = ν * (τ - s) from rfl]
       ring]
     exact H.symm
   · rw [oseenDuhamel_def]
@@ -89,16 +90,6 @@ theorem oseenDuhamel_add (hpq : p ≤ q) (hq : q ≠ ∞)
     intro s _
     simp only [F]
     rw [show τ + h - (τ + s) = h - s by ring]
-
-private theorem subcritical_mild_iff {ν T : ℝ} {a : Lp E r (volume : Measure E)}
-    {u : ℝ → Lp E r (volume : Measure E)} (hr : r ≠ ∞) (hν : 0 < ν) :
-    IsNavierStokesMildSolution p hr ν T a u ↔ ∀ t ∈ Ioc 0 T,
-      u t = (heatSemigroup hr).realOperator (ν * t) a -
-        oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u t := by
-  rw [isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel hr le_rfl hν]
-  refine forall₂_congr fun t ht ↦ ?_
-  rw [show heatConvolutionL (le_refl r) (ν * t) a = (heatSemigroup hr).realOperator (ν * t) a from
-    Lp.ext (heatConvolutionL_ae_eq_realOperator hr le_rfl (mul_pos hν ht.1) a)]
 
 private theorem heat_mild_endpoint {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
     {hr : r ≠ ∞} {ν τ T h : ℝ} (hν : 0 ≤ ν) (hh : 0 ≤ h)
@@ -121,7 +112,7 @@ theorem IsNavierStokesMildSolution.restart {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀
     (hu : IsNavierStokesMildSolution p hp₀ ν T u₀ u)
     (hc : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 T)) (hτ : τ ∈ Ioc 0 T) :
     IsNavierStokesMildSolution p hr ν (T - τ) (u τ) (fun s ↦ u (τ + s)) := by
-  rw [subcritical_mild_iff hr hν]
+  rw [isNavierStokesMildSolution_iff_eq_realOperator_sub_oseenDuhamel hr hν]
   intro h hh
   have ht : τ + h ∈ Ioc 0 T := ⟨add_pos hτ.1 hh.1, by linarith [hh.2]⟩
   have hi {t : ℝ} (ht : t ∈ Icc 0 T) :=
@@ -156,12 +147,13 @@ theorem IsNavierStokesMildSolution.eqOn_restart {p₀ : ℝ≥0∞} [Fact (1 ≤
     refine ((ha.inv₀ fun s hs ↦ hn hs).smul hw).congr ?_
     intro s hs
     -- Evaluate the pointwise scalar action and the translated path at s.
-    change u (τ + s) = ((τ + s) ^ (1 / 4 : ℝ))⁻¹ • ((τ + s) ^ (1 / 4 : ℝ) • u (τ + s))
-    rw [smul_smul, inv_mul_cancel₀ (hn hs), one_smul]
+    rw [Pi.smul_apply', Pi.inv_apply, Function.comp_apply, smul_smul,
+      inv_mul_cancel₀ (hn hs), one_smul]
   exact (Real.continuous_rpow_const (by norm_num : (0 : ℝ) ≤ 1 / 4)).continuousOn.smul hu'
 
-/-- Splicing a continuous restarted solution to a Kato path preserves its weighted continuity.
-The original datum may be in any finite-exponent Lebesgue space. -/
+/-- The explicit path equal to `u` on `Iic τ` and to `v (t - τ)` afterwards is a mild
+solution through `τ + T` with weighted continuity. It agrees with the original solution on
+`[0, τ]` and with the translated restart throughout `[τ, τ + T]`, including the join. -/
 theorem IsNavierStokesMildSolution.piecewise_restart_weighted
     {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
     {ν τ T : ℝ} (hr : r ≠ ∞) (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
@@ -205,29 +197,14 @@ theorem IsNavierStokesMildSolution.piecewise_restart_weighted
     have heq : z t + oseenDuhamel (ENNReal.HolderTriple.le r r p) ν z z t =
         (heatSemigroup hr).realOperator (ν * h)
           (u τ + oseenDuhamel (ENNReal.HolderTriple.le r r p) ν u u τ) := by
-      rw [ht', hs h ⟨hh.1.le, hh.2⟩, hsplit, (subcritical_mild_iff hr hν).1 hv h hh, map_add]
+      rw [ht', hs h ⟨hh.1.le, hh.2⟩, hsplit,
+        (isNavierStokesMildSolution_iff_eq_realOperator_sub_oseenDuhamel hr hν).1 hv h hh, map_add]
       abel
     have hheat := heat_mild_endpoint (hr := hr) hν.le hh.1.le hu ⟨hτ, le_rfl⟩
     rw [← ht', ← heq] at hheat
     filter_upwards [hheat, Lp.coeFn_add (z t)
       (oseenDuhamel (ENNReal.HolderTriple.le r r p) ν z z t)] with x hx hsum
     exact eq_sub_iff_add_eq.mpr (hsum.symm.trans hx)
-
-/-- Splicing a continuous restarted solution to a Kato path preserves its weighted continuity.
-The original datum may be in any finite-exponent Lebesgue space. -/
-theorem IsNavierStokesMildSolution.exists_continuation_of_restart_weighted
-    {p₀ : ℝ≥0∞} [Fact (1 ≤ p₀)] {hp₀ : p₀ ≠ ∞}
-    {ν τ T : ℝ} (hr : r ≠ ∞) (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
-    (hν : 0 < ν) (hτ : 0 < τ)
-    {a : Lp E p₀ (volume : Measure E)} {u v : ℝ → Lp E r (volume : Measure E)}
-    (hu : IsNavierStokesMildSolution p hp₀ ν τ a u)
-    (cu : ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • u s) (Icc 0 τ))
-    (hv : IsNavierStokesMildSolution p hr ν T (u τ) v) (cv : ContinuousOn v (Icc 0 T))
-    (hv₀ : v 0 = u τ) :
-    ∃ z, IsNavierStokesMildSolution p hp₀ ν (τ + T) a z ∧
-      ContinuousOn (fun s ↦ s ^ (1 / 4 : ℝ) • z s) (Icc 0 (τ + T)) ∧
-      EqOn z u (Icc 0 τ) ∧ ∀ h ∈ Icc 0 T, z (τ + h) = v h :=
-  ⟨_, hu.piecewise_restart_weighted hr hd hν hτ cu hv cv hv₀⟩
 
 /-- Splicing two continuous mild solutions gives a solution continuous throughout the combined
 interval, including the joining time. The initial datum may have any finite exponent. -/
