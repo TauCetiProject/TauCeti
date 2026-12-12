@@ -329,6 +329,15 @@ instance free_range_mk_one [Module.Free R M] :
 
 end CommSemiring
 
+/-- Scalar multiples of the base change of a nonzero vector in a flat module distinguish
+the scalars over a division ring with faithful action of the base semiring. -/
+theorem smul_one_tmul_injective {R K M : Type*} [CommSemiring R] [DivisionRing K] [Algebra R K]
+    [FaithfulSMul R K] [AddCommMonoid M] [Module R M] [Module.Flat R M] {m : M} (hm : m ≠ 0) :
+    Function.Injective (fun c : K ↦ c • ((1 : K) ⊗ₜ[R] m)) :=
+  smul_left_injective K (by
+    simpa only [TensorProduct.mk_apply, TensorProduct.tmul_zero] using
+      (Module.Flat.tensorProduct_mk_injective R M K).ne hm)
+
 end TensorProduct
 
 namespace TensorProduct

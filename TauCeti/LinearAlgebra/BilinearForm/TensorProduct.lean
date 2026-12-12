@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Tensor products of bilinear forms
@@ -23,8 +24,8 @@ For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y 
 soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
 
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
-their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). Taking determinants, the tensor product
-of two nondegenerate forms on free finite modules over a domain is nondegenerate
+their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
+nondegenerate forms is nondegenerate when the second module is projective
 (`LinearMap.BilinForm.Nondegenerate.tmul`).
 -/
 
@@ -79,6 +80,34 @@ theorem toMatrix_tmul {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   ext ⟨i, j⟩ ⟨i', j'⟩
   simp [BilinForm.toMatrix_apply, Module.Basis.tensorProduct_apply, mul_comm]
 
+/-- The tensor product of two right-separating bilinear forms is right-separating
+when the second module is projective. -/
+theorem _root_.LinearMap.SeparatingRight.tmul [Module.Projective R N]
+    {B : BilinForm R M} {C : BilinForm R N} (hB : B.SeparatingRight) (hC : C.SeparatingRight) :
+    (B.tmul C).SeparatingRight := by
+  intro t ht
+  apply TauCeti.tensor_eq_zero_of_forall_lid_map_eq_zero B C hB hC t
+  intro m n
+  have he : (TensorProduct.lid R R).toLinearMap ∘ₗ TensorProduct.map (B m) (C n) =
+      B.tmul C (m ⊗ₜ n) := by
+    apply TensorProduct.ext'
+    intro m' n'
+    simp [smul_eq_mul, mul_comm]
+  exact (DFunLike.congr_fun he t).trans (ht (m ⊗ₜ n))
+
+/-- The tensor product of two nondegenerate bilinear forms is nondegenerate
+when the second module is projective. -/
+theorem Nondegenerate.tmul [Module.Projective R N]
+    {B : BilinForm R M} {C : BilinForm R N} (hB : B.Nondegenerate) (hC : C.Nondegenerate) :
+    (B.tmul C).Nondegenerate := by
+  have hflip : (B.tmul C).flip = B.flip.tmul C.flip := by
+    refine TensorProduct.ext' fun m n => TensorProduct.ext' fun m' n' => ?_
+    simp only [LinearMap.flip_apply, LinearMap.BilinForm.flip_apply, tmul_apply_tmul]
+  refine ⟨?_, hB.2.tmul hC.2⟩
+  have h : (B.flip.tmul C.flip).SeparatingRight := hB.flip.2.tmul hC.flip.2
+  rw [← hflip] at h
+  exact h
+
 end Pure
 
 section Ring
@@ -103,21 +132,6 @@ theorem tmul_apply_tmul_sub_tmul_self {ω : BilinForm R N} (hω : ω.IsAlt) (x y
   have hyx : ω y x = -ω x y := (LinearMap.IsAlt.neg hω x y).symm
   simp only [map_sub, LinearMap.sub_apply, tmul_apply_tmul, hω.self_eq_zero, hyx]
   ring
-
-/-- The tensor product of nondegenerate bilinear forms on free finite modules over a domain is
-nondegenerate. -/
-theorem Nondegenerate.tmul [IsDomain R] [Module.Free R M] [Module.Finite R M]
-    [Module.Free R N] [Module.Finite R N]
-    {B : BilinForm R M} {C : BilinForm R N} (hB : B.Nondegenerate) (hC : C.Nondegenerate) :
-    (B.tmul C).Nondegenerate := by
-  classical
-  let b₁ := Module.Free.chooseBasis R M
-  let b₂ := Module.Free.chooseBasis R N
-  refine (nondegenerate_iff_det_ne_zero (b₁.tensorProduct b₂)).mpr ?_
-  rw [toMatrix_tmul, Matrix.det_kronecker]
-  replace hB := (nondegenerate_iff_det_ne_zero b₁).mp hB
-  replace hC := (nondegenerate_iff_det_ne_zero b₂).mp hC
-  exact mul_ne_zero (pow_ne_zero _ hB) (pow_ne_zero _ hC)
 
 end Ring
 

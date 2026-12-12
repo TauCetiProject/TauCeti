@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwi
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
 import TauCeti.Algebra.Polynomial.Splits
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Twist
 
@@ -90,13 +89,8 @@ theorem exists_injective_labelChar_eq_prod_rankPart_detChar_of_splits
   have hlabel : labelChar T c = ∏ i, rankPart 1 (χ i).detChar := by
     conv_lhs => rw [ha]
     exact T.labelChar_prod_X_sub_C Finset.univ (fun i ↦ (a i : k)) χ fun i _ x ↦ hχ i x
-  let f : kˣ →* K := (algebraMap k K : k →* K).comp (Units.coeHom k)
-  have hf_sub : Set.range f ⊆ {x : K | x ^ (Nat.card k - 1) = 1} :=
-    Set.range_subset_iff.mpr (f.apply_pow_eq_one_of_card_eq (Nat.card_units k))
-  have hT' : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1 :=
-    (injective_iff_map_eq_one (T.toMonoidHom.comp f)).mp <|
-      (Set.InjOn.injective_iff _ hT hf_sub).mpr
-        ((algebraMap k K).injective.comp Units.val_injective)
-  exact ⟨a, χ, ha_inj, (T.thetaCharHom_injective hT').comp ha_inj, ha, hχ, hlabel⟩
+  exact ⟨a, χ, ha_inj,
+    (T.thetaCharHom_injective (MulChar.eq_one_of_injOn_rootsOfUnity hT)).comp ha_inj, ha, hχ,
+    hlabel⟩
 
 end TauCeti.HallAlgebra
