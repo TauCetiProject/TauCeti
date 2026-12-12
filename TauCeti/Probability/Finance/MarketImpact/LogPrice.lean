@@ -9,6 +9,8 @@ public import TauCeti.Probability.Finance.MarketImpact.FeedbackVolatility
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Probability.Finance.LogSpot
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Feedback prices in log-price coordinates
@@ -31,16 +33,18 @@ denominator of `A` is the clearing denominator `1 - H - x ∂ₓH`, and the firs
 to the log-price drift `r - σ² A / 2`.
 
 Freezing the deltas, write `c = 1 - H` and let `Γ = (∂ₓₓCᵢ)ᵢ` be the vector of gammas. The
-principal part of the system is the map `Γ ↦ A Γ` with `A = c² / d²` and `d = c - x ∑ⱼ qⱼ Γⱼ`.
-Its Jacobian (`TauCeti.Finance.feedbackGammaJacobian`) is the rank-one perturbation
+diffusion terms of the system are `σ² x² / 2` times the *normalized principal part*, the map
+`Γ ↦ A Γ` with `A = c² / d²` and `d = c - x ∑ⱼ qⱼ Γⱼ`. Its Jacobian
+(`TauCeti.Finance.feedbackGammaJacobian`) is the rank-one perturbation
 `J = A I + 2 x c² Γ qᵀ / d³` of a multiple of the identity
-(`TauCeti.Finance.hasFDerivAt_feedbackGamma`). It acts as `A` on the kernel of `qᵀ` and has the
-eigenvector `Γ` with eigenvalue `c² (c + x ∑ⱼ qⱼ Γⱼ) / d³`; for a single claim this is the
-derivative of the scalar diffusion term computed in
-`TauCeti.Finance.hasDerivAt_linearFeedbackVolatility_sq_div_two_mul`. When `c`, `d` and
-`c + x ∑ⱼ qⱼ Γⱼ` are nonzero the Jacobian is invertible, with the explicit rank-one inverse
-`TauCeti.Finance.feedbackGammaJacobianInv`. Positivity of `d` alone does not make the system
-normally elliptic: for `c = 1` and `x ∑ⱼ qⱼ Γⱼ = -2` the second eigenvalue is `-1 / 27`.
+(`TauCeti.Finance.hasFDerivAt_feedbackGamma`). It acts as `A` on the kernel of `qᵀ` and maps `Γ`
+to `λ Γ` with `λ = c² (c + x ∑ⱼ qⱼ Γⱼ) / d³`, so for `Γ ≠ 0` the vector `Γ` is an eigenvector
+with eigenvalue `λ`. For a single claim, `σ² x² / 2` times `λ` is the derivative of the scalar
+diffusion term computed in `TauCeti.Finance.hasDerivAt_linearFeedbackVolatility_sq_div_two_mul`.
+When `c`, `d` and `c + x ∑ⱼ qⱼ Γⱼ` are nonzero the Jacobian is invertible, with the explicit
+rank-one inverse `TauCeti.Finance.feedbackGammaJacobianInv`. Positivity of `d` alone does not make
+the system normally elliptic: for `c = 1` and `x ∑ⱼ qⱼ Γⱼ = -2` the second eigenvalue is
+`-1 / 27`.
 
 ## References
 
@@ -148,10 +152,20 @@ theorem linearFeedbackResidual_exp_eq_logPriceFeedbackResidual {r σ z t : ℝ} 
     exact Finset.sum_congr rfl fun j _ ↦ by
       linear_combination (q j t * deriv (fun x ↦ C j x t) (exp z) +
         q j t * exp z * deriv (deriv fun x ↦ C j x t) (exp z)) * he
-  rw [linearFeedbackResidual_def, hH.deriv, logPriceFeedbackResidual_def,
-    logPriceFeedbackCoefficient_def, linearFeedbackVolatility_def]
-  simp only [h₁, h₂, hs₁, hs₂]
-  ring
+  -- The common diffusion factor is the squared feedback ratio at `(e^z, t)`.
+  have hA : logPriceFeedbackCoefficient q (fun j y u ↦ C j (exp y) u) z t =
+      ((1 - ∑ j, q j t * deriv (fun x ↦ C j x t) (exp z)) /
+        (1 - ∑ j, q j t * deriv (fun x ↦ C j x t) (exp z) -
+          exp z * ∑ j, q j t * deriv (deriv fun x ↦ C j x t) (exp z))) ^ 2 := by
+    rw [logPriceFeedbackCoefficient_def]
+    simp only [h₁, h₂, hs₁, hs₂, sub_add_eq_sub_sub]
+  -- The remaining terms are the linear pricing operator in log-spot coordinates.
+  rw [linearFeedbackResidual_def, hH.deriv, logPriceFeedbackResidual_def, hA,
+    linearFeedbackVolatility_def]
+  linear_combination (pde_comp_exp (y := z)
+    (σ * ((1 - ∑ j, q j t * deriv (fun x ↦ C j x t) (exp z)) /
+      (1 - ∑ j, q j t * deriv (fun x ↦ C j x t) (exp z) -
+        exp z * ∑ j, q j t * deriv (deriv fun x ↦ C j x t) (exp z)))) r (hC i)).symm
 
 /-- **The feedback system in spot coordinates.** For log-price functions `vⱼ(y, t)` whose log-price
 derivatives are differentiable at `log x`, with `x > 0`, the feedback residual at `(x, t)` of claim
@@ -180,11 +194,11 @@ theorem linearFeedbackResidual_eq_logPriceFeedbackResidual_log {r σ x t : ℝ} 
   simp only [exp_log hx, log_exp] at h
   exact h
 
-/-! ### The rank-one Jacobian of the principal part -/
+/-! ### The rank-one Jacobian of the normalized principal part -/
 
-/-- The Jacobian at the gamma vector `Γ` of the principal part `Γ ↦ (c / d)² Γ`,
-`d = c - x ∑ⱼ qⱼ Γⱼ`, of the feedback system with frozen deltas, `c = 1 - H`: the rank-one
-perturbation
+/-- The Jacobian at the gamma vector `Γ` of the normalized principal part `Γ ↦ (c / d)² Γ`,
+`d = c - x ∑ⱼ qⱼ Γⱼ`, of the feedback system with frozen deltas, `c = 1 - H`, whose product with
+`σ² x² / 2` is the diffusion term: the rank-one perturbation
 
 `J v = (c / d)² v + (2 x c² / d³) (∑ⱼ qⱼ vⱼ) Γ`
 
@@ -192,15 +206,15 @@ of a multiple of the identity. -/
 def feedbackGammaJacobian (c x : ℝ) (q Γ : ι → ℝ) : (ι → ℝ) →L[ℝ] ι → ℝ :=
   (c / (c - x * q ⬝ᵥ Γ)) ^ 2 • ContinuousLinearMap.id ℝ (ι → ℝ) +
     ((2 * x * c ^ 2 / (c - x * q ⬝ᵥ Γ) ^ 3) •
-      ∑ j, q j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j).smulRight Γ
+      dotProductCLM q).smulRight Γ
 
-/-- The action of the Jacobian of the principal part of the feedback system. -/
+/-- The action of the Jacobian of the normalized principal part of the feedback system. -/
 theorem feedbackGammaJacobian_apply (c x : ℝ) (q Γ v : ι → ℝ) :
     feedbackGammaJacobian c x q Γ v = (c / (c - x * q ⬝ᵥ Γ)) ^ 2 • v +
       (2 * x * c ^ 2 / (c - x * q ⬝ᵥ Γ) ^ 3 * q ⬝ᵥ v) • Γ := by
   simp [feedbackGammaJacobian, dotProduct]
 
-/-- **The Jacobian of the principal part.** Where the clearing denominator
+/-- **The Jacobian of the normalized principal part.** Where the clearing denominator
 `d = c - x ∑ⱼ qⱼ Γⱼ` is nonzero, the map `Γ ↦ (c / d)² Γ` has the derivative
 `TauCeti.Finance.feedbackGammaJacobian c x q Γ`. -/
 theorem hasFDerivAt_feedbackGamma {c x : ℝ} {q Γ : ι → ℝ} (hd : c - x * q ⬝ᵥ Γ ≠ 0) :
@@ -215,21 +229,21 @@ theorem hasFDerivAt_feedbackGamma {c x : ℝ} {q Γ : ι → ℝ} (hd : c - x * 
     simp only [Pi.div_apply]
     field_simp
     linear_combination 2 * c ^ 2 * x * mul_inv_cancel₀ hs
-  have hL : HasFDerivAt (fun Γ : ι → ℝ ↦ q ⬝ᵥ Γ)
-      (∑ j, q j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j) Γ := by
-    simpa only [dotProduct] using
-      HasFDerivAt.fun_sum fun j _ ↦ (hasFDerivAt_apply j Γ).const_mul (q j)
+  have hL : HasFDerivAt (fun Γ : ι → ℝ ↦ q ⬝ᵥ Γ) (dotProductCLM q) Γ :=
+    (dotProductCLM q).hasFDerivAt.congr_of_eventuallyEq
+      (.of_forall fun v ↦ (dotProductCLM_apply q v).symm)
   exact ((hψ _ hd).comp_hasFDerivAt Γ hL).smul (hasFDerivAt_id Γ)
 
-/-- On the kernel of `qᵀ` the Jacobian of the principal part acts as the diffusion factor
-`(c / d)²`. -/
+/-- On the kernel of `qᵀ` the Jacobian of the normalized principal part acts as the diffusion
+factor `(c / d)²`. -/
 theorem feedbackGammaJacobian_apply_of_sum_eq_zero (c x : ℝ) (q Γ : ι → ℝ) {v : ι → ℝ}
     (hv : q ⬝ᵥ v = 0) :
     feedbackGammaJacobian c x q Γ v = (c / (c - x * q ⬝ᵥ Γ)) ^ 2 • v := by
   simp [feedbackGammaJacobian_apply, hv]
 
-/-- The gamma vector `Γ` is an eigenvector of the Jacobian of the principal part, with eigenvalue
-`c² (c + x ∑ⱼ qⱼ Γⱼ) / d³` where `d = c - x ∑ⱼ qⱼ Γⱼ`. -/
+/-- The Jacobian of the normalized principal part maps the gamma vector `Γ` to
+`(c² (c + x ∑ⱼ qⱼ Γⱼ) / d³) Γ`, where `d = c - x ∑ⱼ qⱼ Γⱼ`; for `Γ ≠ 0`, `Γ` is thus an
+eigenvector with this eigenvalue. -/
 theorem feedbackGammaJacobian_apply_self (c x : ℝ) (q Γ : ι → ℝ) :
     feedbackGammaJacobian c x q Γ Γ =
       (c ^ 2 * (c + x * q ⬝ᵥ Γ) / (c - x * q ⬝ᵥ Γ) ^ 3) • Γ := by
@@ -240,7 +254,7 @@ theorem feedbackGammaJacobian_apply_self (c x : ℝ) (q Γ : ι → ℝ) :
   field_simp
   ring
 
-/-- The inverse of the Jacobian of the principal part,
+/-- The inverse of the Jacobian of the normalized principal part,
 
 `J⁻¹ w = (d / c)² (w - (2 x ∑ⱼ qⱼ wⱼ / (c + x ∑ⱼ qⱼ Γⱼ)) Γ)`,
 
@@ -249,9 +263,9 @@ with `d = c - x ∑ⱼ qⱼ Γⱼ`. It inverts `TauCeti.Finance.feedbackGammaJac
 def feedbackGammaJacobianInv (c x : ℝ) (q Γ : ι → ℝ) : (ι → ℝ) →L[ℝ] ι → ℝ :=
   ((c - x * q ⬝ᵥ Γ) / c) ^ 2 • (ContinuousLinearMap.id ℝ (ι → ℝ) -
     ((2 * x / (c + x * q ⬝ᵥ Γ)) •
-      ∑ j, q j • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) j).smulRight Γ)
+      dotProductCLM q).smulRight Γ)
 
-/-- The action of the inverse of the Jacobian of the principal part. -/
+/-- The action of the inverse of the Jacobian of the normalized principal part. -/
 theorem feedbackGammaJacobianInv_apply (c x : ℝ) (q Γ w : ι → ℝ) :
     feedbackGammaJacobianInv c x q Γ w = ((c - x * q ⬝ᵥ Γ) / c) ^ 2 •
       (w - (2 * x / (c + x * q ⬝ᵥ Γ) * q ⬝ᵥ w) • Γ) := by
@@ -305,9 +319,9 @@ theorem feedbackGammaJacobianInv_comp_feedbackGammaJacobian {c x : ℝ} {q Γ : 
     ring
   rw [h₁, h₂, one_smul, zero_smul, add_zero]
 
-/-- **Invertibility of the Jacobian of the principal part.** When `c`, the clearing denominator
-`c - x ∑ⱼ qⱼ Γⱼ` and the parabolic factor `c + x ∑ⱼ qⱼ Γⱼ` are nonzero, the Jacobian of the
-principal part of the feedback system is a linear isomorphism, with inverse
+/-- **Invertibility of the Jacobian of the normalized principal part.** When `c`, the clearing
+denominator `c - x ∑ⱼ qⱼ Γⱼ` and the parabolic factor `c + x ∑ⱼ qⱼ Γⱼ` are nonzero, the Jacobian
+of the normalized principal part of the feedback system is a linear isomorphism, with inverse
 `TauCeti.Finance.feedbackGammaJacobianInv`. -/
 def feedbackGammaJacobianEquiv {c x : ℝ} {q Γ : ι → ℝ} (hc : c ≠ 0)
     (hd : c - x * q ⬝ᵥ Γ ≠ 0) (he : c + x * q ⬝ᵥ Γ ≠ 0) :

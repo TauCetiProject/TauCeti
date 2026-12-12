@@ -15,18 +15,22 @@ For a claim of strike `K` maturing at `T`, with price `C(x, t)` and constant sho
 
 `P(x, t) = C(x, t) - x + K e^{-r (T - t)}`,
 
-the value of the claim after selling one share and lending the discounted strike. For a call it
-is the corresponding put (`TauCeti.Finance.residualCashPrice_callPrice`), which vanishes far out
-of the money (`TauCeti.BlackScholes.tendsto_putPrice_spot_atTop`), and a price vanishing at zero
-spot has residual-cash price `K e^{-r (T - t)}` there. The coordinate change shifts the delta by
-one and keeps the gamma: `∂ₓC = ∂ₓP + 1`, `∂ₓₓC = ∂ₓₓP` and `∂ₜC = ∂ₜP - r K e^{-r (T - t)}`.
+the value of the claim after selling one share and lending the discounted strike. For the
+Black–Scholes call `C(x, t) = TauCeti.BlackScholes.callPrice x r σ K (T - t)` it is, by put–call
+parity (`TauCeti.BlackScholes.putPrice_eq_callPrice`), the Black–Scholes put
+`TauCeti.BlackScholes.putPrice x r σ K (T - t)`. For `σ > 0`, `K > 0` and `T - t > 0` this put
+vanishes far out of the money (`TauCeti.BlackScholes.tendsto_putPrice_spot_atTop`). A price
+vanishing at zero spot has residual-cash price `K e^{-r (T - t)}` there. The coordinate change
+shifts the delta by one and keeps the gamma: `∂ₓC = ∂ₓP + 1`, `∂ₓₓC = ∂ₓₓP` and
+`∂ₜC = ∂ₜP - r K e^{-r (T - t)}`.
 
 Program traders hedging finitely many claims `i` with weights `qᵢ(t)` demand `H = ∑ᵢ qᵢ ∂ₓCᵢ`,
 which in residual-cash coordinates is `∑ᵢ qᵢ (1 + ∂ₓPᵢ)`. The static portfolio `x - K e^{-r(T-t)}`
 solves the feedback pricing equation for every demand, so the feedback residual of `Cᵢ` equals
 that of `Pᵢ` under the rewritten demand
-(`TauCeti.Finance.linearFeedbackResidual_eq_residualCashPrice`): with `Q = ∑ᵢ qᵢ`, each `Pᵢ`
-solves
+(`TauCeti.Finance.linearFeedbackResidual_eq_residualCashPrice`). If moreover every spot delta
+`∂ₓPⱼ` is differentiable at `x`, the rewritten demand has spot derivative `∑ⱼ qⱼ ∂ₓₓPⱼ` there, and
+with `Q = ∑ᵢ qᵢ` the feedback equation of `Pᵢ` at `(x, t)` expands to
 
 `∂ₜPᵢ + (σ x (1 - Q - ∑ⱼ qⱼ ∂ₓPⱼ) / (1 - Q - ∑ⱼ qⱼ (∂ₓPⱼ + x ∂ₓₓPⱼ)))² ∂ₓₓPᵢ / 2 +
   r (x ∂ₓPᵢ - Pᵢ) = 0`.
@@ -72,13 +76,6 @@ variable {r T K x t : ℝ} {C : ℝ → ℝ → ℝ}
 theorem residualCashPrice_zero_spot (h : C 0 t = 0) :
     residualCashPrice r T K C 0 t = K * exp (-r * (T - t)) := by
   simp [residualCashPrice_def, h]
-
-/-- The residual-cash price of the Black–Scholes call is the Black–Scholes put. -/
-theorem residualCashPrice_callPrice (r σ T K x t : ℝ) :
-    residualCashPrice r T K (fun y u ↦ BlackScholes.callPrice y r σ K (T - u)) x t =
-      BlackScholes.putPrice x r σ K (T - t) := by
-  rw [residualCashPrice_def]
-  linear_combination BlackScholes.callPrice_sub_putPrice x r σ K (T - t)
 
 /-- The spot derivative of the residual-cash price is the delta minus one. -/
 theorem hasDerivAt_residualCashPrice_spot {C' : ℝ} (hC : HasDerivAt (fun y ↦ C y t) C' x) :
