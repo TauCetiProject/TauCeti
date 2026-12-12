@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.LargeDeviations.Chernoff
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import Mathlib.MeasureTheory.Measure.Interval
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.Data.EReal.Operations
@@ -18,7 +17,7 @@ import TauCeti.Data.EReal.Operations
 Let `ν` be a probability law on `ℝ`, with no moment assumption, and let `M_n` be the mean of
 `n + 1` independent observations from `ν`, with law `ν.sampleMeanLaw n`. Write
 `I = legendreRate ν.logMGF` for the Cramér rate. This file proves the upper half of Cramér's
-theorem: every closed set `F` satisfies
+theorem: every set `F`, in particular every closed one, satisfies
 `limsup (n + 1)⁻¹ log P(M_n ∈ F) ≤ -inf_F I`,
 in the form of the closed-set bound of `TauCeti.Probability.HasLDP` at the inverse speed
 `(n + 1)⁻¹`. It comes from a bound valid for every `n`: if `I > c` on `F`, then
@@ -27,21 +26,19 @@ in the form of the closed-set bound of `TauCeti.Probability.HasLDP` at the inver
 ## Main results
 
 * `MeasureTheory.Measure.sampleMeanLaw_le_two_mul_ofReal_exp`: if the Cramér rate exceeds `c` on
-  a closed set `F`, then `P(M_n ∈ F) ≤ 2 exp (-(n + 1) c)` for every `n`.
+  a set `F`, then `P(M_n ∈ F) ≤ 2 exp (-(n + 1) c)` for every `n`.
 * `MeasureTheory.Measure.limsup_coe_mul_log_sampleMeanLaw_le`: the upper bound of Cramér's
-  theorem on closed sets.
+  theorem, for every set and so in particular for closed sets.
 
 ## Implementation notes
 
 Dembo and Zeitouni split according to the position of the mean, which here may be infinite or
 undefined. Instead, for `c > 0`, each point `x` with `I x > c` has a slope `t` with
-`t x - ν.logMGF t > c`; the points with such a slope `t ≥ 0` form an open upper set `U`, and those
-with a slope `t ≤ 0` an open lower set `V`, so `F ⊆ U ∪ V`. Neither is all of `ℝ`: at a point `m`
-with `ν [m, ∞) ≥ exp (-c)`, Chernoff's bound for a single observation gives
-`t m - ν.logMGF t ≤ c` for every `t ≥ 0`, and symmetrically for `V`. If `U` and `V` meet at `z`,
-each of the two half-lines from `z` has probability at most `exp (-(n + 1) c)` by Chernoff's bound.
-Otherwise `F` is the union of the closed sets `F \ V ⊆ U`, which lies above its least point, and
-`F \ U ⊆ V`, which lies below its greatest point.
+`t x - ν.logMGF t > c`; the points with such a slope `t ≥ 0` form an open set `U`, and those
+with a slope `t ≤ 0` an open set `V`, so `F ⊆ U ∪ V`. By inner regularity, the probability of `U`
+is the supremum of those of its compact subsets; a nonempty one lies above its least point, which
+is in `U`, so Chernoff's bound beyond that point gives probability at most `exp (-(n + 1) c)`.
+Symmetrically for `V`, using greatest points.
 
 ## References
 
@@ -75,13 +72,6 @@ private theorem isOpen_slopeSet (S : Set ℝ) : IsOpen (slopeSet ν c S) := by
   exact isOpen_biUnion fun t _ ↦ isOpen_biUnion fun r _ ↦ isOpen_lt continuous_const
     (by fun_prop)
 
-omit [IsProbabilityMeasure ν] in
-/-- Moving away from a point of `slopeSet` in the direction of all its slopes stays inside it. -/
-private theorem mem_slopeSet_of_mem {S : Set ℝ} {x y : ℝ} (hx : x ∈ slopeSet ν c S)
-    (hxy : ∀ t ∈ S, t * x ≤ t * y) : y ∈ slopeSet ν c S := by
-  obtain ⟨t, ht, r, hr, hc⟩ := hx
-  exact ⟨t, ht, r, hr, hc.trans_le (by linarith [hxy t ht])⟩
-
 /-- Chernoff's bound beyond a point of `slopeSet`: if `q ∈ slopeSet ν c S` and every point of `A`
 lies beyond `q` for all slopes in `S`, then `P(M_n ∈ A) ≤ exp (-(n + 1) c)`. -/
 private theorem sampleMeanLaw_le_of_mem_slopeSet {S : Set ℝ} {q : ℝ} (hq : q ∈ slopeSet ν c S)
@@ -93,85 +83,44 @@ private theorem sampleMeanLaw_le_of_mem_slopeSet {S : Set ℝ} {q : ℝ} (hq : q
   have hn : (0 : ℝ) ≤ (n + 1 : ℕ) := by positivity
   nlinarith [mul_nonpos_of_nonneg_of_nonpos hn (by linarith : r - t * q + c ≤ 0)]
 
-/-- A point `m` beyond which, for all slopes in `S`, `ν` puts mass at least `exp (-c)` is not in
-`slopeSet ν c S`: Chernoff's bound for one observation gives `t m - ν.logMGF t ≤ c`. -/
-private theorem notMem_slopeSet {S : Set ℝ} {m : ℝ} {A : Set ℝ}
-    (hA : ∀ t ∈ S, ∀ y ∈ A, t * m ≤ t * y) (hν : ENNReal.ofReal (Real.exp (-c)) ≤ ν A) :
-    m ∉ slopeSet ν c S := by
-  rintro ⟨t, ht, r, hr, hc⟩
-  have h := log_sampleMeanLaw_le_of_logMGF_le ν hr (hA t ht) 0
-  rw [sampleMeanLaw_zero] at h
-  replace h := (ENNReal.log_monotone hν).trans h
-  rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp,
-    EReal.coe_le_coe_iff] at h
-  push_cast at h
-  linarith
-
+omit [IsProbabilityMeasure ν] in
 /-- For `c ≥ 0`, every point where the Cramér rate exceeds `c` has a slope of one sign or the
 other witnessing it. -/
 private theorem mem_slopeSet_union (hc : 0 ≤ c) {x : ℝ}
     (hx : (c : EReal) < legendreRate ν.logMGF x) :
     x ∈ slopeSet ν c (Ici 0) ∪ slopeSet ν c (Iic 0) := by
-  by_contra hxU
-  refine hx.not_ge (coe_legendreRate_le_iff.2 ⟨EReal.coe_nonneg.2 hc, fun t ↦ ?_⟩)
-  rw [RCLike.inner_apply, conj_trivial]
-  generalize hΛ : ν.logMGF t = L
-  induction L with
-  | bot => exact absurd hΛ (logMGF_ne_bot t)
-  | top => simp
-  | coe r =>
-    rw [← EReal.coe_sub, EReal.coe_le_coe_iff]
-    by_contra hlt
-    refine hxU ?_
-    have hmem (S : Set ℝ) (ht : t ∈ S) : x ∈ slopeSet ν c S :=
-      ⟨t, ht, r, hΛ.le, by linarith⟩
-    rcases le_total 0 t with ht | ht
-    · exact .inl (hmem _ ht)
-    · exact .inr (hmem _ ht)
+  obtain ⟨t, ht⟩ : ∃ t, (c : EReal) < (⟪t, x⟫ : EReal) - ν.logMGF t := by
+    by_contra! h
+    exact hx.not_ge (coe_legendreRate_le_iff.2 ⟨EReal.coe_nonneg.2 hc, h⟩)
+  rw [RCLike.inner_apply, conj_trivial, lt_iff_lt_of_le_iff_le EReal.coe_sub_le_comm,
+    ← EReal.coe_sub] at ht
+  obtain ⟨r, hr, hrx⟩ := EReal.exists_between_coe_real ht
+  have hmem (S : Set ℝ) (htS : t ∈ S) : x ∈ slopeSet ν c S :=
+    ⟨t, htS, r, hr.le, by linarith [EReal.coe_lt_coe_iff.1 hrx]⟩
+  rcases le_total 0 t with h0 | h0
+  · exact .inl (hmem _ h0)
+  · exact .inr (hmem _ h0)
 
-/-- A closed set inside the open upper set `slopeSet ν c (Ici 0)`, which misses some point `m`,
-lies above its least point, which is in that set; so its probability under the sample mean is at
-most `exp (-(n + 1) c)`. -/
-private theorem sampleMeanLaw_le_of_subset_slopeSet_Ici {G : Set ℝ} (hG : IsClosed G)
-    (hGU : G ⊆ slopeSet ν c (Ici 0)) {m : ℝ} (hm : m ∉ slopeSet ν c (Ici 0)) (n : ℕ) :
-    ν.sampleMeanLaw n G ≤ ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
-  rcases G.eq_empty_or_nonempty with rfl | hne
+/-- The open set `slopeSet ν c S` has probability at most `exp (-(n + 1) c)` under the sample
+mean when every nonempty compact set has a point lying, for all slopes in `S`, below all its other
+points: by inner regularity it suffices to bound its compact subsets, each of which lies beyond
+such a point of `slopeSet ν c S`. -/
+private theorem sampleMeanLaw_slopeSet_le {S : Set ℝ}
+    (hS : ∀ K : Set ℝ, IsCompact K → K.Nonempty → ∃ q ∈ K, ∀ t ∈ S, ∀ y ∈ K, t * q ≤ t * y)
+    (n : ℕ) :
+    ν.sampleMeanLaw n (slopeSet ν c S) ≤ ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
+  rw [(isOpen_slopeSet S).measure_eq_iSup_isCompact]
+  refine iSup₂_le fun K hKS ↦ iSup_le fun hK ↦ ?_
+  rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
-  have hbdd : BddBelow G := ⟨m, fun y hy ↦ le_of_not_ge fun hym ↦
-    hm (mem_slopeSet_of_mem (hGU hy) fun t ht ↦ mul_le_mul_of_nonneg_left hym ht)⟩
-  exact sampleMeanLaw_le_of_mem_slopeSet (hGU (hG.csInf_mem hne hbdd))
-    (fun t ht y hy ↦ mul_le_mul_of_nonneg_left (csInf_le hbdd hy) ht) n
+  obtain ⟨q, hq, hqK⟩ := hS K hK hne
+  exact sampleMeanLaw_le_of_mem_slopeSet (hKS hq) hqK n
 
-/-- A closed set inside the open lower set `slopeSet ν c (Iic 0)`, which misses some point `m`,
-lies below its greatest point, which is in that set; so its probability under the sample mean is
-at most `exp (-(n + 1) c)`. -/
-private theorem sampleMeanLaw_le_of_subset_slopeSet_Iic {G : Set ℝ} (hG : IsClosed G)
-    (hGV : G ⊆ slopeSet ν c (Iic 0)) {m : ℝ} (hm : m ∉ slopeSet ν c (Iic 0)) (n : ℕ) :
-    ν.sampleMeanLaw n G ≤ ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
-  rcases G.eq_empty_or_nonempty with rfl | hne
-  · simp
-  have hbdd : BddAbove G := ⟨m, fun y hy ↦ le_of_not_ge fun hmy ↦
-    hm (mem_slopeSet_of_mem (hGV hy) fun t ht ↦ mul_le_mul_of_nonpos_left hmy ht)⟩
-  exact sampleMeanLaw_le_of_mem_slopeSet (hGV (hG.csSup_mem hne hbdd))
-    (fun t ht y hy ↦ mul_le_mul_of_nonpos_left (le_csSup hbdd hy) ht) n
-
-/-- For `c > 0`, neither `slopeSet ν c (Ici 0)` nor `slopeSet ν c (Iic 0)` is all of `ℝ`: the
-law `ν` puts mass more than `exp (-c)` on every half-line reaching far enough. -/
-private theorem exists_notMem_slopeSet (hc : 0 < c) :
-    (∃ m, m ∉ slopeSet ν c (Ici 0)) ∧ ∃ m, m ∉ slopeSet ν c (Iic 0) := by
-  have hlt : ENNReal.ofReal (Real.exp (-c)) < ν univ := by
-    rw [measure_univ, ENNReal.ofReal_lt_one]
-    exact Real.exp_lt_one_iff.2 (neg_lt_zero.2 hc)
-  obtain ⟨m, hm⟩ := ((tendsto_measure_Ici_atBot ν).eventually (lt_mem_nhds hlt)).exists
-  obtain ⟨m', hm'⟩ := ((tendsto_measure_Iic_atTop ν).eventually (lt_mem_nhds hlt)).exists
-  exact ⟨⟨m, notMem_slopeSet (fun t ht y hy ↦ mul_le_mul_of_nonneg_left (mem_Ici.1 hy) ht) hm.le⟩,
-    ⟨m', notMem_slopeSet (fun t ht y hy ↦ mul_le_mul_of_nonpos_left (mem_Iic.1 hy) ht) hm'.le⟩⟩
-
-/-- **Cramér's bound on closed sets for every `n`.** If the Cramér rate `legendreRate ν.logMGF`
-exceeds `c` at every point of a closed set `F`, then for every `n` the mean `M_n` of `n + 1`
-independent observations from `ν` satisfies `P(M_n ∈ F) ≤ 2 exp (-(n + 1) c)`. No moment
-assumption on `ν` is needed. -/
-theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ} (hF : IsClosed F)
+/-- **Cramér's bound for every `n`.** If the Cramér rate `legendreRate ν.logMGF` exceeds `c` at
+every point of a set `F`, then for every `n` the mean `M_n` of `n + 1` independent observations
+from `ν` satisfies `P(M_n ∈ F) ≤ 2 exp (-(n + 1) c)`. No moment assumption on `ν`, and no
+topological assumption on `F`, is needed. -/
+theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ}
     (hFc : ∀ x ∈ F, (c : EReal) < legendreRate ν.logMGF x) (n : ℕ) :
     ν.sampleMeanLaw n F ≤ 2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
   rcases le_or_gt c 0 with hc | hc
@@ -183,44 +132,26 @@ theorem sampleMeanLaw_le_two_mul_ofReal_exp {F : Set ℝ} (hF : IsClosed F)
       _ ≤ 2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c))) := by
           gcongr
           exact ENNReal.one_le_ofReal.2 (Real.one_le_exp hnc)
-  set U := slopeSet ν c (Ici 0)
-  set V := slopeSet ν c (Iic 0)
   set e := ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * c)))
-  obtain ⟨⟨m, hmU⟩, ⟨m', hm'V⟩⟩ := exists_notMem_slopeSet (ν := ν) hc
-  have hFUV : F ⊆ U ∪ V := fun x hx ↦ mem_slopeSet_union hc.le (hFc x hx)
-  by_cases hUV : ∃ z, z ∈ U ∧ z ∈ V
-  · -- `F` lies in the two half-lines from a point `z` of `U ∩ V`.
-    obtain ⟨z, hzU, hzV⟩ := hUV
-    calc ν.sampleMeanLaw n F ≤ ν.sampleMeanLaw n (Ici z ∪ Iic z) :=
-          measure_mono fun x _ ↦ (le_total z x).imp id id
-      _ ≤ ν.sampleMeanLaw n (Ici z) + ν.sampleMeanLaw n (Iic z) := measure_union_le _ _
-      _ ≤ e + e := add_le_add
-          (sampleMeanLaw_le_of_mem_slopeSet hzU (fun t ht y hy ↦
-            mul_le_mul_of_nonneg_left (mem_Ici.1 hy) ht) n)
-          (sampleMeanLaw_le_of_mem_slopeSet hzV (fun t ht y hy ↦
-            mul_le_mul_of_nonpos_left (mem_Iic.1 hy) ht) n)
-      _ = 2 * e := (two_mul e).symm
-  · -- `U` and `V` are disjoint, so `F` splits into `F \ V ⊆ U` and `F \ U ⊆ V`.
-    simp only [not_exists, not_and] at hUV
-    have hsplit : F ⊆ (F ∩ Vᶜ) ∪ (F ∩ Uᶜ) := fun x hx ↦ by
-      rcases hFUV hx with hxU | hxV
-      · exact .inl ⟨hx, fun hxV ↦ hUV x hxU hxV⟩
-      · exact .inr ⟨hx, fun hxU ↦ hUV x hxU hxV⟩
-    calc ν.sampleMeanLaw n F ≤ ν.sampleMeanLaw n ((F ∩ Vᶜ) ∪ (F ∩ Uᶜ)) := measure_mono hsplit
-      _ ≤ ν.sampleMeanLaw n (F ∩ Vᶜ) + ν.sampleMeanLaw n (F ∩ Uᶜ) := measure_union_le _ _
-      _ ≤ e + e := add_le_add
-          (sampleMeanLaw_le_of_subset_slopeSet_Ici (hF.inter (isOpen_slopeSet _).isClosed_compl)
-            (fun x hx ↦ (hFUV hx.1).resolve_right hx.2) hmU n)
-          (sampleMeanLaw_le_of_subset_slopeSet_Iic (hF.inter (isOpen_slopeSet _).isClosed_compl)
-            (fun x hx ↦ (hFUV hx.1).resolve_left hx.2) hm'V n)
-      _ = 2 * e := (two_mul e).symm
+  calc ν.sampleMeanLaw n F ≤ ν.sampleMeanLaw n (slopeSet ν c (Ici 0) ∪ slopeSet ν c (Iic 0)) :=
+        measure_mono fun x hx ↦ mem_slopeSet_union hc.le (hFc x hx)
+    _ ≤ ν.sampleMeanLaw n (slopeSet ν c (Ici 0)) + ν.sampleMeanLaw n (slopeSet ν c (Iic 0)) :=
+        measure_union_le _ _
+    _ ≤ e + e := add_le_add
+        (sampleMeanLaw_slopeSet_le (fun K hK hne ↦
+          let ⟨q, hq, hqK⟩ := hK.exists_isLeast hne
+          ⟨q, hq, fun _ ht _ hy ↦ mul_le_mul_of_nonneg_left (hqK hy) ht⟩) n)
+        (sampleMeanLaw_slopeSet_le (fun K hK hne ↦
+          let ⟨q, hq, hqK⟩ := hK.exists_isGreatest hne
+          ⟨q, hq, fun _ ht _ hy ↦ mul_le_mul_of_nonpos_left (hqK hy) ht⟩) n)
+    _ = 2 * e := (two_mul e).symm
 
 /-- **The upper bound of Cramér's theorem on `ℝ`.** For every probability law `ν` on `ℝ`, with no
-moment assumption, and every closed set `F`, the mean `M_n` of `n + 1` independent observations
-from `ν` satisfies `limsup (n + 1)⁻¹ log P(M_n ∈ F) ≤ -inf_F legendreRate ν.logMGF`. This is the
-closed-set bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. -/
+moment assumption, and every set `F`, the mean `M_n` of `n + 1` independent observations from `ν`
+satisfies `limsup (n + 1)⁻¹ log P(M_n ∈ F) ≤ -inf_F legendreRate ν.logMGF`. For closed `F` this is
+the closed-set bound of a large deviation principle at the inverse speed `(n + 1)⁻¹`. -/
 theorem limsup_coe_mul_log_sampleMeanLaw_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    {F : Set ℝ} (hF : IsClosed F) :
+    (F : Set ℝ) :
     limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n F))
         atTop ≤ -((⨅ x ∈ F, legendreRate ν.logMGF x : ℝ≥0∞) : EReal) := by
   have hε : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹) atTop (𝓝 0) :=
@@ -236,14 +167,14 @@ theorem limsup_coe_mul_log_sampleMeanLaw_le (ν : Measure ℝ) [IsProbabilityMea
       ≤ limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) *
           ENNReal.log (2 * ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * -z))))) atTop :=
         TauCeti.ENNReal.limsup_coe_mul_log_mono
-          (.of_forall (sampleMeanLaw_le_two_mul_ofReal_exp hF hFc))
+          (.of_forall (sampleMeanLaw_le_two_mul_ofReal_exp hFc))
     _ = limsup (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) *
           ENNReal.log (ENNReal.ofReal (Real.exp (-((n + 1 : ℕ) * -z))))) atTop :=
         TauCeti.ENNReal.limsup_coe_mul_log_const_mul hε two_ne_zero ENNReal.ofNat_ne_top _
     _ = z := by
         refine (limsup_congr (.of_forall fun n ↦ ?_)).trans (limsup_const (z : EReal))
-        rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, ← EReal.coe_mul,
-          NNReal.coe_inv, NNReal.coe_natCast, EReal.coe_eq_coe_iff]
-        field_simp
+        simpa [mul_comm, div_inv_eq_mul] using
+          TauCeti.ENNReal.coe_mul_log_ofReal_exp_div_mul
+            (e := ((n + 1 : ℕ) : ℝ≥0)⁻¹) (by positivity) z 1
 
 end MeasureTheory.Measure
