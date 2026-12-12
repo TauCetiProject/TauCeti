@@ -1,0 +1,78 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.Coinduced.Level
+import TauCeti.LinearAlgebra.Span.Pi
+
+/-!
+# Spanning a coinduced character level by bounded forms
+
+`Representation.mem_range_weightSpaceCoindEval_iff` characterizes the values that can be
+prescribed at double-coset representatives by their stabilizer relations. This permits extending
+a coefficient vector by zero away from its own class. For finitely many classes, if the stabilizers
+act trivially and the pointwise constraint contains zero at each representative and is preserved by
+the combined left and right action, local spanning families of allowed values give a spanning
+family of constrained forms. For short integral forms the constraint combines an integral lattice
+and a size bound, both transported by the left and right covariance laws.
+
+## References
+
+* B. H. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), §§4–6, for the double-coset
+  model.
+
+This is the passage from vectors to short delta forms in `New.isShort_deltaForm` and
+`New.span_isShort_eq_top` in `New/UpperBound/Size/ShortColumns.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh).
+-/
+
+public section
+
+open Set Submodule
+
+namespace Representation
+
+variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G]
+  [AddCommMonoid V] [Module R V]
+  (ρ : Representation R H V) (φ : H →* G) {K : Subgroup G} (χ : K →* R)
+  {c : DoubleCoset.Quotient (φ.range : Set G) K → G}
+  (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q)
+
+include hc in
+/-- If the left and right stabilizer relations are trivial, and a pointwise constraint
+containing zero is preserved under the combined left and right action, it suffices to find
+spanning sets of allowed values at the individual representatives. In particular, size and
+integrality can be imposed on the same vectors, before extending them by zero. -/
+theorem span_weightSpaceCoind_eq_top_of_span_values_eq_top
+    [Finite (DoubleCoset.Quotient (φ.range : Set G) K)] (A : G → Set V)
+    (hzero : ∀ q, 0 ∈ A (c q))
+    (hcov : ∀ q (h : H) (k : K),
+      MapsTo (fun v ↦ χ k • ρ h v) (A (c q)) (A (φ h * c q * k)))
+    (hstab : ∀ q (h : H) (k : K), φ h * c q * k = c q → ∀ v : V, χ k • ρ h v = v)
+    (hspan : ∀ q, span R (A (c q)) = ⊤) :
+    span R {f : weightSpace ((coind φ ρ).comp K.subtype) χ | ∀ g, f.val.val g ∈ A g} = ⊤ := by
+  classical
+  let E := weightSpaceCoindEval ρ φ χ c
+  have hsurj : Function.Surjective E := fun m ↦
+    (mem_range_weightSpaceCoindEval_iff ρ φ χ hc).mpr (fun q h k he ↦ hstab q h k he (m q))
+  let T := {f : weightSpace ((coind φ ρ).comp K.subtype) χ | ∀ g, f.val.val g ∈ A g}
+  refine eq_top_iff.mpr fun f _ ↦ E.mem_span_of_forall_apply_mem_span
+    (weightSpaceCoindEval_injective ρ φ χ c hc) (T := T) (S := fun q ↦ A (c q)) ?_
+    (fun q ↦ hspan q ▸ mem_top)
+  intro q v hv
+  obtain ⟨f, hf⟩ := hsurj (Pi.single q v)
+  refine ⟨f, fun g ↦ ?_, hf⟩
+  obtain ⟨⟨h, k⟩, hg⟩ := φ.exists_eq_mul_doubleCosetRep_mul hc g
+  generalize DoubleCoset.mk φ.range K g = q' at hg
+  rw [hg, weightSpaceCoind_val_mul_mul]
+  apply hcov q' h k
+  rw [← weightSpaceCoindEval_apply ρ φ χ c f q', hf]
+  by_cases he : q' = q
+  · simpa only [he, Pi.single_eq_same] using hv
+  · rw [Pi.single_eq_of_ne he]
+    exact hzero _
+
+end Representation

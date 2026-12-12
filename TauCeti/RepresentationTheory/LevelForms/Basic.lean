@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RepresentationTheory.RelativeNorm
 
@@ -165,9 +165,9 @@ theorem levelForms_ext {f f' : ρ.levelForms Γ}
     (c : DoubleCoset.Quotient (Γ : Set G) J → G) (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
     (h : ∀ q, (f : G → M) (c q) = (f' : G → M) (c q)) : f = f' := by
   ext g
-  obtain ⟨γ, hγ, u, hu, hg⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ J g))
-  rw [hg, levelForms_apply_mul_right f ⟨u, hu⟩, levelForms_apply_mul_right f' ⟨u, hu⟩,
-    levelForms_apply_mul_left f hγ, levelForms_apply_mul_left f' hγ, h]
+  obtain ⟨⟨γ, u⟩, hg⟩ := Γ.exists_eq_mul_doubleCosetRep_mul hc g
+  rw [hg, levelForms_apply_mul_right f u, levelForms_apply_mul_right f' u,
+    levelForms_apply_mul_left f γ.property, levelForms_apply_mul_left f' γ.property, h]
 
 end Carrier
 
@@ -207,19 +207,13 @@ private theorem apply_eq_of_mul_mul_eq {c : G} {m : M}
 variable (c : DoubleCoset.Quotient (Γ : Set G) J → G)
   (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
 
-include hc in
-private theorem exists_eq_mul_mul (g : G) :
-    ∃ p : Γ × J, g = p.1 * c (DoubleCoset.mk Γ J g) * p.2 := by
-  obtain ⟨γ, hγ, u, hu, h⟩ := DoubleCoset.eq.mp (hc (DoubleCoset.mk Γ J g))
-  exact ⟨(⟨γ, hγ⟩, ⟨u, hu⟩), h⟩
-
 /-- The function reconstructed from its values `m q` at the representatives `c q`: its value at
 `g = γ * c q * u` is `m q ∣ u`, for one chosen factorization. -/
 private noncomputable def ofPi
     (m : (q : DoubleCoset.Quotient (Γ : Set G) J) →
       invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype)))
     (g : G) : M :=
-  ρ (op (exists_eq_mul_mul c hc g).choose.2) (m (DoubleCoset.mk Γ J g))
+  ρ (op (Γ.exists_eq_mul_doubleCosetRep_mul hc g).choose.2) (m (DoubleCoset.mk Γ J g))
 
 include hc in
 private theorem ofPi_eq
@@ -231,9 +225,9 @@ private theorem ofPi_eq
   have hq : DoubleCoset.mk Γ J g = q :=
     (DoubleCoset.eq.mpr ⟨γ, hγ, u, u.property, hg⟩).symm.trans (hc q)
   subst hq
-  have hch := (exists_eq_mul_mul c hc g).choose_spec
-  exact apply_eq_of_mul_mul_eq (m _).property (exists_eq_mul_mul c hc g).choose.1.property hγ
-    (hch.symm.trans hg)
+  have hch := (Γ.exists_eq_mul_doubleCosetRep_mul hc g).choose_spec
+  exact apply_eq_of_mul_mul_eq (m _).property
+    (Γ.exists_eq_mul_doubleCosetRep_mul hc g).choose.1.property hγ (hch.symm.trans hg)
 
 /-- The values `f (c q)` of a level form at the representatives, each fixed by its stabilizer. -/
 private def evalPi (f : ρ.levelForms Γ) (q : DoubleCoset.Quotient (Γ : Set G) J) :
@@ -264,14 +258,14 @@ noncomputable def levelFormsEquivPi :
   map_smul' _ _ := rfl
   invFun m := ⟨ofPi c hc m, by
     refine ⟨fun γ hγ g ↦ ?_, fun u g ↦ ?_⟩ <;>
-      obtain ⟨⟨⟨γ₀, hγ₀⟩, u₀⟩, h₀ : g = γ₀ * _ * u₀⟩ := exists_eq_mul_mul c hc g
+      obtain ⟨⟨⟨γ₀, hγ₀⟩, u₀⟩, h₀ : g = γ₀ * _ * u₀⟩ := Γ.exists_eq_mul_doubleCosetRep_mul hc g
     · rw [ofPi_eq c hc m hγ₀ u₀ h₀, ofPi_eq c hc m (q := DoubleCoset.mk Γ J g)
         (Γ.mul_mem hγ hγ₀) u₀ (by (conv_lhs => rw [h₀]); simp only [mul_assoc])]
     · rw [ofPi_eq c hc m hγ₀ u₀ h₀, ofPi_eq c hc m (q := DoubleCoset.mk Γ J g) hγ₀ (u₀ * u)
         (by (conv_lhs => rw [h₀]); simp only [Subgroup.coe_mul, mul_assoc]), apply_op_apply_op]⟩
   left_inv f := by
     ext g
-    obtain ⟨⟨⟨γ₀, hγ₀⟩, u₀⟩, h₀ : g = γ₀ * _ * u₀⟩ := exists_eq_mul_mul c hc g
+    obtain ⟨⟨⟨γ₀, hγ₀⟩, u₀⟩, h₀ : g = γ₀ * _ * u₀⟩ := Γ.exists_eq_mul_doubleCosetRep_mul hc g
     refine (ofPi_eq c hc (evalPi c f) hγ₀ u₀ h₀).trans ?_
     conv_rhs => rw [h₀, levelForms_apply_mul_right f, levelForms_apply_mul_left f hγ₀]
     rw [coe_evalPi]
