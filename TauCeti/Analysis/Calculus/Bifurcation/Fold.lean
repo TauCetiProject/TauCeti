@@ -814,10 +814,10 @@ its range be the kernel of a functional `φ`, and let
 (`TauCeti.IsDetLineCoherentOn`) of the determinant lines of the derivatives `D(f s)_y` over a
 neighbourhood of `(t, x)`; at a zero `y` with `D(f s)_y` bijective, `o (s, y)` reads as a nonzero
 real number in the trivialization of the determinant line given by bijectivity
-(`LinearMap.detLineEquivOfBijective`). Then `x` has a neighbourhood `U` in which `x` is the only
-zero of `f t`, and for `s` near `t`: if `b (s - t) > 0`, then `f s` has no zero in `U`; if
-`b (s - t) < 0`, then `f s` has exactly two zeros `y₁` and `y₂` in `U`, both nondegenerate, at
-which `o` reads with opposite signs.
+(`LinearMap.detLineEquivOfBijective`). Then `x` has a neighbourhood `U`, inside any prescribed
+neighbourhood `V` of `x`, in which `x` is the only zero of `f t`, and for `s` near `t`: if
+`b (s - t) > 0`, then `f s` has no zero in `U`; if `b (s - t) < 0`, then `f s` has exactly two
+zeros `y₁` and `y₂` in `U`, both nondegenerate, at which `o` reads with opposite signs.
 
 This replaces the Jacobian signs of the finite-dimensional
 `TauCeti.exists_mem_nhds_setOf_apply_eq_zero_eq_pair` by orientations of Fredholm determinant
@@ -829,8 +829,9 @@ theorem exists_mem_nhds_setOf_apply_eq_zero_eq_pair_of_isDetLineCoherentOn
     (hb : φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) ≠ 0)
     {o : ∀ p : ℝ × E, (fderiv ℝ (f p.1) p.2 : E →ₗ[ℝ] F).detLine} {W : Set (ℝ × E)}
     (hW : W ∈ 𝓝 (t, x))
-    (ho : IsDetLineCoherentOn (fun p : ℝ × E ↦ fderiv ℝ (f p.1) p.2) o W) :
-    ∃ U ∈ 𝓝 x, {y ∈ U | f t y = 0} = {x} ∧ ∀ᶠ s in 𝓝 t,
+    (ho : IsDetLineCoherentOn (fun p : ℝ × E ↦ fderiv ℝ (f p.1) p.2) o W)
+    {V : Set E} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ 𝓝 x, U ⊆ V ∧ {y ∈ U | f t y = 0} = {x} ∧ ∀ᶠ s in 𝓝 t,
       (0 < φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) * (s - t) →
         ∀ y ∈ U, f s y ≠ 0) ∧
       (φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) * (s - t) < 0 →
@@ -845,9 +846,9 @@ theorem exists_mem_nhds_setOf_apply_eq_zero_eq_pair_of_isDetLineCoherentOn
     exists_curve_apply_eq_zero_of_range_eq_ker hf h0 hker hrange ha hℓ
   obtain ⟨ε, hε, hsign⟩ := exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv hf
     hker hrange ha hℓ hc0 hcd hcurve hW ho
-  obtain ⟨U, hU, -, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_of_curve hf hφ hb hN hc0 hcd
-    hc' hcurve hcN hsign univ_mem
-  refine ⟨U, hU, h₀, h.mono fun s hs ↦ ⟨hs.1, fun hneg ↦ ?_⟩⟩
+  obtain ⟨U, hU, hUV, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_of_curve hf hφ hb hN hc0 hcd
+    hc' hcurve hcN hsign hV
+  refine ⟨U, hU, hUV, h₀, h.mono fun s hs ↦ ⟨hs.1, fun hneg ↦ ?_⟩⟩
   -- At the two points of the curve over `s` the orientation signs are `ε` times the signs of
   -- `τ'`, which are opposite and nonzero.
   obtain ⟨σ₁, σ₂, hset, hs₁, hs₂, hP₁, hP₂, hd⟩ := hs.2 hneg
