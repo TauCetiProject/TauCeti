@@ -130,11 +130,36 @@ theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
   rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+/-- Composing a colour sequence with a map of colours pushes its content forward. -/
+theorem content_comp (g : I → J) (i : Fin n → I) :
+    content (g ∘ i) = (content i).mapDomain g := by
+  apply Multiset.toFinsupp.symm.injective
+  simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
+    Multiset.toFinsupp_toMultiset, Multiset.map_map]
+
+/-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
+theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
+    content (f ∘ i) = (content i).embDomain f := by
+  rw [Finsupp.embDomain_eq_mapDomain, content_comp]
+
 /-- Relabelling the colours of a sequence relabels its content. -/
 theorem content_comp_equiv (σ : I ≃ J) (i : Fin n → I) :
     content (σ ∘ i) = (content i).equivMapDomain σ := by
-  ext c
-  simp [content_apply, ← Equiv.eq_symm_apply]
+  rw [Finsupp.equivMapDomain_eq_mapDomain, content_comp]
+
+/-- A sequence whose content is pushed forward along an embedding of colours factors through the
+embedding, by a sequence of the original content. -/
+theorem exists_comp_eq_of_content_eq_embDomain (f : J ↪ I) {i : Fin n → I} {ν : J →₀ ℕ}
+    (h : content i = ν.embDomain f) : ∃ j : Fin n → J, f ∘ j = i ∧ content j = ν := by
+  have hr : Set.range i ⊆ Set.range f := by
+    rintro _ ⟨r, rfl⟩
+    apply Finset.coe_map_subset_range f ν.support
+    rw [← Finsupp.support_embDomain, ← h, support_content]
+    exact Finset.mem_image_of_mem i (Finset.mem_univ r)
+  obtain ⟨j, hj⟩ := Set.range_subset_range_iff_exists_comp.mp hr
+  have hfj := hj.symm
+  refine ⟨j, hfj, Finsupp.embDomain_injective f ?_⟩
+  rw [← content_comp_embedding, hfj, h]
 
 end Content
 
