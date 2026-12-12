@@ -66,14 +66,9 @@ end Subgroup
 
 namespace MeasureTheory.Measure
 
-variable {G : Type*} [Group G] {H : Subgroup G} {γ : G}
+open _root_.Subgroup (conj_smul_eq_of_le_centralizer)
 
-private theorem conj_smul_eq (hH : H ≤ Subgroup.centralizer {γ}) (h : H) (x : G) :
-    (h • x)⁻¹ * γ * (h • x) = x⁻¹ * γ * x := by
-  simpa only [Subgroup.conjugacyOrbitMap_mk] using
-    congrArg (H.conjugacyOrbitMap hH) (Quotient.sound (MulAction.mem_orbit x h))
-
-variable [MeasurableSpace G]
+variable {G : Type*} [Group G] {H : Subgroup G} {γ : G} [MeasurableSpace G]
 
 /-- The orbital measure for `γ` obtained from the quotient by `H`, with `μ` the ambient
 measure and `ν` the subgroup measure. When `ν` admits an orbit cutoff, its normalization
@@ -138,13 +133,13 @@ theorem integral_orbitalMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   exact integral_map (Subgroup.measurable_conjugacyOrbitMap hH).aemeasurable hf
 
 /-- Orbital measure is additive in the ambient measure. -/
-theorem add_orbitalMeasure (μ' : Measure G) :
+theorem orbitalMeasure_add (μ' : Measure G) :
     (μ + μ').orbitalMeasure ν hH = μ.orbitalMeasure ν hH + μ'.orbitalMeasure ν hH := by
   simp only [orbitalMeasure_eq_map, cutoffMeasure_add]
   exact Measure.map_add _ _ (by fun_prop)
 
 /-- Scaling the ambient measure scales the orbital measure by the same factor. -/
-theorem smul_orbitalMeasure (c : ℝ≥0∞) :
+theorem orbitalMeasure_smul (c : ℝ≥0∞) :
     (c • μ).orbitalMeasure ν hH = c • μ.orbitalMeasure ν hH := by
   simp only [orbitalMeasure_eq_map, cutoffMeasure_smul]
   exact Measure.map_smul _ (by fun_prop)
@@ -152,10 +147,10 @@ theorem smul_orbitalMeasure (c : ℝ≥0∞) :
 variable [SFinite μ] [SFinite ν] [ν.IsInvInvariant] [HasOrbitCutoff ν G]
 
 /-- Scaling the subgroup Haar by `c` scales orbital measure by `c⁻¹`. -/
-theorem orbitalMeasure_smul [SMulInvariantMeasure H G μ] (c : ℝ≥0∞ˣ) :
+theorem orbitalMeasure_smul_subgroup [SMulInvariantMeasure H G μ] (c : ℝ≥0∞ˣ) :
     μ.orbitalMeasure ((c : ℝ≥0∞) • ν) hH = (↑c⁻¹ : ℝ≥0∞) • μ.orbitalMeasure ν hH := by
   simp only [orbitalMeasure_eq_map]
-  exact ν.map_cutoffMeasure_smul μ c (by fun_prop) (conj_smul_eq hH)
+  exact ν.map_smul_cutoffMeasure μ c (by fun_prop) (conj_smul_eq_of_le_centralizer hH)
 
 /-- Conjugation preserves orbital measure when the ambient measure is right invariant. -/
 instance instSMulInvariantMeasureConjActOrbitalMeasure [SMulInvariantMeasure H G μ]
@@ -167,7 +162,7 @@ instance instSMulInvariantMeasureConjActOrbitalMeasure [SMulInvariantMeasure H G
       rw [orbitalMeasure_eq_map, map_map (measurable_const_smul _) (by fun_prop)]
       simpa [ConjAct.smul_def, Function.comp_def, mul_assoc] using
         (identDistrib_cutoffMeasure_mul_right (ν := ν) (μ := μ) (ConjAct.ofConjAct y)⁻¹
-          (F := fun x : G ↦ x⁻¹ * γ * x) (by fun_prop) (conj_smul_eq hH)).map_eq
+          (F := fun x : G ↦ x⁻¹ * γ * x) (by fun_prop) (conj_smul_eq_of_le_centralizer hH)).map_eq
     exact hp.measure_preimage hs.nullMeasurableSet
 
 /-- Conjugating the representative and transporting its subgroup Haar by the same conjugation
@@ -179,23 +174,18 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
         simpa using (Subgroup.map_mono (f := (MulAut.conj y).toMonoidHom) hH).trans
           (Subgroup.map_centralizer_le_centralizer_image {γ} (MulAut.conj y).toMonoidHom)) =
       μ.orbitalMeasure ν hH := by
+  -- Reuse the centralizer inclusion for the conjugated subgroup from the left-hand side.
+  generalize_proofs
   let e := (MulAut.conj y).subgroupMap H
   have he : Measurable e := (measurable_subtypeVal.const_mul y |>.mul_const y⁻¹).subtype_mk
-  have htrans (h : H) (x : G) : e h • (y * x) = y * (h • x) := by
+  have htrans (h : H) (x : G) : y * (h • x) = e h • (y * x) := by
     simp [e, Subgroup.smul_def, MulAut.conj_apply, mul_assoc]
   have hβ := ν.isOrbitCutoff_orbitCutoff (X := G)
-  have hcut : IsOrbitCutoff (ν.map e) (fun x : G ↦ ν.orbitCutoff (y⁻¹ * x)) := by
-    refine ⟨hβ.measurable.comp (measurable_const_mul _), fun x ↦ ?_⟩
-    rw [lintegral_map (f := fun h ↦ ν.orbitCutoff (y⁻¹ * h • x))
-      (hβ.measurable.comp ((measurable_smul_const x).const_mul _)) he]
-    simpa [e, Subgroup.smul_def, MulAut.conj_apply, mul_assoc] using hβ.lintegral_smul (y⁻¹ * x)
-  have := hcut.hasOrbitCutoff
+  have := (hβ.map he (MeasurableEquiv.mulLeft y) htrans).hasOrbitCutoff
   have hdist := identDistrib_cutoffMeasure_comp (ν := ν) (μ := μ)
-    (MeasurePreserving.mk he rfl) (measurePreserving_mul_left μ y) (fun h x ↦ (htrans h x).symm)
-    (F := fun x : G ↦ x⁻¹ * (y * γ * y⁻¹) * x) (by fun_prop) (fun h x ↦ by
-      obtain ⟨a, rfl⟩ := e.surjective h
-      simpa [e, Subgroup.smul_def, MulAut.conj_apply, mul_assoc] using
-        conj_smul_eq hH a (y⁻¹ * x))
+    (MeasurePreserving.mk he rfl) (measurePreserving_mul_left μ y) htrans
+    (F := fun x : G ↦ x⁻¹ * (y * γ * y⁻¹) * x) (by fun_prop)
+    (conj_smul_eq_of_le_centralizer (by assumption))
   simpa [orbitalMeasure_eq_map, e, Function.comp_def, mul_assoc] using hdist.map_eq.symm
 
 end MeasurableGroup
@@ -216,7 +206,7 @@ theorem support_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G] [T2Sp
   have hF : Continuous F := by
     dsimp [F]
     fun_prop
-  have hlaw := ν.map_eq_smul_map_cutoffMeasure μ hF.measurable (conj_smul_eq hH)
+  have hlaw := ν.map_eq_smul_map_cutoffMeasure μ hF.measurable (conj_smul_eq_of_le_centralizer hH)
   have hrange : Set.range F = conjugatesOf γ := by
     rw [← H.range_conjugacyOrbitMap hH,
       ← (Quotient.mk_surjective (s := rightRel H)).range_comp (H.conjugacyOrbitMap hH)]

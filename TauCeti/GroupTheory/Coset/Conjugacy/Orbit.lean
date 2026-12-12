@@ -27,14 +27,18 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] (H : Subgroup G) {γ : G}
 
+/-- Left translation by a member of a subgroup centralizing `γ` preserves `x⁻¹ γ x`. -/
+theorem conj_smul_eq_of_le_centralizer {H : Subgroup G} (hH : H ≤ centralizer {γ})
+    (h : H) (x : G) : (h • x)⁻¹ * γ * (h • x) = x⁻¹ * γ * x := by
+  calc
+    _ = x⁻¹ * ((h : G)⁻¹ * γ * h) * x := by simp [Subgroup.smul_def, mul_assoc]
+    _ = _ := by rw [(mem_centralizer_singleton_iff.mp (hH h.property)).inv_mul_cancel]
+
 /-- The conjugacy orbit map `H x ↦ x⁻¹ γ x` on right cosets of a centralizing subgroup. -/
 def conjugacyOrbitMap (hH : H ≤ centralizer {γ}) : Quotient (rightRel H) → G :=
-  Quotient.lift (fun x : G ↦ x⁻¹ * γ * x) fun _ y ⟨h, he⟩ ↦ by
-    subst_vars
-    have hc := (mem_centralizer_singleton_iff.mp (hH h.property)).inv_mul_cancel
-    calc
-      _ = y⁻¹ * ((h : G)⁻¹ * γ * h) * y := by simp [Subgroup.smul_def, mul_assoc]
-      _ = _ := by rw [hc]
+  Quotient.lift (fun x : G ↦ x⁻¹ * γ * x) (by
+    rintro _ y ⟨h, rfl⟩
+    exact conj_smul_eq_of_le_centralizer hH h y)
 
 /-- Evaluation of the orbit map at the coset represented by `x`. -/
 @[simp]
@@ -66,8 +70,9 @@ theorem card_fiber_conjugacyOrbitMap (hH : H ≤ centralizer {γ}) {z : G} (hz :
       intro q
       induction q using Quotient.inductionOn with
       | _ x =>
-        rw [conjugacyOrbitMap_mk, quotientRightRelEquivQuotientLeftRel_mk,
-          quotientMapOfLE_apply_mk, QuotientGroup.eq, inv_inv, mem_centralizer_singleton_iff]
+        simp only [conjugacyOrbitMap_mk, quotientRightRelEquivQuotientLeftRel_mk,
+          quotientMapOfLE_apply_mk]
+        rw [QuotientGroup.eq, inv_inv, mem_centralizer_singleton_iff]
         constructor
         · intro h
           simpa [Commute, SemiconjBy, mul_assoc] using congrArg (fun t ↦ x * t * y) h.symm

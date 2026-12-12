@@ -156,6 +156,22 @@ theorem IsOrbitCutoff.hasOrbitCutoff {ν : Measure H} {β : X → ℝ≥0∞} (h
     HasOrbitCutoff ν X :=
   ⟨β, hβ⟩
 
+/-- An equivariant measurable equivalence transports an orbit cutoff to a cutoff for
+the pushforward of the acting measure. -/
+@[to_additive /-- An equivariant measurable equivalence transports an additive orbit cutoff
+to a cutoff for the pushforward of the acting measure. -/]
+theorem IsOrbitCutoff.map {ν : Measure H} {β : X → ℝ≥0∞} (hβ : IsOrbitCutoff ν β)
+    {H' Y : Type*} [MeasurableSpace H'] [MeasurableSpace Y] [SMul H' Y] [MeasurableSMul H' Y]
+    {σ : H → H'} (hσ : Measurable σ) (T : X ≃ᵐ Y)
+    (hT : ∀ (h : H) (x : X), T (h • x) = σ h • T x) :
+    IsOrbitCutoff (ν.map σ) (β ∘ T.symm) := by
+  have hm := hβ.measurable.comp T.symm.measurable
+  refine ⟨hm, fun y ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := T.surjective y
+  rw [lintegral_map (f := fun h ↦ (β ∘ T.symm) (h • T x))
+    (hm.comp (measurable_smul_const (T x))) hσ]
+  simp only [Function.comp_apply, ← hT, MeasurableEquiv.symm_apply_apply, hβ.lintegral_smul]
+
 /-- The measure `cutoffMeasure ν μ` is `μ` weighted by the chosen cutoff. -/
 @[to_additive Measure.addCutoffMeasure_def]
 theorem Measure.cutoffMeasure_def (μ : Measure X) :

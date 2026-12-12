@@ -36,7 +36,7 @@ theorem IsOrbitCutoff.inv_smul [SMul H X] {ν : Measure H} {β : X → ℝ≥0�
 /-- The pushforward of the cutoff measure by an invariant observable scales inversely
 with the measure on the acting group. Taking the observable to be the orbit projection
 gives the formula for the quotient measure itself. -/
-theorem Measure.map_cutoffMeasure_smul [Group H] [MulAction H X] [MeasurableInv H]
+theorem Measure.map_smul_cutoffMeasure [Group H] [MulAction H X] [MeasurableInv H]
     [MeasurableSMul₂ H X] (ν : Measure H) [SFinite ν] [ν.IsInvInvariant] [HasOrbitCutoff ν X]
     (μ : Measure X) [SFinite μ] [SMulInvariantMeasure H X μ] (c : ℝ≥0∞ˣ)
     {Y : Type*} [MeasurableSpace Y] {F : X → Y} (hF : Measurable F)
