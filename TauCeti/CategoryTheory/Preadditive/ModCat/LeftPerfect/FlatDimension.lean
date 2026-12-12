@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Dimension
 
 import Mathlib.Algebra.Category.Grp.AB
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.FiniteFree
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Lazard
