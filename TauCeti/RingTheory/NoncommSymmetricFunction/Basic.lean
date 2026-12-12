@@ -21,12 +21,14 @@ so `NSym` is not commutative: `H₁ H₂ ≠ H₂ H₁`.
 The grading, with `H_n` in degree `n`, is in
 `TauCeti.RingTheory.NoncommSymmetricFunction.Grading`, and the cocommutative bialgebra structure,
 with `Δ(H_n) = ∑_{i + j = n} H_i ⊗ H_j`, is in
-`TauCeti.RingTheory.NoncommSymmetricFunction.Bialgebra`.
+`TauCeti.RingTheory.NoncommSymmetricFunction.Bialgebra`. Over a commutative ring, the elementary
+functions `E_n` are in `TauCeti.RingTheory.NoncommSymmetricFunction.Elementary`, the Hopf algebra
+structure in `TauCeti.RingTheory.NoncommSymmetricFunction.HopfAlgebra`, and the surjection
+`H_n ↦ h_n` onto the symmetric functions, which forgets the order of the factors, in
+`TauCeti.RingTheory.NoncommSymmetricFunction.SymmetricFunction`.
 
 As mathematical background, not formalized here: under the pairing of `NSym` with the
-quasisymmetric functions the basis `H_α` is dual to the monomial quasisymmetric functions `M_α`,
-and `H_n ↦ h_n` extends to a surjective homomorphism from `NSym` onto the symmetric functions,
-which forgets the order of the factors.
+quasisymmetric functions the basis `H_α` is dual to the monomial quasisymmetric functions `M_α`.
 
 ## Main definitions
 
@@ -42,6 +44,7 @@ which forgets the order of the factors.
 
 ## Main results
 
+* `TauCeti.NoncommSymmetricFunction.adjoin_range_hsymm_succ`: `H₁, H₂, …` generate `NSym`.
 * `TauCeti.NoncommSymmetricFunction.basisHsymm_apply`: the basis vector at `α` is `H_α`.
 * `TauCeti.NoncommSymmetricFunction.commute_hsymm_iff`: over a nontrivial semiring, `H_m` and
   `H_n` commute exactly when `m = 0`, `n = 0` or `m = n`.
@@ -128,6 +131,11 @@ theorem algHom_ext {φ ψ : NoncommSymmetricFunction R →ₐ[R] A}
   FreeAlgebra.hom_ext (funext h)
 
 end Lift
+
+/-- **`NSym` is generated as an algebra by `H₁, H₂, …`.** -/
+theorem adjoin_range_hsymm_succ :
+    Algebra.adjoin R (Set.range fun r => hsymm R (r + 1)) = ⊤ :=
+  FreeAlgebra.adjoin_range_ι R ℕ
 
 /-! ### The basis `H_α` -/
 
