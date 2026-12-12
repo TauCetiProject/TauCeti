@@ -31,7 +31,9 @@ forward half directly and the backward half through `U.reflect`.
 * `TauCeti.Semigroups.StronglyContinuousGroup.reflect_generator`: the generator of the
   time-reversed group is `-A`, on the same domain.
 * `TauCeti.Semigroups.StronglyContinuousGroup.hasDerivAt`: for `x ∈ D(A)` the orbit
-  `t ↦ U t x` is differentiable at every real time, with derivative `U t (A x)`.
+  `t ↦ U t x` is differentiable at every real time, with derivative `U t (A x)`;
+  `TauCeti.Semigroups.StronglyContinuousGroup.hasDerivWithinAt_Ici`: without completeness, the
+  orbit has right derivative `A (U t x)` at every time `t` with `U t x ∈ D(A)`.
 * `TauCeti.Semigroups.StronglyContinuousGroup.map_mem_domain` and
   `TauCeti.Semigroups.StronglyContinuousGroup.generator_map`: `D(A)` is invariant under the
   whole group and `A` commutes with it.
@@ -119,6 +121,23 @@ theorem generator_eq_of_tendsto (U : StronglyContinuousGroup X) {x : X} (hx : x 
     {y : X} (h : Tendsto (fun t : ℝ => (1 / t) • (U t x - x)) (𝓝[>] (0 : ℝ)) (𝓝 y)) :
     U.generator ⟨x, by rw [U.generator_domain]; exact hx⟩ = y :=
   U.toSemigroup.generator_eq_of_tendsto hx ((tendsto_congr' (U.genQuot_eventuallyEq x)).mpr h)
+
+/-- **The right derivative of an orbit.** If `U t x` lies in the generator domain, then the orbit
+`s ↦ U s x` has right derivative `A (U t x)` at time `t`. Unlike
+`TauCeti.Semigroups.StronglyContinuousGroup.hasDerivAt`, this needs no completeness. -/
+theorem hasDerivWithinAt_Ici (U : StronglyContinuousGroup X) {x : X} (t : ℝ)
+    (hx : U t x ∈ U.domain) :
+    HasDerivWithinAt (fun s : ℝ => U s x)
+      (U.generator ⟨U t x, by rw [U.generator_domain]; exact hx⟩) (Set.Ici t) t := by
+  rw [hasDerivWithinAt_iff_tendsto_slope, Set.Ici_sdiff_left]
+  have hsub : Tendsto (fun s : ℝ => s - t) (𝓝[>] t) (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
+    · have h := ((continuous_sub_right t).tendsto t).mono_left (nhdsWithin_le_nhds (s := Set.Ioi t))
+      rwa [sub_self] at h
+    · filter_upwards [self_mem_nhdsWithin] with s hs
+      exact sub_pos.mpr hs
+  refine ((U.generator_tendsto ⟨U t x, hx⟩).comp hsub).congr fun s => ?_
+  rw [Function.comp_apply, slope_def_module, one_div, ← U.map_add_apply, sub_add_cancel]
 
 /-- A bounded operator commuting with a strongly continuous group preserves its generator
 domain and commutes with the generator on that domain. -/
