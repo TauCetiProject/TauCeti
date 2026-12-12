@@ -28,7 +28,10 @@ lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
 the rows exhaust the cells, the row lengths also determine the diagram
-(`YoungDiagram.rowLen_injective`).  Cutting the same count column by column,
+(`YoungDiagram.rowLen_injective`).  A list of lists whose lengths are the row lengths of a
+diagram, such as the rows of a tableau, has a list of the length of row `i` at each index `i`
+(`YoungDiagram.length_getD_of_map_length_eq_rowLens`) and an index for the row of every cell
+(`YoungDiagram.lt_length_of_map_length_eq_rowLens`).  Cutting the same count column by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -132,6 +135,21 @@ theorem getD_rowLens (μ : YoungDiagram) (i : ℕ) : μ.rowLens.getD i 0 = μ.ro
   · rw [List.getD_eq_getElem _ _ hi, get_rowLens]
   · rw [List.getD_eq_default _ _ (Nat.le_of_not_lt hi),
       rowLen_eq_zero_iff.mpr (le_of_eq_of_le length_rowLens.symm (Nat.le_of_not_lt hi))]
+
+/-- A list of lists whose lengths are the row lengths of `μ` has, at each index, a list of the
+length of the corresponding row of `μ`; the indices past its end are read as the empty list. -/
+theorem length_getD_of_map_length_eq_rowLens {α : Type*} {μ : YoungDiagram}
+    {rows : List (List α)} (h : rows.map List.length = μ.rowLens) (i : ℕ) :
+    (rows.getD i []).length = μ.rowLen i := by
+  rw [← List.getD_map rows [] List.length, h]
+  exact getD_rowLens μ i
+
+/-- A list of lists whose lengths are the row lengths of `μ` has an entry for the row of every
+cell of `μ`. -/
+theorem lt_length_of_map_length_eq_rowLens {α : Type*} {μ : YoungDiagram}
+    {rows : List (List α)} (h : rows.map List.length = μ.rowLens) {i j : ℕ} (hij : (i, j) ∈ μ) :
+    i < rows.length := by
+  simpa [← List.length_map (f := List.length), h] using lt_colLen_zero_of_mem hij
 
 /-- Merge-sorting the row lengths of a Young diagram recovers them: they are already
 decreasing. This is stated for `List.mergeSort` in the shape `simp` produces from
