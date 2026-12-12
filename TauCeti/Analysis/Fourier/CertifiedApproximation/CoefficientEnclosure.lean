@@ -2,6 +2,8 @@ module
 
 public import TauCeti.Analysis.Matrix.ApproximateInverse
 
+/-! # Coefficient enclosures for approximate linear systems -/
+
 public section
 
 namespace TauCetiRoadmap.CertifiedFourierApproximation

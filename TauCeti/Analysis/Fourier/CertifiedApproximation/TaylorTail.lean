@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.Complex.Liouville
 public import Mathlib.Analysis.Complex.TaylorSeries
 
+/-! # Certified Taylor remainder bounds -/
+
 public section
 
 namespace TauCetiRoadmap.CertifiedFourierApproximation
@@ -44,7 +46,7 @@ theorem norm_sub_taylor_partialSum_le (H : ℂ → ℂ) (ρ M r : ℝ)
   have hterm (k : ℕ) : ‖a k‖ ≤ M * (r / ρ) ^ k := by
     have hc := Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le
       k hρ hH hM
-    have hkfac : 0 < (k.factorial : ℝ) := by positivity
+    have _hkfac : 0 < (k.factorial : ℝ) := by positivity
     calc
       ‖a k‖ = ‖iteratedDeriv k H 0‖ / k.factorial * ‖q‖ ^ k := by
         simp [a]

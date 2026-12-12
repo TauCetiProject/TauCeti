@@ -7,6 +7,8 @@ public import TauCeti.Analysis.Fourier.FourierCoeffOn
 public import TauCeti.Analysis.Complex.PowerSeries.FourierCoeff
 public import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
+/-! # Certified alias bounds for the discrete Fourier transform -/
+
 public section
 
 namespace TauCetiRoadmap.CertifiedFourierApproximation
@@ -103,7 +105,8 @@ private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
   have hs_neg_tail : Summable fun n : ℕ ↦
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) (-((n : ℤ) + 1))‖ := by
     have hzero (n : ℕ) :
-        ‖AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) (-((n : ℤ) + 1))‖ = 0 := by
+        ‖AddCircle.fourierCoeffOn Real.two_pi_pos
+          (circleRestriction H r) (-((n : ℤ) + 1))‖ = 0 := by
       rw [fourierCoeff_circleRestriction_neg H ρ r hH hr hrρ (by omega), norm_zero]
     simpa only [hzero] using (summable_zero : Summable fun _ : ℕ ↦ (0 : ℝ))
   have hs_neg : Summable fun n : ℕ ↦
@@ -117,7 +120,7 @@ private lemma continuousOn_circleRestriction (H : ℂ → ℂ) (ρ r : ℝ)
     (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ)) (hr : 0 < r) (hrρ : r < ρ) :
     ContinuousOn (circleRestriction H r) (Set.Icc 0 (2 * π)) := by
   refine (scaled_diffContOnCl H ρ r hH hr hrρ).continuousOn_ball.comp (by fun_prop) ?_
-  intro θ hθ
+  intro θ _hθ
   simp only [mem_closedBall_zero_iff, norm_circleMap_zero, abs_one, le_refl]
 
 private lemma sampleDFT_circleRestriction_eq (H : ℂ → ℂ) (r : ℝ)
@@ -157,8 +160,9 @@ private lemma aliasError_le (f : ℝ → ℂ) (A : ℕ → ℂ) (M q : ℝ)
     · rfl
     · rw [hcoeff_neg, norm_zero]
       have hl1 : l ≤ -1 := by omega
-      have hmul : l * (N : ℤ) ≤ -1 * N := mul_le_mul_of_nonneg_right hl1 (by exact_mod_cast hNpos.le)
-      have hkz : (k : ℤ) < N := by exact_mod_cast hk
+      have hmul : l * (N : ℤ) ≤ -1 * N :=
+        mul_le_mul_of_nonneg_right hl1 (by exact_mod_cast hNpos.le)
+      have _hkz : (k : ℤ) < N := by exact_mod_cast hk
       omega
   have hqN0 : 0 ≤ q ^ N := pow_nonneg hq0 N
   have hqN1 : q ^ N < 1 := pow_lt_one₀ hq0 hq1 hN0

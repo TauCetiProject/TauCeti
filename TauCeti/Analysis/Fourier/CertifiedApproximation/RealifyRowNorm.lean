@@ -3,6 +3,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Realify
 public import Mathlib.Analysis.Matrix.Normed
 
+/-! # Row-sum norm bounds for matrix realification -/
+
 public section
 
 namespace TauCetiRoadmap.CertifiedFourierApproximation
@@ -18,8 +20,9 @@ private lemma abs_re_add_abs_im_le_sqrt_two_mul_norm (z : ℂ) :
     Complex.normSq_apply]
   nlinarith [sq_nonneg (|z.re| - |z.im|), sq_abs z.re, sq_abs z.im]
 
-private lemma linfty_opNNNorm_le_realify {n : Type*} [Fintype n] [DecidableEq n]
+private lemma linfty_opNNNorm_le_realify {n : Type*} [Fintype n]
     (A : Matrix n n ℂ) : ‖A‖₊ ≤ ‖A.realify‖₊ := by
+  classical
   rw [Matrix.linfty_opNNNorm_def, Matrix.linfty_opNNNorm_def]
   refine Finset.sup_le fun i _hi => ?_
   calc
@@ -61,9 +64,11 @@ theorem norm_le_realify_norm_le_sqrt_two_mul
         _ = Real.sqrt 2 * ∑ j : n, ‖A i j‖ := by rw [Finset.mul_sum]
         _ ≤ Real.sqrt 2 * ‖A‖ := by
           gcongr
-          simpa only [NNReal.coe_sum, coe_nnNorm] using NNReal.coe_le_coe.mpr ((Finset.le_sup (s := (Finset.univ : Finset n))
-            (f := fun r => ∑ j : n, ‖A r j‖₊) (Finset.mem_univ i)).trans_eq
-              (Matrix.linfty_opNNNorm_def A).symm)
+          simpa only [NNReal.coe_sum, coe_nnNorm] using
+            NNReal.coe_le_coe.mpr
+              ((Finset.le_sup (s := (Finset.univ : Finset n))
+                (f := fun r => ∑ j : n, ‖A r j‖₊) (Finset.mem_univ i)).trans_eq
+                  (Matrix.linfty_opNNNorm_def A).symm)
     · simp only [Fintype.sum_sum_type, Matrix.realify_apply_inr_inl,
         Matrix.realify_apply_inr_inr, Real.norm_eq_abs]
       rw [← Finset.sum_add_distrib]
@@ -78,9 +83,11 @@ theorem norm_le_realify_norm_le_sqrt_two_mul
         _ = Real.sqrt 2 * ∑ j : n, ‖A i j‖ := by rw [Finset.mul_sum]
         _ ≤ Real.sqrt 2 * ‖A‖ := by
           gcongr
-          simpa only [NNReal.coe_sum, coe_nnNorm] using NNReal.coe_le_coe.mpr ((Finset.le_sup (s := (Finset.univ : Finset n))
-            (f := fun r => ∑ j : n, ‖A r j‖₊) (Finset.mem_univ i)).trans_eq
-              (Matrix.linfty_opNNNorm_def A).symm)
+          simpa only [NNReal.coe_sum, coe_nnNorm] using
+            NNReal.coe_le_coe.mpr
+              ((Finset.le_sup (s := (Finset.univ : Finset n))
+                (f := fun r => ∑ j : n, ‖A r j‖₊) (Finset.mem_univ i)).trans_eq
+                  (Matrix.linfty_opNNNorm_def A).symm)
   constructor
   · exact_mod_cast lowerNN
   · change (‖A.realify‖₊ : ℝ) ≤ Real.sqrt 2 * ‖A‖
