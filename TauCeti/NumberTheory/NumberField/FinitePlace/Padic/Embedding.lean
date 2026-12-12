@@ -320,6 +320,5 @@ theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : 
   refine HeightOneSpectrum.ext ?_
   rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
   rw [← RingOfIntegers.mapRingEquiv_toRingHom]
-  rfl
 
 end RingHom

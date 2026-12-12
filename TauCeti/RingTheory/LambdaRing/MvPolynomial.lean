@@ -163,8 +163,11 @@ that variable, the kernel of setting it to zero. -/
 theorem isLambdaIdeal_mvPolynomial_span_X_image (s : Set σ) :
     (mvPolynomial σ).IsLambdaIdeal (Ideal.span (X '' s)) := by
   have hf : Function.Injective (Subtype.val : {i // i ∉ s} → σ) := Subtype.val_injective
-  have hker : RingHom.ker (mvPolynomialKillCompl hf) = RingHom.ker (killCompl (R := ℤ) hf) :=
-    Ideal.ext fun p => by rw [RingHom.mem_ker, RingHom.mem_ker, coe_mvPolynomialKillCompl]
+  have hker :
+      RingHom.ker (mvPolynomialKillCompl hf : MvPolynomial σ ℤ →+* MvPolynomial {i // i ∉ s} ℤ) =
+      RingHom.ker (killCompl (R := ℤ) hf : MvPolynomial σ ℤ →+* MvPolynomial {i // i ∉ s} ℤ) :=
+    Ideal.ext fun p => by
+      simp only [RingHom.mem_ker, RingHom.coe_coe, coe_mvPolynomialKillCompl]
   rw [← ker_killCompl_subtype, ← hker]
   exact (mvPolynomialKillCompl hf).isLambdaIdeal_ker
 

@@ -39,6 +39,10 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 
 ## Main results
 
+* `Finset.prod_powerset_eq_singleton_mul_prod_pair`,
+  `Finset.sum_powerset_eq_singleton_add_sum_pair`: a product or sum supported on singletons
+  and pairs containing a fixed element.
+
 * `TauCeti.eq_zero_of_sum_powerset_neg_one_pow_card_inter`: the sign characters
   `S ↦ (-1)^|S ∩ Q|` separate the subsets of a finite set when `2 ≠ 0`.
 * `TauCeti.prod_powerset_eq_mul_prod_singleton_mul_prod_filter_mul`,
@@ -75,6 +79,55 @@ open scoped Function
 namespace Finset
 
 variable {α β : Type*} [CommMonoid β]
+
+/-- A product over subsets of `s` that is one on sets not containing `i` and on sets of more
+than two elements is the singleton factor times the pair factors containing `i`.
+
+Adapted from `sum_finset_eq_singleton_add_sum_pair` in B. Braams's `lean-MSSS`,
+`MSSS/Lattice/MarkovField.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
+@[to_additive /-- A sum over subsets of `s` that vanishes
+on sets not containing `i` and on sets of more than two elements is the singleton term plus
+the pair terms containing `i`.
+
+Adapted from `sum_finset_eq_singleton_add_sum_pair` in B. Braams's `lean-MSSS`,
+`MSSS/Lattice/MarkovField.lean` (<https://github.com/bjbraams/lean-MSSS>). -/]
+theorem prod_powerset_eq_singleton_mul_prod_pair [DecidableEq α]
+    (s : Finset α) (f : Finset α → β) {i : α} (hi : i ∈ s)
+    (hz : ∀ T ⊆ s, i ∉ T ∨ 2 < T.card → f T = 1) :
+    ∏ T ∈ s.powerset, f T = f {i} * ∏ j ∈ s.erase i, f {i, j} := by
+  have hinj : Set.InjOn (fun j ↦ ({i, j} : Finset α)) ((s.erase i : Finset α) : Set α) := by
+    intro a ha b _ hab
+    have hm : a ∈ ({i, b} : Finset α) := by
+      rw [← show ({i, a} : Finset α) = {i, b} from hab]
+      simp
+    simpa [ne_of_mem_erase ha] using hm
+  have hsingle : ({i} : Finset α) ∉ (s.erase i).image fun j ↦ ({i, j} : Finset α) := by
+    simp only [mem_image, not_exists, not_and]
+    intro j hj heq
+    have := card_pair (ne_of_mem_erase hj).symm
+    rw [heq, card_singleton] at this
+    exact absurd this (by norm_num)
+  rw [← prod_image hinj, ← prod_insert hsingle]
+  have hsub : insert {i} ((s.erase i).image fun j ↦ ({i, j} : Finset α)) ⊆ s.powerset := by
+    intro T hT
+    rcases mem_insert.1 hT with rfl | hT
+    · exact mem_powerset.2 (singleton_subset_iff.2 hi)
+    · obtain ⟨j, hj, rfl⟩ := mem_image.1 hT
+      exact mem_powerset.2 (insert_subset hi (singleton_subset_iff.2 (mem_of_mem_erase hj)))
+  refine (prod_subset hsub fun T hTs ht ↦ hz T (mem_powerset.1 hTs) ?_).symm
+  by_contra! h
+  obtain ⟨hiT, hT2⟩ := h
+  rcases Nat.lt_or_ge T.card 2 with h1 | h2
+  · have h1 : T.card = 1 := le_antisymm (by omega) (card_pos.2 ⟨i, hiT⟩)
+    obtain ⟨k, rfl⟩ := card_eq_one.1 h1
+    exact ht (by simp [mem_singleton.1 hiT])
+  · obtain ⟨j, hj⟩ := card_eq_one.1 (show (T.erase i).card = 1 by
+      rw [card_erase_of_mem hiT]; omega)
+    have hji : j ≠ i := ne_of_mem_erase (hj ▸ mem_singleton_self j)
+    have hjs : j ∈ s := (mem_powerset.1 hTs)
+      (mem_of_mem_erase (hj ▸ mem_singleton_self j))
+    refine ht (mem_insert_of_mem (mem_image.2 ⟨j, mem_erase.2 ⟨hji, hjs⟩, ?_⟩))
+    rw [← hj, insert_erase hiT]
 
 /-- A product over the one-element subsets of `s` is the product over the singletons `{i}` of
 the elements `i ∈ s`. -/

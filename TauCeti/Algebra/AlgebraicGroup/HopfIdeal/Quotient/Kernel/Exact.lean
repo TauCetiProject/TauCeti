@@ -234,7 +234,7 @@ theorem isShortExact_baseChangeMap_iff {S : Type w} [CommRing S] [Algebra R S]
         (by simp)).trans <|
       h.kerOfSurjective_eq_kernelHopfIdeal.trans (baseChangeHopfIdeal_kernelHopfIdeal p).symm
   refine ⟨.of_lTensor S hp, hi, ?_⟩
-  simp [← heq, RingHom.ker_coe_toRingHom]
+  simp [← heq]
 
 /-- A faithfully flat morphism and the quotient map onto its scheme-theoretic kernel form a
 short exact sequence. -/

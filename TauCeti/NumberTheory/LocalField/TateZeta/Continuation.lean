@@ -291,7 +291,7 @@ theorem exists_differentiable_eqOn_mul_gammaFactor_of_unramified
     (unitFiltration K (ClassFieldTheory.characterConductorExp K ω)),
     ((hP.comp ((differentiable_const 1).sub differentiable_id)).div_const _), fun s hs ↦ ?_⟩
   have h := hzP (one_sub_re_add_characterExponent_inv_pos hs)
-  simp only [ContinuousMonoidHom.inv_apply, Units.val_inv_eq_inv_val] at h
+  simp only [inv_apply, Units.val_inv_eq_inv_val] at h
   dsimp only
   rw [gammaFactor_eq ω μ ψ (unitsHaar K), mul_div_assoc', h]
 

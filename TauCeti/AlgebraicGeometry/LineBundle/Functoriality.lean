@@ -738,6 +738,11 @@ lemma pullback_div (f : X ⟶ Y) (a b : LineBundleClass Y) :
     pullback f (a / b) = pullback f a / pullback f b := by
   simpa only [pullbackHom_apply] using map_div (pullbackHom f) a b
 
+/-- For a section `e` of `π`, the quotient of a class `c` by `π^* e^* c` is trivial along `e`. -/
+theorem pullback_div_pullback_pullback_eq_one {π : X ⟶ Y} {e : Y ⟶ X} (he : e ≫ π = 𝟙 Y)
+    (c : LineBundleClass X) : pullback e (c / pullback π (pullback e c)) = 1 := by
+  rw [pullback_div, pullback_pullback_of_comp_eq_id he, div_self']
+
 /-- Pullback of line-bundle classes is compatible with natural powers: `[f^*(L^n)] = [f^*L]^n`. -/
 @[simp]
 lemma pullback_pow (f : X ⟶ Y) (a : LineBundleClass Y) (n : ℕ) :

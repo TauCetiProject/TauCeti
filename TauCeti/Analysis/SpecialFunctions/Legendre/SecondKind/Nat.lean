@@ -106,7 +106,10 @@ private theorem neumannIntegral_add_two (n : ℕ) (ht : 1 < t) :
   rw [integral_add (((hi _).const_mul _).sub ((hi _).const_mul _)) ((hi _).const_mul _),
     integral_sub ((hi _).const_mul _) ((hi _).const_mul _), integral_const_mul,
     integral_const_mul, integral_const_mul, integral_const_mul] at h
-  simp only [legPReal, TauCeti.integral_legP_succ, mul_zero] at h
+  have hzero := integral_eval_mul_legP_eq_zero (1 : ℝ[X]) (n := n + 1)
+    (by rw [degree_one]; exact_mod_cast n.succ_pos)
+  simp only [eval_one, one_mul] at hzero
+  simp only [legPReal, hzero, mul_zero] at h
   simp only [neumannIntegral, legPReal]
   linear_combination h / 2
 

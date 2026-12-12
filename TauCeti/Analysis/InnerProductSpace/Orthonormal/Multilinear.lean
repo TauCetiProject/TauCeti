@@ -83,6 +83,20 @@ theorem opNorm_le_sum_sum_norm_inner_orthonormalBasis {F κ : Type*} [NormedAddC
     (Finset.sum_congr rfl fun j _ => ?_)
   rw [innerSL_apply_apply, norm_inner_symm]
 
+/-- The value of a continuous bilinear map is bounded by the product of the argument norms
+times the sum of its norms on pairs of vectors from orthonormal bases. -/
+theorem norm_apply_apply_le_mul_mul_sum_sum_norm_orthonormalBasis {F κ : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [Fintype κ]
+    (B : E →L[𝕜] F →L[𝕜] G) (b : OrthonormalBasis ι 𝕜 E) (c : OrthonormalBasis κ 𝕜 F)
+    (v : E) (w : F) : ‖B v w‖ ≤ ‖v‖ * ‖w‖ * ∑ i, ∑ j, ‖B (b i) (c j)‖ := by
+  have hB : ‖B‖ ≤ ∑ i, ∑ j, ‖B (b i) (c j)‖ :=
+    (B.opNorm_le_sum_norm_apply_orthonormalBasis b).trans
+      (Finset.sum_le_sum fun i _ ↦ (B (b i)).opNorm_le_sum_norm_apply_orthonormalBasis c)
+  calc
+    ‖B v w‖ ≤ (∑ i, ∑ j, ‖B (b i) (c j)‖) * ‖v‖ * ‖w‖ :=
+      B.le_of_opNorm₂_le_of_le hB (le_refl ‖v‖) (le_refl ‖w‖)
+    _ = _ := by rw [mul_assoc, mul_comm (∑ i, ∑ j, ‖B (b i) (c j)‖)]
+
 /-- The squared operator norm of a continuous linear map on an inner product space is at most the
 sum of the squared norms of its values on the vectors of an orthonormal basis. When the codomain
 is an inner product space, this sum is the squared Hilbert–Schmidt norm. -/

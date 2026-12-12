@@ -65,7 +65,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Multiplication `φ ↦ χ φ` by a `C^n` function `χ` whose topological support meets `Ω` only
 inside `U`, as a continuous linear map from tests on `Ω` to tests on `U`. When `U = Ω` this is
-`TestFunction.smulLeftCLM`. -/
+`TestFunction.smulLeftCLM'`. -/
 noncomputable def cutoffCLM (hχ : ContDiff ℝ n χ) (hχU : tsupport χ ∩ Ω ⊆ U) :
     𝓓^{n}(Ω, F) →L[ℝ] 𝓓^{n}(U, F) :=
   TestFunction.limitCLM ℝ

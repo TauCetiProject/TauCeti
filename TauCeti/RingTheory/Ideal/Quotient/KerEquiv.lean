@@ -32,7 +32,7 @@ variable {R A B : Type*} [CommSemiring R] [Ring A] [Algebra R A] [Semiring B] [A
 /-- The first isomorphism theorem for algebras onto the range sends the class of `a` to `f a`. -/
 @[simp]
 theorem quotientKerEquivRange_apply_mk (a : A) :
-    _root_.Ideal.quotientKerEquivRange f (_root_.Ideal.Quotient.mk (RingHom.ker f) a) =
+    _root_.Ideal.quotientKerEquivRange f (_root_.Ideal.Quotient.mk (RingHom.ker (f : A →+* B)) a) =
       ⟨f a, a, rfl⟩ :=
   (rfl)
 

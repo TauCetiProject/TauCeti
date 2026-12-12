@@ -6,6 +6,7 @@ Authors: Kim Morrison
 module
 
 public import TauCeti.Analysis.Contour.Residue.LogDeriv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.OpenMapping
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 import TauCeti.Analysis.Contour.Residue.Cycle

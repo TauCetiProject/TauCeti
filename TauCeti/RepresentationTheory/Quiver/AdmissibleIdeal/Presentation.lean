@@ -105,7 +105,7 @@ theorem liftAlgHomOfArrows_surjective (hJ : IsNilpotent J)
       exact Submodule.mem_top
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp hy
     refine ⟨∑ i, c i • vertexIdempotent k i, ?_⟩
-    simp [F, ← hc, Ideal.Quotient.mkₐ_eq_mk]
+    simp [F, ← hc]
   · intro x hx
     have hxcut : x = ∑ j, ∑ i, e j * x * e i := by
       simp only [← Finset.mul_sum, ← Finset.sum_mul, he.complete, one_mul, mul_one]
@@ -116,7 +116,7 @@ theorem liftAlgHomOfArrows_surjective (hJ : IsNilpotent J)
     have hrange : (Set.range fun a : i ⟶ j => Ideal.Quotient.mk (J ^ 2) (f a)) =
         (Ideal.Quotient.mkₐ k (J ^ 2)).toLinearMap '' Set.range (fun a : i ⟶ j => f a) := by
       ext
-      simp [Ideal.Quotient.mkₐ_eq_mk]
+      simp
     rw [hrange, ← Submodule.map_span] at hmem
     obtain ⟨z, hz, hzx⟩ := Submodule.mem_map.mp hmem
     have hzF : z ∈ F.range.toSubmodule := by

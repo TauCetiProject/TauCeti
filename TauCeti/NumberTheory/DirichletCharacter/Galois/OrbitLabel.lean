@@ -14,43 +14,52 @@ import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.Order.Interval.Set.Nat
 
 /-!
-# The LMFDB labels of Galois orbits of Dirichlet characters
+# Labels of Galois orbits of Dirichlet characters
 
-The LMFDB groups the Dirichlet characters modulo `N` into Galois orbits (`MulChar.galoisOrbit`)
-and labels the orbits `N.a`, `N.b`, `N.c`, … in a fixed order: first by the order of the
-characters, then lexicographically by the vector of traces
-`(tr χ(1), tr χ(2), …, tr χ(N))`, where `tr χ(n)` is the sum of `ψ(n)` over the orbit
-(`MulChar.galoisTrace`). This letter is the character component `a` of the label `N.k.a.x` of a
+The Dirichlet characters modulo `N` fall into Galois orbits (`MulChar.galoisOrbit`), which we
+label `N.a`, `N.b`, `N.c`, … in a fixed order: the orbit of the trivial character first, then the
+other orbits lexicographically by their vectors of traces `(tr χ(1), tr χ(2), …, tr χ(N))`, where
+`tr χ(n)` is the sum of `ψ(n)` over the orbit (`MulChar.galoisTrace`). A character vanishes at
+every `n` not prime to `N`, so all these vectors agree there, and they compare as their entries at
+the units `1 ≤ u ≤ N` do. This letter is the character component `a` of the label `N.k.a.x` of a
 classical modular form.
 
+The LMFDB writes labels of the same form, but orders the orbits first by the order of the
+characters and then by their traces. Both orders put the trivial orbit first. The letter of an
+orbit agrees with the LMFDB's when the orbit has the same index in both orders, so the letters of
+all the orbits modulo `N` agree with the LMFDB's exactly when the two orders agree.
+
 For the order to be a labelling, the sort key must be constant on Galois orbits and must
-separate them. Constancy holds by construction. Separation holds already for the trace vector:
-every residue modulo `N` is the class of one of `1, …, N`, and the Galois trace determines the
-Galois orbit by Dedekind's independence of characters (`MulChar.galoisTrace_eq_galoisTrace_iff`).
+separate them. Constancy holds by construction. For a positive modulus `N`, separation holds
+already for the trace vector: every residue modulo `N` is the class of one of `1, …, N`, and the
+Galois trace determines the Galois orbit by Dedekind's independence of characters
+(`MulChar.galoisTrace_eq_galoisTrace_iff`).
 The traces are real (`MulChar.galoisTrace_im`; in fact they are rational integers), so the key
 records their real parts.
 
-We record the label as its index `0, 1, 2, …` in this order; the LMFDB writes the index in
-base `26` with the digits `a, …, z`, so that index `0` is written `a`.
+We record the label as its index `0, 1, 2, …` in this order, written in base `26` with the digits
+`a, …, z`, so that index `0` is written `a`.
 
 ## Main definitions
 
-* `DirichletCharacter.galoisOrbitKey χ`: the LMFDB sort key of the Galois orbit of `χ`.
+* `DirichletCharacter.galoisOrbitKey χ`: the sort key of the Galois orbit of `χ`.
 * `DirichletCharacter.galoisOrbitIndex χ`: the position of the Galois orbit of `χ` among the
   Galois orbits modulo `N`, counted from `0`.
 
 ## Main results
 
-* `DirichletCharacter.galoisOrbitKey_eq_galoisOrbitKey_iff`: the sort key separates the Galois
-  orbits.
-* `DirichletCharacter.galoisOrbitIndex_eq_galoisOrbitIndex_iff`: two characters have the same
-  index exactly when they lie in one Galois orbit.
+* `DirichletCharacter.galoisOrbitKey_eq_galoisOrbitKey_iff`: for a positive modulus `N`, the sort
+  key separates the Galois orbits.
+* `DirichletCharacter.galoisOrbitIndex_eq_galoisOrbitIndex_iff`: for a positive modulus `N`, two
+  characters have the same index exactly when they lie in one Galois orbit.
 * `DirichletCharacter.galoisOrbitIndex_lt_galoisOrbitIndex_iff`: the index lists the orbits in
   the order of their keys.
-* `DirichletCharacter.range_galoisOrbitIndex`: the indices are `0, 1, …, n - 1`, where `n` is the
-  number of Galois orbits.
-* `DirichletCharacter.galoisOrbitIndex_eq_zero_iff`: the orbit with index `0`, labelled `a`, is
-  that of the trivial character.
+* `DirichletCharacter.galoisOrbitIndex_lt_galoisOrbitIndex_iff_of_ne_one`: the nontrivial orbits
+  are listed in the lexicographic order of their trace vectors.
+* `DirichletCharacter.range_galoisOrbitIndex`: for a positive modulus `N`, the indices are
+  `0, 1, …, n - 1`, where `n` is the number of Galois orbits.
+* `DirichletCharacter.galoisOrbitIndex_eq_zero_iff`: for a positive modulus `N`, the orbit with
+  index `0`, labelled `a`, is that of the trivial character.
 
 ## References
 
@@ -68,33 +77,41 @@ namespace DirichletCharacter
 
 variable {N : ℕ}
 
-/-- **The LMFDB sort key** of the Galois orbit of a Dirichlet character `χ` modulo `N`: the order
-of `χ`, followed by the vector of Galois traces `(tr χ(1), …, tr χ(N))`, compared
-lexicographically. The Galois traces are real (`MulChar.galoisTrace_im`), so the key records
-their real parts. -/
+open scoped Classical in
+/-- **The sort key** of the Galois orbit of a Dirichlet character `χ` modulo `N`: `0` for the
+trivial character and `1` for the others, followed by the vector of Galois traces
+`(tr χ(1), …, tr χ(N))`, compared lexicographically. The Galois traces are real
+(`MulChar.galoisTrace_im`), so the key records their real parts. They vanish at every `n` not prime
+to `N`, so the vectors compare as their entries at the units do. -/
 def galoisOrbitKey (χ : DirichletCharacter ℂ N) : Lex (ℕ × Lex (Fin N → ℝ)) :=
-  toLex (orderOf χ, toLex fun i : Fin N ↦ (χ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re)
+  toLex (if χ = 1 then 0 else 1,
+    toLex fun i : Fin N ↦ (χ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re)
 
-/-- The sort key as the order followed by the real parts of the Galois traces. -/
+open scoped Classical in
+/-- The sort key as the indicator of nontriviality followed by the real parts of the Galois
+traces. -/
 theorem galoisOrbitKey_def (χ : DirichletCharacter ℂ N) :
-    χ.galoisOrbitKey =
-      toLex (orderOf χ, toLex fun i : Fin N ↦ (χ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re) :=
+    χ.galoisOrbitKey = toLex (if χ = 1 then 0 else 1,
+      toLex fun i : Fin N ↦ (χ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re) :=
   (rfl)
-
-/-- The sort key compares the orders first and then the vectors of Galois traces,
-lexicographically. -/
-theorem galoisOrbitKey_lt_galoisOrbitKey_iff {χ ψ : DirichletCharacter ℂ N} :
-    ψ.galoisOrbitKey < χ.galoisOrbitKey ↔ orderOf ψ < orderOf χ ∨ orderOf ψ = orderOf χ ∧
-      toLex (fun i : Fin N ↦ (ψ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re) <
-        toLex fun i : Fin N ↦ (χ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re :=
-  Prod.Lex.toLex_lt_toLex
 
 /-- The trivial character has the smallest sort key. -/
 theorem galoisOrbitKey_one_le (χ : DirichletCharacter ℂ N) :
     (1 : DirichletCharacter ℂ N).galoisOrbitKey ≤ χ.galoisOrbitKey := by
-  obtain h | h := (Nat.one_le_iff_ne_zero.mpr χ.orderOf_pos.ne').lt_or_eq
-  · exact (galoisOrbitKey_lt_galoisOrbitKey_iff.mpr (.inl (by rwa [orderOf_one]))).le
-  · rw [orderOf_eq_one_iff.mp h.symm]
+  by_cases hχ : χ = 1
+  · rw [hχ]
+  · rw [galoisOrbitKey_def, galoisOrbitKey_def]
+    exact (Prod.Lex.toLex_lt_toLex.mpr (.inl (by simp [hχ]))).le
+
+/-- **The sort keys of nontrivial characters compare lexicographically by their trace vectors**:
+for nontrivial `ψ` and `χ`, the key of `ψ` is smaller exactly when its vector of Galois traces
+`(tr ψ(1), …, tr ψ(N))` is lexicographically smaller. -/
+theorem galoisOrbitKey_lt_galoisOrbitKey_iff_of_ne_one {χ ψ : DirichletCharacter ℂ N}
+    (hψ : ψ ≠ 1) (hχ : χ ≠ 1) :
+    ψ.galoisOrbitKey < χ.galoisOrbitKey ↔
+      toLex (fun i : Fin N ↦ (ψ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re) <
+        toLex fun i : Fin N ↦ (χ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re := by
+  simp [galoisOrbitKey_def, hψ, hχ, Prod.Lex.toLex_lt_toLex]
 
 /-- The finite set of sort keys of the Galois orbits modulo `N`. -/
 private def galoisOrbitKeys (N : ℕ) : Finset (Lex (ℕ × Lex (Fin N → ℝ))) :=
@@ -109,10 +126,10 @@ private def galoisOrbitKeysIso (N : ℕ) :
     Fin (galoisOrbitKeys N).card ≃o galoisOrbitKeys N :=
   (galoisOrbitKeys N).orderIsoOfFin rfl
 
-/-- **The LMFDB index of the Galois orbit** of a Dirichlet character `χ` modulo `N`: its
-position, counted from `0`, when the Galois orbits modulo `N` are listed in increasing order of
-their sort keys `DirichletCharacter.galoisOrbitKey`. The LMFDB writes it in base `26` with the
-digits `a, …, z`, as the letter `a` of the orbit label `N.a`. -/
+/-- **The index of the Galois orbit** of a Dirichlet character `χ` modulo `N`: its position,
+counted from `0`, when the Galois orbits modulo `N` are listed in increasing order of their sort
+keys `DirichletCharacter.galoisOrbitKey`, the trivial orbit first. Written in base `26` with the
+digits `a, …, z`, it is the letter `a` of the orbit label `N.a`. -/
 def galoisOrbitIndex (χ : DirichletCharacter ℂ N) : ℕ :=
   (galoisOrbitKeysIso N).symm ⟨χ.galoisOrbitKey, galoisOrbitKey_mem_galoisOrbitKeys χ⟩
 
@@ -126,10 +143,15 @@ theorem galoisOrbitIndex_le_galoisOrbitIndex_iff {χ ψ : DirichletCharacter ℂ
     ψ.galoisOrbitIndex ≤ χ.galoisOrbitIndex ↔ ψ.galoisOrbitKey ≤ χ.galoisOrbitKey := by
   rw [← not_lt, ← not_lt, galoisOrbitIndex_lt_galoisOrbitIndex_iff]
 
-/-- Characters of smaller order come first. -/
-theorem galoisOrbitIndex_lt_galoisOrbitIndex_of_orderOf_lt {χ ψ : DirichletCharacter ℂ N}
-    (h : orderOf ψ < orderOf χ) : ψ.galoisOrbitIndex < χ.galoisOrbitIndex :=
-  galoisOrbitIndex_lt_galoisOrbitIndex_iff.mpr (galoisOrbitKey_lt_galoisOrbitKey_iff.mpr (.inl h))
+/-- **The nontrivial orbits are listed in the order of their trace vectors**: for nontrivial
+characters, the index compares as the vectors `(tr χ(1), …, tr χ(N))` do, lexicographically. -/
+theorem galoisOrbitIndex_lt_galoisOrbitIndex_iff_of_ne_one {χ ψ : DirichletCharacter ℂ N}
+    (hψ : ψ ≠ 1) (hχ : χ ≠ 1) :
+    ψ.galoisOrbitIndex < χ.galoisOrbitIndex ↔
+      toLex (fun i : Fin N ↦ (ψ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re) <
+        toLex fun i : Fin N ↦ (χ.galoisTrace (((i : ℕ) + 1 : ℕ) : ZMod N)).re := by
+  rw [galoisOrbitIndex_lt_galoisOrbitIndex_iff,
+    galoisOrbitKey_lt_galoisOrbitKey_iff_of_ne_one hψ hχ]
 
 variable [NeZero N]
 
@@ -143,8 +165,11 @@ theorem galoisOrbitKey_eq_galoisOrbitKey_iff {χ ψ : DirichletCharacter ℂ N} 
       ⟨⟨(x - 1).val, ZMod.val_lt _⟩, by simp⟩
     have hre := congrFun (toLex.injective (Prod.ext_iff.mp (toLex.injective h)).2) i
     exact Complex.ext hre (by simp)
-  · rw [galoisOrbitKey_def ψ, galoisOrbitKey_def χ, MulChar.orderOf_eq_of_mem_galoisOrbit h,
-      MulChar.galoisTrace_eq_of_mem_galoisOrbit h]
+  · have h1 : ψ = 1 ↔ χ = 1 := by
+      rw [← orderOf_eq_one_iff, MulChar.orderOf_eq_of_mem_galoisOrbit h, orderOf_eq_one_iff]
+    by_cases hχ : χ = 1
+    · rw [h1.mpr hχ, hχ]
+    · simp [galoisOrbitKey_def, hχ, mt h1.mp hχ, MulChar.galoisTrace_eq_of_mem_galoisOrbit h]
 
 /-- **The index labels the Galois orbits**: two Dirichlet characters have the same index exactly
 when they lie in one Galois orbit. -/

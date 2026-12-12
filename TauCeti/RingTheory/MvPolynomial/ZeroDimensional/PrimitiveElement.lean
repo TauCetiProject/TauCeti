@@ -86,7 +86,8 @@ by `M`, the `j`-th coordinate takes pairwise distinct values at the points of th
 ideal `I.comap (linearSubst M)`. -/
 theorem exists_injOn_zeroLocus_comap_linearSubst [Fintype σ] [DecidableEq σ] [Infinite k]
     (hI : (zeroLocus K I).Finite) (j : σ) :
-    ∃ M : GL σ k, (zeroLocus K (I.comap (linearSubst M.val))).InjOn fun a ↦ a j := by
+    ∃ M : GL σ k, Set.InjOn (fun a ↦ a j)
+      (zeroLocus K (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k))) := by
   -- Separating `0` from the `j`-th basis vector as well forces the coefficient `c j` to be
   -- nonzero, so that `c` is a row of an invertible matrix.
   obtain ⟨c, hc⟩ := ((hI.insert (Pi.single j 1)).insert 0).exists_injOn_sum_smul (k := k)
@@ -148,12 +149,15 @@ points, and the class of `X j` generates `MvPolynomial σ k ⧸ J` as a `k`-alge
 theorem exists_injOn_zeroLocus_and_surjective_aeval_comap_linearSubst [Fintype σ]
     [DecidableEq σ] [Infinite k]
     (hcard : finrank k (MvPolynomial σ k ⧸ I) ≤ Nat.card (zeroLocus K I)) (j : σ) :
-    ∃ M : GL σ k, (zeroLocus K (I.comap (linearSubst M.val))).InjOn (fun a ↦ a j) ∧
-      Function.Surjective
-        (Polynomial.aeval (R := k) (Ideal.Quotient.mk (I.comap (linearSubst M.val)) (X j))) := by
+    ∃ M : GL σ k,
+      Set.InjOn (fun a ↦ a j)
+          (zeroLocus K (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k))) ∧
+        Function.Surjective (Polynomial.aeval (R := k) (Ideal.Quotient.mk
+          (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k)) (X j))) := by
   obtain ⟨M, hM⟩ := I.exists_injOn_zeroLocus_comap_linearSubst (I.finite_zeroLocus K) j
   let e := (I.quotientComapLinearSubstEquiv M).toLinearEquiv
-  have : Module.Finite k (MvPolynomial σ k ⧸ I.comap (linearSubst M.val)) :=
+  have : Module.Finite k
+      (MvPolynomial σ k ⧸ I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k)) :=
     Module.Finite.equiv e.symm
   refine ⟨M, hM, aeval_mk_surjective_of_injOn_zeroLocus (K := K) _ _ ?_ ?_⟩
   · rwa [e.finrank_eq, card_zeroLocus_comap_linearSubst]
