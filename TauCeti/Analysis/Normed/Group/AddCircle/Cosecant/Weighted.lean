@@ -9,10 +9,7 @@ public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Analysis.Convex.HermiteHadamard
-import TauCeti.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
-import TauCeti.Order.Interval.Set.Disjoint
 
 /-!
 # Weighted cosecant row bound
@@ -29,45 +26,6 @@ public section
 open Real Set MeasureTheory intervalIntegral
 
 namespace TauCeti
-
-private theorem sum_spacing_mul_inv_sin_sq_le_integral {ι : Type*} (s : Finset ι)
-    {z r : ι → ℝ} {a b : ℝ} (ha : 0 < a) (hb : b < π) (hab : a ≤ b)
-    (hends : ∀ j ∈ s, a ≤ z j - r j / 2 ∧ z j + r j / 2 ≤ b)
-    (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → r j ≤ |z j - z k|) :
-    ∑ j ∈ s, r j * (sin (z j) ^ 2)⁻¹ ≤ ∫ t in a..b, (sin t ^ 2)⁻¹ := by
-  let l j := z j - r j / 2
-  let u j := z j + r j / 2
-  let f (t : ℝ) := (sin t ^ 2)⁻¹
-  have hsub (j) (hj : j ∈ s) : Icc (l j) (u j) ⊆ Icc a b :=
-    Icc_subset_Icc (hends j hj).1 (hends j hj).2
-  have hdisj : (s : Set ι).PairwiseDisjoint (fun j ↦ Ioc (l j) (u j)) := by
-    intro j hj k hk hjk
-    have hjk' := hsep j hj k hk hjk
-    have hkj' := hsep k hk j hj hjk.symm
-    rw [abs_sub_comm] at hkj'
-    exact Ioc_disjoint_Ioc_of_add_le_abs_sub (r := r j / 2) (s := r k / 2) (by linarith)
-  have hconv := convexOn_inv_sin_sq_Ioo.subset (Icc_subset_Ioo ha hb) (convex_Icc a b)
-  have hint : IntegrableOn f (Ioc a b) := hconv.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-  have hsubIoc (j) (hj : j ∈ s) : Ioc (l j) (u j) ⊆ Ioc a b :=
-    Ioc_subset_Ioc (hends j hj).1 (hends j hj).2
-  have hcover : (⋃ j ∈ s, Ioc (l j) (u j)) ⊆ Ioc a b := iUnion₂_subset hsubIoc
-  rw [integral_of_le hab]
-  calc
-    _ ≤ ∑ j ∈ s, ∫ t in Ioc (l j) (u j), f t := by
-      refine Finset.sum_le_sum fun j hj ↦ ?_
-      have hw : u j - l j = r j := by dsimp only [u, l]; ring
-      rcases lt_or_ge (l j) (u j) with hlu | hlu
-      · have hconv' := hconv.subset (hsub j hj) (convex_Icc _ _)
-        have hz : (l j + u j) / 2 = z j := by dsimp only [u, l]; ring
-        simpa only [hw, hz, integral_of_le hlu.le] using
-          hconv'.sub_mul_le_intervalIntegral_midpoint hlu.le
-      · rw [Ioc_eq_empty (not_lt.mpr hlu), setIntegral_empty]
-        exact mul_nonpos_of_nonpos_of_nonneg (hw ▸ sub_nonpos.mpr hlu) (by positivity)
-    _ = ∫ t in ⋃ j ∈ s, Ioc (l j) (u j), f t :=
-      (integral_biUnion_finset s (fun _ _ ↦ measurableSet_Ioc) hdisj fun j hj ↦
-        hint.mono_set (hsubIoc j hj)).symm
-    _ ≤ _ := setIntegral_mono_set hint (.of_forall fun t ↦ inv_nonneg.mpr (sq_nonneg (sin t)))
-      (.of_forall fun _ hx ↦ hcover hx)
 
 -- Taking fractional parts around the reference point cuts the circle at a pole.
 -- The half-spacing intervals then stay within the symmetric cutoff and are separated.
