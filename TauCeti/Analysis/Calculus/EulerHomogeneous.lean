@@ -27,6 +27,10 @@ Conversely, a function that is positively homogeneous of degree one along the ra
 satisfies Euler's identity `Df(x) x = f(x)` at `x`, by Mathlib's
 `HasFDerivAt.apply_self_eq_smul_of_eventuallyEq`.
 
+Homogeneity under the single dilation `t ↦ 2t` already forces linearity on an interval around `0`
+for a function of one real variable that is differentiable at `0`: iterating `g (t / 2) = g t / 2`
+turns the difference quotients of `g` at `0` along `t / 2 ^ n` into the constant `g t / t`.
+
 ## Main results
 
 * `TauCeti.eq_fderiv_apply_of_forall_eq_fderiv_apply`: `v(y) = Dv(0) y`.
@@ -35,6 +39,8 @@ satisfies Euler's identity `Df(x) x = f(x)` at `x`, by Mathlib's
   identity fails somewhere in every ball around `0`.
 * `HasFDerivAt.apply_self_eq_of_eventually_homogeneous`: Euler's identity `f' x = f x` for a
   function with `f (t • x) = t • f x` for `t` near `1`.
+* `TauCeti.eq_smul_of_hasDerivAt_of_two_mul`: if `g (2 t) = 2 • g t` for `|t| < r` and `g` has
+  derivative `g'` at `0`, then `g t = t • g'` for `|t| < r`.
 -/
 
 public section
@@ -127,5 +133,38 @@ theorem _root_.HasFDerivAt.apply_self_eq_of_eventually_homogeneous {𝕜 E' F' :
     [NormedSpace 𝕜 F'] {f : E' → F'} {f' : E' →L[𝕜] F'} {x : E'} (hd : HasFDerivAt f f' x)
     (hhom : ∀ᶠ t in 𝓝 (1 : 𝕜), f (t • x) = t • f x) : f' x = f x := by
   simpa using hd.apply_self_eq_smul_of_eventuallyEq (hasDerivAt_id (1 : 𝕜)) hhom
+
+/-- **Homogeneity under doubling forces linearity.** If `g` has derivative `g'` at `0` and
+`g (2 t) = 2 • g t` whenever `|t| < r`, then `g t = t • g'` whenever `|t| < r`. -/
+theorem eq_smul_of_hasDerivAt_of_two_mul {g : ℝ → F} {g' : F} {r : ℝ} (hd : HasDerivAt g g' 0)
+    (hg : ∀ t, |t| < r → g (2 * t) = (2 : ℝ) • g t) {t : ℝ} (ht : |t| < r) : g t = t • g' := by
+  have hpow (n : ℕ) : (2 : ℝ) ^ n • g (t / 2 ^ n) = g t := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have hlt : |t / 2 ^ (n + 1)| < r := by
+        refine lt_of_le_of_lt ?_ ht
+        rw [abs_div, abs_pow, abs_two]
+        exact div_le_self (abs_nonneg t) (one_le_pow₀ one_le_two)
+      have h2 := hg _ hlt
+      rw [show 2 * (t / 2 ^ (n + 1)) = t / 2 ^ n by ring] at h2
+      rw [← ih, h2, smul_smul, ← pow_succ]
+  have h0 : g 0 = 0 := by
+    have h := hg 0 (by simpa using (abs_nonneg t).trans_lt ht)
+    rw [mul_zero, two_smul] at h
+    simpa using h
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp [h0]
+  have hlim : Tendsto (fun n : ℕ ↦ t / 2 ^ n) atTop (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, Eventually.of_forall fun n ↦ ?_⟩
+    · simpa using tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+    · exact div_ne_zero ht0 (by positivity)
+  have hs := (hasDerivAt_iff_tendsto_slope_zero.mp hd).comp hlim
+  have hconst : ((fun u ↦ u⁻¹ • (g (0 + u) - g 0)) ∘ fun n : ℕ ↦ t / 2 ^ n) =
+      fun _ ↦ t⁻¹ • g t := by
+    funext n
+    rw [Function.comp_apply, zero_add, h0, sub_zero, ← hpow n, smul_smul, inv_div, div_eq_inv_mul]
+  rw [hconst] at hs
+  rw [← tendsto_nhds_unique tendsto_const_nhds hs, smul_smul, mul_inv_cancel₀ ht0, one_smul]
 
 end TauCeti
