@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.AdjoinStabilizer
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import Mathlib.RingTheory.AlgebraTower
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 /-!
@@ -24,7 +25,9 @@ The construction iterates `symmetricVariablePowerBasis`, moving the first variab
 coefficient ring through the stabilizer-algebra identification for the next step. Bases are
 transported with `Module.Basis.mapₛₗ` and combined with `Module.Basis.smulTower`; variable
 enumerations use `Subalgebra.equivMapSemilinear`. This is the module underlying the nilHecke
-matrix-algebra description.
+matrix-algebra description. Homogeneous projection commutes with the Artin coordinate
+maps, subtracting the degree of the basis monomial from the coefficient degree. This
+identifies the grading on matrices of homogeneous polynomial operators.
 
 ## References
 
@@ -154,6 +157,55 @@ def artinMonomialBasis (R : Type*) [CommRing R] : (n : ℕ) →
     simp only [artinMonomialBasis, Basis.reindex_apply]
     rw [artinBasisStep_apply, ih, Fin.prod_univ_succ]
     simp [artinExponentSuccEquiv_symm_apply, AlgEquiv.symm_trans_apply, map_prod, map_pow]
+
+/-- An Artin basis monomial is homogeneous for every constant integer weight. -/
+theorem artinMonomialBasis_isWeightedHomogeneous (a : ArtinExponent n) (c : ℤ) :
+    (artinMonomialBasis R n a).IsWeightedHomogeneous (fun _ ↦ c)
+      (∑ i : Fin n, (a i : ℕ) • c) := by
+  rw [artinMonomialBasis_apply]
+  exact IsWeightedHomogeneous.prod _ _ _ fun i _ ↦
+    (isWeightedHomogeneous_X R (fun _ : Fin n ↦ c) i).pow _
+
+/-- Taking an Artin coefficient commutes with homogeneous projection, after subtracting
+that Artin monomial's degree from the requested degree. -/
+@[simp]
+theorem artinMonomialBasis_repr_weightedHomogeneousComponent
+    (c d : ℤ) (p : MvPolynomial (Fin n) R) (a : ArtinExponent n) :
+    ((artinMonomialBasis R n).repr (weightedHomogeneousComponent (fun _ ↦ c) d p) a :
+        MvPolynomial (Fin n) R) =
+      weightedHomogeneousComponent (fun _ ↦ c) (d - ∑ i : Fin n, (a i : ℕ) • c)
+        ((artinMonomialBasis R n).repr p a) := by
+  classical
+  let b := artinMonomialBasis R n
+  let q (i : ArtinExponent n) : symmetricSubalgebra (Fin n) R :=
+    ⟨weightedHomogeneousComponent (fun _ ↦ c) (d - ∑ j : Fin n, (i j : ℕ) • c)
+      (b.repr p i), (b.repr p i).property.weightedHomogeneousComponent c _⟩
+  have hm (f : MvPolynomial (Fin n) R) (i : ArtinExponent n) :
+      weightedHomogeneousComponent (fun _ ↦ c) d (f * b i) =
+        weightedHomogeneousComponent (fun _ ↦ c) (d - ∑ j : Fin n, (i j : ℕ) • c) f * b i := by
+    let := weightedGradedAlgebra R (fun _ : Fin n ↦ c)
+    have h := DirectSum.coe_decompose_mul_add_of_right_mem
+      (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c))
+      (a := f) (i := d - ∑ j : Fin n, (i j : ℕ) • c)
+      (artinMonomialBasis_isWeightedHomogeneous R n i c)
+    simpa only [sub_add_cancel, ← DirectSum.Decomposition.decompose'_eq,
+      weightedDecomposition.decompose'_apply] using h
+  have hsum : weightedHomogeneousComponent (fun _ ↦ c) d p = ∑ i, q i • b i := by
+    conv_lhs => rw [← b.sum_repr p]
+    simp only [map_sum, Subalgebra.smul_def, smul_eq_mul, hm]
+    rfl
+  rw [hsum, b.repr_sum_self]
+
+/-- The Artin coefficient of a homogeneous polynomial has the complementary degree. -/
+theorem artinMonomialBasis_repr_isWeightedHomogeneous
+    {p : MvPolynomial (Fin n) R} {c d : ℤ}
+    (hp : p.IsWeightedHomogeneous (fun _ ↦ c) d) (a : ArtinExponent n) :
+    ((artinMonomialBasis R n).repr p a : MvPolynomial (Fin n) R).IsWeightedHomogeneous
+      (fun _ ↦ c) (d - ∑ i : Fin n, (a i : ℕ) • c) := by
+  have h := artinMonomialBasis_repr_weightedHomogeneousComponent R n c d p a
+  rw [hp.weightedHomogeneousComponent_same] at h
+  rw [h]
+  exact weightedHomogeneousComponent_isWeightedHomogeneous _ _
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
