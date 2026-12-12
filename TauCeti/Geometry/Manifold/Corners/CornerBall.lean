@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Interval.Set.Instances
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Topology.Compactness.InjOnChart
 public import TauCeti.Topology.Instances.Real.NonnegBall
@@ -191,7 +192,7 @@ theorem coe_cornerBallFacesCollar_symm_apply_snd {δ : ℝ} (s : cornerBall ι F
 /-- The diagonal collar at depth `0` is the identity on the faces. -/
 @[simp]
 theorem cornerBallFacesCollar_apply_zero {δ : ℝ} (a : cornerBallFaces ι F δ) :
-    cornerBallFacesCollar ι F δ (a, ⟨0, by norm_num⟩) = a :=
+    cornerBallFacesCollar ι F δ (a, 0) = a :=
   Subtype.ext ((coe_cornerBallFacesCollar_apply (a, _)).trans (by simp))
 
 variable (ι F) in
