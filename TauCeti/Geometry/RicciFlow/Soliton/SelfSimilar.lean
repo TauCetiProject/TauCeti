@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.RicciFlow.Soliton.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.IntegralCurve
+import TauCeti.Geometry.Manifold.Riemannian.LieDerivative.Flow
+import TauCeti.Geometry.Manifold.Riemannian.LieDerivative.Gradient
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -191,7 +194,6 @@ theorem ricciTensor_gradientSolitonFlow {f : M → ℝ} (hf : ContMDiff I 𝓘(�
         (gradientSolitonDiffeomorph hf hc c t x)
         (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x v)
         (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x w) := by
-  let r₀ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := inferInstance
   let g₀ := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun y : M ↦ TangentSpace I y)
   let Φ := gradientSolitonDiffeomorph hf hc c t
@@ -204,84 +206,25 @@ theorem ricciTensor_gradientSolitonFlow {f : M → ℝ} (hf : ContMDiff I 𝓘(�
     simp only [gradientSolitonFlow, ht, ↓reduceDIte, gp, g₀, Φ]
   rw [hmetric, ContMDiffRiemannianMetric.ricciTensor_leviCivitaConnection_rescale_const
     gp (sub_pos.mpr ht)]
-  have hbundle : (⟨g₀.toRiemannianMetric⟩ : RiemannianBundle
-      (fun y : M ↦ TangentSpace I y)) = r₀ :=
-    congrArg RiemannianBundle.mk
-      (ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle
-        (IB := I) (n := ∞) (F := E))
   have hlocal := g₀.isLocalRiemannianIsometry_pullback_of_isInvertible hΦ hΦinv
   -- The source and target have the same carrier but different metrics, so supply both bundles.
   have hr := @IsLocalRiemannianIsometry.ricciTensor_mfderiv
     E _ _ _ H _ I M _ _ _ ⟨gp.toRiemannianMetric⟩ _
     E _ _ _ H _ I M _ _ _ ⟨g₀.toRiemannianMetric⟩ _ Φ _ _ hlocal x v w
-  have hRic (r : RiemannianBundle (fun y : M ↦ TangentSpace I y))
-      (heq : r = r₀)
-      (hsm : letI := r; IsContMDiffRiemannianBundle I ∞ E
-        (fun y : M ↦ TangentSpace I y)) :
-      (letI := r; letI := hsm; (leviCivitaConnection I M).ricciTensor
-        (Φ x) (mfderiv I I Φ x v) (mfderiv I I Φ x w)) =
-        (letI := r₀; (leviCivitaConnection I M).ricciTensor
-          (Φ x) (mfderiv I I Φ x v) (mfderiv I I Φ x w)) := by
-    subst r
-    rfl
-  exact hr.symm.trans (hRic _ hbundle (by infer_instance))
-
-private theorem hasDerivAt_inner_gradientSolitonFlow_self_hessian {f : M → ℝ}
-    (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hc : IsCompleteVectorField (mgradient I f))
-    {c t : ℝ} (ht : 2 * c * t < 1)
-    (x : M) (v : TangentSpace I x) :
-    HasDerivAt (fun s ↦ (gradientSolitonFlow hf hc c s).inner x v v)
-      (2 * (hessian I f
-        (gradientSolitonDiffeomorph hf hc c t x)
-        (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x v)
-        (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x v) - c * inner ℝ
-          (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x v)
-          (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x v))) t := by
-  let τ := ricciSolitonTime c t
-  have hX : CMDiff ∞ (T% (mgradient I f)) :=
-    contMDiff_mgradient (n := ∞) (by simpa using hf)
-  obtain ⟨γ, hγ0, hγ, hvel⟩ := exists_contMDiffAt_curveVelocity_eq (I := I)
-    (n := 2) x BoundarylessManifold.isInteriorPoint v (0 : ℝ)
-  subst x
-  let F (q s : ℝ) := flowOf (mgradient I f) s (γ q)
-  have hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, τ) :=
-    contMDiffAt_flowOf_comp (by norm_num) (hX.of_le (by simp))
-      (contMDiff_iff_contDiff.mpr contDiff_snd).contMDiffAt
-      (hγ.comp (0, τ) (contMDiff_iff_contDiff.mpr contDiff_fst).contMDiffAt)
-      (hc.mem_flowDomain τ (γ 0))
-  have hcurve : ∀ᶠ q in 𝓝 0, curveVelocity I (F q) τ = mgradient I f (F q τ) :=
-    Eventually.of_forall fun q ↦ curveVelocity_flowOf (hX.of_le (by simp))
-      (hc.mem_flowDomain τ (γ q))
-  have hp := (isMetricCompatible_leviCivitaConnection (M := M) I)
-    |>.hasDerivAt_inner_curveVelocity_self_of_integralCurve
-      ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I)) hF
-      (hX.mdifferentiableAt (by simp)) hcurve
-  have hmap (s : ℝ) : curveVelocity I (fun q ↦ F q s) 0 =
-      mfderiv I I (flowOf (mgradient I f) s) (γ 0) v := by
-    have hs : MDifferentiableAt I I (flowOf (mgradient I f) s) (γ 0) :=
-      (contMDiffAt_flowOf_comp (by simp) hX contMDiffAt_const contMDiffAt_id
-        (hc.mem_flowDomain s (γ 0))).mdifferentiableAt (by simp)
-    have hm := curveVelocityWithin_map hs uniqueDiffWithinAt_univ
-      (hγ.mdifferentiableAt (by norm_num)).mdifferentiableWithinAt
-    simp only [curveVelocityWithin_univ] at hm
-    simpa only [F, Function.comp_def, hvel] using hm
-  simp only [hmap, F, ← I.hessian_eq_inner_leviCivitaConnection_mgradient] at hp
-  have hcomp := hp.comp t (hasDerivAt_ricciSolitonTime (ne_of_gt (sub_pos.mpr ht)))
-  have hmul := (((hasDerivAt_id t).const_mul (2 * c)).const_sub 1).mul hcomp
-  have heq : ∀ᶠ s in 𝓝 t, (gradientSolitonFlow hf hc c s).inner (γ 0) v v =
-      (1 - 2 * c * s) * inner ℝ
-        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) (γ 0) v)
-        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) (γ 0) v) := by
-    filter_upwards [(isOpen_lt (by fun_prop : Continuous fun s : ℝ ↦ 2 * c * s)
-      continuous_const).mem_nhds ht] with s hs
-    rw [gradientSolitonFlow_inner hf hc hs, coe_gradientSolitonDiffeomorph]
-  have hd := hmul.congr_of_eventuallyEq heq
-  simp only [id_eq, mul_one, Function.comp_apply, τ] at hd
-  convert hd using 1
-  rw [coe_gradientSolitonDiffeomorph]
-  have ha : 1 - 2 * c * t ≠ 0 := ne_of_gt (sub_pos.mpr ht)
-  field_simp [ha]
-  ring
+  -- Ricci depends on a smooth connection, so transport the smoothness proof with it.
+  let SmoothConnection :=
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _) //
+      cov.ContMDiffCovariantDerivative ∞}
+  let packed : SmoothConnection :=
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g₀.toRiemannianMetric⟩
+    ⟨leviCivitaConnection I M, inferInstance⟩
+  let ambient : SmoothConnection := ⟨leviCivitaConnection I M, inferInstance⟩
+  have hcov : packed = ambient := Subtype.ext
+    (ContMDiffRiemannianMetric.leviCivitaConnection_ofIsContMDiffRiemannianBundle
+      (I := I) (M := M) (n := ∞) (by simp))
+  exact hr.symm.trans (congrArg (fun cov : SmoothConnection ↦
+    letI := cov.property
+    cov.val.ricciTensor (Φ x) (mfderiv I I Φ x v) (mfderiv I I Φ x w)) hcov)
 
 private theorem hasDerivAt_inner_gradientSolitonFlow_hessian {f : M → ℝ}
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hc : IsCompleteVectorField (mgradient I f))
@@ -294,23 +237,41 @@ private theorem hasDerivAt_inner_gradientSolitonFlow_hessian {f : M → ℝ}
         (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x w) - c * inner ℝ
           (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x v)
           (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x w))) t := by
-  have hd := (((hasDerivAt_inner_gradientSolitonFlow_self_hessian hf hc ht x (v + w)).sub
-    (hasDerivAt_inner_gradientSolitonFlow_self_hessian hf hc ht x v)).sub
-    (hasDerivAt_inner_gradientSolitonFlow_self_hessian hf hc ht x w)).div_const 2
-  simp only [Pi.sub_apply] at hd
-  have hfun : (fun s ↦ (((gradientSolitonFlow hf hc c s).inner x (v + w) (v + w) -
-      (gradientSolitonFlow hf hc c s).inner x v v) -
-      (gradientSolitonFlow hf hc c s).inner x w w) / 2) =
-      (fun s ↦ (gradientSolitonFlow hf hc c s).inner x v w) := by
-    funext s
-    simp only [map_add, add_apply, (gradientSolitonFlow hf hc c s).symm]
-    ring
-  rw [hfun] at hd
+  let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := (TangentSpace I : M → Type _))
+  let X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ :=
+    ⟨mgradient I f, contMDiff_mgradient (n := ∞) (by simpa using hf)⟩
+  have hX : (X : Π y : M, TangentSpace I y) = mgradient I f := (rfl)
+  have hinner (y : M) (u z : TangentSpace I y) : g.inner y u z = inner ℝ u z :=
+    ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner
+      (IB := I) (n := ∞) (F := E) y u z
+  have hLie (y : M) (u z : TangentSpace I y) :
+      g.lieDerivative X y u z = 2 * hessian I f y u z :=
+    lieDerivative_mgradient_apply hf X hX y u z
+  have hp : HasDerivAt (fun s ↦ inner ℝ (mfderiv I I (flowOf (mgradient I f) s) x v)
+      (mfderiv I I (flowOf (mgradient I f) s) x w))
+      (2 * hessian I f (flowOf (mgradient I f) (ricciSolitonTime c t) x)
+        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c t)) x v)
+        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c t)) x w))
+      (ricciSolitonTime c t) := by
+    have h := g.hasDerivAt_inner_mfderiv_flowOf X (hc.mem_flowDomain (ricciSolitonTime c t) x) v w
+    rw [hLie, hX] at h
+    simpa only [hinner] using h
+  have hcomp := hp.comp t (hasDerivAt_ricciSolitonTime (ne_of_gt (sub_pos.mpr ht)))
+  have hmul := (((hasDerivAt_id t).const_mul (2 * c)).const_sub 1).mul hcomp
+  have heq : ∀ᶠ s in 𝓝 t, (gradientSolitonFlow hf hc c s).inner x v w =
+      (1 - 2 * c * s) * inner ℝ
+        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) x v)
+        (mfderiv I I (flowOf (mgradient I f) (ricciSolitonTime c s)) x w) := by
+    filter_upwards [(isOpen_lt (by fun_prop : Continuous fun s : ℝ ↦ 2 * c * s)
+      continuous_const).mem_nhds ht] with s hs
+    rw [gradientSolitonFlow_inner hf hc hs, coe_gradientSolitonDiffeomorph]
+  have hd := hmul.congr_of_eventuallyEq heq
+  simp only [id_eq, mul_one, Function.comp_apply] at hd
   convert hd using 1
-  simp only [map_add, hessian_add_left, hessian_add_right, inner_add_left, inner_add_right]
-  rw [hessian_symm _ ((hf.of_le (by simp)).contMDiffAt)
-    (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x w)
-    (mfderiv I I (gradientSolitonDiffeomorph hf hc c t) x v), real_inner_comm]
+  rw [coe_gradientSolitonDiffeomorph]
+  have ha : 1 - 2 * c * t ≠ 0 := ne_of_gt (sub_pos.mpr ht)
+  field_simp [ha]
   ring
 
 /-- A smooth gradient Ricci soliton with complete gradient generates smooth metric slices
