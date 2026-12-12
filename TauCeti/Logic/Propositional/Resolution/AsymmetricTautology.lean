@@ -11,8 +11,9 @@ public import TauCeti.Logic.Propositional.Blocked
 /-!
 # Resolution asymmetric tautologies
 
-A resolution asymmetric tautology (RAT) on a pivot requires reverse unit propagation
-for every asymmetric resolvent on that pivot. The entire candidate clause is retained.
+A clause `C` is a resolution asymmetric tautology (RAT) on pivot `l` relative to `S` if
+`l ∈ C` and `C ∪ D.erase l.negate` passes reverse unit propagation (RUP) with respect
+to `S` for each `D ∈ S` containing `l.negate`. The entire candidate clause is retained.
 Adding a RAT clause preserves satisfiability, although a model may need to change
 the value of its pivot variable.
 
@@ -32,7 +33,8 @@ namespace TauCeti.Propositional
 
 variable {V : Type*} [DecidableEq V]
 
-/-- A resolution asymmetric tautology on pivot `l` with respect to the input clauses `S`. -/
+/-- The RAT test requires `l ∈ C` and reverse unit propagation of `C ∪ D.erase l.negate`
+with respect to `S` for every `D ∈ S` containing `l.negate`. -/
 def IsRAT (S : Set (Clause V)) (C : Clause V) (l : Literal V) : Prop :=
   l ∈ C ∧ ∀ D ∈ S, l.negate ∈ D → IsRUP S (C ∪ D.erase l.negate)
 
@@ -48,7 +50,15 @@ theorem IsRAT.mk (hl : l ∈ C)
   isRAT_iff.mpr ⟨hl, h⟩
 
 /-- The pivot belongs to the candidate clause. -/
-theorem IsRAT.mem (h : IsRAT S C l) : l ∈ C := (isRAT_iff.mp h).1
+@[grind →] theorem IsRAT.mem (h : IsRAT S C l) : l ∈ C := (isRAT_iff.mp h).1
+
+/-- For an empty source the sole requirement is pivot membership. -/
+@[simp] theorem isRAT_empty : IsRAT ∅ C l ↔ l ∈ C := by
+  simp [IsRAT]
+
+/-- The empty clause has no RAT pivot. -/
+@[simp] theorem not_isRAT_empty : ¬ IsRAT S ∅ l := by
+  simp [IsRAT]
 
 /-- Every asymmetric resolvent passes reverse unit propagation. If the opposite pivot
 is absent, the resolvent already contains the entire input clause. -/
@@ -59,6 +69,11 @@ theorem IsRAT.isRUP_union_erase (h : IsRAT S C l) (hD : D ∈ S) :
   · rw [Finset.erase_eq_of_notMem hn]
     exact isRUP_of_subset hD Finset.subset_union_right
 
+/-- Enlarging the candidate retains the RAT property at the same pivot. -/
+theorem IsRAT.mono_right (h : IsRAT S C l) (hCD : C ⊆ D) : IsRAT S D l :=
+  IsRAT.mk (hCD h.mem) fun _ hE _ ↦
+    (h.isRUP_union_erase hE).mono_right (Finset.union_subset_union_left hCD)
+
 /-- A reverse unit propagation clause is RAT on every one of its literals. -/
 theorem IsRUP.isRAT (h : IsRUP S C) (hl : l ∈ C) : IsRAT S C l :=
   IsRAT.mk hl fun _ _ _ ↦ h.mono_right Finset.subset_union_left
@@ -67,15 +82,11 @@ theorem IsRUP.isRAT (h : IsRUP S C) (hl : l ∈ C) : IsRAT S C l :=
 theorem Clause.IsBlocked.isRAT (h : C.IsBlocked S l) : IsRAT S C l :=
   IsRAT.mk h.mem fun _ hD hn ↦ (h.isTautology_union_erase hD hn).isRUP
 
-/-- The original clauses entail every asymmetric resolvent required in the RAT test. -/
+/-- The source `S` entails `C ∪ D.erase l.negate` for every `D ∈ S`, including clauses
+that do not contain `l.negate`. -/
 theorem IsRAT.entails_union_erase (h : IsRAT S C l) (hD : D ∈ S) :
     Entails S (C ∪ D.erase l.negate) :=
   (h.isRUP_union_erase hD).entails
-
-/-- A model extends to the RAT addition with at most a change at the pivot variable. -/
-theorem IsRAT.models_insert_or_models_update {τ : V → Bool} (h : IsRAT S C l)
-    (hτ : Models τ S) : Models τ (insert C S) ∨ Models (Function.update τ l.1 l.2) (insert C S) :=
-  Propositional.models_insert_or_models_update h.mem (fun _ hD _ ↦ h.entails_union_erase hD) hτ
 
 /-- Adding a RAT clause preserves satisfiability. -/
 theorem IsRAT.satisfiable_insert_iff (h : IsRAT S C l) :
