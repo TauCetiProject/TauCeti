@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Basis
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactOpenSubmodule
 
