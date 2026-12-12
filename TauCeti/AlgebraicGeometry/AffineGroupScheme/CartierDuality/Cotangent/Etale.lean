@@ -38,9 +38,7 @@ theorem etale_iff_isZero_cotangentSpaceFunctor_obj {R : Type u} [CommRing R]
     Etale G.obj.obj.X.hom ↔ Limits.IsZero ((cotangentSpaceFunctor R).obj (op G)) := by
   let H := coordinateHopfAlgebra R G
   let i : ((hopfSpec (CommRingCat.of R)).obj (op H.obj)).X ≅ G.obj.obj.X :=
-    ((affineGroupSchemeProperty (CommRingCat.of R)).ι ⋙ Grp.forget _).mapIso
-      ((commHopfAlgCatOpEquivAffineGroupSchemeCat.functorObjIso R (op H.obj)).symm ≪≫
-        hopfSpecCoordinateHopfAlgebraIso R G)
+    (Grp.forget _).mapIso (hopfSpecCoordinateHopfAlgebraGrpIso R G)
   have : MorphismProperty.RespectsIso @Etale.{u} :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
   rw [← MorphismProperty.over_iso_iff (@Etale) i, ← algebraEtale_iff_etale_hopfSpec,
