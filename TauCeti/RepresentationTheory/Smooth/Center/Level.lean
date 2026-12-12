@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Transfer
+public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Level
 public import TauCeti.RepresentationTheory.Smooth.Center.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -49,6 +50,7 @@ of `K`, linear, `G`-equivariant and natural in `V`.
 ## Main definitions
 
 * `TauCeti.SmoothCenter.levelCenter K`: the component `Z(G, A) → Z(End_G(A[G ⧸ K]))`.
+* `TauCeti.SmoothCenter.levelCenterHecke K`: the component in the permutation Hecke algebra.
 * `TauCeti.SmoothCenter.levelCenterLimit 𝒦`: the compatible families of central elements of the
   Hecke algebras of the levels in `𝒦`.
 * `TauCeti.SmoothCenter.toLevelCenterLimit 𝒦`: the family of components of an element of `Z(G, A)`.
@@ -56,6 +58,8 @@ of `K`, linear, `G`-equivariant and natural in `V`.
 
 ## Main results
 
+* `TauCeti.SmoothCenter.rightAction_levelCenterHecke`: the level-centre action on invariants
+  agrees with the action of the smooth centre.
 * `TauCeti.SmoothCenter.cosetCenterCompress_levelCenter`: the components are compatible with the
   transitions.
 * `TauCeti.SmoothCenter.mem_levelCenterLimit_iff_cosetCenterCompress`: the limit is taken along the
@@ -143,6 +147,62 @@ theorem cosetCenterCompress_levelCenter {K' K : OpenSubgroup G}
   (cosetCenterCompress_eq_iff h hu).2
     (comp_levelCenter K' z (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))
       (cosetProjection A h)).symm
+
+/-! ### The component in the permutation Hecke algebra -/
+
+variable (K : OpenSubgroup G) [FiniteStabilizerOrbits G (G ⧸ (K : Subgroup G))]
+
+/-- **The level centre in the permutation Hecke algebra.** Transport the component of the smooth
+centre through the algebra equivalence between intertwining endomorphisms of `A[G ⧸ K]` and
+`H(G, K; A)`. Its value is central in the permutation Hecke algebra. -/
+def levelCenterHecke : SmoothCenter.{max u v} A G →ₐ[A]
+    Subalgebra.center A (HeckeAlgebraLevel G (K : Subgroup G) A) :=
+  (Subalgebra.centerCongr
+    (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) A).symm).toAlgHom.comp
+      (levelCenter K)
+
+/-- The underlying permutation Hecke element of `levelCenterHecke K z` is the inverse transport of
+the component of `z` at `K`. -/
+@[simp]
+theorem coe_levelCenterHecke (z : SmoothCenter.{max u v} A G) :
+    (levelCenterHecke K z : HeckeAlgebraLevel G (K : Subgroup G) A) =
+      (PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) A).symm
+        (levelCenter K z : IntertwiningMap _ _) :=
+  (rfl)
+
+/-- The level-centre action on invariants agrees with the smooth-centre action. -/
+@[simp]
+theorem rightAction_levelCenterHecke_ofMulAction (z : SmoothCenter.{max u v} A G)
+    (v : invariants ((ofMulAction A G (G ⧸ (K : Subgroup G))).comp (K : Subgroup G).subtype)) :
+    HeckeAlgebraLevel.rightAction (ofMulAction A G (G ⧸ (K : Subgroup G)))
+        (MulOpposite.op
+          ((PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) A).symm
+            (z.app (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))).hom.hom)) v =
+      (z.app (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))).hom.hom v := by
+  rw [HeckeAlgebraLevel.coe_rightAction_apply_eq]
+  simp only [← PermutationHecke.toIntertwiningMapAlgEquiv_apply]
+  have h := comp_levelCenter K z (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))
+    (((ofMulAction A G (G ⧸ (K : Subgroup G))).ofMulActionQuotientMapEquiv
+      (K : Subgroup G)).symm v)
+  have h' := DFunLike.congr_fun h (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1)
+  simpa using h'
+
+/-- On the invariants of any smooth representation, the permutation-Hecke action of the level
+centre agrees with the action of the smooth centre. -/
+@[simp]
+theorem rightAction_levelCenterHecke (z : SmoothCenter.{max u v} A G)
+    (V : SmoothRep.{max u v} A G)
+    (v : invariants (V.obj.ρ.comp (K : Subgroup G).subtype)) :
+    HeckeAlgebraLevel.rightAction V.obj.ρ
+        (MulOpposite.op
+          ((PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) A).symm
+            (z.app (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))).hom.hom)) v =
+      (z.app V).hom.hom v := by
+  rw [HeckeAlgebraLevel.coe_rightAction_apply_eq]
+  simp only [← PermutationHecke.toIntertwiningMapAlgEquiv_apply]
+  have h := comp_levelCenter K z V ((V.obj.ρ.ofMulActionQuotientMapEquiv (K : Subgroup G)).symm v)
+  have h' := DFunLike.congr_fun h (MonoidAlgebra.single ((1 : G) : G ⧸ (K : Subgroup G)) 1)
+  simpa using h'
 
 /-! ### The inverse limit of the centres -/
 
