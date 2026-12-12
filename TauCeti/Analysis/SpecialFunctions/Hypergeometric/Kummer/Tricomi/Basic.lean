@@ -250,12 +250,13 @@ theorem kummerU_zero_left (b z : ℂ) : kummerU 0 b z = 1 := by
   rw [kummerU_def, kummerULog_zero_left]
 
 /-- The elementary case `U(a, a + 1, exp w) = exp (-a w)` on the logarithmic plane, at every
-parameter (DLMF 13.6.4). Off the integers it is the bracket identity
-`Complex.kummerUBracket_add_one`, and both sides are continuous in `a`. -/
+parameter (DLMF 13.6.4). -/
+@[simp]
 theorem kummerULog_add_one (a w : ℂ) : kummerULog a (a + 1) w = exp (-(a * w)) := by
   refine congrFun (eq_of_forall_ne_intCast
     (f := fun a ↦ kummerULog a (a + 1) w) (g := fun a ↦ exp (-(a * w)))
     (by fun_prop) (by fun_prop) fun a hb ↦ ?_) a
+  -- off the integers: the bracket identity `kummerUBracket_add_one`; both sides are continuous
   have hb1 (n : ℤ) : a + 1 ≠ n := fun h ↦ hb (n - 1) (by
     push_cast
     linear_combination h)

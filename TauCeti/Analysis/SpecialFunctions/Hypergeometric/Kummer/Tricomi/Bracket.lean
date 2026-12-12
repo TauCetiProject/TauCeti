@@ -219,9 +219,7 @@ theorem kummerUBracket_zero_left (b w : ℂ) : kummerUBracket 0 b w = sin (π * 
   simp [kummerUBracket_def, hM, neg_add_eq_sub, div_eq_mul_inv, inv_Gamma_mul_inv_Gamma_one_sub]
 
 /-- At `b = a + 1`, Tricomi's bracket is `F(a, a + 1, w) = -e^{-aw} sin(πa) / π` for all complex
-`a` and `w`: its first term has the factor `1 / Γ(0) = 0`, and in the second `𝐌(0, 1 - a, ·)` is
-the constant `1 / Γ(1 - a)`. Since `sin π(a + 1) = -sin πa`, this is `U(a, a + 1, z) = z^{-a}`
-(DLMF 13.6.4). -/
+`a` and `w`. Since `sin π(a + 1) = -sin πa`, this is `U(a, a + 1, z) = z^{-a}` (DLMF 13.6.4). -/
 theorem kummerUBracket_add_one (a w : ℂ) :
     kummerUBracket a (a + 1) w = -(exp (-(a * w)) * sin (π * a) / π) := by
   have h₁ : a - (a + 1) + 1 = 0 := by ring
