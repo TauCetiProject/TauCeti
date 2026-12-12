@@ -646,12 +646,12 @@ theorem qExpansion_slash_coeff_mem (f : ModularForm Γ k)
     simp only [SlashAction.slash_one] at h
     rw [h]
     ext i
-    simpa only [PowerSeries.coeff_map, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+    simpa only [PowerSeries.coeff_map, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
       coe_restrict] using hfix (hf i)
   have h := congrArg (fun F : PowerSeries ℂ ↦ F.coeff n)
     (hg γ γ (by simp only [Units.val_one, Matrix.diagonal_vec2, ← Matrix.one_fin_two,
       mul_one, one_mul]))
-  simpa only [hgf, coe_restrict, PowerSeries.coeff_map, RingEquiv.coe_toRingHom,
+  simpa only [hgf, coe_restrict, PowerSeries.coeff_map, RingHom.coe_coe,
     AlgEquiv.coe_toRingEquiv] using h.symm
 
 /-- Algebraicity of the expansion at `∞` of a form on a group containing `Γ(N)` implies
