@@ -22,6 +22,21 @@ public section
 
 namespace MonoidAlgebra
 
+/-- When the coefficients of `e` factor, summing over changes in coordinate `x` reduces to
+the sum for `c x`, scaled by the product of the other factors. -/
+theorem finsum_coeff_mul_mulSingle {R σ α : Type*} [CommSemiring R] [Fintype σ]
+    [DecidableEq σ] [Finite α] {G : σ → Type*} [∀ j, Monoid (G j)]
+    (e : R[(j : σ) → G j]) (c : (j : σ) → G j → R) (he : ∀ y, e.coeff y = ∏ j, c j (y j))
+    {x : σ} (d : α → G x) (y : (j : σ) → G j) :
+    ∑ᶠ z, e.coeff (y * Pi.mulSingle x (d z)) =
+      (∑ᶠ z, c x (y x * d z)) * ∏ j ∈ Finset.univ.erase x, c j (y j) := by
+  rw [finsum_mul' _ _ (Set.toFinite _)]
+  refine finsum_congr fun z ↦ ?_
+  rw [he, ← Finset.mul_prod_erase _ _ (Finset.mem_univ x), Pi.mul_apply, Pi.mulSingle_eq_same]
+  congr 1
+  exact Finset.prod_congr rfl fun j hj ↦ by
+    rw [Pi.mul_apply, Pi.mulSingle_eq_of_ne (Finset.ne_of_mem_erase hj), mul_one]
+
 /-- Suppose the coefficients of `e` are the products of functions `c j`. A finite sum over
 `d` in coordinate `x` vanishes on all translates of `e` when `c x` is cyclically invariant
 and its sum over `d` vanishes on all right translates. -/
@@ -31,15 +46,8 @@ theorem finsum_coeff_mul_mulSingle_eq_zero {R σ α : Type*} [CommSemiring R] [F
     {x : σ} (d : α → G x) (hcyc : ∀ u v, c x (u * v) = c x (v * u))
     (hvan : ∀ t, ∑ᶠ z, c x (d z * t) = 0) (y : (j : σ) → G j) (t : G x) :
     ∑ᶠ z, e.coeff (y * Pi.mulSingle x (d z * t)) = 0 := by
-  calc
-    _ = ∑ᶠ z, c x (d z * (t * y x)) * (∏ j ∈ Finset.univ.erase x, c j (y j)) := by
-      refine finsum_congr fun z ↦ ?_
-      rw [he, ← Finset.mul_prod_erase _ _ (Finset.mem_univ x)]
-      simp only [Pi.mul_apply, Pi.mulSingle_eq_same]
-      rw [hcyc (y x), mul_assoc]
-      congr 1
-      exact Finset.prod_congr rfl fun j hj ↦ by
-        rw [Pi.mulSingle_eq_of_ne (Finset.ne_of_mem_erase hj), mul_one]
-    _ = 0 := by rw [← finsum_mul' _ _ (Set.toFinite _), hvan, zero_mul]
+  have hsum : ∑ᶠ z, c x (y x * (d z * t)) = 0 :=
+    (finsum_congr fun z ↦ by rw [hcyc (y x), mul_assoc]).trans (hvan (t * y x))
+  rw [e.finsum_coeff_mul_mulSingle c he (fun z ↦ d z * t) y, hsum, zero_mul]
 
 end MonoidAlgebra
