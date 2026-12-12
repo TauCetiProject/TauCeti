@@ -107,6 +107,8 @@ classical group on its isotropic or singular points is proved.
   of transitive actions covered by two non-base-point suborbits.
 * `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer`: the divisibility criterion for a
   labelling of the non-base points by sets contained in stabilizer orbits.
+* `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`: the same criterion with
+  a representative and the number of points for each label.
 * `MulAction.IsPreprimitive.of_rel_of_forall_mem_orbit_stabilizer`: a criterion without counting
   for transitive actions whose point stabilizers have at most two orbits on the remaining points,
   described by a symmetric relation.
@@ -452,6 +454,42 @@ theorem _root_.MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer [IsPretra
       by_cases hxa : x = a
       · exact hxa ▸ ha
       · exact hmem hcB hca hxa (Finset.mem_singleton.mp (h x hxa)).symm
+
+/-- The criterion `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer` with the points counted
+label by label. A transitive action is primitive if each point `x` other than a base point `a`
+lies in the orbit under the stabilizer of `a` of a representative `r (f x)` of its label `f x`,
+there are `n i` points other than `a` with the label `i`, and for every finite set `s` of labels,
+one more than the sum of the `n i` over `s` divides the degree only when no point other than `a`,
+or every point other than `a`, has its label in `s`.
+
+A representative need not carry the label that it represents, and the points with a given label
+need not form a whole orbit of the stabilizer. -/
+theorem _root_.MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq
+    [IsPretransitive G X] {ι : Type*} (a : X) (f : X → ι) (r : ι → X) (n : ι → ℕ)
+    (hr : ∀ x, x ≠ a → x ∈ orbit (stabilizer G a) (r (f x)))
+    (hn : ∀ i, {x | x ≠ a ∧ f x = i}.ncard = n i)
+    (hdvd : ∀ s : Finset ι, (1 + ∑ i ∈ s, n i) ∣ Nat.card X →
+      (∀ x, x ≠ a → f x ∉ s) ∨ ∀ x, x ≠ a → f x ∈ s) :
+    IsPreprimitive G X := by
+  refine IsPreprimitive.of_forall_mem_orbit_stabilizer a f (fun x y hx hy h ↦ ?_) fun s hs ↦ ?_
+  · -- Two points with the same label lie in the orbit of the representative of that label.
+    rw [orbit_eq_iff.mpr (hr x hx), h]
+    exact hr y hy
+  rcases finite_or_infinite X with hX | hX
+  · -- The points other than `a` with a label in `s` are counted label by label.
+    classical
+    have := Fintype.ofFinite X
+    have hcard : {x | x ≠ a ∧ f x ∈ s}.ncard = ∑ i ∈ s, n i := by
+      rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred,
+        Finset.card_eq_sum_card_fiberwise (f := f) (t := s)
+          fun x hx ↦ (Finset.mem_filter.mp hx).2.2]
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      rw [← hn i, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.filter_filter]
+      exact congrArg Finset.card (Finset.filter_congr fun x _ ↦
+        ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2 ▸ hi⟩, h.2⟩⟩)
+    exact hdvd s (hcard ▸ hs)
+  · -- The degree is `0`, which every number divides.
+    exact hdvd s (by rw [Nat.card_eq_zero_of_infinite]; exact dvd_zero _)
 
 /-- A transitive action covered by a base point and two stabilizer orbits is primitive
 if adjoining the base point to either orbit gives a size that does not divide the degree.

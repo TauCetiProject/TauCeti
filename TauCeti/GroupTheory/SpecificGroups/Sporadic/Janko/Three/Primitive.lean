@@ -24,9 +24,10 @@ point `x` contains the orbit of `x` under that stabilizer, so it consists of `0`
 points of some of the seven sets: its size is `1` plus a sum of some of the seven numbers. The
 size of a block of a transitive action divides the degree `6156 = 2² · 3⁴ · 19`, and the only such
 sum doing so is the full one, so the block is everything
-(`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer`). Only these inclusions in orbits are
-used. The seven sets are the suborbits of the action of rank eight of `J₃` on the cosets of
-`L₂(16):2`, but that they are different orbits of the stabilizer of `0` is not shown here.
+(`MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`). Only these inclusions in
+orbits are used. The seven sets are the suborbits of the action of rank eight of `J₃` on the
+cosets of `L₂(16):2`, but that they are different orbits of the stabilizer of `0` is not shown
+here.
 
 None of the seven sets is an interval in the numbering of the model, so the set of each point is
 recorded in a table. For each point `x` other than `0` there is an explicit word in the elements
@@ -632,11 +633,10 @@ private theorem word_stabilizerWords_apply : ∀ x : Fin 6156, x ≠ 0 →
     Prod.forall.mpr (by decide +kernel)
 
 /-- The seven sets have `510`, `1360`, `1360`, `680`, `2040`, `85` and `120` points. -/
-private theorem card_filter_suborbit_eq (i : Fin 7) :
-    (Finset.univ.filter fun x : Fin 6156 ↦ x ≠ 0 ∧ suborbit x = i).card =
-      ![510, 1360, 1360, 680, 2040, 85, 120] i := by
-  rw [Finset.card_filter, ← (finProdFinEquiv (m := 76) (n := 81)).sum_comp,
-    Fintype.sum_prod_type]
+private theorem ncard_suborbit_eq (i : Fin 7) :
+    {x : Fin 6156 | x ≠ 0 ∧ suborbit x = i}.ncard = ![510, 1360, 1360, 680, 2040, 85, 120] i := by
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.card_filter,
+    ← (finProdFinEquiv (m := 76) (n := 81)).sum_comp, Fintype.sum_prod_type]
   revert i
   decide +kernel
 
@@ -658,29 +658,11 @@ private theorem mem_orbit_suborbitRep {x : Fin 6156} (hx : x ≠ 0) :
   · rw [Subgroup.mk_smul, Equiv.Perm.smul_def, h0]
   · rw [Subgroup.mk_smul, Subgroup.mk_smul, Equiv.Perm.smul_def, hw]
 
-/-- Two points other than `0` in the same set lie in one orbit of the stabilizer of `0`. -/
-private theorem mem_orbit_stabilizer {x y : Fin 6156} (hx : x ≠ 0) (hy : y ≠ 0)
-    (h : suborbit x = suborbit y) : y ∈ orbit (stabilizer J3 (0 : Fin 6156)) x := by
-  rw [orbit_eq_iff.mpr (mem_orbit_suborbitRep hx), h]
-  exact mem_orbit_suborbitRep hy
-
 /-- **The permutation model of the third Janko group is primitive** on its `6156` points. -/
-instance instIsPreprimitive : IsPreprimitive J3 (Fin 6156) := by
-  refine IsPreprimitive.of_forall_mem_orbit_stabilizer 0 suborbit
-    (fun x y hx hy h ↦ mem_orbit_stabilizer hx hy h) fun s hs ↦ ?_
-  -- The points other than `0` in the sets of `s` are counted set by set.
-  have hcard : {x : Fin 6156 | x ≠ 0 ∧ suborbit x ∈ s}.ncard =
-      ∑ i ∈ s, ![510, 1360, 1360, 680, 2040, 85, 120] i := by
-    rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred,
-      Finset.card_eq_sum_card_fiberwise (f := suborbit) (t := s)
-        fun x hx ↦ (Finset.mem_filter.mp hx).2.2]
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [← card_filter_suborbit_eq i, Finset.filter_filter]
-    exact congrArg Finset.card (Finset.filter_congr fun x _ ↦
-      ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2 ▸ hi⟩, h.2⟩⟩)
-  rw [hcard, Nat.card_eq_fintype_card, Fintype.card_fin] at hs
-  rcases eq_empty_or_eq_univ_of_dvd s hs with rfl | rfl
-  · exact Or.inl fun x _ ↦ Finset.notMem_empty _
-  · exact Or.inr fun x _ ↦ Finset.mem_univ _
+instance instIsPreprimitive : IsPreprimitive J3 (Fin 6156) :=
+  IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq 0 suborbit suborbitRep _
+    (fun _ ↦ mem_orbit_suborbitRep) ncard_suborbit_eq fun s hs ↦ by
+    rw [Nat.card_fin] at hs
+    rcases eq_empty_or_eq_univ_of_dvd s hs with rfl | rfl <;> simp
 
 end TauCeti.Sporadic.J3
