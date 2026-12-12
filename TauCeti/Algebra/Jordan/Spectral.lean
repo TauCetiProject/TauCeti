@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 public import TauCeti.Algebra.Jordan.PowerAssoc
 public import TauCeti.Algebra.Polynomial.Smeval.Spectral
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -81,8 +80,9 @@ variable {J' F : Type*} [NonAssocSemiring J'] [FunLike F J J'] [NonUnitalRingHom
   (f : F) [DecidablePred fun i ↦ f (p i) ≠ 0]
 
 /-- A unital multiplicative additive map sends a complete system to a complete system after
-discarding the zero images. For a unital Jordan homomorphism, combine this with
-`TauCeti.map_sum_smul_eq_sum_subtype_ne_zero` to transport a spectral resolution.
+discarding the zero images. To transport a spectral resolution along a unital Jordan
+homomorphism, apply `map_sum` and `map_smul` to the weighted sum, then use
+`Finset.sum_subtype_eq_sum_of_mem` to discard the zero terms.
 Restricting the coefficients along `Subtype.val` preserves their injectivity. -/
 theorem map (hp : IsCompleteSystem p) (h1 : f 1 = 1) :
     IsCompleteSystem (fun i : {i // f (p i) ≠ 0} ↦ f (p i)) where
@@ -151,6 +151,14 @@ theorem sum_filter_eq_of_sum_smul_eq_sum_smul [DecidableEq K] (hp : IsCompleteSy
   have hb : ∀ j, b j ∈ s := fun j ↦ Finset.mem_union_right _ (Finset.mem_image_of_mem b (by simp))
   rw [← hp.smeval_lagrangeBasis_sum_smul ha t, ← hq.smeval_lagrangeBasis_sum_smul hb t, h]
 
+/-- When the first decomposition has distinct coefficients, each of its idempotents
+is the sum of the idempotents with the same coefficient in the second decomposition. -/
+theorem eq_sum_filter_of_sum_smul_eq_sum_smul [DecidableEq K] (hp : IsCompleteSystem p)
+    (hq : IsCompleteSystem q) (ha : Function.Injective a)
+    (h : ∑ i, a i • p i = ∑ j, b j • q j) (i : ι) :
+    p i = ∑ j with b j = a i, q j := by
+  rw [← hp.sum_filter_eq_of_sum_smul_eq_sum_smul hq h, sum_filter_eq_apply_of_injective ha]
+
 /-- Each spectral idempotent belongs to the span of the powers of the element. -/
 theorem mem_span_range_npowRec (hp : IsCompleteSystem p) (ha : Function.Injective a) (i : ι) :
     p i ∈ Submodule.span K (Set.range fun n ↦ npowRec n (∑ j, a j • p j)) := by
@@ -165,10 +173,8 @@ private theorem exists_matching_index (hp : IsCompleteSystem p) (hq : IsComplete
     (ha : Function.Injective a) (h : ∑ i, a i • p i = ∑ j, b j • q j) (i : ι) :
     ∃ j, a i = b j := by
   classical
-  have he := hp.sum_filter_eq_of_sum_smul_eq_sum_smul hq h (a i)
-  rw [sum_filter_eq_apply_of_injective ha] at he
   have hn := hp.nonzero i
-  rw [he] at hn
+  rw [hp.eq_sum_filter_of_sum_smul_eq_sum_smul hq ha h i] at hn
   obtain ⟨j, hj, _⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
   exact ⟨j, (Finset.mem_filter.mp hj).2.symm⟩
 
@@ -191,9 +197,8 @@ theorem spectralResolution_unique {K : Type*} [Field K] [Module K J] [SMulCommCl
     exact ⟨i, hb ((hσ i).symm.trans hi.symm)⟩
   have hbij : Function.Bijective σ := ⟨hinj, hsurj⟩
   refine ⟨Equiv.ofBijective σ hbij, fun i ↦ ⟨hσ i, ?_⟩⟩
-  have he := hp.sum_filter_eq_of_sum_smul_eq_sum_smul hq h (a i)
-  rw [sum_filter_eq_apply_of_injective ha, hσ i, sum_filter_eq_apply_of_injective hb] at he
-  exact he
+  refine (hp.eq_sum_filter_of_sum_smul_eq_sum_smul hq ha h i).trans ?_
+  rw [hσ i, Equiv.ofBijective_apply, sum_filter_eq_apply_of_injective hb]
 
 section Interpolation
 
