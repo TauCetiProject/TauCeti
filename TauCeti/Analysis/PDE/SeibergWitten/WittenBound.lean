@@ -18,7 +18,10 @@ oriented Riemannian four-manifold. Witten's a priori bound is
 `‖ψ‖²_∞ ≤ max 0 (sup (2 √2 |η| - Scal))`,
 
 the input to the compactness of the moduli space. For `η = 0` and nonnegative scalar curvature it
-forces `ψ = 0`: every solution is reducible.
+forces `ψ = 0`, so every solution is reducible. This file proves these bounds for a section whose
+twisting curvature is given in Clifford frames by a two-form satisfying the curvature equation;
+they apply to Seiberg–Witten solutions once the twisting curvature of the `Spinᶜ` connection is
+identified with half the curvature of `A`, which is not done here.
 
 **The pointwise algebra.** On the positive half-spinors `W⁺` of a model Hermitian Clifford
 module only the self-dual part of a two-form acts
@@ -142,9 +145,9 @@ theorem re_inner_cliffordRestriction_apply_self_of_add_hodgeStar_eq {G η : ⋀[
       ‖ψ‖ ^ 4 / 4 + (⟪ψ, cliffordRestriction o ρ η ψ⟫_ℂ).re / 2 := by
   have hψ := inner_self_eq_norm_sq (𝕜 := ℂ) ψ
   rw [RCLike.re_to_complex] at hψ
-  rw [cliffordRestriction_apply_of_add_hodgeStar_eq_add o hQ hkl hρ h₂ ψ hG, inner_add_right,
-    Complex.add_re, inner_smul_right_eq_smul, inner_smul_right_eq_smul, Complex.smul_re,
-    Complex.smul_re, hψ, smul_eq_mul, smul_eq_mul]
+  rw [cliffordRestriction_apply_of_add_hodgeStar_eq_add o hQ hkl hρ h₂ ψ hG]
+  simp only [inner_add_right, Complex.add_re, inner_smul_right_eq_smul, Complex.smul_re, hψ,
+    smul_eq_mul]
   ring
 
 /-- **The curvature term is bounded below.** Under the curvature equation `G + ⋆G = q(ψ) + η`,
@@ -199,6 +202,7 @@ theorem sub_le_inner_sum_sum_twistingCurvature_of_add_hodgeStar_eq {x : M}
     ‖σ x‖ ^ 4 / 4 - √2 / 2 * ‖η‖ * ‖σ x‖ ^ 2 ≤
       ⟪(2 : ℝ)⁻¹ • ∑ i, ∑ j, c x (b i) (c x (b j) (cov.twistingCurvature c x (b i) (b j) (σ x))),
         σ x⟫ := by
+  -- `W` is a complex inner product space; `κ.inner_map_map` needs its underlying real one.
   let := InnerProductSpace.complexToReal (G := W)
   have hn : ‖σ x‖ = ‖χ‖ := by rw [← κ.norm_map, hχ, Submodule.norm_coe]
   -- The twisting term is `F(eᵢ, eⱼ) c(eᵢ) c(eⱼ) J σ`, which the frame reads as `C(iG) χ`.
@@ -208,8 +212,11 @@ theorem sub_le_inner_sum_sum_twistingCurvature_of_add_hodgeStar_eq {x : M}
     simp only [hK, map_smul]
   have hframe := map_inv_two_smul_sum_sum_eq_cliffordRestriction_apply o hQ τ κ hκc hκJ Fx hG
     hχ b
-  rw [hsum, ← κ.inner_map_map, hframe, hχ, real_inner_comm, real_inner_eq_re_inner ℂ,
-    RCLike.re_to_complex, ← Submodule.coe_inner, hn]
+  -- The real inner product on `W` is the real part of the complex one.
+  have hre : ⟪(cliffordRestriction o ρ G χ : W), (χ : W)⟫_ℝ =
+      (⟪χ, cliffordRestriction o ρ G χ⟫_ℂ).re := by
+    rw [real_inner_comm, real_inner_eq_re_inner ℂ, RCLike.re_to_complex, Submodule.coe_inner]
+  rw [hsum, ← κ.inner_map_map, hframe, hχ, hre, hn]
   exact sub_le_re_inner_cliffordRestriction_apply_self_of_add_hodgeStar_eq o hQ hkl hρ h₂ χ hF
 
 variable [CompactSpace M] [I.Boundaryless]
@@ -222,10 +229,10 @@ and the Levi-Civita connection, with `c(v)² = -⟪v, v⟫`, and let the smooth 
 by a real two-form `F y`, and that in a Clifford frame `(τ y, κ y)`, in which `σ` is the positive
 half-spinor `χ y` and `F y` the two-vector `G y`, the curvature equation
 `G y + ⋆G y = q(χ y) + η y` holds. If `2 √2 ‖η y‖ - Scal y ≤ B` everywhere, then
-`|σ|² ≤ max 0 B` everywhere. For the spinor bundle of a `Spinᶜ` structure, whose spin connection
-has twisting curvature half the curvature of `A` acting through `i`, this is Witten's bound
-`|ψ|² ≤ max 0 (sup (2 √2 |η| - Scal))` for a solution of the Seiberg–Witten equations
-`D_A ψ = 0`, `F_A⁺ = q(ψ) + η`. -/
+`|σ|² ≤ max 0 B` everywhere. Once the twisting curvature of the spin connection of a `Spinᶜ`
+structure is identified with half the curvature of `A` acting through `i` (not done here), this is
+Witten's bound `|ψ|² ≤ max 0 (sup (2 √2 |η| - Scal))` for a solution of the Seiberg–Witten
+equations `D_A ψ = 0`, `F_A⁺ = q(ψ) + η`. -/
 theorem norm_sq_le_max_of_diracOperator_eq_zero (hcov : cov.IsMetricCompatible)
     (hσ : CMDiff ∞ (T% σ))
     (hcd : ∀ x : M, ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →
@@ -266,8 +273,9 @@ theorem norm_sq_le_max_of_diracOperator_eq_zero (hcov : cov.IsMetricCompatible)
 include hQ hρ h₂ in
 /-- **Witten's vanishing theorem.** In the setting of
 `TauCeti.SeibergWitten.norm_sq_le_max_of_diracOperator_eq_zero`, if `2 √2 ‖η‖ ≤ Scal`
-everywhere, then `σ = 0`. In particular, on a closed four-manifold of nonnegative scalar curvature
-every solution of the unperturbed Seiberg–Witten equations is reducible. -/
+everywhere, then `σ = 0`. Once the twisting curvature of a `Spinᶜ` connection is identified with
+half the curvature of `A` (not done here), this says that on a closed four-manifold of nonnegative
+scalar curvature every solution of the unperturbed Seiberg–Witten equations is reducible. -/
 theorem eq_zero_of_diracOperator_eq_zero_of_le_scalarCurvature (hcov : cov.IsMetricCompatible)
     (hσ : CMDiff ∞ (T% σ))
     (hcd : ∀ x : M, ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →
@@ -296,8 +304,9 @@ include hQ hρ h₂ in
 /-- **The bound on the self-dual curvature.** In the setting of
 `TauCeti.SeibergWitten.norm_sq_le_max_of_diracOperator_eq_zero`, the self-dual part of the
 curvature is bounded by Witten's constant: `‖G y + ⋆G y‖ ≤ max 0 B / (2 √2) + ‖η y‖` at every
-point, since `‖q(χ)‖ = ‖χ‖² / (2 √2)`. For a `Spinᶜ` structure this bounds `F_A⁺` pointwise in
-terms of the scalar curvature and the perturbation alone. -/
+point, since `‖q(χ)‖ = ‖χ‖² / (2 √2)`. Once the twisting curvature of a `Spinᶜ` connection is
+identified with half the curvature of `A` (not done here), this bounds `F_A⁺` pointwise in terms of
+the scalar curvature and the perturbation alone. -/
 theorem norm_add_hodgeStar_le_of_diracOperator_eq_zero (hcov : cov.IsMetricCompatible)
     (hσ : CMDiff ∞ (T% σ))
     (hcd : ∀ x : M, ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →
