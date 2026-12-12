@@ -290,9 +290,8 @@ theorem multiColumnOperation_prodMvPolynomialMulLeft (z : ∀ τ, Matrix (Fin (N
         ← rename_X (R := R) (Sigma.mk (β := fun i ↦ Fin (N' i) × Fin (n i)) τ') (b, i),
         Matrix.prodMvPolynomialMulLeft_rename, multiColumnOperation_rename_same,
         multiColumnOperation_rename_same, columnOperation_mvPolynomialMulLeft]
-      -- `Polynomial.map (rename _).toRingHom` is `Polynomial.mapAlgHom (rename _)` by definition
-      -- (`Polynomial.coe_mapAlgHom`), so both sides are `hc` applied to the same polynomial.
-      exact DFunLike.congr_fun hc (columnOperation R s t (X (b, i)))
+      rw [AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_eq_coe, ← Polynomial.coe_mapAlgHom,
+        ← Polynomial.coe_mapAlgHom, ← AlgHom.comp_apply, hc, AlgHom.comp_apply]
     · simp [hτ]
   exact congr($h f)
 
