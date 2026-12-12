@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Archimedean
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.RepresentationRing.Basic
 
 /-!
@@ -67,24 +68,25 @@ namespace TauCeti.ClassFieldTheory.RealWeilRepRing
 
 /-! ### Additive characters given on the basis -/
 
+/-- The `ℤ`-linear map `K∞ → Additive Mˣ` taking the value `g i` on the basis vector labelled
+`i`, given by `Basis.constr`. -/
+private def addHomOfBasis {M : Type*} [CommMonoid M] (g : Irr → Mˣ) :
+    RealWeilRepRing →ₗ[ℤ] Additive Mˣ :=
+  basis.constr ℤ fun i ↦ Additive.ofMul (g i)
+
 /-- The additive character of `K∞` taking the value `g i` on the basis vector labelled `i`:
 `x ↦ ∏ᵢ g i ^ nᵢ`, where `nᵢ` are the basis coefficients of `x`. -/
 private def addCharOfBasis {M : Type*} [CommMonoid M] (g : Irr → Mˣ) :
-    AddChar RealWeilRepRing M where
-  toFun x := ((basis.repr x).prod fun i n ↦ g i ^ n : Mˣ)
-  map_zero_eq_one' := by simp
-  map_add_eq_mul' x y := by
-    rw [map_add, Finsupp.prod_add_index' (fun _ ↦ zpow_zero _) (fun _ _ _ ↦ zpow_add _ _ _),
-      Units.val_mul]
+    AddChar RealWeilRepRing M :=
+  (Units.coeHom M).compAddChar (AddChar.toAddMonoidHomEquiv.symm (addHomOfBasis g).toAddMonoidHom)
 
 private theorem addCharOfBasis_apply {M : Type*} [CommMonoid M] (g : Irr → Mˣ)
-    (x : RealWeilRepRing) :
-    addCharOfBasis g x = ((basis.repr x).prod fun i n ↦ g i ^ n : Mˣ) :=
+    (x : RealWeilRepRing) : addCharOfBasis g x = ((Additive.toMul (addHomOfBasis g x) : Mˣ) : M) :=
   (rfl)
 
 private theorem addCharOfBasis_basis {M : Type*} [CommMonoid M] (g : Irr → Mˣ) (i : Irr) :
     addCharOfBasis g (basis i) = g i := by
-  simp [addCharOfBasis_apply]
+  simp [addCharOfBasis_apply, addHomOfBasis]
 
 /-! ### The dimension -/
 
@@ -150,18 +152,20 @@ theorem det_sign : det sign = sign := by
 theorem det_ind (w : ℤ) : det (ind w) = sign ^ (w.natAbs + 1) := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp [AddChar.map_add_eq_mul]
-  · obtain ⟨u, hu⟩ : ∃ u : ℕ+, (u : ℕ) = w.natAbs := ⟨w.natAbs.toPNat (by omega), rfl⟩
-    rw [← ind_abs, ← Int.natCast_natAbs, ← hu, ← basis_ind, det_basis]
-    simp [detBasis]
+  · rw [ind_eq_basis hw, det_basis]
+    simp [detBasis, Nat.toPNat]
 
 /-- The determinant of a virtual parameter is `1` or `e`. -/
 theorem det_eq_one_or_eq_sign (x : RealWeilRepRing) : det x = 1 ∨ det x = sign := by
-  have hmem : ∀ i, detBasis i ∈ Subgroup.zpowers signUnit := by
-    rintro (_ | _ | w)
+  have hspan : Submodule.span ℤ (Set.range basis) ≤
+      (Subgroup.zpowers signUnit).toAddSubgroup.toIntSubmodule.comap (addHomOfBasis detBasis) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, ← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule,
+      SetLike.mem_coe, addHomOfBasis, Basis.constr_basis, Additive.mem_toAddSubgroup, toMul_ofMul]
+    rcases i with _ | _ | w
     exacts [one_mem _, Subgroup.mem_zpowers _, pow_mem (Subgroup.mem_zpowers _) _]
-  have hprod : ((basis.repr x).prod fun i n ↦ detBasis i ^ n) ∈ Subgroup.zpowers signUnit :=
-    Subgroup.prod_mem _ fun i _ ↦ zpow_mem (hmem i) _
-  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 hprod
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hspan (basis.mem_span x))
   have hsq : signUnit ^ 2 = 1 := Units.ext (by simp [sq])
   rw [det, addCharOfBasis_apply, ← hk]
   rcases Int.even_or_odd' k with ⟨m, rfl | rfl⟩
@@ -214,10 +218,9 @@ private theorem gammaFactorBasis_ne_zero {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n /
   · rw [gammaFactorBasis, Ne, Gammaℝ_eq_zero_iff]
     rintro ⟨n, hn⟩
     exact hs (4 * n + 2) (by push_cast; linear_combination hn)
-  · rw [gammaFactorBasis, Gammaℂ_def]
-    refine mul_ne_zero (mul_ne_zero two_ne_zero ?_) (Gamma_ne_zero fun m hm ↦ ?_)
-    · simp [cpow_eq_zero_iff, Real.pi_ne_zero]
-    · exact hs (2 * m + w) (by push_cast; linear_combination hm)
+  · rw [gammaFactorBasis, Ne, Gammaℂ_eq_zero_iff]
+    rintro ⟨m, hm⟩
+    exact hs (2 * m + w) (by push_cast; linear_combination hm)
 
 /-- `Γ(s, U + V) = Γ(s, U) Γ(s, V)` for `s` outside `-½ℕ`, where every basis factor is finite and
 nonzero. -/
@@ -225,6 +228,13 @@ theorem gammaFactor_add {s : ℂ} (hs : ∀ n : ℕ, s ≠ -n / 2) (x y : RealWe
     gammaFactor s (x + y) = gammaFactor s x * gammaFactor s y := by
   rw [gammaFactor, gammaFactor, gammaFactor, map_add, Finsupp.prod_add_index' (fun _ ↦ zpow_zero _)
     (fun i _ _ ↦ zpow_add₀ (gammaFactorBasis_ne_zero hs i) _ _)]
+
+/-- `Γ(s, -U) = Γ(s, U)⁻¹` at every `s`. -/
+@[simp]
+theorem gammaFactor_neg (s : ℂ) (x : RealWeilRepRing) :
+    gammaFactor s (-x) = (gammaFactor s x)⁻¹ := by
+  rw [gammaFactor, gammaFactor, map_neg, Finsupp.prod_neg_index fun _ ↦ zpow_zero _]
+  simp only [zpow_neg, Finsupp.prod, Finset.prod_inv_distrib]
 
 /-- `Γ(s, U + V) = Γ(s, U) Γ(s, V)` for effective `U` and `V`, at every `s`. -/
 theorem gammaFactor_add_of_mem_effectiveCone (s : ℂ) {x y : RealWeilRepRing}
@@ -248,13 +258,11 @@ formula `Γ(s, 1 + e) = Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`. -/
 @[simp]
 theorem gammaFactor_ind (s : ℂ) (w : ℤ) : gammaFactor s (ind w) = Gammaℂ (s + |w| / 2) := by
   rcases eq_or_ne w 0 with rfl | hw
-  · rw [ind_zero, gammaFactor_add_of_mem_effectiveCone s
-      (by simpa using basis_mem_effectiveCone .one) (by simpa using basis_mem_effectiveCone .sign),
-      gammaFactor_one, gammaFactor_sign, Gammaℝ_mul_Gammaℝ_add_one]
+  · rw [ind_zero, gammaFactor_add_of_mem_effectiveCone s one_mem_effectiveCone
+      sign_mem_effectiveCone, gammaFactor_one, gammaFactor_sign, Gammaℝ_mul_Gammaℝ_add_one]
     simp
-  · obtain ⟨u, hu⟩ : ∃ u : ℕ+, (u : ℕ) = w.natAbs := ⟨w.natAbs.toPNat (by omega), rfl⟩
-    rw [← ind_abs, ← Int.natCast_natAbs, ← hu, ← basis_ind, gammaFactor_basis, gammaFactorBasis,
-      Int.cast_natCast]
+  · rw [ind_eq_basis hw, gammaFactor_basis, gammaFactorBasis, Nat.toPNat, PNat.mk_coe,
+      ← Int.cast_natCast, Int.natCast_natAbs]
 
 /-! ### The epsilon factor -/
 
@@ -287,9 +295,8 @@ theorem epsilonFactor_sign : epsilonFactor sign = I := by
 theorem epsilonFactor_ind (w : ℤ) : epsilonFactor (ind w) = I ^ (w.natAbs + 1) := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp [AddChar.map_add_eq_mul]
-  · obtain ⟨u, hu⟩ : ∃ u : ℕ+, (u : ℕ) = w.natAbs := ⟨w.natAbs.toPNat (by omega), rfl⟩
-    rw [← ind_abs, ← Int.natCast_natAbs, ← hu, ← basis_ind, epsilonFactor_basis]
-    simp [epsilonFactorBasis, hu]
+  · rw [ind_eq_basis hw, epsilonFactor_basis]
+    simp [epsilonFactorBasis, Nat.toPNat]
 
 /-! ### Examples -/
 
@@ -297,9 +304,8 @@ theorem epsilonFactor_ind (w : ℤ) : epsilonFactor (ind w) = I ^ (w.natAbs + 1)
 -- `e ^ 12 = 1` and epsilon factor `i ^ 12 = 1`.
 example : dim (ind 11) = 2 ∧ det (ind 11) = 1 ∧ epsilonFactor (ind 11) = 1 := by
   refine ⟨dim_ind 11, ?_, ?_⟩
-  · rw [det_ind, show (11 : ℤ).natAbs + 1 = 2 * 6 from rfl, pow_mul, sq, sign_mul_self, one_pow]
-  · rw [epsilonFactor_ind, show (11 : ℤ).natAbs + 1 = 4 * 3 from rfl, pow_mul, I_pow_four,
-      one_pow]
+  · rw [det_ind, (by norm_num : (11 : ℤ).natAbs + 1 = 2 * 6), pow_mul, sq, sign_mul_self, one_pow]
+  · norm_num [pow_mul, I_pow_four]
 
 -- `I₀ = 1 + e`: its gamma factor is `Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`, and `ε(I₀) = i`.
 example (s : ℂ) : gammaFactor s (ind 0) = Gammaℝ s * Gammaℝ (s + 1) ∧ epsilonFactor (ind 0) = I :=
