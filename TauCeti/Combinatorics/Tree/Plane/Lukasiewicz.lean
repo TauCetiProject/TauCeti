@@ -40,6 +40,10 @@ satisfies `w.sum + r = w.length`, exactly `r` of the indices `i < w.length` make
 for the steps `k_i - 1` of the path, since the path of a rotation sums these steps cyclically
 (`List.lukasiewiczPath_rotate_eq_sum`).
 
+For explicit times before and after the wrap, `List.lukasiewiczPath_rotate_of_le` expresses the
+path of a rotation directly in terms of the original path. Its shift identity,
+`List.lukasiewiczPath_add_eq_drop`, relates the path at `m + j` to the path of `w.drop m` at `j`.
+
 These codings turn statements about plane trees into statements about integer paths: through
 the cycle lemma, the enumeration of plane trees and forests, and, for the Bienaymé–Galton–Watson
 tree, the description of its Łukasiewicz path as a random walk stopped at its first passage below
@@ -69,6 +73,9 @@ forest.
   module `BGW.Tree.ForestCycle`: an earlier Lean formalization, in a different encoding of plane
   trees, of the coding theorem (`BGW.PlaneForest.isForestCode_iff_existsUnique`) and of the cycle
   lemma for forest codes (`BGW.ncard_rotate_isForestCode`).
+* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.CycleLemma`, theorem
+  `BGW.sum_take_rotate`: the source of the explicit rotation formula
+  `List.lukasiewiczPath_rotate_of_le`, adapted to degree words.
 -/
 
 public section
@@ -230,6 +237,22 @@ theorem lukasiewiczPath_length_add_append (u v : List ℕ) (j : ℕ) :
     (u ++ v).lukasiewiczPath (u.length + j) = u.lukasiewiczPath u.length + v.lukasiewiczPath j := by
   simp [lukasiewiczPath_def, List.take_length_add_append]
 
+/-- For all `m` and `j`, the path at time `m + j` is the path at time `m` plus the path of the
+suffix starting at `m`, evaluated at time `j`. If `m ≥ w.length`, both sides stabilize because
+the suffix is empty. -/
+theorem lukasiewiczPath_add_eq_drop (w : List ℕ) (m j : ℕ) :
+    w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
+  rcases le_total m w.length with hm | hm
+  · have h := lukasiewiczPath_length_add_append (w.take m) (w.drop m) j
+    simp only [length_take, min_eq_left hm] at h
+    have hpre := lukasiewiczPath_append_of_le_length (u := w.take m) (v := w.drop m)
+      (j := m) (by simp [hm])
+    rw [← hpre, take_append_drop] at h
+    exact h
+  · rw [lukasiewiczPath_of_length_le (show w.length ≤ m + j by omega),
+      lukasiewiczPath_of_length_le hm, List.drop_eq_nil_of_le hm]
+    simp
+
 /-! ### Forest codes -/
 
 /-- A word `w` is a forest code for `r` when its Łukasiewicz path stays above `-r` before time
@@ -320,6 +343,37 @@ theorem lukasiewiczPath_rotate_eq_sum {w : List ℕ} {i s : ℕ} (hs : s ≤ w.l
   have hj : j < w.length := (Finset.mem_range.1 hj).trans_le hs
   rw [getD_eq_getElem _ _ (by rwa [length_rotate]), getElem_rotate, Nat.add_comm j,
     getD_eq_getElem _ _ (Nat.mod_lt _ (by omega))]
+
+/-- For `m ≤ w.length` and `k ≤ w.length`, the path of `w.rotate m` is the difference of two
+original paths through time `k = w.length - m`; after that wrap it adds the original final value
+minus the value at time `m` to the path restarted at time zero. -/
+theorem lukasiewiczPath_rotate_of_le {w : List ℕ} {m k : ℕ}
+    (hm : m ≤ w.length) (hk : k ≤ w.length) :
+    (w.rotate m).lukasiewiczPath k = if k ≤ w.length - m then
+      w.lukasiewiczPath (m + k) - w.lukasiewiczPath m
+    else w.lukasiewiczPath w.length - w.lukasiewiczPath m +
+      w.lukasiewiczPath (k - (w.length - m)) := by
+  have hlen : (w.drop m).length = w.length - m := by simp
+  rw [List.rotate_eq_drop_append_take hm]
+  split_ifs with h
+  · rw [lukasiewiczPath_append_of_le_length (by simp [hlen]; omega),
+      lukasiewiczPath_add_eq_drop]
+    omega
+  · calc
+      (w.drop m ++ w.take m).lukasiewiczPath k =
+          (w.drop m ++ w.take m).lukasiewiczPath
+            ((w.drop m).length + (k - (w.length - m))) := by congr 1; simp [hlen]; omega
+      _ = (w.drop m).lukasiewiczPath (w.drop m).length +
+          (w.take m).lukasiewiczPath (k - (w.length - m)) :=
+        lukasiewiczPath_length_add_append _ _ _
+      _ = _ := by
+        have hdrop := lukasiewiczPath_add_eq_drop w m (w.length - m)
+        rw [show m + (w.length - m) = w.length by omega] at hdrop
+        have htake := lukasiewiczPath_append_of_le_length (u := w.take m) (v := w.drop m)
+          (j := k - (w.length - m)) (by simp; omega)
+        rw [take_append_drop] at htake
+        rw [hlen]
+        omega
 
 /-- **The cycle lemma.** If a word `w` satisfies `w.sum + r = w.length`, exactly `r` of the
 indices `i < w.length` make the rotation `w.rotate i` a forest code for `r`. The count is of

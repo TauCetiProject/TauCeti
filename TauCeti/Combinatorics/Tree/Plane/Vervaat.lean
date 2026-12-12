@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
-import Mathlib.Data.Finset.Max
 
 /-!
 # The discrete Vervaat transform
@@ -20,15 +19,15 @@ If `w.sum + 1 = w.length`, then `List.isForestCode_one_rotate_vervaatIndex` says
 the Vervaat index codes a tree, and `List.isForestCode_one_rotate_iff` identifies this as the only
 such rotation with index below `w.length`. The endpoint index `w.length` normalizes to zero;
 `List.isForestCode_one_iff_vervaatIndex_eq_length` characterizes this case without a rotation.
-`List.lukasiewiczPath_rotate_of_le` gives the path of a rotation on either side of its wrap.
+The path formula used here, `List.lukasiewiczPath_rotate_of_le`, is proved with the general
+rotation identities in `TauCeti.Combinatorics.Tree.Plane.Lukasiewicz`.
 
 ## References
 
 * J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006),
   Exercise 6.1.1, p. 125.
-* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.CycleLemma`. The rotation
-  formula adapts `BGW.sum_take_rotate` to degree words. Here the first minimum is taken
-  over positive path times `[1, n]` in place of `[0, n)`.
+* I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.CycleLemma`. Here the first
+  minimum is taken over positive path times `[1, n]` in place of `[0, n)`.
 -/
 
 public section
@@ -38,16 +37,12 @@ namespace List
 /-- The first time in `[1, w.length]` at which the Łukasiewicz path of `w` attains its minimum on
 that interval. By convention, this is `1` when `w` is empty. -/
 def vervaatIndex (w : List ℕ) : ℕ :=
-  ((List.range w.length).find? fun i : ℕ ↦
-    decide (∀ j : ℕ, j < w.length → w.lukasiewiczPath (i + 1) ≤ w.lukasiewiczPath (j + 1))).getD
-      0 + 1
+  ((List.range w.length).argmin fun i ↦ w.lukasiewiczPath (i + 1)).getD 0 + 1
 
 /-- Unfolding `List.vervaatIndex`. -/
 theorem vervaatIndex_def (w : List ℕ) :
     w.vervaatIndex =
-      ((List.range w.length).find? fun i : ℕ ↦
-        decide (∀ j : ℕ, j < w.length →
-          w.lukasiewiczPath (i + 1) ≤ w.lukasiewiczPath (j + 1))).getD 0 + 1 := by
+      ((List.range w.length).argmin fun i ↦ w.lukasiewiczPath (i + 1)).getD 0 + 1 := by
   rw [vervaatIndex]
 
 /-- The empty-word convention for the Vervaat index. -/
@@ -55,49 +50,43 @@ theorem vervaatIndex_def (w : List ℕ) :
   rw [vervaatIndex_def]
   decide
 
-private theorem exists_find_vervaat {w : List ℕ} (hw : w ≠ []) :
-    ∃ k, k < w.length ∧
-      (List.range w.length).find? (fun i : ℕ ↦
-        decide (∀ j : ℕ, j < w.length →
-          w.lukasiewiczPath (i + 1) ≤ w.lukasiewiczPath (j + 1))) = some k := by
-  obtain ⟨k, hk, hmin⟩ := Finset.exists_min_image (Finset.range w.length)
-    (fun j ↦ w.lukasiewiczPath (j + 1))
-    ⟨0, Finset.mem_range.mpr (List.length_pos_iff.mpr hw)⟩
-  have hsome : (((List.range w.length).find? fun i : ℕ ↦
-      decide (∀ j : ℕ, j < w.length →
-        w.lukasiewiczPath (i + 1) ≤ w.lukasiewiczPath (j + 1)))).isSome :=
-    List.find?_isSome.2 ⟨k, List.mem_range.mpr (Finset.mem_range.mp hk), by
-      simpa only [decide_eq_true_eq] using
-        fun j hj ↦ hmin j (Finset.mem_range.mpr hj)⟩
-  obtain ⟨k, hfind⟩ := Option.isSome_iff_exists.1 hsome
-  exact ⟨k, Finset.mem_range.mp (List.find?_range_eq_some.1 hfind).2.1, hfind⟩
+/-- Every Vervaat index is positive, including the conventional value on the empty word. -/
+@[simp] theorem one_le_vervaatIndex (w : List ℕ) : 1 ≤ w.vervaatIndex := by
+  simp [vervaatIndex]
 
-/-- A time is the Vervaat index exactly when it lies in `[1, w.length]`, the path is strictly
-smaller there than at every earlier positive time, and is no larger there than at every later time.
-In particular, the endpoint `w.length` is selected exactly when its value is strictly below all
-earlier positive-time values. -/
+/-- For a nonempty word, a time `m` is the Vervaat index exactly when it lies in
+`[1, w.length]` and the path at `m` is strictly below its value at each earlier positive
+time and no larger than its value at each later time up to `w.length`. -/
 theorem vervaatIndex_eq_iff {w : List ℕ} (hw : w ≠ []) {m : ℕ} :
     w.vervaatIndex = m ↔
       1 ≤ m ∧ m ≤ w.length ∧
         (∀ j, 1 ≤ j → j < m → w.lukasiewiczPath m < w.lukasiewiczPath j) ∧
         ∀ j, m ≤ j → j ≤ w.length → w.lukasiewiczPath m ≤ w.lukasiewiczPath j := by
-  obtain ⟨k, hk, hfind⟩ := exists_find_vervaat hw
-  have hspec := List.find?_range_eq_some.1 hfind
+  have hne : (List.range w.length).argmin (fun i ↦ w.lukasiewiczPath (i + 1)) ≠ none := by
+    rw [ne_eq, List.argmin_eq_none]
+    simpa [List.range_eq_nil, List.length_eq_zero_iff] using hw
+  obtain ⟨k, harg⟩ := Option.ne_none_iff_exists'.1 hne
+  have hspec := List.argmin_eq_some_iff.1 harg
+  have hk : k < w.length := List.mem_range.1 hspec.1
   have hmin : ∀ j, j < w.length →
       w.lukasiewiczPath (k + 1) ≤ w.lukasiewiczPath (j + 1) := by
-    simpa only [decide_eq_true_eq] using hspec.1
-  have hindex : w.vervaatIndex = k + 1 := by simp [vervaatIndex_def, hfind]
+    intro j hj
+    exact hspec.2.1 j (List.mem_range.2 hj)
+  have hindex : w.vervaatIndex = k + 1 := by simp [vervaatIndex_def, harg]
+  have idx (i : ℕ) (hi : i < w.length) : (List.range w.length).idxOf i = i := by
+    simpa only [List.get_eq_getElem, List.getElem_range] using
+      List.idxOf_get (List.idxOf_lt_length_iff.mpr (List.mem_range.mpr hi))
   have hbefore : ∀ j, 1 ≤ j → j < k + 1 →
       w.lukasiewiczPath (k + 1) < w.lukasiewiczPath j := by
     intro j hj hjk
-    have hnot : ¬ ∀ l, l < w.length →
-        w.lukasiewiczPath j ≤ w.lukasiewiczPath (l + 1) := by
-      intro h
-      have hb := hspec.2.2 (j - 1) (by omega)
-      simp [Nat.sub_add_cancel hj, decide_eq_true h] at hb
-    push Not at hnot
-    obtain ⟨l, hl, hjl⟩ := hnot
-    exact lt_of_le_of_lt (by simpa using hmin l hl) hjl
+    have hle : w.lukasiewiczPath (k + 1) ≤ w.lukasiewiczPath j := by
+      simpa only [Nat.sub_add_cancel hj] using hmin (j - 1) (by omega)
+    apply lt_of_le_of_ne hle
+    intro heq
+    have hfirst := hspec.2.2 (j - 1) (List.mem_range.2 (by omega)) (by
+      simpa only [Nat.sub_add_cancel hj] using heq.ge)
+    rw [idx k hk, idx (j - 1) (by omega)] at hfirst
+    omega
   rw [hindex]
   constructor
   · rintro rfl
@@ -114,50 +103,17 @@ theorem vervaatIndex_eq_iff {w : List ℕ} (hw : w ≠ []) {m : ℕ} :
       simp only [Nat.sub_add_cancel hm] at hb
       omega
 
-/-- For `m ≤ w.length` and `k ≤ w.length`, the path of `w.rotate m` is the difference of two
-original paths through time `k = w.length - m`; after that wrap it adds the original final value
-minus the value at time `m` to the path restarted at time zero. -/
-theorem lukasiewiczPath_rotate_of_le {w : List ℕ} {m k : ℕ}
-    (hm : m ≤ w.length) (hk : k ≤ w.length) :
-    (w.rotate m).lukasiewiczPath k = if k ≤ w.length - m then
-      w.lukasiewiczPath (m + k) - w.lukasiewiczPath m
-    else w.lukasiewiczPath w.length - w.lukasiewiczPath m +
-      w.lukasiewiczPath (k - (w.length - m)) := by
-  have hprefix (j : ℕ) :
-      w.lukasiewiczPath (m + j) = w.lukasiewiczPath m + (w.drop m).lukasiewiczPath j := by
-    have h := lukasiewiczPath_length_add_append (w.take m) (w.drop m) j
-    simp only [length_take, min_eq_left hm] at h
-    have hpre := lukasiewiczPath_append_of_le_length (u := w.take m) (v := w.drop m)
-      (j := m) (by simp [hm])
-    rw [← hpre, take_append_drop] at h
-    exact h
-  have hlen : (w.drop m).length = w.length - m := by simp
-  rw [List.rotate_eq_drop_append_take hm]
-  split_ifs with h
-  · rw [lukasiewiczPath_append_of_le_length (by simp [hlen]; omega), hprefix k]
-    omega
-  · calc
-      (w.drop m ++ w.take m).lukasiewiczPath k =
-          (w.drop m ++ w.take m).lukasiewiczPath
-            ((w.drop m).length + (k - (w.length - m))) := by congr 1; simp [hlen]; omega
-      _ = (w.drop m).lukasiewiczPath (w.drop m).length +
-          (w.take m).lukasiewiczPath (k - (w.length - m)) :=
-        lukasiewiczPath_length_add_append _ _ _
-      _ = _ := by
-        have hdrop := hprefix (w.length - m)
-        rw [show m + (w.length - m) = w.length by omega] at hdrop
-        have htake := lukasiewiczPath_append_of_le_length (u := w.take m) (v := w.drop m)
-          (j := k - (w.length - m)) (by simp; omega)
-        rw [take_append_drop] at htake
-        rw [hlen]
-        omega
+/-- For a nonempty word, the Vervaat index is at most its length. -/
+theorem vervaatIndex_le_length {w : List ℕ} (hw : w ≠ []) : w.vervaatIndex ≤ w.length :=
+  ((vervaatIndex_eq_iff hw).1 rfl).2.1
 
 /-- Under the sum condition, rotating a word by its Vervaat index codes a tree. At the endpoint
 index `w.length`, this rotation is the word itself. -/
 theorem isForestCode_one_rotate_vervaatIndex {w : List ℕ} (hsum : w.sum + 1 = w.length) :
     (w.rotate w.vervaatIndex).IsForestCode 1 := by
   have hw : w ≠ [] := by rintro rfl; simp at hsum
-  obtain ⟨-, hmn, hlt, hle⟩ := (vervaatIndex_eq_iff hw).1 rfl
+  have hmn := vervaatIndex_le_length hw
+  obtain ⟨-, -, hlt, hle⟩ := (vervaatIndex_eq_iff hw).1 rfl
   have hend : w.lukasiewiczPath w.length = -1 := by
     rw [lukasiewiczPath_length]
     omega
@@ -190,8 +146,9 @@ theorem isForestCode_one_rotate_iff {w : List ℕ} (hsum : w.sum + 1 = w.length)
   · rintro rfl
     exact hcode
 
-/-- The endpoint form of the discrete Vervaat transform: a word already codes a tree exactly when
-its first minimum over positive times occurs at the endpoint. -/
+/-- Under the sum condition `w.sum + 1 = w.length`, the endpoint form of the discrete Vervaat
+transform says that a word already codes a tree exactly when its first minimum over positive times
+occurs at the endpoint. -/
 theorem isForestCode_one_iff_vervaatIndex_eq_length {w : List ℕ}
     (hsum : w.sum + 1 = w.length) :
     w.IsForestCode 1 ↔ w.vervaatIndex = w.length := by
@@ -200,7 +157,8 @@ theorem isForestCode_one_iff_vervaatIndex_eq_length {w : List ℕ}
     (List.length_pos_iff.mpr hw)
   rw [rotate_zero] at hzero
   rw [hzero]
-  obtain ⟨hm, hmn, -⟩ := (vervaatIndex_eq_iff hw).1 rfl
+  have hm := one_le_vervaatIndex w
+  have hmn := vervaatIndex_le_length hw
   rcases Nat.eq_or_lt_of_le hmn with heq | hlt
   · simp [heq]
   · rw [Nat.mod_eq_of_lt hlt]
