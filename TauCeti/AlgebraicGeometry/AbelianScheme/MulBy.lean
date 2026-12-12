@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Multiplication by an integer on an abelian scheme
@@ -230,21 +231,14 @@ theorem flat_mulBy_left (hn : ∀ s : S, (n : S.residueField s) ≠ 0 ∨ A.rela
     rw [pullback_map_mulBy]
     exact (A.isFinite_and_flat_and_surjective_baseChange_mulBy_left s (hn s)).2.1
 
-/-- An integer invertible on `S` is nonzero in every residue field of `S`. -/
-private lemma intCast_residueField_ne_zero_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) (s : S) :
-    (n : S.residueField s) ≠ 0 := by
-  have := hn.map (S.Γevaluation s).hom
-  rw [map_intCast] at this
-  exact this.ne_zero
-
 /-- **Multiplication by an integer invertible on the base is surjective.** -/
 theorem surjective_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) :
     Surjective (A.mulBy n).left :=
-  surjective_mulBy_left fun s ↦ .inl (intCast_residueField_ne_zero_of_isUnit hn s)
+  surjective_mulBy_left fun s ↦ .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
 
 /-- **Multiplication by an integer invertible on the base is flat.** -/
 theorem flat_mulBy_left_of_isUnit (hn : IsUnit (n : Γ(S, ⊤))) : Flat (A.mulBy n).left :=
-  flat_mulBy_left fun s ↦ .inl (intCast_residueField_ne_zero_of_isUnit hn s)
+  flat_mulBy_left fun s ↦ .inl (S.intCast_residueField_ne_zero_of_isUnit hn s)
 
 /-- **Flat surjective multiplication by `n` is an epimorphism**, being faithfully flat. -/
 instance epi_mulBy [Flat (A.mulBy n).left] [Surjective (A.mulBy n).left] : Epi (A.mulBy n) :=
