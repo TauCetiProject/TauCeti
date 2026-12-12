@@ -80,14 +80,19 @@ theorem bijective_mkₐ_comp_val_coinvariants_unipotentDefiningHopfIdeal_map_par
         (l.unipotentDefiningHopfIdeal.map
           (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of R H)
             (parabolicDefiningHopfIdeal l)).hom).coinvariants.val) := by
-  -- A function on `P(λ)` lies in the ideal of `Z(λ)` exactly when its restriction vanishes.
-  have hker := (CommHopfAlgCat.quotientMapOfLe_ker (_root_.CommHopfAlgCat.of R H)
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).symm
+  -- A function on `P(λ)` lies in the ideal of `Z(λ)` exactly when its restriction vanishes, so
+  -- the two quotients of `O(P(λ))` are identified by an isomorphism fixing every class.
+  have hker := CommHopfAlgCat.quotientMapOfLe_ker (_root_.CommHopfAlgCat.of R H)
+    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)
   rw [← kernelHopfIdeal_parabolicLimitToLeviCoordinateMap]
-  exact (Function.Bijective.of_comp_iff' (Ideal.quotEquivOfEq hker).bijective _).mp
+  have hbij := (Ideal.quotEquivOfEq hker).bijective.comp
     ((parabolicLimitToLeviCoordinateMap l)
       |>.bijective_mkₐ_comp_val_coinvariants_kernelHopfIdeal_of_leftInverse _
         (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l))
+  convert hbij using 1
+  funext x
+  simp only [Function.comp_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+    Ideal.quotEquivOfEq_mk]
 
 /-- Over a field, the coordinate map `O(Z(λ)) → O(P(λ))` of the limit morphism of the dynamic
 parabolic is faithfully flat. -/
