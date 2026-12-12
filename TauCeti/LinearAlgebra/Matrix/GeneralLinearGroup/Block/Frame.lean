@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Complementary blocks of invertible matrices
@@ -49,19 +50,29 @@ theorem toRows₂_coe_inv_mul_self (g : GL (b ⊕ a) R) :
 @[simp]
 theorem toRows₁_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
     k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 := by
-  rw [← toBlocks₁₁_mul_eq_toRows₁_mul_toCols₁, Units.inv_mul, toBlocks₁₁_one]
+  calc
+    -- These projections are submatrices selecting the first summand by `Sum.inl`.
+    _ = (k⁻¹.val * k.val).toBlocks₁₁ :=
+      Matrix.submatrix_mul_equiv _ _ Sum.inl (Equiv.refl _) Sum.inl
+    _ = 1 := by rw [Units.inv_mul, toBlocks₁₁_one]
 
 /-- The last rows of `k⁻¹` annihilate the first columns of `k`. -/
 @[simp]
 theorem toRows₂_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
     k⁻¹.val.toRows₂ * k.val.toCols₁ = 0 := by
-  rw [← toBlocks₂₁_mul_eq_toRows₂_mul_toCols₁, Units.inv_mul, toBlocks₂₁_one]
+  rw [← toCols₁_mul, k.toRows₂_coe_inv_mul_self]
+  -- Selecting the first columns of the last rows gives the lower-left block.
+  exact toBlocks₂₁_one
 
 /-- The last rows of `k⁻¹` form a left inverse to the last columns of `k`. -/
 @[simp]
 theorem toRows₂_inv_mul_toCols₂ (k : GL (b ⊕ a) R) :
     k⁻¹.val.toRows₂ * k.val.toCols₂ = 1 := by
-  rw [← toBlocks₂₂_mul_eq_toRows₂_mul_toCols₂, Units.inv_mul, toBlocks₂₂_one]
+  calc
+    -- These projections are submatrices selecting the last summand by `Sum.inr`.
+    _ = (k⁻¹.val * k.val).toBlocks₂₂ :=
+      Matrix.submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inr
+    _ = 1 := by rw [Units.inv_mul, toBlocks₂₂_one]
 
 /-- Two matrices have the same last rows of their inverses exactly when their relative
 matrix has the last rows of the identity. -/
@@ -115,17 +126,20 @@ theorem exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff (g k : GL (b ⊕ a)
     rw [hv, Matrix.mul_assoc, k.toRows₂_inv_mul_toCols₁, Matrix.mul_zero]
   let t := g⁻¹ * k
   have h₂₁ : t.val.toBlocks₂₁ = 0 := by
-    rw [Units.val_mul, toBlocks₂₁_mul_eq_toRows₂_mul_toCols₁, h]
+    rw [Units.val_mul]
+    calc
+      -- The lower-left block selects `Sum.inr` rows and `Sum.inl` columns.
+      _ = g⁻¹.val.toRows₂ * k.val.toCols₁ :=
+        (Matrix.submatrix_mul_equiv _ _ Sum.inr (Equiv.refl _) Sum.inl).symm
+      _ = 0 := h
   have ht : t.val = fromBlocks t.val.toBlocks₁₁ t.val.toBlocks₁₂ 0 t.val.toBlocks₂₂ := by
     rw [← h₂₁, fromBlocks_toBlocks]
-  have hd : IsUnit (t.val.toBlocks₁₁.det * t.val.toBlocks₂₂.det) := by
-    rw [← det_fromBlocks_zero₂₁ _ t.val.toBlocks₁₂, ← ht]
-    exact t.det.isUnit
-  have hunit := (Commute.all _ _).isUnit_mul_iff.mp hd
-  let u := GeneralLinearGroup.mk'' _ hunit.1
-  let v := GeneralLinearGroup.mk'' _ hunit.2
-  have hu : u.val = t.val.toBlocks₁₁ := GeneralLinearGroup.val_mk'' _ _
-  have hv : v.val = t.val.toBlocks₂₂ := GeneralLinearGroup.val_mk'' _ _
+  have hunit := t.isUnit
+  rw [ht, isUnit_fromBlocks_zero₂₁] at hunit
+  let u := hunit.1.unit
+  let v := hunit.2.unit
+  have hu : u.val = t.val.toBlocks₁₁ := hunit.1.unit_spec
+  have hv : v.val = t.val.toBlocks₂₂ := hunit.2.unit_spec
   have hcol : k.val.toCols₁ = g.val.toCols₁ * u.val := by
     rw [← mul_inv_cancel_left g k, Units.val_mul, toCols₁_mul]
     -- Use the upper-triangular shape of `g⁻¹ * k` for its first columns.
