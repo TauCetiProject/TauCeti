@@ -135,6 +135,26 @@ theorem continuous_asymptoticConeDilation (hcomparison : RayComparison p) :
   exact squeeze_zero (fun _ => dist_nonneg)
     (fun a => dist_asymptoticConeDilation_le hcomparison a.1 q.1 a.2 q.2) hboundlim
 
+/-- Two distances to points on the same cone ray determine the squared radius of a point
+when the dilation factor differs from one. -/
+theorem sub_one_mul_asymptoticConeRadius_sq (hcomparison : RayComparison p)
+    (z : AsymptoticCone p hcomparison) (r : ℝ≥0) (y : AsymptoticCone p hcomparison) :
+    ((r : ℝ) - 1) * (asymptoticConeRadius hcomparison y : ℝ) ^ 2 =
+      (r : ℝ) * dist y z ^ 2 -
+        dist y (asymptoticConeDilation hcomparison r z) ^ 2 +
+        (r : ℝ) * ((r : ℝ) - 1) * (asymptoticConeRadius hcomparison z : ℝ) ^ 2 := by
+  obtain ⟨⟨a, A⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison y
+  obtain ⟨⟨b, B⟩, rfl⟩ := surjective_asymptoticConeProjection hcomparison z
+  have hdist (s : ℝ≥0) :
+      dist (asymptoticConeProjection hcomparison (a, A))
+        (asymptoticConeProjection hcomparison (s, B)) ^ 2 =
+        ((a : ℝ) - s) ^ 2 + (a : ℝ) * s * dist A B ^ 2 := by
+    rw [dist_asymptoticConeProjection, Real.sq_sqrt (by positivity)]
+  rw [asymptoticConeDilation_projection, asymptoticConeRadius_projection,
+    asymptoticConeRadius_projection, hdist b, hdist (r * b)]
+  push_cast
+  ring
+
 /-- The positive-radius locus of the metric cone. -/
 abbrev AsymptoticConePositive (p : X) (hcomparison : RayComparison p) :=
   {a : AsymptoticCone p hcomparison // 0 < asymptoticConeRadius hcomparison a}
