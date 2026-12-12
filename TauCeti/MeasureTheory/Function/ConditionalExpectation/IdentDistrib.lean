@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Relative conditional expectations and equality of joint laws
