@@ -92,13 +92,14 @@ is Zariski-locally zero. -/
 theorem isZariskiLocallyZero_kernel_transferDescent
     (hperm : (permutedPairs f p).IsZariskiLocallyTop ι) :
     IsZariskiLocallyZero ι (kernel (transferDescent f p)) :=
-  isZariskiLocallyZero_kernel_of_factor ι (transferDescent f p) fun c ↦
-    ⟨_, (cancel_epi ((transferProj f p).app c)).mp <| by
-      rw [← Category.assoc, ← NatTrans.comp_app, transferProj_comp_transferDescent]
-      exact freeDesc_extend_mod_zariskiLocallyZero ι p c ((transferProj f p).app c)
-        fun w₀ w₁ hw ↦ by
-          rw [← map_sub]
-          exact transferProj_sub_mem_zariskiLocallyZeroSubgroup ι f p hperm hw⟩
+  isZariskiLocallyZero_kernel_of_factor ι (transferDescent f p) fun c ↦ by
+    obtain ⟨ψ, hfac, _⟩ := exists_freeDesc_mod_zariskiLocallyZero ι p c ((transferProj f p).app c)
+      fun w₀ w₁ hw ↦ by
+        rw [← map_sub]
+        exact transferProj_sub_mem_zariskiLocallyZeroSubgroup ι f p hperm hw
+    refine ⟨ψ, (cancel_epi ((transferProj f p).app c)).mp ?_⟩
+    rw [← Category.assoc, ← NatTrans.comp_app, transferProj_comp_transferDescent]
+    exact hfac
 
 /-- **Zariski descent for the transfer map.** If `Subfunctor.range p` and `permutedPairs f p` are
 Zariski-locally everything for `ι`, then `transferDescent f p` is an `Ext`-equivalence for every
@@ -127,10 +128,11 @@ theorem precomp_free_injective_of_isZariskiLocallyTop
     (hperm : (permutedPairs f p).IsZariskiLocallyTop ι) (n : ℕ)
     (hcard : Function.Injective
       (fun x : Ext.{t} (V ⋙ AddCommGrpCat.free) F n ↦ Fintype.card J • x)) :
-    Function.Injective (fun x : Ext.{t} (V ⋙ AddCommGrpCat.free) F n ↦
-      (Ext.mk₀ (Functor.whiskerRight p' AddCommGrpCat.free)).comp x (zero_add n)) :=
-  precomp_free_injective_of_transfer f p hf
-    (isExtEquivFor_transferDescent_of_isZariskiLocallyTop ι hF f p hsurj hperm) n hcard
+    Function.Injective ((Ext.mk₀ (Functor.whiskerRight p' AddCommGrpCat.free)).precomp F
+      (zero_add n)) :=
+  precomp_free_injective_of_transfer f p hf n
+    ((isExtEquivFor_transferDescent_of_isZariskiLocallyTop ι hF f p hsurj hperm).bijective
+      n).injective hcard
 
 end ZariskiTransfer
 

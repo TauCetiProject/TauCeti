@@ -207,32 +207,33 @@ theorem isZariskiLocallyZero_cokernel_of_epi_free {Y : C ⥤ Type w}
     exact hkill d (Y.map g y) hg
 
 /-- Given `u : E ⟶ Y` and `π : (E ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c` whose differences on
-`u`-fibers lie in `zariskiLocallyZeroSubgroup ι M c`, `Function.extend` gives a homomorphism
-`(Y ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c` factoring
-`π ≫ mk'` through `ℤ[u].app c`. -/
-theorem freeDesc_extend_mod_zariskiLocallyZero {E Y : C ⥤ Type w}
+`u`-fibers lie in `zariskiLocallyZeroSubgroup ι M c`, there exists a homomorphism
+`ψ : (Y ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c` factoring
+`π ≫ mk'` through `ℤ[u].app c` and vanishing on generators outside the range of `u.app c`. -/
+theorem exists_freeDesc_mod_zariskiLocallyZero {E Y : C ⥤ Type w}
     {M : C ⥤ AddCommGrpCat.{w}} (u : E ⟶ Y) (c : C)
     (π : (E ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c)
     (hfib : ∀ w₀ w₁ : E.obj c, u.app c w₀ = u.app c w₁ →
       π (AddCommGrpCat.freeMk w₀) - π (AddCommGrpCat.freeMk w₁) ∈
         zariskiLocallyZeroSubgroup ι M c) :
-    (Functor.whiskerRight u AddCommGrpCat.free).app c ≫
-      AddCommGrpCat.freeDesc (Function.extend (u.app c)
-        (fun w ↦ (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)
-          (π (AddCommGrpCat.freeMk w)) :
-          AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c)))
-        0) =
-      π ≫ AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)) := by
-  have hft : Function.FactorsThrough
-      (fun w : E.obj c ↦ (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)
-        (π (AddCommGrpCat.freeMk w)) :
-        AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c)))
-      (u.app c) := fun w₀ w₁ hw ↦
+    ∃ ψ : (Y ⋙ AddCommGrpCat.free).obj c ⟶
+        AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c),
+      (Functor.whiskerRight u AddCommGrpCat.free).app c ≫ ψ =
+        π ≫ AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)) ∧
+      ∀ y : Y.obj c, (¬ ∃ x : E.obj c, u.app c x = y) →
+        ψ (AddCommGrpCat.freeMk y) = 0 := by
+  let Q := AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c)
+  let g : E.obj c → Q :=
+    fun w ↦ QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c) (π (AddCommGrpCat.freeMk w))
+  let z : Y.obj c → Q := 0
+  have hft : Function.FactorsThrough g (u.app c) := fun w₀ w₁ hw ↦
     QuotientAddGroup.eq_iff_sub_mem.mpr (hfib w₀ w₁ hw)
-  refine AddCommGrpCat.free_hom_ext fun w ↦ ?_
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
-    AddCommGrpCat.free_map_apply, AddCommGrpCat.freeDesc_apply]
-  exact hft.extend_apply 0 w
+  refine ⟨AddCommGrpCat.freeDesc (Function.extend (u.app c) g z), ?_, fun y hy ↦ ?_⟩
+  · rw [Functor.whiskerRight_app, AddCommGrpCat.free_map_comp_freeDesc, hft.extend_comp z]
+    refine AddCommGrpCat.free_hom_ext fun w ↦ ?_
+    rw [AddCommGrpCat.freeDesc_apply, ConcreteCategory.comp_apply, AddCommGrpCat.ofHom_apply]
+  · rw [AddCommGrpCat.freeDesc_apply]
+    exact Function.extend_apply' g z y hy
 
 end ZariskiLocallyZero
 
@@ -275,10 +276,9 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
     (⟨(x₁, x₂), hux⟩ : (fiberPairFunctor u).obj c) _ fun d f hf ↦ by
       rw [map_sub, (U.preimage u).cokernel_map_cokernel_π_freeMk,
         (U.preimage u).cokernel_map_cokernel_π_freeMk]
-      let p : (fiberPairFunctor u).obj c := ⟨(x₁, x₂), hux⟩
       have hp := (Subfunctor.mem_sameClassLocus_iff u U _).mp hf
-      have hfst : ((fiberPairFunctor u).map f p).val.fst = E.map f x₁ := rfl
-      have hsnd : ((fiberPairFunctor u).map f p).val.snd = E.map f x₂ := rfl
+      have hfst := fiberPairFunctor_map_val_fst u f ⟨(x₁, x₂), hux⟩
+      have hsnd := fiberPairFunctor_map_val_snd u f ⟨(x₁, x₂), hux⟩
       rw [hfst, hsnd] at hp
       rcases hp with heq | ⟨h₁, h₂⟩
       · rw [heq, sub_self]
@@ -301,40 +301,28 @@ private theorem exists_factor_relFreeMap_mod_zariskiLocallyZero (ι : C ⥤ Comm
   let QE := cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
   let πE : E ⋙ AddCommGrpCat.free ⟶ QE := cokernel.π _
   let πY := cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)
-  let H := zariskiLocallyZeroSubgroup ι QE c
-  let ψfun : Y.obj c → AddCommGrpCat.of (QE.obj c ⧸ H) :=
-    Function.extend (u.app c)
-      (fun x ↦ (QuotientAddGroup.mk' H (πE.app c (AddCommGrpCat.freeMk x)) :
-        AddCommGrpCat.of (QE.obj c ⧸ H)))
-      0
-  let ψ : (Y ⋙ AddCommGrpCat.free).obj c ⟶ AddCommGrpCat.of (QE.obj c ⧸ H) :=
-    AddCommGrpCat.freeDesc ψfun
-  have hfac := freeDesc_extend_mod_zariskiLocallyZero ι u c (πE.app c)
+  obtain ⟨ψ, hfac, hzero⟩ := exists_freeDesc_mod_zariskiLocallyZero ι u c (πE.app c)
     fun w₀ w₁ hw ↦ sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus ι u U hinj hw
   have hψU : (Functor.whiskerRight U.ι AddCommGrpCat.free).app c ≫ ψ = 0 :=
     AddCommGrpCat.free_hom_ext fun y ↦ by
       rw [ConcreteCategory.comp_apply, Functor.whiskerRight_app, AddCommGrpCat.free_map_apply,
-        Subfunctor.ι_app, AddCommGrpCat.zero_apply, AddCommGrpCat.freeDesc_apply]
+        Subfunctor.ι_app, TypeCat.ofHom_apply, AddCommGrpCat.zero_apply]
       by_cases hex : ∃ x : E.obj c, u.app c x = y.val
       · obtain ⟨x, hx⟩ := hex
         have hxU : x ∈ (U.preimage u).obj c := by
           rw [Subfunctor.preimage_obj, Set.mem_preimage, hx]; exact y.property
         have hstep := ConcreteCategory.congr_hom hfac (AddCommGrpCat.freeMk x)
         rw [ConcreteCategory.comp_apply, Functor.whiskerRight_app, AddCommGrpCat.free_map_apply,
-          AddCommGrpCat.freeDesc_apply, ConcreteCategory.comp_apply] at hstep
-        dsimp only [ψfun]
-        rw [TypeCat.ofHom_apply, ← hx, hstep,
-          (U.preimage u).cokernel_π_free_app_freeMk_of_mem hxU, map_zero]
-      · exact Function.extend_apply' _ _ _ hex
+          ConcreteCategory.comp_apply, AddCommGrpCat.ofHom_apply] at hstep
+        rw [← hx, hstep, (U.preimage u).cokernel_π_free_app_freeMk_of_mem hxU, map_zero]
+      · exact hzero y.val hex
   let ev := (evaluation C AddCommGrpCat.{w}).obj c
   refine ⟨(PreservesCokernel.iso ev (Functor.whiskerRight U.ι AddCommGrpCat.free)).hom ≫
       cokernel.desc (ev.map (Functor.whiskerRight U.ι AddCommGrpCat.free)) ψ hψU,
     (cancel_epi (πE.app c)).mp ?_⟩
   have hrel : πE.app c ≫ (Subfunctor.relFreeMap u U).app c =
-      (Functor.whiskerRight u AddCommGrpCat.free).app c ≫ πY.app c :=
-    AddCommGrpCat.free_hom_ext fun x ↦ by
-      rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, Functor.whiskerRight_app,
-        AddCommGrpCat.free_map_apply, Subfunctor.relFreeMap_app_cokernel_π_freeMk u U x]
+      (Functor.whiskerRight u AddCommGrpCat.free).app c ≫ πY.app c := by
+    simpa only [NatTrans.comp_app] using NatTrans.congr_app (Subfunctor.cokernel_π_relFreeMap u U) c
   rw [← Category.assoc, hrel, Category.assoc, ← Category.assoc (πY.app c),
     ← evaluation_obj_map (C := C) (D := AddCommGrpCat.{w}) c πY,
     PreservesCokernel.π_iso_hom ev (Functor.whiskerRight U.ι AddCommGrpCat.free),
@@ -354,9 +342,9 @@ theorem isZariskiLocallyZero_kernel_of_factor (ι : C ⥤ CommRingCat.{w'})
     have hker := congrArg (fun g ↦ g.app c k) (kernel.condition α)
     simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
       AddCommGrpCat.zero_apply] at hker
-    have hqzero : (AddCommGrpCat.ofHom (QuotientAddGroup.mk'
-        (zariskiLocallyZeroSubgroup ι M c))) ((kernel.ι α).app c k) = 0 := by
-      rw [← hfac, ConcreteCategory.comp_apply, hker, map_zero]
+    have hqzero : QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)
+        ((kernel.ι α).app c k) = 0 := by
+      rw [← AddCommGrpCat.ofHom_apply, ← hfac, ConcreteCategory.comp_apply, hker, map_zero]
     rw [mem_zariskiLocallyZeroSubgroup_iff, ← (kernel.ι α).annihilatorSubfunctor_app_of_mono k]
     exact (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
       ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
