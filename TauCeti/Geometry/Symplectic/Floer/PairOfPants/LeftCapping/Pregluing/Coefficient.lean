@@ -12,17 +12,20 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Input
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
-# The coefficient field along the capped input-exchange family pre-glued at its input end
+# The coefficient field on the capped surface pre-glued at its input end
 
 The left unit of the pair-of-pants product is compared with continuation maps along the
-input-exchange family capped at `0`, `K_c = TauCeti.Floer.cappedExchangePerturbation H L c`,
-`0 ≤ c ≤ 1`, on the capped surface `ℂ ∖ {1}` (`TauCeti.Floer.cappedDomain`), in the real
-coordinates `ℝ × ℝ ≃ ℂ`, with the cylindrical weight `ρ_c` of the capped surface
-(`TauCeti.Floer.cappedCylindricalWeight`). Let `u` solve the Floer equation of `K_c`, converging
-along the input end at `1` to an orbit `x` of `H_1`, and let `v` be a Floer cylinder breaking off
-there. The broken configuration is pre-glued by `w_R = preglueEnd 1 x u v R`
-(`TauCeti.Floer.preglueEnd`), which is `u` up to the height `R - 1` of the input end and the
-translate of `v` beyond `R + 1`.
+input-exchange family capped at `0` on the capped surface `ℂ ∖ {1}`
+(`TauCeti.Floer.cappedDomain`), in the real coordinates `ℝ × ℝ ≃ ℂ`, with the cylindrical weight
+`ρ_c` of the capped surface (`TauCeti.Floer.cappedCylindricalWeight`). Let `(K_s, K_t)` be Floer
+data which are `C²` on the capped surface and are the pair-of-pants datum beyond some height of
+the input end at `1`, as the members `TauCeti.Floer.cappedExchangePerturbation H L c` of that
+family are (`TauCeti.Floer.contDiffAt_uncurry_cappedExchangePerturbation`,
+`TauCeti.Floer.cappedExchangePerturbation_eq_of_pos_fst_positiveEndCoord_one`). Let `u` solve the
+Floer equation of these data, converging along the input end to an orbit `x` of `H_1`, and let `v`
+be a Floer cylinder breaking off there. The broken configuration is pre-glued by
+`w_R = preglueEnd 1 x u v R` (`TauCeti.Floer.preglueEnd`), which is `u` up to the height `R - 1`
+of the input end and the translate of `v` beyond `R + 1`.
 
 This file checks that the coefficient field on conformal jets of `D_{w_R}`, for the weight `ρ_c`,
 is *glued* from those of `D_u` and of `D_v`: for every `δ > 0` and every large `R`, it is
@@ -30,7 +33,7 @@ essentially bounded independently of `R` on the capped surface, within `δ` of t
 the height `R` of the input end, and, read along the band chart of the capped surface
 (`TauCeti.Floer.cappedBandChart`), within `δ` of the rotated coefficient field of `D_v`
 translated by `2R` beyond it
-(`exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedExchange`, in the
+(`exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain`, in the
 namespace `TauCeti.SymplecticForm`).
 These are the hypotheses on the glued operator of the linear gluing theorems at the input end of
 the capped surface
@@ -41,16 +44,18 @@ with the convergence of both coefficient fields to the end model of `x`, which t
 The statement reduces to the gluing of a Floer cylinder at an end of the pair of pants
 (`TauCeti.SymplecticForm.exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued`).
 
-* **The data.** Beyond the height `0` of the input end the capped datum is the pair-of-pants
-  datum (`TauCeti.Floer.cappedExchangePerturbation_eq_of_pos_fst_positiveEndCoord_one`), and the
-  capped surface contains the pair of pants `S = ℂ ∖ {0, 1}`, which misses only the point `0`.
+* **The data.** The capped surface contains the pair of pants `S = ℂ ∖ {0, 1}`, which misses only
+  the point `0`, so the data are `C²` on `S` too.
 * **The weights.** The weight `ρ_c(w) = max(|w|², 1/4)⁻¹ + |w - 1|⁻²` is at most the cylindrical
-  weight `ρ(w) = |w|⁻² + |w - 1|⁻²` of the pair of pants, so on `S` the coefficient field for `ρ`
-  is at most that for `ρ_c`; this turns the bound on `D_u` for `ρ_c` into the one for `ρ` which
-  the pair-of-pants statement takes. The two weights agree off the disc `|w| < 1/2`
-  (`TauCeti.Floer.cappedCylindricalWeight_eq_cylindricalWeight`), which contains the part of the
-  input end beyond the height `0`, so there the coefficient fields and the jet coefficients of the
-  transfer of the two weights agree.
+  weight `ρ(w) = |w|⁻² + |w - 1|⁻²` of the pair of pants
+  (`TauCeti.Floer.cappedCylindricalWeight_le_cylindricalWeight`), so on `S` the coefficient field
+  for `ρ` is at most that for `ρ_c`
+  (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_le_of_weight_le`); this turns the bound on
+  `D_u` for `ρ_c` into the one for `ρ` which the pair-of-pants statement takes. The two weights
+  agree off the disc `|w| < 1/2` (`TauCeti.Floer.cappedCylindricalWeight_eq_cylindricalWeight`).
+  The part of the input end beyond the height `0` lies outside this disc, so there the
+  coefficient fields and the jet coefficients of the transfer of the two weights agree
+  (`TauCeti.Floer.transferCoeff_cappedBandChart_eq_positiveEndBandChart`).
 * **The disc `|w| < 1/2`.** It lies below the height `0` of the input end, where `w_R` is `u`
   near every point for `R > 1`, so there the coefficient fields of `D_{w_R}` and of `D_u` are
   equal.
@@ -64,12 +69,12 @@ Fredholm, then `D_{w_R}` is Fredholm with `ind D_{w_R} = ind D_u + ind D_v`.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedExchange`: the
-  coefficient field along the capped input-exchange family pre-glued at its input end is glued.
-* `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_cappedExchange`
-  gives uniformly bounded right inverses along it.
-* `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_cappedExchange`: the
-  additivity of the index along it.
+* `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain`: the
+  coefficient field on the capped surface pre-glued at its input end is glued.
+* `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_cappedDomain`
+  gives uniformly bounded right inverses there.
+* `eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_cappedDomain`: the
+  additivity of the index there.
 
 ## References
 
@@ -90,60 +95,9 @@ namespace TauCeti.SymplecticForm
 
 open Floer
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {c : ℝ}
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-! ### Comparing the two weights -/
-
-/-- On the pair of pants, the cylindrical weight of the capped surface is at most the cylindrical
-weight of the pair of pants. -/
-private theorem cappedCylindricalWeight_le_cylindricalWeight {z : ℝ × ℝ}
-    (hz : z ∈ thricePuncturedSphereReal) : cappedCylindricalWeight z ≤ cylindricalWeight z := by
-  rw [cappedCylindricalWeight_apply, cylindricalWeight_apply]
-  exact add_le_add_left (inv_anti₀ (Complex.normSq_pos.2 (mem_thricePuncturedSphereReal_iff.1 hz).1)
-    (le_max_left _ _)) _
-
-/-- **The coefficient field for the larger weight is the smaller one.** On the pair of pants, the
-coefficient field of the linearized Floer operator on the conformal jets of its cylindrical weight
-is at most that on the conformal jets of the cylindrical weight of the capped surface: the two
-differ only in the factor `ρ^{-1/2}` of the zeroth-order part. -/
-private theorem norm_floerConformalJetCoeff_cylindricalWeight_le (ω : SymplecticForm V)
-    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {z : ℝ × ℝ}
-    (hz : z ∈ thricePuncturedSphereReal) :
-    ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u z‖ ≤
-      ‖ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z‖ := by
-  have hρc : 0 < √(cappedCylindricalWeight z) := Real.sqrt_pos.2
-    (isWeight_cappedCylindricalWeight.pos z
-      (mem_cappedDomain.1 (thricePuncturedSphereReal_subset_cappedDomain hz)))
-  have hρ : 0 < √(cylindricalWeight z) := Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hz)
-  set l := √(cappedCylindricalWeight z) / √(cylindricalWeight z) with hl
-  have hl1 : l ≤ 1 :=
-    div_le_one_of_le₀ (Real.sqrt_le_sqrt (cappedCylindricalWeight_le_cylindricalWeight hz))
-      hρ.le
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
-  -- Rescaling the value of the jet by `l` turns the weight `ρ_c` into `ρ`.
-  have hw : ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u z w =
-      ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u z (l • w.1, w.2) := by
-    rw [floerConformalJetCoeff_apply, floerConformalJetCoeff_apply, map_smul, smul_smul, hl,
-      inv_mul_eq_div, div_div_cancel_left₀ hρc.ne']
-  have hn : ‖((l • w.1, w.2) : V × V × V)‖ ≤ ‖w‖ := by
-    rw [Prod.norm_def, Prod.norm_def w]
-    refine max_le_max ?_ le_rfl
-    rw [norm_smul, Real.norm_of_nonneg (by rw [hl]; positivity)]
-    exact mul_le_of_le_one_left (norm_nonneg _) hl1
-  rw [hw]
-  exact (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_left hn (norm_nonneg _))
-
-omit [FiniteDimensional ℝ V] in
-/-- Beyond the height `0` of the input end, the jet coefficient of the transfer along the band
-chart of the capped surface, for its cylindrical weight, is that along the positive end chart of
-the input end of the pair of pants, for the cylindrical weight of the pair of pants. -/
-private theorem transferCoeff_cappedBandChart_eq {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) (β : ℝ × ℝ → ℝ) :
-    cappedBandChart.transferCoeff (V := V) cappedCylindricalWeight β ζ =
-      (positiveEndBandChart one).transferCoeff cylindricalWeight β ζ := by
-  refine ContinuousLinearMap.ext fun w ↦ ?_
-  rw [cappedBandChart.transferCoeff_apply, (positiveEndBandChart one).transferCoeff_apply,
-    cappedBandChart_chart, cappedBandChart_scale, positiveEndBandChart_chart,
-    positiveEndBandChart_scale, cappedCylindricalWeight_positiveEndChart (by decide) hζ]
+/-! ### Reduction to the pair of pants -/
 
 /-- **The disc `|w| < 1/2` lies below the input end.** At a point of the capped surface in the disc
 `|w| < 1/2`, for `R > 1`, the coefficient field on conformal jets along the pre-glued map
@@ -174,20 +128,8 @@ private theorem floerConformalJetCoeff_cappedCylindricalWeight_comp_transferCoef
       (ω.floerConformalJetCoeff cylindricalWeight J Ks Kt f (positiveEndChart one ζ)).comp
         ((positiveEndBandChart one).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) := by
   rw [ω.floerConformalJetCoeff_congr_weight J Ks Kt f
-    (cappedCylindricalWeight_positiveEndChart (by decide) hζ), transferCoeff_cappedBandChart_eq hζ]
-
-/-- Beyond the height `0` of the input end, read along its positive end chart, the capped
-input-exchange datum is the pair-of-pants datum. -/
-private theorem cappedExchangePerturbation_positiveEndChart_one {X : Type*}
-    {H : Puncture → ℝ → X → ℝ}
-    {L : ℝ} (hL : 0 ≤ L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) (e : ℂ) :
-    (fun y ↦ cappedExchangePerturbation H L c
-        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y e) =
-      fun y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y e
-    := by
-  have hpos : 0 < (positiveEndCoord one (positiveEndChart one ζ)).1 := by
-    rwa [fst_positiveEndCoord_positiveEndChart]
-  simp only [cappedExchangePerturbation_eq_of_pos_fst_positiveEndCoord_one (H := H) hL hc₀ hc₁ hpos]
+    (cappedCylindricalWeight_positiveEndChart (by decide) hζ),
+    transferCoeff_cappedBandChart_eq_positiveEndBandChart hζ]
 
 /-- **The bound on `D_u` for the weight of the pair of pants.** On the pair of pants, the
 coefficient field on the conformal jets of its cylindrical weight, of a `C¹` map along `C¹` data,
@@ -204,13 +146,17 @@ private theorem memLp_floerConformalJetCoeff_cylindricalWeight (ω : SymplecticF
     MemLp (ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u) ∞
       (volume.restrict thricePuncturedSphereReal) := by
   have hS := isOpen_thricePuncturedSphereReal.measurableSet
+  have hSU := thricePuncturedSphereReal_subset_cappedDomain
   refine memLp_top_of_bound ((ω.continuousOn_floerConformalJetCoeff isWeight_cylindricalWeight hJ
     hKs hKt hu).aestronglyMeasurable hS)
     (lpNorm (ω.floerConformalJetCoeff cappedCylindricalWeight J Ks Kt u) ∞
       (volume.restrict cappedDomain)) ?_
-  filter_upwards [ae_restrict_mem hS, ae_restrict_of_ae_restrict_of_subset
-    thricePuncturedSphereReal_subset_cappedDomain (ae_le_lpNorm_exponent_top hM)] with z hz hzM
-  exact (norm_floerConformalJetCoeff_cylindricalWeight_le ω J Ks Kt u hz).trans hzM
+  filter_upwards [ae_restrict_mem hS, ae_restrict_of_ae_restrict_of_subset hSU
+    (ae_le_lpNorm_exponent_top hM)] with z hz hzM
+  exact (ω.norm_floerConformalJetCoeff_le_of_weight_le J Ks Kt u
+    (isWeight_cappedCylindricalWeight.pos z (mem_cappedDomain.1 (hSU hz)))
+    (cappedCylindricalWeight_le_cylindricalWeight (mem_thricePuncturedSphereReal_iff.1 hz).1)).trans
+    hzM
 
 /-- **From the weight of the pair of pants to that of the capped surface.** For `R > 1`, let `M'`
 and `M` be the coefficient fields on conformal jets along `w_R = preglueEnd 1 x u v R` and along
@@ -258,17 +204,19 @@ private theorem ae_floerConformalJetCoeff_preglueEnd_one_cappedCylindricalWeight
 
 /-! ### The glued coefficient field -/
 
-/-- **The linearized operator along the capped input-exchange family pre-glued at its input end is
-glued.** For `L > 4`, `0 ≤ c ≤ 1` and one-periodic jointly `C²` Hamiltonians `H`, let `K_c` be the
-capped input-exchange datum `TauCeti.Floer.cappedExchangePerturbation H L c` on the capped surface
-`ℂ ∖ {1}`, and `J` structures `C¹` along the capped surface which are `J_1(t)` at the points of the
-positive end chart `φ'_1` of the input end beyond the height `T₀ ≥ 2`, for a `C¹` family `J_1` of
-period one. Let `x` be a one-periodic orbit of `H_1`, let `u` be `C¹` on the capped surface and a
-solution of the Floer equation of `(J, K_c)` beyond the height `T₀` of the input end, and let `v`
-be a `C¹` Floer cylinder for `J_1(t)` and `H_1(t) dt`, of period one in `t`, with bounded
-coefficients. Suppose that `u ∘ φ'_1` converges to `x` in `C¹` at the exponential rate `κ > 0` as
-`s → ∞`, and `v` as `s → -∞`, and that the coefficient field `M` of `D_u` on the conformal jets
-of the cylindrical weight `ρ_c` of the capped surface is essentially bounded there.
+/-- **The linearized operator on the capped surface pre-glued at its input end is glued.** For
+one-periodic Hamiltonians `H` with `H_1` jointly `C²`, let `J` be structures `C¹` along the capped
+surface `ℂ ∖ {1}` which are `J_1(t)` at the points of the positive end chart `φ'_1` of the input
+end beyond the height `T₀ ≥ 2`, for a `C¹` family `J_1` of period one. Let `(K_s, K_t)` be data
+`C²` on the capped surface which are the pair-of-pants datum at the points of `φ'_1` beyond the
+height `T₀`, such as the capped input-exchange datum
+`TauCeti.Floer.cappedExchangePerturbation H L c` for `L > 4` and `0 ≤ c ≤ 1`. Let `x` be a
+one-periodic orbit of `H_1`, let `u` be `C¹` on the capped surface and a solution of the Floer
+equation of `(J, K_s, K_t)` beyond the height `T₀` of the input end, and let `v` be a `C¹` Floer
+cylinder for `J_1(t)` and `H_1(t) dt`, of period one in `t`, with bounded coefficients. Suppose
+that `u ∘ φ'_1` converges to `x` in `C¹` at the exponential rate `κ > 0` as `s → ∞`, and `v` as
+`s → -∞`, and that the coefficient field `M` of `D_u` on the conformal jets of the cylindrical
+weight `ρ_c` of the capped surface is essentially bounded there.
 
 Then the rotated coefficient field `N` of `D_v` is essentially bounded, `M` read along the band
 chart of the capped surface and `N` converge to the end model of `x` as `s → +∞` and `s → -∞`,
@@ -279,23 +227,27 @@ along the band chart, within `δ` of the translate `N(s - 2R, t)` beyond it. The
 hypotheses of the linear gluing theorems at the input end of the capped surface
 (`TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_cappedEndGluing`,
 `TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_cappedEndGluing_eq`). -/
-theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedExchange
+theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J₁ : ℝ → V → AlmostComplexStructure V}
+    (hHs : ContDiff ℝ 2 (uncurry (H one))) {J₁ : ℝ → V → AlmostComplexStructure V}
     (hJ₁ : ContDiff ℝ 1 fun p : ℝ × V ↦ (J₁ p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJ₁p : Periodic J₁ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     {T₀ : ℝ} (hT₀ : 2 ≤ T₀) (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart one ζ) = J₁ ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hKs : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hK : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      Ks (positiveEndChart one ζ) = (fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y 1) ∧
+      Kt (positiveEndChart one ζ) = fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y Complex.I)
     {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H one t) (x t)) t)
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u cappedDomain)
     (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart one ζ) (u (positiveEndChart one ζ)))
-      (ω.perturbedFDeriv
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-        u (positiveEndChart one ζ) : ℝ × ℝ →ₗ[ℝ] V))
+      (ω.perturbedFDeriv Ks Kt u (positiveEndChart one ζ) : ℝ × ℝ →ₗ[ℝ] V))
     (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hvF : ∀ z, ω.floerOperator (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
@@ -312,18 +264,14 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
       ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (H one t) (x t))‖ ≤ C * Real.exp (κ * s))
     (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-      u) ∞ (volume.restrict cappedDomain)) :
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+      (volume.restrict cappedDomain)) :
     MemLp (fun ζ ↦ (endModelRotation one (fun t ↦ J₁ t (v (ζ.1, t))) ζ).comp
         (ω.floerJetCoeff (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           (fun p ↦ H one p.2) v ζ)) ∞ StripSobolev.stripMeasure ∧
     TendstoUniformlyOn (fun s t ↦ (ω.floerConformalJetCoeff cappedCylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-        u (positiveEndChart one (s, t))).comp
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+        (positiveEndChart one (s, t))).comp
           (cappedBandChart.transferCoeff cappedCylindricalWeight (fun _ ↦ 1) (s, t)))
       (fun t ↦ endModelCoeff one (fun t ↦ J₁ t (x t))
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H one t)) (x t)) (0, t)) atTop (Icc 0 1) ∧
@@ -335,67 +283,42 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H one t)) (x t)) (0, t)) atBot (Icc 0 1) ∧
     ∃ B, ∀ δ > 0, ∀ᶠ R in atTop,
       MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-          (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-            Complex.I)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd one x u v R)) ∞ (volume.restrict cappedDomain) ∧
       (∀ᵐ z ∂volume.restrict cappedDomain,
         ‖ω.floerConformalJetCoeff cappedCylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-          (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-            Complex.I)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd one x u v R) z‖ ≤ B) ∧
       (∀ᵐ z ∂volume.restrict cappedDomain, (positiveEndCoord one z).1 < R →
         ‖ω.floerConformalJetCoeff cappedCylindricalWeight
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-              Complex.I)
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
             (preglueEnd one x u v R) z -
           ω.floerConformalJetCoeff cappedCylindricalWeight
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-              Complex.I)
-            u z‖ ≤ δ) ∧
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ δ) ∧
       (∀ᵐ ζ ∂StripSobolev.stripMeasure, R ≤ ζ.1 →
         ‖(ω.floerConformalJetCoeff cappedCylindricalWeight
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-              Complex.I)
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
             (preglueEnd one x u v R) (positiveEndChart one ζ)).comp
               (cappedBandChart.transferCoeff cappedCylindricalWeight (fun _ ↦ 1) ζ) -
           (endModelRotation one (fun t ↦ J₁ t (v (ζ.1 - 2 * R, t))) (ζ.1 - 2 * R, ζ.2)).comp
             (ω.floerJetCoeff (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap)
               (fun _ _ ↦ 0) (fun p ↦ H one p.2) v (ζ.1 - 2 * R, ζ.2))‖ ≤ δ) := by
   set Jl : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap
-  set Ks : ℝ × ℝ → V → ℝ :=
-    fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1
-  set Kt : ℝ × ℝ → V → ℝ :=
-    fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I
   -- On the input end at `1` the end Hamiltonian is `H_1` itself.
   have hHe : positiveEndHamiltonian H one = H one :=
     positiveEndHamiltonian_of_endSign_eq_one _ endSign_one
   have hSU := thricePuncturedSphereReal_subset_cappedDomain
   have hJ' (z : ℝ × ℝ) (hz : z ∈ cappedDomain) (y : V) : ContDiffAt ℝ 1 (uncurry Jl) (z, y) := by
     simpa only [uncurry_def] using hJ z hz y
-  have hK (z : ℝ × ℝ) (hz : z ∈ cappedDomain) (y : V) (e : ℂ) :=
-    contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c (mem_cappedDomain.1 hz) y e
   -- The gluing of a Floer cylinder at the end `1` of the pair of pants.
   obtain ⟨hN, hMG, hNG, B, hB⟩ :=
-    ω.exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued hH one (hHs one) hJ₁
-      hJ₁p (fun z hz y ↦ hJ z (hSU hz) y) hT₀ hJeq (fun z hz y ↦ hK z (hSU hz) y 1)
-      (fun z hz y ↦ hK z (hSU hz) y Complex.I)
-      (fun ζ hζ ↦ ⟨cappedExchangePerturbation_positiveEndChart_one (by linarith) hc₀ hc₁
-        (by linarith) 1, cappedExchangePerturbation_positiveEndChart_one (by linarith) hc₀ hc₁
-        (by linarith) Complex.I⟩) (by simpa only [hHe] using hx) hxp
+    ω.exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued hH one hHs hJ₁ hJ₁p
+      (fun z hz y ↦ hJ z (hSU hz) y) hT₀ hJeq (fun z hz y ↦ hKs z (hSU hz) y)
+      (fun z hz y ↦ hKt z (hSU hz) y) hK (by simpa only [hHe] using hx) hxp
       (hu.mono hSU) hF hv hvp (by simpa only [hHe] using hvF) (by simpa only [hHe] using hvB) hκ
       hux (by simpa only [hHe] using hdux) hvx (by simpa only [hHe] using hdvx)
       (memLp_floerConformalJetCoeff_cylindricalWeight ω (fun z hz ↦ hJ' z (hSU hz) _)
-        (fun z hz ↦ hK z (hSU hz) _ 1) (fun z hz ↦ hK z (hSU hz) _ Complex.I) (hu.mono hSU) hM)
+        (fun z hz ↦ hKs z (hSU hz) _) (fun z hz ↦ hKt z (hSU hz) _) (hu.mono hSU) hM)
   simp only [hHe] at hN hMG hNG hB
   obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂volume.restrict cappedDomain,
       ‖ω.floerConformalJetCoeff cappedCylindricalWeight Jl Ks Kt u z‖ ≤ BM :=
@@ -410,11 +333,11 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   -- The coefficient field along `w_R` is continuous on the capped surface.
   have hw₁ : ContDiffOn ℝ 1 (preglueEnd one x u v R) cappedDomain :=
     contDiffOn_preglueEnd_one_cappedDomain
-      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField ((hHs one).of_le one_le_two) hx) hxp
+      (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHs.of_le one_le_two) hx) hxp
       hv hvp (by linarith) hu
   have hcont := ω.continuousOn_floerConformalJetCoeff isWeight_cappedCylindricalWeight
-    (fun z hz ↦ hJ' z (mem_cappedDomain.2 hz) _) (fun z hz ↦ hK z (mem_cappedDomain.2 hz) _ 1)
-    (fun z hz ↦ hK z (mem_cappedDomain.2 hz) _ Complex.I)
+    (fun z hz ↦ hJ' z (mem_cappedDomain.2 hz) _) (fun z hz ↦ hKs z (mem_cappedDomain.2 hz) _)
+    (fun z hz ↦ hKt z (mem_cappedDomain.2 hz) _)
     (by simpa only [← mem_cappedDomain, ofPred_mem_eq] using hw₁)
   simp only [← mem_cappedDomain, ofPred_mem_eq] at hcont
   refine ⟨memLp_top_of_bound (hcont.aestronglyMeasurable isOpen_cappedDomain.measurableSet) _ hBc,
@@ -423,32 +346,36 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   rw [floerConformalJetCoeff_cappedCylindricalWeight_comp_transferCoeff ω Jl Ks Kt _ (by linarith)]
   exact hζ hζR
 
-/-- **Uniformly bounded right inverses along the capped input-exchange family pre-glued at its input
-end.** Under the hypotheses of
-`exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedExchange`, if the
+/-- **Uniformly bounded right inverses on the capped surface pre-glued at its input end.**
+Under the hypotheses of
+`exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain`, if the
 linearized operators `D_u : W^{1,2}_0(ℂ ∖ {1}) → L²(ℂ ∖ {1})` of the cylindrical weight of the
 capped surface and `D_v : W^{1,2}(ℝ × S¹) → L²` have bounded right inverses, then there is a
 constant `C₁` such that for every large gluing parameter `R` the linearized operator along the
 pre-glued map `w_R = TauCeti.Floer.preglueEnd 1 x u v R` has a right inverse of norm at most
 `C₁`. -/
 theorem
-    exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_cappedExchange
+    exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_cappedDomain
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J₁ : ℝ → V → AlmostComplexStructure V}
+    (hHs : ContDiff ℝ 2 (uncurry (H one))) {J₁ : ℝ → V → AlmostComplexStructure V}
     (hJ₁ : ContDiff ℝ 1 fun p : ℝ × V ↦ (J₁ p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJ₁p : Periodic J₁ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     {T₀ : ℝ} (hT₀ : 2 ≤ T₀) (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart one ζ) = J₁ ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hKs : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hK : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      Ks (positiveEndChart one ζ) = (fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y 1) ∧
+      Kt (positiveEndChart one ζ) = fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y Complex.I)
     {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H one t) (x t)) t)
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u cappedDomain)
     (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart one ζ) (u (positiveEndChart one ζ)))
-      (ω.perturbedFDeriv
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-        u (positiveEndChart one ζ) : ℝ × ℝ →ₗ[ℝ] V))
+      (ω.perturbedFDeriv Ks Kt u (positiveEndChart one ζ) : ℝ × ℝ →ₗ[ℝ] V))
     (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hvF : ∀ z, ω.floerOperator (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
@@ -465,32 +392,26 @@ theorem
       ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (H one t) (x t))‖ ≤ C * Real.exp (κ * s))
     (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-      u) ∞ (volume.restrict cappedDomain))
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+      (volume.restrict cappedDomain))
     {Qu : Lp V 2 (volume.restrict cappedDomain) →L[ℝ]
       ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight}
     (hQu : (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-      u).comp Qu = ContinuousLinearMap.id ℝ _)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp Qu =
+        ContinuousLinearMap.id ℝ _)
     {Qv : Lp V 2 StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
     (hQv : (ω.floerSobolevOperator 2 (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H one p.2) v).comp Qv = ContinuousLinearMap.id ℝ _) :
     ∃ C₁, ∀ᶠ R in atTop, ∃ Q : Lp V 2 (volume.restrict cappedDomain) →L[ℝ]
         ConformalSobolev.H1 V cappedDomain cappedCylindricalWeight,
       (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
         (preglueEnd one x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
   obtain ⟨-, hMG, hNG, B, hglued⟩ :=
-    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedExchange ω hH
-      hHs hL hc₀ hc₁ hJ₁ hJ₁p hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx hdvx hM
+    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain ω hH
+      hHs hJ₁ hJ₁p hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx hdvx hM
   have hHv : ContDiff ℝ 2 (uncurry fun (p : ℝ × ℝ) (y : V) ↦ H one p.2 y) :=
-    (hHs one).comp ((contDiff_fst.snd).prodMk contDiff_snd)
+    hHs.comp ((contDiff_fst.snd).prodMk contDiff_snd)
   obtain ⟨hRot, hRot', hFv⟩ :=
     memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω one hHv hJ₁ hv hvB
   -- The linear gluing estimate, with the right inverse of `D_v` after the inverse rotation.
@@ -504,30 +425,34 @@ theorem
   obtain ⟨Q, hQ, hQn⟩ := hglue R hR _ hM' hM'B hcore hend
   exact ⟨Q, by rwa [floerConformalSobolevOperator_def], hQn⟩
 
-/-- **The index along the capped input-exchange family pre-glued at its input end is additive.**
+/-- **The index on the capped surface pre-glued at its input end is additive.**
 Under the hypotheses of
-`exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedExchange`, if the
+`exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain`, if the
 linearized operators `D_u : W^{1,2}_0(ℂ ∖ {1}) → L²(ℂ ∖ {1})` of the cylindrical weight of the
 capped surface and `D_v : W^{1,2}(ℝ × S¹) → L²` are Fredholm, then for every large gluing
 parameter `R` the linearized operator `D_{w_R}` along the pre-glued map
 `w_R = TauCeti.Floer.preglueEnd 1 x u v R` is Fredholm, and `ind D_{w_R} = ind D_u + ind D_v`. -/
-theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_cappedExchange
+theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_cappedDomain
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {L : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J₁ : ℝ → V → AlmostComplexStructure V}
+    (hHs : ContDiff ℝ 2 (uncurry (H one))) {J₁ : ℝ → V → AlmostComplexStructure V}
     (hJ₁ : ContDiff ℝ 1 fun p : ℝ × V ↦ (J₁ p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJ₁p : Periodic J₁ 1) {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hJ : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
     {T₀ : ℝ} (hT₀ : 2 ≤ T₀) (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart one ζ) = J₁ ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hKs : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ cappedDomain, ∀ y, ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hK : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      Ks (positiveEndChart one ζ) = (fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y 1) ∧
+      Kt (positiveEndChart one ζ) = fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart one ζ)) y Complex.I)
     {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H one t) (x t)) t)
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u cappedDomain)
     (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart one ζ) (u (positiveEndChart one ζ)))
-      (ω.perturbedFDeriv
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-        u (positiveEndChart one ζ) : ℝ × ℝ →ₗ[ℝ] V))
+      (ω.perturbedFDeriv Ks Kt u (positiveEndChart one ζ) : ℝ × ℝ →ₗ[ℝ] V))
     (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     (hvF : ∀ z, ω.floerOperator (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H one p.2) v z = 0)
@@ -544,42 +469,28 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
       ‖fderiv ℝ v (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (H one t) (x t))‖ ≤ C * Real.exp (κ * s))
     (hM : MemLp (ω.floerConformalJetCoeff cappedCylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-      u) ∞ (volume.restrict cappedDomain))
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+      (volume.restrict cappedDomain))
     (hDu : (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y Complex.I)
-      u).IsFredholm)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm)
     (hDv : (ω.floerSobolevOperator 2 (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H one p.2) v).IsFredholm) :
     ∀ᶠ R in atTop,
       (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-          (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-            Complex.I)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd one x u v R)).IsFredholm ∧
         (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-              Complex.I)
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
             (preglueEnd one x u v R)).index =
           (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
-            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y 1)
-            (fun z y ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) y
-              Complex.I) u).index +
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index +
             (ω.floerSobolevOperator 2 (fun p y ↦ (J₁ p.2 y).toLinearMap.toContinuousLinearMap)
               (fun _ _ ↦ 0) (fun p ↦ H one p.2) v).index := by
   obtain ⟨-, hMG, hNG, B, hglued⟩ :=
-    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedExchange ω hH
-      hHs hL hc₀ hc₁ hJ₁ hJ₁p hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx hdvx hM
+    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain ω hH
+      hHs hJ₁ hJ₁p hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux hdux hvx hdvx hM
   have hHv : ContDiff ℝ 2 (uncurry fun (p : ℝ × ℝ) (y : V) ↦ H one p.2 y) :=
-    (hHs one).comp ((contDiff_fst.snd).prodMk contDiff_snd)
+    hHs.comp ((contDiff_fst.snd).prodMk contDiff_snd)
   obtain ⟨hRot, hRot', hFv⟩ :=
     memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω one hHv hJ₁ hv hvB
   rw [floerConformalSobolevOperator_def] at hDu
