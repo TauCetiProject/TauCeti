@@ -397,8 +397,9 @@ theorem thetaGroupScalar_mem_center (hG : Function.Surjective G.hom.appTop)
     thetaGroupScalar L.obj φ ∈ Subgroup.center (thetaGroup L.obj) := by
   obtain ⟨r, hr⟩ := (Scheme.Modules.existsUnique_globalSectionsSmul_eq L.obj φ.asIso.hom).exists
   obtain ⟨c, rfl⟩ := hG r
-  rw [Subgroup.mem_center_iff]
-  rintro ⟨a, ha⟩
+  unfold thetaGroupScalar thetaGroup
+  refine CoGrothendieck.autOverFiber_mem_center (F := Descent.modulesPseudofunctor) L.obj _ φ
+    fun a ha ↦ ?_
   obtain ⟨x, hx⟩ := mem_thetaGroup_iff.1 ha
   -- A translation is a morphism over `S`, so it fixes the global functions pulled back from `S`,
   -- and pulling back multiplication by such a function along it gives multiplication by the same
@@ -411,9 +412,8 @@ theorem thetaGroupScalar_mem_center (hG : Function.Surjective G.hom.appTop)
           (L.obj.globalSectionsSmul (G.hom.appTop c)) := by
     rw [Scheme.Modules.pullback_map_globalSectionsSmul, hc,
       Scheme.Modules.globalSectionsSmul_naturality]
-  refine Subtype.ext ?_
-  simp only [Subgroup.coe_mul, coe_thetaGroupScalar]
-  exact (CoGrothendieck.commute_mapAut_ι a φ (by rw [← hr]; exact key _)).eq
+  rw [← hr]
+  exact key _
 
 /-- **The scalars are central over a field.** For a line bundle `L` on an integral group scheme
 `G` that is universally closed over a field `K`, for instance an abelian variety, the automorphisms
