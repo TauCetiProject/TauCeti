@@ -72,7 +72,7 @@ theorem openCoverNerveTuple_coe_apply {p : ℕ} (x : (openCoverArrow U).cechNerv
 
 /-- The tuple of a point of the Čech nerve is compatible with the simplicial structure: the
 projections of the image of a point under a simplicial operator are projections of the point. -/
-@[simp]
+-- Not a simp lemma: `Arrow.cechNerve_map` rewrites the simplicial operator on the left first.
 theorem openCoverNerveTuple_map {m n : ℕ} (g : ⦋m⦌ ⟶ ⦋n⦌)
     (x : (openCoverArrow U).cechNerve _⦋n⦌) :
     openCoverNerveTuple U ((openCoverArrow U).cechNerve.map g.op x) =
@@ -85,7 +85,8 @@ theorem openCoverNerveTuple_map {m n : ℕ} (g : ⦋m⦌ ⟶ ⦋n⦌)
   exact congrArg (fun f ↦ (f x).1) h
 
 /-- A point of a tuple intersection has that tuple in the Čech nerve. -/
-@[simp]
+-- Not a simp lemma: `Arrow.cechNerve_obj` rewrites the type of the point on the left first, so the
+-- left-hand side is not in simp normal form.
 theorem openCoverNerveTuple_openCoverTupleInclusion {p : ℕ} (a : Fin (p + 1) → ι)
     (y : openCoverTupleIntersection U a) :
     openCoverNerveTuple U (openCoverCechTupleInclusion U a y) = ⟨a, y.val, y.property⟩ := by
