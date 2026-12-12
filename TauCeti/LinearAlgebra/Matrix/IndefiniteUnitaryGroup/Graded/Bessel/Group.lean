@@ -745,6 +745,30 @@ theorem continuous_gradedBesselProj [TopologicalSpace R] :
     Units.continuous_val.comp (continuous_subtypeVal.comp continuous_subtypeVal)
   exact h.matrix_submatrix Sum.inl Sum.inl
 
+/-- An element of the Bessel group changes the column of the `i`-th frame index only in the rows
+of earlier frame indices: every other entry of `g - 1` in that column vanishes. A row of grade at
+most that of the column is fixed by the definition of the group, and a string row of larger grade
+is an earlier frame index. -/
+theorem gradedBesselGroup.sub_one_apply_gradedBesselFrameIndex_eq_zero
+    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N)
+    {i : Fin ((s + 1) / 2)} {a : X ⊕ Fin s}
+    (ha : a ∉ (Finset.Iio i).map (gradedBesselFrameIndex X s)) :
+    (((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) - 1) a
+      (gradedBesselFrameIndex X s i) = 0 := by
+  rw [Matrix.sub_apply, sub_eq_zero, gradedBesselFrameIndex_apply]
+  have hi : 0 ≤ gradedGrade X s (.inr (i.castLE (by omega))) := by
+    rw [← gradedBesselFrameIndex_apply, gradedGrade_gradedBesselFrameIndex]
+    have := i.isLt
+    omega
+  refine mem_gradedBesselGroup_iff.mp hg _ _ hi ?_
+  rcases a with a | b
+  · simpa only [gradedGrade_inl] using hi
+  · by_contra! hlt
+    have hbi : b.val < i.val := by
+      simp only [gradedGrade_inr, Fin.val_castLE] at hlt
+      omega
+    exact ha (Finset.mem_map.mpr ⟨⟨b, hbi.trans i.isLt⟩, Finset.mem_Iio.mpr hbi, by simp⟩)
+
 end TauCeti
 
 /-! ### Reduction of the Bessel group -/
