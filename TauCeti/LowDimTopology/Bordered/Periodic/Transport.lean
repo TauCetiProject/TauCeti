@@ -53,6 +53,9 @@ time. A `β`-arc having the finger on its left ends at `F.betaStart`, and the re
 the region `H'.betaRight (H'.betaNext.symm F.betaStart)` to its right
 (`leftFingerMove_equiv_inr_one`); the same step of winding holds
 (`leftFingerMove_equiv_inr_one_eq_sub_mul` and `leftFingerMove_provincialEquiv_inr_one_eq_sub_mul`).
+Symmetrically, if the `α`-segment of the finger has coefficient `-a(P)` and `P` has multiplicity
+`p(P) + k a(P)` beyond the `β`-arc, the tip has multiplicity `p(P) + (k + 1) a(P)`
+(`fingerMove_equiv_inr_one_eq_add_mul` and `fingerMove_provincialEquiv_inr_one_eq_add_mul`).
 
 **Admissibility.** For detecting coordinates `aᵢ` on the periodic domains of `H`, there is a single
 winding amount `N₀` such that every diagram `H'` reached by a periodic transport and having winding
@@ -63,10 +66,11 @@ and `exists_forall_provinciallyAdmissible_of_winding`). When `Σ - β` is connec
 of the `α`-curves, respectively of the `α`-circles, are such coordinates.
 
 Fingers of `α`-segments into the region to their left, across `β`-arcs having it on either side,
-produce the regions `q(P) - N a(P)` of the criteria. The regions `p(P) + N a(P)` come from fingers
-into the region to the right of an `α`-segment, which need the `α`-curves reversed and are not
-constructed here; neither is the choice of the finger paths along a curve dual to an `α`-curve,
-which places the winding regions in an actual diagram.
+produce the regions `q(P) - N a(P)` of the criteria. The steps of winding upwards need an
+`α`-segment with coefficient `-a(P)`; reversing `α`-curves provides one, and with it the regions
+`p(P) + N a(P)`, in `TauCeti.LowDimTopology.Bordered.Periodic.Transport.ReverseAlpha`. The choice of
+the finger paths along a curve dual to an `α`-curve, which places the winding regions in an actual
+diagram, is not made here.
 
 ## Main definitions
 
@@ -91,6 +95,8 @@ In the namespace `TauCeti.BorderedHeegaardRegionSystem.PeriodicTransport`:
 * `leftFingerMove_equiv_inr_one`, `leftFingerMove_equiv_inr_one_eq_sub_mul` and
   `leftFingerMove_provincialEquiv_inr_one_eq_sub_mul`: the same across a `β`-arc having the finger
   on its left.
+* `fingerMove_equiv_inr_one_eq_add_mul` and `fingerMove_provincialEquiv_inr_one_eq_add_mul`: one
+  step of winding upwards, along an `α`-segment with coefficient `-a(P)`.
 * `exists_forall_admissible_of_winding` and `exists_forall_provinciallyAdmissible_of_winding`:
   admissibility and provincial admissibility of diagrams with winding regions reached by a periodic
   transport.
@@ -260,6 +266,31 @@ theorem fingerMove_provincialEquiv_inr_one_eq_sub_mul {q a : H.provincialPeriodi
     ((T.fingerMove hF).provincialEquiv P : Region' ⊕ Fin 2 → ℤ) (.inr 1) =
       q P - (k + 1) * a P := by
   rw [coe_provincialEquiv_apply, fingerMove_equiv_inr_one, ← coe_provincialEquiv_apply, hq, ha]
+  ring
+
+/-- **One step of winding upwards.** If the `α`-segment of a finger has coefficient `-a(P)` in the
+boundary of a transported periodic domain `P`, which has multiplicity `p(P) + k a(P)` on the region
+beyond the `β`-arc of the finger, then after the finger move it has multiplicity
+`p(P) + (k + 1) a(P)` on the tip of the finger. -/
+theorem fingerMove_equiv_inr_one_eq_add_mul {p a : H.periodicDomains →+ ℤ} {k : ℤ}
+    (hp : ∀ P, (T.equiv P : Region' → ℤ) (H'.betaLeft F.betaStart) = p P + k * a P)
+    (ha : ∀ P, H'.alphaBoundary (T.equiv P) F.alphaStart = -a P) (P : H.periodicDomains) :
+    ((T.fingerMove hF).equiv P : Region' ⊕ Fin 2 → ℤ) (.inr 1) = p P + (k + 1) * a P := by
+  rw [fingerMove_equiv_inr_one, hp, ha]
+  ring
+
+/-- **One step of winding upwards, for provincial periodic domains.** If the `α`-segment of a
+finger has coefficient `-a(P)` in the boundary of a transported provincial periodic domain `P`,
+which has multiplicity `p(P) + k a(P)` on the region beyond the `β`-arc of the finger, then after
+the finger move it has multiplicity `p(P) + (k + 1) a(P)` on the tip of the finger. -/
+theorem fingerMove_provincialEquiv_inr_one_eq_add_mul {p a : H.provincialPeriodicDomains →+ ℤ}
+    {k : ℤ}
+    (hp : ∀ P, (T.provincialEquiv P : Region' → ℤ) (H'.betaLeft F.betaStart) = p P + k * a P)
+    (ha : ∀ P, H'.alphaBoundary (T.provincialEquiv P) F.alphaStart = -a P)
+    (P : H.provincialPeriodicDomains) :
+    ((T.fingerMove hF).provincialEquiv P : Region' ⊕ Fin 2 → ℤ) (.inr 1) =
+      p P + (k + 1) * a P := by
+  rw [coe_provincialEquiv_apply, fingerMove_equiv_inr_one, ← coe_provincialEquiv_apply, hp, ha]
   ring
 
 end FingerMove

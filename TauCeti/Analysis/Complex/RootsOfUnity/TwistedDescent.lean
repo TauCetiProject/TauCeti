@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RootsOfUnity.Descent
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 /-!
 # Descent of equivariant functions through `u ↦ u ^ m`
