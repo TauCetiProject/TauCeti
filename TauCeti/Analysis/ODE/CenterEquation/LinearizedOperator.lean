@@ -108,7 +108,7 @@ theorem norm_weightedLpEmbedding_bilinLeftCLM_le (hB : ContDiff ℝ ∞ B) {K : 
         ContinuousLinearMap.apply_apply, norm_smul, Real.norm_of_nonneg (w.sqrt_weight_pos s).le]
       calc √(w.weight s) * ‖B s (ξ s)‖ ≤ √(w.weight s) * (K * ‖ξ s‖) := by
             gcongr
-            exact ((B s).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hBK s) (norm_nonneg _))
+            exact (B s).le_of_opNorm_le (hBK s) _
         _ = K * (√(w.weight s) * ‖ξ s‖) := by ring
   have hb : ‖TestFunction.ambientToLp ℝ q (volume : Measure ℝ) (w.weightSMul
       (w.projApply (TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ)))‖ ≤
@@ -126,7 +126,7 @@ theorem norm_weightedLpEmbedding_bilinLeftCLM_le (hB : ContDiff ℝ ∞ B) {K : 
   have h₀ := w.norm_ambientToLp_sqrtWeightSMul_le q ξ
   rw [PiLp.norm_eq_of_L1, Fin.sum_univ_two, weightedLpEmbedding_apply_zero,
     weightedLpEmbedding_apply_one]
-  nlinarith
+  linarith [mul_le_mul_of_nonneg_left h₀ hK]
 
 /-- The bound of `TauCeti.DegenerateEndWeight.norm_weightedLpEmbedding_bilinLeftCLM_le`, read in
 `W_u` and `L_u`. -/
@@ -174,6 +174,12 @@ theorem opNorm_pointwiseCLM_le (hB : ContDiff ℝ ∞ B) {K : ℝ} (hBK : ∀ s,
 def linearizedCLM (hB : ContDiff ℝ ∞ B) : w.weightedSobolev q →L[ℝ] w.weightedLp q :=
   w.derivCLM q + w.pointwiseCLM q hB
 
+/-- The linearized operator `∂_s + B : W_u → L_u` is the sum of the derivative and the
+zeroth-order operator. -/
+theorem linearizedCLM_eq_add (hB : ContDiff ℝ ∞ B) :
+    w.linearizedCLM q hB = w.derivCLM q + w.pointwiseCLM q hB :=
+  (rfl)
+
 /-- On a test function, the linearized operator `∂_s + B : W_u → L_u` is `ξ' + B ξ`, as soon as
 the weight and the operator family of the weight vary slowly, `B` is bounded and its composite
 with the operator family of the weight is small. -/
@@ -183,7 +189,7 @@ theorem linearizedCLM_toWeightedSobolev (hB : ContDiff ℝ ∞ B) {K : ℝ}
     (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (ξ : 𝓓((⊤ : Opens ℝ), E)) :
     w.linearizedCLM q hB (w.toWeightedSobolev q ξ) = w.toWeightedLp q
       (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ) := by
-  rw [linearizedCLM, add_apply, w.derivCLM_toWeightedSobolev q hρ hP,
+  rw [linearizedCLM_eq_add, add_apply, w.derivCLM_toWeightedSobolev q hρ hP,
     w.pointwiseCLM_toWeightedSobolev q hB hBK hPB, map_add, lineDerivOpCLM_apply]
 
 /-- The linearized operator `∂_s + B : W_u → L_u` has operator norm at most `1 + 4 K`. -/
@@ -192,7 +198,7 @@ theorem opNorm_linearizedCLM_le (hB : ContDiff ℝ ∞ B) {K : ℝ}
     (hP : ∀ s, w.weight s * ‖deriv w.proj s‖ ≤ K * √(w.weight s)) (hBK : ∀ s, ‖B s‖ ≤ K)
     (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) :
     ‖w.linearizedCLM q hB‖ ≤ 1 + 4 * K := by
-  rw [linearizedCLM]
+  rw [linearizedCLM_eq_add]
   linarith [norm_add_le (w.derivCLM q) (w.pointwiseCLM q hB), w.opNorm_derivCLM_le q hρ hP,
     w.opNorm_pointwiseCLM_le q hB hBK hPB]
 
@@ -208,7 +214,7 @@ private theorem deriv_isBigO_of_apply_eq_neg_deriv (hBK : ∀ s, ‖B s‖ ≤ K
     (hBγ : ∀ s, B s (γ s) = -deriv γ s) (l : Filter ℝ) : deriv γ =O[l] γ :=
   IsBigO.of_bound K (Eventually.of_forall fun s ↦ by
     rw [← norm_neg, ← hBγ]
-    exact ((B s).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hBK s) (norm_nonneg _)))
+    exact (B s).le_of_opNorm_le (hBK s) _)
 
 /-- **The longitudinal part of the linearization along a degenerate tail is controlled by the tail
 weight.** Let `γ = u_s` be `C¹` and never vanish, with the fold estimates `‖γ s‖ ≍ s⁻²` and
@@ -289,7 +295,7 @@ theorem linearizedCLM_toWeightedSobolev_ofVelocity [CompleteSpace E] (hv : ContD
         (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hBs ξ) := by
   obtain ⟨K', hBK', hPB⟩ :=
     exists_bound_ofVelocity_of_apply_eq_neg_deriv (a := a) hv hne hc hBK hB hBv hfold hfold'
-  rw [linearizedCLM, add_apply,
+  rw [linearizedCLM_eq_add, add_apply,
     derivCLM_toWeightedSobolev_ofVelocity (a := a) q hv hne hc hfold hfold'
       (deriv_isBigO_of_apply_eq_neg_deriv hBK hBv atBot),
     (ofVelocity v c a hv hne hc).pointwiseCLM_toWeightedSobolev q hBs hBK' hPB, map_add]

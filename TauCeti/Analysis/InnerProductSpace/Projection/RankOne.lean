@@ -158,22 +158,15 @@ onto the line `𝕜 ∙ v` composed with `T` has operator norm `‖T v‖ / ‖v
 `x ↦ ‖v‖⁻² ⟪T v, x⟫ v`. -/
 theorem norm_starProjection_singleton_comp {T : E →L[𝕜] E} (hT : (T : E →ₗ[𝕜] E).IsSymmetric)
     (v : E) : ‖(𝕜 ∙ v).starProjection ∘L T‖ = ‖T v‖ / ‖v‖ := by
-  have happly (x : E) : ‖((𝕜 ∙ v).starProjection ∘L T) x‖ = ‖⟪T v, x⟫_𝕜‖ / ‖v‖ := by
-    rw [ContinuousLinearMap.comp_apply, Submodule.norm_starProjection_singleton_apply]
-    congr 2
-    exact (hT v x).symm
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_) ?_
-  · rw [happly, div_mul_eq_mul_div]
-    gcongr
-    exact norm_inner_le_norm (𝕜 := 𝕜) (T v) x
-  · rcases eq_or_ne (T v) 0 with h | h
-    · rw [h, norm_zero, zero_div]
-      exact norm_nonneg _
-    have hpos : 0 < ‖T v‖ := norm_pos_iff.2 h
-    refine le_of_mul_le_mul_right ?_ hpos
-    calc ‖T v‖ / ‖v‖ * ‖T v‖ = ‖((𝕜 ∙ v).starProjection ∘L T) (T v)‖ := by
-          rw [happly, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
-          ring
-      _ ≤ ‖(𝕜 ∙ v).starProjection ∘L T‖ * ‖T v‖ := ContinuousLinearMap.le_opNorm _ _
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hcomp : InnerProductSpace.rankOne 𝕜 v v ∘L T = InnerProductSpace.rankOne 𝕜 v (T v) := by
+    ext x
+    simpa using congrArg (· • v) (hT v x).symm
+  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  rw [Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne,
+    ContinuousLinearMap.smul_comp, hcomp, norm_smul, InnerProductSpace.norm_rankOne, norm_inv,
+    norm_pow, RCLike.norm_ofReal, abs_norm]
+  field_simp
 
 end LinearMap.IsSymmetric
