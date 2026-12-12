@@ -21,6 +21,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 public import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Basic
 import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Generators
 
 /-!
 # Free graded-commutative algebras
@@ -324,6 +325,15 @@ theorem mem_positivePart (hx : IsFreeGradedCommutative 𝒜 x deg) {i : ι} (hi 
 section Degree
 
 variable [GradedAlgebra 𝒜]
+
+/-- Homogeneous elements of a free graded-commutative presentation satisfy the Koszul sign rule. -/
+theorem mul_comm_of_mem (hx : IsFreeGradedCommutative 𝒜 x deg) {p q : ℤ} {a b : A}
+    (ha : a ∈ 𝒜 p) (hb : b ∈ 𝒜 q) :
+    a * b = (p * q).negOnePow • (b * a) :=
+  mul_eq_smul_mul_of_adjoin_range_eq_top (s := fun i j : ℤ ↦ (i * j).negOnePow)
+    (by simp) (by simp [mul_add, Int.negOnePow_add]) (by simp)
+    (fun i _ j ↦ by rw [add_mul, add_comm (i * j), Int.negOnePow_add]) x (fun i ↦ (deg i : ℤ))
+    hx.adjoin_range_eq_top hx.mem hx.mul_comm ha hb
 
 /-- The homogeneous component `𝒜 p` of a free graded-commutative algebra is spanned by the
 standard monomials of degree `p`. -/
