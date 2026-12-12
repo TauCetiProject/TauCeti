@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.Algebra.DirectSum.Decomposition
+public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.Algebra.DirectSum.Internal
 
@@ -34,6 +36,13 @@ additive subobjects, compatible with the action in the sense that a scalar of de
   (`TauCeti.GradedModule.exists_forall_lt_forall_mem_piece_eq_zero`). This covers both an
   `ℕ`-indexed `ℬ`, with `e` the cast to `ℤ`, and a `ℤ`-indexed `ℬ` concentrated in nonnegative
   degrees, with `e` the identity.
+
+Finally, for `ℕ`-indexed decompositions `𝒜` of `A` and `ℳ` of `M` into submodules over a base
+semiring, compatible in the sense of `SetLike.GradedSMul 𝒜 ℳ`, if `A` is generated in degree one
+(`𝒜 (n + 1) ≤ 𝒜 1 * 𝒜 n`) and `M` is finitely generated over `A`, then `M` is eventually
+generated in degree one: `ℳ (k + 1) = 𝒜 1 • ℳ k` for all large `k`
+(`TauCeti.GradedModule.exists_forall_ge_piece_add_one_eq_smul`). For the Rees algebra this is
+`reesAlgebra.exists_forall_ge_piece_add_one_eq_grade_one_smul`.
 -/
 
 public section
@@ -132,5 +141,56 @@ theorem exists_forall_lt_forall_mem_piece_eq_zero {ιB B M σB σM : Type*} [Dec
   have hp := hd₀ _ (Finset.mem_image_of_mem Prod.fst p.property)
   have hi := (Finset.mem_filter.mp hi).2
   rw [he i (by omega) _ (decompose ℬ (c p) i).property, map_zero]
+
+section DegreeOne
+
+variable {R A M : Type*} [Semiring R] [Semiring A] [Module R A] [IsScalarTower R A A]
+  {𝒜 : ℕ → Submodule R A} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  {ℳ : ℕ → Submodule R M} [SetLike.GradedSMul 𝒜 ℳ]
+
+/-- Over a scalar grading `𝒜` generated in degree one, a scalar of degree `n + 1` sends `ℳ j`
+into `𝒜 1 • ℳ (j + n)`. -/
+private theorem smul_mem_piece_one_smul (h𝒜 : ∀ n, 𝒜 (n + 1) ≤ 𝒜 1 * 𝒜 n) {n j : ℕ} {b : A}
+    (hb : b ∈ 𝒜 (n + 1)) {m : M} (hm : m ∈ ℳ j) : b • m ∈ 𝒜 1 • ℳ (j + n) := by
+  refine Submodule.mul_induction_on (h𝒜 n hb) (fun a ha c hc ↦ ?_) fun x y hx hy ↦ ?_
+  · rw [mul_smul]
+    exact Submodule.smul_mem_smul ha (add_comm n j ▸ SetLike.GradedSMul.smul_mem hc hm)
+  · rw [add_smul]
+    exact add_mem hx hy
+
+variable (𝒜 ℳ) in
+/-- **Eventual generation in degree one.** Let `𝒜` be an `ℕ`-indexed decomposition of `A` into
+`R`-submodules that is generated in degree one, `𝒜 (n + 1) ≤ 𝒜 1 * 𝒜 n`, and let `ℳ` be an
+`ℕ`-indexed decomposition into `R`-submodules of a finitely generated `A`-module `M`, so that a
+scalar of degree `i` sends `ℳ j` into `ℳ (i + j)` (`SetLike.GradedSMul 𝒜 ℳ`). Then there is `d`
+such that `ℳ (k + 1) = 𝒜 1 • ℳ k` for all `k ≥ d`. -/
+theorem exists_forall_ge_piece_add_one_eq_smul [Decomposition 𝒜] [Decomposition ℳ]
+    [Module.Finite A M] (h𝒜 : ∀ n, 𝒜 (n + 1) ≤ 𝒜 1 * 𝒜 n) :
+    ∃ d, ∀ k ≥ d, ℳ (k + 1) = 𝒜 1 • ℳ k := by
+  classical
+  obtain ⟨G, hGmem, hGspan⟩ := exists_finset_homogeneous_span (B := A) ℳ
+  obtain ⟨d, hd⟩ := (G.image Prod.fst).exists_le
+  refine ⟨d, fun k hk ↦ le_antisymm (fun m hm ↦ ?_)
+    (Submodule.smul_le.mpr fun b hb x hx ↦ add_comm 1 k ▸ SetLike.GradedSMul.smul_mem hb hx)⟩
+  -- Expand `m` in the homogeneous generators and keep its component of degree `k + 1`.
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun A).mp
+    (hGspan ▸ Submodule.mem_top : m ∈ Submodule.span A _)
+  rw [← decompose_of_mem_same ℳ hm, coe_decompose_sum]
+  refine Submodule.sum_mem _ fun p _ ↦ ?_
+  have hp : p.val.1 ≤ d := hd _ (Finset.mem_image_of_mem Prod.fst p.property)
+  have hsum := decompose_map_eq_sum 𝒜 ℳ ((smulAddHom A M).flip p.val.2)
+    (· + p.val.1) (fun i b hb ↦ SetLike.GradedSMul.smul_mem hb (hGmem p.val p.property)) (c p)
+    (k + 1)
+  simp only [AddMonoidHom.flip_apply, smulAddHom_apply] at hsum
+  rw [hsum]
+  refine Submodule.sum_mem _ fun i hi ↦ ?_
+  -- The coefficient of the generator has degree `k + 1 - deg p ≥ 1`.
+  have hik : i + p.val.1 = k + 1 := (Finset.mem_filter.mp hi).2
+  obtain ⟨n, rfl⟩ : ∃ n, i = n + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
+  have hnk : p.val.1 + n = k := by omega
+  simpa [hnk] using smul_mem_piece_one_smul h𝒜 (decompose 𝒜 (c p) (n + 1)).property
+    (hGmem p.val p.property)
+
+end DegreeOne
 
 end TauCeti.GradedModule

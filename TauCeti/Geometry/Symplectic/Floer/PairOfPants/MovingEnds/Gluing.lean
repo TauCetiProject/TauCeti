@@ -575,7 +575,7 @@ theorem memLp_transferCoeff_movingEndFarCutoff (ha : ∀ i, a i ≠ 0)
   have hβ := contDiff_movingEndFarCutoff (n := 1) c a e
   exact memLp_top_of_bound (((movingEndBandChart c a e fun i _ ↦ ha i).continuous_transferCoeff hβ
     ((movingEndBandChart c a e fun i _ ↦ ha i).continuous_sqrt_chart_mul
-      (isWeight_movingEndsWeight c) hβ.continuous
+      (isWeight_movingEndsWeight c).isOpen (isWeight_movingEndsWeight c).continuousOn hβ.continuous
       (mem_of_mem_tsupport_movingEndFarCutoff ha hsep hout e))).aestronglyMeasurable) τ
     (.of_forall hτ)
 

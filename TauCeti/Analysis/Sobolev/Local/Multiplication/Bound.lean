@@ -119,10 +119,11 @@ theorem exists_eLpNorm_bilin_le_eLpNormWkp_one (hp : 2 < p) (hq : 1 ≤ q) (hqp 
     (by positivity) (fun h => by rw [eLpNorm_congr_ae h, eLpNorm_zero]) fun hf hg => ?_
   rw [eLpNormWkp_zero] at hf ⊢
   obtain ⟨Dg, hDg, hDgq, hgΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hg
-  have hgq := memLp_of_eLpNormWkp_ne_top hg
+  have hgq := memLp_of_eLpNormWkp_ne_top hq0 hg
   rw [eLpNormWkp_zero] at hDgq hgΩ
   have hf : AEStronglyMeasurable f (volume.restrict U) :=
-    (memLp_iff.2 (lt_top_iff_ne_top.2 hf)).aestronglyMeasurable
+    ((memLp_iff_eLpNorm_of_ne_zero (ENNReal.coe_ne_zero.2 (zero_lt_two.trans hp).ne')).2
+      (lt_top_iff_ne_top.2 hf)).aestronglyMeasurable
   -- Hölder on `U`, then the gain of integrability of `g` on `closure U`.
   calc
     _ ≤ ‖B‖ₑ * eLpNorm f p (volume.restrict U) *
@@ -132,7 +133,7 @@ theorem exists_eLpNorm_bilin_le_eLpNormWkp_one (hp : 2 < p) (hq : 1 ≤ q) (hqp 
         (C * (eLpNorm g q (volume.restrict Ω) + eLpNorm Dg q (volume.restrict Ω))) := by
       gcongr
       exact (eLpNorm_mono_measure g (Measure.restrict_mono subset_closure le_rfl)).trans
-        (hC g Dg hDg hgq (memLp_iff.2 (lt_top_iff_ne_top.2 hDgq)))
+        (hC g Dg hDg hgq ((memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_top_iff_ne_top.2 hDgq)))
     _ = C * ‖B‖ₑ * eLpNorm f p (volume.restrict U) * eLpNormWkp q Ω 1 g := by
       rw [hgΩ]
       ring
@@ -169,11 +170,13 @@ theorem exists_eLpNormWkp_one_bilin_le [FiniteDimensional ℝ F] [CompleteSpace 
     (by positivity) (fun h => by rw [eLpNormWkp_congr_ae h, eLpNormWkp_zero_fun]) fun hf hg => ?_
   obtain ⟨Df, hDf, hDfp, hfΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hf
   obtain ⟨Dg, hDg, hDgq, hgΩ⟩ := exists_hasWeakFDerivOn_eLpNormWkp_succ_eq_of_ne_top hg
-  have hfp := memLp_of_eLpNormWkp_ne_top hf
-  have hgq := memLp_of_eLpNormWkp_ne_top hg
+  have hfp := memLp_of_eLpNormWkp_ne_top hp0 hf
+  have hgq := memLp_of_eLpNormWkp_ne_top hq0 hg
   rw [eLpNormWkp_zero] at hDfp hfΩ hDgq hgΩ
-  replace hDfp : MemLp Df p (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hDfp)
-  replace hDgq : MemLp Dg q (volume.restrict Ω) := memLp_iff.2 (lt_top_iff_ne_top.2 hDgq)
+  replace hDfp : MemLp Df p (volume.restrict Ω) :=
+    (memLp_iff_eLpNorm_of_ne_zero hp0).2 (lt_top_iff_ne_top.2 hDfp)
+  replace hDgq : MemLp Dg q (volume.restrict Ω) :=
+    (memLp_iff_eLpNorm_of_ne_zero hq0).2 (lt_top_iff_ne_top.2 hDgq)
   -- `f` is locally bounded on `Ω`, so the weak Leibniz rule applies there.
   have hfloc : MemWkpLoc p Ω 1 f := memWkpLoc_of_eLpNormWkp_ne_top hf
   have hLeib := hDf.bilin_of_finrank_lt B (by simpa using hp) hq hqp

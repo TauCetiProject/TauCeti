@@ -110,13 +110,12 @@ private theorem exists_mem_range_ae_floer_add_iff (ω : SymplecticForm V) {q : �
     (hJz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
   have hGd (z : ℝ × ℝ) (y : V) : HasFDerivAt (G z) (fderiv ℝ (G z) y) y :=
     (hGz.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt
-  have hJ'c : Continuous (uncurry fun (z : ℝ × ℝ) y ↦ fderiv ℝ (J z.2) y) :=
-    continuous_iff_continuousAt.2 fun _ ↦ (hJz.contDiffAt.fderiv_slice (m := 0) le_rfl).continuousAt
-  have hG'c : Continuous (uncurry fun (z : ℝ × ℝ) y ↦ fderiv ℝ (G z) y) :=
-    continuous_iff_continuousAt.2 fun _ ↦ (hGz.contDiffAt.fderiv_slice (m := 0) le_rfl).continuousAt
+  obtain ⟨⟨-, -, hJ'c, hG'c⟩, hX⟩ :=
+    ω.continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff
+      (ℓ := 1) le_rfl (J' := fun z y ↦ fderiv ℝ (J z.2) y) (G' := fun z y ↦ fderiv ℝ (G z) y)
+      hJz contDiff_const ((hH.of_le (by norm_num)).comp hpt) hJd hGd
   have hKt (z : ℝ × ℝ) : DifferentiableAt ℝ (ω.hamiltonianVectorField (H z.2)) (w z) :=
-    ((ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).comp
-      (contDiff_const (c := z.2).prodMk contDiff_id)).differentiable one_ne_zero _
+    (hX z (w z)).2
   have hA : 0 ≤ A := (norm_nonneg Q).trans hQA
   have hB' : 0 ≤ B' := (norm_nonneg _).trans (hwB 0)
   have hΛ0 : 0 ≤ Λ :=

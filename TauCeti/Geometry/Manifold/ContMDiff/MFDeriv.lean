@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Regularity of differentials applied to sections and of derivatives in families
@@ -42,6 +43,8 @@ its regularity at a point also loses one derivative.
   function is jointly `C^n` when `n + 1 ≤ m`.
 * `TauCeti.continuous_deriv_slice_fst_of_contMDiffAt`: the partial derivative in a scalar
   parameter is continuous along any slice where the family is jointly `C¹`.
+* `TauCeti.continuous_mul_deriv_slice_fst_of_zero_off`: a continuous weight supported on a
+  closed set only needs joint regularity on that part of the slice.
 * `ContMDiffAt.iteratedFDeriv_right`: the `i`-th iterated derivative in the vector-space variable
   of a jointly `C^n` family is jointly `C^m` when `m + i ≤ n`.
 * `ContMDiff.contMDiff_tangentMap_family`: the tangent maps of a jointly `C^m` family of maps
@@ -59,7 +62,7 @@ tangent field along the map (`ContMDiffAt.mfderiv_apply_sectionAlong`).
 
 public section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 section SectionAlong
 
@@ -118,6 +121,26 @@ theorem ContMDiff.mfderiv_apply_sectionAlong (hf : ContMDiff I J m f)
   fun x ↦ (hf (b x)).mfderiv_apply_sectionAlong (hs x) hnm
 
 end SectionAlong
+
+section ModelSectionAlong
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E F D : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup D] [NormedSpace 𝕜 D]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+  {f : E → N} {b s : D → E} {x : D} {m n : ℕ∞ω}
+
+/-- In model-space coordinates, applying the differential to a varying vector gives a regular
+tangent field along the composite, with the usual loss of one derivative. -/
+theorem ContMDiffAt.mfderiv_apply_modelSpace (hf : ContMDiffAt 𝓘(𝕜, E) J m f (b x))
+    (hb : ContDiffAt 𝕜 n b x) (hs : ContDiffAt 𝕜 n s x) (hnm : n + 1 ≤ m) :
+    ContMDiffAt 𝓘(𝕜, D) J.tangent n
+      (fun y ↦ Bundle.TotalSpace.mk' F (f (b y)) (mfderiv 𝓘(𝕜, E) J f (b y) (s y))) x :=
+  hf.mfderiv_apply_sectionAlong
+    (contMDiffAt_tangentBundle_mk_modelSpace hb.contMDiffAt hs.contMDiffAt) hnm
+
+end ModelSectionAlong
 
 section Family
 
@@ -210,6 +233,22 @@ theorem continuous_deriv_slice_fst_of_contMDiffAt {u : 𝕜 → P → F} {t : �
   intro x
   exact ((hu x).deriv_uncurry (n := 0) (by simp)).continuousAt.comp
     (continuousAt_const.prodMk continuousAt_id)
+
+/-- A continuous weight vanishing off a closed set gives a continuous weighted scalar
+derivative when the family is jointly `C¹` along the slice on that set. -/
+theorem continuous_mul_deriv_slice_fst_of_zero_off
+    {K : Set P} {u : 𝕜 → P → 𝕜} {w : P → 𝕜} {t : 𝕜}
+    (hK : IsClosed K) (hw : Continuous w) (hzero : ∀ x ∉ K, w x = 0)
+    (hu : ∀ x ∈ K, ContMDiffAt (𝓘(𝕜).prod J) 𝓘(𝕜) 1 (Function.uncurry u) (t, x)) :
+    Continuous (fun x ↦ w x * deriv (fun s ↦ u s x) t) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  by_cases hx : x ∈ K
+  · exact hw.continuousAt.mul
+      (((hu x hx).deriv_uncurry (n := 0) (by simp)).continuousAt.comp
+        (continuousAt_const.prodMk continuousAt_id))
+  · refine (continuousAt_const (y := (0 : 𝕜))).congr_of_eventuallyEq ?_
+    have hnear : ∀ᶠ y in 𝓝 x, y ∉ K := hK.isOpen_compl.mem_nhds hx
+    exact hnear.mono fun y hy ↦ by simp only [hzero y hy, zero_mul]
 
 end TauCeti
 

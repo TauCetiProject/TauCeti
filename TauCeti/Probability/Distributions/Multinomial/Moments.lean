@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Binomial.Basic
 public import TauCeti.Probability.Distributions.Multinomial.Aggregation
 public import TauCeti.Probability.Distributions.Multinomial.Marginal
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Moments of the multinomial distribution

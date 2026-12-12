@@ -72,7 +72,7 @@ theorem exists_toContinuousMap_eq_of_forall_exp_eq {u : CircleSobolev s ℂ}
   have hw (x : AddCircle T) : |(w x).im| < π :=
     calc |(w x).im| ≤ ‖w x‖ := abs_im_le_norm _
       _ = dist (L x) (toContinuousMap T hs.out r x) := by
-        simp only [w, ContinuousMap.sub_apply, dist_eq_norm]
+        simp only [w, sub_apply, dist_eq_norm]
       _ ≤ dist L (toContinuousMap T hs.out r) := ContinuousMap.dist_apply_le_dist x
       _ < π := hr
   have hlog (x : AddCircle T) : log (exp (w x)) = w x :=
@@ -86,7 +86,7 @@ theorem exists_toContinuousMap_eq_of_forall_exp_eq {u : CircleSobolev s ℂ}
     rw [hv, mem_slitPlane_iff_arg, ← log_im, hlog]
     exact ⟨(abs_lt.1 (hw x)).2.ne, exp_ne_zero _⟩
   refine ⟨r + nemytskii log (u * nemytskii exp (-r)), ContinuousMap.ext fun x ↦ ?_⟩
-  rw [map_add, ContinuousMap.add_apply, toContinuousMap_nemytskii T isOpen_slitPlane
+  rw [map_add, add_apply, toContinuousMap_nemytskii T isOpen_slitPlane
     (fun z hz ↦ (differentiableAt_log hz).differentiableWithinAt) hslit, hv, hlog]
   simp [w]
 

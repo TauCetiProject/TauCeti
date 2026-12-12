@@ -16,7 +16,8 @@ to the `i`-th coordinate. Along `Fin.castSucc` it views `M^N` as the coordinate 
 `M^(N + 1)` with vanishing last coordinate, `v ↦ Fin.snoc v 0`; `Fin.init` inverts it, and it
 commutes with forgetting the first coordinate, `Fin.tail`.
 Along any injective index map `e`, restriction `LinearMap.funLeft` along `e` inverts the
-extension by zero.
+extension by zero, giving a linear equivalence with the submodule of functions vanishing outside
+the range of `e`.
 Along `Fin.succ` it is the coordinate shift `e_i ↦ e_(i + 1)`, which together with the first
 basis vector `e₀ = Pi.single 0 1` splits `R^(N + 1)`: every vector is its first coordinate times
 `e₀` plus the shift of its tail. Along the inclusion `Subtype.val` of a set `s`, the extension of
@@ -51,6 +52,43 @@ theorem funLeft_linearMap {ι κ : Type*} {e : ι → κ} (he : Injective e) (v 
 theorem linearMap_apply_of_notMem_range {ι κ : Type*} {e : ι → κ} (v : ι → M)
     {j : κ} (hj : j ∉ Set.range e) : linearMap R M e v j = 0 :=
   Function.extend_apply' v (0 : κ → M) j hj
+
+/-- The range of extension by zero consists of functions vanishing outside the index map's range. -/
+theorem mem_range_linearMap_iff {ι κ : Type*} {e : ι → κ} {v : κ → M} :
+    v ∈ LinearMap.range (linearMap R M e) ↔ ∀ j ∉ Set.range e, v j = 0 := by
+  rw [LinearMap.mem_range]
+  constructor
+  · rintro ⟨w, rfl⟩ j hj
+    exact linearMap_apply_of_notMem_range R w hj
+  · intro hv
+    refine ⟨v ∘ e, funext fun j ↦ ?_⟩
+    rw [linearMap_apply]
+    exact congrFun (Function.extend_comp_eq_of_forall_notMem_range hv) j
+
+/-- Applying a linear map to a coefficient commutes with extension by zero. -/
+theorem apply_linearMap {ι κ N : Type*} [AddCommMonoid N] [Module R N] {e : ι → κ}
+    (g : M →ₗ[R] N) (v : ι → M) (j : κ) :
+    g (linearMap R M e v j) = linearMap R N e (g ∘ v) j := by
+  simpa only [linearMap_apply, Function.comp_def, Pi.zero_def, map_zero] using
+    Function.apply_extend (g := v) g e (0 : κ → M) j
+
+/-- Extension by zero along an injective index map is a linear equivalence onto its range,
+with restriction along the index map as its inverse. -/
+noncomputable def linearEquivRange {ι κ : Type*} {e : ι → κ} (he : Injective e) :
+    (ι → M) ≃ₗ[R] LinearMap.range (linearMap R M e) :=
+  LinearEquiv.ofLeftInverse (f := linearMap R M e) (g := LinearMap.funLeft R M e)
+    (funLeft_linearMap R he)
+
+/-- The forward equivalence extends by zero. -/
+@[simp] theorem linearEquivRange_apply {ι κ : Type*} {e : ι → κ} (he : Injective e) (v : ι → M) :
+    (linearEquivRange R he v).val = linearMap R M e v :=
+  LinearEquiv.ofLeftInverse_apply (funLeft_linearMap R he) v
+
+/-- The inverse equivalence evaluates at the image of the index under the index map. -/
+@[simp] theorem linearEquivRange_symm_apply {ι κ : Type*} {e : ι → κ} (he : Injective e)
+    (v : LinearMap.range (linearMap R M e)) (i : ι) :
+    (linearEquivRange R he).symm v i = v.val (e i) := by
+  rw [linearEquivRange, LinearEquiv.ofLeftInverse_symm_apply, LinearMap.funLeft_apply]
 
 /-- Extension by zero from a set `s` of the restriction of `v` to `s` agrees with `v` on `s`. -/
 theorem linearMap_val_apply_of_domRestrict_eq {α : Type*} {s : Set α} {g : s → M} {v : α → M}
