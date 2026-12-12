@@ -30,8 +30,8 @@ becomes a unit in `B` (for instance when `B` is an algebra over a field `K` cont
 `F = ℤ_p`, `K = ℚ_p`, `B = B_cris` or `B_max`), `H¹_f` contains the full `F`-torsion submodule of
 `H¹` (`Representation.torsion_le_periodH1Submodule`,
 `Representation.torsion_le_periodH1Submodule_of_field`) and the quotient `H¹ ⧸ H¹_f` is
-`F`-torsion-free (`Representation.noZeroSMulDivisors_quotient_periodH1Submodule`,
-`Representation.noZeroSMulDivisors_quotient_periodH1Submodule_of_field`).
+`F`-torsion-free (`Representation.isTorsionFree_quotient_periodH1Submodule`,
+`Representation.isTorsionFree_quotient_periodH1Submodule_of_field`).
 
 ## Main definitions
 
@@ -46,8 +46,8 @@ becomes a unit in `B` (for instance when `B` is an algebra over a field `K` cont
 * `Representation.mem_periodH1Submodule_of_smul_eq_zero_of_isUnit`,
   `Representation.torsion_le_periodH1Submodule`,
   `Representation.torsion_le_periodH1Submodule_of_field`: `H¹_f` contains the `F`-torsion of `H¹`.
-* `Representation.noZeroSMulDivisors_quotient_periodH1Submodule`,
-  `Representation.noZeroSMulDivisors_quotient_periodH1Submodule_of_field`: `H¹ ⧸ H¹_f` is
+* `Representation.isTorsionFree_quotient_periodH1Submodule`,
+  `Representation.isTorsionFree_quotient_periodH1Submodule_of_field`: `H¹ ⧸ H¹_f` is
   `F`-torsion-free.
 * `Representation.smul_mk_mem_periodH1Submodule`: stability of `H¹_f` under any commuting scalar
   action preserving `Z`.
@@ -156,33 +156,40 @@ theorem torsion_le_periodH1Submodule_of_field (K : Type*) [Field K] [Algebra F K
           (FaithfulSMul.algebraMap_injective F K (h0.trans (map_zero _).symm))
       exact hne.isUnit.map (algebraMap K B)
 
-/-- Whenever every nonzero scalar of `F` becomes a unit in `B`, the quotient
-`(Z ⧸ B¹) ⧸ periodH1Submodule B ρ Z` is `F`-torsion-free (`NoZeroSMulDivisors F`). -/
-theorem noZeroSMulDivisors_quotient_periodH1Submodule (ρ : Representation F G V)
-    (Z : Submodule F (G → V)) (hB : ∀ a : F, a ≠ 0 → IsUnit (algebraMap F B a)) :
-    NoZeroSMulDivisors F
+/-- Whenever every non-zero-divisor of `F` becomes a unit in `B`, the quotient
+`(Z ⧸ B¹) ⧸ periodH1Submodule B ρ Z` is `F`-torsion-free (`Module.IsTorsionFree F`). -/
+theorem isTorsionFree_quotient_periodH1Submodule (ρ : Representation F G V)
+    (Z : Submodule F (G → V))
+    (hB : ∀ a : F, a ∈ nonZeroDivisors F → IsUnit (algebraMap F B a)) :
+    Module.IsTorsionFree F
       ((Z ⧸ (LinearMap.range ρ.coboundary).comap Z.subtype) ⧸ periodH1Submodule B ρ Z) := by
-  refine ⟨fun {a y} hay ↦ ?_⟩
-  by_cases ha : a = 0
-  · exact Or.inl ha
-  · refine Or.inr ?_
-    induction y using Submodule.Quotient.induction_on with
-    | H x =>
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hay
-      rw [Submodule.Quotient.mk_eq_zero]
-      exact (smul_mem_periodH1Submodule_iff_of_isUnit B ρ Z (hB a ha)).mp hay
+  refine ⟨fun a ha y₁ y₂ hy ↦ sub_eq_zero.mp ?_⟩
+  have hsub : a • (y₁ - y₂) = 0 := by rw [smul_sub, sub_eq_zero]; exact hy
+  generalize y₁ - y₂ = y at hsub ⊢
+  induction y using Submodule.Quotient.induction_on with
+  | H x =>
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hsub
+    rw [Submodule.Quotient.mk_eq_zero]
+    exact (smul_mem_periodH1Submodule_iff_of_isUnit B ρ Z
+      (hB a (isRegular_iff_mem_nonZeroDivisors.mp ha))).mp hsub
 
 /-- Whenever `B` is an algebra over a field `K` on which `F` acts faithfully (for instance
 `F = ℤ_p`, `K = ℚ_p`), the quotient `(Z ⧸ B¹) ⧸ periodH1Submodule B ρ Z` is `F`-torsion-free. -/
-theorem noZeroSMulDivisors_quotient_periodH1Submodule_of_field (K : Type*) [Field K] [Algebra F K]
+theorem isTorsionFree_quotient_periodH1Submodule_of_field (K : Type*) [Field K] [Algebra F K]
     [FaithfulSMul F K] [Algebra K B] [IsScalarTower F K B] (ρ : Representation F G V)
     (Z : Submodule F (G → V)) :
-    NoZeroSMulDivisors F
-      ((Z ⧸ (LinearMap.range ρ.coboundary).comap Z.subtype) ⧸ periodH1Submodule B ρ Z) :=
-  noZeroSMulDivisors_quotient_periodH1Submodule B ρ Z fun a ha ↦ by
-    rw [IsScalarTower.algebraMap_apply F K B]
-    have hne : algebraMap F K a ≠ 0 := fun h0 ↦
-      ha (FaithfulSMul.algebraMap_injective F K (h0.trans (map_zero _).symm))
-    exact hne.isUnit.map (algebraMap K B)
+    Module.IsTorsionFree F
+      ((Z ⧸ (LinearMap.range ρ.coboundary).comap Z.subtype) ⧸ periodH1Submodule B ρ Z) := by
+  rcases subsingleton_or_nontrivial F with _ | _
+  · have : Subsingleton
+        ((Z ⧸ (LinearMap.range ρ.coboundary).comap Z.subtype) ⧸ periodH1Submodule B ρ Z) :=
+      Module.subsingleton F _
+    exact Subsingleton.to_moduleIsTorsionFree
+  · exact isTorsionFree_quotient_periodH1Submodule B ρ Z fun a ha ↦ by
+      rw [IsScalarTower.algebraMap_apply F K B]
+      have hne : algebraMap F K a ≠ 0 := fun h0 ↦
+        nonZeroDivisors.ne_zero ha
+          (FaithfulSMul.algebraMap_injective F K (h0.trans (map_zero _).symm))
+      exact hne.isUnit.map (algebraMap K B)
 
 end Representation
