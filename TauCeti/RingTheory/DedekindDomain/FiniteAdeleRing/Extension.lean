@@ -26,6 +26,8 @@ instance under base change and norm.
 
 * `IsDedekindDomain.finiteAdeleExtension`: the extension map `𝔸_K^∞ →+* 𝔸_L^∞`.
 * `IsDedekindDomain.continuous_finiteAdeleExtension`: it is continuous.
+* `IsDedekindDomain.finiteAdeleExtension_mem_integralAdeles_iff`: it preserves and reflects
+  integrality.
 * `IsDedekindDomain.finiteAdeleExtension_algebraMap`: it extends `K → L` along the diagonal
   embeddings.
 * `IsDedekindDomain.eq_finiteAdeleExtension_of_continuous`: it is the only continuous ring
@@ -89,6 +91,20 @@ theorem continuous_finiteAdeleExtension : Continuous (finiteAdeleExtension R K B
   case φ_cont => exact fun w ↦ HeightOneSpectrum.continuous_adicCompletionExtension K L _ w
   case hφ => exact eventually_mapsTo_adicCompletionExtension R K B L
   case hf => exact HeightOneSpectrum.tendsto_under_cofinite_of_isFractionRing R B K L
+
+variable {R K B L} in
+/-- The extension map of finite adele rings preserves and reflects integrality: each component of
+the image is the image of a component, and every prime of `R` lies under a prime of `B`. -/
+theorem finiteAdeleExtension_mem_integralAdeles_iff {a : FiniteAdeleRing R K} :
+    finiteAdeleExtension R K B L a ∈ FiniteAdeleRing.integralAdeles B L ↔
+      a ∈ FiniteAdeleRing.integralAdeles R K := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  simp only [FiniteAdeleRing.mem_integralAdeles]
+  refine ⟨fun h v ↦ ?_, fun h w ↦ ?_⟩
+  · obtain ⟨w, rfl⟩ := HeightOneSpectrum.under_surjective R B v
+    simpa [HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers_iff] using h w
+  · simpa [HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers_iff] using
+      h (w.under R)
 
 /-- The extension map of finite adele rings extends `K → L` along the diagonal embeddings. -/
 @[simp]

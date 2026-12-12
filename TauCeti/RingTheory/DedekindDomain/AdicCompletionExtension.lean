@@ -55,6 +55,8 @@ global étale algebra with its images in the completions passes through exactly 
   local image count at a good odd place needs.
 * `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension`: along the extension the
   valuation is raised to the ramification index.
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers_iff`: the
+  extension preserves and reflects integrality.
 * `IsDedekindDomain.HeightOneSpectrum.comap_maximalIdeal_adicCompletionIntegersExtension`: the
   maximal ideal of `𝒪_w` contracts to the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.continuous_adicCompletionExtension` and
@@ -413,6 +415,15 @@ lemma adicCompletionExtension_mem_adicCompletionIntegers (x : v.adicCompletionIn
     adicCompletionExtension K L v w (x : v.adicCompletion K) ∈ w.adicCompletionIntegers L := by
   rw [mem_adicCompletionIntegers, valued_adicCompletionExtension]
   exact pow_le_one ((mem_adicCompletionIntegers ..).mp x.property) _
+
+/-- The extension `K_v → L_w` preserves and reflects integrality: the ramification index of `w`
+over `v` is positive. -/
+theorem adicCompletionExtension_mem_adicCompletionIntegers_iff (x : v.adicCompletion K) :
+    adicCompletionExtension K L v w x ∈ w.adicCompletionIntegers L ↔
+      x ∈ v.adicCompletionIntegers K := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  simp only [mem_adicCompletionIntegers, valued_adicCompletionExtension]
+  exact pow_le_one_iff (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne'
 
 /-- The restriction of `adicCompletionExtension` to the rings of integers. -/
 noncomputable def adicCompletionIntegersExtension :
