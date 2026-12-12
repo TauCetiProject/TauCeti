@@ -529,17 +529,6 @@ theorem coeFn_withDensitySMulLIE_symm (hw : Measurable w) (hw0 : ∀ᵐ x ∂μ,
 
 end WithDensitySMul
 
-/-- A function in `Lᵖ` has integrable norm to the power `p` for positive real `p`,
-also when its values lie in a seminormed additive group. -/
-theorem MemLp.integrable_norm_rpow_ofReal {Ω E : Type*} [MeasurableSpace Ω]
-    [SeminormedAddCommGroup E] {μ : Measure Ω} {f : Ω → E} {p : ℝ}
-    (hf : MemLp f (.ofReal p) μ) (hp : 0 < p) :
-    Integrable (fun ω ↦ ‖f ω‖ ^ p) μ := by
-  have hfn : MemLp (fun ω ↦ ‖f ω‖) (.ofReal p) μ :=
-    hf.of_le_eNorm hf.aestronglyMeasurable.norm (by simp)
-  simpa only [ENNReal.toReal_ofReal hp.le, norm_norm] using
-    hfn.integrable_norm_rpow (by simp [hp]) ENNReal.ofReal_ne_top
-
 end MeasureTheory
 
 open MeasureTheory
@@ -555,14 +544,19 @@ theorem integrable_norm_rpow_of_memLp_id_ofReal {E : Type*} [SeminormedAddCommGr
   simpa only [ENNReal.toReal_ofReal hp, id_eq, norm_norm] using
     (hν.of_le_eNorm hν.aestronglyMeasurable.norm (by simp)).integrable_norm_rpow'
 
-/-- For a positive real order `r`, an almost everywhere strongly measurable function lies in
-`Lʳ` exactly when the `r`-th power of its norm is integrable. -/
+/-- For a positive real order `r`, an almost everywhere strongly measurable function into a
+seminormed additive group lies in `Lʳ` exactly when the `r`-th power of its norm is integrable. -/
 theorem memLp_ofReal_iff_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
-    {μ : Measure α} [NormedAddCommGroup F] {r : ℝ} (hr : 0 < r) {g : α → F}
+    {μ : Measure α} [SeminormedAddCommGroup F] {r : ℝ} (hr : 0 < r) {g : α → F}
     (hg : AEStronglyMeasurable g μ) :
     MemLp g (ENNReal.ofReal r) μ ↔ Integrable (fun x ↦ ‖g x‖ ^ r) μ := by
-  simpa only [ENNReal.toReal_ofReal hr.le] using
-    (integrable_norm_rpow_iff hg (ENNReal.ofReal_pos.mpr hr).ne' ENNReal.ofReal_ne_top).symm
+  have hn : MemLp (fun x ↦ ‖g x‖) (ENNReal.ofReal r) μ ↔
+      Integrable (fun x ↦ ‖g x‖ ^ r) μ := by
+    simpa only [ENNReal.toReal_ofReal hr.le, norm_norm] using
+      (integrable_norm_rpow_iff hg.norm (ENNReal.ofReal_pos.mpr hr).ne'
+        ENNReal.ofReal_ne_top).symm
+  exact ⟨fun h ↦ hn.1 (h.of_le_eNorm hg.norm (by simp)),
+    fun h ↦ (hn.2 h).of_le_eNorm hg (by simp)⟩
 
 /-- For a positive real order, `Lᵖ` membership of the identity on the real line is
 equivalent to integrability of the absolute power. -/

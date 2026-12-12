@@ -47,8 +47,8 @@ theorem integrable_prod_norm_comp_of_integral_abs_le {K : ℝ → ℝ → ℝ �
   have hm : AEStronglyMeasurable (fun z : Ω × ℝ ↦ K ‖f z.1‖ ‖g z.1‖ z.2)
       (μ.prod (volume.restrict (Ioi 0))) :=
     (hK.comp_aemeasurable (hfm.prodMk (hgm.prodMk htm))).aestronglyMeasurable
-  have hfi := hf.integrable_norm_rpow_ofReal hp
-  have hgi := hg.integrable_norm_rpow_ofReal hp
+  have hfi := (memLp_ofReal_iff_integrable_norm_rpow hp hf.aestronglyMeasurable).1 hf
+  have hgi := (memLp_ofReal_iff_integrable_norm_rpow hp hg.aestronglyMeasurable).1 hg
   apply (integrable_prod_iff hm).2
   refine ⟨Filter.Eventually.of_forall fun ω ↦ hint ‖f ω‖ ‖g ω‖ (norm_nonneg _) (norm_nonneg _), ?_⟩
   apply ((hfi.add hgi).const_mul C).mono' hm.norm.integral_prod_right'
