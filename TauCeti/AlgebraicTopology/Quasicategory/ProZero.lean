@@ -111,20 +111,16 @@ variable {ι : Type u} [Preorder ι]
 pro-zero exactly when every term receives a null transition from some later term. -/
 theorem isStableProZero_iff_forall_exists_le (T : nerve ιᵒᵖ ⟶ X) :
     IsStableProZero T ↔
-      ∀ i : ι, ∃ (j : ι) (h : i ≤ j), ((nerve.edgeMk (homOfLE h).op).map T).IsNull := by
-  rw [isStableProZero_nerve_iff]
-  refine ⟨fun hT i ↦ ?_, fun hT ⟨i⟩ ↦ ?_⟩
-  · obtain ⟨⟨j⟩, f, hf⟩ := hT (op i)
-    rw [Subsingleton.elim f (homOfLE (leOfHom f.unop)).op] at hf
-    exact ⟨j, leOfHom f.unop, hf⟩
-  · obtain ⟨j, h, hj⟩ := hT i
-    exact ⟨op j, _, hj⟩
+      ∀ i : ι, ∃ (j : ι) (h : i ≤ j), ((nerve.edgeMk (homOfLE h).op).map T).IsNull :=
+  (isStableProZero_nerve_iff T).trans
+    (MorphismProperty.forall_exists_iff_forall_exists_le fun _ _ f ↦
+      ((nerve.edgeMk f).map T).IsNull)
 
 /-- A tower `N(ℕᵒᵖ) ⟶ X` whose successive transitions `T (n + 1) ⟶ T n` are null is stably
 pro-zero. -/
 theorem isStableProZero_of_isNull_succ (T : nerve (ULift.{u} ℕ)ᵒᵖ ⟶ X)
     (hT : ∀ n : ℕ, ((nerve.edgeMk
-      (homOfLE (show ULift.up n ≤ ULift.up (n + 1) from n.le_succ)).op).map T).IsNull) :
+      (homOfLE (X := ULift.{u} ℕ) (ULift.up_le.2 n.le_succ)).op).map T).IsNull) :
     IsStableProZero T :=
   (isStableProZero_iff_forall_exists_le T).2 fun i ↦ ⟨_, _, hT i.down⟩
 
