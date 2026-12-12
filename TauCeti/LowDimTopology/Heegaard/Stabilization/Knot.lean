@@ -28,8 +28,8 @@ complexes do not see it.
   (`TauCeti.HeegaardRegionSystem.knotDifferential_comp_stabilizeChainEquiv`) and the minus knot
   differential of `CFK⁻`
   (`TauCeti.HeegaardRegionSystem.knotMinusDifferential_comp_stabilizeChainEquiv`) of the
-  stabilized diagram are those of the original diagram. So is the infinity knot differential of
-  `CFK^∞`, under the identification `[x, i, j] ↦ [x ∪ {x₀}, i, j]` of cells
+  stabilized diagram are those of the original diagram. So is the differential of the full
+  infinity knot complex, under the identification `[x, i, j] ↦ [x ∪ {x₀}, i, j]` of cells
   (`TauCeti.HeegaardRegionSystem.stabilizeKnotInfinityChainEquiv`,
   `TauCeti.HeegaardRegionSystem.knotInfinityDifferential_comp_stabilizeKnotInfinityChainEquiv`).
   When the minus knot differential squares to zero, the identification of `CFK⁻` induces an
@@ -56,7 +56,7 @@ this is the combinatorial content of the invariance of knot Floer homology under
 * `TauCeti.HeegaardRegionSystem.knotMinusHomologyStabilizeEquiv`: the isomorphism
   `HFK⁻(D) ≅ HFK⁻(D')` induced by stabilization.
 * `TauCeti.HeegaardRegionSystem.stabilizeKnotInfinityChainEquiv`: the identification of the chain
-  groups of `CFK^∞`.
+  groups of the full infinity knot complex.
 
 ## Main results
 
@@ -233,8 +233,9 @@ section Infinity
 
 variable (r₀ : Region)
 
-/-- The identification of the chain groups of `CFK^∞` of the original diagram with those of the
-stabilized diagram, sending the cell `[x, i, j]` to the cell `[x ∪ {x₀}, i, j]`. -/
+/-- The identification of the chain groups of the full infinity knot complex of the original
+diagram with those of the stabilized diagram, sending the cell `[x, i, j]` to the cell
+`[x ∪ {x₀}, i, j]`. -/
 noncomputable def stabilizeKnotInfinityChainEquiv :
     (H.Generator × ℤ × ℤ →₀ ZMod 2) ≃ₗ[ZMod 2] ((H.stabilize r₀).Generator × ℤ × ℤ →₀ ZMod 2) :=
   Finsupp.domLCongr ((H.stabilizeGeneratorEquiv r₀).prodCongr (Equiv.refl _))
@@ -255,8 +256,17 @@ theorem stabilizeKnotInfinityChainEquiv_apply_stabilizeGenerator
   simp [stabilizeKnotInfinityChainEquiv, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply,
     ← stabilizeGeneratorEquiv_apply]
 
+/-- The coefficient of the cell `[x, i, j]` in the preimage of a chain is that of the cell
+`[x ∪ {x₀}, i, j]`. -/
+@[simp]
+theorem stabilizeKnotInfinityChainEquiv_symm_apply
+    (c : (H.stabilize r₀).Generator × ℤ × ℤ →₀ ZMod 2) (x : H.Generator) (i j : ℤ) :
+    (H.stabilizeKnotInfinityChainEquiv r₀).symm c (x, i, j) =
+      c (H.stabilizeGenerator r₀ x, i, j) := by
+  rw [← stabilizeKnotInfinityChainEquiv_apply_stabilizeGenerator, LinearEquiv.apply_symm_apply]
+
 /-- Placing the chains of the knot complex over `𝔽₂[U, V]` at a level `(i, j)` commutes with the
-identifications by stabilization of the knot complex and of `CFK^∞`. -/
+identifications by stabilization of the knot complex and of the full infinity knot complex. -/
 theorem knotInfinityLift_stabilizeChainEquiv (i j : ℤ)
     (c : H.Generator →₀ MvPolynomial (Fin 2) (ZMod 2)) :
     (H.stabilize r₀).knotInfinityLift i j
@@ -274,7 +284,7 @@ theorem knotInfinityLift_stabilizeChainEquiv (i j : ℤ)
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → ℤ} {w z : Basepoint}
 
-/-- Stabilization does not change `CFK^∞`: under
+/-- Stabilization does not change the full infinity knot complex: under
 `TauCeti.HeegaardRegionSystem.stabilizeKnotInfinityChainEquiv` the infinity knot differential of
 the stabilized diagram is that of the original diagram. -/
 theorem knotInfinityDifferential_comp_stabilizeKnotInfinityChainEquiv :
@@ -417,17 +427,12 @@ theorem isHomogeneous_knotMinusHomologyStabilizeEquiv :
       (((isKnotGrading_stabilize_iff r₀).mp h').knotMinusHomologyAlexanderGrading hd).piece
       (h'.knotMinusHomologyAlexanderGrading
         (H.knotMinusDifferential_stabilize_comp_self_eq_zero r₀ hd)).piece 0 := by
-  have hf := H.isHomogeneous_stabilizeChainEquiv_knotMinusAlexanderPiece r₀ A'
-  refine LinearMap.isHomogeneous_def.2 fun a y hy => ?_
-  obtain ⟨c, hc, rfl⟩ :=
-    ((isKnotGrading_stabilize_iff r₀).mp h').mem_knotMinusHomologyAlexanderGrading_piece_iff.mp hy
-  rw [add_zero, h'.mem_knotMinusHomologyAlexanderGrading_piece_iff]
-  refine ⟨⟨H.stabilizeChainEquiv (ZMod 2)[X] r₀ c,
-    LinearMap.map_mem_ker_of_comp_eq (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap
-      (H.knotMinusDifferential_comp_stabilizeChainEquiv r₀).symm c.property⟩,
-    by simpa only [add_zero, LinearEquiv.coe_toLinearMap] using hf.map_mem hc, ?_⟩
-  simp only [LinearMap.homologyπ_apply, LinearEquiv.coe_toLinearMap,
-    knotMinusHomologyStabilizeEquiv_mk]
+  rw [knotMinusHomologyStabilizeEquiv_def, knotMinusHomologyAlexanderGrading_def,
+    knotMinusHomologyAlexanderGrading_def]
+  exact InternalGrading.isHomogeneous_homologyEquiv (H.knotMinusAlexanderGrading _)
+    ((H.stabilize r₀).knotMinusAlexanderGrading A') _ _ _ _ _
+    (by simpa only [knotMinusAlexanderGrading_piece] using
+      H.isHomogeneous_stabilizeChainEquiv_knotMinusAlexanderPiece r₀ A')
 
 /-- **Stabilization does not change `τ`**: the invariant `τ` of the stabilized diagram for a knot
 grading `(M', A')` is that of the original diagram for the knot grading `x ↦ M'(x ∪ {x₀})`,
