@@ -38,7 +38,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- In positive rank, a scalar matrix belongs to a principal level exactly when the scalar
 is congruent to one modulo the completed ideal. -/
-theorem finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff [Nonempty ι]
+theorem integralAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff [Nonempty ι]
     (z : unitary (integralAdeles (𝓞 E) E)) (N : Ideal (𝓞 E)) :
     (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈ principalUnitaryLevel E ι N ↔
       (z : integralAdeles (𝓞 E) E) - 1 ∈ completedIdeal E N := by
@@ -50,25 +50,27 @@ theorem finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff [N
 
 /-- In positive rank, a scalar matrix belongs to a squarefree principal level exactly when its
 scalar reduces to one at each prime of the level. -/
-theorem finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_prod_iff [Nonempty ι]
+theorem integralAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_prod_iff [Nonempty ι]
     (z : unitary (integralAdeles (𝓞 E) E)) (S : Finset (HeightOneSpectrum (𝓞 E))) :
     (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
       principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) ↔
-      ∀ v ∈ S, IsLocalRing.residue _ (integralProj E v (z : integralAdeles (𝓞 E) E)) = 1 := by
+      ∀ v ∈ S, IsLocalRing.residue _
+        (FiniteAdeleRing.integralProj E v (z : integralAdeles (𝓞 E) E)) = 1 := by
   rw [integralScalar_mem_principalUnitaryLevel_iff, mem_completedIdeal_prod_asIdeal_iff]
   simp only [map_sub, map_one, sub_eq_zero]
 
 /-- In positive rank, if a scalar matrix belongs to an auxiliary squarefree principal level,
 its power belongs to the level with one new prime `w` exactly when the scalar power reduces to
 one at `w`. -/
-theorem finiteAdelicUnitaryGroup.integralScalar_pow_mem_principalUnitaryLevel_cons_iff [Nonempty ι]
-    (z : unitary (integralAdeles (𝓞 E) E)) (S : Finset (HeightOneSpectrum (𝓞 E)))
+theorem integralAdelicUnitaryGroup.integralScalar_pow_mem_principalUnitaryLevel_cons_iff
+    [Nonempty ι] (z : unitary (integralAdeles (𝓞 E) E)) (S : Finset (HeightOneSpectrum (𝓞 E)))
     (w : HeightOneSpectrum (𝓞 E)) (hS : w ∉ S)
     (hz : (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
       principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal)) (i : ℕ) :
     (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ^ i ∈
       principalUnitaryLevel E ι (∏ v ∈ S.cons w hS, v.asIdeal) ↔
-      IsLocalRing.residue _ (integralProj E w (↑(z ^ i) : integralAdeles (𝓞 E) E)) = 1 := by
+      IsLocalRing.residue _
+        (FiniteAdeleRing.integralProj E w (↑(z ^ i) : integralAdeles (𝓞 E) E)) = 1 := by
   have haux := pow_mem hz i
   rw [← (integralAdelicUnitaryGroup E ι).coe_pow, ← map_pow,
     integralScalar_mem_principalUnitaryLevel_prod_iff] at haux
@@ -113,7 +115,7 @@ theorem exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd [Nonempty ι
       v.residue_integralProj_units (Unitary.toUnits z) x hz
   have haux : (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
       principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) := by
-    apply (finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_prod_iff z S).2
+    apply (integralAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_prod_iff z S).2
     intro v hv
     rw [hres, v.integralUnitsReduction_eq_of_unitsProj_eq x 1
       (hsupp v (ne_of_mem_of_not_mem hv hS) (ne_of_mem_of_not_mem hv hSc)), map_one, Units.val_one]
@@ -130,7 +132,7 @@ theorem exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd [Nonempty ι
       (Units.ext_iff : w.integralUnitsReduction x ^ i = 1 ↔ _).symm
   have hw' := hpow.trans (orderOf_dvd_iff_pow_eq_one (x := w.integralUnitsReduction x)).symm
   rw [horder] at hw'
-  exact ⟨hw', (finiteAdelicUnitaryGroup.integralScalar_pow_mem_principalUnitaryLevel_cons_iff
+  exact ⟨hw', (integralAdelicUnitaryGroup.integralScalar_pow_mem_principalUnitaryLevel_cons_iff
     z S w hS haux i).trans hw'⟩
 
 /-- A single central integral scalar matrix works for all squarefree principal levels avoiding
@@ -164,7 +166,7 @@ theorem exists_scalar_pow_mem_principalUnitaryLevel_iff [Nonempty ι]
       v.sub_one_mem_completedIdeal_iff_integralUnitsReduction_eq_one
         (Unitary.toUnits (z ^ n)) (x ^ n) hzn, map_pow]
   rw [← (integralAdelicUnitaryGroup E ι).coe_pow, ← map_pow,
-    finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff,
+    integralAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff,
     completedIdeal_prod_eq_iInf E (fun v _ v' _ hne ↦ v.isCoprime_of_ne v' hne)]
   simp only [Submodule.mem_iInf, hr]
   constructor
