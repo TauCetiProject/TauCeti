@@ -79,7 +79,7 @@ theorem map_shear_standardColDatum_eq (O : Subring A) (hO : IsCompact (O : Set A
     (h_std : O.standardColDatum χ s ∈ M)
     (h_shear : (fun y ↦ O.standardColDatum χ s (y + u * (r * y))) ∈ M) :
     Λ (fun y ↦ O.standardColDatum χ s (y + u * (r * y))) = Λ (O.standardColDatum χ s) := by
-  set s' : Matrix b (b ⊕ a) A := s.map Subtype.val
+  set s' : Matrix b (b ⊕ a) A := s.map Subtype.val with hs'
   set Ψ₀ := O.standardColDatum χ s
   -- Average over the shears by `r * t` for integral `t`, with the normalized Haar measure `ν`.
   have : CompactSpace O := isCompact_iff_compactSpace.1 hO
@@ -107,14 +107,14 @@ theorem map_shear_standardColDatum_eq (O : Subring A) (hO : IsCompact (O : Set A
     obtain ⟨ρ, hρ⟩ := hy
     obtain ⟨y₀, hy₀, hdet⟩ := (O.standardColDatum_ne_zero_iff χ s).1 hρ
     have hsy : s' * y = (s * y₀).map Subtype.val := by
-      rw [show (s * y₀).map Subtype.val = s' * y₀.map Subtype.val from
-          Matrix.map_mul (f := O.subtype), hy₀, Matrix.mul_add, ← Matrix.mul_assoc, hsu,
-        Matrix.zero_mul, add_zero]
+      have hmap := Matrix.map_mul (f := O.subtype) (L := s) (M := y₀)
+      rw [Subring.coe_subtype, ← hs'] at hmap
+      rw [hmap, hy₀, Matrix.mul_add, ← Matrix.mul_assoc, hsu, Matrix.zero_mul, add_zero]
     let t₀ : S := y₀ * (s * y₀)⁻¹
     have ht₀ : t₀.map Subtype.val * (s' * y) = y + u * ρ := by
-      rw [hsy, ← show (t₀ * (s * y₀)).map Subtype.val =
-          t₀.map Subtype.val * (s * y₀).map Subtype.val from Matrix.map_mul (f := O.subtype),
-        Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one, hy₀]
+      have hmap := Matrix.map_mul (f := O.subtype) (L := t₀) (M := s * y₀)
+      rw [Subring.coe_subtype] at hmap
+      rw [hsy, ← hmap, Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one, hy₀]
     have h_shift (t : S) : τ t y + u * (r * τ t y) = τ (t + t₀) y := by
       simp [τ, Matrix.map_add Subtype.val (fun (_ _ : O) ↦ rfl) t t₀, Matrix.add_mul,
         Matrix.mul_add, Matrix.mul_assoc, ht₀, ← Matrix.mul_assoc r u, hru, add_assoc]
