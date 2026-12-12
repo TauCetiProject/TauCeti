@@ -124,7 +124,7 @@ theorem exists_etale_sub_algebraMap_mem_span_range_sq {A W : Type u} [CommRing A
   -- Invert `t` and take the point `P'` of `W' = T[1/t]` given by `ψ₀`.
   let W' := Localization.Away t
   let ψ : W' →ₐ[W] P.ResidueField := IsLocalization.Away.liftAlgHom t (f := ψ₀) hψ₀t
-  let P' := RingHom.ker ψ
+  let P' := RingHom.ker (ψ : W' →+* P.ResidueField)
   have : Algebra.Etale W T := .of_equiv (Algebra.IsPushout.equiv A W S T)
   have : Algebra.Etale W W' := .comp W T W'
   have : Algebra.Smooth S W' := .comp S T W'
@@ -143,7 +143,7 @@ theorem exists_etale_sub_algebraMap_mem_span_range_sq {A W : Type u} [CommRing A
   have hJ : I.map (algebraMap W W') = J := by rw [Ideal.map_span, ← Set.range_comp]
   have hfh : algebraMap W W' f - algebraMap S W' h ∈ J := by
     have := Ideal.mem_map_of_mem (algebraMap T W') (ht f)
-    rw [← Ideal.map_coe (f := (includeRight : W →ₐ[A] T)), ← algebraMap_eq_includeRight,
+    rw [← algebraMap_eq_includeRight,
       Ideal.map_map, ← IsScalarTower.algebraMap_eq, hJ, map_mul,
       Ideal.mul_unit_mem_iff_mem _ (IsLocalization.Away.algebraMap_isUnit t), map_sub] at this
     have h₁ : algebraMap T W' (1 ⊗ₜ f) = algebraMap W W' f := by
@@ -316,8 +316,8 @@ theorem exists_etale_eq_algebraMap_add_quadratic {A W : Type u} [CommRing A] [Co
     (f := IsScalarTower.toAlgHom W W P.ResidueField)
     (by simpa [Ideal.algebraMap_residueField_eq_zero] using hdet)
   have hψ₀ (w : W) : ψ₀ (algebraMap W W₀ w) = algebraMap W P.ResidueField w := ψ₀.commutes w
-  have hy (i : Fin 2) : algebraMap W W₀ (dW i f) ∈ RingHom.ker ψ₀ := by
-    rw [RingHom.mem_ker, hψ₀, Ideal.algebraMap_residueField_eq_zero]
+  have hy (i : Fin 2) : algebraMap W W₀ (dW i f) ∈ RingHom.ker (ψ₀ : W₀ →+* P.ResidueField) := by
+    rw [RingHom.mem_ker, RingHom.coe_coe, hψ₀, Ideal.algebraMap_residueField_eq_zero]
     exact hf i
   -- `f` is critical along the section of the coordinates `∂ᵢ f`, since `df = Σ (∂ᵢ f) bᵢ`.
   have hcrit : D A W₀ (algebraMap W W₀ f) ∈
@@ -326,9 +326,10 @@ theorem exists_etale_eq_algebraMap_add_quadratic {A W : Type u} [CommRing A] [Co
     refine Submodule.sum_mem _ fun i _ ↦ ?_
     rw [map_smul, ← algebraMap_smul W₀]
     exact Submodule.smul_mem_smul (Ideal.subset_span ⟨i, by simp [dW]⟩) trivial
-  have := RingHom.ker_isPrime ψ₀
+  have := RingHom.ker_isPrime (ψ₀ : W₀ →+* P.ResidueField)
   obtain ⟨A', _, _, _, W', _, _, _, _, _, _, _, _, bW', P', _, hP'₀, h, hbW', hκ, hmem⟩ :=
-    b₀.exists_etale_sub_algebraMap_mem_span_range_sq hb₀ (RingHom.ker ψ₀) hy hcrit
+    b₀.exists_etale_sub_algebraMap_mem_span_range_sq hb₀
+      (RingHom.ker (ψ₀ : W₀ →+* P.ResidueField)) hy hcrit
   let : Algebra W W' := ((algebraMap W₀ W').comp (algebraMap W W₀)).toAlgebra
   have : IsScalarTower W W₀ W' := .of_algebraMap_eq fun _ ↦ rfl
   have : Algebra.Etale W W' := .comp W W₀ W'
@@ -351,7 +352,7 @@ theorem exists_etale_eq_algebraMap_add_quadratic {A W : Type u} [CommRing A] [Co
     inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, bW',
     P', inferInstance, hP', h, a, b, c, hbW'', ?_, hfQ, ?_⟩
   · -- The residue fields `κ(P) → κ(P₀) → κ(P')` are preserved at each step.
-    have := Ideal.ResidueField.map_comp_map P (RingHom.ker ψ₀) P' _ _
+    have := Ideal.ResidueField.map_comp_map P (RingHom.ker (ψ₀ : W₀ →+* P.ResidueField)) P' _ _
       ψ₀.comap_ker_eq_of_residueField.symm hP'₀
     exact this ▸ hκ.comp ψ₀.residueFieldMap_bijective
   exact discrim_ne_zero_of_eq_algebraMap_add_quadratic bW bW' f hbW'' P' hyP' h a b c hfQ

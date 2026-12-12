@@ -102,7 +102,7 @@ variable {I : Type*} (A : SymmetrizableDatum I) {α : Type*}
 theorem cartan_apply_eq_zero_of_color_eq {i j : I} (hij : i ≠ j) (hc : c i = c j) :
     A.cartan i j = 0 := by
   by_contra h
-  have hji : A.cartan j i ≠ 0 := fun hji ↦ h ((A.zero_comm i j).mpr hji)
+  have hji : A.cartan j i ≠ 0 := fun hji ↦ h ((A.isGeneralizedCartan.zero_comm i j).mpr hji)
   exact c.valid (diagramGraph_adj.mpr ⟨hij, h, hji⟩) hc
 
 end SymmetrizableDatum
@@ -234,7 +234,7 @@ theorem diagramGraph_adj_iff (h : IsFiniteType A) {i j : B} :
     (diagramGraph A).Adj i j ↔ i ≠ j ∧ A i j ≠ 0 := by
   rw [diagramGraph_adj]
   exact ⟨fun hadj ↦ ⟨hadj.1, hadj.2.1⟩,
-    fun hadj ↦ ⟨hadj.1, hadj.2, fun hc ↦ hadj.2 (h.apply_eq_zero_symm hc)⟩⟩
+    fun hadj ↦ ⟨hadj.1, hadj.2, fun hc ↦ hadj.2 ((h.isGeneralizedCartan.zero_comm _ _).mp hc)⟩⟩
 
 /-- **The diagram of a finite-type matrix is a forest.** No walk of the diagram that returns to its
 start is a cycle.
@@ -303,8 +303,8 @@ theorem apply_mul_apply_eq_one_iff_of_symmetrizer (h : IsFiniteType A) {d : B �
     (hadj : (diagramGraph A).Adj i j) : A i j * A j i = 1 ↔ d i = d j := by
   obtain ⟨hij, hi, hj⟩ := diagramGraph_adj.mp hadj
   have hmem := h.apply_mul_apply_mem_of_ne hij
-  have hi' : A i j ≤ -1 := by have := h.apply_le_zero_of_ne hij; omega
-  have hj' : A j i ≤ -1 := by have := h.apply_le_zero_of_ne hij.symm; omega
+  have hi' : A i j ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij; omega
+  have hj' : A j i ≤ -1 := by have := h.isGeneralizedCartan.offDiag_nonpos _ _ hij.symm; omega
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem
   have hs := hsym i j
   constructor

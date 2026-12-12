@@ -58,8 +58,8 @@ theorem vanishingIdeal_singleton_injective {σ K : Type*} [Field K] :
 to the ideal of polynomials vanishing at `a`: it is the maximal ideal of `a` in the quotient. -/
 theorem comap_ker_liftₐ_aeval {σ K : Type*} [Field K] {I : Ideal (MvPolynomial σ K)} {a : σ → K}
     (ha : a ∈ zeroLocus K I) :
-    (RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha))).comap
-      (Ideal.Quotient.mk I) = vanishingIdeal K {a} := by
+    (RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha) :
+      MvPolynomial σ K ⧸ I →+* K)).comap (Ideal.Quotient.mk I) = vanishingIdeal K {a} := by
   ext p
   simp [Ideal.Quotient.liftₐ_apply]
 
@@ -86,7 +86,8 @@ theorem bijOn_zeroLocus_of_comap_eq_vanishingIdeal {σ K : Type*} [Field K]
     exact P.asIdeal.zero_mem
   · refine PrimeSpectrum.ext (Ideal.comap_injective_of_surjective _ Ideal.Quotient.mk_surjective ?_)
     rw [ha, ha, hPQ]
-  · have : (RingHom.ker (Ideal.Quotient.liftₐ I (aeval x) (mem_zeroLocus_iff.mp hx))).IsPrime :=
+  · have : (RingHom.ker (Ideal.Quotient.liftₐ I (aeval x) (mem_zeroLocus_iff.mp hx) :
+        MvPolynomial σ K ⧸ I →+* K)).IsPrime :=
       RingHom.ker_isPrime _
     exact ⟨⟨_, this⟩, Set.mem_univ _,
       vanishingIdeal_singleton_injective ((ha _).symm.trans (comap_ker_liftₐ_aeval hx))⟩
