@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.MeanInequalities
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Second-moment bounds for unions and infinitely recurring events
@@ -24,7 +26,7 @@ public section
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace MeasureTheory
+namespace MeasureTheory.Measure
 
 /-- Chung–Erdős finite-union estimate, in multiplied form for arbitrary measures. -/
 theorem sum_measure_sq_le_measure_biUnion_mul {X ι : Type*} [MeasurableSpace X]
@@ -38,10 +40,8 @@ theorem sum_measure_sq_le_measure_biUnion_mul {X ι : Type*} [MeasurableSpace X]
     measurable_const.indicator hB
   have hU : MeasurableSet U := s.measurableSet_biUnion hA
   have hQ : Measurable Q := Finset.measurable_fun_sum s fun i hi ↦ hm (hA i hi)
-  have hc := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two
-    (hm hU).aemeasurable hQ.aemeasurable
   have hmul {B C : Set X} (x : X) : I B x * I C x = I (B ∩ C) x := by
-    by_cases h : x ∈ B <;> by_cases k : x ∈ C <;> simp [I, h, k]
+    simp only [I, ← Set.inter_indicator_mul, one_mul]
   have hi {B : Set X} (hB : MeasurableSet B) : (∫⁻ x, I B x ∂μ) = μ B := by
     simp [I, lintegral_indicator hB]
   have hfirst : (∫⁻ x, (I U * Q) x ∂μ) = ∑ i ∈ s, μ (A i) := by
@@ -50,23 +50,23 @@ theorem sum_measure_sq_le_measure_biUnion_mul {X ι : Type*} [MeasurableSpace X]
     refine Finset.sum_congr rfl fun i hi' ↦ ?_
     rw [hi (hU.inter (hA i hi')), inter_eq_right.mpr]
     exact subset_iUnion₂_of_subset i hi' Subset.rfl
-  have hsecond : (∫⁻ x, Q x ^ (2 : ℝ) ∂μ) = ∑ i ∈ s, ∑ j ∈ s, μ (A i ∩ A j) := by
-    simp only [ENNReal.rpow_two, sq, Q, Finset.sum_mul, Finset.mul_sum, hmul]
+  have hsecond : (∫⁻ x, Q x ^ 2 ∂μ) = ∑ i ∈ s, ∑ j ∈ s, μ (A i ∩ A j) := by
+    simp only [sq, Q, Finset.sum_mul, Finset.mul_sum, hmul]
     rw [lintegral_finsetSum s fun i hi' ↦ Finset.measurable_fun_sum s
       fun j hj ↦ hm ((hA j hj).inter (hA i hi'))]
     refine Finset.sum_congr rfl fun i hi' ↦ ?_
     rw [lintegral_finsetSum s fun j hj ↦ hm ((hA j hj).inter (hA i hi'))]
     exact Finset.sum_congr rfl fun j hj ↦
       (hi ((hA j hj).inter (hA i hi'))).trans (by rw [inter_comm])
-  have hsquare : (∫⁻ x, I U x ^ (2 : ℝ) ∂μ) = μ U := by
-    simpa only [ENNReal.rpow_two, sq, hmul, inter_self] using hi hU
-  rw [hfirst, hsecond, hsquare] at hc
-  refine (pow_le_pow_left' hc 2).trans_eq ?_
-  rw [mul_pow, ← ENNReal.rpow_mul_natCast, ← ENNReal.rpow_mul_natCast]
-  norm_num [U]
+  have hsquare : (∫⁻ x, I U x ^ 2 ∂μ) = μ U := by
+    simpa only [sq, hmul, inter_self] using hi hU
+  have hc := MeasureTheory.sq_lintegral_le (μ := μ) (h := I U * Q)
+    ((hm hU).pow_const (2 : ℕ)).aemeasurable (hQ.pow_const (2 : ℕ)).aemeasurable
+    (Filter.Eventually.of_forall fun x ↦ by simp only [Pi.mul_apply, mul_pow, le_refl])
+  rwa [hfirst, hsecond, hsquare] at hc
 
 /-- Uniform second-moment control on some finite subfamily of each tail
-gives a positive quantitative lower bound for infinitely many occurrences. -/
+gives a quantitative lower bound for infinitely many occurrences. -/
 theorem inv_le_measure_limsup_of_tail_second_moment {X : Type*} [MeasurableSpace X]
     (μ : Measure X) (A : ℕ → Set X) (hA : ∀ i, MeasurableSet (A i))
     (hfin : ∃ m : ℕ, μ (⋃ i ≥ m, A i) ≠ ∞) {C : ℝ≥0∞}
@@ -79,9 +79,8 @@ theorem inv_le_measure_limsup_of_tail_second_moment {X : Type*} [MeasurableSpace
     exact iUnion₂_subset fun i hi ↦ subset_iUnion₂_of_subset i (h.trans hi) Subset.rfl
   by_cases hC' : C = ∞
   · simp [hC']
-  change C⁻¹ ≤ μ (Filter.limsup A Filter.atTop)
-  rw [Filter.limsup_eq_iInf_iSup_of_nat]
-  change C⁻¹ ≤ μ (⋂ m, U m)
+  rw [show Filter.limsup A Filter.atTop = ⋂ m, U m from
+    Filter.limsup_eq_iInf_iSup_of_nat]
   obtain ⟨m₀, h₀⟩ := hfin
   rw [hm.measure_iInter (fun m ↦ (MeasurableSet.iUnion fun i ↦
     MeasurableSet.iUnion fun _ ↦ hA i).nullMeasurableSet) ⟨m₀, h₀⟩]
@@ -132,4 +131,4 @@ theorem inv_le_measure_limsup_of_frequently_overlap_le {X : Type*} [MeasurableSp
   exact ne_of_gt ((pos_iff_ne_zero.mpr hpos).trans_le
     (Finset.single_le_sum (fun j _ ↦ (zero_le : 0 ≤ μ (A j))) (Finset.mem_Icc.mpr ⟨hi, hn⟩)))
 
-end MeasureTheory
+end MeasureTheory.Measure
