@@ -668,6 +668,18 @@ protected theorem _root_.IsClosed.connectedComponentIn {F : Set X} {x : X} (hF :
   · rw [connectedComponentIn_eq_empty hx, closure_empty] at hy
     exact hy.elim
 
+/-- Removing a connected component from a closed, locally connected subspace leaves a
+closed set in the ambient space. -/
+protected theorem _root_.IsClosed.sdiff_connectedComponentIn {D : Set X} (hD : IsClosed D)
+    [LocallyConnectedSpace D] (p : X) : IsClosed (D \ connectedComponentIn D p) := by
+  by_cases hp : p ∈ D
+  · let pD : D := ⟨p, hp⟩
+    have himage := image_compl_eq_range_sdiff_image Subtype.val_injective (connectedComponent pD)
+    rw [Subtype.range_coe, ← connectedComponentIn_eq_image hp] at himage
+    rw [← himage]
+    exact hD.isClosedMap_subtypeVal _ isOpen_connectedComponent.isClosed_compl
+  · simpa only [connectedComponentIn_eq_empty hp, sdiff_empty] using hD
+
 /-- In a compact Hausdorff space, a clopen set sits between the connected component of a point and
 any open set containing that component. -/
 theorem exists_isClopen_between_connectedComponent [T2Space X] [CompactSpace X] (x : X)
