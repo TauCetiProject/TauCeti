@@ -113,28 +113,17 @@ theorem mem_zariskiTopology_of_functorPushforward_algSpec_mem {A : CommAlgCat.{u
       Scheme.zariskiTopology.over (Spec (CommRingCat.of R))
         ((algSpec (CommRingCat.of R)).obj (op A))) :
     S ∈ zariskiTopology R (op A) := by
-  -- Each point of `Spec A` lies in a basic open `D(g)` factoring through the cover; the principal
-  -- localizations at such `g` lie in `S`, and the `g` generate the unit ideal because no maximal
-  -- ideal contains all of them.
+  -- Each maximal ideal `m` of `A` is a point of `Spec A`, lying in a basic open `D(g)` that
+  -- factors through the cover; then `g ∉ m` and the principal localization at `g` lies in `S`.
   rw [GrothendieckTopology.mem_over_iff] at hS
   obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_cover_of_mem_grothendieckTopology hS
-  suffices hT : Ideal.span {g : A | S (principalLocalizationMap A g).op} = ⊤ by
-    obtain ⟨s, hsT, hs⟩ := (Ideal.span_eq_top_iff_finite _).1 hT
-    refine mem_zariskiTopology_of_away_mem (fun i ↦ (s.equivFin.symm i : A)) ?_
-      (fun i ↦ hsT (s.equivFin.symm i).property)
-    rw [← hs]
-    congr 1
-    ext a
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (s.equivFin.symm i).property,
-      fun ha ↦ ⟨s.equivFin ⟨a, ha⟩, by simp⟩⟩
-  by_contra hT
-  obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hT
+  refine mem_zariskiTopology_iff_forall_isMaximal.2 fun m hm ↦ ?_
   let x : PrimeSpectrum A := ⟨m, hm.isPrime⟩
   obtain ⟨_, ⟨_, ⟨g, rfl⟩, rfl⟩, hxg, hgU⟩ :=
     PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open
       (a := x) (𝒰.covers x) (𝒰.f (𝒰.idx x)).opensRange.is_open'
-  refine hxg (hle (Ideal.subset_span
-    ((mem_iff_overEquiv_functorPushforward_algSpec S (principalLocalizationMap A g).op).2 ?_)))
+  refine ⟨g, hxg, (mem_iff_overEquiv_functorPushforward_algSpec S
+    (principalLocalizationMap A g).op).2 ?_⟩
   rw [← IsOpenImmersion.lift_fac (𝒰.f (𝒰.idx x))
     ((algSpec (CommRingCat.of R)).map (principalLocalizationMap A g).op).left
     (by
