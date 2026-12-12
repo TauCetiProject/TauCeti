@@ -24,6 +24,9 @@ Then the `m`-th piece of the crossing filtration is spanned by the elements
 strand order (`QuiverHeckeAlgebra.crossingFiltration_eq_span`). In particular these elements span
 the whole algebra (`QuiverHeckeAlgebra.span_psi_mul_monomial_mul_e_eq_top`). This is the spanning
 half of the quiver Hecke basis theorem, over every commutative ring and for all parameters.
+As a consequence, a surjective image of the quiver Hecke algebra is a finite module over the
+coefficient ring once the images of the dots generate a module-finite subalgebra
+(`QuiverHeckeAlgebra.finite_of_surjective_of_finite_adjoin_y`).
 For a single colour it recovers the nilHecke spanning theorem
 `TauCeti.NilHeckeAlgebra.span_range_dPerm`.
 
@@ -713,6 +716,35 @@ theorem span_psi_mul_monomial_mul_e_eq_top (ω : Equiv.Perm (Fin n) → List (Fi
   refine iSup_le fun m => ?_
   rw [crossingFiltration_eq_span ω hω hprod m]
   exact Submodule.span_mono fun _ ⟨w, _, a, i, h⟩ => ⟨(w, a, i), h⟩
+
+/-- A surjective image of a quiver Hecke algebra on finitely many colours is a finite module
+over the coefficient ring once the images of the dots generate a module-finite subalgebra:
+reduced-crossing spanning writes it as a finite sum of two-sided translates of that
+subalgebra. -/
+theorem finite_of_surjective_of_finite_adjoin_y {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) (hf : Function.Surjective f)
+    (hy : Module.Finite k (Algebra.adjoin k (Set.range (f ∘ y)))) :
+    Module.Finite k B := by
+  classical
+  choose ω hω hprod using (permCoxeterSystem n).exists_isReduced
+  let D := Subalgebra.toSubmodule (Algebra.adjoin k (Set.range (f ∘ y)))
+  have hD : D.FG := Module.Finite.iff_fg.mp hy
+  have htop : (⊤ : Submodule k B) = ⨆ (w : Equiv.Perm (Fin n)) (i : Fin n → I),
+      D.map (LinearMap.mulLeftRight k (f ((ω w).map psi).prod, f (e i))) := by
+    refine (eq_top_iff.mpr ?_).symm
+    rw [← LinearMap.range_eq_top.mpr (by simpa using hf : Function.Surjective f.toLinearMap),
+      ← Submodule.map_top, ← span_psi_mul_monomial_mul_e_eq_top (P := P) ω hω
+        (fun w => (hprod w).symm), Submodule.map_span_le]
+    rintro _ ⟨⟨w, d, i⟩, rfl⟩
+    refine Submodule.mem_iSup_of_mem w (Submodule.mem_iSup_of_mem i
+      ⟨f (orderedProdEval y (monomial d (1 : k))), ?_, ?_⟩)
+    · rw [AlgHom.map_orderedProdEval]
+      exact (Algebra.adjoin k _).orderedProdEval_mem
+        (fun r => Algebra.subset_adjoin (Set.mem_range_self (f := f ∘ y) r)) _
+    · simp [map_mul]
+  refine Module.Finite.of_fg_top ?_
+  rw [htop]
+  exact Submodule.fg_iSup _ fun w => Submodule.fg_iSup _ fun i => hD.map _
 
 end QuiverHeckeAlgebra
 

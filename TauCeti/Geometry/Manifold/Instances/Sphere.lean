@@ -34,6 +34,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Analysis.Complex.Circle.Basic
+import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.Normed.Group.BallSphere
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -72,6 +73,9 @@ loop and its lift to `ℝ` have the same tangent lines, and its local inverse, t
 away from `-1`. A differentiable path or loop in a sphere of dimension at least two omits a point,
 allowing the entire path or loop to be read in one stereographic chart.
 
+A `C¹` map from the unit sphere into a normed real vector space is Lipschitz for
+the chord distance induced by the ambient norm.
+
 ## Main results
 
 * `TauCeti.finrank_euclideanSpace_fin_succ_fact`: the dimension of `ℝⁿ⁺¹`, in the form the
@@ -92,6 +96,8 @@ allowing the entire path or loop to be read in one stereographic chart.
 * `TauCeti.exists_mvfderiv_coe_sphere_eq`: a vector orthogonal to a point of the sphere is the
   image in the ambient space of a tangent vector at that point.
 * `TauCeti.chartAt_sphere`: the preferred chart at `v` is `stereographic' n (-v)`.
+* `ContMDiff.exists_lipschitzWith_of_sphere`: a `C¹` map from the unit sphere into a normed real
+  vector space is Lipschitz for chord distance.
 * `TauCeti.extChartAt_sphere`: the same identification for the preferred extended chart.
 * `TauCeti.extChartAt_sphere_apply_self`: the preferred extended chart at `v` sends `v` to `0`.
 * `TauCeti.extChartAt_sphere_apply_neg`: its total extension also sends the pole `-v` to `0`.
@@ -1211,6 +1217,27 @@ theorem coe_normalizeSphereMap_apply (x : puncturedSpace E) :
   (rfl)
 
 end Punctured
+
+/-- A `C¹` map on a unit sphere is Lipschitz for chord distance, including in dimension zero. -/
+theorem _root_.ContMDiff.exists_lipschitzWith_of_sphere
+    {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {n : ℕ} [Fact (finrank ℝ E = n + 1)]
+    {f : sphere (0 : E) 1 → G} (hf : ContMDiff (𝓡 n) 𝓘(ℝ, G) 1 f) :
+    ∃ L, LipschitzWith L f := by
+  have hl : LocallyLipschitz f := by
+    intro z
+    obtain ⟨K, s, hs, hK⟩ := (contDiffAt_sphereExtend
+      (ne_zero_of_mem_unit_sphere z) (hf _)).exists_lipschitzOnWith
+    refine ⟨K, Subtype.val ⁻¹' s, continuous_subtypeVal.continuousAt.preimage_mem_nhds hs, ?_⟩
+    intro x hx y hy
+    have h := hK hx hy
+    rwa [sphereExtend_coe, sphereExtend_coe] at h
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  have : ProperSpace E := FiniteDimensional.proper ℝ E
+  have : CompactSpace (sphere (0 : E) 1) := isCompact_iff_compactSpace.1 (isCompact_sphere _ _)
+  obtain ⟨K, hK⟩ := hl.locallyLipschitzOn.exists_lipschitzOnWith_of_compact isCompact_univ
+  exact ⟨K, lipschitzOnWith_univ.1 hK⟩
 
 /-! ### Complex conjugation and powers on the unit circle -/
 

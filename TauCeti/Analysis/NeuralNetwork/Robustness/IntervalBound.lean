@@ -11,6 +11,7 @@ public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
 import TauCeti.Algebra.Module.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Order.Monotone.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Linarith
@@ -29,12 +30,15 @@ An affine layer `x ↦ W *ᵥ x + b` maps the box into the box whose centre is t
 absolute value `W.map abs` and `r` is the radius of the input box. When `l ≤ u` these bounds are
 exact coordinatewise: each lower and each upper bound is attained at a vertex of the input box.
 A monotone activation `σ` applied coordinatewise maps `Set.Icc l u` into
-`Set.Icc (σ ∘ l) (σ ∘ u)`, by `Monotone.comp_le_comp_left`, and when `l ≤ u` it attains both
-bounds, at `l` and at `u`. Composing these two steps along the layers of a multilayer perceptron
-bounds every prefix of the network when every hidden activation is monotone, and each step is
-exact coordinatewise: if the box of the prefix `i` is nonempty and the activation of the layer `i`
-is monotone on the values of the affine part of that layer on this box, then every coordinate of
-the bounds of the prefix `i + 1` is attained by the layer `i`.
+`Set.Icc (σ ∘ l) (σ ∘ u)`, and when `l ≤ u` it attains both bounds, at `l` and at `u`; without
+`l ≤ u` only the inclusion holds, since the box is then empty. These are Mathlib's
+`Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` applied to the
+coordinatewise map `x ↦ σ ∘ x`, which is monotone by `Monotone.comp_left`. Composing these two
+steps along the layers of a multilayer perceptron bounds every prefix of the network when every
+hidden activation is monotone, and each step is exact coordinatewise: if the box of the prefix
+`i` is nonempty and the activation of the layer `i` is monotone on the values of the affine part
+of that layer on this box, then every coordinate of the bounds of the prefix `i + 1` is attained
+by the layer `i`.
 Monotonicity cannot be dropped: the activation `t ↦ t ^ 2` maps the bounds `[-1, 1]` to
 `[1, 1]`, which miss its value `0`. The composed bounds are not exact in general, since the
 layerwise boxes forget the correlations between coordinates.
@@ -324,7 +328,7 @@ theorem evalPrefix_mem_ibpBounds (A : MLPSpec 𝕜 L) (θ : A.Parameters)
     have h := mulVec_add_mem_ibpAffine (W := (θ i).1) (b := (θ i).2) ih
     have hm := A.monotone_layerActivation hσ i
     rw [evalPrefix_succ, ibpBounds_succ]
-    exact ⟨fun p => hm (h.1 p), fun p => hm (h.2 p)⟩
+    exact hm.comp_left.mapsTo_Icc h
 
 /-- **Interval bounds for the output of a multilayer perceptron.** If every hidden activation of
 `A` is monotone and the input `x` lies in the box `Set.Icc l u`, then the realization
@@ -581,5 +585,23 @@ example :
   rw [hb, e', hσ, Fin.castSucc_zero, Neuromanifold.MLPSpec.evalPrefix_zero] at h
   have := h.1 0
   norm_num [θ] at this
+
+/-- Without `l ≤ u` an activation step keeps only the inclusion: for `l = 1` and `u = 0` the box is
+empty, so no point attains the bounds `σ ∘ l` and `σ ∘ u`. -/
+example (σ : ℚ → ℚ) : (fun x => σ ∘ x) '' Icc (1 : Fin 1 → ℚ) 0 = ∅ := by
+  have h : ¬(1 : Fin 1 → ℚ) ≤ 0 := fun h => absurd (h 0) (by norm_num)
+  rw [Icc_eq_empty h, image_empty]
+
+/-- ReLU on the box `[-1, 1]` attains its lower bound `0` at `-1` and its upper bound `1` at
+`1`. -/
+example :
+    IsLeast ((fun x => (fun t : ℚ => max t 0) ∘ x) '' Icc (-1 : Fin 1 → ℚ) 1) 0 ∧
+      IsGreatest ((fun x => (fun t : ℚ => max t 0) ∘ x) '' Icc (-1 : Fin 1 → ℚ) 1) 1 := by
+  have hσ : Monotone fun t : ℚ => max t 0 := fun _ _ h => max_le_max_right 0 h
+  have hlu : (-1 : Fin 1 → ℚ) ≤ 1 := fun _ => by norm_num
+  have h₀ : (fun t : ℚ => max t 0) ∘ (-1 : Fin 1 → ℚ) = 0 := by ext; norm_num
+  have h₁ : (fun t : ℚ => max t 0) ∘ (1 : Fin 1 → ℚ) = 1 := by ext; norm_num
+  exact ⟨h₀ ▸ hσ.comp_left.map_isLeast (isLeast_Icc hlu),
+    h₁ ▸ hσ.comp_left.map_isGreatest (isGreatest_Icc hlu)⟩
 
 end TauCeti

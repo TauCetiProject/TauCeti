@@ -12,13 +12,19 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # The norm-one ideles of a CM field
@@ -31,7 +37,11 @@ in `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72f
 
 The kernel of the idele norm to the maximal real subfield consists of the ideles satisfying
 `x * conj(x) = 1`. These are the adelic points of the norm-one torus. Division by the conjugate
-is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus.
+is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus,
+and it is a quotient map (`TauCeti.GlobalNumberFields.isQuotientMap_ideleDivConj`), so continuous
+characters of the ideles trivial on its kernel descend to the torus.
+Principal norm-one ideles are quotients of principal ideles by their conjugates
+(`TauCeti.GlobalNumberFields.exists_ideleDivConj_unitEmbedding_eq`, Hilbert's Theorem 90).
 Since the relative norm preserves the idele norm, the ideles of this kernel have idele norm
 (module) `1` (`TauCeti.GlobalNumberFields.ideleNorm_eq_one_of_mul_complexConj_smul_eq_one`).
 
@@ -193,13 +203,19 @@ theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
       IdeleGroup.ofFiniteIdele (𝓞 E) E
         (FiniteAdeleRing.unitsOfAdicCompletion E v u /
           star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
-  let a := unitsOfAdicCompletion E v u
-  have hlocal : IdeleGroup.ofAdicCompletion (𝓞 E) E v u = IdeleGroup.ofFiniteIdele (𝓞 E) E a := by
-    apply Units.ext
-    rw [IdeleGroup.val_ofAdicCompletion_apply, IdeleGroup.coe_ofFiniteIdele,
-      coe_unitsOfAdicCompletion_apply]
-  rw [hlocal, coe_ideleDivConj_apply, ← ofFiniteIdele_map_finiteAdeleGaloisAction,
-    units_map_finiteAdeleGaloisAction_complexConj, ← map_div]
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
+    ← ofFiniteIdele_map_finiteAdeleGaloisAction, units_map_finiteAdeleGaloisAction_complexConj,
+    ← map_div]
+
+/-- Division by the conjugate turns conjugation of an idele into inversion:
+`conj x / conj (conj x) = (x / conj x)⁻¹`. -/
+@[simp]
+theorem _root_.NumberField.IdeleGroup.ideleDivConj_complexConj_smul (x : IdeleGroup (𝓞 E) E) :
+    ideleDivConj (complexConj E • x) = (ideleDivConj x)⁻¹ := by
+  have hσ : complexConj E * complexConj E = 1 := by ext; simp
+  apply Subtype.ext
+  rw [coe_ideleDivConj_apply, Subgroup.coe_inv, coe_ideleDivConj_apply, smul_smul, hσ, one_smul,
+    inv_div]
 
 /-- On a local integral unit, the quotient by conjugation is represented by an integral
 finite idele with trivial infinite component. -/
@@ -231,6 +247,12 @@ theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) :=
       (mem_normOneIdeles_iff.mp hx)
   exact ⟨y, Subtype.ext ((coe_ideleDivConj_apply y).trans hy)⟩
 
+/-- Division by the conjugate is a quotient map onto the adelic points of the norm-one torus: a
+continuous surjection from the σ-compact ideles onto a locally compact group is open. -/
+theorem isQuotientMap_ideleDivConj : Topology.IsQuotientMap (ideleDivConj (E := E)) :=
+  ((ideleDivConj (E := E)).toMonoidHom.isOpenMap_of_sigmaCompact ideleDivConj_surjective
+    ideleDivConj.continuous).isQuotientMap ideleDivConj.continuous ideleDivConj_surjective
+
 /-- Pullback along `ideleDivConj` distinguishes continuous characters of the norm-one torus. -/
 theorem injective_comp_ideleDivConj {A : Type*} [Monoid A] [TopologicalSpace A] :
     Function.Injective fun χ : normOneIdeles (maximalRealSubfield E) E →ₜ* A ↦
@@ -249,5 +271,24 @@ theorem exists_finiteIdele_div_conj_eq (x : normOneIdeles (maximalRealSubfield E
   obtain ⟨y, rfl⟩ := ideleDivConj_surjective x
   refine ⟨IdeleGroup.toFiniteIdele (𝓞 E) E y, ?_⟩
   rw [coe_ideleDivConj_apply, map_div, toFiniteIdele_smul]
+
+/-- **Hilbert's Theorem 90 for principal ideles.** Every principal norm-one idele of `E` is the
+quotient `b / conj b` of a principal idele `b`. -/
+theorem exists_ideleDivConj_unitEmbedding_eq (u : normOneIdeles (maximalRealSubfield E) E)
+    (hu : u.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) :
+    ∃ b : Eˣ, ideleDivConj (IdeleGroup.unitEmbedding (𝓞 E) E b) = u := by
+  obtain ⟨a, ha⟩ := hu
+  have hinj : Function.Injective
+      (IdeleGroup.unitEmbedding (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)) :=
+    Units.map_injective (AdeleRing.algebraMap_injective _ _)
+  have hn : Algebra.norm (maximalRealSubfield E) (a : E) = 1 := by
+    have h := mem_normOneIdeles_iff.mp u.property
+    rw [← ha, ideleNormMap_unitEmbedding, map_eq_one_iff _ hinj] at h
+    simpa only [Units.ext_iff, Algebra.coe_normUnits, Units.val_one] using h
+  obtain ⟨y, hy⟩ := (TauCeti.exists_smul_div_eq_iff_norm_eq_one (g := complexConj E)
+    (by simp [zpowers_complexConj_eq_top])).mpr hn
+  refine ⟨y⁻¹, Subtype.ext ?_⟩
+  rw [coe_ideleDivConj_apply, smul_unitEmbedding, ← map_div, ← ha, ← hy]
+  simp [div_eq_mul_inv, mul_comm]
 
 end TauCeti.GlobalNumberFields

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Over
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
+public import TauCeti.AlgebraicGeometry.LineBundle.PairingKernel
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # The Mumford correspondence on line-bundle classes
@@ -15,7 +16,18 @@ On a monoid scheme `G` over `S`, the normalized Mumford construction is a homomo
 `Pic(G)` to `Pic(G ×ₛ G)`. It kills classes pulled back from `S`, commutes with pullback along
 homomorphisms, also along those lying over a change of base such as the passage to a fibre, so
 isomorphisms of monoid schemes preserve its triviality, and it is invariant under interchange of
-the factors when `G` is commutative.
+the factors when `G` is commutative. For a class with trivial cube class it is also invariant
+under left multiplication by an `S`-point (`mumfordClass_pullback_mulLeft_of_cubeClass_eq_one`).
+
+On a group scheme, the kernel `K(c)` of the pairing of a class `c`
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pairingKernel`) consists of the `T`-points `a` along
+which `a × id : T ×ₛ G ⟶ G ×ₛ G` pulls the Mumford class of `c` back to the trivial class. Hence
+`K(c)` is everything exactly when the Mumford class of `c` is trivial, and pulling `c` back along a
+homomorphism `f` enlarges its kernel to contain `f⁻¹ K(c)`.
+
+## References
+
+* D. Mumford, *Abelian Varieties*, §6, Corollary 4.
 -/
 
 public section
@@ -132,5 +144,52 @@ theorem mumfordClass_pullback_eq_one_iff_of_isIso {G H : Over S} [MonObj G] [Mon
 theorem mumfordClass_pullback_hom (G : Over S) [MonObj G] (L : LineBundleClass S) :
     mumfordClass G (pullback G.hom L) = 1 := by
   rw [mumfordClass_eq_pairing, pairing_pullback_hom]
+
+/-- **Translation invariance of the Mumford class.** For a class `c` with trivial cube class and
+an `S`-point `a` of `G`, the left translate `t_a^*c`, the pullback of `c` along left multiplication
+`t_a = TauCeti.MonObj.mulLeft a : x ↦ a x`, has the same Mumford class as `c`. -/
+@[simp]
+theorem mumfordClass_pullback_mulLeft_of_cubeClass_eq_one (G : Over S) [MonObj G]
+    {c : LineBundleClass G.left} (h : cubeClass c = 1) (a : 𝟙_ (Over S) ⟶ G) :
+    mumfordClass G (pullback (MonObj.mulLeft a).left c) = mumfordClass G c := by
+  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing,
+    pairing_pullback_mulLeft_of_cubeClass_eq_one h]
+
+section Group
+
+variable {G : Over S} [GrpObj G]
+
+/-- A `T`-point `a` is in the kernel of the pairing of `c` exactly when the Mumford class of `c`
+pulls back to the trivial class along `a × id : T ×ₛ G ⟶ G ×ₛ G`. -/
+theorem mem_pairingKernel_iff_pullback_mumfordClass {c : LineBundleClass G.left} {T : Over S}
+    {a : T ⟶ G} : a ∈ pairingKernel c T ↔ pullback (a ▷ G).left (mumfordClass G c) = 1 := by
+  rw [mem_pairingKernel_iff, mumfordClass_eq_pairing, pullback_pairing, whiskerRight_fst,
+    whiskerRight_snd]
+
+/-- Every point is in the kernel of the pairing of `c`, over every test object, exactly when the
+Mumford class of `c` is trivial. -/
+theorem forall_pairingKernel_eq_top_iff {c : LineBundleClass G.left} :
+    (∀ T : Over S, pairingKernel c T = ⊤) ↔ mumfordClass G c = 1 := by
+  refine ⟨fun h ↦ ?_, fun h T ↦ ?_⟩
+  · have hid := (h G).ge (Subgroup.mem_top (𝟙 G))
+    rwa [mem_pairingKernel_iff_pullback_mumfordClass, id_whiskerRight, Over.id_left,
+      pullback_id] at hid
+  · ext a
+    simp only [mem_pairingKernel_iff_pullback_mumfordClass, h, pullback_one, Subgroup.mem_top]
+
+/-- Pulling a class back along a homomorphism `f : G ⟶ H` of group schemes enlarges its kernel:
+`f⁻¹ K(c) ⊆ K(f^*c)`. -/
+theorem comap_pairingKernel_le_pairingKernel_pullback {H : Over S} [GrpObj H] (f : G ⟶ H)
+    [IsMonHom f] (c : LineBundleClass H.left) (T : Over S) :
+    (pairingKernel c T).comap (IsMonHom.monoidHom f T) ≤ pairingKernel (pullback f.left c) T := by
+  intro a ha
+  rw [Subgroup.mem_comap, IsMonHom.monoidHom_apply,
+    mem_pairingKernel_iff_pullback_mumfordClass] at ha
+  have h : (a ▷ G) ≫ (f ⊗ₘ f) = (T ◁ f) ≫ (a ≫ f) ▷ H := by
+    rw [whiskerRight_comp_tensorHom, tensorHom_def']
+  rw [mem_pairingKernel_iff_pullback_mumfordClass, ← pullback_mumfordClass, pullback_comp,
+    ← Over.comp_left, h, Over.comp_left, ← pullback_comp, ha, pullback_one]
+
+end Group
 
 end TauCeti.GroupScheme

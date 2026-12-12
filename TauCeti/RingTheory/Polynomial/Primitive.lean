@@ -17,6 +17,9 @@ the constant is a unit when the multiple is primitive
 coefficients and hence preserves primitivity. Together these facts compare primitive defining
 polynomials after inversion of a root.
 
+A polynomial with a unit leading coefficient is primitive
+(`Polynomial.isPrimitive_of_isUnit_leadingCoeff`).
+
 A polynomial with two relatively prime coefficients is primitive
 (`Polynomial.isPrimitive_of_isRelPrime_coeff`). A primitive polynomial whose leading coefficient
 survives a specialization `φ` is relatively prime to any `q` for which the specializations are
@@ -74,6 +77,11 @@ theorem IsPrimitive.exists_eq_mul_C_unit_of_dvd_of_natDegree_le
 theorem isPrimitive_of_isRelPrime_coeff {R : Type*} [CommSemiring R] {p : R[X]} {i j : ℕ}
     (h : IsRelPrime (p.coeff i) (p.coeff j)) : p.IsPrimitive := fun r hr ↦
   h ((C_dvd_iff_dvd_coeff r p).1 hr i) ((C_dvd_iff_dvd_coeff r p).1 hr j)
+
+/-- A polynomial whose leading coefficient is a unit is primitive. -/
+theorem isPrimitive_of_isUnit_leadingCoeff {R : Type*} [CommSemiring R] {p : R[X]}
+    (h : IsUnit p.leadingCoeff) : p.IsPrimitive := fun r hr ↦
+  isUnit_of_dvd_unit ((C_dvd_iff_dvd_coeff r p).1 hr p.natDegree) h
 
 /-- **Relative primality by specialization.** Let `p` be primitive and let `φ : R →+* S` keep its
 leading coefficient nonzero. If the images of `p` and `q` under `φ` are coprime, then `p` and `q`

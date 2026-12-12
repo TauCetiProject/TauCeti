@@ -7,39 +7,45 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.ConsumerTheoryDuality.Slutsky
-import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.MeanInequalities
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Calculus.FDeriv.Div
-import TauCeti.ConsumerTheoryDuality.Duality
 import TauCeti.ConsumerTheoryDuality.Shephard
 
 /-!
 # Worked example: Cobb–Douglas utility
 
-The Cobb–Douglas utility `cobbDouglas a x = ∏ i, x i ^ a i`, with weights `a i > 0` summing to
-`1`, is the standard smooth example of consumer theory: the consumer spends the share `a i` of the
-income on good `i`. Its value functions are governed by the weighted AM–GM inequality
-(`Real.geom_mean_le_arith_mean_weighted`): at prices `p` with positive coordinates, writing
-`C = cobbDouglasUnitCost a p = ∏ i, (p i / a i) ^ a i` for the cost of one unit of utility,
-every nonnegative bundle has
-`u x · C ≤ p ⬝ᵥ x` (`cobbDouglas_mul_le_dotProduct`), with equality exactly at the bundles that
-spend the share `a i` of their cost on good `i` (`cobbDouglas_mul_eq_dotProduct_iff`).
+The Cobb–Douglas utility with exponents `α` is `cobbDouglas α x = ∏ i, x i ^ α i`. For exponents
+`α i > 0` with `∑ i, α i = 1` the consumer spends the share `α i` of the income on good `i`, and
+every value and demand function has a closed form. At prices `p` with positive coordinates, write
+`K = ∏ i, (α i / p i) ^ α i`.
 
-* `marshallianDemand_cobbDouglas`, `indirectUtility_cobbDouglas`: at income `m ≥ 0` the Marshallian
-  demand is the single bundle `cobbDouglasDemand a p m`, with coordinates `a i m / p i`, and
-  `v(p, m) = m / C`.
-* `expenditure_cobbDouglas`, `hicksianDemand_cobbDouglas`: at a level `ū ≥ 0`,
-  `e(p, ū) = ū C`, and the Hicksian demand is the single bundle `cobbDouglasDemand a p (ū C)`.
-* `hasFDerivAt_expenditure_cobbDouglas`: Shephard's lemma, `∂e/∂pᵢ = a i ū C / p i`.
-* `hasFDerivAt_cobbDouglasDemand`, `slutskyMatrix_cobbDouglasDemand`: where no price vanishes the
-  demand function is differentiable in prices and income jointly, and its Slutsky matrix is
-  `m (w wᵀ − diag(a i / p i ²))` with `w i = a i / p i`.
-* `hasFDerivAt_cobbDouglasDemand_expenditure`: the Slutsky equation, `q ↦ cobbDouglasDemand a q
-  (e(q, ū))` has derivative the Slutsky matrix at `(p, e(p, ū))`.
+* `marshallianDemand_cobbDouglas`: at income `m ≥ 0` the Marshallian demand is the single bundle
+  `cobbDouglasDemand α p m`, with coordinates `α i m / p i`, and `indirectUtility_cobbDouglas`
+  gives `v(p, m) = m K`.
+* `expenditure_cobbDouglas`, `hicksianDemand_cobbDouglas`: at a level `ū ≥ 0`, `e(p, ū) = ū / K`,
+  and the Hicksian demand is the single bundle `cobbDouglasDemand α p (ū / K)` demanded at that
+  income. Both are read off the Marshallian side through the duality `v(p, e(p, ū)) = ū`.
+* `hasFDerivAt_expenditure_cobbDouglas`: by Shephard's lemma the gradient of `e(·, ū)` is the
+  Hicksian bundle.
+* `hasFDerivAt_indirectUtility_cobbDouglas`, `fderiv_indirectUtility_cobbDouglas_apply`: at income
+  `m > 0` the indirect utility is differentiable in prices and income jointly, with
+  `∂v/∂pⱼ = -α j m K / p j` and `∂v/∂m = K`; so `-(∂v/∂pⱼ)/(∂v/∂m) = α j m / p j` recovers the
+  demand, as Roy's identity says.
+* `hasFDerivAt_cobbDouglasDemand`, `slutskyMatrix_cobbDouglasDemand_apply`: where no price
+  vanishes, the demand function is differentiable in prices and income jointly, and its Slutsky
+  matrix has entries `α i α j m / (p i p j) - [i = j] α i m / p i ²`. It is symmetric, and
+  `slutskyMatrix_cobbDouglasDemand_mulVec_self` shows that it sends `p` to `0`. For two goods with
+  exponents `1/3, 2/3`, at `p = (2, 3)` and `m = 5`, it is `[[-5/18, 5/27], [5/27, -10/81]]`
+  (`slutskyMatrix_cobbDouglasDemand_two_goods`).
+* `hasFDerivAt_cobbDouglasDemand_expenditure`: the Slutsky equation, the Hicksian demand function
+  `q ↦ cobbDouglasDemand α q (e(q, ū))` has at `p` the derivative given by the Slutsky matrix at
+  `(p, e(p, ū))`, for every level `ū`.
 
-For weights `1/3, 2/3`, at `p = (2, 3)` and `m = 5` the Slutsky matrix is
-`[[−5/18, 5/27], [5/27, −10/81]]`.
+The demand is computed with the weighted AM–GM inequality and its equality case
+(`Real.geom_mean_le_arith_mean_weighted`, `Real.geom_mean_eq_arith_mean_weighted_iff_of_pos'`).
 
 ## References
 
@@ -49,291 +55,406 @@ For weights `1/3, 2/3`, at `p = (2, 3)` and `m = 5` the Slutsky matrix is
 
 public section
 
-open Set Matrix
+open Set Filter Topology Matrix
 
 namespace TauCeti.ConsumerTheoryDuality.Examples
 
-variable {ι : Type*}
+variable {ι : Type*} {α : ι → ℝ}
 
 /-! ### The demand function -/
 
-/-- The Cobb–Douglas demand function with weights `a`: at prices `q` and income `m`, the bundle
-`i ↦ a i * m / q i`, which spends the share `a i` of the income on good `i`. -/
-noncomputable def cobbDouglasDemand (a q : ι → ℝ) (m : ℝ) : ι → ℝ :=
-  fun i => a i * m / q i
+/-- The Cobb–Douglas demand function: at prices `q` and income `m`, the bundle with coordinates
+`α i m / q i`, which spends the share `α i` of the income on good `i`. -/
+noncomputable def cobbDouglasDemand (α q : ι → ℝ) (m : ℝ) : ι → ℝ :=
+  fun i => α i * m / q i
 
-/-- Each coordinate of the Cobb–Douglas demand is `a i * m / q i`. -/
-@[simp]
-theorem cobbDouglasDemand_apply (a q : ι → ℝ) (m : ℝ) (i : ι) :
-    cobbDouglasDemand a q m i = a i * m / q i :=
+/-- The Cobb–Douglas demand function is the bundle with coordinates `α i m / q i`. -/
+theorem cobbDouglasDemand_def (α q : ι → ℝ) (m : ℝ) :
+    cobbDouglasDemand α q m = fun i => α i * m / q i :=
   (rfl)
 
-variable {a p : ι → ℝ}
+/-- Coordinate `i` of the Cobb–Douglas demand is `α i m / q i`. -/
+@[simp]
+theorem cobbDouglasDemand_apply (α q : ι → ℝ) (m : ℝ) (i : ι) :
+    cobbDouglasDemand α q m i = α i * m / q i :=
+  (rfl)
 
-/-- At nonnegative weights, nonnegative prices and nonnegative income, the Cobb–Douglas demand is
-a nonnegative bundle. -/
-theorem cobbDouglasDemand_nonneg (ha : 0 ≤ a) (hp : 0 ≤ p) {m : ℝ} (hm : 0 ≤ m) :
-    0 ≤ cobbDouglasDemand a p m :=
-  fun i => div_nonneg (mul_nonneg (ha i) hm) (hp i)
+variable {p : ι → ℝ}
 
-section Derivative
+/-- With nonnegative exponents, nonnegative prices and nonnegative income, the Cobb–Douglas
+demand is a nonnegative bundle. -/
+theorem cobbDouglasDemand_nonneg (hα : ∀ i, 0 ≤ α i) (hp : 0 ≤ p) {m : ℝ} (hm : 0 ≤ m) :
+    0 ≤ cobbDouglasDemand α p m :=
+  fun i => div_nonneg (mul_nonneg (hα i) hm) (hp i)
+
+/-! ### Derivatives of the demand function -/
+
+section DemandDerivative
 
 variable [Finite ι]
 
-/-- Where `p i ≠ 0`, the `i`-th coordinate of `(q, m) ↦ cobbDouglasDemand a q m` has at `(p, m)`
-the quotient-rule derivative `(p i)⁻¹ (a i snd − (a i m / p i) proj i ∘ fst)`. -/
-private theorem hasFDerivAt_cobbDouglasDemand_apply (i : ι) (hp : p i ≠ 0) (m : ℝ) :
-    HasFDerivAt (fun r : (ι → ℝ) × ℝ => a i * r.2 / r.1 i)
-      ((p i)⁻¹ • (a i • ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ - (a i * m / p i) •
+/-- The derivative of the Cobb–Douglas demand function, coordinate by coordinate: at `(p, m)`
+with `p i ≠ 0`, the map `(q, m') ↦ α i m' / q i` has derivative
+`(p i)⁻¹ • (α i • snd - (α i m / p i) • (proj i ∘ fst))`. -/
+private theorem hasFDerivAt_cobbDouglasDemand_apply {i : ι} (hpi : p i ≠ 0) (m : ℝ) :
+    HasFDerivAt (fun r : (ι → ℝ) × ℝ => α i * r.2 / r.1 i)
+      ((p i)⁻¹ • (α i • ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ - (α i * m / p i) •
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
           (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ))) (p, m) := by
   have := Fintype.ofFinite ι
-  exact HasFDerivAt.fun_div (x := (p, m)) (f := fun r : (ι → ℝ) × ℝ => a i * r.2)
-    (g := fun r => r.1 i) (HasFDerivAt.const_mul hasFDerivAt_snd (a i))
-    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
-      (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ)).hasFDerivAt hp
+  exact HasFDerivAt.fun_div (x := (p, m)) (f := fun r : (ι → ℝ) × ℝ => α i * r.2)
+      (g := fun r => r.1 i)
+      (hasFDerivAt_snd.const_mul (α i))
+      (((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+        (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ)).hasFDerivAt) hpi
 
 /-- **The derivative of the Cobb–Douglas demand function.** Where no price vanishes, the demand
-function is differentiable in prices and income jointly at `(p, m)`, its `i`-th coordinate having
-derivative `(p i)⁻¹ (a i snd − (a i m / p i) proj i ∘ fst)`: so `∂xᵢ/∂m = a i / p i`,
-`∂xᵢ/∂pᵢ = −a i m / p i ^ 2`, and `∂xᵢ/∂pⱼ = 0` for `j ≠ i`. -/
+function is differentiable in prices and income jointly at `(p, m)`; coordinate `i` has derivative
+`(p i)⁻¹ • (α i • snd - (α i m / p i) • (proj i ∘ fst))`. -/
 theorem hasFDerivAt_cobbDouglasDemand (hp : ∀ i, p i ≠ 0) (m : ℝ) :
-    HasFDerivAt (Function.uncurry (cobbDouglasDemand a))
-      (ContinuousLinearMap.pi fun i => (p i)⁻¹ • (a i • ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ -
-        (a i * m / p i) • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+    HasFDerivAt (Function.uncurry (cobbDouglasDemand α))
+      (ContinuousLinearMap.pi fun i => (p i)⁻¹ • (α i • ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ -
+        (α i * m / p i) • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
           (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ))) (p, m) := by
   have := Fintype.ofFinite ι
-  exact hasFDerivAt_pi.2 fun i => hasFDerivAt_cobbDouglasDemand_apply i (hp i) m
+  exact hasFDerivAt_pi.2 fun i => hasFDerivAt_cobbDouglasDemand_apply (hp i) m
 
 /-- Where no price vanishes, the derivative of the Cobb–Douglas demand function at `(p, m)` sends
-`(w, s)` to the bundle with coordinates `a i s / p i − a i m w i / p i ^ 2`. -/
+`(w, s)` to the bundle with coordinates `α i s / p i - α i m w i / p i ²`. -/
 theorem fderiv_cobbDouglasDemand_apply (hp : ∀ i, p i ≠ 0) (m : ℝ) (w : ι → ℝ) (s : ℝ) (i : ι) :
-    fderiv ℝ (Function.uncurry (cobbDouglasDemand a)) (p, m) (w, s) i =
-      a i * s / p i - a i * m * w i / p i ^ 2 := by
+    fderiv ℝ (Function.uncurry (cobbDouglasDemand α)) (p, m) (w, s) i =
+      α i * s / p i - α i * m * w i / p i ^ 2 := by
+  have := Fintype.ofFinite ι
   rw [(hasFDerivAt_cobbDouglasDemand hp m).fderiv]
-  simp only [ContinuousLinearMap.pi_apply, smul_apply, sub_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearMap.proj_apply,
-    smul_eq_mul]
+  simp only [ContinuousLinearMap.pi_apply, smul_apply,
+    sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.proj_apply, ContinuousLinearMap.coe_snd', smul_eq_mul]
   field_simp [hp i]
 
-/-- **The Slutsky matrix of Cobb–Douglas demand.** Where no price vanishes, the Slutsky matrix of
-`cobbDouglasDemand a` at `(p, m)` is `m (w wᵀ − diag(a i / p i ^ 2))`, with `w i = a i / p i`. -/
-theorem slutskyMatrix_cobbDouglasDemand [DecidableEq ι] (hp : ∀ i, p i ≠ 0) (m : ℝ) :
-    slutskyMatrix (cobbDouglasDemand a) p m =
-      m • (vecMulVec (fun i => a i / p i) (fun i => a i / p i) -
-        diagonal fun i => a i / p i ^ 2) := by
-  ext i j
+/-- **The Slutsky matrix of Cobb–Douglas demand.** Where no price vanishes, entry `(i, j)` of the
+Slutsky matrix of `cobbDouglasDemand α` at `(p, m)` is
+`α i α j m / (p i p j) - [i = j] α i m / p i ²`. -/
+theorem slutskyMatrix_cobbDouglasDemand_apply [DecidableEq ι] (hp : ∀ i, p i ≠ 0) (m : ℝ)
+    (i j : ι) :
+    slutskyMatrix (cobbDouglasDemand α) p m i j =
+      α i * α j * m / (p i * p j) - if i = j then α i * m / p i ^ 2 else 0 := by
+  have := Fintype.ofFinite ι
   rw [slutskyMatrix_apply, fderiv_cobbDouglasDemand_apply hp, fderiv_cobbDouglasDemand_apply hp,
     cobbDouglasDemand_apply]
-  by_cases hij : i = j
-  · subst hij
-    simp only [Pi.single_eq_same, Pi.zero_apply, Matrix.smul_apply, Matrix.sub_apply,
-      vecMulVec_apply, diagonal_apply_eq, smul_eq_mul]
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [Pi.single_eq_same, Pi.zero_apply, ite_true]
     field_simp [hp i]
     ring
-  · simp only [Pi.single_eq_of_ne hij, Pi.zero_apply, Matrix.smul_apply, Matrix.sub_apply,
-      vecMulVec_apply, diagonal_apply_ne _ hij, smul_eq_mul]
+  · simp only [Pi.single_eq_of_ne hij, Pi.zero_apply, hij, ite_false]
     field_simp [hp i, hp j]
     ring
 
-end Derivative
+end DemandDerivative
 
 variable [Fintype ι]
 
-/-- Where no price vanishes and the weights sum to `1`, the Cobb–Douglas demand costs exactly the
-income. -/
-theorem dotProduct_cobbDouglasDemand (ha1 : ∑ i, a i = 1) (hp : ∀ i, p i ≠ 0) (m : ℝ) :
-    p ⬝ᵥ cobbDouglasDemand a p m = m := by
-  simp only [dotProduct, cobbDouglasDemand_apply]
-  rw [Finset.sum_congr rfl fun i _ => mul_div_cancel₀ (a i * m) (hp i), ← Finset.sum_mul, ha1,
-    one_mul]
+/-! ### The utility function -/
 
-/-! ### The utility and the AM–GM inequality -/
+/-- The Cobb–Douglas utility with exponents `α`: the product `∏ i, x i ^ α i`. -/
+noncomputable def cobbDouglas (α : ι → ℝ) (x : ι → ℝ) : ℝ :=
+  ∏ i, x i ^ α i
 
-/-- The Cobb–Douglas utility with weights `a`: the bundle `x` is worth `∏ i, x i ^ a i`. -/
-noncomputable def cobbDouglas (a x : ι → ℝ) : ℝ :=
-  ∏ i, x i ^ a i
-
-/-- The Cobb–Douglas utility of `x` is `∏ i, x i ^ a i`. -/
-theorem cobbDouglas_def (a x : ι → ℝ) : cobbDouglas a x = ∏ i, x i ^ a i :=
+/-- The Cobb–Douglas utility of a bundle `x` is `∏ i, x i ^ α i`. -/
+theorem cobbDouglas_def (α x : ι → ℝ) : cobbDouglas α x = ∏ i, x i ^ α i :=
   (rfl)
 
-/-- For nonnegative weights the Cobb–Douglas utility is continuous. -/
-theorem continuous_cobbDouglas (ha : 0 ≤ a) : Continuous (cobbDouglas a) := by
-  rw [funext (cobbDouglas_def a)]
+/-- The Cobb–Douglas utility of a nonnegative bundle is nonnegative. -/
+theorem cobbDouglas_nonneg {x : ι → ℝ} (hx : 0 ≤ x) : 0 ≤ cobbDouglas α x :=
+  Finset.prod_nonneg fun i _ => Real.rpow_nonneg (hx i) _
+
+/-- The Cobb–Douglas utility of a bundle with positive coordinates is positive. -/
+theorem cobbDouglas_pos {x : ι → ℝ} (hx : ∀ i, 0 < x i) : 0 < cobbDouglas α x :=
+  Finset.prod_pos fun i _ => Real.rpow_pos_of_pos (hx i) _
+
+/-- The Cobb–Douglas utility is multiplicative on nonnegative bundles. -/
+theorem cobbDouglas_mul {x y : ι → ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    cobbDouglas α (x * y) = cobbDouglas α x * cobbDouglas α y := by
+  simp only [cobbDouglas_def, Pi.mul_apply, Real.mul_rpow (hx _) (hy _), Finset.prod_mul_distrib]
+
+/-- The Cobb–Douglas utility of the bundle with every coordinate `t ≥ 0` is `t ^ ∑ i, α i`. -/
+theorem cobbDouglas_const (hα : ∀ i, 0 ≤ α i) {t : ℝ} (ht : 0 ≤ t) :
+    cobbDouglas α (fun _ => t) = t ^ ∑ i, α i := by
+  rw [cobbDouglas_def, Real.rpow_sum_of_nonneg ht fun i _ => hα i]
+
+/-- If some exponent is nonzero, the Cobb–Douglas utility of the bundle `0` is `0`. -/
+theorem cobbDouglas_zero {i : ι} (hi : α i ≠ 0) : cobbDouglas α 0 = 0 :=
+  Finset.prod_eq_zero (Finset.mem_univ i) (Real.zero_rpow hi)
+
+/-- With nonnegative exponents, the Cobb–Douglas utility is continuous. -/
+theorem continuous_cobbDouglas (hα : ∀ i, 0 ≤ α i) : Continuous (cobbDouglas α) := by
+  rw [funext (cobbDouglas_def α)]
   exact continuous_finsetProd _ fun i _ =>
-    (Real.continuous_rpow_const (ha i)).comp (continuous_apply i)
+    (Real.continuous_rpow_const (hα i)).comp (continuous_apply i)
 
-/-- The Cobb–Douglas unit cost with weights `a` at prices `q`: `∏ i, (q i / a i) ^ a i`. For
-positive weights summing to `1` and prices with positive coordinates it is the least cost of one
-unit of utility, `e(q, 1)` (`expenditure_cobbDouglas`). -/
-noncomputable def cobbDouglasUnitCost (a q : ι → ℝ) : ℝ :=
-  ∏ i, (q i / a i) ^ a i
+/-- Where no price vanishes, the Cobb–Douglas demand spends the share `∑ i, α i` of the income:
+`p ⬝ᵥ cobbDouglasDemand α p m = (∑ i, α i) m`. -/
+theorem dotProduct_cobbDouglasDemand (hp : ∀ i, p i ≠ 0) (m : ℝ) :
+    p ⬝ᵥ cobbDouglasDemand α p m = (∑ i, α i) * m := by
+  simp only [dotProduct, cobbDouglasDemand_apply, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun i _ => by field_simp [hp i]
 
-/-- The Cobb–Douglas unit cost at prices `q` is `∏ i, (q i / a i) ^ a i`. -/
-theorem cobbDouglasUnitCost_def (a q : ι → ℝ) :
-    cobbDouglasUnitCost a q = ∏ i, (q i / a i) ^ a i :=
-  (rfl)
+/-- With nonnegative exponents summing to `1`, at nonnegative prices and income `m ≥ 0`, the
+Cobb–Douglas utility of the demanded bundle is `m ∏ i, (α i / p i) ^ α i`. -/
+theorem cobbDouglas_cobbDouglasDemand (hα : ∀ i, 0 ≤ α i) (hα₁ : ∑ i, α i = 1) (hp : 0 ≤ p)
+    {m : ℝ} (hm : 0 ≤ m) :
+    cobbDouglas α (cobbDouglasDemand α p m) = m * ∏ i, (α i / p i) ^ α i := by
+  have hd : cobbDouglasDemand α p m = (fun _ => m) * fun i => α i / p i := by
+    ext i
+    simp only [cobbDouglasDemand_apply, Pi.mul_apply]
+    ring
+  rw [hd, cobbDouglas_mul (fun _ => hm) fun i => div_nonneg (hα i) (hp i),
+    cobbDouglas_const hα hm, hα₁, Real.rpow_one, cobbDouglas_def]
 
-/-- At prices with positive coordinates and positive weights, the Cobb–Douglas unit cost is
-positive. -/
-theorem cobbDouglasUnitCost_pos (ha : ∀ i, 0 < a i) (hp : ∀ i, 0 < p i) :
-    0 < cobbDouglasUnitCost a p :=
-  Finset.prod_pos fun i _ => Real.rpow_pos_of_pos (div_pos (hp i) (ha i)) _
+/-! ### Demand and value functions of Cobb–Douglas utility -/
 
-/-- The product of the Cobb–Douglas utility of `x ≥ 0` with `cobbDouglasUnitCost a p` is the
-weighted geometric mean of the numbers `x i * (p i / a i)`. -/
-private theorem cobbDouglas_mul_prod_eq (hp : 0 ≤ p) (ha : 0 ≤ a) {x : ι → ℝ} (hx : 0 ≤ x) :
-    cobbDouglas a x * cobbDouglasUnitCost a p = ∏ i, (x i * (p i / a i)) ^ a i := by
-  rw [cobbDouglas_def, cobbDouglasUnitCost_def, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun i _ =>
-    (Real.mul_rpow (hx i) (div_nonneg (hp i) (ha i))).symm
+/-- The weighted AM–GM bound for Cobb–Douglas utility: at income `m > 0`, a nonnegative bundle
+`y` has utility at most `u(d) · (p ⬝ᵥ y / m)`, where `d = cobbDouglasDemand α p m`; with equality
+in AM–GM only when `p i y i = α i (p ⬝ᵥ y)` for every `i`. -/
+private theorem cobbDouglas_le_and_eq (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
+    (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) {y : ι → ℝ} (hy : 0 ≤ y) :
+    cobbDouglas α y = cobbDouglas α (cobbDouglasDemand α p m) *
+        ∏ i, (p i * y i / (α i * m)) ^ α i ∧
+      ∏ i, (p i * y i / (α i * m)) ^ α i ≤ p ⬝ᵥ y / m ∧
+      (∏ i, (p i * y i / (α i * m)) ^ α i = p ⬝ᵥ y / m →
+        ∀ j, p j * y j / (α j * m) = p ⬝ᵥ y / m) := by
+  set z : ι → ℝ := fun i => p i * y i / (α i * m) with hz
+  have hz0 : 0 ≤ z := fun i =>
+    div_nonneg (mul_nonneg (hp i).le (hy i)) (mul_pos (hα i) hm).le
+  -- The arithmetic mean of `z` with weights `α` is the share of the income spent on `y`.
+  have hsum : ∑ i, α i * z i = p ⬝ᵥ y / m := by
+    simp only [hz, dotProduct, Finset.sum_div]
+    exact Finset.sum_congr rfl fun i _ => by field_simp [(hα i).ne']
+  have hyz : y = cobbDouglasDemand α p m * z := by
+    ext i
+    simp only [hz, Pi.mul_apply, cobbDouglasDemand_apply]
+    field_simp [(hα i).ne', (hp i).ne']
+  refine ⟨?_, ?_, fun h j => ?_⟩
+  · conv_lhs => rw [hyz]
+    exact cobbDouglas_mul (cobbDouglasDemand_nonneg (fun i => (hα i).le) (fun i => (hp i).le)
+      hm.le) hz0
+  · rw [← hsum]
+    exact Real.geom_mean_le_arith_mean_weighted _ _ _ (fun i _ => (hα i).le)
+      hα₁ fun i _ => hz0 i
+  · rw [← hsum] at h ⊢
+    exact (Real.geom_mean_eq_arith_mean_weighted_iff_of_pos' _ _ _ (fun i _ => hα i) hα₁
+      fun i _ => hz0 i).1 h j (Finset.mem_univ j)
 
-/-- The weighted arithmetic mean of the numbers `x i * (p i / a i)` is the cost `p ⬝ᵥ x`. -/
-private theorem sum_mul_mul_div_eq_dotProduct (ha : ∀ i, 0 < a i) (x : ι → ℝ) :
-    ∑ i, a i * (x i * (p i / a i)) = p ⬝ᵥ x := by
-  refine Finset.sum_congr rfl fun i _ => ?_
-  field_simp [(ha i).ne']
-
-/-- **The AM–GM bound.** For positive weights summing to `1` and nonnegative prices, every
-nonnegative bundle `x` has `u x · cobbDouglasUnitCost a p ≤ p ⬝ᵥ x`, for the Cobb–Douglas
-utility `u`. -/
-theorem cobbDouglas_mul_le_dotProduct (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1) (hp : 0 ≤ p)
-    {x : ι → ℝ} (hx : 0 ≤ x) :
-    cobbDouglas a x * cobbDouglasUnitCost a p ≤ p ⬝ᵥ x := by
-  rw [cobbDouglas_mul_prod_eq hp (fun i => (ha i).le) hx, ← sum_mul_mul_div_eq_dotProduct ha]
-  exact Real.geom_mean_le_arith_mean_weighted _ _ _ (fun i _ => (ha i).le) ha1
-    fun i _ => mul_nonneg (hx i) (div_nonneg (hp i) (ha i).le)
-
-/-- **The equality case of the AM–GM bound.** For positive weights summing to `1` and prices with
-positive coordinates, a nonnegative bundle `x` has `u x · cobbDouglasUnitCost a p = p ⬝ᵥ x`
-exactly when it is the Cobb–Douglas demand at its own cost, `x i = a i (p ⬝ᵥ x) / p i`. -/
-theorem cobbDouglas_mul_eq_dotProduct_iff (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1)
-    (hp : ∀ i, 0 < p i) {x : ι → ℝ} (hx : 0 ≤ x) :
-    cobbDouglas a x * cobbDouglasUnitCost a p = p ⬝ᵥ x ↔
-      x = cobbDouglasDemand a p (p ⬝ᵥ x) := by
-  rw [cobbDouglas_mul_prod_eq (fun i => (hp i).le) (fun i => (ha i).le) hx,
-    ← sum_mul_mul_div_eq_dotProduct ha,
-    Real.geom_mean_eq_arith_mean_weighted_iff_of_pos' _ _ _ (fun i _ => ha i) ha1
-      fun i _ => mul_nonneg (hx i) (div_nonneg (hp i).le (ha i).le),
-    sum_mul_mul_div_eq_dotProduct ha, funext_iff]
-  refine forall_congr' fun i => ?_
-  simp only [Finset.mem_univ, true_imp_iff, cobbDouglasDemand_apply]
-  rw [eq_div_iff (hp i).ne', mul_div_assoc', div_eq_iff (ha i).ne']
-  constructor <;> intro h <;> linarith
-
-/-- At prices with positive coordinates and nonnegative income, the Cobb–Douglas demand attains
-the utility `m / cobbDouglasUnitCost a p`. -/
-theorem cobbDouglas_cobbDouglasDemand (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1)
+/-- **Cobb–Douglas demand.** With positive exponents summing to `1`, at prices with positive
+coordinates and income `m ≥ 0`, the Marshallian demand is the single bundle
+`cobbDouglasDemand α p m`, with coordinates `α i m / p i`. -/
+theorem marshallianDemand_cobbDouglas (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
     (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 ≤ m) :
-    cobbDouglas a (cobbDouglasDemand a p m) = m / cobbDouglasUnitCost a p := by
-  have hcost := dotProduct_cobbDouglasDemand ha1 (fun i => (hp i).ne') m (a := a)
-  have h := (cobbDouglas_mul_eq_dotProduct_iff ha ha1 hp
-    (cobbDouglasDemand_nonneg (fun i => (ha i).le) (fun i => (hp i).le) hm)).2 (by rw [hcost])
-  rw [eq_div_iff (cobbDouglasUnitCost_pos ha hp).ne', h, hcost]
-
-/-! ### Demand and value functions -/
-
-/-- At prices with positive coordinates and nonnegative income, the Cobb–Douglas consumer demands
-the single bundle `cobbDouglasDemand a p m`, with coordinates `a i * m / p i`. -/
-theorem marshallianDemand_cobbDouglas (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1)
-    (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 ≤ m) :
-    marshallianDemand (cobbDouglas a) p m = {cobbDouglasDemand a p m} := by
-  have hC := cobbDouglasUnitCost_pos ha hp
-  have hp₀ : 0 ≤ p := fun i => (hp i).le
-  have hcost := dotProduct_cobbDouglasDemand ha1 (fun i => (hp i).ne') m (a := a)
-  have hval : cobbDouglas a (cobbDouglasDemand a p m) * cobbDouglasUnitCost a p = m := by
-    rw [cobbDouglas_cobbDouglasDemand ha ha1 hp hm, div_mul_cancel₀ m hC.ne']
-  have hmem : cobbDouglasDemand a p m ∈ budgetSet p m :=
-    mem_budgetSet_iff.2 ⟨cobbDouglasDemand_nonneg (fun i => (ha i).le) hp₀ hm, hcost.le⟩
+    marshallianDemand (cobbDouglas α) p m = {cobbDouglasDemand α p m} := by
+  rcases hm.eq_or_lt with rfl | hm
+  · -- At income `0` the budget set is `{0}`, which is also the demanded bundle.
+    have h0 : cobbDouglasDemand α p 0 = 0 := by ext i; simp
+    ext x
+    simp only [mem_marshallianDemand_iff, budgetSet_zero_income hp, h0, mem_singleton_iff,
+      and_iff_left_iff_imp]
+    rintro rfl
+    exact isMaxOn_iff.2 fun y hy => by rw [mem_singleton_iff.1 hy]
+  have hd0 := cobbDouglasDemand_nonneg (fun i => (hα i).le) (fun i => (hp i).le) hm.le
+  have hdm : cobbDouglasDemand α p m ∈ budgetSet p m :=
+    mem_budgetSet_iff.2 ⟨hd0, by rw [dotProduct_cobbDouglasDemand (fun i => (hp i).ne'), hα₁,
+      one_mul]⟩
+  have hud : 0 < cobbDouglas α (cobbDouglasDemand α p m) := by
+    rw [cobbDouglas_cobbDouglasDemand (fun i => (hα i).le) hα₁ (fun i => (hp i).le) hm.le,
+      ← cobbDouglas_def]
+    exact mul_pos hm (cobbDouglas_pos fun i => div_pos (hα i) (hp i))
   refine Set.eq_singleton_iff_unique_mem.2
-    ⟨mem_marshallianDemand_iff.2 ⟨hmem, isMaxOn_iff.2 fun y hy => ?_⟩, fun x hx => ?_⟩
-  · -- Every affordable bundle `y` has `u y · C ≤ p ⬝ᵥ y ≤ m = u (demand) · C`.
-    obtain ⟨hy₀, hym⟩ := mem_budgetSet_iff.1 hy
-    refine le_of_mul_le_mul_right ?_ hC
-    rw [hval]
-    exact (cobbDouglas_mul_le_dotProduct ha ha1 hp₀ hy₀).trans hym
-  · -- A demanded bundle `x` has `m ≤ u x · C ≤ p ⬝ᵥ x ≤ m`, the equality case of AM–GM.
+    ⟨mem_marshallianDemand_iff.2 ⟨hdm, isMaxOn_iff.2 fun y hy => ?_⟩, fun x hx => ?_⟩
+  · -- An affordable bundle spends at most the income, so AM–GM bounds its utility by `u(d)`.
+    obtain ⟨hy0, hym⟩ := mem_budgetSet_iff.1 hy
+    obtain ⟨heq, hle, -⟩ := cobbDouglas_le_and_eq hα hα₁ hp hm hy0
+    rw [heq]
+    exact mul_le_of_le_one_right hud.le (hle.trans ((div_le_one hm).2 hym))
+  · -- A demanded bundle attains equality in AM–GM with mean `1`, so it is `d` coordinatewise.
     obtain ⟨hxb, hmax⟩ := mem_marshallianDemand_iff.1 hx
-    obtain ⟨hx₀, hxm⟩ := mem_budgetSet_iff.1 hxb
-    have hle := cobbDouglas_mul_le_dotProduct ha ha1 hp₀ hx₀
-    have hge : m ≤ cobbDouglas a x * cobbDouglasUnitCost a p :=
-      hval ▸ mul_le_mul_of_nonneg_right (isMaxOn_iff.1 hmax _ hmem) hC.le
-    have hxcost : p ⬝ᵥ x = m := le_antisymm hxm (hge.trans hle)
-    rw [(cobbDouglas_mul_eq_dotProduct_iff ha ha1 hp hx₀).1 (by linarith), hxcost]
+    obtain ⟨hx0, hxm⟩ := mem_budgetSet_iff.1 hxb
+    obtain ⟨heq, hle, hcase⟩ := cobbDouglas_le_and_eq hα hα₁ hp hm hx0
+    have hge : cobbDouglas α (cobbDouglasDemand α p m) ≤ cobbDouglas α x := isMaxOn_iff.1 hmax _ hdm
+    rw [heq] at hge
+    have hG : 1 ≤ ∏ i, (p i * x i / (α i * m)) ^ α i := (le_mul_iff_one_le_right hud).1 hge
+    have hA : p ⬝ᵥ x / m ≤ 1 := (div_le_one hm).2 hxm
+    have hj := hcase (le_antisymm hle (hA.trans hG))
+    have hA1 : p ⬝ᵥ x / m = 1 := le_antisymm hA (hG.trans hle)
+    ext j
+    have := hj j
+    rw [hA1, div_eq_one_iff_eq (mul_pos (hα j) hm).ne'] at this
+    rw [cobbDouglasDemand_apply, eq_div_iff (hp j).ne', ← this]
+    ring
 
-/-- At prices with positive coordinates and nonnegative income, the Cobb–Douglas indirect utility
-is `m / cobbDouglasUnitCost a p`. -/
-theorem indirectUtility_cobbDouglas (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1)
+/-- **Cobb–Douglas indirect utility.** With positive exponents summing to `1`, at prices with
+positive coordinates and income `m ≥ 0`, `v(p, m) = m ∏ i, (α i / p i) ^ α i`. -/
+theorem indirectUtility_cobbDouglas (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
     (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 ≤ m) :
-    indirectUtility (cobbDouglas a) p m = m / cobbDouglasUnitCost a p := by
+    indirectUtility (cobbDouglas α) p m = m * ∏ i, (α i / p i) ^ α i := by
   rw [indirectUtility_eq_of_mem_marshallianDemand
-    ((marshallianDemand_cobbDouglas ha ha1 hp hm).symm ▸ mem_singleton _),
-    cobbDouglas_cobbDouglasDemand ha ha1 hp hm]
+    ((marshallianDemand_cobbDouglas hα hα₁ hp hm).symm ▸ mem_singleton _),
+    cobbDouglas_cobbDouglasDemand (fun i => (hα i).le) hα₁ (fun i => (hp i).le) hm]
 
-/-- At prices with positive coordinates and a level `ū ≥ 0`, the Cobb–Douglas demand at the income
-`ū · cobbDouglasUnitCost a p` is a cheapest bundle of utility at least `ū`. -/
-private theorem cobbDouglasDemand_mem_hicksianDemand (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1)
+/-- Every level `ū ≥ 0` is reached by the bundle with every coordinate `ū`. -/
+private theorem exists_le_cobbDouglas (hα : ∀ i, 0 ≤ α i) (hα₁ : ∑ i, α i = 1) {ū : ℝ}
+    (hū : 0 ≤ ū) : ∃ y, 0 ≤ y ∧ ū ≤ cobbDouglas α y :=
+  ⟨fun _ => ū, fun _ => hū, by rw [cobbDouglas_const hα hū, hα₁, Real.rpow_one]⟩
+
+/-- **Cobb–Douglas expenditure function.** With positive exponents summing to `1`, at prices with
+positive coordinates and a level `ū ≥ 0`, `e(p, ū) = ū / ∏ i, (α i / p i) ^ α i`. -/
+theorem expenditure_cobbDouglas (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
     (hp : ∀ i, 0 < p i) {ū : ℝ} (hū : 0 ≤ ū) :
-    cobbDouglasDemand a p (ū * cobbDouglasUnitCost a p) ∈ hicksianDemand (cobbDouglas a) p ū := by
-  have hC := cobbDouglasUnitCost_pos ha hp
-  have hm : 0 ≤ ū * cobbDouglasUnitCost a p := mul_nonneg hū hC.le
-  refine mem_hicksianDemand_iff.2 ⟨cobbDouglasDemand_nonneg (fun i => (ha i).le)
-    (fun i => (hp i).le) hm, ?_, fun y hy hyu => ?_⟩
-  · rw [cobbDouglas_cobbDouglasDemand ha ha1 hp hm, mul_div_cancel_right₀ ū hC.ne']
-  · -- Every bundle `y` of utility at least `ū` costs at least `u y · C ≥ ū C`.
-    rw [dotProduct_cobbDouglasDemand ha1 fun i => (hp i).ne']
-    exact (mul_le_mul_of_nonneg_right hyu hC.le).trans
-      (cobbDouglas_mul_le_dotProduct ha ha1 (fun i => (hp i).le) hy)
+    expenditure (cobbDouglas α) p ū = ū / ∏ i, (α i / p i) ^ α i := by
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hα₁ ▸ one_ne_zero)
+  -- By duality `v(p, e(p, ū)) = ū`, and `v(p, e) = e K`.
+  have h := indirectUtility_expenditure (continuous_cobbDouglas fun i => (hα i).le).continuousOn hp
+    (by rw [cobbDouglas_zero hi]; exact hū) (exists_le_cobbDouglas (fun i => (hα i).le) hα₁ hū)
+  rw [indirectUtility_cobbDouglas hα hα₁ hp (expenditure_nonneg fun i => (hp i).le)] at h
+  have hK : 0 < cobbDouglas α fun i => α i / p i := cobbDouglas_pos fun i => div_pos (hα i) (hp i)
+  rw [cobbDouglas_def] at hK
+  rw [eq_div_iff hK.ne', h]
 
-/-- At prices with positive coordinates and a level `ū ≥ 0`, the Cobb–Douglas expenditure function
-is `ū · cobbDouglasUnitCost a p`. -/
-theorem expenditure_cobbDouglas (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1) (hp : ∀ i, 0 < p i)
-    {ū : ℝ} (hū : 0 ≤ ū) :
-    expenditure (cobbDouglas a) p ū = ū * cobbDouglasUnitCost a p := by
-  rw [expenditure_eq_dotProduct_of_mem_hicksianDemand
-    (cobbDouglasDemand_mem_hicksianDemand ha ha1 hp hū),
-    dotProduct_cobbDouglasDemand ha1 fun i => (hp i).ne']
-
-/-- At prices with positive coordinates and a level `ū ≥ 0`, the Cobb–Douglas Hicksian demand is
-the single bundle `cobbDouglasDemand a p (ū · cobbDouglasUnitCost a p)`. -/
-theorem hicksianDemand_cobbDouglas (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1) (hp : ∀ i, 0 < p i)
-    {ū : ℝ} (hū : 0 ≤ ū) :
-    hicksianDemand (cobbDouglas a) p ū =
-      {cobbDouglasDemand a p (ū * cobbDouglasUnitCost a p)} := by
-  have hh := cobbDouglasDemand_mem_hicksianDemand ha ha1 hp hū
-  obtain ⟨hh₀, hhu, -⟩ := mem_hicksianDemand_iff.1 hh
-  rw [hicksianDemand_eq_marshallianDemand (continuous_cobbDouglas fun i => (ha i).le).continuousOn
-    hp ⟨_, hh₀, hhu⟩, expenditure_cobbDouglas ha ha1 hp hū,
-    marshallianDemand_cobbDouglas ha ha1 hp (mul_nonneg hū (cobbDouglasUnitCost_pos ha hp).le)]
-
-/-- **Shephard's lemma for Cobb–Douglas utility.** At prices with positive coordinates and a level
-`ū ≥ 0`, the expenditure function has gradient the Hicksian bundle, `∂e/∂pᵢ = a i ū C / p i` with
-`C = cobbDouglasUnitCost a p`. -/
-theorem hasFDerivAt_expenditure_cobbDouglas (ha : ∀ i, 0 < a i) (ha1 : ∑ i, a i = 1)
+/-- **Cobb–Douglas Hicksian demand.** With positive exponents summing to `1`, at prices with
+positive coordinates and a level `ū ≥ 0`, the Hicksian demand is the single bundle demanded at the
+income `ū / ∏ i, (α i / p i) ^ α i`. -/
+theorem hicksianDemand_cobbDouglas (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
     (hp : ∀ i, 0 < p i) {ū : ℝ} (hū : 0 ≤ ū) :
-    HasFDerivAt (fun q => expenditure (cobbDouglas a) q ū)
-      (∑ i, (a i * (ū * cobbDouglasUnitCost a p) / p i) •
+    hicksianDemand (cobbDouglas α) p ū =
+      {cobbDouglasDemand α p (ū / ∏ i, (α i / p i) ^ α i)} := by
+  rw [hicksianDemand_eq_singleton (continuous_cobbDouglas fun i => (hα i).le).continuousOn
+      (fun q m' hq hm' => marshallianDemand_cobbDouglas hα hα₁ hq hm')
+      (exists_le_cobbDouglas (fun i => (hα i).le) hα₁ hū) hp,
+    expenditure_cobbDouglas hα hα₁ hp hū]
+
+/-- **Shephard's lemma for Cobb–Douglas utility.** With positive exponents summing to `1`, at
+prices with positive coordinates and a level `ū ≥ 0`, the expenditure function has gradient the
+Hicksian bundle `cobbDouglasDemand α p (ū / ∏ i, (α i / p i) ^ α i)`. -/
+theorem hasFDerivAt_expenditure_cobbDouglas (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
+    (hp : ∀ i, 0 < p i) {ū : ℝ} (hū : 0 ≤ ū) :
+    HasFDerivAt (fun q => expenditure (cobbDouglas α) q ū)
+      (∑ i, cobbDouglasDemand α p (ū / ∏ i, (α i / p i) ^ α i) i •
         ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) p :=
   hasFDerivAt_expenditure
-    ((continuous_cobbDouglas fun i => (ha i).le).upperSemicontinuous.upperSemicontinuousOn _) hp
-    (hicksianDemand_cobbDouglas ha ha1 hp hū)
+    ((continuous_cobbDouglas fun i => (hα i).le).upperSemicontinuous.upperSemicontinuousOn _) hp
+    (hicksianDemand_cobbDouglas hα hα₁ hp hū)
 
-/-- **The Slutsky equation for Cobb–Douglas utility.** At prices with positive coordinates and
-every level `ū`, the Hicksian demand function `q ↦ cobbDouglasDemand a q (e(q, ū))` has at `p` the
-derivative given by the Slutsky matrix of `cobbDouglasDemand a` at `(p, e(p, ū))`, computed in
-`slutskyMatrix_cobbDouglasDemand`. -/
-theorem hasFDerivAt_cobbDouglasDemand_expenditure [DecidableEq ι] (ha : ∀ i, 0 < a i)
-    (ha1 : ∑ i, a i = 1) (hp : ∀ i, 0 < p i) (ū : ℝ) :
-    HasFDerivAt (fun q => cobbDouglasDemand a q (expenditure (cobbDouglas a) q ū))
+/-- **The Slutsky equation for Cobb–Douglas utility.** With positive exponents summing to `1`, at
+prices with positive coordinates and every level `ū`, the Hicksian demand function
+`q ↦ cobbDouglasDemand α q (e(q, ū))` has at `p` the derivative given by the Slutsky matrix of
+`cobbDouglasDemand α` at `(p, e(p, ū))`, whose entries are
+`slutskyMatrix_cobbDouglasDemand_apply`. -/
+theorem hasFDerivAt_cobbDouglasDemand_expenditure [DecidableEq ι] (hα : ∀ i, 0 < α i)
+    (hα₁ : ∑ i, α i = 1) (hp : ∀ i, 0 < p i) (ū : ℝ) :
+    HasFDerivAt (fun q => cobbDouglasDemand α q (expenditure (cobbDouglas α) q ū))
       (LinearMap.toContinuousLinearMap
-        (slutskyMatrix (cobbDouglasDemand a) p (expenditure (cobbDouglas a) p ū)).mulVecLin) p := by
-  -- Every level is reached, by the Hicksian bundle at the level `max ū 0`.
-  obtain ⟨hy₀, hyu, -⟩ := mem_hicksianDemand_iff.1
-    (cobbDouglasDemand_mem_hicksianDemand ha ha1 hp (le_max_right ū 0))
-  exact hasFDerivAt_hicksian_slutskyMatrix (continuous_cobbDouglas fun i => (ha i).le).continuousOn
-    (fun _ _ hq hm => marshallianDemand_cobbDouglas ha ha1 hq hm) hp
-    ⟨_, hy₀, (le_max_left ū 0).trans hyu⟩
+        (slutskyMatrix (cobbDouglasDemand α) p (expenditure (cobbDouglas α) p ū)).mulVecLin) p := by
+  -- Every level is reached, by a bundle reaching the level `max ū 0`.
+  obtain ⟨y, hy, hyu⟩ := exists_le_cobbDouglas (fun i => (hα i).le) hα₁ (le_max_right ū 0)
+  exact hasFDerivAt_hicksian_slutskyMatrix (continuous_cobbDouglas fun i => (hα i).le).continuousOn
+    (fun _ _ hq hm => marshallianDemand_cobbDouglas hα hα₁ hq hm) hp
+    ⟨y, hy, (le_max_left ū 0).trans hyu⟩
     (hasFDerivAt_cobbDouglasDemand (fun i => (hp i).ne') _).differentiableAt
+
+/-! ### The kernel of the Slutsky matrix and the derivative of the indirect utility -/
+
+/-- **The prices are in the kernel of the Cobb–Douglas Slutsky matrix.** For exponents summing to
+`1` and prices none of which vanishes, the Slutsky matrix of `cobbDouglasDemand α` at `(p, m)`
+sends `p` to `0`. -/
+theorem slutskyMatrix_cobbDouglasDemand_mulVec_self [DecidableEq ι] (hα₁ : ∑ i, α i = 1)
+    (hp : ∀ i, p i ≠ 0) (m : ℝ) : slutskyMatrix (cobbDouglasDemand α) p m *ᵥ p = 0 := by
+  ext i
+  simp only [Matrix.mulVec, dotProduct, slutskyMatrix_cobbDouglasDemand_apply hp, sub_mul,
+    Finset.sum_sub_distrib, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+    Pi.zero_apply]
+  have h : ∑ j, α i * α j * m / (p i * p j) * p j = α i * m / p i * ∑ j, α j := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun j _ => by field_simp [hp i, hp j]
+  rw [h, hα₁]
+  field_simp [hp i]
+  ring
+
+/-- For two goods with exponents `1/3, 2/3`, at prices `(2, 3)` and income `5`, the Slutsky
+matrix of Cobb–Douglas demand is `[[-5/18, 5/27], [5/27, -10/81]]`. -/
+theorem slutskyMatrix_cobbDouglasDemand_two_goods :
+    slutskyMatrix (cobbDouglasDemand ![1 / 3, 2 / 3]) ![2, 3] 5 =
+      !![-5 / 18, 5 / 27; 5 / 27, -10 / 81] := by
+  have hp : ∀ i, (![2, 3] : Fin 2 → ℝ) i ≠ 0 := by
+    intro i
+    fin_cases i <;> norm_num
+  ext i j
+  rw [slutskyMatrix_cobbDouglasDemand_apply hp]
+  fin_cases i <;> fin_cases j <;> norm_num
+
+/-- Near prices with positive coordinates and a positive income, the indirect utility is
+`exp (∑ i, log (α i m' / q i) * α i)`, the exponential of the log of the utility of the demanded
+bundle. -/
+private theorem indirectUtility_cobbDouglas_eventuallyEq (hα : ∀ i, 0 < α i)
+    (hα₁ : ∑ i, α i = 1) (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) :
+    Function.uncurry (indirectUtility (cobbDouglas α)) =ᶠ[𝓝 (p, m)]
+      fun r => Real.exp (∑ i, Real.log (α i * r.2 / r.1 i) * α i) := by
+  have hq : ∀ᶠ r : (ι → ℝ) × ℝ in 𝓝 (p, m), ∀ i, 0 < r.1 i :=
+    eventually_all.2 fun i =>
+      ((continuous_apply i).comp continuous_fst).continuousAt.eventually
+        (eventually_gt_nhds (hp i))
+  have hm' : ∀ᶠ r : (ι → ℝ) × ℝ in 𝓝 (p, m), 0 < r.2 :=
+    continuous_snd.continuousAt.eventually (eventually_gt_nhds hm)
+  filter_upwards [hq, hm'] with r hr hr'
+  rw [Function.uncurry_apply_pair, indirectUtility_eq_of_mem_marshallianDemand
+    ((marshallianDemand_cobbDouglas hα hα₁ hr hr'.le).symm ▸ mem_singleton _), cobbDouglas_def,
+    Real.exp_sum]
+  exact Finset.prod_congr rfl fun i _ =>
+    Real.rpow_def_of_pos (div_pos (mul_pos (hα i) hr') (hr i)) _
+
+/-- **The derivative of the Cobb–Douglas indirect utility.** With positive exponents summing to
+`1`, at prices with positive coordinates and income `m > 0`, the indirect utility is
+differentiable in prices and income jointly, with derivative
+`K • (snd - m • ∑ i, (α i / p i) • (proj i ∘ fst))` at `(p, m)`, where
+`K = ∏ i, (α i / p i) ^ α i`. -/
+theorem hasFDerivAt_indirectUtility_cobbDouglas (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
+    (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) :
+    HasFDerivAt (Function.uncurry (indirectUtility (cobbDouglas α)))
+      ((∏ i, (α i / p i) ^ α i) • (ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ - m •
+        ∑ i, (α i / p i) • (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+          (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ))) (p, m) := by
+  have hx : ∀ i, α i * m / p i ≠ 0 := fun i => (div_pos (mul_pos (hα i) hm) (hp i)).ne'
+  have hlog := HasFDerivAt.exp (HasFDerivAt.fun_sum (u := Finset.univ) fun i _ =>
+    ((hasFDerivAt_cobbDouglasDemand_apply (α := α) (hp i).ne' m).log (hx i)).mul_const (α i))
+  -- At `(p, m)` the exponential is `v(p, m) = m K`.
+  have hv : Real.exp (∑ i, Real.log (α i * m / p i) * α i) = m * ∏ i, (α i / p i) ^ α i := by
+    have := (indirectUtility_cobbDouglas_eventuallyEq hα hα₁ hp hm).eq_of_nhds
+    rw [Function.uncurry_apply_pair, indirectUtility_cobbDouglas hα hα₁ hp hm.le] at this
+    exact this.symm
+  refine (hlog.congr_fderiv ?_).congr_of_eventuallyEq
+    (indirectUtility_cobbDouglas_eventuallyEq hα hα₁ hp hm)
+  refine ContinuousLinearMap.ext fun r => ?_
+  simp only [hv, smul_apply, sub_apply, sum_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_fst', ContinuousLinearMap.proj_apply, ContinuousLinearMap.coe_snd',
+    smul_eq_mul]
+  -- The derivative of `log (α i m' / q i)` sends `r` to `r.2 / m - r.1 i / p i`.
+  have hterm : ∀ i, α i * ((α i * m / p i)⁻¹ * ((p i)⁻¹ * (α i * r.2 - α i * m / p i * r.1 i))) =
+      α i * r.2 / m - α i / p i * r.1 i := fun i => by
+    field_simp [(hα i).ne', (hp i).ne', hm.ne']
+  rw [Finset.sum_congr rfl fun i _ => hterm i, Finset.sum_sub_distrib, ← Finset.sum_div,
+    ← Finset.sum_mul, hα₁]
+  field_simp
+
+/-- **The partial derivatives of the Cobb–Douglas indirect utility.** With positive exponents
+summing to `1`, at prices with positive coordinates and income `m > 0`, the derivative of the
+indirect utility at `(p, m)` sends `(w, s)` to `K (s - m ∑ i, α i w i / p i)`, where
+`K = ∏ i, (α i / p i) ^ α i`. In particular `∂v/∂pⱼ = -α j m K / p j` and `∂v/∂m = K`, so
+`-(∂v/∂pⱼ)/(∂v/∂m) = α j m / p j` is the demanded amount of good `j`, as Roy's identity says. -/
+theorem fderiv_indirectUtility_cobbDouglas_apply (hα : ∀ i, 0 < α i) (hα₁ : ∑ i, α i = 1)
+    (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) (w : ι → ℝ) (s : ℝ) :
+    fderiv ℝ (Function.uncurry (indirectUtility (cobbDouglas α))) (p, m) (w, s) =
+      (∏ i, (α i / p i) ^ α i) * (s - m * ∑ i, α i * w i / p i) := by
+  rw [(hasFDerivAt_indirectUtility_cobbDouglas hα hα₁ hp hm).fderiv]
+  simp only [smul_apply, sub_apply,
+    sum_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+    ContinuousLinearMap.proj_apply, ContinuousLinearMap.coe_snd', smul_eq_mul]
+  congr 3
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 end TauCeti.ConsumerTheoryDuality.Examples

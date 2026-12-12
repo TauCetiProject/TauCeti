@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.BaseChange
-import Mathlib.RingTheory.Etale.Descent
+import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Descent
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
 
@@ -106,13 +106,12 @@ theorem baseChange_algebraicClosure_iff_reductive
       reductiveCommHopfAlgProperty k H := by
   rw [pseudoReductiveCommHopfAlgProperty_iff,
     reductiveCommHopfAlgProperty_iff_unipotentRadicalDefiningIdeal_baseChange_eq_augmentation]
-  refine ⟨fun ⟨hs, hc, hr⟩ ↦ ?_, fun ⟨hs, hc, hr⟩ ↦
-    ⟨@Algebra.Smooth.baseChange k _ H (AlgebraicClosure k) _ _ _ _ hs,
+  exact ⟨fun ⟨hs, hc, hr⟩ ↦
+    ⟨FiniteTypeCommHopfAlgCat.smooth_baseChange_iff.mp hs,
+      geometricallyConnectedCommHopfAlgProperty.of_baseChange k (AlgebraicClosure k) H.obj hc, hr⟩,
+    fun ⟨hs, hc, hr⟩ ↦
+    ⟨FiniteTypeCommHopfAlgCat.smooth_baseChange_iff.mpr hs,
       geometricallyConnectedCommHopfAlgProperty.baseChange k (AlgebraicClosure k) H.obj hc, hr⟩⟩
-  let _ : Algebra.Smooth (AlgebraicClosure k) (AlgebraicClosure k ⊗[k] H.obj) := hs
-  exact ⟨Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat (R := k) (S := H.obj)
-      (AlgebraicClosure k),
-    geometricallyConnectedCommHopfAlgProperty.of_baseChange k (AlgebraicClosure k) H.obj hc, hr⟩
 
 /-- **Descent obstruction for pseudo-reductive groups.** A pseudo-reductive group over `k` is
 reductive if and only if its geometric unipotent radical over `AlgebraicClosure k` descends to
