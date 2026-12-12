@@ -108,7 +108,24 @@ theorem scalarTransform_comp_apply {Ω' : Type*} (v : ℕ → Ω → 𝕜) (f : 
     scalarTransform (fun j ↦ v j ∘ e) (fun j ↦ f j ∘ e) n x = scalarTransform v f n (e x) := by
   simp only [scalarTransform_apply, Function.comp_apply]
 
+/-- The scalar transform depends only on the coefficients through the terminal time. -/
+theorem scalarTransform_congr_coeff {v w : ℕ → Ω → 𝕜} (f : ℕ → Ω → E) {n : ℕ}
+    (h : ∀ i ≤ n, v i = w i) : scalarTransform v f n = scalarTransform w f n := by
+  ext ω
+  simp only [scalarTransform_apply, h 0 (Nat.zero_le n)]
+  congr 1
+  exact Finset.sum_congr rfl fun i hi ↦ by
+    rw [h (i + 1) (Nat.succ_le_iff.mpr (Finset.mem_range.mp hi))]
+
 end ScalarTransform
+
+/-- The scalar transform with all coefficients equal to one recovers the original process. -/
+@[simp]
+theorem scalarTransform_one [AddCommGroup E] [Monoid 𝕜] [MulAction 𝕜 E]
+    (f : ℕ → Ω → E) (n : ℕ) : scalarTransform (fun _ _ ↦ (1 : 𝕜)) f n = f n := by
+  ext ω
+  simp only [scalarTransform_apply, one_smul]
+  exact (Finset.eq_sum_range_sub (fun k ↦ f k ω) n).symm
 
 section TimeRefinement
 
