@@ -220,8 +220,8 @@ private theorem memLp_gradient_slitSolution_comp_iff {p : ℝ≥0∞} :
     rw [Opens.coe_comap, coe_slitUnitDiscOpens]
     exact e.measurePreserving.restrict_preimage isOpen_slitUnitDisc.measurableSet
   have hu := measurable_gradient (𝕜 := ℝ) slitSolution
-  rw [memLp_iff, memLp_iff, ← eLpNorm_comp_measurePreserving hu.aestronglyMeasurable hmp,
-    eLpNorm_congr_norm_ae (measurable_gradient (𝕜 := ℝ) _).aestronglyMeasurable
+  rw [memLp_iff, memLp_iff, ← inhmgELpNorm_comp_measurePreserving hu.aestronglyMeasurable hmp,
+    inhmgELpNorm_congr_norm_ae (measurable_gradient (𝕜 := ℝ) _).aestronglyMeasurable
       (hu.comp e.continuous.measurable).aestronglyMeasurable (ae_of_all _ fun x => ?_)]
   rw [gradient_comp_linearIsometryEquiv_right, LinearIsometryEquiv.norm_map, Function.comp_apply]
 
@@ -330,8 +330,10 @@ theorem not_laplacianW1qRegular_comap_slitUnitDiscOpens {q : ℝ≥0∞} (hq : 4
     exists_mem_w1p0Submodule_one_sub_norm_sq_mul_slitSolution e
   intro hreg
   have hHq := hH.mono_exponent (le_top : q ≤ ⊤)
-  exact hgrad q hq (memLp_iff.2 ((laplacianW1qRegular_iff.1 hreg w hw H hφ hHq).trans_lt
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top hHq.eLpNorm_lt_top)))
+  have hq0 : q ≠ 0 := ((by norm_num : (0 : ℝ≥0∞) < 4).trans_le hq).ne'
+  exact hgrad q hq ((memLp_iff_eLpNorm_of_ne_zero hq0).2
+    ((laplacianW1qRegular_iff.1 hreg w hw H hφ hHq).trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top hHq.eLpNorm_lt_top)))
 
 /-- **The Laplacian is not `W^{1,q}_0`-regular on the slit disc for `q ≥ 4`**, since it is not
 even `W^{1,q}`-regular there (`TauCeti.PDE.not_laplacianW1qRegular_comap_slitUnitDiscOpens`). -/

@@ -275,6 +275,18 @@ theorem fockColHom_single (c d : I') :
   · simp [hcd]
   · simp [hcd]
 
+/-- The Fock row action is the oscillator action of `A ⊗ 1`, shifted by `(|I'| / 2) tr A`. -/
+theorem fockRowHom_apply (A : Matrix I I K) :
+    fockRowHom K ε ε' A = oscillatorHom K (IsEvenPair ε ε') (A ⊗ₖ (1 : Matrix I' I' K)) +
+      ((Fintype.card I' / 2 : K) * A.trace) • 1 := by
+  rw [fockRowHom, glTraceTwistHom_apply, LieHom.comp_apply, glBlockDiagonal_apply_eq_kronecker]
+
+/-- The Fock column action is the oscillator action of `1 ⊗ B`, shifted by `(|I| / 2) tr B`. -/
+theorem fockColHom_apply (B : Matrix I' I' K) :
+    fockColHom K ε ε' B = oscillatorHom K (IsEvenPair ε ε') ((1 : Matrix I I K) ⊗ₖ B) +
+      ((Fintype.card I / 2 : K) * B.trace) • 1 := by
+  rw [fockColHom, glTraceTwistHom_apply, LieHom.comp_apply, glOneKronecker_apply]
+
 /-- **The actions of `gl I` and `gl I'` on the Fock module commute.** Both come from the
 oscillator representation of `gl (I × I')`, along the embeddings `A ↦ A ⊗ 1` and `B ↦ 1 ⊗ B`,
 whose images commute. -/

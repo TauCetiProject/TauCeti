@@ -72,7 +72,8 @@ theorem sl2BlockSL_diag2nUnit {R : Type*} [CommRing R] (i : Fin 6) (u : Rˣ) :
   apply Units.ext
   rw [weightTable.coe_sl2BlockSL, Matrix.SpecialLinearGroup.diag2nUnit_coe,
     weightTable.sl2BlockMatrix_diagonal, coe_weightTorusPoints,
-    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+    UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+        Matrix.GeneralLinearGroup.coe_diagonal_apply]
   congr 1
   funext a
   rw [torusCharacter_mulSingle]

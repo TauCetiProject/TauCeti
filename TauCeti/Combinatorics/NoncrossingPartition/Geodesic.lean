@@ -288,9 +288,10 @@ private theorem isNoncrossingPerm_of_orbitCount_add_orbitCount_eq [Finite α] (s
   rcases t.eq_empty_or_nonempty with rfl | ht
   · -- A permutation moving at most the point `m` is the identity.
     have := Fintype.ofFinite α
-    have hsupp : σ.support ⊆ {m} := fun x hx =>
-      by_contra fun h => (mem_support.1 hx) (hσ x (by simpa using h))
-    obtain rfl : σ = 1 := card_support_le_one.1 ((card_le_card hsupp).trans (card_singleton m).le)
+    have hsupp : σ.supportFinset ⊆ {m} := fun x hx =>
+      by_contra fun h => (mem_supportFinset_iff.1 hx) (hσ x (by simpa using h))
+    obtain rfl : σ = 1 :=
+      card_supportFinset_le_one.1 ((card_le_card hsupp).trans (card_singleton m).le)
     exact isNoncrossingPerm_one
   -- The cycle through `insert m t` is the cycle through `t` with `m` inserted after `m'`.
   have hm' := t.max'_mem ht
@@ -305,7 +306,7 @@ private theorem isNoncrossingPerm_of_orbitCount_add_orbitCount_eq [Finite α] (s
       · rw [hxm, hσm]
       · exact hσ x (by simp [hxm, hx])
     have hfix : (σ⁻¹ * (⊤ : Finpartition t).formPerm) m = m := by
-      rw [mul_apply, hγm, Perm.inv_eq_iff_eq, hσm]
+      rw [Perm.mul_apply, hγm, Perm.inv_eq_iff_eq, hσm]
     have hX : orbitCount (σ⁻¹ * (⊤ : Finpartition (insert m t)).formPerm) + 1 =
         orbitCount (σ⁻¹ * (⊤ : Finpartition t).formPerm) := by
       rw [hγ, ← mul_assoc]
@@ -318,12 +319,12 @@ private theorem isNoncrossingPerm_of_orbitCount_add_orbitCount_eq [Finite α] (s
     by_contra hpt
     exact hpm ((hσ p (by simp [hpm, hpt])).symm.trans hσp)
   obtain ⟨σ', hσ'⟩ : ∃ σ', σ' = σ * swap p m := ⟨_, rfl⟩
-  have hσ'm : σ' m = m := by rw [hσ', mul_apply, swap_apply_right, hσp]
+  have hσ'm : σ' m = m := by rw [hσ', Perm.mul_apply, swap_apply_right, hσp]
   have hσ't : ∀ x ∉ t, σ' x = x := fun x hx => by
     by_cases hxm : x = m
     · rw [hxm, hσ'm]
     · have hxp : x ≠ p := fun h => hx (h ▸ hpt)
-      rw [hσ', mul_apply, swap_apply_of_ne_of_ne hxp hxm, hσ x (by simp [hxm, hx])]
+      rw [hσ', Perm.mul_apply, swap_apply_of_ne_of_ne hxp hxm, hσ x (by simp [hxm, hx])]
   -- By induction `σ'` is the permutation of a noncrossing partition `P'` of `t`, and the points
   -- above `p` form a union of parts of `P'`, because of the Kreweras complement of `P'`.
   obtain ⟨hgeo, hpm'⟩ := orbitCount_add_orbitCount_mul_swap_eq hγ hcγ hmt hm'm hpm hσ' hσ'm h

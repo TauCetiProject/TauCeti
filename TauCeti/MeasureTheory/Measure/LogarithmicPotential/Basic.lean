@@ -421,7 +421,7 @@ private theorem integrable_normalizedLogKernel_prod (μ : Measure ℂ) [IsFinite
   have hK : Measurable K := by fun_prop
   obtain ⟨C, hC, hbound⟩ := exists_eLpNorm_normalizedLogKernel_le R
   have hLp (w : ℂ) : MemLp (fun z ↦ K (z, w)) 2 ν :=
-    memLp_iff.mpr ((hbound w).trans_lt hC.lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr ((hbound w).trans_lt hC.lt_top)
   refine (integrable_prod_iff' hK.aestronglyMeasurable).2
     ⟨ae_of_all _ fun w ↦ (hLp w).integrable (by norm_num), ?_⟩
   have hfin : C * ν univ ^ (1 / 2 : ℝ) ≠ ∞ := by finiteness
@@ -478,7 +478,7 @@ theorem exists_eLpNorm_normalizedLogarithmicPotential_le (R : ℝ) :
 theorem memLp_normalizedLogarithmicPotential_closedBall (μ : Measure ℂ) [IsFiniteMeasure μ]
     (R : ℝ) : MemLp μ.normalizedLogarithmicPotential 2 (volume.restrict (closedBall 0 R)) := by
   obtain ⟨C, hC, hbound⟩ := exists_eLpNorm_normalizedLogarithmicPotential_le R
-  exact memLp_iff.mpr ((hbound μ).trans_lt (by finiteness))
+  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr ((hbound μ).trans_lt (by finiteness))
 
 /-- The normalized logarithmic potential of a finite measure is locally integrable. -/
 theorem locallyIntegrable_normalizedLogarithmicPotential (μ : Measure ℂ) [IsFiniteMeasure μ] :

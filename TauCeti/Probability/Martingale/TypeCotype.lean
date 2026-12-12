@@ -260,6 +260,13 @@ theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤
           (one_div_nonneg.2 hs0)
     _ ≤ _ := ENNReal.Lp_add_le _ _ _ hs
 
+/-- The jump terms of a.e. strongly measurable functions are a.e. measurable. -/
+theorem aemeasurable_jumpTerm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E}
+    {i : ℕ} (hf : ∀ k ≤ i, AEStronglyMeasurable (f k) μ) : AEMeasurable (jumpTerm f · i) μ := by
+  cases i with
+  | zero => exact (hf 0 le_rfl).eNorm
+  | succ j => exact ((hf (j + 1) le_rfl).sub (hf j (Nat.le_succ j))).eNorm
+
 /-- The jump norm of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}
     (hf : ∀ n ≤ N, AEStronglyMeasurable (f n) μ) (s : ℝ) : AEMeasurable (jumpNorm f N s) μ := by
@@ -640,7 +647,7 @@ theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two_of_finite {S : Type
     [a : MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {F : Filtration ℕ a}
     {f : ℕ → S → H} (hf : Martingale f F ν) (n : ℕ) :
     eLpNorm (jumpNorm f n 2) 2 ν = eLpNorm (f n) 2 ν :=
-  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff.2 <|
+  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
     eLpNorm_lt_top_of_finite ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable
 
 variable (H) in

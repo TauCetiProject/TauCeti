@@ -199,8 +199,8 @@ theorem shriekRel_comp_shriekIntoRel {Q : Type} [TopologicalSpace Q] [T2Space Q]
       oV.shriekIntoRel hl hκ hκf hf' oQ hn L (π.comp g) hq hq'' := by
   refine oV.shriekIntoRel_unique hl hκ hκf hf' oQ hn L (π.comp g) hq hq'' fun α ↦ ?_
   rw [AddMonoidHom.comp_apply, shriekIntoRel_singularCapAddHom,
-    shriekRel_absoluteCapFundamentalClassRel, ← ModuleCat.comp_apply,
-    ← TopCat.singularCohomologyMap_comp, TopCat.ofHom_comp]
+    shriekRel_absoluteCapFundamentalClassRel, TopCat.ofHom_comp,
+    TopCat.singularCohomologyMap_comp, ModuleCat.comp_apply]
 
 /-- **Compatibility with the shriek maps of maps from closed manifolds**: `φ_! ∘ g_! = (g ∘ φ)_!`
 for continuous maps `φ : S → Y` and `g : Y → X`, with `S` a closed oriented manifold, `∂X` and `∂Y`
@@ -216,8 +216,8 @@ theorem shriekFromRel_comp_shriekRel {S : Type} [TopologicalSpace S] [T2Space S]
       o.shriekFromRel hm hι hιf hf oS hd L hF (g.comp φ) hq hq'' := by
   refine o.shriekFromRel_unique hm hι hιf hf oS hd L hF (g.comp φ) hq hq'' fun β ↦ ?_
   rw [AddMonoidHom.comp_apply, shriekRel_absoluteCapFundamentalClassRel,
-    shriekFromRel_absoluteCapFundamentalClassRel, ← ModuleCat.comp_apply,
-    ← TopCat.singularCohomologyMap_comp, TopCat.ofHom_comp]
+    shriekFromRel_absoluteCapFundamentalClassRel, TopCat.ofHom_comp,
+    TopCat.singularCohomologyMap_comp, ModuleCat.comp_apply]
 
 /-- **Functoriality**: `(g ∘ h)_! = h_! ∘ g_!` for continuous maps `h : Z → Y` and `g : Y → X`
 between compact spaces with collared boundaries and oriented interiors, `∂X` and `∂Y` being
@@ -236,8 +236,8 @@ theorem shriekRel_comp {Z U : Type} {N'' : Type*} [TopologicalSpace Z] [Topologi
   refine (shriekRel_unique o hm hι hιf hf oU hk hζ hζf hf'' L hF (g.comp h) hq hq''
     fun β ↦ ?_).symm
   rw [AddMonoidHom.comp_apply, shriekRel_absoluteCapFundamentalClassRel,
-    shriekRel_absoluteCapFundamentalClassRel, ← ModuleCat.comp_apply,
-    ← TopCat.singularCohomologyMap_comp, TopCat.ofHom_comp]
+    shriekRel_absoluteCapFundamentalClassRel, TopCat.ofHom_comp,
+    TopCat.singularCohomologyMap_comp, ModuleCat.comp_apply]
 
 end Pair
 
@@ -344,7 +344,7 @@ theorem subdomainShriek_shriekIntoRel (π : C(W, Q)) (hq : p + q = l) (hq' : p +
   obtain ⟨α, rfl⟩ := (oQ.bijective_singularCapAddHom_fundamentalClass hl L p q hq).2 y
   rw [shriekIntoRel_singularCapAddHom, shriekIntoRel_singularCapAddHom,
     o.subdomainShriek_absoluteCapFundamentalClassRel hn hι hιf hf hg hκ hκf hf' hj hjκ L hq',
-    ← ModuleCat.comp_apply, ← TopCat.singularCohomologyMap_comp, TopCat.ofHom_comp]
+    TopCat.ofHom_comp, TopCat.singularCohomologyMap_comp, ModuleCat.comp_apply]
 
 /-- **The kernel of `j_{U!} ∘ π_!` is `d`-torsion** (Barraud–Damian–Humilière–Oancea, Proposition
 5.13, for the map `π_{U!} = j_{U!} ∘ π_!` of their cotangent criterion): for `π : W → Q` and a map

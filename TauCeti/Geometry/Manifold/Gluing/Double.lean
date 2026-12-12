@@ -21,7 +21,11 @@ model and regularity.
 The general results on compatible gluings then apply to the double. If `X` is a `C^n` manifold,
 `TopCat.GlueData.IsCompatible.isManifold` makes the double a `C^n` manifold for the glued atlas
 `TopCat.GlueData.chartedSpace`, and `TopCat.GlueData.IsCompatible.isLocalDiffeomorph_ι` makes the
-two canonical maps from `X` into it `C^n` local diffeomorphisms. The double is Hausdorff only when
+two canonical maps from `X` into it `C^n` local diffeomorphisms. The fold map back to `X` is the
+identity on each copy, so it too is a local diffeomorphism. For `n ≠ 0`, every value of the fold
+is therefore regular.
+
+The double is Hausdorff only when
 `U` is closed (`TauCeti.t2Space_doubleGlueData_iff`), so the gluing theorem supplies manifold
 structures that need not be Hausdorff. The basic example is the plane with a doubled origin, a
 complex manifold which is not Hausdorff.
@@ -30,6 +34,8 @@ complex manifold which is not Hausdorff.
 
 * `TauCeti.isCompatible_doubleGlueData`: the double of a charted space along an open subset is a
   compatible gluing.
+* `TauCeti.isLocalDiffeomorph_doubleFold` shows that the fold from the double to `X` is a local
+  diffeomorphism.
 
 ## References
 
@@ -78,5 +84,15 @@ theorem isCompatible_doubleGlueData : (doubleGlueData X U).IsCompatible I n := b
   exact IsLocalDiffeomorphAt.of_comp_left (f := ((doubleGlueData X U).f j i : _ → X))
     (isLocalDiffeomorph_subtype_val x) (isLocalDiffeomorph_subtype_val _)
     ((doubleGlueData X U).t i j).hom.continuous.continuousAt
+
+/-- The fold from the double of a manifold along an open subset is a local diffeomorphism. -/
+theorem isLocalDiffeomorph_doubleFold [IsManifold I n X] :
+    letI := (doubleGlueData X U).chartedSpace H
+    IsLocalDiffeomorph I I n (doubleFold U) := by
+  apply (isCompatible_doubleGlueData U).isLocalDiffeomorph_iff.mpr
+  intro i
+  have heq : doubleFold U ∘ (doubleGlueData X U).toGlueData.ι i = id := funext (doubleFold_ι i)
+  rw [heq]
+  exact (Diffeomorph.refl I X n).isLocalDiffeomorph
 
 end TauCeti

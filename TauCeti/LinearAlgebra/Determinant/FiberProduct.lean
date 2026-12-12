@@ -367,7 +367,10 @@ private theorem assocCut_comp_coprod_left {σ₁ : T →ₗ[K] X × Y}
     simpa using LinearMap.congr_fun hσ₁₂ s
   have h₁ (t : T) : α (σ₁ t).1 + -β (σ₁ t).2 = t := by
     simpa using LinearMap.congr_fun hσ₁ t
-  ext s <;> simp [h₁₂, h₁]
+  have hk (s : S) : α (↑(σ₁₂ s).1 : X × Y).1 + -β (↑(σ₁₂ s).1 : X × Y).2 = 0 := by
+    have h := LinearMap.mem_ker.mp (σ₁₂ s).1.property
+    rwa [LinearMap.coprod_apply, LinearMap.neg_apply] at h
+  ext s <;> simp [h₁₂, h₁, hk]
 
 omit [FiniteDimensional K X] [FiniteDimensional K Y] [FiniteDimensional K T]
   [FiniteDimensional K Z] [FiniteDimensional K S] in

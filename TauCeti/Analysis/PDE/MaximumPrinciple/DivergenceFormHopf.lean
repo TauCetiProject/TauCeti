@@ -1066,7 +1066,7 @@ private theorem energyFormH1_eq_split {b : E → Matrix (Fin (n + 1)) (Fin (n + 
       (Omega := unitAnnulus (n := n)) hfin hq2 hcard
   have hdrift := integrable_inner_gradient_mul_value (beta := 0) (d := fun z => ‖β z‖)
     hβ.aestronglyMeasurable hβ.norm (fun z _ => by simp) hpq u
-    (W1p.memLp_value_of_eLpNorm_le (hsob _ φ.property))
+    (W1p.memLp_value_of_eLpNorm_le (fun h ↦ by simp [h, eq_comm] at hpq) (hsob _ φ.property))
   have hmass := integrable_mul_mul_value hq2 hqn hcq hu φ
   have hsum : ∫ z in (unitAnnulus (n := n) : Set E),
       (⟪β z, W1p.gradient u z⟫_ℝ + c z * W1p.value u z) *

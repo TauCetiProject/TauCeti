@@ -58,7 +58,7 @@ instance subsingleton_continuousCohomology_succ_of_subsingleton [Subsingleton G]
     rw [h, homogeneousCochains.d_apply]
     -- evaluation at the single point `1` contracts the resolution: `dₙ₊₁ (f 1) + (dₙ₊₂ f) 1 = f`
     have hsum := d_sum_apply_add_sum_d_apply X (fun _ : Unit => (1 : G)) (n + 1) f
-    simp only [hcocycle, ContinuousMap.zero_apply, Fintype.sum_unique, Fintype.card_unique,
+    simp only [hcocycle, zero_apply, Fintype.sum_unique, Fintype.card_unique,
       one_smul, add_zero] at hsum
     exact hsum
   rw [← hb]

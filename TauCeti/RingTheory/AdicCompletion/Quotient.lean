@@ -168,7 +168,8 @@ theorem mapₐ_ofId_quotient_surjective :
 /-- Over a Noetherian ring, the kernel of the map on completions induced by a quotient
 is the extension of the defining ideal to the completed ring. -/
 theorem ker_mapₐ_ofId_quotient [IsNoetherianRing A] :
-    RingHom.ker completionMap =
+    RingHom.ker (completionMap :
+      AdicCompletion I A →+* AdicCompletion (I.map (algebraMap A (A ⧸ J))) (A ⧸ J)) =
       J.map (algebraMap A (AdicCompletion I A)) := by
   let K := J.map (algebraMap A (AdicCompletion I A))
   have hex := map_exact (I := I) J.injective_subtype (LinearMap.exact_subtype_mkQ J)
@@ -184,14 +185,14 @@ theorem ker_mapₐ_ofId_quotient [IsNoetherianRing A] :
     | add s t hs ht => simpa only [map_add] using K.add_mem hs ht
   apply le_antisymm
   · intro x hx
-    rw [RingHom.mem_ker] at hx
+    rw [RingHom.mem_ker, RingHom.coe_coe] at hx
     rw [← mapAlgebraMapLinearEquiv_map_algebraLinearMap, map_eq_zero_iff _
       (mapAlgebraMapLinearEquiv I (A ⧸ J) (A ⧸ J)).injective] at hx
     obtain ⟨y, rfl⟩ := (hex x).mp hx
     exact hrange y
   · rw [Ideal.map_le_iff_le_comap]
     intro x hx
-    rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.commutes]
+    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, AlgHom.commutes]
     have hq : algebraMap A (A ⧸ J) x = 0 := by
       simpa only [Ideal.Quotient.algebraMap_eq] using Ideal.Quotient.eq_zero_iff_mem.mpr hx
     simp only [AdicCompletion.algebraMap_apply, hq, _root_.map_zero]
