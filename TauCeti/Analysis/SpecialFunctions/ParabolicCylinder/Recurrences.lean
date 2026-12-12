@@ -249,7 +249,7 @@ theorem two_mul_deriv_parabolicCylinderV (a z : ℂ) :
 
 /-! ### Whittaker's notation -/
 
-/-- The three-term recurrence of Whittaker's `D_ν` in the order (Whittaker–Watson §16.61):
+/-- The three-term recurrence of Whittaker's `D_ν` (Whittaker–Watson §16.61):
 `D_{ν+1}(z) − z D_ν(z) + ν D_{ν−1}(z) = 0`, for all complex `ν` and `z`. -/
 theorem parabolicCylinderD_recurrence (ν z : ℂ) :
     parabolicCylinderD (ν + 1) z - z * parabolicCylinderD ν z +
