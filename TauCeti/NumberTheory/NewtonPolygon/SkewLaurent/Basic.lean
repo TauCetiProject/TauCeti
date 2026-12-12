@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 public import TauCeti.Algebra.SkewMonoidAlgebra.Reversal
 public import TauCeti.Analysis.Convex.Sequence.Int.Basic
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -28,6 +27,10 @@ contact endpoints add under multiplication. At each extreme contact index of the
 there is a unique summand of least valuation. The face lengths therefore add, including
 when both factors have a face of positive length at the same slope. Multiplying by an
 invertible Laurent operator preserves these lengths.
+
+The file also exports the tilted valuation bound calculus (`SkewMonoidAlgebra.IsTiltedBound`),
+reversal formulas (`SkewMonoidAlgebra.newtonFace_invReverse` and
+`SkewMonoidAlgebra.newtonSlopeMultiplicity_invReverse`), and the singleton-face gap estimate.
 
 ## References
 
@@ -147,8 +150,7 @@ theorem newtonFace_single_mul [MulSemiringAction (Multiplicative ℤ) K]
     (hc : v c ≠ ⊤) :
     (single a c * P).newtonFace v γ = (· + a.toAdd) '' P.newtonFace v γ := by
   refine newtonFace_eq_image_add_of_val_shift (v c).untop₀ fun i ↦ ?_
-  rw [coeff_single_mul, v.map_mul, hv, WithTop.coe_untop₀_of_ne_top hc, ← ofAdd_toAdd a,
-    ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub, toAdd_ofAdd]
+  rw [coeff_single_mul_ofAdd, v.map_mul, hv, WithTop.coe_untop₀_of_ne_top hc]
 
 /-- Right multiplication by a monomial of finite valuation translates the Newton face by the
 monomial's exponent when the coefficient action preserves the valuation. -/
@@ -159,22 +161,23 @@ theorem newtonFace_mul_single [MulSemiringAction (Multiplicative ℤ) K]
     (hc : v c ≠ ⊤) :
     (P * single a c).newtonFace v γ = (· + a.toAdd) '' P.newtonFace v γ := by
   refine newtonFace_eq_image_add_of_val_shift (v c).untop₀ fun i ↦ ?_
-  rw [coeff_mul_single, v.map_mul, hv, WithTop.coe_untop₀_of_ne_top hc, ← ofAdd_toAdd a,
-    ← ofAdd_neg, ← ofAdd_add, ← sub_eq_add_neg, add_comm, toAdd_ofAdd]
+  rw [coeff_mul_single_ofAdd, v.map_mul, hv, WithTop.coe_untop₀_of_ne_top hc, add_comm]
 
 /-- Reversing exponents negates both the geometric slope and the contact indices of the
 Newton face. -/
+@[simp]
 theorem newtonFace_invReverse [MulSemiringAction (Multiplicative ℤ) K]
-    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) (γ : ℝ) :
-    (invReverse K P).newtonFace v (-γ) = Neg.neg '' P.newtonFace v γ := by
-  have hsupp : intSupportingValue (fun n ↦ v ((invReverse K P).coeff (ofAdd n))) (-γ) =
-      intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) γ := by
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
+    (invReverse K P).newtonFace v σ = Neg.neg '' P.newtonFace v (-σ) := by
+  have hsupp : intSupportingValue (fun n ↦ v ((invReverse K P).coeff (ofAdd n))) σ =
+      intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) (-σ) := by
     rw [intSupportingValue_def, intSupportingValue_def]
-    have hterm (n : ℤ) : (v ((invReverse K P).coeff (ofAdd n))).toEReal - ((-γ * n : ℝ) : EReal) =
-        (v (P.coeff (ofAdd (-n)))).toEReal - ((γ * (-n : ℤ) : ℝ) : EReal) := by
+    have hterm (n : ℤ) : (v ((invReverse K P).coeff (ofAdd n))).toEReal - ((σ * n : ℝ) : EReal) =
+        (v (P.coeff (ofAdd (-n)))).toEReal - ((-σ * (-n : ℤ) : ℝ) : EReal) := by
       rw [coeff_invReverse, ← ofAdd_neg]; congr 2; push_cast; ring
     simp_rw [hterm]
-    exact neg_surjective.iInf_comp fun m ↦ (v (P.coeff (ofAdd m))).toEReal - ((γ * m : ℝ) : EReal)
+    exact neg_surjective.iInf_comp fun m ↦
+      (v (P.coeff (ofAdd m))).toEReal - ((-σ * m : ℝ) : EReal)
   ext i
   simp only [mem_newtonFace, Set.mem_image]
   constructor
@@ -186,30 +189,45 @@ theorem newtonFace_invReverse [MulSemiringAction (Multiplicative ℤ) K]
     refine ⟨c, hsupp.symm ▸ hc, ?_⟩
     rw [coeff_invReverse, ← ofAdd_neg, neg_neg, hj]; congr 1; push_cast; ring
 
+private theorem newtonFace_eq_singleton_of_mul_sub_nonpos
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
+    {γ σ : ℝ} {d : ℤ} (hface : P.newtonFace v γ = {d})
+    (hrot : ∀ i : ℤ, P.coeff (ofAdd i) ≠ 0 → (σ - γ) * ((i : ℝ) - d) ≤ 0) :
+    P.newtonFace v σ = {d} := by
+  obtain ⟨c, hc, hcd⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton d)
+  let c' : ℝ := c + (γ - σ) * d
+  have hline (i : ℤ) : c' + σ * i = c + γ * i + (σ - γ) * ((i : ℝ) - d) := by
+    dsimp [c']; ring
+  have hcd' : v (P.coeff (ofAdd d)) = ((c' + σ * d : ℝ) : WithTop ℝ) := by
+    rw [hcd]; congr 1; simp [hline d]
+  have hle (i : ℤ) : ((c' + σ * i : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd i)) := by
+    by_cases hi : P.coeff (ofAdd i) = 0
+    · simp [hi]
+    have hrot_i := hrot i hi
+    exact le_trans (WithTop.coe_le_coe.mpr (by rw [hline i]; linarith))
+      (coe_le_intSupportingValue_iff.mp hc.ge i)
+  have hcσ := intSupportingValue_eq_of_forall_le_of_eq hle hcd'
+  ext i
+  rw [mem_newtonFace_iff_of_intSupportingValue_eq hcσ, Set.mem_singleton_iff]
+  refine ⟨fun hi ↦ by_contra fun hid ↦ ?_, fun hi ↦ hi ▸ hcd'⟩
+  have hne : P.coeff (ofAdd i) ≠ 0 :=
+    coeff_ne_zero_of_mem_newtonFace ((mem_newtonFace_iff_of_intSupportingValue_eq hcσ).mpr hi)
+  have hlt_v := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i) fun h ↦ by
+    have : i ∈ P.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
+    simp [hface, hid] at this
+  have hrot_i := hrot i hne
+  rw [hi, WithTop.coe_lt_coe, hline i] at hlt_v
+  linarith
+
 /-- If `Q` has no negative-exponent terms and its Newton face at `γ` is `{0}`, then its Newton face
 at every geometric slope `σ ≤ γ` is `{0}`. -/
 theorem newtonFace_eq_singleton_zero_of_le {Q : SkewMonoidAlgebra K (Multiplicative ℤ)}
     {v : AddValuation K (WithTop ℝ)} {γ σ : ℝ}
     (hsupp : ∀ i : ℤ, i < 0 → Q.coeff (ofAdd i) = 0)
     (hface : Q.newtonFace v γ = {0}) (hσ : σ ≤ γ) : Q.newtonFace v σ = {0} := by
-  obtain ⟨c, hc, hc0⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton 0)
-  rw [Int.cast_zero, mul_zero, add_zero, ofAdd_zero] at hc0
-  have hle (i : ℤ) : ((c + σ * i : ℝ) : WithTop ℝ) ≤ v (Q.coeff (ofAdd i)) := by
-    by_cases hi : i < 0; · simp [hsupp i hi]
-    have : (0 : ℝ) ≤ i := Int.cast_nonneg_iff.mpr (not_lt.mp hi)
-    exact le_trans (WithTop.coe_le_coe.mpr (by nlinarith))
-      (coe_le_intSupportingValue_iff.mp hc.ge i)
-  have hcσ := intSupportingValue_eq_of_forall_le_of_eq hle (i := 0) (by simpa using hc0)
-  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq hcσ, Set.mem_singleton_iff]
-  refine ⟨fun hi ↦ by_contra fun hne ↦ ?_,
-    fun hi ↦ by rw [hi, Int.cast_zero, mul_zero, add_zero, ofAdd_zero]; exact hc0⟩
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · rw [hsupp i hlt, v.map_zero] at hi; exact WithTop.coe_ne_top hi.symm
-  · have hlt_v := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i) fun h ↦ by
-      have : i ∈ Q.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
-      simp [hface, hgt.ne'] at this
-    have : (0 : ℝ) ≤ i := Int.cast_nonneg_iff.mpr hgt.le
-    rw [hi, WithTop.coe_lt_coe] at hlt_v; nlinarith
+  refine newtonFace_eq_singleton_of_mul_sub_nonpos hface fun i hi ↦ ?_
+  have h0 : (0 : ℝ) ≤ i := Int.cast_nonneg_iff.mpr (not_lt.mp fun hlt ↦ hi (hsupp i hlt))
+  simpa using mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hσ) h0
 
 /-- If `R` has no terms of exponent greater than `d` and its Newton face at `γ` is `{d}`, then
 its Newton face at every geometric slope `γ ≤ σ` is `{d}`. -/
@@ -217,25 +235,10 @@ theorem newtonFace_eq_singleton_of_ge {R : SkewMonoidAlgebra K (Multiplicative �
     {v : AddValuation K (WithTop ℝ)} {γ σ : ℝ} {d : ℤ}
     (hsupp : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0)
     (hface : R.newtonFace v γ = {d}) (hσ : γ ≤ σ) : R.newtonFace v σ = {d} := by
-  obtain ⟨c, hc, hcd⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton d)
-  let c' : ℝ := c + (γ - σ) * d
-  have hcd' : v (R.coeff (ofAdd d)) = ((c' + σ * d : ℝ) : WithTop ℝ) := by
-    rw [hcd]; congr 1; dsimp [c']; ring
-  have hle (i : ℤ) : ((c' + σ * i : ℝ) : WithTop ℝ) ≤ v (R.coeff (ofAdd i)) := by
-    by_cases hi : d < i; · simp [hsupp i hi]
-    have : (i : ℝ) - d ≤ 0 := sub_nonpos.mpr (Int.cast_le.mpr (not_lt.mp hi))
-    exact le_trans (WithTop.coe_le_coe.mpr (by dsimp [c']; nlinarith))
-      (coe_le_intSupportingValue_iff.mp hc.ge i)
-  have hcσ := intSupportingValue_eq_of_forall_le_of_eq hle hcd'
-  ext i; rw [mem_newtonFace_iff_of_intSupportingValue_eq hcσ, Set.mem_singleton_iff]
-  refine ⟨fun hi ↦ by_contra fun hne ↦ ?_, fun hi ↦ hi ▸ hcd'⟩
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hlt_v := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i) fun h ↦ by
-      have : i ∈ R.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
-      simp [hface, hlt.ne] at this
-    have : (i : ℝ) - d ≤ 0 := sub_nonpos.mpr (Int.cast_le.mpr hlt.le)
-    rw [hi, WithTop.coe_lt_coe] at hlt_v; dsimp [c'] at hlt_v; nlinarith
-  · rw [hsupp i hgt, v.map_zero] at hi; exact WithTop.coe_ne_top hi.symm
+  refine newtonFace_eq_singleton_of_mul_sub_nonpos hface fun i hi ↦ ?_
+  have hid : (i : ℝ) - d ≤ 0 :=
+    sub_nonpos.mpr (Int.cast_le.mpr (not_lt.mp fun hlt ↦ hi (hsupp i hlt)))
+  exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.mpr hσ) hid
 
 variable {L : Type*} [DivisionRing L]
 
@@ -326,6 +329,150 @@ theorem newtonSlopeMultiplicity_eq_zero_of_ge {R : SkewMonoidAlgebra K (Multipli
     (hsupp : ∀ i : ℤ, d < i → R.coeff (ofAdd i) = 0)
     (hface : R.newtonFace v γ = {d}) (hσ : γ ≤ σ) : R.newtonSlopeMultiplicity v σ = 0 := by
   rw [newtonSlopeMultiplicity_def, newtonFace_eq_singleton_of_ge hsupp hface hσ]; simp
+
+/-- Reversing exponents negates the geometric slope when taking Newton slope multiplicities. -/
+@[simp]
+theorem newtonSlopeMultiplicity_invReverse [MulSemiringAction (Multiplicative ℤ) K]
+    (P : SkewMonoidAlgebra K (Multiplicative ℤ)) (v : AddValuation K (WithTop ℝ)) (σ : ℝ) :
+    (invReverse K P).newtonSlopeMultiplicity v σ = P.newtonSlopeMultiplicity v (-σ) := by
+  rw [newtonSlopeMultiplicity_def, newtonFace_invReverse]
+  rcases (P.newtonFace v (-σ)).eq_empty_or_nonempty with h | hn
+  · simp [newtonSlopeMultiplicity_def, h, Int.csInf_empty, Int.csSup_empty]
+  · have hf := P.newtonFace_finite v (-σ)
+    have hl := hn.isLeast_csInf hf
+    have hu := hn.isGreatest_csSup hf
+    have hl' : IsLeast (Neg.neg '' P.newtonFace v (-σ)) (-sSup (P.newtonFace v (-σ))) :=
+      ⟨Set.mem_image_of_mem _ hu.1, by rintro _ ⟨x, hx, rfl⟩; exact neg_le_neg (hu.2 hx)⟩
+    have hu' : IsGreatest (Neg.neg '' P.newtonFace v (-σ)) (-sInf (P.newtonFace v (-σ))) :=
+      ⟨Set.mem_image_of_mem _ hl.1, by rintro _ ⟨x, hx, rfl⟩; exact neg_le_neg (hl.2 hx)⟩
+    rw [hl'.csInf_eq, hu'.csSup_eq, newtonSlopeMultiplicity_def]
+    congr 1
+    ring
+
+/-- The tilted valuation bound predicate: every coefficient height lies on or above the line
+`i ↦ r + γ * i`. -/
+def IsTiltedBound (v : AddValuation K (WithTop ℝ)) (γ r : ℝ)
+    (f : SkewMonoidAlgebra K (Multiplicative ℤ)) : Prop :=
+  ∀ i : ℤ, ((r + γ * i : ℝ) : WithTop ℝ) ≤ v (f.coeff (ofAdd i))
+
+/-- Unfolded characterization of `SkewMonoidAlgebra.IsTiltedBound`. -/
+theorem isTiltedBound_iff {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
+    {f : SkewMonoidAlgebra K (Multiplicative ℤ)} :
+    IsTiltedBound v γ r f ↔ ∀ i : ℤ, ((r + γ * i : ℝ) : WithTop ℝ) ≤ v (f.coeff (ofAdd i)) :=
+  Iff.rfl
+
+/-- Extract the coefficient bound at exponent `i` from a tilted valuation bound. -/
+theorem IsTiltedBound.le {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
+    {f : SkewMonoidAlgebra K (Multiplicative ℤ)} (hf : IsTiltedBound v γ r f) (i : ℤ) :
+    ((r + γ * i : ℝ) : WithTop ℝ) ≤ v (f.coeff (ofAdd i)) :=
+  hf i
+
+/-- A tilted valuation bound is a real lower bound on the supporting intercept. -/
+theorem isTiltedBound_iff_coe_le_intSupportingValue {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
+    {f : SkewMonoidAlgebra K (Multiplicative ℤ)} :
+    IsTiltedBound v γ r f ↔ (r : EReal) ≤ intSupportingValue (fun n ↦ v (f.coeff (ofAdd n))) γ :=
+  coe_le_intSupportingValue_iff.symm
+
+/-- The zero operator satisfies every tilted valuation bound. -/
+@[simp]
+theorem isTiltedBound_zero (v : AddValuation K (WithTop ℝ)) (γ r : ℝ) :
+    IsTiltedBound v γ r (0 : SkewMonoidAlgebra K (Multiplicative ℤ)) := fun _ ↦ by simp
+
+/-- The identity operator satisfies the tilted valuation bound with intercept `0`. -/
+@[simp]
+theorem isTiltedBound_one (v : AddValuation K (WithTop ℝ)) (γ : ℝ) :
+    IsTiltedBound v γ 0 (1 : SkewMonoidAlgebra K (Multiplicative ℤ)) := fun i ↦ by
+  by_cases h : i = 0
+  · subst h; simp
+  · rw [one_def, coeff_single_apply, ite_eq_right fun h0 ↦ h (by
+      simpa using (congrArg toAdd h0).symm), v.map_zero]
+    exact le_top
+
+/-- Sums preserve tilted valuation bounds. -/
+theorem isTiltedBound_add {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
+    {f g : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    (hf : IsTiltedBound v γ r f) (hg : IsTiltedBound v γ r g) :
+    IsTiltedBound v γ r (f + g) := fun i ↦ by simpa using v.map_le_add (hf i) (hg i)
+
+/-- Negation preserves tilted valuation bounds. -/
+theorem isTiltedBound_neg {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
+    {f : SkewMonoidAlgebra K (Multiplicative ℤ)} (hf : IsTiltedBound v γ r f) :
+    IsTiltedBound v γ r (-f) := fun i ↦ by
+  simpa using hf i
+
+/-- Differences preserve tilted valuation bounds. -/
+theorem isTiltedBound_sub {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
+    {f g : SkewMonoidAlgebra K (Multiplicative ℤ)}
+    (hf : IsTiltedBound v γ r f) (hg : IsTiltedBound v γ r g) :
+    IsTiltedBound v γ r (f - g) := fun i ↦ by
+  simpa only [coeff_sub, Finsupp.sub_apply] using v.map_le_sub (hf i) (hg i)
+
+/-- Tilted valuation bounds are antitone in the intercept. -/
+theorem isTiltedBound_mono {v : AddValuation K (WithTop ℝ)} {γ r₁ r₂ : ℝ}
+    {f : SkewMonoidAlgebra K (Multiplicative ℤ)} (hr : r₁ ≤ r₂) (hf : IsTiltedBound v γ r₂ f) :
+    IsTiltedBound v γ r₁ f := fun i ↦
+  le_trans (WithTop.coe_le_coe.mpr (by gcongr)) (hf i)
+
+/-- Filtering coefficients preserves tilted valuation bounds. -/
+theorem isTiltedBound_filter {v : AddValuation K (WithTop ℝ)} {γ r : ℝ}
+    (p : Multiplicative ℤ → Prop) [DecidablePred p]
+    {f : SkewMonoidAlgebra K (Multiplicative ℤ)} (hf : IsTiltedBound v γ r f) :
+    IsTiltedBound v γ r (f.filter p) := fun i ↦ by
+  rw [coeff_filter]
+  split_ifs
+  exacts [hf i, by simp]
+
+/-- Right multiplication by a unit monomial `single a 1` shifts the intercept of a tilted
+valuation bound by `-γ * a.toAdd`. -/
+theorem isTiltedBound_mul_single_one [MulSemiringAction (Multiplicative ℤ) K]
+    {v : AddValuation K (WithTop ℝ)} {γ r : ℝ} (a : Multiplicative ℤ)
+    {f : SkewMonoidAlgebra K (Multiplicative ℤ)} (hf : IsTiltedBound v γ r f) :
+    IsTiltedBound v γ (r - γ * a.toAdd) (f * single a 1) := fun i ↦ by
+  rw [coeff_mul_single_ofAdd, smul_one, mul_one]
+  convert hf (i - a.toAdd) using 2
+  push_cast
+  ring
+
+/-- If a coefficient at `d` has valuation `0` and all other coefficients lie strictly above the
+line of slope `γ` through `(d, 0)`, then the Newton face at `γ` is `{d}`. -/
+theorem newtonFace_eq_singleton_of_isTiltedBound_val_zero
+    {P : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
+    {γ ε : ℝ} {d : ℤ} (hε : 0 < ε) (hv0 : v (P.coeff (ofAdd d)) = 0)
+    (hb : ∀ i : ℤ, i ≠ d → ((-γ * d + ε + γ * i : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd i))) :
+    P.newtonFace v γ = {d} := by
+  have hd : v (P.coeff (ofAdd d)) = (((-γ * d) + γ * d : ℝ) : WithTop ℝ) := by simp [hv0]
+  have hle (i : ℤ) : (((-γ * d) + γ * i : ℝ) : WithTop ℝ) ≤ v (P.coeff (ofAdd i)) := by
+    by_cases hid : i = d
+    · subst hid; exact hd.ge
+    exact le_trans (WithTop.coe_le_coe.mpr (by linarith)) (hb i hid)
+  have hc := intSupportingValue_eq_of_forall_le_of_eq hle hd
+  ext i
+  rw [mem_newtonFace_iff_of_intSupportingValue_eq hc, Set.mem_singleton_iff]
+  refine ⟨fun hi ↦ by_contra fun hid ↦ ?_, fun hi ↦ hi ▸ hd⟩
+  have hbi := hb i hid
+  rw [hi, WithTop.coe_le_coe] at hbi
+  linarith
+
+/-- If `Q - 1` satisfies a positive tilted valuation bound at slope `γ`, then `Q` has Newton
+face `{0}` at `γ` and nonzero constant coefficient. -/
+theorem newtonFace_eq_singleton_zero_of_isTiltedBound_sub_one
+    {Q : SkewMonoidAlgebra K (Multiplicative ℤ)} {v : AddValuation K (WithTop ℝ)}
+    {γ ε : ℝ} (hε : 0 < ε) (hb : IsTiltedBound v γ ε (Q - 1)) :
+    Q.newtonFace v γ = {0} ∧ Q.coeff 1 ≠ 0 := by
+  have hb0 : (ε : WithTop ℝ) ≤ v (Q.coeff 1 - 1) := by
+    have h := hb 0
+    rwa [coeff_sub, Finsupp.sub_apply, one_def, coeff_single_apply, ofAdd_zero,
+      ite_eq_left rfl, Int.cast_zero, mul_zero, add_zero] at h
+  have hq0 : v (Q.coeff 1) = 0 :=
+    (v.map_eq_of_lt_sub
+      (by simpa [v.map_one] using lt_of_lt_of_le (WithTop.coe_pos.mpr hε) hb0)).trans
+      v.map_one
+  refine ⟨newtonFace_eq_singleton_of_isTiltedBound_val_zero hε (by simpa [ofAdd_zero] using hq0)
+    fun i hi ↦ ?_, fun hz ↦ by rw [hz, v.map_zero] at hq0; exact WithTop.top_ne_zero hq0⟩
+  have hbi := hb i
+  rw [coeff_sub, Finsupp.sub_apply, one_def, coeff_single_apply,
+    ite_eq_right (fun h ↦ hi (ofAdd.injective (by simpa using h)).symm), sub_zero] at hbi
+  simpa using hbi
 
 section Mul
 
@@ -521,6 +668,70 @@ theorem newtonSlopeMultiplicity_mul_left_of_isUnit (hP : IsUnit P) :
   · simp [hQ]
   rw [newtonSlopeMultiplicity_mul hv hP.ne_zero hQ,
     newtonSlopeMultiplicity_eq_zero_of_isUnit hv hP, zero_add]
+
+omit [MulSemiringAction (Multiplicative ℤ) L] in
+/-- Every skew Laurent operator over a division ring admits a tilted valuation bound. -/
+theorem exists_isTiltedBound {v : AddValuation L (WithTop ℝ)} {γ : ℝ}
+    (f : SkewMonoidAlgebra L (Multiplicative ℤ)) :
+    ∃ r : ℝ, IsTiltedBound v γ r f := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · exact ⟨0, isTiltedBound_zero v γ 0⟩
+  obtain ⟨_, hi⟩ := newtonFace_nonempty hf v γ
+  obtain ⟨c, hc, _⟩ := mem_newtonFace.mp hi
+  exact ⟨c, isTiltedBound_iff_coe_le_intSupportingValue.mpr hc.ge⟩
+
+omit [MulSemiringAction (Multiplicative ℤ) L] in
+/-- Only the zero operator satisfies every tilted valuation bound at a fixed slope. -/
+theorem eq_zero_of_forall_isTiltedBound {v : AddValuation L (WithTop ℝ)} {γ : ℝ}
+    {f : SkewMonoidAlgebra L (Multiplicative ℤ)} (hf : ∀ r : ℝ, IsTiltedBound v γ r f) :
+    f = 0 := by
+  by_contra hf0
+  obtain ⟨_, hi⟩ := newtonFace_nonempty hf0 v γ
+  obtain ⟨c, hc, _⟩ := mem_newtonFace.mp hi
+  have hle := (isTiltedBound_iff_coe_le_intSupportingValue.mp (hf (c + 1))).trans_eq hc
+  rw [EReal.coe_le_coe_iff] at hle
+  linarith
+
+include hv in
+/-- Products add the intercepts of tilted valuation bounds when the coefficient action preserves
+the valuation. -/
+theorem isTiltedBound_mul {γ r₁ r₂ : ℝ} {f g : SkewMonoidAlgebra L (Multiplicative ℤ)}
+    (hf : IsTiltedBound v γ r₁ f) (hg : IsTiltedBound v γ r₂ g) :
+    IsTiltedBound v γ (r₁ + r₂) (f * g) := by
+  by_cases hfg : f = 0 ∨ g = 0
+  · rcases hfg with rfl | rfl <;> simp
+  push Not at hfg
+  rw [isTiltedBound_iff_coe_le_intSupportingValue,
+    intSupportingValue_coeff_mul hv hfg.1 hfg.2, EReal.coe_add]
+  exact add_le_add (isTiltedBound_iff_coe_le_intSupportingValue.mp hf)
+    (isTiltedBound_iff_coe_le_intSupportingValue.mp hg)
+
+omit [MulSemiringAction (Multiplicative ℤ) L] in
+/-- Subtracting a normalized singleton contact term raises the tilted valuation bound strictly
+above the supporting line. -/
+theorem exists_pos_isTiltedBound_sub_single_of_newtonFace_eq_singleton
+    {v : AddValuation L (WithTop ℝ)} {P : SkewMonoidAlgebra L (Multiplicative ℤ)}
+    {γ : ℝ} {d : ℤ} (hface : P.newtonFace v γ = {d}) (hcoeff : P.coeff (ofAdd d) = 1) :
+    ∃ ε : ℝ, 0 < ε ∧ IsTiltedBound v γ (-γ * d + ε) (P - single (ofAdd d) 1) := by
+  obtain ⟨c, hc, hcd⟩ := mem_newtonFace.mp (hface ▸ Set.mem_singleton d)
+  rw [hcoeff, v.map_one, ← WithTop.coe_zero, WithTop.coe_eq_coe] at hcd
+  set R := P - single (ofAdd d) 1
+  rcases eq_or_ne R 0 with hR | hR
+  · exact ⟨1, zero_lt_one, by simp [hR]⟩
+  obtain ⟨i₀, hi₀⟩ := newtonFace_nonempty hR v γ
+  obtain ⟨c', hc', hi₀_eq⟩ := mem_newtonFace.mp hi₀
+  have hid : i₀ ≠ d := by
+    rintro rfl
+    exact coeff_ne_zero_of_mem_newtonFace hi₀ (by simp [R, hcoeff])
+  have hR_i₀ : R.coeff (ofAdd i₀) = P.coeff (ofAdd i₀) := by
+    simp [R, ofAdd.injective.eq_iff, hid.symm]
+  have hlt := lt_of_le_of_ne (coe_le_intSupportingValue_iff.mp hc.ge i₀) fun h ↦ by
+    have : i₀ ∈ P.newtonFace v γ := (mem_newtonFace_iff_of_intSupportingValue_eq hc).mpr h.symm
+    simp [hface, hid] at this
+  rw [← hR_i₀, hi₀_eq, WithTop.coe_lt_coe] at hlt
+  have hε : 0 < c' + γ * d := by linarith
+  refine ⟨c' + γ * d, hε, isTiltedBound_iff_coe_le_intSupportingValue.mpr ?_⟩
+  simpa [neg_mul, add_assoc] using hc'.ge
 
 end DivisionRing
 
