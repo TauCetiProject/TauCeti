@@ -105,17 +105,15 @@ theorem frameSection_transpose_toRows₂_inv_eq_det_mul_frameSection_toCols₁
     k⁻¹.val.toRows₂ᵀ.frameSection r (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) =
       χ k.val.det * k.val.toCols₁.frameSection s (fun g ↦ χ g.val.det) Ψ := by
   let liftGL := GeneralLinearGroup.map O.subtype (n := b ⊕ a)
+  -- `toRows₂` is definitionally `submatrix Sum.inr id`; `toCols₁` is `submatrix id Sum.inl`.
   have rows (g : GL (b ⊕ a) O) :
       (liftGL g)⁻¹.val.toRows₂ = g⁻¹.val.toRows₂.map O.subtype := by
-    rw [← map_inv liftGL]
-    -- Express the last rows as a submatrix to use the map lemma.
-    change (liftGL g⁻¹).val.submatrix Sum.inr id = (g⁻¹.val.submatrix Sum.inr id).map O.subtype
-    rw [GeneralLinearGroup.val_map_apply, Matrix.submatrix_map]
+    rw [← map_inv liftGL, GeneralLinearGroup.val_map_apply]
+    exact Matrix.submatrix_map O.subtype Sum.inr id g⁻¹.val
   have cols (g : GL (b ⊕ a) O) :
       (liftGL g).val.toCols₁ = g.val.toCols₁.map O.subtype := by
-    -- Express the first columns as a submatrix to use the map lemma.
-    change (liftGL g).val.submatrix id Sum.inl = (g.val.submatrix id Sum.inl).map O.subtype
-    rw [GeneralLinearGroup.val_map_apply, Matrix.submatrix_map]
+    rw [GeneralLinearGroup.val_map_apply]
+    exact Matrix.submatrix_map O.subtype id Sum.inl g.val
   by_cases he : ∃ g : GL (b ⊕ a) O, (liftGL g)⁻¹.val.toRows₂ * k.val.toCols₁ = 0
   · obtain ⟨g, hg⟩ := he
     obtain ⟨u, v, hu, hv⟩ := ((liftGL g).exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff k).mpr hg

@@ -55,17 +55,13 @@ theorem mul_apply_map_eq_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul
     simp [Matrix.map_apply]
   obtain ⟨g, hgY, hgX⟩ := Y.exists_toCols₁_eq_and_toRows₂_inv_eq X hL hB hXY
   let gA := GeneralLinearGroup.map O.subtype g
+  -- `toCols₁` is definitionally `submatrix id Sum.inl`; `toRows₂` is `submatrix Sum.inr id`.
   have hgAY : (gA : Matrix (b ⊕ a) (b ⊕ a) A).toCols₁ = Y.map O.subtype := by
-    -- Express the first columns as a submatrix to use the map lemma.
-    change gA.val.submatrix id Sum.inl = Y.map O.subtype
-    rw [GeneralLinearGroup.val_map_apply, Matrix.submatrix_map]
-    exact congrArg (·.map O.subtype) hgY
+    rw [← hgY, GeneralLinearGroup.val_map_apply]
+    exact Matrix.submatrix_map O.subtype id Sum.inl g.val
   have hgAX : (↑gA⁻¹ : Matrix (b ⊕ a) (b ⊕ a) A).toRows₂ = X.map O.subtype := by
-    -- Express the last rows as a submatrix to use the map lemma.
-    change gA⁻¹.val.submatrix Sum.inr id = X.map O.subtype
-    rw [← map_inv (GeneralLinearGroup.map O.subtype), GeneralLinearGroup.val_map_apply,
-      Matrix.submatrix_map]
-    exact congrArg (·.map O.subtype) hgX
+    rw [← hgX, ← map_inv (GeneralLinearGroup.map O.subtype), GeneralLinearGroup.val_map_apply]
+    exact Matrix.submatrix_map O.subtype Sum.inr id g⁻¹.val
   have hdet := gA.det_mul_det_eq_det_mul_det_of_toCols₁_eq_mul_of_toRows₂_inv_eq_mul k u v
     (hgAY.trans hY) (hgAX.trans hX)
   have hχ := congrArg χ hdet
