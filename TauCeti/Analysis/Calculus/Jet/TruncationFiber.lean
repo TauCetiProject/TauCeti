@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Calculus.Jet.Higher
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
-public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Affine fibers of jet truncation in bundle coordinates

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ContDiff.Prod
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Symmetric
 public import TauCeti.Analysis.Calculus.Jet.Equivalence
 public import TauCeti.Analysis.Calculus.Jet.HigherOrder
@@ -382,14 +383,6 @@ theorem map_congr {x : E'} {h h' : E' → E} {g g' : E' × F → G} {j : JetAt �
 theorem map_id {x : E} (j : JetAt 𝕜 F r x) : map id Prod.snd j = j := by
   induction j using ind with | h s hs =>
   exact map_mk id Prod.snd s hs contDiffAt_id contDiffAt_snd
-
-/-- Composing two changes of bundle coordinates preserves their differentiability order. -/
-theorem _root_.ContDiffAt.fiberComp {n : ℕ∞ω} {y : E''} {v : F} {k : E'' → E'} {g : E' × F → G}
-    {l : E'' × G → H} (hk : ContDiffAt 𝕜 n k y) (hg : ContDiffAt 𝕜 n g (k y, v))
-    (hl : ContDiffAt 𝕜 n l (y, g (k y, v))) :
-    ContDiffAt 𝕜 n (fun p : E'' × F ↦ l (p.1, g (k p.1, p.2))) (y, v) :=
-  hl.comp (y, v) (contDiffAt_fst.prodMk
-    (hg.comp (y, v) ((hk.comp _ contDiffAt_fst).prodMk contDiffAt_snd)))
 
 /-- Nonlinear changes of bundle coordinates compose on jets of every order. -/
 theorem map_comp {y : E''} (h : E' → E) (k : E'' → E') (g : E' × F → G) (l : E'' × G → H)
