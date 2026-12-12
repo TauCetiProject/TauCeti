@@ -24,7 +24,7 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [Module ℝ E] [PosSMulMono �
 theorem abs_smul_lattice (c : ℝ) (x : E) : |c • x| = |c| • |x| := by
   have hnonneg (r : ℝ) (hr : 0 ≤ r) : |r • x| = r • |x| := by
     rcases hr.eq_or_lt with rfl | hr
-    · simp [abs]
+    · simp only [zero_smul, abs, neg_zero, sup_idem]
     have hs := (OrderIso.smulRight (β := E) hr).map_sup x (-x)
     simp only [OrderIso.smulRight_apply] at hs
     rw [abs, abs, hs, smul_neg]

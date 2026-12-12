@@ -35,6 +35,9 @@ section Ordered
 
 variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
 
+private theorem abs_le_iff_neg_le_and_le {v w : E} : |v| ≤ w ↔ -w ≤ v ∧ v ≤ w := by
+  rw [abs_le', and_comm, neg_le]
+
 variable [Module ℝ E] [PosSMulMono ℝ E]
 
 variable (u : E)
@@ -43,15 +46,13 @@ variable [hu : Fact (0 ≤ u)]
 
 private theorem mem_orderIdeal_closure_singleton_iff {v : E} :
     v ∈ OrderIdeal.closure {u} (by simp [hu.out]) ↔ ∃ α : ℝ, |v| ≤ α • u := by
-  have habs (w : E) : |v| ≤ w ↔ -w ≤ v ∧ v ≤ w := by
-    rw [abs_le', and_comm, neg_le]
   rw [OrderIdeal.mem_closure_singleton hu.out]
   constructor
   · rintro ⟨n, hn⟩
-    exact ⟨n, by simpa only [Nat.cast_smul_eq_nsmul] using (habs _).2 hn⟩
+    exact ⟨n, by simpa only [Nat.cast_smul_eq_nsmul] using abs_le_iff_neg_le_and_le.2 hn⟩
   · rintro ⟨r, hr⟩
     obtain ⟨n, hn⟩ := exists_nat_ge r
-    refine ⟨n, (habs _).1 ?_⟩
+    refine ⟨n, abs_le_iff_neg_le_and_le.1 ?_⟩
     rw [← Nat.cast_smul_eq_nsmul ℝ]
     exact hr.trans (smul_le_smul_of_nonneg_right hn hu.out)
 
@@ -75,6 +76,12 @@ theorem mem_principalOrderIdealSubmodule_iff_mem_closure {v : E} :
     v ∈ principalOrderIdealSubmodule u ↔ ∃ α : ℝ, |v| ≤ α • u :=
   (mem_principalOrderIdealSubmodule_iff_mem_closure u).trans
     (mem_orderIdeal_closure_singleton_iff u)
+
+/-- The submodule contains every vector whose absolute value is bounded by that of a member. -/
+theorem mem_principalOrderIdealSubmodule_of_abs_le {x v : E} (h : |x| ≤ |v|)
+    (hv : v ∈ principalOrderIdealSubmodule u) : x ∈ principalOrderIdealSubmodule u := by
+  obtain ⟨r, hr⟩ := (mem_principalOrderIdealSubmodule u).1 hv
+  exact (mem_principalOrderIdealSubmodule u).2 ⟨r, h.trans hr⟩
 
 theorem self_mem_principalOrderIdealSubmodule : u ∈ principalOrderIdealSubmodule u :=
   (mem_principalOrderIdealSubmodule u).2 ⟨1, by rw [abs_of_nonneg hu.out, one_smul]⟩
@@ -176,9 +183,9 @@ theorem isOrderUnit :
     refine ⟨max r 1, zero_lt_one.trans_le (le_max_right _ _), ?_, ?_⟩
     · simpa only [← PrincipalOrderIdeal.val_le_val, PrincipalOrderIdeal.val_neg,
         PrincipalOrderIdeal.val_smul, PrincipalOrderIdeal.val_unit] using
-        neg_le.1 ((neg_le_abs _).trans hle)
+        (abs_le_iff_neg_le_and_le.1 hle).1
     · simpa only [← PrincipalOrderIdeal.val_le_val, PrincipalOrderIdeal.val_smul,
-        PrincipalOrderIdeal.val_unit] using (le_abs_self _).trans hle
+        PrincipalOrderIdeal.val_unit] using (abs_le_iff_neg_le_and_le.1 hle).2
 
 end PrincipalOrderIdeal
 end Ordered
@@ -200,7 +207,7 @@ theorem isArchimedeanOrderUnit :
       exact tendsto_nhdsWithin_of_tendsto_nhds (hc.tendsto' 0 0 (zero_smul _ _))
     rw [← PrincipalOrderIdeal.val_le_val, PrincipalOrderIdeal.val_zero]
     refine ge_of_tendsto hlim (Filter.Eventually.mono
-      (show ∀ᶠ r : ℝ in 𝓝[Set.Ioi 0] 0, r ∈ Set.Ioi 0 from self_mem_nhdsWithin) ?_)
+      eventually_mem_nhdsWithin ?_)
     intro r hr
     simpa only [PrincipalOrderIdeal.val_smul, PrincipalOrderIdeal.val_unit] using
       PrincipalOrderIdeal.val_le_val.2 (hv r hr)
@@ -220,7 +227,7 @@ theorem norm_le_iff (v : PrincipalOrderIdeal u) {r : ℝ} (hr : 0 ≤ r) :
   rw [h.norm_eq_orderUnitSeminorm, h.orderUnitSeminorm_le_iff hr]
   simp only [← PrincipalOrderIdeal.val_le_val, PrincipalOrderIdeal.val_neg,
     PrincipalOrderIdeal.val_smul, PrincipalOrderIdeal.val_unit]
-  rw [abs_le', and_comm, neg_le]
+  exact abs_le_iff_neg_le_and_le.symm
 
 instance : HasSolidNorm (PrincipalOrderIdeal u) where
   solid v w h := by
@@ -276,10 +283,9 @@ theorem image_inclusion_Icc (v : PrincipalOrderIdeal u) :
     rw [inclusion_apply]
     exact ⟨val_nonneg.2 hy.1, val_le_val.2 hy.2⟩
   · intro hx
-    obtain ⟨r, hr⟩ := (mem_principalOrderIdealSubmodule u).1 v.val_mem
     have hmem : x ∈ principalOrderIdealSubmodule u :=
-      (mem_principalOrderIdealSubmodule u).2
-        ⟨r, (abs_of_nonneg hx.1).trans_le (hx.2.trans ((le_abs_self _).trans hr))⟩
+      mem_principalOrderIdealSubmodule_of_abs_le u
+        ((abs_of_nonneg hx.1).trans_le (hx.2.trans (le_abs_self _))) v.val_mem
     refine ⟨mk x hmem, ⟨?_, ?_⟩, by rw [inclusion_apply, val_mk]⟩
     · exact val_nonneg.1 (by simpa only [val_mk] using hx.1)
     · exact val_le_val.1 (by simpa only [val_mk] using hx.2)
@@ -301,7 +307,9 @@ instance [CompleteSpace E] : CompleteSpace (PrincipalOrderIdeal u) := by
       rw [dist_eq_norm, dist_eq_norm, mul_comm, ← val_sub]
       exact (x - y).norm_val_le
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete (hLip.uniformContinuous.comp_cauchySeq hv)
-  have hc : Continuous (fun z : E ↦ |z|) := continuous_id.sup continuous_neg
+  have hc : Continuous (fun z : E ↦ |z|) := by
+    simpa only [abs, id_eq] using (continuous_id.sup continuous_neg :
+      Continuous (fun z : E ↦ z ⊔ -z))
   have hclose : ∀ ε : ℝ, 0 < ε → ∃ N, ∀ n ≥ N, |(v n).val - x| ≤ ε • u := by
     intro ε hε
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hv ε hε
