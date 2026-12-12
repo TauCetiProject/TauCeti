@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
@@ -37,6 +39,8 @@ More generally, composing with a linear automorphism `e` multiplies the `Lᵖ` s
 the `Lᵖ` seminorm on `s`, for any set `s`. The codomain only needs a continuous extended norm.
 
 ## Main declarations
+
+* `TauCeti.parabolicDilation`: the spatial scaling `f(x) ↦ l • f(l • x)` of an `Lᵖ` field.
 
 * `MeasureTheory.MemLp.tendsto_eLpNorm_inv_pow_finrank_smul_comp_inv_smul_atTop`: the
   mass-preserving broad dilations of an `Lᵖ` function tend to zero in `Lᵖ` for `1 < p < ∞`.
@@ -486,4 +490,120 @@ theorem MemLp.restrict_Ici_comp_mul {G : Type*} [TopologicalSpace G] [Continuous
   rw [hpre] at h
   simpa using h
 
+/-- A nonzero spatial dilation and scalar amplitude preserve the zero representative a.e. -/
+theorem Lp.coeFn_zero_ae_eq_comp_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {q : ℝ≥0∞}
+    {r : ℝ} (hr : r ≠ 0) (c : ℝ) :
+    ⇑(0 : Lp F q μ) =ᵐ[μ] fun x ↦
+      c • (0 : Lp F q μ) (r • x) := by
+  have h := Lp.coeFn_zero F q μ
+  filter_upwards [h, (Measure.quasiMeasurePreserving_smul μ hr).ae_eq_comp h] with x hx hy
+  dsimp only [Function.comp_apply] at hy
+  simpa only [hy, smul_zero, Pi.zero_apply] using hx
+
 end MeasureTheory
+
+namespace TauCeti
+
+open Filter MeasureTheory Set ContinuousLinearMap
+open scoped ENNReal
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {p r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ r)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {l : ℝ}
+
+variable (E F p) in
+/-- Spatial scaling of an `Lᵖ` field, represented almost everywhere by `x ↦ l • f (l • x)`. -/
+noncomputable def parabolicDilation (hl : 0 < l) :
+    Lp F p (volume : Measure E) →L[ℝ] Lp F p (volume : Measure E) :=
+  l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) •
+    (volume.dilateLp (F := F) ℝ p l⁻¹ (inv_pos.mpr hl)).toLinearIsometry.toContinuousLinearMap
+
+/-- The parabolic dilation is the normalized spatial isometry times its amplitude factor. -/
+theorem parabolicDilation_apply (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
+    parabolicDilation E p F hl f = l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) •
+      volume.dilateLp ℝ p l⁻¹ (inv_pos.mpr hl) f := by
+  simp only [parabolicDilation, smul_apply, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry]
+
+/-- The spatial scaling formula also holds with any representative of the field. -/
+theorem coeFn_parabolicDilation_of_ae_eq (hl : 0 < l)
+    {f : Lp F p (volume : Measure E)} {g : E → F} (hf : f =ᵐ[volume] g) :
+    ⇑(parabolicDilation E p F hl f) =ᵐ[volume] fun x ↦ l • g (l • x) := by
+  let d := (Module.finrank ℝ E : ℝ) / p.toReal
+  have hfac : l ^ (1 - d) * (l⁻¹) ^ (-d) = l := by
+    simp [Real.inv_rpow hl.le, ← Real.rpow_neg hl.le, ← Real.rpow_add hl]
+  have h := Measure.coeFn_dilateLp_of_ae_eq (𝕜 := ℝ) (inv_pos.mpr hl) hf
+  filter_upwards [Lp.coeFn_smul (l ^ (1 - d)) (volume.dilateLp ℝ p l⁻¹ (inv_pos.mpr hl) f),
+    h] with x hx hy
+  rw [parabolicDilation_apply]
+  rw [hx, Pi.smul_apply, hy, smul_smul, inv_inv, hfac]
+
+/-- Parabolic dilation rescales both the argument and the value almost everywhere. -/
+theorem coeFn_parabolicDilation (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
+    ⇑(parabolicDilation E p F hl f) =ᵐ[volume] fun x ↦ l • f (l • x) :=
+  coeFn_parabolicDilation_of_ae_eq hl (EventuallyEq.refl _ (f : E → F))
+
+/-- The norm scales by the amplitude factor of parabolic dilation. -/
+@[simp] theorem norm_parabolicDilation (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
+    ‖parabolicDilation E p F hl f‖ = l ^ (1 - (Module.finrank ℝ E : ℝ) / p.toReal) * ‖f‖ := by
+  simp [parabolicDilation_apply, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (Real.rpow_nonneg hl.le _)]
+
+/-- At the critical exponent, parabolic dilation preserves the norm. -/
+@[simp high] theorem norm_parabolicDilation_of_finrank_eq (hd : (Module.finrank ℝ E : ℝ≥0∞) = p)
+    (hl : 0 < l) (f : Lp F p (volume : Measure E)) :
+    ‖parabolicDilation E p F hl f‖ = ‖f‖ := by
+  have hp : (1 : ℝ≥0∞) ≤ p := Fact.out
+  have hn : (Module.finrank ℝ E : ℝ) ≠ 0 := by
+    intro h
+    have h' : Module.finrank ℝ E = 0 := by exact_mod_cast h
+    simp [← hd, h'] at hp
+  have hreal : p.toReal = (Module.finrank ℝ E : ℝ) := by simp [← hd]
+  rw [norm_parabolicDilation, hreal, div_self hn]
+  simp
+
+/-- The auxiliary path with time weight `(1 - d/r)/2` transforms by an isometry. -/
+theorem rpow_smul_parabolicDilation (hl : 0 < l) {t : ℝ} (ht : 0 ≤ t)
+    (f : Lp F r (volume : Measure E)) :
+    t ^ ((1 - (Module.finrank ℝ E : ℝ) / r.toReal) / 2) • parabolicDilation E r F hl f =
+      volume.dilateLp ℝ r l⁻¹ (inv_pos.mpr hl)
+        ((l ^ 2 * t) ^ ((1 - (Module.finrank ℝ E : ℝ) / r.toReal) / 2) • f) := by
+  let a := 1 - (Module.finrank ℝ E : ℝ) / r.toReal
+  have hpow : (l ^ 2) ^ (a / 2) = l ^ a := by
+    rw [← Real.rpow_natCast l 2, ← Real.rpow_mul hl.le]
+    congr 1
+    push_cast
+    ring
+  rw [parabolicDilation_apply]
+  rw [map_smul, smul_smul, Real.mul_rpow (sq_nonneg l) ht, hpow, mul_comm]
+
+/-- Continuity of the scale-invariant weighted path transfers to the rescaled time interval. -/
+theorem continuousOn_rpow_smul_parabolicDilation (hl : 0 < l) {T : ℝ}
+    {u : ℝ → Lp F r (volume : Measure E)} :
+    ContinuousOn (fun t ↦ t ^ ((1 - (Module.finrank ℝ E : ℝ) / r.toReal) / 2) • u t) (Icc 0 T) →
+    ContinuousOn (fun t ↦ t ^ ((1 - (Module.finrank ℝ E : ℝ) / r.toReal) / 2) •
+      parabolicDilation E r F hl (u (l ^ 2 * t)))
+      (Icc 0 (T / l ^ 2)) := by
+  intro hu
+  have hmap : MapsTo (fun t : ℝ ↦ l ^ 2 * t) (Icc 0 (T / l ^ 2)) (Icc 0 T) := fun t ht ↦
+    ⟨mul_nonneg (sq_nonneg l) ht.1, by
+      simpa only [mul_comm] using (le_div_iff₀ (sq_pos_of_pos hl)).mp ht.2⟩
+  exact (((volume.dilateLp (F := F) ℝ r l⁻¹ (inv_pos.mpr hl)).continuous.comp_continuousOn
+    (hu.comp (by fun_prop) hmap))).congr fun t ht ↦
+      rpow_smul_parabolicDilation hl ht.1 _
+
+/-- Parabolic dilation commutes with the interval integral, including when the totalized
+integral is zero because the integrand is nonintegrable. -/
+theorem intervalIntegral_parabolicDilation [CompleteSpace F] (hl : 0 < l) (a b : ℝ)
+    (f : ℝ → Lp F r (volume : Measure E)) :
+    (∫ s in a..b, parabolicDilation E r F hl (f s)) =
+      parabolicDilation E r F hl (∫ s in a..b, f s) := by
+  let D := ((volume : Measure E).dilateLp (F := F) ℝ r l⁻¹ (inv_pos.mpr hl)).toLinearIsometry
+  simp only [parabolicDilation_apply]
+  rw [intervalIntegral.integral_smul]
+  congr 1
+  exact D.intervalIntegral_comp_comm f
+
+end TauCeti
