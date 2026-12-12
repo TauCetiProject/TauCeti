@@ -151,6 +151,24 @@ theorem restrictOpenTangentSpace_inner
         (TauCeti.Manifold.tangentSpaceOpenEquiv (I := I) x w) := by
   exact Bundle.RiemannianMetric.restrictOpenTangentSpace_inner g.toRiemannianMetric U x v w
 
+/-- The restricted smooth metric evaluates the ambient metric along the differential of the
+open-submanifold inclusion. -/
+theorem restrictOpenTangentSpace_inner_mfderiv_subtype_val
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (U : Opens M)
+    (x : U) (v w : TangentSpace I x) :
+    (g.restrictOpenTangentSpace U).inner x v w =
+      g.inner (x : M) (mfderiv I I (Subtype.val : U → M) x v)
+        (mfderiv I I (Subtype.val : U → M) x w) :=
+  g.toRiemannianMetric.restrictOpenTangentSpace_inner_mfderiv_subtype_val U x v w
+
+/-- Under the model-fibre identification, the restricted smooth metric evaluates the ambient
+metric on the same vectors. -/
+theorem restrictOpenTangentSpace_inner_eq_inner
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (U : Opens M)
+    (x : U) (v w : TangentSpace I x) :
+    (g.restrictOpenTangentSpace U).inner x v w = g.inner (x : M) v w := by
+  simp only [restrictOpenTangentSpace_inner, TauCeti.Manifold.tangentSpaceOpenEquiv_apply]
+
 /-- Restriction to an open submanifold is pullback along its inclusion. -/
 theorem restrictOpenTangentSpace_eq_pullback [FiniteDimensional ℝ E]
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (U : Opens M) :

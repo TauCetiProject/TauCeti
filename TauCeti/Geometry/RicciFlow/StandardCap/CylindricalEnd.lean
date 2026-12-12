@@ -138,10 +138,9 @@ private def cylindricalEndIsometryAux (hfR : ∀ r > R, f r = Real.sqrt 2) :
         (Subtype.val : radialCylinderEnd V R → _) := by
     funext p
     simp only [Function.comp_apply, Φ, coe_radialCylinderEndDiffeomorph_apply, parametrization_def]
-  rw [ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner (hf.metric V) _ (Φ p),
-    ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner
+  rw [ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner_eq_inner (hf.metric V) _ (Φ p),
+    ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner_eq_inner
       (standardCapCylinderMetric (V := V) (n := n)) _ p]
-  simp only [TauCeti.Manifold.tangentSpaceOpenEquiv_apply]
   rw [TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp v,
     TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq hcomp w]
   have hpoint : (Φ p : V) = parametrization ((↑) : sphere (0 : V) 1 → V) p.val :=
