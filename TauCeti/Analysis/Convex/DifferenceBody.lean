@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 # The halved difference body of a parallelepiped
 
 For a set `K` in a real vector space, `K - K` is its difference body. Let `v : ι → V` be a finite
-family and `P = parallelepiped v`. Half the difference body of `P` is the translate of `P` by
+family and `P = parallelepiped ℝ v`. Half the difference body of `P` is the translate of `P` by
 `-(1 / 2) • ∑ i, v i`, the copy of `P` centred at the origin. For a convex set `K` and a linearly
 independent family `v`, the converse holds: if `(1 / 2) • (K - K)` is a translate of `P`, then
 `K` is a translate of `P`. Convexity and linear independence are both necessary: the boundary of
@@ -45,15 +45,15 @@ variable {V ι : Type*} [AddCommGroup V] [Module ℝ V] [Fintype ι]
 /-- The parallelepiped spanned by `v` is the image of the cube `[0, 1]^ι` under the linear map
 `t ↦ ∑ i, t i • v i`. -/
 theorem parallelepiped_eq_image_fintypeLinearCombination (v : ι → V) :
-    parallelepiped v = Fintype.linearCombination ℝ v '' univ.pi fun _ ↦ Icc 0 1 := by
+    parallelepiped ℝ v = Fintype.linearCombination ℝ v '' univ.pi fun _ ↦ Icc 0 1 := by
   ext x
   simp [mem_parallelepiped_iff, Fintype.linearCombination_apply, ← pi_univ_Icc, eq_comm]
 
-/-- Half the difference body of `parallelepiped v` is the translate of `parallelepiped v` by
+/-- Half the difference body of `parallelepiped ℝ v` is the translate of `parallelepiped ℝ v` by
 `-(1 / 2) • ∑ i, v i`, that is, the copy of the parallelepiped centred at the origin. -/
 theorem half_smul_parallelepiped_sub_parallelepiped (v : ι → V) :
-    (1 / 2 : ℝ) • (parallelepiped v - parallelepiped v) =
-      (-(1 / 2 : ℝ) • ∑ i, v i) +ᵥ parallelepiped v := by
+    (1 / 2 : ℝ) • (parallelepiped ℝ v - parallelepiped ℝ v) =
+      (-(1 / 2 : ℝ) • ∑ i, v i) +ᵥ parallelepiped ℝ v := by
   set L := Fintype.linearCombination ℝ v
   have hsum : ∑ i, v i = L 1 := by simp [L, Fintype.linearCombination_apply]
   rw [hsum, parallelepiped_eq_image_fintypeLinearCombination]
@@ -73,19 +73,19 @@ theorem half_smul_parallelepiped_sub_parallelepiped (v : ι → V) :
     · rw [map_sub]
       module
 
-/-- For every finite family `v`, the translate `c +ᵥ parallelepiped v` is symmetric under
+/-- For every finite family `v`, the translate `c +ᵥ parallelepiped ℝ v` is symmetric under
 `x ↦ -x` exactly when `c = -(1 / 2) • ∑ i, v i`. -/
 theorem neg_vadd_parallelepiped_eq_self_iff {v : ι → V} {c : V} :
-    -(c +ᵥ parallelepiped v) = c +ᵥ parallelepiped v ↔ c = -(1 / 2 : ℝ) • ∑ i, v i := by
+    -(c +ᵥ parallelepiped ℝ v) = c +ᵥ parallelepiped ℝ v ↔ c = -(1 / 2 : ℝ) • ∑ i, v i := by
   refine ⟨fun h ↦ ?_, fun h ↦ by
     rw [h, ← half_smul_parallelepiped_sub_parallelepiped, ← smul_set_neg, neg_sub]⟩
-  -- Test the symmetry at the point of `c +ᵥ parallelepiped v` where `f` is least.
+  -- Test the symmetry at the point of `c +ᵥ parallelepiped ℝ v` where `f` is least.
   have key (f : Module.Dual ℝ V) : f (-(2 : ℝ) • c) ≤ f (∑ i, v i) := by
     set u : ι → ℝ := fun i ↦ if f (v i) < 0 then 1 else 0
     have hu : u ∈ Icc (0 : ι → ℝ) 1 := by
       simp only [mem_Icc, Pi.le_def, Pi.zero_apply, Pi.one_apply, u]
       constructor <;> intro i <;> split_ifs <;> norm_num
-    have hmem : -(c + ∑ i, u i • v i) ∈ c +ᵥ parallelepiped v := by
+    have hmem : -(c + ∑ i, u i • v i) ∈ c +ᵥ parallelepiped ℝ v := by
       rw [← h, mem_neg, neg_neg, ← vadd_eq_add]
       exact vadd_mem_vadd_set ((mem_parallelepiped_iff _ _).2 ⟨u, hu, rfl⟩)
     obtain ⟨p, hp, hpc⟩ := mem_vadd_set.1 hmem
@@ -111,10 +111,11 @@ theorem neg_vadd_parallelepiped_eq_self_iff {v : ι → V} {c : V} :
   linarith
 
 /-- For a linearly independent family `v`, a set `K` whose difference body `K - K` is that of
-`parallelepiped v` lies in a translate of `parallelepiped v`. -/
+`parallelepiped ℝ v` lies in a translate of `parallelepiped ℝ v`. -/
 theorem _root_.LinearIndependent.exists_subset_vadd_parallelepiped_of_sub_eq {v : ι → V}
     (hv : LinearIndependent ℝ v) {K : Set V}
-    (h : K - K = parallelepiped v - parallelepiped v) : ∃ y : V, K ⊆ y +ᵥ parallelepiped v := by
+    (h : K - K = parallelepiped ℝ v - parallelepiped ℝ v) :
+    ∃ y : V, K ⊆ y +ᵥ parallelepiped ℝ v := by
   have hP := parallelepiped_eq_image_fintypeLinearCombination v
   set L := Fintype.linearCombination ℝ v
   -- A difference of two points of `K` is `L s - L t` for `s` and `t` in the unit cube.
@@ -151,14 +152,14 @@ theorem _root_.LinearIndependent.exists_subset_vadd_parallelepiped_of_sub_eq {v 
     abel
 
 /-- For a convex set `K` and a linearly independent family `v`, the difference body `K - K` is
-equal to that of `parallelepiped v` exactly when `K` is a translate of `parallelepiped v`. -/
+equal to that of `parallelepiped ℝ v` exactly when `K` is a translate of `parallelepiped ℝ v`. -/
 theorem _root_.Convex.sub_eq_parallelepiped_sub_iff {K : Set V} (hK : Convex ℝ K) {v : ι → V}
     (hv : LinearIndependent ℝ v) :
-    K - K = parallelepiped v - parallelepiped v ↔ ∃ b : V, K = b +ᵥ parallelepiped v := by
+    K - K = parallelepiped ℝ v - parallelepiped ℝ v ↔ ∃ b : V, K = b +ᵥ parallelepiped ℝ v := by
   refine ⟨fun h ↦ ?_, fun ⟨b, hb⟩ ↦ by rw [hb, Set.vadd_sub_vadd_comm, sub_self, zero_vadd]⟩
   obtain ⟨y, hKy⟩ := hv.exists_subset_vadd_parallelepiped_of_sub_eq h
   refine ⟨y, hKy.antisymm ?_⟩
-  -- `K` contains each vertex of `y +ᵥ parallelepiped v`, so it contains their convex hull.
+  -- `K` contains each vertex of `y +ᵥ parallelepiped ℝ v`, so it contains their convex hull.
   have hsub := h.symm.subset
   rw [parallelepiped_eq_convexHull, ← convexHull_vadd]
   refine convexHull_min (fun a ha ↦ ?_) hK
@@ -199,18 +200,18 @@ theorem _root_.Convex.sub_eq_parallelepiped_sub_iff {K : Set V} (hK : Convex ℝ
 
 /-- **The halved difference body of a parallelepiped.** For a convex set `K` and a linearly
 independent finite family `v` in a real vector space, `(1 / 2) • (K - K)` is a translate of
-`parallelepiped v` exactly when `K` is a translate of `parallelepiped v`. -/
+`parallelepiped ℝ v` exactly when `K` is a translate of `parallelepiped ℝ v`. -/
 theorem exists_half_smul_sub_eq_vadd_parallelepiped_iff {K : Set V} (hK : Convex ℝ K)
     {v : ι → V} (hv : LinearIndependent ℝ v) :
-    (∃ c : V, (1 / 2 : ℝ) • (K - K) = c +ᵥ parallelepiped v) ↔
-      ∃ b : V, K = b +ᵥ parallelepiped v := by
+    (∃ c : V, (1 / 2 : ℝ) • (K - K) = c +ᵥ parallelepiped ℝ v) ↔
+      ∃ b : V, K = b +ᵥ parallelepiped ℝ v := by
   rw [← hK.sub_eq_parallelepiped_sub_iff hv]
   constructor
   · rintro ⟨c, hc⟩
-    have hsym : -(c +ᵥ parallelepiped v) = c +ᵥ parallelepiped v := by
+    have hsym : -(c +ᵥ parallelepiped ℝ v) = c +ᵥ parallelepiped ℝ v := by
       rw [← hc, ← smul_set_neg, neg_sub]
     have hhalf :
-        (1 / 2 : ℝ) • (K - K) = (1 / 2 : ℝ) • (parallelepiped v - parallelepiped v) := by
+        (1 / 2 : ℝ) • (K - K) = (1 / 2 : ℝ) • (parallelepiped ℝ v - parallelepiped ℝ v) := by
       rw [hc, half_smul_parallelepiped_sub_parallelepiped,
         neg_vadd_parallelepiped_eq_self_iff.1 hsym]
     exact MulAction.injective₀ (by norm_num : (1 / 2 : ℝ) ≠ 0) hhalf
