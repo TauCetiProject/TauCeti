@@ -64,16 +64,6 @@ theorem sampleMeanLaw_mul_le_of_forall_mul_le (ν : Measure ℝ) [IsProbabilityM
         rw [lintegral_exp_inner_sampleMeanLaw_smul]
         simp_rw [← real_inner_comm t, RCLike.inner_apply, conj_trivial]
 
-/-- **The exponential Markov inequality for upper tails of real sample means.** For `t ≥ 0`, the
-probability that the mean of `n + 1` observations from `ν` is at least `x`, times
-`exp (t (n + 1) x)`, is at most the `(n + 1)`-st power of the exponential moment
-`∫ exp (t y) dν(y)`. -/
-theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t : ℝ} (ht : 0 ≤ t)
-    (x : ℝ) (n : ℕ) :
-    ν.sampleMeanLaw n (Ici x) * ENNReal.ofReal (Real.exp (t * ((n + 1 : ℕ) * x))) ≤
-      (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1) :=
-  sampleMeanLaw_mul_le_of_forall_mul_le ν (fun _ hy ↦ mul_le_mul_of_nonneg_left hy ht) n
-
 /-- **Chernoff's bound at a fixed slope.** If every point `y` of `s` satisfies `t x ≤ t y`, for a
 slope `t` of either sign, and `ν.logMGF t ≤ r`, then the mean `M_n` of `n + 1` independent
 observations from `ν` satisfies `log P(M_n ∈ s) ≤ (n + 1) (r - t x)`. -/
