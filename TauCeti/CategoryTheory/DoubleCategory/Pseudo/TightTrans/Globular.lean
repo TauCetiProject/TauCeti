@@ -60,7 +60,7 @@ theorem toHomNatTrans_app (τ : PrelaxTightTrans F G) (h : ∀ a, F.obj a = G.ob
 theorem toHomNatTrans_app_heq (τ : PrelaxTightTrans F G) (h : ∀ a, F.obj a = G.obj a)
     (hτ : ∀ a, τ.app a = eqToHom (h a)) {a b : D} (m : LooseHom a b) :
     (τ.toHomNatTrans h hτ a b).app m ≍ τ.appLoose m :=
-  (Cell.castEndpoints_heq _ _ _ _ _ _ _).trans (Cell.cast_heq _ _ _)
+  (LooseHom.globularOfEqToHom_heq _ _ _).trans (Cell.cast_heq _ _ _)
 
 /-- A tight transformation with identity tight components is determined by its induced
 transformations on hom-categories. -/
