@@ -17,7 +17,8 @@ all linear maps from `U`. It is functorial in `M`, is invariant under linear equ
 in either variable, and carries direct sums in the source to sums of traces.
 
 For a family of sources, `TauCeti.Module.traceFamily R P M` is the sum of their traces in
-`M`. Its kernel and vanishing criteria test all linear maps from members of the family.
+`M`. Reindexing can only decrease this trace, and surjective reindexing preserves it.
+Its kernel and vanishing criteria test all linear maps from members of the family.
 
 Traces are used to form standard quotients of projective modules in stratified algebras.
 The results here hold for semirings and modules in independent universes. Projectivity
@@ -236,10 +237,17 @@ theorem traceFamily_congr {P' : ι → Type*}
   unfold traceFamily
   exact iSup_congr fun j ↦ trace_eq_of_linearEquiv (e j)
 
+/-- The trace of a reindexed family is contained in the trace of the original family. -/
+theorem traceFamily_comp_le {κ : Type*} (e : κ → ι) :
+    traceFamily R (fun k ↦ P (e k)) M ≤ traceFamily R P M :=
+  iSup_comp_le (fun j ↦ trace R (P j) M) e
+
 /-- A surjective reindexing, possibly repeating sources, does not change the family trace. -/
 theorem traceFamily_comp_of_surjective {κ : Type*} (e : κ → ι)
-    (he : Function.Surjective e) : traceFamily R (fun k ↦ P (e k)) M = traceFamily R P M :=
-  he.iSup_comp (fun j ↦ trace R (P j) M)
+    (he : Function.Surjective e) : traceFamily R (fun k ↦ P (e k)) M = traceFamily R P M := by
+  apply le_antisymm (traceFamily_comp_le R P M e)
+  rw [traceFamily_def, iSup_le_iff, he.forall]
+  exact trace_le_traceFamily R (fun k ↦ P (e k)) M
 
 end Family
 

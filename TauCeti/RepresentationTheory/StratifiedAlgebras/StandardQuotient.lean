@@ -55,6 +55,14 @@ theorem standardKernel_def :
     standardKernel P i = Module.traceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i) := by
   rfl
 
+/-- The trace of any family of excluded labels lies in the standard kernel.
+For a preorder this applies in particular to the labels strictly above `i`. -/
+theorem traceFamily_le_standardKernel {J : Type w'} (e : J → I) (he : ∀ j, ¬ e j ≤ i) :
+    Module.traceFamily R (fun j ↦ ↥(P (e j))) (P i) ≤ standardKernel P i := by
+  rw [standardKernel_def]
+  exact Module.traceFamily_comp_le R (fun j : {j // ¬j ≤ i} ↦ ↥(P j)) (P i)
+    (fun j : J ↦ ⟨e j, he j⟩)
+
 /-- Every map from an excluded label has range contained in the standard kernel. -/
 theorem range_le_standardKernel (j : I) (hji : ¬j ≤ i) (f : P j ⟶ P i) :
     LinearMap.range f.hom ≤ standardKernel P i :=
