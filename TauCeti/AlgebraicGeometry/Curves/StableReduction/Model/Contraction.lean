@@ -159,7 +159,7 @@ theorem exists_hom_isContraction_of_isExceptionalCurveOfFirstKind [M.IsProper]
       M'.IsProper ∧ IsRegular M'.total ∧ IsContraction φ.hom ∧
       IsClosed ({q} : Set M'.total) ∧ φ.hom.centre = {q} ∧
       (M'.total.fromSpecResidueField q).ker.comap φ.hom = E := by
-  obtain ⟨Y, c, g, q, hcon, _, w, hq, hc, hfib, hreg, -⟩ :=
+  obtain ⟨Y, c, g, q, hcon, _, _, w, hq, hc, hfib, hreg, -⟩ :=
     hE.exists_contraction_of_isAmple M.toBase ha
   -- The curve lies over the closed point of `R`, and it is the fibre over `q`.
   have := hE.isIntegral_subscheme

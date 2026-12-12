@@ -148,6 +148,83 @@ theorem descOfIsQuotientMap_of_commSq {X' Y' : Scheme.{u}} {c' : X' ⟶ Y'} {u :
 
 end Desc
 
+section Iso
+
+variable {Y₁ Y₂ : Scheme.{u}} (c₁ : X ⟶ Y₁) (c₂ : X ⟶ Y₂)
+  (hq₁ : IsQuotientMap c₁) (hq₂ : IsQuotientMap c₂)
+  (hc₁ : ∀ U, IsIso (c₁.app U)) (hc₂ : ∀ U, IsIso (c₂.app U))
+  (hfib : ∀ x y : X, c₁ x = c₁ y ↔ c₂ x = c₂ y)
+
+/-- **Uniqueness of contractions.** Two topological quotient maps from `X` that induce
+isomorphisms on sections and have the same set-theoretic fibres have canonically isomorphic
+targets. -/
+noncomputable def isoOfIsQuotientMap : Y₁ ≅ Y₂ where
+  hom := c₁.descOfIsQuotientMap hq₁ hc₁ c₂ fun _ _ h ↦ (hfib _ _).mp h
+  inv := c₂.descOfIsQuotientMap hq₂ hc₂ c₁ fun _ _ h ↦ (hfib _ _).mpr h
+  hom_inv_id := by
+    have h₁ := comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h)
+    have h₂ := comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h)
+    exact (eq_descOfIsQuotientMap c₁ hq₁ hc₁ c₁ (fun _ _ h ↦ h) (by
+      rw [← Category.assoc, h₁, h₂])).trans
+      (eq_descOfIsQuotientMap c₁ hq₁ hc₁ c₁ (fun _ _ h ↦ h) (Category.comp_id c₁)).symm
+  inv_hom_id := by
+    have h₁ := comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ (fun _ _ h ↦ (hfib _ _).mp h)
+    have h₂ := comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ (fun _ _ h ↦ (hfib _ _).mpr h)
+    exact (eq_descOfIsQuotientMap c₂ hq₂ hc₂ c₂ (fun _ _ h ↦ h) (by
+      rw [← Category.assoc, h₂, h₁])).trans
+      (eq_descOfIsQuotientMap c₂ hq₂ hc₂ c₂ (fun _ _ h ↦ h) (Category.comp_id c₂)).symm
+
+/-- The canonical isomorphism between two contraction targets identifies the contractions. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsQuotientMap_hom :
+    c₁ ≫ (isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib).hom = c₂ :=
+  comp_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ _
+
+/-- The inverse of the canonical isomorphism between two contraction targets identifies the
+contractions in reverse. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsQuotientMap_inv :
+    c₂ ≫ (isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib).inv = c₁ :=
+  comp_descOfIsQuotientMap c₂ hq₂ hc₂ c₁ _
+
+/-- On points, the canonical isomorphism sends `c₁ x` to `c₂ x`. -/
+@[simp]
+theorem isoOfIsQuotientMap_hom_apply (x : X) :
+    (isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib).hom (c₁ x) = c₂ x :=
+  descOfIsQuotientMap_apply c₁ hq₁ hc₁ c₂ _ x
+
+/-- Any morphism `Y₁ ⟶ Y₂` identifying `c₁` with `c₂` equals the canonical isomorphism. -/
+theorem eq_isoOfIsQuotientMap_hom {g : Y₁ ⟶ Y₂} (hg : c₁ ≫ g = c₂) :
+    g = (isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib).hom :=
+  eq_descOfIsQuotientMap c₁ hq₁ hc₁ c₂ _ hg
+
+/-- If `c₁` and `c₂` both lie over a base scheme `S`, the canonical isomorphism lies over `S`. -/
+@[reassoc]
+theorem isoOfIsQuotientMap_hom_comp_eq {S : Scheme.{u}} {p₁ : Y₁ ⟶ S} {p₂ : Y₂ ⟶ S}
+    (e : c₂ ≫ p₂ = c₁ ≫ p₁) :
+    (isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib).hom ≫ p₂ = p₁ :=
+  descOfIsQuotientMap_comp_eq c₁ hq₁ hc₁ c₂ _ e
+
+include hq₁ hq₂ hc₁ hc₂ hfib in
+/-- **Universal uniqueness of contractions.** Two topological quotient maps from `X` inducing
+isomorphisms on sections with the same set-theoretic fibres have targets unique up to unique
+isomorphism. -/
+theorem existsUnique_iso_of_isQuotientMap : ∃! e : Y₁ ≅ Y₂, c₁ ≫ e.hom = c₂ :=
+  ⟨isoOfIsQuotientMap c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib,
+    comp_isoOfIsQuotientMap_hom c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib,
+    fun _ h ↦ Iso.ext (eq_isoOfIsQuotientMap_hom c₁ c₂ hq₁ hq₂ hc₁ hc₂ hfib h)⟩
+
+include hc₁ hc₂ hfib in
+/-- **Universal uniqueness of contractions**, for universally closed surjective morphisms such as
+proper surjective contractions. -/
+theorem existsUnique_iso_of_universallyClosed [UniversallyClosed c₁] [Surjective c₁]
+    [UniversallyClosed c₂] [Surjective c₂] : ∃! e : Y₁ ≅ Y₂, c₁ ≫ e.hom = c₂ :=
+  existsUnique_iso_of_isQuotientMap c₁ c₂
+    (c₁.isClosedMap.isQuotientMap c₁.continuous c₁.surjective)
+    (c₂.isClosedMap.isQuotientMap c₂.continuous c₂.surjective) hc₁ hc₂ hfib
+
+end Iso
+
 end Scheme.Hom
 
 end AlgebraicGeometry

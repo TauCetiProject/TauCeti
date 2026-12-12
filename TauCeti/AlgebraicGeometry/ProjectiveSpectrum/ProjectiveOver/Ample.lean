@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
@@ -61,5 +62,16 @@ theorem of_isRelativelyAmple (R : Type u) [CommRing R] {X Y : Scheme.{u}}
   obtain ⟨L, hL⟩ := exists_isAmple R Y
   obtain ⟨_, hn⟩ := (ha.eventually_isAmple_mul_pullback_pow hL).exists
   exact of_isAmple R hn
+
+/-- A finite morphism to a projective scheme over a commutative ring has projective source over
+that ring. -/
+theorem of_isFinite (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [Y.IsProjectiveOver R]
+    (f : X ⟶ Y) [IsFinite f] [f.IsOver (Spec (.of R))] : X.IsProjectiveOver R := by
+  have : IsProper (X ↘ Spec (.of R)) := by
+    rw [← HomIsOver.comp_over (f := f) (S := Spec (.of R))]
+    infer_instance
+  obtain ⟨L, hL⟩ := exists_isAmple R Y
+  exact of_isAmple R (hL.pullback f)
 
 end AlgebraicGeometry.Scheme.IsProjectiveOver
