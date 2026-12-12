@@ -38,9 +38,11 @@ common divisor one, the representatives `FixedDetMatrices.primitiveReps n` are t
   `FixedDetMatrices.reps n` into `FixedDetMatrices.reps n` is `g = 1`; hence
   (`FixedDetMatrices.eq_of_smul_eq_of_mem_reps`) two matrices of `FixedDetMatrices.reps n` in the
   same `SL(2, ℤ)`-orbit are equal.
-* `FixedDetMatrices.exists_mem_reps_eq_adjugate_mul` and
-  `FixedDetMatrices.eq_of_adjugate_mul_eq_of_mem_reps`: for `n ≠ 0`, every determinant-`n` matrix
-  is `adjugate B * g` with `g ∈ SL(2, ℤ)` for exactly one `B ∈ FixedDetMatrices.reps n`.
+* `FixedDetMatrices.exists_mem_reps_eq_adjugate_mul`,
+  `FixedDetMatrices.eq_of_adjugate_mul_eq_of_mem_reps` and
+  `FixedDetMatrices.eq_one_of_adjugate_mul_eq_of_mem_reps`: for `n ≠ 0`, every determinant-`n`
+  matrix is `adjugate B * g` for exactly one `B ∈ FixedDetMatrices.reps n` and one
+  `g ∈ SL(2, ℤ)`.
 * `FixedDetMatrices.pos_val_one_one_of_mem_reps`: a representative `(a b; 0 d)` of positive
   determinant has `0 < d`.
 * `FixedDetMatrices.repsEquiv`: the representatives are parametrized by positive factor pairs
@@ -140,10 +142,11 @@ theorem eq_of_smul_eq_of_mem_reps {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2
   subst h
   rw [eq_one_of_smul_mem_reps hA hB, one_smul]
 
-/-- **The orbits of right multiplication by `SL(2, ℤ)`**: for `n ≠ 0`, every determinant-`n`
-matrix is `adjugate B * g` for some `B ∈ reps n` and `g ∈ SL(2, ℤ)`. The adjugate reverses
-products and inverts `SL(2, ℤ)`, so the adjugates `(d -b; 0 a)` of the representatives
-`(a b; 0 d)` of the orbits of left multiplication represent those of right multiplication. -/
+/-- **The orbits of right multiplication by `SL(2, ℤ)`**: for `n ≠ 0`, every orbit of right
+multiplication by `SL(2, ℤ)` on the determinant-`n` matrices contains the adjugate `(d -b; 0 a)` of
+a representative `(a b; 0 d) ∈ reps n`: every such matrix is `adjugate B * g` with `B ∈ reps n` and
+`g ∈ SL(2, ℤ)`. Both `B` and `g` are unique (`eq_of_adjugate_mul_eq_of_mem_reps`,
+`eq_one_of_adjugate_mul_eq_of_mem_reps`). -/
 theorem exists_mem_reps_eq_adjugate_mul (hn : n ≠ 0) (A : FixedDetMatrix (Fin 2) ℤ n) :
     ∃ B ∈ reps n, ∃ g : SL(2, ℤ), A.val = adjugate B.val * g := by
   have hA : (adjugate A.val).det = n := by simpa [det_adjugate] using A.property
@@ -152,12 +155,25 @@ theorem exists_mem_reps_eq_adjugate_mul (hn : n ≠ 0) (A : FixedDetMatrix (Fin 
   simp [smul_coe _ _ _ g ⟨_, hA⟩, adjugate_mul_distrib, adjugate_adjugate', Matrix.mul_assoc,
     adjugate_mul]
 
+/-- Right multiplication of adjugates is left multiplication by the inverse: taking adjugates in
+`adjugate A * g = adjugate B` gives `g⁻¹ • A = B`. -/
+private theorem inv_smul_eq_of_adjugate_mul_eq {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2, ℤ)}
+    (h : adjugate A.val * g = adjugate B.val) : g⁻¹ • A = B :=
+  Subtype.ext <| by
+    simpa [smul_coe, adjugate_mul_distrib, adjugate_adjugate'] using congrArg adjugate h
+
+/-- No nontrivial element of `SL(2, ℤ)` moves the adjugate of a representative to the adjugate of
+a representative by right multiplication: if `A, B ∈ reps n` and `adjugate A * g = adjugate B`,
+then `g = 1`. -/
+theorem eq_one_of_adjugate_mul_eq_of_mem_reps {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2, ℤ)}
+    (hA : A ∈ reps n) (hB : B ∈ reps n) (h : adjugate A.val * g = adjugate B.val) : g = 1 :=
+  inv_eq_one.mp <| eq_one_of_smul_mem_reps hA <| (inv_smul_eq_of_adjugate_mul_eq h).symm ▸ hB
+
 /-- Two matrices of `reps n` whose adjugates differ by right multiplication by `SL(2, ℤ)` are
 equal: the adjugates of the representatives lie in distinct orbits. -/
 theorem eq_of_adjugate_mul_eq_of_mem_reps {A B : FixedDetMatrix (Fin 2) ℤ n} {g : SL(2, ℤ)}
     (hA : A ∈ reps n) (hB : B ∈ reps n) (h : adjugate A.val * g = adjugate B.val) : A = B :=
-  eq_of_smul_eq_of_mem_reps hA hB (g := g⁻¹) <| Subtype.ext <| by
-    simpa [smul_coe, adjugate_mul_distrib, adjugate_adjugate'] using congrArg adjugate h
+  eq_of_smul_eq_of_mem_reps hA hB (inv_smul_eq_of_adjugate_mul_eq h)
 
 /-- The diagonal entries of an upper-triangular `2 × 2` matrix of determinant `m` multiply to
 `m`. -/
