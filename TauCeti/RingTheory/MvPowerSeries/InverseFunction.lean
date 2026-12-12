@@ -33,23 +33,26 @@ the inverse is then unique. The substitution `gᵢ(h)` is Mathlib's `MvPowerSeri
 
 * `MvPowerSeries.jacobianAtZero_X`: the Jacobian of the variables is `1`.
 * `MvPowerSeries.jacobianAtZero_subst`: the chain rule at the origin.
+* `MvPowerSeries.eq_of_subst_eq_X_of_subst_eq_X`: a left compositional inverse agrees with a right
+  compositional inverse.
 * `MvPowerSeries.exists_subst_eq_X_of_isUnit_jacobianAtZero`: an invertible Jacobian gives a right
   compositional inverse.
 * `MvPowerSeries.existsUnique_subst_inverse_iff`: the formal inverse function theorem.
 
 ## Implementation notes
 
-The right inverse is obtained from main's solution of substitution equations with identity linear
-part, `MvPowerSeries.existsUnique_subst_eq_of_two_le_order_sub_X`: with `M` the inverse of the
-Jacobian `J` of `g`, the series `g′ = M g` have identity linear part, and `gᵢ(h) = Xᵢ` is
-`g′(h) = M X`. The right inverse `h` has Jacobian `J⁻¹`, so it has a right inverse `k`, and
-`g = g(h(k)) = k` makes `h` two-sided. Two two-sided inverses agree: `h = h(g(h′)) = h′`.
+The right inverse is obtained from the solution of substitution equations with identity linear
+part, `MvPowerSeries.existsUnique_subst_eq_of_two_le_order_sub_X` (in
+`TauCeti.RingTheory.MvPowerSeries.ImplicitFunction`): with `M` the inverse of the Jacobian `J`
+of `g`, the series `g′ = M g` have identity linear part, and `gᵢ(h) = Xᵢ` is `g′(h) = M X`. The
+right inverse `h` has Jacobian `J⁻¹`, so it has a right inverse `k`, and `g = g(h(k)) = k` makes
+`h` two-sided. Two two-sided inverses agree: `h = h(g(h′)) = h′`.
 
 The definitions and the argument are adapted from B. Braams, `lean-COMB`
 (<https://github.com/bjbraams/lean-COMB>), `COMB/FormalSeries/InverseFunction.lean`
 (`jacobianAtZero`, `coeff_single_subst`, `jacobianAtZero_subst`, `exists_subst_inverse_iff`),
-with the chain rule for different variable types, the existence through main's implicit function
-lemma, and uniqueness added.
+with the chain rule for different variable types, the existence step derived from the implicit
+function lemma `existsUnique_subst_eq_of_two_le_order_sub_X`, and uniqueness added.
 
 ## References
 
@@ -105,9 +108,25 @@ theorem jacobianAtZero_subst [Fintype τ] (g : σ → MvPowerSeries τ R)
     exact hh k
   have hlin := coeff_subst_sub_subst_of_degree_le (g i) (b := 0) hh (fun _ ↦ map_zero _) hord
     (e := Finsupp.single j 1) (by simp)
-  rw [subst_zero_eq_C_constantCoeff, map_sub, coeff_map, coeff_C_of_ne_zero (by simp),
-    map_zero, sub_zero] at hlin
-  simpa [Matrix.mul_apply] using hlin
+  simpa [Matrix.mul_apply, subst_zero_eq_C_constantCoeff,
+    coeff_C_of_ne_zero (Finsupp.single_ne_zero.2 one_ne_zero)] using hlin
+
+/-- If the finitely many series `hⱼ` have zero constant coefficients and `gᵢ(h) = Xᵢ` for all
+`i`, the Jacobian matrices at the origin of `g` and of `h` multiply to `1`. -/
+theorem jacobianAtZero_mul_eq_one_of_subst_eq_X [Fintype τ] [DecidableEq σ]
+    {g : σ → MvPowerSeries τ R} {h : τ → MvPowerSeries σ R} (h₀ : ∀ j, constantCoeff (h j) = 0)
+    (hgh : ∀ i, (g i).subst h = X i) :
+    jacobianAtZero g * jacobianAtZero h = 1 := by
+  simpa [hgh] using (jacobianAtZero_subst g h₀).symm
+
+/-- A left compositional inverse agrees with a right compositional inverse: if `aⱼ(b) = Xⱼ` for
+all `j` and `cᵢ(a) = Xᵢ` for all `i`, then `c = b`. -/
+theorem eq_of_subst_eq_X_of_subst_eq_X {a : τ → MvPowerSeries σ R}
+    {b c : σ → MvPowerSeries τ R} (ha : HasSubst a) (hb : HasSubst b)
+    (hab : ∀ j, (a j).subst b = X j) (hca : ∀ i, (c i).subst a = X i) : c = b :=
+  funext fun i ↦ by
+    have := subst_comp_subst_apply ha hb (c i)
+    rwa [hca, subst_X hb, funext hab, subst_self, eq_comm] at this
 
 /-- Two matrices acting in turn on a family of series act as their product. -/
 private theorem sum_smul_sum_smul [Fintype σ] [Fintype τ] (A : Matrix υ σ R)
@@ -173,28 +192,19 @@ theorem existsUnique_subst_inverse_iff [Fintype σ] [DecidableEq σ] {g : σ →
   have hgs := hasSubst_of_constantCoeff_zero hg
   refine ⟨fun ⟨h, ⟨h₀, hgh, hhg⟩, _⟩ ↦ ?_, fun hJ ↦ ?_⟩
   · -- The chain rule gives `J(g) J(h) = 1 = J(h) J(g)`.
-    have h₁ : jacobianAtZero g * jacobianAtZero h = 1 := by
-      simpa [hgh] using (jacobianAtZero_subst g h₀).symm
-    have h₂ : jacobianAtZero h * jacobianAtZero g = 1 := by
-      simpa [hhg] using (jacobianAtZero_subst h hg).symm
-    exact ⟨⟨_, _, h₁, h₂⟩, rfl⟩
+    exact ⟨⟨_, _, jacobianAtZero_mul_eq_one_of_subst_eq_X h₀ hgh,
+      jacobianAtZero_mul_eq_one_of_subst_eq_X hg hhg⟩, rfl⟩
   obtain ⟨h, h₀, hgh⟩ := exists_subst_eq_X_of_isUnit_jacobianAtZero hg hJ
   have hhs := hasSubst_of_constantCoeff_zero h₀
   -- The right inverse `h` has an invertible Jacobian, hence a right inverse `k`, and `g = k`.
-  have hJh : jacobianAtZero g * jacobianAtZero h = 1 := by
-    simpa [hgh] using (jacobianAtZero_subst g h₀).symm
+  have hJh := jacobianAtZero_mul_eq_one_of_subst_eq_X h₀ hgh
   obtain ⟨k, k₀, hhk⟩ := exists_subst_eq_X_of_isUnit_jacobianAtZero h₀
     ⟨⟨_, _, mul_eq_one_comm.1 hJh, hJh⟩, rfl⟩
   have hks := hasSubst_of_constantCoeff_zero k₀
-  have hgk : g = k := funext fun i ↦ by
-    have := subst_comp_subst_apply hhs hks (g i)
-    rw [hgh, subst_X hks, funext hhk, subst_self] at this
-    exact this.symm
-  refine ⟨h, ⟨h₀, hgh, hgk ▸ hhk⟩, fun h' ⟨_, _, hhg'⟩ ↦ funext fun i ↦ ?_⟩
+  have hgk : g = k := eq_of_subst_eq_X_of_subst_eq_X hhs hks hhk hgh
   -- Uniqueness: `h′ = h′(g(h)) = h`.
-  have := subst_comp_subst_apply hgs hhs (h' i)
-  rw [hhg', subst_X hhs, funext hgh, subst_self] at this
-  exact this.symm
+  exact ⟨h, ⟨h₀, hgh, hgk ▸ hhk⟩, fun h' ⟨_, _, hhg'⟩ ↦
+    eq_of_subst_eq_X_of_subst_eq_X hgs hhs hgh hhg'⟩
 
 end CommRing
 
