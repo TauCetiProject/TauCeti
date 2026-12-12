@@ -590,6 +590,29 @@ theorem mul_apply_diag_of_isUpperTriangular (hA : A.IsUpperTriangular)
     (hB : B.IsUpperTriangular) (i : n) : (A * B) i i = A i i * B i i :=
   Matrix.BlockTriangular.mul_apply_self hA hB Function.injective_id i
 
+/-- Evaluation at one diagonal entry, as an algebra homomorphism on the upper-triangular
+subalgebra. -/
+@[expose]
+def upperTriangularDiagonalAlgHom (K R : Type*) [CommSemiring K] [Semiring R] [Algebra K R]
+    (n : Type*) [Fintype n] [LinearOrder n] (i : n) :
+    blockTriangularSubalgebra K R (id : n → n) →ₐ[K] R where
+  toFun M := M.1 i i
+  map_one' := by simp
+  map_mul' M N := by
+    change (M.1 * N.1) i i = M.1 i i * N.1 i i
+    exact mul_apply_diag_of_isUpperTriangular
+      (mem_blockTriangularSubalgebra.mp M.2) (mem_blockTriangularSubalgebra.mp N.2) i
+  map_zero' := by simp
+  map_add' M N := by simp
+  commutes' r := by simp [algebraMap_matrix_apply]
+
+@[simp]
+theorem upperTriangularDiagonalAlgHom_apply (K R : Type*) [CommSemiring K] [Semiring R]
+    [Algebra K R] (n : Type*) [Fintype n] [LinearOrder n] (i : n)
+    (M : blockTriangularSubalgebra K R (id : n → n)) :
+    upperTriangularDiagonalAlgHom K R n i M = M.1 i i :=
+  by simp [upperTriangularDiagonalAlgHom]
+
 /-- The diagonal of a product of lower-triangular matrices is the pointwise product of the
 diagonals. -/
 theorem mul_apply_diag_of_isLowerTriangular (hA : A.IsLowerTriangular)
