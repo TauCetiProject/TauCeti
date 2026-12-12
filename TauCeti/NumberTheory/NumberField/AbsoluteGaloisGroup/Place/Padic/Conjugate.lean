@@ -60,23 +60,12 @@ theorem decompositionSubgroupEquiv_comp_ringEquiv (e : Ω →+* PadicAlgCl p) (c
           (MulEquiv.subgroupCongr
             (by rw [ValuationSubring.comap_comap]) g)) :
         PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
-  have hsub :
-      ((PadicAlgCl.integerValuationSubring p).comap (e.comp (c : Ω' →+* Ω))).decompositionSubgroup
-          E' =
-        (((PadicAlgCl.integerValuationSubring p).comap e).comap
-          (c : Ω' →+* Ω)).decompositionSubgroup E' := by
-    rw [ValuationSubring.comap_comap]
   refine AlgEquiv.ext fun y ↦ isClosed_property
     (RingHom.denseRange_padicAlgCl (e.comp (c : Ω' →+* Ω)))
     (isClosed_eq (AlgEquiv.continuous_padicAlgCl _) (AlgEquiv.continuous_padicAlgCl _))
     (fun x ↦ ?_) y
-  have h1 := decompositionSubgroupEquiv_apply_apply E' (e.comp (c : Ω' →+* Ω)) g x
-  have h2 := decompositionSubgroupEquiv_apply_apply E e
-    (((PadicAlgCl.integerValuationSubring p).comap e).decompositionSubgroupComap c φ hφ
-      (MulEquiv.subgroupCongr hsub g)) (c x)
-  rw [ValuationSubring.coe_decompositionSubgroupComap] at h2
-  have h3 : (e.comp (c : Ω' →+* Ω)) (g.val x) = e (φ g.val (c x)) := by
-    simp [RingHom.comp_apply, hφ]
-  exact h1.trans (h3.trans h2.symm)
+  rw [decompositionSubgroupEquiv_apply_apply, RingHom.comp_apply, RingHom.comp_apply,
+    decompositionSubgroupEquiv_apply_apply, ValuationSubring.coe_decompositionSubgroupComap,
+    MulEquiv.subgroupCongr_apply, RingEquiv.coe_toRingHom, hφ]
 
 end TauCeti.PadicAlgCl
