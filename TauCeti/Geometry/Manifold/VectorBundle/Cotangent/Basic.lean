@@ -118,6 +118,13 @@ theorem ext {z w : CotangentBundle I M} (hproj : z.proj = w.proj)
   obtain rfl : x = y := hproj
   exact congrArg (TotalSpace.mk' (E →L[𝕜] 𝕜) x) (ContinuousLinearMap.ext h)
 
+/-- The cotangent bundle of a `C^2` manifold is a `C^1` manifold. This is a case of the general
+instance for total spaces of vector bundles. It is declared again so that a search for it asks
+only for the order of `M`, and does not search the orders of the bundle of functionals. -/
+instance isManifold_one [IsManifold I 2 M] :
+    IsManifold (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) 1 (CotangentBundle I M) :=
+  inferInstance
+
 variable [IsManifold I 1 M]
 
 /-- Read in the tangent trivialization at `x`, a covector at `x` itself is its own coordinate
