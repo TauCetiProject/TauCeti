@@ -122,6 +122,14 @@ theorem bsymbEquivMulActionHom_apply (ψ : bsymb ρ) (x : OnePoint ℚ) :
     bsymbEquivMulActionHom ρ ψ x = ψ.val x :=
   (rfl)
 
+/-- The boundary symbol associated to an equivariant map has the same cusp values. -/
+@[simp]
+theorem bsymbEquivMulActionHom_symm_apply :
+    letI : MulAction Γ V := MulAction.compHom V ρ
+    ∀ (f : OnePoint ℚ →[Γ] V) (x : OnePoint ℚ),
+      ((bsymbEquivMulActionHom ρ).symm f).val x = f x :=
+  (fun _ _ ↦ rfl)
+
 end AddCommMonoid
 
 /-! ### Restriction of functions on the cusps to degree-zero divisors -/
