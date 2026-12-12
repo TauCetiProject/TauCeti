@@ -162,6 +162,6 @@ theorem volume_nearTripleSet_le {d : ℕ} {X : Type*} [NormedAddCommGroup X] [Pr
   have hball := volume_sum_norm_sq_le (ι := Fin N) (κ := Fin d) hR
   rw [Fintype.card_fin, Fintype.card_fin] at hball
   refine (pi_nearTripleSet_le volume volume ε η R K N).trans ?_
-  exact mul_le_mul' (mul_le_mul' le_rfl (pow_le_pow_left' hshell 2)) hball.le
+  exact mul_le_mul' (mul_le_mul' le_rfl (pow_le_pow_left hshell 2)) hball.le
 
 end TauCeti.HardSphere
