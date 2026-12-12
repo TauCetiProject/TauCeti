@@ -23,8 +23,9 @@ to it verbatim.
 This file compares the unitization relation with the target-unitary one. For a unital target
 the two relations agree: a unitary `w` of `B⁺` maps to a unitary of `B` under the unital map
 `B⁺ → B` extending the identity, and a unitary `u` of `B` gives the unitary
-`u + (1 - 1_B)` of `B⁺`, which acts on `B` by the same conjugation. Unlike the target-unitary
-relation, the unitization relation is preserved by postcomposition with every star
+`u + (1 - 1_B)` of `B⁺`, which acts on `B` by the same conjugation. The unital extensions are
+equivalent exactly when the original maps are equivalent (`unitization_iff_starMap`). Unlike the
+target-unitary relation, the unitization relation is preserved by postcomposition with every star
 homomorphism, since star homomorphisms extend unitally to unitizations.
 
 The unitization relation is the one in which approximate unitary equivalence of
@@ -91,5 +92,40 @@ theorem unitization_postcomp
   simpa only [NonUnitalStarAlgHom.comp_assoc] using
     h.postcomp_of_comp_eq (κ := (Unitization.inrNonUnitalStarAlgHom ℂ C).comp ρ)
       (Unitization.starMap ρ).toNonUnitalStarAlgHom (NonUnitalStarAlgHom.ext fun _ ↦ by simp)
+
+/-- Approximate unitary equivalence with unitization unitaries is equivalent to approximate
+unitary equivalence of the unital extensions, with unitaries in the same unitization. -/
+theorem unitization_iff_starMap :
+    ApproximatelyUnitarilyEquivalent ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp φ)
+        ((Unitization.inrNonUnitalStarAlgHom ℂ B).comp ψ) ↔
+      ApproximatelyUnitarilyEquivalent (Unitization.starMap φ).toNonUnitalStarAlgHom
+        (Unitization.starMap ψ).toNonUnitalStarAlgHom := by
+  constructor
+  · intro h
+    classical
+    rw [approximatelyUnitarilyEquivalent_def] at h ⊢
+    intro F ε hε
+    obtain ⟨u, hu⟩ := h (F.image (fun x : Unitization ℂ A ↦ x.snd)) ε hε
+    refine ⟨u, fun x hx ↦ ?_⟩
+    let e := Unitary.conjStarAlgAut ℂ (Unitization ℂ B) u
+    have he (θ : A →⋆ₙₐ[ℂ] B) :
+        e (Unitization.starMap θ x) =
+          Unitization.inl x.fst + e (θ x.snd : Unitization ℂ B) := by
+      conv_lhs => rw [← Unitization.inl_fst_add_inr_snd_eq x]
+      simp only [map_add, Unitization.starMap_inr,
+        ← Unitization.algebraMap_eq_inl, AlgHomClass.commutes]
+    have hdiff : e (Unitization.starMap φ x) - Unitization.starMap ψ x =
+        e (φ x.snd : Unitization ℂ B) - (ψ x.snd : Unitization ℂ B) := by
+      rw [he]
+      conv_lhs => arg 2; rw [← Unitization.inl_fst_add_inr_snd_eq x]
+      simp [Unitization.algebraMap_eq_inl]
+    have hn : ‖e (Unitization.starMap φ x) - Unitization.starMap ψ x‖ < ε := by
+      rw [hdiff]
+      simpa only [e, Unitary.conjStarAlgAut_apply, NonUnitalStarAlgHom.comp_apply,
+        Unitization.inrNonUnitalStarAlgHom_apply] using
+        hu x.snd (Finset.mem_image_of_mem _ hx)
+    simpa only [e, Unitary.conjStarAlgAut_apply, StarAlgHom.coe_toNonUnitalStarAlgHom] using hn
+  · intro h
+    convert h.precomp (Unitization.inrNonUnitalStarAlgHom ℂ A) using 1 <;> ext a <;> simp
 
 end TauCeti.ApproximatelyUnitarilyEquivalent
