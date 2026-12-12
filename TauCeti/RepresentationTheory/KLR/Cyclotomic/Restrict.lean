@@ -229,7 +229,8 @@ theorem val_rangeCornerEquiv_symm_mkAlgHom_psi (r : Fin (n - 1)) :
 idempotent: the cyclotomic quotient of weight `Λ'` for `P'` is the quotient of that of weight
 `Λ` for `P` by the complementary central idempotent. -/
 theorem ker_restrictColors :
-    RingHom.ker (restrictColors (n := n) f hQ hΛ) =
+    RingHom.ker (restrictColors (n := n) f hQ hΛ :
+        CyclotomicQuiverHeckeAlgebra P n Λ →+* CyclotomicQuiverHeckeAlgebra P' n Λ') =
       Ideal.span {1 - mkAlgHom (rangeIdempotent P f)} :=
   IsIdempotentElem.ker_eq_span_one_sub_of_injective_restrictCorner k
     (isIdempotentElem_mkAlgHom_rangeIdempotent P n Λ f)

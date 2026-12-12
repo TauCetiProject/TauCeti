@@ -139,8 +139,8 @@ private theorem memLp_edist_of_ae_isGeodesicSegment [SFinite π] (hp : 1 ≤ p)
     (eLpNorm_comp_measurePreserving hz.aestronglyMeasurable
       (hπ.measurePreserving_fst.prod hπ.measurePreserving_fst)).trans_ne hz.eLpNorm_ne_top
   rw [gromovWassersteinDistortion_def] at hdis
-  exact (ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hdis, hX⟩)
-    (hle.trans (eLpNorm_add_le hp))).lt_top
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+    (ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hdis, hX⟩) (hle.trans (eLpNorm_add_le hp))).lt_top
 
 end Interpolation
 
