@@ -8,7 +8,8 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import TauCeti.RingTheory.MvPolynomial.Evaluation.BlockValuation
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
+import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 
 /-!
 # Testing Schur jets on products of bideterminants
@@ -48,25 +49,29 @@ theorem exists_valuation_jetPairing_prod_schurMatrix_le_valuation_jetPairing_pro
         v (jetPairing (∏ s, schurMatrix (μ s) (Z s) (T s) (U s)) F) ≤
           v (jetPairing (∏ s, evalVector (μ s) (hμ s)
             (Z s * (Y s).map (C.comp v.valuationSubring.subtype)) (T s)) F) := by
-  let P (s : S) (j : BoundedSSYT N (μ s)) :=
-    bideterminant v.valuationSubring (μ s) (hμ s) (ssytFilling j)
-  have hP (s : S) : LinearIndependent (ResidueField v.valuationSubring)
-      (fun j ↦ MvPolynomial.map (residue v.valuationSubring) (P s j)) := by
-    simpa only [P, map_bideterminant] using
-      linearIndependent_bideterminant_ssytFilling (ResidueField v.valuationSubring) N (μ s) (hμ s)
+  let Q (j : ∀ s, BoundedSSYT N (μ s)) :=
+    ∏ s, rename (Sigma.mk s) (bideterminant v.valuationSubring (μ s) (hμ s) (ssytFilling (j s)))
+  have hQ : LinearIndependent (ResidueField v.valuationSubring)
+      (fun j ↦ MvPolynomial.map (residue v.valuationSubring) (Q j)) := by
+    simpa only [Q, map_prod, map_rename, map_bideterminant] using
+      linearIndependent_prod_rename_bideterminant_ssytFilling (R := ResidueField v.valuationSubring)
+        (fun _ ↦ N) (fun _ ↦ n) μ hμ
   let c (j : ∀ s, BoundedSSYT N (μ s)) :=
     jetPairing (∏ s, schurMatrix (μ s) (Z s) (T s) (j s)) F
-  obtain ⟨x, hx⟩ := v.exists_map_sum_mul_prod_eval_eq_sup P hP c
-  let Y (s : S) := Matrix.of fun a b ↦ x s (a, b)
+  obtain ⟨x, _, hx⟩ := v.exists_isUnit_eval_and_map_sum_mul_eval_eq_sup Q hQ 1 (by simp) c
+  simp only [Q, map_prod, eval_rename] at hx
+  push_cast at hx
+  let Y (s : S) := Matrix.of fun a b ↦ x ⟨s, (a, b)⟩
   refine ⟨Y, fun U ↦ ?_⟩
   rw [← congrFun (kroneckerPi_schurMatrix_mulVec_prod_evalVector hμ Z
     (fun s ↦ (Y s).map (C.comp v.valuationSubring.subtype))) T]
   have heval (s : S) (j : BoundedSSYT N (μ s)) :
       evalVector (μ s) (hμ s) ((Y s).map ((C (σ := σ)).comp v.valuationSubring.subtype)) j =
-        C (eval (x s) (P s j) : K) := by
+        C (eval (x ∘ Sigma.mk s)
+          (bideterminant v.valuationSubring (μ s) (hμ s) (ssytFilling j)) : K) := by
     rw [evalVector_map, Function.comp_apply, evalVector_apply]
     simp only [Y, Matrix.of_apply, Prod.mk.eta, RingHom.comp_apply,
-      ValuationSubring.subtype_apply, P]
+      ValuationSubring.subtype_apply, Function.comp_def]
   simp only [Matrix.mulVec, dotProduct, Matrix.kroneckerPi_apply, heval, ← map_prod,
     mul_comm _ (C _), ← smul_eq_C_mul]
   have hU := Finset.le_sup (f := fun j ↦ v (c j)) (Finset.mem_univ U)
