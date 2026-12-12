@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import Mathlib.Tactic.Ring
 
 /-!
 # The real matrix of multiplication by a complex number
@@ -15,6 +16,11 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 Multiplication by a complex number `α` is a real-linear endomorphism of `ℂ`. If `α` is not real,
 it acts on no nonzero vector by a real scalar, so its matrix in any `ℝ`-basis of `ℂ` has nonzero
 off-diagonal entries (`Complex.toMatrix_mulLeft_apply_ne_zero`).
+
+In any `ℝ`-basis of `ℂ`, the matrix `J` of multiplication by `I` squares to `-1`
+(`Complex.toMatrix_mulLeft_I_mul_self`), and the real matrices commuting with `J` are exactly the
+matrices of the `ℂ`-linear endomorphisms of `ℂ`, the multiplications by complex numbers
+(`Complex.eq_toMatrix_mulLeft_of_commute`).
 -/
 
 public section
@@ -35,5 +41,38 @@ theorem toMatrix_mulLeft_apply_ne_zero (b : Module.Basis (Fin 2) ℝ ℂ) {α : 
       revert hij hl
       fin_cases i <;> fin_cases j <;> fin_cases l <;> simp
     rw [h0, zero_smul]
+
+/-- In any `ℝ`-basis of `ℂ`, the matrix of multiplication by `I` squares to `-1`. -/
+theorem toMatrix_mulLeft_I_mul_self (b : Module.Basis (Fin 2) ℝ ℂ) :
+    LinearMap.toMatrix b b (LinearMap.mulLeft ℝ I) *
+        LinearMap.toMatrix b b (LinearMap.mulLeft ℝ I) = -1 := by
+  rw [← LinearMap.toMatrix_mul, Module.End.mul_eq_comp, ← LinearMap.mulLeft_mul, I_mul_I]
+  ext i j
+  simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+
+/-- A real matrix commuting with the matrix of multiplication by `I` in an `ℝ`-basis `b` of `ℂ` is
+the matrix of multiplication by a complex number: the matrix of a `ℂ`-linear endomorphism of
+`ℂ`. -/
+theorem eq_toMatrix_mulLeft_of_commute (b : Module.Basis (Fin 2) ℝ ℂ)
+    {A : Matrix (Fin 2) (Fin 2) ℝ}
+    (hA : Commute A (LinearMap.toMatrix b b (LinearMap.mulLeft ℝ I))) :
+    A = LinearMap.toMatrix b b (LinearMap.mulLeft ℝ (Matrix.toLin b b A 1)) := by
+  set T := Matrix.toLin b b A
+  have hT : T ∘ₗ LinearMap.mulLeft ℝ I = LinearMap.mulLeft ℝ I ∘ₗ T := by
+    apply (LinearMap.toMatrix b b).injective
+    rw [LinearMap.toMatrix_comp b b b, LinearMap.toMatrix_comp b b b, LinearMap.toMatrix_toLin]
+    exact hA.eq
+  have hTI : T I = I * T 1 := by
+    simpa using LinearMap.congr_fun hT 1
+  -- `T` is determined by `T 1` and `T I`, so it is multiplication by `T 1`
+  have hTz : T = LinearMap.mulLeft ℝ (T 1) := by
+    refine LinearMap.ext fun z ↦ ?_
+    have hz : z = z.re • (1 : ℂ) + z.im • I := by
+      simp [real_smul, re_add_im]
+    rw [hz]
+    simp only [map_add, map_smul, hTI]
+    simp only [LinearMap.mulLeft_apply, real_smul]
+    ring
+  rw [← hTz, LinearMap.toMatrix_toLin]
 
 end Complex

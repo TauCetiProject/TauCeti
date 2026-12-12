@@ -11,14 +11,12 @@ public import Mathlib.Algebra.Group.Even
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Span.Defs
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
-import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.Matrix.Spanning
 
 /-!
@@ -36,8 +34,6 @@ complex multiplications.
 
 ## Main declarations
 
-* `Matrix.mem_span_range_map_map_algebraMap`: a matrix over `K` is a `K`-linear combination of its
-  shadows under the `k`-linear forms `K → k`.
 * `TauCeti.eq_top_of_not_commute_of_mul_self_eq_neg_one`: a subspace of `M₂(K)` closed under
   commutators which contains `1`, `J` and a matrix not commuting with `J` is everything.
 * `TauCeti.eq_top_of_forall_map_mem_of_mul_self_eq_neg_one`: the statement over `k` above.
@@ -47,7 +43,8 @@ complex multiplications.
 The shadows of a matrix `X` over `K` determine it: `X` is a `K`-linear combination of the matrices
 `(X.map π).map (algebraMap k K)` (`Matrix.mem_span_range_map_map_algebraMap`), because the entries
 of `X` lie in a finite-dimensional `k`-subspace of `K` whose coordinate forms extend to `K`. So the
-`K`-span `V` of `L` is a Lie subalgebra of `M₂(K)` containing `1` and `J`.
+`K`-span `V` of `L` contains `1` and `J`, and it is closed under commutators
+(`Matrix.mul_sub_mul_mem_span_range_map`).
 
 If a matrix `X` of `L` does not commute with `J`, then `Y = X + J X J`, which is `-1/2` times the
 double commutator of `X` with `J`, is nonzero and anticommutes with `J`, and `J Y` is the commutator
@@ -61,44 +58,6 @@ scalar, so `J` is a scalar `c` with `c ^ 2 = -1`, which is impossible.
 public section
 
 open Submodule
-
-namespace Matrix
-
-variable {k K : Type*} [Field k] [Field K] [Algebra k K]
-
-/-- **A matrix is a combination of its shadows.** A matrix `X` over a field extension `K` of `k`
-is a `K`-linear combination of the matrices `(X.map π).map (algebraMap k K)`, for `k`-linear forms
-`π : K → k`. -/
-theorem mem_span_range_map_map_algebraMap {m n : Type*} [Finite m] [Finite n]
-    (X : Matrix m n K) :
-    X ∈ span K (Set.range fun π : K →ₗ[k] k ↦ (X.map π).map (algebraMap k K)) := by
-  have := Fintype.ofFinite m
-  have := Fintype.ofFinite n
-  -- the entries of `X` lie in a finite-dimensional `k`-subspace `U` of `K`
-  let U := span k (Set.range fun ij : m × n ↦ X ij.1 ij.2)
-  have : FiniteDimensional k U := FiniteDimensional.span_of_finite k (Set.finite_range _)
-  let b := Module.finBasis k U
-  choose π hπ using fun i ↦ LinearMap.exists_extend (b.coord i)
-  have hX : X = ∑ i, (b i : K) • (X.map (π i)).map (algebraMap k K) := by
-    ext p q
-    have hmem : X p q ∈ U := subset_span ⟨(p, q), rfl⟩
-    have hsum : ∑ i, b.repr ⟨X p q, hmem⟩ i • (b i : K) = X p q := by
-      simpa only [Submodule.coe_sum, Submodule.coe_smul] using
-        congrArg Subtype.val (b.sum_repr ⟨X p q, hmem⟩)
-    refine hsum.symm.trans ?_
-    rw [Matrix.sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hπi : π i (X p q) = b.repr ⟨X p q, hmem⟩ i := by
-      rw [← Module.Basis.coord_apply, ← hπ i]
-      rfl
-    rw [Matrix.smul_apply, Matrix.map_apply, Matrix.map_apply, hπi, Algebra.smul_def,
-      smul_eq_mul, mul_comm]
-  have hmem : ∑ i, (b i : K) • (X.map (π i)).map (algebraMap k K) ∈
-      span K (Set.range fun π : K →ₗ[k] k ↦ (X.map π).map (algebraMap k K)) :=
-    Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (subset_span (Set.mem_range_self (π i)))
-  rwa [← hX] at hmem
-
-end Matrix
 
 namespace TauCeti
 
@@ -201,40 +160,6 @@ theorem eq_top_of_not_commute_of_mul_self_eq_neg_one (hK : ¬IsSquare (-1 : K))
   simp only [Matrix.range_cons, Matrix.range_empty, Set.union_empty, Set.singleton_union,
     Set.insert_subset_iff, Set.singleton_subset_iff, SetLike.mem_coe]
   exact ⟨h1, hJV, hYV, hJYV⟩
-
-omit [DecidableEq n] in
-/-- The `K`-span of a `k`-subspace of `Mₙ(k)` closed under commutators is closed under
-commutators. -/
-private theorem mul_sub_mul_mem_span_range_map {L : Submodule k (Matrix n n k)}
-    (hL : ∀ A ∈ L, ∀ B ∈ L, A * B - B * A ∈ L) {X Z : Matrix n n K}
-    (hX : X ∈ span K (Set.range fun A : L ↦ (A : Matrix n n k).map (algebraMap k K)))
-    (hZ : Z ∈ span K (Set.range fun A : L ↦ (A : Matrix n n k).map (algebraMap k K))) :
-    X * Z - Z * X ∈ span K (Set.range fun A : L ↦ (A : Matrix n n k).map (algebraMap k K)) := by
-  classical
-  induction hX using span_induction with
-  | mem X hX =>
-    obtain ⟨⟨A, hA⟩, rfl⟩ := hX
-    induction hZ using span_induction with
-    | mem Z hZ =>
-      obtain ⟨⟨B, hB⟩, rfl⟩ := hZ
-      dsimp only
-      rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, ← map_mul, ← map_mul,
-        ← map_sub, RingHom.mapMatrix_apply]
-      exact subset_span ⟨⟨_, hL A hA B hB⟩, rfl⟩
-    | zero => simp
-    | add Z Z' _ _ hZ hZ' =>
-      convert add_mem hZ hZ' using 1
-      noncomm_ring
-    | smul c Z _ hZ =>
-      convert smul_mem _ c hZ using 1
-      rw [Matrix.mul_smul, Matrix.smul_mul, smul_sub]
-  | zero => simp
-  | add X X' _ _ hX hX' =>
-    convert add_mem hX hX' using 1
-    noncomm_ring
-  | smul c X _ hX =>
-    convert smul_mem _ c hX using 1
-    rw [Matrix.mul_smul, Matrix.smul_mul, smul_sub]
 
 /-- **A Lie subalgebra of `𝔤𝔩₂(k)` meeting a complex structure.** Let `k ⊆ K` be fields with `-1`
 not a square in `K`, and let `J ∈ M₂(K)` satisfy `J * J = -1`. Let `L` be a `k`-subspace of
