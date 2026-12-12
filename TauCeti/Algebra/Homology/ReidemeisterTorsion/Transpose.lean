@@ -134,40 +134,23 @@ private theorem dualBasis_det_mul_det_rev {p m q : ℕ} (b : Basis (Fin (q + m +
       1 := by
   set u := Fin.append (Fin.append (fun a ↦ U (Fin.natAdd (p + m) a))
     (fun a ↦ U (Fin.castAdd q (Fin.natAdd p a)))) fun a ↦ U (Fin.castAdd q (Fin.castAdd m a))
-  have hP (i j : Fin (q + m + p)) (hij : i < j) : φ i (u j) = 0 := by
-    rw [Fin.lt_def] at hij
-    induction i using Fin.addCases with
-    | left i => induction i using Fin.addCases with
-      | left a => induction j using Fin.addCases with
-        | left j => induction j using Fin.addCases <;>
-          simp only [u, hσ, Fin.append_left, Fin.append_right, Basis.dualBasis_apply_self,
-            Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd] at hij ⊢ <;>
-          split_ifs <;> first | rfl | omega
-        | right l =>
-          simp only [u, hσ, Fin.append_right, Basis.dualBasis_apply_self, Fin.ext_iff,
-            Fin.val_castAdd, Fin.val_natAdd] at hij ⊢; split_ifs <;> first | rfl | omega
-      | right a => induction j using Fin.addCases with
-        | left j => induction j using Fin.addCases with
-          | left l => simp only [Fin.val_castAdd, Fin.val_natAdd] at hij; omega
-          | right l =>
-            simp only [u, Fin.append_left, Fin.append_right, hζz, Fin.ext_iff, Fin.val_castAdd,
-              Fin.val_natAdd] at hij ⊢; split_ifs <;> first | rfl | omega
-        | right l => simp only [u, Fin.append_right, hζb]
-    | right a => induction j using Fin.addCases with
-      | left j => induction j using Fin.addCases <;>
-        simp only [Fin.val_castAdd, Fin.val_natAdd] at hij <;> omega
-      | right l =>
-        simp only [u, hβ, Fin.append_right, Basis.dualBasis_apply_self, Fin.ext_iff,
-          Fin.val_castAdd, Fin.val_natAdd] at hij ⊢; split_ifs <;> first | rfl | omega
-  have hd (i : Fin (q + m + p)) : φ i (u i) = 1 := by
-    induction i using Fin.addCases with
-    | left i => induction i using Fin.addCases with
-      | left a => simp only [u, hσ, Fin.append_left, Basis.dualBasis_apply_self, ↓reduceIte]
-      | right a => simp only [u, Fin.append_left, Fin.append_right, hζz, ↓reduceIte]
-    | right a => simp only [u, hβ, Fin.append_right, Basis.dualBasis_apply_self, ↓reduceIte]
+  -- On and above the diagonal, the matrix of values `φ i (u j)` is the identity matrix: in each
+  -- block of rows this is one of `hσ`, `hζb`, `hζz` or `hβ`.
+  have hφ (i j : Fin (q + m + p)) (hij : i ≤ j) : φ i (u j) = if i = j then 1 else 0 := by
+    -- Split `i` and `j` into their three blocks.
+    revert hij
+    refine Fin.addCases (fun i ↦ Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_) i) (fun a ↦ ?_) i <;>
+    refine Fin.addCases (fun j ↦ Fin.addCases (fun l ↦ ?_) (fun l ↦ ?_) j) (fun l ↦ ?_) j <;>
+    · intro hij
+      simp only [u, hσ, hζb, hζz, hβ, Fin.append_left, Fin.append_right,
+        Basis.dualBasis_apply_self, Fin.le_def, Fin.ext_iff, Fin.val_castAdd, Fin.val_natAdd]
+        at hij ⊢
+      first | omega | split_ifs <;> first | rfl | omega
   rw [Basis.dualBasis_det_mul_det, Matrix.det_of_isLowerTriangular]
-  · exact Finset.prod_eq_one fun i _ ↦ hd i
-  · exact fun i j hij ↦ hP i j (OrderDual.toDual_lt_toDual.1 hij)
+  · exact Finset.prod_eq_one fun i _ ↦ by simp [hφ i i le_rfl]
+  · exact fun i j hij ↦ by
+      have hij := OrderDual.toDual_lt_toDual.1 hij
+      simp [hφ i j hij.le, hij.ne]
 
 /-- The determinant, in a basis `e` identified with the dual basis of `c`, of the family
 `(σ, w, β)` is `(-1) ^ (p * m + p * q + m * q)` times the inverse of the determinant of `U` in `c`.
@@ -215,8 +198,18 @@ private theorem det_dualBasis_rev {N p m q : ℕ} (c : Basis (Fin N) F V) (e : B
     rw [Fin.append_castAdd_natAdd (f := fun j ↦ U (Fin.castAdd q j)),
       Fin.append_castAdd_natAdd (f := U), Basis.det_reindex, Basis.det_reindex,
       Units.smul_def] at h
-    rw [show c'.det u = c.det (u ∘ (finCongr hN : _ → _)) from Basis.det_reindex _ _ _]
-    exact h.trans (by simp; rfl)
+    -- The reindexing of `u` along `hN` is its reindexing along `hN'` after the block reversal.
+    have hu : u ∘ (finCongr hN : _ → _) =
+        (u ∘ Fin.cast (by omega)) ∘ (finCongr hN' : _ → _) := by
+      funext k
+      simp
+    have hU : U ∘ (finCongr hN' : _ → _) = U ∘ Fin.cast hN' := by
+      funext k
+      simp
+    rw [show c'.det u = c.det (u ∘ (finCongr hN : _ → _)) from Basis.det_reindex _ _ _, hu, ← hU]
+    refine h.trans ?_
+    -- The sign `(-1 : ℤˣ) ^ k` acts on `F` by multiplication by `(-1) ^ k`.
+    simp
   rw [h₁, eq_inv_of_mul_eq_one_left h₂, h₃, mul_inv, ← inv_pow, inv_neg, inv_one]
 
 end LinearAlgebra
@@ -224,40 +217,30 @@ end LinearAlgebra
 
 section DualBlocks
 
-variable {κ V W V' W' : Type*}
+variable {V W V' W' : Type*}
   [AddCommGroup V] [Module F V] [AddCommGroup W] [Module F W]
   [AddCommGroup V'] [Module F V'] [AddCommGroup W'] [Module F W']
   {Ψ : W ≃ₗ[F] Dual F V} {Ψ' : W' ≃ₗ[F] Dual F V'} {f : V →ₗ[F] V'} {g : W' →ₗ[F] W}
 
-/-- If a linear map `g` sends every vector of a basis `X` to `0` or into a family `y`, and every
-member of `y` is the image of a vector of `X`, its image is spanned by `y`. -/
-private theorem span_eq_range {ι'' : Type*} {y : ι'' → W} (X : Basis κ F W')
-    (h₁ : ∀ a, ∃ k, g (X k) = y a) (h₂ : ∀ k, g (X k) = 0 ∨ g (X k) ∈ Set.range y) :
-    Submodule.span F (Set.range y) = LinearMap.range g := by
-  rw [X.range_eq_span_comp g]
-  refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
-  · rintro _ ⟨a, rfl⟩
-    obtain ⟨k, hk⟩ := h₁ a
-    exact Submodule.subset_span ⟨k, hk⟩
-  · rintro _ ⟨k, rfl⟩
-    rcases h₂ k with h | h
-    · rw [Function.comp_apply, h]
-      exact Submodule.zero_mem _
-    · exact Submodule.subset_span h
-
-/-- The three-block form of `span_eq_range`: if `g` sends the first block of a basis `X` to `y`
-and kills its other two blocks, its image is spanned by `y`. -/
+/-- The three-block form of `Module.Basis.span_eq_range_of_forall`: if `g` sends the first block of
+a basis `X` to `y` and kills its other two blocks, its image is spanned by `y`. -/
 private theorem span_eq_range_blocks {r a b : ℕ} (X : Basis (Fin (r + a + b)) F W')
     (y : Fin r → W) (h₁ : ∀ l, g (X (Fin.castAdd b (Fin.castAdd a l))) = y l)
     (h₂ : ∀ l, g (X (Fin.castAdd b (Fin.natAdd r l))) = 0)
     (h₃ : ∀ l, g (X (Fin.natAdd (r + a) l)) = 0) :
     Submodule.span F (Set.range y) = LinearMap.range g :=
-  span_eq_range X (fun l ↦ ⟨_, h₁ l⟩) fun k ↦ by
+  X.span_eq_range_of_forall (fun l ↦ ⟨_, h₁ l⟩) fun k ↦ by
     induction k using Fin.addCases with
     | left k => induction k using Fin.addCases with
       | left l => exact .inr ⟨l, (h₁ l).symm⟩
       | right l => exact .inl (h₂ l)
     | right l => exact .inl (h₃ l)
+
+/-- If `g` is the transpose of `f` under identifications `Ψ`, `Ψ'` with duals, a vector killed by
+`g` pairs to `0` with every vector in the image of `f`. -/
+private theorem apply_map_eq_zero_of_map_eq_zero (hfg : ∀ y, Ψ (g y) = (Ψ' y).comp f) {y : W'}
+    (hy : g y = 0) (v : V) : Ψ' y (f v) = 0 := by
+  rw [← LinearMap.comp_apply, ← hfg, hy, map_zero, LinearMap.zero_apply]
 
 /-- Let `g` be the transpose of `f` under identifications `Ψ`, `Ψ'` with duals, and let
 `U = (b, z, s)` and `U' = (b', z', s')` be bases in three blocks. If `f` kills `b` and `z` and sends
@@ -407,19 +390,13 @@ private theorem parityTorsionWithHomology_eq_det_mul_det
     torsionBracketWithHomology_eq_det_append _ _ _ _ _ _ _ _ _ _ hnD₀]
   simp only [Basis.coe_ofSpanEq, Function.comp_apply]
   -- The cycles `z'` kill the boundaries and pair with the cycles `z` to the identity.
-  have hwb₀ (x : D.cycles 0) (v : C.X 1) : Ψ₀ (D.iCycles 0 x) ((C.d 1 0).hom v) = 0 := by
-    have := hΨ₀₁ (D.iCycles 0 x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, D.iCycles_d_apply,
-      map_zero] at this
-    rw [← LinearMap.dualMap_apply, ← this, LinearMap.zero_apply]
-  have hwb₁ (x : D.cycles 1) (v : C.X 0) : Ψ₁ (D.iCycles 1 x) ((C.d 0 1).hom v) = 0 := by
-    have := hΨ₁₀ (D.iCycles 1 x)
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, D.iCycles_d_apply,
-      map_zero] at this
-    rw [← LinearMap.dualMap_apply, ← this, LinearMap.zero_apply]
-  rw [det_dualBasis_rev (c 0) (e 0) U₀ _ (fun k l ↦ by rw [← hs₁]; exact hwb₀ _ _)
+  rw [det_dualBasis_rev (c 0) (e 0) U₀ _ (fun k l ↦ by
+      rw [← hs₁]
+      exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₁) hΨ₀₁ (D.iCycles_d_apply 0 1 _) _)
       (fun k l ↦ by rw [hz₀, pairingEquiv_apply]; exact hzz' 0 k l) hnD₀ hn₀,
-    det_dualBasis_rev (c 1) (e 1) U₁ _ (fun k l ↦ by rw [← hs₀]; exact hwb₁ _ _)
+    det_dualBasis_rev (c 1) (e 1) U₁ _ (fun k l ↦ by
+      rw [← hs₀]
+      exact apply_map_eq_zero_of_map_eq_zero (Ψ := Ψ₀) hΨ₁₀ (D.iCycles_d_apply 1 0 _) _)
       (fun k l ↦ by rw [hz₁, pairingEquiv_apply]; exact hzz' 1 k l) hnD₁ hn₁]
 
 /-- **The torsion with based homology of the dual complex.** Let the differentials of a based

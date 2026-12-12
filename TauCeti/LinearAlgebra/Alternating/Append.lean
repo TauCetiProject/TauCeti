@@ -167,12 +167,12 @@ theorem map_append_append_rev (f : M [⋀^Fin (a + b + c)]→ₗ[R] N) (x : Fin 
   have e₁ : Fin.append (Fin.append z y) (Fin.append x (Fin.elim0 : Fin 0 → M)) ∘
       Fin.cast (by omega) ∘ (finCongr hc : _ → _) =
         Fin.append (Fin.append z y) x ∘ Fin.cast (by omega) := by
-    simp only [Fin.append_elim0, Fin.append_cast_right]
-    rfl
+    funext k
+    simp [Fin.append_elim0]
   have e₂ : Fin.append (Fin.append z x) (Fin.append y (Fin.elim0 : Fin 0 → M)) ∘
       (finCongr hc : _ → _) = Fin.append z (Fin.append x y) ∘ Fin.cast (add_comm (a + b) c) := by
-    simp only [Fin.append_elim0, Fin.append_cast_right, Fin.append_assoc]
-    rfl
+    funext k
+    simp [Fin.append_elim0, Fin.append_assoc]
   simp only [domDomCongr_apply, Function.comp_assoc] at h₂
   rw [e₁, e₂, h₁, smul_smul, ← pow_add] at h₂
   rw [h₂]
