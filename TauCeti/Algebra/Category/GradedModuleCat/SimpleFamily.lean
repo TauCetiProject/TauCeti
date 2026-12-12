@@ -26,8 +26,9 @@ is used both to classify simple modules and to construct their classes in the gr
 group.
 
 Over a field, if a homogeneous left ideal `J` of finite codimension acts by zero on every simple
-finite graded module, then a finite exhaustive family exists, made of composition factors of
-`A ⧸ J` (`TauCeti.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`). For quiver Hecke
+finite graded module, then a finite exhaustive family exists: every simple finite graded module
+is a shift of a simple quotient of `A ⧸ J`, and finitely many of those exist up to isomorphism
+(`TauCeti.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`). For quiver Hecke
 algebras, high powers of the dots generate such an ideal.
 -/
 
@@ -249,8 +250,8 @@ variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
 /-- **Finitely many simple graded modules up to shift.** Let `J` be a homogeneous left ideal of a
 graded algebra over a field, with `A ⧸ J` finite-dimensional, which acts by zero on every simple
 finite graded module. Then a finite family of simple finite graded modules is exhaustive up to
-internal shifts: every simple finite graded module is a shift of a composition factor of `A ⧸ J`.
--/
+internal shifts: every simple finite graded module is a shift of a simple quotient of `A ⧸ J`,
+and the family covers these simple quotients up to isomorphism. -/
 theorem exists_isExhaustiveGradedSimpleFamily_of_finite_quotient (J : Ideal A)
     (hJ : J.IsHomogeneous 𝒜) [Module.Finite k (A ⧸ J)]
     (hann : ∀ M : (gradedFiniteModules 𝒜).FullSubcategory, Simple M.obj →

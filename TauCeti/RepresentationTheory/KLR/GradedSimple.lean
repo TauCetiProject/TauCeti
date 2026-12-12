@@ -56,8 +56,8 @@ is cyclic over that image. Neither the polynomial representation nor the basis t
 For the finiteness up to shift, in a surjective graded image `B` of `Rₙ` the products
 `yᵣ^(nD) e(i) z` with `z` homogeneous span a homogeneous two-sided ideal `J`. It acts by zero on
 every graded simple module, and the quotient `B ⧸ J` is finite over `k` by straightening, since
-its dots are nilpotent. Every graded simple module is then a shift of a composition factor of
-`B ⧸ J`
+its dots are nilpotent. Every graded simple module is then a shift of a simple quotient of
+`B ⧸ J`, and these are finitely many up to isomorphism
 (`TauCeti.exists_isExhaustiveGradedSimpleFamily_of_finite_quotient`).
 
 ## References
@@ -274,8 +274,8 @@ theorem finite_of_simple_content (ν : I →₀ ℕ)
 /-! ### The dot-power ideal -/
 
 /-- The left ideal of `B` spanned by the products `f (yᵣ^(nD) e(i)) z` with `z` homogeneous. It
-is a homogeneous two-sided ideal of finite codimension acting by zero on every graded simple
-module. -/
+is a homogeneous two-sided ideal for every `f`; when `f` is surjective, it has finite codimension
+and acts by zero on every graded simple module. -/
 private def dotPowerIdeal : Ideal B :=
   Ideal.span {x | ∃ (r : Fin n) (i : Fin n → I) (z : B), SetLike.IsHomogeneousElem ℬ z ∧
     x = f (y r ^ (n * ∏ c, A.symmetrizer c) * e i) * z}

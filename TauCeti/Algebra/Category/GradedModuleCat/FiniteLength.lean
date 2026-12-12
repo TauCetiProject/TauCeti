@@ -19,9 +19,9 @@ onto a simple object. No finite-dimensionality or positivity assumption on the a
 needed. These quotients detect nonzero finite graded modules, in particular the degree
 quotients of terms of minimal resolutions.
 
-A finite-dimensional graded module `X` also has only finitely many composition factors: there is
-a finite family of finite-dimensional simple graded modules such that every simple graded module
-receiving a nonzero morphism from `X` is isomorphic to a member
+A finite-dimensional graded module `X` also has only finitely many simple quotients up to
+isomorphism: there is a finite family of finite-dimensional simple graded modules such that every
+simple graded module receiving a nonzero morphism from `X` is isomorphic to a member
 (`TauCeti.GradedModuleCat.exists_fin_family_iso_of_ne_zero_to_simple`). This bounds the simple
 graded modules of an algebra by those of a finite-dimensional quotient.
 
@@ -126,9 +126,10 @@ theorem exists_simple_quotient (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M
 
 /-- **A finite-dimensional graded module has finitely many simple targets.** For `X`
 finite-dimensional over the field `k`, there is a finite family of finite-dimensional simple graded
-modules, the composition factors of `X`, such that every simple graded module receiving a nonzero
-morphism from `X` is isomorphic to a member of the family. No shifts are involved, and nothing is
-assumed about the algebra. -/
+modules such that every simple graded module receiving a nonzero morphism from `X`, that is,
+every simple quotient of `X`, is isomorphic to a member of the family. (The proof collects the
+composition factors of `X`, but the statement only records this coverage of simple quotients.)
+No shifts are involved, and nothing is assumed about the algebra. -/
 theorem exists_fin_family_iso_of_ne_zero_to_simple (X : GradedModuleCat.{v} 𝒜)
     [Module.Finite k X] :
     ∃ (r : ℕ) (S : Fin r → GradedModuleCat.{v} 𝒜), (∀ i, Module.Finite k (S i) ∧ Simple (S i)) ∧
