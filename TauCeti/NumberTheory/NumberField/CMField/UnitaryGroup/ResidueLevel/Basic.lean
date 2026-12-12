@@ -184,24 +184,20 @@ theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
 /-- An integral matrix inserted at a split place reduces to its residue matrix at that coordinate
 and to the identity at every other specified place, provided neither split component occurs
 elsewhere in the family. -/
-theorem residuePi_eq_mulSingle_ofSplitPlace {σ : Type*} [DecidableEq σ]
+@[simp]
+theorem residuePi_ofSplitPlace {σ : Type*} [DecidableEq σ]
     {w : σ → HeightOneSpectrum (𝓞 E)} {x : σ}
     (hw : ∀ j ≠ x, w j ≠ w x) (hc : ∀ j, (w x).conjPlace ≠ w j)
-    {k : GL ι ((w x).adicCompletionIntegers E)} {g : integralAdelicUnitaryGroup E ι}
-    (hg : (g : finiteAdelicUnitaryGroup E ι) = ofSplitPlace E ι (w x) (hc x)
-      (GeneralLinearGroup.map ((w x).adicCompletionIntegers E).subtype k)) :
-    residuePi E ι w g = Pi.mulSingle x (GeneralLinearGroup.map (residue _) k) := by
+    (k : GL ι ((w x).adicCompletionIntegers E)) :
+    residuePi E ι w (ofSplitPlace E ι (w x) (hc x) k) =
+      Pi.mulSingle x (GeneralLinearGroup.map (residue _) k) := by
   ext j : 1
   rw [residuePi_apply, residueProj_apply]
   by_cases hj : j = x
   · subst j
-    have hp : integralProj E ι (w x) g = k := integralProj_eq_iff.mpr (by
-      rw [hg, proj_ofSplitPlace_self])
-    rw [Pi.mulSingle_eq_same, hp]
-  · rw [Pi.mulSingle_eq_of_ne hj]
-    have hp : integralProj E ι (w j) g = 1 := integralProj_eq_iff.mpr (by
-      rw [hg, proj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one])
-    rw [hp, map_one]
+    rw [Pi.mulSingle_eq_same, integralProj_ofSplitPlace_self]
+  · rw [Pi.mulSingle_eq_of_ne hj,
+      integralProj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one]
 
 /-! ### Surjectivity of the reduction at split places -/
 
@@ -286,6 +282,12 @@ variable (E ι w) in
 @[simp]
 theorem residueLevel_top : residueLevel E ι w ⊤ = integralAdelicUnitaryGroup E ι := by
   rw [residueLevel, Subgroup.comap_top, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+
+/-- The bottom residue level is the simultaneous reduction kernel, embedded into the finite
+adelic unitary group. -/
+theorem residueLevel_bot_eq_map_ker :
+    residueLevel E ι w ⊥ = (residuePi E ι w).ker.map (integralAdelicUnitaryGroup E ι).subtype := by
+  rw [residueLevel, MonoidHom.comap_bot]
 
 /-- **`K_H` contains the elements of `K₀` trivial at every `wᵢ`.** -/
 theorem inf_supportedOn_compl_le_residueLevel :
