@@ -355,9 +355,7 @@ theorem epi_firstPresentationMap_of_eq_span
       Ideal.span (G.opposite.piece 1 : Set Aᵐᵒᵖ)) : Epi G.firstPresentationMap := by
   apply (GradedModuleCat.epi_iff_surjective _).2
   intro t
-  have ht := (gradedPositiveMulQuotientMk_eq_zero_iff
-    (SetLike.one_mem_graded G.opposite.piece) t.val).1
-    (by simpa only [LinearMap.mem_ker, gradedPositiveMulQuotientπ_hom] using t.prop)
+  have ht := mem_gradedPositiveMulIdeal_of_kernelObj (SetLike.one_mem_graded G.opposite.piece) t
   rw [h] at ht
   have hr : Ideal.span (G.opposite.piece 1 : Set Aᵐᵒᵖ) ≤ LinearMap.range (wholeMulOp G) := by
     apply Submodule.span_le.2

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
 public import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
+import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
 /-!
 # Graded simple modules of a nonnegatively graded algebra with split degree-zero part
@@ -240,6 +241,13 @@ def gradedPositiveMulQuotientπ (he₀ : e ∈ 𝒜 0) :
 lemma gradedPositiveMulQuotientπ_hom (he₀ : e ∈ 𝒜 0) :
     (gradedPositiveMulQuotientπ he₀).hom = gradedPositiveMulQuotientMk he₀ := (rfl)
 
+/-- An element of the graded kernel of the head projection lies in the positive ideal `A₊e`. -/
+theorem mem_gradedPositiveMulIdeal_of_kernelObj (he₀ : e ∈ 𝒜 0)
+    (x : GradedModuleCat.kernelObj (gradedPositiveMulQuotientπ he₀)) :
+    x.val.val ∈ gradedPositiveMulIdeal 𝒜 e :=
+  (gradedPositiveMulQuotientMk_eq_zero_iff he₀ x.val).1 (by
+    simpa only [LinearMap.mem_ker, gradedPositiveMulQuotientπ_hom] using x.prop)
+
 /-- **The map `Ae / A₊e ⟶ M` sending the class of `x` to `x m`**, for an element `m` of an
 `A`-module `M` killed by `A₊e`. -/
 def gradedPositiveMulQuotientLift (he₀ : e ∈ 𝒜 0) {M : Type*} [AddCommGroup M] [Module A M] (m : M)
@@ -306,28 +314,16 @@ include hneg
 
 /-- In a nonnegatively graded algebra, every element of `A₊e` has vanishing components in all
 degrees `q ≤ 0`. -/
-theorem decompose_eq_zero_of_mem_gradedPositiveMulIdeal {f : A} (hf₀ : f ∈ 𝒜 0) {y : A}
+theorem decompose_eq_zero_of_mem_gradedPositiveMulIdeal {f y : A}
     (hy : y ∈ gradedPositiveMulIdeal 𝒜 f) {q : ℤ} (hq : q ≤ 0) : (decompose 𝒜 y q : A) = 0 := by
-  induction hy using Submodule.span_induction generalizing q with
+  apply mem_positivePart_iff.1 ?_ q hq
+  induction hy using Submodule.span_induction with
   | mem y hy =>
     obtain ⟨p, hp, x, hx, rfl⟩ := hy
-    exact decompose_of_mem_ne 𝒜 (add_zero p ▸ SetLike.GradedMul.mul_mem hx hf₀) (by omega)
-  | zero => simp
-  | add y z _ _ hy hz => simp [hy hq, hz hq]
-  | smul a y _ hy =>
-    rw [smul_eq_mul]
-    induction a using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => simp
-    | add a b ha hb =>
-      rw [add_mul, decompose_add, DirectSum.add_apply, Submodule.coe_add, ha, hb, add_zero]
-    | @homogeneous r a =>
-      obtain ⟨a, ha⟩ := a
-      rcases lt_or_ge r 0 with hr | hr
-      · rw [hneg r hr] at ha
-        simp [(Submodule.mem_bot k).1 ha]
-      · have h := coe_decompose_mul_add_of_left_mem 𝒜 (j := q - r) (b := y) ha
-        rw [add_sub_cancel] at h
-        rw [h, hy (by omega), mul_zero]
+    exact mul_mem_positivePart_of_left hneg (mem_positivePart_of_mem hp hx) f
+  | zero => exact zero_mem _
+  | add _ _ _ _ hx hy => exact add_mem hx hy
+  | smul a y _ hy => exact mul_mem_positivePart_of_right hneg a hy
 
 /-- The degree-zero algebra is the regular head `A / A₊`, as a module over the degree-zero
 subalgebra. The map sends a degree-zero element to its quotient class. -/
@@ -346,8 +342,7 @@ noncomputable def gradeZeroEquivGradedPositiveMulQuotientOne :
   · refine (LinearMap.ker_eq_bot).1 ((Submodule.eq_bot_iff _).2 fun x hx => ?_)
     have hx0 := (gradedPositiveMulQuotientMk_eq_zero_iff
       (SetLike.one_mem_graded 𝒜) ⟨x, by simp⟩).1 hx
-    have hz := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg
-      (SetLike.one_mem_graded 𝒜) hx0 (q := 0) le_rfl
+    have hz := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg hx0 (q := 0) le_rfl
     apply Subtype.ext
     rw [decompose_of_mem_same 𝒜 x.property] at hz
     simpa using hz
@@ -423,7 +418,7 @@ theorem bijective_smulPieceMap_gradedPositiveMulQuotientπ_zero {f : A}
     have hval := congrArg Subtype.val hx'
     rw [GradedModuleCat.coe_smulPieceMap_apply, gradedPositiveMulQuotientπ_hom] at hval
     exact hval
-  have hdecomp := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg hf₀
+  have hdecomp := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg
     ((gradedPositiveMulQuotientMk_eq_zero_iff hf₀ _).1 hxker) le_rfl
   have hxval : ((x : (Ideal.span {f} : Ideal A)) : A) = 0 := by
     simpa only [decompose_of_mem_same 𝒜 hx₀] using hdecomp
@@ -587,7 +582,7 @@ theorem gradedPositiveMulQuotientMk_spanSingletonGenerator_ne_zero {f : A} (hf�
     (hne : f ≠ 0) : gradedPositiveMulQuotientMk hf₀ (spanSingletonGenerator f) ≠ 0 := by
   rw [Ne, gradedPositiveMulQuotientMk_eq_zero_iff, coe_spanSingletonGenerator]
   intro h
-  have h₀ := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg hf₀ h le_rfl
+  have h₀ := decompose_eq_zero_of_mem_gradedPositiveMulIdeal hneg h le_rfl
   rw [decompose_of_mem_same 𝒜 hf₀] at h₀
   exact hne h₀
 

@@ -45,6 +45,15 @@ theorem piece_eq_top_of_concentrated {N : GradedModuleCat.{v} 𝒜} {p : ℤ}
     (hN : ∀ q, q ≠ p → N.grading.piece q = ⊥) : N.grading.piece p = ⊤ :=
   N.grading.isInternal.submodule_eq_top_of_forall_ne hN
 
+/-- Two graded maps agree on a piece whenever the corresponding target piece is zero. -/
+theorem hom_apply_eq_of_piece_eq_bot {M N : GradedModuleCat.{v} 𝒜} {p : ℤ}
+    (hN : N.grading.piece p = ⊥) (f g : M ⟶ N) {x : M} (hx : x ∈ M.grading.piece p) :
+    f.hom x = g.hom x := by
+  have hf := map_mem f hx
+  have hg := map_mem g hx
+  rw [hN, Submodule.mem_bot] at hf hg
+  exact hf.trans hg.symm
+
 /-- The shift `N{j}` of a graded module concentrated in degree `p` is concentrated in degree
 `p + j`. -/
 theorem shiftObj_piece_eq_bot_of_concentrated {N : GradedModuleCat.{v} 𝒜} {p : ℤ}
