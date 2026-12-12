@@ -30,6 +30,8 @@ These are used to count the principal minors of an adjacency matrix.
 
 * `SimpleGraph.isIndepSet_fromRel_iff`: independence in `SimpleGraph.fromRel r` is pairwise
   avoidance of `r`.
+* `SimpleGraph.exists_isNIndepSet_induce_iff` relates independent sets of a given size in
+  an induced graph to those contained in its vertex set.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -84,6 +86,15 @@ theorem isIndepSet_fromRel_iff (r : V → V → Prop) (S : Set V) :
     exact h hx hy hne ⟨hne, Or.inl hxy⟩
   · intro h x hx y hy hne hadj
     exact hadj.2.elim (h hx hy hne) (h hy hx hne.symm)
+
+/-- The graph induced on `u` has an independent set of size `n` exactly when the original
+graph has an independent set of size `n` contained in `u`. -/
+theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) :
+    (∃ s : Finset u, (G.induce u).IsNIndepSet n s) ↔
+      ∃ s : Finset V, (s : Set V) ⊆ u ∧ G.IsNIndepSet n s := by
+  -- An independent set of size `n` witnesses failure of clique-freeness in the complement.
+  simpa only [CliqueFree, induce_compl, isNClique_compl, not_forall, not_not,
+    CliqueFreeOn, exists_prop] using not_congr (Gᶜ.cliqueFree_induce_iff u n)
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :
