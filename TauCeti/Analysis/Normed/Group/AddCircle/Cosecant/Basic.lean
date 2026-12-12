@@ -35,7 +35,7 @@ theorem sum_erase_inv_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι} {x
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖)
     {i : ι} (hi : i ∈ s) :
     ∑ j ∈ s.erase i, (sin (π * (x i - x j)) ^ 2)⁻¹ ≤ π ^ 2 / (12 * δ ^ 2) := by
-  have hw := sum_spacing_div_sin_sq_le (δ := fun _ ↦ δ) hi hδ hsep
+  have hw := sum_erase_div_sin_sq_le (δ := fun _ ↦ δ) hi hδ hsep
   have hsin (j : ι) : sin (π * (x j - x i)) ^ 2 = sin (π * (x i - x j)) ^ 2 := by
     rw [← neg_sub (x i) (x j)]
     simp only [mul_neg, sin_neg, neg_sq]

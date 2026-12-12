@@ -66,12 +66,12 @@ private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : F
       ((hsep j (Finset.mem_of_mem_erase hj) k (Finset.mem_of_mem_erase hk) hne).trans hdist)
       pi_pos.le
 
-/-- The squared cosecant row at `i`, with varying spacing weights `δ j`, is at most
+/-- The sum of squared cosecants over `s.erase i` with weights `δ j` is at most
 `4 / (π² * δ i)`. Each `δ j` is a lower bound for all circular distances from `x j` to the
 other points. Only the reference spacing must be positive; negative weights contribute
-nonpositively and need not be excluded. The proof uses the midpoint integral comparison of
-Montgomery and Vaughan, *Hilbert's inequality* (1974), Lemma 2. -/
-theorem sum_spacing_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
+nonpositively and need not be excluded. This is the diagonal estimate from Montgomery and
+Vaughan, *Hilbert's inequality* (1974), Lemma 2. -/
+theorem sum_erase_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
     {x δ : ι → ℝ} {i : ι} (hi : i ∈ s) (hδi : 0 < δ i)
     (hsep : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ j ≤ ‖((x j - x k : ℝ) : UnitAddCircle)‖) :
     ∑ j ∈ s.erase i, δ j / sin (π * (x j - x i)) ^ 2 ≤ 4 / (π ^ 2 * δ i) := by
