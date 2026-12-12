@@ -108,6 +108,46 @@ theorem mkAlgHom_eq_zero_of_mem_blockCyclotomicRelations {n m : ℕ} (h : 0 + n 
 
 end TauCeti.KLR.QuiverHeckeAlgebra
 
+namespace TauCeti.KLR.QuiverHeckeAlgebra
+
+open scoped TensorProduct
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n m : ℕ}
+
+/-- Right multiplication by the image of concatenation preserves the relations imposed on the
+initial block. -/
+theorem mul_concat_mem_blockCyclotomicRelations {s : QuiverHeckeAlgebra P (n + m)}
+    (hs : s ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega))
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    s * concat P n m x ∈ blockCyclotomicRelations P Λ 0 n (n + m) (by omega) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul z w =>
+    rw [concat_tmul, ← mul_assoc]
+    exact mul_disjoint_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _
+      (mul_blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + m) _ hs z) (b := n) (l := m) _
+      (.inl (by omega)) w
+  | add x x' hx hx' =>
+    rw [map_add, mul_add]
+    exact add_mem hx hx'
+
+variable (P Λ) in
+/-- On at least one block strand, the cyclotomic factor is one of the initial-block relations. -/
+theorem cyclotomicFactor_mem_blockCyclotomicRelations (hn : 0 < n) :
+    cyclotomicFactor P Λ n ∈ blockCyclotomicRelations P Λ 0 n (n + 1) (by omega) := by
+  rw [cyclotomicFactor_def]
+  refine sum_mem fun i _ ↦ ?_
+  have h : y 0 ^ Λ (i 0) * e i = e i * blockMap P 0 n (n + 1) (by omega)
+      (y ⟨0, hn⟩ ^ Λ (i ⟨0, by omega⟩) * e fun r : Fin n ↦ i ⟨r, by omega⟩) := by
+    rw [map_mul, map_pow, blockMap_y, ← mul_assoc, ← ((commute_y_e _ i).pow_left _).eq,
+      mul_assoc, e_mul_blockMap_e]
+    simp
+  rw [h]
+  exact Submodule.smul_mem _ _ (blockMap_mem_blockCyclotomicRelations P Λ 0 n (n + 1) _
+    (y_pow_mul_e_mem_cyclotomicIdeal Λ ⟨0, hn⟩ rfl fun r : Fin n ↦ i ⟨r, by omega⟩))
+
+end TauCeti.KLR.QuiverHeckeAlgebra
+
 namespace TauCeti.KLR
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]

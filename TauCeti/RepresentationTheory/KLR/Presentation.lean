@@ -523,6 +523,11 @@ theorem e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
     rw [← mul_assoc, e_mul_psi, mul_assoc, ih, ← mul_assoc, Equiv.Perm.coe_mul,
       Function.comp_assoc]
 
+/-- A product of crossings commutes with an element commuting with each of its letters. -/
+theorem commute_psi_prod {x : QuiverHeckeAlgebra P n} {ω : List (Fin (n - 1))}
+    (h : ∀ j ∈ ω, Commute x (psi j)) : Commute x (ω.map psi).prod :=
+  Commute.list_prod_right _ _ (List.forall_mem_map.mpr h)
+
 /-- A crossing of two strands of equal colour commutes with the sequence idempotent. -/
 theorem commute_psi_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
     (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
@@ -633,6 +638,28 @@ theorem diagonal_mul_psi_assoc (f : (Fin n → I) → k) (r : Fin (n - 1))
     diagonal f * (psi r * z) =
       psi r * (diagonal (fun i => f (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) * z) := by
   rw [← mul_assoc, diagonal_mul_psi, mul_assoc]
+
+/-- Diagonal elements move past a product of crossings, with the colours permuted by the
+inverse of the corresponding product of adjacent transpositions. -/
+theorem diagonal_mul_psi_prod (f : (Fin n → I) → k) (ω : List (Fin (n - 1))) :
+    diagonal (P := P) f * (ω.map psi).prod =
+      (ω.map psi).prod *
+        diagonal (fun i => f (i ∘ ⇑(ω.map fun r : Fin (n - 1) =>
+          Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod⁻¹)) := by
+  induction ω generalizing f with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.map_cons, List.prod_cons]
+    rw [diagonal_mul_psi_assoc, ih, ← mul_assoc, mul_inv_rev, Equiv.swap_inv,
+      Equiv.Perm.coe_mul]
+    simp only [Function.comp_assoc]
+
+/-- The same-colour idempotent of a crossing is the diagonal element of the indicator of equal
+adjacent colours. -/
+theorem sameColorIdempotent_eq_diagonal (r : Fin (n - 1)) :
+    sameColorIdempotent P r =
+      diagonal fun i => if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0 := by
+  simp [sameColorIdempotent_def, diagonal_def, ite_smul]
 
 theorem diagonal_mul_y_assoc (f : (Fin n → I) → k) (r : Fin n) (z : QuiverHeckeAlgebra P n) :
     diagonal f * (y r * z) = y r * (diagonal f * z) := by
