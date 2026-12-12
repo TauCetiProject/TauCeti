@@ -29,7 +29,7 @@ product vector fields along it.
 * Its differential at `z` is the product of the differentials of `h₁` at `z.1` and of `h₂` at
   `z.2` (`Diffeomorph.mfderiv_prodCongrChartedSpaceProd`).
 * The pullback of a product field `(X, Y)` is the product of the pullbacks
-  (`TauCeti.Manifold.mpullback_prodCongrChartedSpaceProd_prodVectorField`).
+  (`Diffeomorph.mpullback_prodCongrChartedSpaceProd_prodVectorField`).
 -/
 
 public section
@@ -86,21 +86,10 @@ theorem mfderiv_prodCongrChartedSpaceProd (hn : n ≠ 0) (z : M × N) :
   rw [coe_prodCongrChartedSpaceProd, modelWithCornersSelf_prod, modelWithCornersSelf_prod]
   exact mfderiv_prodMap (h₁.mdifferentiable hn _) (h₂.mdifferentiable hn _)
 
-end Diffeomorph
-
-namespace TauCeti.Manifold
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E E' F F' : Type*} [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
-  [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {M N M' N' : Type*}
-  [TopologicalSpace M] [ChartedSpace E M] [TopologicalSpace N] [ChartedSpace E' N]
-  [TopologicalSpace M'] [ChartedSpace F M'] [TopologicalSpace N'] [ChartedSpace F' N']
-  {n : ℕ∞ω}
-
+open TauCeti.Manifold in
 /-- **The pullback of a product field along a product of diffeomorphisms** is the product of the
 pullbacks: `(h₁ × h₂)^* (X, Y) = (h₁^* X, h₂^* Y)`. -/
-theorem mpullback_prodCongrChartedSpaceProd_prodVectorField
-    (h₁ : M ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, F)⟯ M') (h₂ : N ≃ₘ^n⟮𝓘(𝕜, E'), 𝓘(𝕜, F')⟯ N') (hn : n ≠ 0)
+theorem mpullback_prodCongrChartedSpaceProd_prodVectorField (hn : n ≠ 0)
     (X : (x : M') → TangentSpace 𝓘(𝕜, F) x) (Y : (y : N') → TangentSpace 𝓘(𝕜, F') y) :
     VectorField.mpullback 𝓘(𝕜, E × E') 𝓘(𝕜, F × F') (h₁.prodCongrChartedSpaceProd h₂)
         (prodVectorField X Y) =
@@ -110,7 +99,7 @@ theorem mpullback_prodCongrChartedSpaceProd_prodVectorField
   -- Both sides are carried to `(X (h₁ z.1), Y (h₂ z.2))` by the invertible differential at `z`.
   refine ((h₁.prodCongrChartedSpaceProd h₂).isInvertible_mfderiv (x := z) hn).injective ?_
   refine ((h₁.prodCongrChartedSpaceProd h₂).mfderiv_apply_mpullback hn _ z).trans ?_
-  rw [Diffeomorph.mfderiv_prodCongrChartedSpaceProd _ _ hn]
+  rw [mfderiv_prodCongrChartedSpaceProd _ _ hn]
   refine Prod.ext ?_ ?_
   · refine (prodVectorField_fst X Y _).trans <|
       (h₁.mfderiv_apply_mpullback hn X z.1).symm.trans ?_
@@ -121,4 +110,4 @@ theorem mpullback_prodCongrChartedSpaceProd_prodVectorField
     exact (congrArg (fun v : E' ↦ mfderiv 𝓘(𝕜, E') 𝓘(𝕜, F') h₂ z.2 v)
       (prodVectorField_snd _ _ z)).symm
 
-end TauCeti.Manifold
+end Diffeomorph

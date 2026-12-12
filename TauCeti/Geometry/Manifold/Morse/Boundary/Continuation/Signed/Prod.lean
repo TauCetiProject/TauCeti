@@ -17,13 +17,15 @@ with pseudo-gradients `X₀` and `X₁` adapted to them and orientation data `�
 likewise `g₀`, `g₁`, `Y₀`, `Y₁`, `𝔬₀'` and `𝔬₁'`. On `M × N` the separated sums
 `fᵢ ∘ Prod.fst + gᵢ ∘ Prod.snd` carry the product fields `(Xᵢ, Yᵢ)` and the product orientation
 data (`TauCeti.MorseOrientation.prod`). The integral continuation map along a diffeomorphism `Φ`
-(`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap`) counts the points of
-`W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))` with signs, for the orientation data of the target pulled back
-along `Φ`. This file proves that along a product `Φ = Φ₁ × Φ₂` of diffeomorphisms of the factors
-(`Diffeomorph.prodCongrChartedSpaceProd`) the integral continuation map of the product data is the
-tensor product of the integral continuation maps of the factors, over every commutative ring:
+(`TauCeti.IsAdaptedPseudoGradient.signedContinuationMap`) has as coefficients the signed pair
+coefficients of `(X₀, Φ^* X₁)`, for the orientation data of the target pulled back along `Φ`; when
+`(X₀, Φ^* X₁)` is a Morse–Smale pair, they count the points of `W^u_{X₀}(p) ∩ Φ⁻¹ (W^s_{X₁}(q))`
+with signs. This file proves that along a product `Φ = Φ₁ × Φ₂` of diffeomorphisms of the factors
+(`Diffeomorph.prodCongrChartedSpaceProd`) the integral continuation map `C` of the product data is
+the tensor product of the integral continuation maps `C₁` along `Φ₁` and `C₂` along `Φ₂` of the
+factors, over every commutative ring:
 
-`Φ (c ⊗ d) = Φ₁ c ⊗ Φ₂ d`
+`C (c ⊗ d) = C₁ c ⊗ C₂ d`
 
 (`TauCeti.IsAdaptedPseudoGradient.morseChainProdEquiv_comp_signedContinuationMap`), under the
 identification of the Morse chains of a separated sum with the tensor product of the chains of the
@@ -31,7 +33,7 @@ summands (`TauCeti.morseChainProdEquiv`). This is the product formula for the co
 Morse homology on a product, extending the one for signed pair maps
 (`TauCeti.IsAdaptedPseudoGradient.morseChainProdEquiv_comp_signedPairMap`) to continuation maps
 along diffeomorphisms. In particular, along `id × Φ₂` with a single Morse–Smale
-pseudo-gradient on the first factor, it is `1 ⊗ Φ₂`
+pseudo-gradient on the first factor, it is `1 ⊗ C₂`
 (`IsMorseSmale.morseChainProdEquiv_comp_signedContinuationMap_prod_self_left` in the namespace
 `TauCeti.IsAdaptedPseudoGradient`), which compares two separated sums `f ∘ Prod.fst + g₀ ∘ Prod.snd`
 and `f ∘ Prod.fst + g₁ ∘ Prod.snd` through a continuation of the second factor alone.
@@ -39,7 +41,7 @@ and `f ∘ Prod.fst + g₁ ∘ Prod.snd` through a continuation of the second fa
 **Pulling back the product data.** The integral continuation coefficient along `Φ` is the signed
 pair coefficient of `(X₀ × Y₀, Φ^* (X₁ × Y₁))`, for the product orientation data of the target
 pulled back along `Φ`. The pulled-back product field is the product of the pulled-back fields
-(`TauCeti.Manifold.mpullback_prodCongrChartedSpaceProd_prodVectorField`), and the pullback of a
+(`Diffeomorph.mpullback_prodCongrChartedSpaceProd_prodVectorField`), and the pullback of a
 product of Morse charts has the same chart as the product of the pulled-back charts
 (`TauCeti.MorseChart.pullback_prod_toChart`). The two Morse charts differ only in the order in
 which the pullback and the product are taken, so the change of negative coordinates between them
@@ -57,8 +59,6 @@ coefficients of the factors (`TauCeti.IsAdaptedPseudoGradient.signedContinuation
 
 ## Main results
 
-* `TauCeti.MorseChart.negativeChange_apply_of_toChart_eq`: between two Morse charts with the same
-  chart, the change of negative coordinates reads a vector of one in the coordinates of the other.
 * `TauCeti.MorseChart.pullback_prod_toChart`,
   `TauCeti.MorseChart.negativeChange_pullback_prod_trans_prodNegativeEquiv`,
   `TauCeti.MorseChart.map_negativeChange_pullback_prod_prodOrientation`: the pullback of a product
@@ -67,7 +67,6 @@ coefficients of the factors (`TauCeti.IsAdaptedPseudoGradient.signedContinuation
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `signedPairCount_congr_field`: equal fields give equal signed counts.
 * `signedContinuationCoeff_prodCongrChartedSpaceProd`: the continuation coefficient into product
   data along a product of diffeomorphisms is the signed pair coefficient of the product of the
   pulled-back data.
@@ -102,32 +101,7 @@ attribute [local instance low] chartedSpaceProd
 
 attribute [local instance] isManifold_chartedSpaceProd
 
-/-! ### Two Morse charts with the same chart -/
-
 namespace MorseChart
-
-section SameChart
-
-variable {F L : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [TopologicalSpace L] [ChartedSpace F L] {f : L → ℝ} {z : L}
-  {φ φ' : MorseChart F f z}
-
-/-- **Two Morse charts with the same chart.** If `φ` and `φ'` have the same underlying chart, the
-transition map is the identity near `0`, so the change of negative coordinates reads the vector
-with coordinates `c` of negative weight in `φ` in the coordinates of `φ'`. -/
-theorem negativeChange_apply_of_toChart_eq (h : φ.toChart = φ'.toChart)
-    (c : {i // φ.weight i < 0} → ℝ) :
-    φ.negativeChange φ' c = φ'.negativeCoord (φ.negativeExtend c) := by
-  -- Near `0`, the transition map from `φ` to `φ'` is the identity.
-  have h' : fderiv ℝ (φ.toChart.symm.trans φ'.toChart) 0 = ContinuousLinearMap.id ℝ F := by
-    refine (Filter.EventuallyEq.fderiv_eq ?_).trans fderiv_id
-    have h0 : (0 : F) ∈ φ.toChart.target := by
-      simpa using φ.toChart.map_source φ.mem_source
-    filter_upwards [φ.toChart.open_target.mem_nhds h0] with y hy
-    simp [← h, φ.toChart.right_inv hy]
-  rw [negativeChange_apply, h', ContinuousLinearMap.id_apply]
-
-end SameChart
 
 /-! ### Morse charts pulled back along a product of diffeomorphisms -/
 
@@ -140,15 +114,10 @@ chart as the product of the pulled-back Morse charts: both are `(φ ∘ Φ₁) �
 theorem pullback_prod_toChart :
     ((φ.prod ψ).pullback (σ := Φ₁.prodCongrChartedSpaceProd Φ₂) (x := (x, y)) rfl).toChart =
       ((φ.pullback (σ := Φ₁) rfl).prod (ψ.pullback (σ := Φ₂) rfl)).toChart := by
-  have h₁ := prod_toChart φ ψ
-  have h₂ := prod_toChart (φ.pullback (σ := Φ₁) rfl) (ψ.pullback (σ := Φ₂) rfl)
   refine OpenPartialHomeomorph.ext _ _ (fun z ↦ ?_) (fun z ↦ ?_) ?_
-  · simp only [h₁, h₂]
-    rfl
-  · simp only [h₁, h₂]
-    rfl
-  · simp only [h₁, h₂, OpenPartialHomeomorph.prod_source]
-    rfl
+  · simp [prod_toChart]
+  · simp [prod_toChart, Homeomorph.transOpenPartialHomeomorph_symm_apply]
+  · simp [prod_toChart, Set.preimage_prod_map_prod]
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
 
@@ -161,15 +130,16 @@ theorem negativeChange_pullback_prod_trans_prodNegativeEquiv :
         ((φ.pullback (σ := Φ₁) rfl).prod (ψ.pullback (σ := Φ₂) rfl))).trans
       ((φ.pullback (σ := Φ₁) rfl).prodNegativeEquiv (ψ.pullback (σ := Φ₂) rfl)) =
       φ.prodNegativeEquiv ψ := by
-  set A := (φ.prod ψ).pullback (σ := Φ₁.prodCongrChartedSpaceProd Φ₂) (x := (x, y)) rfl
+  set A := (φ.prod ψ).pullback (σ := Φ₁.prodCongrChartedSpaceProd Φ₂) (x := (x, y)) rfl with hA
   set B := (φ.pullback (σ := Φ₁) rfl).prod (ψ.pullback (σ := Φ₂) rfl) with hB
   -- The two charts have the same weights and coordinates, those of `φ` followed by those of `ψ`.
+  -- After `prod_weight_apply` and `prod_coord_apply`, both sides agree up to the weights and
+  -- coordinates of pullbacks (`pullback_weight`, `pullback_coord`), which `simp` sees through
+  -- because `MorseChart.pullback` is reducible.
   have hw (i) : B.weight i = A.weight i := by
-    rw [hB, prod_weight_apply]
-    exact (prod_weight_apply φ ψ i).symm
+    simp only [hA, hB, prod_weight_apply]
   have hc (w : E × E') (i) : B.coord w i = A.coord w i := by
-    rw [hB, prod_coord_apply]
-    exact (prod_coord_apply φ ψ w i).symm
+    simp only [hA, hB, prod_coord_apply]
   -- Both splittings of the coordinates of negative weight pick the same index of `E × E'`.
   have hval (s : {j // φ.weight j < 0} ⊕ {j // ψ.weight j < 0}) :
       (((φ.pullback (σ := Φ₁) rfl).prodNegativeWeightEquiv (ψ.pullback (σ := Φ₂) rfl)).symm
@@ -234,24 +204,6 @@ variable [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E') ∞ N] [Finit
   (𝔬₁ : MorseOrientation f₁ X₁) (𝔬₀' : MorseOrientation g₀ Y₀) (𝔬₁' : MorseOrientation g₁ Y₁)
   (Φ₁ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) (Φ₂ : N ≃ₘ^∞⟮𝓘(ℝ, E'), 𝓘(ℝ, E')⟯ N)
 
-/-- **Equal fields give equal signed counts**: the signed count of `(Z₀, Z₁)` is that of
-`(Z₀, Z₁')` when `Z₁ = Z₁'`, for the same Morse charts and orientations. This compares two
-expressions of one field, such as a pullback of a product field and the product of the pullbacks,
-whose orientation data differ. -/
-theorem signedPairCount_congr_field {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F] {L : Type*} [TopologicalSpace L] [ChartedSpace F L]
-    [IsManifold 𝓘(ℝ, F) ∞ L] [CompactSpace L] [T2Space L] {F₀ F₁ : L → ℝ}
-    {Z₀ Z₁ Z₁' : (z : L) → TangentSpace 𝓘(ℝ, F) z} (h : Z₁ = Z₁')
-    (hZ₀ : IsAdaptedPseudoGradient F₀ Z₀) (hZ₁ : IsAdaptedPseudoGradient F₁ Z₁)
-    (hZ₁' : IsAdaptedPseudoGradient F₁ Z₁') {p q : L} (φp : MorseChart F F₀ p)
-    (φq : MorseChart F F₁ q)
-    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, F) F₀ p)))
-    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, F) F₁ q)))
-    (hpq : manifoldMorseIndex 𝓘(ℝ, F) F₀ p = manifoldMorseIndex 𝓘(ℝ, F) F₁ q) :
-    hZ₀.signedPairCount hZ₁ φp φq op oq hpq = hZ₀.signedPairCount hZ₁' φp φq op oq hpq := by
-  subst h
-  rfl
-
 /-- **Continuation into product data along a product of diffeomorphisms.** For any pseudo-gradient
 `Z₀` on `M × N` adapted to a Morse function, with orientation data `𝔬`, the coefficient of
 `(q₁, q₂)` in the image of `P` under the integral continuation map along `Φ₁ × Φ₂` into the product
@@ -275,7 +227,7 @@ theorem signedContinuationCoeff_prodCongrChartedSpaceProd {F₀ : M × N → ℝ
           ((criticalPointsEquivOfComp (σ := Φ₁) (f' := f₁) rfl).symm q₁,
             (criticalPointsEquivOfComp (σ := Φ₂) (f' := g₁) rfl).symm q₂)) := by
   -- The pulled-back product field is the product of the pulled-back fields.
-  have hZ := Manifold.mpullback_prodCongrChartedSpaceProd_prodVectorField Φ₁ Φ₂ (by simp) X₁ Y₁
+  have hZ := Φ₁.mpullback_prodCongrChartedSpaceProd_prodVectorField Φ₂ (by simp) X₁ Y₁
   -- The two sides are signed pair coefficients of two expressions of one field at the same pair of
   -- critical points; the explicit `Eq.trans` steps avoid rewriting under the dependent types of
   -- the orientation data.
@@ -287,7 +239,7 @@ theorem signedContinuationCoeff_prodCongrChartedSpaceProd {F₀ : M × N → ℝ
       (signedPairCoeff_eq_zero_of_morseIndex_ne hpq).symm
   refine (signedPairCoeff_of_morseIndex_eq hpq).trans <| Eq.trans ?_
     (signedPairCoeff_of_morseIndex_eq hpq).symm
-  refine (signedPairCount_congr_field hZ hZ₀ _ ((hX₁.mpullback Φ₁).prod (hY₁.mpullback Φ₂)) _ _ _
+  refine (signedPairCount_congr_field hZ₀ _ _ _ hZ ((hX₁.mpullback Φ₁).prod (hY₁.mpullback Φ₂)) _
     _ _).trans ?_
   set Q := (criticalPointsCompFstAddCompSndEquiv (f₁ ∘ Φ₁) (g₁ ∘ Φ₂)
     (hX₁.mpullback Φ₁).mdifferentiable (hY₁.mpullback Φ₂).mdifferentiable).symm
@@ -353,26 +305,15 @@ theorem morseChainProdEquiv_comp_signedContinuationMap :
       TensorProduct.map (hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ₁ hf₁ R)
           (hY₀.signedContinuationMap hY₁ 𝔬₀' 𝔬₁' Φ₂ hg₁ R) ∘ₗ
         (morseChainProdEquiv f₀ g₀ R hX₀.mdifferentiable hY₀.mdifferentiable).toLinearMap := by
-  -- Compare both sides on the basis vectors, coefficient by coefficient after returning to the
-  -- chains of the separated sum.
-  refine Finsupp.lhom_ext' fun P ↦ LinearMap.ext_ring ?_
-  obtain ⟨⟨p₁, p₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₀ g₀ hX₀.mdifferentiable
-    hY₀.mdifferentiable).symm.surjective P
-  refine (morseChainProdEquiv f₁ g₁ R hX₁.mdifferentiable hY₁.mdifferentiable).symm.injective
-    (Finsupp.ext fun Q ↦ ?_)
-  obtain ⟨⟨q₁, q₂⟩, rfl⟩ := (criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable
-    hY₁.mdifferentiable).symm.surjective Q
+  -- The coefficients of the continuation map of the product split as products.
+  rw [morseChainProdEquiv_def, morseChainProdEquiv_def]
+  refine domLCongr_trans_finsuppTensorFinsupp'_symm_comp_eq_map _ _ _ _ _ fun p₁ q₁ p₂ q₂ ↦ ?_
   -- As for the coefficients, the continuation map of the product is evaluated through `Eq.trans`
   -- rather than `rw`.
-  refine (congrArg (fun c ↦ c
-      ((criticalPointsCompFstAddCompSndEquiv f₁ g₁ hX₁.mdifferentiable hY₁.mdifferentiable).symm
-        (q₁, q₂)))
-    ((morseChainProdEquiv f₁ g₁ R _ _).symm_apply_apply _)).trans <|
-    (signedContinuationMap_single_apply (hX₀.prod hY₀) (hX₁.prod hY₁) _ _ _
-      (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁) _ _ _).trans ?_
-  rw [one_mul, signedContinuationCoeff_prod hX₀ hX₁ hY₀ hY₁ 𝔬₀ 𝔬₁ 𝔬₀' 𝔬₁' Φ₁ Φ₂ hf₀ hg₀]
-  simp [morseChainProdEquiv_def, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one,
-    finsuppTensorFinsupp'_apply_apply]
+  refine (signedContinuationMap_single_apply (hX₀.prod hY₀) (hX₁.prod hY₁) _ _ _
+    (hf₁.comp_fst_add_comp_snd_chartedSpaceProd hg₁) _ _ _).trans ?_
+  rw [signedContinuationMap_single_apply, signedContinuationMap_single_apply, one_mul, one_mul,
+    one_mul, signedContinuationCoeff_prod hX₀ hX₁ hY₀ hY₁ 𝔬₀ 𝔬₁ 𝔬₀' 𝔬₁' Φ₁ Φ₂ hf₀ hg₀, Int.cast_mul]
 
 include hf₀ hg₀ in
 /-- **The integral continuation map of a product on a cross product of chains.** For the product

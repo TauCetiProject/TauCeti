@@ -108,6 +108,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   isomorphism, the sign is the unit by which it scales the target orientation; the second reads it
   off any linear equivalence agreeing with the comparison map.
 * `pairSign_neg_left`, `pairSign_neg_right`: reversing an orientation reverses the signs.
+* `signedPairCount_congr_field`: equal fields give equal signed counts.
 * `pairSign_map_negativeChange`, `signedPairCount_map_negativeChange`: the signs and the signed
   count do not depend on the Morse charts.
 * `pairSign_self`, `signedPairCount_self`: for a single pseudo-gradient, a critical point counts
@@ -203,6 +204,19 @@ theorem signedPairCount_def
     hX₀.signedPairCount hX₁ φp φq op oq hpq =
       ∑ᶠ y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q, hX₀.pairSign hX₁ φp φq op oq hpq y :=
   (rfl)
+
+/-- **Equal fields give equal signed counts**: the signed count of `(X₀, X₁)` is that of
+`(X₀, X₁')` when `X₁ = X₁'`, for the same Morse charts and orientations. This compares two
+expressions of one field, such as a pullback of a product field and the product of the pullbacks,
+whose orientation data differ. -/
+theorem signedPairCount_congr_field {X₁' : (x : M) → TangentSpace 𝓘(ℝ, E) x} (h : X₁ = X₁')
+    (hX₁' : IsAdaptedPseudoGradient f₁ X₁')
+    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
+    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    hX₀.signedPairCount hX₁ φp φq op oq hpq = hX₀.signedPairCount hX₁' φp φq op oq hpq := by
+  subst h
+  rfl
 
 variable {hX₀ hX₁ φp φq}
   {op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p))}

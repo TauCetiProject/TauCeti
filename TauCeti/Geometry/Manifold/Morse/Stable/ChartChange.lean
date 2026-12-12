@@ -52,6 +52,9 @@ map is continuous, so this comparison is the one at `x`, which is `φ.negativeCh
 
 ## Main results
 
+* `TauCeti.MorseChart.negativeChange_apply_of_toChart_eq`: between two Morse charts with the same
+  chart, the change of negative coordinates reads a vector of one in the coordinates of the other.
+
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `unstableFrame_negativeChange`: the unstable frames of two Morse charts differ by the change of
@@ -197,19 +200,27 @@ private theorem negativeChangeAt_self_apply (c : {i // φ.weight i < 0} → ℝ)
     φ.negativeChangeAt φ' x c = φ.negativeChange φ' c := by
   rw [negativeChange_apply, negativeChangeAt_apply, φ.apply_self]
 
-/-- The change of negative coordinates from a Morse chart to itself is the identity. -/
-@[simp]
-theorem negativeChange_self : φ.negativeChange φ = LinearEquiv.refl ℝ _ := by
-  -- Near `0`, the transition map from `φ` to itself is the identity.
-  have h : fderiv ℝ (φ.toChart.symm.trans φ.toChart) 0 = ContinuousLinearMap.id ℝ E := by
+variable {φ φ'} in
+/-- **Two Morse charts with the same chart.** If `φ` and `φ'` have the same underlying chart, the
+transition map is the identity near `0`, so the change of negative coordinates reads the vector
+with coordinates `c` of negative weight in `φ` in the coordinates of `φ'`. -/
+theorem negativeChange_apply_of_toChart_eq (h : φ.toChart = φ'.toChart)
+    (c : {i // φ.weight i < 0} → ℝ) :
+    φ.negativeChange φ' c = φ'.negativeCoord (φ.negativeExtend c) := by
+  -- Near `0`, the transition map from `φ` to `φ'` is the identity.
+  have h' : fderiv ℝ (φ.toChart.symm.trans φ'.toChart) 0 = ContinuousLinearMap.id ℝ E := by
     refine (Filter.EventuallyEq.fderiv_eq ?_).trans fderiv_id
     have h0 : (0 : E) ∈ φ.toChart.target := by
       simpa using φ.toChart.map_source φ.mem_source
     filter_upwards [φ.toChart.open_target.mem_nhds h0] with z hz
-    simp [φ.toChart.right_inv hz]
+    simp [← h, φ.toChart.right_inv hz]
+  rw [negativeChange_apply, h', ContinuousLinearMap.id_apply]
+
+/-- The change of negative coordinates from a Morse chart to itself is the identity. -/
+@[simp]
+theorem negativeChange_self : φ.negativeChange φ = LinearEquiv.refl ℝ _ := by
   ext c : 1
-  rw [negativeChange_apply, h, ContinuousLinearMap.id_apply, negativeCoord_negativeExtend,
-    LinearEquiv.refl_apply]
+  rw [negativeChange_apply_of_toChart_eq rfl, negativeCoord_negativeExtend, LinearEquiv.refl_apply]
 
 omit [FiniteDimensional ℝ E] in
 /-- On the source of `φ`, the derivative of `φ'` is the derivative of the transition map
