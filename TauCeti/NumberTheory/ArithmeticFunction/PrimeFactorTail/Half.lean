@@ -56,10 +56,10 @@ private noncomputable def rankinWeight (T : ℝ) (p : ℕ) : ℝ :=
   if T ≤ (p : ℝ) then Real.exp (2 * T / p) else 1
 
 private theorem weight_ge_one {T : ℝ} (ht : 1 ≤ T) (p : ℕ) : 1 ≤ rankinWeight T p := by
-  have ht0 : 0 ≤ T := by linarith
   unfold rankinWeight
   split
-  · exact Real.one_le_exp_iff.mpr (by positivity)
+  · exact Real.one_le_exp_iff.mpr
+      (div_nonneg (mul_nonneg (by norm_num) (zero_le_one.trans ht)) (Nat.cast_nonneg _))
   exact le_rfl
 
 private theorem product_eq (T : ℝ) (n : ℕ) :
@@ -102,7 +102,7 @@ theorem card_largePrimeSum_half_le {T : ℝ} (ht : 1 ≤ T) (N : ℕ) :
       N * Real.exp (4 * Real.exp 2) * Real.exp (-T) := by
   let S := (Ioc 0 N).filter fun n ↦ 1 / 2 ≤ largePrimeSum T n
   let f := fun n : ℕ ↦ ∏ p ∈ n.primeFactors, rankinWeight T p
-  have h₁ : ∑ n ∈ S, Real.exp T ≤ ∑ n ∈ S, f n := by
+  have h₁ : ∑ _n ∈ S, Real.exp T ≤ ∑ n ∈ S, f n := by
     refine sum_le_sum fun n hn ↦ ?_
     rw [show f n = _ from product_eq T n, Real.exp_le_exp]
     nlinarith [(mem_filter.mp hn).2]
