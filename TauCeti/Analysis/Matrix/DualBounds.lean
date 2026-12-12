@@ -30,7 +30,7 @@ namespace Matrix
 
 /-- If all bilinear tests of `(H * A) *ᵥ x` are bounded by `K` times the square root
 of the test quadratic form, the pulled-back quadratic form evaluated at `x` is at most `K²`. -/
-theorem re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
+theorem re_star_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
     {m n 𝕜 : Type*} [Fintype m] [Fintype n] [RCLike 𝕜] (H : Matrix m m 𝕜)
     (A : Matrix m n 𝕜) (x : n → 𝕜) {K : ℝ}
     (htest : ∀ v : m → 𝕜, ‖v ⬝ᵥ ((H * A) *ᵥ x)‖ ≤
@@ -53,7 +53,7 @@ theorem re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_
 The rational matrix `P` of the pairing is fixed by `σ`, so the test vector `v` at `σ z`
 is reached by testing `z` against `σ⁻¹ ∘ v`. The factorization `P = H * A` represents the
 pairing in the test metric and `G = Aᴴ * H * A` is the induced metric on the values. -/
-theorem re_dotProduct_comp_le_of_forall_norm_map_dotProduct_le {m n : Type*}
+theorem re_star_dotProduct_mulVec_comp_le_of_forall_norm_map_dotProduct_le {m n : Type*}
     [Fintype m] [Fintype n] (P : Matrix m n ℚ) {G : Matrix n n ℂ} {H : Matrix m m ℂ}
     {A : Matrix m n ℂ}
     (hP : P.map (algebraMap ℚ ℂ) = H * A) (hG : G = Aᴴ * H * A)
@@ -62,7 +62,7 @@ theorem re_dotProduct_comp_le_of_forall_norm_map_dotProduct_le {m n : Type*}
       K * Real.sqrt (((σ ∘ v) ⬝ᵥ (H *ᵥ star (σ ∘ v))).re)) :
     (star (σ ∘ z) ⬝ᵥ (G *ᵥ (σ ∘ z))).re ≤ K ^ 2 := by
   rw [hG]
-  refine H.re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
+  refine H.re_star_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
     A (σ ∘ z) fun v ↦ ?_
   have hmap : (P.map (algebraMap ℚ ℂ)).map σ = P.map (algebraMap ℚ ℂ) :=
     Matrix.ext fun i j ↦ by

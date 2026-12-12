@@ -32,8 +32,8 @@ namespace Matrix
 and on the conjugated periods give a quadratic bound on `σ ∘ z`. Here `P` is represented
 by `A` in the test metric `H`, and `G` is the induced metric on the values. The scalar and
 period costs add before squaring; the input squared-length cost is paid only once. -/
-theorem re_dotProduct_mulVec_comp_le_exp_of_period {m n : Type*} [Fintype m] [Fintype n]
-    {P : Matrix m n ℚ} {G : Matrix n n ℂ} {H : Matrix m m ℂ} {A : Matrix m n ℂ}
+theorem re_star_dotProduct_mulVec_comp_le_exp_of_period {m n : Type*} [Fintype m] [Fintype n]
+    (P : Matrix m n ℚ) {G : Matrix n n ℂ} {H : Matrix m m ℂ} {A : Matrix m n ℂ}
     (hP : P.map (algebraMap ℚ ℂ) = H * A) (hG : G = Aᴴ * H * A)
     (σ : ℂ ≃+* ℂ) (z : n → ℂ) (period : (m → ℂ) → ℂ) {c : ℂ} {N C B : ℝ}
     (hc : ‖σ c‖ ≤ exp N)
@@ -43,7 +43,8 @@ theorem re_dotProduct_mulVec_comp_le_exp_of_period {m n : Type*} [Fintype m] [Fi
     (star (σ ∘ z) ⬝ᵥ (G *ᵥ (σ ∘ z))).re ≤ exp (2 * (N + C) + B) := by
   calc
     _ ≤ ((exp N * exp C) * sqrt (exp B)) ^ 2 := by
-      refine P.re_dotProduct_comp_le_of_forall_norm_map_dotProduct_le hP hG σ z fun v ↦ ?_
+      refine P.re_star_dotProduct_mulVec_comp_le_of_forall_norm_map_dotProduct_le hP hG σ z
+        fun v ↦ ?_
       rw [hvalue v, map_mul, norm_mul]
       simpa only [mul_assoc] using mul_le_mul hc (hperiod v) (norm_nonneg _) (exp_pos N).le
     _ = _ := by

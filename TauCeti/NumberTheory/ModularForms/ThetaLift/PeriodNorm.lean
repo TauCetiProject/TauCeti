@@ -11,11 +11,11 @@ import TauCeti.Analysis.Matrix.DualBounds.Exponential
 /-!
 # Squared lengths from conjugated theta-lift periods
 
-A period identity tests a lift against vectors of the dual weight. The rational pairing
-matrix is fixed by every field automorphism of `ℂ`. The pointwise period bounds therefore
-control the length of each conjugated lift, without assuming that the automorphism
-preserves complex conjugation or norms. The numerator from denominator clearing, including
-the hook factor, enters the length estimate through its squared absolute value.
+Bounds on bilinear tests of a vector give an exponential bound on its quadratic value after
+applying a field automorphism of `ℂ` to its coordinates. The rational pairing matrix is fixed
+by the automorphism, which need not preserve complex conjugation or norms. A rational scalar
+`q` in the period factorization is bounded in absolute value jointly with the period cost.
+In a theta-lift application the tested vector represents the value of the lift.
 
 This is the archimedean estimate of `New.Data.exists_lowerChain_integral_and_weylNormSq_le`
 and `New.Data.exists_span_short_lifts_eq_top`, using the dual-pairing argument of
@@ -31,11 +31,13 @@ open Matrix Real
 
 namespace TauCeti.ThetaLift
 
-/-- The last-path period estimate gives the bound `exp (x^202 * b^2)` for a normalized
-lift of a short form. The rational factor `q` is the clearing numerator (the hook factor
-included), and `ε` permits a vanishing period identity. The budget for `q` is joint with
-the period cost, while the short input form contributes only `x^99 * b^2` to the exponent. -/
-theorem re_dotProduct_mulVec_comp_le_exp_of_lastPathPeriod {m n : Type*} [Fintype m] [Fintype n]
+/-- Let the rational pairing matrix `P` be represented over `ℂ` by `H * A`, with test metric
+`H` and induced metric `G = Aᴴ * H * A`. Suppose each bilinear test of `z` factors as
+`(q * ε) * period v`. If `‖σ ε‖ ≤ 1` and the joint scalar budget `hq` and period bound
+`hperiod` hold, then for `x ≥ 3` the real quadratic value of `σ ∘ z` in `G` is at most
+`exp (x^202 * b^2)`. -/
+theorem re_star_dotProduct_mulVec_comp_le_exp_pow_mul_sq_of_period {m n : Type*}
+    [Fintype m] [Fintype n]
     {P : Matrix m n ℚ} {G : Matrix n n ℂ} {H : Matrix m m ℂ} {A : Matrix m n ℂ}
     (hP : P.map (algebraMap ℚ ℂ) = H * A) (hG : G = Aᴴ * H * A)
     (σ : ℂ ≃+* ℂ) (z : n → ℂ) (period : (m → ℂ) → ℂ) {q : ℚ} {ε : ℂ} {x b : ℝ}
@@ -52,7 +54,7 @@ theorem re_dotProduct_mulVec_comp_le_exp_of_lastPathPeriod {m n : Type*} [Fintyp
     calc
       _ ≤ (‖(q : ℂ)‖ * 1) * exp (x ^ 200 * b ^ 2) := by gcongr
       _ ≤ _ := by simpa only [mul_one] using hq
-  refine (Matrix.re_dotProduct_mulVec_comp_le_exp_of_period hP hG σ z period hc hvalue
+  refine (P.re_star_dotProduct_mulVec_comp_le_exp_of_period hP hG σ z period hc hvalue
     hperiod).trans ?_
   apply exp_le_exp.mpr
   have hpow : x ^ 99 ≤ x ^ 201 := pow_le_pow_right₀ (by linarith) (by norm_num)
