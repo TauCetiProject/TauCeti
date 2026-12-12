@@ -57,6 +57,7 @@ what makes the sum over all orbits in that bracket finite coefficient by coeffic
 * `TauCeti.SignedSym.pderiv_generator_basis`, `TauCeti.SignedSym.pderiv_generator_basis_self`,
   `TauCeti.SignedSym.pderiv_generator_basis_of_ne`, `TauCeti.SignedSym.pderiv_mul`:
   `∂x_j/∂x_i = δ_ij` and the Leibniz rule.
+* `TauCeti.SignedSym.eq_pderiv`: these characterize the partial derivative.
 * `TauCeti.SignedSym.pderiv_pderiv_comm`: partial derivatives supercommute, and
   `TauCeti.SignedSym.pderiv_pderiv_self_of_odd`: an odd one squares to zero.
 * `TauCeti.SignedSym.finite_setOf_pderiv_ne_zero`: only finitely many partial derivatives of an
@@ -157,6 +158,10 @@ theorem contractLeft_contractLeft_comm (ψ : V →ₗ[R] R) {l : ι}
       (fun p => by rw [mul_add, uzpow_add, mul_comm ((-1 : ℤˣ) ^ (k * p))])
       (fun p => by rw [mul_add, uzpow_add, mul_comm l k, mul_comm ((-1 : ℤˣ) ^ (l * p))]))
     (adjoin_range_generator G) (Set.forall_mem_range.2 fun x => by
+      -- The `ℤˣ`-action on linear maps here is `Units.instSMul` over the `zsmul` of
+      -- `LinearMap.addCommGroup`, and on the `RingQuot` carrier `LinearMap.smul_apply` does not
+      -- match it up to reducible unfolding (neither for `ℤˣ` nor, after `Units.smul_def`, for
+      -- `ℤ`), so the application is unfolded definitionally.
       change contractLeft φ hφ (contractLeft ψ hψ (generator G x)) -
         ((-1 : ℤˣ) ^ (k * l)) • contractLeft ψ hψ (contractLeft φ hφ (generator G x)) = 0
       simp [Units.smul_def])
@@ -179,7 +184,7 @@ variable (b : (p : ι) → Module.Basis (α p) R (G.piece p))
 
 omit [Module ι (Additive ℤˣ)] in
 /-- A coordinate form of the homogeneous basis has the degree opposite to its basis vector. -/
-private theorem collectedBasis_coord_eq_zero (i : Σ p, α p) ⦃p : ι⦄ ⦃x : V⦄ (hx : x ∈ G.piece p)
+theorem collectedBasis_coord_eq_zero (i : Σ p, α p) ⦃p : ι⦄ ⦃x : V⦄ (hx : x ∈ G.piece p)
     (hp : p + -i.1 ≠ 0) : (G.isInternal.collectedBasis b).coord i x = 0 :=
   G.isInternal.collectedBasis_repr_of_mem_ne b (fun h => hp (by rw [h, add_neg_cancel])) hx
 
@@ -189,6 +194,13 @@ the `i`-th coordinate form, of degree `-i.1`. -/
 noncomputable def pderiv (i : Σ p, α p) : SignedSym G →ₗ[R] SignedSym G :=
   contractLeft ((G.isInternal.collectedBasis b).coord i) (k := -i.1)
     (collectedBasis_coord_eq_zero b i)
+
+/-- The partial derivative along `x_i` is the contraction with the `i`-th coordinate form. -/
+theorem pderiv_eq_contractLeft (i : Σ p, α p) :
+    pderiv b i =
+      contractLeft ((G.isInternal.collectedBasis b).coord i)
+        (collectedBasis_coord_eq_zero b i) := by
+  rw [pderiv]
 
 /-- The partial derivative of a generator is its coordinate. -/
 theorem pderiv_generator (i : Σ p, α p) (x : V) :
@@ -224,7 +236,19 @@ theorem pderiv_generator_basis [DecidableEq (Σ p, α p)] (i j : Σ p, α p) :
 theorem pderiv_mul (i : Σ p, α p) {p : ι} {a : SignedSym G} (ha : a ∈ signedSymPiece G p)
     (c : SignedSym G) :
     pderiv b i (a * c) = pderiv b i a * c + ((-1 : ℤˣ) ^ (i.1 * p)) • (a * pderiv b i c) := by
-  rw [pderiv, contractLeft_mul _ _ ha, neg_mul, uzpow_neg, Int.units_inv_eq_self]
+  rw [pderiv_eq_contractLeft, contractLeft_mul _ _ ha, neg_mul, uzpow_neg, Int.units_inv_eq_self]
+
+/-- **Uniqueness of the partial derivative**: a linear endomorphism of `A(V)` satisfying the
+Leibniz rule with the sign `(-1) ^ (i.1 * p)` and taking each generator to its `i`-th coordinate
+is `∂/∂x_i`. -/
+theorem eq_pderiv (i : Σ p, α p) {d : SignedSym G →ₗ[R] SignedSym G}
+    (hleibniz : ∀ {p : ι} {a : SignedSym G}, a ∈ signedSymPiece G p → ∀ c : SignedSym G,
+      d (a * c) = d a * c + ((-1 : ℤˣ) ^ (i.1 * p)) • (a * d c))
+    (hgen : ∀ x, d (generator G x) =
+      algebraMap R (SignedSym G) ((G.isInternal.collectedBasis b).repr x i)) :
+    d = pderiv b i :=
+  eq_contractLeft _ _
+    (fun ha c => by rw [hleibniz ha c, neg_mul, uzpow_neg, Int.units_inv_eq_self]) hgen
 
 /-- The partial derivative annihilates the unit. -/
 @[simp]
@@ -244,7 +268,8 @@ theorem isHomogeneous_pderiv (i : Σ p, α p) :
 /-- **Partial derivatives supercommute**: `∂_i ∂_j = (-1) ^ (i.1 * j.1) ∂_j ∂_i`. -/
 theorem pderiv_pderiv_comm (i j : Σ p, α p) (a : SignedSym G) :
     pderiv b i (pderiv b j a) = ((-1 : ℤˣ) ^ (i.1 * j.1)) • pderiv b j (pderiv b i a) := by
-  rw [pderiv, pderiv, contractLeft_contractLeft_comm, neg_mul_neg]
+  rw [pderiv_eq_contractLeft, pderiv_eq_contractLeft, contractLeft_contractLeft_comm,
+    neg_mul_neg]
 
 /-- **An odd partial derivative squares to zero.** -/
 theorem pderiv_pderiv_self_of_odd {i : Σ p, α p} (hi : (-1 : ℤˣ) ^ i.1 = -1) (a : SignedSym G) :
