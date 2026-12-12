@@ -515,6 +515,8 @@ lemma wangSub_comp_indProj (M : TimesBNat C ⥤ AddCommGrpCat.{w}) :
       _ = ((proj C).whiskerLeft (actionOne M - 𝟙 (incl C ⋙ M))).app p
             ((indProj (incl C ⋙ M)).app p (Finsupp.single k x)) := by
           rw [indProj_app_single]
+          -- The right side is `(γ - 𝟙) x` at `p.fst`: whiskering, differences of natural
+          -- transformations and identities act componentwise and pointwise by definition.
           rfl
 
 /-- A map `φ : M ⟶ proj C ⋙ N` into a functor on which `ℕ` acts trivially factors the second map
@@ -531,6 +533,7 @@ lemma wangPow_comp {M : TimesBNat C ⥤ AddCommGrpCat.{w}} {N : C ⥤ AddCommGrp
       _ = ((proj C).whiskerLeft ((incl C).whiskerLeft φ)).app p
             ((indProj (incl C ⋙ M)).app p (Finsupp.single k x)) := by
           rw [indProj_app_single, N.map_id]
+          -- `𝟙` acts as the identity and whiskering acts componentwise, by definition.
           rfl
 
 /-- The Wang short complex `ind (incl ⋙ M) ⟶ ind (incl ⋙ M) ⟶ M`. -/

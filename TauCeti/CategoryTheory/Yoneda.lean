@@ -36,7 +36,9 @@ morphism between representing objects.
 For a functor `Y : C ⥤ Type w` corepresented by `A`, natural transformations from `Y` to any
 functor `G` are the elements of `G(A)`
 (`CategoryTheory.Functor.CorepresentableBy.natTransEquiv`). Mathlib states this only for the
-standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts.
+standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts. In particular an
+endomorphism `g` of `A` induces the endomorphism of `Y` that precomposes with `g`
+(`CategoryTheory.Functor.CorepresentableBy.precompEndo`).
 
 ## Main results
 
@@ -51,7 +53,9 @@ standard corepresentable functors `coyoneda.obj (op A)` and their universe lifts
   with a morphism between representing objects, read through the two representations, commutes
   with the maps of the presheaves.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
-  corepresentation of a functor to types.
+  corepresentation of a functor to types, and
+  `CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`: the endomorphism attached to
+  `g : A ⟶ A` precomposes with `g`.
 
 ## References
 
@@ -188,6 +192,18 @@ morphism `A ⟶ c`, to the image of `g` under that morphism. -/
 lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y : Y.obj c) :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
+
+/-- The endomorphism of a functor `Y` corepresented by `A` induced by `g : A ⟶ A`: the natural
+transformation that the Yoneda bijection `e.natTransEquiv Y` attaches to the element of `Y(A)`
+given by `g`. The element of `Y(c)` given by a morphism `k : A ⟶ c` goes to the one given by
+`g ≫ k` (`CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`). -/
+def precompEndo (g : A ⟶ A) : Y ⟶ Y :=
+  (e.natTransEquiv Y).symm (e.homEquiv g)
+
+/-- `e.precompEndo g` precomposes with `g` the morphism that an element represents. -/
+lemma precompEndo_app_apply (g : A ⟶ A) (c : C) (y : Y.obj c) :
+    (e.precompEndo g).app c y = e.homEquiv (g ≫ e.homEquiv.symm y) :=
+  (e.natTransEquiv_symm_apply_app Y _ y).trans (e.homEquiv_comp _ _).symm
 
 /-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
 theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)

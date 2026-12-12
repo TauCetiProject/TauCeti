@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Exact.Koszul
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Line
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
@@ -29,10 +30,6 @@ the fixed points of `F'(g)` lie in its range, and `F'(g) - 1` is onto), then `�
 cohomology of `Hom(A, -)` with coefficients `F' ∘ ψ`, namely `F'(ψ A)` in degree `0` and nothing
 above, and `q` is a line.
 
-## Main definitions
-
-* `Function.KoszulExact i g`: `i` and `g` are Koszul-exact.
-
 ## Main results
 
 * `CategoryTheory.TimesBNat.IsLineFor.of_koszulExact`: the criterion for lines.
@@ -46,9 +43,8 @@ above, and `q` is a line.
   which the Wang sequence replaces here one coordinate and one endomorphism at a time.
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, file `src/Lib/PadicComparison/ToricTower.lean`
-  (declarations `New.Variety.KoszulExact`, `New.Variety.IsLine.of_acyclic`); Apache 2.0,
-  Copyright 2026 Anthropic, PBC. The statements are adapted from these declarations, and the proof
-  of the criterion follows the same route.
+  (declaration `New.Variety.IsLine.of_acyclic`); Apache 2.0, Copyright 2026 Anthropic, PBC. The
+  statement is adapted from this declaration, and the proof follows the same route.
 -/
 
 public section
@@ -56,16 +52,6 @@ public section
 open CategoryTheory Limits Abelian Functor
 
 universe t t' t'' w v u v' u'
-
-/-- A map `i : X₁ → X₂` and a self-map `g` of the additive group `X₂` are *Koszul-exact* if `i` is
-injective, every fixed point of `g` lies in the range of `i`, and `z ↦ g z - z` is onto. When the
-range of `i` consists of fixed points of `g`, this says that the sequence
-`0 → X₁ → X₂ → X₂ → 0` with maps `i` and `g - 1` is exact. -/
-structure Function.KoszulExact {X₁ X₂ : Type*} [AddGroup X₂] (i : X₁ → X₂) (g : X₂ → X₂) :
-    Prop where
-  injective : Function.Injective i
-  mem_range_of_apply_eq {z : X₂} : g z = z → z ∈ Set.range i
-  surjective_sub : Function.Surjective fun z ↦ g z - z
 
 namespace CategoryTheory.TimesBNat
 
@@ -133,7 +119,7 @@ private lemma wangTheta_apply (e : incl C ⋙ Y ≅ ψ ⋙ R) (n : ℕ)
         (extComparison.{t'', t} (N := R ⋙ AddCommGrpCat.free)
           (N' := incl C ⋙ Y ⋙ AddCommGrpCat.free) ψ (𝟙 (ψ ⋙ F'))
           (whiskerRight e.hom AddCommGrpCat.free) n y) :=
-  rfl
+  (rfl)
 
 private lemma wangTheta_bijective (e : incl C ⋙ Y ≅ ψ ⋙ R)
     (hF' : IsExtComparisonBijective.{t'', t} (N := R ⋙ AddCommGrpCat.free) ψ
@@ -231,6 +217,7 @@ private lemma mk₀_wangPow_comp_extComparison {A : C} {E : C'}
   rw [mk₀_comp_extComparison (proj C) _ (wangPow_comp (N := Q ⋙ AddCommGrpCat.free)
       (whiskerRight q AddCommGrpCat.free)),
     Ext.mk₀_comp_mk₀, wangTheta_apply, extComparison_mk₀ ψ, Category.comp_id]
+  -- `(incl C).whiskerLeft ℤ[q]` is `ℤ[(incl C).whiskerLeft q]`: both have the components `ℤ[q_c]`.
   exact congrArg (fun f ↦ extComparison.{t, t'} (proj C) (𝟙 (proj C ⋙ ψ ⋙ F'))
     (indProj (incl C ⋙ Y ⋙ AddCommGrpCat.free)) 0 (Ext.mk₀ f))
     (whiskerRight_whiskerLeft_incl_comp hR hQ e i q hq a)

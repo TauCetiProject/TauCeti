@@ -50,9 +50,10 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   `uliftCoyoneda.obj (op c)`, the morphism attached to `s ∈ F(c)` sends the generator of
   `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`). In
   degree `0` the cohomology of `Y` is `Ext⁰(ℤ[Y], F) ≃ F(A)`
-  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv`). An endomorphism `g` of `A`
-  induces the endomorphism `CategoryTheory.Functor.CorepresentableBy.precompEndo` of `Y`,
-  precomposition with `g`, which these bijections turn into `F(g)`.
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv`). These bijections turn the
+  endomorphism `CategoryTheory.Functor.CorepresentableBy.precompEndo g` of `Y`, precomposition
+  with an endomorphism `g` of `A`, into `F(g)`
+  (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv_mk₀_whiskerRight_precompEndo_comp`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -247,22 +248,6 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_symm_comp {Y : C ⥤ Type w} {A 
     (e.freeHomAddEquiv F).symm x ≫ g = (e.freeHomAddEquiv G).symm (g.app A x) :=
   (e.freeHomAddEquiv G).injective <| by
     rw [e.freeHomAddEquiv_comp, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
-
-/-- The endomorphism of a functor `Y` corepresented by `A` induced by `g : A ⟶ A`: the element
-of `Y(c)` given by a morphism `k : A ⟶ c` goes to the one given by `g ≫ k`. -/
-def Functor.CorepresentableBy.precompEndo {Y : C ⥤ Type w} {A : C} (e : Y.CorepresentableBy A)
-    (g : A ⟶ A) : Y ⟶ Y where
-  app _ := ↾fun y ↦ e.homEquiv (g ≫ e.homEquiv.symm y)
-  naturality c c' f := by
-    ext y
-    exact (congrArg e.homEquiv ((congrArg (g ≫ ·) (e.homEquiv_symm_comp y f).symm).trans
-      (Category.assoc _ _ _).symm)).trans (e.homEquiv_comp f _)
-
-/-- `e.precompEndo g` precomposes with `g` the morphism that an element represents. -/
-lemma Functor.CorepresentableBy.precompEndo_app_apply {Y : C ⥤ Type w} {A : C}
-    (e : Y.CorepresentableBy A) (g : A ⟶ A) (c : C) (y : Y.obj c) :
-    (e.precompEndo g).app c y = e.homEquiv (g ≫ e.homEquiv.symm y) :=
-  (rfl)
 
 /-- Under the additive Yoneda lemma, precomposition with `ℤ[e.precompEndo g]` is `F(g)`. -/
 lemma Functor.CorepresentableBy.freeHomAddEquiv_whiskerRight_precompEndo_comp {Y : C ⥤ Type w}
