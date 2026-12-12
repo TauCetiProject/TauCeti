@@ -305,7 +305,8 @@ theorem mpullback_representative_angleForm (i : ι) :
   have hc := ((AddCircle.contMDiff_coe 1 ∞) (z.2 i / (p i z.1 : ℝ))).mdifferentiableAt (by simp)
   rw [mpullback_apply, angleForm_apply, ← mfderiv_comp_apply z hg hQ, hcomp,
     mfderiv_comp_apply z hc hh, AddCircle.mfderiv_coe, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The derivative of `ℝ → AddCircle 1` is the identity of `ℝ`, whose source is the tangent space
   -- of the circle only up to definitional unfolding, so `ContinuousLinearMap.id_apply` does not
   -- rewrite here.

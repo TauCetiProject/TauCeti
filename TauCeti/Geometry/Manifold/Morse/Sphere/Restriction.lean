@@ -159,7 +159,8 @@ theorem criticalHessian_comp_coe_sphere_apply (hF : ContDiffAt ℝ 2 F p)
     (contMDiff_coe_sphere (E := E) (n := n) (m := 2) p)
     (mem_criticalPoints_iff_fderiv_eq_zero.2 hG0) v w
   rw [hGF, criticalHessian_modelSpace] at key
-  rw [key, mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [key, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hD2 _ _
 
 end TauCeti
