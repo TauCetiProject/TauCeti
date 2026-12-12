@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # The columns of a matrix as Euclidean vectors
@@ -24,6 +24,9 @@ its inner products.
 
 * `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
   norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
+* `Matrix.toEuclideanLin_single_one`: `X eⱼ = X_j`.
+* `Matrix.toEuclideanLin_eq_zero_of_inner_designCol`: a linear combination of columns that is
+  orthogonal to those columns vanishes.
 -/
 
 public section
@@ -60,5 +63,28 @@ theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^
 theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : EuclideanSpace ℝ m) :
     ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
   simp [PiLp.inner_apply, mulVec, dotProduct, mul_comm]
+
+variable [Fintype ι] [DecidableEq ι]
+
+omit [Fintype m] in
+/-- The image of the `j`-th standard basis vector under `X` is the `j`-th column of `X`. -/
+@[simp]
+theorem toEuclideanLin_single_one (X : Matrix m ι ℝ) (j : ι) :
+    toEuclideanLin X (EuclideanSpace.single j 1) = X.designCol j := by
+  ext i
+  simp [mulVec_single]
+
+/-- If `z` is supported on `S` and `Az` is orthogonal to the columns `a_j`, `j ∈ S`, then
+`Az = 0`. -/
+theorem toEuclideanLin_eq_zero_of_inner_designCol {A : Matrix m ι ℝ} {S : Finset ι}
+    {z : EuclideanSpace ℝ ι} (hz : ∀ l ∉ S, z l = 0)
+    (h : ∀ j ∈ S, ⟪A.designCol j, toEuclideanLin A z⟫ = 0) : toEuclideanLin A z = 0 := by
+  classical
+  rw [← inner_self_eq_zero (𝕜 := ℝ), inner_toEuclideanLin_eq_sum]
+  simp_rw [← inner_designCol]
+  refine Finset.sum_eq_zero fun l _ ↦ ?_
+  by_cases hl : l ∈ S
+  · rw [h l hl, zero_mul]
+  · rw [hz l hl, mul_zero]
 
 end Matrix
