@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierWeight
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
+import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
 
 /-!
@@ -27,7 +28,9 @@ on each other and on band-limited elements.
   `BesselPotentialSpace.inclusion_laplacianTruncationCLM`).
 * On a field band-limited at level `M`, the truncated Laplacians of all levels `N ≥ M` agree
   (`BesselPotentialSpace.laplacianTruncationCLM_eq_of_truncationCLM_eq`), and they are the
-  Laplacian `Δ : Hˢ → H^{s-2}` (`BesselPotentialSpace.inclusion_laplacianTruncationCLM_eq`).
+  Laplacian `Δ : Hˢ → H^{s-2}` (`BesselPotentialSpace.inclusion_laplacianTruncationCLM_eq`), so
+  `‖Δ_N u‖_{Hʳ} ≤ ‖Δ‖ ‖u‖_{Hˢ}` for `r ≤ s - 2`
+  (`BesselPotentialSpace.norm_inclusion_laplacianTruncationCLM_le`).
 
 The comparisons go through the Fourier transform `BesselPotentialSpace.fourierFun`, which determines
 an element of `Hˢ` (`BesselPotentialSpace.ext_of_fourierFun_ae_eq`); the Fourier transform of the
@@ -156,6 +159,16 @@ theorem inclusion_laplacianTruncationCLM_eq {N : ℝ} {u : H^{s}(E, F)}
     push_cast
     ring
   · rw [truncationSymbol_of_notMem hξ, mul_zero, mul_zero, mul_zero]
+
+/-- On a field `u ∈ Hˢ` band-limited at level `N`, `‖Δ_N u‖_{Hʳ} ≤ ‖Δ‖ ‖u‖_{Hˢ}` for
+`r ≤ s - 2`, where `Δ : Hˢ → H^{s-2}` is the Laplacian. -/
+theorem norm_inclusion_laplacianTruncationCLM_le (hr : r ≤ s - 2) {N : ℝ} {u : H^{s}(E, F)}
+    (hu : truncationCLM N s s u = u) :
+    ‖inclusion (r := r) (by linarith) (laplacianTruncationCLM N s u)‖ ≤
+      ‖laplacianCLM (E := E) (F := F) (s - 2)‖ * ‖u‖ := by
+  rw [← inclusion_inclusion (r := s - 2) (by linarith) hr, inclusion_laplacianTruncationCLM_eq hu]
+  exact (norm_inclusion_apply_le _ _).trans
+    ((ContinuousLinearMap.le_opNorm _ _).trans_eq (by rw [norm_copy]))
 
 /-- **High frequencies are small in lower norms.** For `0 ≤ m ≤ n` and `r ≤ s`, the band
 `P_n u - P_m u` of `u ∈ Hˢ` satisfies

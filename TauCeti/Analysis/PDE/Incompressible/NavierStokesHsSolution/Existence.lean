@@ -506,16 +506,6 @@ theorem tendstoUniformlyOn_of_isNavierStokesHsSolution (hs : (finrank ℝ E : �
 
 /-! ### The inviscid limit -/
 
-/-- On band-limited fields, `‖Δ_N x‖_{L²} ≤ ‖Δ‖ ‖x‖_{Hˢ}` for `s ≥ 2`. -/
-private theorem norm_inclusion_laplacianTruncationCLM_le (hs2 : 2 ≤ s) {N : ℝ}
-    {x : H^{s}(E, E_ℂ)} (hx : truncationCLM N s s x = x) :
-    ‖inclusion (r := 0) (by linarith) (laplacianTruncationCLM N s x)‖ ≤
-      ‖laplacianCLM (E := E) (F := E_ℂ) (s - 2)‖ * ‖x‖ := by
-  rw [← inclusion_inclusion (r := s - 2) (by linarith) (by linarith),
-    inclusion_laplacianTruncationCLM_eq hx]
-  exact (norm_inclusion_apply_le _ _).trans
-    ((ContinuousLinearMap.le_opNorm _ _).trans_eq (by rw [norm_copy]))
-
 /-- **The rate of the inviscid limit in `L²`.** Let `s > d / 2 + 1`, `s ≥ 2`. There is `C ≥ 0`
 such that `Hˢ` solutions `u` of the Navier–Stokes equations with `ν ≥ 0` and `ue` of the Euler
 equations on `[0, T]` with the same data, lifts `w` and `we` to `Hˢ` and `2 C T ‖w(0)‖ ≤ 1`
@@ -550,7 +540,8 @@ theorem norm_inclusion_sub_le_of_isNavierStokesHsSolution (hs : (finrank ℝ E :
     have h := hD le_rfl le_rfl (hv n) (hve n) (R := 2 * ‖w 0‖) (c := ν * (Δ * (2 * ‖w 0‖)))
       (fun τ hτ ↦ (hveb n τ hτ).trans_eq (by rw [h0])) (fun τ hτ ↦ by
         rw [sub_self, norm_zero, zero_add, sub_zero, abs_of_nonneg hν]
-        exact mul_le_mul_of_nonneg_left ((norm_inclusion_laplacianTruncationCLM_le hs2
+        exact mul_le_mul_of_nonneg_left ((norm_inclusion_laplacianTruncationCLM_le (r := 0)
+          (by linarith)
           (truncatedSolenoidalRealProjectionCLM_eq_self_iff.1
             ((hv n).truncatedSolenoidalRealProjectionCLM_eq τ hτ)).1).trans
               (mul_le_mul_of_nonneg_left (hvb n τ hτ) (norm_nonneg _))) hν) t ht

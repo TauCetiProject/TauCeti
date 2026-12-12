@@ -82,38 +82,6 @@ open TauCeti
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
 
-/-! ### Real fields -/
-
-/-- A real field `u ∈ Hˢ` with real continuous representative `U`, read in `L^∞`. -/
-private theorem toDistr_eq_compLp_of_toZeroAtInfty_eq (hs : (finrank ℝ E : ℝ) < 2 * s)
-    {u : H^{s}(E, E_ℂ)} {U : E → E}
-    (hU : ∀ x, toZeroAtInfty hs u x = complexificationOfRealₗᵢ E (U x)) (hUi : MemLp U ∞ volume) :
-    u.toDistr = ((complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp (hUi.toLp U) :
-      Lp E_ℂ ∞ (volume : Measure E)) := by
-  have hU2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hU
-  rw [← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hs),
-    inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs hU,
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
-  filter_upwards [(complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp (hU2.toLp U),
-    (complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp (hUi.toLp U),
-    hU2.coeFn_toLp, hUi.coeFn_toLp] with x h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄]
-
-/-- A real field `u ∈ Hˢ` with real continuous representative `U`, read in `L²`. -/
-private theorem toDistr_eq_toLp_of_toZeroAtInfty_eq (hs : (finrank ℝ E : ℝ) < 2 * s)
-    {u : H^{s}(E, E_ℂ)} {U : E → E}
-    (hU : ∀ x, toZeroAtInfty hs u x = complexificationOfRealₗᵢ E (U x))
-    (hv : MemLp (fun x ↦ complexificationOfRealₗᵢ E (U x)) 2 volume) :
-    u.toDistr = (hv.toLp _ : Lp E_ℂ 2 (volume : Measure E)) := by
-  have hU2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs hU
-  rw [← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hs),
-    inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs hU,
-    Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
-  filter_upwards [(complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp (hU2.toLp U),
-    hU2.coeFn_toLp, hv.coeFn_toLp] with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃]
-  rfl
-
 /-! ### The convective term of two fields -/
 
 /-- The complexified derivative `∇V · U` of bounded fields is essentially bounded. -/
@@ -169,8 +137,8 @@ theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
   have hf : MemLp f ∞ volume := memLp_top_fderiv_apply hUc.continuous hVc
     (norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs0 hU) (h₂ hV) (by positivity)
   obtain ⟨w', hw'N, hb⟩ := h hUi hv hK hsol (hVc.contDiffOn.hasWeakFDerivOn_fderiv.clm_comp κ) hL
-    hf.coeFn_toLp (toDistr_eq_compLp_of_toZeroAtInfty_eq hs0 hU hUi)
-    (toDistr_eq_toLp_of_toZeroAtInfty_eq hs0 hV hv)
+    hf.coeFn_toLp (toDistr_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hU hUi)
+    (toDistr_eq_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hV hv)
     (toDistr_truncationCLM_eq_of_eq hNw ▸ (truncationCLM N (s + 1) s w).memSobolev_toDistr)
   have hPw (x : E) : toZeroAtInfty (s := s + 1) (by linarith) (truncationCLM N (s + 1) s w) x =
       complexificationOfRealₗᵢ E (V x) := by

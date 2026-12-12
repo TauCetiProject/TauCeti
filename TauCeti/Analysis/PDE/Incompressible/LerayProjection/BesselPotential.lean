@@ -280,24 +280,6 @@ theorem trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self
 
 /-! ### Real fields: the converse and the pressure -/
 
-/-- The distribution of a field of `Hʳ` with real continuous representative `G` is the
-complexification of the `L²` class of `G`. -/
-private theorem toDistr_eq_compLpₗᵢ {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
-    {y : H^{r}(E, E_ℂ)} {G : E → E}
-    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x)) :
-    y.toDistr = (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
-      ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy).toLp G) := by
-  have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
-  rw [← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hr),
-    inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hr hy]
-  congr 1
-  refine Lp.ext ?_
-  filter_upwards [(complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp
-      (hG2.toLp G), LinearIsometry.coeFn_compLpₗᵢ (complexificationOfRealₗᵢ E) (hG2.toLp G)]
-    with x h₁ h₂
-  rw [h₁, h₂]
-  rfl
-
 /-- The `L²` Leray projection of the real field `G` of `y` is the real field of `ℙy`. -/
 private theorem ae_eq_of_lerayProjectionCLM {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
     {y : H^{r}(E, E_ℂ)} {G Q : E → E}
@@ -307,7 +289,10 @@ private theorem ae_eq_of_lerayProjectionCLM {r : ℝ} (hr : (finrank ℝ E : ℝ
       ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy).toLp G)) =ᵐ[volume] Q := by
   have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
   have hQ2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hQ
-  have hy' := toDistr_eq_compLpₗᵢ hr hy
+  have hy' : y.toDistr = (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume (hG2.toLp G) := by
+    rw [toDistr_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hr hy hG2,
+      ← ContinuousLinearMap.compLpL_apply, ← LinearIsometry.toContinuousLinearMap_compLpₗᵢ,
+      LinearIsometry.coe_toContinuousLinearMap]
   have h₁ : (((complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
       (lerayProjection volume (hG2.toLp G)) : Lp E_ℂ 2 (volume : Measure E)) : 𝓢'(E, E_ℂ)) =
       ((complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp (hQ2.toLp Q) :
@@ -385,7 +370,10 @@ theorem lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero (hs : (finrank ℝ E 
       hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x
     rw [← (isSolenoidalOn_iff.1 hdivU).2 φ]
     exact integral_congr_ae (hU2.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
-  have hw' := toDistr_eq_compLpₗᵢ hs0 hw
+  have hw' : w.toDistr = (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume (hU2.toLp U) := by
+    rw [toDistr_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hs0 hw hU2,
+      ← ContinuousLinearMap.compLpL_apply, ← LinearIsometry.toContinuousLinearMap_compLpₗᵢ,
+      LinearIsometry.coe_toContinuousLinearMap]
   refine BesselPotentialSpace.ext ?_
   rw [toDistr_lerayProjectionCLM_eq_compLpₗᵢ_lerayProjection hw',
     lerayProjection_eq_self_iff.2 hsol, hw']
