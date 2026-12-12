@@ -155,6 +155,18 @@ theorem frechetSubdifferential_neg (u : V → ℝ) (x : V) :
     frechetSubdifferential (fun y ↦ -u y) x = -frechetSuperdifferential u x := by
   simpa using (congr_arg Neg.neg (frechetSuperdifferential_neg (fun y ↦ -u y) x)).symm
 
+/-- A Fréchet subgradient gives a lower first-order bound in any continuously linearly
+equivalent coordinates. -/
+theorem eventually_add_mul_norm_map_le_of_mem_frechetSubdifferential
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (e : V ≃L[ℝ] W)
+    (hp : p ∈ frechetSubdifferential u x) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ y in 𝓝 x, u x + p (y - x) - ε * ‖e (y - x)‖ ≤ u y := by
+  have hp' : -p ∈ frechetSuperdifferential (fun y ↦ -u y) x := by simpa using hp
+  filter_upwards [eventually_le_add_mul_norm_map_of_mem_frechetSuperdifferential e hp' hε]
+    with y hy
+  simp only [neg_apply] at hy
+  linarith
+
 /-- The superdifferential is convex. -/
 theorem convex_frechetSuperdifferential (u : V → ℝ) (x : V) :
     Convex ℝ (frechetSuperdifferential u x) := by

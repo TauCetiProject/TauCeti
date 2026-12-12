@@ -80,10 +80,10 @@ theorem exists_continuous_majorant_of_monotone {ρ : ℝ → ℝ} (hρ : Monoton
       · have h2 : Tendsto (fun r : ℝ ↦ 2 * |r|) (𝓝 0) (𝓝 0) :=
           (continuous_const.mul continuous_abs).tendsto' 0 0 (by simp)
         exact hηt.comp h2
-  · refine (show ρ s ≤ η s from le_max_left _ _).trans ?_
+  · refine (le_max_left (ρ s) 0).trans ?_
     rcases hs.lt_or_eq with hs | rfl
     · exact (hle s hs).1
-    · rw [hη₀ 0 le_rfl, hρ₁0 0 le_rfl]
+    · exact ((hη₀ 0 le_rfl).trans (hρ₁0 0 le_rfl).symm).le
 
 /-- A monotone `ρ : ℝ → ℝ` that tends to `0` at `0` has a nonnegative
 `C¹` majorant `σ` of `r ↦ r * ρ r` on `[0, ∞)` with `σ 0 = 0`. -/

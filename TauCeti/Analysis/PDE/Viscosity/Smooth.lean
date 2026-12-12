@@ -98,16 +98,16 @@ theorem isViscositySupersolution_iff_forall_contDiff_infty (hΩ : IsOpen Ω)
         (∀ᶠ x in 𝓝[≠] x₀, φ x < u x) → 0 ≤ F x₀ (u x₀) (fderiv ℝ φ x₀) := by
   refine ⟨fun h _ hx₀ _ hφ hφu hlt ↦ isViscositySupersolution_iff_forall_contDiff.1 h hx₀
     (hφ.of_le (by exact_mod_cast le_top)) hφu hlt, fun h ↦ ?_⟩
-  refine (isViscositySupersolution_iff_forall_mem_frechetSubdifferential F Ω u).2
-    fun x₀ hx₀ p hp ↦ not_lt.1 fun hneg ↦ ?_
-  have hev := hF (x₀, u x₀, p) ⟨hx₀, mem_univ _⟩ 0 hneg
-  rw [nhdsWithin_eq_nhds.2 ((hΩ.prod isOpen_univ).mem_nhds ⟨hx₀, mem_univ _⟩)] at hev
-  obtain ⟨δ, hδ, hδF⟩ := Metric.eventually_nhds_iff.1 hev
-  obtain ⟨y, hyΩ, hyd, huy, φ, hφ, hφu, hlt, hφp⟩ :=
-    exists_contDiff_infty_lower_contact hΩ hu hx₀ hp hδ
-  have hneg' : F y (u y) (fderiv ℝ φ y) < 0 := hδF (y := (y, u y, fderiv ℝ φ y)) <| by
-    rw [Prod.dist_eq, Prod.dist_eq, Real.dist_eq, dist_eq_norm (fderiv ℝ φ y)]
-    exact max_lt hyd (max_lt huy hφp)
-  exact (h hyΩ hφ hφu hlt).not_gt hneg'
+  apply isViscositySubsolution_neg_iff.1
+  have hflip : Continuous (fun q : V × ℝ × (V →L[ℝ] ℝ) ↦ (q.1, -q.2.1, -q.2.2)) := by
+    fun_prop
+  have hG : LowerSemicontinuousOn (fun q : V × ℝ × (V →L[ℝ] ℝ) ↦ -F q.1 (-q.2.1) (-q.2.2))
+      (Ω ×ˢ univ) := hF.neg.comp hflip.continuousOn fun _ hq ↦ ⟨hq.1, mem_univ _⟩
+  apply (isViscositySubsolution_iff_forall_contDiff_infty (F := fun x r P ↦ -F x (-r) (-P))
+    hΩ hu.neg hG).2
+  intro x₀ hx₀ φ hφ hφu hlt
+  have htest := h hx₀ hφ.neg (by simpa using congrArg Neg.neg hφu)
+    (hlt.mono fun _ hy ↦ neg_lt.1 hy)
+  simpa only [Pi.neg_apply, neg_neg, fderiv_fun_neg, neg_nonpos] using htest
 
 end TauCeti

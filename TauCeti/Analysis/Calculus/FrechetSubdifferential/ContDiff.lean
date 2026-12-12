@@ -107,10 +107,12 @@ theorem mem_frechetSuperdifferential_iff_exists_contDiff :
     refine ⟨fun y ↦ u x + p (y - x) + Ψ (e (y - x)), (contDiff_const.add
       (p.contDiff.comp (contDiff_id.sub contDiff_const))).add
         (hΨ.comp (e.contDiff.comp (contDiff_id.sub contDiff_const))), ?_, by simp [hΨ0], ?_⟩
-    · rw [← (by simp : e (x - x) = 0)] at hΨd
+    · -- The translated coordinate chart sends the contact point to the origin.
+      have hcenter : e (x - x) = 0 := by simp
+      have hchart : HasFDerivAt Ψ 0 (e (x - x)) := hcenter.symm ▸ hΨd
       have h : HasFDerivAt (fun y ↦ u x + p (y - x) + Ψ (e (y - x))) p x :=
         (((hasFDerivAt_const (u x) x).add (p.hasFDerivAt.comp x h₁)).add
-          (hΨd.comp x (e.hasFDerivAt.comp x h₁))).congr_fderiv (by ext; simp)
+          (hchart.comp x (e.hasFDerivAt.comp x h₁))).congr_fderiv (by ext; simp)
       exact h.fderiv
     · have ht : Tendsto (fun y ↦ e (y - x)) (𝓝[≠] x) (𝓝[≠] 0) :=
         tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
@@ -216,7 +218,10 @@ private theorem norm_fderiv_paraboloid_sub_le (p : V →L[ℝ] ℝ) {c : ℝ} (h
     ((((p.hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x₀)).add
       (h₁.norm_sq.const_mul c)).add h₂.norm_sq).add_const _).congr_fderiv (by
         ext h
-        simp [innerSL_apply_apply]
+        simp only [ContinuousLinearMap.comp_id, map_sub, ContinuousLinearMap.sub_comp, sub_self,
+          map_zero, ContinuousLinearMap.zero_comp, nsmul_zero, add_zero, add_apply, smul_apply,
+          sub_apply, ContinuousLinearMap.comp_apply, coe_innerSL_apply, nsmul_eq_mul,
+          Nat.cast_ofNat, smul_eq_mul, add_right_inj]
         ring)
   rw [hD.fderiv, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg (mul_nonneg zero_le_two hc)]
   refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg zero_le_two hc)
