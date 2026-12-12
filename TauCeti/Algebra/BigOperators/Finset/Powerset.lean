@@ -385,16 +385,14 @@ theorem exists_minimal_subprod_eq_one {ι M : Type*} [CommMonoid M] {s : Finset 
     ∃ I ⊆ s, 2 ≤ #I ∧ ∏ i ∈ I, f i = 1 ∧ ∀ J ⊂ I, J.Nonempty → ∏ i ∈ J, f i ≠ 1 := by
   classical
   let t := s.filter (f · ≠ 1)
-  have ht : t.Nonempty := by
-    obtain ⟨i, hi, hfi⟩ := hf
-    exact ⟨i, mem_filter.mpr ⟨hi, hfi⟩⟩
+  have ht : t.Nonempty := filter_nonempty_iff.mpr hf
   have ht1 : ∏ i ∈ t, f i = 1 := (prod_filter_ne_one (f := f) s).trans h
   obtain ⟨I, hIt, hIne, hI1, hImin⟩ := exists_minimal_nonempty_subprod_eq ht f
   rw [ht1] at hI1 hImin
   refine ⟨I, hIt.trans (filter_subset _ s), ?_, hI1, hImin⟩
   by_contra! hI
-  obtain ⟨i, rfl⟩ := card_eq_one.mp (le_antisymm (Nat.lt_succ_iff.mp hI) hIne.card_pos)
-  exact (mem_filter.mp (hIt (mem_singleton_self i))).2 (by simpa using hI1)
+  obtain ⟨i, hi⟩ := hIne
+  exact (mem_filter.mp (hIt hi)).2 (eq_of_card_le_one_of_prod_eq (Nat.lt_succ_iff.mp hI) hI1 i hi)
 
 section SignCharacters
 
