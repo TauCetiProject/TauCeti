@@ -104,13 +104,13 @@ theorem sum_exists_det_submatrix_castLE_eq_zero_le {G F ι H : Type*} [Group G] 
   let Z (s : G) := Bᵀ * (π s : Matrix ι ι F) * A
   let bad (l : Fin n) := univ.filter fun s : G ↦
     ((Z s).submatrix (Fin.castLE l.isLt.le) (Fin.castLE l.isLt.le)).det = 0
+  have hbpos : 0 < b := (Odd.pow_pos_iff (by decide : Odd 11)).mp
+    ((by positivity : 0 < (Fintype.card F : ℝ)).trans_le hq₂)
   have hcoeff : (n : ℝ) * (3 / b ^ 10) ≤ 1 / b ^ 4 := by
     calc
       _ = (3 * (n : ℝ)) / b ^ 10 := by ring
       _ ≤ b ^ 6 / b ^ 10 := div_le_div_of_nonneg_right hn (by positivity)
-      _ = (b ^ 10)⁻¹ * b ^ 6 := div_eq_inv_mul _ _
-      _ = b⁻¹ ^ 4 := (inv_pow_sub_of_lt b (by decide : 6 < 10)).symm
-      _ = 1 / b ^ 4 := by rw [inv_pow, one_div]
+      _ = 1 / b ^ 4 := by field_simp [hbpos.ne']
   simpa only [bad, Z, Finset.mem_filter, Finset.mem_univ, true_and] using (calc
     ∑ s ∈ univ.filter (fun s : G ↦ ∃ l : Fin n, s ∈ bad l), Θ s
         ≤ ∑ l : Fin n, ∑ s ∈ bad l, Θ s := by
