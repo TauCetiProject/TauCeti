@@ -98,13 +98,61 @@ noncomputable instance : (toGradedObjectFunctor.{u, v, 0} R ℤ).CommShift ℤ :
 @[simp] theorem toGradedObjectFunctor_commShiftIso (n : ℤ) :
     (toGradedObjectFunctor.{u, v, 0} R ℤ).commShiftIso n = toGradedObjectShiftIso R n := (rfl)
 
-/-- The inverse equivalence commutes with shifts via the comparison compatible with
-recomposition and the canonical inclusions of homogeneous pieces. -/
+/-- The inverse equivalence commutes with shifts, with the comparison induced from
+`toGradedObjectFunctor` via `Equivalence.commShiftInverse`. -/
 noncomputable instance : (ofGradedObjectFunctor.{u, v, 0} R ℤ).CommShift ℤ :=
   (toGradedObjectEquivalence.{u, v, 0} R ℤ).commShiftInverse ℤ
 
 /-- The unit and counit of the equivalence respect the shift comparisons. -/
 instance : (toGradedObjectEquivalence.{u, v, 0} R ℤ).CommShift ℤ :=
   (toGradedObjectEquivalence.{u, v, 0} R ℤ).commShift_of_functor ℤ
+
+-- Simplify these comparisons before their dependent shifted families and indices normalize.
+/-- The inverse functor's forward shift comparison sends the degree-`p` inclusion of the
+shifted graded object to the degree-`p + n` inclusion of the original object.
+The formula retains Mathlib's `n • 1` to avoid casts in the dependent family. -/
+@[simp↓] theorem ofGradedObjectFunctor_commShiftIso_hom_app_lof (n : ℤ)
+    (Y : GradedObject ℤ (ModuleCat.{v} R)) (p : ℤ) (x : (Y⟦n⟧) p) :
+    (((ofGradedObjectFunctor R ℤ).commShiftIso n).hom.app Y).hom
+        (DirectSum.lof R ℤ (fun q ↦ (Y⟦n⟧) q) p x) =
+      DirectSum.lof R ℤ (fun q ↦ Y q) (p + n • (1 : ℤ)) x := by
+  have h := Adjunction.commShiftIso_hom_app_counit_app_shift
+    (toGradedObjectEquivalence.{u, v, 0} R ℤ).toAdjunction ℤ n Y
+  simp only [Functor.commShiftIso_comp_hom_app, toGradedObjectFunctor_commShiftIso] at h
+  have hx := congrArg (fun f ↦ f p
+    ((InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).inv p x)) h
+  -- Expose the component maps of the counit identity so its inverse can cancel below.
+  change (InternalGrading.ofGradedObjectToGradedObjectIso R Y).hom (p + n • (1 : ℤ))
+      ((toGradedObjectShiftIso R n).hom.app Y.toInternalGradedModule p
+        ((toGradedObjectFunctor R ℤ).map
+          (((ofGradedObjectFunctor R ℤ).commShiftIso n).hom.app Y) p
+          ((InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).inv p x))) =
+    (InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).hom p
+      ((InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).inv p x) at hx
+  rw [← ModuleCat.comp_apply
+    ((InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).inv p)
+    ((InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).hom p) x,
+    (InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).inv_hom_id_eval p] at hx
+  have hx' := congrArg (DirectSum.lof R ℤ (fun q ↦ Y q) (p + n • (1 : ℤ))) hx
+  rw [InternalGrading.ofGradedObjectToGradedObjectIso_hom_apply R Y (p + n • (1 : ℤ))] at hx'
+  -- The forward comparison casts between equal submodules, keeping the underlying element.
+  change (((ofGradedObjectFunctor R ℤ).commShiftIso n).hom.app Y).hom
+      ((InternalGrading.ofGradedObjectToGradedObjectIso R (Y⟦n⟧)).inv p x :
+        ((ofGradedObjectFunctor R ℤ).obj (Y⟦n⟧)).toModuleCat) = _ at hx'
+  rw [InternalGrading.ofGradedObjectToGradedObjectIso_inv_apply] at hx'
+  exact hx'
+
+/-- The inverse shift comparison sends the degree-`p + n` inclusion of the original
+graded object to its degree-`p` inclusion after shifting. -/
+@[simp↓] theorem ofGradedObjectFunctor_commShiftIso_inv_app_lof (n : ℤ)
+    (Y : GradedObject ℤ (ModuleCat.{v} R)) (p : ℤ) (x : (Y⟦n⟧) p) :
+    (((ofGradedObjectFunctor R ℤ).commShiftIso n).inv.app Y).hom
+        (DirectSum.lof R ℤ (fun q ↦ Y q) (p + n • (1 : ℤ)) x) =
+      DirectSum.lof R ℤ (fun q ↦ (Y⟦n⟧) q) p x := by
+  rw [← ofGradedObjectFunctor_commShiftIso_hom_app_lof R n Y p x]
+  have h := congrArg (fun f ↦ f.hom
+    (DirectSum.lof R ℤ (fun q ↦ (Y⟦n⟧) q) p x))
+    (((ofGradedObjectFunctor R ℤ).commShiftIso n).hom_inv_id_app Y)
+  exact h
 
 end TauCeti.InternalGradedModule
