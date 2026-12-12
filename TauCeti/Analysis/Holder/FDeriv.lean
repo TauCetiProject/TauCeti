@@ -28,13 +28,6 @@ namespace TauCeti.HolderSpace
 variable {α : ℝ≥0} {X E F : Type*} [MetricSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The Hölder seminorm bounds the difference of two evaluations in operator norm. -/
-theorem norm_evalCLM_sub_evalCLM_le (s t : X) :
-    ‖evalCLM (α := α) (Y := F) s - evalCLM t‖ ≤ dist s t ^ (α : ℝ) := by
-  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
-  intro f
-  simpa [dist_eq_norm, mul_comm] using f.holderWith_nnnorm.dist_le s t
-
 /-- A continuous operator-valued candidate derivative of a family of bounded Hölder functions
 gives its Fréchet derivative whenever it differentiates all point evaluations near the parameter. -/
 theorem hasFDerivAt_of_apply {f : E → HolderSpace α X F} {D : E → E →L[ℝ] HolderSpace α X F}

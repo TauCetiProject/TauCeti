@@ -473,6 +473,13 @@ theorem nnHolderNorm_le (f : HolderSpace α X Y) :
 theorem holderWith_nnnorm (f : HolderSpace α X Y) : HolderWith ‖f‖₊ α f :=
   f.holderWith.mono f.nnHolderNorm_le
 
+/-- The Hölder seminorm bounds the difference of two evaluations in operator norm. -/
+theorem norm_evalCLM_sub_evalCLM_le (s t : X) :
+    ‖evalCLM (α := α) (Y := Y) s - evalCLM t‖ ≤ dist s t ^ (α : ℝ) := by
+  apply ContinuousLinearMap.opNorm_le_bound _ (by positivity)
+  intro f
+  simpa [dist_eq_norm, mul_comm] using f.holderWith_nnnorm.dist_le s t
+
 /-- A function equal on `s` to an element `f` of the Hölder space of `s` is `α`-Hölder on `s` with
 constant the Hölder-space norm of `f`. This reads Hölder bounds on a subset off Hölder-space
 elements on that subset. -/
