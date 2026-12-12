@@ -15,18 +15,16 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 # Coefficients along the centre of a radical, and partial means
 
 Let `E` be a CM field, `V` and `V₀` hermitian spaces with adelic frames of signs `s` and `s₀`
-(`TauCeti.FramedHermitianSpace`), `G(s)` the adelic unitary group and `Γ_V` its rational points.
-A function `f` on `G(s)` is **automorphic** here (`TauCeti.FramedHermitianSpace.IsAutFunction`)
-if it is continuous and left invariant under `Γ_V`; no level, smoothness or growth is asked.
+(`TauCeti.FramedHermitianSpace`) and `G(s)` the adelic unitary group.
 
 Let `D` be a rational isotropic splitting of `V` over `V₀` along `p`, with adelic frame `k`.
 Means are over adelic matrices modulo matrices over `E` (`AddSubgroup.quotientMean`).
 
-* For `M ∈ M_p(𝔸)`, `z_D(M) = 1 + k (M - M*) k* ε` (`TauCeti.IsotropicSplitting.adelicCentre`) is
+* For `M ∈ M_p(𝔸)`, `z_D(M) = 1 + k (M - M*) k* ε` (`TauCeti.IsotropicSplitting.adelicCenter`) is
   the element of the centre of the unipotent radical of the stabiliser of `k` that is, in each
   component, the shear by `M - M*`.
 * The **Fourier coefficient** of `f` along `D` at `T ∈ M_p(E)`
-  (`TauCeti.IsotropicSplitting.centreCoeff`) is
+  (`TauCeti.IsotropicSplitting.centerCoeff`) is
   `f_{D,T}(g) = mean over M ∈ M_p(𝔸) / M_p(E) of ψ(tr(T M)) f(z_D(M) g)`, with `ψ` the standard
   additive character of the adeles.
 * For a column `u` of the core `V₀` over `E` and an adelic row `a`, the **line shift**
@@ -46,8 +44,8 @@ is `n_u(-b)`, and its `n₊(a)`, moving `u` to `u - k a*`, is `n_v(-a)` for `v* 
 
 ## Attribution
 
-The definitions follow `New.Exchange.IsAutFunction`, `New.Space.Splitting.lineShift`,
-`New.Space.Splitting.partialMean` and `New.Space.Splitting.shiftedMean` in
+The definitions follow `New.Space.Splitting.lineShift`, `New.Space.Splitting.partialMean`
+and `New.Space.Splitting.shiftedMean` in
 `grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, and
 `New.Space.Splitting.centreCoeff` and `New.Space.Splitting.radicalCentre` in
 `grh/src/Lib/Adelic/Witt/IwasawaDecomposition.lean`, of grh-lean at revision `72fead1`
@@ -68,25 +66,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ}
 
-namespace FramedHermitianSpace
-
-/-- A function `f` on the adelic unitary group `G(s)` is **automorphic** for `V` if it is
-continuous and left invariant under the rational points `Γ_V`, that is a continuous function on
-`Γ_V \ G(s)`. No level, smoothness or growth condition is asked. -/
-structure IsAutFunction (V : FramedHermitianSpace E s) {X : Type*} [TopologicalSpace X]
-    (f : adelicUnitaryGroup E s → X) : Prop where
-  /-- An automorphic function is continuous. -/
-  continuous : Continuous f
-  /-- An automorphic function is left invariant under the rational points. -/
-  apply_mul ⦃γ : adelicUnitaryGroup E s⦄ : γ ∈ V.rationalPoints → ∀ g, f (γ * g) = f g
-
-/-- A bounded automorphic function is automorphic. -/
-theorem BoundedAutomorphicFunction.isAutFunction {V : FramedHermitianSpace E s}
-    (f : V.BoundedAutomorphicFunction) : V.IsAutFunction f :=
-  ⟨f.continuous, fun _ hγ ↦ f.rationalPoint_mul hγ⟩
-
-end FramedHermitianSpace
-
 namespace IsotropicSplitting
 
 variable {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
@@ -97,7 +76,7 @@ variable {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
 /-- The element `z_D(M) = 1 + k (M - M*) k* ε` of the centre of the unipotent radical of the
 stabiliser of the adelic frame `k`, for `M ∈ M_p(𝔸)` given by its archimedean and finite
 components: in each component the shear by the skew-hermitian matrix `M - M*`. -/
-def adelicCentre (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+def adelicCenter (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     adelicUnitaryGroup E s :=
   (Subgroup.prodEquiv _ _).symm
     (D.infiniteSplitting.shear (M.1 - M.1ᴴ) (by simp [neg_sub]),
@@ -107,28 +86,38 @@ def adelicCentre (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
 /-- The archimedean component of `z_D(M)` is the shear by `M_∞ - M_∞*` for the archimedean
 adelic frames. -/
 @[simp]
-theorem adelicCentre_fst (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-    (D.adelicCentre M : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 =
+theorem adelicCenter_fst (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    (D.adelicCenter M : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 =
       D.infiniteSplitting.shear (M.1 - M.1ᴴ) (by simp [neg_sub]) :=
   (rfl)
 
 /-- The finite component of `z_D(M)` is the shear by `M_f - M_f*` for the finite adelic
 frames. -/
 @[simp]
-theorem adelicCentre_snd (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-    (D.adelicCentre M : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 =
+theorem adelicCenter_snd (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    (D.adelicCenter M : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 =
       D.finiteSplitting.shear (M.2 - M.2ᴴ) (by simp [neg_sub]) :=
   (rfl)
 
 /-- The **Fourier coefficient** of `f` along the centre of the radical of `D` at `T ∈ M_p(E)`:
 `f_{D,T}(g)` is the mean over `M ∈ M_p(𝔸) / M_p(E)` of `ψ(tr(T M)) f(z_D(M) g)`, with `ψ` the
 standard additive character of the adeles of `E`. -/
-def centreCoeff (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
+def centerCoeff (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
     (g : adelicUnitaryGroup E s) : ℂ :=
   (GlobalNumberFields.principalMatrixProdSubgroup E p p).quotientMean fun M ↦
     (GlobalNumberFields.adeleAddChar E
         ((T.map (algebraMap E _) * M.1).trace, (T.map (algebraMap E _) * M.2).trace) : ℂ) *
-      f (D.adelicCentre M * g)
+      f (D.adelicCenter M * g)
+
+/-- The definition of the Fourier coefficient `f_{D,T}`. -/
+theorem centerCoeff_def (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
+    (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T f g =
+      (GlobalNumberFields.principalMatrixProdSubgroup E p p).quotientMean fun M ↦
+        (GlobalNumberFields.adeleAddChar E
+            ((T.map (algebraMap E _) * M.1).trace, (T.map (algebraMap E _) * M.2).trace) : ℂ) *
+          f (D.adelicCenter M * g) :=
+  (rfl)
 
 /-! ### Line shifts and partial means -/
 
@@ -143,10 +132,18 @@ def adelicLineShift (u : Matrix n₀ Unit E)
     ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * u.map (algebraMap E _) * a.1,
       (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * u.map (algebraMap E _) * a.2) 0
 
+/-- The definition of the line shift `n_u(a) = n(x₀⁻¹ u a, 0)`. -/
+theorem adelicLineShift_def (u : Matrix n₀ Unit E)
+    (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    D.adelicLineShift hj u a = D.adelicUnipotent hj
+      ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * u.map (algebraMap E _) * a.1,
+        (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * u.map (algebraMap E _) * a.2) 0 :=
+  (rfl)
+
 /-- The line shift by the zero row is the identity. -/
 @[simp]
 theorem adelicLineShift_zero (u : Matrix n₀ Unit E) : D.adelicLineShift hj u 0 = 1 := by
-  simp [adelicLineShift, ← Prod.zero_eq_mk]
+  simp [adelicLineShift_def, ← Prod.zero_eq_mk]
 
 /-- The line shift by a row over `E` is a rational point. -/
 theorem adelicLineShift_mem_rationalPoints (u : Matrix n₀ Unit E) (r : Matrix Unit p E) :
@@ -154,7 +151,7 @@ theorem adelicLineShift_mem_rationalPoints (u : Matrix n₀ Unit E) (r : Matrix 
       V.rationalPoints := by
   have h := D.adelicUnipotent_mem_rationalPoints hj (u * r) 0
   simp only [Matrix.map_mul, Matrix.map_zero _ (map_zero _), ← Matrix.mul_assoc] at h
-  simpa [adelicLineShift, ← Prod.zero_eq_mk] using h
+  simpa [adelicLineShift_def, ← Prod.zero_eq_mk] using h
 
 /-- The **partial mean** `f⁺(g)` along a column `u` of the core: the mean, over the adelic rows
 `b` modulo the rows over `E`, of the coefficient `f_{D,T}(n_u(b) g)`. The case of interest is an
@@ -162,7 +159,15 @@ isotropic `u`. -/
 def partialMean (u : Matrix n₀ Unit E) (T : Matrix p p E) (f : adelicUnitaryGroup E s → ℂ)
     (g : adelicUnitaryGroup E s) : ℂ :=
   (GlobalNumberFields.principalMatrixProdSubgroup E Unit p).quotientMean fun b ↦
-    D.centreCoeff T f (D.adelicLineShift hj u b * g)
+    D.centerCoeff T f (D.adelicLineShift hj u b * g)
+
+/-- The definition of the partial mean `f⁺`. -/
+theorem partialMean_def (u : Matrix n₀ Unit E) (T : Matrix p p E)
+    (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s) :
+    D.partialMean hj u T f g =
+      (GlobalNumberFields.principalMatrixProdSubgroup E Unit p).quotientMean fun b ↦
+        D.centerCoeff T f (D.adelicLineShift hj u b * g) :=
+  (rfl)
 
 /-- The **shifted mean** `f⁺(n_v(a) g)` of an adelic row `a`, where `f⁺` is the partial mean along
 `u` and `n_v` the line shift along a second column `v` of the core; for isotropic `u` and `v` with
@@ -172,12 +177,19 @@ def shiftedMean (u v : Matrix n₀ Unit E) (T : Matrix p p E) (f : adelicUnitary
     (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) : ℂ :=
   D.partialMean hj u T f (D.adelicLineShift hj v a * g)
 
+/-- The definition of the shifted mean `a ↦ f⁺(n_v(a) g)`. -/
+theorem shiftedMean_def (u v : Matrix n₀ Unit E) (T : Matrix p p E)
+    (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s)
+    (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
+    D.shiftedMean hj u v T f g a = D.partialMean hj u T f (D.adelicLineShift hj v a * g) :=
+  (rfl)
+
 /-- At the zero row the shifted mean is the partial mean. -/
 @[simp]
 theorem shiftedMean_zero (u v : Matrix n₀ Unit E) (T : Matrix p p E)
     (f : adelicUnitaryGroup E s → ℂ) (g : adelicUnitaryGroup E s) :
     D.shiftedMean hj u v T f g 0 = D.partialMean hj u T f g := by
-  rw [shiftedMean, adelicLineShift_zero, one_mul]
+  rw [shiftedMean_def, adelicLineShift_zero, one_mul]
 
 end IsotropicSplitting
 
