@@ -60,17 +60,21 @@ liminf is taken along the order filter, not as an infimum: the infimum over all 
   `P + (1 - P) R_a (1 - P)`, which lies above a given finite-rank projection `P` and differs
   from `R_a` by an operator of gauge at most `2 Φ(P) ‖(1 - R_a) P‖ → 0`.
 * `TauCeti.quasicentralModulus_lorentz_le_liminf_of_tendsto`: the same bound for `k_(p,1)`.
-* `TauCeti.quasicentralModulus_compression_le`: if a complete subspace `U` reduces every `t_j`,
-  that is, every `t_j` commutes with the orthogonal projection onto `U`, then the restrictions
+* `TauCeti.OperatorIdealFamily.gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le`,
+  `TauCeti.OperatorIdealFamily.gauge_extendByZero`: compression to complete subspaces does not
+  increase an operator-ideal gauge, and extension by zero from a complete subspace preserves it.
+* `TauCeti.quasicentralModulus_orthogonalProjectionOnto_comp_comp_subtypeL_le`: if a complete
+  subspace `U` reduces every `t_j`, that is, every `t_j` commutes with the orthogonal projection
+  onto `U`, then the restrictions `t_j|_U = U.orthogonalProjectionOnto ∘L t_j ∘L U.subtypeL`
   satisfy `k_Φ(t|_U) ≤ k_Φ(t)`. A cutoff on `U` extends by zero to a cutoff on `H`, and a cutoff
   on `H` compresses to a cutoff on `U` with no larger commutator gauges.
-* `TauCeti.quasicentralModulus_le_compression_add_compression_orthogonal`: for such `U`, the
-  direct sum `t = t|_U ⊕ t|_Uᗮ` satisfies `k_Φ(t) ≤ k_Φ(t|_U) + k_Φ(t|_Uᗮ)`. The cutoffs that are
-  block diagonal for `H = U ⊕ Uᗮ` are cofinal: a cutoff lies below the sum of the projections
-  onto the images of its range in `U` and in `Uᗮ`
-  (`Submodule.exists_le_extendByZero_add_extendByZero_orthogonal`).
-* `TauCeti.quasicentralModulus_compression_eq_of_finiteDimensional_orthogonal`: a
-  finite-dimensional reducing summand does not change the modulus.
+* `TauCeti.quasicentralModulus_le_orthogonalProjectionOnto_comp_comp_subtypeL_add_orthogonal`:
+  for such `U`, the direct sum `t = t|_U ⊕ t|_Uᗮ` satisfies
+  `k_Φ(t) ≤ k_Φ(t|_U) + k_Φ(t|_Uᗮ)`. The cutoffs that are block diagonal for `H = U ⊕ Uᗮ` are
+  cofinal: a cutoff lies below the sum of the projections onto the images of its range in `U` and
+  in `Uᗮ` (`Submodule.exists_le_extendByZero_add_extendByZero_orthogonal`).
+* `quasicentralModulus_orthogonalProjectionOnto_comp_comp_subtypeL_of_finiteDimensional_orthogonal`:
+  a finite-dimensional reducing summand does not change the modulus.
 
 ## References
 
@@ -421,6 +425,39 @@ theorem quasicentralModulus_lorentz_le_liminf_of_tendsto (p : ℝ) (hp : 1 ≤ p
     (fun _ hT ↦ (OperatorIdealFamily.gauge_lorentz_lt_top_of_hasFiniteRange p hp
       (mem_finiteRankOperators.1 hT)).ne) t hR hRx
 
+namespace OperatorIdealFamily
+
+section Compression
+
+variable {E : Type v} {F : Type w}
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+
+/-- Compressing a bounded operator `T : E →L[𝕜] F` to complete subspaces `V` of `E` and `W` of
+`F`, that is, passing to `W.orthogonalProjectionOnto ∘L T ∘L V.subtypeL`, does not increase an
+operator-ideal gauge. -/
+theorem gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le
+    (Φ : OperatorIdealFamily.{u, v, w} 𝕜) (W : Submodule 𝕜 F) [CompleteSpace W]
+    (V : Submodule 𝕜 E) [CompleteSpace V] (T : E →L[𝕜] F) :
+    Φ.gauge (W.orthogonalProjectionOnto ∘L T ∘L V.subtypeL) ≤ Φ.gauge T :=
+  (Φ.gauge_comp_left_le_self W.orthogonalProjectionOnto_norm_le _).trans
+    (Φ.gauge_comp_right_le_self _ (Submodule.norm_subtypeL_le V))
+
+end Compression
+
+/-- Extending an operator on a complete subspace `U` by zero on `Uᗮ` does not change its
+operator-ideal gauge: `Φ(U.extendByZero S) = Φ(S)`. -/
+@[simp]
+theorem gauge_extendByZero (Φ : OperatorIdealFamily.{u, v, v} 𝕜) (U : Submodule 𝕜 H)
+    [CompleteSpace U] (S : U →L[𝕜] U) : Φ.gauge (U.extendByZero S) = Φ.gauge S := by
+  refine le_antisymm ?_ ?_
+  · rw [Submodule.extendByZero_def]
+    exact (Φ.gauge_comp_left_le_self (Submodule.norm_subtypeL_le U) _).trans
+      (Φ.gauge_comp_right_le_self S U.orthogonalProjectionOnto_norm_le)
+  · simpa using Φ.gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le U U (U.extendByZero S)
+
+end OperatorIdealFamily
+
 section Reducing
 
 variable (Φ : OperatorIdealFamily.{u, v, v} 𝕜) {ι : Type*} {t : ι → H →L[𝕜] H}
@@ -491,7 +528,8 @@ variable (U) in
 /-- **Restriction to a reducing subspace.** If every `t_j` commutes with the orthogonal projection
 onto a complete subspace `U`, the compressions `t_j|_U` have quasicentral modulus at most that of
 `t`. Applied to `Uᗮ`, the same bound holds for the restriction to the orthogonal complement. -/
-theorem quasicentralModulus_compression_le (ht : ∀ j, Commute U.starProjection (t j)) :
+theorem quasicentralModulus_orthogonalProjectionOnto_comp_comp_subtypeL_le
+    (ht : ∀ j, Commute U.starProjection (t j)) :
     quasicentralModulus Φ (fun j ↦ U.orthogonalProjectionOnto ∘L t j ∘L U.subtypeL) ≤
       quasicentralModulus Φ t := by
   -- A cutoff `S₀` on `U` extends by zero to a cutoff on `H`; a good cutoff `B` above it
@@ -504,8 +542,7 @@ theorem quasicentralModulus_compression_le (ht : ∀ j, Commute U.starProjection
     by simpa using Submodule.orthogonalProjectionOnto_comp_comp_subtypeL_mono (U := U) hB₀B,
     (iSup_mono fun j ↦ ?_).trans hBb.le⟩
   rw [← U.orthogonalProjectionOnto_comp_lie_comp_subtypeL_of_commute (ht j)]
-  exact (Φ.gauge_comp_left_le_self U.orthogonalProjectionOnto_norm_le _).trans
-    (Φ.gauge_comp_right_le_self _ (Submodule.norm_subtypeL_le U))
+  exact Φ.gauge_orthogonalProjectionOnto_comp_comp_subtypeL_le U U _
 
 variable (U) in
 /-- Block-diagonal cutoffs `S₁ ⊕ S₂` for `H = U ⊕ Uᗮ` with `sup_j Φ([S₁, t_j|_U]) < a` and
@@ -517,11 +554,6 @@ private theorem quasicentralModulus_le_add_of_lt (ht : ∀ j, Commute U.starProj
     quasicentralModulus Φ t ≤ a + b := by
   have ht' j : Commute Uᗮ.starProjection (t j) :=
     Submodule.commute_starProjection_orthogonal_iff.2 (ht j)
-  have hext (V : Submodule 𝕜 H) [CompleteSpace V] (X : V →L[𝕜] V) :
-      Φ.gauge (V.extendByZero X) ≤ Φ.gauge X := by
-    rw [Submodule.extendByZero_def]
-    exact (Φ.gauge_comp_left_le_self (Submodule.norm_subtypeL_le V) _).trans
-      (Φ.gauge_comp_right_le_self X V.orthogonalProjectionOnto_norm_le)
   refine quasicentralModulus_le_of_forall_exists fun B₀ hB₀ ↦ ?_
   obtain ⟨T₁, hT₁, T₂, hT₂, hB₀S⟩ := U.exists_le_extendByZero_add_extendByZero_orthogonal hB₀
   obtain ⟨S₁, hS₁, h₁, h₁a⟩ := exists_le_lt_of_quasicentralModulus_lt ha hT₁
@@ -539,16 +571,14 @@ private theorem quasicentralModulus_le_add_of_lt (ht : ∀ j, Commute U.starProj
   · rw [Ring.lie_def, add_mul, mul_add, add_sub_add_comm, ← Ring.lie_def, ← Ring.lie_def,
       U.extendByZero_lie_of_commute (ht j), Uᗮ.extendByZero_lie_of_commute (ht' j)]
     exact (Φ.gauge_add_le _ _).trans (add_le_add
-      ((hext U _).trans ((le_iSup (fun i ↦ Φ.gauge
-        ⁅S₁, U.orthogonalProjectionOnto ∘L t i ∘L U.subtypeL⁆) j).trans h₁a.le))
-      ((hext Uᗮ _).trans ((le_iSup (fun i ↦ Φ.gauge
-        ⁅S₂, Uᗮ.orthogonalProjectionOnto ∘L t i ∘L Uᗮ.subtypeL⁆) j).trans h₂b.le)))
+      ((Φ.gauge_extendByZero U _).trans_le ((le_iSup_of_le j le_rfl).trans h₁a.le))
+      ((Φ.gauge_extendByZero Uᗮ _).trans_le ((le_iSup_of_le j le_rfl).trans h₂b.le)))
 
 variable (U) in
 /-- **Reducing direct sums.** If every `t_j` commutes with the orthogonal projection onto a
 complete subspace `U`, so that `t_j = t_j|_U ⊕ t_j|_Uᗮ` for `H = U ⊕ Uᗮ`, then
 `k_Φ(t) ≤ k_Φ(t|_U) + k_Φ(t|_Uᗮ)`. -/
-theorem quasicentralModulus_le_compression_add_compression_orthogonal
+theorem quasicentralModulus_le_orthogonalProjectionOnto_comp_comp_subtypeL_add_orthogonal
     (ht : ∀ j, Commute U.starProjection (t j)) :
     quasicentralModulus Φ t ≤
       quasicentralModulus Φ (fun j ↦ U.orthogonalProjectionOnto ∘L t j ∘L U.subtypeL) +
@@ -568,12 +598,14 @@ variable (U) in
 /-- Discarding a finite-dimensional reducing summand does not change the quasicentral modulus: if
 every `t_j` commutes with the orthogonal projection onto `U` and `Uᗮ` is finite-dimensional, then
 `k_Φ(t|_U) = k_Φ(t)`. -/
-theorem quasicentralModulus_compression_eq_of_finiteDimensional_orthogonal
+theorem
+    quasicentralModulus_orthogonalProjectionOnto_comp_comp_subtypeL_of_finiteDimensional_orthogonal
     [FiniteDimensional 𝕜 Uᗮ] (ht : ∀ j, Commute U.starProjection (t j)) :
     quasicentralModulus Φ (fun j ↦ U.orthogonalProjectionOnto ∘L t j ∘L U.subtypeL) =
       quasicentralModulus Φ t :=
-  le_antisymm (quasicentralModulus_compression_le Φ U ht)
-    (by simpa using quasicentralModulus_le_compression_add_compression_orthogonal Φ U ht)
+  le_antisymm (quasicentralModulus_orthogonalProjectionOnto_comp_comp_subtypeL_le Φ U ht)
+    (by simpa using
+      quasicentralModulus_le_orthogonalProjectionOnto_comp_comp_subtypeL_add_orthogonal Φ U ht)
 
 end Reducing
 
