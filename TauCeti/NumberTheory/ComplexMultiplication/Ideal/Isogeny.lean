@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
-public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.Data.ZMod.Cyclic
 import TauCeti.RingTheory.FractionalIdeal.Projective
 import TauCeti.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.PicardGroup.Quotient
 import Mathlib.Algebra.Order.Monoid.Unbundled.Units
-import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 
 /-!
 # Cyclic level structures on CM ideal lattices
@@ -183,17 +182,8 @@ theorem isAddCyclic_ker_idealIsogeny_and_natCard_eq_iff (hJ : IsUnit J) (N : ℕ
       Nonempty (O.toSubalgebra ⧸ 𝔫 ≃+* ZMod N) := by
   obtain ⟨e, -⟩ := exists_quotient_addEquiv_ker_idealIsogeny hL hM hIJ hJ
   rw [← e.isAddCyclic, natCard_ker_idealIsogeny hL hM hIJ hJ]
-  constructor
-  · rintro ⟨hc, hN⟩
-    have := finite_quotient_level hL hIJ
-    let := Fintype.ofFinite (O.toSubalgebra ⧸ 𝔫)
-    have hchar : ringChar (O.toSubalgebra ⧸ 𝔫) = N := by
-      rw [ringChar_eq_addMonoidExponent, IsAddCyclic.exponent_eq_card, hN]
-    have : CharP (O.toSubalgebra ⧸ 𝔫) N := hchar ▸ ringChar.charP _
-    exact ⟨(ZMod.ringEquiv _ (Nat.card_eq_fintype_card.symm.trans hN)).symm⟩
-  · rintro ⟨f⟩
-    exact ⟨f.toAddEquiv.isAddCyclic.mpr inferInstance,
-      (Nat.card_congr f.toEquiv).trans (Nat.card_zmod N)⟩
+  have := finite_quotient_level hL hIJ
+  exact isAddCyclic_and_natCard_eq_iff_nonempty_ringEquiv_zmod _ N
 
 /-! ### Recovering the level from the subgroup -/
 
