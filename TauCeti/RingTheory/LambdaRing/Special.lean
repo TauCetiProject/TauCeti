@@ -35,7 +35,7 @@ on `K₀` of a commutative ring are its motivating example.
 
 Multiplying by a line element `l` scales the operations of a special λ-ring:
 `λⁿ (x l) = λⁿ x lⁿ`, the universal product polynomial at the one-letter alphabet `{l}`. So the
-line elements of a special λ-ring are closed under products.
+powers of a line element of a special λ-ring are line elements.
 
 In a special λ-ring the Adams operations `ψⁿ`, `n ≥ 1`, are ring endomorphisms, and
 `ψⁿ ∘ ψᵐ = ψⁿᵐ`. Since `ψⁿ x` is the universal Adams polynomial `TauCeti.lambdaAdamsPoly n` in the
@@ -78,9 +78,7 @@ special as well, by Elliott's theorem; that case is not treated here.)
 * `TauCeti.PreLambdaStructure.IsSpecial.lambda_mul_of_isLine`,
   `TauCeti.PreLambdaStructure.IsSpecial.totalSeries_mul_of_isLine`: `λⁿ (x l) = λⁿ x lⁿ` and
   `λ_t (x l) = λ_(l t) x` for a line element `l`.
-* `TauCeti.PreLambdaStructure.IsSpecial.isLine_mul`,
-  `TauCeti.PreLambdaStructure.IsSpecial.isLine_pow`: products and powers of line elements are
-  line elements.
+* `TauCeti.PreLambdaStructure.IsSpecial.isLine_pow`: powers of line elements are line elements.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_mul`,
   `TauCeti.PreLambdaStructure.IsSpecial.adams_apply_one`: the Adams operations of a special λ-ring
   are multiplicative and fix `1`.
@@ -308,17 +306,14 @@ theorem IsSpecial.totalSeries_mul_of_isLine (h : Λ.IsSpecial) {l : R} (hl : Λ.
   rw [coeff_totalSeries, PowerSeries.coeff_rescale, coeff_totalSeries,
     h.lambda_mul_of_isLine hl, mul_comm]
 
-/-- In a special λ-ring the product of two line elements is a line element. -/
-theorem IsSpecial.isLine_mul (h : Λ.IsSpecial) {l l' : R} (hl : Λ.IsLine l) (hl' : Λ.IsLine l') :
-    Λ.IsLine (l * l') :=
-  Λ.isLine_iff.2 fun _ hn => by rw [h.lambda_mul_of_isLine hl', hl.lambda_eq_zero hn, zero_mul]
-
 /-- In a special λ-ring every power of a line element is a line element. -/
 theorem IsSpecial.isLine_pow (h : Λ.IsSpecial) {l : R} (hl : Λ.IsLine l) (k : ℕ) :
     Λ.IsLine (l ^ k) := by
   induction k with
   | zero => simpa using h.isLine_one
-  | succ k ih => simpa [pow_succ] using h.isLine_mul ih hl
+  | succ k ih =>
+    exact Λ.isLine_iff.2 fun _ hn => by
+      rw [pow_succ, h.lambda_mul_of_isLine hl, ih.lambda_eq_zero hn, zero_mul]
 
 /-! ### Adams operations -/
 
