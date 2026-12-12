@@ -14,7 +14,7 @@ import Mathlib.Tactic.Linarith
 # Finite disjoint expanded balls
 
 A sequence of shrinking closed balls whose limsup covers almost every point
-of a parent open ball admits a finite disjoint subfamily inside that ball at
+of an open set of finite measure admits a finite disjoint subfamily inside it at
 any index cutoff. The measure fraction is uniform in the parent and cutoff.
 
 ## References
@@ -32,37 +32,38 @@ open scoped Topology ENNReal
 namespace MeasureTheory
 
 private theorem exists_small_ball_inside {E : Type*} [PseudoMetricSpace E]
-    {c : ℕ → E} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0)) {z x : E} {R : ℝ}
-    (hx : x ∈ ball z R) (hf : ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n)) (G : ℕ) :
-    ∃ n, G ≤ n ∧ x ∈ closedBall (c n) (r n) ∧ closedBall (c n) (r n) ⊆ ball z R := by
-  have hm : 0 < (R - dist x z) / 2 := by have := mem_ball.mp hx; linarith
+    {c : ℕ → E} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0)) {x : E} {U : Set E} (hU : IsOpen U)
+    (hx : x ∈ U) (hf : ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n)) (G : ℕ) :
+    ∃ n, G ≤ n ∧ x ∈ closedBall (c n) (r n) ∧ closedBall (c n) (r n) ⊆ U := by
+  obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.mp hU x hx
+  have hm : 0 < ε / 2 := half_pos hε
   obtain ⟨n, hn, hG, hs⟩ :=
     (hf.and_eventually ((eventually_ge_atTop G).and (hr.eventually (gt_mem_nhds hm)))).exists
   refine ⟨n, hG, hn, fun y hy ↦ ?_⟩
   have h₁ := mem_closedBall.mp hn
   have h₂ := mem_closedBall.mp hy
   rw [dist_comm x (c n)] at h₁
-  exact mem_ball.mpr (by linarith [dist_triangle y (c n) x, dist_triangle y x z])
+  exact hsub (mem_ball.mpr (by linarith [dist_triangle y (c n) x]))
 
 private theorem exists_finite_inside {E : Type*} [PseudoMetricSpace E] [MeasurableSpace E]
     (μ : Measure E) {c : ℕ → E} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0))
-    (z : E) (R : ℝ) (G : ℕ)
-    (hf : ∀ᵐ x ∂μ, x ∈ ball z R → ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n))
-    (hpos : μ (ball z R) ≠ 0) (hfin : μ (ball z R) ≠ ∞) :
-    ∃ t : Finset ℕ, (∀ n ∈ t, G ≤ n ∧ closedBall (c n) (r n) ⊆ ball z R) ∧
-      μ (ball z R) / 2 < μ (⋃ n ∈ t, closedBall (c n) (r n)) := by
+    (U : Set E) (hU : IsOpen U) (G : ℕ)
+    (hf : ∀ᵐ x ∂μ, x ∈ U → ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n))
+    (hpos : μ U ≠ 0) (hfin : μ U ≠ ∞) :
+    ∃ t : Finset ℕ, (∀ n ∈ t, G ≤ n ∧ closedBall (c n) (r n) ⊆ U) ∧
+      μ U / 2 < μ (⋃ n ∈ t, closedBall (c n) (r n)) := by
   classical
   let t (N : ℕ) := (Finset.range N).filter
-    (fun n ↦ G ≤ n ∧ closedBall (c n) (r n) ⊆ ball z R)
-  let U (N : ℕ) := ⋃ n ∈ t N, closedBall (c n) (r n)
-  have hmono : Monotone U := by
+    (fun n ↦ G ≤ n ∧ closedBall (c n) (r n) ⊆ U)
+  let partialUnion (N : ℕ) := ⋃ n ∈ t N, closedBall (c n) (r n)
+  have hmono : Monotone partialUnion := by
     intro N M h x hx
     obtain ⟨n, hn, hx⟩ := Set.mem_iUnion₂.mp hx
     exact Set.mem_iUnion₂.mpr ⟨n, Finset.mem_filter.mpr
       ⟨Finset.range_mono h (Finset.mem_filter.mp hn).1, (Finset.mem_filter.mp hn).2⟩, hx⟩
-  have hae : ball z R ≤ᵐ[μ] ⋃ N, U N := by
+  have hae : U ≤ᵐ[μ] ⋃ N, partialUnion N := by
     filter_upwards [hf] with x h hx
-    obtain ⟨n, hG, hin, hsub⟩ := exists_small_ball_inside hr hx (h hx) G
+    obtain ⟨n, hG, hin, hsub⟩ := exists_small_ball_inside hr hU hx (h hx) G
     exact Set.mem_iUnion.mpr ⟨n+1, Set.mem_iUnion₂.mpr
       ⟨n, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_self _), hG, hsub⟩, hin⟩⟩
   have hl := (ENNReal.half_lt_self hpos hfin).trans_le (measure_mono_ae hae)
@@ -72,22 +73,23 @@ private theorem exists_finite_inside {E : Type*} [PseudoMetricSpace E] [Measurab
 
 /-- In a finite-dimensional real normed space with Haar measure, finite pairwise disjoint
 closed balls beyond any cutoff capture at least the fraction `1 / (2 * 4 ^ dim)` of the
-parent ball. The centers and expanded radii may be arbitrary. -/
+open parent set, assuming it has finite measure. The centers and expanded radii may be arbitrary. -/
 theorem exists_finset_disjoint_closedBall_of_limsup
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
     {c : ℕ → E} {r : ℕ → ℝ} (hr : Tendsto r atTop (𝓝 0))
-    (z : E) {R : ℝ} (hR : 0 < R) (G : ℕ)
-    (hf : ∀ᵐ x ∂μ, x ∈ ball z R → x ∈ limsup (fun n ↦ closedBall (c n) (r n)) atTop) :
-    ∃ s : Finset ℕ, (∀ n ∈ s, G ≤ n ∧ closedBall (c n) (r n) ⊆ ball z R) ∧
+    (U : Set E) (hU : IsOpen U) (hfin : μ U ≠ ∞) (G : ℕ)
+    (hf : ∀ᵐ x ∂μ, x ∈ U → x ∈ limsup (fun n ↦ closedBall (c n) (r n)) atTop) :
+    ∃ s : Finset ℕ, (∀ n ∈ s, G ≤ n ∧ closedBall (c n) (r n) ⊆ U) ∧
       (s : Set ℕ).PairwiseDisjoint (fun n ↦ closedBall (c n) (r n)) ∧
-      μ (ball z R) / 2 / 4 ^ Module.finrank ℝ E ≤ μ (⋃ n ∈ s, closedBall (c n) (r n)) := by
+      μ U / 2 / 4 ^ Module.finrank ℝ E ≤ μ (⋃ n ∈ s, closedBall (c n) (r n)) := by
   classical
-  have ha : ∀ᵐ x ∂μ, x ∈ ball z R → ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n) := by
+  by_cases hzero : μ U = 0
+  · exact ⟨∅, by simp, by simp, by simp [hzero]⟩
+  have ha : ∀ᵐ x ∂μ, x ∈ U → ∃ᶠ n in atTop, x ∈ closedBall (c n) (r n) := by
     filter_upwards [hf] with x h hx
     exact mem_limsup_iff_frequently_mem.mp (h hx)
-  obtain ⟨t, ht, hmass⟩ := exists_finite_inside μ hr z R G ha
-    (Metric.measure_ball_pos μ z hR).ne' measure_ball_lt_top.ne
+  obtain ⟨t, ht, hmass⟩ := exists_finite_inside μ hr U hU G ha hzero hfin
   obtain ⟨v, hvt, hd, hc⟩ := Vitali.exists_disjoint_subfamily_covering_enlargement_closedBall
     (t : Set ℕ) c r (t.sup' (by
       by_contra! h
