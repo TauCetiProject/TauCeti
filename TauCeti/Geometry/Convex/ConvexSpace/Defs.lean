@@ -326,7 +326,7 @@ theorem mem_range_toFun_comp_weights_iff [LE R] {X : Type*} [Fintype X] {x : X �
 theorem pi_single_mem_range_toFun_comp_weights [Preorder R] [ZeroLEOneClass R] {X : Type*}
     [DecidableEq X] (x : X) :
     Pi.single x (1 : R) ∈ Set.range fun t : StdSimplex R X => ⇑t.weights :=
-  ⟨⟨.single x 1, by simp, by simp⟩, Finsupp.single_eq_pi_single x 1⟩
+  ⟨⟨.single x 1, by simp, by simp⟩, Finsupp.coe_single x 1⟩
 
 /-- When `1 ≠ 0`, the standard simplex on an empty index type is empty. -/
 @[simp]

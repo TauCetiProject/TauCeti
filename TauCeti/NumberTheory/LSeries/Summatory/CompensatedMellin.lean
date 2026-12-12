@@ -5,7 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LSeries.SummatoryMellin
+public import TauCeti.NumberTheory.LSeries.Summatory.Mellin
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.LaplaceTransform.Elementary

@@ -27,6 +27,15 @@ multiplies all distances by the same factor `K ≠ 0`, a similarity of ratio `K`
 `μH[d]` by `K ^ d` for `d ≥ 0`.
 No measurability of the parameter set or its image is required for these transport results.
 
+## Hausdorff–Cantelli criterion
+
+Shrinking countable covers with summable gauge costs give null limsup sets. For metric
+approximation, finite levels of closed balls allow the cost to be estimated from the number
+of balls and twice their common radius. The proof uses
+`MeasureTheory.Measure.mkMetric_le_liminf_tsum` and `ENNReal.tendsto_sum_nat_add`.
+See Hussain, Kleinbock, Wadleigh and Wang, Proposition 2.1, arXiv:1704.03089, for the
+classical Euclidean statement.
+
 ## Zero-dimensional Hausdorff measure
 
 Zero-dimensional Hausdorff measure `μH[0]` is counting measure on every extended metric Borel
@@ -458,5 +467,54 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
         liminf_le_liminf (Eventually.of_forall fun n => (_root_.tsum_le_tsum fun i =>
           ENNReal.rpow_le_rpow (hball n i) hd).trans (hsum n))
     _ = M := hlim.liminf_eq
+
+section HausdorffCantelli
+
+variable {ι : ℕ → Type*} [∀ n, Countable (ι n)]
+
+/-- For countable levels, eventually bounding all diameters at level `n` by `r n → 0` and
+summing their gauge costs to a finite total makes the limsup null for `Measure.mkMetric m`.
+No measurability of the covering sets or regularity of the gauge is needed. -/
+theorem mkMetric_limsup_iUnion_eq_zero {m : ℝ≥0∞ → ℝ≥0∞} {r : ℕ → ℝ≥0∞}
+    {t : ∀ n, ι n → Set X} (hr : Tendsto r atTop (𝓝 0))
+    (hd : ∀ᶠ n in atTop, ∀ i, ediam (t n i) ≤ r n)
+    (hs : ∑' n, ∑' i, m (ediam (t n i)) ≠ ∞) :
+    Measure.mkMetric m (limsup (fun n ↦ ⋃ i, t n i) atTop) = 0 := by
+  let R (N : ℕ) := ⨆ n ≥ N, r n
+  have hR : Tendsto R atTop (𝓝 0) := by
+    have ha : Antitone R := fun _ _ h ↦ biSup_mono (fun _ hn ↦ h.trans hn)
+    have he : (⨅ N, R N) = 0 := by
+      simpa only [limsup_eq_iInf_iSup_of_nat, R] using hr.limsup_eq
+    exact he ▸ tendsto_atTop_iInf ha
+  let T (N : ℕ) (j : Σ n, ι (n + N)) := t (j.1 + N) j.2
+  have hT : ∀ᶠ N in atTop, ∀ j, ediam (T N j) ≤ R N := by
+    filter_upwards [Filter.eventually_forall_ge_atTop.2 hd] with N h j
+    have hn := Nat.le_add_left N j.1
+    exact (h _ hn j.2).trans (le_iSup₂_of_le _ hn le_rfl)
+  have hc : ∀ᶠ N in atTop, limsup (fun n ↦ ⋃ i, t n i) atTop ⊆ ⋃ j, T N j := by
+    refine Eventually.of_forall fun N ↦ ?_
+    rw [Filter.limsup_eq_iInf_iSup_of_nat', Set.iUnion_sigma]
+    exact iInf_le _ N
+  refine nonpos_iff_eq_zero.1 ((Measure.mkMetric_le_liminf_tsum _ R hR T hT hc m).trans ?_)
+  simp only [tsum_sigma', T]
+  exact (ENNReal.tendsto_sum_nat_add _ hs).liminf_eq.le
+
+/-- For a monotone gauge and finite levels of closed balls with common radii tending to zero,
+finite total cost at twice the radii makes the limsup of the unions null for `Measure.mkMetric`. -/
+theorem mkMetric_limsup_iUnion_closedEBall_eq_zero {κ : ℕ → Type*} [∀ n, Finite (κ n)]
+    {m : ℝ≥0∞ → ℝ≥0∞} (hm : Monotone m) {r : ℕ → ℝ≥0∞} (hr : Tendsto r atTop (𝓝 0))
+    (c : ∀ n, κ n → X) (hs : ∑' n, Nat.card (κ n) * m (2 * r n) ≠ ∞) :
+    Measure.mkMetric m (limsup (fun n ↦ ⋃ i, closedEBall (c n i) (r n)) atTop) = 0 := by
+  have h : Tendsto (fun n ↦ 2 * r n) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (a := 2) hr (Or.inr (by simp))
+  refine mkMetric_limsup_iUnion_eq_zero h
+    (Eventually.of_forall fun _ _ ↦ ediam_closedEBall_le) (ne_top_of_le_ne_top hs ?_)
+  refine tsum_le_tsum fun n ↦ ?_
+  let _ := Fintype.ofFinite (κ n)
+  simpa only [ENNReal.tsum_const, ENat.card_eq_coe_fintype_card, ENat.toENNReal_coe,
+    Nat.card_eq_fintype_card] using
+    (tsum_le_tsum fun i : κ n ↦ hm (ediam_closedEBall_le (x := c n i) (r := r n)))
+
+end HausdorffCantelli
 
 end TauCeti
