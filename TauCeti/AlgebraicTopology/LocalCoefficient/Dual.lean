@@ -162,15 +162,12 @@ variable {L} {K : LocalCoefficientSystem.{u, v, w} R X}
 
 /-- The morphism of Hom systems `Hom_R(K, M) ⟶ Hom_R(L, M)` induced by a morphism `η : L ⟶ K` of
 local coefficient systems: precomposition with `η` on every fibre. -/
--- The body is exposed: statements about the induced maps read them as precomposition with `η`.
-@[expose]
 def homSystemMap (η : L ⟶ K) : K.homSystem M ⟶ L.homSystem M where
   app x := ModuleCat.ofHom (Linear.leftComp R M (η.app x))
   naturality x y γ := by
     ext φ
     -- Both sides precompose `φ` with a side of the naturality square of `η` at `γ⁻¹`.
-    exact (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ φ) (η.naturality (inv γ)).symm).trans (Category.assoc _ _ _))
+    exact (η.naturality_assoc (inv γ) φ).symm
 
 /-- On a fibre, the morphism of Hom systems induced by `η` is precomposition with `η`. -/
 @[simp]
@@ -178,6 +175,21 @@ theorem homSystemMap_app_hom_apply (η : L ⟶ K) (x : FundamentalGroupoid X)
     (φ : (K.homSystem M).obj x) :
     ((homSystemMap M η).app x).hom φ = (η.app x ≫ φ : L.obj x ⟶ M) :=
   (rfl)
+
+/-- The identity of `L` induces the identity of its Hom system. -/
+@[simp]
+theorem homSystemMap_id (L : LocalCoefficientSystem.{u, v, w} R X) :
+    homSystemMap M (𝟙 L) = 𝟙 _ := by
+  ext x φ
+  exact Category.id_comp (φ : L.obj x ⟶ M)
+
+/-- Taking Hom systems is contravariant: a composite induces the composite in the opposite
+order. -/
+@[simp, reassoc]
+theorem homSystemMap_comp {N : LocalCoefficientSystem.{u, v, w} R X} (η : L ⟶ K) (θ : K ⟶ N) :
+    homSystemMap M (η ≫ θ) = homSystemMap M θ ≫ homSystemMap M η := by
+  ext x φ
+  exact Category.assoc (η.app x) (θ.app x) (φ : N.obj x ⟶ M)
 
 variable (X) in
 /-- The Hom system of the constant system with fibre `N` is the constant system with fibre the
