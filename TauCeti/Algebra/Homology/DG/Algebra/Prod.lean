@@ -18,7 +18,7 @@ Its projections and the pairing of two DG algebra maps are DG algebra maps, with
 usual projection formulas.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti
 
@@ -38,12 +38,14 @@ theorem IsDGAlgebra.prod (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) :
 namespace DGAlgHom
 
 /-- The first projection of a product of DG algebras. -/
+@[expose]
 def fst (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) : DGAlgHom (hA.prod hB) hA where
   toAlgHom := AlgHom.fst R A B
   map_mem ha := ha.1
   map_d' _ := rfl
 
 /-- The second projection of a product of DG algebras. -/
+@[expose]
 def snd (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) : DGAlgHom (hA.prod hB) hB where
   toAlgHom := AlgHom.snd R A B
   map_mem ha := ha.2
@@ -60,6 +62,7 @@ theorem snd_apply (hA : IsDGAlgebra 𝒜 dA) (hB : IsDGAlgebra ℬ dB) (a : A ×
 variable {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB} {hC : IsDGAlgebra 𝒞 dC}
 
 /-- Pair two DG algebra maps with a common source. -/
+@[expose]
 def prod (f : DGAlgHom hA hB) (g : DGAlgHom hA hC) : DGAlgHom hA (hB.prod hC) where
   toAlgHom := f.toGradedAlgHom.toAlgHom.prod g.toGradedAlgHom.toAlgHom
   map_mem ha := ⟨f.map_mem ha, g.map_mem ha⟩
@@ -82,6 +85,21 @@ theorem snd_comp_prod (f : DGAlgHom hA hB) (g : DGAlgHom hA hC) :
   apply DGAlgHom.ext
   intro a
   simp
+
+/-- A map into a product is recovered from its two projection composites. -/
+@[simp]
+theorem prod_fst_comp_snd_comp (f : DGAlgHom hA (hB.prod hC)) :
+    ((fst hB hC).comp f).prod ((snd hB hC).comp f) = f := by
+  apply DGAlgHom.ext
+  intro a
+  simp
+
+/-- Two maps into a product are equal when both projection composites are equal. -/
+@[ext]
+theorem prod_ext {f g : DGAlgHom hA (hB.prod hC)}
+    (hfst : (fst hB hC).comp f = (fst hB hC).comp g)
+    (hsnd : (snd hB hC).comp f = (snd hB hC).comp g) : f = g := by
+  rw [← prod_fst_comp_snd_comp f, ← prod_fst_comp_snd_comp g, hfst, hsnd]
 
 end DGAlgHom
 end TauCeti
