@@ -16,9 +16,15 @@ import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
 
 An ideal sheaf `D` on a scheme `X` is a *normal crossings divisor* (`IsNormalCrossings`) if it
 becomes a strict normal crossings divisor (`IsStrictNormalCrossings`) after base change along some
-surjective étale morphism `f : X' ⟶ X` (de Jong 1996, 2.4). Unlike strict normal crossings,
-components of `D` may cross themselves: a nodal curve on a smooth surface is normal crossings,
-even when irreducible.
+surjective étale morphism `f : X' ⟶ X`. Unlike strict normal crossings, components of `D` may cross
+themselves: a nodal curve on a smooth surface is normal crossings, even when irreducible.
+
+This is a global single-cover formulation applied to arbitrary ideal sheaves (without assuming `X`
+is locally Noetherian or `D` is effective Cartier upfront; on locally Noetherian schemes the
+effective Cartier property is derived in `IsNormalCrossings.isEffectiveCartier`). Because
+`SNCData` has finitely many components, it implies the étale-local, per-point definitions in
+de Jong (1996, 2.4) and Stacks Project Tag 0CBN, and agrees with the étale-local condition on
+quasi-compact schemes (`isNormalCrossings_of_forall_exists_etale`).
 
 Because strict normal crossings divisors pull back along smooth morphisms, normal crossings
 divisors pull back along smooth morphisms and satisfy étale descent
@@ -71,7 +77,11 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 variable {X Y : Scheme.{u}}
 
 /-- An ideal sheaf `D` on `X` is a *normal crossings divisor* if there is a surjective étale
-morphism `f : X' ⟶ X` such that `D.comap f` is a strict normal crossings divisor. -/
+morphism `f : X' ⟶ X` such that `D.comap f` is a strict normal crossings divisor.
+
+This global single-cover formulation applies to arbitrary ideal sheaves; it implies the étale-local
+definition of de Jong (1996, 2.4) and Stacks Project Tag 0CBN, and agrees with it on quasi-compact
+schemes (see `isNormalCrossings_of_forall_exists_etale`). -/
 def IsNormalCrossings (D : X.IdealSheafData) : Prop :=
   ∃ (X' : Scheme.{u}) (f : X' ⟶ X), Etale f ∧ Surjective f ∧ (D.comap f).IsStrictNormalCrossings
 

@@ -433,11 +433,16 @@ theorem ringKrullDim_quotient_map_maximalIdeal_quotient [IsLocalRing R] (J : Ide
 
 open _root_.IsLocalRing in
 /-- A flat local homomorphism with Noetherian target preserves the drop in Krull dimension modulo
-a proper ideal: if `dim R = dim (R ⧸ K) + d`, then `dim S = dim (S ⧸ K S) + d`. -/
+an ideal: if `dim R = dim (R ⧸ K) + d`, then `dim S = dim (S ⧸ K S) + d`. -/
 theorem ringKrullDim_eq_quotient_add_of_flat [IsLocalRing R] [IsLocalRing S] [IsNoetherianRing S]
-    [IsLocalHom (algebraMap R S)] [Module.Flat R S] {K : Ideal R} (hK : K ≠ ⊤)
+    [IsLocalHom (algebraMap R S)] [Module.Flat R S] {K : Ideal R}
     {d : WithBot ℕ∞} (hdim : ringKrullDim R = ringKrullDim (R ⧸ K) + d) :
     ringKrullDim S = ringKrullDim (S ⧸ K.map (algebraMap R S)) + d := by
+  have hK : K ≠ ⊤ := by
+    rintro rfl
+    rw [ringKrullDim_eq_bot_of_subsingleton (R := R ⧸ (⊤ : Ideal R)), WithBot.bot_add,
+      ringKrullDim_eq_bot_iff_subsingleton] at hdim
+    exact not_subsingleton R hdim
   have hKR : K ≤ maximalIdeal R := le_maximalIdeal hK
   have hKS : K.map (algebraMap R S) ≤ maximalIdeal S :=
     (Ideal.map_mono hKR).trans (map_maximalIdeal_le _)
