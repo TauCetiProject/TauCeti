@@ -126,13 +126,9 @@ lemma pullbackCompIsoId_inv_app {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = 𝟙 
   (rfl)
 
 /-- Pullback of finite locally free sheaves is an additive functor. -/
-instance pullbackAdditive (f : X ⟶ Y) : (pullback f).Additive where
-  map_add {_ _ g h} := ObjectProperty.hom_ext _ (by
-    have hg : (g + h).hom = g.hom + h.hom := rfl
-    have hr : ((pullback f).map g + (pullback f).map h).hom =
-        ((pullback f).map g).hom + ((pullback f).map h).hom := rfl
-    simp only [pullback_map_hom, hg, hr, Functor.map_add, Preadditive.add_comp,
-      Preadditive.comp_add])
+instance pullbackAdditive (f : X ⟶ Y) : (pullback f).Additive := by
+  rw [pullback_def]
+  infer_instance
 
 end FiniteLocallyFreeSheaf
 

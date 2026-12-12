@@ -174,53 +174,35 @@ instance : HasZeroObject (RelativeDifferenceConnection σ I) := by
   exact ⟨Z, ⟨fun _ ↦ ⟨⟨Hom.mk 0 (by simp)⟩, fun _ ↦ Hom.ext (hZ₀.eq_of_src _ _)⟩,
     fun _ ↦ ⟨⟨Hom.mk 0 (by simp)⟩, fun _ ↦ Hom.ext (hZ₀.eq_of_tgt _ _)⟩⟩⟩
 
-private def biprodIso {Y Z : Scheme.{u}} (G : FiniteLocallyFreeSheaf Y ⥤ FiniteLocallyFreeSheaf Z)
-    [G.Additive] (A B : FiniteLocallyFreeSheaf Y) : G.obj (A ⊞ B) ≅ G.obj A ⊞ G.obj B where
-  hom := G.biprodComparison A B
-  inv := G.biprodComparison' A B
-  hom_inv_id := by
-    simp [CategoryTheory.Functor.biprodComparison, CategoryTheory.Functor.biprodComparison',
-      biprod.lift_desc, ← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_add,
-      biprod.total]
-  inv_hom_id := G.biprodComparison'_comp_biprodComparison A B
-
 private theorem hasBinaryBiproduct (E F : RelativeDifferenceConnection σ I) :
     HasBinaryBiproduct E F := by
   let Uj := FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)
   let σp := FiniteLocallyFreeSheaf.pullback σ
+  have := preservesBinaryBiproducts_of_preservesBiproducts Uj
+  have := preservesBinaryBiproducts_of_preservesBiproducts σp
   let P : RelativeDifferenceConnection σ I :=
     { sheaf := E.sheaf ⊞ F.sheaf
-      iso := biprodIso Uj E.sheaf F.sheaf ≪≫ biprod.mapIso E.iso F.iso ≪≫
-        (biprodIso Uj (σp.obj E.sheaf) (σp.obj F.sheaf)).symm ≪≫
-        Uj.mapIso (biprodIso σp E.sheaf F.sheaf).symm }
+      iso := Uj.mapBiprod E.sheaf F.sheaf ≪≫ biprod.mapIso E.iso F.iso ≪≫
+        (Uj.mapBiprod (σp.obj E.sheaf) (σp.obj F.sheaf)).symm ≪≫
+        Uj.mapIso (σp.mapBiprod E.sheaf F.sheaf).symm }
   have hfst : P.iso.hom ≫ Uj.map (σp.map biprod.fst) = Uj.map biprod.fst ≫ E.iso.hom := by
-    simp only [P, Iso.trans_hom, biprod.mapIso_hom, Iso.symm_hom, Functor.mapIso_hom, biprodIso,
-      Category.assoc, ← CategoryTheory.Functor.map_comp, ← σp.biprodComparison_fst E.sheaf F.sheaf,
-      CategoryTheory.Functor.biprodComparison'_comp_biprodComparison_assoc]
-    rw [← Uj.biprodComparison_fst (σp.obj E.sheaf) (σp.obj F.sheaf),
-      CategoryTheory.Functor.biprodComparison'_comp_biprodComparison_assoc, biprod.map_fst]
-    simp [← Category.assoc]
+    simp [P, Uj, σp, ← CategoryTheory.Functor.map_comp]
   have hsnd : P.iso.hom ≫ Uj.map (σp.map biprod.snd) = Uj.map biprod.snd ≫ F.iso.hom := by
-    simp only [P, Iso.trans_hom, biprod.mapIso_hom, Iso.symm_hom, Functor.mapIso_hom, biprodIso,
-      Category.assoc, ← CategoryTheory.Functor.map_comp, ← σp.biprodComparison_snd E.sheaf F.sheaf,
-      CategoryTheory.Functor.biprodComparison'_comp_biprodComparison_assoc]
-    rw [← Uj.biprodComparison_snd (σp.obj E.sheaf) (σp.obj F.sheaf),
-      CategoryTheory.Functor.biprodComparison'_comp_biprodComparison_assoc, biprod.map_snd]
-    simp [← Category.assoc]
+    simp [P, Uj, σp, ← CategoryTheory.Functor.map_comp]
   have hinj {G : RelativeDifferenceConnection σ I} (ιG : G.sheaf ⟶ E.sheaf ⊞ F.sheaf)
       (h1 : G.iso.hom ≫ Uj.map (σp.map (ιG ≫ biprod.fst)) =
         Uj.map (ιG ≫ biprod.fst) ≫ E.iso.hom)
       (h2 : G.iso.hom ≫ Uj.map (σp.map (ιG ≫ biprod.snd)) =
         Uj.map (ιG ≫ biprod.snd) ≫ F.iso.hom) :
       G.iso.hom ≫ Uj.map (σp.map ιG) = Uj.map ιG ≫ P.iso.hom := by
-    let cIso := Uj.mapIso (biprodIso σp E.sheaf F.sheaf) ≪≫
-      biprodIso Uj (σp.obj E.sheaf) (σp.obj F.sheaf)
+    let cIso := Uj.mapIso (σp.mapBiprod E.sheaf F.sheaf) ≪≫
+      Uj.mapBiprod (σp.obj E.sheaf) (σp.obj F.sheaf)
     rw [← cancel_mono cIso.hom]
     apply biprod.hom_ext
-    · simpa [cIso, biprodIso, Category.assoc, hfst, ← CategoryTheory.Functor.map_comp] using
-        h1.trans (by simp [Category.assoc])
-    · simpa [cIso, biprodIso, Category.assoc, hsnd, ← CategoryTheory.Functor.map_comp] using
-        h2.trans (by simp [Category.assoc])
+    · simpa [cIso, Functor.mapBiprod_hom, Category.assoc, hfst,
+        ← CategoryTheory.Functor.map_comp] using h1.trans (by simp [Category.assoc])
+    · simpa [cIso, Functor.mapBiprod_hom, Category.assoc, hsnd,
+        ← CategoryTheory.Functor.map_comp] using h2.trans (by simp [Category.assoc])
   exact hasBinaryBiproduct_of_total
     { pt := P, fst := Hom.mk biprod.fst hfst, snd := Hom.mk biprod.snd hsnd,
       inl := Hom.mk biprod.inl
