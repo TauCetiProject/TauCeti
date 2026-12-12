@@ -239,8 +239,5 @@ theorem Function.Odd.even_dslope_zero {𝕜 E : Type*} [NontriviallyNormedField 
   by_cases ht : t = 0
   · simp [ht]
   have h0 : f 0 = -f 0 := by simpa only [neg_zero] using hf 0
-  rw [dslope_of_ne _ (neg_ne_zero.2 ht), dslope_of_ne _ ht, slope_def_module,
-    slope_def_module, hf t, sub_zero, sub_zero, inv_neg]
-  calc
-    (-t⁻¹) • (-f t - f 0) = (-t⁻¹) • (-f t - -f 0) := by rw [← h0]
-    _ = t⁻¹ • (f t - f 0) := by rw [neg_sub_neg, neg_smul, ← smul_neg, neg_sub]
+  have hsmul : -(t⁻¹ • f 0) = t⁻¹ • f 0 := by rw [← smul_neg, ← h0]
+  simp [dslope_of_ne, ht, slope_def_module, hf t, sub_eq_add_neg, ← h0, hsmul]

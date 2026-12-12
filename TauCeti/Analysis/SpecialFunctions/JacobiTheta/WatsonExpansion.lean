@@ -440,17 +440,14 @@ private theorem exists_analyticAt_comparison_germ {τ : ℂ} (hτ : 0 < τ.im) :
     nhdsWithin_le_nhds (hb.continuousAt.eventually_ne hb_ne), self_mem_nhdsWithin]
     with t ht hat hbt (ht₀ : t ≠ 0)
   have hseries := (hasSum_term_of_strip hτ (t := t) (le_of_lt ht)).tsum_eq
-  have ha_t : sin (π * t) = t * sineSlope t := by
-    simpa only [sub_zero, smul_eq_mul, sineSlope] using
-      (sub_smul_dslope_of_zero (a := 0) (f := fun t ↦ sin (π * t)) (by simp) t).symm
-  have hb_t : thetaDenominator τ t = t * thetaSlope τ t := by
-    simpa only [sub_zero, smul_eq_mul, thetaSlope] using
-      (sub_smul_dslope_of_zero (a := 0) (f := thetaDenominator τ)
-        (by simp [thetaDenominator, jacobiThetaOne_zero]) t).symm
-  have hF_t : slopeDiff τ t = t * dslope (slopeDiff τ) 0 t := by
-    simpa only [sub_zero, smul_eq_mul] using (sub_smul_dslope_of_zero (slopeDiff_zero hτ) t).symm
-  have hR_t : germ τ t = t * dslope (germ τ) 0 t := by
-    simpa only [sub_zero, smul_eq_mul] using (sub_smul_dslope_of_zero (germ_zero τ) t).symm
+  have factor {f : ℂ → ℂ} (hf : f 0 = 0) : f t = t * dslope f 0 t := by
+    simpa only [sub_zero, smul_eq_mul] using (sub_smul_dslope_of_zero hf t).symm
+  have ha_t : sin (π * t) = t * sineSlope t :=
+    factor (f := fun t ↦ sin (π * t)) (by simp)
+  have hb_t : thetaDenominator τ t = t * thetaSlope τ t :=
+    factor (f := thetaDenominator τ) (by simp [thetaDenominator, jacobiThetaOne_zero])
+  have hF_t := factor (slopeDiff_zero hτ)
+  have hR_t := factor (germ_zero τ)
   rw [comparison, quotient, series, hseries, ha_t, hb_t]
   have hsub : 1 / (t * sineSlope t) - thetaNumerator τ t / (t * thetaSlope τ t) =
       dslope (slopeDiff τ) 0 t / (sineSlope t * thetaSlope τ t) := by
