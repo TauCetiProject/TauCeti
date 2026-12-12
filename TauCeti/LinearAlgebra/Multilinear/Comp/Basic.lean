@@ -46,6 +46,63 @@ variable {R : Type*} [CommSemiring R]
   {M : ℕ → Type*} [∀ j, AddCommMonoid (M j)] [∀ j, Module R (M j)]
   {M' : ℕ → Type*} [∀ j, AddCommMonoid (M' j)] [∀ j, Module R (M' j)]
 
+section MapLinearMap
+
+variable {ι : Type*}
+  {A B C : ι → Type*}
+  [∀ i, AddCommMonoid (A i)] [∀ i, Module R (A i)]
+  [∀ i, AddCommMonoid (B i)] [∀ i, Module R (B i)]
+  [∀ i, AddCommMonoid (C i)] [∀ i, Module R (C i)]
+  {X Y Z : Type*}
+  [AddCommMonoid X] [Module R X]
+  [AddCommMonoid Y] [Module R Y]
+  [AddCommMonoid Z] [Module R Z]
+
+/-- Precompose every argument of a multilinear map with `φ i` and postcompose its value with
+`f`, bundled as a linear map between spaces of multilinear maps. -/
+def mapLinearMap (φ : ∀ i, A i →ₗ[R] B i) (f : Y →ₗ[R] X) :
+    ((∀ i, B i) →ₘₗ[R] Y) →ₗ[R] ((∀ i, A i) →ₘₗ[R] X) :=
+  MultilinearMap.compLinearMapₗ φ ∘ₗ f.compMultilinearMapₗ R
+
+/-- `mapLinearMap` applies the input maps to the arguments and the output map to the value. -/
+@[simp]
+theorem mapLinearMap_apply (φ : ∀ i, A i →ₗ[R] B i) (f : Y →ₗ[R] X)
+    (ψ : (∀ i, B i) →ₘₗ[R] Y) (a : ∀ i, A i) :
+    mapLinearMap φ f ψ a = f (ψ (fun i ↦ φ i (a i))) :=
+  (rfl)
+
+/-- Identity maps induce the identity on multilinear maps. -/
+@[simp]
+theorem mapLinearMap_id :
+    mapLinearMap (fun i : ι ↦ (LinearMap.id : A i →ₗ[R] A i))
+      (LinearMap.id : X →ₗ[R] X) = LinearMap.id :=
+  (rfl)
+
+/-- Pre- and postcomposition of multilinear maps is functorial. -/
+theorem mapLinearMap_comp (χ : ∀ i, B i →ₗ[R] C i) (φ : ∀ i, A i →ₗ[R] B i)
+    (f : Y →ₗ[R] X) (g : Z →ₗ[R] Y) :
+    mapLinearMap (fun i ↦ (χ i).comp (φ i)) (f ∘ₗ g) =
+      mapLinearMap φ f ∘ₗ mapLinearMap χ g :=
+  (rfl)
+
+/-- With identity input maps, `mapLinearMap` is postcomposition with `f`. -/
+theorem mapLinearMap_id_eq_compMultilinearMapₗ (f : Y →ₗ[R] X) :
+    mapLinearMap (fun i : ι ↦ (LinearMap.id : A i →ₗ[R] A i)) f =
+      f.compMultilinearMapₗ R :=
+  LinearMap.ext fun _ ↦ MultilinearMap.ext fun _ ↦ (rfl)
+
+/-- `mapLinearMap` is additive in its output map. -/
+theorem mapLinearMap_add (φ : ∀ i, A i →ₗ[R] B i) (f g : Y →ₗ[R] X) :
+    mapLinearMap φ (f + g) = mapLinearMap φ f + mapLinearMap φ g :=
+  LinearMap.ext fun _ ↦ MultilinearMap.ext fun _ ↦ (rfl)
+
+/-- `mapLinearMap` is `R`-linear in its output map. -/
+theorem mapLinearMap_smul (φ : ∀ i, A i →ₗ[R] B i) (c : R) (f : Y →ₗ[R] X) :
+    mapLinearMap φ (c • f) = c • mapLinearMap φ f :=
+  LinearMap.ext fun _ ↦ MultilinearMap.ext fun _ ↦ (rfl)
+
+end MapLinearMap
+
 /-- For bilinear steps `b j : S j →ₗ[R] M j →ₗ[R] M (j + 1)`, the multilinear map sending
 `f : ∀ i : Fin j, S i` to the composite `b (j - 1) (f (j - 1)) ∘ₗ ⋯ ∘ₗ b 0 (f 0)`. -/
 def compUpTo (b : ∀ j : ℕ, S j →ₗ[R] M j →ₗ[R] M (j + 1)) :
