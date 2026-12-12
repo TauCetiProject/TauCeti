@@ -81,6 +81,20 @@ theorem parameterProductLeadingUnit_single (j : I) (m : ℕ) (c : I) [Decidable 
   congr 1
   split_ifs <;> rfl
 
+/-- The omitted colour contributes nothing to the leading unit. -/
+@[simp]
+theorem parameterProductLeadingUnit_single_self (c : I) (m : ℕ) :
+    P.parameterProductLeadingUnit (Finsupp.single c m) c = 1 := by
+  classical
+  simp
+
+/-- A colour distinct from the omitted one contributes its leading parameter unit. -/
+@[simp]
+theorem parameterProductLeadingUnit_single_of_ne {j c : I} (h : c ≠ j) (m : ℕ) :
+    P.parameterProductLeadingUnit (Finsupp.single j m) c = P.t c j h ^ m := by
+  classical
+  simp [h]
+
 /-- The leading unit commutes with changing the coefficient ring. -/
 @[simp]
 theorem map_parameterProductLeadingUnit (f : k →+* S) (ν : I →₀ ℕ) (c : I) :
