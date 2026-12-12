@@ -89,6 +89,8 @@ vectors indexed by `ι`.
 * `Module.Basis.sum_coord_add_smul`: a vector whose coordinates in a basis `B` are those of `X`
   plus the matrix of a linear map `Z` applied to `v` is `X + Z (∑ j, v j • b j)`.
 * `Module.Basis.map_sum_smul`: a linear map applied to `∑ i, c i • b i`, expanded in `b`.
+* `Module.Basis.exists_smul_eq_iff_forall_dvd_repr`: a vector is a scalar multiple `r • w` if
+  and only if every coordinate in `b` is divisible by `r`.
 -/
 
 public section
@@ -497,5 +499,26 @@ theorem map_sum_smul {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module
   simpa using (b.sum_coord_add_smul b 0 (f : M →ₗ[R] M) c).symm
 
 end SumCoord
+
+/-- A vector `u` is a scalar multiple `r • w` if and only if every coordinate of `u` in a
+basis `b` is divisible by `r`. -/
+theorem exists_smul_eq_iff_forall_dvd_repr {ι R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] (b : Basis ι R M) (r : R) (u : M) :
+    (∃ w : M, r • w = u) ↔ ∀ i, r ∣ b.repr u i := by
+  classical
+  constructor
+  · rintro ⟨w, rfl⟩ i
+    exact ⟨b.repr w i, by simp⟩
+  · intro h
+    choose c hc using h
+    refine ⟨b.repr.symm (Finsupp.onFinset (b.repr u).support
+      (fun i ↦ if i ∈ (b.repr u).support then c i else 0) (fun i hi ↦ by simp_all)), ?_⟩
+    apply b.repr.injective
+    ext i
+    simp only [map_smul, LinearEquiv.apply_symm_apply, Finsupp.smul_apply, smul_eq_mul,
+      Finsupp.onFinset_apply]
+    split_ifs with hi
+    · exact (hc i).symm
+    · rw [Finsupp.notMem_support_iff.mp hi, mul_zero]
 
 end Module.Basis

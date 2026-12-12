@@ -72,9 +72,10 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   the bilinear map on free modules with a given three-index matrix.
 * `Fintype.linearCombination_intCast`: an additive map sends an integer linear combination to the
   linear combination of the images with the integer coefficients cast to the scalar ring.
-* `Fintype.linearCombination_comp_equiv` and `Fintype.bijective_linearCombination_comp_equiv_iff`:
+* `Fintype.linearCombination_comp_equiv`, `Fintype.bijective_linearCombination_comp_equiv_iff`,
+  `Fintype.comp_mem_ker_linearCombination_iff`, and `Fintype.kerLinearCombinationCompEquiv`:
   reindexing a family along an equivalence reindexes the coefficients of its linear combinations,
-  and preserves the bijectivity of the linear combination map.
+  preserves the bijectivity of the linear combination map, and induces an equivalence on kernels.
 * `Finsupp.mapRange_linearCombination`: applying a ring homomorphism `f` coefficientwise sends
   `∑ᵢ gᵢ • vᵢ` to `∑ᵢ f gᵢ • (f ∘ vᵢ)`, for finitely supported vectors `vᵢ`.
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
@@ -333,6 +334,38 @@ theorem Fintype.bijective_linearCombination_comp_equiv_iff (e : κ ≃ ι) {v : 
       Function.Bijective (Fintype.linearCombination R v) := by
   rw [Fintype.linearCombination_comp_equiv, LinearMap.coe_comp]
   exact Function.Bijective.of_comp_iff _ (LinearEquiv.funCongrLeft R R e.symm).bijective
+
+/-- Membership in `ker (Fintype.linearCombination R v)` is invariant under precomposition by an
+equivalence of index types. -/
+theorem Fintype.comp_mem_ker_linearCombination_iff (e : κ ≃ ι) (v : ι → M) (x : ι → R) :
+    x ∘ e ∈ LinearMap.ker (Fintype.linearCombination R (v ∘ e)) ↔
+      x ∈ LinearMap.ker (Fintype.linearCombination R v) := by
+  simp only [LinearMap.mem_ker, Fintype.linearCombination_apply, Function.comp_apply]
+  rw [Equiv.sum_comp e (fun i ↦ x i • v i)]
+
+/-- Reindexing a finite family `v` along an equivalence `e : κ ≃ ι` induces a linear equivalence
+between the kernels of the corresponding linear combination maps. -/
+def Fintype.kerLinearCombinationCompEquiv (R : Type*) [Semiring R] {ι κ M : Type*} [Fintype ι]
+    [Fintype κ] [AddCommMonoid M] [Module R M] (e : κ ≃ ι) (v : ι → M) :
+    LinearMap.ker (Fintype.linearCombination R (v ∘ e)) ≃ₗ[R]
+      LinearMap.ker (Fintype.linearCombination R v) :=
+  (LinearEquiv.funCongrLeft R R e.symm).ofSubmodules _ _ (by
+    ext x
+    rw [Submodule.mem_map_equiv]
+    simp only [LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply, Equiv.symm_symm]
+    exact Fintype.comp_mem_ker_linearCombination_iff e v x)
+
+@[simp]
+theorem Fintype.coe_kerLinearCombinationCompEquiv_apply (e : κ ≃ ι) (v : ι → M)
+    (x : LinearMap.ker (Fintype.linearCombination R (v ∘ e))) :
+    (Fintype.kerLinearCombinationCompEquiv R e v x : ι → R) = x.val ∘ e.symm := by
+  simp [kerLinearCombinationCompEquiv]; rfl
+
+@[simp]
+theorem Fintype.coe_kerLinearCombinationCompEquiv_symm_apply (e : κ ≃ ι) (v : ι → M)
+    (y : LinearMap.ker (Fintype.linearCombination R v)) :
+    ((Fintype.kerLinearCombinationCompEquiv R e v).symm y : κ → R) = y.val ∘ e := by
+  simp [kerLinearCombinationCompEquiv]; rfl
 
 end Reindex
 
