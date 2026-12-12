@@ -142,6 +142,19 @@ theorem mem_testSection_iff {ξ : ℝ × ℝ → V} :
     ξ ∈ testSection V U ↔ ContDiff ℝ 2 ξ ∧ HasCompactSupport ξ ∧ tsupport ξ ⊆ U :=
   Iff.rfl
 
+/-- **Cutting off a map.** A map that is `C²` on the open set `U`, multiplied by a `C²` function
+compactly supported in `U`, is a test section of `U`. -/
+theorem smul_mem_testSection_of_contDiffOn (hU : IsOpen U) {χ : ℝ × ℝ → ℝ}
+    (hχ : ContDiff ℝ 2 χ) (hχc : HasCompactSupport χ) (hχU : tsupport χ ⊆ U) {ξ : ℝ × ℝ → V}
+    (hξ : ContDiffOn ℝ 2 ξ U) : (fun z ↦ χ z • ξ z) ∈ testSection V U := by
+  refine mem_testSection_iff.2 ⟨contDiff_iff_contDiffAt.2 fun z ↦ ?_, hχc.smul_right,
+    (tsupport_smul_subset_left χ ξ).trans hχU⟩
+  by_cases hz : z ∈ tsupport χ
+  · exact hχ.contDiffAt.smul (hξ.contDiffAt (hU.mem_nhds (hχU hz)))
+  · refine contDiffAt_const (c := (0 : V)).congr_of_eventuallyEq ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with y hy
+    simp [hy]
+
 /-- The jet `(√ρ ξ, ∂s ξ, ∂t ξ)` of a map `ξ : ℝ × ℝ → V` for the weight `ρ`. -/
 def jet (ρ : ℝ × ℝ → ℝ) (ξ : ℝ × ℝ → V) (z : ℝ × ℝ) : V × V × V :=
   (√(ρ z) • ξ z, fderiv ℝ ξ z (1, 0), fderiv ℝ ξ z (0, 1))
