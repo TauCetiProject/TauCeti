@@ -74,15 +74,14 @@ theorem eventually_kleenePlus_add_kleenePlus_le_mpPow_of_eventually_apply_self_n
     ∀ᶠ k in atTop, A.kleenePlus i s + A.kleenePlus s j ≤ A.mpPow k i j := by
   obtain ⟨a, -, -, ha⟩ := A.exists_mpPow_eq_kleenePlus i s
   obtain ⟨b, -, -, hb⟩ := A.exists_mpPow_eq_kleenePlus s j
-  filter_upwards [eventually_ge_atTop (a + b), (tendsto_sub_atTop_nat (a + b)).eventually hs]
-    with k hk hnonneg
-  have hlen : k = a + (k - (a + b)) + b := by omega
-  have hloop : A.mpPow a i s ≤ A.mpPow a i s + A.mpPow (k - (a + b)) s s :=
+  rw [← map_add_atTop_eq_nat (a + b), eventually_map]
+  filter_upwards [hs] with k hnonneg
+  have hloop : A.mpPow a i s ≤ A.mpPow a i s + A.mpPow k s s :=
     le_add_of_nonneg_right hnonneg
-  have hprefix : A.kleenePlus i s ≤ A.mpPow (a + (k - (a + b))) i s := by
+  have hprefix : A.kleenePlus i s ≤ A.mpPow (a + k) i s := by
     rw [mpPow_add, mpMul_apply]
     exact ha.symm.le.trans (le_sup_of_le (mem_univ s) hloop)
-  rw [hlen, mpPow_add, mpMul_apply]
+  rw [← add_assoc, add_comm k a, mpPow_add, mpMul_apply]
   exact le_sup_of_le (mem_univ s) (add_le_add hprefix hb.symm.le)
 
 end LowerBound
@@ -137,8 +136,7 @@ private theorem cycleMeans_eraseCriticalRows_neg (h0 : 0 ∈ upperBounds A.cycle
   have hμA : μ ∈ A.cycleMeans := (A.mem_cycleMeans_iff μ).mpr ⟨k, c, hweight⟩
   refine lt_of_le_of_ne (h0 hμA) ?_
   rintro rfl
-  have hcrit :=
-    (isCriticalCycle_iff_cycleWeight_eq_zero ⟨hμA, h0⟩ c).mpr (by simpa using hweight)
+  have hcrit := isCriticalCycle_of_cycleWeight_eq_nsmul h0 hweight
   exact havoid 0 (isCriticalNode_iff_exists_isCriticalCycle.mpr ⟨k, c, hcrit, 0, rfl⟩)
 
 private theorem mpPow_apply_le_sup_spectralProjector_eraseCriticalRows

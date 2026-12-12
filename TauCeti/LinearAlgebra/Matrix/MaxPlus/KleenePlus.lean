@@ -80,6 +80,7 @@ theorem kleenePlus_apply_ne_bot_iff (A : Matrix n n (WithBot R)) (i j : n) :
       (A.mpPow_le_kleenePlus_of_le_card hq hqn i j)
 
 /-- Every Kleene-plus entry of a matrix with irreducible finite-entry pattern is finite. -/
+@[simp]
 theorem kleenePlus_apply_ne_bot_of_isIrreducible (A : Matrix n n (WithBot R))
     (hA : A.mpPattern.IsIrreducible) (i j : n) : A.kleenePlus i j ≠ ⊥ :=
   (A.kleenePlus_apply_ne_bot_iff i j).mpr ((A.isIrreducible_mpPattern_iff.mp hA) i j)

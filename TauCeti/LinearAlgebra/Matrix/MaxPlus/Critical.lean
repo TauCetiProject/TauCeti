@@ -190,15 +190,6 @@ theorem spectralProjector_apply_le_iff (A : Matrix n n (WithBot R)) (i j : n) (b
   classical
   simp only [spectralProjector_apply, Finset.sup_le_iff, mem_filter, mem_univ, true_and]
 
-/-- A spectral-projector entry is finite exactly when both Kleene-plus entries through some
-critical node are finite. -/
-theorem spectralProjector_apply_ne_bot_iff (A : Matrix n n (WithBot R)) (i j : n) :
-    A.spectralProjector i j ≠ ⊥ ↔
-      ∃ s, A.IsCriticalNode s ∧ A.kleenePlus i s ≠ ⊥ ∧ A.kleenePlus s j ≠ ⊥ := by
-  classical
-  simp only [spectralProjector_apply, Ne, Finset.sup_eq_bot_iff, not_forall, exists_prop,
-    mem_filter, mem_univ, true_and, WithBot.add_eq_bot, not_or]
-
 /-- If every closed walk has nonpositive weight, the spectral projector is bounded by the Kleene
 plus. -/
 theorem spectralProjector_le_kleenePlus [IsOrderedAddMonoid R]
@@ -268,6 +259,7 @@ theorem isCriticalCycle_of_cycleWeight_eq_nsmul {μ : R} {k : ℕ} {c : Fin (k +
   exact nsmul_le_nsmul_right ((A.mem_upperBounds_cycleMeans_iff μ).mp hμ l d) _
 
 /-- Every spectral-projector entry of a matrix with irreducible finite-entry pattern is finite. -/
+@[simp]
 theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq n]
     (A : Matrix n n (WithBot R)) (hA : A.mpPattern.IsIrreducible) (i j : n) :
     A.spectralProjector i j ≠ ⊥ := by
@@ -278,9 +270,10 @@ theorem spectralProjector_apply_ne_bot_of_isIrreducible [Fintype n] [DecidableEq
   have hcrit : A.IsCriticalNode (c 0) :=
     isCriticalNode_iff_exists_isCriticalCycle.mpr
       ⟨k, c, isCriticalCycle_of_cycleWeight_eq_nsmul hμ.2 hc, 0, rfl⟩
-  exact (A.spectralProjector_apply_ne_bot_iff i j).mpr
-    ⟨c 0, hcrit, A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
-      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩
+  exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr
+    ⟨A.kleenePlus_apply_ne_bot_of_isIrreducible hA i (c 0),
+      A.kleenePlus_apply_ne_bot_of_isIrreducible hA (c 0) j⟩)
+    (kleenePlus_add_kleenePlus_le_spectralProjector hcrit i j)
 
 section Normalized
 
