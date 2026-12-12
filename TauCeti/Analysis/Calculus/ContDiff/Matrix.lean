@@ -22,8 +22,9 @@ entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Math
 (`ContDiff.matrix_det`), on a set (`ContDiffOn.matrix_det`) and at a point
 (`ContDiffAt.matrix_det`); for analytic entries the determinant is analytic
 (`AnalyticAt.matrix_det`). Likewise analytic entries give analytic entries of products
-(`AnalyticAt.matrix_mul_apply`), of adjugates (`AnalyticAt.matrix_adjugate`) and, where the
-determinant does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv_apply`).
+(`AnalyticAt.matrix_mul_apply`) and matrix-vector products (`AnalyticAt.matrix_mulVec_apply`), of
+adjugates (`AnalyticAt.matrix_adjugate`) and, where the determinant does not vanish, of inverses
+over a normed field (`AnalyticAt.matrix_inv_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -126,6 +127,16 @@ theorem AnalyticAt.matrix_mul_apply {R l m o : Type*} [NormedRing R] [NormedAlge
     (i : l) (j : o) : AnalyticAt 𝕜 (fun y ↦ (M y * N y) i j) x := by
   simp only [Matrix.mul_apply]
   exact Finset.analyticAt_fun_sum _ fun k _ ↦ (hM i k).mul (hN k j)
+
+/-- A matrix-valued map and a vector-valued map whose entries are analytic at a point have a
+matrix-vector product whose entries are analytic there. The entries may lie in a noncommutative
+normed algebra. -/
+theorem AnalyticAt.matrix_mulVec_apply {R l m : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
+    [Fintype m] {M : E → Matrix l m R} {v : E → m → R} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) (hv : ∀ j, AnalyticAt 𝕜 (fun y ↦ v y j) x)
+    (i : l) : AnalyticAt 𝕜 (fun y ↦ (M y).mulVec (v y) i) x := by
+  simp only [Matrix.mulVec, dotProduct]
+  exact Finset.analyticAt_fun_sum _ fun k _ ↦ (hM i k).mul (hv k)
 
 /-- The inverse of a matrix-valued map whose entries are analytic at a point, and whose value
 there is invertible, has entries that are analytic there. -/
