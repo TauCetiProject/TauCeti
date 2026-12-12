@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.LinearAlgebra.Dimension.DivisionRing
 public import Mathlib.Topology.MetricSpace.Lipschitz
+public import TauCeti.Analysis.Calculus.ContDiff.Puncture
+import Mathlib.Analysis.Calculus.Deriv.AffineMap
+import Mathlib.Analysis.Calculus.Deriv.Comp
 
 /-!
 # The mean value inequality across a puncture
@@ -29,6 +32,11 @@ zero derivative but is not continuous across `0`.
 * `Convex.norm_image_sub_le_of_norm_fderiv_le_sdiff_singleton`: the mean value inequality on
   `s ∖ {p}`.
 * `Convex.lipschitzOnWith_sdiff_singleton_of_nnNorm_fderiv_le`: the Lipschitz form.
+
+* `TauCeti.hasFDerivAt_of_tendsto_fderiv_nhdsNE`: a continuous filling has the limiting
+  derivative at the puncture.
+* `TauCeti.contDiffAt_one_of_continuousAt_of_tendsto_fderiv_nhdsNE`: the corresponding
+  continuous differentiability statement.
 
 ## References
 
@@ -95,3 +103,60 @@ theorem Convex.lipschitzOnWith_sdiff_singleton_of_nnNorm_fderiv_le (hs : Convex 
   intro x hx y hy
   exact hs.norm_image_sub_le_of_norm_fderiv_le_sdiff_singleton hso hE hf
     (fun z hz ↦ NNReal.coe_le_coe.2 (bound z hz)) hy hx
+
+namespace TauCeti
+
+open Metric
+
+/-- If a map is continuous at a point, differentiable on the punctured neighborhood, and its
+derivatives converge there, its derivative at the point is the same limit. -/
+theorem hasFDerivAt_of_tendsto_fderiv_nhdsNE {L : E →L[ℝ] F} (hc : ContinuousAt f p)
+    (hd : ∀ᶠ z in 𝓝[≠] p, DifferentiableAt ℝ f z)
+    (hlim : Tendsto (fderiv ℝ f) (𝓝[≠] p) (𝓝 L)) : HasFDerivAt f L p := by
+  let g := fun z ↦ f z - L z
+  have hgc : ContinuousAt g p := hc.sub L.continuous.continuousAt
+  rw [hasFDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro ε hε
+  have hsmall := hd.and (hlim.eventually (ball_mem_nhds L hε))
+  obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1 hsmall)
+  have hg (z : E) (hz : z ∈ ball p r) (hzp : z ≠ p) :
+      HasFDerivAt g (fderiv ℝ f z - L) z ∧ ‖fderiv ℝ f z - L‖ ≤ ε := by
+    obtain ⟨hf, hh⟩ := hball z hz hzp
+    exact ⟨hf.hasFDerivAt.sub L.hasFDerivAt, (dist_eq_norm _ _).symm.trans_le (mem_ball.1 hh).le⟩
+  have hcont : ContinuousOn g (ball p r) := by
+    intro z hz
+    rcases eq_or_ne z p with rfl | hzp
+    · exact hgc.continuousWithinAt
+    · exact (hg z hz hzp).1.continuousAt.continuousWithinAt
+  filter_upwards [ball_mem_nhds p hr] with y hy
+  by_cases hyp : y = p
+  · simp [hyp]
+  let γ := AffineMap.lineMap (k := ℝ) y p
+  have hγ : MapsTo γ (Icc 0 1) (ball p r) := fun _ ht ↦
+    (convex_ball p r).lineMap_mem hy (mem_ball_self hr) ht
+  have hγp (t : ℝ) (ht : t ∈ Ico 0 1) : γ t ≠ p :=
+    fun h ↦ (AffineMap.lineMap_eq_right_iff.1 h).elim hyp ht.2.ne
+  have hγd (t : ℝ) (ht : t ∈ Ico 0 1) := hg (γ t) (hγ ⟨ht.1, ht.2.le⟩) (hγp t ht)
+  have hcγ : Continuous γ := continuous_iff_continuousAt.2 fun _ ↦
+    AffineMap.hasDerivAt_lineMap.continuousAt
+  have hLip := norm_image_sub_le_of_norm_deriv_right_le_segment
+    (hcont.comp hcγ.continuousOn hγ)
+    (fun t ht ↦ ((hγd t ht).1.comp_hasDerivAt t AffineMap.hasDerivAt_lineMap).hasDerivWithinAt)
+    (fun t ht ↦ ((fderiv ℝ f (γ t) - L).le_opNorm (p - y)).trans
+      (mul_le_mul_of_nonneg_right (hγd t ht).2 (norm_nonneg _)))
+    1 (right_mem_Icc.2 zero_le_one)
+  change ‖f y - f p - L (y - p)‖ ≤ ε * ‖y - p‖
+  simpa only [Function.comp_apply, γ, AffineMap.lineMap_apply_one, AffineMap.lineMap_apply_zero,
+    sub_zero, mul_one, norm_sub_rev (g p), norm_sub_rev p, g, map_sub,
+    show f y - f p - (L y - L p) = (f y - L y) - (f p - L p) by abel] using hLip
+
+/-- A continuous filling of a punctured `C¹` map whose derivatives converge is `C¹` across
+the puncture. -/
+theorem contDiffAt_one_of_continuousAt_of_tendsto_fderiv_nhdsNE {L : E →L[ℝ] F}
+    (hc : ContinuousAt f p) (hd : ∀ᶠ z in 𝓝[≠] p, ContDiffAt ℝ 1 f z)
+    (hlim : Tendsto (fderiv ℝ f) (𝓝[≠] p) (𝓝 L)) : ContDiffAt ℝ 1 f p :=
+  contDiffAt_one_of_tendsto_fderiv hd
+    (hasFDerivAt_of_tendsto_fderiv_nhdsNE hc (hd.mono fun _ h ↦ h.differentiableAt one_ne_zero)
+      hlim) hlim
+
+end TauCeti
