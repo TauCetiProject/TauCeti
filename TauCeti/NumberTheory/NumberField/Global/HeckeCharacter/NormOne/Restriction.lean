@@ -77,28 +77,6 @@ theorem normOneRestriction_apply_of_mem_principalSubgroup (χ : HeckeCharacter E
   rw [coe_normOneRestriction_apply, (QuotientGroup.eq_one_iff _).2 hx, map_one]
   rfl
 
-/-- The restriction of a Hecke character `χ` of `E` to the kernel of the relative idele norm to
-`K`, as a continuous circle-valued character; it agrees with `normOneRestriction` under
-`mem_normOneIdeles_iff`. It is typed on the kernel, the domain of `HasWeightTamePart`. -/
-noncomputable def kerNormOneRestriction (χ : HeckeCharacter E) :
-    MonoidHom.ker (ideleNormMap K E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 K) K) →ₜ* Circle :=
-  χ.normOneRestriction.comp
-    { toMonoidHom := Subgroup.inclusion fun _ hx ↦
-        mem_normOneIdeles_iff.mpr (MonoidHom.mem_ker.mp hx)
-      continuous_toFun := continuous_induced_rng.2 continuous_subtypeVal }
-
-/-- Evaluation of the kernel restriction is the Hecke character on the idele class. -/
-@[simp] theorem coe_kerNormOneRestriction_apply (χ : HeckeCharacter E)
-    (x : MonoidHom.ker (ideleNormMap K E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 K) K)) :
-    (χ.kerNormOneRestriction x : ℂ) = χ (x.val : IdeleClassGroup (𝓞 E) E) := (rfl)
-
-/-- The kernel restriction kills the principal norm-one ideles. -/
-theorem kerNormOneRestriction_apply_of_mem_principalSubgroup (χ : HeckeCharacter E)
-    (x : MonoidHom.ker (ideleNormMap K E : IdeleGroup (𝓞 E) E →* IdeleGroup (𝓞 K) K))
-    (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E) : χ.kerNormOneRestriction x = 1 :=
-  χ.normOneRestriction_apply_of_mem_principalSubgroup
-    ⟨x.val, mem_normOneIdeles_iff.mpr (MonoidHom.mem_ker.mp x.property)⟩ hx
-
 end Relative
 
 variable {E : Type} [Field E] [NumberField E]
@@ -178,17 +156,13 @@ theorem normOneRestriction_apply_of_mem_integralUnits (hυ : υ.IsSplitting Φ)
 
 /-- Read on the kernel of the relative norm, the restriction of a splitting character has weight
 one and trivial tame part at any finite set of places. -/
-theorem hasWeightTamePart_kerNormOneRestriction (hυ : υ.IsSplitting Φ)
+theorem hasWeightTamePart_normOneRestriction (hυ : υ.IsSplitting Φ)
     {Q : Finset (HeightOneSpectrum (𝓞 E))} :
-    Φ.HasWeightTamePart (Q := Q) 1 1 υ.kerNormOneRestriction := by
-  refine CMType.hasWeightTamePart_iff.mpr fun x hx ↦ ?_
+    Φ.HasWeightTamePart (Q := Q) 1 1 υ.normOneRestriction := by
+  refine CMType.hasWeightTamePart_iff.mpr fun x hx ↦ Circle.ext ?_
   simp only [Pi.one_apply, MonoidHom.one_apply, Finset.prod_const_one, mul_one]
-  apply Circle.ext
-  have h := hυ.normOneRestriction_apply_of_mem_integralUnits
-    ⟨x.val, mem_normOneIdeles_iff.mpr (MonoidHom.mem_ker.mp x.property)⟩ hx
-  rw [coe_normOneRestriction_apply] at h
-  rw [coe_kerNormOneRestriction_apply, h, CMType.coe_normOneWeightCharacter_apply]
-  simp only [Pi.one_apply, zpow_one]
+  refine (hυ.normOneRestriction_apply_of_mem_integralUnits x hx).trans ?_
+  simp only [CMType.coe_normOneWeightCharacter_apply, Pi.one_apply, zpow_one]
 
 end IsSplitting
 
