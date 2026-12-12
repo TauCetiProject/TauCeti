@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdjoinRoot
-public import Mathlib.RingTheory.Polynomial.DegreeLT
+public import TauCeti.RingTheory.Polynomial.DegreeLT
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 
 /-!
@@ -65,16 +64,12 @@ namespace TauCeti
 
 variable (R : Type*) [CommRing R]
 
-variable {R} in
-/-- A polynomial lies in `R[X]_(n + 1)` exactly when its degree is at most `n`. -/
-private theorem mem_degreeLT_succ_iff {n : ℕ} {p : R[X]} : p ∈ R[X]_(n + 1) ↔ p.degree ≤ n := by
-  rw [degreeLT_succ_eq_degreeLE, mem_degreeLE]
-
 /-- The factorial digit vector at precision `N`: the first `N` factorial digits `a_n` of a
 polynomial, each in the space `R[X]_(n + 1)` of polynomials of degree at most `n`. -/
 noncomputable def factorialDigitVector (N : ℕ) : R[X] →ₗ[R] ∀ n : Fin N, R[X]_(n + 1) :=
   LinearMap.pi fun n ↦
-    { toFun g := ⟨g.factorialDigit n, mem_degreeLT_succ_iff.2 (degree_factorialDigit_le g n)⟩
+    { toFun g := ⟨g.factorialDigit n, mem_degreeLT_succ_iff_natDegree_le.2
+          (natDegree_le_iff_degree_le.2 (degree_factorialDigit_le g n))⟩
       map_add' g h := Subtype.ext (factorialDigit_add g h n)
       map_smul' r g := Subtype.ext (factorialDigit_smul r g n) }
 
@@ -115,7 +110,8 @@ theorem factorialDigitVector_sum_mul_factorialPoly (N : ℕ) (a : ∀ n : Fin N,
   -- The digits as a family indexed by `ℕ`, zero from `N` on.
   let a' (i : ℕ) : R[X] := if h : i < N then a ⟨i, h⟩ else 0
   have ha' (i : ℕ) (hi : i < N) : (a' i).degree ≤ i := by
-    simpa [a', hi] using mem_degreeLT_succ_iff.1 (a ⟨i, hi⟩).property
+    simpa [a', hi] using
+      natDegree_le_iff_degree_le.1 (mem_degreeLT_succ_iff_natDegree_le.1 (a ⟨i, hi⟩).property)
   have hsum : ∑ n : Fin N, (a n : R[X]) * factorialPoly R n =
       ∑ i ∈ range N, a' i * factorialPoly R i := by
     rw [← Fin.sum_univ_eq_sum_range (fun i ↦ a' i * factorialPoly R i)]
