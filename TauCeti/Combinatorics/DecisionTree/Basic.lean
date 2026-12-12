@@ -45,6 +45,9 @@ exactly when `f` is constant. A variable may be queried twice on a path.
   computes `f`.
 * `TauCeti.DecisionTree.exists_eval_eq_and_depth_eq_decisionTreeDepth`: some tree of depth
   `D(f)` computes `f`.
+* `TauCeti.decisionTreeDepth_le_card_add`: querying a set `S` of variables first, `D(f)` is at
+  most `#S` plus the largest decision-tree complexity of a function obtained from `f` by fixing
+  the variables of `S`.
 * `TauCeti.decisionTreeDepth_le`: `D(f) ≤ n`.
 * `TauCeti.decisionTreeDepth_eq_zero_iff`: `D(f) = 0` exactly when `f` is constant.
 
@@ -264,6 +267,23 @@ theorem DecisionTree.exists_eval_eq_and_depth_eq_decisionTreeDepth
     ∃ T : DecisionTree n, T.eval = f ∧ T.depth = decisionTreeDepth f := by
   obtain ⟨T, rfl, hd⟩ := decisionTreeDepth_le_iff.1 (le_refl (decisionTreeDepth f))
   exact ⟨T, rfl, le_antisymm hd T.decisionTreeDepth_eval_le_depth⟩
+
+/-- If fixing the variables of `S` to the values of any input `a` leaves a function of
+decision-tree complexity at most `d`, then `D(f) ≤ #S + d`: a tree first queries the variables of
+`S` and then computes the function that the answers leave. -/
+theorem decisionTreeDepth_le_card_add {f : (Fin n → Bool) → Bool} (S : Finset (Fin n)) {d : ℕ}
+    (h : ∀ a : Fin n → Bool, decisionTreeDepth (fun y => f (S.piecewise a y)) ≤ d) :
+    decisionTreeDepth f ≤ S.card + d := by
+  choose T hT hd using fun a : Fin n → Bool =>
+    exists_eval_eq_and_depth_eq_decisionTreeDepth fun y => f (S.piecewise a y)
+  refine decisionTreeDepth_le_iff.2 ⟨queryList S.toList (fun _ => false) T, ?_, ?_⟩
+  · ext x
+    simp only [eval_queryList, hT]
+    congr 1
+    ext i
+    by_cases hi : i ∈ S <;> simp [hi]
+  · rw [← Finset.length_toList]
+    exact depth_queryList_le _ _ fun a => (hd a).trans_le (h a)
 
 /-- The decision-tree complexity of a Boolean function on `n` variables is at most `n`. -/
 theorem decisionTreeDepth_le (f : (Fin n → Bool) → Bool) : decisionTreeDepth f ≤ n :=
