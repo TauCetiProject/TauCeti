@@ -39,6 +39,8 @@ are built.
 
 * `LinearMap.BilinForm.heisenbergFactorSet ω`: the factor set `(v, w) ↦ ω(v, w) / 2`.
 * `LinearMap.BilinForm.Heisenberg ω`: the extension it defines, the Heisenberg group `H(V)`.
+* `LinearMap.BilinForm.heisenbergEquivHalfForm ω`: for `2` invertible, `H(V)` is the extension
+  of `⅟2 • ω` used by the half-form models.
 * `LinearMap.BilinForm.heisenbergAction ω`: the action `g · (t, v) = (t, g v)` of the isometry
   group of `ω` on `H(V)`.
 
@@ -109,6 +111,28 @@ theorem toAdd_mul_left (p q : ω.Heisenberg) :
   simp [div_eq_inv_mul]
 
 end Heisenberg
+
+/-- With `2` invertible, the Heisenberg group `H(V)` is the extension of `⅟2 • ω`, the form in
+which half-form models such as `LinearMap.schroedinger` are stated; the coordinates `(t, v)` are
+unchanged. The two factor sets differ only in writing `1 / 2` as `2⁻¹` or as `⅟2`. -/
+def heisenbergEquivHalfForm [Invertible (2 : k)] (ω : BilinForm k V) :
+    ω.Heisenberg ≃* (⅟(2 : k) • ω).bilinearFactorSet.Extension where
+  toFun p := ⟨p.left, p.right⟩
+  invFun p := ⟨p.left, p.right⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' p q := by ext <;> simp [invOf_eq_inv]
+
+@[simp]
+theorem heisenbergEquivHalfForm_apply [Invertible (2 : k)] (ω : BilinForm k V)
+    (p : ω.Heisenberg) : ω.heisenbergEquivHalfForm p = ⟨p.left, p.right⟩ :=
+  (rfl)
+
+@[simp]
+theorem heisenbergEquivHalfForm_symm_apply [Invertible (2 : k)] (ω : BilinForm k V)
+    (p : (⅟(2 : k) • ω).bilinearFactorSet.Extension) :
+    ω.heisenbergEquivHalfForm.symm p = ⟨p.left, p.right⟩ :=
+  (rfl)
 
 namespace IsAlt
 
