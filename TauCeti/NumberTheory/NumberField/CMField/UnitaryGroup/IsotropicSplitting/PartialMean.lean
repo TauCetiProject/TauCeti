@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
@@ -98,6 +97,27 @@ theorem adelicCenter_snd (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p �
     (D.adelicCenter M : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 =
       D.finiteSplitting.shear (M.2 - M.2ᴴ) (by simp [neg_sub]) :=
   (rfl)
+
+/-- `z_D(0)` is the identity. -/
+@[simp]
+theorem adelicCenter_zero : D.adelicCenter 0 = 1 := by
+  refine Subtype.ext (Prod.ext ?_ ?_) <;> simp
+
+/-- `z_D` is additive: `z_D(M + N) = z_D(M) z_D(N)`, componentwise the group law of the
+shears. -/
+theorem adelicCenter_add (M N : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    D.adelicCenter (M + N) = D.adelicCenter M * D.adelicCenter N := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · rw [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, adelicCenter_fst, adelicCenter_fst,
+      ← Subgroup.coe_mul, shear_mul_shear]
+    congr 2
+    simp only [Prod.fst_add, conjTranspose_add]
+    abel
+  · rw [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, adelicCenter_snd, adelicCenter_snd,
+      ← Subgroup.coe_mul, shear_mul_shear]
+    congr 2
+    simp only [Prod.snd_add, conjTranspose_add]
+    abel
 
 /-- The **Fourier coefficient** of `f` along the centre of the radical of `D` at `T ∈ M_p(E)`:
 `f_{D,T}(g)` is the mean over `M ∈ M_p(𝔸) / M_p(E)` of `ψ(tr(T M)) f(z_D(M) g)`, with `ψ` the
