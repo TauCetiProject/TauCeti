@@ -71,6 +71,9 @@ The connection forms form an affine space over the tensorial one-forms; that is 
   `Ad`-equivariant map is tensorial.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic_mapCoeff`: the image of a tensorial form under
   an `Ad`-invariant map is basic for the bundle projection.
+* `TauCeti.PrincipalBundle.isClosed_descendedPairing`,
+  `TauCeti.PrincipalBundle.descendedPairing_eq_mextDerivₗ`: the descended pairing of a tensorial
+  form closed on the total space is closed, and that of `db` is `d` of that of `b`.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.isBasic`: for a commutative structure group, a
   tensorial form is basic for the bundle projection.
 * `TauCeti.PrincipalBundle.isAdTensorialForm_mpullback_proj_of_forall_adjoint`: the pullback of a
@@ -373,6 +376,27 @@ theorem descendedPairing_apply_mfderiv (x : ManifoldTotalSpace G P)
       L ((η : SmoothForm _ _ EG k).val x v) := by
   rw [← RoughForm.mapCoeff_apply, ← SmoothForm.coe_mapCoeff]
   exact SmoothForm.descendedForm_apply_mfderiv x v
+
+/-- The descended pairing of a tensorial form `η` with `dη = 0` on the total space is closed: its
+pullback `L ∘ η` is closed, and the bundle projection is a surjective submersion. -/
+theorem isClosed_descendedPairing
+    (hη : mextDerivₗ (IB.prod IG) k
+      (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k) = 0) :
+    (descendedPairing hL η).IsClosed := by
+  rw [← (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).isClosed_mpullback_iff
+      (ManifoldTotalSpace.proj_surjective G P), mpullback_proj_descendedPairing,
+    SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, SmoothForm.mextDerivₗ_mapCoeff, hη, map_zero]
+
+/-- If a tensorial form `η` is the exterior derivative `db` of a tensorial form `b` on the total
+space, then its descended pairing is the exterior derivative of that of `b`:
+`⟨L, db⟩_B = d ⟨L, b⟩_B`. -/
+theorem descendedPairing_eq_mextDerivₗ {b : adTensorialForms G P IB IG k}
+    {η : adTensorialForms G P IB IG (k + 1)}
+    (h : (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG (k + 1)) =
+      mextDerivₗ (IB.prod IG) k (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k)) :
+    descendedPairing hL η = mextDerivₗ IB k (descendedPairing hL b) := by
+  rw [eq_comm, eq_descendedPairing_iff, ← SmoothForm.mextDerivₗ_mpullback,
+    mpullback_proj_descendedPairing, SmoothForm.mextDerivₗ_mapCoeff, h]
 
 end Descent
 

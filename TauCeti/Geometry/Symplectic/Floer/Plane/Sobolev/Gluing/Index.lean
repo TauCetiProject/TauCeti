@@ -54,7 +54,11 @@ chart of the plane (`TauCeti.Floer.PSSPlane.endLiftBandChart`) and the far-end t
   (`TauCeti.Floer.PSSPlane.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing`). Hence
   the gluing map `E₁ × E₂ → E'` (`TauCeti.ConformalBandChart.endGluingKerMap`) along any uniformly
   bounded right inverse is a linear isomorphism
-  (`TauCeti.Floer.PSSPlane.exists_forall_ge_forall_endGluingKerMap_bijective`).
+  (`TauCeti.Floer.PSSPlane.exists_forall_ge_forall_endGluingKerMap_bijective`). When `D` and `D_N`
+  are onto with finite-dimensional kernels, the kernel of `D'` itself is a copy of
+  `ker D × ker D_N`, through the pregluing followed by the projection `p ↦ p - Q (D' p)` along any
+  uniformly bounded right inverse `Q` of `D'`
+  (`TauCeti.Floer.PSSPlane.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`).
 * **The index.** If `D` and `D_N` are Fredholm, every operator `D'` glued along a long neck is
   Fredholm with `ind D' = ind D + ind D_N`
   (`TauCeti.Floer.PSSPlane.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`). The
@@ -75,6 +79,8 @@ index for a cylinder glued into an end of the pair of pants
   long necks the kernel of the stabilized glued operator has dimension `dim E₁ + dim E₂`.
 * `TauCeti.Floer.PSSPlane.exists_forall_ge_forall_endGluingKerMap_bijective`: for long necks the
   gluing map of the stabilized kernels along a uniformly bounded right inverse is bijective.
+* `TauCeti.Floer.PSSPlane.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`: the
+  same without stabilizers, for operators that are onto.
 * `TauCeti.Floer.PSSPlane.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`: an
   operator glued from Fredholm pieces along a long neck is Fredholm, of index `ind D + ind D_N`.
 
@@ -236,6 +242,68 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective
       (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
       (by simpa only [endLiftBandChart_chart] using hMG) hNG
       (by simpa only [endLiftBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B C
+
+/-- **The gluing isomorphism of the kernels at the end of a PSS plane, without stabilizers.** Let
+`D` and `D_N` be as in `TauCeti.Floer.PSSPlane.exists_forall_ge_forall_endGluingKerMap_bijective`,
+onto with right inverses `Q₁` and `Q₂` and with finite-dimensional kernels, as for regular pieces.
+Then for every bound `B` and every bound `C` there are `δ > 0` and `R₀` such that for every
+`R ≥ R₀`, every operator `D'` glued along the neck `R` as there, with coefficient field bounded by
+`B`, and every right inverse `Q` of `D'` with `‖Q‖ ≤ C`, the map sending
+`(ξ₁, ξ₂) ∈ ker D × ker D_N` to `p - Q (D' p)`, for the pregluing
+`p = ξ₁ + transfer (β_R ξ₂(· - 2R, ·))` (`TauCeti.ConformalBandChart.endPreglue` along the far-end
+transfer `TauCeti.Floer.PSSPlane.farEndTransfer`, with the zero stabilizers on `Unit`), is a
+bijection onto `ker D'`. -/
+theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict (univ : Set (ℝ × ℝ))))
+    {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
+    {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (realChart positive.cylindricalEndLift (s, t))).comp
+      (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
+    {Q₁ : Lp W 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+      ConformalSobolev.H1 V univ cylindricalWeight}
+    (hQ₁ : ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M).comp
+      (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).comp Q₁ =
+        ContinuousLinearMap.id ℝ _)
+    {Q₂ : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V}
+    (hQ₂ : ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).comp Q₂ =
+      ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M).comp
+      (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker]
+    [FiniteDimensional ℝ ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker]
+    (B C : ℝ) :
+    ∃ δ > 0, ∃ R₀ : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+      MemLp M' ∞ (volume.restrict (univ : Set (ℝ × ℝ))) →
+      (∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))), ‖M' z‖ ≤ B) →
+      (∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))),
+        (endLiftCoord z).1 < R → ‖M' z - M z‖ ≤ δ) →
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' (realChart positive.cylindricalEndLift ζ)).comp
+            (endLiftBandChart.transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
+          N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+      ∀ (Q : Lp W 2 (volume.restrict (univ : Set (ℝ × ℝ))) →L[ℝ]
+          ConformalSobolev.H1 V univ cylindricalWeight)
+        (hQ : Function.RightInverse Q
+          ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M').comp
+            (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL)),
+        ‖Q‖ ≤ C →
+        Function.Bijective fun k :
+            ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M).comp
+              (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).ker ×
+            ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker ↦
+          ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ))) M').comp
+            (ConformalSobolev.H1 V univ cylindricalWeight).subtypeL).projKerOfRightInverse Q hQ
+              (ConformalBandChart.endPreglue (S₁ := Unit) (S₂ := Unit) farEndTransfer R
+                (((k.1 : _), ()), ((k.2 : _), ()))).1 := by
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V)
+  simpa only [endLiftBandChart_chart, endLiftBandChart_bandCoord, endBandCoord_apply] using
+    endLiftBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
+      continuous_cylindricalWeight.measurable contDiff_endLiftBandChart_chart
+      (fun K _ hK ↦ exists_forall_le_fst_endLiftBandChart_chart_notMem K hK)
+      coe_farEndTransfer (memLp_transferCoeff_endCutoff 1) (hτ 1)
+      (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
+      (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (by linarith)) hM hN
+      (by simpa only [endLiftBandChart_chart] using hMG) hNG hQ₁ hQ₂ B C
 
 variable [CompleteSpace V]
 

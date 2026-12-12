@@ -163,9 +163,8 @@ theorem FourierBound.of_withLp_prod [CompleteSpace X]
 
 /-- The first half of the product estimate: if `B` is a Fourier bound for `X` on `W` and `p ≤ q`,
 the partial Fourier transform `G (x, η) = 𝓕 (F (x, ·)) η` of an integrable `F ∈ Lᵖ(V × W; X)` has
-mixed norm `‖‖G (·, η)‖_{Lᵖ}‖_{L^q_η} ≤ B ‖F‖_p`. Apply `B` on almost every section `F (x, ·)`. For
-`q < ∞` exchange the two norms by Minkowski's inequality; for `q = ∞` the transformed sections are
-continuous, so `‖G (x, η)‖ ≤ B ‖F (x, ·)‖_p` at every frequency `η`. -/
+mixed norm `‖‖G (·, η)‖_{Lᵖ}‖_{L^q_η} ≤ B ‖F‖_p`. Exchange the two norms by Minkowski's
+inequality and apply `B` on almost every section `F (x, ·)`. -/
 private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q B)
     (hpq : p ≤ q) {F : V × W → X}
     (hF : Integrable F ((volume : Measure V).prod volume))
@@ -177,18 +176,7 @@ private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q
       B * eLpNorm (fun y ↦ F (x, y)) p volume := by
     filter_upwards [hF.prod_right_ae, hFp.ae_memLp_prod_right] with x hx₁ hxp
     exact hB.eLpNorm_fourier_le hx₁ hxp
-  rcases eq_or_ne q ∞ with rfl | hq
-  · -- Each transformed section is continuous, so the bound holds at every frequency `η`.
-    have hpt : ∀ᵐ x ∂(volume : Measure V), ∀ η,
-        ‖𝓕 (fun y ↦ F (x, y)) η‖ₑ ≤ B * eLpNorm (fun y ↦ F (x, y)) p volume := by
-      filter_upwards [hF.prod_right_ae, hsec] with x hx₁ hx
-      exact fun η ↦ (hx₁.continuous_fourier.continuousAt.eNorm_le_eLpNorm_top).trans hx
-    rw [eLpNorm_exponent_top hG.eLpNorm_prod_left]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [hG.prodMk_right] with η hη
-    rw [eNorm_eq_self, eLpNorm_prod_eq_eLpNorm_eLpNorm hF.aestronglyMeasurable]
-    exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hη (by simpa using hpt.mono fun x hx ↦ hx η)
-  refine (eLpNorm_eLpNorm_swap_le hG hpq hq).trans ?_
+  refine (eLpNorm_eLpNorm_swap_le hG hpq).trans ?_
   calc eLpNorm (fun x ↦ eLpNorm (fun η ↦ 𝓕 (fun y ↦ F (x, y)) η) q volume) p volume
       ≤ B * eLpNorm (fun x ↦ eLpNorm (fun y ↦ F (x, y)) p volume) p volume :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p hG.eLpNorm_prod_right (by simpa using hsec)
@@ -201,9 +189,8 @@ private theorem eLpNorm_eLpNorm_fourier_prod_right_le (hB : FourierBound X W p q
 
 The Fourier integral on `V × W` is the partial transform in `y ∈ W` followed by the partial
 transform in `x ∈ V`. The bound `B` controls `‖𝓕_W f (x, ·)‖_q` for almost every `x`, Minkowski's
-inequality for mixed norms (`p ≤ q`) exchanges the order of the norms (for `q = ∞` the bound `B`
-holds at every frequency instead), and the bound `A` then controls `‖𝓕 f (·, η)‖_q` for almost
-every `η`. -/
+inequality for mixed norms (`p ≤ q`) exchanges the order of the norms, and the bound `A` then
+controls `‖𝓕 f (·, η)‖_q` for almost every `η`. -/
 theorem FourierBound.withLp_prod [CompleteSpace X] (hA : FourierBound X V p q A)
     (hB : FourierBound X W p q B) (hpq : p ≤ q) (hp : p ≠ ∞) :
     FourierBound X (WithLp 2 (V × W)) p q (A * B) := by

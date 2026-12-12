@@ -58,6 +58,22 @@ theorem ext_finsupp_mint {N : Type*} [Monoid N] ⦃f g : Multiplicative (σ →�
       g (Multiplicative.ofAdd (Finsupp.single i 1))) : f = g :=
   Finsupp.mulHom_ext' fun i => MonoidHom.ext_mint (h i)
 
+/-- Replace the value of a free abelian character on the generator indexed by `i` with `m`,
+leaving its other generator values unchanged. -/
+noncomputable def updateFinsuppGenerator {M : Type*} [CommGroup M]
+    (χ : Multiplicative (σ →₀ ℤ) →* M) (i : σ) (m : M) :
+    Multiplicative (σ →₀ ℤ) →* M :=
+  χ.comp (Finsupp.eraseAddHom i).toMultiplicative *
+    (zpowersHom M m).comp (Finsupp.applyAddHom i).toMultiplicative
+
+/-- Evaluate the updated character by separating the exponent of the changed generator. -/
+@[simp]
+theorem updateFinsuppGenerator_apply {M : Type*} [CommGroup M]
+    (χ : Multiplicative (σ →₀ ℤ) →* M) (i : σ) (m : M) (a : σ →₀ ℤ) :
+    χ.updateFinsuppGenerator i m (Multiplicative.ofAdd a) =
+      χ (Multiplicative.ofAdd (a.erase i)) * m ^ a i := by
+  simp [updateFinsuppGenerator, zpowersHom_apply, Finsupp.eraseAddHom, Finsupp.applyAddHom]
+
 end MonoidHom
 
 namespace TauCeti

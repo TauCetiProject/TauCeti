@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.CoxeterElement
-public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 
 /-!

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.PDE.HeatKernel.Semigroup
 public import TauCeti.Analysis.Sobolev.GraphStep.WholeSpace
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.Analysis.PDE.HeatKernel.GradientEnergy
 import TauCeti.Analysis.PDE.HeatKernel.HomogeneousSobolev

@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Fourier.PeriodicSinc
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierType.Duality
+import TauCeti.Analysis.Fourier.FourierType.SequenceSpace
 import TauCeti.Analysis.Fourier.HausdorffYoung.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
@@ -36,7 +38,9 @@ finitely supported coefficients `c : ℤᵈ →₀ X` satisfies `‖P‖_{L^q(�
 For `q = p'` the conjugate exponent, these are the Fourier type bounds of `X` on the compact group
 `𝕋ᵈ` and on its dual group `ℤᵈ`. For the scalar field the constant `1` is both a torus and a
 lattice bound when `1 ≤ p ≤ 2`, by the Hausdorff–Young inequality on the torus
-(`TauCeti.torusBound_complex`, `TauCeti.latticeBound_complex`).
+(`TauCeti.torusBound_complex`, `TauCeti.latticeBound_complex`). Every complex normed space has the
+constant `1` as a torus and a lattice bound at `(1, ∞)` (`TauCeti.torusBound_one_top`,
+`TauCeti.latticeBound_one_top`).
 
 This file compares these bounds with the Fourier bounds `TauCeti.FourierBound X (ℝᵈ) p q A` of the
 Euclidean Fourier transform.
@@ -78,6 +82,18 @@ Euclidean Fourier transform.
 With `F_d`, `F_{𝕋ᵈ}` and `F_{ℤᵈ}` the optimal constants, these give
 `F_d(X) ≤ F_{𝕋ᵈ}(X) ≤ C_q^(-d/q) F_d(X)`, `F_d(X) ≤ F_{ℤᵈ}(X) ≤ C_q^(-d/q) F_d(X)`,
 `F_{ℤᵈ}(X) = F_{𝕋ᵈ}(X⋆)` and `F_{𝕋ᵈ}(X) = F_{ℤᵈ}(X⋆)`.
+
+The same comparison determines the torus and lattice bounds of `ℓʳ`. At `p = 1` every space has
+them, so for conjugate exponents `p < ∞` and `q` they transfer the Euclidean characterisation
+`TauCeti.FourierBound.exists_fourierBound_lp_iff`.
+
+* `TauCeti.TorusBound.exists_torusBound_lp_iff`, `TauCeti.LatticeBound.exists_latticeBound_lp_iff`:
+  if a nonzero `X` has a torus (lattice) bound at conjugate exponents `(p, q)` with `p < ∞` on a
+  torus (lattice) of positive dimension and `ι` is countably infinite, then `ℓʳ(ι; X)` has one if
+  and only if `p ≤ r ≤ q`.
+* `TauCeti.exists_torusBound_lp_complex_iff`, `TauCeti.exists_latticeBound_lp_complex_iff`: for
+  `1 ≤ p ≤ 2` with conjugate exponent `q`, the scalar space `ℓʳ(ι)` has a torus (lattice) bound at
+  `(p, q)` if and only if `p ≤ r ≤ q`.
 
 ## References
 
@@ -190,6 +206,16 @@ theorem latticeBound_complex [p.HolderConjugate q] (hp : p ≤ 2) : LatticeBound
   exact UnitAddTorus.eLpNorm_sum_mFourier_smul_le c.support c
     (ENNReal.HolderConjugate.one_le p q) hp
 
+/-- Every complex normed space has the torus bound `1` at `(1, ∞)`: each Fourier coefficient is
+bounded by the `L¹` norm, `‖f̂ n‖ ≤ ‖f‖₁`. -/
+theorem torusBound_one_top : TorusBound X d 1 ∞ 1 := fun f _ ↦ by
+  simpa using UnitAddTorus.eLpNorm_mFourierCoeff_top_le f
+
+/-- Every complex normed space has the lattice bound `1` at `(1, ∞)`: a trigonometric polynomial
+is bounded by the `ℓ¹` norm of its coefficients, `‖∑ₙ eₙ • c n‖_∞ ≤ ‖c‖₁`. -/
+theorem latticeBound_one_top : LatticeBound X d 1 ∞ 1 := fun c ↦ by
+  simpa [Finsupp.sum] using UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le c.support c
+
 /-! ### From Euclidean space to the lattice -/
 
 /-- **Euclidean Fourier bounds give lattice bounds.** For conjugate exponents `1 < p < ∞` and `q`,
@@ -242,44 +268,59 @@ private theorem finsupp_sum_mFourier_neg_smul {E : Type*} [AddCommMonoid E] [Mod
       (c.equivMapDomain (Equiv.neg _)).sum fun n x ↦ mFourier n t • x := by
   simp only [Finsupp.sum_equivMapDomain, Equiv.neg_apply]
 
-/-- **Lattice bounds give torus bounds for the dual.** For conjugate exponents `p` and `q`, a
-lattice bound `A` for a complex normed space `X` at `(p, q)` is a torus bound for its dual `X⋆`
-at `(p, q)`. -/
-theorem LatticeBound.torusBound_strongDual [p.HolderConjugate q] (h : LatticeBound X d p q A) :
-    TorusBound (StrongDual ℂ X) d p q A := by
-  intro g hg
-  have hgi : Integrable g := hg.integrable (ENNReal.HolderConjugate.one_le p q)
-  -- Test the Fourier coefficients against the integrable simple functions `c : ℤᵈ → X`.
-  refine StronglyMeasurable.of_discrete.aestronglyMeasurable
-    |>.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le (p := p) fun c hc ↦ ?_
-  -- Such a test function is finitely supported.
-  have hfin : (Function.support c).Finite := Measure.count_apply_lt_top.1
-    (c.measure_support_lt_top_of_integrable hc)
-  set c' : (d → ℤ) →₀ X := Finsupp.ofSupportFinite c hfin
-  have hcc : ∫ n, mFourierCoeff g n (c n) ∂Measure.count =
-      c'.sum fun n x ↦ mFourierCoeff g n x := by
+/-- The common estimate behind the passage from lattice bounds to torus bounds. Let `B` be a
+contractive bilinear pairing of `E` with `F`, and `A` a lattice bound for `F` at conjugate
+exponents `(p, q)`. Then pairing the Fourier coefficients of `f ∈ Lᵖ(𝕋ᵈ; E)` with an integrable
+simple function `g : ℤᵈ → F` gives at most `A ‖f‖_p ‖g‖_p`: the pairing is the integral of
+`B (f t)` against a trigonometric polynomial with coefficients `g (-n)`, which Hölder's inequality
+and the lattice bound estimate. -/
+private theorem enorm_integral_count_apply_mFourierCoeff_le {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [p.HolderConjugate q] (h : LatticeBound F d p q A) (B : E →L[ℂ] F →L[ℂ] ℂ)
+    (hB : ∀ x y, ‖B x y‖ ≤ ‖x‖ * ‖y‖) {f : UnitAddTorus d → E} (hf : MemLp f p)
+    (g : SimpleFunc (d → ℤ) F) (hg : Integrable g Measure.count) :
+    ‖∫ n, B (mFourierCoeff f n) (g n) ∂Measure.count‖ₑ ≤
+      A * eLpNorm f p volume * eLpNorm g p Measure.count := by
+  have hfi : Integrable f := hf.integrable (ENNReal.HolderConjugate.one_le p q)
+  -- The test function `g` is finitely supported.
+  have hfin : (Function.support g).Finite := Measure.count_apply_lt_top.1
+    (g.measure_support_lt_top_of_integrable hg)
+  set c : (d → ℤ) →₀ F := Finsupp.ofSupportFinite g hfin
+  have hgc : ∫ n, B (mFourierCoeff f n) (g n) ∂Measure.count =
+      c.sum fun n y ↦ B (mFourierCoeff f n) y := by
     rw [Finsupp.sum, ← Finsupp.ofSupportFinite_coe (hf := hfin)]
     exact integral_count_eq_sum fun n hn ↦ by
       rw [Finsupp.notMem_support_iff.1 hn, map_zero]
-  rw [hcc, UnitAddTorus.finsupp_sum_mFourierCoeff_apply hgi]
+  rw [hgc, B.finsupp_sum_apply_mFourierCoeff hfi c]
   simp_rw [finsupp_sum_mFourier_neg_smul]
-  calc ‖∫ t, g t ((c'.equivMapDomain (Equiv.neg _)).sum fun n x ↦ mFourier n t • x)‖ₑ
-      ≤ eLpNorm (fun t ↦ g t ((c'.equivMapDomain (Equiv.neg _)).sum
-          fun n x ↦ mFourier n t • x)) 1 volume :=
+  calc ‖∫ t, B (f t) ((c.equivMapDomain (Equiv.neg _)).sum fun n y ↦ mFourier n t • y)‖ₑ
+      ≤ eLpNorm (fun t ↦ B (f t) ((c.equivMapDomain (Equiv.neg _)).sum
+          fun n y ↦ mFourier n t • y)) 1 volume :=
         (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
-    -- Hölder's inequality for the pairing of `X⋆` with `X`.
-    _ ≤ 1 * eLpNorm g p volume * eLpNorm (fun t ↦ (c'.equivMapDomain (Equiv.neg _)).sum
-          fun n x ↦ mFourier n t • x) q volume :=
-        eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm_of_pos (fun (φ : StrongDual ℂ X) x ↦ φ x) 1
-          isBoundedBilinearMap_apply.continuous
-          (ae_of_all _ fun t ↦ by simpa using (g t).le_opNorm _) zero_lt_one
-    _ ≤ 1 * eLpNorm g p volume * (A * eLpNorm (c'.equivMapDomain (Equiv.neg _)) p
-          Measure.count) := by
+    -- Hölder's inequality for the pairing `B`.
+    _ ≤ 1 * eLpNorm f p volume * eLpNorm (fun t ↦ (c.equivMapDomain (Equiv.neg _)).sum
+          fun n y ↦ mFourier n t • y) q volume :=
+        eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm_of_pos (fun x y ↦ B x y) 1 B.continuous₂
+          (ae_of_all _ fun t ↦ by simpa using hB _ _) zero_lt_one
+    _ ≤ 1 * eLpNorm f p volume *
+          (A * eLpNorm (c.equivMapDomain (Equiv.neg _)) p Measure.count) := by
         gcongr
         exact h _
-    _ = A * eLpNorm g p volume * eLpNorm c p Measure.count := by
+    _ = A * eLpNorm f p volume * eLpNorm g p Measure.count := by
         rw [eLpNorm_equivMapDomain_count, Finsupp.ofSupportFinite_coe]
         ring
+
+/-- **Lattice bounds give torus bounds for the dual.** For conjugate exponents `p` and `q`, a
+lattice bound `A` for a complex normed space `X` at `(p, q)` is a torus bound for its dual `X⋆` at
+`(p, q)`. -/
+theorem LatticeBound.torusBound_strongDual [p.HolderConjugate q] (h : LatticeBound X d p q A) :
+    TorusBound (StrongDual ℂ X) d p q A := by
+  intro f hf
+  -- Test the Fourier coefficients against the integrable simple functions `g : ℤᵈ → X`.
+  refine StronglyMeasurable.of_discrete.aestronglyMeasurable
+    |>.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le (p := p) fun g hg ↦ ?_
+  simpa using enorm_integral_count_apply_mFourierCoeff_le h (.id ℂ (StrongDual ℂ X))
+    (fun φ x ↦ φ.le_opNorm x) hf g hg
 
 variable [CompleteSpace X]
 
@@ -289,42 +330,18 @@ for `X` at `(p, q)`. -/
 theorem TorusBound.of_latticeBound_strongDual [p.HolderConjugate q]
     (h : LatticeBound (StrongDual ℂ X) d p q A) : TorusBound X d p q A := by
   intro f hf
-  have hfi : Integrable f := hf.integrable (ENNReal.HolderConjugate.one_le p q)
   -- Test the Fourier coefficients against the integrable simple functions `g : ℤᵈ → X⋆`.
   refine StronglyMeasurable.of_discrete.aestronglyMeasurable
     |>.eLpNorm_le_of_forall_enorm_integral_apply_le (Y := (⊤ : Submodule ℂ (StrongDual ℂ X)))
-      (fun x r hr ↦ ?_) (q' := p)
-      fun g _ hg ↦ ?_
+      (fun x r hr ↦ ?_) (q' := p) fun g _ hg ↦ ?_
   · obtain ⟨φ, hφ, hφx⟩ := exists_dual_vector'' ℂ x
     exact ⟨φ, Submodule.mem_top, hφ, by simpa [hφx] using hr⟩
-  -- Such a test function is finitely supported.
-  have hfin : (Function.support g).Finite := Measure.count_apply_lt_top.1
-    (g.measure_support_lt_top_of_integrable hg)
-  set c : (d → ℤ) →₀ StrongDual ℂ X := Finsupp.ofSupportFinite g hfin
-  have hgc : ∫ n, g n (mFourierCoeff f n) ∂Measure.count =
-      c.sum fun n φ ↦ φ (mFourierCoeff f n) := by
-    rw [Finsupp.sum, ← Finsupp.ofSupportFinite_coe (hf := hfin)]
-    exact integral_count_eq_sum fun n hn ↦ by
-      rw [Finsupp.notMem_support_iff.1 hn, zero_apply]
-  rw [hgc, UnitAddTorus.finsupp_sum_apply_mFourierCoeff hfi]
-  simp_rw [finsupp_sum_mFourier_neg_smul]
-  calc ‖∫ t, ((c.equivMapDomain (Equiv.neg _)).sum fun n φ ↦ mFourier n t • φ) (f t)‖ₑ
-      ≤ eLpNorm (fun t ↦ ((c.equivMapDomain (Equiv.neg _)).sum
-          fun n φ ↦ mFourier n t • φ) (f t)) 1 volume :=
-        (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
-    -- Hölder's inequality for the pairing of `X⋆` with `X`.
-    _ ≤ 1 * eLpNorm (fun t ↦ (c.equivMapDomain (Equiv.neg _)).sum
-          fun n φ ↦ mFourier n t • φ) q volume * eLpNorm f p volume :=
-        eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm_of_pos (fun (φ : StrongDual ℂ X) x ↦ φ x) 1
-          isBoundedBilinearMap_apply.continuous
-          (ae_of_all _ fun t ↦ by simpa using (_ : StrongDual ℂ X).le_opNorm (f t)) zero_lt_one
-    _ ≤ 1 * (A * eLpNorm (c.equivMapDomain (Equiv.neg _)) p Measure.count) *
-          eLpNorm f p volume := by
-        gcongr
-        exact h _
-    _ = A * eLpNorm f p volume * eLpNorm g p Measure.count := by
-        rw [eLpNorm_equivMapDomain_count, Finsupp.ofSupportFinite_coe]
-        ring
+  calc ‖∫ n, g n (mFourierCoeff f n) ∂Measure.count‖ₑ
+      = ‖∫ n, ContinuousLinearMap.apply ℂ ℂ (mFourierCoeff f n) (g n) ∂Measure.count‖ₑ := by
+        simp only [ContinuousLinearMap.apply_apply]
+    _ ≤ A * eLpNorm f p volume * eLpNorm g p Measure.count :=
+        enorm_integral_count_apply_mFourierCoeff_le h _
+          (fun x φ ↦ by simpa [mul_comm] using φ.le_opNorm x) hf g hg
 
 /-- **Torus bounds give lattice bounds for the dual.** For conjugate exponents `p` and `q`, a torus
 bound `A` for a complex Banach space `X` at `(p, q)` is a lattice bound for its dual `X⋆` at
@@ -337,8 +354,10 @@ theorem TorusBound.latticeBound_strongDual [p.HolderConjugate q] (h : TorusBound
   -- Test the trigonometric polynomial against the integrable simple functions `g : 𝕋ᵈ → X`.
   refine hcont.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le
     (p := p) fun g hg ↦ ?_
-  have hpair := UnitAddTorus.finsupp_sum_apply_mFourierCoeff hg (c.equivMapDomain (Equiv.neg _))
-  simp only [Finsupp.sum_equivMapDomain, Equiv.neg_apply, neg_neg] at hpair
+  have hpair := (ContinuousLinearMap.apply ℂ ℂ).finsupp_sum_apply_mFourierCoeff hg
+    (c.equivMapDomain (Equiv.neg _))
+  simp only [ContinuousLinearMap.apply_apply, Finsupp.sum_equivMapDomain, Equiv.neg_apply,
+    neg_neg] at hpair
   rw [← hpair, Finsupp.sum, ← integral_count_eq_sum fun n hn ↦ by
     rw [Finsupp.notMem_support_iff.1 hn, zero_apply]]
   calc ‖∫ n, c n (mFourierCoeff g (-n)) ∂Measure.count‖ₑ
@@ -563,5 +582,61 @@ theorem exists_fourierBound_iff_exists_latticeBound [Fact (1 ≤ p)] [Fact (1 �
     [p.HolderConjugate q] (hp : 1 < p) (hp_top : p ≠ ∞) :
     (∃ A, FourierBound X (EuclideanSpace ℝ d) p q A) ↔ ∃ A, LatticeBound X d p q A :=
   ⟨fun ⟨_, h⟩ ↦ ⟨_, h.latticeBound hp hp_top⟩, fun ⟨_, h⟩ ↦ ⟨_, h.fourierBound hp_top⟩⟩
+
+/-! ### Torus and lattice bounds of `ℓʳ` -/
+
+section LpSpace
+
+variable [Nonempty d] {ι : Type*} {r : ℝ≥0∞} [Fact (1 ≤ r)]
+
+/-- **Torus bounds of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a torus bound at the
+conjugate exponents `(p, q)`, `p < ∞`, on a torus `𝕋ᵈ` of positive dimension, and `ι` countably
+infinite. Then `ℓʳ(ι; X)` has a torus bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
+theorem TorusBound.exists_torusBound_lp_iff [Nontrivial X] [Countable ι] [Infinite ι]
+    [p.HolderConjugate q] (hp : p ≠ ∞) (h : TorusBound X d p q A) :
+    (∃ B, TorusBound (_root_.lp (fun _ : ι ↦ X) r) d p q B) ↔ p ≤ r ∧ r ≤ q := by
+  rcases (ENNReal.HolderConjugate.one_le p q).eq_or_lt with rfl | hp1
+  · -- At `p = 1` the exponent `q` is `∞`, where every space has the torus bound `1`.
+    obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
+    exact iff_of_true ⟨1, torusBound_one_top⟩ ⟨Fact.out, le_top⟩
+  · have : Fact (1 ≤ p) := ⟨hp1.le⟩
+    have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+    rw [← exists_fourierBound_iff_exists_torusBound hp1 hp]
+    exact (h.fourierBound hp).exists_fourierBound_lp_iff
+      (ENNReal.HolderConjugate.inv_add_inv_eq_one p q)
+
+/-- **Lattice bounds of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a lattice bound at the
+conjugate exponents `(p, q)`, `p < ∞`, on a lattice `ℤᵈ` of positive rank, and `ι` countably
+infinite. Then `ℓʳ(ι; X)` has a lattice bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
+theorem LatticeBound.exists_latticeBound_lp_iff [Nontrivial X] [Countable ι] [Infinite ι]
+    [p.HolderConjugate q] (hp : p ≠ ∞) (h : LatticeBound X d p q A) :
+    (∃ B, LatticeBound (_root_.lp (fun _ : ι ↦ X) r) d p q B) ↔ p ≤ r ∧ r ≤ q := by
+  rcases (ENNReal.HolderConjugate.one_le p q).eq_or_lt with rfl | hp1
+  · -- At `p = 1` the exponent `q` is `∞`, where every space has the lattice bound `1`.
+    obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
+    exact iff_of_true ⟨1, latticeBound_one_top⟩ ⟨Fact.out, le_top⟩
+  · have : Fact (1 ≤ p) := ⟨hp1.le⟩
+    have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+    rw [← exists_fourierBound_iff_exists_latticeBound hp1 hp]
+    exact (h.fourierBound hp).exists_fourierBound_lp_iff
+      (ENNReal.HolderConjugate.inv_add_inv_eq_one p q)
+
+/-- **Torus bounds of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q`, a torus `𝕋ᵈ` of
+positive dimension and a countably infinite `ι`, the space `ℓʳ(ι)` has a torus bound at `(p, q)`
+if and only if `p ≤ r ≤ q`. -/
+theorem exists_torusBound_lp_complex_iff [Countable ι] [Infinite ι] [p.HolderConjugate q]
+    (hp₂ : p ≤ 2) :
+    (∃ B, TorusBound (_root_.lp (fun _ : ι ↦ ℂ) r) d p q B) ↔ p ≤ r ∧ r ≤ q :=
+  (torusBound_complex hp₂).exists_torusBound_lp_iff (hp₂.trans_lt ENNReal.ofNat_lt_top).ne
+
+/-- **Lattice bounds of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q`, a lattice
+`ℤᵈ` of positive rank and a countably infinite `ι`, the space `ℓʳ(ι)` has a lattice bound at
+`(p, q)` if and only if `p ≤ r ≤ q`. -/
+theorem exists_latticeBound_lp_complex_iff [Countable ι] [Infinite ι] [p.HolderConjugate q]
+    (hp₂ : p ≤ 2) :
+    (∃ B, LatticeBound (_root_.lp (fun _ : ι ↦ ℂ) r) d p q B) ↔ p ≤ r ∧ r ≤ q :=
+  (latticeBound_complex hp₂).exists_latticeBound_lp_iff (hp₂.trans_lt ENNReal.ofNat_lt_top).ne
+
+end LpSpace
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Symplectic
 public import TauCeti.Geometry.Manifold.Morse.ComplexProjectiveSpace
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ConstantOrbit
+import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The graded generators of a small Morse Hamiltonian on complex projective space
@@ -19,8 +20,9 @@ class of a unit vector `z` to `∑ⱼ wⱼ ‖zⱼ‖²`. It is a Morse function
 even index `0, 2, …, 2n` and none of odd index
 (`TauCeti.ComplexProjectiveSpace.criticalCount_momentFunction_eq_ite`). For small `ε > 0` the
 contractible `1`-periodic orbits of the autonomous Hamiltonian `ε f` are the constant orbits at
-these `n + 1` critical points, and the orbit at a critical point of index `j`, capped by the
-constant disc, has grading `j - n`
+these `n + 1` critical points
+(`TauCeti.Floer.exists_pos_forall_encard_contractiblePeriodicSolutions_momentFunction`), and the
+orbit at a critical point of index `j`, capped by the constant disc, has grading `j - n`
 (`TauCeti.Floer.CappedOrbit.exists_pos_forall_grading_const_eq_manifoldMorseIndex_sub`). Counting
 these orbits by grading
 (`TauCeti.Floer.CappedOrbit.exists_pos_forall_encard_grading_const_eq_criticalCount`), `ε f` has
@@ -40,6 +42,8 @@ constant orbits capped by the constant disc have gradings `-1` and `1`
   `j - n` for any other `j : ℕ`.
 * `TauCeti.Floer.exists_pos_forall_encard_grading_const_momentFunction_one`: on `CP¹`, one
   constant capped orbit of grading `-1`, one of grading `1`, and none of grading `0`.
+* `TauCeti.Floer.exists_pos_forall_encard_contractiblePeriodicSolutions_momentFunction`: for small
+  `ε > 0`, `ε f` has `n + 1` contractible `1`-periodic orbits.
 
 ## References
 
@@ -134,5 +138,28 @@ theorem exists_pos_forall_encard_grading_const_momentFunction_one {w : Fin 2 →
   · simpa using hj 0
   · simpa using hj 1
   · simpa using hj 2
+
+/-- **The number of orbits of a small Morse Hamiltonian on `CPⁿ`.** For pairwise distinct
+weights `w`, there is `ε₀ > 0` such that for `0 < ε ≤ ε₀` and Hamiltonian vector fields `X t` of
+the autonomous Hamiltonian `Ham t = ε • momentFunction w`, there are exactly `n + 1` contractible
+`1`-periodic orbits of `X`, the constant loops at the critical points of the moment function. -/
+theorem exists_pos_forall_encard_contractiblePeriodicSolutions_momentFunction (hw : Injective w) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      ∀ {X : ℝ → (x : ComplexProjectiveSpace n) → TangentSpace 𝓘(ℝ, Fin n → ℂ) x}
+        {Ham : ℝ → ComplexProjectiveSpace n → ℝ},
+        (∀ t, (fubiniStudyForm n).IsHamiltonianVectorField (Ham t) (X t)) →
+        (∀ t, Ham t = ε • momentFunction w) →
+        (contractiblePeriodicSolutions X 1).encard = n + 1 := by
+  have h := (isSymplectic_fubiniStudyForm (n := n)).isNondegenerate
+  obtain ⟨ε₀, hε₀, hset⟩ :=
+    h.exists_pos_forall_contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image
+      ((isMorse_momentFunction hw).contMDiff.of_le (by norm_num))
+  refine ⟨ε₀, hε₀, fun ε hε hεle X Ham hXH hHamε ↦ ?_⟩
+  -- The vector fields are those of the Hamiltonian `ε f`.
+  obtain rfl : Ham = fun _ ↦ ε • momentFunction w := funext hHamε
+  obtain rfl := h.forall_isHamiltonianVectorField_iff_eq.1 hXH
+  refine ((congrArg encard (hset ε hε hεle)).trans
+    ((const_injective (α := ℝ)).encard_image _)).trans ?_
+  rw [← totalCriticalCount_def, totalCriticalCount_momentFunction hw]
 
 end TauCeti.Floer

@@ -35,12 +35,16 @@ Mathlib's pointwise action on ideals and on valuation subrings, and records its 
 * `IsDedekindDomain.HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal`: stabilizers.
 * `IsDedekindDomain.HeightOneSpectrum.under_smul`: contraction is invariant.
 * `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq`,
-  `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq`: orbits are the fibres of
+  `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq`,
+  `IsDedekindDomain.HeightOneSpectrum.setOf_under_asIdeal_eq_eq_orbit`,
+  `IsDedekindDomain.HeightOneSpectrum.setOf_under_eq_eq_orbit`: orbits are the fibres of
   contraction.
 
 ## References
 
 * [J. Neukirch, *Algebraic Number Theory*][Neukirch1992], Chapter I, §9.
+* `setOf_under_asIdeal_eq_eq_orbit` and `setOf_under_eq_eq_orbit` follow the earlier Tau Ceti
+  formalization by @weiwensangsang in Tau Ceti PR #53318.
 -/
 
 public section
@@ -73,6 +77,11 @@ theorem asIdeal_smul (σ : G) (w : HeightOneSpectrum R) : (σ • w).asIdeal = �
 theorem asIdeal_smul_eq_comap (σ : G) (w : HeightOneSpectrum R) :
     (σ • w).asIdeal = w.asIdeal.comap (MulSemiringAction.toRingHom G R σ⁻¹) :=
   Ideal.pointwise_smul_eq_comap w.asIdeal
+
+/-- Acting on a height-one prime does not change which natural numbers it contains. -/
+theorem natCast_mem_smul_iff (w : HeightOneSpectrum R) (σ : G) (n : ℕ) :
+    (n : R) ∈ (σ • w).asIdeal ↔ (n : R) ∈ w.asIdeal := by
+  simp only [asIdeal_smul_eq_comap, Ideal.mem_comap, map_natCast]
 
 /-- Transporting a place along the ring automorphism `MulSemiringAction.toRingEquiv G R σ` is
 acting on it by `σ`. -/
@@ -114,6 +123,14 @@ theorem mem_orbit_iff_under_asIdeal_eq [Finite G] [SMulCommClass G A R]
   · obtain ⟨σ, hσ⟩ := Algebra.IsInvariant.exists_smul_of_under_eq A R G w.asIdeal w'.asIdeal h.symm
     exact ⟨σ, HeightOneSpectrum.ext hσ.symm⟩
 
+/-- For a finite group `G` acting on `R` with invariants `A`, the nonzero prime ideals of `R` with
+the same contraction to `A` as `w.asIdeal` form the orbit of `w` (the finite places above a finite
+place, when `R = 𝓞 L` and `A = 𝓞 K` for an extension `L / K` of number fields). -/
+theorem setOf_under_asIdeal_eq_eq_orbit [Finite G] [SMulCommClass G A R]
+    [Algebra.IsInvariant A R G] (w : HeightOneSpectrum R) :
+    {w' : HeightOneSpectrum R | w'.asIdeal.under A = w.asIdeal.under A} = MulAction.orbit G w :=
+  Set.ext fun _ ↦ (mem_orbit_iff_under_asIdeal_eq (A := A) (G := G)).symm
+
 section IsDomain
 
 variable [IsDomain A] [IsDomain R] [Algebra.IsIntegral A R]
@@ -132,6 +149,13 @@ theorem mem_orbit_iff_under_eq [Finite G] [SMulCommClass G A R] [Algebra.IsInvar
     w' ∈ MulAction.orbit G w ↔ w'.under A = w.under A := by
   rw [mem_orbit_iff_under_asIdeal_eq (A := A), HeightOneSpectrum.ext_iff, under_asIdeal,
     under_asIdeal]
+
+/-- For a finite group `G` acting on a domain `R` with invariants `A`, the nonzero primes of `R`
+with the same contraction `HeightOneSpectrum.under` to `A` as `w` form the orbit of `w`. -/
+theorem setOf_under_eq_eq_orbit [Finite G] [SMulCommClass G A R] [Algebra.IsInvariant A R G]
+    (w : HeightOneSpectrum R) :
+    {w' : HeightOneSpectrum R | w'.under A = w.under A} = MulAction.orbit G w :=
+  Set.ext fun _ ↦ (mem_orbit_iff_under_eq (A := A) (G := G)).symm
 
 end IsDomain
 

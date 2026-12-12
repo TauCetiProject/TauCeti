@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Analysis.Calculus.BumpFunction.Average
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution

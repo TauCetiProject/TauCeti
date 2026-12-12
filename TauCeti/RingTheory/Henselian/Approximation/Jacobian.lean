@@ -66,6 +66,14 @@ theorem mul_mem_elkikJacobianIdeal (f : σ → MvPolynomial ι R) (s : Finset σ
     a * b ∈ elkikJacobianIdeal f :=
   jacobianMinorsIdeal_mul_colon_le_elkikJacobianIdeal f s (Ideal.mul_mem_mul ha hb)
 
+/-- For finitely many equations, the ideal of full-size Jacobian minors of the whole system lies
+in Elkik's ideal: when every equation is selected, the colon factor is the unit ideal. -/
+theorem jacobianMinorsIdeal_univ_le_elkikJacobianIdeal [Fintype σ] (f : σ → MvPolynomial ι R) :
+    jacobianMinorsIdeal f Finset.univ ≤ elkikJacobianIdeal f := by
+  have h := jacobianMinorsIdeal_mul_colon_le_elkikJacobianIdeal f Finset.univ
+  rwa [Finset.coe_univ, Set.image_univ, Submodule.colon_eq_top_iff_le.mpr le_rfl,
+    Ideal.mul_top] at h
+
 /-- The empty selection contributes precisely the annihilator of all relations. -/
 theorem jacobianMinorsIdeal_empty_mul_colon (f : σ → MvPolynomial ι R) :
     jacobianMinorsIdeal f ∅ *

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import Mathlib.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.Sobolev.BesselPotential.Conj
+import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 
 /-!
 # The real elements of the Bessel-potential space `H^s`
@@ -268,7 +268,7 @@ private theorem conjAux_smul (c : ℂ) (F : H^{s}(E)) :
 
 private theorem norm_conjAux (F : H^{s}(E)) : ‖conjAux h F‖ = ‖F‖ :=
   (MemSobolev.norm_toBesselPotentialSpace_of_ae_eq_conj (memSobolev_inclusionLp h F)
-    (Lp.coeFn_star _) _).trans
+    (Lp.coeFn_star _)).trans
     (congrArg norm (toBesselPotentialSpace_memSobolev_inclusionLp h F))
 
 variable (E h) in

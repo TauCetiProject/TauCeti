@@ -28,6 +28,10 @@ from.
 
 Applying `Hom(W, -)` to a kernel or `Hom(-, W)` to a cokernel gives an exact pair of functions.
 
+A functor preserves the kernel of `g` as soon as it preserves the kernel of `f` and a commutative
+square from `f` to `g` induces isomorphisms on kernels before and after applying the functor
+(`CategoryTheory.Limits.isIso_kernelComparison_of_isIso_kernel_map`).
+
 In a preadditive category, a morphism of arrows that is a homotopy equivalence induces isomorphisms
 of kernels and of cokernels (`CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
 `CategoryTheory.Limits.cokernel.mapIsoOfHomotopy`).
@@ -84,6 +88,20 @@ theorem IsColimit.exact_precomp {X Y : C} {f : X ⟶ Y} {s : CokernelCofork f}
   · simp [← Category.assoc, s.condition]
   · obtain ⟨a, ha⟩ := CokernelCofork.IsColimit.desc' h b hb
     exact ⟨a, ha⟩
+
+/-- Preservation of a kernel by a functor transfers along a commutative square whose induced maps
+on kernels, before and after applying the functor, are isomorphisms. -/
+theorem isIso_kernelComparison_of_isIso_kernel_map {D : Type*} [Category* D] [HasZeroMorphisms D]
+    (G : C ⥤ D) [G.PreservesZeroMorphisms] {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y')
+    [HasKernel f] [HasKernel (G.map f)] [HasKernel g] [HasKernel (G.map g)]
+    (p : X ⟶ X') (q : Y ⟶ Y') (hpq : f ≫ q = p ≫ g) [IsIso (kernel.map f g p q hpq)]
+    [IsIso (kernel.map (G.map f) (G.map g) (G.map p) (G.map q)
+      (by rw [← G.map_comp, hpq, G.map_comp]))]
+    [IsIso (kernelComparison f G)] : IsIso (kernelComparison g G) := by
+  have : IsIso (G.map (kernel.map f g p q hpq) ≫ kernelComparison g G) := by
+    rw [← kernelComparison_comp_kernel_map]
+    infer_instance
+  exact IsIso.of_isIso_comp_left (G.map (kernel.map f g p q hpq)) _
 
 end CategoryTheory.Limits
 

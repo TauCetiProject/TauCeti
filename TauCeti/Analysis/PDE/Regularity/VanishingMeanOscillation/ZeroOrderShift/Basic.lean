@@ -518,6 +518,46 @@ theorem exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le {lam
     measurableSet_ball ham.restrict (measure_ball_pos volume c hr).ne' measure_ball_lt_top.ne hδ
     ((setLAverage_enorm_sub_setAverage_le_vmoModulus _ volume c hrr).trans hη)
 
+/-- **The VMO modulus controls the mean oscillation relative to a set.** Let `a` be measurable
+and uniformly elliptic with constants `λ, Λ` on `ℝ^{n+1}`, and let the VMO modulus of its operators
+at the scale `r₀` be at most `δ ≥ 0`. Then for every set `S` and every ball `B` of radius at most
+`r₀`, some constant matrix `A_B`, uniformly elliptic on `S` with the constants of `a`, has
+`⨍_B 1_S ‖a - A_B‖ ≤ δ`. This is the oscillation hypothesis of the estimates on Reifenberg-flat
+domains, such as `TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_mul_of_isReifenbergFlat`. -/
+theorem forall_exists_uniformlyEllipticOn_and_setAverage_le_of_vmoModulus_le {lam Lam : ℝ}
+    {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
+    (ham : AEStronglyMeasurable a volume)
+    (hell : UniformlyEllipticOn univ a lam Lam) {r₀ δ : ℝ} (hδ : 0 ≤ δ)
+    (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ)
+    (S : Set (EuclideanSpace ℝ (Fin (n + 1)))) :
+    ∀ (z : EuclideanSpace ℝ (Fin (n + 1))) (ρ : ℝ), 0 < ρ → ρ ≤ r₀ →
+      ∃ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+        UniformlyEllipticOn S (fun _ => A) lam Lam ∧
+          ⨍ w in ball z ρ, S.indicator
+            (fun w => ‖matrixBilinearForm (a w) - matrixBilinearForm A‖) w ≤ δ := by
+  intro z ρ hρ hρr
+  obtain ⟨A, hA, havg⟩ :=
+    exists_uniformlyEllipticOn_const_and_setAverage_le_of_vmoModulus_le ham hell hδ hη z ρ hρ hρr
+  refine ⟨A, hA.const_of_mem (mem_ball_self hρ) S, le_trans ?_ havg⟩
+  -- The deviation `‖a - A‖` is integrable on the ball, and its restriction to `S` is smaller.
+  set f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := fun w =>
+    ‖matrixBilinearForm (a w) - matrixBilinearForm A‖
+  have hint : IntegrableOn f (ball z ρ) := by
+    have hop : IntegrableOn (fun w => toEuclideanCLM (𝕜 := ℝ) (a w)) (ball z ρ) :=
+      ((hell.locallyIntegrable_toEuclideanCLM ham).integrableOn_isCompact
+        (isCompact_closedBall z ρ)).mono_set ball_subset_closedBall
+    refine Integrable.congr
+      (hop.sub (integrableOn_const (C := toEuclideanCLM (𝕜 := ℝ) A) measure_ball_lt_top.ne)).norm
+      (ae_of_all _ fun w => ?_)
+    simp only [f, Pi.sub_apply, norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub]
+  have hf0 (w : EuclideanSpace ℝ (Fin (n + 1))) : 0 ≤ f w :=
+    norm_nonneg (matrixBilinearForm (a w) - matrixBilinearForm A)
+  rw [setAverage_eq, setAverage_eq]
+  exact smul_le_smul_of_nonneg_left (integral_mono_of_nonneg
+    (ae_of_all _ fun w => indicator_nonneg (s := S) (fun x _ => hf0 x) w) hint
+    (ae_of_all _ fun w => indicator_le_self' (s := S) (fun x _ => hf0 x) w))
+    (inv_nonneg.2 ENNReal.toReal_nonneg)
+
 /-- If a uniformly elliptic field `a` has vanishing mean oscillation, then for every `δ > 0` there
 is a radius `r₀ > 0` such that on every ball of radius at most `r₀` some constant matrix, uniformly
 elliptic with the same constants, has mean deviation at most `δ` from `a`. This is the oscillation

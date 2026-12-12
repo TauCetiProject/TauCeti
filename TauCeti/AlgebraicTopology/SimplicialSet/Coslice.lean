@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 
 /-!
 # Coslices of simplicial sets
@@ -39,7 +39,8 @@ simplicial set on these edges.
   `Δ[n]`.
 * `SSet.coslice.map i g h`: the map of coslices `C_{p/} ⟶ D_{q/}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting along `i` and composing with `g`; it is functorial
-  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`).
+  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`), and depends only on the underlying maps
+  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`).
 * `SSet.coslice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}`, dual to `SSet.slice.restrictionMap`.
 * `SSet.coslice.pullbackConstHomEquiv x y`: maps to the fibre `{x} ×_C C_{y/}` are the maps
@@ -342,6 +343,22 @@ lemma map_comp {M E : SSet.{u}} {r : M ⟶ E} (i : L ⟶ K) (g : C ⟶ D) (h : i
   rw [← Category.id_comp (map i g h ≫ _), ← Category.assoc, homEquiv_comp_map_coe,
     homEquiv_comp_map_coe, ← Category.id_comp (map (i' ≫ i) _ _), homEquiv_comp_map_coe]
   simp [← join.map_comp_assoc]
+
+/-- Maps of coslices with equal underlying maps are equal. -/
+lemma map_eq_map {i i' : L ⟶ K} {g g' : C ⟶ D} (hi : i = i') (hg : g = g')
+    (h : i ≫ p ≫ g = q) (h' : i' ≫ p ≫ g' = q) :
+    map i g h = map i' g' h' := by
+  subst hi hg
+  rfl
+
+/-- A composite of maps of coslices is the map of coslices induced by any maps equal to the
+composites of the underlying maps. -/
+lemma map_comp_map_eq {M E : SSet.{u}} {r : M ⟶ E} {i : L ⟶ K} {g : C ⟶ D}
+    (h : i ≫ p ≫ g = q) {i' : M ⟶ L} {g' : D ⟶ E} (h' : i' ≫ q ≫ g' = r) {j : M ⟶ K}
+    {k : C ⟶ E} (hj : i' ≫ i = j) (hk : g ≫ g' = k) (hjk : j ≫ p ≫ k = r) :
+    map i g h ≫ map i' g' h' = map j k hjk := by
+  rw [map_comp]
+  exact map_eq_map hj hk _ _
 
 /-- The map of coslices induced by `i` and `g` lies over `g`. -/
 -- Not `@[simp]`: `SSet.coslice.comp_π` rewrites the left-hand side.

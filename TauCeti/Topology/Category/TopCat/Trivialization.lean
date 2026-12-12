@@ -16,8 +16,8 @@ For a morphism `p : E ⟶ B` in `TopCat`, a trivialization `t` of `p` with model
 `x` of the base set of `t`, `Bundle.Trivialization.fiberInclusion t hx : F ⟶ E` is the inclusion
 `f ↦ t⁻¹(x, f)` of the model fibre as the fibre of `p` over `x`: Mathlib's
 `Bundle.Trivialization.preimageSingletonHomeomorph` followed by the fibre inclusion
-`TopCat.Hom.fiberι`. Its composite with `p` is the constant map at
-`x`.
+`TopCat.Hom.fiberι`, the first map being the isomorphism `Bundle.Trivialization.fiberIso t hx`
+between the fibre of `p` over `x` and `F`. Its composite with `p` is the constant map at `x`.
 
 Over a subset `S` of the base set of `t`, `Bundle.Trivialization.preimageIso t hS : S ⊗ F ≅ p⁻¹ S`
 is the homeomorphism `p⁻¹ S ≃ S × F` of `t` as an isomorphism in `TopCat`. It identifies the
@@ -41,10 +41,35 @@ namespace Bundle.Trivialization
 
 variable {E B F : TopCat.{u}} {p : E ⟶ B}
 
+/-- The fibre of `p` over a point `x` of the base set of a trivialization `t` of `p` is isomorphic
+to the model fibre `F`, through Mathlib's `Bundle.Trivialization.preimageSingletonHomeomorph`. -/
+def fiberIso (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) : p.fiber x ≅ F :=
+  isoOfHomeo (t.preimageSingletonHomeomorph hx)
+
+/-- The fibre isomorphism of a trivialization `t` sends a point `y` of the fibre to the second
+coordinate of `t y`. -/
+@[simp]
+theorem fiberIso_hom_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet)
+    (y : p.fiber x) : (t.fiberIso hx).hom y = (t y.val).2 :=
+  (rfl)
+
+/-- The inverse of the fibre isomorphism of a trivialization `t` over `x` sends `f` to the point
+`t⁻¹(x, f)` of the fibre. -/
+@[simp]
+theorem coe_fiberIso_inv_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet)
+    (f : F) : ((t.fiberIso hx).inv f).val = t.toOpenPartialHomeomorph.symm (x, f) :=
+  (rfl)
+
 /-- The inclusion `f ↦ t⁻¹(x, f)` of the model fibre `F` into `E` as the fibre of `p` over a point
 `x` of the base set of a trivialization `t` of `p`. -/
 def fiberInclusion (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) : F ⟶ E :=
-  (isoOfHomeo (t.preimageSingletonHomeomorph hx)).inv ≫ p.fiberι x
+  (t.fiberIso hx).inv ≫ p.fiberι x
+
+/-- The fibre inclusion of a trivialization is the inverse of its fibre isomorphism followed by
+the inclusion of the fibre. -/
+theorem fiberInclusion_eq (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) :
+    t.fiberInclusion hx = (t.fiberIso hx).inv ≫ p.fiberι x :=
+  (rfl)
 
 @[simp]
 theorem fiberInclusion_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) (f : F) :

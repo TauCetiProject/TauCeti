@@ -51,6 +51,11 @@ instance (μ : Measure α) : IsSFiniteKernel (additiveWalk μ) := by
   unfold additiveWalk
   infer_instance
 
+/-- Every transition measure of the walk has the total mass of the finite increment law. -/
+instance (μ : Measure α) [IsFiniteMeasure μ] : IsFiniteKernel (additiveWalk μ) := by
+  unfold additiveWalk
+  infer_instance
+
 instance (μ : Measure α) [IsProbabilityMeasure μ] : IsMarkovKernel (additiveWalk μ) :=
   ⟨fun a => by rw [additiveWalk_apply]; infer_instance⟩
 

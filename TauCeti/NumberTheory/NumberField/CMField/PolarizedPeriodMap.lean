@@ -16,6 +16,7 @@ import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
@@ -93,13 +94,18 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `TauCeti.PolarizedPeriodMap.isZLattice_latticeOver`: for `S ⊆ T`, `Λ_S` is a full lattice.
 * `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#S · Λ_S ⊆ Λ_0`; in particular
   `#T · Λ_T ⊆ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff`: for `m ≠ 0`, `u` lies
+  over the `m`-torsion iff `m u ∈ Λ_0`; e.g. `u ∈ Λ_{T[r]} ↔ r u ∈ Λ_0`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_left`: `E_B (c u, w) = E_B (u, conj c w)`.
 * `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_rescaledBeta_add_eq_self`:
   `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`.
 * `TauCeti.PolarizedPeriodMap.scalarAction_rescaledBeta_mem_latticeOver`: for `S ⊆ T`,
   `β₁ Λ_S ⊆ Λ_S`.
+* `TauCeti.PolarizedPeriodMap.exists_riemannForm_scalarAction_rescaledBeta_eq`: for `a, u ∈ Λ_T`,
+  `E_B (a, β₁ u) ≡ -⌊#T / 2⌋ E_B (a, u)` modulo `ℤ`.
 * `TauCeti.PolarizedPeriodMap.semichar_appellHumbertData_apply`:
   `χ_D (l) = exp (πi E_B (β₁ l, l))`.
+* `TauCeti.PolarizedPeriodMap.isAmpleType_appellHumbertData`: `(B, χ_D)` is of ample type.
 * `TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`: the theta
   functions of `(B, χ_D)` for `Λ_Λ` form a line.
 
@@ -121,6 +127,17 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `New.ThetaTori.PeriodMap.exists_generator_thetaSpace`); Apache 2.0, Copyright 2026 Anthropic,
   PBC. The definitions follow those declarations, with the rank given by a finite index type, the
   coordinates `Φ → n → ℂ` in place of the infinite places, and the polarization stated on `Eⁿ`.
+* `TauCeti.PolarizedPeriodMap.exists_riemannForm_scalarAction_rescaledBeta_eq` is ported from
+  `New.ThetaTori.PeriodMap.riemannPhase_rescaledBeta_eq` in
+  `src/Lib/Shimura/ThetaModuli/PELThetaTori.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+  descended from https://github.com/lsernau/grh-lean).
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff` (with its specialization
+  `mem_latticeOver_rTorsion_iff`) is adapted from the proof of
+  `New.ThetaTori.ThetaTorus.riemann_relation` in
+  `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0, Copyright 2026
+  Anthropic, PBC).
 -/
 
 public section
@@ -205,6 +222,12 @@ theorem periodPoint_mem_latticeOver {y : n → E} :
     x.periodPoint y ∈ x.latticeOver S ↔ g.torsionClass y ∈ S :=
   ⟨fun h ↦ let ⟨_, hy', h⟩ := mem_latticeOver.mp h; x.periodPoint_injective h ▸ hy',
     fun h ↦ mem_latticeOver.mpr ⟨y, h, rfl⟩⟩
+
+/-- Two period points `Q y` and `Q z` differ by a vector of the period lattice `Λ_0` exactly when
+`[y]_g = [z]_g`. -/
+theorem periodPoint_sub_periodPoint_mem_periodLattice_iff {y z : n → E} :
+    x.periodPoint y - x.periodPoint z ∈ x.periodLattice ↔ g.torsionClass y = g.torsionClass z := by
+  rw [← map_sub, periodPoint_mem_latticeOver, AddSubgroup.mem_bot, map_sub, sub_eq_zero]
 
 variable (x) in
 /-- `Λ_S` grows with `S`. -/
@@ -331,6 +354,15 @@ theorem span_range_periodPoint : Submodule.span ℝ (Set.range x.periodPoint) = 
     let ⟨y, _, hy⟩ := mem_latticeOver.mp hu; ⟨y, hy⟩))
 
 variable (x) in
+include x in
+/-- `V` is finite-dimensional over `ℂ`, as `Q` identifies it with `(E ⊗ ℝ)ⁿ` over `ℝ`. Together with
+`TauCeti.PolarizedPeriodMap.discreteTopology_latticeOver` and
+`TauCeti.PolarizedPeriodMap.isZLattice_latticeOver` this provides the instances under which the
+theory of theta functions for the lattices `Λ_S` applies. -/
+theorem finiteDimensional : FiniteDimensional ℂ V :=
+  haveI := x.periodMap.finiteDimensional
+  Module.Finite.of_restrictScalars_finite ℝ ℂ V
+
 /-- For `S ⊆ T` the lattice `Λ_S` is discrete: it lies in the dual of the period lattice, which is
 discrete as the period lattice spans `V` and the Riemann form of `B` is nondegenerate. -/
 theorem discreteTopology_latticeOver (hS : S ≤ D.dualTorsion) :
@@ -409,14 +441,43 @@ theorem natCard_nsmul_mem_periodLattice {u : V} (hu : u ∈ x.latticeOver S) :
   rw [← AddSubgroup.relIndex_bot_left, ← x.relIndex_latticeOver]
   exact AddSubgroup.nsmul_relIndex_mem _ hu
 
+variable (x) in
+/-- For `m ≠ 0`, the lattice over the `m`-torsion of `(E/𝓞)ⁿ` is `{u : m u ∈ Λ_0}`. -/
+theorem mem_latticeOver_ker_nsmulAddMonoidHom_iff {m : ℕ} (hm : m ≠ 0) {u : V} :
+    u ∈ x.latticeOver (nsmulAddMonoidHom (α := n → AdeleQuotient (𝓞 E) E) m).ker ↔
+      m • u ∈ x.periodLattice := by
+  have key (y : n → E) : m • x.periodPoint y ∈ x.periodLattice ↔ m • g.torsionClass y = 0 := by
+    rw [← map_nsmul, periodPoint_mem_latticeOver, map_nsmul, AddSubgroup.mem_bot]
+  refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
+  · obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
+    exact (key y).mpr hy
+  obtain ⟨y, -, hyu⟩ := mem_latticeOver.mp hu
+  have hmy : m • ((m : E)⁻¹ • y) = y := by
+    rw [← Nat.cast_smul_eq_nsmul E, smul_inv_smul₀ (Nat.cast_ne_zero.mpr hm)]
+  obtain rfl : u = x.periodPoint ((m : E)⁻¹ • y) := by
+    refine smul_right_injective V (Nat.cast_ne_zero.mpr hm : (m : ℝ) ≠ 0) ?_
+    simp only [Nat.cast_smul_eq_nsmul, ← map_nsmul, hmy, hyu]
+  exact periodPoint_mem_latticeOver.mpr ((key _).mp hu)
+
+/-- `Λ_{T[r]}` is the set of `u` with `r u ∈ Λ_0`. -/
+theorem mem_latticeOver_rTorsion_iff {u : V} :
+    u ∈ x.latticeOver D.rTorsion ↔ D.paddedNorm • u ∈ x.periodLattice := by
+  rw [D.rTorsion_eq_ker_nsmulAddMonoidHom,
+    x.mem_latticeOver_ker_nsmulAddMonoidHom_iff D.paddedNorm_ne_zero]
+
+variable (x) in
+/-- `u ∈ Λ_Λ` whenever `r u ∈ Λ_0`, as `Λ` contains the classes killed by `r`. -/
+theorem mem_latticeOver_lagrangian_of_nsmul_mem {u : V}
+    (hu : D.paddedNorm • u ∈ x.periodLattice) : u ∈ x.latticeOver D.lagrangian :=
+  x.latticeOver_mono D.rTorsion_le_lagrangian (mem_latticeOver_rTorsion_iff.mpr hu)
+
 /-! ### Multiplication by elements of `E` -/
 
 variable (x) in
 /-- **Multiplication by `c ∈ E` on `V`**: the continuous complex linear map `Q ∘ c ∘ Q⁻¹`
 (`TauCeti.CMType.IsPeriodMap.scalarAction`), where `c` acts on `(E ⊗ ℝ)ⁿ` as the scalar `c`. -/
 def scalarAction : E →+* V →L[ℂ] V :=
-  haveI := x.periodMap.finiteDimensional
-  haveI := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  haveI := x.finiteDimensional
   (Module.End.toContinuousLinearMap V).toRingHom.comp x.isPeriodMap.scalarAction
 
 variable (x) in
@@ -482,31 +543,48 @@ theorem scalarAction_mem_latticeOver (c : 𝓞 E) (hS : ∀ s ∈ S, c • s ∈
   exact hS _ hy
 
 variable (x) in
+/-- Multiplication by an integer `c ∈ 𝓞_E` maps the period lattice `Λ_0` into itself. -/
+theorem scalarAction_mem_periodLattice (c : 𝓞 E) {u : V} (hu : u ∈ x.periodLattice) :
+    x.scalarAction (algebraMap (𝓞 E) E c) u ∈ x.periodLattice :=
+  x.scalarAction_mem_latticeOver c (fun s hs ↦ by simp [AddSubgroup.mem_bot.mp hs]) hu
+
+variable (x) in
+/-- Multiplication by `β₁ = #T β - ⌊#T / 2⌋` is `u ↦ β (#T u) - ⌊#T / 2⌋ u`. -/
+theorem scalarAction_rescaledBeta_eq_sub (u : V) :
+    x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u =
+      x.scalarAction (algebraMap (𝓞 E) E D.beta) (Nat.card D.dualTorsion • u) -
+        (Nat.card D.dualTorsion / 2) • u := by
+  simp [D.rescaledBeta_def, map_nsmul]
+
+variable (x) in
 /-- For `S ⊆ T`, multiplication by `β₁ = #T β - ⌊#T / 2⌋` maps `Λ_S` into itself. -/
 theorem scalarAction_rescaledBeta_mem_latticeOver (hS : S ≤ D.dualTorsion) {u : V}
     (hu : u ∈ x.latticeOver S) :
     x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u ∈ x.latticeOver S := by
-  have h0 : x.scalarAction (algebraMap (𝓞 E) E D.beta) (Nat.card D.dualTorsion • u) ∈
-      x.periodLattice :=
-    x.scalarAction_mem_latticeOver D.beta
-      (fun s hs ↦ by rw [AddSubgroup.mem_bot.mp hs, smul_zero]; exact zero_mem _)
-      (x.natCard_nsmul_mem_periodLattice (x.latticeOver_mono hS hu))
-  have h : x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u =
-      x.scalarAction (algebraMap (𝓞 E) E D.beta) (Nat.card D.dualTorsion • u) -
-        (Nat.card D.dualTorsion / 2) • u := by
-    simp [D.rescaledBeta_def, map_nsmul]
-  rw [h]
-  exact sub_mem (x.latticeOver_mono bot_le h0) (nsmul_mem hu _)
+  rw [scalarAction_rescaledBeta_eq_sub]
+  exact sub_mem (x.latticeOver_mono bot_le (x.scalarAction_mem_periodLattice D.beta
+    (x.natCard_nsmul_mem_periodLattice (x.latticeOver_mono hS hu)))) (nsmul_mem hu _)
 
 variable (x) in
 /-- `E_B (β₁ l, m)` is an integer for `l, m ∈ Λ_Λ`. -/
 theorem exists_riemannForm_scalarAction_rescaledBeta_eq_intCast {l m : V}
     (hl : l ∈ x.latticeOver D.lagrangian) (hm : m ∈ x.latticeOver D.lagrangian) :
-    ∃ k : ℤ, x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) m = k := by
-  have hb := x.scalarAction_rescaledBeta_mem_latticeOver D.lagrangian_le_dualTorsion hl
-  rw [← x.dualSubmodule_latticeOver_lagrangian, LinearMap.BilinForm.mem_dualSubmodule] at hb
-  obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hb m hm)
-  exact ⟨k, by simpa using hk.symm⟩
+    ∃ k : ℤ, x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) m = k :=
+  LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
+    (x.dualSubmodule_latticeOver_lagrangian.ge
+      (x.scalarAction_rescaledBeta_mem_latticeOver D.lagrangian_le_dualTorsion hl)) hm
+
+/-- **The congruence of `E_B (a, β₁ u)`**: for `a, u ∈ Λ_T`, `E_B (a, β₁ u)` is congruent to
+`-⌊#T / 2⌋ E_B (a, u)` modulo `ℤ`, as `β₁ u = β (#T u) - ⌊#T / 2⌋ u` with `β (#T u) ∈ Λ_0`. -/
+theorem exists_riemannForm_scalarAction_rescaledBeta_eq {a u : V}
+    (ha : a ∈ x.latticeOver D.dualTorsion) (hu : u ∈ x.latticeOver D.dualTorsion) :
+    ∃ k : ℤ, x.form.riemannForm a (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u) =
+      k - (Nat.card D.dualTorsion / 2 : ℕ) * x.form.riemannForm a u := by
+  obtain ⟨k, hk⟩ := LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
+    (x.latticeOver_le_dualSubmodule_periodLattice le_rfl ha)
+    (x.scalarAction_mem_periodLattice D.beta (x.natCard_nsmul_mem_periodLattice hu))
+  refine ⟨k, ?_⟩
+  rw [scalarAction_rescaledBeta_eq_sub, map_sub, hk, map_nsmul, nsmul_eq_mul]
 
 /-! ### The Appell–Humbert datum `(B, χ_D)` -/
 
@@ -540,6 +618,18 @@ theorem form_appellHumbertData : (x.appellHumbertData L hL).form = x.form :=
 theorem riemannForm_appellHumbertData :
     (x.appellHumbertData L hL).riemannForm = x.form.riemannForm := by
   rw [AppellHumbertData.riemannForm_eq_form_riemannForm, form_appellHumbertData]
+
+/-- `β₁` is an adjoint half for the Riemann form of `(B, χ_D)`:
+`E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`, the hypothesis of the Heisenberg law for the
+normalised translations of `(B, χ_D)` and `β₁`. -/
+theorem riemannForm_appellHumbertData_scalarAction_rescaledBeta_add_eq_self (u w : V) :
+    (x.appellHumbertData L hL).riemannForm
+          (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u) w +
+        (x.appellHumbertData L hL).riemannForm u
+          (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) w) =
+      (x.appellHumbertData L hL).riemannForm u w := by
+  rw [riemannForm_appellHumbertData]
+  exact x.riemannForm_scalarAction_rescaledBeta_add_eq_self u w
 
 /-- The semicharacter of `(B, χ_D)` is `χ_D (l) = exp (πi E_B (β₁ l, l))`. By definition it is the
 canonical multiplier `exp (πi E_B (l, β₁ l))`; the two agree, as `E_B (β₁ l, l)` is an integer. -/
@@ -577,19 +667,36 @@ theorem isPositive_appellHumbertData : (x.appellHumbertData L hL).IsPositive := 
   rw [AppellHumbertData.isPositive_iff_hasPositiveRiemannForm, form_appellHumbertData]
   exact x.hasPositiveRiemannForm
 
+/-- `(B, χ_D)` is of ample type: it is positive and `χ_D² = 1`. -/
+theorem isAmpleType_appellHumbertData : (x.appellHumbertData L hL).IsAmpleType :=
+  ⟨x.isPositive_appellHumbertData hL, isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨2, two_pos, funext (x.semichar_appellHumbertData_apply_sq_eq_one hL)⟩⟩
+
 /-- The restriction of `(B, χ_D)` for `L` to a subgroup `K ⊆ L` is `(B, χ_D)` for `K`. -/
 @[simp]
 theorem restrict_appellHumbertData (h : K ≤ L) :
     (x.appellHumbertData L hL).restrict h = x.appellHumbertData K (h.trans hL) :=
   AppellHumbertData.restrict_ofCanonicalSemichar ..
 
+/-- A theta function of `(B, χ_D)` for `L` is a theta function of `(B, χ_D)` for every subgroup
+`K ⊆ L`. -/
+theorem thetaSpace_appellHumbertData_le (h : K ≤ L) :
+    (x.appellHumbertData L hL).thetaSpace ≤ (x.appellHumbertData K (h.trans hL)).thetaSpace := by
+  rw [← x.restrict_appellHumbertData hL h]
+  exact AppellHumbertData.thetaSpace_le_thetaSpace_restrict _ _
+
+/-- The normalised translations of `(B, χ_D)` do not depend on the subgroup `L`. -/
+theorem normalizedTranslate_appellHumbertData_of_le (h : K ≤ L) (b : V →L[ℂ] V) (a : V) :
+    (x.appellHumbertData K (h.trans hL)).normalizedTranslate b a =
+      (x.appellHumbertData L hL).normalizedTranslate b a := by
+  rw [← x.restrict_appellHumbertData hL h, AppellHumbertData.normalizedTranslate_restrict]
+
 variable (x) in
 /-- **The theta functions of `(B, χ_D)` for `Λ_Λ` form a line**, as `Λ_Λ` is a full lattice that is
 its own dual for `E_B` (Frobenius' dimension formula). -/
 theorem finrank_thetaSpace_appellHumbertData_lagrangian :
     Module.finrank ℂ (x.appellHumbertData _ le_rfl).thetaSpace = 1 := by
-  have := x.periodMap.finiteDimensional
-  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.finiteDimensional
   have := x.discreteTopology_latticeOver D.lagrangian_le_dualTorsion
   have := x.isZLattice_latticeOver D.lagrangian_le_dualTorsion
   rw [(x.isPositive_appellHumbertData le_rfl).finrank_thetaSpace_eq_one_iff,

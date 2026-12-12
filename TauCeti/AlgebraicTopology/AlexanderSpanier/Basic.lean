@@ -14,6 +14,7 @@ public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Topology.LocallyConstant.Connected
 
 /-!
 # Alexander–Spanier cohomology
@@ -49,7 +50,12 @@ coboundary `(x₀, x₁) ↦ ψ(x₁) - ψ(x₀)` is locally zero exactly when `
 (`TauCeti.AlexanderSpanier.cohomologyZeroIso`), naturally in `X`
 (`TauCeti.AlexanderSpanier.cohomologyMap_zero_comp_cohomologyZeroIso_hom`, and
 `TauCeti.AlexanderSpanier.cohomologyMap_cohomologyZeroIso_inv_apply` for the class of a locally
-constant function). Locally constant
+constant function). In particular `H⁰(X; M)` is nontrivial for a nonempty space and nontrivial
+coefficients (`TauCeti.AlexanderSpanier.nontrivial_cohomology_zero`), and for a connected space
+it is `M`, the classes of the constant functions
+(`TauCeti.AlexanderSpanier.cohomologyZeroEquivOfConnectedSpace`); so every continuous map out of
+a preconnected space is surjective on `H⁰`
+(`TauCeti.AlexanderSpanier.cohomologyMap_zero_surjective_of_preconnectedSpace`). Locally constant
 functions are constant on connected components, whereas the degree-zero singular cohomology
 consists of the functions constant on path components.
 
@@ -57,7 +63,8 @@ A class of positive degree restricts to zero on a neighbourhood of every point
 (`TauCeti.AlexanderSpanier.exists_mem_nhds_cohomologyMap_subtypeVal_apply_eq_zero`): near a point
 `x`, a cocycle is the coboundary of its cone `z ↦ φ (x, z)` at `x`. In particular the
 Alexander–Spanier cohomology of a space with at most one point vanishes in positive degree
-(`TauCeti.AlexanderSpanier.subsingleton_cohomology`).
+(`TauCeti.AlexanderSpanier.subsingleton_cohomology`), and that of the empty space vanishes in every
+degree (`TauCeti.AlexanderSpanier.subsingleton_cohomology_of_isEmpty`).
 
 Alexander–Spanier cohomology agrees with Čech cohomology on paracompact Hausdorff spaces, and it is
 the theory used for the continuity and tautness properties of cohomology on compact pairs. The
@@ -593,6 +600,82 @@ lemma cohomologyMap_cohomologyZeroIso_inv_apply {Y : Type u} [TopologicalSpace Y
   ext x
   rw [LocallyConstant.comapₗ_apply_apply, LocallyConstant.coe_comap_apply]
 
+variable {R X M} in
+/-- Pulling back along a continuous map `f : Y → X` the class in `H⁰(X; M)` of the constant function
+with value `m` gives the class in `H⁰(Y; M)` of the constant function with value `m`. -/
+lemma cohomologyMap_cohomologyZeroIso_inv_const {Y : Type u} [TopologicalSpace Y] (f : C(Y, X))
+    (m : M) :
+    (cohomologyMap R M f 0).hom ((cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m)) =
+      (cohomologyZeroIso R Y M).inv.hom (LocallyConstant.const Y m) := by
+  rw [cohomologyMap_cohomologyZeroIso_inv_apply]
+  -- The pullback of a constant function is the constant function with the same value.
+  exact congrArg _ (LocallyConstant.ext fun _ ↦ by simp)
+
+variable {R X M} in
+/-- **Degree-zero cohomology of a nonempty space is nontrivial**: for nontrivial coefficients,
+the class of a nonzero constant function is a nonzero element of `H⁰(X; M)`. -/
+instance nontrivial_cohomology_zero [Nonempty X] [Nontrivial M] :
+    Nontrivial (cohomology R X M 0) := by
+  have : Nontrivial (LocallyConstant X M) := by
+    obtain ⟨m, hm⟩ := exists_ne (0 : M)
+    refine ⟨⟨LocallyConstant.const X m, 0, fun h ↦ hm ?_⟩⟩
+    simpa using LocallyConstant.congr_fun h (Classical.arbitrary X)
+  exact (cohomologyZeroIso R X M).toLinearEquiv.symm.injective.nontrivial
+
+/-- **Degree-zero cohomology of a connected space.** On a connected space every locally constant
+function is constant, so `m ↦ [m]`, the class of the constant function with value `m`, is an
+isomorphism `M ≃ H⁰(X; M)`. -/
+def cohomologyZeroEquivOfConnectedSpace [ConnectedSpace X] : M ≃ₗ[R] cohomology R X M 0 :=
+  (LocallyConstant.constLinearEquiv X M R).trans (cohomologyZeroIso R X M).toLinearEquiv.symm
+
+/-- The isomorphism `M ≃ H⁰(X; M)` of a connected space sends `m` to the class of the constant
+function with value `m`. -/
+@[simp]
+lemma cohomologyZeroEquivOfConnectedSpace_apply [ConnectedSpace X] (m : M) :
+    cohomologyZeroEquivOfConnectedSpace R X M m =
+      (cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m) := by
+  -- `simp` does not apply `Iso.toLinearEquiv_symm` to this term, so rewrite explicitly.
+  rw [cohomologyZeroEquivOfConnectedSpace, LinearEquiv.trans_apply,
+    LocallyConstant.constLinearEquiv_apply, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply,
+    Iso.symm_hom]
+
+/-- The inverse of the isomorphism `M ≃ H⁰(X; M)` of a connected space sends the class of a locally
+constant function to its value at any point. -/
+lemma cohomologyZeroEquivOfConnectedSpace_symm_apply [ConnectedSpace X]
+    (ψ : LocallyConstant X M) (x : X) :
+    (cohomologyZeroEquivOfConnectedSpace R X M).symm ((cohomologyZeroIso R X M).inv.hom ψ) =
+      ψ x := by
+  rw [LinearEquiv.symm_apply_eq, cohomologyZeroEquivOfConnectedSpace_apply, ← ψ.eq_const x]
+
+/-- A continuous map between connected spaces sends the class of the constant function with value
+`m` to the class of the constant function with value `m`. -/
+lemma cohomologyMap_cohomologyZeroEquivOfConnectedSpace {Y : Type u} [TopologicalSpace Y]
+    [ConnectedSpace X] [ConnectedSpace Y] (f : C(Y, X)) (m : M) :
+    (cohomologyMap R M f 0).hom (cohomologyZeroEquivOfConnectedSpace R X M m) =
+      cohomologyZeroEquivOfConnectedSpace R Y M m := by
+  rw [cohomologyZeroEquivOfConnectedSpace_apply, cohomologyMap_cohomologyZeroIso_inv_const,
+    cohomologyZeroEquivOfConnectedSpace_apply]
+
+variable {R X M} in
+/-- **Degree-zero classes on a preconnected space are pulled back.** For a continuous map
+`f : Y → X` out of a preconnected space, `f^* : H⁰(X; M) → H⁰(Y; M)` is surjective: every class on
+`Y` is the class of a constant function, which is the pullback of the same constant function on
+`X`. -/
+theorem cohomologyMap_zero_surjective_of_preconnectedSpace {Y : Type u} [TopologicalSpace Y]
+    [PreconnectedSpace Y] (f : C(Y, X)) : Function.Surjective (cohomologyMap R M f 0).hom := by
+  intro c
+  cases isEmpty_or_nonempty Y with
+  | inl _ =>
+    -- On the empty space the only locally constant function is zero.
+    obtain ⟨ψ, rfl⟩ := (cohomologyZeroIso R Y M).toLinearEquiv.symm.surjective c
+    obtain rfl : ψ = 0 := LocallyConstant.ext isEmptyElim
+    exact ⟨0, by simp⟩
+  | inr _ =>
+    have : ConnectedSpace Y := { toNonempty := ‹_› }
+    obtain ⟨m, rfl⟩ := (cohomologyZeroEquivOfConnectedSpace R Y M).surjective c
+    refine ⟨(cohomologyZeroIso R X M).inv.hom (LocallyConstant.const X m), ?_⟩
+    rw [cohomologyMap_cohomologyZeroIso_inv_const, cohomologyZeroEquivOfConnectedSpace_apply]
+
 end DegreeZero
 
 /-! ### Vanishing near points -/
@@ -673,6 +756,16 @@ theorem subsingleton_cohomology [Subsingleton X] {n : ℕ} (hn : n ≠ 0) :
     obtain rfl : U = Set.univ :=
       Set.eq_univ_of_forall fun y ↦ Subsingleton.elim x y ▸ mem_of_mem_nhds hU
     exact (cohomologyMap_subtypeVal_univ_apply_eq_zero_iff R M).1 hc
+
+/-- **The Alexander–Spanier cohomology of the empty space vanishes** in every degree. In degree
+zero it is the module of locally constant functions on the empty space; in positive degree this is
+`TauCeti.AlexanderSpanier.subsingleton_cohomology`. -/
+instance subsingleton_cohomology_of_isEmpty [IsEmpty X] {n : ℕ} :
+    Subsingleton (cohomology R X M n) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have : Subsingleton (LocallyConstant X M) := ⟨fun _ _ ↦ LocallyConstant.ext isEmptyElim⟩
+    exact (cohomologyZeroIso R X M).toLinearEquiv.injective.subsingleton
+  · exact subsingleton_cohomology hn
 
 end NearPoints
 

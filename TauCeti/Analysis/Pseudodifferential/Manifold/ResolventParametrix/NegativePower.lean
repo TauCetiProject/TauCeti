@@ -204,7 +204,7 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
   set B : ι → ParameterSymbol n Λ ℂ ℂ (0 + -2) := fun i ↦
     (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
-        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N) with hB
+        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)
   -- The supports of the `ψᵢ` are compact, so symbols vanishing at the positions outside them have
   -- compact spatial support.
   set Kψ : ι → Compacts (CoordinateSpace n) := fun i ↦
@@ -215,9 +215,8 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
   -- The symbols of `Bᵢ` vanish at the positions outside the support of `ψᵢ`.
   have hBψ (i : ι) (z : ℂ) (x : CoordinateSpace n) (hx : x ∉ tsupport (ψ i))
       (ξ : CoordinateSpace n) : ((B i).toSymbol z).coefficient (x, ξ) = 0 := by
-    by_cases hz : z ∈ Λ
-    · simp [hB, hz, image_eq_zero_of_notMem_tsupport hx]
-    · simp [(B i).toSymbol_of_notMem hz]
+    rw [coefficient_toSymbol]
+    exact coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport (ψ i).contDiff _ hx ξ z
   have hQ (z : ℂ) (i : ι) : ((B i).toSymbol z).HasCompactSpatialSupport := hcs i (hBψ i z)
   -- Outside `Λ` the remainder symbols are replaced by `0`, so that they always have compact
   -- spatial support.
@@ -485,15 +484,13 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
   set B : ι → ParameterSymbol n Λ ℂ ℂ (0 + -2) := fun i ↦
     (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
-        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N) with hBdef
+        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)
   -- The symbols `Bᵢ` vanish at the positions outside the support of `ψᵢ`.
   set K : ι → Compacts (CoordinateSpace n) := fun i ↦
     ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩
   have hBK (i : ι) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) (z : ℂ) :
-      (B i).coefficient ((x, ξ), z) = 0 := by
-    by_cases hz : z ∈ Λ
-    · simp [hBdef, hz, image_eq_zero_of_notMem_tsupport hx]
-    · exact (B i).coefficient_of_notMem _ hz
+      (B i).coefficient ((x, ξ), z) = 0 :=
+    coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport (ψ i).contDiff _ hx ξ z
   obtain rfl : Q = fun z i ↦ (B i).toSymbol z := funext₂ hQB
   refine ⟨B, fun i ↦ rfl,
     fun i ↦ (B i).hasCompactSpatialSupport_balakrishnanIntegral hΛ' _ _ (K i).isCompact (hBK i),
