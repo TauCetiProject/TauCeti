@@ -64,14 +64,13 @@ We prove the elementary facts about these notions:
   `N + 1` entries have `ℓˢ` norm `jumpNorm f N s ω` (`TauCeti.jumpNorm_eq_sum_jumpTerm`).
 * `TauCeti.jumpMax f N`: the largest of the first `N + 1` jump terms, the `ℓ^∞` norm of
   `(f 0, f 1 - f 0, …, f N - f (N - 1))`.
-* `TauCeti.jumpDiff f j`: the differences `f 0, f 1 - f 0, …` themselves, whose norms are the
-  jump terms (`TauCeti.jumpTerm_eq_enorm_jumpDiff`) and which add up to `f n`
-  (`TauCeti.sum_jumpDiff`).
 * `TauCeti.MartingaleTypeBound X t r C`, `TauCeti.MartingaleCotypeBound X q r C`: martingale type
   and cotype bounds tested on finite probability spaces.
 
 ## Main results
 
+* `TauCeti.jumpTerm_eq_enorm_jumpDiff`: the jump terms are the norms of the differences
+  imported from `TauCeti.Probability.Martingale.Difference.Basic`.
 * `TauCeti.martingaleTypeBound_one`: every normed space has martingale type `1` with constant `1`.
 * `TauCeti.eLpNorm_jumpNorm_le_of_exponent_le`: the `Lᵖ` norm of the jump norm is antitone in the
   positive exponent.

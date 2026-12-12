@@ -7,18 +7,15 @@ module
 
 public import TauCeti.Probability.Martingale.Transform.Basic
 import TauCeti.MeasureTheory.Integral.Average.Partition
+import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
 import TauCeti.Probability.Process.Filtration.Atom
-public import TauCeti.MeasureTheory.MeasurableSpace.Finpartition
+public import TauCeti.MeasureTheory.MeasurableSpace.OneSplitPartitions
 
 /-!
 # One-split refinements of scalar martingale transforms
 
-For scalar multipliers `v` and a process `f` indexed by `ℕ`, the scalar transform is
-
-`scalarTransform v f n = v₀ f₀ + ∑_{j < n} v_{j+1} (f_{j+1} - f_j)`
-
-(`TauCeti.scalarTransform`). When `v` is predictable this is the martingale transform of `f` by
-`v`, the basic object of the Burkholder theory of martingale transforms.
+The scalar transform `TauCeti.scalarTransform` is defined in
+`TauCeti.Probability.Martingale.Transform.Basic`.
 
 A sequence of finite partitions is *one-split* (`TauCeti.OneSplitPartitions`) when each refines
 the previous one and has exactly one more part, so that each step splits a single part into two.
@@ -29,10 +26,6 @@ multiplier are recovered exactly, almost everywhere, at an increasing sequence o
 The new multiplier is constant on the whole space at every time after the initial one, and each
 of its values is a value of the original multiplier. If the initial multiplier is constant, the
 refinement starts from the trivial partition.
-
-For `1 ≤ p`, the `Lᵖ` distance between two scalar transforms is bounded by the distances between
-their initial terms and transformed increments (`TauCeti.eLpNorm_scalarTransform_sub_le`). One-split
-partitions are carried along measurable embeddings (`TauCeti.OneSplitPartitions.image`).
 
 For filtrations by finite σ-algebras, testing an inequality for martingale transforms therefore
 reduces to martingales in which a single atom splits at each step, the multipliers after the

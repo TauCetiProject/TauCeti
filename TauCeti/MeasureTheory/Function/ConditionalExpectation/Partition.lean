@@ -160,7 +160,7 @@ theorem condExp_ae_eq_sum_smul (μ : Measure α) [IsFiniteMeasure μ] (m : Measu
     have hind : (fun z : α ↦ (Pi.single z (1 : ℝ) : α → ℝ) y) =
         Set.indicator {y} (fun _ ↦ (1 : ℝ)) := by
       funext z
-      simp [Pi.single_apply, Set.indicator, eq_comm]
+      simp [Pi.single_apply, Set.indicator_apply, Set.mem_singleton_iff, eq_comm]
     have hp := (ContinuousLinearMap.proj y : (α → ℝ) →L[ℝ] ℝ).comp_condExp_comm
       (m := m) (μ := μ) (f := fun z ↦ (Pi.single z (1 : ℝ) : α → ℝ))
       Integrable.of_finite

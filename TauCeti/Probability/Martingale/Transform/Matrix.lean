@@ -86,6 +86,6 @@ theorem ae_scalarTransformCoeff_eq [Finite K] [DiscreteMeasurableSpace K]
   let _ := Fintype.ofFinite K
   filter_upwards [F.ae_scalarTransform_condExp_eq_sum_smul μ v n
     (Set.indicator {y} (fun _ ↦ (1 : 𝕜)))] with x hx
-  simpa [Set.indicator, smul_eq_mul] using hx.symm
+  simpa [Set.indicator_apply, Set.mem_singleton_iff, smul_eq_mul, mul_ite] using hx.symm
 
 end MeasureTheory.Filtration

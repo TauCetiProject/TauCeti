@@ -13,9 +13,11 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 
 The conditional differences of a terminal function include its initial conditional
 expectation. On finite discrete sample spaces with a finite measure they act almost everywhere
-by the real matrices `TauCeti.diffCoeff`, independently of the Banach fibre. For a martingale, the
-conditional differences of `f n` recover its increments almost everywhere for `j ≤ n`,
-including the initial value at `j = 0`.
+by the real matrices `TauCeti.diffCoeff`, independently of the Banach fibre
+(`TauCeti.ae_sum_diffCoeff_smul_eq`). The associated difference operator has an `L^∞` bound
+with constant `2` (`TauCeti.eLpNorm_sum_diffCoeff_smul_top_le`). The conditional differences
+and their relation to martingale increments are developed in
+`TauCeti.Probability.Martingale.Difference.Conditional`.
 -/
 
 public section
@@ -59,7 +61,7 @@ theorem ae_sum_diffCoeff_smul_eq [DiscreteMeasurableSpace K] [Fintype K]
 
 /-- **The difference matrix at the exponent `∞`.** For every Banach space `X`, the matrix of
 `u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)` maps `L^∞(ν; X)` to `L^∞(ν ⊗ count; X)` with
-constant `2`, by conditional expectation contraction and the triangle inequality. -/
+constant `2`: every Banach space has martingale cotype `∞` with constant `2`. -/
 theorem eLpNorm_sum_diffCoeff_smul_top_le [DiscreteMeasurableSpace K] [Fintype K]
     [IsFiniteMeasure ν] (n : ℕ) (u : K → E) :
     eLpNorm (fun z : K × Fin (n + 1) ↦ ∑ y, diffCoeff ν F z.2 z.1 y • u y) ∞

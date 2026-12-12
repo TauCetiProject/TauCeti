@@ -13,14 +13,12 @@ import TauCeti.Probability.Martingale.TypeCotype.CotypeTop
 import TauCeti.Probability.Martingale.TypeCotype.Duality
 
 /-!
-# Martingale differences on finite spaces as scalar matrices
+# Martingale type and cotype bounds for difference matrices
 
-Let `ν` be a finite measure on a finite discrete space `K` with a filtration `F`. The `j`-th
-conditional difference `TauCeti.condDiff ν F g j` of a function `g` is `E₀ g` for `j = 0` and
-`E_j g - E_{j-1} g` for `j ≥ 1`, where `E_j` is the conditional expectation given `F j`. Since
-conditional expectations on `K` act on functions with values in every real Banach space by one
-real matrix (`TauCeti.condExp_ae_eq_sum_smul`), so do the conditional differences: their matrices
-are `TauCeti.diffCoeff ν F j` (`TauCeti.ae_sum_diffCoeff_smul_eq`).
+Let `ν` be a probability measure on a finite discrete space `K` with a filtration `F`.
+The conditional-difference matrices are defined in
+`TauCeti.Probability.Martingale.Difference.Matrix`, and their relation to martingale increments
+is developed in `TauCeti.Probability.Martingale.Difference.Conditional`.
 
 Two operators assembled from these matrices are bounded by martingale type and cotype:
 
@@ -29,16 +27,12 @@ Two operators assembled from these matrices are bounded by martingale type and c
   (`TauCeti.MartingaleTypeBound.eLpNorm_sum_diffCoeff_smul_le`);
 * the difference map `u ↦ (E₀ u, E₁ u - E₀ u, …, Eₙ u - E_{n-1} u)`, from `L^q(ν; X)` to
   `L^q(ν ⊗ count; X)`, has norm at most the cotype constant of `X`
-  (`TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`), and from `L^∞(ν; X)` to
-  `L^∞(ν ⊗ count; X)` it has norm at most `2` for every Banach space `X`, which is martingale
-  cotype `∞` (`TauCeti.eLpNorm_sum_diffCoeff_smul_top_le`).
+  (`TauCeti.MartingaleCotypeBound.eLpNorm_sum_diffCoeff_smul_le`).
 
-For a martingale `f`, the difference map sends the terminal value `f n` to the differences
-`TauCeti.jumpDiff f j` (`MeasureTheory.Martingale.ae_condDiff_eq_jumpDiff`), each difference is its
-own conditional difference (`MeasureTheory.Martingale.ae_condDiff_jumpDiff_eq`), and the `Lᵠ`
-norm of the jump norm is the `L^q(ν ⊗ count)` seminorm of the differences
-(`TauCeti.eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff`). Since the matrices do not depend on the target
-space, these bounds pass to interpolation spaces of couples whose endpoints carry them.
+For any process `f` and positive `q`, the `Lᵠ` norm of its jump norm is the `L^q(ν ⊗ count)`
+seminorm of its differences (`TauCeti.eLpNorm_jumpNorm_eq_eLpNorm_jumpDiff`); this identity
+requires no martingale or probability-measure assumption. The matrix bounds allow martingale
+type and cotype bounds to pass to interpolation spaces of couples whose endpoints carry them.
 
 ## References
 
