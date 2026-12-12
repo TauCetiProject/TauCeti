@@ -7,16 +7,14 @@ module
 
 public import TauCeti.Analysis.Matrix.QR
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 
 /-!
-# Phases of QR factorizations, the normalized QR iteration and simultaneous iteration
+# The normalized QR iteration and simultaneous iteration
 
-A QR factorization `M = Q R` of a square matrix over `𝕜 = ℝ` or `ℂ`, with `Q` unitary and `R`
-upper triangular, is determined by `M` only up to *phases*: for a diagonal matrix `S = diagonal s`
-with `‖s i‖ = 1`, the product `(Q S) (Sᴴ R)` is again a QR factorization of `M`. When `M` is
-nonsingular this is the only freedom (proved over any normed field with a `C⋆` star
-structure), and requiring the diagonal of `R` to be real and positive fixes the factorization.
+A QR factorization `M = Q R` of a nonsingular square matrix, with `Q` unitary and `R` upper
+triangular, is unique up to phases (`TauCeti.exists_phase_of_mul_eq_mul`), and requiring the
+diagonal of `R` to be real and positive fixes it (`TauCeti.eq_and_eq_of_mul_eq_mul_of_pos`); both
+are in `TauCeti.Analysis.Matrix.QR`.
 
 Accordingly, a nonsingular matrix `A` has exactly one QR iteration (`TauCeti.IsQRIteration`)
 whose triangular factors have positive real diagonals. This normalized iteration is
@@ -31,9 +29,6 @@ accumulated factors are `P k = Qh k` and `U k = Rh k ⋯ Rh 1`.
 
 ## Main results
 
-* `Matrix.exists_phase_of_mul_eq_mul`: two QR factorizations `Q₁ R₁ = Q₂ R₂` of a nonsingular
-  matrix differ by a phase matrix: `Q₂ = Q₁ S` and `R₂ = Sᴴ R₁` with `S = diagonal s`,
-  `‖s i‖ = 1`.
 * `TauCeti.IsQRIteration.eq_of_pos`: two QR iterations of the same matrix whose triangular
   factors have positive real diagonals coincide.
 * `TauCeti.existsUnique_isQRIteration_pos`: a nonsingular matrix has exactly one QR iteration
@@ -53,55 +48,6 @@ accumulated factors are `P k = Qh k` and `U k = Rh k ⋯ Rh 1`.
 public section
 
 open Matrix
-
-/-! ### Phases of QR factorizations -/
-
-namespace Matrix
-
-variable {𝕜 : Type*} [NormedField 𝕜] [StarRing 𝕜] [CStarRing 𝕜] {n : Type*} [Fintype n]
-  [LinearOrder n]
-
-/-- **QR factorizations are unique up to phases.** Two QR factorizations `M = Q₁ R₁ = Q₂ R₂` of a
-nonsingular square matrix over a normed field with a `C⋆` star structure (such as `ℝ` or `ℂ`),
-with `Q₁`, `Q₂` unitary and `R₁`, `R₂` upper triangular, differ by a phase matrix
-`S = diagonal s` with `‖s i‖ = 1` for every `i`: `Q₂ = Q₁ S` and `R₂ = Sᴴ R₁`. -/
-theorem exists_phase_of_mul_eq_mul {M Q₁ Q₂ R₁ R₂ : Matrix n n 𝕜} (hM : M.det ≠ 0)
-    (hQ₁ : Q₁ ∈ unitary (Matrix n n 𝕜)) (hQ₂ : Q₂ ∈ unitary (Matrix n n 𝕜))
-    (hR₁ : R₁.IsUpperTriangular) (hR₂ : R₂.IsUpperTriangular) (h₁ : M = Q₁ * R₁)
-    (h₂ : M = Q₂ * R₂) :
-    ∃ s : n → 𝕜, (∀ i, ‖s i‖ = 1) ∧ Q₂ = Q₁ * diagonal s ∧ R₂ = (diagonal s)ᴴ * R₁ := by
-  have h₁' : Q₁ᴴ * M = R₁ := by
-    rw [h₁, ← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hQ₁,
-      Matrix.one_mul]
-  have h₂' : Q₂ᴴ * M = R₂ := by
-    rw [h₂, ← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.star_mul_self_of_mem hQ₂,
-      Matrix.one_mul]
-  have hd : IsUnit R₂.det := by
-    rw [h₂, det_mul] at hM
-    exact isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul hM)
-  let _ := invertibleOfIsUnitDet R₂ hd
-  -- `W = Q₁ᴴ Q₂ = R₁ R₂⁻¹` is unitary and upper triangular, hence a diagonal matrix
-  set W := Q₁ᴴ * Q₂ with hW
-  have hWu : W ∈ unitary (Matrix n n 𝕜) := mul_mem (Unitary.star_mem hQ₁) hQ₂
-  have hWt : W.IsUpperTriangular := by
-    have hQ : Q₂ = M * R₂⁻¹ := by rw [h₂, Matrix.mul_assoc, mul_nonsing_inv _ hd, Matrix.mul_one]
-    rw [hW, hQ, ← Matrix.mul_assoc, h₁']
-    exact hR₁.mul (blockTriangular_inv_of_blockTriangular hR₂)
-  have hWd : diagonal W.diag = W := by
-    refine ((TauCeti.mem_comap_toUnits_upperTriangularGroup_iff (U := ⟨W, hWu⟩)).1
-      ?_).diagonal_diag
-    rw [Subgroup.mem_comap, TauCeti.UpperTriangularGroup.mem_iff, Unitary.val_toUnits_apply]
-    exact hWt
-  refine ⟨W.diag, fun i ↦ ?_, ?_, ?_⟩
-  · rw [← hWd, diagonal_mem_unitary, Pi.mem_unitary_iff] at hWu
-    exact CStarRing.norm_of_mem_unitary (hWu i)
-  · rw [hWd, hW, ← Matrix.mul_assoc, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem hQ₁,
-      Matrix.one_mul]
-  · rw [hWd, hW, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc, ← h₁', ←
-      Matrix.mul_assoc Q₁, ← star_eq_conjTranspose Q₁, Unitary.mul_star_self_of_mem hQ₁,
-      Matrix.one_mul, h₂']
-
-end Matrix
 
 namespace TauCeti
 
@@ -146,46 +92,36 @@ end Defs
 
 /-! ### The normalized QR iteration -/
 
-variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+section Normalized
 
-/-- Two QR factorizations `Q₁ R₁ = Q₂ R₂` of the same square matrix, with unitary `Q₁`, `Q₂` and
-upper triangular `R₁`, `R₂` with positive real diagonals, coincide. -/
-private theorem eq_and_eq_of_mul_eq_mul_of_pos {Q₁ Q₂ R₁ R₂ : Matrix (Fin n) (Fin n) 𝕜}
-    (hQ₁ : Q₁ ∈ unitary (Matrix (Fin n) (Fin n) 𝕜))
-    (hQ₂ : Q₂ ∈ unitary (Matrix (Fin n) (Fin n) 𝕜)) (hR₁ : R₁.IsUpperTriangular)
-    (hR₂ : R₂.IsUpperTriangular) (hp₁ : ∀ i, 0 < RCLike.re (R₁ i i) ∧ RCLike.im (R₁ i i) = 0)
-    (hp₂ : ∀ i, 0 < RCLike.re (R₂ i i) ∧ RCLike.im (R₂ i i) = 0) (h : Q₁ * R₁ = Q₂ * R₂) :
-    Q₁ = Q₂ ∧ R₁ = R₂ := by
-  have hqr₁ : IsReducedQR (Q₁ * R₁) Q₁ R₁ := .mk' (Unitary.star_mul_self_of_mem hQ₁) hR₁ rfl
-  have hqr₂ : IsReducedQR (Q₁ * R₁) Q₂ R₂ := .mk' (Unitary.star_mul_self_of_mem hQ₂) hR₂ h
-  obtain ⟨hQ, hR⟩ := hqr₁.eq_of_pos hqr₂ (fun i ↦ RCLike.pos_iff.mpr (hp₁ i))
-    (fun i ↦ RCLike.pos_iff.mpr (hp₂ i))
-  exact ⟨hQ.symm, hR.symm⟩
+variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [LinearOrder n]
 
 /-- **Uniqueness of the normalized QR iteration.** Two QR iterations of the same square matrix
 whose triangular factors have positive real diagonals have the same iterates and the same
 factors. No nonsingularity hypothesis is needed. -/
-theorem IsQRIteration.eq_of_pos {A : Matrix (Fin n) (Fin n) 𝕜}
-    {B Q R B' Q' R' : ℕ → Matrix (Fin n) (Fin n) 𝕜} (h : IsQRIteration A B Q R)
-    (h' : IsQRIteration A B' Q' R')
+theorem IsQRIteration.eq_of_pos {A : Matrix n n 𝕜} {B Q R B' Q' R' : ℕ → Matrix n n 𝕜}
+    (h : IsQRIteration A B Q R) (h' : IsQRIteration A B' Q' R')
     (hR : ∀ k i, 0 < RCLike.re (R k i i) ∧ RCLike.im (R k i i) = 0)
     (hR' : ∀ k i, 0 < RCLike.re (R' k i i) ∧ RCLike.im (R' k i i) = 0) :
     B = B' ∧ Q = Q' ∧ R = R' := by
-  have key : ∀ k, B k = B' k ∧ Q k = Q' k ∧ R k = R' k := by
-    intro k
+  -- equal iterates have equal factors, by uniqueness of the QR factorization
+  have step (k : ℕ) (hB : B k = B' k) : Q k = Q' k ∧ R k = R' k :=
+    eq_and_eq_of_mul_eq_mul_of_pos (h.mem_unitary k) (h'.mem_unitary k)
+      (h.isUpperTriangular k) (h'.isUpperTriangular k) (hR k) (hR' k)
+      (by rw [← h.eq_mul, ← h'.eq_mul, hB])
+  have hB (k : ℕ) : B k = B' k := by
     induction k with
-    | zero =>
-      have hB : B 0 = B' 0 := h.zero.trans h'.zero.symm
-      refine ⟨hB, eq_and_eq_of_mul_eq_mul_of_pos (h.mem_unitary 0) (h'.mem_unitary 0)
-        (h.isUpperTriangular 0) (h'.isUpperTriangular 0) (hR 0) (hR' 0) ?_⟩
-      rw [← h.eq_mul, ← h'.eq_mul, hB]
+    | zero => exact h.zero.trans h'.zero.symm
     | succ k ih =>
-      obtain ⟨-, hQk, hRk⟩ := ih
-      have hB : B (k + 1) = B' (k + 1) := by rw [h.succ, h'.succ, hQk, hRk]
-      refine ⟨hB, eq_and_eq_of_mul_eq_mul_of_pos (h.mem_unitary _) (h'.mem_unitary _)
-        (h.isUpperTriangular _) (h'.isUpperTriangular _) (hR _) (hR' _) ?_⟩
-      rw [← h.eq_mul, ← h'.eq_mul, hB]
-  exact ⟨funext fun k ↦ (key k).1, funext fun k ↦ (key k).2.1, funext fun k ↦ (key k).2.2⟩
+      obtain ⟨hQk, hRk⟩ := step k ih
+      rw [h.succ, h'.succ, hQk, hRk]
+  exact ⟨funext hB, funext fun k ↦ (step k (hB k)).1, funext fun k ↦ (step k (hB k)).2⟩
+
+end Normalized
+
+section Fin
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
 /-- **The normalized QR iteration.** A nonsingular square matrix has exactly one QR iteration
 whose triangular factors have positive real diagonals. -/
@@ -228,12 +164,18 @@ theorem existsUnique_isQRIteration_pos (A : Matrix (Fin n) (Fin n) 𝕜) (hA : A
   obtain ⟨h₁, h₂, h₃⟩ := h'.eq_of_pos hit hR' fun k ↦ (hdet k).2.2
   exact Prod.ext h₁ (Prod.ext h₂ h₃)
 
+end Fin
+
+section Simultaneous
+
+variable {𝕜 : Type*} [RCLike 𝕜] {n : Type*} [Fintype n] [LinearOrder n]
+
 /-- One step of the comparison between the normalized QR iteration and simultaneous iteration:
 if `P k = Qh k`, then `P (k + 1) = Qh (k + 1)` and `R k = Rh (k + 1)`. -/
-private theorem IsQRIteration.simultaneousIteration_step {A : Matrix (Fin n) (Fin n) 𝕜}
-    {B Q R : ℕ → Matrix (Fin n) (Fin n) 𝕜} (h : IsQRIteration A B Q R)
+private theorem IsQRIteration.simultaneousIteration_step {A : Matrix n n 𝕜}
+    {B Q R : ℕ → Matrix n n 𝕜} (h : IsQRIteration A B Q R)
     (hR : ∀ k i, 0 < RCLike.re (R k i i) ∧ RCLike.im (R k i i) = 0)
-    {Qh Rh : ℕ → Matrix (Fin n) (Fin n) 𝕜} (hS : IsSimultaneousIteration A Qh Rh) {k : ℕ}
+    {Qh Rh : ℕ → Matrix n n 𝕜} (hS : IsSimultaneousIteration A Qh Rh) {k : ℕ}
     (hk : accumulatedQ Q k = Qh k) :
     accumulatedQ Q (k + 1) = Qh (k + 1) ∧ R k = Rh (k + 1) := by
   refine eq_and_eq_of_mul_eq_mul_of_pos (h.accumulatedQ_mem_unitary (k + 1)) (hS.mem_unitary k)
@@ -246,10 +188,10 @@ factors have positive real diagonals, and a simultaneous iteration of `A` starte
 identity, the accumulated factors are `P k = Qh k` and `U k = Rh k ⋯ Rh 1` for every `k`. The
 matrix `A` is nonsingular by the positivity of the diagonal of `R 0`, so no separate hypothesis
 is needed. -/
-theorem IsQRIteration.eq_simultaneousIteration {A : Matrix (Fin n) (Fin n) 𝕜}
-    {B Q R : ℕ → Matrix (Fin n) (Fin n) 𝕜} (h : IsQRIteration A B Q R)
+theorem IsQRIteration.eq_simultaneousIteration {A : Matrix n n 𝕜}
+    {B Q R : ℕ → Matrix n n 𝕜} (h : IsQRIteration A B Q R)
     (hR : ∀ k i, 0 < RCLike.re (R k i i) ∧ RCLike.im (R k i i) = 0)
-    {Qh Rh : ℕ → Matrix (Fin n) (Fin n) 𝕜} (hS : IsSimultaneousIteration A Qh Rh) (k : ℕ) :
+    {Qh Rh : ℕ → Matrix n n 𝕜} (hS : IsSimultaneousIteration A Qh Rh) (k : ℕ) :
     accumulatedQ Q k = Qh k ∧ accumulatedR R k = accumulatedR (fun j ↦ Rh (j + 1)) k := by
   have hQ (k : ℕ) : accumulatedQ Q k = Qh k := by
     induction k with
@@ -257,5 +199,7 @@ theorem IsQRIteration.eq_simultaneousIteration {A : Matrix (Fin n) (Fin n) 𝕜}
     | succ k ih => exact (h.simultaneousIteration_step hR hS ih).1
   have hR' : R = fun j ↦ Rh (j + 1) := funext fun j ↦ (h.simultaneousIteration_step hR hS (hQ j)).2
   exact ⟨hQ k, by rw [hR']⟩
+
+end Simultaneous
 
 end TauCeti
