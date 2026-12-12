@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Product.Basic
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
 
 /-!
 # Subdivisions of finite toric fans
@@ -30,6 +31,10 @@ subdivisions are subdivisions.
   cone, with equality when it is itself an original cone.
 * `TauCeti.Toric.Fan.IsSubdivision.refl` and `TauCeti.Toric.Fan.IsSubdivision.trans`: subdivision
   is a preorder relation.
+* `TauCeti.Toric.Fan.IsSubdivision.ray_mem_cones`,
+  `TauCeti.Toric.Fan.IsSubdivision.rayEmbedding`, and
+  `TauCeti.Toric.Fan.IsSubdivision.card_ray_le`: every ray of the original fan belongs to a
+  subdividing fan, giving a canonical embedding of rays.
 * `TauCeti.Toric.Fan.IsSubdivision.prod`: products preserve subdivisions.
 
 ## References
@@ -149,6 +154,39 @@ left-hand side never determines it. Use `toFanHom_latticeMap` to simplify the un
 theorem toFanHom_trans (hΦΨ : Φ.IsSubdivision Ψ) (hΨΩ : Ψ.IsSubdivision Ω) :
     (hΦΨ.trans hΨΩ).toFanHom = hΨΩ.toFanHom.comp hΦΨ.toFanHom :=
   FanHom.ext (by simp)
+
+/-! ### Rays of a subdivision -/
+
+/-- Every ray of a fan belongs to any fan that subdivides it. -/
+theorem ray_mem_cones (h : Φ.IsSubdivision Ψ) (ρ : Ψ.Ray) : ρ.toCone.val ∈ Φ.cones := by
+  obtain ⟨σ, hσ, hle, hmem⟩ := h.exists_mem_cone ρ.toCone.property ρ.primitiveGenerator_mem
+  have hρle : ρ.toCone.val ≤ σ := by
+    rw [ρ.toCone_eq_hull_primitiveGenerator, Submodule.span_singleton_le_iff_mem]
+    exact hmem
+  exact hle.antisymm hρle ▸ hσ
+
+/-- The canonical embedding from the rays of a fan into the rays of any fan that subdivides it. -/
+def rayEmbedding (h : Φ.IsSubdivision Ψ) : Ψ.Ray ↪ Φ.Ray where
+  toFun ρ := ⟨⟨ρ.toCone.val, h.ray_mem_cones ρ⟩, ρ.finrank_span⟩
+  inj' ρ₁ ρ₂ hρ := by
+    ext1
+    exact Subtype.ext (congrArg (fun ρ : Φ.Ray ↦ ρ.toCone.val) hρ)
+
+/-- The cone underlying the embedded ray is the original ray cone. -/
+@[simp]
+theorem toCone_rayEmbedding (h : Φ.IsSubdivision Ψ) (ρ : Ψ.Ray) :
+    (h.rayEmbedding ρ).toCone.val = ρ.toCone.val := (rfl)
+
+/-- Embedding a ray into a subdividing fan preserves its primitive generator. -/
+@[simp]
+theorem primitiveGenerator_rayEmbedding (h : Φ.IsSubdivision Ψ) (ρ : Ψ.Ray) :
+    (h.rayEmbedding ρ).primitiveGenerator = ρ.primitiveGenerator := by
+  rw [Fan.Ray.primitiveGenerator_eq_iff, toCone_rayEmbedding]
+  exact ⟨ρ.primitiveGenerator_mem, ρ.primitiveGenerator_isPrimitive⟩
+
+/-- A subdividing fan has at least as many rays as the original fan. -/
+theorem card_ray_le (h : Φ.IsSubdivision Ψ) : Nat.card Ψ.Ray ≤ Nat.card Φ.Ray :=
+  Nat.card_le_card_of_injective h.rayEmbedding h.rayEmbedding.injective
 
 section Prod
 
