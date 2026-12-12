@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.QExpansion
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Prime
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.UpperTri.QExpansion
+public import TauCeti.NumberTheory.ModularForms.QExpansion.FormalHecke
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
@@ -48,6 +49,9 @@ round down at indices `p ∤ m` and name a coefficient the recurrence does not c
   `χ(p)` in place of the diamond.
 * `HeckeRing.GL2.qExpansion_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_prime`: the same
   identity between power series, the diamond term appearing as a `PowerSeries.expand`.
+* `HeckeRing.GL2.qExpansion_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_mem_modFormCharSpace`
+  and its cusp-form counterpart: on a nebentypus space at a good prime, `Tₚ` acts on
+  `q`-expansions as the formal Hecke operator `PowerSeries.heckeOperator p (χ(p) p^{k−1})`.
 * `HeckeRing.GL2.qExpansion_coeff_one_heckeSlashGamma1ModularFormEnd_diagCosetGamma1`:
   `a₁(Tₚ f) = a_p(f)`, and
   `HeckeRing.GL2.eq_qExpansion_coeff_of_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_eq_smul`:
@@ -195,6 +199,30 @@ theorem qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_mem_cusp
   refine congrArg _ (if_congr Iff.rfl ?_ rfl)
   rw [map_smul, smul_eq_mul]
   ring
+
+/-- **`Tₚ` on a nebentypus space is the formal Hecke operator.** For `p ∤ N` and
+`f ∈ M_k(N, χ)`, the `q`-expansion of `Tₚ f` is the formal Hecke operator with second Euler
+coefficient `χ(p) p^{k−1}` applied to the `q`-expansion of `f`. -/
+theorem qExpansion_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_mem_modFormCharSpace
+    (hp : p.Prime) (h : Nat.Coprime p N) (χ : (ZMod N)ˣ →* ℂˣ)
+    {f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ modFormCharSpace k χ) :
+    qExpansion 1 (heckeSlashGamma1ModularFormEnd k (diagCosetGamma1 N p) f) =
+      PowerSeries.heckeOperator p ((χ (ZMod.unitOfCoprime p h) : ℂ) * (p : ℂ) ^ (k - 1))
+        (qExpansion 1 f) :=
+  PowerSeries.ext fun m ↦ by
+    rw [qExpansion_coeff_heckeSlashGamma1ModularFormEnd_diagCosetGamma1_of_mem_modFormCharSpace
+      k hp h χ hf m, PowerSeries.coeff_heckeOperator]
+
+/-- **`Tₚ` on a cuspidal nebentypus space is the formal Hecke operator.** -/
+theorem qExpansion_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_mem_cuspFormCharSpace
+    (hp : p.Prime) (h : Nat.Coprime p N) (χ : (ZMod N)ˣ →* ℂˣ)
+    {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ cuspFormCharSpace k χ) :
+    qExpansion 1 (heckeSlashGamma1CuspFormEnd k (diagCosetGamma1 N p) f) =
+      PowerSeries.heckeOperator p ((χ (ZMod.unitOfCoprime p h) : ℂ) * (p : ℂ) ^ (k - 1))
+        (qExpansion 1 f) :=
+  PowerSeries.ext fun m ↦ by
+    rw [qExpansion_coeff_heckeSlashGamma1CuspFormEnd_diagCosetGamma1_of_mem_cuspFormCharSpace
+      k hp h χ hf m, PowerSeries.coeff_heckeOperator]
 
 /-- **The recurrence as an identity of power series.** The `q`-expansion of `Tₚ f` is the
 subseries of `f` along `p ℕ`, reindexed, plus `p^{k−1}` times the `p`-fold expansion of the
