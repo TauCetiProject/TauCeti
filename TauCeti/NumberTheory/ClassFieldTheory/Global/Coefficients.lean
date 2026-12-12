@@ -122,13 +122,6 @@ local notation "Ω" => FiniteGaloisIntermediateField K (SeparableClosure K)
 
 /-! ### The transition maps -/
 
-/-- The Galois action on adeles preserves the idempotent `(1, 0)`. -/
-private theorem adeleGaloisAction_fst_snd (E : Ω) (σ : E ≃ₐ[K] E) {a : AdeleRing (𝓞 E) E}
-    (h₁ : a.1 = 1) (h₂ : a.2 = 0) :
-    (GlobalNumberFields.adeleGaloisAction K E σ a).1 = 1 ∧
-      (GlobalNumberFields.adeleGaloisAction K E σ a).2 = 0 := by
-  simp [GlobalNumberFields.adeleGaloisAction_apply, h₁, h₂]
-
 section Extension
 
 variable {E : IntermediateField K (SeparableClosure K)} [NumberField E]
@@ -184,31 +177,12 @@ private theorem adeleGaloisAction_adeleExtensionOfLE {M : Ω} (h : E ≤ M)
     (he : ∀ x : E, ((e x : E) : SeparableClosure K) = g x) (a : AdeleRing (𝓞 E) E) :
     GlobalNumberFields.adeleGaloisAction K M (g.restrictNormal M) (adeleExtensionOfLE M h a) =
       adeleExtensionOfLE M h (GlobalNumberFields.adeleEquiv E E e a) := by
-  refine RingHom.congr_fun (AdeleRing.ringHom_ext
-    (f := (GlobalNumberFields.adeleGaloisAction K M (g.restrictNormal M)).toRingHom.comp
-      (adeleExtensionOfLE M h))
-    (g := (adeleExtensionOfLE M h).comp (GlobalNumberFields.adeleEquiv E E e).toRingHom) (𝓞 E) E
-    ((GlobalNumberFields.continuous_adeleGaloisAction _ _ _).comp
-      (continuous_adeleExtensionOfLE _ _))
-    ((continuous_adeleExtensionOfLE _ _).comp (GlobalNumberFields.continuous_adeleEquiv _ _ _))
-    (fun x ↦ ?_) fun b h₁ h₂ ↦ ?_) a
-  · simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-      adeleExtensionOfLE_algebraMap, GlobalNumberFields.adeleGaloisAction_algebraMap,
-      GlobalNumberFields.adeleEquiv_algebraMap]
-    congr 1
-    apply Subtype.ext
-    rw [AlgEquiv.restrictNormal_apply]
-    exact (he x).symm
-  · have r := adeleExtensionOfLE_fst_snd M h h₁ h₂
-    have l : (GlobalNumberFields.adeleEquiv E E e b).1 = 1 ∧
-        (GlobalNumberFields.adeleEquiv E E e b).2 = 0 := by
-      rw [GlobalNumberFields.adeleEquiv_fst, GlobalNumberFields.adeleEquiv_snd, h₁, h₂, map_one,
-        map_zero]
-      exact ⟨rfl, rfl⟩
-    exact Prod.ext ((adeleGaloisAction_fst_snd M (g.restrictNormal M) r.1 r.2).1.trans
-        (adeleExtensionOfLE_fst_snd M h l.1 l.2).1.symm)
-      ((adeleGaloisAction_fst_snd M (g.restrictNormal M) r.1 r.2).2.trans
-        (adeleExtensionOfLE_fst_snd M h l.1 l.2).2.symm)
+  let := (IntermediateField.inclusion h).toRingHom.toAlgebra
+  rw [GlobalNumberFields.adeleGaloisAction_apply]
+  exact GlobalNumberFields.adeleEquiv_adeleExtension E M (e := e)
+    (f := (g.restrictNormal M).toRingEquiv)
+    (fun x ↦ Subtype.ext ((AlgEquiv.restrictNormal_apply M.toIntermediateField g _).trans
+      (he x).symm)) a
 
 end Extension
 
