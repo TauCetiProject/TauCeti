@@ -17,6 +17,8 @@ import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 -- Proof-only: Minkowski's inequality for series of step functions.
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
+import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # The decreasing rearrangement of a function on a measure space
@@ -120,6 +122,8 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 
 * P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup`, `GM.rearr_comp` and
   `GM.thesis_lemma_3_17` (Apache-2.0).
+* The affine-bound argument in `GM.lintegral_rearr_add_le_of_disjoint` in the same formalization.
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/blob/d21e468561467f1c8944006c718fea52ce016e4b/GrothendieckMarcinkiewicz/Space/Disjoint.lean>
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 * T. Fack and H. Kosaki, *Generalized s-numbers of τ-measurable operators*, Pacific J. Math.
   **123** (1986), 269–300, §2 (Definition 2.1, Lemma 2.5).
@@ -614,10 +618,7 @@ theorem lintegral_decreasingRearrangement (hf : AEMeasurable f μ) :
 /-- The integrals `∫₀ⁿ f*` increase to `∫ f dμ`. -/
 theorem iSup_setLIntegral_Ioc_decreasingRearrangement (hf : AEMeasurable f μ) :
     ⨆ n : ℕ, ∫⁻ s in Ioc 0 (n : ℝ), μ.decreasingRearrangement f s = ∫⁻ y, f y ∂μ := by
-  have hmono : Monotone fun n : ℕ ↦ Ioc (0 : ℝ) n := fun m n hmn ↦
-    Ioc_subset_Ioc_right (Nat.cast_le.2 hmn)
-  rw [← setLIntegral_iUnion_of_directed _ hmono.directed_le,
-    iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x, μ.lintegral_decreasingRearrangement hf]
+  rw [← setLIntegral_Ioi_eq_iSup_Ioc_nat, μ.lintegral_decreasingRearrangement hf]
 
 /-- The decreasing rearrangement has the same `Lᵖ` seminorm on `(0, ∞)` as `f`, for every
 exponent `p ∈ [0, ∞]`. -/
@@ -700,6 +701,12 @@ theorem setLIntegral_Ioc_decreasingRearrangement_eq_zero_iff (ht : 0 < t) :
         (hzero s hs).symm))
   · simp [μ.decreasingRearrangement_congr_ae h]
 
+/-- Integrating a constant shift over `(a, t]` adds the length times the constant. -/
+private theorem setLIntegral_Ioc_add_const (g : ℝ → ℝ≥0∞) (c : ℝ≥0∞) (a t : ℝ) :
+    ∫⁻ s in Set.Ioc a t, (g s + c) = (∫⁻ s in Set.Ioc a t, g s) + ENNReal.ofReal (t - a) * c := by
+  simp only [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc,
+    mul_comm]
+
 /-- For every level `c`, `∫₀ᵗ f* ≤ ∫ (f - c) + t c`. -/
 theorem lintegral_decreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f μ) (t : ℝ)
     (c : ℝ≥0∞) :
@@ -709,8 +716,7 @@ theorem lintegral_decreasingRearrangement_le_lintegral_sub (hf : AEMeasurable f 
       ≤ ∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c + c) :=
         lintegral_mono fun _ ↦ le_tsub_add
     _ = (∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c)) + ENNReal.ofReal t * c := by
-        rw [lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc, sub_zero,
-          mul_comm]
+        simpa only [sub_zero] using setLIntegral_Ioc_add_const _ c 0 t
     _ ≤ (∫⁻ s in Ioi 0, (μ.decreasingRearrangement f s - c)) + ENNReal.ofReal t * c := by
         gcongr
         exact Ioc_subset_Ioi_self
@@ -739,8 +745,7 @@ theorem lintegral_decreasingRearrangement_eq_lintegral_sub (hf : AEMeasurable f 
       (∫⁻ s in Ioc 0 t, (μ.decreasingRearrangement f s - c)) + ENNReal.ofReal t * c := by
     rw [← setLIntegral_congr_fun measurableSet_Ioc
       fun s (hs : s ∈ Ioc 0 t) ↦ tsub_add_cancel_of_le (hanti hs.2),
-      lintegral_add_right _ measurable_const, setLIntegral_const, Real.volume_Ioc, sub_zero,
-      mul_comm]
+      setLIntegral_Ioc_add_const, sub_zero]
   rw [hhead, ← μ.lintegral_decreasingRearrangement (hf.sub_const c), ← Ioc_union_Ioi_eq_Ioi ht.le,
     lintegral_union measurableSet_Ioi (Ioc_disjoint_Ioi le_rfl)]
   simp_rw [μ.decreasingRearrangement_sub_const f c, htail, add_zero]
@@ -752,6 +757,87 @@ theorem lintegral_decreasingRearrangement_eq_iInf_lintegral_sub (hf : AEMeasurab
       ⨅ c : ℝ≥0∞, ∫⁻ y, (f y - c) ∂μ + ENNReal.ofReal t * c :=
   le_antisymm (le_iInf (μ.lintegral_decreasingRearrangement_le_lintegral_sub hf t))
     (iInf_le_of_le _ (μ.lintegral_decreasingRearrangement_eq_lintegral_sub hf t).ge)
+
+/-- The integral of the truncated rearrangement equals the integral up to the clipped
+superlevel mass minus the level times that mass. -/
+theorem setLIntegral_decreasingRearrangement_tsub (c : ℝ≥0∞) (t : ℝ) :
+    let m := (min (ENNReal.ofReal t) (μ {x | c < f x})).toReal
+    ∫⁻ r in Ioc 0 t, (μ.decreasingRearrangement f r - c) =
+      (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) - ENNReal.ofReal m * c := by
+  rcases eq_or_ne c ∞ with rfl | hc
+  · simp
+  rcases lt_or_ge t 0 with ht | ht
+  · simp [ENNReal.ofReal_eq_zero.2 ht.le, Ioc_eq_empty_of_le ht.le]
+  -- Split at the end of the superlevel set, clipped to the integration interval.
+  intro m
+  let d := μ {x | c < f x}
+  have hm0 : 0 ≤ m := ENNReal.toReal_nonneg
+  have hmfin : min (ENNReal.ofReal t) d ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (min_le_left _ _)
+  have hmn : m ≤ t := by
+    simpa only [m, ENNReal.toReal_ofReal ht] using
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top (min_le_left (ENNReal.ofReal t) d)
+  -- Past the split, the rearrangement is at most the truncation level.
+  have htail : ∀ r ∈ Ioc m t, μ.decreasingRearrangement f r - c = 0 := by
+    intro r hr
+    apply tsub_eq_zero_of_le
+    rw [μ.decreasingRearrangement_le_iff]
+    have hlt : ENNReal.ofReal m < ENNReal.ofReal r :=
+      (ENNReal.ofReal_lt_ofReal_iff (hm0.trans_lt hr.1)).2 hr.1
+    rw [ENNReal.ofReal_toReal hmfin] at hlt
+    rcases min_choice (ENNReal.ofReal t) d with he | he
+    · rw [he] at hlt
+      exact (hlt.not_ge (ENNReal.ofReal_le_ofReal hr.2)).elim
+    · rw [he] at hlt
+      exact hlt.le
+  rw [← Ioc_union_Ioc_eq_Ioc hm0 hmn, lintegral_union measurableSet_Ioc
+    (Ioc_disjoint_Ioc_of_le le_rfl), setLIntegral_congr_fun measurableSet_Ioc htail,
+    lintegral_zero, add_zero]
+  -- Before the split, the rearrangement dominates the truncation level.
+  have hbig : ∀ᵐ r ∂(volume.restrict (Ioc 0 m)), c ≤ μ.decreasingRearrangement f r := by
+    rw [← restrict_Ioo_eq_restrict_Ioc]
+    filter_upwards [ae_restrict_mem measurableSet_Ioo] with r hr
+    have hlt : ENNReal.ofReal r < ENNReal.ofReal m :=
+      (ENNReal.ofReal_lt_ofReal_iff (hr.1.trans hr.2)).2 hr.2
+    rw [ENNReal.ofReal_toReal hmfin] at hlt
+    exact (μ.lt_decreasingRearrangement_iff.2 (hlt.trans_le (min_le_right _ _))).le
+  have hadd :
+      (∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c)) + ENNReal.ofReal m * c =
+        ∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r := by
+    calc
+      _ = ∫⁻ r in Ioc 0 m, (μ.decreasingRearrangement f r - c + c) := by
+        simpa only [sub_zero] using (setLIntegral_Ioc_add_const _ c 0 m).symm
+      _ = _ := lintegral_congr_ae (hbig.mono fun _ hr ↦ tsub_add_cancel_of_le hr)
+  rw [← hadd, ENNReal.add_sub_cancel_right (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hc)]
+
+private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
+    {a l : ℝ} (hl : 0 ≤ l)
+    (hb : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
+      ENNReal.ofReal (a + l * s)) (n : ℕ) :
+    ∫⁻ r in Ioc 0 (n : ℝ), (μ.decreasingRearrangement f r - ENNReal.ofReal l) ≤
+      ENNReal.ofReal a := by
+  rw [μ.setLIntegral_decreasingRearrangement_tsub _ (n : ℝ)]
+  set m := (min (ENNReal.ofReal n) (μ {x | ENNReal.ofReal l < f x})).toReal
+  rcases ENNReal.toReal_nonneg.eq_or_lt with (hm : 0 = m) | (hm : 0 < m)
+  · simp [← hm]
+  calc
+    _ ≤ ENNReal.ofReal (a + l * m) - ENNReal.ofReal m * ENNReal.ofReal l :=
+      tsub_le_tsub_right (hb m hm) _
+    _ = _ := by
+      rw [← ENNReal.ofReal_mul' hl, mul_comm m l, ← ENNReal.ofReal_sub _ (mul_nonneg hl hm.le),
+        add_sub_cancel_right]
+
+/-- An affine upper bound on the integrated rearrangement bounds the integral above
+the slope of the affine function.
+Adapted from the affine-bound argument in `GM.lintegral_rearr_add_le_of_disjoint`. -/
+theorem lintegral_tsub_le_of_affine_rearrangement_bound
+    (hf : AEMeasurable f μ) {a l : ℝ} (hl : 0 ≤ l)
+    (hb : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
+      ENNReal.ofReal (a + l * s)) :
+    ∫⁻ x, (f x - ENNReal.ofReal l) ∂μ ≤ ENNReal.ofReal a := by
+  rw [← μ.lintegral_decreasingRearrangement (hf.sub_const _)]
+  simp_rw [μ.decreasingRearrangement_sub_const, setLIntegral_Ioi_eq_iSup_Ioc_nat volume 0]
+  exact iSup_le (setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound μ hl hb)
 
 /-- **Subadditivity of the integrated rearrangement**: `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`, the
 triangle inequality for the `K`-functional of `(L¹, L∞)`. -/
