@@ -45,8 +45,8 @@ hypothesis on chains:
 for every map `θ` homotopic to the identity sending the poles to the base point, some twisting
 chain system makes the Morse fibration comparison `C_*(F'_b) ⊗ ⟨Crit⟩ → C_*(Z')` a
 quasi-isomorphism for every map `p' : Z → Sⁿ` (`TauCeti.IsAdaptedPseudoGradient.`
-`exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_sphereHeight`), the chain
-system representing the fundamental classes. Such a map `θ` exists by
+`exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_sphereHeight`), the proof
+choosing a chain system that represents the fundamental classes. Such a map `θ` exists by
 `Set.Finite.exists_homotopicRel_id_apply_eq`.
 
 ## Main results
@@ -131,7 +131,6 @@ theorem exists_isFundamentalClassRel_morseBrokenTrajectorySpace_sphereHeight (k 
   obtain ⟨μ, hμ⟩ := exists_isFundamentalClass_sphere
     (Submodule.finrank_orthogonal_span_singleton (n := m + 2) (ne_zero_of_mem_unit_sphere v)) k
   exact (hμ.map_homeomorph Φ.symm).exists_isFundamentalClassRel
-    (hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty c)
 
 /-- **Representing chain systems of the fundamental classes on the sphere, over every ring.** For
 every pseudo-gradient adapted to the height function on `Sⁿ`, `n = m + 2`, and coefficients in any
@@ -170,11 +169,8 @@ theorem exists_isRepresenting_isFundamentalClassRel_sphereHeight
   refine Classical.epsilon_spec ?_
   -- The critical points are the poles, and only the north pole has a larger index than another
   -- critical point, the south pole.
-  have hcrit (z : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
-      (z : sphere (0 : E) 1) = v ∨ (z : sphere (0 : E) 1) = -v :=
-    (mfderiv_sphereHeight_eq_zero_iff v z).1 (mem_criticalPoints_iff_mfderiv_eq_zero.1 z.property)
-  obtain hx | hx := hcrit x
-  · obtain hy | hy := hcrit y
+  obtain hx | hx := mem_criticalPoints_sphereHeight_iff.1 x.property
+  · obtain hy | hy := mem_criticalPoints_sphereHeight_iff.1 y.property
     · rw [manifoldMorseIndex_sphereHeight_of_coe_eq_self hx,
         manifoldMorseIndex_sphereHeight_of_coe_eq_self hy] at hxy
       exact absurd hxy (lt_irrefl _)
@@ -275,12 +271,11 @@ theorem exists_isRepresentingChain_and_span_eq_top_sphereHeight
 (Barraud, Damian, Humilière and Oancea, Theorem 7.2.1, for `B = Sⁿ`, `n = m + 2`). Let `p` and `q`
 be the north and south poles, as critical points, `θ` a map homotopic to the identity sending them
 to the pole `b = spherePolePoint h` of the two-cell decomposition, and `k` any commutative ring,
-`ℤ` included. Then some twisting chain system `S` on the trajectory spaces, representing a
-fundamental class of `L(p, q) ≅ Sⁿ⁻¹`, with the cell chain system
-`TauCeti.IsAdaptedPseudoGradient.sphereHeightCellChainSystem` over it, makes the Morse fibration
-comparison `C_*(F'_b) ⊗ ⟨Crit⟩ → C_*(Z')` a quasi-isomorphism for every map `p' : Z → Sⁿ` and
-every CW structure on the sphere: every relative cycle `(u, w)`, with `D u = 0` and `Ψ u = ∂ w`,
-is a relative boundary `(D u', Ψ u' + ∂ w')`. -/
+`ℤ` included. Then some twisting chain system `S` on the trajectory spaces, with the cell chain
+system `TauCeti.IsAdaptedPseudoGradient.sphereHeightCellChainSystem` over it, makes the Morse
+fibration comparison `C_*(F'_b) ⊗ ⟨Crit⟩ → C_*(Z')` a quasi-isomorphism for every map
+`p' : Z → Sⁿ` and every CW structure on the sphere: every relative cycle `(u, w)`, with `D u = 0`
+and `Ψ u = ∂ w`, is a relative boundary `(D u', Ψ u' + ∂ w')`. -/
 theorem exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_sphereHeight
     [Countable κ]
     {θ : C(sphere (0 : EuclideanSpace ℝ ι) 1, sphere (0 : EuclideanSpace ℝ ι) 1)}
