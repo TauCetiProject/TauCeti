@@ -186,6 +186,15 @@ theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     simp [Real.log_le_iff_le_exp ha, Real.lt_log_iff_exp_lt (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ico, hpre, Real.volume_Ico]
 
+/-- `dt / t` gives the interval `[e ^ s, e ^ (s + δ))` mass `δ` (zero when `δ ≤ 0`). -/
+theorem multHaar_Ico_exp_add (s δ : ℝ) :
+    multHaar (Ico (Real.exp s) (Real.exp (s + δ))) = ENNReal.ofReal δ := by
+  rcases le_or_gt 0 δ with hδ | hδ
+  · rw [multHaar_Ico (Real.exp_pos _) (Real.exp_le_exp.2 (by linarith)), Real.log_exp,
+      Real.log_exp, add_sub_cancel_left]
+  · rw [Ico_eq_empty_of_le (Real.exp_le_exp.2 (by linarith)), measure_empty,
+      ENNReal.ofReal_of_nonpos hδ.le]
+
 /-- `dt / t` gives the interval `[1, e]` mass one. -/
 @[simp]
 theorem multHaar_Icc_one_exp_one : multHaar (Icc 1 (Real.exp 1)) = 1 := by
@@ -639,8 +648,7 @@ theorem eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log {ε : Type*} [Topologi
   refine (eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (M := 1)
     (fun _ ↦ measurableSet_Ico) (fun n ↦ ?_) hf.restrict fun n t ht ↦ ?_).trans_eq
     (by rw [ENNReal.one_rpow, one_mul])
-  · rw [multHaar_Ico (Real.exp_pos _) (Real.exp_le_exp.2 (by linarith)), Real.log_exp,
-      Real.log_exp, add_sub_cancel_left, ENNReal.ofReal_one]
+  · rw [multHaar_Ico_exp_add, ENNReal.ofReal_one]
   · have ht0 : 0 < t := (Real.exp_pos _).trans_le ht.1
     rw [← (Real.floor_log_eq_iff_mem_Ico ht0 n).2 ht]
     exact h t ht0

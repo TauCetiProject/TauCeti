@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
+public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Telescoping
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Normed.Interpolation.Exponent
 import TauCeti.Analysis.SpecialFunctions.Log.Floor
@@ -238,63 +238,7 @@ variable (C θ x) in
 private def logWeight (s : ℝ) : ℝ :=
   -θ * s + Real.log (C.kFunctional (Real.exp s) x)
 
-/-- The increment `(aₙ₊₁ - aₙ, bₙ - bₙ₊₁)` of a sequence of decompositions `x = aₙ + bₙ`, an
-element of the intersection. -/
-private def piece {a : ℤ → X₀} {b : ℤ → X₁} (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x)
-    (n : ℤ) : C.inter :=
-  ⟨(a (n + 1) - a n, b n - b (n + 1)), by
-    have h (m : ℤ) : C.embed₀ (a m) = C.sumSpaceEmbed x - C.embed₁ (b m) := by
-      rw [← hab m]; simp
-    simp only [mem_inter_iff, map_sub, h]
-    abel⟩
-
 /-! ### Near-optimal decompositions along a sequence of parameters -/
-
-/-- For `x` of finite `K`-method norm and parameters `τₙ = e ^ sₙ` with consecutive `sₙ` at least
-`δ > 0` apart, the decompositions `x = aₙ + bₙ` controlled by `K(τₙ, x)` satisfy `aₙ → x` as
-`n → ∞` (since `bₙ → 0` in `X₁`) and `aₙ → 0` as `n → -∞`. -/
-private theorem tendsto_of_decomposition [T1Space V] (hθ : θ ∈ Ioo 0 1) (hp : 1 ≤ p)
-    (hx : C.kMethodENorm θ p x < ⊤) {c : ℝ} (hc : 0 ≤ c) {s : ℤ → ℝ} {δ : ℝ} (hδ : 0 < δ)
-    (hsδ : ∀ n, s n + δ ≤ s (n + 1))
-    {a : ℤ → X₀} {b : ℤ → X₁} (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x)
-    (hle : ∀ n : ℤ, ‖a n‖ + Real.exp (s n) * ‖b n‖ ≤ c * C.kFunctional (Real.exp (s n)) x) :
-    Tendsto (fun N : ℕ ↦ C.fstToSum (a N)) atTop (𝓝 x) ∧
-      Tendsto (fun N : ℕ ↦ C.fstToSum (a (-N))) atTop (𝓝 0) := by
-  have hs : Tendsto (fun N : ℕ ↦ s N) atTop atTop :=
-    (tendsto_atTop_of_add_le_succ hδ hsδ).comp tendsto_natCast_atTop_atTop
-  have hs' : Tendsto (fun N : ℕ ↦ s (-N)) atTop atBot :=
-    (tendsto_atBot_of_add_le_succ hδ hsδ).comp
-      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
-  -- `K(t, x) ≤ M t ^ θ` for all `t > 0`
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  set y := KMethodSpace.mk x (mem_kMethod_iff.2 hx)
-  obtain ⟨M, hM⟩ : ∃ M, ∀ r, C.kFunctional (Real.exp r) x ≤ M * Real.exp (r * θ) := by
-    refine ⟨(kMethodConst θ p).toReal⁻¹ * ‖y‖, fun r ↦ ?_⟩
-    have h := KMethodSpace.kFunctional_le_rpow_mul y (Real.exp_pos r)
-    rwa [KMethodSpace.toSumₗ_mk, ← Real.exp_mul, mul_comm (Real.exp _)] at h
-  constructor
-  · rw [← tendsto_sub_nhds_zero_iff]
-    refine squeeze_zero_norm (a := fun N : ℕ ↦ c * M * Real.exp ((θ - 1) * s N))
-      (fun N ↦ ?_) ?_
-    · have h := hle N
-      have hK := mul_le_mul_of_nonneg_left (hM (s N)) hc
-      have hb : ‖C.fstToSum (a N) - x‖ ≤ ‖b N‖ := by
-        rw [← hab N, sub_add_cancel_left, norm_neg]
-        exact C.norm_sndToSum_le _
-      have hN : (θ - 1) * s N = s N * θ - s N := by ring
-      rw [hN, Real.exp_sub, mul_div_assoc',
-        le_div_iff₀ (Real.exp_pos _)]
-      nlinarith [norm_nonneg (a N), norm_nonneg (b N), Real.exp_pos (s N)]
-    · have h := (Real.tendsto_exp_atBot.comp (hs.const_mul_atTop_of_neg
-        (by linarith [hθ.2] : θ - 1 < 0))).const_mul (c * M)
-      rwa [mul_zero] at h
-  · refine squeeze_zero_norm (a := fun N : ℕ ↦ c * M * Real.exp (θ * s (-N))) (fun N ↦ ?_) ?_
-    · have h := hle (-N)
-      have hK := mul_le_mul_of_nonneg_left (hM (s (-N))) hc
-      rw [mul_comm (s _) θ] at hK
-      nlinarith [C.norm_fstToSum_le (a (-N)), norm_nonneg (b (-N)), Real.exp_pos (s (-N))]
-    · have h := (Real.tendsto_exp_atBot.comp (hs'.const_mul_atBot hθ.1)).const_mul (c * M)
-      rwa [mul_zero] at h
 
 /-- On `[e ^ s, e ^ (s + 1 / P))`, `t ^ (-θ) K(t, x) ≥ e ^ (-θ / P) e ^ (-θ s) K(e ^ s, x)`; in
 `P`-th powers, with `e ^ (-θ) = (e ^ (-θ / P)) ^ P`. -/
@@ -331,8 +275,7 @@ private theorem ofReal_mul_tsum_le_kMethodENorm_rpow (hθ : 0 ≤ θ) (hp0 : p �
   have hP : 0 < P := ENNReal.toReal_pos hp0 hp
   set I : ℤ → Set ℝ := fun n ↦ Ico (Real.exp (s n)) (Real.exp (s n + P⁻¹))
   have hI (n : ℤ) : multHaar (I n) = ENNReal.ofReal P⁻¹ := by
-    rw [multHaar_Ico (Real.exp_pos _) (Real.exp_le_exp.2 (by linarith [inv_pos.2 hP])),
-      Real.log_exp, Real.log_exp, add_sub_cancel_left]
+    rw [multHaar_Ico_exp_add]
   rw [kMethodENorm_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp
     (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x), one_div, ← ENNReal.rpow_mul,
     inv_mul_cancel₀ hP.ne', ENNReal.rpow_one, ENNReal.ofReal_mul (inv_nonneg.2 hP.le), mul_assoc,
@@ -379,7 +322,7 @@ private theorem norm_interFst_piece_le [T1Space V] (hx : x ≠ 0) {a : ℤ → X
     {α c : ℝ} (hc : θ * c = α - 1)
     (hs : ∀ n : ℤ, α * s n - c * Real.log (C.kFunctional (Real.exp (s n)) x) = n)
     (hθ : 0 ≤ θ) {t : ℝ} (ht : 0 < t) :
-    ‖t ^ (-θ) * ‖C.interFst (piece hab ⌊Real.log t⌋)‖‖ ≤
+    ‖t ^ (-θ) * ‖C.interFst (telescopingPiece hab ⌊Real.log t⌋)‖‖ ≤
       5 / 2 * Real.exp θ * Real.exp (α * logWeight C θ x (s (⌊Real.log t⌋ + 1))) := by
   set n := ⌊Real.log t⌋
   have hI := (Real.floor_log_eq_iff_mem_Ico ht n).1 rfl
@@ -403,7 +346,7 @@ private theorem norm_interFst_piece_le [T1Space V] (hx : x ≠ 0) {a : ℤ → X
     linear_combination -θ * this - Real.log (C.kFunctional (Real.exp (s (n + 1))) x) * hc
   rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (norm_nonneg _)), mul_assoc,
     hexp]
-  simp only [piece, interFst_apply]
+  rw [interFst_telescopingPiece]
   calc t ^ (-θ) * ‖a (n + 1) - a n‖
       ≤ Real.exp (n * -θ) * (5 / 2 * C.kFunctional (Real.exp (s (n + 1))) x) :=
         mul_le_mul ht' ha (norm_nonneg _) (Real.exp_pos _).le
@@ -415,17 +358,9 @@ private theorem exp_mul_norm_sub_le {b : ℤ → X₁} {a : ℤ → X₀} {s : �
     (n : ℤ) :
     Real.exp (s n) * ‖b n - b (n + 1)‖ ≤ 5 / 2 * C.kFunctional (Real.exp (s n)) x := by
   have hτ0 := Real.exp_pos (s n)
-  have h1 := kFunctional_le_max_mul (C := C) hτ0 (Real.exp_pos (s (n + 1))).le x
-  rw [max_eq_right ((one_le_div hτ0).2 (Real.exp_le_exp.2 (hsmono (by omega))))] at h1
-  have hb₁ : Real.exp (s n) * ‖b (n + 1)‖ ≤ 5 / 4 * C.kFunctional (Real.exp (s n)) x := by
-    refine le_of_mul_le_mul_left ?_ (Real.exp_pos (s (n + 1)))
-    calc Real.exp (s (n + 1)) * (Real.exp (s n) * ‖b (n + 1)‖)
-        = Real.exp (s n) * (Real.exp (s (n + 1)) * ‖b (n + 1)‖) := by ring
-      _ ≤ Real.exp (s n) * (5 / 4 * C.kFunctional (Real.exp (s (n + 1))) x) :=
-          mul_le_mul_of_nonneg_left (by linarith [hle (n + 1), norm_nonneg (a (n + 1))]) hτ0.le
-      _ ≤ Real.exp (s n) * (5 / 4 * (Real.exp (s (n + 1)) / Real.exp (s n) *
-            C.kFunctional (Real.exp (s n)) x)) := by gcongr
-      _ = Real.exp (s (n + 1)) * (5 / 4 * C.kFunctional (Real.exp (s n)) x) := by field_simp
+  have hb₁ : Real.exp (s n) * ‖b (n + 1)‖ ≤ 5 / 4 * C.kFunctional (Real.exp (s n)) x :=
+    mul_norm_le_mul_kFunctional (by norm_num) hτ0 (Real.exp_le_exp.2 (hsmono (by omega)))
+      (hle (n + 1))
   nlinarith [norm_sub_le (b n) (b (n + 1)), hle n, norm_nonneg (a n)]
 
 /-- The bound on the second coordinate of the piece on `[e ^ n, e ^ (n + 1))`. -/
@@ -435,7 +370,7 @@ private theorem norm_interSnd_piece_le [T1Space V] (hx : x ≠ 0) {a : ℤ → X
     {α c : ℝ} (hc : θ * c = α - 1)
     (hs : ∀ n : ℤ, α * s n - c * Real.log (C.kFunctional (Real.exp (s n)) x) = n)
     (hθ : θ ≤ 1) {t : ℝ} (ht : 0 < t) :
-    ‖t ^ (1 - θ) * ‖C.interSnd (piece hab ⌊Real.log t⌋)‖‖ ≤
+    ‖t ^ (1 - θ) * ‖C.interSnd (telescopingPiece hab ⌊Real.log t⌋)‖‖ ≤
       5 / 2 * Real.exp (1 - θ) * Real.exp ((α - c) * logWeight C θ x (s (⌊Real.log t⌋ + 0))) := by
   set n := ⌊Real.log t⌋
   have hI := (Real.floor_log_eq_iff_mem_Ico ht n).1 rfl
@@ -459,7 +394,7 @@ private theorem norm_interSnd_piece_le [T1Space V] (hx : x ≠ 0) {a : ℤ → X
       (s n - Real.log (C.kFunctional (Real.exp (s n)) x)) * hc
   rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (norm_nonneg _)), mul_assoc,
     hexp]
-  simp only [piece, interSnd_apply]
+  rw [interSnd_telescopingPiece]
   calc t ^ (1 - θ) * ‖b n - b (n + 1)‖
       ≤ Real.exp ((n + 1) * (1 - θ)) *
           (5 / 2 * Real.exp (Real.log (C.kFunctional (Real.exp (s n)) x) - s n)) :=
@@ -498,9 +433,9 @@ theorem secondMean_le_twelve_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 
   have hab (n : ℤ) : C.fstToSum (a₀ (Real.exp (s n))) + C.sndToSum (b₀ (Real.exp (s n))) = x :=
     hab₀ _ (Real.exp_pos _)
   have hle (n : ℤ) := hle₀ (Real.exp (s n)) (Real.exp_pos _)
-  set u : ℝ → C.inter := fun t ↦ piece hab ⌊Real.log t⌋
+  set u : ℝ → C.inter := fun t ↦ telescopingPiece hab ⌊Real.log t⌋
   have hmeas : AEStronglyMeasurable u multHaar :=
-    (stronglyMeasurable_comp_floor_log (piece hab)).aestronglyMeasurable
+    (stronglyMeasurable_comp_floor_log (telescopingPiece hab)).aestronglyMeasurable
   set S := ∑' n, ENNReal.ofReal (Real.exp (p.toReal * logWeight C θ x (s n)))
   have h₀ : C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (5 / 2 * Real.exp θ) * S ^ p₀.toReal⁻¹ := by
     rw [meanENormFst_def]
@@ -519,11 +454,11 @@ theorem secondMean_le_twelve_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 
     ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.rpow_lt_top_of_nonneg hy (hS.trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (ENNReal.rpow_lt_top_of_nonneg
         ENNReal.toReal_nonneg hx))).ne)
-  obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_of_decomposition hθ hp1 (lt_top_iff_ne_top.2 hx)
-    (by norm_num) hP0 hspace hab hle
+  obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_fstToSum_of_norm_add_exp_mul_norm_le hθ hp1
+    (lt_top_iff_ne_top.2 hx) (by norm_num) hP0 hspace hab hle
   have hrep : C.IsMeanRepresentation u x :=
     isMeanRepresentation_comp_floor_log (A := fun n ↦ C.fstToSum (a₀ (Real.exp (s n))))
-      (fun n ↦ by simp [piece]) hdecay₀ hdecay₁
+      (fun n ↦ by simp) hdecay₀ hdecay₁
       (integrable_fstToSum_of_meanENorm_lt_top hθ hp₀ hp₁ hmeas
         (h₀.trans_lt (hfin _ _ (inv_nonneg.2 ENNReal.toReal_nonneg)))
         (h₁.trans_lt (hfin _ _ (inv_nonneg.2 ENNReal.toReal_nonneg))))
