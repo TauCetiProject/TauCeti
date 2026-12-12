@@ -152,6 +152,13 @@ instance : IsMarkovKernel M.pairKernel := by
   unfold pairKernel
   infer_instance
 
+/-- The state marginal of the pair transition ignores the old observation. -/
+@[simp] theorem pairKernel_fst :
+    M.pairKernel.fst = M.transKernel.comap Prod.fst measurable_fst := by
+  rw [pairKernel_def, Kernel.fst_compProd]
+  ext1 p
+  rw [Kernel.prodMkRight_apply, Kernel.comap_apply]
+
 /-- The emission kernel of a model with emission mass functions `emit` is `Kernel.ofPMF emit`. -/
 @[simp]
 theorem emitKernel_ofPMF [DiscreteMeasurableSpace Y] (init : PMF S) (trans : S → PMF S)

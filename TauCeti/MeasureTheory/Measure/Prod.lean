@@ -869,4 +869,22 @@ theorem map_prodMk_const_apply_prod {α β : Type*} [MeasurableSpace α] [Measur
   rw [map_apply measurable_prodMk_right (hA.prod hL), Set.mk_preimage_prod_left_eq_if]
   by_cases h : c ∈ L <;> simp [h]
 
+/-- Agreement on every singleton rectangle with second component `W` gives agreement on every
+measurable rectangle with that second component when the first factor is countable. -/
+theorem prod_apply_eq_of_singleton_prod_eq {X Z : Type*} [MeasurableSpace X] [Countable X]
+    [MeasurableSingletonClass X] [MeasurableSpace Z] {μ ν : Measure (X × Z)} {W : Set Z}
+    (h : ∀ x : X, μ ({x} ×ˢ W) = ν ({x} ×ˢ W)) {A : Set X} :
+    μ (A ×ˢ W) = ν (A ×ˢ W) := by
+  let fiber (μ : Measure (X × Z)) :=
+    (μ.restrict (Set.univ ×ˢ W)).map Prod.fst
+  have he (μ : Measure (X × Z)) (D : Set X)
+      (hD : MeasurableSet D) : fiber μ D = μ (D ×ˢ W) := by
+    simpa only [fiber, Set.inter_univ] using μ.map_fst_restrict_prod_apply Set.univ W hD
+  have hf : fiber μ = fiber ν :=
+    Measure.ext_of_singleton fun x ↦ by
+      rw [he _ _ (measurableSet_singleton _), he _ _ (measurableSet_singleton _)]
+      exact h x
+  have hA := (Set.to_countable A).measurableSet
+  rw [← he μ A hA, hf, he ν A hA]
+
 end MeasureTheory.Measure
