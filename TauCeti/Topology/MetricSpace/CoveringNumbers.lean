@@ -29,6 +29,9 @@ theorem into a bound on the size of a net.
   set.
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
+* `Isometry.packingNumber_image'`, `Isometry.packingNumber_image` and
+  `Metric.packingNumber_subtype_univ`: injective isometries preserve packing numbers,
+  including the inclusion of a subset with its induced metric.
 * `TauCeti.packingNumber_le_of_forall_finset_card_le`: a finite bound on the sizes of the finite
   `ε`-separated subsets of a set bounds its packing number.
 * `TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber`: a set of finite packing number
@@ -100,7 +103,48 @@ theorem exists_finset_isCover_isSeparated_card_eq_packingNumber {X : Type*}
 
 end TauCeti
 
+/-- An isometry that is injective on a set preserves its packing number. -/
+theorem Isometry.packingNumber_image' {X Y : Type*} [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {f : X → Y} (hf : Isometry f) {A : Set X} (hinj : InjOn f A)
+    (r : ℝ≥0) : packingNumber r (f '' A) = packingNumber r A := by
+  apply le_antisymm
+  · rw [packingNumber]
+    refine iSup_le fun C ↦ iSup_le fun hC ↦ iSup_le fun hsep ↦ ?_
+    let B := A ∩ f ⁻¹' C
+    have hBA : B ⊆ A := inter_subset_left
+    have himage : f '' B = C := by
+      refine Subset.antisymm (fun y ⟨x, hx, hxy⟩ ↦ hxy ▸ hx.2) ?_
+      intro y hy
+      obtain ⟨x, hx, rfl⟩ := hC hy
+      exact ⟨x, ⟨hx, hy⟩, rfl⟩
+    have hB : IsSeparated (r : ℝ≥0∞) B := by
+      intro x hx y hy hxy
+      rw [← hf.edist_eq x y]
+      exact hsep hx.2 hy.2 (fun heq ↦ hxy (hinj hx.1 hy.1 heq))
+    rw [← himage, (hinj.mono hBA).encard_image]
+    exact hB.encard_le_packingNumber hBA
+  · rw [packingNumber]
+    refine iSup_le fun C ↦ iSup_le fun hC ↦ iSup_le fun hsep ↦ ?_
+    have himage : IsSeparated (r : ℝ≥0∞) (f '' C) := by
+      simpa only [div_one] using hsep.image_antilipschitz hf.antilipschitzWith zero_lt_one
+    rw [← (hinj.mono hC).encard_image]
+    exact himage.encard_le_packingNumber (image_mono hC)
+
+/-- An isometry from an extended metric space preserves packing numbers. -/
+theorem Isometry.packingNumber_image {X Y : Type*} [EMetricSpace X] [PseudoEMetricSpace Y]
+    {f : X → Y} (hf : Isometry f) (A : Set X) (r : ℝ≥0) :
+    packingNumber r (f '' A) = packingNumber r A :=
+  hf.packingNumber_image' hf.injective.injOn r
+
 namespace Metric
+
+/-- A subset has the same packing number with its induced metric as in the ambient space. -/
+@[simp]
+theorem packingNumber_subtype_univ {X : Type*} [PseudoEMetricSpace X] (s : Set X) (r : ℝ≥0) :
+    packingNumber r (univ : Set s) = packingNumber r s := by
+  simpa only [image_univ, Subtype.range_coe] using
+    (isometry_subtypeVal (s := s)).packingNumber_image'
+      (A := univ) Subtype.val_injective.injOn r |>.symm
 
 /-- The covering number of `A ∪ B` at radius `ε` is at most the sum of the covering numbers
 of `A` and `B` at the same radius. -/

@@ -6,21 +6,39 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
+public import Mathlib.Topology.MetricSpace.CoveringNumbers
 
 /-!
 # Gromov–Hausdorff approximations
 
-This file provides the basic approximation map associated with a sufficiently small
-Gromov–Hausdorff distance between compact nonempty metric spaces.
+This file provides an approximation map for compact nonempty metric spaces at small
+Gromov–Hausdorff distance, as well as the isometry and covering number comparison with
+the representative of a Gromov–Hausdorff class.
 -/
 
 public section
 
 open Set Metric
+open scoped NNReal
 
 namespace TauCeti
 
 open GromovHausdorff
+
+/-- A compact nonempty metric space is isometric to the representative of its class. -/
+theorem nonempty_isometryEquiv_toGHSpace_rep (X : Type*) [MetricSpace X] [CompactSpace X]
+    [Nonempty X] : Nonempty (X ≃ᵢ (toGHSpace X).Rep) :=
+  (toGHSpace_eq_toGHSpace_iff_isometryEquiv (X := X) (Y := (toGHSpace X).Rep)).1
+    (GHSpace.toGHSpace_rep _).symm
+
+/-- The representative of a compact nonempty metric space has the original covering number. -/
+@[simp]
+theorem GromovHausdorff.coveringNumber_toGHSpace_rep (X : Type*) [MetricSpace X]
+    [CompactSpace X] [Nonempty X] (r : ℝ≥0) :
+    coveringNumber r (univ : Set (toGHSpace X).Rep) = coveringNumber r (univ : Set X) := by
+  obtain ⟨e⟩ := nonempty_isometryEquiv_toGHSpace_rep X
+  simpa only [image_univ, e.surjective.range_eq] using
+    (e.isometry.coveringNumber_image (ε := r) (A := (univ : Set X)))
 
 variable {X Y : Type*} [MetricSpace X] [MetricSpace Y]
   [CompactSpace X] [CompactSpace Y] [Nonempty X] [Nonempty Y]
