@@ -325,6 +325,11 @@ composite with `p` is the projection to `K` followed by `f` (`SSet.ihomOver.objE
 def ihomOver : ((ihom K).obj E).Subcomplex :=
   fiber ((ihom K).map p) ((ihomObj₀Equiv K B).symm f)
 
+/-- The relative mapping object is the fibre of postcomposition over the given diagram. -/
+lemma ihomOver_eq_fiber :
+    ihomOver p f = fiber ((ihom K).map p) ((ihomObj₀Equiv K B).symm f) :=
+  (rfl)
+
 /-- The simplicial set of sections of `p : E ⟶ B`: the functors from `B` to `E` over the identity
 of `B`. Its vertices are the sections of `p`, and its `n`-simplices are the maps
 `B ⊗ Δ[n] ⟶ E` over the projection to `B`. -/
