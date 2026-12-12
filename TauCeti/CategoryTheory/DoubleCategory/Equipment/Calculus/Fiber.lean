@@ -14,8 +14,8 @@ public import TauCeti.CategoryTheory.FiberedCategory.Cocleavage
 The chosen restriction and extension cells of an equipment determine a cleavage and a
 cocleavage of its source–target functor. Under the equivalence between its fibers and the
 globular hom-categories, their pullback and pushforward actions are the usual restriction
-and extension of loose arrows and globular cells. This identifies the cell calculus with
-transport in the source–target bifibration, including its coherent comparison isomorphisms.
+and extension of loose arrows and globular cells. The composition comparisons are identified
+with `restrictCompIso` and `extendCompIso` on these canonical fiber objects.
 
 ## References
 
@@ -58,6 +58,8 @@ noncomputable def srcTgtCleavage : (PseudoDoubleCategory.srcTgt D).Cleavage wher
     rcases X with ⟨⟨c', d', n⟩, hX⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj hX
     rcases f with ⟨f, g⟩
+    -- After eliminating the endpoint equalities and splitting the product morphism,
+    -- obj and hom reduce to the restriction triple. Supply that triple to instance search.
     exact inferInstanceAs ((PseudoDoubleCategory.srcTgt D).IsCartesian (f, g)
       (⟨f, g, restrictCell f n g⟩ : (⟨a, b, restrict f n g⟩ : LooseArrow D) ⟶
         ⟨c', d', n⟩))
@@ -96,6 +98,8 @@ noncomputable def srcTgtCocleavage : (PseudoDoubleCategory.srcTgt D).Cocleavage 
     rcases X with ⟨⟨a', b', m⟩, hX⟩
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj hX
     rcases f with ⟨f, g⟩
+    -- After eliminating the endpoint equalities and splitting the product morphism,
+    -- obj and hom reduce to the extension triple. Supply that triple to instance search.
     exact inferInstanceAs ((PseudoDoubleCategory.srcTgt D).IsCocartesian (f, g)
       (⟨f, g, extendCell f m g⟩ : (⟨a', b', m⟩ : LooseArrow D) ⟶
         ⟨c, d, extend f m g⟩))
@@ -184,6 +188,9 @@ theorem srcTgtCocleavage_pushforwardComp_app {a c e b d e' : D}
     (srcTgtCocleavage.hom (CategoryTheory.Prod.mkHom (f ≫ h) (g ≫ k))
       ((looseHomToFiber a b).obj m))
   rw [Iso.app_hom]
+  -- The right-hand isomorphism has endpoints given by looseHomToFiber.obj on extensions,
+  -- while the left uses pushforward.obj. These agree after unfolding pushforward and
+  -- srcTgtCocleavage; erw permits this reduction when matching the dependent hom types.
   erw [Functor.Cocleavage.pushforwardComp'_hom_app_fac]
   simp only [Functor.mapIso_hom, GlobularIso.toIso_hom, looseHomToFiber_map]
   -- On canonical fiber objects, the chosen cocartesian lifts and inclusion maps
