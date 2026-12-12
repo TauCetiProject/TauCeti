@@ -80,7 +80,7 @@ generated modules over an Artinian ring: `[X₂ : T] = [X₁ : T] + [X₃ : T]`.
 the finitely generated modules into all modules preserves and reflects short exactness, so
 the statement is the type-level additivity applied to the image complex. -/
 theorem jordanHolderMultiplicity_eq_add_of_shortExact
-    {C : ShortComplex (FGModuleCat.{u} R)} (hC : C.ShortExact) (T : Type w)
+    {C : ShortComplex (FGModuleCat.{v} R)} (hC : C.ShortExact) (T : Type w)
     [AddCommGroup T] [Module R T] :
     jordanHolderMultiplicity R C.X₂ T =
       jordanHolderMultiplicity R C.X₁ T + jordanHolderMultiplicity R C.X₃ T := by
