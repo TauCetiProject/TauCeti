@@ -26,8 +26,6 @@ Both follow from the probability `exp(−γ ∫ λ_d(K − C) dQ)` that `Ξ` mis
 
 ## Main results
 
-* `TauCeti.IsBooleanModel.toReal_lintegral_volume_sub_pair`: the mean volume identity for two
-  translates and their overlap.
 * `TauCeti.IsBooleanModel.covariance`: the covariance of the Boolean model.
 * `TauCeti.IsBooleanModel.contactDistribution`: the contact distribution of the Boolean model.
 
@@ -58,31 +56,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {d : ℕ} {P : Measure Ω} [IsProbabi
   {κ : Ω → ℕ∞} {X : Ω → ℕ → EuclideanSpace ℝ (Fin d)}
   {G : Ω → ℕ → NonemptyCompacts (EuclideanSpace ℝ (Fin d))} {γ : ℝ}
   {Q : Measure (NonemptyCompacts (EuclideanSpace ℝ (Fin d)))}
-
-/-- The mean volume of the grain translated by either of two negative displacements equals twice
-its mean volume minus the mean overlap volume. -/
-theorem toReal_lintegral_volume_sub_pair (h : IsBooleanModel P κ X G γ Q)
-    (x y : EuclideanSpace ℝ (Fin d)) :
-    (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - {x, y}) ∂Q).toReal =
-      2 * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal -
-        (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
-          ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d))))) ∂Q).toReal := by
-  have := h.isProbabilityMeasure_grain
-  -- Integrate inclusion–exclusion for the two translates, then use finiteness to take real parts.
-  have hfin := h.meanVolume_lt_top {0} isCompact_singleton
-  simp only [add_singleton, add_zero, image_id'] at hfin
-  have hsum := lintegral_add_left (μ := Q) (Measure.measurable_measure_coe_sub volume
-    (measurableSet_setOf_vadd_inter_nonempty ((isCompact_singleton (x := y)).insert x).isClosed))
-    fun K ↦ volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
-      ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d)))))
-  rw [lintegral_congr fun K ↦ Measure.measure_sub_pair_add_measure_inter_vadd volume
-    K.isCompact.measurableSet x y, lintegral_const_mul' _ _ (by simp)] at hsum
-  have hne := (ENNReal.mul_lt_top (ENNReal.ofNat_lt_top (n := 2)) hfin).ne
-  rw [hsum] at hne
-  have hreal := congrArg ENNReal.toReal hsum.symm
-  rw [ENNReal.toReal_add (ENNReal.add_ne_top.1 hne).1 (ENNReal.add_ne_top.1 hne).2,
-    ENNReal.toReal_mul, ENNReal.toReal_ofNat] at hreal
-  exact eq_sub_of_add_eq hreal
 
 /-- **Covariance of a Boolean model.** With `p = 1 − exp(−γ ∫ λ_d(K) dQ)` the volume fraction,
 two points `x` and `y` both lie in the closed union set with probability
@@ -119,7 +92,11 @@ theorem covariance (h : IsBooleanModel P κ X G γ Q) (x y : EuclideanSpace ℝ 
       Real.exp (-(γ * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal)) ^ 2 *
         Real.exp (γ * (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) ∩
           ((x - y) +ᵥ (K : Set (EuclideanSpace ℝ (Fin d))))) ∂Q).toReal) := by
-    rw [sq, ← Real.exp_add, ← Real.exp_add, h.toReal_lintegral_volume_sub_pair x y]
+    have hfin := h.meanVolume_lt_top {0} isCompact_singleton
+    simp only [add_singleton, add_zero, image_id'] at hfin
+    rw [sq, ← Real.exp_add, ← Real.exp_add, Measure.toReal_lintegral_measure_sub_pair volume Q
+      hfin.ne x y (measurableSet_setOf_vadd_inter_nonempty
+        ((isCompact_singleton (x := y)).insert x).isClosed)]
     congr 1
     ring
   rw [← measureReal_def, ofPred_and]
@@ -144,16 +121,14 @@ theorem contactDistribution (h : IsBooleanModel P κ X G γ Q)
   have hmiss0 : {ω | (0 : EuclideanSpace ℝ (Fin d)) ∉
       (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))} =
       {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) {0}} := by
-    rw [← compl_ofPred, setOf_mem_booleanClosed_eq_compl, compl_compl]
+    ext ω
+    simp only [mem_ofPred_eq, Set.disjoint_singleton_right]
   have hmissB : {ω | (0 : EuclideanSpace ℝ (Fin d)) ∉
       (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) + r • B} =
       {ω | Disjoint (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) (-(r • B))} := by
     ext ω
-    simp only [mem_ofPred_eq, Set.mem_add, Set.disjoint_left, Set.mem_neg, not_exists, not_and]
-    refine forall_congr' fun u ↦ forall_congr' fun _ ↦ ⟨fun H hv ↦ H _ hv ?_, fun H v hv h0 ↦
-      H ?_⟩
-    · exact add_neg_cancel u
-    · rwa [neg_eq_of_add_eq_zero_right h0]
+    simp only [mem_ofPred_eq]
+    rw [← sub_neg_eq_add, Set.zero_notMem_sub_iff]
   rw [h.volumeFraction 0, hmiss0, hmissB, ← measureReal_def, ← measureReal_def,
     h.measureReal_setOf_disjoint isCompact_singleton,
     h.measureReal_setOf_disjoint (hB.smul r).neg, ← Real.exp_sub]

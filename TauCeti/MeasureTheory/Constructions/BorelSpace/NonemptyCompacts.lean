@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Topology.Sets.VietorisTopology
 
+import TauCeti.MeasureTheory.Group.Measure
+
 /-!
 # The Borel structure of the nonempty compact sets, and sets of translates hitting a closed set
 
@@ -41,6 +43,9 @@ counted by a random measure evaluated at that set.
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
 * `MeasureTheory.Measure.measurable_measure_coe_sub`: for a negation-invariant measure, the
   integrand `K ↦ μ (K - F)` is measurable.
+* `MeasureTheory.Measure.toReal_lintegral_measure_sub_pair`: for a translation- and
+  negation-invariant measure `μ` and a grain law `Q` of finite mean measure, the mean measure of
+  `K − {x, y}` is twice the mean measure of `K` minus the mean overlap `μ(K ∩ (K + (x − y)))`.
 
 The measure formula follows R. Schneider and W. Weil, *Stochastic and Integral Geometry*,
 Springer, 2008, proof of Theorem 9.1.1, p. 380. The statements are adapted from B. Braams,
@@ -156,3 +161,29 @@ theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [Topologica
   ext x
   simp only [mem_preimage, mem_ofPred_eq, Set.vadd_inter_nonempty_iff', Set.mem_sub]
   aesop
+
+/-- For a translation- and negation-invariant s-finite measure `μ` on an additive group and a
+measure `Q` on the nonempty compact sets with finite mean measure `∫⁻ K, μ K ∂Q`, the mean
+measure of `K − {x, y}` equals twice the mean measure of `K` minus the mean overlap measure
+`μ(K ∩ (K + (x − y)))`: integrated inclusion–exclusion for the two translates of `K`. -/
+theorem MeasureTheory.Measure.toReal_lintegral_measure_sub_pair {E : Type*}
+    [TopologicalSpace E] [T2Space E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [AddCommGroup E] [MeasurableAdd E] [MeasurableNeg E] (μ : Measure E) [SFinite μ]
+    [μ.IsAddLeftInvariant] [μ.IsNegInvariant] (Q : Measure (NonemptyCompacts E))
+    (hQ : ∫⁻ K, μ (K : Set E) ∂Q ≠ ∞) (x y : E)
+    (hF : MeasurableSet {p : E × NonemptyCompacts E |
+      ((p.1 +ᵥ (p.2 : Set E)) ∩ {x, y}).Nonempty}) :
+    (∫⁻ K, μ ((K : Set E) - {x, y}) ∂Q).toReal =
+      2 * (∫⁻ K, μ (K : Set E) ∂Q).toReal -
+        (∫⁻ K, μ ((K : Set E) ∩ ((x - y) +ᵥ (K : Set E))) ∂Q).toReal := by
+  -- Integrate inclusion–exclusion for the two translates, then use finiteness to take real parts.
+  have hsum := lintegral_add_left (μ := Q) (Measure.measurable_measure_coe_sub μ hF)
+    fun K ↦ μ ((K : Set E) ∩ ((x - y) +ᵥ (K : Set E)))
+  rw [lintegral_congr fun K ↦ Measure.measure_sub_pair_add_measure_inter_vadd μ
+    K.isCompact.measurableSet x y, lintegral_const_mul' _ _ (by simp)] at hsum
+  have hne := ENNReal.mul_ne_top (ENNReal.ofNat_ne_top (n := 2)) hQ
+  rw [hsum] at hne
+  have hreal := congrArg ENNReal.toReal hsum.symm
+  rw [ENNReal.toReal_add (ENNReal.add_ne_top.1 hne).1 (ENNReal.add_ne_top.1 hne).2,
+    ENNReal.toReal_mul, ENNReal.toReal_ofNat] at hreal
+  exact eq_sub_of_add_eq hreal
