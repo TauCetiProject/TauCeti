@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 import TauCeti.Algebra.Module.Torsion.Basic
@@ -30,8 +31,10 @@ Let `φ : M →ₗ[ℤ] T` be a `ℤ`-linear map from an abelian group to a `ℤ
   extension (for instance, `T` has no `p`-torsion), the image of the extension is saturated: the
   cokernel is a torsion-free `ℤ_[p]`-module
   (`LinearMap.isTorsionFree_quotient_range_liftBaseChange_padicInt`).
-* For free `M`, the extension is injective with torsion-free cokernel exactly when `T` has no
-  `p`-torsion and `φ` detects divisibility by `p`
+* If `M` has no `p`-torsion and the extension is injective with torsion-free cokernel, then `T`
+  has no `p`-torsion and `φ` detects divisibility by `p`
+  (`LinearMap.isSMulRegular_and_exists_eq_smul_of_injective_liftBaseChange_padicInt`). For free
+  `M` the converse holds as well
   (`LinearMap.injective_liftBaseChange_padicInt_and_isTorsionFree_quotient_range_iff`).
 
 The proofs rest on the density of `M` in `ℤ_[p] ⊗[ℤ] M`
@@ -109,6 +112,31 @@ theorem isTorsionFree_quotient_range_liftBaseChange_padicInt
   Submodule.isTorsionFree_quotient_iff.2 fun _ _ hr ht ↦
     φ.mem_range_liftBaseChange_padicInt_of_smul_mem hT h hr.ne_zero ht
 
+/-- **Necessary conditions for a saturated embedding.** If `M` has no `p`-torsion and the
+`ℤ_[p]`-linear extension of `φ` is injective with torsion-free cokernel, then `T` has no
+`p`-torsion and `φ` detects divisibility by `p`. -/
+theorem isSMulRegular_and_exists_eq_smul_of_injective_liftBaseChange_padicInt
+    (hM : IsSMulRegular M (p : ℤ)) (hinj : Function.Injective (φ.liftBaseChange ℤ_[p]))
+    (htf : Module.IsTorsionFree ℤ_[p] (T ⧸ range (φ.liftBaseChange ℤ_[p]))) :
+    IsSMulRegular T (p : ℤ_[p]) ∧
+      ∀ (x : M) (t : T), φ x = (p : ℤ_[p]) • t → ∃ y, x = (p : ℤ) • y := by
+  have hp : IsRegular (p : ℤ_[p]) :=
+    .of_ne_zero (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
+  -- torsion-freeness of the cokernel says that the image is `p`-saturated
+  have hsat (t : T) (ht : (p : ℤ_[p]) • t ∈ range (φ.liftBaseChange ℤ_[p])) :
+      t ∈ range (φ.liftBaseChange ℤ_[p]) :=
+    Submodule.isTorsionFree_quotient_iff.1 htf _ t hp ht
+  refine ⟨isSMulRegular_iff_right_eq_zero_of_smul.2 fun t ht ↦ ?_, fun x t hx ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ := hsat t (ht ▸ zero_mem _)
+    rw [← map_smul, ← map_zero (φ.liftBaseChange ℤ_[p])] at ht
+    -- `ℤ_[p]` is flat over `ℤ`, so `ℤ_[p] ⊗[ℤ] M` has no `p`-torsion either
+    have hz : (p : ℤ) • z = (p : ℤ) • 0 := by
+      simpa [← Nat.cast_smul_eq_nsmul ℤ_[p]] using hinj ht
+    rw [hM.lTensor ℤ_[p] hz, map_zero]
+  · obtain ⟨z, rfl⟩ := hsat t ⟨1 ⊗ₜ x, by rw [liftBaseChange_one_tmul, hx]⟩
+    rw [← liftBaseChange_one_tmul ℤ_[p], ← map_smul] at hx
+    exact PadicInt.exists_eq_smul_of_one_tmul_eq_smul (hinj hx)
+
 /-- **Characterization of the `p`-adic extension.** For a free `ℤ`-module `M`, the
 `ℤ_[p]`-linear extension of `φ` is injective with torsion-free cokernel exactly when `T` has no
 `p`-torsion and `φ` detects divisibility by `p`. -/
@@ -118,35 +146,23 @@ theorem injective_liftBaseChange_padicInt_and_isTorsionFree_quotient_range_iff
         Module.IsTorsionFree ℤ_[p] (T ⧸ range (φ.liftBaseChange ℤ_[p])) ↔
       IsSMulRegular T (p : ℤ_[p]) ∧
         ∀ (x : M) (t : T), φ x = (p : ℤ_[p]) • t → ∃ y, x = (p : ℤ) • y := by
-  have hp : IsRegular (p : ℤ_[p]) :=
-    .of_ne_zero (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
-  constructor
-  · rintro ⟨hinj, htf⟩
-    -- torsion-freeness of the cokernel says that the image is `p`-saturated
-    have hsat (t : T) (ht : (p : ℤ_[p]) • t ∈ range (φ.liftBaseChange ℤ_[p])) :
-        t ∈ range (φ.liftBaseChange ℤ_[p]) :=
-      Submodule.isTorsionFree_quotient_iff.1 htf _ t hp ht
-    refine ⟨isSMulRegular_iff_right_eq_zero_of_smul.2 fun t ht ↦ ?_, fun x t hx ↦ ?_⟩
-    · obtain ⟨z, rfl⟩ := hsat t (ht ▸ zero_mem _)
-      rw [← map_smul, ← map_zero (φ.liftBaseChange ℤ_[p])] at ht
-      rw [(smul_eq_zero.1 (hinj ht)).resolve_left hp.ne_zero, map_zero]
-    · obtain ⟨z, rfl⟩ := hsat t ⟨1 ⊗ₜ x, by rw [liftBaseChange_one_tmul, hx]⟩
-      rw [← liftBaseChange_one_tmul ℤ_[p], ← map_smul] at hx
-      exact PadicInt.exists_eq_smul_of_one_tmul_eq_smul (hinj hx)
-  · rintro ⟨hT, h⟩
-    refine ⟨φ.injective_liftBaseChange_padicInt fun m x t hx ↦ ?_,
-      φ.isTorsionFree_quotient_range_liftBaseChange_padicInt
-        (fun t ht ↦ hT (ht.trans (smul_zero _).symm) ▸ zero_mem _) h⟩
-    -- over `ℤ`, detecting divisibility by `p` on a `p`-regular target extends to powers of `p`
-    have hTℤ : IsSMulRegular T (p : ℤ) := fun a b hab ↦
-      hT (by simpa [← Nat.cast_smul_eq_nsmul ℤ_[p]] using hab)
-    have hφ : ((p : ℤ) • ⊤ : Submodule ℤ T).comap φ ≤ (p : ℤ) • ⊤ := fun x hx ↦ by
-      obtain ⟨t, ht⟩ := Submodule.mem_smul_top_iff_exists.1 (Submodule.mem_comap.1 hx)
-      obtain ⟨y, rfl⟩ := h x t (by simpa [← Nat.cast_smul_eq_nsmul ℤ_[p]] using ht.symm)
-      exact Submodule.mem_smul_top_iff_exists.2 ⟨y, rfl⟩
-    have hxm : x ∈ ((p : ℤ) ^ m • ⊤ : Submodule ℤ T).comap φ :=
-      Submodule.mem_smul_top_iff_exists.2 ⟨t, by simp [hx, ← Int.cast_smul_eq_zsmul ℤ_[p]]⟩
-    obtain ⟨y, hy⟩ := Submodule.mem_smul_top_iff_exists.1 (hTℤ.comap_pow_smul_top_le hφ m hxm)
-    exact ⟨y, hy.symm⟩
+  refine ⟨fun ⟨hinj, htf⟩ ↦ φ.isSMulRegular_and_exists_eq_smul_of_injective_liftBaseChange_padicInt
+    (Module.IsTorsionFree.isSMulRegular (.of_ne_zero (mod_cast (Fact.out : p.Prime).ne_zero)))
+    hinj htf, ?_⟩
+  rintro ⟨hT, h⟩
+  refine ⟨φ.injective_liftBaseChange_padicInt fun m x t hx ↦ ?_,
+    φ.isTorsionFree_quotient_range_liftBaseChange_padicInt
+      (fun t ht ↦ hT (ht.trans (smul_zero _).symm) ▸ zero_mem _) h⟩
+  -- over `ℤ`, detecting divisibility by `p` on a `p`-regular target extends to powers of `p`
+  have hTℤ : IsSMulRegular T (p : ℤ) := fun a b hab ↦
+    hT (by simpa [← Nat.cast_smul_eq_nsmul ℤ_[p]] using hab)
+  have hφ : ((p : ℤ) • ⊤ : Submodule ℤ T).comap φ ≤ (p : ℤ) • ⊤ := fun x hx ↦ by
+    obtain ⟨t, ht⟩ := Submodule.mem_smul_top_iff_exists.1 (Submodule.mem_comap.1 hx)
+    obtain ⟨y, rfl⟩ := h x t (by simpa [← Nat.cast_smul_eq_nsmul ℤ_[p]] using ht.symm)
+    exact Submodule.mem_smul_top_iff_exists.2 ⟨y, rfl⟩
+  have hxm : x ∈ ((p : ℤ) ^ m • ⊤ : Submodule ℤ T).comap φ :=
+    Submodule.mem_smul_top_iff_exists.2 ⟨t, by simp [hx, ← Int.cast_smul_eq_zsmul ℤ_[p]]⟩
+  obtain ⟨y, hy⟩ := Submodule.mem_smul_top_iff_exists.1 (hTℤ.comap_pow_smul_top_le hφ m hxm)
+  exact ⟨y, hy.symm⟩
 
 end LinearMap
