@@ -97,7 +97,7 @@ theorem prod_comp {M : Type*} [CommMonoid M]
     (i : Seq ν) (f : I → M) :
     ∏ r, f (i r) = ν.prod (fun c m => f c ^ m) := by
   classical
-  rw [← prod_pow_card_filter_eq_prod_comp (s := Finset.univ) (t := ν.support)
+  rw [Finsupp.prod, ← prod_pow_card_filter_eq_prod_comp (s := Finset.univ) (t := ν.support)
     (g := fun r => i r) (fun r _ => i.apply_mem_support r) f]
   exact Finset.prod_congr rfl fun j _ => congrArg (f j ^ ·) (i.card_filter_apply_eq j)
 

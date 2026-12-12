@@ -68,6 +68,7 @@ theorem parameterProductLeadingUnit_add (μ ν : I →₀ ℕ) (c : I) :
     P.parameterProductLeadingUnit (μ + ν) c =
       P.parameterProductLeadingUnit μ c * P.parameterProductLeadingUnit ν c := by
   classical
+  simp only [parameterProductLeadingUnit_def]
   exact Finsupp.prod_add_index' (fun _ => pow_zero _) (fun _ _ _ => pow_add _ _ _)
 
 /-- The leading unit on the content of a single colour. -/
