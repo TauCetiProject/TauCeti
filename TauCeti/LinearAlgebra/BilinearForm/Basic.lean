@@ -88,7 +88,8 @@ maps valued in an arbitrary module.
 * `LinearMap.IsAlt.apply_smul_add_smul`: an alternating bilinear map on two combinations of a
   pair of vectors is the determinant of the coefficient matrix times its value on the pair, and
   `LinearMap.IsAlt.apply_smul_add_smul_det` its form with coefficients the columns of an
-  endomorphism of `R × R`.
+  endomorphism of `R × R`, and `LinearMap.IsAlt.apply_eq_det_smul_basis` its coordinate
+  expansion in a two-element basis.
 -/
 
 public section
@@ -125,6 +126,15 @@ theorem apply_smul_add_smul_det {R M N : Type*} [CommRing R] [AddCommMonoid M] [
     ω ((B (1, 0)).1 • v + (B (1, 0)).2 • w) ((B (0, 1)).1 • v + (B (0, 1)).2 • w) =
       LinearMap.det B • ω v w := by
   rw [halt.apply_smul_add_smul, LinearMap.det_finTwoProd]
+
+/-- Evaluating an alternating bilinear map on two vectors expanded in a two-element basis
+gives the determinant of their coordinate matrix times the value on the basis pair. -/
+theorem apply_eq_det_smul_basis {R M N : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [AddCommGroup N] [Module R N] {ω : M →ₗ[R] M →ₗ[R] N} (hω : ω.IsAlt)
+    (e : Module.Basis (Fin 2) R M) (v₁ v₂ : M) :
+    ω v₁ v₂ = (e.repr v₁ 0 * e.repr v₂ 1 - e.repr v₁ 1 * e.repr v₂ 0) • ω (e 0) (e 1) := by
+  conv_lhs => rw [← e.sum_repr v₁, ← e.sum_repr v₂, Fin.sum_univ_two, Fin.sum_univ_two]
+  exact hω.apply_smul_add_smul (e 0) (e 1) _ _ _ _
 
 end LinearMap.IsAlt
 
