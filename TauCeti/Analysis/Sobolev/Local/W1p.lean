@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Local.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Analysis.Sobolev.Local.Norm
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 
 /-!
@@ -29,6 +30,9 @@ that size.
 
 * `TauCeti.MemW1pLoc.exists_w1p`: a real member of `MemW1pLoc p Ω` is represented by an element of
   `W1p` on every relatively compact open subset of `Ω`, with the dual weak gradient.
+* `TauCeti.MemW1pLoc.exists_w1p_value_ae_eq_mul`: cut off by a smooth function with compact
+  support in `Ω`, a real member of `MemW1pLoc p Ω`, `p < ∞`, is represented by an element of
+  `W1p` on the whole space.
 * `TauCeti.memW1pLoc_iff_forall_w1p`: characterization of real-valued `MemW1pLoc p Ω` by
   `W1p μ W p` on relatively compact open subsets `W` of `Ω`.
 * `TauCeti.memWkpLoc_one_iff_memW1pLoc`: on open subsets of `ℂ`, `MemWkpLoc p Ω 1` agrees with
@@ -73,6 +77,25 @@ theorem MemW1pLoc.exists_w1p {u : E → ℝ} (hu : MemW1pLoc p Ω u μ)
     (hu.memLpLoc.memLp_restrict_of_isCompact_closure hWc hWΩ)
     ((hu.memLpLoc_of_hasWeakFDerivOn hD).memLp_restrict_of_isCompact_closure hWc hWΩ)
     (hD.mono (SetLike.coe_subset_coe.1 (subset_closure.trans hWΩ)))
+
+open scoped ContDiff in
+/-- **Cutoffs of local Sobolev functions are Sobolev on the whole space.** For a real
+`u ∈ MemW1pLoc p Ω`, `1 ≤ p < ∞`, and a smooth `χ` with compact support in `Ω`, the product
+`χ u`, extended by zero off `Ω`, is the value of an element of `W1p μ ⊤ p`. -/
+theorem MemW1pLoc.exists_w1p_value_ae_eq_mul {u : E → ℝ} (hu : MemW1pLoc p Ω u μ)
+    (hp : p ≠ (∞ : ℝ≥0∞)) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) (hcpt : HasCompactSupport χ)
+    (hts : tsupport χ ⊆ Ω) :
+    ∃ w : W1p μ ⊤ p, W1p.value w =ᵐ[μ] fun x ↦ χ x * u x := by
+  obtain ⟨W, htsW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure hcpt hts
+  obtain ⟨D, hD, -⟩ := hu.exists_hasWeakFDerivOn
+  obtain ⟨v, hv, -⟩ := hu.exists_w1p hD hWc hWΩ
+  obtain ⟨w, hw, -⟩ := W1p.exists_top_value_gradient_ae_eq_mul_sub_const hp v hχ hcpt htsW 0
+  refine ⟨w, ?_⟩
+  filter_upwards [hw, (ae_restrict_iff' W.isOpen.measurableSet).1 hv] with x h₁ h₂
+  rw [h₁, sub_zero]
+  by_cases hx : x ∈ (W : Set E)
+  · rw [h₂ hx]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (htsW h), zero_mul, zero_mul]
 
 /-- **Comparison of `MemW1pLoc` with `W1p`.** A real-valued function on `Ω ⊆ E` lies in
 `MemW1pLoc p Ω` if and only if its restriction to every open `W` with compact closure contained in

@@ -112,18 +112,19 @@ theorem norm_fderiv_log_div_norm_rpow {x : E} (hx : x ∈ ball (0 : E) c) (hx0 :
 
 omit [InnerProductSpace ℝ E] in
 /-- For `α ≤ 1`, on a ball `ball 0 R` with `R < c`, the power `(log (c / ‖x‖)) ^ α` is at most
-a constant times `‖x‖ ^ (-1/2)`: it is at most `(log (c / R)) ^ α + 1 + log (c / ‖x‖)`, and
+a constant times `‖0 - x‖ ^ (-1/2)`: it is at most `(log (c / R)) ^ α + 1 + log (c / ‖x‖)`, and
 `log (c / ‖x‖) ≤ 2 (c / ‖x‖) ^ (1/2)`. -/
-private theorem log_div_norm_rpow_le {R : ℝ} (hR0 : 0 < R) (hR : R < c) (hα : α ≤ 1) {x : E}
+private theorem norm_log_div_norm_rpow_le {R : ℝ} (hR0 : 0 < R) (hR : R < c) (hα : α ≤ 1) {x : E}
     (hx : ‖x‖ < R) (hx0 : x ≠ 0) :
-    Real.log (c / ‖x‖) ^ α ≤ ((Real.log (c / R) ^ α + 1) * R ^ (1 / 2 : ℝ) +
-      2 * c ^ (1 / 2 : ℝ)) * ‖x‖ ^ (-(1 / 2 : ℝ)) := by
+    ‖Real.log (c / ‖x‖) ^ α‖ ≤ ((Real.log (c / R) ^ α + 1) * R ^ (1 / 2 : ℝ) +
+      2 * c ^ (1 / 2 : ℝ)) * ‖0 - x‖ ^ (-(1 / 2 : ℝ)) := by
   have ht : 0 < ‖x‖ := norm_pos_iff.2 hx0
   have hc : 0 < c := hR0.trans hR
   have hL₀ : 0 < Real.log (c / R) := Real.log_div_pos hR0 hR
   have hLL : Real.log (c / R) ≤ Real.log (c / ‖x‖) :=
     Real.log_le_log (div_pos hc hR0) (div_le_div_of_nonneg_left hc.le ht hx.le)
   have hL : 0 < Real.log (c / ‖x‖) := hL₀.trans_le hLL
+  rw [zero_sub, norm_neg, Real.norm_of_nonneg (Real.rpow_nonneg hL.le _)]
   -- The power is at most `(log (c / R)) ^ α + 1 + log (c / ‖x‖)`.
   have h₁ : Real.log (c / ‖x‖) ^ α ≤ Real.log (c / R) ^ α + 1 + Real.log (c / ‖x‖) := by
     have h₀ := Real.rpow_nonneg hL₀.le α
@@ -164,24 +165,34 @@ private theorem memLp_log_div_norm_rpow [Nontrivial E] (hα : α ≤ 1) {R : ℝ
     (by rw [ENNReal.toReal_natCast]; linarith) 0
     (by fun_prop : Measurable fun x : E ↦ Real.log (c / ‖x‖) ^ α).aestronglyMeasurable ?_
   filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)] with x hx hx0
-  have hx' := mem_ball_zero_iff.1 hx
-  rw [zero_sub, norm_neg, Real.norm_of_nonneg (Real.rpow_nonneg
-    (Real.log_div_pos (norm_pos_iff.2 hx0) (hx'.trans hR)).le _)]
-  exact log_div_norm_rpow_le hR0 hR hα hx' hx0
+  exact norm_log_div_norm_rpow_le hR0 hR hα (mem_ball_zero_iff.1 hx) hx0
 
-/-- The radial profile of `‖∇ (log (c / ‖x‖)) ^ α‖ᵈ` in dimension `d = m + 1`, with
-`L = log (c / r)`:
-`r ^ m (|α| L ^ (α - 1) r⁻¹) ^ (m + 1) = |α| ^ (m + 1) (r L ^ ((1 - α) (m + 1)))⁻¹`. -/
+/-- The radial profile of `(log (c / ‖x‖) ^ (α - 1) ‖x‖⁻¹) ^ d` in dimension `d = m + 1`, with
+`L = log (c / r)`: `r ^ m (L ^ (α - 1) r⁻¹) ^ (m + 1) = (r L ^ ((1 - α) (m + 1)))⁻¹`. -/
 private theorem radial_profile_eq {r L : ℝ} (hr : 0 < r) (hL : 0 < L) (m : ℕ) :
-    r ^ m * (|α| * L ^ (α - 1) * r⁻¹) ^ (m + 1) =
-      |α| ^ (m + 1) * (r * L ^ ((1 - α) * ((m + 1 : ℕ) : ℝ)))⁻¹ := by
+    r ^ m * (L ^ (α - 1) * r⁻¹) ^ (m + 1) = (r * L ^ ((1 - α) * ((m + 1 : ℕ) : ℝ)))⁻¹ := by
   have e : (1 - α) * ((m + 1 : ℕ) : ℝ) = -((α - 1) * ((m + 1 : ℕ) : ℝ)) := by ring
-  rw [e, Real.rpow_neg hL.le, Real.rpow_mul_natCast hL.le, mul_pow, mul_pow]
+  rw [e, Real.rpow_neg hL.le, Real.rpow_mul_natCast hL.le, mul_pow]
   have : 0 < L ^ (α - 1) := Real.rpow_pos_of_pos hL _
   have := hr.ne'
   simp only [inv_pow]
   field_simp
   ring
+
+/-- On a ball `ball 0 R`, `0 < R < c`, the function `(log (c / ‖x‖) ^ (α - 1) ‖x‖⁻¹) ^ d`, which
+is `‖∇ (log (c / ‖x‖)) ^ α‖ᵈ` up to the factor `|α| ^ d`, is integrable exactly when
+`(1 - α) d > 1`: its radial profile is `(r (log (c / r)) ^ ((1 - α) d))⁻¹`. -/
+private theorem integrableOn_log_div_norm_rpow_mul_inv_pow_iff [Nontrivial E] {R : ℝ}
+    (hR0 : 0 < R) (hR : R < c) :
+    IntegrableOn (fun x : E ↦ (Real.log (c / ‖x‖) ^ (α - 1) * ‖x‖⁻¹) ^ finrank ℝ E)
+      (ball (0 : E) R) μ ↔ 1 < (1 - α) * finrank ℝ E := by
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, finrank ℝ E = m + 1 := ⟨_, (Nat.sub_add_cancel finrank_pos).symm⟩
+  rw [integrableOn_fun_norm_addHaar μ
+    (f := fun r ↦ (Real.log (c / r) ^ (α - 1) * r⁻¹) ^ finrank ℝ E),
+    ← integrableOn_inv_mul_log_const_div_rpow_iff hR0 hR, hm]
+  refine integrableOn_congr_fun (fun r hr ↦ ?_) measurableSet_Ioo
+  simp only [Nat.add_sub_cancel, smul_eq_mul]
+  exact radial_profile_eq hr.1 (Real.log_div_pos hr.1 (hr.2.trans hR)) m
 
 /-- When `(α - 1) d < -1`, the classical derivative of `(log (c / ‖x‖)) ^ α` lies in `Lᵈ` of every
 ball `ball 0 R`, `R < c`. -/
@@ -189,27 +200,19 @@ private theorem memLp_fderiv_log_div_norm_rpow [Nontrivial E]
     (hα : (α - 1) * finrank ℝ E < -1) {R : ℝ} (hR : R < c) :
     MemLp (fderiv ℝ fun x : E ↦ Real.log (c / ‖x‖) ^ α) (finrank ℝ E)
       (μ.restrict (ball (0 : E) R)) := by
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, finrank ℝ E = m + 1 := ⟨finrank ℝ E - 1, by
-    have := finrank_pos (R := ℝ) (M := E)
-    omega⟩
+  rcases le_or_gt R 0 with hR0 | hR0
+  · rw [ball_eq_empty.2 hR0, Measure.restrict_empty]
+    exact memLp_measure_zero
   have hmeas := (measurable_fderiv ℝ fun x : E ↦ Real.log (c / ‖x‖) ^ α).aestronglyMeasurable
     (μ := μ.restrict (ball (0 : E) R))
-  rw [← integrable_norm_rpow_iff hmeas (Nat.cast_ne_zero.2 (by omega)) (by simp),
-    ENNReal.toReal_natCast, hm]
+  rw [← integrable_norm_rpow_iff hmeas (Nat.cast_ne_zero.2 finrank_pos.ne') (by simp),
+    ENNReal.toReal_natCast]
   simp_rw [Real.rpow_natCast]
-  -- The radial profile is `|α| ^ d (r (log (c / r)) ^ ((1 - α) d))⁻¹`.
-  have hrad : IntegrableOn
-      (fun x : E ↦ (|α| * Real.log (c / ‖x‖) ^ (α - 1) * ‖x‖⁻¹) ^ (m + 1)) (ball (0 : E) R) μ := by
-    refine (integrableOn_fun_norm_addHaar μ
-      (f := fun r ↦ (|α| * Real.log (c / r) ^ (α - 1) * r⁻¹) ^ (m + 1))).2 ?_
-    refine IntegrableOn.congr_fun ((integrableOn_inv_mul_log_const_div_rpow hR
-      (p := (1 - α) * ((m + 1 : ℕ) : ℝ)) (by rw [← hm]; linarith)).const_mul (|α| ^ (m + 1)))
-      (fun r hr ↦ ?_) measurableSet_Ioo
-    simp only [hm, Nat.add_sub_cancel, smul_eq_mul]
-    exact (radial_profile_eq hr.1 (Real.log_div_pos hr.1 (hr.2.trans hR)) m).symm
-  refine hrad.congr ?_
+  -- Up to the factor `|α| ^ d`, `‖∇ u‖ᵈ` is `(log (c / ‖x‖) ^ (α - 1) ‖x‖⁻¹) ^ d`.
+  refine (((integrableOn_log_div_norm_rpow_mul_inv_pow_iff (μ := μ) (α := α) hR0 hR).2
+    (by linarith)).const_mul (|α| ^ finrank ℝ E)).congr ?_
   filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0)] with x hx hx0
-  rw [norm_fderiv_log_div_norm_rpow (ball_subset_ball hR.le hx) hx0]
+  rw [norm_fderiv_log_div_norm_rpow (ball_subset_ball hR.le hx) hx0, mul_assoc |α|, mul_pow |α|]
 
 /-- **The classical derivative of `(log (c / ‖x‖)) ^ α` is its weak derivative across the
 origin.** In dimension `d ≥ 2`, for `c > 0` and `(α - 1) d < -1`, on the ball `ball 0 c` the
@@ -236,10 +239,7 @@ theorem hasWeakFDerivOn_log_div_norm_rpow (hd : 2 ≤ finrank ℝ E) (hc : 0 < c
     (C := (Real.log (c / (c / 2)) ^ α + 1) * (c / 2) ^ (1 / 2 : ℝ) + 2 * c ^ (1 / 2 : ℝ))
     (by linarith) (half_pos hc) ?_
   filter_upwards [μ.ae_ne 0] with x hx0 hx
-  have hx' := mem_ball_zero_iff.1 hx
-  rw [zero_sub, norm_neg, Real.norm_of_nonneg (Real.rpow_nonneg (Real.log_div_pos
-    (norm_pos_iff.2 hx0) (hx'.trans (half_lt_self hc))).le _)]
-  exact log_div_norm_rpow_le (half_pos hc) (half_lt_self hc) hα1 hx' hx0
+  exact norm_log_div_norm_rpow_le (half_pos hc) (half_lt_self hc) hα1 (mem_ball_zero_iff.1 hx) hx0
 
 /-- **Powers of the logarithm in `W^{1,d}`.** In dimension `d ≥ 2`, for `c > 0` and
 `(α - 1) d < -1`, the power `(log (c / ‖x‖)) ^ α` lies in the local Sobolev class `W^{1,d}` of the
@@ -278,31 +278,21 @@ theorem not_memW1pLoc_log_div_norm_rpow [Nontrivial E] (hc : 0 < c) (hα0 : α �
     fun x hx ↦ (hsmooth.differentiableOn one_ne_zero).differentiableAt (W.isOpen.mem_nhds hx)
   have hae' := (ae_restrict_iff' W.isOpen.measurableSet).1 hae
   -- So `‖∇ u‖ᵈ` is integrable on the ball `ball 0 ρ`.
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, finrank ℝ E = m + 1 := ⟨finrank ℝ E - 1, by
-    have := finrank_pos (R := ℝ) (M := E)
-    omega⟩
   have hint := ((memLpLoc_iff.1 hDp _ hρΩ (isCompact_closedBall 0 ρ)).integrable_norm_rpow
-    (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top _)).mono_measure
+    (Nat.cast_ne_zero.2 finrank_pos.ne') (ENNReal.natCast_ne_top _)).mono_measure
     (Measure.restrict_mono ball_subset_closedBall le_rfl)
-  rw [ENNReal.toReal_natCast, hm] at hint
+  rw [ENNReal.toReal_natCast] at hint
   simp_rw [Real.rpow_natCast] at hint
-  have hball : IntegrableOn
-      (fun x : E ↦ (|α| * Real.log (c / ‖x‖) ^ (α - 1) * ‖x‖⁻¹) ^ (m + 1)) (ball (0 : E) ρ) μ := by
-    refine hint.congr ?_
-    filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0),
-      ae_restrict_of_ae hae'] with x hxb hx0 hx
-    rw [hx ⟨hxb, hx0⟩, norm_fderiv_log_div_norm_rpow (ball_subset_ball hρc.le hxb) hx0]
-  -- Its radial profile is `|α| ^ d (r (log (c / r)) ^ ((1 - α) d))⁻¹`, not integrable near `0`.
-  rw [integrableOn_fun_norm_addHaar μ
-    (f := fun r ↦ (|α| * Real.log (c / r) ^ (α - 1) * r⁻¹) ^ (m + 1))] at hball
-  refine not_integrableOn_inv_mul_log_const_div_rpow hρ hρc
-    (p := (1 - α) * ((m + 1 : ℕ) : ℝ)) (by rw [← hm]; linarith) ?_
-  have hpos : (0 : ℝ) < |α| ^ (m + 1) := pow_pos (abs_pos.2 hα0) _
-  refine IntegrableOn.congr_fun (hball.const_mul (|α| ^ (m + 1))⁻¹) (fun r hr ↦ ?_)
-    measurableSet_Ioo
-  simp only [hm, Nat.add_sub_cancel, smul_eq_mul]
-  rw [radial_profile_eq hr.1 (Real.log_div_pos hr.1 (hr.2.trans hρc)) m, inv_mul_cancel_left₀
-    hpos.ne']
+  -- Up to the factor `|α| ^ d`, it is `(log (c / ‖x‖) ^ (α - 1) ‖x‖⁻¹) ^ d`, which is not
+  -- integrable near `0`.
+  have hpos : (0 : ℝ) < |α| ^ finrank ℝ E := pow_pos (abs_pos.2 hα0) _
+  refine not_lt.2 (by linarith : (1 - α) * finrank ℝ E ≤ 1)
+    ((integrableOn_log_div_norm_rpow_mul_inv_pow_iff (α := α) hρ hρc).1
+      ((hint.const_mul (|α| ^ finrank ℝ E)⁻¹).congr ?_))
+  filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae (μ.ae_ne 0),
+    ae_restrict_of_ae hae'] with x hxb hx0 hx
+  rw [hx ⟨hxb, hx0⟩, norm_fderiv_log_div_norm_rpow (ball_subset_ball hρc.le hxb) hx0,
+    mul_assoc |α|, mul_pow |α|, inv_mul_cancel_left₀ hpos.ne']
 
 /-- **Characterization of the powers of the logarithm in `W^{1,d}`.** In dimension `d ≥ 2`, for
 `c > 0` and an open set `Ω ⊆ ball 0 c` containing the origin, the power `(log (c / ‖x‖)) ^ α`

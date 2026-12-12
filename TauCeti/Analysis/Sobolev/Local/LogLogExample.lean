@@ -23,6 +23,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.SmoothCoefficients
+import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Dilation
 import TauCeti.Analysis.Sobolev.W1p.Translation
@@ -336,22 +337,11 @@ theorem exists_w1p_value_ae_eq_mul_logLogInterior (hd : 2 ≤ finrank ℝ E) {p 
     [Fact (1 ≤ p)] (hp : p ≤ finrank ℝ E) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
     {R : ℝ} (hR : R < 4) (hts : tsupport χ ⊆ ball 0 R) :
     ∃ w : W1p μ ⊤ p, W1p.value w =ᵐ[μ] fun x ↦ χ x * logLogInterior x := by
-  have hptop : p ≠ (∞ : ℝ≥0∞) := ne_top_of_le_ne_top (by simp) hp
   have hcpt : HasCompactSupport χ := HasCompactSupport.intro' (isCompact_closedBall 0 R)
     isClosed_closedBall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦
       hx (ball_subset_closedBall (hts h))
-  -- On `ball 0 R`, `log log (4 / ‖x‖)` is the value of an element of `W^{1,p}`.
-  obtain ⟨v, hv, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
-    (Omega := ⟨ball (0 : E) R, isOpen_ball⟩)
-    (memLp_logLogInterior (μ := μ) hR hptop) (memLp_fderiv_logLogInterior hR hd hp)
-    ((hasWeakFDerivOn_logLogInterior hd).mono fun x hx ↦ ball_subset_ball hR.le hx)
-  obtain ⟨w, hw, -⟩ := W1p.exists_top_value_gradient_ae_eq_mul_sub_const hptop v hχ hcpt hts 0
-  refine ⟨w, ?_⟩
-  filter_upwards [hw, (ae_restrict_iff' measurableSet_ball).1 hv] with x h₁ h₂
-  rw [h₁, sub_zero]
-  by_cases hx : x ∈ ball (0 : E) R
-  · rw [h₂ hx]
-  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hts h), zero_mul, zero_mul]
+  exact (memW1pLoc_logLogInterior hd hp).exists_w1p_value_ae_eq_mul
+    (ne_top_of_le_ne_top (by simp) hp) hχ hcpt (hts.trans (ball_subset_ball hR.le))
 
 /-- **An unbounded element of `W^{1,p}(E)` supported in a given ball.** In dimension `d ≥ 2`, for
 every exponent `1 ≤ p ≤ d`, every point `y` and every radius `r > 0`, some `u ∈ W^{1,p}(E)`
