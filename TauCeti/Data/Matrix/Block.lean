@@ -80,7 +80,10 @@ them.
 * `Matrix.blockDiagonal'_pi_single_single`: a matrix unit in one block is a matrix unit of the
   block-diagonal matrix.
 * `Matrix.diagonal_mem_span_range_blockDiagonal'`: if a family of block tuples spans, every
-  diagonal matrix lies in the span of the corresponding block-diagonal matrices.
+  diagonal matrix lies in the span of the corresponding block-diagonal matrices (adapted from
+  `New.diagonal_mem_span_range_blockDiagonal` in `src/Lib/GaloisRep/Main/CuspidalTypes.lean` of
+  `grh-lean`, https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
+  revision `72fead1`).
 * `Matrix.sum_smul_fromBlocks_zero₁₂_zero₂₁`: a block-diagonal matrix acts separately on the two
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
