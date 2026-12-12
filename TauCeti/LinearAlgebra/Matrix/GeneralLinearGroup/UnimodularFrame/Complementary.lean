@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
-import TauCeti.Data.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 
 /-!
 # Complementary split frames
@@ -23,20 +22,6 @@ public section
 namespace Matrix
 
 variable {R b a : Type*} [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
-
-/-- The first rows of `k⁻¹` form a left inverse to the first columns of `k`. -/
-@[simp]
-theorem GeneralLinearGroup.toRows₁_inv_mul_toCols₁ [Semiring R] (k : GL (b ⊕ a) R) :
-    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 := by
-  simpa only [toRows₁, toCols₁, submatrix, id_eq] using
-    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
-
-/-- The last rows of `k⁻¹` form a left inverse to the last columns of `k`. -/
-@[simp]
-theorem GeneralLinearGroup.toRows₂_inv_mul_toCols₂ [Semiring R] (k : GL (b ⊕ a) R) :
-    k⁻¹.val.toRows₂ * k.val.toCols₂ = 1 := by
-  simpa only [toRows₂, toCols₂, submatrix, id_eq] using
-    submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul k)
 
 /-- The last rows of `k⁻¹` annihilate the first columns of `k`. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Complementary blocks of invertible matrices
@@ -44,6 +45,20 @@ theorem toRows₂_coe_inv_mul_self (g : GL (b ⊕ a) R) :
     g⁻¹.val.toRows₂ * g.val = (1 : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ := by
   simpa only [inv_inv, inv_mul_cancel, inv_one, Units.val_one] using
     (toRows₂_coe_mul_inv_rev g⁻¹ g).symm
+
+/-- The first rows of `k⁻¹` form a left inverse to the first columns of `k`. -/
+@[simp]
+theorem toRows₁_inv_mul_toCols₁ (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₁ * k.val.toCols₁ = 1 := by
+  simpa only [toRows₁, toCols₁, submatrix, id_eq] using
+    submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul k)
+
+/-- The last rows of `k⁻¹` form a left inverse to the last columns of `k`. -/
+@[simp]
+theorem toRows₂_inv_mul_toCols₂ (k : GL (b ⊕ a) R) :
+    k⁻¹.val.toRows₂ * k.val.toCols₂ = 1 := by
+  simpa only [toRows₂, toCols₂, submatrix, id_eq] using
+    submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul k)
 
 /-- Two matrices have the same last rows of their inverses exactly when their relative
 matrix has the last rows of the identity. -/
@@ -115,14 +130,7 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
     simp
   refine ⟨u, ⟨hcol, ?_⟩, fun v hv ↦ Units.ext ?_⟩
   · rw [← ht, Units.val_mul, det_mul, hblock, det_fromBlocks_zero₂₁, det_one, mul_one]
-  · have hleft : g⁻¹.val.toRows₁ * g.val.toCols₁ = 1 := by
-      calc
-        _ = (g⁻¹.val * g.val).toBlocks₁₁ := by
-          conv_rhs =>
-            rw [← fromRows_toRows g⁻¹.val, ← fromCols_toCols g.val, fromRows_mul_fromCols,
-              toBlocks_fromBlocks₁₁]
-        _ = 1 := by rw [Units.inv_mul, toBlocks₁₁_one]
-    simpa only [← Matrix.mul_assoc, hleft, Matrix.one_mul] using
+  · simpa only [← Matrix.mul_assoc, g.toRows₁_inv_mul_toCols₁, Matrix.one_mul] using
       congrArg (g⁻¹.val.toRows₁ * ·) (hv.1.symm.trans hcol)
 
 end CommRing

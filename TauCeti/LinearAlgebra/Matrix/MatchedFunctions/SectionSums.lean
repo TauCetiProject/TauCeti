@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Complementary
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.WeightedCosetSum
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Evaluation
@@ -86,11 +87,12 @@ private theorem finsum_eq_of_normalizations
   rw [hcol]
   simpa only [transpose_map, transpose_mul, transpose_transpose] using hrow.trans hmatch
 
-/-- For matched data, the section sum of the transposed inverse row block of `k` is
-`χ(det k)` times the section sum of its column block. Each sum uses a representative of every
-left coset modulo the corresponding integral general linear group, weighted by `χ` of its
-determinant. The two sets of representatives are independent. If the blocks have no integral
-completion after changes of frame, all summands on both sides vanish. -/
+/-- For matched data, the section sum of the last rows of `k⁻¹`, with each representative acting
+on the left by its transpose, is `χ(det k)` times the section sum of the first columns of `k`.
+Each sum uses a representative of every left coset modulo the corresponding integral general
+linear group, weighted by `χ` of the representative's determinant. The two sets of representatives
+are independent. If the blocks have no integral completion after changes of frame, all summands on
+both sides vanish. -/
 theorem finsum_transpose_toRows₂_inv_eq_det_mul_finsum_toCols₁
     {A C b a : Type*} [CommRing A] [CommSemiring C]
     [Fintype b] [Fintype a] [DecidableEq b] [DecidableEq a]
