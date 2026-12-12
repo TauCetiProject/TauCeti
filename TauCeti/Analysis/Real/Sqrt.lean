@@ -1067,6 +1067,22 @@ theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
     sqrtUnit (sq_pos_of_pos hq) = q :=
   Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
 
+/-- An upper bound on a positive ratio by the square of an inverse bounds the denominator. -/
+theorem le_sqrt_mul_sqrt_inv_of_inv_mul_le_inv_sq {a K r : ℝ}
+    (ha : 0 < a) (hK : 0 < K) (hr : 0 < r) (h : a⁻¹ * K ≤ r⁻¹ ^ 2) :
+    r ≤ Real.sqrt a * Real.sqrt K⁻¹ := by
+  have hre : r⁻¹ ^ 2 = (r ^ 2)⁻¹ := inv_pow r 2
+  have hmul : K * r ^ 2 ≤ a := by
+    rw [hre, inv_mul_eq_div] at h
+    have hdiv : K / a ≤ 1 / r ^ 2 := by simpa only [one_div] using h
+    simpa only [one_mul] using (div_le_div_iff₀ ha (sq_pos_of_pos hr)).1 hdiv
+  have hsq : r ^ 2 ≤ a * K⁻¹ := by
+    rw [← div_eq_mul_inv]
+    exact (le_div_iff₀ hK).2 (by rwa [mul_comm])
+  have hprod : (Real.sqrt a * Real.sqrt K⁻¹) ^ 2 = a * K⁻¹ := by
+    rw [mul_pow, Real.sq_sqrt ha.le, Real.sq_sqrt (inv_nonneg.2 hK.le)]
+  exact (sq_le_sq₀ hr.le (by positivity)).1 (hprod ▸ hsq)
+
 end Real
 
 namespace TauCeti

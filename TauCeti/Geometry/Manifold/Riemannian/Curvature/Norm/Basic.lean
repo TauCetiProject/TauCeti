@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Scaling the full Riemann curvature norm
@@ -169,5 +171,24 @@ theorem exists_rescale_riemannCurvatureNorm_le [CompactSpace M] {ε : ℝ}
   obtain ⟨c, hc, hAc, hbound⟩ :=
     g.exists_rescale_riemannCurvatureNorm_le_of_isCompact isCompact_univ hε A
   exact ⟨c, hc, hAc, fun x ↦ hbound x (Set.mem_univ x)⟩
+
+open CovariantDerivative Module in
+variable {g} in
+/-- In dimension at least two the full curvature norm of a constant-curvature metric
+dominates the absolute value of its sectional curvature. -/
+theorem abs_le_riemannCurvatureNorm_of_isConstantCurvatureTensor {k : ℝ}
+    (hk : g.IsConstantCurvatureTensor k) (hd : 2 ≤ finrank ℝ E) (x : M) :
+    |k| ≤ g.riemannCurvatureNorm x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hdim : 2 ≤ finrank ℝ (TangentSpace I x) := by rwa [TauCeti.finrank_tangentSpace]
+  let i : Fin (finrank ℝ (TangentSpace I x)) := ⟨0, by omega⟩
+  let j : Fin (finrank ℝ (TangentSpace I x)) := ⟨1, by omega⟩
+  have hij : i ≠ j := fun h ↦ Nat.zero_ne_one (congrArg Fin.val h)
+  have hR := (leviCivitaConnection I M).abs_riemannCurvatureTensor_le x (b i) (b j) (b j) (b i)
+  rw [riemannCurvatureTensor_apply, hk.curvatureTensor_eq _ k x] at hR
+  simp only [b.inner_eq_zero hij, real_inner_self_eq_norm_sq, b.norm_eq_one, one_pow,
+    zero_smul, sub_zero, one_smul, real_inner_smul_left, mul_one] at hR
+  simpa only [b.norm_eq_one, mul_one, g.riemannCurvatureNorm_def] using hR
 
 end Bundle.ContMDiffRiemannianMetric
