@@ -90,23 +90,43 @@ theorem val_decompose_contentGradedPiece [Fact P.IsHomogeneous] (ν : I →₀ �
     inferInstanceAs (GradedAlgebra (contentGradedPiece P Λ ν))
   exact IsIdempotentElem.val_decompose_grading _ _ _ _
 
+/-- The degree-`d` piece of `R^Λ(ν)` is the image of the degree-`d` piece of `R(ν)`. -/
+theorem contentGradedPiece_eq_map (ν : I →₀ ℕ) (d : ℤ) :
+    contentGradedPiece P Λ (n := n) ν d =
+      (QuiverHeckeAlgebra.contentGradedPiece P ν d).map (contentMkAlgHom ν).toLinearMap := by
+  have hpiece : gradedPiece P n Λ =
+      fun j ↦ (QuiverHeckeAlgebra.gradedPiece P n j).map mkAlgHom.toLinearMap :=
+    funext gradedPiece_def
+  have hsource : QuiverHeckeAlgebra.contentGradedPiece P ν d =
+      (isIdempotentElem_contentIdempotent ν).grading (QuiverHeckeAlgebra.gradedPiece P n) d := by
+    ext x
+    rw [QuiverHeckeAlgebra.mem_contentGradedPiece_iff, IsIdempotentElem.mem_grading_iff]
+  rw [contentGradedPiece_def, hpiece, hsource, contentMkAlgHom_def]
+  exact (isIdempotentElem_contentIdempotent ν).grading_map
+    (QuiverHeckeAlgebra.gradedPiece P n) (contentIdempotent_mem_gradedPiece P ν) mkAlgHom d
+
 /-- The quotient from a fixed-content quiver Hecke algebra to its cyclotomic quotient is graded. -/
 def contentMkGradedAlgHom [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     QuiverHeckeAlgebra.contentGradedPiece P (n := n) ν →ₐᵍ[k]
       contentGradedPiece P Λ (n := n) ν where
   __ := contentMkAlgHom ν
-  map_mem := by
-    intro d x hx
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      mem_contentGradedPiece_iff, val_contentMkAlgHom_apply]
-    exact mkAlgHom_mem_gradedPiece ((QuiverHeckeAlgebra.mem_contentGradedPiece_iff P ν d x).mp hx)
+  map_mem {d} x hx := by
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, contentGradedPiece_eq_map]
+    exact Submodule.mem_map_of_mem (f := (contentMkAlgHom ν).toLinearMap) hx
 
 @[simp]
 theorem contentMkGradedAlgHom_toAlgHom [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     (contentMkGradedAlgHom P Λ (n := n) ν).toAlgHom = contentMkAlgHom ν := (rfl)
 
-/-- On ambient values the graded content quotient map is the cyclotomic quotient map. -/
+/-- The graded content quotient map applies as the underlying quotient map. -/
 @[simp]
+theorem contentMkGradedAlgHom_apply [Fact P.IsHomogeneous] (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
+    contentMkGradedAlgHom P Λ ν x = contentMkAlgHom ν x := (rfl)
+
+/-- On ambient values the graded content quotient map is the cyclotomic quotient map. Not a
+simp lemma: `simp` reaches it through `contentMkGradedAlgHom_apply` and
+`val_contentMkAlgHom_apply`. -/
 theorem val_contentMkGradedAlgHom_apply [Fact P.IsHomogeneous] (ν : I →₀ ℕ)
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
     (contentMkGradedAlgHom P Λ ν x).val = mkAlgHom x.val :=

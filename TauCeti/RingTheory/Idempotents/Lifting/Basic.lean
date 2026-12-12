@@ -5,10 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Divisibility.Basic
-public import Mathlib.Algebra.Ring.Hom.Defs
-public import Mathlib.Algebra.Ring.Idempotent
-public import Mathlib.Data.Set.Function
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.Tactic.LinearCombination
 
@@ -24,6 +20,9 @@ This file provides ring-theoretic criteria for lifting idempotents along a ring 
 * `exists_isIdempotentElem_corner_of_ker_isNilpotent`: along a ring homomorphism with nil kernel,
   an idempotent of the image lying in the corner of the image of an idempotent `e` lifts to an
   idempotent in the corner of `e`.
+
+Lifting along multiplicative maps out of integral algebras over Artinian rings is in
+`TauCeti.RingTheory.Idempotents.Lifting.Integral`.
 
 ## Provenance
 
