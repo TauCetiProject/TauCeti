@@ -1,0 +1,446 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Morita.Corner.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Actions
+public import TauCeti.RingTheory.Idempotents.Primitive.Basic
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+
+/-!
+# Induction along a ring homomorphism into a corner ring
+
+Let `e` be an idempotent of a ring `B` and let `φ : A →+* eBe` be a unital ring homomorphism into
+its corner ring (`IsIdempotentElem.Corner`). Composing with the inclusion `eBe ⊆ B` gives a
+*nonunital* map `A → B` sending `1` to `e`. Induction and restriction for algebras whose units
+decompose into idempotents are defined along such maps, for instance the concatenation maps
+`R(ν) ⊗ R(ν′) → R(ν + ν′)` of quiver Hecke algebras. The construction applies to an arbitrary
+homomorphism `φ`; injectivity is never used.
+
+* **Restriction** sends a `B`-module `M` to its piece `eM`, an `eBe`-module
+  (`IsIdempotentElem.cornerFunctor`), regarded as an `A`-module through `φ`.
+* **Induction** sends an `A`-module `N` to `Be ⊗_A N` (`IsIdempotentElem.Induction`), where the
+  left ideal `Be` is a `(B, A)`-bimodule, `A` acting on the right through `φ`
+  (`IsIdempotentElem.InductionBimodule`).
+
+Induction is left adjoint to restriction (`IsIdempotentElem.Induction.adjunction`): a
+`B`-linear map `f : Be ⊗_A N → M` corresponds to the `A`-linear map `n ↦ f(e ⊗ n)` into `eM`, and
+an `A`-linear map `g : N → eM` to `b ⊗ n ↦ b • g n`. This is Frobenius reciprocity for
+non-unital homomorphisms. For `e = 1` it recovers extension of scalars
+(`TauCeti.BalancedExtension.adjunction`), and for `φ` the identity of `eBe` it is the left adjoint
+`N ↦ Be ⊗_{eBe} N` of the corner functor.
+
+## Main definitions
+
+* `IsIdempotentElem.InductionBimodule he φ`: the left ideal `Be` as a `(B, A)`-bimodule.
+* `IsIdempotentElem.Induction he φ N`: the induced module `Be ⊗_A N`, a `B`-module.
+* `IsIdempotentElem.Induction.tmul he φ b n`: the tensor `be ⊗ n`.
+* `IsIdempotentElem.Induction.lift`: the `B`-linear map `Be ⊗_A N → M` induced by a
+  `φ`-semilinear map `N → eM`.
+* `IsIdempotentElem.Induction.functor he φ`: induction as a functor `ModuleCat A ⥤ ModuleCat B`.
+* `IsIdempotentElem.Induction.adjunction he φ`: induction is left adjoint to
+  `he.cornerFunctor ⋙ ModuleCat.restrictScalars φ`.
+
+## References
+
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  §2.6, for induction and restriction along non-unital embeddings.
+* C. A. Weibel, *The K-book*, Chapter I, §2, for extension of scalars and its adjunction.
+-/
+
+public section
+
+open CategoryTheory MulOpposite
+open scoped Pointwise
+
+universe u₁ u₂ v w
+
+namespace IsIdempotentElem
+
+variable {A : Type u₁} {B : Type u₂} [Ring A] [Ring B] {e : B} (he : IsIdempotentElem e)
+  (φ : A →+* he.Corner)
+
+/-- The left ideal `Be` of an idempotent `e`, as a `(B, A)`-bimodule through a ring homomorphism
+`φ : A →+* eBe`: `B` acts on the left by multiplication, and `A` on the right by
+`x · a = x * φ(a)`. It is a type synonym so that the right action is not an instance on the ideal
+itself. -/
+@[expose]
+def InductionBimodule (_φ : A →+* he.Corner) : Type u₂ := (Ideal.span {e} : Ideal B)
+
+namespace InductionBimodule
+
+instance : AddCommGroup (he.InductionBimodule φ) :=
+  inferInstanceAs (AddCommGroup (Ideal.span {e} : Ideal B))
+
+instance : Module B (he.InductionBimodule φ) :=
+  inferInstanceAs (Module B (Ideal.span {e} : Ideal B))
+
+variable {he φ}
+
+/-- The identification of `he.InductionBimodule φ` with the left ideal `Be`. -/
+def toIdeal : he.InductionBimodule φ ≃ₗ[B] (Ideal.span {e} : Ideal B) := LinearEquiv.refl _ _
+
+/-- The underlying element of `B`. -/
+def val (x : he.InductionBimodule φ) : B := (toIdeal x : B)
+
+/-- The element `b * e` of `Be`. -/
+def mk (b : B) : he.InductionBimodule φ :=
+  toIdeal.symm ⟨b * e, Ideal.mul_mem_left _ b (Ideal.mem_span_singleton_self e)⟩
+
+@[simp]
+theorem val_mk (b : B) : (mk b : he.InductionBimodule φ).val = b * e := (rfl)
+
+@[ext]
+theorem ext {x y : he.InductionBimodule φ} (h : x.val = y.val) : x = y :=
+  toIdeal.injective (Subtype.ext h)
+
+/-- The idempotent `e` is a right unit for every element of `Be`. -/
+@[simp]
+theorem val_mul_self (x : he.InductionBimodule φ) : x.val * e = x.val :=
+  (TauCeti.mem_span_singleton_iff_mul_eq_self he).1 (toIdeal x).property
+
+@[simp]
+theorem mk_val (x : he.InductionBimodule φ) : mk x.val = x :=
+  ext (by rw [val_mk, val_mul_self])
+
+@[simp]
+theorem val_zero : (0 : he.InductionBimodule φ).val = 0 := (rfl)
+
+@[simp]
+theorem val_add (x y : he.InductionBimodule φ) : (x + y).val = x.val + y.val := (rfl)
+
+@[simp]
+theorem val_smul (b : B) (x : he.InductionBimodule φ) : (b • x).val = b * x.val := (rfl)
+
+@[simp]
+theorem val_zsmul (z : ℤ) (x : he.InductionBimodule φ) : (z • x).val = z • x.val := (rfl)
+
+theorem mk_add (b b' : B) : (mk (b + b') : he.InductionBimodule φ) = mk b + mk b' :=
+  ext (by simp [add_mul])
+
+instance : SMul Aᵐᵒᵖ (he.InductionBimodule φ) where
+  smul a x := toIdeal.symm ⟨x.val * (φ a.unop).val,
+    (TauCeti.mem_span_singleton_iff_mul_eq_self he).2 (by rw [mul_assoc, he.corner_val_mul])⟩
+
+/-- `A` acts on `Be` on the right through `φ`. -/
+@[simp]
+theorem val_op_smul (a : A) (x : he.InductionBimodule φ) :
+    (op a • x).val = x.val * (φ a).val := (rfl)
+
+instance : Module Aᵐᵒᵖ (he.InductionBimodule φ) where
+  one_smul x := ext (by
+    rw [← MulOpposite.op_one, val_op_smul, map_one, Corner.val_one, val_mul_self])
+  mul_smul a a' x := ext (by
+    induction a using MulOpposite.rec'
+    induction a' using MulOpposite.rec'
+    rw [← MulOpposite.op_mul, val_op_smul, val_op_smul, val_op_smul, map_mul, Corner.val_mul,
+      mul_assoc])
+  smul_zero a := ext (by
+    induction a using MulOpposite.rec'
+    rw [val_op_smul, val_zero, zero_mul])
+  smul_add a x y := ext (by
+    induction a using MulOpposite.rec'
+    rw [val_op_smul, val_add, val_add, val_op_smul, val_op_smul, add_mul])
+  add_smul a a' x := ext (by
+    induction a using MulOpposite.rec'
+    induction a' using MulOpposite.rec'
+    rw [← MulOpposite.op_add, val_op_smul, val_add, val_op_smul, val_op_smul, map_add,
+      Corner.val_add, mul_add])
+  zero_smul x := ext (by
+    rw [← MulOpposite.op_zero, val_op_smul, map_zero, Corner.val_zero, mul_zero, val_zero])
+
+instance : SMulCommClass B Aᵐᵒᵖ (he.InductionBimodule φ) where
+  smul_comm b a x := ext (by
+    induction a using MulOpposite.rec'
+    simp only [val_smul, val_op_smul, mul_assoc])
+
+end InductionBimodule
+
+/-- The module `Be ⊗_A N` induced from a left `A`-module `N` along a ring homomorphism
+`φ : A →+* eBe` into a corner ring. It is a left `B`-module through the first factor. -/
+abbrev Induction (N : Type v) [AddCommGroup N] [Module A N] : Type (max u₂ v) :=
+  TauCeti.BalancedTensorProduct ℤ A (he.InductionBimodule φ) N
+
+namespace Induction
+
+variable (N : Type v) [AddCommGroup N] [Module A N]
+
+/-- The left `B`-module structure of `Be ⊗_A N`, by multiplication on the first factor. -/
+instance : Module B (he.Induction φ N) :=
+  TauCeti.BalancedTensorProduct.leftModule (k := ℤ) (A := A) (M := he.InductionBimodule φ)
+    (N := N) B
+
+variable {N}
+
+/-- The tensor `be ⊗ n` in `Be ⊗_A N`. -/
+def tmul (b : B) (n : N) : he.Induction φ N :=
+  TauCeti.BalancedTensorProduct.tmul ℤ A (InductionBimodule.mk b) n
+
+theorem tmul_def (b : B) (n : N) :
+    tmul he φ b n = TauCeti.BalancedTensorProduct.tmul ℤ A (InductionBimodule.mk b) n := (rfl)
+
+variable {he φ}
+
+@[simp]
+theorem tmul_mul_self (b : B) (n : N) : tmul he φ (b * e) n = tmul he φ b n := by
+  rw [tmul_def, tmul_def]
+  congr 1
+  exact InductionBimodule.ext (by simp [mul_assoc, he.eq])
+
+@[simp]
+theorem tmul_self (n : N) : tmul he φ e n = tmul he φ 1 n := by
+  simpa using tmul_mul_self (he := he) (φ := φ) 1 n
+
+@[simp]
+theorem zero_tmul (n : N) : tmul he φ 0 n = 0 := by
+  rw [tmul_def, ← TauCeti.BalancedTensorProduct.zero_tmul ℤ A (M := he.InductionBimodule φ) n]
+  congr 1
+  exact InductionBimodule.ext (zero_mul e)
+
+@[simp]
+theorem tmul_zero (b : B) : tmul he φ b (0 : N) = 0 :=
+  TauCeti.BalancedTensorProduct.tmul_zero ℤ A _
+
+theorem add_tmul (b b' : B) (n : N) :
+    tmul he φ (b + b') n = tmul he φ b n + tmul he φ b' n := by
+  rw [tmul_def, InductionBimodule.mk_add, TauCeti.BalancedTensorProduct.add_tmul]
+  rfl
+
+theorem tmul_add (b : B) (n n' : N) :
+    tmul he φ b (n + n') = tmul he φ b n + tmul he φ b n' :=
+  TauCeti.BalancedTensorProduct.tmul_add ℤ A _ n n'
+
+/-- The balancing relation `be ⊗ (a • n) = (b φ(a)) ⊗ n`. -/
+theorem tmul_smul (b : B) (a : A) (n : N) :
+    tmul he φ b (a • n) = tmul he φ (b * (φ a).val) n := by
+  rw [tmul_def, tmul_def, ← TauCeti.BalancedTensorProduct.balance]
+  congr 1
+  exact InductionBimodule.ext (by simp [mul_assoc])
+
+/-- `B` acts on `Be ⊗_A N` by left multiplication on the first factor. -/
+@[simp]
+theorem smul_tmul (b b' : B) (n : N) : b • tmul he φ b' n = tmul he φ (b * b') n := by
+  rw [tmul_def, tmul_def]
+  refine (TauCeti.BalancedTensorProduct.smul_tmul_left (k := ℤ) (A := A) (N := N) B b _
+    n).trans ?_
+  congr 1
+  exact InductionBimodule.ext (by simp [mul_assoc])
+
+theorem tmul_eq_smul_one_tmul (b : B) (n : N) : tmul he φ b n = b • tmul he φ 1 n := by
+  rw [smul_tmul, mul_one]
+
+/-- Scalars from `A` pass through `e ⊗ -` along `φ`: `e ⊗ (a • n) = φ(a) • (e ⊗ n)`. -/
+theorem one_tmul_smul (a : A) (n : N) :
+    tmul he φ 1 (a • n) = (φ a).val • tmul he φ 1 n := by
+  rw [tmul_smul, one_mul, tmul_eq_smul_one_tmul]
+
+/-- Induction on `Be ⊗_A N` by pure tensors and addition. -/
+@[elab_as_elim]
+theorem induction_on {C : he.Induction φ N → Prop} (x : he.Induction φ N)
+    (tmul : ∀ b n, C (Induction.tmul he φ b n)) (add : ∀ x y, C x → C y → C (x + y)) : C x :=
+  TauCeti.BalancedTensorProduct.induction_on ℤ A x
+    (fun x n ↦ by simpa [tmul_def] using tmul x.val n) add
+
+variable {Q : Type w} [AddCommGroup Q] [Module B Q]
+
+/-- `B`-linear maps out of `Be ⊗_A N` agree once they agree on the tensors `e ⊗ n`. -/
+@[ext high]
+theorem hom_ext {f g : he.Induction φ N →ₗ[B] Q}
+    (h : ∀ n, f (tmul he φ 1 n) = g (tmul he φ 1 n)) : f = g := by
+  ext x
+  induction x using induction_on with
+  | tmul b n => rw [tmul_eq_smul_one_tmul, map_smul, map_smul, h]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The tensor `e ⊗ n` lies in the piece `e • (Be ⊗_A N)`. -/
+theorem tmul_one_mem_smul_top (n : N) :
+    tmul he φ 1 n ∈ e • (⊤ : Submodule ℤ (he.Induction φ N)) :=
+  he.mem_smul_top_iff_smul_eq_self.2 (by rw [smul_tmul, mul_one, tmul_self])
+
+variable (he φ N) in
+/-- The `φ`-semilinear map `n ↦ e ⊗ n` into the piece `e • (Be ⊗_A N)`, the unit of the
+adjunction between induction and restriction. -/
+def includeRight : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (he.Induction φ N))) where
+  toFun n := ⟨tmul he φ 1 n, tmul_one_mem_smul_top n⟩
+  map_add' n n' := Subtype.ext (tmul_add 1 n n')
+  map_smul' a n := Subtype.ext (one_tmul_smul a n)
+
+@[simp]
+theorem coe_includeRight_apply (n : N) : (includeRight he φ N n : he.Induction φ N) =
+    tmul he φ 1 n := (rfl)
+
+/-- The balanced biadditive map `(x, n) ↦ x • g n` attached to a `φ`-semilinear map `g`. -/
+private def liftAux (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) :
+    he.InductionBimodule φ →ₗ[ℤ] N →ₗ[ℤ] Q :=
+  LinearMap.mk₂ ℤ (fun x n ↦ x.val • (g n : Q))
+    (fun _ _ _ ↦ by rw [InductionBimodule.val_add, add_smul])
+    (fun _ _ _ ↦ by
+      rw [InductionBimodule.val_zsmul, smul_assoc])
+    (fun _ _ _ ↦ by rw [map_add, Submodule.coe_add, smul_add])
+    (fun _ _ _ ↦ by rw [map_zsmul, Submodule.coe_smul, smul_comm])
+
+private theorem liftAux_apply (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q)))
+    (x : he.InductionBimodule φ) (n : N) : liftAux g x n = x.val • (g n : Q) := (rfl)
+
+private theorem liftAux_balanced (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) (a : A)
+    (x : he.InductionBimodule φ) (n : N) : liftAux g (op a • x) n = liftAux g x (a • n) := by
+  rw [liftAux_apply, liftAux_apply, InductionBimodule.val_op_smul, map_smulₛₗ, Corner.coe_smul,
+    mul_smul]
+
+/-- The `B`-linear map `Be ⊗_A N → Q`, `be ⊗ n ↦ be • g n`, induced by a `φ`-semilinear map
+`g : N → eQ`. -/
+def lift (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) : he.Induction φ N →ₗ[B] Q where
+  toFun := TauCeti.BalancedTensorProduct.lift (liftAux g) (liftAux_balanced g)
+  map_add' := map_add _
+  map_smul' b x :=
+    TauCeti.BalancedTensorProduct.lift_smul_left (k := ℤ) (A := A) (M := he.InductionBimodule φ)
+      (N := N) B _ _ (fun b x n ↦ by
+        rw [liftAux_apply, liftAux_apply, InductionBimodule.val_smul, mul_smul]) b x
+
+@[simp]
+theorem lift_tmul (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) (b : B) (n : N) :
+    lift g (tmul he φ b n) = b • (g n : Q) := by
+  refine (TauCeti.BalancedTensorProduct.lift_tmul (liftAux g) (liftAux_balanced g) _ n).trans ?_
+  rw [liftAux_apply, InductionBimodule.val_mk, mul_smul,
+    he.smul_eq_self_of_mem_smul_top (g n).property]
+
+/-- Every `B`-linear map out of `Be ⊗_A N` sends `e ⊗ n` into the piece `e • Q`. -/
+theorem apply_tmul_one_mem_smul_top (f : he.Induction φ N →ₗ[B] Q) (n : N) :
+    f (tmul he φ 1 n) ∈ e • (⊤ : Submodule ℤ Q) :=
+  he.mem_smul_top_iff_smul_eq_self.2 (by rw [← map_smul, smul_tmul, mul_one, tmul_self])
+
+/-- **The universal property of induction.** `B`-linear maps `Be ⊗_A N → Q` correspond to
+`φ`-semilinear maps `N → eQ`, by restriction along `n ↦ e ⊗ n`. -/
+def liftEquiv : (N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) ≃ (he.Induction φ N →ₗ[B] Q) where
+  toFun := lift
+  invFun f :=
+    { toFun n := ⟨f (tmul he φ 1 n), apply_tmul_one_mem_smul_top f n⟩
+      map_add' n n' := Subtype.ext ((congrArg f (tmul_add 1 n n')).trans (map_add f _ _))
+      map_smul' a n := Subtype.ext ((congrArg f (one_tmul_smul a n)).trans (map_smul f _ _)) }
+  left_inv g := LinearMap.ext fun n ↦ Subtype.ext (by
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, lift_tmul, one_smul])
+  right_inv f := hom_ext fun n ↦ by
+    simp only [lift_tmul, LinearMap.coe_mk, AddHom.coe_mk, one_smul]
+
+@[simp]
+theorem liftEquiv_apply (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) : liftEquiv g = lift g := (rfl)
+
+@[simp]
+theorem coe_liftEquiv_symm_apply (f : he.Induction φ N →ₗ[B] Q) (n : N) :
+    (liftEquiv.symm f n : Q) = f (tmul he φ 1 n) := (rfl)
+
+section Map
+
+variable {N' N'' : Type*} [AddCommGroup N'] [Module A N'] [AddCommGroup N''] [Module A N'']
+
+variable (he φ) in
+/-- The `B`-linear map `Be ⊗_A N → Be ⊗_A N'`, `be ⊗ n ↦ be ⊗ g n`, induced by an `A`-linear
+map. -/
+def map (g : N →ₗ[A] N') : he.Induction φ N →ₗ[B] he.Induction φ N' :=
+  lift ((includeRight he φ N').comp g)
+
+@[simp]
+theorem map_tmul (g : N →ₗ[A] N') (b : B) (n : N) :
+    map he φ g (tmul he φ b n) = tmul he φ b (g n) := by
+  simp [map, smul_tmul]
+
+@[simp]
+theorem map_id : map he φ (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
+  hom_ext fun n ↦ by simp
+
+theorem map_comp (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
+    map he φ (g'.comp g) = (map he φ g').comp (map he φ g) :=
+  hom_ext fun n ↦ by simp
+
+theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map he φ g' :=
+  hom_ext fun n ↦ by simp [tmul_add]
+
+end Map
+
+/-! ### Induction as a functor, and Frobenius reciprocity -/
+
+variable (he φ)
+
+/-- **Induction** `N ↦ Be ⊗_A N` along a ring homomorphism `φ : A →+* eBe` into a corner ring, as
+a functor `ModuleCat A ⥤ ModuleCat B`. -/
+-- Exposed so that elements of `(functor he φ).obj N` can be written as tensors in `Be ⊗_A N`.
+@[expose]
+noncomputable def functor : ModuleCat.{v} A ⥤ ModuleCat.{max u₂ v} B where
+  obj N := ModuleCat.of B (he.Induction φ N)
+  map g := ModuleCat.ofHom (map he φ g.hom)
+  map_id _ := ModuleCat.hom_ext map_id
+  map_comp g g' := ModuleCat.hom_ext (map_comp g.hom g'.hom)
+
+@[simp]
+theorem functor_obj (N : ModuleCat.{v} A) :
+    (functor he φ).obj N = ModuleCat.of B (he.Induction φ N) := (rfl)
+
+@[simp]
+theorem functor_map_hom {N N' : ModuleCat.{v} A} (g : N ⟶ N') :
+    ((functor he φ).map g).hom = map he φ g.hom := (rfl)
+
+instance : (functor.{u₁, u₂, v} he φ).Additive where
+  map_add {_ _ g g'} := ModuleCat.hom_ext (map_add g.hom g'.hom)
+
+/-- Morphisms out of an induced module are morphisms into a restriction: the categorical form of
+`IsIdempotentElem.Induction.liftEquiv`. -/
+private noncomputable def adjunctionHomEquiv (N : ModuleCat.{max u₂ v} A)
+    (M : ModuleCat.{max u₂ v} B) :
+    (ModuleCat.of B (he.Induction φ N) ⟶ M) ≃
+      (N ⟶ (ModuleCat.restrictScalars φ).obj (he.cornerFunctor.obj M)) :=
+  (ModuleCat.homEquiv.trans liftEquiv.symm).trans
+    (ModuleCat.semilinearMapAddEquiv φ N (he.cornerFunctor.obj M)).toEquiv
+
+private theorem coe_adjunctionHomEquiv_apply {N : ModuleCat.{max u₂ v} A}
+    {M : ModuleCat.{max u₂ v} B} (f : ModuleCat.of B (he.Induction φ N) ⟶ M) (n : N) :
+    (e • (⊤ : Submodule ℤ M)).subtype (adjunctionHomEquiv.{u₁, u₂, v} he φ N M f n) =
+      f (tmul he φ 1 n) := (rfl)
+
+private theorem adjunctionHomEquiv_symm_apply_tmul {N : ModuleCat.{max u₂ v} A}
+    {M : ModuleCat.{max u₂ v} B}
+    (g : N ⟶ (ModuleCat.restrictScalars φ).obj (he.cornerFunctor.obj M)) (b : B) (n : N) :
+    (adjunctionHomEquiv.{u₁, u₂, v} he φ N M).symm g (tmul he φ b n) =
+      b • (e • (⊤ : Submodule ℤ M)).subtype (g n) :=
+  lift_tmul _ b n
+
+/-- **Frobenius reciprocity**: induction `N ↦ Be ⊗_A N` along `φ : A →+* eBe` is left adjoint to
+restriction `M ↦ eM`, the piece `eM` being an `A`-module through `φ`. -/
+noncomputable def adjunction :
+    functor.{u₁, u₂, max u₂ v} he φ ⊣
+      he.cornerFunctor.{max u₂ v} ⋙ ModuleCat.restrictScalars.{max u₂ v} φ :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := adjunctionHomEquiv.{u₁, u₂, v} he φ
+      homEquiv_naturality_left_symm g h := ModuleCat.hom_ext (hom_ext fun n ↦
+        (adjunctionHomEquiv_symm_apply_tmul he φ (g ≫ h) 1 n).trans
+          ((adjunctionHomEquiv_symm_apply_tmul he φ h 1 (g n)).symm.trans
+            (congrArg _ (map_tmul g.hom 1 n).symm)))
+      homEquiv_naturality_right g h := by
+        ext n
+        exact Subtype.ext ((coe_adjunctionHomEquiv_apply he φ (g ≫ h) n).trans
+          ((congrArg h (coe_adjunctionHomEquiv_apply he φ g n).symm).trans
+            (he.coe_cornerFunctor_map_hom_apply h _).symm)) }
+
+/-- Frobenius reciprocity sends `f : Be ⊗_A N → M` to `n ↦ f(e ⊗ n)`. Not `@[simp]`: the type of
+its left-hand side mentions the composite restriction functor, which `simp` unfolds. -/
+theorem coe_adjunction_homEquiv_apply {N : ModuleCat.{max u₂ v} A} {M : ModuleCat.{max u₂ v} B}
+    (f : (functor he φ).obj N ⟶ M) (n : N) :
+    ((adjunction.{u₁, u₂, v} he φ).homEquiv N M f n).val =
+      f (tmul he φ 1 n) := by
+  rw [adjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  exact coe_adjunctionHomEquiv_apply he φ f n
+
+/-- The inverse of Frobenius reciprocity sends `g : N → eM` to `be ⊗ n ↦ be • g n`. Not
+`@[simp]`, for the same reason. -/
+theorem adjunction_homEquiv_symm_apply_tmul {N : ModuleCat.{max u₂ v} A}
+    {M : ModuleCat.{max u₂ v} B}
+    (g : N ⟶ (ModuleCat.restrictScalars φ).obj (he.cornerFunctor.obj M)) (b : B) (n : N) :
+    ((adjunction.{u₁, u₂, v} he φ).homEquiv N M).symm g (tmul he φ b n) = b • (g n).val := by
+  rw [adjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  exact adjunctionHomEquiv_symm_apply_tmul he φ g b n
+
+end Induction
+
+end IsIdempotentElem
