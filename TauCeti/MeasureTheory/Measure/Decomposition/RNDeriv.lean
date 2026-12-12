@@ -138,6 +138,20 @@ theorem rnDeriv_le_inv_of_smul_le {μ ν : Measure α} [SigmaFinite ν] {c : ℝ
   simpa only [smul_smul, ENNReal.inv_mul_cancel hc ENNReal.coe_ne_top, one_smul] using
     smul_le_smul_left (c : ℝ≥0∞)⁻¹ h
 
+/-- A lower bound in terms of a nonnegative real multiple bounds the density above. -/
+theorem rnDeriv_le_inv_of_nnreal_smul_le {p q : Measure α} [SigmaFinite q]
+    {a : ℝ≥0} (hpq : a • p ≤ q) : ∀ᵐ x ∂q, p.rnDeriv q x ≤ (a : ℝ≥0∞)⁻¹ := by
+  apply rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a)
+  rwa [Measure.coe_nnreal_smul]
+
+/-- A measure dominated after scaling by a positive constant is σ-finite
+when the dominating measure is σ-finite. -/
+theorem sigmaFinite_of_nnreal_smul_le {p q : Measure α} [SigmaFinite q]
+    {a : ℝ≥0} (ha : a ≠ 0) (hpq : a • p ≤ q) : SigmaFinite p := by
+  have : SigmaFinite (a • p) := sigmaFinite_of_le q hpq
+  simpa only [smul_smul, inv_mul_cancel₀ ha, one_smul] using
+    (inferInstance : SigmaFinite (a⁻¹ • (a • p)))
+
 /-- A measure with `μ ≤ M • ν`, for a σ-finite `ν` and `0 ≤ M`, is `f ν` for a measurable density
 `f` with `0 ≤ f ≤ M` everywhere. -/
 theorem exists_eq_withDensity_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {M : ℝ} (hM : 0 ≤ M)

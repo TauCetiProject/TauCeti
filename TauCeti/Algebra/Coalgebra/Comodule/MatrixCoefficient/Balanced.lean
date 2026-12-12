@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.End
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 import Mathlib.LinearAlgebra.Contraction
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.DoubleCommutant
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trace
@@ -45,19 +47,31 @@ only for the double commutant theorem, and cannot be dropped: the standard two-d
 representation of the group of invertible upper triangular matrices has only scalar
 endomorphisms, hence no balancing relations, but its coefficient space has dimension three.
 
-The balanced tensor product is described here by its relations and its universal property, not
-as a quotient module.
+The comodule endomorphisms of `M` form a ring `E`, acting on `M` by evaluation and on `M*` on
+the right by precomposition, and the balancing relations are the relations of the balanced tensor
+product `M* ⊗_E M`, the module `TauCeti.BalancedTensorProduct` over this ring
+(`TauCeti.Comodule.balancedTensorRelations_eq_balancingSubmodule`). The matrix coefficient map
+descends to it (`TauCeti.Comodule.balancedMatrixCoefficientTensor`), and for a finite-dimensional
+completely reducible comodule over a field the descended map is an isomorphism onto the
+coefficient space (`TauCeti.Comodule.balancedMatrixCoefficientEquiv`).
 
 ## Main declarations
 
 * `TauCeti.Comodule.balancingSubmodule`: the relations `φ ⊗ f m - (φ ∘ f) ⊗ m` in `M* ⊗ M`, for
   comodule endomorphisms `f`.
+* `TauCeti.Comodule.balancedTensorRelations_eq_balancingSubmodule`: the balancing relations are
+  the relations of the tensor product of `M*` and `M` balanced over the ring of comodule
+  endomorphisms of `M`.
+* `TauCeti.Comodule.balancedMatrixCoefficientTensor`: the matrix coefficient map on that balanced
+  tensor product.
 * `TauCeti.Comodule.ker_matrixCoefficientTensor`: for a finite-dimensional completely reducible
-  comodule over a field, they span the kernel of the matrix coefficient map.
+  comodule over a field, the balancing relations span the kernel of the matrix coefficient map.
 * `TauCeti.Comodule.matrixCoefficientTensor_eq_iff`: two tensors have the same matrix coefficient
   exactly when they differ by balancing relations.
 * `TauCeti.Comodule.exists_comp_matrixCoefficientTensor_eq_iff`: the linear maps which factor
   through the matrix coefficient map are the balanced ones.
+* `TauCeti.Comodule.balancedMatrixCoefficientEquiv`: for such a comodule, the balanced tensor
+  product of `M*` and `M` is the coefficient space of `M`.
 
 ## References
 
@@ -109,6 +123,72 @@ theorem balancingSubmodule_le_ker_matrixCoefficientTensor :
   intro f φ m
   rw [LinearMap.mem_ker, map_sub, matrixCoefficientTensor_tmul, matrixCoefficientTensor_tmul,
     matrixCoefficient_map, sub_self]
+
+variable (R C M) in
+/-- The balancing relations of a right comodule `M` are the relations defining the tensor
+product of `M*` and `M` balanced over the ring of comodule endomorphisms of `M`, which acts on
+`M` by evaluation and on `M*` by precomposition. -/
+theorem balancedTensorRelations_eq_balancingSubmodule :
+    balancedTensorRelations R (Hom R C M M) (Module.Dual R M) M = balancingSubmodule R C M := by
+  refine le_antisymm ?_ (balancingSubmodule_le_iff.mpr fun f φ m ↦ ?_)
+  · rw [balancedTensorRelations_def, Submodule.span_le]
+    rintro _ ⟨f, φ, m, rfl⟩
+    -- The two families of generators differ by a sign. The additive group structure of `M* ⊗ M`
+    -- is given explicitly: unification does not find it.
+    have h := @Submodule.neg_mem R (Module.Dual R M ⊗[R] M) _ TensorProduct.addCommGroup _
+      (balancingSubmodule R C M) _ (tmul_sub_comp_tmul_mem_balancingSubmodule f φ m)
+    rwa [@neg_sub _ TensorProduct.addCommGroup.toDivisionAddCommMonoid.toSubtractionMonoid] at h
+  · rw [← BalancedTensorProduct.mkQ_eq_zero_iff, map_sub, BalancedTensorProduct.mkQ_tmul,
+      BalancedTensorProduct.mkQ_tmul, sub_eq_zero, ← Hom.smul_def,
+      ← BalancedTensorProduct.balance, Hom.op_smul_dual]
+
+variable (R C M) in
+/-- The matrix coefficient map on the tensor product `M* ⊗_E M` of `M*` and `M` balanced over the
+ring `E` of comodule endomorphisms of `M`. It sends `φ ⊗ m` to the matrix coefficient
+`(φ ⊗ id) ρ(m)`. -/
+def balancedMatrixCoefficientTensor :
+    BalancedTensorProduct R (Hom R C M M) (Module.Dual R M) M →ₗ[R] C :=
+  BalancedTensorProduct.lift (matrixCoefficientBilinear (R := R) (C := C) (M := M))
+    fun f φ m ↦ by
+      rw [Hom.op_smul_dual, Hom.smul_def, matrixCoefficientBilinear_apply_apply,
+        matrixCoefficientBilinear_apply_apply, matrixCoefficient_map]
+
+/-- The balanced matrix coefficient map on a pure tensor is the matrix coefficient. -/
+@[simp]
+theorem balancedMatrixCoefficientTensor_tmul (φ : Module.Dual R M) (m : M) :
+    balancedMatrixCoefficientTensor R C M (BalancedTensorProduct.tmul R (Hom R C M M) φ m) =
+      matrixCoefficient (C := C) φ m :=
+  BalancedTensorProduct.lift_tmul _ _ φ m
+
+/-- The balanced matrix coefficient map on the image of a tensor of `M* ⊗ M` is its matrix
+coefficient. -/
+@[simp]
+theorem balancedMatrixCoefficientTensor_mkQ (z : Module.Dual R M ⊗[R] M) :
+    balancedMatrixCoefficientTensor R C M (BalancedTensorProduct.mkQ R (Hom R C M M) z) =
+      matrixCoefficientTensor (C := C) z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul φ m =>
+    rw [BalancedTensorProduct.mkQ_tmul, balancedMatrixCoefficientTensor_tmul,
+      matrixCoefficientTensor_tmul]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+
+variable (R C M) in
+/-- The matrix coefficient map is the quotient map to the balanced tensor product followed by the
+balanced matrix coefficient map. -/
+@[simp]
+theorem balancedMatrixCoefficientTensor_comp_mkQ :
+    balancedMatrixCoefficientTensor R C M ∘ₗ BalancedTensorProduct.mkQ R (Hom R C M M) =
+      matrixCoefficientTensor (R := R) (C := C) (M := M) :=
+  LinearMap.ext balancedMatrixCoefficientTensor_mkQ
+
+variable (R C M) in
+/-- The range of the balanced matrix coefficient map is the coefficient space. -/
+theorem range_balancedMatrixCoefficientTensor :
+    LinearMap.range (balancedMatrixCoefficientTensor R C M) =
+      matrixCoefficientSubmodule (R := R) (C := C) (M := M) := by
+  rw [← range_matrixCoefficientTensor, ← balancedMatrixCoefficientTensor_comp_mkQ,
+    LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.mpr (BalancedTensorProduct.mkQ_surjective R (Hom R C M M)))]
 
 /-- Under `M* ⊗ M → End M`, the balancing relations contain every commutator of a comodule
 endomorphism with a linear endomorphism. -/
@@ -180,6 +260,45 @@ theorem exists_comp_matrixCoefficientTensor_eq_iff (hM : IsCompletelyReducible k
   rw [LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule (M := Module.Dual k M ⊗[k] M),
     ker_matrixCoefficientTensor hM, balancingSubmodule_le_iff]
   simp only [LinearMap.mem_ker, map_sub, sub_eq_zero]
+
+/-- For a finite-dimensional completely reducible comodule over any field, the matrix coefficient
+map is injective on the tensor product of `M*` and `M` balanced over the comodule endomorphisms
+of `M`. -/
+theorem balancedMatrixCoefficientTensor_injective (hM : IsCompletelyReducible k C M) :
+    Function.Injective (balancedMatrixCoefficientTensor k C M) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  obtain ⟨z, rfl⟩ := BalancedTensorProduct.mkQ_surjective k (Hom k C M M) x
+  rwa [balancedMatrixCoefficientTensor_mkQ, ← LinearMap.mem_ker, ker_matrixCoefficientTensor hM,
+    ← balancedTensorRelations_eq_balancingSubmodule, ← BalancedTensorProduct.mkQ_eq_zero_iff] at hx
+
+/-- **The coefficient space of a completely reducible comodule is the balanced tensor product.**
+For a finite-dimensional completely reducible comodule `M` over any field, for instance a simple
+comodule, the matrix coefficient map identifies the tensor product `M* ⊗_E M` of `M*` and `M`
+balanced over the ring `E` of comodule endomorphisms of `M` with the coefficient space of `M`. -/
+noncomputable def balancedMatrixCoefficientEquiv (hM : IsCompletelyReducible k C M) :
+    BalancedTensorProduct k (Hom k C M M) (Module.Dual k M) M ≃ₗ[k]
+      matrixCoefficientSubmodule (R := k) (C := C) (M := M) :=
+  LinearEquiv.ofInjective (balancedMatrixCoefficientTensor k C M)
+      (balancedMatrixCoefficientTensor_injective hM) ≪≫ₗ
+    LinearEquiv.ofEq _ _ (range_balancedMatrixCoefficientTensor k C M)
+
+/-- The identification of the balanced tensor product with the coefficient space is the balanced
+matrix coefficient map on underlying vectors. -/
+@[simp]
+theorem coe_balancedMatrixCoefficientEquiv (hM : IsCompletelyReducible k C M)
+    (x : BalancedTensorProduct k (Hom k C M M) (Module.Dual k M) M) :
+    (balancedMatrixCoefficientEquiv hM x : C) = balancedMatrixCoefficientTensor k C M x :=
+  (rfl)
+
+/-- The inverse identification sends the matrix coefficient of `φ` and `m` to `φ ⊗ m`. -/
+@[simp]
+theorem balancedMatrixCoefficientEquiv_symm_matrixCoefficient (hM : IsCompletelyReducible k C M)
+    (φ : Module.Dual k M) (m : M) :
+    (balancedMatrixCoefficientEquiv hM).symm
+        ⟨matrixCoefficient (C := C) φ m, matrixCoefficient_mem_submodule φ m⟩ =
+      BalancedTensorProduct.tmul k (Hom k C M M) φ m := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact Subtype.ext (by simp)
 
 end Field
 

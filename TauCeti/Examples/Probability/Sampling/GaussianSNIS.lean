@@ -72,6 +72,12 @@ theorem gaussian_wide_rnDeriv :
       fun x ↦ ENNReal.ofReal (2 * exp (-3 * x ^ 2 / 8)) := by
   simpa only [weight_eq] using gaussian_wide_rnDeriv_weight
 
+private theorem weighted_pdf (x : ℝ) :
+    weight x ^ 2 * gaussianPDF 0 4 x = ENNReal.ofReal (4 / √7) * gaussianPDF 0 (4 / 7) x := by
+  simp only [weight_eq, gaussianPDF_def]
+  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
+    ← ENNReal.ofReal_mul (by positivity), gaussian_wide_squared_weight]
+
 private theorem gauss_weighted_integral (g : ℝ → ℝ≥0∞) (hg : Measurable g) :
     (∫⁻ x, weight x ^ 2 * g x ∂gaussianReal 0 4) =
       ENNReal.ofReal (4 / √7) * ∫⁻ x, g x ∂gaussianReal 0 (4 / 7) := by
@@ -84,12 +90,15 @@ private theorem gauss_weighted_integral (g : ℝ → ℝ≥0∞) (hg : Measurabl
   rw [← lintegral_const_mul _ (show Measurable (fun x ↦ gaussianPDF 0 (4 / 7) x * g x) from
       (measurable_gaussianPDF _ _).mul hg)]
   refine lintegral_congr fun x ↦ ?_
-  rw [← mul_assoc, ← mul_assoc]
-  congr 1
-  rw [mul_comm (gaussianPDF 0 4 x)]
-  simp only [weight_eq, gaussianPDF_def]
-  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), gaussian_wide_squared_weight]
+  rw [← mul_assoc, mul_comm (gaussianPDF 0 4 x), weighted_pdf, mul_assoc]
+
+private theorem integrable_centered_sq {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (h₂ : Integrable (fun x : ℝ ↦ x ^ 2) μ) (h₄ : Integrable (fun x : ℝ ↦ x ^ 4) μ) :
+    Integrable (fun x : ℝ ↦ (x ^ 2 - 1) ^ 2) μ := by
+  convert (h₄.sub (h₂.const_mul 2)).add (integrable_const 1) using 1
+  ext x
+  simp only [Pi.add_apply, Pi.sub_apply]
+  ring
 
 private theorem centered_sq_integral {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (h₂ : Integrable (fun x : ℝ ↦ x ^ 2) μ) (h₄ : Integrable (fun x : ℝ ↦ x ^ 4) μ) :
@@ -101,7 +110,6 @@ private theorem centered_sq_integral {μ : Measure ℝ} [IsProbabilityMeasure μ
     (h₂.const_mul 2), integral_const_mul, integral_const, probReal_univ, one_smul]
 
 private theorem gauss_snis_of_moments (hmean : (∫ x, x ^ 2 ∂gaussianReal 0 1) = 1)
-    (hint : Integrable (fun x : ℝ ↦ (x ^ 2 - 1) ^ 2) (gaussianReal 0 (4 / 7)))
     (hm : (∫ x, (x ^ 2 - 1) ^ 2 ∂gaussianReal 0 (4 / 7)) = 41 / 49) :
     snisAsymptoticVariance (gaussianReal 0 1) (gaussianReal 0 4) (fun x ↦ x ^ 2) =
       ENNReal.ofReal (164 / (49 * √7)) := by
@@ -115,6 +123,8 @@ private theorem gauss_snis_of_moments (hmean : (∫ x, x ^ 2 ∂gaussianReal 0 1
       have hnorm (x : ℝ) : ‖x ^ 2 - 1‖ₑ ^ 2 = ENNReal.ofReal ((x ^ 2 - 1) ^ 2) := by
         rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), Real.norm_eq_abs, sq_abs]
       simp_rw [hnorm]
+      have hint := integrable_centered_sq (integrable_pow_gaussianReal 0 (4 / 7) 2)
+        (integrable_pow_gaussianReal 0 (4 / 7) 4)
       rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ sq_nonneg _), hm,
         ← ENNReal.ofReal_mul (by positivity)]
       congr 1
@@ -122,9 +132,11 @@ private theorem gauss_snis_of_moments (hmean : (∫ x, x ^ 2 ∂gaussianReal 0 1
 
 private theorem centered_sq_gaussian (v : ℝ≥0) :
     (∫ x, (x ^ 2 - 1) ^ 2 ∂gaussianReal 0 v) = 3 * (v : ℝ) ^ 2 - 2 * v + 1 := by
+  have h4 : (∫ x, x ^ 4 ∂gaussianReal 0 v) = 3 * (v : ℝ) ^ 2 := by
+    simpa using integral_sub_pow_four_gaussianReal 0 v
   rw [centered_sq_integral (integrable_pow_gaussianReal 0 v 2)
-    (integrable_pow_gaussianReal 0 v 4), integral_sq_gaussianReal]
-  simpa using congrArg (fun z : ℝ ↦ z - 2 * (v : ℝ) + 1) (integral_sub_pow_four_gaussianReal 0 v)
+    (integrable_pow_gaussianReal 0 v 4), integral_sq_gaussianReal, h4]
+  ring
 
 /-- For target N(0,1), proposal N(0,4) and observable x², the self-normalized
 asymptotic variance is 164/(49√7), strictly below the plain variance 2. -/
@@ -137,15 +149,8 @@ theorem gaussian_wide_snis_variance :
   have hmean : (∫ x, x ^ 2 ∂gaussianReal 0 1) = 1 := by simp [integral_sq_gaussianReal]
   constructor
   · apply gauss_snis_of_moments hmean
-    · have h₄ := integrable_pow_gaussianReal 0 (4 / 7) 4
-      have h₂ := integrable_pow_gaussianReal 0 (4 / 7) 2
-      have h := (h₄.sub (h₂.const_mul 2)).add (integrable_const 1)
-      convert h using 1
-      ext x
-      simp only [Pi.add_apply, Pi.sub_apply]
-      ring
-    · rw [centered_sq_gaussian]
-      norm_num
+    rw [centered_sq_gaussian]
+    norm_num
   · have hplain : variance (fun x : ℝ ↦ x ^ 2) (gaussianReal 0 1) = 2 := by
       rw [variance_eq_integral (by fun_prop), hmean, centered_sq_gaussian]
       norm_num

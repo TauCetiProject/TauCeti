@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.ImportanceSampling.SelfNormalized
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Defensive importance sampling
@@ -32,11 +33,6 @@ namespace TauCeti.Probability
 
 variable {α : Type*} [MeasurableSpace α]
 
-private theorem rnDeriv_le_inv_of_nnreal_smul_le {p q : Measure α} [SigmaFinite q]
-    {a : ℝ≥0} (hpq : a • p ≤ q) : ∀ᵐ x ∂q, p.rnDeriv q x ≤ (a : ℝ≥0∞)⁻¹ := by
-  apply rnDeriv_le_inv_of_smul_le (μ := p) (ν := q) (c := a)
-  rwa [Measure.coe_nnreal_smul]
-
 /-- A proposal dominating a nonnegative fraction of the target bounds the self-normalized
 asymptotic variance by the target variance divided by that fraction. -/
 theorem snisAsymptoticVariance_le_div_of_smul_le {p q : Measure α} [SigmaFinite q]
@@ -53,11 +49,6 @@ theorem snisAsymptoticVariance_defensive_le (p r : Measure α) {a : ℝ≥0}
     snisAsymptoticVariance p (a • p + (1 - a) • r) f ≤ evariance f p / a :=
   snisAsymptoticVariance_le_div_of_smul_le (le_add_of_nonneg_right (Measure.zero_le _)) hf
 
-private theorem evariance_div_eq_lintegral (p : Measure α) (f : α → ℝ) {a : ℝ≥0} (ha : a ≠ 0) :
-    evariance f p / a = ∫⁻ x, (a : ℝ≥0∞)⁻¹ * ‖f x - ∫ y, f y ∂p‖ₑ ^ 2 ∂p := by
-  rw [evariance, div_eq_mul_inv, mul_comm, lintegral_const_mul' _ _
-    (ENNReal.inv_ne_top.mpr (ENNReal.coe_ne_zero.mpr ha))]
-
 /-- For a finite target variance, the defensive bound is attained exactly when the likelihood
 ratio reaches its upper bound wherever the observable differs from its target mean. -/
 theorem snisAsymptoticVariance_eq_div_iff {p q : Measure α}
@@ -65,10 +56,7 @@ theorem snisAsymptoticVariance_eq_div_iff {p q : Measure α}
     {f : α → ℝ} (hf : AEMeasurable f q) (hfinite : evariance f p ≠ ∞) :
     snisAsymptoticVariance p q f = evariance f p / a ↔
       ∀ᵐ x ∂p, f x = ∫ y, f y ∂p ∨ p.rnDeriv q x = (a : ℝ≥0∞)⁻¹ := by
-  have : SigmaFinite p := by
-    have : SigmaFinite (a • p) := sigmaFinite_of_le q hpq
-    simpa only [smul_smul, inv_mul_cancel₀ ha, one_smul] using
-      (inferInstance : SigmaFinite (a⁻¹ • (a • p)))
+  have : SigmaFinite p := sigmaFinite_of_nnreal_smul_le ha hpq
   have hac : p ≪ q := (absolutelyContinuous_smul (ENNReal.coe_ne_zero.mpr ha)).trans
     (Measure.absolutelyContinuous_of_le hpq)
   let c := (a : ℝ≥0∞)⁻¹
