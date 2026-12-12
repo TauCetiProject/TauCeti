@@ -437,27 +437,14 @@ theorem contDiff_normalizedVortexKernelEquiv_symm_uncurry :
       (c' : Fin m → ℂ) ↦ normalizedVortex c' p.2.2) :=
     contDiff_normalizedVortex_uncurry.comp (contDiff_snd.prodMk (contDiff_snd.comp
       (contDiff_snd.comp contDiff_fst)))
-  have hu : ContDiff ℝ ∞ (Function.uncurry fun (p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ) (z : ℂ) ↦
-      gaugeVelocity hm p.1 p.2.1 z) :=
-    (contDiff_gaugeVelocity_uncurry hm).comp
-      (contDiff_fst.fst.prodMk (contDiff_fst.snd.fst.prodMk contDiff_snd))
-  have hdu (w : ℂ) : ContDiff ℝ ∞ fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
-      fderiv ℝ (gaugeVelocity hm p.1 p.2.1) p.2.2 w :=
-    (hu.fderiv (contDiff_snd.comp contDiff_snd) le_rfl).clm_apply contDiff_const
-  have hu' : ContDiff ℝ ∞ fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
-      gaugeVelocity hm p.1 p.2.1 p.2.2 :=
-    contDiff_gaugeVelocity_uncurry hm
-  have hx (i : Fin 4) : ContDiff ℝ ∞ fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
-      normalizedVortex p.1 p.2.2 i :=
-    contDiff_euclidean.1 (contDiff_normalizedVortex_uncurry.comp
-      (contDiff_fst.prodMk (contDiff_snd.comp contDiff_snd))) i
-  refine ((hy.fderiv contDiff_fst le_rfl).clm_apply (contDiff_fst.comp contDiff_snd)).sub
-    (contDiff_euclidean.2 fun i ↦ ?_)
-  fin_cases i
-  · simpa using (hdu 1).neg
-  · simpa using (hdu Complex.I).neg
-  · simpa using (hu'.mul (hx 3)).neg
-  · simpa using hu'.mul (hx 2)
+  -- The gauge part is the parametric infinitesimal gauge action over the parameters `(c, v)`.
+  have hd := contDiff_parametric_gaugeDirection (P := (Fin m → ℂ) × (Fin m → ℂ)) (n := ∞)
+    (x := fun q ↦ normalizedVortex q.1) (f := fun q ↦ gaugeVelocity hm q.1 q.2)
+    (contDiff_normalizedVortex_uncurry.comp (contDiff_fst.fst.prodMk contDiff_snd))
+    ((contDiff_gaugeVelocity_uncurry hm).comp
+      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd)))
+  exact ((hy.fderiv contDiff_fst le_rfl).clm_apply (contDiff_fst.comp contDiff_snd)).sub
+    (hd.comp ((contDiff_fst.prodMk contDiff_snd.fst).prodMk contDiff_snd.snd))
 
 end GaugeVelocity
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingVortex
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Residual
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
+import TauCeti.Analysis.PDE.Vortex.FramedGauge.GaugeLaplacian
 
 /-!
 # The residual of the corrected moving vortices
