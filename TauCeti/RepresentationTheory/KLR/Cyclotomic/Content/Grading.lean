@@ -90,16 +90,42 @@ theorem val_decompose_contentGradedPiece [Fact P.IsHomogeneous] (ν : I →₀ �
     inferInstanceAs (GradedAlgebra (contentGradedPiece P Λ ν))
   exact IsIdempotentElem.val_decompose_grading _ _ _ _
 
+/-- The fixed-content quotient map preserves each homogeneous piece for all parameters. -/
+theorem contentMkAlgHom_mem_contentGradedPiece (ν : I →₀ ℕ) {d : ℤ}
+    {x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner}
+    (hx : x ∈ QuiverHeckeAlgebra.contentGradedPiece P ν d) :
+    contentMkAlgHom (Λ := Λ) ν x ∈ contentGradedPiece P Λ ν d := by
+  rw [mem_contentGradedPiece_iff, val_contentMkAlgHom_apply]
+  exact mkAlgHom_mem_gradedPiece ((QuiverHeckeAlgebra.mem_contentGradedPiece_iff P ν d x).mp hx)
+
+/-- The degree-`d` piece of `R^Λ(ν)` is the image of the degree-`d` piece of `R(ν)`. -/
+theorem contentGradedPiece_eq_map (ν : I →₀ ℕ) (d : ℤ) :
+    contentGradedPiece P Λ (n := n) ν d =
+      (QuiverHeckeAlgebra.contentGradedPiece P ν d).map (contentMkAlgHom ν).toLinearMap := by
+  have hf : contentMkAlgHom (P := P) (n := n) (Λ := Λ) ν =
+      (isIdempotentElem_contentIdempotent ν).cornerAlgHom
+        (isIdempotentElem_mkAlgHom_contentIdempotent ν) mkAlgHom rfl := by
+    apply AlgHom.ext
+    intro x
+    apply Subtype.ext
+    exact (val_contentMkAlgHom_apply ν x).trans
+      (IsIdempotentElem.val_cornerAlgHom_apply _ _ _ _ x).symm
+  rw [hf]
+  ext x
+  have h := congrArg (fun M => x ∈ M)
+    ((isIdempotentElem_contentIdempotent ν).grading_map
+      (QuiverHeckeAlgebra.gradedPiece P n) (contentIdempotent_mem_gradedPiece P ν) mkAlgHom d)
+  simpa only [mem_contentGradedPiece_iff, QuiverHeckeAlgebra.mem_contentGradedPiece_iff,
+    IsIdempotentElem.mem_grading_iff, mem_gradedPiece_iff, Submodule.mem_map,
+    AlgHom.toLinearMap_apply, Subtype.ext_iff, val_contentMkAlgHom_apply,
+    IsIdempotentElem.val_cornerAlgHom_apply] using (iff_of_eq h)
+
 /-- The quotient from a fixed-content quiver Hecke algebra to its cyclotomic quotient is graded. -/
 def contentMkGradedAlgHom [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :
     QuiverHeckeAlgebra.contentGradedPiece P (n := n) ν →ₐᵍ[k]
       contentGradedPiece P Λ (n := n) ν where
   __ := contentMkAlgHom ν
-  map_mem := by
-    intro d x hx
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-      mem_contentGradedPiece_iff, val_contentMkAlgHom_apply]
-    exact mkAlgHom_mem_gradedPiece ((QuiverHeckeAlgebra.mem_contentGradedPiece_iff P ν d x).mp hx)
+  map_mem := contentMkAlgHom_mem_contentGradedPiece P Λ ν
 
 @[simp]
 theorem contentMkGradedAlgHom_toAlgHom [Fact P.IsHomogeneous] (ν : I →₀ ℕ) :

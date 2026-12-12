@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Basic
-import TauCeti.RingTheory.Idempotents.Lifting
+import TauCeti.RingTheory.Idempotents.Lifting.Basic
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
 import TauCeti.Topology.LocallyConstant.Comap
 

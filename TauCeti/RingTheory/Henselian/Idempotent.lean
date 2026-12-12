@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Artinian.Module
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+import TauCeti.Algebra.Ring.SpectralIdempotent
 import TauCeti.LinearAlgebra.Matrix.Charpoly.LinearMap
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.Quotient.Defs
@@ -98,18 +99,12 @@ theorem IsArtinianRing.isLocalRing_of_forall_isIdempotentElem [IsArtinianRing S]
   have hm : s ^ (m + 1) * y = s ^ m :=
     calc s ^ (m + 1) * y = s * (s ^ (n + 1) * y) := by simp only [m]; ring
       _ = s ^ m := by rw [hy, pow_succ']
-  have hpow : ∀ k, s ^ (m + k) * y ^ k = s ^ m := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc s ^ (m + (k + 1)) * y ^ (k + 1) = s ^ (m + 1) * y * (s ^ k * y ^ k) := by ring
-        _ = s ^ (m + k) * y ^ k := by rw [hm]; ring
-        _ = s ^ m := ih
+  have hpow (k : ℕ) : s ^ (m + k) * y ^ k = s ^ m := by
+    simpa only [mul_pow, ← mul_assoc, ← pow_add] using
+      TauCeti.pow_mul_mul_pow_of_pow_succ_mul_eq hm k
   have hidem : IsIdempotentElem (s ^ m * y ^ m) := by
-    rw [IsIdempotentElem]
-    calc s ^ m * y ^ m * (s ^ m * y ^ m) = s ^ (m + m) * y ^ m * y ^ m := by ring
-      _ = s ^ m * y ^ m := by rw [hpow]
+    simpa only [mul_pow] using
+      (Commute.all s y).isIdempotentElem_mul_pow_of_pow_succ_mul_eq hm
   rcases h _ hidem with h0 | h1
   · right
     refine IsNilpotent.isUnit_one_sub ⟨m, ?_⟩

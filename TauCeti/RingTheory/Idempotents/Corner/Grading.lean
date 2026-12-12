@@ -62,6 +62,25 @@ theorem compress_mem_grading {i : ι} {x : A} (hx : x ∈ 𝒜 i) :
 
 end GradedMonoid
 
+include he₀ in
+/-- Taking the corner at a degree-zero idempotent commutes with taking the image of each
+homogeneous piece under an algebra homomorphism. -/
+theorem grading_map {B : Type*} [Semiring B] [Algebra R B] [SetLike.GradedMonoid 𝒜]
+    (f : A →ₐ[R] B) (i : ι) :
+    (he.map f).grading (fun j => (𝒜 j).map f.toLinearMap) i =
+      (he.grading 𝒜 i).map (he.cornerAlgHom (he.map f) f rfl).toLinearMap := by
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨b, hb, hbx⟩ := Submodule.mem_map.mp hx
+    refine Submodule.mem_map.mpr ⟨he.compress b, he.compress_mem_grading 𝒜 he₀ hb, ?_⟩
+    change he.cornerAlgHom (he.map f) f rfl (he.compress b) = x
+    change f b = x.val at hbx
+    rw [he.cornerAlgHom_compress, hbx, (he.map f).compress_val]
+  · intro x hx
+    obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.mp hx
+    exact Submodule.mem_map.mpr ⟨a.val, ha,
+      (he.val_cornerAlgHom_apply (he.map f) f rfl a).symm⟩
+
 variable [DecidableEq ι] [GradedAlgebra 𝒜]
 
 include he₀
