@@ -158,8 +158,10 @@ def artinMonomialBasis (R : Type*) [CommRing R] : (n : ℕ) →
     rw [artinBasisStep_apply, ih, Fin.prod_univ_succ]
     simp [artinExponentSuccEquiv_symm_apply, AlgEquiv.symm_trans_apply, map_prod, map_pow]
 
-/-- An Artin basis monomial is homogeneous for every constant integer weight. -/
-theorem artinMonomialBasis_isWeightedHomogeneous (a : ArtinExponent n) (c : ℤ) :
+/-- An Artin basis monomial is homogeneous for every constant weight
+in an additive commutative monoid. -/
+theorem artinMonomialBasis_isWeightedHomogeneous {M : Type*} [AddCommMonoid M]
+    (a : ArtinExponent n) (c : M) :
     (artinMonomialBasis R n a).IsWeightedHomogeneous (fun _ ↦ c)
       (∑ i : Fin n, (a i : ℕ) • c) := by
   rw [artinMonomialBasis_apply]
@@ -170,7 +172,7 @@ theorem artinMonomialBasis_isWeightedHomogeneous (a : ArtinExponent n) (c : ℤ)
 that Artin monomial's degree from the requested degree. -/
 @[simp]
 theorem artinMonomialBasis_repr_weightedHomogeneousComponent
-    (c d : ℤ) (p : MvPolynomial (Fin n) R) (a : ArtinExponent n) :
+    {M : Type*} [AddCommGroup M] (c d : M) (p : MvPolynomial (Fin n) R) (a : ArtinExponent n) :
     ((artinMonomialBasis R n).repr (weightedHomogeneousComponent (fun _ ↦ c) d p) a :
         MvPolynomial (Fin n) R) =
       weightedHomogeneousComponent (fun _ ↦ c) (d - ∑ i : Fin n, (a i : ℕ) • c)
@@ -188,20 +190,20 @@ theorem artinMonomialBasis_repr_weightedHomogeneousComponent
       (weightedHomogeneousSubmodule R (fun _ : Fin n ↦ c))
       (a := f) (i := d - ∑ j : Fin n, (i j : ℕ) • c)
       (artinMonomialBasis_isWeightedHomogeneous R n i c)
-    simpa only [sub_add_cancel, ← DirectSum.Decomposition.decompose'_eq,
-      weightedDecomposition.decompose'_apply] using h
+    simpa only [sub_add_cancel, coe_decompose_weightedHomogeneousSubmodule] using h
   have hsum : weightedHomogeneousComponent (fun _ ↦ c) d p = ∑ i, q i • b i := by
     conv_lhs => rw [← b.sum_repr p]
-    simp only [map_sum, Subalgebra.smul_def, smul_eq_mul, hm]
-    rfl
+    simp only [map_sum, Subalgebra.smul_def, smul_eq_mul, hm, q]
   rw [hsum, b.repr_sum_self]
 
 /-- The Artin coefficient of a homogeneous polynomial has the complementary degree. -/
 theorem artinMonomialBasis_repr_isWeightedHomogeneous
-    {p : MvPolynomial (Fin n) R} {c d : ℤ}
+    {M : Type*} [AddCommGroup M]
+    {p : MvPolynomial (Fin n) R} {c d : M}
     (hp : p.IsWeightedHomogeneous (fun _ ↦ c) d) (a : ArtinExponent n) :
     ((artinMonomialBasis R n).repr p a : MvPolynomial (Fin n) R).IsWeightedHomogeneous
       (fun _ ↦ c) (d - ∑ i : Fin n, (a i : ℕ) • c) := by
+  classical
   have h := artinMonomialBasis_repr_weightedHomogeneousComponent R n c d p a
   rw [hp.weightedHomogeneousComponent_same] at h
   rw [h]

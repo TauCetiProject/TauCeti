@@ -74,7 +74,7 @@ theorem mem_gradedPiece_iff_matrixAlgEquiv {a : NilHeckeAlgebra R n} {d : ℤ} :
     intro i j
     apply Subtype.val_injective
     rw [matrixAlgEquiv_proj_apply, (ha i j).weightedHomogeneousComponent_same]
-  rw [← h]
-  exact (DirectSum.decompose (gradedPiece R n) a d).property
+  rw [← h, GradedAlgebra.proj_apply]
+  exact SetLike.coe_mem _
 
 end TauCeti.NilHeckeAlgebra
