@@ -159,7 +159,7 @@ theorem IsDPMorphism.isPDNilpotent_iff_of_injective {f : R →+* S} (hf : IsDPMo
 theorem isPDNilpotent_ofRingEquiv {e : R ≃+* S} (h : I.map e = J) (hI : DividedPowers I) :
     (ofRingEquiv h hI).IsPDNilpotent ↔ hI.IsPDNilpotent := by
   simp only [isPDNilpotent_iff, pdFiltration_ofRingEquiv h hI,
-    Ideal.map_eq_bot_iff_of_injective e.injective]
+    Ideal.map_eq_bot_iff_of_injective (f := (e : R →+* S)) e.injective]
 
 end Map
 

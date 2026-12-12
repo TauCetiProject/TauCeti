@@ -359,7 +359,8 @@ theorem _root_.SchwartzMap.toLp_fourierMultiplierCLM_eq (hg : g.HasTemperateGrow
       (SchwartzMap.smulLeftCLM F g (𝓕 f)).toLp 2 := by
     apply Lp.ext
     filter_upwards [coeFn_lpSMul (r := 2) (hg'.toLp g) (𝓕 (f.toLp 2)), hg'.coeFn_toLp,
-      (𝓕 f).coeFn_toLp 2, (SchwartzMap.smulLeftCLM F g (𝓕 f)).coeFn_toLp 2] with x h₁ h₂ h₃ h₄
+      (𝓕 f).coeFn_toLp two_ne_zero,
+      (SchwartzMap.smulLeftCLM F g (𝓕 f)).coeFn_toLp two_ne_zero] with x h₁ h₂ h₃ h₄
     rw [SchwartzMap.toLp_fourier_eq] at h₁
     simp [h₁, h₂, h₃, h₄, SchwartzMap.smulLeftCLM_apply_apply hg]
   rw [fourierMultiplierCLM_apply, this, SchwartzMap.toLp_fourierInv_eq,
@@ -375,8 +376,8 @@ theorem _root_.SchwartzMap.toLp_eq_fourierMultiplierCLM_of_fourier_eq_smul {f g 
   rw [fourierMultiplierCLM_apply, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
   congr 1
   apply Lp.ext
-  filter_upwards [(𝓕 g).coeFn_toLp 2, coeFn_lpSMul (r := 2) m ((𝓕 f).toLp 2), hm,
-    (𝓕 f).coeFn_toLp 2] with ξ h₁ h₂ h₃ h₄
+  filter_upwards [(𝓕 g).coeFn_toLp two_ne_zero, coeFn_lpSMul (r := 2) m ((𝓕 f).toLp 2), hm,
+    (𝓕 f).coeFn_toLp two_ne_zero] with ξ h₁ h₂ h₃ h₄
   rw [h₁, h₂, Pi.smul_apply', h₃, h₄, h]
 
 /-- **Translation is modulation on the Fourier side.** For `f ∈ L²`, the `L²` Fourier transform of
@@ -400,8 +401,9 @@ theorem coeFn_fourier_translateLp (h : E) (f : Lp F 2 (volume : Measure E)) :
   rw [SchwartzMap.toLpCLM_apply, ← hf]
   apply Lp.ext
   filter_upwards [Measure.coeFn_translateLp (mu := (volume : Measure E)) h (f.toLp 2),
-    (f.compSubConstCLM ℂ (-h)).coeFn_toLp 2,
-    (measurePreserving_add_right volume h).quasiMeasurePreserving.ae (f.coeFn_toLp 2 volume)]
+    (f.compSubConstCLM ℂ (-h)).coeFn_toLp two_ne_zero,
+    (measurePreserving_add_right volume h).quasiMeasurePreserving.ae
+      (f.coeFn_toLp two_ne_zero volume)]
     with x h₁ h₂ h₃
   rw [h₁, h₂, Function.comp_apply, h₃, SchwartzMap.compSubConstCLM_apply, sub_neg_eq_add]
 
@@ -426,12 +428,13 @@ theorem fourierMultiplierCLM_toTemperedDistribution_eq (hg : g.HasTemperateGrowt
 all of `L²` by density. -/
 private theorem coeFn_fourierMultiplierCLM_toLp_toLp (σ : 𝓢(E, ℂ)) (φ : 𝓢(E, F)) :
     fourierMultiplierCLM F (σ.toLp ∞) (φ.toLp 2) =ᵐ[volume] fun x ↦ ∫ y, 𝓕⁻ σ (x - y) • φ y := by
-  -- `σ.toLp ∞` is by definition the symbol `(σ.memLp ∞).toLp σ` of the comparison theorem.
+  -- `σ.toLp ∞` is by definition the symbol `(σ.memLp ∞ _).toLp σ` of the comparison theorem.
   have h : fourierMultiplierCLM F (σ.toLp ∞) (φ.toLp 2) =
       (SchwartzMap.fourierMultiplierCLM F σ φ).toLp 2 :=
-    SchwartzMap.toLp_fourierMultiplierCLM_eq σ.hasTemperateGrowth (σ.memLp ∞) φ
+    SchwartzMap.toLp_fourierMultiplierCLM_eq σ.hasTemperateGrowth (σ.memLp ∞ ENNReal.top_ne_zero) φ
   rw [h]
-  filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.fourierMultiplierCLM F σ φ) 2] with x hx
+  filter_upwards [SchwartzMap.coeFn_toLp (SchwartzMap.fourierMultiplierCLM F σ φ) two_ne_zero]
+    with x hx
   rw [hx, SchwartzMap.fourierMultiplierCLM_apply_eq_integral]
 
 /-- The `L²` multiplier with a Schwartz symbol `σ` is convolution with the Schwartz kernel
@@ -445,7 +448,7 @@ theorem _root_.SchwartzMap.coeFn_fourierMultiplierCLM_toLp (σ : 𝓢(E, ℂ))
     (f : Lp F 2 (volume : Measure E)) :
     fourierMultiplierCLM F (σ.toLp ∞) f =ᵐ[volume] fun x ↦ ∫ y, 𝓕⁻ σ (x - y) • f y := by
   have hK : ∀ x, MemLp (fun y ↦ 𝓕⁻ σ (x - y)) 2 volume := fun x ↦
-    ((𝓕⁻ σ).memLp 2 volume).comp_measurePreserving (volume.measurePreserving_sub_left x)
+    ((𝓕⁻ σ).memLp 2 two_ne_zero volume).comp_measurePreserving (volume.measurePreserving_sub_left x)
   -- Approximate `f` by Schwartz functions `u n`; along a subsequence `T_σ (u n) → T_σ f` almost
   -- everywhere, while the kernel integrals converge at every point.
   obtain ⟨u, hu⟩ : ∃ u : ℕ → 𝓢(E, F), Tendsto (fun n ↦ (u n).toLp 2) atTop (𝓝 f) := by
@@ -465,7 +468,7 @@ theorem _root_.SchwartzMap.coeFn_fourierMultiplierCLM_toLp (σ : 𝓢(E, ℂ))
     filter_upwards [coeFn_fourierMultiplierCLM_toLp_toLp σ (u n)] with x hx
     rw [hx]
     refine integral_congr_ae ?_
-    filter_upwards [SchwartzMap.coeFn_toLp (u n) 2] with y hy
+    filter_upwards [SchwartzMap.coeFn_toLp (u n) two_ne_zero] with y hy
     rw [hy]
   filter_upwards [hae, hsch] with x hx hxs
   refine tendsto_nhds_unique hx ?_
@@ -942,7 +945,8 @@ theorem convolutionLp_eq_fourierMultiplierCLM (hk : Integrable k)
     have h := convolutionLp_ae_eq_convolution (p := 2) ENNReal.ofNat_ne_top hk
       (Lp.memLp (φ.toLp 2))
     rw [Lp.toLp_coeFn] at h
-    exact h.trans (.of_eq (convolution_congr _ (EventuallyEq.refl _ k) (φ.coeFn_toLp 2)))
+    refine h.trans (.of_eq ?_)
+    exact convolution_congr _ (EventuallyEq.refl _ k) (φ.coeFn_toLp (p := 2) two_ne_zero volume)
   have hh₁ : Integrable (k ⋆ (φ : E → F)) := hk.integrable_convolution _ φ.integrable
   have hh₂ : MemLp (k ⋆ (φ : E → F)) 2 := (Lp.memLp _).ae_eq hconv
   have hS : convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume (φ.toLp 2) = hh₂.toLp _ :=
@@ -953,7 +957,7 @@ theorem convolutionLp_eq_fourierMultiplierCLM (hk : Integrable k)
     rw [Lp.fourier_fourierMultiplierCLM, SchwartzMap.toLp_fourier_eq]
     refine Lp.ext ?_
     filter_upwards [hh₁.coeFn_fourier_toLp hh₂, Lp.coeFn_lpSMul (r := 2) m ((𝓕 φ).toLp 2),
-      (𝓕 φ).coeFn_toLp 2, hm] with ξ hhξ hmξ hφξ hkξ
+      (𝓕 φ).coeFn_toLp two_ne_zero, hm] with ξ hhξ hmξ hφξ hkξ
     rw [hhξ, hmξ, Pi.smul_apply', hkξ, hφξ, Real.fourier_convolution_eq hk φ.integrable,
       SchwartzMap.fourier_coe]
   rw [hS]
@@ -968,7 +972,8 @@ theorem coeFn_fourier_convolutionLp (hk : Integrable k) (f : Lp F 2 (volume : Me
       fun ξ ↦ 𝓕 (fun x ↦ (k x : ℂ)) ξ • (𝓕 f : Lp F 2 (volume : Measure E)) ξ := by
   have hki : Integrable (fun x ↦ (k x : ℂ)) := hk.ofReal
   have hk' : MemLp (𝓕 (fun x ↦ (k x : ℂ))) ∞ volume :=
-    (eLpNorm_fourier_top_le _).trans_lt (memLp_one_iff_integrable.2 hki).eLpNorm_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2
+      ((eLpNorm_fourier_top_le _).trans_lt (memLp_one_iff_integrable.2 hki).eLpNorm_lt_top)
   have h := congr($(convolutionLp_eq_fourierMultiplierCLM (F := F) hk hk'.coeFn_toLp) f)
   rw [coe_restrictScalars'] at h
   rw [h]
