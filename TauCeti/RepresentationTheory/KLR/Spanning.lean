@@ -9,6 +9,8 @@ public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.GroupTheory.Coxeter.NilCoxeter
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
 # Straightening in quiver Hecke algebras
@@ -26,7 +28,8 @@ the whole algebra (`QuiverHeckeAlgebra.span_psi_mul_monomial_mul_e_eq_top`). Thi
 half of the quiver Hecke basis theorem, over every commutative ring and for all parameters.
 As a consequence, a surjective image of the quiver Hecke algebra is a finite module over the
 coefficient ring once the images of the dots generate a module-finite subalgebra
-(`QuiverHeckeAlgebra.finite_of_surjective_of_finite_adjoin_y`).
+(`QuiverHeckeAlgebra.finite_of_surjective_of_finite_adjoin_y`); since the dots commute, this
+holds once the image of each dot is integral (`QuiverHeckeAlgebra.finite_adjoin_range_comp_y`).
 For a single colour it recovers the nilHecke spanning theorem
 `TauCeti.NilHeckeAlgebra.span_range_dPerm`.
 
@@ -716,6 +719,18 @@ theorem span_psi_mul_monomial_mul_e_eq_top (ω : Equiv.Perm (Fin n) → List (Fi
   refine iSup_le fun m => ?_
   rw [crossingFiltration_eq_span ω hω hprod m]
   exact Submodule.span_mono fun _ ⟨w, _, a, i, h⟩ => ⟨(w, a, i), h⟩
+
+/-- The images of the dots under an algebra map out of a quiver Hecke algebra generate a
+module-finite subalgebra once each of them is integral over the coefficient ring: the dots
+commute. -/
+theorem finite_adjoin_range_comp_y {B : Type*} [Ring B] [Algebra k B]
+    (f : QuiverHeckeAlgebra P n →ₐ[k] B) (hf : ∀ r, IsIntegral k (f (y r))) :
+    Module.Finite k (Algebra.adjoin k (Set.range (f ∘ y))) := by
+  refine .of_fg ((Set.finite_range _).fg_adjoin_of_pairwise_commute ?_ ?_)
+  · rintro _ ⟨r, rfl⟩ _ ⟨t, rfl⟩ -
+    exact (commute_y r t).map f
+  · rintro _ ⟨r, rfl⟩
+    exact hf r
 
 /-- A surjective image of a quiver Hecke algebra on finitely many colours is a finite module
 over the coefficient ring once the images of the dots generate a module-finite subalgebra:
