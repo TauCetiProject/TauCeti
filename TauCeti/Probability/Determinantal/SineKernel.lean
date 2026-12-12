@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.Determinantal.KernelMatrix
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.Bochner.CharFun.PosDef
+import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
@@ -183,29 +184,6 @@ theorem posSemidef_sineKernel : Matrix.PosSemidef fun x y : ℝ ↦ (sineKernel 
 
 /-! ### The sine kernel as a Fourier projection -/
 
-/-- The sine kernel in the normalization of Mathlib's Fourier transform `𝓕`:
-`K(x, y) = ∫_{-1/2}^{1/2} e^{2πixξ} e^{-2πiyξ} dξ`. -/
-theorem ofReal_sineKernel_eq_setIntegral_exp_mul_exp (x y : ℝ) :
-    (sineKernel x y : ℂ) = ∫ ξ in Set.Ioc (-(1 / 2 : ℝ)) (1 / 2),
-      exp ((2 * Real.pi * x * ξ : ℝ) * I) * exp ((-2 * Real.pi * y * ξ : ℝ) * I) := by
-  have h2π : 2 * Real.pi ≠ 0 := by positivity
-  have hc := intervalIntegral.integral_comp_mul_left
-    (fun t : ℝ ↦ exp ((x - y : ℝ) * t * I)) h2π (a := -(1 / 2)) (b := 1 / 2)
-  have hlo : 2 * Real.pi * -(1 / 2) = -Real.pi := by ring
-  have hhi : 2 * Real.pi * (1 / 2) = Real.pi := by ring
-  rw [hlo, hhi] at hc
-  rw [ofReal_sineKernel_eq_integral, ← intervalIntegral.integral_of_le (by norm_num)]
-  have hfe (ξ : ℝ) : exp ((x - y : ℝ) * (2 * Real.pi * ξ : ℝ) * I) =
-      exp ((2 * Real.pi * x * ξ : ℝ) * I) * exp ((-2 * Real.pi * y * ξ : ℝ) * I) := by
-    rw [← exp_add]
-    congr 1
-    push_cast
-    ring
-  simp_rw [hfe] at hc
-  rw [hc, real_smul]
-  push_cast
-  ring
-
 /-- **The sine kernel is the Fourier projection onto the band `|ξ| ≤ 1/2`**: for integrable `f`,
 `∫ K(x, y) f y dy = ∫_{-1/2}^{1/2} e^{2πixξ} 𝓕 f ξ dξ`, where `𝓕 f ξ = ∫ e^{-2πiyξ} f y dy` is
 Mathlib's Fourier transform. That is, the integral operator of `K` multiplies the Fourier transform
@@ -213,23 +191,19 @@ by the indicator of `[-1/2, 1/2]` and inverts it. -/
 theorem integral_sineKernel_mul {f : ℝ → ℂ} (hf : Integrable f) (x : ℝ) :
     ∫ y, (sineKernel x y : ℂ) * f y =
       ∫ ξ in Set.Ioc (-(1 / 2 : ℝ)) (1 / 2), exp ((2 * Real.pi * x * ξ : ℝ) * I) * 𝓕 f ξ := by
-  set B := Set.Ioc (-(1 / 2 : ℝ)) (1 / 2)
-  have hint : Integrable (Function.uncurry fun (y ξ : ℝ) ↦
-      exp ((2 * Real.pi * x * ξ : ℝ) * I) * (exp ((-2 * Real.pi * y * ξ : ℝ) * I) * f y))
-      (volume.prod (volume.restrict B)) := by
-    refine (hf.norm.comp_fst _).mono' ?_ (Eventually.of_forall fun p ↦ ?_)
-    · refine (Continuous.aestronglyMeasurable (by fun_prop)).mul
-        ((Continuous.aestronglyMeasurable (by fun_prop)).mul hf.aestronglyMeasurable.comp_fst)
-    · simp only [Function.uncurry, norm_mul, norm_exp_ofReal_mul_I, one_mul, le_refl]
-  have hK (y : ℝ) : (sineKernel x y : ℂ) * f y = ∫ ξ in B,
-      exp ((2 * Real.pi * x * ξ : ℝ) * I) * (exp ((-2 * Real.pi * y * ξ : ℝ) * I) * f y) := by
-    rw [ofReal_sineKernel_eq_setIntegral_exp_mul_exp, ← integral_mul_const]
-    exact congrArg _ (funext fun ξ ↦ mul_assoc _ _ _)
-  simp_rw [hK]
-  rw [integral_integral_swap hint]
-  refine setIntegral_congr_fun measurableSet_Ioc fun ξ _ ↦ ?_
-  rw [integral_const_mul, Real.fourier_real_eq_integral_exp_smul]
-  simp_rw [smul_eq_mul]
+  have h := hf.intervalIntegral_fourierInv_fourier_eq_integral_sinc x (1 / 2)
+  rw [intervalIntegral.integral_of_le (by norm_num)] at h
+  rw [← integral_sub_left_eq_self (fun y ↦ (sineKernel x y : ℂ) * f y) volume x]
+  convert h.symm using 1
+  · refine integral_congr_ae (Eventually.of_forall fun u ↦ ?_)
+    have hu : Real.pi * (x - (x - u)) = 2 * Real.pi * (1 / 2) * u := by ring
+    dsimp only
+    rw [sineKernel_def, hu, smul_eq_mul]
+    push_cast
+    ring
+  · refine setIntegral_congr_fun measurableSet_Ioc fun ξ _ ↦ ?_
+    have hξ : 2 * Real.pi * (ξ * x) = 2 * Real.pi * x * ξ := by ring
+    rw [Circle.smul_def, Real.fourierChar_apply, hξ, smul_eq_mul]
 
 /-- **The quadratic form of the sine kernel** in Fourier terms: for integrable `f`,
 `∫∫ conj (f x) K(x, y) f y dy dx = ∫_{-1/2}^{1/2} |𝓕 f ξ|² dξ`, where
