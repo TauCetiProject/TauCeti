@@ -17,7 +17,8 @@ Let `F : C ⥤ D` be an additive functor between abelian categories, where `C` h
 injectives, and let `P` and `Q` be Serre classes in `C` and `D`. If every right derived functor
 `RⁿF` sends the objects of `P` into `Q`, then every `RⁿF` sends isomorphisms modulo `P` to
 isomorphisms modulo `Q` (`CategoryTheory.Functor.isoModSerre_rightDerived_map`). Equivalently,
-`RⁿF` followed by a localization of `D` at `Q` inverts the isomorphisms modulo `P`
+`RⁿF` followed by any functor out of `D` inverting the isomorphisms modulo `Q`, such as a
+localization of `D` at `Q`, inverts the isomorphisms modulo `P`
 (`CategoryTheory.Functor.isoModSerre_isInvertedBy_rightDerived_comp`), so it descends to the
 Serre quotients: Mathlib's `CategoryTheory.Localization.lift` gives a functor `C/P ⥤ D/Q`
 which commutes with `RⁿF` and the localization functors up to the isomorphism
@@ -39,14 +40,18 @@ isogeny categories of Chatzistamatiou–Rülling, the Serre quotients at bounded
 instance, when the sheaves of abelian groups on a site have enough injectives, the higher direct
 images `Rⁱf_*` along a morphism of sites (`CategoryTheory.Functor.sheafHigherDirectImage`) are
 right derived functors, so the image of `Rⁱf_* 𝓕` in the isogeny category depends only on the
-image of `𝓕` there: `Rⁱf_*(𝓕_ℚ) = (Rⁱf_* 𝓕)_ℚ`.
+image of `𝓕` there: the functor induced on the isogeny categories by
+`CategoryTheory.Localization.lift` sends `q 𝓕` to an object isomorphic to `q (Rⁱf_* 𝓕)`, where
+`q` denotes the localization functors (`CategoryTheory.Localization.fac`). This induced functor is
+defined degree by degree; it is not yet a derived functor on the isogeny categories.
 
 ## Main results
 
 * `CategoryTheory.Functor.isoModSerre_rightDerived_map`: if each `RⁿF` maps `P` into `Q`, then
   each `RⁿF` maps isomorphisms modulo `P` to isomorphisms modulo `Q`.
 * `CategoryTheory.Functor.isoModSerre_isInvertedBy_rightDerived_comp`: under the same
-  hypothesis, `RⁿF ⋙ L` inverts the isomorphisms modulo `P` for a localization `L` of `D` at `Q`.
+  hypothesis, `RⁿF ⋙ L` inverts the isomorphisms modulo `P` for any functor `L` inverting the
+  isomorphisms modulo `Q`, such as a localization of `D` at `Q`.
 * `CategoryTheory.Functor.isoModSerre_isBoundedTorsion_rightDerived_map`: right derived functors
   preserve isomorphisms up to bounded torsion.
 
@@ -106,14 +111,15 @@ theorem isoModSerre_rightDerived_map {X Y : C} {φ : X ⟶ Y} (hφ : P.isoModSer
     (F.isoModSerre_rightDerived_map_of_mono hPQ _ (hφ.2.isoModSerre_image_ι).2 n)
 
 /-- **Right derived functors descend to Serre quotients.** If every right derived functor `RⁿF`
-sends the objects of `P` into `Q`, then `RⁿF` followed by a localization of `D` at the
-isomorphisms modulo `Q` inverts the isomorphisms modulo `P`. Hence it factors, through
-`CategoryTheory.Localization.lift`, over any localization of `C` at the isomorphisms modulo
+sends the objects of `P` into `Q`, then `RⁿF` followed by any functor `L` inverting the
+isomorphisms modulo `Q`, for instance a localization of `D` at them
+(`CategoryTheory.Localization.inverts`), inverts the isomorphisms modulo `P`. Hence it factors,
+through `CategoryTheory.Localization.lift`, over any localization of `C` at the isomorphisms modulo
 `P`. -/
 theorem isoModSerre_isInvertedBy_rightDerived_comp {D' : Type*} [Category* D'] (L : D ⥤ D')
-    [L.IsLocalization Q.isoModSerre] (n : ℕ) :
+    (hL : Q.isoModSerre.IsInvertedBy L) (n : ℕ) :
     P.isoModSerre.IsInvertedBy (F.rightDerived n ⋙ L) :=
-  fun _ _ _ hφ ↦ Localization.inverts L Q.isoModSerre _ (F.isoModSerre_rightDerived_map hPQ hφ n)
+  fun _ _ _ hφ ↦ hL _ (F.isoModSerre_rightDerived_map hPQ hφ n)
 
 end
 

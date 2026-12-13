@@ -207,8 +207,9 @@ private lemma mono_rightDerived_zero_map_f : Mono ((F.rightDerived 0).map S.f) :
       (Plus.ι.obj (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj S.X₃))) 0 (-1)
       (by lia)).eq_of_src _ _)
   -- The second map of that sequence is `H⁰(RF⁺(S.f))`, which is `R⁰F(S.f)` up to isomorphism.
-  -- It is stated here through `Plus.homologyFunctor D 0`, which is by definition the shift by `0`
-  -- of `Plus.homologyFunctor D 0` used in `homologySequence_exact₁`, as for `plusHomologyδ`.
+  -- It is restated here through the `ℕ`-indexed `Plus.homologyFunctor D (0 : ℕ)`, which is
+  -- definitionally the shift-by-`0` form of `Plus.homologyFunctor D 0` appearing in
+  -- `homologySequence_exact₁`, as for `plusHomologyδ`.
   have : Mono ((Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙
       Plus.homologyFunctor D (0 : ℕ)).map S.f) := hmono
   rw [← Iso.inv_hom_id_app_assoc (F.rightDerivedFunctorPlusHomologyIso 0) S.X₁
