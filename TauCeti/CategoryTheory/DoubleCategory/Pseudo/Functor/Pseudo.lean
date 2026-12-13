@@ -320,6 +320,44 @@ theorem toOplax_mapCompNatTrans_comp_toLax (F : PseudoDoubleFunctor D E) :
   exact (PseudoDoubleCategory.vcomp_heq_vcomp _ _ rfl rfl (Iso.inv_hom_id _)
     (Iso.inv_hom_id _)).trans (heq_of_eq (F.mapComp X.fstLoose X.sndLoose).inv_hom_id)
 
+/-- The unit comparison of a pseudo double functor as a natural isomorphism
+`F.toFunctor ⋙ unit E ≅ unit D ⋙ F.mapLooseArrow`, with forward morphism
+`F.toLax.mapUnitNatTrans` and inverse `F.toOplax.mapUnitNatTrans`. -/
+def mapUnitNatIso (F : PseudoDoubleFunctor D E) :
+    F.toFunctor ⋙ PseudoDoubleCategory.unit E ≅
+      PseudoDoubleCategory.unit D ⋙ F.mapLooseArrow where
+  hom := F.toLax.mapUnitNatTrans
+  inv := F.toOplax.mapUnitNatTrans
+  hom_inv_id := F.toLax_mapUnitNatTrans_comp_toOplax
+  inv_hom_id := F.toOplax_mapUnitNatTrans_comp_toLax
+
+@[simp]
+theorem mapUnitNatIso_hom (F : PseudoDoubleFunctor D E) :
+    F.mapUnitNatIso.hom = F.toLax.mapUnitNatTrans := (rfl)
+
+@[simp]
+theorem mapUnitNatIso_inv (F : PseudoDoubleFunctor D E) :
+    F.mapUnitNatIso.inv = F.toOplax.mapUnitNatTrans := (rfl)
+
+/-- The composition comparison of a pseudo double functor as a natural isomorphism
+`F.mapComposablePair ⋙ hcompFunctor E ≅ hcompFunctor D ⋙ F.mapLooseArrow`, with forward
+morphism `F.toLax.mapCompNatTrans` and inverse `F.toOplax.mapCompNatTrans`. -/
+def mapCompNatIso (F : PseudoDoubleFunctor D E) :
+    F.mapComposablePair ⋙ PseudoDoubleCategory.hcompFunctor E ≅
+      PseudoDoubleCategory.hcompFunctor D ⋙ F.mapLooseArrow where
+  hom := F.toLax.mapCompNatTrans
+  inv := F.toOplax.mapCompNatTrans
+  hom_inv_id := F.toLax_mapCompNatTrans_comp_toOplax
+  inv_hom_id := F.toOplax_mapCompNatTrans_comp_toLax
+
+@[simp]
+theorem mapCompNatIso_hom (F : PseudoDoubleFunctor D E) :
+    F.mapCompNatIso.hom = F.toLax.mapCompNatTrans := (rfl)
+
+@[simp]
+theorem mapCompNatIso_inv (F : PseudoDoubleFunctor D E) :
+    F.mapCompNatIso.inv = F.toOplax.mapCompNatTrans := (rfl)
+
 -- The oplax comparisons are the forward maps of the pseudofunctor comparisons.
 @[simp]
 theorem toPseudofunctor_toOplax (F : PseudoDoubleFunctor D E) :
@@ -577,34 +615,20 @@ theorem id_toOplax : (id D).toOplax = OplaxDoubleFunctor.id D :=
     (fun m n ↦ heq_of_eq (by
       rw [toOplax_mapComp, id_mapComp, CellIso.refl_inv, OplaxDoubleFunctor.id_mapComp]))
 
-/-- The lax unit comparison transformation of `PseudoDoubleFunctor.id D` is the identity. -/
+/-- The unit comparison natural isomorphism of `PseudoDoubleFunctor.id D` is `Iso.refl`. -/
 @[simp]
-theorem id_toLax_mapUnitNatTrans :
-    (id D).toLax.mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) :=
-  eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapUnitNatTrans (id_toLax (D := D))).trans
+theorem id_mapUnitNatIso :
+    (id D).mapUnitNatIso = Iso.refl (PseudoDoubleCategory.unit D) :=
+  Iso.ext <| eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapUnitNatTrans (id_toLax (D := D))).trans
     (heq_of_eq (LaxDoubleFunctor.id_mapUnitNatTrans (D := D))))
 
-/-- The lax composition comparison transformation of `PseudoDoubleFunctor.id D` is the identity. -/
+/-- The composition comparison natural isomorphism of `PseudoDoubleFunctor.id D` is
+`Iso.refl`. -/
 @[simp]
-theorem id_toLax_mapCompNatTrans :
-    (id D).toLax.mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) :=
-  eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapCompNatTrans (id_toLax (D := D))).trans
+theorem id_mapCompNatIso :
+    (id D).mapCompNatIso = Iso.refl (PseudoDoubleCategory.hcompFunctor D) :=
+  Iso.ext <| eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapCompNatTrans (id_toLax (D := D))).trans
     (heq_of_eq (LaxDoubleFunctor.id_mapCompNatTrans (D := D))))
-
-/-- The oplax unit comparison transformation of `PseudoDoubleFunctor.id D` is the identity. -/
-@[simp]
-theorem id_toOplax_mapUnitNatTrans :
-    (id D).toOplax.mapUnitNatTrans = 𝟙 (PseudoDoubleCategory.unit D) :=
-  eq_of_heq ((congr_arg_heq OplaxDoubleFunctor.mapUnitNatTrans (id_toOplax (D := D))).trans
-    (heq_of_eq (OplaxDoubleFunctor.id_mapUnitNatTrans (D := D))))
-
-/-- The oplax composition comparison transformation of `PseudoDoubleFunctor.id D` is the
-identity. -/
-@[simp]
-theorem id_toOplax_mapCompNatTrans :
-    (id D).toOplax.mapCompNatTrans = 𝟙 (PseudoDoubleCategory.hcompFunctor D) :=
-  eq_of_heq ((congr_arg_heq OplaxDoubleFunctor.mapCompNatTrans (id_toOplax (D := D))).trans
-    (heq_of_eq (OplaxDoubleFunctor.id_mapCompNatTrans (D := D))))
 
 @[simp]
 theorem id_toPseudofunctor : (id D).toPseudofunctor = Pseudofunctor.id (LooseBicat D) := by
@@ -697,61 +721,25 @@ theorem comp_toOplax (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K)
       dsimp only [toOplax, comp, OplaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp]
       simp only [CellIso.trans_inv, PrelaxDoubleFunctor.mapGlobularIso_inv, Globular.comp_def]))
 
-/-- The lax unit comparison transformation of a composite pseudo double functor factors via
-whiskering of the constituent lax unit comparison transformations. -/
+/-- The unit comparison natural isomorphism of a composite pseudo double functor factors via
+whiskering of the constituent unit comparison natural isomorphisms. -/
 @[simp]
-theorem comp_toLax_mapUnitNatTrans (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
-    (F.comp G).toLax.mapUnitNatTrans =
-      Functor.whiskerLeft F.toLax.toFunctor G.toLax.mapUnitNatTrans ≫
-        Functor.whiskerRight F.toLax.mapUnitNatTrans G.toLax.mapLooseArrow := by
-  apply NatTrans.ext
-  funext a
-  rw [← NatTrans.congr_app (LaxDoubleFunctor.comp_mapUnitNatTrans F.toLax G.toLax) a]
-  dsimp only [toLax, comp, LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp]
-  simp only [LaxDoubleFunctor.mapUnitNatTrans_app, CellIso.trans_hom,
-    PrelaxDoubleFunctor.mapGlobularIso_hom, Globular.comp_def]
+theorem comp_mapUnitNatIso (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
+    (F.comp G).mapUnitNatIso =
+      Functor.isoWhiskerLeft F.toFunctor G.mapUnitNatIso ≪≫
+        Functor.isoWhiskerRight F.mapUnitNatIso G.mapLooseArrow :=
+  Iso.ext <| eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapUnitNatTrans (comp_toLax F G)).trans
+    (heq_of_eq (LaxDoubleFunctor.comp_mapUnitNatTrans F.toLax G.toLax)))
 
-/-- The lax composition comparison transformation of a composite pseudo double functor factors
-via whiskering of the constituent lax composition comparison transformations. -/
+/-- The composition comparison natural isomorphism of a composite pseudo double functor
+factors via whiskering of the constituent composition comparison natural isomorphisms. -/
 @[simp]
-theorem comp_toLax_mapCompNatTrans (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
-    (F.comp G).toLax.mapCompNatTrans =
-      Functor.whiskerLeft F.toLax.mapComposablePair G.toLax.mapCompNatTrans ≫
-        Functor.whiskerRight F.toLax.mapCompNatTrans G.toLax.mapLooseArrow := by
-  apply NatTrans.ext
-  funext X
-  rw [← NatTrans.congr_app (LaxDoubleFunctor.comp_mapCompNatTrans F.toLax G.toLax) X]
-  dsimp only [toLax, comp, LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp]
-  simp only [LaxDoubleFunctor.mapCompNatTrans_app, CellIso.trans_hom,
-    PrelaxDoubleFunctor.mapGlobularIso_hom, Globular.comp_def]
-
-/-- The oplax unit comparison transformation of a composite pseudo double functor factors via
-whiskering of the constituent oplax unit comparison transformations. -/
-@[simp]
-theorem comp_toOplax_mapUnitNatTrans (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
-    (F.comp G).toOplax.mapUnitNatTrans =
-      Functor.whiskerRight F.toOplax.mapUnitNatTrans G.toOplax.mapLooseArrow ≫
-        Functor.whiskerLeft F.toOplax.toFunctor G.toOplax.mapUnitNatTrans := by
-  apply NatTrans.ext
-  funext a
-  rw [← NatTrans.congr_app (OplaxDoubleFunctor.comp_mapUnitNatTrans F.toOplax G.toOplax) a]
-  dsimp only [toOplax, comp, OplaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp]
-  simp only [OplaxDoubleFunctor.mapUnitNatTrans_app, CellIso.trans_inv,
-    PrelaxDoubleFunctor.mapGlobularIso_inv, Globular.comp_def]
-
-/-- The oplax composition comparison transformation of a composite pseudo double functor factors
-via whiskering of the constituent oplax composition comparison transformations. -/
-@[simp]
-theorem comp_toOplax_mapCompNatTrans (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
-    (F.comp G).toOplax.mapCompNatTrans =
-      Functor.whiskerRight F.toOplax.mapCompNatTrans G.toOplax.mapLooseArrow ≫
-        Functor.whiskerLeft F.toOplax.mapComposablePair G.toOplax.mapCompNatTrans := by
-  apply NatTrans.ext
-  funext X
-  rw [← NatTrans.congr_app (OplaxDoubleFunctor.comp_mapCompNatTrans F.toOplax G.toOplax) X]
-  dsimp only [toOplax, comp, OplaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp]
-  simp only [OplaxDoubleFunctor.mapCompNatTrans_app, CellIso.trans_inv,
-    PrelaxDoubleFunctor.mapGlobularIso_inv, Globular.comp_def]
+theorem comp_mapCompNatIso (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :
+    (F.comp G).mapCompNatIso =
+      Functor.isoWhiskerLeft F.mapComposablePair G.mapCompNatIso ≪≫
+        Functor.isoWhiskerRight F.mapCompNatIso G.mapLooseArrow :=
+  Iso.ext <| eq_of_heq ((congr_arg_heq LaxDoubleFunctor.mapCompNatTrans (comp_toLax F G)).trans
+    (heq_of_eq (LaxDoubleFunctor.comp_mapCompNatTrans F.toLax G.toLax)))
 
 @[simp]
 theorem comp_toPseudofunctor (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor E K) :

@@ -459,37 +459,6 @@ theorem isIso_iff {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) :
       ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) :=
   (isIso_toPrelaxTightTrans_iff τ).symm.trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
 
-private theorem vcomp_compat_iff_looseArrow_hom {E : Type u₂} [Category.{v₂} E]
-    [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
-    {a b c d : E} {m : Loose a b} {p : Loose a b} {n : Loose c d} {n' : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d}
-    {α₁ : Globular m p} {α₂ : Cell p n' f g}
-    {β₁ : Cell m n f g} {β₂ : Globular n n'}
-    {φ₁ : (⟨a, b, m⟩ : LooseArrow.{u₂, v₂, w₂, x₂} E) ⟶ ⟨a, b, p⟩}
-    {φ₂ : (⟨a, b, p⟩ : LooseArrow.{u₂, v₂, w₂, x₂} E) ⟶ ⟨c, d, n'⟩}
-    {ψ₁ : (⟨a, b, m⟩ : LooseArrow.{u₂, v₂, w₂, x₂} E) ⟶ ⟨c, d, n⟩}
-    {ψ₂ : (⟨c, d, n⟩ : LooseArrow.{u₂, v₂, w₂, x₂} E) ⟶ ⟨c, d, n'⟩}
-    (hφ₁ : φ₁ = (⟨𝟙 a, 𝟙 b, α₁⟩ : (⟨a, b, m⟩ : LooseArrow E) ⟶ ⟨a, b, p⟩))
-    (hφ₂ : φ₂ = (⟨f, g, α₂⟩ : (⟨a, b, p⟩ : LooseArrow E) ⟶ ⟨c, d, n'⟩))
-    (hψ₁ : ψ₁ = (⟨f, g, β₁⟩ : (⟨a, b, m⟩ : LooseArrow E) ⟶ ⟨c, d, n⟩))
-    (hψ₂ : ψ₂ = (⟨𝟙 c, 𝟙 d, β₂⟩ : (⟨c, d, n⟩ : LooseArrow E) ⟶ ⟨c, d, n'⟩)) :
-    vcomp α₁ α₂ (Category.id_comp f) (Category.id_comp g) =
-        vcomp β₁ β₂ (Category.comp_id f) (Category.comp_id g) ↔
-      φ₁ ≫ φ₂ = ψ₁ ≫ ψ₂ := by
-  subst hφ₁ hφ₂ hψ₁ hψ₂
-  constructor
-  · intro h
-    refine LooseArrow.Hom.ext' ((Category.id_comp _).trans (Category.comp_id _).symm)
-      ((Category.id_comp _).trans (Category.comp_id _).symm) ?_
-    exact (PseudoDoubleCategory.vcomp_heq_vcomp _ _ rfl rfl (Category.id_comp _)
-      (Category.id_comp _)).trans ((heq_of_eq h).trans (PseudoDoubleCategory.vcomp_heq_vcomp
-        _ _ (Category.comp_id _) (Category.comp_id _) rfl rfl))
-  · intro h
-    have hc := congr_arg_heq (fun φ : (⟨a, b, m⟩ : LooseArrow E) ⟶ ⟨c, d, n'⟩ => φ.cell) h
-    exact eq_of_heq ((PseudoDoubleCategory.vcomp_heq_vcomp _ _ (Category.id_comp _)
-      (Category.id_comp _) rfl rfl).trans (hc.trans (PseudoDoubleCategory.vcomp_heq_vcomp
-        _ _ rfl rfl (Category.comp_id _) (Category.comp_id _))))
-
 /-- Unit compatibility of a prelax tight transformation between lax double functors expressed
 as a morphism equation in `LooseArrow E`. -/
 theorem mapUnit_compat_iff_looseArrow {F G : LaxDoubleFunctor D E}
@@ -498,16 +467,10 @@ theorem mapUnit_compat_iff_looseArrow {F G : LaxDoubleFunctor D E}
         vcomp (unitCell (τ.app a)) (G.mapUnit a) (Category.comp_id _) (Category.comp_id _) ↔
       F.mapUnitNatTrans.app a ≫
           τ.toLooseArrowNatTrans.app ((PseudoDoubleCategory.unit D).obj a) =
-        (PseudoDoubleCategory.unit E).map (τ.app a) ≫ G.mapUnitNatTrans.app a :=
-  vcomp_compat_iff_looseArrow_hom (E := E)
-    (φ₁ := F.mapUnitNatTrans.app a)
-    (φ₂ := τ.toLooseArrowNatTrans.app ((PseudoDoubleCategory.unit D).obj a))
-    (ψ₁ := (PseudoDoubleCategory.unit E).map (τ.app a))
-    (ψ₂ := G.mapUnitNatTrans.app a)
-    (LaxDoubleFunctor.mapUnitNatTrans_app F a)
-    (PrelaxTightTrans.toLooseArrowNatTrans_app τ ((PseudoDoubleCategory.unit D).obj a))
-    rfl
-    (LaxDoubleFunctor.mapUnitNatTrans_app G a)
+        (PseudoDoubleCategory.unit E).map (τ.app a) ≫ G.mapUnitNatTrans.app a := by
+  rw [LaxDoubleFunctor.mapUnitNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app,
+    PseudoDoubleCategory.unit_map, LaxDoubleFunctor.mapUnitNatTrans_app]
+  exact LooseArrow.Hom.vcomp_eq_iff_comp_eq _ _ _ _
 
 /-- Composition compatibility of a prelax tight transformation between lax double functors
 expressed as a morphism equation in `LooseArrow E`. -/
@@ -521,19 +484,11 @@ theorem mapComp_compat_iff_looseArrow {F G : LaxDoubleFunctor D E}
           τ.toLooseArrowNatTrans.app ((PseudoDoubleCategory.hcompFunctor D).obj ⟨a, b, c, m, n⟩) =
         (PseudoDoubleCategory.hcompFunctor E).map
             (τ.toComposablePairNatTrans.app ⟨a, b, c, m, n⟩) ≫
-          G.mapCompNatTrans.app ⟨a, b, c, m, n⟩ :=
-  vcomp_compat_iff_looseArrow_hom (E := E)
-    (φ₁ := F.mapCompNatTrans.app ⟨a, b, c, m, n⟩)
-    (φ₂ := τ.toLooseArrowNatTrans.app ((PseudoDoubleCategory.hcompFunctor D).obj ⟨a, b, c, m, n⟩))
-    (ψ₁ := (PseudoDoubleCategory.hcompFunctor E).map
-      (τ.toComposablePairNatTrans.app ⟨a, b, c, m, n⟩))
-    (ψ₂ := G.mapCompNatTrans.app ⟨a, b, c, m, n⟩)
-    (LaxDoubleFunctor.mapCompNatTrans_app F ⟨a, b, c, m, n⟩)
-    (PrelaxTightTrans.toLooseArrowNatTrans_app τ
-      ((PseudoDoubleCategory.hcompFunctor D).obj ⟨a, b, c, m, n⟩))
-    (by simp only [PrelaxTightTrans.toComposablePairNatTrans_app,
-      PseudoDoubleCategory.hcompFunctor_map]; rfl)
-    (LaxDoubleFunctor.mapCompNatTrans_app G ⟨a, b, c, m, n⟩)
+          G.mapCompNatTrans.app ⟨a, b, c, m, n⟩ := by
+  rw [LaxDoubleFunctor.mapCompNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app,
+    PrelaxTightTrans.toComposablePairNatTrans_app, PseudoDoubleCategory.hcompFunctor_map,
+    LaxDoubleFunctor.mapCompNatTrans_app]
+  exact LooseArrow.Hom.vcomp_eq_iff_comp_eq _ _ _ _
 
 end
 

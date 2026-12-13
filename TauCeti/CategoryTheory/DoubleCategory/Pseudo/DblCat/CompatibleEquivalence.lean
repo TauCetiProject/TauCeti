@@ -9,8 +9,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Doctrinal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
 import TauCeti.CategoryTheory.Adjunction.HEq
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Equivalence.HEq
-import TauCeti.CategoryTheory.Iso.HEq
 
 /-!
 # Unpacked equivalences in `DblCat`
@@ -85,174 +85,63 @@ theorem ext {F : D ⟶ E} {C₁ C₂ : CompatibleEquivalences F}
   subst ht hl
   rfl
 
-private theorem counitIso_hom_proj {F : D ⟶ E} (C : CompatibleEquivalences F)
+private theorem looseArrow_functor_comp_proj {F : D ⟶ E} (C : CompatibleEquivalences F)
     (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
-    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
-    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse)
-    (hunit : ∀ X : LooseArrow D,
-      P.map (C.looseArrow.unitIso.hom.app X) ≍ C.tight.unitIso.hom.app (P.obj X))
-    (Y : LooseArrow E) :
-    Q.map (C.looseArrow.counitIso.hom.app Y) ≍ C.tight.counitIso.hom.app (Q.obj Y) := by
-  have hL : C.looseArrow.functor ⋙ Q = P ⋙ C.tight.functor := by
-    rw [C.looseArrow_functor, C.tight_functor, hF]
-  have hs : P.obj (C.looseArrow.inverse.obj Y) = C.tight.inverse.obj (Q.obj Y) :=
-    Functor.congr_obj hinv Y
-  have hdom : Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
-      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
-    (Functor.congr_obj hL _).trans (congrArg C.tight.functor.obj hs)
-  let εQ : C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) ⟶ Q.obj Y :=
-    eqToHom hdom.symm ≫ Q.map (C.looseArrow.counitIso.hom.app Y)
-  have htri : P.map (C.looseArrow.unitIso.hom.app (C.looseArrow.inverse.obj Y)) ≫
-      P.map (C.looseArrow.inverse.map (C.looseArrow.counitIso.hom.app Y)) =
-      𝟙 (P.obj (C.looseArrow.inverse.obj Y)) := by
-    simp [← P.map_comp, CategoryTheory.Equivalence.unit_inverse_comp]
-  have hs' : P.obj (C.looseArrow.inverse.obj
-        (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y))) =
-      C.tight.inverse.obj (C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y))) :=
-    (Functor.congr_obj hinv _).trans (congrArg C.tight.inverse.obj hdom)
-  have hmap : P.map (C.looseArrow.inverse.map (C.looseArrow.counitIso.hom.app Y)) =
-      eqToHom hs' ≫ C.tight.inverse.map εQ ≫ eqToHom hs.symm := by
-    have hnat := Functor.congr_hom hinv (C.looseArrow.counitIso.hom.app Y)
-    dsimp only [Functor.comp_map] at hnat
-    have hq : Q.map (C.looseArrow.counitIso.hom.app Y) = eqToHom hdom ≫ εQ := by simp [εQ]
-    rw [hnat, hq, C.tight.inverse.map_comp, eqToHom_map]
-    simp [Category.assoc]
-  have hu : P.map (C.looseArrow.unitIso.hom.app (C.looseArrow.inverse.obj Y)) =
-      eqToHom hs ≫ C.tight.unitIso.hom.app (C.tight.inverse.obj (Q.obj Y)) ≫
-        eqToHom hs'.symm :=
-    (conj_eqToHom_iff_heq' _ _ hs hs'.symm).mpr
-      ((hunit (C.looseArrow.inverse.obj Y)).trans (by rw [hs]))
-  have hcancel : C.tight.unitIso.hom.app (C.tight.inverse.obj (Q.obj Y)) ≫
-      C.tight.inverse.map εQ = 𝟙 (C.tight.inverse.obj (Q.obj Y)) := by
-    rw [hu, hmap] at htri
-    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at htri
-    simpa [Category.assoc] using congrArg (eqToHom hs.symm ≫ · ≫ eqToHom hs) htri
-  have heq : εQ = C.tight.counitIso.hom.app (Q.obj Y) := by
-    apply C.tight.inverse.map_injective
-    apply (cancel_epi (C.tight.unitIso.hom.app (C.tight.inverse.obj (Q.obj Y)))).mp
-    exact hcancel.trans (C.tight.unit_inverse_comp (Q.obj Y)).symm
-  exact (conj_eqToHom_iff_heq' _ _ hdom rfl).mp (by dsimp only [εQ] at heq; rw [← heq]; simp)
+    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor) :
+    C.looseArrow.functor ⋙ Q = P ⋙ C.tight.functor := by
+  rw [C.looseArrow_functor, C.tight_functor, hF]
 
 /-- Left frame compatibility of the loose-arrow counit with the tight counit. -/
 theorem counitIso_hom_left {F : D ⟶ E} (C : CompatibleEquivalences F) (Y : LooseArrow E) :
     (C.looseArrow.counitIso.hom.app Y).left ≍ C.tight.counitIso.hom.app Y.src :=
-  C.counitIso_hom_proj (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src C.inverse_src C.unitIso_hom_left Y
+  C.looseArrow.map_counitIso_hom_heq_of_unit C.tight
+    (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
+    (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src)
+    C.inverse_src C.unitIso_hom_left Y
 
 /-- Right frame compatibility of the loose-arrow counit with the tight counit. -/
 theorem counitIso_hom_right {F : D ⟶ E} (C : CompatibleEquivalences F) (Y : LooseArrow E) :
     (C.looseArrow.counitIso.hom.app Y).right ≍ C.tight.counitIso.hom.app Y.tgt :=
-  C.counitIso_hom_proj (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt C.inverse_tgt C.unitIso_hom_right Y
-
-private theorem unitIso_inv_proj {F : D ⟶ E} (C : CompatibleEquivalences F)
-    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
-    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
-    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse)
-    (hunit : ∀ X : LooseArrow D,
-      P.map (C.looseArrow.unitIso.hom.app X) ≍ C.tight.unitIso.hom.app (P.obj X))
-    (X : LooseArrow D) :
-    P.map (C.looseArrow.unitIso.inv.app X) ≍ C.tight.unitIso.inv.app (P.obj X) := by
-  have hy : P.obj (C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)) =
-      C.tight.inverse.obj (C.tight.functor.obj (P.obj X)) :=
-    (Functor.congr_obj hinv _).trans (congrArg C.tight.inverse.obj <|
-      (Functor.congr_obj (congrArg (· ⋙ Q) C.looseArrow_functor) X).trans
-        ((Functor.congr_obj hF X).trans (Functor.congr_obj C.tight_functor.symm (P.obj X))))
-  exact Iso.inv_heq_of_hom_heq (I := Unit) (D := fun _ => D) (i := ()) (j := ())
-    (P.mapIso (C.looseArrow.unitIso.app X)) (C.tight.unitIso.app (P.obj X)) rfl
-    HEq.rfl (heq_of_eq hy) (hunit X)
-
-private theorem counitIso_inv_proj {F : D ⟶ E} (C : CompatibleEquivalences F)
-    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
-    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
-    (hinv : C.looseArrow.inverse ⋙ P = Q ⋙ C.tight.inverse)
-    (hcounit : ∀ Y : LooseArrow E,
-      Q.map (C.looseArrow.counitIso.hom.app Y) ≍ C.tight.counitIso.hom.app (Q.obj Y))
-    (Y : LooseArrow E) :
-    Q.map (C.looseArrow.counitIso.inv.app Y) ≍ C.tight.counitIso.inv.app (Q.obj Y) := by
-  have hx : Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
-      C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
-    (Functor.congr_obj (congrArg (· ⋙ Q) C.looseArrow_functor) _).trans
-      ((Functor.congr_obj hF _).trans ((congrArg F.obj (Functor.congr_obj hinv Y)).trans
-        (Functor.congr_obj C.tight_functor.symm _)))
-  exact Iso.inv_heq_of_hom_heq (I := Unit) (D := fun _ => E) (i := ()) (j := ())
-    (Q.mapIso (C.looseArrow.counitIso.app Y)) (C.tight.counitIso.app (Q.obj Y)) rfl
-    (heq_of_eq hx) HEq.rfl (hcounit Y)
+  C.looseArrow.map_counitIso_hom_heq_of_unit C.tight
+    (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
+    (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt)
+    C.inverse_tgt C.unitIso_hom_right Y
 
 /-- Left frame compatibility of the inverse of the loose-arrow unit with the inverse of the tight
 unit. -/
 theorem unitIso_inv_left {F : D ⟶ E} (C : CompatibleEquivalences F) (X : LooseArrow D) :
     (C.looseArrow.unitIso.inv.app X).left ≍ C.tight.unitIso.inv.app X.src :=
-  C.unitIso_inv_proj (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src C.inverse_src C.unitIso_hom_left X
+  C.looseArrow.map_unitIso_inv_heq C.tight
+    (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
+    (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src)
+    C.inverse_src (C.unitIso_hom_left X)
 
 /-- Right frame compatibility of the inverse of the loose-arrow unit with the inverse of the
 tight unit. -/
 theorem unitIso_inv_right {F : D ⟶ E} (C : CompatibleEquivalences F) (X : LooseArrow D) :
     (C.looseArrow.unitIso.inv.app X).right ≍ C.tight.unitIso.inv.app X.tgt :=
-  C.unitIso_inv_proj (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt C.inverse_tgt C.unitIso_hom_right X
+  C.looseArrow.map_unitIso_inv_heq C.tight
+    (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
+    (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt)
+    C.inverse_tgt (C.unitIso_hom_right X)
 
 /-- Left frame compatibility of the inverse of the loose-arrow counit with the inverse of the
 tight counit. -/
 theorem counitIso_inv_left {F : D ⟶ E} (C : CompatibleEquivalences F) (Y : LooseArrow E) :
     (C.looseArrow.counitIso.inv.app Y).left ≍ C.tight.counitIso.inv.app Y.src :=
-  C.counitIso_inv_proj (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src C.inverse_src C.counitIso_hom_left Y
+  C.looseArrow.map_counitIso_inv_heq C.tight
+    (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
+    (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src)
+    C.inverse_src (C.counitIso_hom_left Y)
 
 /-- Right frame compatibility of the inverse of the loose-arrow counit with the inverse of the
 tight counit. -/
 theorem counitIso_inv_right {F : D ⟶ E} (C : CompatibleEquivalences F) (Y : LooseArrow E) :
     (C.looseArrow.counitIso.inv.app Y).right ≍ C.tight.counitIso.inv.app Y.tgt :=
-  C.counitIso_inv_proj (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt C.inverse_tgt C.counitIso_hom_right Y
-
-private theorem unitIso_hom_proj_of_counit {F : D ⟶ E}
-    (tight : CategoryTheory.Equivalence D E)
-    (looseArrow : CategoryTheory.Equivalence (LooseArrow D) (LooseArrow E))
-    (htight : tight.functor = F.toFunctor)
-    (hloose : looseArrow.functor = F.toPrelaxDoubleFunctor.mapLooseArrow)
-    (P : LooseArrow D ⥤ D) (Q : LooseArrow E ⥤ E)
-    (hF : F.toPrelaxDoubleFunctor.mapLooseArrow ⋙ Q = P ⋙ F.toFunctor)
-    (hinv : looseArrow.inverse ⋙ P = Q ⋙ tight.inverse)
-    (hcounit : ∀ Y : LooseArrow E,
-      Q.map (looseArrow.counitIso.hom.app Y) ≍ tight.counitIso.hom.app (Q.obj Y))
-    (X : LooseArrow D) :
-    P.map (looseArrow.unitIso.hom.app X) ≍ tight.unitIso.hom.app (P.obj X) := by
-  have hL : looseArrow.functor ⋙ Q = P ⋙ tight.functor := by rw [hloose, htight, hF]
-  have hobj : Q.obj (looseArrow.functor.obj X) = tight.functor.obj (P.obj X) := by
-    simpa only [Functor.comp_obj] using Functor.congr_obj hL X
-  have hcod : P.obj (looseArrow.inverse.obj (looseArrow.functor.obj X)) =
-      tight.inverse.obj (tight.functor.obj (P.obj X)) :=
-    (Functor.congr_obj hinv _).trans (congrArg tight.inverse.obj hobj)
-  let ηP : P.obj X ⟶ tight.inverse.obj (tight.functor.obj (P.obj X)) :=
-    P.map (looseArrow.unitIso.hom.app X) ≫ eqToHom hcod
-  have htri : Q.map (looseArrow.functor.map (looseArrow.unitIso.hom.app X)) ≫
-      Q.map (looseArrow.counitIso.hom.app (looseArrow.functor.obj X)) =
-      𝟙 (Q.obj (looseArrow.functor.obj X)) := by simp [← Q.map_comp]
-  have hcod' : Q.obj (looseArrow.functor.obj (looseArrow.inverse.obj (looseArrow.functor.obj X))) =
-      tight.functor.obj (tight.inverse.obj (tight.functor.obj (P.obj X))) :=
-    (Functor.congr_obj hL _).trans (congrArg tight.functor.obj hcod)
-  have hmap : Q.map (looseArrow.functor.map (looseArrow.unitIso.hom.app X)) =
-      eqToHom hobj ≫ tight.functor.map ηP ≫ eqToHom hcod'.symm := by
-    have hnat := Functor.congr_hom hL (looseArrow.unitIso.hom.app X)
-    rw [Functor.comp_map, Functor.comp_map] at hnat
-    rw [hnat, tight.functor.map_comp, eqToHom_map]; simp [Category.assoc]
-  have hc : Q.map (looseArrow.counitIso.hom.app (looseArrow.functor.obj X)) =
-      eqToHom hcod' ≫ tight.counitIso.hom.app (tight.functor.obj (P.obj X)) ≫
-        eqToHom hobj.symm :=
-    (conj_eqToHom_iff_heq' _ _ hcod' hobj.symm).mpr
-      ((hcounit (looseArrow.functor.obj X)).trans (by rw [hobj]))
-  have hcancel : tight.functor.map ηP ≫ tight.counitIso.hom.app (tight.functor.obj (P.obj X)) =
-      𝟙 (tight.functor.obj (P.obj X)) := by
-    rw [hmap, hc] at htri
-    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at htri
-    simpa [Category.assoc] using
-      congrArg (eqToHom hobj.symm ≫ · ≫ eqToHom hobj) htri
-  have heq : ηP = tight.unitIso.hom.app (P.obj X) := tight.functor.map_injective <|
-    (cancel_mono (tight.counitIso.hom.app (tight.functor.obj (P.obj X)))).mp
-      (hcancel.trans (tight.functor_unitIso_comp (P.obj X)).symm)
-  exact (conj_eqToHom_iff_heq' _ _ rfl hcod.symm).mp (by rw [← heq]; simp [ηP])
+  C.looseArrow.map_counitIso_inv_heq C.tight
+    (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
+    (C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt)
+    C.inverse_tgt (C.counitIso_hom_right Y)
 
 /-- Dual constructor for `CompatibleEquivalences`, specifying counit frame compatibility instead
 of unit frame compatibility. -/
@@ -277,12 +166,14 @@ def ofCounit {F : D ⟶ E} (tight : CategoryTheory.Equivalence D E)
   looseArrow_functor := looseArrow_functor
   inverse_src := inverse_src
   inverse_tgt := inverse_tgt
-  unitIso_hom_left := unitIso_hom_proj_of_counit tight looseArrow tight_functor looseArrow_functor
+  unitIso_hom_left := looseArrow.map_unitIso_hom_heq_of_counit tight
     (PseudoDoubleCategory.src D) (PseudoDoubleCategory.src E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src inverse_src hcounit_left
-  unitIso_hom_right := unitIso_hom_proj_of_counit tight looseArrow tight_functor looseArrow_functor
+    (by rw [looseArrow_functor, tight_functor, F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src])
+    inverse_src hcounit_left
+  unitIso_hom_right := looseArrow.map_unitIso_hom_heq_of_counit tight
     (PseudoDoubleCategory.tgt D) (PseudoDoubleCategory.tgt E)
-    F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt inverse_tgt hcounit_right
+    (by rw [looseArrow_functor, tight_functor, F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt])
+    inverse_tgt hcounit_right
 
 /-- The tight equivalence of `CompatibleEquivalences.ofCounit` is the supplied tight equivalence. -/
 @[simp]
@@ -340,9 +231,8 @@ private theorem symmPrelaxAdj_unit_app_proj {F : D ⟶ E} (C : CompatibleEquival
     CategoryTheory.Equivalence.symm_unit, Q.map_comp, eqToIso.hom]
   have hx : Q.obj (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
       C.tight.functor.obj (C.tight.inverse.obj (Q.obj Y)) :=
-    (Functor.congr_obj (congrArg (· ⋙ Q) C.looseArrow_functor) _).trans
-      ((Functor.congr_obj hF _).trans ((congrArg F.obj (Functor.congr_obj hinv Y)).trans
-        (Functor.congr_obj C.tight_functor.symm _)))
+    (Functor.congr_obj (C.looseArrow_functor_comp_proj P Q hF) _).trans
+      (congrArg C.tight.functor.obj (Functor.congr_obj hinv Y))
   have hc : Q.map (C.looseArrow.counitIso.inv.app Y) ≫ eqToHom hx =
       C.tight.counitIso.inv.app (Q.obj Y) := by
     have h' := (conj_eqToHom_iff_heq' _ _ rfl hx.symm).mpr (hcounit Y)
@@ -387,22 +277,23 @@ theorem symmPrelaxAdj_adj₁ {F : D ⟶ E} (C : CompatibleEquivalences F) :
           C.looseArrow.inverse C.inverse_src C.inverse_tgt).symm) :=
   PrelaxAdjunction.ofLooseArrowLeft_adj₁ _ _ _ _ _ _ _ _ _
 
+private theorem isEquivalence_toLax_mapLooseArrow {F : D ⟶ E} (C : CompatibleEquivalences F) :
+    F.toLax.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence := by
+  rw [PseudoDoubleFunctor.toLax_toPrelaxDoubleFunctor, ← C.looseArrow_functor]
+  infer_instance
+
 /-- Supplies invertibility of the unit of `C.symmPrelaxAdj.adj₁` for
 `adjunctionOfLaxRightAdjoint`. -/
 instance symmPrelaxAdj_isIso_adj₁_unit {F : D ⟶ E} (C : CompatibleEquivalences F) :
     IsIso C.symmPrelaxAdj.adj₁.unit := by
-  have : F.toLax.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence := by
-    rw [PseudoDoubleFunctor.toLax_toPrelaxDoubleFunctor, ← C.looseArrow_functor]
-    infer_instance
+  have := C.isEquivalence_toLax_mapLooseArrow
   infer_instance
 
 /-- Supplies invertibility of the counit of `C.symmPrelaxAdj.adj₁` for
 `adjunctionOfLaxRightAdjoint`. -/
 instance symmPrelaxAdj_isIso_adj₁_counit {F : D ⟶ E} (C : CompatibleEquivalences F) :
     IsIso C.symmPrelaxAdj.adj₁.counit := by
-  have : F.toLax.toPrelaxDoubleFunctor.mapLooseArrow.IsEquivalence := by
-    rw [PseudoDoubleFunctor.toLax_toPrelaxDoubleFunctor, ← C.looseArrow_functor]
-    infer_instance
+  have := C.isEquivalence_toLax_mapLooseArrow
   infer_instance
 
 /-- Supplies invertibility of the unit inverse-mate transformation for `pseudoInverse` and
@@ -469,20 +360,6 @@ theorem toEquivalence_inv {F : D ⟶ E} (C : CompatibleEquivalences F) :
     C.toEquivalence.inv = C.pseudoInverse :=
   (rfl)
 
-private theorem map₂_inv_toNatTrans_heq
-    (Φ : PrelaxFunctor DblCat.{u, v, w, x} Cat.{v', u'})
-    {X Y : DblCat.{u, v, w, x}} {a b a' b' : X ⟶ Y}
-    (ha : a = a') (hb : b = b') (c : a ≅ b) (τ : a' ⟶ b') (hτ : HEq c.hom τ)
-    {F₁ F₂ : Φ.obj X ⥤ Φ.obj Y}
-    (hF₁ : (Φ.map a').toFunctor = F₁) (hF₂ : (Φ.map b').toFunctor = F₂)
-    (e : F₁ ≅ F₂) (hf : HEq (Φ.map₂ τ).toNatTrans e.hom) :
-    HEq (Φ.map₂ c.inv).toNatTrans e.inv := by
-  subst ha hb
-  obtain rfl := eq_of_heq hτ
-  exact Iso.inv_heq_of_hom_heq (I := Unit) (D := fun _ => Φ.obj X ⥤ Φ.obj Y)
-    (i := ()) (j := ())
-    (Cat.Hom.toNatIso (Φ.map₂Iso c)) e rfl (heq_of_eq hF₁) (heq_of_eq hF₂) hf
-
 /-- The tight adjunction underlying `C.symmAdj` is `C.tight.symm.toAdjunction`, up to
 heterogeneous equality across the functor equalities. -/
 theorem symmAdj_toTight_heq {F : D ⟶ E} (C : CompatibleEquivalences F) :
@@ -528,12 +405,12 @@ private theorem equivalence_eq_of_strictPseudofunctor
     (congrArg Cat.Hom.toFunctor (Φ.map_comp C.pseudoInverse F)).trans
       ((Cat.Hom.comp_toFunctor _ _).trans (congrArg₂ (· ⋙ ·) hi₂.symm hf₂.symm))
   have hunit : HEq e₁.unitIso.hom e₂.unitIso.hom := hu₁.trans <|
-    map₂_inv_toNatTrans_heq Φ.toPrelaxFunctor
+    Φ.toPrelaxFunctor.map₂_inv_toNatTrans_heq
       (by rw [C.symmAdj.toDoubleEquivalence_hom, C.symmAdj.toDoubleEquivalence_inv]) rfl
       C.symmAdj.toDoubleEquivalence.counit C.symmAdj.counit
       (heq_of_eq C.symmAdj.toDoubleEquivalence_counit_hom) hdom₁ hcod₁ e₂.unitIso.symm hcou
   have hcounit : HEq e₁.counitIso.hom e₂.counitIso.hom := hc₁.trans <|
-    map₂_inv_toNatTrans_heq Φ.toPrelaxFunctor rfl
+    Φ.toPrelaxFunctor.map₂_inv_toNatTrans_heq rfl
       (by rw [C.symmAdj.toDoubleEquivalence_hom, C.symmAdj.toDoubleEquivalence_inv])
       C.symmAdj.toDoubleEquivalence.unit C.symmAdj.unit
       (heq_of_eq C.symmAdj.toDoubleEquivalence_unit_hom) hdom₂ hcod₂ e₂.counitIso.symm hu
@@ -544,10 +421,18 @@ private theorem equivalence_eq_of_strictPseudofunctor
 theorem toEquivalence_toTight {F : D ⟶ E} (C : CompatibleEquivalences F) :
     C.toEquivalence.toTight = C.tight :=
   equivalence_eq_of_strictPseudofunctor DblCat.tight C C.toEquivalence.toTight C.tight
-    (by rw [Bicategory.Equivalence.toTight_functor, C.toEquivalence_hom]; rfl)
-    (by rw [Bicategory.Equivalence.toTight_inverse, C.toEquivalence_inv]; rfl)
-    (heq_of_eq (by rw [Bicategory.Equivalence.toTight_unitIso_hom]; rfl))
-    (heq_of_eq (by rw [Bicategory.Equivalence.toTight_counitIso_hom]; rfl))
+    (by rw [Bicategory.Equivalence.toTight_functor, C.toEquivalence_hom,
+      DblCat.tight_map_toFunctor])
+    (by rw [Bicategory.Equivalence.toTight_inverse, C.toEquivalence_inv,
+      DblCat.tight_map_toFunctor])
+    (heq_of_eq (by
+      rw [Bicategory.Equivalence.toTight_unitIso_hom, DblCat.tight_map₂_toNatTrans]
+      dsimp only [toEquivalence]
+      rw [Bicategory.Equivalence.symm_unit, Iso.symm_hom]))
+    (heq_of_eq (by
+      rw [Bicategory.Equivalence.toTight_counitIso_hom, DblCat.tight_map₂_toNatTrans]
+      dsimp only [toEquivalence]
+      rw [Bicategory.Equivalence.symm_counit, Iso.symm_hom]))
     C.tight_functor C.pseudoInverse_toFunctor.symm
     ((heq_of_eq (Bicategory.Adjunction.toTight_counit C.symmAdj).symm).trans
       (CategoryTheory.Adjunction.counit_heq C.pseudoInverse_toFunctor C.tight_functor.symm
@@ -562,10 +447,18 @@ theorem toEquivalence_toLooseArrow {F : D ⟶ E} (C : CompatibleEquivalences F) 
     C.toEquivalence.toLooseArrow = C.looseArrow :=
   equivalence_eq_of_strictPseudofunctor DblCat.looseArrow C
     C.toEquivalence.toLooseArrow C.looseArrow
-    (by rw [Bicategory.Equivalence.toLooseArrow_functor, C.toEquivalence_hom]; rfl)
-    (by rw [Bicategory.Equivalence.toLooseArrow_inverse, C.toEquivalence_inv]; rfl)
-    (heq_of_eq (by rw [Bicategory.Equivalence.toLooseArrow_unitIso_hom]; rfl))
-    (heq_of_eq (by rw [Bicategory.Equivalence.toLooseArrow_counitIso_hom]; rfl))
+    (by rw [Bicategory.Equivalence.toLooseArrow_functor, C.toEquivalence_hom,
+      DblCat.looseArrow_map_toFunctor])
+    (by rw [Bicategory.Equivalence.toLooseArrow_inverse, C.toEquivalence_inv,
+      DblCat.looseArrow_map_toFunctor])
+    (heq_of_eq (by
+      rw [Bicategory.Equivalence.toLooseArrow_unitIso_hom, DblCat.looseArrow_map₂_toNatTrans]
+      dsimp only [toEquivalence]
+      rw [Bicategory.Equivalence.symm_unit, Iso.symm_hom]))
+    (heq_of_eq (by
+      rw [Bicategory.Equivalence.toLooseArrow_counitIso_hom, DblCat.looseArrow_map₂_toNatTrans]
+      dsimp only [toEquivalence]
+      rw [Bicategory.Equivalence.symm_counit, Iso.symm_hom]))
     C.looseArrow_functor C.pseudoInverse_mapLooseArrow.symm
     ((heq_of_eq (Bicategory.Adjunction.toLooseArrow_counit C.symmAdj).symm).trans
       (CategoryTheory.Adjunction.counit_heq C.pseudoInverse_mapLooseArrow C.looseArrow_functor.symm
@@ -629,10 +522,8 @@ private theorem equiv_symm_toAdjunction_heq
     have hcod : (Φ.map (𝟙 E)).toFunctor = 𝟭 (Φ.obj E) :=
       (congrArg Cat.Hom.toFunctor (Φ.map_id E)).trans Cat.Hom.id_toFunctor
     have h1 : HEq e₀.counitIso.inv (Φ.map₂ e.counit.inv).toNatTrans :=
-      Iso.inv_heq_of_hom_heq (I := Unit) (D := fun _ => Φ.obj E ⥤ Φ.obj E)
-        (i := ()) (j := ())
-        e₀.counitIso (Cat.Hom.toNatIso (Φ.map₂Iso e.counit)) rfl
-        (heq_of_eq hdom.symm) (heq_of_eq hcod.symm) hcounit_hom
+      (Φ.toPrelaxFunctor.map₂_inv_toNatTrans_heq rfl rfl e.counit e.counit.hom HEq.rfl
+        hdom hcod e₀.counitIso hcounit_hom.symm).symm
     have h2 : e.symm.adj.unit = e.counit.inv := by
       rw [Bicategory.Equivalence.adj_unit, Bicategory.Equivalence.symm_unit, Iso.symm_hom]
     exact h1.trans ((congr_arg_heq (fun τ => (Φ.map₂ τ).toNatTrans) h2.symm).trans hadj_unit.symm)
@@ -642,9 +533,14 @@ private theorem toCompatibleEquivalences_symmPrelaxAdj_adj₀ (e : Bicategory.Eq
     e.toCompatibleEquivalences.symmPrelaxAdj.adj₀ ≍ e.symm.adj.toOplaxLax.adj₀ := by
   rw [DblCat.CompatibleEquivalences.symmPrelaxAdj_adj₀, Adjunction.toOplaxLax_adj₀]
   exact (CategoryTheory.Adjunction.ofNatIsoRight_eqToIso_heq _ _).trans <|
-    equiv_symm_toAdjunction_heq DblCat.tight e e.toTight e.symm.adj.toTight rfl rfl
-      (heq_of_eq (by rw [Bicategory.Equivalence.toTight_counitIso_hom]; rfl))
-      (heq_of_eq (by rw [Adjunction.toTight_unit]; rfl))
+    equiv_symm_toAdjunction_heq DblCat.tight e e.toTight e.symm.adj.toTight
+      (by rw [Bicategory.Equivalence.toTight_inverse, DblCat.tight_map_toFunctor,
+        Bicategory.Equivalence.symm_hom])
+      (by rw [Bicategory.Equivalence.toTight_functor, DblCat.tight_map_toFunctor,
+        Bicategory.Equivalence.symm_inv])
+      (heq_of_eq (by
+        rw [Bicategory.Equivalence.toTight_counitIso_hom, DblCat.tight_map₂_toNatTrans]))
+      (heq_of_eq (by rw [Adjunction.toTight_unit, DblCat.tight_map₂_toNatTrans]))
 
 private theorem toCompatibleEquivalences_symmPrelaxAdj_adj₁ (e : Bicategory.Equivalence D E) :
     e.toCompatibleEquivalences.symmPrelaxAdj.adj₁ ≍ e.symm.adj.toOplaxLax.adj₁ := by
@@ -652,9 +548,13 @@ private theorem toCompatibleEquivalences_symmPrelaxAdj_adj₁ (e : Bicategory.Eq
   refine (CategoryTheory.Adjunction.ofNatIsoLeft_eqToIso_heq _ _).trans ?_
   refine (CategoryTheory.Adjunction.ofNatIsoRight_eqToIso_heq _ _).trans ?_
   exact equiv_symm_toAdjunction_heq DblCat.looseArrow e e.toLooseArrow e.symm.adj.toLooseArrow
-    rfl rfl
-    (heq_of_eq (by rw [Bicategory.Equivalence.toLooseArrow_counitIso_hom]; rfl))
-    (heq_of_eq (by rw [Adjunction.toLooseArrow_unit]; rfl))
+    (by rw [Bicategory.Equivalence.toLooseArrow_inverse, DblCat.looseArrow_map_toFunctor,
+      Bicategory.Equivalence.symm_hom])
+    (by rw [Bicategory.Equivalence.toLooseArrow_functor, DblCat.looseArrow_map_toFunctor,
+      Bicategory.Equivalence.symm_inv])
+    (heq_of_eq (by
+      rw [Bicategory.Equivalence.toLooseArrow_counitIso_hom, DblCat.looseArrow_map₂_toNatTrans]))
+    (heq_of_eq (by rw [Adjunction.toLooseArrow_unit, DblCat.looseArrow_map₂_toNatTrans]))
 
 private theorem toEquivalence_toCompatibleEquivalences_inv (e : Bicategory.Equivalence D E) :
     e.toCompatibleEquivalences.toEquivalence.inv = e.inv := by
@@ -728,14 +628,13 @@ private theorem CompatibleEquivalences.hext {F₁ F₂ : D ⟶ E} (hF : F₁ = F
   subst hF
   exact heq_of_eq (CompatibleEquivalences.ext ht hl)
 
-/-- Unpacking a reconstructed double equivalence recovers the original compatible equivalences. -/
-@[simp]
-theorem CompatibleEquivalences.toCompatibleEquivalences_toEquivalence {F : D ⟶ E}
+/-- Unpacking a reconstructed double equivalence recovers the original compatible equivalences
+up to the forward-functor equality `C.toEquivalence_hom`. -/
+theorem CompatibleEquivalences.toCompatibleEquivalences_toEquivalence_heq {F : D ⟶ E}
     (C : CompatibleEquivalences F) :
-    C.toEquivalence_hom ▸ C.toEquivalence.toCompatibleEquivalences = C :=
-  eq_of_heq ((eqRec_heq C.toEquivalence_hom C.toEquivalence.toCompatibleEquivalences).trans
-    (CompatibleEquivalences.hext C.toEquivalence_hom
-      C.toEquivalence_toTight C.toEquivalence_toLooseArrow))
+    C.toEquivalence.toCompatibleEquivalences ≍ C :=
+  CompatibleEquivalences.hext C.toEquivalence_hom
+    C.toEquivalence_toTight C.toEquivalence_toLooseArrow
 
 /-- Specified equivalences in `DblCat` with forward functor `F` are equivalent to compatible
 ordinary equivalences on tight categories and categories of loose arrows
@@ -747,7 +646,8 @@ noncomputable def compatibleEquivalencesEquiv (F : D ⟶ E) :
   left_inv e := by
     rcases e with ⟨e, rfl⟩
     exact Subtype.ext e.toEquivalence_toCompatibleEquivalences
-  right_inv C := C.toCompatibleEquivalences_toEquivalence
+  right_inv C := eq_of_heq ((eqRec_heq C.toEquivalence_hom _).trans
+    C.toCompatibleEquivalences_toEquivalence_heq)
 
 @[simp]
 theorem compatibleEquivalencesEquiv_apply (F : D ⟶ E)

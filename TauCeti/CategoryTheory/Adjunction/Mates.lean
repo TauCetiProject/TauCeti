@@ -148,31 +148,17 @@ theorem mateEquiv_eq_iff_unit_compat
     dsimp only [Functor.id_obj] at h
     rw [hm] at h
     have h' := congrArg (· ≫ R₂.map (e.inv.app a)) h.symm
-    have hcancel : e.hom.app a ≫ e.inv.app a = 𝟙 (L₂.obj (G.obj a)) :=
-      NatTrans.congr_app e.hom_inv_id a
-    rw [Category.assoc, Category.assoc, ← R₂.map_comp, hcancel, R₂.map_id] at h'
-    simpa only [Functor.comp_obj, Category.comp_id] using h'
+    rw [Category.assoc, Category.assoc, ← R₂.map_comp, Iso.hom_inv_id_app] at h'
+    simpa only [Functor.comp_obj, R₂.map_id, Category.comp_id] using h'
   · intro hu
     refine (mateEquiv adj₁ adj₂).eq_symm_apply.mp ?_
-    apply NatTrans.ext
-    funext a
+    ext a
     apply (adj₂.homEquiv _ _).injective
     have hm := unit_mateEquiv_symm adj₁ adj₂ ψ a
-    have hcancel : e.inv.app a ≫ e.hom.app a = 𝟙 (H.obj (L₁.obj a)) :=
-      NatTrans.congr_app e.inv_hom_id a
-    rw [Adjunction.homEquiv_unit]
-    calc
-      adj₂.unit.app (G.obj a) ≫ R₂.map (e.hom.app a)
-        = (G.map (adj₁.unit.app a) ≫ ψ.app (L₁.obj a) ≫ R₂.map (e.inv.app a)) ≫
-            R₂.map (e.hom.app a) := by rw [← hu a]
-      _ = (G.map (adj₁.unit.app a) ≫ ψ.app (L₁.obj a)) ≫
-            R₂.map (e.inv.app a ≫ e.hom.app a) := by
-          simp only [Category.assoc, R₂.map_comp]
-      _ = G.map (adj₁.unit.app a) ≫ ψ.app (L₁.obj a) := by
-          rw [hcancel, R₂.map_id]
-          simp only [Functor.comp_obj, Category.comp_id]
-      _ = adj₂.unit.app (G.obj a) ≫ R₂.map (((mateEquiv adj₁ adj₂).symm ψ).app a) := by
-          simpa only [Functor.id_obj] using hm
+    dsimp only [Functor.id_obj] at hm
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit, ← hm, hu a, Category.assoc,
+      Category.assoc, ← R₂.map_comp, Iso.inv_hom_id_app]
+    simp only [Functor.comp_obj, R₂.map_id, Category.comp_id]
 
 /-- For a natural isomorphism `e : G ⋙ L₂ ≅ L₁ ⋙ H`, the mate of `e.hom` equals `ψ` if and
 only if the counit of `adj₂` precomposed with `e.inv` and `L₂.map ψ` equals `H` applied to
@@ -190,18 +176,12 @@ theorem mateEquiv_eq_iff_counit_compat
   · intro hm b
     have h := mateEquiv_counit adj₁ adj₂ e.hom b
     rw [hm] at h
-    have hcancel : e.inv.app (R₁.obj b) ≫ e.hom.app (R₁.obj b) = 𝟙 _ :=
-      NatTrans.congr_app e.inv_hom_id (R₁.obj b)
-    rw [Category.assoc, h, ← Category.assoc, hcancel, Category.id_comp]
+    rw [Category.assoc, h, ← Category.assoc, Iso.inv_hom_id_app, Category.id_comp]
   · intro hc
-    apply NatTrans.ext
-    funext b
+    ext b
     apply (adj₂.homEquiv _ _).symm.injective
-    have hm := mateEquiv_counit adj₁ adj₂ e.hom b
-    have hcancel : e.hom.app (R₁.obj b) ≫ e.inv.app (R₁.obj b) = 𝟙 _ :=
-      NatTrans.congr_app e.hom_inv_id (R₁.obj b)
-    rw [Adjunction.homEquiv_counit, hm, Adjunction.homEquiv_counit, ← hc b]
-    simp only [← Category.assoc, hcancel, Category.id_comp]
+    rw [Adjunction.homEquiv_counit, mateEquiv_counit, Adjunction.homEquiv_counit, ← hc b,
+      ← Category.assoc, Iso.hom_inv_id_app_assoc]
 
 /-- Let `adj : P ⊣ Q` be an adjunction of endofunctors, `b : Q ≅ 𝟭 C` an isomorphism and
 `a : P ⟶ 𝟭 C` the transformation conjugate to `b.inv`. If the mate `q` of a square
