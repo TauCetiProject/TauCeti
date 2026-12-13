@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Pi
 
 /-!
@@ -83,6 +83,38 @@ theorem degreeComponent_eq_iff [Zero A] {M B : Matrix κ ι A} {src : ι → ℤ
     by_cases hij : dst i = src j + d
     · simpa [hij] using heq i j hij
     · simpa [hij] using (hzero i j hij).symm
+
+/-- Assemble the blocks whose column grade exceeds their row grade by `d`, with zeros
+at all other entries. -/
+def ofGradeBlocks [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) : Matrix κ ι A :=
+  Matrix.of fun i j ↦
+    if h : col j - row i = d then X (row i) ⟨i, rfl⟩ ⟨j, by omega⟩ else 0
+
+/-- On the prescribed grade, the assembly recovers the corresponding block entry. -/
+theorem ofGradeBlocks_apply_of_eq [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) {i : κ} {j : ι}
+    (h : col j - row i = d) :
+    ofGradeBlocks row col d X i j = X (row i) ⟨i, rfl⟩ ⟨j, by omega⟩ := by
+  simp only [ofGradeBlocks, Matrix.of_apply, dite_eq_left h]
+
+/-- Outside the prescribed grade, the assembled matrix vanishes. -/
+theorem ofGradeBlocks_apply_of_ne [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) {i : κ} {j : ι}
+    (h : col j - row i ≠ d) : ofGradeBlocks row col d X i j = 0 := by
+  simp only [ofGradeBlocks, Matrix.of_apply, dite_eq_right h]
+
+/-- Restricting the assembled matrix to the prescribed pair of grades recovers that block. -/
+theorem ofGradeBlocks_toBlock [Zero A] (row : κ → ℤ) (col : ι → ℤ) (d : ℤ)
+    (X : (a : ℤ) → Matrix {i // row i = a} {j // col j = a + d} A) (a : ℤ) :
+    (ofGradeBlocks row col d X).toBlock (fun i ↦ row i = a) (fun j ↦ col j = a + d) = X a := by
+  ext i j
+  rcases i with ⟨i, hi⟩
+  rcases j with ⟨j, hj⟩
+  have h : col j - row i = d := by omega
+  rw [Matrix.toBlock_apply, ofGradeBlocks_apply_of_eq row col d X h]
+  subst a
+  rfl
 
 /-- Applying the degree component is the sum of the maps from a source grade `p` to the
 corresponding target grade `p + d`. Only the grades present in the source are needed. -/

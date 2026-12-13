@@ -180,19 +180,50 @@ theorem exists_weighted_backwardRecurrence {q r : 𝕜} (hq : ‖q‖ < 1) (hr :
   apply (weighted_backwardRecurrence_iff hr d n C ..).mp
   simpa only [hx, B, b, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete] using hX n
 
+omit [CompleteSpace E] in
 /-- A geometrically bounded solution of the homogeneous shifted coefficient equation is zero. -/
 theorem eq_zero_of_weighted_backwardRecurrence {q r : 𝕜} (hq : ‖q‖ < 1) (hr : r ≠ 0)
     {d : ℕ} (hd : 0 < d) (C : E ≃L[𝕜] E) {x : ℕ → E} {M : ℝ}
     (hx : ∀ n, ‖r ^ n • x n‖ ≤ M)
     (he : ∀ n, q ^ (n + d) • x (n + d) - C (x n) = 0) : x = 0 := by
   let B := (q ^ d / r ^ d) • C.symm.toContinuousLinearMap
-  let X := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun n ↦ r ^ n • x n) M hx
-  obtain ⟨Z, _, hu⟩ := existsUnique_bounded_backwardRecurrence hq hd B (0 : ℕ →ᵇ E)
-  have hX : X = Z := hu X fun n ↦ by
-    simpa [X, B] using (weighted_backwardRecurrence_iff hr d n C ..).2 (he n)
-  have hZ : (0 : ℕ →ᵇ E) = Z := hu 0 (by simp)
+  have ht : Tendsto (fun n : ℕ ↦ ‖q‖ ^ n * ‖B‖) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).mul_const ‖B‖
+  obtain ⟨N, hN⟩ :=
+    eventually_atTop.mp (ht.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)))
+  let y (n : ℕ) := r ^ n • x n
+  have hy (n : ℕ) : y n = q ^ n • B (y (n + d)) := by
+    simpa [y, B] using (weighted_backwardRecurrence_iff hr d n C (x n) (x (n + d)) 0).2 (he n)
+  let Y := BoundedContinuousFunction.ofNormedAddCommGroupDiscrete (fun n ↦ y (n + N))
+    M fun n ↦ hx (n + N)
+  have hY : ‖Y‖ ≤ (1 / 2 : ℝ) * ‖Y‖ := by
+    refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun n ↦ ?_
+    have hnext : ‖y (n + N + d)‖ ≤ ‖Y‖ := by
+      simpa only [Y, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete,
+        Nat.add_right_comm n N d] using Y.norm_coe_le_norm (n + d)
+    simp only [Y, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete]
+    rw [hy (n + N), norm_smul, norm_pow]
+    calc
+      _ ≤ ‖q‖ ^ (n + N) * (‖B‖ * ‖Y‖) := by
+        gcongr
+        exact (B.le_opNorm _).trans (by gcongr)
+      _ ≤ _ := by
+        rw [← mul_assoc]
+        exact mul_le_mul_of_nonneg_right (hN _ (by omega)).le (norm_nonneg _)
+  have hY0 : ‖Y‖ = 0 := by have := norm_nonneg Y; linarith
+  have htail (n : ℕ) (hn : N ≤ n) : y n = 0 := by
+    have := Y.norm_coe_le_norm (n - N)
+    rw [hY0, norm_le_zero_iff] at this
+    simpa only [Y, BoundedContinuousFunction.coe_ofNormedAddCommGroupDiscrete,
+      Nat.sub_add_cancel hn] using this
+  have hall (n : ℕ) : y n = 0 := by
+    induction n using (measure fun n : ℕ ↦ N - n).wf.induction with
+    | h n ih =>
+      by_cases hn : N ≤ n
+      · exact htail n hn
+      · have hmeasure : N - (n + d) < N - n := by omega
+        rw [hy n, ih (n + d) hmeasure, map_zero, smul_zero]
   funext n
-  have hn := congrArg (fun z : ℕ →ᵇ E ↦ z n) (hX.trans hZ.symm)
-  exact (smul_eq_zero.mp hn).resolve_left (pow_ne_zero n hr)
+  exact (smul_eq_zero.mp (hall n)).resolve_left (pow_ne_zero n hr)
 
 end TauCeti
