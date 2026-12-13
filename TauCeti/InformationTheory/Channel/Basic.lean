@@ -33,6 +33,8 @@ file defines the joint law of input and output, the output law and the informati
   joint measure of a set is the sum of the masses over the set.
 * `TauCeti.isProbabilityMeasure_jointMeasure`: for an input law and a channel, the joint law is
   a probability measure.
+* `TauCeti.jointMeasure_real_preimage_fst`, `TauCeti.jointMeasure_real_preimage_snd`: the
+  marginals of the joint law are the input law and the output law.
 * `TauCeti.mul_outputLaw_le_of_log_le_informationDensity`: if `log γ ≤ i(a; b)` and
   `0 < W a b`, then `γ * q b ≤ W a b`.
 
@@ -71,7 +73,8 @@ theorem jointMeasure_apply (p : A → ℝ) (W : A → B → ℝ) (s : Set (A × 
     jointMeasure p W s = ∑ x : A × B, ENNReal.ofReal (p x.1 * W x.1 x.2) * Measure.dirac x s := by
   simp [jointMeasure]
 
-instance (p : A → ℝ) (W : A → B → ℝ) : IsFiniteMeasure (jointMeasure p W) :=
+instance isFiniteMeasure_jointMeasure (p : A → ℝ) (W : A → B → ℝ) :
+    IsFiniteMeasure (jointMeasure p W) :=
   ⟨by
     rw [jointMeasure_apply, ENNReal.sum_lt_top]
     exact fun x _ => ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)⟩
@@ -166,5 +169,27 @@ theorem mul_outputLaw_le_of_log_le_informationDensity {p : A → ℝ} {W : A →
     _ ≤ W a b := h
 
 end outputLaw
+
+section marginals
+
+variable [Fintype A] [Fintype B] [MeasurableSpace A] [MeasurableSingletonClass A]
+  [MeasurableSpace B] [MeasurableSingletonClass B]
+
+/-- The first marginal of the joint law is the input law. -/
+theorem jointMeasure_real_preimage_fst {p : A → ℝ} (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ}
+    (hW : IsChannel W) (a : A) : (jointMeasure p W).real (Prod.fst ⁻¹' {a}) = p a := by
+  classical
+  rw [jointMeasure_real_eq_sum fun a b => mul_nonneg (hp a) (hW.nonneg a b)]
+  simp [Set.indicator_apply, Fintype.sum_prod_type, ← mul_sum, hW.sum_eq_one]
+
+/-- The second marginal of the joint law is the output law. -/
+theorem jointMeasure_real_preimage_snd {p : A → ℝ} (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ}
+    (hW : ∀ a b, 0 ≤ W a b) (b : B) :
+    (jointMeasure p W).real (Prod.snd ⁻¹' {b}) = outputLaw p W b := by
+  classical
+  rw [jointMeasure_real_eq_sum fun a b => mul_nonneg (hp a) (hW a b)]
+  simp [Set.indicator_apply, Fintype.sum_prod_type]
+
+end marginals
 
 end TauCeti

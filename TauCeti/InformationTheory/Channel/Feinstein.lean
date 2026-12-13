@@ -119,6 +119,34 @@ private theorem exists_isDecodingFamily [Finite X] [Finite Y] [Nonempty X] [Deci
   obtain ⟨U', d', hU', hcard⟩ := (mem_filter.1 ht).2.exists_card_lt hV hθ hx
   exact (hmax (U', d') (mem_filter.2 ⟨mem_univ _, hU'⟩)).not_gt hcard
 
+/-- Each output of the row `V x` has a small information density, or lies in the unused part
+of `goodOutputs p V γ x`, or is used. -/
+private theorem one_le_sum_add_sum_add_sum [DecidableEq Y] {p : X → ℝ} {V : X → Y → ℝ}
+    (hV : IsChannel V) (γ : ℝ) (U : Finset Y) (x : X) :
+    1 ≤ ∑ y with informationDensity p V x y < Real.log γ, V x y +
+      ∑ y ∈ goodOutputs p V γ x \ U, V x y + ∑ y ∈ U, V x y := by
+  calc (1 : ℝ) = ∑ y, V x y := (hV.sum_eq_one x).symm
+    _ ≤ ∑ y, ((if informationDensity p V x y < Real.log γ then V x y else 0) +
+        (if y ∈ goodOutputs p V γ x \ U then V x y else 0) + (if y ∈ U then V x y else 0)) :=
+      sum_le_sum fun y _ => ?_
+    _ = _ := by simp only [sum_add_distrib, ← sum_filter, filter_mem_eq_inter, univ_inter]
+  have h0 := hV.nonneg x y
+  have n1 : 0 ≤ if informationDensity p V x y < Real.log γ then V x y else 0 :=
+    ite_nonneg h0 le_rfl
+  have n2 : 0 ≤ if y ∈ goodOutputs p V γ x \ U then V x y else 0 := ite_nonneg h0 le_rfl
+  have n3 : 0 ≤ if y ∈ U then V x y else 0 := ite_nonneg h0 le_rfl
+  by_cases h3 : y ∈ U
+  · rw [ite_eq_left h3]
+    linarith
+  by_cases h2 : y ∈ goodOutputs p V γ x
+  · rw [ite_eq_left (mem_sdiff.2 ⟨h2, h3⟩)]
+    linarith
+  rw [mem_goodOutputs, not_and_or, not_lt, not_le] at h2
+  rcases h2 with h2 | h2
+  · linarith
+  · rw [ite_eq_left h2]
+    linarith
+
 /-- For a valid family that no codeword extends, averaging the stopping condition over `p`
 bounds the number of codewords from below. -/
 private theorem one_le_of_isDecodingFamily [DecidableEq X] [DecidableEq Y] {p : X → ℝ}
@@ -127,36 +155,12 @@ private theorem one_le_of_isDecodingFamily [DecidableEq X] [DecidableEq Y] {p : 
     (hstop : ∀ x, ∑ y ∈ goodOutputs p V γ x \ U, V x y < θ) :
     1 ≤ ∑ x, ∑ y with informationDensity p V x y < Real.log γ, p x * V x y + θ +
       (U.image d).card * γ⁻¹ := by
-  have hrow : ∀ x, 1 ≤ ∑ y with informationDensity p V x y < Real.log γ, V x y +
-      ∑ y ∈ goodOutputs p V γ x \ U, V x y + ∑ y ∈ U, V x y := by
-    intro x
-    calc (1 : ℝ) = ∑ y, V x y := (hV.sum_eq_one x).symm
-      _ ≤ ∑ y, ((if informationDensity p V x y < Real.log γ then V x y else 0) +
-          (if y ∈ goodOutputs p V γ x \ U then V x y else 0) + (if y ∈ U then V x y else 0)) :=
-        sum_le_sum fun y _ => ?_
-      _ = _ := by simp only [sum_add_distrib, ← sum_filter, filter_mem_eq_inter, univ_inter]
-    have h0 := hV.nonneg x y
-    have n1 : 0 ≤ if informationDensity p V x y < Real.log γ then V x y else 0 :=
-      ite_nonneg h0 le_rfl
-    have n2 : 0 ≤ if y ∈ goodOutputs p V γ x \ U then V x y else 0 := ite_nonneg h0 le_rfl
-    have n3 : 0 ≤ if y ∈ U then V x y else 0 := ite_nonneg h0 le_rfl
-    by_cases h3 : y ∈ U
-    · rw [ite_eq_left h3]
-      linarith
-    by_cases h2 : y ∈ goodOutputs p V γ x
-    · rw [ite_eq_left (mem_sdiff.2 ⟨h2, h3⟩)]
-      linarith
-    rw [mem_goodOutputs, not_and_or, not_lt, not_le] at h2
-    rcases h2 with h2 | h2
-    · linarith
-    · rw [ite_eq_left h2]
-      linarith
   have hsum : (1 : ℝ) ≤ ∑ x, p x * ∑ y with informationDensity p V x y < Real.log γ, V x y +
       ∑ x, p x * ∑ y ∈ goodOutputs p V γ x \ U, V x y + ∑ x, p x * ∑ y ∈ U, V x y := by
     rw [← sum_add_distrib, ← sum_add_distrib, ← hp1]
     refine sum_le_sum fun x _ => ?_
     rw [← mul_add, ← mul_add]
-    exact le_mul_of_one_le_right (hp x) (hrow x)
+    exact le_mul_of_one_le_right (hp x) (one_le_sum_add_sum_add_sum hV γ U x)
   have ha : ∑ x, p x * ∑ y with informationDensity p V x y < Real.log γ, V x y =
       ∑ x, ∑ y with informationDensity p V x y < Real.log γ, p x * V x y := by
     simp only [mul_sum]
