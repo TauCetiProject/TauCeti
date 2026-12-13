@@ -16,8 +16,8 @@ it is Cartesian and lies over an equivalence (Higher Topos Theory, Proposition 2
 The dual criterion holds for coCartesian edges. Consequently both Cartesian and
 coCartesian fibrations over a quasicategory are categorical fibrations.
 
-Over a Kan complex all base edges are equivalences. A categorical fibration therefore
-admits both Cartesian and coCartesian lifts (HTT, Proposition 3.3.1.8).
+Over a Kan complex, categorical, Cartesian and coCartesian fibrations coincide
+(HTT, Proposition 3.3.1.8).
 -/
 
 public section
@@ -34,27 +34,7 @@ namespace Edge
 
 variable {x y : X _⦋0⦌} {f : Edge x y}
 
-/-- An edge is Cartesian exactly when its reversal is coCartesian over the opposite base.
-The two comparison squares are pullbacks because double reversal is an isomorphism. -/
-lemma isCartesian_iff_isCoCartesian_opEquiv (f : Edge x y) (p : X ⟶ S) :
-    f.IsCartesian p ↔ (opEquiv f).IsCoCartesian (opFunctor.map p) := by
-  rw [isCoCartesian_iff_isCartesian_opEquiv]
-  constructor
-  · intro hf
-    have sq : IsPullback (opFunctorCompOpFunctorIso.hom.app X)
-        (opFunctor.map (opFunctor.map p)) p (opFunctorCompOpFunctorIso.hom.app S) :=
-      IsPullback.of_horiz_isIso ⟨(opFunctorCompOpFunctorIso.hom.naturality p).symm⟩
-    exact IsCartesian.of_isPullback sq (f := opEquiv (opEquiv f)) (hf.of_edge_eq (by
-      rw [map_edge, opEquiv_edge, opEquiv_edge]; rfl))
-  · intro hf
-    have sq : IsPullback (opFunctorCompOpFunctorIso.inv.app X) p
-        (opFunctor.map (opFunctor.map p)) (opFunctorCompOpFunctorIso.inv.app S) :=
-      IsPullback.of_horiz_isIso ⟨(opFunctorCompOpFunctorIso.inv.naturality p).symm⟩
-    exact IsCartesian.of_isPullback sq (f := f) (hf.of_edge_eq (by
-      rw [map_edge, opEquiv_edge, opEquiv_edge]; rfl))
-
-/-- An equivalence is coCartesian for any inner fibration over a quasicategory.
-The required relative outer horns lift by Joyal's theorem. -/
+/-- An equivalence is coCartesian for any inner fibration over a quasicategory. -/
 lemma IsEquivalence.isCoCartesian [Quasicategory S] (hf : f.IsEquivalence)
     (p : X ⟶ S) [InnerFibration p] : f.IsCoCartesian p := by
   refine isCoCartesian_of_hornFilling_zero f p fun n a b ha hab ↦ ?_
@@ -65,7 +45,7 @@ lemma IsEquivalence.isCoCartesian [Quasicategory S] (hf : f.IsEquivalence)
 
 /-- An edge of an inner fibration over a quasicategory is an equivalence precisely when
 it is coCartesian and lies over an equivalence (dual of HTT Proposition 2.4.1.5). -/
-theorem isEquivalence_iff_isCoCartesian_and_map [Quasicategory S] (f : Edge x y)
+theorem isEquivalence_iff_isCoCartesian_and_isEquivalence_map [Quasicategory S] (f : Edge x y)
     (p : X ⟶ S) [InnerFibration p] :
     f.IsEquivalence ↔ f.IsCoCartesian p ∧ (f.map p).IsEquivalence := by
   refine ⟨fun h ↦ ⟨h.isCoCartesian p, h.map p⟩, fun ⟨hf, h⟩ ↦ ?_⟩
@@ -76,32 +56,27 @@ theorem isEquivalence_iff_isCoCartesian_and_map [Quasicategory S] (f : Edge x y)
 
 /-- An edge of an inner fibration over a quasicategory is an equivalence precisely when
 it is Cartesian and lies over an equivalence (HTT Proposition 2.4.1.5). -/
-theorem isEquivalence_iff_isCartesian_and_map [Quasicategory S] (f : Edge x y)
+theorem isEquivalence_iff_isCartesian_and_isEquivalence_map [Quasicategory S] (f : Edge x y)
     (p : X ⟶ S) [InnerFibration p] :
     f.IsEquivalence ↔ f.IsCartesian p ∧ (f.map p).IsEquivalence := by
-  rw [← isEquivalence_opEquiv_iff f, isEquivalence_iff_isCoCartesian_and_map _
-    (opFunctor.map p), ← isCartesian_iff_isCoCartesian_opEquiv,
+  rw [← isEquivalence_opEquiv_iff f,
+    isEquivalence_iff_isCoCartesian_and_isEquivalence_map _ (opFunctor.map p),
+    ← isCartesian_iff_isCoCartesian_opEquiv,
     ← isEquivalence_iff_of_edge_eq (opEquiv_map_edge f p), isEquivalence_opEquiv_iff]
 
-end Edge
+/-- An equivalence is Cartesian for any inner fibration over a quasicategory. -/
+lemma IsEquivalence.isCartesian [Quasicategory S] (hf : f.IsEquivalence)
+    (p : X ⟶ S) [InnerFibration p] : f.IsCartesian p :=
+  ((isEquivalence_iff_isCartesian_and_isEquivalence_map f p).1 hf).1
 
-/-- Reversing a Cartesian fibration gives a coCartesian fibration. -/
-lemma CartesianFibration.op (p : X ⟶ S) [CartesianFibration p] :
-    CoCartesianFibration (opFunctor.map p) where
-  exists_isCoCartesian_lift {y t} e := by
-    let e' : Edge (S.opObjEquiv t) (p.app _ (X.opObjEquiv y)) := Edge.opEquiv.symm e
-    obtain ⟨x, f, hf, h⟩ := CartesianFibration.exists_isCartesian_lift (p := p) e'
-    refine ⟨_, Edge.opEquiv f, (Edge.isCartesian_iff_isCoCartesian_opEquiv f p).1 hf, ?_⟩
-    refine (Edge.opEquiv_map_edge f p).symm.trans ?_
-    rw [Edge.opEquiv_edge, h, show e'.edge = S.opObjEquiv e.edge from Edge.opEquiv_symm_edge _]
-    exact S.opObjEquiv.symm_apply_apply _
+end Edge
 
 section
 
 variable [Quasicategory S] (p : X ⟶ S)
 
 /-- A categorical fibration over a quasicategory also lifts equivalences with prescribed
-target. Lift the inverse with prescribed source, then lift an inverse triangle. -/
+target. -/
 theorem CategoricalFibration.exists_isEquivalence_lift_target [CategoricalFibration p]
     (y : X _⦋0⦌) {s : S _⦋0⦌} (e : Edge s (p.app _ y)) (he : e.IsEquivalence) :
     ∃ (x : X _⦋0⦌) (f : Edge x y), f.IsEquivalence ∧ p.app _ f.edge = e.edge := by
@@ -121,11 +96,10 @@ instance CoCartesianFibration.categoricalFibration [CoCartesianFibration p] :
     CategoricalFibration p where
   exists_isEquivalence_lift x _ e he := by
     obtain ⟨y, f, hf, h⟩ := CoCartesianFibration.exists_isCoCartesian_lift (p := p) (x := x) e
-    exact ⟨y, f, (Edge.isEquivalence_iff_isCoCartesian_and_map f p).2
+    exact ⟨y, f, (Edge.isEquivalence_iff_isCoCartesian_and_isEquivalence_map f p).2
       ⟨hf, (Edge.isEquivalence_iff_of_edge_eq h).2 he⟩, h⟩
 
-/-- A Cartesian fibration over a quasicategory is a categorical fibration.
-Lift in the opposite fibration with prescribed target. -/
+/-- A Cartesian fibration over a quasicategory is a categorical fibration. -/
 instance CartesianFibration.categoricalFibration [CartesianFibration p] :
     CategoricalFibration p where
   exists_isEquivalence_lift x _ e he := by
@@ -136,24 +110,22 @@ instance CartesianFibration.categoricalFibration [CartesianFibration p] :
     let g : Edge x (X.opObjEquiv y) := Edge.opEquiv.symm f
     refine ⟨_, g, (Edge.isEquivalence_opEquiv_iff g).1 ?_, ?_⟩
     · refine (Edge.isEquivalence_iff_of_edge_eq (e' := f) ?_).2 hf
-      rw [Edge.opEquiv_edge, show g.edge = X.opObjEquiv f.edge from Edge.opEquiv_symm_edge _]
-      exact X.opObjEquiv.symm_apply_apply _
-    · rw [show g.edge = X.opObjEquiv f.edge from Edge.opEquiv_symm_edge _]
+      rw [Edge.opEquiv_edge]
+      exact (Equiv.symm_apply_eq _).2 (Edge.opEquiv_symm_edge_of_op f)
+    · refine (congrArg (p.app _) (Edge.opEquiv_symm_edge_of_op f)).trans ?_
       exact congrArg S.opObjEquiv (h.trans (Edge.opEquiv_edge e))
 
 end
 
-/-- Over a Kan complex a categorical fibration is Cartesian. Lift each base edge as an
-equivalence with prescribed target. -/
+/-- Over a Kan complex, categorical fibrations are exactly Cartesian fibrations. -/
 theorem categoricalFibration_iff_cartesianFibration_of_kanComplex [KanComplex S] (p : X ⟶ S) :
     CategoricalFibration p ↔ CartesianFibration p := by
   refine ⟨fun h ↦ { exists_isCartesian_lift := fun {y s} e ↦ ?_ }, fun _ ↦ inferInstance⟩
   obtain ⟨x, f, hf, he⟩ := CategoricalFibration.exists_isEquivalence_lift_target p y e
     (Edge.isEquivalence_of_kanComplex e)
-  exact ⟨x, f, ((Edge.isEquivalence_iff_isCartesian_and_map f p).1 hf).1, he⟩
+  exact ⟨x, f, hf.isCartesian p, he⟩
 
-/-- Over a Kan complex a categorical fibration is coCartesian. Lift each base edge as an
-equivalence with prescribed source. -/
+/-- Over a Kan complex, categorical fibrations are exactly coCartesian fibrations. -/
 theorem categoricalFibration_iff_coCartesianFibration_of_kanComplex [KanComplex S] (p : X ⟶ S) :
     CategoricalFibration p ↔ CoCartesianFibration p := by
   refine ⟨fun h ↦ { exists_isCoCartesian_lift := fun {x t} e ↦ ?_ }, fun _ ↦ inferInstance⟩

@@ -386,6 +386,12 @@ lemma opEquiv_symm_edge (e : X.op.Edge (X.opObjEquiv.symm x₁) (X.opObjEquiv.sy
     (opEquiv.symm e).edge = X.opObjEquiv e.edge :=
   (rfl)
 
+/-- The simplex of the reversal of an edge with arbitrary endpoints in `Xᵒᵖ`. -/
+lemma opEquiv_symm_edge_of_op {x y : X.op _⦋0⦌} (e : X.op.Edge x y) :
+    (opEquiv.symm e : X.Edge (X.opObjEquiv y) (X.opObjEquiv x)).edge =
+      X.opObjEquiv e.edge :=
+  opEquiv_symm_edge _
+
 /-- The opposite of an identity edge is an identity edge. -/
 @[simp]
 lemma opEquiv_id (x : X _⦋0⦌) : opEquiv (id x) = id (X.opObjEquiv.symm x) := by
