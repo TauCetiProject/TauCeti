@@ -140,14 +140,8 @@ private theorem e_mul_word (j : Fin n → I) (τ : List (Fin (n - 1))) (a : Fin 
   rw [← mul_assoc, ← mul_assoc, e_mul_psi_prod_wordProd,
     mul_assoc _ (e _), hcomm.eq, mul_assoc, mul_assoc, e_mul_e]
   have hiff : j ∘ ⇑((permCoxeterSystem n).wordProd τ) = i ↔
-      j = i ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹ := by
-    constructor
-    · rintro rfl
-      funext t
-      simp
-    · rintro rfl
-      funext t
-      simp
+      j = i ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹ :=
+    (Equiv.eq_comp_symm ((permCoxeterSystem n).wordProd τ) j i).symm
   simp only [hiff]
   split_ifs with h
   · rw [hiff.mpr h, mul_assoc]
@@ -221,8 +215,7 @@ private theorem psi_mul_y_mul_mem (r : Fin (n - 1)) (t : Fin n) {L : Fin n → I
     (hyW : y t * W ∈ boundedSpan P n m (d + 2 * A.symmetrizer (L t))) :
     psi r * (y t * W) ∈ boundedSpan P n (m + 1) (d + 2 * A.symmetrizer (L t) +
       A.crossingDegree (L (BraidGroup.strand r)) (L (BraidGroup.strandSucc r))) := by
-  have h : y t * W = e L * (y t * W) := by
-    rw [← mul_assoc, ← (commute_y_e t L).eq, mul_assoc, hW]
+  have h := (e_mul_y_mul_of_e_mul_eq hW t).symm
   rw [h, ← mul_assoc]
   exact psi_mul_e_mul_mem r L hyW
 
@@ -451,11 +444,11 @@ private theorem degreeShift_degreeShift_mem_familySpan (r : Fin (n - 1)) (m : �
   rw [prod_map_degreeShift_apply]
   refine Submodule.sum_mem _ fun j _ => ?_
   simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
-  rw [psi_mul_self_mul_e]
   by_cases hab : j ⟨r, by omega⟩ = j ⟨r + 1, by omega⟩
-  · rw [hab, P.Q_self, map_zero, zero_mul, zero_mul]
+  · rw [psi_mul_self_mul_e_of_eq r hab, zero_mul]
     exact zero_mem _
-  · have hQ := orderedProdEval_Q_mul_e_mem (preserving P n) preserving_mono
+  · rw [psi_mul_self_mul_e]
+    have hQ := orderedProdEval_Q_mul_e_mem (preserving P n) preserving_mono
       (e_mem_preserving j) (fun s => y_mul_e_mem_preserving s j) hP r
     refine boundedSpan_mono (Nat.le_succ m) (le_of_eq ?_)
       (hQ m _ _ (hg (d - A.wordDegree [r, r] j)))
@@ -496,15 +489,6 @@ private theorem wordDegree_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (x 
   simp only [CoxeterSystem.wordProd_nil, inv_one, Equiv.Perm.coe_one, id_eq,
     ← BraidGroup.mk_eq_strand s (by omega), ← BraidGroup.mk_eq_strandSucc s (by omega)]
   ring
-
-omit [Fintype I] [DecidableEq I] in
-/-- The two braid words of a pair of generators have the same degree. -/
-private theorem wordDegree_braidWord_comm (i j : Fin (n - 1)) (x : Fin n → I) :
-    A.wordDegree (CoxeterSystem.braidWord (CoxeterMatrix.A (n - 1)) i j) x =
-      A.wordDegree (CoxeterSystem.braidWord (CoxeterMatrix.A (n - 1)) j i) x := by
-  rw [A.wordDegree_eq_permutationDegree _ ((permCoxeterSystem n).isReduced_braidWord i j),
-    A.wordDegree_eq_permutationDegree _ ((permCoxeterSystem n).isReduced_braidWord j i),
-    (permCoxeterSystem n).wordProd_braidWord_eq]
 
 include hP in
 /-- The braid defect next to `e(x)` keeps the number of crossings below three and is bounded by
@@ -549,7 +533,9 @@ private theorem braidWord_sub_mul_e_mul_mem (i j : Fin (n - 1)) (x : Fin n → I
     rw [CoxeterSystem.braidWord, coxeterMatrixA_eq_three hab]
     rfl
   by_cases hadj : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i
-  · have hc := wordDegree_braidWord_comm (A := A) i j x
+  · have hc := A.wordDegree_eq_of_isReduced ((permCoxeterSystem n).isReduced_braidWord i j)
+      ((permCoxeterSystem n).isReduced_braidWord j i)
+      ((permCoxeterSystem n).wordProd_braidWord_eq i j) x
     rw [hbw i j hadj, hbw j i hadj.symm] at hc
     rw [coxeterMatrixA_eq_three hadj, hbw i j hadj, hbw j i hadj.symm]
     rcases hadj with h | h
@@ -574,7 +560,10 @@ private theorem braidWord_sub_mem_familySpan (i j : Fin (n - 1)) (m : ℕ)
   rw [Pi.sub_apply, prod_map_degreeShift_apply, prod_map_degreeShift_apply,
     ← Finset.sum_sub_distrib]
   refine Submodule.sum_mem _ fun x _ => ?_
-  rw [← wordDegree_braidWord_comm i j x, ← sub_mul, ← sub_mul]
+  rw [← A.wordDegree_eq_of_isReduced ((permCoxeterSystem n).isReduced_braidWord i j)
+    ((permCoxeterSystem n).isReduced_braidWord j i)
+    ((permCoxeterSystem n).wordProd_braidWord_eq i j) x,
+    ← sub_mul, ← sub_mul]
   have h := braidWord_sub_mul_e_mul_mem hP i j x
     (hg (d - A.wordDegree (CoxeterSystem.braidWord (CoxeterMatrix.A (n - 1)) i j) x))
   rwa [sub_add_cancel] at h
@@ -584,12 +573,7 @@ private theorem braidWord_sub_mem_familySpan (i j : Fin (n - 1)) (m : ℕ)
 private theorem e_mul_monomial_mul_e (j : Fin n → I) (a : Fin n →₀ ℕ) (i : Fin n → I) :
     e j * (orderedProdEval y (monomial a (1 : k)) * e (P := P) i) =
       if j = i then orderedProdEval y (monomial a (1 : k)) * e i else 0 := by
-  have hc : Commute (e (P := P) j) (orderedProdEval y (monomial a (1 : k))) :=
-    commute_orderedProdEval (fun r => (commute_y_e r j).symm) _
-  rw [← mul_assoc, hc.eq, mul_assoc, e_mul_e]
-  split_ifs with h
-  · rw [h]
-  · rw [mul_zero]
+  simpa using e_mul_word (P := P) j [] a i
 
 private theorem single_mem_familySpan (a : Fin n →₀ ℕ) (i : Fin n → I) :
     Pi.single (Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a : ℤ)
@@ -655,8 +639,7 @@ private theorem psi_prod_mul_sub_mem_of_isReduced {τ τ' : List (Fin (n - 1))}
     (single_mem_familySpan a i)
   rw [zero_add, mem_familySpan] at h
   have h' := h (Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a + A.wordDegree τ i)
-  have hdeg : A.wordDegree τ i = A.wordDegree τ' i := by
-    rw [A.wordDegree_eq_permutationDegree τ hτ, A.wordDegree_eq_permutationDegree τ' hτ', hprod]
+  have hdeg := A.wordDegree_eq_of_isReduced hτ hτ' hprod i
   rw [Pi.sub_apply, prod_map_degreeShift_single, hdeg, prod_map_degreeShift_single, ← hdeg,
     add_comm] at h'
   exact h'

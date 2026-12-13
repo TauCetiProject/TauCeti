@@ -376,15 +376,10 @@ nilCoxeter relations up to lower degree, so the Coxeter straightening principle
 private theorem prod_map_lmul_psi_apply (ω : List (Fin (n - 1))) (x : QuiverHeckeAlgebra P n) :
     (ω.map fun r => LinearMap.mulLeft k (psi (P := P) r)).prod x =
       (ω.map psi).prod * x := by
-  induction ω with
-  | nil => simp
-  | cons r ω ih => rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih, List.map_cons,
-      List.prod_cons, LinearMap.mulLeft_apply, mul_assoc]
-
-private theorem lmul_psi_mem_normalSpan (r : Fin (n - 1)) (m : ℕ) (x : QuiverHeckeAlgebra P n)
-    (hx : x ∈ normalSpan P n m) :
-    LinearMap.mulLeft k (psi (P := P) r) x ∈ normalSpan P n (m + 1) :=
-  psi_mul_mem_normalSpan r hx
+  have h := LinearMap.congr_fun (map_list_prod (Algebra.lmul k (QuiverHeckeAlgebra P n))
+    (ω.map psi)).symm x
+  simp only [List.map_map, Algebra.coe_lmul_eq_mul] at h
+  exact h
 
 private theorem lmul_psi_lmul_psi_mem_normalSpan (r : Fin (n - 1)) (m : ℕ)
     (x : QuiverHeckeAlgebra P n) (hx : x ∈ normalSpan P n m) :
@@ -416,7 +411,8 @@ private theorem psi_prod_mul_mem_of_not_isReduced {ω : List (Fin (n - 1))}
     (hω : ¬(permCoxeterSystem n).IsReduced ω) {x : QuiverHeckeAlgebra P n}
     (hx : x ∈ normalSpan P n 0) : (ω.map psi).prod * x ∈ normalSpan P n (ω.length - 1) := by
   simpa [prod_map_lmul_psi_apply] using
-    (permCoxeterSystem n).prod_map_apply_mem_of_not_isReduced lmul_psi_mem_normalSpan
+    (permCoxeterSystem n).prod_map_apply_mem_of_not_isReduced
+      (fun r _ _ hx => psi_mul_mem_normalSpan r hx)
       lmul_psi_lmul_psi_mem_normalSpan braidWord_lmul_psi_sub_mem_normalSpan hω hx
 
 /-- Two reduced expressions for the same permutation agree up to lower normal-form degree. -/
@@ -427,7 +423,8 @@ private theorem psi_prod_mul_sub_mem_of_isReduced {ω ω' : List (Fin (n - 1))}
     (ω.map psi).prod * x - (ω'.map psi).prod * x ∈ normalSpan P n (ω.length - 1) := by
   simpa [prod_map_lmul_psi_apply] using
     (permCoxeterSystem n).prod_map_apply_sub_prod_map_apply_mem_of_isReduced
-      lmul_psi_mem_normalSpan braidWord_lmul_psi_sub_mem_normalSpan hω hω' hprod hx
+      (fun r _ _ hx => psi_mul_mem_normalSpan r hx) braidWord_lmul_psi_sub_mem_normalSpan hω hω'
+      hprod hx
 
 variable (P) in
 /-- The span of the words `ψ_(ω w) y^a e(i)` with `ℓ(w) ≤ m`. -/
