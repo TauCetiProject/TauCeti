@@ -14,6 +14,7 @@ public import Mathlib.NumberTheory.Ostrowski
 import Mathlib.Analysis.Complex.Order
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # Totally real and totally complex fields at infinite places
@@ -465,5 +466,16 @@ theorem InfinitePlace.not_isEquiv_of_isNonarchimedean (v : InfinitePlace K)
   have hv : v.val = w.nonarchRpow hw hc :=
     AbsoluteValue.ext fun x ↦ by rw [w.nonarchRpow_apply, ← congrFun hcw x]
   exact v.not_isNonarchimedean (hv ▸ w.isNonarchimedean_nonarchRpow hw hc)
+
+/-- At an infinite place, a square root of an integer `D` has size `√|D|`. -/
+theorem InfinitePlace.apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Field E]
+    (v : InfinitePlace E) {D : ℤ} {b : E} (hb : b ^ 2 = (D : E)) : v b = √|(D : ℝ)| := by
+  rw [← InfinitePlace.norm_embedding_eq]
+  exact v.embedding.norm_apply_eq_sqrt_abs_of_sq_eq_intCast hb
+
+/-- At an infinite place, a square root of `-d` has size `√d`. -/
+theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
+    (v : InfinitePlace E) {d : ℕ} {b : E} (hb : b ^ 2 = -(d : E)) : v b = √(d : ℝ) := by
+  simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField

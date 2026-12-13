@@ -10,38 +10,26 @@ public import Mathlib.Combinatorics.Matroid.Loop
 public import TauCeti.Combinatorics.Matroid.MaxWeightBase
 
 /-!
-# Initial matroids
+# Maximum-weight initial matroids
 
-Let `M` be a matroid with finite ground set and `w : α → R` a weight with values in a linearly
-ordered cancellative commutative monoid, such as `ℤ`. The bases of `M` of maximum weight
-`∑ᶠ e ∈ B, w e` are the bases of a matroid `M.initial w` on the same ground set, the *initial
-matroid* of `M` at `w`. Every element of `M.E` lying in no base of maximum weight is a loop of
-`M.initial w`; in particular the loops of `M` remain loops.
+The initial matroid `M.initial w` has exactly the maximum-weight bases of `M`, and retains
+the whole ground set, including loops. Weights maximize rather than minimize basis weight.
+The construction requires a finite ground set, but the ambient type may be infinite.
 
-Initial matroids at integer weights are the building blocks of the motivic zeta function of a
-matroid, a sum over weights `w` of terms built from the characteristic polynomial of
-`M.initial w`, and the weights at which the initial matroid is loopless form the Bergman fan of
-`M`. This file constructs the initial matroid and shows that it depends only on the order that
-`w` induces on `M.E`, so that it is unchanged by adding a constant to `w`, and that
-`M.initial w` is loopless exactly when every upper level set of `w` is a flat of `M`.
+Symmetric exchange in `M` exchanges elements of equal weight between two maximizing bases.
+It therefore gives exchange for the maximizing family, which defines the initial matroid.
+Adding a constant to all weights preserves this matroid; more generally it depends only on the
+order that the weight induces on the ground set. Its rank equals the original rank;
+its independent sets are precisely the subsets of maximizing bases. An element `e` of the ground
+set is a nonloop of the initial matroid exactly when it is not spanned by the elements of weight
+greater than `w e`, so the initial matroid is loopless exactly when the elements of the ground set
+with weight in any upper set form a flat. The weights at which the initial matroid is loopless
+form the Bergman fan of `M`.
 
-## Main declarations
-
-* `Matroid.initial`: the initial matroid of `M` at `w`.
-* `Matroid.initial_isBase_iff`: the bases of `M.initial w` are the bases of `M` of maximum
-  weight.
-* `Matroid.initial_congr`: `M.initial w` depends only on the order that `w` induces on `M.E`.
-* `Matroid.initial_add_const`, `Matroid.initial_const`: invariance under adding a constant, and
-  the initial matroid at a constant weight.
-* `Matroid.isNonloop_initial_iff`: an element `e` of `M.E` is a nonloop of `M.initial w` if and
-  only if it is not spanned by the elements of weight greater than `w e`.
-* `Matroid.loopless_initial_iff_forall_isFlat`: `M.initial w` is loopless if and only if the
-  elements of `M.E` with weight in any upper set form a flat of `M`.
-
-## References
-
-* D. Jensen, M. Kutler, J. Usatine, *The motivic zeta functions of a matroid*,
-  J. London Math. Soc. 103 (2021), arXiv:1910.01291, §2.
+This is the initial matroid used in D. Jensen, M. Kutler and J. Usatine,
+*The motivic zeta functions of a matroid*, arXiv:1910.01291v1, Definition 2.5.
+The maximum-weight-base predicate and optimality criteria are supplied by
+`Matroid.IsMaxWeightBase`.
 -/
 
 public section
@@ -50,48 +38,85 @@ open Set
 
 namespace Matroid
 
-variable {α R : Type*} [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
-  {M : Matroid α} [M.Finite] {w : α → R} {B I : Set α} {e : α}
+variable {α R : Type*} {M : Matroid α} {w : α → R} {B : Set α} {e : α}
 
-/-- The *initial matroid* `M.initial w` of a matroid `M` with finite ground set at a weight `w`:
-the matroid on `M.E` whose bases are the bases `B` of `M` of maximum weight `∑ᶠ e ∈ B, w e`. -/
+section Initial
+
+variable [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
+
+/-- The maximum-weight initial matroid on the same ground set as `M`. In particular,
+elements that belong to no maximizing base remain in the ground set as loops. -/
 noncomputable def initial (M : Matroid α) [M.Finite] (w : α → R) : Matroid α :=
-  Matroid.ofIsBaseOfFinite M.ground_finite (M.IsMaxWeightBase w) (M.exists_isMaxWeightBase w)
-    (M.exchangeProperty_isMaxWeightBase w) fun _ hB ↦ hB.isBase.subset_ground
+  Matroid.ofIsBaseOfFinite M.ground_finite (M.IsMaxWeightBase w)
+    (M.exists_isMaxWeightBase w) (M.isMaxWeightBase_exchange w)
+    (fun _ hB ↦ hB.isBase.subset_ground)
 
-@[simp]
-theorem initial_ground : (M.initial w).E = M.E :=
-  (rfl)
+variable [M.Finite]
 
-@[simp]
-theorem initial_isBase_iff : (M.initial w).IsBase B ↔ M.IsMaxWeightBase w B :=
-  (Iff.rfl)
+@[simp] theorem initial_ground (M : Matroid α) [M.Finite] (w : α → R) :
+    (M.initial w).E = M.E := by
+  simp [initial]
 
-instance initial_finite : (M.initial w).Finite :=
-  ⟨M.ground_finite⟩
+instance initial_finite (M : Matroid α) [M.Finite] (w : α → R) : (M.initial w).Finite :=
+  ⟨by simpa using M.ground_finite⟩
 
-theorem initial_indep_iff : (M.initial w).Indep I ↔ ∃ B, M.IsMaxWeightBase w B ∧ I ⊆ B := by
-  simp [indep_iff]
+/-- The bases of the initial matroid are exactly the maximizing bases of the original matroid. -/
+@[simp] theorem initial_isBase_iff : (M.initial w).IsBase B ↔ M.IsMaxWeightBase w B := by
+  simp [initial]
+
+/-- Independence in the initial matroid means containment in a maximizing base. -/
+@[simp] theorem initial_indep_iff {I : Set α} :
+    (M.initial w).Indep I ↔ ∃ B, M.IsMaxWeightBase w B ∧ I ⊆ B := by
+  rw [indep_iff]
+  simp only [initial_isBase_iff]
 
 /-- A base of the initial matroid is a base of the matroid. -/
 theorem IsBase.of_initial (hB : (M.initial w).IsBase B) : M.IsBase B :=
   (initial_isBase_iff.1 hB).isBase
 
-/-- An independent set of the initial matroid is independent in the matroid. -/
-theorem Indep.of_initial (hI : (M.initial w).Indep I) : M.Indep I :=
-  let ⟨_, hB, hIB⟩ := initial_indep_iff.1 hI
-  hB.isBase.indep.subset hIB
+/-- Initial-matroid independence implies independence in the original matroid. -/
+theorem Indep.of_initial {I : Set α} (hI : (M.initial w).Indep I) : M.Indep I := by
+  obtain ⟨B, hB, hIB⟩ := initial_indep_iff.1 hI
+  exact hB.isBase.indep.subset hIB
 
-/-- The initial matroid has the same rank as the matroid. -/
-@[simp]
-theorem eRank_initial : (M.initial w).eRank = M.eRank := by
+/-- Passing to an initial matroid preserves rank. -/
+@[simp] theorem initial_eRank (M : Matroid α) [M.Finite] (w : α → R) :
+    (M.initial w).eRank = M.eRank := by
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
-  rw [← (initial_isBase_iff.2 hB).encard_eq_eRank, hB.isBase.encard_eq_eRank]
+  exact (initial_isBase_iff.2 hB).encard_eq_eRank.symm.trans hB.isBase.encard_eq_eRank
 
-/-- A loop of the matroid is a loop of every initial matroid. -/
-theorem IsLoop.initial (he : M.IsLoop e) (w : α → R) : (M.initial w).IsLoop e :=
-  isLoop_iff_forall_mem_compl_isBase.2 fun _ hB ↦
-    isLoop_iff_forall_mem_compl_isBase.1 he _ hB.of_initial
+/-- An element is a loop of the initial matroid precisely when it is in the ground set and
+belongs to no maximizing base. -/
+theorem initial_isLoop_iff : (M.initial w).IsLoop e ↔
+    e ∈ M.E ∧ ∀ B, M.IsMaxWeightBase w B → e ∉ B := by
+  simp only [isLoop_iff_forall_mem_compl_isBase, initial_isBase_iff, initial_ground, mem_sdiff]
+  constructor
+  · intro h
+    obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
+    exact ⟨(h B hB).1, fun B hB ↦ (h B hB).2⟩
+  · exact fun ⟨he, h⟩ B hB ↦ ⟨he, h B hB⟩
+
+/-- Original loops remain loops in every initial matroid. -/
+theorem IsLoop.initial (he : M.IsLoop e) (w : α → R) : (M.initial w).IsLoop e := by
+  exact initial_isLoop_iff.2 ⟨he.mem_ground, fun _ hB ↦ he.notMem_of_indep hB.isBase.indep⟩
+
+/-- Constant shifts preserve the initial matroid, with its entire ground set. -/
+@[simp] theorem initial_add_const (M : Matroid α) [M.Finite] (w : α → R) (c : R) :
+    M.initial (fun e ↦ w e + c) = M.initial w := by
+  apply ext_isBase (by simp)
+  intro B _
+  simp
+
+/-- A constant weight leaves the matroid unchanged. -/
+@[simp] theorem initial_const (M : Matroid α) [M.Finite] (c : R) :
+    M.initial (fun _ ↦ c) = M := by
+  apply ext_isBase (by simp)
+  intro B _
+  simp
+
+/-- The initial matroid at the zero weight is the matroid itself. -/
+@[simp] theorem initial_zero (M : Matroid α) [M.Finite] : M.initial (0 : α → R) = M :=
+  initial_const M 0
 
 /-- The initial matroid at `w` depends only on the order that `w` induces on the ground set; the
 weight `v` may take values in another linearly ordered cancellative commutative monoid. -/
@@ -101,26 +126,10 @@ theorem initial_congr {S : Type*} [AddCommMonoid S] [LinearOrder S] [IsOrderedCa
   ext_isBase (by simp) fun _ _ ↦ by
     rw [initial_isBase_iff, initial_isBase_iff, isMaxWeightBase_congr h]
 
-/-- Adding a constant to the weight does not change the initial matroid. -/
-@[simp]
-theorem initial_add_const (c : R) : M.initial (fun e ↦ w e + c) = M.initial w :=
-  ext_isBase initial_ground fun _ _ ↦ by simp
-
-/-- The initial matroid at a constant weight is the matroid itself. -/
-@[simp]
-theorem initial_const (c : R) : M.initial (fun _ ↦ c) = M :=
-  ext_isBase initial_ground fun _ _ ↦ by simp
-
-/-- The initial matroid at the zero weight is the matroid itself. -/
-@[simp]
-theorem initial_zero : M.initial (0 : α → R) = M :=
-  initial_const 0
-
 /-- Taking the initial matroid at the same weight twice does nothing: all bases of
 `M.initial w` have the same weight. -/
-@[simp]
-theorem initial_initial : (M.initial w).initial w = M.initial w :=
-  ext_isBase initial_ground fun B _ ↦ by
+@[simp] theorem initial_initial : (M.initial w).initial w = M.initial w :=
+  ext_isBase (by simp) fun B _ ↦ by
     refine ⟨fun hB ↦ (initial_isBase_iff.1 hB).isBase, fun hB ↦ ⟨hB, fun B' hB' ↦ ?_⟩⟩
     exact ((initial_isBase_iff.1 hB').finsum_eq (initial_isBase_iff.1 hB)).le
 
@@ -128,7 +137,7 @@ theorem initial_initial : (M.initial w).initial w = M.initial w :=
 ground set and is not spanned in `M` by the elements of weight greater than `w e`. -/
 theorem isNonloop_initial_iff :
     (M.initial w).IsNonloop e ↔ e ∈ M.E ∧ e ∉ M.closure {x | w e < w x} := by
-  refine ⟨fun he ↦ ⟨he.mem_ground, fun hcl ↦ ?_⟩, fun ⟨heE, hcl⟩ ↦ ?_⟩
+  refine ⟨fun he ↦ ⟨by simpa using he.mem_ground, fun hcl ↦ ?_⟩, fun ⟨heE, hcl⟩ ↦ ?_⟩
   · -- A base of maximum weight containing `e` spans the elements heavier than `e` without `e`.
     obtain ⟨B, hB, heB⟩ := he.exists_mem_isBase
     have hBw := (initial_isBase_iff.1 hB).isBasis_inter_preimage (IsUpperSet.Ioi (w e))
@@ -150,7 +159,7 @@ theorem isNonloop_initial_iff :
       (hC.mem_closure_sdiff_singleton_of_mem (M.mem_fundCircuit e B))
   have hfB : f ∈ B := ((M.fundCircuit_subset_insert e B) hfC.1).resolve_left hfC.2
   have hB' := (hB.isBase.mem_fundCircuit_iff_isBase_exchange heE heB hfC.2).1 hfC.1
-  have hmax := hB.insert_sdiff_singleton_of_eq hfB hB'
+  have hmax := hB.insert_sdiff_singleton_of_eq heB hfB hB'
     (le_antisymm (hB.le_of_isBase_exchange heB hfB hB') hfw)
   exact (initial_isBase_iff.2 hmax).indep.isNonloop_of_mem (mem_insert _ _)
 
@@ -178,5 +187,7 @@ theorem loopless_initial_iff_forall_isFlat :
     simp only [preimage, mem_Ioi] at hflat
     rw [← closure_inter_ground, inter_comm, hflat] at hcl
     exact lt_irrefl _ hcl.2
+
+end Initial
 
 end Matroid

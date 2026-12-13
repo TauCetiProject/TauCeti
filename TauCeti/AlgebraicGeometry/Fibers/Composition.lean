@@ -78,6 +78,18 @@ instance isProper_fiberToSpecResidueField (f : X ⟶ S) [IsProper f] (s : S) :
     IsProper (f.fiberToSpecResidueField s) :=
   inferInstanceAs (IsProper (pullback.snd _ _))
 
+/-- The fibres of a universally closed morphism are universally closed over the residue fields:
+`f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
+instance universallyClosed_fiberToSpecResidueField (f : X ⟶ S) [UniversallyClosed f] (s : S) :
+    UniversallyClosed (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (UniversallyClosed (pullback.snd _ _))
+
+/-- The fibres of a quasi-separated morphism are quasi-separated over the residue fields:
+`f.fiberToSpecResidueField s` is by definition the base change `pullback.snd` of `f`. -/
+instance quasiSeparated_fiberToSpecResidueField (f : X ⟶ S) [QuasiSeparated f] (s : S) :
+    QuasiSeparated (f.fiberToSpecResidueField s) :=
+  inferInstanceAs (QuasiSeparated (pullback.snd _ _))
+
 /-- The embedding `f⁻¹(s) ⟶ X` of the fibre of `f : X ⟶ S` over `s` is an isomorphism when
 `Spec κ(s) ⟶ S` is one: it is the base change of `Spec κ(s) ⟶ S` along `f`. -/
 instance isIso_fiberι (f : X ⟶ S) (s : S) [IsIso (S.fromSpecResidueField s)] :

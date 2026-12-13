@@ -257,11 +257,11 @@ private theorem coe_radial_ae_eq (hr : |r| < 1) :
   filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle
     (∑' n, g n)] with t ht
   rw [ht]
-  refine (ContinuousMap.tsum_apply hg t).symm.trans ?_
+  refine (tsum_apply hg t).trans ?_
   rw [diskFunction]
   congr 1
   funext n
-  simp only [g, radialCoeff, ContinuousMap.smul_apply, smul_eq_mul, AddCircle.fourier_apply,
+  simp only [g, radialCoeff, smul_apply, smul_eq_mul, AddCircle.fourier_apply,
     natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
   ring
 

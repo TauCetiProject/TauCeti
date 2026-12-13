@@ -155,7 +155,9 @@ theorem geckGeneratedCoordinateMap_surjective :
 /-- The kernel of the quotient coordinate morphism is the generated subgroup's defining ideal. -/
 @[simp]
 theorem geckGeneratedCoordinateMap_ker :
-    RingHom.ker (t.geckGeneratedCoordinateMap ht A).hom =
+    RingHom.ker ((t.geckGeneratedCoordinateMap ht A).hom :
+        GeneralLinear.coordinateHopfAlgebra A (t.geckDim ht) →+*
+          t.geckGeneratedCoordinateHopfAlgebra ht A) =
       (t.geckGeneratedDefiningIdeal ht A).toIdeal :=
   CommHopfAlgCat.mkQuotient_ker
     (GeneralLinear.coordinateHopfAlgebra A (t.geckDim ht)) (t.geckGeneratedDefiningIdeal ht A)

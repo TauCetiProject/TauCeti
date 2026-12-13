@@ -35,6 +35,8 @@ with an adelic frame.
   at `w` in the frame `x` are the matrix of `h` at `w` applied to those in the frame `x h`.
 * `TauCeti.FramedHermitianSpace.vectorLength_smul_of_mem_maxCompact`: moving by `k` with
   `k_∞ ∈ K_∞(s)` preserves the length of every rational vector.
+* `TauCeti.FramedHermitianSpace.vectorLength_le_mul_vectorLength_smul`: moving by `h` changes
+  lengths by at most the operator norm of the archimedean matrices of `h`.
 * `TauCeti.FramedHermitianSpace.firstMinimum_smul_of_mem_maxCompact`: moving by `k ∈ K` preserves
   the first minimum.
 * `TauCeti.FramedHermitianSpace.height_mul_of_mem_maxCompact`: `ht_V(g k) = ht_V(g)` for `k ∈ K`.
@@ -96,6 +98,26 @@ theorem vectorLength_smul_of_mem_maxCompact {k : adelicUnitaryGroup E s}
   refine (sq_eq_sq₀ (vectorLength_nonneg _ y) (V.vectorLength_nonneg y)).1 ?_
   simp only [vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
     V.norm_archCoordsAt_smul_of_mem_maxCompact hk]
+
+open scoped Matrix.Norms.L2Operator in
+/-- **Lengths under an archimedean move.** If the complex matrix of `h ∈ G(s)` has operator norm at
+most `C` at every infinite place, then `‖y‖_V ≤ C ‖y‖_{V·h}` for every rational vector `y`. -/
+theorem vectorLength_le_mul_vectorLength_smul (h : adelicUnitaryGroup E s) {C : ℝ}
+    (hC : ∀ w, ‖adelicUnitaryGroup.archMatrixAt w h‖ ≤ C) (y : ι → E) :
+    V.vectorLength y ≤ C * (MulOpposite.op h • V).vectorLength y := by
+  obtain ⟨w₀⟩ := (inferInstance : Nonempty (InfinitePlace E))
+  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC w₀)
+  have hplace (w : InfinitePlace E) :
+      ‖V.archCoordsAt w y‖ ≤ C * ‖(MulOpposite.op h • V).archCoordsAt w y‖ := by
+    rw [V.archCoordsAt_eq_archMatrixAt_mulVec h w y]
+    exact (Matrix.l2_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hC w) (norm_nonneg _))
+  refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg y)
+    (mul_nonneg hC₀ (vectorLength_nonneg _ y)) two_ne_zero).1 ?_
+  rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
+    vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
+  refine Finset.sum_le_sum fun w _ ↦ ?_
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hplace w) 2
 
 /-- **The standard compact subgroup preserves the first minimum**: `λ(V·k) = λ(V)` for `k` in
 `K_∞(s) × K₀`. -/

@@ -37,6 +37,7 @@ nonzerodivisor of `A[1/p]`; such an element is a nonzerodivisor of `B⁺_max` by
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq`: `t = μ + (ξ / p)² w` in `A_max`.
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul`: the factorization
   `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max`.
+* `TauCeti.Perfectoid.frobenius_toBMaxPlus_bCrisPlusPeriod`: `φ(t) = p t` in `B⁺_max`.
 * `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_ne_zero`,
   `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_ne_zero`: `t ≠ 0` in `A_max` and `B⁺_max`.
 * `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors`: `t` is a nonzerodivisor
@@ -134,8 +135,9 @@ theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
     (N := p ^ k + 1) (Nat.le_succ _)
   simp only [coe_muPD, dividedPowers_dpow_algebraMap_mu, ← cyclotomicLogarithm_eq_logOneAdd] at ht
   have ht' := hpow _ (by
-    simpa only [map_sub, Ideal.map_pow, Ideal.map_span, Set.image_singleton, map_natCast] using
-      Ideal.mem_map_of_mem (toAMax p ε) ht)
+    simpa only [map_sub, Ideal.map_pow, Ideal.map_span, Set.image_singleton, map_natCast,
+      RingHom.coe_coe] using
+      Ideal.mem_map_of_mem (toAMax p ε : periodPDEnvelopeCompletion p W (xi p ε) →+* AMax p ε) ht)
   have hw := hpow _ (hI.tsum_natCast_factorial_mul_sub_sum_mem hp0
     (Ideal.mem_span_singleton_self _) _ hs (N := p ^ k) le_rfl)
   -- the partial sums agree by `toAMax_cyclotomicLogarithm_partialSum`
@@ -154,6 +156,13 @@ theorem exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul (ε : S) :
   refine ⟨w, ?_⟩
   conv_lhs => rw [hw, mu_eq_xi_mul_frobeniusEquiv_symm, map_mul, ← AMax.natCast_mul_xiDivP]
   ring
+
+/-- Frobenius multiplies the period `t` of `B⁺_max` by `p`. -/
+@[simp]
+theorem frobenius_toBMaxPlus_bCrisPlusPeriod (ε : S) :
+    BMaxPlus.frobenius p ε (toBMaxPlus p ε (bCrisPlusPeriod p ε)) =
+      p * toBMaxPlus p ε (bCrisPlusPeriod p ε) := by
+  simp [frobenius_toBMaxPlus]
 
 section Tilt
 
