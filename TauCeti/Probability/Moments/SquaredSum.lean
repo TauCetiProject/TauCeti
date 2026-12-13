@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Basic
+import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 import TauCeti.Probability.Moments.Basic

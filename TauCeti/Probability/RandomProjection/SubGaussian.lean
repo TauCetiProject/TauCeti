@@ -81,8 +81,7 @@ theorem subgaussian_jl_tail (x : n → ℝ) {ε : ℝ} (hε : 0 ≤ ε)
   have hxv : ∑ j, x j ^ 2 = v := by simp [v, dotProduct, sq]
   have hu : ∑ j, u j ^ 2 = 1 := by
     simp_rw [hu_def, mul_pow, inv_pow, sq_sqrt hv.le, ← Finset.mul_sum]
-    rw [hxv]
-    exact inv_mul_cancel₀ hv.ne'
+    rw [hxv, inv_mul_cancel₀ hv.ne']
   set Q : m → Ω → ℝ := fun i ω ↦ R ω i ⬝ᵥ u
   have hxu : x = √v • u := funext hx
   have hS (ω : Ω) : (R ω *ᵥ x) ⬝ᵥ (R ω *ᵥ x) = v * ∑ i, Q i ω ^ 2 := by

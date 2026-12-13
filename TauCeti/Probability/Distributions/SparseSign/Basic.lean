@@ -85,7 +85,7 @@ theorem sparseSignMeasure_eq :
   rw [sparseSignMeasure, Measure.atomMixture_apply _ _ _ hs,
     Measure.map_apply measurableEmbedding_sqrt_three_mul.measurable hs, rademacherMeasure_apply]
   by_cases h₁ : √3 ∈ s <;> by_cases h₀ : (0 : ℝ) ∈ s <;> by_cases h₂ : -√3 ∈ s <;>
-    simp [Measure.dirac_apply' _ hs, h₁, h₀, h₂, mul_add, hw0, hw1] <;> ring
+    simp [Measure.dirac_apply' _ hs, h₁, h₀, h₂, mul_add, hw0, hw1, add_comm, add_left_comm]
 
 /-- The mass of a set is the sum of the masses of the points `√3`, `0` and `-√3` that it
 contains. -/
