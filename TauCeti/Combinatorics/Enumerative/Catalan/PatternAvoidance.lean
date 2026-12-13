@@ -11,7 +11,6 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.PermutationPattern
 import Mathlib.Combinatorics.Enumerative.Catalan.Tree
 import Mathlib.Data.List.NodupEquivFin
-import Mathlib.Tactic.FinCases
 import TauCeti.Data.List.Range
 import TauCeti.Data.List.Sublist
 
@@ -127,8 +126,7 @@ private theorem treeList_perm : ∀ b : BinaryTree Unit, treeList b ~ List.range
     refine (treeList_perm l).append ?_
     refine List.Perm.trans ?_ (List.perm_append_singleton _ _).symm
     refine List.Perm.cons _ ?_
-    rw [show (fun x ↦ l.numNodes + x) = (· + l.numNodes) from funext fun x ↦ add_comm _ _]
-    exact (treeList_perm r).map _
+    simpa only [add_comm l.numNodes] using (treeList_perm r).map (· + l.numNodes)
 
 /-- The entries of `treeList b` are the numbers below `numNodes b`. -/
 private theorem mem_treeList {b : BinaryTree Unit} {x : ℕ} : x ∈ treeList b ↔ x < b.numNodes := by
@@ -257,7 +255,7 @@ private theorem exists_treeList (n : ℕ) : ∀ l : List ℕ, l ~ List.range n �
   obtain ⟨bl, hbl, hbl'⟩ := ih p (by omega) L hLp havL
   obtain ⟨br, hbr, hbr'⟩ := ih (m - p) (by omega) R0 hR0p havR
   refine ⟨.node () bl br, by simp only [BinaryTree.numNodes, hbl, hbr]; omega, ?_⟩
-  rw [treeList, hbl', hbr', hbl, hbr, hRR0, show p + (m - p) = m by omega]
+  rw [treeList, hbl', hbr', hbl, hbr, hRR0, Nat.add_sub_of_le (by omega)]
 
 /-- The one-line notation of a permutation of `Fin n`, as a list of natural numbers. -/
 private def permList {n : ℕ} (σ : Equiv.Perm (Fin n)) : List ℕ := List.ofFn fun i ↦ (σ i : ℕ)
@@ -284,7 +282,8 @@ private theorem not_containsPattern_iff_listAvoids231 {n : ℕ} (σ : Equiv.Perm
     refine h ⟨⟨f 0, (f 0).isLt.trans_eq hlen⟩, ⟨f 1, (f 1).isLt.trans_eq hlen⟩,
       ⟨f 2, (f 2).isLt.trans_eq hlen⟩, ?_⟩
     have h01 : f 0 < f 1 := f.strictMono (by simp)
-    have h12 : f 1 < f 2 := f.strictMono (show (1 : Fin 3) < 2 by decide)
+    have hlt12 : (1 : Fin 3) < 2 := by decide
+    have h12 : f 1 < f 2 := f.strictMono hlt12
     simp only [Fin.lt_def] at h01 h12 ⊢
     simp at h0 h1 h2
     refine ⟨h01, h12, ?_, ?_⟩ <;> omega
