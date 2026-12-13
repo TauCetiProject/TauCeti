@@ -36,7 +36,7 @@ theorem exists_orderOf_eq_pow_and_ker_eq_padicIntLevel
   obtain ⟨r, hr⟩ := himage.exists_orderOf_eq_pow (χ.toMonoidHom.rangeRestrict g)
   have hχ : orderOf (χ g) = p ^ r := by
     simpa [← Subgroup.orderOf_coe] using hr
-  refine ⟨r, (χ.orderOf_apply_eq_of_topologicalGenerator hg).symm.trans hχ, ?_⟩
+  refine ⟨r, (χ.orderOf_apply_eq_of_topologicalClosure_closure_eq_top hg).symm.trans hχ, ?_⟩
   let q := (PadicInt.toZModPow (p := p) r).toAddMonoidHom.toMultiplicative
   have hq : orderOf (q g) = p ^ r := by
     simp [q, g, orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]

@@ -70,7 +70,8 @@ theorem isLeast_level_of_orderOf_eq_pow (χ : G →ₜ* A)
     IsLeast {n | ∃ ψ : Q n →ₜ* A, ψ.comp (q n) = χ} r := by
   have hlevel (n : ℕ) : (∃ ψ : Q n →ₜ* A, ψ.comp (q n) = χ) ↔ r ≤ n := by
     rw [χ.exists_comp_eq_iff_orderOf_apply_dvd_natCard (q n) (hq n) hg,
-      χ.orderOf_apply_eq_of_topologicalGenerator hg, hχ, hcard, Nat.pow_dvd_pow_iff_le_right hp]
+      χ.orderOf_apply_eq_of_topologicalClosure_closure_eq_top hg, hχ, hcard,
+      Nat.pow_dvd_pow_iff_le_right hp]
   exact ⟨(hlevel r).2 le_rfl, fun n hn ↦ (hlevel n).1 hn⟩
 
 end ContinuousMonoidHom

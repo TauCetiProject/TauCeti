@@ -192,7 +192,7 @@ theorem _root_.MonoidHom.eq_of_eqOn_of_topologicalClosure_closure_eq_top {M : Ty
     MonoidHom.eqOn_topologicalClosure_closure hf hg hfg (by rw [hs]; exact Subgroup.mem_top x)
 
 /-- Evaluation on a topological generator preserves the order of a continuous character. -/
-theorem _root_.ContinuousMonoidHom.orderOf_apply_eq_of_topologicalGenerator
+theorem _root_.ContinuousMonoidHom.orderOf_apply_eq_of_topologicalClosure_closure_eq_top
     {g : G} {A : Type*} [CommMonoid A] [TopologicalSpace A] [ContinuousMul A] [T2Space A]
     (χ : G →ₜ* A) (hg : (Subgroup.closure {g}).topologicalClosure = ⊤) :
     orderOf (χ g) = orderOf χ := by
