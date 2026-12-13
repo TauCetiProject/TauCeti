@@ -30,12 +30,18 @@ Eisenstein period polynomial
 
 ## Main definitions
 
+* `TauCeti.ModularSymbols.cuspVector α`: the primitive integral vector `v_α` representing a cusp,
+  `(1, 0)` for `∞` and `(num q, den q)` for `q ∈ ℚ`.
 * `TauCeti.ModularSymbols.evalCusp R w α`: the value `P ↦ P(v_α)` of binary forms at a cusp.
 * `TauCeti.ModularSymbols.boundaryEval Γ hw`: the functional `{α, β} ⊗ P ↦ P(v_α) - P(v_β)` on
   `𝕄_w(Γ; R)`, for even `w`.
 
 ## Main results
 
+* `TauCeti.ModularSymbols.cuspVector_mapGL_smul_infty`: for `g ∈ SL(2, ℤ)`, `v_{g∞}` is the first
+  column of `g` up to sign.
+* `TauCeti.ModularSymbols.evalCusp_eq_binaryFormEval`: the value at `α` is the evaluation
+  `TauCeti.binaryFormEval` at `v_α`.
 * `TauCeti.ModularSymbols.evalCusp_infty`, `TauCeti.ModularSymbols.evalCusp_coe`: the values at
   `∞` and at `q ∈ ℚ` are the values at `(1, 0)` and at `(num q, den q)`.
 * `TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`: for even `w`, the value at `g∞` is the value
@@ -64,20 +70,20 @@ variable {R : Type*} [CommRing R] {w : ℕ}
 
 /-- The primitive integral vector representing a cusp: `(1, 0)` for `∞`, and `(num q, den q)` for
 `q ∈ ℚ`. Every primitive vector representing the cusp is `±` this one. -/
-private def cuspVector (α : OnePoint ℚ) : Fin 2 → ℤ :=
+def cuspVector (α : OnePoint ℚ) : Fin 2 → ℤ :=
   α.elim ![1, 0] fun q ↦ ![q.num, q.den]
 
 @[simp]
-private theorem cuspVector_infty : cuspVector ∞ = ![1, 0] :=
+theorem cuspVector_infty : cuspVector ∞ = ![1, 0] :=
   (rfl)
 
 @[simp]
-private theorem cuspVector_coe (q : ℚ) : cuspVector q = ![q.num, q.den] :=
+theorem cuspVector_coe (q : ℚ) : cuspVector q = ![q.num, q.den] :=
   (rfl)
 
 /-- **The cusp `g∞` is represented by the first column of `g`**, up to sign: for `g ∈ SL(2, ℤ)`
 with first column `(a, c)`, the vector `cuspVector (g∞)` is `(a, c)` or `(-a, -c)`. -/
-private theorem cuspVector_mapGL_smul_infty (g : SL(2, ℤ)) :
+theorem cuspVector_mapGL_smul_infty (g : SL(2, ℤ)) :
     cuspVector (mapGL ℚ g • ∞) = (fun i ↦ (g : Matrix (Fin 2) (Fin 2) ℤ) i 0) ∨
       cuspVector (mapGL ℚ g • ∞) = -fun i ↦ (g : Matrix (Fin 2) (Fin 2) ℤ) i 0 := by
   have hdet : g 0 0 * g 1 1 - g 0 1 * g 1 0 = 1 := by
@@ -131,13 +137,16 @@ primitive integral vector representing `α`: `(1, 0)` for `∞` and `(num q, den
 (`TauCeti.ModularSymbols.evalCusp_infty`, `TauCeti.ModularSymbols.evalCusp_coe`). For even `w` it
 equals the value at any primitive
 vector representing `α`, in particular at the first column of any `g ∈ SL(2, ℤ)` with `g∞ = α`
-(`TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`). -/
+(`TauCeti.ModularSymbols.evalCusp_mapGL_smul_infty`). It is the evaluation `TauCeti.binaryFormEval`
+at `v_α` (`TauCeti.ModularSymbols.evalCusp_eq_binaryFormEval`). -/
 noncomputable def evalCusp (α : OnePoint ℚ) : homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
-  (aeval fun i ↦ (cuspVector α i : R)).toLinearMap.domRestrict _
+  binaryFormEval R w fun i ↦ (cuspVector α i : R)
 
-private theorem evalCusp_apply (α : OnePoint ℚ) (P : homogeneousSubmodule (Fin 2) R w) :
-    evalCusp R w α P = eval (fun i ↦ (cuspVector α i : R)) (P : MvPolynomial (Fin 2) R) := by
-  simp [evalCusp]
+/-- The value at a cusp is the evaluation at its primitive vector `v_α`, so the lemmas on
+`TauCeti.binaryFormEval` (its pairing, its binary form under `TauCeti.binaryFormDual`) apply. -/
+theorem evalCusp_eq_binaryFormEval (α : OnePoint ℚ) :
+    evalCusp R w α = binaryFormEval R w fun i ↦ (cuspVector α i : R) :=
+  (rfl)
 
 /-- The value at `∞` is the value at `(1, 0)`, the coefficient of `Xʷ`. -/
 @[simp]
@@ -146,7 +155,7 @@ theorem evalCusp_infty (P : homogeneousSubmodule (Fin 2) R w) :
   have hv : (fun i ↦ (cuspVector ∞ i : R)) = ![1, 0] := by
     ext i
     fin_cases i <;> simp
-  rw [evalCusp_apply, hv]
+  rw [evalCusp_eq_binaryFormEval, binaryFormEval_apply, hv]
 
 /-- The value at `q ∈ ℚ` is the value at `(num q, den q)`. -/
 @[simp]
@@ -155,14 +164,14 @@ theorem evalCusp_coe (q : ℚ) (P : homogeneousSubmodule (Fin 2) R w) :
   have hv : (fun i ↦ (cuspVector q i : R)) = ![(q.num : R), (q.den : R)] := by
     ext i
     fin_cases i <;> simp
-  rw [evalCusp_apply, hv]
+  rw [evalCusp_eq_binaryFormEval, binaryFormEval_apply, hv]
 
 /-- **The value at `g∞` is the value at the first column of `g`**, for even `w`. -/
 theorem evalCusp_mapGL_smul_infty (hw : Even w) (g : SL(2, ℤ))
     (P : homogeneousSubmodule (Fin 2) R w) :
     evalCusp R w (mapGL ℚ g • ∞) P =
       eval (fun i ↦ ((g : Matrix (Fin 2) (Fin 2) ℤ) i 0 : R)) (P : MvPolynomial (Fin 2) R) := by
-  rw [evalCusp_apply]
+  rw [evalCusp_eq_binaryFormEval, binaryFormEval_apply]
   rcases cuspVector_mapGL_smul_infty g with h | h
   · rw [h]
   · have hv : (fun i ↦ (cuspVector (mapGL ℚ g • ∞) i : R)) =

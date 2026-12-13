@@ -8,14 +8,16 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Convex.Strong
 
 /-!
-# Bregman divergences
+# Bregman divergences and extended-real distances
 
 The Bregman divergence of a function `ψ : F → ℝ` on a real normed space measures how far `ψ` lies
 above its tangent hyperplane: for points `u` and `v`,
@@ -32,8 +34,15 @@ identity, which only uses the linearity of the derivatives, and the lower bound
 Where `ψ` is not differentiable at `v`, `fderiv ℝ ψ v` is `0` and the divergence is `ψ u - ψ v`;
 the lower bound therefore asks for differentiability at `v`.
 
+For an extended-real function `J` and a continuous linear functional `p₀`, the Bregman distance
+`bregmanDist J p₀ u u₀ = J u - J u₀ - p₀ (u - u₀)` is nonnegative when `p₀` is a subgradient
+at `u₀`. The symmetric distance `(p - p₀) (u - u₀)` is the sum of the two directed distances
+where `J` is finite. For a real function and its derivative, `bregmanDist` agrees with `bregmanDiv`.
+
 ## Main definitions
 
+* `TauCeti.bregmanDist`, `TauCeti.symmetricBregmanDist`: the extended-real distance and its
+  real symmetric form, with nonnegativity for subgradients.
 * `TauCeti.bregmanDiv ψ u v`: the Bregman divergence of `ψ` from `u` to `v`.
 
 ## Main results
@@ -54,6 +63,9 @@ the lower bound therefore asks for differentiability at `v`.
   `∑ a, (u a * log (u a / v a) - u a + v a)`.
 
 ## References
+
+* M. Benning and M. Burger, *Modern regularization methods for inverse problems*, Acta Numerica
+  27 (2018), Definition 3.3, p. 18; p. 19; Lemma 5.13, p. 34; Example 5.16, p. 36.
 
 * F. Orabona, *A modern introduction to online learning*, arXiv:1912.13213, Definition 6.4,
   Lemma 6.7 (the three-point identity, after Chen and Teboulle) and equation (6.4).
@@ -170,3 +182,130 @@ is differentiable is nonnegative. -/
 theorem ConvexOn.bregmanDiv_nonneg (hψ : ConvexOn ℝ K ψ) (hu : u ∈ K) (hv : v ∈ K)
     (hd : DifferentiableAt ℝ ψ v) : 0 ≤ bregmanDiv ψ u v := by
   simpa using (strongConvexOn_zero.2 hψ).mul_norm_sub_sq_le_bregmanDiv hu hv hd
+
+noncomputable section
+
+namespace TauCeti
+
+section Bregman
+
+variable {U : Type*} [SeminormedAddCommGroup U] [NormedSpace ℝ U]
+
+/-- **The Bregman distance** `D_J^p(u, u₀) = J u - J u₀ - p (u - u₀)` of an extended real function
+`J`, for a functional `p`; it is used with `p` a subgradient of `J` at `u₀`. -/
+def bregmanDist (J : U → EReal) (p : StrongDual ℝ U) (u u₀ : U) : EReal :=
+  J u - J u₀ - ((p (u - u₀) : ℝ) : EReal)
+
+/-- The Bregman distance is `J u - J u₀ - p (u - u₀)`. -/
+theorem bregmanDist_def (J : U → EReal) (p : StrongDual ℝ U) (u u₀ : U) :
+    bregmanDist J p u u₀ = J u - J u₀ - ((p (u - u₀) : ℝ) : EReal) := (rfl)
+
+/-- **The symmetric Bregman distance** `(p - p₀) (u - u₀)`; it is used with subgradients `p` of
+`J` at `u` and `p₀` of `J` at `u₀`, and is then the sum of the two Bregman distances. -/
+def symmetricBregmanDist (p p₀ : StrongDual ℝ U) (u u₀ : U) : ℝ :=
+  (p - p₀) (u - u₀)
+
+/-- The symmetric Bregman distance is `(p - p₀) (u - u₀)`. -/
+theorem symmetricBregmanDist_def (p p₀ : StrongDual ℝ U) (u u₀ : U) :
+    symmetricBregmanDist p p₀ u u₀ = (p - p₀) (u - u₀) := (rfl)
+
+/-- The symmetric Bregman distance at coinciding points is zero. -/
+@[simp]
+theorem symmetricBregmanDist_self (p p₀ : StrongDual ℝ U) (u : U) :
+    symmetricBregmanDist p p₀ u u = 0 := by
+  simp [symmetricBregmanDist_def]
+
+/-- The symmetric Bregman distance for coinciding functionals is zero. -/
+@[simp]
+theorem symmetricBregmanDist_self_left (p : StrongDual ℝ U) (u u₀ : U) :
+    symmetricBregmanDist p p u u₀ = 0 := by
+  simp [symmetricBregmanDist_def]
+
+/-- The symmetric Bregman distance is symmetric under exchanging the two pairs. -/
+theorem symmetricBregmanDist_comm (p p₀ : StrongDual ℝ U) (u u₀ : U) :
+    symmetricBregmanDist p p₀ u u₀ = symmetricBregmanDist p₀ p u₀ u := by
+  simp only [symmetricBregmanDist_def, sub_apply, map_sub]
+  ring
+
+variable {J : U → EReal} {p p₀ : StrongDual ℝ U} {u u₀ : U}
+
+/-- The Bregman distance at coinciding points is zero where `J` is finite. -/
+@[simp]
+theorem bregmanDist_self (hu : J u ≠ ⊤) (hu' : J u ≠ ⊥) :
+    bregmanDist J p u u = 0 := by
+  simp [bregmanDist_def, EReal.sub_self hu hu']
+
+/-- The Bregman distance between two points where `J` is finite, as a real number. -/
+theorem bregmanDist_of_eq_coe {a b : ℝ} (hu : J u = a) (hu₀ : J u₀ = b) :
+    bregmanDist J p u u₀ = ((a - b - p (u - u₀) : ℝ) : EReal) := by
+  rw [bregmanDist_def, hu, hu₀, EReal.coe_sub, EReal.coe_sub]
+
+/-- The Bregman distance from a point where `J` is `⊤` to a point where it is not is `⊤`. -/
+theorem bregmanDist_of_eq_top (hu : J u = ⊤) (hu₀ : J u₀ ≠ ⊤) : bregmanDist J p u u₀ = ⊤ := by
+  rw [bregmanDist_def, hu, EReal.top_sub hu₀, EReal.top_sub_coe]
+
+/-- Where `J` is finite at both points, the symmetric Bregman distance is the sum of the two
+Bregman distances `D_J^{p₀}(u, u₀) + D_J^{p}(u₀, u)`. -/
+theorem bregmanDist_add_bregmanDist (hu : J u ≠ ⊤) (hu' : J u ≠ ⊥) (hu₀ : J u₀ ≠ ⊤)
+    (hu₀' : J u₀ ≠ ⊥) :
+    bregmanDist J p₀ u u₀ + bregmanDist J p u₀ u = (symmetricBregmanDist p p₀ u u₀ : ℝ) := by
+  rw [bregmanDist_of_eq_coe (EReal.coe_toReal hu hu').symm (EReal.coe_toReal hu₀ hu₀').symm,
+    bregmanDist_of_eq_coe (EReal.coe_toReal hu₀ hu₀').symm (EReal.coe_toReal hu hu').symm,
+    symmetricBregmanDist_def, sub_apply, ← neg_sub u u₀, map_neg]
+  norm_cast
+  ring
+
+/-- **Symmetric Bregman distances are nonnegative**: `(p - p₀) (u - u₀) ≥ 0` for subgradients
+`p ∈ ∂J(u)` and `p₀ ∈ ∂J(u₀)`. -/
+theorem symmetricBregmanDist_nonneg
+    (hp : p ∈ subdifferential (topDualPairing ℝ U).flip J u)
+    (hp₀ : p₀ ∈ subdifferential (topDualPairing ℝ U).flip J u₀) :
+    0 ≤ symmetricBregmanDist p p₀ u u₀ := by
+  have h := apply_le_apply_of_mem_subdifferential _ hp₀ hp
+  rw [LinearMap.flip_apply, LinearMap.flip_apply, topDualPairing_apply,
+    topDualPairing_apply] at h
+  rw [symmetricBregmanDist_def, sub_apply]
+  exact sub_nonneg.mpr h
+
+/-- **Bregman distances are nonnegative**: `D_J^{p₀}(u, u₀) ≥ 0` for a subgradient
+`p₀ ∈ ∂J(u₀)`. -/
+theorem bregmanDist_nonneg (hp₀ : p₀ ∈ subdifferential (topDualPairing ℝ U).flip J u₀) (u : U) :
+    0 ≤ bregmanDist J p₀ u u₀ := by
+  have hbot := ne_bot_of_mem_subdifferential _ hp₀
+  have htop := ne_top_of_mem_subdifferential _ hp₀
+  rcases eq_or_ne (J u) ⊤ with hu | hu
+  · rw [bregmanDist_of_eq_top hu htop]
+    exact le_top
+  have hu' := apply_ne_bot_of_mem_subdifferential _ hp₀ u
+  have h := toReal_add_le_toReal_of_mem_subdifferential _ hp₀ hu
+  rw [LinearMap.flip_apply, topDualPairing_apply] at h
+  rw [bregmanDist_of_eq_coe (EReal.coe_toReal hu hu').symm (EReal.coe_toReal htop hbot).symm,
+    EReal.coe_nonneg]
+  linarith
+
+end Bregman
+
+/-- For a real function `ψ` and its derivative at `u₀`, the Bregman distance is the Bregman
+divergence `TauCeti.bregmanDiv ψ u u₀`. -/
+theorem bregmanDist_coe_fderiv {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U] (ψ : U → ℝ)
+    (u u₀ : U) :
+    bregmanDist (fun x ↦ (ψ x : EReal)) (fderiv ℝ ψ u₀) u u₀ = (bregmanDiv ψ u u₀ : ℝ) := by
+  rw [bregmanDist_of_eq_coe (J := fun x ↦ (ψ x : EReal)) (a := ψ u) (b := ψ u₀) rfl rfl,
+    bregmanDiv_def]
+
+section Quadratic
+
+variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- For `½ ‖·‖²` the symmetric Bregman distance between the subgradients `⟪u, ·⟫` and `⟪u₀, ·⟫`
+is `‖u - u₀‖²`. -/
+@[simp]
+theorem symmetricBregmanDist_innerSL (u u₀ : H) :
+    symmetricBregmanDist (innerSL ℝ u) (innerSL ℝ u₀) u u₀ = ‖u - u₀‖ ^ 2 := by
+  rw [symmetricBregmanDist_def, ← map_sub, innerSL_apply_apply, real_inner_self_eq_norm_sq]
+
+end Quadratic
+
+end TauCeti
+
+end
