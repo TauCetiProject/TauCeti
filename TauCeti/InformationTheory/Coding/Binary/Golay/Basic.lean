@@ -9,6 +9,7 @@ public import TauCeti.InformationTheory.Coding.Binary.Generators
 public import TauCeti.InformationTheory.Coding.Binary.TypeII
 public import TauCeti.InformationTheory.Coding.Weight.Enumerator
 
+import TauCeti.Data.ZMod.Two
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -23,7 +24,7 @@ This doubly-even self-dual binary code has parameters `[24, 12, 8]`. Its self-du
 divisibility of weights by four make it an input to Construction A, which associates an even
 unimodular lattice to such a code. The weight distribution and homogeneous weight enumerator
 describe the numbers of codewords of each weight, and every one of the twenty-four coordinates
-is met by a codeword of weight eight, an *octad*.
+is met by a codeword of weight eight, an *octad*. The octads generate the code.
 
 The matrix convention is that of Huffman and Pless, *Fundamentals of Error-Correcting
 Codes*, §1.9.1 and Chapter 9.
@@ -668,6 +669,60 @@ theorem exists_mem_code_hammingNorm_eq_eight_and_apply_ne_zero (i : Fin 24) :
     ∃ x ∈ code, hammingNorm x = 8 ∧ x i ≠ 0 :=
   ⟨octadMessage i ᵥ* generator, code_def ▸ Matrix.mem_generatedBy_iff.mpr ⟨_, rfl⟩,
     octadMessage_spec i⟩
+
+/-- The messages `octadMessage i` include every standard basis vector but the first, and the sum
+of the first two. -/
+private theorem octadMessage_eq :
+    (∀ i : Fin 12, i ≠ 0 → octadMessage (i.castAdd 12) = Pi.single i 1) ∧
+      octadMessage 0 = Pi.single 0 1 + Pi.single 1 1 := by
+  decide +kernel
+
+/-- Every row of the systematic generator but the first is an octad, and so is the sum of the
+first two rows: these are the codewords of `octadMessage_spec`. -/
+private theorem hammingNorm_generator_aux :
+    (∀ i : Fin 12, i ≠ 0 → hammingNorm (generator i) = 8) ∧
+      hammingNorm (generator 0 + generator 1) = 8 := by
+  refine ⟨fun i hi ↦ ?_, ?_⟩
+  · have h := (octadMessage_spec (i.castAdd 12)).1
+    rwa [octadMessage_eq.1 i hi, Matrix.single_one_vecMul] at h
+  · have h := (octadMessage_spec 0).1
+    rwa [octadMessage_eq.2, Matrix.add_vecMul, Matrix.single_one_vecMul,
+      Matrix.single_one_vecMul] at h
+
+/-- **Some octad of the extended binary Golay code is a difference of two octads.** -/
+theorem exists_mem_code_hammingNorm_eq_eight_and_hammingNorm_sub_eq_eight :
+    ∃ x ∈ code, ∃ y ∈ code, hammingNorm x = 8 ∧ hammingNorm y = 8 ∧ hammingNorm (x - y) = 8 := by
+  have hrow (i : Fin 12) : generator i ∈ code := code_def ▸ Matrix.row_mem_generatedBy generator i
+  have hsub : hammingNorm (generator 1 - generator 2) = 8 := by
+    -- The entries of `block` are inlined so that the kernel can evaluate the weight.
+    rw [generator_def, funext₂ block_apply]
+    decide +kernel
+  exact ⟨generator 1, hrow 1, generator 2, hrow 2, hammingNorm_generator_aux.1 _ (by decide),
+    hammingNorm_generator_aux.1 _ (by decide), hsub⟩
+
+/-- **The octads generate the extended binary Golay code**: eleven rows of the systematic generator
+are octads, and the remaining row is a difference of two octads. -/
+theorem closure_setOf_hammingNorm_eq_eight :
+    AddSubgroup.closure {x : Fin 24 → ZMod 2 | x ∈ code ∧ hammingNorm x = 8} =
+      code.toAddSubgroup := by
+  refine le_antisymm ((AddSubgroup.closure_le _).mpr fun x hx ↦ hx.1) fun x hx ↦ ?_
+  set H := AddSubgroup.closure {x : Fin 24 → ZMod 2 | x ∈ code ∧ hammingNorm x = 8}
+  have hrow (i : Fin 12) : generator i ∈ code := code_def ▸ Matrix.row_mem_generatedBy generator i
+  have hgen (i : Fin 12) : generator i ∈ H := by
+    by_cases hi : i = 0
+    · have h01 : generator 0 + generator 1 ∈ H :=
+        AddSubgroup.subset_closure
+          ⟨add_mem (hrow 0) (hrow 1), hammingNorm_generator_aux.2⟩
+      have h1 : generator 1 ∈ H :=
+        AddSubgroup.subset_closure ⟨hrow 1, hammingNorm_generator_aux.1 _ (by decide)⟩
+      simpa [hi] using H.sub_mem h01 h1
+    · exact AddSubgroup.subset_closure ⟨hrow i, hammingNorm_generator_aux.1 i hi⟩
+  obtain ⟨a, rfl⟩ := Matrix.mem_generatedBy_iff.mp (code_def ▸ hx)
+  rw [Matrix.vecMul_eq_sum]
+  refine H.sum_mem fun i _ ↦ ?_
+  rcases ZMod.eq_zero_or_eq_one (a i) with h | h
+  · simp [h]
+  · simpa [h] using hgen i
 
 /-- The extended binary Golay code has only even weights, so it lies in the
 single-parity-check code. -/
