@@ -131,8 +131,9 @@ theorem hasFDerivAt_sub_bitangential_zero
   exact transferFunction_sub_reducedTransfer_eq_dotProduct V W _ _ _ _ ht.1 ht.2 b l v
 
 /-- **Bitangential gradient matching.** The full and projected scalar responses have
-equal `fderiv` values at `p`. If either response is differentiable there, both are and their
-Fréchet derivatives agree. Otherwise both `fderiv` values are zero by definition. -/
+equal `fderiv` values at `p`. By `Matrix.hasFDerivAt_sub_bitangential_zero`, their difference
+has zero differential at `p`. It follows that either both responses are differentiable there
+or neither is. In the latter case, both `fderiv` values are zero by definition. -/
 theorem fderiv_bitangential_eq
     (V W : Matrix n r 𝕃) (E A : P → Matrix n n 𝕃) (B : P → Matrix n m 𝕃)
     (C : P → Matrix q n 𝕃) (s : P → 𝕃) {p : P}
