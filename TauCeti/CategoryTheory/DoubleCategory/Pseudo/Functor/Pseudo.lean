@@ -877,6 +877,13 @@ theorem comp_toPrelaxDoubleFunctor (F : StrictPseudoDoubleFunctor D E)
     (F.comp G).toPrelaxDoubleFunctor = F.toPrelaxDoubleFunctor.comp G.toPrelaxDoubleFunctor :=
   (rfl)
 
+/-- A strict composite equal to the identity descends to an identity composite of pseudo
+double functors. -/
+theorem toPseudoDoubleFunctor_comp_eq_id {F : StrictPseudoDoubleFunctor D E}
+    {G : StrictPseudoDoubleFunctor E D} (h : F.comp G = id D) :
+    F.toPseudoDoubleFunctor.comp G.toPseudoDoubleFunctor = PseudoDoubleFunctor.id D := by
+  rw [← comp_toPseudoDoubleFunctor, h, id_toPseudoDoubleFunctor]
+
 /-- A composite strict double functor is the identity if its tight functor and its actions
 on loose arrows and cells are those of the identity. -/
 theorem comp_eq_id {F : StrictPseudoDoubleFunctor D E} {G : StrictPseudoDoubleFunctor E D}

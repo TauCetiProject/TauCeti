@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Star.Basic
+public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.Algebra.Group.Prod
@@ -38,6 +39,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.commute_inr_inl`: when `a` fixes `t`, `inr a` commutes with `inl t`;
   `SemidirectProduct.commute_inr_inl_of_mem_fixedPoints`: the case of a fixed point of a
   `MulDistribMulAction`.
+* `SemidirectProduct.prodFixedPointsHom`: the homomorphism `S × C → X ⋊ S`,
+  `(s, t) ↦ inr s * inl t`, for the fixed-point subgroup `C` of a `MulDistribMulAction`.
 * `SemidirectProduct.inr_mul_inl_pow`: when `a` fixes `t`, powers of `inr a * inl t` are computed
   coordinatewise; `SemidirectProduct.inr_mul_inl_pow_of_pow_eq_one`: if moreover `t ^ n = 1`, the
   `n`-th power is `inr (a ^ n)`.
@@ -160,6 +163,20 @@ theorem commute_inr_inl_of_mem_fixedPoints {X S : Type*} [Group X] [Group S]
     [MulDistribMulAction S X] (s : S) {t : X} (ht : t ∈ FixedPoints.subgroup S X) :
     Commute (inr s : X ⋊[MulDistribMulAction.toMulAut S X] S) (inl t) :=
   commute_inr_inl ((FixedPoints.mem_subgroup S X t).1 ht s)
+
+/-- For an action by `MulDistribMulAction`, the homomorphism `S × C → X ⋊ S`,
+`(s, t) ↦ inr s * inl t`, where `C = FixedPoints.subgroup S X`: the images of `S` and of `C`
+commute. -/
+def prodFixedPointsHom (X S : Type*) [Group X] [Group S] [MulDistribMulAction S X] :
+    S × FixedPoints.subgroup S X →* X ⋊[MulDistribMulAction.toMulAut S X] S :=
+  inr.noncommCoprod (inl.comp (FixedPoints.subgroup S X).subtype) fun s t =>
+    commute_inr_inl_of_mem_fixedPoints s t.property
+
+@[simp]
+theorem prodFixedPointsHom_apply {X S : Type*} [Group X] [Group S] [MulDistribMulAction S X]
+    (x : S × FixedPoints.subgroup S X) :
+    prodFixedPointsHom X S x = inr x.1 * inl (x.2 : X) :=
+  MonoidHom.noncommCoprod_apply _ _ _ x
 
 /-- When `a` fixes `t`, the powers of `inr a * inl t` are computed coordinatewise:
 `(inr a * inl t) ^ n = inr (a ^ n) * inl (t ^ n)`. -/
