@@ -161,7 +161,8 @@ theorem pointsMulEquiv_mapPointsFunctor_weightTorusToBaseChangeCoordinateMap
   have he := (CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply
     (coordinateMap R) (weightTorusToBaseChangeCoordinateMap R) A q).symm.trans hp
   apply Units.ext
-  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+  rw [coe_weightTorusPoints, UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply]
   refine (congrArg (fun g ↦
     (GeneralLinear.pointsMulEquiv 54 g : Matrix (Fin 54) (Fin 54) A)) he).trans ?_
   rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.weightTorusCoordinateBialgHom_def,
@@ -234,7 +235,8 @@ theorem mem_quotientPointsSubgroup_weightTorusDefiningIdeal_iff_isDiag
   · rintro ⟨_, ⟨s, rfl⟩, he⟩
     rw [← he]
     rw [Subgroup.subtype_apply, coe_weightTorusPoints,
-      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply, diagGL_coe]
+      UniversalEnvelopingAlgebra.kostantTorusMatrix_apply,
+          Matrix.GeneralLinearGroup.coe_diagonal_apply]
     exact Matrix.isDiag_diagonal _
   · intro hg
     -- The scalar-extension point comparison recovers an integral-carrier point with the

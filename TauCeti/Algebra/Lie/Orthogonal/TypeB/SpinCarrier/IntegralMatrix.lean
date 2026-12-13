@@ -308,7 +308,7 @@ theorem coe_weightTorusPoints_mulSingle (i : Fin (n + 1)) (A : Type v) [CommRing
         ((↑(u⁻¹) : A) - 1) •
           ((rootIntMatrix n (.inr i) * rootIntMatrix n (.inl i)).map (Int.cast : ℤ → A)) := by
   rw [rootIntMatrix_inl_mul_inr, rootIntMatrix_inr_mul_inl,
-    coe_weightTorusPoints, kostantTorusMatrix_apply, diagGL_coe]
+    coe_weightTorusPoints, kostantTorusMatrix_apply, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   ext a b
   simp only [Matrix.diagonal_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
     Matrix.one_apply, Matrix.map_apply]
