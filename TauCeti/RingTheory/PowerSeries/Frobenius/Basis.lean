@@ -422,6 +422,22 @@ theorem frobeniusBasis_repr_frobeniusSubst_mul (a f : R⟦X⟧) (i : Fin p) :
         (frobeniusBasis R p hp) f i := by
   rw [← frobeniusAlgebra_smul, LinearEquiv.map_smul, Finsupp.smul_apply, smul_eq_mul]
 
+open Fin.NatCast in
+/-- A power of `1 + X` has one possibly nonzero Frobenius coordinate, indexed by the
+remainder of its exponent modulo `p`. -/
+@[simp]
+theorem frobeniusBasis_repr_one_add_X_pow (n : ℕ) (i : Fin p) :
+    @Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra R p).toModule (frobeniusBasis R p hp)
+        ((1 + X) ^ n) i =
+      if (n : Fin p) = i then (1 + X) ^ (n / p) else 0 := by
+  have hpow : (1 + X : R⟦X⟧) ^ n =
+      frobeniusSubst R p ((1 + X) ^ (n / p)) * frobeniusBasis R p hp (n : Fin p) := by
+    rw [map_pow, frobeniusSubst_one_add_X, frobeniusBasis_apply, Fin.val_natCast,
+      ← pow_mul, ← pow_add, Nat.div_add_mod]
+  let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
+  rw [hpow, frobeniusBasis_repr_frobeniusSubst_mul, Module.Basis.repr_self_apply]
+  simp [mul_ite]
+
 include hp in
 /-- If `R` is nontrivial and `p`-adically complete and `p` is a nonzerodivisor of `R`, the power
 series ring has rank `p` over itself through the Frobenius substitution. -/

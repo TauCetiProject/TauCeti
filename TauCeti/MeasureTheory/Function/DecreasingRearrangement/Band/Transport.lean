@@ -36,6 +36,21 @@ namespace MeasureTheory.Measure
 variable {α : Type*} [MeasurableSpace α] (μ : Measure α) {f : α → ℝ≥0∞}
 variable {a b : ℝ≥0∞}
 
+/-- Corresponding bands have the same mass on the positive interval up to `μ univ`. -/
+theorem volume_restrict_Ioi_inter_setOf_decreasingRearrangement_mem_Ioc (hf : AEMeasurable f μ)
+    (hb : μ {x | b < f x} ≠ ∞) :
+    (volume.restrict (Ioi 0 ∩ {t | ENNReal.ofReal t < μ univ}))
+      {t | μ.decreasingRearrangement f t ∈ Ioc a b} = μ {x | f x ∈ Ioc a b} := by
+  have hJ := μ.measurableSet_Ioi_inter_setOf_ofReal_lt
+  have hsub : {t | μ.decreasingRearrangement f t ∈ Ioc a b} ⊆
+      {t | ENNReal.ofReal t < μ univ} := fun _ h ↦
+    (μ.lt_decreasingRearrangement_iff.1 h.1).trans_le (measure_mono (subset_univ _))
+  rw [restrict_apply' hJ, ← inter_assoc,
+    inter_right_comm _ (Ioi 0), inter_eq_left.2 hsub,
+    ← restrict_apply' measurableSet_Ioi]
+  exact μ.volume_restrict_setOf_decreasingRearrangement_mem_Ioc
+    (nullMeasurableSet_lt aemeasurable_const hf) hb
+
 /-- On a positive finite band, a measure-preserving isomorphism to the corresponding
 rearrangement band in the positive interval of length `μ univ` gives a comparison
 whenever `b ≤ c * a`. -/
@@ -48,26 +63,13 @@ theorem exists_mod0MeasureIso_decreasingRearrangement_band
       ((volume.restrict (Ioi 0 ∩ {t | ENNReal.ofReal t < μ univ})).restrict
         {t | μ.decreasingRearrangement f t ∈ Ioc a b}),
       ∀ᵐ x ∂(μ.restrict {x | f x ∈ Ioc a b}),
-        f x ≤ c * μ.decreasingRearrangement f (e.toFun x) := by
+        f x ≤ c * μ.decreasingRearrangement f (e.toFun x) ∧
+          μ.decreasingRearrangement f (e.toFun x) ≤ c * f x := by
   let A := {x | f x ∈ Ioc a b}
   let B := {t | μ.decreasingRearrangement f t ∈ Ioc a b}
   let J := Ioi (0 : ℝ) ∩ {t | ENNReal.ofReal t < μ univ}
   let ν := (volume : Measure ℝ).restrict J
-  have hJ : MeasurableSet J :=
-    measurableSet_Ioi.inter (measurableSet_lt ENNReal.measurable_ofReal measurable_const)
-  have hBJ : B ⊆ {t | ENNReal.ofReal t < μ univ} := by
-    intro t ht
-    have ht' := (μ.lt_decreasingRearrangement_iff.1 ht.1)
-    exact ht'.trans_le (measure_mono (subset_univ _))
-  have hmass : ν B = μ A := calc
-    ν B = (volume.restrict (Ioi 0)) B := by
-      rw [restrict_apply' hJ, restrict_apply' measurableSet_Ioi]
-      congr 1
-      rw [← inter_assoc]
-      exact inter_right_comm B (Ioi 0) {t | ENNReal.ofReal t < μ univ} |>.trans
-        (by rw [inter_eq_left.2 hBJ])
-    _ = μ A := μ.volume_restrict_setOf_decreasingRearrangement_mem_Ioc
-      (nullMeasurableSet_lt aemeasurable_const hf) hb
+  have hmass : ν B = μ A := μ.volume_restrict_Ioi_inter_setOf_decreasingRearrangement_mem_Ioc hf hb
   have : IsFiniteMeasure (μ.restrict A) := ⟨by
     rw [restrict_apply_univ]
     exact hfin.lt_top⟩
@@ -82,6 +84,7 @@ theorem exists_mod0MeasureIso_decreasingRearrangement_band
   have hsource : ∀ᵐ x ∂(μ.restrict A), x ∈ A :=
     ae_restrict_mem₀ (hf.nullMeasurable measurableSet_Ioc)
   filter_upwards [hsource, htarget] with x hx hy
-  exact hx.2.trans (hc.trans (mul_le_mul_right hy.1.le c))
+  exact ⟨hx.2.trans (hc.trans (mul_le_mul_right hy.1.le c)),
+    hy.2.trans (hc.trans (mul_le_mul_right hx.1.le c))⟩
 
 end MeasureTheory.Measure

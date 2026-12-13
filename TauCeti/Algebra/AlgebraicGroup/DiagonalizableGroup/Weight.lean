@@ -415,13 +415,14 @@ end Quotient
 
 section MatrixCoefficient
 
-variable {R C X W : Type*} [CommRing R]
+variable {R C X W : Type*}
 
 /-- Under `π`, a matrix coefficient of an `x`-weight vector `w` becomes the multiple `φ w • x` of
 the basis element `x` of `R[X]`. -/
-theorem map_matrixCoefficient_of_mem_weightSpace [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    [AddCommMonoid W] [Module R W] [Comodule R C W] (π : C →ₗc[R] MonoidAlgebra R X)
-    {x : X} {w : W} (hw : w ∈ weightSpace W π x) (φ : Module.Dual R W) :
+theorem map_matrixCoefficient_of_mem_weightSpace [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid W] [Module R W] [Comodule R C W]
+    (π : C →ₗc[R] MonoidAlgebra R X) {x : X} {w : W} (hw : w ∈ weightSpace W π x)
+    (φ : Module.Dual R W) :
     π (Comodule.matrixCoefficient (R := R) (C := C) φ w) = φ w • MonoidAlgebra.single x 1 := by
   rw [mem_weightSpace] at hw
   let _ : Comodule R (MonoidAlgebra R X) W := Comodule.Corestrict π
@@ -431,9 +432,9 @@ theorem map_matrixCoefficient_of_mem_weightSpace [AddCommMonoid C] [Module R C] 
 
 /-- Under `π`, every matrix coefficient lies in the span of the weights whose weight spaces are
 nonzero. -/
-theorem map_matrixCoefficient_mem_span_single [AddCommMonoid C] [Module R C] [Coalgebra R C]
-    [AddCommMonoid W] [Module R W] [Comodule R C W] (π : C →ₗc[R] MonoidAlgebra R X)
-    (φ : Module.Dual R W) (w : W) :
+theorem map_matrixCoefficient_mem_span_single [CommSemiring R] [AddCommMonoid C] [Module R C]
+    [Coalgebra R C] [AddCommMonoid W] [Module R W] [Comodule R C W]
+    (π : C →ₗc[R] MonoidAlgebra R X) (φ : Module.Dual R W) (w : W) :
     π (Comodule.matrixCoefficient (R := R) (C := C) φ w) ∈
       Submodule.span R
         ((fun x ↦ MonoidAlgebra.single x (1 : R)) '' {x | weightSpace W π x ≠ ⊥}) := by
@@ -453,9 +454,9 @@ theorem map_matrixCoefficient_mem_span_single [AddCommMonoid C] [Module R C] [Co
 
 /-- If every vector of a finite free comodule has weight `x`, the determinant of its coefficient
 matrix restricts to the character `x ^ n`, where `n` is the rank. -/
-theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing C] [Bialgebra R C]
-    [CommMonoid X] [AddCommMonoid W] [Module R W] [Comodule R C W] {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (π : C →ₐc[R] MonoidAlgebra R X) {x : X}
+theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing R] [CommRing C]
+    [Bialgebra R C] [CommMonoid X] [AddCommMonoid W] [Module R W] [Comodule R C W] {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (π : C →ₐc[R] MonoidAlgebra R X) {x : X}
     (hW : ∀ w : W, w ∈ weightSpace W π.toCoalgHom x) (b : Module.Basis ι R W) :
     π (Comodule.coefficientMatrix (C := C) b).det =
       MonoidAlgebra.single (x ^ Fintype.card ι) 1 := by
