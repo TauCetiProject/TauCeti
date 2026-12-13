@@ -260,22 +260,14 @@ theorem sum_sum_transpose_mul_mul_smul_apply {R M N I J : Type*} [CommSemiring R
       ∑ i, ∑ j, A i j • B (∑ k, W i k • e k) (∑ l, W j l • e l) := by
   simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Matrix.mul_apply,
     Matrix.transpose_apply, Finset.sum_mul, Finset.sum_smul, Finset.smul_sum, smul_smul]
-  calc
-    ∑ k, ∑ l, ∑ j, ∑ i, (W i k * A i j * W j l) • B (e k) (e l)
-        = ∑ k, ∑ l, ∑ i, ∑ j, (W i k * A i j * W j l) • B (e k) (e l) :=
-          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-    _ = ∑ k, ∑ i, ∑ l, ∑ j, (W i k * A i j * W j l) • B (e k) (e l) :=
-          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-    _ = ∑ i, ∑ k, ∑ l, ∑ j, (W i k * A i j * W j l) • B (e k) (e l) := Finset.sum_comm
-    _ = ∑ i, ∑ k, ∑ j, ∑ l, (W i k * A i j * W j l) • B (e k) (e l) :=
-          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-    _ = ∑ i, ∑ j, ∑ k, ∑ l, (W i k * A i j * W j l) • B (e k) (e l) :=
-          Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-    _ = ∑ i, ∑ j, ∑ l, ∑ k, (A i j * (W j l * W i k)) • B (e k) (e l) := by
-          refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
-          congr 1; ring
+  -- Group the row and column indices into pairs, then exchange the two sums.
+  rw [← Fintype.sum_prod_type' (α₁ := J) (α₂ := J), ← Fintype.sum_prod_type' (α₁ := I) (α₂ := I)]
+  simp only [← Fintype.sum_prod_type_right' (α₁ := I) (α₂ := I),
+    ← Fintype.sum_prod_type_right' (α₁ := J) (α₂ := J)]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ ?_
+  congr 1
+  ring
 
 end BilinearSum
 
@@ -379,17 +371,12 @@ theorem _root_.LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply {R M₁ M₂ ι :
     (hB : IsUnit (LinearMap.toMatrix₂ b₁ b₂ B).det) (v : M₂) (k : ι) :
     b₂.repr v k = ∑ l, (LinearMap.toMatrix₂ b₁ b₂ B)⁻¹ k l * B (b₁ l) v := by
   set G := LinearMap.toMatrix₂ b₁ b₂ B
-  set c : ι → R := fun p ↦ b₂.repr v p
-  set r : ι → R := fun l ↦ B (b₁ l) v
-  have hGc : G *ᵥ c = r := by
+  have hG : (fun l ↦ B (b₁ l) v) = G *ᵥ b₂.repr v := by
     ext l
-    conv_rhs => simp only [r]; rw [← b₂.sum_repr v]
-    simp only [Matrix.mulVec, dotProduct, G, LinearMap.toMatrix₂_apply, c, map_sum, map_smul,
-      smul_eq_mul]
-    exact Finset.sum_congr rfl fun p _ ↦ mul_comm _ _
-  have hc : c = G⁻¹ *ᵥ r := by
-    rw [← hGc, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hB, Matrix.one_mulVec]
-  exact congrFun hc k
+    rw [apply_eq_dotProduct_toMatrix₂_mulVec b₁ b₂]
+    simp [G, dotProduct, Finsupp.single_apply]
+  change b₂.repr v k = (G⁻¹ *ᵥ (fun l ↦ B (b₁ l) v)) k
+  rw [hG, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hB, Matrix.one_mulVec]
 
 /-- **Coordinates from pairings.** For a nondegenerate bilinear form `B` over a field and a basis
 `b`, the `k`-th coordinate of a vector `v` is `∑ l, B^(kl) B(b l, v)`, where `B^(kl)` is the
@@ -413,9 +400,8 @@ theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] 
   have h0 : (b.repr x) ᵥ* B.toMatrix b = 0 := by
     ext j
     have hj := hx (b j)
-    conv_lhs at hj => rw [← b.sum_repr x]
-    simpa [vecMul, dotProduct, toMatrix_apply, map_sum, map_smul, smul_eq_mul,
-      -Basis.sum_repr] using hj
+    rw [apply_eq_dotProduct_toMatrix_mulVec b, dotProduct_mulVec] at hj
+    simpa [dotProduct, Finsupp.single_apply] using hj
   have h1 : (b.repr x) ᵥ* (B.toMatrix b * H) = 0 := by
     rw [← Matrix.vecMul_vecMul, h0, Matrix.zero_vecMul]
   rw [hH, Matrix.vecMul_smul, Matrix.vecMul_one] at h1
@@ -872,15 +858,17 @@ private theorem exists_det_toMatrix_eq_of_stabilization
       (1 : Matrix ι ι R) := by
     ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, Matrix.one_apply, Pi.single_apply, eq_comm]
   -- Regroup the summands as `(ι → R) × (T × (ι → R))` to use the given basis of the last two.
-  let E := (LinearEquiv.prodAssoc R (ι → R) (↥T) (ι → R)).symm.trans
-    (e.prodCongr (.refl R (ι → R)))
-  have hE (z) : E z = (e (z.1, z.2.1), z.2.2) := rfl
+  let E := (e.symm.prodCongr (.refl R (ι → R))).trans (LinearEquiv.prodAssoc R _ _ _)
+  have hE (z) : E.symm z = (e (z.1, z.2.1), z.2.2) := by
+    rw [LinearEquiv.symm_apply_eq]
+    simp [E]
   have hort (i : ι) (j : κ) := hvt i _ (b j).1.property
-  have h₂ : C.toMatrix ((a.prod b).map E) = Matrix.fromBlocks G 0
+  have h₂ : C.toMatrix ((a.prod b).map E.symm) = Matrix.fromBlocks G 0
       (Matrix.of fun i j ↦ B (b i).1.val (v j))
       (Matrix.of fun i j ↦ B (b i).1.val (b j).1.val + (b i).2 ⬝ᵥ (b j).2) := by
     ext (i | i) (j | j) <;> simp [toMatrix_apply, hC, a, hE, he, hG, hort]
-  obtain ⟨u, hu⟩ := (Equivalent.refl C).exists_det_eq_unit_sq_mul_det (d.prod a) ((a.prod b).map E)
+  obtain ⟨u, hu⟩ :=
+    (Equivalent.refl C).exists_det_eq_unit_sq_mul_det (d.prod a) ((a.prod b).map E.symm)
   rw [h₁, h₂, Matrix.det_fromBlocks_zero₁₂, Matrix.det_one, mul_one,
     Matrix.det_fromBlocks_zero₁₂] at hu
   exact ⟨u, hu⟩
