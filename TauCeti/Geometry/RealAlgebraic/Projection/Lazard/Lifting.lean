@@ -33,8 +33,6 @@ Lazard delineation. Irreducibility of the basis is not needed.
 
 * `TauCeti.nonempty_lazardDelineation_subfamily_of_lazardProjection`: a common Lazard
   delineation of any subfamily of a squarefree basis.
-* `TauCeti.nonempty_lazardDelineation_basis_of_lazardProjection`: a Lazard delineation of the
-  whole squarefree basis.
 * `TauCeti.nonempty_lazardDelineation_of_lazardProjection`: a Lazard delineation of the family.
 
 ## References
@@ -89,16 +87,6 @@ theorem nonempty_lazardDelineation_subfamily_of_lazardProjection
     exact (map_ne_zero_iff _ (rename_injective _ finSuccEquivLast.symm.injective)).mpr
       (EmbeddingLike.map_ne_zero_iff.mpr hp))⟩
 
-/-- **Lazard lifting of a squarefree basis.** Over a preconnected analytic submanifold on which
-the Lazard projection is valuation-invariant, a squarefree basis has a Lazard delineation. -/
-theorem nonempty_lazardDelineation_basis_of_lazardProjection (hB : F.IsSquarefreeBasis B)
-    (hS : IsAnalyticSubmanifold d S) (hconn : IsPreconnected S)
-    (hproj : ∀ q ∈ F.lazardProjection B, ∀ x ∈ S, ∀ y ∈ S,
-      q.lazardValuation x = q.lazardValuation y) :
-    Nonempty (LazardDelineation
-      (fun b : B ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm b.val)) S) :=
-  nonempty_lazardDelineation_subfamily_of_lazardProjection hB subset_rfl hS hconn hproj
-
 /-- **Lazard lifting of a family.** Over a preconnected analytic submanifold on which the Lazard
 projection of a family with respect to a squarefree basis is valuation-invariant, the family has
 a Lazard delineation. Its members may be nullified at points of the base. -/
@@ -114,7 +102,8 @@ theorem nonempty_lazardDelineation_of_lazardProjection (hB : F.IsSquarefreeBasis
   have hproj' : ∀ q ∈ F.lazardProjection B', ∀ x ∈ S, ∀ y ∈ S,
       q.lazardValuation x = q.lazardValuation y := fun q hq ↦
     hproj q (Finset.lazardProjection_mono subset_rfl hB'B hq)
-  exact (nonempty_lazardDelineation_basis_of_lazardProjection hB' hS hconn hproj').map fun D ↦
+  exact (nonempty_lazardDelineation_subfamily_of_lazardProjection hB' subset_rfl hS hconn
+    hproj').map fun D ↦
     D.ofSquarefreeBasis hB' hdvd fun _ hf ↦ hproj' _ (Finset.content_mem_lazardProjection hf)
 
 end TauCeti
