@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine
+public import TauCeti.Analysis.Complex.OrientedLine.Measure
+public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine.Basic
 public import TauCeti.Dynamics.Billiard.ConvexTable.PhaseMeasure
-public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The phase measure of a convex table on the space of oriented lines
@@ -25,13 +26,12 @@ the region `Ω` bounded by `γ`:
   `TauCeti.phaseMeasure ℓ` by `Λ` on `AddCircle ℓ × ℝ`;
 * `TauCeti.ConvexTable.measurePreserving_orientedLineHomeomorph`: the homeomorphism `Λ` from the
   phase cylinder onto the lines meeting the interior (`TauCeti.ConvexTable.orientedLineHomeomorph`)
-  is measure preserving;
-* `TauCeti.measurePreserving_orientedLineReversal`: reversing the orientation of lines,
-  `(e, c) ↦ (−e, −c)`, preserves `dθ ⊗ dc` on the lines meeting an open set.
+  is measure preserving.
 
-Together with the identity `T = I ∘ Λ⁻¹ ∘ R ∘ Λ` for the billiard ball map
-(`TauCeti.ConvexTable.billiardHomeomorph`), these give invariance of `μ_A` with no derivative of
-the billiard map, so for tables of class `C¹`.
+Together with the invariance of `dθ ⊗ dc` under the reversal `R(e, c) = (−e, −c)` of oriented lines
+(`TauCeti.measurePreserving_orientedLineReversal`) and the identity `T = I ∘ Λ⁻¹ ∘ R ∘ Λ` for the
+billiard ball map (`TauCeti.ConvexTable.billiardHomeomorph`), these give invariance of `μ_A` with
+no derivative of the billiard map, so for tables of class `C¹`.
 
 The proof uses no derivative of `Λ` in the base point either. For a fixed base point `s`, the
 direction `e = exp(iδ) τ(s)` is a rotation of `δ`, and `sin δ = τ(s) × e`
@@ -57,41 +57,6 @@ open Function Set MeasureTheory Complex
 open scoped ComplexConjugate ENNReal
 
 namespace TauCeti
-
-/-- **Reversing lines preserves `dθ ⊗ dc`.** For an open set `U ⊆ ℂ`, the reversal
-`(e, c) ↦ (−e, −c)` of the oriented lines meeting `U` (`TauCeti.orientedLineReversal`) preserves
-the restriction of `dθ ⊗ dc` to them. -/
-theorem measurePreserving_orientedLineReversal {U : Set ℂ} (hU : IsOpen U) :
-    MeasurePreserving (orientedLineReversal U)
-      ((circleArcLength.prod volume).comap Subtype.val)
-      ((circleArcLength.prod volume).comap Subtype.val) := by
-  have hS := (isOpen_setOf_orientedLineSet_inter_nonempty hU).measurableSet
-  have hB : MeasurableEmbedding
-      (Subtype.val : {p : Circle × ℝ // (orientedLineSet p ∩ U).Nonempty} → Circle × ℝ) :=
-    MeasurableEmbedding.subtypeVal hS
-  have hmap : ((circleArcLength.prod volume).comap
-      (Subtype.val : {p : Circle × ℝ // (orientedLineSet p ∩ U).Nonempty} → Circle × ℝ)).map
-        Subtype.val = (circleArcLength.prod volume).restrict
-          {p | (orientedLineSet p ∩ U).Nonempty} :=
-    map_comap_subtypeVal hS _
-  have hneg : MeasurePreserving (Neg.neg : Circle × ℝ → Circle × ℝ)
-      (circleArcLength.prod volume) (circleArcLength.prod volume) := by
-    have hn : (Neg.neg : Circle × ℝ → Circle × ℝ) = Prod.map ((-1 : Circle) * ·) Neg.neg :=
-      funext fun p => Prod.ext (neg_one_mul p.1).symm rfl
-    rw [hn]
-    exact (measurePreserving_mul_left circleArcLength (-1)).prod
-      (Measure.measurePreserving_neg (volume : Measure ℝ))
-  have hR := (orientedLineReversal U).continuous.measurable
-  have hcomm : Subtype.val ∘ orientedLineReversal U = Neg.neg ∘ Subtype.val :=
-    funext (coe_orientedLineReversal_apply U)
-  have hS' : Neg.neg ⁻¹' {p : Circle × ℝ | (orientedLineSet p ∩ U).Nonempty} =
-      {p | (orientedLineSet p ∩ U).Nonempty} :=
-    ext fun _ => neg_mem_setOf_orientedLineSet_inter_nonempty_iff
-  have hres := (hneg.restrict_preimage hS).map_eq
-  rw [hS'] at hres
-  refine ⟨hR, ?_⟩
-  rw [← hB.comap_map (Measure.map _ _), Measure.map_map hB.measurable hR, hcomm,
-    ← Measure.map_map hneg.measurable hB.measurable, hmap, hres, ← hmap, hB.comap_map]
 
 namespace ConvexTable
 
@@ -171,7 +136,9 @@ private theorem lintegral_Ioc_ofReal_mul (e : Circle) (F : ℝ → ℝ≥0∞) :
       ∫⁻ c in {c | (orientedLineSet (e, c) ∩ interior T.region).Nonempty}, F c := by
   set h : ℝ → ℝ := fun s => (conj (e : ℂ) * T s).im
   set h' : ℝ → ℝ := fun s => (conj (e : ℂ) * deriv T s).im
-  have hh' : Continuous h' := continuous_im.comp (continuous_const.mul T.continuous_deriv)
+  have hh' : Continuous h' := by
+    have := T.continuous_deriv
+    fun_prop
   have hneg : MeasurableSet {s | h' s < 0} := measurableSet_lt hh'.measurable measurable_const
   have hderiv (s : ℝ) : HasDerivAt h (h' s) s :=
     imCLM.hasFDerivAt.comp_hasDerivAt s ((T.hasDerivAt s).const_mul _)
@@ -199,9 +166,8 @@ private theorem lintegral_phaseMeasure_comp_addCircleOrientedLine {f : Circle ×
         ∂circleArcLength.prod volume := by
   set L := {p : Circle × ℝ | (orientedLineSet p ∩ interior T.region).Nonempty}
   have hL : MeasurableSet L := T.isOpen_setOf_orientedLineSet_inter_interior_nonempty.measurableSet
-  have hcont : Continuous fun q : ℝ × Circle => (conj (q.2 : ℂ) * T q.1).im :=
-    continuous_im.comp ((continuous_conj.comp (continuous_subtypeVal.comp continuous_snd)).mul
-      (T.continuous.comp continuous_fst))
+  have := T.continuous
+  have := T.continuous_deriv
   -- For each base point, the angle integral is an integral over directions.
   have hfibre (s : ℝ) : ∫⁻ δ in Ioo 0 Real.pi,
       ENNReal.ofReal (Real.sin δ) * f (T.addCircleOrientedLine ((s : AddCircle ℓ), δ)) =
@@ -209,16 +175,13 @@ private theorem lintegral_phaseMeasure_comp_addCircleOrientedLine {f : Circle ×
           ∂circleArcLength := by
     have h := lintegral_Ioo_sin_mul_circleExp_mul (T.tangent s)
       (H := fun e => f (e, (conj (e : ℂ) * T s).im))
-      (hf.comp (measurable_id.prodMk (hcont.comp (continuous_const.prodMk
-        continuous_id)).measurable))
+      (by fun_prop)
     rw [coe_tangent] at h
     simp_rw [addCircleOrientedLine_mk, orientedLine_eq_mk]
     exact h
   have hmeas : Measurable fun q : ℝ × Circle =>
-      ENNReal.ofReal (conj (deriv T q.1) * q.2).im * f (q.2, (conj (q.2 : ℂ) * T q.1).im) :=
-    (continuous_im.comp ((continuous_conj.comp (T.continuous_deriv.comp continuous_fst)).mul
-      (continuous_subtypeVal.comp continuous_snd))).measurable.ennreal_ofReal.mul
-      (hf.comp (measurable_snd.prodMk hcont.measurable))
+      ENNReal.ofReal (conj (deriv T q.1) * q.2).im * f (q.2, (conj (q.2 : ℂ) * T q.1).im) := by
+    fun_prop
   rw [lintegral_phaseMeasure ℓ (f := fun x => f (T.addCircleOrientedLine x))
       (hf.comp T.addCircleOrientedLine.continuous.measurable).aemeasurable,
     ← AddCircle.lintegral_preimage (T := ℓ) 0, zero_add]
@@ -249,23 +212,17 @@ theorem measurePreserving_orientedLineHomeomorph :
     MeasurePreserving T.orientedLineHomeomorph (phaseMeasureOn ℓ)
       ((circleArcLength.prod volume).comap Subtype.val) := by
   have hL := T.isOpen_setOf_orientedLineSet_inter_interior_nonempty.measurableSet
-  have hB : MeasurableEmbedding (Subtype.val :
-      {p : Circle × ℝ // (orientedLineSet p ∩ interior T.region).Nonempty} → Circle × ℝ) :=
-    MeasurableEmbedding.subtypeVal hL
   have hmap : ((circleArcLength.prod volume).comap (Subtype.val :
       {p : Circle × ℝ // (orientedLineSet p ∩ interior T.region).Nonempty} → Circle × ℝ)).map
         Subtype.val = (circleArcLength.prod volume).restrict
           {p | (orientedLineSet p ∩ interior T.region).Nonempty} :=
     map_comap_subtypeVal hL _
   have hι := measurePreserving_prodMap_val_phaseMeasureOn (ℓ := ℓ)
-  have hΛ := T.orientedLineHomeomorph.continuous.measurable
-  have hcomm : Subtype.val ∘ T.orientedLineHomeomorph =
-      T.addCircleOrientedLine ∘ Prod.map id Subtype.val :=
-    funext T.coe_orientedLineHomeomorph_apply
-  refine ⟨hΛ, ?_⟩
-  rw [← hB.comap_map (Measure.map _ _), Measure.map_map hB.measurable hΛ, hcomm,
-    ← Measure.map_map T.addCircleOrientedLine.continuous.measurable hι.measurable, hι.map_eq,
-    map_addCircleOrientedLine_phaseMeasure, ← hmap, hB.comap_map]
+  refine .of_comp_eq_comp hι.measurable (.subtypeVal hL) ?_
+    (funext T.coe_orientedLineHomeomorph_apply)
+  rw [hι.map_eq]
+  exact ⟨T.addCircleOrientedLine.continuous.measurable,
+    T.map_addCircleOrientedLine_phaseMeasure.trans hmap.symm⟩
 
 end ConvexTable
 

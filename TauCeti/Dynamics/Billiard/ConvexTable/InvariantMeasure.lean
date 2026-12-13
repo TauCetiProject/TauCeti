@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.ConvexTable.Comparison
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exit
-public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLineMeasure
+public import TauCeti.Dynamics.Billiard.ConvexTable.OrientedLine.Measure
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -111,9 +111,6 @@ theorem measurePreserving_cosPhaseHomeomorph :
   have hB : MeasurableEmbedding (Prod.map (id : AddCircle ℓ → AddCircle ℓ)
       ((↑) : Ioo (-1 : ℝ) 1 → ℝ)) :=
     MeasurableEmbedding.id.prodMap (MeasurableEmbedding.subtypeVal measurableSet_Ioo)
-  have hΨ : Measurable (cosPhaseHomeomorph ℓ) := (cosPhaseHomeomorph ℓ).continuous.measurable
-  have hcos : Measurable (Prod.map (id : AddCircle ℓ → AddCircle ℓ) Real.cos) :=
-    measurable_id.prodMap Real.continuous_cos.measurable
   have hcomm : Prod.map id Subtype.val ∘ cosPhaseHomeomorph ℓ =
       Prod.map id Real.cos ∘ Prod.map id Subtype.val :=
     funext fun x => Prod.ext (cosPhaseHomeomorph_apply_fst ℓ x)
@@ -123,10 +120,9 @@ theorem measurePreserving_cosPhaseHomeomorph :
     rw [(measurePreserving_prodMap_subtype_coe (volume : Measure (AddCircle ℓ)) volume
       (measurableSet_Ioo (a := (-1 : ℝ)) (b := 1))).map_eq, ← Measure.prod_restrict,
       Measure.restrict_univ]
-  refine ⟨hΨ, ?_⟩
-  rw [← hB.comap_map ((phaseMeasureOn ℓ).map (cosPhaseHomeomorph ℓ)),
-    Measure.map_map hB.measurable hΨ, hcomm, ← Measure.map_map hcos hA.measurable, hA.map_eq,
-    map_cos_phaseMeasure, ← hν, hB.comap_map]
+  refine .of_comp_eq_comp hA.measurable hB ?_ hcomm
+  rw [hA.map_eq, hν]
+  exact measurePreserving_cos_phaseMeasure ℓ
 
 /-- **The phase measure is invariant under time reversal.** The time reversal
 `I(s, δ) = (s, π − δ)` of the phase cylinder (`TauCeti.phaseReversal`) preserves
@@ -137,14 +133,12 @@ theorem measurePreserving_phaseReversal :
   have hB : MeasurableEmbedding (Prod.map (id : AddCircle ℓ → AddCircle ℓ)
       ((↑) : Ioo 0 Real.pi → ℝ)) :=
     MeasurableEmbedding.id.prodMap (MeasurableEmbedding.subtypeVal measurableSet_Ioo)
-  have hI := (phaseReversal ℓ).continuous.measurable
   have hcomm : Prod.map id Subtype.val ∘ phaseReversal ℓ =
       Prod.map id (fun δ => Real.pi - δ) ∘ Prod.map id Subtype.val :=
     funext fun x => Prod.ext (phaseReversal_apply_fst ℓ x) (coe_phaseReversal_apply_snd ℓ x)
-  refine ⟨hI, ?_⟩
-  rw [← hB.comap_map (Measure.map _ _), Measure.map_map hB.measurable hI, hcomm,
-    ← Measure.map_map (measurePreserving_pi_sub_phaseMeasure ℓ).measurable hι.measurable,
-    hι.map_eq, map_pi_sub_phaseMeasure, ← hι.map_eq, hB.comap_map]
+  refine .of_comp_eq_comp hι.measurable hB ?_ hcomm
+  rw [hι.map_eq]
+  exact measurePreserving_pi_sub_phaseMeasure ℓ
 
 namespace ConvexTable
 

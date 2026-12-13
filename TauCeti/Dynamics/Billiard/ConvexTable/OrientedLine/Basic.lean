@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.OrientedLine
+public import TauCeti.Analysis.Complex.OrientedLine.Basic
 public import TauCeti.Dynamics.Billiard.ConvexTable.Exit
 public import TauCeti.Dynamics.Billiard.OrientedLine
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle

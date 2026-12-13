@@ -171,7 +171,7 @@ instance isMulLeftInvariant_circleArcLength : circleArcLength.IsMulLeftInvariant
     | H x =>
       simp only [Function.comp_apply, ← AddCircle.coe_add, AddCircle.homeomorphCircle'_apply_mk,
         Circle.exp_add]
-  have hmul : Measurable (Circle.exp β * ·) := (continuous_const.mul continuous_id).measurable
+  have hmul : Measurable (Circle.exp β * ·) := by fun_prop
   rw [circleArcLength_def, Measure.map_map hmul hh, hcomp, ← Measure.map_map hh hadd.measurable,
     hadd.map_eq]
 
@@ -183,9 +183,7 @@ theorem lintegral_Ioo_sin_mul_circleExp_mul (u : Circle) {H : Circle → ℝ≥0
     ∫⁻ δ in Ioo 0 π, ENNReal.ofReal (Real.sin δ) * H (Circle.exp δ * u) =
       ∫⁻ e, ENNReal.ofReal (conj (u : ℂ) * e).im * H e ∂circleArcLength := by
   have hrot := measurePreserving_mul_left circleArcLength u
-  have hG : Measurable fun e : Circle => ENNReal.ofReal (e : ℂ).im * H (u * e) :=
-    (Complex.measurable_im.comp Circle.measurable_coe).ennreal_ofReal.mul
-      (hH.comp hrot.measurable)
+  have hG : Measurable fun e : Circle => ENNReal.ofReal (e : ℂ).im * H (u * e) := by fun_prop
   have hu (e : Circle) : conj (u : ℂ) * (u * e : Circle) = e := by
     rw [← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel_left]
   -- Rotate by `u`, then parametrize the circle by `δ ∈ (0, 2π]`.
