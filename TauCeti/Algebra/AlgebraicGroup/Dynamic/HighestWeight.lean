@@ -227,12 +227,10 @@ theorem exists_bijective_apply_eq_of_lTensor_coact_eq_tmul {L L' : Type*} [AddCo
       v' ⊗ₜ[k] d) (hv₀ : v ≠ 0) (hv₀' : v' ≠ 0) :
     ∃ φ : Comodule.Hom k H L L', Function.Bijective φ ∧ φ v = v' := by
   -- The pair `(v, v')` is the sum of the images of `v` and `v'` in the direct sum.
-  have hp : (v, v') = Comodule.prodInl (R := k) (C := H) (N := L') v +
-      Comodule.prodInr (R := k) (C := H) (M := L) v' := by
-    rw [Comodule.prodInl_apply, Comodule.prodInr_apply, Prod.mk_add_mk, add_zero, zero_add]
   have hpx : (v, v') ∈ weightSpace (L × L') π.toCoalgHom x :=
-    hp ▸ add_mem (map_mem_weightSpace _ Comodule.prodInl hv)
-      (map_mem_weightSpace _ Comodule.prodInr hv')
+    Comodule.prodInl_add_prodInr (R := k) (C := H) v v' ▸
+      add_mem (map_mem_weightSpace _ Comodule.prodInl hv)
+        (map_mem_weightSpace _ Comodule.prodInr hv')
   exact exists_bijective_apply_eq_of_inf_weightSpace_le_span (Subcomodule.self_mem_cyclic _)
     (cyclic_inf_weightSpace_le_span_of_cocharacter π ψ hfg hpx
       (Comodule.lTensor_coact_prodMk_eq_tmul hg hg') (Comodule.lTensor_coact_prodMk_eq_tmul hf hf'))
