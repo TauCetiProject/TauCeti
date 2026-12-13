@@ -41,6 +41,8 @@ of functors.
   endpoints.
 * `Prefunctor.cast_mapPath_mapPath`: a prefunctor that undoes another on vertices and arrows
   undoes it on paths.
+* `Prefunctor.map_injective_of_cast_leftInverse`: a prefunctor with a left inverse on a hom-set
+  up to `Quiver.Hom.cast` is injective on that hom-set.
 * `Prefunctor.map_congr_heq`: a prefunctor preserves heterogeneous equality of arrows with
   equal endpoints.
 * `Prefunctor.mapTotal`: the map induced by a prefunctor on total spaces of arrows, with its
@@ -163,6 +165,14 @@ theorem cast_mapPath_mapPath (φ : Q ⥤q R) (ψ : R ⥤q Q)
   rw [Quiver.Path.cast_eq_iff_heq, ← mapPath_comp_apply]
   exact (φ ⋙q ψ).mapPath_heq_self hobj
     (fun e ↦ (Quiver.Hom.cast_eq_iff_heq ..).mp (hmap e)) p
+
+/-- A prefunctor with a left inverse on a hom-set up to `Quiver.Hom.cast` is injective on that
+hom-set. -/
+theorem map_injective_of_cast_leftInverse (φ : Q ⥤q R) (ψ : R ⥤q Q) {a b : Q}
+    (ha : ψ.obj (φ.obj a) = a) (hb : ψ.obj (φ.obj b) = b)
+    (hmap : ∀ f : a ⟶ b, (ψ.map (φ.map f)).cast ha hb = f) :
+    Function.Injective (φ.map : (a ⟶ b) → (φ.obj a ⟶ φ.obj b)) :=
+  fun f g h ↦ (hmap f).symm.trans ((congrArg (fun k ↦ (ψ.map k).cast ha hb) h).trans (hmap g))
 
 /-- A prefunctor maps heterogeneously equal arrows with equal endpoints to heterogeneously equal
 arrows. -/

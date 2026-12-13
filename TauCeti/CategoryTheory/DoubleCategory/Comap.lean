@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Functor
 public import TauCeti.CategoryTheory.Functor.Basic
 import Mathlib.CategoryTheory.EqToHom
+import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Pulling back double categories along boundary functors
@@ -250,71 +251,6 @@ theorem comapCellEquiv_apply {a b c d : O₁} {p : Edge H₁ a b} {q : Edge H₁
 
 section ComapIso
 
-private theorem comapIso_vMap_inj {F : @Functor O₁ H₁ O₂ H₂} {G : @Functor O₂ H₂ O₁ H₁}
-    (hFG : @Functor.comp O₁ H₁ O₂ H₂ O₁ H₁ F G = @Functor.id O₁ H₁)
-    {vMap : {a b : O₁} → Edge V₁ a b → Edge V₂ (F.obj a) (F.obj b)}
-    (vInv : {a b : O₂} → Edge V₂ a b → Edge V₁ (G.obj a) (G.obj b))
-    (hvFG : ∀ {a b : O₁} (f : Edge V₁ a b),
-      edgeCast V₁ (congrArg (fun K ↦ K.obj a) hFG) (congrArg (fun K ↦ K.obj b) hFG)
-        (vInv (vMap f)) = f)
-    {a b : O₁} {f g : Edge V₁ a b} (h : vMap f = vMap g) : f = g := by
-  have h' := congrArg
-    (fun k ↦ edgeCast V₁ (congrArg (fun K ↦ K.obj a) hFG)
-      (congrArg (fun K ↦ K.obj b) hFG) (vInv k)) h
-  simpa only [hvFG] using h'
-
-private theorem comapIso_vInv_id {F : @Functor O₁ H₁ O₂ H₂} {G : @Functor O₂ H₂ O₁ H₁}
-    (hFG : @Functor.comp O₁ H₁ O₂ H₂ O₁ H₁ F G = @Functor.id O₁ H₁)
-    (hGF : @Functor.comp O₂ H₂ O₁ H₁ O₂ H₂ G F = @Functor.id O₂ H₂)
-    {vMap : {a b : O₁} → Edge V₁ a b → Edge V₂ (F.obj a) (F.obj b)}
-    (vMap_id : ∀ a, vMap (edgeId V₁ a) = edgeId V₂ (F.obj a))
-    (vInv : {a b : O₂} → Edge V₂ a b → Edge V₁ (G.obj a) (G.obj b))
-    (hvFG : ∀ {a b : O₁} (f : Edge V₁ a b),
-      edgeCast V₁ (congrArg (fun K ↦ K.obj a) hFG) (congrArg (fun K ↦ K.obj b) hFG)
-        (vInv (vMap f)) = f)
-    (hvGF : ∀ {a b : O₂} (f : Edge V₂ a b),
-      edgeCast V₂ (congrArg (fun K ↦ K.obj a) hGF) (congrArg (fun K ↦ K.obj b) hGF)
-        (vMap (vInv f)) = f)
-    (a : O₂) : vInv (edgeId V₂ a) = edgeId V₁ (G.obj a) := by
-  apply comapIso_vMap_inj hFG vInv hvFG
-  have h₁ := (edgeCast_eq_iff V₂ _ _ (vMap (vInv (edgeId V₂ a))) (edgeId V₂ a)).1
-    (hvGF (edgeId V₂ a))
-  have h₂ : edgeCast V₂ (congrArg (fun K ↦ K.obj a) hGF).symm
-      (congrArg (fun K ↦ K.obj a) hGF).symm (edgeId V₂ a) = edgeId V₂ (F.obj (G.obj a)) :=
-    edgeCast_edgeId V₂ (congrArg (fun K ↦ K.obj a) hGF).symm
-  exact h₁.trans (h₂.trans (vMap_id (G.obj a)).symm)
-
-private theorem comapIso_vInv_comp {F : @Functor O₁ H₁ O₂ H₂} {G : @Functor O₂ H₂ O₁ H₁}
-    (hFG : @Functor.comp O₁ H₁ O₂ H₂ O₁ H₁ F G = @Functor.id O₁ H₁)
-    (hGF : @Functor.comp O₂ H₂ O₁ H₁ O₂ H₂ G F = @Functor.id O₂ H₂)
-    {vMap : {a b : O₁} → Edge V₁ a b → Edge V₂ (F.obj a) (F.obj b)}
-    (vMap_comp : ∀ {a b c} (f : Edge V₁ a b) (g : Edge V₁ b c),
-      vMap (edgeComp V₁ f g) = edgeComp V₂ (vMap f) (vMap g))
-    (vInv : {a b : O₂} → Edge V₂ a b → Edge V₁ (G.obj a) (G.obj b))
-    (hvFG : ∀ {a b : O₁} (f : Edge V₁ a b),
-      edgeCast V₁ (congrArg (fun K ↦ K.obj a) hFG) (congrArg (fun K ↦ K.obj b) hFG)
-        (vInv (vMap f)) = f)
-    (hvGF : ∀ {a b : O₂} (f : Edge V₂ a b),
-      edgeCast V₂ (congrArg (fun K ↦ K.obj a) hGF) (congrArg (fun K ↦ K.obj b) hGF)
-        (vMap (vInv f)) = f)
-    {a b c : O₂} (f : Edge V₂ a b) (g : Edge V₂ b c) :
-    vInv (edgeComp V₂ f g) = edgeComp V₁ (vInv f) (vInv g) := by
-  apply comapIso_vMap_inj hFG vInv hvFG
-  have h₁ := (edgeCast_eq_iff V₂ _ _ (vMap (vInv (edgeComp V₂ f g))) (edgeComp V₂ f g)).1
-    (hvGF (edgeComp V₂ f g))
-  have hf := (edgeCast_eq_iff V₂ _ _ (vMap (vInv f)) f).1 (hvGF f)
-  have hg := (edgeCast_eq_iff V₂ _ _ (vMap (vInv g)) g).1 (hvGF g)
-  have h₂ : edgeCast V₂ (congrArg (fun K ↦ K.obj a) hGF).symm
-      (congrArg (fun K ↦ K.obj c) hGF).symm (edgeComp V₂ f g) =
-      edgeComp V₂
-        (edgeCast V₂ (congrArg (fun K ↦ K.obj a) hGF).symm
-          (congrArg (fun K ↦ K.obj b) hGF).symm f)
-        (edgeCast V₂ (congrArg (fun K ↦ K.obj b) hGF).symm
-          (congrArg (fun K ↦ K.obj c) hGF).symm g) :=
-    edgeCast_edgeComp V₂ (congrArg (fun K ↦ K.obj a) hGF).symm
-      (congrArg (fun K ↦ K.obj b) hGF).symm (congrArg (fun K ↦ K.obj c) hGF).symm f g
-  exact h₁.trans (h₂.trans (by rw [← hf, ← hg, ← vMap_comp]))
-
 private def comapIsoInvMap
     (G : @Functor O₂ H₂ O₁ H₁)
     (hGF : @Functor.comp O₂ H₂ O₁ H₁ O₂ H₂ G F = @Functor.id O₂ H₂)
@@ -481,20 +417,37 @@ def comapIso
     StrictDoubleIso (D.comap F vMap vMap_id vMap_comp) D where
   hom := D.comapProjection F vMap vMap_id vMap_comp
   inv :=
+    let vF : @Prefunctor O₁ V₁.toCategoryStruct.toQuiver O₂ V₂.toCategoryStruct.toQuiver :=
+      ⟨F.obj, vMap⟩
+    let vG : @Prefunctor O₂ V₂.toCategoryStruct.toQuiver O₁ V₁.toCategoryStruct.toQuiver :=
+      ⟨G.obj, vInv⟩
+    have hvInj : ∀ {a b : O₁},
+        Function.Injective (vMap : Edge V₁ a b → Edge V₂ (F.obj a) (F.obj b)) :=
+      fun {a b} ↦ @Prefunctor.map_injective_of_cast_leftInverse O₁ O₂
+        V₁.toCategoryStruct.toQuiver V₂.toCategoryStruct.toQuiver vF vG a b
+        (congrArg (fun K ↦ K.obj a) hFG) (congrArg (fun K ↦ K.obj b) hFG) (fun f ↦ hvFG f)
+    have vInv_id : ∀ a : O₂, vInv (edgeId V₂ a) = edgeId V₁ (G.obj a) := fun a ↦
+      @Prefunctor.map_id_of_cast_rightInverse O₁ V₁.toCategoryStruct O₂ V₂.toCategoryStruct
+        vG vF a hvInj (vMap_id (G.obj a)) (congrArg (fun K ↦ K.obj a) hGF)
+        (hvGF (edgeId V₂ a))
+    have vInv_comp : ∀ {a b c : O₂} (f : Edge V₂ a b) (g : Edge V₂ b c),
+        vInv (edgeComp V₂ f g) = edgeComp V₁ (vInv f) (vInv g) := fun {a b c} f g ↦
+      @Prefunctor.map_comp_of_cast_rightInverse O₁ V₁.toCategoryStruct O₂ V₂.toCategoryStruct
+        vG vF a b c f g hvInj (vMap_comp (vInv f) (vInv g))
+        (congrArg (fun K ↦ K.obj a) hGF) (congrArg (fun K ↦ K.obj b) hGF)
+        (congrArg (fun K ↦ K.obj c) hGF) (hvGF f) (hvGF g) (hvGF (edgeComp V₂ f g))
     { obj := G.obj
       hMap := G.map
       hMap_id := G.map_id
       hMap_comp := G.map_comp
       vMap := vInv
-      vMap_id := comapIso_vInv_id hFG hGF vMap_id vInv hvFG hvGF
-      vMap_comp := comapIso_vInv_comp hFG hGF vMap_comp vInv hvFG hvGF
+      vMap_id := vInv_id
+      vMap_comp := vInv_comp
       map := comapIsoInvMap D F vMap vMap_id vMap_comp G hGF vInv hvGF
       map_hId := comapIso_inv_map_hId D F vMap vMap_id vMap_comp G hGF vInv hvGF
-      map_vId := comapIso_inv_map_vId D F vMap vMap_id vMap_comp G hGF vInv
-        (comapIso_vInv_id hFG hGF vMap_id vInv hvFG hvGF) hvGF
+      map_vId := comapIso_inv_map_vId D F vMap vMap_id vMap_comp G hGF vInv vInv_id hvGF
       map_hComp := comapIso_inv_map_hComp D F vMap vMap_id vMap_comp G hGF vInv hvGF
-      map_vComp := comapIso_inv_map_vComp D F vMap vMap_id vMap_comp G hGF vInv
-        (comapIso_vInv_comp hFG hGF vMap_comp vInv hvFG hvGF) hvGF }
+      map_vComp := comapIso_inv_map_vComp D F vMap vMap_id vMap_comp G hGF vInv vInv_comp hvGF }
   hom_inv_id := StrictDoubleFunctor.ext
     (fun a ↦ congrArg (fun K ↦ K.obj a) hFG)
     (fun f ↦ @Functor.cast_map_eq_of_eq O₁ H₁ O₁ H₁ _ _ hFG _ _ f)
