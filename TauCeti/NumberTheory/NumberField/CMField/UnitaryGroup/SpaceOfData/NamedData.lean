@@ -41,7 +41,8 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
 ## Main results
 
 * `TauCeti.WeilData.innerSL_heisenbergCombination`: the inner product of two combinations is the
-  local inner product of the functions they name times `⟨P^S f, P^S f'⟩`.
+  local inner product of the functions they name times `⟨P^S f, P^S f'⟩`, and
+  `TauCeti.WeilData.heisenbergCombination_projOn`: a combination ignores `P^S`.
 * `TauCeti.WeilData.schrodingerOp_schrodingerCombination`: `Ψ·` does not depend on the
   representation of `Ψ` as a combination of translates of the box, and
   `TauCeti.WeilData.eq_schrodingerOp_iff`: this law determines the operator.
@@ -51,7 +52,8 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
   `ϱ(finVec(e_{S ∪ conj S} y)) P^S`.
 * `TauCeti.WeilData.dataHeisenbergRep_schrodingerOp`:
   `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`.
-* `TauCeti.WeilData.innerSL_schrodingerOp`: `⟨Ψ·f, Ψ'·f'⟩ = ⟨Ψ, Ψ'⟩_S · ⟨P^S f, P^S f'⟩`.
+* `TauCeti.WeilData.innerSL_schrodingerOp`: `⟨Ψ·f, Ψ'·f'⟩ = ⟨Ψ, Ψ'⟩_S · ⟨P^S f, P^S f'⟩`, and
+  `TauCeti.WeilData.projOn_schrodingerOp`: `P^S(Ψ·f) = ⟨1_{B_S}, Ψ⟩_S · P^S f`.
 * `TauCeti.WeilData.schrodingerOp_mem_finitePart`: `Ψ·f ∈ 𝒮_f(V)` for `f ∈ 𝒮_f(V)`.
 * `TauCeti.WeilData.schrodingerOp_mul`: for disjoint `S`, `T` with `S ∪ T` disjoint from its
   conjugate, `Ψ` above `S` and `Ψ'` above `T`, `(ΨΨ')·f = Ψ·(Ψ'·f)`; its two cases for translates
@@ -70,7 +72,9 @@ Ported from `New.Space.heisenbergCombination`, `New.Space.schrodingerOp`,
 single-translate case) in `src/Lib/Weil/MixedModel/NamedData.lean` of the community Riemann
 Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). `TauCeti.WeilData.projOn_schrodingerOp`
+generalizes the step `h_proj_v` of `New.Space.omega_schrodingerOp_of_mem_supportedOn` in the same
+file from the transported box to every Schwartz–Bruhat function.
 
 ## References
 
@@ -116,6 +120,13 @@ theorem heisenbergCombination_single_apply (y : n → 𝔸ᶠ[E]) (a : ℂ) (f :
       a • W.dataHeisenbergRep s (W.finVec (projectPlaces (S ∪ conjPlace ⁻¹' S) y))
         (W.projOn s S f) := by
   simp [heisenbergCombination]
+
+/-- A combination ignores the vacuum projection:
+`Σ_y c_y ϱ(finVec(e_{S ∪ conj S} y)) P^S (P^S f) = Σ_y c_y ϱ(finVec(e_{S ∪ conj S} y)) P^S f`. -/
+@[simp]
+theorem heisenbergCombination_projOn (c : (n → 𝔸ᶠ[E]) →₀ ℂ) (f : W.spaceOfData s) :
+    W.heisenbergCombination s S c (W.projOn s S f) = W.heisenbergCombination s S c f := by
+  rw [heisenbergCombination_apply, heisenbergCombination_apply, projOn_projOn_apply]
 
 /-- **The Heisenberg law of the translates.** Let `S` be disjoint from its conjugate and
 `e' = e_S + conj e_S`. Then
@@ -330,8 +341,7 @@ theorem schrodingerOp_projOn (hc : indicatorOne (K := E) S * star (indicatorOne 
     (Ψ : LinearMap.range (W.schrodingerCombination (n := n) S)) (f : W.spaceOfData s) :
     W.schrodingerOp s hc Ψ (W.projOn s S f) = W.schrodingerOp s hc Ψ f := by
   obtain ⟨_, c, rfl⟩ := Ψ
-  rw [schrodingerOp_schrodingerCombination, heisenbergCombination_apply,
-    heisenbergCombination_apply, projOn_projOn_apply]
+  rw [schrodingerOp_schrodingerCombination, heisenbergCombination_projOn]
 
 /-- **Heisenberg translates of named vectors.** Let `S` be disjoint from its conjugate and `Ψ`
 Schwartz–Bruhat above `S`. Then `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`. -/
@@ -385,6 +395,32 @@ theorem innerSL_schrodingerOp
   obtain ⟨c', rfl⟩ := W.mem_range_schrodingerCombination hc hΨ'
   rw [W.schrodingerOp_schrodingerCombination hc, W.schrodingerOp_schrodingerCombination hc,
     W.innerSL_heisenbergCombination hc]
+
+/-- **The vacuum projection of a named vector.** Let `S` be disjoint from its conjugate and `Ψ`
+Schwartz–Bruhat above `S`. Then `P^S(Ψ·f) = ⟨1_{B_S}, Ψ⟩_S · P^S f`. -/
+theorem projOn_schrodingerOp
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) (f : W.spaceOfData s) :
+    W.projOn s S (W.schrodingerOp s hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f) =
+      localInner S (finiteVectorMeasure (𝓞 E) E n)
+          ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1) Ψ •
+        W.projOn s S f := by
+  have hB : IsSchwartzBruhatAbove S
+      ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ (1 : ℂ)) := by
+    simpa only [OpenAddSubgroup.coe_toAddSubgroup] using isSchwartzBruhatAbove_integralBox S
+  set v := W.schrodingerOp s hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f with hv
+  set c := localInner S (finiteVectorMeasure (𝓞 E) E n)
+    ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1) Ψ
+  -- `v - c · P^S f` is orthogonal to the image of `P^S`, which is named by the box.
+  have hpair (w : W.spaceOfData s) :
+      ReproducingModel.innerSL (W.projOn s S w) (v - c • W.projOn s S f) = 0 := by
+    have h := W.innerSL_schrodingerOp hc hB hΨ w f
+    rw [W.schrodingerOp_indicator] at h
+    rw [map_sub, map_smul, hv, h, smul_eq_mul, sub_self]
+  have hx : W.projOn s S v - c • W.projOn s S f = W.projOn s S (v - c • W.projOn s S f) := by
+    rw [map_sub, map_smul, W.projOn_projOn_apply]
+  refine sub_eq_zero.1 (ReproducingModel.eq_zero_of_innerSL_self ?_)
+  rw [hx, ← innerSL_projOn, W.projOn_projOn_apply, hpair]
 
 /-! ### The finite part -/
 

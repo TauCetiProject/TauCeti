@@ -8,10 +8,13 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar.PiIntegralAdeles
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.Data.Set.Image
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
@@ -72,6 +75,8 @@ elements supported at a set of places.
   `TauCeti.WeilData.finMultiplier_integralGL_mul_diagGL_mul_integralGL`,
   `TauCeti.WeilData.finMultiplier_reindexGL`, `TauCeti.WeilData.finMultiplier_fromBlocksGL`,
   `TauCeti.WeilData.finMultiplier_cutGL_mul_cutGL_one_sub`: the laws on `GL_n(𝔸_f)`.
+* `TauCeti.WeilData.measureReal_setOf_mem_piIntegralAdeles_and_smul_mem`: `Ôⁿ ∩ g⁻¹Ôⁿ` has
+  volume `|Δ_f(g)|⁻²` for the Haar measure giving `Ôⁿ` mass one.
 * `TauCeti.WeilData.finMultiplier_inv_of_mem`, `TauCeti.WeilData.finMultiplier_coe_inv`,
   `TauCeti.WeilData.finMultiplier_eq_one_of_mem`,
   `TauCeti.WeilData.norm_finMultiplier_sq_eq_relIndexLattice`,
@@ -189,6 +194,30 @@ theorem norm_finMultiplier_sq (g : GL n 𝔸ᶠ[E]) :
   obtain ⟨u, hu⟩ := exists_isSaturating g
   rw [hu.finMultiplier_eq, norm_finitePart_adelicChar_sq, hu.genIndex_det_eq_relIndex_comap,
     Rat.cast_natCast]
+
+/-- **The volume of `Ôⁿ ∩ g⁻¹Ôⁿ`.** For the Haar measure `λ` on `𝔸_fⁿ` giving `Ôⁿ` mass one, the
+integral vectors `x` with `g x` integral have volume `|Δ_f(g)|⁻²`. -/
+theorem measureReal_setOf_mem_piIntegralAdeles_and_smul_mem (g : GL n 𝔸ᶠ[E]) :
+    (finiteVectorMeasure (𝓞 E) E n).real
+        {x | x ∈ piIntegralAdeles (𝓞 E) E n ∧ g • x ∈ piIntegralAdeles (𝓞 E) E n} =
+      (‖W.finMultiplier g‖ ^ 2)⁻¹ := by
+  have hO := (isOpen_piIntegralAdeles (𝓞 E) E n).measurableSet
+  have hg := W.norm_finMultiplier_sq g
+  -- `[Ôⁿ : Ôⁿ ∩ g⁻¹Ôⁿ] = |Δ_f(g)|²` is finite, and times the volume of `Ôⁿ ∩ g⁻¹Ôⁿ` gives that
+  -- of `Ôⁿ`, which is one.
+  have : (piIntegralAdeles (𝓞 E) E n ⊓ (piIntegralAdeles (𝓞 E) E n).comap
+      (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).IsFiniteRelIndex
+        (piIntegralAdeles (𝓞 E) E n) := ⟨(AddSubgroup.inf_relIndex_left _ _).trans_ne <|
+    Nat.cast_ne_zero (R := ℝ) |>.mp (hg ▸ by simp [finMultiplier_ne_zero])⟩
+  have h := congrArg ENNReal.toReal <| AddSubgroup.relIndex_mul_measure_of_le
+    (inf_le_left : _ ⊓ (piIntegralAdeles (𝓞 E) E n).comap
+      (g : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom ≤ _) hO
+    (hO.inter ((continuous_const.matrix_mulVec continuous_id).measurable hO))
+    (finiteVectorMeasure _ E n)
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ← MeasureTheory.measureReal_def,
+    measureReal_piIntegralAdeles, AddSubgroup.inf_relIndex_left] at h
+  rw [hg]
+  exact eq_inv_of_mul_eq_one_right h
 
 /-- **The finite multiplier of the transpose.** `Δ_f(gᵀ) = Δ_f(g)`. -/
 @[simp]
