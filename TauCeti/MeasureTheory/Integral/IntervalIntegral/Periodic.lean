@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Topology.Instances.AddCircle.Lift
 
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -17,6 +19,7 @@ import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Topology.Instances.AddCircle.Annulus
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Pushforwards of Haar measure along circle diffeomorphisms
@@ -30,9 +33,11 @@ pushes Haar measure forward to at most `M` times Haar measure. These are the bou
 precomposition with an orientation-preserving diffeomorphism of the circle a bounded isomorphism
 of `L²` of the circle (`MeasureTheory.eLpNorm_comp_le_of_map_le_smul`).
 
-The proof reads the measure of the circle on the fundamental interval `(0, T]`, which `F` maps
-onto the fundamental interval `(F 0, F 0 + T]`, and applies the change of variables formula
-`map_withDensity_abs_det_fderiv_eq_addHaar` there.
+Both bounds use the fundamental interval `(0, T]`. For the lower derivative bound, the lift
+maps this interval bijectively onto `(F 0, F 0 + T]`, so change of variables applies. The reverse
+bound needs only `F' ≤ M`. Even when `F` changes direction, each value strictly between `F 0` and
+`F 0 + T` has a last preimage in the interval. There the derivative is nonnegative, so the
+Jacobian estimate on the part of the preimage where `0 ≤ F'` suffices.
 
 The same reading on a fundamental domain shows that maps of `AddCircle T × Y` lifted from
 measure-preserving maps `f` of `ℝ × Y` commuting with `(s, y) ↦ (s + T, y)` preserve
@@ -57,10 +62,10 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
 
 * `AddCircle.map_volume_le_of_lift` and `AddCircle.map_haarAddCircle_le_of_lift`: if `c ≤ F'`
   with `c > 0`, then `φ` pushes the measure of the circle forward to at most `c⁻¹` times itself.
-* `AddCircle.volume_le_smul_map_volume_of_lift`: if `0 < F' ≤ M`, then the measure of the
+* `AddCircle.volume_le_smul_map_volume_of_lift`: if `F' ≤ M`, then the measure of the
   circle is at most `M` times its pushforward along `φ`.
 * `AddCircle.map_volume_le_of_lift_of_leftInverse` and
-  `AddCircle.map_haarAddCircle_le_of_lift_of_leftInverse`: if `0 < F' ≤ M`, then a left
+  `AddCircle.map_haarAddCircle_le_of_lift_of_leftInverse`: if `F' ≤ M`, then a left
   inverse of `φ` pushes the measure of the circle forward to at most `M` times itself.
 * `AddCircle.integral_deriv_smul_comp_of_lift` and
   `AddCircle.integral_haarAddCircle_deriv_smul_comp_of_lift`: the change of variables formula
@@ -152,23 +157,46 @@ theorem map_volume_le_of_lift {c : ℝ} (hc : 0 < c) (hcF : ∀ x, c ≤ F' x) :
   have hFT : F T = F 0 + T := by simpa using hper 0
   simpa only [hFT] using (hmono.strictMonoOn (Icc 0 T)).image_Ioc_subset
 
-/-- **Reverse pushforward bound for a circle map with derivative bounded above.** If the lift `F`
-of `φ` satisfies `0 < F' ≤ M`, then the measure of the circle is at most `M` times its pushforward
-along `φ`. -/
-theorem volume_le_smul_map_volume_of_lift (hpos : ∀ x, 0 < F' x) {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
+/-- **Reverse pushforward bound for a circle map with derivative bounded above.** If the
+degree-one lift `F` satisfies `F' ≤ M`, then the measure of the circle is at most `M` times
+its pushforward along `φ`, even when `F` changes direction. -/
+theorem volume_le_smul_map_volume_of_lift {M : ℝ} (hMF : ∀ x, F' x ≤ M) :
     (volume : Measure (AddCircle T)) ≤
       ENNReal.ofReal M • (volume : Measure (AddCircle T)).map φ := by
-  have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
   have hFT : F T = F 0 + T := by simpa using hper 0
   rw [map_volume_eq_of_lift hF hφ, ← Measure.map_smul _ AddCircle.measurable_mk'.aemeasurable,
-    ← (AddCircle.measurePreserving_mk T (F 0)).map_eq, ← hFT, ← hFc.image_Ioc_of_strictMono hmono,
-    ← map_withDensity_abs_det_fderiv_eq_addHaar volume measurableSet_Ioc.nullMeasurableSet
-      (fun x _ ↦ (hF x).hasFDerivAt.hasFDerivWithinAt) hmono.injective.injOn,
-    ← Measure.map_smul _ hFc.measurable.aemeasurable, ← withDensity_const]
-  refine Measure.map_mono (Measure.map_mono (withDensity_mono (Filter.Eventually.of_forall
-    fun x ↦ ?_)) hFc.measurable) AddCircle.measurable_mk'
-  simpa [abs_of_pos (hpos x)] using ENNReal.ofReal_le_ofReal (hMF x)
+    ← (AddCircle.measurePreserving_mk T (F 0)).map_eq, ← hFT, ← restrict_Ioo_eq_restrict_Ioc]
+  refine Measure.map_mono (Measure.le_iff.2 fun s hs ↦ ?_) AddCircle.measurable_mk'
+  rw [Measure.restrict_apply hs, _root_.smul_apply, Measure.map_apply hFc.measurable hs,
+    Measure.restrict_apply (hFc.measurable hs), smul_eq_mul]
+  let A := (F ⁻¹' s ∩ Ioc 0 T) ∩ {x | 0 ≤ F' x}
+  have hm : Measurable F' := (show deriv F = F' from funext fun x ↦ (hF x).deriv) ▸
+    measurable_deriv F
+  have hA : MeasurableSet A := ((hFc.measurable hs).inter measurableSet_Ioc).inter
+    (measurableSet_le measurable_const hm)
+  -- At the last crossing the right-hand slopes are nonnegative.
+  have hsub : s ∩ Ioo (F 0) (F T) ⊆ F '' A := by
+    rintro y ⟨hy, h₀, hT'⟩
+    obtain ⟨x, hx, hxy, hlast⟩ :=
+      hFc.continuousOn.exists_last_eq_of_le_of_lt hT.out.le h₀.le hT'
+    have hx₀ := hx.1.lt_of_ne (by rintro rfl; exact h₀.ne hxy)
+    have hxT := hx.2.lt_of_ne (by rintro rfl; exact hT'.ne hxy.symm)
+    refine ⟨x, ⟨⟨show F x ∈ s by rwa [hxy], hx₀, hx.2⟩, ?_⟩, hxy⟩
+    apply ge_of_tendsto (hasDerivAt_iff_tendsto_slope_left_right.mp (hF x)).2
+    filter_upwards [Ioc_mem_nhdsGT hxT] with z hz
+    rw [slope_nonneg_iff_of_le hz.1.le, hxy]
+    exact hlast z (Ioc_subset_Icc_self hz)
+  calc
+    _ ≤ volume (F '' A) := measure_mono hsub
+    _ ≤ ∫⁻ x in A, ENNReal.ofReal |(ContinuousLinearMap.toSpanSingleton ℝ (F' x)).det| :=
+      addHaar_image_le_lintegral_abs_det_fderiv volume hA
+        fun x _ ↦ (hF x).hasFDerivAt.hasFDerivWithinAt
+    _ ≤ ∫⁻ _ in A, ENNReal.ofReal M :=
+      setLIntegral_mono' hA fun x hx ↦ ENNReal.ofReal_le_ofReal (by
+        simpa [abs_of_nonneg (show 0 ≤ F' x from hx.2)] using hMF x)
+    _ = ENNReal.ofReal M * volume A := setLIntegral_const A _
+    _ ≤ _ := by gcongr; exact inter_subset_left
 
 omit hF in
 /-- A continuous degree-one lift makes `φ` a quotient map, so any left inverse is measurable. -/
@@ -177,9 +205,9 @@ private theorem measurable_of_lift_of_leftInverse (hFc : Continuous F)
   have hq := isQuotientMap_of_lift hT.out.ne' hFc hper hφ
   exact (hq.continuous_iff.2 (by rw [hψφ.comp_eq_id]; exact continuous_id)).measurable
 
-/-- If the lift `F` of `φ` satisfies `0 < F' ≤ M` and `ψ` is a left inverse of `φ`, then `ψ` pushes
+/-- If the lift `F` of `φ` satisfies `F' ≤ M` and `ψ` is a left inverse of `φ`, then `ψ` pushes
 the measure of the circle forward to at most `M` times itself. -/
-theorem map_volume_le_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x) {M : ℝ}
+theorem map_volume_le_of_lift_of_leftInverse {M : ℝ}
     (hMF : ∀ x, F' x ≤ M) {ψ : AddCircle T → AddCircle T}
     (hψφ : Function.LeftInverse ψ φ) :
     (volume : Measure (AddCircle T)).map ψ ≤ ENNReal.ofReal M • volume := by
@@ -187,7 +215,7 @@ theorem map_volume_le_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x) {M : ℝ}
   have hψ := measurable_of_lift_of_leftInverse hper hφ hFc hψφ
   calc (volume : Measure (AddCircle T)).map ψ
       ≤ (ENNReal.ofReal M • (volume : Measure (AddCircle T)).map φ).map ψ :=
-        Measure.map_mono (volume_le_smul_map_volume_of_lift hF hper hφ hpos hMF) hψ
+        Measure.map_mono (volume_le_smul_map_volume_of_lift hF hper hφ hMF) hψ
     _ = ENNReal.ofReal M • volume := by
         rw [Measure.map_smul _ hψ.aemeasurable,
           Measure.map_map hψ (continuous_of_lift hFc hφ).measurable, hψφ.comp_eq_id,
@@ -203,7 +231,7 @@ theorem map_haarAddCircle_le_of_lift {c : ℝ} (hc : 0 < c) (hcF : ∀ x, c ≤ 
   exact map_volume_le_of_lift hF hper hφ hc hcF
 
 /-- The `haarAddCircle` form of `AddCircle.map_volume_le_of_lift_of_leftInverse`. -/
-theorem map_haarAddCircle_le_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x) {M : ℝ}
+theorem map_haarAddCircle_le_of_lift_of_leftInverse {M : ℝ}
     (hMF : ∀ x, F' x ≤ M) {ψ : AddCircle T → AddCircle T}
     (hψφ : Function.LeftInverse ψ φ) :
     (haarAddCircle : Measure (AddCircle T)).map ψ ≤ ENNReal.ofReal M • haarAddCircle := by
@@ -213,7 +241,7 @@ theorem map_haarAddCircle_le_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x) {M 
     Measure.map_smul _ hψ.aemeasurable,
     smul_comm]
   gcongr
-  exact map_volume_le_of_lift_of_leftInverse hF hper hφ hpos hMF hψφ
+  exact map_volume_le_of_lift_of_leftInverse hF hper hφ hMF hψφ
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
