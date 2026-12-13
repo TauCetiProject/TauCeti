@@ -21,7 +21,8 @@ For an abelian group `Λ`, `CommRingCat.locallyConstantSpec Λ` is the functor f
 rings to abelian groups that sends `A` to the group `LC_Λ(A)` of locally constant functions
 `Spec A → Λ`, a ring map `f : A ⟶ B` acting by pulling back along `Spec B → Spec A`. Restricted to
 test rings (`TauCeti.TestRingCat`) it is the coefficient functor of the cohomology of functors on
-test rings with locally constant coefficients.
+test rings with locally constant coefficients, and restricted to test algebras over a ring it is
+`TauCeti.TestRingOver.locallyConstant`.
 
 Two properties of this functor are read off the topology of the spectra:
 
@@ -65,7 +66,10 @@ variable (Λ : Type w) [AddCommGroup Λ]
 
 /-- The functor sending a commutative ring `A` to the group of locally constant functions
 `Spec A → Λ`; a ring map `f : A ⟶ B` acts by pulling back along `Spec B → Spec A`. -/
-@[expose]
+-- Implicit-reducible so that the values of its restrictions, such as
+-- `TauCeti.TestRingOver.locallyConstant`, are seen as groups of locally constant functions when
+-- synthesizing instances.
+@[expose, implicit_reducible]
 def locallyConstantSpec : CommRingCat.{u} ⥤ AddCommGrpCat.{max u w} where
   obj A := .of (LocallyConstant (PrimeSpectrum A) Λ)
   map f := AddCommGrpCat.ofHom (LocallyConstant.comapAddMonoidHom
