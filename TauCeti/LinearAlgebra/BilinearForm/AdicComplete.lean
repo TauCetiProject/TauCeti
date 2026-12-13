@@ -107,16 +107,6 @@ theorem IsSymm.exists_isometry_of_dvd_sub (π : R) [IsAdicComplete (Ideal.span {
   rw [← hT] at this
   simpa using LinearMap.congr_fun₂ this x y
 
-/-- The scaled inverse of a symmetric Gram matrix is symmetric when the scale is regular. -/
-private theorem isSymm_of_gram_mul_eq_smul {a : R} (ha : a ∈ nonZeroDivisors R)
-    (hC : C.IsSymm) (b : Basis n R M) {H : Matrix n n R} (hH : C.toMatrix b * H = a • 1) :
-    H.IsSymm := by
-  apply (Matrix.isRegular_left_of_mul_eq_smul_one
-    (isRegular_iff_mem_nonZeroDivisors.mpr ha).left hH).left
-  have hG := (isSymm_toMatrix_iff_isSymm b).mpr hC
-  simpa only [Matrix.transpose_mul, hG.eq, Matrix.transpose_smul, Matrix.transpose_one, hH] using
-    congrArg Matrix.transpose ((Matrix.mul_eq_smul_one_comm ha).mp hH)
-
 /-- **Two-sided approximate isometries.** Over a `π`-adically complete commutative ring, let `C`
 and `C'` be symmetric forms on finite free modules. Suppose each Gram matrix has a right inverse
 up to the same non-zero-divisor `π ^ j`, with even diagonal in each scaled inverse. If linear maps
@@ -138,8 +128,9 @@ theorem IsSymm.equivalent_of_dvd_sub (π : R) [IsAdicComplete (Ideal.span {π}) 
   let := Module.addCommMonoidToAddCommGroup R (M := M')
   have : Module.Free R M := .of_basis c
   have : Module.Finite R M := .of_basis c
-  have hHs := isSymm_of_gram_mul_eq_smul hπ hC c hH
-  have hH's := isSymm_of_gram_mul_eq_smul hπ hC' b hH'
+  have hreg := (isRegular_iff_mem_nonZeroDivisors.mpr hπ).left
+  have hHs := ((isSymm_toMatrix_iff_isSymm c).mpr hC).of_mul_eq_smul_one hreg hH
+  have hH's := ((isSymm_toMatrix_iff_isSymm b).mpr hC').of_mul_eq_smul_one hreg hH'
   obtain ⟨τ, hτ⟩ := hC.exists_isometry_of_dvd_sub π hC' b hH' hH's hH'd φ h₁ h₂
   obtain ⟨τ', hτ'⟩ := hC'.exists_isometry_of_dvd_sub π hC c hH hHs hHd φ' h₁' h₂'
   set ψ : M' →ₗ[R] M := φ ∘ₗ (LinearMap.id + π • τ)
@@ -150,14 +141,14 @@ theorem IsSymm.equivalent_of_dvd_sub (π : R) [IsAdicComplete (Ideal.span {π}) 
   -- For injectivity of ψ it suffices that the source form separates on the left.
   have hiso : TauCeti.BilinForm.IsIsometry C (ψ ∘ₗ ψ') :=
     TauCeti.BilinForm.isIsometry_iff.mpr fun x y ↦ by simp [hψ, hψ']
-  have hdet := Matrix.nonsingular_iff_det_mem_nonZeroDivisors.mp
-    ((nondegenerate_of_toMatrix_mul_eq_smul c hπ hH).toMatrix c).nonsingular
+  have hdet := (isLeftRegular_iff_isRegular.mp
+    (Matrix.isLeftRegular_det_left_of_mul_eq_smul_one hreg hH)).mem_nonZeroDivisors
   have hbij := (Module.End.isUnit_iff (ψ ∘ₗ ψ')).mp
     ((LinearMap.isUnit_iff_isUnit_det _).mpr (hiso.isUnit_det c hdet))
   rw [LinearMap.coe_comp] at hbij
   have hψbij : Function.Bijective ψ :=
     ⟨Isometry.injective (B := C') (B' := C) ⟨ψ, hψ⟩
-      (separatingLeft_of_toMatrix_mul_eq_smul b hπ hH'), .of_comp hbij.2⟩
+      (C'.separatingLeft_of_toMatrix_mul_eq_smul b hπ hH'), .of_comp hbij.2⟩
   refine Equivalent.symm ⟨{ LinearEquiv.ofBijective ψ hψbij with map_app' := fun x y ↦ ?_ }⟩
   simp only [LinearEquiv.toFun_eq_coe, LinearEquiv.ofBijective_apply, hψ]
 

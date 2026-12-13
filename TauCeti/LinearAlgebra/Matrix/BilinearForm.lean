@@ -368,7 +368,7 @@ matrix `G = toMatrix₂ b₁ b₂ B` in finite bases `b₁`, `b₂` has unit det
 coordinate of `v : M₂` in `b₂` is `∑ l, G⁻¹ k l * B (b₁ l) v`. -/
 theorem _root_.LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply {R M₁ M₂ ι : Type*} [CommRing R]
     [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂] [Module R M₂] [Fintype ι] [DecidableEq ι]
-    {B : M₁ →ₗ[R] M₂ →ₗ[R] R} (b₁ : Basis ι R M₁) (b₂ : Basis ι R M₂)
+    (B : M₁ →ₗ[R] M₂ →ₗ[R] R) (b₁ : Basis ι R M₁) (b₂ : Basis ι R M₂)
     (hB : IsUnit (LinearMap.toMatrix₂ b₁ b₂ B).det) (v : M₂) (k : ι) :
     b₂.repr v k = ∑ l, (LinearMap.toMatrix₂ b₁ b₂ B)⁻¹ k l * B (b₁ l) v := by
   set G := LinearMap.toMatrix₂ b₁ b₂ B
@@ -386,13 +386,13 @@ theorem Nondegenerate.repr_eq_sum_inv_toMatrix₂_mul_apply {K V ι : Type*} [Fi
     [AddCommMonoid V] [Module K V] [Fintype ι] [DecidableEq ι] {B : LinearMap.BilinForm K V}
     (hB : B.Nondegenerate) (b : Basis ι K V) (v : V) (k : ι) :
     b.repr v k = ∑ l, (LinearMap.toMatrix₂ b b B)⁻¹ k l * B (b l) v :=
-  LinearMap.repr_eq_sum_inv_toMatrix₂_mul_apply b b
+  B.repr_eq_sum_inv_toMatrix₂_mul_apply b b
     (isUnit_iff_ne_zero.2 ((LinearMap.nondegenerate_iff_det_ne_zero b).1 hB)) v k
 
 /-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
 non-zero-divisor `c` is left-separating, over any commutative semiring. -/
 theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] [Fintype n] [DecidableEq n] {B : LinearMap.BilinForm R M} (b : Basis n R M)
+    [Module R M] [Fintype n] [DecidableEq n] (B : LinearMap.BilinForm R M) (b : Basis n R M)
     {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
     B.SeparatingLeft := by
   intro x hx
@@ -413,14 +413,14 @@ theorem separatingLeft_of_toMatrix_mul_eq_smul {R M n : Type*} [CommSemiring R] 
 /-- A bilinear form whose Gram matrix in some finite basis has a right inverse up to a
 non-zero-divisor `c` is nondegenerate, over any commutative ring. -/
 theorem nondegenerate_of_toMatrix_mul_eq_smul {R M n : Type*} [CommRing R] [AddCommMonoid M]
-    [Module R M] [Fintype n] [DecidableEq n] {B : LinearMap.BilinForm R M} (b : Basis n R M)
+    [Module R M] [Fintype n] [DecidableEq n] (B : LinearMap.BilinForm R M) (b : Basis n R M)
     {H : Matrix n n R} {c : R} (hc : c ∈ nonZeroDivisors R) (hH : B.toMatrix b * H = c • 1) :
     B.Nondegenerate := by
   -- For a finite square matrix over a commutative ring, left separation implies right separation.
   let := Module.addCommMonoidToAddCommGroup R (M := M)
   rw [← nondegenerate_toMatrix_iff b, Matrix.nondegenerate_iff_separatingLeft,
     separatingLeft_toMatrix_iff]
-  exact separatingLeft_of_toMatrix_mul_eq_smul b hc hH
+  exact B.separatingLeft_of_toMatrix_mul_eq_smul b hc hH
 
 /-- A bilinear form on `n → R` over a domain is nondegenerate if and only if the determinant of its
 Gram matrix is nonzero. -/
@@ -822,14 +822,9 @@ private theorem exists_equiv_of_sup_ortho
       ∀ z, (e z).val = Fintype.linearCombination R v z.1 + z.2.val := by
   let f := Fintype.linearCombination R v
   have hf : LinearMap.range f = Submodule.span R (Set.range v) := Fintype.range_linearCombination ..
-  let g := (f.coprod T.subtype).codRestrict P fun z ↦ by
-    rw [hP, ← hf, LinearMap.coprod_apply, Submodule.subtype_apply]
-    exact Submodule.add_mem_sup (LinearMap.mem_range_self f z.1) z.2.property
-  have hg (z) : (g z).val = f z.1 + z.2.val := by
-    simp only [g, LinearMap.codRestrict_apply, LinearMap.coprod_apply, Submodule.subtype_apply]
-  have hinj : Function.Injective g := by
-    rintro ⟨x, t⟩ ⟨y, s⟩ h
-    have he : f x + t.val = f y + s.val := by simpa only [hg] using congrArg Subtype.val h
+  have hinj : Function.Injective (f.coprod T.subtype) := by
+    rintro ⟨x, t⟩ ⟨y, s⟩ he
+    simp only [LinearMap.coprod_apply, Submodule.subtype_apply] at he
     have hpair (i : ι) (w : ι → R) : B (v i) (f w) = (G *ᵥ w) i := by
       simp [f, Fintype.linearCombination_apply, hG, Matrix.mulVec_apply_eq_sum, mul_comm]
     have hxy : x = y := Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hGd <| funext fun i ↦ by
@@ -838,15 +833,11 @@ private theorem exists_equiv_of_sup_ortho
     -- A module over a ring has additive cancellation even with only an additive monoid instance.
     let := Module.addCommMonoidToAddCommGroup R (M := M)
     exact Prod.ext rfl (Subtype.ext (add_left_cancel he))
-  have hsurj : Function.Surjective g := by
-    intro p
-    have hp : p.val ∈ Submodule.span R (Set.range v) ⊔ T := hP ▸ p.property
-    rw [← hf] at hp
-    obtain ⟨_, ⟨x, rfl⟩, t, ht, he⟩ := Submodule.mem_sup.mp hp
-    exact ⟨(x, ⟨t, ht⟩), Subtype.ext (by simpa only [hg] using he)⟩
-  have hbij : Function.Bijective g := ⟨hinj, hsurj⟩
-  refine ⟨LinearEquiv.ofBijective g hbij, fun z ↦ ?_⟩
-  simp only [LinearEquiv.ofBijective_apply, hg, f]
+  have hrange : LinearMap.range (f.coprod T.subtype) = P := by
+    rw [LinearMap.range_coprod, Submodule.range_subtype, hf, hP]
+  refine ⟨(LinearEquiv.ofInjective _ hinj).trans (LinearEquiv.ofEq _ _ hrange), fun z ↦ ?_⟩
+  simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
+    LinearMap.coprod_apply, Submodule.subtype_apply, f]
 
 /-- Adjoining the standard form on `ι → R` leaves the determinant unchanged. Regrouping the
 summands then splits off the Gram determinant of `v`, up to a unit square. -/
