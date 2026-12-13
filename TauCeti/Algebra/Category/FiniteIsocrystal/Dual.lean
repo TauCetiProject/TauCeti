@@ -198,6 +198,19 @@ noncomputable instance : RightRigidCategory (FiniteIsocrystal.{u} σ) where
 noncomputable instance : RigidCategory (FiniteIsocrystal.{u} σ) :=
   BraidedCategory.rigidCategoryOfRightRigidCategory
 
+/-- The underlying linear map of left-dual evaluation is `x ⊗ ℓ ↦ ℓ x`. -/
+@[simp]
+theorem hom_exactPairing_leftDual_evaluation :
+    (ε_ (ᘁD) D).hom = contractRight L D := by
+  -- Left-dual evaluation is the right-dual evaluation preceded by the braiding.
+  change ((β_ D D.dual).hom ≫ ε_ D D.dual).hom = _
+  rw [hom_comp, hom_hom_braiding, hom_exactPairing_evaluation]
+  apply TensorProduct.ext
+  ext x ℓ
+  simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul]
+  exact contractLeft_apply ℓ x
+
 end Pairing
 
 end FiniteIsocrystal
