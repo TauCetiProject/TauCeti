@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Order.PositiveLinearMap
 import TauCeti.Algebra.Order.Module.Disjoint
+import TauCeti.Topology.Order.PointwiseLimit
 import TauCeti.Topology.Order.Squeeze
+import Mathlib.Topology.Order.MonotoneConvergence
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Tactic.Linarith
@@ -45,7 +47,7 @@ abbrev HasSequentiallyOrderContinuousDualNorm : Prop :=
     Tendsto (fun n ↦ ‖f n‖) atTop (𝓝 0)
 
 /-- Every pairwise-disjoint positive sequence from the unit ball is weakly null. -/
-abbrev HasWeaklyNullDisjointPositiveSequences : Prop :=
+abbrev HasWeaklyNullBoundedDisjointPositiveSequences : Prop :=
   ∀ (u : ℕ → E), (∀ n, 0 ≤ u n) → (∀ n, ‖u n‖ ≤ 1) →
     Pairwise (fun i j ↦ u i ⊓ u j = 0) →
     ∀ φ : StrongDual ℝ E, Tendsto (fun n ↦ φ (u n)) atTop (𝓝 0)
@@ -148,13 +150,13 @@ private theorem exists_disjoint_truncations [CompleteSpace E] (x : ℕ → E)
 
 /-- **Theorem 2.7, (ii) ⇒ (i).** Weak nullity of norm-bounded disjoint positive sequences
 implies sequential order continuity of the dual norm. -/
-theorem hasSequentiallyOrderContinuousDualNorm_of_hasWeaklyNullDisjointPositiveSequences
+theorem hasSequentiallyOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences
     [CompleteSpace E]
-    (hW : HasWeaklyNullDisjointPositiveSequences E) :
+    (hW : HasWeaklyNullBoundedDisjointPositiveSequences E) :
     HasSequentiallyOrderContinuousDualNorm E := by
   intro f hpos hdec hlim
   have hlimall (x : E) : Tendsto (fun n ↦ f n x) atTop (𝓝 0) := by
-    simpa only [sub_zero] using ContinuousLinearMap.tendsto_apply_of_tendsto_apply_nonneg
+    simpa only [sub_zero] using tendsto_apply_of_tendsto_apply_nonneg
       f (fun _ => 0) hlim x
   have hanti : Antitone fun n => ‖f n‖ := antitone_nat_of_succ_le fun n =>
     (f (n + 1)).opNorm_le_opNorm_of_monotone_of_le_of_nonneg (hpos (n + 1)) (hdec n)
@@ -208,20 +210,15 @@ private theorem tendsto_sub_succ_norm_of_hasSequentiallyOrderContinuousDualNorm
       exact (monotone_iff_map_nonneg (f n)).1 (hpos n) x hx⟩
   let b (x : E) := a x⁺ - a x⁻
   have hb (x : E) : Tendsto (fun n => f n x) atTop (𝓝 (b x)) :=
-    ContinuousLinearMap.tendsto_apply_of_tendsto_apply_nonneg f a ha x
+    tendsto_apply_of_tendsto_apply_nonneg f a ha x
   let q : E →ₗ[ℝ] ℝ := linearMapOfTendsto b (fun n => (f n).toLinearMap) (tendsto_pi_nhds.2 hb)
-  -- The pointwise limit is the underlying function of the bundled linear map.
-  have hq (x : E) : Tendsto (fun n => f n x) atTop (𝓝 (q x)) := hb x
-  have hpq : Monotone q := monotone_of_tendsto_apply hpos hq
-  have hle := le_apply_of_tendsto_apply (f := fun n x => f n x) (g := fun x => q x) hanti hq
-  have hbound (x : E) : ‖q x‖ ≤ ‖f 0‖ * ‖x‖ := by
-    rw [Real.norm_eq_abs]
-    calc
-      |q x| ≤ q |x| := abs_apply_le_apply_abs q hpq x
-      _ ≤ f 0 |x| := hle 0 _ (abs_nonneg x)
-      _ ≤ ‖f 0‖ * ‖x‖ := by
-        simpa only [norm_abs_eq_norm, Real.norm_eq_abs] using
-          (le_abs_self (f 0 |x|)).trans ((f 0).le_opNorm |x|)
+  have hq (x : E) : Tendsto (fun n => f n x) atTop (𝓝 (q x)) := by
+    simpa only [q, linearMapOfTendsto_apply] using hb x
+  have hpq : Monotone q :=
+    isClosed_monotone.mem_of_tendsto (tendsto_pi_nhds.2 hq) (.of_forall hpos)
+  have hle (n : ℕ) (x : E) (hx : 0 ≤ x) : q x ≤ f n x :=
+    (hanti x hx).le_of_tendsto (hq x) n
+  have hbound := norm_apply_le_of_monotone_of_le_of_nonneg q hpq (hle 0)
   let g : StrongDual ℝ E := q.mkContinuous ‖f 0‖ hbound
   have hg (x : E) : Tendsto (fun n => f n x) atTop (𝓝 (g x)) := by
     simpa only [g, LinearMap.mkContinuous_apply] using hq x
@@ -282,22 +279,24 @@ theorem tendsto_norm_zero_of_hasSequentiallyOrderContinuousDualNorm
   obtain ⟨g, hg⟩ := CompleteSpace.complete hc
   have hEval (x : E) : Tendsto (fun i => f i x) atTop (𝓝 (g x)) :=
     ((ContinuousLinearMap.apply ℝ ℝ x).continuous.tendsto g).comp hg
-  have hgpos : Monotone g := monotone_of_tendsto_apply hpos hEval
-  have hgle := le_apply_of_tendsto_apply hanti hEval
+  have hgpos : Monotone g :=
+    isClosed_monotone.mem_of_tendsto (tendsto_pi_nhds.2 hEval) (.of_forall hpos)
+  have hgle (i : ι) (x : E) (hx : 0 ≤ x) : g x ≤ f i x :=
+    (hanti x hx).le_of_tendsto (hEval x) i
   have hlim : Tendsto f atTop (𝓝 g) := hg
   simpa [hinf g hgpos hgle] using hlim.norm
 
 
 /-- Weak nullity of norm-bounded disjoint positive sequences implies order continuity of the
 dual norm for decreasing nets. -/
-theorem tendsto_norm_zero_of_hasWeaklyNullDisjointPositiveSequences [CompleteSpace E]
-    (hW : HasWeaklyNullDisjointPositiveSequences E)
+theorem tendsto_norm_zero_of_hasWeaklyNullBoundedDisjointPositiveSequences [CompleteSpace E]
+    (hW : HasWeaklyNullBoundedDisjointPositiveSequences E)
     {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] (f : ι → StrongDual ℝ E)
     (hpos : ∀ i, Monotone (f i)) (hanti : ∀ x, 0 ≤ x → Antitone (fun i => f i x))
     (hinf : ∀ g : StrongDual ℝ E, Monotone g → (∀ i x, 0 ≤ x → g x ≤ f i x) → g = 0) :
     Tendsto (fun i => ‖f i‖) atTop (𝓝 0) :=
   tendsto_norm_zero_of_hasSequentiallyOrderContinuousDualNorm
-    (hasSequentiallyOrderContinuousDualNorm_of_hasWeaklyNullDisjointPositiveSequences hW)
+    (hasSequentiallyOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences hW)
     f hpos hanti hinf
 
 end TauCeti
