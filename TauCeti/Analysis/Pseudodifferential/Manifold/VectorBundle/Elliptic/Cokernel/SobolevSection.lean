@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokernel
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Wkp
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Solvability
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
@@ -52,9 +52,10 @@ For the converse, two facts combine.
   the elliptic estimate `‖u‖_{W^{k,p}} ≤ C ‖P_k u‖_{W^{l,p}}` holds without lower-order term
   (`exists_norm_le_mul_norm_sectionWkpExtension_of_integralInnerL_eq_zero`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`), so `P_k` is antilipschitz on this closed subspace, whose
-  image is therefore closed. It is the whole range of `P_k`, since the projection onto the smooth
-  kernel along this subspace takes values in the kernel of `P_k`
-  (`TauCeti.IsSectionClassicalElliptic.ker_sectionWkpExtension`). This needs no formal adjoint,
+  image is therefore closed. It is the whole range of `P_k`, since this subspace and the kernel of
+  `P_k`, which is the image of the smooth kernel
+  (`TauCeti.IsSectionClassicalElliptic.ker_sectionWkpExtension`), span `W^{k,p}(E)`
+  (`Submodule.map_eq_range_iff`). This needs no formal adjoint,
   measure or metric (`isClosed_range_sectionWkpExtension`, in the namespace
   `TauCeti.IsSectionClassicalElliptic`).
 * **The orthogonal part of a smooth section is in the range.** Let `π` be the projection of
@@ -144,30 +145,19 @@ private theorem isClosed_range_sectionWkpExtension_of_metric
       (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)).ker
   have : CompleteSpace N := hT.isClosed'.completeSpace_coe
   -- `P_k` is antilipschitz on `N`.
-  set L : N → SobolevSection B volume p l := fun u ↦ sectionWkpExtension A B P k l u
+  set L := (sectionWkpExtension (p := p) A B P k l).comp N.subtypeL
   have hL : AntilipschitzWith C.toNNReal L := by
-    refine AntilipschitzWith.of_le_mul_dist fun u w ↦ ?_
-    have hmem := N.sub_mem u.property w.property
-    have hu := hC ((u : SobolevSection A volume p k) - w) fun v hv ↦
-      LinearMap.mem_ker.1 ((Submodule.mem_iInf _).1 hmem ⟨v, hv⟩)
-    rw [map_sub] at hu
-    rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-    exact hu.trans (by gcongr; exact Real.le_coe_toNNReal C)
-  -- Its image is the range of `P_k`, since the projection onto the kernel along `N` takes values
-  -- in the kernel of `P_k`.
-  have hrange : Set.range L =
-      ((sectionWkpExtension (p := p) A B P k l).range : Set (SobolevSection B volume p l)) := by
-    refine subset_antisymm (Set.range_subset_iff.2 fun u ↦ ⟨u, rfl⟩) ?_
-    rintro _ ⟨u, rfl⟩
-    have hker : sectionWkpExtension A B P k l (Submodule.projectionL _ _ hT u) = 0 := by
-      simpa using
-        (ker_sectionWkpExtension A B hP hPe hp hp_top hkl).ge (Submodule.projectionL_apply_mem hT u)
-    -- `u - π u` is the projection of `u` onto `N`.
-    have hN : u - Submodule.projectionL _ _ hT u ∈ N := by
-      have h := Submodule.projectionL_apply_mem hT.symm u
-      rwa [eq_sub_iff_add_eq'.2 (Submodule.projectionL_add_projectionL_eq_self hT u)] at h
-    exact ⟨⟨_, hN⟩, by simp only [L, map_sub, hker, sub_zero, ContinuousLinearMap.coe_coe]⟩
-  rw [← hrange]
+    refine AddMonoidHomClass.antilipschitz_of_bound L fun u ↦ ?_
+    have hu := hC u fun v hv ↦ LinearMap.mem_ker.1 ((Submodule.mem_iInf _).1 u.property ⟨v, hv⟩)
+    exact hu.trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _))
+  -- Its image is the range of `P_k`, since `N` and the kernel of `P_k` span `W^{k,p}(E)`.
+  have hrange : (L : N →ₗ[ℝ] SobolevSection B volume p l).range =
+      (sectionWkpExtension (p := p) A B P k l).range := by
+    rw [ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp, Submodule.toLinearMap_subtypeL,
+      Submodule.range_subtype, Submodule.map_eq_range_iff,
+      ker_sectionWkpExtension A B hP hPe hp hp_top hkl]
+    exact hT.isCompl.codisjoint.symm
+  rw [← hrange, LinearMap.coe_range, ContinuousLinearMap.coe_coe]
   exact hL.isClosed_range
     ((sectionWkpExtension A B P k l).uniformContinuous.comp uniformContinuous_subtypeVal)
 
