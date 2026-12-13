@@ -38,16 +38,16 @@ path of invertible operators to the trivialization at the other end
 (`TauCeti.detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one`) and is the
 identity along the constant path `fst` (`TauCeti.detLineOrientationTransport_const`). The kernel
 and cokernel of `T t` may jump along the path; the normalization sign of the composition law
-vanishes because `(T t).prod g` and `fst` are onto. For a general finite-dimensional Hausdorff
+is `1` because `(T t).prod g` and `fst` are onto. For a general finite-dimensional Hausdorff
 topological vector space `V`, such as a sum of fibres of a vector bundle, the statement is read
 in a normed model of `V` through a linear isomorphism, along which
 `LinearMap.detLineEquivOfBijectiveProd` is natural
 (`LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr`).
 
-In Taubes's count of pseudoholomorphic curves, `T t` is the normal Cauchy–Riemann operator of a
-curve along a path of almost complex structures and `g` the evaluation at the point constraints;
-the complex sign is the sign of the curve through the points, which therefore stays constant as
-long as the incidence operators stay bijective.
+In Taubes's count of pseudoholomorphic curves, this is meant to be applied with `T t` the normal
+Cauchy–Riemann operator of a curve along a path of almost complex structures and `g` the
+evaluation at the point constraints, once those operators are realized as a continuous Fredholm
+path; the complex sign is then the sign of the curve through the points.
 
 ## Main results
 
@@ -177,9 +177,12 @@ theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm
   have hg' (x : E) : g' x = e (g x) := rfl
   have hb' (t : ℝ) (ht : t ∈ uIcc a b) :
       Function.Bijective ((T t : E →ₗ[ℝ] F).prod (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ)) := by
-    have h := ((LinearEquiv.refl ℝ F).prodCongr e).bijective.comp (hb t ht)
-    convert h using 1
-    exact funext fun _ ↦ rfl
+    have : (T t : E →ₗ[ℝ] F).prod (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ) =
+        ((LinearEquiv.refl ℝ F).prodCongr e).toLinearMap ∘ₗ
+          (T t : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] V) := by
+      ext x <;> simp [hg']
+    rw [this, LinearMap.coe_comp]
+    exact ((LinearEquiv.refl ℝ F).prodCongr e).bijective.comp (hb t ht)
   have hE (t : ℝ) (ht : t ∈ uIcc a b) :
       ((T t : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V) (hb t ht)).symm c =
         ((T t : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ)
@@ -221,13 +224,7 @@ theorem complexAugmentationSign_detLineOrientationTransport [Module ℂ V] {g : 
   have ha := Module.Ray.complexAugmentationSign_rayOfNeZero_eq_one_iff (hb a left_mem_uIcc) hza
   have hb' := Module.Ray.complexAugmentationSign_rayOfNeZero_eq_one_iff (hb b right_mem_uIcc) hzb
   rw [LinearEquiv.apply_symm_apply] at ha hb'
-  rcases Module.Ray.complexAugmentationSign_eq_one_or_eq_neg_one (hb a left_mem_uIcc)
-      (rayOfNeZero ℝ _ hza) with h₁ | h₁ <;>
-    rcases Module.Ray.complexAugmentationSign_eq_one_or_eq_neg_one (hb b right_mem_uIcc)
-      (rayOfNeZero ℝ _ hzb) with h₂ | h₂
-  · rw [h₁, h₂]
-  · exact absurd (hb'.2 (ha.1 h₁)) (by rw [h₂]; decide)
-  · exact absurd (ha.2 (hb'.1 h₂)) (by rw [h₁]; decide)
-  · rw [h₁, h₂]
+  exact Module.Ray.complexAugmentationSign_eq_of_eq_one_iff (hb a left_mem_uIcc)
+    (hb b right_mem_uIcc) (hb'.trans ha.symm)
 
 end TauCeti

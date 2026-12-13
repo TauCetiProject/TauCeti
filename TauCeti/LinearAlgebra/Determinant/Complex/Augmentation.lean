@@ -38,6 +38,8 @@ points, this is the sign with which a curve through the points is counted.
   `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff`: the sign is read off any vector
   of the orientation.
 * `Module.Ray.complexAugmentationSign_neg`: the opposite orientation has the opposite sign.
+* `Module.Ray.complexAugmentationSign_eq_of_eq_one_iff`: at bijective augmented maps, two
+  orientations whose signs are `1` together have the same sign.
 * `Module.Ray.complexAugmentationSign_map_detLineCongrKerCoker`,
   `Module.Ray.complexAugmentationSign_map_detLineCongr`: the sign does not change when the
   orientation is carried along isomorphisms of kernels and cokernels, or along a commuting square
@@ -175,6 +177,21 @@ section KerCoker
 variable {M' N' : Type*} [AddCommGroup M'] [Module ℝ M'] [AddCommGroup N'] [Module ℝ N']
   {f' : M' →ₗ[ℝ] N'} {g : M →ₗ[ℝ] V} {g' : M' →ₗ[ℝ] V}
 
+/-- **Complex signs agreeing on `1` are equal.** If `f.prod g` and `f'.prod g'` are bijective,
+two orientations whose complex signs are `1` together have the same complex sign, since both signs
+are `1` or `-1`. -/
+theorem complexAugmentationSign_eq_of_eq_one_iff (h : Function.Bijective (f.prod g))
+    (h' : Function.Bijective (f'.prod g')) {o : Module.Ray ℝ f.detLine}
+    {o' : Module.Ray ℝ f'.detLine}
+    (key : o'.complexAugmentationSign g' = 1 ↔ o.complexAugmentationSign g = 1) :
+    o'.complexAugmentationSign g' = o.complexAugmentationSign g := by
+  rcases complexAugmentationSign_eq_one_or_eq_neg_one h o with hs | hs <;>
+    rcases complexAugmentationSign_eq_one_or_eq_neg_one h' o' with ht | ht
+  · rw [hs, ht]
+  · exact absurd (key.2 hs) (by rw [ht]; decide)
+  · exact absurd (key.1 ht) (by rw [hs]; decide)
+  · rw [hs, ht]
+
 /-- **The complex sign is invariant under isomorphisms of kernels and cokernels.** Let `e₁` and
 `e₂` be isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁` compatible with
 the conditions: `g' (e₁ k) = g k` on the kernel of `f`. Carrying an orientation of the
@@ -199,12 +216,7 @@ theorem complexAugmentationSign_map_detLineCongrKerCoker
       rw [complexAugmentationSign_rayOfNeZero_eq_one_iff h',
         complexAugmentationSign_rayOfNeZero_eq_one_iff h,
         LinearMap.detLineEquivOfBijectiveProd_detLineCongrKerCoker e₁ e₂ hg h h']
-    rcases complexAugmentationSign_eq_one_or_eq_neg_one h (rayOfNeZero ℝ x hx) with hs | hs <;>
-      rcases complexAugmentationSign_eq_one_or_eq_neg_one h' (rayOfNeZero ℝ _ hx') with ht | ht
-    · rw [hs, ht]
-    · exact absurd (key.2 hs) (by rw [ht]; decide)
-    · exact absurd (key.1 ht) (by rw [hs]; decide)
-    · rw [hs, ht]
+    exact complexAugmentationSign_eq_of_eq_one_iff h h' key
   · rw [complexAugmentationSign_of_not_bijective h,
       complexAugmentationSign_of_not_bijective (mt hfg.2 h)]
 
