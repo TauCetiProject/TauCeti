@@ -105,6 +105,13 @@ finite field `K` with `q` elements. It post-composes a point with the `K`-algebr
 noncomputable def frobeniusPoints (n : ℕ) : WithConv (H →ₐ[K] A) →* WithConv (H →ₐ[K] A) :=
   AlgHom.mapValue (_root_.FiniteField.frobeniusAlgHom K A ^ n)
 
+/-- The `q ^ n`-Frobenius on points is change of value algebra along the `n`-th iterate of the
+Frobenius endomorphism of `A`. -/
+theorem frobeniusPoints_eq_mapValue (n : ℕ) :
+    frobeniusPoints K n (H := H) (A := A) =
+      AlgHom.mapValue (_root_.FiniteField.frobeniusAlgHom K A ^ n) :=
+  (rfl)
+
 variable {K}
 
 /-- The `q ^ n`-Frobenius raises every value of a point to the `q ^ n`-th power. -/

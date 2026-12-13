@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Basic
 public import TauCeti.Algebra.Category.Grp.SemidirectProduct
+public import TauCeti.GroupTheory.GroupExtension.Splitting
 
 /-!
 # Naturality of the dynamic Levi decomposition
@@ -40,6 +41,10 @@ parabolic, Levi, and unipotent subgroups of `GLₙ`.
   splitting the dynamic limit.
 * `TauCeti.Cocharacter.leviDecompositionNatIso`: the dynamic Levi decomposition as a natural
   isomorphism of group-valued functors.
+* `TauCeti.Cocharacter.leviGroupExtension_inl_comp_mapUnipotent`,
+  `TauCeti.Cocharacter.leviGroupExtension_rightHom_comp_mapParabolic` and
+  `TauCeti.Cocharacter.leviGroupExtensionSplitting_comp_mapLevi`: extension of the value algebra
+  commutes with the inclusion, projection and splitting of the dynamic Levi group extension.
 
 ## References
 
@@ -145,6 +150,34 @@ theorem mapUnipotent_leviConjugation {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
   apply Subtype.ext
   simp only [coe_mapUnipotent_apply, coe_leviConjugation_apply,
     coe_mapLevi_apply, map_mul, Subgroup.coe_inv, map_inv]
+
+/-- Extension of the value algebra commutes with the kernel inclusion of the dynamic Levi group
+extension. -/
+theorem leviGroupExtension_inl_comp_mapUnipotent {A B : CommAlgCat.{w} R} (φ : A ⟶ B) :
+    (leviGroupExtension B l).inl.comp (mapUnipotent l φ) =
+      (mapParabolic l φ).comp (leviGroupExtension A l).inl :=
+  MonoidHom.ext fun u ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, leviGroupExtension_inl_apply,
+      leviGroupExtension_inl_apply, mapParabolic_unipotentToParabolic]
+
+/-- Extension of the value algebra commutes with the projection of the dynamic Levi group
+extension. -/
+theorem leviGroupExtension_rightHom_comp_mapParabolic {A B : CommAlgCat.{w} R} (φ : A ⟶ B) :
+    (leviGroupExtension B l).rightHom.comp (mapParabolic l φ) =
+      (mapLevi l φ).comp (leviGroupExtension A l).rightHom :=
+  MonoidHom.ext fun g ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, leviGroupExtension_rightHom_apply,
+      leviGroupExtension_rightHom_apply, mapLevi_limitToLevi]
+
+/-- Extension of the value algebra commutes with the canonical splitting of the dynamic Levi
+group extension. -/
+theorem leviGroupExtensionSplitting_comp_mapLevi {A B : CommAlgCat.{w} R} (φ : A ⟶ B) :
+    (leviGroupExtensionSplitting B l).toMonoidHom.comp (mapLevi l φ) =
+      (mapParabolic l φ).comp (leviGroupExtensionSplitting A l).toMonoidHom :=
+  MonoidHom.ext fun z ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, GroupExtension.Splitting.toMonoidHom_apply,
+      GroupExtension.Splitting.toMonoidHom_apply, leviGroupExtensionSplitting_apply,
+      leviGroupExtensionSplitting_apply, mapParabolic_leviToParabolic]
 
 /-- The semidirect product `U(l)(A) ⋊ Z(l)(A)` in the dynamic Levi decomposition, functorial in
 the commutative value algebra `A`: the semidirect product of the unipotent and Levi functors. -/
