@@ -182,6 +182,25 @@ theorem BoundedAutomorphicFunction.coe_ofFunction (f : adelicUnitaryGroup E s �
     (BoundedAutomorphicFunction.ofFunction V f hf C hC hΓ K hK :
       adelicUnitaryGroup E s →ᵇ ℂ) = ofNormedAddCommGroup f hf C hC := (rfl)
 
+variable {V} in
+/-- The right translate `F(· x)` of a bounded automorphic function `F` by `x ∈ G_∞(s)`. -/
+def BoundedAutomorphicFunction.translateInfinite (F : V.BoundedAutomorphicFunction)
+    (x : infiniteAdelicUnitaryGroup E s) : V.BoundedAutomorphicFunction :=
+  .ofFunction V (fun g ↦ F (g * adelicUnitaryGroup.ofInfinite E s x))
+    (F.continuous.comp (continuous_mul_const _)) ‖F.val‖ (fun _ ↦ F.val.norm_coe_le_norm _)
+    (fun γ hγ g ↦ by simpa only [mul_assoc] using F.rationalPoint_mul hγ _)
+    F.exists_openSubgroup.choose fun k hk g ↦ by
+      simpa only [mul_assoc, adelicUnitaryGroup.ofInfinite_mul_ofFinite] using
+        F.exists_openSubgroup.choose_spec k hk (g * adelicUnitaryGroup.ofInfinite E s x)
+
+variable {V} in
+/-- The right translate of `F` by `x ∈ G_∞(s)` is the function `g ↦ F(g x)`. -/
+@[simp]
+theorem BoundedAutomorphicFunction.coe_translateInfinite (F : V.BoundedAutomorphicFunction)
+    (x : infiniteAdelicUnitaryGroup E s) :
+    ⇑(F.translateInfinite x) = fun g ↦ F (g * adelicUnitaryGroup.ofInfinite E s x) := by
+  rw [translateInfinite, coe_ofFunction, coe_ofNormedAddCommGroup]
+
 /-- Bounded automorphic functions of level `K` are the `K`-fixed vectors. -/
 def boundedAutomorphicFunctionsOfLevel (K : Subgroup (finiteAdelicUnitaryGroup E ι)) :
     Submodule ℂ V.BoundedAutomorphicFunction :=

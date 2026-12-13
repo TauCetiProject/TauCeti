@@ -53,21 +53,6 @@ open adelicUnitaryGroup
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} {V : FramedHermitianSpace E s}
 
-/-- The right translate `F(· x)` of a bounded automorphic function by `x ∈ G_∞(s)`. -/
-private def translate (F : V.BoundedAutomorphicFunction) (x : infiniteAdelicUnitaryGroup E s) :
-    V.BoundedAutomorphicFunction :=
-  .ofFunction V (fun g ↦ F (g * ofInfinite E s x))
-    (F.continuous.comp (continuous_mul_const _)) ‖F.val‖ (fun _ ↦ F.val.norm_coe_le_norm _)
-    (fun γ hγ g ↦ by simpa only [mul_assoc] using F.rationalPoint_mul hγ _)
-    F.exists_openSubgroup.choose fun k hk g ↦ by
-      simpa only [mul_assoc, ofInfinite_mul_ofFinite] using
-        F.exists_openSubgroup.choose_spec k hk (g * ofInfinite E s x)
-
-private theorem coe_translate (F : V.BoundedAutomorphicFunction)
-    (x : infiniteAdelicUnitaryGroup E s) :
-    ⇑(translate F x) = fun g ↦ F (g * ofInfinite E s x) := by
-  rw [translate, BoundedAutomorphicFunction.coe_ofFunction, coe_ofNormedAddCommGroup]
-
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   [BorelSpace (infiniteAdelicUnitaryGroup E s)]
   {μ' : Measure (infiniteAdelicUnitaryGroup E s)} [SFinite μ'] [μ'.IsMulLeftInvariant]
@@ -105,13 +90,14 @@ theorem petersson_comp_mul_ofInfinite_right (he : IsIdempotentKernel e μ')
       conj (e x) / e 1 * petersson (V.rationalPoints.cutoffMeasure μ) F F' := by
   have hFe : infiniteConv μ' e F = F :=
     funext ((mem_formsOfType_iff F).1 hF he.integrable)
-  have hconv : infiniteConv μ' e (translate F' x) = (conj (e x) / e 1) • ⇑F' := by
+  have hconv : infiniteConv μ' e (F'.translateInfinite x) = (conj (e x) / e 1) • ⇑F' := by
     funext g
-    simpa [coe_translate, infiniteConv_apply] using
+    simpa [infiniteConv_apply] using
       integral_mul_apply_mul_ofInfinite_eq he hF' g x
-  have h := petersson_infiniteConv_comm (μ := μ) he.integrable he.apply_inv F (translate F' x)
+  have h := petersson_infiniteConv_comm (μ := μ) he.integrable he.apply_inv F
+    (F'.translateInfinite x)
   rw [hconv, hFe, petersson_smul_right] at h
-  rw [← coe_translate, ← h]
+  rw [← BoundedAutomorphicFunction.coe_translateInfinite, ← h]
 
 /-- **The rank-one identity for convolutions of forms**: for an idempotent kernel `e`, forms `F`,
 `F'` of type `e` and integrable `α`, `β` on `G_∞(s)`,
@@ -127,11 +113,12 @@ theorem petersson_infiniteConv_infiniteConv (he : IsIdempotentKernel e μ')
   have htr (x y : infiniteAdelicUnitaryGroup E s) :
       petersson ν (fun g ↦ F (g * ofInfinite E s x)) (fun g ↦ F' (g * ofInfinite E s y)) =
         conj (e (x⁻¹ * y)) / e 1 * petersson ν F F' := by
-    rw [← coe_translate F' y, hν, BoundedAutomorphicFunction.petersson_comp_mul_right,
+    rw [← BoundedAutomorphicFunction.coe_translateInfinite F' y, hν,
+      BoundedAutomorphicFunction.petersson_comp_mul_right,
       ← petersson_comp_mul_ofInfinite_right he hF hF' (x⁻¹ * y)]
     congr 1
     funext g
-    simp [coe_translate, mul_assoc]
+    simp [mul_assoc]
   have hB : ⇑(V.boundedAutomorphicInfiniteConv hβ F') = infiniteConv μ' β F' :=
     funext (boundedAutomorphicInfiniteConv_apply hβ F')
   calc petersson ν (infiniteConv μ' α F) (infiniteConv μ' β F')
