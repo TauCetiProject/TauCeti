@@ -51,6 +51,11 @@ theorem rotationY_apply (θ : ℝ) (i j : Fin 3) :
     rotationY θ i j = !![Real.cos θ, 0, Real.sin θ; 0, 1, 0; -Real.sin θ, 0, Real.cos θ] i j := by
   rw [rotationY]
 
+/-- Subtracting a full turn leaves a rotation about the third axis unchanged. -/
+theorem rotationZ_sub_two_pi (θ : ℝ) : rotationZ (θ - 2 * Real.pi) = rotationZ θ := by
+  ext i j
+  simp only [rotationZ_apply, Real.cos_sub_two_pi, Real.sin_sub_two_pi]
+
 /-- Relabelling the coordinate axes cyclically by `finRotate 3` turns `rotationZ θ`
 into `rotationY θ`. -/
 theorem rotationZ_submatrix_finRotate (θ : ℝ) :

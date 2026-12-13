@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.SU2.Euler
 public import TauCeti.RepresentationTheory.SU2.Rotations
 public import TauCeti.RepresentationTheory.SU2.RotationTorus
+import all TauCeti.RepresentationTheory.SU2.Rotations
 
 /-!
 # Euler angles for SO(3)
@@ -35,10 +36,7 @@ namespace SU2
 /-- The diagonal spinor with phase `θ` rotates about the third axis by `-2θ`. -/
 theorem coe_toSO3_torusExp (θ : ℝ) :
     (toSO3 (torusExp θ) : Matrix (Fin 3) (Fin 3) ℝ) = rotationZ (-(2 * θ)) := by
-  rw [torusExp_def, toSO3_torusHom, sq, ← Circle.exp_add, ← two_mul, coe_rotationTorusHom]
-  ext i j
-  simp only [rotationZ_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_re,
-    Complex.exp_ofReal_mul_I_im, cos_neg, sin_neg, neg_neg]
+  rw [torusExp_def, toSO3_torusHom, rotationZ, neg_neg, two_mul, Circle.exp_add, sq]
 
 /-- The middle Euler factor rotates about the second axis by the negative middle angle. -/
 theorem coe_toSO3_eulerMiddle (β : ℝ) :
@@ -51,7 +49,12 @@ theorem coe_toSO3_eulerMiddle (β : ℝ) :
   simp only [pauliCoord_apply, Matrix.mul_apply, Fin.sum_univ_two, star_apply, pauli_apply]
   ext i
   fin_cases i <;>
-    simp [mulVec, dotProduct, Fin.sum_univ_three, hc, hs, -Complex.ofReal_cos, -Complex.ofReal_sin]
+    simp only [mulVec, dotProduct, Fin.sum_univ_three, rotationY_apply, cos_neg, sin_neg, hc, hs,
+      Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, of_apply, cons_val', cons_val_zero,
+      cons_val_one, cons_val_fin_one, cons_val, RCLike.star_def, Complex.conj_ofReal,
+      Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.mul_re,
+      Complex.mul_im, Complex.neg_re, Complex.neg_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.I_re, Complex.I_im]
   · ring
   · linear_combination x 1 * Real.sin_sq_add_cos_sq (β / 2)
   · ring
@@ -70,7 +73,7 @@ theorem toSO3_euler_mulVec_single_two (α β γ : ℝ) :
       ![-sin β * cos α, sin β * sin α, cos β] := by
   rw [coe_toSO3_euler, mulVec_single_one]
   ext i
-  fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_three] <;> ring
+  fin_cases i <;> simp [Matrix.mul_apply, Fin.sum_univ_three, mul_comm]
 
 end SU2
 
@@ -86,8 +89,6 @@ theorem exists_eq_rotationZ_mul_rotationY_mul_rotationZ
   rcases le_or_gt 0 γ with h | h
   · exact ⟨α, β, γ, hα, hβ, ⟨h, hγ.2⟩, rfl⟩
   refine ⟨α, β, γ + 2 * π, hα, hβ, ⟨by linarith [hγ.1], by linarith⟩, ?_⟩
-  congr 1
-  ext i j
-  simp only [rotationZ_apply, cos_neg, sin_neg, cos_add_two_pi, sin_add_two_pi]
+  rw [neg_add, ← sub_eq_add_neg, rotationZ_sub_two_pi]
 
 end TauCeti
