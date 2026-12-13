@@ -465,9 +465,10 @@ theorem coe_extendedElementaryComparisonEquiv_symm_apply
     (heq : E.weightLattice = D.weightLattice) (g : E.extendedElementarySubgroup K) :
     ((extendedElementaryComparisonEquiv K E heq).symm g : D.points K) =
       extendedElementaryComparison K D heq.ge g := by
-  rw [(MulEquiv.symm_apply_eq _).mpr ((extendedElementaryComparisonEquiv_apply E heq _).trans
-    (Subtype.ext ((extendedElementaryComparison_extendedElementaryComparison D heq.ge E heq.le
-      g).trans (extendedElementaryComparison_self E g)))).symm]
+  -- Write `g` as the image of some `g'`; the claim is then the round trip `D → E → D` on `g'`.
+  obtain ⟨g', rfl⟩ := (extendedElementaryComparisonEquiv K E heq).surjective g
+  rw [MulEquiv.symm_apply_apply, extendedElementaryComparisonEquiv_apply,
+    extendedElementaryComparison_extendedElementaryComparison, extendedElementaryComparison_self]
 
 /-- The equal-lattice isomorphism matches every root subgroup, retaining its parameter. -/
 @[simp]
