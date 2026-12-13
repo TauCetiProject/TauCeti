@@ -289,7 +289,6 @@ theorem gradedDividedPowerRestrictionInclusion_map {N : GradedModuleCat.{v}
 piece `e(β, i^(m))M` with the action of `R^Λ(β)` on the first strands. Forgetting gradings,
 `gradedDividedPowerRestriction` is this functor; see
 `gradedDividedPowerRestrictionCompToModuleCatIso`. -/
-@[expose]
 def dividedPowerRestriction :
     ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
       (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
@@ -301,6 +300,108 @@ def dividedPowerRestriction :
         (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))).toRingHom ⋙
     (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).cornerFunctor ⋙
       ModuleCat.restrictScalars (dividedPowerInitialBlockMap P Λ β i m).toRingHom
+
+section Ungraded
+
+variable (N : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+  (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ) (β + Finsupp.single i m)).Corner)
+
+/-- The additive inclusion of the ungraded divided-power piece `e(β, i^(m))N` into `N`. -/
+def dividedPowerRestrictionInclusion : (dividedPowerRestriction P Λ β i m).obj N →+ N where
+  toFun x := x.val
+  map_zero' := rfl
+  map_add' _ _ := rfl
+
+/-- The inclusion of the ungraded divided-power piece is injective. -/
+theorem dividedPowerRestrictionInclusion_injective :
+    Function.Injective (dividedPowerRestrictionInclusion P Λ β i m N) :=
+  Subtype.val_injective
+
+/-- Elements of the ungraded divided-power piece are determined by their inclusion. -/
+@[ext]
+theorem dividedPowerRestriction_ext {x y : (dividedPowerRestriction P Λ β i m).obj N}
+    (h : dividedPowerRestrictionInclusion P Λ β i m N x =
+      dividedPowerRestrictionInclusion P Λ β i m N y) : x = y :=
+  dividedPowerRestrictionInclusion_injective P Λ β i m N h
+
+/-- The inclusion of a vector of the ungraded divided-power piece is fixed by `e(β, i^(m))`. -/
+@[simp]
+theorem dividedPowerConcatIdempotent_smul_dividedPowerRestrictionInclusion
+    (y : (dividedPowerRestriction P Λ β i m).obj N) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+        (β + Finsupp.single i m)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
+      (dividedPowerConcatIdempotent P Λ β i m) •
+        dividedPowerRestrictionInclusion P Λ β i m N y =
+      dividedPowerRestrictionInclusion P Λ β i m N y :=
+  (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).smul_eq_self_of_mem_smul_top
+    y.property
+
+/-- Construct an element of the ungraded divided-power piece from a vector of `N` fixed by
+`e(β, i^(m))`. -/
+def dividedPowerRestrictionMk (x : N)
+    (hx : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+        (β + Finsupp.single i m)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
+      (dividedPowerConcatIdempotent P Λ β i m) • x = x) :
+    (dividedPowerRestriction P Λ β i m).obj N :=
+  ⟨x, (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).mem_smul_top_iff_smul_eq_self.2
+    hx⟩
+
+/-- Including a constructed element of the ungraded divided-power piece recovers the original
+vector. -/
+@[simp]
+theorem dividedPowerRestrictionInclusion_dividedPowerRestrictionMk (x : N) (hx) :
+    dividedPowerRestrictionInclusion P Λ β i m N (dividedPowerRestrictionMk P Λ β i m N x hx) =
+      x :=
+  (rfl)
+
+/-- The vectors of `N` fixed by `e(β, i^(m))` are exactly those in the ungraded divided-power
+piece. -/
+@[simp]
+theorem exists_dividedPowerRestrictionInclusion_eq_iff (x : N) :
+    (∃ y, dividedPowerRestrictionInclusion P Λ β i m N y = x) ↔
+      (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
+        (dividedPowerConcatIdempotent P Λ β i m) • x = x :=
+  ⟨fun ⟨y, hy⟩ ↦ hy ▸
+    dividedPowerConcatIdempotent_smul_dividedPowerRestrictionInclusion P Λ β i m N y,
+    fun hx ↦ ⟨dividedPowerRestrictionMk P Λ β i m N x hx,
+      dividedPowerRestrictionInclusion_dividedPowerRestrictionMk P Λ β i m N x hx⟩⟩
+
+/-- `R^Λ(β)` acts on the ungraded divided-power piece through the divided-power block map and
+the total-content compression. -/
+@[simp]
+theorem dividedPowerRestrictionInclusion_smul
+    (a : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree) (Λ := Λ) β).Corner)
+    (x : (dividedPowerRestriction P Λ β i m).obj N) :
+    dividedPowerRestrictionInclusion P Λ β i m N (a • x) =
+      (isIdempotentElem_mkAlgHom_contentIdempotent
+        (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+          (β + Finsupp.single i m)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))
+        (dividedPowerInitialBlockMap P Λ β i m a).val •
+          dividedPowerRestrictionInclusion P Λ β i m N x :=
+  (rfl)
+
+/-- The ungraded divided-power functor acts on a homomorphism by restricting the same
+underlying map. -/
+@[simp]
+theorem dividedPowerRestrictionInclusion_map
+    {N' : ModuleCat.{v} (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := β.degree + (Finsupp.single i m).degree) (Λ := Λ)
+        (β + Finsupp.single i m)).Corner}
+    (f : N ⟶ N') (x : (dividedPowerRestriction P Λ β i m).obj N) :
+    dividedPowerRestrictionInclusion P Λ β i m N' ((dividedPowerRestriction P Λ β i m).map f x) =
+      f (dividedPowerRestrictionInclusion P Λ β i m N x) :=
+  (isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m).coe_cornerFunctor_map_hom_apply _ x
+
+end Ungraded
 
 instance : (dividedPowerRestriction.{v} P Λ β i m).Additive := by
   unfold dividedPowerRestriction
@@ -332,9 +433,10 @@ def gradedDividedPowerRestrictionObjLinearEquiv :
 
 /-- The comparison with the ungraded divided-power functor does not change underlying vectors. -/
 @[simp]
-theorem coe_gradedDividedPowerRestrictionObjLinearEquiv_apply
+theorem dividedPowerRestrictionInclusion_gradedDividedPowerRestrictionObjLinearEquiv_apply
     (x : (gradedDividedPowerRestriction P Λ β i m).obj M) :
-    Subtype.val (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M x) =
+    dividedPowerRestrictionInclusion P Λ β i m (toModuleCat.obj M)
+        (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M x) =
       gradedDividedPowerRestrictionInclusion P Λ β i m M x :=
   (rfl)
 
@@ -344,7 +446,8 @@ vectors. -/
 theorem gradedDividedPowerRestrictionInclusion_gradedDividedPowerRestrictionObjLinearEquiv_symm
     (y : (dividedPowerRestriction P Λ β i m).obj (toModuleCat.obj M)) :
     gradedDividedPowerRestrictionInclusion P Λ β i m M
-        ((gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M).symm y) = Subtype.val y :=
+        ((gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M).symm y) =
+      dividedPowerRestrictionInclusion P Λ β i m (toModuleCat.obj M) y :=
   (rfl)
 
 /-- `Eᵢ^(m)` followed by forgetting the grading is the ungraded divided-power functor. -/
@@ -355,14 +458,10 @@ def gradedDividedPowerRestrictionCompToModuleCatIso :
     (fun M ↦ (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m M).toModuleIso)
     fun {X _} f ↦ by
       ext x
-      refine Subtype.ext ((gradedDividedPowerRestrictionInclusion_map P Λ β i m X f x).trans ?_)
-      exact ((isIdempotentElem_dividedPowerConcatIdempotent P Λ β i m)
-        |>.coe_cornerFunctor_map_hom_apply
-          ((ModuleCat.restrictScalars ((isIdempotentElem_mkAlgHom_contentIdempotent
-            (β + Finsupp.single i m)).compressAlgHom k
-              (isMulCentral_mkAlgHom_contentIdempotent (β + Finsupp.single i m))).toRingHom).map
-                (toModuleCat.map f))
-          (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m X x)).symm
+      exact dividedPowerRestriction_ext P Λ β i m _
+        ((gradedDividedPowerRestrictionInclusion_map P Λ β i m X f x).trans
+          (dividedPowerRestrictionInclusion_map P Λ β i m _ (toModuleCat.map f)
+            (gradedDividedPowerRestrictionObjLinearEquiv P Λ β i m X x)).symm)
 
 /-- The components of the comparison are `gradedDividedPowerRestrictionObjLinearEquiv`. -/
 @[simp]
