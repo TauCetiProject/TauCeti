@@ -37,8 +37,9 @@ whose integrals converge.
 * `TauCeti.Specification.isGibbs_of_mapClusterPt_bind`: for probability measures `ν i`, every
   cluster point of the resampled measures `ν i γ_{Λ i}` for local convergence is Gibbs. Its
   weak-topology counterpart `TauCeti.Specification.isGibbs_of_mapClusterPt` holds on any subshift
-  over a countable discrete spin space, under the weaker hypothesis that `γ` is quasilocal, but
-  only for point masses `ν i`.
+  with countable `I` over a countable discrete spin space, under the weaker hypothesis that `γ` is
+  quasilocal, but only for the finite-volume Gibbs measures `γ_{Λ i}(· | ω)` with one fixed
+  boundary condition `ω`.
 * `TauCeti.Specification.isClosed_gibbsSet`: for a uniformly quasilocal specification the Gibbs
   set is closed for local convergence.
 
