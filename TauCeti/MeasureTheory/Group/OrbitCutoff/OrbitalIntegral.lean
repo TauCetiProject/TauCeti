@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Coset.Conjugacy
-public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
 public import TauCeti.MeasureTheory.Group.Conjugation
 public import TauCeti.MeasureTheory.Measure.Support
@@ -27,7 +26,8 @@ s-finite, `ν` is inversion invariant and `μ` is `H`-invariant. Given an orbit 
 `MeasureTheory.measurePreserving_cutoffMeasure` fixes the normalization by unfolding
 `ν.cutoffMeasure μ × ν` to `μ` along `(x, h) ↦ h • x`. For right Haar measure on a closed
 subgroup of a second countable locally compact Hausdorff group, such a cutoff exists by
-`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`.
+`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed` in
+`TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete`.
 
 With bi-invariant ambient Haar and unimodular centralizer Haar, the resulting orbital
 measure is invariant under conjugation. Scaling the centralizer Haar measure by a
@@ -111,6 +111,18 @@ theorem orbitalMeasure_eq_map :
     map_map (Subgroup.measurable_conjugacyOrbitMap hH) measurable_quotient_mk'']
   simp only [Function.comp_def, Subgroup.conjugacyOrbitMap_mk]
 
+/-- The orbital mass of a measurable set is the cutoff mass of its preimage under conjugation. -/
+@[simp]
+theorem orbitalMeasure_apply {s : Set G} (hs : MeasurableSet s) :
+    μ.orbitalMeasure ν hH s = ν.cutoffMeasure μ ((fun x : G ↦ x⁻¹ * γ * x) ⁻¹' s) := by
+  rw [orbitalMeasure_eq_map, map_apply (by fun_prop) hs]
+
+/-- A nonnegative orbital integral can be computed on representatives with the cutoff measure. -/
+theorem lintegral_orbitalMeasure {f : G → ℝ≥0∞} (hf : AEMeasurable f (μ.orbitalMeasure ν hH)) :
+    ∫⁻ z, f z ∂μ.orbitalMeasure ν hH = ∫⁻ x, f (x⁻¹ * γ * x) ∂ν.cutoffMeasure μ := by
+  rw [orbitalMeasure_eq_map] at hf ⊢
+  exact lintegral_map' hf (by fun_prop)
+
 /-- Integration against the orbital measure is integration of the test function
 on the conjugacy orbit over `H ∖ G`. -/
 theorem integral_orbitalMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E}
@@ -121,12 +133,14 @@ theorem integral_orbitalMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   exact integral_map (Subgroup.measurable_conjugacyOrbitMap hH).aemeasurable hf
 
 /-- Orbital measure is additive in the ambient measure. -/
+@[simp]
 theorem orbitalMeasure_add (μ' : Measure G) :
     (μ + μ').orbitalMeasure ν hH = μ.orbitalMeasure ν hH + μ'.orbitalMeasure ν hH := by
   simp only [orbitalMeasure_eq_map, cutoffMeasure_add]
   exact Measure.map_add _ _ (by fun_prop)
 
 /-- Scaling the ambient measure scales the orbital measure by the same factor. -/
+@[simp]
 theorem orbitalMeasure_smul (c : ℝ≥0∞) :
     (c • μ).orbitalMeasure ν hH = c • μ.orbitalMeasure ν hH := by
   simp only [orbitalMeasure_eq_map, cutoffMeasure_smul]
@@ -135,6 +149,7 @@ theorem orbitalMeasure_smul (c : ℝ≥0∞) :
 variable [SFinite μ] [SFinite ν] [ν.IsInvInvariant] [HasOrbitCutoff ν G]
 
 /-- Scaling the subgroup Haar by `c` scales orbital measure by `c⁻¹`. -/
+@[simp]
 theorem orbitalMeasure_smul_subgroup [SMulInvariantMeasure H G μ] (c : ℝ≥0∞ˣ) :
     μ.orbitalMeasure ((c : ℝ≥0∞) • ν) hH = (↑c⁻¹ : ℝ≥0∞) • μ.orbitalMeasure ν hH := by
   simp only [orbitalMeasure_eq_map]
@@ -178,27 +193,26 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
 
 end MeasurableGroup
 
-/-- For a closed unimodular centralizing subgroup with Haar measure and an ambient invariant
-measure positive on every nonempty open set, the support of orbital measure is the closure
-of the conjugacy class. -/
-theorem support_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
-    [SigmaCompactSpace G] [SecondCountableTopology G] [BorelSpace G] (μ : Measure G) [SFinite μ]
-    [μ.IsOpenPosMeasure] [SMulInvariantMeasure H G μ] (ν : Measure H) [IsClosed (H : Set G)]
-    [ν.IsHaarMeasure] [ν.IsMulRightInvariant] (hH : H ≤ Subgroup.centralizer {γ}) :
+/-- If the inversion-invariant subgroup measure admits an orbit cutoff and the `H`-invariant
+ambient measure is positive on nonempty open sets, the orbital measure has support equal to
+the closure of the conjugacy class. -/
+theorem support_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
+    [MeasurableMul₂ G] (μ : Measure G) [SFinite μ] [μ.IsOpenPosMeasure]
+    [SMulInvariantMeasure H G μ] (ν : Measure H) [SFinite ν] [ν.IsInvInvariant]
+    [HasOrbitCutoff ν G] (hH : H ≤ Subgroup.centralizer {γ}) :
     (μ.orbitalMeasure ν hH).support = closure (conjugatesOf γ) := by
-  have : SigmaCompactSpace H := ‹IsClosed (H : Set G)›.sigmaCompactSpace
-  have := MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed (G := G) ν
-  have := isInvInvariant_of_isMulRightInvariant ν
   let F (x : G) := x⁻¹ * γ * x
   have hF : Continuous F := by
     dsimp [F]
     fun_prop
   have hlaw := ν.map_eq_smul_map_cutoffMeasure μ hF.measurable (conj_smul_eq_of_le_centralizer hH)
+  have hmap : μ.map F ≠ 0 := (map_ne_zero_iff hF.measurable.aemeasurable).2 (NeZero.ne μ)
+  have hν := left_ne_zero_of_smul (hlaw.symm.trans_ne hmap)
   have hrange : Set.range F = conjugatesOf γ := by
     rw [← H.range_conjugacyOrbitMap hH,
       ← (Quotient.mk_surjective (s := rightRel H)).range_comp (H.conjugacyOrbitMap hH)]
     simp only [Function.comp_def, Subgroup.conjugacyOrbitMap_mk, F]
   rw [orbitalMeasure_eq_map, ← hrange, ← μ.support_map_eq_closure_range μ.support_eq_univ hF,
-    hlaw, support_smul_measure _ _ (NeZero.ne _)]
+    hlaw, support_smul_measure _ _ hν]
 
 end MeasureTheory.Measure
