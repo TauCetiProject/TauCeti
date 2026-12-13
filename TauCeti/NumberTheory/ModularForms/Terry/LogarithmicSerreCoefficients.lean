@@ -225,7 +225,7 @@ theorem hasSum_normalizedDeriv_logarithmicSeries {U : Set ℂ} (hU : IsOpen U)
       (fun n ↦ deriv (logarithmicMode w A n (a n)) z)
       (deriv (logarithmicSeries w A a) z) := by
     apply Complex.hasSum_deriv_of_summable_norm (U := U) hu
-    · intro n y hy
+    · intro n y _
       exact (hasDerivAt_logarithmicMode w A n (a n) y).differentiableAt
         |>.differentiableWithinAt
     · exact hU
@@ -270,7 +270,7 @@ theorem componentwiseSerreDerivative_logarithmicSeries_eq {U : Set ℂ} (hU : Is
   rw [hD.tsum_eq, hE.tsum_eq]
   have hdiff : DifferentiableAt ℂ (logarithmicSeries w A a) (z : ℂ) :=
     (Complex.differentiableOn_tsum_of_summable_norm hu
-      (fun n y hy ↦ (hasDerivAt_logarithmicMode w A n (a n) y).differentiableAt
+      (fun n y _ ↦ (hasDerivAt_logarithmicMode w A n (a n) y).differentiableAt
         |>.differentiableWithinAt) hU hbound).differentiableAt (hU.mem_nhds hz)
   ext i
   have hrestrict :
@@ -387,13 +387,13 @@ theorem componentwiseSerreDerivative_mulVec (k : ℤ)
     ∑ j, M i j * Derivative.serreDerivative k (fun y ↦ F y j) z
   have hsum := serreDerivative_finset_sum Finset.univ (k : ℂ)
     (fun j ↦ M i j • (fun y ↦ F y j))
-    (fun j hj ↦ (hF j).const_smul (M i j))
+    (fun j _ ↦ (hF j).const_smul (M i j))
   rw [show (fun y ↦ ∑ j, M i j * F y j) =
       ∑ j, M i j • (fun y ↦ F y j) by ext y; simp [smul_eq_mul]]
   rw [hsum]
   simp only [Finset.sum_apply]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _
   simpa [smul_eq_mul] using
     congrFun (Derivative.serreDerivative_smul (k : ℂ) (M i j) (hF j)) z
 
@@ -509,7 +509,7 @@ theorem neg_weight_smul_e2ProductCoefficient (w : ℕ) (k n₀ n : ℤ)
   rw [e2ProductCoefficient, smul_add, e2Convolution, Finset.smul_sum, Finset.smul_sum]
   congr 1
   apply Finset.sum_congr rfl
-  intro m hm
+  intro m _
   simp only [smul_smul]
   congr 1
   ring
@@ -528,7 +528,7 @@ theorem e2Convolution_integerGauge (w : ℕ) (s k n₀ n : ℤ) (a : ℤ → Coe
   simp only [e2Convolution, convolutionIndices_integerGauge]
   congr 1
   apply Finset.sum_congr rfl
-  intro m hm
+  intro m _
   congr 2
   ring
 
@@ -684,7 +684,8 @@ private theorem e2CoefficientTerm_eq_zero_of_not_mem (w : ℕ) (n₀ n : ℤ)
     have hmle : m ≤ w * m := by
       simpa [Nat.mul_comm] using Nat.le_mul_of_pos_right m hw
     have hmleZ : (m : ℤ) ≤ (w * m : ℕ) := by exact_mod_cast hmle
-    have hmnZ : (m : ℤ) ≤ n - n₀ := by omega
+    have hmnZ : (m : ℤ) ≤ n - n₀ :=
+      hmleZ.trans (by omega)
     have hdiff : 0 ≤ n - n₀ := le_trans (by positivity : (0 : ℤ) ≤ m) hmnZ
     have hmupper : m ≤ (n - n₀).toNat := by
       exact (Int.le_toNat hdiff).2 hmnZ
@@ -735,7 +736,7 @@ theorem hasSum_e2ProductCoefficient (w : ℕ) (n₀ n : ℤ) (a : ℤ → Coeff 
 private def shiftedIndexFiberEquiv (w : ℕ) (n : ℤ) :
     ℕ ≃ {p : ℕ × ℤ // p.2 + (w * p.1 : ℕ) = n} where
   toFun m := ⟨(m, n - (w * m : ℕ)), by simp⟩
-  invFun p := p.1.1
+  invFun p := p.val.1
   left_inv m := rfl
   right_inv p := by
     apply Subtype.ext
@@ -748,8 +749,8 @@ private theorem hasSum_E2_shiftedFiber (w : ℕ) (A : Matrix (Fin d) (Fin d) ℂ
     (a : ℤ → Coeff d) (hw : 0 < w) (ha : ∀ j < n₀, a j = 0) (z : ℂ) :
     HasSum
       (fun p : {p : ℕ × ℤ // p.2 + (w * p.1 : ℕ) = n} ↦
-        (if p.1.1 = 0 then 1 else -24 * sigma 1 p.1.1 : ℂ) •
-          logarithmicMode w A n (a p.1.2) z)
+        (if p.val.1 = 0 then 1 else -24 * sigma 1 p.val.1 : ℂ) •
+          logarithmicMode w A n (a p.val.2) z)
       (logarithmicMode w A n (e2ProductCoefficient w n₀ n a) z) := by
   let L : Coeff d →L[ℂ] Coeff d :=
     ContinuousLinearMap.mk (Matrix.mulVecLin (NormedSpace.exp (z • modeExponent w A n)))
@@ -760,8 +761,10 @@ private theorem hasSum_E2_shiftedFiber (w : ℕ) (A : Matrix (Fin d) (Fin d) ℂ
   refine HasSum.congr_fun hmapped fun m ↦ ?_
   by_cases hm : m = 0
   · simp [hm, shiftedIndexFiberEquiv, L, logarithmicMode]
-  · simp [hm, shiftedIndexFiberEquiv, L, logarithmicMode]
-    rw [Matrix.mulVec_neg, Matrix.mulVec_smul]
+  · simp only [shiftedIndexFiberEquiv, Equiv.coe_fn_mk, hm, ite_false,
+      Int.natCast_mul, neg_mul, ite_smul, one_smul, _root_.neg_smul,
+      Function.comp_apply, Nat.cast_mul, L, ContinuousLinearMap.coe_mk', Matrix.mulVecLin_apply,
+      logarithmicMode, Matrix.mulVec_neg, Matrix.mulVec_smul]
 
 private def shiftedE2ModeTerm (w : ℕ) (A : Matrix (Fin d) (Fin d) ℂ)
     (a : ℤ → Coeff d) (z : ℂ) (p : ℕ × ℤ) : Coeff d :=
