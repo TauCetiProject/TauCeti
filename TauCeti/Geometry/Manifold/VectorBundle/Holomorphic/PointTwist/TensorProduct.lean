@@ -52,9 +52,16 @@ def signedPointTwistTensorEquiv (x : X) (s : Bool) (z : X) :
 @[simp] theorem signedPointTwistTensorEquiv_tmul (x : X) (s : Bool) (z : X) (v : E z) (c : ℂ) :
     signedPointTwistTensorEquiv F E x s z (v ⊗ₜ[ℂ] (c : (PointLine x s).Fiber z)) =
       c • (trivializationAt F E z ⟨z, v⟩).2 := by
-  change (trivializationAt F E z).linearEquivAt ℂ z (mem_baseSet_trivializationAt F E z)
-    (TensorProduct.rid ℂ (E z) (v ⊗ₜ[ℂ] c)) = _
-  simp
+  let e := (trivializationAt F E z).linearEquivAt ℂ z (mem_baseSet_trivializationAt F E z)
+  exact (congrArg e (TensorProduct.rid_tmul v c)).trans (map_smul e c v)
+
+/-- The inverse comparison takes the vector in its preferred frame and tensors it with the
+unit coordinate of the signed point line. -/
+@[simp] theorem signedPointTwistTensorEquiv_symm_apply (x : X) (s : Bool) (z : X)
+    (w : (Twist x s).Fiber z) :
+    (signedPointTwistTensorEquiv F E x s z).symm w =
+      (trivializationAt F E z).symm z w ⊗ₜ[ℂ] ((1 : ℂ) : (PointLine x s).Fiber z) :=
+  TensorProduct.rid_symm_apply ((trivializationAt F E z).symm z w)
 
 /-- The inclusion of the negative point twist, under the tensor comparison, contracts the
 point-line factor by its inclusion into the trivial line. -/
@@ -66,19 +73,24 @@ theorem pointTwistDiv_comp_signedPointTwistTensorEquiv (x z : X) :
           (pointTwistDiv ℂ (Bundle.Trivial X ℂ) x z).toLinearMap) := by
   apply TensorProduct.ext'
   intro v c
+  -- The point-line core has model ℂ, so its inclusion in the trivial line is a scalar map.
   change ℂ at c
-  change pointTwistDiv F E x z (signedPointTwistTensorEquiv F E x false z
-      (v ⊗ₜ[ℂ] c)) = pointTwistDiv ℂ (Bundle.Trivial X ℂ) x z c • v
-  refine (congrArg (pointTwistDiv F E x z)
-    (signedPointTwistTensorEquiv_tmul x false z v (c : ℂ))).trans ?_
-  by_cases hz : z = x
-  · subst z
-    rw [pointTwistDiv_self, pointTwistDiv_self, zero_apply, zero_apply, zero_smul]
-  · rw [map_smul, pointTwistDiv_apply_of_ne hz, pointTwistDiv_apply_of_ne hz,
-      Trivialization.symm_apply_apply_mk (trivializationAt F E z)
-        (mem_baseSet_trivializationAt F E z)]
-    rw [show (trivializationAt ℂ (Bundle.Trivial X ℂ) z).symm z c = c from
-      Bundle.Trivial.trivialization_symm_apply X ℂ z c]
+  let d : ℂ →ₗ[ℂ] ℂ := (pointTwistDiv ℂ (Bundle.Trivial X ℂ) x z).toLinearMap
+  calc
+    _ = pointTwistDiv F E x z (c • (trivializationAt F E z ⟨z, v⟩).2) :=
+      congrArg (pointTwistDiv F E x z) (signedPointTwistTensorEquiv_tmul x false z v c)
+    _ = pointTwistDiv ℂ (Bundle.Trivial X ℂ) x z c • v := by
+      by_cases hz : z = x
+      · subst z
+        simp
+      · rw [map_smul]
+        simp only [pointTwistDiv_apply_of_ne hz,
+          Trivialization.symm_apply_apply_mk _ (mem_baseSet_trivializationAt F E z),
+          Bundle.Trivial.eq_trivialization X ℂ (trivializationAt ℂ (Bundle.Trivial X ℂ) z),
+          Bundle.Trivial.trivialization_symm_apply]
+    _ = TensorProduct.rid ℂ (E z) (TensorProduct.map LinearMap.id d (v ⊗ₜ[ℂ] c)) := by
+      simp only [TensorProduct.map_tmul, TensorProduct.rid_tmul, LinearMap.id_apply]
+      rfl
 
 private theorem signedPointTwistTensorEquiv_chart_tmul {x a z : X} {s : Bool}
     (hzE : z ∈ (trivializationAt F E a).baseSet)
@@ -88,12 +100,15 @@ private theorem signedPointTwistTensorEquiv_chart_tmul {x a z : X} {s : Bool}
       (trivializationAt ℂ (PointLine x s).Fiber a ⟨z, c⟩).2 •
         (trivializationAt F E a ⟨z, v⟩).2 := by
   classical
-  rw [signedPointTwistTensorEquiv_tmul, signedPointTwistCore_trivializationAt,
-    signedPointTwistCore_trivializationAt, signedPointTwistCore_localTriv_apply,
-    signedPointTwistCore_localTriv_apply, map_smul,
-    Trivialization.coordChangeL_apply _ _ ⟨mem_baseSet_trivializationAt F E z, hzE⟩,
-    Trivialization.symm_apply_apply_mk _ (mem_baseSet_trivializationAt F E z),
-    Trivialization.coordChangeL_apply' _ _ ⟨mem_univ z, mem_univ z⟩]
+  have hz := mem_baseSet_trivializationAt F E z
+  -- The two twisted charts contribute the same scalar, and the trivial line changes frame by one.
+  have hL : (trivializationAt ℂ (Bundle.Trivial X ℂ) z).coordChangeL ℂ
+      (trivializationAt ℂ (Bundle.Trivial X ℂ) a) z c = c :=
+    Trivialization.coordChangeL_apply' _ _ ⟨mem_univ z, mem_univ z⟩ c
+  simp only [signedPointTwistTensorEquiv_tmul, signedPointTwistCore_trivializationAt,
+    signedPointTwistCore_localTriv_apply, map_smul]
+  simp only [Trivialization.coordChangeL_apply _ _ ⟨hz, hzE⟩,
+    Trivialization.symm_apply_apply_mk _ hz, hL]
   exact smul_smul _ _ _
 
 variable [FiniteDimensional ℂ F] {x : X} {s : Bool}
@@ -121,12 +136,10 @@ theorem trivializationAt_signedPointTwistTensorEquiv {a z : X}
         (TensorProduct.inCoordinates F E ℂ (PointLine x s).Fiber a z a z) := by
     apply TensorProduct.ext'
     intro v c
-    change (trivializationAt F (Twist x s).Fiber a
-        ⟨z, signedPointTwistTensorEquiv F E x s z (v ⊗ₜ c)⟩).2 =
-      ProjectiveTensor.rid ℂ F
-        (TensorProduct.inCoordinates F E ℂ (PointLine x s).Fiber a z a z (v ⊗ₜ c))
-    rw [TensorProduct.inCoordinates_tmul_of_mem hzE hzL, ProjectiveTensor.rid_tmul]
-    exact signedPointTwistTensorEquiv_chart_tmul hzE v c
+    simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Trivialization.linearEquivAt_apply, LinearIsometryEquiv.coe_toLinearEquiv,
+      TensorProduct.inCoordinates_tmul_of_mem hzE hzL, ProjectiveTensor.rid_tmul] using
+      signedPointTwistTensorEquiv_chart_tmul (x := x) (s := s) hzE v c
   rw [tensorProduct_trivializationAt_apply]
   exact LinearMap.congr_fun h w
 
@@ -138,8 +151,8 @@ def signedPointTwistTensorDiffeomorph {n : ℕ∞ω} :
       TotalSpace F (Twist x s).Fiber where
   toFun p := ⟨p.proj, signedPointTwistTensorEquiv F E x s p.proj p.snd⟩
   invFun p := ⟨p.proj, (signedPointTwistTensorEquiv F E x s p.proj).symm p.snd⟩
-  left_inv p := by simp
-  right_inv p := by simp
+  left_inv p := by simp only [LinearEquiv.symm_apply_apply]
+  right_inv p := by simp only [LinearEquiv.apply_symm_apply]
   contMDiff_toFun := contMDiff_bundleMap_of_constant_coordinates
     (fun z ↦ signedPointTwistTensorEquiv F E x s z)
     (ProjectiveTensor.rid ℂ F).toLinearIsometry.toContinuousLinearMap
@@ -147,9 +160,8 @@ def signedPointTwistTensorDiffeomorph {n : ℕ∞ω} :
   contMDiff_invFun := contMDiff_bundleMap_of_constant_coordinates
     (fun z ↦ (signedPointTwistTensorEquiv F E x s z).symm)
     (ProjectiveTensor.rid ℂ F).symm.toLinearIsometry.toContinuousLinearMap fun _ z hz v ↦ by
-      change _ = (ProjectiveTensor.rid ℂ F).symm _
-      apply (ProjectiveTensor.rid ℂ F).injective
-      rw [LinearIsometryEquiv.apply_symm_apply]
+      rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+        LinearIsometryEquiv.eq_symm_apply]
       simpa only [LinearEquiv.apply_symm_apply] using
         (trivializationAt_signedPointTwistTensorEquiv hz.2
           ((signedPointTwistTensorEquiv F E x s z).symm v)).symm
