@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.Analysis.PDE.Ellipticity.SymmetricPart
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.Analysis.Matrix.ConditionNumber
 import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
@@ -31,8 +30,8 @@ The **symbol** of `A` at `η` is the `N × N` matrix
 
 * `Matrix.dotProduct_systemSymbol_mulVec`: `ζ ⬝ᵥ A(η) ζ' = (ζ ⊗ η) ⬝ᵥ A (ζ' ⊗ η)`. The symbol is
   additive and homogeneous in `A` (`Matrix.systemSymbol_add`, `Matrix.systemSymbol_smul`), the
-  symbol of `Aᵀ` is the transpose of the symbol (`Matrix.systemSymbol_transpose`), and the symbol
-  of the symmetric part of `A` is the symmetric part of the symbol
+  symbol of `Aᵀ` is the transpose of the symbol (`Matrix.systemSymbol_transpose`), and for real
+  `A` the symbol of the symmetric part of `A` is the symmetric part of the symbol
   (`Matrix.systemSymbol_coefficientSymmetricPart`).
 * `TauCeti.PDE.legendreHadamard_of_legendre`: the Legendre condition implies the
   Legendre–Hadamard condition with the same constant; conversely when every matrix has rank at
@@ -40,14 +39,14 @@ The **symbol** of `A` at `η` is the `N × N` matrix
   coincide for one unknown (`TauCeti.PDE.legendre_iff_legendreHadamard_of_subsingleton_left`) and
   for one variable (`TauCeti.PDE.legendre_iff_legendreHadamard_of_subsingleton_right`).
 * `TauCeti.PDE.legendreHadamard_iff_systemSymbol`: the Legendre–Hadamard condition says that
-  `ζ ⬝ᵥ A(η) ζ ≥ λ |ζ|² |η|²`, so that the symbol satisfies the Legendre condition on `R^N` with
-  constant `λ |η|²` (`TauCeti.PDE.le_dotProduct_systemSymbol_mulVec`). For `λ > 0` the symbol is
-  then invertible at `η ≠ 0` (`TauCeti.PDE.isUnit_det_systemSymbol`), and
+  `ζ ⬝ᵥ A(η) ζ ≥ λ |ζ|² |η|²`. For real `A`, the symbol then satisfies the Legendre condition on
+  `ℝ^N` with constant `λ |η|²` (`TauCeti.PDE.le_dotProduct_systemSymbol_mulVec`); for `λ > 0` it is
+  invertible at `η ≠ 0` (`TauCeti.PDE.isUnit_det_systemSymbol`), and
   `‖A(η)⁻¹‖ ≤ (λ |η|²)⁻¹` in the Euclidean operator norm
   (`TauCeti.PDE.l2_opNorm_inv_systemSymbol_le`), for every `η`.
 * `TauCeti.PDE.legendre_iff_of_coefficientSymmetricPart_eq` and
-  `TauCeti.PDE.legendreHadamard_iff_of_coefficientSymmetricPart_eq`: both conditions depend only
-  on the symmetric part `(A + Aᵀ) / 2` of `A`.
+  `TauCeti.PDE.legendreHadamard_iff_of_coefficientSymmetricPart_eq`: for real `A`, both
+  conditions depend only on the symmetric part `(A + Aᵀ) / 2` of `A`.
 * `TauCeti.PDE.isotropicTensor`: the isotropic tensor `C ξ = λ (tr ξ) I + μ (ξ + ξᵀ)` with Lamé
   constants `λ`, `μ`, whose quadratic form is `λ (tr ξ)² + μ ∑ ξ_{iα} (ξ_{iα} + ξ_{αi})`
   (`TauCeti.PDE.dotProduct_isotropicTensor_mulVec`), which is `λ (tr ξ)² + 2μ |(ξ + ξᵀ)/2|²` when
@@ -55,7 +54,8 @@ The **symbol** of `A` at `η` is the `N × N` matrix
   symmetric (`TauCeti.PDE.isotropicTensor_transpose`).
   On rank-one matrices it is `(λ + μ)(ζ ⬝ᵥ η)² + μ |ζ|² |η|²`, and its symbol is
   `μ |η|² I + (λ + μ) η ηᵀ` (`TauCeti.PDE.systemSymbol_isotropicTensor`).
-* `TauCeti.PDE.isotropicTensor_legendreHadamard_iff`: in dimension `d ≥ 2` the isotropic tensor
+* `TauCeti.PDE.isotropicTensor_legendreHadamard_iff`: over a linearly ordered commutative ring, in
+  dimension `d ≥ 2` the isotropic tensor
   satisfies the Legendre–Hadamard condition with constant `c` exactly when
   `c ≤ min μ (λ + 2μ)`, so with a positive constant exactly when `μ > 0` and `λ + 2μ > 0`
   (`TauCeti.PDE.isotropicTensor_exists_pos_legendreHadamard_iff`), while it satisfies the Legendre
@@ -345,15 +345,11 @@ theorem isotropicTensor_apply (lam mu : R) (i α j β : ι) :
 
 omit [Fintype ι] in
 /-- The isotropic tensor is symmetric: `C^{αβ}_{ij} = C^{βα}_{ji}`. -/
+@[simp]
 theorem isotropicTensor_transpose (lam mu : R) :
     (isotropicTensor lam mu : Matrix (ι × ι) (ι × ι) R)ᵀ = isotropicTensor lam mu := by
-  ext ⟨i, α⟩ ⟨j, β⟩
-  simp only [transpose_apply, isotropicTensor_apply]
-  congr 2
-  · exact if_congr and_comm rfl rfl
-  · congr 1
-    · exact if_congr (by constructor <;> rintro ⟨rfl, rfl⟩ <;> simp) rfl rfl
-    · exact if_congr (by constructor <;> rintro ⟨rfl, rfl⟩ <;> simp) rfl rfl
+  rw [isotropicTensor, transpose_add, transpose_smul, transpose_smul, transpose_vecMulVec,
+    transpose_add, transpose_one, transpose_permMatrix, Equiv.Perm.inv_def, Equiv.prodComm_symm]
 
 /-- The action `C ξ = λ (tr ξ) I + μ (ξ + ξᵀ)` of the isotropic tensor. -/
 theorem isotropicTensor_mulVec (lam mu : R) (ξ : ι × ι → R) :
@@ -388,8 +384,10 @@ theorem rankOne_dotProduct_isotropicTensor_mulVec (lam mu : R) (ζ η : ι → R
       (lam + mu) * (ζ ⬝ᵥ η) ^ 2 + mu * (∑ i, ζ i ^ 2) * (∑ α, η α ^ 2) := by
   have htr : ∑ i, ζ i * η i = ζ ⬝ᵥ η := by rw [dotProduct]
   have hswap : ∑ q : ι × ι, ζ q.1 * η q.2 * (ζ q.2 * η q.1) = (ζ ⬝ᵥ η) ^ 2 := by
-    rw [sq, ← htr, Finset.sum_mul_sum, Fintype.sum_prod_type]
-    exact Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring
+    have h := mul_dotProduct_mul ζ η η ζ
+    rw [dotProduct_comm η ζ, ← sq, dotProduct] at h
+    rw [← h]
+    exact Finset.sum_congr rfl fun _ _ => by ring
   have hself := (mul_dotProduct_mul ζ ζ η η).trans (by rw [dotProduct_self_eq_sum_sq,
     dotProduct_self_eq_sum_sq])
   rw [dotProduct] at hself

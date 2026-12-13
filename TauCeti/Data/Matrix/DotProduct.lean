@@ -262,6 +262,7 @@ theorem dotProduct_self_eq_sum_sq {R : Type*} [Semiring R] (v : n → R) :
 
 omit [Fintype m] in
 /-- Over a linearly ordered ring, `v ⬝ᵥ v` is positive exactly when `v` is nonzero. -/
+@[simp]
 theorem dotProduct_self_pos_iff {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
     {v : n → R} : 0 < v ⬝ᵥ v ↔ v ≠ 0 :=
   (dotProduct_self_nonneg v).lt_iff_ne'.trans dotProduct_self_eq_zero.not

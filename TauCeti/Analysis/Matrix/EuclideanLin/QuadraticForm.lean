@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
 # Quadratic forms of real matrices on Euclidean space
@@ -138,16 +139,9 @@ theorem PosDef.euclideanQuadForm_eq_zero_iff {A : Matrix d d ℝ} (hA : A.PosDef
 theorem mul_norm_le_norm_toEuclideanLin_of_le_dotProduct_mulVec {A : Matrix d d ℝ} {c : ℝ}
     (h : ∀ ξ : d → ℝ, c * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (v : EuclideanSpace ℝ d) :
     c * ‖v‖ ≤ ‖A.toEuclideanLin v‖ := by
-  rcases eq_or_ne v 0 with rfl | hv
-  · simp
-  have key : c * ‖v‖ * ‖v‖ ≤ ‖A.toEuclideanLin v‖ * ‖v‖ := by
-    calc c * ‖v‖ * ‖v‖ = c * (v.ofLp ⬝ᵥ v.ofLp) := by
-          rw [mul_assoc, ← sq, ← real_inner_self_eq_norm_sq,
-            EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
-      _ ≤ v.ofLp ⬝ᵥ (A *ᵥ v.ofLp) := h v.ofLp
-      _ = inner ℝ (A.toEuclideanLin v) v := by
-          rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ofLp_toLpLin]
-      _ ≤ ‖A.toEuclideanLin v‖ * ‖v‖ := real_inner_le_norm _ _
-  exact le_of_mul_le_mul_right key (norm_pos_iff.2 hv)
+  refine (toEuclideanCLM (𝕜 := ℝ) A).mul_norm_le_norm_apply_of_coercive (fun z ↦ ?_) v
+  rw [RCLike.re_to_real, real_inner_comm, inner_toEuclideanCLM, ← real_inner_self_eq_norm_sq,
+    EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+  exact h z.ofLp
 
 end Matrix
