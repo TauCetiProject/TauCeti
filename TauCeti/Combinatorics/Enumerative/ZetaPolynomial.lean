@@ -86,6 +86,21 @@ noncomputable def zetaPoly [Fintype P] [LocallyFiniteOrder P] (a b : P) : ℚ[X]
 
 variable {P}
 
+theorem numChains_def [LocallyFiniteOrder P] (k : ℕ) (a b : P) :
+    numChains P k a b = Nat.card {C : Finset P //
+      IsChain (· ≤ ·) (C : Set P) ∧ a ∈ C ∧ b ∈ C ∧ C ⊆ Icc a b ∧ #C = k + 1} :=
+  (rfl)
+
+theorem numMultichains_def [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
+    numMultichains P m a b = Nat.card
+      {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b} :=
+  (rfl)
+
+theorem zetaPoly_def [Fintype P] [LocallyFiniteOrder P] (a b : P) :
+    zetaPoly P a b =
+      ∑ k ∈ range (Fintype.card P), (numChains P k a b : ℚ[X]) * Ring.choose (X : ℚ[X]) k :=
+  (rfl)
+
 section Chains
 
 variable [DecidableEq P] [LocallyFiniteOrder P]
@@ -243,27 +258,30 @@ private def multichainSuccEquiv [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
       (Subtype.ext ((Fin.snoc_castSucc (α := fun _ ↦ P) _ _ _).trans hl))
       (Fin.init_snoc (α := fun _ ↦ P) _ _)
 
-/-- An `m`-step multichain from `a` to `b` takes its values in `[a, b]`, so there are finitely
-many of them. -/
+/-- An `m`-step multichain from `a` to `b` takes its values in `[a, b]`, so it is the same as an
+`m`-step multichain of maps into `[a, b]`. -/
+private def multichainIccEquiv [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
+    {f : Fin (m + 1) → Icc a b // Monotone f ∧ (f 0 : P) = a ∧ (f (Fin.last m) : P) = b} ≃
+      {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} where
+  toFun f := ⟨fun i ↦ f.val i, fun _ _ h ↦ f.property.1 h, f.property.2⟩
+  invFun f := ⟨fun i ↦ ⟨f.val i, mem_Icc.2
+      ⟨f.property.2.1.ge.trans (f.property.1 (Fin.zero_le i)),
+        (f.property.1 (Fin.le_last i)).trans f.property.2.2.le⟩⟩,
+    fun _ _ h ↦ f.property.1 h, f.property.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- There are finitely many `m`-step multichains from `a` to `b`. -/
 private lemma finite_multichains [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     Finite {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
-  Finite.of_injective (fun f i ↦ (⟨f.val i, mem_Icc.2
-      ⟨f.property.2.1.ge.trans (f.property.1 (Fin.zero_le i)),
-        (f.property.1 (Fin.le_last i)).trans f.property.2.2.le⟩⟩ : Icc a b))
-    fun _ _ h ↦ Subtype.ext (_root_.funext fun i ↦ congrArg Subtype.val (congrFun h i))
+  Finite.of_equiv _ (multichainIccEquiv m a b)
 
-/-- `numMultichains P m a b` counts the monotone maps `Fin (m + 1) → P` from `a` to `b`. -/
-private lemma numMultichains_eq_natCard [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
+/-- `numMultichains P m a b` is the number of monotone maps `f : Fin (m + 1) → P` with
+`f 0 = a` and `f (Fin.last m) = b`. -/
+theorem numMultichains_eq_natCard [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     numMultichains P m a b =
       Nat.card {f : Fin (m + 1) → P // Monotone f ∧ f 0 = a ∧ f (Fin.last m) = b} :=
-  Nat.card_congr
-    { toFun f := ⟨fun i ↦ f.val i, fun _ _ h ↦ f.property.1 h, f.property.2⟩
-      invFun f := ⟨fun i ↦ ⟨f.val i, mem_Icc.2
-          ⟨f.property.2.1.ge.trans (f.property.1 (Fin.zero_le i)),
-            (f.property.1 (Fin.le_last i)).trans f.property.2.2.le⟩⟩,
-        fun _ _ h ↦ f.property.1 h, f.property.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
+  Nat.card_congr (multichainIccEquiv m a b)
 
 /-- There is one `0`-step multichain from `a` to `b` if `a = b`, and none otherwise. -/
 @[simp]
@@ -345,6 +363,10 @@ def IsEulerian [LocallyFiniteOrder P] [DecidableEq P] [GradeOrder ℕ P] : Prop 
 
 variable [LocallyFiniteOrder P] [DecidableEq P]
 
+theorem isEulerian_iff [GradeOrder ℕ P] :
+    IsEulerian P ↔ ∀ s t : P, s ≤ t → mu ℤ s t = (-1) ^ (grade ℕ t - grade ℕ s) :=
+  Iff.rfl
+
 /-- In an Eulerian poset, `μ ^ m (s, t) = (-1) ^ ρ(s) ζ ^ m (s, t) (-1) ^ ρ(t)`. -/
 theorem IsEulerian.mu_pow_apply {𝕜 : Type*} [Ring 𝕜] [GradeOrder ℕ P] [DecidableLE P]
     (hP : IsEulerian P)
@@ -378,9 +400,8 @@ theorem zetaPoly_comp_neg [Fintype P] [BoundedOrder P] [GradeMinOrder ℕ P] (hP
   classical
   refine eq_of_infinite_eval_eq _ _ (Set.infinite_of_injective_forall_mem
     (f := (Nat.cast : ℕ → ℚ)) Nat.cast_injective fun m ↦ ?_)
-  rw [Set.mem_ofPred_eq, eval_comp, eval_neg, eval_X, eval_mul, eval_pow, eval_neg, eval_one,
-    (eval_zetaPoly ⊥ ⊤ m).2.2, (eval_zetaPoly ⊥ ⊤ m).2.1, hP.mu_pow_apply, grade_bot,
-    Nat.bot_eq_zero, pow_zero, one_mul, mul_comm]
+  simp [eval_comp, (eval_zetaPoly ⊥ ⊤ m).2.2, (eval_zetaPoly ⊥ ⊤ m).2.1, hP.mu_pow_apply,
+    mul_comm]
 
 end Eulerian
 
