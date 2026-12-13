@@ -51,7 +51,7 @@ theorem tmul_toFun (f : M →ₚₗ[R] N) (g : M →ₚₗ[R] P) (S : Type*) [Co
 
 /-- The ground map evaluates to the pure tensor of the two ground values. -/
 @[simp]
-theorem tmul_ground (f : M →ₚₗ[R] N) (g : M →ₚₗ[R] P) (x : M) :
+theorem ground_tmul (f : M →ₚₗ[R] N) (g : M →ₚₗ[R] P) (x : M) :
     (f.tmul g).ground x = f.ground x ⊗ₜ[R] g.ground x := by
   rw [ground_apply, toFun'_eq_toFun, tmul_toFun, ← one_tmul_ground, ← one_tmul_ground]
   simp
@@ -67,6 +67,7 @@ theorem IsHomogeneousOfDegree.tmul {f : M →ₚₗ[R] N} {g : M →ₚₗ[R] P}
 variable {L : Type*} [AddCommMonoid L] [Module R L]
 
 /-- Precomposition acts on both factors of the pointwise tensor product. -/
+@[simp]
 theorem tmul_comp (f : M →ₚₗ[R] N) (g : M →ₚₗ[R] P) (h : L →ₚₗ[R] M) :
     (f.tmul g).comp h = (f.comp h).tmul (g.comp h) := by
   ext S _ _ x
@@ -74,6 +75,7 @@ theorem tmul_comp (f : M →ₚₗ[R] N) (g : M →ₚₗ[R] P) (h : L →ₚₗ
 
 /-- Postcomposing a pointwise tensor product by a tensor of linear maps postcomposes its
 factors separately. -/
+@[simp]
 theorem toPolynomialLaw_map_comp_tmul (f : M →ₚₗ[R] N) (g : M →ₚₗ[R] P)
     (v : N →ₗ[R] N') (w : P →ₗ[R] P') :
     (TensorProduct.map v w).toPolynomialLaw.comp (f.tmul g) =

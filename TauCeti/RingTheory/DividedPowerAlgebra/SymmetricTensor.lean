@@ -311,6 +311,12 @@ def symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
     homogeneousSubmodule (R := R) (M := M) d ≃ₗ[R] TensorPower.symmetricTensors R M d :=
   LinearEquiv.ofBijective (symmetricTensorMap R M d) (symmetricTensorMap_bijective d)
 
+/-- The underlying linear map of Roby's equivalence is the symmetric tensor comparison. -/
+@[simp]
+theorem toLinearMap_symmetricTensorEquiv [Module.Free R M] (d : ℕ) :
+    (symmetricTensorEquiv R M d).toLinearMap = symmetricTensorMap R M d :=
+  (rfl)
+
 @[simp]
 theorem symmetricTensorEquiv_apply [Module.Free R M] (d : ℕ)
     (x : homogeneousSubmodule (R := R) (M := M) d) :

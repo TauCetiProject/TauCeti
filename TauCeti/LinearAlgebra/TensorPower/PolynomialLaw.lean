@@ -97,9 +97,9 @@ theorem diagonalLaw_toFun_sum_tmul (d : ℕ) (S : Type*) [CommSemiring S] [Algeb
   simp only [diagonalLaw_toFun, map_sum, LinearMap.baseChange_tmul, hpow,
     TensorAlgebra.tensorPowerProjection_tprod_self]
 
+-- The word-sum argument is adapted from https://github.com/TauCetiProject/TauCeti/pull/58802.
 /-- Concatenating the pointwise tensor product of two diagonal laws gives the diagonal law
-in the sum of the degrees. The word-sum argument is adapted from the coproduct development
-in [Tau Ceti PR #58802](https://github.com/TauCetiProject/TauCeti/pull/58802). -/
+in the sum of the degrees. -/
 theorem _root_.TauCeti.TensorPower.toPolynomialLaw_mulEquiv_comp_tmul_diagonalLaw (a b : ℕ) :
     (TensorPower.mulEquiv (R := R) (M := M) (n := a) (m := b)).toLinearMap.toPolynomialLaw.comp
         ((diagonalLaw R M a).tmul (diagonalLaw R M b)) = diagonalLaw R M (a + b) := by
@@ -112,11 +112,10 @@ theorem _root_.TauCeti.TensorPower.toPolynomialLaw_mulEquiv_comp_tmul_diagonalLa
     AlgebraTensorModule.distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
     LinearEquiv.coe_toLinearMap]
   rw [Finset.sum_comm]
-  refine (Fintype.sum_prod_type (fun vw : (Fin a → Fin n) × (Fin b → Fin n) ↦
-    ((∏ i, s (vw.1 i)) * ∏ i, s (vw.2 i)) ⊗ₜ[R] TensorPower.mulEquiv
-      (PiTensorProduct.tprod R (m ∘ vw.1) ⊗ₜ[R] PiTensorProduct.tprod R (m ∘ vw.2)))).symm.trans ?_
+  rw [← Fintype.sum_prod_type']
   refine Fintype.sum_equiv (Fin.appendEquiv a b) _ _ fun ⟨v, w⟩ ↦ ?_
-  have happ : Fin.append (m ∘ v) (m ∘ w) = fun i ↦ m (Fin.append v w i) :=
+  have happ : Fin.append (fun i ↦ m (v i)) (fun i ↦ m (w i)) =
+      fun i ↦ m (Fin.append v w i) :=
     (Fin.comp_append m v w).symm
   simp only [Fin.appendEquiv_apply, Fin.prod_univ_add, Fin.append_left, Fin.append_right,
     ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod, happ]
