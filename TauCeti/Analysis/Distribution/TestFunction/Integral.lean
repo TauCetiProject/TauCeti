@@ -146,6 +146,7 @@ theorem toCompactlySupportedContinuousMap_smul {R : Type*} [Semiring R] [Module 
 
 /-- The topological support of the restriction of a test function to `Ω` is the preimage of its
 topological support. -/
+@[simp]
 theorem tsupport_toCompactlySupportedContinuousMap (φ : 𝓓^{n}(Ω, F)) :
     tsupport φ.toCompactlySupportedContinuousMap = ((↑) : Ω → E) ⁻¹' tsupport φ := by
   have h : ⇑φ.toCompactlySupportedContinuousMap = φ ∘ ((↑) : Ω → E) :=
@@ -396,16 +397,13 @@ theorem _root_.IsOpen.eqOn_zero_of_integral_contDiff_smul_eq_zero [FiniteDimensi
   -- The test integrands are continuous with compact support, so restricting the measure
   -- to the Borel σ-algebra preserves their integrals and lets us use Mathlib's a.e. lemma.
   have hm := OpensMeasurableSpace.borel_le (α := E)
-  let ν := μ.trim hm
   let : MeasurableSpace E := borel E
   have : BorelSpace E := ⟨rfl⟩
-  have : IsFiniteMeasureOnCompacts ν := ⟨fun K hK ↦ by
-    rw [show ν K = μ K from trim_measurableSet_eq hm hK.measurableSet]
-    exact hK.measure_lt_top⟩
-  have : ν.IsOpenPosMeasure := ⟨fun V hV hne ↦ by
-    rw [show ν V = μ V from trim_measurableSet_eq hm hV.measurableSet]
-    exact hV.measure_ne_zero μ hne⟩
-  refine ν.eqOn_open_of_ae_eq ((ae_restrict_iff' hU.measurableSet).2
+  have : IsFiniteMeasureOnCompacts (μ.trim hm) :=
+    ⟨fun K hK ↦ (trim_measurableSet_eq hm hK.measurableSet).trans_lt hK.measure_lt_top⟩
+  have : (μ.trim hm).IsOpenPosMeasure :=
+    ⟨fun V hV hne ↦ ((hV.measure_pos μ hne).trans_le (le_trim hm)).ne'⟩
+  refine (μ.trim hm).eqOn_open_of_ae_eq ((ae_restrict_iff' hU.measurableSet).2
     (hU.ae_eq_zero_of_integral_contDiff_smul_eq_zero (hd.locallyIntegrableOn hU.measurableSet) ?_))
     hU hd continuousOn_const
   intro g hg hgc hgU
