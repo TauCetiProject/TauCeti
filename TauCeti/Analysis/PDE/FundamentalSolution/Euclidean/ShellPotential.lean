@@ -139,12 +139,6 @@ theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_lt {x : EuclideanSpac
       rw [zero_sub, norm_neg, norm_smul, norm_smul, hη, norm_eq_of_mem_sphere θ]
   simp_rw [hswap, hconst, hu.integral_toSphere_eq (μ := μ) (norm_nonneg x), integral_const]
 
-/-- For `‖x‖ = s > 0` and `t > 1` the point `t x` lies outside the sphere of radius `s`. -/
-private theorem lt_norm_smul_of_norm_eq {x : EuclideanSpace ℝ (Fin n)} {s t : ℝ} (hs : 0 < s)
-    (hxs : ‖x‖ = s) (ht : 1 < t) : s < ‖t • x‖ := by
-  rw [norm_smul_of_nonneg (zero_le_one.trans ht.le), hxs]
-  exact lt_mul_left hs ht
-
 /-- For `‖x‖ = s > 0` and `s < ‖t • x‖`, the point `t x` lies outside the shell of radius `s`, and
 the potential of the shell there is `t^(2 - n) σ(S) Gₙ(x)`. -/
 private theorem integral_toSphere_newtonianKernel_smul_sub_smul {x : EuclideanSpace ℝ (Fin n)}

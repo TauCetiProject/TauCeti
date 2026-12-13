@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.ShellPotential
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Newton's theorem for radial densities
@@ -41,8 +42,8 @@ identity holds also when neither integrand is integrable: then both sides are `0
 ## Main statements
 
 * `TauCeti.integrable_max_rpow_mul_radial`: for `x ≠ 0` the truncated integrand is integrable.
-* `TauCeti.integrable_newtonianKernel_sub_mul_radial`: for `x ≠ 0` the potential integrand is
-  integrable when the truncated integrand is integrable.
+* `TauCeti.integrable_newtonianKernel_sub_mul_radial`: the potential integrand is integrable when
+  the truncated integrand is integrable.
 * `TauCeti.integral_newtonianKernel_mul_radial`: Newton's theorem for radial densities.
 * `TauCeti.integral_newtonianKernel_mul_radial_of_integrable`: the same identity when the
   truncated integrand is integrable.
@@ -78,17 +79,6 @@ private theorem integral_toSphere_newtonianKernel_sub_smul_mul (hn : 0 < n)
     ← toSphere_real_univ_mul_inv_measureReal_ball_mul (n := n) (by omega)]
   ring
 
-/-- For `x ≠ 0` the weight `max(‖x‖, ‖y‖)^p` of the truncated kernel is positive. -/
-private theorem max_norm_rpow_pos {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) (p : ℝ)
-    (y : EuclideanSpace ℝ (Fin n)) : 0 < max ‖x‖ ‖y‖ ^ p :=
-  Real.rpow_pos_of_pos ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)) p
-
-/-- For `x ≠ 0` the weight `y ↦ max(‖x‖, ‖y‖)^p` of the truncated kernel is continuous. -/
-private theorem continuous_max_norm_rpow {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0) (p : ℝ) :
-    Continuous fun y : EuclideanSpace ℝ (Fin n) ↦ max ‖x‖ ‖y‖ ^ p :=
-  (continuous_const.max continuous_norm).rpow_const fun _ ↦
-    Or.inl ((norm_pos_iff.2 hx).trans_le (le_max_left _ _)).ne'
-
 /-- For `x ≠ 0` the truncated kernel `(n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n)` is bounded by
 `(n (n - 2) ωₙ)⁻¹ ‖x‖^(2 - n)`, so its product with an integrable radial density is integrable. -/
 theorem integrable_max_rpow_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
@@ -108,15 +98,20 @@ theorem integrable_max_rpow_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
   rw [norm_mul, Real.norm_of_nonneg hc, Real.norm_of_nonneg (max_norm_rpow_pos hx _ y).le]
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hx' (le_max_left _ _) hexp) hc
 
-/-- For `x ≠ 0`, if the truncated integrand `y ↦ (n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n) g ‖y‖` is
+/-- If the truncated integrand `y ↦ (n (n - 2) ωₙ)⁻¹ max(‖x‖, ‖y‖)^(2 - n) g ‖y‖` is
 integrable, then the Newtonian potential integrand `y ↦ Gₙ(x - y) g ‖y‖` is integrable: in polar
-coordinates the sphere integrals of their absolute values agree. -/
+coordinates the sphere integrals of their absolute values agree. At `x = 0` the two integrands
+agree. -/
 theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : ℝ → ℝ}
-    {x : EuclideanSpace ℝ (Fin n)} (hx : x ≠ 0)
+    {x : EuclideanSpace ℝ (Fin n)}
     (hH : Integrable fun y : EuclideanSpace ℝ (Fin n) ↦
       ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
         max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖) :
     Integrable fun y : EuclideanSpace ℝ (Fin n) ↦ newtonianKernel n (x - y) * g ‖y‖ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · refine hH.congr (ae_of_all _ fun y ↦ ?_)
+    dsimp only
+    rw [zero_sub, newtonianKernel_def, norm_neg, norm_zero, max_eq_right (norm_nonneg y)]
   have hc := inv_mul_measureReal_ball_pos n hn
   have hw : ∀ y : EuclideanSpace ℝ (Fin n),
       ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
@@ -168,11 +163,9 @@ theorem integral_newtonianKernel_mul_radial_of_integrable (hn : 3 ≤ n) {g : �
       ∫ y : EuclideanSpace ℝ (Fin n),
         ((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : EuclideanSpace ℝ (Fin n)) 1))⁻¹ *
           max ‖x‖ ‖y‖ ^ (2 - (n : ℝ)) * g ‖y‖ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · exact integral_newtonianKernel_mul_radial_zero g
   have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
     Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
-  have hK := integrable_newtonianKernel_sub_mul_radial hn hx hH
+  have hK := integrable_newtonianKernel_sub_mul_radial hn hH
   rw [integral_eq_integral_Ioi_integral_toSphere _ hK,
     integral_eq_integral_Ioi_integral_toSphere _ hH]
   exact setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ by
