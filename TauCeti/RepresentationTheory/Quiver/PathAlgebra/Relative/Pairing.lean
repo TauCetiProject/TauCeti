@@ -198,7 +198,7 @@ private theorem pair_eq_pathPair : scalarPair k Q = scalarPathPair k Q := by
   apply tensor_hom_ext k Q
   intro c d
   simpa only [scalarPair_apply, scalarPathPair_apply, dualReverse_tmul, dualCoordEquiv_dualArrow,
-    degreeTwoPathEquiv_tmul] using trace_tmul_dualArrow_tmul_arrow k Q a b c d
+    degreeTwoPathEquiv_tmul_arrow] using trace_tmul_dualArrow_tmul_arrow k Q a b c d
 
 /-- The native scalar path pairing is the vertex trace of the ordered relative pairing. -/
 theorem pathPairing_dualReverse (z : U) (r : T) :

@@ -64,7 +64,7 @@ private theorem gen_mem_grade_one (x : V) :
   rw [← sum_coord_smul_arrow k Q x, map_sum, map_sum]
   apply Submodule.sum_mem
   intro a _
-  rw [map_smul, map_smul, pathAlgebraEquiv_ι]
+  rw [map_smul, map_smul, pathAlgebraEquiv_ι_arrow]
   exact (grade k Q 1).smul_mem _ (ofArrow_mem_grade_one a.2.2)
 
 private def degreeTwoPath : T →ₗ[k] grade k Q 2 := by
@@ -125,8 +125,8 @@ private theorem degreeTwo_split (p : {p : Quiver.TotalPath Q // p.2.2.length = 2
         apply Subtype.ext
         -- Unfold the codomain restriction to compute the product in the path algebra.
         change pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S V _) = _
-        rw [RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul, pathAlgebraEquiv_ι,
-          pathAlgebraEquiv_ι, coe_gradeBasis_apply]
+        rw [RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul, pathAlgebraEquiv_ι_arrow,
+          pathAlgebraEquiv_ι_arrow, coe_gradeBasis_apply]
         exact ofArrow_mul_ofArrow a b
       | cons path c => simp at hp
 
@@ -158,11 +158,11 @@ theorem coe_degreeTwoPathEquiv_apply (z : T) :
     (degreeTwoPathEquiv k Q z : P) = pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι₂ k S V z) :=
   (rfl)
 
-/-- The equivalence sends a pure arrow tensor to the product of its arrows. -/
-@[simp] theorem degreeTwoPathEquiv_tmul (a b : J) :
+/-- The equivalence sends a tensor of two arrow basis vectors to the product of their arrows. -/
+@[simp] theorem degreeTwoPathEquiv_tmul_arrow (a b : J) :
     (degreeTwoPathEquiv k Q (tm (vOf a) (vOf b)) : P) = ofArrow a.2.2 * ofArrow b.2.2 := by
   rw [coe_degreeTwoPathEquiv_apply, RelativeTensorAlgebra.ι₂_tmul_eq_mul, map_mul,
-    pathAlgebraEquiv_ι, pathAlgebraEquiv_ι]
+    pathAlgebraEquiv_ι_arrow, pathAlgebraEquiv_ι_arrow]
 
 /-- A composable pure arrow tensor maps to the corresponding length-two basis path. -/
 @[simp] theorem degreeTwoPathEquiv_tmul_composable {i j l : Q} (a : i ⟶ j) (b : j ⟶ l) :

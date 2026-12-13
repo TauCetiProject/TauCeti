@@ -291,8 +291,8 @@ private def toPathAlgebra : A →ₐ[k] P := by
     toPathAlgebra k Q (RelativeTensorAlgebra.ι k S V x) = arrowToPathAlgebra k Q x := by
   rw [toPathAlgebra, RelativeTensorAlgebra.lift_ι_apply]
 
-/-- The map to the native path algebra sends each generator to its arrow. -/
-private theorem toPathAlgebra_ι (a : J) :
+/-- The map to the native path algebra sends each arrow basis vector to its native arrow. -/
+private theorem toPathAlgebra_ι_arrow (a : J) :
     toPathAlgebra k Q (RelativeTensorAlgebra.ι k S V (arrow k Q a)) = ofArrow a.2.2 := by
   rw [toPathAlgebra_ι_apply, arrowToPathAlgebra_arrow]
 
@@ -355,7 +355,7 @@ def pathAlgebraEquiv : A ≃ₐ[k] P := by
     · intro i
       simp
     · intro i j a
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, fromPathAlgebra_arrow, toPathAlgebra_ι]
+      simp only [AlgHom.comp_apply, AlgHom.id_apply, fromPathAlgebra_arrow, toPathAlgebra_ι_arrow]
   · apply RelativeTensorAlgebra.hom_ext
     · apply AlgHom.ext
       intro s
@@ -370,15 +370,15 @@ def pathAlgebraEquiv : A ≃ₐ[k] P := by
       intro x
       rw [← sum_coord_smul_arrow k Q x]
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_sum, map_smul,
-        AlgHom.comp_apply, AlgHom.id_apply, toPathAlgebra_ι, fromPathAlgebra_arrow]
+        AlgHom.comp_apply, AlgHom.id_apply, toPathAlgebra_ι_arrow, fromPathAlgebra_arrow]
 
 /-- The equivalence sends any degree-one element to its native arrow combination. -/
 @[simp] theorem pathAlgebraEquiv_ι_apply (x : V) :
     pathAlgebraEquiv k Q (gen x) = arrowToPathAlgebra k Q x := toPathAlgebra_ι_apply k Q x
 
-/-- The equivalence sends each relative generator to its native arrow. -/
-theorem pathAlgebraEquiv_ι (a : J) :
-    pathAlgebraEquiv k Q (gen (arrow k Q a)) = ofArrow a.2.2 := toPathAlgebra_ι k Q a
+/-- The equivalence sends each arrow basis vector to its native arrow. -/
+theorem pathAlgebraEquiv_ι_arrow (a : J) :
+    pathAlgebraEquiv k Q (gen (arrow k Q a)) = ofArrow a.2.2 := toPathAlgebra_ι_arrow k Q a
 
 -- Simplify before ofArrow_eq_ofPath expands a native arrow.
 /-- The inverse equivalence sends each native arrow to its relative generator. -/
