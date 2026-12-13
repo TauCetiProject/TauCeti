@@ -18,12 +18,14 @@ half-line, and the bound passes from one of them to the next by the dilation.
 
 ## Main statements
 
-* `le_of_mem_Ici_of_map_mul_le`: the bound on `[x₁, C * x₁]` extends to `[x₁, ∞)`.
+* `TauCeti.le_of_mem_Ici_of_map_mul_le`: the bound on `[x₁, C * x₁]` extends to `[x₁, ∞)`.
 -/
 
 public section
 
 open Set
+
+namespace TauCeti
 
 variable {K β : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Archimedean K]
   [Preorder β] {g : K → β} {C x₁ x : K} {M : β}
@@ -59,5 +61,7 @@ theorem le_of_mem_Ici_of_map_mul_le (hC : 1 < C) (hx₁ : 0 < x₁)
   refine key n x ⟨hx, ?_⟩
   rw [div_lt_iff₀ hx₁] at hn
   exact hn.le.trans (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hC.le n.le_succ) hx₁.le)
+
+end TauCeti
 
 end

@@ -90,7 +90,7 @@ theorem isBigO_measureReal_le_abs_of_tail_le_mul
   have hx₀₁ : x₀ < x₁ := by linarith [le_max_left x₀ 0]
   set M : ℝ := (x₁ ^ a + (C * x₁) ^ a) * μ.real univ
   have hbound : ∀ x ∈ Ici x₁, x ^ a * N x ≤ M := by
-    refine fun x hx ↦ le_of_mem_Ici_of_map_mul_le (g := fun y ↦ y ^ a * N y) hC hx₁0
+    refine fun x hx ↦ TauCeti.le_of_mem_Ici_of_map_mul_le (g := fun y ↦ y ^ a * N y) hC hx₁0
       (fun y hy ↦ ?_) (fun y hy ↦ ?_) hx
     · have hy0 : 0 ≤ y := hx₁0.le.trans hy
       rw [mul_rpow (zero_lt_one.trans hC).le hy0]
