@@ -37,15 +37,12 @@ that, for every initial probability measure `ν`, the image path `n ↦ f (X n)`
 * `ProbabilityTheory.Kernel.isStronglyLumpable_iff`: on a countable target space with measurable
   singletons, the Kemeny–Snell criterion characterizing strong lumpability along a measurable map
   `f` by constancy of block transition probabilities on each fibre of `f`.
-* `ProbabilityTheory.Kernel.IsReversible.map_of_map_apply` and
-  `ProbabilityTheory.Kernel.IsIrreducible.map_of_map_apply`: on arbitrary measurable spaces, a
-  measurable map `f` intertwining rows preserves reversibility and (when `f` is surjective)
-  counting-measure irreducibility.
 * `ProbabilityTheory.Kernel.IsLumping.invariant_map`,
   `ProbabilityTheory.Kernel.IsLumping.isReversible_map`,
+  `ProbabilityTheory.Kernel.IsLumping.isIrreducible_map`,
   `ProbabilityTheory.Kernel.IsLumping.isIrreducible`: on a countable target space with measurable
   singletons, a lumping along a measurable map `f` preserves invariance, reversibility, and (when
-  `f` is surjective) counting-measure irreducibility.
+  `f` is surjective) irreducibility.
 * `ProbabilityTheory.Kernel.IsLumping.charpoly_dvd`: for a finite kernel lumped along a surjective
   map between finite spaces, the characteristic polynomial of the lumped transition matrix divides
   that of the original transition matrix.
@@ -109,6 +106,13 @@ theorem IsLumping.map_markovChainLaw [Countable T] [MeasurableSingletonClass T]
     (markovChainLaw ν κ).map (fun ω n ↦ f (ω n)) = markovChainLaw (ν.map f) κ' :=
   ν.markovChainLaw_map_comp κ κ' hf (h.map_apply hf)
 
+/-- The time-one marginal of the Markov chain started from `Measure.dirac x` is the one-step
+transition measure `κ x`. -/
+theorem markovChainLaw_dirac_map_eval_one (κ : Kernel S S) [IsMarkovKernel κ] (x : S) :
+    (markovChainLaw (Measure.dirac x) κ).map (fun ω : ℕ → S ↦ ω 1) = κ x := by
+  rw [markovChainLaw_map_eval_succ, markovChainLaw_map_eval_zero,
+    Measure.dirac_bind κ.measurable]
+
 /-- **The Kemeny–Snell criterion.** A Markov kernel `κ` is strongly lumpable along a measurable
 map `f : S → T` (with `T` countable and having measurable singletons) if and only if any two
 states in the same fibre of `f` have the same probability of stepping into every fibre of `f`. -/
@@ -126,9 +130,8 @@ theorem isStronglyLumpable_iff [Countable T] [MeasurableSingletonClass T]
           f ∘ (fun ω : ℕ → S ↦ ω 1) := rfl
       rw [Measure.map_map (measurable_pi_apply 1) (by fun_prop), hcomp,
         ← Measure.map_map hf (measurable_pi_apply 1),
-        markovChainLaw_map_eval_succ, markovChainLaw_map_eval_zero,
-        Measure.dirac_bind κ.measurable, Measure.map_dirac' hf, markovChainLaw_map_eval_succ,
-        markovChainLaw_map_eval_zero, Measure.dirac_bind κ'.measurable] at heval
+        markovChainLaw_dirac_map_eval_one, Measure.map_dirac' hf,
+        markovChainLaw_dirac_map_eval_one] at heval
       exact heval
     have h1 := congrArg (fun μ : Measure T ↦ μ {t}) (hstep x)
     have h2 := congrArg (fun μ : Measure T ↦ μ {t}) (hstep x')
@@ -154,38 +157,7 @@ end Basic
 section Inheritance
 
 variable {S T : Type*} [MeasurableSpace S] [MeasurableSpace T]
-
-/-- Pushing a reversible measure forward along a measurable map `f` intertwining the rows
-`(κ x).map f = κ' (f x)` produces a measure with respect to which `κ'` is reversible. -/
-theorem IsReversible.map_of_map_apply {κ : Kernel S S} {κ' : Kernel T T} {π : Measure S}
-    (hrev : κ.IsReversible π) {f : S → T} (hf : Measurable f)
-    (h : ∀ x, (κ x).map f = κ' (f x)) :
-    κ'.IsReversible (π.map f) := by
-  intro A B hA hB
-  rw [setLIntegral_map hA (κ'.measurable_coe hB) hf,
-    setLIntegral_map hB (κ'.measurable_coe hA) hf]
-  have hrow (C : Set T) (hC : MeasurableSet C) (x : S) : κ' (f x) C = κ x (f ⁻¹' C) := by
-    rw [← h x, Measure.map_apply hf hC]
-  simp_rw [hrow B hB, hrow A hA]
-  exact hrev (hf hA) (hf hB)
-
-/-- Pushing forward along a measurable surjection `f` intertwining the rows
-`(κ x).map f = κ' (f x)` preserves irreducibility with respect to the counting measure. -/
-theorem IsIrreducible.map_of_map_apply {κ : Kernel S S} {κ' : Kernel T T}
-    (hirr : κ.IsIrreducible Measure.count) {f : S → T} (hf : Measurable f)
-    (h : ∀ x, (κ x).map f = κ' (f x)) (hsurj : Function.Surjective f) :
-    κ'.IsIrreducible Measure.count := ⟨fun A hA hApos a ↦ by
-  obtain ⟨x, rfl⟩ := hsurj a
-  obtain ⟨b, hb⟩ := MeasureTheory.nonempty_of_measure_ne_zero hApos.ne'
-  obtain ⟨y, rfl⟩ := hsurj b
-  have hpre : 0 < Measure.count (f ⁻¹' A) := by
-    rw [Measure.count_apply (hf hA), pos_iff_ne_zero]
-    simp [Set.Nonempty.ne_empty (⟨y, hb⟩ : (f ⁻¹' A).Nonempty)]
-  obtain ⟨n, hn⟩ := hirr.irreducible (hf hA) hpre x
-  refine ⟨n, ?_⟩
-  rwa [← map_pow_apply_of_map_apply hf h n x, Measure.map_apply hf hA]⟩
-
-variable [Countable T] [MeasurableSingletonClass T]
+  [Countable T] [MeasurableSingletonClass T]
 
 /-- On a countable target space with measurable singletons, a lumping along a measurable map `f`
 sends every `κ`-invariant measure to a `κ'`-invariant measure. -/
@@ -203,12 +175,20 @@ theorem IsLumping.isReversible_map {κ : Kernel S S} {f : S → T} {κ' : Kernel
   hrev.map_of_map_apply hf (h.map_apply hf)
 
 /-- On a countable target space with measurable singletons, a lumping along a surjective measurable
+map `f` transports `φ`-irreducibility to `(φ.map f)`-irreducibility. -/
+theorem IsLumping.isIrreducible_map {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
+    (h : κ.IsLumping f κ') (hf : Measurable f) {φ : Measure S}
+    (hirr : κ.IsIrreducible φ) (hsurj : Function.Surjective f) :
+    κ'.IsIrreducible (φ.map f) :=
+  hirr.map_of_map_apply hf (h.map_apply hf) hsurj
+
+/-- On a countable target space with measurable singletons, a lumping along a surjective measurable
 map `f` preserves irreducibility with respect to the counting measure. -/
 theorem IsLumping.isIrreducible {κ : Kernel S S} {f : S → T} {κ' : Kernel T T}
     (h : κ.IsLumping f κ') (hf : Measurable f)
     (hirr : κ.IsIrreducible Measure.count) (hsurj : Function.Surjective f) :
     κ'.IsIrreducible Measure.count :=
-  hirr.map_of_map_apply hf (h.map_apply hf) hsurj
+  hirr.count_map_of_map_apply hf (h.map_apply hf) hsurj
 
 end Inheritance
 
