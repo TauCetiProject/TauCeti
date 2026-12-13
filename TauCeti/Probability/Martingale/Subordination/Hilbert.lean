@@ -12,6 +12,7 @@ public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Subordination
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 
 /-!
@@ -20,7 +21,7 @@ import Mathlib.MeasureTheory.SpecificCodomains.Pi
 Domination of the initial norm and of every jump norm through a finite horizon implies
 the terminal Lᵖ comparison with coefficient `max p (Real.conjExponent p) - 1`.
 The two martingales may take values in different Hilbert spaces, and their ranges need
-not be finite. Only the terminal value of the dominating martingale must belong to Lᵖ.
+not be finite. The terminal estimate also allows infinite Lᵖ seminorms.
 No sigma-finiteness assumption is needed for ordinary martingales. The version for
 martingales on a cover assumes a sigma-finite initial conditioning level and also allows
 levels outside L¹ on infinite measure spaces.
@@ -112,23 +113,14 @@ theorem integral_burkholderU_le_of_subordinate_increment
     have hs (n : ℕ) : MeasurableSet[F i] (s n) :=
       measurableSet_le ((hf.stronglyAdapted i).burkholderSlope
         (hg.stronglyAdapted i) p).norm.measurable measurable_const
-    have hsmono : Monotone s := by
-      intro n k hnk ω hω
-      simp only [s, mem_ofPred_eq] at hω ⊢
-      exact le_trans hω (Nat.cast_le.mpr hnk)
-    have hsall : ⋃ n, s n = univ := by
-      apply eq_univ_of_forall
-      intro ω
-      obtain ⟨n, hn⟩ := exists_nat_gt ‖burkholderSlope p (f i ω) (g i ω)‖
-      exact mem_iUnion.mpr ⟨n, hn.le⟩
+    have hc : AECover μ atTop s := ⟨.of_forall fun ω ↦
+      tendsto_natCast_atTop_atTop.eventually_ge_atTop
+        ‖burkholderSlope p (f i ω) (g i ω)‖, fun n ↦ F.le i _ (hs n)⟩
     have hUi := (hf.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hfj).integrable_burkholderU
       hp.le (hg.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hgj)
     have hUj := hfj.integrable_burkholderU hp.le hgj
-    have hlim (u : Ω → ℝ) (hu : Integrable u μ) :
-        Tendsto (fun n ↦ ∫ ω in s n, u ω ∂μ) atTop (𝓝 (∫ ω, u ω ∂μ)) := by
-      simpa only [hsall, Measure.restrict_univ] using
-        tendsto_setIntegral_of_monotone (fun n ↦ F.le i _ (hs n)) hsmono hu.integrableOn
-    exact le_of_tendsto_of_tendsto (hlim _ hUj) (hlim _ hUi) (.of_forall fun n ↦
+    exact le_of_tendsto_of_tendsto (hc.integral_tendsto_of_countably_generated hUj)
+      (hc.integral_tendsto_of_countably_generated hUi) (.of_forall fun n ↦
       hf.setIntegral_burkholderU_le_of_bounded_support hg hp hij hUi hUj hsub (hs n)
         (Nat.cast_nonneg n) (fun _ hω ↦ hω))
   · have hzeroF := hf.ae_eq_zero_of_not_sigmaFinite hσ
@@ -166,29 +158,31 @@ theorem integral_burkholderU_le_initial_of_subordinate_increments
 
 /-- For Hilbert-valued martingales, initial norm domination and subordinate jumps give
 the terminal Lᵖ estimate with coefficient `max p (Real.conjExponent p) - 1` for p > 1.
-Only the dominating terminal value is required to lie in Lᵖ. The ambient measure may
-be infinite, and the conditioning measures need not be sigma-finite. -/
+The seminorms may be infinite. The ambient measure may be infinite, and the conditioning
+measures need not be sigma-finite. -/
 theorem eLpNorm_le_of_differential_subordination
     (hf : Martingale f F μ) (hg : Martingale g F μ)
     {p : ℝ} (hp : 1 < p) {n : ℕ}
-    (hL : MemLp (f n) (.ofReal p) μ)
     (h₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ ‖f 0 ω‖)
     (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
     eLpNorm (g n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
+  by_cases htop : eLpNorm (f n) (.ofReal p) μ = ∞
+  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr
+      (sub_pos.mpr (lt_max_of_lt_left hp))).ne']
+    exact le_top
+  have hL : MemLp (f n) (.ofReal p) μ :=
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp))).2
+      (lt_top_iff_ne_top.mpr htop)
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
   have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
-  have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ := by
-    induction j with
-    | zero =>
-      exact (hfm 0 (Nat.zero_le n)).of_le
-        ((hg.stronglyAdapted 0).mono (F.le 0)).aestronglyMeasurable h₀
-    | succ j ih =>
-      have hjn : j ≤ n := by omega
-      have hd := ((hfm (j + 1) hj).sub (hfm j hjn)).of_le
-        ((hg.integrable (j + 1)).sub (hg.integrable j)).aestronglyMeasurable
-        (hsub j (by omega))
-      simpa only [add_sub_cancel] using (ih hjn).add hd
+  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
+    (hg.integrable 0).aestronglyMeasurable h₀
+  have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ :=
+    TauCeti.memLp_of_dominated_succ (Nat.zero_le j)
+      (fun k _ hk ↦ hfm k (hk.trans hj))
+      (fun k _ _ ↦ ((hg.integrable (k + 1)).sub (hg.integrable k)).aestronglyMeasurable)
+      hgm₀ (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
   have hgn := hgm n le_rfl
   have hnonpos := (hf.integral_burkholderU_le_initial_of_subordinate_increments
     hg hp hL hgn hsub).trans
@@ -220,15 +214,26 @@ jump norms through `n` gives the coefficient `max p (Real.conjExponent p) - 1`. 
 theorem eLpNorm_le_of_differential_subordination
     (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
     [SigmaFinite (μ.trim (F.le 0))] {p : ℝ} (hp : 1 < p) {n : ℕ}
-    (hL : MemLp (f n) (.ofReal p) μ)
     (h₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ ‖f 0 ω‖)
     (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
     eLpNorm (g n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
+  by_cases htop : eLpNorm (f n) (.ofReal p) μ = ∞
+  · rw [htop, ENNReal.mul_top (ENNReal.ofReal_pos.mpr
+      (sub_pos.mpr (lt_max_of_lt_left hp))).ne']
+    exact le_top
+  have hL : MemLp (f n) (.ofReal p) μ :=
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr (zero_lt_one.trans hp))).2
+      (lt_top_iff_ne_top.mpr htop)
   let : SigmaFiniteFiltration μ F := ⟨fun j ↦
     sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
-  have hm := hf.memLp_of_differential_subordination hg hp₁ hL h₀ hsub
+  have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
+  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
+    ((hg.stronglyAdapted 0).mono (F.le 0)).aestronglyMeasurable h₀
+  have hgm (j : ℕ) (hj : j ≤ n) :=
+    hf.memLp_of_dominated_succ hg (Nat.zero_le j) hp₁ (hfm j hj) hgm₀
+      (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
   let A := spanningSets (μ.trim (F.le 0))
   have hA (k : ℕ) : MeasurableSet[F 0] (A k) := measurableSet_spanningSets _ k
   apply eLpNorm_le_of_forall_eLpNorm_indicator_le
@@ -244,11 +249,10 @@ theorem eLpNorm_le_of_differential_subordination
     have hfr := (hf.comp ht).restrict hAm
     have hgr := (hg.comp ht).restrict hAm
     have hford := (martingaleOnCover_iff (fun j ↦
-      ((hm (t j) (min_le_right j n)).1.restrict (A k)).integrable hp₁)).mp hfr
+      ((hfm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hfr
     have hgord := (martingaleOnCover_iff (fun j ↦
-      ((hm (t j) (min_le_right j n)).2.restrict (A k)).integrable hp₁)).mp hgr
+      ((hgm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hgr
     have htest := hford.eLpNorm_le_of_differential_subordination hgord hp (n := n)
-      (by simpa only [t, Nat.min_self] using hL.restrict (A k))
       (by simpa only [t, zero_min] using ae_restrict_of_ae h₀)
       (fun j hj ↦ by simpa only [t, Nat.min_eq_left (by omega : j + 1 ≤ n),
         Nat.min_eq_left (by omega : j ≤ n)] using ae_restrict_of_ae (hsub j hj))

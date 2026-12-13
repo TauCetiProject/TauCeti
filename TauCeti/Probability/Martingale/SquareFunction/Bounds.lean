@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.SquareFunction.Basic
 public import TauCeti.Probability.Martingale.TypeCotype.OnCover
 import TauCeti.Probability.Martingale.Subordination.Hilbert
-import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
 /-!
 # Hilbert-valued martingale square-function inequalities
@@ -48,7 +47,7 @@ namespace TauCeti
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-private theorem hilbert_square_function_finite {S : Type*} [Finite S] [MeasurableSpace S]
+private theorem hilbert_square_function_finite {S : Type*} [MeasurableSpace S]
     {μ : Measure S} [IsFiniteMeasure μ] {F : Filtration ℕ ‹MeasurableSpace S›}
     {f : ℕ → S → H} (hf : Martingale f F μ) {p : ℝ} (hp : 1 < p) (n : ℕ) :
     eLpNorm (jumpNorm f n 2) (.ofReal p) μ ≤
@@ -69,13 +68,9 @@ private theorem hilbert_square_function_finite {S : Type*} [Finite S] [Measurabl
   constructor
   · rw [← hnorm]
     exact hf.eLpNorm_le_of_differential_subordination hg hp
-      ((((hf.stronglyAdapted n).mono (F.le n)).memLp_iff_eq_top_or_integrable
-        (Set.finite_range _)).2 (Or.inr (hf.integrable n)))
       (.of_forall fun ω ↦ (hzero ω).le) (fun j hj ↦ .of_forall fun ω ↦ (hjump j hj ω).le)
   · rw [← hnorm]
     exact hg.eLpNorm_le_of_differential_subordination hf hp
-      ((((hg.stronglyAdapted n).mono (F.le n)).memLp_iff_eq_top_or_integrable
-        (Set.finite_range _)).2 (Or.inr (hg.integrable n)))
       (.of_forall fun ω ↦ (hzero ω).ge) (fun j hj ↦ .of_forall fun ω ↦ (hjump j hj ω).ge)
 
 /-- A real Hilbert space has martingale type `2` at every outer exponent `p > 1`,

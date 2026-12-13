@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Martingale.PaleyWalsh.Cube
 import Mathlib.Analysis.InnerProductSpace.Completion
 import TauCeti.Probability.Martingale.Subordination.Hilbert
-import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Independence.FairBits
 
@@ -61,10 +60,7 @@ private theorem eLpNorm_paleyWalshCube_le_of_norm_le_complete
   have hg := (martingale_paleyWalshProcess hr hind hfair y w).comp
     Int.natCast_strictMono.monotone
   have hbound := hf.eLpNorm_le_of_differential_subordination hg hp
-    (n := n) ((((hf.stronglyAdapted n).mono
-      (((binaryFiltration hr).comp
-        Int.natCast_strictMono.monotone).le n)).memLp_iff_eq_top_or_integrable
-      (finite_range_paleyWalshProcess r x v n)).2 (Or.inr (hf.integrable n)))
+    (n := n)
     (.of_forall fun ω ↦ by simpa [paleyWalshProcess_of_nonpos] using hxy)
     (fun j hj ↦ .of_forall fun ω ↦ by
       simp only [Nat.cast_add, Nat.cast_one, paleyWalshProcess_natCast_add_one]

@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Nonsplitting
 public import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.MeasureTheory.Function.LpSeminorm.Subordination
 
 /-!
 # Martingales with relatively σ-integrable levels
@@ -180,33 +181,9 @@ theorem memLp_of_dominated_succ {K : Type*} [NormedAddCommGroup K] [NormedSpace 
     (hsub : ∀ j, a ≤ j → succ j ≤ b →
       ∀ᵐ ω ∂μ, ‖g (succ j) ω - g j ω‖ ≤ ‖f (succ j) ω - f j ω‖) :
     MemLp (g b) p μ := by
-  have hfm (j : ι) (hj : j ≤ b) := hf.memLp_of_le hj hp hfb
-  refine Succ.rec (P := fun j _ ↦ j ≤ b → MemLp (g j) p μ) (fun _ ↦ hga) ?_ hab le_rfl
-  intro j haj ih hjb
-  have hj : j ≤ b := (le_succ j).trans hjb
-  have hd := ((hfm (succ j) hjb).sub (hfm j hj)).of_le
-    (hg.aestronglyMeasurable_sub _ _) (hsub j haj hjb)
-  simpa only [add_sub_cancel] using (ih hj).add hd
-
-/-- Initial norm domination and subordinate jumps through `n` imply that both martingales
-belong to `Lᵖ` at every time through `n`, if the dominating terminal value does. This holds
-for `1 ≤ p ≤ ∞` on a sigma-finite initial conditioning level; the target spaces may differ. -/
-theorem memLp_of_differential_subordination {K : Type*}
-    [NormedAddCommGroup K] [NormedSpace ℝ K]
-    {F : Filtration ℕ m} {f : ℕ → Ω → E} {g : ℕ → Ω → K}
-    (hf : MartingaleOnCover f F μ) (hg : MartingaleOnCover g F μ)
-    [SigmaFinite (μ.trim (F.le 0))] {p : ℝ≥0∞} (hp : 1 ≤ p) {n : ℕ}
-    (hL : MemLp (f n) p μ) (h₀ : ∀ᵐ ω ∂μ, ‖g 0 ω‖ ≤ ‖f 0 ω‖)
-    (hsub : ∀ j < n, ∀ᵐ ω ∂μ, ‖g (j + 1) ω - g j ω‖ ≤ ‖f (j + 1) ω - f j ω‖) :
-    ∀ j ≤ n, MemLp (f j) p μ ∧ MemLp (g j) p μ := by
-  let : SigmaFiniteFiltration μ F := ⟨fun j ↦
-    sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
-  have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp hL
-  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
-    ((hg.stronglyAdapted 0).mono (F.le 0)).aestronglyMeasurable h₀
-  exact fun j hj ↦ ⟨hfm j hj,
-    hf.memLp_of_dominated_succ hg (Nat.zero_le j) hp (hfm j hj) hgm₀
-      (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))⟩
+  exact TauCeti.memLp_of_dominated_succ hab
+    (fun j _ hj ↦ hf.memLp_of_le hj hp hfb)
+    (fun j _ _ ↦ hg.aestronglyMeasurable_sub (succ j) j) hga hsub
 
 /-- Over every set of an earlier level, the integral of the norm is bounded by that at any later
 level. -/
