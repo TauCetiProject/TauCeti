@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.GlobalDimension
 
 Over a left perfect ring `A` (`TauCeti.IsLeftPerfectRing A`), every flat left module is
 projective, so flat and projective dimensions of left modules agree
-(`TauCeti.IsLeftPerfectRing.flatDimension_eq_projectiveDimension`, Bass) and the left global
+(`ModuleCat.flatDimension_eq_projectiveDimension_of_isLeftPerfectRing`, Bass) and the left global
 dimension of `A` is its weak global dimension
 (`TauCeti.globalDimension_eq_weakGlobalDimension_of_isLeftPerfectRing`). As the weak global
 dimension does not distinguish left and right modules, the left and right global dimensions of a
@@ -36,7 +36,7 @@ equivalence, and taking suprema gives the equality of global and weak global dim
 
 ## Main results
 
-* `TauCeti.IsLeftPerfectRing.flatDimension_eq_projectiveDimension`: over a left perfect ring,
+* `ModuleCat.flatDimension_eq_projectiveDimension_of_isLeftPerfectRing`: over a left perfect ring,
   every left module has equal flat and projective dimensions.
 * `TauCeti.globalDimension_eq_weakGlobalDimension_of_isLeftPerfectRing`: the left global
   dimension of a left perfect ring is its weak global dimension.
@@ -60,13 +60,15 @@ open scoped SmallModel
 
 universe v u
 
-namespace TauCeti
+namespace ModuleCat
+
+open TauCeti
 
 variable {A : Type u} [Ring A] [Small.{v} A] [IsLeftPerfectRing A]
 
 /-- **Bass.** Over a left perfect ring, every left module has equal flat and projective
 dimensions. -/
-theorem IsLeftPerfectRing.flatDimension_eq_projectiveDimension (M : ModuleCat.{v} A) :
+theorem flatDimension_eq_projectiveDimension_of_isLeftPerfectRing (M : ModuleCat.{v} A) :
     flatDimension M = projectiveDimension M := by
   -- The small model in `v` of `SingleObj Aᵐᵒᵖ` embeds into the left perfect `SingleObj Aᵐᵒᵖ`.
   have : IsLeftPerfectCategory (SmallModel.{v} (SingleObj Aᵐᵒᵖ)) :=
@@ -74,12 +76,18 @@ theorem IsLeftPerfectRing.flatDimension_eq_projectiveDimension (M : ModuleCat.{v
   rw [flatDimension_eq_smallModel, IsLeftPerfectCategory.flatDimension_eq_projectiveDimension,
     (moduleCatEquivModCatSmallModel.{v} A).projectiveDimension_functor_obj]
 
+end ModuleCat
+
+namespace TauCeti
+
+variable {A : Type u} [Ring A] [Small.{v} A] [IsLeftPerfectRing A]
+
 variable (A) in
 /-- **The global dimension of a left perfect ring is its weak global dimension.** -/
 theorem globalDimension_eq_weakGlobalDimension_of_isLeftPerfectRing :
     globalDimension.{v} A = weakGlobalDimension.{v} A := by
   simp only [Abelian.globalDimension_def, weakGlobalDimension_def,
-    IsLeftPerfectRing.flatDimension_eq_projectiveDimension]
+    ModuleCat.flatDimension_eq_projectiveDimension_of_isLeftPerfectRing]
 
 variable (A) in
 /-- **A left and right perfect ring has equal left and right global dimensions**, both equal to
