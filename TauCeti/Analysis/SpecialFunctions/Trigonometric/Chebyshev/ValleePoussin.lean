@@ -10,6 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series
 import Mathlib.Algebra.BigOperators.Expect
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.FejerSum
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.LevelSet
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The de la Vallée Poussin mean of Chebyshev projections
@@ -100,10 +102,29 @@ private theorem integral_chebyshevFejerKernel (n : ℕ) (t : ℝ) :
   simpa [hproj] using h.symm
 
 /-- The unnormalized Fejér sum of `n` Chebyshev projections is bounded by `n * M` on `[-1, 1]`
-when `‖f‖ ≤ M` there and `f ∘ cos` is interval integrable on `[0, π]`. -/
-theorem norm_sum_chebyshevProj_le (hf : IntervalIntegrable (fun s ↦ f (cos s)) volume 0 π)
-    (hM : ∀ y ∈ Set.Icc (-1) 1, ‖f y‖ ≤ M) (n : ℕ) (hx : x ∈ Set.Icc (-1) 1) :
+when `‖f‖ ≤ M` there. Under this bound, if `f ∘ cos` is not interval integrable on `[0, π]`,
+all Chebyshev coefficients vanish. -/
+theorem norm_sum_chebyshevProj_le (hM : ∀ y ∈ Set.Icc (-1) 1, ‖f y‖ ≤ M)
+    (n : ℕ) (hx : x ∈ Set.Icc (-1) 1) :
     ‖∑ k ∈ range n, chebyshevProj f k x‖ ≤ n * M := by
+  by_cases hf : IntervalIntegrable (fun s ↦ f (cos s)) volume 0 π
+  case neg =>
+    -- Each cosine weight is nonzero almost everywhere, so it cannot restore measurability.
+    have hzero (j : ℕ) : chebyshevCoeff f j = 0 := by
+      rw [chebyshevCoeff_def, intervalIntegral.integral_undef, smul_zero]
+      intro hj
+      have hcos : ∀ᵐ s : ℝ, cos (j * s) ≠ 0 := by
+        by_cases hj₀ : j = 0
+        · simp [hj₀]
+        have hjℝ : (j : ℝ) ≠ 0 := by exact_mod_cast hj₀
+        exact ((countable_setOf_cos_eq 0).preimage (mul_right_injective₀ hjℝ)).ae_notMem volume
+      apply hf
+      refine (intervalIntegrable_const (c := M)).mono_fun' ?_
+        (.of_forall fun s ↦ hM _ (cos_mem_Icc s))
+      exact (aestronglyMeasurable_fun_smul_iff₀ (by fun_prop) (ae_restrict_of_ae hcos)).mp
+        hj.aestronglyMeasurable_restrict_uIoc
+    simpa [chebyshevProj_def, hzero] using
+      mul_nonneg (Nat.cast_nonneg (α := ℝ) n) ((norm_nonneg _).trans (hM x hx))
   obtain ⟨t, _, rfl⟩ := Real.surjOn_cos hx
   rw [sum_chebyshevProj_cos_eq_integral hf]
   calc
@@ -196,8 +217,9 @@ theorem valleePoussinMean_sub (n : ℕ) (hf : IntervalIntegrable (fun s ↦ f (c
 /-- The mean commutes with scalar multiplication by a compatible normed division ring. -/
 @[simp]
 theorem valleePoussinMean_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
-    [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (n : ℕ) :
+    [NormSMulClass 𝕜 E] (c : 𝕜) (f : ℝ → E) (n : ℕ) :
     valleePoussinMean (c • f) n = c • valleePoussinMean f n := by
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   funext x
   simp [valleePoussinMean_def, smul_sum, smul_comm _ c]
 
@@ -236,9 +258,9 @@ theorem valleePoussinMean_eval_of_degree_le (hn : 0 < n) {p : ℝ[X]} (hp : p.de
     (expect_congr rfl h).trans (expect_const hne (p.eval x))
 
 /-- A bound `M` for `‖f‖` on `[-1, 1]` gives the bound `3M` for every de la Vallée Poussin
-mean there, provided `f ∘ cos` is interval integrable on `[0, π]`. -/
-theorem norm_valleePoussinMean_le (hf : IntervalIntegrable (fun s ↦ f (cos s)) volume 0 π)
-    (hM : ∀ y ∈ Set.Icc (-1) 1, ‖f y‖ ≤ M) (n : ℕ) (hx : x ∈ Set.Icc (-1) 1) :
+mean there. -/
+theorem norm_valleePoussinMean_le (hM : ∀ y ∈ Set.Icc (-1) 1, ‖f y‖ ≤ M)
+    (n : ℕ) (hx : x ∈ Set.Icc (-1) 1) :
     ‖valleePoussinMean f n x‖ ≤ 3 * M := by
   have hM₀ := (norm_nonneg _).trans (hM x hx)
   rcases n.eq_zero_or_pos with rfl | hn
@@ -247,7 +269,7 @@ theorem norm_valleePoussinMean_le (hf : IntervalIntegrable (fun s ↦ f (cos s))
   rw [valleePoussinMean_def, sum_Ico_eq_sub _ (by omega), norm_smul,
     Real.norm_of_nonneg (by positivity)]
   refine (mul_le_mul_of_nonneg_left ((norm_sub_le _ _).trans (add_le_add
-    (norm_sum_chebyshevProj_le hf hM (2 * n) hx) (norm_sum_chebyshevProj_le hf hM n hx)))
+    (norm_sum_chebyshevProj_le hM (2 * n) hx) (norm_sum_chebyshevProj_le hM n hx)))
       (by positivity)).trans_eq ?_
   push_cast
   field_simp
@@ -271,7 +293,7 @@ theorem abs_sub_valleePoussinMean_le {f : ℝ → ℝ} (hf : ContinuousOn f (Set
   have hg : IntervalIntegrable (fun s ↦ g (cos s)) volume 0 π := by
     unfold g
     exact Continuous.intervalIntegrable (by fun_prop) _ _
-  have hmean := norm_valleePoussinMean_le (hf'.sub hg) herr n hx
+  have hmean := norm_valleePoussinMean_le herr n hx
   have hid : f x - valleePoussinMean f n x = (f - g) x - valleePoussinMean (f - g) n x := by
     rw [valleePoussinMean_sub n hf' hg, valleePoussinMean_eval_of_degree_le hn
       (natDegree_le_iff_degree_le.mp hp), Pi.sub_apply, Pi.sub_apply]
