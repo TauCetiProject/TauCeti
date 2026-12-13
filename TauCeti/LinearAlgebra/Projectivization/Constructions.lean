@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Collinear
 public import Mathlib.LinearAlgebra.Projectivization.Constructions
-import Mathlib.LinearAlgebra.Projectivization.Independence
 import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 
@@ -55,14 +54,12 @@ theorem cross_cross_rep_ne_zero {a b c d : ℙ F (Fin 3 → F)} (hab : a ≠ b) 
     (h : ¬ IsCollinear {a, b, c, d}) : (a.rep ⨯₃ b.rep) ⨯₃ (c.rep ⨯₃ d.rep) ≠ 0 := by
   intro h0
   rw [cross_cross_eq_smul_sub_smul', sub_eq_add_neg, ← neg_smul] at h0
-  have hind {x y : ℙ F (Fin 3 → F)} (hxy : x ≠ y) : LinearIndependent F ![x.rep, y.rep] := by
-    rw [← independent_mk_iff_LinearIndependent x.rep_ne_zero y.rep_ne_zero, mk_rep, mk_rep]
-    exact (independent_pair_iff_ne _ _).2 hxy
-  obtain ⟨hd, hc⟩ := LinearIndependent.pair_iff.1 (hind hcd) _ _ h0
+  obtain ⟨hd, hc⟩ := LinearIndependent.pair_iff.1 (linearIndependent_pair_iff_ne.2 hcd) _ _ h0
   have hspan (x : ℙ F (Fin 3 → F)) (hx : x.rep ⬝ᵥ a.rep ⨯₃ b.rep = 0) :
       x.submodule ≤ a.submodule ⊔ b.submodule :=
     (rep_mem_span_pair_iff_submodule_le a b x).1
-      ((TauCeti.triple_product_eq_zero_iff_mem_span_pair (hind hab)).1 hx)
+      ((TauCeti.triple_product_eq_zero_iff_mem_span_pair
+        (linearIndependent_pair_iff_ne.2 hab)).1 hx)
   refine h (isCollinear_of_forall_submodule_le a b ?_)
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
   exact ⟨le_sup_left, le_sup_right, hspan c (neg_eq_zero.1 hc),

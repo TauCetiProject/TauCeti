@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Algebra.BigOperators.Sym
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
 
 /-!
@@ -30,6 +29,7 @@ vectors give distinct forms.
   `Q v = Σ vᵢ² Q(eᵢ) + Σ_{i < j} vᵢ vⱼ polar Q eᵢ eⱼ`.
 * `QuadraticMap.ternary_coeffsFinThree`: each quadratic form on `R³` is `ternary` of its
   coefficient vector.
+* `QuadraticMap.coeffsFinThree_ternary`: the coefficient vector of `ternary c` is `c`.
 * `QuadraticMap.ternary_injective`: the coefficient vector of a quadratic form on `R³` is unique.
 
 The expansion `QuadraticMap.apply_fin_three` is the case `Fin 3` of
@@ -91,34 +91,45 @@ def coeffsFinThree (Q : QuadraticForm R (Fin 3 → R)) : Fin 6 → R :=
     polar Q (Pi.single 0 1) (Pi.single 1 1), polar Q (Pi.single 0 1) (Pi.single 2 1),
     polar Q (Pi.single 1 1) (Pi.single 2 1)]
 
+@[simp] theorem coeffsFinThree_apply_zero (Q : QuadraticForm R (Fin 3 → R)) :
+    coeffsFinThree Q 0 = Q (Pi.single 0 1) := by simp [coeffsFinThree]
+
+@[simp] theorem coeffsFinThree_apply_one (Q : QuadraticForm R (Fin 3 → R)) :
+    coeffsFinThree Q 1 = Q (Pi.single 1 1) := by simp [coeffsFinThree]
+
+@[simp] theorem coeffsFinThree_apply_two (Q : QuadraticForm R (Fin 3 → R)) :
+    coeffsFinThree Q 2 = Q (Pi.single 2 1) := by simp [coeffsFinThree]
+
+@[simp] theorem coeffsFinThree_apply_three (Q : QuadraticForm R (Fin 3 → R)) :
+    coeffsFinThree Q 3 = polar Q (Pi.single 0 1) (Pi.single 1 1) := by simp [coeffsFinThree]
+
+@[simp] theorem coeffsFinThree_apply_four (Q : QuadraticForm R (Fin 3 → R)) :
+    coeffsFinThree Q 4 = polar Q (Pi.single 0 1) (Pi.single 2 1) := by simp [coeffsFinThree]
+
+@[simp] theorem coeffsFinThree_apply_five (Q : QuadraticForm R (Fin 3 → R)) :
+    coeffsFinThree Q 5 = polar Q (Pi.single 1 1) (Pi.single 2 1) := by simp [coeffsFinThree]
+
+/-- Every quadratic form on `R³` is the form `ternary` of its coefficient vector
+`coeffsFinThree Q`. -/
+@[simp]
 theorem ternary_coeffsFinThree (Q : QuadraticForm R (Fin 3 → R)) :
     ternary (coeffsFinThree Q) = Q := by
   ext v
   rw [ternary_apply, apply_fin_three Q v]
-  simp only [coeffsFinThree, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val]
+  simp only [coeffsFinThree_apply_zero, coeffsFinThree_apply_one, coeffsFinThree_apply_two,
+    coeffsFinThree_apply_three, coeffsFinThree_apply_four, coeffsFinThree_apply_five]
   ring
+
+/-- The coefficient vector of the form `ternary c` is `c`. -/
+@[simp]
+theorem coeffsFinThree_ternary (c : Fin 6 → R) : coeffsFinThree (ternary c) = c := by
+  ext k
+  fin_cases k <;> simp [polar] <;> ring
 
 /-- A quadratic form on `R³` has one coefficient vector: the six monomials
 `x², y², z², xy, xz, yz` are linearly independent as functions on `R³`. -/
-theorem ternary_injective : Function.Injective (ternary : (Fin 6 → R) → QuadraticForm R _) := by
-  intro c d h
-  have e (v : Fin 3 → R) : ternary c v = ternary d v := by rw [h]
-  have e0 := e ![1, 0, 0]
-  have e1 := e ![0, 1, 0]
-  have e2 := e ![0, 0, 1]
-  have e3 := e ![1, 1, 0]
-  have e4 := e ![1, 0, 1]
-  have e5 := e ![0, 1, 1]
-  simp only [ternary_apply, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val, one_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_one,
-    mul_zero, add_zero, zero_add] at e0 e1 e2 e3 e4 e5
-  have h3 : c 3 = d 3 := by linear_combination e3 - e0 - e1
-  have h4 : c 4 = d 4 := by linear_combination e4 - e0 - e2
-  have h5 : c 5 = d 5 := by linear_combination e5 - e1 - e2
-  ext k
-  fin_cases k
-  exacts [e0, e1, e2, h3, h4, h5]
+theorem ternary_injective : Function.Injective (ternary : (Fin 6 → R) → QuadraticForm R _) :=
+  Function.LeftInverse.injective coeffsFinThree_ternary
 
 end CommRing
 
