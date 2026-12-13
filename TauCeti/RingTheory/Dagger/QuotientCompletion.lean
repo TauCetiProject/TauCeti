@@ -43,16 +43,19 @@ section Density
 
 variable {σ K : Type*} [NormedCommRing K] [IsUltrametricDist K]
 
+local notation "W" => washnitzerAlgebra σ K
+local notation "T" => IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))
+
 /-- Every Tate quotient class can be approximated by overconvergent quotient classes. -/
-theorem denseRange_quotientMap_toTate (I : Ideal (washnitzerAlgebra σ K)) :
-    DenseRange (quotientMapₐ (I.map (toTate σ K)) (toTate σ K) le_comap_map) :=
-  RingHom.denseRange_quotientMap (toTate σ K).toRingHom denseRange_toTate I
+theorem denseRange_quotientMap_toTate (I : Ideal W) :
+    DenseRange (quotientMapₐ (I.map (toTate σ K : W →+* T)) (toTate σ K) le_comap_map) :=
+  RingHom.denseRange_quotientMap (toTate σ K : W →+* T) denseRange_toTate I
 
 /-- The canonical map from a dagger presentation quotient to its affinoid quotient preserves
 residue Gauss distances. No reducedness hypothesis is needed. -/
-theorem isometry_quotientMap_toTate (I : Ideal (washnitzerAlgebra σ K)) :
-    Isometry (quotientMapₐ (I.map (toTate σ K)) (toTate σ K) le_comap_map) :=
-  RingHom.isometry_quotientMap (toTate σ K).toRingHom isometry_toTate denseRange_toTate I
+theorem isometry_quotientMap_toTate (I : Ideal W) :
+    Isometry (quotientMapₐ (I.map (toTate σ K : W →+* T)) (toTate σ K) le_comap_map) :=
+  RingHom.isometry_quotientMap (toTate σ K : W →+* T) isometry_toTate denseRange_toTate I
 
 end Density
 
@@ -65,23 +68,23 @@ local notation "T" => IsRestricted.subring (R := K) (fun _ : σ ↦ (1 : ℝ))
 /-- The metric completion of a dagger presentation quotient `W/I` is the affinoid quotient
 `T/IT`, as an algebra over the coefficient field. -/
 def washnitzerCompletionAlgEquiv (I : Ideal W) :
-    Completion (W ⧸ I) ≃ₐ[K] T ⧸ I.map (toTate σ K) :=
-  AlgHom.completionAlgEquiv (R := K) (A := W ⧸ I) (B := T ⧸ I.map (toTate σ K))
-    (quotientMapₐ (I.map (toTate σ K)) (toTate σ K) le_comap_map)
+    Completion (W ⧸ I) ≃ₐ[K] T ⧸ I.map (toTate σ K : W →+* T) :=
+  AlgHom.completionAlgEquiv (R := K) (A := W ⧸ I) (B := T ⧸ I.map (toTate σ K : W →+* T))
+    (quotientMapₐ (I.map (toTate σ K : W →+* T)) (toTate σ K) le_comap_map)
     I.isometry_quotientMap_toTate I.denseRange_quotientMap_toTate
 
 /-- The completion comparison extends the canonical map on every dagger quotient class. -/
 @[simp]
 theorem washnitzerCompletionAlgEquiv_coe (I : Ideal W) (x : W ⧸ I) :
     I.washnitzerCompletionAlgEquiv (x : Completion (W ⧸ I)) =
-      quotientMapₐ (I.map (toTate σ K)) (toTate σ K) le_comap_map x :=
+      quotientMapₐ (I.map (toTate σ K : W →+* T)) (toTate σ K) le_comap_map x :=
   AlgHom.completionAlgEquiv_coe _ _ _ x
 
 /-- The inverse comparison recovers the completion class of each dagger quotient class. -/
 @[simp]
 theorem washnitzerCompletionAlgEquiv_symm_quotientMap (I : Ideal W) (x : W ⧸ I) :
     I.washnitzerCompletionAlgEquiv.symm
-      (quotientMapₐ (I.map (toTate σ K)) (toTate σ K) le_comap_map x) =
+      (quotientMapₐ (I.map (toTate σ K : W →+* T)) (toTate σ K) le_comap_map x) =
         (x : Completion (W ⧸ I)) := by
   rw [← washnitzerCompletionAlgEquiv_coe, AlgEquiv.symm_apply_apply]
 
@@ -109,14 +112,14 @@ local notation "T" => IsRestricted.subring (R := K) (fun _ : Fin 1 ↦ (1 : ℝ)
 example (c : K) :
     (⊥ : Ideal W).washnitzerCompletionAlgEquiv
       (algebraMap K (W ⧸ (⊥ : Ideal W)) c : Completion (W ⧸ (⊥ : Ideal W))) =
-        algebraMap K (T ⧸ (⊥ : Ideal W).map (toTate (Fin 1) K)) c := by
+        algebraMap K (T ⧸ (⊥ : Ideal W).map (toTate (Fin 1) K : W →+* T)) c := by
   simp
 
 -- The full relation ideal gives the zero algebra, also after metric completion.
 example (x : Completion (W ⧸ (⊤ : Ideal W))) :
     (⊤ : Ideal W).washnitzerCompletionAlgEquiv x = 0 := by
-  have h : (⊤ : Ideal W).map (toTate (Fin 1) K) = ⊤ := Ideal.map_top _
-  have : Subsingleton (T ⧸ (⊤ : Ideal W).map (toTate (Fin 1) K)) := by
+  have h : (⊤ : Ideal W).map (toTate (Fin 1) K : W →+* T) = ⊤ := Ideal.map_top _
+  have : Subsingleton (T ⧸ (⊤ : Ideal W).map (toTate (Fin 1) K : W →+* T)) := by
     rw [h]
     infer_instance
   exact Subsingleton.elim _ _

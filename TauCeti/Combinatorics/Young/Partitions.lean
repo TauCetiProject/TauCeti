@@ -26,7 +26,9 @@ all (`YoungDiagram.sum_fin_rowLen_ofPartition`), the first `k` rows hold the `k`
 and any `k` rows numbered by parts hold at most as much as the first `k`), row- and column-length
 bounds for the special shapes `Nat.Partition.ones`,
 `Nat.Partition.indiscrete` and `Nat.Partition.singletonSecondRow`, the parts of
-`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, and the **shape
+`YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition` and the resulting count
+of the partitions whose diagram is the unique witness of a property
+(`YoungDiagram.sum_antidiagonal_card_filter_eq_one`), and the **shape
 partition** `TauCeti.shapePartition` of a Young diagram, a partition of `μ.card` itself rather
 than of a number equal to it, whose parts for the diagram of a partition `p` are those of `p`
 (`TauCeti.shapePartition_ofPartition_parts`).
@@ -165,6 +167,25 @@ theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n
 /-- The Young diagram construction is injective on partitions of a fixed size. -/
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)
+
+open Finset in
+/-- **Counting the partitions whose diagram is the unique witness of a property.** If exactly one
+Young diagram has the property `Q`, and it has at most `n` cells, then exactly one partition `ν` of
+a summand `m` of `n = r + m` has a Young diagram with the property `Q`. -/
+theorem sum_antidiagonal_card_filter_eq_one {n : ℕ} (Q : YoungDiagram → Prop) [DecidablePred Q]
+    (hQ : ∃! ν, Q ν) (hcard : ∀ ν, Q ν → ν.card ≤ n) :
+    ∑ p ∈ antidiagonal n, #{ν : p.2.Partition | Q (ofPartition ν)} = 1 := by
+  obtain ⟨ν₀, hν₀, huniq⟩ := hQ
+  -- Only the summand `m = ν₀.card` contributes.
+  rw [← sum_filter_of_ne (p := fun p => p.2 = ν₀.card) fun p _ hp => ?_,
+    HasAntidiagonal.filter_snd_eq_antidiagonal n ν₀.card, ite_eq_left (hcard ν₀ hν₀), sum_singleton,
+    ← Fintype.existsUnique_iff_card_one]
+  · refine ⟨ν₀.toPartition rfl, by beta_reduce; rwa [ofPartition_toPartition], fun ν hν => ?_⟩
+    refine ofPartition_injective ?_
+    rw [ofPartition_toPartition]
+    exact huniq _ hν
+  · obtain ⟨ν, hν⟩ := card_ne_zero.mp hp
+    rw [← huniq _ (mem_filter.mp hν).2, card_ofPartition]
 
 /-- **The rows of the Young diagram of the partition `(1ⁿ)`**: each of the first `n` rows is a
 single cell, and the other rows are empty. -/

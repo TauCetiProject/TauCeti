@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Conductor
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup
 
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -23,8 +23,8 @@ the complex units have no small subgroups; it therefore factors through a finite
 Conversely, the open kernel of a finite-order character contains the identity component.
 
 The proof uses the profiniteness established in
-`TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent` and the no-small-subgroups
-theorem `ContinuousMonoidHom.exists_mem_nhds_one_forall_le_ker`.
+`TauCeti.NumberTheory.NumberField.Global.Ideles.IdentityComponent.ClassGroup` and the
+no-small-subgroups theorem `ContinuousMonoidHom.exists_mem_nhds_one_forall_le_ker`.
 
 ## References
 

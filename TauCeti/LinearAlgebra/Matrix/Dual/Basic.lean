@@ -37,6 +37,8 @@ those of `f` (`LinearMap.toMatrix_eq_transpose_iff`). This is the converse readi
 * `TauCeti.isSymm_dotProductBilin`: the standard dot-product bilinear form is symmetric.
 * `TauCeti.linearIndependent_of_dotProduct_diagonal`: a family whose dot products against a second
   family vanish off the diagonal and are right-regular on it is linearly independent.
+* `Matrix.dotProductEquiv_transpose_mulVec`: dot-product duality turns multiplication by `Aᵀ`
+  into the dual map of multiplication by a rectangular matrix `A`.
 * `LinearEquiv.dotProductContragredient`: the contragredient of a linear equivalence for the dot
   product, characterized by `LinearEquiv.eq_dotProductContragredient_iff`, with matrix computed by
   `LinearEquiv.toMatrix'_dotProductContragredient`. Taking contragredients is involutive and
@@ -96,6 +98,19 @@ theorem linearIndependent_of_dotProduct_diagonal {κ ι R : Type*}
   exact hc j (by simpa only [hpair] using congrArg (· ⬝ᵥ w j) hfg)
 
 end TauCeti
+
+namespace Matrix
+
+/-- Dot-product duality turns multiplication by `Aᵀ` into the dual map of multiplication by
+`A`, for a rectangular matrix `A`. -/
+theorem dotProductEquiv_transpose_mulVec {m n R : Type*} [Fintype m] [DecidableEq m] [Fintype n]
+    [DecidableEq n] [CommSemiring R] (A : Matrix m n R) (y : m → R) :
+    dotProductEquiv R n (Aᵀ *ᵥ y) = (mulVecLin A).dualMap (dotProductEquiv R m y) := by
+  refine LinearMap.ext fun z ↦ ?_
+  simp only [dotProductEquiv_apply_apply, LinearMap.dualMap_apply, mulVecLin_apply]
+  rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
+
+end Matrix
 
 /-! ### The contragredient of a linear equivalence for the dot product -/
 

@@ -113,6 +113,27 @@ theorem residueProj_apply (w : HeightOneSpectrum (𝓞 E)) (g : integralAdelicUn
       GeneralLinearGroup.map (residue (w.adicCompletionIntegers E)) (integralProj E ι w g) :=
   (rfl)
 
+open FiniteAdeleRing in
+/-- The residue of an integral scalar matrix is the scalar matrix of the reduced idele. -/
+theorem residueProj_eq_scalar {g : integralAdelicUnitaryGroup E ι} {z : integralUnits (𝓞 E) E}
+    (hg : ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.scalar ι (z : (𝔸ᶠ[E])ˣ)) (v : HeightOneSpectrum (𝓞 E)) :
+    residueProj E ι v g = GeneralLinearGroup.scalar ι (v.integralUnitsReduction z) := by
+  let a : (v.adicCompletionIntegers E).unitGroup :=
+    ⟨unitsProj E v z, (Valuation.mem_unitGroup_iff _ Valued.v _).2 (by
+      rw [coe_unitsProj_apply]
+      exact mem_integralUnits_iff.1 z.property v)⟩
+  have hlocal : integralProj E ι v g =
+      GeneralLinearGroup.scalar ι ((v.adicCompletionIntegers E).unitGroupMulEquiv a) := by
+    rw [integralProj_eq_iff, finiteAdelicUnitaryGroup.proj_eq_scalar hg,
+      GeneralLinearGroup.map_scalar]
+    apply congrArg (GeneralLinearGroup.scalar ι) ∘ Units.ext
+    simp [a]
+  rw [residueProj_apply, hlocal, GeneralLinearGroup.map_scalar,
+    integralUnitsReduction_eq_of_unitsProj_eq v z a rfl]
+  exact congrArg (GeneralLinearGroup.scalar ι) (Units.ext
+    (ValuationSubring.coe_unitGroupToResidueFieldUnits_apply _ _).symm)
+
 /-- The reduction at `w` of the determinant of `k ∈ K₀` is the determinant of the reduction
 `k mod w`. -/
 @[simp]
@@ -146,6 +167,28 @@ theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
   rcases eq_or_ne i j with rfl | hij
   · simp
   · simp [one_apply_ne hij]
+
+/-- The reductions of an integral unitary matrix at conjugate places have the same order. -/
+theorem orderOf_residueProj_conjPlace (g : integralAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    orderOf (residueProj E ι w.conjPlace g) = orderOf (residueProj E ι w g) := by
+  have transfer (v : HeightOneSpectrum (𝓞 E)) (a : integralAdelicUnitaryGroup E ι)
+      (h : residueProj E ι v a = 1) : residueProj E ι v.conjPlace a = 1 := by
+    have hi : residueProj E ι v a⁻¹ = 1 := by rw [map_inv, h, inv_one]
+    apply residueProj_eq_one_iff.mpr
+    intro i j
+    let σ := adicCompletionCongr v v.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace v)
+    have h₁ : σ ((1 : Matrix ι ι (v.adicCompletion E)) j i) =
+        (1 : Matrix ι ι (v.conjPlace.adicCompletion E)) i j := by
+      by_cases hij : i = j <;> simp [Matrix.one_apply, hij, ne_comm]
+    rw [proj_conjPlace_apply, ← h₁, ← map_sub, valued_adicCompletionCongr, ← map_inv]
+    exact residueProj_eq_one_iff.mp hi j i
+  rw [orderOf_eq_orderOf_iff]
+  intro k
+  simp only [← map_pow]
+  refine ⟨fun h ↦ ?_, transfer w (g ^ k)⟩
+  have he := congrArg (fun v ↦ residueProj E ι v (g ^ k) = 1) (conjPlace_conjPlace w)
+  exact he.mp (transfer w.conjPlace (g ^ k) h)
 
 variable (E ι) in
 /-- The **reduction** `K₀ → ∏ᵢ GL_n(k_{wᵢ})` at a family `w` of finite places. -/
@@ -184,24 +227,20 @@ theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
 /-- An integral matrix inserted at a split place reduces to its residue matrix at that coordinate
 and to the identity at every other specified place, provided neither split component occurs
 elsewhere in the family. -/
-theorem residuePi_eq_mulSingle_ofSplitPlace {σ : Type*} [DecidableEq σ]
+@[simp]
+theorem residuePi_ofSplitPlace {σ : Type*} [DecidableEq σ]
     {w : σ → HeightOneSpectrum (𝓞 E)} {x : σ}
     (hw : ∀ j ≠ x, w j ≠ w x) (hc : ∀ j, (w x).conjPlace ≠ w j)
-    {k : GL ι ((w x).adicCompletionIntegers E)} {g : integralAdelicUnitaryGroup E ι}
-    (hg : (g : finiteAdelicUnitaryGroup E ι) = ofSplitPlace E ι (w x) (hc x)
-      (GeneralLinearGroup.map ((w x).adicCompletionIntegers E).subtype k)) :
-    residuePi E ι w g = Pi.mulSingle x (GeneralLinearGroup.map (residue _) k) := by
+    (k : GL ι ((w x).adicCompletionIntegers E)) :
+    residuePi E ι w (ofSplitPlace E ι (w x) (hc x) k) =
+      Pi.mulSingle x (GeneralLinearGroup.map (residue _) k) := by
   ext j : 1
   rw [residuePi_apply, residueProj_apply]
   by_cases hj : j = x
   · subst j
-    have hp : integralProj E ι (w x) g = k := integralProj_eq_iff.mpr (by
-      rw [hg, proj_ofSplitPlace_self])
-    rw [Pi.mulSingle_eq_same, hp]
-  · rw [Pi.mulSingle_eq_of_ne hj]
-    have hp : integralProj E ι (w j) g = 1 := integralProj_eq_iff.mpr (by
-      rw [hg, proj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one])
-    rw [hp, map_one]
+    rw [Pi.mulSingle_eq_same, integralProj_ofSplitPlace_self]
+  · rw [Pi.mulSingle_eq_of_ne hj,
+      integralProj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one]
 
 /-! ### Surjectivity of the reduction at split places -/
 
@@ -270,6 +309,30 @@ theorem coe_mem_residueLevel_iff {g : integralAdelicUnitaryGroup E ι} :
     (g : finiteAdelicUnitaryGroup E ι) ∈ residueLevel E ι w H ↔ residuePi E ι w g ∈ H :=
   mem_residueLevel_iff.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨g.property, h⟩⟩
 
+/-- If the level requires the identity at `w j` and the matrix reduces to the identity away from
+that conjugate pair at all tested places, its powers return to the level exactly at multiples
+of the order of its reduction at `w j`. -/
+theorem integralAdelicUnitaryGroup.pow_mem_residueLevel_iff_orderOf_residueProj_dvd
+    (g : integralAdelicUnitaryGroup E ι) (w : σ → HeightOneSpectrum (𝓞 E)) (j : σ)
+    {H : Subgroup (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))}
+    (hH : ∀ a ∈ H, a j = 1)
+    (hs : ∀ i, w i ≠ w j → w i ≠ (w j).conjPlace → residueProj E ι (w i) g = 1) (k : ℕ) :
+    (g : finiteAdelicUnitaryGroup E ι) ^ k ∈ residueLevel E ι w H ↔
+      orderOf (residueProj E ι (w j) g) ∣ k := by
+  rw [← Subgroup.coe_pow, coe_mem_residueLevel_iff]
+  constructor
+  · intro hm
+    simpa only [orderOf_dvd_iff_pow_eq_one, ← map_pow, residuePi_apply] using hH _ hm
+  · intro hj
+    suffices residuePi E ι w (g ^ k) = 1 by rw [this]; exact H.one_mem
+    funext i
+    rw [residuePi_apply, Pi.one_apply, map_pow, ← orderOf_dvd_iff_pow_eq_one]
+    rcases eq_or_ne (w i) (w j) with he | he
+    · rwa [he]
+    rcases eq_or_ne (w i) (w j).conjPlace with hc | hc
+    · rwa [hc, orderOf_residueProj_conjPlace]
+    simp [hs i he hc]
+
 variable (E ι w) in
 /-- `K_H` is contained in `K₀`. -/
 theorem residueLevel_le_integralAdelicUnitaryGroup (H) :
@@ -286,6 +349,12 @@ variable (E ι w) in
 @[simp]
 theorem residueLevel_top : residueLevel E ι w ⊤ = integralAdelicUnitaryGroup E ι := by
   rw [residueLevel, Subgroup.comap_top, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
+
+/-- The bottom residue level is the simultaneous reduction kernel, embedded into the finite
+adelic unitary group. -/
+theorem residueLevel_bot_eq_map_ker :
+    residueLevel E ι w ⊥ = (residuePi E ι w).ker.map (integralAdelicUnitaryGroup E ι).subtype := by
+  rw [residueLevel, MonoidHom.comap_bot]
 
 /-- **`K_H` contains the elements of `K₀` trivial at every `wᵢ`.** -/
 theorem inf_supportedOn_compl_le_residueLevel :
