@@ -114,11 +114,8 @@ carry the respective object properties to one another. -/
 theorem isCosemisimple_iff_of_equivalence {P : ObjectProperty C} {Q : ObjectProperty D}
     (e : C ≌ D) [e.functor.Additive] (hPQ : ∀ X, P X → Q (e.functor.obj X))
     (hQP : ∀ Y, Q Y → P (e.inverse.obj Y)) : P.IsCosemisimple ↔ Q.IsCosemisimple := by
-  have hI : P.factorIdeal = Q.factorIdeal.comap e.functor := by
-    refine le_antisymm (factorIdeal_le_comap e.functor hPQ) ?_
-    simpa only [MorphismIdeal.comap_functor_comap_inverse] using
-      MorphismIdeal.comap_mono e.functor (factorIdeal_le_comap e.inverse hQP)
-  let e' := MorphismIdeal.mapEquivalence e P.factorIdeal Q.factorIdeal hI
+  let e' := MorphismIdeal.mapEquivalence e P.factorIdeal Q.factorIdeal
+    (factorIdeal_eq_comap_of_equivalence e hPQ hQP)
   exact ⟨e'.inverse.jacobsonRadicalIdeal_eq_bot, e'.functor.jacobsonRadicalIdeal_eq_bot⟩
 
 end CategoryTheory.ObjectProperty

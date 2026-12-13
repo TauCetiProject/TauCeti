@@ -19,7 +19,7 @@ is read as the number `p 1`, so the Hamiltonian is `H(x, p) = |p 1|`.
 * Solving the equation almost everywhere does not make a function a viscosity solution. The
   function `w(t, x) = min(0, |x| − (2 − t))` is Lipschitz (`lipschitzWith_kinkFun`) and satisfies
   `−∂ₜw + |∂ₓw| = 0` off the lines `x = 0` and `|x| = 2 − t`
-  (`neg_timeDeriv_kinkFun_add_absHamiltonian_eq_zero`), but it is not a viscosity supersolution
+  (`neg_timeFDeriv_kinkFun_add_absHamiltonian_eq_zero`), but it is not a viscosity supersolution
   (`not_isViscositySupersolution_kinkFun`): at `(1, 0)` the test function `φ(t, x) = t − 2`
   touches it from below, with `∂ₜφ = 1` and `∂ₓφ = 0`, and `−1 + 0 < 0`.
 * The affine function `u(t, x) = x − (2 − t)` is a classical, hence a viscosity, solution
@@ -83,9 +83,9 @@ theorem lipschitzWith_kinkFun : LipschitzWith 2 kinkFun := by
 
 /-- Off the lines `x = 0` and `|x| = 2 − t`, the function `w(t, x) = min(0, |x| − (2 − t))`
 satisfies `−∂ₜw + |∂ₓw| = 0`. -/
-theorem neg_timeDeriv_kinkFun_add_absHamiltonian_eq_zero {z : ℝ × ℝ} (hx : z.2 ≠ 0)
+theorem neg_timeFDeriv_kinkFun_add_absHamiltonian_eq_zero {z : ℝ × ℝ} (hx : z.2 ≠ 0)
     (hk : |z.2| ≠ 2 - z.1) :
-    -timeDeriv kinkFun z + absHamiltonian z.2 (spaceDeriv kinkFun z) = 0 := by
+    -timeFDeriv kinkFun z.1 z.2 + absHamiltonian z.2 (spatialFDeriv kinkFun z.2 z.1) = 0 := by
   have hc : Continuous fun z : ℝ × ℝ ↦ |z.2| - (2 - z.1) := by fun_prop
   rcases hk.lt_or_gt with hlt | hgt
   · -- where `|x| < 2 − t` the function is `|x| − (2 − t)`, with derivative `(1, sign x)`
@@ -97,7 +97,7 @@ theorem neg_timeDeriv_kinkFun_add_absHamiltonian_eq_zero {z : ℝ × ℝ} (hx : 
           -ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
       ((hasDerivAt_abs hx).hasFDerivAt.comp z hasFDerivAt_snd |>.congr_fderiv (by ext <;> simp))
         |>.sub (hasFDerivAt_fst.const_sub 2)
-    rw [heq.timeDeriv_eq, heq.spaceDeriv_eq, hd.timeDeriv, hd.spaceDeriv,
+    rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, heq.fderiv_eq, hd.fderiv,
       absHamiltonian_apply]
     rcases hx.lt_or_gt with hneg | hpos
     · simp [_root_.sign_neg hneg]
@@ -106,27 +106,28 @@ theorem neg_timeDeriv_kinkFun_add_absHamiltonian_eq_zero {z : ℝ × ℝ} (hx : 
     have heq : kinkFun =ᶠ[𝓝 z] fun _ ↦ 0 := by
       filter_upwards [continuousAt_const.eventually_lt hc.continuousAt (sub_pos.mpr hgt)]
         with w hw using min_eq_left hw.le
-    rw [heq.timeDeriv_eq, heq.spaceDeriv_eq, timeDeriv_def, spaceDeriv_def, absHamiltonian_apply]
+    rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, heq.fderiv_eq, fderiv_fun_const,
+      absHamiltonian_apply]
     simp
 
 /-- The function `w(t, x) = min(0, |x| − (2 − t))` is not a viscosity supersolution of
 `−∂ₜw + |∂ₓw| = 0` on `(0, 2) × ℝ`: the test function `φ(t, x) = t − 2` touches it from below at
 `(1, 0)`, where `−∂ₜφ + |∂ₓφ| = −1 < 0`. -/
 theorem not_isViscositySupersolution_kinkFun :
-    ¬ IsViscositySupersolution absHamiltonian strip kinkFun := by
+    ¬ IsHamiltonJacobiViscositySupersolution absHamiltonian strip kinkFun := by
   intro h
   have hφ : HasFDerivAt (fun z : ℝ × ℝ ↦ z.1 - 2) (ContinuousLinearMap.fst ℝ ℝ ℝ) (1, 0) :=
     hasFDerivAt_fst.sub_const 2
   have hmin : IsLocalMinOn (fun z ↦ kinkFun z - (z.1 - 2)) strip (1, 0) := by
     refine IsMinOn.isLocalMinOn fun z hz ↦ ?_
     have ht := (mem_strip.mp hz).2
-    have : z.1 - 2 ≤ min 0 (|z.2| - (2 - z.1)) :=
+    have hz' : z.1 - 2 ≤ kinkFun z :=
       le_min (by linarith) (by linarith [abs_nonneg z.2])
-    simp only [kinkFun_apply]
-    norm_num
+    have h10 : kinkFun (1, 0) = -1 := by norm_num [kinkFun_apply]
+    change kinkFun (1, 0) - (1 - 2) ≤ kinkFun z - (z.1 - 2)
     linarith
-  have := h.nonneg (contDiff_fst.sub contDiff_const) (mem_strip.mpr (by norm_num)) hmin
-  rw [hφ.timeDeriv, hφ.spaceDeriv, absHamiltonian_apply] at this
+  have := h.zero_le (contDiff_fst.sub contDiff_const) (mem_strip.mpr (by norm_num)) hmin
+  rw [timeFDeriv_apply, spatialFDeriv_def, hφ.fderiv, absHamiltonian_apply] at this
   norm_num at this
 
 /-! ### Classical solutions -/
@@ -134,25 +135,25 @@ theorem not_isViscositySupersolution_kinkFun :
 /-- The affine function `u(t, x) = x − (2 − t)` is a viscosity solution of `−∂ₜu + |∂ₓu| = 0` on
 `(0, 2) × ℝ`, since it is a classical one. -/
 theorem isViscositySolution_affine :
-    IsViscositySolution absHamiltonian strip fun z ↦ z.2 - (2 - z.1) := by
-  rw [isViscositySolution_iff_of_contDiff isOpen_strip (by fun_prop)]
+    IsHamiltonJacobiViscositySolution absHamiltonian strip fun z ↦ z.2 - (2 - z.1) := by
+  rw [isHamiltonJacobiViscositySolution_iff_of_contDiff isOpen_strip (by fun_prop)]
   intro z _
   have hd : HasFDerivAt (fun z : ℝ × ℝ ↦ z.2 - (2 - z.1))
       (ContinuousLinearMap.snd ℝ ℝ ℝ - -ContinuousLinearMap.fst ℝ ℝ ℝ) z :=
     hasFDerivAt_snd.sub (hasFDerivAt_fst.const_sub 2)
-  rw [hd.timeDeriv, hd.spaceDeriv, absHamiltonian_apply]
+  rw [timeFDeriv_apply, spatialFDeriv_def, Prod.mk.eta, hd.fderiv, absHamiltonian_apply]
   simp
 
 /-- The affine function `u(t, x) = x + (2 − t)` is not a viscosity subsolution of
 `−∂ₜu + |∂ₓu| = 0` on `(0, 2) × ℝ`: it is `C¹` and `−∂ₜu + |∂ₓu| = 2` everywhere. -/
 theorem not_isViscositySubsolution_affine :
-    ¬ IsViscositySubsolution absHamiltonian strip fun z ↦ z.2 + (2 - z.1) := by
+    ¬ IsHamiltonJacobiViscositySubsolution absHamiltonian strip fun z ↦ z.2 + (2 - z.1) := by
   intro h
   have hd : HasFDerivAt (fun z : ℝ × ℝ ↦ z.2 + (2 - z.1))
       (ContinuousLinearMap.snd ℝ ℝ ℝ + -ContinuousLinearMap.fst ℝ ℝ ℝ) (1, 0) :=
     hasFDerivAt_snd.add (hasFDerivAt_fst.const_sub 2)
-  have := h.neg_timeDeriv_add_nonpos (z := (1, 0)) (by fun_prop) (mem_strip.mpr (by norm_num))
-  rw [hd.timeDeriv, hd.spaceDeriv, absHamiltonian_apply] at this
+  have := h.neg_timeFDeriv_add_le_zero (z := (1, 0)) (by fun_prop) (mem_strip.mpr (by norm_num))
+  rw [timeFDeriv_apply, spatialFDeriv_def, hd.fderiv, absHamiltonian_apply] at this
   norm_num at this
 
 end TauCeti.HamiltonJacobiViscosityExample

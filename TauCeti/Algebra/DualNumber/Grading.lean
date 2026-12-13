@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
+public import TauCeti.Algebra.TrivSqZeroExt.Grading
 public import TauCeti.LinearAlgebra.Graded.ExtendByZero
 
 /-!
@@ -315,15 +316,15 @@ theorem eps_mem_dualNumberIntegerGrade_two :
     DualNumber.eps ∈ dualNumberIntegerGrade R 2 := by
   simpa using dualNumberIntegerGrade_ofNat R 2 ▸ eps_mem_dualNumberGrade_two R
 
-/-- **Integer degree zero is the line through `1`.** -/
+/-- **Integer degree zero is the line through `1`**: it is degree zero of
+`TauCeti.trivSqZeroExtGrading`, the line through `1` by
+`TauCeti.trivSqZeroExtGrading_zero_eq_span_one`. -/
 theorem dualNumberIntegerGrade_zero_eq_span_one :
     dualNumberIntegerGrade R 0 = R ∙ (1 : DualNumber R) := by
+  rw [← trivSqZeroExtGrading_zero_eq_span_one]
   ext x
-  rw [← Nat.cast_zero, dualNumberIntegerGrade_ofNat, mem_dualNumberGrade_zero,
-    Submodule.mem_span_singleton]
-  refine ⟨fun hx => ⟨x.fst, TrivSqZeroExt.ext (by simp) (by simp [hx])⟩, ?_⟩
-  rintro ⟨r, rfl⟩
-  simp
+  rw [← Nat.cast_zero, dualNumberIntegerGrade_ofNat, mem_dualNumberGrade_zero, Nat.cast_zero,
+    mem_trivSqZeroExtGrading_zero_iff]
 
 /-- The dual numbers are integer graded, with `ε` in degree two and zero pieces in negative
 degrees. This is a definition rather than a global instance, like `dualNumberGradedAlgebra`. -/
@@ -341,6 +342,16 @@ theorem dualNumberIntegerGrade_eq_bot {d : ℤ} (h0 : d ≠ 0) (h2 : d ≠ 2) :
   · lift d to ℕ using hd
     rw [dualNumberIntegerGrade_ofNat]
     exact dualNumberGrade_eq_bot R (by omega) (by omega)
+
+/-- A homogeneous element of positive integer degree has vanishing constant term. -/
+theorem fst_eq_zero_of_mem_dualNumberIntegerGrade {p : ℤ} (hp : 0 < p) {y : DualNumber R}
+    (hy : y ∈ dualNumberIntegerGrade R p) : y.fst = 0 := by
+  lift p to ℕ using hp.le
+  rw [dualNumberIntegerGrade_ofNat] at hy
+  rcases eq_or_ne p 2 with rfl | h2
+  · exact (mem_dualNumberGrade_two R).1 hy
+  · rw [dualNumberGrade_eq_bot R (by omega) h2, Submodule.mem_bot] at hy
+    rw [hy, TrivSqZeroExt.fst_zero]
 
 /-- The integer grading of the dual numbers is concentrated in even degrees (`0` and `2`). -/
 @[simp]

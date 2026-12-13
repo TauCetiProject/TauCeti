@@ -189,7 +189,8 @@ theorem invariantDifferential_ne_zero (P : W.Point) : W.invariantDifferential P 
   intro h
   have hz := DFunLike.congr_fun (congrFun (W.pullback_invariantDifferential_add_right P) 0) v
   rw [TauCeti.RiemannSurface.OneForm.pullback_apply, zero_add, h, zero_apply,
-    W.invariantDifferential_zero, mvfderiv_apply_eq_mfderiv_apply, hv] at hz
+    W.invariantDifferential_zero, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply, hv] at hz
   exact zero_ne_one hz
 
 /-- **The translation-invariant forms are the multiples of the invariant differential**: a form

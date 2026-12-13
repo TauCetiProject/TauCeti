@@ -155,9 +155,6 @@ theorem injective_homotopyGroupMap_skeletonLT {N : Type v} [Finite N] (hN : Nat.
       (X := ⟨TopPair.ofInclusion (X := TopCat.of X) hAC, a⟩)).2 hc
     rw [← hr, Subsingleton.elim r default, RelHomotopyGroup.boundary_default,
       HomotopyGroup.mk_const_eq_one]
-    -- Both sides are the identity of `π_k(A, a)`, once read on the subspace of the pair and once
-    -- on `A`; these are the same group.
-    rfl
 
 /-- **The inclusion of the `n`-skeleton is an `n`-connected map** (Hatcher, Corollary 4.12). If `A`
 is the `n`-skeleton `skeletonLT C (n + 1)` of a relative CW complex `C`, then the inclusion

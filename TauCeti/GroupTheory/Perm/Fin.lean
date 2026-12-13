@@ -147,7 +147,7 @@ theorem closure_finRotate_swap_eq_top : ∀ {n : ℕ} [NeZero n],
   | 1, _ => eq_top_iff.2 fun g _ => Subsingleton.elim g 1 ▸ one_mem _
   | n + 2, _ => by
     simpa using Equiv.Perm.closure_cycle_adjacent_swap (σ := finRotate (n + 2)) isCycle_finRotate
-      support_finRotate 0
+      supportFinset_finRotate 0
 
 end TauCeti
 

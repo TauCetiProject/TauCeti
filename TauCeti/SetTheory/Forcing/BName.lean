@@ -123,6 +123,7 @@ theorem eta (x : BName.{v, w} B) : mk x.Index x.child x.weight = x := by
 noncomputable def rank : BName.{v, w} B → Ordinal.{w}
   | mk _ c _ => ⨆ i, Order.succ (rank (c i))
 
+@[simp]
 theorem rank_mk (ι : Type w) (c : ι → BName.{v, w} B) (wt : ι → B) :
     rank (mk ι c wt) = ⨆ i, Order.succ (rank (c i)) := by
   rw [rank]
