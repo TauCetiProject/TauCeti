@@ -285,7 +285,7 @@ private theorem ideal_span_X_comap_sumAlgEquiv [CommRing R] :
       Ideal.span ((X : σ ⊕ τ → MvPowerSeries (σ ⊕ τ) R) '' Set.range Sum.inl) := by
   have hX (i : σ) : (sumAlgEquiv ℕ R σ τ).toRingEquiv.symm (X i) = X (.inl i) :=
     sumAlgEquiv_symm_X i
-  rw [RingEquiv.toRingHom_eq_coe, Ideal.comap_coe, ← Ideal.map_symm, Ideal.map_span]
+  rw [RingEquiv.toRingHom_eq_coe, ← Ideal.map_symm, Ideal.map_span]
   congr 1; ext g
   simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
   exact ⟨fun ⟨i, h⟩ ↦ ⟨i, hX i ▸ h⟩, fun ⟨i, h⟩ ↦ ⟨i, (hX i).symm ▸ h⟩⟩
@@ -320,24 +320,24 @@ theorem mem_span_X_iff_monomialValuation_lt_one [Finite σ] [CommRing R] [IsDoma
     have := j.property
     simp only [w', e, Function.comp_apply, Equiv.symm_symm, Equiv.sumCompl_apply_inr] at *; omega
   have hw_pos : ∀ i : {i // 0 < w i}, 0 < (w' ∘ .inl) i := fun i ↦ by simpa [w', e] using i.property
-  set g := sumAlgEquiv ℕ R {i // 0 < w i} {i // ¬ 0 < w i} (renameEquiv R e f) with hg
+  let g := sumAlgEquiv ℕ R {i // 0 < w i} {i // ¬ 0 < w i} (renameEquiv R e f)
   have hval : monomialValuation w f < 1 ↔ monomialValuation (w' ∘ .inl) g < 1 := by
     have hcomp : (monomialValuation (R := R) w').comap (renameEquiv R e).toRingHom =
         monomialValuation w := by
       rw [monomialValuation_comap_renameEquiv]; congr 1; ext i; simp [w']
     rw [← hcomp, Valuation.comap_apply, ← monomialValuation_comap_sumAlgEquiv hw_zero,
       Valuation.comap_apply]
-    simp only [g, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+    rfl
   have hmap : Ideal.span ((X : σ → MvPowerSeries σ R) '' {i | 0 < w i}) =
       (Ideal.span ((X : _ → MvPowerSeries _ R) '' Set.range Sum.inl)).comap
         (renameEquiv R e).toRingHom := by
-    rw [RingEquiv.toRingHom_eq_coe, Ideal.comap_coe, ← Ideal.map_symm, Ideal.map_span]
+    rw [RingEquiv.toRingHom_eq_coe, ← Ideal.map_symm, Ideal.map_span]
     congr 1; ext u
     simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and, Set.mem_ofPred_eq]
     exact ⟨fun ⟨i, hi, hu⟩ ↦ ⟨⟨i, hi⟩, hu ▸ by simp [e]⟩,
       fun ⟨⟨i, hi⟩, hu⟩ ↦ ⟨i, hi, hu ▸ by simp [e]⟩⟩
   rw [hmap, Ideal.mem_comap, ← ideal_span_X_comap_sumAlgEquiv, Ideal.mem_comap]
-  simp only [RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, ← hg]
+  change g ∈ Ideal.span (Set.range X) ↔ _
   rw [mem_span_range_X_iff, ← monomialValuation_lt_one_iff_constantCoeff_eq_zero hw_pos g, ← hval]
 
 /-- Over a field and a finite variable set, a weight vector with all coordinates positive defines
