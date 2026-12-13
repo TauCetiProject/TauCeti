@@ -42,6 +42,11 @@ abbrev trivialActionFunctor : C ⥤ Mod C G where
 lemma trivialActionFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
     ((trivialActionFunctor G).map f).hom = f := rfl
 
+/-- The structure map of a trivial action forgets the acting element. -/
+@[simp]
+lemma trivialActionFunctor_obj_smul (Y : C) :
+    ((trivialActionFunctor G).obj Y).mod.smul = snd G Y := rfl
+
 /-- Every morphism between objects with trivial action is equivariant. -/
 def fullyFaithfulTrivialActionFunctor : (trivialActionFunctor G).FullyFaithful where
   preimage f := f.hom
@@ -57,7 +62,6 @@ lemma invariant_of_trivialAction {X : Mod C G} {Y : C}
 variable [HasCoequalizers C]
 
 /-- The orbits functor takes the coequalizer of the projection and the action. -/
-@[expose]
 def orbits : Mod C G ⥤ C where
   obj X := coequalizer (snd G X.X) γ[G,X.X]
   map {X Y} f := coequalizer.desc
@@ -74,7 +78,7 @@ def orbits : Mod C G ⥤ C where
       Category.assoc, coequalizer.π_desc]
 
 /-- The quotient map to orbits. -/
-abbrev orbitπ (X : Mod C G) : X.X ⟶ (orbits G).obj X :=
+def orbitπ (X : Mod C G) : X.X ⟶ (orbits G).obj X :=
   coequalizer.π (snd G X.X) γ[G,X.X]
 
 /-- The quotient to the orbit object is an epimorphism. -/
@@ -92,24 +96,30 @@ lemma orbitπ_map {X Y : Mod C G} (f : X ⟶ Y) :
 lemma smul_orbitπ (X : Mod C G) : γ[G,X.X] ≫ orbitπ G X = snd G X.X ≫ orbitπ G X :=
   (coequalizer.condition _ _).symm
 
+/-- The orbit projection coequalizes the projection and the action. -/
+abbrev orbitsCofork (X : Mod C G) : Cofork (snd G X.X) γ[G,X.X] :=
+  Cofork.ofπ (orbitπ G X) (smul_orbitπ G X).symm
+
+/-- The orbit cofork exhibits the orbit object as the coequalizer. -/
+def isColimitOrbitsCofork (X : Mod C G) : IsColimit (orbitsCofork G X) :=
+  coequalizerIsCoequalizer _ _
+
 /-- The bijection between maps from orbits and equivariant maps to a trivial action. -/
-@[expose]
 def orbitsHomEquiv (X : Mod C G) (Y : C) :
     ((orbits G).obj X ⟶ Y) ≃ (X ⟶ (trivialActionFunctor G).obj Y) where
   toFun f := Mod.Hom.mk' (orbitπ G X ≫ f) (by
-    change γ[G,X.X] ≫ orbitπ G X ≫ f = G ◁ (orbitπ G X ≫ f) ≫ snd G Y
-    rw [whiskerLeft_snd, smul_orbitπ_assoc])
+    rw [trivialActionFunctor_obj_smul, smul_orbitπ_assoc]
+    exact (whiskerLeft_snd G _).symm)
   invFun f := coequalizer.desc f.hom (invariant_of_trivialAction G f)
   left_inv f := by
     apply coequalizer.hom_ext
-    rw [coequalizer.π_desc]
-    rfl
+    exact coequalizer.π_desc _ _
   right_inv f := Mod.hom_ext _ _ (coequalizer.π_desc _ _)
 
 /-- The forward map is precomposition with the quotient. -/
 @[simp]
 lemma orbitsHomEquiv_apply_hom (X : Mod C G) (Y : C) (f : (orbits G).obj X ⟶ Y) :
-    (orbitsHomEquiv G X Y f).hom = orbitπ G X ≫ f := rfl
+    (orbitsHomEquiv G X Y f).hom = orbitπ G X ≫ f := (rfl)
 
 /-- The inverse bijection is descent along the quotient. -/
 @[reassoc (attr := simp)]

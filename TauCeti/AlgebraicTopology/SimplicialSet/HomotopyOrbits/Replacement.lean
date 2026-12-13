@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
+public import TauCeti.AlgebraicTopology.SimplicialSet.Action
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 public import TauCeti.CategoryTheory.Monoidal.Mod.Colimits
 public import TauCeti.CategoryTheory.Monoidal.Mod.Free.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
-import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 import Mathlib.CategoryTheory.Limits.Types.Colimits
 
 /-!
@@ -20,6 +20,10 @@ Apply the small object argument to the free actions on boundary inclusions.
 These domains are small because the adjunction identifies maps out of a free
 action with simplicial maps from its generators, and the forgetful functor
 preserves the relevant colimits.
+
+## References
+
+* P. G. Goerss and J. F. Jardine, *Simplicial homotopy theory*, Chapter V, Section 2.
 -/
 
 public section
@@ -37,11 +41,6 @@ namespace SSet.Projective
 variable (G : SSet.{u}) [MonObj G]
 
 attribute [local instance] Cardinal.fact_isRegular_aleph0 Cardinal.orderBotAleph0OrdToType
-
-/-- Acting on simplicial sets on the left preserves colimits, by cartesian closure. -/
-scoped instance preservesColimits_actionLeft (G : SSet.{u}) :
-    PreservesColimitsOfSize.{u,u} (actionLeft SSet G) :=
-  inferInstanceAs (PreservesColimitsOfSize.{u,u} (tensorLeft G))
 
 /-- The projective generating cofibrations are the free actions on boundary inclusions. -/
 def freeBoundaries : MorphismProperty (Mod SSet G) :=
@@ -71,17 +70,8 @@ instance hasSmallObjectArgument_freeBoundaries :
 fibration condition. -/
 theorem rlp_freeBoundaries :
     (freeBoundaries G).rlp = (monomorphisms SSet).rlp.inverseImage (Mod.forget G) := by
-  rw [rlp_monomorphisms]
-  ext X Y q
-  constructor
-  · intro h
-    rintro _ _ _ ⟨n⟩
-    exact ((TauCeti.freeModAdjunction G).hasLiftingProperty_iff ∂Δ[n].ι q).mp
-      (h _ ⟨n⟩)
-  · intro h
-    rintro _ _ _ ⟨n⟩
-    exact ((TauCeti.freeModAdjunction G).hasLiftingProperty_iff ∂Δ[n].ι q).mpr
-      (h _ ⟨n⟩)
+  rw [rlp_monomorphisms, ← (TauCeti.freeModAdjunction G).rlp_strictMap,
+    modelCategoryQuillen.I, strictMap_ofHoms, freeBoundaries]
 
 /-- Functorial projective factorization into a cofibration and a trivial fibration.
 The left class is defined by lifting against all underlying trivial fibrations. -/

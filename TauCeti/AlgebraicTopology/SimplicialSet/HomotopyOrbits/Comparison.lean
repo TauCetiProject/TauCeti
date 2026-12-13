@@ -18,6 +18,10 @@ For an action presenting a simplicial principal bundle, the canonical comparison
 from these homotopy orbits to the base is a trivial fibration, and in particular
 a Kan–Quillen weak equivalence. The comparison is natural in morphisms of such
 bundles for a fixed acting simplicial monoid.
+
+## References
+
+* P. G. Goerss and J. F. Jardine, *Simplicial homotopy theory*, Chapter V, Section 2.
 -/
 
 public section
@@ -40,18 +44,14 @@ abbrev homotopyOrbits : Mod SSet G ⥤ SSet :=
   Projective.cofibrantReplacement G ⋙ orbits G
 
 /-- The augmentation induces a natural comparison to ordinary orbits. -/
-@[expose]
-def homotopyOrbitsToOrbits : homotopyOrbits G ⟶ orbits G where
-  app X := (orbits G).map ((Projective.augmentation G).app X)
-  naturality X Y f := by
-    change (orbits G).map _ ≫ (orbits G).map _ = _
-    rw [← Functor.map_comp, ← Functor.map_comp, (Projective.augmentation G).naturality]
-    rfl
+def homotopyOrbitsToOrbits : homotopyOrbits G ⟶ orbits G :=
+  Functor.whiskerRight (Projective.augmentation G) (orbits G)
 
 /-- The comparison to ordinary orbits is induced by the resolution map. -/
+@[simp]
 lemma homotopyOrbitsToOrbits_app (X : Mod SSet G) :
     (homotopyOrbitsToOrbits G).app X = (orbits G).map ((Projective.augmentation G).app X) :=
-  rfl
+  (rfl)
 
 namespace PrincipalBundle
 
@@ -71,32 +71,26 @@ variable [Epi p]
 def homotopyOrbitComparison : (homotopyOrbits G).obj X ⟶ Y :=
   (homotopyOrbitsToOrbits G).app X ≫ (orbitsIso X p h).hom
 
-/-- The square comparing the free resolution and the original bundle is cartesian. -/
-theorem isPullback_homotopyOrbitComparison :
-    IsPullback ((Projective.augmentation G).app X).hom
-      (orbitπ G ((Projective.cofibrantReplacement G).obj X)) p
-      (homotopyOrbitComparison X p h) := by
-  rw [homotopyOrbitComparison, homotopyOrbitsToOrbits_app]
-  exact isPullback_orbits_map_comp_orbitsIso_hom X _ p h
+/-- The comparison after the orbit projection recovers the augmented bundle projection. -/
+@[reassoc (attr := simp)]
+lemma orbitπ_homotopyOrbitComparison :
+    orbitπ G ((Projective.cofibrantReplacement G).obj X) ≫ homotopyOrbitComparison X p h =
+      ((Projective.augmentation G).app X).hom ≫ p := by
+  rw [homotopyOrbitComparison, homotopyOrbitsToOrbits_app, orbitπ_map_assoc]
+  exact congrArg (((Projective.augmentation G).app X).hom ≫ ·) (orbitπ_orbitsIso_hom X p h)
 
 /-- The comparison with the base is a trivial fibration. -/
 theorem rlp_monomorphisms_homotopyOrbitComparison :
-    (monomorphisms SSet).rlp (homotopyOrbitComparison X p h) :=
-  (rlp_monomorphisms_iff_of_isPullback_of_epi
-    (isPullback_homotopyOrbitComparison X p h)).mp (Projective.rlp_monomorphisms_augmentation G X)
+    (monomorphisms SSet).rlp (homotopyOrbitComparison X p h) := by
+  rw [homotopyOrbitComparison, homotopyOrbitsToOrbits_app]
+  exact rlp_monomorphisms_orbits_map_comp_orbitsIso_hom ((Projective.augmentation G).app X) p h
+    (Projective.rlp_monomorphisms_augmentation G X)
 
 /-- The map from the projective homotopy orbits to the base is a weak equivalence. -/
 theorem weakEquivalence_homotopyOrbitComparison :
     WeakEquivalence (homotopyOrbitComparison X p h) :=
   modelCategoryQuillen.weakEquivalence_of_rlp_monomorphisms
     (rlp_monomorphisms_homotopyOrbitComparison X p h)
-
-/-- The comparison admits a section and a simplicial homotopy over the base
-from the section composed with the comparison to the identity. -/
-def homotopyOrbitComparisonShrinking : Shrinking (homotopyOrbitComparison X p h) := by
-  have hr := rlp_monomorphisms_homotopyOrbitComparison X p h
-  have := isSplitEpi_of_rlp_monomorphisms hr
-  exact Shrinking.ofRLP hr (section_ _) (IsSplitEpi.id _)
 
 /-- The comparison to the base is natural for equivariant maps of principal bundles. -/
 @[reassoc]

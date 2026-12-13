@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.SimplicialSet.Monoidal
+public import TauCeti.AlgebraicTopology.SimplicialSet.Action
 public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
-public import TauCeti.CategoryTheory.Monoidal.Mod.Orbits
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 import Mathlib.CategoryTheory.Functor.RegularEpi
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Equalizers
 import Mathlib.CategoryTheory.Limits.Types.Coequalizers
@@ -18,9 +18,14 @@ import Mathlib.CategoryTheory.Types.Epimorphisms
 # Descent along a principal simplicial action
 
 For an equivariant map `q : Q ⟶ X` into a principal simplicial action, the square of
-orbit projections is a pullback. To prove injectivity, the translates of a simplex
-of `Q` form a saturated set. Even for a monoid action, the unique translation property
-in `X` supplies the inverse translation needed for saturation.
+orbit projections is a pullback (`isPullback_orbits_map`) and `Q` is principal over
+its orbits (`isKernelPair_orbitπ`). When the bundle projection is surjective, `orbitsIso`
+identifies the orbits of `X` with its base. This identification is natural for maps
+of principal bundles (`orbitsIso_hom_naturality`).
+
+## References
+
+* P. G. Goerss and J. F. Jardine, *Simplicial homotopy theory*, Chapter V, Section 2.
 -/
 
 public section
@@ -36,26 +41,6 @@ namespace SSet.PrincipalBundle
 
 variable {G Y : SSet.{u}} [MonObj G] {Q X : Mod SSet G} (q : Q ⟶ X) (p : X.X ⟶ Y)
   (h : IsKernelPair p (snd G X.X) γ[G,X.X]) {n : SimplexCategoryᵒᵖ}
-
-private lemma unit_act (X : Mod SSet G) (x : X.X.obj n) :
-    γ[G,X.X].app n (η[G].app n PUnit.unit, x) = x := by
-  have he := ConcreteCategory.congr_hom (NatTrans.congr_app (ModObj.one_smul_self G X.X) n)
-  exact he (PUnit.unit, x)
-
-private lemma mul_act (X : Mod SSet G) (g k : G.obj n) (x : X.X.obj n) :
-    γ[G,X.X].app n (μ[G].app n (g, k), x) = γ[G,X.X].app n (g, γ[G,X.X].app n (k, x)) := by
-  have he := ConcreteCategory.congr_hom (NatTrans.congr_app (ModObj.mul_smul_self G X.X) n)
-  exact he ((g, k), x)
-
-private lemma map_act (g : G.obj n) (x : Q.X.obj n) :
-    q.hom.app n (γ[G,Q.X].app n (g, x)) = γ[G,X.X].app n (g, q.hom.app n x) := by
-  have he := ConcreteCategory.congr_hom (NatTrans.congr_app q.isModHom.smul_hom n)
-  exact he (g, x)
-
-private lemma orbitπ_act (X : Mod SSet G) (g : G.obj n) (x : X.X.obj n) :
-    (orbitπ G X).app n (γ[G,X.X].app n (g, x)) = (orbitπ G X).app n x := by
-  have he := ConcreteCategory.congr_hom (NatTrans.congr_app (smul_orbitπ G X) n)
-  exact he (g, x)
 
 include h in
 private lemma proj_act (g : G.obj n) (x : X.X.obj n) :
@@ -74,7 +59,7 @@ include h in
 private lemma exists_act (x y : X.X.obj n) (he : p.app n x = p.app n y) :
     ∃ g : G.obj n, γ[G,X.X].app n (g, x) = y := by
   obtain ⟨⟨g, z⟩, hz, hg⟩ := Types.exists_of_isPullback (h.app n) x y he
-  change z = x at hz
+  simp only [Functor.Monoidal.snd_app_apply] at hz
   subst z
   exact ⟨g, hg⟩
 
@@ -85,8 +70,8 @@ private lemma inverse_translate (g : G.obj n) (x : Q.X.obj n) :
   have he : μ[G].app n (k, g) = η[G].app n PUnit.unit := by
     apply act_injective p h (q.hom.app n x)
     dsimp only
-    rw [mul_act, hk, unit_act]
-  exact ⟨k, by rw [← mul_act, he, unit_act]⟩
+    rw [smul_app_mul, hk, smul_app_one]
+  exact ⟨k, by rw [← smul_app_mul, he, smul_app_one]⟩
 
 include h q in
 /-- For an action over a principal one, two simplices have the same orbit
@@ -95,25 +80,25 @@ theorem orbitπ_eq_iff (x y : Q.X.obj n) :
     (orbitπ G Q).app n x = (orbitπ G Q).app n y ↔
       ∃ g : G.obj n, γ[G,Q.X].app n (g, x) = y := by
   refine ⟨fun he ↦ ?_, ?_⟩
-  · let U : Set (Q.X.obj n) := {z | ∃ g : G.obj n, γ[G,Q.X].app n (g, x) = z}
+  · -- The inverse translation supplied by the principal target makes the set of
+    -- translates saturated even though the acting object is only a monoid.
+    let U : Set (Q.X.obj n) := {z | ∃ g : G.obj n, γ[G,Q.X].app n (g, x) = z}
     have hs : ((snd G Q.X).app n) ⁻¹' U = (γ[G,Q.X].app n) ⁻¹' U := by
       ext ⟨g, z⟩
-      change z ∈ U ↔ γ[G,Q.X].app n (g, z) ∈ U
+      simp only [Set.mem_preimage, Functor.Monoidal.snd_app_apply]
       constructor
       · rintro ⟨k, rfl⟩
-        exact ⟨μ[G].app n (g, k), mul_act Q g k x⟩
+        exact ⟨μ[G].app n (g, k), smul_app_mul Q g k x⟩
       · rintro ⟨k, hk⟩
         obtain ⟨l, hl⟩ := inverse_translate q p h g z
-        exact ⟨μ[G].app n (l, k), by rw [mul_act, hk, hl]⟩
+        exact ⟨μ[G].app n (l, k), by rw [smul_app_mul, hk, hl]⟩
     have hc := isColimitCoforkMapOfIsColimit ((evaluation _ _).obj n)
-      (coequalizer.condition (snd G Q.X) γ[G,Q.X])
-      (coequalizerIsCoequalizer _ _)
+      (smul_orbitπ G Q).symm (isColimitOrbitsCofork G Q)
     have hU := Types.coequalizer_preimage_image_eq_of_preimage_eq _ _ _ _ hc U hs
-    change y ∈ U
-    rw [← hU]
-    exact ⟨x, ⟨_, unit_act Q x⟩, he⟩
+    refine (Set.ext_iff.mp hU y).mp ?_
+    exact ⟨x, ⟨_, smul_app_one Q x⟩, he⟩
   · rintro ⟨g, rfl⟩
-    exact (orbitπ_act Q g x).symm
+    exact (orbitπ_app_smul Q g x).symm
 
 include h q in
 /-- The source of an equivariant map into a principal action is principal over its orbits. -/
@@ -124,11 +109,11 @@ theorem isKernelPair_orbitπ :
   rw [Types.isPullback_iff]
   refine ⟨NatTrans.congr_app (smul_orbitπ G Q).symm m, ?_, ?_⟩
   · rintro ⟨g, x⟩ ⟨k, y⟩ ⟨he, he'⟩
-    change x = y at he
+    simp only [Functor.Monoidal.snd_app_apply] at he
     subst y
     refine Prod.ext (act_injective p h (q.hom.app m x) ?_) rfl
     dsimp only
-    rw [← map_act, ← map_act, he']
+    rw [← app_smul, ← app_smul, he']
   · intro x y he
     obtain ⟨g, hg⟩ := (orbitπ_eq_iff q p h x y).mp he
     exact ⟨(g, x), rfl, hg⟩
@@ -146,28 +131,28 @@ theorem isPullback_orbits_map :
     have hu : g = η[G].app m PUnit.unit := by
       apply act_injective p h (q.hom.app m x)
       dsimp only
-      rw [← map_act, hg, unit_act, he.1]
-    rw [hu, unit_act] at hg
+      rw [← app_smul, hg, smul_app_one, he.1]
+    rw [hu, smul_app_one] at hg
     exact hg
   · intro x z he
     obtain ⟨y, rfl⟩ := (epi_iff_surjective ((orbitπ G Q).app m)).mp inferInstance z
     have hy : (orbitπ G X).app m (q.hom.app m y) = (orbitπ G X).app m x :=
       (ConcreteCategory.congr_hom (NatTrans.congr_app (orbitπ_map G q).symm m) y).trans he.symm
     obtain ⟨g, hg⟩ := (orbitπ_eq_iff (𝟙 X) p h _ _).mp hy
-    exact ⟨γ[G,Q.X].app m (g, y), (map_act q g y).trans hg, orbitπ_act Q g y⟩
+    exact ⟨γ[G,Q.X].app m (g, y), (app_smul q g y).trans hg, orbitπ_app_smul Q g y⟩
 
 variable (X) [Epi p]
 
 /-- A degreewise surjection whose kernel pair is the simplicial action presents its
 codomain as the orbit simplicial set. -/
 def orbitsIso : (orbits G).obj X ≅ Y :=
-  (coequalizerIsCoequalizer (snd G X.X) γ[G,X.X]).coconePointUniqueUpToIso
+  (isColimitOrbitsCofork G X).coconePointUniqueUpToIso
     (h.toCoequalizer (regularEpiOfEpi p))
 
 /-- The comparison with the base identifies the quotient map with the projection. -/
 @[reassoc (attr := simp)]
 lemma orbitπ_orbitsIso_hom : orbitπ G X ≫ (orbitsIso X p h).hom = p :=
-  (coequalizerIsCoequalizer (snd G X.X) γ[G,X.X]).comp_coconePointUniqueUpToIso_hom
+  (isColimitOrbitsCofork G X).comp_coconePointUniqueUpToIso_hom
     (h.toCoequalizer (regularEpiOfEpi p)) WalkingParallelPair.one
 
 /-- For an equivariant map into the principal action, the source is recovered by
