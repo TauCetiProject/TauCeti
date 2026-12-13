@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Opens
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 
 /-!
 # Restricting the annihilator bundle `D⁰` to an open subset
@@ -134,6 +133,18 @@ theorem coe_annihilatorOpensEquiv_symm_apply (x : U) (q : annihilatorSpace I D (
       (q : TangentSpace I (x : M) →L[𝕜] 𝕜) ∘L mfderiv I I (Subtype.val : U → M) x :=
   (isLocalDiffeomorph_subtype_val (n := 1) x).coe_annihilatorPullback_apply one_ne_zero rfl q
 
+/-- The covector of `D⁰_x` given by `p ∈ (D|_U)⁰_x` takes at `w` the value of `p` at `w`, the
+tangent spaces `T_x U` and `T_x M` being the same. -/
+@[simp]
+theorem annihilatorOpensEquiv_apply_apply (x : U)
+    (p : annihilatorSpace I
+      (fun y : U ↦ (D y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) x)
+    (w : TangentSpace I (x : M)) :
+    (annihilatorOpensEquiv D x p : TangentSpace I (x : M) →L[𝕜] 𝕜) w =
+      (p : TangentSpace I x →L[𝕜] 𝕜) w :=
+  (DFunLike.congr_fun (coe_annihilatorOpensEquiv_apply D x p) w).trans
+    (congrArg (p : TangentSpace I x →L[𝕜] 𝕜) (Manifold.tangentSpaceOpenEquiv_symm_apply x w))
+
 /-- **The identification `(D|_U)⁰_x ≃ D⁰_x` preserves the pairing with tangent vectors:** the
 covector given by `p` takes at `dι_x v` the value of `p` at `v`. -/
 theorem annihilatorOpensEquiv_apply_mfderiv (x : U)
@@ -142,9 +153,8 @@ theorem annihilatorOpensEquiv_apply_mfderiv (x : U)
     (v : TangentSpace I x) :
     (annihilatorOpensEquiv D x p : TangentSpace I (x : M) →L[𝕜] 𝕜)
         (mfderiv I I (Subtype.val : U → M) x v) = (p : TangentSpace I x →L[𝕜] 𝕜) v :=
-  (DFunLike.congr_fun (coe_annihilatorOpensEquiv_apply D x p) _).trans
-    (congrArg (p : TangentSpace I x →L[𝕜] 𝕜) ((Manifold.tangentSpaceOpenEquiv_symm_apply x _).trans
-      (Manifold.mfderiv_subtype_val_apply x v)))
+  (annihilatorOpensEquiv_apply_apply D x p _).trans
+    (congrArg (p : TangentSpace I x →L[𝕜] 𝕜) (Manifold.mfderiv_subtype_val_apply x v))
 
 /-- The covector of `(D|_U)⁰_x` given by `q ∈ D⁰_x` takes at `v` the value of `q` at `dι_x v`. -/
 @[simp]
@@ -247,24 +257,11 @@ theorem annihilatorMap_mk_annihilatorOpensEquiv (Φ : M ≃ₘ⟮I, J⟯ N)
     exact Manifold.mfderiv_apply_of_subtype_val_comp_eq (I := J) (I' := I) hΨs v
   -- Both sides evaluate `z` on the image of `w` under these inverse differentials.
   have hΨD := mem_comap_mfderiv_subtypeVal_iff_of_comp_eq D hΦD hΨ
-  have hR : ∀ (q : TotalSpace P fun y : U' ↦ annihilatorSpace J
-      (fun y : U' ↦ (D' y).comap (mfderiv J J (Subtype.val : U' → N) y).toLinearMap) y)
-      (v : TangentSpace J (q.proj : N)),
-      (annihilatorOpensEquiv D' q.proj q.snd : TangentSpace J (q.proj : N) →L[𝕜] 𝕜) v =
-        (q.snd : TangentSpace J q.proj →L[𝕜] 𝕜) v := fun q v ↦
-    (DFunLike.congr_fun (coe_annihilatorOpensEquiv_apply D' q.proj q.snd) v).trans
-      (congrArg (q.snd : TangentSpace J q.proj →L[𝕜] 𝕜)
-        (Manifold.tangentSpaceOpenEquiv_symm_apply q.proj v))
-  calc _ = (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜)
-        ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm
-          (mfderiv J I Φ.symm (Φ z.proj) w)) :=
-        (annihilatorMap_snd_apply P Φ hΦD _ w).trans
-          (DFunLike.congr_fun (coe_annihilatorOpensEquiv_apply D z.proj z.snd) _)
-    _ = (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜) (mfderiv J I Φ.symm (Φ z.proj) w) :=
-        congrArg _ (Manifold.tangentSpaceOpenEquiv_symm_apply z.proj _)
+  calc _ = (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜) (mfderiv J I Φ.symm (Φ z.proj) w) :=
+        (annihilatorMap_snd_apply P Φ hΦD _ w).trans (annihilatorOpensEquiv_apply_apply D _ _ _)
     _ = (z.snd : TangentSpace I z.proj →L[𝕜] 𝕜) (mfderiv J I Ψ.symm (Ψ z.proj) w) :=
         congrArg _ (hd hΨx w).symm
-    _ = _ := Eq.symm <| (hR (Ψ.annihilatorMap P hΨD z) w).trans
+    _ = _ := Eq.symm <| (annihilatorOpensEquiv_apply_apply D' _ _ w).trans
         (annihilatorMap_snd_apply P Ψ hΨD z w)
 
 end Diffeomorph
