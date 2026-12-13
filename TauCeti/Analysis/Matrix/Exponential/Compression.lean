@@ -62,8 +62,13 @@ remainder at `w = 1`.
 
 ## Main results
 
+* `Matrix.crossTrace_eq_sum`: the cross term as a sum over the positions `i < j` of the list, plus
+  half the diagonal terms; `Matrix.crossTrace_append`: the cross term of a concatenation.
 * `Matrix.crossTrace_map_conj`: the cross term is invariant under conjugation by an invertible
-  matrix commuting with `Q`.
+  matrix commuting with `Q`, and so are the compressed determinant `det (1 + Q (M - 1))`
+  (`Matrix.det_one_add_mul_conj_sub_one`) and the trace `tr (Q X)` (`Matrix.trace_mul_conj`).
+* `IsStarProjection.norm_half_sub_conj_two_mul_sub_one`: the part `½ (A - U A U)` of `A` crossing
+  the star projection `Q`, for the reflection `U = 2 Q - 1`, has the Frobenius norm of `[Q, A]`.
 * `Matrix.differentiable_crossTrace`: the cross term of a list of differentiable matrix-valued maps
   is differentiable.
 * `Matrix.det_one_add_mul_list_prod_exp_sub_one_of_forall_commute`: the exact formula
@@ -115,6 +120,40 @@ theorem crossTrace_cons (Q A : Matrix n n 𝕜) (L : List (Matrix n n 𝕜)) :
       (Q * A * (1 - Q) * A).trace / 2 + (Q * A * (1 - Q) * L.sum).trace + crossTrace Q L :=
   (rfl)
 
+/-- The cross term of a single matrix. The priority makes `simp` use this lemma, rather than
+`crossTrace_cons` followed by `crossTrace_nil`, on a list of length one. -/
+@[simp high]
+theorem crossTrace_singleton (Q A : Matrix n n 𝕜) :
+    crossTrace Q [A] = (Q * A * (1 - Q) * A).trace / 2 := by
+  simp [crossTrace_cons]
+
+/-- The cross term of a concatenation is the sum of the cross terms of the two lists and of the
+cross term `tr (Q (∑ L₁) (1 - Q) (∑ L₂))` between them. -/
+@[simp]
+theorem crossTrace_append (Q : Matrix n n 𝕜) (L₁ L₂ : List (Matrix n n 𝕜)) :
+    crossTrace Q (L₁ ++ L₂) =
+      crossTrace Q L₁ + crossTrace Q L₂ + (Q * L₁.sum * (1 - Q) * L₂.sum).trace := by
+  induction L₁ with
+  | nil => simp
+  | cons A L₁ ih =>
+    simp only [List.cons_append, crossTrace_cons, ih, List.sum_append, List.sum_cons,
+      Matrix.mul_add, Matrix.add_mul, trace_add]
+    ring
+
+/-- The cross term as a sum over the positions of the list: for `L = [A₁, …, Aₘ]`,
+`crossTrace Q L = ∑_{i < j} tr (Q Aᵢ (1 - Q) Aⱼ) + ½ ∑ᵢ tr (Q Aᵢ (1 - Q) Aᵢ)`. -/
+theorem crossTrace_eq_sum (Q : Matrix n n 𝕜) (L : List (Matrix n n 𝕜)) :
+    crossTrace Q L =
+      ∑ i : Fin L.length, ∑ j ∈ Ioi i, (Q * L[(i : ℕ)] * (1 - Q) * L[(j : ℕ)]).trace +
+        (∑ i : Fin L.length, (Q * L[(i : ℕ)] * (1 - Q) * L[(i : ℕ)]).trace) / 2 := by
+  induction L with
+  | nil => simp
+  | cons A L ih =>
+    rw [crossTrace_cons, ih, ← Fin.sum_univ_getElem L, Finset.mul_sum, trace_sum]
+    simp only [List.length_cons, Fin.sum_univ_succ, Fin.sum_Ioi_zero, Fin.sum_Ioi_succ,
+      Fin.val_zero, Fin.val_succ, List.getElem_cons_zero, List.getElem_cons_succ]
+    ring
+
 /-- The cross term vanishes when every matrix of the list commutes with the idempotent `Q`. -/
 theorem crossTrace_eq_zero_of_forall_commute (Q : Matrix n n 𝕜) (hQ : IsIdempotentElem Q)
     {L : List (Matrix n n 𝕜)} (hL : ∀ A ∈ L, Commute Q A) : crossTrace Q L = 0 := by
@@ -146,6 +185,35 @@ theorem crossTrace_map_conj {Q U : Matrix n n 𝕜} (hU : IsUnit U) (hQU : Commu
   | cons A L ih => simp only [List.map_cons, crossTrace_cons, ih, list_sum_map_conj, key]
 
 end CrossTrace
+
+/-! ### Conjugation by an invertible matrix commuting with the projection -/
+
+section Conj
+
+variable {R : Type*} [CommRing R] {Q U : Matrix n n R}
+
+/-- The trace `tr (Q X)` is invariant under conjugation of `X` by an invertible matrix commuting
+with `Q`. -/
+theorem trace_mul_conj (hU : IsUnit U) (hQU : Commute Q U) (X : Matrix n n R) :
+    (Q * (U * X * U⁻¹)).trace = (Q * X).trace := by
+  rw [← trace_conj hU (Q * X)]
+  simp only [← Matrix.mul_assoc, hQU.eq]
+
+/-- The determinant `det (1 + Q (M - 1))` of the compression of `M` to `Q` is invariant under
+conjugation of `M` by an invertible matrix commuting with `Q`. -/
+theorem det_one_add_mul_conj_sub_one (hU : IsUnit U) (hQU : Commute Q U) (M : Matrix n n R) :
+    (1 + Q * (U * M * U⁻¹ - 1)).det = (1 + Q * (M - 1)).det := by
+  have hUU : U * U⁻¹ = 1 := mul_nonsing_inv U ((isUnit_iff_isUnit_det U).mp hU)
+  rw [← det_conj hU (1 + Q * (M - 1))]
+  congr 1
+  calc 1 + Q * (U * M * U⁻¹ - 1) = U * U⁻¹ + Q * U * M * U⁻¹ - Q * U * U⁻¹ := by
+        rw [Matrix.mul_assoc Q U U⁻¹, hUU]
+        noncomm_ring
+    _ = U * (1 + Q * (M - 1)) * U⁻¹ := by
+        rw [hQU.eq]
+        noncomm_ring
+
+end Conj
 
 /-! ### Differentiability of the cross term -/
 
@@ -357,39 +425,6 @@ theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_le (Q : 
 
 end ThirdOrder
 
-/-! ### Conjugation by an involution commuting with the projection -/
-
-section Conj
-
-variable {U : Matrix n n ℂ}
-
-private theorem conj_mul_conj (hU : U * U = 1) (X Y : Matrix n n ℂ) :
-    U * X * U * (U * Y * U) = U * (X * Y) * U := by
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc U U, hU, Matrix.one_mul]
-
-private theorem conj_of_commute (hU : U * U = 1) {Q : Matrix n n ℂ} (hQU : Commute Q U) :
-    U * Q * U = Q := by
-  rw [← hQU.eq, Matrix.mul_assoc, hU, Matrix.mul_one]
-
-private theorem trace_mul_conj (hU : U * U = 1) {Q : Matrix n n ℂ} (hQU : Commute Q U)
-    (X : Matrix n n ℂ) : (Q * (U * X * U)).trace = (Q * X).trace := by
-  conv_lhs => rw [← conj_of_commute hU hQU]
-  rw [conj_mul_conj hU, trace_mul_cycle, hU, Matrix.one_mul]
-
-private theorem det_one_add_mul_conj_sub_one (hU : U * U = 1) {Q : Matrix n n ℂ}
-    (hQU : Commute Q U) (M : Matrix n n ℂ) :
-    (1 + Q * (U * M * U - 1)).det = (1 + Q * (M - 1)).det := by
-  have e : 1 + Q * (U * M * U - 1) = U * (1 + Q * (M - 1)) * U := by
-    symm
-    calc U * (1 + Q * (M - 1)) * U = U * U + U * Q * (M - 1) * U := by noncomm_ring
-      _ = U * U + Q * U * (M - 1) * U := by rw [hQU.eq]
-      _ = U * U + Q * (U * M * U - U * U) := by noncomm_ring
-      _ = 1 + Q * (U * M * U - 1) := by rw [hU]
-  rw [e, det_conj_of_mul_eq_one hU hU]
-
-end Conj
-
 /-! ### The reflection `2 Q - 1` -/
 
 section Reflection
@@ -432,9 +467,11 @@ private theorem norm_half_sub_le (hU : U ∈ unitaryGroup n ℂ) (A : Matrix n n
   rw [norm_smul, norm_inv, Complex.norm_two]
   linarith [norm_sub_le A (U * A * U), norm_conj_eq hU A]
 
-/-- The part of `A` crossing `Q` is `-[Q, A] (2 Q - 1)`, of norm `‖[Q, A]‖`. -/
-private theorem norm_half_sub_eq (hQ : IsStarProjection Q) (A : Matrix n n ℂ) :
-    ‖(2⁻¹ : ℂ) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
+/-- For a star projection `Q` and the reflection `U = 2 Q - 1`, the part `½ (A - U A U)` of `A`
+that crosses `Q` is `-[Q, A] U`, so its Frobenius norm is that of the commutator `[Q, A]`. -/
+theorem _root_.IsStarProjection.norm_half_sub_conj_two_mul_sub_one {𝕜 : Type*} [RCLike 𝕜]
+    {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q) (A : Matrix n n 𝕜) :
+    ‖(2⁻¹ : 𝕜) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
   have hQQ : Q * Q = Q := hQ.isIdempotentElem.eq
   have h1 : A - (2 * Q - 1) * A * (2 * Q - 1) =
       2 * (Q * A) + 2 * (A * Q) - 4 * (Q * A * Q) := by
@@ -443,7 +480,7 @@ private theorem norm_half_sub_eq (hQ : IsStarProjection Q) (A : Matrix n n ℂ) 
     rw [Ring.lie_def]
     noncomm_ring
   rw [hQQ] at h2
-  have h3 : A - (2 * Q - 1) * A * (2 * Q - 1) = -(2 : ℂ) • (⁅Q, A⁆ * (2 * Q - 1)) := by
+  have h3 : A - (2 * Q - 1) * A * (2 * Q - 1) = -(2 : 𝕜) • (⁅Q, A⁆ * (2 * Q - 1)) := by
     rw [h1, h2, neg_smul, two_smul]
     noncomm_ring
   rw [h3, smul_smul, norm_smul,
@@ -478,7 +515,7 @@ private theorem norm_reflPath_le (hQ : IsStarProjection Q) (A : Matrix n n ℂ) 
     ‖reflPath Q A w‖ ≤ ‖A‖ + ‖w‖ * ‖⁅Q, A⁆‖ := by
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · exact norm_half_add_le hQ.two_mul_sub_one_mem_unitary A
-  · rw [norm_smul, norm_half_sub_eq hQ]
+  · rw [norm_smul, hQ.norm_half_sub_conj_two_mul_sub_one]
 
 private theorem differentiable_remFactor (Q : Matrix n n ℂ) (L : List (Matrix n n ℂ)) :
     Differentiable ℂ (remFactor Q L) := by
@@ -515,8 +552,8 @@ private theorem remFactor_neg (hQ : IsIdempotentElem Q) (L : List (Matrix n n �
     simp only [hinv, List.map_map, Function.comp_def]
     exact List.map_congr_left fun A _ ↦ (conj_path hU A w).symm
   have hc := crossTrace_map_conj hunit hQU (L.map fun A ↦ reflPath Q A w)
-  rw [remFactor, remFactor, hL, list_prod_map_exp_conj hunit, list_sum_map_conj, hc, hinv,
-    det_one_add_mul_conj_sub_one hU hQU, trace_mul_conj hU hQU]
+  rw [remFactor, remFactor, hL, list_prod_map_exp_conj hunit, list_sum_map_conj, hc,
+    det_one_add_mul_conj_sub_one hunit hQU, trace_mul_conj hunit hQU]
 
 /-- At `w = 0` every matrix of the path commutes with `Q`, and `remFactor` is `1`. -/
 private theorem remFactor_zero (hQ : IsIdempotentElem Q) (L : List (Matrix n n ℂ)) :
@@ -565,7 +602,8 @@ private theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_pos
         Complex.exp ((Q * L.sum).trace + crossTrace Q L + R) ∧
       ‖R‖ ≤ 125 / 6 * s * (L.map fun A ↦ ‖⁅Q, A⁆‖).sum ^ 2 := by
   set c := (L.map fun A ↦ ‖⁅Q, A⁆‖).sum
-  have hcs : c ≤ s := (List.sum_le_sum fun A _ ↦ (norm_half_sub_eq hQ A).symm.trans_le
+  have hcs : c ≤ s := (List.sum_le_sum fun A _ ↦
+    (hQ.norm_half_sub_conj_two_mul_sub_one A).symm.trans_le
     (norm_half_sub_le hQ.two_mul_sub_one_mem_unitary A)).trans hLs
   have hs0 : 0 < s := hc.trans_le hcs
   set ρ := 3 * s / (2 * c)
