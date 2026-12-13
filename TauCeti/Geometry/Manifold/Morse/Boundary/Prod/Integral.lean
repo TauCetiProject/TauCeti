@@ -127,9 +127,8 @@ noncomputable def prodOrientation
     Orientation ℝ ({i // (φ.prod ψ).weight i < 0} → ℝ)
       (Fin (manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (x, y))) :=
   Orientation.map _ (φ.prodNegativeEquiv ψ).symm
-    (Orientation.reindex ℝ _ (finCongr (manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-      ((φ.contMDiffAt φ.mem_source).of_le (by simp))
-      ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))).symm)
+    (Orientation.reindex ℝ _
+      (finCongr (φ.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd ψ).symm)
       (op.prod oq φ.finrank_negativeWeight_fun ψ.finrank_negativeWeight_fun))
 
 variable {φ ψ}
@@ -140,9 +139,8 @@ variable {φ ψ}
 charts, is the product of the two orientations. -/
 theorem map_prodNegativeEquiv_prodOrientation :
     Orientation.map _ (φ.prodNegativeEquiv ψ) (φ.prodOrientation ψ op oq) =
-      Orientation.reindex ℝ _ (finCongr (manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd
-        ((φ.contMDiffAt φ.mem_source).of_le (by simp))
-        ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))).symm)
+      Orientation.reindex ℝ _
+        (finCongr (φ.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd ψ).symm)
         (op.prod oq φ.finrank_negativeWeight_fun ψ.finrank_negativeWeight_fun) := by
   rw [prodOrientation, ← Orientation.map_trans, LinearEquiv.symm_trans_self, Orientation.map_refl,
     Equiv.refl_apply]

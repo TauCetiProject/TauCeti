@@ -78,7 +78,7 @@ integrated Cauchy equation is an equality. -/
 @[simp]
 theorem hilleYosidaLimitSemigroup_generator {A : X →ₗ.[ℝ] X} {M : ℝ}
     (hM : 1 ≤ M)
-    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.resolventSet A)
+    (hres : ∀ lambda : ℝ, 0 < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
     (hpow : ∀ n : ℕ, 1 ≤ n → ∀ lambda : ℝ, 0 < lambda →
       ‖LinearPMap.resolvent A lambda ^ n‖ ≤ M / lambda ^ n)
     (hdense : Dense (A.domain : Set X)) :
@@ -90,7 +90,7 @@ theorem hilleYosidaLimitSemigroup_generator {A : X →ₗ.[ℝ] X} {M : ℝ}
     simpa using hpow 1 le_rfl lambda hlambda
   apply S.generator_eq_of_yosidaApproximation (lambda := 1)
     (hres 1 one_pos)
-    (S.mem_resolventSet_generator
+    (S.mem_continuousResolventSet_generator
       (hasGrowthBound_hilleYosidaLimitSemigroup hM hres hpow hdense) one_pos)
   · exact tendsto_yosidaApproximation_apply_atTop hres hbound hdense
   · intro x t ht
@@ -114,7 +114,7 @@ section
 
 variable {A : X →ₗ.[ℝ] X} {M omega : ℝ}
 variable (hM : 1 ≤ M)
-variable (hres : ∀ lambda : ℝ, omega < lambda → lambda ∈ LinearPMap.resolventSet A)
+variable (hres : ∀ lambda : ℝ, omega < lambda → lambda ∈ LinearPMap.continuousResolventSet A)
 variable (hpow : ∀ n : ℕ, 1 ≤ n → ∀ lambda : ℝ, omega < lambda →
   ‖LinearPMap.resolvent A lambda ^ n‖ ≤ M / (lambda - omega) ^ n)
 variable (hdense : Dense (A.domain : Set X))
@@ -216,13 +216,13 @@ Hille--Yosida estimates. -/
 theorem hilleYosida_generation_iff (A : X →ₗ.[ℝ] X) (M omega : ℝ) :
     (∃ S : StronglyContinuousSemigroup X, S.generator = A ∧ S.HasGrowthBound omega M) ↔
       1 ≤ M ∧ Dense (A.domain : Set X) ∧
-        (∀ lambda : ℝ, omega < lambda → lambda ∈ LinearPMap.resolventSet A) ∧
+        (∀ lambda : ℝ, omega < lambda → lambda ∈ LinearPMap.continuousResolventSet A) ∧
         ∀ n : ℕ, 1 ≤ n → ∀ lambda : ℝ, omega < lambda →
           ‖LinearPMap.resolvent A lambda ^ n‖ ≤ M / (lambda - omega) ^ n := by
   constructor
   · rintro ⟨S, rfl, hb⟩
     refine ⟨hb.one_le, (by simpa only [S.generator_domain] using S.dense_domain),
-      (fun _ hlambda => S.Ioi_subset_resolventSet_generator hb hlambda), ?_⟩
+      (fun _ hlambda => S.Ioi_subset_continuousResolventSet_generator hb hlambda), ?_⟩
     · intro n _hn lambda hlambda
       exact S.norm_generator_resolvent_pow_le hb hlambda n
   · rintro ⟨hM, hdense, hres, hpow⟩

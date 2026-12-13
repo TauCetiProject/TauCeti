@@ -212,12 +212,75 @@ theorem HasSectionChartFullSymbol.of_sub_mem (ha : HasSectionChartFullSymbol P h
   exact sub_mem (ha φ ψ) (smul_mem_sectionSmoothingPseudodifferentialOperators
     (comp_smul_mem_sectionSmoothingPseudodifferentialOperators hPP' Ψ) Φ)
 
+variable (he hE hF) in
+/-- The zero symbol is a full symbol of the zero operator in every chart and pair of frames. -/
+theorem hasSectionChartFullSymbol_zero :
+    HasSectionChartFullSymbol (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) he t hE t' hF (0 : ClassicalSymbol n V W m) :=
+  hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ by
+  rw [e.sectionChartQuantization_zero, LinearMap.zero_comp, smul_zero, sub_zero]
+  exact zero_mem _
+
+/-- A symbol is a full symbol of the zero operator in a chart and frames exactly when all its chart
+quantizations have order `-∞`. -/
+theorem hasSectionChartFullSymbol_zero_iff {a : ClassicalSymbol n V W m} :
+    HasSectionChartFullSymbol (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) he t hE t' hF a ↔
+      ∀ φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ),
+        e.sectionChartQuantization he t t' φ ψ ((e.symm_image_tsupport_subset_source φ).trans hF)
+          ((e.symm_image_tsupport_subset_source ψ).trans hE) a ∈
+        sectionSmoothingPseudodifferentialOperators := by
+  simp only [hasSectionChartFullSymbol_iff, LinearMap.zero_comp, smul_zero, zero_sub,
+    neg_mem_iff]
+
+/-- Full symbols in a chart and frames are additive: if `a` is a full symbol of `P` and `b` one of
+`Q`, then `a + b` is a full symbol of `P + Q`. -/
+theorem HasSectionChartFullSymbol.add
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    {a b : ClassicalSymbol n V W m} (ha : HasSectionChartFullSymbol P he t hE t' hF a)
+    (hb : HasSectionChartFullSymbol Q he t hE t' hF b) :
+    HasSectionChartFullSymbol (P + Q) he t hE t' hF (a + b) :=
+  hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ by
+  rw [e.sectionChartQuantization_add, LinearMap.add_comp, smul_add, add_sub_add_comm]
+  exact add_mem (hasSectionChartFullSymbol_iff.1 ha φ ψ) (hasSectionChartFullSymbol_iff.1 hb φ ψ)
+
+/-- Full symbols in a chart and frames are homogeneous: if `a` is a full symbol of `P`, then
+`c • a` is a full symbol of `c • P`. -/
+theorem HasSectionChartFullSymbol.smul {a : ClassicalSymbol n V W m}
+    (ha : HasSectionChartFullSymbol P he t hE t' hF a) (c : ℂ) :
+    HasSectionChartFullSymbol (c • P) he t hE t' hF (c • a) :=
+  hasSectionChartFullSymbol_iff.2 fun φ ψ ↦ by
+  rw [e.sectionChartQuantization_smul, LinearMap.smul_comp, smul_comm _ c, ← smul_sub]
+  exact Submodule.smul_mem _ c (hasSectionChartFullSymbol_iff.1 ha φ ψ)
+
 /-- Compatibility of symbols in two charts and frames is symmetric. -/
 theorem IsSectionChartSymbolCompatible.symm
     (h : IsSectionChartSymbolCompatible he t hE t' hF a he' t₂ hE₂ t₂' hF₂ a') :
     IsSectionChartSymbolCompatible he' t₂ hE₂ t₂' hF₂ a' he t hE t' hF a := fun ρ τ φ ψ ↦ by
   rw [← neg_sub]
   exact neg_mem (h φ ψ ρ τ)
+
+/-- Compatibility of symbols in two charts and frames is additive. -/
+theorem IsSectionChartSymbolCompatible.add {a b : ClassicalSymbol n V W m}
+    {a' b' : ClassicalSymbol n V W m'}
+    (ha : IsSectionChartSymbolCompatible he t hE t' hF a he' t₂ hE₂ t₂' hF₂ a')
+    (hb : IsSectionChartSymbolCompatible he t hE t' hF b he' t₂ hE₂ t₂' hF₂ b') :
+    IsSectionChartSymbolCompatible he t hE t' hF (a + b) he' t₂ hE₂ t₂' hF₂ (a' + b') :=
+  isSectionChartSymbolCompatible_iff.2 fun φ ψ ρ τ ↦ by
+  rw [e.sectionChartQuantization_add, e'.sectionChartQuantization_add, LinearMap.add_comp,
+    LinearMap.add_comp, smul_add, smul_add, add_sub_add_comm]
+  exact add_mem (isSectionChartSymbolCompatible_iff.1 ha φ ψ ρ τ)
+    (isSectionChartSymbolCompatible_iff.1 hb φ ψ ρ τ)
+
+/-- Compatibility of symbols in two charts and frames is homogeneous. -/
+theorem IsSectionChartSymbolCompatible.smul {a : ClassicalSymbol n V W m}
+    {a' : ClassicalSymbol n V W m'}
+    (h : IsSectionChartSymbolCompatible he t hE t' hF a he' t₂ hE₂ t₂' hF₂ a') (c : ℂ) :
+    IsSectionChartSymbolCompatible he t hE t' hF (c • a) he' t₂ hE₂ t₂' hF₂ (c • a') :=
+  isSectionChartSymbolCompatible_iff.2 fun φ ψ ρ τ ↦ by
+  rw [e.sectionChartQuantization_smul, e'.sectionChartQuantization_smul, LinearMap.smul_comp,
+    LinearMap.smul_comp, smul_comm _ c, smul_comm _ c, ← smul_sub]
+  exact Submodule.smul_mem _ c (isSectionChartSymbolCompatible_iff.1 h φ ψ ρ τ)
 
 /-- **A symbol is compatible with itself.** In a single chart and pair of frames, the operators
 `ρ Op(a) τ` localized by `φ` and `ψ` and `φ Op(a) ψ` localized by `ρ` and `τ` are equal: both are

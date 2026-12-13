@@ -65,6 +65,8 @@ lowest universe, as the computation of the sign through local homology cross pro
   Koszul sign times the product of the integral Thom classes.
 * `TauCeti.VectorBundleOrientation.eulerClass_prod`: the integral Euler class of a direct sum is
   the cup product of the integral Euler classes.
+* `TauCeti.VectorBundleOrientation.eulerClass_reindex_prod`: the same, with the product orientation
+  recast to an index type `Fin (k + 1)` of any equal length.
 
 ## References
 
@@ -263,6 +265,23 @@ theorem eulerClass_prod (o₁ : VectorBundleOrientation F₁ E₁ (Fin (m + 1)))
     rw [h.neg_one_pow, neg_one_zsmul]
     refine neg_eq_of_add_eq_zero_left ?_
     rw [← LinearMap.add_apply, ← map_add, h2, map_zero, LinearMap.zero_apply]
+
+/-- **The Whitney product formula for integral Euler classes, in any recorded degree.** The Euler
+class of the direct sum `E₁ ⊕ E₂`, oriented by `o₁.prod o₂` with its index type recast to
+`Fin (k + 1)` along `h : (m + 1) + (n + 1) = k + 1`, is the cup product `e(E₁) ⌣ e(E₂)` recorded in
+degree `k + 1`. This is `TauCeti.VectorBundleOrientation.eulerClass_prod` for a degree that is
+equal, but not definitionally equal, to `(m + 1) + (n + 1)`. -/
+theorem eulerClass_reindex_prod {k : ℕ} (o₁ : VectorBundleOrientation F₁ E₁ (Fin (m + 1)))
+    (o₂ : VectorBundleOrientation F₂ E₂ (Fin (n + 1))) (hm : finrank ℝ F₁ = m + 1)
+    (hn : finrank ℝ F₂ = n + 1) (h : m + 1 + (n + 1) = k + 1)
+    (hk : finrank ℝ (F₁ × F₂) = k + 1) :
+    (reindex (finCongr h) (o₁.prod o₂ hm hn)).eulerClass hk =
+      (TopCat.of B).singularCup ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
+        (ModuleCat.uliftTensorSelfIso ℤ).hom (m + 1) (n + 1) (k + 1) h
+        (o₁.eulerClass hm) (o₂.eulerClass hn) := by
+  obtain rfl : k = m + 1 + n := by omega
+  simp only [finCongr_refl, reindex_refl, Equiv.refl_apply]
+  exact eulerClass_prod o₁ o₂ hm hn
 
 end Integral
 

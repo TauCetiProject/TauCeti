@@ -158,8 +158,9 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   coefficients, for a map whose nonzero coefficients respect the grading, and passed along the
   inclusion of `CF⁻` into `CF^∞` and the quotient map onto `CF⁺` for maps intertwined with one of
   degree `-1`.
-* `TauCeti.HeegaardRegionSystem.finite_minusGradedPiece`: the pieces of `CF⁻` are finitely
-  generated.
+* `TauCeti.HeegaardRegionSystem.finite_setOf_sub_two_mul_eq`,
+  `TauCeti.HeegaardRegionSystem.finite_minusGradedPiece`: finitely many chains `U ^ k x` have each
+  degree, so the pieces of `CF⁻` are finitely generated.
 * `TauCeti.HeegaardRegionSystem.exists_eq_add_two_mul_of_notMem_minusLattice`: the degree of a
   homogeneous chain of `CF^∞` outside `CF⁻` is `gr(x) + 2 (k + 1)` for one of its generators `x`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
@@ -656,14 +657,20 @@ theorem single_X_pow_mem_minusGradedPiece (x : H.Generator) (k : ℕ) :
     Finsupp.single x (X ^ k : R[X]) ∈ H.minusGradedPiece R gr (gr x - 2 * k) :=
   single_X_pow_mem_monomialGradedPiece x k
 
-/-- **The pieces of `CF⁻` are finitely generated**: each generator `x` contributes at most one
-chain `U ^ k x` of a given degree. -/
-instance finite_minusGradedPiece (q : ℚ) : Module.Finite R (H.minusGradedPiece R gr q) :=
-  finite_monomialGradedPiece <| Set.Finite.of_finite_image (Set.toFinite _)
+/-- **Finitely many chains `U ^ k x` of `CF⁻` have a given degree**: each generator `x`
+contributes at most one chain `U ^ k x` of degree `q`. -/
+theorem finite_setOf_sub_two_mul_eq (q : ℚ) :
+    {xk : H.Generator × ℕ | gr xk.1 - 2 * (xk.2 : ℚ) = q}.Finite :=
+  Set.Finite.of_finite_image (Set.toFinite _)
     fun xk (hxk : gr xk.1 - 2 * (xk.2 : ℚ) = q) yl (hyl : gr yl.1 - 2 * (yl.2 : ℚ) = q) h =>
       Prod.ext h <| by
         rw [h] at hxk
         exact_mod_cast (by linarith : (xk.2 : ℚ) = yl.2)
+
+/-- **The pieces of `CF⁻` are finitely generated**: each generator `x` contributes at most one
+chain `U ^ k x` of a given degree. -/
+instance finite_minusGradedPiece (q : ℚ) : Module.Finite R (H.minusGradedPiece R gr q) :=
+  finite_monomialGradedPiece (finite_setOf_sub_two_mul_eq q)
 
 /-- The chain `U ^ k x` of `CF^∞`, for an integer `k`, has degree `gr(x) - 2 k`. -/
 theorem single_T_mem_infinityGradedPiece (x : H.Generator) (k : ℤ) :

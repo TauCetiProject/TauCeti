@@ -199,6 +199,19 @@ theorem patchedQuantization_eq_add {m₁ m₂ : ℝ} {b : ι → ClassicalSymbol
   simp only [(e _).chartQuantization_eq_add (he _) _ _ (h _), LinearMap.add_apply,
     ContMDiffMap.coe_add, Pi.add_apply]
 
+/-- The patched quantization is homogeneous in the full symbols, also for classical symbols of
+different orders: if the full symbols of `aᵢ` are `c` times those of `bᵢ`, then
+`∑ᵢ Op_{eᵢ}(aᵢ) = c • ∑ᵢ Op_{eᵢ}(bᵢ)`. -/
+theorem patchedQuantization_eq_smul {m₁ : ℝ} {b : ι → ClassicalSymbol n ℂ ℂ m₁} (c : ℂ)
+    (hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (ψ i)))
+    (h : ∀ i, (a i).toSymbol.coefficient = c • (b i).toSymbol.coefficient) :
+    patchedQuantization he φ ψ a hS = c • patchedQuantization he φ ψ b hS := by
+  ext f x
+  rw [LinearMap.smul_apply, ContMDiffMap.complex_smul_apply, patchedQuantization_apply,
+    patchedQuantization_apply, mul_finsum]
+  simp only [(e _).chartQuantization_eq_smul (he _) _ _ c (h _), LinearMap.smul_apply,
+    ContMDiffMap.complex_smul_apply]
+
 /-! ### Localized operators are finite sums of chart quantizations -/
 
 section FiniteSum

@@ -158,6 +158,12 @@ public section
 
 namespace TauCeti
 
+/-- For `0 < p ≤ q` and `2 ≤ q²`, the ratio `q / (q² - 1)` is at most `2 / p`. -/
+theorem div_sq_sub_one_le_two_div {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {p q : K} (hp : 0 < p) (hpq : p ≤ q) (hq : 2 ≤ q ^ 2) : q / (q ^ 2 - 1) ≤ 2 / p := by
+  apply (div_le_div_iff₀ (by linarith) hp).mpr
+  nlinarith only [mul_le_mul_of_nonneg_right hpq (hp.le.trans hpq), hq]
+
 /-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
 theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
     {q B M S P : α} (hq : 0 < q) (hB : 0 ≤ B) (hM : 0 ≤ M)

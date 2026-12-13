@@ -53,6 +53,10 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_submatrix_id_mul_mul_submatrix_id`: selecting columns along `e : q → p`
   commutes with quadratic form conjugation:
   `(F.submatrix id e)ᴴ * G * F.submatrix id e = (Fᴴ * G * F).submatrix e e`.
+* `Matrix.submatrix_conjTranspose_mul_self_sub_one`: selecting columns along an embedding
+  commutes with the Gram defect `Fᴴ * F - 1`.
+* `Matrix.conjTranspose_submatrix_mul_submatrix_eq_of_iff`: the Gram matrix of a set of rows
+  depends only on the set, not on its defining predicate.
 * `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
   `Yᴴ B Y J = Yᴴ (B J) Y`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
@@ -65,6 +69,8 @@ weights `d` by `d ∘ e`.
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_one_of_eq_one`, and
   `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero`: conjugate transpose swaps the outer
   factors of a hermitian pairing `Xᴴ * A * Y`.
+* `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: if `J J' = 1` and `L k = 1`, then `kᴴ J`
+  is a left inverse of `J' Lᴴ`.
 * `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
   `diagonal A.diag` of a hermitian matrix `A` is hermitian.
 -/
@@ -204,6 +210,30 @@ theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Finty
   rw [← submatrix_mul_equiv _ _ _ (Equiv.refl _), ← submatrix_mul_equiv _ _ _ (Equiv.refl _)]
   simp [conjTranspose_submatrix]
 
+/-- Selecting columns along an embedding `e : q ↪ p` commutes with the Gram defect from the
+identity: `(Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1`. -/
+theorem submatrix_conjTranspose_mul_self_sub_one {n p q R : Type*} [Fintype n] [DecidableEq p]
+    [DecidableEq q] [NonAssocSemiring R] [Sub R] [Star R] (F : Matrix n p R) (e : q ↪ p) :
+    (Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1 := by
+  classical
+  have h := conjTranspose_submatrix_id_mul_mul_submatrix_id F 1 e
+  rw [Matrix.mul_one, Matrix.mul_one] at h
+  simp only [submatrix_sub, Pi.sub_apply]
+  rw [submatrix_one_embedding, h]
+
+/-- The Gram matrix of a set of rows depends only on the set, not on its defining predicate. -/
+theorem conjTranspose_submatrix_mul_submatrix_eq_of_iff {α n p : Type*}
+    [NonUnitalNonAssocSemiring α] [Star α] {q r : n → Prop} [Fintype {i // q i}]
+    [Fintype {i // r i}] (Z : Matrix n p α) (h : ∀ i, q i ↔ r i) :
+    (Z.submatrix (Subtype.val : {i // q i} → n) id)ᴴ * Z.submatrix Subtype.val id =
+      (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ * Z.submatrix Subtype.val id := by
+  let e : {i // q i} ≃ {i // r i} := Equiv.subtypeEquivRight h
+  -- Since `Subtype.val ∘ e = Subtype.val`, the rows indexed by `q` are those indexed by `r`
+  -- reindexed along `e`, by definition of `submatrix`.
+  calc _ = (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ.submatrix id e *
+        (Z.submatrix (Subtype.val : {i // r i} → n) id).submatrix e id := rfl
+    _ = _ := by rw [submatrix_mul_equiv, submatrix_id_id]
+
 /-- If `Y` commutes with `J`, then `Yᴴ B Y J = Yᴴ (B J) Y`. In particular a similitude `Y` of `B`
 that commutes with `J` is a similitude of `B J` with the same multiplier. -/
 theorem conjTranspose_mul_mul_mul_eq_of_commute {n α : Type*} [Fintype n] [Semiring α]
@@ -273,6 +303,14 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- If `J J' = 1` and `L k = 1`, then `kᴴ J` is a left inverse of `J' Lᴴ`. -/
+theorem conjTranspose_mul_mul_mul_conjTranspose_eq_one {n m R : Type*} [Fintype n]
+    [DecidableEq n] [DecidableEq m] [Semiring R] [StarRing R] {J J' : Matrix n n R}
+    {k : Matrix n m R} {L : Matrix m n R} (hJJ' : J * J' = 1) (hLk : L * k = 1) :
+    kᴴ * J * (J' * Lᴴ) = 1 := by
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, hJJ', Matrix.one_mul, ← conjTranspose_mul, hLk,
+    conjTranspose_one]
 
 /-- The diagonal part `diagonal A.diag` of a hermitian matrix `A` is hermitian. -/
 @[simp]

@@ -148,7 +148,7 @@ theorem W1p.exists_dist_preciseRepresentative_le (hp : (finrank ℝ E : ℝ≥0�
   set ω := mu.real (ball (0 : E) 1)
   have hα : 0 < α := ENNReal.toNNReal_one_sub_div_pos hp
   have hexp : (n : ℝ) * q = n - 1 + α := by
-    rw [ENNReal.coe_toNNReal_eq_toReal, ENNReal.toReal_one_sub_div hp.le, ENNReal.toReal_natCast]
+    rw [ENNReal.coe_toNNReal_one_sub_div hp.le, ENNReal.toReal_natCast]
     ring
   have hω : 0 < ω :=
     ENNReal.toReal_pos (measure_ball_pos mu 0 one_pos).ne' measure_ball_lt_top.ne

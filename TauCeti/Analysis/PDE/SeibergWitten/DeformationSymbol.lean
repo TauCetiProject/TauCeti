@@ -109,6 +109,9 @@ the complex orientations of its source and target are those the symbol of `δ₀
   `J e₀ ↦ (0, ω_u)`, `e₂ ↦ (0, ρ₁)`, `e₃ ↦ (0, ρ₂)` at `ξ = e₀`.
 * `TauCeti.SeibergWitten.deformationComplexStructure_one_zero`,
   `TauCeti.SeibergWitten.deformationComplexStructure_zero_smul_sub`: `J′ 1 = ω_u` and `J′ ρ₁ = ρ₂`.
+* `TauCeti.SeibergWitten.deformationComplexStructure_inner_kahlerForm_of_lieMap_eq_zero`: `J′` on
+  the values `(⟪ω, γ⟫, √2 β⁺)` of `δ₀` at a point where `D_J (2 β + D_J γ) = 0`, the pointwise
+  input for the complex linearity of `δ₀` on a Kähler surface.
 * `TauCeti.SeibergWitten.forall_deformationSymbol_toLinearMap_smul_snd_iff`: the normalization
   `√2` is the only one making the symbol complex linear.
 * `TauCeti.SeibergWitten.orientation_deformationSelfDualComplexStructure`: `σ_ξ` carries `o` to the
@@ -602,12 +605,8 @@ theorem deformationComplexStructure_zero_smul_sub :
       e.orthonormal.inner_eq_zero (by decide : (0 : Fin 4) ≠ 3)]
     simp
   · -- `D_J (e₀ ∧ e₂ - e₁ ∧ e₃) = 2 (e₀ ∧ e₃ + e₁ ∧ e₂)`.
-    have hneg₀ (u w : V) : ιMulti ℝ 2 ![-u, w] = -ιMulti ℝ 2 ![u, w] := by
-      rw [← neg_one_smul ℝ u, ιMulti_two_smul_left, neg_one_smul]
-    have hneg₁ (u w : V) : ιMulti ℝ 2 ![u, -w] = -ιMulti ℝ 2 ![u, w] := by
-      rw [← neg_one_smul ℝ w, ιMulti_two_smul_right, neg_one_smul]
     simp only [deformationComplexStructure_apply_snd, map_smul, map_sub, lieMap_two_apply_ιMulti]
-    rw [h₀, h₁, h₂, h₃, hneg₀, hneg₁]
+    rw [h₀, h₁, h₂, h₃, ιMulti_two_neg_left, ιMulti_two_neg_right]
     module
 
 /-- **The complex-linear part of `δ₀` has the same principal symbol as `δ₀`**: the symbol of
@@ -622,6 +621,42 @@ theorem two_inv_smul_sub_deformationComplexStructure_deformationSymbol (ξ a : V
     deformationComplexStructure_deformationComplexStructure
     hkl he h₀ h₂ (hodgeStar_deformationSymbol_snd o hkl ξ a)]
   module
+
+/-- **`J′` on the first jets of `δ₀` at an integrable point.** Let `β` and `γ` be two-vectors with
+`D_J (2 β + D_J γ) = 0`, which says that `β(J u, w) + β(u, J w) + γ(u, w) - γ(J u, J w) = 0`.
+Then `J′` sends `(⟪ω, γ⟫, √2 β⁺)` to `(-⟪ω, β⟫, √2 γ⁺)`, where `β⁺ = (β + ⋆β) / 2`.
+
+At a point of a four-manifold, with `β = da` and `γ = d(J₁ a)` for a one-form `a`, the hypothesis
+holds when the Nijenhuis tensor vanishes, and the two pairs are the values of `δ₀ a` and `δ₀ (J₁ a)`
+when the Kähler form is closed. -/
+theorem deformationComplexStructure_inner_kahlerForm_of_lieMap_eq_zero {β γ : ⋀[ℝ]^2 V}
+    (h : lieMap 2 J.toLinearMap ((2 : ℝ) • β + lieMap 2 J.toLinearMap γ) = 0) :
+    deformationComplexStructure J
+        (⟪J.kahlerForm, γ⟫, √2 • (2⁻¹ : ℝ) • (β + o.hodgeStar hkl β)) =
+      (-⟪J.kahlerForm, β⟫, √2 • (2⁻¹ : ℝ) • (γ + o.hodgeStar hkl γ)) := by
+  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
+  have hstar := o.hodgeStar_lieMap hkl (AlmostComplexStructure.inner_apply_left hJ)
+  have hω := AlmostComplexStructure.inner_kahlerForm_hodgeStar h₀ h₂ hkl he
+  set D := lieMap 2 J.toLinearMap
+  set p := (2⁻¹ : ℝ) • (γ + o.hodgeStar hkl γ) with hp
+  have hpp : o.hodgeStar hkl p = p := o.hodgeStar_smul_add_hodgeStar even_two hkl γ
+  have hωp : ⟪J.kahlerForm, p⟫ = ⟪J.kahlerForm, γ⟫ := by
+    rw [hp, real_inner_smul_right, inner_add_right, hω]
+    ring
+  -- `D_J β⁺ = -D_J² γ⁺ / 2`, as `D_J β = -D_J² γ / 2` and `D_J` commutes with `⋆`.
+  have hDβ : D β = -(2⁻¹ : ℝ) • D (D γ) := by
+    rw [map_add, map_smul] at h
+    linear_combination (norm := module) (2⁻¹ : ℝ) • h
+  have hDstar (x : ⋀[ℝ]^2 V) : D (o.hodgeStar hkl x) = o.hodgeStar hkl (D x) := (hstar x).symm
+  have hDq : D ((2⁻¹ : ℝ) • (β + o.hodgeStar hkl β)) = -(2⁻¹ : ℝ) • D (D p) := by
+    simp only [hp, map_smul, map_add, hDstar, hDβ]
+    module
+  refine Prod.ext ?_ ?_
+  · simp only [deformationComplexStructure_apply_fst, real_inner_smul_right, inner_add_right, hω]
+    linear_combination (-⟪J.kahlerForm, β⟫ / 2) * Real.mul_self_sqrt zero_le_two
+  · rw [deformationComplexStructure_apply_snd, map_smul, hDq,
+      AlmostComplexStructure.lieMap_lieMap_of_hodgeStar_eq_self h₀ h₂ hkl he hpp, hωp]
+    module
 
 /-- **The normalization `√2` is forced.** Rescaling the two-form component of the symbol by `t`
 gives a map `a ↦ (⟪ξ, a⟫, t √2 (ξ ∧ a)⁺)` that intertwines `J` and `J′` only for `t = 1`. In

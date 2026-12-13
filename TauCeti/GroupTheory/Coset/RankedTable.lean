@@ -267,8 +267,9 @@ section Soundness
 
 variable {T} {G α : Type*} [Group G] [MulAction G α] {g : Fin m → G} {a : α}
 
-/-- An edge of the forest holds by the definition of the points. -/
-private theorem smul_point_of_isForestEdge {t : Fin m} {j : Fin k}
+/-- An edge of the forest holds by the definition of the points, whatever the generators `g`
+are: no relator is needed. -/
+theorem smul_point_of_isForestEdge {t : Fin m} {j : Fin k}
     (h : T.isForestEdge t j = true) :
     g t • T.toCosetTable.point g a j = T.toCosetTable.point g a (T.act t j) := by
   obtain ⟨hlt, hparent, hletter⟩ := T.isForestEdge_eq_true_iff.1 h

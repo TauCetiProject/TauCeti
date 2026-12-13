@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
@@ -17,11 +18,16 @@ their inverse equivalences on points and cosets. It also characterises when `G` 
 on the left cosets `G ⧸ H` of a subgroup: exactly when the normal core of `H` is trivial.
 
 A monoid acting on a group `B` by endomorphisms acts on the left cosets of a subgroup it preserves,
-through Mathlib's `MulAction.quotient`; the last section supplies the `MulAction.QuotientAction`
+through Mathlib's `MulAction.quotient`; a later section supplies the `MulAction.QuotientAction`
 this needs.
 
 A `G`-equivariant map `f : G ⧸ H → X` out of a coset space is determined by `f [1]`: it sends the
 coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`.
+
+Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on which the kernel of `r`
+acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distribMulActionOfSurjective`,
+assembled by Mathlib's `Function.Surjective.distribMulActionLeft`): the action of `G` descends to
+the quotient `H` of `G`.
 
 ## Main results
 
@@ -40,6 +46,9 @@ coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`.
   range of an equivariant homomorphism. The subgroup need not be normal.
 * `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
+* `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
+  `r : G →* H` whose kernel acts trivially, characterised by
+  `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
 -/
 
 public section
@@ -134,3 +143,36 @@ theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f
   | H g => exact ⟨g, (apply_mk_eq_smul hsmul g).symm⟩
 
 end TauCeti
+
+namespace MonoidHom
+
+section ActionOfSurjective
+
+variable {G H : Type*} [Group G] [Group H] (r : G →* H)
+
+/-- Elements of `G` with the same image under `r` act in the same way when the kernel of `r` acts
+trivially. -/
+theorem smul_eq_smul_of_map_eq {M : Type*} [MulAction G M]
+    (hker : ∀ g : G, r g = 1 → ∀ m : M, g • m = m) {g g' : G} (h : r g = r g') (m : M) :
+    g • m = g' • m := by
+  rw [← mul_inv_cancel_left g g', mul_smul, hker _ (MonoidHom.mem_ker.mp (r.eq_iff.mp h.symm))]
+
+variable {M : Type*} [AddMonoid M] [DistribMulAction G M]
+  (hr : Function.Surjective r) (hker : ∀ g : G, r g = 1 → ∀ m : M, g • m = m)
+
+/-- The action of `H` on `M` through a surjective homomorphism `r : G →* H` whose kernel acts
+trivially: `σ` acts as any preimage of `σ` under `r`. -/
+noncomputable abbrev distribMulActionOfSurjective : DistribMulAction H M :=
+  letI : SMul H M := ⟨fun σ m ↦ Function.surjInv hr σ • m⟩
+  hr.distribMulActionLeft r fun g m ↦
+    r.smul_eq_smul_of_map_eq hker (Function.surjInv_eq hr (r g)) m
+
+/-- The descended action is characterised by `r g • m = g • m`. -/
+theorem smul_distribMulActionOfSurjective (g : G) (m : M) :
+    letI := r.distribMulActionOfSurjective hr hker
+    r g • m = g • m :=
+  r.smul_eq_smul_of_map_eq hker (Function.surjInv_eq hr (r g)) m
+
+end ActionOfSurjective
+
+end MonoidHom

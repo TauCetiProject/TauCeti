@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 
 /-!
@@ -14,6 +15,13 @@ public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 Transporting two metrics through a tangent-space linear equivalence preserves their relative
 volume density. In particular, pulling back by a map whose differential is bijective preserves
 the density, as does restricting both metrics to an open submanifold or a closed time interval.
+For the restricted metric on an open submanifold, the Riemannian volume of a measurable set
+equals the ambient volume of its image.
+
+## References
+
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -129,3 +137,43 @@ theorem riemannianVolume_restrictOpenTangentSpace
 end Measure
 
 end Bundle.ContMDiffRiemannianMetric
+
+noncomputable section
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
+/-- A measurable set in an open submanifold with the restricted metric has the same
+Riemannian volume as its image in the ambient manifold. -/
+theorem riemannianVolume_preimage_restrictOpenTangentSpace
+    (V : Opens M) {s : Set V} (hs : MeasurableSet s) :
+    letI : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+      IsContinuousRiemannianBundle.toIsContMDiffZero
+    let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+      (IB := I) (n := 0) (F := E) (V := fun x : M ↦ TangentSpace I x)
+    riemannianVolume I (WithMetric (g.restrictOpenTangentSpace V))
+      (WithMetric.ofWithMetric ⁻¹' s) = riemannianVolume I M (Subtype.val '' s) := by
+  let : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+    (IB := I) (n := 0) (F := E) (V := fun x : M ↦ TangentSpace I x)
+  have hg : g.toRiemannianMetric = RiemannianBundle.g :=
+    ContMDiffRiemannianMetric.toRiemannianMetric_ofIsContMDiffRiemannianBundle
+  have hμ := riemannianVolume_eq_of_riemannianBundle_eq (I := I) (M := M) ⟨g.toRiemannianMetric⟩
+    (congrArg RiemannianBundle.mk hg)
+    (instIsContinuousRiemannianBundle g.toContinuousRiemannianMetric)
+  let gV := g.restrictOpenTangentSpace V
+  have hmeasure := (WithMetric.measurePreserving_ofWithMetric gV).measure_preimage
+    hs.nullMeasurableSet
+  have hcomap := (g.riemannianVolume_restrictOpenTangentSpace V).trans
+    (congrArg (Measure.comap (Subtype.val : V → M)) hμ)
+  exact hmeasure.trans ((congrArg (fun ν : Measure V ↦ ν s) hcomap).trans
+    ((MeasurableEmbedding.subtypeVal V.isOpen.measurableSet).comap_apply (riemannianVolume I M) s))
+
+end TauCeti
