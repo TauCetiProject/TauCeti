@@ -218,6 +218,7 @@ takes, and keeps, several times as many reduction steps for each image. -/
 private theorem iterate_mulImage (q : Fin 153) (r : Fin 207) :
     Nat.rec (motive := fun _ ↦ ℕ) (r.val + 207 * q.val) (fun _ ↦ mulImage) 28 =
       r.val + 207 * q.val := by
+  -- `decide` needs a closed statement, so the two indices are reverted into the goal.
   revert q r
   decide +kernel
 
@@ -230,6 +231,8 @@ theorem a_mul_b_pow_twenty_eight : (a * b) ^ 28 = 1 :=
 /-- The product of the two generators has order twenty-eight. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 28 := by
   refine orderOf_eq_of_pow_and_pow_div_prime a_mul_b_pow_twenty_eight fun p hp hdiv ↦ ?_
+  -- Factoring `28` as `2 ^ 2 * 7` exposes a product, to which `hp.dvd_mul` applies: the prime `p`
+  -- divides `2 ^ 2` or `7`. The `show` only states the factorisation that `norm_num` proves.
   rw [show (28 : ℕ) = 2 ^ 2 * 7 by norm_num, hp.dvd_mul] at hdiv
   have h : p = 2 ∨ p = 7 :=
     hdiv.imp (fun h ↦ (Nat.prime_dvd_prime_iff_eq hp (by decide)).mp (hp.dvd_of_dvd_pow h))
