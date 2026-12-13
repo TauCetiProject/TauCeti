@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.ContDiff.Bilinear.Acoustical
 public import TauCeti.Analysis.PDE.CompressibleEuler.EquationOfState
 public import TauCeti.Analysis.Sobolev.Trace.Reflection.TimeSlice
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
-public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Acoustical
-public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
-import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 
@@ -37,45 +35,9 @@ Equations*, §1.3, for the acoustical metric.
 public section
 
 open Set TauCeti TauCeti.HalfSpaceExtension LinearMap.BilinForm
-open scoped RealInnerProductSpace ContDiff
-
-/-- The acoustical form of a `Cⁿ` speed and velocity field over a fixed spatial form is
-a `Cⁿ` field of continuous bilinear forms. This regularity also holds at zero speed. -/
-theorem ContDiffOn.acousticalForm {X E : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ∞ω}
-    {κ : X → ℝ × E} {D : Set X} (hκ : ContDiffOn ℝ n κ D) (h : LinearMap.BilinForm ℝ E) :
-    ContDiffOn ℝ n (fun p ↦ (h.acousticalForm (κ p).1 (κ p).2).toContinuousBilinearMap) D := by
-  refine contDiffOn_clm_apply.mpr fun u ↦ contDiffOn_clm_apply.mpr fun v ↦ ?_
-  simp only [LinearMap.toContinuousBilinearMap_apply, acousticalForm_apply]
-  have hspace (w : ℝ × E) : ContDiffOn ℝ n (fun p ↦ w.2 - w.1 • (κ p).2) D :=
-    contDiffOn_const.sub (hκ.snd.const_smul _)
-  have hh := ((contDiffOn_const (c := h.toContinuousBilinearMap)).clm_apply
-    (hspace u)).clm_apply (hspace v)
-  simp only [LinearMap.toContinuousBilinearMap_apply] at hh
-  exact ((hκ.fst.pow 2).mul contDiffOn_const).neg.add hh
+open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A `Cᵏ` field of sound speeds and velocities with positive speed on a relatively open
-part of the future half-space extends by reflection to an open set with exactly that future
-part, retaining positive speed and `Cᵏ` regularity. -/
-theorem exists_open_timeReflection [HasContDiffBump (ℝ × E)] {t₀ : ℝ} {k : ℕ}
-    {W : Set (ℝ × E)} (hW : IsOpen W) {κ : ℝ × E → ℝ × E}
-    (hκ : ContDiffOn ℝ k κ ((Ici t₀ ×ˢ univ) ∩ W))
-    (hc : ∀ p ∈ (Ici t₀ ×ˢ univ) ∩ W, 0 < (κ p).1) :
-    ∃ Ω ⊆ timeReflectionDomain t₀ k ((Ici t₀ ×ˢ univ) ∩ W), IsOpen Ω ∧
-      Ω ∩ (Ici t₀ ×ˢ univ) = (Ici t₀ ×ˢ univ) ∩ W ∧
-      ContDiffOn ℝ k (timeReflection t₀ k κ) Ω ∧
-      ∀ p ∈ Ω, 0 < (timeReflection t₀ k κ p).1 := by
-  have hr := hκ.timeReflection hW le_rfl
-  refine ⟨_, inter_subset_left, hr.continuousOn.fst.isOpen_inter_preimage
-    (isOpen_timeReflectionDomain t₀ k hW) isOpen_Ioi, ?_, hr.mono inter_subset_left,
-    fun _ hp ↦ hp.2⟩
-  rw [inter_right_comm, timeReflectionDomain_inter_Ici_prod inter_subset_left]
-  refine inter_eq_self_of_subset_left fun p hp ↦ ?_
-  exact mem_Ioi.mpr (by simpa only [timeReflection_of_le _ _ hp.1.1] using hc p hp)
 
 /-- Reflect the acoustical field of an admissible `Cᵏ` state across `t₀`. On an open
 neighbourhood whose future part is exactly the original domain, the reflected speed is
@@ -101,7 +63,7 @@ theorem EquationOfState.exists_open_acoustical_extension
           (LinearMap.fst ℝ ℝ V) := by
   have hc := (e.contDiffOn_soundSpeed.of_le (m := k) (by simp)).comp
     (hU.fst.prodMk hU.snd.snd) hadm
-  obtain ⟨Ω, hsub, ho, heq, hr, hpos⟩ := exists_open_timeReflection hW
+  obtain ⟨Ω, hsub, ho, heq, hr, hpos⟩ := hW.exists_open_timeReflection
     (hc.prodMk hU.snd.fst) (fun p hp ↦ e.soundSpeed_pos (hadm p hp))
   refine ⟨Ω, hsub, ho, heq, hr, hr.acousticalForm (innerₗ V), fun p hp ↦ ?_⟩
   have h := hpos p hp

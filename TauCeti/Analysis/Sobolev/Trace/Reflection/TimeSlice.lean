@@ -106,13 +106,33 @@ variable [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : ℝ × E → F}
 /-- The order-`k` reflection of `f` across time `t₀`, using the `k + 1` Vandermonde weights
 that match derivatives of orders zero through `k`. -/
 def timeReflection (t₀ : ℝ) (k : ℕ) (f : ℝ × E → F) (p : ℝ × E) : F :=
-  higherReflection (k + 1) (fun t ↦ f (t₀ + t, p.2)) (p.1 - t₀)
+  halfSpaceReflection (k + 1) (fun q ↦ f (t₀ + q.1, q.2)) (p.1 - t₀, p.2)
+
+/-- In coordinates centred at the initial time, this is the standard half-space reflection. -/
+theorem timeReflection_eq_halfSpaceReflection (t₀ : ℝ) (k : ℕ) (f : ℝ × E → F) :
+    timeReflection t₀ k f = fun p ↦
+      halfSpaceReflection (k + 1) (fun q ↦ f (t₀ + q.1, q.2)) (p.1 - t₀, p.2) :=
+  (rfl)
 
 /-- On each time line, reflection is the translated one-variable higher reflection. -/
 theorem timeReflection_apply (t₀ : ℝ) (k : ℕ) (f : ℝ × E → F) (p : ℝ × E) :
     timeReflection t₀ k f p =
       higherReflection (k + 1) (fun t ↦ f (t₀ + t, p.2)) (p.1 - t₀) :=
-  (rfl)
+  halfSpaceReflection_apply (k + 1) (fun q ↦ f (t₀ + q.1, q.2)) (p.1 - t₀, p.2)
+
+/-- Time reflection is additive in the input. -/
+theorem timeReflection_add (t₀ : ℝ) (k : ℕ) (f g : ℝ × E → F) :
+    timeReflection t₀ k (f + g) = timeReflection t₀ k f + timeReflection t₀ k g := by
+  funext p
+  exact congrFun (halfSpaceReflection_add (k + 1) (fun q ↦ f (t₀ + q.1, q.2))
+    (fun q ↦ g (t₀ + q.1, q.2))) (p.1 - t₀, p.2)
+
+/-- Time reflection commutes with real scalar multiplication. -/
+theorem timeReflection_smul (t₀ : ℝ) (k : ℕ) (c : ℝ) (f : ℝ × E → F) :
+    timeReflection t₀ k (c • f) = c • timeReflection t₀ k f := by
+  funext p
+  exact congrFun (halfSpaceReflection_smul (k + 1) c (fun q ↦ f (t₀ + q.1, q.2)))
+    (p.1 - t₀, p.2)
 
 /-- Reflection agrees with the input throughout the future half-space. -/
 @[simp]
@@ -174,16 +194,6 @@ theorem not_differentiableAt_timeReflection_zero_fst (t₀ : ℝ) (x : E) :
   apply not_differentiableAt_abs_zero
   simpa [timeReflection_zero] using hg.sub_const t₀
 
-/-- In coordinates centred at the initial time, this is the standard half-space reflection. -/
-theorem timeReflection_eq_halfSpaceReflection (t₀ : ℝ) (k : ℕ) (f : ℝ × E → F) :
-    timeReflection t₀ k f = fun p ↦
-      halfSpaceReflection (k + 1) (fun q ↦ f (t₀ + q.1, q.2)) (p.1 - t₀, p.2) := by
-  funext p
-  rcases le_or_gt t₀ p.1 with ht | ht
-  · simp [timeReflection_of_le _ _ ht, sub_nonneg.mpr ht]
-  · rw [timeReflection_of_lt _ _ ht, halfSpaceReflection_of_neg _ _ (sub_neg.mpr ht)]
-    simp only [timeScale_apply]
-
 variable [HasContDiffBump (ℝ × E)]
 
 /-- Joint regularity at the translated boundary, from the local half-space theorem. -/
@@ -231,5 +241,22 @@ theorem _root_.ContDiffOn.timeReflection {n : ℕ}
   · apply (hlocal p ht ((mem_timeReflectionDomain_of_le ht.le).mp hp).2).congr_of_eventuallyEq
     filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds ht] with q hq
     exact timeReflection_of_le _ _ hq.le
+
+/-- If the first component of a `Cᵏ` field is positive on the original domain, it remains
+positive after reflection on an open set with exactly the same future part. -/
+theorem _root_.IsOpen.exists_open_timeReflection (hW : IsOpen W) {κ : ℝ × E → ℝ × E}
+    (hκ : ContDiffOn ℝ k κ ((Ici t₀ ×ˢ univ) ∩ W))
+    (hc : ∀ p ∈ (Ici t₀ ×ˢ univ) ∩ W, 0 < (κ p).1) :
+    ∃ Ω ⊆ timeReflectionDomain t₀ k ((Ici t₀ ×ˢ univ) ∩ W), IsOpen Ω ∧
+      Ω ∩ (Ici t₀ ×ˢ univ) = (Ici t₀ ×ˢ univ) ∩ W ∧
+      ContDiffOn ℝ k (timeReflection t₀ k κ) Ω ∧
+      ∀ p ∈ Ω, 0 < (timeReflection t₀ k κ p).1 := by
+  have hr := hκ.timeReflection hW le_rfl
+  refine ⟨_, inter_subset_left, hr.continuousOn.fst.isOpen_inter_preimage
+    (isOpen_timeReflectionDomain t₀ k hW) isOpen_Ioi, ?_, hr.mono inter_subset_left,
+    fun _ hp ↦ hp.2⟩
+  rw [inter_right_comm, timeReflectionDomain_inter_Ici_prod inter_subset_left]
+  refine inter_eq_self_of_subset_left fun p hp ↦ ?_
+  exact mem_Ioi.mpr (by simpa only [timeReflection_of_le _ _ hp.1.1] using hc p hp)
 
 end TauCeti.HalfSpaceExtension
