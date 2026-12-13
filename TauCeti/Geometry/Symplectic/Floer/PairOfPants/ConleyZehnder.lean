@@ -767,7 +767,13 @@ private theorem isFredholm_and_index_eq_of_pairOfPants_end {H : Puncture → ℝ
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
   -- The structure `J` is `i` on the ends, so it is compatible with `ω` along `u` on all of `S`.
-  have hJc' := imInnerSymplecticForm_compatible_of_eq_ofComplexModule_on_ends hJr hJc
+  have hJc' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
+      (imInnerSymplecticForm F).Compatible (J z (u z)) := by
+    by_cases h : ∀ q, (positiveEndCoord q z).1 < R
+    · exact hJc z hz h
+    · obtain ⟨q, hq⟩ := not_forall.1 h
+      rw [hJr q z hz (not_lt.1 hq)]
+      exact hi
   have hJeq (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 1 ≤ ζ.1) :
       J (positiveEndChart q ζ) = fun _ ↦ AlmostComplexStructure.ofComplexModule F :=
     hJr q _ (positiveEndChart_mem_thricePuncturedSphereReal
