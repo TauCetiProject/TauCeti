@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
 public import Mathlib.Algebra.Homology.Embedding.HomEquiv
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 
 /-!
 # Connecting maps and the comparison from group cohomology to Tate cohomology
@@ -396,6 +397,21 @@ theorem _root_.Rep.fromGroupCohomology_zero (M : Rep R G) :
   have h₃ := congrArg (· ≫ H0π M) (cochainsExt_homologyπ_comp_iso_zero M).symm
   simp only [Category.assoc] at h₁ h₂ h₃ ⊢
   exact h₁.trans (h₂.trans h₃)
+
+/-- The comparison from ordinary to Tate cohomology is natural in the coefficient
+representation, including in degree zero. -/
+@[reassoc, elementwise]
+theorem fromGroupCohomology_comp_tateCohomologyFunctor_map {M N : Rep R G} (f : M ⟶ N) (n : ℕ) :
+    fromGroupCohomology M n ≫ (tateCohomologyFunctor n).map f =
+      groupCohomology.map (MonoidHom.id G) f n ≫ fromGroupCohomology N n := by
+  cases n with
+  | zero =>
+    rw [fromGroupCohomology_zero, fromGroupCohomology_zero, Category.assoc,
+      map_id_comp_H0Iso_hom_assoc]
+    exact congrArg ((H0Iso M).hom ≫ ·) (H0π_comp_tateCohomologyFunctor_map f)
+  | succ n =>
+    rw [fromGroupCohomology_succ, fromGroupCohomology_succ]
+    exact ((_root_.TateCohomology.isoGroupCohomology (n + 1)).inv.naturality f).symm
 
 /-- The comparison from ordinary cohomology is surjective in every nonnegative degree. -/
 instance (M : Rep R G) (n : ℕ) : Epi (fromGroupCohomology M n) := by
