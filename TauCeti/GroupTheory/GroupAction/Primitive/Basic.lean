@@ -65,6 +65,13 @@ a common label lie in one stabilizer-`a` orbit, a block containing `a` is `a` to
 points carrying some set of labels, and divisibility rules out every set but the empty and the
 full one.
 
+Without counting, the same fact gives primitivity for a transitive action whose point stabilizers
+have at most two orbits on the remaining points, the points related and unrelated to the base
+point by a symmetric relation. A block with two points `a ≠ x` contains every point related to `a`
+as `x` is and every point related to `x` as `a` is, so it is everything as soon as these two
+families always reach both classes of `a`. This is the form in which the primitivity of a
+classical group on its isotropic or singular points is proved.
+
 ## Main results
 
 * `MulAction.IsBlock.orbit_stabilizer_subset`,
@@ -100,6 +107,11 @@ full one.
   of transitive actions covered by two non-base-point suborbits.
 * `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer`: the divisibility criterion for a
   labelling of the non-base points by sets contained in stabilizer orbits.
+* `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq`: the same criterion with
+  a representative and the number of points for each label.
+* `MulAction.IsPreprimitive.of_rel_of_forall_mem_orbit_stabilizer`: a criterion without counting
+  for transitive actions whose point stabilizers have at most two orbits on the remaining points,
+  described by a symmetric relation.
 * `TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton`: a nontrivial point stabilizer in a
   faithful primitive action fixes exactly its base point.
 * `TauCeti.MulAction.exists_mem_stabilizer_smul_ne`: such a stabilizer moves every other point.
@@ -443,6 +455,42 @@ theorem _root_.MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer [IsPretra
       · exact hxa ▸ ha
       · exact hmem hcB hca hxa (Finset.mem_singleton.mp (h x hxa)).symm
 
+/-- The criterion `MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer` with the points counted
+label by label. A transitive action is primitive if each point `x` other than a base point `a`
+lies in the orbit under the stabilizer of `a` of a representative `r (f x)` of its label `f x`,
+there are `n i` points other than `a` with the label `i`, and for every finite set `s` of labels,
+one more than the sum of the `n i` over `s` divides the degree only when no point other than `a`,
+or every point other than `a`, has its label in `s`.
+
+A representative need not carry the label that it represents, and the points with a given label
+need not form a whole orbit of the stabilizer. -/
+theorem _root_.MulAction.IsPreprimitive.of_forall_mem_orbit_stabilizer_of_ncard_eq
+    [IsPretransitive G X] {ι : Type*} (a : X) (f : X → ι) (r : ι → X) (n : ι → ℕ)
+    (hr : ∀ x, x ≠ a → x ∈ orbit (stabilizer G a) (r (f x)))
+    (hn : ∀ i, {x | x ≠ a ∧ f x = i}.ncard = n i)
+    (hdvd : ∀ s : Finset ι, (1 + ∑ i ∈ s, n i) ∣ Nat.card X →
+      (∀ x, x ≠ a → f x ∉ s) ∨ ∀ x, x ≠ a → f x ∈ s) :
+    IsPreprimitive G X := by
+  refine IsPreprimitive.of_forall_mem_orbit_stabilizer a f (fun x y hx hy h ↦ ?_) fun s hs ↦ ?_
+  · -- Two points with the same label lie in the orbit of the representative of that label.
+    rw [orbit_eq_iff.mpr (hr x hx), h]
+    exact hr y hy
+  rcases finite_or_infinite X with hX | hX
+  · -- The points other than `a` with a label in `s` are counted label by label.
+    classical
+    have := Fintype.ofFinite X
+    have hcard : {x | x ≠ a ∧ f x ∈ s}.ncard = ∑ i ∈ s, n i := by
+      rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred,
+        Finset.card_eq_sum_card_fiberwise (f := f) (t := s)
+          fun x hx ↦ (Finset.mem_filter.mp hx).2.2]
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      rw [← hn i, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred, Finset.filter_filter]
+      exact congrArg Finset.card (Finset.filter_congr fun x _ ↦
+        ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, h.2 ▸ hi⟩, h.2⟩⟩)
+    exact hdvd s (hcard ▸ hs)
+  · -- The degree is `0`, which every number divides.
+    exact hdvd s (by rw [Nat.card_eq_zero_of_infinite]; exact dvd_zero _)
+
 /-- A transitive action covered by a base point and two stabilizer orbits is primitive
 if adjoining the base point to either orbit gives a size that does not divide the degree.
 The orbits need not be assumed distinct or nontrivial. The degree is then nonzero, so the
@@ -490,6 +538,52 @@ theorem _root_.MulAction.IsPreprimitive.of_two_orbit_stabilizer
   by_cases hxb : x ∈ orbit (stabilizer G a) b
   · exact hb (orbit_eq_iff.mpr hxb ▸ hs)
   · exact hc (horbit hxa hxb ▸ hs)
+
+/-- **A criterion for the primitivity of an action of rank at most three.** Let `G` act
+transitively on `X`, and let `r` be a symmetric relation on `X` such that, for every point `a`,
+two points other than `a` lie in one orbit of the stabilizer of `a` as soon as both are related to
+`a` or neither is. Then the action is primitive provided that
+
+* for related points `a ≠ x`, some point other than `a` is related to `x` and not to `a`;
+* for unrelated points `a ≠ x`, if some point other than `a` is related to `a`, then some such
+  point is not related to `x`.
+
+A block containing two points `a ≠ x` contains every point related to `a` as `x` is, and every
+point related to `x` as `a` is; the two conditions then put a point of each class of `a` in the
+block. No finiteness is assumed, and `r` need not be preserved by `G`. -/
+theorem _root_.MulAction.IsPreprimitive.of_rel_of_forall_mem_orbit_stabilizer
+    [IsPretransitive G X] (r : X → X → Prop) (hr : ∀ a x, r a x → r x a)
+    (horbit : ∀ a x y, x ≠ a → y ≠ a → (r a x ↔ r a y) → y ∈ orbit (stabilizer G a) x)
+    (h₁ : ∀ a x, x ≠ a → r a x → ∃ s, s ≠ a ∧ r x s ∧ ¬r a s)
+    (h₂ : ∀ a x y, x ≠ a → ¬r a x → y ≠ a → r a y → ∃ s, s ≠ a ∧ r a s ∧ ¬r x s) :
+    IsPreprimitive G X := by
+  refine ⟨fun {B} hB ↦ ?_⟩
+  rcases B.subsingleton_or_nontrivial with hB₁ | ⟨a, ha, x, hx, hax⟩
+  · exact Or.inl hB₁
+  -- With two points `a ≠ x`, the block contains every `y ≠ a` related to `a` as `x` is.
+  have hmem {a x y : X} (ha : a ∈ B) (hx : x ∈ B) (hxa : x ≠ a) (hya : y ≠ a)
+      (h : r a x ↔ r a y) : y ∈ B :=
+    hB.orbit_stabilizer_subset ha hx (horbit a x y hxa hya h)
+  refine Or.inr (Set.eq_univ_of_forall fun y ↦ ?_)
+  by_cases hya : y = a
+  · exact hya ▸ ha
+  by_cases hay : (r a x ↔ r a y)
+  · exact hmem ha hx hax.symm hya hay
+  -- Otherwise find in the block a point `s ≠ a` related to `a` as `y` is, through the base `x`.
+  by_cases hrax : r a x
+  · obtain ⟨s, hsa, hxs, has⟩ := h₁ a x hax.symm hrax
+    have hs : s ∈ B := by
+      by_cases hsx : s = x
+      · exact hsx ▸ hx
+      · exact hmem hx ha hax hsx (iff_of_true (hr _ _ hrax) hxs)
+    exact hmem ha hs hsa hya (iff_of_false has fun h ↦ hay (iff_of_true hrax h))
+  · have hray : r a y := by_contra fun h ↦ hay (iff_of_false hrax h)
+    obtain ⟨s, hsa, has, hxs⟩ := h₂ a x y hax.symm hrax hya hray
+    have hs : s ∈ B := by
+      by_cases hsx : s = x
+      · exact hsx ▸ hx
+      · exact hmem hx ha hax hsx (iff_of_false (fun h ↦ hrax (hr _ _ h)) hxs)
+    exact hmem ha hs hsa hya (iff_of_true has hray)
 
 end Suborbits
 

@@ -169,7 +169,7 @@ private theorem exists_forall_abs_card_filter_sub_mul_card_lt_of_finite [Fintype
     simp only [hq] at hb
     refine hb.trans ?_
     have hT' : (#(T i) : ℝ) ≤ N := by exact_mod_cast hT i
-    have hpos' : (0 : ℝ) < #(T i) := by exact_mod_cast hpos
+    have _hpos' : (0 : ℝ) < #(T i) := by exact_mod_cast hpos
     rw [neg_mul, neg_div, neg_div]
     gcongr
   by_contra! hbad

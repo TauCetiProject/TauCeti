@@ -14,7 +14,8 @@ public import TauCeti.Probability.Distributions.Gaussian.Complexification.Basic
 space with the Gaussian norm at exponent `1 ≤ p < ∞`. Its coordinate projections are
 contractions, and its real inclusion is an isometry. The bounded coordinate maps
 `reCLM` and `imCLM` are the maps through which the coordinate equivalence for Bochner spaces is
-built. Completeness follows from equivalence with the product norm.
+built. Completeness follows from equivalence with the product norm. Conjugation is a
+norm-preserving conjugate-linear star structure, whose fixed points are exactly the real vectors.
 
 ## References
 
@@ -47,6 +48,23 @@ instance instModuleComplex : Module ℂ (GaussianComplexification p X) :=
 /-- The algebraic identification with the usual complexification. -/
 def equiv : GaussianComplexification p X ≃ₗ[ℂ] Complexification X := LinearEquiv.refl ℂ _
 
+/-- Conjugation `x + iy ↦ x - iy` on the Gaussian complexification, transported through
+`equiv`. It is conjugate-linear and preserves the Gaussian norm. -/
+instance : StarAddMonoid (GaussianComplexification p X) where
+  star z := equiv.symm (Complexification.conj X (equiv z))
+  star_involutive z := by simp
+  star_add z w := by simp
+
+/-- The algebraic identification intertwines the two conjugations. -/
+@[simp] theorem equiv_star (z : GaussianComplexification p X) :
+    equiv (star z) = Complexification.conj X (equiv z) := by simp [star]
+
+/-- Conjugation on the Gaussian complexification is conjugate-linear. -/
+instance : StarModule ℂ (GaussianComplexification p X) where
+  star_smul c z := by
+    apply equiv.injective
+    simp only [equiv_star, map_smul, map_smulₛₗ, starRingEnd_apply]
+
 variable [Fact (1 ≤ p)] [Fact (p ≠ ∞)]
 
 instance : NormedAddCommGroup (GaussianComplexification p X) := fast_instance%
@@ -58,6 +76,10 @@ theorem norm_def (z : GaussianComplexification p X) :
     ‖z‖ = Complexification.gaussianPairNorm p (equiv z) := by
   exact congrFun (Complexification.coe_gaussianPairAddGroupNorm
     (X := X) (Fact.out : 1 ≤ p) (Fact.out : p ≠ ∞)) (equiv z)
+
+/-- Conjugation preserves the Gaussian complexification norm. -/
+instance : NormedStarGroup (GaussianComplexification p X) where
+  norm_star_le z := by simp [norm_def]
 
 instance : NormedSpace ℂ (GaussianComplexification p X) where
   __ := (inferInstance : Module ℂ (GaussianComplexification p X))
@@ -135,6 +157,36 @@ def ofRealLI : X →ₗᵢ[ℝ] GaussianComplexification p X where
 @[simp] theorem equiv_ofRealLI (x : X) : equiv (ofRealLI x : GaussianComplexification p X) =
     Complexification.ofReal x :=
   (LinearEquiv.apply_symm_apply equiv _).trans (Complexification.ofRealLm_apply x)
+
+/-- The real inclusion is fixed by conjugation. -/
+@[simp] theorem star_ofRealLI (x : X) :
+    star (ofRealLI x : GaussianComplexification p X) = ofRealLI x := by
+  apply equiv.injective
+  simp
+
+/-- A vector is real precisely when conjugation fixes it. -/
+@[simp] theorem isSelfAdjoint_iff_imCLM_eq_zero (z : GaussianComplexification p X) :
+    IsSelfAdjoint z ↔ imCLM z = 0 := by
+  constructor
+  · intro h
+    have hi : -imCLM z = imCLM z := by
+      simpa only [imCLM_apply, equiv_star, Complexification.conj_im] using
+        congrArg imCLM h.star_eq
+    have htwo : (2 : ℝ) • imCLM z = 0 := by
+      rw [two_smul]
+      exact (congrArg (· + imCLM z) hi.symm).trans (neg_add_cancel _)
+    exact (smul_eq_zero.mp htwo).resolve_left two_ne_zero
+  · intro h
+    simp only [imCLM_apply] at h
+    apply ext <;> simp [h]
+
+/-- A self-adjoint Gaussian vector is the inclusion of its real coordinate. -/
+theorem ofRealLI_reCLM_of_isSelfAdjoint {z : GaussianComplexification p X}
+    (hz : IsSelfAdjoint z) : ofRealLI (reCLM z) = z := by
+  apply ext
+  · simp only [reCLM_apply, equiv_ofRealLI, Complexification.ofReal_re]
+  · simpa only [imCLM_apply, equiv_ofRealLI, Complexification.ofReal_im] using
+      ((isSelfAdjoint_iff_imCLM_eq_zero z).mp hz).symm
 
 /-- Every vector is the sum of its real and imaginary coordinates. -/
 theorem re_add_I_smul_im (z : GaussianComplexification p X) :

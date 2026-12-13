@@ -123,6 +123,50 @@ theorem freePairing_prod_ofFn_prod_ofFn_eq_zero {n : ℕ} {i j : Fin n → I}
   obtain ⟨a, ha⟩ := h w
   exact absurd ((mem_filter.mp hw).2 a) ha
 
+/-- Words of different multidegrees are orthogonal for the free half pairing. -/
+theorem freePairing_prod_ofFn_prod_ofFn_eq_zero_of_multidegree_ne {m n : ℕ}
+    (a : Fin m → I) (b : Fin n → I)
+    (hdeg : (∑ i, Finsupp.single (a i) (1 : ℕ)) ≠ ∑ i, Finsupp.single (b i) (1 : ℕ)) :
+    freePairing χ (List.ofFn fun i => ι R (a i)).prod
+      (List.ofFn fun i => ι R (b i)).prod = 0 := by
+  classical
+  by_contra hab
+  apply hdeg
+  clear hdeg
+  -- A nonzero summand after a skew derivative supplies a matching letter to remove.
+  induction m generalizing n with
+  | zero =>
+    cases n with
+    | zero => simp
+    | succ n => exact (hab (by rw [List.ofFn_succ]; simp [algebraMapInv_ι])).elim
+  | succ m ih =>
+    cases n with
+    | zero => exact (hab (by rw [List.ofFn_succ]; simp [algebraMapInv_ι])).elim
+    | succ n =>
+      rw [List.ofFn_succ, List.prod_cons, freePairing_ι_mul_left, freeRemove_prod_ofFn,
+        map_sum] at hab
+      obtain ⟨p, -, hp⟩ := Finset.exists_ne_zero_of_sum_ne_zero hab
+      rw [map_smul] at hp
+      have hpu : a 0 = b p := by
+        by_contra hne
+        simp [hne] at hp
+      have htail : freePairing χ (List.ofFn fun i => ι R (a i.succ)).prod
+          (List.ofFn fun i => ι R (p.removeNth b i)).prod ≠ 0 := by
+        intro hz
+        exact hp (by rw [hz, smul_zero])
+      have hsum := ih _ _ htail
+      simp only [Fin.removeNth_apply] at hsum
+      rw [Fin.sum_univ_succ, p.sum_univ_succAbove, hpu, hsum]
+
+/-- Lists of different multidegrees pair to zero in the free half algebra. -/
+theorem freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne {u v : List I}
+    (hdeg : (u.map fun i => Finsupp.single i (1 : ℕ)).sum ≠
+      (v.map fun i => Finsupp.single i (1 : ℕ)).sum) :
+    freePairing χ (u.map (ι R)).prod (v.map (ι R)).prod = 0 := by
+  rw [← List.ofFn_get u, ← List.ofFn_get v] at hdeg ⊢
+  simp only [List.map_ofFn, Function.comp_def, List.sum_ofFn] at hdeg ⊢
+  exact freePairing_prod_ofFn_prod_ofFn_eq_zero_of_multidegree_ne χ _ _ hdeg
+
 /-- **The form on words for an integer bicharacter.** For the bicharacter `χ(αᵢ, αⱼ) = q^(M i j)`
 over `R[q, q⁻¹]`, a permutation `w` with `𝐣 ∘ w = 𝐢` contributes `q` to the power
 `∑ M(i_a, i_b)`, the sum over the inversions `a < b` of `w`. For a symmetrizable Cartan datum,

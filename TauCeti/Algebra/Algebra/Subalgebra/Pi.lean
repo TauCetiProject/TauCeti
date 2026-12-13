@@ -63,6 +63,9 @@ projections exactly when it contains the coordinate idempotents `Pi.single i 1`
   `Subalgebra.supportedIdeal_empty`, and `Subalgebra.supportedIdeal_univ`.
 * `Subalgebra.mul_eq_smul_of_support_subset_singleton`: multiplication by an element vanishing off
   `i` is the scalar action of evaluation at `i`.
+* `Subalgebra.exists_mem_supportedIdeal_singleton_apply_ne_zero`: over a domain, a subalgebra of
+  `ι → O` separating a point `x` of a finite `ι` from the others has an element vanishing off `x`
+  and not at `x`.
 * `Subalgebra.single_one_mem_of_separatesPoints`: a point-separating subalgebra of `ι → K`
   contains every indicator `Pi.single i 1`.
 * `Subalgebra.eq_top_of_separatesPoints`: finite Stone–Weierstrass theorem.
@@ -176,7 +179,8 @@ variable {O X : Type*}
 variable [CommSemiring O] {A : Subalgebra O (X → O)} in
 /-- The functions vanishing at `x` form the kernel of evaluation at `x`. -/
 theorem supportedIdeal_compl_singleton_eq_ker (x : X) :
-    A.supportedIdeal {x}ᶜ = RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+    A.supportedIdeal {x}ᶜ =
+      RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val : A →+* O) := by
   ext f
   simp [RingHom.mem_ker]
 
@@ -186,7 +190,7 @@ exactly the annihilator of the kernel of evaluation at `x`. -/
 theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
     (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
     A.supportedIdeal {x} =
-      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val)).annihilator := by
+      (RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val : A →+* O)).annihilator := by
   ext a
   rw [mem_supportedIdeal, Submodule.mem_annihilator]
   constructor
@@ -197,13 +201,40 @@ theorem supportedIdeal_singleton_eq_annihilator [IsDomain O] {x : X}
   · intro ha y hy
     obtain ⟨f, hf, hxy⟩ := h y (Set.mem_singleton_iff.not.mp hy)
     let c : A := ⟨f, hf⟩ - algebraMap O A (f x)
-    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val) := by
+    have hc : c ∈ RingHom.ker ((Pi.evalAlgHom O (fun _ : X ↦ O) x).comp A.val : A →+* O) := by
       simp [c]
     have hy' := congrArg ((Pi.evalAlgHom O (fun _ : X ↦ O) y).comp A.val) (ha c hc)
     simp only [c, smul_eq_mul, map_mul, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
       RingHom.id_apply, AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.coe_val, map_zero]
       at hy'
     exact (mul_eq_zero.mp hy').resolve_right (sub_ne_zero.mpr (Ne.symm hxy))
+
+variable [CommRing O] {A : Subalgebra O (X → O)} in
+/-- If `A` separates the point `x` of the finite type `X` from every other point, then some
+element of `A` vanishes off `x` but not at `x`. Over a field it can be scaled to the indicator of
+`x` (`Subalgebra.single_one_mem_of_separatesPoints`). -/
+theorem exists_mem_supportedIdeal_singleton_apply_ne_zero [Finite X] [IsDomain O] {x : X}
+    (h : ∀ y ≠ x, ∃ f ∈ A, f x ≠ f y) :
+    ∃ e ∈ A.supportedIdeal {x}, (e : X → O) x ≠ 0 := by
+  classical
+  have := Fintype.ofFinite X
+  choose f hfA hf using h
+  -- the product over `y ≠ x` of `f_y - f_y(y)`, which vanishes at every `y ≠ x`
+  let g (y : X) : A :=
+    if hy : y = x then 1 else ⟨f y hy, hfA y hy⟩ - algebraMap O A (f y hy y)
+  have hg (y z : X) (hy : y ≠ x) : (g y : X → O) z = f y hy z - f y hy y := by
+    simp [g, hy]
+  have hprod (z : X) : ((∏ y, g y : A) : X → O) z = ∏ y, (g y : X → O) z := by
+    rw [← Finset.prod_apply, ← SubmonoidClass.coe_finsetProd]
+  refine ⟨∏ y, g y, mem_supportedIdeal.mpr fun z hz ↦ ?_, ?_⟩
+  · rw [hprod]
+    exact Finset.prod_eq_zero (Finset.mem_univ z) (by rw [hg z z hz, sub_self])
+  · rw [hprod]
+    refine Finset.prod_ne_zero_iff.mpr fun y _ ↦ ?_
+    by_cases hy : y = x
+    · simp [g, hy]
+    · rw [hg y x hy]
+      exact sub_ne_zero.mpr (hf y hy)
 
 end SupportedIdeal
 
@@ -215,29 +246,16 @@ variable {K ι : Type*} [Field K] [Finite ι] {S : Subalgebra K (ι → K)}
 indicator function of each point. -/
 theorem single_one_mem_of_separatesPoints [DecidableEq ι]
     (h : (S : Set (ι → K)).SeparatesPoints) (i : ι) : Pi.single i (1 : K) ∈ S := by
-  have := Fintype.ofFinite ι
-  -- for each `j ≠ i`, a function in `S` that is `1` at `i` and `0` at `j`
-  have hfactor : ∀ j, ∃ g ∈ S, g i = 1 ∧ (i ≠ j → g j = 0) := by
-    intro j
-    by_cases hij : i = j
-    · exact ⟨1, S.one_mem, rfl, fun h => absurd hij h⟩
-    obtain ⟨f, hf, hfij⟩ := h hij
-    refine ⟨(f i - f j)⁻¹ • (f - algebraMap K _ (f j)),
-      S.smul_mem (S.sub_mem hf (S.algebraMap_mem _)) _, ?_, fun _ => ?_⟩ <;>
-    simp only [Pi.smul_apply, Pi.sub_apply, Pi.algebraMap_apply, Algebra.algebraMap_self,
-      RingHom.id_apply, smul_eq_mul, sub_self, mul_zero, inv_mul_cancel₀ (sub_ne_zero.mpr hfij)]
-  choose g hgS hgi hgj using hfactor
-  -- Lagrange interpolation: the indicator of `i` is the product of these functions
-  have hprod : Pi.single i 1 = ∏ j, g j := by
+  obtain ⟨e, he, hei⟩ := exists_mem_supportedIdeal_singleton_apply_ne_zero (x := i)
+    fun j hj ↦ h hj.symm
+  -- `e` vanishes off `i`, so scaling it by `(e i)⁻¹` gives the indicator of `i`
+  have hsingle : Pi.single i 1 = ((e : ι → K) i)⁻¹ • (e : ι → K) := by
     funext k
-    rw [Finset.prod_apply]
     by_cases hk : k = i
     · subst hk
-      rw [Pi.single_eq_same, eq_comm]
-      exact Finset.prod_eq_one fun j _ => hgi j
-    · rw [Pi.single_eq_of_ne hk, eq_comm]
-      exact Finset.prod_eq_zero (Finset.mem_univ k) (hgj k (Ne.symm hk))
-  exact hprod ▸ S.prod_mem fun j _ => hgS j
+      simp [inv_mul_cancel₀ hei]
+    · simp [Pi.single_eq_of_ne hk, mem_supportedIdeal.mp he k hk]
+  exact hsingle ▸ S.smul_mem e.property _
 
 /-- **Finite Stone–Weierstrass theorem.** A subalgebra of `ι → K` that separates the points of
 the finite type `ι` is `⊤`. -/

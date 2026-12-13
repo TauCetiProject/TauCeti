@@ -40,7 +40,10 @@ this counts the general linear group over `ℤ/pᵏ` from that over `𝔽_p`.
 For a surjection of local rings `A → A'`, the image of the maximal ideal of `A` has radical the
 maximal ideal of `A'` (`TauCeti.IsLocalRing.radical_map_maximalIdeal_of_surjective`): the closed
 point of `Spec A'` is the only point over the closed point of `Spec A`. The quotient map
-`A → A ⧸ I` is the basic case (`TauCeti.IsLocalRing.radical_map_maximalIdeal_quotient`).
+`A → A ⧸ I` is the basic case (`TauCeti.IsLocalRing.radical_map_maximalIdeal_quotient`). For
+composable homomorphisms of local rings `A → A' → A''` with this property for `A → A'`, it holds
+for `A' → A''` exactly when it holds for `A → A''`
+(`TauCeti.IsLocalRing.radical_map_maximalIdeal_iff_of_isScalarTower`).
 -/
 
 public section
@@ -132,5 +135,31 @@ theorem radical_map_maximalIdeal_quotient (I : Ideal A) [IsLocalRing (A ⧸ I)] 
   radical_map_maximalIdeal_of_surjective (by
     rw [Ideal.Quotient.algebraMap_eq]
     exact Ideal.Quotient.mk_surjective)
+
+/-- Let `A → A' → A''` be homomorphisms of local rings such that the closed point is the only
+point of `Spec A'` over the closed point of `Spec A`. Then the closed point is the only point of
+`Spec A''` over the closed point of `Spec A'` if and only if it is the only point of `Spec A''`
+over the closed point of `Spec A`. -/
+theorem radical_map_maximalIdeal_iff_of_isScalarTower {A'' : Type*} [CommRing A'']
+    [IsLocalRing A''] [Algebra A' A''] [Algebra A A''] [IsScalarTower A A' A'']
+    (h : ((IsLocalRing.maximalIdeal A).map (algebraMap A A')).radical =
+      IsLocalRing.maximalIdeal A') :
+    ((IsLocalRing.maximalIdeal A').map (algebraMap A' A'')).radical =
+        IsLocalRing.maximalIdeal A'' ↔
+      ((IsLocalRing.maximalIdeal A).map (algebraMap A A'')).radical =
+        IsLocalRing.maximalIdeal A'' := by
+  have hmap : (IsLocalRing.maximalIdeal A).map (algebraMap A A'') =
+      ((IsLocalRing.maximalIdeal A).map (algebraMap A A')).map (algebraMap A' A'') := by
+    rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+  suffices ((IsLocalRing.maximalIdeal A').map (algebraMap A' A'')).radical =
+      ((IsLocalRing.maximalIdeal A).map (algebraMap A A'')).radical by rw [this]
+  refine le_antisymm ?_ (Ideal.radical_mono (hmap ▸ Ideal.map_mono (h ▸ Ideal.le_radical)))
+  calc ((IsLocalRing.maximalIdeal A').map (algebraMap A' A'')).radical
+      = ((((IsLocalRing.maximalIdeal A).map (algebraMap A A')).radical).map
+          (algebraMap A' A'')).radical := by rw [h]
+    _ ≤ ((((IsLocalRing.maximalIdeal A).map (algebraMap A A')).map
+          (algebraMap A' A'')).radical).radical := Ideal.radical_mono (Ideal.map_radical_le _)
+    _ = ((IsLocalRing.maximalIdeal A).map (algebraMap A A'')).radical := by
+      rw [Ideal.radical_idem, hmap]
 
 end TauCeti.IsLocalRing

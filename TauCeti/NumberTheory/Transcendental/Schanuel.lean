@@ -11,10 +11,10 @@ public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import TauCeti.NumberTheory.Transcendental.AlgebraicLogs
 
 import Mathlib.Analysis.Complex.IsIntegral
+import Mathlib.NumberTheory.Transcendental.Lindemann.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
+import Mathlib.RingTheory.Localization.Integral
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
-import TauCeti.NumberTheory.Transcendental.Lindemann.Corollaries
-import TauCeti.NumberTheory.Transcendental.Lindemann.Theorem
 
 /-!
 # Schanuel's conjecture
@@ -102,7 +102,8 @@ Hermite–Lindemann theorem. -/
 theorem one_le_trdeg_adjoin_exp {z : ℂ} (hz : z ≠ 0) : 1 ≤ Algebra.trdeg ℚ ℚ⟮z, exp z⟯ := by
   obtain ⟨w, hw, hwt⟩ : ∃ w ∈ ({z, exp z} : Set ℂ), Transcendental ℚ w := by
     by_cases hz' : IsAlgebraic ℚ z
-    · exact ⟨exp z, by simp, transcendental_exp_of_isAlgebraic hz' hz⟩
+    · exact ⟨exp z, by simp, mt (IsFractionRing.isAlgebraic_iff ℤ ℚ ℂ).2
+        (transcendental_exp hz ((IsFractionRing.isAlgebraic_iff ℤ ℚ ℂ).2 hz'))⟩
     · exact ⟨z, by simp, hz'⟩
   have : Algebra.Transcendental ℚ ℚ⟮z, exp z⟯ :=
     ⟨⟨⟨w, subset_adjoin ℚ _ hw⟩, fun hw' ↦

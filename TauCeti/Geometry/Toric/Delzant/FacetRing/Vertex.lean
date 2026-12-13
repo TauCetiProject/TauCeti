@@ -149,7 +149,9 @@ theorem vertexRestriction_apply (p : MvPolynomial ι k)
 /-- **The kernel of the vertex restriction is the Stanley–Reisner ideal**, for a compact facet
 polyhedron. -/
 theorem ker_vertexRestriction (hc : IsCompact (facetPolyhedron i u c)) :
-    RingHom.ker (vertexRestriction i u c k) = stanleyReisnerIdeal i u c k := by
+    RingHom.ker (vertexRestriction i u c k :
+        MvPolynomial ι k →+* ((facetPolyhedron i u c).extremePoints ℝ → MvPolynomial ι k)) =
+      stanleyReisnerIdeal i u c k := by
   ext p
   rw [RingHom.mem_ker, mem_stanleyReisnerIdeal_iff_forall_mem_extremePoints hc, funext_iff]
   simp

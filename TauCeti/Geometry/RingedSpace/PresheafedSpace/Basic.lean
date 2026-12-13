@@ -61,7 +61,7 @@ preimages. -/
 theorem ext_of_app {α β : X ⟶ Y} (w : α.base = β.base)
     (h : ∀ U, α.c.app (op U) ≫ X.presheaf.map (eqToHom congr((Opens.map $w.symm).obj U)).op =
       β.c.app (op U)) : α = β :=
-  PresheafedSpace.ext α β w <| TopCat.Presheaf.ext fun U ↦ by simpa using h U
+  PresheafedSpace.ext α β w <| by ext U; simpa using h U.unop
 
 /-- **A morphism of presheafed spaces which is surjective on points and a monomorphism on
 sections is an epimorphism.** -/
@@ -75,7 +75,7 @@ theorem epi_of_base_surjective_of_c_app_mono (f : X ⟶ Y) (h₁ : Function.Surj
   congr
   ext U
   rw [← cancel_mono (f.c.app _)]
-  exact congr(NatTrans.app (Hom.c $e) (op U))
+  exact congr(NatTrans.app (Hom.c $e) U)
 
 end
 

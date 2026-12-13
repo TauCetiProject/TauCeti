@@ -19,6 +19,8 @@ height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
 ## Main results
 
 * `Complex.angle_self_mul_right`: `angle a (a * w) = arccos (w.re / ‖w‖)` for `a ≠ 0`.
+* `Complex.angle_ofReal_of_im_pos`: the angle from an upper-half-plane point to a positive real
+  number equals the argument of the point.
 * `Complex.im_exp_neg_mul_mul_ofReal_mul_exp`: `(exp (-θ I) * (r * exp (θ I))).im = 0`.
 * `Complex.im_exp_neg_mul_mul_sub`: the height of a horizontal step `y - x` (`x.im = y.im`) rotated
   by `exp (-θ * I)` is its signed length `(y - x).re` times `sin (-θ)`.
@@ -33,6 +35,14 @@ half-plane this is the argument of `w`. -/
 theorem angle_self_mul_right {a : ℂ} (ha : a ≠ 0) (w : ℂ) :
     InnerProductGeometry.angle a (a * w) = Real.arccos (w.re / ‖w‖) := by
   simpa [InnerProductGeometry.angle] using angle_mul_left ha 1 w
+
+/-- In the open upper half-plane, the unoriented angle to a positive real number equals the
+argument. -/
+theorem angle_ofReal_of_im_pos {z : ℂ} {r : ℝ} (hz : 0 < z.im) (hr : 0 < r) :
+    InnerProductGeometry.angle z (r : ℂ) = z.arg := by
+  have hz₀ : z ≠ 0 := fun h ↦ hz.ne' ((congrArg Complex.im h).trans zero_im)
+  rw [angle_eq_abs_arg hz₀ (ofReal_ne_zero.mpr hr.ne'), arg_div_ofReal _ hr,
+    abs_of_nonneg (arg_nonneg_iff.mpr hz.le)]
 
 /-- Rotating a real multiple of `exp (θ I)` by `exp (-θ I)` gives a real number. -/
 theorem im_exp_neg_mul_mul_ofReal_mul_exp (θ r : ℝ) :

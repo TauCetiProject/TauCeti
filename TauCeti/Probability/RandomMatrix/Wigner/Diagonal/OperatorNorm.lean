@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Probability.RandomMatrix.Wigner.Basic
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 
 /-!
 # Operator norm of the Wigner diagonal perturbation

@@ -321,6 +321,14 @@ theorem siegelDiagHom_apply_diag (p : B.siegelParabolic S) (y : M) :
 theorem siegelDiagHom_apply (p : B.siegelParabolic S) (y : M) :
     B.siegelDiagHom S p y = ((p : ((M × M) ≃ₗ[R] M × M) × Sˣ).1 (y, y)).1 := (rfl)
 
+/-- The restriction to the diagonal is trivial on the unipotent radical, which fixes the diagonal
+pointwise. -/
+theorem siegelDiagHom_eq_one_of_mem_siegelRadical (p : B.siegelParabolic S)
+    (hp : (p : ((M × M) ≃ₗ[R] M × M) × Sˣ) ∈ B.siegelRadical S) :
+    B.siegelDiagHom S p = 1 :=
+  LinearEquiv.ext fun y ↦ by
+    simp [siegelDiagHom_apply, (mem_siegelRadical_iff.1 hp).2.2.1 y]
+
 /-! ### The Levi decomposition in polarization coordinates -/
 
 section Polarization
