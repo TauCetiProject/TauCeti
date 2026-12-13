@@ -162,6 +162,7 @@ original number; this builds unit parameters from positive reals.
   `⌊x⌋₊` satisfies `Nat.sqrt ⌊x⌋₊ ≤ √x < Nat.sqrt ⌊x⌋₊ + 1`, so `⌊√x⌋₊ = Nat.sqrt ⌊x⌋₊`.
 * `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
   `√2 - 1` of `√2`.
+* `ENNReal.ofReal_sqrt_sq`: `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`.
 * `Real.sqrtUnit`, `Real.sq_sqrtUnit`, `Real.sqrtUnit_sq`: the positive square root of a positive
   real as a unit of `ℝ`, with `(sqrtUnit hQ) ^ 2 = Q` and `sqrtUnit _ = q` for a positive unit `q`.
 * `TauCeti.le_sqrt_two_mul_iff_forall_mul_le`: for `0 ≤ D` and `0 ≤ v`, `d ≤ √(2 * v * D)` holds
@@ -1068,6 +1069,18 @@ theorem sqrtUnit_sq {q : ℝˣ} (hq : 0 < (q : ℝ)) :
   Units.ext ((val_sqrtUnit _).trans (Real.sqrt_sq hq.le))
 
 end Real
+
+namespace ENNReal
+
+/-- `ENNReal.ofReal (√t) ^ 2 = ENNReal.ofReal t` for every real `t`: for `t < 0` both sides
+vanish. -/
+theorem ofReal_sqrt_sq (t : ℝ) : ENNReal.ofReal √t ^ 2 = ENNReal.ofReal t := by
+  rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg t), Real.sq_sqrt']
+  rcases le_total 0 t with h | h
+  · rw [max_eq_left h]
+  · rw [max_eq_right h, ENNReal.ofReal_zero, ENNReal.ofReal_of_nonpos h]
+
+end ENNReal
 
 namespace TauCeti
 
