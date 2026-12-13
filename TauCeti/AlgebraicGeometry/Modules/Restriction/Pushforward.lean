@@ -127,9 +127,7 @@ theorem restrictAdjunction_homEquiv_symm_comp_pushforward_map
     simp only [pushforwardRestriction, NatTrans.comp_app, Functor.whiskerLeft_app,
       Functor.whiskerRight_app,
       Category.assoc, e]
-  change _ ≫ ((restrictAdjunction k).homEquiv _ _).symm (x ≫ (pushforward j).map y ≫ e.app N) =
-    _ ≫ _ ≫ y'
-  rw [hfactor, ← Category.assoc x, Adjunction.homEquiv_naturality_right_symm,
+  rw [← NatTrans.comp_app, hfactor, ← Category.assoc x, Adjunction.homEquiv_naturality_right_symm,
     ← cancel_epi ((restrictFunctorComp i j).inv.app L)]
   simp only [Adjunction.homEquiv_counit, Functor.map_comp, Category.assoc, Iso.inv_hom_id_app_assoc]
   have hnat := ((restrictFunctorComp i j).inv ≫ (restrictFunctorCongr w).hom).naturality x
@@ -137,6 +135,7 @@ theorem restrictAdjunction_homEquiv_symm_comp_pushforward_map
   rw [← reassoc_of% hnat,
     reassoc_of% (restrictFunctorComp_inv_app_comp_restrictFunctor_map_pushforwardRestriction_app
       i j k w M)]
+  simp only [y', Adjunction.homEquiv_counit]
 
 /-- For opens `W ≤ V` and `U` of `X` with `U ⊓ V ≤ W`, the restriction map
 `(V.ι)_* M ⟶ (W.ι)_* (M|_W)` becomes an isomorphism after restriction to `U`: over an open

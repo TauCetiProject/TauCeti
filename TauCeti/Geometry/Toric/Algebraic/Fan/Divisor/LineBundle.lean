@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Sheaf
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.Transition
 public import TauCeti.Geometry.Toric.Algebraic.Regular
 import TauCeti.AlgebraicGeometry.Modules.Sections
 
@@ -18,8 +19,8 @@ with `m_σ(v_ρ) = -a_ρ` for all rays `ρ ≤ σ` trivializes `S_σ(D)` over `R
 `TauCeti.Toric.Fan.coneDivisorSectionsCartierEquiv`. On overlaps `σ ⊓ τ`, two frames `m_σ` and
 `m_τ` differ by the unit `χ^{m_σ - m_τ}` in `R[(σ ⊓ τ)ᵛ]`.
 
-This file promotes those frames to the glued sheaf `O(D) = Φ.divisorSheaf R a`: transition units
-and their cocycle law, chart trivializations `𝒪_{U_σ} ≅ O(D)|_{U_σ}` and overlap transition
+This file promotes those frames to the glued sheaf `O(D) = Φ.divisorSheaf R a`: chart
+trivializations `𝒪_{U_σ} ≅ O(D)|_{U_σ}` and overlap transition
 automorphisms, invertibility for locally Cartier divisors (in particular over regular fans), and
 global triviality when a single character gives the frame on every chart, including `D = 0`.
 
@@ -40,117 +41,6 @@ open scoped AlgebraMonoidAlgebra Pointwise
 namespace TauCeti.Toric.Fan
 
 universe u
-
-section TransitionUnits
-
-variable {R S : Type*} [CommSemiring R] [CommSemiring S] {N V : Type*} [AddCommGroup N]
-  [AddCommGroup V] [Module ℝ V] {i : N →+ V} {Φ : Fan i}
-
-/-- The overlap transition unit `χ^{m - n}` in `R[(σ ⊓ τ)ᵛ]ˣ` relating a Cartier frame `m` on `σ`
-to a Cartier frame `n` on `τ`. -/
-def cartierTransitionUnit (R : Type*) [CommSemiring R] {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
-    {m n : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
-    (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
-    (affineChartRing R Φ.lattice (σ ⊓ τ).val)ˣ :=
-  Units.mkOfMulEqOne (single ⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ 1)
-    (single ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ 1) (by
-      rw [AddMonoidAlgebra.single_mul_single, one_mul]
-      have h0 : (⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ :
-          dualSemigroup Φ.lattice (σ ⊓ τ).val) +
-          ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ = 0 := by ext x; simp
-      rw [h0, ← AddMonoidAlgebra.one_def])
-
-/-- The underlying monomial of `cartierTransitionUnit`. -/
-@[simp]
-theorem cartierTransitionUnit_val {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
-    (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
-    ((cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val)) =
-      single ⟨m - n, sub_mem_dualSemigroup_inf hm hn⟩ 1 := (rfl)
-
-/-- The underlying monomial of the inverse of `cartierTransitionUnit`. -/
-@[simp]
-theorem cartierTransitionUnit_inv_val {σ τ : Φ.cones} {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
-    (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
-    (((cartierTransitionUnit R hm hn)⁻¹ : (affineChartRing R Φ.lattice (σ ⊓ τ).val)ˣ) :
-        affineChartRing R Φ.lattice (σ ⊓ τ).val) =
-      single ⟨n - m, inf_comm τ σ ▸ sub_mem_dualSemigroup_inf hn hm⟩ 1 := (rfl)
-
-/-- Comparing a Cartier frame with itself yields the identity transition unit. -/
-@[simp]
-theorem cartierTransitionUnit_self {σ : Φ.cones} {a : Φ.Ray → ℤ} {m : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ) :
-    cartierTransitionUnit R hm hm = 1 := by
-  ext1
-  have h0 : (⟨m - m, sub_mem_dualSemigroup_inf hm hm⟩ :
-      dualSemigroup Φ.lattice (σ ⊓ σ).val) = 0 := by ext x; simp
-  simp only [Units.val_one, cartierTransitionUnit_val]
-  rw [h0, ← AddMonoidAlgebra.one_def]
-
-/-- Change of coefficient rings carries `cartierTransitionUnit R` to `cartierTransitionUnit S`. -/
-theorem mapRingHom_cartierTransitionUnit (φ : R →+* S) {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
-    {m n : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
-    (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
-    Units.map (AddMonoidAlgebra.mapRingHom (dualSemigroup Φ.lattice (σ ⊓ τ).val) φ).toMonoidHom
-        (cartierTransitionUnit R hm hn) =
-      cartierTransitionUnit S hm hn := by
-  ext1; simp [AddMonoidAlgebra.mapRingHom_single]
-
-end TransitionUnits
-
-section OverlapAlgebra
-
-variable (R : Type u) [CommRing R] {N V : Type u} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
-  {i : N →+ V} {Φ : Fan i}
-
-/-- **Triple-overlap cocycle identity**: on any cone `δ` contained in the pairwise overlaps of
-`σ`, `τ`, `υ`, the transition units satisfy `g_{στ} * g_{τυ} = g_{συ}`. -/
-theorem cartierTransitionUnit_mul_cocycle {σ τ υ δ : Φ.cones} {a : Φ.Ray → ℤ} {m n k : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
-    (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ)
-    (hk : ∀ ρ : Φ.Ray, ρ.toCone ≤ υ → k ρ.primitiveGenerator = -a ρ)
-    (hστ : δ ≤ σ ⊓ τ) (hτυ : δ ≤ τ ⊓ υ) :
-    Units.map (chartRestrictRingHom R hστ).hom.toMonoidHom (cartierTransitionUnit R hm hn) *
-        Units.map (chartRestrictRingHom R hτυ).hom.toMonoidHom (cartierTransitionUnit R hn hk) =
-      Units.map (chartRestrictRingHom R
-          (le_inf (hστ.trans inf_le_left) (hτυ.trans inf_le_right))).hom.toMonoidHom
-        (cartierTransitionUnit R hm hk) := by
-  ext1
-  apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
-  simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  change AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup Φ.lattice δ.val).subtype (_ * _) =
-    AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup Φ.lattice δ.val).subtype _
-  rw [map_mul, mapDomain_chartRestrictRingHom, mapDomain_chartRestrictRingHom,
-    mapDomain_chartRestrictRingHom]
-  simp only [AddMonoidAlgebra.mapDomainRingHom_apply, cartierTransitionUnit_val,
-    AddMonoidAlgebra.mapDomain_single, AddSubmonoid.subtype_apply,
-    AddMonoidAlgebra.single_mul_single, mul_one, sub_add_sub_cancel]
-
-/-- On an overlap cone `δ ≤ σ ⊓ τ`, passing between restricted Cartier frames multiplies by the
-transition unit `χ^{m - n}`. -/
-theorem coneDivisorSectionsCartierEquiv_symm_restrict_cartierEquiv {σ τ δ : Φ.cones}
-    {a : Φ.Ray → ℤ} {m n : N →+ ℤ}
-    (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
-    (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ)
-    (hδ : δ ≤ σ ⊓ τ) (x : affineChartRing R Φ.lattice σ.val) :
-    (coneDivisorSectionsCartierEquiv (R := R)
-        (fun ρ hρ ↦ hn ρ (hρ.trans (hδ.trans inf_le_right)))).symm
-        (Φ.coneDivisorSectionsRestrict (hδ.trans inf_le_left) a
-          (coneDivisorSectionsCartierEquiv (R := R) hm x)) =
-      (chartRestrictRingHom R (hδ.trans inf_le_left)).hom x *
-        (chartRestrictRingHom R hδ).hom
-          (cartierTransitionUnit R hm hn : affineChartRing R Φ.lattice (σ ⊓ τ).val) := by
-  apply AddMonoidAlgebra.mapDomain_injective Subtype.val_injective
-  change _ = AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup Φ.lattice δ.val).subtype (_ * _)
-  rw [map_mul, mapDomain_chartRestrictRingHom, mapDomain_chartRestrictRingHom]
-  simp only [mapDomain_coneDivisorSectionsCartierEquiv_symm, coe_coneDivisorSectionsRestrict,
-    coe_coneDivisorSectionsCartierEquiv, AddMonoidAlgebra.mapDomainRingHom_apply,
-    cartierTransitionUnit_val, AddMonoidAlgebra.mapDomain_single, AddSubmonoid.subtype_apply,
-    mul_assoc,
-    AddMonoidAlgebra.single_mul_single, mul_one, sub_eq_add_neg]
-
-end OverlapAlgebra
 
 section Invertibility
 
@@ -190,7 +80,7 @@ theorem divisorSheafChartTrivialization_hom_comp_restrictDivisorSheafIso_hom {σ
     (Φ.divisorSheafChartTrivialization R hm).hom ≫ (Φ.restrictDivisorSheafIso R a σ).hom =
       (tildeSelf (R := CommRingCat.of (affineChartRing R Φ.lattice σ.val))).inv ≫
         (tilde.functor _).map (coneDivisorSectionsCartierEquiv (R := R) hm).toModuleIso.hom := by
-  change ((cartierFrameIso R hm).hom ≫ (Φ.restrictDivisorSheafIso R a σ).inv) ≫ _ = _
+  dsimp only [divisorSheafChartTrivialization, Iso.trans_hom, Iso.symm_hom]
   rw [Category.assoc, Iso.inv_hom_id, Category.comp_id]
   exact ((tilde.functor _).mapIso_hom _).symm ▸ rfl
 
@@ -280,18 +170,25 @@ theorem divisorSheafChartTrivializationRestrict_trans_symm {σ τ δ : Φ.cones}
   apply ModuleCat.hom_ext
   apply LinearMap.ext_ring
   have h := coneDivisorSectionsCartierEquiv_symm_restrict_cartierEquiv R hm hn hδ 1
-  rw [map_one (chartRestrictRingHom R (hδ.trans inf_le_left)).hom, one_mul] at h
+  rw [map_one (faceAffineChartRingMap R Φ.lattice
+    (Φ.isFaceOf_of_le σ.property δ.property (hδ.trans inf_le_left))), one_mul] at h
+  have hmap :
+      (faceAffineChartRingMap R Φ.lattice
+        (Φ.isFaceOf_of_le (σ ⊓ τ).property δ.property hδ)).toRingHom =
+        (chartRestrictRingHom R hδ).hom :=
+    faceAffineChartRingMap_toRingHom ..
+  rw [← AlgHom.coe_toRingHom, ← AlgHom.toRingHom_eq_coe, hmap] at h
   have hframe := coneDivisorSectionsRestrictHom_cartierEquiv_one R hm (hδ.trans inf_le_left)
   have h' := (LinearEquiv.symm_apply_eq _).mp h
-  have hrestrict : Φ.coneDivisorSectionsRestrict (hδ.trans inf_le_left) a
-        (coneDivisorSectionsCartierEquiv (R := R) hm 1) =
-      coneDivisorSectionsRestrictHom R (hδ.trans inf_le_left) a
-        (coneDivisorSectionsCartierEquiv (R := R) hm 1) :=
-    Subtype.ext ((coe_coneDivisorSectionsRestrict ..).trans
-      (coe_coneDivisorSectionsRestrictHom_apply R _ _).symm)
   simp only [u, LinearEquiv.toModuleIso_hom, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
     LinearMap.comp_apply, LinearMap.mulLeft_apply, mul_one, LinearEquiv.coe_toLinearMap]
-  exact hframe.symm.trans (hrestrict.symm.trans h')
+  -- The two restriction maps preserve the same Laurent polynomial.
+  apply Subtype.ext
+  have hframe' := congrArg Subtype.val hframe
+  have h'' := congrArg Subtype.val h'
+  rw [coe_coneDivisorSectionsRestrictHom_apply] at hframe'
+  rw [coe_coneDivisorSectionsRestrict] at h''
+  exact hframe'.symm.trans h''
 
 variable (Φ) in
 /-- An invariant divisor admits `divisorSheaf` as an invertible sheaf whenever every cone of `Φ`
@@ -448,6 +345,12 @@ instance isIso_divisorSheafHomOfGlobalCartier : IsIso (Φ.divisorSheafHomOfGloba
 def divisorSheafIsoOfGlobalCartier : (𝟙_ (Φ.finiteFanScheme R).Modules) ≅ Φ.divisorSheaf R a :=
   asIso (Φ.divisorSheafHomOfGlobalCartier R hm)
 
+/-- The forward map of the global Cartier trivialization is the glued Cartier morphism. -/
+@[simp]
+theorem divisorSheafIsoOfGlobalCartier_hom :
+    (Φ.divisorSheafIsoOfGlobalCartier R hm).hom = Φ.divisorSheafHomOfGlobalCartier R hm :=
+  (rfl)
+
 /-- The restriction of a global Cartier trivialization is the chart trivialization given by
 the same character. -/
 theorem restrict_divisorSheafIsoOfGlobalCartier_hom (σ : Φ.cones) :
@@ -460,6 +363,12 @@ theorem restrict_divisorSheafIsoOfGlobalCartier_hom (σ : Φ.cones) :
 /-- The weight-zero frame trivializes the zero divisor sheaf over any coefficient ring. -/
 def divisorSheafZeroIso : (𝟙_ (Φ.finiteFanScheme R).Modules) ≅ Φ.divisorSheaf R 0 :=
   Φ.divisorSheafIsoOfGlobalCartier R (m := 0) (fun _ ↦ rfl)
+
+/-- The zero-divisor trivialization is the global Cartier trivialization of weight zero. -/
+theorem divisorSheafZeroIso_eq :
+    Φ.divisorSheafZeroIso R =
+      Φ.divisorSheafIsoOfGlobalCartier R (a := 0) (m := 0) (fun _ ↦ rfl) :=
+  (rfl)
 
 /-- The zero divisor has the weight-zero trivialization on every chart. -/
 theorem restrict_divisorSheafZeroIso_hom (σ : Φ.cones) :

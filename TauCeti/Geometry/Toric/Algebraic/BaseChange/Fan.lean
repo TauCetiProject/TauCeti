@@ -103,18 +103,6 @@ noncomputable abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
   CommRingCat.ofHom
     (AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
 
-/-- Viewing a chart function in the character algebra is unchanged by face restriction. -/
-theorem mapDomain_chartRestrictRingHom {τ σ : Φ.cones} (h : τ ≤ σ)
-    (x : affineChartRing R Φ.lattice σ.val) :
-    AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup Φ.lattice τ.val).subtype
-        ((chartRestrictRingHom R h).hom x) =
-      AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup Φ.lattice σ.val).subtype x := by
-  change ((AddMonoidAlgebra.mapDomainRingHom R (dualSemigroup Φ.lattice τ.val).subtype).comp
-    (AddMonoidAlgebra.mapDomainRingHom R
-      (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))) x = _
-  rw [← AddMonoidAlgebra.mapDomainRingHom_comp]
-  rfl
-
 /-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
 theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
     Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by

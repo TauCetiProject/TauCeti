@@ -80,8 +80,8 @@ theorem isInvertible_divisorSheaf_projectiveLine (R : Type) [CommRing R]
       (projectiveLineFan.finiteFanScheme R) (projectiveLineFan.divisorSheaf R a) :=
   projectiveLineFan.isInvertible_divisorSheaf_of_isRegular R isRegular_projectiveLineFan a
 
-/-- The packaged line bundle `O(d D₋)` on `ℙ¹` over any commutative ring `R`. -/
-def negRayInvertibleSheaf (R : Type) [CommRing R] (d : ℤ) :
+-- Package the line bundle `O(d D₋)` on `ℙ¹`.
+example (R : Type) [CommRing R] (d : ℤ) :
     TauCeti.AlgebraicGeometry.InvertibleSheaf (projectiveLineFan.finiteFanScheme R) := by
   haveI := isInvertible_divisorSheaf_projectiveLine R (negRayDivisor d)
   exact projectiveLineFan.divisorInvertibleSheaf R (negRayDivisor d)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
 # Affine pushforward and restriction of scalars
@@ -168,9 +169,7 @@ theorem restrictAdjunction_symm_tildeToPushforward_app_toOpen {φ : R ⟶ S}
     Scheme.Modules.restrictAdjunction_counit_app_app]
   -- The source of the counit unfolds to sections on the preimage of the image open.
   erw [ConcreteCategory.comp_apply]
-  have hId : (Scheme.Modules.pushforwardCongr (rfl : Spec.map φ = Spec.map φ)).hom.app
-      (tilde N) = 𝟙 _ := Scheme.Modules.hom_ext _ _ fun U ↦ by simp
-  rw [hId, Category.comp_id] at h
+  rw [Scheme.Modules.pushforwardCongr_hom_app_rfl, Category.comp_id] at h
   -- The restricted morphism acts over the image open. Then the counit restricts to `U`.
   exact (congrArg ((tilde N).presheaf.map
     (eqToHom ((Spec.map φ).preimage_image_eq U).symm).op) h).trans

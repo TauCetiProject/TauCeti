@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
 # Gluing sheaves of modules along a locally directed diagram of open immersions
@@ -126,9 +127,7 @@ theorem transition_eq_of_map_comp_pushforwardCongr {i j : J} (f : i ⟶ j)
         (Scheme.Modules.pushforwardCongr
           ((congrArg (· ≫ colimit.ι F j) e).trans (colimit.w F f))).hom.app _ := by
   subst g
-  have hid : (Scheme.Modules.pushforwardCongr (rfl : F.map f = F.map f)).hom.app
-      (D.obj i) = 𝟙 _ := Scheme.Modules.hom_ext _ _ fun U ↦ by simp
-  rw [hid, Category.comp_id] at hz
+  rw [Scheme.Modules.pushforwardCongr_hom_app_rfl, Category.comp_id] at hz
   simp only [transition, hz]
 
 /-- On sections over `U`, the morphism induced by a transition morphism is the transition
