@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
@@ -78,6 +79,8 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   diagonal entries.
 * `MvPolynomial.linearSubst_diagonal_monomial`: a diagonal matrix scales each monomial by
   the product of its diagonal entries raised to the corresponding exponents.
+* `MvPolynomial.coeff_linearSubst_eq_coeff_rescale_of_least_weight`: if every nonzero off-diagonal
+  entry raises weight, the least-weight coefficients change only by diagonal rescaling.
 * `MvPolynomial.coeff_linearSubst_X_pow_mul_X_pow`: the coefficients of a linear change of
   variables of a monomial in two variables.
 * `MvPolynomial.coeff_linearSubst_upperTriangular_monomial`: under an upper-triangular
@@ -157,6 +160,58 @@ theorem linearSubst_diagonal_monomial [DecidableEq σ] (v : σ → R) (s : σ �
     linearSubst (Matrix.diagonal v) (monomial s 1) =
       (s.prod fun i k => v i ^ k) • monomial s 1 := by
   rw [linearSubst_diagonal, rescale_monomial, smul_eq_C_mul, C_mul_monomial]
+
+/-- If every nonzero off-diagonal entry `M i j` sends `i` to a strictly heavier variable `j`,
+the coefficients of weight at most the lowest weight in `f` change only by diagonal rescaling.
+Negative weights are allowed. -/
+theorem coeff_linearSubst_eq_coeff_rescale_of_least_weight {Γ : Type*} [AddCommMonoid Γ]
+    [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ] (f : MvPolynomial σ R) (M : Matrix σ σ R)
+    (w : σ → Γ) (hM : ∀ i j, i ≠ j → M i j ≠ 0 → w i < w j) (α : σ →₀ ℕ)
+    (hα : ∀ β ∈ f.support, Finsupp.weight w α ≤ Finsupp.weight w β) :
+    (linearSubst M f).coeff α = (rescale (fun i ↦ M i i) f).coeff α := by
+  classical
+  revert α
+  induction f using MvPolynomial.induction_on'' with
+  | C r => simp [linearSubst_eq_aeval]
+  | monomial_add β r p hβ hr hp hm =>
+    intro α hα
+    have hsupport : (monomial β r + p).support = (monomial β r).support ∪ p.support :=
+      Finsupp.support_add_eq (disjoint_support_monomial hβ hr)
+    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [hm α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_left _ hγ)),
+      hp α (fun γ hγ ↦ hα γ (hsupport ▸ Finset.mem_union_right _ hγ))]
+  | mul_X p i hp =>
+    intro α hα
+    -- Multiplying by `X i` shifts the weight bound by `w i`. Only the diagonal summand
+    -- contributes: every other nonzero entry shifts by strictly more.
+    have hp' (β : σ →₀ ℕ) (hβ : β ∈ p.support) :
+        Finsupp.weight w α ≤ Finsupp.weight w β + w i := by
+      have h := hα (β + Finsupp.single i 1) (by
+        rw [support_mul_X]
+        exact Finset.mem_map_of_mem _ hβ)
+      rwa [map_add, Finsupp.weight_single, one_nsmul] at h
+    have hshift (j : σ) (hle : Finsupp.single j 1 ≤ α) :
+        Finsupp.weight w (α - Finsupp.single j 1) + w j = Finsupp.weight w α := by
+      simpa only [map_add, Finsupp.weight_single, one_nsmul] using
+        congrArg (Finsupp.weight w) (tsub_add_cancel_of_le hle)
+    simp only [map_mul, linearSubst_X, rescale_X, Finset.mul_sum, coeff_sum, C_mul_X_eq_monomial]
+    rw [Finset.sum_eq_single i (fun j _ hji ↦ ?_) (by simp)]
+    · rw [coeff_mul_monomial', coeff_mul_monomial']
+      split_ifs with hle
+      · congr 1
+        exact hp _ fun β hβ ↦ le_of_add_le_add_right ((hshift i hle).trans_le (hp' β hβ))
+      · rfl
+    · rw [coeff_mul_monomial']
+      split_ifs with hle
+      · by_cases hj : M i j = 0
+        · simp [hj]
+        have hlt (β) (hβ : β ∈ p.support) :
+            Finsupp.weight w (α - Finsupp.single j 1) < Finsupp.weight w β :=
+          lt_of_add_lt_add_right ((hshift j hle).trans_lt
+            ((hp' β hβ).trans_lt (add_lt_add_right (hM i j hji.symm hj) _)))
+        rw [hp _ (fun β hβ ↦ (hlt β hβ).le), notMem_support_iff.mp
+          (fun h ↦ (hlt _ (support_rescale_subset _ _ h)).false), zero_mul]
+      · rfl
 
 /-- The coefficients of a linear change of variables of a monomial in two variables: the
 coefficient of `X₀ʲ X₁ⁱ⁺ᵏ⁻ʲ` in `(A₀₀ X₀ + A₀₁ X₁)ⁱ (A₁₀ X₀ + A₁₁ X₁)ᵏ` is

@@ -272,16 +272,16 @@ theorem IsLocallyCkHolderAt.smulLeftCLM (h : T.IsLocallyCkHolderAt k α x) (hα 
     ((f.holderWith_iteratedFDeriv_of_le hα le_rfl).holderOnWith univ)
   refine ⟨U ∩ Metric.ball x 1, inter_mem hU (Metric.ball_mem_nhds x one_pos),
     inter_subset_left.trans hUΩ, fg, fun ψ hψ ↦ ?_⟩
-  rw [smulLeftCLM_apply, hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right hg ψ).trans
+  rw [smulLeftCLM_apply, hT _ ((TestFunction.tsupport_smulLeftCLM_subset_right _ ψ).trans
     (hψ.trans inter_subset_left))]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
   rw [show fg y = (χ y * g y) • f y from CkHolderSpace.cutoff_apply ..]
   by_cases hy : y ∈ tsupport ψ
-  · simp only [TestFunction.smulLeftCLM'_apply, smul_eq_mul, real_smul, ofReal_mul,
+  · simp only [TestFunction.smulLeftCLM_apply_apply hg, smul_eq_mul, real_smul, ofReal_mul,
       χ.one_of_mem_closedBall (Metric.ball_subset_closedBall (hψ hy).2), one_mul]
     ring
-  · simp [image_eq_zero_of_notMem_tsupport hy]
+  · simp [hg, image_eq_zero_of_notMem_tsupport hy]
 
 /-- **A cut-off distribution in `𝒞^{k+α}` represents the distribution where the cutoff is one.**
 For `0 < α < 1`, let `χ T ∈ 𝒞^{k+α} = B^{k+α}_{∞,∞}` for a test function `χ`. Then on every real

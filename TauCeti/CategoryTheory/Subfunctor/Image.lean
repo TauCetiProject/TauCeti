@@ -19,7 +19,9 @@ connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are mon
 (`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections
 (`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
 everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
-is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`).
+is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`), so the preimage of `U` in `A`
+depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`); inclusions
+`A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
 -/
 
 public section
@@ -111,6 +113,16 @@ theorem preimage_ι_self (A : Subfunctor F) : A.preimage A.ι = ⊤ :=
 /-- Inside `A`, the intersection `A ⊓ B` is the preimage of `B`. -/
 theorem preimage_ι_inf (A B : Subfunctor F) : (A ⊓ B).preimage A.ι = B.preimage A.ι := by
   rw [preimage_inf, preimage_ι_self, top_inf_eq]
+
+/-- The preimage of `U` in `A` depends only on `U ⊓ A`. -/
+theorem preimage_ι_eq_of_inf_eq (U U' A : Subfunctor F) (h : U' ⊓ A = U ⊓ A) :
+    U'.preimage A.ι = U.preimage A.ι := by
+  rw [← preimage_ι_inf A U', ← preimage_ι_inf A U, inf_comm A, inf_comm A, h]
+
+/-- For `A ≤ B`, the inclusion `A ⟶ B` carries the preimage of `U` in `A` into that in `B`. -/
+theorem preimage_ι_le_preimage_homOfLe (U : Subfunctor F) {A B : Subfunctor F} (h : A ≤ B) :
+    U.preimage A.ι ≤ (U.preimage B.ι).preimage (homOfLe h) :=
+  fun _ _ hx ↦ hx
 
 end Range
 
