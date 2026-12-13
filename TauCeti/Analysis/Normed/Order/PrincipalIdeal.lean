@@ -304,14 +304,13 @@ theorem isOrderUnitNorm (hu : u ≠ 0) : IsOrderUnitNorm (unit : PrincipalOrderI
 the order-unit norm. -/
 instance [CompleteSpace E] : CompleteSpace (PrincipalOrderIdeal u) := by
   refine Metric.complete_of_cauchySeq_tendsto fun v hv ↦ ?_
-  have hLip : LipschitzWith ‖u‖₊ (val : PrincipalOrderIdeal u → E) :=
-    LipschitzWith.of_dist_le_mul fun x y ↦ by
-      rw [dist_eq_norm, dist_eq_norm, mul_comm, ← val_sub]
-      exact (x - y).norm_val_le
-  obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete (hLip.uniformContinuous.comp_cauchySeq hv)
-  have hc : Continuous (fun z : E ↦ |z|) :=
-    (LipschitzWith.of_dist_le_mul (K := 1) fun a b ↦ by
-      simpa only [dist_eq_norm, NNReal.coe_one, one_mul] using norm_abs_sub_abs a b).continuous
+  have hv' := inclusion.uniformContinuous.comp_cauchySeq hv
+  have hcomp : (⇑inclusion ∘ v) = fun n ↦ (v n).val := funext fun n ↦ inclusion_apply (v n)
+  rw [hcomp] at hv'
+  obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hv'
+  have hc : Continuous (fun z : E ↦ |z|) := by
+    simpa only [TauCeti.abs_eq_sup_neg, id_eq] using
+      (continuous_id.sup continuous_neg : Continuous (fun z : E ↦ z ⊔ -z))
   have hclose : ∀ ε : ℝ, 0 < ε → ∃ N, ∀ n ≥ N, |(v n).val - x| ≤ ε • u := by
     intro ε hε
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hv ε hε
