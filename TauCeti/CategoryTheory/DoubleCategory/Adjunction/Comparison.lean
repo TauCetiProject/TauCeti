@@ -138,9 +138,9 @@ theorem extractOrdinaryIso_hom_map_inv_map
 @[simp↓]
 theorem extractOrdinaryIso_hom_map_hId (l : Adj.Hom a b) :
     (extractOrdinaryIso B).hom.map ((representation B).extract.hId l) =
-      (ordinaryLeftAdjointDoubleCategory B).hId l :=
-  eq_of_heq ((heq_of_eq ((extractOrdinaryIso B).hom.map_hId l)).trans
-    (DoubleCategoryStruct.Cell.cast_heq ..))
+      (ordinaryLeftAdjointDoubleCategory B).hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_hId ..
 
 /-- The forward ordinary comparison preserves vertical identity squares without casts. -/
 @[simp↓]
@@ -178,9 +178,9 @@ theorem extractOrdinaryIso_hom_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {
 @[simp↓]
 theorem extractOrdinaryIso_inv_map_hId (l : Adj.Hom a b) :
     (extractOrdinaryIso B).inv.map ((ordinaryLeftAdjointDoubleCategory B).hId l) =
-      (representation B).extract.hId l :=
-  eq_of_heq ((heq_of_eq ((extractOrdinaryIso B).inv.map_hId l)).trans
-    (DoubleCategoryStruct.Cell.cast_heq ..))
+      (representation B).extract.hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hId ..
 
 /-- The inverse ordinary comparison preserves vertical identity squares without casts. -/
 @[simp↓]
@@ -269,9 +269,9 @@ theorem extractOrdinaryIso_hom_map_inv_map
 @[simp↓]
 theorem extractOrdinaryIso_hom_map_hId (l : Adj.Hom a b) :
     (extractOrdinaryIso B).hom.map ((representation B).extract.hId l) =
-      (ordinaryRightAdjointDoubleCategory B).hId l :=
-  eq_of_heq ((heq_of_eq ((extractOrdinaryIso B).hom.map_hId l)).trans
-    (DoubleCategoryStruct.Cell.cast_heq ..))
+      (ordinaryRightAdjointDoubleCategory B).hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_hom_map_hId ..
 
 /-- The forward ordinary comparison preserves vertical identity squares without casts. -/
 @[simp↓]
@@ -309,9 +309,9 @@ theorem extractOrdinaryIso_hom_map_vComp {e f : B} {p : a ⟶ b} {q : c ⟶ d} {
 @[simp↓]
 theorem extractOrdinaryIso_inv_map_hId (l : Adj.Hom a b) :
     (extractOrdinaryIso B).inv.map ((ordinaryRightAdjointDoubleCategory B).hId l) =
-      (representation B).extract.hId l :=
-  eq_of_heq ((heq_of_eq ((extractOrdinaryIso B).inv.map_hId l)).trans
-    (DoubleCategoryStruct.Cell.cast_heq ..))
+      (representation B).extract.hId l := by
+  dsimp only [extractOrdinaryIso]
+  exact StrictDoubleIso.ofCellEquiv_inv_map_hId ..
 
 /-- The inverse ordinary comparison preserves vertical identity squares without casts. -/
 @[simp↓]
