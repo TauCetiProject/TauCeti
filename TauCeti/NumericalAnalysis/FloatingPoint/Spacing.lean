@@ -316,13 +316,13 @@ theorem sub_le_mul_min_abs_of_adjacent {l r x : ℝ} (hl : l ∈ F.numbers) (hr 
 /-- Inside a binade, the successor `l + quantum l` of a positive number `l` has integral
 significand one more than that of `l`. -/
 private theorem integralSignificand_add_quantum_of_lt {l : ℝ} (hl : l ∈ F.numbers)
-    (hr : l + F.quantum l ∈ F.numbers) (hl0 : 0 < l)
+    (hl0 : 0 < l)
     (hlt : F.integralSignificand l + 1 < (F.radix : ℤ) ^ F.precision) :
     F.integralSignificand (l + F.quantum l) = F.integralSignificand l + 1 := by
   set M := F.integralSignificand l
   have hq := F.quantum_pos l
   have hlM : (M : ℝ) * F.quantum l = l := F.integralSignificand_mul_quantum hl
-  obtain ⟨-, hemin, -⟩ := F.valid_iff.1 (F.valid_integralSignificand hl hl0.ne')
+  have hemin := F.emin_le_exponent l
   have hval : F.value (M + 1) (F.exponent l) = l + F.quantum l := by
     rw [value_exponent, Int.cast_add, Int.cast_one, add_mul, one_mul, hlM]
   have hM0 : 0 ≤ M := by
@@ -333,24 +333,19 @@ private theorem integralSignificand_add_quantum_of_lt {l : ℝ} (hl : l ∈ F.nu
     (exponent_mono hl0.ne' (by rw [abs_of_pos hl0, abs_of_pos (by positivity)]; linarith))
   have hq' : F.quantum (l + F.quantum l) = F.quantum l := by
     rw [quantum_def F (l + F.quantum l), hexp, ← quantum_def]
-  have h2 : (F.integralSignificand (l + F.quantum l) : ℝ) * F.quantum l =
-      ((M + 1 : ℤ) : ℝ) * F.quantum l := by
-    calc _ = (F.integralSignificand (l + F.quantum l) : ℝ) * F.quantum (l + F.quantum l) := by
-          rw [hq']
-      _ = l + F.quantum l := F.integralSignificand_mul_quantum hr
-      _ = _ := by rw [← value_exponent, hval]
-  exact_mod_cast mul_right_cancel₀ hq.ne' h2
+  have hdiv : (l + F.quantum l) / F.quantum l = ((M + 1 : ℤ) : ℝ) :=
+    (div_eq_iff hq.ne').2 (by rw [← value_exponent, hval])
+  rw [integralSignificand_def, hq', hdiv, Int.floor_intCast]
 
 /-- At the top of a binade, where `l` has integral significand `β ^ p - 1`, the successor
 `l + quantum l` is `β ^ (e + 1)`, with integral significand `β ^ (p - 1)`. -/
 private theorem integralSignificand_add_quantum_of_eq {l : ℝ} (hl : l ∈ F.numbers)
-    (hr : l + F.quantum l ∈ F.numbers) (hl0 : 0 < l)
     (heq : F.integralSignificand l + 1 = (F.radix : ℤ) ^ F.precision) :
     F.integralSignificand (l + F.quantum l) = (F.radix : ℤ) ^ (F.precision - 1) := by
   have hp := F.two_le_precision
   have hlM : (F.integralSignificand l : ℝ) * F.quantum l = l :=
     F.integralSignificand_mul_quantum hl
-  obtain ⟨-, hemin, -⟩ := F.valid_iff.1 (F.valid_integralSignificand hl hl0.ne')
+  have hemin := F.emin_le_exponent l
   have hpow : (F.radix : ℝ) ^ F.precision * F.quantum l =
       (F.radix : ℝ) ^ (F.exponent l + 1) := by
     rw [quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
@@ -363,14 +358,14 @@ private theorem integralSignificand_add_quantum_of_eq {l : ℝ} (hl : l ∈ F.nu
   have hexp : F.exponent (l + F.quantum l) = F.exponent l + 1 := by
     rw [hsum, exponent_def, abs_of_pos (zpow_pos F.radix_pos _),
       Int.log_zpow F.one_lt_radix_nat, max_eq_right (by omega)]
-  have h2 : (F.integralSignificand (l + F.quantum l) : ℝ) * F.quantum (l + F.quantum l) =
-      (((F.radix : ℤ) ^ (F.precision - 1) : ℤ) : ℝ) * F.quantum (l + F.quantum l) := by
-    rw [F.integralSignificand_mul_quantum hr, quantum_def F (l + F.quantum l), hexp, hsum]
+  have hdiv : (l + F.quantum l) / F.quantum (l + F.quantum l) =
+      (((F.radix : ℤ) ^ (F.precision - 1) : ℤ) : ℝ) := by
+    rw [div_eq_iff (F.quantum_pos _).ne', quantum_def F (l + F.quantum l), hexp, hsum]
     push_cast
     rw [← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
     congr 1
     omega
-  exact_mod_cast mul_right_cancel₀ (F.quantum_pos _).ne' h2
+  rw [integralSignificand_def, hdiv, Int.floor_intCast]
 
 /-- Adjacent numbers `l < r` with `0 ≤ l` have integral significands of opposite parity. -/
 private theorem even_integralSignificand_iff_of_adjacent_of_nonneg {l r : ℝ}
@@ -385,10 +380,10 @@ private theorem even_integralSignificand_iff_of_adjacent_of_nonneg {l r : ℝ}
     simp [integralSignificand_spacing]
   obtain rfl := eq_add_quantum_of_adjacent hl hr hl0 hlr hadj
   rcases (F.integralSignificand_add_one_le l).lt_or_eq with hlt | heq
-  · rw [integralSignificand_add_quantum_of_lt hl hr hl0 hlt, Int.even_add_one, not_not]
+  · rw [integralSignificand_add_quantum_of_lt hl hl0 hlt, Int.even_add_one, not_not]
   · -- `β ^ p - 1` and `β ^ (p - 1)` have opposite parity since `p ≥ 2`.
     have hp := F.two_le_precision
-    rw [integralSignificand_add_quantum_of_eq hl hr hl0 heq, eq_sub_of_add_eq heq,
+    rw [integralSignificand_add_quantum_of_eq hl heq, eq_sub_of_add_eq heq,
       Int.even_sub_one, not_iff_not, Int.even_pow, Int.even_pow]
     exact ⟨fun h ↦ ⟨h.1, by omega⟩, fun h ↦ ⟨h.1, by omega⟩⟩
 
