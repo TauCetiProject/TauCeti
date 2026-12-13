@@ -388,7 +388,7 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt (hp : 1 < p) (hp_to
       exact abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩
     · exact (one_mul _).le
   · exact le_rfl
-  · exact lpNorm_mono_measure ((Lp.memLp _).mono_measure (Measure.restrict_mono hR le_rfl)) hres
+  · exact lpNorm_restrict_mono_set (Lp.memLp _) hR hUR
 
 /-- The bookkeeping of constants in
 `exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_add_mul_eq_of_vmoModulus_le`:
@@ -474,16 +474,6 @@ private theorem exists_lpNorm_iteratedGradient_ball_le_of_lt_of_sum_mul_inner_ad
     lpNorm_nonneg hs hst htR
     (hstep hloc hell hη hR u hgm (heq'.mono fun x hx => by rw [Matrix.contraction_apply, hx]) hs
       hst htR) (hgt htR)
-
-omit [Fact (1 ≤ p)] in
-/-- The `Lᵖ` norm on the ball `B(x₀, σ)` of an `Lᵖ` function on a set `Ω ⊇ B(x₀, R)` is at most
-its `Lᵖ` norm on `B(x₀, R)` when `σ ≤ R`. -/
-private theorem lpNorm_restrict_ball_le_of_le {X E : Type*} [PseudoMetricSpace X]
-    [MeasurableSpace X] [NormedAddCommGroup E] {μ : Measure X} {Ω : Set X} {x₀ : X} {R σ : ℝ}
-    (hR : ball x₀ R ⊆ Ω) (w : Lp E p (μ.restrict Ω)) (hσ : σ ≤ R) :
-    lpNorm w p (μ.restrict (ball x₀ σ)) ≤ lpNorm w p (μ.restrict (ball x₀ R)) :=
-  lpNorm_mono_measure ((Lp.memLp w).mono_measure (Measure.restrict_mono hR le_rfl))
-    (Measure.restrict_mono (ball_subset_ball hσ) le_rfl)
 
 /-- **The interior Calderón–Zygmund estimate with lower-order terms for coefficients of vanishing
 mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`,
@@ -572,9 +562,9 @@ theorem
     (by linarith [mul_nonneg (NNReal.coe_nonneg C) hw] : 1 ≤ K + C * (β * R + γ * R ^ 2))
     (by linarith : 0 ≤ cA + 1) hcB
     (by positivity : (0 : ℝ) ≤ N) (fun _ => lpNorm_nonneg) (fun _ => lpNorm_nonneg)
-    (fun σ hσ => lpNorm_restrict_ball_le_of_le hR _ hσ.2.le)
-    (fun σ hσ => lpNorm_restrict_ball_le_of_le hR _ hσ.2.le)
-    (fun σ hσ => lpNorm_restrict_ball_le_of_le hR _ hσ.2.le)
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
     (fun {s t} hs hst htR => by
       have h := hstep hloc hell hη hb hbβ hc hcγ hR u f heq hs hst htR
       rwa [hKΛ] at h)

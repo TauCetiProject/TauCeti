@@ -363,11 +363,6 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_ad
   set k : ℝ → ℝ := fun σ => lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball x₀ σ))
   set h : ℝ → ℝ := fun σ => lpNorm G p (volume.restrict (ball x₀ σ))
   set y : ℝ → ℝ := fun σ => lpNorm V p (volume.restrict (ball x₀ σ))
-  have hmono : ∀ {E' : Type} [NormedAddCommGroup E']
-      (w : Lp E' p (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin n))))) {σ : ℝ}, σ ≤ R →
-      lpNorm w p (volume.restrict (ball x₀ σ)) ≤ lpNorm w p (volume.restrict (ball x₀ R)) :=
-    fun w σ hσ => lpNorm_mono_measure ((Lp.memLp w).mono_measure
-      (Measure.restrict_mono hR le_rfl)) (Measure.restrict_mono (ball_subset_ball hσ) le_rfl)
   -- The two steps between concentric balls, in this notation.
   set K := C / lam * n ^ 2 * Λ + 1 with hK
   set Q := C / lam * (β * R + γ * R ^ 2) with hQ
@@ -386,8 +381,10 @@ theorem exists_mul_lpNorm_iteratedGradient_ball_le_of_sum_mul_inner_add_inner_ad
   have hΦ := sq_mul_le_of_forall_le (k := k) (h := h) (y := y) hR0
     (by positivity : 0 ≤ C / lam * F) (by linarith : 1 ≤ K + Q) (by linarith : 0 ≤ cA + 1) hcB
     (by positivity : (0 : ℝ) ≤ n ^ 2) (fun _ => lpNorm_nonneg) (fun _ => lpNorm_nonneg)
-    (fun σ hσ => hmono (Wkp.iteratedGradient 1 u) hσ.2.le) (fun σ hσ => hmono G hσ.2.le)
-    (fun σ hσ => hmono V hσ.2.le) hA' hB' hr hrR
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le))
+    (fun σ hσ => lpNorm_restrict_mono_set (Lp.memLp _) hR (ball_subset_ball hσ.2.le)) hA' hB' hr
+    hrR
   -- The constants: `K + Q ≤ D (1 + (Λ + β R + γ R²) / λ)`.
   have hKle : (K + Q) ^ 2 ≤ D ^ 2 * (1 + (Λ + β * R + γ * R ^ 2) / lam) ^ 2 := by
     rw [← mul_pow]
