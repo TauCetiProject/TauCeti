@@ -246,7 +246,6 @@ private theorem summable_thetaWeightedSeries_term {τ z : ℂ} {T S : ℝ}
     (norm_jacobiTheta₂_term_le hT hSz.le hTτ.le n)
     (show 0 ≤ (2 : ℝ) ^ k * (|n| : ℝ) ^ k by positivity)
 
-set_option maxHeartbeats 800000 in
 -- Elaborating the locally uniform derivative bound has a large coercion-normalization term.
 private theorem hasDerivAt_thetaWeightedSeries {τ z : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
     HasDerivAt (thetaWeightedSeries τ k) (thetaWeightedSeries τ (k + 1) z) z := by
@@ -353,7 +352,6 @@ private theorem summable_thetaNomeWeightedSeries_term {τ : ℂ} {T : ℝ}
       (by norm_num) hTτ.le n)
     (show 0 ≤ π ^ k * (|n| : ℝ) ^ (2 * k) by positivity)
 
-set_option maxHeartbeats 800000 in
 -- The second nome derivative uses the same locally uniform bound with a doubled exponent.
 private theorem hasDerivAt_thetaNomeWeightedSeries {τ : ℂ} (hτ : 0 < τ.im) (k : ℕ) :
     HasDerivAt (thetaNomeWeightedSeries k) (thetaNomeWeightedSeries (k + 1) τ) τ := by
