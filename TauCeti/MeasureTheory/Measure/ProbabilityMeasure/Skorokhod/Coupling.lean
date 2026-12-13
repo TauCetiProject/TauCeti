@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
-import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
