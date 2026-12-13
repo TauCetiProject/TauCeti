@@ -28,6 +28,7 @@ derivatives alone. On twice differentiable functions `L` is linear.
 ## Main statements
 
 * `TauCeti.Probability.ouGenerator_eq_laplacian_sub_fderiv`: `L f x = Δ f x - Df(x) x`.
+* `TauCeti.Probability.ouGenerator_eq_sum`: `L f x = ∑ i, (∂ᵢ² f x - xᵢ ∂ᵢ f x)`.
 * `TauCeti.Probability.ouGenerator_add`, `TauCeti.Probability.ouGenerator_smul`,
   `TauCeti.Probability.ouGenerator_neg`, `TauCeti.Probability.ouGenerator_sub`: linearity on
   twice differentiable functions.
@@ -62,6 +63,20 @@ theorem ouGenerator_eq_laplacian_sub_fderiv (f : EuclideanSpace ℝ ι → ℝ)
     (x : EuclideanSpace ℝ ι) :
     ouGenerator f x = Δ f x - fderiv ℝ f x x := by
   rw [ouGenerator_def, real_inner_comm, gradient, toDual_symm_apply]
+
+/-- The Ornstein–Uhlenbeck generator in coordinates: `L f x = ∑ i, (∂ᵢ² f x - xᵢ ∂ᵢ f x)`, where
+`∂ᵢ` is the derivative along the `i`-th standard basis vector. -/
+theorem ouGenerator_eq_sum [DecidableEq ι] (f : EuclideanSpace ℝ ι → ℝ)
+    (x : EuclideanSpace ℝ ι) :
+    ouGenerator f x = ∑ i, (fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
+      (EuclideanSpace.single i 1) - x i * fderiv ℝ f x (EuclideanSpace.single i 1)) := by
+  set b := EuclideanSpace.basisFun ι ℝ
+  have hx : fderiv ℝ f x x = ∑ i, x i * fderiv ℝ f x (EuclideanSpace.single i 1) := by
+    rw [← congrArg (fderiv ℝ f x) (b.sum_repr x)]
+    simp [b]
+  rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_eq_iteratedFDeriv_orthonormalBasis f b, hx,
+    ← Finset.sum_sub_distrib]
+  simp [b, iteratedFDeriv_two_apply]
 
 /-- The Ornstein–Uhlenbeck generator annihilates constants. -/
 @[simp]

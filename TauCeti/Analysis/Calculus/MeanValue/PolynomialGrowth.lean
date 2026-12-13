@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.MeanValue
@@ -15,12 +16,16 @@ import Mathlib.Analysis.Calculus.MeanValue
 If a differentiable function `f` on a normed space has derivative bounded by `C (1 + ‖x‖) ^ m`,
 then `f` itself is bounded by `(‖f 0‖ + C) (1 + ‖x‖) ^ (m + 1)`
 (`Differentiable.norm_le_mul_one_add_norm_pow_succ`). This is the mean value inequality on the
-ball of radius `‖x‖`, on which the derivative is bounded by `C (1 + ‖x‖) ^ m`.
+ball of radius `‖x‖`, on which the derivative is bounded by `C (1 + ‖x‖) ^ m`. Applied to the
+derivative, a polynomial bound on the second derivative bounds the first one
+(`Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ`).
 
 ## Main results
 
 * `Differentiable.norm_le_mul_one_add_norm_pow_succ`: a polynomial bound of degree `m` on the
   derivative gives a polynomial bound of degree `m + 1` on the function.
+* `Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ`: a polynomial bound of degree `m` on
+  the second derivative gives a polynomial bound of degree `m + 1` on the derivative.
 -/
 
 public section
@@ -56,3 +61,16 @@ theorem Differentiable.norm_le_mul_one_add_norm_pow_succ {𝕜 E F : Type*}
           _ ≤ C * (1 + ‖x‖) ^ m * (1 + ‖x‖) := by gcongr; linarith
           _ = C * (1 + ‖x‖) ^ (m + 1) := by ring
     _ = (‖f 0‖ + C) * (1 + ‖x‖) ^ (m + 1) := by ring
+
+/-- **Polynomial growth of the derivative from the second derivative.** If `f'` is differentiable
+and `‖D²f(x)‖ ≤ C (1 + ‖x‖) ^ m` for every `x`, then
+`‖f' x‖ ≤ (‖f' 0‖ + C) (1 + ‖x‖) ^ (m + 1)` for every `x`. -/
+theorem Differentiable.norm_fderiv_le_mul_one_add_norm_pow_succ {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} (hf : Differentiable 𝕜 (fderiv 𝕜 f)) {C : ℝ} {m : ℕ}
+    (h : ∀ x, ‖iteratedFDeriv 𝕜 2 f x‖ ≤ C * (1 + ‖x‖) ^ m) (x : E) :
+    ‖fderiv 𝕜 f x‖ ≤ (‖fderiv 𝕜 f 0‖ + C) * (1 + ‖x‖) ^ (m + 1) :=
+  hf.norm_le_mul_one_add_norm_pow_succ (fun y ↦ by
+    rw [← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
+    exact h y) x
