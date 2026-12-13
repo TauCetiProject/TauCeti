@@ -101,8 +101,7 @@ theorem zmod_homMk_uliftFunctor_map_apply {a b : ℕ} [NeZero a] [NeZero b]
 def zmodLift {m : ℕ} [NeZero m] {X : FiniteAddCommGrp.{u}} (x : X.obj)
     (hx : m • x = 0) : zmod m ⟶ X :=
   ObjectProperty.homMk (AddCommGrpCat.ofHom
-    ((ZMod.lift m ⟨zmultiplesHom _ x, by rw [zmultiplesHom_apply, natCast_zsmul, hx]⟩).comp
-      AddEquiv.ulift.toAddMonoidHom))
+    ((ZMod.liftOfNsmulEqZero x hx).comp AddEquiv.ulift.toAddMonoidHom))
 
 /-- The morphism `zmodLift x hx` sends the class of an integer `b` to `b • x`. -/
 theorem zmodLift_intCast {m : ℕ} [NeZero m] {X : FiniteAddCommGrp.{u}} (x : X.obj)
@@ -110,7 +109,7 @@ theorem zmodLift_intCast {m : ℕ} [NeZero m] {X : FiniteAddCommGrp.{u}} (x : X.
   simp only [zmodLift, ObjectProperty.homMk_hom, ConcreteCategory.hom_ofHom,
     AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
   -- The domain equivalence sends the lifted residue back to its representative in `ZMod`.
-  exact (ZMod.lift_coe _ _ b).trans (zmultiplesHom_apply _ _ _)
+  exact ZMod.liftOfNsmulEqZero_intCast x hx b
 
 end Lift
 

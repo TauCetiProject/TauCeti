@@ -87,7 +87,7 @@ variable (K : Type*) [NormedField K] [IsUltrametricDist K]
   (A : Type*) [CommRing A] [Algebra K A] [IsDaggerAlgebra K A]
 
 local notation "W" => washnitzerAlgebra (Fin (presentationDim K A)) K
-local notation "I" => RingHom.ker (presentation K A)
+local notation "I" => RingHom.ker (presentation K A : W →+* A)
 
 /-- The isomorphism of a dagger algebra `A` with the residue algebra
 `W_n ⧸ ker (presentation K A)` of the chosen minimal presentation. -/
@@ -113,7 +113,7 @@ variable (K : Type*) [NontriviallyNormedField K] [IsUltrametricDist K] [Complete
   (A : Type*) [CommRing A] [Algebra K A] [IsDaggerAlgebra K A]
 
 local notation "W" => washnitzerAlgebra (Fin (presentationDim K A)) K
-local notation "I" => RingHom.ker (presentation K A)
+local notation "I" => RingHom.ker (presentation K A : W →+* A)
 
 /-- The residue norm on a dagger algebra: the norm `‖x‖ = ‖residueAlgEquiv K A x‖`,
 transported from the quotient Gauss norm of the chosen minimal presentation. It is an

@@ -73,15 +73,14 @@ positive and negative sides, respectively. -/
 theorem exists_components_of_not_isPreconnected_compl
     [ConnectedSpace M] [PreconnectedSpace N]
     (hc : c.source = univ ×ˢ Ioo (-ε) ε) (hε : 0 < ε)
-    (hc0 : ∀ x, c (x, 0) = f x) (hclosed : IsClosed (range f))
-    (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    (hc0 : ∀ x, c (x, 0) = f x) (hsep : ¬ IsPreconnected (range f)ᶜ) :
     ∃ A B : Set N, IsOpen A ∧ IsOpen B ∧ IsConnected A ∧ IsConnected B ∧ Disjoint A B ∧
       A ∪ B = (range f)ᶜ ∧ sidePos c ε ⊆ A ∧ sideNeg c ε ⊆ B ∧
       closure A = A ∪ range f ∧ closure B = B ∪ range f := by
   obtain ⟨b, hb, hsign⟩ := exists_sideBicollar hc hε hc0
   let x := Classical.arbitrary M
   obtain ⟨hA, hB, ha, hb', hd, hu, -, -, hca, hcb⟩ :=
-    hb.components_of_not_isPreconnected_compl hclosed x hsep
+    hb.components_of_not_isPreconnected_compl x hsep
   exact ⟨_, _, hA, hB, ha, hb', hd, hu,
     (isPreconnected_sidePos hc).subset_connectedComponentIn (hsign x).1
       (disjoint_range_sidePos hc hc0).subset_compl_left,

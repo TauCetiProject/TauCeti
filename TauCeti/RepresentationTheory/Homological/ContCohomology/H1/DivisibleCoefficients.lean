@@ -33,10 +33,6 @@ in the range of one `q_i`, which reduces these coefficients to those of `Saturat
 * `TauCeti.ContCohomology.H1.exists_mem_cocyclesOf_comp_eq_iff_of_finite_range`: a map `w` with
   finitely many values obeys every relation that holds on `Z_L` if and only if `w = q_i ∘ z` for
   some `i` and some `z ∈ Z_L`.
-* `TauCeti.ContCohomology.H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1`: the value
-  `λ_f` of a relation that holds on `Z_L`, well defined on `H¹(G, N)` by
-  `TauCeti.ContCohomology.H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range`, vanishes
-  on `L(N)`.
 * `TauCeti.ContCohomology.H1.forall_linearCombination_cocyclesOf_iff_mem_iSup_map_explicitCoeff1`:
   a map `w` with finitely many values obeys every relation that holds on `Z_L` if and only if it
   is a continuous cocycle whose class lies in `L(N)`.
@@ -132,43 +128,6 @@ theorem H1.exists_mem_cocyclesOf_comp_eq_iff_of_finite_range {ι : Type*} (q : �
 
 end Lifting
 
-section Values
-
-variable {G : Type*} [Monoid G] [TopologicalSpace G] {O X : Type*} [Ring O] [AddCommGroup X]
-  [Module O X] [TopologicalSpace X] [IsTopologicalAddGroup X] [DistribMulAction G X]
-  [ContinuousSMul G X] [SMulCommClass G O X] [ContinuousConstSMul O X]
-  {L : Submodule O (H1 G X)} {N : Type*} [AddCommGroup N] [TopologicalSpace N]
-  [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N] {ι : Type*}
-  (q : ι → X →+[G] N) (hqc : ∀ i, Continuous (q i)) [Module (Module.End O X) N]
-  (hqA : ∀ i (e : Module.End O X) (x : X), q i (e • x) = e • q i x)
-  (hN : ∀ n, ∃ i, n ∈ Set.range (q i))
-
-/-- **The values of the relations vanish on the image of `L`.** Under the hypotheses of
-`TauCeti.ContCohomology.H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range` for
-`A = End_O X`, with each `q_i` continuous, the value `λ_f` of a relation `f` that holds on `Z_L`
-vanishes on the image `L(N)` of `L`, the supremum of the images of `L` under the coefficient maps
-of the `q_i`. -/
-theorem H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1 {f : G →₀ Module.End O X}
-    (hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination (Module.End O X) c f = 0)
-    {x : H1 G N} (hx : x ∈ ⨆ i, L.toAddSubgroup.map (explicitCoeff1 G X (q i) (hqc i))) :
-    H1.relationValue (R := ℕ) f
-      (H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range q hqA hN hf) x = 0 := by
-  -- each image of `L` lies in the kernel of `λ_f`
-  refine (iSup_le (fun i ↦ ?_) : _ ≤ (H1.relationValue (R := ℕ) f
-    (H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range q hqA hN hf)).toAddMonoidHom.ker)
-    hx
-  rintro _ ⟨y, hyL, rfl⟩
-  rw [AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe]
-  induction y using QuotientAddGroup.induction_on with
-  | H z =>
-    have hc : _ = ⇑(q i) ∘ (z : G → X) := coe_cocyclesMap1_id_eq_comp G X N (q i : X →+ N)
-      (hqc i) (fun g m ↦ map_smul (q i) g m) z
-    rw [explicitCoeff1_mk, H1.relationValue_mk, hc]
-    exact H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf (q i : X →+ N) (hqA i) hf
-      ((H1.coe_mem_cocyclesOf_iff z).2 hyL)
-
-end Values
-
 section Classes
 
 variable {G : Type*} [Monoid G] [TopologicalSpace G] {O X : Type*} [CommRing O] [AddCommGroup X]
@@ -204,7 +163,8 @@ theorem H1.forall_linearCombination_cocyclesOf_iff_mem_iSup_map_explicitCoeff1 {
       (fun i ↦ (q i : X →+ N)) hqA ha hker hdir hN hw).2 h
     obtain ⟨hw, hx⟩ := H1.exists_comp_mem_Z1_mem_map_explicitCoeff1 (q i) (hqc i) hz
     exact ⟨hw, AddSubgroup.mem_iSup_of_mem i hx⟩
-  · simpa using H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1 q hqc hqA hN hf hx
+  · simpa using H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1 q hqc hqA hf
+      (H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range q hqA hN hf) hx
 
 include hX hfg ha hker hdir in
 /-- **The image of `L` is the common kernel of the relation values.** Under the hypotheses of
@@ -219,7 +179,7 @@ theorem H1.mem_iSup_map_explicitCoeff1_iff_forall_relationValue_eq_zero [Compact
         ∀ hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination (Module.End O X) c f = 0,
           H1.relationValue (R := ℕ) f
             (H1.linearCombination_d0_eq_zero_of_forall_exists_mem_range q hqA hN hf) x = 0 := by
-  refine ⟨fun hx f hf ↦ H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1 q hqc hqA hN hf hx,
+  refine ⟨fun hx f hf ↦ H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1 q hqc hqA hf _ hx,
     fun h ↦ ?_⟩
   induction x using QuotientAddGroup.induction_on with
   | H w =>

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Cocharacter
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
 

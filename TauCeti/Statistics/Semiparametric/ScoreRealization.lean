@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Semiparametric.PathScore
+public import TauCeti.Statistics.Semiparametric.PathScore.Basic
 public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
