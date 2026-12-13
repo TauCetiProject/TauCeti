@@ -815,31 +815,6 @@ section Stabilization
 variable {ι ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype ν] [DecidableEq ν]
   {v : ι → M} {G : Matrix ι ι R} {T P : Submodule R M}
 
-/-- Coordinates along `v` and the remainder in `T` give a direct sum decomposition of `P`. -/
-private theorem exists_equiv_of_sup_ortho
-    (hG : ∀ i j, B (v i) (v j) = G i j) (hGd : G.det ∈ nonZeroDivisors R)
-    (hvt : ∀ i, ∀ x ∈ T, B (v i) x = 0) (hP : P = Submodule.span R (Set.range v) ⊔ T) :
-    ∃ e : ((ι → R) × ↥T) ≃ₗ[R] ↥P,
-      ∀ z, (e z).val = Fintype.linearCombination R v z.1 + z.2.val := by
-  let f := Fintype.linearCombination R v
-  have hf : LinearMap.range f = Submodule.span R (Set.range v) := Fintype.range_linearCombination ..
-  have hinj : Function.Injective (f.coprod T.subtype) := by
-    rintro ⟨x, t⟩ ⟨y, s⟩ he
-    simp only [LinearMap.coprod_apply, Submodule.subtype_apply] at he
-    have hpair (i : ι) (w : ι → R) : B (v i) (f w) = (G *ᵥ w) i := by
-      simp [f, Fintype.linearCombination_apply, hG, Matrix.mulVec_apply_eq_sum, mul_comm]
-    have hxy : x = y := Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hGd <| funext fun i ↦ by
-      simpa [map_add, hvt i _ t.property, hvt i _ s.property, hpair] using congrArg (B (v i)) he
-    subst y
-    -- A module over a ring has additive cancellation even with only an additive monoid instance.
-    let := Module.addCommMonoidToAddCommGroup R (M := M)
-    exact Prod.ext rfl (Subtype.ext (add_left_cancel he))
-  have hrange : LinearMap.range (f.coprod T.subtype) = P := by
-    rw [LinearMap.range_coprod, Submodule.range_subtype, hf, hP]
-  refine ⟨(LinearEquiv.ofInjective _ hinj).trans (LinearEquiv.ofEq _ _ hrange), fun z ↦ ?_⟩
-  simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply,
-    LinearMap.coprod_apply, Submodule.subtype_apply, f]
-
 /-- Adjoining the standard form on `ι → R` leaves the determinant unchanged. Regrouping the
 summands then splits off the Gram determinant of `v`, up to a unit square. -/
 private theorem exists_det_toMatrix_eq_of_stabilization
@@ -891,12 +866,15 @@ theorem exists_det_toMatrix_eq_unit_sq_mul_det_mul_of_eq_sup {c : R}
       ((B.restrict P').toMatrix d').det = (s : R) ^ 2 * (q * A'.det) := by
   have hG (i j) : B (v i) (v j) = (c • A) i j := by rw [hA, Matrix.smul_apply, smul_eq_mul]
   have hG' (i j) : B (v' i) (v' j) = (c • A') i j := by rw [hA', Matrix.smul_apply, smul_eq_mul]
-  have hreg {X : Matrix ι ι R} (hX : X.det ∈ nonZeroDivisors R) :
-      (c • X).det ∈ nonZeroDivisors R := by
+  have hinj {X : Matrix ι ι R} (hX : X.det ∈ nonZeroDivisors R) :
+      Function.Injective (c • X).mulVec := by
+    apply Matrix.mulVec_injective_of_det_mem_nonZeroDivisors
     rw [Matrix.det_smul]
     exact mul_mem (pow_mem hc _) hX
-  obtain ⟨e, he⟩ := exists_equiv_of_sup_ortho hG (hreg hAd) hvt hP
-  obtain ⟨e', he'⟩ := exists_equiv_of_sup_ortho hG' (hreg hA'd) hv't hP'
+  -- The coordinate decomposition needs additive cancellation, automatic over a ring.
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  obtain ⟨e, he⟩ := B.exists_linearEquiv_of_mulVec_injective hG (hinj hAd) hvt hP
+  obtain ⟨e', he'⟩ := B.exists_linearEquiv_of_mulVec_injective hG' (hinj hA'd) hv't hP'
   -- Although `T` need not be free, `T × (ι → R)` is isomorphic to `P`. Use the same basis twice.
   let b := d.map (e.symm.trans (LinearEquiv.prodComm R _ _))
   obtain ⟨r, hr⟩ := exists_det_toMatrix_eq_of_stabilization hG hvt e he d b
