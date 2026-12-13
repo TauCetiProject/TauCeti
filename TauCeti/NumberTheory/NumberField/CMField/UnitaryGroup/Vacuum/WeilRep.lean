@@ -74,17 +74,6 @@ open scoped NumberField NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti
 
-/-- `x` lies in the preimage of the integral vectors `Ôⁿ` under the matrix of `g ∈ G_f` if and
-only if `g • x ∈ Ôⁿ`. -/
-theorem finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff {E : Type*} [Field E]
-    [NumberField E] [IsCMField E] {n : Type*} [Fintype n] [DecidableEq n]
-    (g : finiteAdelicUnitaryGroup E n) (x : n → 𝔸ᶠ[E]) :
-    x ∈ (piIntegralAdeles (𝓞 E) E n).comap
-        ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom ↔
-      g • x ∈ piIntegralAdeles (𝓞 E) E n := by
-  rw [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
-    Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
-
 namespace WeilData
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
