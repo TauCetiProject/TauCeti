@@ -28,7 +28,7 @@ integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
   collapses to any level below an almost sure lower bound of `K`.
 * `MeasureTheory.le_iInf_coe_lintegral_toENNReal_sub_add_of_ae_le`: an almost sure lower bound of
   `K` bounds the infimum of the truncated integrals from below.
-* `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_singleton`: an atom where `K = ⊤`
+* `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom`: an atom where `K = ⊤`
   forces the infimum to be `⊤`.
 * `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_integral_max`: for an integrable real
   function, the truncated integral at a level `a` is the integral of `max k a`.
@@ -53,7 +53,7 @@ namespace MeasureTheory
 variable {γ : Type*} [MeasurableSpace γ] {μ : Measure γ}
 
 /-- An atom `z₀` where `K z₀ = ⊤` forces the infimum of the truncated integrals to be `⊤`. -/
-theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_singleton [MeasurableSingletonClass γ]
+theorem iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom [MeasurableSingletonClass γ]
     {K : γ → EReal} {z₀ : γ} (hz₀ : μ {z₀} ≠ 0) (hK : K z₀ = ⊤) :
     ⨅ a : ℝ, ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ⊤ := by
   refine iInf_eq_top.mpr fun a ↦ ?_

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Real.Cardinality
+public import Mathlib.MeasureTheory.Measure.DiracProba
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
 
@@ -48,6 +49,11 @@ portmanteau API and is useful when localizing locally finite measures.
   of the limit eventually has positive mass.
 * `MeasureTheory.ProbabilityMeasure.measure_compl_eq_zero_of_tendsto` — if a weakly convergent
   family of probability measures is eventually carried by a closed set, so is its limit.
+* `MeasureTheory.ProbabilityMeasure.tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero` — weak
+  convergence of probability measures eventually carried by `K` yields convergence within the
+  closed set of probability measures carried by `closure K`.
+* `MeasureTheory.ProbabilityMeasure.diracProba_toMeasure` — the underlying measure of
+  `diracProba x` is `Measure.dirac x`.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport`
   — on a finite-dimensional real normed space, smooth compactly supported test functions determine
   weak convergence of probability measures.
@@ -310,6 +316,11 @@ theorem tendsto_integral_sub_integral_of_forall_contDiff_hasCompactSupport
         (add_le_add ((abs_add_le _ _).trans (add_le_add hi.le (hclose _))) (hclose _))
     _ < ε := by linarith
 
+/-- The underlying measure of `diracProba x` is `Measure.dirac x`. -/
+@[simp]
+theorem diracProba_toMeasure {α : Type*} [MeasurableSpace α] (x : α) :
+    (diracProba x : Measure α) = Measure.dirac x := (rfl)
+
 section Support
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] [TopologicalSpace Ω] [OpensMeasurableSpace Ω]
@@ -336,6 +347,17 @@ theorem measure_compl_eq_zero_of_tendsto [L.NeBot] {K : Set Ω} (hK : IsClosed K
     ((tendsto_const_nhds (x := (0 : ℝ≥0∞))).congr' (hμs.mono fun _ hi ↦ hi.symm)).liminf_eq
   exact nonpos_iff_eq_zero.mp
     ((le_liminf_measure_open_of_tendsto hlim hK.isOpen_compl).trans_eq hli)
+
+/-- Weak convergence of probability measures eventually carried by `K` yields convergence within
+the closed set of probability measures carried by `closure K`. -/
+theorem tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero [L.NeBot] {K : Set Ω}
+    (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
+    (μ : Measure Ω) (closure K)ᶜ = 0 ∧
+      Tendsto μs L (𝓝[{ν : ProbabilityMeasure Ω | (ν : Measure Ω) (closure K)ᶜ = 0}] μ) := by
+  have hμs_cl : ∀ᶠ i in L, (μs i : Measure Ω) (closure K)ᶜ = 0 :=
+    hμs.mono fun i hi ↦ measure_mono_null (compl_subset_compl.mpr subset_closure) hi
+  exact ⟨measure_compl_eq_zero_of_tendsto isClosed_closure hμs_cl hlim,
+    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim hμs_cl⟩
 
 end Support
 

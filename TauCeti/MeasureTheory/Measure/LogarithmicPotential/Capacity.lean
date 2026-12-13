@@ -19,6 +19,7 @@ import Mathlib.Algebra.Order.Interval.Set.Monoid
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.ERealTruncation
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 
@@ -113,6 +114,14 @@ end TauCeti
 
 namespace MeasureTheory.ProbabilityMeasure
 
+/-- If `μ`-almost every point lies in `K`, then `(μ.prod μ)`-almost every pair has both
+coordinates in `K`. -/
+theorem ae_prod_mem_of_ae_mem {α : Type*} [MeasurableSpace α] {μ : ProbabilityMeasure α}
+    {K : Set α} (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) :
+    ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ∈ K ∧ z.2 ∈ K := by
+  rw [toMeasure_prod]
+  exact Measure.ae_prod_fst_and_snd hμ hμ
+
 variable {α β : Type*} [PseudoEMetricSpace α] [MeasurableSpace α]
   [PseudoEMetricSpace β] [MeasurableSpace β]
 
@@ -150,7 +159,7 @@ theorem le_logarithmicEnergy_of_ae_le (μ : ProbabilityMeasure α) {c : EReal}
 theorem logarithmicEnergy_eq_top_of_atom [MeasurableSingletonClass α]
     (μ : ProbabilityMeasure α) {x : α} (hx : μ.toMeasure {x} ≠ 0) :
     μ.logarithmicEnergy = ⊤ :=
-  iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_singleton (z₀ := (x, x))
+  iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom (z₀ := (x, x))
     (by rw [toMeasure_prod, ← singleton_prod_singleton, Measure.prod_prod]; simp [hx])
     (by simp)
 
@@ -200,6 +209,14 @@ section PseudoMetric
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 
+/-- If `μ` is carried by a bounded set `K`, then `-Metric.diam K ≤ -log (edist z.1 z.2)` for
+`(μ.prod μ)`-almost every pair `z`. -/
+theorem ae_prod_neg_diam_le_neg_log_edist {μ : ProbabilityMeasure X} {K : Set X}
+    (hK : Bornology.IsBounded K) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ K) :
+    ∀ᵐ z ∂(μ.prod μ).toMeasure,
+      ((-Metric.diam K : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) :=
+  (ae_prod_mem_of_ae_mem hμ).mono fun _ h ↦ TauCeti.neg_diam_le_neg_log_edist hK h.1 h.2
+
 /-- When `log d` is integrable for `μ ⊗ μ` and almost no pair is at distance zero, the logarithmic
 energy is the integral `∫∫ -log d(x, y) dμ(x) dμ(y)`. -/
 theorem logarithmicEnergy_eq_integral (μ : ProbabilityMeasure X)
@@ -219,16 +236,11 @@ theorem integrable_log_dist_of_logarithmicEnergy_ne_top [OpensMeasurableSpace X]
     (hs : Bornology.IsBounded s) (hμ : ∀ᵐ x ∂μ.toMeasure, x ∈ s) (h : μ.logarithmicEnergy ≠ ⊤) :
     Integrable (fun z ↦ Real.log (dist z.1 z.2)) (μ.prod μ).toMeasure := by
   set c := Metric.diam s
-  have hc : ∀ᵐ z ∂(μ.prod μ).toMeasure, Real.log (dist z.1 z.2) ≤ c := by
-    rw [toMeasure_prod]
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ,
-      Measure.quasiMeasurePreserving_snd.ae hμ] with z h1 h2
-    exact (Real.log_le_self dist_nonneg).trans (Metric.dist_le_diam_of_mem hs h1 h2)
-  have h0 : ∀ᵐ z ∂(μ.prod μ).toMeasure, ((-c : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
-    rw [toMeasure_prod]
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ,
-      Measure.quasiMeasurePreserving_snd.ae hμ] with z h1 h2
-    exact TauCeti.neg_diam_le_neg_log_edist hs h1 h2
+  have hc : ∀ᵐ z ∂(μ.prod μ).toMeasure, Real.log (dist z.1 z.2) ≤ c :=
+    (ae_prod_mem_of_ae_mem hμ).mono fun _ h ↦
+      (Real.log_le_self dist_nonneg).trans (Metric.dist_le_diam_of_mem hs h.1 h.2)
+  have h0 : ∀ᵐ z ∂(μ.prod μ).toMeasure, ((-c : ℝ) : EReal) ≤ -ENNReal.log (edist z.1 z.2) :=
+    ae_prod_neg_diam_le_neg_log_edist hs hμ
   -- The kernel truncated at `-c` dominates `c - log d`, with equality off the diagonal.
   have hker (z : X × X) : ENNReal.ofReal (c - Real.log (dist z.1 z.2)) ≤
       (-ENNReal.log (edist z.1 z.2) - ((-c : ℝ) : EReal)).toENNReal := by

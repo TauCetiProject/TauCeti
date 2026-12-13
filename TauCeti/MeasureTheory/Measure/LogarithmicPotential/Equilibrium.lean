@@ -145,11 +145,29 @@ theorem le_logPotential_of_ae_le (μ : ProbabilityMeasure α) (x : α) {c : ERea
 theorem logPotential_eq_top_of_atom [MeasurableSingletonClass α]
     (μ : ProbabilityMeasure α) {x : α} (hx : (μ : Measure α) {x} ≠ 0) :
     μ.logPotential x = ⊤ :=
-  iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_singleton hx (by simp)
+  iInf_coe_lintegral_toENNReal_sub_add_eq_top_of_atom hx (by simp)
 
-omit [PseudoEMetricSpace α] in
-/-- The underlying measure of `diracProba x` is `Measure.dirac x`. -/
-private theorem diracProba_toMeasure (x : α) : (diracProba x : Measure α) = Measure.dirac x := rfl
+/-- When `μ` is carried by a set `K` on which `a ≤ -log (edist x y)` for `x, y ∈ K`, the
+logarithmic energy is the shifted lower integral of `μ.logPotential`. -/
+theorem logarithmicEnergy_eq_lintegral_logPotential_sub_add [OpensMeasurableSpace α]
+    [SecondCountableTopology α] (μ : ProbabilityMeasure α) {K : Set α}
+    (hK : (μ : Measure α) Kᶜ = 0) {a : ℝ}
+    (ha : ∀ x ∈ K, ∀ y ∈ K, (a : EReal) ≤ -ENNReal.log (edist x y)) :
+    μ.logarithmicEnergy =
+      ((∫⁻ x, (μ.logPotential x - a).toENNReal ∂(μ : Measure α) : ℝ≥0∞) : EReal) + a := by
+  have h1 : ∀ᵐ x ∂(μ : Measure α), x ∈ K := ae_iff.mpr hK
+  have ha_prod : ∀ᵐ z ∂(μ.prod μ).toMeasure, (a : EReal) ≤ -ENNReal.log (edist z.1 z.2) :=
+    (ae_prod_mem_of_ae_mem h1).mono fun _ h ↦ ha _ h.1 _ h.2
+  rw [μ.logarithmicEnergy_eq_lintegral_sub_add ha_prod, toMeasure_prod,
+    MeasureTheory.lintegral_prod _
+      (TauCeti.continuous_neg_log_edist_sub_toENNReal (α := α) a).measurable.aemeasurable]
+  congr 2
+  refine lintegral_congr_ae (h1.mono fun x hx ↦ ?_)
+  have hax : ∀ᵐ y ∂(μ : Measure α), (a : EReal) ≤ -ENNReal.log (edist x y) :=
+    h1.mono fun y hy ↦ ha x hx y hy
+  dsimp only
+  rw [μ.logPotential_eq_lintegral_sub_add x hax, EReal.add_sub_cancel_right,
+    EReal.toENNReal_coe]
 
 end PseudoEMetric
 
@@ -182,31 +200,6 @@ theorem logPotential_eq_neg_measure_logarithmicPotential (μ : ProbabilityMeasur
   rw [μ.logPotential_eq_integral x hint' hne, Measure.logarithmicPotential_def, integral_neg]
   simp only [Complex.dist_eq]
 
-/-- When `μ` is carried by a bounded set `K` and `a ≤ -log (edist x y)` on `K × K`, the
-logarithmic energy is the shifted lower integral of `μ.logPotential`. -/
-theorem logarithmicEnergy_eq_lintegral_logPotential_sub_add [OpensMeasurableSpace X]
-    [SecondCountableTopology X] (μ : ProbabilityMeasure X) {K : Set X}
-    (hK : (μ : Measure X) Kᶜ = 0) {a : ℝ}
-    (ha : ∀ x ∈ K, ∀ y ∈ K, (a : EReal) ≤ -ENNReal.log (edist x y)) :
-    μ.logarithmicEnergy =
-      ((∫⁻ x, (μ.logPotential x - a).toENNReal ∂(μ : Measure X) : ℝ≥0∞) : EReal) + a := by
-  have h1 : ∀ᵐ x ∂(μ : Measure X), x ∈ K := ae_iff.mpr hK
-  have ha_prod : ∀ᵐ z ∂(μ.prod μ).toMeasure, (a : EReal) ≤ -ENNReal.log (edist z.1 z.2) := by
-    rw [toMeasure_prod]
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae h1,
-      Measure.quasiMeasurePreserving_snd.ae h1] with z h1' h2'
-    exact ha z.1 h1' z.2 h2'
-  rw [μ.logarithmicEnergy_eq_lintegral_sub_add ha_prod, toMeasure_prod,
-    MeasureTheory.lintegral_prod _
-      (TauCeti.continuous_neg_log_edist_sub_toENNReal (α := X) a).measurable.aemeasurable]
-  congr 2
-  refine lintegral_congr_ae (h1.mono fun x hx ↦ ?_)
-  have hax : ∀ᵐ y ∂(μ : Measure X), (a : EReal) ≤ -ENNReal.log (edist x y) :=
-    h1.mono fun y hy ↦ ha x hx y hy
-  dsimp only
-  rw [μ.logPotential_eq_lintegral_sub_add x hax, EReal.add_sub_cancel_right,
-    EReal.toENNReal_coe]
-
 end PseudoMetric
 
 section Descent
@@ -227,30 +220,6 @@ private theorem lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add
   exact (continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hlin
     EReal.coe_ennreal_strictMono.monotone).ereal_add lowerSemicontinuous_const
 
-/-- If `f` agrees with a lower semicontinuous function `g` on `S ∩ U` where `U ∈ 𝓝 x`, then `f`
-is lower semicontinuous on `S` at `x`. -/
-private theorem lowerSemicontinuousWithinAt_of_eventuallyEq {β : Type*} [TopologicalSpace β]
-    {f g : β → EReal} {S : Set β} {x : β} (hx : x ∈ S) (hg : LowerSemicontinuous g)
-    (heq : ∀ᶠ p in 𝓝[S] x, f p = g p) :
-    LowerSemicontinuousWithinAt f S x := by
-  intro y hy
-  have hy' : y < g x := by rwa [← heq.self_of_nhdsWithin hx]
-  filter_upwards [nhdsWithin_le_nhds (hg x y hy'), heq] with p hp hpeq
-  rwa [hpeq]
-
-omit [SecondCountableTopology X] in
-/-- Weak convergence of probability measures eventually carried by `K` yields convergence within
-the closed set of probability measures carried by `closure K`. -/
-private theorem tendsto_nhdsWithin_closure_of_eventually_compl_eq_zero {γ : Type*} {L : Filter γ}
-    [L.NeBot] {K : Set X} {μs : γ → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
-    (hμs : ∀ᶠ i in L, (μs i : Measure X) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
-    (μ : Measure X) (closure K)ᶜ = 0 ∧
-      Tendsto μs L (𝓝[{ν : ProbabilityMeasure X | (ν : Measure X) (closure K)ᶜ = 0}] μ) := by
-  have hμs_cl : ∀ᶠ i in L, (μs i : Measure X) (closure K)ᶜ = 0 :=
-    hμs.mono fun i hi ↦ measure_mono_null (compl_subset_compl.mpr subset_closure) hi
-  exact ⟨measure_compl_eq_zero_of_tendsto isClosed_closure hμs_cl hlim,
-    tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ hlim hμs_cl⟩
-
 /-- **Lower semicontinuity of the logarithmic potential** jointly in `(μ, x)` over probability
 measures carried by a bounded set `K`. -/
 theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded K) :
@@ -266,8 +235,9 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
   have hΦ : Continuous Φ :=
     ProbabilityMeasure.continuous_prod.comp
       ((continuous_diracProba.comp continuous_snd).prodMk continuous_fst)
-  refine lowerSemicontinuousWithinAt_of_eventuallyEq h₀
-    (lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add a hΦ) ?_
+  refine LowerSemicontinuousWithinAt.congr_of_eventuallyEq
+    ((lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add a hΦ).lowerSemicontinuousOn
+      _ (μ₀, x₀) h₀) h₀ ?_
   have hball : ∀ᶠ p : ProbabilityMeasure X × X in 𝓝 (μ₀, x₀), p.2 ∈ Metric.ball x₀ 1 :=
     continuous_snd.continuousAt.preimage_mem_nhds
       (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self zero_lt_one))
@@ -275,6 +245,7 @@ theorem lowerSemicontinuousOn_logPotential {K : Set X} (hK : Bornology.IsBounded
   have hae : ∀ᵐ w ∂(μ : Measure X), (a : EReal) ≤ -ENNReal.log (edist x w) :=
     (ae_iff.mpr hpS.1).mono fun w hw ↦ TauCeti.neg_diam_le_neg_log_edist hB (Or.inr hx) (Or.inl hw)
   rw [μ.logPotential_eq_lintegral_sub_add x hae]
+  symm
   congr 2
   have hm := (TauCeti.continuous_neg_log_edist_sub_toENNReal (α := X) a).measurable
   rw [ProbabilityMeasure.toMeasure_prod, diracProba_toMeasure,
@@ -321,15 +292,12 @@ theorem lowerSemicontinuousOn_logarithmicEnergy {K : Set X} (hK : Bornology.IsBo
   have hprod : Continuous fun μ : ProbabilityMeasure X ↦ μ.prod μ :=
     ProbabilityMeasure.continuous_prod.comp (continuous_id.prodMk continuous_id)
   intro μ hμ
-  refine lowerSemicontinuousWithinAt_of_eventuallyEq hμ
-    (lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add a hprod) ?_
+  refine LowerSemicontinuousWithinAt.congr_of_eventuallyEq
+    ((lowerSemicontinuous_coe_lintegral_neg_log_edist_sub_add a hprod).lowerSemicontinuousOn
+      _ μ hμ) hμ ?_
   filter_upwards [self_mem_nhdsWithin] with ν hνK
-  refine ν.logarithmicEnergy_eq_lintegral_sub_add ?_
-  have h1 : ∀ᵐ x ∂(ν : Measure X), x ∈ K := ae_iff.mpr hνK
-  rw [ProbabilityMeasure.toMeasure_prod]
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae h1,
-    Measure.quasiMeasurePreserving_snd.ae h1] with p hp1 hp2
-  exact TauCeti.neg_diam_le_neg_log_edist hK hp1 hp2
+  exact (ν.logarithmicEnergy_eq_lintegral_sub_add
+    (ae_prod_neg_diam_le_neg_log_edist hK (ae_iff.mpr hνK))).symm
 
 /-- **Principle of descent for the logarithmic energy**: if probability measures `μᵢ` eventually
 carried by a bounded set `K` converge weakly to `μ`, then `I(μ) ≤ liminf I(μᵢ)`. -/
