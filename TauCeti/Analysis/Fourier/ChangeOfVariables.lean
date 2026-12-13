@@ -280,6 +280,25 @@ theorem fourierInv_comp_sub_const (f : E → F) (a x : E) :
   rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, fourier_comp_sub_const,
     inner_neg_right, neg_neg]
 
+/-- Translating and dilating frequency data by `ξ ↦ R⁻¹ • (ξ - a)`, for `R > 0`,
+multiplies the `Lʳ` norm of its inverse Fourier transform by `R ^ (n - n / r)`, where `n` is
+the dimension. -/
+theorem eLpNorm_fourierInv_comp_inv_smul_sub (g : E → F) (a : E)
+    {R : ℝ} (hR : 0 < R) (r : ℝ≥0∞) :
+    eLpNorm (𝓕⁻ fun ξ ↦ g (R⁻¹ • (ξ - a))) r volume =
+      ENNReal.ofReal (R ^ ((finrank ℝ E : ℝ) - finrank ℝ E / r.toReal)) *
+        eLpNorm (𝓕⁻ g) r volume := by
+  rw [funext (fourierInv_comp_sub_const (fun ξ ↦ g (R⁻¹ • ξ)) a)]
+  have hc : Continuous (𝓕⁻ fun ξ ↦ g (R⁻¹ • ξ)) := by
+    by_cases hg : Integrable (fun ξ ↦ g (R⁻¹ • ξ))
+    · exact hg.continuous_fourierInv
+    · rw [Real.fourierInv_eq_zero_of_not_integrable hg]
+      exact continuous_const
+  have hchar : Continuous (fun z : E ↦ 𝐞 ⟪a, z⟫) := by fun_prop
+  exact (eLpNorm_congr_norm_ae (hchar.smul hc).aestronglyMeasurable
+    hc.aestronglyMeasurable (ae_of_all _ fun z ↦ Circle.norm_smul _ _)).trans
+    (eLpNorm_fourierInv_comp_inv_smul g hR r)
+
 /-- Translating a function does not change the `L¹` norm of its inverse Fourier transform:
 `∫ ‖𝓕⁻ (f (· - a))‖ = ∫ ‖𝓕⁻ f‖`. -/
 theorem integral_norm_fourierInv_comp_sub_const (f : E → F) (a : E) :
