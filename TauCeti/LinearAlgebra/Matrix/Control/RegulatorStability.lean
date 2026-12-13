@@ -13,11 +13,11 @@ import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
-import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -55,64 +55,33 @@ namespace Matrix
 variable {n m p : Type*} [Fintype n] [Fintype m] [DecidableEq m]
   {A P S Q : Matrix n n ℝ} {B : Matrix n m ℝ} {R : Matrix m m ℝ}
 
-/-- A mixed closed-loop expression: the left gain `F` can be chosen independently.
-Setting it to the optimal gain gives the usual discrete Lyapunov identity. -/
-theorem riccatiMap_eq_mixed_closedLoop (hM : IsUnit (R + Bᵀ * P * B)) (F : Matrix m n ℝ) :
-    let K := lqrGain A B R P
-    riccatiMap Aᵀ Bᵀ Q R P = (A + B * F)ᵀ * P * (A + B * K) + Fᵀ * R * K + Q := by
-  intro K
-  have hz : Bᵀ * P * (A + B * K) + R * K = 0 := by
-    have h : (R + Bᵀ * P * B) * K = -(Bᵀ * P * A) := mul_lqrGain hM
-    rw [Matrix.add_mul, Matrix.mul_assoc (Bᵀ * P)] at h
-    rw [Matrix.mul_add, add_assoc, add_comm (Bᵀ * P * (B * K)), h, add_neg_cancel]
-  have he := congrArg (fun M : Matrix m n ℝ => Fᵀ * M) hz
-  rw [Matrix.mul_add, Matrix.mul_zero] at he
-  rw [riccatiMap_transpose_eq, transpose_add, transpose_mul, Matrix.add_mul, Matrix.add_mul,
-    Matrix.mul_assoc Fᵀ Bᵀ, Matrix.mul_assoc Fᵀ, Matrix.mul_assoc Fᵀ R,
-    add_assoc (Aᵀ * P * (A + B * K)), he, add_zero, Matrix.mul_add, Matrix.mul_assoc (Aᵀ * P)]
-
-/-- The difference of two Riccati steps is the original difference multiplied on
-opposite sides by the two closed-loop matrices. No definiteness assumption is needed. -/
-theorem riccatiMap_sub_eq_closedLoop (hS : S.IsSymm) (hR : R.IsSymm)
-    (hP' : IsUnit (R + Bᵀ * P * B)) (hS' : IsUnit (R + Bᵀ * S * B)) :
-    riccatiMap Aᵀ Bᵀ Q R P - riccatiMap Aᵀ Bᵀ Q R S =
-      (A + B * lqrGain A B R S)ᵀ * (P - S) * (A + B * lqrGain A B R P) := by
-  have h := congrArg Matrix.transpose
-    (riccatiMap_eq_mixed_closedLoop (A := A) (Q := (0 : Matrix n n ℝ)) hS' (lqrGain A B R P))
-  have hs : (riccatiMap Aᵀ Bᵀ 0 R S).IsSymm := hS.riccatiMap (by simp [IsSymm]) hR _ _
-  simp only [hs.eq, transpose_add, transpose_mul, transpose_transpose,
-    hS.eq, hR.eq, add_zero, Matrix.mul_assoc] at h
-  have hs' : riccatiMap Aᵀ Bᵀ Q R S = riccatiMap Aᵀ Bᵀ 0 R S + Q := by
-    rw [riccatiMap_transpose_eq, riccatiMap_transpose_eq, add_zero]
-  rw [hs', h, riccatiMap_eq_mixed_closedLoop hP' (lqrGain A B R S)]
-  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, transpose_add, transpose_mul,
-    Matrix.add_mul, Matrix.mul_add]
-  abel
-
 variable [DecidableEq n]
 
 /-- Stabilizing solutions of the discrete algebraic Riccati equation are unique,
-even for indefinite cost weights, provided the two gain inverses exist. -/
+even for indefinite weights, when the input weight and one solution are symmetric
+and both gain denominators are invertible. -/
 theorem eq_of_stabilizing_riccatiMap (hS : S.IsSymm) (hR : R.IsSymm)
     (hP' : IsUnit (R + Bᵀ * P * B)) (hS' : IsUnit (R + Bᵀ * S * B))
     (hp : riccatiMap Aᵀ Bᵀ Q R P = P) (hs : riccatiMap Aᵀ Bᵀ Q R S = S)
     (hl : IsTopologicallyNilpotent (A + B * lqrGain A B R P))
     (hr : IsTopologicallyNilpotent (A + B * lqrGain A B R S)) :
     P = S := by
-  let L := A + B * lqrGain A B R P
-  let D := A + B * lqrGain A B R S
+  set L := A + B * lqrGain A B R P with hL
+  set D := A + B * lqrGain A B R S with hD
   have he := riccatiMap_sub_eq_closedLoop (A := A) (Q := Q) hS hR hP' hS'
-  rw [hp, hs] at he
+  rw [hp, hs, ← hL, ← hD] at he
   have hi (j : ℕ) : (D ^ j)ᵀ * (P - S) * L ^ j = P - S := by
     induction j with
     | zero => simp
     | succ j ih =>
-      rw [pow_succ' D, pow_succ' L, transpose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-        ← Matrix.mul_assoc Dᵀ, ← Matrix.mul_assoc (Dᵀ * _)]
-      rw [show Dᵀ * (P - S) * L = P - S from he.symm, ← Matrix.mul_assoc, ih]
+      calc
+        _ = (D ^ j)ᵀ * (Dᵀ * (P - S) * L) * L ^ j := by
+          rw [pow_succ' D, pow_succ' L, transpose_mul]
+          simp only [Matrix.mul_assoc]
+        _ = P - S := by rw [← he, ih]
   unfold IsTopologicallyNilpotent at hl hr
   have ht : Tendsto (fun j : ℕ => (D ^ j)ᵀ * (P - S) * L ^ j) atTop (𝓝 0) := by
-    simpa [D, L] using
+    simpa [Function.comp_def] using
       ((continuous_id.matrix_transpose.tendsto _ |>.comp hr).mul_const (P - S)).mul hl
   simp_rw [hi] at ht
   exact sub_eq_zero.mp (tendsto_nhds_unique tendsto_const_nhds ht)
@@ -126,11 +95,11 @@ private theorem vanishing_of_stein {D X : Matrix n n ℂ} {H : Matrix m m ℂ}
     (he : X = Dᴴ * X * D + Kᴴ * H * K + Eᴴ * E)
     (hv : D *ᵥ v = μ • v) (hm : 1 ≤ ‖μ‖) : K *ᵥ v = 0 ∧ E *ᵥ v = 0 := by
   have h := congrArg (fun M : Matrix n n ℂ => star v ⬝ᵥ M *ᵥ v) he
-  rw [add_mulVec, add_mulVec, dotProduct_add, dotProduct_add,
-    star_dotProduct_conjTranspose_mul_mul_mulVec, star_dotProduct_conjTranspose_mul_mul_mulVec,
-    star_dotProduct_conjTranspose_mul_mulVec, hv, star_smul, mulVec_smul,
-    smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc,
-    Complex.star_def, Complex.conj_mul', ← Complex.ofReal_pow] at h
+  simp only [add_mulVec, dotProduct_add, star_dotProduct_conjTranspose_mul_mul_mulVec,
+    star_dotProduct_conjTranspose_mul_mulVec, hv, star_smul, mulVec_smul, smul_dotProduct,
+    dotProduct_smul, smul_eq_mul] at h
+  rw [← mul_assoc, mul_comm μ (star μ), Complex.star_def, Complex.conj_mul',
+    ← Complex.ofReal_pow] at h
   have hle : star v ⬝ᵥ X *ᵥ v ≤ ((‖μ‖ ^ 2 : ℝ) : ℂ) * (star v ⬝ᵥ X *ᵥ v) :=
     le_mul_of_one_le_left (hX.dotProduct_mulVec_nonneg v)
       (by exact_mod_cast one_le_pow₀ hm)
@@ -143,11 +112,6 @@ private theorem vanishing_of_stein {D X : Matrix n n ℂ} {H : Matrix m m ℂ}
   · by_contra hn
     exact ((hle.trans (le_add_of_nonneg_right hk)).trans_lt
       (lt_add_of_pos_right _ (dotProduct_star_self_pos_iff.mpr hn))).ne h
-
-omit [DecidableEq n] in
-private theorem gain_isUnit (hP : P.PosSemidef) (hR : R.PosDef) (B : Matrix n m ℝ) :
-    IsUnit (R + Bᵀ * P * B) := by
-  simpa [innovationCov_def, add_comm] using (hP.posDef_innovationCov hR Bᵀ).isUnit
 
 omit [DecidableEq n] [DecidableEq m] in
 private theorem complex_stein {D : Matrix n n ℝ} {K : Matrix m n ℝ}
@@ -183,61 +147,52 @@ theorem norm_lt_one_of_mem_spectrum_add_mul_lqrGain (hP : P.PosSemidef) (hR : R.
   obtain ⟨F, hf⟩ := hd
   let K := lqrGain A B R P
   have he : P = (A + B * K)ᵀ * P * (A + B * K) + Kᵀ * R * K + Cᵀ * C :=
-    hp.symm.trans (riccatiMap_eq_mixed_closedLoop (gain_isUnit hP hR B) K)
+    hp.symm.trans (riccatiMap_eq_mixed_closedLoop (hP.isUnit_add_transpose_mul_mul hR B) K)
   intro μ hμ
   by_contra! hm
   obtain ⟨v, hv, h⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.mp hμ
   obtain ⟨hk, hz⟩ := vanishing_of_stein hP.map_ofReal hR.map_ofReal (complex_stein he) h hm
   exact hm.not_gt (hf μ (observer_spectrum hv h hk hz))
 
-private theorem powers_of_stable_gain {D : Matrix n n ℝ}
-    (hd : ∀ μ ∈ spectrum ℂ (D.map Complex.ofReal), ‖μ‖ < 1) :
-    IsTopologicallyNilpotent D := by
-  classical
-  rw [isTopologicallyNilpotent_iff_spectralRadius_map_lt_one, spectralRadius_eq_of_unital]
-  let s := (D.map Complex.ofReal).finite_spectrum.toFinset
-  have hs : (s : Set ℂ) = spectrum ℂ (D.map Complex.ofReal) := Set.Finite.coe_toFinset _
-  rw [← hs] at hd ⊢
-  simp only [Finset.mem_coe] at hd ⊢
-  rw [← Finset.sup_eq_iSup, Finset.sup_lt_iff (by simp)]
-  simpa only [← ofReal_norm, ENNReal.ofReal_lt_one] using hd
-
 /-- Under detectability there is at most one positive semidefinite solution.
-The argument only uses the two given solutions, not convergence of value iteration. -/
+Here the state weight is `Cᵀ C` and the input weight `R` is positive definite. -/
 theorem eq_of_posSemidef_riccatiMap (hP : P.PosSemidef) (hS : S.PosSemidef) (hR : R.PosDef)
     (hd : ∃ F : Matrix p n ℝ, ∀ μ ∈ spectrum ℂ ((Aᵀ + Cᵀ * F).map Complex.ofReal), ‖μ‖ < 1)
     (hp : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R P = P)
     (hs : riccatiMap Aᵀ Bᵀ (Cᵀ * C) R S = S) : P = S :=
   eq_of_stabilizing_riccatiMap hS.isHermitian.isSymm hR.isHermitian.isSymm
-    (gain_isUnit hP hR B) (gain_isUnit hS hR B) hp hs
-    (powers_of_stable_gain (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hP hR hd hp))
-    (powers_of_stable_gain (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hS hR hd hs))
+    (hP.isUnit_add_transpose_mul_mul hR B) (hS.isUnit_add_transpose_mul_mul hR B) hp hs
+    ((isTopologicallyNilpotent_map_ofReal_iff _).mp
+      ((isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mpr
+        (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hP hR hd hp)))
+    ((isTopologicallyNilpotent_map_ofReal_iff _).mp
+      ((isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mpr
+        (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hS hR hd hs)))
 
 omit [DecidableEq n] in
-private theorem policy_bound (hS : S.PosSemidef) (hP : P.PosSemidef) (hR : R.PosDef)
+private theorem policy_bound (hS : S.PosSemidef) (hR : R.PosDef)
     (hp : riccatiMap Aᵀ Bᵀ Q R P = P) (x : n → ℝ) :
     let L := A + B * lqrGain A B R P
     x ⬝ᵥ riccatiMap Aᵀ Bᵀ Q R S *ᵥ x - x ⬝ᵥ P *ᵥ x ≤
       (L *ᵥ x) ⬝ᵥ S *ᵥ (L *ᵥ x) - (L *ᵥ x) ⬝ᵥ P *ᵥ (L *ᵥ x) := by
-  let K := lqrGain A B R P
-  have he := dotProduct_mulVec_add_eq_riccatiMap_add (A := A) (Q := Q)
-    hP.isHermitian.isSymm hR.isHermitian.isSymm (gain_isUnit hP hR B) x (K *ᵥ x)
+  set K := lqrGain A B R P with hK
+  have he : P = (A + B * K)ᵀ * P * (A + B * K) + Kᵀ * R * K + Q :=
+    hp.symm.trans riccatiMap_eq_closedLoop
+  have hval := congrArg (fun M : Matrix n n ℝ => x ⬝ᵥ M *ᵥ x) he
+  simp only [add_mulVec, dotProduct_add, dotProduct_transpose_mul_mul_mulVec] at hval
+  have hM := hS.posDef_add_transpose_mul_mul hR B
   have hf := dotProduct_mulVec_add_eq_riccatiMap_add (A := A) (Q := Q)
-    hS.isHermitian.isSymm hR.isHermitian.isSymm (gain_isUnit hS hR B) x (K *ᵥ x)
-  have hM : (R + Bᵀ * S * B).PosDef := by
-    simpa [innovationCov_def, add_comm] using hS.posDef_innovationCov hR Bᵀ
-  have hz := hM.posSemidef.dotProduct_mulVec_nonneg ((K - lqrGain A B R S) *ᵥ x)
-  rw [star_trivial, sub_mulVec] at hz
-  rw [hp, show K = lqrGain A B R P from rfl, sub_self, zero_dotProduct, add_zero] at he
-  simp only [add_mulVec, ← mulVec_mulVec]
-  unfold K at hf hz
-  linarith only [he, hf, hz]
+    hS.isHermitian.isSymm hR.isHermitian.isSymm hM.isUnit x (K *ᵥ x)
+  have hz := hM.posSemidef.dotProduct_mulVec_nonneg (K *ᵥ x - lqrGain A B R S *ᵥ x)
+  rw [star_trivial] at hz
+  simp only [add_mulVec, ← mulVec_mulVec, hK] at hval hf hz ⊢
+  linarith only [hval, hf, hz]
 
 /-- An explicit bound for every finite iterate from `S` relative to a fixed point `P`.
 The error in each quadratic form is bounded above by the initial error along the
-fixed closed loop. The two weights need not be comparable. -/
-theorem riccatiMap_iterate_sub_le_closedLoop (hQ : Q.PosSemidef) (hR : R.PosDef)
-    (hP : P.PosSemidef) (hS : S.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ Q R P = P)
+fixed closed loop. The fixed point need not be positive semidefinite. -/
+theorem dotProduct_mulVec_riccatiMap_iterate_sub_le (hQ : Q.PosSemidef) (hR : R.PosDef)
+    (hS : S.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ Q R P = P)
     (j : ℕ) (x : n → ℝ) :
     let y := (A + B * lqrGain A B R P) ^ j *ᵥ x
     x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] S *ᵥ x - x ⬝ᵥ P *ᵥ x ≤
@@ -246,51 +201,40 @@ theorem riccatiMap_iterate_sub_le_closedLoop (hQ : Q.PosSemidef) (hR : R.PosDef)
   | zero => simp
   | succ j ih =>
     simp only [Function.iterate_succ_apply', pow_succ, ← mulVec_mulVec]
-    exact (policy_bound (hS.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j) hP hR hp x).trans
+    exact (policy_bound (hS.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j) hR hp x).trans
       (ih _)
 
 omit [DecidableEq n] in
-private theorem quadratic_limits {V : ℕ → Matrix n n ℝ} (hv : ∀ j, (V j).IsSymm)
-    (h : ∀ x : n → ℝ, ∃ c, Tendsto (fun j => x ⬝ᵥ V j *ᵥ x) atTop (𝓝 c)) :
-    ∃ D, Tendsto V atTop (𝓝 D) := by
-  classical
-  choose c hc using h
-  let e (i : n) : n → ℝ := Pi.single i 1
-  refine ⟨Matrix.of fun i j => (c (e i + e j) - (c (e i) + c (e j))) / 2,
-    tendsto_iff_tendsto_apply.mpr fun i j => ?_⟩
-  refine (((hc (e i + e j)).sub ((hc (e i)).add (hc (e j)))).div_const 2).congr'
-    (Eventually.of_forall fun k => ?_)
-  dsimp only
-  rw [(hv k).add_dotProduct_mulVec_add, add_sub_cancel_left]
-  simp only [e, mulVec_single_one, single_dotProduct, one_mul, col_apply]
-  ring
+private theorem dotProduct_mulVec_le_of_sub_posSemidef {M N : Matrix n n ℝ}
+    (h : (M - N).PosSemidef) (x : n → ℝ) : x ⬝ᵥ N *ᵥ x ≤ x ⬝ᵥ M *ᵥ x := by
+  simpa only [star_trivial, sub_mulVec, dotProduct_sub, sub_nonneg] using
+    h.dotProduct_mulVec_nonneg x
 
 omit [DecidableEq n] in
 private theorem zero_limit_of_fixed (hQ : Q.PosSemidef) (hR : R.PosDef)
     (hP : P.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ Q R P = P) :
     ∃ D, Tendsto (fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0) atTop (𝓝 D) := by
-  apply quadratic_limits (fun j =>
+  apply exists_tendsto_of_forall_tendsto_dotProduct_mulVec (by norm_num) (fun j =>
     (PosSemidef.zero.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j).isHermitian.isSymm)
   intro x
   have hm : Monotone (fun j => x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] 0 *ᵥ x) := by
     refine monotone_nat_of_le_succ fun j => ?_
     have hj := riccatiMap_iterate_zero_succ_sub_posSemidef (A := Aᵀ) (C := Bᵀ) hQ hR j
-    simpa only [star_trivial, sub_mulVec, dotProduct_sub, sub_nonneg] using
-      hj.dotProduct_mulVec_nonneg x
+    exact dotProduct_mulVec_le_of_sub_posSemidef hj x
   refine ⟨_, tendsto_atTop_ciSup hm ⟨x ⬝ᵥ P *ᵥ x, ?_⟩⟩
   rintro _ ⟨j, rfl⟩
   have hj := riccatiMap_iterate_sub_posSemidef (A := Aᵀ) (C := Bᵀ) hQ hR PosSemidef.zero
     (P' := P) (by simpa using hP) j
   rw [Function.iterate_fixed hp] at hj
-  simpa only [star_trivial, sub_mulVec, dotProduct_sub, sub_nonneg] using
-    hj.dotProduct_mulVec_nonneg x
+  exact dotProduct_mulVec_le_of_sub_posSemidef hj x
 
 private theorem squeeze_quadratic (hQ : Q.PosSemidef) (hR : R.PosDef)
-    (hP : P.PosSemidef) (hS : S.PosSemidef) (hp : riccatiMap Aᵀ Bᵀ Q R P = P)
+    (hS : S.PosSemidef)
     (hl : IsTopologicallyNilpotent (A + B * lqrGain A B R P))
     (hz : Tendsto (fun j => (riccatiMap Aᵀ Bᵀ Q R)^[j] 0) atTop (𝓝 P))
     (x : n → ℝ) :
     Tendsto (fun j => x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] S *ᵥ x) atTop (𝓝 (x ⬝ᵥ P *ᵥ x)) := by
+  obtain ⟨_, hp, _⟩ := dare_of_tendsto hQ hR hz
   let y := fun j : ℕ => (A + B * lqrGain A B R P) ^ j *ᵥ x
   have hy : Tendsto y atTop (𝓝 0) := by
     unfold IsTopologicallyNilpotent at hl
@@ -306,14 +250,12 @@ private theorem squeeze_quadratic (hQ : Q.PosSemidef) (hR : R.PosDef)
     simpa [Function.comp_def] using (hg.tendsto _).comp hy
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le ((hf.tendsto P).comp hz) hu ?_ ?_
   · intro j
-    change x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] 0 *ᵥ x ≤
-      x ⬝ᵥ (riccatiMap Aᵀ Bᵀ Q R)^[j] S *ᵥ x
+    rw [Function.comp_apply]
     have hj := riccatiMap_iterate_sub_posSemidef (A := Aᵀ) (C := Bᵀ) hQ hR PosSemidef.zero
       (P' := S) (by simpa using hS) j
-    simpa only [star_trivial, sub_mulVec, dotProduct_sub, sub_nonneg] using
-      hj.dotProduct_mulVec_nonneg x
+    exact dotProduct_mulVec_le_of_sub_posSemidef hj x
   · exact fun j => sub_le_iff_le_add.mp
-      (riccatiMap_iterate_sub_le_closedLoop hQ hR hP hS hp j x)
+      (dotProduct_mulVec_riccatiMap_iterate_sub_le hQ hR hS hp j x)
 
 /-- **Convergence from every positive semidefinite start.** Given a positive semidefinite
 solution and a stable observer, the Riccati iterates tend to that solution. No separate
@@ -328,11 +270,14 @@ theorem tendsto_riccatiMap_iterate_of_detectable (hP : P.PosSemidef) (hS : S.Pos
   obtain ⟨D, hd₀⟩ := zero_limit_of_fixed hQ hR hP hp
   obtain ⟨hD, hfix, _⟩ := dare_of_tendsto hQ hR hd₀
   obtain rfl := eq_of_posSemidef_riccatiMap hD hP hR hd hfix hp
-  have hl := powers_of_stable_gain (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hP hR hd hp)
+  have hl := (isTopologicallyNilpotent_map_ofReal_iff _).mp
+      ((isTopologicallyNilpotent_iff_forall_mem_spectrum_norm_lt_one _).mpr
+        (norm_lt_one_of_mem_spectrum_add_mul_lqrGain hP hR hd hp))
   let V := fun j => (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R)^[j] S
   have hv (j) : (V j).PosSemidef := hS.riccatiMap_iterate hQ hR.posSemidef Aᵀ Bᵀ j
-  obtain ⟨X, hx⟩ := quadratic_limits (V := V) (fun j => (hv j).isHermitian.isSymm)
-    (fun x => ⟨_, squeeze_quadratic hQ hR hP hS hp hl hd₀ x⟩)
+  obtain ⟨X, hx⟩ := exists_tendsto_of_forall_tendsto_dotProduct_mulVec (V := V)
+    (l := atTop) (by norm_num) (fun j => (hv j).isHermitian.isSymm)
+    (fun x => ⟨_, squeeze_quadratic hQ hR hS hl hd₀ x⟩)
   have hX : X.PosSemidef := isClosed_setOfPred_posSemidef.mem_of_tendsto hx
     (Eventually.of_forall hv)
   have ht : Tendsto (fun j => V (j + 1)) atTop (𝓝 (riccatiMap Aᵀ Bᵀ (Cᵀ * C) R X)) := by
