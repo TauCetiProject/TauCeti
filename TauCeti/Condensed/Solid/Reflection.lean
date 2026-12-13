@@ -27,8 +27,9 @@ properties:
   `TauCeti.SolidAb` is a reflective subcategory of `CondensedAb`.
 * `CondensedMod.solidification`: the left adjoint `L`, with `CondensedMod.solidificationAdjunction`,
   making the inclusion `Reflective`;
-* `CondensedMod.solidification_hom_ext`: maps out of `L A` into solid modules are determined by
-  their restriction along the unit `A ⟶ L A`;
+* `CondensedMod.solidification.desc`: the extension of a morphism `A ⟶ B` into a solid module
+  along the unit `A ⟶ L A`, and `CondensedMod.solidification_hom_ext`: maps out of `L A` into
+  solid modules are determined by their restriction along the unit;
 * `CondensedMod.isIso_solidificationAdjunction_unit_app_iff`: the unit at `A` is an isomorphism
   exactly when `A` is solid;
 * `CondensedMod.profiniteFreeSolidificationIso`: for a profinite set `S`, the solidification of
@@ -94,13 +95,17 @@ noncomputable instance reflectiveιIsSolid :
 
 variable {R}
 
-/-- Composing the unit of solidification with the morphism adjoint to `g : A ⟶ B` recovers `g`:
+/-- The extension of a morphism `g : A ⟶ B` into a solid condensed module along the unit
+`A ⟶ L A` of solidification. -/
+noncomputable def solidification.desc {A B : CondensedMod.{u} R} [B.IsSolid] (g : A ⟶ B) :
+    ((solidification R).obj A).obj ⟶ B :=
+  (((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).symm g).hom
+
+/-- Composing the unit of solidification with `CondensedMod.solidification.desc g` recovers `g`:
 the unit `A ⟶ L A` is universal among morphisms from `A` to solid condensed modules. -/
 @[reassoc (attr := simp)]
-theorem solidificationAdjunction_unit_app_comp_homEquiv_symm_hom {A B : CondensedMod.{u} R}
-    [B.IsSolid] (g : A ⟶ B) :
-    dsimp% (solidificationAdjunction R).unit.app A ≫
-      (((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).symm g).hom = g :=
+theorem solidification.unit_app_comp_desc {A B : CondensedMod.{u} R} [B.IsSolid] (g : A ⟶ B) :
+    dsimp% (solidificationAdjunction R).unit.app A ≫ solidification.desc g = g :=
   ((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).apply_symm_apply g
 
 /-- Two morphisms from the solidification of `A` to a solid condensed module agree as soon as they
@@ -113,6 +118,25 @@ theorem solidification_hom_ext {A B : CondensedMod.{u} R} [B.IsSolid]
   congrArg InducedCategory.Hom.hom <| ((solidificationAdjunction R).homEquiv A ⟨B, ‹_›⟩).injective
     (a₁ := ObjectProperty.homMk f) (a₂ := ObjectProperty.homMk g) h
 
+namespace solidification
+
+/-- Every morphism out of the solidification of `A` into a solid condensed module is the
+extension of its restriction along the unit `A ⟶ L A`. -/
+@[simp]
+theorem desc_unit_app_comp {A B : CondensedMod.{u} R} [B.IsSolid]
+    (f : ((solidification R).obj A).obj ⟶ B) :
+    desc (dsimp% (solidificationAdjunction R).unit.app A ≫ f) = f :=
+  solidification_hom_ext (by simp)
+
+/-- Extension along the unit of solidification is compatible with postcomposition by a morphism
+of solid condensed modules. -/
+@[reassoc (attr := simp)]
+theorem desc_comp {A B C : CondensedMod.{u} R} [B.IsSolid] [C.IsSolid] (g : A ⟶ B)
+    (h : B ⟶ C) : desc g ≫ h = desc (g ≫ h) :=
+  solidification_hom_ext (by simp)
+
+end solidification
+
 /-- The unit `A ⟶ L A` of solidification is an isomorphism exactly when `A` is solid. -/
 theorem isIso_solidificationAdjunction_unit_app_iff (A : CondensedMod.{u} R) :
     IsIso ((solidificationAdjunction R).unit.app A) ↔ A.IsSolid := by
@@ -122,8 +146,7 @@ theorem isIso_solidificationAdjunction_unit_app_iff (A : CondensedMod.{u} R) :
 /-- The components of `CondensedMod.profiniteFreeSolidificationIso`. -/
 private noncomputable def profiniteFreeSolidificationIsoApp (S : Profinite.{u}) :
     ((solidification R).obj ((profiniteFree R).obj S)).obj ≅ (profiniteSolid R).obj S where
-  hom := ((solidificationAdjunction R).homEquiv _ ⟨_, isSolid_profiniteSolid R S⟩).symm
-    ((profiniteSolidification R).app S) |>.hom
+  hom := solidification.desc ((profiniteSolidification R).app S)
   inv := IsSolid.desc ((solidificationAdjunction R).unit.app ((profiniteFree R).obj S))
   hom_inv_id := solidification_hom_ext (by simp)
   inv_hom_id := IsSolid.hom_ext (by simp)
@@ -132,7 +155,7 @@ private theorem solidificationAdjunction_unit_app_comp_profiniteFreeSolidificati
     (S : Profinite.{u}) :
     dsimp% (solidificationAdjunction R).unit.app ((profiniteFree R).obj S) ≫
       (profiniteFreeSolidificationIsoApp S).hom = (profiniteSolidification R).app S :=
-  solidificationAdjunction_unit_app_comp_homEquiv_symm_hom _
+  solidification.unit_app_comp_desc _
 
 variable (R)
 
