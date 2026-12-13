@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerIntegral
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -136,8 +135,10 @@ theorem tendsto_regularizedGeneralizedHypergeometric_confluence_top {a b : Multi
     gcongr
     rw [norm_prod, norm_prod]
     gcongr with j
-    rw [← ofReal_natCast j, ← ofReal_div, ← ofReal_one, ← ofReal_add, norm_real,
-      Real.norm_of_nonneg (by positivity)]
+    have hjR : ‖(1 : ℂ) + j / R‖ = 1 + j / R := by
+      rw [show (1 : ℂ) + j / R = ((1 + j / R : ℝ) : ℂ) by push_cast; rfl]
+      exact (norm_real _).trans (Real.norm_of_nonneg (by positivity))
+    rw [hjR]
     calc ‖(1 : ℂ) + j / α‖ ≤ 1 + j / ‖α‖ := by
           simpa only [norm_one, norm_div, norm_natCast] using norm_add_le (1 : ℂ) (j / α)
       _ ≤ 1 + j / R := by gcongr

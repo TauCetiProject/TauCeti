@@ -550,8 +550,8 @@ theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
   rcases le_or_gt 0 z.re with hre | hre
   · -- For `0 ≤ Re z`, adding `t` does not decrease the real part in absolute value.
     refine (mul_le_of_le_one_left (norm_nonneg _) (Real.sin_le_one _)).trans ?_
-    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), ← normSq_eq_norm_sq, ← normSq_eq_norm_sq,
-      normSq_apply, normSq_apply, add_re, add_im, ofReal_re, ofReal_im, add_zero]
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
+    simp only [← normSq_eq_norm_sq, normSq_apply, add_re, add_im, ofReal_re, ofReal_im, add_zero]
     nlinarith [mul_nonneg hre ht]
   · -- Otherwise `π / 2 < |arg z| ≤ π - δ`, and `‖z‖ sin δ ≤ |Im z| ≤ ‖z + t‖`.
     have harg : π / 2 < |arg z| := lt_of_not_ge fun h => hre.not_ge (abs_arg_le_pi_div_two_iff.1 h)
