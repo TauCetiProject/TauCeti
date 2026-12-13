@@ -37,11 +37,11 @@ coincide.
 ## Main results
 
 * `TauCeti.smul_sum_smul_polyDeriv_of_sum_mul_pow`: a quadrature rule exact on the monomials of
-  degree `< s` integrates the derivative of a polynomial of degree at most `s` exactly.
-* `TauCeti.ButcherTableau.SimplifyingC.isStage_polyDeriv`: under `C(s)`, the slopes of a
-  collocation polynomial at the nodes solve the stage equations.
-* `TauCeti.ButcherTableau.SimplifyingB.polyValue_eq`: under `B(s)`, its value after one step is
-  the Runge–Kutta step.
+  degree `< q` integrates the derivative of a polynomial of degree at most `q` exactly.
+* `TauCeti.ButcherTableau.SimplifyingC.isStage_polyDeriv`: under `C(η)`, the slopes of a
+  collocation polynomial of degree at most `η` at the nodes solve the stage equations.
+* `TauCeti.ButcherTableau.SimplifyingB.polyValue_eq`: under `B(q)`, the value after one step of a
+  polynomial of degree at most `q` is the Runge–Kutta step.
 * `TauCeti.sum_coeff_basis_smul_polyDeriv`: the coefficients of `u'` from its values at distinct
   nodes.
 * `TauCeti.existsUnique_collocationPolynomial`: for `0 < |h| < h₀`, the collocation polynomial
@@ -116,12 +116,13 @@ theorem hasDerivAt_polyValue {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 
 /-- **Quadrature of a derivative.** If the weights `w` at the nodes `c` integrate the monomials of
-degree `< s` exactly over `[0, γ]`, `∑ⱼ wⱼ cⱼ ^ n = γ ^ (n + 1) / (n + 1)`, then
-`h ∑ⱼ wⱼ u' (t₀ + cⱼ h) = u (t₀ + γ h) - u (t₀)` for every polynomial `u` of degree at most `s`. -/
-theorem smul_sum_smul_polyDeriv_of_sum_mul_pow {w c : Fin s → ℝ} {γ : ℝ}
-    (hw : ∀ n < s, ∑ j, w j * c j ^ n = γ ^ (n + 1) / (n + 1)) (p : Fin (s + 1) → E) (h : ℝ) :
+degree `< q` exactly over `[0, γ]`, `∑ⱼ wⱼ cⱼ ^ n = γ ^ (n + 1) / (n + 1)`, then
+`h ∑ⱼ wⱼ u' (t₀ + cⱼ h) = u (t₀ + γ h) - u (t₀)` for every polynomial `u` of degree at most `q`,
+for any number of nodes. -/
+theorem smul_sum_smul_polyDeriv_of_sum_mul_pow {q : ℕ} {w c : Fin s → ℝ} {γ : ℝ}
+    (hw : ∀ n < q, ∑ j, w j * c j ^ n = γ ^ (n + 1) / (n + 1)) (p : Fin (q + 1) → E) (h : ℝ) :
     h • ∑ j, w j • polyDeriv p (c j * h) = polyValue p (γ * h) - p 0 := by
-  have key (n : Fin s) : ∑ j, h * (w j * (((n : ℕ) + 1 : ℝ) * (c j * h) ^ (n : ℕ))) =
+  have key (n : Fin q) : ∑ j, h * (w j * (((n : ℕ) + 1 : ℝ) * (c j * h) ^ (n : ℕ))) =
       (γ * h) ^ ((n : ℕ) + 1) := by
     calc _ = h * ((n : ℕ) + 1) * h ^ (n : ℕ) * ∑ j, w j * c j ^ (n : ℕ) := by
           rw [Finset.mul_sum]
@@ -139,34 +140,37 @@ namespace ButcherTableau
 
 variable {T : ButcherTableau s}
 
-/-- Under `C(s)`, `h ∑ⱼ A i j u' (t₀ + cⱼ h) = u (t₀ + c i h) - u (t₀)` for every polynomial `u`
-of degree at most `s`. -/
-theorem SimplifyingC.smul_sum_A_smul_polyDeriv (hC : T.SimplifyingC s) (p : Fin (s + 1) → E)
+/-- Under `C(η)`, `h ∑ⱼ A i j u' (t₀ + cⱼ h) = u (t₀ + c i h) - u (t₀)` for every polynomial `u`
+of degree at most `η`. -/
+theorem SimplifyingC.smul_sum_A_smul_polyDeriv {η : ℕ} (hC : T.SimplifyingC η)
+    (p : Fin (η + 1) → E)
     (h : ℝ) (i : Fin s) :
     h • ∑ j, T.A i j • polyDeriv p (T.c j * h) = polyValue p (T.c i * h) - p 0 :=
   smul_sum_smul_polyDeriv_of_sum_mul_pow (fun n hn ↦ simplifyingC_iff.1 hC n hn i) p h
 
-/-- Under `B(s)`, `h ∑ⱼ bⱼ u' (t₀ + cⱼ h) = u (t₀ + h) - u (t₀)` for every polynomial `u` of
-degree at most `s`. -/
-theorem SimplifyingB.smul_sum_b_smul_polyDeriv (hB : T.SimplifyingB s) (p : Fin (s + 1) → E)
-    (h : ℝ) : h • ∑ j, T.b j • polyDeriv p (T.c j * h) = polyValue p h - p 0 := by
+/-- Under `B(q)`, `h ∑ⱼ bⱼ u' (t₀ + cⱼ h) = u (t₀ + h) - u (t₀)` for every polynomial `u` of
+degree at most `q`. -/
+theorem SimplifyingB.smul_sum_b_smul_polyDeriv {q : ℕ} (hB : T.SimplifyingB q)
+    (p : Fin (q + 1) → E) (h : ℝ) :
+    h • ∑ j, T.b j • polyDeriv p (T.c j * h) = polyValue p h - p 0 := by
   simpa using smul_sum_smul_polyDeriv_of_sum_mul_pow (γ := 1)
     (fun n hn ↦ by rw [simplifyingB_iff.1 hB n hn, one_pow]) p h
 
-/-- **Collocation gives stages.** Under `C(s)`, the slopes `u' (t₀ + cⱼ h)` of a polynomial `u`
-of degree at most `s` with `u (t₀) = y₀` and `u' (t₀ + c i h) = f (t₀ + c i h, u (t₀ + c i h))`
+/-- **Collocation gives stages.** Under `C(η)`, the slopes `u' (t₀ + cⱼ h)` of a polynomial `u`
+of degree at most `η` with `u (t₀) = y₀` and `u' (t₀ + c i h) = f (t₀ + c i h, u (t₀ + c i h))`
 for every `i` solve the stage equations, for every step `h`. -/
-theorem SimplifyingC.isStage_polyDeriv (hC : T.SimplifyingC s) {f : ℝ → E → E} {t₀ : ℝ} {y₀ : E}
-    {h : ℝ} {p : Fin (s + 1) → E} (h0 : polyValue p 0 = y₀)
+theorem SimplifyingC.isStage_polyDeriv {η : ℕ} (hC : T.SimplifyingC η) {f : ℝ → E → E}
+    {t₀ : ℝ} {y₀ : E} {h : ℝ} {p : Fin (η + 1) → E} (h0 : polyValue p 0 = y₀)
     (hcol : ∀ i, polyDeriv p (T.c i * h) = f (t₀ + T.c i * h) (polyValue p (T.c i * h))) :
     T.IsStage f t₀ y₀ h (fun j ↦ polyDeriv p (T.c j * h)) := by
   refine isStage_iff.2 fun i ↦ ?_
   rw [hC.smul_sum_A_smul_polyDeriv, ← h0, polyValue_zero, add_sub_cancel]
   exact hcol i
 
-/-- **Collocation gives the step.** Under `B(s)`, a polynomial `u` of degree at most `s` with
+/-- **Collocation gives the step.** Under `B(q)`, a polynomial `u` of degree at most `q` with
 `u (t₀) = y₀` satisfies `u (t₀ + h) = y₀ + h ∑ⱼ bⱼ u' (t₀ + cⱼ h)`, for every step `h`. -/
-theorem SimplifyingB.polyValue_eq (hB : T.SimplifyingB s) {y₀ : E} {h : ℝ} {p : Fin (s + 1) → E}
+theorem SimplifyingB.polyValue_eq {q : ℕ} (hB : T.SimplifyingB q) {y₀ : E} {h : ℝ}
+    {p : Fin (q + 1) → E}
     (h0 : polyValue p 0 = y₀) :
     polyValue p h = y₀ + h • ∑ j, T.b j • polyDeriv p (T.c j * h) := by
   rw [hB.smul_sum_b_smul_polyDeriv, ← h0, polyValue_zero, add_sub_cancel]
@@ -196,7 +200,7 @@ theorem sum_coeff_basis_smul_polyDeriv (hc : Injective c) (p : Fin (s + 1) → E
           simp [Fin.val_inj]
   simp only [polyDeriv_eq_sum, Finset.smul_sum, smul_smul]
   rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul, key, ite_smul, zero_smul, Finset.sum_ite_eq, mem_univ, ite_true]
+  simp [← Finset.sum_smul, key]
 
 /-- The interpolating polynomial of the slopes: for distinct nodes and `h ≠ 0`, the polynomial
 with constant coefficient `y₀` and `p (n + 1) = ((n + 1) hⁿ)⁻¹ ∑ⱼ (ℓⱼ).coeff n • kⱼ` has slope
@@ -216,19 +220,11 @@ private theorem polyDeriv_cons (hc : Injective c) {h : ℝ} (hh : h ≠ 0) (y₀
     ring
   have heval (j : Fin s) : ∑ n : Fin s, (Lagrange.basis univ c j).coeff n * c i ^ (n : ℕ) =
       if i = j then 1 else 0 := by
-    have hdeg : (Lagrange.basis univ c j).natDegree < s := by
-      rw [Lagrange.natDegree_basis hc.injOn (mem_univ j), card_univ,
-        Fintype.card_fin]
-      exact Nat.sub_lt_self one_pos (Fin.pos j)
-    rw [Fin.sum_univ_eq_sum_range (fun n ↦ (Lagrange.basis univ c j).coeff n * c i ^ n),
-      ← Polynomial.eval_eq_sum_range' hdeg]
-    split_ifs with hij
-    · rw [hij, Lagrange.eval_basis_self hc.injOn (mem_univ j)]
-    · exact Lagrange.eval_basis_of_ne (Ne.symm hij) (mem_univ i)
+    rw [Fin.sum_univ_eq_sum_range (fun n ↦ (Lagrange.basis univ c j).coeff n * c i ^ n)]
+    simpa using Lagrange.sum_range_coeff_basis_mul_pow hc.injOn (mem_univ i) (mem_univ j)
   simp only [polyDeriv_eq_sum, Fin.cons_succ, hterm]
   rw [Finset.sum_comm]
-  simp_rw [← Finset.sum_smul, heval, ite_smul, one_smul, zero_smul, Finset.sum_ite_eq,
-    mem_univ, ite_true]
+  simp [← Finset.sum_smul, heval]
 
 /-- **The collocation polynomial.** Let `E` be complete, the nodes `c` distinct and `f`
 `L`-Lipschitz in the state for every time (no continuity in time is needed). There is `h₀ > 0`
