@@ -295,6 +295,7 @@ theorem glMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁ 
   simp [val_det_apply, det_fromBlocks_zero₂₁]
 
 /-- **Invariance under reindexing.** -/
+@[simp]
 theorem glMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
     (g : GL n 𝔸ᶠ[E]) : glMultiplier (e.reindexGL 𝔸ᶠ[E] g) = glMultiplier g := by
   obtain ⟨u, hu⟩ := exists_isSaturating g

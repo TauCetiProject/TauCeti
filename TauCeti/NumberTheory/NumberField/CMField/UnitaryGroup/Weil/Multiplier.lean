@@ -75,43 +75,6 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι]
 
-namespace Fock
-
-/-- Reindexing a matrix along `e` and the signs along `e` does not change the determinant of the
-block on the indices of sign `-1`. -/
-theorem det_negBlock_submatrix {ε : ι → ℤˣ} {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
-    (u : Matrix ι ι ℂ) :
-    (negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm)).det = (negBlock ε u).det := by
-  have h_block : negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm) =
-      (negBlock ε u).submatrix (e.symm.subtypeEquiv fun _ ↦ Iff.rfl)
-        (e.symm.subtypeEquiv fun _ ↦ Iff.rfl) := by
-    ext i j
-    simp
-  rw [h_block, det_submatrix_equiv_self]
-
-/-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
-concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/
-theorem det_negBlock_fromBlocks {ε : ι → ℤˣ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-    {ε' : κ → ℤˣ} (A : Matrix ι ι ℂ) (D : Matrix κ κ ℂ) :
-    (negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D)).det =
-      (negBlock ε A).det * (negBlock ε' D).det := by
-  -- The indices of sign `-1` of `ι ⊕ κ` are those of `ι` followed by those of `κ`.
-  let f : {i // Sum.elim ε ε' i = -1} ≃ {i // ε i = -1} ⊕ {i // ε' i = -1} :=
-    { toFun := fun
-        | ⟨.inl i, h⟩ => .inl ⟨i, h⟩
-        | ⟨.inr i, h⟩ => .inr ⟨i, h⟩
-      invFun := fun
-        | .inl i => ⟨.inl i, i.property⟩
-        | .inr i => ⟨.inr i, i.property⟩
-      left_inv := by rintro ⟨i | i, h⟩ <;> rfl
-      right_inv := by rintro (i | i) <;> rfl }
-  have h_block : negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D) =
-      (fromBlocks (negBlock ε A) 0 0 (negBlock ε' D)).submatrix f f := by
-    ext ⟨i | i, hi⟩ ⟨j | j, hj⟩ <;> simp [f]
-  rw [h_block, det_submatrix_equiv_self, det_fromBlocks_zero₂₁]
-
-end Fock
-
 namespace WeilData
 
 variable {Φ : CMType E} (W : WeilData Φ) {s : ι → ℤˣ}

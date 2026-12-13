@@ -239,6 +239,7 @@ theorem finMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁
   simp only [finMultiplier, glMultiplier_fromBlocksGL, map_mul, Units.val_mul]
 
 /-- **Invariance under reindexing.** -/
+@[simp]
 theorem finMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
     (g : GL n 𝔸ᶠ[E]) : W.finMultiplier (e.reindexGL 𝔸ᶠ[E] g) = W.finMultiplier g := by
   simp only [finMultiplier, glMultiplier_reindexGL]

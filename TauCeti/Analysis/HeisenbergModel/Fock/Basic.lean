@@ -557,6 +557,32 @@ submatrix. -/
 theorem posDef_posBlock {u : Matrix ι ι ℂ} (hu : u.PosDef) : (posBlock ε u).PosDef :=
   hu.submatrix Subtype.val_injective
 
+/-- Reindexing a matrix along `e` and the signs along `e` does not change the determinant of the
+block on the indices of sign `-1`. -/
+theorem det_negBlock_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ] (e : ι ≃ κ)
+    (u : Matrix ι ι ℂ) :
+    (negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm)).det = (negBlock ε u).det := by
+  have h_block : negBlock (ε ∘ e.symm) (u.submatrix e.symm e.symm) =
+      (negBlock ε u).submatrix (e.symm.subtypeEquiv fun _ ↦ Iff.rfl)
+        (e.symm.subtypeEquiv fun _ ↦ Iff.rfl) := by
+    ext i j
+    simp
+  rw [h_block, det_submatrix_equiv_self]
+
+/-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
+concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/
+theorem det_negBlock_fromBlocks {κ : Type*} [Fintype κ] [DecidableEq κ] {ε' : κ → ℤˣ}
+    (A : Matrix ι ι ℂ) (D : Matrix κ κ ℂ) :
+    (negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D)).det =
+      (negBlock ε A).det * (negBlock ε' D).det := by
+  -- The indices of sign `-1` of `ι ⊕ κ` are those of `ι` followed by those of `κ`.
+  have h_block : negBlock (Sum.elim ε ε') (fromBlocks A 0 0 D) =
+      (fromBlocks (negBlock ε A) 0 0 (negBlock ε' D)).submatrix Equiv.subtypeSum
+        Equiv.subtypeSum := by
+    ext ⟨i | i, hi⟩ ⟨j | j, hj⟩ <;> rfl
+  rw [h_block]
+  exact (det_submatrix_equiv_self _ _).trans (det_fromBlocks_zero₂₁ _ _ _)
+
 /-- The inverse of a signed unitary matrix is `J gᴴ J`, where `J = signMatrix ε`. -/
 theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
     (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
