@@ -22,7 +22,8 @@ and the centered first moment are integrable; integrability of the function itse
 Real-valued and standard-normal forms are recorded as corollaries, as is a parametric form that
 integrates the identity against an s-finite measure in an auxiliary variable.
 It also records the identity for affine test functions.
-For bounded smooth functions, it also proves a Gaussian integration-by-parts identity under a
+For continuously differentiable functions `Φ` (bounded, with bounded derivative) and `g` (with
+bounded derivative), it also proves a Gaussian integration-by-parts identity under a
 trigonometric rotation.
 -/
 
@@ -194,7 +195,11 @@ private theorem integrable_rot_first_moment {Φ g : ℝ → ℝ} {A L : ℝ}
     _ ≤ A * L * (|q.1| + |q.2|) :=
       mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (abs_nonneg _)) (mul_nonneg hA0 hL0)
 
-/-- Gaussian integration by parts for two functions under a trigonometric rotation. -/
+/-- For independent standard Gaussians `X` and `Y`, bounded continuously differentiable `Φ` with
+bounded derivative, and continuously differentiable `g` with bounded derivative, Gaussian
+integration by parts gives
+`E[Φ(X) g'(cos θ * X + sin θ * Y) (-sin θ * X + cos θ * Y)] =
+  -sin θ * E[Φ'(X) g'(cos θ * X + sin θ * Y)]`. -/
 theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
     (hΦ : ContDiff ℝ 1 Φ) (hΦb : ∀ x, |Φ x| ≤ A)
     (hΦdb : ∀ x, |deriv Φ x| ≤ B) (hg : ContDiff ℝ 1 g)

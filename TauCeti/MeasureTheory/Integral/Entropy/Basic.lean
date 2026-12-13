@@ -19,7 +19,8 @@ Entropy is nonnegative for an a.e. nonnegative function under a probability meas
 integrability of the function and its `x log x` transform. By strict convexity of `x log x`, it
 vanishes exactly when the function equals its mean almost everywhere. The file also gives formulas
 for constants, Dirac measures, and scaling the measure, and proves entropy invariance under
-measure-preserving maps.
+measure-preserving maps. Entropy is continuous under dominated pointwise convergence of
+nonnegative functions when the bound and its `x log x` transform are integrable.
 
 ## Main results
 
@@ -27,6 +28,7 @@ measure-preserving maps.
   almost everywhere to their mean under a probability measure.
 * `MeasureTheory.MeasurePreserving.entropy_comp`: entropy is invariant under transport by a
   measure-preserving map.
+* `MeasureTheory.Measure.tendsto_entropy_of_dominated`: dominated convergence for entropy.
 * `MeasureTheory.Measure.exists_entropy_sq_neg_of_singletons`: an infinite atom can force
   negative entropy under the totalized Bochner integral.
 -/
