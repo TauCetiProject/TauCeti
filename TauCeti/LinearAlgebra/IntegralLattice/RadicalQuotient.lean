@@ -155,6 +155,35 @@ theorem radicalQuotientMap_eq_zero_iff (x : L) :
   rw [Subtype.ext_iff]
   simp only [radicalQuotientMap_apply, Submodule.coe_zero, Submodule.Quotient.mk_eq_zero]
 
+section Isometry
+
+variable {W : Type*} [AddCommGroup W] [Module ℚ W]
+
+/-- An isometry of rational forms descends to an isometry of their radical quotients. -/
+noncomputable def radicalQuotientIsometryEquiv (L : IntegralLattice V) {M : IntegralLattice W}
+    (e : L.form.IsometryEquiv M.form) :
+    L.radicalQuotient.form.IsometryEquiv M.radicalQuotient.form where
+  toLinearEquiv := Submodule.Quotient.equiv _ _ e.toLinearEquiv (map_radical_of_isometryEquiv e)
+  map_app' x y := by
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    -- Expose the linear equivalence used by the bilinear isometry's structure fields.
+    change M.radicalQuotient.form (Submodule.Quotient.equiv _ _ _ (map_radical_of_isometryEquiv e)
+      (Submodule.Quotient.mk x)) (Submodule.Quotient.equiv _ _ _ (map_radical_of_isometryEquiv e)
+      (Submodule.Quotient.mk y)) = _
+    simpa only [radicalQuotient_form, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+      radicalQuotientForm_mk, LinearEquiv.coe_toLinearMap,
+      LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv] using e.map_app y x
+
+/-- The induced rational isometry sends a class to the class of the image of its representative. -/
+@[simp]
+theorem radicalQuotientIsometryEquiv_mk (L : IntegralLattice V) {M : IntegralLattice W}
+    (e : L.form.IsometryEquiv M.form) (x : V) :
+    L.radicalQuotientIsometryEquiv e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
+  (rfl)
+
+end Isometry
+
 /-- The radical quotient map preserves the rational bilinear form. -/
 theorem form_radicalQuotientMap (x y : L) :
     L.radicalQuotient.form (L.radicalQuotientMap x) (L.radicalQuotientMap y) = L.form x y :=
