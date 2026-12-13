@@ -31,9 +31,9 @@ transpose solves the same equation.
   all `μ` and `ν` in the spectrum of `A`.
 * `Matrix.isHermitian_of_lyapunov`: if the Lyapunov operator of `A` is injective, `C` is Hermitian
   and `A * X + X * Aᴴ = C`, then `X` is Hermitian.
-* `Matrix.lyapunov_pencil`: at a skew-adjoint shift, the control and observation equations
-  give identities for the shifted pencil.
-* `Matrix.balanced_restrict`: common diagonal solutions restrict to principal submatrices.
+* `Matrix.lyapunov_smul_one_sub_of_star_eq_neg`: if `star s = -s`, the shifted matrix
+  `s • 1 - A` satisfies the control and observation identities.
+* `Matrix.lyapunov_submatrix_of_diagonal`: common diagonal solutions pass to principal submatrices.
 
 ## References
 
@@ -72,7 +72,8 @@ theorem isHermitian_of_lyapunov {A X C : Matrix n n R}
 
 /-- For a skew-adjoint scalar `s`, the shift terms cancel in both Lyapunov equations
 for the pencil `s • 1 - A`. -/
-theorem lyapunov_pencil {m p : Type*} [Fintype m] [Fintype p] [DecidableEq n]
+theorem lyapunov_smul_one_sub_of_star_eq_neg {m p : Type*}
+    [Fintype m] [Fintype p] [DecidableEq n]
     {A P Q : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R} {s : R}
     (hs : star s = -s)
     (hc : A * P + P * Aᴴ + B * Bᴴ = 0) (ho : Aᴴ * Q + Q * A + Cᴴ * C = 0) :
@@ -92,8 +93,8 @@ end CommRing
 /-- Restrict a common diagonal solution of the two Lyapunov equations to a principal
 submatrix. The state indices can be repeated because the diagonal factors collapse
 each sum over the state space to a single entry. -/
-theorem balanced_restrict {S m p r : Type*} [Semiring S] [StarRing S] [DecidableEq n]
-    [Fintype m] [Fintype p] [Fintype r] [DecidableEq r]
+theorem lyapunov_submatrix_of_diagonal {S m p r : Type*} [Semiring S] [StarRing S]
+    [DecidableEq n] [Fintype m] [Fintype p] [Fintype r] [DecidableEq r]
     {A : Matrix n n S} {B : Matrix n m S} {C : Matrix p n S} (e : r → n) {d : n → S}
     (hc : A * diagonal d + diagonal d * Aᴴ + B * Bᴴ = 0)
     (ho : Aᴴ * diagonal d + diagonal d * A + Cᴴ * C = 0) :

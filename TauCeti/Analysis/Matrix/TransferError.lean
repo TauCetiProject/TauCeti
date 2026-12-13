@@ -158,7 +158,7 @@ theorem norm_transferFunction_sub_reducedTransfer_le (hs : star s = -s) (hσ : 0
       exact (hu j).2
     simpa only [Y, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_zero] using
       congrArg (fun Z => Jᴴ * Z) ha
-  obtain ⟨hp, hq⟩ := lyapunov_pencil hs hc ho
+  obtain ⟨hp, hq⟩ := lyapunov_smul_one_sub_of_star_eq_neg hs hc ho
   simpa only [transferFunction_def, reducedTransfer_eq, Y, J, K, Matrix.mul_sub,
     Matrix.mul_assoc] using norm_le_of_residual (Y := Y) hσ hP hQ hp hq hK hr he
 
@@ -266,7 +266,7 @@ theorem norm_transferFunction_sub_transferFunction_submatrix_castLE_le {N k : �
   | succ l hl ih =>
     let e := @Fin.castSucc l
     let f := Fin.castLE (Nat.le.step hl)
-    obtain ⟨hp, hq⟩ := balanced_restrict e hc ho
+    obtain ⟨hp, hq⟩ := lyapunov_submatrix_of_diagonal e hc ho
     have hlast (j : Fin (l + 1)) (hj : j ∉ Set.range e) : η j = η (Fin.last l) := by
       simp only [e, Fin.range_castSucc, Set.mem_ofPred_eq] at hj
       rw [Fin.eq_last_of_not_lt hj]
