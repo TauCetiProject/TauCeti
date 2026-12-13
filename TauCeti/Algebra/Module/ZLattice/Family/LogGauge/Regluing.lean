@@ -24,7 +24,7 @@ of `M` along `Y₀` removes `ι(Y₀)` from `M` and glues in `Q`, identifying ea
 `ι (G q)`. It is the gluing (`OpenPartialHomeomorph.glueData`) of `M \ ι(Y₀)` and `Q` along the
 partial diffeomorphism `TauCeti.torusFamilyLogTransformPartialDiffeomorph`, the regluing map
 `TauCeti.regluingPartialDiffeomorph` of `ι` and `G`. The image `ι(Y₀)` is closed because `Y₀` is
-compact, a fibre of the proper projection (`TauCeti.isClosed_image_preimage_torusFamilyProjection`).
+compact, a fibre of the proper projection (`TauCeti.isProperMap_torusFamilyProjection`).
 
 The result is a `C^n` manifold for the glued atlas, with `M \ ι(Y₀)` and `Q` as open pieces
 (`TauCeti.isManifold_torusFamilyLogTransform`); for holomorphic periods and `n = ω` it is a
@@ -45,8 +45,9 @@ fibre `F`. The period family keeps varying throughout.
 
 * `TauCeti.torusFamilyLogTransformPartialDiffeomorph_source`,
   `TauCeti.torusFamilyLogTransformPartialDiffeomorph_target`,
-  `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_mk`: the regluing map is defined on `Q*`,
-  by the logarithmic gauge, with values in `ι(Y*)`.
+  `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_mk`,
+  `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_symm_mk`: the regluing map is defined on
+  `Q*`, by the logarithmic gauge, with values in `ι(Y*)`; its inverse is the inverse gauge.
 * `TauCeti.isManifold_torusFamilyLogTransform`: the logarithmic transform is a `C^n` manifold.
 * `TauCeti.t2Space_torusFamilyLogTransform`: it is Hausdorff when `M` is.
 * `TauCeti.bijOn_glueInr_torusFamilyLogTransform`: outside `M \ ι(Y₀)` it is the central fibre of
@@ -138,10 +139,10 @@ noncomputable def torusFamilyLogTransformPartialDiffeomorph :
       (orbitRel.Quotient (rootsOfUnity m ℂ)
         (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)))
       (⟨ι '' {y | ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) = 0},
-        isClosed_image_preimage_torusFamilyProjection P (fun l ↦ (hP l).continuous) hinj
+        (((isProperMap_torusFamilyProjection P (fun l ↦ (hP l).continuous) hinj).isCompact_preimage
           (Set.Subsingleton.isCompact (s := {t : Metric.ball (0 : ℂ) (r ^ m) | (t : ℂ) = 0})
-            fun _ hs _ ht ↦ Subtype.ext (hs.trans ht.symm))
-          hι.contMDiff.continuous⟩ : Closeds M).compl n :=
+            fun _ hs _ ht ↦ Subtype.ext (hs.trans ht.symm))).image
+          hι.contMDiff.continuous).isClosed⟩ : Closeds M).compl n :=
   letI := periodAddAction P
   letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
   letI := periodAddAction (powPullbackPeriod m r P)
@@ -177,6 +178,7 @@ noncomputable def torusFamilyLogTransformPartialDiffeomorph :
 
 /-- The regluing map of the logarithmic transform is defined exactly on the punctured part
 `Q* = {t ≠ 0}` of the cyclic quotient. -/
+@[simp]
 theorem torusFamilyLogTransformPartialDiffeomorph_source :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
@@ -217,6 +219,7 @@ theorem torusFamilyLogTransformPartialDiffeomorph_source :
 
 /-- The regluing map of the logarithmic transform takes values exactly in the image `ι(Y*)` of the
 punctured part `Y* = {t ≠ 0}` of the family of tori. -/
+@[simp]
 theorem torusFamilyLogTransformPartialDiffeomorph_target :
     letI := periodAddAction P
     letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
@@ -301,6 +304,53 @@ theorem coe_torusFamilyLogTransformPartialDiffeomorph_mk {z : rootsOfUnityBall m
   exact (coe_regluingPartialDiffeomorph_apply _ _ _ _ _ ⟨_, hq⟩).trans (congrArg ι
     ((torusFamilyLogGaugeDiffeomorph_mk P l hr.le hP hinj hfree _ hq).trans
       (torusFamilyLogGauge_mk P l z e)))
+
+/-- **The inverse of the regluing map on representatives**, with any root and branch: if
+`z ^ m = t` and `exp L = z`, the inverse of the regluing map of the logarithmic transform sends
+`ι [t, e]` to `[[z, e + (L / 2πi) • P t l]]`, the inverse of the logarithmic gauge. -/
+theorem coe_torusFamilyLogTransformPartialDiffeomorph_symm_mk {t : Metric.ball (0 : ℂ) (r ^ m)}
+    {z : rootsOfUnityBall m r} (hz : rootsOfUnityBall.powMap m r z = t) {L : ℂ}
+    (hL : exp L = (z : ℂ)) (e : E) (hy) :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
+      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+    letI := logTranslationMulAction P l
+    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
+      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
+      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
+      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    ((torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj).toPartialEquiv.symm
+        ⟨ι (Quotient.mk _ (t, e)), hy⟩ :
+        orbitRel.Quotient (rootsOfUnity m ℂ)
+          (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) =
+      Quotient.mk _ (Quotient.mk _ (z, e + (L / (2 * π * I)) • P t l)) := by
+  let _ := periodAddAction P
+  let _ := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
+  let _ := periodAddAction (powPullbackPeriod m r P)
+  let _ := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+  let _ := logTranslationMulAction P l
+  let _ := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
+    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
+    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
+    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+  have := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
+  have ht : ((torusFamilyProjection P (Quotient.mk _ (t, e)) : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠
+      0 := by
+    rw [torusFamilyProjection_mk, ← hz, rootsOfUnityBall.coe_powMap, ← hL]
+    exact pow_ne_zero m (exp_ne_zero L)
+  exact (coe_regluingPartialDiffeomorph_symm_apply _ _ _ _ _ ht).trans
+    (torusFamilyLogGaugeDiffeomorph_symm_mk P l hr.le hP hinj hfree hz hL e ht)
 
 /-- **The logarithmic transform is a manifold.** If `M` is a `C^n` manifold, the logarithmic
 transform of `M` along the central fibre of `Y`, the gluing of `M \ ι(Y₀)` and the cyclic quotient
