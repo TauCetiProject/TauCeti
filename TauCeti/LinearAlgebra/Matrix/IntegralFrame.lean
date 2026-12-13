@@ -124,7 +124,7 @@ private theorem QP_apply (i j : p ⊕ n ⊕ p) :
   simpa only [fromCols_mul_fromRows] using A.P_mul_Q
 
 /-- A matrix is recovered from its blocks of coordinates: `z = zK K^∨ + zI I^∨ + zL L^∨`. -/
-theorem reconstruct (z : Matrix a m F) :
+theorem mul_K_mul_dualK_add_mul_I_mul_dualI_add_mul_L_mul_dualL (z : Matrix a m F) :
     z * A.K * A.dualK + (z * A.I * A.dualI + z * A.L * A.dualL) = z := by
   simp [Matrix.mul_assoc, ← Matrix.mul_add]
 
@@ -135,7 +135,7 @@ theorem mem_iff_blocks (z : Matrix a m F) :
       (∀ i j, (z * A.K) i j ∈ O) ∧ (∀ i j, (z * A.I) i j ∈ O) ∧ (∀ i j, (z * A.L) i j ∈ O) := by
   refine ⟨fun hz ↦ ⟨Matrix.mul_apply_mem hz A.mem_K, Matrix.mul_apply_mem hz A.mem_I,
     Matrix.mul_apply_mem hz A.mem_L⟩, fun ⟨hK, hI, hL⟩ i j ↦ ?_⟩
-  rw [← A.reconstruct z]
+  rw [← A.mul_K_mul_dualK_add_mul_I_mul_dualI_add_mul_L_mul_dualL z]
   exact O.add_mem (Matrix.mul_apply_mem hK A.mem_dualK i j)
     (O.add_mem (Matrix.mul_apply_mem hI A.mem_dualI i j) (Matrix.mul_apply_mem hL A.mem_dualL i j))
 
