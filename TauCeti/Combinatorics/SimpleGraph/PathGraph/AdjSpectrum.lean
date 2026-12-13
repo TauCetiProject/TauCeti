@@ -158,7 +158,6 @@ theorem strictAntiOn_pathSpectrum (n : ℕ) :
   have hangle : π * ((a : ℝ) + 1) / (n + 1) < π * ((b : ℝ) + 1) / (n + 1) := by
     have hab' : (a : ℝ) < b := by exact_mod_cast hab
     gcongr
-    nlinarith [pi_pos]
   have hmem : ∀ j : ℕ, j ≤ n → π * ((j : ℝ) + 1) / (n + 1) ∈ Set.Icc (0 : ℝ) π := by
     intro j hj
     constructor
@@ -173,7 +172,7 @@ theorem strictAntiOn_pathSpectrum (n : ℕ) :
 /-- **The largest eigenvalue of the path** is `2 cos (π / (n + 1))`, the eigenvalue at `j = 1`. -/
 theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
     (pathGraph n).largestEigenvalue = 2 * cos (π / (n + 1)) := by
-  have hn : (0 : ℝ) < n + 1 := by positivity
+  have _hn : (0 : ℝ) < n + 1 := by positivity
   have h0 : 0 < n := Fin.pos_iff_nonempty.2 inferInstance
   refine le_antisymm ?_ ?_
   · have hmem := (pathGraph n).largestEigenvalue_mem_adjSpectrum
