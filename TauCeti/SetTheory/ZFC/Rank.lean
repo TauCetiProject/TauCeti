@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.ZFC.Rank
-public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Ranks of ordered pairs

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.PName
+public import TauCeti.SetTheory.ZFC.Basic
 public import TauCeti.SetTheory.ZFC.Rank
 
 /-!
