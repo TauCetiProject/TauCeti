@@ -12,7 +12,7 @@ import Mathlib.Topology.Maps.Proper.Basic
 /-!
 # Minimizers of continuous maps
 
-For a continuous map `f : C(X, α)` into an order-closed space, the set `{s | ∀ t, f s ≤ f t}` of
+For a continuous map `f : X → α` into an order-closed space, the set `{s | ∀ t, f s ≤ f t}` of
 its minimizers is closed. On a locally compact space `X`, the pairs `(f, s)` of a map and a
 minimizer form a closed subset of `C(X, α) × X`, and so do the triples of a real map, a tolerance
 `ε` and an `ε`-minimizer. On a compact space `X`, projecting along `X` then shows that
@@ -20,7 +20,7 @@ approximate minimizers of maps converging to `f` converge to the set of minimize
 
 ## Main results
 
-* `ContinuousMap.isClosed_setOf_forall_apply_le`: the minimizers of a continuous map form a closed
+* `isClosed_setOf_forall_apply_le`: the minimizers of a continuous map form a closed
   set.
 * `ContinuousMap.isClosed_setOf_forall_le`, `ContinuousMap.isClosed_setOf_forall_le_add`: the
   minimizer relation and the approximate minimizer relation are closed.
@@ -32,15 +32,16 @@ public section
 
 open Filter Set Topology
 
-namespace ContinuousMap
-
 variable {X : Type*} [TopologicalSpace X]
 
 /-- The minimizers of a continuous map into an order-closed space form a closed set. -/
 theorem isClosed_setOf_forall_apply_le {α : Type*} [TopologicalSpace α] [Preorder α]
-    [OrderClosedTopology α] (f : C(X, α)) : IsClosed {s | ∀ t, f s ≤ f t} := by
+    [OrderClosedTopology α] {f : X → α} (hf : Continuous f) :
+    IsClosed {s | ∀ t, f s ≤ f t} := by
   simp only [ofPred_forall]
-  exact isClosed_iInter fun t ↦ isClosed_le f.continuous continuous_const
+  exact isClosed_iInter fun t ↦ isClosed_le hf continuous_const
+
+namespace ContinuousMap
 
 /-- On a locally compact space, the pairs of a continuous map and a minimizer of the map form a
 closed set. -/

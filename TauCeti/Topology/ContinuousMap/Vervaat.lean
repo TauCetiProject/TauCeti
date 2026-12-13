@@ -133,7 +133,7 @@ def firstArgmin (f : C(I, ℝ)) : I :=
 /-- The first minimum time is a minimum time. -/
 theorem apply_firstArgmin_le (f : C(I, ℝ)) (t : I) : f (firstArgmin f) ≤ f t := by
   obtain ⟨s, -, hs⟩ := isCompact_univ.exists_isMinOn univ_nonempty f.continuous.continuousOn
-  exact f.isClosed_setOf_forall_apply_le.csInf_mem ⟨s, fun t ↦ hs (mem_univ t)⟩
+  exact (isClosed_setOf_forall_apply_le f.continuous).csInf_mem ⟨s, fun t ↦ hs (mem_univ t)⟩
     (OrderBot.bddBelow _) t
 
 /-- The first minimum time is at most every minimum time. -/
@@ -189,6 +189,22 @@ theorem cyclicShift_apply (g : C(I, ℝ)) (u t : I) :
     cyclicShift g u t =
       driftCorrected g (projIcc 0 1 zero_le_one (Int.fract ((u : ℝ) + t))) -
         driftCorrected g u := (rfl)
+
+/-- Before wrapping around, the shifted path samples the drift-corrected path at `u + t`. -/
+theorem cyclicShift_apply_of_add_lt_one (g : C(I, ℝ)) {u t : I} (h : (u : ℝ) + t < 1) :
+    cyclicShift g u t =
+      driftCorrected g ⟨(u : ℝ) + t, add_nonneg (nonneg u) (nonneg t), h.le⟩ -
+        driftCorrected g u := by
+  rw [cyclicShift_apply, driftCorrected_projIcc_fract g
+    ⟨(u : ℝ) + t, add_nonneg (nonneg u) (nonneg t), h.le⟩]
+
+/-- After wrapping around, the shifted path samples the drift-corrected path at `u + t - 1`. -/
+theorem cyclicShift_apply_of_one_le_add (g : C(I, ℝ)) {u t : I} (h : 1 ≤ (u : ℝ) + t) :
+    cyclicShift g u t =
+      driftCorrected g ⟨(u : ℝ) + t - 1, sub_nonneg.mpr h,
+        sub_le_iff_le_add.mpr (add_le_add (le_one u) (le_one t))⟩ - driftCorrected g u := by
+  rw [cyclicShift_apply, ← Int.fract_sub_one, driftCorrected_projIcc_fract g
+    ⟨(u : ℝ) + t - 1, sub_nonneg.mpr h, sub_le_iff_le_add.mpr (add_le_add (le_one u) (le_one t))⟩]
 
 /-- The cyclic shift is jointly continuous in the path and the shift. -/
 theorem continuous_uncurry_cyclicShift :
@@ -277,7 +293,7 @@ theorem tendsto_cyclicShift_vervaat {g : C(I, ℝ)} (hg : g 0 = g 1)
     rintro ⟨g', s⟩ ⟨rfl, hs⟩
     refine cyclicShift_eq_of_forall_le hg hmin hs fun t ↦ ?_
     simpa only [hdg] using apply_firstArgmin_le (driftCorrected g') t
-  rw [isCompact_singleton.nhdsSet_prod_eq g.isClosed_setOf_forall_apply_le.isCompact,
+  rw [isCompact_singleton.nhdsSet_prod_eq (isClosed_setOf_forall_apply_le g.continuous).isCompact,
     nhdsSet_singleton] at hΨ
   exact hΨ.comp (hh.prodMk hu')
 
