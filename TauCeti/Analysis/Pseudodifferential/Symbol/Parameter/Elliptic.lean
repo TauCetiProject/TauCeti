@@ -81,13 +81,14 @@ def inverse [CompleteSpace V] (a : ParameterSymbol n Λ V W m) (ha : a.IsEllipti
     obtain ⟨A, -, hA⟩ := a.exists_bound_le hK k
     obtain ⟨B, hB⟩ := ha.exists_bound K hK
     obtain ⟨c, hc⟩ := exists_norm_iteratedFDeriv_clm_inverse_le
-      (E := (CoordinateSpace n × CoordinateSpace n) × ℂ) (V := V) (W := W) k A B
+      (𝕜 := ℂ) (E := (CoordinateSpace n × CoordinateSpace n) × ℂ) (V := V) (W := W) k A B
     refine ⟨max c 0, le_max_right _ _, fun x hx ξ z hz => ?_⟩
     have hs := Real.rpow_pos_of_pos (parameterWeight_pos ξ z) m
     obtain ⟨hU, h0, haT⟩ := contDiffOn_comp_parameterDilation Λ.isOpen a.contDiffOn_coefficient
       (p := ((x, ξ), z)) hz (parameterWeight ξ z)
     rw [parameterIteratedFDeriv_eq_iteratedFDeriv_comp]
-    have h := hc _ _ 0 _ hs hU h0 haT (fun y hy => ha.isInvertible _ _ _ hy.2)
+    have hT := (haT.contDiffAt (hU.mem_nhds h0)).of_le (m := k) (by exact_mod_cast le_top)
+    have h := hc _ 0 _ hs hT (by simpa using ha.isInvertible x ξ z hz)
       (fun j hj => ?_) ?_ k le_rfl
     · refine h.trans ?_
       rw [Real.rpow_neg (parameterWeight_pos ξ z).le, div_eq_mul_inv]

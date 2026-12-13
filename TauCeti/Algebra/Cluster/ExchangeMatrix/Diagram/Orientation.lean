@@ -41,6 +41,8 @@ Cartan companion.
 * `TauCeti.ExchangeDiagram.IsChordlessCycle`: an embedded cycle without chords in `Γ.graph`.
 * `TauCeti.ExchangeDiagram.AllChordlessCyclesOriented`:
   all chordless cycles are coherently oriented.
+* `TauCeti.ExchangeDiagram.reorientEdge`: orient a single edge in a prescribed direction without
+  changing any edge weight.
 
 ## Main results
 
@@ -753,6 +755,64 @@ theorem exists_isSourceOrSinkWord_mutationWord_eq_of_isAcyclic {K : Type*} [Fini
   exact exists_sourceOrSinkWord_of_card (Fintype.card K) rfl hacyc hw
 
 end AcyclicOrientations
+
+section ReorientEdge
+
+variable {K : Type*} [DecidableEq K]
+
+/-- The diagram obtained from `Γ` by orienting the edge between `u` and `v` as `u → v`, without
+changing any edge weight; when `u` and `v` are not adjacent, nothing changes. -/
+noncomputable def reorientEdge (Γ : ExchangeDiagram K) (u v : K) : ExchangeDiagram K where
+  entry := Matrix.of fun i j ↦
+    if i = u ∧ j = v then |Γ.entry i j|
+    else if i = v ∧ j = u then -|Γ.entry i j|
+    else Γ.entry i j
+  skew i j := by
+    dsimp only [Matrix.of_apply]
+    by_cases h1 : j = u ∧ i = v
+    · rcases h1 with ⟨rfl, rfl⟩
+      by_cases huv : j = i
+      · subst huv; simp
+      · simp [huv, Ne.symm huv, Γ.skew i j]
+    · by_cases h2 : j = v ∧ i = u
+      · rcases h2 with ⟨rfl, rfl⟩
+        simp [h1, Γ.skew i j]
+      · have h3 : ¬(i = u ∧ j = v) := fun ⟨hi, hj⟩ ↦ h2 ⟨hj, hi⟩
+        have h4 : ¬(i = v ∧ j = u) := fun ⟨hi, hj⟩ ↦ h1 ⟨hj, hi⟩
+        simp [h1, h2, h3, h4, Γ.skew i j]
+
+/-- Reorienting an edge does not change any edge weight. -/
+@[simp]
+theorem reorientEdge_weight (Γ : ExchangeDiagram K) (u v i j : K) :
+    (Γ.reorientEdge u v).weight i j = Γ.weight i j := by
+  rw [weight_def, weight_def]
+  dsimp [reorientEdge]
+  split_ifs <;> simp [sq_abs]
+
+/-- Reorienting an edge does not change the underlying graph. -/
+@[simp]
+theorem reorientEdge_graph (Γ : ExchangeDiagram K) (u v : K) :
+    (Γ.reorientEdge u v).graph = Γ.graph := by
+  ext i j
+  rw [graph_adj_iff_weight_pos, reorientEdge_weight, graph_adj_iff_weight_pos]
+
+/-- Reorienting the edge between `u` and `v` changes no entry outside the positions `(u, v)` and
+`(v, u)`. -/
+theorem reorientEdge_entry_of_ne (Γ : ExchangeDiagram K) {u v i j : K}
+    (h1 : ¬(i = u ∧ j = v)) (h2 : ¬(i = v ∧ j = u)) :
+    (Γ.reorientEdge u v).entry i j = Γ.entry i j := by
+  dsimp [reorientEdge]
+  simp [h1, h2]
+
+/-- After reorienting the edge between adjacent vertices `u` and `v`, it points `u → v`. -/
+theorem reorientEdge_edge (Γ : ExchangeDiagram K) {u v : K} (h : Γ.graph.Adj u v) :
+    (Γ.reorientEdge u v).edge u v := by
+  rw [edge_def]
+  dsimp [reorientEdge]
+  simp only [true_and, ↓reduceIte]
+  exact abs_pos.mpr ((Γ.graph_adj u v).mp h)
+
+end ReorientEdge
 
 end TauCeti.ExchangeDiagram
 

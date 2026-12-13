@@ -24,6 +24,9 @@ corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`), and `p * (s * p)
 `v`, then `u` is idempotent (`IsIdempotentElem.of_mul_eq_of_mul_eq`); in a commutative semigroup,
 `u` and `v` are then determined by `m` and `u * m = m` (`TauCeti.eq_and_eq_of_mul_eq_of_mul_eq`).
 
+If `x ^ n = x` in a monoid, then `x ^ (n - 1)` is idempotent
+(`TauCeti.isIdempotentElem_pow_sub_one_of_pow_eq_self`).
+
 If the families `f` and `g` differ from a family of idempotents `e` at finitely many places, so does
 their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
 -/
@@ -85,6 +88,15 @@ theorem Set.Finite.mul_ne_of_isIdempotentElem {ι : Type*} {A : ι → Type*} [�
     exact hi (by rw [Pi.mul_apply, h.1, h.2, (he i).eq])
 
 namespace TauCeti
+
+/-- If `x ^ n = x` in a monoid, then `x ^ (n - 1)` is idempotent. For `n ≤ 1` it is `1`. -/
+theorem isIdempotentElem_pow_sub_one_of_pow_eq_self {M : Type*} [Monoid M] {x : M} {n : ℕ}
+    (h : x ^ n = x) : IsIdempotentElem (x ^ (n - 1)) := by
+  obtain _ | _ | k := n
+  · simpa using IsIdempotentElem.one
+  · simpa using IsIdempotentElem.one
+  · rw [IsIdempotentElem, ← pow_add, Nat.add_sub_cancel,
+      show k + 1 + (k + 1) = k + 2 + k by omega, pow_add, h, ← pow_succ']
 
 section CommSemigroup
 

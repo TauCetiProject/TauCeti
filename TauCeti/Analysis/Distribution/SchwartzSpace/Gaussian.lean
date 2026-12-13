@@ -58,8 +58,8 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
 * `TauCeti.norm_toLp_gaussian_sq`: its squared `L²` norm `(π / (2 b.re))^(n/2)`.
 * `TauCeti.fourierInv_gaussian_pi_smul`, `TauCeti.memLp_gaussian_pi_smul`,
   `TauCeti.integral_gaussian_pi_smul`: the unit Gaussian `ξ ↦ exp (-π ‖ξ‖²) x₀` with values in a
-  complex Banach space is its own inverse Fourier transform, lies in every `Lᵖ`, and has
-  integral `x₀`.
+  complex Banach space is its own inverse Fourier transform, lies in every `Lᵖ`, `p ≠ 0`, and
+  has integral `x₀`.
 * `SchwartzMap.eLpNorm_fourier_gaussian`: the `L^q` norms
   `π^(n/2) (π b.re q)^(-n/(2q)) ‖b‖^(n/q - n/2)`, `0 < q < ∞`, of its Fourier transform. For fixed
   `b.re` they grow with `‖b‖` exactly when `q < 2`, while the norms of the Gaussian itself depend
@@ -378,11 +378,11 @@ theorem fourierInv_gaussian_pi_smul [CompleteSpace E] (x₀ : E) :
     norm_neg] at h
   rw [Real.fourierInv_eq_fourier_neg, fourier_smul_const, h]
 
-/-- The unit Gaussian `ξ ↦ exp (-π ‖ξ‖²) x₀` lies in every `Lᵖ`. -/
-theorem memLp_gaussian_pi_smul (x₀ : E) (p : ℝ≥0∞) :
+/-- The unit Gaussian `ξ ↦ exp (-π ‖ξ‖²) x₀` lies in every `Lᵖ`, `p ≠ 0`. -/
+theorem memLp_gaussian_pi_smul (x₀ : E) {p : ℝ≥0∞} (hp : p ≠ 0) :
     MemLp (fun ξ : V => cexp (-π * ‖ξ‖ ^ 2) • x₀) p volume := by
   have hπ : 0 < ((π : ℝ) : ℂ).re := by simpa using Real.pi_pos
-  refine ((SchwartzMap.gaussian hπ : 𝓢(V, ℂ)).memLp p volume).of_le_mul (c := ‖x₀‖)
+  refine ((SchwartzMap.gaussian hπ : 𝓢(V, ℂ)).memLp p hp volume).of_le_mul (c := ‖x₀‖)
     (by fun_prop) (.of_forall fun ξ => ?_)
   rw [norm_smul, SchwartzMap.gaussian_apply, mul_comm]
 

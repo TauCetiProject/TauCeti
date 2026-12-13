@@ -20,7 +20,8 @@ at the nodes on all such facets.
 
 Global Lagrange unisolvence and Sobolev conformity assemble the nodal coefficients
 into a bounded linear projection onto the discrete Sobolev space. Its restriction
-to a cell depends only on the input on the closed-cell patch of that cell.
+to a cell depends only on the input on the closed-cell patch of that cell. It
+preserves the zero-boundary Sobolev subspace.
 
 ## References
 
@@ -122,20 +123,18 @@ theorem IsScottZhangNodeFunctional.apply_eq_of_value_ae_eq (h : M.IsScottZhangNo
     exact (M.eqOn_cellPolynomial k v i ha).symm
 
 /-- A Scott–Zhang nodal functional vanishes on a zero-boundary Sobolev function
-if the node belongs to a closed facet contained in the mesh region's frontier. -/
+if the node belongs to the mesh region's frontier. -/
 theorem IsScottZhangNodeFunctional.apply_eq_zero_of_mem_w1p0Submodule
     (h : M.IsScottZhangNodeFunctional hp a L) {u : W1p volume M.domainOpens p}
     (hu : u ∈ w1p0Submodule volume M.domainOpens p)
-    (hb : ∃ i : Fin M.numCells, ∃ j : Fin (n + 2),
-      a.val ∈ ((M.cell i).faceOpposite j).closedInterior ∧
-      ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain) :
-    L u = 0 := by
+    (hb : a.val ∈ frontier M.domain) : L u = 0 := by
+  have hb' := M.mem_frontier_domain_iff.mp hb
   cases h with
   | facet i j _ hboundary g T hT _ =>
     rw [ContinuousLinearMap.comp_apply, hT,
       (M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule
         finrank_euclideanSpace_fin hp j (M.cellOpen_le_domainOpens i)
-        (by simpa only [M.coe_domainOpens, M.frontier_interior_domain] using hboundary hb) hu]
+        (by simpa only [M.coe_domainOpens, M.frontier_interior_domain] using hboundary hb') hu]
     have hμ : (μHE[finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) - 1] :
         Measure (EuclideanSpace ℝ (Fin (n + 1)))) = μHE[n] := by
       simp
@@ -147,7 +146,7 @@ theorem IsScottZhangNodeFunctional.apply_eq_zero_of_mem_w1p0Submodule
     rw [hx]
     simp
   | cell _ _ hface _ _ _ _ =>
-    obtain ⟨i, j, ha, -⟩ := hb
+    obtain ⟨i, j, ha, -⟩ := hb'
     exact (hface i j ha).elim
 
 /-- A Scott–Zhang nodal functional depends only on the restrictions of the input to
@@ -171,7 +170,8 @@ projection from the first-order Sobolev space of a mesh domain onto its conformi
 Lagrange subspace. The nodal values of the output are Scott–Zhang moment functionals
 of the input. The output on each cell depends only on the input restrictions to cells
 meeting it. For zero-boundary input, the continuous Lagrange representative of the
-output vanishes on every closed facet contained in the frontier of the mesh region. -/
+output vanishes on the full frontier of the mesh region, and the output belongs to
+the zero-boundary Sobolev subspace. -/
 theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
     ∃ (I : W1p volume M.domainOpens p →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p)
       (L : M.globalNodes k → StrongDual ℝ (W1p volume M.domainOpens p)),
@@ -184,10 +184,9 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
             W1p.restrictL (M.cellOpen_le_domainOpens j) v) →
         EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val
           ((M.lagrangeEquivW1p k p).symm (I v)).val (M.cell i).closedInterior) ∧
-      ∀ u ∈ w1p0Submodule volume M.domainOpens p, ∀ i j,
-        ((M.cell i).faceOpposite j).closedInterior ⊆ frontier M.domain →
-        EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val 0
-          ((M.cell i).faceOpposite j).closedInterior := by
+      ∀ u ∈ w1p0Submodule volume M.domainOpens p,
+        EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val 0 (frontier M.domain) ∧
+        (I u : W1p volume M.domainOpens p) ∈ w1p0Submodule volume M.domainOpens p := by
   classical
   choose L hL using M.exists_scottZhangNodeFunctional hk hp
   let _ := Fintype.ofFinite (M.globalNodes k)
@@ -218,14 +217,14 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
     exact (hI u ⟨x, hx.1⟩).trans
       (((hL ⟨x, hx.1⟩).apply_eq_of_restrictL_eq fun j hj ↦
         heq j ⟨x, hx.2, hj⟩).trans (hI v ⟨x, hx.1⟩).symm)
-  · intro u hu i j hb
-    rw [← Affine.Simplex.convexHull_eq_closedInterior]
-    refine M.eqOn_convexHull_of_eqOn_globalNodes hk
-      ((M.lagrangeEquivW1p k p).symm (I u)).property (zero_mem _) i
-      (by rw [Affine.Simplex.range_faceOpposite_points]; exact image_subset_range _ _) ?_
-    intro x hx
-    rw [Affine.Simplex.convexHull_eq_closedInterior] at hx
-    exact (hI u ⟨x, hx.1⟩).trans
-      ((hL ⟨x, hx.1⟩).apply_eq_zero_of_mem_w1p0Submodule hu ⟨i, j, hx.2, hb⟩)
+  · intro u hu
+    have hzero : EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val 0 (frontier M.domain) := by
+      apply (M.eqOn_frontier_iff_eqOn_globalNodes hk
+        ((M.lagrangeEquivW1p k p).symm (I u)).property (zero_mem _)).mpr
+      intro x hx
+      exact (hI u ⟨x, hx.1⟩).trans
+        ((hL ⟨x, hx.1⟩).apply_eq_zero_of_mem_w1p0Submodule hu hx.2)
+    exact ⟨hzero, by simpa only [LinearEquiv.apply_symm_apply] using
+      M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp ((M.lagrangeEquivW1p k p).symm (I u)) hzero⟩
 
 end TauCeti.SimplicialMesh

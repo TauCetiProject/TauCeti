@@ -163,6 +163,22 @@ namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommSemiring R]
 
+/-- If each `h' l` is a finite coefficient-ring linear combination of the `h j` shifted by
+`X ^ (m l j)`, then its `n`-th coefficient is the corresponding sum of shifted coefficients. -/
+theorem coeff_eq_sum_mul_coeff_sub_of_eq_sum_smul_single_mul
+    {ι κ : Type*} [Fintype ι]
+    (P : κ → ι → R) (m : κ → ι → ℤ)
+    (h : ι → LaurentSeries R) (h' : κ → LaurentSeries R)
+    (htransport : ∀ l, h' l = ∑ j, P l j • ((HahnSeries.single (m l j) 1) * h j)) :
+    ∀ l n, (h' l).coeff n = ∑ j, P l j * (h j).coeff (n - m l j) := by
+  classical
+  intro l n
+  rw [htransport l, HahnSeries.coeff_sum]
+  apply Finset.sum_congr rfl
+  intro j _hj
+  rw [HahnSeries.coeff_smul, HahnSeries.coeff_single_mul]
+  simp
+
 /-- The scalar map into Laurent series is the composite of the coefficient map and the
 constant-series embedding. -/
 theorem algebraMap_eq_C_comp (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A] :
@@ -191,6 +207,14 @@ theorem mem_range_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} :
   split_ifs with hn
   · exact (hf n hn).symm
   · rw [PowerSeries.coeff_mk, Int.natCast_natAbs, abs_of_nonneg (not_lt.mp hn)]
+
+/-- The image of the power series consists of the Laurent series of nonnegative order.
+The zero series is included because its `order` is zero. -/
+theorem mem_range_ofPowerSeries_iff_zero_le_order {R : Type*} [Semiring R] {f : R⸨X⸩} :
+    f ∈ Set.range (HahnSeries.ofPowerSeries ℤ R) ↔ 0 ≤ f.order := by
+  rw [mem_range_ofPowerSeries_iff, ← HahnSeries.zero_le_orderTop_iff,
+    HahnSeries.le_orderTop_iff_forall]
+  simp
 
 /-- Ring homomorphisms out of `R⸨X⸩` that agree on power series are equal, since `R⸨X⸩` is the
 localization of `R⟦X⟧` at the powers of `X`. -/
@@ -237,6 +261,24 @@ theorem val_unitX_zpow (n : ℤ) :
   rcases n.eq_nat_or_neg with ⟨m, rfl | rfl⟩
   · simp [unitX, HahnSeries.single_pow]
   · simp [unitX, HahnSeries.single_pow, ← inv_pow]
+
+open HahnSeries in
+/-- If a multiplicative map carries `X` to `X^d v`, it carries each Laurent monomial `X^n`
+to `X^(dn) v^n`. The exponents are integers and `v` can be any Laurent-series unit. -/
+theorem map_single_of_subst_X_pow_mul {S : Type*} [Semiring S]
+    (σ : R⸨X⸩ →* S⸨X⸩) (d : ℤ) (v : S⸨X⸩ˣ)
+    (hX : σ (single 1 1) = single d 1 * (v : S⸨X⸩)) (n : ℤ) :
+    σ (single n 1) = single (d * n) 1 * ((v ^ n : S⸨X⸩ˣ) : S⸨X⸩) := by
+  have hunit : Units.map σ unitX = unitX ^ d * v := Units.ext <| by
+    simpa only [Units.val_mul, Units.coe_map, val_unitX, val_unitX_zpow] using hX
+  have hc : Commute (unitX ^ d) v := by
+    apply Commute.units_val_iff.mp
+    rw [val_unitX_zpow]
+    exact (HahnSeries.commute_single_one (v : S⸨X⸩) d).symm
+  calc
+    σ (single n 1) = ↑((Units.map σ unitX) ^ n) := by
+      rw [← map_zpow, Units.coe_map, val_unitX_zpow]
+    _ = _ := by rw [hunit, hc.mul_zpow, ← zpow_mul, Units.val_mul, val_unitX_zpow]
 
 end UnitX
 
