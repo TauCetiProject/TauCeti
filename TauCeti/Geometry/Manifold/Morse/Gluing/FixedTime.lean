@@ -137,6 +137,24 @@ private theorem tendsto_flow_toChart_symm_coord_symm_splitCoord_symm
   rw [φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hy] at h
   exact ((hX.flow.continuous_toFun t).tendsto _).comp (h.comp hz)
 
+/-- A model orbit of model time `T - t₁ + s₂ ≥ 0` inside a Morse box in which `X` is linear, read
+back on `M`: flowing the point with split coordinates `z` back by `t₁` and then forward by `T`
+gives the point with split coordinates `φ_{T - t₁ + s₂} z` flowed back by `s₂`. -/
+private theorem flow_flow_neg_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
+    {q : M} (φ : MorseChart E f q)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))} {T t₁ s₂ : ℝ}
+    (hT : 0 ≤ T - t₁ + s₂) (hz : ‖z.fst‖ ≤ ε)
+    (hzT : ‖(splitQuadraticFlow (T - t₁ + s₂) z).snd‖ ≤ ε) :
+    hX.flow T (hX.flow (-t₁) (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)))) =
+      hX.flow (-s₂) (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
+        (splitQuadraticFlow (T - t₁ + s₂) z)))) := by
+  rw [← hX.flow_toChart_symm_splitCoord_symm_of_nonneg φ hφ hε hT hz hzT, ← Flow.map_add,
+    ← Flow.map_add]
+  congr 1; ring
+
 /-- **Gluing in a fixed time at a critical point.** Let `X` be a pseudo-gradient adapted to a
 Morse function `f` on a compact manifold, and `q` a critical point. Let `A` be a set through a
 point `a` of `W^s(q)`, flattened near `a` by a chart of the maximal atlas and transverse to
@@ -194,12 +212,9 @@ theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudo
           k (splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T))).fst) :=
       WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simpa using hyk))
     have hend : hX.flow T (hX.flow (-t₁) (Ψ (WithLp.toLp 2 (g (y T), y T)))) =
-        hX.flow (-s₂) (Ψ (splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T)))) := by
-      have hmodel : hX.flow (T - t₁ + s₂) (Ψ (WithLp.toLp 2 (g (y T), y T))) =
-          Ψ (splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T))) :=
-        hX.flow_toChart_symm_splitCoord_symm_of_nonneg φ hφ hε₁ (hT₀ T hT).2
-          (hgpts _ hyδ).1.le (by rw [hsq]; exact (hkpts _ hyη).1.le)
-      rw [← hmodel, ← Flow.map_add, ← Flow.map_add]; congr 1; ring
+        hX.flow (-s₂) (Ψ (splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T)))) :=
+      flow_flow_neg_toChart_symm_splitCoord_symm hX φ hφ hε₁ (hT₀ T hT).2 (hgpts _ hyδ).1.le
+        (by rw [hsq]; exact (hkpts _ hyη).1.le)
     exact ⟨(hgpts _ hyδ).2.2, hend, by rw [hend, hsq]; exact (hkpts _ hyη).2.2⟩
   -- Convergence, from the model.
   obtain ⟨-, hstart, hfinish⟩ := tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq hg
@@ -299,14 +314,12 @@ theorem eventually_eq_of_flow_mem_of_isSliceChart (hX : IsAdaptedPseudoGradient 
     (fun v ↦ ⟨WithLp.toLp 2 (0, v), rfl⟩)
     (φ.eventually_iff_of_norm_lt (P := fun w ↦ (φ.splitCoord (φ.coord w)).snd = 0)
       (fun w hw hwρ ↦ (hloc w hw hwρ).1) ha₁φ (ha₁r.trans hrρ)) hφA' hA₁ ha₁φ ha₁φA' ha₁A ha₁s
-    htrA₁
-    (by rw [φ.finrank_snd_splitCoord]; exact hdimA)
+    htrA₁ (by rw [φ.finrank_snd_splitCoord]; exact hdimA)
   obtain ⟨KZ, UZ, hUZ, hKZ⟩ := exists_forall_norm_splitCoord_sub_le φ (pr := WithLp.fstL 2 ℝ _ _)
     (fun u ↦ ⟨WithLp.toLp 2 (u, 0), rfl⟩)
     (φ.eventually_iff_of_norm_lt (P := fun w ↦ (φ.splitCoord (φ.coord w)).fst = 0)
       (fun w hw hwρ ↦ (hloc w hw hwρ).2) hb₁φ (hb₁r.trans hrρ)) hφZ' hZ₁ hb₁φ hb₁φZ' hb₁Z hb₁u
-    htrZ₁
-    (by have := φ.finrank_fst_splitCoord_add_manifoldMorseIndex; omega)
+    htrZ₁ (by have := φ.finrank_fst_splitCoord_add_manifoldMorseIndex; omega)
   set C := {w | w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < r}
   refine ⟨hX.flow t₁ ⁻¹' (UA ∩ C), (hX.flow.continuous_toFun t₁).continuousAt.preimage_mem_nhds
     (inter_mem hUA (φ.eventually_mem_source_norm_coord_lt_of_mem ha₁φ ha₁r)),

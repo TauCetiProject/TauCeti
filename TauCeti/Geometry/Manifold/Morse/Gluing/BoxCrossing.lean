@@ -38,7 +38,8 @@ theorem `TauCeti.exists_homeomorph_closure_splitGluingPairs`.
 * `TauCeti.IsAdaptedPseudoGradient.splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div`: the
   same, with one bound `‖u‖ ‖v‖ / ε < ε / (n + 1)` for the closeness of the model orbits to `x`.
 * `TauCeti.IsAdaptedPseudoGradient.forall_norm_splitQuadraticFlow_le_of_flow_eq`: an orbit from
-  near the stable plane of a Morse box to near its unstable plane stays in the box.
+  a point with small contracting coordinate to a point with small expanding coordinate of a Morse
+  box stays in the box.
 
 ## References
 
@@ -123,7 +124,7 @@ private theorem flow_ne_of_norm_fst_eq (hX : IsAdaptedPseudoGradient f X)
     simp only [h, hX.flow_splitExitTime φ hφ hε hsrc] at hlt
     linarith
 
-/-- An orbit leaving a Morse box near the stable plane does not reach the entrance face near the
+/-- An orbit leaving a Morse box near the unstable plane does not reach the entrance face near the
 stable plane: while it is the model orbit its contracting coordinate stays below `ε`, and once it
 has left through the exit face, where `f < f x`, it cannot reach the entrance face, where
 `f > f x`. -/
@@ -333,12 +334,14 @@ theorem splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div (hX : IsAdaptedPs
 
 /-- **An orbit between the two halves of a Morse box stays in the box.** Let `X` be linear in the
 Morse chart `φ` at `x`, whose coordinate cube of radius `ε` lies in the chart. Let `z` be split
-coordinates near the stable plane and `e` split coordinates near the unstable plane, in the sense
-that `n ‖z.fst‖² < ε²` and `n ‖e.snd‖² < ε²` for `n = dim E`. If the flow carries the point with
-coordinates `z` to the point with coordinates `e` in a time `T ≥ 0`, then the split hyperbolic
-orbit of `z` stays in the box `‖u‖ ≤ ε, ‖v‖ ≤ ε` up to time `T`. Otherwise the orbit would leave
-the box through the exit face, where `f < f x`, and later reach the entrance face, where
-`f > f x`, while `f` does not increase along the flow. -/
+coordinates with small contracting coordinate and `e` split coordinates with small expanding
+coordinate, in the sense that `n ‖z.fst‖² < ε²` and `n ‖e.snd‖² < ε²` for `n = dim E`, so that
+`f < f x` where the model orbit of `z` meets the exit face and `f > f x` where the model orbit of
+`e` meets the entrance face. If the flow carries the point with coordinates `z` to the point with
+coordinates `e` in a time `T ≥ 0`, then the split hyperbolic orbit of `z` stays in the box
+`‖u‖ ≤ ε, ‖v‖ ≤ ε` up to time `T`. Otherwise the orbit would leave the box through the exit face,
+where `f < f x`, and later reach the entrance face, where `f > f x`, while `f` does not increase
+along the flow. -/
 theorem forall_norm_splitQuadraticFlow_le_of_flow_eq (hX : IsAdaptedPseudoGradient f X)
     (φ : MorseChart E f x)
     (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =

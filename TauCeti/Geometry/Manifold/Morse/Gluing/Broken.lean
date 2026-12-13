@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Gluing.TransverseDisc
 public import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
-import TauCeti.Analysis.Calculus.Morse.Gluing.FixedTime
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.PullbackGroupoid
@@ -516,7 +515,8 @@ theorem exists_isSliceChart_preimage_flow_of_stableSet (hX : IsAdaptedPseudoGrad
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet q) (hX.flow t a)) = ⊤ := by
   rw [hX.stableSet_eq_unstableSet_neg hf] at htr ⊢
   have hset : (hX.neg hf).flow (-(-t)) ⁻¹' A = hX.flow (-t) ⁻¹' A := by
-    rw [hX.neg_flow hf, neg_neg]; rfl
+    ext w
+    rw [mem_preimage, mem_preimage, hX.neg_flow hf, neg_neg, Flow.reverse_apply]
   have hpt : (hX.neg hf).flow (-t) a = hX.flow t a := by
     rw [hX.neg_flow hf, Flow.reverse_apply, neg_neg]
   rw [← hset, ← hpt]
@@ -641,13 +641,25 @@ private theorem exists_lipschitzOnWith_entranceFace_graph (hX : IsAdaptedPseudoG
   rw [hΦΨ, hzflow] at hentry
   exact ⟨_, ⟨hzS, hzN₁⟩, _, hentry⟩
 
-/-- **A set transverse to the stable manifold is a graph near a point of the stable plane.** Let
-`φ` be a Morse chart at `q` on whose cube of radius `ρ` the stable set of `q` is the plane where
-the expanding split coordinate `v` vanishes, and let `A₁` be a set through a point `a₁` of
-`W^s(q)` in the cube of radius `ε < ρ`, flattened near `a₁` by a chart of the maximal atlas and
-transverse to `W^s(q)` at `a₁`. Near `a₁`, `A₁` contains a Lipschitz graph `v ↦ (g v, v)` over a
-closed ball of the expanding factor, read in the split coordinates, through the split coordinates
-`(g 0, 0)` of `a₁` and inside the box of radius `ε`. -/
+/-- Shrinking the ball of a Lipschitz graph keeps the graph in a box: if `g` is Lipschitz on the
+closed ball of radius `δ₀ > 0` and `‖g 0‖ < ε`, then the closed ball of some radius `δ > 0` lies
+in the first ball and `‖g v‖ < ε` on it. -/
+private theorem exists_closedBall_subset_and_norm_lt {F G : Type*} [SeminormedAddCommGroup F]
+    [SeminormedAddCommGroup G] {K : NNReal} {g : F → G} {δ₀ ε : ℝ} (hδ₀ : 0 < δ₀)
+    (hg : LipschitzOnWith K g (Metric.closedBall 0 δ₀)) (hg₀ : ‖g 0‖ < ε) :
+    ∃ δ > 0, Metric.closedBall (0 : F) δ ⊆ Metric.closedBall 0 δ₀ ∩ {v | ‖g v‖ < ε} :=
+  Metric.nhds_basis_closedBall.mem_iff.1
+    (inter_mem (Metric.closedBall_mem_nhds 0 hδ₀)
+      (((hg.continuousOn.continuousAt (Metric.closedBall_mem_nhds 0 hδ₀)).norm).eventually_lt
+        continuousAt_const hg₀))
+
+/-- **A set transverse to the stable manifold contains a Lipschitz graph near a point of the
+stable plane.** Let `φ` be a Morse chart at `q` on whose cube of radius `ρ` the stable set of `q`
+is the plane where the expanding split coordinate `v` vanishes, and let `A₁` be a set through a
+point `a₁` of `W^s(q)` in the cube of radius `ε < ρ`, flattened near `a₁` by a chart of the
+maximal atlas and transverse to `W^s(q)` at `a₁`. Near `a₁`, `A₁` contains a Lipschitz graph
+`v ↦ (g v, v)` over a closed ball of the expanding factor, read in the split coordinates, through
+the split coordinates `(g 0, 0)` of `a₁` and inside the box of radius `ε`. -/
 theorem exists_graph_snd_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q : M}
     (φ : MorseChart E f q) {ρ ε : ℝ} (hερ : ε < ρ)
     (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
@@ -675,13 +687,9 @@ theorem exists_graph_snd_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q :
     exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt hψ hψ' (by rw [hψ₀]; exact ha₁Φ) hψs
   rw [hψ₀] at hg₀
   -- Shrink the ball so that the graph lies in the box of radius `ε`.
-  have hg₀ε : ‖g 0‖ < ε := by
+  obtain ⟨δ, hδ, hδs⟩ := exists_closedBall_subset_and_norm_lt hδ₀ hg (by
     rw [hg₀]
-    exact (le_max_left _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt ha₁ε)
-  obtain ⟨δ, hδ, hδs⟩ := Metric.nhds_basis_closedBall.mem_iff.1
-    (inter_mem (Metric.closedBall_mem_nhds 0 hδ₀)
-      (((hg.continuousOn.continuousAt (Metric.closedBall_mem_nhds 0 hδ₀)).norm).eventually_lt
-        continuousAt_const hg₀ε))
+    exact (le_max_left _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt ha₁ε))
   refine ⟨δ, hδ, K, g, hg.mono fun v hv ↦ (hδs hv).1,
     WithLp.ofLp_injective 2 (Prod.ext (by simp [hg₀]) (by simpa using ha₁Φ.symm)),
     fun v hv ↦ ⟨(hδs hv).2, ?_⟩⟩
@@ -689,14 +697,14 @@ theorem exists_graph_snd_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q :
   rw [← hzv]
   exact hz
 
-/-- **A set transverse to the unstable manifold is a graph near a point of the unstable plane.**
-Let `φ` be a Morse chart at `q` on whose cube of radius `ρ` the unstable set of `q` is the plane
-where the contracting split coordinate `u` vanishes, and let `Z₁` be a set through a point `b₁` of
-`W^u(q)` in the cube of radius `ε < ρ`, flattened near `b₁` by a chart of the maximal atlas and
-transverse to `W^u(q)` at `b₁`. Near `b₁`, `Z₁` contains a Lipschitz graph `u ↦ (u, k u)` over a
-closed ball of the contracting factor, read in the split coordinates, through the split
-coordinates `(0, k 0)` of `b₁` and inside the box of radius `ε`. The point `b₁` may be `q`, and
-then `k 0 = 0`. -/
+/-- **A set transverse to the unstable manifold contains a Lipschitz graph near a point of the
+unstable plane.** Let `φ` be a Morse chart at `q` on whose cube of radius `ρ` the unstable set of
+`q` is the plane where the contracting split coordinate `u` vanishes, and let `Z₁` be a set through
+a point `b₁` of `W^u(q)` in the cube of radius `ε < ρ`, flattened near `b₁` by a chart of the
+maximal atlas and transverse to `W^u(q)` at `b₁`. Near `b₁`, `Z₁` contains a Lipschitz graph
+`u ↦ (u, k u)` over a closed ball of the contracting factor, read in the split coordinates, through
+the split coordinates `(0, k 0)` of `b₁` and inside the box of radius `ε`. The point `b₁` may be
+`q`, and then `k 0 = 0`. -/
 theorem exists_graph_fst_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q : M}
     (φ : MorseChart E f q) {ρ ε : ℝ} (hερ : ε < ρ)
     (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
@@ -724,13 +732,9 @@ theorem exists_graph_fst_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q :
     exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt hχ hχ' (by rw [hχ₀]; exact hb₁Φ) hχs
   rw [hχ₀] at hk₀
   -- Shrink the ball so that the graph lies in the box of radius `ε`.
-  have hk₀ε : ‖k 0‖ < ε := by
+  obtain ⟨η, hη, hηs⟩ := exists_closedBall_subset_and_norm_lt hη₀ hk (by
     rw [hk₀]
-    exact (le_max_right _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt hb₁ε)
-  obtain ⟨η, hη, hηs⟩ := Metric.nhds_basis_closedBall.mem_iff.1
-    (inter_mem (Metric.closedBall_mem_nhds 0 hη₀)
-      (((hk.continuousOn.continuousAt (Metric.closedBall_mem_nhds 0 hη₀)).norm).eventually_lt
-        continuousAt_const hk₀ε))
+    exact (le_max_right _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt hb₁ε))
   refine ⟨η, hη, K, k, hk.mono fun u hu ↦ (hηs hu).1,
     WithLp.ofLp_injective 2 (Prod.ext (by simpa using hb₁Φ.symm) (by simp [hk₀])),
     fun u hu ↦ ⟨(hηs hu).2, ?_⟩⟩
@@ -783,13 +787,12 @@ private theorem IsMorseSmale.exists_mem_unstableSet_inter_flow_mem_of_isSliceCha
   obtain ⟨η, hη, Kk, k, hk, hk₀, hkZ⟩ := hX.exists_graph_fst_of_isSliceChart φ (half_lt_self hρ)
     (fun w hw hwρ ↦ (hloc w hw hwρ).2) φ.mem_source (by simpa using half_pos hρ)
     (hX.mem_unstableSet_inter_stableSet_self hq).1 hφZ hZ hqφZ hqZ htr
-  replace hk₀ : k 0 = 0 := by simpa using congrArg WithLp.snd hk₀
   have hN' : (fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) ⁻¹' N ∈ 𝓝 0 :=
     (φ.continuousAt_toChart_symm_coord_symm_splitCoord_symm
       (by simpa using hε₁ 0 (by simp [hε.le]))).preimage_mem_nhds (by simpa using hN)
   obtain ⟨T, ⟨y, hy, hbox, hW, hxη, hgraph⟩, hT0⟩ :=
-    ((eventually_exists_splitQuadraticFlow_snd_eq hδ hη hg (fun y hy ↦ (hpts y hy).1) hk hk₀
-      hN').and (eventually_ge_atTop 0)).exists
+    ((eventually_exists_splitQuadraticFlow_snd_eq hδ hη hg (fun y hy ↦ (hpts y hy).1) hk
+      (by simpa using congrArg WithLp.snd hk₀) hN').and (eventually_ge_atTop 0)).exists
   obtain ⟨-, u, ⟨hu, huN₁⟩, τ, hτ⟩ := hpts y hy
   have hcross := hX.flow_toChart_symm_splitCoord_symm φ hφ hε₁
     (w := WithLp.toLp 2 (g y, y)) (t := T) (by rwa [uIcc_of_le hT0])

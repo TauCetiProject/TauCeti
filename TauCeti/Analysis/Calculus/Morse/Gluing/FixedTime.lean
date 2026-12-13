@@ -39,8 +39,9 @@ coordinates of two orbits by `e^T` and that of the contracting coordinates by `e
 orbits of length `T` from a Lipschitz graph over the expanding factor to a Lipschitz graph over the
 contracting factor agree once `e^{2T}` exceeds the product of the Lipschitz constants
 (`TauCeti.eq_of_norm_sub_le_of_norm_splitQuadraticFlow_sub_le`). Discs given by strictly
-differentiable maps, transverse to the stable or the unstable set, are such graphs near the point,
-by the inverse function theorem (`TauCeti.exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt`,
+differentiable maps, transverse to the stable or the unstable set, contain such graphs near the
+point, by the inverse function theorem
+(`TauCeti.exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt`,
 `TauCeti.exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt`).
 
 This is the local model of gluing with a long neck: inserting a long flow time at an intermediate
@@ -59,9 +60,6 @@ the intermediate Morse function.
   broken orbit through `(g 0, 0)` and `(0, k 0)`.
 * `TauCeti.eq_of_norm_sub_le_of_norm_splitQuadraticFlow_sub_le`: orbits of a fixed large length
   between two Lipschitz graphs are unique.
-* `TauCeti.exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt`,
-  `TauCeti.exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt`: discs transverse to the stable
-  or the unstable set are Lipschitz graphs near a point of that set.
 
 ## References
 
@@ -193,71 +191,6 @@ theorem tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq {δ η : ℝ} {K
     (hfst.prodMk_nhds hkc)).congr' ?_
   filter_upwards [hy] with i ⟨_, _, hi⟩
   exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simpa using hi.symm))
-
-/-- **A disc transverse to the stable plane is a graph over the expanding factor.** Let `ψ` be a
-disc in the split model through a point `(x₀, 0)` of the stable plane, strictly differentiable at
-`0` with the derivative of its expanding component the identity. Near `(x₀, 0)` its points form a
-Lipschitz graph `v ↦ (g v, v)` over a closed ball of the expanding factor, with `g 0 = x₀`, each
-point of which is `ψ z` for some `z` in a prescribed neighbourhood `V` of `0`. -/
-theorem exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt [CompleteSpace Eᵤ]
-    {ψ : Eᵤ → WithLp 2 (Eₛ × Eᵤ)}
-    {ψ' : Eᵤ →L[ℝ] WithLp 2 (Eₛ × Eᵤ)} (hψ : HasStrictFDerivAt ψ ψ' 0)
-    (hψ' : WithLp.sndL 2 ℝ Eₛ Eᵤ ∘L ψ' = ContinuousLinearMap.id ℝ Eᵤ) (hψ₀ : (ψ 0).snd = 0)
-    {V : Set Eᵤ} (hV : V ∈ 𝓝 0) :
-    ∃ δ > 0, ∃ (K : ℝ≥0) (g : Eᵤ → Eₛ), LipschitzOnWith K g (closedBall 0 δ) ∧
-      g 0 = (ψ 0).fst ∧ ∀ v ∈ closedBall 0 δ, ∃ z ∈ V, ψ z = WithLp.toLp 2 (g v, v) := by
-  -- Exchange the two factors and move `(x₀, 0)` to the centre.
-  set e := (LinearIsometryEquiv.withLpProdComm 2 ℝ Eₛ Eᵤ).toContinuousLinearEquiv
-  set c : WithLp 2 (Eₛ × Eᵤ) := WithLp.toLp 2 ((ψ 0).fst, 0)
-  have hχ : HasStrictFDerivAt (fun z ↦ e (ψ z - c)) ((e : _ →L[ℝ] _) ∘L ψ') 0 :=
-    e.hasStrictFDerivAt.comp 0 (hψ.sub_const c)
-  have hχ' : (WithLp.fstL 2 ℝ Eᵤ Eₛ ∘L ((e : _ →L[ℝ] _) ∘L ψ')).IsInvertible := by
-    have : WithLp.fstL 2 ℝ Eᵤ Eₛ ∘L ((e : _ →L[ℝ] _) ∘L ψ') = WithLp.sndL 2 ℝ Eₛ Eᵤ ∘L ψ' := by
-      ext v; simp [e]
-    rw [this, hψ']
-    exact ⟨.refl ℝ _, rfl⟩
-  have hχ₀ : e (ψ 0 - c) = 0 := by
-    have : ψ 0 - c = 0 := WithLp.ofLp_injective 2 (Prod.ext (by simp [c]) (by simp [c, hψ₀]))
-    rw [this, map_zero]
-  obtain ⟨δ, hδ, K, g, hg, hg₀, hpts, -⟩ :=
-    exists_lipschitzOnWith_graph_of_hasStrictFDerivAt hχ hχ' hχ₀ hV
-  refine ⟨δ, hδ, K, fun v ↦ (ψ 0).fst + g v, fun v hv w hw ↦ ?_, by simp [hg₀], fun v hv ↦ ?_⟩
-  · simpa only [edist_add_left] using hg hv hw
-  obtain ⟨z, hz, hzv⟩ := hpts v hv
-  refine ⟨z, hz, WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)⟩
-  · have h : (ψ z).fst - (ψ 0).fst = g v := by
-      simpa [e, c] using congrArg (fun w ↦ (WithLp.ofLp w).2) hzv
-    exact (add_sub_cancel _ _).symm.trans (congrArg _ h)
-  · simpa [e, c] using congrArg (fun w ↦ (WithLp.ofLp w).1) hzv
-
-/-- **A disc transverse to the unstable plane is a graph over the contracting factor.** Let `χ` be
-a disc in the split model through a point `(0, y₀)` of the unstable plane, strictly differentiable
-at `0` with the derivative of its contracting component the identity. Near `(0, y₀)` its points
-form a Lipschitz graph `u ↦ (u, k u)` over a closed ball of the contracting factor, with
-`k 0 = y₀`, each point of which is `χ z` for some `z` in a prescribed neighbourhood `V` of `0`. -/
-theorem exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt [CompleteSpace Eₛ]
-    {χ : Eₛ → WithLp 2 (Eₛ × Eᵤ)}
-    {χ' : Eₛ →L[ℝ] WithLp 2 (Eₛ × Eᵤ)} (hχ : HasStrictFDerivAt χ χ' 0)
-    (hχ' : WithLp.fstL 2 ℝ Eₛ Eᵤ ∘L χ' = ContinuousLinearMap.id ℝ Eₛ) (hχ₀ : (χ 0).fst = 0)
-    {V : Set Eₛ} (hV : V ∈ 𝓝 0) :
-    ∃ η > 0, ∃ (K : ℝ≥0) (k : Eₛ → Eᵤ), LipschitzOnWith K k (closedBall 0 η) ∧
-      k 0 = (χ 0).snd ∧ ∀ u ∈ closedBall 0 η, ∃ z ∈ V, χ z = WithLp.toLp 2 (u, k u) := by
-  -- Move `(0, y₀)` to the centre.
-  set c : WithLp 2 (Eₛ × Eᵤ) := WithLp.toLp 2 (0, (χ 0).snd)
-  have hχc : HasStrictFDerivAt (fun z ↦ χ z - c) χ' 0 := hχ.sub_const c
-  have hχc₀ : χ 0 - c = 0 :=
-    WithLp.ofLp_injective 2 (Prod.ext (by simp [c, hχ₀]) (by simp [c]))
-  obtain ⟨η, hη, K, k, hk, hk₀, hpts, -⟩ :=
-    exists_lipschitzOnWith_graph_of_hasStrictFDerivAt hχc (by rw [hχ']; exact ⟨.refl ℝ _, rfl⟩)
-      hχc₀ hV
-  refine ⟨η, hη, K, fun u ↦ (χ 0).snd + k u, fun u hu w hw ↦ ?_, by simp [hk₀], fun u hu ↦ ?_⟩
-  · simpa only [edist_add_left] using hk hu hw
-  obtain ⟨z, hz, hzu⟩ := hpts u hu
-  refine ⟨z, hz, WithLp.ofLp_injective 2 (Prod.ext ?_ ?_)⟩
-  · simpa [c] using congrArg (fun w ↦ (WithLp.ofLp w).1) hzu
-  · have h : (χ z).snd - (χ 0).snd = k u := by
-      simpa [c] using congrArg (fun w ↦ (WithLp.ofLp w).2) hzu
-    exact (add_sub_cancel _ _).symm.trans (congrArg _ h)
 
 /-- **Orbits of a fixed length between two Lipschitz graphs are unique.** Let `z` and `z'` lie on
 a set which is a Lipschitz graph over the expanding factor, `‖z - z'‖ ≤ KA ‖z.snd - z'.snd‖`, and
