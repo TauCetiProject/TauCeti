@@ -146,7 +146,7 @@ theorem sectionChartSobolevConj_sectionChartSobolevExtension_complexifyLinearMap
 extends to an almost complex structure of the complexified Sobolev space `H^s(M; ℂ ⊗ E)`, viewed as
 a real vector space. It commutes with conjugation
 (`TauCeti.sectionChartSobolevConj_sectionChartSobolevExtension_complexifyLinearMap`). -/
-@[expose] def sectionChartSobolevComplexStructure
+def sectionChartSobolevComplexStructure
     (hK : complexifyLinearMap K ∈ sectionClassicalPseudodifferentialOperators 0)
     (hKK : K ∘ₗ K = -LinearMap.id)
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
