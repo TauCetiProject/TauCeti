@@ -53,7 +53,11 @@ itself, so the bridge needs a vertex.
 
 ## Main results
 
-* `SimpleGraph.IsExcellent.isUniformPair`: an excellent set and a good set form a uniform pair.
+* `SimpleGraph.card_disagree_add_card_disagree_not` and `SimpleGraph.eq_of_card_disagree_lt`:
+  each vertex of `P` disagrees with exactly one vote, so votes at tolerance at most `1/2` are
+  unique.
+* `SimpleGraph.IsExcellent.isGood` and `SimpleGraph.IsExcellent.isUniformPair`: an excellent set is
+  good, and forms a uniform pair with every good set.
 * `SimpleGraph.isExcellent_singleton`: a singleton is excellent at every positive tolerance.
 * `SimpleGraph.IsGood.pos`: on a nonempty vertex type the tolerance of a good set is positive.
 * `SimpleGraph.IsGood.isExcellent`: on a nonempty vertex type, for `η ≤ δ (1 - 2 δ)`, every
@@ -101,6 +105,39 @@ theorem mem_disagree {P : Finset V} {a b : V} {v : Bool} :
     a ∈ G.disagree P b v ↔ a ∈ P ∧ decide (G.Adj a b) ≠ v :=
   mem_filter
 
+/-- The disagreement set lies in the set. -/
+theorem disagree_subset (P : Finset V) (b : V) (v : Bool) : G.disagree P b v ⊆ P :=
+  filter_subset _ _
+
+/-- The disagreement set is monotone in the set. -/
+theorem disagree_mono {P Q : Finset V} (h : P ⊆ Q) (b : V) (v : Bool) :
+    G.disagree P b v ⊆ G.disagree Q b v :=
+  filter_subset_filter _ h
+
+/-- The disagreement set of a union is the union of the disagreement sets. -/
+theorem disagree_union [DecidableEq V] (P Q : Finset V) (b : V) (v : Bool) :
+    G.disagree (P ∪ Q) b v = G.disagree P b v ∪ G.disagree Q b v :=
+  filter_union _ _ _
+
+/-- Each vertex of `P` disagrees with exactly one of the two votes. -/
+theorem card_disagree_add_card_disagree_not (P : Finset V) (b : V) (v : Bool) :
+    #(G.disagree P b v) + #(G.disagree P b !v) = #P := by
+  rw [← card_filter_add_card_filter_not (s := P) fun a => decide (G.Adj a b) ≠ v]
+  unfold disagree
+  congr 2
+  exact filter_congr fun a _ => by cases v <;> simp
+
+/-- **Votes are unique** at a tolerance of at most `1/2`: the two votes have disagreement sets
+partitioning `P`, so they cannot both have fewer than `#P / 2` disagreements. -/
+theorem eq_of_card_disagree_lt {η : ℝ} (hη : η ≤ 1 / 2) {P : Finset V} {b : V} {v w : Bool}
+    (hv : (#(G.disagree P b v) : ℝ) < η * #P) (hw : (#(G.disagree P b w) : ℝ) < η * #P) :
+    v = w := by
+  by_contra h
+  obtain rfl : w = !v := by cases v <;> cases w <;> simp_all
+  have hsum : (#(G.disagree P b v) : ℝ) + #(G.disagree P b !v) = #P := by
+    exact_mod_cast card_disagree_add_card_disagree_not P b v
+  nlinarith [(Nat.cast_nonneg #P : (0 : ℝ) ≤ #P)]
+
 /-- Goodness, unfolded. -/
 theorem isGood_iff {η : ℝ} {P : Finset V} :
     G.IsGood η P ↔ ∀ b : V, ∃ v : Bool, (#(G.disagree P b v) : ℝ) < η * #P :=
@@ -112,7 +149,7 @@ theorem isUniformPair_iff {ε : ℝ} {A B : Finset V} :
       ∃ σ : Bool, (#(A.filter fun a => ¬ ((#(G.disagree B a σ) : ℝ) < ε * #B)) : ℝ) < ε * #A :=
   Iff.rfl
 
-/-- Excellence, unfolded. -/
+/-- Excellence, unfolded; read right to left, it introduces excellence. -/
 theorem isExcellent_iff {ε : ℝ} {A : Finset V} :
     G.IsExcellent ε A ↔ G.IsGood ε A ∧ ∀ B : Finset V, G.IsGood ε B → G.IsUniformPair ε A B :=
   Iff.rfl
@@ -140,6 +177,10 @@ theorem IsGood.pos [Nonempty V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) : 
   by_contra hη
   nlinarith [hP, h0]
 
+/-- An excellent set is good. -/
+theorem IsExcellent.isGood {ε : ℝ} {A : Finset V} (hA : G.IsExcellent ε A) : G.IsGood ε A :=
+  hA.1
+
 /-- An excellent set and a good set form a uniform pair (Malliaris–Shelah, Claim 5.6 with equal
 tolerances). -/
 theorem IsExcellent.isUniformPair {ε : ℝ} {A B : Finset V} (hA : G.IsExcellent ε A)
@@ -159,23 +200,16 @@ theorem isExcellent_singleton {ε : ℝ} (hε : 0 < ε) (a : V) : G.IsExcellent 
   exact ⟨σ, by simpa [filter_singleton, hσ'] using hε⟩
 
 /-- A vertex `a` without the vote `σ` on a `δ`-good set `B` has the vote `!σ`, so on any `B₀ ⊆ B`
-it disagrees with `σ` at all but fewer than `δ · #B` vertices. -/
-private theorem sub_le_card_filter_of_not_vote {δ : ℝ} {B B₀ : Finset V} (hB : G.IsGood δ B)
+it disagrees with `σ` at all but at most `δ · #B` vertices. -/
+private theorem sub_le_card_disagree_of_not_vote {δ : ℝ} {B B₀ : Finset V} (hB : G.IsGood δ B)
     (hB₀ : B₀ ⊆ B) {a : V} {σ : Bool} (ha : ¬ (#(G.disagree B a σ) : ℝ) < δ * #B) :
-    (#B₀ : ℝ) - δ * #B ≤ #(B₀.filter fun b => decide (G.Adj a b) ≠ σ) := by
+    (#B₀ : ℝ) - δ * #B ≤ #(G.disagree B₀ a σ) := by
   obtain ⟨u, hu⟩ := hB a
   obtain rfl : u = !σ := by cases u <;> cases σ <;> first | rfl | exact absurd hu ha
-  -- the vertices of `B₀` agreeing with `σ` at `a` disagree with `!σ`
-  have hsub : B₀.filter (fun b => ¬ decide (G.Adj a b) ≠ σ) ⊆ G.disagree B a !σ := fun b hb => by
-    rw [mem_filter, not_not] at hb
-    rw [mem_disagree]
-    refine ⟨hB₀ hb.1, ?_⟩
-    simp [G.adj_comm b a, hb.2]
-  have h1 : (#(B₀.filter fun b => ¬ decide (G.Adj a b) ≠ σ) : ℝ) ≤ #(G.disagree B a !σ) := by
-    exact_mod_cast card_le_card hsub
-  have h2 := card_filter_add_card_filter_not (s := B₀) fun b => decide (G.Adj a b) ≠ σ
-  have h2' : (#(B₀.filter fun b => decide (G.Adj a b) ≠ σ) : ℝ) +
-      #(B₀.filter fun b => ¬ decide (G.Adj a b) ≠ σ) = #B₀ := by exact_mod_cast h2
+  have h1 : (#(G.disagree B₀ a !σ) : ℝ) ≤ #(G.disagree B a !σ) := by
+    exact_mod_cast card_le_card (disagree_mono hB₀ a _)
+  have h2 : (#(G.disagree B₀ a σ) : ℝ) + #(G.disagree B₀ a !σ) = #B₀ := by
+    exact_mod_cast card_disagree_add_card_disagree_not B₀ a σ
   linarith
 
 /-- **The bridge from goodness to excellence.** On a nonempty vertex type, for `η ≤ δ (1 - 2 δ)`,
@@ -200,24 +234,26 @@ theorem IsGood.isExcellent [Nonempty V] {δ η : ℝ} (hη : η ≤ δ * (1 - 2 
   set F := A.filter fun a => ¬ ((#(G.disagree B a σ) : ℝ) < δ * #B)
   -- double count the pairs `(a, b) ∈ A × B₀` where the adjacency differs from `σ`
   let r : V → V → Prop := fun a b => decide (G.Adj a b) ≠ σ
-  have hcount : ∑ a ∈ A, (#(B₀.bipartiteAbove r a) : ℝ) =
-      ∑ b ∈ B₀, (#(A.bipartiteBelow r b) : ℝ) := by
+  -- the rows and columns of the double count are disagreement sets
+  have habove (a : V) : B₀.bipartiteAbove r a = G.disagree B₀ a σ := by
+    ext b; simp [r, mem_bipartiteAbove, G.adj_comm a b]
+  have hbelow (b : V) : A.bipartiteBelow r b = G.disagree A b σ := by
+    ext a; simp [r, mem_bipartiteBelow]
+  have hcount : ∑ a ∈ A, (#(G.disagree B₀ a σ) : ℝ) = ∑ b ∈ B₀, (#(G.disagree A b σ) : ℝ) := by
+    simp_rw [← habove, ← hbelow]
     exact_mod_cast sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (s := A) (t := B₀) (r := r)
   -- a failing row disagrees with `σ` on more than `(1 - 2 δ) #B₀` of `B₀`
-  have hrow : (#F : ℝ) * ((1 - 2 * δ) * #B₀) ≤ ∑ a ∈ A, (#(B₀.bipartiteAbove r a) : ℝ) :=
+  have hrow : (#F : ℝ) * ((1 - 2 * δ) * #B₀) ≤ ∑ a ∈ A, (#(G.disagree B₀ a σ) : ℝ) :=
     calc (#F : ℝ) * ((1 - 2 * δ) * #B₀) = ∑ _a ∈ F, (1 - 2 * δ) * #B₀ := by simp
-      _ ≤ ∑ a ∈ F, (#(B₀.bipartiteAbove r a) : ℝ) := sum_le_sum fun a ha =>
+      _ ≤ ∑ a ∈ F, (#(G.disagree B₀ a σ) : ℝ) := sum_le_sum fun a ha =>
           (by nlinarith : (1 - 2 * δ) * (#B₀ : ℝ) ≤ #B₀ - δ * #B).trans
-            (sub_le_card_filter_of_not_vote hB (filter_subset _ _) (mem_filter.1 ha).2)
-      _ ≤ ∑ a ∈ A, (#(B₀.bipartiteAbove r a) : ℝ) :=
+            (sub_le_card_disagree_of_not_vote hB (filter_subset _ _) (mem_filter.1 ha).2)
+      _ ≤ ∑ a ∈ A, (#(G.disagree B₀ a σ) : ℝ) :=
           sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => by positivity
   -- each column `b ∈ B₀` votes `σ` on `A`, so has fewer than `η #A` disagreements
-  have hcol : ∑ b ∈ B₀, (#(A.bipartiteBelow r b) : ℝ) < #B₀ * (η * #A) :=
-    calc ∑ b ∈ B₀, (#(A.bipartiteBelow r b) : ℝ) < ∑ _b ∈ B₀, η * #A :=
-          sum_lt_sum_of_nonempty hB₀ fun b hb => by
-            have := hw b
-            rw [(mem_filter.1 hb).2] at this
-            exact this
+  have hcol : ∑ b ∈ B₀, (#(G.disagree A b σ) : ℝ) < #B₀ * (η * #A) :=
+    calc ∑ b ∈ B₀, (#(G.disagree A b σ) : ℝ) < ∑ _b ∈ B₀, η * #A :=
+          sum_lt_sum_of_nonempty hB₀ fun b hb => (mem_filter.1 hb).2 ▸ hw b
       _ = #B₀ * (η * #A) := by simp
   have key : (#F : ℝ) * ((1 - 2 * δ) * #B₀) < δ * #A * ((1 - 2 * δ) * #B₀) := by
     nlinarith [mul_le_mul_of_nonneg_right hη (by positivity : (0 : ℝ) ≤ #A * #B₀)]
