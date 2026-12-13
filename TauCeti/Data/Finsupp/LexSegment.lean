@@ -100,7 +100,15 @@ end Finset
 
 namespace Finsupp
 
-variable {σ : Type*} [LinearOrder σ]
+variable {σ : Type*}
+
+/-- Dividing a monomial `v` by a variable `X q` occurring in it lowers its degree by one. -/
+theorem degree_tsub_single_add_one {v : σ →₀ ℕ} {q : σ} (hq : v q ≠ 0) :
+    (v - single q 1).degree + 1 = v.degree := by
+  rw [degree_eq_weight_one (R := ℕ)]
+  exact weight_sub_single_add hq
+
+variable [LinearOrder σ]
 
 /-- The case `q < i` of `Finsupp.toLex_le_toLex_tsub_single`, where `X i` does not occur in
 `v`. -/
@@ -144,8 +152,7 @@ private theorem toLex_le_toLex_tsub_single_of_lt {u v : σ →₀ ℕ} {i q : σ
     · have hvj : v j = 0 := by_contra fun hne ↦ (hmax j (mem_support_iff.2 hne)).not_gt hj
       simp [hvj]
   have hdeg' : u.degree ≤ (v - single p 1).degree := by
-    have := weight_sub_single_add (w := fun _ ↦ 1) (mem_support_iff.1 hq)
-    rw [← degree_eq_weight_one (R := ℕ)] at this
+    have := degree_tsub_single_add_one (mem_support_iff.1 hq)
     omega
   exact (congr_arg toLex (hle.eq_of_not_lt fun hlt ↦ (degree_strictMono hlt).not_ge hdeg')).ge
 
@@ -292,8 +299,7 @@ theorem IsLexSegment.monomialUpShadow [Fintype σ] {L : Finset (σ →₀ ℕ)}
   set q := v.support.max' hv0
   have hq : q ∈ v.support := max'_mem _ _
   have hdeg' : (v - Finsupp.single q 1).degree = d := by
-    have := Finsupp.weight_sub_single_add (w := fun _ ↦ 1) (Finsupp.mem_support_iff.1 hq)
-    rw [← Finsupp.degree_eq_weight_one (R := ℕ)] at this
+    have := Finsupp.degree_tsub_single_add_one (Finsupp.mem_support_iff.1 hq)
     omega
   rw [← Finsupp.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hq)]
   refine add_single_mem_monomialUpShadow (hL.mem_of_toLex_le hu (by simpa using hdeg') ?_) q
