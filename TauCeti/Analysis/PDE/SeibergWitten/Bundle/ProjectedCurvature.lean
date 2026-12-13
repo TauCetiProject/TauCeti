@@ -38,12 +38,12 @@ projection of `2 G + η` onto `ℝ ω` is `(r / 4) (1 - ‖P_x(ω) ψ‖² + ‖
 `√2 ‖η‖ / 4` (`TauCeti.SpinCStructure.abs_inner_div_two_sub_le_of_add_hodgeStar_eq`).
 
 **The canonical `Spinᶜ` structure.** For the canonical `Spinᶜ` structure `s_ω` of a rank-four
-bundle with an orthogonal complex structure `J`, the Kähler two-vector `ω` of `J` is self-dual on
-every fibre for the orientation that `s_ω` induces
-(`TauCeti.OrthonormalFrameBundle.hodgeStar_kahlerForm`): a frame of `s_ω` carries `ω` to the Kähler
-form of the model, which is self-dual, and intertwines the Hodge stars. With Taubes's splitting
-`ψ = α u₀ + β`, where `u₀` is the canonical spinor, `α = ⟪u₀, ψ⟫` and `β = P_β ψ`, the projected
-equation reads
+bundle with an orthogonal complex structure `J`, when the Kähler form of the model is self-dual for
+the orientation of the model, the Kähler two-vector `ω` of `J` is self-dual on every fibre for the
+orientation that `s_ω` induces (`TauCeti.OrthonormalFrameBundle.hodgeStar_kahlerForm`): a frame of
+`s_ω` carries `ω` to the Kähler form of the model and intertwines the Hodge stars. Under this
+assumption, with Taubes's splitting `ψ = α u₀ + β`, where `u₀` is the canonical spinor,
+`α = ⟪u₀, ψ⟫` and `β = P_β ψ`, the projected equation reads
 
 `⟪ω, G⟫ / 2 = (r / 8) (1 - |α|² + ‖β‖²) - ⟪ω, η⟫ / 4`,
 `π_ω (2 G + η) = (r / 4) (1 - |α|² + ‖β‖²) ω`
@@ -97,16 +97,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
 local instance finiteDimensionalProjectedCurvatureFiber : FiniteDimensional ℝ (E x) :=
   .of_fact_finrank_eq_succ 3
 
-/-- The `ω`-component of `q_x(√r ψ)` is `(r / 2) (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖²)`. -/
-private theorem inner_quadraticTwoForm_sqrt_smul (ω : ⋀[ℝ]^2 (E x)) {r : ℝ} (hr : 0 ≤ r)
-    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
-    ⟪ω, s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ)⟫_ℝ =
-      r / 2 * (‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 -
-        ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2) := by
-  rw [real_inner_comm, quadraticTwoForm_smul, real_inner_smul_left, inner_quadraticTwoForm,
-    Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hr]
-  ring
-
 variable {oE : Orientation ℝ (E x) (Fin 4)}
   {ω : ⋀[ℝ]^2 (E x)} (hω : oE.hodgeStar (Eq.symm (Fact.out : finrank ℝ (E x) = 4)) ω = ω)
   (hω₂ : ‖ω‖ ^ 2 = 2)
@@ -123,7 +113,7 @@ theorem inner_div_two_eq_of_add_hodgeStar_eq
     ⟪ω, G⟫_ℝ / 2 = r / 8 * (1 - ‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 +
       ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2) - ⟪ω, η⟫_ℝ / 4 := by
   rw [SeibergWitten.inner_div_two_eq_of_add_hodgeStar_eq_smul_sub_sub _ hω hω₂ hG,
-    inner_quadraticTwoForm_sqrt_smul s ω hr]
+    ← real_inner_comm ω, inner_quadraticTwoForm_sqrt_smul s ω hr]
   ring
 
 /-- **The projected curvature equation**: if `G + ⋆G = (r / 4) ω - q_x(√r ψ) - η` on a fibre where
@@ -137,7 +127,7 @@ theorem starProjection_two_smul_add_eq_of_add_hodgeStar_eq
       (r / 4 * (1 - ‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 +
         ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2)) • ω := by
   rw [SeibergWitten.starProjection_two_smul_add_eq_of_add_hodgeStar_eq_smul_sub_sub _ hω hω₂ hG,
-    inner_quadraticTwoForm_sqrt_smul s ω hr]
+    ← real_inner_comm ω, inner_quadraticTwoForm_sqrt_smul s ω hr]
   congr 1
   ring
 
@@ -151,7 +141,7 @@ theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq
       ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2)| ≤ √2 * ‖η‖ / 4 := by
   convert SeibergWitten.abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub _ hω hω₂ hG
     using 3
-  rw [inner_quadraticTwoForm_sqrt_smul s ω hr]
+  rw [← real_inner_comm ω, inner_quadraticTwoForm_sqrt_smul s ω hr]
   ring
 
 end TauCeti.SpinCStructure

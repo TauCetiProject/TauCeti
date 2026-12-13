@@ -312,9 +312,10 @@ theorem abs_inner_div_two_sub_le_of_add_hodgeStar_eq (hr : 0 ≤ r)
     (hF : F + o.hodgeStar hkl F =
       (r / 4) • ω - (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 V) - η) :
     |⟪ω, F⟫ / 2 - r / 8 * (1 - ‖φ‖ ^ 2 + ‖β‖ ^ 2)| ≤ √2 * ‖η‖ / 4 := by
-  rw [inner_div_two_eq_of_add_hodgeStar_eq hQ hkl hω hω₂ hφ hβ hr hF, sub_sub_cancel_left, abs_neg,
-    abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
-  linarith [abs_inner_le_sqrt_two_mul_norm hω₂ η]
+  have hq := inner_quadraticTwoForm_sqrt_smul_add_sub_smul o hQ hkl hω₂ hφ hβ hr
+  rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hω₂, real_inner_comm] at hq
+  convert abs_inner_div_two_sub_le_of_add_hodgeStar_eq_smul_sub_sub hkl hω hω₂ hF using 3
+  linarith
 
 /-- **The self-dual curvature, squared**: if `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η`, then
 `‖F + ⋆F + η‖² ≤ (r² / 8) ((1 - ‖φ‖² + ‖β‖²)² + 4 ‖φ‖² ‖β‖²)`. The first term is the square of

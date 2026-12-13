@@ -244,6 +244,18 @@ theorem inner_quadraticTwoForm (s : SpinCStructure F E 4) {x : X} [FiniteDimensi
   conv_lhs => rw [hω]
   exact exteriorPower.inner_map_map (s.vectorFrame b p).symm.toLinearIsometry _ _
 
+/-- **The `ω`-component of `q_x(√r ψ)`**: `⟪q_x(√r ψ), ω⟫ = (r / 2) (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖²)`
+for every two-form `ω` of the fibre and `r ≥ 0`. -/
+theorem inner_quadraticTwoForm_sqrt_smul (s : SpinCStructure F E 4) {x : X}
+    [FiniteDimensional ℝ (E x)] (ω : ⋀[ℝ]^2 (E x)) {r : ℝ} (hr : 0 ≤ r)
+    (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ⟪s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ), ω⟫_ℝ =
+      r / 2 * (‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 -
+        ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2) := by
+  rw [quadraticTwoForm_smul, real_inner_smul_left, inner_quadraticTwoForm, Complex.norm_real,
+    Real.norm_eq_abs, sq_abs, Real.sq_sqrt hr]
+  ring
+
 /-- **The projection of `q_x(√r ψ) - (r / 4) ω` onto `ℝ ω`**: for a two-form `ω` of the fibre with
 `‖ω‖² = 2`, it is `(r / 4) (‖P_x(ω) ψ‖² - ‖P_x(-ω) ψ‖² - 1) ω`. -/
 theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul (s : SpinCStructure F E 4) {x : X}
@@ -252,9 +264,8 @@ theorem starProjection_quadraticTwoForm_sqrt_smul_sub_smul (s : SpinCStructure F
     (ℝ ∙ ω).starProjection (s.quadraticTwoForm o hQ b ρ hρ x (((√r : ℝ) : ℂ) • ψ) - (r / 4) • ω) =
       (r / 4 * (‖s.cliffordProjection o hQ b ρ hρ x ω ψ‖ ^ 2 -
         ‖s.cliffordProjection o hQ b ρ hρ x (-ω) ψ‖ ^ 2 - 1)) • ω := by
-  rw [Submodule.starProjection_singleton, real_inner_comm, inner_sub_left, quadraticTwoForm_smul,
-    real_inner_smul_left, real_inner_smul_left, inner_quadraticTwoForm, real_inner_self_eq_norm_sq,
-    hω, Complex.norm_real, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hr]
+  rw [Submodule.starProjection_singleton, real_inner_comm, inner_sub_left,
+    inner_quadraticTwoForm_sqrt_smul s ω hr, real_inner_smul_left, real_inner_self_eq_norm_sq, hω]
   congr 1
   simp only [RCLike.ofReal_real_eq_id, id_eq]
   ring
@@ -359,8 +370,9 @@ local notation "⋆ₓ" =>
     (Eq.symm (Fact.out : finrank ℝ (E x) = 4) : 2 + 2 = finrank ℝ (E x))
 
 include hJV hω hJx in
-/-- **The Kähler two-vector is self-dual**: on every fibre, the Kähler two-vector `ω` of `J` is
-fixed by the Hodge star of the orientation induced by the canonical `Spinᶜ` structure. -/
+/-- **The Kähler two-vector is self-dual**: when the Kähler form of the model is self-dual for `o`,
+on every fibre the Kähler two-vector `ω` of `J` is fixed by the Hodge star of the orientation
+induced by the canonical `Spinᶜ` structure. -/
 theorem hodgeStar_kahlerForm [Fact (finrank ℝ (E x) = 4)] :
     ⋆ₓ Jx.kahlerForm = Jx.kahlerForm := by
   -- `SpinCStructure.map_vectorFrame_hodgeStar` takes the dimension of every fibre as a `Fact`.
