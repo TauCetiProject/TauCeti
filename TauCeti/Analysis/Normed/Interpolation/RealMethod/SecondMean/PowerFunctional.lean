@@ -144,11 +144,12 @@ private theorem kFunctional_le_powerK (ha : 0 < a) (hb : 0 < b) (hs : 0 ≤ s) (
       ‖d.val.1‖ ^ a + t * ‖d.val.2‖ ^ b) ⊆ Ici 0 := by
     rintro _ ⟨d, rfl⟩
     exact mem_Ici.2 (by positivity)
-  -- `E(t, x)` is by definition the infimum of the range of the costs
-  change C.kFunctional s x ≤ φ (sInf (range _))
-  rw [(hφmono.mono hS).map_csInf_of_continuousWithinAt hφ.continuousWithinAt (range_nonempty _)
-    (bddBelow_powerK ht.le)]
-  exact le_csInf ((range_nonempty _).image φ) (by rintro _ ⟨_, ⟨d, rfl⟩, rfl⟩; exact hdec d)
+  rw [powerK, ← sInf_range]
+  refine (le_csInf ((range_nonempty _).image φ) ?_).trans_eq
+    ((hφmono.mono hS).map_csInf_of_continuousWithinAt hφ.continuousWithinAt (range_nonempty _)
+      (bddBelow_powerK ht.le)).symm
+  rintro _ ⟨_, ⟨d, rfl⟩, rfl⟩
+  exact hdec d
 
 /-- If `x ≠ 0`, the power functional is positive. -/
 private theorem powerK_pos [T1Space V] (ha : 0 < a) (hb : 0 < b) (ht : 0 < t) (hx : x ≠ 0) :

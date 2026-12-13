@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import Mathlib.MeasureTheory.Measure.Hausdorff
+import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
 # Change of variables on an interval with a nonvanishing derivative
@@ -106,10 +106,8 @@ theorem lintegral_eq_lintegral_deriv_mul_of_monotone {K : ℝ≥0} (hmono : Mono
     (hlip : LipschitzWith K f) (hsurj : Function.Surjective f) (g : ℝ → ℝ≥0∞) :
     ∫⁻ y, g y = ∫⁻ x, ENNReal.ofReal (deriv f x) * g (f x) := by
   rw [← setLIntegral_univ, ← hsurj.range_eq]
-  refine setLIntegral_range_eq_lintegral_deriv_mul_of_monotone hmono (fun s hs ↦ ?_) g
-  -- a Lipschitz map sends null sets to null sets
-  have := hlip.lipschitzOnWith (s := s) |>.hausdorffMeasure_image_le zero_le_one
-  rwa [hausdorffMeasure_real, hs, mul_zero, nonpos_iff_eq_zero] at this
+  exact setLIntegral_range_eq_lintegral_deriv_mul_of_monotone hmono
+    (fun _ hs ↦ hlip.lipschitzOnWith.addHaar_image_eq_zero volume volume le_rfl hs) g
 
 /-- **The substitution `s = ρ²` in a radial integral against `ρ dρ`.** For any `J : ℝ → [0, ∞]`,
 `∫_0^√c J(ρ²) ρ dρ = (1 / 2) ∫_0^c J(s) ds`. -/
