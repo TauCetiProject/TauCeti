@@ -313,7 +313,7 @@ theorem lintegral_ofReal_re_det_submatrix_finiteRankKernel_snoc [DecidableEq ι]
 
 /-- For a.e. strongly measurable generators, the kernel determinant of `k + N` points, the first
 `k` of them fixed, is an a.e. measurable function of the other `N` for the product measure. -/
-private theorem aemeasurable_ofReal_re_det_submatrix_finiteRankKernel_append [SigmaFinite μ]
+theorem aemeasurable_ofReal_re_det_submatrix_finiteRankKernel_append [SigmaFinite μ]
     (hφ : ∀ i, AEStronglyMeasurable (φ i) μ) {k : ℕ} (x : Fin k → E) (N : ℕ) :
     AEMeasurable (fun y : Fin N → E ↦ ENNReal.ofReal (RCLike.re
       ((Matrix.of (finiteRankKernel φ)).submatrix (Fin.append x y) (Fin.append x y)).det))
