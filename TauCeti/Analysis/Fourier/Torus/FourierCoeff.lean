@@ -423,7 +423,7 @@ theorem mFourierLp_zero (p : ℝ≥0∞) [Fact (1 ≤ p)] :
   -- `coeFn_mFourierLp` holds, so both almost-everywhere statements concern the same measure.
   filter_upwards [coeFn_mFourierLp p 0, indicatorConstLp_coeFn (p := p) (c := (1 : ℂ))]
     with x h₁ h₂
-  rw [h₁, h₂, mFourier_zero, Set.indicator_univ, ContinuousMap.one_apply]
+  rw [h₁, h₂, mFourier_zero, Set.indicator_univ, one_apply]
 
 end Lp
 

@@ -28,6 +28,8 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
   sending the class of `r` to `residue R r`.
 * `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
   to `residue R r`; it is surjective.
+* `TauCeti.infinite_quotient_of_le_maximalIdeal`: if the residue field is infinite, so is `R ⧸ I`
+  for every ideal `I ≤ 𝔪`.
 * `TauCeti.residueFieldAlgEquivOfSurjective`: `ResidueField R ≃ₐ[R₀] L` induced by a surjective
   `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L`.
 * `TauCeti.card_residueField_of_surjective`: along a surjective ring homomorphism of
@@ -113,6 +115,12 @@ theorem quotientToResidueField_surjective {I : Ideal R} (hI : I ≤ maximalIdeal
     Function.Surjective (quotientToResidueField hI) :=
   Ideal.Quotient.lift_surjective_of_surjective _ _ residue_surjective
 
+/-- If the residue field of a local ring is infinite, then so is its quotient by any ideal
+contained in the maximal ideal. -/
+theorem infinite_quotient_of_le_maximalIdeal [Infinite (ResidueField R)] {I : Ideal R}
+    (hI : I ≤ maximalIdeal R) : Infinite (R ⧸ I) :=
+  Infinite.of_surjective _ (quotientToResidueField_surjective hI)
+
 /-- A surjective `R₀`-algebra map `ψ : R →ₐ[R₀] L` from a local ring `R` onto a field `L` has
 kernel `maximalIdeal R`, inducing an `R₀`-algebra isomorphism `ResidueField R ≃ₐ[R₀] L`. -/
 def residueFieldAlgEquivOfSurjective {R₀ L : Type*} [CommRing R₀] [Algebra R₀ R] [Field L]
@@ -126,7 +134,8 @@ def residueFieldAlgEquivOfSurjective {R₀ L : Type*} [CommRing R₀] [Algebra R
 theorem residueFieldAlgEquivOfSurjective_residue {R₀ L : Type*} [CommRing R₀] [Algebra R₀ R]
     [Field L] [Algebra R₀ L] {ψ : R →ₐ[R₀] L} (hψ : Function.Surjective ψ) (r : R) :
     residueFieldAlgEquivOfSurjective hψ (residue R r) = ψ r := by
-  have hker : maximalIdeal R = RingHom.ker ψ := (ker_eq_maximalIdeal ψ.toRingHom hψ).symm
+  have hker : maximalIdeal R = RingHom.ker (ψ : R →+* L) :=
+    (ker_eq_maximalIdeal ψ.toRingHom hψ).symm
   -- `ResidueField R` is the quotient by `maximalIdeal R` with quotient map `residue R`; rewriting
   -- with `residue_def` would alter the dependent type, so pass to the quotient form directly.
   change Ideal.quotientKerAlgEquivOfSurjective hψ

@@ -40,8 +40,10 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 The intersection lemma (copyright 2026 Mei contributors, author Codex) is adapted
 from the same file at Mei commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
-The exposed-direction, equal-dimension and constant-height lemmas are adapted from the same
-file at Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The exposed-direction, equal-dimension, constant-height and supporting-facet lemmas are adapted
+from the same file at Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The common-facet lemma is adapted from `Mei/Geometry/Convex/Polyhedron/Face/Ridge.lean`
+at that commit.
 Original author: Codex. Original copyright: Mei contributors.
 -/
 
@@ -163,7 +165,95 @@ theorem eq_of_finrank_vectorSpan_eq [FiniteDimensional 𝕜 (vectorSpan 𝕜 P)]
     exact sub_eq_zero.mp (by simpa using hlin hv)
   exact (hz.2 y hy).trans_eq he.symm
 
+open Set Module in
+/-- Two distinct exposed faces of equal dimension intersect in a given nonempty facet of
+the first whenever the second contains that facet. -/
+theorem inter_eq_of_common_facet {G Q : Set V} [FiniteDimensional 𝕜 (vectorSpan 𝕜 P)]
+    (hF : IsExposed 𝕜 P F) (hG : IsExposed 𝕜 P G) (hQ : IsExposed 𝕜 F Q)
+    (hne : Q.Nonempty) (hQG : Q ⊆ G) (hFG : F ≠ G)
+    (hfd : finrank 𝕜 (vectorSpan 𝕜 F) = finrank 𝕜 (vectorSpan 𝕜 G))
+    (hqd : finrank 𝕜 (vectorSpan 𝕜 Q) + 1 = finrank 𝕜 (vectorSpan 𝕜 F)) :
+    F ∩ G = Q := by
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 F) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hF.subset)
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hG.subset)
+  have hsub := subset_inter hQ.subset hQG
+  have hne' := hne.mono hsub
+  have hI : IsExposed 𝕜 F (F ∩ G) := inter_comm G F ▸ hG.inter_of_subset hF.subset
+  -- If the intersection had full dimension in the first face, the two faces would agree.
+  have hlt : finrank 𝕜 (vectorSpan 𝕜 (F ∩ G)) < finrank 𝕜 (vectorSpan 𝕜 F) := by
+    refine lt_of_le_of_ne (Submodule.finrank_mono (vectorSpan_mono 𝕜 inter_subset_left))
+      fun he => hFG ?_
+    have hIF := hI.eq_of_finrank_vectorSpan_eq hne' he
+    have hFGsub : F ⊆ G := hIF ▸ inter_subset_right
+    exact (hF.mono hG.subset hFGsub).eq_of_finrank_vectorSpan_eq (hne.mono hQ.subset) hfd
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 (F ∩ G)) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 (inter_subset_left : F ∩ G ⊆ F))
+  have hle := Submodule.finrank_mono (vectorSpan_mono 𝕜 hsub)
+  exact ((hQ.mono inter_subset_left hsub).eq_of_finrank_vectorSpan_eq hne (by omega)).symm
+
+open Module in
+/-- An exposed facet is maximal among proper exposed subsets of its parent.
+
+Adapted from `Mei/Analysis/Convex/Exposed.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex. -/
+theorem eq_of_subset_of_finrank_add_one {G : Set V} (hF : IsExposed 𝕜 P F)
+    (hne : F.Nonempty)
+    (hdim : Module.finrank 𝕜 (vectorSpan 𝕜 F) + 1 = Module.finrank 𝕜 (vectorSpan 𝕜 P))
+    (hG : IsExposed 𝕜 P G) (hFG : F ⊆ G) (hproper : G ≠ P) : F = G := by
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 P) :=
+    FiniteDimensional.of_finrank_pos (by omega)
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hG.subset)
+  have hle := Submodule.finrank_mono (vectorSpan_mono 𝕜 hG.subset)
+  have hlt : Module.finrank 𝕜 (vectorSpan 𝕜 G) < Module.finrank 𝕜 (vectorSpan 𝕜 P) := by
+    have hneG : G.Nonempty := hne.mono hFG
+    have hneq : Module.finrank 𝕜 (vectorSpan 𝕜 G) ≠ Module.finrank 𝕜 (vectorSpan 𝕜 P) :=
+      fun he => hproper (hG.eq_of_finrank_vectorSpan_eq hneG he)
+    omega
+  have hlow := Submodule.finrank_mono (vectorSpan_mono 𝕜 hFG)
+  exact (hF.mono hG.subset hFG).eq_of_finrank_vectorSpan_eq hne (by omega)
+
 end AffineDimension
+
+section Facet
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V]
+  [ContinuousSMul ℝ V] {P F : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
+
+/-- If a supporting affine functional vanishes at a relative interior point of an exposed
+facet and is nonconstant along the ambient set, its zero level cuts out that facet. -/
+theorem eq_setOf_eq_zero_of_finrank_add_one (hF : IsExposed ℝ P F) {g : V →ᵃ[ℝ] ℝ}
+    (hd : Module.finrank ℝ (vectorSpan ℝ F) + 1 = Module.finrank ℝ (vectorSpan ℝ P))
+    {p : V} (hp : p ∈ intrinsicInterior ℝ F) (hp₀ : g p = 0) (hg : ∀ x ∈ P, g x ≤ 0)
+    (hne : ¬ vectorSpan ℝ P ≤ g.linear.ker) : F = {x ∈ P | g x = 0} := by
+  let G := {x ∈ P | g x = 0}
+  have hsub : F ⊆ G := by
+    intro x hx
+    have hz := TauCeti.eq_zero_of_nonneg_of_mem_intrinsicInterior (g := -g)
+      (fun y hy => by simpa using hg y (hF.subset hy)) hp (by simp [hp₀]) hx
+    exact ⟨hF.subset hx, by simpa using hz⟩
+  have hGP : G ⊆ P := fun _ hx => hx.1
+  have hFG : IsExposed ℝ G F := by
+    simpa only [Set.inter_eq_left.mpr hsub] using hF.inter_of_subset hGP
+  have hker : vectorSpan ℝ G ≤ g.linear.ker := by
+    intro v hv
+    apply LinearMap.mem_ker.mpr
+    simpa using (AffineMap.linear_eqOn_vectorSpan (g := AffineMap.const ℝ V 0)
+      (s := G) (fun _ hx => hx.2)) hv
+  have hspan := vectorSpan_mono ℝ hGP
+  have hlt : vectorSpan ℝ G < vectorSpan ℝ P :=
+    lt_of_le_of_ne hspan fun he => hne (he ▸ hker)
+  have : FiniteDimensional ℝ (vectorSpan ℝ G) :=
+    Submodule.finiteDimensional_of_le hspan
+  have hle := Submodule.finrank_lt_finrank_of_lt hlt
+  have hge := Submodule.finrank_mono (vectorSpan_mono ℝ hsub)
+  exact hFG.eq_of_finrank_vectorSpan_eq ⟨p, intrinsicInterior_subset hp⟩ (by omega)
+
+end Facet
 
 section IntrinsicInterior
 
