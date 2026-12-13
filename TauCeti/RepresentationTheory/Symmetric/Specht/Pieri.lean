@@ -36,6 +36,19 @@ namespace Nat.Partition
 open TauCeti Equiv ClassFunction
 
 open scoped Classical in
+/-- Pairing `χ^μ` against the sum of the Specht characters `χ^μ'` over the partitions satisfying
+`p` gives one if `μ` satisfies `p`, and zero otherwise. -/
+private theorem characterPairing_spechtCharacter_sum_filter {N : ℕ} (μ : N.Partition)
+    (p : N.Partition → Prop) :
+    characterPairing (ofCharacter (spechtModuleℂ μ).ρ)
+        (∑ μ' : N.Partition with p μ', ofCharacter (spechtModuleℂ μ').ρ) =
+      if p μ then 1 else 0 := by
+  rw [← spechtCharacterBasis_repr]
+  simp only [← spechtCharacterBasis_apply, map_sum, Module.Basis.repr_self, Finset.sum_apply',
+    Finsupp.single_apply]
+  simp
+
+open scoped Classical in
 /-- Inducing the external product of a Specht character with the trivial character adds a
 horizontal strip, with multiplicity one. -/
 theorem inductionProduct_spechtCharacter_trivial {n : ℕ} (ν : n.Partition) (r : ℕ) :
@@ -60,13 +73,7 @@ theorem characterPairing_inductionProduct_spechtCharacter_trivial {n : ℕ}
           (ofCharacter (Representation.trivial ℂ (Perm (Fin r)) ℂ))) =
       if (YoungDiagram.ofPartition μ).InterlacedBy (YoungDiagram.ofPartition ν)
         then 1 else 0 := by
-  rw [← stableSchurBasis_repr_stableFrobeniusCharacteristic,
-    stableFrobeniusCharacteristic_inductionProduct,
-    stableFrobeniusCharacteristic_spechtCharacter, stableFrobeniusCharacteristic_trivial,
-    stableSymmetricMul_stableSchur_stableHsymm]
-  simp only [map_sum, ← stableSchurBasis_apply, Module.Basis.repr_self]
-  simp only [Finset.sum_apply', Finsupp.single_apply]
-  simp
+  rw [inductionProduct_spechtCharacter_trivial, characterPairing_spechtCharacter_sum_filter]
 
 open scoped Classical in
 /-- Inducing the external product of the trivial character with a Specht character adds a
@@ -94,12 +101,6 @@ theorem characterPairing_inductionProduct_trivial_spechtCharacter (r : ℕ) {n :
           (ofCharacter (spechtModuleℂ ν).ρ)) =
       if (YoungDiagram.ofPartition μ).InterlacedBy (YoungDiagram.ofPartition ν)
         then 1 else 0 := by
-  rw [← stableSchurBasis_repr_stableFrobeniusCharacteristic,
-    stableFrobeniusCharacteristic_inductionProduct,
-    stableFrobeniusCharacteristic_spechtCharacter, stableFrobeniusCharacteristic_trivial,
-    stableSymmetricMul_stableHsymm_stableSchur]
-  simp only [map_sum, ← stableSchurBasis_apply, Module.Basis.repr_self]
-  simp only [Finset.sum_apply', Finsupp.single_apply]
-  simp
+  rw [inductionProduct_trivial_spechtCharacter, characterPairing_spechtCharacter_sum_filter]
 
 end Nat.Partition
