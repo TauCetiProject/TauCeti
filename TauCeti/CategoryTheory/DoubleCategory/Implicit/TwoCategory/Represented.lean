@@ -7,9 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.TwoCategory
-public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Singleton
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Adjunction
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Biequivalence
-public import TauCeti.CategoryTheory.DoubleCategory.Representation.Adjunction
 
 /-!
 # Represented implicit 2-functors and isomorphisms
@@ -306,15 +305,15 @@ theorem mapAdjunction_singletonAdjunctionEquiv_symm_heq
     {a b : R₁.GeneratorBicategory} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
     HEq (F.toStrictPseudofunctor.mapAdjunction (R₁.singletonAdjunctionEquiv.symm adj))
       (R₂.singletonAdjunctionEquiv.symm (hF.generatorPseudofunctor.mapAdjunction adj)) := by
-  have hn := hF.toDoubleFunctor.singletonPseudofunctor_naturality
-  rw [_root_.TauCeti.ImplicitTwoFunctor.toDoubleFunctor_mapHorizontalBicategory] at hn
-  have h := congr_arg_heq
-    (fun K : R₁.GeneratorBicategory ⥤ᵖ D₂.HorizontalBicategory ↦ K.mapAdjunction adj) hn
-  rw [Pseudofunctor.comp_mapAdjunction, Pseudofunctor.comp_mapAdjunction] at h
-  rw [HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply,
-    HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply]
-  -- Re-elaborate the composite pseudofunctor arrow types through the singleton wrappers.
-  convert! h using 1
+  have h := hF.toDoubleFunctor.map_singletonAdjunction (Bicategory.Adj.Hom.mk adj)
+  have hadj : HEq
+      (F.toDoubleFunctor.toStrictDoubleFunctor.mapHorizontalBicategory.mapAdjunction
+        (R₁.singletonPseudofunctor.mapAdjunction adj))
+      (R₂.singletonPseudofunctor.mapAdjunction
+        (hF.generatorPseudofunctor.mapAdjunction adj)) :=
+    congr_arg_heq Bicategory.Adj.Hom.adj h
+  rw [_root_.TauCeti.ImplicitTwoFunctor.toDoubleFunctor_mapHorizontalBicategory] at hadj
+  simpa only [HorizontalRepresentation.singletonAdjunctionEquiv_symm_apply] using hadj
 
 include hF in
 /-- Postcomposing the recursive comparison strong transformation `R₁.repComparisonStrongTrans`

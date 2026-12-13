@@ -54,7 +54,7 @@ each on its maximal domain. On an oriented boundaryless manifold:
 
 * `Δ_t` is self-adjoint (`TauCeti.L2Form.isSelfAdjoint_wittenLaplacian`) and nonnegative
   (`TauCeti.L2Form.inner_wittenLaplacian_self_nonneg`), so `-1` lies in its resolvent set
-  (`TauCeti.L2Form.neg_one_mem_resolventSet_wittenLaplacian`);
+  (`TauCeti.L2Form.neg_one_mem_continuousResolventSet_wittenLaplacian`);
 * its kernel consists of the `L²` forms annihilated by the weak Witten differential and the weak
   Witten codifferential (`TauCeti.L2Form.ker_wittenLaplacian_add_one_add_one`, with
   `TauCeti.L2Form.ker_wittenLaplacian_zero_add_one` and
@@ -575,11 +575,12 @@ theorem inner_wittenLaplacian_self_nonneg (o : Manifold.Orientation I M (Fin m))
 
 /-- **`1 + Δ_t` is invertible**: since the Witten Laplacian on `L²` forms is self-adjoint and
 nonnegative, `-1` lies in its resolvent set, on an oriented boundaryless Riemannian manifold. -/
-theorem neg_one_mem_resolventSet_wittenLaplacian (o : Manifold.Orientation I M (Fin m))
+theorem neg_one_mem_continuousResolventSet_wittenLaplacian (o : Manifold.Orientation I M (Fin m))
     (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m) :
-    (-1 : ℝ) ∈ (wittenLaplacian o f t hkl).resolventSet := by
-  simpa using (isSelfAdjoint_wittenLaplacian o f t hkl).ofReal_mem_resolventSet_of_lt (γ := 0)
-    (t := -1) (fun u ↦ by simpa using inner_wittenLaplacian_self_nonneg o f t hkl u) (by norm_num)
+    (-1 : ℝ) ∈ (wittenLaplacian o f t hkl).continuousResolventSet := by
+  simpa using (isSelfAdjoint_wittenLaplacian o f t hkl).ofReal_mem_continuousResolventSet_of_lt
+    (γ := 0) (t := -1) (fun u ↦ by simpa using inner_wittenLaplacian_self_nonneg o f t hkl u)
+    (by norm_num)
 
 /-- **The kernel of the Witten Laplacian on `L²` functions** is the kernel of the weak Witten
 differential, on an oriented boundaryless Riemannian manifold of positive dimension. -/
