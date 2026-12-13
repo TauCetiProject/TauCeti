@@ -54,7 +54,9 @@ namespace TauCeti.HopfModuleCat
 
 open BialgebraModule
 
-variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H]
+section Algebra
+
+variable {k : Type u} [Field k] {H : Type v} [Ring H] [Algebra k H]
 
 /-- A short complex of modules is short exact when it is identified, by `k`-linear equivalences
 commuting with its maps, with a short exact pair of `k`-linear maps. -/
@@ -72,6 +74,10 @@ theorem shortExact_of_ladder (S : ShortComplex (HopfModuleCat k H))
     ((Function.Exact.iff_of_ladder_linearEquiv h₁₂ h₂₃).1 hfg) ?_ ?_
   · exact Function.Injective.of_comp (f := e₂) (c₁₂ ▸ hf.comp e₁.injective)
   · exact Function.Surjective.of_comp_left (c₂₃ ▸ hg.comp e₂.surjective) e₃.injective
+
+end Algebra
+
+variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H]
 
 /-- **Tensoring on the left is exact.** Tensoring with a fixed module on the left carries a short
 exact sequence of modules over a bialgebra to a short exact sequence. -/
