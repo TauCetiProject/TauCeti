@@ -103,7 +103,7 @@ private theorem integral_mehlerIntegrand (x y : ℝ) (ρ : ℂ) (n : ℕ) :
     simp only [mehlerIntegrand, mul_pow]
     ring
   have hI : (I * ρ) ^ n * (-I) ^ n = ρ ^ n := by
-    rw [← mul_pow, show I * ρ * -I = ρ by ring_nf; rw [I_sq]; ring]
+    rw [← mul_pow, show I * ρ * -I = ρ by linear_combination (-ρ) * I_sq]
   simp_rw [h, integral_const_mul, integral_pow_mul_cexp_neg_sq_div_two_sub_I_mul]
   linear_combination (aeval (x : ℂ) (hermite n) / n ! * aeval (y : ℂ) (hermite n) *
     (Real.sqrt (2 * Real.pi) : ℂ) * cexp (-(y : ℂ) ^ 2 / 2)) * hI
@@ -121,9 +121,7 @@ private theorem hasSum_mehlerIntegrand (x y : ℝ) (ρ : ℂ) (s : ℝ) :
   · simp only [mehlerIntegrand]
   rw [← Complex.exp_add]
   congr 1
-  ring_nf
-  rw [I_sq]
-  ring
+  linear_combination (ρ ^ 2 * (s : ℂ) ^ 2 / 2) * I_sq
 
 /-- The Gaussian majorant of the series of norms of the Mehler integrands. -/
 private theorem tsum_norm_mehlerIntegrand_le (x y : ℝ) (ρ : ℂ) (s : ℝ) :
@@ -231,9 +229,7 @@ theorem hasSum_aeval_hermite_mul_aeval_hermite_mul_pow_div_factorial_of_norm_lt_
     rw [← Complex.exp_add]
     congr 1
     field_simp
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination 4 * (ρ * x - y) ^ 2 * I_sq
   have hsqrt : (Real.sqrt (2 * Real.pi) : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
   rw [hconst, hexp]
