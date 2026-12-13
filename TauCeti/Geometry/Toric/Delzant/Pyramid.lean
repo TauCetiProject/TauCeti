@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 public import TauCeti.Geometry.Toric.Delzant.Edge
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.Convex.Join
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.MeasureTheory.Measure.Lebesgue.Cone
 
@@ -274,6 +273,15 @@ theorem dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin [Fintype ι] [
 /-! ### Pyramids in any rank -/
 
 omit [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] in
+/-- For an integral basis `b` whose first vector is the normal `u j`, the coordinates of `y` in
+the dual basis are `⟨y, u j⟩` followed by the coordinates `⟨y, b (k + 1)⟩`. -/
+private theorem dualBasis_equivFun_eq_cons {n : ℕ} (hi : IsIntegralLattice i)
+    (b : Basis (Fin (n + 1)) ℤ N) {j : ι} (hb : b 0 = u j) (y : StrongDual ℝ V) :
+    (hi.dualBasis b).equivFun y = Fin.cons (y (i (u j))) (fun k : Fin n ↦ y (i (b k.succ))) := by
+  ext k
+  refine Fin.cases ?_ (fun k ↦ ?_) k <;> simp [hi.dualBasis_equivFun, hb]
+
+omit [MeasurableSpace (StrongDual ℝ V)] [BorelSpace (StrongDual ℝ V)] in
 /-- A facet read in the dual coordinates `⟨·, b (k + 1)⟩` of its hyperplane, for an integral
 basis `b` whose first vector is its normal, is closed, hence measurable: it is the preimage of the
 facet under the continuous map sending `z` to the point with coordinates `(c j, z)`. -/
@@ -289,9 +297,7 @@ private theorem measurableSet_image_facetFace {n : ℕ} (hi : IsIntegralLattice 
     · rintro ⟨y, hy, rfl⟩
       rw [mem_preimage, E.symm_apply_eq.2]
       · exact hy
-      ext k
-      refine Fin.cases ?_ (fun k ↦ ?_) k <;>
-        simp [E, hi.dualBasis_equivFun, hb, (mem_facetFace.1 hy).2 j rfl]
+      rw [dualBasis_equivFun_eq_cons hi b hb, (mem_facetFace.1 hy).2 j rfl]
     · ext k
       simpa [E, hi.dualBasis_equivFun] using congrFun (E.apply_symm_apply (Fin.cons (c j) z)) k.succ
   rw [hGF]
@@ -319,16 +325,15 @@ theorem dualMeasure_convexJoin_facetFace_eq_mul_volume {n : ℕ} (hi : IsIntegra
   set G : StrongDual ℝ V → Fin n → ℝ := fun y k ↦ y (i (b k.succ))
   set E := (hi.dualBasis b).equivFun
   set e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0
-  have hE (y : StrongDual ℝ V) : E y = Fin.cons (y (i (u j))) (G y) := by
-    ext k
-    refine Fin.cases ?_ (fun k ↦ ?_) k <;> simp [E, G, hi.dualBasis_equivFun, hb]
+  have hE (y : StrongDual ℝ V) : E y = Fin.cons (y (i (u j))) (G y) :=
+    dualBasis_equivFun_eq_cons hi b hb y
   -- The coordinates `y ↦ (⟨y, u j⟩, G y)` are linear, and carry the facet to `{c j} × G(F j)`.
   set L : StrongDual ℝ V →ₗ[ℝ] ℝ × (Fin n → ℝ) :=
     (LinearMap.proj 0 ∘ₗ E.toLinearMap).prod
       (LinearMap.pi (fun k : Fin n ↦ LinearMap.proj k.succ) ∘ₗ E.toLinearMap)
   have hL (y : StrongDual ℝ V) : L y = (y (i (u j)), G y) := by
     ext <;> simp [L, hE]
-  have heE : e ∘ E = L := by
+  have heE : (fun y ↦ e (E y)) = L := by
     ext y : 1
     simp [e, hL, hE]
   have hLF : L '' F = {c j} ×ˢ (G '' F) := by
@@ -347,7 +352,7 @@ theorem dualMeasure_convexJoin_facetFace_eq_mul_volume {n : ℕ} (hi : IsIntegra
     hi.dualMeasure_preimage_dualBasis_equivFun,
     ← preimage_image_eq (E '' convexJoin ℝ {x₀} F) e.injective,
     (volume_preserving_piFinSuccAbove (fun _ ↦ ℝ) 0).measure_preimage_equiv, image_image,
-    show (fun y ↦ e (E y)) = L from heE, hLP, hLF, Measure.volume_eq_prod,
+    heE, hLP, hLF, Measure.volume_eq_prod,
     Measure.volume_prod_convexJoin_singleton_singleton_prod _ _ _
       (measurableSet_image_facetFace hi b hb), hL, finrank_fin_fun,
     abs_sub_comm]
