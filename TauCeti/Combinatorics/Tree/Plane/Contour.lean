@@ -54,10 +54,6 @@ def contour : PlaneTree α → List ℕ
 @[simp] theorem contour_leaf (a : α) : (leaf a).contour = [0] := by
   simp [leaf_def]
 
-private theorem contour_ne_nil (t : PlaneTree α) : t.contour ≠ [] := by
-  cases t
-  simp
-
 /-- The contour begins at the root, at height zero. -/
 @[simp] theorem head?_contour (t : PlaneTree α) : t.contour.head? = some 0 := by
   cases t
@@ -70,10 +66,8 @@ private theorem contour_ne_nil (t : PlaneTree α) : t.contour ≠ [] := by
   induction ts with
   | nil => simp
   | cons s ts ih =>
-    simp only [List.flatMap_cons, List.append_assoc]
-    change ((0 :: s.contour.map Nat.succ) ++
-      (0 :: ts.flatMap fun t : PlaneTree α ↦ t.contour.map Nat.succ ++ [0])).getLast? = some 0
-    rw [List.getLast?_append_cons]
+    simp only [List.flatMap_cons]
+    rw [List.append_assoc, List.singleton_append, ← List.cons_append, List.getLast?_append_cons]
     exact ih
 
 private theorem length_contour_add_one (t : PlaneTree α) :
@@ -118,9 +112,8 @@ private theorem isChain_contour_blocks (cs : List (List ℕ))
       have hy' : 1 = y := by simpa [hhead] using hy
       subst y
       exact Or.inl rfl
-    simp only [List.flatMap_cons, List.append_assoc]
-    change ((0 :: c.map Nat.succ) ++
-      (0 :: cs.flatMap fun d : List ℕ ↦ d.map Nat.succ ++ [0])).IsChain _
+    simp only [List.flatMap_cons]
+    rw [List.append_assoc, List.singleton_append, ← List.cons_append]
     apply hprefix.append htail
     intro x hx y hy
     have hx' : 1 = x := by simpa [List.getLast?_cons, hlast] using hx
@@ -143,44 +136,40 @@ theorem isChain_contour (t : PlaneTree α) :
       exact ⟨ih s hs, head?_contour s, getLast?_contour s⟩
     simpa only [List.flatMap_map, Function.comp_def] using isChain_contour_blocks _ hcs
 
-private theorem foldr_max_flatMap {β : Type*} (f : β → List ℕ) (ts : List β) :
-    (ts.flatMap f).foldr max 0 = (ts.map fun t ↦ (f t).foldr max 0).foldr max 0 := by
-  induction ts with
-  | nil => rfl
-  | cons t ts ih =>
-    simp only [List.flatMap_cons, List.foldr_append, List.map_cons, List.foldr_cons, ih]
-    simpa only [Nat.zero_max] using
-      (List.foldr_assoc (op := max) (l := f t) (a₁ := 0)
-        (a₂ := (ts.map fun t ↦ (f t).foldr max 0).foldr max 0))
-
-private theorem foldr_max_map_succ_cons (a : ℕ) (as : List ℕ) :
-    ((a :: as).map Nat.succ).foldr max 0 = (a :: as).foldr max 0 + 1 := by
-  induction as generalizing a with
-  | nil => simp
-  | cons b bs ih =>
-    rw [List.map_cons, List.foldr_cons, List.foldr_cons]
-    rw [ih b]
-    simp [Nat.succ_eq_add_one]
-
-private theorem foldr_max_block_of_ne_nil (as : List ℕ) (has : as ≠ []) :
-    (as.map Nat.succ ++ [0]).foldr max 0 = as.foldr max 0 + 1 := by
-  rw [List.foldr_append]
-  simp only [List.foldr_cons, List.foldr_nil, max_self]
-  obtain ⟨a, as, rfl⟩ := List.exists_cons_of_ne_nil has
-  exact foldr_max_map_succ_cons a as
+private theorem max_child_contour (t : PlaneTree α) :
+    (t.contour.map Nat.succ ++ [0]).foldr max 0 = t.contour.foldr max 0 + 1 := by
+  obtain ⟨depths, hdepths⟩ := List.head?_eq_some_iff.mp (head?_contour t)
+  rw [hdepths]
+  simp only [List.map_cons, List.foldr_append, List.foldr_cons, List.foldr_nil,
+    Nat.max_self, Nat.zero_max]
+  rw [max_comm 1]
+  rw [← List.foldr_assoc (op := max) (a₁ := (0 : ℕ)), Nat.zero_max, List.foldr_map]
+  exact List.foldr_hom Nat.succ (g₁ := max) (g₂ := fun a b ↦ max a.succ b)
+    (l := depths) (init := 0) Nat.succ_max_succ
 
 /-- The largest height reached by the contour is the scalar height of the tree. -/
 @[simp] theorem foldr_max_contour (t : PlaneTree α) :
     t.contour.foldr max 0 = t.height := by
   induction t with
   | step a ts ih =>
-    rw [contour_node, List.foldr_cons, Nat.zero_max, foldr_max_flatMap, height_node]
-    have hmap : ts.map (fun t ↦ (t.contour.map Nat.succ ++ [0]).foldr max 0) =
-        ts.map (fun t ↦ t.height + 1) := by
-      apply List.map_congr_left
-      intro s hs
-      rw [foldr_max_block_of_ne_nil s.contour (contour_ne_nil s), ih s hs]
-    rw [hmap]
+    rw [contour_node, List.foldr_cons, Nat.zero_max, height_node]
+    induction ts with
+    | nil => rfl
+    | cons s ts hts =>
+      have htail := hts (fun t ht ↦ ih t (List.mem_cons_of_mem _ ht))
+      simp only [List.flatMap_cons, List.map_cons, List.foldr_cons]
+      rw [List.foldr_append]
+      let tail := (ts.flatMap (fun t ↦ t.contour.map Nat.succ ++ [0])).foldr max 0
+      calc
+        (s.contour.map Nat.succ ++ [0]).foldr max tail =
+            max ((s.contour.map Nat.succ ++ [0]).foldr max 0) tail := by
+          simpa only [Nat.zero_max] using
+            (List.foldr_assoc (op := max) (l := s.contour.map Nat.succ ++ [0])
+              (a₁ := 0) (a₂ := tail))
+        _ = _ := by
+          rw [max_child_contour, ih s List.mem_cons_self]
+          dsimp [tail]
+          rw [htail]
 
 end PlaneTree
 
@@ -204,6 +193,11 @@ theorem contour_eq_flatMap (f : PlaneForest α) :
 @[simp] theorem contour_cons (t : PlaneTree α) (f : PlaneForest α) :
     contour (t :: f) = t.contour ++ contour f := by
   simp [contour]
+
+/-- Appending forests concatenates their contours. -/
+@[simp] theorem contour_append (f g : PlaneForest α) :
+    contour (f ++ g) = contour f ++ contour g := by
+  simp only [contour_eq_flatMap, List.flatMap_append]
 
 end PlaneForest
 
