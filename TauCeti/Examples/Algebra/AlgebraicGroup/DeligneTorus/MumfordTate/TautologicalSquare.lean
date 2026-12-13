@@ -185,7 +185,7 @@ theorem blockPoint_commute :
 on `X₀₀ - X₂₂`, which lies in its ideal. -/
 theorem not_mumfordTateHopfIdeal_tautologicalSquareComodule_le_ker_blockPoint :
     ¬ (mumfordTateHopfIdeal hsq).toIdeal ≤
-      RingHom.ker (generalLinearToPoint 4 blockPoint).ofConv := by
+      RingHom.ker ((generalLinearToPoint (R := ℚ) 4 blockPoint).ofConv : _ →+* ℚ) := by
   intro h
   have := h (genericMatrix_sub_mem_mumfordTateHopfIdeal_tautologicalSquareComodule 0 0)
   rw [RingHom.mem_ker] at this

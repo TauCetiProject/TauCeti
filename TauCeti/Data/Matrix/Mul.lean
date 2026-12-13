@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Data.Matrix.Mul
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Data.Matrix.Basic
@@ -103,6 +103,8 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
+* `Matrix.map_map_algebraMap_mul_mul_map_algebraMap`: an `R`-algebra morphism applied entrywise
+  to `F * u * G`, for `F` and `G` with entries in `R`, only changes `u`.
 * `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
@@ -443,6 +445,16 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   ext i j
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
+
+/-- Applying an `R`-algebra morphism `ψ` entrywise to `F * u * G`, for `F` and `G` with entries
+in `R`, only changes the middle factor `u`. -/
+theorem map_map_algebraMap_mul_mul_map_algebraMap {R C B F l m n o : Type*} [CommSemiring R]
+    [Semiring C] [Algebra R C] [Semiring B] [Algebra R B] [FunLike F C B] [AlgHomClass F R C B]
+    [Fintype m] [Fintype n] (ψ : F) (P : Matrix l m R) (u : Matrix m n C) (Q : Matrix n o R) :
+    (P.map (algebraMap R C) * u * Q.map (algebraMap R C)).map ψ =
+      P.map (algebraMap R B) * u.map ψ * Q.map (algebraMap R B) := by
+  ext i j
+  simp [Matrix.mul_apply, map_sum, AlgHomClass.commutes]
 
 omit [Fintype n] in
 /-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/

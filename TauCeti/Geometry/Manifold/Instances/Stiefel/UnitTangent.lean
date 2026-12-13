@@ -147,7 +147,8 @@ private theorem continuous_frame :
   · -- `NormedSpace.fromTangentSpace` is definitionally the identity on `E`, identifying
     -- `TangentSpace 𝓘(ℝ, E) p.proj` with `E` in the equality below.
     exact hT.congr fun p ↦
-      ((mvfderiv_apply_eq_mfderiv_apply _ p.proj p.snd).trans tangentMap_snd.symm).symm
+      (((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ p.proj p.snd).trans
+        (NormedSpace.fromTangentSpace_apply _ _)).trans tangentMap_snd.symm).symm
 
 /-- **The unit tangent bundle of the round sphere is the Stiefel manifold of orthonormal pairs.**
 A unit tangent vector `w` of the round sphere `Sⁿ` of `E` at `x` goes to the orthonormal pair
@@ -183,7 +184,8 @@ theorem mfderiv_sphereUnitTangentHomeomorphStiefel_symm_apply (v : stiefel E 2) 
     mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E)
         ((sphereUnitTangentHomeomorphStiefel (n := n)).symm v).val.proj
         ((sphereUnitTangentHomeomorphStiefel (n := n)).symm v).val.snd = v.val 1 := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply]
   exact congr_fun congr($(sphereUnitTangentHomeomorphStiefel.apply_symm_apply v).val) 1
 
 attribute [local instance] finrank_euclideanSpace_fin_succ_fact
@@ -234,6 +236,7 @@ theorem mfderiv_sphereUnitTangentHomeomorphSpecialOrthogonalGroup_symm_apply
     ((B : Matrix (Fin 3) (Fin 3) ℝ).col 1))
     (sphereUnitTangentHomeomorphSpecialOrthogonalGroup.apply_symm_apply A)
   simp only [coe_sphereUnitTangentHomeomorphSpecialOrthogonalGroup_apply, ofFrame_col_one] at h
-  rw [← h, toLp_ofLp, mvfderiv_apply_eq_mfderiv_apply]
+  rw [← h, toLp_ofLp, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 end TauCeti

@@ -108,6 +108,23 @@ theorem signedWeightedBoundaryOnGenerator_def (w : PlumbingCube V → ℤ) (C : 
               (X ^ (w C - w (C.upperFace v v.property)).toNat)) :=
   (rfl)
 
+/-- The oriented weighted boundary of a cube as a sum over its directions, with the lower face
+`(x, S \ v)` and the upper face `(x + E_v, S \ v)` in each direction `v` written out. -/
+theorem signedWeightedBoundaryOnGenerator_eq_sum (w : PlumbingCube V → ℤ) (C : PlumbingCube V) :
+    signedWeightedBoundaryOnGenerator R w C =
+      ∑ v ∈ C.directions, (-1 : R[X]) ^ C.directionIndex v •
+        (Finsupp.single ⟨C.base, C.directions.erase v⟩
+            (X ^ (w C - w ⟨C.base, C.directions.erase v⟩).toNat) -
+          Finsupp.single ⟨C.base + Pi.single v 1, C.directions.erase v⟩
+            (X ^ (w C - w ⟨C.base + Pi.single v 1, C.directions.erase v⟩).toNat)) := by
+  rw [signedWeightedBoundaryOnGenerator_def]
+  refine Eq.trans ?_ (Finset.sum_attach C.directions _)
+  refine Finset.sum_congr rfl fun ⟨v, hv⟩ _ => ?_
+  have hl : C.lowerFace v hv = ⟨C.base, C.directions.erase v⟩ := by ext1 <;> simp
+  have hu : C.upperFace v hv = ⟨C.base + Pi.single v 1, C.directions.erase v⟩ := by
+    ext1 <;> simp
+  rw [hl, hu]
+
 /-- The `R[U]`-linear oriented weighted boundary on the plumbing chains with coefficients in
 `R[U]`. -/
 noncomputable def signedWeightedBoundary (w : PlumbingCube V → ℤ) :

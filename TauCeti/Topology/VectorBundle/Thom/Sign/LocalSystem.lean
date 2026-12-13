@@ -140,7 +140,6 @@ def fiberThomPairSignLocalSystemIso (b : B) (o : Orientation ℝ (E b) ι) :
 /-- Evaluating `TauCeti.fiberThomPairSignLocalSystemIso` at a point `v` of the fibre pair evaluates
 the fibre of `o(E)` at the orientation `o` (after rewriting along
 `TauCeti.thomPairSignLocalSystem_def`). -/
-@[simp]
 theorem fiberThomPairSignLocalSystemIso_hom_app_apply (b : B) (o : Orientation ℝ (E b) ι)
     (v : FundamentalGroupoid
       (TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).fst)

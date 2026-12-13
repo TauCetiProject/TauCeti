@@ -108,7 +108,7 @@ need not be a probability measure, or even finite. -/
 theorem ae_hittingAfter_ne_top_of_finite [Finite S] (κ : Kernel S S) [IsMarkovKernel κ]
     {A : Set S} (hA : MeasurableSet A) (hreach : ∀ x, ∃ n, 0 < (κ ^ n) x A)
     (ν : Measure S) :
-    ∀ᵐ w ∂markovChainLaw ν κ, hittingAfter (fun n w => w n) A 0 w ≠ ⊤ := by
+    ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w A 0 ≠ ⊤ := by
   have hB : MeasurableSet {w : ℕ → S | ∀ n, w n ∉ A} :=
     MeasurableSet.univ_pi' fun _ : ℕ => hA.compl
   -- Mix the point-started conclusions over the arbitrary initial measure.
@@ -117,9 +117,9 @@ theorem ae_hittingAfter_ne_top_of_finite [Finite S] (κ : Kernel S S) [IsMarkovK
     (by
       convert hB.compl using 1
       ext w
-      simp [hittingAfter_eq_top_iff])
+      simp [Function.hittingAfter_eq_top_iff])
   exact ae_of_all _ fun x => by
-    simpa [ae_iff, hittingAfter_eq_top_iff] using
+    simpa [ae_iff, Function.hittingAfter_eq_top_iff] using
       markovChainKernel_forall_notMem_eq_zero hA hreach x
 
 end ProbabilityTheory.Kernel
@@ -135,12 +135,12 @@ that is accessible with positive probability from every state. -/
 theorem ae_hittingAfter_ne_top_of_finite
     (h : HasLaw (fun ω n => X n ω) (markovChainLaw ν κ) μ)
     {A : Set S} (hA : MeasurableSet A) (hreach : ∀ x, ∃ n, 0 < (κ ^ n) x A) :
-    ∀ᵐ ω ∂μ, hittingAfter X A 0 ω ≠ ⊤ := by
-  have hm : MeasurableSet {w : ℕ → S | hittingAfter (fun n w => w n) A 0 w ≠ ⊤} := by
+    ∀ᵐ ω ∂μ, Function.hittingAfter (X · ω) A 0 ≠ ⊤ := by
+  have hm : MeasurableSet {w : ℕ → S | Function.hittingAfter w A 0 ≠ ⊤} := by
     convert MeasurableSet.iUnion (fun n : ℕ => hA.preimage (measurable_pi_apply n)) using 1
     ext w
-    simp [hittingAfter_eq_top_iff]
-  simpa only [ne_eq, hittingAfter_eq_top_iff] using
+    simp [Function.hittingAfter_eq_top_iff]
+  simpa only [ne_eq, Function.hittingAfter_eq_top_iff] using
     (h.ae_iff (measurableSet_setOfPred.1 hm)).2
       (κ.ae_hittingAfter_ne_top_of_finite hA hreach ν)
 
