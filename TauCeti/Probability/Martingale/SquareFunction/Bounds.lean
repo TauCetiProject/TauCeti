@@ -101,6 +101,18 @@ variable {Ω H : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {F : Filtration ℕ m} [SigmaFinite (μ.trim (F.le 0))] {f : ℕ → Ω → H}
 
+private theorem eLpNorm_le_hilbert_coeff_mul {E : Type*} [TopologicalSpace E] [ENorm E]
+    {g : Ω → E} {a : ℝ≥0∞} {p : ℝ} (hp : 1 < p)
+    (h : MemLp g (.ofReal p) μ →
+      a ≤ .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm g (.ofReal p) μ) :
+    a ≤ .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm g (.ofReal p) μ := by
+  by_cases hg : eLpNorm g (.ofReal p) μ = ∞
+  · have hC : ENNReal.ofReal (max p (Real.conjExponent p) - 1) ≠ 0 :=
+      (ENNReal.ofReal_pos.2 (sub_pos.2 (hp.trans_le (le_max_left _ _)))).ne'
+    simp [hg, hC]
+  exact h ((memLp_iff_eLpNorm_of_ne_zero
+    (ENNReal.ofReal_pos.2 (zero_lt_one.trans hp)).ne').2 (lt_top_iff_ne_top.2 hg))
+
 /-- **Hilbert square-function upper estimate.** At every `p > 1`, the Lᵖ seminorm of
 the square function, including the initial value, is at most
 `max p (Real.conjExponent p) - 1` times that of the terminal value. The measure may be
@@ -109,17 +121,12 @@ theorem eLpNorm_jumpNorm_two_le (hf : MartingaleOnCover f F μ) {p : ℝ} (hp : 
     {n : ℕ} :
     eLpNorm (jumpNorm f n 2) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
-  by_cases hfn : eLpNorm (f n) (.ofReal p) μ = ∞
-  · have hC : ENNReal.ofReal (max p (Real.conjExponent p) - 1) ≠ 0 :=
-      (ENNReal.ofReal_pos.2 (sub_pos.2 (hp.trans_le (le_max_left _ _)))).ne'
-    simp [hfn, hC]
-  have hp₁ : 1 ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp.le
+  refine eLpNorm_le_hilbert_coeff_mul hp fun hfn ↦ ?_
+  have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.2 hp.le
   have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ := by
     have : SigmaFinite (μ.trim (F.le j)) :=
       sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))
-    exact hf.memLp_of_le hj hp₁
-      ((memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (zero_lt_one.trans_le hp₁))).2
-        (lt_top_iff_ne_top.2 hfn))
+    exact hf.memLp_of_le hj hp₁ hfn
   simpa only [ENNReal.ofNNReal_toNNReal] using
     (martingaleCotypeBound_hilbert H hp).eLpNorm_jumpNorm_le_of_martingaleOnCover
       (by norm_num) hp.le hf hL
@@ -132,30 +139,10 @@ theorem eLpNorm_le_jumpNorm_two (hf : MartingaleOnCover f F μ) {p : ℝ} (hp : 
     {n : ℕ} :
     eLpNorm (f n) (.ofReal p) μ ≤
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (jumpNorm f n 2) (.ofReal p) μ := by
-  by_cases hJ : eLpNorm (jumpNorm f n 2) (.ofReal p) μ = ∞
-  · have hC : ENNReal.ofReal (max p (Real.conjExponent p) - 1) ≠ 0 :=
-      (ENNReal.ofReal_pos.2 (sub_pos.2 (hp.trans_le (le_max_left _ _)))).ne'
-    simp [hJ, hC]
-  have hp₁ : 1 ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp.le
-  have hJL : MemLp (jumpNorm f n 2) (.ofReal p) μ :=
-    (memLp_iff_eLpNorm_of_ne_zero (ne_of_gt (zero_lt_one.trans_le hp₁))).2
-      (lt_top_iff_ne_top.2 hJ)
-  have hm (j : ℕ) : AEStronglyMeasurable (f j) μ :=
-    ((hf.stronglyAdapted j).mono (F.le j)).aestronglyMeasurable
-  have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ := by
-    induction j with
-    | zero =>
-      exact hJL.mono'_eNorm (hm 0) (.of_forall fun ω ↦ by
-        simpa only [jumpTerm_zero] using
-          (jumpTerm_le_jumpMax f (Nat.zero_le n) ω).trans
-            (jumpMax_le_jumpNorm f n (s := 2) (by norm_num) ω))
-    | succ j ih =>
-      have hd : MemLp (f (j + 1) - f j) (.ofReal p) μ :=
-        hJL.mono'_eNorm ((hm _).sub (hm _)) (.of_forall fun ω ↦ by
-          simpa only [jumpTerm_succ, Pi.sub_apply] using
-            (jumpTerm_le_jumpMax f hj ω).trans
-              (jumpMax_le_jumpNorm f n (s := 2) (by norm_num) ω))
-      simpa only [add_sub_cancel] using (ih (Nat.le_of_succ_le hj)).add hd
+  refine eLpNorm_le_hilbert_coeff_mul hp fun hJ ↦ ?_
+  have hL (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ :=
+    hJ.of_jumpNorm (by norm_num)
+      (fun k _ ↦ ((hf.stronglyAdapted k).mono (F.le k)).aestronglyMeasurable) hj
   simpa only [ENNReal.ofNNReal_toNNReal] using
     (martingaleTypeBound_hilbert H hp).eLpNorm_le_of_martingaleOnCover
       (by norm_num) hp.le hf hL
