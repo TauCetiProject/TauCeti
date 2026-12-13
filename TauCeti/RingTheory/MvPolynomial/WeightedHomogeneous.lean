@@ -45,7 +45,8 @@ weight `n`; integer weights give Laurent polynomials. Specialising `T` to an
 element `t` with pairwise distinct powers multiplies the coefficient of each monomial by `t` to the
 power of its weight, so a polynomial that this substitution multiplies by `t ^ n` is weighted
 homogeneous of weight `n`. Conversely, scaling the coordinates `x i` of a point by `c ^ w i`
-scales the value of a polynomial of weight `n` by `c ^ n`.
+scales the value of a polynomial of weight `n` by `c ^ n`. Mapping the coefficients preserves
+weighted homogeneity, and an injective coefficient map also reflects it.
 
 Evaluating at a point is the substitution of constants. A weighted homogeneous polynomial of
 nonzero weight vanishes wherever its variables of nonzero weight vanish, and the value of one of
@@ -116,6 +117,8 @@ with a finite degree sublevel, the piece of that degree is a finitely generated 
   when the powers of `t` are pairwise distinct.
 * `MvPolynomial.IsWeightedHomogeneous.aeval_pow_mul`: multiplying each coordinate `x i` by
   `c ^ w i` multiplies the value of a polynomial of weight `m` by `c ^ m`.
+* `MvPolynomial.IsWeightedHomogeneous.map`, `MvPolynomial.isWeightedHomogeneous_map_iff`:
+  coefficient maps preserve weighted homogeneity, and injective ones reflect it.
 * `MvPolynomial.coeff_aeval_single`: for weights in an additive commutative monoid `M`, the
   coefficient of `T ^ n` in the substitution `X i ↦ x i * T ^ w i` into `A[M]` is the value at `x`
   of the weighted homogeneous component of weight `n`.
@@ -433,6 +436,18 @@ theorem IsWeightedHomogeneous.rescale {M : Type*} [AddCommMonoid M] {w : σ → 
     {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (a : σ → R) :
     (MvPolynomial.rescale a φ).IsWeightedHomogeneous w m :=
   fun _ hd ↦ hφ (mem_support_iff.mp (support_rescale_subset a φ (mem_support_iff.mpr hd)))
+
+/-- Mapping the coefficients can only shrink supports, so it preserves weighted homogeneity. -/
+theorem IsWeightedHomogeneous.map {S M : Type*} [CommSemiring S] [AddCommMonoid M] {w : σ → M}
+    {φ : MvPolynomial σ R} {m : M} (hφ : φ.IsWeightedHomogeneous w m) (f : R →+* S) :
+    (MvPolynomial.map f φ).IsWeightedHomogeneous w m := fun d hd ↦
+  hφ fun h ↦ hd (by rw [coeff_map, h, map_zero])
+
+/-- An injective coefficient map preserves and reflects weighted homogeneity. -/
+theorem isWeightedHomogeneous_map_iff {S M : Type*} [CommSemiring S] [AddCommMonoid M]
+    {w : σ → M} {φ : MvPolynomial σ R} {m : M} {f : R →+* S} (hf : Function.Injective f) :
+    (MvPolynomial.map f φ).IsWeightedHomogeneous w m ↔ φ.IsWeightedHomogeneous w m :=
+  ⟨fun h d hd ↦ h (by rwa [coeff_map, ne_eq, map_eq_zero_iff f hf]), fun h ↦ h.map f⟩
 
 section Eval
 
