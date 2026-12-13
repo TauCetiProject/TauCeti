@@ -171,20 +171,9 @@ theorem mem_range_haarProjection_iff (n : ℕ) (f : Lp E p (volume : Measure I))
 /-- The kernel of the constant Haar projection consists exactly of mean-zero functions. -/
 theorem haarProjection_zero_eq_zero_iff (f : Lp E p (volume : Measure I)) :
     haarProjection 𝕜 E p 0 f = 0 ↔ ∫ x, f x = 0 := by
-  constructor
-  · intro h
-    have hc := haarCoeff_haarProjection (𝕜 := 𝕜) 0 0 f
-    have hz : haarCoeff (0 : Lp E p (volume : Measure I)) 0 = 0 := by
-      rw [haarCoeff_congr_ae (Lp.coeFn_zero E p volume), haarCoeff_zero]
-      exact integral_zero _ _
-    rw [h, hz] at hc
-    simpa only [ite_true, haarCoeff_zero] using hc.symm
-  · intro h
-    apply Lp.ext
-    exact (haarProjection_ae_eq (𝕜 := 𝕜) 0 f).trans
-      (by
-        filter_upwards [Lp.coeFn_zero E p volume] with x hx
-        simpa only [haarCoeff_zero, h, smul_zero, Pi.zero_apply] using hx.symm)
+  rw [Lp.eq_zero_iff_ae_eq_zero, (haarProjection_ae_eq (𝕜 := 𝕜) 0 f).congr_left]
+  simp only [haarFun_zero, Pi.one_apply, one_smul, haarCoeff_zero, Pi.zero_apply,
+    Filter.EventuallyEq, Filter.eventually_const]
 
 /-- The closed span of the cancellative Haar ranges is the kernel of the mean projection.
 Together with `haarProjection_zero_eq_zero_iff`, this identifies that span with the
