@@ -122,6 +122,19 @@ lemma cochainComplexPullback_comp (g : Y ⟶ Z) (L : LocalCoefficientSystem.{u, 
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← Functor.map_comp_assoc,
     cochainsPullback_comp]
 
+variable {f} in
+/-- Restricting cochains along `g` and then along `f` is restricting them along a map `h` equal to
+`f ≫ g`, read in the coefficients pulled back along `h`. -/
+lemma cochainComplexPullback_comp_eqToHom {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h)
+    (L : LocalCoefficientSystem.{u, v, w} R Z)
+    (e : (pullback f.hom).obj ((pullback g.hom).obj L) = (pullback h.hom).obj L) :
+    cochainComplexPullback g L ≫ cochainComplexPullback f _ ≫
+        cochainComplexCoefficientMap (eqToHom e) = cochainComplexPullback h L := by
+  subst hfg
+  rw [← cochainComplexPullback_comp_assoc, pullbackCompIso_hom_app_eq_eqToHom,
+    ← cochainComplexCoefficientMap_comp, eqToHom_trans, eqToHom_refl,
+    cochainComplexCoefficientMap_id, Category.comp_id]
+
 /-- Pullback of cochains along a monomorphism is surjective in every degree: a cochain on the
 simplices of `X` extends by zero to the other simplices of `Y`. -/
 theorem cochainComplexPullback_f_surjective [Mono f] (n : ℕ) :

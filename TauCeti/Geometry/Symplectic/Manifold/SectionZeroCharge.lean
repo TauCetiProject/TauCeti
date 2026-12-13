@@ -143,7 +143,7 @@ theorem sectionZeroCharge_eq_zeroCharge {σ : C(𝔻, Y)} {g : 𝔻 → Y} {φ :
     have ha1 : a z = A z 1 := rfl
     have h2 : A z (c z) = c z * A z 1 := by
       simpa using (A z).map_smul (c z) 1
-    rw [(ψ z).injective (TotalSpace.mk_inj.1 h), ContinuousMap.mul_apply, h2, ha1, mul_comm]
+    rw [(ψ z).injective (TotalSpace.mk_inj.1 h), mul_apply, h2, ha1, mul_comm]
   -- By definition, the zero charge is computed in the chosen frame `ψ`.
   have hdef : α.sectionZeroCharge σ = (ContinuousMap.id ℂ).zeroCharge c' := rfl
   rw [hdef, hac]

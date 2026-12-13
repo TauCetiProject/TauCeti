@@ -108,6 +108,17 @@ theorem wordSpan_le_iff {e : S → A} {deg : S → Γ} (n : Γ) (p : Submodule R
   rw [wordSpan_def, Submodule.span_le]
   exact ⟨fun h l hl => h ⟨l, hl, rfl⟩, by rintro h _ ⟨l, hl, rfl⟩; exact h l hl⟩
 
+/-- An algebra homomorphism that kills the generators kills every word span of nonzero degree. -/
+theorem _root_.AlgHom.eq_zero_of_mem_wordSpan {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) {e : S → A} (hf : ∀ i, f (e i) = 0)
+    {deg : S → Γ} {n : Γ} (hn : n ≠ 0) {x : A} (hx : x ∈ wordSpan R e deg n) : f x = 0 := by
+  refine (wordSpan_le_iff n (LinearMap.ker f.toLinearMap)).mpr ?_ hx
+  intro w hw
+  rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+  cases w with
+  | nil => exact (hn (by simpa using hw.symm)).elim
+  | cons i w => simp [hf]
+
 /-- A word in `e` lies in the `wordSpan` piece indexed by its total `deg`-degree. -/
 theorem prod_mem_wordSpan (e : S → A) (deg : S → Γ) (l : List S) :
     (l.map e).prod ∈ wordSpan R e deg (l.map deg).sum :=
@@ -134,6 +145,20 @@ theorem wordSpan_induction {e : S → A} {deg : S → Γ} {n : Γ} {x : A}
 theorem mem_wordSpan_self (e : S → A) (deg : S → Γ) (s : S) :
     e s ∈ wordSpan R e deg (deg s) := by
   simpa using prod_mem_wordSpan e deg [s]
+
+/-- The image of a word span under an algebra homomorphism is the word span of the images
+of its generators, with the same degrees. -/
+theorem _root_.AlgHom.map_wordSpan {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) (e : S → A) (deg : S → Γ) (n : Γ) :
+    (wordSpan R e deg n).map f.toLinearMap = wordSpan R (f ∘ e) deg n := by
+  rw [wordSpan_def, Submodule.map_span, wordSpan_def]
+  congr 1
+  ext b
+  constructor
+  · rintro ⟨_, ⟨l, hl, rfl⟩, rfl⟩
+    exact ⟨l, hl, by simp only [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]⟩
+  · rintro ⟨l, hl, rfl⟩
+    exact ⟨_, ⟨l, hl, rfl⟩, by simp only [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]⟩
 
 /-- If an algebra endomorphism scales each generator by the character of its degree, it acts
 on each word span by the character of the total degree. -/

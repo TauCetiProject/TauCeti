@@ -132,7 +132,7 @@ theorem exists_mem_convexHull_dist_le_mul_sqrt {S : Finset E} (hS : S.Nonempty) 
   have hzS (i : ι) : z i ∈ S ∧ dist (z i) c = R := Finset.mem_filter.1 (hzF ⟨i, rfl⟩)
   -- At most `d + 1` affinely independent points of `S`.
   have : FiniteDimensional ℝ (vectorSpan ℝ (S : Set E)) :=
-    finiteDimensional_vectorSpan_of_finite ℝ S.finite_toSet
+    finite_vectorSpan_of_finite ℝ S.finite_toSet
   have hk : Fintype.card ι ≤ finrank ℝ (vectorSpan ℝ (S : Set E)) + 1 :=
     hz.card_le_finrank_succ.trans <| Nat.add_le_add_right (Submodule.finrank_mono
       (vectorSpan_mono ℝ (Set.range_subset_iff.2 fun i ↦ (hzS i).1))) 1

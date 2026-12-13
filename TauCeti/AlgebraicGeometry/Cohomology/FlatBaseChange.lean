@@ -324,6 +324,17 @@ theorem bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend (M :
   simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact (LinearEquiv.bijective _).comp (h₁.comp (h₂.comp (LinearEquiv.bijective _)))
 
+/-- In degree zero, if the base change map is surjective, then so is pulling back global
+sections, extended to `R' ⊗_R Γ(X, M)`, onto `Γ(Y, g^* M)`. -/
+theorem epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero
+    (M : X.Modules) (h : Function.Surjective (cohomologyBaseChange H M 0)) :
+    Epi ((sectionsPullbackExtend H.toCommSq M).app (op ⊤)) := by
+  rw [cohomologyBaseChange_zero_eq_sectionsPullbackExtend] at h
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
+  refine (ModuleCat.epi_iff_surjective _).2 fun y ↦ ?_
+  obtain ⟨x, hx⟩ := (EquivLike.comp_surjective _ _).1 h y
+  exact ⟨_, hx⟩
+
 section Opens
 
 variable (M : X.Modules)

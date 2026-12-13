@@ -174,7 +174,7 @@ theorem IsClassDL.uniformIntegrable (h : IsClassDL X ℱ μ) (T : ι) :
 integrable. -/
 theorem IsClassDL.integrable_stoppedValue (h : IsClassDL X ℱ μ) {τ : Ω → WithTop ι} {T : ι}
     (hτ : IsStoppingTime ℱ τ) (hτT : ∀ ω, τ ω ≤ T) : Integrable (stoppedValue X τ) μ :=
-  memLp_one_iff_integrable.1 ((h.uniformIntegrable T).memLp ⟨τ, hτ, hτT⟩)
+  memLp_one_iff_integrable.1 ((h.uniformIntegrable T).memLp one_ne_zero ⟨τ, hτ, hτT⟩)
 
 /-- A process of class D is of class DL. -/
 theorem IsClassD.isClassDL (h : IsClassD X ℱ μ) : IsClassDL X ℱ μ := fun _ ↦

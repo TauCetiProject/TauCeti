@@ -321,16 +321,15 @@ theorem existsUnique_norm_sub_eq_infDist_of_isHaarSpace (hab : a < b) {n : ℕ}
     have h2 : |(f - w) (x i)| ≤ E := hfw ▸ (f - w).abs_apply_le_norm (x i)
     have h3 : |(f - u) (x i)| = E := by rw [habs, hfu]
     have h4 : (f - u) (x i) = ((f - v) (x i) + (f - w) (x i)) / 2 := by
-      simp only [u, ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.add_apply,
-        smul_eq_mul]
+      simp only [u, sub_apply, smul_apply, add_apply, smul_eq_mul]
       ring
     rw [h4] at h3
-    simp only [ContinuousMap.sub_apply] at h1 h2 h3 ⊢
+    simp only [sub_apply] at h1 h2 h3 ⊢
     rcases abs_le.1 h1 with ⟨h1, h1'⟩
     rcases abs_le.1 h2 with ⟨h2, h2'⟩
     rcases eq_or_eq_neg_of_abs_eq h3 with h3 | h3 <;> linarith
   have hwv := hV.eq_zero_of_card_le (s := univ.image x)
-    (by rw [card_image_of_injective _ hx.injective, card_univ, Fintype.card_fin]; omega)
+    (by rw [Finset.card_image_of_injective _ hx.injective, card_univ, Fintype.card_fin]; omega)
     (V.sub_mem hw hv) (by simpa using heq)
   exact sub_eq_zero.1 hwv
 
