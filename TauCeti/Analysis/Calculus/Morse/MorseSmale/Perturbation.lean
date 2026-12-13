@@ -759,10 +759,6 @@ private theorem contDiff_perturbationCutoff {m : ℕ∞} :
     ContDiff ℝ m (perturbationCutoff (ι := ι)) :=
   perturbationBump.contDiff.smul contDiff_id
 
-private theorem hasCompactSupport_perturbationCutoff :
-    HasCompactSupport (perturbationCutoff (ι := ι)) :=
-  perturbationBump.hasCompactSupport.smul_right
-
 @[simp]
 private theorem perturbationCutoff_eq_self_of_norm_le {s : EuclideanSpace ℝ ι} (hs : ‖s‖ ≤ 1) :
     perturbationCutoff s = s := by

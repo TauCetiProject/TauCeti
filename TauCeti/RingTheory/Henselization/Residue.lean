@@ -104,7 +104,8 @@ theorem toQuotient_surjective (I : Ideal R) : Function.Surjective (toQuotient I)
 
 /-- The kernel of `toQuotient I` is the extended ideal `extended I`. -/
 @[simp]
-theorem ker_toQuotient (I : Ideal R) : RingHom.ker (toQuotient I) = extended I := by
+theorem ker_toQuotient (I : Ideal R) :
+    RingHom.ker (toQuotient I : algebra I →+* R ⧸ I) = extended I := by
   ext x
   rw [RingHom.mem_ker, ← (quotientEquiv I).map_eq_zero_iff]
   simp [Ideal.Quotient.eq_zero_iff_mem]

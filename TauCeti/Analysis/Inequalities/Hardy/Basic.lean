@@ -38,6 +38,7 @@ That the constant `(p / (p - 1)) ^ p` is best possible is proved in
 * `TauCeti.tsum_hardy_lt_real`: summability and the strict Hardy bound for real series.
 * `TauCeti.tsum_hardy_lt`: strict Hardy inequality for nonzero sequences in `ℝ≥0∞` whose
   `p`-th powers have finite sum.
+* `TauCeti.tsum_hardy_le`: Hardy's inequality for every sequence in `ℝ≥0∞`.
 
 ## Proof route
 
@@ -274,5 +275,19 @@ theorem tsum_hardy_lt {p : ℝ} (hp : 1 < p) {a : ℕ → ℝ≥0∞} (hne : a �
     ← ENNReal.ofReal_mul (Real.rpow_nonneg (by positivity) _)]
   exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (tsum_nonneg fun n ↦
     Real.rpow_nonneg (hα n) _)).2 hlt
+
+/-- **Hardy's inequality for series.** For `p > 1` and every sequence in `ℝ≥0∞`,
+`∑ₙ ((a₀ + ⋯ + aₙ) / (n + 1)) ^ p ≤ (p / (p - 1)) ^ p ∑ₙ aₙ ^ p`. -/
+theorem tsum_hardy_le {p : ℝ} (hp : 1 < p) (a : ℕ → ℝ≥0∞) :
+    (∑' n : ℕ, ((∑ k ∈ range (n + 1), a k) / ((n : ℝ≥0∞) + 1)) ^ p) ≤
+      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∑' n, a n ^ p := by
+  have hp0 : 0 < p := zero_lt_one.trans hp
+  rcases eq_or_ne a 0 with rfl | hne
+  · simp [ENNReal.zero_rpow_of_pos hp0]
+  rcases eq_or_ne (∑' n, a n ^ p) ⊤ with hs | hs
+  · rw [hs, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
+      (div_pos hp0 (sub_pos.2 hp)) p)).ne']
+    exact le_top
+  exact (tsum_hardy_lt hp hne hs).le
 
 end TauCeti
