@@ -12,6 +12,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # Comparison of the eigenvalues of two reversible chains
@@ -72,11 +73,6 @@ private def sqrtWeight (π : Measure S) (hpos : ∀ x, 0 < π.real {x}) :
 private theorem sqrtWeight_apply (hpos : ∀ x, 0 < π.real {x}) (f : S → ℝ) :
     sqrtWeight π hpos f = WithLp.toLp 2 fun x => √(π.real {x}) * f x := (rfl)
 
-/-- The real mass of a state charged by a finite measure is positive. -/
-private theorem measureReal_pos [IsFiniteMeasure π] (hpos : ∀ x, 0 < π {x}) (x : S) :
-    0 < π.real {x} :=
-  ENNReal.toReal_pos (hpos x).ne' (measure_ne_top _ _)
-
 variable [Fintype S]
 
 private theorem norm_sqrtWeight_sq (hpos : ∀ x, 0 < π.real {x}) (f : S → ℝ) :
@@ -132,7 +128,7 @@ theorem IsReversible.exists_submodule_forall_dirichletForm_le [IsMarkovKernel κ
     ∃ V : Submodule ℝ (S → ℝ), finrank ℝ V = k + 1 ∧
       ∀ f ∈ V, κ.dirichletForm π f ≤
         (1 - κ.transitionEigenvalues[k]) * ∑ x, f x ^ 2 * π.real {x} := by
-  have hp := measureReal_pos hpos
+  have hp (x : S) : 0 < π.real {x} := (measureReal_pos_iff).2 (hpos x)
   have hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hrev.isHermitian_symmetrizedTransitionMatrix
   set b := hT.eigenvectorBasis finrank_euclideanSpace
   set i : Fin (Fintype.card S) := ⟨k, hrev.length_transitionEigenvalues hpos ▸ hk⟩
@@ -157,7 +153,7 @@ theorem IsReversible.exists_ne_zero_mul_le_dirichletForm [IsMarkovKernel κ]
     (hV : k + 1 ≤ finrank ℝ V) :
     ∃ f ∈ V, f ≠ 0 ∧
       (1 - κ.transitionEigenvalues[k]) * ∑ x, f x ^ 2 * π.real {x} ≤ κ.dirichletForm π f := by
-  have hp := measureReal_pos hpos
+  have hp (x : S) : 0 < π.real {x} := (measureReal_pos_iff).2 (hpos x)
   have hT := Matrix.isSymmetric_toEuclideanLin_iff.mpr hrev.isHermitian_symmetrizedTransitionMatrix
   obtain ⟨g, hgV, hg1, hg⟩ := hT.exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank
     finrank_euclideanSpace ⟨k, hrev.length_transitionEigenvalues hpos ▸ hk⟩
@@ -194,8 +190,8 @@ theorem one_sub_transitionEigenvalues_le [IsMarkovKernel κ] (hrev : κ.IsRevers
   -- Test the eigenvalue `λ'_k` on the subspace where `E ≤ (1 - λ_k) ‖·‖²_π`.
   obtain ⟨V, hVdim, hV⟩ := hrev.exists_submodule_forall_dirichletForm_le hpos hkκ
   obtain ⟨f, hfV, hf0, hf⟩ := hrev'.exists_ne_zero_mul_le_dirichletForm hpos' hkκ' V hVdim.ge
-  have hN := sum_sq_mul_measureReal_pos (measureReal_pos hpos) hf0
-  have hN' := sum_sq_mul_measureReal_pos (measureReal_pos hpos') hf0
+  have hN := sum_sq_mul_measureReal_pos (fun x => (measureReal_pos_iff).2 (hpos x)) hf0
+  have hN' := sum_sq_mul_measureReal_pos (fun x => (measureReal_pos_iff).2 (hpos' x)) hf0
   have hμ : 0 ≤ μ := by nlinarith [hV f hfV, κ.dirichletForm_nonneg π f]
   rw [← mul_le_mul_iff_of_pos_right hN']
   rcases le_or_gt 0 a with ha | ha
@@ -216,7 +212,7 @@ theorem one_sub_transitionEigenvalues_le [IsMarkovKernel κ] (hrev : κ.IsRevers
     obtain ⟨g, -, hg0, hg⟩ := hrev.exists_ne_zero_mul_le_dirichletForm hpos hkκ V hVdim.ge
     have hμ0 : μ = 0 := le_antisymm (by
       rw [hE₀] at hg
-      nlinarith [sum_sq_mul_measureReal_pos (measureReal_pos hpos) hg0]) hμ
+      nlinarith [sum_sq_mul_measureReal_pos (fun x => (measureReal_pos_iff).2 (hpos x)) hg0]) hμ
     rw [hE₀'] at hf
     rw [hμ0, mul_zero, zero_mul]
     exact hf

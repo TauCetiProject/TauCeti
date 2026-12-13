@@ -9,6 +9,7 @@ public import TauCeti.Probability.Kernel.Matrix.Spectral
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Data.Multiset.Sort
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # The real eigenvalues of a transition matrix
@@ -90,8 +91,7 @@ theorem IsReversible.transitionEigenvalues_eq_ofFn (hrev : κ.IsReversible π)
     κ.transitionEigenvalues =
       List.ofFn hrev.isHermitian_symmetrizedTransitionMatrix.eigenvalues₀ := by
   rw [← hrev.isHermitian_symmetrizedTransitionMatrix.sort_roots_charpoly_eq_eigenvalues₀,
-    charpoly_symmetrizedTransitionMatrix κ fun x =>
-      ENNReal.toReal_pos (hpos x).ne' (measure_ne_top _ _),
+    charpoly_symmetrizedTransitionMatrix κ fun x => (measureReal_pos_iff).2 (hpos x),
     transitionEigenvalues_def]
   simp
 

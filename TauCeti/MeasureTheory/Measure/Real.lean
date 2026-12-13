@@ -34,6 +34,8 @@ determines the measure outright.
   mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
   a finite type split the mass of every set of finite measure;
+* `MeasureTheory.measureReal_pos_iff` — a set of finite measure has positive real measure exactly
+  when it has positive measure;
 * `MeasureTheory.measureReal_iUnion` — the real measure is countably additive on disjoint
   measurable families of sets of finite measure;
 * `TauCeti.volume_Ioc_inter_Ioo_of_le_of_le` — the portion of an interval inside a larger open
@@ -219,6 +221,12 @@ theorem map_sq_map_sqrt (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
 end MeasureTheory.Measure
 
 namespace MeasureTheory
+
+/-- A set of finite measure has positive real measure exactly when it has positive measure. -/
+theorem measureReal_pos_iff {Ω : Type*} {_ : MeasurableSpace Ω} {μ : Measure Ω} {s : Set Ω}
+    (h : μ s ≠ ∞ := by finiteness) : 0 < μ.real s ↔ 0 < μ s := by
+  rw [measureReal_def, ENNReal.toReal_pos_iff]
+  exact ⟨And.left, fun hs => ⟨hs, h.lt_top⟩⟩
 
 variable {Ω A : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype A]
 
