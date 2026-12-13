@@ -189,10 +189,11 @@ theorem existsUnique_factor_iff {Z : Sort*} (f : W → X → Y) (h : W → Z) :
       h.FactorsThrough f := by
   constructor
   · rintro ⟨k, rfl, -⟩ w v hwv
-    exact congrArg k (Subtype.ext hwv)
+    exact congrArg k ((parametrization_eq_iff f w v).mpr hwv)
   · intro hh
     have hk₀ : (h ∘ Set.rangeSplitting f) ∘ parametrization f = h :=
-      funext fun w => hh (Set.apply_rangeSplitting f (parametrization f w))
+      funext fun w => hh ((Set.apply_rangeSplitting f (parametrization f w)).trans
+        (parametrization_coe f w))
     exact ⟨h ∘ Set.rangeSplitting f, hk₀, fun k hk =>
       (parametrization_surjective f).injective_comp_right (hk.trans hk₀.symm)⟩
 
@@ -233,8 +234,10 @@ def quotientParametrization (f : W → X → Y) {s : Setoid W} (h : s ≤ parame
 
 /-- The induced parametrization is surjective. -/
 @[simp] theorem quotientParametrization_surjective (f : W → X → Y) {s : Setoid W}
-    (h : s ≤ parameterSetoid f) : Function.Surjective (quotientParametrization f h) :=
-  fun g => (parametrization_surjective f g).imp' (Quotient.mk s) fun _ hw => hw
+    (h : s ≤ parameterSetoid f) : Function.Surjective (quotientParametrization f h) := by
+  intro g
+  obtain ⟨w, rfl⟩ := parametrization_surjective f g
+  exact ⟨Quotient.mk s w, quotientParametrization_mk f h w⟩
 
 /-- When the classes of `s` lie in realization fibres, identifiability at `w` only asks that
 the fibre through `w` be contained in the class of `w`. -/
@@ -267,8 +270,7 @@ theorem forall_identifiableAt_iff_injective {f : W → X → Y} {s : Setoid W}
   rw [forall_identifiableAt_iff_eq, eq_comm, ← hker]
   -- Expose the quotient lift to apply Mathlib's criterion for its injectivity.
   unfold quotientParametrization
-  exact (Setoid.lift_injective_iff_ker_eq_of_le (f := parametrization f) (r := s)
-    (fun _ _ hvw => Subtype.ext (h hvw))).symm
+  exact (Setoid.lift_injective_iff_ker_eq_of_le (h.trans hker.ge)).symm
 
 /-! ### Presentations -/
 
@@ -287,11 +289,11 @@ theorem realizedFunctions_eq_image_range (h : ∀ w, E (c w) = f w) :
 equality exactly when `E` is injective on the coefficient image. -/
 theorem parameterSetoid_eq_ker_iff (h : ∀ w, E (c w) = f w) :
     parameterSetoid f = Setoid.ker c ↔ Set.InjOn E (Set.range c) := by
+  simp only [Setoid.ext_iff, parameterSetoid_iff, Setoid.ker_def, ← h]
   refine ⟨?_, fun hE => ?_⟩
   · rintro hker _ ⟨w, rfl⟩ _ ⟨v, rfl⟩ hE
-    exact (Setoid.ext_iff.mp hker w v).mp (by rw [parameterSetoid_iff, ← h, ← h, hE])
-  · ext w v
-    rw [parameterSetoid_iff, Setoid.ker_def, ← h, ← h]
+    exact (hker w v).mp hE
+  · intro w v
     exact ⟨fun hf => hE ⟨w, rfl⟩ ⟨v, rfl⟩ hf, congrArg E⟩
 
 /-- For a faithful presentation, the realization fibre over the evaluation of `v` is the set of
@@ -316,8 +318,10 @@ noncomputable def rangeEquivRealizedFunctions (hE : Set.InjOn E (Set.range c))
 /-- The identification sends the coefficient of a parameter to its realized function. -/
 @[simp] theorem rangeEquivRealizedFunctions_rangeFactorization (hE : Set.InjOn E (Set.range c))
     (h : ∀ w, E (c w) = f w) (w : W) :
-    rangeEquivRealizedFunctions hE h (Set.rangeFactorization c w) = parametrization f w :=
-  Subtype.ext (h w)
+    rangeEquivRealizedFunctions hE h (Set.rangeFactorization c w) = parametrization f w := by
+  apply Subtype.ext
+  rw [coe_rangeEquivRealizedFunctions_apply, Set.subtypeVal_rangeFactorization,
+    parametrization_coe, h]
 
 /-- The inverse identification sends a parametrized function to its coefficient. -/
 @[simp] theorem rangeEquivRealizedFunctions_symm_parametrization (hE : Set.InjOn E (Set.range c))
