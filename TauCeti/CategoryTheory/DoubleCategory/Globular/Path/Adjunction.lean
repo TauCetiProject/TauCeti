@@ -337,6 +337,18 @@ theorem nil_ne_unit_toPath (a : B) :
   rw [horizontalRepresentation_unit]
   rintro ⟨⟩
 
+/-- In the represented implicit `2`-category `implicitDoubleCategory B`, for an arbitrary
+non-strict bicategory `B`, the identity `1`-cell at `a` of the underlying generator bicategory
+is the chosen unit generator, which is `𝟙 a`, while the identity of the strict horizontal path
+bicategory is the empty path `[]`, which differs from the singleton path on that generator. -/
+example (a : B) :
+    (𝟙 (⟨a⟩ : (horizontalRepresentation B).GeneratorBicategory) : _ ⟶ _) =
+        (horizontalRepresentation B).unit a ∧
+      (horizontalRepresentation B).unit a = 𝟙 a ∧
+      (𝟙 (⟨a⟩ : (implicitDoubleCategory B).HorizontalBicategory) : _ ⟶ _).edge = Path.nil ∧
+      (Path.nil : Path a a) ≠ ((horizontalRepresentation B).unit a).toPath :=
+  ⟨rfl, horizontalRepresentation_unit a, rfl, nil_ne_unit_toPath a⟩
+
 /-- Explicit left zigzag identity for the conjugated singleton adjunction in the represented
 implicit `2`-category `implicitDoubleCategory B`, for an arbitrary non-strict bicategory `B`. -/
 theorem leftZigzag_singletonAdjunctionEquiv_symm
