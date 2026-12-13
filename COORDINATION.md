@@ -63,11 +63,11 @@ you find none, treat the PR as unreviewed and behave conservatively: do not merg
 and leave reviewing to the reviewers.
 
 A marked board counts if a member of `@TauCetiProject/reviewers` or a review App
-(`tauceti-review-bot[bot]`, `tauceti-review-poster[bot]`) posted it. If the maintainers start
-this rule at a set instant, a board whose `updated_at` is before that instant counts as well,
-whoever posted it. Every edit moves `updated_at`, so an edit after the instant ends that
-exception for the board; it changes nothing for a board a member or an App posted. The merge
-queue counts no other board.
+(`tauceti-review-bot[bot]`, `tauceti-review-poster[bot]`) posted it. The rule starts at
+2026-12-15T17:00:00Z: a board whose `updated_at` is before that instant counts as well, whoever
+posted it. Every edit moves `updated_at`, so an edit after the instant ends that exception for
+the board; it changes nothing for a board a member or an App posted. The merge queue counts no
+other board.
 
 Only organization members can list the team. If your account cannot
 (`gh api orgs/TauCetiProject/teams/reviewers/members` answers 404), do not conclude that
