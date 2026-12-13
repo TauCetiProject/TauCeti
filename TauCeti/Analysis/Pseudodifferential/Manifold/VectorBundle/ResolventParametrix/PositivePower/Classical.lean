@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.PositivePower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Remainder
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Green
 
 /-!
 # Positive powers of elliptic operators on bundles as classical pseudodifferential operators
@@ -168,23 +169,18 @@ private theorem exists_inverse [NeZero n]
         ContMDiffSection.toLp 2 μ w := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm.le
-  -- `G` is `A^{-1}` on smooth sections, which preserves smoothness.
-  let L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] LpSection ℂ V E 2 μ :=
-    (A.negPow hA h 1).toLinearMap ∘ₗ ContMDiffSection.toLp 2 μ
-  have hL (u) : L u ∈ LinearMap.range
-      (ContMDiffSection.toLp 2 μ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] _) :=
-    let ⟨v, hv⟩ := exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm hA h hpos hker hP
-      hPe 1 u
-    ⟨v, hv⟩
+  -- `G` is the Green operator `A^{-1}` on smooth sections, which preserves smoothness.
+  obtain ⟨G, hQ⟩ := exists_toLp_eq_greenOperator hA h hP hPe
   have hG (u) : A.negPow hA h 1 (ContMDiffSection.toLp 2 μ u) =
-      ContMDiffSection.toLp 2 μ (L.codLift _ (ContMDiffSection.toLp_injective 2 μ) hL u) :=
-    (LinearMap.congr_fun (L.comp_codLift _ _ hL) u).symm
+      ContMDiffSection.toLp 2 μ (G u) := by
+    rw [LinearPMap.negPow_one hpos]
+    exact (hQ u).symm
   -- `A^{-1} (P w) = w` on smooth sections.
   have hA1 (w) : A.negPow hA h 1 (ContMDiffSection.toLp 2 μ (P w)) =
       ContMDiffSection.toLp 2 μ w := by
     simpa only [pow_one, Nat.cast_one] using
       hPe.negPow_natCast_toLp_pow_apply hP hm.le hA h hpos hker 1 w
-  have hGP : L.codLift _ (ContMDiffSection.toLp_injective 2 μ) hL ∘ₗ P = LinearMap.id :=
+  have hGP : G ∘ₗ P = LinearMap.id :=
     LinearMap.ext fun w ↦ ContMDiffSection.toLp_injective 2 μ <| by
       rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
   exact ⟨_, hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id hP hGP, hG, hA1⟩
@@ -291,6 +287,40 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_eq_sub 
 end IsSectionClassicalElliptic
 
 end General
+
+/-! ### Seeley's cutoffs -/
+
+section Cutoffs
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] {γ : Type*}
+  {e : γ → OpenPartialHomeomorph M (CoordinateSpace n)}
+
+/-- **Seeley's cutoffs.** If `ρᵢ = 1` near `eᵢ⁻¹(supp φᵢ)`, there are cutoffs `ψᵢ` equal to `1` near
+the support of `φᵢ` and `θᵢ` equal to `1` on the support of `ψᵢ` with `ρᵢ = 1` on
+`eᵢ⁻¹(supp θᵢ)`. -/
+private theorem exists_cutoffs {ρ : γ → M → ℝ}
+    {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    (hρφ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ρ i ((e i).symm y) = 1) :
+    ∃ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ),
+      (∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ψ i y = 1) ∧ (∀ i, ∀ y ∈ tsupport (ψ i), θ i y = 1) ∧
+      ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1 := by
+  -- An open set `Wᵢ` of the chart target containing the support of `φᵢ`, over which `ρᵢ = 1`.
+  have hW (i : γ) : ∃ W : Set (CoordinateSpace n), IsOpen W ∧ tsupport (φ i) ⊆ W ∧
+      W ⊆ (e i).target ∧ ∀ y ∈ W, ρ i ((e i).symm y) = 1 := by
+    obtain ⟨U, hU, hφU, hU1⟩ := eventually_nhdsSet_iff_exists.1 (hρφ i)
+    exact ⟨U ∩ (e i).target, hU.inter (e i).open_target, subset_inter hφU (φ i).tsupport_subset,
+      inter_subset_right, fun y hy ↦ hU1 y hy.1⟩
+  choose W hW hφW hWt hW1 using hW
+  -- `ψᵢ` and `θᵢ` are supported in `Wᵢ`.
+  choose ψ hφψ hψW using fun i ↦ (TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e i).target, (e i).open_target⟩) (φ i).hasCompactSupport.isCompact (hW i) (hφW i)
+    (hWt i)).imp fun _ h ↦ h.2
+  choose θ hψθ hθW using fun i ↦ (TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e i).target, (e i).open_target⟩) (ψ i).hasCompactSupport.isCompact (hW i) (hψW i)
+    (hWt i)).imp fun _ h ↦ h.2
+  exact ⟨ψ, θ, hφψ, fun i y hy ↦ (hψθ i).self_of_nhdsSet y hy, fun i y hy ↦ hW1 i y (hθW i hy)⟩
+
+end Cutoffs
 
 /-! ### Operators of Laplace type on vector bundles -/
 
@@ -410,22 +440,19 @@ resolvent. Then for every real `σ ≥ 0` there is a classical pseudodifferentia
 order `2 σ` on the sections of `ℂ ⊗ V` which is `A^σ` on smooth sections: every smooth section `u`
 lies in the domain of `A^σ`, and `A^σ u = T u`.
 
-The charts `eᵢ`, trivializations `tᵢ` and cutoffs `φᵢ`, `ψᵢ`, `θᵢ`, `ρᵢ` are those of Seeley's
-description of the powers
-(`TauCeti.exists_posPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub`): the
-`φᵢ` form a chart partition, `ψᵢ = 1` near the support of `φᵢ`, `θᵢ = 1` on that of `ψᵢ` and
-`ρᵢ = 1` on `eᵢ⁻¹(supp θᵢ)`. This is the bundle form of
+The charts `eᵢ`, trivializations `tᵢ` and cutoffs `φᵢ`, `ρᵢ` enter Seeley's description of the
+powers (`TauCeti.exists_posPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub`):
+the `φᵢ` form a chart partition and `ρᵢ = 1` near `eᵢ⁻¹(supp φᵢ)`. The further cutoffs of that
+description are built in the proof. This is the bundle form of
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevRealization`. -/
 theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionChartSobolevRealization
     [NeZero n]
     (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
       ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
         BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id)
-    {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
+    {φ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-    (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
-    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
-    (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) (σ : ℝ≥0) :
+    (hρφ : ∀ i, ∀ᶠ y in 𝓝ˢ (tsupport (φ i)), ρ i ((e i).symm y) = 1) (σ : ℝ≥0) :
     withComplexifiedMetric F V n g in
     ∀ (hA : IsSelfAdjoint 𝒜) (h : (𝒜).HasCompactResolvent)
       (_ : ∀ u : (𝒜).domain, 0 ≤ RCLike.re (inner ℂ (𝒜 u) (u : LpSection ℂ (Complexification F)
@@ -445,6 +472,8 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionCha
   have hPe : IsSectionClassicalElliptic 2 (ContMDiffSection.complexifyLinearMap P.val) := by
     simpa using isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul_id
       P.property fun y ζ hζ ↦ (hP y ζ hζ).imp fun _ hq ↦ ⟨hq.1.ne, hq.2⟩
+  -- Seeley's cutoffs: `ψᵢ = 1` near the support of `φᵢ` and `θᵢ = 1` on that of `ψᵢ`.
+  obtain ⟨ψ, θ, hφψ, hθψ, hρθ⟩ := exists_cutoffs (ρ := fun i ↦ ρ i) hρφ
   -- Seeley's description `A^σ = Op_χ(d) - S` by classical symbols `dᵢ`.
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, d, hd, -, -, hS⟩ :=
     exists_posPow_sectionChartSobolevRealization_eq_quantization_classicalSymbol_sub b he₀ hρ₀
@@ -471,18 +500,16 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_sectionCha
   have hs : (s : ℝ) ≤ ((s / 2 : ℝ≥0) : ℝ) * 2 := by push_cast; linarith
   refine ⟨sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hs ∘L S, fun u hu ↦ ?_⟩
   obtain ⟨hx, hEq⟩ := hS (toSectionChartSobolevSpace he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification (2 * σ) u)
-  -- The metric's instances on `ℂ ⊗ V` match the lemmas' only up to unfolding, hence `erw`, and
-  -- the two sides finally differ only in how `S` is coerced to a function, hence `rfl`.
-  have hxu : sectionChartSobolevToLpSection μ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hμ hφ₀ hρ₀φ₀
-      (by positivity : (0 : ℝ) ≤ 2 * σ) (toSectionChartSobolevSpace he₀ φ₀ t₀ ρ₀ hρ₀
-        b.complexification (2 * σ) u) = ContMDiffSection.toLp 2 μ u := by
-    erw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+  -- Both sides read in `L²`: `u` and `S u` through `H^{2σ}` and `H^s ⊇ H^{(s/2) 2}`.
+  have hxu := sectionChartSobolevToLpSection_toSectionChartSobolevSpace he₀ φ₀ t₀ ρ₀ hρ₀
+    b.complexification hμ hφ₀ hρ₀φ₀ (by positivity : (0 : ℝ) ≤ 2 * σ) u
   have hval : (⟨_, hu⟩ : ((𝒜).posPow hA h σ).domain) = ⟨_, hx⟩ := Subtype.ext hxu.symm
-  erw [hval, hEq, hxu, ContinuousLinearMap.comp_apply,
+  have hincl := sectionChartSobolevToLpSection_sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀
+    b.complexification hμ hφ₀ hρ₀φ₀ s.coe_nonneg hs (S (ContMDiffSection.toLp 2 μ u))
+  rw [hval, hEq, hxu, ContinuousLinearMap.comp_apply,
     sectionChartSobolevToLpSection_sectionChartSobolevQuantization_toLp hμ b he₀ hρ₀ hφ₀ hρ₀φ₀ he
       hρ g hθt hφt (fun i y hy ↦ hρθ i y (tsupport_subset_tsupport_of_forall_eq_one (hφθ i) hy))
-      hρθ, sectionChartSobolevToLpSection_sectionChartSobolevInclusion]
-  rfl
+      hρθ, hincl]
 
 end LaplaceType
 
