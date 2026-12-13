@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.RestrictedIsometry
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Nullspace
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.RestrictedEigenvalue
 import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Consequences of the restricted isometry property: restricted nullspace and eigenvalues
@@ -205,11 +206,7 @@ theorem hasRestrictedEigenvalue {n : ℕ} {X : Matrix (Fin n) ι ℝ} {t : ℕ}
   rw [hasRestrictedEigenvalue_def]
   intro v hv
   -- `‖n^{-1/2} X v‖² = ‖X v‖² / n`.
-  have hscale : ‖toEuclideanLin ((√(n : ℝ))⁻¹ • X) v‖ ^ 2 = ‖toEuclideanLin X v‖ ^ 2 / n := by
-    rw [map_smul, LinearMap.smul_apply, norm_smul, mul_pow, norm_inv,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow, Real.sq_sqrt (Nat.cast_nonneg _),
-      inv_mul_eq_div]
-  rw [← hscale]
+  rw [← TauCeti.norm_inv_sqrt_smul_sq (Nat.cast_nonneg n), ← LinearMap.smul_apply, ← map_smul]
   set c := √(1 - δ) * √(t : ℝ) - L * √(s : ℝ) * √(1 + δ)
   set d := √(t : ℝ) + L * √(s : ℝ)
   set z := ‖toEuclideanLin ((√(n : ℝ))⁻¹ • X) v‖

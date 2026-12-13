@@ -33,8 +33,8 @@ every coordinate of a block is at most the average of `|x|` over the preceding b
   `∑ₖ ‖x_{Bₖ₊₁}‖ ≤ ‖x_{B₀ᶜ}‖₁ / √s + ‖x_{B₀}‖ / 4`, by square-root lifting.
 * `EuclideanSpace.restrictedL1Norm_le_restrictedL1Norm_block_zero`: `‖x_S‖₁ ≤ ‖x_{B₀}‖₁` for
   `#S ≤ s`.
-* `EuclideanSpace.exists_add_sum_eq_sparse`: the blocks of the coordinates off a set `S`,
-  `x = u + ∑ₖ wₖ` with `u` carrying `x_S` and the first block, and `√t ∑ₖ ‖wₖ‖ ≤ ‖x_{Sᶜ}‖₁`.
+* `EuclideanSpace.exists_add_sum_eq_sparse`: `x = u + ∑ₖ wₖ` with `u` `(#S + t)`-sparse and
+  `‖x_S‖ ≤ ‖u‖`, the `wₖ` `t`-sparse, and `√t ∑ₖ ‖wₖ‖ ≤ ‖x_{Sᶜ}‖₁`.
 
 ## References
 
@@ -245,9 +245,7 @@ theorem restrictedL1Norm_le_restrictedL1Norm_block_zero (x : EuclideanSpace ℝ 
 
 /-- **Blocks off a set of coordinates.** For `t > 0` and a set `S` of coordinates, `x` is the sum
 `u + ∑ₖ wₖ` of a `(#S + t)`-sparse vector `u` with `‖x_S‖ ≤ ‖u‖` and `t`-sparse vectors `wₖ`
-with `√t ∑ₖ ‖wₖ‖ ≤ ‖x_{Sᶜ}‖₁`. The coordinates off `S` are cut into blocks of `t` coordinates
-of decreasing absolute value; `u` is the truncation of `x` to `S` and the first block, and the
-`wₖ` are the truncations to the later blocks. -/
+with `√t ∑ₖ ‖wₖ‖ ≤ ‖x_{Sᶜ}‖₁`. -/
 theorem exists_add_sum_eq_sparse [DecidableEq ι] [Fintype ι] (x : EuclideanSpace ℝ ι)
     (S : Finset ι) {t : ℕ} (ht : 0 < t) :
     ∃ (u : EuclideanSpace ℝ ι) (w : ℕ → EuclideanSpace ℝ ι),
