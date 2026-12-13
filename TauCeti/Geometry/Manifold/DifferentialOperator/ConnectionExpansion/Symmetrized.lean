@@ -66,7 +66,9 @@ under permuting the arguments for every `B` (`ContinuousMultilinearMap.symmetriz
 ## Main results
 
 * `CovariantDerivative.contMDiff_symmetrizedIteratedCovariantDerivative`: `Sym^j ∇ʲσ` is a
-  smooth section of `Mult^j(TM, V)`, with symmetric values.
+  smooth section of `Mult^j(TM, V)`.
+* `CovariantDerivative.symmetrizedIteratedCovariantDerivative_mem_symmetric`: its values are
+  symmetric tensors.
 * `CovariantDerivative.apply_eq_sum_expansionCoefficient_symmetrizedIteratedCovariantDerivative`:
   the expansion `(P σ)(x) = ∑_{j ≤ m} A_{j,x}((Sym^j ∇ʲσ)(x))`.
 * `CovariantDerivative.forall_sum_apply_symmetrizedIteratedCovariantDerivative_eq_iff`,
