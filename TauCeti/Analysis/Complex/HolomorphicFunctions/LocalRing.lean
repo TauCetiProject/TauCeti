@@ -115,12 +115,6 @@ theorem analyticOrderAt_extend_eq_top_iff [PreconnectedSpace U] (ha : a ∈ U)
   ext z
   simpa [extend_apply f z] using h0 z.property
 
-/-- The algebra of holomorphic functions on a nonempty open set is nontrivial. -/
-instance [Nonempty U] : Nontrivial (holomorphicFunctions U) := by
-  obtain ⟨⟨a, ha⟩⟩ := ‹Nonempty U›
-  refine ⟨⟨1, 0, fun h ↦ (one_ne_zero : (1 : ℂ) ≠ 0) ?_⟩⟩
-  simpa using congrArg (eval a ha) h
-
 /-- On a connected open set, a product of holomorphic functions vanishes only if a factor does,
 by the identity theorem. -/
 instance [PreconnectedSpace U] : NoZeroDivisors (holomorphicFunctions U) where
@@ -154,11 +148,11 @@ theorem coordinate_sub_dvd_iff (ha : a ∈ U) (f : holomorphicFunctions U) :
 /-- The coordinate `z - a` raised to the `n`-th power vanishes to order exactly `n` at `a`. -/
 theorem analyticOrderAt_extend_coordinate_sub_pow (ha : a ∈ U) (n : ℕ) :
     analyticOrderAt (extend ((coordinate U - algebraMap ℂ _ a) ^ n)) a = n := by
-  induction n with
-  | zero => simp [analyticOrderAt_extend_eq_zero_iff ha]
-  | succ n ih =>
-    rw [pow_succ, analyticOrderAt_extend_mul ha, ih, analyticOrderAt_extend_coordinate_sub ha]
-    norm_cast
+  have h : extend ((coordinate U - algebraMap ℂ _ a) ^ n) =ᶠ[𝓝 a] (· - a) ^ n := by
+    filter_upwards [U.isOpen.mem_nhds ha] with z hz
+    simp [extend_apply _ ⟨z, hz⟩]
+  rw [analyticOrderAt_congr h, analyticOrderAt_pow (f := (· - a)) (by fun_prop),
+    analyticOrderAt_id_sub_const_self, nsmul_one]
 
 /-- The power `(z - a) ^ n` divides a holomorphic function exactly when the function vanishes to
 order at least `n` at `a`. -/
