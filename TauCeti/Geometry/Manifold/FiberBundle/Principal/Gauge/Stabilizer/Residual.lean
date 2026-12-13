@@ -52,12 +52,13 @@ central values and so locally constant, and of `ξ - p_𝔷 ξ`, which is parall
 `H⁰_A(ad P) / H⁰(B; 𝔷_P) ≃ H⁰_A(𝔨_ss, P)`
 (`TauCeti.PrincipalBundle.quotientAdCenterClosedFormsEquiv`).
 
-In particular the residual stabilizer has no one-parameter subgroups exactly on the *regular
-semisimple locus* `H⁰_A(𝔨_ss, P) = 0`: there `H⁰_A(ad P) = H⁰(B; 𝔷_P)`
-(`TauCeti.PrincipalBundle.ker_adCovariantDeriv_eq_adCenterClosedForms_zero_iff`), and every
-one-parameter group of gauge transformations fixing `A` acts trivially on all connections
-(`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot_iff`). For `K = U(1)` the derived
-algebra is zero and every connection lies in this locus
+In particular, on the *regular semisimple locus* `H⁰_A(𝔨_ss, P) = 0` one has
+`H⁰_A(ad P) = H⁰(B; 𝔷_P)`
+(`TauCeti.PrincipalBundle.ker_adCovariantDeriv_eq_adCenterClosedForms_zero_iff`). Over a Hausdorff
+σ-compact finite-dimensional base of positive dimension, `H⁰_A(𝔨_ss, P) = 0` holds exactly when
+every one-parameter group `exp(t ξ)` of gauge transformations fixing `A` lies in the ineffective
+kernel `I_P` (`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot_iff`). For `K = U(1)` the
+derived algebra is zero and every connection lies in this locus
 (`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot`); for `K = SO(3)` the centre is zero,
 `H⁰_A(ad P) = H⁰_A(𝔨_ss, P)`
 (`TauCeti.PrincipalBundle.ker_adCovariantDeriv_eq_adDerivedCohomologyZero`), and the locus consists
@@ -80,7 +81,8 @@ of the connections with `H⁰_A(ad P) = 0`.
   `TauCeti.PrincipalBundle.disjoint_adCenterClosedForms_zero_adDerivedCohomologyZero`:
   `H⁰_A(ad P) = H⁰(B; 𝔷_P) ⊕ H⁰_A(𝔨_ss, P)`.
 * `TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot_iff`: `H⁰_A(𝔨_ss, P) = 0` exactly when
-  every one-parameter group of gauge transformations fixing `A` lies in the ineffective kernel.
+  every one-parameter group `exp(t ξ)` of gauge transformations fixing `A` lies in the ineffective
+  kernel.
 
 ## References
 
@@ -246,53 +248,55 @@ theorem disjoint_adCenterClosedForms_zero_adDerivedCohomologyZero :
     ((mem_adCenterClosedForms_zero_iff hβ hA).1 h₁).2.symm.trans
       ((mem_adDerivedCohomologyZero hβ hA).1 h₂).2
 
-/-- The semisimple part `ξ ↦ ξ - p_𝔷 ξ` of a parallel section, as a linear map
-`H⁰_A(ad P) → H⁰_A(𝔨_ss, P)`. -/
-private def derivedPart :
-    LinearMap.ker (adCovariantDeriv hβ hA) →ₗ[ℝ] adDerivedCohomologyZero hβ hA :=
-  LinearMap.codRestrict _
-    ((LinearMap.id - adCenterProjection G P IB IG 0) ∘ₗ (LinearMap.ker _).subtype) fun ξ ↦ by
-      rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply]
-      exact sub_adCenterProjection_mem_adDerivedCohomologyZero hβ hA ξ.property
+/-- The splitting `H⁰_A(ad P) = H⁰(B; 𝔷_P) ⊕ H⁰_A(𝔨_ss, P)`, as complementary submodules of
+`H⁰_A(ad P)`. -/
+private theorem isCompl_comap_adCenterClosedForms_zero_adDerivedCohomologyZero :
+    IsCompl ((adCenterClosedForms G P IB IG 0).comap
+        (LinearMap.ker (adCovariantDeriv hβ hA)).subtype)
+      ((adDerivedCohomologyZero hβ hA).comap (LinearMap.ker (adCovariantDeriv hβ hA)).subtype) := by
+  refine ⟨Submodule.disjoint_def.2 fun ξ h₁ h₂ ↦ Subtype.ext <| Submodule.disjoint_def.1
+    (disjoint_adCenterClosedForms_zero_adDerivedCohomologyZero hβ hA) ξ h₁ h₂,
+    codisjoint_iff.2 <| Submodule.eq_top_iff'.2 fun ξ ↦ ?_⟩
+  obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1
+    ((adCenterClosedForms_zero_sup_adDerivedCohomologyZero hβ hA).ge ξ.property)
+  exact Submodule.mem_sup.2
+    ⟨⟨y, adCenterClosedForms_zero_le_ker_adCovariantDeriv hβ hA hy⟩, hy,
+      ⟨z, adDerivedCohomologyZero_le_ker_adCovariantDeriv hβ hA hz⟩, hz, Subtype.ext hyz⟩
 
-private theorem coe_derivedPart (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
-    (derivedPart hβ hA ξ : adTensorialForms G P IB IG 0) =
-      ξ - adCenterProjection G P IB IG 0 ξ := by
-  rw [derivedPart, LinearMap.codRestrict_apply, LinearMap.comp_apply, LinearMap.sub_apply,
-    LinearMap.id_apply, Submodule.subtype_apply]
-
-private theorem ker_derivedPart :
-    LinearMap.ker (derivedPart hβ hA) =
-      (adCenterClosedForms G P IB IG 0).comap
-        (LinearMap.ker (adCovariantDeriv hβ hA)).subtype := by
-  ext ξ
-  rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply,
-    mem_adCenterClosedForms_zero_iff hβ hA, ← Subtype.coe_inj,
-    coe_derivedPart, ZeroMemClass.coe_zero, sub_eq_zero, eq_comm]
-  exact (and_iff_right ξ.property).symm
-
-private theorem derivedPart_surjective : Surjective (derivedPart hβ hA) := fun η ↦
-  ⟨⟨η, adDerivedCohomologyZero_le_ker_adCovariantDeriv hβ hA η.property⟩, Subtype.ext <| by
-    rw [coe_derivedPart, ((mem_adDerivedCohomologyZero hβ hA).1 η.property).2, sub_zero]⟩
-
-/-- **The linear isomorphism `H⁰_A(ad P) / H⁰(B; 𝔷_P) ≃ H⁰_A(𝔨_ss, P)`** induced by the
-semisimple part `ξ ↦ ξ - p_𝔷 ξ`. Over a Hausdorff σ-compact base of positive dimension,
-`H⁰_A(ad P)` and `H⁰(B; 𝔷_P)` consist of the generators of the one-parameter groups `exp(t ξ)` in
-`Stab(A)` and in `I_P` (`TauCeti.PrincipalBundle.adDerivedCohomologyZero_eq_bot_iff`), which
+/-- **The linear isomorphism `H⁰_A(ad P) / H⁰(B; 𝔷_P) ≃ H⁰_A(𝔨_ss, P)`**, the quotient by the
+complement `H⁰(B; 𝔷_P)` of `H⁰_A(𝔨_ss, P)` in `H⁰_A(ad P)`; it is induced by the semisimple part
+`ξ ↦ ξ - p_𝔷 ξ` (`TauCeti.PrincipalBundle.coe_quotientAdCenterClosedFormsEquiv_mk`). Over a
+Hausdorff σ-compact finite-dimensional base of positive dimension, `H⁰_A(ad P)` and `H⁰(B; 𝔷_P)`
+consist of the generators of the one-parameter groups `exp(t ξ)` in `Stab(A)` and in `I_P`
+(`IsConnectionForm.forall_mulInvariantExp_smul_mem_gaugeStabilizer_iff_mem_ker_adCovariantDeriv`,
+`forall_mulInvariantExp_smul_mem_gaugeIneffectiveKernel_iff_isLocallyConstant` and
+`mem_adCenterClosedForms_zero_iff_isLocallyConstant`, all in `TauCeti.PrincipalBundle`), which
 motivates reading `H⁰_A(𝔨_ss, P)` as the Lie algebra of the residual stabilizer `Stab(A) / I_P`. -/
 def quotientAdCenterClosedFormsEquiv :
     (LinearMap.ker (adCovariantDeriv hβ hA) ⧸
       (adCenterClosedForms G P IB IG 0).comap (LinearMap.ker (adCovariantDeriv hβ hA)).subtype)
         ≃ₗ[ℝ] adDerivedCohomologyZero hβ hA :=
-  (Submodule.quotEquivOfEq _ _ (ker_derivedPart hβ hA).symm).trans
-    ((derivedPart hβ hA).quotKerEquivOfSurjective (derivedPart_surjective hβ hA))
+  (Submodule.quotientEquivOfIsCompl _ _
+    (isCompl_comap_adCenterClosedForms_zero_adDerivedCohomologyZero hβ hA)).trans
+    (Submodule.comapSubtypeEquivOfLe (adDerivedCohomologyZero_le_ker_adCovariantDeriv hβ hA))
 
 @[simp]
 theorem coe_quotientAdCenterClosedFormsEquiv_mk (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
     (quotientAdCenterClosedFormsEquiv hβ hA (Submodule.Quotient.mk ξ) :
         adTensorialForms G P IB IG 0) = ξ - adCenterProjection G P IB IG 0 ξ := by
-  rw [quotientAdCenterClosedFormsEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
-    LinearMap.quotKerEquivOfSurjective_apply_mk, coe_derivedPart]
+  -- `ξ` is congruent modulo `H⁰(B; 𝔷_P)` to its semisimple part `ξ - p_𝔷 ξ ∈ H⁰_A(𝔨_ss, P)`.
+  have hd := sub_adCenterProjection_mem_adDerivedCohomologyZero hβ hA ξ.property
+  have hξ : (Submodule.Quotient.mk ξ : LinearMap.ker (adCovariantDeriv hβ hA) ⧸
+      (adCenterClosedForms G P IB IG 0).comap (LinearMap.ker (adCovariantDeriv hβ hA)).subtype) =
+      Submodule.Quotient.mk ((Submodule.comapSubtypeEquivOfLe
+        (adDerivedCohomologyZero_le_ker_adCovariantDeriv hβ hA)).symm ⟨_, hd⟩ :
+          LinearMap.ker (adCovariantDeriv hβ hA)) := by
+    rw [Submodule.Quotient.eq, Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_sub]
+    -- `ξ - (ξ - p_𝔷 ξ) = p_𝔷 ξ` is central and parallel.
+    convert adCenterProjection_mem_adCenterClosedForms_zero_of_mem_ker hβ hA ξ.property using 1
+    exact sub_sub_cancel _ _
+  rw [quotientAdCenterClosedFormsEquiv, LinearEquiv.trans_apply, hξ,
+    Submodule.quotientEquivOfIsCompl_apply_mk_right, LinearEquiv.apply_symm_apply]
 
 /-- **The regular semisimple locus.** The parallel sections of the adjoint bundle are exactly the
 locally constant ones, `H⁰_A(ad P) = H⁰(B; 𝔷_P)`, exactly when `H⁰_A(𝔨_ss, P) = 0`. -/
@@ -333,10 +337,10 @@ theorem ker_adCovariantDeriv_eq_adDerivedCohomologyZero
   rw [hd]
   exact LieSubmodule.mem_top (R := ℝ) (L := GroupLieAlgebra IG G) (_ : GroupLieAlgebra IG G)
 
-/-- **The residual stabilizer has no one-parameter subgroups exactly on the regular semisimple
-locus**, over a Hausdorff σ-compact finite-dimensional base of positive dimension:
-`H⁰_A(𝔨_ss, P) = 0` exactly when every one-parameter group `exp(t ξ)` of gauge transformations
-fixing `A` lies in the ineffective kernel of the gauge action. -/
+/-- **`H⁰_A(𝔨_ss, P) = 0` exactly when every one-parameter group `exp(t ξ)` fixing `A` lies in the
+ineffective kernel**, over a Hausdorff σ-compact finite-dimensional base of positive dimension:
+the regular semisimple locus is where every one-parameter group `exp(t ξ)` of gauge
+transformations fixing `A` lies in the ineffective kernel of the gauge action. -/
 theorem adDerivedCohomologyZero_eq_bot_iff [T2Space G] [Nontrivial EB] [FiniteDimensional ℝ EB]
     [T2Space B] [SigmaCompactSpace B] :
     adDerivedCohomologyZero hβ hA = ⊥ ↔
