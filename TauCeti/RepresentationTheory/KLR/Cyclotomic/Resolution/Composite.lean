@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Differentia
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.ReverseMap
 public import TauCeti.RepresentationTheory.KLR.ResolutionIntertwiner.Contraction
 public import TauCeti.RepresentationTheory.KLR.Scalars
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # The composite of the two maps of the cyclotomic induction resolution
@@ -103,8 +104,9 @@ private theorem partialPolynomial_succ (t : ℕ) (ht : t + 1 ≤ n) (i : Fin (n 
 
 private theorem partialPolynomial_self (i : Fin (n + 1) → I) :
     partialPolynomial P Λ n i = resolutionCompositePolynomial P Λ i := by
-  rw [partialPolynomial, Finset.filter_true_of_mem fun a _ ↦ Nat.lt_succ_iff.mp a.isLt]
-  rfl
+  rw [partialPolynomial, Finset.filter_true_of_mem fun a _ ↦ Nat.lt_succ_iff.mp a.isLt,
+    resolutionCompositePolynomial_def]
+  simp only [strandFactor]
 
 private theorem partialPolynomial_congr (t : ℕ) {i j : Fin (n + 1) → I}
     (h : ∀ a : Fin (n + 1), (a : ℕ) ≤ t → i a = j a) :
@@ -116,18 +118,6 @@ private theorem partialPolynomial_congr (t : ℕ) {i j : Fin (n + 1) → I}
   simp only [strandFactor, h a ha, h0]
 
 variable [Fintype I]
-
-/-- Evaluation at the dots commutes with sequence idempotents. -/
-private theorem commute_e_orderedProdEval_y (i : Fin (n + 1) → I)
-    (p : MvPolynomial (Fin (n + 1)) k) : Commute (e (P := P) i) (orderedProdEval y p) := by
-  simpa only [id_eq] using commute_e_orderedProdEval (P := P) i id p
-
-/-- The parameter factor of a strand, evaluated at the dots. -/
-private theorem orderedProdEval_rename_Q (a b : Fin (n + 1)) (c d : I) :
-    orderedProdEval (y (P := P)) (rename ![a, b] (P.Q c d)) =
-      orderedProdEval ![y a, y b] (P.Q c d) := by
-  rw [orderedProdEval_rename_of_pairwise_commute (fun _ _ _ ↦ commute_y _ _)]
-  exact congrArg (fun x ↦ orderedProdEval x (P.Q c d)) (funext fun s ↦ by fin_cases s <;> rfl)
 
 /-- A crossing beyond the strands of a partial product commutes with it. -/
 private theorem commute_psi_partialPolynomial (t : ℕ) (r : Fin (n + 1 - 1)) (hr : t < r)
@@ -144,7 +134,7 @@ private theorem commute_psi_partialPolynomial (t : ℕ) (r : Fin (n + 1 - 1)) (h
     split_ifs
     · rw [orderedProdEval_one]
       exact Commute.one_right _
-    · rw [orderedProdEval_rename_Q]
+    · rw [orderedProdEval_y_rename, Matrix.comp_vec2]
       refine commute_orderedProdEval (fun s ↦ ?_) _
       fin_cases s
       · exact commute_psi_y r 0 (by simp; omega) (by simp)
@@ -153,43 +143,6 @@ private theorem commute_psi_partialPolynomial (t : ℕ) (r : Fin (n + 1 - 1)) (h
 end Polynomial
 
 variable [Fintype I]
-
-section Transport
-
-/-- The resolution word on the first `t + 1` strands transports polynomials and sequence
-idempotents by a permutation sending the first strand to strand `t` and fixing the strands
-beyond `t`. -/
-private theorem exists_perm_resolutionIntertwinerWord (t : ℕ) (ht : t < n + 1) :
-    ∃ ρ : Equiv.Perm (Fin (n + 1)), ρ 0 = ⟨t, ht⟩ ∧ (∀ s : Fin (n + 1), t < (s : ℕ) → ρ s = s) ∧
-      (∀ p : MvPolynomial (Fin (n + 1)) k,
-        orderedProdEval y (rename ρ p) * resolutionIntertwinerWord P t ht =
-          resolutionIntertwinerWord P t ht * orderedProdEval y p) ∧
-      ∀ i, resolutionIntertwinerWord P t ht * e i =
-        e (i ∘ ⇑ρ⁻¹) * resolutionIntertwinerWord P t ht := by
-  induction t with
-  | zero => exact ⟨1, rfl, fun _ _ ↦ rfl, fun p ↦ by simp, fun i ↦ by simp⟩
-  | succ t ih =>
-    obtain ⟨ρ, h0, hs, hp, he⟩ := ih (by omega)
-    set r : Fin (n + 1 - 1) := ⟨t, by omega⟩
-    refine ⟨Equiv.swap (strand r) (strandSucc r) * ρ, ?_, fun s hst ↦ ?_, fun p ↦ ?_, fun i ↦ ?_⟩
-    · rw [Equiv.Perm.mul_apply, h0, mk_eq_strand r, Equiv.swap_apply_left]
-      ext
-      simp [r]
-    · rw [Equiv.Perm.mul_apply, hs s (by omega), Equiv.swap_apply_of_ne_of_ne] <;>
-        simp only [ne_eq, Fin.ext_iff, val_strand, val_strandSucc, r] <;> omega
-    · rw [resolutionIntertwinerWord_succ, Equiv.Perm.coe_mul, ← rename_rename, ← mul_assoc,
-        ← resolutionIntertwiner_mul_orderedProdEval, mul_assoc, hp, mul_assoc]
-    · have hg : resolutionIntertwiner P r * e (i ∘ ⇑ρ⁻¹) =
-          e (i ∘ ⇑ρ⁻¹ ∘ Equiv.swap (strand r) (strandSucc r)) * resolutionIntertwiner P r := by
-        have hc : (i ∘ ⇑ρ⁻¹ ∘ Equiv.swap (strand r) (strandSucc r)) ∘
-            Equiv.swap (strand r) (strandSucc r) = i ∘ ⇑ρ⁻¹ :=
-          funext fun x ↦ by simp [Equiv.swap_apply_self]
-        rw [e_mul_resolutionIntertwiner, hc]
-      rw [resolutionIntertwinerWord_succ, mul_assoc, he, ← mul_assoc, hg, mul_assoc]
-      simp only [mul_inv_rev, Equiv.swap_inv, Equiv.Perm.coe_mul]
-      rfl
-
-end Transport
 
 section Relations
 
@@ -234,13 +187,40 @@ private def Claim (t : ℕ) (ht : t ≤ n) : Prop :=
       resolutionIntertwinerWord P t (by omega) * e i -
     orderedProdEval y (partialPolynomial P Λ t i) * e i ∈ lastRelations P Λ n
 
-private theorem strand_mk (t : ℕ) (ht : t < n + 1 - 1) :
-    strand (⟨t, ht⟩ : Fin (n + 1 - 1)) = ⟨t, by omega⟩ :=
-  Fin.ext (val_strand _)
+omit [DecidableEq I] [Fintype I] in
+/-- The resolution word moves the colour of the first strand to strand `u`. -/
+private theorem comp_inv_apply_self {u : ℕ} (hu : u < n + 1) (i : Fin (n + 1) → I)
+    {ρ : Equiv.Perm (Fin (n + 1))} (h0 : ρ 0 = ⟨u, hu⟩) : (i ∘ ⇑ρ⁻¹) ⟨u, hu⟩ = i 0 := by
+  rw [Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.mpr h0.symm]
 
-private theorem strandSucc_mk (t : ℕ) (ht : t < n + 1 - 1) :
-    strandSucc (⟨t, ht⟩ : Fin (n + 1 - 1)) = ⟨t + 1, by omega⟩ :=
-  Fin.ext (val_strandSucc _)
+omit [DecidableEq I] [Fintype I] in
+/-- The resolution word does not move the colours beyond strand `u`. -/
+private theorem comp_inv_apply_of_lt {u : ℕ} (i : Fin (n + 1) → I)
+    {ρ : Equiv.Perm (Fin (n + 1))} (hs : ∀ s : Fin (n + 1), u < (s : ℕ) → ρ s = s)
+    (s : Fin (n + 1)) (h : u < (s : ℕ)) : (i ∘ ⇑ρ⁻¹) s = i s := by
+  rw [Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.mpr (hs s h).symm]
+
+/-- Splitting off the last crossing of the prefix and the last intertwiner of the word: the
+crossing `ψₜ` meets the intertwiner `gₜ` on the colours transported by the shorter word. -/
+private theorem crossingPrefix_succ_mul_word_succ_mul_e (t : ℕ) (ht : t + 1 ≤ n)
+    {ρ : Equiv.Perm (Fin (n + 1))}
+    (he : ∀ i, resolutionIntertwinerWord P t (by omega) * e i =
+      e (i ∘ ⇑ρ⁻¹) * resolutionIntertwinerWord P t (by omega)) (i : Fin (n + 1) → I) :
+    crossingPrefix P n (t + 1) * resolutionIntertwinerWord P (t + 1) (by omega) * e i =
+      crossingPrefix P n t * (psi ⟨t, by omega⟩ * resolutionIntertwiner P ⟨t, by omega⟩ *
+        e (i ∘ ⇑ρ⁻¹)) * resolutionIntertwinerWord P t (by omega) := by
+  rw [crossingPrefix_succ t ht, resolutionIntertwinerWord_succ]
+  simp only [mul_assoc, he]
+
+/-- A polynomial transported by the resolution word moves past it. -/
+private theorem orderedProdEval_rename_mul_word_mul {t : ℕ} (ht : t < n + 1)
+    {ρ : Equiv.Perm (Fin (n + 1))}
+    (hp : ∀ p : MvPolynomial (Fin (n + 1)) k, orderedProdEval y (rename ρ p) *
+      resolutionIntertwinerWord P t ht = resolutionIntertwinerWord P t ht * orderedProdEval y p)
+    (p : MvPolynomial (Fin (n + 1)) k) (x : QuiverHeckeAlgebra P (n + 1)) :
+    orderedProdEval y (rename ρ p) * (resolutionIntertwinerWord P t ht * x) =
+      resolutionIntertwinerWord P t ht * (orderedProdEval y p * x) := by
+  rw [← mul_assoc, hp, mul_assoc]
 
 /-- On equal colours at the first strand and at strand `t + 1`, the last crossing and the last
 intertwiner contract to the dot difference `y_(t+1) - y_0`, Kang–Kashiwara (4.27). -/
@@ -250,22 +230,21 @@ private theorem crossingPrefix_mul_word_succ_mul_e_of_eq (t : ℕ) (ht : t + 1 �
       crossingPrefix P n (t + 1) * resolutionIntertwinerWord P t (by omega) * e i *
         orderedProdEval y (X ⟨t + 1, by omega⟩ - X 0 : MvPolynomial (Fin (n + 1)) k) := by
   obtain ⟨ρ, h0, hs, hp, he⟩ := exists_perm_resolutionIntertwinerWord (P := P) (n := n) t (by omega)
-  have h1 : ρ⁻¹ ⟨t + 1, by omega⟩ = ⟨t + 1, by omega⟩ :=
-    Equiv.Perm.inv_eq_iff_eq.mpr (hs _ (by simp)).symm
-  have h0' : ρ⁻¹ ⟨t, by omega⟩ = 0 := Equiv.Perm.inv_eq_iff_eq.mpr h0.symm
+  have hst := mk_eq_strand (n := n + 1) ⟨t, by omega⟩ (by dsimp only; omega)
+  have hst' := mk_eq_strandSucc (n := n + 1) ⟨t, by omega⟩ (by dsimp only; omega)
   have hj : (i ∘ ⇑ρ⁻¹) (strand ⟨t, by omega⟩) = (i ∘ ⇑ρ⁻¹) (strandSucc ⟨t, by omega⟩) := by
-    rw [Function.comp_apply, Function.comp_apply, strand_mk, strandSucc_mk, h0', h1, hi]
+    rw [← hst, ← hst', comp_inv_apply_self _ i h0,
+      comp_inv_apply_of_lt i hs ⟨t + 1, by omega⟩ (by simp), hi]
   have hd : orderedProdEval y
       (rename ρ (X ⟨t + 1, by omega⟩ - X 0 : MvPolynomial (Fin (n + 1)) k)) =
       y (strandSucc (⟨t, by omega⟩ : Fin (n + 1 - 1))) -
         y (P := P) (strand (⟨t, by omega⟩ : Fin (n + 1 - 1))) := by
     rw [map_sub, rename_X, rename_X, hs _ (by simp), h0, map_sub, orderedProdEval_X,
-      orderedProdEval_X, strand_mk, strandSucc_mk]
+      orderedProdEval_X, ← hst, ← hst']
   calc crossingPrefix P n (t + 1) * resolutionIntertwinerWord P (t + 1) (by omega) * e i
       = crossingPrefix P n t * (psi ⟨t, by omega⟩ * resolutionIntertwiner P ⟨t, by omega⟩ *
-          e (i ∘ ⇑ρ⁻¹)) * resolutionIntertwinerWord P t (by omega) := by
-        rw [crossingPrefix_succ t ht, resolutionIntertwinerWord_succ]
-        simp only [mul_assoc, he]
+          e (i ∘ ⇑ρ⁻¹)) * resolutionIntertwinerWord P t (by omega) :=
+        crossingPrefix_succ_mul_word_succ_mul_e t ht he i
     _ = crossingPrefix P n t * psi ⟨t, by omega⟩ *
           (orderedProdEval y (rename ρ (X ⟨t + 1, by omega⟩ - X 0 :
             MvPolynomial (Fin (n + 1)) k)) *
@@ -277,17 +256,24 @@ private theorem crossingPrefix_mul_word_succ_mul_e_of_eq (t : ℕ) (ht : t + 1 �
         rw [hp, crossingPrefix_succ t ht]
         simp only [mul_assoc, (commute_e_orderedProdEval_y i _).eq]
 
+/-- `crossingPrefix_mul_word_succ_mul_e_of_eq`, followed by any element. -/
+private theorem crossingPrefix_mul_word_succ_mul_e_mul_of_eq (t : ℕ) (ht : t + 1 ≤ n)
+    (i : Fin (n + 1) → I) (hi : i ⟨t + 1, by omega⟩ = i 0) (x : QuiverHeckeAlgebra P (n + 1)) :
+    crossingPrefix P n (t + 1) * (resolutionIntertwinerWord P (t + 1) (by omega) * (e i * x)) =
+      crossingPrefix P n (t + 1) * (resolutionIntertwinerWord P t (by omega) *
+        (e i * (orderedProdEval y (X ⟨t + 1, by omega⟩ - X 0 : MvPolynomial (Fin (n + 1)) k) *
+          x))) := by
+  simpa only [mul_assoc] using
+    congrArg (· * x) (crossingPrefix_mul_word_succ_mul_e_of_eq t ht i hi)
+
 /-- The parameter factor of strand `t + 1` moves through the resolution word to the
 parameter polynomial of the two strands at the last crossing. -/
 private theorem orderedProdEval_rename_perm_rename_Q (t : ℕ) (ht : t + 1 ≤ n)
     (ρ : Equiv.Perm (Fin (n + 1))) (h0 : ρ 0 = ⟨t, by omega⟩)
     (h1 : ρ ⟨t + 1, by omega⟩ = ⟨t + 1, by omega⟩) (c d : I) :
     orderedProdEval y (rename ρ (rename ![0, ⟨t + 1, by omega⟩] (P.Q c d))) =
-      orderedProdEval ![y (strand (⟨t, by omega⟩ : Fin (n + 1 - 1))),
-        y (P := P) (strandSucc (⟨t, by omega⟩ : Fin (n + 1 - 1)))] (P.Q c d) := by
-  have hf : ⇑ρ ∘ ![0, ⟨t + 1, by omega⟩] = ![(⟨t, by omega⟩ : Fin (n + 1)), ⟨t + 1, by omega⟩] :=
-    funext fun s ↦ by fin_cases s <;> simp [h0, h1]
-  rw [rename_rename, hf, orderedProdEval_rename_Q, strand_mk, strandSucc_mk]
+      orderedProdEval ![y ⟨t, by omega⟩, y (P := P) ⟨t + 1, by omega⟩] (P.Q c d) := by
+  rw [rename_rename, Matrix.comp_vec2, h0, h1, orderedProdEval_y_rename, Matrix.comp_vec2]
 
 /-- The inductive step on unequal colours at the first strand and strand `t + 1`: the last
 crossing and intertwiner contract to the parameter factor of strand `t + 1`. -/
@@ -298,29 +284,25 @@ private theorem claim_succ_of_ne (t : ℕ) (ht : t + 1 ≤ n) (ih : Claim P Λ n
       orderedProdEval y (partialPolynomial P Λ (t + 1) i) * e i ∈ lastRelations P Λ n := by
   obtain ⟨ρ, h0, hs, hp, he⟩ := exists_perm_resolutionIntertwinerWord (P := P) (n := n) t
     (by omega)
-  have h1 : ρ⁻¹ ⟨t + 1, by omega⟩ = ⟨t + 1, by omega⟩ :=
-    Equiv.Perm.inv_eq_iff_eq.mpr (hs _ (by simp)).symm
-  have h0' : ρ⁻¹ ⟨t, by omega⟩ = 0 := Equiv.Perm.inv_eq_iff_eq.mpr h0.symm
+  have hst := mk_eq_strand (n := n + 1) ⟨t, by omega⟩ (by dsimp only; omega)
+  have hst' := mk_eq_strandSucc (n := n + 1) ⟨t, by omega⟩ (by dsimp only; omega)
+  have h0' := comp_inv_apply_self _ i h0
+  have h1' := comp_inv_apply_of_lt i hs ⟨t + 1, by omega⟩ (by simp)
   obtain ⟨q, hq⟩ : ∃ q : MvPolynomial (Fin (n + 1)) k,
       q = rename ![0, ⟨t + 1, by omega⟩] (P.Q (i 0) (i ⟨t + 1, by omega⟩)) := ⟨_, rfl⟩
   have hj : (i ∘ ⇑ρ⁻¹) (strand ⟨t, by omega⟩) ≠ (i ∘ ⇑ρ⁻¹) (strandSucc ⟨t, by omega⟩) := by
-    rw [Function.comp_apply, Function.comp_apply, strand_mk, strandSucc_mk, h0', h1]
+    rw [← hst, ← hst', h0', h1']
     exact Ne.symm hi
-  have hcol : (i ∘ ⇑ρ⁻¹) (strand ⟨t, by omega⟩) = i 0 ∧
-      (i ∘ ⇑ρ⁻¹) (strandSucc ⟨t, by omega⟩) = i ⟨t + 1, by omega⟩ := by
-    rw [Function.comp_apply, Function.comp_apply, strand_mk, strandSucc_mk, h0', h1]
-    exact ⟨rfl, rfl⟩
   have key : crossingPrefix P n (t + 1) * resolutionIntertwinerWord P (t + 1) (by omega) * e i =
       crossingPrefix P n t * resolutionIntertwinerWord P t (by omega) * e i *
         orderedProdEval y q := by
     calc crossingPrefix P n (t + 1) * resolutionIntertwinerWord P (t + 1) (by omega) * e i
         = crossingPrefix P n t * (psi ⟨t, by omega⟩ * resolutionIntertwiner P ⟨t, by omega⟩ *
-            e (i ∘ ⇑ρ⁻¹)) * resolutionIntertwinerWord P t (by omega) := by
-          rw [crossingPrefix_succ t ht, resolutionIntertwinerWord_succ]
-          simp only [mul_assoc, he]
+            e (i ∘ ⇑ρ⁻¹)) * resolutionIntertwinerWord P t (by omega) :=
+          crossingPrefix_succ_mul_word_succ_mul_e t ht he i
       _ = crossingPrefix P n t * (orderedProdEval y (rename ρ q) *
             resolutionIntertwinerWord P t (by omega)) * e i := by
-          rw [psi_mul_resolutionIntertwiner_mul_e_of_ne _ _ hj, hcol.1, hcol.2, hq,
+          rw [psi_mul_resolutionIntertwiner_mul_e_of_ne _ _ hj, ← hst, ← hst', h0', h1', hq,
             orderedProdEval_rename_perm_rename_Q t ht ρ h0 (hs _ (by simp))]
           simp only [mul_assoc]
           rw [← he]
@@ -339,13 +321,16 @@ private theorem claim_one_of_eq (hn : 0 < n) (i : Fin (n + 1) → I)
     (hi : i ⟨1, by omega⟩ = i 0) :
     y 0 ^ Λ (i 0) * crossingPrefix P n 1 * resolutionIntertwinerWord P 1 (by omega) * e i -
       orderedProdEval y (partialPolynomial P Λ 1 i) * e i ∈ lastRelations P Λ n := by
+  have hst := mk_eq_strand (n := n + 1) ⟨0, by omega⟩ (by dsimp only; omega)
+  have hst' := mk_eq_strandSucc (n := n + 1) ⟨0, by omega⟩ (by dsimp only; omega)
   have hc : i (strand (⟨0, by omega⟩ : Fin (n + 1 - 1))) = i (strandSucc ⟨0, by omega⟩) := by
-    rw [strand_mk, strandSucc_mk, hi]
-    rfl
+    rw [← hst, ← hst']
+    exact hi.symm
   have hA := aeval_y_mul_psi_mul_resolutionIntertwiner_mul_e (P := P) ⟨0, by omega⟩ i hc
     (Polynomial.X ^ Λ (i 0))
   have h0 : (⟨0, by omega⟩ : Fin (n + 1)) = 0 := rfl
-  simp only [Polynomial.aeval_X_pow, strand_mk, strandSucc_mk, h0, zero_add] at hA
+  rw [← hst, ← hst'] at hA
+  simp only [Polynomial.aeval_X_pow, h0, zero_add] at hA
   have hp1 : crossingPrefix P n 1 = psi ⟨0, by omega⟩ := by
     rw [crossingPrefix_succ 0 hn, crossingPrefix_zero, one_mul]
   rw [hp1, resolutionIntertwinerWord_succ, resolutionIntertwinerWord_zero, mul_one,
@@ -354,19 +339,6 @@ private theorem claim_one_of_eq (hn : 0 < n) (i : Fin (n + 1) → I)
   rw [hA, add_sub_cancel_left, ← hi, ← reflection_mul_e, mul_assoc,
     ← ((commute_y_e _ i).pow_left _).eq]
   exact Submodule.smul_mem _ _ (y_one_pow_mul_e_mem_lastRelations hn i)
-
-omit [DecidableEq I] [Fintype I] in
-/-- The resolution word moves the colour of the first strand to strand `u`. -/
-private theorem comp_inv_apply_self {u : ℕ} (hu : u < n + 1) (i : Fin (n + 1) → I)
-    {ρ : Equiv.Perm (Fin (n + 1))} (h0 : ρ 0 = ⟨u, hu⟩) : (i ∘ ⇑ρ⁻¹) ⟨u, hu⟩ = i 0 := by
-  rw [Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.mpr h0.symm]
-
-omit [DecidableEq I] [Fintype I] in
-/-- The resolution word does not move the colours beyond strand `u`. -/
-private theorem comp_inv_apply_of_lt {u : ℕ} (i : Fin (n + 1) → I)
-    {ρ : Equiv.Perm (Fin (n + 1))} (hs : ∀ s : Fin (n + 1), u < (s : ℕ) → ρ s = s)
-    (s : Fin (n + 1)) (h : u < (s : ℕ)) : (i ∘ ⇑ρ⁻¹) s = i s := by
-  rw [Function.comp_apply, Equiv.Perm.inv_eq_iff_eq.mpr (hs s h).symm]
 
 /-- A crossing to the right of a crossing prefix moves past it. -/
 private theorem crossingPrefix_mul_psi_mul {u : ℕ} (s : Fin (n + 1 - 1)) (hs : u < (s : ℕ))
@@ -393,58 +365,6 @@ private theorem y_zero_pow_mul_psi_mul (r : Fin (n + 1 - 1)) (hr : 0 < (r : ℕ)
     y 0 ^ m * (psi r * x) = psi r * (y 0 ^ m * x) := by
   rw [← mul_assoc, ← ((commute_psi_y r 0 (by simp; omega) (by simp)).pow_right m).eq, mul_assoc]
 
-/-- On three strands with equal outer colours and a different middle colour, the braid relation
-moves the intertwiner `g_u` past the two crossings, leaving the braid defect. -/
-private theorem psi_mul_psi_mul_resolutionIntertwiner_mul_e_of_ne (u : ℕ) (hu : u + 2 ≤ n)
-    (j : Fin (n + 1) → I) (hne : j ⟨u, by omega⟩ ≠ j ⟨u + 1, by omega⟩)
-    (heq : j ⟨u, by omega⟩ = j ⟨u + 1 + 1, by omega⟩) :
-    psi ⟨u, by omega⟩ * psi ⟨u + 1, by omega⟩ *
-        (resolutionIntertwiner P ⟨u, by omega⟩ * e j) =
-      psi ⟨u + 1, by omega⟩ * psi ⟨u, by omega⟩ * psi ⟨u + 1, by omega⟩ * e j -
-        orderedProdEval ![y ⟨u, by omega⟩, y ⟨u + 1 + 1, by omega⟩, y ⟨u + 1, by omega⟩]
-          (P.braidPolynomial (j ⟨u, by omega⟩) (j ⟨u + 1, by omega⟩)) * e j := by
-  have hbr := psi_braid (P := P) (r := ⟨u, by omega⟩) (s := ⟨u + 1, by omega⟩) rfl j
-  rw [ite_eq_left heq, sub_mul] at hbr
-  rw [resolutionIntertwiner_mul_e, ite_eq_right (by rwa [strand_mk, strandSucc_mk]),
-    ← mul_assoc, ← hbr]
-  abel
-
-/-- On three strands of equal colour, the intertwiner `g_u` after the two crossings splits into
-the dot difference `y_(u+1) - y_u` and the braid-rotated crossings times its square. -/
-private theorem psi_mul_psi_mul_resolutionIntertwiner_mul_e_of_eq (u : ℕ) (hu : u + 2 ≤ n)
-    (j : Fin (n + 1) → I) (h1 : j ⟨u, by omega⟩ = j ⟨u + 1, by omega⟩)
-    (h2 : j ⟨u, by omega⟩ = j ⟨u + 1 + 1, by omega⟩) :
-    psi ⟨u, by omega⟩ * psi ⟨u + 1, by omega⟩ *
-        (resolutionIntertwiner P ⟨u, by omega⟩ * e j) =
-      psi ⟨u, by omega⟩ * psi ⟨u + 1, by omega⟩ * (orderedProdEval y
-        (X ⟨u + 1, by omega⟩ - X ⟨u, by omega⟩ : MvPolynomial (Fin (n + 1)) k) * e j) -
-      psi ⟨u + 1, by omega⟩ * psi ⟨u, by omega⟩ * psi ⟨u + 1, by omega⟩ * e j *
-        orderedProdEval y ((X ⟨u + 1, by omega⟩ - X ⟨u, by omega⟩) ^ 2 :
-          MvPolynomial (Fin (n + 1)) k) := by
-  have hbr := psi_braid (P := P) (r := ⟨u, by omega⟩) (s := ⟨u + 1, by omega⟩) rfl j
-  rw [ite_eq_left h2, ← h1, P.braidPolynomial_self, map_zero, zero_mul, sub_mul,
-    sub_eq_zero] at hbr
-  have hsym : Commute (psi ⟨u, by omega⟩) (orderedProdEval (y (P := P))
-      ((X ⟨u + 1, by omega⟩ - X ⟨u, by omega⟩) ^ 2 : MvPolynomial (Fin (n + 1)) k)) :=
-    commute_psi_orderedProdEval_of_rename_swap_eq _ (by
-      rw [map_pow, map_sub, rename_X, rename_X, strand_mk, strandSucc_mk, Equiv.swap_apply_left,
-        Equiv.swap_apply_right]
-      ring)
-  have hg : resolutionIntertwiner P ⟨u, by omega⟩ * e j =
-      orderedProdEval y (X ⟨u + 1, by omega⟩ - X ⟨u, by omega⟩ :
-        MvPolynomial (Fin (n + 1)) k) * e j -
-      orderedProdEval y ((X ⟨u + 1, by omega⟩ - X ⟨u, by omega⟩) ^ 2 :
-        MvPolynomial (Fin (n + 1)) k) * psi ⟨u, by omega⟩ * e j := by
-    rw [resolutionIntertwiner_mul_e, ite_eq_left (by rwa [strand_mk, strandSucc_mk]),
-      reflection_def]
-    simp only [← aevalOfCommute_y, map_pow, map_sub, aevalOfCommute_X, strand_mk,
-      strandSucc_mk]
-    noncomm_ring
-  rw [hg, mul_sub, ← hsym.eq]
-  congr 1
-  rw [mul_assoc (psi _) (orderedProdEval y _), ← (commute_e_orderedProdEval_y _ _).eq,
-    ← mul_assoc, ← mul_assoc, ← hbr]
-
 /-- Kang–Kashiwara's reduction on equal colours at the first strand and strand `u + 2` and
 unequal colours at strand `u + 1`: the braid relation splits the words of length `u + 2` into a
 conjugate of the words of length `u + 1` and the braid defect. -/
@@ -464,15 +384,8 @@ private theorem crossingPrefix_mul_word_mul_e_of_ne (u : ℕ) (hu : u + 2 ≤ n)
       (P.braidPolynomial (i 0) (i ⟨u + 1, by omega⟩)))) =
       orderedProdEval ![y ⟨u, by omega⟩, y ⟨u + 1 + 1, by omega⟩, y (P := P) ⟨u + 1, by omega⟩]
         (P.braidPolynomial (i 0) (i ⟨u + 1, by omega⟩)) := by
-    rw [rename_rename, orderedProdEval_rename_of_pairwise_commute (fun _ _ _ ↦ commute_y _ _)]
-    exact congrArg (fun x ↦ orderedProdEval x _) (funext fun s ↦ by
-      fin_cases s <;>
-        simp [h0, hs ⟨u + 1 + 1, by omega⟩ (show u < u + 1 + 1 by omega),
-          hs ⟨u + 1, by omega⟩ (show u < u + 1 by omega)])
-  have hp' (p : MvPolynomial (Fin (n + 1)) k) (x : QuiverHeckeAlgebra P (n + 1)) :
-      orderedProdEval y (rename ρ p) * (resolutionIntertwinerWord P u hu0 * x) =
-        resolutionIntertwinerWord P u hu0 * (orderedProdEval y p * x) := by
-    rw [← mul_assoc, hp, mul_assoc]
+    rw [rename_rename, Matrix.comp_vec3, h0, hs ⟨u + 1 + 1, by omega⟩ (by simp),
+      hs ⟨u + 1, by omega⟩ (by simp), orderedProdEval_y_rename, Matrix.comp_vec3]
   have h0' := comp_inv_apply_self _ i h0
   have h1' := comp_inv_apply_of_lt i hs ⟨u + 1, by omega⟩ (by simp)
   have h2' := comp_inv_apply_of_lt i hs ⟨u + 1 + 1, by omega⟩ (by simp)
@@ -492,15 +405,10 @@ private theorem crossingPrefix_mul_word_mul_e_of_ne (u : ℕ) (hu : u + 2 ≤ n)
     _ = _ := by
         rw [psi_mul_psi_mul_resolutionIntertwiner_mul_e_of_ne u hu _ hj1 hj2, h0', h1', ← hB,
           mul_sub, sub_mul]
-        simp only [mul_assoc, ← he, hp', crossingPrefix_mul_psi_mul (u := u) ⟨u + 1, hs1⟩ (by simp),
+        simp only [mul_assoc, ← he, orderedProdEval_rename_mul_word_mul hu0 hp,
+          crossingPrefix_mul_psi_mul (u := u) ⟨u + 1, hs1⟩ (by simp),
           psi_mul_resolutionIntertwinerWord_mul (u := u) hu0 ⟨u + 1, hs1⟩ le_rfl,
           (commute_e_orderedProdEval_y i _).eq]
-
-/-- Evaluation of a polynomial in three variables renamed to three strands. -/
-private theorem orderedProdEval_rename_vec₃ (a b c : Fin (n + 1)) (p : MvPolynomial (Fin 3) k) :
-    orderedProdEval (y (P := P)) (rename ![a, b, c] p) = orderedProdEval ![y a, y b, y c] p := by
-  rw [orderedProdEval_rename_of_pairwise_commute (fun _ _ _ ↦ commute_y _ _)]
-  exact congrArg (fun x ↦ orderedProdEval x p) (funext fun s ↦ by fin_cases s <;> rfl)
 
 /-- The words of length `u + 2` in terms of the words of lengths `u + 1` and `u`, on equal
 colours at the first strand and strand `u + 2` and unequal colours at strand `u + 1`. The first
@@ -522,18 +430,19 @@ private theorem lhs_succ_succ_of_ne (u : ℕ) (hu : u + 2 ≤ n) (i : Fin (n + 1
     simp only [hi', Function.comp_apply, Equiv.swap_apply_left, heq]
     rw [Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff])]
   have e38 := crossingPrefix_mul_word_succ_mul_e_of_eq (P := P) (u + 1) hu i heq
-  have e38' := crossingPrefix_mul_word_succ_mul_e_of_eq (P := P) u (by omega) i' hi'0
   have core := crossingPrefix_mul_word_mul_e_of_ne (P := P) u hu i hne heq
+  have hst := mk_eq_strand (n := n + 1) ⟨u + 1, hs1⟩ (by dsimp only; omega)
+  have hst' := mk_eq_strandSucc (n := n + 1) ⟨u + 1, hs1⟩ (by dsimp only; omega)
   have hpsi : psi (P := P) ⟨u + 1, hs1⟩ * e i *
       orderedProdEval y (X ⟨u + 1 + 1, by omega⟩ - X 0 : MvPolynomial (Fin (n + 1)) k) =
       orderedProdEval y (X ⟨u + 1, by omega⟩ - X 0 : MvPolynomial (Fin (n + 1)) k) * e i' *
         psi ⟨u + 1, hs1⟩ := by
     rw [mul_assoc, (commute_e_orderedProdEval_y i _).eq, ← mul_assoc,
       psi_mul_orderedProdEval_y_mul_e,
-      ite_eq_right (by rw [strand_mk, strandSucc_mk, heq]; exact hne), sub_zero,
-      mul_assoc _ (psi _), psi_mul_e, ← mul_assoc]
+      ite_eq_right (by rw [← hst, ← hst', heq]; exact hne), sub_zero, mul_assoc _ (psi _),
+      psi_mul_e, ← mul_assoc]
     congr 2
-    simp only [map_sub, rename_X, strand_mk, strandSucc_mk, Equiv.swap_apply_right]
+    simp only [map_sub, rename_X, ← hst, ← hst', Equiv.swap_apply_right]
     rw [Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff])]
   calc y 0 ^ Λ (i 0) * crossingPrefix P n (u + 1 + 1) *
         resolutionIntertwinerWord P (u + 1 + 1) (by omega) * e i
@@ -541,27 +450,35 @@ private theorem lhs_succ_succ_of_ne (u : ℕ) (hu : u + 2 ≤ n) (i : Fin (n + 1
           resolutionIntertwinerWord P (u + 1 + 1) (by omega) * e i) := by simp only [mul_assoc]
     _ = _ := by
       simp only [mul_assoc] at hpsi
-      have e38'' (x : QuiverHeckeAlgebra P (n + 1)) :
-          crossingPrefix P n (u + 1) * (resolutionIntertwinerWord P (u + 1) (by omega) *
-            (e i' * x)) = crossingPrefix P n (u + 1) * (resolutionIntertwinerWord P u (by omega) *
-              (e i' * (orderedProdEval y (X ⟨u + 1, by omega⟩ - X 0 :
-                MvPolynomial (Fin (n + 1)) k) * x))) := by
-        simpa only [mul_assoc] using congrArg (· * x) e38'
       have hbB (p q : MvPolynomial (Fin (n + 1)) k) :
           orderedProdEval (y (P := P)) p * orderedProdEval y q =
             orderedProdEval y q * orderedProdEval y p := by
         rw [← orderedProdEval_y_mul, mul_comm, orderedProdEval_y_mul]
       rw [e38, core, orderedProdEval_y_mul, hbB (X _ - X 0)]
       simp only [sub_mul, mul_sub, mul_assoc, hpsi, y_zero_pow_mul_psi_mul ⟨u + 1, hs1⟩ (by simp),
-        ← e_mul_orderedProdEval_mul, e38'']
+        ← e_mul_orderedProdEval_mul,
+        crossingPrefix_mul_word_succ_mul_e_mul_of_eq u (by omega) i' hi'0]
 
-/-- The parameter polynomial is symmetric under exchanging both its colours and its
-variables. -/
-private theorem orderedProdEval_Q_swap (a b : Fin (n + 1)) (c d : I) :
-    orderedProdEval ![y a, y b] (P.Q d c) = orderedProdEval ![y (P := P) b, y a] (P.Q c d) := by
-  rw [← P.rename_swap_Q c d, orderedProdEval_rename_of_pairwise_commute
-    (fun r s _ ↦ by fin_cases r <;> fin_cases s <;> exact commute_y _ _)]
-  exact congrArg (fun x ↦ orderedProdEval x _) (funext fun s ↦ by fin_cases s <;> rfl)
+omit [Fintype I] in
+/-- On unequal colours at strand `u + 1` and equal colours at strand `u + 2`, the partial product
+up to strand `u + 2` is the one up to strand `u` times the parameter factor of strand `u + 1`. -/
+private theorem partialPolynomial_succ_succ_of_ne (u : ℕ) (hu : u + 2 ≤ n) (i : Fin (n + 1) → I)
+    (hne : i ⟨u + 1, by omega⟩ ≠ i 0) (heq : i ⟨u + 1 + 1, by omega⟩ = i 0) :
+    partialPolynomial P Λ (u + 1 + 1) i = partialPolynomial P Λ u i *
+      rename ![0, ⟨u + 1, by omega⟩] (P.Q (i 0) (i ⟨u + 1, by omega⟩)) := by
+  rw [partialPolynomial_succ (u + 1) hu, partialPolynomial_succ u (by omega), strandFactor,
+    strandFactor, ite_eq_right hne, ite_eq_left heq, mul_one]
+
+/-- The braid defect times the dot difference `y_(u+2) - y_0` is the difference of the parameter
+polynomials of strand `u + 1` against strands `u + 2` and `0`. -/
+private theorem orderedProdEval_sub_mul_rename_braidPolynomial (u : ℕ) (hu : u + 2 ≤ n)
+    (a b : I) :
+    orderedProdEval (y (P := P)) ((X ⟨u + 1 + 1, by omega⟩ - X 0) *
+        rename ![0, ⟨u + 1 + 1, by omega⟩, ⟨u + 1, by omega⟩] (P.braidPolynomial a b)) =
+      orderedProdEval ![y (⟨u + 1 + 1, by omega⟩ : Fin (n + 1)), y ⟨u + 1, by omega⟩] (P.Q a b) -
+        orderedProdEval y (rename ![0, ⟨u + 1, by omega⟩] (P.Q a b)) := by
+  simp only [orderedProdEval_y_mul, map_sub, orderedProdEval_X, orderedProdEval_y_rename,
+    Matrix.comp_vec2, Matrix.comp_vec3, sub_mul_orderedProdEval_braidPolynomial]
 
 /-- The inductive step on equal colours at the first strand and strand `u + 2` and unequal
 colours at strand `u + 1`, Kang–Kashiwara's case (ii)(a): the conjugated words of length
@@ -592,16 +509,12 @@ private theorem claim_succ_succ_of_ne (u : ℕ) (hu : u + 2 ≤ n) (ih0 : Claim 
     have hee : e (P := P) i' * psi ⟨u + 1, hs1⟩ = psi ⟨u + 1, hs1⟩ * e i :=
       (psi_mul_e (P := P) ⟨u + 1, hs1⟩ i).symm
     rw [hΦ, ← mul_assoc, hcΦ.eq, mul_assoc, mul_assoc, hee, ← mul_assoc (psi _),
-      psi_mul_self_mul_e, orderedProdEval_y_mul, map_sub, orderedProdEval_X, orderedProdEval_X,
-      orderedProdEval_rename_vec₃, sub_mul_orderedProdEval_braidPolynomial,
-      partialPolynomial_succ (u + 1) hu, partialPolynomial_succ u (by omega), strandFactor,
-      strandFactor, ite_eq_right hne, ite_eq_left heq, mul_one, orderedProdEval_y_mul,
-      orderedProdEval_rename_Q]
-    have hc (a : Fin (n + 1)) : Commute (e i) (orderedProdEval ![y (P := P) a, y ⟨u + 1, by omega⟩]
-        (P.Q (i 0) (i ⟨u + 1, by omega⟩))) := by
-      rw [← orderedProdEval_rename_Q]
-      exact commute_e_orderedProdEval_y i _
-    rw [heq, orderedProdEval_Q_swap, mul_assoc, ((hc _).sub_right (hc 0)).eq]
+      psi_mul_self_mul_e, orderedProdEval_sub_mul_rename_braidPolynomial u hu,
+      partialPolynomial_succ_succ_of_ne u hu i hne heq]
+    dsimp only
+    rw [heq, P.orderedProdEval_Q_swap (commute_y _ _), orderedProdEval_y_mul, mul_sub,
+      ← Matrix.comp_vec2 y, ← orderedProdEval_y_rename]
+    simp only [mul_assoc, (commute_e_orderedProdEval_y i _).eq]
     noncomm_ring
   have h1 := ih1 i'
   rw [hi'0] at h1
@@ -639,10 +552,6 @@ private theorem crossingPrefix_mul_word_mul_e_of_eq (u : ℕ) (hu : u + 2 ≤ n)
       orderedProdEval y ((X ⟨u + 1, by omega⟩ - X ⟨u, hu0⟩) ^ 2 :
         MvPolynomial (Fin (n + 1)) k) := by
     rw [map_pow, map_sub, rename_X, rename_X, h0, hs _ (by simp)]
-  have hp' (p : MvPolynomial (Fin (n + 1)) k) (x : QuiverHeckeAlgebra P (n + 1)) :
-      orderedProdEval y (rename ρ p) * (resolutionIntertwinerWord P u hu0 * x) =
-        resolutionIntertwinerWord P u hu0 * (orderedProdEval y p * x) := by
-    rw [← mul_assoc, hp, mul_assoc]
   have h0' := comp_inv_apply_self _ i h0
   have h1' := comp_inv_apply_of_lt i hs ⟨u + 1, by omega⟩ (by simp)
   have h2' := comp_inv_apply_of_lt i hs ⟨u + 1 + 1, by omega⟩ (by simp)
@@ -658,7 +567,8 @@ private theorem crossingPrefix_mul_word_mul_e_of_eq (u : ℕ) (hu : u + 2 ≤ n)
         rw [psi_mul_psi_mul_resolutionIntertwiner_mul_e_of_eq u hu _ (by rw [h0', h1', h1])
           (by rw [h0', h2', h2])]
         simp only [sub_mul, mul_sub, mul_assoc, ← hρ1, ← hρ2, e_mul_orderedProdEval_mul, ← he,
-          hp', crossingPrefix_mul_psi_mul (u := u) ⟨u + 1, hs1⟩ (by simp),
+          orderedProdEval_rename_mul_word_mul hu0 hp,
+          crossingPrefix_mul_psi_mul (u := u) ⟨u + 1, hs1⟩ (by simp),
           psi_mul_resolutionIntertwinerWord_mul (u := u) hu0 ⟨u + 1, hs1⟩ le_rfl]
 
 /-- The equal-colour identity closing Kang–Kashiwara's case (ii)(b): on equal colours at
@@ -722,14 +632,15 @@ private theorem lhs_succ_succ_of_eq (u : ℕ) (hu : u + 2 ≤ n) (i : Fin (n + 1
           orderedProdEval y (X ⟨u + 1, by omega⟩ - X 0 : MvPolynomial (Fin (n + 1)) k) := by
   have hs1 : u + 1 < n + 1 - 1 := by omega
   have e38 := crossingPrefix_mul_word_succ_mul_e_of_eq (P := P) (u + 1) hu i h2
-  have e38' := crossingPrefix_mul_word_succ_mul_e_of_eq (P := P) u (by omega) i h1
   have core := crossingPrefix_mul_word_mul_e_of_eq (P := P) u hu i h1 h2
   have hψe := (commute_psi_e_of_eq (P := P) (r := ⟨u + 1, hs1⟩) (i := i) (h1.trans h2.symm)).eq
   have hab : Commute (psi ⟨u + 1, hs1⟩) (orderedProdEval (y (P := P))
       ((X ⟨u + 1, by omega⟩ - X 0) * (X ⟨u + 1 + 1, by omega⟩ - X 0) :
         MvPolynomial (Fin (n + 1)) k)) :=
     commute_psi_orderedProdEval_of_rename_swap_eq _ (by
-      rw [map_mul, map_sub, map_sub, rename_X, rename_X, rename_X, strand_mk, strandSucc_mk,
+      rw [map_mul, map_sub, map_sub, rename_X, rename_X, rename_X,
+        ← mk_eq_strand (n := n + 1) ⟨u + 1, hs1⟩ (by dsimp only; omega),
+        ← mk_eq_strandSucc (n := n + 1) ⟨u + 1, hs1⟩ (by dsimp only; omega),
         Equiv.swap_apply_left, Equiv.swap_apply_right,
         Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]), mul_comm])
   have h1' : psi (P := P) ⟨u + 1, hs1⟩ * (orderedProdEval y (X ⟨u + 1, by omega⟩ - X 0 :
@@ -754,12 +665,6 @@ private theorem lhs_succ_succ_of_eq (u : ℕ) (hu : u + 2 ≤ n) (i : Fin (n + 1
       orderedProdEval_y_mul, ← mul_assoc (psi _) (orderedProdEval y _), hab.eq,
       orderedProdEval_y_mul]
     simp only [mul_assoc]
-  have e38'' (x : QuiverHeckeAlgebra P (n + 1)) :
-      crossingPrefix P n (u + 1) * (resolutionIntertwinerWord P (u + 1) (by omega) *
-        (e i * x)) = crossingPrefix P n (u + 1) * (resolutionIntertwinerWord P u (by omega) *
-          (e i * (orderedProdEval y (X ⟨u + 1, by omega⟩ - X 0 :
-            MvPolynomial (Fin (n + 1)) k) * x))) := by
-    simpa only [mul_assoc] using congrArg (· * x) e38'
   calc y 0 ^ Λ (i 0) * crossingPrefix P n (u + 1 + 1) *
         resolutionIntertwinerWord P (u + 1 + 1) (by omega) * e i
       = y 0 ^ Λ (i 0) * (crossingPrefix P n (u + 1 + 1) *
@@ -767,7 +672,8 @@ private theorem lhs_succ_succ_of_eq (u : ℕ) (hu : u + 2 ≤ n) (i : Fin (n + 1
     _ = _ := by
       rw [e38, core]
       simp only [sub_mul, mul_sub, mul_assoc, h1', h2',
-        y_zero_pow_mul_psi_mul ⟨u + 1, hs1⟩ (by simp), e38'']
+        y_zero_pow_mul_psi_mul ⟨u + 1, hs1⟩ (by simp),
+        crossingPrefix_mul_word_succ_mul_e_mul_of_eq u (by omega) i h1]
 
 /-- The inductive step on equal colours at the first strand and strands `u + 1` and `u + 2`,
 Kang–Kashiwara's case (ii)(b): the words of length `u + 1` and their conjugate combine to the
