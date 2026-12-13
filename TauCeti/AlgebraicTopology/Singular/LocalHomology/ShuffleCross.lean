@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Pair
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
-import TauCeti.AlgebraicTopology.Cohomology.Local.OrientedProduct
+import TauCeti.AlgebraicTopology.Cohomology.Local.Product
 
 /-!
 # The shuffle and the cubical local cross products agree
@@ -139,10 +139,7 @@ theorem singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross {M N :
         (ModuleCat.of ℤ (ULift.{0} ℤ)) r b) =
       (TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) r
         ((uliftIntHomologyIso (TopCat.of N) r).hom b) := by
-    have he : uliftIntIso.hom = integralCoeffIso.hom := by
-      ext n
-      rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
-    rw [uliftIntHomologyIso_hom, he]
+    rw [uliftIntHomologyIso_hom, uliftIntIso_hom_eq_integralCoeffIso_hom]
     exact (congrArg (fun φ ↦ φ.hom b) ((TopPair.toSSetPair.obj
       (TopPair.ofSubset (Tᶜ : Set (TopCat.of N)))).homologyπ_coefficient_naturality
         integralCoeffIso.hom r)).symm
