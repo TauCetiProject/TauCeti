@@ -311,10 +311,6 @@ theorem uliftIntIso_complexFundamentalClass_eq :
         (Additive.ofMul (⟦riemannSphereSquare⟧ : π_ 2 (OnePoint ℂ) ∞)) := by
   set o := complexHomologicalOrientation (OnePoint ℂ)
   set P := TopPair.ofSubset ({zeroPt}ᶜ : Set (TopCat.of (OnePoint ℂ)))
-  -- The Hurewicz class is a multiple `d • [S²]` of the integral fundamental class.
-  obtain ⟨d, hd⟩ := (o.intFundamentalClassEquiv Complex.finrank_real_complex).surjective
-    (hurewiczIntHom (OnePoint ℂ) ∞ 1 (Additive.ofMul ⟦riemannSphereSquare⟧))
-  rw [HomologicalOrientation.intFundamentalClassEquiv_apply] at hd
   -- Both classes restrict at `0` to the local orientation `o 0`, read with coefficients `ℤ`.
   have hF : P.singularHomologyπ (ModuleCat.of ℤ ℤ) 2
       (o.intFundamentalClass Complex.finrank_real_complex) =
@@ -331,23 +327,12 @@ theorem uliftIntIso_complexFundamentalClass_eq :
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
     rw [hurewiczIntHom_mk]
     exact h.trans uliftIntSingularHomologyIso_hom_complexHomologicalOrientation_zero.symm
-  -- So `(d - 1) • o 0 = 0`, and `d = 1` since `o 0` generates the local homology freely.
-  have hc : (TopPair.uliftIntSingularHomologyIso P 2).hom (o zeroPt).val =
-      d • (TopPair.uliftIntSingularHomologyIso P 2).hom (o zeroPt).val :=
-    calc _ = P.singularHomologyπ (ModuleCat.of ℤ ℤ) 2
-          (hurewiczIntHom (OnePoint ℂ) ∞ 1 (Additive.ofMul ⟦riemannSphereSquare⟧)) := hH.symm
-      _ = d • P.singularHomologyπ (ModuleCat.of ℤ ℤ) 2
-          (o.intFundamentalClass Complex.finrank_real_complex) := by
-        rw [← hd]
-        exact map_zsmul (P.singularHomologyπ (ModuleCat.of ℤ ℤ) 2).hom d _
-      _ = _ := by rw [hF]
-  have h0 : (d - 1) • (o zeroPt).val = 0 := by
-    apply (ConcreteCategory.bijective_of_isIso (TopPair.uliftIntSingularHomologyIso P 2).hom).1
-    rw [map_zsmul, map_zero, sub_zsmul, one_zsmul, ← hc, add_neg_cancel]
-  have hd1 : d - 1 = 0 := (o.localOrientationEquiv Complex.finrank_real_complex zeroPt).injective
-    (((o.localOrientationEquiv_apply _ _ _).trans h0).trans (map_zero _).symm)
-  rw [← hd, sub_eq_zero.1 hd1, one_smul, HomologicalOrientation.intFundamentalClass_def,
-    complexFundamentalClass_def]
+  -- A top-dimensional class of the Riemann sphere is determined by its local class at `0`.
+  rw [complexFundamentalClass_def, ← HomologicalOrientation.intFundamentalClass_def]
+  refine singularHomologyToLocalHomology_injective (ModuleCat.of ℤ ℤ) (E := ℂ)
+    Complex.finrank_real_complex zeroPt ?_
+  exact (singularHomologyToLocalHomology_eq_singularHomologyπ _ _ _).trans
+    ((hF.trans hH.symm).trans (singularHomologyToLocalHomology_eq_singularHomologyπ _ _ _).symm)
 
 /-- **The class of a map of the Riemann sphere is its Hurewicz class.** For every continuous map
 `v : OnePoint ℂ → X`, the class `v_*[S²]` of `v` for the complex orientation of the Riemann sphere,

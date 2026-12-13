@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.DiskSphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
-public import Mathlib.LinearAlgebra.Complex.Orientation
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Generator
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
@@ -586,47 +586,15 @@ end Product
 
 /-! ### The Euclidean plane as `ℂ` -/
 
-/-- The Euclidean plane `EuclideanSpace ℝ (ULift (Fin 2))` read as `ℂ`, through `x ↦ x₀ + x₁ i`:
-the linear equivalence sending the standard basis to the basis `(1, i)` of `ℂ`. -/
-def euclideanULiftComplexEquiv : EuclideanSpace ℝ (ULift.{w} (Fin 2)) ≃L[ℝ] ℂ :=
-  (((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis.equiv
-    Complex.basisOneI (Equiv.refl _)).toContinuousLinearEquiv
-
-/-- The Euclidean plane read as `ℂ` sends `x` to `x₀ + x₁ i`. -/
-@[simp]
-lemma euclideanULiftComplexEquiv_apply (x : EuclideanSpace ℝ (ULift.{w} (Fin 2))) :
-    euclideanULiftComplexEquiv x = x ⟨0⟩ + x ⟨1⟩ * Complex.I := by
-  set b := ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis
-  have hb (i : Fin 2) : euclideanULiftComplexEquiv (b i) = Complex.basisOneI i :=
-    Basis.equiv_apply _ _ _ _
-  have h0 : euclideanULiftComplexEquiv (EuclideanSpace.single ⟨0⟩ 1) = 1 := by
-    simpa [b] using hb 0
-  have h1 : euclideanULiftComplexEquiv (EuclideanSpace.single ⟨1⟩ 1) = Complex.I := by
-    simpa [b] using hb 1
-  conv_lhs => rw [← b.sum_repr x]
-  simp [b, Fin.sum_univ_two, h0, h1, mul_comm]
-
-/-- The first coordinate of `ℂ` read as the Euclidean plane is the real part. -/
-@[simp]
-lemma euclideanULiftComplexEquiv_symm_apply_zero (z : ℂ) :
-    euclideanULiftComplexEquiv.{w}.symm z ⟨0⟩ = z.re := by
-  simpa using (congrArg Complex.re
-    (euclideanULiftComplexEquiv_apply.{w} (euclideanULiftComplexEquiv.symm z))).symm
-
-/-- The second coordinate of `ℂ` read as the Euclidean plane is the imaginary part. -/
-@[simp]
-lemma euclideanULiftComplexEquiv_symm_apply_one (z : ℂ) :
-    euclideanULiftComplexEquiv.{w}.symm z ⟨1⟩ = z.im := by
-  simpa using (congrArg Complex.im
-    (euclideanULiftComplexEquiv_apply.{w} (euclideanULiftComplexEquiv.symm z))).symm
-
 /-- Reading the Euclidean plane as `ℂ` carries the standard orientation to `Complex.orientation`. -/
 theorem map_complexOrientation_euclideanULiftComplexEquiv_symm :
     Complex.orientation.map (Fin 2) euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
       stdULiftOrientation.{w} 1 := by
   have h : Complex.basisOneI.map euclideanULiftComplexEquiv.{w}.symm.toLinearEquiv =
       ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis := by
-    simp [euclideanULiftComplexEquiv, Basis.equiv_symm, Basis.map_equiv]
+    refine Basis.eq_of_apply_eq fun i ↦ ?_
+    ext ⟨j⟩
+    fin_cases i <;> fin_cases j <;> simp
   rw [Complex.orientation, ← Basis.orientation_map, h]
 
 /-- The local homology isomorphism of `ℂ` at `0` selected by `Complex.orientation`, inverted, is the

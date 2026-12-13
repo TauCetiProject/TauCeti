@@ -32,6 +32,10 @@ with the doubled real space `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι`, wh
 `Re ⟪·, ·⟫_ℂ` (`TauCeti.real_inner_complexEuclideanEquivRealProd_symm`), and in particular
 `‖x‖² + ‖y‖²` to `‖x + i y‖²` (`TauCeti.norm_complexEuclideanEquivRealProd_symm_sq`).
 
+In dimension two, `TauCeti.euclideanULiftComplexEquiv` reads the Euclidean plane
+`EuclideanSpace ℝ (ULift (Fin 2))` as `ℂ` through `x ↦ x₀ + x₁ i`, sending the standard basis to
+the basis `(1, i)`; its inverse has coordinates the real and imaginary parts.
+
 Its components and the embedding `x ↦ x + i 0` are also available separately, as the continuous
 real-linear maps `EuclideanSpace.reCLM`, `EuclideanSpace.imCLM : ℂⁿ → ℝⁿ` and
 `EuclideanSpace.ofRealCLM : ℝⁿ → ℂⁿ`, each of operator norm at most `1`. They pass real operators
@@ -242,6 +246,50 @@ theorem norm_complexEuclideanEquivRealProd_symm_sq (p : EuclideanSpace ℝ ι ×
     real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
 
 end RealProd
+
+/-! ### The Euclidean plane as `ℂ` -/
+
+section Plane
+
+universe w
+
+open Module
+
+/-- The Euclidean plane `EuclideanSpace ℝ (ULift (Fin 2))` read as `ℂ`, through `x ↦ x₀ + x₁ i`:
+the linear equivalence sending the standard basis to the basis `(1, i)` of `ℂ`. -/
+noncomputable def euclideanULiftComplexEquiv : EuclideanSpace ℝ (ULift.{w} (Fin 2)) ≃L[ℝ] ℂ :=
+  (((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis.equiv
+    Complex.basisOneI (Equiv.refl _)).toContinuousLinearEquiv
+
+/-- The Euclidean plane read as `ℂ` sends `x` to `x₀ + x₁ i`. -/
+@[simp]
+lemma euclideanULiftComplexEquiv_apply (x : EuclideanSpace ℝ (ULift.{w} (Fin 2))) :
+    euclideanULiftComplexEquiv x = x ⟨0⟩ + x ⟨1⟩ * Complex.I := by
+  set b := ((EuclideanSpace.basisFun (ULift.{w} (Fin 2)) ℝ).reindex Equiv.ulift).toBasis
+  have hb (i : Fin 2) : euclideanULiftComplexEquiv (b i) = Complex.basisOneI i :=
+    Basis.equiv_apply _ _ _ _
+  have h0 : euclideanULiftComplexEquiv (EuclideanSpace.single ⟨0⟩ 1) = 1 := by
+    simpa [b] using hb 0
+  have h1 : euclideanULiftComplexEquiv (EuclideanSpace.single ⟨1⟩ 1) = Complex.I := by
+    simpa [b] using hb 1
+  conv_lhs => rw [← b.sum_repr x]
+  simp [b, Fin.sum_univ_two, h0, h1, mul_comm]
+
+/-- The first coordinate of `ℂ` read as the Euclidean plane is the real part. -/
+@[simp]
+lemma euclideanULiftComplexEquiv_symm_apply_zero (z : ℂ) :
+    euclideanULiftComplexEquiv.{w}.symm z ⟨0⟩ = z.re := by
+  simpa using (congrArg Complex.re
+    (euclideanULiftComplexEquiv_apply.{w} (euclideanULiftComplexEquiv.symm z))).symm
+
+/-- The second coordinate of `ℂ` read as the Euclidean plane is the imaginary part. -/
+@[simp]
+lemma euclideanULiftComplexEquiv_symm_apply_one (z : ℂ) :
+    euclideanULiftComplexEquiv.{w}.symm z ⟨1⟩ = z.im := by
+  simpa using (congrArg Complex.im
+    (euclideanULiftComplexEquiv_apply.{w} (euclideanULiftComplexEquiv.symm z))).symm
+
+end Plane
 
 end TauCeti
 
