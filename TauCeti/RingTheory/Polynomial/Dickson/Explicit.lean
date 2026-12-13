@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Polynomial.Dickson
 The Dickson polynomial of the first kind `D_n(x, a) = dickson 1 a n` has the explicit expansion
 `D_n(x, a) = ∑_{i ≤ n / 2} n / (n - i) * C(n - i, i) * (-a) ^ i * x ^ (n - 2 i)` for `n ≠ 0`.
 The coefficient `n / (n - i) * C(n - i, i)` is a natural number, `dicksonCoeff n i`. At `n = 0`
-the formula fails: `D_0 = 2`, while the sum is `dicksonCoeff 0 0 = 0`.
+the formula fails over `ℤ`: `D_0 = 2`, while the sum is `dicksonCoeff 0 0 = 0`.
 
 ## Main definitions
 
@@ -151,6 +151,26 @@ private theorem dicksonTerm_add_two (a : R) {n i : ℕ} (h : n + i ≠ 0) :
   simp only [Nat.cast_add, map_mul, map_add, map_pow, map_neg]
   ring
 
+/-- The recurrence of the sums of terms, for `n ≠ 0`. -/
+private theorem sum_dicksonTerm_add_two (a : R) {n : ℕ} (hn : n ≠ 0) :
+    ∑ i ∈ range (n + 2 + 1), dicksonTerm a (n + 2) i =
+      X * ∑ i ∈ range (n + 1 + 1), dicksonTerm a (n + 1) i -
+        C a * ∑ i ∈ range (n + 1), dicksonTerm a n i := by
+  -- the top term `i = n + 2` vanishes
+  have htop : ∑ i ∈ range (n + 2 + 1), dicksonTerm a (n + 2) i =
+      ∑ i ∈ range (n + 1), dicksonTerm a (n + 2) (i + 1) + dicksonTerm a (n + 2) 0 := by
+    rw [sum_range_succ', sum_range_succ (fun i => dicksonTerm a (n + 2) (i + 1)) (n + 1),
+      dicksonTerm_eq_zero a (by omega : n + 2 < 2 * (n + 1 + 1)), add_zero]
+  have hrec : ∑ i ∈ range (n + 1), dicksonTerm a (n + 2) (i + 1) =
+      X * ∑ i ∈ range (n + 1), dicksonTerm a (n + 1) (i + 1) -
+        C a * ∑ i ∈ range (n + 1), dicksonTerm a n i := by
+    rw [mul_sum, mul_sum, ← sum_sub_distrib]
+    exact sum_congr rfl fun i _ => dicksonTerm_add_two a (by omega)
+  have h₀ : dicksonTerm a (n + 2) 0 = X * dicksonTerm a (n + 1) 0 := by
+    rw [dicksonTerm_zero_right a (by omega), dicksonTerm_zero_right a (by omega), pow_succ']
+  rw [htop, hrec, h₀, sum_range_succ' (dicksonTerm a (n + 1))]
+  ring
+
 /-- The explicit formula as a sum over `range (n + 1)`; the terms with `n < 2 * i` are `0`. -/
 private theorem dickson_one_eq_sum_dicksonTerm (a : R) {n : ℕ} (hn : n ≠ 0) :
     dickson 1 a n = ∑ i ∈ range (n + 1), dicksonTerm a n i := by
@@ -166,18 +186,7 @@ private theorem dickson_one_eq_sum_dicksonTerm (a : R) {n : ℕ} (hn : n ≠ 0) 
         dicksonTerm_eq_zero a (by norm_num : 0 + 2 < 2 * 2), dickson_two, dicksonTerm, h₂₁]
       simp only [map_mul, map_neg, pow_one, Nat.cast_ofNat, map_ofNat]
       ring
-    have key : ∑ i ∈ range (n + 2 + 1), dicksonTerm a (n + 2) i =
-        X * ∑ i ∈ range (n + 1 + 1), dicksonTerm a (n + 1) i -
-          C a * ∑ i ∈ range (n + 1), dicksonTerm a n i := by
-      rw [sum_range_succ' (dicksonTerm a (n + 2)),
-        sum_range_succ (fun i => dicksonTerm a (n + 2) (i + 1)) (n + 1),
-        dicksonTerm_eq_zero a (by omega : n + 2 < 2 * (n + 1 + 1)), add_zero,
-        sum_congr rfl fun i _ => dicksonTerm_add_two a (n := n) (i := i) (by omega),
-        sum_sub_distrib, ← mul_sum, ← mul_sum, sum_range_succ' (dicksonTerm a (n + 1)),
-        dicksonTerm_zero_right a (by omega : n + 2 ≠ 0),
-        dicksonTerm_zero_right a (by omega : n + 1 ≠ 0), pow_succ' X (n + 1)]
-      ring
-    rw [dickson_add_two, ih₂ (by omega), ih₁ hn₀, key]
+    rw [dickson_add_two, ih₂ (by omega), ih₁ hn₀, sum_dicksonTerm_add_two a hn₀]
 
 /-- **The explicit formula for Dickson polynomials of the first kind**: for `n ≠ 0`,
 `D_n(X, a) = ∑_{i ≤ n / 2} dicksonCoeff n i * (-a) ^ i * X ^ (n - 2 * i)` over every commutative
