@@ -382,8 +382,9 @@ theorem reduction_surjective {f : R →+* S} [IsLocalHom f] (hf : Function.Surje
   have hA : (N : GL (l ⊕ l) S).val.toBlocks₁₁ * ((A⁻¹ : GL l S) : Matrix l l S) = 1 := by
     have h := congrArg Units.val (mul_inv_cancel A)
     rwa [Units.val_mul, GSp.coe_upperLeftHom, Units.val_one] at h
-  obtain ⟨-, hT, hD⟩ := SymplecticGroup.symm_and_toBlocks₂₂_of_mem_symplecticGroup
-    (GLSymplectic.mem_iff_mem_symplecticGroup.1 ((mem_GLSymplectic_iff N).2 hc)) hA
+  have hN' := GLSymplectic.mem_iff_mem_symplecticGroup.1 ((mem_GLSymplectic_iff N).2 hc)
+  have hT : T.IsSymm := SymplecticGroup.isSymm_mul_toBlocks₁₂ hN' hA
+  have hD := SymplecticGroup.toBlocks₂₂_eq_add_transpose hN' hA
   simp only [mem_siegelParabolic_iff.1 hP, Matrix.zero_mul, zero_add] at hD
   -- Lift `A` to `A'` and `T` entrywise to `T'`, symmetric as `T` is. The lift of `N` is the Levi
   -- element `diag(A', (A'⁻¹)ᵀ)` times the upper unipotent `(1 T'; 0 1)`.
@@ -395,7 +396,7 @@ theorem reduction_surjective {f : R →+* S} [IsLocalHom f] (hf : Function.Surje
   set L : GSp l R :=
     ⟨GLSymplectic.leviHom A', GLSymplectic_le_GSp l R (GLSymplectic.leviHom A').property⟩ *
       ofSymplecticGroup l R
-        ⟨fromBlocks 1 T' 0 1, SymplecticGroup.fromBlocks_upper_mem (hT.map _).eq⟩
+        ⟨fromBlocks 1 T' 0 1, SymplecticGroup.fromBlocks_upper_mem_iff.mpr (hT.map _).eq⟩
   have hlevi : Matrix.GeneralLinearGroup.map f (GLSymplectic.leviHom A' : GL (l ⊕ l) R) =
       GLSymplectic.leviHom A := by
     rw [← GLSymplectic.coe_map, GLSymplectic.map_leviHom, hA']

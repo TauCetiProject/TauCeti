@@ -24,7 +24,8 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_div_norm`: the output end, read in
   the positive end chart at `(s, t)`, lies at the norm `2 exp (2πs)` in the direction
   `exp (2π i t)`; so beyond the height `max R 0` it lies at distance at least `R` from `0`
-  (`TauCeti.Floer.le_norm_equivRealProdCLM_symm_positiveEndChart_inf`).
+  (`TauCeti.Floer.le_norm_equivRealProdCLM_symm_positiveEndChart_inf`), and moved by any `v` it
+  leaves every compact set (`TauCeti.Floer.exists_forall_le_fst_positiveEndChart_inf_add_notMem`).
 * `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf`: the end chart `φ_∞` of the output end
   sends `(s, t)` to the norm `2 exp (-2πs)`, so the part `s ≥ -ρ` lies in the disc
   `‖w‖ ≤ 2 exp (2πρ)` (`TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf_le`); its signed
@@ -80,6 +81,21 @@ theorem le_norm_equivRealProdCLM_symm_positiveEndChart_inf {R : ℝ} {ζ : ℝ �
   rw [norm_equivRealProdCLM_symm_positiveEndChart_inf]
   have := add_one_le_exp (2 * π * s)
   nlinarith [le_max_left R 0, le_max_right R 0, two_le_pi]
+
+/-- **The output end chart moved by `v` leaves every compact set** of the plane as `s → +∞`, since
+`|φ'_∞(s, t)| = 2 e^{2πs}`. -/
+theorem exists_forall_le_fst_positiveEndChart_inf_add_notMem (v : ℝ × ℝ) {K : Set (ℝ × ℝ)}
+    (hK : IsCompact K) : ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → positiveEndChart inf ζ + v ∉ K := by
+  obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
+    (Complex.equivRealProdCLM.symm.continuous.continuousOn (s := K))
+  set k := ‖Complex.equivRealProdCLM.symm v‖
+  refine ⟨max (r + k + 1) 0, fun ζ hs hζK ↦ ?_⟩
+  have h := hr _ hζK
+  rw [map_add] at h
+  have hR := le_norm_equivRealProdCLM_symm_positiveEndChart_inf (R := r + k + 1) hs
+  have htri := norm_le_add_norm_add (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))
+    (Complex.equivRealProdCLM.symm v)
+  linarith
 
 /-- Away from `0`, a point of norm at most `2 exp (2πR)` lies at height at most `R` on the output
 end. -/

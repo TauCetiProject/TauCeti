@@ -243,13 +243,21 @@ theorem admissible_toScalarSeed (s : Seed c row u B) :
     s.toScalarSeed.Admissible ↔ s.Admissible :=
   (gaugeEquivalent_toScalarSeed s).admissible_iff
 
+/-- Every normalized monomial of a gauge-equivalent seed is a unit scalar multiple of the
+corresponding monomial of the original seed. -/
+theorem GaugeEquivalent.exists_monomial_eq_smul (h : GaugeEquivalent s t) (a : I →₀ ℤ) :
+    ∃ r : Rˣ, (t.chart.monomial a : B) = (r : R) • (s.chart.monomial a : B) := by
+  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
+  refine ⟨χ (ofAdd a), ?_⟩
+  rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+
 /-- A subalgebra containing a monomial of `s` contains the corresponding monomial of any
 gauge-equivalent seed. -/
 theorem GaugeEquivalent.monomial_mem_of_mem (h : GaugeEquivalent s t) {A : Subalgebra R B}
     {a : I →₀ ℤ} (ha : (s.chart.monomial a : B) ∈ A) :
     (t.chart.monomial a : B) ∈ A := by
-  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
-  rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+  obtain ⟨r, hr⟩ := h.exists_monomial_eq_smul a
+  rw [hr]
   exact A.smul_mem ha _
 
 /-- A subalgebra containing the inverse of a monomial of `s` contains the inverse of the
@@ -261,19 +269,23 @@ theorem GaugeEquivalent.inv_monomial_mem_of_mem (h : GaugeEquivalent s t) {A : S
   rw [s.chart.monomial_inv s.isAlt] at ha
   exact h.monomial_mem_of_mem ha
 
-private theorem GaugeEquivalent.chartAlgebra_le (h : GaugeEquivalent s t)
-    (S : Set {i : I // i ∉ Set.range row}) :
-    t.chartAlgebra S ≤ s.chartAlgebra S := by
-  rw [t.chartAlgebra_eq_subalgebra, s.chartAlgebra_eq_subalgebra,
-    t.chart.subalgebra_eq_adjoin]
+private theorem GaugeEquivalent.subalgebra_le (h : GaugeEquivalent s t)
+    {S : Type*} [SetLike S (I →₀ ℤ)] (N : S) :
+    t.chart.subalgebra N ≤ s.chart.subalgebra N := by
+  rw [t.chart.subalgebra_eq_adjoin]
   refine Algebra.adjoin_le ?_
   rintro _ ⟨a, ha, rfl⟩
   exact h.monomial_mem_of_mem (s.chart.monomial_mem_subalgebra ha)
 
+/-- Gauge-equivalent seeds generate the same chart subalgebra on any set of exponents. -/
+theorem GaugeEquivalent.subalgebra_eq (h : GaugeEquivalent s t) {S : Type*}
+    [SetLike S (I →₀ ℤ)] (N : S) : t.chart.subalgebra N = s.chart.subalgebra N :=
+  le_antisymm (h.subalgebra_le N) (h.symm.subalgebra_le N)
+
 /-- Gauge-equivalent charts generate the same algebra for any choice of frozen inverses. -/
 theorem GaugeEquivalent.chartAlgebra_eq (h : GaugeEquivalent s t)
-    (S : Set {i : I // i ∉ Set.range row}) : t.chartAlgebra S = s.chartAlgebra S :=
-  le_antisymm (h.chartAlgebra_le S) (h.symm.chartAlgebra_le S)
+    (S : Set {i : I // i ∉ Set.range row}) : t.chartAlgebra S = s.chartAlgebra S := by
+  rw [t.chartAlgebra_eq_subalgebra, s.chartAlgebra_eq_subalgebra, h.subalgebra_eq]
 
 /-- Scalar realization preserves the chart algebra with any choice of frozen inverses. -/
 @[simp]

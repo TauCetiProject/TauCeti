@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+
+/-!
+# The determinant of two rows in the plane
+
+For vectors `v w : Fin 2 → R` over a commutative ring, `Matrix.of ![v, w]` is the `2 × 2` matrix
+with rows `v` and `w`, and its determinant is the area form `v₀ w₁ - v₁ w₀`
+(`Matrix.det_fin_two`). This file records how that determinant changes when the two rows are
+rescaled, or are both moved by the same matrix, as for representatives of points of the projective
+line. The second statement is `Matrix.mulVec_area_fin_two` read through `Matrix.det_fin_two`.
+
+## Main results
+
+* `Matrix.det_of_smul_smul`: rescaling the rows to `s v` and `t w` multiplies the determinant by
+  `s t`.
+* `Matrix.det_of_mulVec_mulVec`: applying a matrix `A` to both rows multiplies the determinant by
+  `det A`.
+-/
+
+public section
+
+namespace Matrix
+
+variable {R : Type*} [CommRing R]
+
+/-- The determinant of two rescaled rows is the determinant of the rows times both scalars. -/
+theorem det_of_smul_smul (s t : R) (v w : Fin 2 → R) :
+    (of ![s • v, t • w]).det = s * t * (of ![v, w]).det := by
+  simp only [det_fin_two, of_apply, cons_val_zero, cons_val_one, Pi.smul_apply, smul_eq_mul]
+  ring
+
+open scoped Matrix in
+/-- The determinant of the images of two rows under a matrix `A` is their determinant times
+`det A`. -/
+theorem det_of_mulVec_mulVec (A : Matrix (Fin 2) (Fin 2) R) (v w : Fin 2 → R) :
+    (of ![A *ᵥ v, A *ᵥ w]).det = A.det * (of ![v, w]).det := by
+  simpa only [det_fin_two, of_apply, cons_val_zero, cons_val_one] using mulVec_area_fin_two A v w
+
+end Matrix

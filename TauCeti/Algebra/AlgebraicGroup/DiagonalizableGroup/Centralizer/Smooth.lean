@@ -275,9 +275,9 @@ theorem conjugationComoduleAlgebra_coact_apply (a : H) :
 action of `D(X)`.** -/
 private theorem centralizerHopfIdeal_le_ker_iff_fixedPointIdeal_le_ker {B : Type x} [CommRing B]
     [Algebra R B] (q : H →ₐ[R] B) :
-    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker q ↔
+    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (q : H →+* B) ↔
       letI := conjugationComoduleAlgebra π
-      Comodule.fixedPointIdeal R X H ≤ RingHom.ker q := by
+      Comodule.fixedPointIdeal R X H ≤ RingHom.ker (q : H →+* B) := by
   let := conjugationComoduleAlgebra π
   rw [Comodule.fixedPointIdeal_le_ker_iff,
     centralizerHopfIdeal_le_ker_iff_commute_of_injective π (toConv q) (AlgHom.id R _)
@@ -297,7 +297,8 @@ theorem centralizerHopfIdeal_toIdeal_eq_fixedPointIdeal :
       letI := conjugationComoduleAlgebra π
       Comodule.fixedPointIdeal R X H := by
   let := conjugationComoduleAlgebra π
-  have hker (I : Ideal H) : RingHom.ker (Ideal.Quotient.mkₐ R I) = I := Ideal.Quotient.mkₐ_ker R I
+  have hker (I : Ideal H) : RingHom.ker (Ideal.Quotient.mkₐ R I : H →+* H ⧸ I) = I :=
+    Ideal.Quotient.mkₐ_ker R I
   apply le_antisymm
   · simpa only [hker] using (centralizerHopfIdeal_le_ker_iff_fixedPointIdeal_le_ker π
       (Ideal.Quotient.mkₐ R (Comodule.fixedPointIdeal R X H))).mpr (hker _).ge
