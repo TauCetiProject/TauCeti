@@ -93,10 +93,13 @@ variables, which is cited from the literature and not proved here.
 
 The kernel is the finite-rank kernel `finiteRankKernel` of the Ginibre functions, so the
 reproducing identities and the determinantal formulas specialize the general finite determinantal
-ensemble API. The construction, the reproducing identities and the Vandermonde determinant proofs
-follow the CUE kernel module `TauCeti.Probability.RandomMatrices.CircularUnitary.Kernel`.
-Orthonormality and the disc masses integrate in polar coordinates, through
-`TauCeti.integral_fun_sq_norm_mul_pow_mul_conj_pow` with the Euler integral
+ensemble API. The construction and the reproducing identities follow the CUE kernel module
+`TauCeti.Probability.RandomMatrices.CircularUnitary.Kernel`. The Ginibre functions are
+polynomials times a Gaussian weight, so the Vandermonde determinant specializes
+`Matrix.det_eval_mul_eq_prod_coeff_mul_prod_mul_det_vandermonde`, and the eigenvalue density
+specializes the polynomial-ensemble lemma `TauCeti.determinantalDensity_of_eq_eval_mul_div`, as
+in the LUE and JUE kernel modules. Orthonormality and the disc masses integrate in polar
+coordinates, through `TauCeti.integral_fun_sq_norm_mul_pow_mul_conj_pow` with the Euler integral
 `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`, and through
 `TauCeti.setIntegral_ball_fun_sq_norm_mul_pow_mul_conj_pow`.
 
