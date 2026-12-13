@@ -138,6 +138,12 @@ variable {k : ℕ} (U : Fin (k + 1) → Subgroup G) (hU : ∀ i, IsOpen (U i : S
   [∀ i, Fintype (G ⧸ U i)] (A : ∀ i, SmoothDiscreteTopRep.{u, v, max v w} R (U i))
   (hA : ∀ i (a : (A i).obj.V), a + a = 0) [∀ i, LinearOrder (G ⧸ U i)]
 
+/-- The tensor-induced resolution of the `i`-th factor, as a discrete representation of `G`. It is
+`(ofSmoothDiscrete R G).obj ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj
+(A i))`, written with the projections applied as functions so that the notation can be checked. -/
+local notation "𝓡[" i "]" => Functor.obj (ofSmoothDiscrete R G)
+  (Functor.obj (smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)) (A i))
+
 /-- **The first factor of a tensor of norm cocycles.** In the tensor product over `Fin (k + 1)` of
 tensor-induced resolutions, the class of the tensor of the diagonal tensor `z ⊗ ⋯ ⊗ z` of a
 cocycle `z` of the first factor with a cocycle `y` of the remaining factors is the cup product of
@@ -146,64 +152,35 @@ theorem gradedCohomologyClass_smoothTensorInducedPiResolutionContraction_consPai
     {z : (A 0).obj.gradedResolutionModule} (hz : z ∈ (A 0).obj.gradedResolutionPiece n)
     (hinv : ∀ u, (A 0).obj.gradedResolutionTopRep.ρ u z = z)
     (hdz : (A 0).obj.gradedResolutionDifferential z = 0)
-    {y : ((toSmoothDiscrete R G).obj (DiscreteRep.piTensorProduct fun j : Fin k ↦
-      (ofSmoothDiscrete R G).obj
-        ((smoothTensorInducedGradedResolutionFunctor (U j.succ) (hU j.succ) (s j.succ)).obj
-          (A j.succ)))).obj.V}
+    {y : ((toSmoothDiscrete R G).obj
+      (DiscreteRep.piTensorProduct fun j : Fin k ↦ 𝓡[j.succ])).obj.V}
     (hy : y ∈ PiTensorProduct.totalDegreePiece (Fin k)
       (fun j ↦ smoothTensorInducedGradedResolutionPiece (U j.succ) (hU j.succ) (s j.succ)
         (A j.succ)) q)
-    (hyinv : ∀ g, ((toSmoothDiscrete R G).obj (DiscreteRep.piTensorProduct fun j : Fin k ↦
-      (ofSmoothDiscrete R G).obj
-        ((smoothTensorInducedGradedResolutionFunctor (U j.succ) (hU j.succ) (s j.succ)).obj
-          (A j.succ)))).obj.ρ g y = y)
-    (hdy : (smoothPiTensorProductDifferential.{u, v, max u w, 0} (fun j : Fin k ↦
-      (ofSmoothDiscrete R G).obj
-        ((smoothTensorInducedGradedResolutionFunctor (U j.succ) (hU j.succ) (s j.succ)).obj
-          (A j.succ))) fun j : Fin k ↦ (ofSmoothDiscrete R G).map
+    (hyinv : ∀ g, ((toSmoothDiscrete R G).obj
+      (DiscreteRep.piTensorProduct fun j : Fin k ↦ 𝓡[j.succ])).obj.ρ g y = y)
+    (hdy : (smoothPiTensorProductDifferential.{u, v, max u w, 0} (fun j : Fin k ↦ 𝓡[j.succ])
+      fun j : Fin k ↦ (ofSmoothDiscrete R G).map
         (smoothTensorInducedGradedResolutionDifferential (U j.succ) (hU j.succ) (s j.succ)
           (A j.succ))).hom.hom y = 0) :
     (smoothTensorInducedPiResolutionContraction U hU s A hA).gradedCohomologyClass
-        ((smoothPiTensorProductConsPairing.{u, v, w}
-            (fun i ↦ (ofSmoothDiscrete R G).obj
-              ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj (A i)))).bil
+        ((smoothPiTensorProductConsPairing.{u, v, w} fun i ↦ 𝓡[i]).bil
           (PiTensorProduct.tprod R fun _ : G ⧸ U 0 ↦ z) y)
         (by
-          rw [Nat.cast_add]
-          refine Eq.mpr (congrArg (· ∈ _) (smoothPiTensorProductConsPairing_bil_apply.{u, v, w}
-            (fun i ↦ (ofSmoothDiscrete R G).obj
-              ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj (A i))) _ y)) ?_
-          exact PiTensorProduct.finConsEquiv_mem_totalDegreePiece (R := R)
-            (ℳ := fun i ↦ smoothTensorInducedGradedResolutionPiece (U i) (hU i) (s i) (A i))
+          exact smoothPiTensorProductConsPairing_bil_mem_totalDegreePiece _
             (tprod_const_mem_smoothTensorInducedGradedResolutionPiece _ _ _ _ hz) hy)
-        (fun g ↦ ((smoothPiTensorProductConsPairing.{u, v, w}
-            (fun i ↦ (ofSmoothDiscrete R G).obj
-              ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj
-                (A i)))).equivariant g _ y).symm.trans
-          (congrArg₂ (fun a b ↦ (smoothPiTensorProductConsPairing.{u, v, w}
-            (fun i ↦ (ofSmoothDiscrete R G).obj
-              ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj (A i)))).bil a b)
-            (smoothTensorInducedGradedResolutionFunctor_obj_ρ_tprod_const (U 0) (hU 0) (s 0) (A 0)
-              hinv g)
-            (hyinv g)))
-        ((smoothPiTensorProductDifferential_consPairing.{u, v, w}
-            (fun i ↦ (ofSmoothDiscrete R G).obj
-              ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj (A i)))
-            (fun i ↦ (ofSmoothDiscrete R G).map
-              (smoothTensorInducedGradedResolutionDifferential (U i) (hU i) (s i) (A i))) _ y).trans
-          ((congrArg₂ (fun a b ↦ (smoothPiTensorProductConsPairing.{u, v, w}
-              (fun i ↦ (ofSmoothDiscrete R G).obj
-                ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj
-                  (A i)))).bil a y +
-              (smoothPiTensorProductConsPairing.{u, v, w}
-                (fun i ↦ (ofSmoothDiscrete R G).obj
-                  ((smoothTensorInducedGradedResolutionFunctor (U i) (hU i) (s i)).obj (A i)))).bil
-                (PiTensorProduct.tprod R fun _ : G ⧸ U 0 ↦ z) b)
+        (fun g ↦ ((smoothPiTensorProductConsPairing.{u, v, w} fun i ↦ 𝓡[i]).equivariant g _
+          y).symm.trans <|
+            congrArg₂ (fun a b ↦ (smoothPiTensorProductConsPairing.{u, v, w} fun i ↦ 𝓡[i]).bil a b)
+              (smoothTensorInducedGradedResolutionFunctor_obj_ρ_tprod_const (U 0) (hU 0) (s 0)
+                (A 0) hinv g)
+              (hyinv g))
+        (by
+          exact smoothPiTensorProductDifferential_consPairing_eq_zero _ _
             ((ofSmoothDiscrete_map_toLinearMap_apply R G _ _).trans
               (smoothTensorInducedGradedResolutionDifferential_tprod_const_eq_zero (U 0) (hU 0)
                 (s 0) (A 0) hdz))
-            hdy).trans ((congrArg₂ (· + ·) (LinearMap.map_zero₂ _ y) (map_zero _)).trans
-              (add_zero 0)))) =
+            hdy) =
       (smoothPiTensorProductConsPairing.{u, v, w}
         (fun i ↦ DiscreteRep.tensorInduced (U i) (hU i) (s i)
           ((ofSmoothDiscrete R (U i)).obj (A i)))).cup _ q
@@ -218,8 +195,7 @@ theorem gradedCohomologyClass_smoothTensorInducedPiResolutionContraction_consPai
   rw [smoothTensorInducedDiagonalClass_eq]
   -- The first factor is contracted by the contraction of the tensor-induced resolution, whose
   -- augmentation is the tensor-induced augmentation.
-  refine gradedCohomologyClass_smoothPiTensorProductConsPairing.{u, v, w} _ _ _ _ _ _ _ _ _ _ _ _
-    _ _ _ _ _ _ ?_ _ _ _ _ _ _
+  refine gradedCohomologyClass_smoothPiTensorProductConsPairing.{u, v, w} (hc := ?_) ..
   exact fun v ↦ (smoothTensorInducedGradedResolutionContraction_ι_apply (U 0) (hU 0) (s 0) (A 0)
     (hA 0) v).trans
       (smoothTensorInducedGradedResolutionAugmentationApp_hom_apply (U 0) (hU 0) (s 0) (A 0) v).symm
