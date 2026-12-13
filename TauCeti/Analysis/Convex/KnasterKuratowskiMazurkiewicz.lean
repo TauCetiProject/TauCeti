@@ -44,12 +44,8 @@ hypothesis. Fan's form follows from the finite intersection property inside the 
 Ky Fan's inequality is Fan's form applied to the sets `{y ∈ K | f x y ≤ 0}`. The section lemma
 is Ky Fan's inequality for the indicator function of the complement of `D`.
 
-The hypotheses are needed. In `ℝ`, the points `0, 1` with `F 0 = [0, 1/2)` and `F 1 = [1/2, 1]`
-satisfy the covering hypothesis and `F 0 ∩ F 1 = ∅`, so closedness is needed. The sets
-`F n = [n, ∞)` indexed by `X = ℕ ⊆ ℝ` satisfy the covering hypothesis and have no common point,
-so a compact set is needed in Fan's form. In Ky Fan's inequality on `K = [0, 1]`, the function
-`f x y = |x - y|` is continuous and vanishes on the diagonal, but no `y` has `f x y ≤ 0` for all
-`x`; it is not quasiconcave in `x`.
+Counterexamples on the real line showing that several of the hypotheses are needed are in
+`TauCeti.Examples.Analysis.Convex.KnasterKuratowskiMazurkiewicz`.
 
 ## Main results
 

@@ -17,7 +17,7 @@ import Mathlib.Tactic.FinCases
 
 The lemma of Knaster, Kuratowski and Mazurkiewicz (`TauCeti.knaster_kuratowski_mazurkiewicz`),
 Fan's form of it (`TauCeti.fan_kkm`) and Ky Fan's minimax inequality
-(`TauCeti.kyFan_minimax_inequality`) fail on the real line as soon as one hypothesis is dropped.
+(`TauCeti.kyFan_minimax_inequality`) fail on the real line when certain hypotheses are dropped:
 
 * Closed sets are needed in the lemma: the points `0, 1` with `F 0 = [0, 1/2)` and
   `F 1 = [1/2, 1]` satisfy the covering hypothesis, and `F 0 ∩ F 1 = ∅`.
@@ -75,7 +75,7 @@ theorem not_forall_exists_forall_mem_of_convexHull_image_subset :
   -- If the index `i` is missing from `A`, the hull of `a '' A` is at most the other point.
   have hmiss (A : Set (Fin 2)) (i : Fin 2) (hi : i ∉ A) {y : ℝ}
       (hy : y ∈ convexHull ℝ (a '' A)) : y = a (1 - i) := by
-    refine (convexHull_min ?_ (convex_singleton (a (1 - i))) hy : y ∈ {a (1 - i)})
+    refine mem_singleton_iff.1 (convexHull_min ?_ (convex_singleton (a (1 - i))) hy)
     rintro _ ⟨j, hj, rfl⟩
     fin_cases i <;> fin_cases j <;> simp_all [a]
   have hrange (A : Set (Fin 2)) {y : ℝ} (hy : y ∈ convexHull ℝ (a '' A)) : y ∈ Icc 0 1 := by
@@ -125,9 +125,9 @@ theorem not_forall_iInter_nonempty_of_isClosed_of_convexHull_subset :
   obtain ⟨y, hy⟩ := h (range ((↑) : ℕ → ℝ)) Ici (fun _ _ ↦ isClosed_Ici) fun t _ htf y hy ↦ by
     have htne : t.Nonempty := (convexHull_nonempty_iff (𝕜 := ℝ)).1 ⟨y, hy⟩
     obtain ⟨m, hm, hmin⟩ := exists_min_image t id htf htne
-    exact mem_iUnion₂.2 ⟨m, hm, convexHull_min (fun x hx ↦ hmin x hx) (convex_Ici m) hy⟩
+    exact mem_iUnion₂.2 ⟨m, hm, convexHull_min (fun x hx ↦ mem_Ici.2 (hmin x hx)) (convex_Ici m) hy⟩
   obtain ⟨n, hn⟩ := exists_nat_gt y
-  exact (mem_iInter₂.1 hy n ⟨n, rfl⟩ : (n : ℝ) ≤ y).not_gt hn
+  exact (mem_Ici.1 (mem_iInter₂.1 hy n ⟨n, rfl⟩)).not_gt hn
 
 /-- **Quasiconcavity is needed in Ky Fan's minimax inequality.** On `[0, 1]`, the function
 `f x y = |x - y|` is continuous in `y` and vanishes on the diagonal, but no `y ∈ [0, 1]` has
@@ -152,8 +152,8 @@ theorem not_forall_exists_forall_nonpos_of_lowerSemicontinuousOn :
 /-- **Lower semicontinuity is needed in Ky Fan's minimax inequality.** On `[0, 1]`, let `T y = 1`
 for `y ≤ 1/2` and `T y = 0` otherwise. The function `f x y = (y - T y)² - (x - T y)²` is concave,
 hence quasiconcave, in `x` and vanishes on the diagonal, but `f (T y) y = (y - T y)² > 0` for every
-`y ∈ [0, 1]`, since `T` has no fixed point. It is not lower semicontinuous in `y` at `1/2`, as
-`TauCeti.kyFan_minimax_inequality` requires. -/
+`y ∈ [0, 1]`, since `T` has no fixed point. For `x > 1/2` (e.g. `x = 1`), `f x` is not lower
+semicontinuous at `y = 1/2`, as `TauCeti.kyFan_minimax_inequality` requires. -/
 theorem not_forall_exists_forall_nonpos_of_quasiconcaveOn :
     ¬ ∀ f : ℝ → ℝ → ℝ, (∀ y ∈ Icc (0 : ℝ) 1, QuasiconcaveOn ℝ (Icc 0 1) fun x ↦ f x y) →
       (∀ x ∈ Icc (0 : ℝ) 1, f x x ≤ 0) → ∃ y ∈ Icc (0 : ℝ) 1, ∀ x ∈ Icc (0 : ℝ) 1, f x y ≤ 0 := by
