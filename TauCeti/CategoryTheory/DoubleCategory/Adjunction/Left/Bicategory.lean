@@ -297,6 +297,25 @@ theorem horizontalEvaluation_hWhiskerRight_toPath {B : Type u} [Bicategory.{w, v
       (horizontalEvaluation B a c).map α ▷ f :=
   (horizontalPathEvaluation B).map_whiskerRight_toPath α f
 
+/-- Evaluating the horizontal pasting of two horizontal globular cells between singleton paths
+gives horizontal composition of their evaluated `2`-cells. -/
+theorem horizontalEvaluation_hCompHom_toPath {B : Type u} [Bicategory.{w, v} B]
+    {a b c : B} {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (σf : (⟨f.toPath⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨f'.toPath⟩)
+    (σg : (⟨g.toPath⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular b c) ⟶ ⟨g'.toPath⟩) :
+    (horizontalEvaluation B a c).map ((leftAdjointDoubleCategory B).hCompHom σf σg) =
+      (horizontalEvaluation B a b).map σf ▷ g ≫ f' ◁ (horizontalEvaluation B b c).map σg := by
+  have h := (horizontalPathEvaluation B).map_hCompHom σf σg
+  have hfg : Quiver.Path.evalComp f.toPath g.toPath = Iso.refl (f ≫ g) :=
+    (Quiver.Path.evalComp_toPath f.toPath g).trans (Quiver.Path.evalCons_cons Quiver.Path.nil f g)
+  have hfg' : Quiver.Path.evalComp f'.toPath g'.toPath = Iso.refl (f' ≫ g') :=
+    (Quiver.Path.evalComp_toPath f'.toPath g').trans
+      (Quiver.Path.evalCons_cons Quiver.Path.nil f' g')
+  refine h.trans ?_
+  rw [hfg, hfg']
+  simp only [horizontalPathEvaluation, Iso.refl_hom, Iso.refl_inv, Quiver.Path.eval_toPath]
+  exact (Category.id_comp _).trans (congrArg₂ (· ≫ ·) rfl (Category.comp_id _))
+
 /-- Evaluating the recursive horizontal representation isomorphism gives the equality
 isomorphism identifying the evaluated path with its representative. -/
 @[simp]

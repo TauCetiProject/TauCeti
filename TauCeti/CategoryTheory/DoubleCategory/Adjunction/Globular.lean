@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
 
 /-!
 # Horizontal and vertical globular mates
@@ -306,6 +307,28 @@ theorem horizontalEvaluation_hWhiskerLeft {a b c : B} (p : Path a b)
   rw [horizontalCellEquiv_vId, id_whiskerRight, Category.id_comp]
   exact (Path.whiskerLeftEval_def p _).symm
 
+/-- Taking mates on horizontal globular isomorphisms commutes with pasting along `hCompIso`. -/
+theorem mates_horizontalGlobularFunctor_mapIso_hCompIso {a b c : B}
+    {p p' : Path a b} {q q' : Path b c}
+    (ep : (leftAdjointDoubleCategory B).HorizontalIso p p')
+    (eq : (leftAdjointDoubleCategory B).HorizontalIso q q') :
+    ((matesDoubleIso B).hom.horizontalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory B).hCompIso ep eq) =
+      (rightAdjointDoubleCategory B).hCompIso
+        (((matesDoubleIso B).hom.horizontalGlobularFunctor a b).mapIso ep)
+        (((matesDoubleIso B).hom.horizontalGlobularFunctor b c).mapIso eq) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  have hr := (rightAdjointDoubleCategory B).hCompIso_hom_cell
+    (((matesDoubleIso B).hom.horizontalGlobularFunctor a b).mapIso ep)
+    (((matesDoubleIso B).hom.horizontalGlobularFunctor b c).mapIso eq)
+  rw [Functor.mapIso_hom, StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    hCompIso_hom_cell, StrictDoubleFunctor.map_hComp, hr, Functor.mapIso_hom, Functor.mapIso_hom,
+    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    DoubleCategoryStruct.hComp_cast_cast, DoubleCategoryStruct.Cell.cast_cast]
+  exact eq_of_heq (DoubleCategoryStruct.Cell.cast_heq_cast ..)
+
 end Horizontal
 
 section Vertical
@@ -515,6 +538,39 @@ theorem verticalEvaluation_map_heq_of_mates_map_cell_heq
   rw [← hm]
   -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
   erw [verticalEvaluation_mates_map]
+
+/-- Taking mates on vertical globular isomorphisms commutes with pasting along
+`transpose.hCompIso`. -/
+theorem mates_verticalGlobularFunctor_mapIso_hCompIso {a b c : B}
+    {l l' : @Path B (adjunctionQuiver B) a b}
+    {r r' : @Path B (adjunctionQuiver B) b c}
+    (el : (leftAdjointDoubleCategory B).VerticalIso l l')
+    (er : (leftAdjointDoubleCategory B).VerticalIso r r') :
+    ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
+        ((leftAdjointDoubleCategory B).transpose.hCompIso el er) =
+      (rightAdjointDoubleCategory B).transpose.hCompIso
+        (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso el)
+        (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  have hr := (rightAdjointDoubleCategory B).transpose.hCompIso_hom_cell
+    (((matesDoubleIso B).hom.verticalGlobularFunctor a b).mapIso el)
+    (((matesDoubleIso B).hom.verticalGlobularFunctor b c).mapIso er)
+  rw [Functor.mapIso_hom, StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
+    hCompIso_hom_cell, hr, Functor.mapIso_hom, Functor.mapIso_hom,
+    StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
+    StrictDoubleFunctor.verticalGlobularFunctor_map_cell]
+  apply eq_of_heq
+  refine (DoubleCategoryStruct.Cell.cast_heq ..).trans ?_
+  refine (heq_of_eq ((matesDoubleIso B).hom.map_vComp el.hom.cell er.hom.cell)).trans ?_
+  refine (DoubleCategoryStruct.Cell.cast_heq ..).trans ?_
+  exact (DoubleCategoryStruct.vComp_heq rfl rfl rfl rfl rfl rfl
+    (heq_of_eq ((matesDoubleIso B).hom.hMap_id a))
+    (heq_of_eq ((matesDoubleIso B).hom.hMap_id b))
+    (heq_of_eq ((matesDoubleIso B).hom.hMap_id c))
+    HEq.rfl HEq.rfl HEq.rfl HEq.rfl
+    (DoubleCategoryStruct.Cell.cast_heq ..)
+    (DoubleCategoryStruct.Cell.cast_heq ..)).symm
 
 end Vertical
 
