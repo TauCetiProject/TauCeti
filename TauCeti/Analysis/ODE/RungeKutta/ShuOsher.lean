@@ -20,8 +20,9 @@ An explicit `s`-stage Runge–Kutta method in Shu–Osher form, `TauCeti.ShuOshe
 one step of size `h` from `u` for the equation `u' = F u` through the stages
 `Y 0 = u` and `Y (i + 1) = ∑ j ≤ i, (α i j • Y j + (h * β i j) • F (Y j))` for `i < s`
 (`TauCeti.ShuOsherForm.IsStages`); the step is `Y s`, and the stages `Y i` with `i ≤ s` are
-determined by `F`, `h` and `u` (`TauCeti.ShuOsherForm.IsStages.eq`). The form has coefficient `r`
-(`TauCeti.ShuOsherForm.IsSSPWith`) when every row of `α` sums to `1` and
+determined by `F`, `h` and `u` (`TauCeti.ShuOsherForm.IsStages.eq`): they are the canonical stages
+`TauCeti.ShuOsherForm.stages` (`TauCeti.ShuOsherForm.IsStages.eq_stages`). The form has
+coefficient `r` (`TauCeti.ShuOsherForm.IsSSPWith`) when every row of `α` sums to `1` and
 `0 ≤ β i j`, `r * β i j ≤ α i j`.
 
 * `TauCeti.ShuOsherForm.convex_le_of_isSSPWith`, the Shu–Osher theorem: if a forward Euler step
@@ -73,6 +74,18 @@ structure IsStages {V : Type*} [AddCommGroup V] [Module ℝ V] (F : V → V) (h 
   /-- The stage equations. -/
   succ : ∀ i : Fin s, Y (i + 1) = ∑ j : Fin (i + 1), (m.α i j • Y j + (h * m.β i j) • F (Y j))
 
+/-- The stages of one step of size `h` from `u` for the equation `u' = F u`, defined by the stage
+equations (`TauCeti.ShuOsherForm.isStages_stages`); the values past `s` are `0`. Any stage
+sequence agrees with it at every `i ≤ s` (`TauCeti.ShuOsherForm.IsStages.eq_stages`). -/
+noncomputable def stages {V : Type*} [AddCommGroup V] [Module ℝ V] (F : V → V) (h : ℝ) (u : V) :
+    ℕ → V
+  | 0 => u
+  | i + 1 =>
+    if hi : i < s then
+      ∑ j : Fin (i + 1), (m.α ⟨i, hi⟩ j • stages F h u j + (h * m.β ⟨i, hi⟩ j) • F (stages F h u j))
+    else 0
+decreasing_by exact j.isLt
+
 /-- The Shu–Osher form has coefficient `r`: each row of `α` sums to `1`, and `0 ≤ β i j` and
 `r * β i j ≤ α i j`. For `r ≥ 0` every coefficient is then nonnegative. -/
 structure IsSSPWith (r : ℝ) : Prop where
@@ -116,6 +129,17 @@ theorem IsStages.eq {Y' : ℕ → V} (hY : m.IsStages F h u Y) (hY' : m.IsStages
     (hi : i ≤ s) : Y i = Y' i :=
   hY.induction (P := fun i v ↦ v = Y' i) hY'.zero.symm
     (fun i ih ↦ (hY'.succ i).symm ▸ Finset.sum_congr rfl fun j _ ↦ by rw [ih j]) hi
+
+variable (m F h u) in
+/-- The canonical stages `TauCeti.ShuOsherForm.stages` satisfy the stage equations. -/
+theorem isStages_stages : m.IsStages F h u (m.stages F h u) where
+  zero := by rw [stages]
+  succ i := by rw [stages, dite_eq_left i.isLt]
+
+/-- Every stage sequence agrees with the canonical stages at every `i ≤ s`. -/
+theorem IsStages.eq_stages (hY : m.IsStages F h u Y) {i : ℕ} (hi : i ≤ s) :
+    Y i = m.stages F h u i :=
+  hY.eq (m.isStages_stages F h u) hi
 
 /-- One stage of the Shu–Osher theorem: if a forward Euler step of size `σ` with `r * σ = h` does
 not increase the convex function `φ`, and `φ ≤ c` at the stages `Y j` with `j ≤ i`, then `φ ≤ c`
@@ -283,12 +307,14 @@ theorem le_of_coeff_eq_inv_factorial {r : ℝ} (hm : m.IsSSPWith r)
       exact absurd h0 (by positivity)
     have : ((n + 1 : ℕ) : ℝ) ≤ s := by exact_mod_cast hps
     linarith
-  · have key := hY.mul_coeff_succ_le hm hr le_rfl n
-    rw [hcoeff _ le_rfl, hcoeff _ (by omega), Nat.factorial_succ] at key
-    push_cast at key ⊢
-    rw [show r * (n + 1) * (1 / ((n + 1) * n.factorial)) = r * (1 / n.factorial) by
-      field_simp] at key
+  · have hfac : ((n : ℝ) + 1) * (1 / ((n + 1).factorial : ℝ)) = 1 / n.factorial := by
+      rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+    have key := hY.mul_coeff_succ_le hm hr le_rfl n
+    rw [hcoeff _ le_rfl, hcoeff _ (by omega), mul_assoc, hfac] at key
     have := le_of_mul_le_mul_right key (by positivity)
+    push_cast
     linarith
 
 end Barrier

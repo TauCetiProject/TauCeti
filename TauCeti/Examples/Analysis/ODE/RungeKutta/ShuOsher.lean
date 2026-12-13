@@ -140,7 +140,7 @@ theorem not_forall_convex_le_of_isSSPWith_without_le_mul :
     fin_cases i
     norm_num [forwardEuler]
   have hFE : ∀ v : ℝ, ‖v + (2 : ℝ) • -v‖ ≤ ‖v‖ := fun v ↦ by
-    rw [smul_neg, two_smul, neg_add, ← add_assoc, add_neg_cancel, zero_add, norm_neg]
+    rw [smul_eq_mul, show v + 2 * -v = -v by ring, norm_neg]
   have := H norm (fun x ↦ -x) 1 2 3 1 _ convexOn_univ_norm hFE
     forwardEuler_isSSPWith_one zero_le_one (by norm_num) hY
   norm_num at this
