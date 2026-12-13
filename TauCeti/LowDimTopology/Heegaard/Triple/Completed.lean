@@ -125,18 +125,6 @@ theorem completedMinusTriangleMap_apply (c : T.alphaBeta.Generator → (ZMod 2)�
   refine Finset.sum_congr rfl fun y _ => ?_
   simp only [Pi.smul_apply, Matrix.of_apply, smul_eq_mul, mul_assoc]
 
-/-- The matrix coefficients of the completed triangle map are the coefficients of the minus
-triangle map, read as power series. -/
-theorem completedMinusTriangleMap_single_single_apply [DecidableEq T.alphaBeta.Generator]
-    [DecidableEq T.betaGamma.Generator] (x : T.alphaBeta.Generator) (y : T.betaGamma.Generator)
-    (w : T.alphaGamma.Generator) (a b : (ZMod 2)⟦X⟧) :
-    T.completedMinusTriangleMap χ (Pi.single x a) (Pi.single y b) w =
-      a * b * (T.minusTriangleCoefficient χ x y w : (ZMod 2)⟦X⟧) := by
-  rw [completedMinusTriangleMap_apply, Finset.sum_eq_single x (fun x' _ hx' => by
-      simp [Pi.single_eq_of_ne hx']) (by simp),
-    Finset.sum_eq_single y (fun y' _ hy' => by simp [Pi.single_eq_of_ne hy']) (by simp)]
-  simp
-
 /-- **The completed triangle map extends the minus triangle map.** On a pair of chains of `CF⁻`,
 read in the completion, the completed triangle map is the minus triangle map. -/
 @[simp]
@@ -157,13 +145,9 @@ vanish**, that is, exactly when the minus triangle map does
 (`TauCeti.HeegaardTripleRegionSystem.minusTriangleMap_eq_zero_iff`). -/
 theorem completedMinusTriangleMap_eq_zero_iff :
     T.completedMinusTriangleMap χ = 0 ↔ ∀ x y w, T.minusTriangleCoefficient χ x y w = 0 := by
-  classical
-  refine ⟨fun h x y w => ?_, fun h => ?_⟩
-  · have := congr($h (Pi.single x 1) (Pi.single y 1) w)
-    rw [completedMinusTriangleMap_single_single_apply, one_mul, one_mul] at this
-    exact Polynomial.coe_eq_zero_iff.mp this
-  · ext c d w
-    simp [h]
+  rw [completedMinusTriangleMap, LinearEquiv.map_eq_zero_iff]
+  simp only [← Matrix.ext_iff, funext_iff, Matrix.of_apply, Matrix.zero_apply, Pi.zero_apply,
+    Polynomial.coe_eq_zero_iff]
 
 /-- **Setting `U = 0` gives the hat triangle map.** When the counts are finite, the constant
 coefficient of the component at `w` of the image of `(c, d)` under the completed triangle map is
