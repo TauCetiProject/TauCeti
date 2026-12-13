@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.Admissible
 public import TauCeti.LinearAlgebra.Matrix.LDU
 import Mathlib.Analysis.Meromorphic.NormalForm
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 
@@ -255,10 +256,6 @@ theorem hasSlopePoleBound_iff_blockUnitriangular_meromorphicOn_analyticOnNhd_le_
   ⟨fun h ↦ ⟨h.1, h.meromorphicOn hq, h.analyticOnNhd hq,
       fun _ _ hij _ hz₀ ↦ h.le_meromorphicOrderAt hq hij hz₀⟩,
     fun ⟨h1, h2, h3, h4⟩ ↦ hasSlopePoleBound_of_meromorphicOn hq h1 h2 h3 h4⟩
-
-private theorem zpow_mul_pow_toNat_sub {θ : ℂ} (hθ : θ ≠ 0) {a b : ℤ} (hab : a ≤ b) :
-    θ ^ a * θ ^ (b - a).toNat = θ ^ b := by
-  rw [← zpow_natCast, ← zpow_add₀ hθ, Int.toNat_of_nonneg (sub_nonneg.mpr hab), add_sub_cancel]
 
 private theorem HasSlopePoleBound.exists_blockUnitriangular_differentiableOn [Fintype m]
     {q : ℂˣ} {μ : m → ℤ} {c : ℂˣ} {F : ℂ → Matrix m m ℂ} (hF : HasSlopePoleBound q μ c F) :

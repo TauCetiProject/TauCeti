@@ -195,8 +195,8 @@ theorem multTheta_div_zpow_mul {q c z : 𝕜} (hq₀ : q ≠ 0) (hc : c ≠ 0) (
   have hdiv : z / (q ^ k * c) = q ^ (-k) * (z / c) := by
     rw [zpow_neg]
     field_simp [hc, zpow_ne_zero k hq₀]
-  rw [hdiv, multTheta_zpow_mul hq₀ (div_ne_zero hz hc) (-k), neg_neg,
-    show (-k) * (-k - 1) = k * (k + 1) by ring]
+  have hexp : (-k) * (-k - 1) = k * (k + 1) := by ring
+  rw [hdiv, multTheta_zpow_mul hq₀ (div_ne_zero hz hc) (-k), neg_neg, hexp]
 
 /-- Inversion law: `Θ_q(z⁻¹) = z⁻¹ Θ_q(z)` for `z ≠ 0`. -/
 theorem multTheta_inv {q z : 𝕜} (hz : z ≠ 0) :
