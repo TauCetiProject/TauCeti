@@ -14,7 +14,26 @@ import TauCeti.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
-/-! # Positive parts of order-bounded additive functionals -/
+/-!
+# Positive parts of order-bounded additive functionals
+
+For a real-valued additive map bounded above on each interval `Icc 0 x`, the interval supremum
+over a hereditary additive submonoid is additive on the positive cone by Riesz decomposition.
+The additive extension gives the common construction used for the Banach lattice dual and
+signed Riesz–Markov–Kakutani representation.
+
+## Main declarations
+
+* `AddMonoidHom.posPartSupOn`: the supremum of evaluations on `I ∩ Icc 0 x`.
+* `AddMonoidHom.posPartSupOn_add`: additivity on nonnegative vectors.
+* `AddMonoidHom.posPartAddOn`: the additive extension to the whole lattice.
+
+## References
+
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.idealFun` (Apache-2.0).
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/blob/d21e468561467f1c8944006c718fea52ce016e4b/GrothendieckMarcinkiewicz/Lattice/Theorem27.lean>
+* P. Meyer-Nieberg, *Banach Lattices*, §1.4.
+-/
 
 public noncomputable section
 

@@ -11,7 +11,6 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import TauCeti.Algebra.Order.Group.PositivePartHom
 import Mathlib.Topology.Instances.RealVectorSpace
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 
 /-!
 # Positive parts of functionals relative to hereditary additive submonoids
@@ -45,7 +44,7 @@ open scoped Pointwise
 variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
   [NormedSpace ℝ E]
 
-/-- The supremum of evaluations over positive elements of the hereditary submonoid. -/
+/-- The supremum of evaluations of `φ` on `I ∩ Icc 0 x`. -/
 abbrev posPartSupOn (φ : StrongDual ℝ E) (I : AddSubmonoid E) (x : E) : ℝ :=
   φ.toAddMonoidHom.posPartSupOn I x
 
@@ -59,7 +58,9 @@ theorem apply_le_opNorm_mul_norm_of_nonneg_of_le {x y : E} (hy : 0 ≤ y) (hyx :
   (le_abs_self _).trans <| (φ.le_opNorm y).trans <|
     mul_le_mul_of_nonneg_left (TauCeti.norm_le_norm_of_le_of_nonneg hyx hy) (norm_nonneg φ)
 
-private theorem bddAbove_apply_Icc (x : E) : BddAbove (φ.toAddMonoidHom '' Icc 0 x) :=
+/-- A continuous functional on a solid-norm lattice is bounded above on every interval
+from zero to a vector. -/
+theorem bddAbove_image_Icc (φ : StrongDual ℝ E) (x : E) : BddAbove (φ.toAddMonoidHom '' Icc 0 x) :=
   ⟨‖φ‖ * ‖x‖, by
     rintro _ ⟨y, hy, rfl⟩
     exact apply_le_opNorm_mul_norm_of_nonneg_of_le hy.1 hy.2⟩
@@ -67,12 +68,12 @@ private theorem bddAbove_apply_Icc (x : E) : BddAbove (φ.toAddMonoidHom '' Icc 
 /-- Each admissible vector gives a lower bound for the defining supremum. -/
 theorem le_posPartSupOn {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) (hyI : y ∈ I) :
     φ y ≤ posPartSupOn φ I x :=
-  AddMonoidHom.le_posPartSupOn bddAbove_apply_Icc hy hyx hyI
+  AddMonoidHom.le_posPartSupOn (bddAbove_image_Icc φ) hy hyx hyI
 
 /-- The supremum is nonnegative because zero is admissible. -/
 theorem posPartSupOn_nonneg {x : E} (hx : 0 ≤ x) :
     0 ≤ posPartSupOn φ I x :=
-  AddMonoidHom.posPartSupOn_nonneg bddAbove_apply_Icc hx
+  AddMonoidHom.posPartSupOn_nonneg (bddAbove_image_Icc φ) hx
 
 /-- The defining supremum is bounded by the operator norm times the norm of the endpoint. -/
 theorem posPartSupOn_le_opNorm_mul_norm {x : E} (hx : 0 ≤ x) :
@@ -85,7 +86,7 @@ end Supremum
 private theorem norm_posPartAddOn_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I)
     (x : E) :
-    ‖φ.toAddMonoidHom.posPartAddOn bddAbove_apply_Icc hI x‖ ≤ ‖φ‖ * ‖x‖ := by
+    ‖φ.toAddMonoidHom.posPartAddOn (bddAbove_image_Icc φ) hI x‖ ≤ ‖φ‖ * ‖x‖ := by
   rw [AddMonoidHom.posPartAddOn_apply, Real.norm_eq_abs]
   have h₁ := posPartSupOn_nonneg (φ := φ) (I := I) (posPart_nonneg x)
   have h₂ := posPartSupOn_nonneg (φ := φ) (I := I) (negPart_nonneg x)
@@ -101,7 +102,7 @@ this is the positive part of `φ`. -/
 def posPartOn (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) : E →P[ℝ] ℝ :=
   PositiveContinuousLinearMap.mk₀
-    ((φ.toAddMonoidHom.posPartAddOn bddAbove_apply_Icc hI).toRealLinearMap
+    ((φ.toAddMonoidHom.posPartAddOn (bddAbove_image_Icc φ) hI).toRealLinearMap
       (AddMonoidHomClass.continuous_of_bound _ _ (norm_posPartAddOn_le φ hI))) fun x hx ↦ by
     rw [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.posPartAddOn_apply_of_nonneg _ _ _ hx]
     exact posPartSupOn_nonneg hx
