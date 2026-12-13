@@ -9,7 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Probability.Process.SkorokhodSpace.J1EDistBounds
+import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
 
 /-!
 # Log-slope characterization of convergence in the J1 topology
@@ -91,11 +91,8 @@ private theorem ae_tendsto_stoppedEDist [PseudoEMetricSpace E]
       (fun i ↦ ⨆ t ∈ Iic T, edist (x i (clocks i t)) (y t)) l (𝓝 0)) :
     ∀ᵐ u : ℝ ∂volume.restrict (Ioi 0), Tendsto (fun i ↦
       ENNReal.ofReal (Real.exp (-u)) * stoppedEDist y (x i) (clocks i) u.toNNReal) l (𝓝 0) := by
-  have hbad : {u : ℝ≥0 | ¬ContinuousAt y u}.Countable := by
-    let _ := TopologicalSpace.pseudoMetrizableSpacePseudoMetric E
-    refine y.countable_setOf_jumpSize_pos.mono fun u hu ↦ ?_
-    exact lt_of_le_of_ne (y.jumpSize_nonneg u)
-      (Ne.symm fun hzero ↦ hu ((y.jumpSize_eq_zero_iff u).1 hzero))
+  have hbad : {u : ℝ≥0 | ¬ContinuousAt y u}.Countable :=
+    y.countable_setOf_not_continuousAt
   rw [ae_restrict_iff' measurableSet_Ioi]
   filter_upwards [(hbad.image (fun u : ℝ≥0 ↦ (u : ℝ))).ae_notMem volume] with u hu
   intro hu0
