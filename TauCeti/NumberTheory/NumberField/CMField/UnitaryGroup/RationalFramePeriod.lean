@@ -87,10 +87,13 @@ theorem orbit_eq_gramFiber_of_isUnit (X : Matrix ι b E) (hX : IsUnit (Xᴴ * V.
     exact ⟨g, hg⟩
 
 /-- A Gram-fibre sum of equivariant summands unfolds to a single stabilizer period. The
-finite integral of the sum of their norms on the fibre gives integrability on the stabilizer. -/
+finite integral of the sum of their norms on the fibre gives integrability on the stabilizer.
+The summands may take values in a separable real Banach space. -/
 theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
     {μ : Measure (adelicUnitaryGroup E s)} [μ.IsHaarMeasure] (X : Matrix ι b E)
-    (hX : IsUnit (Xᴴ * V.gram * X)) (k : Matrix ι b E → adelicUnitaryGroup E s → ℂ)
+    (hX : IsUnit (Xᴴ * V.gram * X)) (k : Matrix ι b E → adelicUnitaryGroup E s → F)
     (hk : ∀ Z, Zᴴ * V.gram * Z = Xᴴ * V.gram * X → Measurable (k Z))
     (heq : ∀ (γ : unitaryGroupOf V.gram) Z, Zᴴ * V.gram * Z = Xᴴ * V.gram * X →
       ∀ h, k (γ • Z) (V.rationalEmbedding γ * h) = k Z h)
@@ -114,7 +117,7 @@ theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
   rw [← horb] at hfin ⊢
   let O := orbit V.rationalPoints X
   let K := O.indicator k
-  have hkO (Z : O) : K Z = k Z := Set.indicator_of_mem Z.2 k
+  have hkO (Z : O) : K Z = k Z := Set.indicator_of_mem Z.property k
   have hgram {Z} (hZ : Z ∈ O) : Zᴴ * V.gram * Z = Xᴴ * V.gram * X :=
     (Set.ext_iff.mp horb Z).mp hZ
   have hm (Z) (hZ : Z ∈ O) : Measurable (k Z) := hk Z (hgram hZ)
@@ -136,9 +139,9 @@ theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
   simp only [hstab, hX', hkO] at hi heq'
   refine ⟨hi, Eq.trans ?_ heq'⟩
   symm
-  refine integral_tsum (fun Z : O ↦ (hm Z Z.2).aestronglyMeasurable) ?_
+  refine integral_tsum (fun Z : O ↦ (hm Z Z.property).aestronglyMeasurable) ?_
   rw [lintegral_tsum (f := fun (Z : O) h ↦ ‖k Z h‖ₑ)
-    (fun Z ↦ (hm Z Z.2).eNorm.aemeasurable)] at hfin
+    (fun Z ↦ (hm Z Z.property).eNorm.aemeasurable)] at hfin
   exact hfin.ne
 
 end TauCeti.FramedHermitianSpace
