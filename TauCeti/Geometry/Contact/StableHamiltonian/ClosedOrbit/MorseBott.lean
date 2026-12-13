@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.FixedPoints.Topology
 public import TauCeti.Geometry.Contact.ClosedOrbit.Basic
 public import TauCeti.Geometry.Contact.StableHamiltonian.ClosedOrbit.Basic
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+public import TauCeti.Topology.Connected.ComponentFamily
 
 /-!
 # Morse–Bott periodic data of a stable Hamiltonian structure
@@ -26,7 +27,8 @@ periodic, so the closed orbits come in families and none of them is nondegenerat
 **The monodromy at a periodic point.** At a point `p` with `φ_T(p) = p`, the monodromy fixes
 `R(p)` and preserves `ξ_p`, where it restricts to the linearized return map `A`. So its eigenspace
 for `1` is the eigenspace of `A` for `1` plus the line of `R(p)`
-(`TauCeti.SmoothForm.IsStableHamiltonian.eigenspace_mfderiv_flowOf_one`), of one more dimension
+(`TauCeti.SmoothForm.IsStableHamiltonian.eigenspace_mfderiv_flowOf_one`, the case of the general
+`TauCeti.eigenspace_mfderiv_flowOf_one_of_isCompl`), of one more dimension
 (`TauCeti.SmoothForm.IsStableHamiltonian.finrank_eigenspace_mfderiv_flowOf_one`). Hence it is the
 line of `R(p)` exactly when `1` is not an eigenvalue of `A`
 (`TauCeti.SmoothForm.IsStableHamiltonian.eigenspace_mfderiv_flowOf_one_eq_span_iff`): a closed
@@ -40,10 +42,12 @@ presented by smooth embeddings `i : S → M`. Such an embedding is a **Morse–B
 its points are fixed by `φ_T`, the image of its differential at each point is the eigenspace of
 the monodromy for `1`, and the rank of the pulled-back form `i^* ω` is locally constant. A family
 of such embeddings **exhibits `N_T` as a Morse–Bott submanifold**
-(`TauCeti.SmoothForm.IsStableHamiltonian.IsMorseBottPeriodFamily`) when the images of its nonempty
-boundaryless pieces are exactly the connected components of `N_T`, each for one index. Then:
+(`TauCeti.SmoothForm.IsStableHamiltonian.IsMorseBottPeriodFamily`) when its pieces are boundaryless
+and their images are the family of connected components of `N_T` (`TauCeti.IsComponentFamily`):
+nonempty, each a connected component of `N_T`, one for each index, and covering `N_T`. Then:
 
-* the pieces cover `N_T` (`IsMorseBottPeriodFamily.iUnion_range`), and each is closed
+* the pieces cover exactly `N_T` and are pairwise disjoint (`TauCeti.IsComponentFamily.iUnion_eq`,
+  `TauCeti.IsComponentFamily.pairwise_disjoint`), and each is closed
   (`IsMorseBottPeriodFamily.isClosed_range`) and invariant under the flow
   (`IsMorseBottPeriodFamily.characteristicFlow_mem_range`): the orbit of a `T`-periodic point
   consists of `T`-periodic points and is connected;
@@ -113,44 +117,16 @@ variable {T : ℝ} {p : M} (hT : (T, p) ∈ flowDomain (α.characteristicVectorF
   (hp : flowOf (α.characteristicVectorField ω) T p = p)
 include h hT hp
 
-/-- At a point returning to itself at time `T`, the monodromy `dφ_T(p)` fixes `R(p)`. -/
-private theorem mfderiv_flowOf_characteristicVectorField_self :
-    mfderiv I I (flowOf (α.characteristicVectorField ω) T) p (α.characteristicVectorField ω p) =
-      α.characteristicVectorField ω p :=
-  -- The tangent spaces at `flowOf _ T p` and at `p` are both the model space `E`, so
-  -- `congrArg _ hp` is a well-typed equation of vectors in `E`.
-  (mfderiv_flowOf_apply_self (h.contMDiff_characteristicVectorField.of_le (by simp)) hT).trans
-    (congrArg (α.characteristicVectorField ω) hp)
-
 /-- **The eigenspace of the monodromy for `1`.** At a point `p` returning to itself at time `T`,
 the vectors fixed by the monodromy `dφ_T(p)` are the vectors of `ξ_p` fixed by the linearized
 return map, plus the multiples of `R(p)`. -/
 theorem eigenspace_mfderiv_flowOf_one :
     End.eigenspace (mfderiv I I (flowOf (α.characteristicVectorField ω) T) p).toLinearMap 1 =
       (End.eigenspace (h.linearizedReturn hT hp) 1).map (α.kerDistribution p).subtype ⊔
-        (ℝ ∙ α.characteristicVectorField ω p) := by
-  set D : End ℝ (TangentSpace I p) :=
-    (mfderiv I I (flowOf (α.characteristicVectorField ω) T) p).toLinearMap
-  have hR : D (α.characteristicVectorField ω p) = α.characteristicVectorField ω p :=
-    h.mfderiv_flowOf_characteristicVectorField_self hT hp
-  refine le_antisymm (fun v hv ↦ ?_) (sup_le ?_ ?_)
-  · -- Split `v = u + c R(p)` along `T_p M = ξ_p ⊕ ℝ R(p)`; then `D u = u`.
-    have hv' : v ∈ α.kerDistribution p ⊔ (ℝ ∙ α.characteristicVectorField ω p) := by
-      rw [(isCompl_kerDistribution_span_characteristicVectorField (h.isContact p)).sup_eq_top]
-      exact Submodule.mem_top
-    obtain ⟨u, hu, w, hw, rfl⟩ := Submodule.mem_sup.1 hv'
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hw
-    rw [End.mem_eigenspace_iff, one_smul, map_add, map_smul, hR] at hv
-    refine Submodule.add_mem_sup ⟨⟨u, hu⟩, ?_, rfl⟩
-      (Submodule.smul_mem _ c (Submodule.mem_span_singleton_self _))
-    rw [SetLike.mem_coe, End.mem_eigenspace_iff, one_smul]
-    exact Subtype.ext ((h.coe_linearizedReturn_apply hT hp ⟨u, hu⟩).trans (add_right_cancel hv))
-  · rintro _ ⟨u, hu, rfl⟩
-    rw [SetLike.mem_coe, End.mem_eigenspace_iff, one_smul] at hu
-    rw [End.mem_eigenspace_iff, one_smul]
-    exact (h.coe_linearizedReturn_apply hT hp u).symm.trans (congrArg Subtype.val hu)
-  · rw [Submodule.span_singleton_le_iff_mem, End.mem_eigenspace_iff, one_smul]
-    exact hR
+        (ℝ ∙ α.characteristicVectorField ω p) :=
+  eigenspace_mfderiv_flowOf_one_of_isCompl (h.contMDiff_characteristicVectorField.of_le (by simp))
+    hT hp (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
+    (h.coe_linearizedReturn_apply hT hp)
 
 /-- The characteristic vector field is fixed by the monodromy: it lies in its eigenspace for
 `1`. -/
@@ -165,17 +141,12 @@ linearized return map, the extra direction being `R(p)`. -/
 theorem finrank_eigenspace_mfderiv_flowOf_one :
     finrank ℝ
         (End.eigenspace (mfderiv I I (flowOf (α.characteristicVectorField ω) T) p).toLinearMap 1) =
-      finrank ℝ (End.eigenspace (h.linearizedReturn hT hp) 1) + 1 := by
-  have hcompl := isCompl_kerDistribution_span_characteristicVectorField (h.isContact p)
-  have hdisj : (End.eigenspace (h.linearizedReturn hT hp) 1).map (α.kerDistribution p).subtype ⊓
-      (ℝ ∙ α.characteristicVectorField ω p) = ⊥ :=
-    (hcompl.disjoint.mono_left (Submodule.map_subtype_le _ _)).eq_bot
-  have hsum := Submodule.finrank_sup_add_finrank_inf_eq
-    ((End.eigenspace (h.linearizedReturn hT hp) 1).map (α.kerDistribution p).subtype)
-    (ℝ ∙ α.characteristicVectorField ω p)
-  rw [hdisj, finrank_bot, add_zero, Submodule.finrank_map_subtype_eq,
-    finrank_span_singleton (characteristicVectorField_ne_zero (h.isContact p))] at hsum
-  rw [h.eigenspace_mfderiv_flowOf_one hT hp, hsum]
+      finrank ℝ (End.eigenspace (h.linearizedReturn hT hp) 1) + 1 :=
+  finrank_eigenspace_mfderiv_flowOf_one_of_isCompl
+    (h.contMDiff_characteristicVectorField.of_le (by simp)) hT hp
+    (characteristicVectorField_ne_zero (h.isContact p))
+    (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
+    (h.coe_linearizedReturn_apply hT hp)
 
 /-- **Nondegeneracy through the monodromy.** At a point returning to itself at time `T`, the
 eigenspace of the monodromy for `1` is the line of `R(p)` exactly when `1` is not an eigenvalue of
@@ -183,15 +154,11 @@ the linearized return map. -/
 theorem eigenspace_mfderiv_flowOf_one_eq_span_iff :
     End.eigenspace (mfderiv I I (flowOf (α.characteristicVectorField ω) T) p).toLinearMap 1 =
         (ℝ ∙ α.characteristicVectorField ω p) ↔
-      ¬(h.linearizedReturn hT hp).HasEigenvalue 1 := by
-  rw [End.hasEigenvalue_iff, not_not, h.eigenspace_mfderiv_flowOf_one hT hp]
-  refine ⟨fun heq ↦ (Submodule.eq_bot_iff _).2 fun u hu ↦ Subtype.ext ?_, fun hbot ↦ ?_⟩
-  · have hR : (u : TangentSpace I p) ∈ ℝ ∙ α.characteristicVectorField ω p :=
-      heq ▸ Submodule.mem_sup_left ⟨u, hu, rfl⟩
-    exact Submodule.disjoint_def.1
-      (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p)).disjoint _
-      u.property hR
-  · rw [hbot, Submodule.map_bot, bot_sup_eq]
+      ¬(h.linearizedReturn hT hp).HasEigenvalue 1 :=
+  eigenspace_mfderiv_flowOf_one_eq_span_iff_of_isCompl
+    (h.contMDiff_characteristicVectorField.of_le (by simp)) hT hp
+    (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
+    (h.coe_linearizedReturn_apply hT hp)
 
 end Monodromy
 
@@ -200,11 +167,6 @@ end Monodromy
 section Complete
 
 include h
-
-/-- The time-`T` map of the complete characteristic flow is the local flow at time `T`. -/
-theorem characteristicFlow_eq_flowOf (T : ℝ) :
-    (h.characteristicFlow hc T : M → M) = flowOf (α.characteristicVectorField ω) T :=
-  funext (h.characteristicFlow_apply hc T)
 
 /-- At a `T`-periodic point of the complete characteristic flow, `R` lies in the eigenspace of the
 monodromy for `1`. -/
@@ -280,27 +242,6 @@ theorem characteristicVectorField_mem_range_mfderiv (hi : h.IsMorseBottPeriodSub
   exact h.characteristicVectorField_mem_eigenspace_mfderiv_flowOf (hc.mem_flowDomain T (i s))
     (hi.flowOf_apply_eq s)
 
-/-- **Dimension of a Morse–Bott submanifold of periodic points.** Its dimension is one more than
-that of the eigenspace for `1` of the linearized return map at any of its points. -/
-theorem finrank_eq_finrank_eigenspace_add_one
-    (hi : h.IsMorseBottPeriodSubmanifold hc T i) (hn : n ≠ 0) (s : S) :
-    finrank ℝ E' =
-      finrank ℝ (End.eigenspace
-        (h.linearizedReturn (hc.mem_flowDomain T (i s)) (hi.flowOf_apply_eq s)) 1) + 1 := by
-  have hinj : Injective (mfderiv J I i s).toLinearMap := i.isImmersion.mfderiv_injective hn s
-  rw [← h.finrank_eigenspace_mfderiv_flowOf_one (hc.mem_flowDomain T (i s))
-    (hi.flowOf_apply_eq s), ← h.characteristicFlow_eq_flowOf hc, ← hi.range_mfderiv s,
-    LinearMap.finrank_range_of_inj hinj]
-  -- The tangent space `TangentSpace J s` is the model space `E'` by definition.
-  rfl
-
-/-- A Morse–Bott submanifold of periodic points has positive dimension: it contains the orbits
-of its points. -/
-theorem finrank_pos (hi : h.IsMorseBottPeriodSubmanifold hc T i)
-    (hn : n ≠ 0) (s : S) : 0 < finrank ℝ E' := by
-  rw [hi.finrank_eq_finrank_eigenspace_add_one hn s]
-  exact Nat.succ_pos _
-
 /-- The eigenspace of the monodromy for `1` at a point of a Morse–Bott submanifold of
 `T`-periodic points has the dimension of the submanifold. -/
 theorem finrank_eigenspace_mfderiv_characteristicFlow_one
@@ -312,6 +253,23 @@ theorem finrank_eigenspace_mfderiv_characteristicFlow_one
     LinearMap.finrank_range_of_inj (i.isImmersion.mfderiv_injective hn s)]
   -- The tangent space `TangentSpace J s` is the model space `E'` by definition.
   rfl
+
+/-- **Dimension of a Morse–Bott submanifold of periodic points.** Its dimension is one more than
+that of the eigenspace for `1` of the linearized return map at any of its points. -/
+theorem finrank_eq_finrank_eigenspace_add_one
+    (hi : h.IsMorseBottPeriodSubmanifold hc T i) (hn : n ≠ 0) (s : S) :
+    finrank ℝ E' =
+      finrank ℝ (End.eigenspace
+        (h.linearizedReturn (hc.mem_flowDomain T (i s)) (hi.flowOf_apply_eq s)) 1) + 1 := by
+  rw [← hi.finrank_eigenspace_mfderiv_characteristicFlow_one hn ⟨s, rfl⟩,
+    h.characteristicFlow_eq_flowOf hc, h.finrank_eigenspace_mfderiv_flowOf_one]
+
+/-- A Morse–Bott submanifold of periodic points has positive dimension: the characteristic vector
+field, which vanishes nowhere, is tangent to it. -/
+theorem finrank_pos (hi : h.IsMorseBottPeriodSubmanifold hc T i)
+    (hn : n ≠ 0) (s : S) : 0 < finrank ℝ E' := by
+  rw [hi.finrank_eq_finrank_eigenspace_add_one hn s]
+  exact Nat.succ_pos _
 
 /-- **Nondegenerate orbits on a Morse–Bott submanifold.** A closed orbit of period `T` through a
 point of a Morse–Bott submanifold of `T`-periodic points is nondegenerate exactly when the
@@ -345,53 +303,25 @@ variable {ι : Type*} {E' : ι → Type*} [∀ a, NormedAddCommGroup (E' a)]
 
 /-- A family of smooth embeddings `i a : S a → M`, each modelled on its own space, **exhibits the
 set of `T`-periodic points of the characteristic flow as a Morse–Bott submanifold** when each
-`i a` is a Morse–Bott submanifold of `T`-periodic points whose source is a nonempty manifold
-without boundary, and the images of the `i a` are exactly the connected components of the set of
-fixed points of `φ_T`, each occurring for exactly one index. -/
-structure IsMorseBottPeriodFamily (T : ℝ) (i : ∀ a, SmoothEmbedding (J a) I n (S a) M) :
-    Prop where
+`i a` is a Morse–Bott submanifold of `T`-periodic points whose source is a manifold without
+boundary, and the images of the `i a` are the family of connected components of the set of fixed
+points of `φ_T` (`TauCeti.IsComponentFamily`): nonempty, each a connected component of that set,
+each occurring for exactly one index, and covering it. -/
+structure IsMorseBottPeriodFamily (T : ℝ) (i : ∀ a, SmoothEmbedding (J a) I n (S a) M) : Prop
+    extends IsComponentFamily (fixedPoints (h.characteristicFlow hc T)) fun a ↦ range (i a) where
   /-- Each piece is a Morse–Bott submanifold of `T`-periodic points. -/
   isMorseBottPeriodSubmanifold (a : ι) : h.IsMorseBottPeriodSubmanifold hc T (i a)
-  /-- Each piece is nonempty. -/
-  nonempty (a : ι) : Nonempty (S a)
   /-- Each piece is a manifold without boundary. -/
   boundarylessManifold (a : ι) : BoundarylessManifold (J a) (S a)
-  /-- The image of each piece is the connected component of the set of `T`-periodic points
-  through any of its points. -/
-  range_eq_connectedComponentIn (a : ι) (s : S a) :
-    range (i a) = connectedComponentIn (fixedPoints (h.characteristicFlow hc T)) (i a s)
-  /-- Distinct indices give distinct pieces. -/
-  range_injective : Injective fun a ↦ range (i a)
-  /-- Every `T`-periodic point lies on some piece. -/
-  fixedPoints_subset_iUnion_range : fixedPoints (h.characteristicFlow hc T) ⊆ ⋃ a, range (i a)
 
 namespace IsMorseBottPeriodFamily
 
 variable {h hc} {T : ℝ} {i : ∀ a, SmoothEmbedding (J a) I n (S a) M}
 
-/-- The pieces cover exactly the set of `T`-periodic points. -/
-theorem iUnion_range (hi : h.IsMorseBottPeriodFamily hc T i) :
-    ⋃ a, range (i a) = fixedPoints (h.characteristicFlow hc T) := by
-  refine (iUnion_subset fun a ↦ ?_).antisymm hi.fixedPoints_subset_iUnion_range
-  rintro _ ⟨s, rfl⟩
-  exact (hi.isMorseBottPeriodSubmanifold a).apply_eq s
-
 /-- Each piece is closed, as a connected component of the closed set of `T`-periodic points. -/
 theorem isClosed_range (hi : h.IsMorseBottPeriodFamily hc T i) (a : ι) :
-    _root_.IsClosed (range (i a)) := by
-  obtain ⟨s⟩ := hi.nonempty a
-  rw [hi.range_eq_connectedComponentIn a s]
-  exact (isClosed_fixedPoints ((h.characteristicFlow hc).continuous_toFun T)).connectedComponentIn
-
-/-- Distinct pieces are disjoint. -/
-theorem pairwise_disjoint_range (hi : h.IsMorseBottPeriodFamily hc T i) :
-    Pairwise (Disjoint on fun a ↦ range (i a)) := by
-  intro a b hab
-  refine disjoint_left.2 fun x hxa hxb ↦ hab (hi.range_injective ?_)
-  obtain ⟨s, rfl⟩ := hxa
-  obtain ⟨s', hs'⟩ := hxb
-  dsimp only
-  rw [hi.range_eq_connectedComponentIn a s, hi.range_eq_connectedComponentIn b s', hs']
+    _root_.IsClosed (range (i a)) :=
+  hi.isClosed (isClosed_fixedPoints ((h.characteristicFlow hc).continuous_toFun T)) a
 
 /-- **The pieces are invariant under the characteristic flow.** The orbit of a `T`-periodic point
 consists of `T`-periodic points and is connected, so it stays in the piece through the point. -/
@@ -404,8 +334,8 @@ theorem characteristicFlow_mem_range (hi : h.IsMorseBottPeriodFamily hc T i) (a 
       (hi.isMorseBottPeriodSubmanifold a).apply_eq s]
   have hconn : IsPreconnected (range fun τ : ℝ ↦ φ τ (i a s)) :=
     isPreconnected_range (φ.continuous continuous_id continuous_const)
-  rw [hi.range_eq_connectedComponentIn a s]
-  exact hconn.subset_connectedComponentIn ⟨0, φ.map_zero_apply _⟩ horbit ⟨t, rfl⟩
+  exact hi.subset_of_isPreconnected hconn horbit ⟨0, φ.map_zero_apply _⟩ (mem_range_self s)
+    ⟨t, rfl⟩
 
 end IsMorseBottPeriodFamily
 
@@ -420,14 +350,6 @@ namespace AddCircle
 open TauCeti TauCeti.SmoothForm
 
 variable (p : ℝ) [Fact (0 < p)]
-
-/-- The characteristic flow of the contact form `dt` on `AddCircle p`, with `ω = d(dt)`, is the
-translation flow. -/
-theorem characteristicFlow_timeForm
-    (hc : IsCompleteVectorField
-      ((timeForm p).characteristicVectorField (mextDerivₗ 𝓘(ℝ) 1 (timeForm p)))) :
-    (isContactForm_timeForm p).isStableHamiltonian.characteristicFlow hc = translationFlow p :=
-  reebFlow_timeForm p (characteristicVectorField_mextDerivₗ (timeForm p) ▸ hc)
 
 /-- **The circle as a Morse–Bott family.** On `AddCircle p` with the contact form `dt`, every point
 is `T`-periodic for `T ∈ p ℤ`, and the identity of the circle exhibits the set of `T`-periodic
@@ -448,9 +370,11 @@ theorem isMorseBottPeriodFamily_timeForm
   have hfixed : fixedPoints
       ((isContactForm_timeForm p).isStableHamiltonian.characteristicFlow hc T) = univ :=
     eq_univ_of_forall hfix
-  refine ⟨fun _ ↦ ⟨fun x ↦ by simpa using hfix x, fun x ↦ ?_, ?_⟩,
-    fun _ ↦ ⟨0⟩, fun _ ↦ inferInstance, fun _ x ↦ ?_, fun _ _ _ ↦ rfl,
-    fun x _ ↦ mem_iUnion.2 ⟨(), x, by simp⟩⟩
+  refine ⟨⟨fun _ ↦ ⟨_, mem_range_self 0⟩, fun _ x _ ↦ ?_, fun _ _ _ ↦ rfl,
+    fun x _ ↦ mem_iUnion.2 ⟨(), x, by simp⟩⟩,
+    fun _ ↦ ⟨fun x ↦ by simpa using hfix x, fun x ↦ ?_, ?_⟩, fun _ ↦ inferInstance⟩
+  · rw [hfixed, connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ,
+      SmoothEmbedding.coe_id, range_id]
   · -- Both the differential of the identity and the monodromy are the identity.
     rw [hid, SmoothEmbedding.coe_id, mfderiv_id, mfderiv_id]
     refine (eq_top_iff.2 fun v _ ↦ ⟨v, rfl⟩).trans (eq_top_iff.2 fun v _ ↦ ?_).symm
@@ -459,12 +383,9 @@ theorem isMorseBottPeriodFamily_timeForm
     have hzero : mextDerivₗ 𝓘(ℝ) 1 (timeForm p) = 0 :=
       (isClosed_iff_mextDerivₗ_eq_zero _).1 (isClosed_timeForm p)
     convert IsLocallyConstant.const (0 : ℕ) with x
-    rw [hzero, LinearMap.range_eq_bot.2, finrank_bot]
-    · rfl
-    · refine LinearMap.ext fun u ↦ LinearMap.ext fun v ↦ ?_
-      rw [LinearMap.compl₁₂_apply, bilinFormAt_apply]
-      simp [SmoothBundleForm.eval₂_apply]
-  · rw [hfixed, connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ,
-      SmoothEmbedding.coe_id, range_id]
+    rw [hzero, LinearMap.range_eq_bot.2, finrank_bot, const_apply]
+    refine LinearMap.ext fun u ↦ LinearMap.ext fun v ↦ ?_
+    rw [LinearMap.compl₁₂_apply, bilinFormAt_apply]
+    simp [SmoothBundleForm.eval₂_apply]
 
 end AddCircle
