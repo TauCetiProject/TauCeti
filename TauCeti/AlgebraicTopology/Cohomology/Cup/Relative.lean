@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.KoszulBraiding
 public import TauCeti.AlgebraicTopology.Cohomology.CrossProduct
+public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Pair
 public import TauCeti.AlgebraicTopology.Singular.AlexanderWhitney.RelativeCup
 
@@ -64,6 +65,8 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   `Hᵖ(X, U)` and `H^q(X, V)` comes from `Hⁿ(X, U ∪ V)`.
 * `TopCat.singularCup_eq_zero_of_union_eq_univ`: classes restricting to `0` on the two sets `U` and
   `V` of an open cover of `X` have zero cup product.
+  In the cohomology ring `⨁ n, Hⁿ(X; k)`, classes whose components restrict to `0` on `U` and
+  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`).
 * `TauCeti.singularRelativeCross`, with `TauCeti.singularRelativeCross_apply`,
   `TauCeti.singularCohomologyπ_singularRelativeCross` and
   `TauCeti.singularRelativeCross_naturality`.
@@ -452,6 +455,26 @@ lemma singularCup_eq_zero_of_union_eq_univ (u : T ⟶ R ⊗ S) (μ : M ⊗ N ⟶
         ((TopPair.ofSubset U).singularCohomology_exact_space R k M p) hx)
       ((ShortComplex.moduleCat_exact_iff_ker_sub_range _).1
         ((TopPair.ofSubset V).singularCohomology_exact_space S k N q) hy))
+
+open DirectSum in
+/-- **Classes vanishing on the two sets of an open cover have zero product in the cohomology
+ring.** If every component of `x ∈ ⨁ n, Hⁿ(X; k)` restricts to `0` on an open set `U` and every
+component of `y` restricts to `0` on an open set `V`, with `U ∪ V = X`, then `x * y = 0`: the
+product is a sum of cup products of such components
+(`TopCat.singularCup_eq_zero_of_union_eq_univ`). -/
+theorem singularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k]
+    {X : TopCat.{w}} {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
+    {x y : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)}
+    (hx : ∀ n, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩)
+      n (x n) = 0)
+    (hy : ∀ n, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩)
+      n (y n) = 0) :
+    x * y = 0 := by
+  classical
+  rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
+  refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
+  rw [TopCat.of_mul_of_singularCohomology,
+    TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
 
 /-- **Naturality of the relative cup product** in maps `f : X ⟶ Y` carrying `U` into `U'` and `V`
 into `V'`. -/

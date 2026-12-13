@@ -75,6 +75,9 @@ It satisfies `a⁰ = 1`, `a¹ = a` and `aᵈ⁺¹ = aᵈ ⌣ a`, and pullback co
   `of p a * of q b`.
 * `TopCat.singularCohomology_mul_comm_of_two_eq_zero`: the cohomology ring is commutative when
   `2 = 0` in `k`, as for coefficients in `𝔽₂`.
+* `TopCat.singularCohomologyCommRingOfTwoEqZero`: the cohomology ring as a commutative ring
+  when `2 = 0` in `k`, and `TopCat.singularCohomology_add_self_eq_zero_of_two_eq_zero`: then
+  `x + x = 0` for every class `x`.
 * `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`: the same for the
   even cohomology ring.
 * `TopCat.singularCohomologyAlgHom_apply`: the pullback on the cohomology ring is the pullback
@@ -302,6 +305,23 @@ theorem singularCohomology_mul_comm_of_two_eq_zero (h2 : (2 : k) = 0)
       rcases neg_one_pow_eq_or ℤ (p * q) with h | h
       · rw [h, one_smul]
       · rw [h, neg_one_smul, eq_neg_iff_add_eq_zero, ← two_smul k, h2, zero_smul]
+
+/-- **The cohomology ring as a commutative ring when `2 = 0` in `k`**, as for coefficients in
+`𝔽₂`: its product is commutative (`TopCat.singularCohomology_mul_comm_of_two_eq_zero`). It is not
+an instance, since it depends on the hypothesis `h2`. -/
+abbrev singularCohomologyCommRingOfTwoEqZero (h2 : (2 : k) = 0) :
+    CommRing (⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n :
+      Type w)) :=
+  { (inferInstance : Ring (⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) n : Type w))) with
+    mul_comm := X.singularCohomology_mul_comm_of_two_eq_zero h2 }
+
+/-- **Every class of the cohomology ring is killed by `2` when `2 = 0` in `k`**, as for
+coefficients in `𝔽₂`: `x + x = 0`. -/
+theorem singularCohomology_add_self_eq_zero_of_two_eq_zero (h2 : (2 : k) = 0)
+    (x : ⨁ n, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n : Type w)) :
+    x + x = 0 := by
+  rw [← two_smul k, h2, zero_smul]
 
 end Ring
 
