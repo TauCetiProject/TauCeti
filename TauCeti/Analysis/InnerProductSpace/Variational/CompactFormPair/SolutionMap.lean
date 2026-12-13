@@ -51,6 +51,9 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 * `TauCeti.CompactFormPair.form_solutionMap_sub_eq_zero`: Galerkin orthogonality.
 * `TauCeti.CompactFormPair.energy_solutionMap_sub_eq_inner`: the energy of the error
   `S₀ f - S f` is `⟪f, j (S₀ f - S f)⟫`.
+* `TauCeti.CompactFormPair.IsSolutionMap.inner_inclusion_apply` and
+  `TauCeti.CompactFormPair.IsSolutionMap.form_sub_apply_sub_apply`: `⟪f, j (S g)⟫ = a(S f, S g)`
+  and `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
@@ -165,6 +168,24 @@ theorem energy_solutionMap_sub_eq_inner (P : CompactFormPair ℝ V H) {L : Submo
     rw [P.hermitian, P.form_solutionMap_sub_eq_zero h₀ h f (h.apply_mem f), star_zero]
   rw [energy_def, RCLike.re_to_real, map_sub P.form, sub_apply, horth, sub_zero,
     h₀.form_apply f Submodule.mem_top]
+
+/-- For a solution map `S` on any subspace, `⟪f, j (S g)⟫ = a(S f, S g)`. -/
+theorem IsSolutionMap.inner_inclusion_apply {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
+    {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f g : H) :
+    ⟪f, P.inclusion (S g)⟫_ℝ = P.form (S f) (S g) :=
+  (h.form_apply f (h.apply_mem g)).symm
+
+/-- For the solution maps `S₀` on `V` and `S` on a subspace, the form of the errors is the
+inner product `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`. -/
+theorem IsSolutionMap.form_sub_apply_sub_apply {P : CompactFormPair ℝ V H}
+    {L : Submodule ℝ V} {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
+    (h : P.IsSolutionMap L S) (f g : H) :
+    P.form ((S₀ - S) f) ((S₀ - S) g) = ⟪f, P.inclusion ((S₀ - S) g)⟫_ℝ := by
+  -- Galerkin orthogonality, with the arguments of the symmetric form swapped.
+  have horth : P.form (S f) (S₀ g - S g) = 0 := by
+    rw [P.hermitian, P.form_solutionMap_sub_eq_zero h₀ h g (h.apply_mem f), star_zero]
+  simp only [sub_apply, map_sub P.form, horth, sub_zero]
+  exact h₀.form_apply f Submodule.mem_top
 
 variable [CompleteSpace V]
 

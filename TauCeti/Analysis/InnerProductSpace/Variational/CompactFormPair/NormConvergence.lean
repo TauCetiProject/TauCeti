@@ -53,35 +53,18 @@ namespace CompactFormPair
 variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedAddCommGroup H]
   [InnerProductSpace ℝ H]
 
-/-- For a solution map `S` on any subspace, `⟪f, j (S g)⟫ = a(S f, S g)`. -/
-theorem IsSolutionMap.inner_inclusion_apply {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
-    {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f g : H) :
-    ⟪f, P.inclusion (S g)⟫_ℝ = P.form (S f) (S g) :=
-  (h.form_apply f (h.apply_mem g)).symm
-
-/-- For the solution maps `S₀` on `V` and `S` on a subspace, the form of the errors is the
-inner product `a(S₀ f - S f, S₀ g - S g) = ⟪f, j (S₀ g - S g)⟫`. -/
-theorem IsSolutionMap.form_sub_apply_sub_apply {P : CompactFormPair ℝ V H}
-    {L : Submodule ℝ V} {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
-    (h : P.IsSolutionMap L S) (f g : H) :
-    P.form ((S₀ - S) f) ((S₀ - S) g) = ⟪f, P.inclusion ((S₀ - S) g)⟫_ℝ := by
-  -- Galerkin orthogonality, with the arguments of the symmetric form swapped.
-  have horth : P.form (S f) (S₀ g - S g) = 0 := by
-    rw [P.hermitian, P.form_solutionMap_sub_eq_zero h₀ h g (h.apply_mem f), star_zero]
-  rw [sub_apply S₀ S f, sub_apply S₀ S g, map_sub P.form, sub_apply, horth, sub_zero,
-    h₀.form_apply f Submodule.mem_top]
-
 /-- An operator `R : H → V` with `⟪f, j (R g)⟫ = a(R f, R g)` for all `f`, `g`, whose values have
 nonnegative energy, gives a positive operator `j ∘ R` on `H`. -/
 theorem isPositive_inclusion_comp_of_inner_eq_form {P : CompactFormPair ℝ V H} {R : H →L[ℝ] V}
     (hR : ∀ f g, ⟪f, P.inclusion (R g)⟫_ℝ = P.form (R f) (R g))
     (hpos : ∀ f, 0 ≤ P.energy (R f)) : (P.inclusion ∘L R).IsPositive := by
   refine ContinuousLinearMap.isPositive_def.mpr ⟨fun f g ↦ ?_, fun f ↦ ?_⟩
-  · rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.comp_apply, real_inner_comm, hR, hR, P.hermitian, star_trivial]
-  · rw [ContinuousLinearMap.reApplyInnerSelf_apply, ContinuousLinearMap.comp_apply,
-      real_inner_comm, hR, ← energy_def]
-    exact hpos f
+  · -- `⟪j (R f), g⟫ = a(R g, R f)` and `⟪f, j (R g)⟫ = a(R f, R g)`; the form is symmetric.
+    simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
+    rw [real_inner_comm, hR, hR]
+    simpa using P.hermitian (R g) (R f)
+  · simpa [ContinuousLinearMap.reApplyInnerSelf_apply, real_inner_comm, hR, energy_def] using
+      hpos f
 
 /-- If the energy is nonnegative on `L`, the solution operator `j ∘ S` of a solution map `S` on
 `L` is a positive operator on `H`. -/
