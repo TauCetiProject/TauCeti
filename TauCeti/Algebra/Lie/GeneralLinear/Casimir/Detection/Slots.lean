@@ -198,7 +198,7 @@ private theorem wordProjection_perm [(glBlockSpan ρ ε x).HasOrthogonalProjecti
 
 /-- On the degree-`t` orthogonal layer the detection tensor is symmetric
 in all matrix slots. -/
-theorem glBlockDetectionPermute_detection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
+theorem glBlockDetectionPermute_glBlockDetection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
     (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) {t : ℕ} {y : H}
     (hy : y ∈ (glBlockFiltration ρ ε x (t - 1))ᗮ) (σ : Equiv.Perm (Fin t)) :
     glBlockDetectionPermute ρ ε x σ (glBlockDetection ρ ε x t y) =
@@ -241,7 +241,7 @@ theorem exists_first_layer_glBlockDetectionSection [(glBlockSpan ρ ε x).HasOrt
         glBlockDetection ρ ε x 1 z := by
   have hperm := glBlockDetectionSection_permute i (Fin.last s) w
     (glBlockDetection ρ ε x (s + 1) y)
-  rw [glBlockDetectionPermute_detection hρ (by simpa using hy)] at hperm
+  rw [glBlockDetectionPermute_glBlockDetection hρ (by simpa using hy)] at hperm
   rw [← hperm]
   obtain ⟨z, hz, he⟩ := exists_first_layer_glBlockWordProjection_section hρ hy
     ⟨(List.ofFn w).reverse, by simp⟩
@@ -267,10 +267,12 @@ def glDetectionSlot {S : Type*} [AddCommGroup S] [Module ℂ S]
       if (w i).1 = b then f (Function.update w i (a, (w i).2)) else 0
   map_add' f g := by
     funext w
+    -- Evaluation at `w` turns addition of coefficient functions into pointwise addition.
     change (_ - _ : S) = (_ - _) + (_ - _)
     split_ifs <;> simp <;> abel
   map_smul' c f := by
     funext w
+    -- Evaluation at `w` turns scalar multiplication of functions into the scalar action on `S`.
     change (_ - _ : S) = c • (_ - _)
     split_ifs <;> simp [smul_sub]
 

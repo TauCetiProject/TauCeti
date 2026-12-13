@@ -51,6 +51,7 @@ theorem relationCasimirOf_sum_slots {n ι A : Type*} [Fintype n] [Fintype ι] [R
   have hmix (i : ι) : mix a b i = A₀ a b * B i b a + B i a b * A₀ b a := by
     simp only [mix, add_mul, mul_add]
     abel
+  -- Evaluate the pointwise sum at `a, b` and fold its mixed terms back into `mix`.
   change (_ + ∑ i, B i a b) * (_ + ∑ i, B i b a) = _ + _ + ∑ i, mix a b i
   simp_rw [hmix, sum_add_distrib, ← mul_sum, ← sum_mul, add_mul, mul_add]
   abel

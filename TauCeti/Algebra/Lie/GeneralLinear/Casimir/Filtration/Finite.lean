@@ -50,6 +50,14 @@ private def loweringWord (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (x : M
     (w : List (LoweringPair ε l)) : M :=
   w.foldr (fun p y ↦ ρ (single p.val.1 p.val.2 1) y) x
 
+@[simp]
+private theorem loweringWord_nil :
+    loweringWord (ε := ε) (l := l) ρ x [] = x := rfl
+
+@[simp]
+private theorem loweringWord_cons (p : LoweringPair ε l) (w : List (LoweringPair ε l)) :
+    loweringWord ρ x (p :: w) = ρ (single p.val.1 p.val.2 1) (loweringWord ρ x w) := rfl
+
 private theorem loweringWord_mem (w : List (LoweringPair ε l)) :
     loweringWord ρ x w ∈ glBlockSpan ρ ε x := by
   induction w with
@@ -67,12 +75,12 @@ private theorem glBlockSpan_le_span_loweringWords (hx : IsKHighest ρ ε l ν x)
       Set.MapsTo (ρ (single p.val.1 p.val.2 1)) (S : Set M) S := by
     apply Submodule.mapsTo_span
     rintro _ ⟨w, rfl⟩
-    exact ⟨p :: w, rfl⟩
+    exact ⟨p :: w, loweringWord_cons p w⟩
   have hcompact (w : List (LoweringPair ε l)) (a b : n) (hab : ε a = ε b) :
       ρ (single a b 1) (loweringWord ρ x w) ∈ S := by
     induction w generalizing a b with
     | nil =>
-      change ρ (single a b 1) x ∈ S
+      rw [loweringWord_nil]
       rcases lt_trichotomy (l a) (l b) with hlt | heq | hgt
       · exact hlower ⟨(a, b), hab, hlt⟩ (hword [])
       · obtain rfl := hl a b hab heq
@@ -81,8 +89,8 @@ private theorem glBlockSpan_le_span_loweringWords (hx : IsKHighest ρ ε l ν x)
       · rw [hx.map_single_apply_eq_zero hab hgt]
         exact S.zero_mem
     | cons p w ih =>
+      rw [loweringWord_cons]
       obtain ⟨⟨c, d⟩, hcd, hlt⟩ := p
-      change ρ (single a b 1) (ρ (single c d 1) (loweringWord ρ x w)) ∈ S
       have h := LinearMap.congr_fun (ρ.map_single_mul_sub_mul a b c d)
         (loweringWord ρ x w)
       simp only [LinearMap.sub_apply, mul_apply_eq_comp, apply_ite (fun T : Module.End R M ↦
@@ -124,6 +132,12 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 private def loweringWeight (ν : n → ℂ) (w : List (LoweringPair ε l)) : n → ℂ :=
   w.foldr (fun p μ ↦ μ + (Pi.single p.val.1 1 - Pi.single p.val.2 1)) ν
 
+omit [Fintype n] in
+@[simp]
+private theorem loweringWeight_cons (p : LoweringPair ε l) (w : List (LoweringPair ε l)) :
+    loweringWeight ν (p :: w) = loweringWeight ν w + (Pi.single p.val.1 1 - Pi.single p.val.2 1) :=
+  rfl
+
 private theorem norm_weight_le {y : H} {c : ℂ} {μ : n → ℂ}
     (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
     (hc : glBlockCasimir ρ ε y = c • y) (hy : y ≠ 0)
@@ -152,9 +166,8 @@ private theorem loweringWeight_height_add_length_le {ν : n → ℂ} (w : List (
   | cons p w ih =>
     have hp : l p.val.1 + 1 ≤ l p.val.2 := p.property.2
     have hp' : (l p.val.1 : ℝ) + 1 ≤ l p.val.2 := by exact_mod_cast hp
-    change realWeightHeight l (loweringWeight ν w + (Pi.single p.val.1 1 - Pi.single p.val.2 1)) +
-      ((w.length + 1 : ℕ) : ℝ) ≤ realWeightHeight l ν
-    rw [realWeightHeight_add_root, Nat.cast_add, Nat.cast_one]
+    rw [loweringWeight_cons, List.length_cons, realWeightHeight_add_root,
+      Nat.cast_add, Nat.cast_one]
     linarith
 
 /-- With compact adjointness and a block-injective integer order, the compact cyclic span of a

@@ -347,9 +347,9 @@ theorem dualTensorHom_lie_apply (a : L) (u : Module.Dual R V ⊗[R] M) (X : V) :
     simp only [map_add, LinearMap.add_apply, dualTensorHom_apply, Module.Dual.lie_apply,
       neg_smul, lie_smul, sub_eq_add_neg, add_comm]
   | add u v hu hv =>
-    -- The tensor Lie action is the bracket of the linear endomorphism on this tensor product.
-    have h : ⁅a, u + v⁆ = ⁅a, u⁆ + ⁅a, v⁆ := by
-      with_unfolding_all exact (LieModule.toEnd R L _ a).map_add u v
+    -- Pin the tensor bracket rather than letting rewriting infer the instance.
+    have h : ⁅a, u + v⁆ = ⁅a, u⁆ + ⁅a, v⁆ :=
+      (TensorProduct.LieModule.hasBracketAux (R := R) a).map_add u v
     rw [h, map_add, LinearMap.add_apply, hu, hv]
     simp only [map_add, LinearMap.add_apply, lie_add]
     abel

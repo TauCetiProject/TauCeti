@@ -39,6 +39,7 @@ def glCompactBlock (ε : n → Bool) : LieSubalgebra ℂ (Matrix n n ℂ) where
   smul_mem' c _ hA i j hij := by simp [hA i j hij]
   lie_mem' {A B} hA hB := by
     intro i j hij
+    -- The associative-ring Lie bracket on matrices is the commutator.
     change (A * B - B * A) i j = 0
     rw [Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply]
     have hzero (U V : Matrix n n ℂ)
@@ -103,14 +104,17 @@ def glCompactBlockSpanAction (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ
   toFun A := (ρ (A : Matrix n n ℂ)).restrict (fun y hy ↦
     compactBlock_mapsTo (fun _ _ hab _ hv ↦ map_single_mem_glBlockSpan ρ hab hv) A y hy)
   map_add' A B := LinearMap.ext fun y ↦ Subtype.ext (by
+    -- Coercing the compact-block sum gives the matrix sum; restriction only bundles the output.
     change ρ ((A : Matrix n n ℂ) + (B : Matrix n n ℂ)) y = _
     rw [map_add, LinearMap.add_apply]
     rfl)
   map_smul' c A := LinearMap.ext fun y ↦ Subtype.ext (by
+    -- Scalar multiplication on both subtypes is inherited, so compare the ambient values.
     change ρ (c • (A : Matrix n n ℂ)) y = _
     rw [map_smul, LinearMap.smul_apply]
     rfl)
   map_lie' {A B} := LinearMap.ext fun y ↦ Subtype.ext (by
+    -- The compact-block bracket coerces to the matrix bracket; restriction preserves evaluation.
     change ρ ⁅(A : Matrix n n ℂ), (B : Matrix n n ℂ)⁆ y = _
     rw [LieHom.map_lie]
     rfl)
