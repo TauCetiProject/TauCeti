@@ -17,8 +17,9 @@ For a commutative ring `A`, a finitely generated ideal `I`, and `φ : A →+* V`
 `V` sending some element of `I` to a nonzero element, `Ideal.exists_mem_forall_dvd_map_of_fg` picks
 `a ∈ I` dividing `φ '' I`, and `Ideal.affineBlowupToValuation` extends `φ` to `A[I/a] →ₐ[A] V`.
 
-Along an increasing local blowup chain `R : ℕ → Subring K` in a DVR `V` of `K` whose stage `0`
-generates `V` as a fraction field and satisfies blowup division, `⨆ n, R n = V`
+Along an increasing local chain `R : ℕ → Subring K` in a DVR `V` of `K` satisfying blowup division,
+if every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
+then `⨆ n, R n = V`
 (`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`), stabilizing finitely if `V` is a
 localization of a subring finitely generated over `R 0` (`exists_eq_toSubring_of_blowup_chain`).
 -/
@@ -146,8 +147,9 @@ private theorem div_mem_of_addVal_eq (V : ValuationSubring K) [IsDiscreteValuati
       simpa [div_div_div_cancel_right₀ ht0 a b] using ih m' (by omega) (n + 1) (a / t) hat (b / t)
         hbt (div_ne_zero hb0 ht0) ((div_div_div_cancel_right₀ ht0 a b).symm ▸ hab) hm'.symm
 
-/-- **Blowup chain exhaustion.** An increasing local blowup chain `R : ℕ → Subring K` in a DVR
-`V` whose stage `0` generates `V` as a fraction field satisfies `⨆ n, R n = V`. -/
+/-- **Blowup chain exhaustion.** An increasing local chain `R : ℕ → Subring K` in a DVR `V`
+satisfying blowup division has `⨆ n, R n = V` if every element of `V` is a quotient of two elements
+of `R 0` with nonzero denominator. -/
 theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteValuationRing V]
     (R : ℕ → Subring K) (hmono : Monotone R) (hle : ∀ n, R n ≤ V.toSubring)
     (hfrac : ∀ x ∈ V, ∃ a ∈ R 0, ∃ b ∈ R 0, b ≠ 0 ∧ x = a / b)

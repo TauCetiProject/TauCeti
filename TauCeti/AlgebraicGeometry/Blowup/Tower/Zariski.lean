@@ -411,8 +411,9 @@ namespace ZariskiStage
 variable {X : Scheme.{u}} [IsIntegral X] {V : ValuationSubring X.functionField} {n : ℕ}
 
 private theorem exists_next_with_spec [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
-    ∃ S' : ZariskiStage X V (n + 1),
-      S'.scheme = S.centerIdeal.blowup ∧
+    ∃ (S' : ZariskiStage X V (n + 1)) (h : S'.scheme = S.centerIdeal.blowup),
+      (h ▸ S'.tower : BlowupTower X (n + 1) S.centerIdeal.blowup) = S.tower.snoc S.centerIdeal ∧
+      S'.lift ≫ eqToHom h ≫ S.centerIdeal.blowupToBase = S.lift ∧
       stalkSubringOver S.tower.toBase S.center ≤ stalkSubringOver S'.tower.toBase S'.center ∧
       ∃ (t : X.functionField) (ht : t ∈ stalkSubringOver S.tower.toBase S.center),
         t ≠ 0 ∧ ¬ IsUnit (⟨t, stalkSubringOver_le_of_lift S.tower.toBase S.lift
@@ -457,11 +458,12 @@ private theorem exists_next_with_spec [IsDiscreteValuationRing V] (S : ZariskiSt
       coe_algHom_mem_stalkSubringOver_of_specMap_comp
         (S.centerIdeal.blowupToBase ≫ S.tower.toBase) c ψ.toRingHom hm_from
         ⟨divBy x a₀, Ideal.divBy_mem_affineBlowup hxJ⟩
-  refine ⟨S', rfl, hle, (φ a₀ : X.functionField), ⟨_, (hcoe a₀).symm⟩,
+  refine ⟨S', rfl, rfl, ?_, hle, (φ a₀ : X.functionField), ⟨_, (hcoe a₀).symm⟩,
     fun h ↦ ha₀_ne (Subtype.ext h), (hiff a₀).mp ha₀, ?_⟩
-  simpa only [S', BlowupTower.toBase_snoc, center] using
-    exists_div_mem_stalkSubringOver_aux S hU hyU φ hcoe hiff S.centerIdeal.blowupToBase m
-      hm_base ha₀_ne (by simpa only [S', BlowupTower.toBase_snoc, center] using hdiv_img)
+  · simpa only [S', eqToHom_refl, Category.id_comp] using hm_base
+  · simpa only [S', BlowupTower.toBase_snoc, center] using
+      exists_div_mem_stalkSubringOver_aux S hU hyU φ hcoe hiff S.centerIdeal.blowupToBase m
+        hm_base ha₀_ne (by simpa only [S', BlowupTower.toBase_snoc, center] using hdiv_img)
 
 /-- Advance one step in the Zariski center-blowup tower by blowing up `S.centerIdeal`. -/
 noncomputable def next [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
@@ -471,12 +473,23 @@ noncomputable def next [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
 @[simp]
 theorem next_scheme [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
     S.next.scheme = S.centerIdeal.blowup :=
-  (exists_next_with_spec S).choose_spec.left
+  (exists_next_with_spec S).choose_spec.choose
+
+/-- The successor tower is obtained by appending the blowup of the current center. -/
+theorem next_tower [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
+    (S.next_scheme ▸ S.next.tower : BlowupTower X (n + 1) S.centerIdeal.blowup) =
+      S.tower.snoc S.centerIdeal :=
+  (exists_next_with_spec S).choose_spec.choose_spec.1
+
+/-- The successor lift projects to the current lift under the blowup projection. -/
+theorem next_lift_comp [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
+    S.next.lift ≫ eqToHom S.next_scheme ≫ S.centerIdeal.blowupToBase = S.lift :=
+  (exists_next_with_spec S).choose_spec.choose_spec.2.1
 
 /-- Monotonicity of `stalkSubringOver` from stage `S` to `S.next`. -/
 theorem stalkSubringOver_le_next [IsDiscreteValuationRing V] (S : ZariskiStage X V n) :
     stalkSubringOver S.tower.toBase S.center ≤ stalkSubringOver S.next.tower.toBase S.next.center :=
-  (exists_next_with_spec S).choose_spec.right.left
+  (exists_next_with_spec S).choose_spec.choose_spec.2.2.1
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
 `t ∈ stalkSubringOver S.tower.toBase S.center` dividing all nonunits inside `S.next`. -/
@@ -487,7 +500,7 @@ theorem exists_div_mem_stalkSubringOver_next [IsDiscreteValuationRing V] (S : Za
       ∀ b (hb : b ∈ stalkSubringOver S.tower.toBase S.center),
         ¬ IsUnit (⟨b, stalkSubringOver_le_of_lift S.tower.toBase S.lift S.lift_fromBase
           hb⟩ : V) → b / t ∈ stalkSubringOver S.next.tower.toBase S.next.center :=
-  (exists_next_with_spec S).choose_spec.right.right
+  (exists_next_with_spec S).choose_spec.choose_spec.2.2.2
 
 end ZariskiStage
 
