@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Star.Rosati
 public import TauCeti.Algebra.Star.Unitary.Similitude
 import TauCeti.Analysis.Normed.Module.QuadraticMap
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Star.Unitary
 
 /-!
 # Isometries of a real algebra with a positive involution
@@ -155,8 +156,7 @@ theorem compactSpace_positiveSimilitudes_quotient (hpos : ∀ x : E, x ≠ 0 →
   have := FiniteDimensional.continuousStar ℝ E
   have : CompactSpace (unitary E) := isCompact_iff_compactSpace.mp (isCompact_unitary hpos)
   let φ : unitary E → positiveSimilitudes E := fun u ↦ ⟨_, toUnits_mem_positiveSimilitudes u⟩
-  have hφ : Continuous φ := Continuous.subtype_mk
-    (Units.continuous_iff.mpr ⟨continuous_subtypeVal, continuous_subtypeVal.comp continuous_inv⟩) _
+  have hφ : Continuous φ := Unitary.continuous_toUnits.subtype_mk _
   -- A similitude `f` with multiplier `c` is the unitary element `(√c)⁻¹ • f` times the scalar `√c`.
   have hsurj : Function.Surjective fun u ↦ (QuotientGroup.mk (φ u) : _ ⧸
       (Units.map (algebraMap ℝ E).toMonoidHom).range.subgroupOf (positiveSimilitudes E)) := by
