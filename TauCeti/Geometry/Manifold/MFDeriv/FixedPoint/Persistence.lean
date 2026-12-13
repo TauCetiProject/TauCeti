@@ -28,8 +28,8 @@ if `ψ` is close enough to the identity in value and derivative,
 
 then every point of `K` of period `k` for `g ∘ Φ` is again nondegenerate
 (`IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp`), and that if no point of `K`
-has period `k` for `g`, none has for `g ∘ Φ`
-(`IsCompact.eventually_forall_not_isFixedPt_iterate_comp`).
+has period `k` for `g`, none has for `g ∘ Φ` as soon as `ψ` is close enough to the identity in
+value (`IsCompact.eventually_forall_not_isFixedPt_iterate_comp`).
 Both hold for all small enough `ε > 0`, so finitely many such conditions hold together.
 
 These are the persistence statements of Robinson's Baire argument on a manifold: the perturbations
@@ -61,7 +61,8 @@ nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
 * `IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp`: nondegeneracy of the points
   of period `k` in `K` survives every perturbation in a chart that is small enough in `C¹`.
 * `IsCompact.eventually_forall_not_isFixedPt_iterate_comp`: so does the absence of points of
-  period `k` in `K`; this only needs `g` continuous.
+  period `k` in `K`, under every perturbation small enough in value; this only needs `g`
+  continuous.
 
 ## References
 
@@ -142,20 +143,17 @@ private theorem TendstoCOneAt.congr_of_eqOn {A A' : ℕ → E → F} {f f' : E �
     with m hm
   exact eventually_of_mem (isOpen_interior.mem_nhds hm) fun w hw ↦ hAA' m (interior_subset hw)
 
-/-- Maps uniformly close to the identity in value and derivative, with closeness tending to zero,
-converge to the identity in `C¹` at every point. -/
+/-- Maps tending to the identity along sequences of points, with derivatives uniformly close to
+the identity, with closeness tending to zero, converge to the identity in `C¹` at every point. -/
 private theorem tendstoCOneAt_id_of_norm_le {ψ : ℕ → E → E} {ε : ℕ → ℝ}
     (hε : Tendsto ε atTop (𝓝 0)) (hψ : ∀ m, Differentiable ℝ (ψ m))
-    (h₀ : ∀ m w, ‖ψ m w - w‖ ≤ ε m)
+    (h₀ : ∀ z (u : ℕ → E), Tendsto u atTop (𝓝 z) → Tendsto (fun m ↦ ψ m (u m)) atTop (𝓝 z))
     (h₁ : ∀ m w, ‖fderiv ℝ (ψ m) w - ContinuousLinearMap.id ℝ E‖ ≤ ε m) (z : E) :
     TendstoCOneAt ψ id z := by
-  refine ⟨differentiableAt_id, fun u hu ↦ ⟨.of_forall fun m ↦ hψ m _, ?_, ?_⟩⟩
-  · have h : Tendsto (fun m ↦ ψ m (u m) - u m) atTop (𝓝 0) :=
-      squeeze_zero_norm (fun m ↦ h₀ m (u m)) hε
-    simpa using h.add hu
-  · rw [fderiv_id]
-    exact tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm' (.of_forall fun m ↦ by
-      rw [norm_norm]; exact h₁ m (u m)) hε)
+  refine ⟨differentiableAt_id, fun u hu ↦ ⟨.of_forall fun m ↦ hψ m _, h₀ z u hu, ?_⟩⟩
+  rw [fderiv_id]
+  exact tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm' (.of_forall fun m ↦ by
+    rw [norm_norm]; exact h₁ m (u m)) hε)
 
 end Sequence
 
@@ -169,7 +167,7 @@ variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
 
 /-- A sequence of perturbations `Φ m` carried by the partial diffeomorphism `κ`: each is
 continuous, the identity outside the closed set `L` inside the source of `κ`, and read through `κ`
-as `ψ m`, with `ψ m` tending to the identity uniformly in value and derivative. -/
+as `ψ m`, with `ψ m` tending to the identity along sequences of points. -/
 private structure IsChartPerturbationSeq (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) (L : Set M)
     (Φ : ℕ → M → M) (ψ : ℕ → V → V) : Prop where
   isClosed : IsClosed L
@@ -177,7 +175,7 @@ private structure IsChartPerturbationSeq (κ : PartialDiffeomorph I 𝓘(ℝ, V)
   continuous : ∀ m, Continuous (Φ m)
   eq_self : ∀ m x, x ∉ L → Φ m x = x
   eq_symm : ∀ m, ∀ x ∈ κ.source, Φ m x = κ.symm (ψ m (κ x))
-  tendsto : ∀ z, TendstoCOneAt ψ id z
+  tendsto : ∀ z (u : ℕ → V), Tendsto u atTop (𝓝 z) → Tendsto (fun m ↦ ψ m (u m)) atTop (𝓝 z)
 
 variable {L : Set M} {Φ : ℕ → M → M} {ψ : ℕ → V → V}
 
@@ -188,7 +186,7 @@ private theorem tendsto_apply (hP : IsChartPerturbationSeq κ L Φ ψ) {q : ℕ 
     (hq : Tendsto q atTop (𝓝 y)) : Tendsto (fun m ↦ Φ m (q m)) atTop (𝓝 y) := by
   by_cases hy : y ∈ κ.source
   · have hψ : Tendsto (fun m ↦ ψ m (κ (q m))) atTop (𝓝 (κ y)) :=
-      ((hP.tendsto (κ y)).2 _ ((κ.continuousAt hy).tendsto.comp hq)).2.1
+      hP.tendsto (κ y) _ ((κ.continuousAt hy).tendsto.comp hq)
     have hs := (κ.symm.continuousAt (κ.map_source hy)).tendsto.comp hψ
     rw [comp_def, κ.symm_apply_apply hy] at hs
     exact hs.congr' ((hq.eventually (κ.open_source.mem_nhds hy)).mono fun m hm ↦
@@ -208,10 +206,29 @@ private theorem tendsto_iterate_comp (hP : IsChartPerturbationSeq κ L Φ ψ) {g
     simp only [iterate_succ_apply', comp_apply]
     exact (hg.tendsto _).comp (hP.tendsto_apply ih)
 
-/-- Read in a chart `κ'` at `y`, the perturbations converge to the identity in `C¹` at `κ' y`. Near
-a point outside `L` they are the identity; near a point of the source of `κ` they are `ψ m`
-composed with the transition maps between `κ'` and `κ`. -/
-private theorem tendstoCOneAt_chart (hP : IsChartPerturbationSeq κ L Φ ψ) (hn : 1 ≤ n)
+/-- If moreover the derivatives of `ψ m` are uniformly close to the identity, with closeness
+`ε m < 1` tending to zero, then `ψ m` converges to the identity in `C¹` at every point. -/
+private theorem tendstoCOneAt_id (hP : IsChartPerturbationSeq κ L Φ ψ) {ε : ℕ → ℝ}
+    (hε : Tendsto ε atTop (𝓝 0)) (hε₁ : ∀ m, ε m < 1)
+    (h₁ : ∀ m z, ‖fderiv ℝ (ψ m) z - ContinuousLinearMap.id ℝ V‖ ≤ ε m) (z : V) :
+    TendstoCOneAt ψ id z := by
+  -- A derivative within `ε m < 1` of the identity is not the junk value `0`.
+  refine tendstoCOneAt_id_of_norm_le hε (fun m z ↦ ?_) hP.tendsto h₁ z
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact (differentiableAt_const (ψ m 0)).congr_of_eventuallyEq
+      (.of_forall fun w ↦ congrArg (ψ m) (Subsingleton.elim w 0))
+  · by_contra h
+    have := h₁ m z
+    rw [fderiv_zero_of_not_differentiableAt h, zero_sub, norm_neg,
+      ContinuousLinearMap.norm_id] at this
+    linarith [hε₁ m]
+
+/-- If `ψ m` converges to the identity in `C¹`, then, read in a chart `κ'` at `y`, the perturbations
+converge to the identity in `C¹` at `κ' y`. Near a point outside `L` they are the identity; near a
+point of the source of `κ` they are `ψ m` composed with the transition maps between `κ'` and
+`κ`. -/
+private theorem tendstoCOneAt_chart (hP : IsChartPerturbationSeq κ L Φ ψ)
+    (hψ : ∀ z, TendstoCOneAt ψ id z) (hn : 1 ≤ n)
     (κ' : PartialDiffeomorph I 𝓘(ℝ, E) M E n) {y : M} (hy : y ∈ κ'.source) :
     TendstoCOneAt (fun m ↦ κ' ∘ Φ m ∘ κ'.symm) id (κ' y) := by
   have hκ'y : κ' y ∈ κ'.target := κ'.map_source hy
@@ -224,7 +241,7 @@ private theorem tendstoCOneAt_chart (hP : IsChartPerturbationSeq κ L Φ ψ) (hn
       rw [id, hT₁y]
       exact κ.contDiffAt_comp_symm hn hyκ
         ((κ'.contMDiffOn.contMDiffAt (κ'.open_source.mem_nhds hy)).of_le hn)
-    have hin := TendstoCOneAt.comp (f := κ ∘ κ'.symm) (z := κ' y) (hP.tendsto _)
+    have hin := TendstoCOneAt.comp (f := κ ∘ κ'.symm) (z := κ' y) (hψ _)
       (tendstoCOneAt_const (κ'.contDiffAt_comp_symm hn hy
         ((κ.contMDiffOn.contMDiffAt (κ.open_source.mem_nhds hyκ)).of_le hn)))
     refine (TendstoCOneAt.comp (f := id ∘ (κ ∘ κ'.symm)) (z := κ' y) (tendstoCOneAt_const hT₂)
@@ -249,7 +266,8 @@ variable [IsManifold I n M] [BoundarylessManifold I M]
 /-- The inductive step of `IsChartPerturbationSeq.tendstoCOneAt_iterate_comp`: from the `j`-th
 iterates to the `(j + 1)`-th, through the chart at `g^[j] x`. -/
 private theorem tendstoCOneAt_iterate_comp_succ (hP : IsChartPerturbationSeq κ L Φ ψ)
-    (hn : 1 ≤ n) {g : M → M} (hg : ContMDiff I I 1 g) (x : M) (j : ℕ)
+    (hψ : ∀ z, TendstoCOneAt ψ id z) (hn : 1 ≤ n) {g : M → M} (hg : ContMDiff I I 1 g) (x : M)
+    (j : ℕ)
     (ih : TendstoCOneAt
       (fun m ↦ extChartPartialDiffeomorph I n (g^[j] x) ∘ (g ∘ Φ m)^[j] ∘
         (extChartPartialDiffeomorph I n x).symm)
@@ -274,7 +292,7 @@ private theorem tendstoCOneAt_iterate_comp_succ (hP : IsChartPerturbationSeq κ 
     rw [iterate_succ_apply']; exact mem_extChartPartialDiffeomorph_source_self I n _
   have hA := (c y).contDiffAt_comp_symm hn hy
     ((((c _).contMDiffOn.contMDiffAt ((c _).open_source.mem_nhds hgy)).of_le hn).comp y (hg y))
-  have hB := hP.tendstoCOneAt_chart hn (c y) hy
+  have hB := hP.tendstoCOneAt_chart hψ hn (c y) hy
   rw [← hCx] at hB hA
   refine ((tendstoCOneAt_const hA).comp (hB.comp ih)).congr (fun u hu ↦ ?_) ?_
   · -- Near `u m` the orbit point and its perturbation both lie in the source of `c y`.
@@ -299,10 +317,11 @@ private theorem tendstoCOneAt_iterate_comp_succ (hP : IsChartPerturbationSeq κ 
     simp only [comp_apply] at hw ⊢
     rw [(c y).symm_apply_apply hw, ← iterate_succ_apply' g]
 
-/-- **The iterates in charts.** Read in the extended charts at `x` and at `g^[j] x`, the `j`-th
-iterates of the perturbed maps `g ∘ Φ m` converge in `C¹` to that of `g` at the chart point of
-`x`. -/
-private theorem tendstoCOneAt_iterate_comp (hP : IsChartPerturbationSeq κ L Φ ψ) (hn : 1 ≤ n)
+/-- **The iterates in charts.** If `ψ m` converges to the identity in `C¹`, then, read in the
+extended charts at `x` and at `g^[j] x`, the `j`-th iterates of the perturbed maps `g ∘ Φ m`
+converge in `C¹` to that of `g` at the chart point of `x`. -/
+private theorem tendstoCOneAt_iterate_comp (hP : IsChartPerturbationSeq κ L Φ ψ)
+    (hψ : ∀ z, TendstoCOneAt ψ id z) (hn : 1 ≤ n)
     {g : M → M} (hg : ContMDiff I I 1 g) (x : M) (j : ℕ) :
     TendstoCOneAt
       (fun m ↦ extChartPartialDiffeomorph I n (g^[j] x) ∘ (g ∘ Φ m)^[j] ∘
@@ -318,36 +337,27 @@ private theorem tendstoCOneAt_iterate_comp (hP : IsChartPerturbationSeq κ L Φ 
       fun w hw ↦ ?_ <;>
     simp only [iterate_zero, comp_apply, id_eq,
       (extChartPartialDiffeomorph I n x).apply_symm_apply hw]
-  | succ j ih => exact hP.tendstoCOneAt_iterate_comp_succ hn hg x j ih
+  | succ j ih => exact hP.tendstoCOneAt_iterate_comp_succ hψ hn hg x j ih
 
 end IsChartPerturbationSeq
 
-/-- A sequence of counterexamples to persistence with closeness `ε m → 0`, with a convergent
-subsequence of degenerate points, is a sequence of perturbations in the sense of
+/-- A sequence of counterexamples to persistence with closeness `ε m → 0` in value, with a
+convergent subsequence of bad points, is a sequence of perturbations in the sense of
 `IsChartPerturbationSeq`. -/
 private theorem isChartPerturbationSeq_comp {L : Set M} (hL : IsClosed L)
     (hLκ : L ⊆ κ.source) {Φ : ℕ → M → M} {ψ : ℕ → V → V} {ε : ℕ → ℝ}
-    (hε : Tendsto ε atTop (𝓝 0)) (hε₁ : ∀ m, ε m < 1) (hΦc : ∀ m, Continuous (Φ m))
+    (hε : Tendsto ε atTop (𝓝 0)) (hΦc : ∀ m, Continuous (Φ m))
     (hΦL : ∀ m, ∀ x ∉ L, Φ m x = x) (hΦκ : ∀ m, ∀ x ∈ κ.source, Φ m x = κ.symm (ψ m (κ x)))
-    (h₀ : ∀ m z, ‖ψ m z - z‖ ≤ ε m)
-    (h₁ : ∀ m z, ‖fderiv ℝ (ψ m) z - ContinuousLinearMap.id ℝ V‖ ≤ ε m) :
-    IsChartPerturbationSeq κ L Φ ψ where
+    (h₀ : ∀ m z, ‖ψ m z - z‖ ≤ ε m) : IsChartPerturbationSeq κ L Φ ψ where
   isClosed := hL
   subset_source := hLκ
   continuous := hΦc
   eq_self := hΦL
   eq_symm := hΦκ
-  tendsto := by
-    -- A derivative within `ε m < 1` of the identity is not the junk value `0`.
-    refine tendstoCOneAt_id_of_norm_le hε (fun m z ↦ ?_) h₀ h₁
-    rcases subsingleton_or_nontrivial V with hV | hV
-    · exact (differentiableAt_const (ψ m 0)).congr_of_eventuallyEq
-        (.of_forall fun w ↦ congrArg (ψ m) (Subsingleton.elim w 0))
-    · by_contra h
-      have := h₁ m z
-      rw [fderiv_zero_of_not_differentiableAt h, zero_sub, norm_neg,
-        ContinuousLinearMap.norm_id] at this
-      linarith [hε₁ m]
+  tendsto z u hu := by
+    have h : Tendsto (fun m ↦ ψ m (u m) - u m) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun m ↦ h₀ m (u m)) hε
+    simpa using h.add hu
 
 /-- The perturbation hypotheses with closeness `ε` imply those with any larger closeness. -/
 private theorem eventually_of_exists {P : ℝ → Prop} (hP : ∀ ε ε', ε ≤ ε' → P ε' → P ε)
@@ -366,19 +376,23 @@ private theorem closeness_lt_one (m : ℕ) : 1 / ((m : ℝ) + 1) / 2 < 1 := by
   exact (div_le_one (by positivity)).2 (by simp) |>.trans_lt one_lt_two
 
 /-- **The contradiction setup shared by the persistence theorems.** A property `P Φ x` of the
-perturbations `Φ` carried by `κ` and of the points `x ∈ K` holds for all perturbations small enough
-in `C¹` as soon as no sequence of perturbations `Φ m` in the sense of `IsChartPerturbationSeq` has
-points `x m` at which `P` fails, converging to a point of `K`. -/
+perturbations `Φ` carried by `κ` and of the points `x ∈ K` holds for all perturbations `ψ` small
+enough in value and satisfying a condition `D ε ψ` that weakens as `ε` grows, as soon as no
+sequence of perturbations `Φ m` in the sense of `IsChartPerturbationSeq`, with `D (ε m) (ψ m)` for
+some `ε m < 1` tending to zero, has points `x m` at which `P` fails, converging to a point of
+`K`. -/
 private theorem eventually_forall_of_isChartPerturbationSeq {K : Set M} (hK : IsCompact K)
-    {L : Set M} (hL : IsClosed L) (hLκ : L ⊆ κ.source) {P : (M → M) → M → Prop}
-    (h : ∀ (Φ : ℕ → M → M) (ψ : ℕ → V → V) (x : ℕ → M) (x₀ : M),
-      IsChartPerturbationSeq κ L Φ ψ → x₀ ∈ K → Tendsto x atTop (𝓝 x₀) →
+    {L : Set M} (hL : IsClosed L) (hLκ : L ⊆ κ.source) {D : ℝ → (V → V) → Prop}
+    (hD : ∀ ε ε' ψ, ε ≤ ε' → D ε ψ → D ε' ψ) {P : (M → M) → M → Prop}
+    (h : ∀ (Φ : ℕ → M → M) (ψ : ℕ → V → V) (ε : ℕ → ℝ) (x : ℕ → M) (x₀ : M),
+      IsChartPerturbationSeq κ L Φ ψ → Tendsto ε atTop (𝓝 0) → (∀ m, ε m < 1) →
+        (∀ m, D (ε m) (ψ m)) → x₀ ∈ K → Tendsto x atTop (𝓝 x₀) →
         (∀ m, ¬P (Φ m) (x m)) → False) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V), Continuous Φ → (∀ x ∉ L, Φ x = x) →
-      (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
-      (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) → ∀ x ∈ K, P Φ x := by
+      (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) → D ε ψ →
+      ∀ x ∈ K, P Φ x := by
   refine eventually_of_exists (fun ε ε' hεε' hε' Φ ψ hΦc hΦL hΦκ h₀ h₁ ↦
-    hε' Φ ψ hΦc hΦL hΦκ (fun z ↦ (h₀ z).trans hεε') fun z ↦ (h₁ z).trans hεε') ?_
+    hε' Φ ψ hΦc hΦL hΦκ (fun z ↦ (h₀ z).trans hεε') (hD _ _ _ hεε' h₁)) ?_
   by_contra hcon
   push Not at hcon
   choose Φ ψ hΦc hΦL hΦκ h₀ h₁ x hxK hx using
@@ -386,9 +400,10 @@ private theorem eventually_forall_of_isChartPerturbationSeq {K : Set M} (hK : Is
   have : FirstCountableTopology H := I.isClosedEmbedding.isInducing.firstCountableTopology
   have := ChartedSpace.firstCountableTopology (H := H) (X := M)
   obtain ⟨x₀, hx₀K, φ, hφ, hxφ⟩ := hK.tendsto_subseq hxK
-  exact h _ _ _ x₀ (isChartPerturbationSeq_comp (Φ := fun m ↦ Φ (φ m)) (ψ := fun m ↦ ψ (φ m)) hL
-    hLκ (tendsto_closeness.comp hφ.tendsto_atTop) (fun m ↦ closeness_lt_one _) (fun m ↦ hΦc _)
-    (fun m ↦ hΦL _) (fun m ↦ hΦκ _) (fun m ↦ h₀ _) (fun m ↦ h₁ _)) hx₀K hxφ fun m ↦ hx _
+  have hε := tendsto_closeness.comp hφ.tendsto_atTop
+  exact h _ _ _ _ x₀ (isChartPerturbationSeq_comp (Φ := fun m ↦ Φ (φ m)) (ψ := fun m ↦ ψ (φ m))
+    hL hLκ hε (fun m ↦ hΦc _) (fun m ↦ hΦL _) (fun m ↦ hΦκ _) (fun m ↦ h₀ _)) hε
+    (fun m ↦ closeness_lt_one _) (fun m ↦ h₁ _) hx₀K hxφ fun m ↦ hx _
 
 variable [IsManifold I n M] [BoundarylessManifold I M]
 
@@ -411,8 +426,10 @@ theorem _root_.IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp
       (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
       (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) →
       ∀ x ∈ K, IsFixedPt (g ∘ Φ)^[k] x → IsNondegenerateFixedPt I (g ∘ Φ)^[k] x := by
-  refine eventually_forall_of_isChartPerturbationSeq (P := fun Φ x ↦ IsFixedPt (g ∘ Φ)^[k] x →
-    IsNondegenerateFixedPt I (g ∘ Φ)^[k] x) hK hL hLκ fun Φ ψ x x₀ hP hx₀K hx hdeg ↦ ?_
+  refine eventually_forall_of_isChartPerturbationSeq hK hL hLκ
+    (D := fun ε ψ ↦ ∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε)
+    (fun ε ε' ψ hεε' h₁ z ↦ (h₁ z).trans hεε') (P := fun Φ x ↦ IsFixedPt (g ∘ Φ)^[k] x →
+      IsNondegenerateFixedPt I (g ∘ Φ)^[k] x) fun Φ ψ ε x x₀ hP hε hε₁ h₁ hx₀K hx hdeg ↦ ?_
   have hfix (m : ℕ) : IsFixedPt (g ∘ Φ m)^[k] (x m) := (not_imp.1 (hdeg m)).1
   -- The limit `x₀` is a fixed point of `g^[k]`.
   have hfix₀ : g^[k] x₀ = x₀ := tendsto_nhds_unique
@@ -420,7 +437,7 @@ theorem _root_.IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp
   -- Read in the extended chart `c` at `x₀`, the iterates converge in `C¹`.
   set c := extChartPartialDiffeomorph I n x₀
   have hx₀ : x₀ ∈ c.source := mem_extChartPartialDiffeomorph_source_self I n x₀
-  have hT := hP.tendstoCOneAt_iterate_comp hn hg x₀ k
+  have hT := hP.tendstoCOneAt_iterate_comp (hP.tendstoCOneAt_id hε hε₁ h₁) hn hg x₀ k
   rw [hfix₀] at hT
   set u : ℕ → E := fun m ↦ c (x m)
   have hu : Tendsto u atTop (𝓝 (c x₀)) := (c.continuousAt hx₀).tendsto.comp hx
@@ -445,18 +462,18 @@ continuous map of a Hausdorff charted space `M`, `K ⊆ M` compact and `k` a per
 point of `K` is fixed by `g^[k]`. Let `κ` be a partial diffeomorphism from `M` to a normed space
 `V` and `L` a closed subset of its source. For all small enough `ε > 0`, no continuous
 `Φ : M → M` equal to the identity outside `L` and read through `κ` as a map `ψ` of `V` with
-`‖ψ z - z‖ ≤ ε` and `‖Dψ(z) - 1‖ ≤ ε` for all `z` creates a point of `K` fixed by
-`(g ∘ Φ)^[k]`. -/
+`‖ψ z - z‖ ≤ ε` for all `z` creates a point of `K` fixed by `(g ∘ Φ)^[k]`. -/
 theorem _root_.IsCompact.eventually_forall_not_isFixedPt_iterate_comp [T2Space M] {K : Set M}
     (hK : IsCompact K) {g : M → M} (hg : Continuous g) {k : ℕ}
     (hK₀ : ∀ x ∈ K, ¬IsFixedPt g^[k] x) (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) {L : Set M}
     (hL : IsClosed L) (hLκ : L ⊆ κ.source) :
     ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V), Continuous Φ → (∀ x ∉ L, Φ x = x) →
       (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
-      (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) →
       ∀ x ∈ K, ¬IsFixedPt (g ∘ Φ)^[k] x := by
-  refine eventually_forall_of_isChartPerturbationSeq (P := fun Φ x ↦ ¬IsFixedPt (g ∘ Φ)^[k] x)
-    hK hL hLκ fun Φ ψ x x₀ hP hx₀K hx hfix ↦ ?_
+  refine (eventually_forall_of_isChartPerturbationSeq hK hL hLκ (D := fun _ _ ↦ True)
+    (fun _ _ _ _ _ ↦ trivial) (P := fun Φ x ↦ ¬IsFixedPt (g ∘ Φ)^[k] x)
+    fun Φ ψ ε x x₀ hP _ _ _ hx₀K hx hfix ↦ ?_).mono
+    fun ε h Φ ψ hΦc hΦL hΦκ h₀ ↦ h Φ ψ hΦc hΦL hΦκ h₀ trivial
   exact hK₀ x₀ hx₀K (tendsto_nhds_unique (hP.tendsto_iterate_comp hg k hx)
     (hx.congr fun m ↦ (not_not.1 (hfix m)).symm))
 
