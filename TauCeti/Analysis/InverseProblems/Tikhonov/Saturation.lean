@@ -53,12 +53,12 @@ namespace TauCeti
 variable (K : X →L[𝕜] Y)
 
 /-- The exact-data error `w = R_α K x - x` of Tikhonov regularization solves
-`α w + K* K w = -α x`, for `α > 0`. -/
-theorem smul_add_adjoint_apply_tikhonov_sub {α : ℝ} (hα : 0 < α) (x : X) :
+`α w + K* K w = -α x`, whenever `α I + K* K` is invertible. -/
+theorem smul_add_adjoint_apply_tikhonov_sub {α : ℝ}
+    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) (x : X) :
     (α : 𝕜) • (tikhonov K α (K x) - x) + adjoint K (K (tikhonov K α (K x) - x)) =
       -((α : 𝕜) • x) := by
-  have hn := (tikhonov_spec K hα (K x)).2.1
-  rw [smul_sub, map_sub, map_sub, ← hn]
+  rw [smul_sub, map_sub, map_sub, ← smul_tikhonov_add_adjoint_apply K hA (K x)]
   abel
 
 /-- For `α > 0`, `z_α = α⁻¹ (x - R_α K x)` solves `α z_α + K* K z_α = x`: it is
@@ -77,7 +77,7 @@ theorem smul_add_adjoint_apply_inv_smul_sub_tikhonov {α : ℝ} (hα : 0 < α) (
 `‖R_α K x - x‖ ≤ 2 α ‖z‖`. -/
 theorem norm_tikhonov_sub_le_of_adjoint_apply_eq {α : ℝ} (hα : 0 < α) {x z : X}
     (hx : adjoint K (K z) = x) : ‖tikhonov K α (K x) - x‖ ≤ 2 * α * ‖z‖ := by
-  have hw := smul_add_adjoint_apply_tikhonov_sub K hα x
+  have hw := smul_add_adjoint_apply_tikhonov_sub K (tikhonov_spec K hα (K x)).1 x
   set w := tikhonov K α (K x) - x
   -- `u = w + α z` solves `α u + K* K u = α² z`.
   have hu : (α : 𝕜) • (w + (α : 𝕜) • z) + adjoint K (K (w + (α : 𝕜) • z)) =
@@ -101,10 +101,7 @@ theorem mul_norm_le_mul_norm_tikhonov_sub (α : ℝ) (x : X) :
   · -- `R_α = 0` when `α I + K* K` is not invertible.
     simp only [tikhonov_def, Ring.inverse_non_unit _ hA, zero_comp, zero_apply, zero_sub, norm_neg]
     nlinarith [norm_nonneg x, sq_nonneg ‖K‖]
-  have hw : (α : 𝕜) • (tikhonov K α (K x) - x) + adjoint K (K (tikhonov K α (K x) - x)) =
-      -((α : 𝕜) • x) := by
-    rw [smul_sub, map_sub, map_sub, ← smul_tikhonov_add_adjoint_apply K hA (K x)]
-    abel
+  have hw := smul_add_adjoint_apply_tikhonov_sub K hA x
   set w := tikhonov K α (K x) - x
   have hKw : ‖K w‖ ≤ ‖K‖ * ‖w‖ := K.le_opNorm w
   rcases le_or_gt 0 α with hα | hα
