@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
 import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Hankel singular values from factored Gramians
@@ -20,14 +19,13 @@ equations. Given a singular value decomposition `Uᵀ * L = Z * diagonal η * Y�
 the singular values are the roots of the characteristic polynomial of `P * Q`, with multiplicity.
 The characteristic polynomial identity uses only the factorization and orthogonality.
 
-For a controllable and observable system these singular values are strictly positive. The key
-point is that the kernel of a symmetric solution `P` is invariant under `Aᵀ` and annihilated
-by `Bᵀ`. Controllability forces the kernel to vanish. The dual argument applies to `Q`.
+For a controllable and observable system these singular values are strictly positive. The theorem
+`Matrix.IsControllable.isUnit_of_lyapunov` makes `P` invertible. Applying it to the dual
+system gives invertibility of `Q`.
 
 ## Main results
 
 * `Matrix.charpoly_mul_gramians`: the characteristic polynomial identity over a commutative ring.
-* `Matrix.IsControllable.isUnit_of_lyapunov`: invertibility of any symmetric solution.
 * `Matrix.IsControllable.hankelSingularValues_pos`: positivity over a linearly ordered field.
 
 ## References
@@ -48,48 +46,27 @@ theorem charpoly_mul_gramians {R : Type*} [CommRing R]
     {U L Z Y : Matrix n n R} {η : n → R} (hZ : Z ∈ orthogonalGroup n R)
     (hY : Y ∈ orthogonalGroup n R) (h : Uᵀ * L = Z * diagonal η * Yᵀ) :
     (U * Uᵀ * (L * Lᵀ)).charpoly = ∏ i, (Polynomial.X - Polynomial.C (η i ^ 2)) := by
+  have hYY : Yᵀ * Y = 1 := (mem_orthogonalGroup_iff' _ _).mp hY
+  have hZZ : Zᵀ * Z = 1 := (mem_orthogonalGroup_iff' _ _).mp hZ
+  have hprod : (Uᵀ * L) * (Uᵀ * L)ᵀ = Z * diagonal (fun i => η i ^ 2) * Zᵀ := by
+    calc
+      _ = Z * diagonal η * (Yᵀ * Y) * (Z * diagonal η)ᵀ := by
+        rw [h, transpose_mul, transpose_transpose]
+        simp only [Matrix.mul_assoc]
+      _ = Z * (diagonal η * diagonal η) * Zᵀ := by
+        rw [hYY, Matrix.mul_one]
+        simp only [transpose_mul, diagonal_transpose, Matrix.mul_assoc]
+      _ = _ := by simp only [diagonal_mul_diagonal, sq]
   calc
     _ = ((Uᵀ * L) * (Uᵀ * L)ᵀ).charpoly := by
-      rw [Matrix.mul_assoc, charpoly_mul_comm U, transpose_mul, transpose_transpose]
-      simp only [Matrix.mul_assoc]
-    _ = (Z * diagonal (fun i => η i ^ 2) * Zᵀ).charpoly := by
-      rw [h, transpose_mul, transpose_transpose, ← Matrix.mul_assoc,
-        Matrix.mul_assoc (Z * diagonal η), (mem_orthogonalGroup_iff' _ _).mp hY,
-        Matrix.mul_one, transpose_mul, diagonal_transpose, ← Matrix.mul_assoc,
-        Matrix.mul_assoc Z, diagonal_mul_diagonal]
-      simp only [sq]
-    _ = _ := by
-      rw [Matrix.mul_assoc, charpoly_mul_comm Z, Matrix.mul_assoc,
-        (mem_orthogonalGroup_iff' _ _).mp hZ, Matrix.mul_one, charpoly_diagonal]
+      rw [Matrix.mul_assoc, charpoly_mul_comm U]
+      simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
+    _ = (diagonal (fun i => η i ^ 2) * (Zᵀ * Z)).charpoly := by
+      rw [hprod, Matrix.mul_assoc, charpoly_mul_comm Z, Matrix.mul_assoc]
+    _ = _ := by rw [hZZ, Matrix.mul_one, charpoly_diagonal]
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Fintype m]
   {A : Matrix n n K} {B : Matrix n m K}
-
-/-- Every symmetric solution of the controllability Lyapunov equation of a controllable
-pair is invertible. No definiteness or stability assumption is needed. -/
-theorem IsControllable.isUnit_of_lyapunov (hc : IsControllable A B) {P : Matrix n n K}
-    (hs : P.IsSymm) (hP : A * P + P * Aᵀ + B * Bᵀ = 0) : IsUnit P := by
-  rw [← mulVec_injective_iff_isUnit, ← coe_mulVecLin, ← LinearMap.ker_eq_bot,
-    ker_mulVecLin_eq_bot_iff]
-  have step (z : n → K) (hz : P *ᵥ z = 0) :
-      Bᵀ *ᵥ z = 0 ∧ P *ᵥ (Aᵀ *ᵥ z) = 0 := by
-    have eq := congrArg (fun M => M *ᵥ z) hP
-    simp only [add_mulVec, ← mulVec_mulVec, hz, mulVec_zero, zero_add, zero_mulVec] at eq
-    have he := congrArg (fun y => z ⬝ᵥ y) eq
-    rw [dotProduct_add, dotProduct_mulVec, ← mulVec_transpose, hs.eq, hz, zero_dotProduct,
-      zero_add, dotProduct_mulVec, ← mulVec_transpose, dotProduct_zero, dotProduct_self_eq_zero]
-      at he
-    exact ⟨he, by simpa only [he, mulVec_zero, add_zero] using eq⟩
-  intro x hx
-  apply (isControllable_iff_forall_vecMul_pow_mul_eq_zero A B).mp hc x
-  intro k
-  rw [← vecMul_vecMul, ← mulVec_transpose, ← mulVec_transpose, transpose_pow]
-  refine (step _ ?_).1
-  induction k with
-  | zero => simpa using hx
-  | succ k ih =>
-    rw [pow_succ', ← mulVec_mulVec]
-    exact (step _ ih).2
 
 /-- Strict positivity of the Hankel singular values for a controllable and observable
 realization. Orthogonality of the outer factors is not needed for this part. -/

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Matrix.Control.Reachable
+import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -49,6 +52,8 @@ is controllable.
   only if `(Aᵀ, Cᵀ)` is controllable.
 * `Matrix.isControllable_iff_forall_vecMul_pow_mul_eq_zero`: over a field, `(A, B)` is
   controllable if and only if no nonzero row vector annihilates every `A ^ k * B`.
+* `Matrix.IsControllable.isUnit_of_lyapunov`: over a linearly ordered field, a symmetric
+  solution of the controllability Lyapunov equation is invertible for a controllable pair.
 
 ## References
 
@@ -213,6 +218,38 @@ theorem isControllable_iff_forall_vecMul_pow_mul_eq_zero {m : Type*} [Fintype m]
   rw [← transpose_transpose A, ← transpose_transpose B,
     ← isObservable_iff_isControllable_transpose, isObservable_iff_free_outputs_eq_zero]
   simp only [← transpose_pow, ← transpose_mul, mulVec_transpose, transpose_transpose]
+
+/-- Every symmetric solution of the controllability Lyapunov equation of a controllable
+pair is invertible. No definiteness or stability assumption is needed. -/
+theorem IsControllable.isUnit_of_lyapunov [LinearOrder K] [IsStrictOrderedRing K]
+    {m : Type*} [Fintype m] {A : Matrix n n K} {B : Matrix n m K}
+    (hc : IsControllable A B) {P : Matrix n n K}
+    (hs : P.IsSymm) (hP : A * P + P * Aᵀ + B * Bᵀ = 0) : IsUnit P := by
+  rw [← mulVec_injective_iff_isUnit, ← coe_mulVecLin, ← LinearMap.ker_eq_bot,
+    ker_mulVecLin_eq_bot_iff]
+  have step (z : n → K) (hz : P *ᵥ z = 0) :
+      Bᵀ *ᵥ z = 0 ∧ P *ᵥ (Aᵀ *ᵥ z) = 0 := by
+    have eq := congrArg (fun M => M *ᵥ z) hP
+    simp only [add_mulVec, ← mulVec_mulVec, hz, mulVec_zero, zero_add, zero_mulVec] at eq
+    have hrow : z ᵥ* P = 0 := by rw [← mulVec_transpose, hs.eq, hz]
+    have hsq : (Bᵀ *ᵥ z) ⬝ᵥ (Bᵀ *ᵥ z) = 0 := by
+      calc
+        _ = z ⬝ᵥ (P *ᵥ (Aᵀ *ᵥ z) + B *ᵥ (Bᵀ *ᵥ z)) := by
+          simp only [dotProduct_add, dotProduct_mulVec, hrow, zero_dotProduct, zero_add,
+            mulVec_transpose]
+        _ = 0 := by rw [eq, dotProduct_zero]
+    have hB := dotProduct_self_eq_zero.mp hsq
+    exact ⟨hB, by simpa only [hB, mulVec_zero, add_zero] using eq⟩
+  intro x hx
+  apply (isControllable_iff_forall_vecMul_pow_mul_eq_zero A B).mp hc x
+  intro k
+  rw [← vecMul_vecMul, ← mulVec_transpose, ← mulVec_transpose, transpose_pow]
+  refine (step _ ?_).1
+  induction k with
+  | zero => simpa using hx
+  | succ k ih =>
+    rw [pow_succ', ← mulVec_mulVec]
+    exact (step _ ih).2
 
 end Field
 
