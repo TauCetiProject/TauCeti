@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.InformationTheory.Hellinger.Integral
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Prod
@@ -31,7 +30,9 @@ integrals.
 * `TauCeti.hellingerIntegral_pi`: the Hellinger integral of finite products, for dependent
   products.
 
-The same identities for the Hellinger affinity are in `TauCeti.InformationTheory.Hellinger.Pi`.
+The proofs adapt the earlier direct proofs of `TauCeti.hellingerAffinity_prod` and
+`TauCeti.hellingerAffinity_pi`. The module `TauCeti.InformationTheory.Hellinger.Pi` derives those
+affinity identities from the identities of this file.
 
 ## References
 
