@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Nat.Sqrt
 import TauCeti.Analysis.Complex.Polynomial.Fourier
+import TauCeti.Analysis.Complex.Polynomial.PowSumAverage
 import TauCeti.Data.Fin.Extend
 
 /-!
