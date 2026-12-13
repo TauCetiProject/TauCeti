@@ -74,6 +74,8 @@ structure Isoclinism where
   compat : ∀ x y, derived (commutatorMap G x y) =
     commutatorMap H (centralQuotient x) (centralQuotient y)
 
+attribute [simp] Isoclinism.compat
+
 /-- The groups `G` and `H` are isoclinic: there is an isoclinism from `G` to `H`. -/
 def Isoclinic : Prop := Nonempty (Isoclinism G H)
 
