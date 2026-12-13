@@ -75,13 +75,13 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-variable {X Y S : Scheme.{u}} [IsIntegral X]
+variable {X Y S : Scheme.{u}}
 
 /-- At a point `y` of the domain of definition of a rational map `f : X ⤏ Y`, the ring
 homomorphism `Γ(Y, ⊤) → K(X)` of the morphism `Spec K(X) ⟶ Y` of `f` takes values in the local
 ring `𝒪_{X,y}`. -/
-theorem RationalMap.exists_algebraMap_stalk_eq_of_mem_domain (f : X ⤏ Y) {y : X}
-    (hy : y ∈ f.domain) (b : Γ(Y, ⊤)) :
+theorem RationalMap.exists_algebraMap_stalk_eq_of_mem_domain [IrreducibleSpace X] (f : X ⤏ Y)
+    {y : X} (hy : y ∈ f.domain) (b : Γ(Y, ⊤)) :
     ∃ c : X.presheaf.stalk y, algebraMap (X.presheaf.stalk y) X.functionField c =
       (f.fromFunctionField.appTop ≫ (ΓSpecIso X.functionField).hom) b := by
   obtain ⟨g, hgy, rfl⟩ := RationalMap.mem_domain.mp hy
@@ -91,7 +91,7 @@ theorem RationalMap.exists_algebraMap_stalk_eq_of_mem_domain (f : X ⤏ Y) {y : 
     RingHom.algebraMap_toAlgebra]
   simp only [CommRingCat.comp_apply]
 
-variable [IsAffine Y]
+variable [IsIntegral X] [IsAffine Y]
 
 /-- If the ring homomorphism `Γ(Y, ⊤) → K(X)` of a rational map into an affine scheme takes values
 in the range of an injective ring homomorphism `ι : R ⟶ K(X)`, it lifts to `ψ : Γ(Y, ⊤) ⟶ R`, and
