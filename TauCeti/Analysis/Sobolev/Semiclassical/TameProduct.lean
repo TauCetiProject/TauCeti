@@ -175,7 +175,7 @@ theorem exists_mixedSemiclassicalSobolevNorm_bilinear_le_tame (j : ℕ) :
   -- preserves smoothness, compact support, products and sup norms.
   set δ := V.normalDilation h
   have hLfg : ContDiff ℝ j fun x ↦ L (f x) (g x) := L.isBoundedBilinearMap.contDiff.comp₂ hf hg
-  have hLfgc : HasCompactSupport fun x ↦ L (f x) (g x) := hfc.clm_apply_apply_left L g
+  have hLfgc : HasCompactSupport fun x ↦ L (f x) (g x) := hfc.clm_apply_apply_right L g
   obtain ⟨-, hle⟩ :=
     V.memLp_mixedIteratedFDeriv_and_mixedSemiclassicalSobolevNorm_le_of_comp_normalDilation
       (φ := fun x ↦ L (f x) (g x)) hh fun n hn ↦

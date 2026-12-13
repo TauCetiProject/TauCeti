@@ -853,8 +853,8 @@ variable {B S T : Type*} [NormedAddCommGroup B] [NormedSpace ℝ B] [NormedAddCo
 /-- **The combined semiclassical size of an increment against its rescaled norm on the
 four-space.** For `N(b, ζ) = h ‖b‖_{k,h} + ‖ζ‖_{k,h}`, the size that the tame product estimates
 produce, `h² N(b, ζ) ≤ 3 √(k + 1) ‖(b, ζ)‖_(E_(r,k))`. -/
-theorem sq_mul_add_semiclassicalSobolevNorm_le (k : ℕ) (hh : 0 < h) (b : V → B)
-    (ζ : V → S) :
+theorem sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq (k : ℕ) (hh : 0 < h)
+    (b : V → B) (ζ : V → S) :
     h ^ 2 * (h * semiclassicalSobolevNorm k h b + semiclassicalSobolevNorm k h ζ) ≤
       3 * √(k + 1) * √(rescaledFieldNormSq k h b ζ) := by
   obtain ⟨hb, hζ⟩ := sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b ζ
@@ -876,9 +876,10 @@ theorem sqrt_rescaledTargetNormSq_le_of_le_tame {k : ℕ} {C₀ M δM : ℝ} (hC
     √(rescaledTargetNormSq (k + 1) h y) ≤
       3 * √(k + 1) * C₀ * (M * √(rescaledFieldNormSq k h (b₁ - b₂) (ζ₁ - ζ₂)) +
         δM * (√(rescaledFieldNormSq k h b₁ ζ₁) + √(rescaledFieldNormSq k h b₂ ζ₂))) := by
-  have hδ := sq_mul_add_semiclassicalSobolevNorm_le k hh (b₁ - b₂) (ζ₁ - ζ₂)
-  have h₁ := sq_mul_add_semiclassicalSobolevNorm_le k hh b₁ ζ₁
-  have h₂ := sq_mul_add_semiclassicalSobolevNorm_le k hh b₂ ζ₂
+  have hδ :=
+    sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh (b₁ - b₂) (ζ₁ - ζ₂)
+  have h₁ := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b₁ ζ₁
+  have h₂ := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh b₂ ζ₂
   set Nδ := h * semiclassicalSobolevNorm k h (b₁ - b₂) + semiclassicalSobolevNorm k h (ζ₁ - ζ₂)
   set N₁ := h * semiclassicalSobolevNorm k h b₁ + semiclassicalSobolevNorm k h ζ₁
   set N₂ := h * semiclassicalSobolevNorm k h b₂ + semiclassicalSobolevNorm k h ζ₂
@@ -908,8 +909,8 @@ theorem sqrt_rescaledTargetNormSq_le_of_le_tame_mul {k : ℕ} {C₀ a b c d : �
       3 * √(k + 1) * C₀ * ((h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume) *
           √(rescaledFieldNormSq k h v w) +
         √(rescaledFieldNormSq k h δb δζ) * (h * lpNorm v ∞ volume + lpNorm w ∞ volume)) := by
-  have hv := sq_mul_add_semiclassicalSobolevNorm_le k hh v w
-  have hδ := sq_mul_add_semiclassicalSobolevNorm_le k hh δb δζ
+  have hv := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh v w
+  have hδ := sq_mul_add_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh δb δζ
   have hm : 0 ≤ h * lpNorm δb ∞ volume + lpNorm δζ ∞ volume :=
     add_nonneg (mul_nonneg hh.le lpNorm_nonneg) lpNorm_nonneg
   have hn : 0 ≤ h * lpNorm v ∞ volume + lpNorm w ∞ volume :=
@@ -1051,7 +1052,7 @@ theorem exists_sqrt_rescaledTargetNormSq_flatDirac_const_sub_flatDirac_const_le_
   -- estimate bounds each term.
   have hc₁ := contDiff_cliffordMulL ((hb₁.sub hb₂).const_smul h) hζ₁
   have hc₁c : HasCompactSupport fun x ↦ cliffordMulL o ρ ((h • (b₁ - b₂)) x) (ζ₁ x) :=
-    ((hb₁c.sub hb₂c).smul_left (f := fun _ ↦ h)).clm_apply_apply_left _ ζ₁
+    ((hb₁c.sub hb₂c).smul_left (f := fun _ ↦ h)).clm_apply_apply_right _ ζ₁
   rw [flatDirac_const_sub_flatDirac_const_eq]
   refine (semiclassicalSobolevNorm_add_le hc₁ (contDiff_cliffordMulL (hb₂.const_smul h)
     (hζ₁.sub hζ₂)) (fun i hi ↦ hc₁.memLp_iteratedFDeriv_of_hasCompactSupport
@@ -1142,7 +1143,7 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation
         (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V)) 2 := by
     have hq' : HasCompactSupport
         fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x) :=
-      (hζ₁c.sub hζ₂c).clm_apply_apply_left _ (ζ₁ + ζ₂)
+      (hζ₁c.sub hζ₂c).clm_apply_apply_right _ (ζ₁ + ζ₂)
     have hq'' : ContDiff ℝ k ((4⁻¹ : ℝ) •
         fun x ↦ quadraticTwoFormPolarL o ρ hkl ((ζ₁ - ζ₂) x) ((ζ₁ + ζ₂) x)) :=
       (contDiff_quadraticTwoFormPolarL hkl (hζ₁.sub hζ₂) (hζ₁.add hζ₂)).const_smul (4⁻¹ : ℝ)
@@ -1213,9 +1214,9 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le_tam
   refine (sqrt_rescaledTargetNormSq_rows_le hh hA hD₁
     (contDiff_cliffordMulL (hv.const_smul h) hδζ)
     (fun i hi ↦ hA.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
-      (hδζc.clm_apply_apply_left _ w))
+      (hδζc.clm_apply_apply_right _ w))
     (fun i hi ↦ hD₁.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hi)
-      ((hδbc.smul_left (f := fun _ ↦ h)).clm_apply_apply_left _ w))).trans ?_
+      ((hδbc.smul_left (f := fun _ ↦ h)).clm_apply_apply_right _ w))).trans ?_
   -- Each row by the tame product estimate: a sup size times a norm of order `k`.
   have hsδb := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le δb)
   have hsv := mul_nonneg hh.le (semiclassicalSobolevNorm_nonneg k hh.le v)

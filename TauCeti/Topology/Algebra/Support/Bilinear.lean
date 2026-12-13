@@ -16,7 +16,7 @@ wherever `f` does, so it is compactly supported as soon as `f` is, whatever `g` 
 
 ## Main results
 
-* `HasCompactSupport.clm_apply_apply_left`: `x ↦ L (f x) (g x)` is compactly supported when `f`
+* `HasCompactSupport.clm_apply_apply_right`: `x ↦ L (f x) (g x)` is compactly supported when `f`
   is.
 -/
 
@@ -24,7 +24,7 @@ public section
 
 /-- A continuous bilinear map applied pointwise, `x ↦ L (f x) (g x)`, is compactly supported when
 its first factor `f` is. -/
-theorem HasCompactSupport.clm_apply_apply_left {X 𝕜 M N P : Type*} [TopologicalSpace X]
+theorem HasCompactSupport.clm_apply_apply_right {X 𝕜 M N P : Type*} [TopologicalSpace X]
     [NormedField 𝕜] [AddCommGroup M] [Module 𝕜 M] [TopologicalSpace M] [AddCommGroup N]
     [Module 𝕜 N] [TopologicalSpace N] [AddCommGroup P] [Module 𝕜 P] [TopologicalSpace P]
     [IsTopologicalAddGroup P] [ContinuousConstSMul 𝕜 P] {f : X → M} (hf : HasCompactSupport f)
