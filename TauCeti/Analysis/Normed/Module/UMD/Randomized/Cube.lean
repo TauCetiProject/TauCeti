@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Probability.Martingale.PaleyWalsh.Randomized
-import Mathlib.Analysis.Normed.Ring.Int
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 
 /-!
@@ -20,10 +19,15 @@ are kept separate. These are dyadic constants; no equality with the individual
 weighted finite-probability constants is asserted.
 
 Every finite upper bound on either optimal constant is admissible. Each randomized
-constant is bounded by the deterministic real-sign constant, which in turn is bounded
-by their product. Consequently the deterministic constant is finite exactly when both
-randomized constants are finite. The constants depend only on the additive seminormed
-space, so for complex spaces the comparison uses restriction to real scalars.
+constant is bounded by the deterministic phase constant over any normed scalar field. The
+deterministic real-sign constant is bounded by their product. Consequently it is finite
+exactly when both randomized constants are finite. The constants depend only on the
+additive seminormed space, so the real-sign converse on complex spaces uses restriction to
+real scalars.
+
+The optimal-constant construction and finite-attainment proof are adapted from
+`TauCeti.UMD.beta` and `TauCeti.UMD.cubeBound_iff_beta_le` in
+`TauCeti.Analysis.Normed.Module.UMD.Basic`.
 
 ## References
 
@@ -180,61 +184,33 @@ theorem one_le_betaCubeRandom [NontrivialTopology E] (hp : p ≠ 0) (upper : Boo
     1 ≤ betaCubeRandom E upper p :=
   le_betaCubeRandom_iff.mpr fun _ h ↦ by exact_mod_cast h.one_le hp
 
-section Real
+section Scalar
 
-variable [NormedSpace ℝ E]
+variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E]
 
-/-- The real-phase cube test is exactly the finite real-sign test on its coordinate bits. -/
-private theorem cubeBound_iff_units_tests : CubeBound ℝ E p C ↔
-    ∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (ε : Fin n → ℤˣ),
-      eLpNorm (fun ω ↦ ∑ i, ε i • paleyWalshIncrement (finiteWordBits n) v i ω)
-          p (uniformOn Set.univ) ≤
-        C * eLpNorm (fun ω ↦ ∑ i : Fin n,
-          paleyWalshIncrement (finiteWordBits n) v i ω) p (uniformOn Set.univ) := by
-  rw [cubeBound_iff]
-  have hsum {S : Type} [DistribSMul S E] (n : ℕ)
-      (v : (k : ℕ) → (Fin k → Bool) → E) (a : ℕ → S) :
-      (fun ω ↦ ∑ i : Fin n, a i • paleyWalshIncrement (finiteWordBits n) v i ω) =
-        paleyWalshCube 0 (fun k e ↦ a k • v k e) n := by
-    have h := paleyWalshProcess_zero_smul_eq_sum (finiteWordBits n) v a n
-    funext ω
-    simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
-      Function.comp_def, bitPrefix_finiteWordBits, Finset.sum_apply, Pi.smul_apply] using
-      congrFun h.symm ω
-  have hplain (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) :
-      (fun ω ↦ ∑ i : Fin n, paleyWalshIncrement (finiteWordBits n) v i ω) =
-        paleyWalshCube 0 v n := by
-    simpa using hsum n v (fun _ ↦ (1 : ℝ))
-  constructor
-  · intro h n v ε
-    let a : ℕ → ℤˣ := Function.extend Fin.val ε 1
-    have ha (i : Fin n) : a i = ε i := Fin.val_injective.extend_apply ε 1 i
-    have htest := h n v (fun k ↦ ((a k : ℤ) : ℝ)) (fun k ↦ by
-      rw [Int.norm_cast_real, Int.norm_coe_units])
-    simpa only [← hsum, Int.cast_smul_eq_zsmul, ← Units.smul_def, ha, hplain] using htest
-  · intro h n v c hc
-    have hex (k : ℕ) : ∃ ε : ℤˣ, ((ε : ℤ) : ℝ) = c k := by
-      have hk := hc k
-      rw [Real.norm_eq_abs, abs_eq (by norm_num : (0 : ℝ) ≤ 1)] at hk
-      rcases hk with hk | hk
-      · exact ⟨1, by simpa using hk.symm⟩
-      · exact ⟨-1, by simpa using hk.symm⟩
-    choose ε hε using hex
-    have htest := h n v (fun i ↦ ε i)
-    rw [← hplain n v, ← hsum n v c]
-    simpa only [← hε, Int.cast_smul_eq_zsmul, Units.smul_def] using htest
-
-/-- A deterministic real-sign bound gives either one-sided dyadic randomized bound with
+/-- A deterministic phase bound gives either one-sided dyadic randomized bound with
 the same constant, at every extended exponent. -/
-theorem CubeBound.cubeRandomBound (h : CubeBound ℝ E p C) (upper : Bool) :
+theorem CubeBound.cubeRandomBound (h : CubeBound 𝕜 E p C) (upper : Bool) :
     CubeRandomBound E upper p C := by
   rcases eq_or_ne p 0 with rfl | hp
   · intro n v
     simp [eLpNorm_exponent_zero (.of_discrete : AEStronglyMeasurable _ _)]
   intro n v
   have htest := paleyWalsh_randomized_bounds_of_sign_bound (finiteWordBits n) n p
-    (uniformOn Set.univ) hp (cubeBound_iff_units_tests.mp h n) v
+    (uniformOn Set.univ) hp (h.units_test n) v
   cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> tauto
+
+/-- Each optimal dyadic randomized constant is bounded by the deterministic phase
+constant. -/
+theorem betaCubeRandom_le_beta (upper : Bool) :
+    betaCubeRandom E upper p ≤ beta 𝕜 E p :=
+  le_beta_iff.mpr fun _ h ↦ (h.cubeRandomBound upper).betaCubeRandom_le
+
+end Scalar
+
+section Real
+
+variable [NormedSpace ℝ E]
 
 /-- The product of the lower and upper dyadic randomized bounds controls every
 deterministic real-sign transform. -/
@@ -246,12 +222,6 @@ theorem CubeRandomBound.cubeBound {A B : ℝ≥0}
   simpa only [ENNReal.coe_mul] using
     paleyWalsh_sign_bound_of_randomized_bounds (finiteWordBits n) n p (uniformOn Set.univ)
       (fun w ↦ ⟨hupper n w, hlower n w⟩) v ε
-
-/-- Each optimal dyadic randomized constant is bounded by the deterministic real-sign
-constant. -/
-theorem betaCubeRandom_le_beta (upper : Bool) :
-    betaCubeRandom E upper p ≤ beta ℝ E p :=
-  le_beta_iff.mpr fun _ h ↦ (h.cubeRandomBound upper).betaCubeRandom_le
 
 /-- The deterministic real-sign constant is at most the product of the two optimal
 dyadic randomized constants, including when a constant is infinite. -/

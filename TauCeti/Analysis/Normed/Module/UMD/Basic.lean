@@ -66,6 +66,46 @@ theorem cubeBound_iff : CubeBound 𝕜 E p C ↔
       eLpNorm (paleyWalshCube 0 (fun k a ↦ c k • v k a) n) p (uniformOn Set.univ) ≤
         C * eLpNorm (paleyWalshCube 0 v n) p (uniformOn Set.univ) := (Iff.rfl)
 
+/-- A deterministic phase bound controls every transform by finite integer-unit signs,
+over any normed scalar field. -/
+theorem CubeBound.units_test (h : CubeBound 𝕜 E p C) (n : ℕ)
+    (v : (k : ℕ) → (Fin k → Bool) → E) (ε : Fin n → ℤˣ) :
+    eLpNorm (fun ω ↦ ∑ i, ε i • paleyWalshIncrement (finiteWordBits n) v i ω)
+        p (uniformOn Set.univ) ≤
+      C * eLpNorm (fun ω ↦ ∑ i : Fin n,
+        paleyWalshIncrement (finiteWordBits n) v i ω) p (uniformOn Set.univ) := by
+  let a : ℕ → ℤˣ := Function.extend Fin.val ε 1
+  have ha (i : Fin n) : a i = ε i := Fin.val_injective.extend_apply ε 1 i
+  have hplain : paleyWalshCube 0 v n =
+      (fun ω ↦ ∑ i : Fin n, paleyWalshIncrement (finiteWordBits n) v i ω) := by
+    simpa using paleyWalshCube_zero_smul_eq_sum n v (fun _ ↦ (1 : 𝕜))
+  have htest := h n v (fun k ↦ ((a k : ℤ) : 𝕜)) (fun k ↦ by
+    rcases Int.units_eq_one_or (a k) with hk | hk <;> simp [hk])
+  simpa only [paleyWalshCube_zero_smul_eq_sum, Int.cast_smul_eq_zsmul,
+    ← Units.smul_def, ha, hplain] using htest
+
+/-- The real-phase cube test is exactly the finite real-sign test on its coordinate bits. -/
+theorem cubeBound_iff_units_tests [NormedSpace ℝ E] : CubeBound ℝ E p C ↔
+    ∀ (n : ℕ) (v : (k : ℕ) → (Fin k → Bool) → E) (ε : Fin n → ℤˣ),
+      eLpNorm (fun ω ↦ ∑ i, ε i • paleyWalshIncrement (finiteWordBits n) v i ω)
+          p (uniformOn Set.univ) ≤
+        C * eLpNorm (fun ω ↦ ∑ i : Fin n,
+          paleyWalshIncrement (finiteWordBits n) v i ω) p (uniformOn Set.univ) := by
+  refine ⟨CubeBound.units_test, ?_⟩
+  intro h n v c hc
+  have hex (k : ℕ) : ∃ ε : ℤˣ, ((ε : ℤ) : ℝ) = c k := by
+    have hk := hc k
+    rw [Real.norm_eq_abs, abs_eq (by norm_num : (0 : ℝ) ≤ 1)] at hk
+    rcases hk with hk | hk
+    · exact ⟨1, by simpa using hk.symm⟩
+    · exact ⟨-1, by simpa using hk.symm⟩
+  choose ε hε using hex
+  have hplain : paleyWalshCube 0 v n =
+      (fun ω ↦ ∑ i : Fin n, paleyWalshIncrement (finiteWordBits n) v i ω) := by
+    simpa using paleyWalshCube_zero_smul_eq_sum n v (fun _ ↦ (1 : ℝ))
+  simpa only [paleyWalshCube_zero_smul_eq_sum, ← hε, Int.cast_smul_eq_zsmul,
+    Units.smul_def, hplain] using h n v (fun i ↦ ε i)
+
 /-- A larger constant preserves admissibility. -/
 theorem CubeBound.mono (h : CubeBound 𝕜 E p C) (hCD : C ≤ D) : CubeBound 𝕜 E p D := by
   intro n v c hc
