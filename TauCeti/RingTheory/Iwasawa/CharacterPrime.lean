@@ -94,8 +94,8 @@ theorem finrank_baseChange_le_rootMultiplicity_sub_one [CharZero O] [Algebra O�
   have hroot : aeval (φ PowerSeries.X) ((1 + X) ^ p ^ n - 1 : O[X]) = 0 := by
     simp [φ, hX, hζ]
   rw [← charDivisor_apply_eq_rootMultiplicity_sub_one (K := FractionRing O) (φ := φ)
-    (𝔭 := ⟨_, RingHom.ker_isPrime φ⟩) hp hpO hζ hX rfl hM]
-  have hF : RingHom.ker (algebraMap O⟦X⟧ L) = RingHom.ker φ := by
+    (𝔭 := ⟨_, RingHom.ker_isPrime (φ : O⟦X⟧ →+* L)⟩) hp hpO hζ hX rfl hM]
+  have hF : RingHom.ker (algebraMap O⟦X⟧ L) = RingHom.ker (φ : O⟦X⟧ →+* L) := by
     ext; simp [φ, RingHom.mem_ker]
   exact finrank_baseChange_le_charDivisor hM (H.height_ker_eq_one hroot) L hF
 
@@ -117,7 +117,8 @@ integers of a finite unramified extension of `ℚ_p`. Let `φ : A⟦X⟧ → L` 
 theorem ker_eq_span_cyclotomic_prime_pow_comp_X_add_one (hpI : (p : A) ∈ I)
     (hpA : Prime (p : A)) (hζ : IsPrimitiveRoot ζ (p ^ r)) {φ : A⟦X⟧ →ₐ[A] L}
     (hφ : φ PowerSeries.X = ζ - 1) :
-    RingHom.ker φ = Ideal.span {(((cyclotomic (p ^ r) A).comp (X + 1) : A[X]) : A⟦X⟧)} := by
+    RingHom.ker (φ : A⟦X⟧ →+* L) =
+      Ideal.span {(((cyclotomic (p ^ r) A).comp (X + 1) : A[X]) : A⟦X⟧)} := by
   have H := cyclotomic_prime_pow_comp_X_add_one_isDistinguishedAt p hpI r
   have hroot : aeval (φ PowerSeries.X) ((cyclotomic (p ^ r) A).comp (X + 1)) = 0 := by
     rw [hφ, aeval_comp, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
@@ -131,7 +132,7 @@ fields, then `φ` and `ψ` have the same kernel. -/
 theorem ker_eq_ker_of_isPrimitiveRoot (hpI : (p : A) ∈ I) (hpA : Prime (p : A))
     (hζ : IsPrimitiveRoot ζ (p ^ r)) (hζ' : IsPrimitiveRoot ζ' (p ^ r)) {φ : A⟦X⟧ →ₐ[A] L}
     {ψ : A⟦X⟧ →ₐ[A] L'} (hφ : φ PowerSeries.X = ζ - 1) (hψ : ψ PowerSeries.X = ζ' - 1) :
-    RingHom.ker φ = RingHom.ker ψ := by
+    RingHom.ker (φ : A⟦X⟧ →+* L) = RingHom.ker (ψ : A⟦X⟧ →+* L') := by
   rw [ker_eq_span_cyclotomic_prime_pow_comp_X_add_one hpI hpA hζ hφ,
     ker_eq_span_cyclotomic_prime_pow_comp_X_add_one hpI hpA hζ' hψ]
 

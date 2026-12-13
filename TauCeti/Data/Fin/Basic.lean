@@ -59,6 +59,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.coe_finRotate_pow`: a power of the rotation `finRotate n` adds its exponent modulo `n`;
   `Fin.coe_finRotate_of_add_one_lt` is the step away from the last index, where no wrapping occurs.
 * `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
+* `Fin.coe_finRotate_pow_rev_lt_iff`: reversal followed by rotation by `n` keeps the first `n`
+  indices of `Fin (n + m)` among themselves.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
   determined by whether the index plus one equals `n`.
 * `Fin.finCongr_finRotate`: transport along an equality of lengths commutes with rotation.
@@ -68,6 +70,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Finset.sum_range_const_sub_succ`: the sum of a reversed initial segment of natural numbers.
 * `Fin.sum_val_eq_choose_two`: the sum of the values of `Fin n` is `n.choose 2`.
 * `Fin.sum_rev_castLE`: the sum of the values of a reversed embedded finite ordinal.
+* `Fin.succ_eq_one_iff`, `Fin.succ_eq_last_iff_add_one_eq_zero`,
+  `Fin.succ_add_one_of_add_one_ne_zero`: cyclic successor endpoint identities on `Fin n`.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
   `Fin (m + n)` are distinct.
@@ -246,6 +250,23 @@ theorem add_one_eq_zero_iff {n : ℕ} [NeZero n] (i : Fin n) :
     omega
   · rw [Nat.add_mod_mod, show (i : ℕ) + 1 = n from h, Nat.mod_self]
     simp
+
+/-- In `Fin (n + 1)` with `NeZero n`, `a.succ = 1` if and only if `a = 0`. -/
+theorem succ_eq_one_iff {n : ℕ} [NeZero n] {a : Fin n} : a.succ = 1 ↔ a = 0 := by
+  rw [← Fin.succ_zero_eq_one', Fin.succ_inj]
+
+/-- In `Fin (n + 1)` with `NeZero n`, `a.succ = Fin.last n` if and only if `a + 1 = 0`. -/
+theorem succ_eq_last_iff_add_one_eq_zero {n : ℕ} [NeZero n] {a : Fin n} :
+    a.succ = Fin.last n ↔ a + 1 = 0 := by
+  rw [Fin.ext_iff, Fin.val_succ, Fin.val_last, Fin.add_one_eq_zero_iff]
+
+/-- Away from the last index (`a + 1 ≠ 0`), `Fin.succ` commutes with adding `1`. -/
+theorem succ_add_one_of_add_one_ne_zero {n : ℕ} [NeZero n] {a : Fin n} (ha : a + 1 ≠ 0) :
+    (a + 1).succ = a.succ + 1 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  have hne : a ≠ Fin.last m := fun h ↦ ha (h ▸ Fin.last_add_one m)
+  have hne' : a.succ ≠ Fin.last (m + 1) := by rwa [← Fin.succ_last, ne_eq, Fin.succ_inj]
+  simp [Fin.ext_iff, Fin.val_add_one, hne, hne']
 
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :
@@ -493,6 +514,18 @@ theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
     (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
   ext
   rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
+
+/-- Reversing `Fin (n + m)` and then rotating by `n` sends `a` to `n - 1 - a` modulo `n + m`.
+This keeps the two blocks `0, …, n - 1` and `n, …, n + m - 1` in place. -/
+theorem coe_finRotate_pow_rev_lt_iff {n m : ℕ} (a : Fin (n + m)) :
+    ((finRotate (n + m) ^ n) a.rev : ℕ) < n ↔ (a : ℕ) < n := by
+  rw [coe_finRotate_pow, val_rev]
+  have := a.isLt
+  by_cases ha : (a : ℕ) < n
+  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+    omega
+  · rw [Nat.mod_eq_of_lt (by omega)]
+    omega
 
 /-- Away from the last index, the cyclic permutation `finRotate n` adds one without wrapping
 around. -/

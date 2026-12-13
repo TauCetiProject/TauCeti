@@ -112,16 +112,12 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
     tangentMatrix (r + 1) (derivationComp (B := B) (simpleCorootCocharacter r R i) d) =
       LieAlgebra.SpecialLinear.singleSubSingle i.castSucc i.succ
         (MultiplicativeGroup.tangentLinearEquiv d) := by
-  have hcomp : (diagonalTorusCoordinateMap r R).hom.comp (coordinateMap R (r + 1)).hom =
-      GeneralLinear.weightTorusCoordinateBialgHom (S := R) (diagonalTorusWeight.{u} r) := by
-    simpa only [CommHopfAlgCat.hom_comp, GeneralLinear.hom_weightTorusCoordinateMap] using
-      congrArg CommHopfAlgCat.Hom.hom (coordinateMap_comp_diagonalTorusCoordinateMap r R)
   apply Subtype.ext
   rw [LieAlgebra.SpecialLinear.val_singleSubSingle, tangentMatrix_apply_coe,
     HopfIdeal.quotientLieHom_apply, ← CommHopfAlgCat.hom_mkQuotient, ← coordinateMap,
     simpleCorootCocharacter, GeneralLinear.tangentMatrix_derivationComp_cocharacter_of_weightTorus
       (coordinateMap R (r + 1)).hom (diagonalTorusCoordinateMap r R).hom
-      (diagonalTorusWeight.{u} r) hcomp _ d]
+      (diagonalTorusWeight.{u} r) (hom_diagonalTorusCoordinateMap_comp_hom_coordinateMap r R) _ d]
   ext a b; rw [Matrix.diagonal_apply, Matrix.sub_apply, Matrix.single_apply, Matrix.single_apply]
   by_cases hab : a = b
   · subst hab

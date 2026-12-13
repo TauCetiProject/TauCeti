@@ -65,6 +65,11 @@ variable [NonUnitalNonAssocSemiring R] (G : Matrix ι ι R) (c x₀ : ι → R)
 def stationaryIterate (k : ℕ) : ι → R :=
   (fun x ↦ G *ᵥ x + c)^[k] x₀
 
+/-- The stationary iterates are the iterates of the map `x ↦ G *ᵥ x + c`. -/
+theorem stationaryIterate_def (k : ℕ) :
+    stationaryIterate G c x₀ k = (fun x ↦ G *ᵥ x + c)^[k] x₀ := by
+  rw [stationaryIterate]
+
 @[simp]
 theorem stationaryIterate_zero : stationaryIterate G c x₀ 0 = x₀ :=
   Function.iterate_zero_apply _ _

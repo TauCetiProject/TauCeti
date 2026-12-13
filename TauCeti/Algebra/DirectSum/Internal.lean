@@ -269,6 +269,15 @@ theorem coe_decompose_sum {ι ι' M σ : Type*} [DecidableEq ι] [AddCommMonoid 
     (decompose ℳ (∑ j ∈ s, f j) i : M) = ∑ j ∈ s, (decompose ℳ (f j) i : M) := by
   rw [decompose_sum, sum_apply, AddSubmonoidClass.coe_finsetSum]
 
+/-- Summing the homogeneous components over any finite set containing the support recovers
+the original element. -/
+theorem sum_decompose_of_support_subset {ι M σ : Type*} [DecidableEq ι] [AddCommMonoid M]
+    [SetLike σ M] [AddSubmonoidClass σ M] (ℳ : ι → σ) [Decomposition ℳ]
+    [∀ (i) (y : ℳ i), Decidable (y ≠ 0)] (x : M) {U : Finset ι}
+    (hU : (decompose ℳ x).support ⊆ U) : ∑ i ∈ U, (decompose ℳ x i : M) = x :=
+  (DFinsupp.sum_of_support_subset hU (fun _ _ ↦ rfl)).symm.trans
+    (sum_support_decompose ℳ x)
+
 open Classical in
 /-- Under a homogeneous additive map, a target component is the finite sum of the images
 of the source components whose degrees map to that target degree. -/
@@ -931,6 +940,18 @@ theorem Module.Basis.spanImageFiber_apply {R ι κ M : Type*} [Semiring R] [AddC
     [Module R M] (b : Module.Basis ι R M) (w : ι → κ) (c : κ) (i : {i // w i = c}) :
     (b.spanImageFiber w c i : M) = b i := by
   simp [Module.Basis.spanImageFiber, Module.Basis.span_apply]
+
+/-- The coordinates in `Module.Basis.spanImageFiber` are the coordinates in `b`. -/
+@[simp]
+theorem Module.Basis.spanImageFiber_repr_apply {R ι κ M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] (b : Module.Basis ι R M) (w : ι → κ) (c : κ)
+    (x : Submodule.span R (b '' {i | w i = c})) (i : {i // w i = c}) :
+    (b.spanImageFiber w c).repr x i = b.repr (x : M) i := by
+  refine LinearMap.congr_fun ((b.spanImageFiber w c).ext
+    (f₁ := Finsupp.lapply i ∘ₗ (b.spanImageFiber w c).repr.toLinearMap)
+    (f₂ := Finsupp.lapply i.val ∘ₗ b.repr.toLinearMap ∘ₗ (Submodule.span R _).subtype)
+    fun j => ?_) x
+  simp [Finsupp.single_apply_left Subtype.val_injective]
 
 /-- If a supremum-independent family of submodules `A` over a ring has supremum `S`, then its
 traces `(A i).comap S.subtype` on `S` form an internal direct sum of `S` (the ring hypothesis is

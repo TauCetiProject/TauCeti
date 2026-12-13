@@ -78,7 +78,7 @@ example : (integerWalk p).IsTransient 0 ∧ (integerWalk p).Invariant Measure.co
 
 -- The walk returns to its starting state with probability `1 - |p - q| = 2/3`.
 example : markovChainLaw (Measure.dirac 0) (integerWalk p)
-    {ω | hittingAfter (fun n ω => ω n) {0} 1 ω ≠ ⊤} = 2 / 3 := by
+    {ω | Function.hittingAfter ω {0} 1 ≠ ⊤} = 2 / 3 := by
   rw [integerWalk_markovChainLaw_dirac_setOf_hittingAfter_one_ne_top, hp]
   norm_num [ENNReal.ofReal_div_of_pos]
 

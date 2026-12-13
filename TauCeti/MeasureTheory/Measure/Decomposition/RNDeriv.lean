@@ -43,6 +43,9 @@ real density `f` with `0 ≤ f ≤ M` everywhere and `μ = f ν`.
 A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
 `dν/dμ` is positive `μ`-almost everywhere.
 
+For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/dν` bounds its
+`μ`-mass by `C` times its `ν`-mass plus the `μ`-mass of `{dμ/dν > C}`.
+
 ## Main results
 
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
@@ -64,6 +67,9 @@ A measure `μ` is absolutely continuous with respect to `ν` exactly when the re
   `f` with values in `[0, M]`.
 * `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos`: `μ ≪ ν` if and only if
   `0 < dν/dμ` holds `μ`-almost everywhere.
+* `MeasureTheory.Measure.measure_le_mul_add_measure_lt_rnDeriv`,
+  `MeasureTheory.Measure.measureReal_le_mul_add_measureReal_lt_rnDeriv`: for `μ ≪ ν`,
+  `μ(A) ≤ C ν(A) + μ{dμ/dν > C}`.
 -/
 
 public section
@@ -88,12 +94,23 @@ theorem toReal_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition μ ν
   filter_upwards [rnDeriv_pos hμν, hμν.ae_le (rnDeriv_lt_top μ ν)] with x h0 htop
   exact ENNReal.toReal_pos h0.ne' htop.ne
 
+/-- The square root of the real Radon–Nikodym derivative is measurable. -/
+theorem measurable_sqrt_toReal_rnDeriv (μ ν : Measure α) :
+    Measurable (fun x ↦ √(μ.rnDeriv ν x).toReal) :=
+  (μ.measurable_rnDeriv ν).ennreal_toReal.sqrt
+
+/-- The square root of the real Radon–Nikodym derivative is almost everywhere strongly
+measurable with respect to the reference measure. -/
+theorem aestronglyMeasurable_sqrt_toReal_rnDeriv (μ ν : Measure α) :
+    AEStronglyMeasurable (fun x ↦ √(μ.rnDeriv ν x).toReal) ν :=
+  (μ.measurable_sqrt_toReal_rnDeriv ν).aestronglyMeasurable
+
 /-- The square root `√(dμ/dν)` of the density of a finite measure `μ` is square-integrable,
 whatever the reference measure `ν`: its square integrates to at most the mass of `μ`. -/
 theorem memLp_two_sqrt_toReal_rnDeriv (μ ν : Measure α) [IsFiniteMeasure μ] :
     MemLp (fun x ↦ √(μ.rnDeriv ν x).toReal) 2 ν := by
   refine (memLp_two_iff_integrable_sq
-    (μ.measurable_rnDeriv _).ennreal_toReal.sqrt.aestronglyMeasurable).mpr ?_
+    (μ.aestronglyMeasurable_sqrt_toReal_rnDeriv ν)).mpr ?_
   simpa only [Real.sq_sqrt ENNReal.toReal_nonneg] using integrable_toReal_rnDeriv
 
 /-- The geometric mean `√(dμ/dκ · dν/dκ)` of the densities of finite measures `μ` and `ν` is
@@ -214,5 +231,35 @@ theorem eLpNorm_sqrt_toReal_rnDeriv_mul {ν κ : Measure α} [SigmaFinite ν] [S
       hx]
   · rw [eLpNorm_of_not_aestronglyMeasurable hf, eLpNorm_of_not_aestronglyMeasurable
       (mt (aestronglyMeasurable_sqrt_toReal_rnDeriv_mul_iff hνκ).mp hf)]
+
+
+/-- For `μ ≪ ν`, the `μ`-mass of a measurable set `A` is at most `C ν(A)` plus the `μ`-mass of
+the set where `dμ/dν > C`. -/
+theorem measure_le_mul_add_measure_lt_rnDeriv {μ ν : Measure α} [HaveLebesgueDecomposition μ ν]
+    (hμν : μ ≪ ν) {A : Set α} (hA : MeasurableSet A) (C : ℝ≥0) :
+    μ A ≤ C * ν A + μ {x | (C : ℝ≥0∞) < μ.rnDeriv ν x} := by
+  set B := {x | (C : ℝ≥0∞) < μ.rnDeriv ν x}
+  have hB : MeasurableSet B := measurableSet_lt measurable_const (measurable_rnDeriv _ _)
+  calc μ A ≤ μ (A \ B) + μ B :=
+        (measure_mono (Set.subset_union_left.trans Set.sdiff_union_self.symm.subset)).trans
+          (measure_union_le _ _)
+    _ = (∫⁻ x in A \ B, μ.rnDeriv ν x ∂ν) + μ B := by
+        rw [setLIntegral_rnDeriv' hμν (hA.diff hB)]
+    _ ≤ (∫⁻ _ in A \ B, (C : ℝ≥0∞) ∂ν) + μ B := by
+        gcongr 1
+        exact setLIntegral_mono' (hA.diff hB) fun x hx ↦ not_lt.1 hx.2
+    _ ≤ C * ν A + μ B := by
+        rw [setLIntegral_const]
+        gcongr
+        exact Set.sdiff_subset
+
+/-- For finite measures `μ ≪ ν`, the real `μ`-mass of a measurable set `A` is at most `C ν(A)`
+plus the real `μ`-mass of the set where `dμ/dν > C`. -/
+theorem measureReal_le_mul_add_measureReal_lt_rnDeriv {μ ν : Measure α} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (hμν : μ ≪ ν) {A : Set α} (hA : MeasurableSet A) (C : ℝ≥0) :
+    μ.real A ≤ C * ν.real A + μ.real {x | (C : ℝ≥0∞) < μ.rnDeriv ν x} := by
+  have h := ENNReal.toReal_mono (by finiteness) (measure_le_mul_add_measure_lt_rnDeriv hμν hA C)
+  rwa [ENNReal.toReal_add (by finiteness) (by finiteness), ENNReal.toReal_mul,
+    ENNReal.coe_toReal] at h
 
 end MeasureTheory.Measure

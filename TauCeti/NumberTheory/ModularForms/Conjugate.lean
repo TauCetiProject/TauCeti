@@ -74,11 +74,6 @@ namespace UpperHalfPlane
 lemma J_inv : (J : GL (Fin 2) ℝ)⁻¹ = J :=
   inv_eq_of_mul_eq_one_right (by rw [← sq, J_sq])
 
-/-- Slashing by `J` conjugates the value at the reflected point `J • τ = -conj τ`, in every
-weight. -/
-lemma slash_J_apply (k : ℤ) (f : ℍ → ℂ) (τ : ℍ) : (f ∣[k] J) τ = starRingEnd ℂ (f (J • τ)) := by
-  simp [ModularForm.slash_apply]
-
 /-- The `q`-parameter at the reflected point `J • τ = -conj τ` is the conjugate of the
 `q`-parameter at `τ`. -/
 lemma conj_qParam_J_smul (h : ℝ) (τ : ℍ) :
