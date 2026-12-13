@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Operations
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
-import Mathlib.Algebra.Group.Submonoid.Membership
 import Mathlib.Tactic.Linarith
 
 /-!

@@ -10,7 +10,6 @@ public import Mathlib.Data.Rat.Defs
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
