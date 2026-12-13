@@ -51,8 +51,7 @@ the local Krull dimension `dim 𝒪_{X,x}` (`IsNormalCrossings.stalkOrder_le_rin
   ambient scheme has regular local rings at every point of a normal crossings divisor.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.isEffectiveCartier`: a normal
   crossings divisor with a finitely generated ideal sheaf is effective Cartier.
-* `AlgebraicGeometry.Scheme.IdealSheafData.IsNormalCrossings.comap` and
-  `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_iff_of_etale_of_support_subset_range`:
+* `IsNormalCrossings.comap` and `isNormalCrossings_comap_iff_of_etale_of_support_subset_range`:
   smooth pullback and étale descent.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_of_finite_family_of_etale`,
   `AlgebraicGeometry.Scheme.IdealSheafData.isNormalCrossings_iff_of_finite_family_of_etale`, and
@@ -209,8 +208,8 @@ theorem IsNormalCrossings.of_etale_of_support_subset_range {D : Y.IdealSheafData
 
 /-- Normal crossings can be checked after pullback along an étale morphism whose image contains
 the support. -/
-theorem isNormalCrossings_iff_of_etale_of_support_subset_range {D : Y.IdealSheafData} (f : X ⟶ Y)
-    [Etale f] (hcov : (D.support : Set Y) ⊆ Set.range f) :
+theorem isNormalCrossings_comap_iff_of_etale_of_support_subset_range {D : Y.IdealSheafData}
+    (f : X ⟶ Y) [Etale f] (hcov : (D.support : Set Y) ⊆ Set.range f) :
     (D.comap f).IsNormalCrossings ↔ D.IsNormalCrossings :=
   ⟨IsNormalCrossings.of_etale_of_support_subset_range f hcov, fun h ↦ h.comap f⟩
 
