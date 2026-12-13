@@ -178,11 +178,12 @@ theorem EuclideanSpace.basisFun_complexToReal_reindex_repr_symm_apply {ι κ : T
     ((EuclideanSpace.basisFun ι ℂ).complexToReal.reindex e).repr.symm w j =
       w (e (j, 0)) + w (e (j, 1)) * Complex.I := by
   classical
-  have h (k : Fin 2) : Complex.basisOneI.repr
-      (((EuclideanSpace.basisFun ι ℂ).complexToReal.reindex e).repr.symm w j) k = w (e (j, k)) := by
-    rw [← EuclideanSpace.basisFun_repr, ← OrthonormalBasis.complexToReal_repr_apply,
-      ← Equiv.symm_apply_apply e (j, k), ← OrthonormalBasis.repr_reindex,
-      LinearIsometryEquiv.apply_symm_apply, Equiv.apply_symm_apply]
+  set b := (EuclideanSpace.basisFun ι ℂ).complexToReal.reindex e
+  -- The real coordinates of `b.repr.symm w` are `w`; read them through the reindexing.
+  have h (k : Fin 2) : w (e (j, k)) = Complex.basisOneI.repr (b.repr.symm w j) k := by
+    conv_lhs => rw [← b.repr.apply_symm_apply w]
+    rw [OrthonormalBasis.repr_reindex, Equiv.symm_apply_apply,
+      OrthonormalBasis.complexToReal_repr_apply, EuclideanSpace.basisFun_repr]
   apply Complex.ext
-  · simpa using h 0
-  · simpa using h 1
+  · simpa using (h 0).symm
+  · simpa using (h 1).symm

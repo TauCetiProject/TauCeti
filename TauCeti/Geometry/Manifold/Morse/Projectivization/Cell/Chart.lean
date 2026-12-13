@@ -406,6 +406,14 @@ theorem closedBall_subset_projectiveMomentCellChart_target (m : Fin (n + 1)) {r 
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   exact h.trans_lt ((mem_closedBall_zero_iff.1 hy).trans_lt hr)
 
+/-- For `ε < 1`, the part of the closed ball of radius `√ε` cut out by any set lies in the target
+of the Morse chart at `[eₘ]`: the containment that the Morse cell of this chart needs. -/
+theorem closedBall_sqrt_inter_subset_projectiveMomentCellChart_target (m : Fin (n + 1)) {ε : ℝ}
+    (hε₁ : ε < 1) {s : Set (EuclideanSpace ℝ (Fin (2 * n)))} :
+    closedBall 0 √ε ∩ s ⊆ (projectiveMomentCellChart m).target :=
+  inter_subset_left.trans (closedBall_subset_projectiveMomentCellChart_target m
+    ((Real.sqrt_lt' one_pos).2 (by rwa [one_pow])))
+
 /-- **The normal form at `[eₘ]`.** In the Morse chart at `[eₘ]`, the moment function with the
 standard weights is `m - ∑_{r < 2m} yᵣ² + ∑_{r ≥ 2m} yᵣ²`, the normal form of index `2m` at the
 value `m`. -/
