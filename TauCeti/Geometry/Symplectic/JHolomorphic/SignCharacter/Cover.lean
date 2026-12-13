@@ -45,8 +45,9 @@ restrictions it is not `-1`, so it is the prescribed `+` at nondegenerate data
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`). For covers
 whose degree is a power of two, every nondegenerate twisted determinant sign is the prescribed one
 (`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`, read through
-`TauCeti.coverTwistSign_addSubgroupOf` for a cover given by a sublattice); for the other covers the
-identification is not proved here. At the level of kernels, the
+`TauCeti.coverTwistSign_addSubgroupOf` for a cover given by a sublattice), and with the covers of
+odd degree this gives every finite cover (`TauCeti.torusTwistSign_eq_coverTwistSign`). At the
+level of kernels, the
 splitting is proved for double covers in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of

@@ -79,6 +79,8 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.HasSubst.sub_one`: `f - 1` can be substituted when `constantCoeff f = 1`.
 * `PowerSeries.constantCoeff_subst_of_constantCoeff_zero'`: univariate `PowerSeries.constantCoeff`
   form of `constantCoeff_subst_of_constantCoeff_zero`.
+* `PowerSeries.subst_ne_zero_of_constantCoeff_eq_zero`: substituting a series of zero constant
+  coefficient into a series with nonzero constant coefficient gives a nonzero series.
 * `PowerSeries.subst_one`: substitution preserves the constant series one.
 * `PowerSeries.subst_X_add_C_mul_X_pow`: substituting `a` into `X + e Xᵏ` gives `a + e aᵏ`.
 * `PowerSeries.subst_eq_aeval_trunc_of_pow_eq_zero`: substitution at a series with a vanishing
@@ -96,6 +98,8 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.isIntegrallyClosedIn`: a field `K` is integrally closed in `K⟦X⟧`.
 * `PowerSeries.coeff_one_subst`: linear coefficients multiply under substitution.
 * `PowerSeries.coeff_two_subst`: the quadratic coefficient of a substitution.
+* `PowerSeries.coeff_subst_of_le_order`: the coefficient of degree `d * n` when the inner and
+  outer series have orders at least `d > 0` and `n`, respectively.
 * `PowerSeries.coeff_succ_subst_X_mul`: the `(n + 1)`-st coefficient of `f (X * M)` is
   `[X^n](M * g (X * M))`, where `g` is the shift of `f`.
 * `PowerSeries.X_pow_dvd_subst`: substitution preserves divisibility by `X ^ n`.
@@ -132,6 +136,8 @@ of a completed group algebra attached to two topological generators.
   gives a difference `X ^ m * s` with `s(0) = f₁ r(0)`.
 * `PowerSeries.coe_inv_eq_subst_of_coe_eq_subst`: if a unit `u` is `f (a)` for a unit `f`, then
   `u⁻¹ = f⁻¹ (a)`.
+* `PowerSeries.subst_map_algebraMap`: mapping the coefficients of `f` to `S` before substituting
+  a series over `S` does not change `f (a)`.
 * `PowerSeries.algHom_eq_substAlgHom`: an algebra map `R⟦X⟧ → S⟦X⟧` sending `X` to a
   substitutable series is a substitution.
 * `PowerSeries.subst_add_of_sq_eq_zero`: `f (a + h) = f (a) + h f' (a)` when `h ^ 2 = 0`, and
@@ -355,6 +361,13 @@ theorem constantCoeff_subst_of_constantCoeff_zero' {a : S⟦X⟧} (ha : constant
     (f : R⟦X⟧) : constantCoeff (f.subst a) = algebraMap R S (constantCoeff f) := by
   rw [constantCoeff_eq, constantCoeff_subst_of_constantCoeff_zero (by rwa [← constantCoeff_eq])]
 
+/-- Substituting a series `a` of zero constant coefficient into a series whose constant
+coefficient has nonzero image gives a nonzero series, since the substitution keeps the constant
+coefficient. -/
+theorem subst_ne_zero_of_constantCoeff_eq_zero {a : S⟦X⟧} (ha : constantCoeff a = 0) {f : R⟦X⟧}
+    (hf : algebraMap R S (constantCoeff f) ≠ 0) : f.subst a ≠ 0 := fun h => hf <| by
+  rw [← constantCoeff_subst_of_constantCoeff_zero' ha, h, map_zero]
+
 /-- The linear coefficient of `f (a)`, for `a` of zero constant coefficient, is the product of
 the linear coefficients of `f` and `a`. -/
 theorem coeff_one_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧) :
@@ -377,20 +390,31 @@ theorem coeff_two_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) (f : R⟦X⟧)
   rw [coeff_subst_eq_sum_range f ha]
   simp [Finset.sum_range_succ, hsq, coeff_one]
 
+/-- If `f` and `a` have orders at least `n` and `d > 0`, respectively, then only the degree-`n`
+term of `f` contributes to the coefficient of `f (a)` in degree `d * n`. -/
+theorem coeff_subst_of_le_order (f : R⟦X⟧) {a : S⟦X⟧} {d n : ℕ}
+    (hd : 0 < d) (ha : (d : ℕ∞) ≤ a.order) (hf : (n : ℕ∞) ≤ f.order) :
+    coeff (d * n) (f.subst a) = algebraMap R S (coeff n f) * coeff d a ^ n := by
+  have ha₀ := one_le_order_iff_constCoeff_eq_zero.mp ((Nat.one_le_cast.mpr hd).trans ha)
+  rw [coeff_subst' (.of_constantCoeff_zero' ha₀), finsum_eq_single _ n, Algebra.smul_def]
+  · rw [coeff_pow_mul_of_le_order ha n]
+  intro i hi
+  rcases lt_or_gt_of_ne hi with hlt | hgt
+  · rw [coeff_of_lt_order i ((Nat.cast_lt.mpr hlt).trans_le hf), zero_smul]
+  · have hpow : ((d * i : ℕ) : ℕ∞) ≤ (a ^ i).order := by
+      simpa only [nsmul_eq_mul, Nat.cast_mul, mul_comm] using
+        (nsmul_le_nsmul_right ha i).trans (le_order_pow a i)
+    rw [coeff_of_lt_order _ ((Nat.cast_lt.mpr (Nat.mul_lt_mul_of_pos_left hgt hd)).trans_le hpow),
+      smul_zero]
+
 /-- **The lowest coefficient of a substitution into a series of large order.** If `f` has order
 at least `n` and `a` has zero constant coefficient, then the coefficient of `Xⁿ` in `f (a)` is
 `c a₁ ^ n`, where `c` is the coefficient of `Xⁿ` in `f` and `a₁` is the linear coefficient of
 `a`. -/
 theorem coeff_subst_eq_mul_pow {a : S⟦X⟧} (ha : constantCoeff a = 0) {f : R⟦X⟧} {n : ℕ}
     (hn : n ≤ f.order) : coeff n (f.subst a) = algebraMap R S (coeff n f) * coeff 1 a ^ n := by
-  obtain ⟨b, rfl⟩ := X_dvd_iff.mpr ha
-  rw [coeff_subst' (.of_constantCoeff_zero' ha), finsum_eq_single _ n, Algebra.smul_def]
-  · simp [mul_pow, coeff_X_pow_mul']
-  -- below degree `n` the coefficients of `f` vanish, above it `(X * b) ^ d` has no `Xⁿ` term
-  intro d hd
-  rcases lt_or_gt_of_ne hd with h | h
-  · rw [coeff_of_lt_order d ((Nat.cast_lt.mpr h).trans_le hn), zero_smul]
-  · simp [mul_pow, coeff_X_pow_mul', h.not_ge]
+  simpa using f.coeff_subst_of_le_order (d := 1) Nat.one_pos
+    (one_le_order_iff_constCoeff_eq_zero.mpr ha) hn
 
 /-- **The lowest coefficient of a substitution of a series of large order.** If `f` and `a` have
 zero constant coefficient and `a` has order at least `n`, then the coefficient of `Xⁿ` in `f (a)`
@@ -417,6 +441,12 @@ theorem coe_inv_eq_subst_of_coe_eq_subst {a : S⟦X⟧} (ha : HasSubst a) {f : R
     ((u⁻¹ : S⟦X⟧ˣ) : S⟦X⟧) = ((f⁻¹ : R⟦X⟧ˣ) : R⟦X⟧).subst a := by
   refine Units.inv_eq_of_mul_eq_one_right ?_
   rw [hu, ← coe_substAlgHom ha, ← map_mul, Units.mul_inv, map_one]
+
+/-- Substituting into series over an `R`-algebra `S`, a series over `R` may first have its
+coefficients mapped to `S`. -/
+theorem subst_map_algebraMap {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
+    (map (algebraMap R S) f).subst a = f.subst a := by
+  rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X' ha, subst_X ha]
 
 /-- An `R`-algebra map `σ : R⟦X⟧ → S⟦X⟧` such that `σ X` can be substituted is the
 substitution `f ↦ f (σ X)`. No continuity hypothesis is needed. -/

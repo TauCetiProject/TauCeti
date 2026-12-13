@@ -22,7 +22,9 @@ coefficient of `∏ i, (f i).charpoly ^ c i` (`LinearMap.sum_nsmul_trace_eq_neg_
 Since the determinant is likewise read off the characteristic polynomial (Mathlib's
 `LinearMap.det_eq_sign_charpoly_coeff`), two endomorphisms of possibly different finite free modules
 with the same characteristic polynomial have the same trace and the same determinant
-(`LinearMap.trace_eq_of_charpoly_eq`, `LinearMap.det_eq_of_charpoly_eq`).
+(`LinearMap.trace_eq_of_charpoly_eq`, `LinearMap.det_eq_of_charpoly_eq`). More generally, if the
+characteristic polynomial of `f` is that of `g` mapped along `K → L` and raised to the power `m`,
+the trace and determinant of `f` are the images of `m • trace g` and `(det g) ^ m`.
 
 ## Main results
 
@@ -31,6 +33,9 @@ with the same characteristic polynomial have the same trace and the same determi
   `∑ i, c i • trace (f i) = -(∏ i, (f i).charpoly ^ c i).nextCoeff`.
 * `LinearMap.trace_eq_of_charpoly_eq`, `LinearMap.det_eq_of_charpoly_eq`: endomorphisms with the
   same characteristic polynomial have the same trace and determinant.
+* `LinearMap.trace_eq_nsmul_algebraMap_trace_of_charpoly_eq_map_pow`,
+  `LinearMap.det_eq_algebraMap_det_pow_of_charpoly_eq_map_pow`: if `χ_f` is the image of `χ_g ^ m`
+  under a ring map `K → L`, then `trace f = m • trace g` and `det f = (det g) ^ m`.
 -/
 
 public section
@@ -78,5 +83,37 @@ theorem det_eq_of_charpoly_eq (h : f.charpoly = g.charpoly) : f.det = g.det := b
     ← g.charpoly_natDegree, h]
 
 end CharpolyEq
+
+section CharpolyEqMapPow
+
+open Polynomial
+
+variable {K L M N : Type*} [CommRing K] [CommRing L] [Nontrivial L] [Algebra K L]
+  [AddCommGroup M] [Module L M] [Module.Free L M] [Module.Finite L M]
+  [AddCommGroup N] [Module K N] [Module.Free K N] [Module.Finite K N]
+  {f : Module.End L M} {g : Module.End K N} {m : ℕ}
+
+/-- If the characteristic polynomial of `f` is that of `g`, mapped along `K → L`, to the power `m`,
+then the trace of `f` is `m` times the image of the trace of `g`. -/
+theorem trace_eq_nsmul_algebraMap_trace_of_charpoly_eq_map_pow
+    (h : f.charpoly = g.charpoly.map (algebraMap K L) ^ m) :
+    LinearMap.trace L M f = m • algebraMap K L (LinearMap.trace K N g) := by
+  rw [trace_eq_neg_charpoly_nextCoeff, h, (g.charpoly_monic.map _).nextCoeff_pow,
+    nextCoeff_map_eq_of_isUnit_leadingCoeff _ (g.charpoly_monic.leadingCoeff ▸ isUnit_one),
+    trace_eq_neg_charpoly_nextCoeff, map_neg, smul_neg]
+
+/-- If the characteristic polynomial of `f` is that of `g`, mapped along `K → L`, to the power `m`,
+then the determinant of `f` is the image of the determinant of `g` to the power `m`. -/
+theorem det_eq_algebraMap_det_pow_of_charpoly_eq_map_pow
+    (h : f.charpoly = g.charpoly.map (algebraMap K L) ^ m) :
+    f.det = algebraMap K L g.det ^ m := by
+  have : Nontrivial K := (algebraMap K L).domain_nontrivial
+  have hdim : Module.finrank L M = m * Module.finrank K N := by
+    rw [← f.charpoly_natDegree, h, (g.charpoly_monic.map _).natDegree_pow,
+      g.charpoly_monic.natDegree_map, g.charpoly_natDegree]
+  simp [det_eq_sign_charpoly_coeff, h, hdim, coeff_zero_eq_eval_zero, aeval_def, eval₂_at_zero,
+    mul_pow, pow_mul']
+
+end CharpolyEqMapPow
 
 end LinearMap
