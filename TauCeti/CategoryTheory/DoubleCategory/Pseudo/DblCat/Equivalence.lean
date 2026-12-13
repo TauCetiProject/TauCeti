@@ -25,7 +25,7 @@ construct a pseudo inverse from ordinary inverse functors alone.
 
 A strict isomorphism `PseudoDoubleIso` induces an adjoint equivalence in `DblCat` via
 `PseudoDoubleIso.toDoubleEquivalence`, with equality isomorphisms as unit and counit.
-This construction commutes with taking the inverse (`PseudoDoubleIso.symm_toDoubleEquivalence`).
+This construction commutes with taking the inverse (`PseudoDoubleIso.toDoubleEquivalence_symm`).
 
 ## References
 
@@ -422,7 +422,7 @@ theorem toDoubleEquivalence_counit {D E : DblCat.{u, v, w, x}} (e : PseudoDouble
   (rfl)
 
 @[simp]
-theorem symm_toDoubleEquivalence {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
+theorem toDoubleEquivalence_symm {D E : DblCat.{u, v, w, x}} (e : PseudoDoubleIso D E) :
     e.symm.toDoubleEquivalence = e.toDoubleEquivalence.symm := by
   apply Bicategory.Equivalence.ext (by simp) (by simp)
   · simp only [Bicategory.Equivalence.symm_unit, toDoubleEquivalence_unit,
