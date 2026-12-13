@@ -38,6 +38,11 @@ when comparing the Euclidean volumes of an intersection and a sum of subspaces.
 The monotonicity and block statements include singular matrices and empty blocks,
 over either real or complex scalars.
 
+For a positive-semidefinite `B` with eigenvalues `λ j` and a real `c`, each `λ j` is at most
+`re (tr B)` (`Matrix.PosSemidef.eigenvalues_le_re_trace`), `c * re (tr B) < 1` gives
+`c * λ j < 1` (`Matrix.PosSemidef.mul_eigenvalues_lt_one`), and `c * re (tr B) ≤ 1` gives
+`1 - c * re (tr B) ≤ ∏ j, (1 - c * λ j)` (`Matrix.PosSemidef.one_sub_mul_re_trace_le_prod`).
+
 For positive-semidefinite `n × n` matrices `A` and `B` over `ℝ` or `ℂ`, the inequality of
 arithmetic and geometric means for the eigenvalues (`Real.geom_mean_le_arith_mean_weighted`)
 gives `n * (Re det A) ^ (1 / n) ≤ Re tr A`, with equality exactly for real multiples of `1`
@@ -99,6 +104,33 @@ theorem PosSemidef.one_add_re_trace_le_re_det_one_add (hB : B.PosSemidef) :
     simp [RCLike.ofReal_add]
   rw [hprod, RCLike.ofReal_re]
   exact Finset.one_add_sum_le_prod Finset.univ _ fun i _ ↦ hB.eigenvalues_nonneg i
+
+/-- Each eigenvalue of a positive-semidefinite matrix is at most the real part of its trace. -/
+theorem PosSemidef.eigenvalues_le_re_trace (hB : B.PosSemidef) (j : n) :
+    hB.isHermitian.eigenvalues j ≤ RCLike.re B.trace := by
+  rw [hB.isHermitian.re_trace_eq_sum_eigenvalues]
+  exact Finset.single_le_sum (fun i _ ↦ hB.eigenvalues_nonneg i) (Finset.mem_univ j)
+
+/-- For a positive-semidefinite matrix `B` and a real `c` with `c * re (tr B) < 1`, every
+eigenvalue `λ j` of `B` satisfies `c * λ j < 1`. -/
+theorem PosSemidef.mul_eigenvalues_lt_one (hB : B.PosSemidef) {c : ℝ}
+    (hc : c * RCLike.re B.trace < 1) (j : n) : c * hB.isHermitian.eigenvalues j < 1 := by
+  rcases le_or_gt 0 c with hc₀ | hc₀
+  · exact (mul_le_mul_of_nonneg_left (hB.eigenvalues_le_re_trace j) hc₀).trans_lt hc
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc₀.le (hB.eigenvalues_nonneg j)).trans_lt one_pos
+
+/-- For a positive-semidefinite matrix `B` with eigenvalues `λ j` and a real `c` with
+`c * re (tr B) ≤ 1`, the product of the `1 - c * λ j` is at least `1 - c * re (tr B)`. -/
+theorem PosSemidef.one_sub_mul_re_trace_le_prod (hB : B.PosSemidef) {c : ℝ}
+    (hc : c * RCLike.re B.trace ≤ 1) :
+    1 - c * RCLike.re B.trace ≤ ∏ j, (1 - c * hB.isHermitian.eigenvalues j) := by
+  rw [hB.isHermitian.re_trace_eq_sum_eigenvalues, Finset.mul_sum]
+  rcases le_or_gt 0 c with hc₀ | hc₀
+  · exact Finset.one_sub_sum_le_prod _ _ (fun j _ ↦ mul_nonneg hc₀ (hB.eigenvalues_nonneg j))
+      fun j _ ↦ (mul_le_mul_of_nonneg_left (hB.eigenvalues_le_re_trace j) hc₀).trans hc
+  · simpa only [Finset.sum_neg_distrib, ← sub_eq_add_neg] using
+      Finset.one_add_sum_le_prod Finset.univ (fun j ↦ -(c * hB.isHermitian.eigenvalues j))
+        fun j _ ↦ neg_nonneg.2 (mul_nonpos_of_nonpos_of_nonneg hc₀.le (hB.eigenvalues_nonneg j))
 
 /-- Adding a positive-semidefinite matrix to the identity cannot decrease its determinant. -/
 theorem PosSemidef.one_le_det_one_add (hB : B.PosSemidef) : 1 ≤ (1 + B).det := by

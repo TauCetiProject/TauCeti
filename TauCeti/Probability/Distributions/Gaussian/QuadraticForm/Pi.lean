@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Basic
-import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
 # Quadratic forms of a vector of independent standard Gaussian coordinates
@@ -79,35 +79,9 @@ theorem mgf_dotProduct_mulVec_pi_gaussianReal (hA : A.IsHermitian) (t : ℝ) :
     linarith [(mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff hA t).1 hint j]]
   refine (Finset.prod_eq_zero (Finset.mem_univ j) ?_).symm
   rcases (sub_nonpos.2 hj).lt_or_eq with h | h
-  · rw [Real.rpow_def_of_neg h, show (-1 / 2 : ℝ) * Real.pi = -(Real.pi / 2) by ring,
-      Real.cos_neg, Real.cos_pi_div_two, mul_zero]
+  · have hphase : (-1 / 2 : ℝ) * Real.pi = -(Real.pi / 2) := by ring
+    rw [Real.rpow_def_of_neg h, hphase, Real.cos_neg, Real.cos_pi_div_two, mul_zero]
   · rw [h, Real.zero_rpow (by norm_num)]
-
-/-- For a positive semidefinite matrix `A` with eigenvalues `λ j` and `2 * t * tr A < 1`, every
-`2 * t * λ j` is less than `1`, and the product of the `1 - 2 * t * λ j` is at least
-`1 - 2 * t * tr A`. -/
-private theorem forall_lt_and_le_prod_of_posSemidef (hA : A.PosSemidef)
-    (ht : 2 * t * A.trace < 1) :
-    (∀ j, 2 * t * hA.1.eigenvalues j < 1) ∧
-      1 - 2 * t * A.trace ≤ ∏ j, (1 - 2 * t * hA.1.eigenvalues j) := by
-  have htr : A.trace = ∑ j, hA.1.eigenvalues j := by
-    simpa using hA.1.trace_eq_sum_eigenvalues
-  have hev := hA.eigenvalues_nonneg
-  rcases le_or_gt 0 t with ht0 | ht0
-  · have hle (j : ι) : 2 * t * hA.1.eigenvalues j ≤ 2 * t * A.trace := by
-      rw [htr]
-      exact mul_le_mul_of_nonneg_left
-        (Finset.single_le_sum (fun i _ ↦ hev i) (Finset.mem_univ j)) (by positivity)
-    refine ⟨fun j ↦ (hle j).trans_lt ht, ?_⟩
-    have := Finset.one_sub_sum_le_prod Finset.univ (fun j ↦ 2 * t * hA.1.eigenvalues j)
-      (fun j _ ↦ by have := hev j; positivity) fun j _ ↦ ((hle j).trans ht.le)
-    rwa [← Finset.mul_sum, ← htr] at this
-  · have hle (j : ι) : 2 * t * hA.1.eigenvalues j ≤ 0 :=
-      mul_nonpos_of_nonpos_of_nonneg (by linarith) (hev j)
-    refine ⟨fun j ↦ (hle j).trans_lt one_pos, ?_⟩
-    have := Finset.one_add_sum_le_prod Finset.univ (fun j ↦ -(2 * t * hA.1.eigenvalues j))
-      fun j _ ↦ neg_nonneg.2 (hle j)
-    simpa only [Finset.sum_neg_distrib, ← Finset.mul_sum, ← htr, ← sub_eq_add_neg] using this
 
 omit [DecidableEq ι] in
 /-- For a positive semidefinite matrix `A` and `2 * t * tr A < 1`, the exponential moment of
@@ -119,7 +93,7 @@ theorem mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal (hA : A.PosSemide
         (Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
   classical
   exact (mem_integrableExpSet_dotProduct_mulVec_pi_gaussianReal_iff hA.1 t).2
-    (forall_lt_and_le_prod_of_posSemidef hA ht).1
+    (hA.mul_eigenvalues_lt_one (by rwa [RCLike.re_to_real]))
 
 omit [DecidableEq ι] in
 /-- For a positive semidefinite matrix `A` and `2 * t * tr A < 1`, the moment-generating function
@@ -130,9 +104,11 @@ theorem mgf_dotProduct_mulVec_pi_gaussianReal_le (hA : A.PosSemidef)
     mgf (fun x : ι → ℝ ↦ x ⬝ᵥ (A *ᵥ x)) (Measure.pi fun _ : ι ↦ gaussianReal 0 1) t ≤
       (1 - 2 * t * A.trace) ^ (-1 / 2 : ℝ) := by
   classical
-  obtain ⟨hlt, hprod⟩ := forall_lt_and_le_prod_of_posSemidef hA ht
-  rw [mgf_dotProduct_mulVec_pi_gaussianReal hA.1 t,
-    Real.finsetProd_rpow _ _ (fun j _ ↦ (sub_pos.2 (hlt j)).le)]
+  have hprod := hA.one_sub_mul_re_trace_le_prod (c := 2 * t) 
+    (by rw [RCLike.re_to_real]; exact ht.le)
+  rw [RCLike.re_to_real] at hprod
+  rw [mgf_dotProduct_mulVec_pi_gaussianReal hA.1 t, Real.finsetProd_rpow _ _ fun j _ ↦
+    (sub_pos.2 (hA.mul_eigenvalues_lt_one (by rwa [RCLike.re_to_real]) j)).le]
   exact Real.rpow_le_rpow_of_nonpos (sub_pos.2 ht) hprod (by norm_num)
 
 omit [DecidableEq ι] in
