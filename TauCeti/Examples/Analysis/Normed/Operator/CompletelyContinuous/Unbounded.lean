@@ -71,7 +71,7 @@ private theorem norm_single_one (i : ℕ) : ‖(Finsupp.single i (1 : R) : E)‖
   simp only [norm_eq, Finsupp.support_single _ one_ne_zero, Finset.sup_singleton]
 
 private theorem weight_antitone : Antitone weight :=
-  fun _ _ h ↦ pow_le_pow_right_of_le_one' (by norm_num) h
+  fun _ _ h ↦ pow_le_pow_right_of_le_one (by norm_num) h
 
 private theorem lt_index_of_norm_lt_weight {x : E} {N i : ℕ}
     (hx : ‖x‖ < weight N) (hi : x i ≠ 0) : N < i :=

@@ -448,7 +448,7 @@ def subTransposeEqEquiv (hQ : Qᵀ = -Q) (hQd : ∀ i, Q i i = 0) :
   right_inv g := by
     funext z
     induction z using Sym2.ind with
-    | h i j =>
+    | mk i j =>
       rcases le_total i j with h | h
       · simp [h]
       · simp [h, Sym2.eq_swap]

@@ -108,6 +108,15 @@ theorem BoundedAutomorphicFunction.exists_openSubgroup (f : V.BoundedAutomorphic
       ∀ k ∈ K, ∀ g, f (g * adelicUnitaryGroup.ofFinite E s k) = f g :=
   ((V.mem_boundedAutomorphicFunctions_iff f.val).1 f.property).2
 
+/-- The complex conjugate of a bounded automorphic function is a bounded automorphic
+function. -/
+theorem star_mem_boundedAutomorphicFunctions (F : V.BoundedAutomorphicFunction) :
+    star F.val ∈ V.boundedAutomorphicFunctions := by
+  obtain ⟨K, hK⟩ := F.exists_openSubgroup
+  refine (V.mem_boundedAutomorphicFunctions_iff _).mpr ⟨fun γ hγ g ↦ ?_, K, fun k hk g ↦ ?_⟩
+  · simpa using congrArg (starRingEnd ℂ) (F.rationalPoint_mul hγ g)
+  · simpa using congrArg (starRingEnd ℂ) (hK k hk g)
+
 /-- The finite action coerces to right translation of bounded continuous functions. -/
 @[simp]
 theorem coe_boundedAutomorphicRepresentation_apply (k : finiteAdelicUnitaryGroup E ι)

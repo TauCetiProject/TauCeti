@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.StrongType
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.ChangeOfVariables
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Doubling
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -73,7 +74,7 @@ some `1 ≤ s < p`. For `b : V → ℝ` with `‖b‖_{BMO} ≤ M`, the BMO semi
 balls, the commutator `[b, T] f = b T f - T (b f)` then satisfies `‖[b, T] f‖_p ≤ C M ‖f‖_p`
 (`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`), extends to a bounded operator on `Lᵖ` of
 norm at most `C M` (`TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_norm_le_mul_rpow`),
-and on a ball `B(x₀, r)` it is controlled by the VMO modulus of `b` at the scale `16 √n r`
+and on a ball `B(x₀, r)` it is controlled by the VMO modulus of `b` at the scale `r`
 (`TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_norm_le_mul_rpow_of_vmoModulus_le`). The
 constant `C` depends only on `n`, `s`, `p`, `δ` and the constants of the hypotheses, so these bounds
 hold uniformly over families of operators. In coordinates the multiplier becomes `b ∘ e`, whose BMO
@@ -917,7 +918,7 @@ following property. Let `T` be an operator as in
 locally integrable `b : V → ℝ`, every ball `B = B(x₀, r)` and all `f, g ∈ L²` with `f` vanishing off
 `B` and `g = b f`,
 
-`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ C' η_b(16 √n r) ‖f‖_p`,
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ C' η_b(r) ‖f‖_p`,
 
 where `η_b` is the VMO modulus of `b` over Euclidean balls, bounded here by `M`. For `b` of
 vanishing mean oscillation the commutator is therefore small on small balls, uniformly in their
@@ -936,7 +937,7 @@ theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_norm_le_mul_rpow_of_vmoModul
       (∀ h : Lp E 2 (volume : Measure V),
         eLpNorm (T h) (ENNReal.ofReal p) volume ≤ Aₚ * eLpNorm h (ENNReal.ofReal p) volume) →
       ∀ {b : V → ℝ} {M : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
-      vmoModulus b volume (16 * √(Module.finrank ℝ V : ℝ) * r) ≤ M →
+      vmoModulus b volume r ≤ M →
       ∀ f g : Lp E 2 (volume : Measure V), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
       g =ᵐ[volume] (fun y => b y • f y) →
       eLpNorm (fun y => b y • T f y - T g y) (ENNReal.ofReal p) (volume.restrict (ball x₀ r)) ≤
@@ -952,20 +953,22 @@ theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_norm_le_mul_rpow_of_vmoModul
   obtain ⟨C₂, hC₂⟩ := exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le
     (ι := Fin n) (E := E) (F := F) hs hsp A Aₚ
     (C * L ^ δ + 2 * C₀ * (2 * L) ^ (Fintype.card (Fin n) + δ)) hδ
-  refine ⟨C₂ * (2 * L ^ Fintype.card (Fin n)),
+  obtain ⟨D, hD⟩ := exists_vmoModulus_mul_le_mul (E := V) (F := ℝ) (μ := volume) L.coe_nonneg
+  refine ⟨C₂ * (2 * L ^ Fintype.card (Fin n) * D),
     fun T k hkm hsize hk hrep hTs hTp b M hb x₀ r hM f g hf hg => ?_⟩
   obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := coordConj_commutator_hyps ob T hkm hδ.le hsize hk hrep hTs hTp
   have he := measurePreserving_coord ob
-  -- In coordinates the multiplier is `b ∘ e`, with `η_{b ∘ e}(16 r) ≤ 2 √nⁿ η_b(16 √n r)`.
-  have hbe : vmoModulus (b ∘ coord ob) volume (16 * r) ≤
-      ((2 * L ^ Fintype.card (Fin n) * M : ℝ≥0) : ℝ≥0∞) := by
-    refine (vmoModulus_comp_coord_le ob hb.aestronglyMeasurable (16 * r)).trans ?_
-    have hr : (L : ℝ) * (16 * r) = 16 * √(n : ℝ) * r := by
-      simp only [L, Real.coe_sqrt, Fintype.card_fin, NNReal.coe_natCast]
-      ring
-    rw [hr]
-    push_cast
-    gcongr
+  -- In coordinates the multiplier is `b ∘ e`, with `η_{b ∘ e}(r) ≤ 2 √nⁿ η_b(√n r)`, and
+  -- `η_b(√n r) ≤ D η_b(r)`.
+  have hbe : vmoModulus (b ∘ coord ob) volume r ≤
+      ((2 * L ^ Fintype.card (Fin n) * D * M : ℝ≥0) : ℝ≥0∞) := by
+    have hDM : vmoModulus b volume (L * r) ≤ D * M :=
+      (hD b hb.aestronglyMeasurable r).trans (by gcongr)
+    calc vmoModulus (b ∘ coord ob) volume r
+        ≤ 2 * ((L ^ Fintype.card (Fin n) : ℝ≥0) : ℝ≥0∞) * vmoModulus b volume (L * r) :=
+          vmoModulus_comp_coord_le ob hb.aestronglyMeasurable r
+      _ ≤ 2 * ((L ^ Fintype.card (Fin n) : ℝ≥0) : ℝ≥0∞) * (D * M) := by gcongr
+      _ = ((2 * L ^ Fintype.card (Fin n) * D * M : ℝ≥0) : ℝ≥0∞) := by push_cast; ring
   refine (eLpNorm_restrict_ball_smul_sub_le_coordConj ob T hb.aestronglyMeasurable f g x₀ r
     _).trans ((hC₂ (coordConj ob T) (K := fun x y => k (coord ob x) (coord ob y)) h₁ h₂ h₃ h₄ h₅
     (hb.comp_of_map_le (continuous_coord ob) (by rw [he.map_eq, one_smul]) ENNReal.one_ne_top)

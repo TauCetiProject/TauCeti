@@ -409,7 +409,7 @@ theorem adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :
 /-- `|χ_𝔸(x)| = |x|^{−1/2}`. -/
 theorem norm_adelicChar_apply (c : IdeleClassGroup (𝓞 E) E) :
     ‖(W.adelicChar c : ℂ)‖ = ((ideleClassNorm c : NNReal) : ℝ) ^ (-(2⁻¹ : ℝ)) := by
-  rw [adelicChar, ContinuousMonoidHom.mul_apply, Units.val_mul, norm_mul,
+  rw [adelicChar, _root_.mul_apply, Units.val_mul, norm_mul,
     W.isSplitting.norm_apply, one_mul, HeckeCharacter.norm_normPow_apply]
   simp
 
