@@ -110,6 +110,9 @@ section SteinhausMoment
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
+private local instance : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
+  ⟨UnitAddCircle.measure_univ⟩
+
 private lemma continuous_steinhausSum {n : ℕ} (x : Fin n → E) :
     Continuous (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) := by
@@ -125,43 +128,14 @@ private lemma eLpNorm_steinhausSum_le {p : ℝ} {n : ℕ} (x : Fin n → E) :
     eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume ≤
         ENNReal.ofReal (∑ j, ‖x j‖) := by
-  have : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
-    ⟨UnitAddCircle.measure_univ⟩
-  have h1 : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
-        ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume ≤
-      eLpNorm (fun _ : Fin n → AddCircle (1 : ℝ) =>
-        ∑ j, ‖x j‖) (ENNReal.ofReal p) volume :=
-    eLpNorm_mono_eNorm (continuous_steinhausSum x).aestronglyMeasurable fun ω => by
-      rw [eNorm_le_iff_norm_le]
-      exact (norm_steinhausSum_le x ω).trans (le_abs_self _)
-  refine h1.trans ?_
-  by_cases hp0 : ENNReal.ofReal p = 0
-  · simp [hp0, eLpNorm_exponent_zero aestronglyMeasurable_const]
-  · rw [eLpNorm_const' _ hp0 ENNReal.ofReal_ne_top]
-    simp [measure_univ, Real.eNorm_eq_ofReal (Finset.sum_nonneg fun _ _ => norm_nonneg _)]
+  simpa [measure_univ] using
+    eLpNorm_le_of_ae_bound (μ := volume) (p := ENNReal.ofReal p)
+      (continuous_steinhausSum x).aestronglyMeasurable (ae_of_all _ (norm_steinhausSum_le x))
 
 private lemma eLpNorm_steinhausSum_ne_top {p : ℝ} {n : ℕ} (x : Fin n → E) :
     eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j) (ENNReal.ofReal p) volume ≠ ∞ :=
   ne_top_of_le_ne_top ENNReal.ofReal_ne_top (eLpNorm_steinhausSum_le x)
-
-private lemma map_mul_toCircle_eq (n : ℕ) (a : Fin n → Circle) :
-    (volume : Measure (Fin n → AddCircle (1 : ℝ))).map (fun ω i => a i * (ω i).toCircle) =
-      (volume : Measure (Fin n → AddCircle (1 : ℝ))).map (fun ω i => (ω i).toCircle) := by
-  let θ : Fin n → AddCircle (1 : ℝ) :=
-    fun i => (AddCircle.homeomorphCircle one_ne_zero).symm (a i)
-  have hmp :
-      MeasurePreserving (· + θ) (volume : Measure (Fin n → AddCircle (1 : ℝ))) volume :=
-    measurePreserving_add_right volume θ
-  have hfun : (fun ω : Fin n → AddCircle (1 : ℝ) => fun i => a i * (ω i).toCircle) =
-      (fun ω : Fin n → AddCircle (1 : ℝ) => fun i => (ω i).toCircle) ∘ (· + θ) := by
-    funext ω i
-    simp only [Function.comp_apply, Pi.add_apply, AddCircle.toCircle_add]
-    rw [← AddCircle.homeomorphCircle_apply one_ne_zero (θ i),
-      (AddCircle.homeomorphCircle one_ne_zero).apply_symm_apply, mul_comm]
-  have hmeas : Measurable (fun ω : Fin n → AddCircle (1 : ℝ) => fun i => (ω i).toCircle) := by
-    fun_prop
-  rw [hfun, ← Measure.map_map hmeas hmp.measurable, hmp.map_eq]
 
 /-- The Steinhaus moment is nonnegative. -/
 theorem steinhausMoment_nonneg {p : ℝ} {n : ℕ} (x : Fin n → E) :
@@ -184,8 +158,6 @@ theorem steinhausMoment_empty (p : ℝ) (x : Fin 0 → E) :
 @[simp]
 theorem steinhausMoment_single {p : ℝ} (hp : 0 < p) {n : ℕ} (i : Fin n) (v : E) :
     steinhausMoment p (Pi.single i v) = ‖v‖ := by
-  have : IsProbabilityMeasure (volume : Measure (AddCircle (1 : ℝ))) :=
-    ⟨UnitAddCircle.measure_univ⟩
   have hp0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
   have heq : eLpNorm (fun ω : Fin n → AddCircle (1 : ℝ) =>
         ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (Pi.single i v : Fin n → E) j)
@@ -193,9 +165,8 @@ theorem steinhausMoment_single {p : ℝ} (hp : 0 < p) {n : ℕ} (i : Fin n) (v :
       eLpNorm (fun _ : Fin n → AddCircle (1 : ℝ) => v) (ENNReal.ofReal p) volume := by
     refine eLpNorm_congr_norm_ae (continuous_steinhausSum _).aestronglyMeasurable
       aestronglyMeasurable_const (ae_of_all _ fun ω => ?_)
-    rw [Finset.sum_eq_single i (fun j _ hj => by simp [Pi.single_eq_of_ne hj])
-      (fun hi => absurd (Finset.mem_univ i) hi), Pi.single_eq_same, norm_smul,
-      AddCircle.fourier_apply, Circle.norm_coe, one_mul]
+    rw [Fintype.sum_eq_single i (fun j hj => by simp [Pi.single_eq_of_ne hj]),
+      Pi.single_eq_same, norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
   rw [steinhausMoment_def, heq, eLpNorm_const' _ hp0 ENNReal.ofReal_ne_top]
   simp [measure_univ]
 
@@ -287,9 +258,7 @@ unchanged. -/
 @[simp]
 theorem steinhausMoment_mul_unit_eq (p : ℝ) {n : ℕ} (u : Fin n → Circle) (x : Fin n → E) :
     steinhausMoment p (fun j => (u j : ℂ) • x j) = steinhausMoment p x := by
-  have hr : ∀ i : Fin n, AEMeasurable (fun ω : Fin n → AddCircle (1 : ℝ) => (ω i).toCircle)
-      volume := fun i => (by fun_prop : Measurable _).aemeasurable
-  have heq := eLpNorm_sum_mul_smul_eq_of_map_mul_eq hr (map_mul_toCircle_eq n) u x
+  have heq := (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_mul_smul_eq u x
     (ENNReal.ofReal p)
   simp_rw [steinhausMoment_def, AddCircle.fourier_one]
   have hlhs : (fun ω : Fin n → AddCircle (1 : ℝ) =>
@@ -305,10 +274,8 @@ does not increase the Steinhaus `p`-th moment for `1 ≤ p`. -/
 theorem steinhausMoment_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (c : Fin n → ℂ)
     (hc : ∀ j, ‖c j‖ ≤ 1) (x : Fin n → E) :
     steinhausMoment p (fun j => c j • x j) ≤ steinhausMoment p x := by
-  have hr : ∀ i : Fin n, AEMeasurable (fun ω : Fin n → AddCircle (1 : ℝ) => (ω i).toCircle)
-      volume := fun i => (by fun_prop : Measurable _).aemeasurable
   have hp1 : 1 ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
-  have hle := eLpNorm_sum_mul_smul_le_of_map_mul_eq hr (map_mul_toCircle_eq n) x hc hp1
+  have hle := (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_mul_smul_le x hc hp1
   have hlhs : (fun ω : Fin n → AddCircle (1 : ℝ) =>
       ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • (c j • x j)) =
       fun ω => ∑ j, (c j * ((ω j).toCircle : ℂ)) • x j := by
@@ -331,14 +298,14 @@ theorem steinhausMoment_update_smul_le {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : F
   have hupd : Function.update x j (c • x j) =
       fun i => Function.update (fun _ => (1 : ℂ)) j c i • x i := by
     ext i
-    by_cases hi : i = j
-    · subst hi; simp
-    · simp [Function.update_of_ne hi]
+    simp only [Function.update_apply]
+    split_ifs with h <;> simp [h]
   rw [hupd]
   refine steinhausMoment_smul_le hp _ (fun i => ?_) x
-  by_cases hi : i = j
-  · subst hi; simpa using hc
-  · simp [Function.update_of_ne hi]
+  simp only [Function.update_apply]
+  split_ifs
+  · exact hc
+  · simp
 
 /-- Each coordinate's norm is bounded by the Steinhaus `p`-th moment for `1 ≤ p`. -/
 theorem norm_le_steinhausMoment {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n → E) (i : Fin n) :
@@ -346,18 +313,16 @@ theorem norm_le_steinhausMoment {p : ℝ} (hp : 1 ≤ p) {n : ℕ} (x : Fin n �
   have hsingle : Pi.single i (x i) =
       fun j => (Pi.single i (1 : ℂ) : Fin n → ℂ) j • x j := by
     ext j
-    by_cases hj : j = i
-    · subst hj; simp
-    · simp [Pi.single_eq_of_ne hj]
+    simp only [Pi.single_apply]
+    split_ifs with h <;> simp [h]
   calc ‖x i‖
       = steinhausMoment p (Pi.single i (x i)) :=
         (steinhausMoment_single (lt_of_lt_of_le zero_lt_one hp) i (x i)).symm
     _ ≤ steinhausMoment p x := by
         rw [hsingle]
         refine steinhausMoment_smul_le hp _ (fun j => ?_) x
-        by_cases hj : j = i
-        · subst hj; simp
-        · simp [Pi.single_eq_of_ne hj]
+        simp only [Pi.single_apply]
+        split_ifs <;> simp
 
 /-- For `0 < p`, the Steinhaus `p`-th moment vanishes if and only if the family is zero. -/
 theorem steinhausMoment_eq_zero_iff {p : ℝ} (hp : 0 < p) {n : ℕ} {x : Fin n → E} :
@@ -391,8 +356,7 @@ theorem steinhausMoment_eq_zero_iff {p : ℝ} (hp : 0 < p) {n : ℕ} {x : Fin n 
         ((2⁻¹ : ℝ) : AddCircle (1 : ℝ)) j)) • x j = 0 := by
     simp only [sub_smul, Finset.sum_sub_distrib]
     rw [h0, h1, sub_self]
-  rw [Finset.sum_eq_single i (fun j _ hj => by simp [Function.update_of_ne hj])
-    (fun hi => absurd (Finset.mem_univ i) hi)] at hdiff
+  rw [Fintype.sum_eq_single i (fun j hj => by simp [Function.update_of_ne hj])] at hdiff
   simp only [Function.update_self, hzero, hhalf, sub_neg_eq_add] at hdiff
   have htwo : ((1 : ℂ) + 1) ≠ 0 := by norm_num
   simpa using (smul_eq_zero.1 hdiff).resolve_left htwo
@@ -440,15 +404,10 @@ theorem radBound_singleton (p : ℝ) (T : X →L[ℂ] Y) :
   let f : (Fin n → AddCircle (1 : ℝ)) → X := fun ω =>
     ∑ j, AddCircle.fourier (1 : ℤ) (ω j) • x j
   have hle : eLpNorm (fun ω => T (f ω)) (ENNReal.ofReal p) volume ≤
-      ENNReal.ofReal ‖T‖ * eLpNorm f (ENNReal.ofReal p) volume := by
-    have h1 : eLpNorm (fun ω => T (f ω)) (ENNReal.ofReal p) volume ≤
-        eLpNorm (‖T‖ • f) (ENNReal.ofReal p) volume :=
-      eLpNorm_mono_eNorm (T.continuous.comp (continuous_steinhausSum x)).aestronglyMeasurable
-        fun ω => by
-          rw [eNorm_le_iff_norm_le, Pi.smul_apply, norm_smul,
-            Real.norm_of_nonneg (norm_nonneg T)]
-          exact T.le_opNorm _
-    rwa [eLpNorm_const_smul, Real.eNorm_eq_ofReal (norm_nonneg T)] at h1
+      ENNReal.ofReal ‖T‖ * eLpNorm f (ENNReal.ofReal p) volume :=
+    eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+      (T.continuous.comp (continuous_steinhausSum x)).aestronglyMeasurable
+      (ae_of_all _ fun ω => T.le_opNorm (f ω)) _
   unfold steinhausMoment
   rw [hfun]
   have hne : ENNReal.ofReal ‖T‖ * eLpNorm f (ENNReal.ofReal p) volume ≠ ∞ :=
