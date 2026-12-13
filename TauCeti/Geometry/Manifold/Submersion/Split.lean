@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
@@ -258,26 +259,21 @@ theorem _root_.ContMDiffOn.exists_domChart_mem_maximalAtlas_of_surjective_mfderi
     hf.continuousAt.preimage_mem_nhds (chart_source_mem_nhds G (f x))
   let φ₀ := Φ.toOpenPartialHomeomorph.restrOpen V hV
   let φ := φ₀.transHomeomorph I.toHomeomorph.symm
-  have hIsymm : ContMDiff 𝓘(𝕜, E) I n I.symm :=
-    contMDiffOn_univ.1 (I.range_eq_univ ▸ I.contMDiffOn_symm)
-  have hφ : φ ∈ IsManifold.maximalAtlas I n M := by
-    apply OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn
-    · exact hIsymm.comp_contMDiffOn (Φ.contMDiffOn.mono inter_subset_left)
-    · exact (Φ.symm.contMDiffOn.mono inter_subset_left).comp I.contMDiff.contMDiffOn
-        (fun y hy ↦ hy)
+  have hφ : φ ∈ IsManifold.maximalAtlas I n M :=
+    φ₀.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas (Φ.contMDiffOn.mono inter_subset_left)
+      (Φ.symm.contMDiffOn.mono inter_subset_left)
   -- A fixed standard complement lets the pointwise constructions assemble globally.
   let K : D.ker ≃L[𝕜] (Fin (Module.finrank 𝕜 E - Module.finrank 𝕜 F) → 𝕜) :=
     ContinuousLinearEquiv.ofFinrankEq <| by
       rw [D.toLinearMap.finrank_ker_eq_sub_of_surjective hs, Module.finrank_fin_fun]
   refine ⟨φ, L.trans ((ContinuousLinearEquiv.refl 𝕜 F).prodCongr K), ⟨hxΦ, hxV⟩, hφ,
     fun y hy ↦ hVc hy.2, fun v hv ↦ ?_⟩
-  have hIv : I (I.symm v) = v := I.right_inv (I.range_eq_univ.symm ▸ mem_univ v)
-  have hv₀ : v ∈ φ₀.target := by simpa [φ, hIv, I.range_eq_univ] using hv
-  have hgv : g (φ₀.symm v) = v := hlocal.localInverse_right_inv hv₀.1
+  -- Extending `φ` cancels its final `I.symm`, recovering `φ₀`.
+  simp only [φ, OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm] at hv ⊢
+  have hgv : g (φ₀.symm v) = v := hlocal.localInverse_right_inv hv.1
   have hvL := congrArg (fun z ↦ (L z).1) hgv
-  -- Extending `φ` cancels its final `I.symm`, recovering `φ₀`; the first coordinate of `L g`
-  -- is exactly the target-chart expression for `f`.
-  simpa [g, c, extChartAt, φ, hIv] using hvL
+  -- The first coordinate of `L g` is exactly the target-chart expression for `f`.
+  simpa [g, c, extChartAt] using hvL
 
 /-- A map smooth on an open neighbourhood of a regular point has the submersion normal form,
 with the standard vector space of dimension `dim E - dim F` as complement. The source model is

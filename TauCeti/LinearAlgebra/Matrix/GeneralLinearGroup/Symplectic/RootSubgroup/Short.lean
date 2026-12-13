@@ -98,7 +98,7 @@ private theorem differenceShortRoot_mem {i j : Fin m} (hij : i ≠ j) (c : R) :
     (Sum.inr j) (Sum.inr i) (Sum.inr_injective.ne hij.symm) (-c)
   rw [hfirst, hsecond, GLSymplectic.mem_iff_mem_symplecticGroup]
   rw [coe_differenceShortRootTransvectionUnits hij c]
-  apply SymplecticGroup.fromBlocks_diagonal_mem
+  apply SymplecticGroup.fromBlocks_diagonal_mem_iff.mpr
   simpa [Matrix.transvection] using
     Matrix.transvection_mul_transvection_same j i hij.symm c (-c)
 
@@ -124,7 +124,7 @@ private theorem positiveSumShortRoot_mem {i j : Fin m} (c : R) :
     cases a <;> cases b <;>
       simp [Matrix.single, Matrix.fromBlocks, Matrix.one_apply, add_comm]
   rw [hmatrix]
-  exact SymplecticGroup.fromBlocks_upper_mem
+  exact SymplecticGroup.fromBlocks_upper_mem_iff.mpr
     (by simp [Matrix.transpose_add, Matrix.transpose_single, add_comm])
 
 private theorem negativeSumShortRoot_mem {i j : Fin m} (c : R) :
@@ -149,7 +149,7 @@ private theorem negativeSumShortRoot_mem {i j : Fin m} (c : R) :
     cases a <;> cases b <;>
       simp [Matrix.single, Matrix.fromBlocks, Matrix.one_apply, add_comm]
   rw [hmatrix]
-  exact SymplecticGroup.fromBlocks_lower_mem
+  exact SymplecticGroup.fromBlocks_lower_mem_iff.mpr
     (by simp [Matrix.transpose_add, Matrix.transpose_single, add_comm])
 
 /-- The one-parameter subgroup attached to the short root `eᵢ-eⱼ`. -/
