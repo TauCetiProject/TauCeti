@@ -398,15 +398,16 @@ theorem tendsto_quantile_of_continuousWithinAt {ι : Type*} {l : Filter ι}
     exact ((Measure.quantile_le_iff (μ i) hu.1 hu.2).2 hi.le).trans_lt hzy
 
 /-- Pointwise CDF convergence on a dense set gives almost-everywhere quantile convergence along
-an arbitrary filter at the levels in the open unit interval. -/
+an arbitrary filter at the levels in the open unit interval. The level measure has null
+singletons. -/
 theorem ae_tendsto_quantile_of_tendsto_cdf {ι : Type*} {l : Filter ι}
-    (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ} (hD : Dense D)
-    (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x))) :
-    ∀ᵐ u ∂(volume.restrict (Ioo (0 : ℝ) 1)),
+    (ρ : Measure ℝ) [NullSingletonClass ρ] (μ : ι → Measure ℝ) (ν : Measure ℝ) {D : Set ℝ}
+    (hD : Dense D) (hcdf : ∀ x ∈ D, Tendsto (fun i ↦ cdf (μ i) x) l (𝓝 (cdf ν x))) :
+    ∀ᵐ u ∂(ρ.restrict (Ioo (0 : ℝ) 1)),
       Tendsto (fun i ↦ (μ i).quantile u) l (𝓝 (ν.quantile u)) := by
   filter_upwards [ae_restrict_mem measurableSet_Ioo,
     (Measure.monotoneOn_quantile ν).countable_not_continuousWithinAt.ae_notMem
-      (volume.restrict (Ioo (0 : ℝ) 1))] with u hu hg
+      (ρ.restrict (Ioo (0 : ℝ) 1))] with u hu hg
   apply tendsto_quantile_of_continuousWithinAt μ ν hD hcdf hu
   by_contra hc
   exact hg ⟨hu, hc⟩
