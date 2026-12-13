@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 public import TauCeti.NumberTheory.LocalField.Topology
+public import TauCeti.NumberTheory.LocalField.Units.Haar.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
@@ -105,5 +106,20 @@ theorem haarMeasure_integralUnits_eq_map_restrictedHaar
       (isOpen_integralUnits R K).measurableSet, ← preimage_unitsContinuousMulEquiv_box,
     ← Set.preimage_comp]
   simp [hμ]
+
+/-- The Haar measure on the finite ideles giving `Ôˣ` mass one assigns to any box whose
+factors are `𝒪_vˣ` outside a finite set the product of the normalized local masses. -/
+theorem haarMeasure_preimage_box {C : ∀ v : HeightOneSpectrum R, Set (v.adicCompletion K)ˣ}
+    (hC : ∀ᶠ v in Filter.cofinite, C v = (Submonoid.ofClass (v.adicCompletionIntegers K)).units) :
+    haarMeasure (integralUnitsPositiveCompacts R K) (unitsContinuousMulEquiv R K ⁻¹' box C) =
+      ∏ᶠ v, unitsHaar (v.adicCompletion K) (C v) := by
+  have hμ (w : HeightOneSpectrum R) :
+      unitsHaar (w.adicCompletion K) (Submonoid.ofClass (w.adicCompletionIntegers K)).units =
+        1 := by
+    rw [units_adicCompletionIntegers_eq_unitFiltration_zero, unitsHaar_unitFiltration_zero]
+  have he : MeasurableEmbedding (unitsContinuousMulEquiv R K).symm :=
+    (unitsContinuousMulEquiv R K).symm.toHomeomorph.measurableEmbedding
+  rw [haarMeasure_integralUnits_eq_map_restrictedHaar R K _ hμ, he.map_apply, ← Set.preimage_comp,
+    ContinuousMulEquiv.self_comp_symm, Set.preimage_id, restrictedHaar_box_eq_finprod _ _ _ hC]
 
 end IsDedekindDomain.FiniteAdeleRing
