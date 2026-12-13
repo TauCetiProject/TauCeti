@@ -130,6 +130,28 @@ theorem baseChange_divFrobenius_oneTmul (x : D.submodule) :
   rw [← tildeEquiv_mk₁, ← f.tildeBaseChange_oneTmul_mk₁, baseChange_tildeEquiv_tildeBaseChange,
     ExtendScalars.map_oneTmul, hom_ofHom, LinearEquiv.coe_toLinearMap, tildeEquiv_mk₁]
 
+/-- A map of normal pairs out of the base change commutes with `Ψ` once it commutes with the
+divided Frobenius on the elements `1 ⊗ x` and with the Frobenius on the elements `1 ⊗ y`: these
+generate `τ M₁'` (`TauCeti.DisplayFrame.Hom.tilde_hom_ext`). -/
+theorem comp_baseChange_tildeEquiv_eq_of_oneTmul {D' : F'.Display} (e : D.baseChange f →ₗ[S'] D')
+    (he : (D.baseChange f).submodule ≤ D'.submodule.comap e)
+    (h₁ : ∀ x : D.submodule, e (ExtendScalars.oneTmul _ (of S D) (D.divFrobenius x)) =
+      D'.divFrobenius ⟨e (ExtendScalars.oneTmul _ (of S D) x),
+        he (oneTmul_mem_extendScalarsFiltration x.property)⟩)
+    (h : ∀ y : D, e (ExtendScalars.oneTmul _ (of S D) (D.frobenius y)) =
+      D'.frobenius (e (ExtendScalars.oneTmul _ (of S D) y))) :
+    e ∘ₗ (D.baseChange f).tildeEquiv.toLinearMap =
+      D'.tildeEquiv.toLinearMap ∘ₗ Tilde.map F' e he :=
+  f.tilde_hom_ext D.toNormalPair
+    (fun x ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, Tilde.map_mk₁, tildeEquiv_mk₁, tildeEquiv_mk₁,
+        baseChange_divFrobenius_oneTmul, h₁])
+    (fun y ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.coe_toLinearMap, Tilde.map_mk, tildeEquiv_mk, tildeEquiv_mk,
+        baseChange_frobenius_oneTmul, h])
+
 /-! ### Functoriality -/
 
 variable {D} {D' : F.Display}
@@ -139,24 +161,14 @@ map. -/
 def Hom.baseChange (g : D ⟶ D') : D.baseChange f ⟶ D'.baseChange f where
   toLinearMap := ((ModuleCat.extendScalars f.toRingHom).map (ofHom g.toLinearMap)).hom
   le_comap := extendScalarsFiltration_le_comap g.toLinearMap g.le_comap
-  comp_tildeEquiv := by
-    refine f.tilde_hom_ext D.toNormalPair (fun x ↦ ?_) (fun y ↦ ?_)
-    · have hx : (⟨((ModuleCat.extendScalars f.toRingHom).map (ofHom g.toLinearMap)).hom
-            (ExtendScalars.oneTmul _ (of S D) x), extendScalarsFiltration_le_comap g.toLinearMap
-              g.le_comap (oneTmul_mem_extendScalarsFiltration x.property)⟩ :
-            (D'.baseChange f).submodule) =
-          ⟨ExtendScalars.oneTmul _ (of S D') (g.toLinearMap x),
-            oneTmul_mem_extendScalarsFiltration (g.le_comap x.property)⟩ :=
-        Subtype.ext (ExtendScalars.map_oneTmul _ (ofHom g.toLinearMap) _)
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.coe_toLinearMap, Tilde.map_mk₁, tildeEquiv_mk₁, tildeEquiv_mk₁,
-        baseChange_divFrobenius_oneTmul, hx, ExtendScalars.map_oneTmul, hom_ofHom,
-        Hom.map_divFrobenius]
-      exact (D'.baseChange_divFrobenius_oneTmul f _).symm
-    · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.coe_toLinearMap, Tilde.map_mk, tildeEquiv_mk, tildeEquiv_mk,
-        baseChange_frobenius_oneTmul, ExtendScalars.map_oneTmul, hom_ofHom,
-        ExtendScalars.map_oneTmul, hom_ofHom, Hom.map_frobenius, baseChange_frobenius_oneTmul]
+  comp_tildeEquiv := comp_baseChange_tildeEquiv_eq_of_oneTmul D f (D' := D'.baseChange f) _ _
+    (fun x ↦ by
+      rw [ExtendScalars.map_oneTmul, hom_ofHom, Hom.map_divFrobenius,
+        ← baseChange_divFrobenius_oneTmul]
+      exact congrArg _ (Subtype.ext (ExtendScalars.map_oneTmul _ (ofHom g.toLinearMap) _).symm))
+    (fun y ↦ by
+      rw [ExtendScalars.map_oneTmul, hom_ofHom, ExtendScalars.map_oneTmul, hom_ofHom,
+        Hom.map_frobenius, baseChange_frobenius_oneTmul])
 
 @[simp]
 theorem Hom.baseChange_toLinearMap (g : D ⟶ D') :
@@ -201,17 +213,11 @@ def baseChangeId : baseChangeFunctor (DisplayFrame.Hom.id F) ≅ 𝟭 F.Display 
           ((ModuleCat.extendScalarsId S).hom_inv_id_app (of S D)))
         inv_hom_id := NormalPair.hom_ext (congrArg ModuleCat.Hom.hom
           ((ModuleCat.extendScalarsId S).inv_hom_id_app (of S D))) }
-      (by
-        refine (DisplayFrame.Hom.id F).tilde_hom_ext D.toNormalPair (fun x ↦ ?_) (fun y ↦ ?_)
-        · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            LinearEquiv.coe_toLinearMap, Tilde.map_mk₁, tildeEquiv_mk₁, tildeEquiv_mk₁,
-            baseChange_divFrobenius_oneTmul, extendScalarsId_hom_app_oneTmul]
-          exact congrArg D.divFrobenius
-            (Subtype.ext (extendScalarsId_hom_app_oneTmul (of S D) x).symm)
-        · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            LinearEquiv.coe_toLinearMap, Tilde.map_mk, tildeEquiv_mk, tildeEquiv_mk,
-            baseChange_frobenius_oneTmul, extendScalarsId_hom_app_oneTmul,
-            extendScalarsId_hom_app_oneTmul]))
+      (comp_baseChange_tildeEquiv_eq_of_oneTmul D (DisplayFrame.Hom.id F) (D' := D) _ _
+        (fun x ↦ by
+          rw [extendScalarsId_hom_app_oneTmul]
+          exact congrArg _ (Subtype.ext (extendScalarsId_hom_app_oneTmul (of S D) x).symm))
+        (fun y ↦ by rw [extendScalarsId_hom_app_oneTmul, extendScalarsId_hom_app_oneTmul])))
     fun g ↦ hom_ext <| by
       rw [comp_toLinearMap, comp_toLinearMap, isoMk_hom_toLinearMap, isoMk_hom_toLinearMap]
       exact congrArg ModuleCat.Hom.hom
@@ -246,20 +252,16 @@ def baseChangeComp : baseChangeFunctor (g.comp f) ≅ baseChangeFunctor f ⋙ ba
           ((ModuleCat.extendScalarsComp f.toRingHom g.toRingHom).hom_inv_id_app (of S D)))
         inv_hom_id := NormalPair.hom_ext (congrArg ModuleCat.Hom.hom
           ((ModuleCat.extendScalarsComp f.toRingHom g.toRingHom).inv_hom_id_app (of S D))) }
-      (by
-        refine (g.comp f).tilde_hom_ext D.toNormalPair (fun x ↦ ?_) (fun y ↦ ?_)
-        · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            LinearEquiv.coe_toLinearMap, Tilde.map_mk₁, tildeEquiv_mk₁, tildeEquiv_mk₁,
-            baseChange_divFrobenius_oneTmul,
-            extendScalarsComp_hom_app_oneTmul, ← baseChange_divFrobenius_oneTmul D f,
+      (comp_baseChange_tildeEquiv_eq_of_oneTmul D (g.comp f)
+        (D' := (D.baseChange f).baseChange g) _ _
+        (fun x ↦ by
+          rw [extendScalarsComp_hom_app_oneTmul, ← baseChange_divFrobenius_oneTmul D f,
             ← baseChange_divFrobenius_oneTmul (D.baseChange f) g]
           exact congrArg _ (Subtype.ext
-            (extendScalarsComp_hom_app_oneTmul f.toRingHom g.toRingHom (of S D) x).symm)
-        · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-            LinearEquiv.coe_toLinearMap, Tilde.map_mk, tildeEquiv_mk, tildeEquiv_mk,
-            baseChange_frobenius_oneTmul,
-            extendScalarsComp_hom_app_oneTmul, extendScalarsComp_hom_app_oneTmul,
-            baseChange_frobenius_oneTmul, baseChange_frobenius_oneTmul]))
+            (extendScalarsComp_hom_app_oneTmul f.toRingHom g.toRingHom (of S D) x).symm))
+        (fun y ↦ by
+          rw [extendScalarsComp_hom_app_oneTmul, extendScalarsComp_hom_app_oneTmul,
+            baseChange_frobenius_oneTmul, baseChange_frobenius_oneTmul])))
     fun h ↦ hom_ext <| by
       rw [comp_toLinearMap, comp_toLinearMap, isoMk_hom_toLinearMap, isoMk_hom_toLinearMap]
       exact congrArg ModuleCat.Hom.hom
