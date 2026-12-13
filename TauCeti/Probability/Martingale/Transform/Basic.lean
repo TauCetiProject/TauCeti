@@ -255,6 +255,52 @@ theorem eLpNorm_scalarTransform_sub_le (hp : 1 ≤ p) (v w : ℕ → Ω → 𝕜
 
 end Lp
 
+section PhaseApproximation
+
+variable [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {m : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ≥0∞}
+
+/-- If all path values through time `n` are within `δ` in Lᵖ, their transforms by the
+same deterministic coefficients of norm at most one are within `(1 + 2 * n) * δ`.
+No martingale or measurability assumptions are needed. -/
+theorem eLpNorm_scalarTransform_sub_le_of_norm_le_one {f g : ℕ → Ω → E} (hp : 1 ≤ p)
+    (n : ℕ) (c : ℕ → 𝕜) (hc : ∀ j ≤ n, ‖c j‖ ≤ 1) {δ : ℝ≥0∞}
+    (herr : ∀ j ≤ n, eLpNorm (f j - g j) p μ ≤ δ) :
+    eLpNorm (scalarTransform (fun j _ ↦ c j) f n -
+      scalarTransform (fun j _ ↦ c j) g n) p μ ≤ (1 + 2 * n) * δ := by
+  have hnorm (j : ℕ) (hj : j ≤ n) (u : Ω → E) :
+      eLpNorm (c j • u) p μ ≤ eLpNorm u p μ := by
+    rw [eLpNorm_const_smul, eNorm_eq_nnNorm]
+    have he : ‖c j‖₊ ≤ 1 := hc j hj
+    calc
+      _ ≤ (1 : ℝ≥0∞) * eLpNorm u p μ := mul_le_mul' (by exact_mod_cast he) le_rfl
+      _ = _ := one_mul _
+  have hinit : eLpNorm ((fun _ : Ω ↦ c 0) • f 0 - (fun _ : Ω ↦ c 0) • g 0) p μ ≤ δ := by
+    have heq : (fun _ : Ω ↦ c 0) • f 0 - (fun _ : Ω ↦ c 0) • g 0 =
+        c 0 • (f 0 - g 0) := by ext ω; simp [smul_sub]
+    rw [heq]
+    exact (hnorm 0 (Nat.zero_le n) _).trans (herr 0 (Nat.zero_le n))
+  have hstep (j : ℕ) (hj : j ∈ Finset.range n) :
+      eLpNorm ((fun _ : Ω ↦ c (j + 1)) • (f (j + 1) - f j) -
+        (fun _ : Ω ↦ c (j + 1)) • (g (j + 1) - g j)) p μ ≤ δ + δ := by
+    have hjn := Finset.mem_range.mp hj
+    have heq : (fun _ : Ω ↦ c (j + 1)) • (f (j + 1) - f j) -
+        (fun _ : Ω ↦ c (j + 1)) • (g (j + 1) - g j) =
+        c (j + 1) • ((f (j + 1) - g (j + 1)) - (f j - g j)) := by
+      ext ω
+      simp only [Pi.sub_apply, Pi.smul_apply, Pi.smul_apply', smul_sub]
+      abel
+    rw [heq]
+    exact (hnorm (j + 1) (by omega) _).trans
+      ((eLpNorm_sub_le hp).trans (add_le_add (herr _ (by omega)) (herr _ (by omega))))
+  calc
+    _ ≤ δ + ∑ _j ∈ Finset.range n, (δ + δ) :=
+      (eLpNorm_scalarTransform_sub_le hp _ _ f g n).trans
+        (add_le_add hinit (Finset.sum_le_sum hstep))
+    _ = _ := by simp [Finset.sum_const, nsmul_eq_mul]; ring
+
+end PhaseApproximation
+
 /-- A martingale's scalar transform agrees almost everywhere with the transform reconstructed
 from a terminal value at any later time. Coefficients need not be predictable. -/
 theorem _root_.MeasureTheory.Martingale.ae_scalarTransform_condExp_eq
