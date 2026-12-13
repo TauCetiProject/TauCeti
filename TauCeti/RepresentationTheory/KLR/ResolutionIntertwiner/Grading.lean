@@ -59,6 +59,11 @@ left. Each letter sees the colours transported by its suffix. -/
 def resolutionIntertwinerWordDegree (ω : List (Fin (n - 1))) (i : Fin n → I) : ℤ :=
   coloredWordDegree A.resolutionIntertwinerDegree ω i
 
+/-- Intertwiner word degrees are the colour-tracking sum of local intertwiner degrees. -/
+theorem resolutionIntertwinerWordDegree_def (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    A.resolutionIntertwinerWordDegree ω i = coloredWordDegree A.resolutionIntertwinerDegree ω i :=
+  (rfl)
+
 @[simp]
 theorem resolutionIntertwinerWordDegree_nil (i : Fin n → I) :
     A.resolutionIntertwinerWordDegree [] i = 0 :=
