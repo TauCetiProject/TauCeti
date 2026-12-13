@@ -8,7 +8,6 @@ module
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 public import TauCeti.Analysis.Sobolev.Wkp.FiniteCover
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Module.OfLE
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.AEZeroOff
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Chart.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContMDiffSection
