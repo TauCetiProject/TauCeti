@@ -5,7 +5,9 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Combinatorics.Young.FrobeniusCoordinates
+public import TauCeti.Combinatorics.Young.Frobenius.Coordinates
+import TauCeti.Combinatorics.Young.Frobenius.Sets
+import TauCeti.Data.Finset.Threshold
 
 /-!
 # The symmetric Young diagram with given diagonal arms
@@ -48,32 +50,11 @@ namespace YoungDiagram
 private def armCount (T : Finset ℕ) (e : ℕ) : ℕ :=
   #{t ∈ T | e ≤ t}
 
-/-- Lowering the threshold from `y` to `x` increases `armCount` by at most `y - x`. -/
-private theorem armCount_le_add (T : Finset ℕ) (x y : ℕ) :
-    armCount T x ≤ armCount T y + (y - x) := by
-  rw [armCount, armCount, ← Nat.card_Ico]
-  calc #{t ∈ T | x ≤ t} ≤ #({t ∈ T | y ≤ t} ∪ Ico x y) := card_le_card fun t ht ↦ by
-        obtain ⟨htT, hxt⟩ := mem_filter.mp ht
-        rw [mem_union, mem_filter, mem_Ico]
-        by_cases hyt : y ≤ t
-        exacts [Or.inl ⟨htT, hyt⟩, Or.inr ⟨hxt, by omega⟩]
-    _ ≤ _ := card_union_le _ _
-
 /-- If every element of `T` is below `e`, then `armCount T e = 0`. -/
 private theorem armCount_eq_zero {T : Finset ℕ} {e : ℕ} (h : ∀ t ∈ T, t < e) :
     armCount T e = 0 := by
   rw [armCount, card_eq_zero, filter_eq_empty_iff]
   exact fun t ht ↦ Nat.not_le.mpr (h t ht)
-
-/-- `armCount T e = armCount T (e + 1) + [e ∈ T]`. -/
-private theorem armCount_eq_armCount_succ_add (T : Finset ℕ) (e : ℕ) :
-    armCount T e = armCount T (e + 1) + if e ∈ T then 1 else 0 := by
-  have h : {t ∈ T | e ≤ t} = {t ∈ T | e + 1 ≤ t} ∪ {t ∈ T | t = e} := by
-    ext t
-    simp only [mem_filter, mem_union, ← and_or_left]
-    exact and_congr_right fun _ ↦ by omega
-  rw [armCount, armCount, h, card_union_of_disjoint (disjoint_filter.mpr fun _ _ _ ↦ by omega),
-    filter_eq', apply_ite card, card_singleton, card_empty]
 
 /-- The symmetric Young diagram with Frobenius coordinates `(T | T)`: its diagonal hooks have arm
 and leg lengths the elements of `T`. A cell `(i, j)` belongs to it when
@@ -84,7 +65,9 @@ def ofArms (T : Finset ℕ) : YoungDiagram where
   isLowerSet a b hba ha := by
     rw [mem_coe, mem_filter, mem_product, mem_range, mem_range] at ha ⊢
     obtain ⟨hb1, hb2⟩ := Prod.mk_le_mk.mp hba
-    have := armCount_le_add T (max a.1 a.2 - min a.1 a.2) (max b.1 b.2 - min b.1 b.2)
+    unfold armCount at ha ⊢
+    have := card_filter_le_le_card_filter_le_add T
+      (max a.1 a.2 - min a.1 a.2) (max b.1 b.2 - min b.1 b.2)
     omega
 
 private theorem mem_ofArms_iff {T : Finset ℕ} {c : ℕ × ℕ} :
@@ -122,13 +105,11 @@ private theorem mem_ofArms_add {T : Finset ℕ} {i e : ℕ} :
 /-- The map `T ↦ ofArms T` is injective. -/
 theorem ofArms_injective : Function.Injective ofArms := by
   intro T T' h
-  have hc (e : ℕ) : armCount T e = armCount T' e :=
-    eq_of_forall_lt_iff fun i ↦ by rw [← mem_ofArms_add, ← mem_ofArms_add, h]
-  ext t
-  have h1 := armCount_eq_armCount_succ_add T t
-  have h2 := armCount_eq_armCount_succ_add T' t
-  rw [hc, hc] at h1
-  split_ifs at h1 h2 <;> simp_all
+  apply eq_of_forall_card_filter_le_eq
+  intro e
+  exact eq_of_forall_lt_iff fun i ↦ by
+    change i < armCount T e ↔ i < armCount T' e
+    rw [← mem_ofArms_add, ← mem_ofArms_add, h]
 
 /-- The symmetric diagram with no diagonal arms is empty. -/
 @[simp]
@@ -152,55 +133,14 @@ private theorem toFinset_map_fst_frobeniusCoordinates (μ : YoungDiagram) :
   ext t
   simp [mem_frobeniusCoordinates]
 
-/-- The diagonal arm lengths at least `e` correspond to the diagonal cells with arm length at
-least `e`, since the arm lengths strictly decrease down the diagonal. -/
-private theorem card_filter_image_armLength (μ : YoungDiagram) (e : ℕ) :
-    #{t ∈ (range μ.durfeeSize).image (fun k ↦ armLength μ (k, k)) | e ≤ t} =
-      #{k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} := by
-  rw [filter_image, card_image_of_injOn]
-  apply μ.strictAntiOn_armLength_diag.injOn.mono
-  intro k hk
-  exact mem_range.mp (mem_filter.mp hk).1
-
-/-- The diagonal cells with arm length at least `e` are those above a cutoff, since the arm
-lengths decrease down the diagonal. -/
-private theorem lt_card_filter_armLength_iff (μ : YoungDiagram) {i e : ℕ} :
-    i < #{k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} ↔
-      i < μ.durfeeSize ∧ e ≤ armLength μ (i, i) := by
-  constructor
-  · intro h
-    by_contra hne
-    have hsub : {k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} ⊆ range i := by
-      intro k hk
-      rw [mem_filter, mem_range] at hk
-      rw [mem_range]
-      by_contra hki
-      exact hne ⟨by omega, hk.2.trans (μ.strictAntiOn_armLength_diag.antitoneOn
-        (Set.mem_Iio.mpr (by omega)) hk.1 (by omega))⟩
-    have := card_le_card hsub
-    rw [card_range] at this
-    omega
-  · rintro ⟨hi, he⟩
-    have hsub : range (i + 1) ⊆ {k ∈ range μ.durfeeSize | e ≤ armLength μ (k, k)} := by
-      intro k hk
-      rw [mem_range] at hk
-      rw [mem_filter, mem_range]
-      exact ⟨by omega, he.trans (μ.strictAntiOn_armLength_diag.antitoneOn
-        (Set.mem_Iio.mpr (by omega)) hi (by omega))⟩
-    have := card_le_card hsub
-    rw [card_range] at this
-    omega
-
 /-- A symmetric Young diagram is the symmetric diagram whose diagonal arms are its arm
 coordinates. -/
 theorem ofArms_toFinset_map_fst_frobeniusCoordinates {μ : YoungDiagram} (hμ : μ.transpose = μ) :
     ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset = μ := by
   have key (i e : ℕ) :
       (i, i + e) ∈ ofArms (μ.frobeniusCoordinates.map Prod.fst).toFinset ↔ (i, i + e) ∈ μ := by
-    rw [toFinset_map_fst_frobeniusCoordinates, mem_ofArms_add, armCount,
-      card_filter_image_armLength, lt_card_filter_armLength_iff,
-      μ.mk_mem_iff_of_le (Nat.le_add_right i e)]
-    exact and_congr_right fun _ ↦ by omega
+    rw [toFinset_map_fst_frobeniusCoordinates, ← frobeniusArms_eq_image_armLength,
+      mem_ofArms_add, armCount, μ.mk_add_mem_iff_lt_card_filter_frobeniusArms]
   refine SetLike.ext fun ⟨i, j⟩ ↦ ?_
   rcases le_total i j with h | h
   · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h

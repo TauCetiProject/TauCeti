@@ -121,7 +121,7 @@ decrease. -/
 @[simp]
 theorem card_frobeniusArms (μ : YoungDiagram) : #(frobeniusArms μ) = μ.durfeeSize := by
   rw [frobeniusArms_eq_image_armLength,
-    card_image_of_injOn (by rw [coe_range]; exact μ.injOn_armLength_diag), card_range]
+    card_image_of_injOn (by rw [coe_range]; exact μ.strictAntiOn_armLength_diag.injOn), card_range]
 
 /-- There are `durfeeSize μ` Frobenius legs. -/
 @[simp]
@@ -133,7 +133,7 @@ and the legs `B` of `μ`. -/
 theorem card_eq_sum_frobeniusArms_add_sum_frobeniusLegs (μ : YoungDiagram) :
     μ.card = ∑ a ∈ frobeniusArms μ, a + ∑ b ∈ frobeniusLegs μ, b + #(frobeniusArms μ) := by
   rw [card_frobeniusArms, frobeniusArms_eq_image_armLength, frobeniusLegs_eq_image_legLength,
-    sum_image (by rw [coe_range]; exact μ.injOn_armLength_diag),
+    sum_image (by rw [coe_range]; exact μ.strictAntiOn_armLength_diag.injOn),
     sum_image (by rw [coe_range]; exact μ.injOn_legLength_diag),
     card_eq_durfeeSize_add_sum_armLength_add_sum_legLength]
   omega
@@ -146,7 +146,8 @@ theorem mk_add_mem_iff_lt_card_filter_frobeniusArms (μ : YoungDiagram) (i t : �
     (i, i + t) ∈ μ ↔ i < #{a ∈ frobeniusArms μ | t ≤ a} := by
   have hcard : #{a ∈ frobeniusArms μ | t ≤ a} = #{k ∈ range μ.durfeeSize | (k, k + t) ∈ μ} := by
     rw [frobeniusArms_eq_image_armLength, filter_image, card_image_of_injOn
-      (μ.injOn_armLength_diag.mono fun k hk ↦ Set.mem_Iio.2 (mem_range.1 (mem_filter.1 hk).1))]
+      (μ.strictAntiOn_armLength_diag.injOn.mono fun k hk ↦
+        Set.mem_Iio.2 (mem_range.1 (mem_filter.1 hk).1))]
     refine congrArg card (filter_congr fun k hk ↦ ?_)
     rw [mk_mem_iff_of_le μ (Nat.le_add_right k t)]
     simp only [mem_range.1 hk, true_and]
