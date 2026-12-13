@@ -30,6 +30,11 @@ for set and probability integrals.
 * `MeasureTheory.integral_comp_comm_of_addMonoidHomClass` is the same statement for a bundled
   continuous additive homomorphism of any class.
 
+## Completeness
+
+* `MeasureTheory.completeSpace_of_integral_ne_zero`: a nonzero Bochner integral forces the target
+  space to be complete.
+
 ## Bounded multipliers
 
 * `MeasureTheory.norm_integral_smul_le_of_support_subset`: a multiplier `g` bounded by `K` on a
@@ -48,6 +53,9 @@ for set and probability integrals.
   assumption.
 * `TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le` bounds the norm of an integral by any
   real bound on the `L¹` norm of the integrand.
+* `TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero`: a function `g` of
+  integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`, with no
+  integrability assumption.
 
 ## Finite averages and weighted double sums
 
@@ -237,6 +245,13 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
 
 namespace MeasureTheory
+
+/-- A Bochner integral with a nonzero value forces the target space to be complete, since the
+Bochner integral vanishes on an incomplete space. -/
+theorem completeSpace_of_integral_ne_zero {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {f : α → E}
+    (h : ∫ x, f x ∂μ ≠ 0) : CompleteSpace E :=
+  by_contra fun hE ↦ h (integral_of_not_completeSpace hE)
 
 /-- An almost-everywhere real upper bound for a nonnegative extended-valued function plus an
 integrable real function also bounds the sum of their integrals under a probability measure. -/
@@ -535,6 +550,26 @@ theorem norm_integral_le_of_eLpNorm_one_le {α E : Type*} [MeasurableSpace α] {
   have h1 := eNorm_integral_le_lintegral_eNorm (μ := μ) f
   rw [← ofReal_norm] at h1
   exact (ENNReal.ofReal_le_ofReal_iff hε).1 (h1.trans (lintegral_eNorm_le_eLpNorm_one.trans h))
+
+/-- A function `g` of integral zero lies at `L¹` distance at least `‖∫ f‖` from every function `f`.
+No integrability is assumed: if `f - g` is not integrable its `L¹` norm is infinite, and otherwise
+`f` and `g` are both integrable or both not. -/
+theorem eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {f g : α → E}
+    (hg : ∫ x, g x ∂μ = 0) : ‖∫ x, f x ∂μ‖ₑ ≤ eLpNorm (f - g) 1 μ := by
+  by_cases hfg : Integrable (f - g) μ
+  · by_cases hgi : Integrable g μ
+    · have hfi : Integrable f μ := by simpa using hfg.add hgi
+      have h : ∫ x, f x ∂μ = ∫ x, (f - g) x ∂μ := by
+        rw [Pi.sub_def, integral_sub hfi hgi, hg, sub_zero]
+      rw [h]
+      exact (eNorm_integral_le_lintegral_eNorm _).trans lintegral_eNorm_le_eLpNorm_one
+    · have hfi : ¬Integrable f μ := fun hfi ↦ hgi (by simpa using hfi.sub hfg)
+      simp [integral_undef hfi]
+  · rw [← memLp_one_iff_integrable, memLp_iff_eLpNorm_of_pos zero_lt_one, not_lt,
+      top_le_iff] at hfg
+    rw [hfg]
+    exact le_top
 
 /-- An even function obtained by composing with absolute value is integrable on the whole real
 line whenever the original function is integrable on the positive half-line, for any
