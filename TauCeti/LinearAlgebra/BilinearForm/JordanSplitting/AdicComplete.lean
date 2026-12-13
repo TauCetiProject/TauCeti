@@ -140,10 +140,11 @@ theorem IsJordanSplitting.equivalent_of_dvd_sub [IsAdicComplete (Ideal.span {π}
     (φ' : M' →ₗ[R] M) (h₁' : ∀ x y, π ^ (j + 1) ∣ B' x y - B (φ' x) (φ' y))
     (h₂' : ∀ x, 2 * π ^ (j + 1) ∣ B' x x - B (φ' x) (φ' x)) :
     B.Equivalent B' := by
-  obtain ⟨ι, _, _, b, H, hH, hHs, hHd⟩ := h.exists_basis_toMatrix_mul_eq hB hπ h2 htop heven
-  obtain ⟨ι', _, _, b', H', hH', hH's, hH'd⟩ :=
+  obtain ⟨ι, _, _, b, H, hH, -, hHd⟩ := h.exists_basis_toMatrix_mul_eq hB hπ h2 htop heven
+  obtain ⟨ι', _, _, b', H', hH', -, hH'd⟩ :=
     h'.exists_basis_toMatrix_mul_eq hB' hπ h2 htop' heven'
-  exact hB.equivalent_of_dvd_sub π hπ hB' b b' hH hHs hHd hH' hH's hH'd φ' h₁' h₂' φ h₁ h₂
+  exact hB.equivalent_of_dvd_sub π (pow_mem (mem_nonZeroDivisors_of_ne_zero hπ) j) hB'
+    b b' hH hHd hH' hH'd φ' h₁' h₂' φ h₁ h₂
 
 end Domain
 
@@ -251,8 +252,8 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Iic_of_equivalent [IsDomain 
     rw [← ε.symm.map_app, ← ε.symm.map_app, hB.eq]⟩
   have heven' := h.forall_two_mul_pow_dvd_of_equivalent h' hBB' hπ' h2 heven
   have hnext' := h.forall_two_mul_pow_dvd_of_equivalent h' hBB' hπ' h2 hnext
-  obtain ⟨ι, _, _, b, H, hH, hHs, hHd⟩ := h.exists_basis_restrict_biSup_Iic hB hπ j
-  obtain ⟨ι', _, _, b', H', hH', hH's, hH'd⟩ := h'.exists_basis_restrict_biSup_Iic hB' hπ j
+  obtain ⟨ι, _, _, b, H, hH, -, hHd⟩ := h.exists_basis_restrict_biSup_Iic hB hπ j
+  obtain ⟨ι', _, _, b', H', hH', -, hH'd⟩ := h'.exists_basis_restrict_biSup_Iic hB' hπ j
   -- Projecting along the constituents of index above `j` gives approximate isometries.
   have hproj (x y : M) := h.pow_succ_dvd_sub_apply_projectionOnto j x y
   have hproj₂ := h.two_mul_pow_succ_dvd_sub_apply_projectionOnto h2 hnext
@@ -260,9 +261,10 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Iic_of_equivalent [IsDomain 
   have hproj'₂ := h'.two_mul_pow_succ_dvd_sub_apply_projectionOnto h2 hnext'
   set p := (⨆ i ∈ Set.Iic j, N i).projectionOnto _ (h.isCompl_biSup_Iic_biSup_Ici j)
   set p' := (⨆ i ∈ Set.Iic j, N' i).projectionOnto _ (h'.isCompl_biSup_Iic_biSup_Ici j)
-  refine (hB.restrict _).equivalent_of_dvd_sub π hπ (hB'.restrict _) b b' hH hHs (hHd h2 heven)
-    hH' hH's (hH'd h2 heven') (p ∘ₗ ε.symm.toLinearMap ∘ₗ Submodule.subtype _) (fun x y ↦ ?_)
-    (fun x ↦ ?_) (p' ∘ₗ ε.toLinearMap ∘ₗ Submodule.subtype _) (fun x y ↦ ?_) (fun x ↦ ?_)
+  refine (hB.restrict _).equivalent_of_dvd_sub π (pow_mem hπ' j) (hB'.restrict _) b b' hH
+    (hHd h2 heven) hH' (hH'd h2 heven') (p ∘ₗ ε.symm.toLinearMap ∘ₗ Submodule.subtype _)
+    (fun x y ↦ ?_) (fun x ↦ ?_) (p' ∘ₗ ε.toLinearMap ∘ₗ Submodule.subtype _)
+    (fun x y ↦ ?_) (fun x ↦ ?_)
   · simpa [ε.symm.map_app] using hproj (ε.symm x) (ε.symm y)
   · simpa [ε.symm.map_app] using hproj₂ (ε.symm x)
   · simpa [ε.map_app] using hproj' (ε x) (ε y)
