@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
+public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
 public import TauCeti.AlgebraicTopology.Spectra.Colimits
 public import TauCeti.AlgebraicTopology.Spectra.Limits
@@ -425,5 +426,56 @@ lemma projectiveCofibrations_initial_to_unit :
     initialIsInitial.hom_ext _ _
   rw [← he, projectiveCofibrations.cancel_right_of_respectsIso]
   exact projectiveCofibrations_initial_to_free (𝟙_ PointedSSet.{0}) 0
+
+/-! ### Projective cofibrant replacement -/
+
+/-- Functorial projective cofibrant replacement, obtained by factoring the maps out of the
+initial spectrum. -/
+noncomputable def projectiveReplacement : SymmetricSpectrum ⥤ SymmetricSpectrum :=
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  { obj X := (D.factorizationData (initial.to X)).Z
+    map f := D.mapZ (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _))
+    map_id X := D.mapZ_id (initial.to X)
+    map_comp f g := by
+      rw [← D.mapZ_comp]
+      congr 1 }
+
+/-- The natural augmentation from projective cofibrant replacement to the identity. -/
+noncomputable def projectiveReplacementπ : projectiveReplacement ⟶ 𝟭 SymmetricSpectrum :=
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  { app X := (D.factorizationData (initial.to X)).p
+    naturality X Y f := D.mapZ_p (f := initial.to X) (g := initial.to Y)
+      (Arrow.homMk (𝟙 _) f (initialIsInitial.hom_ext _ _)) }
+
+/-- A projective replacement is projectively cofibrant. -/
+lemma projectiveCofibrations_initial_to_projectiveReplacement (X : SymmetricSpectrum) :
+    projectiveCofibrations (initial.to (projectiveReplacement.obj X)) := by
+  let D := functorialFactorizationData projectiveCofibrations levelTrivialFibrations
+  let P := D.factorizationData (initial.to X)
+  rw [initialIsInitial.hom_ext (initial.to (projectiveReplacement.obj X)) P.i]
+  exact P.hi
+
+/-- The projective replacement augmentation is a level trivial fibration. -/
+lemma levelTrivialFibrations_projectiveReplacementπ (X : SymmetricSpectrum) :
+    levelTrivialFibrations (projectiveReplacementπ.app X) :=
+  ((functorialFactorizationData projectiveCofibrations levelTrivialFibrations).factorizationData
+    (initial.to X)).hp
+
+/-- No map out of a positive-level free spectrum to the sphere spectrum presented as
+`F₀ S⁰` is a level equivalence. Already on level zero the component of the non-basepoint is
+missed. -/
+theorem not_levelEquivalences_free_succ_to_free_zero {K : PointedSSet.{0}} {n : ℕ}
+    (f : (free (n + 1)).obj K ⟶ (free 0).obj (𝟙_ PointedSSet.{0})) :
+    ¬levelEquivalences f := by
+  intro hf
+  let e : (evaluation 0).obj ((free 0).obj (𝟙_ PointedSSet.{0})) ≅ 𝟙_ PointedSSet.{0} :=
+    (suspensionLevelIso _ _).symm ≪≫ (ρ_ _) ≪≫ (smashPowUnitIso circle (Fin 0)).symm
+  have he := (levelEquivalences_iff f).1 hf 0
+  apply not_weakEquivalence_of_isInitial (isInitialEvaluationFreeOfLt K (Nat.succ_pos n))
+    ((evaluation 0).map f ≫ e.hom)
+  -- Composition in the under category is componentwise, so expose the two underlying maps.
+  change WeakEquivalence (((evaluation 0).map f).right ≫ e.hom.right)
+  have : IsIso e.hom.right := (forgetBasepoint.mapIso e).isIso_hom
+  infer_instance
 
 end TauCeti.SymmetricSpectrum
