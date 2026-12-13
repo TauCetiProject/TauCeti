@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 import TauCeti.Geometry.Manifold.Boundary.Collar.Quadrant
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
-import TauCeti.Geometry.Manifold.Morse.Stable.LevelPath
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide
 import TauCeti.Topology.Closure
 import TauCeti.Topology.Maps.IsInducing
 
@@ -34,9 +34,9 @@ at depth `0`. This is the local condition of Brown's collaring theorem
 Near the corner, `Ū(x)` is a quadrant whose two faces are the two faces of `∂Ū(x)` through it.
 
 * **Stopping broken trajectories.** A broken trajectory `ρ` from `x` to `r` stopped at a level `τ`
-  is the broken half-trajectory that runs along `ρ` down to its point on the level `τ`
-  (`TauCeti.IsAdaptedPseudoGradient.morseLevelPoint`) and stops there. It depends continuously on
-  `ρ` and `τ` together. The corner is `a ⋆ b` stopped at the level of `r`.
+  (`TauCeti.IsAdaptedPseudoGradient.morseStopRecord`) is the broken half-trajectory that runs along
+  `ρ` down to its point on the level `τ` and stops there. It depends continuously on `ρ` and `τ`
+  together. The corner is `a ⋆ b` stopped at the level of `r`.
 * **Every point near the corner is a stopped trajectory.** Choose levels `c j₂ < c j₁` separating
   the critical values strictly between `f r` and `f x` from `f r` and `f x`. A point of `Ū(x)`
   near the corner ends below `c j₂`, reads on `c j₁` no point of a half-trajectory breaking above
@@ -87,17 +87,7 @@ namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient f X) {c : ι → ℝ}
 
-/-! ### Stopping a broken trajectory on a level -/
-
-variable (c) in
-/-- The broken half-trajectory that runs along the broken trajectory from `x` to `r` recorded by
-`ρ` down to the level `τ` and stops there, as a record on the levels of `c` below `f x`: its end is
-the point of `ρ` on the level `τ`, and its point on the level `c i` is the point of `ρ` on the level
-`max τ (c i)`. -/
-private noncomputable def stopRecord (x r : M) (ρ : c ⁻¹' Ioo (f r) (f x) → M) (τ : ℝ) :
-    M × (c ⁻¹' Iio (f x) → M) :=
-  (hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ τ,
-    fun i ↦ hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ (max τ (c i)))
+/-! ### The reading of the corner chart -/
 
 variable (c) in
 /-- **The reading of the corner chart.** For a family `g` of broken trajectories from `x` to `r`
@@ -152,44 +142,35 @@ private theorem continuousOn_cornerReading (hfc : Continuous f)
 
 end Reading
 
+/-! ### Upper level points on orbits -/
+
+/-- **The upper level point of `y` lies on the orbit of `y`.** -/
+private theorem exists_upperLevelPoint_eq_flow (a : ℝ) (y : M) :
+    ∃ s, hX.upperLevelPoint a y = hX.flow s y := by
+  obtain ⟨s, hs⟩ := hX.exists_flow_upperLevelPoint_eq a y
+  have hm := congrArg (hX.flow (-s)) hs
+  rw [Flow.map_neg_apply_map] at hm
+  exact ⟨-s, hm⟩
+
+/-- **The upper level point of a point of `W^u(p) ∩ W^s(q)` lies in `W^u(p) ∩ W^s(q)`.** -/
+private theorem upperLevelPoint_mem_unstableSet_inter_stableSet {p q y : M}
+    (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) (a : ℝ) :
+    hX.upperLevelPoint a y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q := by
+  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow a y
+  exact hs ▸ hX.flow.isInvariant_unstableSet_inter_stableSet _ _ s hy
+
+/-- **The upper level point of `y` lies in `W^s(q)` exactly when `y` does.** -/
+private theorem upperLevelPoint_mem_stableSet_iff {q : M} (a : ℝ) (y : M) :
+    hX.upperLevelPoint a y ∈ hX.flow.stableSet q ↔ y ∈ hX.flow.stableSet q := by
+  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow a y
+  rw [hs]
+  exact Flow.apply_mem_stableSet_iff _ _
+
 section Stop
 
 variable {hX} (hf : IsMorse 𝓘(ℝ, E) f) {x r : M} (hdense : Ioo (f r) (f x) ⊆ closure (range c))
   {ρ : c ⁻¹' Ioo (f r) (f x) → M}
   (hρ : ρ ∈ hX.morseBrokenTrajectoryRecords x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c))
-
-include hf hdense in
-/-- The stopped records depend continuously on the broken trajectory and the level together. -/
-private theorem continuousOn_stopRecord :
-    ContinuousOn (fun q : (c ⁻¹' Ioo (f r) (f x) → M) × ℝ ↦ hX.stopRecord c x r q.1 q.2)
-      (hX.morseBrokenTrajectoryRecords x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ×ˢ univ) := by
-  have hL := hX.continuousOn_morseLevelPoint hf
-    (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
-  simp only [stopRecord]
-  refine hL.prodMk (continuousOn_pi.2 fun i ↦ ?_)
-  exact hL.comp (f := fun q : (c ⁻¹' Ioo (f r) (f x) → M) × ℝ ↦ (q.1, max q.2 (c i)))
-    (continuous_fst.prodMk (continuous_snd.max continuous_const)).continuousOn
-    fun q hq ↦ ⟨(mem_prod.1 hq).1, mem_univ _⟩
-
-include hρ in
-/-- The end of a stopped record lies on the level at which it stops. -/
-private theorem apply_stopRecord_fst {τ : ℝ} (hτ : τ ∈ Icc (f r) (f x)) :
-    f (hX.stopRecord c x r ρ τ).1 = τ :=
-  hX.apply_morseLevelPoint hρ hτ
-
-include hf hdense hρ in
-/-- Above the level at which it stops, a stopped record reads the broken trajectory. -/
-private theorem stopRecord_snd_of_lt {τ : ℝ} (j : c ⁻¹' Ioo (f r) (f x)) (hτ : τ < c j) :
-    (hX.stopRecord c x r ρ τ).2 ⟨j, j.property.2⟩ = ρ j := by
-  simp only [stopRecord]
-  rw [max_eq_right hτ.le]
-  exact hX.morseLevelPoint_apply_level hf
-    (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense) hρ j
-
-include hρ in
-/-- Stopped at the level of `r`, a stopped record ends at `r`. -/
-private theorem stopRecord_fst_of_le {τ : ℝ} (hτ : τ ≤ f r) : (hX.stopRecord c x r ρ τ).1 = r :=
-  hX.morseLevelPoint_of_le_apply hρ hτ
 
 include hf hdense hρ in
 /-- **A broken trajectory contains the orbits of its recorded points.** -/
@@ -211,26 +192,25 @@ private theorem morseLevelPoint_flow_apply (hc : ∀ i (y : criticalPoints 𝓘(
 /-- **A point of a Latour cell lying on a broken trajectory is a stopped record.** If the end of
 `w` and all its recorded points are points of the broken trajectory recorded by `ρ`, then `w` is
 `ρ` stopped at the level of its end. -/
-private theorem stopRecord_eq {w : M × (c ⁻¹' Iio (f x) → M)} (hw : w ∈ hX.morseLatourCell c x)
+private theorem morseStopRecord_eq {w : M × (c ⁻¹' Iio (f x) → M)} (hw : w ∈ hX.morseLatourCell c x)
     (h₁ : hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ (f w.1) = w.1)
     (h₂ : ∀ i, hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ (f (w.2 i)) =
       w.2 i) :
-    hX.stopRecord c x r ρ (f w.1) = w := by
-  refine Prod.ext h₁ (funext fun i ↦ ?_)
+    hX.morseStopRecord c x r ρ (f w.1) = w := by
+  refine Prod.ext (by rwa [morseStopRecord_fst]) (funext fun i ↦ ?_)
   have hv := hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords
     (mem_morseLatourCell.1 hw) i
   rw [Set.domRestrict_apply] at hv
-  simp only [stopRecord]
-  rw [← hv]
+  rw [morseStopRecord_snd_apply, ← hv]
   exact h₂ i
 
 include hf hdense in
 /-- **An unbroken trajectory stopped above `r` is an unbroken half-trajectory.** -/
-private theorem stopRecord_mem_morseUnstableRecords (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0)
+private theorem morseStopRecord_mem_morseUnstableRecords (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0)
     (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hxr : x ≠ r)
     (hρ : ρ ∈ hX.morseTrajectoryRecords x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c)) {τ : ℝ}
     (hτ : τ ∈ Ioo (f r) (f x)) :
-    hX.stopRecord c x r ρ τ ∈ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) := by
+    hX.morseStopRecord c x r ρ τ ∈ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) := by
   obtain ⟨y₀, hy₀, hρy⟩ := hX.mem_morseTrajectoryRecords.1 hρ
   have horb (s : ℝ) : hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ
       (f (hX.flow s y₀)) = hX.flow s y₀ :=
@@ -239,19 +219,16 @@ private theorem stopRecord_mem_morseUnstableRecords (hx : mfderiv 𝓘(ℝ, E) �
   obtain ⟨t, ht⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy₀ hτ.1 hτ.2).exists
   have hyU : hX.flow t y₀ ∈ hX.flow.unstableSet x := (Flow.apply_mem_unstableSet_iff _ _).2 hy₀.1
-  have h₁ : (hX.stopRecord c x r ρ τ).1 = hX.flow t y₀ := by
-    simp only [stopRecord]
-    rw [← ht]
+  have h₁ : (hX.morseStopRecord c x r ρ τ).1 = hX.flow t y₀ := by
+    rw [morseStopRecord_fst, ← ht]
     exact horb t
   refine hX.mem_morseUnstableRecords.2 ⟨h₁ ▸ hyU, fun i ↦ ?_⟩
   rw [h₁]
-  obtain ⟨s, hs⟩ := hX.exists_flow_upperLevelPoint_eq (c i) (hX.flow t y₀)
-  have hm := congrArg (hX.flow (-s)) hs
-  rw [Flow.map_neg_apply_map, ← Flow.map_add] at hm
+  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow (c i) (hX.flow t y₀)
+  rw [← Flow.map_add] at hs
   have hv : f (hX.upperLevelPoint (c i) (hX.flow t y₀)) = max τ (c i) := by
     rw [hX.apply_upperLevelPoint_eq_max hyU i.property, ht]
-  simp only [stopRecord, Set.domRestrict_apply]
-  rw [← hv, hm, horb]
+  rw [morseStopRecord_snd_apply, Set.domRestrict_apply, ← hv, hs, horb]
 
 include hf hdense hρ in
 /-- **A broken trajectory contains the upper level points of the orbits of its recorded
@@ -260,10 +237,8 @@ private theorem morseLevelPoint_upperLevelPoint_flow_apply
     (hc : ∀ i (y : criticalPoints 𝓘(ℝ, E) f), c i ≠ f y) (j : c ⁻¹' Ioo (f r) (f x)) (t a : ℝ) :
     hX.morseLevelPoint x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c) ρ
         (f (hX.upperLevelPoint a (hX.flow t (ρ j)))) = hX.upperLevelPoint a (hX.flow t (ρ j)) := by
-  obtain ⟨s, hs⟩ := hX.exists_flow_upperLevelPoint_eq a (hX.flow t (ρ j))
-  have hm := congrArg (hX.flow (-s)) hs
-  rw [Flow.map_neg_apply_map, ← Flow.map_add] at hm
-  rw [hm]
+  obtain ⟨s, hs⟩ := hX.exists_upperLevelPoint_eq_flow a (hX.flow t (ρ j))
+  rw [hs, ← Flow.map_add]
   exact hX.morseLevelPoint_flow_apply hf hdense hρ hc j _
 
 end Stop
@@ -291,58 +266,70 @@ private theorem exists_mem_morseTrajectoryRecords_apply_eq {p r : criticalPoints
 
 variable {hX} (hf : IsMorse 𝓘(ℝ, E) f) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
 
+include hf in
+/-- **The Latour cell of a critical point of index `0` is its trivial half-trajectory.** -/
+private theorem coe_eq_of_manifoldMorseIndex_eq_zero {r : criticalPoints 𝓘(ℝ, E) f}
+    (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0) (u : hX.morseLatourCell c r) :
+    (u : M × (c ⁻¹' Iio (f r) → M)) = ((r : M), fun _ ↦ (r : M)) :=
+  (hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hr).subset u.property
+
+/-- **An unbroken trajectory into `z` meets the stable set of no other critical point.** If a
+recorded point of an unbroken trajectory from `p` to `z` lies in the stable set of `r`, then
+`r = z`. -/
+private theorem eq_of_apply_mem_stableSet {p z r : criticalPoints 𝓘(ℝ, E) f}
+    {a : hX.morseBrokenTrajectorySpace c p z} (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c p z)
+    (j : c ⁻¹' Ioo (f z) (f p)) (hS : (a : c ⁻¹' Ioo (f z) (f p) → M) j ∈ hX.flow.stableSet r) :
+    r = z := by
+  obtain ⟨y₀, hy₀, hay⟩ :=
+    hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
+  obtain ⟨-, t, ht⟩ := hay j
+  refine Subtype.ext ?_
+  by_contra hne
+  exact (Flow.disjoint_stableSet hne).notMem_of_mem_left (ht ▸ hS)
+    ((Flow.apply_mem_stableSet_iff _ t).2 hy₀.2)
+
 include hf hc in
 /-- **Following a broken trajectory into a sink and staying there is stopping it at the sink.** If
 `r` has index `0`, its Latour cell is a single point, and the composite of a broken trajectory `ρ`
 from `x` to `r` with it is `ρ` stopped at the level of `r`. -/
-private theorem coe_morseLatourCellComp_eq_stopRecord {x r : criticalPoints 𝓘(ℝ, E) f}
+private theorem coe_morseLatourCellComp_eq_morseStopRecord {x r : criticalPoints 𝓘(ℝ, E) f}
     (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0) (hdense : Ioo (f r) (f x) ⊆ closure (range c))
     (ρ : hX.morseBrokenTrajectorySpace c x r) (u : hX.morseLatourCell c r) :
     (hX.morseLatourCellComp hc x r (ρ, u) : M × (c ⁻¹' Iio (f x) → M)) =
-      hX.stopRecord c x r ρ (f r) := by
-  have hρ := (mem_morseBrokenTrajectorySpace.1 ρ.property).2
-  have hu : (u : M × (c ⁻¹' Iio (f r) → M)) = ((r : M), fun _ ↦ (r : M)) :=
-    (hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hr).subset u.property
-  rw [coe_morseLatourCellComp_apply, hu]
-  refine Prod.ext (hX.stopRecord_fst_of_le hρ le_rfl).symm (funext fun i ↦ ?_)
-  dsimp only
-  rcases (hc i r).lt_or_gt with hi | hi
-  · rw [concatUnstableRecords_of_gt _ _ _ hi]
-    simp only [stopRecord]
-    rw [max_eq_left hi.le]
-    exact (hX.morseLevelPoint_of_le_apply hρ le_rfl).symm
-  · rw [concatUnstableRecords_of_lt _ _ _ hi]
-    exact (hX.stopRecord_snd_of_lt hf hdense hρ ⟨i, hi, i.property⟩ hi).symm
+      hX.morseStopRecord c x r ρ (f r) := by
+  obtain rfl : u = hX.morseLatourCellBase c r :=
+    Subtype.ext ((coe_eq_of_manifoldMorseIndex_eq_zero hf hr u).trans
+      (hX.coe_morseLatourCellBase c r).symm)
+  exact hX.coe_morseLatourCellComp_morseLatourCellBase hc hf hdense ρ
 
 include hf hc in
 /-- **An unbroken half-trajectory into `r` is an unbroken trajectory stopped above `r`.** If the
 end of an unbroken half-trajectory `w` leaving `x` lies below a level `c j₂` of the family, and its
 reading on `c j₂` lies in the stable set of `r`, then `w` is the trajectory from `x` to `r` through
 its end, stopped at its end. -/
-private theorem exists_stopRecord_eq_of_mem_morseUnstableRecords {x r : criticalPoints 𝓘(ℝ, E) f}
+private theorem exists_morseStopRecord_eq_of_mem_morseUnstableRecords
+    {x r : criticalPoints 𝓘(ℝ, E) f}
     (hdense : Ioo (f r) (f x) ⊆ closure (range c)) {j₁ j₂ : c ⁻¹' Ioo (f r) (f x)}
     (h₂₁ : c j₂ < c j₁) {w : M × (c ⁻¹' Iio (f x) → M)}
     (hw : w ∈ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c)) (hw₁ : f w.1 < c j₂)
     (hwS : w.2 ⟨j₂, j₂.property.2⟩ ∈ hX.flow.stableSet r) :
-    ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r, f r ≤ f w.1 ∧ hX.stopRecord c x r ρ (f w.1) = w := by
+    ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r,
+      f r ≤ f w.1 ∧ hX.morseStopRecord c x r ρ (f w.1) = w := by
   obtain ⟨hyU, hrec⟩ := hX.mem_morseUnstableRecords.1 hw
   have hxr : (x : M) ≠ r := ne_of_apply_ne f (j₂.property.1.trans j₂.property.2).ne'
   -- The end lies on the trajectory through its reading on `c j₂`, which runs into `r`.
-  obtain ⟨s₂, hs₂⟩ := hX.exists_flow_upperLevelPoint_eq (c j₂) w.1
-  have hyS : w.1 ∈ hX.flow.stableSet r := hs₂ ▸ (Flow.apply_mem_stableSet_iff _ _).2
-    ((hrec ⟨j₂, j₂.property.2⟩) ▸ hwS)
+  have hyS : w.1 ∈ hX.flow.stableSet r :=
+    (hX.upperLevelPoint_mem_stableSet_iff _ _).1 ((hrec ⟨j₂, j₂.property.2⟩) ▸ hwS)
   -- The record `ρ` of that trajectory, through the reading of the end on `c j₁`.
   obtain ⟨s₁, hs₁⟩ := hX.exists_flow_upperLevelPoint_eq (c j₁) w.1
-  have hq₁ : hX.upperLevelPoint (c j₁) w.1 ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet r := by
-    have h := hX.flow.isInvariant_unstableSet_inter_stableSet _ _ (-s₁) ⟨hyU, hyS⟩
-    rwa [← hs₁, Flow.map_neg_apply_map] at h
-  obtain ⟨ρ, -, hρ₁⟩ := hX.exists_mem_morseTrajectoryRecords_apply_eq hq₁
+  obtain ⟨ρ, -, hρ₁⟩ := hX.exists_mem_morseTrajectoryRecords_apply_eq
+    (hX.upperLevelPoint_mem_unstableSet_inter_stableSet ⟨hyU, hyS⟩ (c j₁))
     (hX.apply_upperLevelPoint_of_mem_unstableSet hyU j₁.property.2 (hw₁.trans h₂₁))
   have hρB := (mem_morseBrokenTrajectorySpace.1 ρ.property).2
   have hy₁ : w.1 = hX.flow s₁ ((ρ : c ⁻¹' Ioo (f r) (f x) → M) j₁) := by rw [hρ₁, hs₁]
   refine ⟨ρ, ρ.property, (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr ⟨hyU, hyS⟩).1.le,
-    hX.stopRecord_eq (mem_morseLatourCell.2
+    hX.morseStopRecord_eq (mem_morseLatourCell.2
       (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property) hw)) ?_
       fun i ↦ ?_⟩
   · rw [hy₁]
@@ -356,7 +343,7 @@ into `r` is a broken trajectory stopped above `r`.** Let `c j₂ < f z < c j₁`
 trajectory from `x` to `z`, and `b` an unbroken half-trajectory leaving `z` whose end lies below
 `c j₂` and whose reading on `c j₂` lies in the stable set of `r`. Then `a` followed by `b` is the
 broken trajectory from `x` through `z` to `r` that continues `b`, stopped at the end of `b`. -/
-private theorem exists_stopRecord_eq_morseLatourCellComp {x z r : criticalPoints 𝓘(ℝ, E) f}
+private theorem exists_morseStopRecord_eq_morseLatourCellComp {x z r : criticalPoints 𝓘(ℝ, E) f}
     (hdense : Ioo (f r) (f x) ⊆ closure (range c)) {j₁ j₂ : c ⁻¹' Ioo (f r) (f x)}
     (h₁ : f z < c j₁) (h₂ : c j₂ < f z) {a : hX.morseBrokenTrajectorySpace c x z}
     (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z) {b : hX.morseLatourCell c z}
@@ -365,20 +352,19 @@ private theorem exists_stopRecord_eq_morseLatourCellComp {x z r : criticalPoints
     (hb₁ : f (b : M × (c ⁻¹' Iio (f z) → M)).1 < c j₂)
     (hbS : (b : M × (c ⁻¹' Iio (f z) → M)).2 ⟨j₂, h₂⟩ ∈ hX.flow.stableSet r) :
     ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r, f r ≤ f (b : M × (c ⁻¹' Iio (f z) → M)).1 ∧
-      hX.stopRecord c x r ρ (f (b : M × (c ⁻¹' Iio (f z) → M)).1) =
+      hX.morseStopRecord c x r ρ (f (b : M × (c ⁻¹' Iio (f z) → M)).1) =
         hX.morseLatourCellComp hc x z (a, b) := by
   obtain ⟨hyU, hrec⟩ := hX.mem_morseUnstableRecords.1 hb
   set y := (b : M × (c ⁻¹' Iio (f z) → M)).1 with hy
   have hzr : (z : M) ≠ r := ne_of_apply_ne f (j₂.property.1.trans h₂).ne'
   -- The end `y` lies on the trajectory `b'` from `z` to `r` through its reading on `c j₂`.
   obtain ⟨s₂, hs₂⟩ := hX.exists_flow_upperLevelPoint_eq (c j₂) y
-  have hyS : y ∈ hX.flow.stableSet r := hs₂ ▸ (Flow.apply_mem_stableSet_iff _ _).2
-    ((hrec ⟨j₂, h₂⟩) ▸ hbS)
-  have hq₂ : hX.upperLevelPoint (c j₂) y ∈ hX.flow.unstableSet z ∩ hX.flow.stableSet r := by
-    have h := hX.flow.isInvariant_unstableSet_inter_stableSet _ _ (-s₂) ⟨hyU, hyS⟩
-    rwa [← hs₂, Flow.map_neg_apply_map] at h
+  have hyS : y ∈ hX.flow.stableSet r :=
+    (hX.upperLevelPoint_mem_stableSet_iff _ _).1 ((hrec ⟨j₂, h₂⟩) ▸ hbS)
   obtain ⟨b', -, hb'₂⟩ := hX.exists_mem_morseTrajectoryRecords_apply_eq (c := c)
-    (j := ⟨j₂, j₂.property.1, h₂⟩) hq₂ (hX.apply_upperLevelPoint_of_mem_unstableSet hyU h₂ hb₁)
+    (j := ⟨j₂, j₂.property.1, h₂⟩)
+    (hX.upperLevelPoint_mem_unstableSet_inter_stableSet ⟨hyU, hyS⟩ (c j₂))
+    (hX.apply_upperLevelPoint_of_mem_unstableSet hyU h₂ hb₁)
   -- The broken trajectory `ρ = a ⋆ b'`, which reads `a` on `c j₁` and `b'` on `c j₂`.
   set ρ := hX.morseBrokenTrajectorySpaceComp hc x z r (a, b')
   have hρB := (mem_morseBrokenTrajectorySpace.1 ρ.property).2
@@ -389,7 +375,7 @@ private theorem exists_stopRecord_eq_morseLatourCellComp {x z r : criticalPoints
     hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
   refine ⟨ρ, ρ.property,
     (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hzr ⟨hyU, hyS⟩).1.le, ?_⟩
-  have h := hX.stopRecord_eq (ρ := (ρ : c ⁻¹' Ioo (f r) (f x) → M))
+  have h := hX.morseStopRecord_eq (ρ := (ρ : c ⁻¹' Ioo (f r) (f x) → M))
     (hX.morseLatourCellComp hc x z (a, b)).property ?_ ?_
   · rw [coe_morseLatourCellComp_apply] at h ⊢
     exact h
@@ -418,7 +404,7 @@ include hf hc in
 Latour cell of `x` lies at a critical point `z` below a level `c j₂` and its reading on `c j₂` lies
 in the stable set of `r`, a critical point of index `0`, then `z = r`, and the point is its
 trajectory stopped at `r`. -/
-private theorem exists_stopRecord_eq_of_lt {x z r : criticalPoints 𝓘(ℝ, E) f}
+private theorem exists_morseStopRecord_eq_of_lt {x z r : criticalPoints 𝓘(ℝ, E) f}
     (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0) (hdense : Ioo (f r) (f x) ⊆ closure (range c))
     {j₂ : c ⁻¹' Ioo (f r) (f x)} (h₂ : f z < c j₂) {a : hX.morseBrokenTrajectorySpace c x z}
     (ha : a ∉ hX.morseBrokenTrajectorySpaceBoundary c x z) (b : hX.morseLatourCell c z)
@@ -426,22 +412,15 @@ private theorem exists_stopRecord_eq_of_lt {x z r : criticalPoints 𝓘(ℝ, E) 
       ⟨j₂, j₂.property.2⟩ ∈ hX.flow.stableSet r) :
     ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r,
       f r ≤ f (hX.morseLatourCellComp hc x z (a, b) : M × (c ⁻¹' Iio (f x) → M)).1 ∧
-      hX.stopRecord c x r ρ (f (hX.morseLatourCellComp hc x z (a, b) : M × (c ⁻¹' Iio (f x) → M)).1)
+      hX.morseStopRecord c x r ρ
+          (f (hX.morseLatourCellComp hc x z (a, b) : M × (c ⁻¹' Iio (f x) → M)).1)
         = hX.morseLatourCellComp hc x z (a, b) := by
   rw [coe_morseLatourCellComp_apply] at hS ⊢
   dsimp only at hS ⊢
   rw [concatUnstableRecords_of_lt _ _ _ h₂] at hS
-  obtain ⟨y₀, hy₀, hay⟩ :=
-    hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 ha)
-  obtain ⟨-, t, ht⟩ := hay ⟨j₂, h₂, j₂.property.2⟩
-  obtain rfl : r = z := Subtype.ext <| by
-    by_contra hne
-    exact (Flow.disjoint_stableSet hne).notMem_of_mem_left (ht ▸ hS)
-      ((Flow.apply_mem_stableSet_iff _ t).2 hy₀.2)
-  have hu := (hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hr).subset b.property
-  rw [mem_singleton_iff] at hu
-  have he := coe_morseLatourCellComp_eq_stopRecord hf hc hr hdense a b
+  obtain rfl : r = z := eq_of_apply_mem_stableSet ha ⟨j₂, h₂, j₂.property.2⟩ hS
+  have hu := coe_eq_of_manifoldMorseIndex_eq_zero hf hr b
+  have he := coe_morseLatourCellComp_eq_morseStopRecord hf hc hr hdense a b
   rw [coe_morseLatourCellComp_apply] at he
   refine ⟨a, a.property, by rw [hu], ?_⟩
   rw [hu] at he ⊢
@@ -459,14 +438,14 @@ levels `c j₂ < c j₁` separate the critical values strictly between `f r` and
 `f x`. Stopped at a level below `c j₂`, a broken trajectory from `x` to `r` that is not unbroken is
 not an unbroken half-trajectory: its point on `c j₁` runs into the critical point at which it
 breaks, above `c j₂`. -/
-private theorem stopRecord_notMem_morseUnstableRecords {x r : criticalPoints 𝓘(ℝ, E) f}
+private theorem morseStopRecord_notMem_morseUnstableRecords {x r : criticalPoints 𝓘(ℝ, E) f}
     (hdense : Ioo (f r) (f x) ⊆ closure (range c))
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f r + 2)
     {j₁ j₂ : c ⁻¹' Ioo (f r) (f x)}
     (hgap : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Ioo (f r) (f x) → f y ∈ Ioo (c j₂) (c j₁))
     {ρ : hX.morseBrokenTrajectorySpace c x r} (hρ : ρ ∈ hX.morseBrokenTrajectorySpaceBoundary c x r)
     {τ : ℝ} (hτ : τ ∈ Icc (f r) (f x)) (hτ₂ : τ < c j₂) :
-    hX.stopRecord c x r ρ τ ∉ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) := by
+    hX.morseStopRecord c x r ρ τ ∉ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) := by
   intro hu
   obtain ⟨hyU, hrec⟩ := hX.mem_morseUnstableRecords.1 hu
   have hρR := (mem_morseBrokenTrajectorySpace.1 ρ.property).2
@@ -476,14 +455,13 @@ private theorem stopRecord_notMem_morseUnstableRecords {x r : criticalPoints �
   have hq' := hgap q hq hqv
   -- The point of `ρ` on `c j₁` is the reading of the end on `c j₁`, and runs into `q`.
   have hj₁ := hrec ⟨j₁, j₁.property.2⟩
-  rw [hX.stopRecord_snd_of_lt hf hdense hρR j₁ (hτ₂.trans (hq'.1.trans hq'.2))] at hj₁
-  obtain ⟨s, hs⟩ := hX.exists_flow_upperLevelPoint_eq (c j₁) (hX.stopRecord c x r ρ τ).1
-  have hyS : (hX.stopRecord c x r ρ τ).1 ∈ hX.flow.stableSet q :=
-    hs ▸ (Flow.apply_mem_stableSet_iff _ _).2 (hj₁ ▸ (h₁ j₁ ⟨hq'.2, j₁.property.2⟩).2)
+  rw [hX.morseStopRecord_snd_of_lt hf hdense hρR j₁ (hτ₂.trans (hq'.1.trans hq'.2))] at hj₁
+  have hyS : (hX.morseStopRecord c x r ρ τ).1 ∈ hX.flow.stableSet q :=
+    (hX.upperLevelPoint_mem_stableSet_iff _ _).1 (hj₁ ▸ (h₁ j₁ ⟨hq'.2, j₁.property.2⟩).2)
   -- So the end lies above `f q`, hence above `c j₂`.
   have hlt := (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet
     (ne_of_apply_ne f (hq'.2.trans j₁.property.2).ne') ⟨hyU, hyS⟩).1
-  rw [hX.apply_stopRecord_fst hρR hτ] at hlt
+  rw [hX.apply_morseStopRecord_fst hρR hτ] at hlt
   exact (hτ₂.trans hq'.1).not_gt hlt
 
 
@@ -492,7 +470,7 @@ include h hf hc in
 Let `ind x = 2`, let `r` have index `0`, and let `c j₂ < f z < c j₁`. If a trajectory from `x` to
 `z` followed by a half-trajectory leaving `z` ends below `c j₂` and reads a point of the stable set
 of `r` on `c j₂`, it is a broken trajectory from `x` to `r` stopped at the level of its end. -/
-private theorem exists_stopRecord_eq_of_gt {x z r : criticalPoints 𝓘(ℝ, E) f}
+private theorem exists_morseStopRecord_eq_of_gt {x z r : criticalPoints 𝓘(ℝ, E) f}
     (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 2) (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0)
     (hdense : Ioo (f r) (f x) ⊆ closure (range c)) {j₁ j₂ : c ⁻¹' Ioo (f r) (f x)}
     (h₁ : f z < c j₁) (h₂ : c j₂ < f z) {a : hX.morseBrokenTrajectorySpace c x z}
@@ -502,7 +480,8 @@ private theorem exists_stopRecord_eq_of_gt {x z r : criticalPoints 𝓘(ℝ, E) 
       ⟨j₂, j₂.property.2⟩ ∈ hX.flow.stableSet r) :
     ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r,
       f r ≤ f (hX.morseLatourCellComp hc x z (a, b) : M × (c ⁻¹' Iio (f x) → M)).1 ∧
-      hX.stopRecord c x r ρ (f (hX.morseLatourCellComp hc x z (a, b) : M × (c ⁻¹' Iio (f x) → M)).1)
+      hX.morseStopRecord c x r ρ
+          (f (hX.morseLatourCellComp hc x z (a, b) : M × (c ⁻¹' Iio (f x) → M)).1)
         = hX.morseLatourCellComp hc x z (a, b) := by
   have hzx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   rw [coe_morseLatourCellComp_apply] at hw₁ hwS ⊢
@@ -510,8 +489,9 @@ private theorem exists_stopRecord_eq_of_gt {x z r : criticalPoints 𝓘(ℝ, E) 
   rw [concatUnstableRecords_of_gt _ _ _ h₂] at hwS
   by_cases hb : b ∈ hX.morseLatourCellBoundary c z
   swap
-  · obtain ⟨ρ, hρ, hle, he⟩ := hX.exists_stopRecord_eq_morseLatourCellComp hf hc hdense h₁ h₂ ha
-      (notMem_morseLatourCellBoundary.1 hb) hw₁ hwS
+  · obtain ⟨ρ, hρ, hle, he⟩ :=
+      hX.exists_morseStopRecord_eq_morseLatourCellComp hf hc hdense h₁ h₂ ha
+        (notMem_morseLatourCellBoundary.1 hb) hw₁ hwS
     rw [coe_morseLatourCellComp_apply] at he
     exact ⟨ρ, hρ, hle, he⟩
   -- A broken half-trajectory leaving `z` breaks again, at a critical point of index `0` where it
@@ -519,24 +499,16 @@ private theorem exists_stopRecord_eq_of_gt {x z r : criticalPoints 𝓘(ℝ, E) 
   obtain ⟨r', b', u, hb', rfl⟩ :=
     hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hb
   have hrz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b'.property
-  have hu := (hX.morseLatourCell_eq_singleton_of_manifoldMorseIndex_eq_zero hf
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r'.property) (by omega)).subset u.property
-  rw [mem_singleton_iff] at hu
+  have hu := coe_eq_of_manifoldMorseIndex_eq_zero hf (by omega) u
   rw [coe_morseLatourCellComp_apply, hu] at hw₁ hwS
   dsimp only at hw₁ hwS
   rcases (hc j₂ r').lt_or_gt with h₃ | h₃
   · exact absurd hw₁ h₃.not_gt
   rw [concatUnstableRecords_of_lt _ _ _ h₃] at hwS
-  obtain ⟨y₀, hy₀, hby⟩ :=
-    hX.mem_morseTrajectoryRecords.1 (notMem_morseBrokenTrajectorySpaceBoundary.1 hb')
-  obtain ⟨-, t, ht⟩ := hby ⟨j₂, h₃, h₂⟩
-  obtain rfl : r = r' := Subtype.ext <| by
-    by_contra hne
-    exact (Flow.disjoint_stableSet hne).notMem_of_mem_left (ht ▸ hwS)
-      ((Flow.apply_mem_stableSet_iff _ t).2 hy₀.2)
+  obtain rfl : r = r' := eq_of_apply_mem_stableSet hb' ⟨j₂, h₃, h₂⟩ hwS
   refine ⟨_, (hX.morseBrokenTrajectorySpaceComp hc x z r (a, b')).property,
     by rw [coe_morseLatourCellComp_apply, hu], ?_⟩
-  have he := coe_morseLatourCellComp_eq_stopRecord hf hc hr hdense
+  have he := coe_morseLatourCellComp_eq_morseStopRecord hf hc hr hdense
     (hX.morseBrokenTrajectorySpaceComp hc x z r (a, b')) u
   rw [morseLatourCellComp_assoc, coe_morseLatourCellComp_apply,
     coe_morseLatourCellComp_apply, hu] at he
@@ -550,7 +522,7 @@ between `f r` and `f x`. A point `w` of the Latour cell of `x` whose end lies be
 reading on `c j₁` is not that of a half-trajectory breaking above `c j₁`, and whose reading on
 `c j₂` lies in the stable set of `r`, is some broken trajectory `ρ` from `x` to `r` stopped at the
 level of its end. -/
-private theorem exists_stopRecord_eq {x r : criticalPoints 𝓘(ℝ, E) f}
+private theorem exists_morseStopRecord_eq {x r : criticalPoints 𝓘(ℝ, E) f}
     (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 2) (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0)
     (hdense : Ioo (f r) (f x) ⊆ closure (range c)) {j₁ j₂ : c ⁻¹' Ioo (f r) (f x)}
     (h₂₁ : c j₂ < c j₁) {w : hX.morseLatourCell c x}
@@ -561,18 +533,18 @@ private theorem exists_stopRecord_eq {x r : criticalPoints 𝓘(ℝ, E) f}
           range (hX.morseLatourCellComp hc x z))
     (hwS : (w : M × (c ⁻¹' Iio (f x) → M)).2 ⟨j₂, j₂.property.2⟩ ∈ hX.flow.stableSet r) :
     ∃ ρ ∈ hX.morseBrokenTrajectorySpace c x r, f r ≤ f (w : M × (c ⁻¹' Iio (f x) → M)).1 ∧
-      hX.stopRecord c x r ρ (f (w : M × (c ⁻¹' Iio (f x) → M)).1) = w := by
+      hX.morseStopRecord c x r ρ (f (w : M × (c ⁻¹' Iio (f x) → M)).1) = w := by
   by_cases hb : w ∈ hX.morseLatourCellBoundary c x
   swap
-  · exact hX.exists_stopRecord_eq_of_mem_morseUnstableRecords hf hc hdense h₂₁
+  · exact hX.exists_morseStopRecord_eq_of_mem_morseUnstableRecords hf hc hdense h₂₁
       (notMem_morseLatourCellBoundary.1 hb) hw₁ hwS
   -- Split according to the level of the first break.
   obtain ⟨z, a, b, ha, rfl⟩ := hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hb
   rcases (hc j₁ z).lt_or_gt with h1 | h1
   · exact absurd (mem_iUnion₂.2 ⟨z, h1, mem_image_of_mem _ (mem_range_self (a, b))⟩) hwR
   rcases (hc j₂ z).lt_or_gt with h2 | h2
-  · exact h.exists_stopRecord_eq_of_gt hf hc hx hr hdense h1 h2 ha b hw₁ hwS
-  · exact hX.exists_stopRecord_eq_of_lt hf hc hr hdense h2 ha b hwS
+  · exact h.exists_morseStopRecord_eq_of_gt hf hc hx hr hdense h1 h2 ha b hw₁ hwS
+  · exact hX.exists_morseStopRecord_eq_of_lt hf hc hr hdense h2 ha b hwS
 
 include h hf hc in
 /-- **Near a broken trajectory, an index-two trajectory space is a half-open arc**, the collar of
@@ -608,21 +580,21 @@ include h hf hc in
 containing every trajectory whose readings on the two levels lie in an open set `P` containing the
 readings of `β`. Then the points of the Latour cell of `x` near `β` stopped at `r` are the
 trajectories of `V` stopped at their ends. -/
-private theorem exists_isOpen_forall_exists_stopRecord_eq [Countable ι]
+private theorem exists_isOpen_forall_exists_morseStopRecord_eq [Countable ι]
     {x r : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 2)
     (hr : manifoldMorseIndex 𝓘(ℝ, E) f r = 0) (hdense : Ioo (f r) (f x) ⊆ closure (range c))
     {j₁ j₂ : c ⁻¹' Ioo (f r) (f x)} (h₂₁ : c j₂ < c j₁) {β : hX.morseBrokenTrajectorySpace c x r}
     (hβ₁ : (β : c ⁻¹' Ioo (f r) (f x) → M) j₁ ∈ hX.flow.unstableSet x)
     (hβ₂ : (β : c ⁻¹' Ioo (f r) (f x) → M) j₂ ∈ hX.flow.stableSet r)
     {w : hX.morseLatourCell c x}
-    (hw : (w : M × (c ⁻¹' Iio (f x) → M)) = hX.stopRecord c x r β (f r))
+    (hw : (w : M × (c ⁻¹' Iio (f x) → M)) = hX.morseStopRecord c x r β (f r))
     {V : Set (hX.morseBrokenTrajectorySpace c x r)} {P : Set (M × M)} (hP : IsOpen P)
     (hβP : ((β : c ⁻¹' Ioo (f r) (f x) → M) j₁, (β : c ⁻¹' Ioo (f r) (f x) → M) j₂) ∈ P)
     (hPV : ∀ ρ : hX.morseBrokenTrajectorySpace c x r,
       ((ρ : c ⁻¹' Ioo (f r) (f x) → M) j₁, (ρ : c ⁻¹' Ioo (f r) (f x) → M) j₂) ∈ P → ρ ∈ V) :
     ∃ O : Set (hX.morseLatourCell c x), IsOpen O ∧ w ∈ O ∧ ∀ v ∈ O, ∃ ρ ∈ V,
       f (v : M × (c ⁻¹' Iio (f x) → M)).1 ∈ Ico (f r) (c j₂) ∧
-        hX.stopRecord c x r ρ (f (v : M × (c ⁻¹' Iio (f x) → M)).1) = v := by
+        hX.morseStopRecord c x r ρ (f (v : M × (c ⁻¹' Iio (f x) → M)).1) = v := by
   have hβR := (mem_morseBrokenTrajectorySpace.1 β.property).2
   have hr₂ : f r < c j₂ := j₂.property.1
   -- The readings on `c j₁` of the half-trajectories breaking above `c j₁`, a closed set.
@@ -658,15 +630,15 @@ private theorem exists_isOpen_forall_exists_stopRecord_eq [Countable ι]
         ((hX.isOpen_stableSet_of_manifoldMorseIndex_eq_zero
           (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hr).preimage (hread _))).inter
         (hP.preimage ((hread _).prodMk (hread _))))
-  · rw [mem_ofPred_eq, hw, hX.stopRecord_fst_of_le hβR le_rfl,
-      hX.stopRecord_snd_of_lt hf hdense hβR j₁ (hr₂.trans h₂₁),
-      hX.stopRecord_snd_of_lt hf hdense hβR j₂ hr₂]
+  · rw [mem_ofPred_eq, hw, hX.morseStopRecord_fst_of_le_apply hβR le_rfl,
+      hX.morseStopRecord_snd_of_lt hf hdense hβR j₁ (hr₂.trans h₂₁),
+      hX.morseStopRecord_snd_of_lt hf hdense hβR j₂ hr₂]
     exact ⟨hr₂, ⟨hβRc, hβ₂⟩, hβP⟩
   rintro v ⟨hv₁, ⟨hvR, hvS⟩, hvP⟩
-  obtain ⟨ρ, hρ, hle, he⟩ := h.exists_stopRecord_eq hf hc hx hr hdense h₂₁ hv₁ hvR hvS
+  obtain ⟨ρ, hρ, hle, he⟩ := h.exists_morseStopRecord_eq hf hc hx hr hdense h₂₁ hv₁ hvR hvS
   have hρR := (mem_morseBrokenTrajectorySpace.1 hρ).2
-  rw [← he, hX.stopRecord_snd_of_lt hf hdense hρR j₁ (hv₁.trans h₂₁),
-    hX.stopRecord_snd_of_lt hf hdense hρR j₂ hv₁] at hvP
+  rw [← he, hX.morseStopRecord_snd_of_lt hf hdense hρR j₁ (hv₁.trans h₂₁),
+    hX.morseStopRecord_snd_of_lt hf hdense hρR j₂ hv₁] at hvP
   exact ⟨⟨ρ, hρ⟩, hPV ⟨ρ, hρ⟩ hvP, ⟨hle, hv₁⟩, he⟩
 
 
@@ -675,7 +647,7 @@ include h hf in
 faces.** Let `g` be a half-open arc of trajectories from `x` to `r` starting at a broken one, with
 its other points unbroken. Stopped at a level `τ` below `c j₂`, the trajectory `g s` is an unbroken
 half-trajectory exactly when `s ≠ 0` and `τ ≠ f r`. -/
-private theorem stopRecord_mem_morseUnstableRecords_iff {x r : criticalPoints 𝓘(ℝ, E) f}
+private theorem morseStopRecord_mem_morseUnstableRecords_iff {x r : criticalPoints 𝓘(ℝ, E) f}
     (hdense : Ioo (f r) (f x) ⊆ closure (range c))
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f r + 2)
     {j₁ j₂ : c ⁻¹' Ioo (f r) (f x)}
@@ -684,19 +656,19 @@ private theorem stopRecord_mem_morseUnstableRecords_iff {x r : criticalPoints �
     (hg0 : g ⟨0, left_mem_Ico.2 zero_lt_one⟩ ∈ hX.morseBrokenTrajectorySpaceBoundary c x r)
     (hgB : ∀ s, g s ∈ hX.morseBrokenTrajectorySpaceBoundary c x r → (s : ℝ) = 0)
     (s : Ico (0 : ℝ) 1) {τ : ℝ} (hτ : τ ∈ Ico (f r) (c j₂)) :
-    hX.stopRecord c x r (g s) τ ∈ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) ↔
+    hX.morseStopRecord c x r (g s) τ ∈ hX.morseUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) ↔
       (s : ℝ) ≠ 0 ∧ τ ≠ f r := by
   have hgR := mem_morseBrokenTrajectorySpace.1 (g s).property
   have hτx : τ ∈ Icc (f r) (f x) := ⟨hτ.1, (hτ.2.trans j₂.property.2).le⟩
   refine ⟨fun hu ↦ ⟨fun hs ↦ ?_, fun hτr ↦ ?_⟩, fun hs ↦ ?_⟩
   · obtain rfl : s = ⟨0, left_mem_Ico.2 zero_lt_one⟩ := Subtype.ext hs
-    exact h.stopRecord_notMem_morseUnstableRecords hf hdense hind hgap hg0 hτx hτ.2 hu
+    exact h.morseStopRecord_notMem_morseUnstableRecords hf hdense hind hgap hg0 hτx hτ.2 hu
   · -- Stopped at `r`, it ends at the critical point `r`, which is not in `W^u(x)`.
     have hyU := (hX.mem_morseUnstableRecords.1 hu).1
-    rw [hτr, hX.stopRecord_fst_of_le hgR.2 le_rfl] at hyU
+    rw [hτr, hX.morseStopRecord_fst_of_le_apply hgR.2 le_rfl] at hyU
     exact hgR.1 (hX.eq_of_mem_unstableSet_of_mfderiv_eq_zero
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hyU).symm
-  · exact hX.stopRecord_mem_morseUnstableRecords hf hdense
+  · exact hX.morseStopRecord_mem_morseUnstableRecords hf hdense
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
       (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property) hgR.1
       (notMem_morseBrokenTrajectorySpaceBoundary.1 fun hb ↦ hs.1 (hgB s hb))
@@ -784,9 +756,9 @@ private theorem cornerReading_quadrant {x r : criticalPoints 𝓘(ℝ, E) f}
     (hgB : ∀ s, g s ∈ hX.morseBrokenTrajectorySpaceBoundary c x r → (s : ℝ) = 0)
     {O : Set (hX.morseLatourCell c x)}
     (hO : ∀ v ∈ O, ∃ s : Ico (0 : ℝ) 1, f (v : M × (c ⁻¹' Iio (f x) → M)).1 ∈ Ico (f r) (c j₂) ∧
-      hX.stopRecord c x r (g s) (f (v : M × (c ⁻¹' Iio (f x) → M)).1) = v) :
+      hX.morseStopRecord c x r (g s) (f (v : M × (c ⁻¹' Iio (f x) → M)).1) = v) :
     (∀ s τ, τ ∈ Ico (f r) (c j₂) → cornerReading c j₁ j₂ (fun s ↦ (g s : c ⁻¹' Ioo (f r) (f x) → M))
-      (hX.stopRecord c x r (g s) τ) = ((s : ℝ), τ - f r, 0)) ∧
+      (hX.morseStopRecord c x r (g s) τ) = ((s : ℝ), τ - f r, 0)) ∧
     ContinuousOn (fun v : hX.morseLatourCell c x ↦
       cornerReading c j₁ j₂ (fun s ↦ (g s : c ⁻¹' Ioo (f r) (f x) → M)) v) O ∧
     InjOn (fun v : hX.morseLatourCell c x ↦
@@ -799,13 +771,13 @@ private theorem cornerReading_quadrant {x r : criticalPoints 𝓘(ℝ, E) f}
   set G : Ico (0 : ℝ) 1 → c ⁻¹' Ioo (f r) (f x) → M := fun s ↦ (g s : c ⁻¹' Ioo (f r) (f x) → M)
   -- Stopped below `c j₂`, a point of the arc reads the arc on the two levels.
   have hrd (s : Ico (0 : ℝ) 1) {τ : ℝ} (hτ : τ < c j₂) :
-      ((hX.stopRecord c x r (G s) τ).2 ⟨j₁, j₁.property.2⟩,
-        (hX.stopRecord c x r (G s) τ).2 ⟨j₂, j₂.property.2⟩) = (G s j₁, G s j₂) := by
-    rw [hX.stopRecord_snd_of_lt hf hdense (hgR s) j₁ (hτ.trans h₂₁),
-      hX.stopRecord_snd_of_lt hf hdense (hgR s) j₂ hτ]
+      ((hX.morseStopRecord c x r (G s) τ).2 ⟨j₁, j₁.property.2⟩,
+        (hX.morseStopRecord c x r (G s) τ).2 ⟨j₂, j₂.property.2⟩) = (G s j₁, G s j₂) := by
+    rw [hX.morseStopRecord_snd_of_lt hf hdense (hgR s) j₁ (hτ.trans h₂₁),
+      hX.morseStopRecord_snd_of_lt hf hdense (hgR s) j₂ hτ]
   have hread (s : Ico (0 : ℝ) 1) (τ : ℝ) (hτ : τ ∈ Ico (f r) (c j₂)) :
-      cornerReading c j₁ j₂ G (hX.stopRecord c x r (G s) τ) = ((s : ℝ), τ - f r, 0) := by
-    rw [cornerReading_eq hG.injective (hrd s hτ.2), hX.apply_stopRecord_fst (hgR s)
+      cornerReading c j₁ j₂ G (hX.morseStopRecord c x r (G s) τ) = ((s : ℝ), τ - f r, 0) := by
+    rw [cornerReading_eq hG.injective (hrd s hτ.2), hX.apply_morseStopRecord_fst (hgR s)
       ⟨hτ.1, (hτ.2.trans j₂.property.2).le⟩]
   refine ⟨hread, (continuousOn_cornerReading hX.mdifferentiable.continuous hG.isInducing
     (O := Subtype.val '' O) ?_).comp continuous_subtypeVal.continuousOn (mapsTo_image _ _),
@@ -826,7 +798,7 @@ private theorem cornerReading_quadrant {x r : criticalPoints 𝓘(ℝ, E) f}
     rw [← hes, hread s _ hτ]
     exact sub_nonneg.2 hτ.1
   · obtain ⟨s, hτ, hes⟩ := hO v hv
-    have hiff := h.stopRecord_mem_morseUnstableRecords_iff hf hdense hind hgap hg0 hgB s hτ
+    have hiff := h.morseStopRecord_mem_morseUnstableRecords_iff hf hdense hind hgap hg0 hgB s hτ
     have hR := hread s _ hτ
     rw [hes] at hiff hR
     rw [mem_morseLatourCellBoundary, hiff, hR]
@@ -838,18 +810,19 @@ trajectories from `x` to `r`, whose members of positive parameter stopped strict
 `τ₀` are points of the Latour cell, there is a family `Λ` of points of the Latour cell tending to
 the first member stopped at `r` from the open quadrant, which near `0` is the member of parameter
 `p.1` stopped at the height `p.2.1` above `f r`. -/
-private theorem exists_tendsto_stopRecord {x r : M} (hdense : Ioo (f r) (f x) ⊆ closure (range c))
+private theorem exists_tendsto_morseStopRecord {x r : M}
+    (hdense : Ioo (f r) (f x) ⊆ closure (range c))
     {τ₀ : ℝ} (hτ₀ : f r < τ₀) {g : Ico (0 : ℝ) 1 → c ⁻¹' Ioo (f r) (f x) → M} (hg : Continuous g)
     (hgR : ∀ s, g s ∈ hX.morseBrokenTrajectoryRecords x r ((c ⁻¹' Ioo (f r) (f x)).domRestrict c))
-    (hL : ∀ (s : Ico (0 : ℝ) 1) τ, 0 < (s : ℝ) → τ ∈ Ioo (f r) τ₀ → hX.stopRecord c x r (g s) τ ∈
-      hX.morseLatourCell c x)
+    (hL : ∀ (s : Ico (0 : ℝ) 1) τ, 0 < (s : ℝ) → τ ∈ Ioo (f r) τ₀ →
+      hX.morseStopRecord c x r (g s) τ ∈ hX.morseLatourCell c x)
     {w : hX.morseLatourCell c x} (hw : (w : M × (c ⁻¹' Iio (f x) → M)) =
-      hX.stopRecord c x r (g ⟨0, left_mem_Ico.2 zero_lt_one⟩) (f r)) :
+      hX.morseStopRecord c x r (g ⟨0, left_mem_Ico.2 zero_lt_one⟩) (f r)) :
     ∃ Λ : ℝ × (ℝ × (Fin 0 → ℝ)) → hX.morseLatourCell c x,
       Tendsto Λ (𝓝[{p | 0 < p.1 ∧ 0 < p.2.1}] 0) (𝓝 w) ∧
       ∀ᶠ p in 𝓝[{p | 0 < p.1 ∧ 0 < p.2.1}] (0 : ℝ × (ℝ × (Fin 0 → ℝ))), ∃ s : Ico (0 : ℝ) 1,
         (s : ℝ) = p.1 ∧ f r + p.2.1 ∈ Ioo (f r) τ₀ ∧
-          (Λ p : M × (c ⁻¹' Iio (f x) → M)) = hX.stopRecord c x r (g s) (f r + p.2.1) := by
+          (Λ p : M × (c ⁻¹' Iio (f x) → M)) = hX.morseStopRecord c x r (g s) (f r + p.2.1) := by
   classical
   -- Clamp the first coordinate into `[0, 1 / 2]`.
   set clamp : ℝ → Ico (0 : ℝ) 1 := fun t ↦ ⟨max 0 (min (1 / 2) t), le_max_left _ _,
@@ -858,8 +831,8 @@ private theorem exists_tendsto_stopRecord {x r : M} (hdense : Ioo (f r) (f x) �
     refine Continuous.subtype_mk ?_ _
     fun_prop
   set Λ₀ : ℝ × (ℝ × (Fin 0 → ℝ)) → M × (c ⁻¹' Iio (f x) → M) := fun p ↦
-    hX.stopRecord c x r (g (clamp p.1)) (f r + p.2.1)
-  have hΛ₀ : Continuous Λ₀ := (continuousOn_stopRecord hf hdense).comp_continuous
+    hX.morseStopRecord c x r (g (clamp p.1)) (f r + p.2.1)
+  have hΛ₀ : Continuous Λ₀ := (continuousOn_morseStopRecord hf hdense).comp_continuous
     ((hg.comp (hclamp.comp continuous_fst)).prodMk
       (continuous_const.add (continuous_fst.comp continuous_snd))) fun p ↦ ⟨hgR _, mem_univ _⟩
   have h0 : Λ₀ 0 = (w : M × (c ⁻¹' Iio (f x) → M)) := by
@@ -925,12 +898,13 @@ theorem exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorse
   have hβ := hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense
     x z r (a, b)
   set w := hX.morseLatourCellComp hc x z (a, hX.morseLatourCellComp hc z r (b, u))
-  have hw : (w : M × (c ⁻¹' Iio (f x) → M)) = hX.stopRecord c x r β (f r) :=
+  have hw : (w : M × (c ⁻¹' Iio (f x) → M)) = hX.morseStopRecord c x r β (f r) :=
     (congrArg Subtype.val (hX.morseLatourCellComp_assoc hc x z r a b u).symm).trans
-      (coe_morseLatourCellComp_eq_stopRecord hf hc hr0 (hdense x r) β u)
+      (coe_morseLatourCellComp_eq_morseStopRecord hf hc hr0 (hdense x r) β u)
   obtain ⟨j₁, j₂, h₂₁, hgap, hβ₁, hβ₂, g, hg, hg0, hgB, hG, P, hP, hβP, hPg⟩ :=
     h.exists_arc_readings hf hc hdense hind ⟨β, hβ⟩
-  obtain ⟨O, hO, hwO, hOg⟩ := h.exists_isOpen_forall_exists_stopRecord_eq hf hc hx hr0 (hdense x r)
+  obtain ⟨O, hO, hwO, hOg⟩ :=
+    h.exists_isOpen_forall_exists_morseStopRecord_eq hf hc hx hr0 (hdense x r)
     h₂₁ hβ₁ hβ₂ hw hP hβP hPg
   have hg0' : g ⟨0, left_mem_Ico.2 zero_lt_one⟩ ∈ hX.morseBrokenTrajectorySpaceBoundary c x r := by
     rw [hg0]
@@ -940,10 +914,10 @@ theorem exists_isCollar_morseLatourCellComp_morseLatourCellComp_of_manifoldMorse
     hgap hG hg0' hgB (O := O) fun v hv ↦ by
       obtain ⟨ρ, ⟨s, rfl⟩, hτ, he⟩ := hOg v hv
       exact ⟨s, hτ, he⟩
-  obtain ⟨Λ, hΛ, hΛev⟩ := exists_tendsto_stopRecord hf (hdense x r) j₂.property.1
+  obtain ⟨Λ, hΛ, hΛev⟩ := exists_tendsto_morseStopRecord hf (hdense x r) j₂.property.1
     (continuous_subtypeVal.comp hg.continuous) hgR (fun s τ hs hτ ↦ mem_morseLatourCell.2
       (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property)
-        ((h.stopRecord_mem_morseUnstableRecords_iff hf (hdense x r) hind hgap hg0' hgB s
+        ((h.morseStopRecord_mem_morseUnstableRecords_iff hf (hdense x r) hind hgap hg0' hgB s
           ⟨hτ.1.le, hτ.2⟩).2 ⟨hs.ne', hτ.1.ne'⟩))) (hw.trans (by rw [Function.comp_apply, hg0]))
   have : CompactSpace (hX.morseLatourCell c x) :=
     h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) x
