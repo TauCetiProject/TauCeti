@@ -70,16 +70,9 @@ theorem appLoose_vcomp_mapCompanion_counit {F G : LaxDoubleFunctor D E}
     {a b : D} {f : a ⟶ b} (C : Companion f) :
     vcomp (τ.appLoose C.loose) (G.mapCompanion C).counit rfl (Category.comp_id (τ.app b)) =
       vcomp (F.mapCompanion C).counit (unitCell (τ.app b))
-        (τ.naturality f) (Category.id_comp (τ.app b)) := by
-  dsimp only [LaxDoubleFunctor.mapCompanion]
-  rw [← PseudoDoubleCategory.vcomp_assoc (τ.appLoose C.loose) (G.mapCell C.counit)
-      (G.mapUnitIso b).inv (f₁₂ := τ.app a ≫ G.map f) (g₁₂ := τ.app b ≫ G.map (𝟙 b)),
-    ← τ.naturality_cell C.counit,
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (τ.appLoose (looseId b))
-      (G.mapUnitIso b).inv (f₂₃ := τ.app b) (g₂₃ := τ.app b),
-    τ.appLoose_looseId_vcomp_mapUnitIso_inv b,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (F.mapUnitIso b).inv
-      (unitCell (τ.app b)) (f₁₂ := F.map f) (g₁₂ := 𝟙 (F.obj b))]
+        (τ.naturality f) (Category.id_comp (τ.app b)) :=
+  (Companion.unit_vcomp_iff_vcomp_counit (F.mapCompanion C) (G.mapCompanion C)
+    (τ.naturality f) (τ.appLoose C.loose)).mp (τ.mapCompanion_unit_vcomp_appLoose C)
 
 /-- Pasting `τ.appLoose C.loose` between `(F.mapCompanion C).unit` and `(G.mapCompanion C).counit`
 yields `unitCell (τ.app a ≫ G.map f)`. -/
@@ -166,16 +159,9 @@ theorem appLoose_vcomp_mapConjoint_counit {F G : LaxDoubleFunctor D E}
     {a b : D} {f : a ⟶ b} (C : Conjoint f) :
     vcomp (τ.appLoose C.loose) (G.mapConjoint C).counit (Category.comp_id (τ.app b)) rfl =
       vcomp (F.mapConjoint C).counit (unitCell (τ.app b))
-        (Category.id_comp (τ.app b)) (τ.naturality f) := by
-  dsimp only [LaxDoubleFunctor.mapConjoint]
-  rw [← PseudoDoubleCategory.vcomp_assoc (τ.appLoose C.loose) (G.mapCell C.counit)
-      (G.mapUnitIso b).inv (f₁₂ := τ.app b ≫ G.map (𝟙 b)) (g₁₂ := τ.app a ≫ G.map f),
-    ← τ.naturality_cell C.counit,
-    PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (τ.appLoose (looseId b))
-      (G.mapUnitIso b).inv (f₂₃ := τ.app b) (g₂₃ := τ.app b),
-    τ.appLoose_looseId_vcomp_mapUnitIso_inv b,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (F.mapUnitIso b).inv
-      (unitCell (τ.app b)) (f₁₂ := 𝟙 (F.obj b)) (g₁₂ := F.map f)]
+        (Category.id_comp (τ.app b)) (τ.naturality f) :=
+  (Conjoint.unit_vcomp_iff_vcomp_counit (F.mapConjoint C) (G.mapConjoint C)
+    (τ.naturality f) (τ.appLoose C.loose)).mp (τ.mapConjoint_unit_vcomp_appLoose C)
 
 /-- Pasting `τ.appLoose C.loose` between `(F.mapConjoint C).unit` and `(G.mapConjoint C).counit`
 yields `unitCell (τ.app a ≫ G.map f)`. -/
@@ -244,24 +230,6 @@ namespace OplaxTightTrans
 variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
 
-/-- An oplax tight transformation commutes with the units of companions preserved by normal oplax
-double functors. -/
-theorem mapCompanion_unit_vcomp_appLoose {F G : OplaxDoubleFunctor D E}
-    [F.IsNormal] [G.IsNormal] (τ : OplaxTightTrans F G)
-    {a b : D} {f : a ⟶ b} (C : Companion f) :
-    vcomp (F.mapCompanion C).unit (τ.appLoose C.loose)
-        (Category.id_comp (τ.app a)) (τ.naturality f) =
-      vcomp (unitCell (τ.app a)) (G.mapCompanion C).unit (Category.comp_id (τ.app a)) rfl := by
-  dsimp only [OplaxDoubleFunctor.mapCompanion]
-  rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnitIso a).inv (F.mapCell C.unit)
-      (τ.appLoose C.loose) (f₂₃ := τ.app a ≫ G.map (𝟙 a)) (g₂₃ := τ.app a ≫ G.map f),
-    τ.naturality_cell C.unit,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapUnitIso a).inv (τ.appLoose (looseId a))
-      (G.mapCell C.unit) (f₁₂ := τ.app a) (g₁₂ := τ.app a),
-    τ.mapUnitIso_inv_vcomp_appLoose_looseId a,
-    PseudoDoubleCategory.vcomp_assoc (unitCell (τ.app a)) (G.mapUnitIso a).inv (G.mapCell C.unit)
-      (f₂₃ := 𝟙 (G.obj a)) (g₂₃ := G.map f)]
-
 /-- An oplax tight transformation commutes with the counits of companions preserved by normal oplax
 double functors. -/
 theorem appLoose_vcomp_mapCompanion_counit {F G : OplaxDoubleFunctor D E}
@@ -279,6 +247,17 @@ theorem appLoose_vcomp_mapCompanion_counit {F G : OplaxDoubleFunctor D E}
     τ.mapUnit_compat b,
     ← PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (F.mapUnit b) (unitCell (τ.app b))
       (f₁₂ := F.map f) (g₁₂ := 𝟙 (F.obj b))]
+
+/-- An oplax tight transformation commutes with the units of companions preserved by normal oplax
+double functors. -/
+theorem mapCompanion_unit_vcomp_appLoose {F G : OplaxDoubleFunctor D E}
+    [F.IsNormal] [G.IsNormal] (τ : OplaxTightTrans F G)
+    {a b : D} {f : a ⟶ b} (C : Companion f) :
+    vcomp (F.mapCompanion C).unit (τ.appLoose C.loose)
+        (Category.id_comp (τ.app a)) (τ.naturality f) =
+      vcomp (unitCell (τ.app a)) (G.mapCompanion C).unit (Category.comp_id (τ.app a)) rfl :=
+  (Companion.unit_vcomp_iff_vcomp_counit (F.mapCompanion C) (G.mapCompanion C)
+    (τ.naturality f) (τ.appLoose C.loose)).mpr (τ.appLoose_vcomp_mapCompanion_counit C)
 
 /-- Pasting `τ.appLoose C.loose` between `(F.mapCompanion C).unit` and `(G.mapCompanion C).counit`
 yields `unitCell (τ.app a ≫ G.map f)`. -/
@@ -340,24 +319,6 @@ theorem eq_appLoose_of_mapCompanion_counit {F G : OplaxDoubleFunctor D E}
   IsCartesianCell.vcomp_ext (G.mapCompanion C).counit rfl (Category.comp_id (τ.app b))
     (hβ.trans (τ.appLoose_vcomp_mapCompanion_counit C).symm)
 
-/-- An oplax tight transformation commutes with the units of conjoints preserved by normal oplax
-double functors. -/
-theorem mapConjoint_unit_vcomp_appLoose {F G : OplaxDoubleFunctor D E}
-    [F.IsNormal] [G.IsNormal] (τ : OplaxTightTrans F G)
-    {a b : D} {f : a ⟶ b} (C : Conjoint f) :
-    vcomp (F.mapConjoint C).unit (τ.appLoose C.loose)
-        (τ.naturality f) (Category.id_comp (τ.app a)) =
-      vcomp (unitCell (τ.app a)) (G.mapConjoint C).unit rfl (Category.comp_id (τ.app a)) := by
-  dsimp only [OplaxDoubleFunctor.mapConjoint]
-  rw [PseudoDoubleCategory.vcomp_assoc (F.mapUnitIso a).inv (F.mapCell C.unit)
-      (τ.appLoose C.loose) (f₂₃ := τ.app a ≫ G.map f) (g₂₃ := τ.app a ≫ G.map (𝟙 a)),
-    τ.naturality_cell C.unit,
-    ← PseudoDoubleCategory.vcomp_assoc (F.mapUnitIso a).inv (τ.appLoose (looseId a))
-      (G.mapCell C.unit) (f₁₂ := τ.app a) (g₁₂ := τ.app a),
-    τ.mapUnitIso_inv_vcomp_appLoose_looseId a,
-    PseudoDoubleCategory.vcomp_assoc (unitCell (τ.app a)) (G.mapUnitIso a).inv (G.mapCell C.unit)
-      (f₂₃ := G.map f) (g₂₃ := 𝟙 (G.obj a))]
-
 /-- An oplax tight transformation commutes with the counits of conjoints preserved by normal oplax
 double functors. -/
 theorem appLoose_vcomp_mapConjoint_counit {F G : OplaxDoubleFunctor D E}
@@ -375,6 +336,17 @@ theorem appLoose_vcomp_mapConjoint_counit {F G : OplaxDoubleFunctor D E}
     τ.mapUnit_compat b,
     ← PseudoDoubleCategory.vcomp_assoc (F.mapCell C.counit) (F.mapUnit b) (unitCell (τ.app b))
       (f₁₂ := 𝟙 (F.obj b)) (g₁₂ := F.map f)]
+
+/-- An oplax tight transformation commutes with the units of conjoints preserved by normal oplax
+double functors. -/
+theorem mapConjoint_unit_vcomp_appLoose {F G : OplaxDoubleFunctor D E}
+    [F.IsNormal] [G.IsNormal] (τ : OplaxTightTrans F G)
+    {a b : D} {f : a ⟶ b} (C : Conjoint f) :
+    vcomp (F.mapConjoint C).unit (τ.appLoose C.loose)
+        (τ.naturality f) (Category.id_comp (τ.app a)) =
+      vcomp (unitCell (τ.app a)) (G.mapConjoint C).unit rfl (Category.comp_id (τ.app a)) :=
+  (Conjoint.unit_vcomp_iff_vcomp_counit (F.mapConjoint C) (G.mapConjoint C)
+    (τ.naturality f) (τ.appLoose C.loose)).mpr (τ.appLoose_vcomp_mapConjoint_counit C)
 
 /-- Pasting `τ.appLoose C.loose` between `(F.mapConjoint C).unit` and `(G.mapConjoint C).counit`
 yields `unitCell (τ.app a ≫ G.map f)`. -/

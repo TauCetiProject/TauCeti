@@ -778,6 +778,66 @@ instance isOpcartesianCell_conjoint_unit {a b : D} {f : a ⟶ b} (G : Conjoint f
     IsOpcartesianCell G.unit :=
   (isCartesianCell_tightOp_iff ((Companion.tightOpEquivConjoint f).symm G).counit).mp inferInstance
 
+/-- A cell `α : Cell F₁.loose F₂.loose u v` between companions over a commutative square
+`hsq : f ≫ v = u ≫ g` commutes with the companion units iff it commutes with the companion
+counits. -/
+theorem Companion.unit_vcomp_iff_vcomp_counit
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} {u : a ⟶ b} {v : c ⟶ d}
+    (F₁ : Companion f) (F₂ : Companion g) (hsq : f ≫ v = u ≫ g)
+    (α : Cell F₁.loose F₂.loose u v) :
+    vcomp F₁.unit α (Category.id_comp u) hsq =
+        vcomp (unitCell u) F₂.unit (Category.comp_id u) rfl ↔
+      vcomp α F₂.counit rfl (Category.comp_id v) =
+        vcomp F₁.counit (unitCell v) hsq (Category.id_comp v) := by
+  constructor
+  · intro h
+    refine IsOpcartesianCell.vcomp_ext F₁.unit (Category.id_comp (u ≫ g)) hsq ?_
+    rw [← PseudoDoubleCategory.vcomp_assoc F₁.unit α F₂.counit
+        (f₁₂ := u) (g₁₂ := u ≫ g) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
+      h,
+      PseudoDoubleCategory.vcomp_assoc (unitCell u) F₂.unit F₂.counit
+        (f₂₃ := g) (g₂₃ := g) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
+      F₂.unit_vcomp_counit,
+      PseudoDoubleCategory.unitCell_comp u g rfl,
+      ← PseudoDoubleCategory.unitCell_comp f v hsq,
+      F₁.unit_vcomp_counit_assoc]
+  · intro h
+    refine IsCartesianCell.vcomp_ext F₂.counit rfl (Category.comp_id (u ≫ g)) ?_
+    rw [F₁.unit_vcomp_vcomp_counit_of_counit F₂ hsq α h,
+      PseudoDoubleCategory.vcomp_assoc (unitCell u) F₂.unit F₂.counit
+        (f₂₃ := g) (g₂₃ := g) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
+      F₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp u g rfl]
+
+/-- A cell `α : Cell F₁.loose F₂.loose v u` between conjoints over a commutative square
+`hsq : f ≫ v = u ≫ g` commutes with the conjoint units iff it commutes with the conjoint
+counits. -/
+theorem Conjoint.unit_vcomp_iff_vcomp_counit
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} {u : a ⟶ b} {v : c ⟶ d}
+    (F₁ : Conjoint f) (F₂ : Conjoint g) (hsq : f ≫ v = u ≫ g)
+    (α : Cell F₁.loose F₂.loose v u) :
+    vcomp F₁.unit α hsq (Category.id_comp u) =
+        vcomp (unitCell u) F₂.unit rfl (Category.comp_id u) ↔
+      vcomp α F₂.counit (Category.comp_id v) rfl =
+        vcomp F₁.counit (unitCell v) (Category.id_comp v) hsq := by
+  constructor
+  · intro h
+    refine IsOpcartesianCell.vcomp_ext F₁.unit hsq (Category.id_comp (u ≫ g)) ?_
+    rw [← PseudoDoubleCategory.vcomp_assoc F₁.unit α F₂.counit
+        (f₁₂ := u ≫ g) (g₁₂ := u) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
+      h,
+      PseudoDoubleCategory.vcomp_assoc (unitCell u) F₂.unit F₂.counit
+        (f₂₃ := g) (g₂₃ := g) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
+      F₂.unit_vcomp_counit,
+      PseudoDoubleCategory.unitCell_comp u g rfl,
+      ← PseudoDoubleCategory.unitCell_comp f v hsq,
+      F₁.unit_vcomp_counit_assoc]
+  · intro h
+    refine IsCartesianCell.vcomp_ext F₂.counit (Category.comp_id (u ≫ g)) rfl ?_
+    rw [F₁.unit_vcomp_vcomp_counit_of_counit F₂ hsq α h,
+      PseudoDoubleCategory.vcomp_assoc (unitCell u) F₂.unit F₂.counit
+        (f₂₃ := g) (g₂₃ := g) (f₁₂₃ := u ≫ g) (g₁₂₃ := u ≫ g),
+      F₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_comp u g rfl]
+
 /-- Package a companion `F` of `f : a ⟶ b` as a restriction of `looseId b` along `(f, 𝟙 b)`.
 Exposed so `loose` and `cell` types reduce definitionally. -/
 @[expose]

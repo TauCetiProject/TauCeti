@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 
 /-!
@@ -16,7 +17,9 @@ A normal lax double functor `F : LaxDoubleFunctor D E` (`[F.IsNormal]`) carries 
 whose unit and counit are obtained by composing `F.mapCell C.unit` and `F.mapCell C.counit` with
 `F.mapUnit a` and `(F.mapUnitIso b).inv`. Dually, `F` carries a conjoint `C : Conjoint f` to a
 conjoint `F.mapConjoint C` of `F.map f`. Moreover, `F.mapComp` on a pair of companions (or
-conjoints) coincides with the canonical `uniqueUpToIso` comparison and is therefore invertible.
+conjoints) coincides with the canonical `uniqueUpToIso` comparison and is therefore invertible, and
+`F.companionMap` and `F.conjointMap` coincide with the canonical comparisons into `F.mapCompanion`
+and `F.mapConjoint` and are likewise invertible.
 
 ## References
 
@@ -245,6 +248,22 @@ theorem comp_mapCompanion (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
     (by rw [← G.map_comp, Category.id_comp, F.map_id])
     (by rw [← G.map_comp, Category.id_comp]) _ _ _ _
 
+/-- For a normal lax double functor, the canonical companion comparison `F.companionMap Cf Cf'`
+equals the unique comparison isomorphism `(Cf'.uniqueUpToIso (F.mapCompanion Cf)).hom`. -/
+theorem companionMap_eq_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) [F.IsNormal]
+    {a c : D} {f : a ⟶ c} (Cf : Companion f) (Cf' : Companion (F.map f)) :
+    F.companionMap Cf Cf' = (Cf'.uniqueUpToIso (F.mapCompanion Cf)).hom :=
+  Companion.eq_uniqueUpToIso_hom_of_unit Cf' (F.mapCompanion Cf) _
+    (F.unit_vcomp_companionMap Cf Cf')
+
+/-- The canonical companion comparison `F.companionMap Cf Cf'` of a normal lax double functor is
+invertible. -/
+instance isIsoCell_companionMap (F : LaxDoubleFunctor D E) [F.IsNormal]
+    {a c : D} {f : a ⟶ c} (Cf : Companion f) (Cf' : Companion (F.map f)) :
+    IsIsoCell (F.companionMap Cf Cf') := by
+  rw [F.companionMap_eq_uniqueUpToIso_hom Cf Cf']
+  exact CellIso.isIsoCell _
+
 end Companion
 
 section Conjoint
@@ -453,6 +472,22 @@ theorem comp_mapConjoint (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
     (G.mapCell (F.mapCell C.unit)) _ _ (f₂₃ := G.map (F.map f)) (g₂₃ := G.map (𝟙 (F.obj a)))
     (by rw [← G.map_comp, Category.id_comp])
     (by rw [← G.map_comp, Category.id_comp, F.map_id]) _ _ _ _
+
+/-- For a normal lax double functor, the canonical conjoint comparison `F.conjointMap Cg Cg'`
+equals the unique comparison isomorphism `(Cg'.uniqueUpToIso (F.mapConjoint Cg)).hom`. -/
+theorem conjointMap_eq_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) [F.IsNormal]
+    {b d : D} {g : b ⟶ d} (Cg : Conjoint g) (Cg' : Conjoint (F.map g)) :
+    F.conjointMap Cg Cg' = (Cg'.uniqueUpToIso (F.mapConjoint Cg)).hom :=
+  Conjoint.eq_uniqueUpToIso_hom_of_unit Cg' (F.mapConjoint Cg) _
+    (F.unit_vcomp_conjointMap Cg Cg')
+
+/-- The canonical conjoint comparison `F.conjointMap Cg Cg'` of a normal lax double functor is
+invertible. -/
+instance isIsoCell_conjointMap (F : LaxDoubleFunctor D E) [F.IsNormal]
+    {b d : D} {g : b ⟶ d} (Cg : Conjoint g) (Cg' : Conjoint (F.map g)) :
+    IsIsoCell (F.conjointMap Cg Cg') := by
+  rw [F.conjointMap_eq_uniqueUpToIso_hom Cg Cg']
+  exact CellIso.isIsoCell _
 
 end Conjoint
 

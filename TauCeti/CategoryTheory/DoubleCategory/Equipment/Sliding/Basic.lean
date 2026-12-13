@@ -933,6 +933,32 @@ theorem slideCompanionEquiv_eq_uniqueUpToIso_of_counit
         rw [← PseudoDoubleCategory.vcomp_assoc (hcomp F₁.counit (cellId Tb.loose))
           (leftUnitor Tb.loose) Tb.counit (f₁₂ := f) (g₁₂ := 𝟙 d)]
 
+/-- Under sliding along companions `Ta : Companion u` and `Tb : Companion v`, a cell
+`α : Cell F₁.loose F₂.loose u v` corresponds to the canonical comparison
+`((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)` iff it commutes with the counits. -/
+theorem slideCompanionEquiv_eq_uniqueUpToIso_iff
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} {u : a ⟶ b} {v : c ⟶ d}
+    (F₁ : Companion f) (F₂ : Companion g) (Ta : Companion u) (Tb : Companion v)
+    (hsq : f ≫ v = u ≫ g) (α : Cell F₁.loose F₂.loose u v) :
+    slideCompanionEquiv Ta Tb α =
+        (((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)).hom ↔
+      vcomp α F₂.counit rfl (Category.comp_id v) =
+        vcomp F₁.counit (unitCell v) hsq (Category.id_comp v) := by
+  constructor
+  · intro hs
+    let α₀ : Cell F₁.loose F₂.loose u v :=
+      IsCartesianCell.lift F₂.counit (vcomp F₁.counit (unitCell v) hsq (Category.id_comp v))
+        rfl (Category.comp_id v)
+    have h₀ : vcomp α₀ F₂.counit rfl (Category.comp_id v) =
+        vcomp F₁.counit (unitCell v) hsq (Category.id_comp v) :=
+      IsCartesianCell.lift_vcomp F₂.counit _ _ _
+    have hs₀ : slideCompanionEquiv Ta Tb α₀ =
+        (((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)).hom :=
+      slideCompanionEquiv_eq_uniqueUpToIso_of_counit F₁ F₂ Ta Tb hsq α₀ h₀
+    obtain rfl : α = α₀ := (slideCompanionEquiv Ta Tb).injective (hs.trans hs₀.symm)
+    exact h₀
+  · exact slideCompanionEquiv_eq_uniqueUpToIso_of_counit F₁ F₂ Ta Tb hsq α
+
 /-- Any cell between conjoints `F₁ : Conjoint f` and `F₂ : Conjoint g` whose counit pasting
 satisfies `vcomp α F₂.counit = vcomp F₁.counit (unitCell v)` slides under `slideConjointEquiv`
 to the canonical comparison `((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)`. -/
@@ -985,6 +1011,32 @@ theorem slideConjointEquiv_eq_uniqueUpToIso_of_counit
     _ = _ := by
         rw [← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId Tb.loose) F₁.counit)
           (rightUnitor Tb.loose) Tb.counit (f₁₂ := 𝟙 d) (g₁₂ := f)]
+
+/-- Under sliding along conjoints `Tb : Conjoint v` and `Ta : Conjoint u`, a cell
+`α : Cell F₁.loose F₂.loose v u` corresponds to the canonical comparison
+`((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)` iff it commutes with the counits. -/
+theorem slideConjointEquiv_eq_uniqueUpToIso_iff
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} {u : a ⟶ b} {v : c ⟶ d}
+    (F₁ : Conjoint f) (F₂ : Conjoint g) (Ta : Conjoint u) (Tb : Conjoint v)
+    (hsq : f ≫ v = u ≫ g) (α : Cell F₁.loose F₂.loose v u) :
+    slideConjointEquiv Tb Ta α =
+        (((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)).hom ↔
+      vcomp α F₂.counit (Category.comp_id v) rfl =
+        vcomp F₁.counit (unitCell v) (Category.id_comp v) hsq := by
+  constructor
+  · intro hs
+    let α₀ : Cell F₁.loose F₂.loose v u :=
+      IsCartesianCell.lift F₂.counit (vcomp F₁.counit (unitCell v) (Category.id_comp v) hsq)
+        (Category.comp_id v) rfl
+    have h₀ : vcomp α₀ F₂.counit (Category.comp_id v) rfl =
+        vcomp F₁.counit (unitCell v) (Category.id_comp v) hsq :=
+      IsCartesianCell.lift_vcomp F₂.counit _ _ _
+    have hs₀ : slideConjointEquiv Tb Ta α₀ =
+        (((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)).hom :=
+      slideConjointEquiv_eq_uniqueUpToIso_of_counit F₁ F₂ Ta Tb hsq α₀ h₀
+    obtain rfl : α = α₀ := (slideConjointEquiv Tb Ta).injective (hs.trans hs₀.symm)
+    exact h₀
+  · exact slideConjointEquiv_eq_uniqueUpToIso_of_counit F₁ F₂ Ta Tb hsq α
 
 end Specializations
 

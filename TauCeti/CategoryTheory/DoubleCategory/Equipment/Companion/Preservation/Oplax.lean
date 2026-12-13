@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Oplax
 
 /-!
@@ -16,7 +17,9 @@ A normal oplax double functor `F : OplaxDoubleFunctor D E` (`[F.IsNormal]`) carr
 whose unit and counit are obtained by composing `F.mapCell C.unit` and `F.mapCell C.counit` with
 `(F.mapUnitIso a).inv` and `F.mapUnit b`. Dually, `F` carries a conjoint `C : Conjoint f` to a
 conjoint `F.mapConjoint C` of `F.map f`. Moreover, `F.mapComp` on a pair of companions (or
-conjoints) coincides with the canonical `uniqueUpToIso` comparison and is therefore invertible.
+conjoints) coincides with the canonical `uniqueUpToIso` comparison and is therefore invertible, and
+`F.companionMap` and `F.conjointMap` coincide with the canonical comparisons out of `F.mapCompanion`
+and `F.mapConjoint` and are likewise invertible.
 
 ## References
 
@@ -259,6 +262,22 @@ theorem comp_mapCompanion (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E
     (by rw [← G.map_comp, Category.comp_id])
     (by rw [← G.map_comp, Category.comp_id, F.map_id]) _ _ _ _ _ _).symm
 
+/-- For a normal oplax double functor, the canonical companion comparison `F.companionMap Cg Cg'`
+equals the unique comparison isomorphism `((F.mapCompanion Cg).uniqueUpToIso Cg').hom`. -/
+theorem companionMap_eq_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) [F.IsNormal]
+    {b d : D} {g : b ⟶ d} (Cg : Companion g) (Cg' : Companion (F.map g)) :
+    F.companionMap Cg Cg' = ((F.mapCompanion Cg).uniqueUpToIso Cg').hom :=
+  Companion.eq_uniqueUpToIso_hom_of_counit (F.mapCompanion Cg) Cg' _
+    (F.companionMap_vcomp_counit Cg Cg')
+
+/-- The canonical companion comparison `F.companionMap Cg Cg'` of a normal oplax double functor is
+invertible. -/
+instance isIsoCell_companionMap (F : OplaxDoubleFunctor D E) [F.IsNormal]
+    {b d : D} {g : b ⟶ d} (Cg : Companion g) (Cg' : Companion (F.map g)) :
+    IsIsoCell (F.companionMap Cg Cg') := by
+  rw [F.companionMap_eq_uniqueUpToIso_hom Cg Cg']
+  exact CellIso.isIsoCell _
+
 end Companion
 
 section Conjoint
@@ -482,6 +501,22 @@ theorem comp_mapConjoint (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E 
     (f₁₂ := G.map (𝟙 (F.obj b))) (g₁₂ := G.map (F.map f))
     (by rw [← G.map_comp, Category.comp_id, F.map_id])
     (by rw [← G.map_comp, Category.comp_id]) _ _ _ _ _ _).symm
+
+/-- For a normal oplax double functor, the canonical conjoint comparison `F.conjointMap Cf Cf'`
+equals the unique comparison isomorphism `((F.mapConjoint Cf).uniqueUpToIso Cf').hom`. -/
+theorem conjointMap_eq_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) [F.IsNormal]
+    {a c : D} {f : a ⟶ c} (Cf : Conjoint f) (Cf' : Conjoint (F.map f)) :
+    F.conjointMap Cf Cf' = ((F.mapConjoint Cf).uniqueUpToIso Cf').hom :=
+  Conjoint.eq_uniqueUpToIso_hom_of_counit (F.mapConjoint Cf) Cf' _
+    (F.conjointMap_vcomp_counit Cf Cf')
+
+/-- The canonical conjoint comparison `F.conjointMap Cf Cf'` of a normal oplax double functor is
+invertible. -/
+instance isIsoCell_conjointMap (F : OplaxDoubleFunctor D E) [F.IsNormal]
+    {a c : D} {f : a ⟶ c} (Cf : Conjoint f) (Cf' : Conjoint (F.map f)) :
+    IsIsoCell (F.conjointMap Cf Cf') := by
+  rw [F.conjointMap_eq_uniqueUpToIso_hom Cf Cf']
+  exact CellIso.isIsoCell _
 
 end Conjoint
 
