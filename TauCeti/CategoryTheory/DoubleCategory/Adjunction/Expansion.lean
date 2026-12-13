@@ -423,11 +423,9 @@ theorem expandOrdinaryIso_hom_map_representedMates_inv_map
         ((representedMatesDoubleIso B).inv.map β) =
       (ordinaryMatesDoubleIso B).inv.map
         ((rightAdjointDoubleCategory.expandOrdinaryIso B).hom.map β) := by
-  have h := expandOrdinaryIso_hom_map_representedMates_map
-    ((representedMatesDoubleIso B).inv.map β)
-  have hβ : (representedMatesDoubleIso B).hom.map ((representedMatesDoubleIso B).inv.map β) = β :=
-    eq_of_heq ((representedMatesDoubleIso B).toStrictDoubleIso.hom_map_inv_map_heq β)
-  rw [hβ] at h
+  have h := (congrArg (rightAdjointDoubleCategory.expandOrdinaryIso B).hom.map
+    (rightAdjointDoubleCategory.mates_map_inv_map β)).symm.trans
+    (expandOrdinaryIso_hom_map_representedMates_map ((representedMatesDoubleIso B).inv.map β))
   exact ((congrArg (ordinaryMatesDoubleIso B).inv.map h).trans
     (ordinaryRightAdjointDoubleCategory.mates_inv_map_map _)).symm
 
