@@ -356,14 +356,17 @@ theorem
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
-          -ᵥ κ) := by
-  -- The energy over the empty set vanishes.
-  have hcut :=
-    setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_action_add_of_cylindrical
-      hω hG hH hGs hHs hGB hHB hD hu hfloer hA hs₀ hY huY hJq hJt φ hYφ hφ hHH' hH' hH'per hJJ'
-      hW hJ' hJ'per hYW hΛ hnd hγ₀ hγ₁ hγ ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hJ
-      (empty_subset _)
-  rw [Measure.restrict_empty, integral_zero_measure] at hcut
-  linarith
+          -ᵥ κ) :=
+  -- The integrated curvature of `K_L` along `u` is at least `-∑ q, (B_q + D_q)`.
+  hω.neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical (H := H)
+    (contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L)
+    (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH hHs
+    hu hfloer hA
+    (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs hHs L
+      hu.continuousOn)
+    hs₀ hY huY hJq hJt φ hYφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hYW hΛ hnd hγ₀ hγ₁ hγ ha₀ ha₁
+    ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
+    (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
+      hGs hHs hGB hHB hD L u _)).1 hJ
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
