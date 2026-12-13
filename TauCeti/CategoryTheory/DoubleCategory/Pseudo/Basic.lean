@@ -547,6 +547,34 @@ def comp {a b : D} {m n p : Loose a b} (α : Globular m n) (β : Globular n p) :
 theorem comp_def {a b : D} {m n p : Loose a b} (α : Globular m n) (β : Globular n p) :
     Globular.comp α β = vcomp α β (Category.id_comp _) (Category.id_comp _) := (rfl)
 
+/-- Vertically composing a frame-cast globular cell on the left with a globular cell transports
+the frame cast outside `Globular.comp`. -/
+theorem vcomp_cast_left {a b : D} {m n p : Loose a b} {f f' : a ⟶ a} {g g' : b ⟶ b}
+    (α : Globular m n) (β : Globular n p) (hf : 𝟙 a = f) (hg : 𝟙 b = g)
+    (hf' : f ≫ 𝟙 a = f') (hg' : g ≫ 𝟙 b = g') :
+    vcomp (α.cast hf hg) β hf' hg' =
+      (Globular.comp α β).cast (hf.trans ((Category.comp_id f).symm.trans hf'))
+        (hg.trans ((Category.comp_id g).symm.trans hg')) := by
+  subst hf hg
+  have h1 : f' = 𝟙 a := hf'.symm.trans (Category.comp_id _)
+  have h2 : g' = 𝟙 b := hg'.symm.trans (Category.comp_id _)
+  subst h1 h2
+  rfl
+
+/-- Vertically composing a globular cell on the left with a frame-cast globular cell transports
+the frame cast outside `Globular.comp`. -/
+theorem vcomp_cast_right {a b : D} {m n p : Loose a b} {f f' : a ⟶ a} {g g' : b ⟶ b}
+    (α : Globular m n) (β : Globular n p) (hf : 𝟙 a = f) (hg : 𝟙 b = g)
+    (hf' : 𝟙 a ≫ f = f') (hg' : 𝟙 b ≫ g = g') :
+    vcomp α (β.cast hf hg) hf' hg' =
+      (Globular.comp α β).cast (hf.trans ((Category.id_comp f).symm.trans hf'))
+        (hg.trans ((Category.id_comp g).symm.trans hg')) := by
+  subst hf hg
+  have h1 : f' = 𝟙 a := hf'.symm.trans (Category.id_comp _)
+  have h2 : g' = 𝟙 b := hg'.symm.trans (Category.id_comp _)
+  subst h1 h2
+  rfl
+
 /-- Left whiskering of a globular cell by a loose arrow. -/
 def whiskerLeft {a b c : D} (m : Loose a b) {n n' : Loose b c} (β : Globular n n') :
     Globular (m ⊙ n) (m ⊙ n') :=
