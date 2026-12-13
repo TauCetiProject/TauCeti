@@ -38,11 +38,11 @@ points, the critical point `x` in degree `-ind x`, whose differential has the au
 Over a semisimple ring, for coefficients acted on trivially and in particular for the DG local
 system of the trivial fibration `Y × F → Y`, the Künneth isomorphisms of the DG Morse complex
 therefore have the Morse homology of `f` as second factor
-(`dgMorseHomologyTrivialActionSignedKunnethIso`, `dgMorseHomologyFstSignedKunnethIso`): the DG
-Morse homology of the trivial fibration is `⨁_{p + q = n} Hᵖ(C_*(F)) ⊗ H^q(C)`, where `C` is the
-integral Morse complex of `f` with coefficients in `R` extended along `n ↦ -n`. Over a principal
-ideal domain such as `ℤ`, the augmented complex is the second factor of the Künneth sequence with
-its `Tor₁` terms
+(`dgMorseHomologyTrivialActionSignedMorseKunnethIso`,
+`dgMorseHomologyFstSignedMorseKunnethIso`): the DG Morse homology of the trivial fibration is
+`⨁_{p + q = n} Hᵖ(C_*(F)) ⊗ H^q(C)`, where `C` is the integral Morse complex of `f` with
+coefficients in `R` extended along `n ↦ -n`. Over a principal ideal domain such as `ℤ`, the
+augmented complex is the second factor of the Künneth sequence with its `Tor₁` terms
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseHomologyFstKunnethShortComplex_shortExact`), and
 `augmentedHomologyIsoSignedMorseHomology` identifies its cohomology with integral Morse homology.
 Over `ZMod 2`, where the signs are all `1`, the comparison with the mod-two Morse complex is in
@@ -59,10 +59,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   integral Morse complex along `n ↦ -n`.
 * `augmentedHomologyIsoSignedMorseHomology`: its cohomology in degree `-n` is the integral Morse
   homology in degree `n`.
-* `dgMorseHomologyTrivialActionSignedKunnethIso`, `dgMorseHomologyFstSignedKunnethIso`: over a
-  semisimple ring, the Künneth isomorphisms of the DG Morse complex with the cohomology of the
-  extended integral Morse complex as second factor, for coefficients acted on trivially and for
-  the trivial fibration.
+* `dgMorseHomologyTrivialActionSignedMorseKunnethIso`,
+  `dgMorseHomologyFstSignedMorseKunnethIso`: over a semisimple ring, the Künneth isomorphisms of
+  the DG Morse complex with the cohomology of the extended integral Morse complex as second
+  factor, for coefficients acted on trivially and for the trivial fibration.
 
 ## Main results
 
@@ -249,7 +249,7 @@ the DG Morse complex of `f` with coefficients in `𝓕` is
 where `C` is the integral Morse chain complex of `f` with coefficients in `R` extended along
 `n ↦ -n`, whose cohomology in degree `-k` is the Morse homology in degree `k`
 (`augmentedHomologyIsoSignedMorseHomology`). -/
-def dgMorseHomologyTrivialActionSignedKunnethIso [IsSemisimpleRing R]
+def dgMorseHomologyTrivialActionSignedMorseKunnethIso [IsSemisimpleRing R]
     (𝓕 : DGLocalSystem.{u} Y y₀ R)
     (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ R a • α)
     (n : ℤ) :
@@ -262,26 +262,27 @@ def dgMorseHomologyTrivialActionSignedKunnethIso [IsSemisimpleRing R]
       ((HomologicalComplex.gradedHomologyFunctor _ _).mapIso
         (h.augmentedCochainComplexIsoSignedMorseComplex hf hdense hθ hc S 𝔬 hS))) n
 
-/-- On the summand `Hᵖ(𝓕) ⊗ H^q(C)`, the inverse of `dgMorseHomologyTrivialActionSignedKunnethIso`
-is the map in cohomology of the inverse of `augmentedCochainComplexIsoSignedMorseComplex` on the
-second factor, followed by the inverse of `dgMorseHomologyTrivialActionKunnethIso` on the summand
-`Hᵖ(𝓕) ⊗ H^q(𝒦)`, which `ι_dgMorseHomologyTrivialActionKunnethIso_inv` describes. -/
+/-- On the summand `Hᵖ(𝓕) ⊗ H^q(C)`, the inverse of
+`dgMorseHomologyTrivialActionSignedMorseKunnethIso` is the map in cohomology of the inverse of
+`augmentedCochainComplexIsoSignedMorseComplex` on the second factor, followed by the inverse of
+`dgMorseHomologyTrivialActionKunnethIso` on the summand `Hᵖ(𝓕) ⊗ H^q(𝒦)`, which
+`ι_dgMorseHomologyTrivialActionKunnethIso_inv` describes. -/
 @[reassoc (attr := simp)]
-theorem ι_dgMorseHomologyTrivialActionSignedKunnethIso_inv [IsSemisimpleRing R]
+theorem ι_dgMorseHomologyTrivialActionSignedMorseKunnethIso_inv [IsSemisimpleRing R]
     (𝓕 : DGLocalSystem.{u} Y y₀ R)
     (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (α : 𝓕), op a • α = loopChainAugmentation Y y₀ R a • α)
     (p q n : ℤ) (hpq : p + q = n) :
     GradedObject.Monoidal.ιTensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
         (fun q ↦ ((h.signedMorseComplex 𝔬 hf R).extend ComplexShape.embeddingDownNat).homology q)
         p q n hpq ≫
-        (h.dgMorseHomologyTrivialActionSignedKunnethIso hf hdense hθ hc S 𝔬 hS 𝓕 h𝓕 n).inv =
+        (h.dgMorseHomologyTrivialActionSignedMorseKunnethIso hf hdense hθ hc S 𝔬 hS 𝓕 h𝓕 n).inv =
       MonoidalCategory.whiskerLeft (𝓕.toCochainComplex.homology p) (HomologicalComplex.homologyMap
           (h.augmentedCochainComplexIsoSignedMorseComplex hf hdense hθ hc S 𝔬 hS).inv q) ≫
         GradedObject.Monoidal.ιTensorObj (fun p ↦ 𝓕.toCochainComplex.homology p)
           (fun q ↦ ((hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
             (loopChainAugmentation Y y₀ R)).homology q) p q n hpq ≫
           (hX.dgMorseHomologyTrivialActionKunnethIso hf hdense hθ hc S 𝓕 h𝓕 n).inv := by
-  simp only [dgMorseHomologyTrivialActionSignedKunnethIso, Iso.trans_inv, Pi.isoApp_inv,
+  simp only [dgMorseHomologyTrivialActionSignedMorseKunnethIso, Iso.trans_inv, Pi.isoApp_inv,
     GradedObject.Monoidal.tensorIso_inv, Iso.refl_inv, Functor.mapIso_inv,
     GradedObject.Monoidal.ι_tensorHom_assoc, HomologicalComplex.gradedHomologyFunctor_obj,
     GradedObject.categoryOfGradedObjects_id, HomologicalComplex.gradedHomologyFunctor_map,
@@ -300,7 +301,7 @@ with coefficients in the DG local system `C_*(F')` of the projection `Y × F →
 where `C_*(F)` is the complex of chains on the fibre of the projection and `C` is the integral
 Morse chain complex of `f` with coefficients in `R` extended along `n ↦ -n`, whose cohomology in
 degree `-k` is the Morse homology in degree `k` (`augmentedHomologyIsoSignedMorseHomology`). -/
-def dgMorseHomologyFstSignedKunnethIso [IsSemisimpleRing R] (F : Type u) [TopologicalSpace F]
+def dgMorseHomologyFstSignedMorseKunnethIso [IsSemisimpleRing R] (F : Type u) [TopologicalSpace F]
     (n : ℤ) :
     (hX.dgMorseComplex hf hdense hθ hc S
         (fibrationLocalSystem R (ContinuousMap.fst : C(Y × F, Y)) y₀)).homology n ≅
@@ -314,16 +315,17 @@ def dgMorseHomologyFstSignedKunnethIso [IsSemisimpleRing R] (F : Type u) [Topolo
       ((HomologicalComplex.gradedHomologyFunctor _ _).mapIso
         (h.augmentedCochainComplexIsoSignedMorseComplex hf hdense hθ hc S 𝔬 hS))) n
 
-/-- The inverse of `dgMorseHomologyFstSignedKunnethIso`, followed by the map in homology of
-transport, is the inverse of `dgMorseHomologyTrivialActionSignedKunnethIso` for the chains on the
-fibre, which `ι_dgMorseHomologyTrivialActionSignedKunnethIso_inv` describes on each summand. -/
+/-- The inverse of `dgMorseHomologyFstSignedMorseKunnethIso`, followed by the map in homology of
+transport, is the inverse of `dgMorseHomologyTrivialActionSignedMorseKunnethIso` for the chains on
+the fibre, which `ι_dgMorseHomologyTrivialActionSignedMorseKunnethIso_inv` describes on each
+summand. -/
 @[reassoc]
-theorem dgMorseHomologyFstSignedKunnethIso_inv_comp_homologyMap [IsSemisimpleRing R]
+theorem dgMorseHomologyFstSignedMorseKunnethIso_inv_comp_homologyMap [IsSemisimpleRing R]
     (F : Type u) [TopologicalSpace F] (n : ℤ) :
-    (h.dgMorseHomologyFstSignedKunnethIso hf hdense hθ hc S 𝔬 hS F n).inv ≫
+    (h.dgMorseHomologyFstSignedMorseKunnethIso hf hdense hθ hc S 𝔬 hS F n).inv ≫
         HomologicalComplex.homologyMap ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
           (transportLocalSystemHom (MooreLiftingFunction.isTransitive_fst (F := F)) y₀)) n =
-      (h.dgMorseHomologyTrivialActionSignedKunnethIso hf hdense hθ hc S 𝔬 hS _
+      (h.dgMorseHomologyTrivialActionSignedMorseKunnethIso hf hdense hθ hc S 𝔬 hS _
         (fun a α ↦ op_smul_liftingLocalSystem_fst y₀ a α) n).inv := by
   -- As for `dgMorseHomologyFstKunnethIso_inv_comp_homologyMap`, the source of the transport map is
   -- an object of `dgMorseComplexFunctor`, so the composite is reassociated up to unfolding.
