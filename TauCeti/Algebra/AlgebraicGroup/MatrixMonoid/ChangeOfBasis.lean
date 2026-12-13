@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MatrixMonoid.Representation
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.Data.Matrix.Mul
+import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
 # The monoid scheme `End(V)` of a free module, read in a basis
@@ -78,17 +80,6 @@ variable {R : Type u} [CommRing R] {ι : Type v} [Fintype ι] [DecidableEq ι]
 
 section Conj
 
-omit [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
-/-- Pushing a matrix of the form `P M Q`, with constant `P` and `Q`, along an algebra morphism
-pushes the middle factor only. -/
-private theorem map_conj {C B F : Type*} [CommSemiring C] [Algebra R C] [CommSemiring B]
-    [Algebra R B] [FunLike F C B] [AlgHomClass F R C B] (ψ : F) (P : Matrix κ ι R)
-    (Q : Matrix ι κ R) (M : Matrix ι ι C) :
-    (P.map (algebraMap R C) * M * Q.map (algebraMap R C)).map ψ =
-      P.map (algebraMap R B) * M.map ψ * Q.map (algebraMap R B) := by
-  ext i j
-  simp [Matrix.mul_apply, map_sum, AlgHomClass.commutes]
-
 /-- Two algebra morphisms out of the matrix-coordinate bialgebra are equal once their matrices
 are. -/
 private theorem algHom_ext_pointToMatrix {A : Type*} [CommSemiring A] [Algebra R A]
@@ -110,7 +101,8 @@ private theorem pointToMatrix_toConv_comp_conjAlgHom {A : Type*} [CommSemiring A
     pointToMatrix (toConv (f.comp (conjAlgHom P Q))) =
       P.map (algebraMap R A) * pointToMatrix (toConv f) * Q.map (algebraMap R A) := by
   rw [conjAlgHom, ← ofConv_toConv f, pointToMatrix_toConv_comp, pointToMatrix_matrixToPoint,
-    map_conj, ofConv_toConv, map_genericMatrix_eq_pointToMatrix]
+    Matrix.map_map_algebraMap_mul_mul_map_algebraMap, ofConv_toConv,
+    map_genericMatrix_eq_pointToMatrix]
 
 /-- `conjAlgHom P Q` sends the generic matrix `X'` to `P X Q`. -/
 private theorem map_conjAlgHom_genericMatrix :
@@ -119,6 +111,18 @@ private theorem map_conjAlgHom_genericMatrix :
   rw [map_genericMatrix_eq_pointToMatrix, conjAlgHom, toConv_ofConv, pointToMatrix_matrixToPoint]
 
 variable {P Q}
+
+/-- Pushing the comultiplication of the generic matrix through `φ ⊗ φ` gives the product of the
+images of `X.map φ` under the two inclusions. -/
+private theorem map_tensorMap_comp_comulAlgHom_genericMatrix {B : Type*} [CommSemiring B]
+    [Algebra R B] (φ : coordinateBialgebra R κ →ₐ[R] B) :
+    (genericMatrix R κ).map
+        ((Algebra.TensorProduct.map φ φ).comp (Bialgebra.comulAlgHom R _)) =
+      ((genericMatrix R κ).map φ).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
+        ((genericMatrix R κ).map φ).map (Algebra.TensorProduct.includeRight (R := R)) := by
+  rw [AlgHom.coe_comp, ← Matrix.map_map, map_comulAlgHom_genericMatrix]
+  ext i j
+  simp [Matrix.mul_apply, map_sum]
 
 /-- For mutually inverse `P` and `Q`, the substitution `X' ↦ P X Q` is a bialgebra morphism. -/
 private noncomputable def conjBialgHom (hPQ : P * Q = 1) (hQP : Q * P = 1) :
@@ -130,29 +134,16 @@ private noncomputable def conjBialgHom (hPQ : P * Q = 1) (hQP : Q * P = 1) :
         map_counitAlgHom_genericMatrix]
       simp [hPQ])
     (algHom_ext_pointToMatrix <| by
-      -- Both sides are computed on the generic matrix `X'`: the left side is `Δ X' = X'_L X'_R`
-      -- pushed through `φ ⊗ φ`, the right side is `Δ (P X Q) = P (X_L X_R) Q`.
-      set φ := conjAlgHom P Q
-      have hL : ⇑(Algebra.TensorProduct.map φ φ) ∘
-          ⇑(Algebra.TensorProduct.includeLeft (R := R) (S := R)) =
-          ⇑(Algebra.TensorProduct.includeLeft (R := R) (S := R)) ∘ ⇑φ := by
-        ext x; simp
-      have hR : ⇑(Algebra.TensorProduct.map φ φ) ∘
-          ⇑(Algebra.TensorProduct.includeRight (R := R)) =
-          ⇑(Algebra.TensorProduct.includeRight (R := R)) ∘ ⇑φ := by
-        ext x; simp
-      have hQP' : Q.map (algebraMap R (coordinateBialgebra R ι ⊗[R] coordinateBialgebra R ι)) *
-          P.map (algebraMap R (coordinateBialgebra R ι ⊗[R] coordinateBialgebra R ι)) = 1 := by
-        rw [← Matrix.map_mul, hQP, Matrix.map_one _ (map_zero _) (map_one _)]
+      -- Both sides are computed on the generic matrix `X'`: the left side is `(P X Q)_L (P X Q)_R`
+      -- and the right side is `Δ (P X Q) = P (X_L X_R) Q`.
       rw [← map_genericMatrix_eq_pointToMatrix, ← map_genericMatrix_eq_pointToMatrix,
-        AlgHom.coe_comp, AlgHom.coe_comp, ← Matrix.map_map, ← Matrix.map_map,
-        map_comulAlgHom_genericMatrix, map_conjAlgHom_genericMatrix, map_conj,
-        map_comulAlgHom_genericMatrix, ← AlgHom.mapMatrix_apply (Algebra.TensorProduct.map φ φ),
-        map_mul, AlgHom.mapMatrix_apply, AlgHom.mapMatrix_apply, Matrix.map_map, Matrix.map_map,
-        hL, hR, ← Matrix.map_map, ← Matrix.map_map,
-        map_conjAlgHom_genericMatrix, map_conj, map_conj]
+        map_tensorMap_comp_comulAlgHom_genericMatrix, AlgHom.coe_comp, ← Matrix.map_map,
+        map_conjAlgHom_genericMatrix, Matrix.map_map_algebraMap_mul_mul_map_algebraMap,
+        Matrix.map_map_algebraMap_mul_mul_map_algebraMap,
+        Matrix.map_map_algebraMap_mul_mul_map_algebraMap, map_comulAlgHom_genericMatrix]
       simp only [Matrix.mul_assoc]
-      rw [← Matrix.mul_assoc (Q.map _) (P.map _), hQP', Matrix.one_mul])
+      rw [← Matrix.mul_assoc (Q.map _) (P.map _), Matrix.map_mul_map_eq_one Q _ hQP,
+        Matrix.one_mul])
 
 /-- The substitutions `X ↦ Q X' P` and `X' ↦ P X Q` are inverse when `Q P = 1`. -/
 private theorem conjAlgHom_comp_conjAlgHom (h : Q * P = 1) :
@@ -172,6 +163,14 @@ private theorem toAlgHom_conjBialgHom (hPQ : P * Q = 1) (hQP : Q * P = 1) :
       conjAlgHom P Q :=
   (rfl)
 
+/-- The bialgebra substitutions `X ↦ Q X' P` and `X' ↦ P X Q` are inverse when `Q P = 1`. -/
+private theorem conjBialgHom_comp_conjBialgHom (hPQ : P * Q = 1) (hQP : Q * P = 1) :
+    (conjBialgHom hPQ hQP).comp (conjBialgHom hQP hPQ) =
+      BialgHom.id R (coordinateBialgebra R ι) :=
+  BialgHom.coe_toAlgHom_injective <| by
+    rw [BialgHom.comp_toAlgHom, toAlgHom_conjBialgHom, toAlgHom_conjBialgHom,
+      BialgHom.id_toAlgHom, conjAlgHom_comp_conjAlgHom hQP]
+
 end Conj
 
 /-! ### Change of basis -/
@@ -189,12 +188,18 @@ noncomputable def changeOfBasis (b : Module.Basis ι R V) (b' : Module.Basis κ 
   BialgEquiv.ofBialgHom
     (conjBialgHom (b'.toMatrix_mul_toMatrix_flip b) (b.toMatrix_mul_toMatrix_flip b'))
     (conjBialgHom (b.toMatrix_mul_toMatrix_flip b') (b'.toMatrix_mul_toMatrix_flip b))
-    (BialgHom.ext fun x ↦
-      congr($(conjAlgHom_comp_conjAlgHom (b.toMatrix_mul_toMatrix_flip b')) x))
-    (BialgHom.ext fun x ↦
-      congr($(conjAlgHom_comp_conjAlgHom (b'.toMatrix_mul_toMatrix_flip b)) x))
+    (conjBialgHom_comp_conjBialgHom _ _) (conjBialgHom_comp_conjBialgHom _ _)
 
 variable (b : Module.Basis ι R V) (b' : Module.Basis κ R V)
+
+/-- The underlying algebra morphism of `changeOfBasis b b'` is the substitution `X' ↦ P X Q`. -/
+private theorem toAlgHom_changeOfBasis :
+    (changeOfBasis b b' : coordinateBialgebra R κ →ₐ[R] coordinateBialgebra R ι) =
+      conjAlgHom (b'.toMatrix b) (b.toMatrix b') := by
+  refine AlgHom.ext fun x ↦ ?_
+  rw [← toAlgHom_conjBialgHom (b'.toMatrix_mul_toMatrix_flip b) (b.toMatrix_mul_toMatrix_flip b'),
+    BialgHom.coe_toAlgHom]
+  simp [changeOfBasis]
 
 /-- **The change of basis on points.** Precomposing a point with `changeOfBasis b b'` conjugates
 its matrix by the change-of-basis matrices: a matrix `g` in the basis `b` becomes
@@ -204,8 +209,8 @@ theorem pointToMatrix_toConv_comp_changeOfBasis {A : Type w} [CommSemiring A] [A
     (f : coordinateBialgebra R ι →ₐ[R] A) :
     pointToMatrix (toConv (f.comp (changeOfBasis b b' : _ →ₐ[R] _))) =
       (b'.toMatrix b).map (algebraMap R A) * pointToMatrix (toConv f) *
-        (b.toMatrix b').map (algebraMap R A) :=
-  pointToMatrix_toConv_comp_conjAlgHom _ _ f
+        (b.toMatrix b').map (algebraMap R A) := by
+  rw [toAlgHom_changeOfBasis, pointToMatrix_toConv_comp_conjAlgHom]
 
 /-- `changeOfBasis b b'` sends the generic matrix of the basis `b'` to
 `b'.toMatrix b * X * b.toMatrix b'`, with `X` the generic matrix of the basis `b`. -/
@@ -241,7 +246,7 @@ theorem changeOfBasis_self : changeOfBasis b b = BialgEquiv.refl R _ := by
 `b'`. -/
 @[simp]
 theorem changeOfBasis_symm : (changeOfBasis b b').symm = changeOfBasis b' b :=
-  (rfl)
+  BialgEquiv.ofBialgHom_symm _ _ _ _
 
 /-- **The cocycle relation.** Changing basis from `b''` to `b'` and then from `b'` to `b` is
 changing basis from `b''` to `b`. -/
@@ -254,7 +259,8 @@ theorem changeOfBasis_trans {ν : Type v''} [Fintype ν] [DecidableEq ν]
       ((genericMatrix R ν).map (changeOfBasis b' b'')).map (changeOfBasis b b') := by
     ext i j
     simp
-  rw [h, map_changeOfBasis_genericMatrix, map_conj, map_changeOfBasis_genericMatrix,
+  rw [h, map_changeOfBasis_genericMatrix, Matrix.map_map_algebraMap_mul_mul_map_algebraMap,
+    map_changeOfBasis_genericMatrix,
     map_changeOfBasis_genericMatrix]
   simp only [Matrix.mul_assoc, ← Matrix.map_mul, Module.Basis.toMatrix_mul_toMatrix]
   simp only [← Matrix.mul_assoc, ← Matrix.map_mul, Module.Basis.toMatrix_mul_toMatrix]
@@ -300,14 +306,20 @@ theorem pointsEndMulEquiv_one_tmul (f : WithConv (coordinateBialgebra R ι →�
       ∑ i, pointToMatrix f i j • (1 ⊗ₜ[R] b i : A ⊗[R] V) := by
   simp [pointsEndMulEquiv_apply, ← Algebra.TensorProduct.basis_apply, Matrix.toLinAlgEquiv_self]
 
-omit [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ] in
-/-- The matrix of the base-changed identity in two base-changed bases is the base-changed
-change-of-basis matrix. -/
-private theorem basis_toMatrix_basis :
-    (Algebra.TensorProduct.basis A b').toMatrix (Algebra.TensorProduct.basis A b) =
-      (b'.toMatrix b).map (algebraMap R A) := by
-  ext i j
-  simp [Module.Basis.toMatrix_apply, Algebra.TensorProduct.basis_repr_tmul]
+/-- The point attached to an endomorphism has the matrix of the endomorphism in the base-changed
+basis. -/
+@[simp]
+theorem pointToMatrix_pointsEndMulEquiv_symm (e : Module.End A (A ⊗[R] V)) :
+    pointToMatrix ((pointsEndMulEquiv b A).symm e) =
+      LinearMap.toMatrix (Algebra.TensorProduct.basis A b) (Algebra.TensorProduct.basis A b) e := by
+  rw [← toMatrix_pointsEndMulEquiv b A, MulEquiv.apply_symm_apply]
+
+/-- The point attached to an endomorphism evaluates the coordinates at the entries of the matrix of
+the endomorphism in the base-changed basis. -/
+theorem pointsEndMulEquiv_symm_apply (e : Module.End A (A ⊗[R] V)) :
+    (pointsEndMulEquiv b A).symm e = matrixToPoint (LinearMap.toMatrix
+      (Algebra.TensorProduct.basis A b) (Algebra.TensorProduct.basis A b) e) := by
+  rw [← pointToMatrix_pointsEndMulEquiv_symm, matrixToPoint_pointToMatrix]
 
 /-- **The points of `End(V)` do not depend on the basis.** A point `f` in the coordinates of the
 basis `b` and the point `f ∘ changeOfBasis b b'` in the coordinates of the basis `b'` give the
@@ -322,7 +334,8 @@ theorem pointsEndMulEquiv_changeOfBasis (f : WithConv (coordinateBialgebra R ι 
     ← basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix (Algebra.TensorProduct.basis A b')
       (Algebra.TensorProduct.basis A b) (Algebra.TensorProduct.basis A b')
       (Algebra.TensorProduct.basis A b),
-    toMatrix_pointsEndMulEquiv, basis_toMatrix_basis, basis_toMatrix_basis]
+    toMatrix_pointsEndMulEquiv, Algebra.TensorProduct.basis_toMatrix_basis,
+    Algebra.TensorProduct.basis_toMatrix_basis]
 
 /-! ### Representations of `End(V)` -/
 
@@ -346,9 +359,8 @@ endomorphism in the base-changed basis. -/
 theorem endRepresentation_apply (e : Module.End A (A ⊗[R] V)) :
     endRepresentation b M e = matrixRepresentation M (LinearMap.toMatrix
       (Algebra.TensorProduct.basis A b) (Algebra.TensorProduct.basis A b) e) := by
-  obtain ⟨f, rfl⟩ := (pointsEndMulEquiv b A).surjective e
-  rw [endRepresentation_pointsEndMulEquiv, toMatrix_pointsEndMulEquiv,
-    matrixRepresentation_pointToMatrix]
+  rw [matrixRepresentation_apply, ← pointsEndMulEquiv_symm_apply]
+  simp [endRepresentation, Comodule.pointsRepresentation_apply]
 
 /-- **The action of `End(V)` does not depend on the basis.** Corestricting a comodule over the
 coordinates of the basis `b` to the coordinates of the basis `b'`, along `changeOfBasis b' b`,
@@ -362,8 +374,10 @@ theorem endRepresentation_corestrict_changeOfBasis (e : Module.End A (A ⊗[R] V
   rw [endRepresentation_pointsEndMulEquiv, endRepresentation_pointsEndMulEquiv, ofConv_toConv,
     Comodule.endOfPoint_corestrict]
   congr 1
-  ext x
-  simp [← changeOfBasis_symm b b', -changeOfBasis_symm]
+  refine AlgHom.ext fun x ↦ ?_
+  have h := (changeOfBasis b b').apply_symm_apply x
+  rw [changeOfBasis_symm] at h
+  simp [h]
 
 end End
 
