@@ -44,6 +44,8 @@ vectors indexed by `ι`.
   is `f i` if `i ∈ S` or `f i = 0`.
 * `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
   in a finite basis `b`.
+* `Module.Basis.map_sum_smul`: over a commutative semiring, expanding the image of a finite
+  linear combination with the factors in matrix-vector product order.
 * `Module.Basis.comp_apply_eq_of_apply`: two compositions of linear maps agreeing on a basis agree
   everywhere.
 * `Module.Basis.coord_map_apply`: the coordinates with respect to a basis transported along a
@@ -251,6 +253,16 @@ theorem sum_repr_smul_eq_of_forall_notMem {κ N : Type*} [AddCommMonoid N] [Modu
   · exact fun h ↦ (h hk).elim
 
 end Semiring
+
+/-- Expand the image of a finite linear combination in a basis `b` of the target.
+The coordinates of `f (u j)` multiply `c j` on the left, as in a matrix-vector product. -/
+theorem map_sum_smul {ι κ R M N F : Type*} [CommSemiring R] [Fintype κ]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [FunLike F M N] [LinearMapClass F R M N] (b : Basis κ R N) (f : F)
+    (s : Finset ι) (c : ι → R) (u : ι → M) :
+    f (∑ j ∈ s, c j • u j) = ∑ i, (∑ j ∈ s, b.repr (f (u j)) i * c j) • b i := by
+  simpa only [map_sum, map_smul, mul_comm (c _)] using
+    b.sum_smul_eq_sum_repr s c (fun j ↦ f (u j))
 
 section Submodule
 

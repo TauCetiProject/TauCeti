@@ -52,9 +52,12 @@ open scoped TensorProduct
 
 namespace Module.Basis
 
-/-- A complete flag spanned by subsets of a basis separates any two distinct basis vectors. -/
-theorem exists_flag_separating {R M ι : Type*} [CommRing R] [Nontrivial R]
-    [AddCommGroup M] [Module R M] {n : ℕ} (cb : Basis ι R M) (bas : Basis (Fin n) R M)
+/-- A complete flag spanned by subsets of a basis separates any two distinct basis vectors.
+It suffices that the scalars form a nontrivial semiring in which every one-sided inverse is
+two-sided, as holds in particular for commutative semirings. -/
+theorem exists_flag_separating {R M ι : Type*} [Semiring R] [Nontrivial R]
+    [IsDedekindFiniteMonoid R] [AddCommMonoid M] [Module R M] {n : ℕ}
+    (cb : Basis ι R M) (bas : Basis (Fin n) R M)
     (hcoord : ∀ r, bas.flag r = Submodule.span R (cb '' {j | cb j ∈ bas.flag r}))
     {a b : ι} (hab : a ≠ b) :
     ∃ r, ¬ (cb a ∈ bas.flag r ↔ cb b ∈ bas.flag r) := by
@@ -66,12 +69,7 @@ theorem exists_flag_separating {R M ι : Type*} [CommRing R] [Nontrivial R]
   have hr0 : r ≠ 0 := by
     intro hr
     simp [hr, cb.ne_zero a] at har
-  obtain ⟨i, hi⟩ : ∃ i : Fin n, i.succ = r := by
-    refine ⟨⟨r.val - 1, by have := r.isLt; have := Fin.val_ne_zero_iff.mpr hr0; omega⟩, ?_⟩
-    apply Fin.ext
-    have := Fin.val_ne_zero_iff.mpr hr0
-    simp only [Fin.val_succ]
-    omega
+  obtain ⟨i, hi⟩ := Fin.exists_succ_eq_of_ne_zero hr0
   have ha : cb a ∉ bas.flag i.castSucc := by
     apply Fin.find_min hex
     -- The local r is the first flag term containing this basis vector.
@@ -95,17 +93,11 @@ theorem exists_flag_separating {R M ι : Type*} [CommRing R] [Nontrivial R]
   have hxb : x * cb.coord b (bas i) = 0 := by
     simpa [Basis.coord_apply, hab, hab.symm, hzero hb hua] using
       congrArg (cb.coord b) hsum_a
-  have hya : y * cb.coord a (bas i) = 0 := by
-    simpa [Basis.coord_apply, hab, hab.symm, hzero ha hub] using
-      congrArg (cb.coord a) hsum_b
   have hyb : y * cb.coord b (bas i) = 1 := by
     simpa [Basis.coord_apply, hzero hb hub] using
       congrArg (cb.coord b) hsum_b
-  apply one_ne_zero (α := R)
-  calc
-    1 = (x * cb.coord a (bas i)) * (y * cb.coord b (bas i)) := by rw [hxa, hyb, mul_one]
-    _ = (x * cb.coord b (bas i)) * (y * cb.coord a (bas i)) := by ring
-    _ = 0 := by rw [hxb, hya, mul_zero]
+  -- Both factors in the vanishing cross term are units.
+  exact ((IsUnit.of_mul_eq_one _ hxa).mul (IsUnit.of_mul_eq_one_right _ hyb)).ne_zero hxb
 
 end Module.Basis
 
