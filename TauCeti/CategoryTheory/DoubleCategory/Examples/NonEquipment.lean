@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.CodiscreteCategory
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Terminal
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Strict
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Instances
 import TauCeti.CategoryTheory.DoubleCategory.Pseudo.DblCat.Equivalence
@@ -297,30 +298,13 @@ instance : PseudoDoubleCategoryStruct ExtraLoose where
   associator _ _ _ := ⟨Bool.or_assoc _ _ _⟩
   associatorInv _ _ _ := ⟨(Bool.or_assoc _ _ _).symm⟩
 
-instance {a b c d : ExtraLoose} (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) :
-    Subsingleton (Cell m n f g) :=
-  ⟨fun ⟨_⟩ ⟨_⟩ => rfl⟩
+instance : IsFlat ExtraLoose :=
+  ⟨fun {_ _ _ _ _ _ _ _} => inferInstanceAs (Subsingleton (PLift _))⟩
 
 /-- `ExtraLoose` is a pseudo double category. -/
-instance : PseudoDoubleCategory ExtraLoose where
-  id_vcomp _ := Subsingleton.elim _ _
-  vcomp_id _ := Subsingleton.elim _ _
-  vcomp_assoc _ _ _ _ _ _ _ _ _ _ _ := Subsingleton.elim _ _
-  unitCell_id _ := Subsingleton.elim _ _
-  unitCell_comp _ _ _ := Subsingleton.elim _ _
-  hcomp_cellId _ _ := Subsingleton.elim _ _
-  interchange _ _ _ _ _ _ _ := Subsingleton.elim _ _
-  leftUnitor_vcomp_inv _ := Subsingleton.elim _ _
-  leftUnitorInv_vcomp _ := Subsingleton.elim _ _
-  rightUnitor_vcomp_inv _ := Subsingleton.elim _ _
-  rightUnitorInv_vcomp _ := Subsingleton.elim _ _
-  associator_vcomp_inv _ _ _ := Subsingleton.elim _ _
-  associatorInv_vcomp _ _ _ := Subsingleton.elim _ _
-  leftUnitor_naturality _ := Subsingleton.elim _ _
-  rightUnitor_naturality _ := Subsingleton.elim _ _
-  associator_naturality _ _ _ := Subsingleton.elim _ _
-  pentagon _ _ _ _ := Subsingleton.elim _ _
-  triangle _ _ := Subsingleton.elim _ _
+@[instance_reducible]
+instance : PseudoDoubleCategory ExtraLoose :=
+  PseudoDoubleCategory.ofFlat ExtraLoose
 
 /-- Include the terminal pseudo double category into `ExtraLoose` at `left`. -/
 def fromTerminal :
@@ -342,12 +326,12 @@ def fromTerminal :
 theorem fromTerminal_toFunctor : fromTerminal.toFunctor = Functor.fromPUnit left := (rfl)
 
 /-- The tight functor of `ExtraLoose.fromTerminal` is an equivalence of categories. -/
-theorem isEquivalence_fromTerminal_toFunctor : fromTerminal.toFunctor.IsEquivalence :=
-  (CategoryTheory.Equivalence.mk fromTerminal.toFunctor
-    ((Functor.const ExtraLoose).obj (⟨()⟩ : Discrete PUnit.{1}))
-    (NatIso.ofComponents (fun _ => eqToIso (Subsingleton.elim _ _))
-      (fun _ => Subsingleton.elim _ _))
-    Codiscrete.natIso).isEquivalence_functor
+theorem isEquivalence_fromTerminal_toFunctor : fromTerminal.toFunctor.IsEquivalence := by
+  have h := terminalEquivalence.{0}.toTight.isEquivalence_inverse
+  rw [Bicategory.Equivalence.toTight_inverse, terminalEquivalence_inv,
+    NonEquipment.fromTerminal_toFunctor] at h
+  rw [fromTerminal_toFunctor]
+  exact h
 
 private theorem loose_left_val (m : Loose left left) : m.val = false := by
   by_contra h

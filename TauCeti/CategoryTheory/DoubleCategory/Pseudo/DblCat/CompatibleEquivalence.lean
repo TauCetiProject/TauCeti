@@ -476,24 +476,17 @@ theorem toEquivalence_toLooseArrow {F : D ⟶ E} (C : CompatibleEquivalences F) 
       (CategoryTheory.Adjunction.unit_heq C.pseudoInverse_mapLooseArrow C.looseArrow_functor.symm
         C.symmAdj_toLooseArrow_heq))
 
-private theorem looseArrow_functor_comp_src {F : D ⟶ E} (C : CompatibleEquivalences F) :
-    C.looseArrow.functor ⋙ PseudoDoubleCategory.src E =
-      PseudoDoubleCategory.src D ⋙ C.tight.functor :=
-  C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_src
-
-private theorem looseArrow_functor_comp_tgt {F : D ⟶ E} (C : CompatibleEquivalences F) :
-    C.looseArrow.functor ⋙ PseudoDoubleCategory.tgt E =
-      PseudoDoubleCategory.tgt D ⋙ C.tight.functor :=
-  C.looseArrow_functor_comp_proj _ _ F.toPrelaxDoubleFunctor.mapLooseArrow_comp_tgt
+private theorem functor_comp_srcTgt {F : D ⟶ E} (C : CompatibleEquivalences F) :
+    C.looseArrow.functor ⋙ PseudoDoubleCategory.srcTgt E =
+      PseudoDoubleCategory.srcTgt D ⋙ (C.tight.prod C.tight).functor := by
+  dsimp [CategoryTheory.Equivalence.prod]
+  rw [C.looseArrow_functor, C.tight_functor]
+  exact F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt
 
 private theorem inverse_comp_srcTgt {F : D ⟶ E} (C : CompatibleEquivalences F) :
     C.looseArrow.inverse ⋙ PseudoDoubleCategory.srcTgt D =
-      PseudoDoubleCategory.srcTgt E ⋙ C.tight.inverse.prod C.tight.inverse := by
-  refine CategoryTheory.Functor.ext (fun Y => Prod.ext
-      (Functor.congr_obj C.inverse_src Y) (Functor.congr_obj C.inverse_tgt Y))
-    fun {Y₁ Y₂} ψ => ?_
-  exact (prod_eq_conj_eqToHom_iff_heq _ _ _ _).mpr
-    ⟨Functor.hcongr_hom C.inverse_src ψ, Functor.hcongr_hom C.inverse_tgt ψ⟩
+      PseudoDoubleCategory.srcTgt E ⋙ C.tight.inverse.prod C.tight.inverse :=
+  congrArg₂ CategoryTheory.Functor.prod' C.inverse_src C.inverse_tgt
 
 /-- View `DblCat.CompatibleEquivalences F` as a `Functor.CompatibleEquivalence` between the
 source–target functors over `C.tight.prod C.tight`. -/
@@ -501,34 +494,25 @@ def toFiberCompatibleEquivalence {F : D ⟶ E} (C : CompatibleEquivalences F) :
     Functor.CompatibleEquivalence (PseudoDoubleCategory.srcTgt D)
       (PseudoDoubleCategory.srcTgt E) (C.tight.prod C.tight) where
   equiv := C.looseArrow
-  functor_comp := by
-    dsimp [CategoryTheory.Equivalence.prod]
-    rw [C.looseArrow_functor, C.tight_functor]
-    exact F.toPrelaxDoubleFunctor.mapLooseArrow_comp_srcTgt
+  functor_comp := C.functor_comp_srcTgt
   inverse_comp := C.inverse_comp_srcTgt
   unit_isHomLift X := by
     have hcod : (PseudoDoubleCategory.srcTgt D).obj
           (C.looseArrow.inverse.obj (C.looseArrow.functor.obj X)) =
         ((C.tight.prod C.tight).functor ⋙ (C.tight.prod C.tight).inverse).obj
           ((PseudoDoubleCategory.srcTgt D).obj X) :=
-      Prod.ext
-        ((Functor.congr_obj C.inverse_src (C.looseArrow.functor.obj X)).trans
-          (congrArg C.tight.inverse.obj (Functor.congr_obj C.looseArrow_functor_comp_src X)))
-        ((Functor.congr_obj C.inverse_tgt (C.looseArrow.functor.obj X)).trans
-          (congrArg C.tight.inverse.obj (Functor.congr_obj C.looseArrow_functor_comp_tgt X)))
+      (Functor.congr_obj C.inverse_comp_srcTgt (C.looseArrow.functor.obj X)).trans
+        (congrArg (C.tight.prod C.tight).inverse.obj (Functor.congr_obj C.functor_comp_srcTgt X))
     refine IsHomLift.of_fac (PseudoDoubleCategory.srcTgt D) _ _ rfl hcod ?_
     exact (prod_eq_conj_eqToHom_iff_heq _ _ _ _).mpr
       ⟨(C.unitIso_hom_left X).symm, (C.unitIso_hom_right X).symm⟩
   counit_isHomLift Y := by
     have hdom : (PseudoDoubleCategory.srcTgt E).obj
           (C.looseArrow.functor.obj (C.looseArrow.inverse.obj Y)) =
-        (C.tight.functor.obj (C.tight.inverse.obj Y.src),
-          C.tight.functor.obj (C.tight.inverse.obj Y.tgt)) :=
-      Prod.ext
-        ((Functor.congr_obj C.looseArrow_functor_comp_src (C.looseArrow.inverse.obj Y)).trans
-          (congrArg C.tight.functor.obj (Functor.congr_obj C.inverse_src Y)))
-        ((Functor.congr_obj C.looseArrow_functor_comp_tgt (C.looseArrow.inverse.obj Y)).trans
-          (congrArg C.tight.functor.obj (Functor.congr_obj C.inverse_tgt Y)))
+        ((C.tight.prod C.tight).inverse ⋙ (C.tight.prod C.tight).functor).obj
+          ((PseudoDoubleCategory.srcTgt E).obj Y) :=
+      (Functor.congr_obj C.functor_comp_srcTgt (C.looseArrow.inverse.obj Y)).trans
+        (congrArg (C.tight.prod C.tight).functor.obj (Functor.congr_obj C.inverse_comp_srcTgt Y))
     refine IsHomLift.of_fac (PseudoDoubleCategory.srcTgt E) _ _ hdom rfl ?_
     exact (prod_eq_conj_eqToHom_iff_heq _ _ _ _).mpr
       ⟨(C.counitIso_hom_left Y).symm, (C.counitIso_hom_right Y).symm⟩
