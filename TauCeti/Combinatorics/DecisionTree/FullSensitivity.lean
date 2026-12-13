@@ -28,8 +28,8 @@ measures equal `n`.
 
 ## References
 
-* H. Buhrman and R. de Wolf, *Complexity measures and decision tree complexity: a survey*,
-  Theoretical Computer Science 288 (2002), 21-43.
+* Harry Buhrman and Ronald de Wolf, *Complexity measures and decision tree complexity: a
+  survey*, Theoretical Computer Science 288 (2002), 21-43.
 -/
 
 public section
