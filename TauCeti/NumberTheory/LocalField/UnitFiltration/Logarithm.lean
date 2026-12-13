@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.IwasawaLog.Basic
 public import TauCeti.NumberTheory.LocalField.Logarithm
 public import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
+import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 
 /-!
 # The kernel of the logarithm on the principal units of a finite extension of `ℚ_[p]`
@@ -18,13 +19,15 @@ Let `K` be a finite extension of `ℚ_[p]`. The logarithm series converges on th
 module structure of `U(K,1)` (`TauCeti.principalUnitIwasawaLog`). This file shows that its kernel
 on `U(K,1)` is the group `μ_{p^∞}(K)` of `p`-power roots of unity of `K`.
 
-The kernel is computed by passing to deep units. Every `p`-power root of unity is a principal
-unit, its reduction being a `p`-power root of unity of the residue field of characteristic `p`,
-hence `1`; and it has logarithm `0`, since `p ^ k * log ζ = log (ζ ^ p ^ k) = 0`. Conversely, if
-`log u = 0`, a power `u ^ p ^ k` lies in a step `U(K,i)` with `e < (p - 1) * i`, `U(K,1)` being
-pro-`p`, and the logarithm is injective there, so `u ^ p ^ k = 1`. For instance in `ℚ_2` the root
-of unity `-1` is a principal unit with `log (-1) = 0`: the logarithm on `U(K,1)` need not be
-injective.
+The kernel is read off from `TauCeti.finiteExtensionIwasawaLog_eq_zero_iff`, whose kernel on
+`U(K,0)` consists of the elements of finite order, and from
+`TauCeti.mem_pPowerRootsOfUnity_of_mem_unitFiltration_one`, by which a principal unit of finite
+order has `p`-power order. Mathematically, every `p`-power root of unity is a principal unit, its
+reduction being a `p`-power root of unity of the residue field of characteristic `p`, hence `1`;
+and it has logarithm `0`, since `p ^ k * log ζ = log (ζ ^ p ^ k) = 0`. Conversely, if
+`log u = 0`, a power of `u` lies in a step `U(K,i)` with `e < (p - 1) * i`, and the logarithm is
+injective there, so `u` has finite order. For instance in `ℚ_2` the root of unity `-1` is a
+principal unit with `log (-1) = 0`: the logarithm on `U(K,1)` need not be injective.
 
 ## Main results
 
@@ -56,23 +59,13 @@ include p
 principal unit has logarithm `0` exactly when it is a `p`-power root of unity. -/
 theorem log_eq_zero_iff_mem_pPowerRootsOfUnity {u : Kˣ} (hu : u ∈ unitFiltration K 1) :
     log (u : K) = 0 ↔ u ∈ pPowerRootsOfUnity p K := by
-  have := FinitePadicExtension.charZero K p
-  have hp : ∀ k : ℕ, (p : K) ^ k ≠ 0 := fun k ↦ pow_ne_zero k (NeZero.ne (p : K))
-  rw [mem_pPowerRootsOfUnity_iff]
-  refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
-  · -- Some `u ^ p ^ k` is deep, and the logarithm is injective on deep units.
-    have := charP_residueField K p
-    obtain ⟨k, hk⟩ := isPGroup_unitFiltration_succ_quotient_add_succ p 0
-      (absoluteRamificationIndex K p) (QuotientGroup.mk ⟨u, hu⟩)
-    rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, zero_add] at hk
-    refine ⟨k, congrArg Subtype.val (log_unitFiltration_injective
-      (absoluteRamificationIndex_lt_sub_one_mul_succ K p) (a₁ := ⟨_, hk⟩)
-      (a₂ := ⟨1, one_mem _⟩) ?_)⟩
-    simp [Units.val_pow_eq_pow_val, log_pow_of_mem_unitFiltration_one p hu, h, log_one]
-  · have h := log_pow_of_mem_unitFiltration_one p hu (p ^ k)
-    rw [← Units.val_pow_eq_pow_val, hk, Units.val_one, log_one, eq_comm] at h
-    push_cast at h
-    exact (mul_eq_zero.mp h).resolve_left (hp k)
+  have := charP_residueField K p
+  rw [← finiteExtensionIwasawaLog_eq_log p hu,
+    finiteExtensionIwasawaLog_eq_zero_iff p (unitFiltration_antitone (Nat.zero_le 1) hu)]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [ringChar.eq 𝓀[K] p] using mem_pPowerRootsOfUnity_of_mem_unitFiltration_one hu h
+  · obtain ⟨k, hk⟩ := (mem_pPowerRootsOfUnity_iff p K u).1 h
+    exact isOfFinOrder_iff_pow_eq_one.2 ⟨p ^ k, pow_pos (Fact.out : p.Prime).pos k, hk⟩
 
 /-- The kernel of the `ℤ_[p]`-linear logarithm `TauCeti.principalUnitIwasawaLog` on `U(K,1)`
 is the group of `p`-power roots of unity of `K`, which lies in `U(K,1)` by
