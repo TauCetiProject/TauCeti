@@ -7,12 +7,10 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.HomotopyCat
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
-public import TauCeti.AlgebraicTopology.Quasicategory.Spaces.Basic
-public import TauCeti.AlgebraicTopology.SimplicialCategory.HomotopyCategory
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.Quasicategory.Spaces.HomotopyCategory
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
-import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
+import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
@@ -25,6 +23,11 @@ We lift edges simultaneously for all points of the target fibre. Lifting a final
 two-dimensional horn in a function complex compares two such lifts and proves
 compatibility with composition. Morphisms of right fibrations give natural transformations
 of the resulting presheaves.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, §§2.1.1–2.1.3, especially the dual of Lemma 2.1.1.4.
+* J. Lurie, *Kerodon*, §5.2.2, the contravariant homotopy transport representation.
 -/
 
 public section
@@ -41,11 +44,17 @@ variable {E F S K : SSet.{u}} {p : E ⟶ S} {q : F ⟶ S} {x y z : S _⦋0⦌}
 namespace fiber
 
 /-- A family of lifts of `e`, indexed by `K`, with given source and target in the two fibres. -/
-@[expose]
 def HasLiftOver (p : E ⟶ S) (e : Edge x y)
     (a : K ⟶ fiber p x) (b : K ⟶ fiber p y) : Prop :=
   ∃ h : Homotopy (a ≫ (fiber p x).ι) (b ≫ (fiber p y).ι),
     h.h ≫ p = snd K Δ[1] ≫ yonedaEquiv.symm e.edge
+
+/-- A lift over an edge consists of a homotopy of the underlying maps projecting to the
+constant family of that edge. -/
+lemma hasLiftOver_iff {e : Edge x y} {a : K ⟶ fiber p x} {b : K ⟶ fiber p y} :
+    HasLiftOver p e a b ↔
+      ∃ h : Homotopy (a ≫ (fiber p x).ι) (b ≫ (fiber p y).ι),
+        h.h ≫ p = snd K Δ[1] ≫ yonedaEquiv.symm e.edge := Iff.rfl
 
 namespace HasLiftOver
 
@@ -69,15 +78,15 @@ lemma id_iff {a' : K ⟶ fiber p x} :
 /-- Precomposition restricts the parameter of a family of lifts. -/
 lemma precomp (h : HasLiftOver p e a b) {L : SSet.{u}} (i : L ⟶ K) :
     HasLiftOver p e (i ≫ a) (i ≫ b) := by
-  obtain ⟨h, hh⟩ := h
-  rw [HasLiftOver, Category.assoc, Category.assoc]
+  obtain ⟨h, hh⟩ := hasLiftOver_iff.mp h
+  rw [hasLiftOver_iff, Category.assoc, Category.assoc]
   exact ⟨h.precomp i, by rw [Homotopy.precomp_h, Category.assoc, hh, whiskerRight_snd_assoc]⟩
 
 /-- A map over the base sends lifts to lifts. -/
 lemma postcomp (h : HasLiftOver p e a b) (g : E ⟶ F) (hg : g ≫ q = p) :
     HasLiftOver q e (a ≫ fiber.map g hg x) (b ≫ fiber.map g hg y) := by
-  obtain ⟨h, hh⟩ := h
-  rw [HasLiftOver, Category.assoc, Category.assoc, map_ι, map_ι, ← Category.assoc,
+  obtain ⟨h, hh⟩ := hasLiftOver_iff.mp h
+  rw [hasLiftOver_iff, Category.assoc, Category.assoc, map_ι, map_ι, ← Category.assoc,
     ← Category.assoc]
   exact ⟨h.postcomp g, by rw [Homotopy.postcomp_h, Category.assoc, hg, hh]⟩
 
@@ -92,12 +101,6 @@ lemma exists_source (p : E ⟶ S) [HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]
   exact ⟨fiber.lift _ p x hx, Homotopy.mk' sq.lift (lift_ι _ _ _ _).symm sq.fac_left,
     by rw [Homotopy.mk'_h, sq.fac_right]⟩
 
-private lemma δ_yonedaEquiv_curry_snd (K : SSet.{u}) (t : S _⦋2⦌) (i : Fin 3) :
-    ((ihom K).obj S).δ i (yonedaEquiv (curry (snd K Δ[2] ≫ yonedaEquiv.symm t))) =
-      yonedaEquiv (curry (snd K Δ[1] ≫ yonedaEquiv.symm (S.δ i t))) := by
-  rw [← stdSimplex.yonedaEquiv_δ_comp, ← curry_natural_left, whiskerLeft_snd_assoc,
-    stdSimplex.δ_comp_yonedaEquiv_symm]
-
 variable {f : Edge y z} {g : Edge x z} {c : K ⟶ fiber p z}
 
 /-- Two families of lifts with a common target, over the final and long edges of a
@@ -110,11 +113,11 @@ lemma of_compStruct [HasLiftingProperty Λ[2, 2].ι ((ihom K).map p)]
   obtain ⟨l, -, hl⟩ := Edge.exists_compStruct_of_hasLiftingProperty_horn₂₂ ((ihom K).map p)
     ((ihomEdgeEquiv _ _).symm F) ((ihomEdgeEquiv _ _).symm G)
     (yonedaEquiv (curry (snd K Δ[2] ≫ yonedaEquiv.symm t.simplex)))
-    (by rw [δ_yonedaEquiv_curry_snd, t.d₀, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp,
-      ← curry_natural_right, hF])
-    (by rw [δ_yonedaEquiv_curry_snd, t.d₁, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp,
-      ← curry_natural_right, hG])
-  rw [δ_yonedaEquiv_curry_snd, t.d₂] at hl
+    (by rw [δ_yonedaEquiv_curry_snd_comp_yonedaEquiv_symm, t.d₀, ihomEdgeEquiv_symm_apply_edge,
+      ← yonedaEquiv_comp, ← curry_natural_right, hF])
+    (by rw [δ_yonedaEquiv_curry_snd_comp_yonedaEquiv_symm, t.d₁, ihomEdgeEquiv_symm_apply_edge,
+      ← yonedaEquiv_comp, ← curry_natural_right, hG])
+  rw [δ_yonedaEquiv_curry_snd_comp_yonedaEquiv_symm, t.d₂] at hl
   refine ⟨ihomEdgeEquiv _ _ l, ?_⟩
   rw [ihomEdgeEquiv_apply_h, ← uncurry_natural_right, yonedaEquiv_symm_comp,
     hl, Equiv.symm_apply_apply, uncurry_curry]
@@ -181,40 +184,6 @@ end RightFibration
 
 open SimplicialHomotopyCategory
 
-namespace SpacesΔ
-
-variable {A B C : SpacesΔ.{u}}
-
-/-- A simplicial map of Kan complexes gives a morphism in their homotopy category. -/
-@[expose]
-noncomputable def homotopyClass (g : A.obj ⟶ B.obj) : of A ⟶ of B :=
-  homMk ((ihomObj₀Equiv _ _).symm g)
-
-/-- Two maps of Kan complexes give the same morphism exactly when they are homotopic. -/
-lemma homotopyClass_eq_iff {g h : A.obj ⟶ B.obj} :
-    homotopyClass g = homotopyClass h ↔ Nonempty (Homotopy g h) := by
-  have : KanComplex B.obj := B.property
-  rw [← homEquiv.apply_eq_iff_eq, homotopyClass, homotopyClass]
-  erw [homEquiv_homMk, homEquiv_homMk]
-  exact π₀_mk_ihomObj₀Equiv_symm_eq_iff g h
-
-@[simp]
-lemma homotopyClass_id (A : SpacesΔ.{u}) : homotopyClass (𝟙 A.obj) = 𝟙 (of A) := by
-  rw [homotopyClass, ihomObj₀Equiv_symm_eq_unitHomEquiv]
-  exact homMk_eId A
-
-@[simp]
-lemma homotopyClass_comp (g : A.obj ⟶ B.obj) (h : B.obj ⟶ C.obj) :
-    homotopyClass (g ≫ h) = homotopyClass g ≫ homotopyClass h := by
-  rw [homotopyClass, homotopyClass, homotopyClass]
-  erw [homMk_comp_homMk]
-  apply congrArg (homMk (X := A) (Y := C))
-  rw [ihomObj₀Equiv_symm_eq_unitHomEquiv, ihomObj₀Equiv_symm_eq_unitHomEquiv,
-    ihomObj₀Equiv_symm_eq_unitHomEquiv]
-  exact congrArg (unitHomEquiv _) (eHomEquiv_comp SSet g h)
-
-end SpacesΔ
-
 namespace RightFibration
 
 variable (p : E ⟶ S) [RightFibration p]
@@ -224,7 +193,6 @@ noncomputable abbrev fiberSpace (x : S _⦋0⦌) : SpacesΔ.{u} :=
   ⟨fiber p x, fiber.kanComplex_of_rightFibration p x⟩
 
 /-- The morphism in the homotopy category of spaces induced by transport along an edge. -/
-@[expose]
 noncomputable def transportClass (e : Edge x y) : of (fiberSpace p y) ⟶ of (fiberSpace p x) :=
   SpacesΔ.homotopyClass (transport p e)
 
@@ -250,6 +218,8 @@ lemma transportClass_comp {e : Edge x y} {f : Edge y z} {g : Edge x z}
   rw [transportClass, transportClass, transportClass, ← SpacesΔ.homotopyClass_comp]
   exact SpacesΔ.homotopyClass_eq_iff.2 (homotopy_transport_comp p t)
 
+-- The exported map and component formulas need definitional equality of the object types.
+-- Expose the functor so they can be stated without transporting along object equalities.
 /-- The contravariant functor to the homotopy category of spaces classified by a right
 fibration. Its value at a vertex is the fibre, and its morphisms are transport maps. -/
 @[expose]
@@ -268,8 +238,14 @@ lemma homotopyPresheaf_obj_mk (x : S _⦋0⦌) :
 
 @[simp]
 lemma homotopyPresheaf_map_homMk (e : Edge x y) :
-    (homotopyPresheaf p).map (HomotopyCategory.homMk e).op = transportClass p e :=
-  Category.comp_id (transportClass p e)
+    (homotopyPresheaf p).map (HomotopyCategory.homMk e).op = transportClass p e := by
+  simp only [homotopyPresheaf, Functor.leftOp_map, HomotopyCategory.homMk,
+    Quiver.Hom.unop_op]
+  -- Match the vertices of the truncation with the underlying vertices of S.
+  erw [Truncated.HomotopyCategory.lift_map_homMk
+    (map_comp := fun t ↦ Quiver.Hom.unop_inj
+      (transportClass_comp p (Edge.CompStruct.ofTruncated t)))]
+  rfl
 
 /-- The homotopy class of transport only depends on the morphism in the homotopy
 category represented by the edge. -/
@@ -290,10 +266,15 @@ variable {p} [RightFibration q]
 
 /-- On each fibre a morphism over the base gives a morphism in the homotopy category
 of spaces. -/
-@[expose]
 noncomputable def fiberMapClass (g : E ⟶ F) (hg : g ≫ q = p) (x : S _⦋0⦌) :
     of (fiberSpace p x) ⟶ of (fiberSpace q x) :=
   SpacesΔ.homotopyClass (fiber.map g hg x)
+
+/-- The map of fibres represents the induced morphism in the homotopy category. -/
+lemma fiberMapClass_eq_homotopyClass (g : E ⟶ F) (hg : g ≫ q = p) (x : S _⦋0⦌) :
+    fiberMapClass g hg x =
+      SpacesΔ.homotopyClass (A := fiberSpace p x) (B := fiberSpace q x) (fiber.map g hg x) :=
+  (rfl)
 
 /-- Transport is natural for maps of right fibrations. -/
 lemma transportClass_naturality (e : Edge x y) (g : E ⟶ F) (hg : g ≫ q = p) :
@@ -302,27 +283,38 @@ lemma transportClass_naturality (e : Edge x y) (g : E ⟶ F) (hg : g ≫ q = p) 
     ← SpacesΔ.homotopyClass_comp, ← SpacesΔ.homotopyClass_comp]
   exact (SpacesΔ.homotopyClass_eq_iff.2 (homotopy_transport_map p e g hg)).symm
 
+open SimplexCategory.Truncated SimplicialObject.Truncated in
+private lemma fiberMapClass_naturality_op (g : E ⟶ F) (hg : g ≫ q = p)
+    ⦃x y : ((truncation 2).obj S) _⦋0⦌₂⦄ (e : Truncated.Edge x y) :
+    (homotopyPresheaf q).rightOp.map (Truncated.HomotopyCategory.homMk e) ≫
+      (fiberMapClass g hg y).op = (fiberMapClass g hg x).op ≫
+      (homotopyPresheaf p).rightOp.map (Truncated.HomotopyCategory.homMk e) := by
+  apply Quiver.Hom.unop_inj
+  -- Reinterpret the truncated edge as an edge of S to apply the transport formula.
+  change fiberMapClass g hg y ≫
+      (homotopyPresheaf q).map (HomotopyCategory.homMk (Edge.ofTruncated (X := S) e)).op =
+    (homotopyPresheaf p).map (HomotopyCategory.homMk (Edge.ofTruncated (X := S) e)).op ≫
+      fiberMapClass g hg x
+  rw [homotopyPresheaf_map_homMk, homotopyPresheaf_map_homMk]
+  exact (transportClass_naturality _ g hg).symm
+
 /-- A map of right fibrations induces a natural transformation of the associated
 presheaves valued in the homotopy category of spaces. -/
 noncomputable def homotopyPresheafMap (g : E ⟶ F) (hg : g ≫ q = p) :
     homotopyPresheaf p ⟶ homotopyPresheaf q :=
   NatTrans.leftOp (Truncated.HomotopyCategory.mkNatTrans (V := (truncation 2).obj S)
     (F := (homotopyPresheaf q).rightOp) (G := (homotopyPresheaf p).rightOp)
-    (fun x ↦ (fiberMapClass g hg x).op) (by
-      intro x y e
-      apply Quiver.Hom.unop_inj
-      change fiberMapClass g hg y ≫
-          (homotopyPresheaf q).map (HomotopyCategory.homMk (Edge.ofTruncated (X := S) e)).op =
-        (homotopyPresheaf p).map (HomotopyCategory.homMk (Edge.ofTruncated (X := S) e)).op ≫
-          fiberMapClass g hg x
-      rw [homotopyPresheaf_map_homMk, homotopyPresheaf_map_homMk]
-      exact (transportClass_naturality _ g hg).symm))
+    (fun x ↦ (fiberMapClass g hg x).op) (fiberMapClass_naturality_op g hg))
 
 @[simp]
 lemma homotopyPresheafMap_app_mk (g : E ⟶ F) (hg : g ≫ q = p) (x : S _⦋0⦌) :
-    (homotopyPresheafMap g hg).app (op (HomotopyCategory.mk x)) = fiberMapClass g hg x :=
-  (rfl)
+    (homotopyPresheafMap g hg).app (op (HomotopyCategory.mk x)) = fiberMapClass g hg x := by
+  simp only [homotopyPresheafMap, HomotopyCategory.mk]
+  -- Identify the values of the double opposite functors with the original fibres.
+  erw [NatTrans.leftOp_app, Truncated.HomotopyCategory.mkNatTrans_app_mk
+    (hφ := fiberMapClass_naturality_op g hg), Quiver.Hom.unop_op]
 
+/-- The identity map of a right fibration induces the identity natural transformation. -/
 @[simp]
 lemma homotopyPresheafMap_id (p : E ⟶ S) [RightFibration p] :
     homotopyPresheafMap (𝟙 E) (Category.id_comp p) = 𝟙 (homotopyPresheaf p) := by
@@ -332,6 +324,8 @@ lemma homotopyPresheafMap_id (p : E ⟶ S) [RightFibration p] :
     rw [homotopyPresheafMap_app_mk, fiberMapClass, fiber.map_id]
     exact SpacesΔ.homotopyClass_id _
 
+/-- A composite of maps of right fibrations induces the composite of the corresponding
+natural transformations. -/
 lemma homotopyPresheafMap_comp {G : SSet.{u}} {r : G ⟶ S} [RightFibration r]
     (g : E ⟶ F) (hg : g ≫ q = p) (h : F ⟶ G) (hh : h ≫ r = q) :
     homotopyPresheafMap (g ≫ h) (by rw [Category.assoc, hh, hg]) =
