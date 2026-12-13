@@ -17,7 +17,8 @@ import TauCeti.Probability.Kernel.Invariance
 Let `E` be a finite-dimensional real inner product space, `U : E → ℝ` a potential and
 `g : E → E` a drift field standing for the gradient of `U`. The target is the measure
 `targetMeasure U` with density `exp (-U)` against Lebesgue measure; it is not assumed to be
-finite. On phase space `E × E` the Hamiltonian is `hamiltonian U (q, p) = U q + ‖p‖² / 2`.
+finite. On phase space `E × E` the Hamiltonian is `hamiltonian U (q, p) = U q + ‖p‖² / 2`
+(`TauCeti.hamiltonian`, from the leapfrog module).
 
 For a measurable potential and a measurable drift, one step of **Hamiltonian Monte Carlo** with step
 size `h` and `n` leapfrog steps, `hmcKernel U g h n`, starts at a position `q`, draws a momentum `p`
@@ -39,7 +40,6 @@ phase space to positions by forgetting the momentum.
 
 ## Main definitions
 
-* `TauCeti.hamiltonian U`: the separable Hamiltonian `U q + ‖p‖² / 2`.
 * `TauCeti.targetMeasure U`: Lebesgue measure with density `exp (-U)`.
 * `TauCeti.hmcKernel U g h n`: the Hamiltonian Monte Carlo kernel.
 
@@ -71,36 +71,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {E : Type*}
-
-section Hamiltonian
-
-variable [SeminormedAddCommGroup E]
-
-/-- The separable **Hamiltonian** `H (q, p) = U q + ‖p‖² / 2` on phase space, the potential
-energy of the position plus the kinetic energy of the momentum. -/
-def hamiltonian (U : E → ℝ) (z : E × E) : ℝ := U z.1 + ‖z.2‖ ^ 2 / 2
-
-theorem hamiltonian_apply (U : E → ℝ) (z : E × E) :
-    hamiltonian U z = U z.1 + ‖z.2‖ ^ 2 / 2 := (rfl)
-
-/-- Negating the momentum does not change the Hamiltonian. -/
-@[simp]
-theorem hamiltonian_neg_snd (U : E → ℝ) (q p : E) :
-    hamiltonian U (q, -p) = hamiltonian U (q, p) := by
-  simp [hamiltonian_apply]
-
-/-- Flipping the momentum does not change the Hamiltonian. -/
-theorem hamiltonian_momentumFlip (U : E → ℝ) (z : E × E) :
-    hamiltonian U (momentumFlip z) = hamiltonian U z := by
-  simp [hamiltonian_apply]
-
-/-- The Hamiltonian of a measurable potential is measurable. -/
-theorem measurable_hamiltonian [MeasurableSpace E] [OpensMeasurableSpace E] {U : E → ℝ}
-    (hU : Measurable U) : Measurable (hamiltonian U) := by
-  rw [funext (hamiltonian_apply U)]
-  fun_prop
-
-end Hamiltonian
 
 /-- The **target measure** of a potential `U`: Lebesgue measure with density `exp (-U)`. It need
 not be finite, and it is not normalized. -/
