@@ -16,6 +16,7 @@ import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Data.Nat.Choose.Lucas
 import TauCeti.Data.Nat.Pow
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
+import TauCeti.RingTheory.MvPolynomial.Symmetric.LeadingTerm
 
 /-!
 # Regular subgraphs of multigraphs
