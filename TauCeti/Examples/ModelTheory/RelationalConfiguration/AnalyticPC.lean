@@ -34,6 +34,12 @@ def realPredicates : Language where
 
 instance : realPredicates.IsRelational := fun _ => inferInstanceAs (IsEmpty Empty)
 
+/-- `realPredicates` has no nullary relation symbols. -/
+instance : IsEmpty (realPredicates.Relations 0) := inferInstanceAs (IsEmpty Empty)
+
+/-- `realPredicates` has no relation symbols of arity two or more. -/
+instance (n : ℕ) : IsEmpty (realPredicates.Relations (n + 2)) := inferInstanceAs (IsEmpty Empty)
+
 /-- The predicates `P_r` are uncountably many. -/
 theorem not_countable_relations : ¬ Countable (Σ n, realPredicates.Relations n) := fun _ =>
   Cardinal.not_countable_real (Set.countable_univ_iff.2
@@ -47,9 +53,9 @@ theorem exists_eq_atom {V : Type*} (a : Atom realPredicates V) :
   induction a using Atom.induction_atom with
   | @h n R x =>
     rcases n with _ | _ | n
-    · exact (R : Empty).elim
+    · exact isEmptyElim R
     · exact ⟨R, x 0, congrArg (atom R) (funext fun i => by fin_cases i; rfl)⟩
-    · exact (R : Empty).elim
+    · exact isEmptyElim R
 
 /-- The code on `ℕ` in which every predicate `P_r` is empty. -/
 def emptyCode : RelationalConfiguration realPredicates ℕ :=

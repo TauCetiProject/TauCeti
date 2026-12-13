@@ -39,20 +39,14 @@ theorem setOf_bfEquivSetoid_one_emptyCode :
     {d | bfEquivSetoid realPredicates ℕ (1 : Ordinal.{o}) emptyCode d} = {emptyCode} := by
   ext d
   refine ⟨fun h => ?_, fun h => h ▸ (bfEquivSetoid realPredicates ℕ 1).refl emptyCode⟩
-  obtain ⟨-, -, hback⟩ := (@BFEquiv.one realPredicates _ ℕ ℕ emptyCode.toStructure d.toStructure
-    0 Fin.elim0 Fin.elim0).1 (bfEquivSetoid_apply.1 h)
+  simp only [Set.mem_ofPred_eq, bfEquivSetoid_apply, BFEquiv.one, sameAtomicType_iff] at h
+  obtain ⟨-, -, hback⟩ := h
   refine (ext fun a => ?_).symm
   obtain ⟨R, v, rfl⟩ := exists_eq_atom a
-  obtain ⟨u, hu⟩ := hback v
-  have hR := @SameAtomicType.rel_iff realPredicates 1 ℕ ℕ emptyCode.toStructure d.toStructure _ _ _
-    hu 1 R id
-  have hv : (Fin.snoc (Fin.elim0 : Fin 0 → ℕ) v : Fin 1 → ℕ) = ![v] := by
-    ext i
-    fin_cases i
-    rfl
-  rw [Function.comp_id, Function.comp_id, hv, toStructure_relMap, toStructure_relMap,
-    eval_emptyCode, Bool.false_eq_true, false_iff, Bool.not_eq_true] at hR
-  rw [eval_emptyCode, hR]
+  obtain ⟨u, -, hu⟩ := hback v
+  have hR := hu R id
+  rw [show (Fin.elim0 : Fin 0 → ℕ) = ![] from rfl, Matrix.Fin.snoc_vecEmpty] at hR
+  simpa [toStructure_relMap] using hR.symm
 
 /-- **Level classes need not be sentence cuts.** With uncountably many relation symbols, the
 level-one back-and-forth class of `emptyCode` is not the model class of any `L_{ω₁ω}` sentence. -/
