@@ -95,6 +95,9 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   `1`-Lipschitz on the unit circle of an ultrametric field.
 * `TauCeti.one_le_norm_one_sub_of_norm_ne_one`: subtracting an element whose norm is not one
   from one gives norm at least one.
+* `TauCeti.norm_one_add_pow_eq_one`: if `‖2‖ = 1` and `‖q‖ < 1`, then `‖1 + q ^ m‖ = 1` for
+  every `m`; `TauCeti.one_le_norm_one_add_inv_pow_mul_pow`: if `‖q‖ < 1` and `n < k`, then
+  `1 ≤ ‖1 + (q ^ k)⁻¹ * q ^ n‖`.
 * `TauCeti.norm_mul_sub_one_le` and `TauCeti.norm_mul_sub_one_lt`: binary multiplication bounds
   near `1` (closed for `0 ≤ B ≤ 1`, strict for `0 < ε ≤ 1`) over any ultrametric seminormed ring
   (without commutativity).
@@ -357,6 +360,15 @@ theorem norm_one_add_mul_of_norm_lt_one {A : Type*} [SeminormedRing A] [IsUltram
   · have hlt : ‖a * x‖ < ‖x‖ := hax.trans_lt (by simpa using mul_lt_mul_of_pos_right ha hx)
     rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hlt.ne', max_eq_left hlt.le]
 
+/-- If `‖2‖ = 1` and `‖q‖ < 1`, then `1 + q ^ m` has norm one for every `m`: for `m = 0` it is
+`2`, and for `m ≠ 0` the power `q ^ m` is strictly smaller than one. -/
+theorem norm_one_add_pow_eq_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [IsUltrametricDist R] {q : R} (h₂ : ‖(2 : R)‖ = 1) (hq : ‖q‖ < 1) (m : ℕ) :
+    ‖1 + q ^ m‖ = 1 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simpa only [pow_zero, one_add_one_eq_two] using h₂
+  · simpa using norm_one_add_mul_of_norm_lt_one (norm_pow_lt_one hq hm) (1 : R)
+
 /-- An element at distance less than one from one has norm one. -/
 theorem norm_eq_one_of_norm_one_sub_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
     [IsUltrametricDist R] {x : R} (hx : ‖1 - x‖ < 1) : ‖x‖ = 1 := by
@@ -367,6 +379,18 @@ theorem one_le_norm_one_sub_of_norm_ne_one {R : Type*} [SeminormedRing R] [NormO
     [IsUltrametricDist R] {x : R} (hx : ‖x‖ ≠ 1) : 1 ≤ ‖1 - x‖ := by
   rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm (by simpa using hx.symm)]
   simp
+
+/-- If `‖q‖ < 1` and `n < k`, then `1 + (q ^ k)⁻¹ * q ^ n` has norm at least one: for `q ≠ 0`
+the second summand has norm `‖q‖ ^ n / ‖q‖ ^ k > 1`, and for `q = 0` it vanishes. -/
+theorem one_le_norm_one_add_inv_pow_mul_pow {K : Type*} [NormedDivisionRing K]
+    [IsUltrametricDist K] {q : K} (hq : ‖q‖ < 1) {n k : ℕ} (hnk : n < k) :
+    1 ≤ ‖1 + (q ^ k)⁻¹ * q ^ n‖ := by
+  rcases eq_or_ne q 0 with rfl | hq₀
+  · simp [zero_pow (Nat.ne_zero_of_lt hnk)]
+  refine sub_neg_eq_add (1 : K) _ ▸ one_le_norm_one_sub_of_norm_ne_one ?_
+  rw [norm_neg, norm_mul, norm_inv, norm_pow, norm_pow, inv_mul_eq_div]
+  exact ((one_lt_div (by positivity)).2
+    (pow_lt_pow_right_of_lt_one₀ (norm_pos_iff.mpr hq₀) hq hnk)).ne'
 
 /-- Dividing by a power of `1 - w` with `‖w‖ < 1` does not change norms in an ultrametric normed
 division ring. -/

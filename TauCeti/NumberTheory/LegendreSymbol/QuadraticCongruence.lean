@@ -12,7 +12,7 @@ import TauCeti.Data.ZMod.PrincipalUnits
 import TauCeti.NumberTheory.Multiquadratic.Legendre.PrimeDiscriminant.Basic
 
 /-!
-# Counting solutions of the congruences `x² + 1 ≡ 0` and `x² - x + 1 ≡ 0`
+# Solutions of the congruences `x² + 1 ≡ 0`, `x² - x + 1 ≡ 0` and `x² - x + c ≡ 0`
 
 For an odd prime `p` and an integer `a` prime to `p`, reduction modulo `p` is a bijection from the
 square roots of `a` modulo `p ^ k` (`k ≥ 1`) to those modulo `p`, by Hensel's lemma
@@ -34,6 +34,11 @@ where `χ₄` is the character of `ℤ/4ℤ`, so that `χ₄(p) = (-1 | p)` for 
 They hold also for `N = 0`, as neither polynomial has an integer root. These are the numbers of
 elliptic points of order two and three of `Γ₀(N)`.
 
+For a prime `d ≡ 3 (mod 4)` and a prime `p` inert in `ℚ(√-d)`, that is `(p | d) = -1`, the
+polynomial `x² - x + (d + 1) / 4` of `(1 + √-d) / 2` has no root modulo `p`. So it stays
+irreducible over `𝔽_p`, and the reduction of `(1 + √-d) / 2` at `p` generates the residue field
+`𝔽_{p²}`, on which the Frobenius acts as complex conjugation.
+
 ## Main results
 
 * `TauCeti.ZMod.natCard_sqrts_prime_pow_eq_legendreSym_add_one`: the count `1 + (a | p)` of
@@ -41,10 +46,19 @@ elliptic points of order two and three of `Γ₀(N)`.
 * `TauCeti.ZMod.natCard_sq_add_one_eq_zero`: the number of roots of `x² + 1` modulo `N`.
 * `TauCeti.ZMod.natCard_sq_sub_self_add_one_eq_zero`: the number of roots of `x² - x + 1` modulo
   `N`.
+* `TauCeti.exists_prime_dvd_legendreSym_eq_neg_one`: if `(n | d) = -1` for a prime `d`, then
+  `(ℓ | d) = -1` for some prime factor `ℓ` of `n`.
+* `TauCeti.not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one`: for a prime `d ≡ 3 (mod 4)` and a
+  natural number `p` with `(p | d) = -1`, the polynomial `x² - x + (d + 1) / 4` of
+  `(1 + √-d) / 2` has no root modulo `p`.
 
 ## References
 
 * F. Diamond and J. Shurman, *A First Course in Modular Forms*, Corollary 3.7.2.
+* `TauCeti.not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one` is adapted from Tau Ceti PR #53827
+  by ajirving, following `New.mem_normPairClosure_of_pow_eq` in
+  `Lib.General.NumberTheory.PadicLimitsValuation` of https://github.com/lsernau/grh-lean (commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 * G. Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Proposition 1.43.
 * K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, Chapter 4, §2.
 -/
@@ -185,3 +199,68 @@ theorem natCard_sq_sub_self_add_one_eq_zero (N : ℕ) :
     · exact natCard_sq_sub_self_add_one_eq_zero_prime_pow hp3 hk
 
 end TauCeti.ZMod
+
+namespace TauCeti
+
+/-! ### Prime factors with Legendre symbol `-1` -/
+
+/-- If `(n | d) = -1` for a prime `d`, then `(ℓ | d) = -1` for some prime factor `ℓ` of `n`, by
+multiplicativity. -/
+theorem exists_prime_dvd_legendreSym_eq_neg_one {d n : ℕ} [Fact d.Prime]
+    (h : legendreSym d n = -1) : ∃ ℓ, ℓ.Prime ∧ ℓ ∣ n ∧ legendreSym d ℓ = -1 := by
+  induction n using Nat.recOnMul with
+  | zero => simp [legendreSym.at_zero] at h
+  | one => simp [legendreSym.at_one] at h
+  | prime ℓ hℓ => exact ⟨ℓ, hℓ, dvd_rfl, h⟩
+  | mul a b ha hb =>
+    rw [Nat.cast_mul, legendreSym.mul] at h
+    rcases Int.eq_one_or_neg_one_of_mul_eq_neg_one' h with ⟨-, hb'⟩ | ⟨ha', -⟩
+    · obtain ⟨ℓ, hℓ, hℓb, hℓd⟩ := hb hb'
+      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_right hℓb a, hℓd⟩
+    · obtain ⟨ℓ, hℓ, hℓa, hℓd⟩ := ha ha'
+      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_left hℓa b, hℓd⟩
+
+/-! ### Roots of `x² - x + (d + 1) / 4` at an inert prime -/
+
+/-- The case of `not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one` where `p` is prime. -/
+private theorem not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one_of_prime {d p : ℕ}
+    [Fact d.Prime] [Fact p.Prime] (hd : d % 4 = 3) (h : legendreSym d p = -1) (m : ℤ) :
+    ¬ (p : ℤ) ∣ m ^ 2 - m + ((d + 1) / 4 : ℕ) := by
+  obtain ⟨c, hc⟩ : ∃ c : ℕ, d + 1 = 4 * c := ⟨(d + 1) / 4, by omega⟩
+  have hc_div : (d + 1) / 4 = c := by omega
+  rw [hc_div]
+  have hd2 : d ≠ 2 := by omega
+  rcases eq_or_ne p 2 with rfl | hp2
+  · -- `(2 | d) = -1` forces `d ≡ 3 (mod 8)`, so `c` is odd while `m² - m` is even.
+    rw [Nat.cast_ofNat, legendreSym.at_two hd2, ZMod.χ₈_nat_eq_if_mod_eight] at h
+    have hc2 : ¬ Even c := by
+      rw [Nat.not_even_iff_odd, Nat.odd_iff]
+      split_ifs at h
+      omega
+    rw [Nat.cast_ofNat, ← even_iff_two_dvd]
+    simp [Int.even_add, Int.even_sub, Int.even_pow, hc2]
+  · -- For odd `p`, `4 (m² - m + c) = (2m - 1)² + d` would make `-d` a square modulo `p`,
+    -- while `(-d | p) = (p | d) = -1` by quadratic reciprocity.
+    intro hdvd
+    have key := Multiquadratic.legendreSym_oddPrimeDiscriminant_eq_legendreSym hd2 hp2
+    rw [h, Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three hd,
+      legendreSym.eq_neg_one_iff] at key
+    refine key ⟨2 * m - 1, ?_⟩
+    have hN : ((m ^ 2 - m + c : ℤ) : ZMod p) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr hdvd
+    have hc' : ((d : ℤ) : ZMod p) + 1 = 4 * c := by
+      exact_mod_cast congrArg (Nat.cast (R := ZMod p)) hc
+    push_cast at hN hc' ⊢
+    linear_combination (-4) * hN - hc'
+
+/-- **An inert modulus has no root of the minimal polynomial of `(1 + √-d) / 2`.** If
+`d ≡ 3 (mod 4)` is prime and `(p | d) = -1`, as for a prime `p` inert in `ℚ(√-d)`, then
+`x² - x + (d + 1) / 4` has no root modulo `p`. -/
+theorem not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one {d p : ℕ} [Fact d.Prime]
+    (hd : d % 4 = 3) (h : legendreSym d p = -1) (m : ℤ) :
+    ¬ (p : ℤ) ∣ m ^ 2 - m + ((d + 1) / 4 : ℕ) := by
+  obtain ⟨ℓ, hℓ, hℓp, hℓd⟩ := exists_prime_dvd_legendreSym_eq_neg_one h
+  have : Fact ℓ.Prime := ⟨hℓ⟩
+  exact fun hdvd ↦ not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one_of_prime hd hℓd m
+    ((Int.natCast_dvd_natCast.mpr hℓp).trans hdvd)
+
+end TauCeti

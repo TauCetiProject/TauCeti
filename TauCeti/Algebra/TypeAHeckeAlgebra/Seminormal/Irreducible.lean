@@ -82,24 +82,10 @@ private theorem seminormalOffDiag_neg_axialDistance_ne_zero
     (U : StandardYoungTableau μ) (k : ℕ) (hk : k + 1 < μ.card)
     (h : |axialDistance U.toTableau k hk| ≠ 1) :
     seminormalOffDiag ((q : K) ^ 2) (-axialDistance U.toTableau k hk) ≠ 0 := by
-  have hQ : (q : K) ^ 2 ≠ 0 := pow_ne_zero 2 q.ne_zero
-  have hd0 := U.axialDistance_ne_zero k hk
-  have hlt := abs_axialDistance_lt_card U.toTableau k hk
-  set d := axialDistance U.toTableau k hk
-  rcases lt_or_gt_of_ne hd0 with hneg | hpos
-  · -- `-d > 1`: the coefficient is `Q [-d + 1]_Q [-d - 1]_Q / [-d]_Q ^ 2`
-    obtain ⟨e, he⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr hneg.le)
-    have he1 : 1 < e := by rw [abs_of_neg hneg] at h; omega
-    have hen : e < μ.card := by rw [abs_of_neg hneg] at hlt; omega
-    have hce : additiveContent ((q : K) ^ 2) e ≠ 0 := hn e (by omega) hen.le
-    rw [he, seminormalOffDiag_of_one_lt (by omega), add_seminormalDiag_mul_seminormalDiag_neg hce]
-    have h₁ := hn (e + 1) (by omega) (by omega)
-    have h₂ := hn (e - 1) (by omega) (by omega)
-    push_cast at h₁
-    rw [Nat.cast_sub (by omega), Nat.cast_one] at h₂
-    exact div_ne_zero (mul_ne_zero (mul_ne_zero hQ h₁) h₂) (pow_ne_zero 2 hce)
-  · rw [seminormalOffDiag_of_lt_neg_one (by rw [abs_of_pos hpos] at h; omega)]
-    exact one_ne_zero
+  have hd0 := abs_pos.mpr (U.axialDistance_ne_zero k hk)
+  refine seminormalOffDiag_ne_zero (pow_ne_zero 2 q.ne_zero) hn ?_ ?_ <;> rw [abs_neg]
+  · omega
+  · exact abs_axialDistance_lt_card U.toTableau k hk
 
 /-- The matrices, in the basis of the standard tableaux, of the image of the seminormal
 representation. -/
@@ -186,7 +172,7 @@ private theorem single_mem_seminormalMatrices
       obtain ⟨k, hk, h, rfl⟩ := hUV
       rename_i U _
       have h' : |axialDistance (U.swap k hk h).toTableau k hk| ≠ 1 := by
-        rwa [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg]
+        rwa [StandardYoungTableau.axialDistance_swap, abs_neg]
       have hfwd := single_swap_mem_seminormalMatrices (hμ := hμ) hn U k hk h
       have hbwd := single_swap_mem_seminormalMatrices (hμ := hμ) hn _ k hk h'
       rw [StandardYoungTableau.swap_swap] at hbwd

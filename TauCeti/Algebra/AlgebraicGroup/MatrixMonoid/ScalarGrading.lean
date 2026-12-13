@@ -47,11 +47,17 @@ gives the direct sum. Everything holds over an arbitrary commutative ring.
 
 * `TauCeti.MatrixMonoid.scalarBialgHom`: the coordinate map `Xᵢⱼ ↦ δᵢⱼ t` of the scalar
   matrices.
+* `TauCeti.MatrixMonoid.scalarBialgHom_apply_of_mem_homogeneousSubcoalgebra`: the scalar map
+  sends a homogeneous coordinate `c` of degree `d` to `ε(c) tᵈ`.
 * `TauCeti.MatrixMonoid.homogeneousSubcomodule`: the vectors of degree `d` of a comodule.
 * `TauCeti.MatrixMonoid.mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact`: a vector
   has degree `d` exactly when the scalar matrices act on it by `tᵈ`.
+* `TauCeti.MatrixMonoid.toSubmodule_homogeneousSubcomodule`: the vectors of degree `d` form the
+  weight space of `tᵈ` for the scalar matrices.
 * `TauCeti.MatrixMonoid.isInternal_homogeneousSubcomodule`: a comodule is the internal direct
   sum of its homogeneous components.
+* `TauCeti.MatrixMonoid.eq_of_mem_homogeneousSubcomodule`: a nonzero vector has at most one
+  degree.
 * `TauCeti.MatrixMonoid.homogeneousSubcomodule_zero_eq_top`: for matrices of size zero every
   vector has degree `0`.
 
@@ -251,6 +257,27 @@ private theorem monoidCoeff_comp_scalarBialgHom (d : ℕ) :
   simp only [LinearMap.comp_apply, LinearMap.tensorComponent_def, LinearEquiv.coe_toLinearMap,
     Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul]
 
+variable {R ι} in
+/-- **The scalar matrices evaluate a homogeneous coordinate of degree `d` to a multiple of
+`tᵈ`.** The scalar map sends a homogeneous coordinate `c` of degree `d` to `ε(c) tᵈ`, where the
+counit `ε(c)` is the value of `c` at the identity matrix. -/
+theorem scalarBialgHom_apply_of_mem_homogeneousSubcoalgebra {d : ℕ}
+    {c : coordinateBialgebra R ι} (hc : c ∈ homogeneousSubcoalgebra R ι d) :
+    scalarBialgHom R ι c = MonoidAlgebra.single (.ofAdd d) (Coalgebra.counit c) := by
+  have h (e : ℕ) : (scalarBialgHom R ι c).coeff (.ofAdd e) =
+      Coalgebra.counit (homogeneousProj R ι e c) := by
+    simpa [Comodule.monoidCoeff_apply] using congr($(monoidCoeff_comp_scalarBialgHom R ι e) c)
+  ext x
+  obtain ⟨e, rfl⟩ := Multiplicative.ofAdd.surjective x
+  rw [h]
+  by_cases he : e = d
+  · subst he
+    simp [homogeneousProj_of_mem R ι hc]
+  · have h0 : homogeneousProj R ι e c = 0 := by
+      rw [← homogeneousProj_of_mem R ι hc]
+      exact congr($(homogeneousProj_comp_of_ne R ι he) c)
+    simp [h0, he]
+
 /-! ### Homogeneous components of comodules -/
 
 section Comodule
@@ -366,7 +393,7 @@ theorem mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact {d : ℕ} {m
 
 /-- The vectors of degree `d` are the weight vectors of the scalar matrices for the character
 `t ↦ tᵈ`. -/
-private theorem toSubmodule_homogeneousSubcomodule (d : ℕ) :
+theorem toSubmodule_homogeneousSubcomodule (d : ℕ) :
     (homogeneousSubcomodule R ι M d).toSubmodule =
       DiagonalizableGroup.weightSpace M (scalarBialgHom R ι).toCoalgHom (.ofAdd d) := by
   ext m
@@ -397,6 +424,18 @@ theorem isInternal_homogeneousSubcomodule :
   refine DirectSum.IsInternal.comp_equiv ?_ Multiplicative.ofAdd
   -- The weight decomposition is stated with classical decidable equality on the characters.
   convert DiagonalizableGroup.isInternal_weightSpace M (scalarBialgHom R ι).toCoalgHom
+
+variable {R ι M} in
+/-- **A nonzero vector of a comodule over the matrix-coordinate bialgebra has at most one
+degree.** The zero vector has every degree. -/
+theorem eq_of_mem_homogeneousSubcomodule {d e : ℕ} {m : M} (hm : m ≠ 0)
+    (hd : m ∈ homogeneousSubcomodule R ι M d) (he : m ∈ homogeneousSubcomodule R ι M e) :
+    d = e := by
+  rw [mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact] at hd he
+  have h := hd.symm.trans he
+  rw [← Comodule.tensorCoeffEquiv_symm_single, ← Comodule.tensorCoeffEquiv_symm_single,
+    (LinearEquiv.injective _).eq_iff, Finsupp.single_eq_single_iff] at h
+  simpa [hm] using h
 
 end Comodule
 

@@ -135,7 +135,7 @@ private theorem exists_fontaineTheta_eq_forall_le (a : A) (m : ℕ) :
       refine (hbound n).trans (le_max_of_le_right (max_le h ?_))
       rw [pow_succ']
       refine mul_le_mul_right (max_le ?_ le_rfl) _
-      exact h.trans (pow_le_pow_right_of_le_one' hp1.le m.le_succ)
+      exact h.trans (pow_le_pow_right_of_le_one hp1.le m.le_succ)
     · -- the zeroth coordinate is large: its value no longer changes
       have hlt : v p * max (w (z.teichmullerCoeff 0)) (v p ^ m) < w (z.teichmullerCoeff 0) := by
         rcases max_cases (w (z.teichmullerCoeff 0)) (v p ^ m) with ⟨hM, -⟩ | ⟨hM, -⟩ <;>
@@ -184,7 +184,7 @@ theorem exists_approximation [TopologicalSpace A] {ϖ : A} (hϖ : ϖ ^ p ∣ (p 
   obtain ⟨c, hc⟩ := hϖ
   refine mul_le_mul_right (max_le_max le_rfl ?_) _
   rw [pow_mul]
-  refine pow_le_pow_left' ?_ m
+  refine pow_le_pow_left ?_ m
   rw [hc, map_mul, map_pow]
   exact mul_le_of_le_one_right' (hle c)
 

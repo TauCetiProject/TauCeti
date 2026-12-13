@@ -29,7 +29,8 @@ permutation matrices on `y`:
 * `Representation.apply_iwahoriOne_of_parahoric_detProd`: when `b` is monotone, `y` is fixed by the
   pro-`p` Iwahori subgroup `TauCeti.iwahoriOne m R`.
 * `Representation.apply_diagGL_of_parahoric_detProd`: without monotonicity on `b`, every diagonal
-  matrix `TauCeti.diagGL t` (`t : m → Rˣ`) acts on `y` by `∏ i, χ (b i) (residue (t i))`.
+  matrix `GeneralLinearGroup.diagonal t` (`t : m → Rˣ`) acts on `y` by
+  `∏ i, χ (b i) (residue (t i))`.
 * `Representation.apply_permutationGL_of_parahoric_detProd`: without monotonicity on `b`, every
   permutation matrix `TauCeti.permutationGL σ` with `∀ i, b (σ i) = b i` acts on `y` by the product
   of `χ a` evaluated on the signs of the restricted permutations `σ` on the fibers `{i // b i = a}`.
@@ -111,7 +112,8 @@ section DiagonalAndPermutation
 variable {m α R A V : Type*} [Fintype m] [DecidableEq m] [Fintype α] [LinearOrder α]
   [CommRing R] [IsLocalRing R] [CommSemiring A] [AddCommMonoid V] [Module A V]
 
-/-- Every diagonal matrix `diagGL t` (`t : m → Rˣ`) acts on a parahoric determinant-product
+/-- Every diagonal matrix `GeneralLinearGroup.diagonal t` (`t : m → Rˣ`) acts on a parahoric
+determinant-product
 eigenvector `y` by `∏ i, χ (b i) (residue (t i))`, without monotonicity on `b`. -/
 theorem apply_diagGL_of_parahoric_detProd (ρ : Representation A (GL m R) V) (b : m → α)
     (χ : α → (ResidueField R)ˣ →* A) {y : V}
@@ -119,17 +121,18 @@ theorem apply_diagGL_of_parahoric_detProd (ρ : Representation A (GL m R) V) (b 
       (hg : GeneralLinearGroup.map (residue R) g ∈ blockTriangularGroup (ResidueField R) b),
       ρ g y = BlockTriangularGroup.detProdChar b χ ⟨_, hg⟩ • y)
     (t : m → Rˣ) :
-    ρ (diagGL t) y = (∏ i : m, χ (b i) (Units.map (residue R).toMonoidHom (t i))) • y := by
-  have ht_bt : GeneralLinearGroup.map (residue R) (diagGL t) ∈
+    ρ (GeneralLinearGroup.diagonal t) y = (∏ i : m, χ (b i) (Units.map (residue R).toMonoidHom
+        (t i))) • y := by
+  have ht_bt : GeneralLinearGroup.map (residue R) (GeneralLinearGroup.diagonal t) ∈
       blockTriangularGroup (ResidueField R) b := by
     rw [map_diagGL]
     exact leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b _)
-  have hsub : (⟨GeneralLinearGroup.map (residue R) (diagGL t), ht_bt⟩ :
+  have hsub : (⟨GeneralLinearGroup.map (residue R) (GeneralLinearGroup.diagonal t), ht_bt⟩ :
       blockTriangularGroup (ResidueField R) b) =
-      ⟨diagGL (fun i ↦ Units.map (residue R).toMonoidHom (t i)),
+      ⟨GeneralLinearGroup.diagonal (fun i ↦ Units.map (residue R).toMonoidHom (t i)),
         leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b _)⟩ :=
     Subtype.ext (map_diagGL (residue R) t)
-  rw [hy (diagGL t) ht_bt, hsub, BlockTriangularGroup.detProdChar_diagGL]
+  rw [hy (GeneralLinearGroup.diagonal t) ht_bt, hsub, BlockTriangularGroup.detProdChar_diagGL]
 
 /-- Every permutation matrix `permutationGL σ` whose permutation `σ` preserves the level function
 `b` (`∀ i, b (σ i) = b i`) acts on a parahoric determinant-product eigenvector `y` by the product

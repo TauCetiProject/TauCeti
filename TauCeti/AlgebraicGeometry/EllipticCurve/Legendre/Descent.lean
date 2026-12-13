@@ -12,6 +12,8 @@ import Mathlib.Algebra.Ring.Fin
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 import TauCeti.RingTheory.NormTrace.Pi
 
 /-!
@@ -64,34 +66,22 @@ private theorem scaledLegendre_roots_injective (hd : d ≠ 0) (hl₀ : l ≠ 0) 
 
 variable (hd : d ≠ 0) (hl₀ : l ≠ 0) (hl₁ : l ≠ 1)
 
-open Function in
 private noncomputable def scaledLegendreRootEvalPi :
     (scaledLegendre d l).toAffine.A ≃ₐ[K] (Fin 3 → K) := by
   let roots : Fin 3 → K := ![0, d, d * l]
-  let I (i : Fin 3) : Ideal K[X] := Ideal.span {X - C (roots i)}
-  have hI : Pairwise (IsCoprime on I) := fun i j hij ↦
-    (Ideal.isCoprime_span_singleton_iff _ _).2
-      (pairwise_coprime_X_sub_C (scaledLegendre_roots_injective hd hl₀ hl₁) hij)
-  have hf : Ideal.span {(scaledLegendre d l).toAffine.f} = ⨅ i, I i := by
-    have hprod := Ideal.prod_eq_iInf_of_pairwise_isCoprime (s := Finset.univ)
-      (fun i _ j _ hij ↦ hI hij)
-    simp only [Finset.mem_univ, iInf_pos] at hprod
-    rw [← hprod]
-    simp [I, Ideal.prod_span_singleton, Fin.prod_univ_three, roots, f_scaledLegendre]
-  let e : (scaledLegendre d l).toAffine.A ≃+* (Fin 3 → K) :=
-    (Ideal.quotEquivOfEq hf).trans <|
-      (Ideal.quotientInfRingEquivPiQuotient I hI).trans <|
-        RingEquiv.piCongrRight fun i ↦ (quotientSpanXSubCAlgEquiv (roots i)).toRingEquiv
-  have he (p : K[X]) (i : Fin 3) : e (AdjoinRoot.mk _ p) i = p.eval (roots i) := (rfl)
-  refine AlgEquiv.ofCommutes (e := e) fun a ↦ ?_
-  funext i
-  rw [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, he, eval_C]
-  rfl
+  have hcop : Pairwise fun i j ↦ IsCoprime (X - C (roots i)) (X - C (roots j)) :=
+    pairwise_coprime_X_sub_C (scaledLegendre_roots_injective hd hl₀ hl₁)
+  refine (AdjoinRoot.equivPiOfPairwiseCoprime hcop ?_).trans
+    (AlgEquiv.piCongrRight fun i ↦ quotientSpanXSubCAlgEquiv (roots i))
+  simp [Fin.prod_univ_three, roots, f_scaledLegendre]
 
 private theorem scaledLegendreRootEvalPi_mk (p : K[X]) (i : Fin 3) :
     scaledLegendreRootEvalPi hd hl₀ hl₁ (AdjoinRoot.mk _ p) i =
-      p.eval (![0, d, d * l] i) :=
-  (rfl)
+      p.eval (![0, d, d * l] i) := by
+  simp only [scaledLegendreRootEvalPi, AlgEquiv.trans_apply]
+  refine (congrArg (quotientSpanXSubCAlgEquiv _) ?_).trans
+    (quotientSpanXSubCAlgEquiv_adjoinRoot_mk _ p)
+  apply AdjoinRoot.equivPiOfPairwiseCoprime_mk
 
 /-- The split cubic algebra of the scaled Legendre equation, in the order 0, d, d l.
 The three roots must be distinct. -/
@@ -105,8 +95,8 @@ noncomputable def scaledLegendreRootEval : (scaledLegendre d l).toAffine.A ≃+*
 @[simp]
 theorem scaledLegendreRootEval_mk (p : K[X]) :
     scaledLegendreRootEval hd hl₀ hl₁ (AdjoinRoot.mk _ p) =
-      (p.eval 0, p.eval d, p.eval (d * l)) :=
-  (rfl)
+      (p.eval 0, p.eval d, p.eval (d * l)) := by
+  simp [scaledLegendreRootEval, scaledLegendreRootEvalPi_mk]
 
 /-- The image of the native root of the cubic algebra is the triple of ordered roots. -/
 @[simp]

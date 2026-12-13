@@ -331,6 +331,17 @@ theorem whiskerLeft_comp_assoc (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor 
   simp only [comp_toPrelaxTightTrans, whiskerLeft_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
   exact PrelaxTightTrans.whiskerLeft_comp_assoc _ _ τ.toPrelaxTightTrans
 
+/-- Associativity coherence for horizontal composition of lax tight transformations,
+transporting along `LaxDoubleFunctor.comp_assoc`. -/
+theorem hcomp_assoc {F₁ F₂ : LaxDoubleFunctor D E} {G₁ G₂ : LaxDoubleFunctor E K}
+    {H₁ H₂ : LaxDoubleFunctor K L} (τ : F₁ ⟶ F₂) (σ : G₁ ⟶ G₂) (ρ : H₁ ⟶ H₂) :
+    hcomp (hcomp τ σ) ρ ≫ eqToHom (LaxDoubleFunctor.comp_assoc F₂ G₂ H₂) =
+      eqToHom (LaxDoubleFunctor.comp_assoc F₁ G₁ H₁) ≫ hcomp τ (hcomp σ ρ) := by
+  apply ext_toPrelax
+  simp only [comp_toPrelaxTightTrans, hcomp_toPrelaxTightTrans, eqToHom_toPrelaxTightTrans]
+  exact PrelaxTightTrans.hcomp_assoc τ.toPrelaxTightTrans σ.toPrelaxTightTrans
+    ρ.toPrelaxTightTrans
+
 /-! ### Isomorphisms -/
 
 /-- Construct the inverse lax tight transformation from invertible tight and loose components. -/
@@ -447,6 +458,37 @@ theorem isIso_iff {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) :
     IsIso τ ↔ ∃ (_ : ∀ a : D, IsIso (τ.app a)),
       ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) :=
   (isIso_toPrelaxTightTrans_iff τ).symm.trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
+
+/-- Unit compatibility of a prelax tight transformation between lax double functors expressed
+as a morphism equation in `LooseArrow E`. -/
+theorem mapUnit_compat_iff_looseArrow {F G : LaxDoubleFunctor D E}
+    (τ : PrelaxTightTrans F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor) (a : D) :
+    vcomp (F.mapUnit a) (τ.appLoose (looseId a)) (Category.id_comp _) (Category.id_comp _) =
+        vcomp (unitCell (τ.app a)) (G.mapUnit a) (Category.comp_id _) (Category.comp_id _) ↔
+      F.mapUnitNatTrans.app a ≫
+          τ.toLooseArrowNatTrans.app ((PseudoDoubleCategory.unit D).obj a) =
+        (PseudoDoubleCategory.unit E).map (τ.app a) ≫ G.mapUnitNatTrans.app a := by
+  rw [LaxDoubleFunctor.mapUnitNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app,
+    PseudoDoubleCategory.unit_map, LaxDoubleFunctor.mapUnitNatTrans_app]
+  exact LooseArrow.Hom.vcomp_eq_iff_comp_eq _ _ _ _
+
+/-- Composition compatibility of a prelax tight transformation between lax double functors
+expressed as a morphism equation in `LooseArrow E`. -/
+theorem mapComp_compat_iff_looseArrow {F G : LaxDoubleFunctor D E}
+    (τ : PrelaxTightTrans F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor)
+    {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (F.mapComp m n) (τ.appLoose (m ⊙ n)) (Category.id_comp _) (Category.id_comp _) =
+        vcomp (PseudoDoubleCategoryStruct.hcomp (τ.appLoose m) (τ.appLoose n)) (G.mapComp m n)
+          (Category.comp_id _) (Category.comp_id _) ↔
+      F.mapCompNatTrans.app ⟨a, b, c, m, n⟩ ≫
+          τ.toLooseArrowNatTrans.app ((PseudoDoubleCategory.hcompFunctor D).obj ⟨a, b, c, m, n⟩) =
+        (PseudoDoubleCategory.hcompFunctor E).map
+            (τ.toComposablePairNatTrans.app ⟨a, b, c, m, n⟩) ≫
+          G.mapCompNatTrans.app ⟨a, b, c, m, n⟩ := by
+  rw [LaxDoubleFunctor.mapCompNatTrans_app, PrelaxTightTrans.toLooseArrowNatTrans_app,
+    PrelaxTightTrans.toComposablePairNatTrans_app, PseudoDoubleCategory.hcompFunctor_map,
+    LaxDoubleFunctor.mapCompNatTrans_app]
+  exact LooseArrow.Hom.vcomp_eq_iff_comp_eq _ _ _ _
 
 end
 
