@@ -9,7 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
-import Mathlib.Data.Fintype.Pigeonhole
+public import TauCeti.GroupTheory.Perm.FirstReturn
 
 /-!
 # Locally finite combinatorial maps and submaps
@@ -19,13 +19,10 @@ A combinatorial map on an arbitrary (possibly infinite) dart type `D` consists o
 `α : Equiv.Perm D`. Faces are the cycles of the face permutation `φ = σ * α` and may be
 infinite, in which case `faceDegree` takes the junk value `0` of `Function.minimalPeriod`.
 
-This module develops the Layer 1.1 foundations of locally finite maps for the
-`UniformInfinitePlanarTriangulation` roadmap:
+This module provides the basic theory of combinatorial maps on possibly infinite dart sets with
+finite vertex degrees—induced submaps and finite balls—used for local limits of planar maps:
 
 * `TauCeti.LocallyFiniteMap`: maps on an arbitrary dart type with finite vertex cycles.
-* `TauCeti.firstReturn` and `TauCeti.firstReturnPerm`: the first-return map of a permutation to a
-  subset `S`, which restricts to a permutation of `S` with finite cycles whenever every point of
-  `S` has a finite orbit.
 * `TauCeti.LocallyFiniteMap.submap` and `TauCeti.LocallyFiniteMap.IsSubmapOn`: the induced submap
   on an `α`-invariant set of darts, and its uniqueness up to isomorphism fixing the dart set.
 * `TauCeti.LocallyFiniteMap.ballDarts` and `TauCeti.LocallyFiniteMap.finite_ballDarts`: the darts
@@ -44,200 +41,41 @@ noncomputable section
 
 public section
 
+/-- In a simple graph where every vertex has finitely many neighbors, every metric ball of finite
+radius is finite. -/
+theorem SimpleGraph.finite_ball {V : Type*} (G : SimpleGraph V)
+    (h : ∀ v, (G.neighborSet v).Finite) (c : V) (r : ℕ) :
+    (G.ball c r).Finite := by
+  induction r with
+  | zero =>
+    rw [Nat.cast_zero, SimpleGraph.ball_zero]
+    exact Set.finite_empty
+  | succ r ih =>
+    have hsub : G.ball c (r + 1) ⊆ {c} ∪ ⋃ u ∈ G.ball c r, G.neighborSet u := by
+      intro w hw
+      rw [SimpleGraph.mem_ball, SimpleGraph.edist_comm] at hw
+      obtain ⟨p, hp⟩ := G.exists_walk_of_edist_ne_top (ne_top_of_lt hw)
+      have hplen : p.length < r + 1 := by
+        rw [← hp] at hw
+        exact_mod_cast hw
+      cases hrev : p.reverse with
+      | nil => exact Or.inl rfl
+      | cons hadj' q' =>
+        right
+        have hqlen : q'.reverse.length + 1 = p.length := by
+          rw [SimpleGraph.Walk.length_reverse, ← SimpleGraph.Walk.length_reverse p, hrev,
+            SimpleGraph.Walk.length_cons]
+        refine Set.mem_iUnion₂.mpr ⟨_, ?_, hadj'.symm⟩
+        rw [SimpleGraph.mem_ball, SimpleGraph.edist_comm]
+        have hle : G.edist c _ ≤ q'.reverse.length := SimpleGraph.edist_le q'.reverse
+        have hqlt : (q'.reverse.length : ℕ∞) < (r : ℕ∞) := by
+          exact_mod_cast (show q'.reverse.length < r by omega)
+        exact lt_of_le_of_lt hle hqlt
+    exact ((Set.finite_singleton c).union (ih.biUnion fun u _ ↦ h u)).subset hsub
+
 namespace TauCeti
 
 universe u v w
-
-/-! ### First return of a permutation -/
-
-/-- The first return of a permutation `f` to a set `S`: `(f ^ (k + 1)) d` for the least `k` with
-`(f ^ (k + 1)) d ∈ S`, or `d` itself if no positive iterate lands in `S`. -/
-def firstReturn {D : Type u} (f : Perm D) (S : Set D) (d : D) : D := by
-  classical
-  exact if h : ∃ k : ℕ, (f ^ (k + 1)) d ∈ S then (f ^ (Nat.find h + 1)) d else d
-
-open Classical in
-theorem firstReturn_of_exists {D : Type u} {f : Perm D} {S : Set D} {d : D}
-    (h : ∃ k : ℕ, (f ^ (k + 1)) d ∈ S) :
-    firstReturn f S d = (f ^ (Nat.find h + 1)) d := by
-  simp [firstReturn, h]
-
-theorem firstReturn_of_not_exists {D : Type u} {f : Perm D} {S : Set D} {d : D}
-    (h : ¬ ∃ k : ℕ, (f ^ (k + 1)) d ∈ S) :
-    firstReturn f S d = d := by
-  classical
-  simp [firstReturn, h]
-
-theorem firstReturn_mem {D : Type u} {f : Perm D} {S : Set D} {d : D}
-    (h : ∃ k : ℕ, (f ^ (k + 1)) d ∈ S) :
-    firstReturn f S d ∈ S := by
-  classical
-  rw [firstReturn_of_exists h]
-  exact Nat.find_spec h
-
-theorem firstReturn_apply_of_mem {D : Type u} {f : Perm D} {S : Set D} {d : D}
-    (hd : f d ∈ S) :
-    firstReturn f S d = f d := by
-  classical
-  have h : ∃ k : ℕ, (f ^ (k + 1)) d ∈ S := ⟨0, by simpa using hd⟩
-  have hfind : Nat.find h = 0 := Nat.eq_zero_of_le_zero (Nat.find_min' h (by simpa using hd))
-  rw [firstReturn_of_exists h, hfind]
-  simp
-
-theorem exists_pow_succ_mem_of_periodic {D : Type u} {f : Perm D} {S : Set D} {d : D}
-    (hd : d ∈ S) (hper : ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) :
-    ∃ k : ℕ, (f ^ (k + 1)) d ∈ S := by
-  obtain ⟨k, hk, hfk⟩ := hper
-  exact ⟨k - 1, by rwa [Nat.sub_add_cancel hk, hfk]⟩
-
-/-- The first-return map on a subset `S` is injective when every element of `S` returns to `S`. -/
-theorem firstReturn_injOn {D : Type u} {f : Perm D} {S : Set D}
-    (hret : ∀ d ∈ S, ∃ k : ℕ, (f ^ (k + 1)) d ∈ S) :
-    S.InjOn (firstReturn f S) := by
-  classical
-  intro d₁ hd₁ d₂ hd₂ heq
-  have h₁ := hret d₁ hd₁
-  have h₂ := hret d₂ hd₂
-  rw [firstReturn_of_exists h₁, firstReturn_of_exists h₂] at heq
-  set n₁ := Nat.find h₁
-  set n₂ := Nat.find h₂
-  have hle : ∀ {a b : D} (ha : a ∈ S) (hb : ∃ k, (f ^ (k + 1)) b ∈ S) (na : ℕ),
-      (f ^ (na + 1)) a = (f ^ (Nat.find hb + 1)) b → na < Nat.find hb → False := by
-    intro a b ha hb na hab hlt
-    have hstep : (f ^ (Nat.find hb - na)) b = a := by
-      apply (f ^ (na + 1)).injective
-      rw [← Perm.mul_apply, ← pow_add,
-        show na + 1 + (Nat.find hb - na) = Nat.find hb + 1 by omega]
-      exact hab.symm
-    have hlt' : Nat.find hb - na - 1 < Nat.find hb := by omega
-    have hmem : (f ^ ((Nat.find hb - na - 1) + 1)) b ∈ S := by
-      rwa [show Nat.find hb - na - 1 + 1 = Nat.find hb - na by omega, hstep]
-    exact Nat.find_min hb hlt' hmem
-  have hne : n₁ = n₂ := by
-    rcases lt_trichotomy n₁ n₂ with hlt | hEq | hgt
-    · exact (hle hd₁ h₂ n₁ heq hlt).elim
-    · exact hEq
-    · exact (hle hd₂ h₁ n₂ heq.symm hgt).elim
-  rw [hne] at heq
-  exact (f ^ (n₂ + 1)).injective heq
-
-/-- Every iterate of `firstReturn f S` starting from a point `d ∈ S` stays in `S`. -/
-theorem firstReturn_iterate_mem {D : Type u} {f : Perm D} {S : Set D} {d : D}
-    (hd : d ∈ S) (n : ℕ) :
-    (firstReturn f S)^[n] d ∈ S := by
-  induction n with
-  | zero => exact hd
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    by_cases h : ∃ k : ℕ, (f ^ (k + 1)) ((firstReturn f S)^[n] d) ∈ S
-    · exact firstReturn_mem h
-    · rw [firstReturn_of_not_exists h]; exact ih
-
-/-- Every iterate of `firstReturn f S` starting from a point `d` with finite `f`-orbit stays
-inside the finite `f`-orbit of `d`. -/
-theorem firstReturn_iterate_mem_range {D : Type u} {f : Perm D} {S : Set D} {d : D}
-    {m : ℕ} (hm : 0 < m) (hfm : (f ^ m) d = d) (n : ℕ) :
-    (firstReturn f S)^[n] d ∈ Set.range (fun j : Fin m ↦ (f ^ (j : ℕ)) d) := by
-  have hpow : ∀ q : ℕ, (f ^ (m * q)) d = d := by
-    intro q
-    induction q with
-    | zero => simp
-    | succ q ih => rw [Nat.mul_succ, pow_add, Perm.mul_apply, hfm, ih]
-  have hmod : ∀ t : ℕ, (f ^ t) d = (f ^ (t % m)) d := by
-    intro t
-    conv_lhs => rw [← Nat.div_add_mod t m, add_comm, pow_add, Perm.mul_apply, hpow]
-  have hiter : ∀ n : ℕ, ∃ t : ℕ, (firstReturn f S)^[n] d = (f ^ t) d := by
-    intro n
-    induction n with
-    | zero => exact ⟨0, by simp⟩
-    | succ n ih =>
-      obtain ⟨t, hxt⟩ := ih
-      rw [Function.iterate_succ_apply']
-      classical
-      by_cases hretx : ∃ k : ℕ, (f ^ (k + 1)) ((firstReturn f S)^[n] d) ∈ S
-      · rw [firstReturn_of_exists hretx]
-        set k := Nat.find hretx
-        rw [hxt, ← Perm.mul_apply, ← pow_add]
-        exact ⟨_, rfl⟩
-      · rw [firstReturn_of_not_exists hretx]
-        exact ⟨t, hxt⟩
-  obtain ⟨t, ht⟩ := hiter n
-  exact ⟨⟨t % m, Nat.mod_lt t hm⟩, by rw [ht, hmod]⟩
-
-/-- When every element of `S` has a finite `f`-orbit, every element of `S` returns to itself
-under a positive iterate of `firstReturn f S`. -/
-theorem firstReturn_periodic {D : Type u} {f : Perm D} {S : Set D}
-    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) {d : D} (hd : d ∈ S) :
-    ∃ k : ℕ, 0 < k ∧ (firstReturn f S)^[k] d = d := by
-  have hret : ∀ x ∈ S, ∃ k : ℕ, (f ^ (k + 1)) x ∈ S :=
-    fun x hx ↦ exists_pow_succ_mem_of_periodic hx (hper x hx)
-  obtain ⟨m, hm, hfm⟩ := hper d hd
-  have hfin : (Set.range (fun n : ℕ ↦ (firstReturn f S)^[n] d)).Finite :=
-    (Set.finite_range _).subset (by
-      rintro _ ⟨n, rfl⟩
-      exact firstReturn_iterate_mem_range hm hfm n)
-  have : Finite (Set.range (fun n : ℕ ↦ (firstReturn f S)^[n] d)) := hfin.to_subtype
-  obtain ⟨a, b, hab, hgab⟩ :=
-    Finite.exists_ne_map_eq_of_infinite (f := fun n : ℕ ↦
-      (⟨(firstReturn f S)^[n] d, ⟨n, rfl⟩⟩ :
-        Set.range (fun n : ℕ ↦ (firstReturn f S)^[n] d)))
-  have hgab' : (firstReturn f S)^[a] d = (firstReturn f S)^[b] d := congrArg Subtype.val hgab
-  clear hgab
-  wlog hlt : a < b generalizing a b
-  · exact this b a hab.symm hgab'.symm (lt_of_le_of_ne (not_lt.mp hlt) hab.symm)
-  refine ⟨b - a, Nat.sub_pos_of_lt hlt, ?_⟩
-  have hinj : ∀ n : ℕ, ∀ {x y : D}, x ∈ S → y ∈ S →
-      (firstReturn f S)^[n] x = (firstReturn f S)^[n] y → x = y := by
-    intro n
-    induction n with
-    | zero => intro _ _ _ _ h; exact h
-    | succ n ih =>
-      intro x y hx hy h
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply'] at h
-      exact ih hx hy (firstReturn_injOn hret (firstReturn_iterate_mem hx n)
-        (firstReturn_iterate_mem hy n) h)
-  apply hinj a (firstReturn_iterate_mem hd (b - a)) hd
-  rw [← Function.iterate_add_apply, Nat.add_sub_cancel' (le_of_lt hlt), hgab']
-
-/-- The first-return permutation on a subset `S` of a permutation `f` whose orbits starting in `S`
-are finite. -/
-def firstReturnPerm {D : Type u} (f : Perm D) (S : Set D)
-    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) : Perm S := by
-  have hret : ∀ d ∈ S, ∃ k : ℕ, (f ^ (k + 1)) d ∈ S :=
-    fun d hd ↦ exists_pow_succ_mem_of_periodic hd (hper d hd)
-  let g : S → S := fun x ↦ ⟨firstReturn f S x.val, firstReturn_mem (hret x.val x.property)⟩
-  have hginj : Injective g := fun x y hxy ↦
-    Subtype.ext (firstReturn_injOn hret x.property y.property (congrArg Subtype.val hxy))
-  have hgsurj : Surjective g := by
-    intro x
-    obtain ⟨k, hk, hgx⟩ := firstReturn_periodic hper x.property
-    refine ⟨⟨(firstReturn f S)^[k - 1] x.val,
-      firstReturn_iterate_mem x.property (k - 1)⟩, ?_⟩
-    apply Subtype.ext
-    dsimp only [g]
-    rw [← Function.iterate_succ_apply' (firstReturn f S) (k - 1) x.val,
-      show (k - 1).succ = k by omega, hgx]
-  exact Equiv.ofBijective g ⟨hginj, hgsurj⟩
-
-@[simp]
-theorem coe_firstReturnPerm_apply {D : Type u} (f : Perm D) (S : Set D)
-    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) (x : S) :
-    (firstReturnPerm f S hper x : D) = firstReturn f S x := by
-  rfl
-
-theorem firstReturnPerm_periodic {D : Type u} (f : Perm D) (S : Set D)
-    (hper : ∀ d ∈ S, ∃ k : ℕ, 0 < k ∧ (f ^ k) d = d) (x : S) :
-    ∃ k : ℕ, 0 < k ∧ (firstReturnPerm f S hper ^ k) x = x := by
-  obtain ⟨k, hk, hkx⟩ := firstReturn_periodic hper x.property
-  refine ⟨k, hk, Subtype.ext ?_⟩
-  have hval : ∀ n : ℕ,
-      ((firstReturnPerm f S hper ^ n) x : D) = (firstReturn f S)^[n] x.val := by
-    intro n
-    induction n with
-    | zero => rfl
-    | succ n ih =>
-      rw [pow_succ', Perm.mul_apply, Function.iterate_succ_apply', coe_firstReturnPerm_apply, ih]
-  rw [hval k, hkx]
 
 /-! ### Locally finite combinatorial maps -/
 
@@ -259,6 +97,9 @@ structure LocallyFiniteMap (D : Type u) where
 namespace LocallyFiniteMap
 
 variable {D : Type u} (M : LocallyFiniteMap D)
+
+@[simp]
+theorem α_α (d : D) : M.α (M.α d) = d := M.α_involutive d
 
 /-- The face permutation `φ = σ * α` (with the face of a dart `d` on its left). -/
 def facePerm : Perm D := M.σ * M.α
@@ -297,7 +138,7 @@ theorem graph_adj {x y : M.Vertex} :
   refine ⟨fun ⟨hne, h⟩ ↦ ⟨hne, ?_⟩, fun ⟨hne, h⟩ ↦ ⟨hne, Or.inl h⟩⟩
   rcases h with ⟨d, hdx, hdy⟩ | ⟨d, hdy, hdx⟩
   · exact ⟨d, hdx, hdy⟩
-  · exact ⟨M.α d, hdx, by rwa [M.α_involutive d]⟩
+  · exact ⟨M.α d, hdx, by simpa using hdy⟩
 
 /-- A locally finite map is connected if its underlying vertex graph is connected. -/
 def IsConnected : Prop := M.graph.Connected
@@ -320,12 +161,9 @@ theorem rootDist_symm (ρ d : D) : M.rootDist ρ d = M.rootDist d ρ :=
   M.graph.edist_comm
 
 theorem edist_vertexOf_α_le_one (d : D) :
-    M.graph.edist (M.vertexOf d) (M.vertexOf (M.α d)) ≤ 1 := by
-  by_cases h : M.vertexOf d = M.vertexOf (M.α d)
-  · rw [h, M.graph.edist_self]; exact zero_le
-  · have hadj : M.graph.Adj (M.vertexOf d) (M.vertexOf (M.α d)) :=
-      M.graph_adj.mpr ⟨h, d, rfl, rfl⟩
-    exact SimpleGraph.edist_le (SimpleGraph.Walk.cons hadj .nil)
+    M.graph.edist (M.vertexOf d) (M.vertexOf (M.α d)) ≤ 1 :=
+  SimpleGraph.edist_le_one_iff_adj_or_eq.mpr
+    (or_iff_not_imp_right.mpr fun h ↦ M.graph_adj.mpr ⟨h, d, rfl, rfl⟩)
 
 theorem rootDist_α_le (ρ d : D) : M.rootDist ρ (M.α d) ≤ M.rootDist ρ d + 1 :=
   (M.graph.edist_triangle (u := M.vertexOf ρ) (v := M.vertexOf d)
@@ -340,11 +178,27 @@ theorem boundaryDist_def (ρ d : D) :
     M.boundaryDist ρ d = ⨅ (x : D) (_ : M.facePerm.SameCycle ρ x), M.rootDist x d := by
   rfl
 
+theorem boundaryDist_le {ρ x d : D} (h : M.facePerm.SameCycle ρ x) :
+    M.boundaryDist ρ d ≤ M.rootDist x d :=
+  iInf₂_le x h
+
+theorem le_boundaryDist_iff {ρ d : D} {n : ℕ∞} :
+    n ≤ M.boundaryDist ρ d ↔ ∀ x, M.facePerm.SameCycle ρ x → n ≤ M.rootDist x d := by
+  simp [boundaryDist]
+
+theorem boundaryDist_le_rootDist (ρ d : D) : M.boundaryDist ρ d ≤ M.rootDist ρ d :=
+  M.boundaryDist_le (Perm.SameCycle.refl _ _)
+
+theorem boundaryDist_eq_zero_of_sameCycle {ρ d : D} (h : M.facePerm.SameCycle ρ d) :
+    M.boundaryDist ρ d = 0 :=
+  le_antisymm ((M.boundaryDist_le h).trans (by simp)) zero_le
+
 /-- The darts of the ball of radius `r` around `ρ`: both darts of every edge with an endpoint at
 distance `< r` from the vertex of `ρ`. -/
 def ballDarts (ρ : D) (r : ℕ) : Set D :=
   {d | M.rootDist ρ d < r ∨ M.rootDist ρ (M.α d) < r}
 
+@[simp]
 theorem mem_ballDarts_iff {ρ d : D} {r : ℕ} :
     d ∈ M.ballDarts ρ r ↔ M.rootDist ρ d < r ∨ M.rootDist ρ (M.α d) < r :=
   Iff.rfl
@@ -360,48 +214,15 @@ theorem isSimpleFace_iff {d : D} {p : ℕ} :
       M.vertexOf ((M.facePerm ^ i) d) = M.vertexOf ((M.facePerm ^ j) d) → i = j :=
   Iff.rfl
 
-/-- A type I triangulation of the `p`-gon: the root face is simple of degree `p` and every other
-face has degree `3`. -/
-def IsTriangulationOfPolygon (ρ : D) (p : ℕ) : Prop :=
-  M.IsSimpleFace ρ p ∧ ∀ d, ¬ M.facePerm.SameCycle ρ d → M.faceDegree d = 3
-
-theorem isTriangulationOfPolygon_iff {ρ : D} {p : ℕ} :
-    M.IsTriangulationOfPolygon ρ p ↔
-      M.IsSimpleFace ρ p ∧ ∀ d, ¬ M.facePerm.SameCycle ρ d → M.faceDegree d = 3 :=
-  Iff.rfl
-
-/-- A triangulation with a root face of perimeter `p₀` and one hole of perimeter `p`: two distinct
-simple faces and every other face of degree `3`. -/
-def IsTriangulationWithHole (ρ η : D) (p₀ p : ℕ) : Prop :=
-  M.IsSimpleFace ρ p₀ ∧ M.IsSimpleFace η p ∧ ¬ M.facePerm.SameCycle ρ η ∧
-    ∀ d, ¬ M.facePerm.SameCycle ρ d → ¬ M.facePerm.SameCycle η d → M.faceDegree d = 3
-
-theorem isTriangulationWithHole_iff {ρ η : D} {p₀ p : ℕ} :
-    M.IsTriangulationWithHole ρ η p₀ p ↔
-      M.IsSimpleFace ρ p₀ ∧ M.IsSimpleFace η p ∧ ¬ M.facePerm.SameCycle ρ η ∧
-        ∀ d, ¬ M.facePerm.SameCycle ρ d → ¬ M.facePerm.SameCycle η d →
-          M.faceDegree d = 3 :=
-  Iff.rfl
-
 /-- `e` presents `N` as the submap of `M` on the dart set `S`: `e` is a bijection onto `S`,
 commutes with `α`, and carries the rotation of `N` to the first return of `σ` to `S`. -/
 def IsSubmapOn (S : Set D) {E : Type v} (N : LocallyFiniteMap E) (e : E → D) : Prop :=
   Injective e ∧ Set.range e = S ∧
-    ∀ x, e (N.α x) = M.α (e x) ∧ e (N.σ x) = firstReturn M.σ S (e x)
+    ∀ x, e (N.α x) = M.α (e x) ∧ e (N.σ x) = M.σ.firstReturn S (e x)
 
 theorem isSubmapOn_iff {S : Set D} {E : Type v} {N : LocallyFiniteMap E} {e : E → D} :
     M.IsSubmapOn S N e ↔ Injective e ∧ Set.range e = S ∧
-      ∀ x, e (N.α x) = M.α (e x) ∧ e (N.σ x) = firstReturn M.σ S (e x) :=
-  Iff.rfl
-
-/-- A root-preserving isomorphism between two rooted locally finite maps. -/
-def IsRootedIso {D' : Type v} (ρ : D) (M' : LocallyFiniteMap D') (ρ' : D') : Prop :=
-  ∃ e : D ≃ D', e ρ = ρ' ∧ ∀ d, e (M.σ d) = M'.σ (e d) ∧ e (M.α d) = M'.α (e d)
-
-theorem isRootedIso_iff {D' : Type v} {ρ : D} {M' : LocallyFiniteMap D'} {ρ' : D'} :
-    M.IsRootedIso ρ M' ρ' ↔
-      ∃ e : D ≃ D', e ρ = ρ' ∧
-        ∀ d, e (M.σ d) = M'.σ (e d) ∧ e (M.α d) = M'.α (e d) :=
+      ∀ x, e (N.α x) = M.α (e x) ∧ e (N.σ x) = M.σ.firstReturn S (e x) :=
   Iff.rfl
 
 /-! ### Induced submaps -/
@@ -409,20 +230,20 @@ theorem isRootedIso_iff {D' : Type v} {ρ : D} {M' : LocallyFiniteMap D'} {ρ' :
 /-- The induced locally finite submap on an `α`-invariant set of darts `S`, with vertex rotation
 given by the first return of `M.σ` to `S`. -/
 def submap (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) : LocallyFiniteMap S where
-  σ := firstReturnPerm M.σ S (fun d _ ↦ M.σ_periodic d)
+  σ := M.σ.firstReturnPerm S (fun d _ ↦ M.σ_periodic d)
   α :=
     { toFun := fun x ↦ ⟨M.α x.val, hS x.val x.property⟩
       invFun := fun x ↦ ⟨M.α x.val, hS x.val x.property⟩
-      left_inv := fun x ↦ Subtype.ext (M.α_involutive x.val)
-      right_inv := fun x ↦ Subtype.ext (M.α_involutive x.val) }
-  α_involutive := fun x ↦ Subtype.ext (M.α_involutive x.val)
+      left_inv := fun x ↦ Subtype.ext (M.α_α x.val)
+      right_inv := fun x ↦ Subtype.ext (M.α_α x.val) }
+  α_involutive := fun x ↦ Subtype.ext (M.α_α x.val)
   α_free := fun x h ↦ M.α_free x.val (congrArg Subtype.val h)
-  σ_periodic := firstReturnPerm_periodic M.σ S (fun d _ ↦ M.σ_periodic d)
+  σ_periodic := M.σ.firstReturnPerm_periodic S (fun d _ ↦ M.σ_periodic d)
 
 @[simp]
 theorem submap_σ_apply (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) (x : S) :
-    ((M.submap S hS).σ x : D) = firstReturn M.σ S x := by
-  rfl
+    ((M.submap S hS).σ x : D) = M.σ.firstReturn S x :=
+  M.σ.coe_firstReturnPerm_apply S (fun d _ ↦ M.σ_periodic d) x
 
 @[simp]
 theorem submap_α_apply (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) (x : S) :
@@ -432,7 +253,7 @@ theorem submap_α_apply (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) (x : S) :
 /-- The canonical inclusion `Subtype.val` presents `M.submap S hS` as the submap of `M` on `S`. -/
 theorem isSubmapOn_submap (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) :
     M.IsSubmapOn S (M.submap S hS) Subtype.val :=
-  ⟨Subtype.val_injective, Subtype.range_val, fun _ ↦ ⟨rfl, rfl⟩⟩
+  ⟨Subtype.val_injective, Subtype.range_val, fun x ↦ ⟨rfl, M.submap_σ_apply S hS x⟩⟩
 
 /-- Every `α`-invariant set of darts carries a locally finite submap presented by `IsSubmapOn`. -/
 theorem exists_isSubmapOn (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) :
@@ -440,8 +261,8 @@ theorem exists_isSubmapOn (S : Set D) (hS : ∀ d ∈ S, M.α d ∈ S) :
   ⟨M.submap S hS, M.isSubmapOn_submap S hS⟩
 
 /-- Two presentations of the submap of `M` on `S` are uniquely isomorphic over `S`. -/
-theorem isSubmapOn_unique_equiv {S : Set D} {E₁ : Type v} {E₂ : Type w}
-    {N₁ : LocallyFiniteMap E₁} {N₂ : LocallyFiniteMap E₂}
+theorem IsSubmapOn.existsUnique_equiv {M : LocallyFiniteMap D} {S : Set D}
+    {E₁ : Type v} {E₂ : Type w} {N₁ : LocallyFiniteMap E₁} {N₂ : LocallyFiniteMap E₂}
     {e₁ : E₁ → D} {e₂ : E₂ → D}
     (h₁ : M.IsSubmapOn S N₁ e₁) (h₂ : M.IsSubmapOn S N₂ e₂) :
     ∃! φ : E₁ ≃ E₂, (∀ x, e₂ (φ x) = e₁ x) ∧
@@ -470,7 +291,7 @@ theorem isSubmapOn_unique_equiv {S : Set D} {E₁ : Type v} {E₂ : Type w}
 @[simp]
 theorem ballDarts_zero (ρ : D) : M.ballDarts ρ 0 = ∅ := by
   ext d
-  simp [ballDarts]
+  simp
 
 theorem mem_ballDarts_self (ρ : D) {r : ℕ} (hr : 1 ≤ r) : ρ ∈ M.ballDarts ρ r := by
   left
@@ -485,11 +306,10 @@ theorem ballDarts_mono (ρ : D) {r₁ r₂ : ℕ} (h : r₁ ≤ r₂) :
   · exact Or.inl (lt_of_lt_of_le hd h')
   · exact Or.inr (lt_of_lt_of_le hd h')
 
-theorem α_mem_ballDarts {ρ d : D} {r : ℕ} (hd : d ∈ M.ballDarts ρ r) :
-    M.α d ∈ M.ballDarts ρ r := by
-  rcases hd with hd | hd
-  · exact Or.inr (by rwa [M.α_involutive d])
-  · exact Or.inl hd
+@[simp]
+theorem α_mem_ballDarts_iff {ρ d : D} {r : ℕ} :
+    M.α d ∈ M.ballDarts ρ r ↔ d ∈ M.ballDarts ρ r := by
+  simp [or_comm]
 
 /-- The union of all balls around `ρ` is the set of darts at finite graph distance from `ρ`. -/
 theorem iUnion_ballDarts (ρ : D) :
@@ -500,7 +320,7 @@ theorem iUnion_ballDarts (ρ : D) :
   · rintro ⟨r, hd | hd⟩
     · exact ne_top_of_lt hd
     · have hle : M.rootDist ρ d ≤ M.rootDist ρ (M.α d) + 1 := by
-        simpa [M.α_involutive d] using M.rootDist_α_le ρ (M.α d)
+        simpa using M.rootDist_α_le ρ (M.α d)
       exact ne_top_of_le_ne_top (WithTop.add_ne_top.mpr ⟨ne_top_of_lt hd, ENat.one_ne_top⟩) hle
   · intro hne
     obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp hne
@@ -511,97 +331,94 @@ theorem finite_vertexOf_preimage (v : M.Vertex) : {d | M.vertexOf d = v}.Finite 
   induction v using Quotient.inductionOn with
   | h d₀ =>
     obtain ⟨k, hk, hfk⟩ := M.σ_periodic d₀
-    have hfk_inv : (M.σ ^ (k : ℤ))⁻¹ d₀ = d₀ := by
-      apply (M.σ ^ k).injective
-      rw [← zpow_natCast, ← Perm.mul_apply, mul_inv_cancel, Perm.one_apply, zpow_natCast, hfk]
-    have hzpow : ∀ q : ℤ, (M.σ ^ ((k : ℤ) * q)) d₀ = d₀ := by
-      intro q
-      induction q using Int.induction_on with
-      | zero => simp
-      | succ n ih =>
-        rw [mul_add, mul_one, zpow_add, Perm.mul_apply, zpow_natCast, hfk, ih]
-      | pred n ih =>
-        rw [mul_sub, mul_one, zpow_sub, Perm.mul_apply, hfk_inv, ih]
-    have hsub : {d | M.vertexOf d = M.vertexOf d₀} ⊆
-        Set.range (fun j : Fin k ↦ (M.σ ^ (j : ℕ)) d₀) := by
-      intro d hd
-      obtain ⟨i, rfl⟩ := (M.vertexOf_eq_iff.mp hd).symm
-      have hmod_nonneg : 0 ≤ i % (k : ℤ) := Int.emod_nonneg i (Int.natCast_ne_zero.mpr hk.ne')
-      have hmod_lt : (i % (k : ℤ)).toNat < k := by
-        have := Int.emod_lt_of_pos i (Int.natCast_pos.mpr hk)
-        omega
-      refine ⟨⟨(i % (k : ℤ)).toNat, hmod_lt⟩, ?_⟩
-      dsimp only
-      have hdiv : i % (k : ℤ) + (k : ℤ) * (i / (k : ℤ)) = i :=
-        Int.emod_add_mul_ediv i (k : ℤ)
-      conv_rhs => rw [← hdiv, zpow_add, Perm.mul_apply, hzpow]
-      rw [← zpow_natCast, Int.toNat_of_nonneg hmod_nonneg]
-    exact (Set.finite_range _).subset hsub
+    exact (M.σ.finite_sameCycle_of_pow_eq hk hfk).subset
+      fun _ hd ↦ (M.vertexOf_eq_iff.mp hd).symm
 
 /-- Every vertex has finitely many neighbors in the underlying simple graph. -/
-theorem finite_graph_neighbors (v : M.Vertex) : {w | M.graph.Adj v w}.Finite := by
-  have hsub : {w | M.graph.Adj v w} ⊆
+theorem finite_graph_neighbors (v : M.Vertex) : (M.graph.neighborSet v).Finite := by
+  have hsub : M.graph.neighborSet v ⊆
       (fun d ↦ M.vertexOf (M.α d)) '' {d | M.vertexOf d = v} := by
     intro w hw
     obtain ⟨_, d, hdv, hdw⟩ := M.graph_adj.mp hw
     exact ⟨d, hdv, hdw⟩
   exact ((M.finite_vertexOf_preimage v).image _).subset hsub
 
-/-- Only finitely many vertices lie at graph distance `< r` from a given vertex. -/
-theorem finite_vertices_edist_lt (v : M.Vertex) (r : ℕ) :
-    {w | M.graph.edist v w < r}.Finite := by
-  induction r with
-  | zero =>
-    have : {w | M.graph.edist v w < (0 : ℕ)} = ∅ := by ext; simp
-    rw [this]
-    exact Set.finite_empty
-  | succ r ih =>
-    have hsub : {w | M.graph.edist v w < ((r + 1 : ℕ) : ℕ∞)} ⊆
-        {v} ∪ ⋃ u ∈ {u | M.graph.edist v u < r}, {w | M.graph.Adj u w} := by
-      intro w hw
-      have hw' : M.graph.edist v w < ((r + 1 : ℕ) : ℕ∞) := hw
-      obtain ⟨p, hp⟩ := M.graph.exists_walk_of_edist_ne_top (ne_top_of_lt hw')
-      have hplen : p.length < r + 1 := by
-        rw [← hp] at hw'
-        exact_mod_cast hw'
-      cases hrev : p.reverse with
-      | nil => exact Or.inl rfl
-      | cons hadj' q' =>
-        right
-        have hqlen : q'.reverse.length + 1 = p.length := by
-          rw [SimpleGraph.Walk.length_reverse, ← SimpleGraph.Walk.length_reverse p, hrev]
-          rfl
-        refine Set.mem_iUnion₂.mpr ⟨_, ?_, hadj'.symm⟩
-        have hle : M.graph.edist v _ ≤ q'.reverse.length := SimpleGraph.edist_le q'.reverse
-        have hqlt : (q'.reverse.length : ℕ∞) < (r : ℕ∞) := by
-          exact_mod_cast (show q'.reverse.length < r by omega)
-        exact lt_of_le_of_lt hle hqlt
-    exact ((Set.finite_singleton v).union
-      (ih.biUnion fun u _ ↦ M.finite_graph_neighbors u)).subset hsub
+/-- Only finitely many vertices lie in any metric ball of `M.graph`. -/
+theorem finite_ball (v : M.Vertex) (r : ℕ) : (M.graph.ball v r).Finite :=
+  M.graph.finite_ball M.finite_graph_neighbors v r
 
 /-- Every ball `M.ballDarts ρ r` is finite. -/
 theorem finite_ballDarts (ρ : D) (r : ℕ) : (M.ballDarts ρ r).Finite := by
-  have hhalf : {d | M.rootDist ρ d < r}.Finite := by
-    have heq : {d | M.rootDist ρ d < r} =
-        ⋃ w ∈ {w | M.graph.edist (M.vertexOf ρ) w < r}, {d | M.vertexOf d = w} := by
+  have hhalf : (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r).Finite := by
+    have heq : M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r =
+        ⋃ w ∈ M.graph.ball (M.vertexOf ρ) r, {d | M.vertexOf d = w} := by
       ext d
-      simp [rootDist]
+      simp
     rw [heq]
-    exact (M.finite_vertices_edist_lt (M.vertexOf ρ) r).biUnion fun w _ ↦
-      M.finite_vertexOf_preimage w
+    exact (M.finite_ball (M.vertexOf ρ) r).biUnion fun w _ ↦ M.finite_vertexOf_preimage w
   have hball : M.ballDarts ρ r =
-      {d | M.rootDist ρ d < r} ∪ M.α '' {d | M.rootDist ρ d < r} := by
+      (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r) ∪
+        M.α '' (M.vertexOf ⁻¹' M.graph.ball (M.vertexOf ρ) r) := by
     ext d
-    simp only [mem_ballDarts_iff, Set.mem_union, Set.mem_ofPred_eq, Set.mem_image]
+    simp only [mem_ballDarts_iff, Set.mem_union, Set.mem_preimage, SimpleGraph.mem_ball,
+      SimpleGraph.edist_comm, Set.mem_image, rootDist]
     constructor
     · rintro (hd | hd)
       · exact Or.inl hd
-      · exact Or.inr ⟨M.α d, hd, M.α_involutive d⟩
+      · exact Or.inr ⟨M.α d, hd, M.α_α d⟩
     · rintro (hd | ⟨d', hd', rfl⟩)
       · exact Or.inl hd
-      · exact Or.inr (by rwa [M.α_involutive d'])
+      · exact Or.inr (by simpa using hd')
   rw [hball]
   exact hhalf.union (hhalf.image M.α)
+
+/-! ### Examples of simple and infinite faces -/
+
+/-- The single-edge loop map on two darts (`σ = α = swap 0 1`), with one vertex and two simple
+faces of degree `1`. -/
+def loopMap : LocallyFiniteMap (Fin 2) where
+  σ := swap 0 1
+  α := swap 0 1
+  α_involutive := fun d ↦ swap_apply_self 0 1 d
+  α_free := by decide
+  σ_periodic d := ⟨2, by decide, by rw [pow_two, Perm.mul_apply, swap_apply_self]⟩
+
+theorem isSimpleFace_loopMap : loopMap.IsSimpleFace 0 1 := by
+  have hφ : loopMap.facePerm = 1 := by
+    ext d
+    simp [facePerm, loopMap]
+  refine ⟨by decide, ?_, fun i j hi hj _ ↦ by omega⟩
+  rw [faceDegree_def, hφ]
+  exact minimalPeriod_id
+
+/-- The bi-infinite line map on `ℤ` (`σ n = -n`, `α n = -n - 1`), whose face permutation is
+translation by `1`, so every face is infinite. -/
+def lineMap : LocallyFiniteMap ℤ where
+  σ := Equiv.neg ℤ
+  α :=
+    { toFun := fun n ↦ -n - 1
+      invFun := fun n ↦ -n - 1
+      left_inv := fun n ↦ by dsimp; omega
+      right_inv := fun n ↦ by dsimp; omega }
+  α_involutive := fun n ↦ by dsimp; omega
+  α_free := fun n ↦ by dsimp; omega
+  σ_periodic d := ⟨2, by decide, by simp [pow_two]⟩
+
+theorem not_isSimpleFace_lineMap (d : ℤ) (p : ℕ) : ¬ lineMap.IsSimpleFace d p := by
+  have hpow : ∀ k : ℕ, (lineMap.facePerm ^ k) d = d + k := by
+    intro k
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ', Perm.mul_apply, ih]
+      simp only [facePerm_apply, lineMap, Equiv.neg_apply, Equiv.coe_fn_mk]
+      omega
+  rintro ⟨hp, hdp, _⟩
+  have hfix : (lineMap.facePerm ^ p) d = d := by
+    rw [← hdp, faceDegree_def, Perm.coe_pow]
+    exact Function.iterate_minimalPeriod
+  rw [hpow] at hfix
+  omega
 
 end LocallyFiniteMap
 
