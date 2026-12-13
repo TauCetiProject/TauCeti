@@ -468,8 +468,7 @@ theorem map_smul_eq_of_forall_one_tmul {M : Type*} [AddCommMonoid M] [Module L M
   | add x y hx hy => rw [smul_add_tensor, map_add, map_add, map_add, hx, hy]
   | tmul c a =>
     rw [smul_tmul, TensorProduct.tmul_eq_smul_one_tmul, TensorProduct.tmul_eq_smul_one_tmul c,
-      map_smul, map_smul, map_smulₛₗ, hF, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+      map_smul, map_smul, map_smulₛₗ, hF, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
 
 end Module
 

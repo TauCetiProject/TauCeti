@@ -93,10 +93,10 @@ private theorem weightTorusCoordinateMap_eq_diagonalCoordinateMap [Fintype κ] :
           (GeneralLinear.coordinateRingMap ℤ n (MvPolynomial.X (i, j))))
     rw [DiagonalizableGroup.diagonalCoordinateMap_X]
     rcases eq_or_ne i j with rfl | hij
-    · simp only [diagGL_apply, ↓reduceIte] at hleft
+    · simp only [Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, ↓reduceIte] at hleft
       rw [GeneralLinear.diagonalTorusCoordinates_pointsMap_weightCharacterMap_id wt i] at hleft
       simpa using hleft
-    · simp only [diagGL_apply, hij, ↓reduceIte] at hleft
+    · simp only [Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, hij, ↓reduceIte] at hleft
       simpa [Matrix.diagonal_apply_ne _ hij] using hleft
   exact DFunLike.congr_fun hAlg x
 

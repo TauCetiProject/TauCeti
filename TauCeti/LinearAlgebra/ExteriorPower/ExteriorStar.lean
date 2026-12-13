@@ -227,7 +227,7 @@ theorem IsOrthoᵢ.smul_exteriorStar_exteriorPower [Nontrivial R] {H : M →ₛ�
   refine (wedgePairing vol hkl).toPerfPair.injective ((b.exteriorPower l).ext fun u ↦ ?_)
   simp only [toPerfPair_apply, map_smul, map_zsmul_unit, LinearMap.smul_apply,
     wedgePairing_exteriorStar_apply, hH.sesqExteriorPower_exteriorPower,
-    wedgePairing_exteriorPower_apply vol hkl b, Set.powersetCard.disjoint_iff_eq_compl hcard, hs,
+    wedgePairing_basis_exteriorPower vol hkl b, Set.powersetCard.disjoint_iff_eq_compl hcard, hs,
     (Set.powersetCard.compl hcard).apply_eq_iff_eq]
   rcases eq_or_ne t u with rfl | htu
   · -- The two shuffle signs cancel, as `sign ^ 2 = 1`.

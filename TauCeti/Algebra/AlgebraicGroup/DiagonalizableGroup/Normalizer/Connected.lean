@@ -107,7 +107,7 @@ theorem centralizerHopfIdeal_le_ker_of_forall_mapDomain_mem_normalizerPoints
     (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π)
     (φ : H →ₐc[k] K)
     (hnorm : ∀ g : WithConv (K →ₐ[k] k), mapDomain φ g ∈ normalizerPoints π hπ) :
-    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker φ := by
+    (centralizerHopfIdeal π).toIdeal ≤ RingHom.ker (φ : H →+* K) := by
   rw [centralizerHopfIdeal_toIdeal, Ideal.span_le]
   rintro _ ⟨⟨x, χ⟩, rfl⟩
   apply RingHom.mem_ker.mpr
@@ -118,7 +118,7 @@ theorem centralizerHopfIdeal_le_ker_of_forall_mapDomain_mem_normalizerPoints
     simp only [centralizerDefect_def, map_sub, Algebra.TensorProduct.map_apply_eq_map,
       TensorProduct.map_map, AlgHom.toLinearMap_id, LinearMap.comp_id, LinearMap.id_comp,
       TensorProduct.map_tmul, AlgHom.toLinearMap_apply, map_one, LinearMap.id_apply, h, sub_self]
-  simpa only [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom] using
+  simpa only [AlgHom.toLinearMap_apply, BialgHom.coe_toAlgHom, RingHom.coe_coe] using
     (map_centralizerDefect_eq_zero_iff π φ.toAlgHom.toLinearMap x).mp hz χ
 
 end

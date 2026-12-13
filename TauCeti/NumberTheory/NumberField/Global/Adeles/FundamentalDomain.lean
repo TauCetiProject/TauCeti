@@ -231,7 +231,7 @@ theorem isCompact_closure_adeleFundamentalDomain :
     IsCompact (closure (adeleFundamentalDomain K)) := by
   classical
   let e := InfiniteAdeleRing.ringEquiv_mixedSpace K
-  let C : Set 𝔸[K] := (e.symm '' parallelepiped (mixedEmbedding.latticeBasis K)) ×ˢ
+  let C : Set 𝔸[K] := (e.symm '' parallelepiped ℝ (mixedEmbedding.latticeBasis K)) ×ˢ
     (FiniteAdeleRing.integralAdeles (𝓞 K) K : Set 𝔸ᶠ[K])
   have hC : IsCompact C :=
     ((mixedEmbedding.latticeBasis K).parallelepiped.isCompact.image
