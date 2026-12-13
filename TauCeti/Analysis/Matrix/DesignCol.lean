@@ -61,4 +61,12 @@ theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : Euc
     ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
   simp [PiLp.inner_apply, mulVec, dotProduct, mul_comm]
 
+/-- Correlations with the columns of `X * B` are obtained by applying `Bᵀ` to the
+correlations with the columns of `X`. -/
+theorem inner_designCol_mul {κ : Type*} [Fintype ι] (X : Matrix m ι ℝ) (B : Matrix ι κ ℝ)
+    (j : κ) (e : EuclideanSpace ℝ m) :
+    ⟪(X * B).designCol j, e⟫ = (Bᵀ *ᵥ fun l ↦ ⟪X.designCol l, e⟫) j := by
+  classical
+  simp only [inner_designCol, toLpLin_apply, WithLp.ofLp_toLp, transpose_mul, mulVec_mulVec]
+
 end Matrix

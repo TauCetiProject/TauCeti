@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Probability.Moments.SubGaussian.Vector
+import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Eigenvalues.Inverse
 import TauCeti.Analysis.Matrix.RegressionDesign
 import TauCeti.Analysis.Real.Sqrt
@@ -49,7 +50,8 @@ private lemma dualDesign_threshold_le {n : ℕ} {c δ : ℝ} (hc : 0 ≤ c) (hδ
 `σ / √c * (√(2 log s / n) + δ) + λ √s / c`, simultaneously for every nonnegative penalty
 level `λ`. Taking `λ = 0` bounds the noise term alone. Here `X` has just the `s` active
 columns, and the lower eigenvalue bound is stated as a quadratic form inequality. -/
-theorem measure_lassoSupportRadius_le_ge {n : ℕ} {ι Ω : Type*} [Fintype ι] [DecidableEq ι]
+theorem measure_abs_inv_mulVec_add_mul_sum_abs_inv_le_ge {n : ℕ} {ι Ω : Type*}
+    [Fintype ι] [DecidableEq ι]
     [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {X : Matrix (Fin n) ι ℝ}
     {c δ : ℝ} (hc : 0 < c)
     (hmin : ∀ v : ι → ℝ, c * ∑ j, v j ^ 2 ≤ (n : ℝ)⁻¹ * ∑ i, (X *ᵥ v) i ^ 2)
@@ -61,13 +63,12 @@ theorem measure_lassoSupportRadius_le_ge {n : ℕ} {ι Ω : Type*} [Fintype ι] 
       |(G⁻¹ *ᵥ fun l ↦ ⟪X.designCol l, ε ω⟫ / n) j| + lam * ∑ k, |G⁻¹ j k| ≤
         (√c)⁻¹ * σ * (√(2 * Real.log s / n) + δ) + lam * (√s / c)} := by
   intro G s
-  have hG : G.IsHermitian := Matrix.isHermitian_iff_isSymm.mpr
-    ((Matrix.isSymm_transpose_mul_self X).smul _)
+  have hG : G.IsHermitian := X.isHermitian_smul_transpose_mul_self (n : ℝ)⁻¹
   have heig := X.le_eigenvalues₀_smul_transpose_mul_self hmin
   -- The dual columns have normalized squared lengths equal to the inverse diagonal.
   have hcol (j : ι) : ‖(X * G⁻¹).designCol j‖ ^ 2 / n ≤ c⁻¹ := by
     have hdiag := congrArg (fun M : Matrix ι ι ℝ ↦ M j j)
-      (X.smul_transpose_mul_self_mul_inv_gram (n : ℝ)⁻¹)
+      (X.smul_transpose_mul_mul_inv_eq_inv (n : ℝ)⁻¹)
     have heq : ‖(X * G⁻¹).designCol j‖ ^ 2 / n = G⁻¹ j j := by
       rw [Matrix.norm_designCol_sq, div_eq_inv_mul]
       simpa only [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Matrix.transpose_apply,
