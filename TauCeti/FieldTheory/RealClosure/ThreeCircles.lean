@@ -20,9 +20,6 @@ Proposition 10.27). This file locates the roots of `T` in `R[i] = QuadraticAlgeb
 those of `f`, which is the geometric half of the theorem of three circles (Basu–Pollack–Roy,
 Theorem 10.44):
 
-* `TauCeti.roots_map_homogSubst_natDegree_eq_map_div`: if `b` is not a root of `f`, the roots of
-  `T` in `R[i]` are the images of the roots of `f` in `R[i]` under the Möbius map
-  `z ↦ (z - a)/(b - z)`, with multiplicity;
 * `TauCeti.re_neg_of_mem_roots_map_homogSubst`: if no root of `f` in `R[i]` lies in the closed
   disc with diameter the segment between `a` and `b`, every root of `T` in `R[i]` has negative
   real part;
@@ -32,7 +29,10 @@ Theorem 10.44):
   `(Im w)² < 3 (Re w)²`, which lie in the interior of the sector of half-angle `π/3` about the
   negative real axis.
 
-The descriptions of the two regions under the Möbius map are
+Both results apply the imported theorem `Polynomial.roots_map_homogSubst_natDegree_eq_map_div`
+with `L = R[i]`: if `b` is not a root of `f`, the roots of `T` in `R[i]` are the images of the
+roots of `f` in `R[i]` under the Möbius map `z ↦ (z - a)/(b - z)`, with multiplicity.
+The descriptions of the two regions under this map are
 `TauCeti.notMem_diameterDisc_iff_re_div_neg` and `TauCeti.notMem_circumscribedDiscs_iff`. No order
 between `a` and `b` is assumed, and in the first statement `a = b` is allowed: then `T` is
 `f(a) (1 + y) ^ n` and its roots are `-1`.
