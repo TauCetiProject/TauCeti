@@ -22,7 +22,10 @@ In a pseudometric space, a ball of finite measure minimizes the integral of any 
 radial weight among sets of at least that measure (`TauCeti.setLIntegral_ball_le`). For strictly
 increasing weights and measurable open sets, a null-measurable competitor of equal measure
 attains the minimum exactly when it agrees with the ball almost everywhere
-(`TauCeti.setLIntegral_ball_eq_iff`).
+(`TauCeti.setLIntegral_ball_eq_iff`). For positive radius `r`, the boundary value `φ r` serves
+as the threshold in the bathtub principle of Lieb and Loss (*Analysis*, Theorem 1.14).
+Strict increase puts every point of the open ball strictly below that threshold, even when
+the boundary sphere has positive measure.
 -/
 
 public section

@@ -44,6 +44,12 @@ and `MeasureTheory.setLIntegral_congr_fun₀`). It also records the matching upp
   `∫⁻ x in s, f x ∂μ ≤ (∫⁻ x in t, f x ∂μ) + c * μ (s \ t)`.
 * `TauCeti.setLIntegral_le_of_measure_le` and `TauCeti.setLIntegral_eq_iff_of_measure_eq`: the
   bathtub inequality and its equality characterization for lower Lebesgue integrals.
+
+## References
+
+* E. H. Lieb and M. Loss, *Analysis*, 2nd ed., AMS, 2001, Theorem 1.14 (bathtub principle).
+  See also the [errata for p. 28](https://loss.math.gatech.edu/other/2ndedition/errata161118.pdf)
+  on finiteness of the minimum in the uniqueness statement.
 -/
 
 public section
@@ -176,7 +182,11 @@ theorem setLIntegral_le_add_mul_measure_sdiff {f : α → ℝ≥0∞} {s : Set �
 
 /-- **Bathtub inequality.** If `I` has finite measure `μ I ≤ μ s` and `f ≤ c` almost everywhere on
 `I` while `c ≤ f` almost everywhere outside `I`, then `∫⁻ x in I, f x ∂μ ≤ ∫⁻ x in s, f x ∂μ`.
-Neither `f`, `I`, nor `s` needs to be measurable, and `μ s` may be infinite. -/
+Neither `f`, `I`, nor `s` needs to be measurable, and `μ s` may be infinite.
+
+This set version of the bathtub principle (Lieb and Loss, *Analysis*, Theorem 1.14) compares
+the mass removed from `I` with the mass added outside it. The direct comparison avoids any
+σ-finiteness assumption on `μ`. -/
 theorem setLIntegral_le_of_measure_le {I s : Set α} (hfin : μ I ≠ ∞) (hmass : μ I ≤ μ s)
     {f : α → ℝ≥0∞} {c : ℝ≥0∞}
     (hle : ∀ᵐ x ∂μ, x ∈ I → f x ≤ c) (hge : ∀ᵐ x ∂μ, x ∉ I → c ≤ f x) :
@@ -210,7 +220,10 @@ theorem setLIntegral_le_of_measure_le {I s : Set α} (hfin : μ I ≠ ∞) (hmas
 /-- **Equality in the bathtub inequality.** If `I` and `s` are null-measurable sets of the same
 finite measure, `∫⁻ x in I, f x ∂μ ≠ ∞`, `f < c` almost everywhere on `I`, and `c ≤ f` almost
 everywhere outside `I`, then `∫⁻ x in I, f x ∂μ = ∫⁻ x in s, f x ∂μ` if and only if
-`s =ᵐ[μ] I`. The function `f` need not be measurable and `c` may be `∞`. -/
+`s =ᵐ[μ] I`. The function `f` need not be measurable and `c` may be `∞`.
+
+As in the uniqueness clause of Lieb and Loss, *Analysis*, Theorem 1.14 (with errata), the
+minimum must be finite. Otherwise every competitor of the same measure has infinite integral. -/
 theorem setLIntegral_eq_iff_of_measure_eq {I s : Set α} (hI : NullMeasurableSet I μ)
     (hs : NullMeasurableSet s μ) (hfin : μ I ≠ ∞) (hmass : μ I = μ s)
     {f : α → ℝ≥0∞} {c : ℝ≥0∞} (hIfin : (∫⁻ x in I, f x ∂μ) ≠ ∞)
