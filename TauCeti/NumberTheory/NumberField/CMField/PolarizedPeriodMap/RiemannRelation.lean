@@ -23,7 +23,7 @@ relation follows from Riemann's relation for products along Riemann tuples,
 
 * `TauCeti.PolarizedPeriodMap.circleExp_riemannForm_rescaledBeta_mul_neg_eq_one`: the phases of
   the twisted translations by `u` and `-u` cancel.
-* `TauCeti.PolarizedPeriodMap.IsThetaTorus.sqrt_relIndex_mul_sum_thetaProduct_mul_thetaProduct`:
+* `TauCeti.PolarizedPeriodMap.IsThetaTorus.sqrt_relIndex_mul_finsum_thetaProduct_mul_thetaProduct`:
   Riemann's theta relation.
 
 ## Attribution
@@ -72,7 +72,7 @@ theorem circleExp_riemannForm_rescaledBeta_mul_neg_eq_one {u : V}
 For the theta products `P` of `ϑ` and `P'` of `ϑ'`,
 `√[T : T[r]] Σ_{s ∈ T} P'(a', b', a' (-s) + μ'; w', z) P(a, b, a s + μ; w, z')` is
 `|T| P(a, b, μ; w, z) P'(a', b', μ'; w', z')`. -/
-theorem IsThetaTorus.sqrt_relIndex_mul_sum_thetaProduct_mul_thetaProduct (hx : x.IsThetaTorus)
+theorem IsThetaTorus.sqrt_relIndex_mul_finsum_thetaProduct_mul_thetaProduct (hx : x.IsThetaTorus)
     {ϑ ϑ' : V → ℂ} (hϑ : ϑ ∈ (x.appellHumbertData (x.latticeOver D.rTorsion)
       (x.latticeOver_mono D.rTorsion_le_lagrangian)).thetaSpace)
     (hϑ' : ϑ' ∈ (x.appellHumbertData (x.latticeOver D.rTorsion)
