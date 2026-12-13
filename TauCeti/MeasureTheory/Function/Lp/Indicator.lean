@@ -196,6 +196,33 @@ theorem eNorm_indicatorConstLp (hp0 : p ≠ 0) (hp : p ≠ ∞) {s : Set α} (hs
   rw [Lp.eNorm_def, eLpNorm_congr_ae indicatorConstLp_coeFn,
     eLpNorm_indicator_const hs.nullMeasurableSet hp0 hp]
 
+/-- Postcomposition with a constant-indicator map scales every seminorm on a countable
+measurable discrete domain by the norm factor of the indicator. -/
+theorem eLpNorm_indicatorConstLp_comp [Fact (1 ≤ p)] {Ω : Type*} [Countable Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {μ₀ : Measure Ω} {q : ℝ≥0∞} (hp : p ≠ ∞)
+    {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (f : Ω → E) :
+    eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ =
+      μ s ^ (1 / p.toReal) * eLpNorm f q μ₀ := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [← eLpNorm_eNorm _ AEStronglyMeasurable.of_discrete]
+  simp only [eNorm_indicatorConstLp hp0 hp hs hμs, mul_comm _ (μ s ^ (1 / p.toReal))]
+  rw [eLpNorm_const_mul_ennreal AEStronglyMeasurable.of_discrete,
+    eLpNorm_eNorm _ AEStronglyMeasurable.of_discrete]
+
+/-- A positive finite-mass constant indicator preserves seminorm bounds on countable measurable
+discrete domains: its common norm factor cancels. -/
+theorem eLpNorm_indicatorConstLp_comp_le_mul_iff [Fact (1 ≤ p)] {Ω : Type*} [Countable Ω]
+    [MeasurableSpace Ω] [MeasurableSingletonClass Ω] {μ₀ : Measure Ω} {q : ℝ≥0∞} (hp : p ≠ ∞)
+    {s : Set α} (hs : MeasurableSet s) (hμs0 : μ s ≠ 0) (hμs : μ s ≠ ∞)
+    (f g : Ω → E) (C : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (f ω)) q μ₀ ≤
+        C * eLpNorm (fun ω ↦ indicatorConstLp p hs hμs (g ω)) q μ₀ ↔
+      eLpNorm f q μ₀ ≤ C * eLpNorm g q μ₀ := by
+  rw [eLpNorm_indicatorConstLp_comp hp hs hμs,
+    eLpNorm_indicatorConstLp_comp hp hs hμs, mul_left_comm C]
+  exact ENNReal.mul_le_mul_iff_right (ENNReal.rpow_pos (pos_iff_ne_zero.2 hμs0) hμs).ne'
+    (ENNReal.rpow_ne_top_of_ne_zero hμs0 hμs)
+
 /-- The extended norm of the indicator class `c 𝟙_s` in `L¹` is `‖c‖ μ(s)`. -/
 theorem eNorm_indicatorConstLp_one {s : Set α} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (c : E) :
     ‖indicatorConstLp 1 hs hμs c‖ₑ = ‖c‖ₑ * μ s := by

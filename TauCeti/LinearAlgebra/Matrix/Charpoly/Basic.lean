@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor
+import TauCeti.LinearAlgebra.Matrix.Polynomial
 
 /-!
 # Evaluation of the characteristic matrix
@@ -32,6 +33,10 @@ index type over a nontrivial commutative ring is not a unit.
 
 `Matrix.coeff_charpoly_eq_zero_of_card_lt`: the coefficients of `det (X - A)` above the dimension
 vanish.
+
+`Matrix.semiconjBy_aeval_map_charpoly_units_conj`: polynomials indexed by the characteristic
+polynomial, evaluated at a matrix read along a ring homomorphism, are compatible with conjugation
+by units.
 -/
 
 public section
@@ -91,3 +96,17 @@ theorem Matrix.trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fin
   | inr hι =>
     rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
       prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
+
+/-- **Polynomials indexed by the characteristic polynomial are compatible with conjugation.** For
+a ring homomorphism `f : R →+* S` and polynomials `g P` over `S` indexed by polynomials `P` over
+`R`, the image of a unit `z` intertwines `g P (y)` with `g P (z y z⁻¹)`, read along `f`, where `P`
+is the characteristic polynomial of `y` (and of `z y z⁻¹`). -/
+theorem Matrix.semiconjBy_aeval_map_charpoly_units_conj {R S n : Type*} [CommRing R] [CommRing S]
+    [Fintype n] [DecidableEq n] (f : R →+* S) (g : R[X] → S[X]) (z : (Matrix n n R)ˣ)
+    (y : Matrix n n R) :
+    SemiconjBy ((z : Matrix n n R).map f) (aeval (y.map f) (g y.charpoly))
+      (aeval (((z : Matrix n n R) * y * (z⁻¹ : (Matrix n n R)ˣ)).map f)
+        (g ((z : Matrix n n R) * y * (z⁻¹ : (Matrix n n R)ˣ)).charpoly)) := by
+  rw [coe_units_inv, charpoly_units_conj, SemiconjBy]
+  refine (aeval_mul_eq_mul_aeval ?_ _).symm
+  simp [← Matrix.map_mul, Matrix.mul_assoc]

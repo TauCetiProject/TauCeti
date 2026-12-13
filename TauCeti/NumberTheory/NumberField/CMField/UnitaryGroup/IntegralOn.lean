@@ -166,6 +166,16 @@ theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
   Subgroup.isOpen_mono (integralAdelicUnitaryGroup_le_integralOn A)
     (isOpen_integralAdelicUnitaryGroup E ι)
 
+/-- Membership in the level at `A` only sees the components at the places of `A`: if `k` is
+trivial at every place of `A`, then `a k b ∈ K_A` exactly when `a b ∈ K_A`. -/
+theorem mul_mul_mem_integralOn_iff {A : Set (HeightOneSpectrum (𝓞 E))}
+    {k : finiteAdelicUnitaryGroup E ι} (hk : ∀ w ∈ A, proj E ι w k = 1)
+    {a b : finiteAdelicUnitaryGroup E ι} :
+    a * k * b ∈ integralOn E ι A ↔ a * b ∈ integralOn E ι A := by
+  simp only [mem_integralOn_iff]
+  refine forall₂_congr fun w hw ↦ ?_
+  rw [map_mul, map_mul, hk w hw, mul_one, map_mul]
+
 /-! ### Cuts and the cosets of a level -/
 
 /-- Cutting `g` along a set `S ⊇ A` stable under conjugation does not change its coset modulo the

@@ -48,7 +48,9 @@ fibrewise triviality is compatible with restriction to an open subscheme of the 
 (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_pullback_eq_one_iff`), this follows
 from the affine case. It is the closedness input in the proof of the theorem of the cube, where
 the locus of points `w` of a connected base `W` over which a line bundle on `U × V × W`
-restricts trivially is shown to be both closed and open.
+restricts trivially is shown to be both closed and open. The fibre `X_s` maps to the local scheme
+`X ×_S Spec 𝒪_{S,s}`, so a class trivial over the local scheme is trivial on the fibre
+(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`).
 
 ## Main results
 
@@ -58,7 +60,9 @@ restricts trivially is shown to be both closed and open.
   same for a geometrically integral family;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isClosed_setOf_pullback_fiberι_eq_one`: the
   trivial locus of a line-bundle class on the fibres of a proper flat morphism with
-  geometrically integral fibres over a locally Noetherian scheme is closed.
+  geometrically integral fibres over a locally Noetherian scheme is closed;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fiberι_eq_one_of_pullback_fromSpecStalk`:
+  a class trivial over the local scheme at `s` is trivial on the fibre at `s`.
 
 ## References
 
@@ -206,6 +210,20 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   have key := c.pullback_fiberι_pullback_eq_one_iff f H (e.hom y)
   rw [← Scheme.Hom.comp_apply, U.property.isoSpec_hom_fromSpec] at key
   exact key.symm
+
+/-- **The fibre lies over the local scheme.** A line-bundle class trivial over the local scheme
+`X ×_S Spec 𝒪_{S,s}` is trivial on the fibre `X_s`. -/
+theorem pullback_fiberι_eq_one_of_pullback_fromSpecStalk {X S : Scheme.{u}} (π : X ⟶ S) (s : S)
+    {c : LineBundleClass X} (h : pullback (Limits.pullback.fst π (S.fromSpecStalk s)) c = 1) :
+    pullback (π.fiberι s) c = 1 := by
+  -- The fibre `π.fiberι s` is by definition `pullback.fst π (S.fromSpecResidueField s)`.
+  rw [Scheme.Hom.fiberι]
+  -- `Spec κ(s) ⟶ S` factors through `Spec 𝒪_{S,s}`, so the fibre maps to the local scheme.
+  have h' := congrArg (pullback (Limits.pullback.lift
+    (Limits.pullback.fst π (S.fromSpecResidueField s))
+    (Limits.pullback.snd π (S.fromSpecResidueField s) ≫ Spec.map (S.residue s))
+    (by rw [Limits.pullback.condition, Category.assoc, Scheme.fromSpecResidueField]))) h
+  rwa [pullback_comp, Limits.pullback.lift_fst, pullback_one] at h'
 
 end LineBundleClass
 

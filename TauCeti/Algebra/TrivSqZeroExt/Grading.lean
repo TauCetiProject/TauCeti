@@ -21,10 +21,14 @@ graded-commutative.
 
 * `TauCeti.trivSqZeroExtGrading`: the grading of `R ⊕ M` with `R` in degree `0` and `M` in
   degree `1`.
+* `TauCeti.trivSqZeroExtGradingZeroEquiv` and `TauCeti.trivSqZeroExtGradingOneEquiv`: the two
+  nonzero pieces are `R` and `M`.
 
 ## Main results
 
 * `TauCeti.instGradedAlgebraTrivSqZeroExtGrading`: `R ⊕ M` is a graded algebra.
+* `TauCeti.trivSqZeroExtGrading_zero_eq_span_one`: over `R` itself, degree `0` is the line
+  through `1`.
 * `TauCeti.mul_eq_negOnePow_smul_mul_of_mem_trivSqZeroExtGrading`: `R ⊕ M` is graded-commutative.
 -/
 
@@ -84,6 +88,11 @@ theorem trivSqZeroExtGrading_eq_bot {n : ℤ} (h₀ : n ≠ 0) (h₁ : n ≠ 1) 
     Submodule.mem_bot]
   exact ⟨fun h ↦ ext h.1 h.2, fun h ↦ by simp [h]⟩
 
+/-- Every negative degree is zero. -/
+theorem trivSqZeroExtGrading_eq_bot_of_neg {n : ℤ} (hn : n < 0) :
+    trivSqZeroExtGrading S R M n = ⊥ :=
+  trivSqZeroExtGrading_eq_bot (by omega) (by omega)
+
 /-- `R` sits in degree `0`. -/
 theorem inl_mem_trivSqZeroExtGrading_zero (r : R) : inl r ∈ trivSqZeroExtGrading S R M 0 := by
   simp
@@ -91,6 +100,50 @@ theorem inl_mem_trivSqZeroExtGrading_zero (r : R) : inl r ∈ trivSqZeroExtGradi
 /-- `M` sits in degree `1`. -/
 theorem inr_mem_trivSqZeroExtGrading_one (m : M) : inr m ∈ trivSqZeroExtGrading S R M 1 := by
   simp
+
+variable (S R M) in
+/-- The degree-`0` piece of `R ⊕ M` is `R`, through the `R`-component. -/
+def trivSqZeroExtGradingZeroEquiv : trivSqZeroExtGrading S R M 0 ≃ₗ[S] R where
+  toFun x := x.val.fst
+  invFun r := ⟨inl r, inl_mem_trivSqZeroExtGrading_zero r⟩
+  left_inv x := Subtype.ext (ext rfl (mem_trivSqZeroExtGrading_zero_iff.mp x.property).symm)
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The degree-`0` equivalence reads the `R`-component. -/
+@[simp]
+theorem trivSqZeroExtGradingZeroEquiv_apply (x : trivSqZeroExtGrading S R M 0) :
+    trivSqZeroExtGradingZeroEquiv S R M x = x.val.fst :=
+  (rfl)
+
+/-- The inverse degree-`0` equivalence is the inclusion of `R`. -/
+@[simp]
+theorem coe_trivSqZeroExtGradingZeroEquiv_symm_apply (r : R) :
+    ((trivSqZeroExtGradingZeroEquiv S R M).symm r : tsze R M) = inl r :=
+  (rfl)
+
+variable (S R M) in
+/-- The degree-`1` piece of `R ⊕ M` is `M`, through the `M`-component. -/
+def trivSqZeroExtGradingOneEquiv : trivSqZeroExtGrading S R M 1 ≃ₗ[S] M where
+  toFun x := x.val.snd
+  invFun m := ⟨inr m, inr_mem_trivSqZeroExtGrading_one m⟩
+  left_inv x := Subtype.ext (ext (mem_trivSqZeroExtGrading_one_iff.mp x.property).symm rfl)
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The degree-`1` equivalence reads the `M`-component. -/
+@[simp]
+theorem trivSqZeroExtGradingOneEquiv_apply (x : trivSqZeroExtGrading S R M 1) :
+    trivSqZeroExtGradingOneEquiv S R M x = x.val.snd :=
+  (rfl)
+
+/-- The inverse degree-`1` equivalence is the inclusion of `M`. -/
+@[simp]
+theorem coe_trivSqZeroExtGradingOneEquiv_symm_apply (m : M) :
+    ((trivSqZeroExtGradingOneEquiv S R M).symm m : tsze R M) = inr m :=
+  (rfl)
 
 /-- A homogeneous element of nonzero degree has zero `R`-component. -/
 theorem fst_eq_zero_of_mem_trivSqZeroExtGrading {n : ℤ} {x : tsze R M}
@@ -180,6 +233,21 @@ theorem _root_.TrivSqZeroExt.coe_decompose_trivSqZeroExtGrading_one (x : tsze R 
     decompose_of_mem_same _ (inr_mem_trivSqZeroExtGrading_one _)]
 
 end Grading
+
+section Self
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- When the scalars are `R` itself, the degree-`0` piece of `R ⊕ M` is the line through `1`. -/
+theorem trivSqZeroExtGrading_zero_eq_span_one :
+    trivSqZeroExtGrading R R M 0 = R ∙ (1 : tsze R M) := by
+  ext x
+  rw [mem_trivSqZeroExtGrading_zero_iff, Submodule.mem_span_singleton]
+  refine ⟨fun hx => ⟨x.fst, ext (by simp) (by simp [hx])⟩, ?_⟩
+  rintro ⟨r, rfl⟩
+  simp
+
+end Self
 
 section GradedAlgebra
 
