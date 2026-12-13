@@ -107,8 +107,7 @@ private theorem packet_bound
     ext ξ
     simp [smul_inv_smul₀ hε.ne']
   rw [hout_eq, eLpNorm_fourierInv_comp_inv_smul_sub (fun η ↦ φ η • m (a + ε • η) x)
-    ((ContinuousLinearMap.apply ℂ F x).integrable_comp hs) a hε p,
-    eLpNorm_fourierInv_comp_inv_smul_sub (φ : V → ℂ) φ.integrable a hε p] at hb
+    a hε p, eLpNorm_fourierInv_comp_inv_smul_sub (φ : V → ℂ) a hε p] at hb
   have hscl : ENNReal.ofReal
       (ε ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / p.toReal)) ≠ 0 :=
     ENNReal.ofReal_ne_zero_iff.2 (Real.rpow_pos_of_pos hε _)
