@@ -51,7 +51,36 @@ theorem fourier_zero_measure : (0 : ComplexMeasure V).fourier = 0 := by
   ext ξ
   simp [fourier_apply, VectorMeasure.integral_zero_vectorMeasure]
 
+/-- The Fourier–Stieltjes transform commutes with complex scalar multiplication. -/
+@[simp]
+theorem fourier_smul (μ : ComplexMeasure V) (c : ℂ) :
+    (c • μ).fourier = c • μ.fourier := by
+  ext ξ
+  simp [fourier_apply, smul_eq_mul]
+
+/-- The Fourier–Stieltjes transform commutes with negation. -/
+@[simp]
+theorem fourier_neg (μ : ComplexMeasure V) : (-μ).fourier = -μ.fourier := by
+  ext ξ
+  simp [fourier_apply, VectorMeasure.integral_neg_vectorMeasure]
+
 variable [BorelSpace V]
+
+/-- The Fourier–Stieltjes transform is additive in the measure. -/
+@[simp]
+theorem fourier_add (μ ν : ComplexMeasure V) :
+    (μ + ν).fourier = μ.fourier + ν.fourier := by
+  ext ξ
+  simp only [Pi.add_apply, fourier_apply]
+  exact VectorMeasure.integral_add_vectorMeasure
+    (Integrable.of_bound (by fun_prop) 1 (by simp))
+    (Integrable.of_bound (by fun_prop) 1 (by simp))
+
+/-- The Fourier–Stieltjes transform commutes with subtraction of measures. -/
+@[simp]
+theorem fourier_sub (μ ν : ComplexMeasure V) :
+    (μ - ν).fourier = μ.fourier - ν.fourier := by
+  simp [sub_eq_add_neg]
 
 /-- The Fourier–Stieltjes transform is the Fourier integral of the polar density with
 respect to total variation. -/
@@ -74,13 +103,15 @@ theorem enorm_fourier_le (μ : ComplexMeasure V) (ξ : V) :
     ‖μ.fourier ξ‖ₑ ≤ μ.variation Set.univ := by
   rw [fourier_eq_integral]
   refine (eNorm_integral_le_lintegral_eNorm _).trans_eq ?_
-  calc
-    _ = ∫⁻ _, (1 : ℝ≥0∞) ∂μ.variation := by
-      apply lintegral_congr_ae
-      filter_upwards [VectorMeasure.ae_norm_scalarRNDeriv_variation_eq_one μ] with _y hy
-      rw [← ofReal_norm, Circle.norm_smul, hy]
-      simp
-    _ = _ := by simp
+  simpa only [← ofReal_norm, Circle.norm_smul] using
+    VectorMeasure.lintegral_enorm_scalarRNDeriv μ μ.variation Measure.AbsolutelyContinuous.rfl
+
+/-- The real-valued norm of the Fourier–Stieltjes transform is bounded pointwise by total
+variation. -/
+theorem norm_fourier_le (μ : ComplexMeasure V) (ξ : V) :
+    ‖μ.fourier ξ‖ ≤ μ.variation.real Set.univ := by
+  simpa only [Measure.real_def, toReal_eNorm] using
+    ENNReal.toReal_mono (measure_ne_top μ.variation Set.univ) (μ.enorm_fourier_le ξ)
 
 /-- Multiplication by a Fourier–Stieltjes transform preserves integrability of Banach-valued
 frequency data, for any reference measure. -/
@@ -89,7 +120,6 @@ theorem integrable_fourier_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace 
     Integrable (fun ξ ↦ μ.fourier ξ • v ξ) ν := by
   apply hv.bdd_smul (μ.variation.real Set.univ) μ.continuous_fourier.aestronglyMeasurable
   filter_upwards [] with ξ
-  simpa only [Measure.real_def, toReal_eNorm] using
-    ENNReal.toReal_mono (measure_ne_top μ.variation Set.univ) (μ.enorm_fourier_le ξ)
+  exact μ.norm_fourier_le ξ
 
 end MeasureTheory.ComplexMeasure

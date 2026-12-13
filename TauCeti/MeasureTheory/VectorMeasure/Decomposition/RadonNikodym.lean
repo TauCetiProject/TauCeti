@@ -144,6 +144,15 @@ theorem variation_eq_withDensity_enorm_scalarRNDeriv (μ : VectorMeasure X 𝕜)
   rw [← Measure.variation_withDensityᵥ (integrable_scalarRNDeriv μ ν),
     withDensityᵥ_scalarRNDeriv μ ν hμν]
 
+/-- The integral of the norm of a scalar Radon–Nikodym density is the total variation
+of the scalar measure, when its variation is absolutely continuous with respect to the
+sigma-finite reference measure. -/
+theorem lintegral_enorm_scalarRNDeriv (μ : VectorMeasure X 𝕜) (ν : Measure X)
+    [SigmaFinite ν] (hμν : μ.variation ≪ ν) :
+    ∫⁻ x, ‖scalarRNDeriv μ ν x‖ₑ ∂ν = μ.variation Set.univ := by
+  conv_rhs => rw [variation_eq_withDensity_enorm_scalarRNDeriv μ ν hμν]
+  simp [MeasureTheory.withDensity_apply _ MeasurableSet.univ]
+
 /-- An integrable function represents a scalar measure exactly when it agrees almost
 everywhere with its scalar Radon–Nikodym density. -/
 theorem withDensityᵥ_eq_iff_ae_eq_scalarRNDeriv (μ : VectorMeasure X 𝕜) (ν : Measure X)
