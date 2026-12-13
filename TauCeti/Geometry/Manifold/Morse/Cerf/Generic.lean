@@ -59,8 +59,8 @@ topology of `C^n⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯`.
   neighbourhood of `F` given by the compact chart `C³` seminorm of the chart image, in the product
   chart of `ℝ × M`, makes the joint coordinate derivatives through order three of nearby families
   uniformly close to those of `F` there. The vector-space statement
-  `TauCeti.HasBirthDeathCriticalPointsOn.exists_pos_forall_norm_iteratedFDeriv_sub_le` then
-  applies.
+  `exists_pos_forall_hasBirthDeathCriticalPointsOn_of_norm_iteratedFDeriv_sub_le`, in the namespace
+  `TauCeti.HasBirthDeathCriticalPointsOn`, then applies.
 * **Genericity.** For `n ≥ 4` and a σ-compact `M`, intersecting these open dense sets over a compact
   exhaustion of `ℝ × M`, the `C^n` families with only birth–death degeneracies on all of `ℝ × M`
   form a residual set (`TauCeti.mem_residual_setOf_hasManifoldBirthDeathCriticalPointsOn`).
@@ -487,16 +487,6 @@ open scoped TauCeti.ManifoldWeakWhitney
 
 variable {n : ℕ∞ω} [IsManifold I n M]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I n M] in
-/-- In the extended chart of `ℝ × M` at `(t, x)`, a function `F` on `ℝ × M` reads
-`(s, y) ↦ F (s, φ⁻¹ y)`, where `φ` is the extended chart of `M` at `x`. -/
-private theorem comp_extChartAt_prod_symm (F : ℝ × M → ℝ) (t : ℝ) (x : M) :
-    F ∘ (extChartAt (𝓘(ℝ).prod I) (t, x)).symm =
-      uncurry fun s y ↦ F (s, (extChartAt I x).symm y) := by
-  ext ⟨s, y⟩
-  simp only [comp_apply, extChartAt_prod_symm_apply, extChartAt_model_space_eq_id,
-    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq, uncurry_apply_pair]
-
 omit [T2Space M] in
 /-- Openness over the source of a single chart: if a `C^n` family `F`, `n ≥ 3`, has only
 birth–death degeneracies on a compact set `L` lying over the source of the chart at `x`, then so
@@ -533,7 +523,8 @@ private theorem eventually_hasManifoldBirthDeathCriticalPointsOn_nhds_of_mem_cha
     rintro _ ⟨z, hz, rfl⟩
     exact (hC3 G z).contDiffAt_comp_prodMap_extend_symm he (hLx z hz)
   obtain ⟨δ, hδ, hpers⟩ :=
-    ((hiff F).1 h).exists_pos_forall_norm_iteratedFDeriv_sub_le hL' (hCG F)
+    ((hiff F).1 h).exists_pos_forall_hasBirthDeathCriticalPointsOn_of_norm_iteratedFDeriv_sub_le
+      hL' (hCG F)
   -- The compact set `L'` of the chart target of `ℝ × M` at `(0, x)`, with its `C³` ball.
   let K : TopologicalSpace.Compacts (extChartAt (𝓘(ℝ).prod I) ((0 : ℝ), x)).target :=
     Topology.IsInducing.subtypeVal.preimageCompacts hL'
@@ -545,7 +536,7 @@ private theorem eventually_hasManifoldBirthDeathCriticalPointsOn_nhds_of_mem_cha
   have hw' : w ∈ (extChartAt (𝓘(ℝ).prod I) ((0 : ℝ), x)).target := hL'T hw
   have hk' := (hG k hk ⟨w, hw'⟩ hw).le
   simp only [ContMDiffMap.chartIteratedFDeriv_self_target_apply,
-    iteratedFDerivWithin_of_isOpen k hT hw', comp_extChartAt_prod_symm] at hk'
+    iteratedFDerivWithin_of_isOpen k hT hw', comp_extChartAt_modelSpace_prod_symm] at hk'
   -- `extChartAt I x` is by definition the extended chart `(chartAt H x).extend I` of `hpers`.
   exact hk'
 

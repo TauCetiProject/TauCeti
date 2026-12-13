@@ -11,7 +11,6 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
-import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.MetricSpace.HausdorffDistance
@@ -55,9 +54,9 @@ and `TauCeti.Analysis.Calculus.Morse.Cerf.Cubic`.
   `(t, x) ↦ f t x` through order three. So if `f` is jointly `C³` at the points of `K`, the same
   persistence holds for every family `g`, jointly `C³` there, whose joint iterated derivatives
   through order three are within some `δ > 0` of those of `f` at the points of `K`
-  (`TauCeti.HasBirthDeathCriticalPointsOn.exists_pos_forall_norm_iteratedFDeriv_sub_le`). This is
-  the form of closeness given, in a chart, by a neighbourhood in the weak Whitney topology of
-  families on a manifold.
+  (`exists_pos_forall_hasBirthDeathCriticalPointsOn_of_norm_iteratedFDeriv_sub_le` in the namespace
+  `TauCeti.HasBirthDeathCriticalPointsOn`). This is the form of closeness given, in a chart, by a
+  neighbourhood in the weak Whitney topology of families on a manifold.
 * **Families of families.** For families `f p` depending jointly `C³` on a parameter `p` in a
   normed space, the parameters `p` for which `f p` has only birth–death degeneracies on `K` form an
   open set (`TauCeti.HasBirthDeathCriticalPointsOn.eventually_hasBirthDeathCriticalPointsOn`).
@@ -87,8 +86,9 @@ and `TauCeti.Analysis.Calculus.Morse.Cerf.Cubic`.
   finitely many degenerate critical points in a compact set.
 * `TauCeti.HasBirthDeathCriticalPointsOn.exists_pos_forall_hasBirthDeathCriticalPointsOn`:
   persistence under perturbations that are small up to third derivatives on a compact set.
-* `TauCeti.HasBirthDeathCriticalPointsOn.exists_pos_forall_norm_iteratedFDeriv_sub_le`: persistence
-  under perturbations that are small in the joint `C³` norm on a compact set.
+* `exists_pos_forall_hasBirthDeathCriticalPointsOn_of_norm_iteratedFDeriv_sub_le` (in the namespace
+  `TauCeti.HasBirthDeathCriticalPointsOn`): persistence under perturbations that are small in the
+  joint `C³` norm on a compact set.
 * `TauCeti.HasBirthDeathCriticalPointsOn.eventually_hasBirthDeathCriticalPointsOn`: openness in a
   jointly `C³` parameter.
 * `TauCeti.ae_hasBirthDeathCriticalPointsOn_sub_cubicPerturbation`: almost every cubic
@@ -401,48 +401,32 @@ end Parameter
 
 section Joint
 
-/-- At a point where two families are jointly `C³`, the iterated derivatives of order `k ≤ 3` of
-their slices at a fixed parameter differ at most by the joint iterated derivatives. -/
-private theorem norm_iteratedFDeriv_slice_sub_le {f g : ℝ → E → ℝ} {t : ℝ} {x : E}
-    (hf : ContDiffAt ℝ 3 (uncurry f) (t, x)) (hg : ContDiffAt ℝ 3 (uncurry g) (t, x)) {k : ℕ}
-    (hk : k ≤ 3) :
-    ‖iteratedFDeriv ℝ k (g t) x - iteratedFDeriv ℝ k (f t) x‖ ≤
-      ‖iteratedFDeriv ℝ k (uncurry g) (t, x) - iteratedFDeriv ℝ k (uncurry f) (t, x)‖ := by
-  have hk' : (k : WithTop ℕ∞) ≤ 3 := by exact_mod_cast hk
-  -- The slices `g t` and `f t` are the slices of `uncurry g` and `uncurry f`, whose iterated
-  -- derivatives are the joint ones restricted to directions in `E`.
-  have hs : iteratedFDeriv ℝ k (g t) x - iteratedFDeriv ℝ k (f t) x =
-      (iteratedFDeriv ℝ k (uncurry g) (t, x) -
-        iteratedFDeriv ℝ k (uncurry f) (t, x)).compContinuousLinearMap
-          (fun _ ↦ ContinuousLinearMap.inr ℝ ℝ E) := by
-    have h₁ : iteratedFDeriv ℝ k (g t) x = _ := hg.iteratedFDeriv_prod_right k hk'
-    have h₂ : iteratedFDeriv ℝ k (f t) x = _ := hf.iteratedFDeriv_prod_right k hk'
-    rw [h₁, h₂]
-    ext m
-    simp
-  rw [hs]
-  exact ContinuousMultilinearMap.norm_compContinuous_linearIsometry_le _
-    fun _ ↦ LinearIsometry.inr ℝ ℝ E
-
-/-- The derivative of the parametrized differential `w ↦ d(f w.1)_{w.2}` of a family jointly `C²`
-at `z` is the second derivative of `uncurry f` at `z` with its second argument restricted to
-directions in `E`. -/
-private theorem fderiv_fderiv_slice_eq {f : ℝ → E → ℝ} {z : ℝ × E}
-    (hf : ContDiffAt ℝ 2 (uncurry f) z) :
-    fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) z =
-      ((ContinuousLinearMap.compL ℝ E (ℝ × E) ℝ).flip (ContinuousLinearMap.inr ℝ ℝ E)).comp
-        (fderiv ℝ (fderiv ℝ (uncurry f)) z) := by
-  set L := (ContinuousLinearMap.compL ℝ E (ℝ × E) ℝ).flip (ContinuousLinearMap.inr ℝ ℝ E)
-  -- Near `z`, the parametrized differential is `L` applied to the differential of `uncurry f`.
-  have heq : (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) =ᶠ[𝓝 z]
-      fun w ↦ L (fderiv ℝ (uncurry f) w) := by
-    filter_upwards [hf.eventually (by simp)] with w hw
-    obtain ⟨s, y⟩ := w
-    exact fderiv_slice_right (f := uncurry f) (hw.differentiableAt (by norm_num))
-  rw [heq.fderiv_eq]
-  exact (L.hasFDerivAt.comp z (hf.hasFDerivAt_fderiv le_rfl)).fderiv
-
 variable {f g : ℝ → E → ℝ}
+
+/-- The derivatives entering `HasBirthDeathCriticalPointsOn`, read off a family `f` jointly `C³` at
+the points of `K`, are continuous on `K`; the Hessian and the third derivative along a vector `u`
+are continuous on `K ×ˢ S` for every set `S` of vectors. -/
+private theorem continuousOn_derivatives {K : Set (ℝ × E)}
+    (hf : ∀ z ∈ K, ContDiffAt ℝ 3 (uncurry f) z) (S : Set E) :
+    ContinuousOn (fun z : ℝ × E ↦ fderiv ℝ (f z.1) z.2) K ∧
+      ContinuousOn (fun z : ℝ × E ↦ fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) z) K ∧
+      ContinuousOn (fun q : (ℝ × E) × E ↦ fderiv ℝ (fderiv ℝ (f q.1.1)) q.1.2 q.2) (K ×ˢ S) ∧
+      ContinuousOn (fun q : (ℝ × E) × E ↦
+        fderiv ℝ (fderiv ℝ (fderiv ℝ (f q.1.1))) q.1.2 q.2 q.2 q.2) (K ×ˢ S) := by
+  -- Read `f` as a family of families with a constant real parameter, restricted to the parameter
+  -- `0`.
+  have hc (z : ℝ × E) (hz : z ∈ K) (u : E) :=
+    continuousAt_derivatives (f := fun (_ : ℝ) ↦ f) (p := 0)
+      ((hf z hz).comp (0, z) contDiffAt_snd) u
+  refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_, fun q hq ↦ ?_, fun q hq ↦ ?_⟩
+  · obtain ⟨h₁, -, -, -⟩ := hc z hz 0
+    exact (h₁.comp_of_eq (by fun_prop) rfl).continuousWithinAt
+  · obtain ⟨-, h₂, -, -⟩ := hc z hz 0
+    exact (h₂.comp_of_eq (by fun_prop) rfl).continuousWithinAt
+  · obtain ⟨-, -, hH, -⟩ := hc q.1 hq.1 q.2
+    exact (hH.comp_of_eq (by fun_prop) rfl).continuousWithinAt
+  · obtain ⟨-, -, -, h₃⟩ := hc q.1 hq.1 q.2
+    exact (h₃.comp_of_eq (by fun_prop) rfl).continuousWithinAt
 
 /-- The differentials of the slices of two families jointly `C³` at `(t, x)` differ at most by
 their joint first derivatives. -/
@@ -450,7 +434,8 @@ private theorem dist_fderiv_slice_le {t : ℝ} {x : E} (hf : ContDiffAt ℝ 3 (u
     (hg : ContDiffAt ℝ 3 (uncurry g) (t, x)) :
     dist (fderiv ℝ (g t) x) (fderiv ℝ (f t) x) ≤
       ‖iteratedFDeriv ℝ 1 (uncurry g) (t, x) - iteratedFDeriv ℝ 1 (uncurry f) (t, x)‖ := by
-  have h₁ := norm_iteratedFDeriv_slice_sub_le hf hg (k := 1) (by norm_num)
+  have h₁ : ‖iteratedFDeriv ℝ 1 (g t) x - iteratedFDeriv ℝ 1 (f t) x‖ ≤ _ :=
+    hg.norm_iteratedFDeriv_prod_right_sub_le hf 1 (by norm_num)
   rw [← LinearIsometryEquiv.norm_map (continuousMultilinearCurryFin1 ℝ E ℝ), map_sub,
     continuousMultilinearCurryFin1_iteratedFDeriv_one,
     continuousMultilinearCurryFin1_iteratedFDeriv_one] at h₁
@@ -464,7 +449,11 @@ private theorem dist_fderiv_fderiv_slice_le {z : ℝ × E} (hf : ContDiffAt ℝ 
         (fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) z) ≤
       ‖iteratedFDeriv ℝ 2 (uncurry g) z - iteratedFDeriv ℝ 2 (uncurry f) z‖ := by
   refine (dist_eq_norm (E := ℝ × E →L[ℝ] E →L[ℝ] ℝ) _ _).trans_le ?_
-  rw [fderiv_fderiv_slice_eq hf, fderiv_fderiv_slice_eq hg, ← ContinuousLinearMap.comp_sub]
+  have hf' : fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (f w.1) w.2) z = _ :=
+    (hasFDerivAt_fderiv_slice_right hf).fderiv
+  have hg' : fderiv ℝ (fun w : ℝ × E ↦ fderiv ℝ (g w.1) w.2) z = _ :=
+    (hasFDerivAt_fderiv_slice_right hg).fderiv
+  rw [hf', hg', ← ContinuousLinearMap.comp_sub]
   -- Currying identifies the second iterated derivatives with the curried second derivatives.
   have hcurry : ‖fderiv ℝ (fderiv ℝ (uncurry g)) z - fderiv ℝ (fderiv ℝ (uncurry f)) z‖ =
       ‖iteratedFDeriv ℝ 2 (uncurry g) z - iteratedFDeriv ℝ 2 (uncurry f) z‖ := by
@@ -485,7 +474,8 @@ private theorem dist_fderiv_fderiv_apply_le {t : ℝ} {x : E}
     (hu : ‖u‖ = 1) :
     dist (fderiv ℝ (fderiv ℝ (g t)) x u) (fderiv ℝ (fderiv ℝ (f t)) x u) ≤
       ‖iteratedFDeriv ℝ 2 (uncurry g) (t, x) - iteratedFDeriv ℝ 2 (uncurry f) (t, x)‖ := by
-  have h₂ := norm_iteratedFDeriv_slice_sub_le hf hg (k := 2) (by norm_num)
+  have h₂ : ‖iteratedFDeriv ℝ 2 (g t) x - iteratedFDeriv ℝ 2 (f t) x‖ ≤ _ :=
+    hg.norm_iteratedFDeriv_prod_right_sub_le hf 2 (by norm_num)
   rw [← LinearIsometryEquiv.norm_map (continuousMultilinearCurryFin2 ℝ E ℝ),
     LinearIsometryEquiv.map_sub, continuousMultilinearCurryFin2_iteratedFDeriv_two,
     continuousMultilinearCurryFin2_iteratedFDeriv_two] at h₂
@@ -505,10 +495,12 @@ private theorem dist_fderiv_fderiv_fderiv_apply_le {t : ℝ} {x : E}
     simp [iteratedFDeriv_three_apply]
   rw [dist_eq_norm, e₃, e₃, ← sub_apply]
   refine ((ContinuousMultilinearMap.le_opNorm _ _).trans_eq ?_).trans
-    (norm_iteratedFDeriv_slice_sub_le hf hg le_rfl)
+    (hg.norm_iteratedFDeriv_prod_right_sub_le hf 3 (by norm_num))
   simp [hu, Fin.prod_univ_succ]
 
 variable [FiniteDimensional ℝ E]
+
+namespace HasBirthDeathCriticalPointsOn
 
 /-- **Only birth–death degeneracies persist under perturbations small in the joint `C³` norm.**
 
@@ -517,27 +509,16 @@ Let `f` be a one-parameter family of functions on a finite-dimensional real norm
 there is `δ > 0` such that every family `g`, jointly `C³` at the points of `K`, whose joint
 iterated derivatives of order at most three are within `δ` of those of `f` at every point of `K`,
 again has only birth–death degeneracies on `K`. -/
-theorem HasBirthDeathCriticalPointsOn.exists_pos_forall_norm_iteratedFDeriv_sub_le
+theorem exists_pos_forall_hasBirthDeathCriticalPointsOn_of_norm_iteratedFDeriv_sub_le
     {K : Set (ℝ × E)} (hK : IsCompact K) (hf : ∀ z ∈ K, ContDiffAt ℝ 3 (uncurry f) z)
     (h : HasBirthDeathCriticalPointsOn f K) :
     ∃ δ > 0, ∀ g : ℝ → E → ℝ, (∀ z ∈ K, ContDiffAt ℝ 3 (uncurry g) z) →
       (∀ z ∈ K, ∀ k ≤ 3,
         ‖iteratedFDeriv ℝ k (uncurry g) z - iteratedFDeriv ℝ k (uncurry f) z‖ ≤ δ) →
       HasBirthDeathCriticalPointsOn g K := by
-  -- The derivatives entering the condition are continuous along `K`: read `f` as a family of
-  -- families with a constant real parameter.
-  have hc (z : ℝ × E) (hz : z ∈ K) (u : E) :=
-    continuousAt_derivatives (f := fun (_ : ℝ) ↦ f) (p := 0) (z := z)
-      ((hf z hz).comp (0, z) contDiffAt_snd) u
-  obtain ⟨δ, hδ, hpers⟩ := h.exists_pos_forall_hasBirthDeathCriticalPointsOn hK
-    (fun z hz ↦ ((hc z hz 0).1.comp_of_eq (f := fun y ↦ ((0 : ℝ), y)) (by fun_prop) rfl)
-      |>.continuousWithinAt)
-    (fun z hz ↦ ((hc z hz 0).2.1.comp_of_eq (f := fun y ↦ ((0 : ℝ), y)) (by fun_prop) rfl)
-      |>.continuousWithinAt)
-    (fun q hq ↦ ((hc q.1 hq.1 q.2).2.2.1.comp_of_eq (f := fun q' ↦ ((0 : ℝ), q'))
-      (by fun_prop) rfl).continuousWithinAt)
-    (fun q hq ↦ ((hc q.1 hq.1 q.2).2.2.2.comp_of_eq (f := fun q' ↦ ((0 : ℝ), q'))
-      (by fun_prop) rfl).continuousWithinAt)
+  obtain ⟨hf₁, hf₂, hfH, hf₃⟩ := continuousOn_derivatives hf (sphere (0 : E) 1)
+  obtain ⟨δ, hδ, hpers⟩ :=
+    h.exists_pos_forall_hasBirthDeathCriticalPointsOn hK hf₁ hf₂ hfH hf₃
   -- Each of the four derivatives of `g` is within `δ` of that of `f`.
   refine ⟨δ, hδ, fun g hg hgδ ↦ hpers g (fun z hz ↦ ?_) (fun z hz ↦ ?_) (fun z hz u hu ↦ ?_)
     fun z hz u hu ↦ ?_⟩
@@ -548,6 +529,8 @@ theorem HasBirthDeathCriticalPointsOn.exists_pos_forall_norm_iteratedFDeriv_sub_
       (hgδ z hz 2 (by norm_num))
   · exact (dist_fderiv_fderiv_fderiv_apply_le (hf z hz) (hg z hz)
       (mem_sphere_zero_iff_norm.1 hu)).trans (hgδ z hz 3 le_rfl)
+
+end HasBirthDeathCriticalPointsOn
 
 end Joint
 
