@@ -46,8 +46,13 @@ horizontal subspace, so after it `φ` is still a foliation chart.
 
 ## Main results
 
+* `TauCeti.Foliation.IsFoliationChart.mem_distribution_iff`: a tangent vector at a point of the
+  domain of a foliation chart is tangent to the foliation exactly when the chart sends it to a
+  horizontal vector.
 * `TauCeti.Foliation.IsFoliationChart.isLocalDiffeomorphAt_snd_comp`: the transverse coordinate of
-  a foliation chart is a local diffeomorphism of a transversal at every point of its domain.
+  a foliation chart is a local diffeomorphism of a transversal, whose source is modelled on a
+  complete space, at every interior point of the transversal that it maps into the domain of the
+  chart.
 * `TauCeti.Foliation.IsAdaptedChart.mem_range_iff`: a point of the domain of an adapted chart lies
   on the transversal exactly when its horizontal coordinate vanishes.
 * `TauCeti.Foliation.IsAdaptedChart.preimage_plaque`: every plaque of an adapted chart meets the
@@ -56,8 +61,8 @@ horizontal subspace, so after it `φ` is still a foliation chart.
   transversal shrinks and shears to a chart adapted to the transversal, whose target is a ball
   centred on `{0} × Q`.
 * `TauCeti.Foliation.IsTransversal.exists_isAdaptedChart`: on a manifold modelled on a
-  finite-dimensional space without boundary, every interior point of a transversal lies in a
-  foliation chart adapted to it.
+  finite-dimensional space without boundary, every interior point of a transversal whose source is
+  modelled on a complete space lies in a foliation chart adapted to it.
 
 ## References
 
@@ -119,7 +124,7 @@ theorem snd_apply (h : F.IsAdaptedChart ι φ σ) {w : N} (hw : w ∈ σ.source)
 
 /-- The point of `ι` on the plaque of an adapted chart at the transverse coordinate `v` is mapped by
 the chart to `(0, v)`. -/
-theorem apply_symm_apply (h : F.IsAdaptedChart ι φ σ) {v : Q} (hv : v ∈ σ.target) :
+theorem apply_symm_eq (h : F.IsAdaptedChart ι φ σ) {v : Q} (hv : v ∈ σ.target) :
     φ (ι (σ.symm v)) = (0, v) := by
   have hσv : σ (σ.symm v) = v := σ.right_inv hv
   rw [h.apply_eq (σ.symm v) (σ.map_target hv), hσv]
@@ -129,7 +134,7 @@ target of the transverse coordinate. -/
 theorem mem_target_iff (h : F.IsAdaptedChart ι φ σ) {v : Q} :
     ((0 : P), v) ∈ φ.target ↔ v ∈ σ.target := by
   refine ⟨h.mem_target_of_mk_zero_mem v, fun hv ↦ ?_⟩
-  rw [← h.apply_symm_apply hv]
+  rw [← h.apply_symm_eq hv]
   exact φ.map_source (h.mem_source_iff.1 (σ.map_target hv))
 
 /-- **The transversal crosses an adapted chart along `φ⁻¹(0 × Q)`.** A point of the domain of an
@@ -142,7 +147,7 @@ theorem mem_range_iff (h : F.IsAdaptedChart ι φ σ) {y : M} (hy : y ∈ φ.sou
   · have hφy : φ y = (0, (φ y).2) := Prod.ext hy0 rfl
     have hv : (φ y).2 ∈ σ.target := h.mem_target_of_mk_zero_mem _ (hφy ▸ φ.map_source hy)
     refine ⟨σ.symm (φ y).2, φ.injOn (h.mem_source_iff.1 (σ.map_target hv)) hy ?_⟩
-    exact (h.apply_symm_apply hv).trans hφy.symm
+    exact (h.apply_symm_eq hv).trans hφy.symm
 
 /-- The transversal meets the domain `U` of an adapted chart `φ` in the slice
 `U ∩ φ⁻¹(0 × Q)`. -/
@@ -164,11 +169,25 @@ theorem preimage_plaque (h : F.IsAdaptedChart ι φ σ) {v : Q} (hv : v ∈ σ.t
     have hσw : σ.symm (σ w) = w := σ.left_inv hw'
     rw [h.snd_apply hw', hσw]
   · rintro rfl
-    exact ⟨h.mem_source_iff.1 (σ.map_target hv), by rw [h.apply_symm_apply hv]⟩
+    exact ⟨h.mem_source_iff.1 (σ.map_target hv), by rw [h.apply_symm_eq hv]⟩
 
 end IsAdaptedChart
 
 /-! ### Existence of adapted charts -/
+
+/-- At a point of the domain of a foliation chart, a tangent vector is tangent to the foliation
+exactly when the differential of the chart sends it to a horizontal vector. -/
+theorem IsFoliationChart.mem_distribution_iff {F : Foliation I n M k}
+    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
+    {y : M} (hy : y ∈ φ.source) {u : E} :
+    u ∈ F.distribution y ↔ (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q).2 = 0 := by
+  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ y u : P × Q) ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔
+      u ∈ F.distribution y := by
+    rw [← hφ.map_mfderiv_distribution y hy]
+    -- The image of a submodule under a linear map has the image set as its carrier.
+    exact (φ.isInvertible_mfderiv hm hy).injective.mem_set_image
+  have hker (x : P × Q) : x ∈ LinearMap.ker (LinearMap.snd ℝ P Q) ↔ x.2 = 0 := LinearMap.mem_ker
+  exact hmem.symm.trans (hker _)
 
 /-- **The transverse coordinate of a foliation chart is a local diffeomorphism on a transversal.**
 If `ι` is a `C^m` transversal of `F`, `1 ≤ m`, whose source is modelled on a complete space, and
@@ -188,18 +207,11 @@ theorem IsFoliationChart.isLocalDiffeomorphAt_snd_comp [CompleteSpace G] [Comple
   set dι := mfderiv J I ι z
   -- The differential `snd ∘ dφ ∘ dι` is bijective: `dφ` is invertible and carries the tangent space
   -- of `F`, a complement of the range of `dι`, onto the kernel of `snd`.
-  have hker (u : E) : u ∈ F.distribution (ι z) ↔ (dφ u : P × Q).2 = 0 := by
-    have hmap := hφ.map_mfderiv_distribution _ hz
-    refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
-    · have hu' : (dφ u : P × Q) ∈ LinearMap.ker (LinearMap.snd ℝ P Q) := by
-        rw [← hmap]
-        exact Submodule.mem_map_of_mem hu
-      exact hu'
-    · have hu' : (dφ u : P × Q) ∈ LinearMap.ker (LinearMap.snd ℝ P Q) := hu
-      rw [← hmap] at hu'
-      obtain ⟨u', hu', heq⟩ := Submodule.mem_map.1 hu'
-      exact (φ.isInvertible_mfderiv hm0 hz).injective heq ▸ hu'
+  have hker (u : E) : u ∈ F.distribution (ι z) ↔ (dφ u : P × Q).2 = 0 :=
+    hφ.mem_distribution_iff hm0 hz
   let D : G →L[ℝ] Q := (ContinuousLinearMap.snd ℝ P Q).comp (dφ.comp dι)
+  -- `D v` is, by definition of `D` and of composition, the transverse component of `dφ (dι v)`.
+  have hD (v : G) : D v = (dφ (dι v)).2 := rfl
   have hinj : D.ker = ⊥ := by
     refine LinearMap.ker_eq_bot'.2 fun v hv ↦ (hι.mfderiv_mem_distribution_iff hm0 (z := z)).1 ?_
     exact (hker _).2 hv
@@ -212,7 +224,8 @@ theorem IsFoliationChart.isLocalDiffeomorphAt_snd_comp [CompleteSpace G] [Comple
     have hsum := congrArg Prod.snd hu
     rw [map_add] at hsum
     -- The tangent space of `P × Q` is `P × Q`, where addition is componentwise.
-    calc D v = (dφ (dι v)).2 + (dφ b).2 := by rw [hb', add_zero]; rfl
+    calc D v = (dφ (dι v)).2 := hD v
+      _ = (dφ (dι v)).2 + (dφ b).2 := by rw [hb', add_zero]
       _ = q := hsum
   have hcont : ContMDiffOn J 𝓘(ℝ, Q) m (fun w ↦ (φ (ι w)).2) (ι ⁻¹' φ.source) :=
     contDiff_snd.contMDiff.comp_contMDiffOn
@@ -221,30 +234,6 @@ theorem IsFoliationChart.isLocalDiffeomorphAt_snd_comp [CompleteSpace G] [Comple
     (φ.open_source.preimage hι.continuous) hz hIz hm
     (e := (ContinuousLinearEquiv.ofBijective D hinj hsurj : G ≃L[ℝ] Q)) ?_
   exact (ContinuousLinearEquiv.coe_ofBijective D hinj hsurj).trans hψ.mfderiv.symm
-
-/-- The shear `(a, v) ↦ (a - L v, v)` of `P × Q` by a continuous linear map `L : Q → P`. -/
-private def shearCLM (L : Q →L[ℝ] P) : (P × Q) →L[ℝ] P × Q :=
-  (ContinuousLinearMap.fst ℝ P Q - L.comp (ContinuousLinearMap.snd ℝ P Q)).prod
-    (ContinuousLinearMap.snd ℝ P Q)
-
-private theorem shearCLM_apply (L : Q →L[ℝ] P) (p : P × Q) :
-    shearCLM L p = (p.1 - L p.2, p.2) :=
-  rfl
-
-/-- A shear preserves the horizontal subspace. -/
-private theorem map_shearCLM_ker_snd (L : Q →L[ℝ] P) :
-    (LinearMap.ker (LinearMap.snd ℝ P Q)).map (shearCLM L).toLinearMap =
-      LinearMap.ker (LinearMap.snd ℝ P Q) := by
-  ext ⟨a, b⟩
-  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.snd_apply,
-    ContinuousLinearMap.coe_coe, shearCLM_apply, Prod.mk.injEq, Prod.exists]
-  exact ⟨fun ⟨_, _, hb, _, hb'⟩ ↦ hb' ▸ hb, fun hb ↦ ⟨a, 0, rfl, by simp, hb.symm⟩⟩
-
-/-- The nonlinear shear `(a, v) ↦ (a - α v, v)` by a map `α : Q → P` differentiable at `p.2` has
-the linear shear by the derivative of `α` as derivative at `p`. -/
-private theorem hasFDerivAt_shear {α : Q → P} {p : P × Q} (hα : DifferentiableAt ℝ α p.2) :
-    HasFDerivAt (fun p : P × Q ↦ (p.1 - α p.2, p.2)) (shearCLM (fderiv ℝ α p.2)) p :=
-  (hasFDerivAt_fst.sub (hα.hasFDerivAt.comp p hasFDerivAt_snd)).prodMk hasFDerivAt_snd
 
 /-- **Shearing a foliation chart.** Following a `C^m` foliation chart `φ` by a shear
 `(a, v) ↦ (a - α v, v)`, with `α` of class `C^m` on an open set `T`, gives near any point `x` of
@@ -264,9 +253,10 @@ private theorem IsFoliationChart.exists_eqOn_shear
   have hm0 : m ≠ 0 := (zero_lt_one.trans_le hm).ne'
   have hUT : IsOpen ((univ : Set P) ×ˢ T) := isOpen_univ.prod hT
   have hSd : ∀ p : P × Q, p.2 ∈ T →
-      HasFDerivAt (fun p : P × Q ↦ (p.1 - α p.2, p.2)) (shearCLM (fderiv ℝ α p.2)) p :=
-    fun p hp ↦ hasFDerivAt_shear ((hα.differentiableOn hm0 _ hp).differentiableAt
-      (hT.mem_nhds hp))
+      HasFDerivAt (fun p : P × Q ↦ (p.1 - α p.2, p.2))
+        ((-fderiv ℝ α p.2).shearEquiv : P × Q →L[ℝ] P × Q) p := fun p hp ↦ by
+    simpa only [sub_eq_add_neg, Pi.neg_apply] using
+      ((hα.differentiableOn hm0 _ hp).differentiableAt (hT.mem_nhds hp)).hasFDerivAt.neg.shear
   -- The shear is a `C^m` partial homeomorphism with `C^m` inverse over `T`, hence a local
   -- diffeomorphism, and so is its composite with `φ`.
   obtain ⟨Θ, hΘ, hΘsymm, hΘsrc, hΘapp⟩ :=
@@ -285,14 +275,16 @@ private theorem IsFoliationChart.exists_eqOn_shear
   -- horizontal subspace.
   have hyφ : y ∈ φ.source := (hΦs hy).1.1
   have hd : HasMFDerivAt I 𝓘(ℝ, P × Q) Φ y
-      ((shearCLM (fderiv ℝ α (φ y).2)).comp (mfderiv I 𝓘(ℝ, P × Q) φ y)) :=
+      (((-fderiv ℝ α (φ y).2).shearEquiv : P × Q →L[ℝ] P × Q).comp
+        (mfderiv I 𝓘(ℝ, P × Q) φ y)) :=
     ((hSd _ (hΦs hy).1.2.2).hasMFDerivAt.comp y
       (φ.mdifferentiableAt hm0 hyφ).hasMFDerivAt).congr_of_eventuallyEq
       (Filter.eventuallyEq_of_mem (Φ.open_source.mem_nhds hy) fun y' hy' ↦ (hΦ hy').symm)
   rw [hd.mfderiv]
   -- The linear map underlying a composite of continuous linear maps is the composite.
   exact (Submodule.map_comp _ _ (F.distribution y)).trans
-    ((congrArg _ (hφ.map_mfderiv_distribution y hyφ)).trans (map_shearCLM_ker_snd _))
+    ((congrArg _ (hφ.map_mfderiv_distribution y hyφ)).trans
+      (ContinuousLinearMap.map_shearEquiv_ker_snd _))
 
 /-- A point `y` of the domain of `φ` whose transverse coordinate lies in the target of a local
 inverse `Ψ.symm` of the transverse coordinate of `φ` along `ι`, and whose horizontal coordinate is
@@ -368,14 +360,15 @@ theorem IsFoliationChart.exists_isAdaptedChart {F : Foliation I n M k}
       (sub_eq_zero.1 (congrArg Prod.fst h0)).symm
     rw [hv2] at hyT hιw
     rw [Ψ.restrOpen_target hι']
-    exact ⟨hyT, show ι (Ψ.symm v) ∈ φ'.source from hιw ▸ hy⟩
+    rw [← hιw] at hy
+    exact ⟨hyT, hy⟩
   · rw [htarget, hσ z (hσsrc ▸ hxφ')]
 
 /-- **Adapted foliation charts exist.** On a manifold modelled on a finite-dimensional real space
 without boundary, every interior point `z` of a `C^m` transversal `ι` of a `C^n` foliation `F` of
-rank `k`, for `1 ≤ m ≤ n`, lies in a `C^m` foliation chart adapted to `ι`, with values in any
-product `P × Q` where `P` has the leaf dimension `k` and `P × Q` has the dimension of the model;
-its target is a ball centred at `(0, σ z)`. -/
+rank `k`, for `1 ≤ m ≤ n`, whose source is modelled on a complete space, lies in a `C^m`
+foliation chart adapted to `ι`, with values in any product `P × Q` where `P` has the leaf dimension
+`k` and `P × Q` has the dimension of the model; its target is a ball centred at `(0, σ z)`. -/
 theorem IsTransversal.exists_isAdaptedChart [FiniteDimensional ℝ E] [I.Boundaryless]
     [FiniteDimensional ℝ P] [FiniteDimensional ℝ Q] {F : Foliation I n M k} {m : ℕ∞}
     [IsManifold J m N] {ι : N → M} (hι : F.IsTransversal J m ι) (hm : 1 ≤ m)
