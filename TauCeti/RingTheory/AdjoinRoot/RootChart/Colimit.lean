@@ -609,7 +609,9 @@ theorem isCocomm_bialgebra :
     letI := bialgebra A
     Coalgebra.IsCocomm A (factorialRootChart A (1 : A)) :=
   letI := bialgebra A
-  ⟨congr(($(comm_comp_coaction A)).toLinearMap)⟩
+  ⟨by rw [← Algebra.TensorProduct.comm_toLinearEquiv, ← AlgEquiv.toAlgHom_toLinearMap,
+      ← Bialgebra.toLinearMap_comulAlgHom, ← AlgHom.comp_toLinearMap, bialgebra_comulAlgHom,
+      comm_comp_coaction]⟩
 
 /-- For the bialgebra `TauCeti.factorialRootChart.bialgebra`, the convolution product of two
 `B`-points `p, q : C_A(1) → B` of `lim μ_n` multiplies their values on every root:
@@ -641,9 +643,11 @@ Like `TauCeti.factorialRootChart.bialgebra`, this is a named value, not a global
 noncomputable def hopfAlgebra : HopfAlgebra A (factorialRootChart A (1 : A)) :=
   letI := bialgebra A
   HopfAlgebra.ofAlgHom (antipode A)
-    (by rw [← Algebra.TensorProduct.lmul'_comp_map]
+    (by rw [← Algebra.TensorProduct.lmul'_comp_map, AlgHom.comp_assoc, bialgebra_comulAlgHom,
+          bialgebra_counitAlgHom]
         exact lmul'_comp_map_antipode_id_comp_coaction A)
-    (by rw [← Algebra.TensorProduct.lmul'_comp_map]
+    (by rw [← Algebra.TensorProduct.lmul'_comp_map, AlgHom.comp_assoc, bialgebra_comulAlgHom,
+          bialgebra_counitAlgHom]
         exact lmul'_comp_map_id_antipode_comp_coaction A)
 
 variable (A) in
