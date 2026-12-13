@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.Analysis.Fourier.Multiplier.Duality
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 
 /-!
@@ -62,6 +63,8 @@ private theorem pairing_fourierMultiplier_schwartz (m : V → X →L[ℂ] Y)
       bochnerDualMap ℂ Y volume p q (g.toLp q volume) (T (f.toLp p volume)) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hq0 : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
+  -- Applying bochnerDualMap_apply_of_ae_eq to these Fourier representatives exceeds the
+  -- default heartbeat limit, so rewrite the integrals directly.
   simp only [bochnerDualMap_apply]
   calc
     _ = ∫ x, (𝓕⁻ (fun ξ ↦ precomp ℂ (m (-ξ))
@@ -77,10 +80,8 @@ private theorem pairing_fourierMultiplier_schwartz (m : V → X →L[ℂ] Y)
   apply integral_fourierInv_precomp_fourier_apply_eq m f.integrable g.integrable
   · simpa only [SchwartzMap.fourier_coe] using (𝓕 f).integrable.clm_apply_of_forall
       (fun x ↦ (ContinuousLinearMap.apply ℂ Y x).continuous.comp_aestronglyMeasurable hm) hb
-  · simpa only [precomp_apply, compL_apply, SchwartzMap.fourier_coe, Function.comp_def] using
-      (compL ℂ X Y ℂ).integrable_of_bilin_of_bdd_right B (𝓕 g).integrable
-        (hm.comp_measurePreserving (Measure.measurePreserving_neg volume))
-        ((Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae hb)
+  · exact Integrable.precomp_neg (by
+      simpa only [SchwartzMap.fourier_coe] using (𝓕 g).integrable) hm hb
 
 /-- Bounded realizations of a symbol and its reflected adjoint on Schwartz functions intertwine
 with the canonical embeddings of the dual Bochner spaces. Thus the second realization is the
@@ -99,16 +100,8 @@ theorem bochnerDualMap_comp_fourierMultiplier_eq (m : V → X →L[ℂ] Y)
         𝓕⁻ (fun ξ ↦ precomp ℂ (m (-ξ)) (𝓕 (g : V → StrongDual ℂ Y) ξ))) :
     (bochnerDualMap ℂ X volume p q).comp S =
       (precomp ℂ T).comp (bochnerDualMap ℂ Y volume p q) := by
-  apply DFunLike.coe_injective
-  apply (SchwartzMap.denseRange_toLpCLM (F := StrongDual ℂ Y) hq).equalizer
-    ((bochnerDualMap ℂ X volume p q).comp S).continuous
-    ((precomp ℂ T).comp (bochnerDualMap ℂ Y volume p q)).continuous
-  funext g
-  apply DFunLike.coe_injective
-  apply (SchwartzMap.denseRange_toLpCLM (F := X) hp).equalizer
-    (((bochnerDualMap ℂ X volume p q).comp S) (g.toLp q volume)).continuous
-    (((precomp ℂ T).comp (bochnerDualMap ℂ Y volume p q)) (g.toLp q volume)).continuous
-  funext f
+  refine ContinuousLinearMap.ext_schwartzMap_toLp hq fun g ↦
+    ContinuousLinearMap.ext_schwartzMap_toLp hp fun f ↦ ?_
   exact pairing_fourierMultiplier_schwartz m hm hb T S hT hS f g
 
 /-- A full-core multiplier bound gives bounded realizations on both conjugate Bochner spaces.
@@ -134,32 +127,12 @@ theorem FourierMultiplierBound.exists_adjoint_extension {m : V → X →L[ℂ] Y
   have hbound := fun a ha hap ↦ (h.memLp_and_eLpNorm_le (a := a) ha hap).2
   obtain ⟨T, hTnorm, hT, _⟩ := exists_fourierMultiplier_extension hp
     (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha) hbound
-  have hint (a : V → StrongDual ℂ Y) (ha : Integrable a) :
-      Integrable (fun ξ ↦ precomp ℂ (m (-ξ)) (a ξ)) := by
-    simpa only [precomp_apply, compL_apply, Function.comp_def] using
-      (compL ℂ X Y ℂ).integrable_of_bilin_of_bdd_right B ha
-        (hm.comp_measurePreserving (Measure.measurePreserving_neg volume))
-        ((Measure.measurePreserving_neg volume).quasiMeasurePreserving.ae hb)
   obtain ⟨S, hSnorm, hS, _⟩ := exists_fourierMultiplier_extension (p := q) hq
-    (fun a ha _ ↦ hint a ha)
+    (fun _ ha _ ↦ ha.precomp_neg hm hb)
     (fun _ ha haq ↦ eLpNorm_fourierInv_precomp_le hp hq hm hb hbound ha haq)
   refine ⟨T, hTnorm, hT, S, hSnorm, hS,
     bochnerDualMap_comp_fourierMultiplier_eq m hm hb hp hq T S ?_ ?_⟩
-  · intro f
-    have hF : 𝓕⁻ (𝓕 (f : V → X)) = (f : V → X) := by
-      rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
-        FourierTransform.fourierInv_fourier_eq]
-    have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    have hf := hT (𝓕 (f : V → X)) (by simpa only [SchwartzMap.fourier_coe] using
-      (𝓕 f).integrable) (hF.symm ▸ f.memLp p hp0 volume)
-    simpa only [hF, ← SchwartzMap.toLp_of_ne_zero f hp0] using hf
-  · intro g
-    have hF : 𝓕⁻ (𝓕 (g : V → StrongDual ℂ Y)) = (g : V → StrongDual ℂ Y) := by
-      rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
-        FourierTransform.fourierInv_fourier_eq]
-    have hq0 : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
-    have hg := hS (𝓕 (g : V → StrongDual ℂ Y)) (by simpa only [SchwartzMap.fourier_coe] using
-      (𝓕 g).integrable) (hF.symm ▸ g.memLp q hq0 volume)
-    simpa only [hF, ← SchwartzMap.toLp_of_ne_zero g hq0] using hg
+  · exact fourierMultiplier_apply_schwartz_of_frequency hT
+  · exact fourierMultiplier_apply_schwartz_of_frequency hS
 
 end TauCeti
