@@ -28,8 +28,10 @@ conditions `μ i ≤ ord_p (h i)`. Bierstone and Milman attach three invariants 
   generic divisibility by the boundary equation, not order at `p`. When `x H` is a nonzerodivisor
   generating a prime `q`, it is the normalized order at `q`, the generic point of the hypersurface
   `x H = 0` (`TauCeti.exceptionalOrder_eq_normalizedOrder`);
-* the *residual order* `ν(p) = μ(p) - ∑_H μ_H` (`TauCeti.residualOrder`), with `ν(p) = ∞` when
-  `μ(p) = ∞`, so that no subtraction `∞ - ∞` is performed.
+* the *residual order* `ν(p) = μ(p) - ∑_H μ_H` (`TauCeti.residualOrder`), where the sum runs over
+  the boundary equations `x H` lying in `p`, the components through the point. It is `∞` when
+  `μ(p) = ∞`, so that no subtraction `∞ - ∞` is performed, and it is `μ(p)` at a prime off the
+  boundary (`TauCeti.residualOrder_of_forall_notMem`).
 
 Values lie in `ℝ≥0∞`. Pairs of mark zero impose no condition and are discarded. A family of zeros,
 and the empty family, have normalized and residual order `∞`.
@@ -44,8 +46,8 @@ localization, this leaves the normalized order unchanged
 largest exponent `e` with `x H ^ e` dividing every `h i`
 (`TauCeti.natCast_le_mul_exceptionalOrder_const_iff`).
 
-When the boundary equations are left-regular prime elements lying in `p`, none dividing another,
-the exceptional orders sum to at most the normalized order
+When the boundary equations are left-regular prime elements, none dividing another, the
+exceptional orders of those lying in `p` sum to at most the normalized order
 (`TauCeti.sum_exceptionalOrder_le_normalizedOrder`), so for finite `μ(p)` the residual order
 satisfies `ν(p) + ∑_H μ_H = μ(p)` (`TauCeti.residualOrder_add_sum_exceptionalOrder`).
 
@@ -223,11 +225,14 @@ section ResidualOrder
 
 variable [Fintype κ]
 
+open Classical in
 /-- The residual order `μ(p) - ∑_H μ_H` at `p` of the weighted family `(h i, μ i)` with boundary
-equations `x H`. It is `∞` when the normalized order `μ(p)` is infinite. -/
+equations `x H`, where the sum runs over the equations `x H` lying in `p`. It is `∞` when the
+normalized order `μ(p)` is infinite. -/
 noncomputable def residualOrder (h : ι → R) (μ : ι → ℚ≥0) (x : κ → R) (p : PrimeSpectrum R) :
     ℝ≥0∞ :=
-  if normalizedOrder h μ p = ⊤ then ⊤ else normalizedOrder h μ p - ∑ H, exceptionalOrder h μ (x H)
+  if normalizedOrder h μ p = ⊤ then ⊤
+  else normalizedOrder h μ p - ∑ H with x H ∈ p.asIdeal, exceptionalOrder h μ (x H)
 
 variable {h : ι → R} {μ : ι → ℚ≥0} {x : κ → R} {p : PrimeSpectrum R}
 
@@ -235,16 +240,21 @@ variable {h : ι → R} {μ : ι → ℚ≥0} {x : κ → R} {p : PrimeSpectrum 
 theorem residualOrder_of_eq_top (hμ : normalizedOrder h μ p = ⊤) : residualOrder h μ x p = ⊤ := by
   simp [residualOrder, hμ]
 
-/-- For finite normalized order, the residual order subtracts the exceptional orders. -/
-theorem residualOrder_of_ne_top (hμ : normalizedOrder h μ p ≠ ⊤) :
-    residualOrder h μ x p = normalizedOrder h μ p - ∑ H, exceptionalOrder h μ (x H) := by
-  simp [residualOrder, hμ]
+/-- For finite normalized order, the residual order subtracts the exceptional orders along the
+boundary equations lying in `p`. -/
+theorem residualOrder_of_ne_top [DecidablePred fun H ↦ x H ∈ p.asIdeal]
+    (hμ : normalizedOrder h μ p ≠ ⊤) :
+    residualOrder h μ x p =
+      normalizedOrder h μ p - ∑ H with x H ∈ p.asIdeal, exceptionalOrder h μ (x H) := by
+  simp only [residualOrder, hμ, ↓reduceIte]
+  congr
 
 /-- The residual order is at most the normalized order. -/
 theorem residualOrder_le_normalizedOrder : residualOrder h μ x p ≤ normalizedOrder h μ p := by
   by_cases hμ : normalizedOrder h μ p = ⊤
   · simp [hμ]
-  · rw [residualOrder_of_ne_top hμ]
+  · classical
+    rw [residualOrder_of_ne_top hμ]
     exact tsub_le_self
 
 /-- The residual order is infinite exactly when the normalized order is. -/
@@ -257,33 +267,46 @@ theorem residualOrder_eq_top_iff : residualOrder h μ x p = ⊤ ↔ normalizedOr
 theorem residualOrder_of_isEmpty [IsEmpty κ] : residualOrder h μ x p = normalizedOrder h μ p := by
   by_cases hμ : normalizedOrder h μ p = ⊤
   · rw [residualOrder_of_eq_top hμ, hμ]
-  · simp [residualOrder_of_ne_top hμ]
+  · classical
+    simp [residualOrder_of_ne_top hμ]
 
-/-- If the boundary equations `x H` are left-regular prime elements lying in `p`, none dividing
-another, the exceptional orders sum to at most the normalized order at `p`. -/
-theorem sum_exceptionalOrder_le_normalizedOrder (hprime : ∀ H, Prime (x H))
-    (hreg : ∀ H, IsLeftRegular (x H)) (hndvd : Pairwise fun H K ↦ ¬ x H ∣ x K)
-    (hp : ∀ H, x H ∈ p.asIdeal) :
-    ∑ H, exceptionalOrder h μ (x H) ≤ normalizedOrder h μ p := by
+/-- At a prime containing none of the boundary equations, the residual order is the normalized
+order. -/
+theorem residualOrder_of_forall_notMem (hp : ∀ H, x H ∉ p.asIdeal) :
+    residualOrder h μ x p = normalizedOrder h μ p := by
+  by_cases hμ : normalizedOrder h μ p = ⊤
+  · rw [residualOrder_of_eq_top hμ, hμ]
+  · classical
+    simp [residualOrder_of_ne_top hμ, hp]
+
+/-- If the boundary equations `x H` are left-regular prime elements, none dividing another, the
+exceptional orders along those lying in `p` sum to at most the normalized order at `p`. -/
+theorem sum_exceptionalOrder_le_normalizedOrder [DecidablePred fun H ↦ x H ∈ p.asIdeal]
+    (hprime : ∀ H, Prime (x H)) (hreg : ∀ H, IsLeftRegular (x H))
+    (hndvd : Pairwise fun H K ↦ ¬ x H ∣ x K) :
+    ∑ H with x H ∈ p.asIdeal, exceptionalOrder h μ (x H) ≤ normalizedOrder h μ p := by
   refine le_iInf₂ fun i hi ↦ ?_
-  calc ∑ H, exceptionalOrder h μ (x H)
-      ≤ ∑ H, (emultiplicity (x H) (h i) : ℝ≥0∞) / (μ i : ℝ≥0) :=
+  calc ∑ H with x H ∈ p.asIdeal, exceptionalOrder h μ (x H)
+      ≤ ∑ H with x H ∈ p.asIdeal, (emultiplicity (x H) (h i) : ℝ≥0∞) / (μ i : ℝ≥0) :=
         Finset.sum_le_sum fun H _ ↦ exceptionalOrder_le hi
-    _ = ((∑ H, emultiplicity (x H) (h i) : ℕ∞) : ℝ≥0∞) / (μ i : ℝ≥0) := by
+    _ = ((∑ H with x H ∈ p.asIdeal, emultiplicity (x H) (h i) : ℕ∞) : ℝ≥0∞) / (μ i : ℝ≥0) := by
         rw [← ENNReal.sum_div, ← ENat.toENNRealRingHom_apply, map_sum]
     _ ≤ ((span {h i}).orderAt p : ℝ≥0∞) / (μ i : ℝ≥0) :=
         ENNReal.div_le_div_right (ENat.toENNReal_le.2 <|
           sum_emultiplicity_le_orderAt_span_singleton (fun H _ ↦ hprime H) (fun H _ ↦ hreg H)
-            (hndvd.set_pairwise _) (fun H _ ↦ hp H) (h i)) _
+            (hndvd.set_pairwise _) (fun H hH ↦ (Finset.mem_filter.1 hH).2) (h i)) _
 
 /-- Under the hypotheses of `TauCeti.sum_exceptionalOrder_le_normalizedOrder`, for finite
-normalized order the residual and exceptional orders add up to the normalized order. -/
-theorem residualOrder_add_sum_exceptionalOrder (hprime : ∀ H, Prime (x H))
-    (hreg : ∀ H, IsLeftRegular (x H)) (hndvd : Pairwise fun H K ↦ ¬ x H ∣ x K)
-    (hp : ∀ H, x H ∈ p.asIdeal) (hμ : normalizedOrder h μ p ≠ ⊤) :
-    residualOrder h μ x p + ∑ H, exceptionalOrder h μ (x H) = normalizedOrder h μ p := by
+normalized order the residual order and the exceptional orders along the boundary equations lying
+in `p` add up to the normalized order. -/
+theorem residualOrder_add_sum_exceptionalOrder [DecidablePred fun H ↦ x H ∈ p.asIdeal]
+    (hprime : ∀ H, Prime (x H)) (hreg : ∀ H, IsLeftRegular (x H))
+    (hndvd : Pairwise fun H K ↦ ¬ x H ∣ x K)
+    (hμ : normalizedOrder h μ p ≠ ⊤) :
+    residualOrder h μ x p + ∑ H with x H ∈ p.asIdeal, exceptionalOrder h μ (x H) =
+      normalizedOrder h μ p := by
   rw [residualOrder_of_ne_top hμ,
-    tsub_add_cancel_of_le (sum_exceptionalOrder_le_normalizedOrder hprime hreg hndvd hp)]
+    tsub_add_cancel_of_le (sum_exceptionalOrder_le_normalizedOrder hprime hreg hndvd)]
 
 end ResidualOrder
 
