@@ -78,11 +78,14 @@ private theorem invCoeff_of_isRightDescent {w : W} {i : B} (hw : cs.IsRightDesce
   basisTw_repr_inverse_Tw_inv_of_isRightDescent hw u
 
 private theorem rCoeff_one [DecidableEq W] (u : W) : rCoeff cs u 1 = if u = 1 then 1 else 0 := by
-  rw [rCoeff, invCoeff, inv_one, Tw_one, Ring.inverse_one, ← Tw_one _ cs, ← coe_basisTw,
-    Module.Basis.repr_self]
-  by_cases h : u = 1
-  · subst h; simp
-  · simp [h]
+  -- The identity is the basis vector `T_1`, so its coordinates are `Finsupp.single 1 1`.
+  have h : (1 : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) = basisTw (T 1 - T (-1)) cs 1 := by
+    rw [coe_basisTw, Tw_one]
+  simp only [rCoeff, invCoeff, inv_one, Tw_one, Ring.inverse_one]
+  rw [h, Module.Basis.repr_self, Finsupp.single_apply]
+  obtain rfl | hu := eq_or_ne u 1
+  · simp
+  · simp [hu, hu.symm]
 
 private theorem rCoeff_descent {u w : W} {i : B} (hw : cs.IsRightDescent w i)
     (hu : cs.IsRightDescent u i) :
@@ -161,8 +164,7 @@ theorem basisTw_repr_inverse_Tw_inv (u w : W) :
     (basisTw (T 1 - T (-1)) cs).repr (Ring.inverse (Tw (T 1 - T (-1)) cs w⁻¹)) u =
       (-1) ^ (cs.length u + cs.length w) * T ((cs.length u : ℤ) - cs.length w) *
         toLaurent (expand ℤ 2 (rPolynomial cs u w)) := by
-  rw [toLaurent_expand_rPolynomial, rCoeff]
-  change invCoeff cs u w = _
+  rw [← invCoeff, toLaurent_expand_rPolynomial, rCoeff]
   -- The two signs multiply to an even power of `-1`, and the two powers of `v` cancel.
   generalize cs.length u + cs.length w = k
   have hsign : (-1 : ℤ[T;T⁻¹]) ^ (k + k) = 1 := Even.neg_one_pow ⟨k, rfl⟩

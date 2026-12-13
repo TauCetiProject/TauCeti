@@ -217,8 +217,8 @@ theorem basisTw_repr_inverse_Tw_inv_of_isRightDescent {w : W} {i : B}
       (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) (u * cs.simple i) -
         if cs.IsRightDescent u i then 0
         else c * (basisTw c cs).repr (Ring.inverse (Tw c cs (w * cs.simple i)⁻¹)) u := by
-  rw [inverse_Tw_inv_of_isRightDescent h, mul_sub, ← Algebra.commutes, ← Algebra.smul_def,
-    map_sub, Finsupp.sub_apply, basisTw_repr_mul_T, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  rw [inverse_Tw_inv_of_isRightDescent h]
+  simp [mul_sub, ← Algebra.commutes, ← Algebra.smul_def, basisTw_repr_mul_T]
   split_ifs <;> ring
 
 end Ring
