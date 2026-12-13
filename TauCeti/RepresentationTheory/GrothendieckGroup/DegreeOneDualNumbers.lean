@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Matr
 public import TauCeti.Algebra.Category.GradedModuleCat.DualNumberResolution
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 public import TauCeti.RingTheory.TrivSqZeroExt
-import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Connected
 
 /-!
 # The dual numbers with `ε` in degree one
