@@ -9,9 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.RepresentationTheory.T3.Bessel
@@ -202,20 +202,14 @@ theorem integral_besselJ_circleMean (R : ℂ) (m n : ℤ) (r₁ r₂ : ℝ) :
   -- `F` is `fun w ↦ (w / ‖w‖) ^ n * Jₙ(R ‖w‖)` composed with `circleMap r₁ r₂`, by unfolding
   have hF : Function.Periodic F (2 * π) :=
     (periodic_circleMap r₁ r₂).comp fun w : ℂ => (w / ‖w‖) ^ n * besselJ n (R * ‖w‖)
-  have hfourier (j : ℤ) (t : ℝ) :
-      AddCircle.fourier j (t : AddCircle (2 * π)) = exp (j * t * I) := by
-    rw [AddCircle.fourier_coe_apply]
-    congr 1
-    push_cast
-    field_simp
   have hsum (ψ : AddCircle (2 * π)) :
       HasSum (fun j => AddCircle.fourier j ψ • c j) (hF.lift ψ) := by
     induction ψ using QuotientAddGroup.induction_on with | H t => ?_
-    simp only [Function.Periodic.lift_coe, hfourier, smul_eq_mul]
+    simp only [Function.Periodic.lift_coe, AddCircle.fourier_coe_two_pi, smul_eq_mul]
     exact (hasSum_besselJ_sub_mul_besselJ_mul_exp R n r₁ r₂ t).congr_fun fun j => by ring
   have hcoeff := congrFun (AddCircle.fourierCoeff_eq_of_hasSum hsum) m
   rw [AddCircle.fourierCoeff_eq_intervalIntegral _ m 0, zero_add] at hcoeff
-  simp only [Function.Periodic.lift_coe, hfourier, smul_eq_mul] at hcoeff
+  simp only [Function.Periodic.lift_coe, AddCircle.fourier_coe_two_pi, smul_eq_mul] at hcoeff
   have hpi : (2 * π : ℂ) ≠ 0 := by exact_mod_cast Real.two_pi_pos.ne'
   have hc : besselJ (n - m : ℤ) (R * r₁) * besselJ m (R * r₂) = c m := rfl
   rw [mul_assoc, hc, ← hcoeff, Complex.real_smul]

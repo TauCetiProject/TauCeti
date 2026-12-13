@@ -180,7 +180,7 @@ For `A` finite over `O`, the hypothesis says that the kernel of `φ` lies in the
 `M ⧸ ϖ M` for a uniformizer `ϖ`, by
 `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_iff_mem_support_quotient`. -/
 theorem exists_valuationSubring_lift_of_annihilator_le (φ : A →ₐ[O] ResidueField O)
-    (h : Module.annihilator A M ≤ RingHom.ker φ) :
+    (h : Module.annihilator A M ≤ RingHom.ker (φ : A →+* ResidueField O)) :
     ∃ (L : IntermediateField K (AlgebraicClosure K)) (V : ValuationSubring L)
       (_ : Algebra O V) (j : ResidueField O →+* ResidueField V),
       Module.Finite K L ∧ IsDiscreteValuationRing V ∧

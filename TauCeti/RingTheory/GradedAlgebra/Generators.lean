@@ -108,6 +108,17 @@ theorem wordSpan_le_iff {e : S → A} {deg : S → Γ} (n : Γ) (p : Submodule R
   rw [wordSpan_def, Submodule.span_le]
   exact ⟨fun h l hl => h ⟨l, hl, rfl⟩, by rintro h _ ⟨l, hl, rfl⟩; exact h l hl⟩
 
+/-- An algebra homomorphism that kills the generators kills every word span of nonzero degree. -/
+theorem _root_.AlgHom.eq_zero_of_mem_wordSpan {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) {e : S → A} (hf : ∀ i, f (e i) = 0)
+    {deg : S → Γ} {n : Γ} (hn : n ≠ 0) {x : A} (hx : x ∈ wordSpan R e deg n) : f x = 0 := by
+  refine (wordSpan_le_iff n (LinearMap.ker f.toLinearMap)).mpr ?_ hx
+  intro w hw
+  rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+  cases w with
+  | nil => exact (hn (by simpa using hw.symm)).elim
+  | cons i w => simp [hf]
+
 /-- A word in `e` lies in the `wordSpan` piece indexed by its total `deg`-degree. -/
 theorem prod_mem_wordSpan (e : S → A) (deg : S → Γ) (l : List S) :
     (l.map e).prod ∈ wordSpan R e deg (l.map deg).sum :=

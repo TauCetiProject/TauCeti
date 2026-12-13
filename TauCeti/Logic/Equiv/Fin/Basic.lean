@@ -62,6 +62,13 @@ theorem Fin.divNat_finProdFinEquiv {m n : ℕ} (a : Fin m) (b : Fin n) :
 
 namespace TauCeti
 
+/-- The inverse of reversal followed by transport is reversal followed by transport back. -/
+theorem revPerm_trans_finCongr_symm {m n : ℕ} (h : m = n) :
+    (Fin.revPerm.trans (finCongr h)).symm = Fin.revPerm.trans (finCongr h.symm) := by
+  ext j
+  simp only [Equiv.symm_trans_apply, Equiv.trans_apply, Fin.revPerm_symm, Fin.revPerm_apply,
+    finCongr_symm_apply, finCongr_apply, Fin.cast_rev]
+
 /-- Omitting the last index embeds each preceding index by `Fin.castSucc`. -/
 @[simp]
 theorem finSuccAboveEquiv_last_apply (n : ℕ) (i : Fin n) :
