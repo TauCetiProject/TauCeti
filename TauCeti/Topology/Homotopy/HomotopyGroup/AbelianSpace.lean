@@ -18,7 +18,8 @@ fundamental group `π₁(X, x)` acts trivially on every positive-dimensional hom
 commutative (`TauCeti.IsAbelianSpace.commute`). Commutativity of `π₁` alone does not make a space
 abelian, because `π₁` may still act nontrivially on a higher homotopy group; a space is abelian
 exactly when it is path-connected and its fundamental groups are commutative and act trivially on
-the homotopy groups of dimension at least two (`TauCeti.isAbelianSpace_iff_isMulCommutative`).
+the homotopy groups of dimension at least two
+(`TauCeti.isAbelianSpace_iff_isMulCommutative_and_forall_smul_eq_self`).
 
 Base-point change along a path from `x` to `y` carries the action of a loop class at `x` to the
 action of its conjugate at `y` (`TauCeti.homotopyGroupEquivOfPath_smul`). So in a path-connected
@@ -43,10 +44,10 @@ Simply connected spaces are abelian (`TauCeti.IsAbelianSpace.of_simplyConnectedS
 * `TauCeti.isAbelianSpace_iff_forall_smul_eq_self`: in a path-connected space it suffices to
   check one base point.
 * `TauCeti.isAbelianSpace_iff_forall_homotopic`: abelian means `n`-simple for every `n ≥ 1`.
-* `TauCeti.IsAbelianSpace.commute`, `TauCeti.isAbelianSpace_iff_isMulCommutative`: the
-  fundamental group of an abelian space is commutative, and an abelian space is a
-  path-connected space whose fundamental groups are commutative and act trivially in dimensions
-  at least two.
+* `TauCeti.IsAbelianSpace.commute`,
+  `TauCeti.isAbelianSpace_iff_isMulCommutative_and_forall_smul_eq_self`: the fundamental group of an
+  abelian space is commutative, and an abelian space is a path-connected space whose fundamental
+  groups are commutative and act trivially in dimensions at least two.
 * `TauCeti.IsAbelianSpace.of_simplyConnectedSpace`: simply connected spaces are abelian.
 
 ## References
@@ -128,7 +129,7 @@ end IsAbelianSpace
 /-- **Abelian spaces in terms of commutativity.** A space is abelian exactly when it is
 path-connected, its fundamental groups are commutative, and they act trivially on the homotopy
 groups of dimension at least two. -/
-theorem isAbelianSpace_iff_isMulCommutative :
+theorem isAbelianSpace_iff_isMulCommutative_and_forall_smul_eq_self :
     IsAbelianSpace X ↔ PathConnectedSpace X ∧ (∀ x : X, IsMulCommutative (FundamentalGroup X x)) ∧
       ∀ (x : X) (n : ℕ) (γ : FundamentalGroup X x) (a : HomotopyGroup (Fin (n + 2)) X x),
         γ • a = a := by
