@@ -41,7 +41,7 @@ are obtained from their coefficients; the approach follows B. Braams, `lean-DLMF
   termwise on an open set of absolute convergence.
 * `Complex.eq_tsum_of_eq_affine_mul`: `α + β ϑₓ + γ ϑᵧ` multiplies `c_{m,n}` by `α + β m + γ n`.
 * `Complex.mul_deriv_fst_eq_mul_of_succ_fst`, `Complex.mul_deriv_snd_eq_mul_of_succ_snd`: a
-  coefficient recurrence in one index gives a second-order Euler-operator identity.
+  coefficient recurrence in one index gives a first-order Euler-operator identity.
 -/
 
 public section
