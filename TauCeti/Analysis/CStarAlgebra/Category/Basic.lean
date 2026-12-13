@@ -498,26 +498,6 @@ theorem norm_id_zero_object [Limits.HasZeroObject C] :
     ‖(𝟙 (0 : C) : (0 : C) ⟶ 0)‖ = 0 :=
   (Limits.isZero_zero C).norm_id
 
-/-- Pre-composing with an arrow satisfying `dagger u ≫ u = 𝟙 Y` preserves norms. -/
-theorem norm_comp_of_dagger_comp_id {u : X ⟶ Y} (hu : dagger u ≫ u = 𝟙 Y) (g : Y ⟶ Z) :
-    ‖u ≫ g‖ = ‖g‖ := by
-  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-  have hcomp : dagger (u ≫ g) ≫ (u ≫ g) = dagger g ≫ g := by
-    calc
-      dagger (u ≫ g) ≫ (u ≫ g) = dagger g ≫ (dagger u ≫ u) ≫ g := by
-        simp only [dagger_comp, Category.assoc]
-      _ = dagger g ≫ g := by rw [hu, Category.id_comp]
-  rw [← norm_dagger_comp_self, hcomp, norm_dagger_comp_self]
-
-/-- Post-composing with an arrow satisfying `u ≫ dagger u = 𝟙 X` preserves norms. -/
-theorem norm_comp_of_comp_dagger_id {u : X ⟶ Y} (hu : u ≫ dagger u = 𝟙 X) (f : W ⟶ X) :
-    ‖f ≫ u‖ = ‖f‖ := by
-  calc
-    ‖f ≫ u‖ = ‖dagger (f ≫ u)‖ := (norm_dagger _).symm
-    _ = ‖dagger u ≫ dagger f‖ := by rw [dagger_comp]
-    _ = ‖dagger f‖ := norm_comp_of_dagger_comp_id (by rw [dagger_dagger]; exact hu) (dagger f)
-    _ = ‖f‖ := norm_dagger f
-
 /-- Pre-composing with an arrow satisfying `dagger u ≫ u = c • 𝟙 Y` multiplies squared norms
 by `‖c‖`. -/
 theorem norm_comp_sq_of_dagger_comp_eq_smul_id {u : X ⟶ Y} {c : ℂ}
@@ -536,6 +516,18 @@ theorem norm_comp_sq_of_comp_dagger_eq_smul_id {u : X ⟶ Y} {c : ℂ}
     (hu : u ≫ dagger u = c • 𝟙 X) (f : W ⟶ X) : ‖f ≫ u‖ ^ 2 = ‖c‖ * ‖f‖ ^ 2 := by
   rw [← norm_dagger, dagger_comp,
     norm_comp_sq_of_dagger_comp_eq_smul_id (by rwa [dagger_dagger]) (dagger f), norm_dagger]
+
+/-- Pre-composing with an arrow satisfying `dagger u ≫ u = 𝟙 Y` preserves norms. -/
+theorem norm_comp_of_dagger_comp_id {u : X ⟶ Y} (hu : dagger u ≫ u = 𝟙 Y) (g : Y ⟶ Z) :
+    ‖u ≫ g‖ = ‖g‖ :=
+  (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
+    simpa using norm_comp_sq_of_dagger_comp_eq_smul_id (c := 1) (by rwa [one_smul]) g
+
+/-- Post-composing with an arrow satisfying `u ≫ dagger u = 𝟙 X` preserves norms. -/
+theorem norm_comp_of_comp_dagger_id {u : X ⟶ Y} (hu : u ≫ dagger u = 𝟙 X) (f : W ⟶ X) :
+    ‖f ≫ u‖ = ‖f‖ :=
+  (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp <| by
+    simpa using norm_comp_sq_of_comp_dagger_eq_smul_id (c := 1) (by rwa [one_smul]) f
 
 /-- Pre-composing with a unitary arrow preserves norms. -/
 @[simp] theorem _root_.TauCeti.IsUnitary.norm_comp_left {u : X ⟶ Y} (hu : IsUnitary u)
