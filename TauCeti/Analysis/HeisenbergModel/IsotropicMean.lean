@@ -45,10 +45,12 @@ Ported from the community Riemann Hypothesis repository
 descended from https://github.com/lsernau/grh-lean), file
 `src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, lines 355-412
 (`New.Space.rho_add_of_mem_adelicPoints`, `New.Space.isContPeriodic_ratPoints`,
-`New.Space.exists_eq_subspaceMean`, `New.Space.subspaceMean_rho`). There the subgroup is the
-adelic points of an isotropic rational subspace of a hermitian space and the measure is the Haar
-probability; here the statements are made for any continuous homomorphism with isotropic image
-and any finite measure on the quotient.
+`New.Space.exists_eq_subspaceMean`, `New.Space.subspaceMean_rho`) and lines 575-584 (the
+mean-of-differences step `h_as_mean`, `h_shifts` in the proof of
+`New.Space.exists_norm_sub_subspaceMean_le`, which is `norm_sub_isotropicMean_apply_le` here).
+There the subgroup is the adelic points of an isotropic rational subspace of a hermitian space and
+the measure is the Haar probability; here the statements are made for any continuous homomorphism
+with isotropic image and any finite measure on the quotient.
 -/
 
 public section

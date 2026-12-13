@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 
 /-!
 # Translating finite data by rational vectors

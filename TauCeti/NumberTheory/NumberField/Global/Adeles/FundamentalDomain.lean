@@ -72,6 +72,16 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
 
 * J. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, Theorem 4.1.4.
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §14.
+
+## Provenance
+
+`TauCeti.GlobalNumberFields.exists_forall_exists_norm_fst_sub_algebraMap_le` is adapted from
+`New.exists_toAdele_add_eq_nsmul` in the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file
+`src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, lines 275-288. There every adele is reduced
+modulo `E` to `M` times a bounded adele with integral finite part, for a nonzero natural number
+`M`; here the bounded representative itself is stated, and the scaling is left to the caller.
 -/
 
 public section

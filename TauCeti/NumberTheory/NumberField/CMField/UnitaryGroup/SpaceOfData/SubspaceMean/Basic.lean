@@ -51,11 +51,13 @@ Ported from the community Riemann Hypothesis repository
 descended from https://github.com/lsernau/grh-lean), file
 `src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, lines 253-412 (`New.Space.ratPoints`,
 `New.Space.compactSpace_adelicPoints_quotient`, `New.Space.subspaceMean`,
-`New.Space.exists_eq_subspaceMean`, `New.Space.subspaceMean_rho`). There the adelic points carry
-the factor `x⁻¹`; here they are Tau Ceti's `Submodule.adelicPoints`, the factor `x⁻¹` is
-`FramedHermitianSpace.frameCoords.symm`, the isotropy of `Z(𝔸)` in these coordinates is in
-`AdelicFrame/Subspace.lean`, the mean is taken for any finite measure on the quotient for a
-measurable structure in which open sets are measurable, and the analytic part is
+`New.Space.exists_eq_subspaceMean`, `New.Space.subspaceMean_rho`) and lines 575-584 (the
+mean-of-differences step `h_as_mean`, `h_shifts` in the proof of
+`New.Space.exists_norm_sub_subspaceMean_le`, which is `norm_sub_subspaceMean_apply_le` here).
+There the adelic points carry the factor `x⁻¹`; here they are Tau Ceti's `Submodule.adelicPoints`,
+the factor `x⁻¹` is `FramedHermitianSpace.frameCoords.symm`, the isotropy of `Z(𝔸)` in these
+coordinates is in `AdelicFrame/Subspace.lean`, the mean is taken for any finite measure on the
+quotient for a measurable structure in which open sets are measurable, and the analytic part is
 `TauCeti.HeisenbergDatum.Representation.isotropicMean`.
 -/
 

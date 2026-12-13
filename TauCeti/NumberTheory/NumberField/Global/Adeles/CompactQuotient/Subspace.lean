@@ -58,6 +58,16 @@ compactness holds for all subspaces of `K^ι`.
   `New.Space.compactSpace_adelicPoints_quotient`).
 * It extends `TauCeti.GlobalNumberFields.compactSpace_quotient_principalSubgroup`, the case of
   the line.
+
+## Provenance
+
+`Submodule.adelicPoints_span` and `Submodule.mem_adelicPoints_span_range_iff` are ported from the
+community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), file
+`src/Lib/Weil/DualPair/ShortIsotropicVectors.lean`, lines 263-273
+(`New.Space.mem_adelicPoints_span_range_iff`). There the span identity is an intermediate step of
+the membership criterion; here it is stated separately for any set of vectors.
 -/
 
 public section
@@ -143,8 +153,10 @@ theorem mem_rationalPoints_iff {Z : Submodule K (ι → K)} {x : Z.adelicPoints}
 coordinatewise images of the vectors of `S`. -/
 theorem adelicPoints_span {S : Set (ι → K)} :
     (span K S).adelicPoints = span 𝔸[K] ((fun z i ↦ algebraMap K 𝔸[K] (z i)) '' S) := by
-  rw [adelicPoints, map_span, span_span_of_tower]
-  rfl
+  have h_map : ⇑((Algebra.linearMap K 𝔸[K]).compLeft ι) = fun z i ↦ algebraMap K 𝔸[K] (z i) := by
+    ext z i
+    simp only [LinearMap.compLeft_apply, Function.comp_apply, Algebra.linearMap_apply]
+  rw [adelicPoints, map_span, span_span_of_tower, h_map]
 
 /-- The adelic points of the span of finitely many vectors `z i` are the adelic combinations
 `∑ i, c i • z i` of the `z i`. -/
@@ -161,10 +173,10 @@ theorem mem_adelicPoints_iff_exists_sum_smul {Z : Submodule K (ι → K)} {d : T
     [Fintype d] (b : Module.Basis d K Z) {x : ι → 𝔸[K]} :
     x ∈ Z.adelicPoints ↔
       ∃ a : d → 𝔸[K], ∑ j, a j • (fun i ↦ algebraMap K 𝔸[K] ((b j : ι → K) i)) = x := by
-  have h_span : span K (Set.range fun j ↦ (b j : ι → K)) = Z := by
-    rw [show (Set.range fun j ↦ (b j : ι → K)) = Z.subtype '' Set.range b from
-      Set.range_comp' _ _, span_image, b.span_eq, map_subtype_top]
-  simpa only [h_span] using mem_adelicPoints_span_range_iff (z := fun j ↦ (b j : ι → K)) (a := x)
+  have h_span : span K (Set.range (Z.subtype ∘ b)) = Z := by
+    rw [Set.range_comp, span_image, b.span_eq, map_subtype_top]
+  simpa only [h_span, Function.comp_apply, Submodule.subtype_apply] using
+    mem_adelicPoints_span_range_iff (z := Z.subtype ∘ b) (a := x)
 
 /-- **A compact set of representatives for `Z(𝔸) / Z(K)`.** For a finite-dimensional subspace `Z`
 of `ι → K` there is a compact set `C` of adelic points of `Z` such that every adelic point of `Z`
