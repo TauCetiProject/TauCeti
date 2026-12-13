@@ -9,8 +9,9 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import TauCeti.RepresentationTheory.LinearCharacter.Tensor
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous
 public import TauCeti.RepresentationTheory.RepresentationRing.External
+import Mathlib.GroupTheory.FiniteAbelian.Duality
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Group.Prod
-import TauCeti.GroupTheory.FiniteAbelian.Duality
 import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 import TauCeti.RepresentationTheory.RepresentationRing.Injective
 
@@ -246,7 +247,7 @@ theorem repRingLinearCharacterBasis_apply (χ : G →* kˣ) :
 indexed by the character group `G →* kˣ`, which has as many elements as `G`. -/
 theorem finrank_repRing_eq_natCard : Module.finrank ℤ (repRing k G) = Nat.card G := by
   rw [Module.finrank_eq_nat_card_basis (repRingLinearCharacterBasis k G),
-    CommGroup.card_monoidHom_of_isAlgClosed G k]
+    CommGroup.card_monoidHom_of_hasEnoughRootsOfUnity G k]
 
 /-- **The rank of the continuous representation ring of a finite discrete abelian group is its
 order**, every representation of a discrete group being continuous. -/
