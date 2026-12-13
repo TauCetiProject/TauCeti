@@ -89,6 +89,12 @@ compact.
   hypotheses on the subgroup.
 * `Measure.isMulRightInvariant_map`, `Measure.isAddRightInvariant_map`: the push-forward of a
   right-invariant measure along a surjective measurable homomorphism is right-invariant.
+* `Measure.isInvInvariant_map`, `Measure.isNegInvariant_map`: the push-forward of an
+  inversion-invariant measure along an almost everywhere measurable homomorphism is
+  inversion-invariant (adapted from the inversion-invariance instance for `volume.map embedH` in
+  `grh/src/Lib/DiscreteSeries/Bruhat/FloorFibre.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC).
 * `Subgroup.measure_eq_inv_index`, `AddSubgroup.measure_eq_inv_index`: a left-invariant
   probability measure gives mass `n⁻¹` to a measurable subgroup of finite index `n`.
 * `Subgroup.relIndex_mul_measure_of_le`, `AddSubgroup.relIndex_mul_measure_of_le`:
@@ -470,6 +476,24 @@ theorem isInvInvariant_withDensity [μ.IsInvInvariant] {f : G → ℝ≥0∞} (h
     (MeasurableEquiv.inv G).measurableEmbedding f t
 
 end InvolutiveInv
+
+/-- **Images of inversion-invariant measures.** The image of an inversion-invariant measure under
+an almost everywhere measurable group homomorphism is inversion-invariant. The measurability
+hypothesis cannot simply be dropped: Mathlib sends the image of a nonzero measure under a map that
+is not almost everywhere measurable to a Dirac mass at an arbitrary point
+(`Measure.map_of_not_aemeasurable_of_ne_zero`). -/
+@[to_additive /-- **Images of negation-invariant measures.** The image of a negation-invariant
+measure under an almost everywhere measurable additive group homomorphism is negation-invariant.
+-/]
+theorem isInvInvariant_map {G H F : Type*} [Group G] [MeasurableSpace G] [DivisionMonoid H]
+    [MeasurableSpace H] [MeasurableInv G] [MeasurableInv H] [FunLike F G H] [MonoidHomClass F G H]
+    (μ : Measure G) [μ.IsInvInvariant] {f : F} (hf : AEMeasurable f μ) :
+    (μ.map f).IsInvInvariant := by
+  have hf' : AEMeasurable f (μ.map Inv.inv) := by rwa [map_inv_eq_self]
+  have h_comm : Inv.inv ∘ (f : G → H) = f ∘ Inv.inv := funext fun x ↦ (map_inv f x).symm
+  refine ⟨?_⟩
+  rw [Measure.inv, measurable_inv.aemeasurable.map_map_of_aemeasurable hf, h_comm,
+    ← hf'.map_map_of_aemeasurable measurable_inv.aemeasurable, map_inv_eq_self]
 
 section LeftInvariant
 
