@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.Algebra.Star.SelfAdjoint
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec
 
 /-!
 # The adelic Heisenberg datum of a CM field
@@ -61,6 +62,10 @@ is the datum `ψ_f (½ j α (conj α) · y* x)` on `𝔸_f^n`.
 * `TauCeti.finiteHeisenbergDatum_smul_smul`: the finite datum in finite coordinates.
 * `TauCeti.adelicHeisenbergDatum_adelicSplitEquiv`: if `e` carries the signs `s` to `s₁` followed
   by `s₂`, the adelic datum of `s` along the splitting is the product of those of `s₁` and `s₂`.
+* `TauCeti.adelicHeisenbergDatum_adelicMulVec_eq_one`,
+  `TauCeti.adelicHeisenbergDatum_adelicMulVec`: for adelic matrices `M`, `N` with
+  `N_∞* diag(s) M_∞ = 0` and `N_f* M_f = 0`, the datum `β_s(M u, N v)` is `1`; if instead
+  `N_∞* diag(s) M_∞ = diag(σ)` and `N_f* M_f = 1`, it is `β_σ(u, v)`.
 
 ## Provenance
 
@@ -240,5 +245,50 @@ theorem adelicHeisenbergDatum_adelicSplitEquiv (t : E) (ht : t ∈ skewAdjoint E
   exact mul_mul_mul_comm _ _ _ _
 
 end Split
+
+/-! ### The adelic datum through adelic matrices -/
+
+section MulVec
+
+variable {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
+
+/-- **Orthogonal adelic matrices**: if `N_∞* diag(s) M_∞ = 0` and `N_f* M_f = 0`, then
+`β_s(M u, N v) = 1`. -/
+theorem adelicHeisenbergDatum_adelicMulVec_eq_one {m' : Type*} [Fintype m'] (t : E)
+    (ht : t ∈ skewAdjoint E) {s : n → ℤˣ} {M : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E]}
+    {N : Matrix n m' (InfiniteAdeleRing E) × Matrix n m' 𝔸ᶠ[E]}
+    (h₁ : N.1ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M.1 = 0)
+    (h₂ : N.2ᴴ * M.2 = 0) (u : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E]))
+    (v : (m' → InfiniteAdeleRing E) × (m' → 𝔸ᶠ[E])) :
+    adelicHeisenbergDatum n t ht s (M.adelicMulVec u) (N.adelicMulVec v) = 1 := by
+  have h_inf : star (N.1 *ᵥ v.1) ⬝ᵥ diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ
+      (M.1 *ᵥ u.1) = 0 := by
+    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, h₁, zero_mulVec,
+      dotProduct_zero]
+  have h_fin : star (N.2 *ᵥ v.2) ⬝ᵥ (M.2 *ᵥ u.2) = 0 := by
+    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, h₂, zero_mulVec, dotProduct_zero]
+  rw [adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply, Prod.adelicMulVec_apply, h_inf, h_fin,
+    mul_zero, mul_zero, AddChar.map_zero_eq_one, AddChar.map_zero_eq_one]
+  simp
+
+variable [DecidableEq m]
+
+/-- **The adelic datum through adelic matrices**: if `N_∞* diag(s) M_∞ = diag(σ)` and
+`N_f* M_f = 1`, then `β_s(M u, N v) = β_σ(u, v)`. -/
+theorem adelicHeisenbergDatum_adelicMulVec (t : E) (ht : t ∈ skewAdjoint E) {s : n → ℤˣ}
+    {σ : m → ℤˣ} {M N : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E]}
+    (h₁ : N.1ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M.1 =
+      diagonal fun i ↦ ((σ i : ℤ) : InfiniteAdeleRing E))
+    (h₂ : N.2ᴴ * M.2 = 1) (u v : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) :
+    adelicHeisenbergDatum n t ht s (M.adelicMulVec u) (N.adelicMulVec v) =
+      adelicHeisenbergDatum m t ht σ u v := by
+  have h_inf : star (N.1 *ᵥ v.1) ⬝ᵥ diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ
+      (M.1 *ᵥ u.1) = star v.1 ⬝ᵥ diagonal (fun i ↦ ((σ i : ℤ) : InfiniteAdeleRing E)) *ᵥ u.1 := by
+    rw [← h₁, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec]
+  have h_fin : star (N.2 *ᵥ v.2) ⬝ᵥ (M.2 *ᵥ u.2) = star v.2 ⬝ᵥ u.2 := by
+    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, h₂, one_mulVec]
+  simp only [adelicHeisenbergDatum_apply, Prod.adelicMulVec_apply, h_inf, h_fin]
+
+end MulVec
 
 end TauCeti
