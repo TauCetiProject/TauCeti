@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Order
-import Mathlib.Analysis.Analytic.Linear
+import TauCeti.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import TauCeti.Topology.Algebra.Module.LocalFactorization
 
@@ -31,11 +31,17 @@ such a factorization off `z`, even among integer exponents
 compact is `AnalyticOnNhd.finite_setOf_mem_and_eq_zero_of_isCompact`, provided by
 `TauCeti.Analysis.Analytic.IsolatedZeros`, which mentions no order.
 
+Composing with an analytic map or applying an analytic family of continuous linear maps
+cannot decrease the analytic order.
+
 ## Main declarations
 
 * `TauCeti.exists_analyticOrderAt_monomial_sub_eq_min`: outside at most two scalar
   coefficients, subtraction of a scalar monomial has the minimum of the two orders.
 * `TauCeti.analyticOrderNatAt_congr`: eventual equality preserves the natural analytic order.
+* `AnalyticAt.analyticOrderAt_le_comp`: analytic reparametrization cannot decrease the order.
+* `AnalyticAt.analyticOrderAt_le_clm_apply`: an analytic family of continuous linear maps
+  cannot decrease the order of a vector-valued germ.
 * `TauCeti.analyticOrderAt_prod`: the order of `∏ i ∈ s, F i` is `∑ i ∈ s`, of the orders.
 * `TauCeti.analyticOrderAt_prod_sub_pow`: the polynomial `∏ a ∈ s, (z - a) ^ m a` has order `m z`
   at each `z ∈ s` and order `0` elsewhere.
@@ -124,12 +130,9 @@ theorem _root_.AnalyticAt.analyticOrderAt_le_clm_apply {a : 𝕜} {B : 𝕜 → 
     (hB : AnalyticAt 𝕜 B a) (f : 𝕜 → F) :
     analyticOrderAt f a ≤ analyticOrderAt (fun z ↦ B z (f z)) a := by
   by_cases hf : AnalyticAt 𝕜 f a
-  · have eval {v : 𝕜 → F} (hv : AnalyticAt 𝕜 v a) : AnalyticAt 𝕜 (fun z ↦ B z (v z)) a :=
-      ((ContinuousLinearMap.apply 𝕜 G : F →L[𝕜] (F →L[𝕜] G) →L[𝕜] G).analyticAt_bilinear _).comp
-        (hv.prod hB)
-    refine ENat.forall_natCast_le_iff_le.mp fun n hn ↦ ?_
+  · refine ENat.forall_natCast_le_iff_le.mp fun n hn ↦ ?_
     obtain ⟨u, hu, he⟩ := (natCast_le_analyticOrderAt hf).mp hn
-    refine (natCast_le_analyticOrderAt (eval hf)).mpr ⟨_, eval hu, ?_⟩
+    refine (natCast_le_analyticOrderAt (hB.clm_apply hf)).mpr ⟨_, hB.clm_apply hu, ?_⟩
     filter_upwards [he] with z hz using by rw [hz, map_smul]
   · rw [analyticOrderAt_of_not_analyticAt hf]
     exact zero_le

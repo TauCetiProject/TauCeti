@@ -91,6 +91,11 @@ def scalarSectionChartReading (c : OpenPartialHomeomorph X ℂ) (t : Trivializat
     (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) : ℂ :=
   q (vectorSectionChartReading c t σ z)
 
+/-- The scalar reading identifies the vector reading with a point of the model field. -/
+theorem scalarSectionChartReading_apply_eq (c : OpenPartialHomeomorph X ℂ)
+    (t : Trivialization F (π F E)) (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) :
+    scalarSectionChartReading c t q σ z = q (vectorSectionChartReading c t σ z) := (rfl)
+
 /-- The scalar chart reading evaluates the section over the inverse chart point. -/
 theorem scalarSectionChartReading_apply (c : OpenPartialHomeomorph X ℂ)
     (t : Trivialization F (π F E)) (q : F ≃L[ℂ] ℂ) (σ : ∀ z, E z) (z : ℂ) :
@@ -139,8 +144,8 @@ theorem scalarSectionChartReading_eventuallyEq_scalarCoordChange_mul {x : X}
         scalarSectionChartReading c t q σ (c (c'.symm z)) := by
   filter_upwards [vectorSectionChartReading_eventuallyEq_coordChangeL_apply ℂ hx hx' hxt hxt' σ]
     with z hz
-  change q' (vectorSectionChartReading c' t' σ z) = _ * q (vectorSectionChartReading c t σ _)
-  rw [hz, t.apply_coordChangeL_eq_scalarCoordChange_mul t' q q']
+  rw [scalarSectionChartReading_apply_eq, scalarSectionChartReading_apply_eq, hz,
+    t.apply_coordChangeL_eq_scalarCoordChange_mul t' q q']
 
 /-- Changing the holomorphic base chart and the holomorphic line frame preserves the extended
 analytic order of a section. The model identifications with `ℂ` may also be chosen separately. -/

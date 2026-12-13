@@ -9,16 +9,19 @@ public import Mathlib.Topology.VectorBundle.Basic
 public import Mathlib.Geometry.Manifold.ChartedSpace
 
 /-!
-# A section read in the preferred charts
+# A section read in base charts and bundle trivializations
 
-For a fibre bundle `V` with fibre `F` over a manifold `M` modelled on `E`, a section `s` is read at
-a point `c` in the preferred manifold chart `φ_c = chartAt E c` and the preferred trivialization
-`e_c = trivializationAt F V c` as the function `y ↦ (e_c (s (φ_c⁻¹ y))).2` on the model space.
+For a section `s`, a base chart `φ` and a bundle trivialization `e`, the function
+`y ↦ (e (s (φ⁻¹ y))).2` gives its fibre coordinate. On a chart overlap the base transition
+changes the argument and the fibre transition changes the value. The preferred reading at
+a point `c` takes `φ = chartAt E c` and `e = trivializationAt F V c`.
 
 ## Main definitions and results
 
 * `TauCeti.vectorSectionChartReading`: the fibre coordinate of a section in a base chart and
   bundle trivialization.
+* `TauCeti.vectorSectionChartReading_eventuallyEq_coordChangeL_apply`: on an overlap, the
+  readings are related by the base chart transition and the fibre coordinate change `coordChangeL`.
 * `TauCeti.preferredChartReading`: the reading of a section in the preferred charts at a point.
 * `TauCeti.preferredChartReading_chartAt`: at the chart coordinate of a point `z` of the chart
   source, the reading is `s z` read in the preferred trivialization.
@@ -48,13 +51,18 @@ def vectorSectionChartReading (c : OpenPartialHomeomorph X K) (t : Trivializatio
     (σ : ∀ x, E x) (z : K) : F :=
   (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2
 
+/-- The chart reading is the fibre coordinate at the inverse chart point. -/
+theorem vectorSectionChartReading_apply (c : OpenPartialHomeomorph X K)
+    (t : Trivialization F (π F E)) (σ : ∀ x, E x) (z : K) :
+    vectorSectionChartReading c t σ z = (t (TotalSpace.mk' F (c.symm z) (σ (c.symm z)))).2 :=
+  rfl
+
 /-- Evaluating the chart reading at a chart coordinate gives the section in the chosen frame. -/
 @[simp]
 theorem vectorSectionChartReading_apply_chart (c : OpenPartialHomeomorph X K)
     (t : Trivialization F (π F E)) (σ : ∀ x, E x) {y : X} (hy : y ∈ c.source) :
     vectorSectionChartReading c t σ (c y) = (t (TotalSpace.mk' F y (σ y))).2 := by
-  unfold vectorSectionChartReading
-  rw [c.left_inv hy]
+  rw [vectorSectionChartReading_apply, c.left_inv hy]
 
 /-- On a chart overlap the second reading is obtained by applying the fibre coordinate
 change to the first reading in the new base coordinate. -/
@@ -83,6 +91,13 @@ at `c`: the function `y ↦ (e_c (s (φ_c⁻¹ y))).2` on the model space, where
 `e_c = trivializationAt F V c`. -/
 def preferredChartReading (s : ∀ x, V x) (c : M) (y : E) : F :=
   vectorSectionChartReading (chartAt E c) (trivializationAt F V c) s y
+
+variable (E F) in
+/-- The preferred chart reading uses the preferred base chart and bundle trivialization. -/
+theorem preferredChartReading_eq_vectorSectionChartReading (s : ∀ x, V x) (c : M) :
+    preferredChartReading E F s c =
+      vectorSectionChartReading (chartAt E c) (trivializationAt F V c) s :=
+  rfl
 
 variable (E F) in
 theorem preferredChartReading_apply (s : ∀ x, V x) (c : M) (y : E) :
