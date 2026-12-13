@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.EquivariantChains.Shuffle
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.LinearEquiv
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear.Equiv
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Prod.DualLine
 public import TauCeti.LinearAlgebra.Pi.Sum
 public import TauCeti.Topology.ImplicitAtlas.DeformationSpace.Prod

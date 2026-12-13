@@ -136,6 +136,7 @@ theorem orientationModuleEquiv_refl :
 
 /-- **The identification of the orientation lines along a composite** is the composite of the
 identifications. -/
+@[simp]
 theorem orientationModuleEquiv_trans (f : E ≃ₗ[ℝ] F) (g : F ≃ₗ[ℝ] G) :
     (f.trans g).orientationModuleEquiv =
       f.orientationModuleEquiv.trans g.orientationModuleEquiv := by
@@ -194,6 +195,7 @@ def dualOrientationModuleIso (f : E ≃ₗ[ℝ] F) :
 
 /-- The identification of the dual orientation lines composes a functional with the inverse of the
 identification of the orientation lines. -/
+@[simp]
 theorem dualOrientationModuleIso_hom_apply (f : E ≃ₗ[ℝ] F)
     (φ : Dual k (k ⊗[ℤ] orientationModule E)) (y : k ⊗[ℤ] orientationModule F) :
     (f.dualOrientationModuleIso k).hom.hom φ y =
@@ -202,6 +204,7 @@ theorem dualOrientationModuleIso_hom_apply (f : E ≃ₗ[ℝ] F)
 
 /-- The inverse identification of the dual orientation lines composes a functional with the
 identification of the orientation lines. -/
+@[simp]
 theorem dualOrientationModuleIso_inv_apply (f : E ≃ₗ[ℝ] F)
     (φ : Dual k (k ⊗[ℤ] orientationModule F)) (y : k ⊗[ℤ] orientationModule E) :
     (f.dualOrientationModuleIso k).inv.hom φ y =

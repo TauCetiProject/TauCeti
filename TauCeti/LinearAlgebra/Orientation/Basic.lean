@@ -177,6 +177,7 @@ theorem LinearEquiv.mapOrientation_refl (ω : Orientation R M (Fin (finrank R M)
   simp [mapOrientation_apply, Orientation.map_refl, Orientation.reindex_refl]
 
 /-- Transporting along a composite is transporting along each factor. -/
+@[simp]
 theorem LinearEquiv.mapOrientation_trans (f : M ≃ₗ[R] N) (g : N ≃ₗ[R] P)
     (ω : Orientation R M (Fin (finrank R M))) :
     (f.trans g).mapOrientation ω = g.mapOrientation (f.mapOrientation ω) := by
