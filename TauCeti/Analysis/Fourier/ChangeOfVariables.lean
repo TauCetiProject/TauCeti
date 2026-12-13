@@ -337,6 +337,28 @@ theorem eLpNorm_fourierInv_comp_sub_const (f : E → F) (a : E) (p : ℝ≥0∞)
     simp [Real.fourierInv_eq_zero_of_not_integrable hf,
       Real.fourierInv_eq_zero_of_not_integrable hfa]
 
+/-- An invertible affine change of frequency coordinates preserves membership of the inverse
+Fourier transform in `Lᵖ`, including finite-measure support at exponent zero. No integrability
+of the frequency datum is required. -/
+theorem _root_.MeasureTheory.MemLp.fourierInv_comp_affine {f : E → F} {p : ℝ≥0∞}
+    (hf : MemLp (𝓕⁻ f) p volume) (A : E ≃L[ℝ] E) (b : E) :
+    MemLp (𝓕⁻ fun ξ ↦ f (A ξ + b)) p volume := by
+  have hphase : Continuous fun x : E ↦ 𝐞 ⟪-b, x⟫ := by fun_prop
+  have ht : MemLp (𝓕⁻ fun ξ ↦ f (ξ + b)) p volume := by
+    have heq : (𝓕⁻ fun ξ ↦ f (ξ + b)) = fun x ↦ 𝐞 ⟪-b, x⟫ • 𝓕⁻ f x := by
+      simpa only [sub_neg_eq_add] using funext (fourierInv_comp_sub_const f (-b))
+    rw [heq]
+    exact hf.congr_norm (hphase.aestronglyMeasurable.smul hf.aestronglyMeasurable)
+      (.of_forall fun x ↦ (Circle.norm_smul _ _).symm)
+  have heq : (𝓕⁻ fun ξ ↦ f (A ξ + b)) =
+      |LinearMap.det (A : E →ₗ[ℝ] E)|⁻¹ •
+        (𝓕⁻ (fun ξ ↦ f (ξ + b)) ∘ A.symm.adjointEquiv) := by
+    ext x
+    simpa only [Pi.smul_apply, Function.comp_def, ContinuousLinearEquiv.adjointEquiv_apply]
+      using A.fourierInv_comp (fun ξ ↦ f (ξ + b)) x
+  rw [heq]
+  exact (ht.comp_continuousLinearEquiv A.symm.adjointEquiv).const_smul _
+
 /-- Translating and dilating frequency data by `ξ ↦ R⁻¹ • (ξ - a)`, for `R > 0`,
 multiplies the `Lʳ` norm of its inverse Fourier transform by `R ^ (n - n / r)`, where `n` is
 the dimension. -/
