@@ -13,6 +13,7 @@ public import TauCeti.FieldTheory.Finite.Frobenius
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.RingTheory.FiniteType.AlgHom
+import TauCeti.Algebra.WithConv
 
 /-!
 # The `q`-Frobenius on the points of a group scheme over `𝔽_q`
@@ -299,8 +300,6 @@ rational points of each of its closed subgroup schemes. -/
 theorem finite_fixedSubgroup_frobeniusPoints [Algebra.FiniteType K H] [IsDomain A] {n : ℕ}
     (hn : n ≠ 0) : Finite (fixedSubgroup (frobeniusPoints K n (H := H) (A := A))) := by
   have := finite_frobeniusFixedSubalgebra (K := K) (A := A) hn
-  have : Finite (WithConv (H →ₐ[K] frobeniusFixedSubalgebra K A n)) :=
-    Finite.of_injective ofConv ofConv_injective
   exact Finite.of_equiv _ (frobeniusFixedPointsMulEquiv K H A n).toEquiv
 
 /-- **Frobenius-fixed points of a closed subgroup scheme.** For a surjective bialgebra morphism
@@ -478,7 +477,6 @@ theorem mapDomain_rationalPointsMulEquivFixedSubgroupGeometricFrobenius (ψ : H 
 is of finite type. -/
 theorem finite_fixedSubgroup_mapDomain_geometricFrobeniusBialgHom [Algebra.FiniteType K H] :
     Finite (fixedSubgroup (BialgHom.mapDomain (A := k) (geometricFrobeniusBialgHom K k H))) :=
-  have : Finite (WithConv (H →ₐ[K] K)) := .of_equiv _ (WithConv.equiv _).symm
   .of_equiv _ (rationalPointsMulEquivFixedSubgroupGeometricFrobenius K k H).toEquiv
 
 end GeometricFixed
