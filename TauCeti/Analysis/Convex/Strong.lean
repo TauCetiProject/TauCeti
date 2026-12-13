@@ -52,8 +52,9 @@ needed only in a neighbourhood, not continuity of its second derivative.
 
 ## Main results
 
-* `Convex.uniformConcaveOn_zero`, `Convex.strongConcaveOn_zero`: the zero function admits a modulus
-  nonpositive at distances in the set, in particular any nonpositive strong concavity parameter.
+* `Convex.uniformConcaveOn_const_zero`, `Convex.strongConcaveOn_const_zero`: the zero function
+  admits any modulus nonpositive at distances in the set, in particular any nonpositive strong
+  concavity parameter.
 * `TauCeti.uniformConcaveOn_ciInf`: a pointwise infimum preserves a common concavity modulus
   wherever the family is bounded below on the domain.
 * `UniformConcaveOn.apply_norm_sub_nonpos_of_lipschitzWith`: a uniform concavity modulus `ψ` of a
@@ -91,15 +92,16 @@ variable {ψ : ℝ → ℝ} {u L : E → ℝ} {t : ℝ}
 
 /-- On a convex set the zero function has any concavity modulus nonpositive at the distances
 between points of the set. -/
-theorem Convex.uniformConcaveOn_zero (hs : Convex ℝ s)
+theorem Convex.uniformConcaveOn_const_zero (hs : Convex ℝ s)
     (hψ : ∀ x ∈ s, ∀ y ∈ s, ψ ‖x - y‖ ≤ 0) : UniformConcaveOn s ψ 0 := by
   refine ⟨hs, fun x hx y hy a b ha hb _ ↦ ?_⟩
   simpa only [Pi.zero_apply, smul_zero, zero_add] using
     mul_nonpos_of_nonneg_of_nonpos (mul_nonneg ha hb) (hψ x hx y hy)
 
 /-- On a convex set the zero function is strongly concave with any nonpositive parameter. -/
-theorem Convex.strongConcaveOn_zero (hs : Convex ℝ s) (hm : m ≤ 0) : StrongConcaveOn s m 0 :=
-  StrongConcaveOn.mono hm (_root_.strongConcaveOn_zero.mpr (concaveOn_const 0 hs))
+theorem Convex.strongConcaveOn_const_zero (hs : Convex ℝ s) (hm : m ≤ 0) :
+    StrongConcaveOn s m 0 :=
+  StrongConcaveOn.mono hm (strongConcaveOn_zero.mpr (concaveOn_const 0 hs))
 
 /-- Adding a constant preserves a uniform concavity modulus. -/
 theorem UniformConcaveOn.const_add {f : E → ℝ}

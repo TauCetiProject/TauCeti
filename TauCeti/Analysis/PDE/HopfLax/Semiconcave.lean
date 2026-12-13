@@ -103,7 +103,7 @@ theorem _root_.UniformConcaveOn.hopfLax_of_lipschitzWith (hgc : UniformConcaveOn
   · exact hgc.hopfLax hb
   obtain ⟨x₀, h₀⟩ := not_forall.1 hb
   rw [hg.hopfLax_eq_zero_of_not_bddBelow h₀]
-  exact convex_univ.uniformConcaveOn_zero fun x _ y _ ↦
+  exact convex_univ.uniformConcaveOn_const_zero fun x _ y _ ↦
     hgc.apply_norm_sub_nonpos_of_lipschitzWith hg x y
 
 /-- **Semiconcavity from the Lagrangian.** If the Lagrangian has a uniform concavity modulus `ψ`,
@@ -141,7 +141,7 @@ theorem _root_.StrongConvexOn.strongConcaveOn_hopfLax_legendreTransformToReal
     exact (hH.strongConcaveOn_legendreTransformToReal hθ).hopfLax_of_lagrangian ht hb
   obtain ⟨x₀, h₀⟩ := not_forall.1 hb
   rw [hg.hopfLax_eq_zero_of_not_bddBelow h₀]
-  exact convex_univ.strongConcaveOn_zero (neg_nonpos.2 (inv_nonneg.2 (mul_nonneg hθ.le ht)))
+  exact convex_univ.strongConcaveOn_const_zero (neg_nonpos.2 (inv_nonneg.2 (mul_nonneg hθ.le ht)))
 
 end InnerProduct
 

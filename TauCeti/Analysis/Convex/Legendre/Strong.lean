@@ -22,8 +22,8 @@ Legendre transform is semiconcave with constant `θ⁻¹` (in the second case th
 for the Hopf–Lax formula.
 
 In finite dimensions, `H` is continuous and superlinear. Its real Legendre transform has
-`θ⁻¹`-Lipschitz gradient and lies below its tangent paraboloids of curvature `θ⁻¹`; its midpoint
-gap is at most `‖q₁ - q₂‖² / (8θ)`. No differentiability of `H` is required.
+`θ⁻¹`-Lipschitz gradient and lies below its tangent paraboloids of curvature `θ⁻¹`.
+No differentiability of `H` is required.
 
 See L. C. Evans, *Partial Differential Equations*, 2nd ed., §3.3.3, proof of Lemma 4.
 The gradient estimates use the inverse-subgradient characterization in
@@ -82,7 +82,7 @@ theorem _root_.StrongConvexOn.strongConcaveOn_legendreTransformToReal
         not_ne_iff.1 fun hq ↦ h₀ (hH.fenchelConjugate_coe_ne_top_of_ne_top hθ hq q₀),
         EReal.toReal_top]
     rw [funext h0]
-    exact convex_univ.strongConcaveOn_zero (neg_nonpos.2 (inv_nonneg.2 hθ.le))
+    exact convex_univ.strongConcaveOn_const_zero (neg_nonpos.2 (inv_nonneg.2 hθ.le))
   have happrox (q : E) (ε : ℝ) (hε : 0 < ε) :
       ∃ p, legendreTransformToReal H q - ε < ⟪p, q⟫_ℝ - H p := by
     by_contra! h
@@ -140,25 +140,5 @@ theorem _root_.StrongConvexOn.legendreTransformToReal_le_add_inner_add
   rw [Real.coe_toNNReal _ (inv_nonneg.2 hθ.le)] at h
   convert h using 1
   ring
-
-/-- The midpoint gap of the real Legendre transform of a strongly convex Hamiltonian is at
-most `‖p - q‖² / (8θ)`. -/
-theorem _root_.StrongConvexOn.add_div_two_legendreTransformToReal_le
-    (hH : StrongConvexOn univ θ H) (hθ : 0 < θ) (p q : E) :
-    legendreTransformToReal H p / 2 + legendreTransformToReal H q / 2 ≤
-      legendreTransformToReal H ((1 / 2 : ℝ) • (p + q)) + ‖p - q‖ ^ 2 / (8 * θ) := by
-  let m := (1 / 2 : ℝ) • (p + q)
-  have hp := hH.legendreTransformToReal_le_add_inner_add hθ m p
-  have hq := hH.legendreTransformToReal_le_add_inner_add hθ m q
-  have hpm : p - m = (1 / 2 : ℝ) • (p - q) := by dsimp [m]; module
-  have hqm : q - m = -((1 / 2 : ℝ) • (p - q)) := by dsimp [m]; module
-  rw [hpm] at hp
-  rw [hqm] at hq
-  simp only [inner_neg_right, norm_neg, norm_smul, Real.norm_of_nonneg (by norm_num :
-    (0 : ℝ) ≤ 1 / 2)] at hp hq
-  dsimp only [m] at hp hq
-  have hden : ‖p - q‖ ^ 2 / (8 * θ) = ((1 / 2 * ‖p - q‖) ^ 2 / (2 * θ)) := by ring
-  rw [hden]
-  linarith
 
 end TauCeti
