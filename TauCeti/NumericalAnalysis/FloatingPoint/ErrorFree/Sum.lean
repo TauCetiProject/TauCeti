@@ -303,7 +303,7 @@ theorem fastTwoSum_add {rnd : ℝ → ℝ} (h : F.IsRoundToNearest rnd) (hβ : F
     (he : b = 0 ∨ F.exponent b ≤ F.exponent a) :
     (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b := by
   rw [fastTwoSum_def, h.eq_of_mem (h.sub_mem_numbers_of_exponent_le hβ ha hb he),
-    show b - (rnd (a + b) - a) = a + b - rnd (a + b) by ring,
+    sub_sub_eq_add_sub, add_comm b a,
     h.eq_of_mem (h.add_sub_mem_numbers ha hb)]
   ring
 

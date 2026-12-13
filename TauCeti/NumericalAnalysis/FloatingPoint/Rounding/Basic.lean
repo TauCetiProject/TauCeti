@@ -277,9 +277,8 @@ theorem monotone (h : F.IsRoundToNearest rnd) : Monotone rnd := by
 function (with the reflected tie rule). -/
 theorem neg (h : F.IsRoundToNearest rnd) : F.IsRoundToNearest fun x ↦ -rnd (-x) :=
   F.isRoundToNearest_iff.2 fun x ↦ ⟨F.neg_mem_numbers_iff.2 (h.mem_numbers _), fun t ht ↦ by
-    have := h.abs_sub_le (-x) (F.neg_mem_numbers_iff.2 ht)
-    rwa [show rnd (-x) - -x = -(-rnd (-x) - x) by ring, show -t - -x = -(t - x) by ring,
-      abs_neg, abs_neg] at this⟩
+    rw [abs_sub_comm, ← neg_sub_neg, neg_neg]
+    simpa only [neg_sub_neg, abs_sub_comm] using h.abs_sub_le (-x) (F.neg_mem_numbers_iff.2 ht)⟩
 
 /-- A round-to-nearest value not above the input is the greatest extended number not above
 the input. -/
