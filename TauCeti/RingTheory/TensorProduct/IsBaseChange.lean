@@ -49,6 +49,8 @@ The image of a base change map spans its target over the extended scalars, and f
   extension of an under-semiring model.
 * `IsBaseChange.tensorProduct`: a tensor product of base changes is a base change of the tensor
   product.
+* `IsBaseChange.equiv_toLinearMap`: the equivalence `IsBaseChange.equiv` is the induced map
+  `S ⊗[R] M →ₗ[S] N`.
 * `IsBaseChange.liftBaseChange_bijective`, `IsBaseChange.liftBaseChange_injective`: the map
   `S ⊗[R] M →ₗ[S] N` induced by a base change is bijective, in particular injective.
 * `IsBaseChange.iff_liftBaseChange_bijective`: conversely, bijectivity of the induced map
@@ -122,14 +124,18 @@ theorem IsBaseChange.tensorProduct {f : M →ₗ[R] N} {g : M' →ₗ[R] N'}
   | tmul m m' => simp [IsBaseChange.equiv_tmul]
   | add x y hx hy => simp_all [TensorProduct.tmul_add]
 
+/-- The equivalence `hf.equiv : S ⊗[R] M ≃ₗ[S] N` of a base change `f` is the induced `S`-linear
+map `f.liftBaseChange S`, as in Mathlib's `IsTensorProduct.equiv_toLinearMap`. -/
+theorem IsBaseChange.equiv_toLinearMap {f : M →ₗ[R] N} (hf : IsBaseChange S f) :
+    hf.equiv.toLinearMap = f.liftBaseChange S := by
+  ext
+  simp [IsBaseChange.equiv_tmul]
+
 /-- If `f` exhibits `N` as the base change of `M` along `R → S`, then the induced `S`-linear map
 `f.liftBaseChange S : S ⊗[R] M →ₗ[S] N` is bijective, since it is the equivalence `hf.equiv`. -/
 theorem IsBaseChange.liftBaseChange_bijective {f : M →ₗ[R] N} (hf : IsBaseChange S f) :
     Function.Bijective (f.liftBaseChange S) := by
-  have : f.liftBaseChange S = hf.equiv.toLinearMap := by
-    ext
-    simp [IsBaseChange.equiv_tmul]
-  rw [this]
+  rw [← hf.equiv_toLinearMap]
   exact hf.equiv.bijective
 
 /-- A linear map `f` exhibits `N` as the base change of `M` along `R → S` exactly when the induced

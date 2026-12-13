@@ -284,11 +284,11 @@ theorem finrank_range_biprod_d (i j : ι) [Module.Finite F (K.X i)] [Module.Fini
     · rw [reassoc_of% (biprod.inl : K ⟶ K ⊞ L).comm i j,
         inl_f_comp_biprodXIso_trans_biprodIsoProd_hom,
         reassoc_of% inl_f_comp_biprodXIso_trans_biprodIsoProd_hom]
-      ext x <;> simp [map_zero]
+      ext x <;> simp
     · rw [reassoc_of% (biprod.inr : L ⟶ K ⊞ L).comm i j,
         inr_f_comp_biprodXIso_trans_biprodIsoProd_hom,
         reassoc_of% inr_f_comp_biprodXIso_trans_biprodIsoProd_hom]
-      ext x <;> simp [map_zero]
+      ext x <;> simp
   have hrange : (LinearMap.range ((K ⊞ L).d i j).hom).map (e j).toLinearEquiv.toLinearMap =
       (LinearMap.range (K.d i j).hom).prod (LinearMap.range (L.d i j).hom) := by
     rw [← LinearMap.range_comp, ← LinearMap.range_prodMap,

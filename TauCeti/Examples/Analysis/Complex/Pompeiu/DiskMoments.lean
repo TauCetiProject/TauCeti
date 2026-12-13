@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Cycle
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Probability.Distributions.CircularLaw
 
 /-!

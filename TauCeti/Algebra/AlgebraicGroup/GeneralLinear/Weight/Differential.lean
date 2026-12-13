@@ -64,7 +64,7 @@ theorem weightCocharacter_apply_X (w : Fin N → ℤ) (a b : Fin N) :
   rw [pointsMulEquiv_weightCocharacterPoints] at h
   simp only [BialgHom.mapDomain_apply, AlgHom.id_comp, pointsMulEquiv_apply,
     pointToGeneralLinear_apply, BialgHom.coe_toAlgHom, MultiplicativeGroup.pointsMulEquiv_apply,
-    diagGL_apply, weightDiagonalUnits_apply] at h
+    Matrix.GeneralLinearGroup.coe_diagonal_apply_apply, weightDiagonalUnits_apply] at h
   rw [h, ← laurentEval_T (R := R), laurentEval_laurentEvalEquiv_symm, AlgHom.id_apply]
 
 /-- **The differential of the weight cocharacter** `t ↦ diag(t ^ w a)` is the diagonal matrix of
