@@ -18,17 +18,19 @@ inclusion–exclusion over the Minkowski sums of their subfamilies,
 
   `mixedVolume P = ∑_{I ⊆ {0, …, n-1}} (-1)^(n + #I) vol (∑_{i ∈ I} P i)`,
 
-the empty Minkowski sum being `{0}`. It is normalized so that `n` copies of a nonempty convex set
-`P` have mixed volume `n! · vol P` (`mixedVolume_const`); many texts on convex geometry divide by
-`n!`. In this normalization the mixed volume of the Newton polytopes of `n` Laurent polynomials in
-`n` variables is the number of their common zeros on the torus for generic coefficients
-(Bernstein's theorem).
+the empty Minkowski sum being `{0}`, where `vol` is `volume.real`, which sends infinite volumes to
+`0`. It is normalized so that `n` copies of a nonempty convex set `P` have mixed volume `n!` times
+`volume.real P` (`mixedVolume_const`), that is `n!` times the volume of `P` when `P` is bounded;
+many texts on convex geometry divide by `n!`. In this normalization the mixed volume of the Newton
+polytopes of `n` Laurent polynomials in `n` variables is the number of their common zeros on the
+torus for generic coefficients (Bernstein's theorem).
 
 The formula makes sense for arbitrary sets, and symmetry (`mixedVolume_comp_perm`) holds in that
-generality. Its properties as a mixed volume need nonempty convex sets: for `n ≥ 1` and finite point
-sets every Minkowski sum in the formula is null, and with an empty argument every Minkowski sum
-containing it is empty. For `n = 0` the only subfamily is the empty one and the mixed volume of
-the empty family is `vol {0} = 1` (`mixedVolume_fin_zero`).
+generality. Its properties as a mixed volume need nonempty compact convex sets (convex bodies):
+unbounded convex sets can have Minkowski sums of infinite volume, which `volume.real` truncates to
+`0`; for `n ≥ 1` and finite point sets every Minkowski sum in the formula is null; and with an
+empty argument every Minkowski sum containing it is empty. For `n = 0` the only subfamily is the
+empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedVolume_fin_zero`).
 
 ## Main definitions
 
@@ -41,7 +43,7 @@ the empty family is `vol {0} = 1` (`mixedVolume_fin_zero`).
 * `TauCeti.mixedVolume_fin_zero`: the mixed volume of the empty family is `1`.
 * `TauCeti.mixedVolume_comp_perm`: the mixed volume is symmetric in its arguments.
 * `TauCeti.mixedVolume_const`: the mixed volume of `n` copies of a nonempty convex set `P` is
-  `n! · vol P`.
+  `n!` times `volume.real P`.
 
 ## References
 
@@ -69,8 +71,10 @@ theorem Convex.nsmul_eq_smul {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [I
 namespace TauCeti
 
 /-- The mixed volume of `n` subsets of `Fin n → ℝ`, by inclusion–exclusion over the Minkowski sums
-of subfamilies: `∑_I (-1)^(n + #I) vol (∑_{i ∈ I} P i)`, the empty sum being `{0}`. With this
-normalization the mixed volume of `n` copies of a nonempty convex set `P` is `n! · vol P`. -/
+of subfamilies: `∑_I (-1)^(n + #I) volume.real (∑_{i ∈ I} P i)`, the empty sum being `{0}`. With
+this normalization the mixed volume of `n` copies of a nonempty convex set `P` is `n!` times
+`volume.real P`. The mixed-volume properties need convex bodies, since `volume.real` sends infinite
+volumes to `0`. -/
 noncomputable def mixedVolume {n : ℕ} (P : Fin n → Set (Fin n → ℝ)) : ℝ :=
   ∑ I : Finset (Fin n), (-1 : ℝ) ^ (n + #I) * volume.real (∑ i ∈ I, P i)
 
@@ -93,7 +97,7 @@ theorem mixedVolume_comp_perm {n : ℕ} (P : Fin n → Set (Fin n → ℝ)) (σ 
     simp [Equiv.finsetCongr_apply, Finset.sum_map]
 
 /-- **The diagonal of the mixed volume.** The mixed volume of `n` copies of a nonempty convex set
-`P` is `n!` times its volume. -/
+`P` is `n!` times `volume.real P`, which is its volume when `P` is bounded. -/
 theorem mixedVolume_const {n : ℕ} {P : Set (Fin n → ℝ)} (hP : Convex ℝ P) (hne : P.Nonempty) :
     mixedVolume (fun _ : Fin n => P) = n.factorial * volume.real P := by
   -- Polarizing `(t₁, …, tₙ) ↦ t₁ ⋯ tₙ` at `(1, …, 1)` gives `n! = ∑_I (-1)^(n + #I) #I^n`.
