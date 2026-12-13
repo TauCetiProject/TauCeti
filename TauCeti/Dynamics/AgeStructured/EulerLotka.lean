@@ -182,14 +182,15 @@ theorem tsum_mul_inv_pow_lt_tsum_mul_inv (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0)
     · exact mul_le_mul_of_nonneg_left (inv_anti₀ hx0 (le_self_pow₀ hx.le hs)) (hk s)
   · exact mul_lt_mul_of_pos_left (inv_strictAnti₀ hx0 (lt_self_pow₀ hx hs₀)) hks₀
 
-/-- If `k` is nonnegative and summable with `k 0 = 0`, some age `s ≥ 2` has `0 < k s`,
-`0 < x < 1`, and the series `∑ k s * (x ^ s)⁻¹` converges, then
-`(∑' s, k s) * x⁻¹ < ∑' s, k s * (x ^ s)⁻¹`. -/
-theorem tsum_mul_inv_lt_tsum_mul_inv_pow (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0) (hR : Summable k)
+/-- If `k` is nonnegative with `k 0 = 0`, some age `s ≥ 2` has `0 < k s`, `0 < x < 1`, and
+the series `∑ k s * (x ^ s)⁻¹` converges, then `(∑' s, k s) * x⁻¹ < ∑' s, k s * (x ^ s)⁻¹`. -/
+theorem tsum_mul_inv_lt_tsum_mul_inv_pow (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0)
     (hs : ∃ s, 2 ≤ s ∧ 0 < k s) {x : ℝ} (hx0 : 0 < x) (hx : x < 1)
     (hsx : Summable fun s => k s * (x ^ s)⁻¹) :
     (∑' s, k s) * x⁻¹ < ∑' s, k s * (x ^ s)⁻¹ := by
   obtain ⟨s₀, hs₀, hks₀⟩ := hs
+  have hR : Summable k := Summable.of_nonneg_of_le hk (fun s => le_mul_of_one_le_right (hk s)
+    ((one_le_inv₀ (pow_pos hx0 s)).2 (pow_le_one₀ hx0.le hx.le))) hsx
   rw [← tsum_mul_right]
   refine Summable.tsum_lt_tsum (i := s₀) (fun s => ?_) ?_ (hR.mul_right x⁻¹) hsx
   · rcases eq_or_ne s 0 with rfl | hs
@@ -230,7 +231,7 @@ theorem eulerLotka_root_compare (hk : ∀ s, 0 ≤ k s) (hk0 : k 0 = 0) (hR : Su
     by_contra hle
     have hRD : ∑' s, k s ∈ {y | 0 < y ∧ Summable fun s => k s * (y ^ s)⁻¹} :=
       ⟨hR0, summable_mul_inv_pow_of_le hρ (not_lt.1 hle) hEL.summable⟩
-    have hF := tsum_mul_inv_lt_tsum_mul_inv_pow hk hk0 hR ⟨s₀, hs₀, hks₀⟩ hR0 hR1 hRD.2
+    have hF := tsum_mul_inv_lt_tsum_mul_inv_pow hk hk0 ⟨s₀, hs₀, hks₀⟩ hR0 hR1 hRD.2
     rw [mul_inv_cancel₀ hR0.ne', ← hEL.tsum_eq] at hF
     exact hle ((hanti.lt_iff_gt hρD hRD).1 hF)
 
