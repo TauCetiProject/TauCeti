@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Submodule.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Multiplicative indicators on finite adeles
@@ -21,6 +22,12 @@ Applied to `0` on the complement of a set `S` of places, it gives the idempotent
 elsewhere. Multiplying by it keeps the components on `S` and kills the others, so it cuts objects
 over the finite adeles (for instance invertible matrices, through `IsIdempotentElem.cutGL`) into
 their parts at the places of `S` and away from `S`.
+
+On a module over the integral finite adeles, the indicator of `S` fixes every vector that the
+indicator of `Sᶜ` kills (`IsDedekindDomain.FiniteAdeleRing.indicatorOne_smul_eq_self`). On a
+module on which `indicatorOne {v}ᶜ` acts by zero, so that the module lives at the single place
+`v`, every element of the Dedekind domain outside `v` acts bijectively
+(`IsDedekindDomain.FiniteAdeleRing.algebraMap_smul_bijective`).
 -/
 
 public noncomputable section
@@ -126,6 +133,19 @@ theorem indicatorOne_mul_indicatorOne (S T : Set (HeightOneSpectrum R)) :
   simpa [indicatorOne_apply, Set.indicator_apply] using
     (congrFun (Set.inter_indicator_one (M₀ := v.adicCompletion K) (s := S) (t := T)) v).symm
 
+/-- The indicators of disjoint sets of places are orthogonal: `e_S e_T = 0`. -/
+theorem indicatorOne_mul_indicatorOne_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) : indicatorOne (K := K) S * indicatorOne T = 0 := by
+  rw [indicatorOne_mul_indicatorOne, h.inter_eq, indicatorOne_empty]
+
+/-- The indicator of the union of disjoint sets of places is the sum of their indicators. -/
+theorem indicatorOne_union_of_disjoint {S T : Set (HeightOneSpectrum R)} (h : Disjoint S T) :
+    indicatorOne (K := K) (S ∪ T) = indicatorOne S + indicatorOne T := by
+  refine ext K fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · simp [hv, Set.disjoint_left.1 h hv]
+  · by_cases hv' : v ∈ T <;> simp [hv, hv']
+
 /-- The indicator of a set of places is idempotent. -/
 @[simp]
 theorem isIdempotentElem_indicatorOne (S : Set (HeightOneSpectrum R)) :
@@ -149,6 +169,17 @@ theorem indicatorOne_mem_integralAdeles (S : Set (HeightOneSpectrum R)) :
     indicatorOne (K := K) S ∈ integralAdeles R K :=
   mulIndicator_mem_integralAdeles.2 fun _ _ ↦ zero_mem _
 
+/-- Cutting an adele to `S` is integral exactly when its components on `S` are integral. -/
+theorem indicatorOne_mul_mem_integralAdeles_iff (S : Set (HeightOneSpectrum R))
+    (a : 𝔸ᶠ[R, K]) : indicatorOne S * a ∈ integralAdeles R K ↔
+      ∀ v ∈ S, a v ∈ v.adicCompletionIntegers K := by
+  have h : indicatorOne S * a + indicatorOne Sᶜ = mulIndicator S a := by
+    refine ext K fun v ↦ ?_
+    by_cases hv : v ∈ S <;> simp [hv, add_apply, mul_apply]
+  rw [← mulIndicator_mem_integralAdeles, ← h]
+  exact ⟨fun ha ↦ add_mem ha (indicatorOne_mem_integralAdeles _), fun ha ↦ by
+    simpa only [add_sub_cancel_right] using sub_mem ha (indicatorOne_mem_integralAdeles Sᶜ)⟩
+
 /-- **Membership splits along a set of places.** A vector of a module over the finite adeles lies
 in a submodule over the integral finite adeles if and only if its part `e_S • y` at the places of
 `S` and its part `e_{Sᶜ} • y` away from `S` do. -/
@@ -160,5 +191,59 @@ theorem mem_iff_indicatorOne_smul_mem_and_indicatorOne_compl_smul_mem
     one_sub_indicatorOne] using
     L.mem_iff_smul_mem_and_one_sub_smul_mem
       (⟨_, indicatorOne_mem_integralAdeles S⟩ : integralAdeles R K)
+
+section Module
+
+variable {Q : Type*} [AddCommMonoid Q] [Module (integralAdeles R K) Q]
+
+/-- On a module `Q` over the integral finite adeles `Ô`, the indicator of a set `S` of places
+fixes every `q` that the indicator of `Sᶜ` kills. -/
+theorem indicatorOne_smul_eq_self {S : Set (HeightOneSpectrum R)} {q : Q}
+    (h_kill : (⟨indicatorOne Sᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0) :
+    (⟨indicatorOne S, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = q := by
+  -- `e_{Sᶜ} = 1 - e_S` in `Ô`, so `e_S q = e_S q + (1 - e_S) q = q`.
+  have h_compl : (⟨indicatorOne Sᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) =
+      1 - ⟨indicatorOne S, indicatorOne_mem_integralAdeles _⟩ :=
+    Subtype.ext (one_sub_indicatorOne (K := K) S).symm
+  rw [h_compl] at h_kill
+  rw [← add_zero (_ • q), ← h_kill, smul_add_one_sub_smul]
+
+/-- On a module `Q` over the integral finite adeles `Ô` on which the indicator of the places other
+than `v` acts by zero, every `r ∉ v` acts bijectively. -/
+theorem algebraMap_smul_bijective {v : HeightOneSpectrum R} {r : R} (hr : r ∉ v.asIdeal)
+    (h_kill : ∀ q : Q,
+      (⟨indicatorOne {v}ᶜ, indicatorOne_mem_integralAdeles _⟩ : integralAdeles R K) • q = 0) :
+    Function.Bijective fun q : Q ↦ algebraMap R (integralAdeles R K) r • q := by
+  have hrK : algebraMap R K r ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).2 fun h ↦ hr (h ▸ v.asIdeal.zero_mem)
+  -- `x` has component `r⁻¹` at `v` and `0` elsewhere; it is integral as `r` is a unit at `v`.
+  set x := indicatorOne (K := K) {v} * algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹
+    with hx_def
+  have hx : x ∈ integralAdeles R K := by
+    refine mem_integralAdeles.2 fun w ↦ ?_
+    obtain rfl | hw := eq_or_ne w v
+    · rw [mul_apply, indicatorOne_apply_of_mem rfl, one_mul]
+      refine (HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff _ _).2
+        ((map_inv₀ (w.valuation K) _).trans ?_).le
+      rw [HeightOneSpectrum.valuation_of_algebraMap,
+        HeightOneSpectrum.intValuation_eq_one_iff.2 hr, inv_one]
+    · rw [mul_apply, indicatorOne_apply_of_notMem hw, zero_mul]
+      exact zero_mem _
+  have hx_mul : (⟨x, hx⟩ : integralAdeles R K) * algebraMap R _ r =
+      ⟨indicatorOne {v}, indicatorOne_mem_integralAdeles _⟩ :=
+    Subtype.ext <| by
+      simp [hx_def, IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K], mul_assoc, ← map_mul, hrK]
+  -- Every `q` equals its part at `v`, which is `x (r q) = r (x q)`.
+  have h_self (q : Q) :
+      (⟨x, hx⟩ : integralAdeles R K) • algebraMap R (integralAdeles R K) r • q = q := by
+    rw [← mul_smul, hx_mul, indicatorOne_smul_eq_self (h_kill q)]
+  refine ⟨fun q₁ q₂ h ↦ ?_, fun q ↦ ⟨(⟨x, hx⟩ : integralAdeles R K) • q, ?_⟩⟩
+  · rw [← h_self q₁, ← h_self q₂]
+    exact congrArg ((⟨x, hx⟩ : integralAdeles R K) • ·) h
+  · dsimp only
+    rw [smul_comm]
+    exact h_self q
+
+end Module
 
 end IsDedekindDomain.FiniteAdeleRing

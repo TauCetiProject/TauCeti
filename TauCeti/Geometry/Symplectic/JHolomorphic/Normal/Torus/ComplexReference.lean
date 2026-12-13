@@ -103,14 +103,26 @@ theorem isComplexLinearMap_torusCauchyRiemannSobolevL :
 
 variable {μ : ℂ ⧸ Λ → ℂ} (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
 
-/-- **The normal operator is a compact perturbation of the reference.** For `p < ∞`, the
-realization of `∂bar + ν + μ conj` is that of `∂bar + ν` plus a compact operator, the zeroth-order
-term `σ ↦ μ conj σ dzbar` (`TauCeti.IsRealCauchyRiemannOperator.isCompactOperator_sobolevL_sub`). -/
-theorem isCompactOperator_torusCauchyRiemannSobolevL_sub (hp_top : p ≠ ⊤) :
+/-- **Normal operators differ by compact operators.** For `p < ∞`, the realizations of
+`∂bar + ν + μ conj` and `∂bar + ν' + μ' conj` differ by a compact operator, the difference of the
+zeroth-order terms (`TauCeti.IsRealCauchyRiemannOperator.isCompactOperator_sobolevL_sub`). For
+instance the normal operator is a compact perturbation of `∂bar`. -/
+theorem isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL
+    {ν' μ' : ℂ ⧸ Λ → ℂ} (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν')
+    (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (hp_top : p ≠ ⊤) :
     IsCompactOperator ⇑(torusCauchyRiemannSobolevL A hν hμ p -
-      torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) := by
+      torusCauchyRiemannSobolevL A hν' hμ' p) := by
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.isCompactOperator_sobolevL_sub A _ _ _ _ volume hp_top
+
+/-- **The normal operator is a compact perturbation of the reference.** For `p < ∞`, the
+realization of `∂bar + ν + μ conj` is that of `∂bar + ν` plus a compact operator, the zeroth-order
+term `σ ↦ μ conj σ dzbar`. -/
+theorem isCompactOperator_torusCauchyRiemannSobolevL_sub (hp_top : p ≠ ⊤) :
+    IsCompactOperator ⇑(torusCauchyRiemannSobolevL A hν hμ p -
+      torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) :=
+  isCompactOperator_torusCauchyRiemannSobolevL_sub_torusCauchyRiemannSobolevL A hν p hμ hν
+    contMDiff_const hp_top
 
 end Sobolev
 

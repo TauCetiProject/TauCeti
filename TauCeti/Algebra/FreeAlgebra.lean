@@ -18,7 +18,11 @@ multiplication step only has to handle a generator on the left. This is the form
 statements about an operator defined by its action on a generator times an arbitrary element, such
 as a bilinear form `B` determined by `B (ι x * y) z = B y (D z)` for some operator `D`.
 
-This file also records that the constant term `FreeAlgebra.algebraMapInv` vanishes on generators.
+This file also records that the constant term `FreeAlgebra.algebraMapInv` vanishes on generators
+and is unchanged by relabelling the generators, and that an algebra map composed with
+`FreeAlgebra.lift R f` is the lift of the composite (`FreeAlgebra.comp_lift`,
+`FreeAlgebra.hom_map_lift`), as for free monoids: evaluating a noncommutative polynomial and then
+applying an algebra map is evaluating it at the images.
 -/
 
 public section
@@ -48,5 +52,23 @@ theorem induction_ι_mul {motive : FreeAlgebra R X → Prop} (one : motive 1)
 @[simp]
 theorem algebraMapInv_ι (x : X) : algebraMapInv (ι R x) = 0 :=
   lift_ι_apply _ _
+
+/-- Relabelling the generators along a map `f : X → Y` does not change the constant term. -/
+@[simp]
+theorem algebraMapInv_lift_ι_comp {Y : Type*} (f : X → Y) (x : FreeAlgebra R X) :
+    algebraMapInv (lift R (ι R ∘ f) x) = algebraMapInv x :=
+  DFunLike.congr_fun (show algebraMapInv.comp (lift R (ι R ∘ f)) = algebraMapInv by ext; simp) x
+
+variable {A B : Type*} [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+
+/-- An algebra map composed with the lift of `f` is the lift of the composite. -/
+theorem comp_lift (g : A →ₐ[R] B) (f : X → A) : g.comp (lift R f) = lift R (g ∘ f) := by
+  ext
+  simp
+
+/-- Applying an algebra map to the evaluation of `x` at `f` is evaluating `x` at the composite. -/
+theorem hom_map_lift (g : A →ₐ[R] B) (f : X → A) (x : FreeAlgebra R X) :
+    g (lift R f x) = lift R (g ∘ f) x :=
+  DFunLike.congr_fun (comp_lift g f) x
 
 end FreeAlgebra

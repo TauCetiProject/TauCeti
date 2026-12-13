@@ -26,6 +26,8 @@ of differentiable functions to `𝕜[ε]`, attached to the tangent vector `v` at
 * `TauCeti.jetDualNumber_mul`, `TauCeti.jetDualNumber_add`, `TauCeti.jetDualNumber_pow`,
   `TauCeti.jetDualNumber_const`: the expansion is compatible with the ring operations, on
   functions differentiable at `w`.
+* `TauCeti.inl_eq_jetDualNumber_iff`: the expansion has no `ε` term exactly when the derivative
+  vanishes in the direction.
 * `Filter.EventuallyEq.jetDualNumber_eq`: the expansion only depends on the germ of `g` at `w`.
 * `TauCeti.jetDualNumber_comp`: the chain rule.
 -/
@@ -63,6 +65,11 @@ theorem snd_jetDualNumber (g : P → 𝕜) (w v : P) :
 @[simp]
 theorem jetDualNumber_zero_right (g : P → 𝕜) (w : P) : jetDualNumber g w 0 = inl (g w) := by
   ext <;> simp
+
+/-- The first-order expansion has no `ε` term exactly when the derivative vanishes in the
+direction. -/
+theorem inl_eq_jetDualNumber_iff : inl (g w) = jetDualNumber g w v ↔ fderiv 𝕜 g w v = 0 := by
+  simp [TrivSqZeroExt.ext_iff, eq_comm]
 
 /-- The first-order expansion of a constant function is the constant. -/
 @[simp]

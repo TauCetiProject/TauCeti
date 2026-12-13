@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.End
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -55,9 +57,8 @@ of `D_v` at `s ≤ -T₀ - 1` are both the rotated field of `D_v` at `s = -T₀ 
 an essential bound on the coefficient field along `w_R`, these are packaged as
 `exists_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued`, in the namespace
 `TauCeti.SymplecticForm`. The rotation is invertible, so it changes neither the Fredholm property
-nor the index of `D_v` (`TauCeti.isFredholm_jetOperator_comp_comp`,
-`TauCeti.index_jetOperator_comp_comp`). Hence if `D_u` and `D_v` are Fredholm, then for every large
-`R` so is `D_{w_R}`, and
+nor the index of `D_v` (`TauCeti.Floer.isFredholm_and_index_jetOperator_endModelRotation_comp`).
+Hence if `D_u` and `D_v` are Fredholm, then for every large `R` so is `D_{w_R}`, and
 `ind D_{w_R} = ind D_u + ind D_v`
 (`eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_continuation`, in the
 namespace `TauCeti.SymplecticForm`).
@@ -285,8 +286,9 @@ private theorem memLp_and_ae_norm_floerConformalJetCoeff_preglueEnd_continuation
   · have hζ : 0 < ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2).1 := by
       dsimp only; linarith
     rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
-    refine (norm_le_two_mul_norm_comp_transferCoeff_one q
-      ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) _).trans ?_
+    refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
+      (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
+        ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)) _).trans ?_
     rw [ω.floerConformalJetCoeff_pairOfPantsContinuationPerturbation_preglueEnd_comp_transferCoeff
       (hG q) (hH q) hGq hHq hT₀ hJeq hvp hux hvx hR (by dsimp only; linarith)
       ((hw.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
@@ -511,21 +513,15 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
       (Jq := fun t _ ↦ Jq t)
       (contDiff_uncurry_continuationHomotopy (contDiff_uncurry_positiveEndHamiltonian (hGs q))
         (contDiff_uncurry_positiveEndHamiltonian (hHs q))) (hJq.comp contDiff_fst) hv hvB
-  -- The rotation `r⁻¹ (a + b J_q(t))` is invertible, so rotating `D_v` keeps it Fredholm of the
-  -- same index.
-  have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q Jq ζ).comp (endModelRotation q (fun t ↦ -Jq t) ζ) =
-        ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ
-  have hG'G : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q (fun t ↦ -Jq t) ζ).comp (endModelRotation q Jq ζ) =
-        ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ
   rw [floerConformalSobolevOperator_def] at hDu
   rw [floerSobolevOperator_def] at hDv
+  -- The rotation `r⁻¹ (a + b J_q(t))` is invertible, so rotating `D_v` keeps it Fredholm of the
+  -- same index.
+  obtain ⟨hDv', hindv⟩ :=
+    isFredholm_and_index_jetOperator_endModelRotation_comp q hRot hRot' hFv hDv
   -- The index additivity of the linear gluing at the end `q`, with no error term.
   obtain ⟨δ, hδ, R₀, hglue⟩ := exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq q
-    hM hN hMG hNG hDu (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
+    hM hN hMG hNG hDu hDv' B
   filter_upwards [hglued, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   obtain ⟨hF, hind⟩ := hglue R hR _ hM' hM'B
     ((ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet).mono fun z hz hzR ↦ by
@@ -534,7 +530,7 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
     (.of_forall fun ζ hζR ↦ by
       rw [hend ζ hζR, sub_self, norm_zero]
       exact hδ.le)
-  rw [index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G] at hind
+  rw [hindv] at hind
   simp only [floerConformalSobolevOperator_def, floerSobolevOperator_def]
   exact ⟨hF, hind⟩
 

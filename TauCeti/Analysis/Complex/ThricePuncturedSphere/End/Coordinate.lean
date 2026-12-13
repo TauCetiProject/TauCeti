@@ -37,7 +37,9 @@ of it are smooth (`Puncture.contMDiffAt_comp_im_endCoord`). The angular one-form
 is `v ↦ Im (v / (-2π (w - c_q)))` (`Puncture.endAngularForm`), and it pulls back to `dt`
 along the end lift (`Puncture.endAngularForm_cylindricalEndLift`).
 The circle `s = x` of the end `q` has radius `‖b_q‖ exp (-2πx)` about `c_q`
-(`Puncture.endRadius`), decreasing in `x` (`Puncture.strictAnti_endRadius`).
+(`Puncture.endRadius`), decreasing in `x` (`Puncture.strictAnti_endRadius`), and the points of
+the end at one angle lie on one ray from `c_q`
+(`Puncture.cylindricalEndLift_sub_endCenter_eq_exp_mul`).
 The closed annulus `2 exp (2πr) ≤ ‖w‖ ≤ 2 exp (2πR)` is the image of the part `-R ≤ s ≤ -r`,
 `t ∈ [-1/2, 1/2)` of the end at `∞` (`Puncture.exists_cylindricalEndLift_inf_eq`).
 
@@ -303,6 +305,19 @@ theorem norm_cylindricalEndLift_sub_endCenter (q : Puncture) (z : ℂ) :
     ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re := by
   rw [cylindricalEndLift_eq, add_sub_cancel_left, norm_mul, Complex.norm_exp, endRadius_def]
   simp
+
+/-- **The points of an end at one angle lie on one ray from its center.** About the center of the
+end, the end lift at height `y` is `exp (2π (x - y))` times the end lift at height `x`, at the same
+angle `t`. -/
+theorem cylindricalEndLift_sub_endCenter_eq_exp_mul (q : Puncture) (x y t : ℝ) :
+    q.cylindricalEndLift (y + t * Complex.I) - q.endCenter =
+      (Real.exp (2 * π * (x - y)) : ℂ) *
+        (q.cylindricalEndLift (x + t * Complex.I) - q.endCenter) := by
+  simp only [cylindricalEndLift_eq, add_sub_cancel_left, Complex.ofReal_exp]
+  rw [mul_left_comm, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
 
 theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < q.endRadius x :=
   mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)

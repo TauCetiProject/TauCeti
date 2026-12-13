@@ -148,13 +148,9 @@ theorem isSolvableRadicalCandidate_centerDefiningIdeal
     (DiagonalizableGroup.geometricallyConnected_coordinateRing k G)
   have hr := (geometricallyReducedCommHopfAlgProperty k).prop_of_iso e.symm
     (DiagonalizableGroup.geometricallyReduced_coordinateRing k G)
-  let _ : Coalgebra.IsCocomm k (FiniteTypeCommHopfAlgCat.quotient H I) :=
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isCocomm_quotient
-  exact HopfIdeal.IsSolvableRadicalCandidate.mk
-    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal hc
+  exact (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isSolvableRadicalCandidate hc
     ((smoothCommHopfAlgProperty_iff _).mp
       (smoothCommHopfAlgProperty_of_geometricallyReduced k _ hr))
-    (geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _)
 
 /-- Every connected normal smooth geometrically solvable closed subgroup of `GLₙ` is
 contained in the scalar center. This holds over arbitrary, possibly imperfect, fields. -/

@@ -49,7 +49,12 @@ with the boundary condition.
   bijective exactly when both restrictions are
   (`ContinuousLinearMap.bijective_iff_bijective_restrictEigenspace_one_and_neg_one`), and both
   restrictions have finite-dimensional kernels and cokernels when the operator does
-  (`ContinuousLinearMap.finiteDimensional_restrictEigenspace`).
+  (`ContinuousLinearMap.finiteDimensional_restrictEigenspace`), whose dimensions add up to those
+  of the operator (`ContinuousLinearMap.finrank_ker_eq_finrank_ker_restrictEigenspace_add`,
+  `ContinuousLinearMap.finrank_coker_eq_finrank_coker_restrictEigenspace_add`). If injective maps
+  onto the `1`-eigenspaces conjugate an operator `T₀` with the kernel and cokernel dimensions of
+  `T` to `T`, the restriction of `T` to the `-1`-eigenspaces is bijective
+  (`ContinuousLinearMap.bijective_restrictEigenspace_neg_one_of_comp_eq`).
 * `ContinuousLinearMap.eigenspaceNegEquiv`: a map `J` with `J² = -1` anticommuting with `σ`
   identifies the `μ`- and `-μ`-eigenspaces of `σ`, and
   `ContinuousLinearMap.restrictEigenspace_comp_eigenspaceNegEquiv` intertwines the restrictions.
@@ -238,6 +243,36 @@ theorem bijective_iff_bijective_restrictEigenspace_one_and_neg_one (T : X →L[�
   rw [← (equivEigenspaceProd σY hσY).bijective.of_comp_iff', h,
     Function.Bijective.of_comp_iff _ (equivEigenspaceProd σX hσX).bijective, Prod.map_bijective]
 
+/-- The kernel of an operator intertwining the involutions has the total dimension of the kernels
+of its restrictions to the `1`- and `-1`-eigenspaces, when these are finite-dimensional, since
+splitting conjugates it to their product. -/
+theorem finrank_ker_eq_finrank_ker_restrictEigenspace_add (T : X →L[𝕜] Y) {σX : X →L[𝕜] X}
+    {σY : Y →L[𝕜] Y} (hσX : Function.Involutive σX) (hσY : Function.Involutive σY)
+    (hT : T.comp σX = σY.comp T) [FiniteDimensional 𝕜 (T.restrictEigenspace hT 1).ker]
+    [FiniteDimensional 𝕜 (T.restrictEigenspace hT (-1)).ker] :
+    finrank 𝕜 T.ker = finrank 𝕜 (T.restrictEigenspace hT 1).ker +
+      finrank 𝕜 (T.restrictEigenspace hT (-1)).ker := by
+  have hconj := congr(toLinearMap $(equivEigenspaceProd_comp T hσX hσY hT))
+  simp only [toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap] at hconj
+  rw [(LinearMap.kerEquivOfComp _ _ hconj).finrank_eq, coe_prodMap,
+    (LinearMap.kerProdMapEquiv _ _).finrank_eq, finrank_prod]
+
+/-- The cokernel of an operator intertwining the involutions has the total dimension of the
+cokernels of its restrictions to the `1`- and `-1`-eigenspaces, when these are finite-dimensional,
+since splitting conjugates it to their product. -/
+theorem finrank_coker_eq_finrank_coker_restrictEigenspace_add (T : X →L[𝕜] Y) {σX : X →L[𝕜] X}
+    {σY : Y →L[𝕜] Y} (hσX : Function.Involutive σX) (hσY : Function.Involutive σY)
+    (hT : T.comp σX = σY.comp T)
+    [FiniteDimensional 𝕜 (eigenspace (σY : End 𝕜 Y) 1 ⧸ (T.restrictEigenspace hT 1).range)]
+    [FiniteDimensional 𝕜 (eigenspace (σY : End 𝕜 Y) (-1) ⧸ (T.restrictEigenspace hT (-1)).range)] :
+    finrank 𝕜 (Y ⧸ T.range) =
+      finrank 𝕜 (eigenspace (σY : End 𝕜 Y) 1 ⧸ (T.restrictEigenspace hT 1).range) +
+        finrank 𝕜 (eigenspace (σY : End 𝕜 Y) (-1) ⧸ (T.restrictEigenspace hT (-1)).range) := by
+  have hconj := congr(toLinearMap $(equivEigenspaceProd_comp T hσX hσY hT))
+  simp only [toLinearMap_comp, ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap] at hconj
+  rw [(LinearMap.cokerEquivOfComp _ _ hconj).finrank_eq, coe_prodMap,
+    (LinearMap.cokerProdMapEquiv _ _).finrank_eq, finrank_prod]
+
 /-- The restrictions to the `1`- and `-1`-eigenspaces of an operator intertwining the involutions
 have finite-dimensional kernels and cokernels when the operator does, since splitting conjugates
 it to their product. -/
@@ -258,6 +293,35 @@ theorem finiteDimensional_restrictEigenspace (T : X →L[𝕜] Y) {σX : X →L[
     Module.Finite.of_surjective (hM := hker) _ LinearMap.snd_surjective,
     Module.Finite.of_surjective (hM := hcoker) _ LinearMap.fst_surjective,
     Module.Finite.of_surjective (hM := hcoker) _ LinearMap.snd_surjective⟩
+
+/-- **The anti-invariant part of an operator with the kernel and cokernel of its invariant part.**
+Let `T` intertwine the involutions `σX` and `σY`, with finite-dimensional kernel and cokernel, and
+let `P` and `Q` be injective operators onto the `1`-eigenspaces which conjugate an operator `T₀` to
+`T`. If the kernels of `T` and `T₀` have the same dimension, and so do their cokernels, then the
+restriction of `T` to the `-1`-eigenspaces is bijective: its kernel and cokernel account for the
+difference between those of `T` and of its restriction to the `1`-eigenspaces, which are those of
+`T₀`. On a cover whose deck transformations determine the involution, with `P` and `Q` the
+pullbacks, this says that an operator with the kernel and cokernel dimensions of the operator
+downstairs is bijective on the sections that are not pulled back. -/
+theorem bijective_restrictEigenspace_neg_one_of_comp_eq (T : X →L[𝕜] Y) {σX : X →L[𝕜] X}
+    {σY : Y →L[𝕜] Y} (hσX : Function.Involutive σX) (hσY : Function.Involutive σY)
+    (hT : T.comp σX = σY.comp T) [FiniteDimensional 𝕜 T.ker] [FiniteDimensional 𝕜 (Y ⧸ T.range)]
+    {X₀ Y₀ : Type*} [AddCommGroup X₀] [Module 𝕜 X₀] [TopologicalSpace X₀] [AddCommGroup Y₀]
+    [Module 𝕜 Y₀] [TopologicalSpace Y₀] {T₀ : X₀ →L[𝕜] Y₀} {P : X₀ →L[𝕜] X} {Q : Y₀ →L[𝕜] Y}
+    (hP : Function.Injective P) (hQ : Function.Injective Q)
+    (hPr : LinearMap.range (P : X₀ →ₗ[𝕜] X) = eigenspace (σX : End 𝕜 X) 1)
+    (hQr : LinearMap.range (Q : Y₀ →ₗ[𝕜] Y) = eigenspace (σY : End 𝕜 Y) 1)
+    (hTP : T.comp P = Q.comp T₀) (hker : finrank 𝕜 T.ker = finrank 𝕜 T₀.ker)
+    (hcoker : finrank 𝕜 (Y ⧸ T.range) = finrank 𝕜 (Y₀ ⧸ T₀.range)) :
+    Function.Bijective (T.restrictEigenspace hT (-1)) := by
+  obtain ⟨_, _, _, _⟩ := T.finiteDimensional_restrictEigenspace hσX hσY hT
+  have h₁ := finrank_ker_eq_finrank_ker_restrictEigenspace_add T hσX hσY hT
+  have h₂ := finrank_coker_eq_finrank_coker_restrictEigenspace_add T hσX hσY hT
+  rw [finrank_ker_restrictEigenspace_eq_of_comp_eq hT hP hQ hPr hQr hTP] at h₁
+  rw [finrank_coker_restrictEigenspace_eq_of_comp_eq hT hP hQ hPr hQr hTP] at h₂
+  refine ⟨LinearMap.ker_eq_bot.1 (Submodule.finrank_eq_zero.1 (by omega)), ?_⟩
+  rw [← coe_coe, ← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff]
+  exact (Module.finrank_zero_iff (R := 𝕜)).1 (by omega)
 
 end Involution
 

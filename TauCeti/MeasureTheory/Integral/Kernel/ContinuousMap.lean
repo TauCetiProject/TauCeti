@@ -43,6 +43,9 @@ compactness is what makes the Riesz–Fredholm theory apply to them.
   operator on `C(G, 𝕜)`, with the norm above.
 * `TauCeti.isCompactOperator_of_continuousKernel`: an integral operator with a continuous kernel
   is compact.
+* `TauCeti.exists_isCompactOperator_of_tendsto_integral_norm_sub`: a kernel whose sections are
+  approximated in `L¹(μ)`, uniformly in `x`, by continuous kernels is the kernel of a compact
+  operator, the limit in operator norm of the operators of the continuous kernels.
 
 The lower bound for the norm tests the operator at a point `x` on the continuous functions
 `y ↦ conj k(x, y) / max (|k(x, y)|, ε)`, which have sup norm at most `1`, and lets `ε → 0`; no
@@ -51,8 +54,8 @@ ball is bounded and equicontinuous because `x ↦ k(x, ·)` is continuous for th
 
 ## References
 
-* R. Kress, *Linear Integral Equations*, 3rd ed., Springer 2014, Theorem 2.13 (the norm) and
-  Theorem 2.27 (compactness).
+* R. Kress, *Linear Integral Equations*, 3rd ed., Springer 2014, Theorem 2.13 (the norm),
+  Theorem 2.27 (compactness) and the proof of Theorem 2.29 (approximation by continuous kernels).
 -/
 
 public section
@@ -245,5 +248,61 @@ theorem isCompactOperator_of_continuousKernel (k : C(G × G, 𝕜)) {A : C(G, �
     gcongr
     rw [dist_eq_norm, ← sub_mul, dist_eq_norm (k.curry x₀)]
     exact (norm_mul_le _ _).trans (mul_le_of_le_one_right dist_nonneg hφ)
+
+/-- **Kernels approximable by continuous kernels define compact operators.** Let `k` be a kernel
+with integrable sections `k x`, and let `kₙ` be continuous kernels with
+`∫ |k(x, y) - kₙ(x, y)| dμ(y) ≤ εₙ` for every `x`, where `εₙ → 0`. Then `k` is the kernel of a
+compact operator `A` on `C(G, 𝕜)`, and the integral operators of the `kₙ` converge to `A` in
+operator norm. -/
+theorem exists_isCompactOperator_of_tendsto_integral_norm_sub (k : G → G → 𝕜)
+    (hk : ∀ x, Integrable (k x) μ) (kₙ : ℕ → C(G × G, 𝕜)) {ε : ℕ → ℝ}
+    (hε : Tendsto ε atTop (𝓝 0)) (hkₙ : ∀ n x, ∫ y, ‖k x y - kₙ n (x, y)‖ ∂μ ≤ ε n) :
+    ∃ A : C(G, 𝕜) →L[𝕜] C(G, 𝕜), IsKernelOperator μ k A ∧ IsCompactOperator A ∧
+      Tendsto (fun n ↦ kernelOperator μ (kₙ n)) atTop (𝓝 A) := by
+  set B := fun n ↦ kernelOperator μ (kₙ n)
+  -- `B n φ` approximates the integral of `k(x, ·) φ` uniformly in `x`.
+  have hB : ∀ n φ x, ‖∫ y, k x y * φ y ∂μ - B n φ x‖ ≤ |ε n| * ‖φ‖ := fun n φ x ↦ by
+    have hkn : Integrable (fun y ↦ kₙ n (x, y)) μ :=
+      Continuous.integrable_of_compactSpace (by fun_prop)
+    have hkφ : Integrable (fun y ↦ k x y * φ y) μ :=
+      (hk x).mul_bdd φ.continuous.aestronglyMeasurable (ae_of_all _ φ.norm_coe_le_norm)
+    have hknφ : Integrable (fun y ↦ kₙ n (x, y) * φ y) μ :=
+      Continuous.integrable_of_compactSpace (by fun_prop)
+    rw [kernelOperator_apply, ← integral_sub hkφ hknφ]
+    calc ‖∫ y, (k x y * φ y - kₙ n (x, y) * φ y) ∂μ‖
+        ≤ ∫ y, ‖k x y - kₙ n (x, y)‖ * ‖φ‖ ∂μ := by
+          refine norm_integral_le_of_norm_le (((hk x).sub hkn).norm.mul_const _)
+            (ae_of_all _ fun y ↦ ?_)
+          rw [← sub_mul, norm_mul]
+          exact mul_le_mul_of_nonneg_left (φ.norm_coe_le_norm y) (norm_nonneg _)
+      _ = (∫ y, ‖k x y - kₙ n (x, y)‖ ∂μ) * ‖φ‖ := integral_mul_const _ _
+      _ ≤ |ε n| * ‖φ‖ :=
+          mul_le_mul_of_nonneg_right ((hkₙ n x).trans (le_abs_self _)) (norm_nonneg _)
+  -- Hence `‖B n - B m‖ ≤ |ε n| + |ε m|`, so `B` is a Cauchy sequence.
+  have hdist : ∀ n m, dist (B n) (B m) ≤ |ε n| + |ε m| := fun n m ↦ by
+    rw [dist_eq_norm]
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun φ ↦ ?_
+    refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
+    have h := norm_sub_le (∫ y, k x y * φ y ∂μ - B m φ x) (∫ y, k x y * φ y ∂μ - B n φ x)
+    rw [sub_sub_sub_cancel_left] at h
+    simpa [add_mul, add_comm] using h.trans (add_le_add (hB m φ x) (hB n φ x))
+  have hcauchy : CauchySeq B := by
+    refine Metric.cauchySeq_iff'.2 fun η hη ↦ ?_
+    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 hε (η / 2) (half_pos hη)
+    refine ⟨N, fun n hn ↦ (hdist n N).trans_lt ?_⟩
+    have h₁ := hN n hn
+    have h₂ := hN N le_rfl
+    rw [Real.dist_0_eq_abs] at h₁ h₂
+    linarith
+  obtain ⟨A, hA⟩ := cauchySeq_tendsto_of_complete hcauchy
+  refine ⟨A, fun φ x ↦ tendsto_nhds_unique
+    (((continuous_eval_const x).comp (continuous_eval_const φ)).continuousAt.tendsto.comp hA) ?_,
+    isCompactOperator_of_tendsto hA (Eventually.of_forall fun n ↦
+      isCompactOperator_of_continuousKernel μ (kₙ n) (isKernelOperator_kernelOperator μ (kₙ n))),
+    hA⟩
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun n ↦ norm_nonneg _)
+    (fun n ↦ ?_) (by simpa using hε.abs.mul_const ‖φ‖))
+  rw [norm_sub_rev]
+  exact hB n φ x
 
 end TauCeti

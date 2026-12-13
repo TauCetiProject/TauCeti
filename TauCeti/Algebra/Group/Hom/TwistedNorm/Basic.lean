@@ -33,6 +33,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
+* `MonoidHom.twistedNorm_succ'`: the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at the last factor.
 * `MonoidHom.twistedNorm_mul_mul_inv_apply`: covariance under twisted conjugation.
 * `MonoidHom.twistedNorm_inv_mul_apply`: the twisted norm telescopes on a Lang defect.
 * `MonoidHom.twistedNorm_eq_prod_iterate`: in a commutative monoid, `twistedNorm τ p δ` equals
@@ -105,6 +106,12 @@ theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :
     rw [twistedNorm_succ, ih, map_list_prod, List.prod_range_succ', List.map_map]
     simp only [Function.iterate_zero_apply, Function.iterate_succ_apply']
     rfl
+
+/-- The `(p + 1)`-st twisted norm satisfies the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at its
+last factor. -/
+theorem twistedNorm_succ' (τ : M →* M) (p : ℕ) (δ : M) :
+    τ.twistedNorm (p + 1) δ = τ.twistedNorm p δ * (⇑τ)^[p] δ := by
+  simp only [twistedNorm_eq_list_prod_iterate, List.prod_range_succ]
 
 /-- The norm carries a twist by `y` for `τ` to a twist by `y` for the `n`-th iterate of `τ`. -/
 theorem twistedNorm_mul_mul_inv_apply {G : Type*} [Group G] (τ : G →* G) (n : ℕ) (y δ : G) :

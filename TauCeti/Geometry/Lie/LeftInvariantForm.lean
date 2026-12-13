@@ -135,14 +135,9 @@ theorem leftInvariantForm_apply (α : GroupLieAlgebra I G [⋀^Fin k]→L[ℝ] F
 @[simp]
 theorem leftInvariantForm_one (α : GroupLieAlgebra I G [⋀^Fin k]→L[ℝ] F) :
     leftInvariantForm I G F k α 1 = α := by
-  have h : (fun x : G ↦ (1 : G)⁻¹ * x) = id := by
-    funext x
-    simp
   ext v
-  rw [leftInvariantForm_apply, h, mfderiv_id]
-  -- The identity of `T₁G` now acts on `v`, with target `T_{1⁻¹ * 1}G`; both tangent spaces are
-  -- the model space, so `ContinuousLinearMap.id_apply` does not apply syntactically.
-  rfl
+  rw [leftInvariantForm_apply]
+  simp only [mfderiv_one_inv_mul_apply]
 
 /-- A form on the Lie algebra is determined by its left-invariant extension. -/
 theorem leftInvariantForm_injective : Function.Injective (leftInvariantForm I G F k) :=

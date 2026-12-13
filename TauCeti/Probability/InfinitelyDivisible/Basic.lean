@@ -9,9 +9,9 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+public import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.Analysis.Complex.ContinuousLog.DistLog
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
@@ -53,13 +53,19 @@ from convolution-power algebra.
 
 ## Main results
 
+* `TauCeti.isInfinitelyDivisible_of_forall_iidSumLaw_eq`: a law with a probability `n`-th root
+  for every `n ≥ 1` is infinitely divisible.
 * `TauCeti.iidSumLaw_eq_convolutionPower`, `TauCeti.charFun_iidSumLaw`: for a finite measure,
   `iidSumLaw μ n` is the `n`-th convolution power of `μ`; for a σ-finite measure its
   characteristic function is `(charFun μ)ⁿ`.
 * `TauCeti.IsInfinitelyDivisible.charFun_ne_zero`: the characteristic function of an infinitely
   divisible law on a finite-dimensional real inner product space has no zeros.
+* `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
+  `x ↦ a • x + b` is the image of `iidSumLaw μ n` under `x ↦ a • x + n • b`.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
   and affine images of infinitely divisible laws are infinitely divisible.
+* `TauCeti.IsInfinitelyDivisible.charFun_root`: an `n`-th root of an infinitely divisible law
+  `μ` on `ℝ` has characteristic function `exp (distLog (charFun μ) / n)`.
 * `TauCeti.isInfinitelyDivisible_of_tendsto`: a weak limit of infinitely divisible laws on `ℝ` is
   infinitely divisible.
 
@@ -71,10 +77,11 @@ from convolution-power algebra.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling 99, Springer, 2021, Theorem 7.7(i), p. 152.
 
-The proof that the characteristic function has no zeros follows
-`CKMA/Probability/InfinitelyDivisible/CharRoot.lean` (`charFun_ne_zero_of_isInfinitelyDivisible`)
-of the CKMA project, https://github.com/bjbraams/lean-CKMA, which defines infinite divisibility
-through convolution powers.
+The proof that the characteristic function has no zeros and the characteristic function of a
+root follow `CKMA/Probability/InfinitelyDivisible/CharRoot.lean`
+(`charFun_ne_zero_of_isInfinitelyDivisible`, `charFun_convolutionRoot`) of the CKMA project,
+https://github.com/bjbraams/lean-CKMA, which defines infinite divisibility through convolution
+powers.
 -/
 
 public section
@@ -120,6 +127,12 @@ theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [I
   simpa only [iidSumLaw_def, Fintype.card_fin] using
     Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
 
+/-- The sum law of finitely many draws from a finite measure is finite. -/
+instance isFiniteMeasure_iidSumLaw (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) :
+    IsFiniteMeasure (iidSumLaw μ n) := by
+  rw [iidSumLaw_def]
+  infer_instance
+
 instance isProbabilityMeasure_iidSumLaw (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
     IsProbabilityMeasure (iidSumLaw μ n) := by
   rw [iidSumLaw_def]
@@ -147,6 +160,15 @@ theorem IsInfinitelyDivisible.exists_iidSumLaw_eq {μ : Measure α} (h : IsInfin
     {n : ℕ} (hn : 0 < n) : ∃ ν : Measure α, IsProbabilityMeasure ν ∧ iidSumLaw ν n = μ :=
   h.2 n hn
 
+/-- A law with a probability `n`-th root `ν n` for every `n ≥ 1` is infinitely divisible; it is a
+probability law because it is `ν 1`. -/
+theorem isInfinitelyDivisible_of_forall_iidSumLaw_eq {μ : Measure α} {ν : ℕ → Measure α}
+    [∀ n, IsProbabilityMeasure (ν n)] (hν : ∀ n, 0 < n → iidSumLaw (ν n) n = μ) :
+    IsInfinitelyDivisible μ := by
+  refine ⟨?_, fun n hn ↦ ⟨ν n, inferInstance, hν n hn⟩⟩
+  rw [← hν 1 one_pos, iidSumLaw_one]
+  infer_instance
+
 /-- **Convolution.** The convolution of two infinitely divisible laws is infinitely divisible:
 the convolutions of their `n`-th roots are `n`-th roots of the convolution. -/
 theorem IsInfinitelyDivisible.conv [MeasurableAdd₂ α]
@@ -159,6 +181,16 @@ theorem IsInfinitelyDivisible.conv [MeasurableAdd₂ α]
   obtain ⟨ν', hν', rfl⟩ := hν.2 n hn
   refine ⟨μ' ∗ ν', inferInstance, ?_⟩
   simp only [iidSumLaw_eq_convolutionPower, Measure.convolutionPower_conv]
+
+/-- **Affine images of sums.** The law of the sum of `n` independent draws from the image of a
+finite measure `μ` under `x ↦ a • x + b` is the image of `iidSumLaw μ n` under
+`x ↦ a • x + n • b`. -/
+theorem iidSumLaw_map_smul_add [MeasurableAdd₂ α]
+    {M : Type*} [DistribSMul M α] [MeasurableConstSMul M α]
+    (μ : Measure α) [IsFiniteMeasure μ] (a : M) (b : α) (n : ℕ) :
+    iidSumLaw (μ.map fun x ↦ a • x + b) n = (iidSumLaw μ n).map fun x ↦ a • x + n • b := by
+  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
+    Measure.convolutionPower_map_smul_add]
 
 end Defs
 
@@ -176,19 +208,9 @@ theorem IsInfinitelyDivisible.map_smul_add
   have := h.1
   refine ⟨inferInstance, fun n hn ↦ ?_⟩
   obtain ⟨ν, hν, rfl⟩ := h.2 n hn
-  let f : E →+ E := DistribSMul.toAddMonoidHom E a
-  have hf : Measurable f := measurable_id.const_smul a
-  have hoffset : n • ((n : ℝ)⁻¹ • b) = b := by
-    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn.ne'),
-      one_smul]
   refine ⟨ν.map fun x ↦ a • x + (n : ℝ)⁻¹ • b, inferInstance, ?_⟩
-  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower]
-  have hmap (c : E) : (ν.map fun x ↦ a • x + c) = (ν.map f).map (c + ·) := by
-    rw [Measure.map_map (by fun_prop) hf]
-    simp [f, Function.comp_def, add_comm]
-  rw [hmap, Measure.convolutionPower_map_add, hoffset, ← Measure.map_convolutionPower ν f hf,
-    Measure.map_map (by fun_prop) hf]
-  simp [f, Function.comp_def, add_comm]
+  rw [iidSumLaw_map_smul_add, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.2 hn.ne'), one_smul]
 
 end NormedSpace
 
@@ -264,6 +286,16 @@ theorem charFun_ne_zero_of_tendsto {μ : ℕ → ProbabilityMeasure E} {μ₀ : 
 
 end InnerProductSpace
 
+/-- **Roots.** If an infinitely divisible law `μ` on `ℝ` is the law of the sum of `n ≥ 1`
+independent draws from a probability law `ν`, then the characteristic function of `ν` is
+`exp (distLog (charFun μ) / n)`, where `distLog (charFun μ)` is the continuous logarithm of
+`charFun μ` vanishing at `0`. -/
+theorem IsInfinitelyDivisible.charFun_root {μ ν : Measure ℝ} (hμ : IsInfinitelyDivisible μ)
+    [IsProbabilityMeasure ν] {n : ℕ} (hn : 0 < n) (hν : iidSumLaw ν n = μ) (t : ℝ) :
+    charFun ν t = cexp (distLog (charFun μ) t / n) :=
+  congrFun (eq_cexp_distLog_div hμ.charFun_ne_zero continuous_charFun_of_opensMeasurableSpace
+    (by simp) hn.ne' fun s ↦ by rw [← charFun_iidSumLaw, hν]) t
+
 /-- **Weak limits.** A weak limit of infinitely divisible laws on `ℝ` is infinitely divisible. -/
 theorem isInfinitelyDivisible_of_tendsto {μ : ℕ → ProbabilityMeasure ℝ}
     {μ₀ : ProbabilityMeasure ℝ} (h : Tendsto μ atTop (𝓝 μ₀))
@@ -275,10 +307,9 @@ theorem isInfinitelyDivisible_of_tendsto {μ : ℕ → ProbabilityMeasure ℝ}
   -- `exp (distLog (charFun (μ k)) / n)`.
   choose ν hν hνμ using fun k ↦ (hμ k).2 n hn
   have hroot (k : ℕ) :
-      charFun (ν k) = fun t ↦ cexp (distLog (charFun (μ k : Measure ℝ)) t / n) := by
-    have := hν k -- instance for charFun_iidSumLaw
-    exact eq_cexp_distLog_div (hμ k).charFun_ne_zero continuous_charFun_of_opensMeasurableSpace
-      (by simp) hn.ne' fun t ↦ by rw [← charFun_iidSumLaw, hνμ k]
+      charFun (ν k) = fun t ↦ cexp (distLog (charFun (μ k : Measure ℝ)) t / n) :=
+    have := hν k -- instance for `charFun_root`
+    funext ((hμ k).charFun_root hn (hνμ k))
   have hlog := tendstoLocallyUniformly_distLog
     (fun k ↦ continuous_charFun_of_opensMeasurableSpace) (fun k ↦ by simp)
     (fun k ↦ (hμ k).charFun_ne_zero) hne₀ (tendstoLocallyUniformly_charFun h)

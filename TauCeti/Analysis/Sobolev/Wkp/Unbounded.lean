@@ -62,7 +62,8 @@ Translated into a ball inside `Ω`, the `f_N` are test functions bounded in `W^{
 ## Main results
 
 * `TauCeti.Wkp.exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv`: test functions
-  bounded in `W^{k,p}(Ω)` whose `l`-th derivatives at any given point of `Ω` tend to infinity.
+  bounded in `W^{k,p}(Ω)`, supported in any given neighbourhood of a point of `Ω`, whose `l`-th
+  derivatives at that point tend to infinity.
 * `TauCeti.Wkp.not_exists_forall_norm_iteratedFDeriv_le_mul_norm_ofTestFunctionₗ`: no bound
   `‖Dˡ φ(x)‖ ≤ C ‖φ‖_{W^{k,p}(Ω)}` for test functions.
 * `TauCeti.Wkp.not_exists_continuousLinearMap_apply_ofTestFunctionₗ_eq_ofTestFunctionₗ`: no
@@ -381,26 +382,28 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Test functions bounded in `W^{k,p}(Ω)` with unbounded `l`-th derivatives.** Let `Ω` be an
 open subset of a space of dimension `n ≥ 1`, `x₀ ∈ Ω`, `1 < p`, and `(k - l) p = n` (so `p < ∞`).
-Then there are test functions on `Ω`, bounded in `W^{k,p}(Ω)`, whose `l`-th derivatives at `x₀`
-tend to infinity. -/
+Then there are test functions on `Ω`, bounded in `W^{k,p}(Ω)` and supported in any given
+neighbourhood `K` of `x₀`, whose `l`-th derivatives at `x₀` tend to infinity. -/
 theorem exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv [Nontrivial E]
-    {Omega : Opens E} {x₀ : E} (hx₀ : x₀ ∈ Omega) (hp1 : 1 < p) {k l : ℕ}
-    (hkl : ((k : ℝ) - l) * p.toReal = finrank ℝ E) :
-    ∃ (u : ℕ → 𝓓(Omega, ℝ)) (C : ℝ),
+    {Omega : Opens E} {x₀ : E} (hx₀ : x₀ ∈ Omega) {K : Set E} (hK : K ∈ 𝓝 x₀) (hp1 : 1 < p)
+    {k l : ℕ} (hkl : ((k : ℝ) - l) * p.toReal = finrank ℝ E) :
+    ∃ (u : ℕ → 𝓓(Omega, ℝ)) (C : ℝ), (∀ N, tsupport (u N) ⊆ K) ∧
       (∀ N, ‖ofTestFunctionₗ (mu := mu) (p := p) k (u N)‖ ≤ C) ∧
       Tendsto (fun N => ‖iteratedFDeriv ℝ l (u N) x₀‖) atTop atTop := by
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 Omega.isOpen x₀ hx₀
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem (Omega.isOpen.mem_nhds hx₀) hK)
   obtain ⟨f, C, hf, hf0, hfC, hfl⟩ := exists_seq_aux (mu := mu) hr hp1 hkl
-  -- Translated to `x₀`, the `f_N` vanish off `closedBall x₀ (r / 3) ⊆ ball x₀ r ⊆ Ω`.
-  have hK (N : ℕ) (y : E) (hy : y ∉ closedBall x₀ (r / 3)) : f N (y - x₀) = 0 :=
+  -- Translated to `x₀`, the `f_N` vanish off `closedBall x₀ (r / 3) ⊆ ball x₀ r ⊆ Ω ∩ K`.
+  have hK0 (N : ℕ) (y : E) (hy : y ∉ closedBall x₀ (r / 3)) : f N (y - x₀) = 0 :=
     hf0 N _ (by rwa [mem_closedBall, dist_eq_norm, not_le] at hy)
-  have hsupp (N : ℕ) : tsupport (fun y => f N (y - x₀)) ⊆ Omega :=
-    (closure_minimal (Function.support_subset_iff'.2 (hK N)) isClosed_closedBall).trans
+  have hsupp (N : ℕ) : tsupport (fun y => f N (y - x₀)) ⊆ Omega ∩ K :=
+    (closure_minimal (Function.support_subset_iff'.2 (hK0 N)) isClosed_closedBall).trans
       ((closedBall_subset_ball (by linarith)).trans hball)
   let u : ℕ → 𝓓(Omega, ℝ) := fun N => ⟨fun y => f N (y - x₀),
     (hf N).comp (contDiff_id.sub contDiff_const),
-    HasCompactSupport.intro (isCompact_closedBall x₀ (r / 3)) (hK N), hsupp N⟩
-  refine ⟨u, C, fun N => (norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv k (u N)).trans
+    HasCompactSupport.intro (isCompact_closedBall x₀ (r / 3)) (hK0 N),
+    (hsupp N).trans inter_subset_left⟩
+  refine ⟨u, C, fun N => (hsupp N).trans inter_subset_right,
+    fun N => (norm_ofTestFunctionₗ_le_sum_lpNorm_iteratedFDeriv k (u N)).trans
     ((Finset.sum_congr rfl fun i _ => ?_).trans_le (hfC N)), ?_⟩
   · simp only [u, TestFunction.coe_mk, iteratedFDeriv_comp_sub', lpNorm_comp_sub_right]
   · simpa [u, iteratedFDeriv_comp_sub] using hfl
@@ -415,9 +418,9 @@ theorem not_exists_forall_norm_iteratedFDeriv_le_mul_norm_ofTestFunctionₗ [Non
       ‖iteratedFDeriv ℝ l φ x‖ ≤ C * ‖ofTestFunctionₗ (mu := mu) (p := p) k φ‖ := by
   rintro ⟨C, hC⟩
   obtain ⟨x₀, hx₀⟩ := hΩ
-  obtain ⟨u, B, hB, htend⟩ :=
-    exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv (mu := mu) (l := l) hx₀ hp1
-      hkl
+  obtain ⟨u, B, -, hB, htend⟩ :=
+    exists_seq_norm_ofTestFunctionₗ_le_and_tendsto_norm_iteratedFDeriv (mu := mu) (l := l) hx₀
+      univ_mem hp1 hkl
   obtain ⟨N, hN⟩ := (htend.eventually_gt_atTop (max C 0 * B)).exists
   have h := (hC (u N) x₀).trans <|
     (mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg _)).trans

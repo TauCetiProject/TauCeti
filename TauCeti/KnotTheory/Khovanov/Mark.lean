@@ -131,7 +131,7 @@ of the circle through `p` by `X`. -/
 def khovanovComplexMarkX (hj : j' = j - 2) :
     D.khovanovComplex hD R j ⟶ D.khovanovComplex hD R j' :=
   eqToHom (D.khovanovComplex_apply hD R j) ≫
-    ((ComplexShape.embeddingUp'Add (1 : ℤ) D.negativeCrossingCount).restrictionFunctor
+    ((ComplexShape.embeddingUpAdd (D.negativeCrossingCount : ℤ)).restrictionFunctor
       (ModuleCat.{u} R)).map (NatTrans.cubeComplexMap
         (D.toPDCode.resolutionCubeMarkX p hD R (j := j - D.positiveCrossingCount +
           2 * D.negativeCrossingCount) (j' := j' - D.positiveCrossingCount +
@@ -146,15 +146,13 @@ theorem khovanovComplexι_khovanovComplexMarkX_f (hj : j' = j - 2) {i : ℤ}
     D.khovanovComplexι hD R j S ≫ (D.khovanovComplexMarkX p hD R hj).f i =
       (D.toPDCode.resolutionCubeMarkX p hD R (by omega)).app S.val ≫
         D.khovanovComplexι hD R j' S := by
-  rw [khovanovComplexMarkX, khovanovComplexι_def, khovanovComplexι_def]
-  -- The restriction functor produces complexes of shape `up' 1`, which `erw` identifies with the
-  -- cochain shape `up ℤ`; the embedding sends `i` to `i + n₋` by definition, so the remaining
-  -- transport between these two cube terms is an identity.
-  erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, HomologicalComplex.eqToHom_f,
+  simp only [khovanovComplexMarkX, khovanovComplexι_def, HomologicalComplex.comp_f,
     HomologicalComplex.eqToHom_f, ComplexShape.Embedding.restrictionFunctor_map,
-    HomologicalComplex.restrictionMap_f]
-  simp only [eqToHom_trans_assoc, Category.assoc]
-  erw [eqToHom_refl, Category.id_comp, NatTrans.ι_cubeComplexMap_f_assoc]
+    HomologicalComplex.restrictionMap_f' _ (ComplexShape.embeddingUpAdd _)
+      (ComplexShape.embeddingUpAdd_f _ i),
+    HomologicalComplex.restrictionXIso, eqToIso.hom, eqToIso.inv, eqToHom_trans,
+    eqToHom_trans_assoc, Category.assoc, eqToHom_refl, Category.id_comp,
+    NatTrans.ι_cubeComplexMap_f_assoc]
 
 /-- Projecting the marked `X` chain action onto a state gives the marked `X` action of that
 state. -/

@@ -99,7 +99,7 @@ def optionalTupleMarking (ι : Type*) [Countable ι] :
     Kernel (ι → Option X) (Measure (X × E)) where
   toFun x := (Measure.infinitePi fun i => κ.optionalMark (x i)).map Measure.sum
   measurable' := by
-    apply (Measure.measurable_map _ TauCeti.MeasureTheory.measurable_measure_sum).comp
+    apply (Measure.measurable_map _ MeasureTheory.Measure.measurable_sum).comp
     have hp : Measurable (fun x : ι → Option X => fun i =>
         (⟨κ.optionalMark (x i), inferInstance⟩ : ProbabilityMeasure (Measure (X × E)))) :=
       Measurable.of_eval fun i =>
@@ -124,14 +124,14 @@ theorem lintegral_optionalTupleMarking {ι : Type*} [Countable ι] (x : ι → O
     ∫⁻ μ, f μ ∂κ.optionalTupleMarking ι x =
       ∫⁻ z, f (Measure.sum z) ∂Measure.infinitePi (fun i => κ.optionalMark (x i)) := by
   rw [optionalTupleMarking_apply,
-    MeasureTheory.lintegral_map hf TauCeti.MeasureTheory.measurable_measure_sum]
+    MeasureTheory.lintegral_map hf MeasureTheory.Measure.measurable_sum]
 
 /-- Bijectively relabeling optional occurrences leaves their marked law unchanged. -/
 theorem optionalTupleMarking_comp_equiv {ι ι' : Type*} [Countable ι] [Countable ι']
     (e : ι' ≃ ι) (x : ι → Option X) :
     κ.optionalTupleMarking ι' (x ∘ e) = κ.optionalTupleMarking ι x := by
   have hs : Measurable (Measure.sum : (ι' → Measure (X × E)) → Measure (X × E)) :=
-    TauCeti.MeasureTheory.measurable_measure_sum
+    MeasureTheory.Measure.measurable_sum
   have hmap := Measure.map_infinitePi_infinitePi_of_inj
     (P := fun i => κ.optionalMark (x i)) e.injective
   simp only [optionalTupleMarking_apply, Function.comp_apply]
@@ -166,7 +166,7 @@ theorem lintegral_expNeg_optionalTupleMarking {ι : Type*} [Countable ι]
 theorem optionalTupleMarking_none (ι : Type*) [Countable ι] :
     κ.optionalTupleMarking ι (fun _ => none) = Measure.dirac 0 := by
   simp [optionalTupleMarking_apply, Measure.infinitePi_dirac,
-    Measure.map_dirac' TauCeti.MeasureTheory.measurable_measure_sum]
+    Measure.map_dirac' MeasureTheory.Measure.measurable_sum]
 
 /-- The intensity of optional tuple marking is the sum of the individual marked
 occurrence laws. Absent entries have zero intensity. -/
@@ -216,9 +216,9 @@ theorem map_map_fst_optionalTupleMarking {ι : Type*} [Countable ι]
     (κ.optionalTupleMarking ι x).map (fun μ => μ.map Prod.fst) =
       Measure.dirac (Measure.sum fun i => (x i).elim 0 Measure.dirac) := by
   have hs : Measurable (Measure.sum : (ι → Measure X) → Measure X) :=
-    TauCeti.MeasureTheory.measurable_measure_sum
+    MeasureTheory.Measure.measurable_sum
   have ht : Measurable (Measure.sum : (ι → Measure (X × E)) → Measure (X × E)) :=
-    TauCeti.MeasureTheory.measurable_measure_sum
+    MeasureTheory.Measure.measurable_sum
   have hm : Measurable (fun z : ι → Measure (X × E) => fun i => (z i).map Prod.fst) := by
     exact Measurable.of_eval fun i =>
       (Measure.measurable_map _ measurable_fst).comp (measurable_pi_apply i)
@@ -247,7 +247,7 @@ theorem optionalTupleMarking_deterministic {ι : Type*} [Countable ι] {g : X �
       Measure.dirac (Measure.sum fun i => (x i).elim 0
         (fun a => Measure.dirac (a, g a))) := by
   have hs : Measurable (Measure.sum : (ι → Measure (X × E)) → Measure (X × E)) :=
-    TauCeti.MeasureTheory.measurable_measure_sum
+    MeasureTheory.Measure.measurable_sum
   have hc (a : Option X) : (Kernel.deterministic g hg).optionalMark a =
       Measure.dirac (a.elim 0 (fun b => Measure.dirac (b, g b))) := by
     cases a <;> simp [Kernel.prod_apply, Kernel.id_apply, Kernel.deterministic_apply,
@@ -298,7 +298,7 @@ theorem ae_map_fst_apply_compProd_optionalTupleMarking {Ω ι : Type*} [Measurab
   let η := (κ.optionalTupleMarking ι).comap e he
   let S : Ω → Measure X := fun ω => Measure.sum fun i => (e ω i).elim 0 Measure.dirac
   have hS : Measurable S :=
-    TauCeti.MeasureTheory.measurable_measure_sum.comp <|
+    MeasureTheory.Measure.measurable_sum.comp <|
       Measurable.of_eval fun i =>
         (Option.measurable_elim _ Measure.measurable_dirac).comp ((measurable_pi_apply i).comp he)
   have h₁ : ∀ᵐ z ∂(P ⊗ₘ η), z.2.map Prod.fst A = S z.1 A := by

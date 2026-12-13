@@ -69,6 +69,7 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
 * `LieAlgebra.Orthogonal.isSymm_JD`, `LieAlgebra.Orthogonal.isHermitian_JD`,
   `LieAlgebra.Orthogonal.JD_mul_JD` and `LieAlgebra.Orthogonal.isUnit_JD`: the split even
   orthogonal Gram matrix is symmetric, Hermitian, squares to one, and is invertible.
+* `LieAlgebra.Orthogonal.JD_map`: a ring homomorphism applied entrywise keeps it.
 * `LieAlgebra.Orthogonal.toBilin'_JD_comp_sumMap`: the split even orthogonal form is unchanged by
   renaming its hyperbolic pairs along an equivalence.
 * `LieAlgebra.Orthogonal.isSymm_JB` and `LieAlgebra.Orthogonal.isUnit_JB_iff`: the split odd
@@ -126,6 +127,15 @@ theorem indefiniteDiagonal_of_isEmpty [IsEmpty q] : indefiniteDiagonal p q R = 1
   ext (i | i)
   · rfl
   · exact isEmptyElim i
+
+/-- With no positive coordinates, the Gram matrix of the indefinite form is minus the identity. -/
+theorem indefiniteDiagonal_eq_neg_one_of_isEmpty [IsEmpty p] :
+    indefiniteDiagonal p q R = -1 := by
+  rw [indefiniteDiagonal, ← diagonal_one, diagonal_neg]
+  congr 1
+  ext (i | i)
+  · exact isEmptyElim i
+  · rfl
 
 /-- Each diagonal entry of the Gram matrix of the indefinite form is `1` or `-1`. -/
 theorem indefiniteDiagonal_apply_self_eq_one_or_eq_neg_one (i : p ⊕ q) :
@@ -292,6 +302,11 @@ theorem JD_mul_JD [Fintype ι] : JD ι R * JD ι R = 1 := by
 @[simp]
 theorem isUnit_JD [Fintype ι] : IsUnit (JD ι R) :=
   IsUnit.of_mul_eq_one_right _ JD_mul_JD
+
+/-- A ring homomorphism maps the hyperbolic Gram matrix `(0 1; 1 0)` to the same matrix. -/
+@[simp]
+theorem JD_map {S : Type*} [CommRing S] (f : R →+* S) : (JD ι R).map f = JD ι S := by
+  simp [JD, fromBlocks_map]
 
 /-- The split even orthogonal form does not depend on the names of the hyperbolic pairs:
 renaming both isotropic blocks along an equivalence preserves its values. -/

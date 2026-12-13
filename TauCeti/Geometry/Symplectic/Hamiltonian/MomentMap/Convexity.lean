@@ -309,7 +309,8 @@ theorem fderiv_comp_symm_apply_apply_of_mem_target
   subst hzy
   have hchain := (mvfderiv_eq_fderiv_apply ((fun y ↦
     (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ∘ chart.symm) z w).symm.trans
-    ((mvfderiv_apply_eq_mfderiv_apply _ z w).trans (mfderiv_comp_apply_of_eq z
+    (((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ z w).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans (mfderiv_comp_apply_of_eq z
       (h.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp))
       (chart.symm.mdifferentiableAt (by simp) hz) rfl w))
   exact congr($(hchain.trans (h.mfderiv_toContinuousLinearMap_apply _ _)) ξ)
@@ -346,12 +347,14 @@ theorem fderiv_comp_symm_apply_eq_stdSymplecticForm
     have hs := chart_symm_zero hx hcx
     have h0 := zero_mem_chart_target hx hcx
     subst hs
-    exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
+    exact ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans
       (chart.mfderiv_apply_mfderiv_symm_apply (by simp) h0 w)
   refine ((fderiv_comp_symm_apply_apply h hx hcx w ξ).trans
     ((h.differential_apply_eq_eval₂ x _ ξ).trans (hform _ _))).trans ?_
   refine (congrArg (stdSymplecticForm _) hu).trans ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, InfinitesimalAction.fundamental_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, InfinitesimalAction.fundamental_apply,
+    NormedSpace.fromTangentSpace_apply]
 
 omit [I'.Boundaryless] [I.Boundaryless] in
 /-- The derivative of `μ ∘ chart⁻¹` at `0` vanishes on the vectors whose coordinates of weight
@@ -596,8 +599,8 @@ theorem exists_weightChart_stabilizer [T2Space G]
   have hes (η : F) : ι (es η) = η := congrArg Subtype.val (e.apply_symm_apply η)
   -- The weights, read on the model space `H` of the Lie algebra of `G_x`.
   let β' : Fin n → StrongDual ℝ H := β
-  have hfix (g : MulAction.stabilizer G x) (g' : G) : g • g' • x = g' • x := by
-    rw [Subgroup.smul_def, smul_smul, mul_comm, mul_smul, MulAction.mem_stabilizer_iff.1 g.property]
+  have hfix (g : MulAction.stabilizer G x) (g' : G) : g • g' • x = g' • x :=
+    MulAction.le_stabilizer_smul_right g' x g.property
   refine ⟨n, F, fun k ↦ (β' k).comp es, χ, chart, fun ξ ↦ ?_, fun k g η hg ↦ ?_, hxc, hcx,
     hequiv, hform, fun y hy η ↦ ?_, fun ν hν ↦ exists_fderiv_comp_symm_eq h hσ hxc hcx hν,
     fun w hw ↦ fderiv_comp_symm_eq_zero (F := H) h hβ hxc hcx (fun g y hy ↦ (hequiv g y hy).2)
