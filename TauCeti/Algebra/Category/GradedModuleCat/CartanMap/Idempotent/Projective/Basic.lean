@@ -108,23 +108,6 @@ theorem coe_decompose_mem_cornerSubmodule {a b x : A} (ha₀ : a ∈ 𝒜 0) (hb
 
 end CornerComponents
 
-/-! ### Idempotent endomorphisms -/
-
-section Endomorphisms
-
-variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
-  {𝒜 : ℤ → Submodule k A}
-
-/-- An idempotent endomorphism in a full subcategory of graded modules has an idempotent
-underlying linear map, since composition of graded maps is composition of linear maps. -/
-theorem isIdempotentElem_hom_hom {P : ObjectProperty (GradedModuleCat.{uA} 𝒜)}
-    {M : P.FullSubcategory} {φ : M ⟶ M} (hφ : φ ≫ φ = φ) : IsIdempotentElem φ.hom.hom := by
-  rw [IsIdempotentElem, Module.End.mul_eq_comp]
-  simpa only [ObjectProperty.FullSubcategory.comp_hom, GradedModuleCat.hom_comp] using
-    congrArg (fun ψ => ψ.hom.hom) hφ
-
-end Endomorphisms
-
 variable {k : Type uk} [Field k] {A : Type uA} [Ring A] [Algebra k A]
   {𝒜 : ℤ → Submodule k A} [GradedAlgebra 𝒜]
   {I : Type uI} [Fintype I] {e : I → A}
@@ -395,7 +378,8 @@ theorem indecomposable_ofIdeal_span_singleton {f : A} (hf : IsPrimitiveIdempoten
     have := hind.nontrivial
     exact not_subsingleton (Ideal.span {f} : Ideal A) (ModuleCat.isZero_iff_subsingleton.1
       (((gradedFiniteProjectiveModules 𝒜).ι ⋙ GradedModuleCat.toModuleCat).map_isZero h))
-  · rcases hind.eq_zero_or_eq_one_of_isIdempotentElem (isIdempotentElem_hom_hom hφ) with h | h
+  · rcases hind.eq_zero_or_eq_one_of_isIdempotentElem
+      (GradedModuleCat.isIdempotentElem_hom_hom hφ) with h | h
     · exact .inl (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
     · exact .inr (ObjectProperty.hom_ext _ (GradedModuleCat.hom_ext h))
 

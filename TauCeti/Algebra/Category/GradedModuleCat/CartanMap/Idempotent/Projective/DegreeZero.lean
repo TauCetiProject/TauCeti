@@ -95,7 +95,8 @@ theorem indecomposable_gradedIdempotentProjective {f : 𝒜 0} (hf : IsPrimitive
     rw [← coe_spanSingletonGenerator (f : A), ← hmul, hg]
   have hgg : g * g = g := by
     have := congrArg Subtype.val
-      (LinearMap.congr_fun (isIdempotentElem_hom_hom hφ).eq (spanSingletonGenerator (f : A)))
+      (LinearMap.congr_fun (GradedModuleCat.isIdempotentElem_hom_hom hφ).eq
+        (spanSingletonGenerator (f : A)))
     rwa [mul_apply_eq_comp, hmul, hg] at this
   -- Primitivity in `A₀` makes `g` equal to `0` or `f`, and `φ` is right multiplication by `g`.
   rcases hf.eq_zero_or_eq (f := (⟨g, hg₀⟩ : 𝒜 0)) (SetLike.GradeZero.isIdempotentElem_coe.1 hgg)
