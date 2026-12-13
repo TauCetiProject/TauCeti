@@ -105,12 +105,6 @@ private theorem binaryFormRep_inv_linearFormPow (σ : SL(2, ℤ)) {u : ℂ}
   simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h
   rw [h, e0, e1, mul_neg, mul_div_cancel₀ _ hu, mul_neg, mul_one]
 
-private theorem binaryFormRep_op_apply_inv (σ : SL(2, ℤ)) (P : homogeneousSubmodule (Fin 2) ℂ w) :
-    binaryFormRep ℂ w (op (σ : Matrix (Fin 2) (Fin 2) ℤ))
-      (binaryFormRep ℂ w (op ((σ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) P) = P := by
-  rw [← binaryFormRep_op_mul_apply, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
-    Matrix.SpecialLinearGroup.coe_one, op_one, map_one, one_apply_eq_self]
-
 /-- The algebraic core of the transformation law: if `A' (P ∣ σ) = A P + K P` for every `P`, the
 value of `A - a` at `Q_{σ • u}` is that of `A' - (K + a) ∘ (· ∣ σ⁻¹)` at `Q_u`, divided by
 `(cu + d)ʷ`. -/
@@ -128,7 +122,7 @@ private theorem apply_linearFormPow_sub_eq (σ : SL(2, ℤ))
   set R := binaryFormRep ℂ w (op ((σ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ))
     (linearFormPow ℂ w (-u) (-1)) with hR
   have hA' : A' (linearFormPow ℂ w (-u) (-1)) = A R + K R := by
-    rw [← hrel, hR, binaryFormRep_op_apply_inv]
+    rw [hR, ← binaryFormSLRep_apply, ← hrel, binaryFormRep_binaryFormSLRep]
   rw [hA', hR, binaryFormRep_inv_linearFormPow σ hu, map_smul, map_smul, smul_eq_mul,
     smul_eq_mul]
   set P' := linearFormPow ℂ w (-(((σ 0 0 : ℂ) * u + σ 0 1) / ((σ 1 0 : ℂ) * u + σ 1 1))) (-1)
@@ -399,9 +393,8 @@ theorem mixedEichlerIntegrand_slash (hk : k = w + 2) (f g : F)
       (eichlerFunctional ℂ w h' UpperHalfPlane.I - (eichlerFunctional ℂ w h
         (σ • UpperHalfPlane.I) - c) ∘ₗ
           binaryFormRep ℂ w (op ((σ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ))) R := by
-    have h1 := hK UpperHalfPlane.I
-      (binaryFormRep ℂ w (op ((σ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) R)
-    rw [binaryFormRep_op_apply_inv] at h1
+    have h1 := hK UpperHalfPlane.I (binaryFormSLRep ℂ w σ R)
+    rw [binaryFormRep_binaryFormSLRep, binaryFormSLRep_apply] at h1
     simp only [LinearMap.sub_apply, LinearMap.comp_apply]
     change _ = _ - (eichlerFunctional ℂ w h (mapGL ℝ σ • UpperHalfPlane.I) _ - _)
     rw [h1]

@@ -252,8 +252,7 @@ theorem _root_.CuspForm.mixedEichlerIntegrand_slash_of_mem (hk : k = w + 2)
   have hinv (P : homogeneousSubmodule (Fin 2) ℂ w) :
       binaryFormRep ℂ w (op (γ : Matrix (Fin 2) (Fin 2) ℤ))
         (binaryFormRep ℂ w (op ((γ⁻¹ : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ)) P) = P := by
-    rw [← binaryFormRep_op_mul_apply, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
-      Matrix.SpecialLinearGroup.coe_one, op_one, map_one, one_apply_eq_self]
+    simpa only [binaryFormSLRep_apply] using binaryFormRep_binaryFormSLRep (R := ℂ) γ P
   rw [mapHomogeneousSubmodule_binaryFormRep, mapHomogeneousSubmodule_linearFormPow, hinv,
     hinv] at h1
   simp only [map_neg, map_one, map_add, map_sub] at h1 ⊢
