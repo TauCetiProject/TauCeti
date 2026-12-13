@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Burkholder.Support
-public import TauCeti.Probability.Martingale.Difference.Hilbert
-import Mathlib.MeasureTheory.SpecificCodomains.Pi
+public import TauCeti.Probability.Martingale.Subordination.Hilbert
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -21,10 +18,9 @@ initial norm and jump norms gives the terminal `Lᵖ` bound with coefficient
 The measure may be infinite, with no sigma-finiteness assumption on the conditioning levels.
 No range or subordination hypothesis is imposed after the terminal time.
 
-The central analytic input is `TauCeti.burkholderU_add_le`. Its supporting vectors are
-measurable functions of the preceding finite-range states. The two affine errors vanish by
-`TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero`; finite-range integrability and
-Hölder's inequality justify splitting their integrals.
+The one-step estimate is the general
+`MeasureTheory.Martingale.integral_burkholderU_le_of_subordinate_increment`, applied using
+finite-range integrability to obtain Lᵖ membership.
 `MeasureTheory.Martingale.integral_burkholderU_le_initial_of_subordinate_increments`
 compares the terminal expected Burkholder function with its initial expectation. Initial
 norm domination makes this an integrable majorant with nonpositive integral for the terminal
@@ -62,68 +58,6 @@ variable {Ω H K : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
   {F : Filtration ℕ m} {f : ℕ → Ω → H} {g : ℕ → Ω → K}
 
-private theorem integral_burkholderU_le_of_subordinate_increment_sigmaFinite
-    (hf : Martingale f F μ) (hg : Martingale g F μ) {p : ℝ} (hp : 1 < p)
-    {i j : ℕ} (hij : i ≤ j) [SigmaFinite (μ.trim (F.le i))]
-    (hfi : (Set.range (f i)).Finite) (hfj : (Set.range (f j)).Finite)
-    (hgi : (Set.range (g i)).Finite) (hgj : (Set.range (g j)).Finite)
-    (hsub : ∀ᵐ ω ∂μ, ‖g j ω - g i ω‖ ≤ ‖f j ω - f i ω‖) :
-    ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ ≤
-      ∫ ω, burkholderU p ‖f i ω‖ ‖g i ω‖ ∂μ := by
-  let X := @StronglyMeasurable.toSimpleFunc Ω H (F i) _ _ _ (hf.stronglyAdapted i) hfi
-  let Y := @StronglyMeasurable.toSimpleFunc Ω K (F i) _ _ _ (hg.stronglyAdapted i) hgi
-  let S := @SimpleFunc.map Ω (H × K) (H × K) (F i)
-    (fun z ↦ burkholderSlope p z.1 z.2) (@SimpleFunc.pair Ω H K (F i) X Y)
-  have hS : (S : Ω → H × K) = fun ω ↦ burkholderSlope p (f i ω) (g i ω) := by
-    simp only [S, SimpleFunc.coe_map, Function.comp_def, SimpleFunc.pair_apply,
-      X, Y, StronglyMeasurable.coe_toSimpleFunc]
-  have hSm : StronglyMeasurable[F i] (fun ω ↦ burkholderSlope p (f i ω) (g i ω)) :=
-    hS ▸ S.stronglyMeasurable
-  have hStop : MemLp (fun ω ↦ burkholderSlope p (f i ω) (g i ω)) ∞ μ := by
-    have hm := ((S.toLargerSpace (F.le i)).stronglyMeasurable.memLp_iff_eq_top_or_integrable
-      (S.toLargerSpace (F.le i)).finite_range (μ := μ)).2 (Or.inl rfl)
-    simpa only [SimpleFunc.coe_toLargerSpace_eq, hS] using hm
-  obtain ⟨hleft, hzeroF⟩ :=
-    hf.integrable_inner_increment_and_integral_eq_zero hij hSm.fst.aestronglyMeasurable hStop.fst
-  obtain ⟨hright, hzeroG⟩ :=
-    hg.integrable_inner_increment_and_integral_eq_zero hij hSm.snd.aestronglyMeasurable hStop.snd
-  have hUi := StronglyMeasurable.integrable_comp₂_of_finite_range
-    (op := fun x y ↦ burkholderU p ‖x‖ ‖y‖)
-    ((hf.stronglyAdapted i).mono (F.le i)) ((hg.stronglyAdapted i).mono (F.le i))
-    hfi hgi (hf.integrable i) (hg.integrable i) (by simp : burkholderU p ‖(0 : H)‖ ‖(0 : K)‖ = 0)
-  have hUj := StronglyMeasurable.integrable_comp₂_of_finite_range
-    (op := fun x y ↦ burkholderU p ‖x‖ ‖y‖)
-    ((hf.stronglyAdapted j).mono (F.le j)) ((hg.stronglyAdapted j).mono (F.le j))
-    hfj hgj (hf.integrable j) (hg.integrable j) (by simp : burkholderU p ‖(0 : H)‖ ‖(0 : K)‖ = 0)
-  have hle := integral_mono_ae hUj ((hUi.add hleft).add hright) (hsub.mono fun ω hω ↦ by
-    simpa only [add_sub_cancel, Pi.add_apply] using
-      burkholderU_add_le hp (f i ω) (f j ω - f i ω) (g i ω) (g j ω - g i ω) hω)
-  rw [integral_add' (hUi.add hleft) hright, integral_add' hUi hleft] at hle
-  simpa only [hzeroF, hzeroG, add_zero] using hle
-
-private theorem integral_burkholderU_le_of_subordinate_increment
-    (hf : Martingale f F μ) (hg : Martingale g F μ) {p : ℝ} (hp : 1 < p)
-    {i j : ℕ} (hij : i ≤ j)
-    (hfi : (Set.range (f i)).Finite) (hfj : (Set.range (f j)).Finite)
-    (hgi : (Set.range (g i)).Finite) (hgj : (Set.range (g j)).Finite)
-    (hsub : ∀ᵐ ω ∂μ, ‖g j ω - g i ω‖ ≤ ‖f j ω - f i ω‖) :
-    ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ ≤
-      ∫ ω, burkholderU p ‖f i ω‖ ‖g i ω‖ ∂μ := by
-  by_cases hσ : SigmaFinite (μ.trim (F.le i))
-  · exact hf.integral_burkholderU_le_of_subordinate_increment_sigmaFinite hg hp hij hfi hfj
-      hgi hgj hsub
-  · have hzeroF := hf.ae_eq_zero_of_not_sigmaFinite hσ
-    have hzeroG := hg.ae_eq_zero_of_not_sigmaFinite hσ
-    have hUi : (fun ω ↦ burkholderU p ‖f i ω‖ ‖g i ω‖) =ᵐ[μ] 0 := by
-      filter_upwards [hzeroF, hzeroG] with ω hfω hgω
-      simp [hfω, hgω]
-    rw [integral_congr_ae hUi]
-    simp only [Pi.zero_apply, integral_zero]
-    apply integral_nonpos_of_ae
-    filter_upwards [hsub, hzeroF, hzeroG] with ω hω hfω hgω
-    simp only [hfω, hgω, Pi.zero_apply, sub_zero] at hω
-    exact burkholderU_nonpos hp (norm_nonneg _) (norm_nonneg _) hω
-
 /-- Along finite-range Hilbert-valued martingales with subordinate jumps through `n`,
 the expected radial Burkholder function at `n` is at most its initial expectation.
 The exponent satisfies `p > 1`; only the ranges through `n` are constrained. No
@@ -138,9 +72,14 @@ theorem integral_burkholderU_le_initial_of_subordinate_increments
   have hanti : AntitoneOn (fun j ↦ ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ) (Set.Iic n) :=
     antitoneOn_of_succ_le Set.ordConnected_Iic fun j _ _ hj ↦ by
       have hjn : j + 1 ≤ n := hj
+      have hfj : MemLp (f (j + 1)) (.ofReal p) μ :=
+        (((hf.stronglyAdapted (j + 1)).mono (F.le (j + 1))).memLp_iff_eq_top_or_integrable
+          (hfr (j + 1) hjn)).2 (Or.inr (hf.integrable (j + 1)))
+      have hgj : MemLp (g (j + 1)) (.ofReal p) μ :=
+        (((hg.stronglyAdapted (j + 1)).mono (F.le (j + 1))).memLp_iff_eq_top_or_integrable
+          (hgr (j + 1) hjn)).2 (Or.inr (hg.integrable (j + 1)))
       exact hf.integral_burkholderU_le_of_subordinate_increment hg hp j.le_succ
-        (hfr j (by omega)) (hfr (j + 1) hjn) (hgr j (by omega)) (hgr (j + 1) hjn)
-        (hsub j (by omega))
+        hfj hgj (hsub j (by omega))
   exact hanti (by simp) (by simp) (Nat.zero_le n)
 
 /-- Domination of the initial norm and of jump norms through `n` implies the terminal

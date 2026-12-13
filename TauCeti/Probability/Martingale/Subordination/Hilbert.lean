@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Burkholder.Integrability
+public import TauCeti.Analysis.InnerProductSpace.Burkholder.Measurability
+public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Integrability
 public import TauCeti.Probability.Martingale.Difference.Hilbert
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Probability.Martingale.Basic
@@ -92,37 +93,49 @@ private theorem setIntegral_burkholderU_le_of_bounded_support
 
 /-- The expected radial Burkholder function decreases across any subordinate Hilbert
 martingale increment whose later values belong to Lᵖ. The time index may be any preorder.
-Localization of the supporting vectors removes boundedness and finite-range requirements. -/
-theorem integral_burkholderU_le_of_differential_subordination
+For p > 1, no boundedness, finite-range or sigma-finiteness assumption is needed. -/
+theorem integral_burkholderU_le_of_subordinate_increment
     (hf : Martingale f F μ) (hg : Martingale g F μ) {p : ℝ} (hp : 1 < p)
-    {i j : ι} (hij : i ≤ j) [SigmaFinite (μ.trim (F.le i))]
+    {i j : ι} (hij : i ≤ j)
     (hfj : MemLp (f j) (.ofReal p) μ) (hgj : MemLp (g j) (.ofReal p) μ)
     (hsub : ∀ᵐ ω ∂μ, ‖g j ω - g i ω‖ ≤ ‖f j ω - f i ω‖) :
     ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ ≤
       ∫ ω, burkholderU p ‖f i ω‖ ‖g i ω‖ ∂μ := by
-  let s (n : ℕ) := {ω | ‖burkholderSlope p (f i ω) (g i ω)‖ ≤ (n : ℝ)}
-  have hs (n : ℕ) : MeasurableSet[F i] (s n) :=
-    measurableSet_le ((hf.stronglyAdapted i).burkholderSlope
-      (hg.stronglyAdapted i) p).norm.measurable measurable_const
-  have hsmono : Monotone s := by
-    intro n k hnk ω hω
-    simp only [s, mem_ofPred_eq] at hω ⊢
-    exact le_trans hω (Nat.cast_le.mpr hnk)
-  have hsall : ⋃ n, s n = univ := by
-    apply eq_univ_of_forall
-    intro ω
-    obtain ⟨n, hn⟩ := exists_nat_gt ‖burkholderSlope p (f i ω) (g i ω)‖
-    exact mem_iUnion.mpr ⟨n, hn.le⟩
-  have hUi := (hf.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hfj).integrable_burkholderU
-    hp.le (hg.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hgj)
-  have hUj := hfj.integrable_burkholderU hp.le hgj
-  have hlim (u : Ω → ℝ) (hu : Integrable u μ) :
-      Tendsto (fun n ↦ ∫ ω in s n, u ω ∂μ) atTop (𝓝 (∫ ω, u ω ∂μ)) := by
-    simpa only [hsall, Measure.restrict_univ] using
-      tendsto_setIntegral_of_monotone (fun n ↦ F.le i _ (hs n)) hsmono hu.integrableOn
-  exact le_of_tendsto_of_tendsto (hlim _ hUj) (hlim _ hUi) (.of_forall fun n ↦
-    hf.setIntegral_burkholderU_le_of_bounded_support hg hp hij hUi hUj hsub (hs n)
-      (Nat.cast_nonneg n) (fun _ hω ↦ hω))
+  by_cases hσ : SigmaFinite (μ.trim (F.le i))
+  · let s (n : ℕ) := {ω | ‖burkholderSlope p (f i ω) (g i ω)‖ ≤ (n : ℝ)}
+    have hs (n : ℕ) : MeasurableSet[F i] (s n) :=
+      measurableSet_le ((hf.stronglyAdapted i).burkholderSlope
+        (hg.stronglyAdapted i) p).norm.measurable measurable_const
+    have hsmono : Monotone s := by
+      intro n k hnk ω hω
+      simp only [s, mem_ofPred_eq] at hω ⊢
+      exact le_trans hω (Nat.cast_le.mpr hnk)
+    have hsall : ⋃ n, s n = univ := by
+      apply eq_univ_of_forall
+      intro ω
+      obtain ⟨n, hn⟩ := exists_nat_gt ‖burkholderSlope p (f i ω) (g i ω)‖
+      exact mem_iUnion.mpr ⟨n, hn.le⟩
+    have hUi := (hf.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hfj).integrable_burkholderU
+      hp.le (hg.memLp_of_le hij (ENNReal.one_le_ofReal.mpr hp.le) hgj)
+    have hUj := hfj.integrable_burkholderU hp.le hgj
+    have hlim (u : Ω → ℝ) (hu : Integrable u μ) :
+        Tendsto (fun n ↦ ∫ ω in s n, u ω ∂μ) atTop (𝓝 (∫ ω, u ω ∂μ)) := by
+      simpa only [hsall, Measure.restrict_univ] using
+        tendsto_setIntegral_of_monotone (fun n ↦ F.le i _ (hs n)) hsmono hu.integrableOn
+    exact le_of_tendsto_of_tendsto (hlim _ hUj) (hlim _ hUi) (.of_forall fun n ↦
+      hf.setIntegral_burkholderU_le_of_bounded_support hg hp hij hUi hUj hsub (hs n)
+        (Nat.cast_nonneg n) (fun _ hω ↦ hω))
+  · have hzeroF := hf.ae_eq_zero_of_not_sigmaFinite hσ
+    have hzeroG := hg.ae_eq_zero_of_not_sigmaFinite hσ
+    have hUi : (fun ω ↦ burkholderU p ‖f i ω‖ ‖g i ω‖) =ᵐ[μ] 0 := by
+      filter_upwards [hzeroF, hzeroG] with ω hfω hgω
+      simp [hfω, hgω]
+    rw [integral_congr_ae hUi]
+    simp only [Pi.zero_apply, integral_zero]
+    apply integral_nonpos_of_ae
+    filter_upwards [hsub, hzeroF, hzeroG] with ω hω hfω hgω
+    simp only [hfω, hgω, Pi.zero_apply, sub_zero] at hω
+    exact burkholderU_nonpos hp (norm_nonneg _) (norm_nonneg _) hω
 
 end Increment
 
@@ -142,18 +155,13 @@ theorem eLpNorm_le_of_differential_subordination
       .ofReal (max p (Real.conjExponent p) - 1) * eLpNorm (f n) (.ofReal p) μ := by
   let : SigmaFiniteFiltration μ F := ⟨fun j ↦
     sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
-  have hfm (j : ℕ) (hj : j ≤ n) : MemLp (f j) (.ofReal p) μ :=
-    hf.martingaleOnCover.memLp_of_le hj (ENNReal.one_le_ofReal.mpr hp.le) hL
-  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le (hg.integrable 0).aestronglyMeasurable h₀
-  have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ :=
-    hf.martingaleOnCover.memLp_of_dominated_succ hg.martingaleOnCover (Nat.zero_le j)
-      (ENNReal.one_le_ofReal.mpr hp.le) (hfm j hj) hgm₀
-      (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
+  have hm := hf.martingaleOnCover.memLp_of_differential_subordination hg.martingaleOnCover
+    (ENNReal.one_le_ofReal.mpr hp.le) hL h₀ hsub
   have hanti : AntitoneOn (fun j ↦ ∫ ω, burkholderU p ‖f j ω‖ ‖g j ω‖ ∂μ) (Iic n) :=
     antitoneOn_of_succ_le ordConnected_Iic fun j _ _ hj ↦ by
       have hjn : j + 1 ≤ n := hj
-      exact hf.integral_burkholderU_le_of_differential_subordination hg hp j.le_succ
-        (hfm (j + 1) hjn) (hgm (j + 1) hjn)
+      exact hf.integral_burkholderU_le_of_subordinate_increment hg hp j.le_succ
+        (hm (j + 1) hjn).1 (hm (j + 1) hjn).2
         (hsub j (by omega))
   have hnonpos := (hanti (by simp) (by simp) (Nat.zero_le n)).trans
     (integral_nonpos_of_ae (h₀.mono fun ω hω ↦
@@ -162,7 +170,7 @@ theorem eLpNorm_le_of_differential_subordination
     (sub_nonneg.mpr (le_max_of_le_left hp.le))
   have hnorm := hL.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos
     (hg.integrable n).aestronglyMeasurable ENNReal.ofReal_ne_top (C := C)
-    (hL.integrable_burkholderU hp.le (hgm n le_rfl))
+    (hL.integrable_burkholderU hp.le (hm n le_rfl).2)
     (.of_forall fun ω ↦ by
       simpa only [ENNReal.toReal_ofReal (by linarith : 0 ≤ p), C, NNReal.coe_mk] using
         rpow_sub_mul_rpow_le_burkholderU hp (norm_nonneg (f n ω)) (norm_nonneg (g n ω)))
@@ -192,12 +200,7 @@ theorem eLpNorm_le_of_differential_subordination
   let : SigmaFiniteFiltration μ F := ⟨fun j ↦
     sigmaFiniteTrim_mono (F.le j) (F.mono (Nat.zero_le j))⟩
   have hp₁ : 1 ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
-  have hfm (j : ℕ) (hj : j ≤ n) := hf.memLp_of_le hj hp₁ hL
-  have hgm₀ := (hfm 0 (Nat.zero_le n)).of_le
-    ((hg.stronglyAdapted 0).mono (F.le 0)).aestronglyMeasurable h₀
-  have hgm (j : ℕ) (hj : j ≤ n) : MemLp (g j) (.ofReal p) μ :=
-    hf.memLp_of_dominated_succ hg (Nat.zero_le j) hp₁ (hfm j hj) hgm₀
-      (fun k _ hk ↦ hsub k (lt_of_lt_of_le (Nat.lt_of_succ_le hk) hj))
+  have hm := hf.memLp_of_differential_subordination hg hp₁ hL h₀ hsub
   let A := spanningSets (μ.trim (F.le 0))
   have hA (k : ℕ) : MeasurableSet[F 0] (A k) := measurableSet_spanningSets _ k
   apply eLpNorm_le_of_forall_eLpNorm_indicator_le
@@ -213,9 +216,9 @@ theorem eLpNorm_le_of_differential_subordination
     have hfr := (hf.comp ht).restrict hAm
     have hgr := (hg.comp ht).restrict hAm
     have hford := (martingaleOnCover_iff (fun j ↦
-      ((hfm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hfr
+      ((hm (t j) (min_le_right j n)).1.restrict (A k)).integrable hp₁)).mp hfr
     have hgord := (martingaleOnCover_iff (fun j ↦
-      ((hgm (t j) (min_le_right j n)).restrict (A k)).integrable hp₁)).mp hgr
+      ((hm (t j) (min_le_right j n)).2.restrict (A k)).integrable hp₁)).mp hgr
     have htest := hford.eLpNorm_le_of_differential_subordination hgord hp (n := n)
       (by simpa only [t, Nat.min_self] using hL.restrict (A k))
       (by simpa only [t, zero_min] using ae_restrict_of_ae h₀)
