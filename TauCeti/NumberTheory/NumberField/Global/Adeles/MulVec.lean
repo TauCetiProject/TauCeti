@@ -8,13 +8,16 @@ module
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
+import TauCeti.Topology.Algebra.Module.Matrix
 
 /-!
 # Adelic matrices acting on adelic vectors
 
 Let `E` be a number field, `E_∞` its infinite adele ring and `𝔸_f` its finite adele ring. An
 adelic matrix `M = (M_∞, M_f)`, a pair of an `n × m` matrix over `E_∞` and one over `𝔸_f`, acts on
-the adelic vectors `𝔸^m = E_∞^m × 𝔸_f^m` componentwise, `u ↦ (M_∞ u_∞, M_f u_f)`.
+the adelic vectors `𝔸^m = E_∞^m × 𝔸_f^m` componentwise, `u ↦ (M_∞ u_∞, M_f u_f)`: the product
+(`ContinuousAddMonoidHom.prodMap`) of the continuous matrix actions `Matrix.smulVecHom` of `M_∞`
+and `M_f`.
 
 ## Main definitions
 
@@ -34,16 +37,13 @@ variable {E : Type*} [Field E] [NumberField E] {m n : Type*} [Fintype m]
 /-- The adelic matrix `M = (M_∞, M_f)` acting on adelic vectors `𝔸^m = E_∞^m × 𝔸_f^m`
 componentwise, `u ↦ (M_∞ u_∞, M_f u_f)`, as a continuous additive map. -/
 def adelicMulVec (M : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E]) :
-    ((m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) →ₜ+ ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) where
-  toFun u := (M.1 *ᵥ u.1, M.2 *ᵥ u.2)
-  map_zero' := by simp
-  map_add' u v := by simp [mulVec_add]
-  continuous_toFun := by fun_prop
+    ((m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) →ₜ+ ((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :=
+  (M.1.smulVecHom (InfiniteAdeleRing E)).prodMap (M.2.smulVecHom 𝔸ᶠ[E])
 
 @[simp]
 theorem adelicMulVec_apply (M : Matrix n m (InfiniteAdeleRing E) × Matrix n m 𝔸ᶠ[E])
     (u : (m → InfiniteAdeleRing E) × (m → 𝔸ᶠ[E])) :
-    M.adelicMulVec u = (M.1 *ᵥ u.1, M.2 *ᵥ u.2) :=
-  (rfl)
+    M.adelicMulVec u = (M.1 *ᵥ u.1, M.2 *ᵥ u.2) := by
+  simp [adelicMulVec]
 
 end Prod

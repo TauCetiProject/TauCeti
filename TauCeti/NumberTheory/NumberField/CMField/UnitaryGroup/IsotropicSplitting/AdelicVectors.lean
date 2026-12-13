@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # Adelic vectors along an isotropic splitting
@@ -188,30 +189,21 @@ theorem adelicHeisenbergDatum_lVec_kVec (a : (p → InfiniteAdeleRing E) × (p �
 theorem kVec_rationalVectors (γ : p → E) :
     D.kVec ((FramedHermitianSpace.standard E p).rationalVectors γ) =
       V.rationalVectors (D.k *ᵥ γ) := by
-  have h {R : Type} [CommRing R] [Algebra E R] :
-      D.k.map (algebraMap E R) *ᵥ (algebraMap E R ∘ γ) = algebraMap E R ∘ (D.k *ᵥ γ) :=
-    funext fun i ↦ ((algebraMap E R).map_mulVec D.k γ i).symm
   rw [FramedHermitianSpace.rationalVectors_apply, FramedHermitianSpace.rationalVectors_apply]
   refine Prod.ext ?_ ?_ <;>
     simp only [kVec, Prod.adelicMulVec_apply, infiniteSplitting_k, finiteSplitting_k,
       FramedHermitianSpace.frame_standard, Prod.fst_one, Prod.snd_one, inv_one, Units.val_one,
-      one_mulVec, ← mulVec_mulVec, h, Matrix.coe_units_inv]
+      one_mulVec, ← mulVec_mulVec, Function.comp_def, RingHom.map_mulVec, Matrix.coe_units_inv]
 
 /-- The core carries rational vectors to rational vectors: `x⁻¹ ι x₀ (x₀⁻¹ γ) = x⁻¹ (ι γ)`. -/
 @[simp]
 theorem coreVec_rationalVectors (γ : n₀ → E) :
     D.coreVec (V₀.rationalVectors γ) = V.rationalVectors (D.ι *ᵥ γ) := by
-  have h {R : Type} [CommRing R] [Algebra E R] :
-      D.ι.map (algebraMap E R) *ᵥ (algebraMap E R ∘ γ) = algebraMap E R ∘ (D.ι *ᵥ γ) :=
-    funext fun i ↦ ((algebraMap E R).map_mulVec D.ι γ i).symm
-  have mulVec_units_inv_mulVec {R : Type} [CommRing R] (x : GL n₀ R) (v : n₀ → R) :
-      (x : Matrix n₀ n₀ R) *ᵥ ((↑x⁻¹ : Matrix n₀ n₀ R) *ᵥ v) = v := by
-    simp [mulVec_mulVec]
   rw [FramedHermitianSpace.rationalVectors_apply, FramedHermitianSpace.rationalVectors_apply]
   refine Prod.ext ?_ ?_ <;>
     simp only [coreVec, Prod.adelicMulVec_apply, infiniteSplitting_ι, finiteSplitting_ι,
-      ← mulVec_mulVec, ← Matrix.coe_units_inv, h, mulVec_units_inv_mulVec]
-
+      ← mulVec_mulVec, ← Matrix.coe_units_inv, GeneralLinearGroup.mulVec_inv_mulVec,
+      Function.comp_def, RingHom.map_mulVec]
 
 end IsotropicSplitting
 

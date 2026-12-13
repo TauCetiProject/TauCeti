@@ -89,7 +89,7 @@ theorem apply_dataHeisenbergRep_kVec_of_mem
       θ (W.dataHeisenbergRep s (D.kVec γ) f) = θ f := by
   rintro _ ⟨γ, rfl⟩ f
   rw [kVec_rationalVectors]
-  simpa only [dataHeisenbergRep_eq] using hθ.apply_heisenbergRep _ f
+  exact hθ.apply_dataHeisenbergRep _ f
 
 /-! ### The zero term -/
 
@@ -186,7 +186,7 @@ theorem kMean_dataHeisenbergRep_coreVec_rationalVectors (γ : n₀ → E) (f : W
   dsimp only
   rw [HeisenbergDatum.Representation.apply_apply_comm, adelicHeisenbergDatum_kVec_coreVec,
     one_pow, one_smul, coreVec_rationalVectors]
-  simpa only [dataHeisenbergRep_eq] using hθ.apply_heisenbergRep _ _
+  exact hθ.apply_dataHeisenbergRep _ _
 
 /-- For a right-invariant measure, the mean along the frame `k` is invariant along `k`:
 `ℓ_D(ϱ(x⁻¹ k b) f) = ℓ_D(f)`. -/
@@ -217,18 +217,19 @@ theorem eq_zeroTerm [IsFiniteMeasure ν₀] {L : W.spaceOfData s →L[ℂ] W.spa
         ∫ q, θ (W.dataHeisenbergRep s (D.coreVec y + D.kVec (Quotient.out q)) f) ∂μ := ⟨L, hL⟩
   simp only [zeroTerm, h, ↓reduceDIte]
   ext1 f
-  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
-  simpa only [dataHeisenbergRep_eq] using (hL f y).trans (h.choose_spec f y).symm
+  exact hθ₀.injective_apply_dataHeisenbergRep
+    (funext fun y ↦ (hL f y).trans (h.choose_spec f y).symm)
 
 variable [IsProbabilityMeasure ν₀]
 
 include hθ₀ in
-/-- **The mean along `k` factors over products.** Let `g ∈ G(s)` carry the core coordinates
-`(0, w)` of a splitting `e : n₁ ⊕ n₀ ≃ n` of the signs to `x⁻¹ ι x₀ w`. Then there is a bounded
-form `c` on `𝒮(V₁)` with `ℓ_D(ω(g)(w ⊠ v)) = c(w) · θ₀(v)`. -/
+/-- **The mean along `k` factors over products.** Let `e : n₁ ⊕ n₀ ≃ n` split the signs `s` into
+`s₁` and `s₀`, and let `g ∈ G(s)` carry the core coordinates `(0, y)` of `e` to `x⁻¹ ι x₀ y`, that
+is `g • (0, y) = x⁻¹ ι x₀ y`. Then there is a bounded form `c` on the space of data of `s₁` with
+`ℓ_D(ω(g)(w ⊠ v)) = c(w) · θ₀(v)` for `w ∈ 𝒮(s₁)` and `v ∈ 𝒮(V₀)`. -/
 theorem exists_kMean_dataWeilRep_boxProd_eq_mul {n₁ : Type*} [Fintype n₁] [DecidableEq n₁]
     {s₁ : n₁ → ℤˣ} {e : n₁ ⊕ n₀ ≃ n} (hs : s ∘ e = Sum.elim s₁ s₀) {g : adelicUnitaryGroup E s}
-    (hg : ∀ w, g • adelicSplitEquiv E e (0, w) = D.coreVec w) :
+    (hg : ∀ y, g • adelicSplitEquiv E e (0, y) = D.coreVec y) :
     ∃ c : W.spaceOfData s₁ →L[ℂ] ℂ, ∀ w v,
       D.kMean W μ hθ (W.dataWeilRep s h₄ h₇ g (W.boxProd hs w v)) = c w * θ₀ v := by
   set ℓ := D.kMean W μ hθ
@@ -344,8 +345,8 @@ theorem zeroTerm_dataHeisenbergRep_coreVec (w : (n₀ → InfiniteAdeleRing E) �
     (f : W.spaceOfData s) :
     D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.coreVec w) f) =
       W.dataHeisenbergRep s₀ w (D.zeroTerm W μ θ θ₀ f) := by
-  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
-  simp only [← dataHeisenbergRep_eq]
+  refine hθ₀.injective_apply_dataHeisenbergRep (funext fun y ↦ ?_)
+  beta_reduce
   rw [HeisenbergDatum.Representation.apply_apply, map_smul,
     D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
     D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
@@ -359,8 +360,8 @@ theorem zeroTerm_dataHeisenbergRep_kVec
       (FramedHermitianSpace.standard E p).rationalVectors.range)] [μ.IsAddRightInvariant]
     (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     D.zeroTerm W μ θ θ₀ (W.dataHeisenbergRep s (D.kVec b) f) = D.zeroTerm W μ θ θ₀ f := by
-  refine hθ₀.injective_apply_heisenbergRep (funext fun y ↦ ?_)
-  simp only [← dataHeisenbergRep_eq]
+  refine hθ₀.injective_apply_dataHeisenbergRep (funext fun y ↦ ?_)
+  beta_reduce
   rw [D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
     D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
     HeisenbergDatum.Representation.apply_apply_comm, adelicHeisenbergDatum_coreVec_kVec, one_pow,
