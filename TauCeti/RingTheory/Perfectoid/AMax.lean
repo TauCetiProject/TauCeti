@@ -84,6 +84,7 @@ of it.
   `TauCeti.Perfectoid.BMaxPlus.map_invSelf`, `TauCeti.Perfectoid.BMaxPlus.frobenius`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_eq_map`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap`,
+  `TauCeti.Perfectoid.BMaxPlus.frobenius_algebraMap_wittVector`,
   `TauCeti.Perfectoid.BMaxPlus.frobenius_invSelf`, `TauCeti.Perfectoid.BMaxPlus.theta`,
   `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap`,
   `TauCeti.Perfectoid.BMaxPlus.theta_algebraMap_wittVector`,
@@ -615,7 +616,7 @@ Frobenius, induced by `AMax.frobenius`. -/
 noncomputable def frobenius (ε : S) : BMaxPlus p ε →+* BMaxPlus p ε :=
   map WittVector.frobenius (frobenius_xi_mem_span p ε)
 
-/-- Defining equation of `BMaxPlus.frobenius` via `Localization.awayNatCastMap`. -/
+/-- `BMaxPlus.frobenius` is the localization `Localization.awayNatCastMap p` of `AMax.frobenius`. -/
 theorem frobenius_def (ε : S) :
     frobenius p ε = Localization.awayNatCastMap p (AMax.frobenius p ε) := by
   rfl
@@ -630,6 +631,13 @@ theorem frobenius_algebraMap (ε : S) (x : AMax p ε) :
     frobenius p ε (algebraMap (AMax p ε) (BMaxPlus p ε) x) =
       algebraMap (AMax p ε) (BMaxPlus p ε) (AMax.frobenius p ε x) :=
   Localization.awayNatCastMap_algebraMap p (AMax.frobenius p ε) x
+
+/-- `BMaxPlus.frobenius` restricts to the Witt vector Frobenius on `W(S)`. -/
+@[simp]
+theorem frobenius_algebraMap_wittVector (ε : S) (a : WittVector p S) :
+    frobenius p ε (algebraMap (WittVector p S) (BMaxPlus p ε) a) =
+      algebraMap (WittVector p S) (BMaxPlus p ε) (frobeniusEquiv p S a) := by
+  rw [frobenius_eq_map, map_algebraMap_wittVector, WittVector.frobeniusEquiv_apply]
 
 /-- `BMaxPlus.frobenius` fixes `1 / p`. -/
 @[simp]
