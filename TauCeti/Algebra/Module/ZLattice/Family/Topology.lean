@@ -44,6 +44,9 @@ holomorphic triviality.
 
 * `TauCeti.isProperMap_torusFamilyProjection`: the projection of the family is proper, so its
   fibres are compact.
+* `TauCeti.isClosed_image_preimage_torusFamilyProjection`: the part of the family over a
+  compact set of parameters, in particular a fibre, has closed image under every continuous map to
+  a Hausdorff space.
 * `TauCeti.t2Space_torusFamily`: the total space is Hausdorff over a Hausdorff base.
 * `TauCeti.compactSpace_torusFamily`: the total space is compact over a compact base.
 * `TauCeti.locallyCompactSpace_torusFamily`: the total space is locally compact over a locally
@@ -114,6 +117,19 @@ theorem isProperMap_torusFamilyProjection (hcont : ∀ l, Continuous fun y ↦ P
   have hp : torusFamilyProjection P = Prod.fst ∘ e := funext fun z ↦ (he z).symm
   rw [hp]
   exact isProperMap_fst_of_compactSpace.comp e.isProperMap
+
+/-- **The part of a family of tori over a compact set has closed images.** For a continuous family
+of full lattices, the part `p⁻¹(s)` of the total space over a compact set `s` of parameters is
+compact, the projection `p` being proper. So its image under a continuous map to a Hausdorff space
+is closed. Taking for `s` a point, this applies to every fibre. -/
+theorem isClosed_image_preimage_torusFamilyProjection (hcont : ∀ l, Continuous fun y ↦ P y l)
+    (hinj : ∀ y, Injective (P y)) {s : Set Y} (hs : IsCompact s) {M : Type*} [TopologicalSpace M]
+    [T2Space M] {ι : letI := periodAddAction P; AddAction.orbitRel.Quotient Λ (Y × E) → M}
+    (hι : Continuous ι) :
+    letI := periodAddAction P
+    IsClosed (ι '' (torusFamilyProjection P ⁻¹' s)) :=
+  let _ := periodAddAction P
+  (((isProperMap_torusFamilyProjection P hcont hinj).isCompact_preimage hs).image hι).isClosed
 
 /-- **A family of tori over a Hausdorff base is Hausdorff.** For a continuous family of full
 lattices over a Hausdorff space `Y`, the total space `(Y × E)/Λ` is Hausdorff. -/

@@ -20,7 +20,8 @@ containing an open subset `V` diffeomorphic to `U` by `G : V ≃ U`. *Regluing* 
 `G` means removing `C` from `M` and gluing in `Q` by identifying each `q ∈ V` with `ι (G q)`. This
 is the gluing of `M \ C` and `Q` along the partial diffeomorphism
 `TauCeti.regluingPartialDiffeomorph`, `q ↦ ι (G q)` with source `V`
-(`TauCeti.regluingPartialDiffeomorph_source`, `TauCeti.coe_regluingPartialDiffeomorph_apply`).
+(`TauCeti.regluingPartialDiffeomorph_source`, `TauCeti.coe_regluingPartialDiffeomorph_apply`): the
+lift `PartialDiffeomorph.liftOpens` of `G` to `Q ⇀ Y`, followed by `ι` on `U`.
 By `PartialDiffeomorph.isManifold_glueData` the glued space is a `C^n` manifold for the glued
 atlas, and the canonical maps of `M \ C` and of `Q` into it are `C^n` local diffeomorphisms; for
 `𝕜 = ℂ` and `n = ω` it is a complex manifold. The logarithmic transforms of Kodaira are of this
@@ -46,8 +47,9 @@ properness of the projection.
 ## Main results
 
 * `TauCeti.regluingPartialDiffeomorph_source`, `TauCeti.regluingPartialDiffeomorph_target`,
-  `TauCeti.coe_regluingPartialDiffeomorph_apply`: its source `V`, its target `ι(U)` and its
-  values.
+  `TauCeti.coe_regluingPartialDiffeomorph_apply`,
+  `TauCeti.coe_regluingPartialDiffeomorph_symm_apply`: its source `V`, its target `ι(U)`, its
+  values and those of its inverse.
 * `TauCeti.isClosed_graphOn_regluingPartialDiffeomorph`: its graph is closed, under a radius
   function with a compact sublevel.
 * `TauCeti.t2Space_regluing`: the reglued manifold is then Hausdorff.
@@ -87,10 +89,9 @@ noncomputable def regluingPartialDiffeomorph (hι : IsLocalDiffeomorphOn I I n �
   haveI : Nonempty Y := ⟨(Classical.arbitrary U : Y)⟩
   haveI : Nonempty C.compl :=
     ⟨⟨ι (Classical.arbitrary U), hUC _ (Classical.arbitrary U).property⟩⟩
-  (PartialDiffeomorph.subtypeVal I n V inferInstance).symm.trans <|
-    G.toPartialDiffeomorph.trans <| (PartialDiffeomorph.subtypeVal I n U inferInstance).trans <|
-      (hι.partialDiffeomorphOfInjOn U.isOpen hιinj).trans
-        (PartialDiffeomorph.subtypeVal I n C.compl inferInstance).symm
+  ((G.toPartialDiffeomorph.liftOpens inferInstance inferInstance).trans
+    (hι.partialDiffeomorphOfInjOn U.isOpen hιinj)).trans
+      (PartialDiffeomorph.subtypeVal I n C.compl inferInstance).symm
 
 variable (hι : IsLocalDiffeomorphOn I I n ι U) (hιinj : InjOn ι U) (G : V ≃ₘ^n⟮I, I⟯ U)
   (C : Closeds M) (hUC : ∀ y ∈ U, ι y ∉ C)
@@ -100,35 +101,34 @@ variable (hι : IsLocalDiffeomorphOn I I n ι U) (hιinj : InjOn ι U) (G : V �
 theorem coe_regluingPartialDiffeomorph_apply (q : V) :
     (regluingPartialDiffeomorph hι hιinj G C hUC q : M) = ι (G q) := by
   have : Nonempty Y := ⟨(G q : Y)⟩
-  have hmem : ι (G q) ∈ C.compl := hUC _ (G q).property
   simp only [regluingPartialDiffeomorph, PartialDiffeomorph.coe_trans, comp_apply,
-    PartialDiffeomorph.coe_subtypeVal, PartialDiffeomorph.symm_toPartialEquiv,
-    IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn, Diffeomorph.coe_toPartialDiffeomorph]
-  rw [show (PartialDiffeomorph.subtypeVal I n V _).toPartialEquiv.symm (q : Q) = q from
-    PartialDiffeomorph.subtypeVal_symm_apply_coe V _ q]
-  exact congrArg Subtype.val (PartialDiffeomorph.subtypeVal_symm_apply C.compl _ hmem)
+    PartialDiffeomorph.liftOpens_apply_coe, IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn,
+    Diffeomorph.coe_toPartialDiffeomorph, PartialDiffeomorph.symm_toPartialEquiv]
+  exact congrArg Subtype.val
+    (PartialDiffeomorph.subtypeVal_symm_apply C.compl _ (hUC _ (G q).property))
 
 /-- The regluing map is defined exactly on `V`. -/
 @[simp]
 theorem regluingPartialDiffeomorph_source :
     (regluingPartialDiffeomorph hι hιinj G C hUC).source = V := by
   ext q
-  simp only [regluingPartialDiffeomorph, PartialDiffeomorph.trans_source,
-    PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
-    PartialDiffeomorph.subtypeVal_target, PartialDiffeomorph.subtypeVal_source,
-    IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source,
-    Diffeomorph.toPartialDiffeomorph_toPartialEquiv, Equiv.toPartialEquiv_source, mem_inter_iff,
-    mem_preimage, SetLike.mem_coe]
-  refine ⟨fun h ↦ h.1, fun hq ↦ ⟨hq, ?_⟩⟩
-  have : Nonempty Y := ⟨(G ⟨q, hq⟩ : Y)⟩
-  -- The source conditions are stated through the coercions of the underlying partial
-  -- equivalences, which are those of the partial diffeomorphisms.
-  rw [PartialDiffeomorph.subtypeVal_symm_apply V _ hq,
-    show ⇑(PartialDiffeomorph.subtypeVal I n U _).toPartialEquiv = Subtype.val from
-      PartialDiffeomorph.coe_subtypeVal U _,
-    show ⇑(hι.partialDiffeomorphOfInjOn U.isOpen hιinj).toPartialEquiv = ι from
-      hι.coe_partialDiffeomorphOfInjOn U.isOpen hιinj]
-  exact ⟨trivial, trivial, (G ⟨q, hq⟩).property, hUC _ (G ⟨q, hq⟩).property⟩
+  rw [regluingPartialDiffeomorph, PartialDiffeomorph.trans_source, PartialDiffeomorph.trans_source,
+    PartialDiffeomorph.liftOpens_source]
+  refine ⟨fun ⟨⟨⟨q', _, hq'⟩, _⟩, _⟩ ↦ hq' ▸ q'.property, fun hq ↦ ?_⟩
+  lift q to V using hq
+  have : Nonempty Y := ⟨(G q : Y)⟩
+  -- The lift of `G` sends `q` to `G q`, which lies in `U` and which `ι` sends off `C`.
+  refine ⟨⟨mem_image_of_mem _ ?_, ?_⟩, ?_⟩
+  · rw [Diffeomorph.toPartialDiffeomorph_toPartialEquiv, Equiv.toPartialEquiv_source]
+    exact mem_univ q
+  · rw [mem_preimage, PartialDiffeomorph.liftOpens_apply_coe,
+      IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source]
+    exact (G.toPartialDiffeomorph q).property
+  · rw [mem_preimage, PartialDiffeomorph.coe_trans, comp_apply,
+      PartialDiffeomorph.liftOpens_apply_coe, IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn,
+      PartialDiffeomorph.symm_toPartialEquiv, PartialEquiv.symm_source,
+      PartialDiffeomorph.subtypeVal_target]
+    exact hUC _ (G.toPartialDiffeomorph q).property
 
 /-- The regluing map takes values exactly in `ι(U)`. -/
 @[simp]
@@ -146,11 +146,26 @@ theorem regluingPartialDiffeomorph_target :
     rw [← hyx]
     exact (coe_regluingPartialDiffeomorph_apply hι hιinj G C hUC _).trans (by simp)
 
+/-- On `ι(U)`, the inverse of the regluing map is the inverse of `G`: it sends `ι y`, for `y ∈ U`,
+to `G⁻¹ y`. -/
+@[simp]
+theorem coe_regluingPartialDiffeomorph_symm_apply {y : Y} (hy : y ∈ U) :
+    ((regluingPartialDiffeomorph hι hιinj G C hUC).toPartialEquiv.symm ⟨ι y, hUC y hy⟩ : Q) =
+      G.symm ⟨y, hy⟩ := by
+  set e := regluingPartialDiffeomorph hι hιinj G C hUC
+  have hq : (G.symm ⟨y, hy⟩ : Q) ∈ e.source := by
+    rw [regluingPartialDiffeomorph_source]
+    exact (G.symm ⟨y, hy⟩).property
+  have he : e (G.symm ⟨y, hy⟩) = ⟨ι y, hUC y hy⟩ := Subtype.ext <| by
+    rw [coe_regluingPartialDiffeomorph_apply, Diffeomorph.apply_symm_apply]
+  rw [← he]
+  exact e.left_inv hq
+
 omit [TopologicalSpace Y] in
 /-- Off a neighbourhood of the zeros of a radius function, the regluing map stays away from every
-point outside `C`: if the closed sublevels `{dist (p y) b₀ ≤ δ}` are compact for small `δ` and `ι`
-is continuous and injective on them, sending the zeros of `p` into `C`, then every `x ∉ C` has a
-`δ > 0` with `x ∉ ι {dist (p y) b₀ ≤ δ}`. -/
+point outside `C`: if `ι` is injective on the closed sublevel `{dist (p y) b₀ ≤ ε}`, `ε > 0`, and
+sends the zeros of `p` into `C`, then every `x ∉ C` has some `0 < δ ≤ ε` with
+`x ∉ ι {dist (p y) b₀ ≤ δ}`. -/
 private theorem exists_notMem_image_closedBall {B : Type*} [MetricSpace B] {b₀ : B} {p : Y → B}
     (hYC : ∀ y, p y = b₀ → ι y ∈ C) {ε : ℝ} (hε : 0 < ε)
     (hιK : InjOn ι (p ⁻¹' closedBall b₀ ε)) {x : M} (hx : x ∉ C) :

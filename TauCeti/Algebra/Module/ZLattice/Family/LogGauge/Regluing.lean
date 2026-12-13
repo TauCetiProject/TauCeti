@@ -24,7 +24,7 @@ of `M` along `Y₀` removes `ι(Y₀)` from `M` and glues in `Q`, identifying ea
 `ι (G q)`. It is the gluing (`OpenPartialHomeomorph.glueData`) of `M \ ι(Y₀)` and `Q` along the
 partial diffeomorphism `TauCeti.torusFamilyLogTransformPartialDiffeomorph`, the regluing map
 `TauCeti.regluingPartialDiffeomorph` of `ι` and `G`. The image `ι(Y₀)` is closed because `Y₀` is
-compact (`TauCeti.isClosed_image_setOf_torusFamilyProjection_eq_zero`).
+compact, a fibre of the proper projection (`TauCeti.isClosed_image_preimage_torusFamilyProjection`).
 
 The result is a `C^n` manifold for the glued atlas, with `M \ ι(Y₀)` and `Q` as open pieces
 (`TauCeti.isManifold_torusFamilyLogTransform`); for holomorphic periods and `n = ω` it is a
@@ -43,11 +43,10 @@ fibre `F`. The period family keeps varying throughout.
 
 ## Main results
 
-* `TauCeti.isClosed_image_setOf_torusFamilyProjection_eq_zero`: the image of the central fibre is
-  closed.
 * `TauCeti.torusFamilyLogTransformPartialDiffeomorph_source`,
+  `TauCeti.torusFamilyLogTransformPartialDiffeomorph_target`,
   `TauCeti.coe_torusFamilyLogTransformPartialDiffeomorph_mk`: the regluing map is defined on `Q*`,
-  by the logarithmic gauge.
+  by the logarithmic gauge, with values in `ι(Y*)`.
 * `TauCeti.isManifold_torusFamilyLogTransform`: the logarithmic transform is a `C^n` manifold.
 * `TauCeti.t2Space_torusFamilyLogTransform`: it is Hausdorff when `M` is.
 * `TauCeti.bijOn_glueInr_torusFamilyLogTransform`: outside `M \ ι(Y₀)` it is the central fibre of
@@ -69,26 +68,6 @@ open scoped Manifold ContDiff Real
 namespace TauCeti
 
 universe u
-
-/-- **The image of the central fibre is closed.** For a continuous family of full lattices over
-the disc of radius `r ^ m`, the central fibre `{t = 0}` of the family of tori is compact, the fibre
-of a proper projection. So its image under a continuous map to a Hausdorff space is closed. -/
-theorem isClosed_image_setOf_torusFamilyProjection_eq_zero {m : ℕ} {r : ℝ} {Λ : Type*}
-    [AddCommGroup Λ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    (P : Metric.ball (0 : ℂ) (r ^ m) → Λ →ₗ[ℤ] E)
-    [∀ t, DiscreteTopology (LinearMap.range (P t))] [∀ t, IsZLattice ℝ (LinearMap.range (P t))]
-    (hcont : ∀ l, Continuous fun t ↦ P t l) (hinj : ∀ t, Injective (P t))
-    {M : Type*} [TopologicalSpace M] [T2Space M]
-    {ι : letI := periodAddAction P
-      AddAction.orbitRel.Quotient Λ (Metric.ball (0 : ℂ) (r ^ m) × E) → M}
-    (hι : Continuous ι) :
-    letI := periodAddAction P
-    IsClosed (ι '' {y | ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) = 0}) := by
-  let _ := periodAddAction P
-  have hs : ({t : Metric.ball (0 : ℂ) (r ^ m) | (t : ℂ) = 0}).Subsingleton :=
-    fun s hs t ht ↦ Subtype.ext (hs.trans ht.symm)
-  exact (((isProperMap_torusFamilyProjection P hcont hinj).isCompact_preimage
-    hs.isCompact).image hι).isClosed
 
 variable {m : ℕ} [NeZero m] {r : ℝ} {Λ : Type*} [AddCommGroup Λ]
   {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
@@ -132,38 +111,6 @@ private theorem nonempty_torusFamilyCyclicQuotient_ne_zero :
   rw [torusFamilyCyclicQuotientProjection_mk, torusFamilyProjection_mk]
   exact pow_ne_zero m (by simp [hr.ne'])
 
-include hP hinj in
-/-- The cyclic quotient `Q` of the pulled-back family by the normalized pure translation action is
-Hausdorff. -/
-private theorem t2Space_logTranslationQuotient :
-    letI := periodAddAction (powPullbackPeriod m r P)
-    letI := logTranslationMulAction P l
-    T2Space (orbitRel.Quotient (rootsOfUnity m ℂ)
-      (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E))) := by
-  let _ := periodAddAction (powPullbackPeriod m r P)
-  let _ := logTranslationMulAction P l
-  have hcont' : ∀ l, Continuous fun z ↦ powPullbackPeriod m r P z l :=
-    fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous
-  let _ := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P) hcont'
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-  have := continuousConstVAdd_periodAddAction (powPullbackPeriod m r P) hcont'
-  have := t2Space_torusFamily (powPullbackPeriod m r P) hcont'
-    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
-  have := (AddAction.isOpenQuotientMap_quotientMk (Γ := Λ)
-    (T := rootsOfUnityBall m r × E)).locallyCompactSpace
-  have := properlyDiscontinuousSMul_torusFamilyAffineMulAction (fun _ _ ↦ AddMonoidHom.id E)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (logTranslationSection_mul P l)
-  have := continuousConstSMul_torusFamilyAffineMulAction (fun _ _ ↦ AddMonoidHom.id E)
-    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (powPullbackPeriod m r P)
-    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
-    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
-    (logTranslationSection_mul P l) hcont' (fun _ ↦ continuous_snd)
-    fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous
-  infer_instance
-
 /-- **The regluing map of the logarithmic transform.** For a `C^n` family of full lattices `P` over
 the disc of radius `r ^ m`, `r > 0`, with family of tori `Y` and central fibre `Y₀ = {t = 0}`,
 `l : Λ` whose normalized pure translation action on the pulled-back family `X` is free, and an
@@ -191,7 +138,9 @@ noncomputable def torusFamilyLogTransformPartialDiffeomorph :
       (orbitRel.Quotient (rootsOfUnity m ℂ)
         (AddAction.orbitRel.Quotient Λ (rootsOfUnityBall m r × E)))
       (⟨ι '' {y | ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) = 0},
-        isClosed_image_setOf_torusFamilyProjection_eq_zero P (fun l ↦ (hP l).continuous) hinj
+        isClosed_image_preimage_torusFamilyProjection P (fun l ↦ (hP l).continuous) hinj
+          (Set.Subsingleton.isCompact (s := {t : Metric.ball (0 : ℂ) (r ^ m) | (t : ℂ) = 0})
+            fun _ hs _ ht ↦ Subtype.ext (hs.trans ht.symm))
           hι.contMDiff.continuous⟩ : Closeds M).compl n :=
   letI := periodAddAction P
   letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
@@ -265,6 +214,43 @@ theorem torusFamilyLogTransformPartialDiffeomorph_source :
     (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
   haveI := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
   regluingPartialDiffeomorph_source _ _ _ _ _
+
+/-- The regluing map of the logarithmic transform takes values exactly in the image `ι(Y*)` of the
+punctured part `Y* = {t ≠ 0}` of the family of tori. -/
+theorem torusFamilyLogTransformPartialDiffeomorph_target :
+    letI := periodAddAction P
+    letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
+    letI := periodAddAction (powPullbackPeriod m r P)
+    letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
+      (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+    letI := logTranslationMulAction P l
+    letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+      (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
+      (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+      (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+      (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
+      (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
+      (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+    (torusFamilyLogTransformPartialDiffeomorph P l hr hP hinj hfree ι hι hιinj).target =
+      Subtype.val ⁻¹'
+        (ι '' {y | ((torusFamilyProjection P y : Metric.ball (0 : ℂ) (r ^ m)) : ℂ) ≠ 0}) :=
+  letI := periodAddAction P
+  letI := torusFamilyChartedSpace (H := ℂ) P (fun l ↦ (hP l).continuous) hinj
+  letI := periodAddAction (powPullbackPeriod m r P)
+  letI := torusFamilyChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _))
+  letI := logTranslationMulAction P l
+  letI := torusFamilyAffineQuotientChartedSpace (H := ℂ) (powPullbackPeriod m r P)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
+    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
+    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
+    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
+  haveI := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
+  regluingPartialDiffeomorph_target _ _ _ _ _
 
 /-- **The regluing map on representatives.** On the class of a point `(z, e)` with `z ≠ 0`, the
 regluing map of the logarithmic transform is the logarithmic gauge followed by `ι`: it sends
@@ -398,7 +384,13 @@ theorem t2Space_torusFamilyLogTransform :
     (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l)
     (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous) (fun _ ↦ continuous_snd)
     (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous) hfree
-  have := t2Space_logTranslationQuotient P l hP hinj
+  have := t2Space_torusFamilyAffineQuotient (powPullbackPeriod m r P)
+    (fun l ↦ (contMDiff_powPullbackPeriod P (hP l)).continuous)
+    (fun z ↦ powPullbackPeriod_injective P z (hinj _)) (fun _ _ ↦ AddMonoidHom.id E)
+    (Representation.trivial ℤ (rootsOfUnity m ℂ) Λ) (powPullbackPeriod_smul_apply P)
+    (logTranslationSection P l) (torusFamilyProjection_logTranslationSection P l)
+    (fun _ _ ↦ rfl) (fun _ _ _ _ ↦ rfl) (logTranslationSection_mul P l) (fun _ ↦ continuous_snd)
+    (fun ζ ↦ (contMDiff_logTranslationSection P hP hinj l ζ).continuous)
   have := nonempty_torusFamilyCyclicQuotient_ne_zero P l hr
   -- The closed sublevels `‖t‖ ≤ ε` of the family `Y` are compact for `ε < r ^ m`.
   have hε : 0 < r ^ m / 2 := by positivity
