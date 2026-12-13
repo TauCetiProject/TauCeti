@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.Algebra.Algebra.Hom.Rat
-import Mathlib.FieldTheory.Normal.Closure
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
+import TauCeti.FieldTheory.Normal.Closure
 import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -90,9 +90,7 @@ theorem normal_iff_forall_map_le_of_isAlgebraic (K : IntermediateField F Ω)
       obtain ⟨σ, hσ⟩ := exists_algEquiv_apply_eq_of_isAlgebraic K f
       rintro _ ⟨y, rfl⟩
       exact hσ y ▸ h σ ⟨y, y.property, rfl⟩
-    have := (Algebra.IsAlgebraic.isNormalClosure_normalClosure (F := F) (K := K) (L := Ω)
-      fun _ ↦ IsAlgClosed.splits _).normal
-    exact hK ▸ this
+    exact hK ▸ TauCeti.normal_normalClosure_of_isAlgClosed
 
 end IntermediateField
 
