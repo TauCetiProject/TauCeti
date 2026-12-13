@@ -44,6 +44,12 @@ open scoped Kronecker
 
 namespace SimpleGraph
 
+/-- Recover a projection's multiplicity from its real trace. -/
+private theorem rank_eq_of_isIdempotentElem_of_trace_eq {ι : Type*} [Fintype ι]
+    {M : Matrix ι ι ℝ} {n : ℕ} (h : IsIdempotentElem M) (htr : M.trace = (n : ℝ)) :
+    M.rank = n := by
+  exact_mod_cast h.trace_eq_rank.symm.trans htr
+
 variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 
 /-- The sign `1` or `-1` that tells the two eigenvectors `√b 𝟙_X ± √a 𝟙_Y` of `K_{a,b}` apart. -/
@@ -138,14 +144,16 @@ theorem adjSpectrum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
       Bool.false_eq_true, ite_false, one_mul, neg_one_mul, neg_smul, sub_eq_add_neg]
   have hF := CompleteOrthogonalIdempotents.option hE
   have hr (i : Bool) : (bipartiteProj (V := V) (W := W) i).rank = 1 := by
-    exact_mod_cast (hE.idem i).trace_eq_rank.symm.trans (htr i)
+    apply rank_eq_of_isIdempotentElem_of_trace_eq (hE.idem i)
+    simpa using htr i
   have hr₀ : (1 - (bipartiteProj (V := V) (W := W) true + bipartiteProj false)).rank =
       Fintype.card V + Fintype.card W - 2 := by
     have h : IsIdempotentElem (1 - (bipartiteProj (V := V) (W := W) true + bipartiteProj false)) :=
       by simpa using hF.idem none
     have h2 : 2 ≤ Fintype.card V + Fintype.card W := by
       linarith [Fintype.card_pos (α := V), Fintype.card_pos (α := W)]
-    rw [← Nat.cast_inj (R := ℝ), ← h.trace_eq_rank, trace_sub, trace_add, htr, htr, trace_one]
+    apply rank_eq_of_isIdempotentElem_of_trace_eq h
+    rw [trace_sub, trace_add, htr, htr, trace_one]
     push_cast [Fintype.card_sum, Nat.cast_sub h2]
     ring
   rw [adjSpectrum_eq_sum_replicate_rank hF hA, Fintype.sum_option]
@@ -165,15 +173,12 @@ private noncomputable def equipartiteP (r t : ℕ) : Matrix (Fin r × Fin t) (Fi
 /-- Every entry of `J / (rt)` is `(rt)⁻¹`. -/
 private theorem equipartiteQ_apply {r t : ℕ} (v w : Fin r × Fin t) :
     equipartiteQ r t v w = ((r : ℝ) * t)⁻¹ := by
-  rw [equipartiteQ, Matrix.smul_apply, kroneckerMap_apply, of_apply, of_apply, mul_one, smul_eq_mul,
-    mul_one]
+  simp [equipartiteQ]
 
 /-- The entries of `B / t`: `t⁻¹` within a part, `0` across parts. -/
 private theorem equipartiteP_apply {r t : ℕ} (v w : Fin r × Fin t) :
     equipartiteP r t v w = if v.1 = w.1 then (t : ℝ)⁻¹ else 0 := by
-  rw [equipartiteP, Matrix.smul_apply, kroneckerMap_apply, of_apply, mul_one, Matrix.one_apply,
-    smul_eq_mul]
-  split_ifs <;> simp only [mul_one, mul_zero]
+  simp [equipartiteP, Matrix.one_apply, mul_ite]
 
 /-- The two projections behind the spectrum of `K_{r × t}`: `J / (rt)` and `B / t` are
 idempotents of traces `1` and `r`, and `J / (rt)` lies below `B / t`. -/
@@ -204,9 +209,10 @@ private theorem projections_completeEquipartite {r t : ℕ} (hr : 1 ≤ r) (ht :
   · rw [IsIdempotentElem, smul_mul_smul_comm, hBB, smul_smul, inv_mul_cancel_right₀ ht']
   · rw [smul_mul_smul_comm, hBJ, smul_smul, mul_comm, mul_inv_cancel_left₀ ht']
   · rw [smul_mul_smul_comm, hJB, smul_smul, inv_mul_cancel_right₀ ht']
-  · rw [trace_smul, trace_kronecker, htr, htr, smul_eq_mul, inv_mul_cancel₀ (by positivity)]
-  · rw [trace_smul, trace_kronecker, htr, trace_one, Fintype.card_fin, smul_eq_mul,
-      mul_comm (r : ℝ), inv_mul_cancel_left₀ ht']
+  · simp [J, trace_kronecker, htr]
+    field_simp
+  · simp [B, trace_kronecker, htr]
+    field_simp
 
 /-- **The complete equipartite graph.** For `r, t ≥ 1`, the adjacency spectrum of `K_{r × t}`
 (`r` parts of size `t`) is `t(r - 1)`, `0` with multiplicity `r(t - 1)` and `-t` with
@@ -224,17 +230,20 @@ theorem adjSpectrum_completeEquipartiteGraph {r t : ℕ} (hr : 1 ≤ r) (ht : 1 
       simp [E, mul_sub, sub_mul, hP.eq, hQ.eq, hPQ, hQP]
   have hF := CompleteOrthogonalIdempotents.option hE
   have hrQ : (equipartiteQ r t).rank = 1 := by
-    exact_mod_cast hQ.trace_eq_rank.symm.trans htrQ
+    apply rank_eq_of_isIdempotentElem_of_trace_eq hQ
+    simpa using htrQ
   have hrPQ : (equipartiteP r t - equipartiteQ r t).rank = r - 1 := by
     have h : IsIdempotentElem (equipartiteP r t - equipartiteQ r t) := hE.idem false
-    rw [← Nat.cast_inj (R := ℝ), ← h.trace_eq_rank, trace_sub, htrP, htrQ]
+    apply rank_eq_of_isIdempotentElem_of_trace_eq h
+    rw [trace_sub, htrP, htrQ]
     push_cast [Nat.cast_sub hr]
     ring
   have hr₀ : (1 - (equipartiteQ r t + (equipartiteP r t - equipartiteQ r t))).rank =
       r * (t - 1) := by
     have h : IsIdempotentElem (1 - (equipartiteQ r t + (equipartiteP r t - equipartiteQ r t))) :=
       by simpa [E] using hF.idem none
-    rw [← Nat.cast_inj (R := ℝ), ← h.trace_eq_rank, add_sub_cancel, trace_sub, trace_one, htrP]
+    apply rank_eq_of_isIdempotentElem_of_trace_eq h
+    rw [add_sub_cancel, trace_sub, trace_one, htrP]
     push_cast [Fintype.card_prod, Fintype.card_fin, Nat.cast_sub ht]
     ring
   let θ : Option Bool → ℝ := fun o ↦ o.elim 0 fun i ↦ if i then (t : ℝ) * (r - 1) else -t
@@ -247,13 +256,7 @@ theorem adjSpectrum_completeEquipartiteGraph {r t : ℕ} (hr : 1 ≤ r) (ht : 1 
     ext v w
     simp only [adjMatrix_apply, completeEquipartiteGraph_adj, Matrix.add_apply, Matrix.smul_apply,
       Matrix.sub_apply, smul_eq_mul, equipartiteQ_apply, equipartiteP_apply]
-    by_cases h : v.1 = w.1
-    · simp only [h, ne_eq, not_true_eq_false, ite_true, ite_false]
-      field_simp
-      ring
-    · simp only [h, ne_eq, not_false_eq_true, ite_true, ite_false]
-      field_simp
-      ring
+    by_cases h : v.1 = w.1 <;> simp [h] <;> field_simp <;> ring
   rw [adjSpectrum_eq_sum_replicate_rank hF hA, Fintype.sum_option]
   simp only [Option.elim_none, Option.elim_some, Fintype.sum_bool, E, ite_true,
     Bool.false_eq_true, ite_false, hrQ, hrPQ, hr₀, Multiset.replicate_one]
