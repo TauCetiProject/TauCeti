@@ -42,7 +42,9 @@ Over a nonzero ring, `Polynomial.cyclotomic_eq_one_iff` records that `Φ_n = 1` 
 `n = 0`, and `Polynomial.isUnit_cyclotomic_iff` that `Φ_n` with `n ≠ 0` is a unit only over the
 zero ring. In characteristic `p`, `Polynomial.cyclotomic_mul_prime_pow_eq_pow_of_dvd` gives
 `Φ_{n p ^ e} = Φ_n ^ (p ^ e)` when `p ∣ n`, complementing Mathlib's
-`Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`. Such identities over `ℤ / p` become
+`Polynomial.cyclotomic_mul_prime_pow_eq` for `p ∤ n`, and for every `n`
+`Polynomial.cyclotomic_pow_dvd_cyclotomic_mul_prime_pow` shows that `Φ_n ^ (p ^ e)` divides
+`Φ_{n p ^ (e + 1)}`. Such identities over `ℤ / p` become
 congruences modulo `p` over every ring by `Polynomial.C_dvd_cyclotomic_sub_pow_of_zmod_eq`. Modulo
 an ideal of `R[X]` containing `Φ_k`, the class of `X` is a root of `Φ_k`
 (`Polynomial.isRoot_cyclotomic_mk_X`).
@@ -197,6 +199,19 @@ theorem cyclotomic_mul_prime_pow_eq_pow_of_dvd (R : Type*) [Ring R] {n p : ℕ} 
   | zero => simp
   | succ e ih =>
     rw [pow_succ, ← mul_assoc, cyclotomic_mul_prime_dvd_eq_pow R (hpn.mul_right _), ih, ← pow_mul]
+
+/-- In characteristic `p`, `Φ_n ^ (p ^ e)` divides `Φ_{n p ^ (e + 1)}`. -/
+theorem cyclotomic_pow_dvd_cyclotomic_mul_prime_pow (R : Type*) [Ring R] {p : ℕ} [hp : Fact p.Prime]
+    [CharP R p] (n e : ℕ) : cyclotomic n R ^ p ^ e ∣ cyclotomic (n * p ^ (e + 1)) R := by
+  -- `Φ_{n p}` is `Φ_n ^ (p - 1)` or `Φ_n ^ p`, and `Φ_{n p ^ (e + 1)} = Φ_{n p} ^ (p ^ e)`.
+  obtain ⟨j, hj, h⟩ : ∃ j ≠ 0, cyclotomic (n * p) R = cyclotomic n R ^ j := by
+    by_cases hpn : p ∣ n
+    · exact ⟨p, hp.out.ne_zero, cyclotomic_mul_prime_dvd_eq_pow R hpn⟩
+    · exact ⟨p - 1, Nat.sub_ne_zero_of_lt hp.out.one_lt,
+        cyclotomic_mul_prime_eq_pow_of_not_dvd R hpn⟩
+  rw [pow_succ', ← mul_assoc, cyclotomic_mul_prime_pow_eq_pow_of_dvd R (dvd_mul_left p n), h,
+    ← pow_mul]
+  exact pow_dvd_pow _ (Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hj))
 
 /-- An identity `Φ_m = Φ_n ^ d` over `ℤ / p` gives the congruence `Φ_m ≡ Φ_n ^ d (mod p)` over
 every ring. -/
