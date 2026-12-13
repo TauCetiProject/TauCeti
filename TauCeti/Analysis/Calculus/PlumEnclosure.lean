@@ -42,7 +42,7 @@ Newton–Kantorovich theorem with a derivative bound
 of the closed ball of radius `α` with constant `K g(α)`. The uniqueness proof uses the
 linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)`
 (`TauCeti.norm_add_sub_sub_fderiv_le_integral`). The compact case of Plum's theorem and its form
-with a remainder majorant are not treated here.
+with a remainder majorant are in `TauCeti.Analysis.Calculus.PlumCompact`.
 
 The contraction argument behind the existence proof, now
 `TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le`, is adapted from B. Braams, `lean-NASC`
