@@ -28,9 +28,10 @@ import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Units
 /-!
 # The Kummer sequence and Tate module of a functor to abelian groups
 
-For any functor `G : C ⥤ AddCommGrpCat`, evaluation at `1 : ℚ` gives a natural transformation
-`CategoryTheory.Functor.evalOneNatTrans G` from `CategoryTheory.Functor.homRatFunctor G`
-(`c ↦ (ℚ →+ G.obj c)`) to `G`. Its objectwise kernel is the integral Tate module functor
+For any functor `G : C ⥤ AddCommGrpCat` and `q : ℚ`, evaluation at `q` gives a natural
+transformation `CategoryTheory.Functor.evalRatNatTrans G q` from
+`CategoryTheory.Functor.homRatFunctor G` (`c ↦ (ℚ →+ G.obj c)`) to `G`. The objectwise kernel of
+evaluation at `1` is the integral Tate module functor
 `CategoryTheory.Functor.tateFunctor G` (`c ↦ {χ : ℚ →+ G.obj c // χ 1 = 0}`, canonically
 identifying `Hom(ℚ/ℤ, G)`), forming the short complex
 `CategoryTheory.Functor.tateShortComplex G`. When every `G.obj c` is `ℕ`-divisible, this short
@@ -39,8 +40,10 @@ exact sequence defines the Kummer/Tate extension class
 
 ## Main results
 
+* `CategoryTheory.Functor.evalRatNatTrans_inv_comp_nsmul_id`: for `n ≠ 0`, evaluation at
+  `(n : ℚ)⁻¹` followed by multiplication by `n` is evaluation at `1`.
 * `CategoryTheory.Functor.tateShortComplexIsLimitKernelFork`: `G.tateFunctor` is unconditionally
-  the kernel of `G.evalOneNatTrans`.
+  the kernel of `G.evalRatNatTrans 1`.
 * `CategoryTheory.Functor.tateFunctor_hasFlatValues`: `G.tateFunctor` always has flat values
   over `ℤ`.
 * `CategoryTheory.Functor.tateFunctor_apply_inv_nsmul`: for `χ : G.tateFunctor.obj c` and `n : ℕ`,
@@ -103,16 +106,35 @@ theorem homRatFunctor_map_apply (G : C ⥤ AddCommGrpCat.{w}) {c₁ c₂ : C} (f
     G.homRatFunctor.map f χ = (G.map f).hom.comp χ :=
   rfl
 
-/-- Evaluation at `1 : ℚ`, as a natural transformation `G.homRatFunctor ⟶ G`. -/
-def evalOneNatTrans (G : C ⥤ AddCommGrpCat.{w}) : G.homRatFunctor ⟶ G where
-  app _ := AddCommGrpCat.ofHom (AddMonoidHom.eval (1 : ℚ))
+/-- Evaluation `χ ↦ χ q` at `q : ℚ`, as a natural transformation `G.homRatFunctor ⟶ G`. -/
+def evalRatNatTrans (G : C ⥤ AddCommGrpCat.{w}) (q : ℚ) : G.homRatFunctor ⟶ G where
+  app _ := AddCommGrpCat.ofHom (AddMonoidHom.eval q)
+  -- Both sides send `χ` to `G.map f (χ q)` (`homRatFunctor_map_apply`).
   naturality _ _ _ := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun _ ↦ rfl
 
 @[simp]
-theorem evalOneNatTrans_app (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
-    G.evalOneNatTrans.app c =
-      AddCommGrpCat.ofHom (AddMonoidHom.eval (1 : ℚ) : (ℚ →+ G.obj c) →+ G.obj c) :=
+theorem evalRatNatTrans_app (G : C ⥤ AddCommGrpCat.{w}) (q : ℚ) (c : C) :
+    (G.evalRatNatTrans q).app c =
+      AddCommGrpCat.ofHom (AddMonoidHom.eval q : (ℚ →+ G.obj c) →+ G.obj c) :=
   (rfl)
+
+/-- `G.evalRatNatTrans q` sends `χ` to `χ q`. -/
+theorem evalRatNatTrans_app_apply (G : C ⥤ AddCommGrpCat.{w}) (q : ℚ) (c : C)
+    (χ : ℚ →+ G.obj c) :
+    (G.evalRatNatTrans q).app c χ = χ q :=
+  (rfl)
+
+/-- For `n ≠ 0`, evaluation at `(n : ℚ)⁻¹` followed by multiplication by `n` is evaluation at `1`:
+`n • χ (n : ℚ)⁻¹ = χ 1`. -/
+theorem evalRatNatTrans_inv_comp_nsmul_id (G : C ⥤ AddCommGrpCat.{w}) {n : ℕ} (hn : n ≠ 0) :
+    G.evalRatNatTrans (n : ℚ)⁻¹ ≫ (n • 𝟙 G) = G.evalRatNatTrans 1 := by
+  ext c (χ : ℚ →+ G.obj c)
+  have h : n • χ (n : ℚ)⁻¹ = χ 1 := by
+    rw [← _root_.map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
+  simp only [Preadditive.comp_nsmul, Category.comp_id, NatTrans.app_nsmul,
+    AddCommGrpCat.hom_nsmul, evalRatNatTrans_app_apply]
+  -- The two sides are now `n • χ (n : ℚ)⁻¹` and `χ 1`.
+  exact h
 
 /-- The integral Tate module functor of `G : C ⥤ AddCommGrpCat`: its value at `c` is the kernel
 of evaluation at `1 : ℚ` on `ℚ →+ G.obj c` (identifying `Hom(ℚ/ℤ, G.obj c)`). -/
@@ -261,7 +283,7 @@ def tateShortComplex (G : C ⥤ AddCommGrpCat.{w}) :
     { app c :=
         AddCommGrpCat.ofHom (AddMonoidHom.eval (1 : ℚ) : (ℚ →+ G.obj c) →+ G.obj c).ker.subtype
       naturality _ _ _ := AddCommGrpCat.hom_ext <| AddMonoidHom.ext fun _ ↦ rfl }
-  g := G.evalOneNatTrans
+  g := G.evalRatNatTrans 1
   zero := by
     ext c χ
     exact AddMonoidHom.mem_ker.mp χ.property
@@ -293,16 +315,17 @@ theorem tateShortComplex_f_app (G : C ⥤ AddCommGrpCat.{w}) (c : C) :
 @[simp]
 theorem tateShortComplex_g (G : C ⥤ AddCommGrpCat.{w}) :
     G.tateShortComplex.g =
-      eqToHom (tateShortComplex_X₂ G) ≫ G.evalOneNatTrans ≫
+      eqToHom (tateShortComplex_X₂ G) ≫ G.evalRatNatTrans 1 ≫
         eqToHom (tateShortComplex_X₃ G).symm :=
   (rfl)
 
-/-- `G.tateFunctor` is unconditionally the kernel of `G.evalOneNatTrans : G.homRatFunctor ⟶ G`. -/
+/-- `G.tateFunctor` is unconditionally the kernel of
+`G.evalRatNatTrans 1 : G.homRatFunctor ⟶ G`. -/
 noncomputable def tateShortComplexIsLimitKernelFork (G : C ⥤ AddCommGrpCat.{w}) :
     Limits.IsLimit (Limits.KernelFork.ofι G.tateShortComplex.f G.tateShortComplex.zero) :=
   Limits.evaluationJointlyReflectsLimits _ fun c ↦
     (Limits.KernelFork.isLimitMapConeEquiv _ _).symm <|
-      Limits.IsLimit.ofIsoLimit (AddCommGrpCat.kernelIsLimit (G.evalOneNatTrans.app c))
+      Limits.IsLimit.ofIsoLimit (AddCommGrpCat.kernelIsLimit ((G.evalRatNatTrans 1).app c))
         (Limits.Fork.ext (Iso.refl _) (by ext; rfl))
 
 /-- Every Tate module functor has flat values over `ℤ`, because `ℚ →+ G.obj c` is a
@@ -330,14 +353,14 @@ theorem tateShortComplex_shortExact_iff (G : C ⥤ AddCommGrpCat.{w}) :
       ∀ (c : C) (n : ℕ), n ≠ 0 → Function.Surjective fun x : G.obj c ↦ n • x := by
   constructor
   · intro hS c n hn x
-    have : Epi G.evalOneNatTrans := hS.epi_g
-    have hsurj : Function.Surjective (G.evalOneNatTrans.app c) :=
+    have : Epi (G.evalRatNatTrans 1) := hS.epi_g
+    have hsurj : Function.Surjective ((G.evalRatNatTrans 1).app c) :=
       (AddCommGrpCat.epi_iff_surjective _).mp inferInstance
     have hmul : ∀ z : Multiplicative (G.obj c),
         ∃ r : Multiplicative ℚ →* Multiplicative (G.obj c), r (Multiplicative.ofAdd 1) = z := by
       intro z
       obtain ⟨(χ : ℚ →+ G.obj c), hχ⟩ := hsurj z.toAdd
-      rw [evalOneNatTrans_app] at hχ
+      rw [evalRatNatTrans_app] at hχ
       exact ⟨χ.toMultiplicative, congrArg Multiplicative.ofAdd hχ⟩
     obtain ⟨y, hy⟩ :=
       (TauCeti.forall_exists_monoidHom_rat_apply_ofAdd_one_iff.mp hmul n hn)
@@ -393,11 +416,11 @@ theorem comp_homRatFunctor (φ : C' ⥤ C)
     φ ⋙ G.homRatFunctor = (φ ⋙ G).homRatFunctor :=
   rfl
 
-/-- Whiskering `G.evalOneNatTrans` on the left by `φ` equals `(φ ⋙ G).evalOneNatTrans`. -/
+/-- Whiskering `G.evalRatNatTrans q` on the left by `φ` equals `(φ ⋙ G).evalRatNatTrans q`. -/
 @[simp]
-theorem whiskerLeft_evalOneNatTrans (φ : C' ⥤ C)
-    (G : C ⥤ AddCommGrpCat.{w}) :
-    Functor.whiskerLeft φ G.evalOneNatTrans = (φ ⋙ G).evalOneNatTrans :=
+theorem whiskerLeft_evalRatNatTrans (φ : C' ⥤ C)
+    (G : C ⥤ AddCommGrpCat.{w}) (q : ℚ) :
+    Functor.whiskerLeft φ (G.evalRatNatTrans q) = (φ ⋙ G).evalRatNatTrans q :=
   NatTrans.ext <| funext fun _ ↦ rfl
 
 /-- Applying `whiskeringLeft.obj φ` to `G.tateShortComplex` gives `(φ ⋙ G).tateShortComplex`.

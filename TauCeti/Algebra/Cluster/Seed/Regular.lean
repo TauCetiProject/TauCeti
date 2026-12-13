@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.Algebra.MvPolynomial.Laurent.Exchange
-public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 
 import TauCeti.Algebra.Cluster.ExchangeData.Regular
 import TauCeti.Algebra.MvPolynomial.Laurent.Regular
@@ -35,24 +35,6 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
 
 local notation "T" => TotalQuotient (LaurentRing R I)
-
-/-- At unit parameter one, a based seed chart evaluates the ordinary Laurent ring. -/
-noncomputable def laurentChart (s : Seed c row 1 B) : LaurentRing R I →ₐ[R] B :=
-  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
-
-/-- The Laurent chart evaluates a monomial at the corresponding based monomial. -/
-@[simp] theorem laurentChart_single (s : Seed c row 1 B) (a : I →₀ ℤ) (r : R) :
-    s.laurentChart (AddMonoidAlgebra.single a r) = r • (s.chart.monomial a : B) :=
-  BasedChart.untwistedEquiv_apply_single _ _ _ _
-
-/-- The Laurent chart sends each variable to the corresponding seed coordinate. -/
-@[simp] theorem laurentChart_X (s : Seed c row 1 B) (i : I) :
-    s.laurentChart (X i) = (s.chart.monomial (Finsupp.single i 1) : B) := by
-  simp [X_def]
-
-/-- The Laurent chart of a seed is injective. -/
-theorem laurentChart_injective (s : Seed c row 1 B) : Function.Injective s.laurentChart :=
-  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).property
 
 /-- A seed chart generates its ambient semiring when it identifies that semiring with the
 total quotient of the Laurent ring via the chart embedding. -/
@@ -176,7 +158,7 @@ noncomputable def ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalize
 @[simp] theorem laurentChart_ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
     (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
     (ofLaurentChart d hd f hf).laurentChart = f := by
-  rw [laurentChart, ofLaurentChart]
+  rw [laurentChart_eq_eval_comp, ← BasedChart.untwistedEquiv_apply, ofLaurentChart]
   exact congrArg Subtype.val
     ((BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _)).apply_symm_apply ⟨f, hf⟩)
 
@@ -221,14 +203,6 @@ theorem isGenerating_ofTotalQuotient (d : ExchangeData 𝕂 row) (hd : d.IsNorma
   symm
   refine (isGenerating_ofTotalQuotient d hd).equivTotalQuotient_unique AlgEquiv.refl fun p ↦ ?_
   simp [Algebra.algHom]
-
-/-- The classical exchange element evaluates the formal numerator times the inverse variable. -/
-theorem exchangeElement_eq_laurentChart (s : Seed c row 1 B) (k : K) :
-    s.exchangeElement k = s.laurentChart
-      (rename Subtype.val (s.state.exchangeNumerator c k) *
-        (↑((unitX (row k) : (LaurentRing R I)ˣ)⁻¹))) := by
-  rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, exchangeElement_def]
-  simp only [laurentChart_single]
 
 /-- In a generating chart, an exchange element is a unit exactly when its formal numerator is
 regular. -/
@@ -328,6 +302,22 @@ theorem IsGenerating.isUnit_exchangeElement {s : Seed cC row 1 B} (hs : s.IsGene
   · obtain ⟨i, hi⟩ := not_forall.mp hk
     exact (hs.isUnit_exchangeElement_iff k).mpr
       (s.state.isRegular_exchangeNumerator_of_matrix_ne_zero cC hi)
+
+/-- Over a commutative ring, generating admissible classical seeds are closed under mutation in
+every direction, so all mutation words succeed. -/
+theorem isTotal_isGenerating_admissible [DecidableEq K] :
+    IsTotal {s : Seed cC row 1 B | s.IsGenerating ∧ s.Admissible} where
+  isUnit_exchangeElement := fun {_} ⟨hs, ha⟩ k ↦ hs.isUnit_exchangeElement ha k
+  mem_of_isMutation := fun {_ _ _} ⟨hs, ha⟩ hmut ↦
+    ⟨hmut.isGenerating hs, hmut.admissible_iff.mpr ha⟩
+
+/-- Every finite mutation word starting at a generating admissible seed over a commutative ring
+defines a reachable seed. -/
+theorem IsGenerating.exists_isMutationWord [DecidableEq K] {s : Seed cC row 1 B}
+    (hs : s.IsGenerating)
+    (ha : s.Admissible) (w : List K) : ∃ t, s.IsMutationWord w t :=
+  ⟨(isTotal_isGenerating_admissible.mutationWord ⟨s, hs, ha⟩ w).val,
+    isTotal_isGenerating_admissible.isMutationWord_mutationWord ⟨s, hs, ha⟩ w⟩
 
 end CommRing
 

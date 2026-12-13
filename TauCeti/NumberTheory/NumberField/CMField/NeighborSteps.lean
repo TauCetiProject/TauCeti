@@ -537,11 +537,9 @@ theorem sum_stepWeight_pair_le [DecidableEq (HeightOneSpectrum (𝓞 E))] {M : �
         linarith [hq u]
       gcongr
       nlinarith [hq u]
-    have hw : conjPlace (conjPlace w) ≠ conjPlace w := by
-      rw [conjPlace_conjPlace]
-      exact Ne.symm h
     rw [Finset.sum_pair (Ne.symm h)]
-    linarith [hsplit w h (hϖ w (by simp)), hsplit _ hw (hϖ _ (by simp))]
+    linarith [hsplit w h (hϖ w (by simp)),
+      hsplit _ (conjPlace_conjPlace_ne h) (hϖ _ (by simp))]
 
 /-- The step weight at a place `u` with `y − conj y ∉ u`, for `2n < M` (`n = Nat.card ι`) and a
 uniformiser `ϖ`, is at most `2 q_u^{−3/2}`, plus `2 q_u^{−1}` if `u` has residue degree at least

@@ -97,6 +97,32 @@ theorem spin_eq_boolSign (x : ι → Bool) (i : ι) : spin x i = boolSign (x i) 
 theorem spin_def (x : ι → Bool) (i : ι) : spin x i = if x i then -1 else 1 :=
   boolSign_def (x i)
 
+/-- The spin at a site is a decreasing function of the configuration, for the order of `Bool`. -/
+theorem antitone_spin (i : ι) : Antitone fun x : ι → Bool ↦ spin x i := by
+  have key (a b : Bool) (hab : a ≤ b) : (if b then -1 else 1 : ℝ) ≤ if a then -1 else 1 := by
+    revert hab
+    cases a <;> cases b <;> simp
+  exact fun x y hxy ↦ by simpa only [spin_def] using key (x i) (y i) (hxy i)
+
+/-- The spin at a site is a modular function of the configuration. -/
+theorem spin_sup_add_spin_inf (x y : ι → Bool) (i : ι) :
+    spin (x ⊔ y) i + spin (x ⊓ y) i = spin x i + spin y i := by
+  have key (a b : Bool) : ((if a ⊔ b then -1 else 1 : ℝ) + if a ⊓ b then -1 else 1) =
+      (if a then -1 else 1) + if b then -1 else 1 := by
+    cases a <;> cases b <;> norm_num
+  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (y i)
+
+/-- The product of the spins at two sites is a supermodular function of the configuration. -/
+theorem spin_mul_spin_add_le (x y : ι → Bool) (i j : ι) :
+    spin x i * spin x j + spin y i * spin y j ≤
+      spin (x ⊔ y) i * spin (x ⊔ y) j + spin (x ⊓ y) i * spin (x ⊓ y) j := by
+  have key (a b c d : Bool) :
+      ((if a then -1 else 1 : ℝ) * if b then -1 else 1) + (if c then -1 else 1) *
+        (if d then -1 else 1) ≤ (if a ⊔ c then -1 else 1) * (if b ⊔ d then -1 else 1) +
+          (if a ⊓ c then -1 else 1) * if b ⊓ d then -1 else 1 := by
+    cases a <;> cases b <;> cases c <;> cases d <;> norm_num
+  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (x j) (y i) (y j)
+
 @[simp]
 theorem bit_of_true {x : ι → Bool} {i : ι} (h : x i = true) : bit x i = 1 := by
   simp [bit_def, h]

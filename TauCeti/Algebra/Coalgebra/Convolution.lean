@@ -45,6 +45,10 @@ convolution power of a map with values in `M` has values in `M ^ n`. Applied to 
 viewed as an `R`-submodule, and a point `x = 1 + D` of an affine group with `D` valued in `I`,
 this controls the binomial expansion of the powers of `x`.
 
+Last, a product map is dominant when one pair of points detects it: if `x` and `y` are linear maps
+into an algebra whose convolution product `(x ∘ f) * (y ∘ g)` is injective, then `(f ⊗ g) ∘ Δ` is
+injective.
+
 ## Main declarations
 
 * `LinearMap.ofConv_one_eq_counit`: the convolution dual's `1` is the counit.
@@ -83,6 +87,8 @@ this controls the binomial expansion of the powers of `x`.
   they are linear over the convolution algebra of the smaller coefficient ring.
 * `LinearMap.convMul_apply_mem_mul` and `LinearMap.convPow_apply_mem_pow`: convolution products
   and powers of submodule-valued maps.
+* `LinearMap.injective_map_comp_comul_of_injective_convMul`: `(f ⊗ g) ∘ Δ` is injective when a
+  convolution product `(x ∘ f) * (y ∘ g)` is.
 -/
 
 public section
@@ -595,3 +601,39 @@ theorem convPow_apply_mem_pow [_root_.Coalgebra R C] {M : Submodule R A}
 end LinearMap
 
 end SubmoduleValued
+
+section Injective
+
+open WithConv
+
+namespace LinearMap
+
+variable {R C D E A : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C]
+  [CoalgebraStruct R C] [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
+  [Semiring A] [Algebra R A]
+
+/-- **Dominance of a product map, tested on a pair of points.** Let `f : C →ₗ[R] D` and
+`g : C →ₗ[R] E` be linear maps out of a module with a comultiplication, and `x : D →ₗ[R] A` and
+`y : E →ₗ[R] A` linear maps into an algebra. If the convolution product `(x ∘ f) * (y ∘ g)` is
+injective, then so is `(f ⊗ g) ∘ Δ`.
+
+For the restrictions `f` and `g` of functions on an affine group scheme `G` to closed subgroup
+schemes `B` and `U`, and points `x` of `B` and `y` of `U` with values in `A`, the convolution
+product is the point `x y` of `G`; it is injective, for instance, when `x y` is the generic point
+of a dense open subscheme of an integral `G`. -/
+theorem injective_map_comp_comul_of_injective_convMul (f : C →ₗ[R] D) (g : C →ₗ[R] E)
+    (x : D →ₗ[R] A) (y : E →ₗ[R] A)
+    (h : Function.Injective (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A))) :
+    Function.Injective (TensorProduct.map f g ∘ₗ Coalgebra.comul (R := R) (A := C)) := by
+  have hcomp : (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A)).ofConv =
+      (LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ∘ₗ
+        (TensorProduct.map f g ∘ₗ Coalgebra.comul) := by
+    rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv,
+      TensorProduct.map_comp, LinearMap.comp_assoc, LinearMap.comp_assoc]
+  refine Function.Injective.of_comp (f := LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ?_
+  rw [← LinearMap.coe_comp, ← hcomp]
+  exact h
+
+end LinearMap
+
+end Injective
