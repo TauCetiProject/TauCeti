@@ -28,6 +28,8 @@ The resulting Gaussian limit for a sequence of constants is impossible.
 
 * `ae_exists_tendsto_partialSum_iff_of_abs_le` gives the two-series criterion for uniformly
   bounded summands.
+* `ThreeSeries.truncate c` keeps observations in the closed interval `[-c, c]` and discards
+  the rest.
 * `ae_exists_tendsto_partialSum_iff_threeSeries` characterizes almost sure convergence by
   `ThreeSeries X c μ` for any positive `c`. In particular, the criterion is independent of the
   positive truncation level.
@@ -114,6 +116,8 @@ theorem ae_exists_tendsto_partialSum_iff_of_abs_le (X : ℕ → Ω → ℝ)
   refine ⟨⟨l - m, (hl.sub hm).congr fun n ↦ ?_⟩, hv⟩
   simp only [partialSum_apply, sum_sub_distrib, sub_sub_cancel]
 
+namespace ThreeSeries
+
 /-- Keep `x` when `|x| ≤ c` and return zero otherwise. For `c ≥ 0` this retains both endpoints
 of `[-c, c]`. Mathlib’s `ProbabilityTheory.truncation` uses the half-open interval `(-c, c]`. -/
 noncomputable def truncate (c : ℝ) : ℝ → ℝ :=
@@ -149,6 +153,10 @@ theorem truncate_apply (c x : ℝ) : truncate c x = if |x| ≤ c then x else 0 :
 theorem abs_truncate_le {c : ℝ} (hc : 0 ≤ c) (x : ℝ) : |truncate c x| ≤ c := by
   simpa only [truncate, Real.norm_eq_abs, id_eq] using
     norm_indicator_setOf_norm_le_le (id : ℝ → ℝ) hc x
+
+end ThreeSeries
+
+open ThreeSeries
 
 /-- Kolmogorov's three conditions at level `c`. The means of the truncated variables are
 summed in order, whereas both the probabilities and the variances are nonnegative. -/
