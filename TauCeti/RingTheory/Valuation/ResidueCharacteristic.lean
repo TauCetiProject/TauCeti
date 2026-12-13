@@ -114,9 +114,8 @@ theorem ringChar_residueField_comap {L : Type*} [Field L] (e : K ≃+* L) (O : V
 
 /-- **A positive residue characteristic persists under refinement.** If `B` is a coarsening of a
 valuation subring `O` and the residue field of `B` has positive characteristic `q`, then so does
-the residue field of `O`: `q` is a nonunit of `B`, hence of the finer `O`. So along the chain of
-coarsenings of a valuation of finite height the residue characteristic is `0` up to some step and
-constant from there on. -/
+the residue field of `O`. So along the chain of coarsenings of a valuation of finite height the
+residue characteristic is `0` up to some step and constant from there on. -/
 theorem ringChar_residueField_eq_of_le {B : ValuationSubring K} (h : O ≤ B)
     (hB : ringChar (ResidueField B) ≠ 0) :
     ringChar (ResidueField O) = ringChar (ResidueField B) := by

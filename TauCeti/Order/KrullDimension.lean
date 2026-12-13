@@ -181,9 +181,8 @@ theorem krullDim_add_one_le_of_strictMono (f : α → β) (hf : StrictMono f)
     _ ≤ height b := height_add_one_le hb
     _ ≤ ⨆ b, height b := le_iSup height b
 
-/-- **The Krull dimension of a linear order is its number of elements minus one.** A linear order
-has Krull dimension `n` exactly when it has `n + 1` elements. An infinite linear order has strict
-chains of every length, so its Krull dimension is `⊤`, and its `Nat.card` is `0`. -/
+/-- **A finite nonempty linear order has Krull dimension one less than its number of elements.**
+A linear order has Krull dimension `n` exactly when it has `n + 1` elements. -/
 theorem krullDim_eq_natCast_iff_natCard_eq {α : Type*} [LinearOrder α] {n : ℕ} :
     krullDim α = n ↔ Nat.card α = n + 1 := by
   -- a finite linear order of cardinality `m + 1` is a strict chain of length `m`

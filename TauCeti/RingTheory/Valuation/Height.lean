@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Valuation.Coarsen
 public import TauCeti.RingTheory.Valuation.Composite.ValueGroup
 import TauCeti.Order.KrullDimension
 import TauCeti.Order.ModularLattice.Basic
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The height of a valuation subring
@@ -40,7 +41,9 @@ by induction on the height.
 
 * `ValuationSubring.ofConvexSubgroup`: the coarsening of `A` along a convex subgroup of `Γ_A`;
   `ValuationSubring.coe_mem_ofConvexSubgroup_iff`: a nonzero element lies in it exactly when it
-  lies in `A` or its value lies in the convex subgroup.
+  lies in `A` or its value lies in the convex subgroup;
+  `ValuationSubring.ofConvexSubgroup_le_ofConvexSubgroup_iff`: it is ordered like the convex
+  subgroups.
 * `ValuationSubring.overringOrderIsoConvexSubgroup`: the coarsenings of `A` correspond to the
   convex subgroups of `Γ_A`.
 * `ValuationSubring.ringKrullDim_eq_krullDim_convexSubgroup`: the height of `A` is the Krull
@@ -77,32 +80,6 @@ section ConvexSubgroup
 
 variable {A}
 
-/-- Every unit of the value group of `A` is the value of a unit of `K`. -/
-private theorem exists_units_mk0_valuation_eq (γ : A.ValueGroupˣ) :
-    ∃ x : Kˣ, Units.mk0 (A.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero) = γ := by
-  obtain ⟨x, hx⟩ := A.valuation_surjective γ
-  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-  exact ⟨Units.mk0 x hx0, Units.ext (by simpa using hx)⟩
-
-/-- The value of a unit `x` of `K` lies in the kernel of `Γ_A → Γ_S` exactly when `x` is a unit of
-the coarsening `S`. -/
-theorem units_mk0_valuation_mem_convexKerMapOfLE_iff {S : ValuationSubring K} (h : A ≤ S)
-    (x : Kˣ) :
-    Units.mk0 (A.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero) ∈
-      convexKerMapOfLE A S h ↔ x ∈ S.unitGroup := by
-  rw [mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply, mem_unitGroup_iff]
-
-/-- The kernels of `Γ_A → Γ_S` and `Γ_A → Γ_T` are ordered like the coarsenings `S` and `T`. -/
-theorem convexKerMapOfLE_le_convexKerMapOfLE_iff {S T : ValuationSubring K} (hS : A ≤ S)
-    (hT : A ≤ T) : convexKerMapOfLE A S hS ≤ convexKerMapOfLE A T hT ↔ S ≤ T := by
-  rw [← unitGroup_le_unitGroup]
-  refine ⟨fun h x hx ↦ ?_, fun h γ hγ ↦ ?_⟩
-  · exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT x).mp
-      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS x).mpr hx))
-  · obtain ⟨x, rfl⟩ := exists_units_mk0_valuation_eq γ
-    exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT x).mpr
-      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS x).mp hγ))
-
 variable (A) in
 /-- The coarsening of a valuation subring `A` along a convex subgroup `H` of its value group: the
 valuation subring of the valuation `A.valuation.coarsenByUnits H` obtained by collapsing `H`. Its
@@ -126,20 +103,11 @@ theorem mem_unitGroup_ofConvexSubgroup (H : ConvexSubgroup A.ValueGroupˣ) (x : 
   rw [ofConvexSubgroup, Valuation.mem_unitGroup_iff, Valuation.coarsenByUnits_apply,
     ← coarsenMapOfValueGroup_coe_eq_one_iff, Units.val_mk0]
 
-/-- A nonzero element of `K` lies in a coarsening `S` of `A` exactly when it lies in `A` or is a
-unit of `S`. -/
-theorem coe_mem_iff_of_le {S : ValuationSubring K} (h : A ≤ S) (x : Kˣ) :
-    (x : K) ∈ S ↔ (x : K) ∈ A ∨ x ∈ S.unitGroup := by
-  refine ⟨fun hx ↦ ?_, ?_⟩
-  · refine (A.mem_or_inv_mem x).imp_right fun hinv ↦ ?_
-    rw [mem_unitGroup_iff]
-    refine le_antisymm ((valuation_le_one_iff S _).mpr hx) ?_
-    have := (valuation_le_one_iff S _).mpr (h hinv)
-    rwa [map_inv₀, inv_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr x.ne_zero))]
-      at this
-  · rintro (hx | hx)
-    · exact h hx
-    · exact (valuation_le_one_iff S _).mp ((mem_unitGroup_iff S x).mp hx).le
+/-- An element of `K` lies in the coarsening `A.ofConvexSubgroup H` exactly when its value under
+the coarsened valuation `A.valuation.coarsenByUnits H` is at most one. -/
+theorem mem_ofConvexSubgroup_iff (H : ConvexSubgroup A.ValueGroupˣ) (x : K) :
+    x ∈ A.ofConvexSubgroup H ↔ A.valuation.coarsenByUnits H x ≤ 1 :=
+  Valuation.mem_valuationSubring_iff _ _
 
 /-- A nonzero element of `K` lies in the coarsening `A.ofConvexSubgroup H` exactly when it lies in
 `A` or its value lies in `H`. -/
@@ -164,6 +132,38 @@ theorem ofConvexSubgroup_top : A.ofConvexSubgroup ⊤ = ⊤ :=
     · exact (coe_mem_ofConvexSubgroup_iff ⊤ (Units.mk0 x hx)).mpr
         (.inr ConvexSubgroup.mem_top)
 
+/-- The kernel of `Γ_A → Γ_S` for the coarsening `S = A.ofConvexSubgroup H` is `H`. -/
+@[simp]
+theorem convexKerMapOfLE_ofConvexSubgroup (H : ConvexSubgroup A.ValueGroupˣ) :
+    convexKerMapOfLE A (A.ofConvexSubgroup H) (le_ofConvexSubgroup H) = H :=
+  ConvexSubgroup.ext fun γ ↦ by
+    obtain ⟨x, rfl⟩ := exists_units_mk0_valuation_eq γ
+    rw [units_mk0_valuation_mem_convexKerMapOfLE_iff, mem_unitGroup_ofConvexSubgroup]
+
+/-- Every coarsening `S` of `A` is the coarsening along the kernel of `Γ_A → Γ_S`. -/
+@[simp]
+theorem ofConvexSubgroup_convexKerMapOfLE {S : ValuationSubring K} (h : A ≤ S) :
+    A.ofConvexSubgroup (convexKerMapOfLE A S h) = S :=
+  eq_iff_unitGroup.mpr <| Subgroup.ext fun x ↦ by
+    rw [mem_unitGroup_ofConvexSubgroup, units_mk0_valuation_mem_convexKerMapOfLE_iff]
+
+/-- Coarsenings along convex subgroups are ordered like the convex subgroups. -/
+@[simp]
+theorem ofConvexSubgroup_le_ofConvexSubgroup_iff {H H' : ConvexSubgroup A.ValueGroupˣ} :
+    A.ofConvexSubgroup H ≤ A.ofConvexSubgroup H' ↔ H ≤ H' := by
+  rw [← convexKerMapOfLE_le_convexKerMapOfLE_iff (le_ofConvexSubgroup H) (le_ofConvexSubgroup H'),
+    convexKerMapOfLE_ofConvexSubgroup, convexKerMapOfLE_ofConvexSubgroup]
+
+variable (A) in
+/-- A larger convex subgroup gives a strictly coarser valuation subring. -/
+theorem ofConvexSubgroup_strictMono : StrictMono A.ofConvexSubgroup :=
+  strictMono_of_le_iff_le fun _ _ ↦ ofConvexSubgroup_le_ofConvexSubgroup_iff.symm
+
+variable (A) in
+/-- Distinct convex subgroups give distinct coarsenings. -/
+theorem ofConvexSubgroup_injective : Function.Injective A.ofConvexSubgroup :=
+  (ofConvexSubgroup_strictMono A).injective
+
 variable (A) in
 /-- **The coarsenings of a valuation subring correspond to the convex subgroups of its value
 group.** A coarsening `S` of `A` goes to the kernel of `Γ_A → Γ_S`, and a convex subgroup `H` of
@@ -174,11 +174,8 @@ noncomputable def overringOrderIsoConvexSubgroup :
     {S // A ≤ S} ≃o ConvexSubgroup A.ValueGroupˣ where
   toFun S := convexKerMapOfLE A S S.property
   invFun H := ⟨A.ofConvexSubgroup H, le_ofConvexSubgroup H⟩
-  left_inv S := Subtype.ext <| eq_iff_unitGroup.mpr <| Subgroup.ext fun x ↦ by
-    rw [mem_unitGroup_ofConvexSubgroup, ← units_mk0_valuation_mem_convexKerMapOfLE_iff S.property]
-  right_inv H := ConvexSubgroup.ext fun γ ↦ by
-    obtain ⟨x, rfl⟩ := exists_units_mk0_valuation_eq γ
-    rw [units_mk0_valuation_mem_convexKerMapOfLE_iff, mem_unitGroup_ofConvexSubgroup]
+  left_inv S := Subtype.ext (ofConvexSubgroup_convexKerMapOfLE S.property)
+  right_inv := convexKerMapOfLE_ofConvexSubgroup
   map_rel_iff' {S T} := convexKerMapOfLE_le_convexKerMapOfLE_iff S.property T.property
 
 @[simp]
@@ -193,6 +190,14 @@ theorem coe_overringOrderIsoConvexSubgroup_symm_apply (H : ConvexSubgroup A.Valu
   (rfl)
 
 end ConvexSubgroup
+
+/-- The coarsenings of `A` form a bounded order, with bottom `A` and top the trivial valuation
+subring `⊤`. -/
+instance boundedOrderOverring : BoundedOrder {S // A ≤ S} where
+  top := ⟨⊤, A.le_top⟩
+  le_top S := S.val.le_top
+  bot := ⟨A, le_rfl⟩
+  bot_le S := S.property
 
 section Height
 
@@ -225,7 +230,6 @@ and `MulArchimedean`. By Hölder's theorem (`Valuation.nonempty_rankOne_iff_mulA
 are the valuation rings of the nontrivial valuations whose value group embeds into `ℝ`. -/
 theorem ringKrullDim_eq_one_iff :
     ringKrullDim A = 1 ↔ Nontrivial A.ValueGroupˣ ∧ MulArchimedean A.ValueGroupˣ := by
-  let _ : BoundedOrder (ConvexSubgroup A.ValueGroupˣ) := {}
   rw [ringKrullDim_eq_krullDim_convexSubgroup, krullDim_eq_one_iff_of_boundedOrder,
     ConvexSubgroup.mulArchimedean_iff_forall_eq_bot_or_eq_top]
   refine ⟨fun h ↦ ⟨?_, h.eq_bot_or_eq_top⟩, fun ⟨_, h⟩ ↦ ?_⟩
@@ -272,8 +276,6 @@ height of `B` plus the height of the image of `A` in the residue field `κ(B)`, 
 of `κ(B)` whose composite with `B` is `A`. -/
 theorem ringKrullDim_eq_ringKrullDim_add_ringKrullDim_mapResidue {B : ValuationSubring K}
     (h : A ≤ B) : ringKrullDim A = ringKrullDim B + ringKrullDim (B.mapResidue h) := by
-  let _ : BoundedOrder {S // A ≤ S} :=
-    { top := ⟨⊤, A.le_top⟩, le_top S := S.val.le_top, bot := ⟨A, le_rfl⟩, bot_le S := S.property }
   rw [ringKrullDim_eq_krullDim_overring A, krullDim_eq_krullDim_Iic_add_krullDim_Ici ⟨B, h⟩,
     add_comm, krullDim_eq_of_orderIso (overringIciOrderIso ⟨B, h⟩),
     ← krullDim_eq_of_orderIso (overringIicOrderIso h), ← ringKrullDim_eq_krullDim_overring,
@@ -287,8 +289,9 @@ theorem existsUnique_le_ringKrullDim_eq {d i : ℕ} (hA : ringKrullDim A = d) (h
     have := coheight_le_krullDim S
     rw [← ringKrullDim_eq_krullDim_overring, hA] at this
     exact_mod_cast this
+  have hfin (S : {S // A ≤ S}) : coheight S ≠ ⊤ := ((hle S).trans_lt (by simp)).ne
   have hinj : Function.Injective (coheight (α := {S // A ≤ S})) :=
-    StrictAnti.injective fun S T hST ↦ coheight_strictAnti hST ((hle T).trans_lt (by simp))
+    StrictAnti.injective fun S T hST ↦ coheight_strictAnti hST (hfin T).lt_top
   have hcard := (ringKrullDim_eq_krullDim_overring A ▸ hA :)
   rw [krullDim_eq_natCast_iff_natCard_eq] at hcard
   have : Finite {S // A ≤ S} := Nat.finite_of_card_ne_zero (by omega)
@@ -297,13 +300,12 @@ theorem existsUnique_le_ringKrullDim_eq {d i : ℕ} (hA : ringKrullDim A = d) (h
     ⟨(coheight S).toNat, Nat.lt_succ_of_le (ENat.toNat_le_of_le_natCast (hle S))⟩
   have hφ : Function.Bijective φ := by
     refine Function.Injective.bijective_of_nat_card_le (fun S T hST ↦ hinj ?_) (by simp [hcard])
-    rw [← ENat.natCast_toNat ((hle S).trans_lt (by simp)).ne,
-      ← ENat.natCast_toNat ((hle T).trans_lt (by simp)).ne]
+    rw [← ENat.natCast_toNat (hfin S), ← ENat.natCast_toNat (hfin T)]
     exact congrArg _ (Fin.val_eq_of_eq hST)
   have hcoe (S : {S // A ≤ S}) : ringKrullDim S.val = (φ S : ℕ) := by
-    rw [ringKrullDim_eq_coheight, ← ENat.natCast_toNat ((hle S).trans_lt (by simp)).ne]
-    -- `φ S` is `(coheight S).toNat` by definition
-    rfl
+    rw [ringKrullDim_eq_coheight, ← ENat.natCast_toNat (hfin S)]
+    simp only [φ]
+    norm_cast
   obtain ⟨S, hS⟩ := hφ.2 ⟨i, Nat.lt_succ_of_le hi⟩
   refine ⟨S.val, ⟨S.property, by rw [hcoe, hS]⟩, fun B ⟨hB, hBi⟩ ↦ ?_⟩
   have : φ ⟨B, hB⟩ = φ S := Fin.ext (by

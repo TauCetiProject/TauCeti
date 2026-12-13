@@ -52,6 +52,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   is nonzero and divides all the others in `O`.
 * `ValuationSubring.eq_of_le_of_nonunits_le`: a valuation subring equals any valuation subring
   dominating it.
+* `ValuationSubring.coe_mem_iff_of_le`: a nonzero element lies in a coarsening `S` of `A` exactly
+  when it lies in `A` or is a unit of `S`.
 * `ValuationSubring.isCoatom_toSubring`: a proper valuation subring of Krull dimension at most one
   is maximal among proper subrings, by Mathlib’s `ValuationSubring.ofLE` and
   `ValuationSubring.eq_of_lt`; `ValuationSubring.toSubring_ofLE` identifies the underlying overring.
@@ -175,6 +177,21 @@ every nonunit of `A` is a nonunit of `B`, then `A = B`. -/
 theorem eq_of_le_of_nonunits_le {A B : ValuationSubring K} (h : A ≤ B)
     (h' : A.nonunits ≤ B.nonunits) : A = B :=
   nonunits_injective (le_antisymm h' (nonunits_le_nonunits.mpr h))
+
+/-- A nonzero element of `K` lies in a coarsening `S` of `A` exactly when it lies in `A` or is a
+unit of `S`. -/
+theorem coe_mem_iff_of_le {A S : ValuationSubring K} (h : A ≤ S) (x : Kˣ) :
+    (x : K) ∈ S ↔ (x : K) ∈ A ∨ x ∈ S.unitGroup := by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · refine (A.mem_or_inv_mem x).imp_right fun hinv ↦ ?_
+    rw [mem_unitGroup_iff]
+    refine le_antisymm ((valuation_le_one_iff S _).mpr hx) ?_
+    have := (valuation_le_one_iff S _).mpr (h hinv)
+    rwa [map_inv₀, inv_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr x.ne_zero))]
+      at this
+  · rintro (hx | hx)
+    · exact h hx
+    · exact (valuation_le_one_iff S _).mp ((mem_unitGroup_iff S x).mp hx).le
 
 /-- The subring underlying the valuation subring obtained by extending `R` to `S`. -/
 @[simp] theorem toSubring_ofLE (R : ValuationSubring K) (S : Subring K) (h : R.toSubring ≤ S) :

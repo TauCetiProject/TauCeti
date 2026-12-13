@@ -164,6 +164,8 @@ instance : OrderBot (ConvexSubgroup Γ) where
 instance : OrderTop (ConvexSubgroup Γ) where
   le_top _ _ _ := mem_top
 
+instance : BoundedOrder (ConvexSubgroup Γ) where
+
 /-! ### The underlying subgroup
 
 Membership, the underlying set, the order and the two lattice ends all agree with their

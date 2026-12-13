@@ -25,7 +25,9 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
 
 * `ValuationSubring.unitsMapOfLE`: `mapOfLE` on the groups of units, as an ordered group
   homomorphism; `ValuationSubring.unitsMapOfLE_surjective`: it is surjective.
-* `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup.
+* `ValuationSubring.convexKerMapOfLE`: its kernel, as a convex subgroup;
+  `ValuationSubring.convexKerMapOfLE_le_convexKerMapOfLE_iff`: these kernels are ordered like the
+  coarsenings.
 * `ValuationSubring.comapResidueValuation`: the valuation on `κ(A)` induced by the composite,
   with valuation subring `U` (`ValuationSubring.comapResidueValuation_le_one_iff`).
 * `ValuationSubring.valueGroupToComapResidue`: the induced map of value groups with zero, strictly
@@ -64,13 +66,19 @@ theorem coe_unitsMapOfLE_apply (γ : R.ValueGroupˣ) :
     (unitsMapOfLE R S h γ : S.ValueGroup) = R.mapOfLE S h γ :=
   (rfl)
 
+variable {R} in
+/-- Every unit of the value group of `R` is the value of a unit of `K`. -/
+theorem exists_units_mk0_valuation_eq (γ : R.ValueGroupˣ) :
+    ∃ x : Kˣ, Units.mk0 (R.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero) = γ := by
+  obtain ⟨x, hx⟩ := R.valuation_surjective γ
+  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
+  exact ⟨Units.mk0 x hx0, Units.ext (by simpa using hx)⟩
+
 /-- Every element of `Γ_S` is the image of an element of `Γ_R` along a coarsening `R ≤ S`. -/
 theorem unitsMapOfLE_surjective : Function.Surjective (unitsMapOfLE R S h) := by
   intro γ
-  obtain ⟨x, hx⟩ := S.valuation_surjective γ
-  have hx0 : x ≠ 0 := (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero)
-  refine ⟨Units.mk0 (R.valuation x) (by simpa using hx0), Units.ext ?_⟩
-  simp [hx]
+  obtain ⟨x, rfl⟩ := exists_units_mk0_valuation_eq γ
+  exact ⟨Units.mk0 (R.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero), Units.ext (by simp)⟩
 
 /-- The kernel of the map `Γ_R → Γ_S` of groups of units of value groups along a coarsening
 `R ≤ S`, as a convex subgroup of `Γ_R`. -/
@@ -82,6 +90,26 @@ variable {R S h} in
 theorem mem_convexKerMapOfLE {γ : R.ValueGroupˣ} :
     γ ∈ convexKerMapOfLE R S h ↔ R.mapOfLE S h γ = 1 := by
   simp [convexKerMapOfLE, ConvexSubgroup.mem_bot, Units.ext_iff]
+
+variable {R S} in
+/-- The value of a unit `x` of `K` lies in the kernel of `Γ_R → Γ_S` exactly when `x` is a unit of
+the coarsening `S`. -/
+theorem units_mk0_valuation_mem_convexKerMapOfLE_iff (x : Kˣ) :
+    Units.mk0 (R.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero) ∈
+      convexKerMapOfLE R S h ↔ x ∈ S.unitGroup := by
+  rw [mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply, mem_unitGroup_iff]
+
+variable {R S} in
+/-- The kernels of `Γ_R → Γ_S` and `Γ_R → Γ_T` are ordered like the coarsenings `S` and `T`. -/
+theorem convexKerMapOfLE_le_convexKerMapOfLE_iff {T : ValuationSubring K} (hS : R ≤ S)
+    (hT : R ≤ T) : convexKerMapOfLE R S hS ≤ convexKerMapOfLE R T hT ↔ S ≤ T := by
+  rw [← unitGroup_le_unitGroup]
+  refine ⟨fun h x hx ↦ ?_, fun h γ hγ ↦ ?_⟩
+  · exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT x).mp
+      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS x).mpr hx))
+  · obtain ⟨x, rfl⟩ := exists_units_mk0_valuation_eq γ
+    exact (units_mk0_valuation_mem_convexKerMapOfLE_iff hT x).mpr
+      (h ((units_mk0_valuation_mem_convexKerMapOfLE_iff hS x).mp hγ))
 
 end MapOfLE
 
