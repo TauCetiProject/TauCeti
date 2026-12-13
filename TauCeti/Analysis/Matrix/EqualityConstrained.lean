@@ -9,6 +9,7 @@ public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Order.Filter.Extr
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Quadratic functions under linear equality constraints
@@ -26,8 +27,7 @@ multiplier form of the first order condition is
   on it if and only if `d ⬝ᵥ (K + Kᵀ) *ᵥ w = 2 * (d ⬝ᵥ k)` and `0 ≤ d ⬝ᵥ K *ᵥ d` for each
   direction `d` with `Fᵀ *ᵥ d = 0`.
 
-The discriminant argument of the proof is adapted from the proof of
-`Matrix.PosSemidef.isMinOn_dotProduct_mulVec_sub_iff`, which is adapted from `isBLUP_iff` in
+The discriminant argument of the proof is adapted from `isBLUP_iff` in
 `MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>).
 -/
@@ -37,13 +37,6 @@ public section
 namespace Matrix
 
 variable {ι κ R : Type*} [Fintype ι]
-
-/-- The quadratic form `v ↦ v ⬝ᵥ K *ᵥ v` at `w + d`, expanded in `d`. -/
-theorem add_dotProduct_mulVec_add [CommSemiring R] (K : Matrix ι ι R) (w d : ι → R) :
-    (w + d) ⬝ᵥ K *ᵥ (w + d) = w ⬝ᵥ K *ᵥ w + d ⬝ᵥ (K + Kᵀ) *ᵥ w + d ⬝ᵥ K *ᵥ d := by
-  have hsym : w ⬝ᵥ K *ᵥ d = d ⬝ᵥ Kᵀ *ᵥ w := (dotProduct_transpose_mulVec K d w).symm
-  simp only [mulVec_add, add_mulVec, add_dotProduct, dotProduct_add, hsym]
-  ring
 
 /-- **Minimizers of a quadratic function under linear equality constraints.** For any square
 matrix `K` over a linearly ordered field, a vector `k` and a point `w` with `Fᵀ *ᵥ w = f₀`, the
