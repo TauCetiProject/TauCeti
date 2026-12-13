@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 import TauCeti.Probability.Martingale.PaleyWalsh.Hilbert
+import TauCeti.Probability.Martingale.PaleyWalsh.Subordination
 
 /-!
-# The optimal Hilbert-space cube constant at exponent two
+# Hilbert-space UMD cube bounds
 
 Every deterministic phase transform on a Hilbert-valued finite binary path preserves
 the terminal L² seminorm under uniform probability on the finite Boolean cube. Thus the
 optimal finite-test constant is at most one, and is exactly one on every inner product
-space with nonzero seminorm. These statements also hold without completeness.
+space with nonzero seminorm. At every real exponent `p > 1`, Hilbert-space differential
+subordination gives the upper bound `max p (Real.conjExponent p) - 1`. These statements
+also hold without completeness. Sharpness away from exponent two is not asserted here.
 
 ## References
 
@@ -44,5 +47,23 @@ seminorm is one at exponent two. -/
 @[simp]
 theorem beta_two [NontrivialTopology E] : beta 𝕜 E 2 = 1 :=
   le_antisymm cubeBound_one_at_two.beta_le (one_le_beta two_ne_zero)
+
+/-- Every real or complex inner product space admits the Hilbert subordination constant
+as a cube bound at every real exponent `p > 1`, without a completeness assumption. -/
+theorem cubeBound_hilbert {p : ℝ} (hp : 1 < p) :
+    CubeBound 𝕜 E (.ofReal p) (max p (Real.conjExponent p) - 1).toNNReal := by
+  let : InnerProductSpace ℝ E := InnerProductSpace.rclikeToReal 𝕜 E
+  rw [cubeBound_iff]
+  intro n v c hc
+  simpa only [ENNReal.ofReal] using
+    eLpNorm_paleyWalshCube_le_of_norm_le hp (x := (0 : E)) (y := (0 : E))
+      (v := v) (w := fun k e ↦ c k • v k e) n le_rfl
+      (fun k _ e ↦ by simp [norm_smul, hc k])
+
+/-- The optimal real or complex Hilbert-space cube constant is at most
+`max p (Real.conjExponent p) - 1` for every real `p > 1`. -/
+theorem beta_hilbert_le {p : ℝ} (hp : 1 < p) :
+    beta 𝕜 E (.ofReal p) ≤ .ofReal (max p (Real.conjExponent p) - 1) := by
+  simpa only [ENNReal.ofReal] using (cubeBound_hilbert (𝕜 := 𝕜) (E := E) hp).beta_le
 
 end TauCeti.UMD
