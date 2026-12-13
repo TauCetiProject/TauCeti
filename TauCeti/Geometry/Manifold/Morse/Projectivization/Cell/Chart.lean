@@ -406,6 +406,14 @@ theorem closedBall_subset_projectiveMomentCellChart_target (m : Fin (n + 1)) {r 
   rw [ContinuousLinearEquiv.apply_symm_apply] at h
   exact h.trans_lt ((mem_closedBall_zero_iff.1 hy).trans_lt hr)
 
+/-- For `ε < 1`, the part of the closed ball of radius `√ε` cut out by any set lies in the target
+of the Morse chart at `[eₘ]`: the containment that the Morse cell of this chart needs. -/
+theorem closedBall_sqrt_inter_subset_projectiveMomentCellChart_target (m : Fin (n + 1)) {ε : ℝ}
+    (hε₁ : ε < 1) {s : Set (EuclideanSpace ℝ (Fin (2 * n)))} :
+    closedBall 0 √ε ∩ s ⊆ (projectiveMomentCellChart m).target :=
+  inter_subset_left.trans (closedBall_subset_projectiveMomentCellChart_target m
+    ((Real.sqrt_lt' one_pos).2 (by rwa [one_pow])))
+
 /-- **The normal form at `[eₘ]`.** In the Morse chart at `[eₘ]`, the moment function with the
 standard weights is `m - ∑_{r < 2m} yᵣ² + ∑_{r ≥ 2m} yᵣ²`, the normal form of index `2m` at the
 value `m`. -/
@@ -647,10 +655,10 @@ theorem projectiveMomentCell_eq_image (ε : ℝ) (m : Fin (n + 1)) :
 
 /-! ### Milnor's cell attachment at the level `m` -/
 
-/-- For `2ε < 1`, the only critical point of the moment function in the band `f⁻¹[m - ε, m + ε]`
-is `[eₘ]`, which lies in the Morse chart at `[eₘ]`. -/
-private theorem criticalPoints_inter_preimage_Icc_subset_source (m : Fin (n + 1)) {ε : ℝ}
-    (hε : 2 * ε < 1) :
+/-- For `2ε < 1`, every critical point of the moment function in the band `f⁻¹[m - ε, m + ε]` lies
+in the source of the Morse chart at `[eₘ]` (in fact it is `[eₘ]`). -/
+theorem criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source
+    (m : Fin (n + 1)) {ε : ℝ} (hε : 2 * ε < 1) :
     criticalPoints 𝓘(ℝ, Fin n → ℂ) (projectiveMomentFunction ℂ fun i ↦ ((i : ℕ) : ℝ)) ∩
         projectiveMomentFunction ℂ (fun i ↦ ((i : ℕ) : ℝ)) ⁻¹' Icc (m - ε) (m + ε) ⊆
       (projectiveMomentCellChart m).source := by
@@ -723,7 +731,8 @@ theorem exists_sublevel_union_projectiveMomentCell_deformation_projectiveMomentF
     Subsingleton.pairwise (fun _ ↦ 2 * m) (fun _ ↦ hball)
     (fun _ _ hy ↦ projectiveMomentFunction_eq_of_mem_projectiveMomentCellChart_source m hy)
     (isClosed_Icc.preimage (continuous_projectiveMomentFunction _)).isCompact
-    (fun x hx ↦ mem_iUnion.2 ⟨(), criticalPoints_inter_preimage_Icc_subset_source m hε hx⟩)
+    (fun x hx ↦ mem_iUnion.2
+      ⟨(), criticalPoints_inter_preimage_Icc_subset_projectiveMomentCellChart_source m hε hx⟩)
   rwa [hcell] at h
 
 end TauCeti
