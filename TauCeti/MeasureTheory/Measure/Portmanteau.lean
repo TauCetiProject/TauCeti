@@ -46,6 +46,8 @@ portmanteau API and is useful when localizing locally finite measures.
 * `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support` — along a
   weakly convergent family of probability measures, every neighbourhood of a point of the support
   of the limit eventually has positive mass.
+* `MeasureTheory.ProbabilityMeasure.measure_compl_eq_zero_of_tendsto` — if a weakly convergent
+  family of probability measures is eventually carried by a closed set, so is its limit.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_forall_tendsto_integral_contDiff_hasCompactSupport`
   — on a finite-dimensional real normed space, smooth compactly supported test functions determine
   weak convergence of probability measures.
@@ -324,6 +326,16 @@ theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (�
   filter_upwards [eventually_lt_of_lt_liminf
     (hpos.trans_le (le_liminf_measure_open_of_tendsto h hV))] with i hi
   exact hi.trans_le (measure_mono hVU)
+
+/-- If a weakly convergent filter of probability measures is eventually carried by a closed set `K`,
+then the limit measure is also carried by `K`. -/
+theorem measure_compl_eq_zero_of_tendsto [L.NeBot] {K : Set Ω} (hK : IsClosed K)
+    (hμs : ∀ᶠ i in L, (μs i : Measure Ω) Kᶜ = 0) (hlim : Tendsto μs L (𝓝 μ)) :
+    (μ : Measure Ω) Kᶜ = 0 := by
+  have hli : liminf (fun i ↦ (μs i : Measure Ω) Kᶜ) L = 0 :=
+    ((tendsto_const_nhds (x := (0 : ℝ≥0∞))).congr' (hμs.mono fun _ hi ↦ hi.symm)).liminf_eq
+  exact nonpos_iff_eq_zero.mp
+    ((le_liminf_measure_open_of_tendsto hlim hK.isOpen_compl).trans_eq hli)
 
 end Support
 
