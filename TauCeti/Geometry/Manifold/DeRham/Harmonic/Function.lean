@@ -38,11 +38,20 @@ Poisson equation for top forms: `⋆d*β = -d⋆β` is an exact top form, so it 
 **The Green operator.** Hence `Δ` restricts to a linear automorphism of the coexact functions,
 and the **Green operator** `G` (`TauCeti.greenOperatorZero`) is its inverse applied to `f - H f`:
 `G f` is the unique smooth function with `H (G f) = 0` and `Δ (G f) = f - H f`
-(`TauCeti.greenOperatorZero_eq_iff`). In dimension at least two it intertwines the exterior
-derivative and the codifferential with the Green operator of one-forms: `G (df) = d (G f)` and
-`G (d*β) = d* (G β)`
+(`TauCeti.greenOperatorZero_eq_iff`). So the exact one-form `d (G f)` solves the divergence equation
+`d* (d (G f)) = f - H f` (`TauCeti.codifferential_mextDerivₗ_greenOperatorZero`). The Green
+operator intertwines the exterior derivative and the codifferential with the Green operator of
+one-forms: `G (df) = d (G f)` and `G (d*β) = d* (G β)`
 (`TauCeti.greenOperator_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero`,
-`TauCeti.greenOperatorZero_codifferential`).
+`TauCeti.greenOperatorZero_codifferential` in dimension at least two, and their top-degree forms
+`TauCeti.greenOperatorTop_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero`,
+`TauCeti.greenOperatorZero_codifferential_eq_codifferential_greenOperatorTop` when `m = 1`).
+
+**The Hodge star.** The Hodge star `⋆ : Ω⁰(M) → Ωᵐ(M)` commutes with `Δ`, so it carries the
+harmonic projection and the Green operator of functions to those of top forms:
+`⋆ (H f) = H (⋆f)` and `⋆ (G f) = G (⋆f)` (`TauCeti.hodgeStar_harmonicProjectionZero`,
+`TauCeti.hodgeStar_greenOperatorZero`). In particular `H` preserves integrals,
+`∫_M H f vol = ∫_M f vol` (`TauCeti.integralTopForm_hodgeStar_harmonicProjectionZero`).
 
 **The `L²` classes.** The `L²` realization of `Δ = d*d` on functions is `(d_w)† d_w`, for the weak
 exterior derivative `d_w` (`TauCeti.L2Form.weakExtDeriv`), and its kernel consists of the weakly
@@ -73,6 +82,8 @@ class of `G f` is orthogonal to them and is sent by `(d_w)† d_w` to the class 
   `G f`.
 * `TauCeti.greenOperator_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero`,
   `TauCeti.greenOperatorZero_codifferential`: `G (df) = d (G f)` and `G (d*β) = d* (G β)`.
+* `TauCeti.hodgeStar_harmonicProjectionZero`, `TauCeti.hodgeStar_greenOperatorZero`: the Hodge
+  star intertwines the objects of degree zero with those of the top degree.
 * `TauCeti.toL2Form_harmonicProjectionZero`: the `L²` class of `H f` is the orthogonal projection
   of the class of `f` onto the weakly closed functions.
 * `TauCeti.toL2Form_greenOperatorZero_mem_orthogonal_ker_weakExtDeriv`,
@@ -330,6 +341,16 @@ theorem range_greenOperatorZero :
     LinearMap.range (greenOperatorZero o hl) = LinearMap.ker (harmonicProjectionZero o hl) :=
   LinearMap.range_greenOperator _ _ _ _ _
 
+/-- **The divergence equation**: the exact one-form `d (G f)` satisfies
+`d* (d (G f)) = Δ (G f) = f - H f`. -/
+@[simp]
+theorem codifferential_mextDerivₗ_greenOperatorZero (hl' : 0 + 1 + k = m)
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    SmoothForm.codifferential o hl'
+        (mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 (greenOperatorZero o hl f)) =
+      f - harmonicProjectionZero o hl f := by
+  rw [← SmoothForm.hodgeLaplacian_zero_add_one o hl hl', hodgeLaplacian_greenOperatorZero]
+
 /-! ### The Green operator, the exterior derivative and the codifferential -/
 
 section DegreeOne
@@ -362,6 +383,72 @@ theorem greenOperatorZero_codifferential (hl : 0 + (k + 1 + 1) = m) (hj : 0 + 1 
   simp [hH]
 
 end DegreeOne
+
+/-- **The Green operator commutes with the exterior derivative in dimension one**:
+`G (df) = d (G f)` for a function `f`, the one-form `df` being a top form. -/
+theorem greenOperatorTop_mextDerivₗ_eq_mextDerivₗ_greenOperatorZero (hm : 0 + 1 + 0 = m)
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    greenOperatorTop o hm (mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 f) =
+      mextDerivₗ 𝓘(ℝ, CoordinateSpace n) 0 (greenOperatorZero o hl f) := by
+  obtain rfl : k = 0 := by omega
+  refine (greenOperatorTop_eq_iff o hm).2 ⟨harmonicProjectionTop_mextDerivₗ o hm _, ?_⟩
+  -- `Δ (d G f) = d (Δ G f) = d (f - H f) = df`, since harmonic functions are closed.
+  rw [SmoothForm.hodgeLaplacian_mextDerivₗ o hm hl]
+  simp
+
+/-- **The Green operator commutes with the codifferential in dimension one**:
+`G (d*β) = d* (G β)` for a one-form `β`, a top form. -/
+theorem greenOperatorZero_codifferential_eq_codifferential_greenOperatorTop
+    (hm : 0 + 1 + 0 = m) (β : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (0 + 1)) :
+    greenOperatorZero o hl (SmoothForm.codifferential o hm β) =
+      SmoothForm.codifferential o hm (greenOperatorTop o hm β) := by
+  obtain rfl : k = 0 := by omega
+  refine (greenOperatorZero_eq_iff o hl).2 ⟨harmonicProjectionZero_codifferential o hl hm _, ?_⟩
+  -- `Δ (d* G β) = d* (Δ G β) = d* (β - H β) = d*β`, since harmonic forms are coclosed.
+  have hH : SmoothForm.codifferential o hm (harmonicProjectionTop o hm β) = 0 :=
+    codifferential_eq_zero_of_mem_harmonicForms o hm (Submodule.coe_mem _)
+  rw [SmoothForm.hodgeLaplacian_codifferential o hm hl]
+  simp [hH]
+
+/-! ### The Hodge star -/
+
+/-- **The Hodge star intertwines the harmonic projections**: `⋆ (H f) = H (⋆f)` for a function
+`f`, where on the right `H` is the harmonic projection of top forms. -/
+theorem hodgeStar_harmonicProjectionZero (hm : k + 1 + 0 = m)
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    SmoothForm.hodgeStar o hl (harmonicProjectionZero o hl f) =
+      harmonicProjectionTop o hm (SmoothForm.hodgeStar o hl f) := by
+  -- `⋆ f - ⋆ (H f) = ⋆ (d*β) = -d (⋆β)` is exact, and `⋆ (H f)` is harmonic.
+  have hl' : 0 + 1 + k = m := by omega
+  obtain ⟨β, hβ⟩ := (mem_coexactForms_add_one o hl _).1
+    (sub_harmonicProjectionZero_mem_coexactForms o hl f)
+  refine (congrArg Subtype.val ((harmonicProjectionTop_eq_iff o hm (η := ⟨_,
+    hodgeStar_mem_harmonicForms o hl hm (harmonicProjectionZero o hl f).property⟩)).2 ?_)).symm
+  rw [← map_sub, ← hβ, SmoothForm.hodgeStar_codifferential o hl' hl, exactForms_succ]
+  exact Submodule.smul_mem _ _ ⟨_, rfl⟩
+
+/-- **The Hodge star intertwines the Green operators**: `⋆ (G f) = G (⋆f)` for a function `f`,
+where on the right `G` is the Green operator of top forms. -/
+theorem hodgeStar_greenOperatorZero (hm : k + 1 + 0 = m)
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    SmoothForm.hodgeStar o hl (greenOperatorZero o hl f) =
+      greenOperatorTop o hm (SmoothForm.hodgeStar o hl f) := by
+  refine ((greenOperatorTop_eq_iff o hm).2 ⟨Subtype.ext ?_, ?_⟩).symm
+  · rw [← hodgeStar_harmonicProjectionZero o hl hm, harmonicProjectionZero_greenOperatorZero,
+      Submodule.coe_zero, map_zero, Submodule.coe_zero]
+  · rw [← SmoothForm.hodgeStar_hodgeLaplacian o hl hm, hodgeLaplacian_greenOperatorZero, map_sub,
+      hodgeStar_harmonicProjectionZero o hl hm]
+
+/-- **The harmonic projection preserves integrals**: `∫_M H f vol = ∫_M f vol`, the top forms
+`⋆ (H f) = (H f) vol` and `⋆f = f vol` having the same integral. On a connected manifold, `H f` is
+therefore the constant function equal to the mean of `f`. -/
+theorem integralTopForm_hodgeStar_harmonicProjectionZero
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1)))
+    (f : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 0) :
+    integralTopForm o (SmoothForm.hodgeStar o (Nat.zero_add _)
+        (harmonicProjectionZero o (Nat.zero_add _) f)).val =
+      integralTopForm o (SmoothForm.hodgeStar o (Nat.zero_add _) f).val := by
+  rw [hodgeStar_harmonicProjectionZero o _ rfl, integralTopForm_harmonicProjectionTop]
 
 /-! ### The `L²` classes of the harmonic projection and the Green operator -/
 

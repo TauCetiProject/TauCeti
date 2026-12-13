@@ -176,6 +176,14 @@ theorem hom_ext {f g : M ⟶ N} (h : f.hom = g.hom) : f = g := by
 theorem hom_injective : Function.Injective (fun f : M ⟶ N ↦ f.hom) :=
   fun _ _ ↦ hom_ext
 
+/-- An idempotent endomorphism in a full subcategory of graded modules has an idempotent
+underlying linear map, since composition of graded maps is composition of linear maps. -/
+theorem isIdempotentElem_hom_hom {Q : ObjectProperty (GradedModuleCat.{v} 𝒜)}
+    {X : Q.FullSubcategory} {φ : X ⟶ X} (hφ : φ ≫ φ = φ) : IsIdempotentElem φ.hom.hom := by
+  rw [IsIdempotentElem, Module.End.mul_eq_comp]
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, hom_comp] using
+    congrArg (fun ψ => ψ.hom.hom) hφ
+
 /-- A morphism of graded modules sends elements of degree `p` to elements of degree `p`. -/
 theorem map_mem (f : M ⟶ N) {p : ℤ} {x : M} (hx : x ∈ M.grading.piece p) :
     f.hom x ∈ N.grading.piece p := by
