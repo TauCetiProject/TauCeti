@@ -21,6 +21,10 @@ fibrations. The dual results hold for right fibrations.
 
 These are relative mapping spaces over a fixed diagram, so the base itself need not
 be a quasicategory.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, §2.1.2.
 -/
 
 public section
@@ -64,8 +68,9 @@ instance fibration_pre_of_rightFibration (i : L ⟶ K) [Mono i] [RightFibration 
     ⟨rightFibrations.of_isPullback (isPullback_pre sq) (rightFibration_pullbackObjObjπ sq).mem⟩
   exact RightFibration.fibration_of_kanComplex _
 
-/-- A lifting criterion for restriction over a fixed diagram, stated using
-pushout-products with the restriction map. -/
+/-- If every pushout-product of `i` with a monomorphism has the left lifting property
+against `p`, then restriction `pre i` over any diagram `f : K ⟶ S` has the right lifting
+property against all monomorphisms. -/
 lemma rlp_pre_of_pushoutObjObjι {i : L ⟶ K}
     (h : ∀ ⦃A B : SSet.{u}⦄ {j : A ⟶ B} [Mono j]
       (t : (curriedTensor SSet).PushoutObjObj i j), HasLiftingProperty t.ι p) :
@@ -76,7 +81,8 @@ lemma rlp_pre_of_pushoutObjObjι {i : L ⟶ K}
   let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
   exact (internalHomAdjunction₂.hasLiftingProperty_iff t sq).mp (h t)
 
-/-- Recover unparametrized lifts from the vertices of the restriction maps. -/
+/-- If restriction along `i` is surjective on vertices over every diagram `f : K ⟶ S`,
+then `i` has the left lifting property against `p`. -/
 lemma hasLiftingProperty_of_surjective_pre {i : L ⟶ K}
     (h : ∀ f : K ⟶ S, Function.Surjective ((pre (p := p) (f := f) i).app (op ⦋0⦌))) :
     HasLiftingProperty i p where
