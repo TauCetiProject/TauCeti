@@ -451,10 +451,8 @@ private theorem exists_differentiable_extension_coeffMap {ε ε' : n → ℤˣ} 
     (lowerLiePart ε ε' o 0) (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix n n ℂ))
     NormedSpace.exp_zero (exp_lowerLiePart_mem_blockDiagonalSubalgebra ε ε' o 0)
     (lowerMask_lowerLiePart ε ε' o 0)
-  have hψ_complex : HasFDerivAt ψ (ContinuousLinearMap.id ℂ (Matrix n n ℂ)) 1 := by
-    rw [hasFDerivAt_iff_isLittleO]
-    simpa only [ContinuousLinearMap.id_apply] using
-      hasFDerivAt_iff_isLittleO.mp hψ_deriv.hasFDerivAt
+  have hψ_complex : HasFDerivAt ψ (ContinuousLinearMap.id ℂ (Matrix n n ℂ)) 1 :=
+    hasFDerivAt_of_restrictScalars ℝ hψ_deriv.hasFDerivAt (by ext; rfl)
   have hext (y : Matrix n n ℂ) (h : TauCeti.Fock.unitaryGroup ε)
       (b : TauCeti.blockTriangularGroup ℂ o) (hbf : IsBlockFactor ε' y h b) :
       extend y = Matrix.diagChar u ((b : GL n ℂ) : Matrix n n ℂ) • c h x :=
