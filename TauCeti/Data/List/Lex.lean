@@ -25,7 +25,8 @@ smaller list of the same length makes long prefixes smaller in the shortlex orde
 Increasing the next letter after a prefix gives a strict upper bound for the original list
 and every smaller list (`List.lt_take_append_singleton_of_le`). A comparison with a shorter
 list survives truncation beyond that list's length and subsequent extension
-(`List.take_append_lt_of_lt_of_length_le`).
+(`List.take_append_lt_of_lt_of_length_le`). Padding two lists on the right with a letter below
+all their entries keeps their comparison (`List.rightpad_lt_rightpad_iff`).
 
 For a linear order `α`, the lexicographic order on `List α` has least element `[]`
 (`List.instOrderBot`), and it is dense as soon as `α` has no least element
@@ -212,6 +213,47 @@ theorem eq_dropLast_iff {l p : List α} (hl : l ≠ []) :
       rw [length_dropLast] at this
       omega
     · exact h
+
+/-- Padding two lists on the right with a letter `c` below all their entries keeps their
+lexicographic comparison. -/
+theorem rightpad_lt_rightpad_iff {s t : List α} {n : ℕ} {c : α} (hs : ∀ x ∈ s, c < x)
+    (ht : ∀ x ∈ t, c < x) : s.rightpad n c < t.rightpad n c ↔ s < t := by
+  have hnil : ∀ e : ℕ, ([] : List α).rightpad (e + 1) c = c :: [].rightpad e c := fun e => by
+    simp [rightpad, replicate_succ]
+  have hcons : ∀ (e : ℕ) (x : α) (l : List α),
+      (x :: l).rightpad (e + 1) c = x :: l.rightpad e c := fun e x l => by
+    simp [rightpad]
+  induction s generalizing t n with
+  | nil =>
+    cases t with
+    | nil => exact iff_of_false (lt_irrefl _) (lt_irrefl _)
+    | cons y t =>
+      refine iff_of_true ?_ (nil_lt_cons _ _)
+      cases n with
+      | zero => simp [rightpad]
+      | succ n =>
+        rw [hnil, hcons]
+        exact cons_lt_cons_iff.mpr (Or.inl (ht y mem_cons_self))
+  | cons x s ih =>
+    cases t with
+    | nil =>
+      refine iff_of_false ?_ (not_lt_nil _)
+      cases n with
+      | zero => simp [rightpad]
+      | succ n =>
+        have hx := hs x mem_cons_self
+        rw [hcons, hnil, cons_lt_cons_iff]
+        rintro (h | ⟨h, -⟩)
+        · exact lt_asymm hx h
+        · exact hx.ne' h
+    | cons y t =>
+      cases n with
+      | zero => simp [rightpad]
+      | succ n =>
+        rw [hcons, hcons, cons_lt_cons_iff, cons_lt_cons_iff]
+        have hs' : ∀ z ∈ s, c < z := fun z hz => hs z (mem_cons_of_mem x hz)
+        have ht' : ∀ z ∈ t, c < z := fun z hz => ht z (mem_cons_of_mem y hz)
+        exact or_congr_right (and_congr_right fun _ => ih (n := n) hs' ht')
 
 section OrderTop
 

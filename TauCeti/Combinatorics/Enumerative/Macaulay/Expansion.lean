@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Find
 public import Mathlib.Data.List.Pairwise
 public import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.List.Lex
 import TauCeti.Data.Nat.Choose.Lex
 
 /-!
@@ -356,44 +357,6 @@ theorem macaulayCoeffs_lt_macaulayCoeffs_iff {d a b : ℕ} (hd : 0 < d) :
   ((isMacaulayExpansion_macaulayCoeffs hd a).lt_iff_lt
     (isMacaulayExpansion_macaulayCoeffs hd b)).symm
 
-/-- Padding two lists with a value `c` below all their entries keeps their lexicographic
-comparison. -/
-private theorem rightpad_lt_rightpad_iff {s t : List ℕ} {n c : ℕ} (hs : ∀ x ∈ s, c < x)
-    (ht : ∀ x ∈ t, c < x) : s.rightpad n c < t.rightpad n c ↔ s < t := by
-  have hnil : ∀ e : ℕ, ([] : List ℕ).rightpad (e + 1) c = c :: [].rightpad e c := fun e => by
-    simp [List.rightpad, List.replicate_succ]
-  have hcons : ∀ (e x : ℕ) (l : List ℕ), (x :: l).rightpad (e + 1) c = x :: l.rightpad e c :=
-    fun e x l => by simp [List.rightpad]
-  induction s generalizing t n with
-  | nil =>
-    cases t with
-    | nil => exact iff_of_false (List.lt_irrefl _) (List.lt_irrefl _)
-    | cons y t =>
-      refine iff_of_true ?_ (List.nil_lt_cons _ _)
-      cases n with
-      | zero => simp [List.rightpad]
-      | succ n =>
-        rw [hnil, hcons]
-        exact List.cons_lt_cons_iff.mpr (Or.inl (ht y List.mem_cons_self))
-  | cons x s ih =>
-    cases t with
-    | nil =>
-      refine iff_of_false ?_ (List.not_lt_nil _)
-      cases n with
-      | zero => simp [List.rightpad]
-      | succ n =>
-        have hx := hs x List.mem_cons_self
-        rw [hcons, hnil, List.cons_lt_cons_iff]
-        rintro (h | ⟨h, -⟩) <;> omega
-    | cons y t =>
-      cases n with
-      | zero => simp [List.rightpad]
-      | succ n =>
-        rw [hcons, hcons, List.cons_lt_cons_iff, List.cons_lt_cons_iff]
-        have hs' : ∀ z ∈ s, c < z := fun z hz => hs z (List.mem_cons_of_mem x hz)
-        have ht' : ∀ z ∈ t, c < z := fun z hz => ht z (List.mem_cons_of_mem y hz)
-        exact or_congr_right (and_congr_right fun _ => ih (n := n) hs' ht')
-
 /-- The entries of an expansion are positive. -/
 private theorem IsMacaulayExpansion.pos_of_mem {d a x : ℕ} {s : List ℕ}
     (h : IsMacaulayExpansion d a s) (hx : x ∈ s) : 0 < x := by
@@ -408,7 +371,7 @@ theorem IsMacaulayExpansion.lt_iff_rightpad_lt {d a b : ℕ} {s t : List ℕ}
     (ha : IsMacaulayExpansion d a s) (hb : IsMacaulayExpansion d b t) :
     a < b ↔ s.rightpad d 0 < t.rightpad d 0 :=
   (ha.lt_iff_lt hb).trans
-    (rightpad_lt_rightpad_iff (fun _ hx => ha.pos_of_mem hx) fun _ hx => hb.pos_of_mem hx).symm
+    (List.rightpad_lt_rightpad_iff (fun _ hx => ha.pos_of_mem hx) fun _ hx => hb.pos_of_mem hx).symm
 
 /-- In positive degree, `a < b` exactly when the expansion of `a`, padded with zeros to length
 `d`, is lexicographically smaller than the padded expansion of `b`. -/
@@ -468,13 +431,6 @@ theorem IsMacaulayExpansion.macaulayLower_eq {d a : ℕ} {s : List ℕ}
   · simp [Nat.choose_eq_zero_of_lt hm,
       Nat.choose_eq_zero_of_lt (lt_of_le_of_lt (Nat.sub_le m 1) hm)]
 
-/-- If `m ≤ d` and `a < m.choose d`, then `m = d` and `a = 0`. -/
-private theorem eq_and_eq_zero_of_lt_choose {d m a : ℕ} (hm : m ≤ d) (ha : a < m.choose d) :
-    m = d ∧ a = 0 := by
-  rcases hm.lt_or_eq with h | rfl
-  · simp [Nat.choose_eq_zero_of_lt h] at ha
-  · simpa using ha
-
 /-- The upper operator on a number with leading term `m.choose (d + 1)`. -/
 theorem macaulayUpper_choose_add {d m a : ℕ} (ha : a < m.choose d) :
     macaulayUpper (d + 1) (m.choose (d + 1) + a) =
@@ -501,7 +457,7 @@ theorem macaulayLower_choose_add {d m a : ℕ} (ha : a < m.choose d) :
     simp [Nat.choose_eq_zero_of_lt hlt]
 
 /-- In degree one the lower operator subtracts one. -/
-@[simp] theorem macaulayLower_one (a : ℕ) : macaulayLower 1 a = a - 1 := by
+@[simp] theorem macaulayLower_one_degree (a : ℕ) : macaulayLower 1 a = a - 1 := by
   simpa using macaulayLower_choose (d := 1) (m := a) one_pos
 
 example : macaulayCoeffs 4 21 = [6, 4, 2, 1] := by decide

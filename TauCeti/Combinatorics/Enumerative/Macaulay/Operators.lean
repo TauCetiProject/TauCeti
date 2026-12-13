@@ -262,7 +262,7 @@ theorem sub_macaulayLower_eq_sum {d : ℕ} (hd : 0 < d) (a : ℕ) :
   (isMacaulayExpansion_macaulayCoeffs hd a).sub_macaulayLower_eq
 
 /-- In degree one the raising operator adds one to a nonzero number. -/
-@[simp] theorem macaulayRaise_one {a : ℕ} (ha : a ≠ 0) : macaulayRaise 1 a = a + 1 := by
+@[simp] theorem macaulayRaise_one_degree {a : ℕ} (ha : a ≠ 0) : macaulayRaise 1 a = a + 1 := by
   simpa using macaulayRaise_choose (d := 1) (m := a) one_pos (by omega)
 
 /-- If `d < m`, then `(C(m, d) - 1)_⟨d⟩ = C(m - 1, d) - 1`, stated without subtraction on the
@@ -273,7 +273,7 @@ theorem macaulayLower_choose_sub_one_add_one {d m : ℕ} (hm : d < m) :
   · simp
   induction d generalizing m with
   | zero =>
-    simp only [Nat.zero_add, Nat.choose_one_right, macaulayLower_one]
+    simp only [Nat.zero_add, Nat.choose_one_right, macaulayLower_one_degree]
     omega
   | succ d ih =>
     have hP := Nat.choose_succ_right m (d + 1) (by omega)
@@ -407,14 +407,14 @@ theorem macaulayRaise_succ {d : ℕ} (hd : 0 < d) (a : ℕ) :
     rcases Nat.eq_zero_or_pos d with rfl | hd'
     · -- degree two: the operators of degree one are explicit
       simp only [Nat.zero_add, Nat.choose_one_right, Nat.choose_zero_right,
-        macaulayLower_one] at hf hP hP2 ⊢
+        macaulayLower_one_degree] at hf hP hP2 ⊢
       generalize hy : a' - (a' - 1) = y at hf ⊢
       have hy0 : m - 1 + y ≠ 0 := by omega
-      rw [macaulayRaise_one hy0]
+      rw [macaulayRaise_one_degree hy0]
       rcases eq_or_ne a' 0 with rfl | ha'0
       · simp only [macaulayRaise_zero]
         omega
-      · rw [macaulayRaise_one ha'0]
+      · rw [macaulayRaise_one_degree ha'0]
         omega
     · rw [macaulayRaise_choose_add_of_le hd' (by omega) (by omega),
         Nat.sub_add_cancel hm0, ih hd' a']
@@ -427,7 +427,7 @@ theorem le_macaulayLower_add {d a c : ℕ}
     a ≤ macaulayLower (d + 1) (a + c) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · -- in degree one the hypothesis forces `a = 0`
-    simp only [Nat.zero_add, macaulayLower_one, macaulayLower_zero_degree] at h
+    simp only [Nat.zero_add, macaulayLower_one_degree, macaulayLower_zero_degree] at h
     obtain rfl : a = 0 := by omega
     exact Nat.zero_le _
   rw [← macaulayRaise_le_iff_le_macaulayLower (Nat.add_one_pos d), macaulayRaise_succ hd]
