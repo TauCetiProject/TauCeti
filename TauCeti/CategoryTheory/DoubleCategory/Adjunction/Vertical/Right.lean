@@ -103,36 +103,35 @@ including its action on coherence cells. -/
 theorem mates_verticalGeneratorEvaluation :
     (representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor.comp
       (verticalGeneratorEvaluation B) =
-        leftAdjointDoubleCategory.verticalGeneratorEvaluation B := by
-  dsimp only [verticalGeneratorEvaluation]
-  -- `verticalRepresentation` wraps `representation.vertical` semireducibly.
-  erw [← StrictPseudofunctor.comp_assoc,
-    (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_hom_inv_id,
-    StrictPseudofunctor.id_comp]
+        leftAdjointDoubleCategory.verticalGeneratorEvaluation B :=
+  (StrictPseudofunctor.comp_assoc _ _ _).symm.trans
+    ((congrArg (·.comp (leftAdjointDoubleCategory.verticalGeneratorEvaluation B))
+      (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_hom_inv_id).trans
+      (StrictPseudofunctor.id_comp _))
 
 /-- Evaluation after insertion is the identity on the full strict 2-functor data. -/
 @[simp]
 theorem verticalGeneratorInclusion_comp_verticalGeneratorEvaluation :
     (verticalGeneratorInclusion B).comp (verticalGeneratorEvaluation B) =
-      StrictPseudofunctor.id (Co (Adj B)) := by
-  dsimp only [verticalGeneratorInclusion]
-  -- `verticalRepresentation` wraps `representation.vertical` semireducibly.
-  erw [StrictPseudofunctor.comp_assoc, mates_verticalGeneratorEvaluation,
-    leftAdjointDoubleCategory.verticalGeneratorInclusion_comp_verticalGeneratorEvaluation]
+      StrictPseudofunctor.id (Co (Adj B)) :=
+  (StrictPseudofunctor.comp_assoc _ _ _).trans
+    ((congrArg ((leftAdjointDoubleCategory.verticalGeneratorInclusion B).comp ·)
+      (mates_verticalGeneratorEvaluation B)).trans
+      (leftAdjointDoubleCategory.verticalGeneratorInclusion_comp_verticalGeneratorEvaluation B))
 
 /-- Insertion after evaluation recovers the full vertical generator bicategory. -/
 @[simp]
 theorem verticalGeneratorEvaluation_comp_verticalGeneratorInclusion :
     (verticalGeneratorEvaluation B).comp (verticalGeneratorInclusion B) =
-      StrictPseudofunctor.id (verticalRepresentation B).GeneratorBicategory := by
-  dsimp only [verticalGeneratorEvaluation, verticalGeneratorInclusion]
-  -- `verticalRepresentation` wraps `representation.vertical` semireducibly.
-  erw [StrictPseudofunctor.comp_assoc,
-    ← StrictPseudofunctor.comp_assoc (leftAdjointDoubleCategory.verticalGeneratorEvaluation B),
-    leftAdjointDoubleCategory.verticalGeneratorEvaluation_comp_verticalGeneratorInclusion,
-    StrictPseudofunctor.id_comp,
-    (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_inv_hom_id]
-  rfl
+      StrictPseudofunctor.id (verticalRepresentation B).GeneratorBicategory :=
+  (StrictPseudofunctor.comp_assoc _ _ _).trans
+    ((congrArg ((representedMatesDoubleIso B).inv.verticalGeneratorPseudofunctor.comp ·)
+      ((StrictPseudofunctor.comp_assoc _ _ _).symm.trans
+        ((congrArg (·.comp (representedMatesDoubleIso B).hom.verticalGeneratorPseudofunctor)
+          (leftAdjointDoubleCategory.verticalGeneratorEvaluation_comp_verticalGeneratorInclusion
+            B)).trans
+          (StrictPseudofunctor.id_comp _)))).trans
+      (representedMatesDoubleIso B).verticalGeneratorPseudofunctor_inv_hom_id)
 
 /-- Evaluation after insertion fixes every reversed conjugate pair. -/
 theorem verticalGeneratorEvaluation_verticalGeneratorInclusion_map₂

@@ -231,7 +231,8 @@ theorem cellEquiv_verticalRepresentation_repIso_hom
   have h := verticalCellEquiv_verticalRepresentation_repIso_hom r
   rw [← (verticalCellEquiv _ _).symm_apply_apply ((verticalRepresentation B).repIso r).hom.cell,
     cellEquiv_verticalCellEquiv_symm, h]
-  rfl
+  dsimp only [Quiver.Hom.toPath, Path.evalAdjunction, Prefunctor.mapPath, adjunctionInclusion,
+    Path.eval]
 
 /-- Under `cellEquiv`, the inverse recursive vertical comparison is the opposite equality
 transport on left adjoints flanked by horizontal unitors. -/
@@ -246,7 +247,8 @@ theorem cellEquiv_verticalRepresentation_repIso_inv
   have h := verticalCellEquiv_verticalRepresentation_repIso_inv l
   rw [← (verticalCellEquiv _ _).symm_apply_apply ((verticalRepresentation B).repIso l).inv.cell,
     cellEquiv_verticalCellEquiv_symm, h]
-  rfl
+  dsimp only [Quiver.Hom.toPath, Path.evalAdjunction, Prefunctor.mapPath, adjunctionInclusion,
+    Path.eval]
 
 private theorem verticalEvaluation_repIso_hom_unop
     (l : @Path B (adjunctionQuiver B) a b) :
@@ -277,15 +279,9 @@ private theorem verticalEvaluation_hCompIso_repIso_hom
   rw [Path.evalAdjunctionComp_toPath_toPath, Iso.refl_hom,
     verticalEvaluation_repIso_hom_unop p, verticalEvaluation_repIso_hom_unop q]
   refine (Category.id_comp _).trans ?_
-  -- Identify `toPath.evalAdjunction` with the representative so `Bicategory` rewrites align.
-  refine Eq.trans (rfl : _ =
-    eqToHom (C := ((⟨a⟩ : Adj B) ⟶ ⟨b⟩)) (verticalRepresentation_rep B p) ▷
-        ((verticalRepresentation B).rep q : (⟨b⟩ : Adj B) ⟶ ⟨c⟩) ≫
-      p.evalAdjunction ◁
-        eqToHom (C := ((⟨b⟩ : Adj B) ⟶ ⟨c⟩)) (verticalRepresentation_rep B q) ≫
-      (Path.evalAdjunctionComp p q).inv) ?_
-  simp only [Bicategory.eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom, eqToHom_trans_assoc]
-  rfl
+  dsimp only [verticalEvaluation, Quiver.Hom.toPath, Path.evalAdjunction, Prefunctor.mapPath,
+    adjunctionInclusion, Path.eval]
+  rw [Bicategory.eqToHom_whiskerRight, Bicategory.whiskerLeft_eqToHom, eqToHom_trans_assoc]
 
 /-- Vertical globular evaluation sends `repCompIso` of arbitrary adjunction paths to the
 reversed opposite of `Path.evalAdjunctionComp`, flanked by the path-evaluation equalities. -/
