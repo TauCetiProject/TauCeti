@@ -80,6 +80,8 @@ read `Ω = exp (Σ_(k ≥ 1) pₖ / k)` and `Σₙ eₙ = exp (Σ_(k ≥ 1) (-1)
 * `TauCeti.CompletedSymmetricFunction.toMvPowerSeries_injective`,
   `TauCeti.CompletedSymmetricFunction.range_toMvPowerSeries`: `Λ̂_R` is isomorphic to the algebra of
   symmetric power series in the variables `ℕ`.
+* `TauCeti.CompletedSymmetricFunction.coeff_toGradedCompletion`: the components of a symmetric
+  function, viewed in the completion, are its homogeneous components.
 * `TauCeti.CompletedSymmetricFunction.mk_eq_mk_mul_mk`: formal sums multiply by convolution, so
   an identity holding in each degree lifts to the completion.
 * `TauCeti.CompletedSymmetricFunction.toMvPowerSeries_toGradedCompletion`: the power series map of
@@ -160,6 +162,13 @@ noncomputable def mk (f : ∀ n, stableSymmetricSubmodule R n) : CompletedSymmet
 theorem coeff_mk (f : ∀ n, stableSymmetricSubmodule R n) (n : ℕ) :
     PowerSeries.coeff n (mk f : PowerSeries (SymmetricFunction R)) = of _ n (f n) := by
   rw [mk, PowerSeries.coeff_mk]
+
+/-- The component of degree `n` of a symmetric function `x`, viewed in the completion, is the
+component `xₙ` of `x`. -/
+theorem coeff_toGradedCompletion (x : SymmetricFunction R) (n : ℕ) :
+    PowerSeries.coeff n (toGradedCompletion (summand R fun n => stableSymmetricSubmodule R n) x :
+      PowerSeries (SymmetricFunction R)) = of _ n (x n) := by
+  rw [coe_toGradedCompletion_apply, coeff_gradedComponentSeries, coe_decompose_summand]
 
 /-- **Formal sums multiply by convolution**: if `fₙ = Σ_(i + j = n) gᵢ hⱼ` for every `n`, then
 `Σₙ fₙ = (Σₙ gₙ) · (Σₙ hₙ)`. This lifts an identity of symmetric functions holding in each degree

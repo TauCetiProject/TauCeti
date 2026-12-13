@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Partitions
 public import TauCeti.Combinatorics.Young.VerticalStrip
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 
 /-!
