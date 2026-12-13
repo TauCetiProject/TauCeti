@@ -184,6 +184,14 @@ theorem cappedOutputBandChart_scale_mul_sqrt_le (hc₀ : 0 ≤ c) (hc₁ : c ≤
       hζ] at h
   rwa [cappedOutputBandChart_scale, cappedOutputBandChart_chart]
 
+/-- Beyond the height `0`, the output end chart recentred at `c ∈ [0, 1]` lands in the capped
+surface. -/
+theorem cappedOutputBandChart_chart_mem (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    (cappedOutputBandChart c).chart ζ ∈ cappedDomain := by
+  rw [cappedOutputBandChart_chart]
+  exact thricePuncturedSphereReal_subset_cappedDomain
+    (positiveEndChart_inf_add_mem_thricePuncturedSphereReal ((abs_of_nonneg hc₀).trans_le hc₁) hζ)
+
 /-- **The recentred output end chart leaves every compact set** of the plane as `s → +∞`, since
 `|φ'_∞(s, t)| = 2 e^{2πs}`. -/
 theorem exists_forall_le_fst_cappedOutputBandChart_chart_notMem (c : ℝ) {K : Set (ℝ × ℝ)}
